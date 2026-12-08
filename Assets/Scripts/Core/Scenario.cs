@@ -52,6 +52,12 @@ public abstract class Scenario : MonoBehaviour
     /// </summary>
     public virtual int BotThink(int player) => 0;
 
+    /// <summary>AI for first-person scenarios (read via Controls.Fps). Default: no input.</summary>
+    public virtual FpsInput BotFps(int player) => default(FpsInput);
+
+    /// <summary>True for mouse-look scenarios: the cursor is locked while the round runs.</summary>
+    public virtual bool UsesMouse => false;
+
     /// <summary>Who wins when the timer runs out. Default: draw.</summary>
     protected virtual int DecideOnTimeout() => -1;
 

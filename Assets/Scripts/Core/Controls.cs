@@ -3,39 +3,59 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 #endif
 
+/// <summary>Analog input for first-person scenarios.</summary>
+public struct FpsInput
+{
+    /// <summary>x = strafe right, y = forward. Length ≤ 1.</summary>
+    public Vector2 Move;
+    /// <summary>Degrees to turn this frame: x = yaw right, y = pitch up.</summary>
+    public Vector2 Look;
+    public bool Fire;
+    /// <summary>Jump pressed this frame.</summary>
+    public bool Jump;
+}
+
 /// <summary>
-/// Input for two players. Every scenario uses the same 5 buttons: Up / Down / Left / Right / Action.
+/// Input for two players.
 ///
-/// Local (same keyboard):   Player 1 = W A S D + Space,  Player 2 = Arrows + Enter
-/// Online (host):           Player 1 = either key set on the host machine, Player 2 = the remote player
-/// Online (client):         the client's keys (either set) are sent to the host as Player 2
-/// Vs bot:                  Player 1 = either key set, Player 2 = the scenario's BotThink()
+/// Button scenarios use 5 buttons: Up / Down / Left / Right / Action.
+///   Player 1: W A S D + Space      Player 2: Arrows + Enter      (gamepads: stick/d-pad + A)
 ///
-/// Works with either the new Input System or the legacy Input Manager.
+/// First-person scenarios use Controls.Fps(player):
+///   Player 1: mouse look, W A S D move, Space jump, left click (or F) shoot — or a gamepad
+///   Player 2: a gamepad (right stick look, RT shoot, A jump), or keyboard fallback:
+///             Arrows move, I J K L (or numpad 8 4 5 6) look, Enter shoot, Right Shift jump
+///
+/// When there is only one human on this machine (vs bot, or online) they can use every key set,
+/// the mouse and the first gamepad. Online, the joiner's input is sent to the host as Player 2.
+/// Works with either the new Input System or the legacy Input Manager (no gamepads on legacy).
 /// </summary>
 public static class Controls
 {
     public const int Up = 0, Down = 1, Left = 2, Right = 3, Action = 4;
     public const int ButtonCount = 5;
 
-    // ---- Game-facing API (scenarios use these) ----
+    public static float MouseSensitivity = 0.1f; // degrees per pixel of mouse movement
+    public static float StickLookSpeed = 220f;   // degrees per second at full stick
+    public static float KeyLookSpeed = 140f;     // degrees per second for look keys
+
+    /// <summary>True when this machine has a single human player (vs bot, hosting or joining).</summary>
+    public static bool SoloMachine => Bot.Active || NetSession.Mode != NetSession.Role.Offline;
+
+    // ================================================================ button API
 
     public static bool Held(int player, int button)
     {
-        if (Bot.Active)
-            return player == 0 ? (KeyHeld(0, button) || KeyHeld(1, button)) : Bot.Held(button);
-        if (NetSession.Mode == NetSession.Role.Host)
-            return player == 0 ? (KeyHeld(0, button) || KeyHeld(1, button)) : NetSession.RemoteHeld(button);
-        return KeyHeld(player, button);
+        if (Bot.Active && player == 1) return Bot.Held(button);
+        if (NetSession.Mode == NetSession.Role.Host && player == 1) return NetSession.RemoteHeld(button);
+        return LocalHeld(SoloMachine ? -1 : player, button);
     }
 
     public static bool Pressed(int player, int button)
     {
-        if (Bot.Active)
-            return player == 0 ? (KeyPressed(0, button) || KeyPressed(1, button)) : Bot.Pressed(button);
-        if (NetSession.Mode == NetSession.Role.Host)
-            return player == 0 ? (KeyPressed(0, button) || KeyPressed(1, button)) : NetSession.RemotePressed(button);
-        return KeyPressed(player, button);
+        if (Bot.Active && player == 1) return Bot.Pressed(button);
+        if (NetSession.Mode == NetSession.Role.Host && player == 1) return NetSession.RemotePressed(button);
+        return LocalPressed(SoloMachine ? -1 : player, button);
     }
 
     public static float Horizontal(int p) => (Held(p, Right) ? 1f : 0f) - (Held(p, Left) ? 1f : 0f);
@@ -44,7 +64,63 @@ public static class Controls
     public static bool ActionPressed(int p) => Pressed(p, Action);
     public static bool UpPressed(int p) => Pressed(p, Up);
 
-    // ---- Raw keyboard (keySet 0 = WASD+Space, 1 = Arrows+Enter) ----
+    /// <summary>who: 0 / 1 = that local player's devices, -1 = everything on this machine.</summary>
+    public static bool LocalHeld(int who, int button)
+    {
+        bool keys = who == -1 ? KeyHeld(0, button) || KeyHeld(1, button) : KeyHeld(who, button);
+        return keys || PadHeld(who, button);
+    }
+
+    public static bool LocalPressed(int who, int button)
+    {
+        bool keys = who == -1 ? KeyPressed(0, button) || KeyPressed(1, button) : KeyPressed(who, button);
+        return keys || PadPressed(who, button);
+    }
+
+    // ================================================================ first-person API
+
+    public static FpsInput Fps(int player)
+    {
+        if (Bot.Active && player == 1) return Bot.Fps;
+        if (NetSession.Mode == NetSession.Role.Host && player == 1) return NetSession.RemoteFps();
+        return LocalFps(SoloMachine ? -1 : player);
+    }
+
+    /// <summary>who: 0 = mouse + WASD, 1 = look keys + arrows, -1 = everything on this machine. Gamepads are added per player.</summary>
+    public static FpsInput LocalFps(int who)
+    {
+        var input = new FpsInput();
+        float dt = Time.unscaledDeltaTime;
+        bool set0 = who != 1, set1 = who != 0;
+
+        if (set0)
+        {
+            input.Move += KeyAxis(0);
+            input.Look += MouseDelta() * MouseSensitivity;
+            input.Fire |= MouseHeld() || FpsKeyHeld(FpsFire0);
+            input.Jump |= FpsKeyPressed(FpsJump0);
+        }
+        if (set1)
+        {
+            input.Move += KeyAxis(1);
+            input.Look += LookKeys() * KeyLookSpeed * dt;
+            input.Fire |= FpsKeyHeld(FpsFire1);
+            input.Jump |= FpsKeyPressed(FpsJump1);
+        }
+        input.Move += PadMove(who);
+        var stick = PadLook(who);
+        input.Look += stick * stick.magnitude * StickLookSpeed * dt; // squared response: precise near centre
+        input.Fire |= PadFire(who);
+        input.Jump |= PadJump(who);
+        input.Move = Vector2.ClampMagnitude(input.Move, 1f);
+        return input;
+    }
+
+    static Vector2 KeyAxis(int set) => new Vector2(
+        (KeyHeld(set, Right) ? 1f : 0f) - (KeyHeld(set, Left) ? 1f : 0f),
+        (KeyHeld(set, Up) ? 1f : 0f) - (KeyHeld(set, Down) ? 1f : 0f));
+
+    // ================================================================ devices
 
 #if ENABLE_INPUT_SYSTEM
     static readonly Key[,] Keys =
@@ -52,6 +128,8 @@ public static class Controls
         { Key.W, Key.S, Key.A, Key.D, Key.Space },
         { Key.UpArrow, Key.DownArrow, Key.LeftArrow, Key.RightArrow, Key.Enter },
     };
+    static readonly Key[] FpsFire0 = { Key.F }, FpsJump0 = { Key.Space };
+    static readonly Key[] FpsFire1 = { Key.Enter, Key.NumpadEnter, Key.RightCtrl }, FpsJump1 = { Key.RightShift, Key.Numpad0 };
 
     public static bool KeyHeld(int keySet, int button)
     {
@@ -70,33 +148,132 @@ public static class Controls
         var kb = Keyboard.current;
         return kb != null && kb.escapeKey.wasPressedThisFrame;
     }
+
+    static bool FpsKeyHeld(Key[] keys)
+    {
+        var kb = Keyboard.current;
+        if (kb == null) return false;
+        foreach (var k in keys) if (kb[k].isPressed) return true;
+        return false;
+    }
+
+    static bool FpsKeyPressed(Key[] keys)
+    {
+        var kb = Keyboard.current;
+        if (kb == null) return false;
+        foreach (var k in keys) if (kb[k].wasPressedThisFrame) return true;
+        return false;
+    }
+
+    static Vector2 LookKeys()
+    {
+        var kb = Keyboard.current;
+        if (kb == null) return Vector2.zero;
+        float x = (kb.lKey.isPressed || kb.numpad6Key.isPressed ? 1f : 0f) - (kb.jKey.isPressed || kb.numpad4Key.isPressed ? 1f : 0f);
+        float y = (kb.iKey.isPressed || kb.numpad8Key.isPressed ? 1f : 0f) - (kb.kKey.isPressed || kb.numpad5Key.isPressed ? 1f : 0f);
+        return new Vector2(x, y);
+    }
+
+    static Vector2 MouseDelta() => Mouse.current != null && Cursor.lockState == CursorLockMode.Locked ? Mouse.current.delta.ReadValue() : Vector2.zero;
+    static bool MouseHeld() => Mouse.current != null && Mouse.current.leftButton.isPressed;
+
+    /// <summary>
+    /// Gamepad for a player. Solo machine (-1): the first gamepad. Local split-screen: with two pads,
+    /// one each; with one pad, it belongs to Player 2 (Player 1 has the mouse).
+    /// </summary>
+    static Gamepad Pad(int who)
+    {
+        var pads = Gamepad.all;
+        if (who == -1) return pads.Count > 0 ? pads[0] : null;
+        if (pads.Count >= 2) return pads[who];
+        return who == 1 && pads.Count == 1 ? pads[0] : null;
+    }
+
+    static bool PadHeld(int who, int button)
+    {
+        var pad = Pad(who);
+        if (pad == null) return false;
+        var s = pad.leftStick.ReadValue();
+        switch (button)
+        {
+            case Up: return pad.dpad.up.isPressed || s.y > 0.5f;
+            case Down: return pad.dpad.down.isPressed || s.y < -0.5f;
+            case Left: return pad.dpad.left.isPressed || s.x < -0.5f;
+            case Right: return pad.dpad.right.isPressed || s.x > 0.5f;
+            default: return pad.buttonSouth.isPressed;
+        }
+    }
+
+    static bool PadPressed(int who, int button)
+    {
+        var pad = Pad(who);
+        if (pad == null) return false;
+        switch (button)
+        {
+            case Up: return pad.dpad.up.wasPressedThisFrame || pad.leftStick.up.wasPressedThisFrame;
+            case Down: return pad.dpad.down.wasPressedThisFrame || pad.leftStick.down.wasPressedThisFrame;
+            case Left: return pad.dpad.left.wasPressedThisFrame || pad.leftStick.left.wasPressedThisFrame;
+            case Right: return pad.dpad.right.wasPressedThisFrame || pad.leftStick.right.wasPressedThisFrame;
+            default: return pad.buttonSouth.wasPressedThisFrame;
+        }
+    }
+
+    static Vector2 PadMove(int who) { var p = Pad(who); return p != null ? p.leftStick.ReadValue() : Vector2.zero; }
+    static Vector2 PadLook(int who) { var p = Pad(who); return p != null ? p.rightStick.ReadValue() : Vector2.zero; }
+    static bool PadFire(int who) { var p = Pad(who); return p != null && (p.rightTrigger.isPressed || p.rightShoulder.isPressed); }
+    static bool PadJump(int who) { var p = Pad(who); return p != null && p.buttonSouth.wasPressedThisFrame; }
 #else
     static readonly KeyCode[,] Keys =
     {
         { KeyCode.W, KeyCode.S, KeyCode.A, KeyCode.D, KeyCode.Space },
         { KeyCode.UpArrow, KeyCode.DownArrow, KeyCode.LeftArrow, KeyCode.RightArrow, KeyCode.Return },
     };
+    static readonly KeyCode[] FpsFire0 = { KeyCode.F }, FpsJump0 = { KeyCode.Space };
+    static readonly KeyCode[] FpsFire1 = { KeyCode.Return, KeyCode.KeypadEnter, KeyCode.RightControl }, FpsJump1 = { KeyCode.RightShift, KeyCode.Keypad0 };
 
     public static bool KeyHeld(int keySet, int button) => Input.GetKey(Keys[keySet, button]);
     public static bool KeyPressed(int keySet, int button) => Input.GetKeyDown(Keys[keySet, button]);
     public static bool EscapePressed() => Input.GetKeyDown(KeyCode.Escape);
+
+    static bool FpsKeyHeld(KeyCode[] keys) { foreach (var k in keys) if (Input.GetKey(k)) return true; return false; }
+    static bool FpsKeyPressed(KeyCode[] keys) { foreach (var k in keys) if (Input.GetKeyDown(k)) return true; return false; }
+
+    static Vector2 LookKeys()
+    {
+        float x = (Input.GetKey(KeyCode.L) || Input.GetKey(KeyCode.Keypad6) ? 1f : 0f) - (Input.GetKey(KeyCode.J) || Input.GetKey(KeyCode.Keypad4) ? 1f : 0f);
+        float y = (Input.GetKey(KeyCode.I) || Input.GetKey(KeyCode.Keypad8) ? 1f : 0f) - (Input.GetKey(KeyCode.K) || Input.GetKey(KeyCode.Keypad5) ? 1f : 0f);
+        return new Vector2(x, y);
+    }
+
+    // Legacy "Mouse X/Y" axes are already scaled (~0.1 per pixel), so convert back to pixels.
+    static Vector2 MouseDelta() => Cursor.lockState == CursorLockMode.Locked ? new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 10f : Vector2.zero;
+    static bool MouseHeld() => Input.GetMouseButton(0);
+
+    static bool PadHeld(int who, int button) => false;
+    static bool PadPressed(int who, int button) => false;
+    static Vector2 PadMove(int who) => Vector2.zero;
+    static Vector2 PadLook(int who) => Vector2.zero;
+    static bool PadFire(int who) => false;
+    static bool PadJump(int who) => false;
 #endif
 }
 
 /// <summary>
-/// Virtual "keyboard" for the computer-controlled Player 2. Each frame GameManager asks the current
-/// scenario's BotThink() for a button mask; Pressed = buttons that just went down this frame.
+/// Virtual input for the computer-controlled Player 2. Each frame GameManager asks the current
+/// scenario's BotThink() for a button mask (and BotFps() for first-person scenarios).
 /// </summary>
 public static class Bot
 {
     public static bool Active;
     /// <summary>0 = easy, 1 = hard. Scenarios use it to scale reaction, aim and aggression.</summary>
     public static float Skill = 0.5f;
+    /// <summary>The bot's first-person input this frame.</summary>
+    public static FpsInput Fps;
 
     static int mask, prev;
 
     public static void Set(int newMask) { prev = mask; mask = newMask; }
-    public static void Clear() { prev = mask = 0; }
+    public static void Clear() { prev = mask = 0; Fps = default; }
 
     public static bool Held(int button) => (mask & (1 << button)) != 0;
     public static bool Pressed(int button) => (mask & ~prev & (1 << button)) != 0;

@@ -136,6 +136,23 @@ public class NetSession : MonoBehaviour
     public static bool RemoteHeld(int button) => Instance != null && (Instance.remoteMask & (1 << button)) != 0;
     public static bool RemotePressed(int button) => Instance != null && Instance.remotePressed[button];
 
+    // Remote first-person input. Look arrives as running yaw/pitch totals so a dropped packet loses nothing.
+    Vector2 remoteMove, remoteLook;
+    float remoteYaw, remotePitch;
+    bool remoteFire, remoteJump, haveLook;
+    byte remoteJumpCount;
+
+    public static FpsInput RemoteFps() => Instance == null ? default(FpsInput) : new FpsInput
+    {
+        Move = Instance.remoteMove, Look = Instance.remoteLook, Fire = Instance.remoteFire, Jump = Instance.remoteJump,
+    };
+
+    void ResetRemote()
+    {
+        haveCounters = false; haveLook = false;
+        remoteMask = 0; remoteMove = Vector2.zero; remoteFire = false;
+    }
+
     void ReadInput(byte[] d)
     {
         if (d.Length < 2 + Controls.ButtonCount || d[0] != InputMagic) return;
@@ -147,6 +164,20 @@ public class NetSession : MonoBehaviour
             lastCounters[b] = c;
         }
         haveCounters = true;
+
+        const int f = 2 + Controls.ButtonCount;
+        if (d.Length < f + 18) return;
+        remoteMove = Vector2.ClampMagnitude(new Vector2(BitConverter.ToSingle(d, f), BitConverter.ToSingle(d, f + 4)), 1f);
+        float yaw = BitConverter.ToSingle(d, f + 8), pitch = BitConverter.ToSingle(d, f + 12);
+        remoteFire = d[f + 16] != 0;
+        byte jumps = d[f + 17];
+        if (haveLook)
+        {
+            remoteLook += new Vector2(Mathf.DeltaAngle(remoteYaw, yaw), Mathf.DeltaAngle(remotePitch, pitch));
+            if (jumps != remoteJumpCount) remoteJump = true;
+        }
+        remoteYaw = yaw; remotePitch = pitch; remoteJumpCount = jumps;
+        haveLook = true;
     }
 
     float snapshotTimer;
@@ -159,6 +190,8 @@ public class NetSession : MonoBehaviour
         GameManager.Instance.WriteState(w);
         Mirror.Write(w, GameManager.Instance.ScenarioRoot);
         Sfx.WriteEvents(w);
+        w.Write(remoteYaw);   // tells the joiner how much of its mouse movement has been applied
+        w.Write(remotePitch);
         w.Flush();
         return ms.ToArray();
     }
@@ -167,9 +200,13 @@ public class NetSession : MonoBehaviour
 
     Mirror mirror;
     readonly byte[] localCounters = new byte[Controls.ButtonCount];
-    byte lastSentMask;
-    bool inputDirty;
-    float inputTimer;
+    byte lastSentMask, jumpCount;
+    bool inputDirty, lastSentFire, haveAck;
+    float inputTimer, localYaw, localPitch, ackYaw, ackPitch;
+    Vector2 lastSentMove;
+
+    /// <summary>Joiner: mouse/stick look not yet reflected in the host's snapshots, applied locally so aiming feels instant.</summary>
+    public Vector2 LookOffset => haveAck ? new Vector2(Mathf.DeltaAngle(ackYaw, localYaw), Mathf.DeltaAngle(ackPitch, localPitch)) : Vector2.zero;
 
     void BeginClient(string address)
     {
@@ -201,20 +238,39 @@ public class NetSession : MonoBehaviour
         byte mask = 0;
         for (int b = 0; b < Controls.ButtonCount; b++)
         {
-            if (Controls.KeyHeld(0, b) || Controls.KeyHeld(1, b)) mask |= (byte)(1 << b);
-            if (Controls.KeyPressed(0, b) || Controls.KeyPressed(1, b)) { localCounters[b]++; inputDirty = true; }
+            if (Controls.LocalHeld(-1, b)) mask |= (byte)(1 << b);
+            if (Controls.LocalPressed(-1, b)) { localCounters[b]++; inputDirty = true; }
         }
         if (mask != lastSentMask) inputDirty = true;
+
+        var fps = Controls.LocalFps(-1);
+        if (fps.Look != Vector2.zero)
+        {
+            localYaw = Mathf.Repeat(localYaw + fps.Look.x, 360f);
+            localPitch = Mathf.Repeat(localPitch + fps.Look.y, 360f);
+            inputDirty = true;
+        }
+        if (fps.Jump) { jumpCount++; inputDirty = true; }
+        if (fps.Move != lastSentMove || fps.Fire != lastSentFire) inputDirty = true;
         inputTimer -= Time.unscaledDeltaTime;
         if (l == null || !l.IsOpen || (!inputDirty && inputTimer > 0f)) return;
 
         inputTimer = InputHeartbeat;
         inputDirty = false;
         lastSentMask = mask;
-        var packet = new byte[2 + Controls.ButtonCount];
+        lastSentMove = fps.Move;
+        lastSentFire = fps.Fire;
+        const int f = 2 + Controls.ButtonCount;
+        var packet = new byte[f + 18];
         packet[0] = InputMagic;
         packet[1] = mask;
         Array.Copy(localCounters, 0, packet, 2, Controls.ButtonCount);
+        Array.Copy(BitConverter.GetBytes(fps.Move.x), 0, packet, f, 4);
+        Array.Copy(BitConverter.GetBytes(fps.Move.y), 0, packet, f + 4, 4);
+        Array.Copy(BitConverter.GetBytes(localYaw), 0, packet, f + 8, 4);
+        Array.Copy(BitConverter.GetBytes(localPitch), 0, packet, f + 12, 4);
+        packet[f + 16] = (byte)(fps.Fire ? 1 : 0);
+        packet[f + 17] = jumpCount;
         l.Send(packet);
     }
 
@@ -225,6 +281,9 @@ public class NetSession : MonoBehaviour
         GameManager.Instance.ReadState(r);
         mirror.Read(r);
         Sfx.ReadEvents(r);
+        ackYaw = r.ReadSingle();
+        ackPitch = r.ReadSingle();
+        haveAck = true;
         ReceivedSnapshot = true;
     }
 
@@ -239,14 +298,16 @@ public class NetSession : MonoBehaviour
         if (role == Role.Host)
         {
             Array.Clear(remotePressed, 0, remotePressed.Length);
-            if (l != inputLink) { inputLink = l; haveCounters = false; remoteMask = 0; }
-            if (l == null || !l.IsOpen) remoteMask = 0;
+            remoteLook = Vector2.zero;
+            remoteJump = false;
+            if (l != inputLink) { inputLink = l; ResetRemote(); }
+            if (l == null || !l.IsOpen) ResetRemote();
             else if (l.TryTake(out var input)) ReadInput(input);
         }
         else if (role == Role.Client)
         {
             if (l != null && l.TryTake(out var snapshot)) ApplySnapshot(snapshot);
-            mirror.Smooth(Time.unscaledDeltaTime);
+            mirror.Smooth(Time.unscaledDeltaTime, LookOffset);
             SendInput(l);
         }
     }

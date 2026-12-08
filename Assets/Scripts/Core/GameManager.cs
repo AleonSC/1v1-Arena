@@ -53,6 +53,21 @@ public class GameManager : MonoBehaviour
     string menuMessage = "";
     List<string> hostAddresses;
 
+    /// <summary>
+    /// Where a player's first-person view goes on THIS machine (normalized viewport), or null if not shown.
+    /// Local: side-by-side split screen. Vs bot / host: Player 1 full screen. Joiner: Player 2 full screen.
+    /// </summary>
+    public static Rect? ViewportFor(int player)
+    {
+        var mode = NetSession.Mode;
+        bool shown = mode == NetSession.Role.Client ? player == 1
+                   : mode == NetSession.Role.Host || Bot.Active ? player == 0
+                   : true;
+        if (!shown) return null;
+        if (mode != NetSession.Role.Offline || Bot.Active) return new Rect(0, 0, 1, 1);
+        return new Rect(player * 0.5f, 0, 0.5f, 1);
+    }
+
     bool IsClient => NetSession.Mode == NetSession.Role.Client;
     bool IsHost => NetSession.Mode == NetSession.Role.Host;
 
@@ -89,7 +104,18 @@ public class GameManager : MonoBehaviour
     {
         if (phase != Phase.Menu && Controls.EscapePressed()) { ReturnToMenu(""); return; }
 
-        if (Bot.Active) Bot.Set(current != null && current.IsPlaying ? current.BotThink(1) : 0);
+        if (Bot.Active)
+        {
+            bool live = current != null && current.IsPlaying;
+            Bot.Set(live ? current.BotThink(1) : 0);
+            Bot.Fps = live ? current.BotFps(1) : default(FpsInput);
+        }
+
+        // Mouse-look scenarios capture the cursor while a round is on screen.
+        bool lockCursor = hudScenario != null && hudScenario.UsesMouse && (phase == Phase.Intro || phase == Phase.Playing || phase == Phase.Result)
+                          && !(IsHost && !NetSession.Instance.PeerConnected);
+        Cursor.lockState = lockCursor ? CursorLockMode.Locked : CursorLockMode.None;
+        Cursor.visible = !lockCursor;
 
         if (IsClient) { UpdateClient(); return; }
 

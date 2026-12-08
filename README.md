@@ -26,7 +26,7 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- The joiner sees the same screen as the host, including split-screen in Zombie Survival.
+- The joiner sees the same screen as the host (in Zombie Survival each player gets their own full-screen view; mouse look is predicted locally).
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
 ## Controls (same 5 buttons in every scenario)
@@ -37,10 +37,14 @@ Notes
 
 Esc returns to the menu.
 
+**Zombie Survival (first-person):** mouse look, W A S D move/strafe, Space jump, Click (or F) shoot.
+Local 2-player: P1 uses mouse + keyboard; P2 uses a gamepad, or Arrows move, I J K L look, Enter shoot, Right Shift jump.
+Vs bot / online, each human gets a full-screen view and the mouse.
+
 ## Scenarios
 | Scenario | Perspective | Win condition |
 |---|---|---|
-| Zombie Survival | First person, split screen | Last alive (time-out: most kills) |
+| Zombie Survival | First person (split screen locally) | Last alive (time-out: most kills) |
 | Crown Climb | 2D side-scrolling platformer | Grab the crown (time-out: highest) |
 | Sumo Ring | Top-down 3D | Knock rival off (time-out: closest to center) |
 
@@ -51,7 +55,7 @@ Esc returns to the menu.
 4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs.
 5. Add the type to `ScenarioTypes` in `GameManager.cs`.
 6. HUD: return its numbers from `HudData()` and draw them in `DrawHud(data)` (so the online client sees it too).
-7. Bot: override `BotThink(player)` and return the buttons the bot holds this frame
+7. Bot: override `BotThink(player)` (or `BotFps(player)` for first-person) and return the buttons the bot holds this frame
    (`Bot.Dir`, `Bot.Bit`, `Bot.Tap`; scale with `Bot.Skill`/`Bot.BySkill`). Without it the bot stands still.
 
 Online works automatically: the host mirrors every primitive mesh (lit, or unlit via `Make.Glow`), sprite

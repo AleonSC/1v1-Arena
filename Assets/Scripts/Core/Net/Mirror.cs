@@ -55,7 +55,7 @@ public class Mirror
         }
         else if (camera != null)
         {
-            if (!camera.enabled) return false;
+            if (!camera.enabled && camera.GetComponent<PlayerView>() == null) return false; // player views are sent even when hidden here
             kind = Kind.Cam; color = camera.backgroundColor;
         }
         else if (light != null)
@@ -72,6 +72,18 @@ public class Mirror
         WriteV3(w, t.position);
         WriteQ(w, t.rotation);
         WriteV3(w, t.lossyScale);
+
+        // Things held in front of a player's camera (their gun) are sent relative to it, so the joiner
+        // can keep them glued to a camera it rotates locally.
+        var view = c is Camera ? null : c.GetComponentInParent<PlayerView>();
+        if (view != null)
+        {
+            var camT = view.transform;
+            w.Write(view.GetComponent<Camera>().GetInstanceID());
+            WriteV3(w, camT.InverseTransformPoint(t.position));
+            WriteQ(w, Quaternion.Inverse(camT.rotation) * t.rotation);
+        }
+        else w.Write(0);
 
         if (kind <= Kind.Quad)
         {
@@ -98,6 +110,8 @@ public class Mirror
             var r = cam.rect;
             w.Write(r.x); w.Write(r.y); w.Write(r.width); w.Write(r.height);
             w.Write(cam.depth);
+            var pv = cam.GetComponent<PlayerView>();
+            w.Write((byte)(pv != null ? pv.Player : 255));
         }
         else
         {
@@ -134,6 +148,9 @@ public class Mirror
         public Vector3 pos;
         public Quaternion rot;
         public int seen;
+        public int attachedTo, viewer = 255;
+        public Vector3 localPos;
+        public Quaternion localRot;
     }
 
     readonly Transform root;
@@ -159,6 +176,10 @@ public class Mirror
             var pos = ReadV3(r);
             var rot = ReadQ(r);
             var scale = ReadV3(r);
+            int attachedTo = r.ReadInt32();
+            Vector3 localPos = Vector3.zero;
+            Quaternion localRot = Quaternion.identity;
+            if (attachedTo != 0) { localPos = ReadV3(r); localRot = ReadQ(r); }
 
             if (!entities.TryGetValue(id, out var e) || e.kind != kind)
             {
@@ -172,6 +193,9 @@ public class Mirror
                 e.go.transform.SetPositionAndRotation(pos, rot); // teleport, don't glide
             }
             e.seen = frame;
+            e.attachedTo = attachedTo;
+            e.localPos = localPos;
+            e.localRot = localRot;
             e.pos = pos;
             e.rot = rot;
             e.go.transform.localScale = scale;
@@ -222,6 +246,14 @@ public class Mirror
                 if (ortho) e.cam.orthographicSize = sizeOrFov; else e.cam.fieldOfView = sizeOrFov;
                 e.cam.rect = rect;
                 e.cam.depth = depth;
+                e.viewer = r.ReadByte();
+                if (e.viewer != 255)
+                {
+                    // Show only our own player's view, full screen (same rule the host uses for itself).
+                    var vr = GameManager.ViewportFor(e.viewer);
+                    e.cam.enabled = vr.HasValue;
+                    if (vr.HasValue) e.cam.rect = vr.Value;
+                }
             }
             else
             {
@@ -237,13 +269,28 @@ public class Mirror
     }
 
     /// <summary>Glide visuals toward the latest snapshot so 30 Hz updates look smooth.</summary>
-    public void Smooth(float dt)
+    /// <param name="lookOffset">Joiner's own look input not yet applied by the host (yaw, pitch degrees).</param>
+    public void Smooth(float dt, Vector2 lookOffset)
     {
         float k = 1f - Mathf.Exp(-25f * dt);
         foreach (var e in entities.Values)
         {
+            if (e.attachedTo != 0) continue;
             var t = e.go.transform;
-            t.SetPositionAndRotation(Vector3.Lerp(t.position, e.pos, k), Quaternion.Slerp(t.rotation, e.rot, k));
+            var rot = Quaternion.Slerp(t.rotation, e.rot, k);
+            if (e.viewer == 1 && e.cam != null)
+                rot = Quaternion.AngleAxis(lookOffset.x, Vector3.up) * e.rot * Quaternion.Euler(-lookOffset.y, 0, 0); // instant aim
+            t.SetPositionAndRotation(Vector3.Lerp(t.position, e.pos, k), rot);
+        }
+        foreach (var e in entities.Values)
+        {
+            if (e.attachedTo == 0) continue;
+            if (entities.TryGetValue(e.attachedTo, out var parent))
+            {
+                var pt = parent.go.transform;
+                e.go.transform.SetPositionAndRotation(pt.TransformPoint(e.localPos), pt.rotation * e.localRot);
+            }
+            else e.go.transform.SetPositionAndRotation(e.pos, e.rot);
         }
     }
 

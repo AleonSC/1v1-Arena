@@ -10,7 +10,8 @@ public class ZombieSurvival : Scenario
 {
     public override string Title => "Zombie Survival";
     public override string Instructions => "First person, split screen. Survive the horde — or make sure your rival doesn't. Bullets hit zombies AND players. Last one standing wins; at time-out, most kills wins.";
-    public override string ControlsHint => "P1: W/S move, A/D turn, Space shoot      P2: Up/Down move, Left/Right turn, Enter shoot";
+    public override string ControlsHint => "P1: Mouse look, W A S D move, Space jump, Click shoot      P2: Gamepad — or Arrows move, I J K L look, R-Shift jump, Enter shoot";
+    public override bool UsesMouse => true;
     public override float TimeLimit => 75f;
 
     const float ArenaHalf = 25f;
@@ -221,7 +222,7 @@ public class ZombieSurvival : Scenario
 
             var cam = Make.Cam(go.transform, "Eyes", Fog);
             cam.transform.localPosition = new Vector3(0, 0.72f, 0);
-            cam.rect = new Rect(p * 0.5f, 0, 0.5f, 1);
+            cam.gameObject.AddComponent<PlayerView>().Player = p; // split screen / full screen as the mode requires
             cam.fieldOfView = 72;
             cam.nearClipPlane = 0.32f; // hides our own head and visor
 
@@ -323,7 +324,7 @@ public class ZombieSurvival : Scenario
     public Vector3 AimAssist(FpsPlayer shooter, Vector3 origin, Vector3 forward)
     {
         var best = forward;
-        float bestAngle = 4f;
+        float bestAngle = 1.5f; // gentle: helps gamepads and look keys, barely noticeable with a mouse
         foreach (var z in zombies) if (z != null && z.Active) Consider(origin, forward, z.transform.position + Vector3.up * 0.25f, ref best, ref bestAngle);
         foreach (var p in players) if (p != shooter && p.Alive) Consider(origin, forward, p.transform.position + Vector3.up * 0.3f, ref best, ref bestAngle);
         return best;
@@ -343,38 +344,52 @@ public class ZombieSurvival : Scenario
     Transform botTarget;
     float botRethink, botAimError;
 
-    public override int BotThink(int p)
+    float botStrafe, botStrafeTimer;
+
+    public override FpsInput BotFps(int p)
     {
         var me = players[p];
         var rival = players[1 - p];
-        if (!me.Alive) return 0;
+        var input = new FpsInput();
+        if (!me.Alive) return input;
 
         botRethink -= Time.deltaTime;
         if (botRethink <= 0f || botTarget == null)
         {
             botRethink = Bot.BySkill(0.8f, 0.15f);
-            botAimError = Random.Range(-1f, 1f) * Bot.BySkill(10f, 1f);
+            botAimError = Random.Range(-1f, 1f) * Bot.BySkill(8f, 0.8f);
             var zombie = NearestZombie(me.transform.position, out float zd);
             botTarget = zombie != null && (zd < 15f || !rival.Alive) ? zombie.transform
                       : rival.Alive ? rival.transform
                       : zombie != null ? zombie.transform : null;
         }
-        if (botTarget == null) return 0;
+        if (botTarget == null) return input;
 
-        var to = botTarget.position - me.transform.position; to.y = 0;
-        float angle = Vector3.SignedAngle(me.transform.forward, to, Vector3.up) + botAimError;
-        float tolerance = Bot.BySkill(14f, 4f);
+        // Turn toward the target at a limited speed (like a human with a mouse), then fire when on target.
+        var to = botTarget.position + Vector3.up * 0.3f - me.EyePosition;
+        var flat = new Vector3(to.x, 0, to.z);
+        float yawErr = Vector3.SignedAngle(me.transform.forward, flat, Vector3.up) + botAimError;
+        float pitchErr = Mathf.Atan2(to.y, flat.magnitude) * Mathf.Rad2Deg - me.Pitch;
+        float turn = Bot.BySkill(140f, 420f) * Time.deltaTime;
+        input.Look = new Vector2(Mathf.Clamp(yawErr, -turn, turn), Mathf.Clamp(pitchErr, -turn, turn));
+        float tolerance = Bot.BySkill(9f, 2.5f);
+        input.Fire = Mathf.Abs(yawErr) < tolerance && Mathf.Abs(pitchErr) < tolerance * 1.5f && flat.magnitude < 35f
+                     && Random.value < Bot.BySkill(0.35f, 1f);
 
-        int m = 0;
-        if (angle > tolerance * 0.5f) m |= Bot.Bit(Controls.Right);
-        else if (angle < -tolerance * 0.5f) m |= Bot.Bit(Controls.Left);
-        if (Mathf.Abs(angle) < tolerance && to.magnitude < 35f && Random.value < Bot.BySkill(0.25f, 1f))
-            m |= Bot.Bit(Controls.Action);
-
+        // Back off from nearby zombies, close in on a distant rival, strafe now and then.
         NearestZombie(me.transform.position, out float closest);
-        if (closest < 5f) m |= Bot.Bit(Controls.Down);
-        else if (botTarget == rival.transform && to.magnitude > 12f) m |= Bot.Bit(Controls.Up);
-        return m;
+        if (closest < 5f) input.Move.y = -1f;
+        else if (botTarget == rival.transform && flat.magnitude > 12f) input.Move.y = 1f;
+        botStrafeTimer -= Time.deltaTime;
+        if (botStrafeTimer <= 0f)
+        {
+            botStrafeTimer = Random.Range(0.6f, 1.6f);
+            botStrafe = Random.value < Bot.BySkill(0.2f, 0.7f) ? (Random.value < 0.5f ? -1f : 1f) : 0f;
+        }
+        input.Move.x = botStrafe;
+        input.Move = Vector2.ClampMagnitude(input.Move, 1f);
+        input.Jump = closest < 2.5f && Random.value < Bot.BySkill(0f, 0.05f);
+        return input;
     }
 
     Zombie NearestZombie(Vector3 from, out float distance)
@@ -411,12 +426,17 @@ public class ZombieSurvival : Scenario
     public override void DrawHud(float[] d)
     {
         if (d == null || d.Length < HudStride * 2) return;
-        float hw = UI.W / 2f, h = UI.H;
+        float h = UI.H;
+        int shown = 0;
 
         for (int i = 0; i < 2; i++)
         {
+            var view = GameManager.ViewportFor(i);
+            if (!view.HasValue) continue; // the bot's / remote player's view isn't on this screen
+            shown++;
             float health = d[i * HudStride], kills = d[i * HudStride + 1], hurt = d[i * HudStride + 2], muzzle = d[i * HudStride + 3], hit = d[i * HudStride + 4];
-            var half = new Rect(i * hw, 0, hw, h);
+            var half = new Rect(view.Value.x * UI.W, 0, view.Value.width * UI.W, h);
+            float hw = half.width;
             var c = Make.PlayerColors[i];
             var danger = new Color(1f, 0.32f, 0.27f);
 
@@ -453,12 +473,19 @@ public class ZombieSurvival : Scenario
             UI.Text(new Rect(kp.x, kp.y + 6, kp.width, 26), "KILLS", 18, UI.Muted, TextAnchor.MiddleCenter, true, 0);
             UI.Text(new Rect(kp.x, kp.y + 30, kp.width, 56), ((int)kills).ToString(), 44, c, TextAnchor.MiddleCenter, true, 0);
         }
-        UI.Fill(new Rect(hw - 3, 0, 6, h), new Color(0.02f, 0.02f, 0.03f, 1f));
+        if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3, 0, 6, h), new Color(0.02f, 0.02f, 0.03f, 1f));
     }
 }
 
+/// <summary>
+/// Standard first-person controller: yaw on the body, pitch on the camera, strafing movement with
+/// acceleration, jumping with a little coyote time, automatic fire. Input comes from Controls.Fps
+/// (mouse/keyboard, gamepad, bot, or the online joiner).
+/// </summary>
 public class FpsPlayer : MonoBehaviour
 {
+    const float WalkSpeed = 6.5f, GroundAccel = 70f, AirAccel = 18f, Gravity = 22f, JumpSpeed = 7.5f, FireInterval = 0.11f, MaxPitch = 85f;
+
     public int Index { get; private set; }
     public float Health { get; private set; } = 100f;
     public int Kills { get; set; }
@@ -466,14 +493,18 @@ public class FpsPlayer : MonoBehaviour
     public float HurtFlash { get; private set; }
     public float MuzzleFlash { get; private set; }
     public float HitMark { get; private set; }
+    /// <summary>Degrees, positive = looking up.</summary>
+    public float Pitch { get; private set; }
+    public Vector3 EyePosition => cam.transform.position;
 
     ZombieSurvival scenario;
     Camera cam;
     CharacterController cc;
     Transform body, gun, muzzle;
     Light flash;
-    Vector3 gunRest;
-    float cooldown, vy, bobPhase, recoil, deathT, hurtSoundTimer;
+    Vector3 gunRest, planar;
+    float cooldown, vy, coyote, bobPhase, recoil, kick, deathT, hurtSoundTimer, landTimer;
+    bool wasGrounded = true;
 
     public void Init(ZombieSurvival s, int index, Camera camera, Transform bodyRig, Transform gunT, Transform muzzleT, Light flashLight)
     {
@@ -490,6 +521,7 @@ public class FpsPlayer : MonoBehaviour
         HitMark -= dt;
         hurtSoundTimer -= dt;
         recoil = Mathf.Lerp(recoil, 0f, 1f - Mathf.Exp(-14f * dt));
+        kick = Mathf.Lerp(kick, 0f, 1f - Mathf.Exp(-10f * dt));
         muzzle.localScale = Vector3.one * (MuzzleFlash > 0f ? Random.Range(0.2f, 0.32f) : 0f);
         flash.intensity = MuzzleFlash > 0f ? 4f : 0f;
 
@@ -500,41 +532,63 @@ public class FpsPlayer : MonoBehaviour
             float e = 1f - (1f - deathT) * (1f - deathT);
             body.localRotation = Quaternion.Euler(-90f * e, 0, 0);
             cam.transform.localPosition = Vector3.Lerp(new Vector3(0, 0.72f, 0), new Vector3(0, -0.7f, 0), e);
-            cam.transform.localRotation = Quaternion.Euler(-10f * e, 0, 25f * e);
+            cam.transform.localRotation = Quaternion.Euler(Mathf.Lerp(-Pitch, -10f, e), 0, 25f * e);
             gun.localScale = Vector3.zero;
             return;
         }
 
-        float move = 0f;
-        if (scenario.IsPlaying)
+        var input = scenario.IsPlaying ? Controls.Fps(Index) : default(FpsInput);
+
+        // Look.
+        transform.Rotate(0f, input.Look.x, 0f);
+        Pitch = Mathf.Clamp(Pitch + input.Look.y, -MaxPitch, MaxPitch);
+
+        // Move: accelerate toward the wished velocity, slower control in the air.
+        bool grounded = cc.isGrounded;
+        var wish = transform.right * input.Move.x + transform.forward * input.Move.y;
+        planar = Vector3.MoveTowards(planar, Vector3.ClampMagnitude(wish, 1f) * WalkSpeed, (grounded ? GroundAccel : AirAccel) * dt);
+        coyote = grounded ? 0.12f : coyote - dt;
+        if (input.Jump && coyote > 0f)
         {
-            transform.Rotate(0, Controls.Horizontal(Index) * 130f * dt, 0);
-            move = Controls.Vertical(Index);
-            vy = cc.isGrounded ? -1f : vy - 20f * dt;
-            cc.Move((transform.forward * move * 6f + Vector3.up * vy) * dt);
-
-            cooldown -= dt;
-            if (Controls.ActionHeld(Index) && cooldown <= 0f) { cooldown = 0.2f; Shoot(); }
+            vy = JumpSpeed;
+            coyote = 0f;
+            Sfx.Play(Sound.Jump, 0.35f, 0.7f);
         }
+        else if (grounded && vy < 0f) vy = -2f; // stick to the ground
+        else vy -= Gravity * dt;
+        cc.Move((planar + Vector3.up * vy) * dt);
+        if (cc.isGrounded && !wasGrounded && landTimer <= 0f) { Sfx.Play(Sound.Land, 0.4f); landTimer = 0.3f; }
+        wasGrounded = cc.isGrounded;
+        landTimer -= dt;
+        if ((cc.collisionFlags & CollisionFlags.Above) != 0 && vy > 0f) vy = 0f;
 
-        // Head bob, gun sway and recoil.
-        float am = Mathf.Abs(move);
-        bobPhase += dt * 10f * am;
-        float bob = Mathf.Sin(bobPhase) * 0.05f * am;
+        // Fire.
+        cooldown -= dt;
+        if (input.Fire && cooldown <= 0f) { cooldown = FireInterval; Shoot(); }
+
+        // Camera: pitch + recoil kick + head bob. Gun: sway + recoil.
+        float speed01 = grounded ? Mathf.Clamp01(planar.magnitude / WalkSpeed) : 0f;
+        bobPhase += dt * 11f * speed01;
+        float bob = Mathf.Sin(bobPhase) * 0.045f * speed01;
         cam.transform.localPosition = new Vector3(0, 0.72f + bob, 0);
-        cam.transform.localRotation = Quaternion.Euler(-recoil * 2.5f, 0, 0);
-        gun.localPosition = gunRest + new Vector3(Mathf.Cos(bobPhase * 0.5f) * 0.015f * am, bob * 0.4f, -recoil * 0.09f);
-        gun.localRotation = Quaternion.Euler(-recoil * 8f, 0, 0);
+        cam.transform.localRotation = Quaternion.Euler(-(Pitch + kick), 0, 0);
+        gun.localPosition = gunRest + new Vector3(Mathf.Cos(bobPhase * 0.5f) * 0.015f * speed01 - input.Look.x * 0.0015f, bob * 0.4f - input.Look.y * 0.0015f, -recoil * 0.09f);
+        gun.localRotation = Quaternion.Euler(-recoil * 6f, 0, 0);
     }
 
     void Shoot()
     {
         MuzzleFlash = 0.05f;
         recoil = 1f;
-        Sfx.Play(Sound.Shoot, 0.6f);
+        kick = Mathf.Min(kick + 0.8f, 3f); // visual kick that settles back
+        Sfx.Play(Sound.Shoot, 0.55f);
 
         var origin = cam.transform.position;
-        var dir = scenario.AimAssist(this, origin, cam.transform.forward);
+        var forward = cam.transform.forward;
+        // A little spread while moving or airborne.
+        float spread = (planar.magnitude / WalkSpeed) * 1.2f + (cc.isGrounded ? 0f : 2f);
+        forward = Quaternion.Euler(Random.Range(-spread, spread), Random.Range(-spread, spread), 0) * forward;
+        var dir = scenario.AimAssist(this, origin, forward);
         var end = origin + dir * 60f;
         if (Physics.Raycast(origin, dir, out var hit, 60f))
         {
@@ -544,7 +598,7 @@ public class FpsPlayer : MonoBehaviour
             if (z != null && !z.Dead) { z.Hit(this, dir); HitMark = 0.15f; }
             else if (other != null && other != this && other.Alive)
             {
-                other.Damage(8f);
+                other.Damage(10f);
                 HitMark = 0.15f;
                 Fx.Burst(scenario.transform, hit.point, Make.PlayerColors[other.Index], 6, 4f, 0.08f, 0.3f, 10f, glow: true);
             }
@@ -591,7 +645,7 @@ public class Zombie : MonoBehaviour
     public void Init(ZombieSurvival o, float spd, bool brute)
     {
         owner = o; speed = spd;
-        health = brute ? 5 : 2;
+        health = brute ? 8 : 3;
         cc = GetComponent<CharacterController>();
         cc.enabled = false; // until it has climbed out of the ground
         Build(brute);
