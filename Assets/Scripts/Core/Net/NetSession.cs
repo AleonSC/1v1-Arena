@@ -158,6 +158,7 @@ public class NetSession : MonoBehaviour
         w.Write(SnapshotMagic);
         GameManager.Instance.WriteState(w);
         Mirror.Write(w, GameManager.Instance.ScenarioRoot);
+        Sfx.WriteEvents(w);
         w.Flush();
         return ms.ToArray();
     }
@@ -223,6 +224,7 @@ public class NetSession : MonoBehaviour
         if (r.ReadByte() != SnapshotMagic) return;
         GameManager.Instance.ReadState(r);
         mirror.Read(r);
+        Sfx.ReadEvents(r);
         ReceivedSnapshot = true;
     }
 

@@ -9,11 +9,11 @@ using UnityEngine;
 /// networking code — anything built with Make.* (or Unity primitives) shows up on the client.
 ///
 /// Limits: meshes must be Unity primitives (Cube/Sphere/Capsule/Cylinder/Plane/Quad) and sprites
-/// are drawn as Make.Square. Add new kinds here if you bring in custom models or sprites.
+/// must be Make.Square / Make.Circle / Make.Triangle. Add new kinds here if you bring in custom models or sprites.
 /// </summary>
 public class Mirror
 {
-    enum Kind : byte { Cube, Sphere, Capsule, Cylinder, Plane, Quad, Sprite = 10, Cam = 20, Sun = 21 }
+    enum Kind : byte { Cube, Sphere, Capsule, Cylinder, Plane, Quad, Sprite = 10, Cam = 20, Sun = 21, Lamp = 22 }
 
     // ------------------------------------------------------------- host side
 
@@ -38,30 +38,32 @@ public class Mirror
     {
         Kind kind;
         Color color;
-        switch (c)
+        var mf = c as MeshFilter;
+        var sr = c as SpriteRenderer;
+        var camera = c as Camera;
+        var light = c as Light;
+        if (mf != null)
         {
-            case MeshFilter mf:
-            {
-                var mr = mf.GetComponent<MeshRenderer>();
-                if (mr == null || !mr.enabled || mf.sharedMesh == null || !TryMeshKind(mf.sharedMesh.name, out kind)) return false;
-                color = mr.sharedMaterial != null ? mr.sharedMaterial.color : Color.white;
-                break;
-            }
-            case SpriteRenderer sr:
-                if (!sr.enabled) return false;
-                kind = Kind.Sprite; color = sr.color;
-                break;
-            case Camera camera:
-                if (!camera.enabled) return false;
-                kind = Kind.Cam; color = camera.backgroundColor;
-                break;
-            case Light light:
-                if (!light.enabled || light.type != LightType.Directional) return false;
-                kind = Kind.Sun; color = light.color;
-                break;
-            default:
-                return false;
+            var mr = mf.GetComponent<MeshRenderer>();
+            if (mr == null || !mr.enabled || mf.sharedMesh == null || !TryMeshKind(mf.sharedMesh.name, out kind)) return false;
+            color = mr.sharedMaterial != null ? mr.sharedMaterial.color : Color.white;
         }
+        else if (sr != null)
+        {
+            if (!sr.enabled) return false;
+            kind = Kind.Sprite; color = sr.color;
+        }
+        else if (camera != null)
+        {
+            if (!camera.enabled) return false;
+            kind = Kind.Cam; color = camera.backgroundColor;
+        }
+        else if (light != null)
+        {
+            if (!light.enabled || (light.type != LightType.Directional && light.type != LightType.Point)) return false;
+            kind = light.type == LightType.Directional ? Kind.Sun : Kind.Lamp; color = light.color;
+        }
+        else return false;
 
         var t = c.transform;
         w.Write(c.GetInstanceID());
@@ -71,18 +73,38 @@ public class Mirror
         WriteQ(w, t.rotation);
         WriteV3(w, t.lossyScale);
 
-        if (kind == Kind.Cam)
+        if (kind <= Kind.Quad)
+        {
+            var mr = c.GetComponent<MeshRenderer>();
+            var mat = mr.sharedMaterial;
+            bool unlit = Make.IsUnlit(mat);
+            w.Write(unlit);
+            w.Write(mr.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off);
+            w.Write(!unlit && mat != null && mat.HasProperty("_Glossiness") ? mat.GetFloat("_Glossiness") : 0.5f);
+            w.Write(!unlit && mat != null && mat.HasProperty("_Metallic") ? mat.GetFloat("_Metallic") : 0f);
+        }
+        else if (kind == Kind.Sprite)
+        {
+            w.Write((byte)(sr.sprite == Make.Circle ? 1 : sr.sprite == Make.Triangle ? 2 : 0));
+            w.Write((short)sr.sortingOrder);
+            w.Write(sr.flipX);
+        }
+        else if (kind == Kind.Cam)
         {
             var cam = (Camera)c;
+            w.Write(cam.nearClipPlane);
             w.Write(cam.orthographic);
             w.Write(cam.orthographic ? cam.orthographicSize : cam.fieldOfView);
             var r = cam.rect;
             w.Write(r.x); w.Write(r.y); w.Write(r.width); w.Write(r.height);
             w.Write(cam.depth);
         }
-        else if (kind == Kind.Sun)
+        else
         {
-            w.Write(((Light)c).intensity);
+            var l = (Light)c;
+            w.Write(l.intensity);
+            w.Write(l.range);
+            w.Write(l.shadows != LightShadows.None);
         }
         return true;
     }
@@ -106,6 +128,9 @@ public class Mirror
         public Camera cam;
         public Light light;
         public Color32 color;
+        public bool unlit;
+        public float gloss = -1f, metal = -1f;
+        public Material litMaterial;
         public Vector3 pos;
         public Quaternion rot;
         public int seen;
@@ -160,8 +185,35 @@ public class Mirror
                 if (e.light) e.light.color = color;
             }
 
-            if (kind == Kind.Cam)
+            if (kind <= Kind.Quad)
             {
+                bool unlit = r.ReadBoolean(), shadows = r.ReadBoolean();
+                float gloss = r.ReadSingle(), metal = r.ReadSingle();
+                if (unlit != e.unlit)
+                {
+                    e.unlit = unlit;
+                    e.rend.material = unlit ? Make.Unlit(color) : new Material(e.litMaterial);
+                    if (unlit) e.go.GetComponent<MeshFilter>().sharedMesh = Make.WhiteMesh(e.go.GetComponent<MeshFilter>().sharedMesh, (PrimitiveType)System.Enum.Parse(typeof(PrimitiveType), kind.ToString()));
+                    e.rend.material.color = color;
+                }
+                e.rend.shadowCastingMode = shadows ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+                if (!unlit && (gloss != e.gloss || metal != e.metal))
+                {
+                    e.gloss = gloss; e.metal = metal;
+                    e.rend.material.SetFloat("_Glossiness", gloss);
+                    e.rend.material.SetFloat("_Metallic", metal);
+                }
+            }
+            else if (kind == Kind.Sprite)
+            {
+                byte shape = r.ReadByte();
+                e.sprite.sprite = shape == 1 ? Make.Circle : shape == 2 ? Make.Triangle : Make.Square;
+                e.sprite.sortingOrder = r.ReadInt16();
+                e.sprite.flipX = r.ReadBoolean();
+            }
+            else if (kind == Kind.Cam)
+            {
+                e.cam.nearClipPlane = r.ReadSingle();
                 bool ortho = r.ReadBoolean();
                 float sizeOrFov = r.ReadSingle();
                 var rect = new Rect(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
@@ -171,9 +223,11 @@ public class Mirror
                 e.cam.rect = rect;
                 e.cam.depth = depth;
             }
-            else if (kind == Kind.Sun)
+            else
             {
                 e.light.intensity = r.ReadSingle();
+                e.light.range = r.ReadSingle();
+                e.light.shadows = r.ReadBoolean() ? LightShadows.Soft : LightShadows.None;
             }
         }
 
@@ -209,15 +263,16 @@ public class Mirror
                 e.cam.clearFlags = CameraClearFlags.SolidColor;
                 break;
             case Kind.Sun:
-                e.go = new GameObject("Sun");
+            case Kind.Lamp:
+                e.go = new GameObject("Light");
                 e.light = e.go.AddComponent<Light>();
-                e.light.type = LightType.Directional;
-                e.light.shadows = LightShadows.Soft;
+                e.light.type = kind == Kind.Sun ? LightType.Directional : LightType.Point;
                 break;
             default:
                 e.go = GameObject.CreatePrimitive((PrimitiveType)System.Enum.Parse(typeof(PrimitiveType), kind.ToString()));
                 Make.StripCollider(e.go);
                 e.rend = e.go.GetComponent<Renderer>();
+                e.litMaterial = e.rend.sharedMaterial;
                 break;
         }
         e.go.transform.SetParent(root, false);

@@ -49,7 +49,7 @@ public class GameManager : MonoBehaviour
 
     string joinAddress;
     int difficulty = 1;
-    static readonly string[] Difficulties = { "Easy", "Norm", "Hard" };
+    static readonly string[] Difficulties = { "EASY", "MED", "HARD" };
     string menuMessage = "";
     List<string> hostAddresses;
 
@@ -104,8 +104,10 @@ public class GameManager : MonoBehaviour
                 break;
 
             case Phase.Intro:
+                int before = Mathf.CeilToInt(phaseTimer);
                 phaseTimer -= Time.deltaTime;
-                if (phaseTimer <= 0f) { phase = Phase.Playing; current.StartRound(); }
+                if (Mathf.CeilToInt(phaseTimer) != before && before <= 3 && phaseTimer > 0f) Sfx.Play(Sound.Beep);
+                if (phaseTimer <= 0f) { phase = Phase.Playing; current.StartRound(); Sfx.Play(Sound.Go); }
                 break;
 
             case Phase.Playing:
@@ -113,6 +115,7 @@ public class GameManager : MonoBehaviour
                 {
                     lastResult = current.Result;
                     if (lastResult >= 0) Scores[lastResult]++;
+                    Sfx.Play(lastResult >= 0 ? Sound.Win : Sound.Bump);
                     phase = Phase.Result;
                     phaseTimer = ResultSeconds;
                 }
@@ -123,7 +126,7 @@ public class GameManager : MonoBehaviour
                 if (phaseTimer <= 0f)
                 {
                     DestroyCurrent();
-                    if (Mathf.Max(Scores[0], Scores[1]) >= RoundsToWin) { phase = Phase.MatchOver; phaseTimer = 1f; }
+                    if (Mathf.Max(Scores[0], Scores[1]) >= RoundsToWin) { phase = Phase.MatchOver; phaseTimer = 1f; Sfx.Play(Sound.Win, 1f, 0.75f); }
                     else NextRound();
                 }
                 break;
@@ -196,9 +199,9 @@ public class GameManager : MonoBehaviour
             for (int i = deck.Count - 1; i > 0; i--)
             {
                 int j = UnityEngine.Random.Range(0, i + 1);
-                (deck[i], deck[j]) = (deck[j], deck[i]);
+                var tmp = deck[i]; deck[i] = deck[j]; deck[j] = tmp;
             }
-            if (deck.Count > 1 && deck[0] == lastType) (deck[0], deck[1]) = (deck[1], deck[0]);
+            if (deck.Count > 1 && deck[0] == lastType) { var tmp = deck[0]; deck[0] = deck[1]; deck[1] = tmp; }
         }
         var t = deck[0];
         deck.RemoveAt(0);
@@ -221,7 +224,12 @@ public class GameManager : MonoBehaviour
         w.Write(hudTimeLeft);
         w.Write(hudData != null ? hudData.Length : 0);
         if (hudData != null) foreach (var f in hudData) w.Write(f);
-        Mirror.WriteColor(w, RenderSettings.ambientLight);
+        Mirror.WriteColor(w, RenderSettings.ambientSkyColor);
+        Mirror.WriteColor(w, RenderSettings.ambientEquatorColor);
+        Mirror.WriteColor(w, RenderSettings.ambientGroundColor);
+        w.Write(RenderSettings.fog);
+        Mirror.WriteColor(w, RenderSettings.fogColor);
+        w.Write(RenderSettings.fogDensity);
     }
 
     public void ReadState(BinaryReader r)
@@ -238,7 +246,11 @@ public class GameManager : MonoBehaviour
         int n = r.ReadInt32();
         if (hudData == null || hudData.Length != n) hudData = new float[n];
         for (int i = 0; i < n; i++) hudData[i] = r.ReadSingle();
-        RenderSettings.ambientLight = Mirror.ReadColor(r);
+        Color sky = Mirror.ReadColor(r), equator = Mirror.ReadColor(r), ground = Mirror.ReadColor(r);
+        bool fog = r.ReadBoolean();
+        Color fogColor = Mirror.ReadColor(r);
+        float fogDensity = r.ReadSingle();
+        Make.Atmosphere(sky, equator, ground, fogColor, fog ? fogDensity : 0f);
 
         if (typeName != hudTypeName)
         {
@@ -254,98 +266,209 @@ public class GameManager : MonoBehaviour
 
     // ------------------------------------------------------------------ HUD
 
-    GUIStyle big, mid, small, button, field;
-
     void OnGUI()
     {
-        if (big == null)
-        {
-            big = new GUIStyle(GUI.skin.label) { fontSize = 56, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = true, richText = true };
-            mid = new GUIStyle(big) { fontSize = 30 };
-            small = new GUIStyle(big) { fontSize = 22, fontStyle = FontStyle.Normal };
-            button = new GUIStyle(GUI.skin.button) { fontSize = 24 };
-            field = new GUIStyle(GUI.skin.textField) { fontSize = 24, alignment = TextAnchor.MiddleLeft };
-        }
-        float w = Screen.width, h = Screen.height;
+        UI.Begin();
+        float w = UI.W, h = UI.H;
 
         switch (phase)
         {
             case Phase.Menu: DrawMenu(w, h); return;
             case Phase.Lobby: DrawLobby(w, h); return;
             case Phase.Connecting:
-                Shadow(new Rect(0, h * 0.4f, w, 60), NetSession.Instance != null ? NetSession.Instance.Status : "", mid);
-                if (GUI.Button(new Rect(w / 2 - 100, h * 0.55f, 200, 50), "Cancel", button)) ReturnToMenu("");
+                DrawBackdrop(w, h);
+                var card = new Rect(w / 2 - 420, h / 2 - 140, 840, 280);
+                UI.Panel(card, UI.Dark);
+                UI.Text(new Rect(card.x, card.y + 30, card.width, 120), (NetSession.Instance != null ? NetSession.Instance.Status : "") + Dots(), 34);
+                if (UI.Button(new Rect(w / 2 - 120, card.yMax - 90, 240, 60), "Cancel", UI.Accent)) ReturnToMenu("");
                 return;
         }
 
         if (hudScenario != null && phase != Phase.MatchOver) hudScenario.DrawHud(hudData);
-
-        if (phase != Phase.MatchOver)
-        {
-            string timer = phase == Phase.Playing ? $"   Time {Mathf.CeilToInt(hudTimeLeft)}" : "";
-            Panel(new Rect(w / 2 - 260, 8, 520, 48), 0.5f);
-            Shadow(new Rect(w / 2 - 260, 8, 520, 48),
-                $"<color=#{Hex(0)}>P1 {Scores[0]}</color>  —  <color=#{Hex(1)}>{Scores[1]} P2</color>   Round {round}{timer}", mid);
-        }
+        if (phase != Phase.MatchOver) DrawScoreboard(w);
 
         switch (phase)
         {
-            case Phase.Intro:
-                if (hudScenario == null) break;
-                Panel(new Rect(0, 0, w, h), 0.6f);
-                Shadow(new Rect(0, h * 0.18f, w, 80), hudScenario.Title, big);
-                Shadow(new Rect(w * 0.15f, h * 0.32f, w * 0.7f, 120), hudScenario.Instructions, small);
-                Shadow(new Rect(w * 0.1f, h * 0.52f, w * 0.8f, 60), ControlsText(), small);
-                Shadow(new Rect(0, h * 0.66f, w, 80), Mathf.CeilToInt(phaseTimer).ToString(), big);
-                Shadow(new Rect(0, h * 0.82f, w, 40), $"First to {RoundsToWin} wins", small);
-                break;
-
-            case Phase.Result:
-                Panel(new Rect(0, h * 0.38f, w, h * 0.24f), 0.65f);
-                Shadow(new Rect(0, h * 0.4f, w, h * 0.2f),
-                    lastResult < 0 ? "DRAW — no point" : $"<color=#{Hex(lastResult)}>{Make.PlayerName(lastResult).ToUpper()}</color> WINS THE ROUND", big);
-                break;
-
-            case Phase.MatchOver:
-                int champ = Scores[0] > Scores[1] ? 0 : 1;
-                Panel(new Rect(0, 0, w, h), 0.85f);
-                Shadow(new Rect(0, h * 0.3f, w, 100), $"<color=#{Hex(champ)}>{Make.PlayerName(champ).ToUpper()}</color> WINS THE MATCH!", big);
-                Shadow(new Rect(0, h * 0.45f, w, 60), $"{Scores[0]} — {Scores[1]}", mid);
-                Shadow(new Rect(0, h * 0.6f, w, 60), "Press Space or Enter for a rematch  ·  Esc for menu", small);
-                break;
+            case Phase.Intro: DrawIntro(w, h); break;
+            case Phase.Playing: DrawGo(w, h); break;
+            case Phase.Result: DrawResult(w, h); break;
+            case Phase.MatchOver: DrawMatchOver(w, h); break;
         }
+
+        // Fade between rounds.
+        float fade = phase == Phase.Intro ? Mathf.InverseLerp(IntroSeconds - 0.4f, IntroSeconds, phaseTimer)
+                   : phase == Phase.Result ? Mathf.InverseLerp(0.4f, 0f, phaseTimer) : 0f;
+        if (fade > 0f) UI.Fill(new Rect(0, 0, w, h), new Color(0, 0, 0, fade));
 
         if (IsHost && !NetSession.Instance.PeerConnected)
         {
-            Panel(new Rect(0, h * 0.42f, w, h * 0.16f), 0.85f);
-            Shadow(new Rect(0, h * 0.42f, w, h * 0.16f), "Player 2 disconnected — paused until they rejoin (Esc to quit)", mid);
+            UI.Fill(new Rect(0, 0, w, h), new Color(0, 0, 0, 0.6f));
+            var r = new Rect(w / 2 - 520, h / 2 - 90, 1040, 180);
+            UI.Panel(r, UI.Dark);
+            UI.Text(new Rect(r.x, r.y + 20, r.width, 80), "PLAYER 2 DISCONNECTED", 44, UI.Accent);
+            UI.Text(new Rect(r.x, r.y + 95, r.width, 50), "Paused until they rejoin  ·  Esc to quit", 26, UI.Muted, TextAnchor.MiddleCenter, false, 1);
         }
         if (IsClient || IsHost)
-            Shadow(new Rect(10, h - 34, w - 20, 30), IsClient ? "Online — you are Player 2 (blue)" : "Online — you are Player 1 (red)", small);
+        {
+            int me = IsClient ? 1 : 0;
+            UI.Text(new Rect(20, h - 46, 600, 36), $"ONLINE  ·  you are {UI.Colored(IsClient ? "BLUE" : "RED", Make.PlayerColors[me])}", 22, UI.Muted, TextAnchor.MiddleLeft, true, 1);
+        }
     }
 
-    string ControlsText()
+    string PlayerLabel(int p) => p == 0 ? (Bot.Active ? "YOU" : "P1") : (Bot.Active ? "BOT" : "P2");
+
+    void DrawScoreboard(float w)
     {
-        // Online, each player may use either key set on their own keyboard.
-        if (Bot.Active) return "You: W A S D + Space  or  Arrows + Enter.   " + hudScenario.ControlsHint.Split(new[] { "P2:" }, StringSplitOptions.None)[0].Trim();
-        if (IsHost || IsClient) return "Use W A S D + Space  or  Arrows + Enter.   " + hudScenario.ControlsHint.Replace("P2:", "\nP2:");
-        return hudScenario.ControlsHint;
+        float pip = 22, gap = 8, side = RoundsToWin * (pip + gap) + 70;
+        var r = new Rect(w / 2 - side - 90, 18, (side + 90) * 2, 64);
+        UI.Panel(r, UI.Dark);
+
+        for (int p = 0; p < 2; p++)
+        {
+            var c = Make.PlayerColors[p];
+            float labelX = p == 0 ? r.x + 16 : r.xMax - 76;
+            UI.Text(new Rect(labelX, r.y, 60, r.height), PlayerLabel(p), 26, c);
+            for (int i = 0; i < RoundsToWin; i++)
+            {
+                float x = p == 0 ? labelX + 70 + i * (pip + gap) : labelX - 14 - (i + 1) * (pip + gap) + gap;
+                var pr = new Rect(x, r.y + (r.height - pip) / 2, pip, pip);
+                UI.Circle(pr, new Color(0, 0, 0, 0.6f));
+                if (i < Scores[p]) UI.Circle(new Rect(pr.x + 3, pr.y + 3, pip - 6, pip - 6), c);
+            }
+        }
+        UI.Text(new Rect(w / 2 - 90, r.y + 2, 180, 30), "ROUND", 16, UI.Muted, TextAnchor.MiddleCenter, true, 0);
+        UI.Text(new Rect(w / 2 - 90, r.y + 22, 180, 40), round.ToString(), 30, Color.white);
+
+        if (phase == Phase.Playing)
+        {
+            int secs = Mathf.CeilToInt(hudTimeLeft);
+            bool low = secs <= 10;
+            var tr = new Rect(w / 2 - 70, r.yMax + 8, 140, 50);
+            UI.Panel(tr, low ? Color.Lerp(UI.Dark, new Color(0.7f, 0.1f, 0.1f, 0.95f), UI.Pulse(10)) : UI.Dark);
+            UI.Text(tr, $"{secs / 60}:{secs % 60:00}", 30, low ? Color.white : UI.Accent);
+        }
     }
+
+    void DrawIntro(float w, float h)
+    {
+        UI.Fill(new Rect(0, 0, w, h), new Color(0, 0, 0, 0.55f));
+        if (hudScenario == null) return;
+
+        var card = new Rect(w / 2 - 560, 140, 1120, 760);
+        UI.Panel(card, UI.Dark);
+        UI.Panel(new Rect(card.x, card.y, card.width, 8), UI.Accent);
+        UI.Text(new Rect(card.x, card.y + 40, card.width, 40), $"ROUND {round}", 26, UI.Accent);
+        UI.Text(new Rect(card.x, card.y + 80, card.width, 110), hudScenario.Title.ToUpper(), 84, Color.white, TextAnchor.MiddleCenter, true, 3);
+        UI.Text(new Rect(card.x + 90, card.y + 200, card.width - 180, 130), hudScenario.Instructions, 28, UI.Muted, TextAnchor.UpperCenter, false, 1);
+
+        // Controls, one rounded row per player.
+        var lines = ControlLines();
+        float y = card.y + 350;
+        for (int i = 0; i < lines.Length; i++)
+        {
+            var row = new Rect(card.x + 90, y, card.width - 180, 64);
+            UI.Panel(row, UI.Mid);
+            UI.Panel(new Rect(row.x, row.y, 10, row.height), lines.Length == 1 ? Make.PlayerColors[0] : Make.PlayerColors[i]);
+            UI.Text(new Rect(row.x + 30, row.y, row.width - 40, row.height), lines[i], 26, Color.white, TextAnchor.MiddleLeft, false, 1);
+            y += 78;
+        }
+
+        // Countdown bubble.
+        int n = Mathf.CeilToInt(phaseTimer);
+        float frac = phaseTimer - Mathf.Floor(phaseTimer);
+        float size = 120 + 40 * frac * frac;
+        var centre = new Vector2(w / 2, card.yMax - 120);
+        UI.Circle(centre, size / 2 + 6, new Color(0, 0, 0, 0.5f));
+        UI.Circle(centre, size / 2, n <= 3 ? UI.Accent : UI.Mid);
+        UI.Text(new Rect(centre.x - 100, centre.y - 60, 200, 120), n.ToString(), Mathf.RoundToInt(size * 0.55f), n <= 3 ? Color.black : Color.white, TextAnchor.MiddleCenter, true, 0);
+        UI.Text(new Rect(card.x, card.yMax + 20, card.width, 40), $"First to {RoundsToWin} wins the match", 24, UI.Muted, TextAnchor.MiddleCenter, false, 1);
+    }
+
+    string[] ControlLines()
+    {
+        var hint = hudScenario.ControlsHint;
+        var parts = hint.Split(new[] { "P2:" }, StringSplitOptions.None);
+        string p1 = parts[0].Replace("P1:", "").Trim(), p2 = parts.Length > 1 ? parts[1].Trim() : "";
+        if (Bot.Active) return new[] { $"<b>YOU</b>   {p1}   <color=#{UI.Hex(UI.Muted)}>(arrows + Enter work too)</color>" };
+        if (IsHost || IsClient)
+            return new[] { $"<b>YOU</b>   {(IsClient ? p2 : p1)}   <color=#{UI.Hex(UI.Muted)}>(either key set works online)</color>" };
+        return new[] { $"<b>P1</b>   {p1}", $"<b>P2</b>   {p2}" };
+    }
+
+    void DrawGo(float w, float h)
+    {
+        if (hudScenario == null) return;
+        float t = hudScenario.TimeLimit - hudTimeLeft;
+        if (t > 0.8f) return;
+        float a = 1f - t / 0.8f;
+        int size = Mathf.RoundToInt(140 + 120 * t);
+        UI.Text(new Rect(0, h / 2 - 150, w, 300), "GO!", size, UI.Alpha(UI.Accent, a), TextAnchor.MiddleCenter, true, 4);
+    }
+
+    void DrawResult(float w, float h)
+    {
+        float t = Mathf.Clamp01((ResultSeconds - phaseTimer) / 0.25f); // slide-in
+        var band = new Rect(0, h / 2 - 110 * t, w, 220 * t);
+        var c = lastResult >= 0 ? Make.PlayerColors[lastResult] : UI.Mid;
+        UI.Fill(new Rect(0, 0, w, h), new Color(0, 0, 0, 0.35f * t));
+        UI.Fill(band, UI.Alpha(Make.Shade(c, 0.55f), 0.95f));
+        UI.Fill(new Rect(0, band.y, w, 6), c);
+        UI.Fill(new Rect(0, band.yMax - 6, w, 6), c);
+        if (t < 1f) return;
+        string who = lastResult < 0 ? "DRAW" : $"{Make.PlayerName(lastResult).ToUpper()} WINS";
+        UI.Text(new Rect(0, band.y + 20, w, 130), who, 96, Color.white, TextAnchor.MiddleCenter, true, 4);
+        UI.Text(new Rect(0, band.y + 145, w, 50), lastResult < 0 ? "No point this round" : "+1 point", 30, UI.Alpha(Color.white, 0.85f), TextAnchor.MiddleCenter, false, 2);
+    }
+
+    void DrawMatchOver(float w, float h)
+    {
+        int champ = Scores[0] > Scores[1] ? 0 : 1;
+        var c = Make.PlayerColors[champ];
+        DrawBackdrop(w, h);
+        UI.Circle(new Vector2(w / 2, h * 0.38f), 300 + 20 * UI.Pulse(2), UI.Alpha(c, 0.12f));
+        UI.Text(new Rect(0, h * 0.2f, w, 60), "CHAMPION", 36, UI.Accent);
+        UI.Text(new Rect(0, h * 0.27f, w, 160), Make.PlayerName(champ).ToUpper(), 130, c, TextAnchor.MiddleCenter, true, 5);
+        UI.Text(new Rect(0, h * 0.45f, w, 90), $"{UI.Colored(Scores[0].ToString(), Make.PlayerColors[0])}  —  {UI.Colored(Scores[1].ToString(), Make.PlayerColors[1])}", 72, Color.white);
+        if (phaseTimer <= 0f)
+            UI.Text(new Rect(0, h * 0.66f, w, 50), "Press Space or Enter for a rematch  ·  Esc for menu", 30, UI.Alpha(Color.white, 0.5f + 0.5f * UI.Pulse(3)), TextAnchor.MiddleCenter, true, 2);
+    }
+
+    /// <summary>Dark background with slowly drifting coloured blobs.</summary>
+    void DrawBackdrop(float w, float h)
+    {
+        UI.Fill(new Rect(0, 0, w, h), new Color(0.05f, 0.055f, 0.08f, 1f));
+        float t = Time.unscaledTime;
+        for (int i = 0; i < 9; i++)
+        {
+            var c = i % 3 == 2 ? UI.Accent : Make.PlayerColors[i % 2];
+            float x = w * (0.5f + 0.45f * Mathf.Sin(t * 0.07f * (1 + i * 0.3f) + i * 2.1f));
+            float y = h * (0.5f + 0.45f * Mathf.Cos(t * 0.05f * (1 + i * 0.2f) + i * 1.3f));
+            UI.Circle(new Vector2(x, y), 160 + 70 * Mathf.Sin(i * 1.7f), UI.Alpha(c, 0.07f));
+        }
+        UI.Vignette(new Rect(0, 0, w, h), new Color(0, 0, 0, 0.8f));
+    }
+
+    static string Dots() => new string('.', 1 + (int)(Time.unscaledTime * 2f) % 3);
 
     void DrawMenu(float w, float h)
     {
-        Panel(new Rect(0, 0, w, h), 0.4f);
-        Shadow(new Rect(0, h * 0.1f, w, 80), "1v1 ARENA", big);
-        float bw = 460, x = w / 2 - bw / 2, y = h * 0.3f;
+        DrawBackdrop(w, h);
+        string title = $"{UI.Colored("1", Make.PlayerColors[0])}<color=#FFFFFF>v</color>{UI.Colored("1", Make.PlayerColors[1])}  ARENA";
+        UI.Text(new Rect(0, 90, w, 160), title, 140, Color.white, TextAnchor.MiddleCenter, true, 5);
+        UI.Text(new Rect(0, 240, w, 40), "Every round a different game. First to " + RoundsToWin + " wins.", 28, UI.Muted, TextAnchor.MiddleCenter, false, 1);
 
-        if (GUI.Button(new Rect(x, y, bw, 56), "Play local (same keyboard)", button))
+        float bw = 620, x = w / 2 - bw / 2, y = 330;
+        var card = new Rect(x - 40, y - 30, bw + 80, 600);
+        UI.Panel(card, UI.Alpha(UI.Dark, 0.8f));
+
+        if (UI.Button(new Rect(x, y, bw, 76), "PLAY LOCAL  ·  same keyboard", UI.Accent, false, 30))
         {
             menuMessage = "";
             NextRound();
         }
-        y += 76;
-        difficulty = GUI.Toolbar(new Rect(x + bw - 220, y, 220, 56), difficulty, Difficulties, button);
-        if (GUI.Button(new Rect(x, y, bw - 230, 56), "Play vs bot", button))
+        y += 96;
+
+        if (UI.Button(new Rect(x, y, bw - 250, 76), "PLAY VS BOT", UI.Accent, false, 30))
         {
             menuMessage = "";
             Bot.Active = true;
@@ -353,8 +476,11 @@ public class GameManager : MonoBehaviour
             Bot.Clear();
             NextRound();
         }
-        y += 76;
-        if (GUI.Button(new Rect(x, y, bw, 56), "Host online (Tailscale / LAN)", button))
+        for (int i = 0; i < 3; i++)
+            if (UI.Button(new Rect(x + bw - 240 + i * 82, y, 76, 76), Difficulties[i], UI.Accent, difficulty == i, 20)) difficulty = i;
+        y += 96;
+
+        if (UI.Button(new Rect(x, y, bw, 76), "HOST ONLINE  ·  Tailscale / LAN", Make.PlayerColors[1], false, 30))
         {
             menuMessage = "";
             var net = NetSession.StartHost();
@@ -362,51 +488,46 @@ public class GameManager : MonoBehaviour
             hostAddresses = NetSession.LocalAddresses();
             phase = Phase.Lobby;
         }
-        y += 96;
-        Shadow(new Rect(x, y, bw, 36), "Join a host — Tailscale IP or machine name:", small);
-        y += 42;
-        joinAddress = GUI.TextField(new Rect(x, y, bw - 130, 50), joinAddress, 100, field);
-        if (GUI.Button(new Rect(x + bw - 120, y, 120, 50), "Join", button) && joinAddress.Trim().Length > 0)
+        y += 110;
+
+        UI.Text(new Rect(x, y, bw, 34), "JOIN A HOST  —  Tailscale IP or machine name", 20, UI.Muted, TextAnchor.MiddleLeft, true, 0);
+        y += 40;
+        joinAddress = UI.TextField(new Rect(x, y, bw - 170, 70), joinAddress);
+        if (UI.Button(new Rect(x + bw - 160, y, 160, 70), "JOIN", Make.PlayerColors[1], false, 30) && joinAddress.Trim().Length > 0)
         {
             PlayerPrefs.SetString("joinAddress", joinAddress.Trim());
             menuMessage = "";
             NetSession.StartClient(joinAddress);
             phase = Phase.Connecting;
         }
-        y += 80;
-        if (!string.IsNullOrEmpty(menuMessage)) Shadow(new Rect(w * 0.1f, y, w * 0.8f, 80), menuMessage, small);
+        y += 100;
+        if (!string.IsNullOrEmpty(menuMessage)) UI.Text(new Rect(x - 100, y, bw + 200, 70), menuMessage, 24, new Color(1f, 0.55f, 0.5f), TextAnchor.UpperCenter, false, 1);
+
+        UI.Text(new Rect(0, h - 70, w, 40),
+            $"{UI.Colored("P1", Make.PlayerColors[0])}  W A S D + Space     {UI.Colored("P2", Make.PlayerColors[1])}  Arrows + Enter     Esc  menu",
+            24, UI.Muted, TextAnchor.MiddleCenter, false, 1);
     }
 
     void DrawLobby(float w, float h)
     {
-        Panel(new Rect(0, 0, w, h), 0.4f);
-        if (IsClient || hostAddresses == null) { Shadow(new Rect(0, h * 0.4f, w, 60), "Connected — starting...", mid); return; }
-        Shadow(new Rect(0, h * 0.12f, w, 60), "Waiting for Player 2...", big);
-        Shadow(new Rect(0, h * 0.25f, w, 40), $"Tell them to Join one of these addresses (port {NetSession.Port}):", small);
-        float y = h * 0.32f;
-        foreach (var a in hostAddresses) { Shadow(new Rect(0, y, w, 40), a, mid); y += 44; }
-        if (hostAddresses.Count == 0) { Shadow(new Rect(0, y, w, 40), "(no network addresses found — is Tailscale running?)", small); y += 44; }
-        if (GUI.Button(new Rect(w / 2 - 100, y + 30, 200, 50), "Cancel", button)) ReturnToMenu("");
+        DrawBackdrop(w, h);
+        if (IsClient || hostAddresses == null) { UI.Text(new Rect(0, h / 2 - 40, w, 80), "Connected — starting" + Dots(), 44); return; }
+
+        var card = new Rect(w / 2 - 480, 180, 960, 640);
+        UI.Panel(card, UI.Dark);
+        UI.Text(new Rect(card.x, card.y + 40, card.width, 80), "WAITING FOR PLAYER 2" + Dots(), 54, Color.white, TextAnchor.MiddleCenter, true, 3);
+        UI.Text(new Rect(card.x, card.y + 130, card.width, 40), $"Have them click Join and enter one of these (port {NetSession.Port}):", 26, UI.Muted, TextAnchor.MiddleCenter, false, 1);
+        float y = card.y + 200;
+        foreach (var a in hostAddresses)
+        {
+            bool ts = a.Contains("Tailscale");
+            var row = new Rect(card.x + 140, y, card.width - 280, 64);
+            UI.Panel(row, ts ? UI.Alpha(Make.Shade(Make.PlayerColors[1], 0.5f), 0.95f) : UI.Mid);
+            UI.Text(row, a, 32, ts ? Color.white : UI.Muted);
+            y += 76;
+            if (y > card.yMax - 160) break;
+        }
+        if (hostAddresses.Count == 0) UI.Text(new Rect(card.x, y, card.width, 60), "No network addresses found — is Tailscale running?", 26, new Color(1f, 0.55f, 0.5f));
+        if (UI.Button(new Rect(w / 2 - 120, card.yMax - 100, 240, 64), "Cancel", UI.Accent)) ReturnToMenu("");
     }
-
-    static string Hex(int p) => ColorUtility.ToHtmlStringRGB(Make.PlayerColors[p]);
-
-    static void Panel(Rect r, float alpha)
-    {
-        var old = GUI.color;
-        GUI.color = new Color(0, 0, 0, alpha);
-        GUI.DrawTexture(r, Texture2D.whiteTexture);
-        GUI.color = old;
-    }
-
-    public static void Shadow(Rect r, string text, GUIStyle style)
-    {
-        var old = GUI.color;
-        GUI.color = Color.black;
-        GUI.Label(new Rect(r.x + 2, r.y + 2, r.width, r.height), StripColor(text), style);
-        GUI.color = old;
-        GUI.Label(r, text, style);
-    }
-
-    static string StripColor(string s) => System.Text.RegularExpressions.Regex.Replace(s, "<.*?>", "");
 }

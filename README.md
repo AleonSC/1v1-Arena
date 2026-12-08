@@ -54,8 +54,9 @@ Esc returns to the menu.
 7. Bot: override `BotThink(player)` and return the buttons the bot holds this frame
    (`Bot.Dir`, `Bot.Bit`, `Bot.Tap`; scale with `Bot.Skill`/`Bot.BySkill`). Without it the bot stands still.
 
-Online works automatically: the host mirrors every primitive mesh, sprite, camera and directional light under
-the scenario. If you add custom models/sprites, extend `Core/Net/Mirror.cs` to recognise them.
+Online works automatically: the host mirrors every primitive mesh (lit, or unlit via `Make.Glow`), sprite
+(`Make.Square/Circle/Triangle`), camera, and directional/point light under the scenario, plus fog/ambient and
+sounds played through `Sfx.Play`. If you add custom models/sprites, extend `Core/Net/Mirror.cs` to recognise them.
 
 ## Structure
 - `Core/GameManager.cs` — round loop, scoring, scenario rotation, HUD
@@ -64,4 +65,7 @@ the scenario. If you add custom models/sprites, extend `Core/Net/Mirror.cs` to r
 - `Core/Net/NetSession.cs` — host/join over TCP, remote input, snapshot send/receive
 - `Core/Net/Mirror.cs` — replicates the scenario's visuals to the joiner
 - `Core/Net/Link.cs` — framed TCP connection with background threads
+- `Core/Fx.cs` — debris bursts, tracers, shockwaves, camera shake (built from primitives, so they replicate online)
+- `Core/Sfx.cs` — procedurally synthesized sound effects (no audio files)
+- `Core/UI.cs` — rounded panels, outlined text, buttons and bars for the HUD/menus
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
