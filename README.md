@@ -50,9 +50,9 @@ Esc returns to the menu.
 3. Gate player input on `IsPlaying`. Use `Controls.Horizontal/Vertical/ActionPressed(playerIndex)`.
 4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs.
 5. Add the type to `ScenarioTypes` in `GameManager.cs`.
+6. HUD: return its numbers from `HudData()` and draw them in `DrawHud(data)` (so the online client sees it too).
 7. Bot: override `BotThink(player)` and return the buttons the bot holds this frame
    (`Bot.Dir`, `Bot.Bit`, `Bot.Tap`; scale with `Bot.Skill`/`Bot.BySkill`). Without it the bot stands still.
-6. HUD: return its numbers from `HudData()` and draw them in `DrawHud(data)` (so the online client sees it too).
 
 Online works automatically: the host mirrors every primitive mesh, sprite, camera and directional light under
 the scenario. If you add custom models/sprites, extend `Core/Net/Mirror.cs` to recognise them.
