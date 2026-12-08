@@ -9,7 +9,7 @@ public class SumoRing : Scenario
 {
     public override string Title => "Sumo Ring";
     public override string Instructions => "Ram your rival off the ring before it shrinks away. Dash for a big hit — but don't fly off the edge yourself. At time-out, closest to the center wins.";
-    public override string ControlsHint => "P1: W A S D roll, Space dash      P2: Arrows roll, Enter dash";
+    public override string ControlsHint => "P1: W A S D move, Space dash      P2: Arrows move, Enter dash";
     public override float TimeLimit => 40f;
 
     const float StartRadius = 8f, EndRadius = 3f;
@@ -201,7 +201,8 @@ public class SumoRing : Scenario
 
 public class SumoBall : MonoBehaviour
 {
-    const float Force = 22f, DashImpulse = 11f, DashCooldown = 1.2f, BumpBoost = 0.9f;
+    const float MaxSpeed = 7.5f, Accel = 32f, TurnAccel = 55f, Brake = 22f, KnockedAccel = 9f;
+    const float DashSpeed = 14f, DashCooldown = 0.9f, BumpBoost = 0.9f;
     public int Index { get; private set; }
     public float DashReady => 1f - Mathf.Clamp01(dashTimer / DashCooldown);
 
@@ -232,7 +233,8 @@ public class SumoBall : MonoBehaviour
                 var dir = InputDir();
                 if (dir == Vector3.zero) { dir = rb.Vel(); dir.y = 0; dir = dir.normalized; }
                 if (dir == Vector3.zero) dir = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
-                rb.AddForce(dir * DashImpulse, ForceMode.Impulse);
+                // Snap straight into the dash direction (no fighting existing momentum).
+                rb.SetVel(dir * DashSpeed + Vector3.up * rb.Vel().y);
                 dashTimer = DashCooldown;
                 trailTime = 0.3f;
                 Sfx.Play(Sound.Dash);
@@ -274,9 +276,17 @@ public class SumoBall : MonoBehaviour
     void FixedUpdate()
     {
         if (!scenario.IsPlaying) return;
-        rb.AddForce(InputDir() * Force);
-        var flat = rb.Vel(); flat.y = 0;
-        rb.AddForce(-flat * 0.6f); // light friction so it stays controllable
+        // Responsive steering: accelerate toward the wished velocity, turn/brake hard, but let
+        // knockback (speed above max) carry so bumps still send you flying.
+        var vel = rb.Vel(); var flat = new Vector3(vel.x, 0, vel.z);
+        var input = InputDir();
+        var wish = input * MaxSpeed;
+        float accel;
+        if (flat.magnitude > MaxSpeed + 0.5f) accel = KnockedAccel;
+        else if (input == Vector3.zero) accel = Brake;
+        else accel = Vector3.Dot(flat, wish) < 0f ? TurnAccel : Accel;
+        var change = Vector3.ClampMagnitude(wish - flat, accel * Time.fixedDeltaTime);
+        rb.AddForce(change, ForceMode.VelocityChange);
     }
 
     void OnCollisionEnter(Collision c)

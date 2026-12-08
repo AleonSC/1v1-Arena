@@ -223,4 +223,13 @@ public static class PhysicsCompat
         return rb.velocity;
 #endif
     }
+
+    public static void SetVel(this Rigidbody rb, Vector3 v)
+    {
+#if UNITY_6000_0_OR_NEWER
+        rb.linearVelocity = v;
+#else
+        rb.velocity = v;
+#endif
+    }
 }

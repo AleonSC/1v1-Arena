@@ -358,10 +358,12 @@ public class ZombieSurvival : Scenario
         {
             botRethink = Bot.BySkill(0.8f, 0.15f);
             botAimError = Random.Range(-1f, 1f) * Bot.BySkill(8f, 0.8f);
+            // Survive first: shoot zombies. Only go after the rival when no zombie is near,
+            // or the rival is right in your face.
             var zombie = NearestZombie(me.transform.position, out float zd);
-            botTarget = zombie != null && (zd < 15f || !rival.Alive) ? zombie.transform
-                      : rival.Alive ? rival.transform
-                      : zombie != null ? zombie.transform : null;
+            float rd = Vector3.Distance(me.transform.position, rival.transform.position);
+            bool huntRival = rival.Alive && (zombie == null || zd > 20f || rd < 4f);
+            botTarget = huntRival ? rival.transform : zombie != null ? zombie.transform : null;
         }
         if (botTarget == null) return input;
 
@@ -598,7 +600,7 @@ public class FpsPlayer : MonoBehaviour
             if (z != null && !z.Dead) { z.Hit(this, dir); HitMark = 0.15f; }
             else if (other != null && other != this && other.Alive)
             {
-                other.Damage(10f);
+                other.Damage(5f);
                 HitMark = 0.15f;
                 Fx.Burst(scenario.transform, hit.point, Make.PlayerColors[other.Index], 6, 4f, 0.08f, 0.3f, 10f, glow: true);
             }
