@@ -8,11 +8,30 @@ First to 3 wins.
 1. Unity Hub → **Add project from disk** → select this folder (Unity 6 LTS).
 2. Open any scene (the empty default is fine) and press **Play**. The game boots itself — no setup.
 
+## Play online over Tailscale
+1. Install [Tailscale](https://tailscale.com/download) on both PCs and sign in to the same tailnet
+   (or share the host machine with your friend's tailnet).
+2. Both players run the game (a build from **File → Build Profiles**, or the editor).
+3. **Host:** click **Host online**. The lobby lists your Tailscale IP (`100.x.y.z`).
+4. **Friend:** type that IP (or the host's MagicDNS name) and click **Join**.
+5. The match starts as soon as they connect. Host = Player 1 (red), joiner = Player 2 (blue).
+   Online, each player can use **either** key set. Esc leaves.
+
+Notes
+- Uses TCP port **7777** on the host. If it can't connect, allow the game (or Unity Editor) through the
+  host's firewall — Windows usually asks the first time you host.
+- The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
+  Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
+- The joiner sees the same screen as the host, including split-screen in Zombie Survival.
+- If Player 2 drops mid-match, the host pauses until they rejoin.
+
 ## Controls (same 5 buttons in every scenario)
 | | Move | Action |
 |---|---|---|
 | Player 1 | W A S D | Space |
 | Player 2 | Arrow keys | Enter |
+
+Esc returns to the menu.
 
 ## Scenarios
 | Scenario | Perspective | Win condition |
@@ -27,9 +46,16 @@ First to 3 wins.
 3. Gate player input on `IsPlaying`. Use `Controls.Horizontal/Vertical/ActionPressed(playerIndex)`.
 4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs.
 5. Add the type to `ScenarioTypes` in `GameManager.cs`.
+6. HUD: return its numbers from `HudData()` and draw them in `DrawHud(data)` (so the online client sees it too).
+
+Online works automatically: the host mirrors every primitive mesh, sprite, camera and directional light under
+the scenario. If you add custom models/sprites, extend `Core/Net/Mirror.cs` to recognise them.
 
 ## Structure
 - `Core/GameManager.cs` — round loop, scoring, scenario rotation, HUD
 - `Core/Scenario.cs` — base class for all scenarios
 - `Core/Controls.cs` — 2-player input (new Input System or legacy)
+- `Core/Net/NetSession.cs` — host/join over TCP, remote input, snapshot send/receive
+- `Core/Net/Mirror.cs` — replicates the scenario's visuals to the joiner
+- `Core/Net/Link.cs` — framed TCP connection with background threads
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)

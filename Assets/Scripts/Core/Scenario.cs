@@ -10,6 +10,8 @@ using UnityEngine;
 ///   3. Only let players act while IsPlaying is true.
 ///   4. Call DeclareWinner(0 or 1) when someone wins, or DeclareWinner(-1) for a draw.
 ///   5. Add the type to GameManager.ScenarioTypes.
+///   6. (Optional) HUD: put the numbers in HudData() and draw them in DrawHud().
+/// Online play needs nothing extra: the host mirrors everything under `transform` to the client.
 /// </summary>
 public abstract class Scenario : MonoBehaviour
 {
@@ -33,6 +35,15 @@ public abstract class Scenario : MonoBehaviour
 
     /// <summary>Called every frame while the round is live.</summary>
     protected virtual void Tick() { }
+
+    /// <summary>
+    /// Numbers your HUD needs (health, kills...). Sent to the online client every snapshot.
+    /// Keep DrawHud driven ONLY by this data so it looks the same on both machines.
+    /// </summary>
+    public virtual float[] HudData() => null;
+
+    /// <summary>Draw the scenario's HUD with IMGUI from HudData(). Called by GameManager.OnGUI.</summary>
+    public virtual void DrawHud(float[] data) { }
 
     /// <summary>Who wins when the timer runs out. Default: draw.</summary>
     protected virtual int DecideOnTimeout() => -1;

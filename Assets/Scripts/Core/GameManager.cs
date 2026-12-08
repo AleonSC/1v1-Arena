@@ -1,11 +1,17 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 
 /// <summary>
 /// Runs the match: picks a scenario, shows an intro, plays the round, awards the point,
 /// then moves on to a different scenario until someone reaches RoundsToWin.
 /// Created automatically when you press Play (see Bootstrap below) — no scene setup needed.
+///
+/// Modes (chosen on the start menu):
+///   Local  — both players on one keyboard.
+///   Host   — this machine runs the game as Player 1; waits for Player 2 to join (e.g. over Tailscale).
+///   Join   — this machine is Player 2; it shows whatever the host streams (see NetSession / Mirror).
 /// </summary>
 public class GameManager : MonoBehaviour
 {
@@ -23,15 +29,29 @@ public class GameManager : MonoBehaviour
 
     public static GameManager Instance { get; private set; }
     public readonly int[] Scores = new int[2];
+    public Transform ScenarioRoot => current != null ? current.transform : null;
 
-    enum Phase { Intro, Playing, Result, MatchOver }
-    Phase phase;
+    enum Phase : byte { Menu, Lobby, Connecting, Intro, Playing, Result, MatchOver }
+    Phase phase = Phase.Menu;
     float phaseTimer;
     int round;
     int lastResult;
     Scenario current;
     Type lastType;
     readonly List<Type> deck = new List<Type>();
+
+    // What the HUD shows. Host/local: taken from `current`. Client: received from the host.
+    Scenario hudScenario;
+    string hudTypeName = "";
+    float hudTimeLeft;
+    float[] hudData;
+
+    string joinAddress;
+    string menuMessage = "";
+    List<string> hostAddresses;
+
+    bool IsClient => NetSession.Mode == NetSession.Role.Client;
+    bool IsHost => NetSession.Mode == NetSession.Role.Host;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Bootstrap()
@@ -44,6 +64,8 @@ public class GameManager : MonoBehaviour
     {
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
         Instance = this;
+        Application.runInBackground = true; // keep hosting/playing when the window loses focus
+        joinAddress = PlayerPrefs.GetString("joinAddress", "");
 
         // Scenarios bring their own cameras and lights; switch off whatever the scene had.
         foreach (var cam in FindObjectsByType<Camera>(FindObjectsSortMode.None)) cam.gameObject.SetActive(false);
@@ -58,12 +80,24 @@ public class GameManager : MonoBehaviour
         gameObject.AddComponent<AudioListener>();
     }
 
-    void Start() => NextRound();
+    // ------------------------------------------------------------------ flow
 
     void Update()
     {
+        if (phase != Phase.Menu && Controls.EscapePressed()) { ReturnToMenu(""); return; }
+
+        if (IsClient) { UpdateClient(); return; }
+
+        // Host: pause the match while Player 2 is disconnected.
+        bool waitingForPeer = IsHost && phase != Phase.Lobby && !NetSession.Instance.PeerConnected;
+        Time.timeScale = waitingForPeer ? 0f : 1f;
+
         switch (phase)
         {
+            case Phase.Lobby:
+                if (NetSession.Instance.PeerConnected) NextRound();
+                break;
+
             case Phase.Intro:
                 phaseTimer -= Time.deltaTime;
                 if (phaseTimer <= 0f) { phase = Phase.Playing; current.StartRound(); }
@@ -83,8 +117,7 @@ public class GameManager : MonoBehaviour
                 phaseTimer -= Time.deltaTime;
                 if (phaseTimer <= 0f)
                 {
-                    Destroy(current.gameObject);
-                    current = null;
+                    DestroyCurrent();
                     if (Mathf.Max(Scores[0], Scores[1]) >= RoundsToWin) { phase = Phase.MatchOver; phaseTimer = 1f; }
                     else NextRound();
                 }
@@ -100,6 +133,18 @@ public class GameManager : MonoBehaviour
                 }
                 break;
         }
+
+        hudScenario = current;
+        hudTypeName = current != null ? current.GetType().FullName : "";
+        hudTimeLeft = current != null ? current.TimeLeft : 0f;
+        hudData = current != null ? current.HudData() : null;
+    }
+
+    void UpdateClient()
+    {
+        var net = NetSession.Instance;
+        if (net.ConnectFailed) ReturnToMenu(net.Status);
+        else if (net.ReceivedSnapshot && !net.PeerConnected) ReturnToMenu("Disconnected from host.");
     }
 
     void NextRound()
@@ -112,6 +157,27 @@ public class GameManager : MonoBehaviour
         current.BuildWorld();
         phase = Phase.Intro;
         phaseTimer = IntroSeconds;
+    }
+
+    void DestroyCurrent()
+    {
+        if (current != null) Destroy(current.gameObject);
+        current = null;
+    }
+
+    void ReturnToMenu(string message)
+    {
+        NetSession.Stop();
+        DestroyCurrent();
+        if (hudScenario != null && hudScenario.gameObject != null) Destroy(hudScenario.gameObject);
+        hudScenario = null;
+        hudTypeName = "";
+        hudData = null;
+        Scores[0] = Scores[1] = 0;
+        round = 0;
+        Time.timeScale = 1f;
+        menuMessage = message;
+        phase = Phase.Menu;
     }
 
     /// <summary>Shuffled deck: every scenario is played once before any repeats, never twice in a row.</summary>
@@ -132,24 +198,84 @@ public class GameManager : MonoBehaviour
         return t;
     }
 
+    // ------------------------------------------------------------------ network state
+
+    /// <summary>Host → client: everything the HUD needs.</summary>
+    public void WriteState(BinaryWriter w)
+    {
+        w.Write((byte)phase);
+        w.Write(phaseTimer);
+        w.Write((byte)Scores[0]);
+        w.Write((byte)Scores[1]);
+        w.Write(round);
+        w.Write((sbyte)lastResult);
+        w.Write(RoundsToWin);
+        w.Write(hudTypeName);
+        w.Write(hudTimeLeft);
+        w.Write(hudData != null ? hudData.Length : 0);
+        if (hudData != null) foreach (var f in hudData) w.Write(f);
+        Mirror.WriteColor(w, RenderSettings.ambientLight);
+    }
+
+    public void ReadState(BinaryReader r)
+    {
+        phase = (Phase)r.ReadByte();
+        phaseTimer = r.ReadSingle();
+        Scores[0] = r.ReadByte();
+        Scores[1] = r.ReadByte();
+        round = r.ReadInt32();
+        lastResult = r.ReadSByte();
+        RoundsToWin = r.ReadInt32();
+        string typeName = r.ReadString();
+        hudTimeLeft = r.ReadSingle();
+        int n = r.ReadInt32();
+        if (hudData == null || hudData.Length != n) hudData = new float[n];
+        for (int i = 0; i < n; i++) hudData[i] = r.ReadSingle();
+        RenderSettings.ambientLight = Mirror.ReadColor(r);
+
+        if (typeName != hudTypeName)
+        {
+            // A local, world-less copy of the scenario, used only for its text and DrawHud.
+            hudTypeName = typeName;
+            if (hudScenario != null) Destroy(hudScenario.gameObject);
+            hudScenario = null;
+            var type = string.IsNullOrEmpty(typeName) ? null : Type.GetType(typeName);
+            if (type != null && typeof(Scenario).IsAssignableFrom(type))
+                hudScenario = (Scenario)new GameObject("HUD: " + type.Name).AddComponent(type);
+        }
+    }
+
     // ------------------------------------------------------------------ HUD
 
-    GUIStyle big, mid, small;
+    GUIStyle big, mid, small, button, field;
 
     void OnGUI()
     {
-        GUI.depth = -10; // draw over scenario HUDs
         if (big == null)
         {
             big = new GUIStyle(GUI.skin.label) { fontSize = 56, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = true, richText = true };
             mid = new GUIStyle(big) { fontSize = 30 };
             small = new GUIStyle(big) { fontSize = 22, fontStyle = FontStyle.Normal };
+            button = new GUIStyle(GUI.skin.button) { fontSize = 24 };
+            field = new GUIStyle(GUI.skin.textField) { fontSize = 24, alignment = TextAnchor.MiddleLeft };
         }
         float w = Screen.width, h = Screen.height;
 
+        switch (phase)
+        {
+            case Phase.Menu: DrawMenu(w, h); return;
+            case Phase.Lobby: DrawLobby(w, h); return;
+            case Phase.Connecting:
+                Shadow(new Rect(0, h * 0.4f, w, 60), NetSession.Instance != null ? NetSession.Instance.Status : "", mid);
+                if (GUI.Button(new Rect(w / 2 - 100, h * 0.55f, 200, 50), "Cancel", button)) ReturnToMenu("");
+                return;
+        }
+
+        if (hudScenario != null && phase != Phase.MatchOver) hudScenario.DrawHud(hudData);
+
         if (phase != Phase.MatchOver)
         {
-            string timer = phase == Phase.Playing && current != null ? $"   Time {Mathf.CeilToInt(current.TimeLeft)}" : "";
+            string timer = phase == Phase.Playing ? $"   Time {Mathf.CeilToInt(hudTimeLeft)}" : "";
             Panel(new Rect(w / 2 - 260, 8, 520, 48), 0.5f);
             Shadow(new Rect(w / 2 - 260, 8, 520, 48),
                 $"<color=#{Hex(0)}>P1 {Scores[0]}</color>  —  <color=#{Hex(1)}>{Scores[1]} P2</color>   Round {round}{timer}", mid);
@@ -158,10 +284,11 @@ public class GameManager : MonoBehaviour
         switch (phase)
         {
             case Phase.Intro:
+                if (hudScenario == null) break;
                 Panel(new Rect(0, 0, w, h), 0.6f);
-                Shadow(new Rect(0, h * 0.18f, w, 80), current.Title, big);
-                Shadow(new Rect(w * 0.15f, h * 0.32f, w * 0.7f, 120), current.Instructions, small);
-                Shadow(new Rect(w * 0.1f, h * 0.52f, w * 0.8f, 60), current.ControlsHint, small);
+                Shadow(new Rect(0, h * 0.18f, w, 80), hudScenario.Title, big);
+                Shadow(new Rect(w * 0.15f, h * 0.32f, w * 0.7f, 120), hudScenario.Instructions, small);
+                Shadow(new Rect(w * 0.1f, h * 0.52f, w * 0.8f, 60), ControlsText(), small);
                 Shadow(new Rect(0, h * 0.66f, w, 80), Mathf.CeilToInt(phaseTimer).ToString(), big);
                 Shadow(new Rect(0, h * 0.82f, w, 40), $"First to {RoundsToWin} wins", small);
                 break;
@@ -177,9 +304,71 @@ public class GameManager : MonoBehaviour
                 Panel(new Rect(0, 0, w, h), 0.85f);
                 Shadow(new Rect(0, h * 0.3f, w, 100), $"<color=#{Hex(champ)}>{Make.PlayerName(champ).ToUpper()}</color> WINS THE MATCH!", big);
                 Shadow(new Rect(0, h * 0.45f, w, 60), $"{Scores[0]} — {Scores[1]}", mid);
-                Shadow(new Rect(0, h * 0.6f, w, 60), "Press Space or Enter for a rematch", small);
+                Shadow(new Rect(0, h * 0.6f, w, 60), "Press Space or Enter for a rematch  ·  Esc for menu", small);
                 break;
         }
+
+        if (IsHost && !NetSession.Instance.PeerConnected)
+        {
+            Panel(new Rect(0, h * 0.42f, w, h * 0.16f), 0.85f);
+            Shadow(new Rect(0, h * 0.42f, w, h * 0.16f), "Player 2 disconnected — paused until they rejoin (Esc to quit)", mid);
+        }
+        if (IsClient || IsHost)
+            Shadow(new Rect(10, h - 34, w - 20, 30), IsClient ? "Online — you are Player 2 (blue)" : "Online — you are Player 1 (red)", small);
+    }
+
+    string ControlsText()
+    {
+        // Online, each player may use either key set on their own keyboard.
+        if (IsHost || IsClient) return "Use W A S D + Space  or  Arrows + Enter.   " + hudScenario.ControlsHint.Replace("P2:", "\nP2:");
+        return hudScenario.ControlsHint;
+    }
+
+    void DrawMenu(float w, float h)
+    {
+        Panel(new Rect(0, 0, w, h), 0.4f);
+        Shadow(new Rect(0, h * 0.1f, w, 80), "1v1 ARENA", big);
+        float bw = 460, x = w / 2 - bw / 2, y = h * 0.3f;
+
+        if (GUI.Button(new Rect(x, y, bw, 56), "Play local (same keyboard)", button))
+        {
+            menuMessage = "";
+            NextRound();
+        }
+        y += 76;
+        if (GUI.Button(new Rect(x, y, bw, 56), "Host online (Tailscale / LAN)", button))
+        {
+            menuMessage = "";
+            var net = NetSession.StartHost();
+            if (!net.Status.StartsWith("Hosting")) { ReturnToMenu(net.Status); return; }
+            hostAddresses = NetSession.LocalAddresses();
+            phase = Phase.Lobby;
+        }
+        y += 96;
+        Shadow(new Rect(x, y, bw, 36), "Join a host — Tailscale IP or machine name:", small);
+        y += 42;
+        joinAddress = GUI.TextField(new Rect(x, y, bw - 130, 50), joinAddress, 100, field);
+        if (GUI.Button(new Rect(x + bw - 120, y, 120, 50), "Join", button) && joinAddress.Trim().Length > 0)
+        {
+            PlayerPrefs.SetString("joinAddress", joinAddress.Trim());
+            menuMessage = "";
+            NetSession.StartClient(joinAddress);
+            phase = Phase.Connecting;
+        }
+        y += 80;
+        if (!string.IsNullOrEmpty(menuMessage)) Shadow(new Rect(w * 0.1f, y, w * 0.8f, 80), menuMessage, small);
+    }
+
+    void DrawLobby(float w, float h)
+    {
+        Panel(new Rect(0, 0, w, h), 0.4f);
+        if (IsClient || hostAddresses == null) { Shadow(new Rect(0, h * 0.4f, w, 60), "Connected — starting...", mid); return; }
+        Shadow(new Rect(0, h * 0.12f, w, 60), "Waiting for Player 2...", big);
+        Shadow(new Rect(0, h * 0.25f, w, 40), $"Tell them to Join one of these addresses (port {NetSession.Port}):", small);
+        float y = h * 0.32f;
+        foreach (var a in hostAddresses) { Shadow(new Rect(0, y, w, 40), a, mid); y += 44; }
+        if (hostAddresses.Count == 0) { Shadow(new Rect(0, y, w, 40), "(no network addresses found — is Tailscale running?)", small); y += 44; }
+        if (GUI.Button(new Rect(w / 2 - 100, y + 30, 200, 50), "Cancel", button)) ReturnToMenu("");
     }
 
     static string Hex(int p) => ColorUtility.ToHtmlStringRGB(Make.PlayerColors[p]);

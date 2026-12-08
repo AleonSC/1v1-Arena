@@ -134,29 +134,46 @@ public class ZombieSurvival : Scenario
     }
 
     // ---------------------------------------------------------------- HUD
+    // Per player: health, kills, hurt flash, muzzle flash.
+    const int HudStride = 4;
+
+    public override float[] HudData()
+    {
+        var d = new float[HudStride * 2];
+        for (int i = 0; i < 2; i++)
+        {
+            var p = players[i];
+            d[i * HudStride + 0] = p.Health;
+            d[i * HudStride + 1] = p.Kills;
+            d[i * HudStride + 2] = p.HurtFlash;
+            d[i * HudStride + 3] = p.MuzzleFlash;
+        }
+        return d;
+    }
+
     GUIStyle style;
 
-    void OnGUI()
+    public override void DrawHud(float[] d)
     {
-        if (players[0] == null) return;
+        if (d == null || d.Length < HudStride * 2) return;
         if (style == null) style = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
         float hw = Screen.width / 2f, h = Screen.height;
 
         for (int i = 0; i < 2; i++)
         {
-            var p = players[i];
+            float health = d[i * HudStride], kills = d[i * HudStride + 1], hurt = d[i * HudStride + 2], muzzle = d[i * HudStride + 3];
             float x = i * hw;
-            if (p.HurtFlash > 0) Fill(new Rect(x, 0, hw, h), new Color(1, 0, 0, p.HurtFlash * 0.6f));
-            if (!p.Alive)
+            if (hurt > 0) Fill(new Rect(x, 0, hw, h), new Color(1, 0, 0, hurt * 0.6f));
+            if (health <= 0)
             {
                 Fill(new Rect(x, 0, hw, h), new Color(0, 0, 0, 0.7f));
                 GameManager.Shadow(new Rect(x, h / 2 - 30, hw, 60), "ELIMINATED", style);
                 continue;
             }
-            GameManager.Shadow(new Rect(x + hw / 2 - 20, h / 2 - 20, 40, 40), p.MuzzleFlash > 0 ? "*" : "+", style);
+            GameManager.Shadow(new Rect(x + hw / 2 - 20, h / 2 - 20, 40, 40), muzzle > 0 ? "*" : "+", style);
             Fill(new Rect(x + 20, h - 40, 200, 18), new Color(0, 0, 0, 0.6f));
-            Fill(new Rect(x + 20, h - 40, 2f * p.Health, 18), Make.PlayerColors[i]);
-            GameManager.Shadow(new Rect(x + 230, h - 50, 160, 36), $"Kills {p.Kills}", style);
+            Fill(new Rect(x + 20, h - 40, 2f * health, 18), Make.PlayerColors[i]);
+            GameManager.Shadow(new Rect(x + 230, h - 50, 160, 36), $"Kills {(int)kills}", style);
         }
         Fill(new Rect(hw - 2, 0, 4, h), Color.black);
     }
