@@ -39,11 +39,43 @@ public class SumoRing : Scenario
         }
     }
 
+    float CurrentRadius => Mathf.Lerp(StartRadius, EndRadius, Progress);
+
+    float botWobble, botWobbleTimer;
+
+    public override int BotThink(int p)
+    {
+        var me = Flat(players[p].transform.position);
+        var foe = Flat(players[1 - p].transform.position);
+        var toFoe = foe - me;
+
+        // Easy bots steer sloppily.
+        botWobbleTimer -= Time.deltaTime;
+        if (botWobbleTimer <= 0f) { botWobbleTimer = 0.5f; botWobble = Random.Range(-1f, 1f) * Bot.BySkill(50f, 5f); }
+
+        int m = 0;
+        Vector3 move;
+        if (me.magnitude > CurrentRadius - Bot.BySkill(0.8f, 1.8f))
+        {
+            move = -me; // too close to the edge: get back to the middle
+        }
+        else
+        {
+            // Get between the rival and the center, then charge outward through them.
+            var outward = foe.sqrMagnitude > 0.01f ? foe.normalized : toFoe.normalized;
+            bool lined = Vector3.Dot(toFoe.normalized, outward) > 0.6f;
+            move = lined ? toFoe : (foe - outward * 1.8f) - me;
+            if (lined && toFoe.magnitude < 4f && Random.value < Bot.BySkill(0.02f, 0.15f)) m |= Bot.Tap(Controls.Action);
+        }
+        move = Quaternion.Euler(0, botWobble, 0) * move;
+        return m | Bot.Dir(new Vector2(move.x, move.z));
+    }
+
     static Vector3 RingScale(float radius) => new Vector3(radius * 2, 0.25f, radius * 2);
 
     protected override void Tick()
     {
-        ring.localScale = RingScale(Mathf.Lerp(StartRadius, EndRadius, Progress));
+        ring.localScale = RingScale(CurrentRadius);
 
         bool out0 = players[0].transform.position.y < -2f, out1 = players[1].transform.position.y < -2f;
         if (out0 && out1) DeclareWinner(-1);

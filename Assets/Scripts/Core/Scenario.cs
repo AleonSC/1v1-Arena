@@ -11,6 +11,7 @@ using UnityEngine;
 ///   4. Call DeclareWinner(0 or 1) when someone wins, or DeclareWinner(-1) for a draw.
 ///   5. Add the type to GameManager.ScenarioTypes.
 ///   6. (Optional) HUD: put the numbers in HudData() and draw them in DrawHud().
+///   7. (Optional) Bot: override BotThink() so solo players have an opponent.
 /// Online play needs nothing extra: the host mirrors everything under `transform` to the client.
 /// </summary>
 public abstract class Scenario : MonoBehaviour
@@ -44,6 +45,12 @@ public abstract class Scenario : MonoBehaviour
 
     /// <summary>Draw the scenario's HUD with IMGUI from HudData(). Called by GameManager.OnGUI.</summary>
     public virtual void DrawHud(float[] data) { }
+
+    /// <summary>
+    /// AI for "vs Bot" mode: return the buttons the bot holds this frame (use Bot.Bit / Bot.Dir / Bot.Tap,
+    /// and Bot.Skill for difficulty). Default: the bot stands still.
+    /// </summary>
+    public virtual int BotThink(int player) => 0;
 
     /// <summary>Who wins when the timer runs out. Default: draw.</summary>
     protected virtual int DecideOnTimeout() => -1;

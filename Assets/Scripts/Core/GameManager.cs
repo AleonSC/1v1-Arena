@@ -13,6 +13,7 @@ using UnityEngine;
 ///   Host   — this machine runs the game as Player 1; waits for Player 2 to join (e.g. over Tailscale).
 ///   Join   — this machine is Player 2; it shows whatever the host streams (see NetSession / Mirror).
 /// </summary>
+[DefaultExecutionOrder(-500)] // run before players so the bot's buttons are ready this frame
 public class GameManager : MonoBehaviour
 {
     // ---- Register scenarios here ----
@@ -47,6 +48,8 @@ public class GameManager : MonoBehaviour
     float[] hudData;
 
     string joinAddress;
+    int difficulty = 1;
+    static readonly string[] Difficulties = { "Easy", "Norm", "Hard" };
     string menuMessage = "";
     List<string> hostAddresses;
 
@@ -85,6 +88,8 @@ public class GameManager : MonoBehaviour
     void Update()
     {
         if (phase != Phase.Menu && Controls.EscapePressed()) { ReturnToMenu(""); return; }
+
+        if (Bot.Active) Bot.Set(current != null && current.IsPlaying ? current.BotThink(1) : 0);
 
         if (IsClient) { UpdateClient(); return; }
 
@@ -177,6 +182,8 @@ public class GameManager : MonoBehaviour
         round = 0;
         Time.timeScale = 1f;
         menuMessage = message;
+        Bot.Active = false;
+        Bot.Clear();
         phase = Phase.Menu;
     }
 
@@ -320,6 +327,7 @@ public class GameManager : MonoBehaviour
     string ControlsText()
     {
         // Online, each player may use either key set on their own keyboard.
+        if (Bot.Active) return "You: W A S D + Space  or  Arrows + Enter.   " + hudScenario.ControlsHint.Split(new[] { "P2:" }, StringSplitOptions.None)[0].Trim();
         if (IsHost || IsClient) return "Use W A S D + Space  or  Arrows + Enter.   " + hudScenario.ControlsHint.Replace("P2:", "\nP2:");
         return hudScenario.ControlsHint;
     }
@@ -333,6 +341,16 @@ public class GameManager : MonoBehaviour
         if (GUI.Button(new Rect(x, y, bw, 56), "Play local (same keyboard)", button))
         {
             menuMessage = "";
+            NextRound();
+        }
+        y += 76;
+        difficulty = GUI.Toolbar(new Rect(x + bw - 220, y, 220, 56), difficulty, Difficulties, button);
+        if (GUI.Button(new Rect(x, y, bw - 230, 56), "Play vs bot", button))
+        {
+            menuMessage = "";
+            Bot.Active = true;
+            Bot.Skill = difficulty / 2f;
+            Bot.Clear();
             NextRound();
         }
         y += 76;

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -13,6 +14,7 @@ public class CrownClimb : Scenario
 
     readonly PlatformerPlayer[] players = new PlatformerPlayer[2];
     Transform crown;
+    readonly List<Rect> platforms = new List<Rect>(); // for the bot: x/y = top-left corner of the walkable top
 
     public override void BuildWorld()
     {
@@ -59,6 +61,7 @@ public class CrownClimb : Scenario
     {
         var go = Make.Box2D(transform, pos, new Vector2(width, 0.4f), color, "Platform");
         go.GetComponent<BoxCollider2D>().usedByEffector = true;
+        platforms.Add(new Rect(pos.x - width / 2f, pos.y + 0.2f, width, 0f));
         go.AddComponent<PlatformEffector2D>().useOneWay = true;
     }
 
@@ -67,6 +70,51 @@ public class CrownClimb : Scenario
         crown.Rotate(0, 0, 90f * Time.deltaTime);
         foreach (var p in players)
             if (Vector2.Distance(p.transform.position, crown.position) < 1f) { DeclareWinner(p.Index); return; }
+    }
+
+    float botPause, botNextPauseCheck;
+
+    public override int BotThink(int p)
+    {
+        var me = players[p];
+        var pos = (Vector2)me.transform.position;
+        float feet = pos.y - 0.45f;
+
+        // Easy bots hesitate now and then.
+        botNextPauseCheck -= Time.deltaTime;
+        if (botNextPauseCheck <= 0f)
+        {
+            botNextPauseCheck = 1f;
+            if (Random.value < Bot.BySkill(0.35f, 0f)) botPause = Random.Range(0.3f, 0.8f);
+        }
+        botPause -= Time.deltaTime;
+        if (botPause > 0f) return 0;
+
+        // Pick the reachable platform above that's closest sideways; one-way platforms let us jump up through it.
+        float targetX = crown.position.x, slack = 0.3f;
+        bool jump = false;
+        if (crown.position.y - pos.y > 1.2f)
+        {
+            float bestScore = float.MaxValue;
+            foreach (var plat in platforms)
+            {
+                float rise = plat.y - feet;
+                if (rise < 0.3f || rise > 3.6f) continue;
+                float score = Mathf.Abs(plat.center.x - pos.x);
+                if (score < bestScore) { bestScore = score; targetX = plat.center.x; slack = plat.width / 2f - 0.5f; }
+            }
+            jump = bestScore < float.MaxValue && Mathf.Abs(targetX - pos.x) < slack;
+        }
+
+        int m = 0;
+        float dx = targetX - pos.x;
+        if (!jump && Mathf.Abs(dx) > 0.2f) m |= Bot.Bit(dx > 0 ? Controls.Right : Controls.Left);
+        if (jump) m |= Bot.Tap(Controls.Up);
+
+        var rival = players[1 - p];
+        if (Vector2.Distance(pos, rival.transform.position) < 1.6f && Random.value < Bot.BySkill(0.01f, 0.1f))
+            m |= Bot.Tap(Controls.Action);
+        return m;
     }
 
     protected override int DecideOnTimeout()
@@ -82,7 +130,7 @@ public class PlatformerPlayer : MonoBehaviour
     public int Index { get; private set; }
     public PlatformerPlayer Rival { get; set; }
 
-    const float MoveSpeed = 8f, Accel = 60f, JumpSpeed = 14f;
+    const float MoveSpeed = 8f, Accel = 60f, JumpSpeed = 15f;
     Scenario scenario;
     Rigidbody2D rb;
     Collider2D col;

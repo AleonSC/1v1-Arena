@@ -8,6 +8,10 @@ First to 3 wins.
 1. Unity Hub → **Add project from disk** → select this folder (Unity 6 LTS).
 2. Open any scene (the empty default is fine) and press **Play**. The game boots itself — no setup.
 
+## Play solo vs a bot
+On the start menu pick a difficulty (Easy / Norm / Hard) and click **Play vs bot**.
+You are Player 1 (either key set works); the bot is Player 2 (blue).
+
 ## Play online over Tailscale
 1. Install [Tailscale](https://tailscale.com/download) on both PCs and sign in to the same tailnet
    (or share the host machine with your friend's tailnet).
@@ -46,6 +50,8 @@ Esc returns to the menu.
 3. Gate player input on `IsPlaying`. Use `Controls.Horizontal/Vertical/ActionPressed(playerIndex)`.
 4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs.
 5. Add the type to `ScenarioTypes` in `GameManager.cs`.
+7. Bot: override `BotThink(player)` and return the buttons the bot holds this frame
+   (`Bot.Dir`, `Bot.Bit`, `Bot.Tap`; scale with `Bot.Skill`/`Bot.BySkill`). Without it the bot stands still.
 6. HUD: return its numbers from `HudData()` and draw them in `DrawHud(data)` (so the online client sees it too).
 
 Online works automatically: the host mirrors every primitive mesh, sprite, camera and directional light under

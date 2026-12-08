@@ -12,7 +12,7 @@ public static class Make
         new Color(0.30f, 0.60f, 1.00f), // Player 2: blue
     };
 
-    public static string PlayerName(int p) => p == 0 ? "Player 1" : "Player 2";
+    public static string PlayerName(int p) => p == 0 ? "Player 1" : Bot.Active ? "Bot" : "Player 2";
 
     public static GameObject Prim(PrimitiveType type, Transform parent, Vector3 pos, Vector3 scale, Color color, string name = null)
     {

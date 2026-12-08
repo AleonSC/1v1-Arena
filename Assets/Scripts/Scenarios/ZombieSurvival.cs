@@ -133,6 +133,58 @@ public class ZombieSurvival : Scenario
         return best;
     }
 
+    // ---------------------------------------------------------------- Bot
+    Transform botTarget;
+    float botRethink, botAimError;
+
+    public override int BotThink(int p)
+    {
+        var me = players[p];
+        var rival = players[1 - p];
+        if (!me.Alive) return 0;
+
+        // Re-pick a target every so often (faster on hard).
+        botRethink -= Time.deltaTime;
+        if (botRethink <= 0f || botTarget == null)
+        {
+            botRethink = Bot.BySkill(0.8f, 0.15f);
+            botAimError = Random.Range(-1f, 1f) * Bot.BySkill(10f, 1f);
+            var zombie = NearestZombie(me.transform.position, out float zd);
+            botTarget = zombie != null && (zd < 15f || !rival.Alive) ? zombie.transform
+                      : rival.Alive ? rival.transform
+                      : zombie != null ? zombie.transform : null;
+        }
+        if (botTarget == null) return 0;
+
+        var to = botTarget.position - me.transform.position; to.y = 0;
+        float angle = Vector3.SignedAngle(me.transform.forward, to, Vector3.up) + botAimError;
+        float tolerance = Bot.BySkill(14f, 4f);
+
+        int m = 0;
+        if (angle > tolerance * 0.5f) m |= Bot.Bit(Controls.Right);
+        else if (angle < -tolerance * 0.5f) m |= Bot.Bit(Controls.Left);
+        if (Mathf.Abs(angle) < tolerance && to.magnitude < 35f && Random.value < Bot.BySkill(0.25f, 1f))
+            m |= Bot.Bit(Controls.Action);
+
+        // Back away from close zombies; close in on a distant rival.
+        NearestZombie(me.transform.position, out float closest);
+        if (closest < 5f) m |= Bot.Bit(Controls.Down);
+        else if (botTarget == rival.transform && to.magnitude > 12f) m |= Bot.Bit(Controls.Up);
+        return m;
+    }
+
+    Zombie NearestZombie(Vector3 from, out float distance)
+    {
+        Zombie best = null; distance = float.MaxValue;
+        foreach (var z in zombies)
+        {
+            if (z == null) continue;
+            float d = Vector3.Distance(z.transform.position, from);
+            if (d < distance) { distance = d; best = z; }
+        }
+        return best;
+    }
+
     // ---------------------------------------------------------------- HUD
     // Per player: health, kills, hurt flash, muzzle flash.
     const int HudStride = 4;
