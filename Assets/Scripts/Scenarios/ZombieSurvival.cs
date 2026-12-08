@@ -3,13 +3,13 @@ using UnityEngine;
 
 /// <summary>
 /// First-person, split-screen, at night in a foggy lot lit by street lamps. Zombies crawl out of
-/// the ground and swarm both players; bullets hit zombies AND players.
+/// the ground and swarm both players. No friendly fire: bullets pass through players.
 /// Last one standing wins. On time-out: most kills, then most health.
 /// </summary>
 public class ZombieSurvival : Scenario
 {
     public override string Title => "Zombie Survival";
-    public override string Instructions => "First person, split screen. Survive the horde — or make sure your rival doesn't. Bullets hit zombies AND players. Last one standing wins; at time-out, most kills wins.";
+    public override string Instructions => "First person, split screen. Survive the horde. No friendly fire — outlast and outscore your rival. Last one standing wins; at time-out, most kills wins.";
     public override string ControlsHint => "P1: Mouse look, W A S D move, Space jump, Click shoot      P2: Gamepad — or Arrows move, I J K L look, R-Shift jump, Enter shoot";
     public override bool UsesMouse => true;
     public override float TimeLimit => 75f;
@@ -326,7 +326,6 @@ public class ZombieSurvival : Scenario
         var best = forward;
         float bestAngle = 1.5f; // gentle: helps gamepads and look keys, barely noticeable with a mouse
         foreach (var z in zombies) if (z != null && z.Active) Consider(origin, forward, z.transform.position + Vector3.up * 0.25f, ref best, ref bestAngle);
-        foreach (var p in players) if (p != shooter && p.Alive) Consider(origin, forward, p.transform.position + Vector3.up * 0.3f, ref best, ref bestAngle);
         return best;
     }
 
@@ -349,7 +348,6 @@ public class ZombieSurvival : Scenario
     public override FpsInput BotFps(int p)
     {
         var me = players[p];
-        var rival = players[1 - p];
         var input = new FpsInput();
         if (!me.Alive) return input;
 
@@ -358,12 +356,8 @@ public class ZombieSurvival : Scenario
         {
             botRethink = Bot.BySkill(0.8f, 0.15f);
             botAimError = Random.Range(-1f, 1f) * Bot.BySkill(8f, 0.8f);
-            // Survive first: shoot zombies. Only go after the rival when no zombie is near,
-            // or the rival is right in your face.
-            var zombie = NearestZombie(me.transform.position, out float zd);
-            float rd = Vector3.Distance(me.transform.position, rival.transform.position);
-            bool huntRival = rival.Alive && (zombie == null || zd > 20f || rd < 4f);
-            botTarget = huntRival ? rival.transform : zombie != null ? zombie.transform : null;
+            var zombie = NearestZombie(me.transform.position, out float zd); // no PvP: zombies only
+            botTarget = zombie != null ? zombie.transform : null;
         }
         if (botTarget == null) return input;
 
@@ -378,10 +372,10 @@ public class ZombieSurvival : Scenario
         input.Fire = Mathf.Abs(yawErr) < tolerance && Mathf.Abs(pitchErr) < tolerance * 1.5f && flat.magnitude < 35f
                      && Random.value < Bot.BySkill(0.35f, 1f);
 
-        // Back off from nearby zombies, close in on a distant rival, strafe now and then.
+        // Back off from nearby zombies, close in on distant ones, strafe now and then.
         NearestZombie(me.transform.position, out float closest);
         if (closest < 5f) input.Move.y = -1f;
-        else if (botTarget == rival.transform && flat.magnitude > 12f) input.Move.y = 1f;
+        else if (flat.magnitude > 18f) input.Move.y = 1f;
         botStrafeTimer -= Time.deltaTime;
         if (botStrafeTimer <= 0f)
         {
@@ -592,18 +586,17 @@ public class FpsPlayer : MonoBehaviour
         forward = Quaternion.Euler(Random.Range(-spread, spread), Random.Range(-spread, spread), 0) * forward;
         var dir = scenario.AimAssist(this, origin, forward);
         var end = origin + dir * 60f;
-        if (Physics.Raycast(origin, dir, out var hit, 60f))
+        // No friendly fire: take the first hit that isn't a player.
+        var hits = Physics.RaycastAll(origin, dir, 60f);
+        int first = -1;
+        for (int i = 0; i < hits.Length; i++)
+            if (hits[i].collider.GetComponentInParent<FpsPlayer>() == null && (first < 0 || hits[i].distance < hits[first].distance)) first = i;
+        if (first >= 0)
         {
+            var hit = hits[first];
             end = hit.point;
             var z = hit.collider.GetComponent<Zombie>();
-            var other = hit.collider.GetComponent<FpsPlayer>();
             if (z != null && !z.Dead) { z.Hit(this, dir); HitMark = 0.15f; }
-            else if (other != null && other != this && other.Alive)
-            {
-                other.Damage(5f);
-                HitMark = 0.15f;
-                Fx.Burst(scenario.transform, hit.point, Make.PlayerColors[other.Index], 6, 4f, 0.08f, 0.3f, 10f, glow: true);
-            }
             else Fx.Burst(scenario.transform, hit.point, new Color(1f, 0.85f, 0.5f), 4, 3f, 0.06f, 0.25f, 8f, glow: true);
         }
         Fx.Tracer(scenario.transform, muzzle.position, end, new Color(1f, 0.9f, 0.6f, 0.9f), 0.035f, 0.06f);
