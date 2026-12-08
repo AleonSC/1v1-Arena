@@ -367,8 +367,9 @@ public class GameManager : MonoBehaviour
 
         if (phase == Phase.Playing)
         {
-            int secs = Mathf.CeilToInt(hudTimeLeft);
-            bool low = secs <= 10;
+            bool endless = hudScenario != null && hudScenario.Endless;
+            int secs = endless ? Mathf.FloorToInt(hudScenario.TimeLimit - hudTimeLeft) : Mathf.CeilToInt(hudTimeLeft);
+            bool low = !endless && secs <= 10;
             var tr = new Rect(w / 2 - 70, r.yMax + 8, 140, 50);
             UI.Panel(tr, low ? Color.Lerp(UI.Dark, new Color(0.7f, 0.1f, 0.1f, 0.95f), UI.Pulse(10)) : UI.Dark);
             UI.Text(tr, $"{secs / 60}:{secs % 60:00}", 30, low ? Color.white : UI.Accent);

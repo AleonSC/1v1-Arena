@@ -20,6 +20,8 @@ public abstract class Scenario : MonoBehaviour
     public abstract string Instructions { get; }
     public abstract string ControlsHint { get; }
     public virtual float TimeLimit => 60f;
+    /// <summary>No time limit: the round runs until someone wins. The HUD timer counts up instead.</summary>
+    public virtual bool Endless => false;
 
     public bool IsPlaying { get; private set; }
     public float TimeLeft { get; private set; }
@@ -80,6 +82,6 @@ public abstract class Scenario : MonoBehaviour
         if (!IsPlaying) return;
         TimeLeft = Mathf.Max(0f, TimeLeft - Time.deltaTime);
         Tick();
-        if (IsPlaying && TimeLeft <= 0f) DeclareWinner(DecideOnTimeout());
+        if (IsPlaying && TimeLeft <= 0f && !Endless) DeclareWinner(DecideOnTimeout());
     }
 }

@@ -44,7 +44,7 @@ Vs bot / online, each human gets a full-screen view and the mouse.
 ## Scenarios
 | Scenario | Perspective | Win condition |
 |---|---|---|
-| Zombie Survival | First person (split screen locally) | Last alive (time-out: most kills) |
+| Zombie Survival | First person (split screen locally) | Last alive — endless, ever-growing horde |
 | Crown Climb | 2D side-scrolling platformer | Grab the crown (time-out: highest) |
 | Sumo Ring | Top-down 3D | Knock rival off (time-out: closest to center) |
 

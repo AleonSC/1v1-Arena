@@ -9,10 +9,20 @@ using UnityEngine;
 public class ZombieSurvival : Scenario
 {
     public override string Title => "Zombie Survival";
-    public override string Instructions => "First person, split screen. Survive the horde. No friendly fire — outlast and outscore your rival. Last one standing wins; at time-out, most kills wins.";
+    public override string Instructions => "First person, split screen. Survive the endless horde — it only gets worse until nobody can. No friendly fire. Last one standing wins.";
     public override string ControlsHint => "P1: Mouse look, W A S D move, Space jump, Click shoot      P2: Gamepad — or Arrows move, I J K L look, R-Shift jump, Enter shoot";
     public override bool UsesMouse => true;
-    public override float TimeLimit => 75f;
+    public override float TimeLimit => 100000f; // effectively unlimited; see Endless
+    public override bool Endless => true;
+    const int MaxZombies = 160;
+
+    // Difficulty climbs forever with survival time: faster spawns, bigger groups, faster and
+    // harder-biting zombies, more brutes. By ~3 minutes zombies outrun you.
+    float SpawnInterval => Mathf.Max(0.12f, 2.0f * Mathf.Exp(-Elapsed / 45f));
+    int SpawnGroup => 1 + Mathf.FloorToInt(Elapsed / 35f);
+    float SpeedScale => 1f + Elapsed / 90f;
+    float BiteScale => 1f + Elapsed / 100f;
+    float BruteChance => Elapsed < 20f ? 0f : Mathf.Min(0.5f, 0.1f + Elapsed / 400f);
 
     const float ArenaHalf = 25f;
     static readonly Color Fog = new Color(0.12f, 0.13f, 0.19f);
@@ -250,8 +260,8 @@ public class ZombieSurvival : Scenario
         spawnTimer -= Time.deltaTime;
         if (spawnTimer <= 0f)
         {
-            spawnTimer = Mathf.Lerp(2.0f, 0.45f, Progress);
-            SpawnZombie();
+            spawnTimer = SpawnInterval;
+            for (int i = 0; i < SpawnGroup && zombies.Count < MaxZombies; i++) SpawnZombie();
         }
 
         zombies.RemoveAll(z => z == null);
@@ -263,7 +273,7 @@ public class ZombieSurvival : Scenario
             {
                 if (!p.Alive) continue;
                 var d = p.transform.position - z.transform.position; d.y = 0;
-                if (d.sqrMagnitude < 1.3f * 1.3f) { p.Damage(30f * Time.deltaTime); biting = true; }
+                if (d.sqrMagnitude < 1.3f * 1.3f) { p.Damage(30f * BiteScale * Time.deltaTime); biting = true; }
             }
             z.Attacking = biting;
         }
@@ -297,10 +307,10 @@ public class ZombieSurvival : Scenario
             go.transform.SetParent(transform, false);
             go.transform.localPosition = pos;
             var cc = go.AddComponent<CharacterController>();
-            bool brute = Progress > 0.3f && Random.value < 0.15f;
+            bool brute = Random.value < BruteChance;
             cc.height = 2f; cc.radius = brute ? 0.55f : 0.4f;
             var z = go.AddComponent<Zombie>();
-            z.Init(this, brute ? 1.9f : Random.Range(2.2f, 3.6f), brute);
+            z.Init(this, (brute ? 1.9f : Random.Range(2.2f, 3.6f)) * SpeedScale, brute);
             zombies.Add(z);
             Fx.Burst(transform, new Vector3(pos.x, 0.1f, pos.z), new Color(0.3f, 0.22f, 0.14f), 10, 5f, 0.18f, 0.7f, 14f);
             Sfx.Play(Sound.Spawn, 0.3f);
