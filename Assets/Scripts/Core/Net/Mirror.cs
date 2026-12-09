@@ -34,6 +34,32 @@ public class Mirror
         w.BaseStream.Position = end;
     }
 
+    // Stable per-object ids for the wire (GetInstanceID is obsolete in newer Unity). 0 = "none".
+    static readonly System.Collections.Generic.Dictionary<Component, int> ids = new System.Collections.Generic.Dictionary<Component, int>(new RefEq());
+    static int nextId = 1;
+
+    // Compare by reference: Unity's == treats every destroyed object as equal to null (and to each other).
+    sealed class RefEq : System.Collections.Generic.IEqualityComparer<Component>
+    {
+        public bool Equals(Component a, Component b) => ReferenceEquals(a, b);
+        public int GetHashCode(Component c) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(c);
+    }
+
+    static int Id(Component c)
+    {
+        if (ids.TryGetValue(c, out int id)) return id;
+        if (ids.Count > 8192) // forget destroyed objects now and then
+        {
+            var dead = new System.Collections.Generic.List<Component>();
+            foreach (var k in ids.Keys) if (k == null) dead.Add(k);
+            foreach (var k in dead) ids.Remove(k);
+        }
+        id = nextId++;
+        if (nextId == int.MaxValue) nextId = 1;
+        ids[c] = id;
+        return id;
+    }
+
     static bool WriteEntity(BinaryWriter w, Component c)
     {
         Kind kind;
@@ -66,7 +92,7 @@ public class Mirror
         else return false;
 
         var t = c.transform;
-        w.Write(c.GetInstanceID());
+        w.Write(Id(c));
         w.Write((byte)kind);
         WriteColor(w, color);
         WriteV3(w, t.position);
@@ -79,7 +105,7 @@ public class Mirror
         if (view != null)
         {
             var camT = view.transform;
-            w.Write(view.GetComponent<Camera>().GetInstanceID());
+            w.Write(Id(view.GetComponent<Camera>()));
             WriteV3(w, camT.InverseTransformPoint(t.position));
             WriteQ(w, Quaternion.Inverse(camT.rotation) * t.rotation);
         }
