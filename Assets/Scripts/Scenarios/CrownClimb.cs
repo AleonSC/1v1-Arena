@@ -2,14 +2,15 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 2D side-view platformer on a sunny hillside. Race up randomly generated one-way platforms
-/// to grab the crown. Shove your rival off. On time-out, whoever is higher wins.
+/// 2D side-view platformer: a narrow stone tower on a sunny hillside. Both players climb the same
+/// zig-zag of one-way platforms, so they're always within reach of each other. Click near your
+/// rival to stun them. Grab the crown to win; on time-out, whoever is higher wins.
 /// </summary>
 public class CrownClimb : Scenario
 {
     public override string Title => "Crown Climb";
-    public override string Instructions => "Race to the top and grab the crown. You can jump up through platforms. Shove your rival off the ledges! At time-out, whoever is higher wins.";
-    public override string ControlsHint => "P1: A/D move, W jump, Space shove      P2: Left/Right move, Up jump, Enter shove";
+    public override string Instructions => "Climb the tower and grab the crown. Jump up through platforms. Get close and stun your rival to knock them back down! At time-out, whoever is higher wins.";
+    public override string ControlsHint => "P1: A/D move, Space jump, Click stun (when close)      P2: Left/Right move, Up jump, Enter stun";
     public override float TimeLimit => 45f;
 
     // Draw order (higher = in front).
@@ -21,6 +22,7 @@ public class CrownClimb : Scenario
     public static readonly Color DustColor = new Color(0.86f, 0.78f, 0.62f, 0.9f);
 
     public const float CrownY = 18.6f;
+    public const float TowerHalf = 6.5f; // inner half-width of the tower: keeps both players close
     readonly PlatformerPlayer[] players = new PlatformerPlayer[2];
     readonly List<Rect> platforms = new List<Rect>(); // for the bot: x/y = left edge / walkable top
     Transform crown;
@@ -45,29 +47,33 @@ public class CrownClimb : Scenario
         Make.Sprite2D(transform, new Vector2(0, -0.12f), new Vector2(34, 0.3f), Grass, OrderLevel + 1);
         for (int i = 0; i < 26; i++)
         {
-            float x = Random.Range(-14.5f, 14.5f), s = Random.Range(0.25f, 0.45f);
+            float x = Random.Range(-16f, 16f), s = Random.Range(0.25f, 0.45f);
+            if (Mathf.Abs(Mathf.Abs(x) - TowerHalf) < 0.8f) continue; // not inside the walls
             Make.Sprite2D(transform, new Vector2(x, s * 0.5f), new Vector2(s * 0.7f, s), GrassDark, OrderLevel + 2, Make.Triangle, "Tuft");
         }
 
-        // Stone side walls.
+        // Stone tower walls: a narrow shaft so both players climb the same route.
         for (int side = -1; side <= 1; side += 2)
         {
-            float x = side * 15.5f;
-            Solid(new Vector2(x, 10), new Vector2(1, 24));
+            float x = side * (TowerHalf + 0.6f);
+            Solid(new Vector2(x, 10), new Vector2(1.2f, 24));
             Make.Sprite2D(transform, new Vector2(x, 10), new Vector2(1.2f, 24), new Color(0.46f, 0.46f, 0.52f), OrderLevel + 3);
             for (float y = -1f; y < 22f; y += 1.2f)
                 Make.Sprite2D(transform, new Vector2(x, y), new Vector2(1.2f, 0.08f), new Color(0.34f, 0.34f, 0.4f), OrderLevel + 4, null, "Brick");
         }
+        // Faint back wall so the tower reads as one space.
+        Make.Sprite2D(transform, new Vector2(0, 10), new Vector2(TowerHalf * 2f, 24), new Color(0.3f, 0.32f, 0.42f, 0.22f), OrderHills + 1, null, "BackWall");
 
-        // Two columns of random platforms, one per row on each side, so there's always a path.
+        // Zig-zag: a wide main ledge alternating sides, plus a small side step on the other side.
+        // Every route goes through the middle, so players keep running into each other.
+        float flip = Random.value < 0.5f ? 1f : -1f;
         for (int row = 1; row <= 5; row++)
         {
-            float y = row * 3f;
-            Platform(new Vector2(Random.Range(-11f, -4f), y), Random.Range(4f, 6f), false);
-            Platform(new Vector2(Random.Range(4f, 11f), y), Random.Range(4f, 6f), false);
-            if (Random.value < 0.4f) Platform(new Vector2(Random.Range(-1.5f, 1.5f), y + 1.5f), 2.5f, false);
+            float y = row * 3f, side = (row % 2 == 0 ? 1f : -1f) * flip;
+            Platform(new Vector2(side * Random.Range(1.4f, 2.4f), y), Random.Range(4.6f, 5.6f), false);
+            if (row < 5) Platform(new Vector2(-side * 4.6f, y + Random.Range(-0.4f, 0.4f)), 2.4f, false);
         }
-        Platform(new Vector2(0, 17.5f), 6f, true);
+        Platform(new Vector2(0, 17.5f), 5f, true);
 
         BuildCrown();
 
@@ -75,7 +81,7 @@ public class CrownClimb : Scenario
         {
             var go = new GameObject(Make.PlayerName(p));
             go.transform.SetParent(transform, false);
-            go.transform.localPosition = new Vector2(p == 0 ? -3 : 3, 0.5f);
+            go.transform.localPosition = new Vector2(p == 0 ? -1.2f : 1.2f, 0.5f);
             go.AddComponent<BoxCollider2D>().size = new Vector2(0.9f, 0.9f);
             var rb = go.AddComponent<Rigidbody2D>();
             rb.gravityScale = 3f;
@@ -281,10 +287,18 @@ public class CrownClimb : Scenario
         if (!jump && Mathf.Abs(dx) > 0.2f) m |= Bot.Bit(dx > 0 ? Controls.Right : Controls.Left);
         if (jump) m |= Bot.Tap(Controls.Up);
 
-        var rival = players[1 - p];
-        if (Vector2.Distance(pos, rival.transform.position) < 1.6f && Random.value < Bot.BySkill(0.01f, 0.1f))
-            m |= Bot.Tap(Controls.Action);
         return m;
+    }
+
+    // The stun attack reads Controls.Fps(...).Fire, so the bot "clicks" here.
+    public override FpsInput BotFps(int p)
+    {
+        var input = new FpsInput();
+        var me = players[p];
+        if (me == null) return input;
+        float d = Vector2.Distance(me.transform.position, players[1 - p].transform.position);
+        input.Fire = d < PlatformerPlayer.StunRange - 0.2f && me.AttackReady && Random.value < Bot.BySkill(0.03f, 0.25f);
+        return input;
     }
 }
 
@@ -294,6 +308,8 @@ public class PlatformerPlayer : MonoBehaviour
     public PlatformerPlayer Rival { get; set; }
 
     const float MoveSpeed = 8f, Accel = 60f, JumpSpeed = 15f;
+    public const float StunRange = 2f, StunTime = 0.75f, AttackCooldown = 1f, StunImmunity = 0.6f;
+    public bool AttackReady => attackCooldown <= 0f && stun <= 0f;
     Scenario scenario;
     Rigidbody2D rb;
     Collider2D col;
@@ -303,8 +319,9 @@ public class PlatformerPlayer : MonoBehaviour
     readonly Transform[] pupils = new Transform[2];
     Color color;
     Vector2 squash = Vector2.one;
-    float stun, shoveCooldown, facing = 1f, dustTimer, airTime, blinkTimer = 2f;
-    bool wasGrounded = true;
+    float stun, immune, attackCooldown, facing = 1f, dustTimer, airTime, blinkTimer = 2f, starSpin;
+    bool wasGrounded = true, fireWasHeld;
+    Transform stars;
 
     public void Init(Scenario s, int index, Camera camera)
     {
@@ -332,6 +349,16 @@ public class PlatformerPlayer : MonoBehaviour
             Make.Sprite2D(visual, new Vector2(x, 0.52f), new Vector2(0.22f, 0.28f), Color.white, o + 2, null, "Eye");
             pupils[i] = Make.Sprite2D(visual, new Vector2(x, 0.5f), new Vector2(0.11f, 0.16f), new Color(0.08f, 0.08f, 0.12f), o + 3, null, "Pupil").transform;
         }
+        // Dizzy stars shown while stunned.
+        stars = new GameObject("Stars").transform;
+        stars.SetParent(transform, false);
+        stars.localPosition = new Vector2(0, 0.75f);
+        for (int i = 0; i < 3; i++)
+        {
+            float a = i * Mathf.PI * 2f / 3f;
+            Make.Sprite2D(stars, new Vector2(Mathf.Cos(a) * 0.45f, Mathf.Sin(a) * 0.12f), new Vector2(0.22f, 0.22f), new Color(1f, 0.9f, 0.3f), o + 4, Make.Triangle, "Star");
+        }
+        stars.localScale = Vector3.zero;
     }
 
     bool Grounded()
@@ -351,13 +378,22 @@ public class PlatformerPlayer : MonoBehaviour
         if (scenario.IsPlaying)
         {
             stun -= dt;
-            shoveCooldown -= dt;
-            if (stun <= 0f)
+            immune -= dt;
+            attackCooldown -= dt;
+            var fps = Controls.Fps(Index);
+            bool attack = fps.Fire && !fireWasHeld; // click (or Enter / RT), once per press
+            fireWasHeld = fps.Fire;
+            if (stun > 0f)
+            {
+                v.x = Mathf.MoveTowards(v.x, 0f, 18f * dt); // dazed: skid to a stop
+                rb.SetVel(v);
+            }
+            else
             {
                 float h = Controls.Horizontal(Index);
                 if (h != 0f) facing = Mathf.Sign(h);
                 v.x = Mathf.MoveTowards(v.x, h * MoveSpeed, Accel * dt);
-                if (Controls.UpPressed(Index) && v.y <= 0.1f && grounded)
+                if ((Controls.UpPressed(Index) || fps.Jump) && v.y <= 0.1f && grounded)
                 {
                     v.y = JumpSpeed;
                     squash = new Vector2(0.75f, 1.3f);
@@ -366,7 +402,7 @@ public class PlatformerPlayer : MonoBehaviour
                 }
                 rb.SetVel(v);
 
-                if (Controls.ActionPressed(Index) && shoveCooldown <= 0f) Shove();
+                if (attack && attackCooldown <= 0f) Attack();
             }
         }
 
@@ -402,32 +438,47 @@ public class PlatformerPlayer : MonoBehaviour
             pupils[i].localScale = new Vector3(0.11f, blinkTimer < 0f ? 0.03f : 0.16f, 1f);
         }
         body.color = stun > 0f && Mathf.Repeat(Time.time * 20f, 1f) > 0.5f ? Color.white : color;
+        starSpin += dt * 540f;
+        stars.localScale = Vector3.one * (stun > 0f ? 1f : 0f);
+        stars.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(starSpin * Mathf.Deg2Rad) * 12f);
+        for (int i = 0; i < stars.childCount; i++)
+        {
+            float a = starSpin * Mathf.Deg2Rad + i * Mathf.PI * 2f / 3f;
+            stars.GetChild(i).localPosition = new Vector2(Mathf.Cos(a) * 0.45f, Mathf.Sin(a) * 0.12f);
+        }
     }
 
-    void Shove()
+    void Attack()
     {
-        shoveCooldown = 0.8f;
+        attackCooldown = AttackCooldown;
+        var d = (Vector2)(Rival.transform.position - transform.position);
+        if (d.x != 0f) facing = Mathf.Sign(d.x); // auto-face the rival
         squash = new Vector2(1.25f, 0.85f);
         Sfx.Play(Sound.Shove, 0.6f);
-        var d = (Vector2)(Rival.transform.position - transform.position);
-        if (d.magnitude >= 1.8f)
+        if (d.magnitude > StunRange || !Rival.CanBeStunned)
         {
+            // Whiff: a little puff in front.
             Fx.Burst2D(scenario.transform, (Vector2)transform.position + Vector2.right * facing * 0.6f, new Color(1, 1, 1, 0.8f), 4, 3f, 0.2f, 0.2f, 0f, CrownClimb.OrderFx, Vector2.right * facing);
+            attackCooldown = AttackCooldown * 0.5f; // missing costs less
             return;
         }
-        Rival.Knock(new Vector2(Mathf.Sign(d.x) * 14f, 7f));
+        Rival.Stun(new Vector2(Mathf.Sign(d.x == 0f ? facing : d.x) * 5f, 4f));
         var hitAt = (Vector2)transform.position + d * 0.5f;
         Fx.Burst2D(scenario.transform, hitAt, new Color(1f, 0.92f, 0.4f), 12, 7f, 0.3f, 0.35f, 0f, CrownClimb.OrderFx);
         Fx.Burst2D(scenario.transform, hitAt, Color.white, 6, 4f, 0.45f, 0.25f, 0f, CrownClimb.OrderFx);
-        Fx.Shake(cam, 0.35f);
+        Fx.Shake(cam, 0.25f);
         Sfx.Play(Sound.Bump, 0.8f);
     }
 
-    public void Knock(Vector2 velocity)
+    public bool CanBeStunned => stun <= 0f && immune <= 0f;
+
+    /// <summary>Small stun: brief knock, can't move for StunTime, then short immunity so it can't chain.</summary>
+    public void Stun(Vector2 knock)
     {
-        stun = 0.35f;
+        stun = StunTime;
+        immune = StunTime + StunImmunity;
         squash = new Vector2(0.7f, 1.3f);
-        rb.SetVel(velocity);
+        rb.SetVel(knock);
     }
 }
 

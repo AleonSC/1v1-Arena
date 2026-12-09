@@ -41,11 +41,13 @@ Esc returns to the menu.
 Local 2-player: P1 uses mouse + keyboard; P2 uses a gamepad, or Arrows move, I J K L look, Enter shoot, Right Shift jump.
 Vs bot / online, each human gets a full-screen view and the mouse.
 
+**Crown Climb:** A/D move, Space (or W) jump, Click (or F) to stun your rival when close. P2: Arrows, Up jump, Enter stun.
+
 ## Scenarios
 | Scenario | Perspective | Win condition |
 |---|---|---|
 | Zombie Survival | First person (split screen locally) | Last alive — endless, ever-growing horde |
-| Crown Climb | 2D side-scrolling platformer | Grab the crown (time-out: highest) |
+| Crown Climb | 2D platformer up a narrow tower | Grab the crown (time-out: highest) |
 | Sumo Ring | Top-down 3D | Knock rival off (time-out: closest to center) |
 
 ## Add a scenario
