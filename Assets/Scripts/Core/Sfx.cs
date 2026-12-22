@@ -8,6 +8,7 @@ public enum Sound : byte
     Shoot, Hit, ZombieDie, Hurt, PlayerDie, Spawn,
     Jump, Land, Shove, Bump, Dash, Splash, Pickup,
     Beep, Go, Win, Click,
+    Reload, Empty, Headshot, Explode, Heal, Stomp, Spring, Crumble, Power, Clash, Brace,
 }
 
 /// <summary>
@@ -63,7 +64,7 @@ public static class Sfx
         if (sources != null && sources[0] != null) return;
         var go = new GameObject("Sfx");
         UnityEngine.Object.DontDestroyOnLoad(go);
-        sources = new AudioSource[12];
+        sources = new AudioSource[20];
         for (int i = 0; i < sources.Length; i++)
         {
             sources[i] = go.AddComponent<AudioSource>();
@@ -91,6 +92,17 @@ public static class Sfx
         clips[(int)Sound.Go] = Synth("Go", 0.4f, 15, (t, n) => (Sine(988, t) + 0.5f * Sine(1318, t)) * Env(t, 5) * 0.35f);
         clips[(int)Sound.Win] = Synth("Win", 0.9f, 16, (t, n) => Arp(t, 0.11f, 523, 659, 784, 1047) * 0.35f);
         clips[(int)Sound.Click] = Synth("Click", 0.05f, 17, (t, n) => Sine(1200, t) * Env(t, 80) * 0.3f);
+        clips[(int)Sound.Reload] = Synth("Reload", 0.3f, 18, (t, n) => (n.Low(0.7f) * Env(t, 70) + (t > 0.16f ? n.Low(0.5f) * Env(t - 0.16f, 45) + Sine(320, t) * Env(t - 0.16f, 60) * 0.5f : 0f)) * 0.7f);
+        clips[(int)Sound.Empty] = Synth("Empty", 0.06f, 19, (t, n) => (n.Low(0.8f) + Sine(900, t)) * Env(t, 90) * 0.35f);
+        clips[(int)Sound.Headshot] = Synth("Headshot", 0.22f, 20, (t, n) => n.Low(0.6f) * Env(t, 50) * 0.8f + (Sine(1480, t) + 0.5f * Sine(2220, t)) * Env(t, 18) * 0.3f);
+        clips[(int)Sound.Explode] = Synth("Explode", 1.1f, 21, (t, n) => n.Low(Mathf.Lerp(0.35f, 0.03f, Mathf.Clamp01(t * 3f))) * Env(t, 4.5f) * 1.3f + Sine(Sweep(95, 32, t, 1.1f), t) * Env(t, 5) * 0.8f);
+        clips[(int)Sound.Heal] = Synth("Heal", 0.45f, 22, (t, n) => Arp(t, 0.08f, 523, 784, 1047) * 0.3f);
+        clips[(int)Sound.Stomp] = Synth("Stomp", 0.25f, 23, (t, n) => Sine(Sweep(520, 110, t, 0.25f), t) * Env(t, 12) * 0.7f + n.Low(0.3f) * Env(t, 50) * 0.5f);
+        clips[(int)Sound.Spring] = Synth("Spring", 0.4f, 24, (t, n) => Sine(Sweep(180, 900, t, 0.4f) + 14f * Mathf.Sin(t * 120f) * Env(t, 6), t) * Env(t, 7) * 0.5f);
+        clips[(int)Sound.Crumble] = Synth("Crumble", 0.5f, 25, (t, n) => n.Low(0.12f) * Env(t, 7) * (0.5f + 0.5f * Mathf.Abs(Mathf.Sin(t * 70f))) * 1.1f);
+        clips[(int)Sound.Power] = Synth("Power", 0.6f, 26, (t, n) => (Saw(Sweep(90, 360, t, 0.6f), t) * 0.25f + Sine(Sweep(180, 720, t, 0.6f), t) * 0.4f) * Mathf.Sin(Mathf.PI * t / 0.6f));
+        clips[(int)Sound.Clash] = Synth("Clash", 0.5f, 27, (t, n) => Sine(Sweep(140, 42, t, 0.5f), t) * Env(t, 8) + n.Low(0.5f) * Env(t, 22) * 0.7f + Sine(1900, t) * Env(t, 30) * 0.15f);
+        clips[(int)Sound.Brace] = Synth("Brace", 0.18f, 28, (t, n) => n.Low(0.18f) * Env(t, 16) * 0.8f + Sine(75, t) * Env(t, 20) * 0.6f);
     }
 
     class Noise

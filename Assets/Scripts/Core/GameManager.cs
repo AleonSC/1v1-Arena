@@ -36,7 +36,7 @@ public class GameManager : MonoBehaviour
     Phase phase = Phase.Menu;
     float phaseTimer;
     int round;
-    int lastResult;
+    int lastResult, lastSecond;
     Scenario current;
     Type lastType;
     readonly List<Type> deck = new List<Type>();
@@ -84,6 +84,8 @@ public class GameManager : MonoBehaviour
         Instance = this;
         Application.runInBackground = true; // keep hosting/playing when the window loses focus
         joinAddress = PlayerPrefs.GetString("joinAddress", "");
+        LoadSettings();
+        SetQuality();
 
         // Scenarios bring their own cameras and lights; switch off whatever the scene had.
         foreach (var cam in FindObjectsByType<Camera>(FindObjectsSortMode.None)) cam.gameObject.SetActive(false);
@@ -96,6 +98,35 @@ public class GameManager : MonoBehaviour
         backdrop.cullingMask = 0;
         backdrop.depth = -100;
         gameObject.AddComponent<AudioListener>();
+    }
+
+    /// <summary>Smooth edges, crisp shadows and enough per-pixel lights for the lamp-lit scenes.</summary>
+    static void SetQuality()
+    {
+        QualitySettings.antiAliasing = 4;
+        QualitySettings.shadows = ShadowQuality.All;
+        QualitySettings.shadowResolution = ShadowResolution.VeryHigh;
+        QualitySettings.shadowDistance = 60f;
+        QualitySettings.pixelLightCount = 8;
+        QualitySettings.vSyncCount = 1;
+    }
+
+    // ------------------------------------------------------------------ settings
+
+    bool showSettings;
+
+    static void LoadSettings()
+    {
+        Controls.MouseSensitivity = PlayerPrefs.GetFloat("mouseSensitivity", Controls.MouseSensitivity);
+        Sfx.Volume = PlayerPrefs.GetFloat("volume", Sfx.Volume);
+        PostFx.On = PlayerPrefs.GetInt("postFx", 1) != 0;
+    }
+
+    static void SaveSettings()
+    {
+        PlayerPrefs.SetFloat("mouseSensitivity", Controls.MouseSensitivity);
+        PlayerPrefs.SetFloat("volume", Sfx.Volume);
+        PlayerPrefs.SetInt("postFx", PostFx.On ? 1 : 0);
     }
 
     // ------------------------------------------------------------------ flow
@@ -121,7 +152,7 @@ public class GameManager : MonoBehaviour
 
         // Host: pause the match while Player 2 is disconnected.
         bool waitingForPeer = IsHost && phase != Phase.Lobby && !NetSession.Instance.PeerConnected;
-        Time.timeScale = waitingForPeer ? 0f : 1f;
+        Time.timeScale = waitingForPeer ? 0f : SlowMo.Step(Time.unscaledDeltaTime);
 
         switch (phase)
         {
@@ -137,8 +168,12 @@ public class GameManager : MonoBehaviour
                 break;
 
             case Phase.Playing:
+                int secs = Mathf.CeilToInt(current.TimeLeft);
+                if (!current.Endless && secs != lastSecond && secs <= 5 && secs > 0 && !current.HasResult) Sfx.Play(Sound.Beep, 0.7f, 1.2f);
+                lastSecond = secs;
                 if (current.HasResult)
                 {
+                    SlowMo.Play(0.25f, 0.8f); // let the finishing blow land
                     lastResult = current.Result;
                     if (lastResult >= 0) Scores[lastResult]++;
                     Sfx.Play(lastResult >= 0 ? Sound.Win : Sound.Bump);
@@ -197,6 +232,8 @@ public class GameManager : MonoBehaviour
     {
         if (current != null) Destroy(current.gameObject);
         current = null;
+        SlowMo.Clear();
+        Resources.UnloadUnusedAssets(); // materials made for the round
     }
 
     void ReturnToMenu(string message)
@@ -359,7 +396,11 @@ public class GameManager : MonoBehaviour
                 float x = p == 0 ? labelX + 70 + i * (pip + gap) : labelX - 14 - (i + 1) * (pip + gap) + gap;
                 var pr = new Rect(x, r.y + (r.height - pip) / 2, pip, pip);
                 UI.Circle(pr, new Color(0, 0, 0, 0.6f));
-                if (i < Scores[p]) UI.Circle(new Rect(pr.x + 3, pr.y + 3, pip - 6, pip - 6), c);
+                if (i >= Scores[p]) continue;
+                // The newest point pops while the result is on screen.
+                float pop = phase == Phase.Result && p == lastResult && i == Scores[p] - 1 ? 4f + 5f * UI.Pulse(9) : 0f;
+                if (pop > 0f) UI.Circle(new Rect(pr.x - pop, pr.y - pop, pip + pop * 2, pip + pop * 2), UI.Alpha(c, 0.35f));
+                UI.Circle(new Rect(pr.x + 3, pr.y + 3, pip - 6, pip - 6), c);
             }
         }
         UI.Text(new Rect(w / 2 - 90, r.y + 2, 180, 30), "ROUND", 16, UI.Muted, TextAnchor.MiddleCenter, true, 0);
@@ -384,7 +425,7 @@ public class GameManager : MonoBehaviour
         var card = new Rect(w / 2 - 560, 140, 1120, 760);
         UI.Panel(card, UI.Dark);
         UI.Panel(new Rect(card.x, card.y, card.width, 8), UI.Accent);
-        UI.Text(new Rect(card.x, card.y + 40, card.width, 40), $"ROUND {round}", 26, UI.Accent);
+        UI.Text(new Rect(card.x, card.y + 40, card.width, 40), MatchPoint ? $"ROUND {round}  ·  MATCH POINT" : $"ROUND {round}", 26, UI.Accent);
         UI.Text(new Rect(card.x, card.y + 80, card.width, 110), hudScenario.Title.ToUpper(), 84, Color.white, TextAnchor.MiddleCenter, true, 3);
         UI.Text(new Rect(card.x + 90, card.y + 200, card.width - 180, 130), hudScenario.Instructions, 28, UI.Muted, TextAnchor.UpperCenter, false, 1);
 
@@ -411,6 +452,8 @@ public class GameManager : MonoBehaviour
         UI.Text(new Rect(card.x, card.yMax + 20, card.width, 40), $"First to {RoundsToWin} wins the match", 24, UI.Muted, TextAnchor.MiddleCenter, false, 1);
     }
 
+    bool MatchPoint => Mathf.Max(Scores[0], Scores[1]) == RoundsToWin - 1;
+
     string[] ControlLines()
     {
         var hint = hudScenario.ControlsHint;
@@ -434,7 +477,8 @@ public class GameManager : MonoBehaviour
 
     void DrawResult(float w, float h)
     {
-        float t = Mathf.Clamp01((ResultSeconds - phaseTimer) / 0.25f); // slide-in
+        float t = Mathf.Clamp01((ResultSeconds - phaseTimer - 0.2f) / 0.25f); // slide-in, once the slow motion is over
+        if (t <= 0f) return;
         var band = new Rect(0, h / 2 - 110 * t, w, 220 * t);
         var c = lastResult >= 0 ? Make.PlayerColors[lastResult] : UI.Mid;
         UI.Fill(new Rect(0, 0, w, h), new Color(0, 0, 0, 0.35f * t));
@@ -452,6 +496,13 @@ public class GameManager : MonoBehaviour
         int champ = Scores[0] > Scores[1] ? 0 : 1;
         var c = Make.PlayerColors[champ];
         DrawBackdrop(w, h);
+        for (int i = 0; i < 70; i++) // confetti
+        {
+            float seed = i * 0.6180339f % 1f, fall = 0.10f + 0.12f * (i * 0.3247f % 1f), at = (Time.unscaledTime * fall + i * 0.7549f) % 1f;
+            float size = 8f + 10f * (i * 0.5698f % 1f), flip = Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4f + i));
+            var bit = i % 3 == 0 ? UI.Accent : i % 3 == 1 ? c : Color.Lerp(c, Color.white, 0.5f);
+            UI.Fill(new Rect(seed * w + 40f * Mathf.Sin(Time.unscaledTime * 1.3f + i), at * (h + 40f) - 20f, size, size * (0.2f + flip)), UI.Alpha(bit, 0.8f));
+        }
         UI.Circle(new Vector2(w / 2, h * 0.38f), 300 + 20 * UI.Pulse(2), UI.Alpha(c, 0.12f));
         UI.Text(new Rect(0, h * 0.2f, w, 60), "CHAMPION", 36, UI.Accent);
         UI.Text(new Rect(0, h * 0.27f, w, 160), Make.PlayerName(champ).ToUpper(), 130, c, TextAnchor.MiddleCenter, true, 5);
@@ -533,6 +584,35 @@ public class GameManager : MonoBehaviour
         UI.Text(new Rect(0, h - 70, w, 40),
             $"{UI.Colored("P1", Make.PlayerColors[0])}  W A S D + Space     {UI.Colored("P2", Make.PlayerColors[1])}  Arrows + Enter     Esc  menu",
             24, UI.Muted, TextAnchor.MiddleCenter, false, 1);
+
+        DrawSettings(w);
+    }
+
+    void DrawSettings(float w)
+    {
+        if (UI.Button(new Rect(w - 220, 30, 190, 56), "SETTINGS", UI.Accent, showSettings, 22)) showSettings = !showSettings;
+        if (!showSettings) return;
+        var r = new Rect(w - 450, 100, 420, 250);
+        UI.Panel(r, UI.Dark);
+        bool changed = Stepper(new Rect(r.x + 24, r.y + 22, r.width - 48, 56), "Mouse speed", $"{Controls.MouseSensitivity * 100f:0}", 2f, 40f, 0.01f, ref Controls.MouseSensitivity);
+        changed |= Stepper(new Rect(r.x + 24, r.y + 96, r.width - 48, 56), "Volume", $"{Sfx.Volume * 10f:0}", 0f, 10f, 0.1f, ref Sfx.Volume);
+        UI.Text(new Rect(r.x + 24, r.y + 170, 200, 56), "Glow effects", 24, UI.Muted, TextAnchor.MiddleLeft, true, 0);
+        if (UI.Button(new Rect(r.xMax - 194, r.y + 170, 170, 56), PostFx.On ? "ON" : "OFF", UI.Accent, PostFx.On, 24)) { PostFx.On = !PostFx.On; changed = true; }
+        if (changed) SaveSettings();
+    }
+
+    /// <summary>A "label  −  value  +" row. min and max are counted in steps.</summary>
+    static bool Stepper(Rect r, string label, string shown, float min, float max, float step, ref float value)
+    {
+        UI.Text(new Rect(r.x, r.y, 200, r.height), label, 24, UI.Muted, TextAnchor.MiddleLeft, true, 0);
+        int before = Mathf.RoundToInt(value / step), n = before;
+        if (UI.Button(new Rect(r.xMax - 170, r.y, 50, r.height), "-", UI.Accent, false, 30)) n--;
+        UI.Text(new Rect(r.xMax - 120, r.y, 70, r.height), shown, 26, Color.white, TextAnchor.MiddleCenter, true, 0);
+        if (UI.Button(new Rect(r.xMax - 50, r.y, 50, r.height), "+", UI.Accent, false, 30)) n++;
+        n = (int)Mathf.Clamp(n, min, max);
+        if (n == before) return false;
+        value = n * step;
+        return true;
     }
 
     void DrawLobby(float w, float h)

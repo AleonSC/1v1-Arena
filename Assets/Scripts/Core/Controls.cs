@@ -13,6 +13,9 @@ public struct FpsInput
     public bool Fire;
     /// <summary>Jump pressed this frame.</summary>
     public bool Jump;
+    /// <summary>Jump button is down (hold for a higher jump).</summary>
+    public bool JumpHeld;
+    public bool Reload;
 }
 
 /// <summary>
@@ -22,9 +25,9 @@ public struct FpsInput
 ///   Player 1: W A S D + Space      Player 2: Arrows + Enter      (gamepads: stick/d-pad + A)
 ///
 /// First-person scenarios use Controls.Fps(player):
-///   Player 1: mouse look, W A S D move, Space jump, left click (or F) shoot — or a gamepad
-///   Player 2: a gamepad (right stick look, RT shoot, A jump), or keyboard fallback:
-///             Arrows move, I J K L (or numpad 8 4 5 6) look, Enter shoot, Right Shift jump
+///   Player 1: mouse look, W A S D move, Space jump, left click (or F) shoot, R reload — or a gamepad
+///   Player 2: a gamepad (right stick look, RT shoot, A jump, X reload), or keyboard fallback:
+///             Arrows move, I J K L (or numpad 8 4 5 6) look, Enter shoot, Right Shift jump, U reload
 ///
 /// When there is only one human on this machine (vs bot, or online) they can use every key set,
 /// the mouse and the first gamepad. Online, the joiner's input is sent to the host as Player 2.
@@ -99,6 +102,8 @@ public static class Controls
             input.Look += MouseDelta() * MouseSensitivity;
             input.Fire |= MouseHeld() || FpsKeyHeld(FpsFire0);
             input.Jump |= FpsKeyPressed(FpsJump0);
+            input.JumpHeld |= FpsKeyHeld(FpsJump0);
+            input.Reload |= FpsKeyHeld(FpsReload0);
         }
         if (set1)
         {
@@ -106,12 +111,16 @@ public static class Controls
             input.Look += LookKeys() * KeyLookSpeed * dt;
             input.Fire |= FpsKeyHeld(FpsFire1);
             input.Jump |= FpsKeyPressed(FpsJump1);
+            input.JumpHeld |= FpsKeyHeld(FpsJump1);
+            input.Reload |= FpsKeyHeld(FpsReload1);
         }
         input.Move += PadMove(who);
         var stick = PadLook(who);
         input.Look += stick * stick.magnitude * StickLookSpeed * dt; // squared response: precise near centre
         input.Fire |= PadFire(who);
         input.Jump |= PadJump(who);
+        input.JumpHeld |= PadHeld(who, Action);
+        input.Reload |= PadReload(who);
         input.Move = Vector2.ClampMagnitude(input.Move, 1f);
         return input;
     }
@@ -130,6 +139,7 @@ public static class Controls
     };
     static readonly Key[] FpsFire0 = { Key.F }, FpsJump0 = { Key.Space };
     static readonly Key[] FpsFire1 = { Key.Enter, Key.NumpadEnter, Key.RightCtrl }, FpsJump1 = { Key.RightShift, Key.Numpad0 };
+    static readonly Key[] FpsReload0 = { Key.R }, FpsReload1 = { Key.U, Key.NumpadPeriod };
 
     public static bool KeyHeld(int keySet, int button)
     {
@@ -222,6 +232,7 @@ public static class Controls
     static Vector2 PadLook(int who) { var p = Pad(who); return p != null ? p.rightStick.ReadValue() : Vector2.zero; }
     static bool PadFire(int who) { var p = Pad(who); return p != null && (p.rightTrigger.isPressed || p.rightShoulder.isPressed); }
     static bool PadJump(int who) { var p = Pad(who); return p != null && p.buttonSouth.wasPressedThisFrame; }
+    static bool PadReload(int who) { var p = Pad(who); return p != null && p.buttonWest.isPressed; }
 #else
     static readonly KeyCode[,] Keys =
     {
@@ -230,6 +241,7 @@ public static class Controls
     };
     static readonly KeyCode[] FpsFire0 = { KeyCode.F }, FpsJump0 = { KeyCode.Space };
     static readonly KeyCode[] FpsFire1 = { KeyCode.Return, KeyCode.KeypadEnter, KeyCode.RightControl }, FpsJump1 = { KeyCode.RightShift, KeyCode.Keypad0 };
+    static readonly KeyCode[] FpsReload0 = { KeyCode.R }, FpsReload1 = { KeyCode.U, KeyCode.KeypadPeriod };
 
     public static bool KeyHeld(int keySet, int button) => Input.GetKey(Keys[keySet, button]);
     public static bool KeyPressed(int keySet, int button) => Input.GetKeyDown(Keys[keySet, button]);
@@ -255,6 +267,7 @@ public static class Controls
     static Vector2 PadLook(int who) => Vector2.zero;
     static bool PadFire(int who) => false;
     static bool PadJump(int who) => false;
+    static bool PadReload(int who) => false;
 #endif
 }
 
