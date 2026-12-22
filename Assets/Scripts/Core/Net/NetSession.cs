@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
@@ -20,7 +21,7 @@ public class NetSession : MonoBehaviour
 {
     public enum Role { Offline, Host, Client }
     public const int Port = 7777;
-    const byte SnapshotMagic = 0xA1, InputMagic = 0xB1;
+    const byte SnapshotMagic = 0xA2, InputMagic = 0xB2; // bump both when the format changes
     const float SnapshotInterval = 1f / 30f, InputHeartbeat = 0.1f;
 
     public static NetSession Instance { get; private set; }
@@ -139,18 +140,19 @@ public class NetSession : MonoBehaviour
     // Remote first-person input. Look arrives as running yaw/pitch totals so a dropped packet loses nothing.
     Vector2 remoteMove, remoteLook;
     float remoteYaw, remotePitch;
-    bool remoteFire, remoteJump, haveLook;
+    bool remoteFire, remoteJump, remoteJumpHeld, remoteReload, haveLook;
     byte remoteJumpCount;
 
     public static FpsInput RemoteFps() => Instance == null ? default(FpsInput) : new FpsInput
     {
         Move = Instance.remoteMove, Look = Instance.remoteLook, Fire = Instance.remoteFire, Jump = Instance.remoteJump,
+        JumpHeld = Instance.remoteJumpHeld, Reload = Instance.remoteReload,
     };
 
     void ResetRemote()
     {
         haveCounters = false; haveLook = false;
-        remoteMask = 0; remoteMove = Vector2.zero; remoteFire = false;
+        remoteMask = 0; remoteMove = Vector2.zero; remoteFire = remoteJumpHeld = remoteReload = false;
     }
 
     void ReadInput(byte[] d)
@@ -169,7 +171,9 @@ public class NetSession : MonoBehaviour
         if (d.Length < f + 18) return;
         remoteMove = Vector2.ClampMagnitude(new Vector2(BitConverter.ToSingle(d, f), BitConverter.ToSingle(d, f + 4)), 1f);
         float yaw = BitConverter.ToSingle(d, f + 8), pitch = BitConverter.ToSingle(d, f + 12);
-        remoteFire = d[f + 16] != 0;
+        remoteFire = (d[f + 16] & 1) != 0;
+        remoteJumpHeld = (d[f + 16] & 2) != 0;
+        remoteReload = (d[f + 16] & 4) != 0;
         byte jumps = d[f + 17];
         if (haveLook)
         {
@@ -184,24 +188,28 @@ public class NetSession : MonoBehaviour
 
     byte[] BuildSnapshot()
     {
-        var ms = new MemoryStream(8192);
+        var ms = new MemoryStream(65536);
         var w = new BinaryWriter(ms);
-        w.Write(SnapshotMagic);
         GameManager.Instance.WriteState(w);
         Mirror.Write(w, GameManager.Instance.ScenarioRoot);
         Sfx.WriteEvents(w);
         w.Write(remoteYaw);   // tells the joiner how much of its mouse movement has been applied
         w.Write(remotePitch);
         w.Flush();
-        return ms.ToArray();
+
+        // Most of a snapshot is repetitive (static props, unit scales), so it packs down several times over.
+        var packed = new MemoryStream(16384);
+        packed.WriteByte(SnapshotMagic);
+        using (var zip = new DeflateStream(packed, System.IO.Compression.CompressionLevel.Fastest, true)) zip.Write(ms.GetBuffer(), 0, (int)ms.Length);
+        return packed.ToArray();
     }
 
     // ------------------------------------------------------------- client
 
     Mirror mirror;
     readonly byte[] localCounters = new byte[Controls.ButtonCount];
-    byte lastSentMask, jumpCount;
-    bool inputDirty, lastSentFire, haveAck;
+    byte lastSentMask, lastSentFlags, jumpCount;
+    bool inputDirty, haveAck;
     float inputTimer, localYaw, localPitch, ackYaw, ackPitch;
     Vector2 lastSentMove;
 
@@ -251,7 +259,8 @@ public class NetSession : MonoBehaviour
             inputDirty = true;
         }
         if (fps.Jump) { jumpCount++; inputDirty = true; }
-        if (fps.Move != lastSentMove || fps.Fire != lastSentFire) inputDirty = true;
+        byte flags = (byte)((fps.Fire ? 1 : 0) | (fps.JumpHeld ? 2 : 0) | (fps.Reload ? 4 : 0));
+        if (fps.Move != lastSentMove || flags != lastSentFlags) inputDirty = true;
         inputTimer -= Time.unscaledDeltaTime;
         if (l == null || !l.IsOpen || (!inputDirty && inputTimer > 0f)) return;
 
@@ -259,7 +268,7 @@ public class NetSession : MonoBehaviour
         inputDirty = false;
         lastSentMask = mask;
         lastSentMove = fps.Move;
-        lastSentFire = fps.Fire;
+        lastSentFlags = flags;
         const int f = 2 + Controls.ButtonCount;
         var packet = new byte[f + 18];
         packet[0] = InputMagic;
@@ -269,15 +278,23 @@ public class NetSession : MonoBehaviour
         Array.Copy(BitConverter.GetBytes(fps.Move.y), 0, packet, f + 4, 4);
         Array.Copy(BitConverter.GetBytes(localYaw), 0, packet, f + 8, 4);
         Array.Copy(BitConverter.GetBytes(localPitch), 0, packet, f + 12, 4);
-        packet[f + 16] = (byte)(fps.Fire ? 1 : 0);
+        packet[f + 16] = flags;
         packet[f + 17] = jumpCount;
         l.Send(packet);
     }
 
     void ApplySnapshot(byte[] d)
     {
-        var r = new BinaryReader(new MemoryStream(d));
-        if (r.ReadByte() != SnapshotMagic) return;
+        if (d.Length == 0 || d[0] != SnapshotMagic)
+        {
+            threadStatus = "The host is running a different version of the game.";
+            clientFailed = true;
+            return;
+        }
+        var raw = new MemoryStream(65536);
+        using (var zip = new DeflateStream(new MemoryStream(d, 1, d.Length - 1), CompressionMode.Decompress)) zip.CopyTo(raw);
+        raw.Position = 0;
+        var r = new BinaryReader(raw);
         GameManager.Instance.ReadState(r);
         mirror.Read(r);
         Sfx.ReadEvents(r);

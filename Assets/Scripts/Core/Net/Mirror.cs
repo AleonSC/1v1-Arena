@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// Generic world replication. The host serializes every visible thing under the current scenario
-/// (primitive meshes, sprites, cameras, directional lights) each snapshot; the client rebuilds
+/// (primitive meshes, sprites, cameras, lights) each snapshot; the client rebuilds
 /// them as plain visuals and smooths their movement. Because of this, scenarios need NO
 /// networking code — anything built with Make.* (or Unity primitives) shows up on the client.
 ///
@@ -13,7 +13,7 @@ using UnityEngine;
 /// </summary>
 public class Mirror
 {
-    enum Kind : byte { Cube, Sphere, Capsule, Cylinder, Plane, Quad, Sprite = 10, Cam = 20, Sun = 21, Lamp = 22 }
+    enum Kind : byte { Cube, Sphere, Capsule, Cylinder, Plane, Quad, Sprite = 10, Cam = 20, Sun = 21, Lamp = 22, Spot = 23 }
 
     // ------------------------------------------------------------- host side
 
@@ -60,6 +60,14 @@ public class Mirror
         return id;
     }
 
+    /// <summary>Give a recycled object a new identity, so the joiner doesn't glide it over from its last life.</summary>
+    public static void Renew(GameObject go)
+    {
+        if (ids.Count == 0) return;
+        if (go.TryGetComponent<MeshFilter>(out var mf)) ids.Remove(mf);
+        if (go.TryGetComponent<SpriteRenderer>(out var sr)) ids.Remove(sr);
+    }
+
     static bool WriteEntity(BinaryWriter w, Component c)
     {
         Kind kind;
@@ -86,8 +94,12 @@ public class Mirror
         }
         else if (light != null)
         {
-            if (!light.enabled || (light.type != LightType.Directional && light.type != LightType.Point)) return false;
-            kind = light.type == LightType.Directional ? Kind.Sun : Kind.Lamp; color = light.color;
+            if (!light.enabled) return false;
+            if (light.type == LightType.Directional) kind = Kind.Sun;
+            else if (light.type == LightType.Point) kind = Kind.Lamp;
+            else if (light.type == LightType.Spot) kind = Kind.Spot;
+            else return false;
+            color = light.color;
         }
         else return false;
 
@@ -138,12 +150,16 @@ public class Mirror
             w.Write(cam.depth);
             var pv = cam.GetComponent<PlayerView>();
             w.Write((byte)(pv != null ? pv.Player : 255));
+            var fx = cam.GetComponent<PostFx>();
+            w.Write(fx != null);
+            if (fx != null) { w.Write(fx.Bloom); w.Write(fx.Threshold); w.Write(fx.Vignette); w.Write(fx.Saturation); w.Write(fx.Contrast); }
         }
         else
         {
             var l = (Light)c;
             w.Write(l.intensity);
             w.Write(l.range);
+            w.Write(l.spotAngle);
             w.Write(l.shadows != LightShadows.None);
         }
         return true;
@@ -166,6 +182,7 @@ public class Mirror
         public Renderer rend;
         public SpriteRenderer sprite;
         public Camera cam;
+        public PostFx fx;
         public Light light;
         public Color32 color;
         public bool unlit;
@@ -209,7 +226,7 @@ public class Mirror
 
             if (!entities.TryGetValue(id, out var e) || e.kind != kind)
             {
-                if (e != null) Object.Destroy(e.go);
+                if (e != null) Dispose(e);
                 e = Create(kind);
                 e.go.transform.SetPositionAndRotation(pos, rot);
                 entities[id] = e;
@@ -237,6 +254,7 @@ public class Mirror
 
             if (kind <= Kind.Quad)
             {
+                e.go.layer = attachedTo != 0 ? Make.HeldLayer : 0;
                 bool unlit = r.ReadBoolean(), shadows = r.ReadBoolean();
                 float gloss = r.ReadSingle(), metal = r.ReadSingle();
                 if (unlit != e.unlit)
@@ -280,18 +298,28 @@ public class Mirror
                     e.cam.enabled = vr.HasValue;
                     if (vr.HasValue) e.cam.rect = vr.Value;
                 }
+                bool hasFx = r.ReadBoolean();
+                e.fx.enabled = hasFx;
+                if (hasFx) e.fx.Set(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
             }
             else
             {
                 e.light.intensity = r.ReadSingle();
                 e.light.range = r.ReadSingle();
+                e.light.spotAngle = r.ReadSingle();
                 e.light.shadows = r.ReadBoolean() ? LightShadows.Soft : LightShadows.None;
             }
         }
 
         stale.Clear();
         foreach (var kv in entities) if (kv.Value.seen != frame) stale.Add(kv.Key);
-        foreach (var id in stale) { Object.Destroy(entities[id].go); entities.Remove(id); }
+        foreach (var id in stale) { Dispose(entities[id]); entities.Remove(id); }
+    }
+
+    static void Dispose(Entity e)
+    {
+        if (e.rend != null && e.rend.sharedMaterial != e.litMaterial) Object.Destroy(e.rend.sharedMaterial); // its own copy
+        Object.Destroy(e.go);
     }
 
     /// <summary>Glide visuals toward the latest snapshot so 30 Hz updates look smooth.</summary>
@@ -334,12 +362,16 @@ public class Mirror
                 e.go = new GameObject("Camera");
                 e.cam = e.go.AddComponent<Camera>();
                 e.cam.clearFlags = CameraClearFlags.SolidColor;
+                e.cam.allowHDR = true;
+                e.fx = e.go.AddComponent<PostFx>();
                 break;
             case Kind.Sun:
             case Kind.Lamp:
+            case Kind.Spot:
                 e.go = new GameObject("Light");
                 e.light = e.go.AddComponent<Light>();
-                e.light.type = kind == Kind.Sun ? LightType.Directional : LightType.Point;
+                e.light.type = kind == Kind.Sun ? LightType.Directional : kind == Kind.Spot ? LightType.Spot : LightType.Point;
+                if (kind == Kind.Spot) e.light.cullingMask = ~(1 << Make.HeldLayer);
                 break;
             default:
                 e.go = GameObject.CreatePrimitive((PrimitiveType)System.Enum.Parse(typeof(PrimitiveType), kind.ToString()));

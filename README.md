@@ -22,6 +22,7 @@ You are Player 1 (either key set works); the bot is Player 2 (blue).
    Online, each player can use **either** key set. Esc leaves.
 
 Notes
+- Both players need the **same version** of the game; a mismatch is reported when joining.
 - Uses TCP port **7777** on the host. If it can't connect, allow the game (or Unity Editor) through the
   host's firewall — Windows usually asks the first time you host.
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
@@ -35,19 +36,23 @@ Notes
 | Player 1 | W A S D | Space |
 | Player 2 | Arrow keys | Enter |
 
-Esc returns to the menu.
+Esc returns to the menu. **Settings** (on the menu): mouse speed, volume, glow on/off.
 
-**Zombie Survival (first-person):** mouse look, W A S D move/strafe, Space jump, Click (or F) shoot.
-Local 2-player: P1 uses mouse + keyboard; P2 uses a gamepad, or Arrows move, I J K L look, Enter shoot, Right Shift jump.
+**Sumo Ring:** tap Action to dash; keep holding to dig in (much less knockback, but you barely move). Grab the rice ball to turn giant.
+
+**Zombie Survival (first-person):** mouse look, W A S D move/strafe, Space jump, Click (or F) shoot, R reload.
+Headshots do triple damage, glowing barrels explode, some zombies drop medkits.
+Local 2-player: P1 uses mouse + keyboard; P2 uses a gamepad, or Arrows move, I J K L look, Enter shoot, Right Shift jump, U (or numpad .) reload. Gamepad reload: X.
 Vs bot / online, each human gets a full-screen view and the mouse.
 
 **Crown Climb:** A/D move, Space (or W) jump, Click (or F) to stun your rival when close. P2: Arrows, Up jump, Enter stun.
+Hold jump to go higher, jump off walls (each wall once per airtime), stomp on your rival's head, use the springs.
 
 ## Scenarios
 | Scenario | Perspective | Win condition |
 |---|---|---|
 | Zombie Survival | First person (split screen locally) | Last alive — endless, ever-growing horde |
-| Crown Climb | 2D platformer up a narrow tower | Grab the crown (time-out: highest) |
+| Crown Climb | 2D platformer up a narrow tower | Hold the crown for about a second (time-out: highest) |
 | Sumo Ring | Top-down 3D | Knock rival off (time-out: closest to center) |
 
 ## Add a scenario
@@ -61,7 +66,7 @@ Vs bot / online, each human gets a full-screen view and the mouse.
    (`Bot.Dir`, `Bot.Bit`, `Bot.Tap`; scale with `Bot.Skill`/`Bot.BySkill`). Without it the bot stands still.
 
 Online works automatically: the host mirrors every primitive mesh (lit, or unlit via `Make.Glow`), sprite
-(`Make.Square/Circle/Triangle`), camera, and directional/point light under the scenario, plus fog/ambient and
+(`Make.Square/Circle/Triangle`), camera, and directional/point/spot light under the scenario, plus fog/ambient and
 sounds played through `Sfx.Play`. If you add custom models/sprites, extend `Core/Net/Mirror.cs` to recognise them.
 
 ## Structure
@@ -71,7 +76,8 @@ sounds played through `Sfx.Play`. If you add custom models/sprites, extend `Core
 - `Core/Net/NetSession.cs` — host/join over TCP, remote input, snapshot send/receive
 - `Core/Net/Mirror.cs` — replicates the scenario's visuals to the joiner
 - `Core/Net/Link.cs` — framed TCP connection with background threads
-- `Core/Fx.cs` — debris bursts, tracers, shockwaves, camera shake (built from primitives, so they replicate online)
+- `Core/PostFx.cs` + `Resources/ArenaPost.shader` — bloom, colour grade and vignette on every camera
+- `Core/Fx.cs` — pooled particles, explosions, tracers, shockwaves, camera shake, hit-stop (built from primitives, so they replicate online)
 - `Core/Sfx.cs` — procedurally synthesized sound effects (no audio files)
 - `Core/UI.cs` — rounded panels, outlined text, buttons and bars for the HUD/menus
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)

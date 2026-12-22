@@ -131,7 +131,45 @@ public static class Make
         cam.clearFlags = CameraClearFlags.SolidColor;
         cam.backgroundColor = background;
         cam.depth = 0;
+        cam.allowHDR = true; // lets bloom see how bright things really are
+        go.AddComponent<PostFx>();
         return cam;
+    }
+
+    /// <summary>Built-in "TransparentFX" layer, used for things held right in front of a camera. Spot lights skip it.</summary>
+    public const int HeldLayer = 1;
+
+    /// <summary>A forward-facing cone of light (flashlights). Points along its local +Z.</summary>
+    public static Light Spot(Transform parent, Vector3 pos, Color color, float range, float angle, float intensity)
+    {
+        var light = Lamp(parent, pos, color, range, intensity);
+        light.type = LightType.Spot;
+        light.spotAngle = angle;
+        light.cullingMask = ~(1 << HeldLayer);
+        light.shadows = LightShadows.Soft;
+        light.shadowStrength = 0.9f;
+        return light;
+    }
+
+    // ---------- backdrop (unlit, so fog doesn't swallow it) ----------
+
+    /// <summary>Scatter stars over the upper sky at `distance`.</summary>
+    public static void Stars(Transform parent, int count, float distance, float minElevation = 12f)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            var dir = Quaternion.Euler(-Random.Range(minElevation, 80f), Random.Range(0f, 360f), 0) * Vector3.forward;
+            float s = distance * Random.Range(0.0015f, 0.004f);
+            var c = Color.Lerp(new Color(0.75f, 0.85f, 1f), new Color(1f, 0.92f, 0.8f), Random.value);
+            Glow(PrimitiveType.Cube, parent, dir * distance, Vector3.one * s, Shade(c, Random.Range(0.5f, 1f)), "Star").transform.localRotation = Random.rotation;
+        }
+    }
+
+    public static void Moon(Transform parent, Vector3 pos, float size, Color color)
+    {
+        Glow(PrimitiveType.Sphere, parent, pos * 1.02f, Vector3.one * size * 2.4f, UI.Alpha(color, 0.05f), "MoonHalo");
+        Glow(PrimitiveType.Sphere, parent, pos * 1.01f, Vector3.one * size * 1.5f, UI.Alpha(color, 0.08f), "MoonHalo");
+        Glow(PrimitiveType.Sphere, parent, pos, Vector3.one * size, color, "Moon");
     }
 
     /// <summary>Three-colour ambient light plus optional distance fog (fogDensity 0 = off).</summary>
@@ -155,16 +193,16 @@ public static class Make
     public static Sprite Square => _square != null ? _square : (_square = BuildSprite(4, (x, y) => 1f));
 
     /// <summary>1-unit diameter anti-aliased white circle.</summary>
-    public static Sprite Circle => _circle != null ? _circle : (_circle = BuildSprite(64, (x, y) =>
-        Mathf.Clamp01((0.5f - new Vector2(x - 0.5f, y - 0.5f).magnitude) * 64f)));
+    public static Sprite Circle => _circle != null ? _circle : (_circle = BuildSprite(256, (x, y) =>
+        Mathf.Clamp01((0.5f - new Vector2(x - 0.5f, y - 0.5f).magnitude) * 256f)));
 
     /// <summary>1x1 unit upward-pointing white triangle.</summary>
-    public static Sprite Triangle => _triangle != null ? _triangle : (_triangle = BuildSprite(64, (x, y) =>
-        Mathf.Clamp01((0.5f * (1f - y) - Mathf.Abs(x - 0.5f)) * 64f)));
+    public static Sprite Triangle => _triangle != null ? _triangle : (_triangle = BuildSprite(256, (x, y) =>
+        Mathf.Clamp01((0.5f * (1f - y) - Mathf.Abs(x - 0.5f)) * 256f)));
 
     static Sprite BuildSprite(int size, System.Func<float, float, float> alpha)
     {
-        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+        var tex = new Texture2D(size, size, TextureFormat.RGBA32, true) { filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp };
         for (int y = 0; y < size; y++)
             for (int x = 0; x < size; x++)
                 tex.SetPixel(x, y, new Color(1, 1, 1, alpha((x + 0.5f) / size, (y + 0.5f) / size)));
