@@ -25,6 +25,7 @@ public class GameManager : MonoBehaviour
         typeof(SpeedChess),
         typeof(SpeedCheckers),
         typeof(SniperShowdown),
+        typeof(SprayRush),
     };
 
     public int RoundsToWin = 3;

@@ -27,7 +27,7 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- The joiner sees the same screen as the host, except in Zombie Survival, Sniper Showdown and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- The joiner sees the same screen as the host, except in Zombie Survival, Sniper Showdown, Spray Rush and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
 ## Controls (same 5 buttons in every scenario)
@@ -51,6 +51,11 @@ P2: O (or numpad +) scope, H (or numpad 1) crouch. Gamepad: LT scope, B crouch.
 You each get 10 bullets. A head shot kills, crouching steadies the scope, and your scope glints when it points at your rival.
 In the elevator, jump rides up and crouch rides down. Robots are decoys. For the last 40 seconds both positions are marked.
 
+**Spray Rush (first-person):** same move, look and jump keys as Zombie Survival. Click (or hold) sprays the outlined block your colour. Gold outline = your rival's, spray it to steal it.
+- Jump at a ledge to climb it. Hold jump to go higher.
+- Jump along a wall to run on it, jump again to kick off. Yellow pads launch you.
+- Falling into the clouds only costs a second. The rooftops are different every round.
+
 **Crown Climb:** A/D move, Space (or W) jump, Click (or F) to bubble a nearby rival and yank them toward you (2s cooldown). P2: Arrows, Up jump, Enter bubble.
 Hold jump to go higher, jump off walls (each wall once per airtime), stomp on your rival's head, use the springs.
 
@@ -67,6 +72,7 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 |---|---|---|
 | Zombie Survival | First person (split screen locally) | Last alive — endless, ever-growing horde |
 | Sniper Showdown | First person (split screen locally) | Rival dies or runs out of bullets (time-out: most health, then most bullets) |
+| Spray Rush | First person (split screen locally) | Most blocks in your colour after 3 minutes |
 | Crown Climb | 2D platformer up a narrow tower | Hold the crown for about a second (time-out: highest) |
 | Sumo Ring | Top-down 3D | Knock rival off (time-out: closest to center) |
 | Speed Chess | Board, from your own side (split screen locally) | Take the king (time-out: bigger army) |
@@ -84,7 +90,7 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
    (`Bot.Dir`, `Bot.Bit`, `Bot.Tap`; scale with `Bot.Skill`/`Bot.BySkill`). Without it the bot stands still.
 
 Online works automatically: the host mirrors every primitive mesh (lit, or unlit via `Make.Glow`), sprite
-(`Make.Square/Circle/Triangle`), camera, and directional/point/spot light under the scenario, plus fog/ambient and
+(`Make.Square/Circle/Triangle`), voxel world (`VoxelView`), camera, and directional/point/spot light under the scenario, plus fog/ambient and
 sounds played through `Sfx.Play`. If you add custom models/sprites, extend `Core/Net/Mirror.cs` to recognise them.
 
 Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
@@ -99,6 +105,8 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Core/PostFx.cs` + `Resources/ArenaPost.shader` — bloom, colour grade and vignette on every camera
 - `Core/Fx.cs` — pooled particles, explosions, tracers, shockwaves, camera shake, hit-stop (built from primitives, so they replicate online)
 - `Core/Sfx.cs` — procedurally synthesized sound effects (no audio files)
+- `Core/Voxels.cs` — block grid (raycast, collision, who painted what) and its mesh
 - `Core/UI.cs` — rounded panels, outlined text, buttons and bars for the HUD/menus
 - `Scenarios/Board/` — shared by the board games: `BoardRules.cs` (rules, no Unity code), `BoardBot.cs` (bot), `SpeedBoard.cs` (board, input, HUD)
+- `Scenarios/Spray/` — Spray Rush: `SprayMap.cs` (random rooftops), `SprayRunner.cs` (parkour movement), `SprayPlayer.cs` (view, spray can), `SprayNav.cs` + `SprayBot.cs` (bot)
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
