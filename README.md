@@ -112,7 +112,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 |---|---|---|
 | Zombie Survival | First person (split screen locally) | Last alive — endless, ever-growing horde |
 | Sniper Showdown | First person (split screen locally) | Rival dies or runs out of bullets (time-out: most health, then most bullets) |
-| Spray Rush | First person (split screen locally) | Most blocks in your colour after 3 minutes |
+| Spray Rush | First person (split screen locally) | Most blocks in your colour after 1 minute |
 | Archery Duel | First person (split screen locally) | Rival dies or runs out of arrows (time-out: most health, then most arrows) |
 | Until Sunrise | First person (split screen locally) | Monster: kill the survivor. Survivor: last until sunrise (2 minutes) |
 | Apex Rush | Chase camera (split screen locally) | First over the line after 3 laps (time-out: furthest ahead) |
