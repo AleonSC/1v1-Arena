@@ -151,6 +151,7 @@ public class Mirror
             w.Write(cam.depth);
             var pv = cam.GetComponent<PlayerView>();
             w.Write((byte)(pv != null ? pv.Player : 255));
+            w.Write(pv != null ? pv.LookScale : 1f);
             var fx = cam.GetComponent<PostFx>();
             w.Write(fx != null);
             if (fx != null) { w.Write(fx.Bloom); w.Write(fx.Threshold); w.Write(fx.Vignette); w.Write(fx.Saturation); w.Write(fx.Contrast); }
@@ -193,6 +194,7 @@ public class Mirror
         public Quaternion rot;
         public int seen;
         public int attachedTo, viewer = 255;
+        public float lookScale = 1f;
         public Vector3 localPos;
         public Quaternion localRot;
     }
@@ -292,6 +294,7 @@ public class Mirror
                 e.cam.rect = rect;
                 e.cam.depth = depth;
                 e.viewer = r.ReadByte();
+                e.lookScale = r.ReadSingle();
                 if (e.viewer != 255)
                 {
                     // Show only our own player's view, full screen (same rule the host uses for itself).
@@ -334,7 +337,7 @@ public class Mirror
             var t = e.go.transform;
             var rot = Quaternion.Slerp(t.rotation, e.rot, k);
             if (e.viewer == 1 && e.cam != null)
-                rot = Quaternion.AngleAxis(lookOffset.x, Vector3.up) * e.rot * Quaternion.Euler(-lookOffset.y, 0, 0); // instant aim
+                rot = Quaternion.AngleAxis(lookOffset.x * e.lookScale, Vector3.up) * e.rot * Quaternion.Euler(-lookOffset.y * e.lookScale, 0, 0); // instant aim
             t.SetPositionAndRotation(Vector3.Lerp(t.position, e.pos, k), rot);
         }
         foreach (var e in entities.Values)

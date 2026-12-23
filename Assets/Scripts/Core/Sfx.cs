@@ -9,6 +9,7 @@ public enum Sound : byte
     Jump, Land, Shove, Bump, Dash, Splash, Pickup,
     Beep, Go, Win, Click,
     Reload, Empty, Headshot, Explode, Heal, Stomp, Spring, Crumble, Power, Clash, Brace,
+    Sniper, Bolt, Glass, Ding,
 }
 
 /// <summary>
@@ -103,6 +104,10 @@ public static class Sfx
         clips[(int)Sound.Power] = Synth("Power", 0.6f, 26, (t, n) => (Saw(Sweep(90, 360, t, 0.6f), t) * 0.25f + Sine(Sweep(180, 720, t, 0.6f), t) * 0.4f) * Mathf.Sin(Mathf.PI * t / 0.6f));
         clips[(int)Sound.Clash] = Synth("Clash", 0.5f, 27, (t, n) => Sine(Sweep(140, 42, t, 0.5f), t) * Env(t, 8) + n.Low(0.5f) * Env(t, 22) * 0.7f + Sine(1900, t) * Env(t, 30) * 0.15f);
         clips[(int)Sound.Brace] = Synth("Brace", 0.18f, 28, (t, n) => n.Low(0.18f) * Env(t, 16) * 0.8f + Sine(75, t) * Env(t, 20) * 0.6f);
+        clips[(int)Sound.Sniper] = Synth("Sniper", 1.3f, 29, (t, n) => n.Low(Mathf.Lerp(0.8f, 0.05f, Mathf.Clamp01(t * 5f))) * (Env(t, 16) * 1.3f + Env(t, 3.2f) * 0.3f) + Sine(Sweep(150, 45, t, 1.3f), t) * Env(t, 11) * 0.8f);
+        clips[(int)Sound.Bolt] = Synth("Bolt", 0.42f, 30, (t, n) => (n.Low(0.8f) * Env(t, 60) + (t > 0.12f ? n.Low(0.5f) * Env(t - 0.12f, 30) * 0.4f : 0f) + (t > 0.28f ? n.Low(0.7f) * Env(t - 0.28f, 55) + Sine(420, t) * Env(t - 0.28f, 60) * 0.5f : 0f)) * 0.6f);
+        clips[(int)Sound.Glass] = Synth("Glass", 0.8f, 31, (t, n) => n.Low(0.95f) * Env(t, 14) * 0.6f + (Sine(2637, t) + Sine(3520, t) * 0.8f + Sine(4699, t) * 0.6f) * Env(t, 7) * (0.5f + 0.5f * Mathf.Abs(Mathf.Sin(t * 61f))) * 0.16f);
+        clips[(int)Sound.Ding] = Synth("Ding", 0.9f, 32, (t, n) => (Sine(1047, t) + 0.4f * Sine(2094, t) + 0.15f * Sine(3141, t)) * Env(t, 5) * 0.3f);
     }
 
     class Noise

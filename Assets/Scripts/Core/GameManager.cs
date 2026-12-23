@@ -24,6 +24,7 @@ public class GameManager : MonoBehaviour
         typeof(SumoRing),
         typeof(SpeedChess),
         typeof(SpeedCheckers),
+        typeof(SniperShowdown),
     };
 
     public int RoundsToWin = 3;
@@ -543,11 +544,11 @@ public class GameManager : MonoBehaviour
         UI.Text(new Rect(0, 240, w, 40), (onlyGame != null ? "Every round is " + GameName(onlyGame) : "Every round a different game") + ". First to " + RoundsToWin + " wins.", 28, UI.Muted, TextAnchor.MiddleCenter, false, 1);
 
         float bw = 620, x = w / 2 - bw / 2, y = 330;
-        var card = new Rect(x - 40, y - 30, bw + 80, 680);
+        var card = new Rect(x - 40, y - 30, bw + 80, 552 + PickerHeight);
         UI.Panel(card, UI.Alpha(UI.Dark, 0.8f));
 
-        DrawGamePicker(new Rect(x, y - 6, bw, 90));
-        y += 108;
+        DrawGamePicker(new Rect(x, y - 6, bw, PickerHeight));
+        y += PickerHeight + 14;
 
         if (UI.Button(new Rect(x, y, bw, 76), "PLAY LOCAL  ·  same keyboard", UI.Accent, false, 30))
         {
@@ -598,18 +599,20 @@ public class GameManager : MonoBehaviour
         DrawSettings(w);
     }
 
-    /// <summary>"All games" plus one button per scenario. Online, the host's pick counts.</summary>
+    const int PickerColumns = 4;
+    const float PickerRow = 52f, PickerGap = 8f;
+    static float PickerHeight => 28f + (ScenarioTypes.Length / PickerColumns + 1) * (PickerRow + PickerGap) - PickerGap;
+
+    /// <summary>"All games" plus one button per scenario, in rows. Online, the host's pick counts.</summary>
     static void DrawGamePicker(Rect r)
     {
         UI.Text(new Rect(r.x, r.y - 6, r.width, 30), "GAME", 20, UI.Muted, TextAnchor.MiddleLeft, true, 0);
-        const float gap = 8f;
-        int n = ScenarioTypes.Length + 1;
-        float bw = (r.width - gap * (n - 1)) / n;
-        for (int i = 0; i < n; i++)
+        float bw = (r.width - PickerGap * (PickerColumns - 1)) / PickerColumns;
+        for (int i = 0; i <= ScenarioTypes.Length; i++)
         {
             var type = i == 0 ? null : ScenarioTypes[i - 1];
             string label = type == null ? "ALL GAMES" : GameName(type).ToUpperInvariant();
-            if (!UI.Button(new Rect(r.x + i * (bw + gap), r.y + 28, bw, r.height - 28), label, UI.Accent, onlyGame == type, 17)) continue;
+            if (!UI.Button(new Rect(r.x + i % PickerColumns * (bw + PickerGap), r.y + 28 + i / PickerColumns * (PickerRow + PickerGap), bw, PickerRow), label, UI.Accent, onlyGame == type, 17)) continue;
             onlyGame = type;
             SaveSettings();
         }

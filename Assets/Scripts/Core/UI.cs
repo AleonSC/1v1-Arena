@@ -12,12 +12,13 @@ public static class UI
     public static readonly Color Mid = new Color(0.16f, 0.18f, 0.24f, 0.95f);
     public static readonly Color Accent = new Color(1f, 0.78f, 0.25f);
     public static readonly Color Muted = new Color(0.72f, 0.75f, 0.82f);
+    public static readonly Color Danger = new Color(1f, 0.32f, 0.27f);
 
     public static float Scale => Screen.height / 1080f;
     public static float W => Screen.width / Scale;
     public const float H = 1080f;
 
-    static Texture2D roundBig, roundSmall, circle, vignette;
+    static Texture2D roundBig, roundSmall, circle, vignette, scope;
     static GUIStyle panelBig, panelSmall, fieldStyle;
     static readonly Dictionary<int, GUIStyle> textStyles = new Dictionary<int, GUIStyle>();
 
@@ -34,6 +35,7 @@ public static class UI
         roundSmall = Rounded(24, 8);
         circle = Rounded(64, 32);
         vignette = Vignette(128);
+        scope = ScopeMask(512);
         panelBig = new GUIStyle { border = new RectOffset(20, 20, 20, 20) };
         panelBig.normal.background = roundBig;
         panelSmall = new GUIStyle { border = new RectOffset(10, 10, 10, 10) };
@@ -67,6 +69,20 @@ public static class UI
         return t;
     }
 
+    /// <summary>Opaque with a soft-edged round hole in the middle.</summary>
+    static Texture2D ScopeMask(int size)
+    {
+        var t = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float d = new Vector2(x / (size - 1f) - 0.5f, y / (size - 1f) - 0.5f).magnitude * 2f; // 1 = touching the sides
+                t.SetPixel(x, y, new Color(1, 1, 1, Mathf.Max(Mathf.InverseLerp(0.965f, 0.985f, d), 0.55f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.7f, 0.985f, d)))));
+            }
+        t.Apply();
+        return t;
+    }
+
     // ---------------------------------------------------------------- drawing
 
     public static void Panel(Rect r, Color c)
@@ -81,6 +97,58 @@ public static class UI
     public static void Circle(Rect r, Color c) => Tex(r, circle, c);
     public static void Circle(Vector2 centre, float radius, Color c) => Circle(new Rect(centre.x - radius, centre.y - radius, radius * 2, radius * 2), c);
     public static void Vignette(Rect r, Color c) => Tex(r, vignette, c);
+
+    /// <summary>Looking through a rifle scope: black around a round view, with fine crosshairs and range ticks.</summary>
+    public static void Scope(Rect view)
+    {
+        float size = Mathf.Min(view.width, view.height) * 0.94f, left = view.center.x - size / 2f, top = view.center.y - size / 2f;
+        Fill(new Rect(view.x, view.y, left - view.x, view.height), Color.black);
+        Fill(new Rect(left + size, view.y, view.xMax - left - size, view.height), Color.black);
+        Fill(new Rect(left, view.y, size, top - view.y), Color.black);
+        Fill(new Rect(left, top + size, size, view.yMax - top - size), Color.black);
+        Tex(new Rect(left, top, size, size), scope, Color.black);
+
+        var ink = new Color(0.02f, 0.02f, 0.03f, 0.9f);
+        float cx = view.center.x, cy = view.center.y, half = size * 0.49f, thick = size * 0.3f;
+        Fill(new Rect(cx - half, cy - 0.75f, half * 2f, 1.5f), ink);
+        Fill(new Rect(cx - 0.75f, cy - half, 1.5f, half * 2f), ink);
+        Fill(new Rect(cx - half, cy - 3f, half - thick, 6f), ink);
+        Fill(new Rect(cx + thick, cy - 3f, half - thick, 6f), ink);
+        Fill(new Rect(cx - 3f, cy + thick, 6f, half - thick), ink);
+        for (int i = 1; i <= 4; i++)
+        {
+            float at = thick * i / 5f;
+            Fill(new Rect(cx - at - 0.75f, cy - 6f, 1.5f, 12f), ink);
+            Fill(new Rect(cx + at - 0.75f, cy - 6f, 1.5f, 12f), ink);
+            Fill(new Rect(cx - 6f, cy + at - 0.75f, 12f, 1.5f), ink);
+        }
+        Circle(new Vector2(cx, cy), 2.5f, new Color(1f, 0.15f, 0.1f));
+    }
+
+    /// <summary>A dotted X on the crosshair when a shot lands. kind: 0 body, 1 head, 2 kill.</summary>
+    public static void HitMarker(Vector2 centre, float left, float kind)
+    {
+        if (left <= 0f) return;
+        var c = Alpha(kind >= 2f ? Danger : kind >= 1f ? Accent : Color.white, Mathf.Clamp01(left / 0.12f));
+        float dot = kind >= 1f ? 3.4f : 2.4f;
+        for (int k = 0; k < 4; k++)
+            for (int step = 0; step < 5; step++)
+            {
+                float reach = 12f + step * 3.5f;
+                Circle(centre + new Vector2(k % 2 == 0 ? reach : -reach, k < 2 ? reach : -reach), dot, c);
+            }
+    }
+
+    /// <summary>Red arc around the crosshair on the side damage came from (degrees clockwise, 0 = ahead).</summary>
+    public static void HurtArc(Vector2 centre, float angle, float strength)
+    {
+        if (strength <= 0f) return;
+        for (int k = -9; k <= 9; k++)
+        {
+            float a = (angle + k * 2.6f) * Mathf.Deg2Rad;
+            Circle(centre + new Vector2(Mathf.Sin(a), -Mathf.Cos(a)) * 150f, 7f - Mathf.Abs(k) * 0.55f, Alpha(Danger, Mathf.Clamp01(strength) * 0.75f));
+        }
+    }
 
     static void Tex(Rect r, Texture t, Color c)
     {
