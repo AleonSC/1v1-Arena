@@ -705,7 +705,7 @@ public class CrownClimb : Scenario
         if (me == null) return input;
         input.JumpHeld = true; // bots always take the full jump
         Vector2 d = players[1 - p].transform.position - me.transform.position;
-        input.Fire = d.y > 1f && d.magnitude < PlatformerPlayer.PullRange - 0.2f && me.AttackReady && Random.value < Bot.BySkill(0.03f, 0.25f);
+        input.Fire = d.y > 1f && d.magnitude < PlatformerPlayer.PullRange * Bot.BySkill(0.4f, 0.65f) && me.AttackReady && Random.value < Bot.BySkill(0.03f, 0.25f);
         return input;
     }
 }
@@ -861,7 +861,9 @@ public class PlatformerPlayer : MonoBehaviour
     const float WallSlideSpeed = 3f, WallKickX = 9.5f, WallKickY = 14f, WallKickLock = 0.18f;
     const float StompBounce = 13f, StompStun = 0.5f, TrapStun = 0.55f, TrapImmunity = 1f;
     const float PullSpeed = 13f, PullTime = 0.25f, PullGap = 1.2f, AttackCooldown = 2f, HitImmunity = 0.6f;
-    public const float PullRange = 4.5f;
+    /// <summary>How far the bubble wave reaches, in every direction (about four rows).</summary>
+    public const float PullRange = 12f;
+    const float WaveGrow = 0.15f, WaveTime = 0.4f; // seconds to reach full size / before it fades
 
     public bool AttackReady => attackCooldown <= 0f && !Helpless;
     /// <summary>Dazed by a stomp, or being dragged along in a bubble.</summary>
@@ -874,13 +876,13 @@ public class PlatformerPlayer : MonoBehaviour
     Collider2D col;
     Camera cam;
     Transform visual, stars, bubble;
-    SpriteRenderer body;
+    SpriteRenderer body, waveLook;
     readonly Transform[] pupils = new Transform[2], scarf = new Transform[5];
     Color color;
     Vector2 squash = Vector2.one;
     static readonly Color BubbleColor = new Color(0.72f, 0.93f, 1f);
     readonly List<Ledge> passing = new List<Ledge>(); // ledges we're being pulled down through
-    float stun, pull, noStomp, immune, trapProof, attackCooldown, facing = 1f, dustTimer, airTime, blinkTimer = 2f, starSpin;
+    float stun, pull, wave, noStomp, immune, trapProof, attackCooldown, facing = 1f, dustTimer, airTime, blinkTimer = 2f, starSpin;
     float coyote, buffer, kickLock, lastFall, trail;
     int lastWall;
     bool wasGrounded = true, fireWasHeld, jumping;
@@ -937,6 +939,7 @@ public class PlatformerPlayer : MonoBehaviour
         Make.Sprite2D(bubble, new Vector2(-0.45f, 0.48f), new Vector2(0.34f, 0.26f), UI.Alpha(Color.white, 0.95f), o + 6, Make.Circle, "Glint").transform.localRotation = Quaternion.Euler(0, 0, 40f);
         Make.Sprite2D(bubble, new Vector2(0.5f, -0.45f), new Vector2(0.16f, 0.16f), UI.Alpha(Color.white, 0.8f), o + 6, Make.Circle, "Glint");
         bubble.localScale = Vector3.zero;
+        waveLook = Make.Sprite2D(transform, Vector2.zero, Vector2.zero, Color.clear, CrownClimb.OrderLevel - 2, Make.Circle, "Wave");
     }
 
     /// <summary>Standing on something? `ledge` is the platform underfoot, if it is one.</summary>
@@ -1031,6 +1034,7 @@ public class PlatformerPlayer : MonoBehaviour
 
                 if (attack && attackCooldown <= 0f) Attack();
             }
+            SpreadWave(dt);
 
             v.y = Mathf.Max(v.y, -MaxFall);
             rb.SetVel(v);
@@ -1120,6 +1124,10 @@ public class PlatformerPlayer : MonoBehaviour
         float wobble = Mathf.Sin(Time.time * 38f) * 0.07f;
         bubble.localScale = pull > 0f && scenario.IsPlaying ? Vector3.MoveTowards(bubble.localScale, new Vector3(1f + wobble, 1f - wobble, 1f), dt * 20f) : Vector3.zero;
 
+        float radius = wave > 0f ? WaveRadius : 0f;
+        waveLook.transform.localScale = new Vector3(radius * 2f, radius * 2f, 1f);
+        waveLook.color = UI.Alpha(BubbleColor, 0.28f * Mathf.Clamp01(wave / WaveTime));
+
         starSpin += dt * 540f;
         stars.localScale = Vector3.one * (stun > 0f ? 1f : 0f);
         stars.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(starSpin * Mathf.Deg2Rad) * 12f);
@@ -1152,22 +1160,41 @@ public class PlatformerPlayer : MonoBehaviour
         SlowMo.Play(0.08f, 0.06f);
     }
 
-    /// <summary>Blow a bubble at the rival. In range, it wraps them and yanks them toward us.</summary>
+    /// <summary>Send out a bubble wave. If it touches the rival before it fades, it wraps them and yanks them toward us.</summary>
     void Attack()
     {
-        var d = (Vector2)(Rival.transform.position - transform.position);
-        bool hit = d.magnitude <= PullRange && Rival.Vulnerable;
-        attackCooldown = hit ? AttackCooldown : AttackCooldown * 0.5f; // missing costs less
-        if (d.x != 0f && d.magnitude < PullRange * 1.5f) facing = Mathf.Sign(d.x); // auto-face a nearby rival
+        wave = WaveTime;
+        attackCooldown = AttackCooldown;
         squash = new Vector2(1.25f, 0.85f);
         Sfx.Play(Sound.Shove, 0.6f);
+        Sfx.Play(Sound.Dash, 0.5f, 1.4f);
+    }
 
-        // A string of little bubbles, as long as the reach (or up to the rival).
-        var reach = hit ? d : (d.magnitude < PullRange * 1.5f ? d.normalized : new Vector2(facing, 0f)) * PullRange;
-        for (int i = 1; i <= 9; i++)
-            Fx.Burst2D(scenario.transform, (Vector2)transform.position + reach * (i / 9f), UI.Alpha(BubbleColor, 0.85f), 1, 0.8f, 0.2f + i * 0.025f, 0.35f, 0f, CrownClimb.OrderFx);
+    float WaveRadius => PullRange * Mathf.Clamp01((WaveTime - wave) / WaveGrow);
 
-        if (hit) Rival.Bubble();
+    void SpreadWave(float dt)
+    {
+        if (wave <= 0f) return;
+        bool growing = WaveTime - wave < WaveGrow;
+        wave -= dt;
+        var d = (Vector2)(Rival.transform.position - transform.position);
+        if (!Helpless && Rival.Vulnerable && d.magnitude - 0.45f <= WaveRadius)
+        {
+            wave = 0f;
+            if (d.x != 0f) facing = Mathf.Sign(d.x);
+            for (int i = 1; i <= 14; i++) // a string of little bubbles over to them
+                Fx.Burst2D(scenario.transform, (Vector2)transform.position + d * (i / 14f), UI.Alpha(BubbleColor, 0.85f), 1, 0.8f, 0.2f + i * 0.02f, 0.4f, 0f, CrownClimb.OrderFx);
+            Rival.Bubble();
+            return;
+        }
+        if (growing && WaveTime - wave >= WaveGrow) // full size: bubbles all round the rim show how far it got
+            for (int i = 0; i < 28; i++)
+            {
+                float a = i * Mathf.PI * 2f / 28f;
+                Fx.Burst2D(scenario.transform, (Vector2)transform.position + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * PullRange, UI.Alpha(BubbleColor, 0.8f), 1, 0.6f, 0.4f, 0.4f, 0f, CrownClimb.OrderFx);
+            }
+        if (Helpless) wave = 0f; // got hit first
+        if (wave <= 0f) attackCooldown = AttackCooldown * 0.5f - WaveTime; // missing costs less
     }
 
     public bool Vulnerable => !Helpless && immune <= 0f;

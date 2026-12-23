@@ -51,7 +51,7 @@ P2: O (or numpad +) scope, H (or numpad 1) crouch. Gamepad: LT scope, B crouch.
 You each get 10 bullets. A head shot kills, crouching steadies the scope, and your scope glints when it points at your rival.
 In the elevator, jump rides up and crouch rides down. Robots are decoys. For the last 40 seconds both positions are marked.
 
-**Crown Climb:** A/D move, Space (or W) jump, Click (or F) to bubble a nearby rival and yank them toward you (2s cooldown). P2: Arrows, Up jump, Enter bubble.
+**Crown Climb:** A/D move, Space (or W) jump, Click (or F) for a big bubble wave that yanks your rival toward you if it touches them (2s cooldown). P2: Arrows, Up jump, Enter bubble.
 Hold jump to go higher, jump off walls (each wall once per airtime), stomp on your rival's head, use the springs.
 - Lava rises the whole time and speeds up if someone gets far ahead. Touch it and you're out.
 - Meadow, then the Works (pop-up spikes, swinging maces), then open sky: no walls, gusts of wind, and lightning that hits where the leader was standing.
