@@ -25,6 +25,7 @@ public class GameManager : MonoBehaviour
         typeof(SpeedChess),
         typeof(SpeedCheckers),
         typeof(SniperShowdown),
+        typeof(SquareUp),
         typeof(UntilSunrise),
     };
 
@@ -334,6 +335,7 @@ public class GameManager : MonoBehaviour
             if (type != null && typeof(Scenario).IsAssignableFrom(type))
                 hudScenario = (Scenario)new GameObject("HUD: " + type.Name).AddComponent(type);
         }
+        if (hudScenario != null) hudScenario.Mirrored(hudData);
     }
 
     // ------------------------------------------------------------------ HUD
@@ -600,7 +602,7 @@ public class GameManager : MonoBehaviour
         DrawSettings(w);
     }
 
-    const int PickerColumns = 4;
+    const int PickerColumns = 5;
     const float PickerRow = 52f, PickerGap = 8f;
     static float PickerHeight => 28f + (ScenarioTypes.Length / PickerColumns + 1) * (PickerRow + PickerGap) - PickerGap;
 
