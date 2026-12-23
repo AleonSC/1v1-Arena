@@ -26,6 +26,7 @@ public class GameManager : MonoBehaviour
         typeof(SpeedCheckers),
         typeof(SniperShowdown),
         typeof(ArcheryDuel),
+        typeof(SquareUp),
     };
 
     public int RoundsToWin = 3;
@@ -334,6 +335,7 @@ public class GameManager : MonoBehaviour
             if (type != null && typeof(Scenario).IsAssignableFrom(type))
                 hudScenario = (Scenario)new GameObject("HUD: " + type.Name).AddComponent(type);
         }
+        if (hudScenario != null) hudScenario.Mirrored(hudData);
     }
 
     // ------------------------------------------------------------------ HUD
@@ -601,7 +603,7 @@ public class GameManager : MonoBehaviour
     }
 
     const int PickerColumns = 4;
-    const float PickerRow = 52f, PickerGap = 8f;
+    const float PickerRow = 36f, PickerGap = 6f; // three rows have to clear the footer
     static float PickerHeight => 28f + (ScenarioTypes.Length / PickerColumns + 1) * (PickerRow + PickerGap) - PickerGap;
 
     /// <summary>"All games" plus one button per scenario, in rows. Online, the host's pick counts.</summary>
@@ -613,7 +615,7 @@ public class GameManager : MonoBehaviour
         {
             var type = i == 0 ? null : ScenarioTypes[i - 1];
             string label = type == null ? "ALL GAMES" : GameName(type).ToUpperInvariant();
-            if (!UI.Button(new Rect(r.x + i % PickerColumns * (bw + PickerGap), r.y + 28 + i / PickerColumns * (PickerRow + PickerGap), bw, PickerRow), label, UI.Accent, onlyGame == type, 17)) continue;
+            if (!UI.Button(new Rect(r.x + i % PickerColumns * (bw + PickerGap), r.y + 28 + i / PickerColumns * (PickerRow + PickerGap), bw, PickerRow), label, UI.Accent, onlyGame == type, 14)) continue;
             onlyGame = type;
             SaveSettings();
         }
