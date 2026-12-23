@@ -118,7 +118,7 @@ public class ApexRush : Scenario
         race.Cars[0].pose.progress == race.Cars[1].pose.progress ? -1 : race.Cars[0].pose.progress > race.Cars[1].pose.progress ? 0 : 1;
 
     public override float[] HudData() => sent = now.Write(sent);
-    public override void Receive(float[] data) => stream?.Add(data);
+    public override void Mirrored(float[] data) => stream?.Add(data);
 
     public override void DrawHud(float[] data)
     {

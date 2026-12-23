@@ -25,7 +25,8 @@ public abstract class Scenario : MonoBehaviour
     public virtual bool Endless => false;
 
     public bool IsPlaying { get; private set; }
-    public float TimeLeft { get; private set; }
+    /// <summary>Counts down by itself. Set it in Tick() if the scenario keeps its own clock.</summary>
+    public float TimeLeft { get; protected set; }
     public float Elapsed => TimeLimit - TimeLeft;
     /// <summary>0..1 progress through the round's time limit.</summary>
     public float Progress => Mathf.Clamp01(Elapsed / TimeLimit);
@@ -48,15 +49,18 @@ public abstract class Scenario : MonoBehaviour
 
     /// <summary>
     /// For worlds the Mirror can't stream (custom models, very fast action): the joiner runs BuildWorld() too and
-    /// poses the result from HudData(), which it gets through Receive(). Nothing is mirrored.
+    /// poses the result from HudData(), which it gets through Mirrored(). The Mirror sends nothing.
     /// </summary>
     public virtual bool BuiltByJoiner => false;
 
-    /// <summary>Joiner: the host's latest HudData(). Copy what you need, the array is reused.</summary>
-    public virtual void Receive(float[] data) { }
-
     /// <summary>Draw the scenario's HUD with IMGUI from HudData(). Called by GameManager.OnGUI.</summary>
     public virtual void DrawHud(float[] data) { }
+
+    /// <summary>
+    /// Joiner only: a snapshot arrived with this HudData(). For scenarios that draw their own world on both
+    /// machines instead of leaving it to the Mirror. Copy what you need: the array is reused.
+    /// </summary>
+    public virtual void Mirrored(float[] data) { }
 
     /// <summary>
     /// AI for "vs Bot" mode: return the buttons the bot holds this frame (use Bot.Bit / Bot.Dir / Bot.Tap,
@@ -73,7 +77,7 @@ public abstract class Scenario : MonoBehaviour
     /// <summary>Who wins when the timer runs out. Default: draw.</summary>
     protected virtual int DecideOnTimeout() => -1;
 
-    public void StartRound()
+    public virtual void StartRound()
     {
         TimeLeft = TimeLimit;
         IsPlaying = true;

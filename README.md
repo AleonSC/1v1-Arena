@@ -27,10 +27,11 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps.
 - The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
-## Controls (same 5 buttons in every scenario)
+## Controls (the same 5 buttons in most scenarios)
 | | Move | Action |
 |---|---|---|
 | Player 1 | W A S D | Space |
@@ -71,6 +72,23 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 - Chess has no check or mate: you win by taking the king, and you may castle or move into danger. Pawns become queens.
 - Checkers jumps aren't forced, and a multi-jump is just several quick jumps.
 
+**Square Up (fighting game):** pick a fighter (left / right, any attack to lock in), then one round to a knockout.
+
+| | Move, jump, crouch | Light, heavy, special, throw | Dash | Weave |
+|---|---|---|---|---|
+| Player 1 | W A S D | F, G, H, T | Left Shift or Space | Q |
+| Player 2 | Arrows | `,` `.` `/` `;` (or numpad 1, 2, 3, 5) | Right Shift or numpad 0 | Right Ctrl or numpad 4 |
+| Gamepad | Stick or d-pad | X, Y, B, A | Right trigger | Left trigger |
+
+Vs bot / online you can use any of these, and J, K, L, I to attack.
+- **Block:** hold away. Add down for lows; stand for jumps and overheads. The fist or foot about to hit glows: white, block either way; green, crouch; orange, stand; purple, can't be blocked.
+- **Combo:** light, heavy, special, pressing each as the last one connects. Uppercut (away + heavy) launches: hold up as it hits to jump after them.
+- **Dash:** with a direction (none = away), or double tap. The start can't be hit. It also cuts an attack short. Double tap and hold to sprint.
+- **Parry:** tap toward your rival just before a hit lands. **Weave:** hold it, then down to duck or up to hop over lows and throws.
+- **Teleport:** tap weave alone just before a hit to reappear behind them. Costs one of the counters under your health bar.
+- **Escape a throw:** press throw. **Get up fast:** press any attack as you land. **Double jump:** up again in the air.
+- **Clash:** equal hits cancel out. Press again: special beats heavy, heavy beats light.
+
 ## Scenarios
 | Scenario | Perspective | Win condition |
 |---|---|---|
@@ -81,6 +99,7 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 | Sumo Ring | Top-down 3D | Knock rival off (time-out: closest to center) |
 | Speed Chess | Board, from your own side (split screen locally) | Take the king (time-out: bigger army) |
 | Speed Checkers | Board, from your own side (split screen locally) | Take every piece (time-out: bigger army, kings count double) |
+| Square Up | 2D, side on | Knock out (time-out: most health) |
 
 ## Add a scenario
 1. Create a class in `Assets/Scripts/Scenarios/` that inherits `Scenario`.
@@ -97,8 +116,8 @@ Online works automatically: the host mirrors every primitive mesh (lit, or unlit
 (`Make.Square/Circle/Triangle`), camera, and directional/point/spot light under the scenario, plus fog/ambient and
 sounds played through `Sfx.Play`. If you add custom models/sprites, extend `Core/Net/Mirror.cs` to recognise them.
 
-Or, for custom models and very fast action, override `BuiltByJoiner`: the joiner then runs `BuildWorld()` itself and poses it from
-`HudData()`, which it gets in `Receive(data)`. Apex Rush does this.
+Two games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`
+sends where everything is, and overrides `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons.
 
 Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 
@@ -117,6 +136,7 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Scenarios/Racing/` — Apex Rush. `Sim/` is the race itself (no scene objects, 120 steps a second): `Car.cs` (tyres, contact), `Race.cs`
   (rules, collisions), `Driver.cs` (AI), `Track.cs`. `Procedural/` generates models, textures and sounds. `RaceView.cs` draws a `RaceState`,
   which comes from the simulation or, for the joiner, from the network. `Tests/` compiles once the Test Framework package is installed.
+- `Scenarios/Fighting/` — Square Up, brought over from the [Fighting-Game](https://github.com/AleonSC/Fighting-Game) repository: `Moves.cs` (every pose and move), `Sim.cs` (rules, no Unity code), `Cpu.cs` (bot), `View.cs`, `Motion.cs` and `Shapes.cs` (drawing), `Stage.cs` (camera, health bars)
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
 
 ## Tune the spin-outs

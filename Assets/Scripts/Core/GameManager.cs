@@ -26,6 +26,7 @@ public class GameManager : MonoBehaviour
         typeof(SpeedCheckers),
         typeof(SniperShowdown),
         typeof(ApexRush),
+        typeof(SquareUp),
     };
 
     public int RoundsToWin = 3;
@@ -338,7 +339,7 @@ public class GameManager : MonoBehaviour
                 if (hudScenario.BuiltByJoiner) hudScenario.BuildWorld();
             }
         }
-        if (hudScenario != null) hudScenario.Receive(hudData);
+        if (hudScenario != null) hudScenario.Mirrored(hudData);
     }
 
     // ------------------------------------------------------------------ HUD
@@ -605,7 +606,7 @@ public class GameManager : MonoBehaviour
         DrawSettings(w);
     }
 
-    const int PickerColumns = 4;
+    const int PickerColumns = 5;
     const float PickerRow = 52f, PickerGap = 8f;
     static float PickerHeight => 28f + (ScenarioTypes.Length / PickerColumns + 1) * (PickerRow + PickerGap) - PickerGap;
 
@@ -618,7 +619,7 @@ public class GameManager : MonoBehaviour
         {
             var type = i == 0 ? null : ScenarioTypes[i - 1];
             string label = type == null ? "ALL GAMES" : GameName(type).ToUpperInvariant();
-            if (!UI.Button(new Rect(r.x + i % PickerColumns * (bw + PickerGap), r.y + 28 + i / PickerColumns * (PickerRow + PickerGap), bw, PickerRow), label, UI.Accent, onlyGame == type, 17)) continue;
+            if (!UI.Button(new Rect(r.x + i % PickerColumns * (bw + PickerGap), r.y + 28 + i / PickerColumns * (PickerRow + PickerGap), bw, PickerRow), label, UI.Accent, onlyGame == type, 16)) continue;
             onlyGame = type;
             SaveSettings();
         }
