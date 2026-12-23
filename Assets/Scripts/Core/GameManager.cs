@@ -25,6 +25,7 @@ public class GameManager : MonoBehaviour
         typeof(SpeedChess),
         typeof(SpeedCheckers),
         typeof(SniperShowdown),
+        typeof(SquareUp),
     };
 
     public int RoundsToWin = 3;
@@ -333,6 +334,7 @@ public class GameManager : MonoBehaviour
             if (type != null && typeof(Scenario).IsAssignableFrom(type))
                 hudScenario = (Scenario)new GameObject("HUD: " + type.Name).AddComponent(type);
         }
+        if (hudScenario != null) hudScenario.Mirrored(hudData);
     }
 
     // ------------------------------------------------------------------ HUD
