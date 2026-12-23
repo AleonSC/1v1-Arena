@@ -21,7 +21,7 @@ public class NetSession : MonoBehaviour
 {
     public enum Role { Offline, Host, Client }
     public const int Port = 7777;
-    const byte SnapshotMagic = 0xA2, InputMagic = 0xB2; // bump both when the format changes
+    const byte SnapshotMagic = 0xA4, InputMagic = 0xB4; // bump both when the format changes
     const float SnapshotInterval = 1f / 30f, InputHeartbeat = 0.1f;
 
     public static NetSession Instance { get; private set; }
@@ -140,19 +140,56 @@ public class NetSession : MonoBehaviour
     // Remote first-person input. Look arrives as running yaw/pitch totals so a dropped packet loses nothing.
     Vector2 remoteMove, remoteLook;
     float remoteYaw, remotePitch;
-    bool remoteFire, remoteJump, remoteJumpHeld, remoteReload, haveLook;
+    bool remoteFire, remoteJump, remoteJumpHeld, remoteReload, remoteAim, remoteCrouch, haveLook;
     byte remoteJumpCount;
 
     public static FpsInput RemoteFps() => Instance == null ? default(FpsInput) : new FpsInput
     {
         Move = Instance.remoteMove, Look = Instance.remoteLook, Fire = Instance.remoteFire, Jump = Instance.remoteJump,
-        JumpHeld = Instance.remoteJumpHeld, Reload = Instance.remoteReload,
+        JumpHeld = Instance.remoteJumpHeld, Reload = Instance.remoteReload, Aim = Instance.remoteAim, Crouch = Instance.remoteCrouch,
     };
+
+    // Remote mouse. The last few clicks are repeated in every packet, so a skipped packet loses none.
+    const int PointerAt = 2 + Controls.ButtonCount + 18, ClicksKept = 8, InputSize = PointerAt + 9 + ClicksKept * 9;
+    readonly List<PointerEvent> remoteClicks = new List<PointerEvent>();
+    Vector2 remotePointer;
+    byte remoteClickCount;
+    bool havePointer;
+
+    public static bool RemotePointer(out Vector2 pos, List<PointerEvent> events)
+    {
+        pos = Vector2.zero;
+        if (Instance == null || !Instance.havePointer) return false;
+        pos = Instance.remotePointer;
+        events.AddRange(Instance.remoteClicks);
+        return true;
+    }
+
+    static Vector2 ReadPoint(byte[] d, int at) => new Vector2(BitConverter.ToSingle(d, at), BitConverter.ToSingle(d, at + 4));
+
+    static void WritePoint(byte[] d, int at, Vector2 v)
+    {
+        Array.Copy(BitConverter.GetBytes(v.x), 0, d, at, 4);
+        Array.Copy(BitConverter.GetBytes(v.y), 0, d, at + 4, 4);
+    }
+
+    void ReadPointer(byte[] d)
+    {
+        remotePointer = ReadPoint(d, PointerAt);
+        byte count = d[PointerAt + 8];
+        for (int back = havePointer ? Mathf.Min((byte)(count - remoteClickCount), ClicksKept) : 0; back > 0; back--)
+        {
+            int at = PointerAt + 9 + (byte)(count - back) % ClicksKept * 9;
+            remoteClicks.Add(new PointerEvent { Pos = ReadPoint(d, at), Down = d[at + 8] != 0 });
+        }
+        remoteClickCount = count;
+        havePointer = true;
+    }
 
     void ResetRemote()
     {
-        haveCounters = false; haveLook = false;
-        remoteMask = 0; remoteMove = Vector2.zero; remoteFire = remoteJumpHeld = remoteReload = false;
+        haveCounters = false; haveLook = false; havePointer = false;
+        remoteMask = 0; remoteMove = Vector2.zero; remoteFire = remoteJumpHeld = remoteReload = remoteAim = remoteCrouch = false;
     }
 
     void ReadInput(byte[] d)
@@ -174,6 +211,8 @@ public class NetSession : MonoBehaviour
         remoteFire = (d[f + 16] & 1) != 0;
         remoteJumpHeld = (d[f + 16] & 2) != 0;
         remoteReload = (d[f + 16] & 4) != 0;
+        remoteAim = (d[f + 16] & 8) != 0;
+        remoteCrouch = (d[f + 16] & 16) != 0;
         byte jumps = d[f + 17];
         if (haveLook)
         {
@@ -182,6 +221,7 @@ public class NetSession : MonoBehaviour
         }
         remoteYaw = yaw; remotePitch = pitch; remoteJumpCount = jumps;
         haveLook = true;
+        if (d.Length >= InputSize) ReadPointer(d);
     }
 
     float snapshotTimer;
@@ -211,7 +251,10 @@ public class NetSession : MonoBehaviour
     byte lastSentMask, lastSentFlags, jumpCount;
     bool inputDirty, haveAck;
     float inputTimer, localYaw, localPitch, ackYaw, ackPitch;
-    Vector2 lastSentMove;
+    Vector2 lastSentMove, lastSentPointer;
+    readonly PointerEvent[] clickLog = new PointerEvent[ClicksKept];
+    readonly List<PointerEvent> localClicks = new List<PointerEvent>();
+    byte clickCount;
 
     /// <summary>Joiner: mouse/stick look not yet reflected in the host's snapshots, applied locally so aiming feels instant.</summary>
     public Vector2 LookOffset => haveAck ? new Vector2(Mathf.DeltaAngle(ackYaw, localYaw), Mathf.DeltaAngle(ackPitch, localPitch)) : Vector2.zero;
@@ -259,8 +302,11 @@ public class NetSession : MonoBehaviour
             inputDirty = true;
         }
         if (fps.Jump) { jumpCount++; inputDirty = true; }
-        byte flags = (byte)((fps.Fire ? 1 : 0) | (fps.JumpHeld ? 2 : 0) | (fps.Reload ? 4 : 0));
+        byte flags = (byte)((fps.Fire ? 1 : 0) | (fps.JumpHeld ? 2 : 0) | (fps.Reload ? 4 : 0) | (fps.Aim ? 8 : 0) | (fps.Crouch ? 16 : 0));
         if (fps.Move != lastSentMove || flags != lastSentFlags) inputDirty = true;
+        Controls.LocalPointer(out var pointer, localClicks);
+        foreach (var click in localClicks) { clickLog[clickCount % ClicksKept] = click; clickCount++; }
+        if (localClicks.Count > 0 || pointer != lastSentPointer) inputDirty = true;
         inputTimer -= Time.unscaledDeltaTime;
         if (l == null || !l.IsOpen || (!inputDirty && inputTimer > 0f)) return;
 
@@ -269,8 +315,9 @@ public class NetSession : MonoBehaviour
         lastSentMask = mask;
         lastSentMove = fps.Move;
         lastSentFlags = flags;
+        lastSentPointer = pointer;
         const int f = 2 + Controls.ButtonCount;
-        var packet = new byte[f + 18];
+        var packet = new byte[InputSize];
         packet[0] = InputMagic;
         packet[1] = mask;
         Array.Copy(localCounters, 0, packet, 2, Controls.ButtonCount);
@@ -280,6 +327,13 @@ public class NetSession : MonoBehaviour
         Array.Copy(BitConverter.GetBytes(localPitch), 0, packet, f + 12, 4);
         packet[f + 16] = flags;
         packet[f + 17] = jumpCount;
+        WritePoint(packet, PointerAt, pointer);
+        packet[PointerAt + 8] = clickCount;
+        for (int i = 0; i < ClicksKept; i++)
+        {
+            WritePoint(packet, PointerAt + 9 + i * 9, clickLog[i].Pos);
+            packet[PointerAt + 9 + i * 9 + 8] = (byte)(clickLog[i].Down ? 1 : 0);
+        }
         l.Send(packet);
     }
 
@@ -317,6 +371,7 @@ public class NetSession : MonoBehaviour
             Array.Clear(remotePressed, 0, remotePressed.Length);
             remoteLook = Vector2.zero;
             remoteJump = false;
+            remoteClicks.Clear();
             if (l != inputLink) { inputLink = l; ResetRemote(); }
             if (l == null || !l.IsOpen) ResetRemote();
             else if (l.TryTake(out var input)) ReadInput(input);
