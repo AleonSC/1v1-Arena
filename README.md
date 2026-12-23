@@ -28,7 +28,7 @@ Notes
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
 - Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps.
-- The joiner sees the same screen as the host, except in Zombie Survival, Sniper Showdown, Archery Duel and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Archery Duel and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
 ## Controls (the same 5 buttons in most scenarios)
@@ -57,6 +57,12 @@ P2: hold Enter to draw, O lower. Gamepad: RT draw, LT lower.
 Arrows take time to arrive and drop on the way: at full draw, the gold dot marks where the arrow will land.
 You each start with 12 arrows, and can pick up any that land in your castle (up to 15). A head shot kills, a body shot takes 40 and a leg shot 25 at full draw.
 The gate goes up and down by itself. Squires in steel helmets are decoys. For the last 40 seconds both positions are marked.
+
+**Apex Rush:** three laps, first of you two over the line wins. The other six cars are traffic.
+P1: W A S D drive, Space drift, Left Shift boost. P2: Arrows, Enter drift, Right Shift boost. Gamepad: stick, RT / LT pedals, RB or B drift, A or LB boost. M: music on/off.
+- Nothing triggers a spin. Every push acts on the car as it happens, and its tyres hold, slide or let go depending on how hard and where. A brush is a wiggle, a lean on the tail is a slide, a ram sends it round.
+- Sliding? Steer the way the car is travelling and wait for the tyres to bite.
+- Drifting and slipstreaming fill the boost bar. Hold a drift, then release it for a slingshot. After a spin, brake also reverses.
 
 **Crown Climb:** A/D move, Space (or W) jump, Click (or F) to bubble a nearby rival and yank them toward you (2s cooldown). P2: Arrows, Up jump, Enter bubble.
 Hold jump to go higher, jump off walls (each wall once per airtime), stomp on your rival's head, use the springs.
@@ -95,6 +101,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 | Zombie Survival | First person (split screen locally) | Last alive — endless, ever-growing horde |
 | Sniper Showdown | First person (split screen locally) | Rival dies or runs out of bullets (time-out: most health, then most bullets) |
 | Archery Duel | First person (split screen locally) | Rival dies or runs out of arrows (time-out: most health, then most arrows) |
+| Apex Rush | Chase camera (split screen locally) | First over the line after 3 laps (time-out: furthest ahead) |
 | Crown Climb | 2D platformer up a tall tower, chased by lava | Hold the crown for about a second, or rival falls in the lava (time-out: highest) |
 | Sumo Ring | Top-down 3D | Knock rival off (time-out: closest to center) |
 | Speed Chess | Board, from your own side (split screen locally) | Take the king (time-out: bigger army) |
@@ -105,7 +112,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 1. Create a class in `Assets/Scripts/Scenarios/` that inherits `Scenario`.
 2. Build the world in `BuildWorld()`, parenting everything under `transform` (auto-cleaned after the round).
 3. Gate player input on `IsPlaying`. Use `Controls.Horizontal/Vertical/ActionPressed(playerIndex)`, or `Controls.Pointer(playerIndex, ...)`
-   for the mouse (vs bot / online only, so offer keys as well).
+   for the mouse (vs bot / online only, so offer keys as well), or `Controls.Drive(playerIndex)` for analog steering and pedals.
 4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs.
 5. Add the type to `ScenarioTypes` in `GameManager.cs`.
 6. HUD: return its numbers from `HudData()` and draw them in `DrawHud(data)` (so the online client sees it too).
@@ -116,7 +123,8 @@ Online works automatically: the host mirrors every primitive mesh (lit, or unlit
 (`Make.Square/Circle/Triangle`), camera, and directional/point/spot light under the scenario, plus fog/ambient and
 sounds played through `Sfx.Play`. If you add custom models/sprites, extend `Core/Net/Mirror.cs` to recognise them.
 
-A scenario can also draw itself on both machines instead: see `Mirrored()` in `Scenario.cs` and how `SquareUp.cs` uses it.
+Two games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`
+sends where everything is, and overrides `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons.
 
 Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 
@@ -133,5 +141,16 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Core/UI.cs` — rounded panels, outlined text, buttons and bars for the HUD/menus
 - `Scenarios/Board/` — shared by the board games: `BoardRules.cs` (rules, no Unity code), `BoardBot.cs` (bot), `SpeedBoard.cs` (board, input, HUD)
 - `Scenarios/Duel/` — shared by Sniper Showdown and Archery Duel: `WalkGraph.cs` (where bots can walk), `WalkingDecoy.cs` (the wandering decoys)
+- `Scenarios/Racing/` — Apex Rush. `Sim/` is the race itself (no scene objects, 120 steps a second): `Car.cs` (tyres, contact), `Race.cs`
+  (rules, collisions), `Driver.cs` (AI), `Track.cs`. `Procedural/` generates models, textures and sounds. `RaceView.cs` draws a `RaceState`,
+  which comes from the simulation or, for the joiner, from the network. `Tests/` compiles once the Test Framework package is installed.
 - `Scenarios/Fighting/` — Square Up, brought over from the [Fighting-Game](https://github.com/AleonSC/Fighting-Game) repository: `Moves.cs` (every pose and move), `Sim.cs` (rules, no Unity code), `Cpu.cs` (bot), `View.cs`, `Motion.cs` and `Shapes.cs` (drawing), `Stage.cs` (camera, health bars)
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
+
+## Tune the spin-outs
+All in `Scenarios/Racing/Sim/Car.cs`, near the top:
+- `TyreGrip`, `Downforce` — more = cars are harder to push around
+- `Unsettle` — how much grip a shove costs the end of the car it hits; `Settle` — how quickly it comes back
+- `SlideGrip` — grip left once a tyre is sliding; lower = slides are harder to catch
+- `Inertia` — higher = cars turn round more slowly
+- `Caster`, `SwingAssist` — how much the car helps you catch a slide
