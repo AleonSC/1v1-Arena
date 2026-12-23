@@ -40,6 +40,7 @@ public class GameManager : MonoBehaviour
     Scenario current;
     Type lastType;
     readonly List<Type> deck = new List<Type>();
+    static Type onlyGame; // picked on the menu: every round is this one; null = all games in rotation
 
     // What the HUD shows. Host/local: taken from `current`. Client: received from the host.
     Scenario hudScenario;
@@ -120,6 +121,7 @@ public class GameManager : MonoBehaviour
         Controls.MouseSensitivity = PlayerPrefs.GetFloat("mouseSensitivity", Controls.MouseSensitivity);
         Sfx.Volume = PlayerPrefs.GetFloat("volume", Sfx.Volume);
         PostFx.On = PlayerPrefs.GetInt("postFx", 1) != 0;
+        onlyGame = Array.Find(ScenarioTypes, t => t.Name == PlayerPrefs.GetString("onlyGame", ""));
     }
 
     static void SaveSettings()
@@ -127,6 +129,7 @@ public class GameManager : MonoBehaviour
         PlayerPrefs.SetFloat("mouseSensitivity", Controls.MouseSensitivity);
         PlayerPrefs.SetFloat("volume", Sfx.Volume);
         PlayerPrefs.SetInt("postFx", PostFx.On ? 1 : 0);
+        PlayerPrefs.SetString("onlyGame", onlyGame != null ? onlyGame.Name : "");
     }
 
     // ------------------------------------------------------------------ flow
@@ -253,9 +256,11 @@ public class GameManager : MonoBehaviour
         phase = Phase.Menu;
     }
 
-    /// <summary>Shuffled deck: every scenario is played once before any repeats, never twice in a row.</summary>
+    /// <summary>Shuffled deck: every scenario is played once before any repeats, never twice in a row.
+    /// If one game was picked on the menu, always that one.</summary>
     Type DrawScenario()
     {
+        if (onlyGame != null) return onlyGame;
         if (deck.Count == 0)
         {
             deck.AddRange(ScenarioTypes);
@@ -533,11 +538,14 @@ public class GameManager : MonoBehaviour
         DrawBackdrop(w, h);
         string title = $"{UI.Colored("1", Make.PlayerColors[0])}<color=#FFFFFF>v</color>{UI.Colored("1", Make.PlayerColors[1])}  ARENA";
         UI.Text(new Rect(0, 90, w, 160), title, 140, Color.white, TextAnchor.MiddleCenter, true, 5);
-        UI.Text(new Rect(0, 240, w, 40), "Every round a different game. First to " + RoundsToWin + " wins.", 28, UI.Muted, TextAnchor.MiddleCenter, false, 1);
+        UI.Text(new Rect(0, 240, w, 40), (onlyGame != null ? "Every round is " + GameName(onlyGame) : "Every round a different game") + ". First to " + RoundsToWin + " wins.", 28, UI.Muted, TextAnchor.MiddleCenter, false, 1);
 
         float bw = 620, x = w / 2 - bw / 2, y = 330;
-        var card = new Rect(x - 40, y - 30, bw + 80, 600);
+        var card = new Rect(x - 40, y - 30, bw + 80, 680);
         UI.Panel(card, UI.Alpha(UI.Dark, 0.8f));
+
+        DrawGamePicker(new Rect(x, y - 6, bw, 90));
+        y += 108;
 
         if (UI.Button(new Rect(x, y, bw, 76), "PLAY LOCAL  ·  same keyboard", UI.Accent, false, 30))
         {
@@ -587,6 +595,26 @@ public class GameManager : MonoBehaviour
 
         DrawSettings(w);
     }
+
+    /// <summary>"All games" plus one button per scenario. Online, the host's pick counts.</summary>
+    static void DrawGamePicker(Rect r)
+    {
+        UI.Text(new Rect(r.x, r.y - 6, r.width, 30), "GAME", 20, UI.Muted, TextAnchor.MiddleLeft, true, 0);
+        const float gap = 8f;
+        int n = ScenarioTypes.Length + 1;
+        float bw = (r.width - gap * (n - 1)) / n;
+        for (int i = 0; i < n; i++)
+        {
+            var type = i == 0 ? null : ScenarioTypes[i - 1];
+            string label = type == null ? "ALL GAMES" : GameName(type).ToUpperInvariant();
+            if (!UI.Button(new Rect(r.x + i * (bw + gap), r.y + 28, bw, r.height - 28), label, UI.Accent, onlyGame == type, 17)) continue;
+            onlyGame = type;
+            SaveSettings();
+        }
+    }
+
+    /// <summary>"SumoRing" → "Sumo Ring".</summary>
+    static string GameName(Type type) => System.Text.RegularExpressions.Regex.Replace(type.Name, "(?<=[a-z])(?=[A-Z])", " ");
 
     void DrawSettings(float w)
     {
