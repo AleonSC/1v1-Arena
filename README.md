@@ -37,6 +37,7 @@ Notes
 | Player 2 | Arrow keys | Enter |
 
 Esc returns to the menu. **Settings** (on the menu): mouse speed, volume, glow on/off.
+Pick **All games** or a single one under **Game** on the menu to play only that (online, the host's pick counts).
 
 **Sumo Ring:** tap Action to dash; keep holding to dig in (much less knockback, but you barely move). Grab the rice ball to turn giant.
 
