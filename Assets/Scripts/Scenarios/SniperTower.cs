@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using static WalkGraph;
 
 /// <summary>
 /// One player's skyscraper in Sniper Showdown: four open floors behind big windows, joined by stairs
@@ -9,7 +10,7 @@ using UnityEngine;
 /// Every floor shares one skeleton, so the furniture can change without blocking anyone:
 ///   back strip (behind HallZ): stairs on the left, a hidden hallway, the elevator on the right
 ///   back aisle, front aisle (by the windows), and cross aisles at X = -10, 0 and 10.
-/// Nodes/FindPath describe that skeleton for the bot and the decoys.
+/// Graph describes that skeleton for the bot and the decoys.
 /// </summary>
 public class SniperTower : MonoBehaviour
 {
@@ -342,23 +343,14 @@ public class SniperTower : MonoBehaviour
         go.transform.SetParent(transform, false);
         var spots = new[] { Spot(floor, 0f, FrontAisle), Spot(floor, 10f, BackAisle), Spot(floor, -4.4f, FrontAisle) };
         var decoy = go.AddComponent<SniperDecoy>();
-        decoy.Init(this, spots[Random.Range(0, spots.Length)], accent);
+        decoy.Init(spots[Random.Range(0, spots.Length)], accent);
         Decoys.Add(decoy);
     }
 
     // ---------------------------------------------------------------- walk graph
 
-    public class Node
-    {
-        public Vector3 Pos;
-        public int Floor;
-        /// <summary>Inside the elevator shaft: only step here when the car is waiting.</summary>
-        public bool Lift;
-        public readonly List<Node> Links = new List<Node>();
-    }
-
     public const float BackAisle = -3.4f, FrontAisle = 5.2f, Hall = LiftZ;
-    public readonly List<Node> Nodes = new List<Node>();
+    public readonly WalkGraph Graph = new WalkGraph();
 
     void BuildNodes()
     {
@@ -403,55 +395,9 @@ public class SniperTower : MonoBehaviour
         }
     }
 
-    Node Add(float x, int floor, float z)
-    {
-        var n = new Node { Pos = new Vector3(x, floor * FloorHeight, z), Floor = floor };
-        Nodes.Add(n);
-        return n;
-    }
+    Node Add(float x, int floor, float z) => Graph.Add(new Vector3(x, floor * FloorHeight, z), floor);
 
-    static void Link(Node a, Node b) { a.Links.Add(b); b.Links.Add(a); }
-
-    /// <summary>The node closest to a local position (feet height). Height counts extra, so other floors never win.</summary>
-    public Node Nearest(Vector3 local)
-    {
-        Node best = null; float bestD = float.MaxValue;
-        foreach (var n in Nodes)
-        {
-            var d = n.Pos - local; d.y *= 2f;
-            if (d.sqrMagnitude < bestD) { bestD = d.sqrMagnitude; best = n; }
-        }
-        return best;
-    }
-
-    public Node Spot(int floor, float x, float z) => Nearest(new Vector3(x, floor * FloorHeight, z));
-
-    /// <summary>Shortest walk between two nodes, both included.</summary>
-    public List<Node> FindPath(Node from, Node to, bool useLift)
-    {
-        var cost = new Dictionary<Node, float> { { from, 0f } };
-        var via = new Dictionary<Node, Node>();
-        var open = new List<Node> { from };
-        while (open.Count > 0)
-        {
-            var n = open[0];
-            foreach (var o in open) if (cost[o] < cost[n]) n = o;
-            if (n == to) break;
-            open.Remove(n);
-            foreach (var next in n.Links)
-            {
-                if (next.Lift && !useLift && next != to) continue;
-                float c = cost[n] + (n.Lift && next.Lift ? 1f : Vector3.Distance(n.Pos, next.Pos));
-                if (cost.TryGetValue(next, out float known) && known <= c) continue;
-                cost[next] = c;
-                via[next] = n;
-                if (!open.Contains(next)) open.Add(next);
-            }
-        }
-        var path = new List<Node> { to };
-        while (path[0] != from && via.TryGetValue(path[0], out var prev)) path.Insert(0, prev);
-        return path;
-    }
+    public Node Spot(int floor, float x, float z) => Graph.Nearest(new Vector3(x, floor * FloorHeight, z));
 
     /// <summary>A world position in this tower's local space, as feet.</summary>
     public Vector3 Local(Vector3 world) => transform.InverseTransformPoint(world);
@@ -641,99 +587,22 @@ public class SniperGlass : MonoBehaviour
 /// An office robot in the player's colours: from across the gap it passes for the player, but through a
 /// scope the square head gives it away. Shooting one only wastes a bullet. It gets back up.
 /// </summary>
-public class SniperDecoy : MonoBehaviour
+public class SniperDecoy : WalkingDecoy
 {
-    const float WalkSpeed = 1.9f, DownTime = 7f;
-
-    public bool Down => down > 0f;
-    /// <summary>Chest height, for anyone fooled into aiming at it.</summary>
-    public Vector3 Chest => transform.position + Vector3.up * 1.2f;
-
-    SniperTower.Node from, to;
-    Transform rig, legL, legR;
-    Collider target;
-    float along, pause, down, phase, fall;
-
-    public void Init(SniperTower tower, SniperTower.Node start, Color shirt)
+    protected override void Dress(Color shirt)
     {
-        from = to = start;
-        transform.localPosition = start.Pos;
-        var trigger = gameObject.AddComponent<CapsuleCollider>();
-        trigger.isTrigger = true; // can be shot, but never blocks anyone's way
-        target = trigger;
-        trigger.height = 1.95f; trigger.radius = 0.36f; trigger.center = new Vector3(0, 0.98f, 0);
-
-        rig = new GameObject("Rig").transform;
-        rig.SetParent(transform, false);
-        var dark = new Color(0.18f, 0.2f, 0.24f);
-        legL = Leg(-0.14f, dark);
-        legR = Leg(0.14f, dark);
-        Make.Look(Make.Prim(PrimitiveType.Capsule, rig, new Vector3(0, 1.2f, 0), new Vector3(0.74f, 0.5f, 0.56f), shirt, "Torso", false), 0.3f);
-        Make.Look(Make.Prim(PrimitiveType.Cube, rig, new Vector3(0, 1.76f, 0), new Vector3(0.46f, 0.36f, 0.4f), new Color(0.8f, 0.82f, 0.85f), "Head", false), 0.6f, 0.4f);
-        Make.Glow(PrimitiveType.Cube, rig, new Vector3(0, 1.78f, 0.2f), new Vector3(0.34f, 0.12f, 0.03f), new Color(0.3f, 1f, 0.9f), "Eyes");
-        Make.Prim(PrimitiveType.Cylinder, rig, new Vector3(0, 2.05f, 0), new Vector3(0.03f, 0.12f, 0.03f), dark, "Antenna", false);
+        Make.Look(Make.Prim(PrimitiveType.Capsule, Rig, new Vector3(0, 1.2f, 0), new Vector3(0.74f, 0.5f, 0.56f), shirt, "Torso", false), 0.3f);
+        Make.Look(Make.Prim(PrimitiveType.Cube, Rig, new Vector3(0, 1.76f, 0), new Vector3(0.46f, 0.36f, 0.4f), new Color(0.8f, 0.82f, 0.85f), "Head", false), 0.6f, 0.4f);
+        Make.Glow(PrimitiveType.Cube, Rig, new Vector3(0, 1.78f, 0.2f), new Vector3(0.34f, 0.12f, 0.03f), new Color(0.3f, 1f, 0.9f), "Eyes");
+        Make.Prim(PrimitiveType.Cylinder, Rig, new Vector3(0, 2.05f, 0), new Vector3(0.03f, 0.12f, 0.03f), new Color(0.18f, 0.2f, 0.24f), "Antenna", false);
     }
 
-    Transform Leg(float x, Color c)
-    {
-        var hip = new GameObject("Hip").transform;
-        hip.SetParent(rig, false);
-        hip.localPosition = new Vector3(x, 0.85f, 0);
-        Make.Prim(PrimitiveType.Cube, hip, new Vector3(0, -0.42f, 0), new Vector3(0.2f, 0.85f, 0.24f), c, "Leg", false);
-        return hip;
-    }
-
-    public void Shot(Vector3 at, Vector3 dir)
+    protected override void Struck(Vector3 at, Vector3 dir)
     {
         var parent = GetComponentInParent<Scenario>().transform;
         Fx.Burst(parent, at, new Color(1f, 0.85f, 0.4f), 16, 7f, 0.07f, 0.5f, 10f, glow: true, bias: -dir * 0.5f);
         Fx.Burst(parent, at, new Color(0.5f, 0.52f, 0.56f), 6, 4f, 0.12f, 0.8f, 14f, bias: dir);
         Sfx.Play(Sound.Clash, 0.35f, 1.6f);
-        down = DownTime;
-        target.enabled = false; // later bullets fly over it
-    }
-
-    void Update()
-    {
-        float dt = Time.deltaTime;
-        down -= dt;
-        fall = Mathf.MoveTowards(fall, Down ? 1f : 0f, dt * (Down ? 3.5f : 1.2f));
-        rig.localRotation = Quaternion.Euler(-88f * fall * fall, 0, 0);
-        if (fall > 0f) return;
-        target.enabled = true;
-
-        pause -= dt;
-        bool walking = pause <= 0f;
-        if (walking)
-        {
-            along += WalkSpeed * dt;
-            float length = Vector3.Distance(from.Pos, to.Pos);
-            if (along >= length) Next();
-            else
-            {
-                transform.localPosition = Vector3.Lerp(from.Pos, to.Pos, along / length);
-                var d = to.Pos - from.Pos; d.y = 0f;
-                transform.localRotation = Quaternion.RotateTowards(transform.localRotation, Quaternion.LookRotation(d), 300f * dt);
-            }
-        }
-        phase += dt * 7f;
-        float swing = walking ? Mathf.Sin(phase) * 28f : 0f;
-        legL.localRotation = Quaternion.Euler(swing, 0, 0);
-        legR.localRotation = Quaternion.Euler(-swing, 0, 0);
-    }
-
-    void Next()
-    {
-        var previous = from;
-        from = to;
-        transform.localPosition = from.Pos;
-        along = 0f;
-        // Wander, turning back only at dead ends. Robots take the stairs, never the elevator.
-        int options = 0;
-        foreach (var n in from.Links)
-            if (!n.Lift && n != previous && Random.Range(0, ++options) == 0) to = n;
-        if (options == 0) to = previous;
-        if (Random.value < 0.3f) pause = Random.Range(0.6f, 3f);
     }
 }
 

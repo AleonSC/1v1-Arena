@@ -211,7 +211,7 @@ public class SniperShowdown : Scenario
 
     // ---------------------------------------------------------------- Bot
 
-    readonly List<SniperTower.Node> botPath = new List<SniperTower.Node>();
+    readonly List<WalkGraph.Node> botPath = new List<WalkGraph.Node>();
     float botLook, botSeen, botSettle, botStay, botStuck, botTapWait, botHealth = 100f;
     int botAmmo = Sniper.Rounds;
     bool botSees, botDucks;
@@ -311,14 +311,14 @@ public class SniperShowdown : Scenario
     void BotRelocate(Sniper me)
     {
         var tower = towers[me.Index];
-        var from = tower.Nearest(me.LocalFeet);
+        var from = tower.Graph.Nearest(me.LocalFeet);
         if (from.Lift && me.Riding) return; // finish the ride first
         int floor = Random.value < 0.45f ? from.Floor : Random.Range(0, SniperTower.Floors);
         var spots = new[] { new Vector2(-10f, SniperTower.FrontAisle), new Vector2(-4.4f, SniperTower.FrontAisle), new Vector2(0f, SniperTower.FrontAisle),
                             new Vector2(4.4f, SniperTower.FrontAisle), new Vector2(10f, SniperTower.FrontAisle), new Vector2(0f, SniperTower.BackAisle), new Vector2(-3f, SniperTower.BackAisle) };
         var spot = spots[Random.Range(0, spots.Length)];
         botPath.Clear();
-        botPath.AddRange(tower.FindPath(from, tower.Spot(floor, spot.x, spot.y), Random.value < 0.6f));
+        botPath.AddRange(WalkGraph.FindPath(from, tower.Spot(floor, spot.x, spot.y), Random.value < 0.6f));
     }
 
     void BotWalk(Sniper me, ref FpsInput input)

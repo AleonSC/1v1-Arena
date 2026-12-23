@@ -9,15 +9,15 @@ First to 3 wins.
 2. Open any scene (the empty default is fine) and press **Play**. The game boots itself — no setup.
 
 ## Play solo vs a bot
-On the start menu pick a difficulty (Easy / Norm / Hard) and click **Play vs bot**.
+On the start menu pick a difficulty (Easy / Medium / Hard) and click **VS Bot**.
 You are Player 1 (either key set works); the bot is Player 2 (blue).
 
 ## Play online over Tailscale
 1. Install [Tailscale](https://tailscale.com/download) on both PCs and sign in to the same tailnet
    (or share the host machine with your friend's tailnet).
 2. Both players run the game (a build from **File → Build Profiles**, or the editor).
-3. **Host:** click **Host online**. The lobby lists your Tailscale IP (`100.x.y.z`).
-4. **Friend:** type that IP (or the host's MagicDNS name) and click **Join**.
+3. **Host:** click **Online**, then **Host**. The lobby lists your Tailscale IP (`100.x.y.z`).
+4. **Friend:** click **Online**, type that IP (or the host's MagicDNS name) and click **Join**.
 5. The match starts as soon as they connect. Host = Player 1 (red), joiner = Player 2 (blue).
    Online, each player can use **either** key set. Esc leaves.
 
@@ -27,17 +27,19 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- The joiner sees the same screen as the host, except in Zombie Survival, Sniper Showdown and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
-## Controls (same 5 buttons in every scenario)
+## Controls (the same 5 buttons in most scenarios)
 | | Move | Action |
 |---|---|---|
 | Player 1 | W A S D | Space |
 | Player 2 | Arrow keys | Enter |
 
 Esc returns to the menu. **Settings** (on the menu): mouse speed, volume, glow on/off.
-Pick **All games** or a single one under **Game** on the menu to play only that (online, the host's pick counts).
+Pick **All games** or a single one on the right of the menu to play only that (online, the host's pick counts).
+The menu also works with W A S D / arrows + Space / Enter, or a gamepad (stick or d-pad + A).
 
 **Sumo Ring:** tap Action to dash; keep holding to dig in (much less knockback, but you barely move). Grab the rice ball to turn giant.
 
@@ -50,6 +52,29 @@ Vs bot / online, each human gets a full-screen view and the mouse.
 P2: O (or numpad +) scope, H (or numpad 1) crouch. Gamepad: LT scope, B crouch.
 You each get 10 bullets. A head shot kills, crouching steadies the scope, and your scope glints when it points at your rival.
 In the elevator, jump rides up and crouch rides down. Robots are decoys. For the last 40 seconds both positions are marked.
+
+**Spray Rush (first-person):** same move, look and jump keys as Zombie Survival. Click (or hold) sprays the outlined block your colour. Gold outline = your rival's, spray it to steal it.
+- Jump at a ledge to climb it. Hold jump to go higher.
+- Jump along a wall to run on it, jump again to kick off. Yellow pads launch you.
+- Falling into the clouds only costs a second. The rooftops are different every round.
+
+**Archery Duel (first-person):** same keys as Sniper Showdown, with a bow. Hold shoot to draw, let go to loose, Right-click (or E) lowers the bow and keeps the arrow.
+P2: hold Enter to draw, O lower. Gamepad: RT draw, LT lower.
+Arrows take time to arrive and drop on the way: at full draw, the gold dot marks where the arrow will land.
+You each start with 12 arrows, and can pick up any that land in your castle (up to 15). A head shot kills, a body shot takes 40 and a leg shot 25 at full draw.
+The gate goes up and down by itself. Squires in steel helmets are decoys. For the last 40 seconds both positions are marked.
+
+**Until Sunrise (first-person):** one of you is the monster, the other must last two minutes until sunrise. Roles swap every round. Same movement keys as Zombie Survival.
+- **Survivor:** walk over a trap to pick it up (carry 3), hold Click to set it. C (or Left Ctrl) sneaks, R toggles the flashlight. P2: H sneak, U flashlight. Gamepad: B sneak, X flashlight.
+- **Monster:** Click claws, Space pounces over traps. Three hits kill. You see fresh footprints, but not from a sneaking survivor.
+- Bear traps hold the monster, then leave it limping. Tar slows it for as long as it stands in it. The monster can smash bear traps it spots, and can't pounce while slowed.
+- The survivor sees set traps glowing; the monster has to look for them.
+
+**Apex Rush:** three laps, first of you two over the line wins. The other six cars are traffic.
+P1: W A S D drive, Space drift, Left Shift boost. P2: Arrows, Enter drift, Right Shift boost. Gamepad: stick, RT / LT pedals, RB or B drift, A or LB boost. M: music on/off.
+- Nothing triggers a spin. Every push acts on the car as it happens, and its tyres hold, slide or let go depending on how hard and where. A brush is a wiggle, a lean on the tail is a slide, a ram sends it round.
+- Sliding? Steer the way the car is travelling and wait for the tyres to bite.
+- Drifting and slipstreaming fill the boost bar. Hold a drift, then release it for a slingshot. After a spin, brake also reverses.
 
 **Crown Climb:** A/D move, Space (or W) jump, Click (or F) for a big bubble wave that yanks your rival toward you if it touches them (2s cooldown). P2: Arrows, Up jump, Enter bubble.
 Hold jump to go higher, jump off walls (each wall once per airtime), stomp on your rival's head, use the springs.
@@ -65,35 +90,63 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 - Chess has no check or mate: you win by taking the king, and you may castle or move into danger. Pawns become queens.
 - Checkers jumps aren't forced, and a multi-jump is just several quick jumps.
 
+**Square Up (fighting game):** pick a fighter (left / right, any attack to lock in), then one round to a knockout.
+
+| | Move, jump, crouch | Light, heavy, special, throw | Dash | Weave |
+|---|---|---|---|---|
+| Player 1 | W A S D | F, G, H, T | Left Shift or Space | Q |
+| Player 2 | Arrows | `,` `.` `/` `;` (or numpad 1, 2, 3, 5) | Right Shift or numpad 0 | Right Ctrl or numpad 4 |
+| Gamepad | Stick or d-pad | X, Y, B, A | Right trigger | Left trigger |
+
+Vs bot / online you can use any of these, and J, K, L, I to attack.
+- **Block:** hold away. Add down for lows; stand for jumps and overheads. The fist or foot about to hit glows: white, block either way; green, crouch; orange, stand; purple, can't be blocked.
+- **Combo:** light, heavy, special, pressing each as the last one connects. Uppercut (away + heavy) launches: hold up as it hits to jump after them.
+- **Dash:** with a direction (none = away), or double tap. The start can't be hit. It also cuts an attack short. Double tap and hold to sprint.
+- **Parry:** tap toward your rival just before a hit lands. **Weave:** hold it, then down to duck or up to hop over lows and throws.
+- **Teleport:** tap weave alone just before a hit to reappear behind them. Costs one of the counters under your health bar.
+- **Escape a throw:** press throw. **Get up fast:** press any attack as you land. **Double jump:** up again in the air.
+- **Clash:** equal hits cancel out. Press again: special beats heavy, heavy beats light.
+
 ## Scenarios
 | Scenario | Perspective | Win condition |
 |---|---|---|
 | Zombie Survival | First person (split screen locally) | Last alive — endless, ever-growing horde |
 | Sniper Showdown | First person (split screen locally) | Rival dies or runs out of bullets (time-out: most health, then most bullets) |
+| Spray Rush | First person (split screen locally) | Most blocks in your colour after 3 minutes |
+| Archery Duel | First person (split screen locally) | Rival dies or runs out of arrows (time-out: most health, then most arrows) |
+| Until Sunrise | First person (split screen locally) | Monster: kill the survivor. Survivor: last until sunrise (2 minutes) |
+| Apex Rush | Chase camera (split screen locally) | First over the line after 3 laps (time-out: furthest ahead) |
 | Crown Climb | 2D platformer up a tall tower, chased by lava | Hold the crown for about a second, or rival falls in the lava (time-out: highest) |
 | Sumo Ring | Top-down 3D | Knock rival off (time-out: closest to center) |
 | Speed Chess | Board, from your own side (split screen locally) | Take the king (time-out: bigger army) |
 | Speed Checkers | Board, from your own side (split screen locally) | Take every piece (time-out: bigger army, kings count double) |
+| Square Up | 2D, side on | Knock out (time-out: most health) |
 
 ## Add a scenario
 1. Create a class in `Assets/Scripts/Scenarios/` that inherits `Scenario`.
 2. Build the world in `BuildWorld()`, parenting everything under `transform` (auto-cleaned after the round).
 3. Gate player input on `IsPlaying`. Use `Controls.Horizontal/Vertical/ActionPressed(playerIndex)`, or `Controls.Pointer(playerIndex, ...)`
-   for the mouse (vs bot / online only, so offer keys as well).
+   for the mouse (vs bot / online only, so offer keys as well), or `Controls.Drive(playerIndex)` for analog steering and pedals.
 4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs.
 5. Add the type to `ScenarioTypes` in `GameManager.cs`.
 6. HUD: return its numbers from `HudData()` and draw them in `DrawHud(data)` (so the online client sees it too).
 7. Bot: override `BotThink(player)` (or `BotFps(player)` for first-person) and return the buttons the bot holds this frame
    (`Bot.Dir`, `Bot.Bit`, `Bot.Tap`; scale with `Bot.Skill`/`Bot.BySkill`). Without it the bot stands still.
+8. Menu tile: add a tagline and a small animated picture in `GameArt.cs`. Without it the tile shows a plain red-vs-blue picture.
 
 Online works automatically: the host mirrors every primitive mesh (lit, or unlit via `Make.Glow`), sprite
-(`Make.Square/Circle/Triangle`), camera, and directional/point/spot light under the scenario, plus fog/ambient and
+(`Make.Square/Circle/Triangle`), voxel world (`VoxelView`), camera, and directional/point/spot light under the scenario, plus fog/ambient and
 sounds played through `Sfx.Play`. If you add custom models/sprites, extend `Core/Net/Mirror.cs` to recognise them.
+
+Two games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`
+sends where everything is, and overrides `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons.
 
 Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 
 ## Structure
 - `Core/GameManager.cs` — round loop, scoring, scenario rotation, HUD
+- `Core/GameManager.Menu.cs` — start menu (play modes, online, settings, game tiles) and its backdrop
+- `Core/GameArt.cs` — the menu's animated picture and tagline for each game
 - `Core/Scenario.cs` — base class for all scenarios
 - `Core/Controls.cs` — 2-player input (new Input System or legacy)
 - `Core/Net/NetSession.cs` — host/join over TCP, remote input, snapshot send/receive
@@ -102,6 +155,22 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Core/PostFx.cs` + `Resources/ArenaPost.shader` — bloom, colour grade and vignette on every camera
 - `Core/Fx.cs` — pooled particles, explosions, tracers, shockwaves, camera shake, hit-stop (built from primitives, so they replicate online)
 - `Core/Sfx.cs` — procedurally synthesized sound effects (no audio files)
-- `Core/UI.cs` — rounded panels, outlined text, buttons and bars for the HUD/menus
+- `Core/Voxels.cs` — block grid (raycast, collision, who painted what) and its mesh
+- `Core/UI.cs` — rounded panels, outlined text, buttons and bars for the HUD/menus, plus keyboard/gamepad focus
 - `Scenarios/Board/` — shared by the board games: `BoardRules.cs` (rules, no Unity code), `BoardBot.cs` (bot), `SpeedBoard.cs` (board, input, HUD)
+- `Scenarios/Spray/` — Spray Rush: `SprayMap.cs` (random rooftops), `SprayRunner.cs` (parkour movement), `SprayPlayer.cs` (view, spray can), `SprayNav.cs` + `SprayBot.cs` (bot)
+- `Scenarios/Duel/` — shared by Sniper Showdown and Archery Duel: `WalkGraph.cs` (where bots can walk), `WalkingDecoy.cs` (the wandering decoys)
+- `Scenarios/Racing/` — Apex Rush. `Sim/` is the race itself (no scene objects, 120 steps a second): `Car.cs` (tyres, contact), `Race.cs`
+  (rules, collisions), `Driver.cs` (AI), `Track.cs`. `Procedural/` generates models, textures and sounds. `RaceView.cs` draws a `RaceState`,
+  which comes from the simulation or, for the joiner, from the network. `Tests/` compiles once the Test Framework package is installed.
+- `Scenarios/Fighting/` — Square Up, brought over from the [Fighting-Game](https://github.com/AleonSC/Fighting-Game) repository: `Moves.cs` (every pose and move), `Sim.cs` (rules, no Unity code), `Cpu.cs` (bot), `View.cs`, `Motion.cs` and `Shapes.cs` (drawing), `Stage.cs` (camera, health bars)
+- `Scenarios/UntilSunrise.cs` — the night hunt, with `Graveyard.cs` (map, sunrise, bot navigation), `NightActors.cs` (survivor, monster) and `NightTrap.cs`
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
+
+## Tune the spin-outs
+All in `Scenarios/Racing/Sim/Car.cs`, near the top:
+- `TyreGrip`, `Downforce` — more = cars are harder to push around
+- `Unsettle` — how much grip a shove costs the end of the car it hits; `Settle` — how quickly it comes back
+- `SlideGrip` — grip left once a tyre is sliding; lower = slides are harder to catch
+- `Inertia` — higher = cars turn round more slowly
+- `Caster`, `SwingAssist` — how much the car helps you catch a slide

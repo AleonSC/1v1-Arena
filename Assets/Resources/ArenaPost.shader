@@ -10,7 +10,7 @@ Shader "Hidden/Arena/Post"
     sampler2D _MainTex;
     float4 _MainTex_TexelSize;
     sampler2D _BloomTex;
-    float _Threshold, _Bloom, _Vignette, _Saturation, _Contrast;
+    float _Threshold, _Bloom, _Vignette, _Saturation, _Contrast, _Rush;
 
     // Average of four bilinear taps, `r` texels out.
     half3 Box(float2 uv, float r)
@@ -43,6 +43,17 @@ Shader "Hidden/Arena/Post"
         if (_MainTex_TexelSize.y < 0.0) uvBloom.y = 1.0 - uvBloom.y; // MSAA on Direct3D flips the source
         #endif
         half3 c = tex2D(_MainTex, i.uv).rgb;
+        if (_Rush > 0.0)
+        {
+            // Smear outwards, more towards the edges, so the road ahead stays sharp.
+            float2 away = i.uv - 0.5;
+            float2 pull = away * dot(away, away) * _Rush * 0.045;
+            c += tex2D(_MainTex, i.uv - pull).rgb;
+            c += tex2D(_MainTex, i.uv - pull * 2.0).rgb;
+            c += tex2D(_MainTex, i.uv - pull * 3.0).rgb;
+            c += tex2D(_MainTex, i.uv - pull * 4.0).rgb;
+            c *= 0.2;
+        }
         half3 b = tex2D(_BloomTex, uvBloom).rgb * _Bloom;
         c += b * (1.0 - saturate(c) * 0.6); // softer on already-bright pixels, so colours don't wash out
 
