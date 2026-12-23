@@ -11,6 +11,7 @@ public enum Sound : byte
     Reload, Empty, Headshot, Explode, Heal, Stomp, Spring, Crumble, Power, Clash, Brace,
     Sniper, Bolt, Glass, Ding,
     BowDraw, BowShot, ArrowHit, Cheer,
+    Growl, Howl, Heart, Snap, Sizzle,
 }
 
 /// <summary>
@@ -113,6 +114,11 @@ public static class Sfx
         clips[(int)Sound.BowShot] = Synth("BowShot", 0.4f, 34, (t, n) => (Sine(150, t) + 0.5f * Sine(303, t) + 0.25f * Sine(611, t)) * Env(t, 14) * 0.5f + n.Low(0.5f) * Env(t, 26) * 0.8f);
         clips[(int)Sound.ArrowHit] = Synth("ArrowHit", 0.3f, 35, (t, n) => n.Low(0.35f) * Env(t, 60) * 0.9f + Sine(Sweep(230, 120, t, 0.3f), t) * Env(t, 26) * 0.6f + Sine(46f, t) * Sine(410, t) * Env(t, 14) * 0.25f);
         clips[(int)Sound.Cheer] = Synth("Cheer", 2.4f, 36, (t, n) => n.Low(0.16f + 0.05f * Mathf.Sin(t * 9f)) * Mathf.Clamp01(t * 6f) * Mathf.Clamp01((2.4f - t) / 1.6f) * (0.75f + 0.25f * Mathf.Sin(t * 23f) * Mathf.Sin(t * 7.3f)) * 0.75f);
+        clips[(int)Sound.Growl] = Synth("Growl", 0.9f, 33, (t, n) => (Saw(Sweep(88, 46, t, 0.9f), t) * 0.5f + n.Low(0.12f) * 0.7f) * (0.55f + 0.45f * Mathf.Sin(t * 170f)) * Mathf.Sin(Mathf.PI * Mathf.Pow(t / 0.9f, 0.6f)) * 0.8f);
+        clips[(int)Sound.Howl] = Synth("Howl", 2.6f, 34, (t, n) => { float hz = t < 0.7f ? Sweep(210, 430, t, 0.7f) : (Sweep(210, 430, 0.7f, 0.7f) * 0.7f + Sweep(430, 250, t - 0.7f, 1.9f) * (t - 0.7f)) / t; return (Sine(hz, t) + 0.35f * Sine(hz * 2f, t) + n.Low(0.2f) * 0.12f) * Mathf.Sin(Mathf.PI * Mathf.Pow(t / 2.6f, 0.7f)) * 0.4f; });
+        clips[(int)Sound.Heart] = Synth("Heart", 0.42f, 35, (t, n) => Sine(Sweep(68, 44, t, 0.42f), t) * Env(t, 20) + (t > 0.2f ? Sine(Sweep(60, 40, t - 0.2f, 0.22f), t - 0.2f) * Env(t - 0.2f, 22) * 0.8f : 0f));
+        clips[(int)Sound.Snap] = Synth("Snap", 0.5f, 36, (t, n) => n.Low(0.8f) * Env(t, 55) + (Sine(1240, t) + Sine(1870, t) * 0.7f + Sine(2930, t) * 0.4f) * Env(t, 13) * 0.28f + Sine(120, t) * Env(t, 25) * 0.6f);
+        clips[(int)Sound.Sizzle] = Synth("Sizzle", 1.8f, 37, (t, n) => n.Low(0.75f) * Mathf.Sin(Mathf.PI * Mathf.Pow(t / 1.8f, 0.4f)) * (0.55f + 0.45f * Mathf.Abs(Mathf.Sin(t * 47f) * Mathf.Sin(t * 31f))) * 0.7f);
     }
 
     class Noise
