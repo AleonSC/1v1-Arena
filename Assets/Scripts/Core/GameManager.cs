@@ -22,6 +22,7 @@ public class GameManager : MonoBehaviour
         typeof(ZombieSurvival),
         typeof(CrownClimb),
         typeof(SumoRing),
+        typeof(SniperShowdown),
     };
 
     public int RoundsToWin = 3;

@@ -27,7 +27,7 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- The joiner sees the same screen as the host (in Zombie Survival each player gets their own full-screen view; mouse look is predicted locally).
+- The joiner sees the same screen as the host (in Zombie Survival and Sniper Showdown each player gets their own full-screen view; mouse look is predicted locally).
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
 ## Controls (same 5 buttons in every scenario)
@@ -45,6 +45,11 @@ Headshots do triple damage, glowing barrels explode, some zombies drop medkits.
 Local 2-player: P1 uses mouse + keyboard; P2 uses a gamepad, or Arrows move, I J K L look, Enter shoot, Right Shift jump, U (or numpad .) reload. Gamepad reload: X.
 Vs bot / online, each human gets a full-screen view and the mouse.
 
+**Sniper Showdown (first-person):** same keys as Zombie Survival, plus Right-click (or E) scope and C (or Left Ctrl) crouch.
+P2: O (or numpad +) scope, H (or numpad 1) crouch. Gamepad: LT scope, B crouch.
+You each get 10 bullets. A head shot kills, crouching steadies the scope, and your scope glints when it points at your rival.
+In the elevator, jump rides up and crouch rides down. Robots are decoys. For the last 40 seconds both positions are marked.
+
 **Crown Climb:** A/D move, Space (or W) jump, Click (or F) to stun your rival when close. P2: Arrows, Up jump, Enter stun.
 Hold jump to go higher, jump off walls (each wall once per airtime), stomp on your rival's head, use the springs.
 
@@ -52,6 +57,7 @@ Hold jump to go higher, jump off walls (each wall once per airtime), stomp on yo
 | Scenario | Perspective | Win condition |
 |---|---|---|
 | Zombie Survival | First person (split screen locally) | Last alive — endless, ever-growing horde |
+| Sniper Showdown | First person (split screen locally) | Rival dies or runs out of bullets (time-out: most health, then most bullets) |
 | Crown Climb | 2D platformer up a narrow tower | Hold the crown for about a second (time-out: highest) |
 | Sumo Ring | Top-down 3D | Knock rival off (time-out: closest to center) |
 

@@ -9,6 +9,8 @@ using UnityEngine;
 public class PlayerView : MonoBehaviour
 {
     public int Player;
+    /// <summary>Multiplies look input: below 1 while zoomed in. Sent to the joiner, who predicts its own look.</summary>
+    public float LookScale = 1f;
     Camera cam;
 
     void Awake() => cam = GetComponent<Camera>();

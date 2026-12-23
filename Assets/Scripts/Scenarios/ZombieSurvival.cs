@@ -578,7 +578,7 @@ public class ZombieSurvival : Scenario
             var half = new Rect(view.Value.x * UI.W, 0, view.Value.width * UI.W, h);
             float hw = half.width;
             var c = Make.PlayerColors[i];
-            var danger = new Color(1f, 0.32f, 0.27f);
+            var danger = UI.Danger;
 
             // Outer top corner, clear of the scoreboard in split screen.
             UI.Text(new Rect(i == 1 && view.Value.x > 0f ? half.xMax - 430 : half.x + 30, 22, 400, 44), Make.PlayerName(i).ToUpper(), 28, c, i == 1 && view.Value.x > 0f ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft, true, 2);
@@ -603,25 +603,8 @@ public class ZombieSurvival : Scenario
             UI.Fill(new Rect(ctr.x - 1.5f, ctr.y - gap - len, 3, len), xc);
             UI.Fill(new Rect(ctr.x - 1.5f, ctr.y + gap, 3, len), xc);
             UI.Circle(ctr, 2.5f, xc);
-            if (hit > 0f)
-            {
-                var mc = UI.Alpha(hitKind >= 2f ? danger : hitKind >= 1f ? UI.Accent : Color.white, Mathf.Clamp01(hit / 0.12f));
-                float dot = hitKind >= 1f ? 3.4f : 2.4f;
-                for (int k = 0; k < 4; k++)
-                    for (int step = 0; step < 5; step++)
-                    {
-                        float reach = 12f + step * 3.5f;
-                        UI.Circle(ctr + new Vector2(k % 2 == 0 ? reach : -reach, k < 2 ? reach : -reach), dot, mc);
-                    }
-            }
-
-            // Red arc on the side the last bite came from.
-            if (bite > 0f)
-                for (int k = -9; k <= 9; k++)
-                {
-                    float a = (biteAngle + k * 2.6f) * Mathf.Deg2Rad;
-                    UI.Circle(ctr + new Vector2(Mathf.Sin(a), -Mathf.Cos(a)) * 150f, 7f - Mathf.Abs(k) * 0.55f, UI.Alpha(danger, Mathf.Clamp01(bite) * 0.75f));
-                }
+            UI.HitMarker(ctr, hit, hitKind);
+            UI.HurtArc(ctr, biteAngle, bite); // the side the last bite came from
 
             if (reload >= 0f)
             {

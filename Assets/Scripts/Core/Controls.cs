@@ -16,6 +16,10 @@ public struct FpsInput
     /// <summary>Jump button is down (hold for a higher jump).</summary>
     public bool JumpHeld;
     public bool Reload;
+    /// <summary>Held: look down the scope.</summary>
+    public bool Aim;
+    /// <summary>Held: duck.</summary>
+    public bool Crouch;
 }
 
 /// <summary>
@@ -25,9 +29,11 @@ public struct FpsInput
 ///   Player 1: W A S D + Space      Player 2: Arrows + Enter      (gamepads: stick/d-pad + A)
 ///
 /// First-person scenarios use Controls.Fps(player):
-///   Player 1: mouse look, W A S D move, Space jump, left click (or F) shoot, R reload — or a gamepad
-///   Player 2: a gamepad (right stick look, RT shoot, A jump, X reload), or keyboard fallback:
-///             Arrows move, I J K L (or numpad 8 4 5 6) look, Enter shoot, Right Shift jump, U reload
+///   Player 1: mouse look, W A S D move, Space jump, left click (or F) shoot, R reload,
+///             right click (or E) aim, C (or Left Ctrl) crouch — or a gamepad
+///   Player 2: a gamepad (right stick look, RT shoot, A jump, X reload, LT aim, B crouch), or keyboard fallback:
+///             Arrows move, I J K L (or numpad 8 4 5 6) look, Enter shoot, Right Shift jump, U reload,
+///             O (or numpad +) aim, H (or numpad 1) crouch
 ///
 /// When there is only one human on this machine (vs bot, or online) they can use every key set,
 /// the mouse and the first gamepad. Online, the joiner's input is sent to the host as Player 2.
@@ -104,6 +110,8 @@ public static class Controls
             input.Jump |= FpsKeyPressed(FpsJump0);
             input.JumpHeld |= FpsKeyHeld(FpsJump0);
             input.Reload |= FpsKeyHeld(FpsReload0);
+            input.Aim |= AimMouseHeld() || FpsKeyHeld(FpsAim0);
+            input.Crouch |= FpsKeyHeld(FpsCrouch0);
         }
         if (set1)
         {
@@ -113,6 +121,8 @@ public static class Controls
             input.Jump |= FpsKeyPressed(FpsJump1);
             input.JumpHeld |= FpsKeyHeld(FpsJump1);
             input.Reload |= FpsKeyHeld(FpsReload1);
+            input.Aim |= FpsKeyHeld(FpsAim1);
+            input.Crouch |= FpsKeyHeld(FpsCrouch1);
         }
         input.Move += PadMove(who);
         var stick = PadLook(who);
@@ -121,6 +131,8 @@ public static class Controls
         input.Jump |= PadJump(who);
         input.JumpHeld |= PadHeld(who, Action);
         input.Reload |= PadReload(who);
+        input.Aim |= PadAim(who);
+        input.Crouch |= PadCrouch(who);
         input.Move = Vector2.ClampMagnitude(input.Move, 1f);
         return input;
     }
@@ -140,6 +152,8 @@ public static class Controls
     static readonly Key[] FpsFire0 = { Key.F }, FpsJump0 = { Key.Space };
     static readonly Key[] FpsFire1 = { Key.Enter, Key.NumpadEnter, Key.RightCtrl }, FpsJump1 = { Key.RightShift, Key.Numpad0 };
     static readonly Key[] FpsReload0 = { Key.R }, FpsReload1 = { Key.U, Key.NumpadPeriod };
+    static readonly Key[] FpsAim0 = { Key.E }, FpsAim1 = { Key.O, Key.NumpadPlus };
+    static readonly Key[] FpsCrouch0 = { Key.C, Key.LeftCtrl }, FpsCrouch1 = { Key.H, Key.Numpad1 };
 
     public static bool KeyHeld(int keySet, int button)
     {
@@ -186,6 +200,7 @@ public static class Controls
 
     static Vector2 MouseDelta() => Mouse.current != null && Cursor.lockState == CursorLockMode.Locked ? Mouse.current.delta.ReadValue() : Vector2.zero;
     static bool MouseHeld() => Mouse.current != null && Mouse.current.leftButton.isPressed;
+    static bool AimMouseHeld() => Mouse.current != null && Mouse.current.rightButton.isPressed;
 
     /// <summary>
     /// Gamepad for a player. Solo machine (-1): the first gamepad. Local split-screen: with two pads,
@@ -233,6 +248,8 @@ public static class Controls
     static bool PadFire(int who) { var p = Pad(who); return p != null && (p.rightTrigger.isPressed || p.rightShoulder.isPressed); }
     static bool PadJump(int who) { var p = Pad(who); return p != null && p.buttonSouth.wasPressedThisFrame; }
     static bool PadReload(int who) { var p = Pad(who); return p != null && p.buttonWest.isPressed; }
+    static bool PadAim(int who) { var p = Pad(who); return p != null && (p.leftTrigger.isPressed || p.leftShoulder.isPressed); }
+    static bool PadCrouch(int who) { var p = Pad(who); return p != null && p.buttonEast.isPressed; }
 #else
     static readonly KeyCode[,] Keys =
     {
@@ -242,6 +259,8 @@ public static class Controls
     static readonly KeyCode[] FpsFire0 = { KeyCode.F }, FpsJump0 = { KeyCode.Space };
     static readonly KeyCode[] FpsFire1 = { KeyCode.Return, KeyCode.KeypadEnter, KeyCode.RightControl }, FpsJump1 = { KeyCode.RightShift, KeyCode.Keypad0 };
     static readonly KeyCode[] FpsReload0 = { KeyCode.R }, FpsReload1 = { KeyCode.U, KeyCode.KeypadPeriod };
+    static readonly KeyCode[] FpsAim0 = { KeyCode.E }, FpsAim1 = { KeyCode.O, KeyCode.KeypadPlus };
+    static readonly KeyCode[] FpsCrouch0 = { KeyCode.C, KeyCode.LeftControl }, FpsCrouch1 = { KeyCode.H, KeyCode.Keypad1 };
 
     public static bool KeyHeld(int keySet, int button) => Input.GetKey(Keys[keySet, button]);
     public static bool KeyPressed(int keySet, int button) => Input.GetKeyDown(Keys[keySet, button]);
@@ -260,6 +279,7 @@ public static class Controls
     // Legacy "Mouse X/Y" axes are already scaled (~0.1 per pixel), so convert back to pixels.
     static Vector2 MouseDelta() => Cursor.lockState == CursorLockMode.Locked ? new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 10f : Vector2.zero;
     static bool MouseHeld() => Input.GetMouseButton(0);
+    static bool AimMouseHeld() => Input.GetMouseButton(1);
 
     static bool PadHeld(int who, int button) => false;
     static bool PadPressed(int who, int button) => false;
@@ -268,6 +288,8 @@ public static class Controls
     static bool PadFire(int who) => false;
     static bool PadJump(int who) => false;
     static bool PadReload(int who) => false;
+    static bool PadAim(int who) => false;
+    static bool PadCrouch(int who) => false;
 #endif
 }
 
