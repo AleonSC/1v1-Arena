@@ -21,7 +21,7 @@ public class NetSession : MonoBehaviour
 {
     public enum Role { Offline, Host, Client }
     public const int Port = 7777;
-    const byte SnapshotMagic = 0xA6, InputMagic = 0xB6; // bump both when the format changes
+    const byte SnapshotMagic = 0xA7, InputMagic = 0xB7; // bump both when the format changes
     const float SnapshotInterval = 1f / 30f, InputHeartbeat = 0.1f;
 
     public static NetSession Instance { get; private set; }
@@ -165,8 +165,26 @@ public class NetSession : MonoBehaviour
         return true;
     }
 
+    // Remote driving: steering and pedals as a byte each, then the buttons.
+    DriveInput remoteDrive;
+    public static DriveInput RemoteDrive() => Instance != null ? Instance.remoteDrive : default;
+
+    static void WriteDrive(byte[] d, DriveInput drive)
+    {
+        d[DriveAt] = (byte)(sbyte)Mathf.RoundToInt(Mathf.Clamp(drive.Steer, -1f, 1f) * 127f);
+        d[DriveAt + 1] = (byte)Mathf.RoundToInt(Mathf.Clamp01(drive.Gas) * 255f);
+        d[DriveAt + 2] = (byte)Mathf.RoundToInt(Mathf.Clamp01(drive.Brake) * 255f);
+        d[DriveAt + 3] = (byte)((drive.Drift ? 1 : 0) | (drive.Boost ? 2 : 0));
+    }
+
+    static DriveInput ReadDrive(byte[] d) => new DriveInput
+    {
+        Steer = Mathf.Max(-1f, (sbyte)d[DriveAt] / 127f), Gas = d[DriveAt + 1] / 255f, Brake = d[DriveAt + 2] / 255f,
+        Drift = (d[DriveAt + 3] & 1) != 0, Boost = (d[DriveAt + 3] & 2) != 0,
+    };
+
     // Remote fighting buttons. The last few changes are repeated in every packet, like the clicks: their order matters.
-    const int FightAt = PointerAt + 9 + ClicksKept * 9, FightKept = 16, InputSize = FightAt + 1 + FightKept * 2;
+    const int FightAt = PointerAt + 9 + ClicksKept * 9, FightKept = 16, DriveAt = FightAt + 1 + FightKept * 2, InputSize = DriveAt + 4;
     readonly List<int> remoteFight = new List<int>();
     int remoteFightMask;
     byte remoteFightCount;
@@ -216,6 +234,7 @@ public class NetSession : MonoBehaviour
     {
         haveCounters = false; haveLook = false; havePointer = false; haveFight = false;
         remoteMask = 0; remoteFightMask = 0; remoteMove = Vector2.zero; remoteFire = remoteJumpHeld = remoteReload = remoteAim = remoteCrouch = false;
+        remoteDrive = default;
     }
 
     void ReadInput(byte[] d)
@@ -250,6 +269,7 @@ public class NetSession : MonoBehaviour
         if (d.Length < InputSize) return;
         ReadPointer(d);
         ReadFight(d);
+        remoteDrive = ReadDrive(d);
     }
 
     float snapshotTimer;
@@ -280,6 +300,7 @@ public class NetSession : MonoBehaviour
     bool inputDirty, haveAck;
     float inputTimer, localYaw, localPitch, ackYaw, ackPitch;
     Vector2 lastSentMove, lastSentPointer;
+    DriveInput lastSentDrive;
     readonly PointerEvent[] clickLog = new PointerEvent[ClicksKept];
     readonly List<PointerEvent> localClicks = new List<PointerEvent>();
     byte clickCount;
@@ -339,6 +360,8 @@ public class NetSession : MonoBehaviour
         Controls.LocalPointer(out var pointer, localClicks);
         foreach (var click in localClicks) { clickLog[clickCount % ClicksKept] = click; clickCount++; }
         if (localClicks.Count > 0 || pointer != lastSentPointer) inputDirty = true;
+        var drive = Controls.LocalDrive(-1);
+        if (!drive.Equals(lastSentDrive)) inputDirty = true;
         Controls.LocalFight(-1, localFight);
         foreach (int buttons in localFight)
         {
@@ -357,6 +380,7 @@ public class NetSession : MonoBehaviour
         lastSentMove = fps.Move;
         lastSentFlags = flags;
         lastSentPointer = pointer;
+        lastSentDrive = drive;
         const int f = 2 + Controls.ButtonCount;
         var packet = new byte[InputSize];
         packet[0] = InputMagic;
@@ -375,6 +399,7 @@ public class NetSession : MonoBehaviour
             WritePoint(packet, PointerAt + 9 + i * 9, clickLog[i].Pos);
             packet[PointerAt + 9 + i * 9 + 8] = (byte)(clickLog[i].Down ? 1 : 0);
         }
+        WriteDrive(packet, drive);
         packet[FightAt] = fightCount;
         Buffer.BlockCopy(fightLog, 0, packet, FightAt + 1, FightKept * 2);
         l.Send(packet);

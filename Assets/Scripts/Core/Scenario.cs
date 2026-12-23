@@ -12,7 +12,8 @@ using UnityEngine;
 ///   5. Add the type to GameManager.ScenarioTypes.
 ///   6. (Optional) HUD: put the numbers in HudData() and draw them in DrawHud().
 ///   7. (Optional) Bot: override BotThink() so solo players have an opponent.
-/// Online play needs nothing extra: the host mirrors everything under `transform` to the client.
+/// Online play needs nothing extra: the host mirrors everything under `transform` to the client
+/// (or see BuiltByJoiner for scenarios with their own models).
 /// </summary>
 public abstract class Scenario : MonoBehaviour
 {
@@ -45,6 +46,12 @@ public abstract class Scenario : MonoBehaviour
     /// Keep DrawHud driven ONLY by this data so it looks the same on both machines.
     /// </summary>
     public virtual float[] HudData() => null;
+
+    /// <summary>
+    /// For worlds the Mirror can't stream (custom models, very fast action): the joiner runs BuildWorld() too and
+    /// poses the result from HudData(), which it gets through Mirrored(). The Mirror sends nothing.
+    /// </summary>
+    public virtual bool BuiltByJoiner => false;
 
     /// <summary>Draw the scenario's HUD with IMGUI from HudData(). Called by GameManager.OnGUI.</summary>
     public virtual void DrawHud(float[] data) { }
