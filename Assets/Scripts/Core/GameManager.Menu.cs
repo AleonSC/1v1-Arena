@@ -47,7 +47,7 @@ public partial class GameManager
 
     void DrawMenu()
     {
-        var size = UI.Fit(1600f); // narrow windows shrink the menu instead of overlapping
+        var size = UI.Fit(1760f); // narrow windows shrink the menu instead of overlapping
         float w = size.x, h = size.y, content = Mathf.Min(w - 120f, 1760f);
         float x = (w - content) / 2f, top = (h - UI.H) / 2f;
 
@@ -218,71 +218,74 @@ public partial class GameManager
 
     // ------------------------------------------------------------------ the games
 
-    /// <summary>"All games" plus a tile per scenario, in however many columns make the pictures biggest. Online, the host's pick counts.</summary>
+    /// <summary>
+    /// "All games" plus a tile per scenario, in however many columns make the pictures biggest. "All games" is as wide
+    /// as it takes to leave no holes. Online, the host's pick counts.
+    /// </summary>
     void DrawGames(Rect r)
     {
-        const float strip = 112f, label = 78f, pad = 8f;
-        int count = ScenarioTypes.Length;
+        int count = ScenarioTypes.Length, columns = 1;
+        float best = 0f;
+        Vector2 cell = Vector2.zero;
+        for (int c = 1; c <= count + 1; c++)
+        {
+            int rows = (count + c) / c; // count + 1 tiles, rounded up
+            var size = new Vector2((r.width - Gap * (c - 1)) / c, (r.height - Gap * (rows - 1)) / rows);
+            float scale = Mathf.Min((size.x - Pad * 2f) / GameArt.Width, (size.y - Pad - LabelHeight) / GameArt.Height);
+            if (scale > best) { best = scale; columns = c; cell = size; }
+        }
+        int wide = (count + columns) / columns * columns - count; // cells that "All games" covers
+
+        float text = Mathf.Min(1f, cell.x / 270f); // narrow tiles get smaller labels
 
         // With all games in rotation, the picture that's playing moves on to the next game every few seconds.
         const float turn = 3f;
-        int featured = onlyGame != null ? Array.IndexOf(ScenarioTypes, onlyGame) : (int)(diceTime / turn) % count;
-        bool repaint = Event.current.type == EventType.Repaint;
-        if (repaint && onlyGame == null) diceTime += Time.unscaledDeltaTime;
+        bool all = onlyGame == null, repaint = Event.current.type == EventType.Repaint;
+        if (repaint && all) diceTime += Time.unscaledDeltaTime;
+        int turns = (int)(diceTime / turn), featured = all ? turns % count : Array.IndexOf(ScenarioTypes, onlyGame);
 
-        if (Tile(new Rect(r.x, r.y, r.width, strip), onlyGame == null, false, out _)) Pick(null);
-        bool all = onlyGame == null;
-        float since = diceTime % turn;
-        for (int i = 0; i < 2; i++)
+        var first = new Rect(r.x, r.y, cell.x * wide + Gap * (wide - 1), cell.y);
+        if (Tile(first, "All Games", "A new game every round", text, all, false, out var picture, out bool hot)) Pick(null);
+        if (repaint)
         {
-            // Roll for a moment each turn, then rest on a face.
-            int roll = all && since < 0.6f ? (int)(since * 14f) : 99, throwIndex = (int)(diceTime / turn);
-            int face = 1 + (throwIndex * 5 + roll * 7 + i * 3) % 6;
-            float hop = all && since < 0.6f ? 9f * Mathf.Abs(Mathf.Sin(since / 0.6f * Mathf.PI * 2f + i)) : 0f;
-            GameArt.Die(new Rect(r.x + 30 + i * 76, r.y + strip / 2f - 32 - hop, 62, 62), face, Make.PlayerColors[i]);
-        }
-        UI.Text(new Rect(r.x + 206, r.y + 16, r.width - 230, 48), "ALL GAMES", 36, all ? Color.black : Color.white, TextAnchor.MiddleLeft, true, all ? 0 : 1);
-        UI.Text(new Rect(r.x + 206, r.y + 62, r.width - 230, 30), "A new game every round", 20, all ? new Color(0, 0, 0, 0.7f) : UI.Muted, TextAnchor.MiddleLeft, true, 0);
-
-        var grid = new Rect(r.x, r.y + strip + Gap, r.width, r.height - strip - Gap);
-        int columns = 1;
-        float best = 0f;
-        Vector2 cell = Vector2.zero;
-        for (int c = 1; c <= count; c++)
-        {
-            int rows = (count + c - 1) / c;
-            var size = new Vector2((grid.width - Gap * (c - 1)) / c, (grid.height - Gap * (rows - 1)) / rows);
-            float scale = Mathf.Min((size.x - pad * 2f) / GameArt.Width, (size.y - pad - label) / GameArt.Height);
-            if (scale > best) { best = scale; columns = c; cell = size; }
+            GameArt.Dice(picture, turns, all ? diceTime % turn : turn);
+            FinishPicture(picture, all, all || hot);
         }
 
         for (int i = 0; i < count; i++)
         {
             var type = ScenarioTypes[i];
-            bool picked = onlyGame == type;
-            var tile = new Rect(grid.x + i % columns * (cell.x + Gap), grid.y + i / columns * (cell.y + Gap), cell.x, cell.y);
-            if (Tile(tile, picked, all && i == featured, out bool hot)) Pick(type);
+            int at = i + wide;
+            bool picked = onlyGame == type, playing = i == featured;
+            var tile = new Rect(r.x + at % columns * (cell.x + Gap), r.y + at / columns * (cell.y + Gap), cell.x, cell.y);
+            if (Tile(tile, GameName(type), GameArt.Tagline(type), text, picked, all && playing, out picture, out hot)) Pick(type);
             if (!repaint) continue;
-
-            if (hot || i == featured) pictureTime[i] += Time.unscaledDeltaTime;
-            var picture = new Rect(tile.x + pad, tile.y + pad, tile.width - pad * 2f, tile.height - pad - label);
+            if (hot || playing) pictureTime[i] += Time.unscaledDeltaTime;
             GameArt.Draw(type, picture, pictureTime[i]);
-            if (!all && !hot && !picked) UI.Fill(picture, new Color(0.05f, 0.05f, 0.09f, 0.45f)); // not in play
-            UI.Corners(picture, picked ? UI.Accent : TileColor);
-            UI.Text(new Rect(tile.x + 10, tile.yMax - label + 6, tile.width - 20, 38), GameName(type), 27, picked ? Color.black : Color.white, TextAnchor.MiddleCenter, true, picked ? 0 : 1);
-            UI.Text(new Rect(tile.x + 10, tile.yMax - label + 41, tile.width - 20, 26), GameArt.Tagline(type), 18, picked ? new Color(0, 0, 0, 0.7f) : UI.Muted, TextAnchor.MiddleCenter, true, 0);
+            FinishPicture(picture, picked, all || picked || hot);
         }
     }
 
+    const float LabelHeight = 70f, Pad = 8f;
     static readonly Color TileColor = new Color(0.11f, 0.125f, 0.175f, 1f);
 
-    /// <summary>The card behind a game: yellow when picked, outlined when pointed at or (faintly) when it's up next.</summary>
-    static bool Tile(Rect r, bool picked, bool next, out bool hot)
+    /// <summary>The card and text for a game: yellow when picked, outlined when pointed at or (faintly) when it's the one playing.</summary>
+    static bool Tile(Rect r, string title, string tagline, float text, bool picked, bool playing, out Rect picture, out bool hot)
     {
         bool clicked = UI.Hit(r, out hot);
-        if (hot || next) UI.Panel(new Rect(r.x - 5, r.y - 5, r.width + 10, r.height + 10), hot ? Color.white : UI.Alpha(UI.Accent, 0.55f));
+        if (hot || playing) UI.Panel(new Rect(r.x - 5, r.y - 5, r.width + 10, r.height + 10), hot ? Color.white : UI.Alpha(UI.Accent, 0.55f));
         UI.Panel(r, picked ? UI.Accent : TileColor);
+        UI.Text(new Rect(r.x + 6, r.yMax - LabelHeight + 5, r.width - 12, 34), title, Mathf.RoundToInt(26 * text), picked ? Color.black : Color.white, TextAnchor.MiddleCenter, true, 0);
+        UI.Text(new Rect(r.x + 6, r.yMax - LabelHeight + 37, r.width - 12, 26), tagline, Mathf.RoundToInt(18 * text), picked ? new Color(0, 0, 0, 0.7f) : UI.Muted, TextAnchor.MiddleCenter, true, 0);
+        picture = new Rect(r.x + Pad, r.y + Pad, r.width - Pad * 2f, r.height - Pad - LabelHeight);
         return clicked;
+    }
+
+    /// <summary>Dim a picture that isn't in play, and round its corners.</summary>
+    static void FinishPicture(Rect r, bool picked, bool inPlay)
+    {
+        if (!inPlay) UI.Fill(r, new Color(0.05f, 0.05f, 0.09f, 0.45f));
+        UI.Corners(r, picked ? UI.Accent : TileColor);
     }
 
     static void Pick(Type game)

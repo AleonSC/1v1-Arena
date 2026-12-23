@@ -195,6 +195,8 @@ public static class UI
         }
     }
 
+    public static void Image(Rect r, Texture t, Color c) => Tex(r, t, c);
+
     static void Tex(Rect r, Texture t, Color c)
     {
         var old = GUI.color; GUI.color = c;
@@ -266,6 +268,7 @@ public static class UI
             float ahead = x > 0 ? s.xMin - focus.xMax : x < 0 ? focus.xMin - s.xMax : y > 0 ? s.yMin - focus.yMax : focus.yMin - s.yMax;
             if (s == focus || ahead < -1f) continue;
             float aside = x != 0 ? Mathf.Max(s.yMin - focus.yMax, focus.yMin - s.yMax) : Mathf.Max(s.xMin - focus.xMax, focus.xMin - s.xMax);
+            if (aside > Mathf.Max(ahead, 0f)) continue; // more sideways than forwards
             float offCentre = x != 0 ? Mathf.Abs(s.center.y - focus.center.y) : Mathf.Abs(s.center.x - focus.center.x);
             float cost = ahead + Mathf.Max(0f, aside) * 4f + offCentre * 0.2f;
             if (cost < bestCost) { bestCost = cost; best = s; }

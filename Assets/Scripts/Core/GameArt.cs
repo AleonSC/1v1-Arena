@@ -31,6 +31,10 @@ public static class GameArt
         { typeof(SpeedChess), new Entry { Tagline = "No turns. Take the king", Draw = Chess, Start = 0.62f } },
         { typeof(SpeedCheckers), new Entry { Tagline = "No turns. Take every piece", Draw = Checkers, Start = 0.75f } },
         { typeof(SniperShowdown), new Entry { Tagline = "Ten bullets each", Draw = Snipers, Start = 1.6f } },
+        { typeof(ArcheryDuel), new Entry { Tagline = "Draw, aim high, let go", Draw = Archers, Start = 0.75f } },
+        { typeof(ApexRush), new Entry { Tagline = "Three laps, no manners", Draw = Racers, Start = 0.4f } },
+        { typeof(SquareUp), new Entry { Tagline = "One round to a knockout", Draw = Fighters, Start = 0.33f } },
+        { typeof(UntilSunrise), new Entry { Tagline = "Hide from the monster", Draw = Night, Start = 1.2f } },
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -49,8 +53,28 @@ public static class GameArt
         GUI.EndClip();
     }
 
+    /// <summary>The "all games" picture: two dice, red against blue. `turn` counts throws; `since` = seconds since the last one.</summary>
+    public static void Dice(Rect r, int turn, float since)
+    {
+        if (Event.current.type != EventType.Repaint) return;
+        UI.Fill(r, Make.Shade(Blue, 0.34f));
+        UI.Slant(new Rect(r.center.x - r.height * 0.15f, r.y, r.height * 0.3f, r.height), Make.Shade(Red, 0.42f));
+        UI.Fill(new Rect(r.x, r.y, r.width / 2f - r.height * 0.15f, r.height), Make.Shade(Red, 0.42f));
+        const float roll = 0.6f;
+        bool rolling = since < roll;
+        float size = Mathf.Min(r.height * 0.44f, r.width * 0.32f), apart = Mathf.Max(size * 0.62f, r.width * 0.2f);
+        for (int i = 0; i < 2; i++)
+        {
+            int face = 1 + (turn * 5 + (rolling ? 1 + (int)(since * 14f) : 0) * 7 + i * 3) % 6;
+            float hop = rolling ? r.height * 0.16f * Mathf.Abs(Mathf.Sin(since / roll * Mathf.PI * 2f + i * 0.5f)) * (1f - since / roll) : 0f;
+            var at = new Vector2(r.center.x + (i * 2 - 1) * apart, r.center.y);
+            UI.Glow(at + new Vector2(0, size * 0.5f), size * 0.75f, new Color(0, 0, 0, 0.5f));
+            Die(new Rect(at.x - size / 2f, at.y - size / 2f - hop, size, size), face, Make.PlayerColors[i]);
+        }
+    }
+
     /// <summary>A die showing 1 to 6.</summary>
-    public static void Die(Rect r, int face, Color color)
+    static void Die(Rect r, int face, Color color)
     {
         UI.Panel(new Rect(r.x, r.y + 4, r.width, r.height), Make.Shade(color, 0.45f));
         UI.Panel(r, color);
@@ -85,6 +109,12 @@ public static class GameArt
         public void Box(float x, float y, float w, float h, Color c) => UI.Fill(At(x, y, w, h), c);
         public void Tri(float x, float y, float w, float h, Color c) => UI.Triangle(At(x, y, w, h), c);
         public void Dot(float x, float y, float radius, Color c) => UI.Circle(At(x, y, radius * 2f, radius * 2f), c);
+        /// <summary>A thick round-ended line, as a row of dots.</summary>
+        public void Limb(Vector2 a, Vector2 b, float radius, Color c)
+        {
+            int n = Mathf.CeilToInt(Vector2.Distance(a, b) / (radius * (radius < 4f ? 1.4f : 0.9f))); // thin lines hide the gaps
+            for (int i = 0; i <= n; i++) { var p = Vector2.Lerp(a, b, n > 0 ? i / (float)n : 0f); Dot(p.x, p.y, radius, c); }
+        }
         public void Glow(float x, float y, float radius, Color c) => UI.Glow(At(x, y, 0, 0).center, radius * k, c);
 
         public void Sky(Color c) => UI.Fill(Area, c);
@@ -197,9 +227,6 @@ public static class GameArt
             float x = Mathf.Repeat(t * (6 + i * 3) + i * 190 + 60, 460) - 230, y = -62 + i * 52;
             for (int j = -1; j <= 1; j++) c.Dot(x + j * 17, y - (j == 0 ? 6 : 0), j == 0 ? 15 : 11, new Color(1, 1, 1, 0.9f));
         }
-        c.Dot(-60, 260, 170, new Color(0.45f, 0.7f, 0.45f));
-        c.Dot(110, 270, 170, new Color(0.38f, 0.62f, 0.4f));
-
         for (int i = 0; i < Ledges.Length; i++)
         {
             bool top = i == Ledges.Length - 1;
@@ -213,6 +240,15 @@ public static class GameArt
         Crown(c, 14, -92 + 3f * Mathf.Sin(t * 3f), 1.05f);
         Climber(c, t / hop, Red);
         Climber(c, t / hop + 3f, Blue);
+
+        // The rising lava.
+        float lava = 106 - 5 * Mathf.Sin(t * 1.1f), reach = c.Reach.x;
+        c.Floor(lava - 34, new Color(1f, 0.5f, 0.1f, 0.12f));
+        c.Floor(lava - 16, new Color(1f, 0.45f, 0.1f, 0.22f));
+        for (float x = -reach - 20; x < reach + 20; x += 22)
+            c.Dot(x + Mathf.Repeat(t * 14f, 22f), lava + 9, 13, new Color(1f, 0.78f, 0.25f));
+        c.Floor(lava + 4, new Color(1f, 0.42f, 0.08f));
+        for (int i = -2; i <= 2; i++) c.Dot(i * 62 + 9 * Mathf.Sin(t + i), lava + 15, 5, new Color(1f, 0.7f, 0.2f));
     }
 
     /// <summary>Three hops up, two beats on top, then knocked off by the other one arriving.</summary>
@@ -414,6 +450,275 @@ public static class GameArt
         c.Box(x, y - 3, 18, 16, new Color(0.68f, 0.7f, 0.75f));
         c.Box(x, y - 4, 12, 4, new Color(1f, 0.6f, 0.2f));
         c.Box(x, y - 15, 2.5f, 9, new Color(0.55f, 0.57f, 0.62f));
+    }
+
+    /// <summary>Two castles, one arrow at a time.</summary>
+    static void Archers(Canvas c, float t)
+    {
+        c.Sky(new Color(0.45f, 0.7f, 0.96f));
+        c.Glow(0, 60, 210, new Color(1f, 0.93f, 0.78f, 0.75f));
+        for (int i = 0; i < 2; i++)
+        {
+            float x = Mathf.Repeat(t * 5f + i * 170 + 90, 400) - 200;
+            for (int j = -1; j <= 1; j++) c.Dot(x + j * 17, -88 + i * 24 - (j == 0 ? 6 : 0), j == 0 ? 14 : 10, new Color(1, 1, 1, 0.9f));
+        }
+        for (int i = -1; i <= 1; i++) c.Dot(i * 110, 150, 96, new Color(0.47f, 0.64f, 0.36f));
+        c.Floor(84, new Color(0.36f, 0.5f, 0.2f));
+
+        float p = t % 4f;
+        const float flight = 1.1f;
+        for (int side = 0; side < 2; side++)
+        {
+            float s = side * 2 - 1, beat = Mathf.Repeat(p - side * 2f, 4f); // this archer: draw 0..0.4, loose, hit at 0.4 + flight
+            float theirs = Mathf.Repeat(p - (1 - side) * 2f, 4f), flinch = theirs > 0.4f + flight ? Mathf.Exp(-(theirs - 0.4f - flight) * 5f) : 0f;
+            var color = Make.PlayerColors[side];
+            Castle(c, s * 104, color, t);
+
+            float x = s * 104, foot = 8;
+            c.Box(x - 5, foot - 8, 7, 18, Make.Shade(color, 0.45f));
+            c.Box(x + 5, foot - 8, 7, 18, Make.Shade(color, 0.45f));
+            c.Box(x, foot - 26, 20, 24, color);
+            c.Dot(x + s * 3 * flinch, foot - 46, 10, new Color(0.9f, 0.72f, 0.58f));
+            c.Tri(x + s * 3 * flinch, foot - 55, 22, 14, Make.Shade(color, 0.7f));
+            // Bow: a curve of dots, its string pulled back while drawing.
+            float bow = x - s * 22, pull = beat < 0.4f ? Ramp(0f, 0.35f, beat) : 0f;
+            var wood = new Color(0.36f, 0.2f, 0.1f);
+            for (int k = -6; k <= 6; k++) c.Dot(bow + s * k * k * 0.28f, foot - 28 + k * 3.4f, 2.4f, wood);
+            var hand = new Vector2(bow + s * (10 + 12 * pull), foot - 28);
+            c.Limb(new Vector2(bow + s * 10, foot - 48), hand, 0.9f, Color.white);
+            c.Limb(hand, new Vector2(bow + s * 10, foot - 8), 0.9f, Color.white);
+            c.Limb(new Vector2(x, foot - 30), new Vector2(bow, foot - 28), 3.5f, new Color(0.9f, 0.72f, 0.58f));
+            if (beat < 0.4f) Arrow(c, hand + new Vector2(-s * 15, 0), new Vector2(-s, 0), color);
+
+            float fly = (beat - 0.4f) / flight;
+            if (fly < 0f || beat > 2.3f) continue;
+            fly = Mathf.Min(fly, 1f);
+            var from = new Vector2(x - s * 22, foot - 28);
+            var to = new Vector2(-x - s * 14, foot + 24); // sticks in the rival's wall
+            float arc = 95f;
+            var at = Vector2.Lerp(from, to, fly) - new Vector2(0, arc * 4f * fly * (1f - fly));
+            var going = (to - from) - new Vector2(0, arc * 4f * (1f - 2f * fly));
+            Arrow(c, at, going * (1f / going.magnitude), color);
+        }
+    }
+
+    static void Castle(Canvas c, float x, Color flag, float t)
+    {
+        Color stone = new Color(0.68f, 0.65f, 0.6f), dark = new Color(0.52f, 0.5f, 0.48f);
+        float inner = -Mathf.Sign(x);
+        c.Box(x - inner * 34, -72, 3, 62, new Color(0.3f, 0.2f, 0.12f));
+        for (int i = 0; i < 5; i++) c.Box(x - inner * (34 - 5 - i * 7), -92 + 2.5f * Mathf.Sin(t * 5f - i * 0.9f), 8, 18, Make.Shade(flag, i % 2 == 0 ? 1f : 0.9f));
+        c.Box(x, 70, 92, 112, stone);
+        c.Box(x, 17, 100, 9, dark);
+        for (int i = -2; i <= 2; i++) c.Box(x + i * 21.5f, 7, 13, 14, stone);
+        for (int row = 0; row < 4; row++)
+            for (int i = -1; i <= 1; i++) c.Box(x + i * 28 + (row % 2) * 12 - 6, 34 + row * 20, 16, 3, dark);
+        c.Box(x, 60, 9, 26, new Color(0.13f, 0.12f, 0.13f));
+    }
+
+    static void Arrow(Canvas c, Vector2 middle, Vector2 dir, Color feather)
+    {
+        c.Limb(middle - dir * 14f, middle + dir * 14f, 1.4f, new Color(0.3f, 0.18f, 0.1f));
+        c.Limb(middle - dir * 15f, middle - dir * 9f, 3f, feather);
+        c.Limb(middle + dir * 13f, middle + dir * 17f, 2.4f, new Color(0.88f, 0.9f, 0.95f));
+    }
+
+    /// <summary>Down a neon street behind two cars leaning on each other.</summary>
+    static void Racers(Canvas c, float t)
+    {
+        Color cyan = new Color(0.1f, 0.78f, 1f), pink = new Color(1f, 0.15f, 0.6f), road = new Color(0.1f, 0.1f, 0.15f);
+        const float horizon = -26f;
+        var reach = c.Reach;
+        c.Sky(new Color(0.05f, 0.04f, 0.13f));
+        c.Glow(0, horizon, 170, UI.Alpha(pink, 0.6f));
+        for (int i = -5; i <= 5; i++)
+        {
+            if (i == 0) continue;
+            float w = 30, h = 34 + 62 * Mathf.Abs(Mathf.Sin(i * 1.9f)) + Mathf.Abs(i) * 5, x = i * 32;
+            c.Box(x, horizon - h / 2f + 6, w, h + 12, new Color(0.075f, 0.08f, 0.17f));
+            for (int k = 0; k < 8; k++)
+                if (Mathf.Sin(k * 7.7f + i * 3.1f) > -0.1f && k / 2 * 13 < h - 12)
+                    c.Box(x + (k % 2 * 2 - 1) * 6, horizon - h + 12 + k / 2 * 13, 6, 6, UI.Alpha(k % 3 == 0 ? cyan : new Color(1f, 0.84f, 0.6f), 0.75f));
+        }
+        c.Floor(horizon, new Color(0.04f, 0.045f, 0.1f));
+
+        float deep = reach.y + 4 - horizon, mid = horizon + deep / 2f;
+        c.Tri(0, mid, deep * 3.1f, deep, UI.Alpha(cyan, 0.25f));
+        c.Tri(0, mid, deep * 2.82f, deep, cyan);
+        c.Tri(0, mid, deep * 2.7f, deep, road);
+        for (int i = 0; i < 6; i++)
+        {
+            float s = Mathf.Repeat(i / 6f + t * 0.9f, 1f), near = s * s;
+            c.Box(0, horizon + near * deep, 2 + 12 * near, 2 + 34 * near, new Color(1, 1, 1, 0.75f));
+            for (int side = -1; side <= 1; side += 2) // lamps rushing by
+                c.Glow(side * (14 + near * deep * 1.62f), horizon - 6 - near * 60, 5 + 34 * near, UI.Alpha(side < 0 ? pink : cyan, 0.9f));
+        }
+
+        float lean = Mathf.Sin(t * 2.2f), shove = Mathf.Max(0f, Mathf.Sin(t * 2.2f + 0.6f));
+        Car(c, 46 + 12 * lean, 56 - 10 * Mathf.Sin(t * 1.3f), 0.92f, Blue, t);
+        Car(c, -46 + 22 * shove, 82 + 6 * Mathf.Sin(t * 1.3f), 1.08f, Red, t + 1f);
+    }
+
+    static void Car(Canvas c, float x, float y, float s, Color color, float t)
+    {
+        y += Mathf.Sin(t * 26f) * 0.7f;
+        c.Glow(x, y + 16 * s, 62 * s, new Color(0, 0, 0, 0.85f));
+        for (int i = -1; i <= 1; i += 2) c.Box(x + i * 29 * s, y + 11 * s, 14 * s, 20 * s, Ink);
+        c.Tri(x, y - 23 * s, 74 * s, 34 * s, Make.Shade(color, 0.6f));
+        c.Box(x, y - 14 * s, 40 * s, 16 * s, new Color(0.06f, 0.07f, 0.12f));
+        c.Box(x, y - 23 * s, 34 * s, 4 * s, Make.Shade(color, 0.85f));
+        c.Box(x, y + 2 * s, 74 * s, 20 * s, color);
+        c.Box(x, y - 6 * s, 74 * s, 4 * s, Tint(color, 0.45f));
+        c.Box(x, y + 13 * s, 56 * s, 7 * s, Ink);
+        for (int i = -1; i <= 1; i += 2)
+        {
+            c.Glow(x + i * 26 * s, y + 2 * s, 22 * s, new Color(1f, 0.25f, 0.15f, 0.85f));
+            c.Box(x + i * 26 * s, y + 2 * s, 16 * s, 5 * s, new Color(1f, 0.75f, 0.6f));
+            c.Dot(x + i * 10 * s, y + 14 * s, 3 * s, new Color(1f, 0.7f, 0.3f));
+        }
+    }
+
+    /// <summary>Side on, trading blows: red punches, then blue kicks.</summary>
+    static void Fighters(Canvas c, float t)
+    {
+        c.Sky(new Color(1f, 0.68f, 0.1f));
+        c.Dot(0, 20, 96, new Color(1f, 0.8f, 0.3f));
+        c.Dot(0, 20, 72, new Color(1f, 0.9f, 0.55f));
+        for (int i = -2; i <= 2; i++) c.Tri(i * 90 + 20, 52, 150, 70 + 20 * (i & 1), new Color(0.91f, 0.45f, 0.07f));
+        c.Floor(78, new Color(0.35f, 0.13f, 0.38f));
+        c.Box(0, 80, c.Reach.x * 2f, 5, new Color(0.48f, 0.2f, 0.52f));
+
+        float p = t % 2f;
+        float punch = Strike(p, 0.2f), kick = Strike(p, 1.2f), blueHurt = Hurt(p, 0.33f), redHurt = Hurt(p, 1.33f);
+        Fighter(c, -44 + 14 * punch - 16 * redHurt, 1f, Red, punch, 0f, redHurt, t);
+        Fighter(c, 44 - 8 * kick + 16 * blueHurt, -1f, Blue, 0f, kick, blueHurt, t + 0.7f);
+        Spark(c, new Vector2(36, -22), blueHurt);
+        Spark(c, new Vector2(-38, -8), redHurt);
+    }
+
+    static float Strike(float p, float start) => Ramp(start, start + 0.12f, p) * (1f - Ease(Ramp(start + 0.25f, start + 0.5f, p)));
+    static float Hurt(float p, float at) => p < at ? 0f : Mathf.Exp(-(p - at) * 6f);
+
+    static void Spark(Canvas c, Vector2 at, float strength)
+    {
+        if (strength < 0.15f) return;
+        c.Glow(at.x, at.y, 46, new Color(1f, 1f, 0.9f, strength));
+        for (int i = 0; i < 8; i++)
+        {
+            float a = i * Mathf.PI / 4f + 0.3f, far = 34 - 20 * strength;
+            var dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+            c.Limb(at + dir * far * 0.6f, at + dir * far, 2.4f * strength, Color.white);
+        }
+    }
+
+    /// <summary>face: 1 looks right, -1 left. punch, kick and hurt run 0..1.</summary>
+    static void Fighter(Canvas c, float x, float face, Color color, float punch, float kick, float hurt, float t)
+    {
+        const float ground = 78f;
+        float bob = 2f * Mathf.Sin(t * 6f);
+        Vector2 P(float forward, float up) => new Vector2(x + face * forward, ground - up);
+        Color back = Make.Shade(color, 0.55f), dark = Make.Shade(color, 0.75f);
+        Vector2 hip = P(-2, 42 + bob * 0.5f), neck = P(6 - 14 * hurt - 10 * kick, 78 + bob), head = neck + new Vector2(face * (3 - 6 * hurt), -15);
+
+        c.Dot(x, ground + 4, 26, new Color(0.17f, 0.05f, 0.18f, 0.35f));
+        c.Limb(hip, P(-16, 22), 7, back); // back leg
+        c.Limb(P(-16, 22), P(-22, 5), 6.5f, back);
+        c.Limb(neck, P(16, 58 + bob), 5.5f, back); // back arm, on guard
+        c.Limb(P(16, 58 + bob), P(23, 74 + bob), 5.5f, back);
+        Vector2 knee = Vector2.Lerp(P(15, 24), P(26, 62), kick), foot = Vector2.Lerp(P(16, 5), P(66, 82), kick);
+        c.Limb(hip, knee, 8, dark);
+        c.Limb(knee, foot, 7, dark);
+        c.Dot(foot.x + face * 3, foot.y, 8, Color.white);
+        c.Limb(hip, neck, 12, color);
+        c.Limb(hip + new Vector2(-9, 0), hip + new Vector2(9, 0), 4, Ink); // belt
+        c.Dot(head.x, head.y, 13.5f, new Color(0.93f, 0.74f, 0.6f));
+        c.Limb(head + new Vector2(-11, -5), head + new Vector2(11, -5), 3.4f, color); // headband
+        c.Limb(head + new Vector2(-face * 12, -5), head + new Vector2(-face * 25, -2 + 4 * Mathf.Sin(t * 8f)), 2.6f, color);
+        c.Dot(head.x + face * 6, head.y + 1, 2.2f, Ink);
+        Vector2 elbow = Vector2.Lerp(P(20, 56 + bob), P(34, 82), punch), fist = Vector2.Lerp(P(30, 72 + bob), P(62, 96), punch);
+        c.Limb(neck + new Vector2(0, 5), elbow, 6, Tint(color, 0.15f));
+        c.Limb(elbow, fist, 5.5f, Tint(color, 0.15f));
+        c.Dot(fist.x, fist.y, 8, Color.white);
+    }
+
+    /// <summary>The monster closes in on a running survivor while the sun creeps up.</summary>
+    static void Night(Canvas c, float t)
+    {
+        float dawn = 0.5f - 0.5f * Mathf.Cos(t * 0.5f);
+        c.Sky(Color.Lerp(new Color(0.06f, 0.08f, 0.17f), new Color(0.2f, 0.16f, 0.3f), dawn));
+        for (int i = 0; i < 16; i++)
+            c.Dot((i * 0.6180339f % 1f - 0.5f) * 300, -118 + 90 * (i * 0.7549f % 1f), 1.2f + i % 3 * 0.5f, new Color(1, 1, 1, 0.8f * (1f - dawn * 0.8f)));
+        c.Glow(96, 40, 190, new Color(1f, 0.5f, 0.22f, 0.35f + 0.5f * dawn));
+        c.Dot(96, 52 - 34 * dawn, 30, new Color(1f, 0.82f, 0.5f));
+        var hill = new Color(0.07f, 0.08f, 0.12f);
+        for (int i = -2; i <= 2; i++) c.Dot(i * 84 + 30, 130, 88 + 7 * (i & 1), hill);
+        var ground = new Color(0.1f, 0.12f, 0.13f);
+        c.Floor(74, ground);
+
+        // A dead tree and a row of graves slide past.
+        for (int i = 0; i < 5; i++)
+        {
+            float x = Mathf.Repeat(i * 84 - t * 46f, 420) - 210, h = 26 + 8 * (i * 3 % 4);
+            var stone = new Color(0.3f, 0.32f, 0.38f);
+            if (i == 2)
+            {
+                var bark = new Color(0.05f, 0.05f, 0.08f);
+                c.Limb(new Vector2(x, 78), new Vector2(x + 4, 2), 5, bark);
+                c.Limb(new Vector2(x + 3, 26), new Vector2(x + 32, -6), 3, bark);
+                c.Limb(new Vector2(x + 3, 14), new Vector2(x - 24, -20), 3, bark);
+                c.Limb(new Vector2(x + 4, 4), new Vector2(x + 14, -30), 2.5f, bark);
+                continue;
+            }
+            c.Dot(x, 78 - h, 13, stone);
+            c.Box(x, 78 - h / 2f, 26, h, stone);
+            c.Box(x, 80 - h, 3.5f, 15, Make.Shade(stone, 0.6f));
+            c.Box(x, 77 - h, 11, 3.5f, Make.Shade(stone, 0.6f));
+        }
+        c.Floor(78, ground);
+
+        Monster(c, -66 + 12 * Mathf.Sin(t * 1.4f), 102, t);
+        Survivor(c, 62 + 6 * Mathf.Sin(t * 0.9f), 102, t);
+    }
+
+    static void Survivor(Canvas c, float x, float foot, float t)
+    {
+        float stride = Mathf.Sin(t * 10f), y = foot - 2 * Mathf.Abs(Mathf.Cos(t * 10f));
+        // The flashlight, pointing the way they run.
+        for (int i = 1; i <= 5; i++) c.Glow(x + 22 + i * 17, y - 36 + i * 3, 9 + i * 8, new Color(1f, 0.95f, 0.75f, 0.3f));
+        var denim = new Color(0.2f, 0.24f, 0.36f);
+        var hip = new Vector2(x, y - 26);
+        c.Limb(hip, new Vector2(x - 15 * stride, y - 3), 5, Make.Shade(denim, 0.75f));
+        c.Limb(hip, new Vector2(x + 15 * stride, y - 3), 5, denim);
+        c.Limb(hip, new Vector2(x + 6, y - 48), 9, Blue);
+        c.Limb(new Vector2(x + 5, y - 46), new Vector2(x + 21, y - 36), 4.5f, Tint(Blue, 0.2f));
+        c.Dot(x + 23, y - 36, 4.5f, new Color(1f, 0.97f, 0.85f));
+        c.Dot(x + 9, y - 64, 10.5f, new Color(0.88f, 0.7f, 0.56f));
+        c.Dot(x + 6, y - 69, 9.5f, new Color(0.22f, 0.14f, 0.1f));
+    }
+
+    static void Monster(Canvas c, float x, float foot, float t)
+    {
+        float stride = Mathf.Sin(t * 6f), reach = 6 * Mathf.Sin(t * 5f);
+        Color hide = new Color(0.17f, 0.07f, 0.1f), lit = new Color(0.32f, 0.11f, 0.13f);
+        c.Glow(x + 12, foot - 68, 86, new Color(1f, 0.18f, 0.1f, 0.4f));
+        c.Limb(new Vector2(x - 4, foot - 40), new Vector2(x - 16 * stride - 4, foot - 4), 8, hide);
+        c.Limb(new Vector2(x - 4, foot - 40), new Vector2(x + 16 * stride - 4, foot - 4), 8, lit);
+        c.Limb(new Vector2(x - 4, foot - 44), new Vector2(x + 8, foot - 80), 18, lit);
+        for (int i = 0; i < 2; i++)
+        {
+            Vector2 shoulder = new Vector2(x + 10, foot - 84), hand = new Vector2(x + 58, foot - 88 + i * 34 + (i == 0 ? reach : -reach));
+            c.Limb(shoulder, hand, 6.5f, i == 0 ? hide : lit);
+            for (int k = -1; k <= 1; k++) c.Limb(hand, hand + new Vector2(14, k * 7 + 4), 2.2f, new Color(0.92f, 0.88f, 0.8f));
+        }
+        c.Tri(x + 4, foot - 124, 11, 24, hide);
+        c.Tri(x + 26, foot - 124, 11, 24, hide);
+        c.Dot(x + 16, foot - 104, 18, lit);
+        for (int i = 0; i < 2; i++)
+        {
+            c.Glow(x + 14 + i * 12, foot - 107, 13, new Color(1f, 0.25f, 0.1f, 0.9f));
+            c.Dot(x + 14 + i * 12, foot - 107, 3.6f, new Color(1f, 0.75f, 0.35f));
+        }
+        for (int i = 0; i < 4; i++) c.Tri(x + 10 + i * 6, foot - 95, 5, 7, new Color(0.95f, 0.92f, 0.85f));
     }
 
     /// <summary>For games without a picture of their own.</summary>

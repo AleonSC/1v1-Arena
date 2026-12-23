@@ -2,7 +2,9 @@ using System.Collections.Generic;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 #endif
+using FightPad = Fighting.Pad;
 
 /// <summary>Analog input for first-person scenarios.</summary>
 public struct FpsInput
@@ -21,6 +23,17 @@ public struct FpsInput
     public bool Aim;
     /// <summary>Held: duck.</summary>
     public bool Crouch;
+}
+
+/// <summary>Analog input for driving scenarios.</summary>
+public struct DriveInput
+{
+    /// <summary>-1 = full left, 1 = full right.</summary>
+    public float Steer;
+    /// <summary>Pedals, 0 to 1.</summary>
+    public float Gas, Brake;
+    /// <summary>Held.</summary>
+    public bool Drift, Boost;
 }
 
 /// <summary>The left mouse button going down or up, and where the mouse was (same units as Controls.Pointer).</summary>
@@ -43,7 +56,18 @@ public struct PointerEvent
 ///             Arrows move, I J K L (or numpad 8 4 5 6) look, Enter shoot, Right Shift jump, U reload,
 ///             O (or numpad +) aim, H (or numpad 1) crouch
 ///
+/// Driving scenarios use Controls.Drive(player):
+///   Player 1: W A S D, Space drift, Left Shift boost      Player 2: Arrows, Enter drift, Right Shift boost
+///   Gamepad: left stick, RT / LT pedals, RB or B drift, A or LB boost
+///
 /// Point-and-click scenarios use Controls.Pointer(player), which works when each human has their own mouse.
+///
+/// The fighting game uses Controls.Fight(player):
+///   Player 1: W A S D, F light, G heavy, H special, T throw, Left Shift (or Space) dash, Q weave
+///   Player 2: Arrows, comma (or Enter) light, period heavy, slash special, semicolon throw, Right Shift dash,
+///             Right Ctrl weave (or numpad 1 2 3 5, 0, 4)
+///   Alone on this machine: J K L I also attack
+///   Gamepad: X light, Y (or RB) heavy, B special, A (or LB) throw, RT dash, LT weave
 ///
 /// When there is only one human on this machine (vs bot, or online) they can use every key set,
 /// the mouse and the first gamepad. Online, the joiner's input is sent to the host as Player 2.
@@ -151,6 +175,34 @@ public static class Controls
         (KeyHeld(set, Right) ? 1f : 0f) - (KeyHeld(set, Left) ? 1f : 0f),
         (KeyHeld(set, Up) ? 1f : 0f) - (KeyHeld(set, Down) ? 1f : 0f));
 
+    // ================================================================ driving API
+
+    /// <summary>Bots drive themselves, so theirs is empty.</summary>
+    public static DriveInput Drive(int player)
+    {
+        if (Bot.Active && player == 1) return default;
+        if (NetSession.Mode == NetSession.Role.Host && player == 1) return NetSession.RemoteDrive();
+        return LocalDrive(SoloMachine ? -1 : player);
+    }
+
+    /// <summary>who: 0 / 1 = that local player's devices, -1 = everything on this machine.</summary>
+    public static DriveInput LocalDrive(int who)
+    {
+        var input = PadDrive(who);
+        for (int set = 0; set < 2; set++)
+        {
+            if (who == 1 - set) continue;
+            if (KeyHeld(set, Left) || KeyHeld(set, Right)) input.Steer = KeyAxis(set).x;
+            if (KeyHeld(set, Up)) input.Gas = 1f;
+            if (KeyHeld(set, Down)) input.Brake = 1f;
+            input.Drift |= KeyHeld(set, Action);
+            input.Boost |= FpsKeyHeld(set == 0 ? DriveBoost0 : DriveBoost1);
+        }
+        return input;
+    }
+
+    public static bool MusicPressed() => FpsKeyPressed(Music);
+
     // ================================================================ pointer API
 
     /// <summary>
@@ -180,6 +232,33 @@ public static class Controls
         return true;
     }
 
+    // ================================================================ fighting game API
+
+    /// <summary>
+    /// The buttons (Fighting.Pad bits) a player went through this frame, oldest first, ending with what is held now.
+    /// A list, so taps shorter than a frame and bursts from the joiner all count, in order.
+    /// </summary>
+    public static void Fight(int player, List<int> masks)
+    {
+        masks.Clear();
+        if (Bot.Active && player == 1) masks.Add(0); // the CPU opponent presses its own
+        else if (NetSession.Mode == NetSession.Role.Host && player == 1) NetSession.RemoteFight(masks);
+        else LocalFight(SoloMachine ? -1 : player, masks);
+    }
+
+    /// <summary>who: 0 / 1 = that local player's devices, -1 = everything on this machine.</summary>
+    public static void LocalFight(int who, List<int> masks)
+    {
+        masks.Clear();
+        int held = 0, pressed = 0;
+        if (who != 1) FightKeys(Fight0, ref held, ref pressed);
+        if (who != 0) FightKeys(Fight1, ref held, ref pressed);
+        if (who == -1) FightKeys(FightSolo, ref held, ref pressed);
+        FightButtons(who, ref held, ref pressed);
+        if ((pressed & ~held) != 0) masks.Add(held | pressed); // pressed and let go within one frame
+        masks.Add(held);
+    }
+
     // ================================================================ devices
 
 #if ENABLE_INPUT_SYSTEM
@@ -193,6 +272,60 @@ public static class Controls
     static readonly Key[] FpsReload0 = { Key.R }, FpsReload1 = { Key.U, Key.NumpadPeriod };
     static readonly Key[] FpsAim0 = { Key.E }, FpsAim1 = { Key.O, Key.NumpadPlus };
     static readonly Key[] FpsCrouch0 = { Key.C, Key.LeftCtrl }, FpsCrouch1 = { Key.H, Key.Numpad1 };
+    static readonly Key[] DriveBoost0 = { Key.LeftShift }, DriveBoost1 = { Key.RightShift, Key.Numpad0 }, Music = { Key.M };
+    static readonly (Key key, int bit)[] Fight0 =
+    {
+        (Key.W, FightPad.U), (Key.S, FightPad.D), (Key.A, FightPad.L), (Key.D, FightPad.R),
+        (Key.F, FightPad.Light), (Key.G, FightPad.Heavy), (Key.H, FightPad.Special), (Key.T, FightPad.Throw),
+        (Key.LeftShift, FightPad.Dash), (Key.Space, FightPad.Dash), (Key.Q, FightPad.Weave),
+    };
+    static readonly (Key key, int bit)[] Fight1 =
+    {
+        (Key.UpArrow, FightPad.U), (Key.DownArrow, FightPad.D), (Key.LeftArrow, FightPad.L), (Key.RightArrow, FightPad.R),
+        (Key.Comma, FightPad.Light), (Key.Period, FightPad.Heavy), (Key.Slash, FightPad.Special), (Key.Semicolon, FightPad.Throw), (Key.Enter, FightPad.Light),
+        (Key.Numpad1, FightPad.Light), (Key.Numpad2, FightPad.Heavy), (Key.Numpad3, FightPad.Special), (Key.Numpad5, FightPad.Throw),
+        (Key.RightShift, FightPad.Dash), (Key.Numpad0, FightPad.Dash), (Key.RightCtrl, FightPad.Weave), (Key.Numpad4, FightPad.Weave),
+    };
+    static readonly (Key key, int bit)[] FightSolo =
+    {
+        (Key.J, FightPad.Light), (Key.K, FightPad.Heavy), (Key.L, FightPad.Special), (Key.I, FightPad.Throw),
+    };
+
+    static void FightKeys((Key key, int bit)[] map, ref int held, ref int pressed)
+    {
+        var kb = Keyboard.current;
+        if (kb == null) return;
+        foreach (var (key, bit) in map) FightButton(kb[key], bit, ref held, ref pressed);
+    }
+
+    static void FightButton(ButtonControl b, int bit, ref int held, ref int pressed)
+    {
+        if (b.isPressed) held |= bit;
+        if (b.wasPressedThisFrame) pressed |= bit;
+    }
+
+    static void FightButtons(int who, ref int held, ref int pressed)
+    {
+        var pad = Pad(who);
+        if (pad == null) return;
+        FightButton(pad.dpad.up, FightPad.U, ref held, ref pressed);
+        FightButton(pad.dpad.down, FightPad.D, ref held, ref pressed);
+        FightButton(pad.dpad.left, FightPad.L, ref held, ref pressed);
+        FightButton(pad.dpad.right, FightPad.R, ref held, ref pressed);
+        FightButton(pad.buttonWest, FightPad.Light, ref held, ref pressed);
+        FightButton(pad.buttonNorth, FightPad.Heavy, ref held, ref pressed);
+        FightButton(pad.rightShoulder, FightPad.Heavy, ref held, ref pressed);
+        FightButton(pad.buttonEast, FightPad.Special, ref held, ref pressed);
+        FightButton(pad.buttonSouth, FightPad.Throw, ref held, ref pressed);
+        FightButton(pad.leftShoulder, FightPad.Throw, ref held, ref pressed);
+        FightButton(pad.rightTrigger, FightPad.Dash, ref held, ref pressed);
+        FightButton(pad.leftTrigger, FightPad.Weave, ref held, ref pressed);
+        var s = pad.leftStick.ReadValue();
+        if (s.x < -0.45f) held |= FightPad.L;
+        if (s.x > 0.45f) held |= FightPad.R;
+        if (s.y > 0.5f) held |= FightPad.U;
+        if (s.y < -0.5f) held |= FightPad.D;
+    }
 
     public static bool KeyHeld(int keySet, int button)
     {
@@ -298,6 +431,21 @@ public static class Controls
     static bool PadReload(int who) { var p = Pad(who); return p != null && p.buttonWest.isPressed; }
     static bool PadAim(int who) { var p = Pad(who); return p != null && (p.leftTrigger.isPressed || p.leftShoulder.isPressed); }
     static bool PadCrouch(int who) { var p = Pad(who); return p != null && p.buttonEast.isPressed; }
+
+    static DriveInput PadDrive(int who)
+    {
+        var p = Pad(who);
+        if (p == null) return default;
+        float x = Mathf.Clamp(p.leftStick.ReadValue().x + p.dpad.ReadValue().x, -1f, 1f);
+        return new DriveInput
+        {
+            Steer = Mathf.Sign(x) * Mathf.Pow(Mathf.Abs(x), 1.5f), // softer near the centre
+            Gas = p.rightTrigger.ReadValue(),
+            Brake = p.leftTrigger.ReadValue(),
+            Drift = p.rightShoulder.isPressed || p.buttonEast.isPressed,
+            Boost = p.buttonSouth.isPressed || p.leftShoulder.isPressed,
+        };
+    }
 #else
     static readonly KeyCode[,] Keys =
     {
@@ -309,6 +457,35 @@ public static class Controls
     static readonly KeyCode[] FpsReload0 = { KeyCode.R }, FpsReload1 = { KeyCode.U, KeyCode.KeypadPeriod };
     static readonly KeyCode[] FpsAim0 = { KeyCode.E }, FpsAim1 = { KeyCode.O, KeyCode.KeypadPlus };
     static readonly KeyCode[] FpsCrouch0 = { KeyCode.C, KeyCode.LeftControl }, FpsCrouch1 = { KeyCode.H, KeyCode.Keypad1 };
+    static readonly KeyCode[] DriveBoost0 = { KeyCode.LeftShift }, DriveBoost1 = { KeyCode.RightShift, KeyCode.Keypad0 }, Music = { KeyCode.M };
+    static readonly (KeyCode key, int bit)[] Fight0 =
+    {
+        (KeyCode.W, FightPad.U), (KeyCode.S, FightPad.D), (KeyCode.A, FightPad.L), (KeyCode.D, FightPad.R),
+        (KeyCode.F, FightPad.Light), (KeyCode.G, FightPad.Heavy), (KeyCode.H, FightPad.Special), (KeyCode.T, FightPad.Throw),
+        (KeyCode.LeftShift, FightPad.Dash), (KeyCode.Space, FightPad.Dash), (KeyCode.Q, FightPad.Weave),
+    };
+    static readonly (KeyCode key, int bit)[] Fight1 =
+    {
+        (KeyCode.UpArrow, FightPad.U), (KeyCode.DownArrow, FightPad.D), (KeyCode.LeftArrow, FightPad.L), (KeyCode.RightArrow, FightPad.R),
+        (KeyCode.Comma, FightPad.Light), (KeyCode.Period, FightPad.Heavy), (KeyCode.Slash, FightPad.Special), (KeyCode.Semicolon, FightPad.Throw), (KeyCode.Return, FightPad.Light),
+        (KeyCode.Keypad1, FightPad.Light), (KeyCode.Keypad2, FightPad.Heavy), (KeyCode.Keypad3, FightPad.Special), (KeyCode.Keypad5, FightPad.Throw),
+        (KeyCode.RightShift, FightPad.Dash), (KeyCode.Keypad0, FightPad.Dash), (KeyCode.RightControl, FightPad.Weave), (KeyCode.Keypad4, FightPad.Weave),
+    };
+    static readonly (KeyCode key, int bit)[] FightSolo =
+    {
+        (KeyCode.J, FightPad.Light), (KeyCode.K, FightPad.Heavy), (KeyCode.L, FightPad.Special), (KeyCode.I, FightPad.Throw),
+    };
+
+    static void FightKeys((KeyCode key, int bit)[] map, ref int held, ref int pressed)
+    {
+        foreach (var (key, bit) in map)
+        {
+            if (Input.GetKey(key)) held |= bit;
+            if (Input.GetKeyDown(key)) pressed |= bit;
+        }
+    }
+
+    static void FightButtons(int who, ref int held, ref int pressed) { }
 
     public static bool KeyHeld(int keySet, int button) => Input.GetKey(Keys[keySet, button]);
     public static bool KeyPressed(int keySet, int button) => Input.GetKeyDown(Keys[keySet, button]);
@@ -346,6 +523,7 @@ public static class Controls
     static bool PadReload(int who) => false;
     static bool PadAim(int who) => false;
     static bool PadCrouch(int who) => false;
+    static DriveInput PadDrive(int who) => default;
 #endif
 }
 
