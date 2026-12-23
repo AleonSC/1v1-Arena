@@ -28,7 +28,7 @@ Notes
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
 - Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Until Sunrise and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Archery Duel, Until Sunrise and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
 ## Controls (the same 5 buttons in most scenarios)
@@ -51,6 +51,12 @@ Vs bot / online, each human gets a full-screen view and the mouse.
 P2: O (or numpad +) scope, H (or numpad 1) crouch. Gamepad: LT scope, B crouch.
 You each get 10 bullets. A head shot kills, crouching steadies the scope, and your scope glints when it points at your rival.
 In the elevator, jump rides up and crouch rides down. Robots are decoys. For the last 40 seconds both positions are marked.
+
+**Archery Duel (first-person):** same keys as Sniper Showdown, with a bow. Hold shoot to draw, let go to loose, Right-click (or E) lowers the bow and keeps the arrow.
+P2: hold Enter to draw, O lower. Gamepad: RT draw, LT lower.
+Arrows take time to arrive and drop on the way: at full draw, the gold dot marks where the arrow will land.
+You each start with 12 arrows, and can pick up any that land in your castle (up to 15). A head shot kills, a body shot takes 40 and a leg shot 25 at full draw.
+The gate goes up and down by itself. Squires in steel helmets are decoys. For the last 40 seconds both positions are marked.
 
 **Until Sunrise (first-person):** one of you is the monster, the other must last two minutes until sunrise. Roles swap every round. Same movement keys as Zombie Survival.
 - **Survivor:** walk over a trap to pick it up (carry 3), hold Click to set it. C (or Left Ctrl) sneaks, R toggles the flashlight. P2: H sneak, U flashlight. Gamepad: B sneak, X flashlight.
@@ -100,6 +106,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 |---|---|---|
 | Zombie Survival | First person (split screen locally) | Last alive — endless, ever-growing horde |
 | Sniper Showdown | First person (split screen locally) | Rival dies or runs out of bullets (time-out: most health, then most bullets) |
+| Archery Duel | First person (split screen locally) | Rival dies or runs out of arrows (time-out: most health, then most arrows) |
 | Until Sunrise | First person (split screen locally) | Monster: kill the survivor. Survivor: last until sunrise (2 minutes) |
 | Apex Rush | Chase camera (split screen locally) | First over the line after 3 laps (time-out: furthest ahead) |
 | Crown Climb | 2D platformer up a tall tower, chased by lava | Hold the crown for about a second, or rival falls in the lava (time-out: highest) |
@@ -140,6 +147,7 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Core/Sfx.cs` — procedurally synthesized sound effects (no audio files)
 - `Core/UI.cs` — rounded panels, outlined text, buttons and bars for the HUD/menus
 - `Scenarios/Board/` — shared by the board games: `BoardRules.cs` (rules, no Unity code), `BoardBot.cs` (bot), `SpeedBoard.cs` (board, input, HUD)
+- `Scenarios/Duel/` — shared by Sniper Showdown and Archery Duel: `WalkGraph.cs` (where bots can walk), `WalkingDecoy.cs` (the wandering decoys)
 - `Scenarios/Racing/` — Apex Rush. `Sim/` is the race itself (no scene objects, 120 steps a second): `Car.cs` (tyres, contact), `Race.cs`
   (rules, collisions), `Driver.cs` (AI), `Track.cs`. `Procedural/` generates models, textures and sounds. `RaceView.cs` draws a `RaceState`,
   which comes from the simulation or, for the joiner, from the network. `Tests/` compiles once the Test Framework package is installed.
