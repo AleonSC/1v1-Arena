@@ -3,15 +3,15 @@ using UnityEngine;
 
 /// <summary>
 /// 2D side-view platformer: a narrow stone tower on a sunny hillside. Both players climb the same
-/// zig-zag of one-way platforms, so they're always within reach of each other. Stun or stomp your
-/// rival, kick off the walls, ride the springs. Hold the crown for a moment to win; on time-out,
-/// whoever is higher wins.
+/// zig-zag of one-way platforms, so they're always within reach of each other. Bubble your rival to
+/// yank them back, stomp on them, kick off the walls, ride the springs. Hold the crown for a moment
+/// to win; on time-out, whoever is higher wins.
 /// </summary>
 public class CrownClimb : Scenario
 {
     public override string Title => "Crown Climb";
-    public override string Instructions => "Climb the tower and hold the crown for a second. Stun your rival up close, or stomp on their head! Hold jump to go higher, and kick off the walls. At time-out, highest wins.";
-    public override string ControlsHint => "P1: A/D move, Space jump, Click stun (when close)      P2: Left/Right move, Up jump, Enter stun";
+    public override string Instructions => "Climb the tower and hold the crown for a second. Bubble your rival to yank them back toward you, or stomp on their head! Hold jump to go higher, and kick off the walls. At time-out, highest wins.";
+    public override string ControlsHint => "P1: A/D move, Space jump, Click bubble pull      P2: Left/Right move, Up jump, Enter bubble pull";
     public override float TimeLimit => 45f;
 
     // Draw order (higher = in front).
@@ -99,7 +99,7 @@ public class CrownClimb : Scenario
             players[p] = go.AddComponent<PlatformerPlayer>();
             players[p].Init(this, p, cam);
         }
-        for (int p = 0; p < 2; p++) players[p].Rival = players[1 - p];
+        for (int p = 0; p < 2; p++) { players[p].Rival = players[1 - p]; players[p].Ledges = platforms; }
     }
 
     /// <summary>Stone shaft: both players climb the same route inside it.</summary>
@@ -322,13 +322,13 @@ public class CrownClimb : Scenario
 
     protected override void Tick()
     {
-        // Hold on to the crown to claim it. Nobody gains while both are on it; getting stunned drops it.
+        // Hold on to the crown to claim it. Nobody gains while both are on it; getting stomped or bubbled drops it.
         bool on0 = Holding(0), on1 = Holding(1);
         for (int p = 0; p < 2; p++)
         {
             bool mine = p == 0 ? on0 : on1, theirs = p == 0 ? on1 : on0;
             if (mine && !theirs) hold[p] += Time.deltaTime / HoldTime;
-            else if (!mine) hold[p] = players[p].Stunned ? 0f : Mathf.Max(0f, hold[p] - Time.deltaTime * 2f);
+            else if (!mine) hold[p] = players[p].Helpless ? 0f : Mathf.Max(0f, hold[p] - Time.deltaTime * 2f);
         }
 
         int lead = hold[0] >= hold[1] ? 0 : 1;
@@ -361,7 +361,7 @@ public class CrownClimb : Scenario
         }
     }
 
-    bool Holding(int p) => !players[p].Stunned && Vector2.Distance(players[p].transform.position, crown.position) < GrabRange;
+    bool Holding(int p) => !players[p].Helpless && Vector2.Distance(players[p].transform.position, crown.position) < GrabRange;
 
     protected override int DecideOnTimeout()
     {
@@ -441,15 +441,15 @@ public class CrownClimb : Scenario
     static int BotSteer(float x, float targetX) =>
         Mathf.Abs(targetX - x) > 0.25f ? Bot.Bit(targetX > x ? Controls.Right : Controls.Left) : 0;
 
-    // The stun attack reads Controls.Fps(...).Fire, so the bot "clicks" here.
+    // The bubble reads Controls.Fps(...).Fire, so the bot "clicks" here. Only worth it on a rival who's ahead.
     public override FpsInput BotFps(int p)
     {
         var input = new FpsInput();
         var me = players[p];
         if (me == null) return input;
         input.JumpHeld = true; // bots always take the full jump
-        float d = Vector2.Distance(me.transform.position, players[1 - p].transform.position);
-        input.Fire = d < PlatformerPlayer.StunRange - 0.2f && me.AttackReady && Random.value < Bot.BySkill(0.03f, 0.25f);
+        Vector2 d = players[1 - p].transform.position - me.transform.position;
+        input.Fire = d.y > 1f && d.magnitude < PlatformerPlayer.PullRange - 0.2f && me.AttackReady && Random.value < Bot.BySkill(0.03f, 0.25f);
         return input;
     }
 }
@@ -491,6 +491,13 @@ public class Ledge : MonoBehaviour
         rb.bodyType = RigidbodyType2D.Kinematic;
         rb.interpolation = RigidbodyInterpolation2D.Interpolate;
     }
+
+    /// <summary>Let someone drop straight through (or stop letting them).</summary>
+    public void LetThrough(Collider2D who, bool pass) => Physics2D.IgnoreCollision(box, who, pass);
+
+    /// <summary>Is a player-sized box centred here overlapping the slab?</summary>
+    public bool Overlaps(Vector2 p) =>
+        Mathf.Abs(p.x - X) < Width / 2f + 0.45f && p.y - 0.45f < Top - 0.05f && p.y + 0.45f > Top - 0.4f;
 
     /// <summary>Someone is standing here.</summary>
     public void Press()
@@ -574,15 +581,18 @@ public class PlatformerPlayer : MonoBehaviour
 {
     public int Index { get; private set; }
     public PlatformerPlayer Rival { get; set; }
+    public List<Ledge> Ledges { get; set; }
 
     const float MoveSpeed = 8f, Accel = 75f, AirAccel = 50f, JumpSpeed = 15f, JumpCut = 0.45f, MaxFall = 20f;
     const float CoyoteTime = 0.1f, JumpBuffer = 0.12f;
     const float WallSlideSpeed = 3f, WallKickX = 9.5f, WallKickY = 14f, WallKickLock = 0.18f;
     const float StompBounce = 13f, StompStun = 0.5f;
-    public const float StunRange = 2f, StunTime = 0.75f, AttackCooldown = 1f, StunImmunity = 0.6f;
+    const float PullSpeed = 13f, PullTime = 0.25f, PullGap = 1.2f, AttackCooldown = 2f, HitImmunity = 0.6f;
+    public const float PullRange = 4.5f;
 
-    public bool AttackReady => attackCooldown <= 0f && stun <= 0f;
-    public bool Stunned => stun > 0f;
+    public bool AttackReady => attackCooldown <= 0f && !Helpless;
+    /// <summary>Dazed by a stomp, or being dragged along in a bubble.</summary>
+    public bool Helpless => stun > 0f || pull > 0f;
     public bool OnGround => coyote > 0f;
     public bool Rising => rb.Vel().y > 0.5f;
 
@@ -590,12 +600,14 @@ public class PlatformerPlayer : MonoBehaviour
     Rigidbody2D rb;
     Collider2D col;
     Camera cam;
-    Transform visual, stars;
+    Transform visual, stars, bubble;
     SpriteRenderer body;
     readonly Transform[] pupils = new Transform[2], scarf = new Transform[5];
     Color color;
     Vector2 squash = Vector2.one;
-    float stun, immune, attackCooldown, facing = 1f, dustTimer, airTime, blinkTimer = 2f, starSpin;
+    static readonly Color BubbleColor = new Color(0.72f, 0.93f, 1f);
+    readonly List<Ledge> passing = new List<Ledge>(); // ledges we're being pulled down through
+    float stun, pull, noStomp, immune, attackCooldown, facing = 1f, dustTimer, airTime, blinkTimer = 2f, starSpin;
     float coyote, buffer, kickLock, lastFall, trail;
     int lastWall;
     bool wasGrounded = true, fireWasHeld, jumping;
@@ -644,6 +656,14 @@ public class PlatformerPlayer : MonoBehaviour
             Make.Sprite2D(stars, new Vector2(Mathf.Cos(a) * 0.45f, Mathf.Sin(a) * 0.12f), new Vector2(0.22f, 0.22f), new Color(1f, 0.9f, 0.3f), o + 4, Make.Triangle, "Star");
         }
         stars.localScale = Vector3.zero;
+        // Bubble wrapped around us while the rival pulls: a rim behind, a tinted film and glints in front.
+        bubble = new GameObject("Bubble").transform;
+        bubble.SetParent(transform, false);
+        Make.Sprite2D(bubble, Vector2.zero, new Vector2(1.95f, 1.95f), UI.Alpha(Color.white, 0.75f), o - 3, Make.Circle, "Rim");
+        Make.Sprite2D(bubble, Vector2.zero, new Vector2(1.8f, 1.8f), UI.Alpha(BubbleColor, 0.45f), o + 5, Make.Circle, "Film");
+        Make.Sprite2D(bubble, new Vector2(-0.45f, 0.48f), new Vector2(0.34f, 0.26f), UI.Alpha(Color.white, 0.95f), o + 6, Make.Circle, "Glint").transform.localRotation = Quaternion.Euler(0, 0, 40f);
+        Make.Sprite2D(bubble, new Vector2(0.5f, -0.45f), new Vector2(0.16f, 0.16f), UI.Alpha(Color.white, 0.8f), o + 6, Make.Circle, "Glint");
+        bubble.localScale = Vector3.zero;
     }
 
     /// <summary>Standing on something? `ledge` is the platform underfoot, if it is one.</summary>
@@ -685,6 +705,7 @@ public class PlatformerPlayer : MonoBehaviour
         if (scenario.IsPlaying)
         {
             stun -= dt;
+            noStomp -= dt;
             immune -= dt;
             attackCooldown -= dt;
             buffer -= dt;
@@ -697,7 +718,12 @@ public class PlatformerPlayer : MonoBehaviour
             if (Controls.UpPressed(Index) || fps.Jump) buffer = JumpBuffer; // pressed a touch early still counts
             bool jumpHeld = fps.JumpHeld || Controls.Held(Index, Controls.Up);
 
-            if (stun > 0f)
+            if (pull > 0f)
+            {
+                v = DragAlong(dt);
+                buffer = 0f;
+            }
+            else if (stun > 0f)
             {
                 v.x = Mathf.MoveTowards(v.x, carry, 18f * dt); // dazed: skid to a stop
                 buffer = 0f;
@@ -733,6 +759,7 @@ public class PlatformerPlayer : MonoBehaviour
             v.y = Mathf.Max(v.y, -MaxFall);
             rb.SetVel(v);
             TryStomp(Mathf.Min(v.y, lastFall));
+            if (pull <= 0f) LandOnLedgesAgain();
         }
         lastFall = v.y;
 
@@ -813,6 +840,10 @@ public class PlatformerPlayer : MonoBehaviour
             scarf[i].position = lead = p;
         }
 
+        // The bubble swells around us, wobbling, and is gone the moment it pops.
+        float wobble = Mathf.Sin(Time.time * 38f) * 0.07f;
+        bubble.localScale = pull > 0f && scenario.IsPlaying ? Vector3.MoveTowards(bubble.localScale, new Vector3(1f + wobble, 1f - wobble, 1f), dt * 20f) : Vector3.zero;
+
         starSpin += dt * 540f;
         stars.localScale = Vector3.one * (stun > 0f ? 1f : 0f);
         stars.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(starSpin * Mathf.Deg2Rad) * 12f);
@@ -826,7 +857,7 @@ public class PlatformerPlayer : MonoBehaviour
     /// <summary>Falling onto the rival's head: bounce off and daze them.</summary>
     void TryStomp(float fall)
     {
-        if (Rival == null || stun > 0f || fall > -3f || !Rival.CanBeStunned) return;
+        if (Rival == null || Helpless || noStomp > 0f || fall > -3f || !Rival.Vulnerable) return;
         var d = transform.position - Rival.transform.position;
         if (Mathf.Abs(d.x) > 0.8f || d.y < 0.55f || d.y > 1.1f) return;
         rb.SetVel(new Vector2(rb.Vel().x, StompBounce));
@@ -845,39 +876,78 @@ public class PlatformerPlayer : MonoBehaviour
         SlowMo.Play(0.08f, 0.06f);
     }
 
+    /// <summary>Blow a bubble at the rival. In range, it wraps them and yanks them toward us.</summary>
     void Attack()
     {
-        attackCooldown = AttackCooldown;
         var d = (Vector2)(Rival.transform.position - transform.position);
-        if (d.x != 0f && d.magnitude < StunRange * 1.5f) facing = Mathf.Sign(d.x); // auto-face a nearby rival
+        bool hit = d.magnitude <= PullRange && Rival.Vulnerable;
+        attackCooldown = hit ? AttackCooldown : AttackCooldown * 0.5f; // missing costs less
+        if (d.x != 0f && d.magnitude < PullRange * 1.5f) facing = Mathf.Sign(d.x); // auto-face a nearby rival
         squash = new Vector2(1.25f, 0.85f);
         Sfx.Play(Sound.Shove, 0.6f);
 
-        // Swoosh: an arc of puffs sweeping past the front.
-        for (int i = 0; i < 7; i++)
-        {
-            float a = Mathf.Lerp(70f, -70f, i / 6f) * Mathf.Deg2Rad;
-            var dir = new Vector2(Mathf.Cos(a) * facing, Mathf.Sin(a));
-            Fx.Burst2D(scenario.transform, (Vector2)transform.position + dir * 1.05f, new Color(1, 1, 1, 0.85f), 1, 2.5f, 0.42f - Mathf.Abs(i - 3) * 0.07f, 0.22f, 0f, CrownClimb.OrderFx, dir * 3f);
-        }
+        // A string of little bubbles, as long as the reach (or up to the rival).
+        var reach = hit ? d : (d.magnitude < PullRange * 1.5f ? d.normalized : new Vector2(facing, 0f)) * PullRange;
+        for (int i = 1; i <= 9; i++)
+            Fx.Burst2D(scenario.transform, (Vector2)transform.position + reach * (i / 9f), UI.Alpha(BubbleColor, 0.85f), 1, 0.8f, 0.2f + i * 0.025f, 0.35f, 0f, CrownClimb.OrderFx);
 
-        if (d.magnitude > StunRange || !Rival.CanBeStunned)
-        {
-            attackCooldown = AttackCooldown * 0.5f; // missing costs less
-            return;
-        }
-        Rival.Stun(new Vector2(Mathf.Sign(d.x == 0f ? facing : d.x) * 5f, 4f), StunTime, new Vector2(0.7f, 1.3f));
-        HitFx((Vector2)transform.position + d * 0.5f);
-        Sfx.Play(Sound.Bump, 0.8f);
+        if (hit) Rival.Bubble();
     }
 
-    public bool CanBeStunned => stun <= 0f && immune <= 0f;
+    public bool Vulnerable => !Helpless && immune <= 0f;
+
+    /// <summary>Caught by the rival's bubble: dragged toward them for a moment, then free to move again.</summary>
+    void Bubble()
+    {
+        pull = PullTime;
+        immune = PullTime + HitImmunity;
+        noStomp = PullTime + 0.4f; // being pulled onto their head isn't a stomp
+        jumping = false;
+        kickLock = 0f;
+        trail = PullTime;
+        squash = new Vector2(0.75f, 1.25f);
+        bubble.localScale = Vector3.one * 0.4f;
+
+        // Ledges between us and a rival below would block the pull, so drop through those.
+        float feet = rb.position.y - 0.45f, rivalFeet = Rival.rb.position.y - 0.45f;
+        foreach (var ledge in Ledges)
+        {
+            if (!ledge.Solid || ledge.Top > feet + 0.2f || ledge.Top < rivalFeet + 0.3f || passing.Contains(ledge)) continue;
+            ledge.LetThrough(col, true);
+            passing.Add(ledge);
+        }
+        Fx.Shake(cam, 0.2f);
+        Sfx.Play(Sound.Spring, 0.7f, 1.3f);
+    }
+
+    /// <summary>Velocity while bubbled. Pops when time's up or we've reached the rival.</summary>
+    Vector2 DragAlong(float dt)
+    {
+        pull -= dt;
+        var to = Rival.rb.position - rb.position;
+        if (pull > 0f && to.magnitude > PullGap) return to.normalized * PullSpeed;
+        pull = 0f;
+        Fx.Burst2D(scenario.transform, transform.position, UI.Alpha(BubbleColor, 0.9f), 14, 6f, 0.24f, 0.35f, 0f, CrownClimb.OrderFx);
+        Sfx.Play(Sound.Jump, 0.7f, 1.7f);
+        return to.normalized * PullSpeed * 0.25f;
+    }
+
+    /// <summary>Ledges we were pulled through hold us again once we're clear of them.</summary>
+    void LandOnLedgesAgain()
+    {
+        for (int i = passing.Count - 1; i >= 0; i--)
+        {
+            if (!passing[i].Solid || passing[i].Overlaps(rb.position)) continue;
+            passing[i].LetThrough(col, false);
+            passing.RemoveAt(i);
+        }
+    }
 
     /// <summary>Brief knock, can't move for `seconds`, then short immunity so it can't chain.</summary>
     public void Stun(Vector2 knock, float seconds, Vector2 squish)
     {
         stun = seconds;
-        immune = seconds + StunImmunity;
+        immune = seconds + HitImmunity;
         jumping = false;
         kickLock = 0f;
         squash = squish;
