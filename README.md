@@ -57,7 +57,7 @@ Arrows take time to arrive and drop on the way: at full draw, the gold dot marks
 You each start with 12 arrows, and can pick up any that land in your castle (up to 15). A head shot kills, a body shot takes 40 and a leg shot 25 at full draw.
 The gate goes up and down by itself. Squires in steel helmets are decoys. For the last 40 seconds both positions are marked.
 
-**Crown Climb:** A/D move, Space (or W) jump, Click (or F) to stun your rival when close. P2: Arrows, Up jump, Enter stun.
+**Crown Climb:** A/D move, Space (or W) jump, Click (or F) to bubble a nearby rival and yank them toward you (2s cooldown). P2: Arrows, Up jump, Enter bubble.
 Hold jump to go higher, jump off walls (each wall once per airtime), stomp on your rival's head, use the springs.
 
 **Speed Chess / Speed Checkers:** no turns. Move whenever you like, one piece at a time.
