@@ -59,6 +59,9 @@ P1: W A S D drive, Space drift, Left Shift boost. P2: Arrows, Enter drift, Right
 
 **Crown Climb:** A/D move, Space (or W) jump, Click (or F) to bubble a nearby rival and yank them toward you (2s cooldown). P2: Arrows, Up jump, Enter bubble.
 Hold jump to go higher, jump off walls (each wall once per airtime), stomp on your rival's head, use the springs.
+- Lava rises the whole time and speeds up if someone gets far ahead. Touch it and you're out.
+- Meadow, then the Works (pop-up spikes, swinging maces), then open sky: no walls, gusts of wind, and lightning that hits where the leader was standing.
+- Which ledges are trapped changes every round.
 
 **Speed Chess / Speed Checkers:** no turns. Move whenever you like, one piece at a time.
 Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: move your cursor with W A S D / arrows (hold to slide), Space / Enter to pick up and drop.
@@ -74,7 +77,7 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 | Zombie Survival | First person (split screen locally) | Last alive — endless, ever-growing horde |
 | Sniper Showdown | First person (split screen locally) | Rival dies or runs out of bullets (time-out: most health, then most bullets) |
 | Apex Rush | Chase camera (split screen locally) | First over the line after 3 laps (time-out: furthest ahead) |
-| Crown Climb | 2D platformer up a narrow tower | Hold the crown for about a second (time-out: highest) |
+| Crown Climb | 2D platformer up a tall tower, chased by lava | Hold the crown for about a second, or rival falls in the lava (time-out: highest) |
 | Sumo Ring | Top-down 3D | Knock rival off (time-out: closest to center) |
 | Speed Chess | Board, from your own side (split screen locally) | Take the king (time-out: bigger army) |
 | Speed Checkers | Board, from your own side (split screen locally) | Take every piece (time-out: bigger army, kings count double) |
