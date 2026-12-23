@@ -8,10 +8,10 @@ using UnityEngine;
 public class SprayRush : Scenario
 {
     public override string Title => "Spray Rush";
-    public override string Instructions => "Race over the rooftops and click blocks to spray them your colour. Paint over your rival's blocks to steal them. Most blocks after 3 minutes wins.\nRun into a ledge in the air to climb it, run along walls, jump off walls, bounce on yellow pads.";
+    public override string Instructions => "Race over the rooftops and click blocks to spray them your colour. Paint over your rival's blocks to steal them. Most blocks after 1 minute wins.\nRun into a ledge in the air to climb it, run along walls, jump off walls, bounce on yellow pads.";
     public override string ControlsHint => "P1: Mouse look, W A S D run, Space jump, Click or hold to spray      P2: Gamepad — or Arrows run, I J K L look, R-Shift jump, Enter spray";
     public override bool UsesMouse => true;
-    public override float TimeLimit => 180f;
+    public override float TimeLimit => 60f;
 
     public static readonly Color Haze = new Color(0.72f, 0.83f, 0.93f);
 
