@@ -9,15 +9,15 @@ First to 3 wins.
 2. Open any scene (the empty default is fine) and press **Play**. The game boots itself — no setup.
 
 ## Play solo vs a bot
-On the start menu pick a difficulty (Easy / Norm / Hard) and click **Play vs bot**.
+On the start menu pick a difficulty (Easy / Medium / Hard) and click **VS Bot**.
 You are Player 1 (either key set works); the bot is Player 2 (blue).
 
 ## Play online over Tailscale
 1. Install [Tailscale](https://tailscale.com/download) on both PCs and sign in to the same tailnet
    (or share the host machine with your friend's tailnet).
 2. Both players run the game (a build from **File → Build Profiles**, or the editor).
-3. **Host:** click **Host online**. The lobby lists your Tailscale IP (`100.x.y.z`).
-4. **Friend:** type that IP (or the host's MagicDNS name) and click **Join**.
+3. **Host:** click **Online**, then **Host**. The lobby lists your Tailscale IP (`100.x.y.z`).
+4. **Friend:** click **Online**, type that IP (or the host's MagicDNS name) and click **Join**.
 5. The match starts as soon as they connect. Host = Player 1 (red), joiner = Player 2 (blue).
    Online, each player can use **either** key set. Esc leaves.
 
@@ -38,7 +38,8 @@ Notes
 | Player 2 | Arrow keys | Enter |
 
 Esc returns to the menu. **Settings** (on the menu): mouse speed, volume, glow on/off.
-Pick **All games** or a single one under **Game** on the menu to play only that (online, the host's pick counts).
+Pick **All games** or a single one on the right of the menu to play only that (online, the host's pick counts).
+The menu also works with W A S D / arrows + Space / Enter, or a gamepad (stick or d-pad + A).
 
 **Sumo Ring:** tap Action to dash; keep holding to dig in (much less knockback, but you barely move). Grab the rice ball to turn giant.
 
@@ -131,6 +132,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 6. HUD: return its numbers from `HudData()` and draw them in `DrawHud(data)` (so the online client sees it too).
 7. Bot: override `BotThink(player)` (or `BotFps(player)` for first-person) and return the buttons the bot holds this frame
    (`Bot.Dir`, `Bot.Bit`, `Bot.Tap`; scale with `Bot.Skill`/`Bot.BySkill`). Without it the bot stands still.
+8. Menu tile: add a tagline and a small animated picture in `GameArt.cs`. Without it the tile shows a plain red-vs-blue picture.
 
 Online works automatically: the host mirrors every primitive mesh (lit, or unlit via `Make.Glow`), sprite
 (`Make.Square/Circle/Triangle`), voxel world (`VoxelView`), camera, and directional/point/spot light under the scenario, plus fog/ambient and
@@ -143,6 +145,8 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 
 ## Structure
 - `Core/GameManager.cs` — round loop, scoring, scenario rotation, HUD
+- `Core/GameManager.Menu.cs` — start menu (play modes, online, settings, game tiles) and its backdrop
+- `Core/GameArt.cs` — the menu's animated picture and tagline for each game
 - `Core/Scenario.cs` — base class for all scenarios
 - `Core/Controls.cs` — 2-player input (new Input System or legacy)
 - `Core/Net/NetSession.cs` — host/join over TCP, remote input, snapshot send/receive
@@ -152,7 +156,7 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Core/Fx.cs` — pooled particles, explosions, tracers, shockwaves, camera shake, hit-stop (built from primitives, so they replicate online)
 - `Core/Sfx.cs` — procedurally synthesized sound effects (no audio files)
 - `Core/Voxels.cs` — block grid (raycast, collision, who painted what) and its mesh
-- `Core/UI.cs` — rounded panels, outlined text, buttons and bars for the HUD/menus
+- `Core/UI.cs` — rounded panels, outlined text, buttons and bars for the HUD/menus, plus keyboard/gamepad focus
 - `Scenarios/Board/` — shared by the board games: `BoardRules.cs` (rules, no Unity code), `BoardBot.cs` (bot), `SpeedBoard.cs` (board, input, HUD)
 - `Scenarios/Spray/` — Spray Rush: `SprayMap.cs` (random rooftops), `SprayRunner.cs` (parkour movement), `SprayPlayer.cs` (view, spray can), `SprayNav.cs` + `SprayBot.cs` (bot)
 - `Scenarios/Duel/` — shared by Sniper Showdown and Archery Duel: `WalkGraph.cs` (where bots can walk), `WalkingDecoy.cs` (the wandering decoys)
