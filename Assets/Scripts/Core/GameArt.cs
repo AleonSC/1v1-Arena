@@ -31,6 +31,7 @@ public static class GameArt
         { typeof(SpeedChess), new Entry { Tagline = "No turns. Take the king", Draw = Chess, Start = 0.62f } },
         { typeof(SpeedCheckers), new Entry { Tagline = "No turns. Take every piece", Draw = Checkers, Start = 0.75f } },
         { typeof(SniperShowdown), new Entry { Tagline = "Ten bullets each", Draw = Snipers, Start = 1.6f } },
+        { typeof(SprayRush), new Entry { Tagline = "Paint over everything", Draw = Sprayers, Start = 2.3f } },
         { typeof(ArcheryDuel), new Entry { Tagline = "Draw, aim high, let go", Draw = Archers, Start = 0.75f } },
         { typeof(ApexRush), new Entry { Tagline = "Three laps, no manners", Draw = Racers, Start = 0.4f } },
         { typeof(SquareUp), new Entry { Tagline = "One round to a knockout", Draw = Fighters, Start = 0.33f } },
@@ -450,6 +451,66 @@ public static class GameArt
         c.Box(x, y - 3, 18, 16, new Color(0.68f, 0.7f, 0.75f));
         c.Box(x, y - 4, 12, 4, new Color(1f, 0.6f, 0.2f));
         c.Box(x, y - 15, 2.5f, 9, new Color(0.55f, 0.57f, 0.62f));
+    }
+
+    /// <summary>Two spray cans paint a wall of blocks, each going over the other's work. Loops without a seam.</summary>
+    static void Sprayers(Canvas c, float t)
+    {
+        const int columns = 7, rows = 4, count = columns * rows;
+        const float size = 42f, roof = -48f;
+        c.Sky(new Color(0.36f, 0.65f, 0.98f));
+        for (int i = 0; i < 2; i++)
+        {
+            float x = Mathf.Repeat(t * 6f + i * 190 + 100, 420) - 210;
+            for (int j = -1; j <= 1; j++) c.Dot(x + j * 18, -88 + i * 16 - (j == 0 ? 7 : 0), j == 0 ? 16 : 12, new Color(1, 1, 1, 0.92f));
+        }
+        c.Floor(roof, new Color(0.5f, 0.52f, 0.57f));
+
+        // Red works along the rows, blue along the columns, back and forth. Whoever passed a block last owns it.
+        Vector2 Spot(int player, int step)
+        {
+            step = (step % count + count) % count;
+            int along = player == 0 ? step % columns : step % rows, line = player == 0 ? step / columns : step / rows, last = player == 0 ? columns - 1 : rows - 1;
+            if (line % 2 == 1) along = last - along;
+            return player == 0 ? new Vector2(along, line) : new Vector2(columns - 1 - line, along);
+        }
+        Vector2 Place(Vector2 cell) => new Vector2((cell.x - (columns - 1) / 2f) * size, roof + 5 + (cell.y + 0.5f) * size);
+
+        float pace = t * 4.5f;
+        var age = new float[2, count];
+        for (int p = 0; p < 2; p++)
+            for (int step = 0; step < count; step++)
+            {
+                var cell = Spot(p, step);
+                age[p, (int)cell.y * columns + (int)cell.x] = Mathf.Repeat(pace + p * 9f - step, count);
+            }
+        for (int i = 0; i < count; i++)
+        {
+            int owner = age[0, i] < age[1, i] ? 0 : 1;
+            float fresh = Mathf.Min(age[0, i], age[1, i]);
+            var color = fresh > 17f ? new Color(0.82f, 0.83f, 0.85f) : Color.Lerp(Color.white, Make.PlayerColors[owner], 0.35f + fresh * 1.5f);
+            var at = Place(new Vector2(i % columns, i / columns));
+            c.Box(at.x, at.y, size - 3, size - 3, Make.Shade(color, 0.72f));
+            c.Box(at.x, at.y - 2.5f, size - 3, size - 8, color);
+        }
+        c.Box(0, roof, c.Reach.x * 2f, 9, new Color(0.93f, 0.93f, 0.95f));
+
+        for (int p = 0; p < 2; p++)
+        {
+            float step = pace + p * 9f;
+            int from = Mathf.FloorToInt(step);
+            Vector2 at = Vector2.Lerp(Place(Spot(p, from)), Place(Spot(p, from + 1)), Ease(step - from));
+            var color = Make.PlayerColors[p];
+            c.Glow(at.x, at.y, 34, UI.Alpha(Tint(color, 0.35f), 0.95f));
+            float x = at.x + 24, y = at.y + 22 + Mathf.Sin(t * 14f + p) * 1.5f;
+            c.Box(x, y, 25, 41, Ink);
+            c.Box(x, y, 20, 36, color);
+            c.Box(x, y - 2, 20, 11, Color.white);
+            c.Box(x - 7, y, 3, 34, Tint(color, 0.5f));
+            c.Box(x, y - 21, 16, 7, new Color(0.8f, 0.82f, 0.86f));
+            c.Box(x, y - 27, 9, 8, Ink);
+            c.Dot(x - 5, y - 28, 2.5f, Color.white);
+        }
     }
 
     /// <summary>Two castles, one arrow at a time.</summary>
