@@ -28,7 +28,7 @@ Notes
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
 - Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Archery Duel, Until Sunrise and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
 ## Controls (the same 5 buttons in most scenarios)
@@ -51,6 +51,11 @@ Vs bot / online, each human gets a full-screen view and the mouse.
 P2: O (or numpad +) scope, H (or numpad 1) crouch. Gamepad: LT scope, B crouch.
 You each get 10 bullets. A head shot kills, crouching steadies the scope, and your scope glints when it points at your rival.
 In the elevator, jump rides up and crouch rides down. Robots are decoys. For the last 40 seconds both positions are marked.
+
+**Spray Rush (first-person):** same move, look and jump keys as Zombie Survival. Click (or hold) sprays the outlined block your colour. Gold outline = your rival's, spray it to steal it.
+- Jump at a ledge to climb it. Hold jump to go higher.
+- Jump along a wall to run on it, jump again to kick off. Yellow pads launch you.
+- Falling into the clouds only costs a second. The rooftops are different every round.
 
 **Archery Duel (first-person):** same keys as Sniper Showdown, with a bow. Hold shoot to draw, let go to loose, Right-click (or E) lowers the bow and keeps the arrow.
 P2: hold Enter to draw, O lower. Gamepad: RT draw, LT lower.
@@ -106,6 +111,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 |---|---|---|
 | Zombie Survival | First person (split screen locally) | Last alive — endless, ever-growing horde |
 | Sniper Showdown | First person (split screen locally) | Rival dies or runs out of bullets (time-out: most health, then most bullets) |
+| Spray Rush | First person (split screen locally) | Most blocks in your colour after 3 minutes |
 | Archery Duel | First person (split screen locally) | Rival dies or runs out of arrows (time-out: most health, then most arrows) |
 | Until Sunrise | First person (split screen locally) | Monster: kill the survivor. Survivor: last until sunrise (2 minutes) |
 | Apex Rush | Chase camera (split screen locally) | First over the line after 3 laps (time-out: furthest ahead) |
@@ -127,7 +133,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
    (`Bot.Dir`, `Bot.Bit`, `Bot.Tap`; scale with `Bot.Skill`/`Bot.BySkill`). Without it the bot stands still.
 
 Online works automatically: the host mirrors every primitive mesh (lit, or unlit via `Make.Glow`), sprite
-(`Make.Square/Circle/Triangle`), camera, and directional/point/spot light under the scenario, plus fog/ambient and
+(`Make.Square/Circle/Triangle`), voxel world (`VoxelView`), camera, and directional/point/spot light under the scenario, plus fog/ambient and
 sounds played through `Sfx.Play`. If you add custom models/sprites, extend `Core/Net/Mirror.cs` to recognise them.
 
 Two games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`
@@ -145,8 +151,10 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Core/PostFx.cs` + `Resources/ArenaPost.shader` — bloom, colour grade and vignette on every camera
 - `Core/Fx.cs` — pooled particles, explosions, tracers, shockwaves, camera shake, hit-stop (built from primitives, so they replicate online)
 - `Core/Sfx.cs` — procedurally synthesized sound effects (no audio files)
+- `Core/Voxels.cs` — block grid (raycast, collision, who painted what) and its mesh
 - `Core/UI.cs` — rounded panels, outlined text, buttons and bars for the HUD/menus
 - `Scenarios/Board/` — shared by the board games: `BoardRules.cs` (rules, no Unity code), `BoardBot.cs` (bot), `SpeedBoard.cs` (board, input, HUD)
+- `Scenarios/Spray/` — Spray Rush: `SprayMap.cs` (random rooftops), `SprayRunner.cs` (parkour movement), `SprayPlayer.cs` (view, spray can), `SprayNav.cs` + `SprayBot.cs` (bot)
 - `Scenarios/Duel/` — shared by Sniper Showdown and Archery Duel: `WalkGraph.cs` (where bots can walk), `WalkingDecoy.cs` (the wandering decoys)
 - `Scenarios/Racing/` — Apex Rush. `Sim/` is the race itself (no scene objects, 120 steps a second): `Car.cs` (tyres, contact), `Race.cs`
   (rules, collisions), `Driver.cs` (AI), `Track.cs`. `Procedural/` generates models, textures and sounds. `RaceView.cs` draws a `RaceState`,
