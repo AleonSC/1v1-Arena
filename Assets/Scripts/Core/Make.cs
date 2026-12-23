@@ -139,6 +139,12 @@ public static class Make
     /// <summary>Built-in "TransparentFX" layer, used for things held right in front of a camera. Spot lights skip it.</summary>
     public const int HeldLayer = 1;
 
+    /// <summary>
+    /// Built-in layers for markers only one player should see: put them on PrivateLayer(owner) and take
+    /// PrivateLayer(rival) out of each player's camera mask. Mirror doesn't send Player 1's to the joiner.
+    /// </summary>
+    public static int PrivateLayer(int player) => player == 0 ? 2 : 4; // "Ignore Raycast", "Water"
+
     /// <summary>A forward-facing cone of light (flashlights). Points along its local +Z.</summary>
     public static Light Spot(Transform parent, Vector3 pos, Color color, float range, float angle, float intensity)
     {

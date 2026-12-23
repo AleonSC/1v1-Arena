@@ -22,6 +22,8 @@ public class GameManager : MonoBehaviour
         typeof(ZombieSurvival),
         typeof(CrownClimb),
         typeof(SumoRing),
+        typeof(SpeedChess),
+        typeof(SpeedCheckers),
     };
 
     public int RoundsToWin = 3;

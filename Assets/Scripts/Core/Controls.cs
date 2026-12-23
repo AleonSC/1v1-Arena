@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -18,6 +19,13 @@ public struct FpsInput
     public bool Reload;
 }
 
+/// <summary>The left mouse button going down or up, and where the mouse was (same units as Controls.Pointer).</summary>
+public struct PointerEvent
+{
+    public Vector2 Pos;
+    public bool Down;
+}
+
 /// <summary>
 /// Input for two players.
 ///
@@ -28,6 +36,8 @@ public struct FpsInput
 ///   Player 1: mouse look, W A S D move, Space jump, left click (or F) shoot, R reload — or a gamepad
 ///   Player 2: a gamepad (right stick look, RT shoot, A jump, X reload), or keyboard fallback:
 ///             Arrows move, I J K L (or numpad 8 4 5 6) look, Enter shoot, Right Shift jump, U reload
+///
+/// Point-and-click scenarios use Controls.Pointer(player), which works when each human has their own mouse.
 ///
 /// When there is only one human on this machine (vs bot, or online) they can use every key set,
 /// the mouse and the first gamepad. Online, the joiner's input is sent to the host as Player 2.
@@ -129,6 +139,35 @@ public static class Controls
         (KeyHeld(set, Right) ? 1f : 0f) - (KeyHeld(set, Left) ? 1f : 0f),
         (KeyHeld(set, Up) ? 1f : 0f) - (KeyHeld(set, Down) ? 1f : 0f));
 
+    // ================================================================ pointer API
+
+    /// <summary>
+    /// The player's mouse, measured from the middle of their screen in screen heights (so it doesn't depend on
+    /// the window's shape), plus this frame's clicks and releases. False if they have no mouse of their own:
+    /// the bot, and both players when they share one machine.
+    /// </summary>
+    public static bool Pointer(int player, out Vector2 pos, List<PointerEvent> events)
+    {
+        events.Clear();
+        pos = Vector2.zero;
+        if (!SoloMachine || (Bot.Active && player == 1)) return false;
+        if (NetSession.Mode == NetSession.Role.Host && player == 1) return NetSession.RemotePointer(out pos, events);
+        return LocalPointer(out pos, events);
+    }
+
+    /// <summary>This machine's mouse.</summary>
+    public static bool LocalPointer(out Vector2 pos, List<PointerEvent> events)
+    {
+        events.Clear();
+        pos = Vector2.zero;
+        if (!MouseState(out var pixel, out bool down, out bool up)) return false;
+        float h = Mathf.Max(1, Screen.height);
+        pos = new Vector2((pixel.x - Screen.width * 0.5f) / h, pixel.y / h - 0.5f);
+        if (down) events.Add(new PointerEvent { Pos = pos, Down = true });
+        if (up) events.Add(new PointerEvent { Pos = pos });
+        return true;
+    }
+
     // ================================================================ devices
 
 #if ENABLE_INPUT_SYSTEM
@@ -186,6 +225,15 @@ public static class Controls
 
     static Vector2 MouseDelta() => Mouse.current != null && Cursor.lockState == CursorLockMode.Locked ? Mouse.current.delta.ReadValue() : Vector2.zero;
     static bool MouseHeld() => Mouse.current != null && Mouse.current.leftButton.isPressed;
+
+    static bool MouseState(out Vector2 pixel, out bool down, out bool up)
+    {
+        var m = Mouse.current;
+        pixel = m != null ? m.position.ReadValue() : Vector2.zero;
+        down = m != null && m.leftButton.wasPressedThisFrame;
+        up = m != null && m.leftButton.wasReleasedThisFrame;
+        return m != null;
+    }
 
     /// <summary>
     /// Gamepad for a player. Solo machine (-1): the first gamepad. Local split-screen: with two pads,
@@ -260,6 +308,14 @@ public static class Controls
     // Legacy "Mouse X/Y" axes are already scaled (~0.1 per pixel), so convert back to pixels.
     static Vector2 MouseDelta() => Cursor.lockState == CursorLockMode.Locked ? new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 10f : Vector2.zero;
     static bool MouseHeld() => Input.GetMouseButton(0);
+
+    static bool MouseState(out Vector2 pixel, out bool down, out bool up)
+    {
+        pixel = Input.mousePosition;
+        down = Input.GetMouseButtonDown(0);
+        up = Input.GetMouseButtonUp(0);
+        return Input.mousePresent;
+    }
 
     static bool PadHeld(int who, int button) => false;
     static bool PadPressed(int who, int button) => false;

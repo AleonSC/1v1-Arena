@@ -80,6 +80,7 @@ public class Mirror
         {
             var mr = mf.GetComponent<MeshRenderer>();
             if (mr == null || !mr.enabled || mf.sharedMesh == null || !TryMeshKind(mf.sharedMesh.name, out kind)) return false;
+            if (mf.gameObject.layer == Make.PrivateLayer(0)) return false; // for the host's eyes only
             color = mr.sharedMaterial != null ? mr.sharedMaterial.color : Color.white;
         }
         else if (sr != null)
