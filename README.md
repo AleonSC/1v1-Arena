@@ -57,7 +57,7 @@ In the elevator, jump rides up and crouch rides down. Robots are decoys. For the
 - Bear traps hold the monster, then leave it limping. Tar slows it for as long as it stands in it. The monster can smash bear traps it spots, and can't pounce while slowed.
 - The survivor sees set traps glowing; the monster has to look for them.
 
-**Crown Climb:** A/D move, Space (or W) jump, Click (or F) to stun your rival when close. P2: Arrows, Up jump, Enter stun.
+**Crown Climb:** A/D move, Space (or W) jump, Click (or F) to bubble a nearby rival and yank them toward you (2s cooldown). P2: Arrows, Up jump, Enter bubble.
 Hold jump to go higher, jump off walls (each wall once per airtime), stomp on your rival's head, use the springs.
 
 **Speed Chess / Speed Checkers:** no turns. Move whenever you like, one piece at a time.
