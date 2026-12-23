@@ -57,7 +57,7 @@ P1: W A S D drive, Space drift, Left Shift boost. P2: Arrows, Enter drift, Right
 - Sliding? Steer the way the car is travelling and wait for the tyres to bite.
 - Drifting and slipstreaming fill the boost bar. Hold a drift, then release it for a slingshot. After a spin, brake also reverses.
 
-**Crown Climb:** A/D move, Space (or W) jump, Click (or F) to stun your rival when close. P2: Arrows, Up jump, Enter stun.
+**Crown Climb:** A/D move, Space (or W) jump, Click (or F) to bubble a nearby rival and yank them toward you (2s cooldown). P2: Arrows, Up jump, Enter bubble.
 Hold jump to go higher, jump off walls (each wall once per airtime), stomp on your rival's head, use the springs.
 
 **Speed Chess / Speed Checkers:** no turns. Move whenever you like, one piece at a time.
