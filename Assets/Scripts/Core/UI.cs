@@ -150,6 +150,8 @@ public static class UI
         }
     }
 
+    public static void Image(Rect r, Texture t, Color c) => Tex(r, t, c);
+
     static void Tex(Rect r, Texture t, Color c)
     {
         var old = GUI.color; GUI.color = c;

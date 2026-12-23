@@ -21,7 +21,7 @@ public class NetSession : MonoBehaviour
 {
     public enum Role { Offline, Host, Client }
     public const int Port = 7777;
-    const byte SnapshotMagic = 0xA4, InputMagic = 0xB4; // bump both when the format changes
+    const byte SnapshotMagic = 0xA5, InputMagic = 0xB5; // bump both when the format changes
     const float SnapshotInterval = 1f / 30f, InputHeartbeat = 0.1f;
 
     public static NetSession Instance { get; private set; }
@@ -150,7 +150,7 @@ public class NetSession : MonoBehaviour
     };
 
     // Remote mouse. The last few clicks are repeated in every packet, so a skipped packet loses none.
-    const int PointerAt = 2 + Controls.ButtonCount + 18, ClicksKept = 8, InputSize = PointerAt + 9 + ClicksKept * 9;
+    const int PointerAt = 2 + Controls.ButtonCount + 18, ClicksKept = 8, DriveAt = PointerAt + 9 + ClicksKept * 9, InputSize = DriveAt + 4;
     readonly List<PointerEvent> remoteClicks = new List<PointerEvent>();
     Vector2 remotePointer;
     byte remoteClickCount;
@@ -164,6 +164,24 @@ public class NetSession : MonoBehaviour
         events.AddRange(Instance.remoteClicks);
         return true;
     }
+
+    // Remote driving: steering and pedals as a byte each, then the buttons.
+    DriveInput remoteDrive;
+    public static DriveInput RemoteDrive() => Instance != null ? Instance.remoteDrive : default;
+
+    static void WriteDrive(byte[] d, DriveInput drive)
+    {
+        d[DriveAt] = (byte)(sbyte)Mathf.RoundToInt(Mathf.Clamp(drive.Steer, -1f, 1f) * 127f);
+        d[DriveAt + 1] = (byte)Mathf.RoundToInt(Mathf.Clamp01(drive.Gas) * 255f);
+        d[DriveAt + 2] = (byte)Mathf.RoundToInt(Mathf.Clamp01(drive.Brake) * 255f);
+        d[DriveAt + 3] = (byte)((drive.Drift ? 1 : 0) | (drive.Boost ? 2 : 0));
+    }
+
+    static DriveInput ReadDrive(byte[] d) => new DriveInput
+    {
+        Steer = Mathf.Max(-1f, (sbyte)d[DriveAt] / 127f), Gas = d[DriveAt + 1] / 255f, Brake = d[DriveAt + 2] / 255f,
+        Drift = (d[DriveAt + 3] & 1) != 0, Boost = (d[DriveAt + 3] & 2) != 0,
+    };
 
     static Vector2 ReadPoint(byte[] d, int at) => new Vector2(BitConverter.ToSingle(d, at), BitConverter.ToSingle(d, at + 4));
 
@@ -190,6 +208,7 @@ public class NetSession : MonoBehaviour
     {
         haveCounters = false; haveLook = false; havePointer = false;
         remoteMask = 0; remoteMove = Vector2.zero; remoteFire = remoteJumpHeld = remoteReload = remoteAim = remoteCrouch = false;
+        remoteDrive = default;
     }
 
     void ReadInput(byte[] d)
@@ -221,7 +240,9 @@ public class NetSession : MonoBehaviour
         }
         remoteYaw = yaw; remotePitch = pitch; remoteJumpCount = jumps;
         haveLook = true;
-        if (d.Length >= InputSize) ReadPointer(d);
+        if (d.Length < InputSize) return;
+        ReadPointer(d);
+        remoteDrive = ReadDrive(d);
     }
 
     float snapshotTimer;
@@ -252,6 +273,7 @@ public class NetSession : MonoBehaviour
     bool inputDirty, haveAck;
     float inputTimer, localYaw, localPitch, ackYaw, ackPitch;
     Vector2 lastSentMove, lastSentPointer;
+    DriveInput lastSentDrive;
     readonly PointerEvent[] clickLog = new PointerEvent[ClicksKept];
     readonly List<PointerEvent> localClicks = new List<PointerEvent>();
     byte clickCount;
@@ -307,6 +329,8 @@ public class NetSession : MonoBehaviour
         Controls.LocalPointer(out var pointer, localClicks);
         foreach (var click in localClicks) { clickLog[clickCount % ClicksKept] = click; clickCount++; }
         if (localClicks.Count > 0 || pointer != lastSentPointer) inputDirty = true;
+        var drive = Controls.LocalDrive(-1);
+        if (!drive.Equals(lastSentDrive)) inputDirty = true;
         inputTimer -= Time.unscaledDeltaTime;
         if (l == null || !l.IsOpen || (!inputDirty && inputTimer > 0f)) return;
 
@@ -316,6 +340,7 @@ public class NetSession : MonoBehaviour
         lastSentMove = fps.Move;
         lastSentFlags = flags;
         lastSentPointer = pointer;
+        lastSentDrive = drive;
         const int f = 2 + Controls.ButtonCount;
         var packet = new byte[InputSize];
         packet[0] = InputMagic;
@@ -334,6 +359,7 @@ public class NetSession : MonoBehaviour
             WritePoint(packet, PointerAt + 9 + i * 9, clickLog[i].Pos);
             packet[PointerAt + 9 + i * 9 + 8] = (byte)(clickLog[i].Down ? 1 : 0);
         }
+        WriteDrive(packet, drive);
         l.Send(packet);
     }
 

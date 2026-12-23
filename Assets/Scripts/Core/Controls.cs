@@ -23,6 +23,17 @@ public struct FpsInput
     public bool Crouch;
 }
 
+/// <summary>Analog input for driving scenarios.</summary>
+public struct DriveInput
+{
+    /// <summary>-1 = full left, 1 = full right.</summary>
+    public float Steer;
+    /// <summary>Pedals, 0 to 1.</summary>
+    public float Gas, Brake;
+    /// <summary>Held.</summary>
+    public bool Drift, Boost;
+}
+
 /// <summary>The left mouse button going down or up, and where the mouse was (same units as Controls.Pointer).</summary>
 public struct PointerEvent
 {
@@ -42,6 +53,10 @@ public struct PointerEvent
 ///   Player 2: a gamepad (right stick look, RT shoot, A jump, X reload, LT aim, B crouch), or keyboard fallback:
 ///             Arrows move, I J K L (or numpad 8 4 5 6) look, Enter shoot, Right Shift jump, U reload,
 ///             O (or numpad +) aim, H (or numpad 1) crouch
+///
+/// Driving scenarios use Controls.Drive(player):
+///   Player 1: W A S D, Space drift, Left Shift boost      Player 2: Arrows, Enter drift, Right Shift boost
+///   Gamepad: left stick, RT / LT pedals, RB or B drift, A or LB boost
 ///
 /// Point-and-click scenarios use Controls.Pointer(player), which works when each human has their own mouse.
 ///
@@ -151,6 +166,34 @@ public static class Controls
         (KeyHeld(set, Right) ? 1f : 0f) - (KeyHeld(set, Left) ? 1f : 0f),
         (KeyHeld(set, Up) ? 1f : 0f) - (KeyHeld(set, Down) ? 1f : 0f));
 
+    // ================================================================ driving API
+
+    /// <summary>Bots drive themselves, so theirs is empty.</summary>
+    public static DriveInput Drive(int player)
+    {
+        if (Bot.Active && player == 1) return default;
+        if (NetSession.Mode == NetSession.Role.Host && player == 1) return NetSession.RemoteDrive();
+        return LocalDrive(SoloMachine ? -1 : player);
+    }
+
+    /// <summary>who: 0 / 1 = that local player's devices, -1 = everything on this machine.</summary>
+    public static DriveInput LocalDrive(int who)
+    {
+        var input = PadDrive(who);
+        for (int set = 0; set < 2; set++)
+        {
+            if (who == 1 - set) continue;
+            if (KeyHeld(set, Left) || KeyHeld(set, Right)) input.Steer = KeyAxis(set).x;
+            if (KeyHeld(set, Up)) input.Gas = 1f;
+            if (KeyHeld(set, Down)) input.Brake = 1f;
+            input.Drift |= KeyHeld(set, Action);
+            input.Boost |= FpsKeyHeld(set == 0 ? DriveBoost0 : DriveBoost1);
+        }
+        return input;
+    }
+
+    public static bool MusicPressed() => FpsKeyPressed(Music);
+
     // ================================================================ pointer API
 
     /// <summary>
@@ -193,6 +236,7 @@ public static class Controls
     static readonly Key[] FpsReload0 = { Key.R }, FpsReload1 = { Key.U, Key.NumpadPeriod };
     static readonly Key[] FpsAim0 = { Key.E }, FpsAim1 = { Key.O, Key.NumpadPlus };
     static readonly Key[] FpsCrouch0 = { Key.C, Key.LeftCtrl }, FpsCrouch1 = { Key.H, Key.Numpad1 };
+    static readonly Key[] DriveBoost0 = { Key.LeftShift }, DriveBoost1 = { Key.RightShift, Key.Numpad0 }, Music = { Key.M };
 
     public static bool KeyHeld(int keySet, int button)
     {
@@ -298,6 +342,21 @@ public static class Controls
     static bool PadReload(int who) { var p = Pad(who); return p != null && p.buttonWest.isPressed; }
     static bool PadAim(int who) { var p = Pad(who); return p != null && (p.leftTrigger.isPressed || p.leftShoulder.isPressed); }
     static bool PadCrouch(int who) { var p = Pad(who); return p != null && p.buttonEast.isPressed; }
+
+    static DriveInput PadDrive(int who)
+    {
+        var p = Pad(who);
+        if (p == null) return default;
+        float x = Mathf.Clamp(p.leftStick.ReadValue().x + p.dpad.ReadValue().x, -1f, 1f);
+        return new DriveInput
+        {
+            Steer = Mathf.Sign(x) * Mathf.Pow(Mathf.Abs(x), 1.5f), // softer near the centre
+            Gas = p.rightTrigger.ReadValue(),
+            Brake = p.leftTrigger.ReadValue(),
+            Drift = p.rightShoulder.isPressed || p.buttonEast.isPressed,
+            Boost = p.buttonSouth.isPressed || p.leftShoulder.isPressed,
+        };
+    }
 #else
     static readonly KeyCode[,] Keys =
     {
@@ -309,6 +368,7 @@ public static class Controls
     static readonly KeyCode[] FpsReload0 = { KeyCode.R }, FpsReload1 = { KeyCode.U, KeyCode.KeypadPeriod };
     static readonly KeyCode[] FpsAim0 = { KeyCode.E }, FpsAim1 = { KeyCode.O, KeyCode.KeypadPlus };
     static readonly KeyCode[] FpsCrouch0 = { KeyCode.C, KeyCode.LeftControl }, FpsCrouch1 = { KeyCode.H, KeyCode.Keypad1 };
+    static readonly KeyCode[] DriveBoost0 = { KeyCode.LeftShift }, DriveBoost1 = { KeyCode.RightShift, KeyCode.Keypad0 }, Music = { KeyCode.M };
 
     public static bool KeyHeld(int keySet, int button) => Input.GetKey(Keys[keySet, button]);
     public static bool KeyPressed(int keySet, int button) => Input.GetKeyDown(Keys[keySet, button]);
@@ -346,6 +406,7 @@ public static class Controls
     static bool PadReload(int who) => false;
     static bool PadAim(int who) => false;
     static bool PadCrouch(int who) => false;
+    static DriveInput PadDrive(int who) => default;
 #endif
 }
 
