@@ -10,6 +10,7 @@ public enum Sound : byte
     Beep, Go, Win, Click,
     Reload, Empty, Headshot, Explode, Heal, Stomp, Spring, Crumble, Power, Clash, Brace,
     Sniper, Bolt, Glass, Ding,
+    BowDraw, BowShot, ArrowHit, Cheer,
 }
 
 /// <summary>
@@ -108,6 +109,10 @@ public static class Sfx
         clips[(int)Sound.Bolt] = Synth("Bolt", 0.42f, 30, (t, n) => (n.Low(0.8f) * Env(t, 60) + (t > 0.12f ? n.Low(0.5f) * Env(t - 0.12f, 30) * 0.4f : 0f) + (t > 0.28f ? n.Low(0.7f) * Env(t - 0.28f, 55) + Sine(420, t) * Env(t - 0.28f, 60) * 0.5f : 0f)) * 0.6f);
         clips[(int)Sound.Glass] = Synth("Glass", 0.8f, 31, (t, n) => n.Low(0.95f) * Env(t, 14) * 0.6f + (Sine(2637, t) + Sine(3520, t) * 0.8f + Sine(4699, t) * 0.6f) * Env(t, 7) * (0.5f + 0.5f * Mathf.Abs(Mathf.Sin(t * 61f))) * 0.16f);
         clips[(int)Sound.Ding] = Synth("Ding", 0.9f, 32, (t, n) => (Sine(1047, t) + 0.4f * Sine(2094, t) + 0.15f * Sine(3141, t)) * Env(t, 5) * 0.3f);
+        clips[(int)Sound.BowDraw] = Synth("BowDraw", 0.75f, 33, (t, n) => n.Low(0.3f) * Mathf.Pow(Mathf.Abs(Mathf.Sin(t * Mathf.Lerp(55f, 120f, t / 0.75f))), 6f) * Mathf.Sin(Mathf.PI * t / 0.75f) * 0.5f + Sine(Sweep(120, 210, t, 0.75f), t) * Mathf.Sin(Mathf.PI * t / 0.75f) * 0.06f);
+        clips[(int)Sound.BowShot] = Synth("BowShot", 0.4f, 34, (t, n) => (Sine(150, t) + 0.5f * Sine(303, t) + 0.25f * Sine(611, t)) * Env(t, 14) * 0.5f + n.Low(0.5f) * Env(t, 26) * 0.8f);
+        clips[(int)Sound.ArrowHit] = Synth("ArrowHit", 0.3f, 35, (t, n) => n.Low(0.35f) * Env(t, 60) * 0.9f + Sine(Sweep(230, 120, t, 0.3f), t) * Env(t, 26) * 0.6f + Sine(46f, t) * Sine(410, t) * Env(t, 14) * 0.25f);
+        clips[(int)Sound.Cheer] = Synth("Cheer", 2.4f, 36, (t, n) => n.Low(0.16f + 0.05f * Mathf.Sin(t * 9f)) * Mathf.Clamp01(t * 6f) * Mathf.Clamp01((2.4f - t) / 1.6f) * (0.75f + 0.25f * Mathf.Sin(t * 23f) * Mathf.Sin(t * 7.3f)) * 0.75f);
     }
 
     class Noise
