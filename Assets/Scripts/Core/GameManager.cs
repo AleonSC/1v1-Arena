@@ -14,7 +14,7 @@ using UnityEngine;
 ///   Join   — this machine is Player 2; it shows whatever the host streams (see NetSession / Mirror).
 /// </summary>
 [DefaultExecutionOrder(-500)] // run before players so the bot's buttons are ready this frame
-public class GameManager : MonoBehaviour
+public partial class GameManager : MonoBehaviour
 {
     // ---- Register scenarios here ----
     static readonly Type[] ScenarioTypes =
@@ -35,7 +35,7 @@ public class GameManager : MonoBehaviour
     public readonly int[] Scores = new int[2];
     public Transform ScenarioRoot => current != null ? current.transform : null;
 
-    enum Phase : byte { Menu, Lobby, Connecting, Intro, Playing, Result, MatchOver }
+    enum Phase : byte { Menu, Lobby, Connecting, /* menus up to here */ Intro, Playing, Result, MatchOver }
     Phase phase = Phase.Menu;
     float phaseTimer;
     int round;
@@ -51,10 +51,6 @@ public class GameManager : MonoBehaviour
     float hudTimeLeft;
     float[] hudData;
 
-    string joinAddress;
-    int difficulty = 1;
-    static readonly string[] Difficulties = { "EASY", "MED", "HARD" };
-    string menuMessage = "";
     List<string> hostAddresses;
 
     /// <summary>
@@ -117,13 +113,12 @@ public class GameManager : MonoBehaviour
 
     // ------------------------------------------------------------------ settings
 
-    bool showSettings;
-
     static void LoadSettings()
     {
         Controls.MouseSensitivity = PlayerPrefs.GetFloat("mouseSensitivity", Controls.MouseSensitivity);
         Sfx.Volume = PlayerPrefs.GetFloat("volume", Sfx.Volume);
         PostFx.On = PlayerPrefs.GetInt("postFx", 1) != 0;
+        difficulty = Mathf.Clamp(PlayerPrefs.GetInt("difficulty", difficulty), 0, Difficulties.Length - 1);
         onlyGame = Array.Find(ScenarioTypes, t => t.Name == PlayerPrefs.GetString("onlyGame", ""));
     }
 
@@ -132,6 +127,7 @@ public class GameManager : MonoBehaviour
         PlayerPrefs.SetFloat("mouseSensitivity", Controls.MouseSensitivity);
         PlayerPrefs.SetFloat("volume", Sfx.Volume);
         PlayerPrefs.SetInt("postFx", PostFx.On ? 1 : 0);
+        PlayerPrefs.SetInt("difficulty", difficulty);
         PlayerPrefs.SetString("onlyGame", onlyGame != null ? onlyGame.Name : "");
     }
 
@@ -140,6 +136,7 @@ public class GameManager : MonoBehaviour
     void Update()
     {
         if (phase != Phase.Menu && Controls.EscapePressed()) { ReturnToMenu(""); return; }
+        if (phase <= Phase.Connecting) MenuKeys();
 
         if (Bot.Active)
         {
@@ -344,10 +341,10 @@ public class GameManager : MonoBehaviour
 
         switch (phase)
         {
-            case Phase.Menu: DrawMenu(w, h); return;
+            case Phase.Menu: DrawMenu(); return;
             case Phase.Lobby: DrawLobby(w, h); return;
             case Phase.Connecting:
-                DrawBackdrop(w, h);
+                DrawBackdrop(w, h, w / 2);
                 var card = new Rect(w / 2 - 420, h / 2 - 140, 840, 280);
                 UI.Panel(card, UI.Dark);
                 UI.Text(new Rect(card.x, card.y + 30, card.width, 120), (NetSession.Instance != null ? NetSession.Instance.Status : "") + Dots(), 34);
@@ -503,7 +500,7 @@ public class GameManager : MonoBehaviour
     {
         int champ = Scores[0] > Scores[1] ? 0 : 1;
         var c = Make.PlayerColors[champ];
-        DrawBackdrop(w, h);
+        DrawBackdrop(w, h, champ == 0 ? w * 0.88f : w * 0.12f); // the winner's colour takes over
         for (int i = 0; i < 70; i++) // confetti
         {
             float seed = i * 0.6180339f % 1f, fall = 0.10f + 0.12f * (i * 0.3247f % 1f), at = (Time.unscaledTime * fall + i * 0.7549f) % 1f;
@@ -519,144 +516,17 @@ public class GameManager : MonoBehaviour
             UI.Text(new Rect(0, h * 0.66f, w, 50), "Press Space or Enter for a rematch  ·  Esc for menu", 30, UI.Alpha(Color.white, 0.5f + 0.5f * UI.Pulse(3)), TextAnchor.MiddleCenter, true, 2);
     }
 
-    /// <summary>Dark background with slowly drifting coloured blobs.</summary>
-    void DrawBackdrop(float w, float h)
-    {
-        UI.Fill(new Rect(0, 0, w, h), new Color(0.05f, 0.055f, 0.08f, 1f));
-        float t = Time.unscaledTime;
-        for (int i = 0; i < 9; i++)
-        {
-            var c = i % 3 == 2 ? UI.Accent : Make.PlayerColors[i % 2];
-            float x = w * (0.5f + 0.45f * Mathf.Sin(t * 0.07f * (1 + i * 0.3f) + i * 2.1f));
-            float y = h * (0.5f + 0.45f * Mathf.Cos(t * 0.05f * (1 + i * 0.2f) + i * 1.3f));
-            UI.Circle(new Vector2(x, y), 160 + 70 * Mathf.Sin(i * 1.7f), UI.Alpha(c, 0.07f));
-        }
-        UI.Vignette(new Rect(0, 0, w, h), new Color(0, 0, 0, 0.8f));
-    }
-
     static string Dots() => new string('.', 1 + (int)(Time.unscaledTime * 2f) % 3);
-
-    void DrawMenu(float w, float h)
-    {
-        DrawBackdrop(w, h);
-        string title = $"{UI.Colored("1", Make.PlayerColors[0])}<color=#FFFFFF>v</color>{UI.Colored("1", Make.PlayerColors[1])}  ARENA";
-        UI.Text(new Rect(0, 90, w, 160), title, 140, Color.white, TextAnchor.MiddleCenter, true, 5);
-        UI.Text(new Rect(0, 240, w, 40), (onlyGame != null ? "Every round is " + GameName(onlyGame) : "Every round a different game") + ". First to " + RoundsToWin + " wins.", 28, UI.Muted, TextAnchor.MiddleCenter, false, 1);
-
-        float bw = 620, x = w / 2 - bw / 2, y = 330;
-        var card = new Rect(x - 40, y - 30, bw + 80, 552 + PickerHeight);
-        UI.Panel(card, UI.Alpha(UI.Dark, 0.8f));
-
-        DrawGamePicker(new Rect(x, y - 6, bw, PickerHeight));
-        y += PickerHeight + 14;
-
-        if (UI.Button(new Rect(x, y, bw, 76), "PLAY LOCAL  ·  same keyboard", UI.Accent, false, 30))
-        {
-            menuMessage = "";
-            NextRound();
-        }
-        y += 96;
-
-        if (UI.Button(new Rect(x, y, bw - 250, 76), "PLAY VS BOT", UI.Accent, false, 30))
-        {
-            menuMessage = "";
-            Bot.Active = true;
-            Bot.Skill = difficulty / 2f;
-            Bot.Clear();
-            NextRound();
-        }
-        for (int i = 0; i < 3; i++)
-            if (UI.Button(new Rect(x + bw - 240 + i * 82, y, 76, 76), Difficulties[i], UI.Accent, difficulty == i, 20)) difficulty = i;
-        y += 96;
-
-        if (UI.Button(new Rect(x, y, bw, 76), "HOST ONLINE  ·  Tailscale / LAN", Make.PlayerColors[1], false, 30))
-        {
-            menuMessage = "";
-            var net = NetSession.StartHost();
-            if (!net.Status.StartsWith("Hosting")) { ReturnToMenu(net.Status); return; }
-            hostAddresses = NetSession.LocalAddresses();
-            phase = Phase.Lobby;
-        }
-        y += 110;
-
-        UI.Text(new Rect(x, y, bw, 34), "JOIN A HOST  —  Tailscale IP or machine name", 20, UI.Muted, TextAnchor.MiddleLeft, true, 0);
-        y += 40;
-        joinAddress = UI.TextField(new Rect(x, y, bw - 170, 70), joinAddress);
-        if (UI.Button(new Rect(x + bw - 160, y, 160, 70), "JOIN", Make.PlayerColors[1], false, 30) && joinAddress.Trim().Length > 0)
-        {
-            PlayerPrefs.SetString("joinAddress", joinAddress.Trim());
-            menuMessage = "";
-            NetSession.StartClient(joinAddress);
-            phase = Phase.Connecting;
-        }
-        y += 100;
-        if (!string.IsNullOrEmpty(menuMessage)) UI.Text(new Rect(x - 100, y, bw + 200, 70), menuMessage, 24, new Color(1f, 0.55f, 0.5f), TextAnchor.UpperCenter, false, 1);
-
-        UI.Text(new Rect(0, h - 70, w, 40),
-            $"{UI.Colored("P1", Make.PlayerColors[0])}  W A S D + Space     {UI.Colored("P2", Make.PlayerColors[1])}  Arrows + Enter     Esc  menu",
-            24, UI.Muted, TextAnchor.MiddleCenter, false, 1);
-
-        DrawSettings(w);
-    }
-
-    const int PickerColumns = 4;
-    const float PickerRow = 52f, PickerGap = 8f;
-    static float PickerHeight => 28f + (ScenarioTypes.Length / PickerColumns + 1) * (PickerRow + PickerGap) - PickerGap;
-
-    /// <summary>"All games" plus one button per scenario, in rows. Online, the host's pick counts.</summary>
-    static void DrawGamePicker(Rect r)
-    {
-        UI.Text(new Rect(r.x, r.y - 6, r.width, 30), "GAME", 20, UI.Muted, TextAnchor.MiddleLeft, true, 0);
-        float bw = (r.width - PickerGap * (PickerColumns - 1)) / PickerColumns;
-        for (int i = 0; i <= ScenarioTypes.Length; i++)
-        {
-            var type = i == 0 ? null : ScenarioTypes[i - 1];
-            string label = type == null ? "ALL GAMES" : GameName(type).ToUpperInvariant();
-            if (!UI.Button(new Rect(r.x + i % PickerColumns * (bw + PickerGap), r.y + 28 + i / PickerColumns * (PickerRow + PickerGap), bw, PickerRow), label, UI.Accent, onlyGame == type, 17)) continue;
-            onlyGame = type;
-            SaveSettings();
-        }
-    }
-
-    /// <summary>"SumoRing" → "Sumo Ring".</summary>
-    static string GameName(Type type) => System.Text.RegularExpressions.Regex.Replace(type.Name, "(?<=[a-z])(?=[A-Z])", " ");
-
-    void DrawSettings(float w)
-    {
-        if (UI.Button(new Rect(w - 220, 30, 190, 56), "SETTINGS", UI.Accent, showSettings, 22)) showSettings = !showSettings;
-        if (!showSettings) return;
-        var r = new Rect(w - 450, 100, 420, 250);
-        UI.Panel(r, UI.Dark);
-        bool changed = Stepper(new Rect(r.x + 24, r.y + 22, r.width - 48, 56), "Mouse speed", $"{Controls.MouseSensitivity * 100f:0}", 2f, 40f, 0.01f, ref Controls.MouseSensitivity);
-        changed |= Stepper(new Rect(r.x + 24, r.y + 96, r.width - 48, 56), "Volume", $"{Sfx.Volume * 10f:0}", 0f, 10f, 0.1f, ref Sfx.Volume);
-        UI.Text(new Rect(r.x + 24, r.y + 170, 200, 56), "Glow effects", 24, UI.Muted, TextAnchor.MiddleLeft, true, 0);
-        if (UI.Button(new Rect(r.xMax - 194, r.y + 170, 170, 56), PostFx.On ? "ON" : "OFF", UI.Accent, PostFx.On, 24)) { PostFx.On = !PostFx.On; changed = true; }
-        if (changed) SaveSettings();
-    }
-
-    /// <summary>A "label  −  value  +" row. min and max are counted in steps.</summary>
-    static bool Stepper(Rect r, string label, string shown, float min, float max, float step, ref float value)
-    {
-        UI.Text(new Rect(r.x, r.y, 200, r.height), label, 24, UI.Muted, TextAnchor.MiddleLeft, true, 0);
-        int before = Mathf.RoundToInt(value / step), n = before;
-        if (UI.Button(new Rect(r.xMax - 170, r.y, 50, r.height), "-", UI.Accent, false, 30)) n--;
-        UI.Text(new Rect(r.xMax - 120, r.y, 70, r.height), shown, 26, Color.white, TextAnchor.MiddleCenter, true, 0);
-        if (UI.Button(new Rect(r.xMax - 50, r.y, 50, r.height), "+", UI.Accent, false, 30)) n++;
-        n = (int)Mathf.Clamp(n, min, max);
-        if (n == before) return false;
-        value = n * step;
-        return true;
-    }
 
     void DrawLobby(float w, float h)
     {
-        DrawBackdrop(w, h);
+        DrawBackdrop(w, h, w / 2);
         if (IsClient || hostAddresses == null) { UI.Text(new Rect(0, h / 2 - 40, w, 80), "Connected — starting" + Dots(), 44); return; }
 
         var card = new Rect(w / 2 - 480, 180, 960, 640);
         UI.Panel(card, UI.Dark);
         UI.Text(new Rect(card.x, card.y + 40, card.width, 80), "WAITING FOR PLAYER 2" + Dots(), 54, Color.white, TextAnchor.MiddleCenter, true, 3);
-        UI.Text(new Rect(card.x, card.y + 130, card.width, 40), $"Have them click Join and enter one of these (port {NetSession.Port}):", 26, UI.Muted, TextAnchor.MiddleCenter, false, 1);
+        UI.Text(new Rect(card.x, card.y + 130, card.width, 40), $"Have them open Online and join one of these (port {NetSession.Port}):", 26, UI.Muted, TextAnchor.MiddleCenter, false, 1);
         float y = card.y + 200;
         foreach (var a in hostAddresses)
         {

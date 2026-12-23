@@ -1,0 +1,331 @@
+using System;
+using UnityEngine;
+
+/// <summary>
+/// The start menu. Left: who you play against, with Online and Settings as pages in the same column.
+/// Right: a picture for every game; pick one, or all of them in rotation. Works with mouse, keyboard or gamepad.
+/// </summary>
+public partial class GameManager
+{
+    enum Page { Main, Online, Settings }
+    Page page;
+
+    string joinAddress;
+    string menuMessage = ""; // why we're back here (connection lost, ...), shown on the Online page
+    static int difficulty = 1;
+    static readonly string[] Difficulties = { "EASY", "MEDIUM", "HARD" };
+
+    readonly float[] pictureTime = new float[ScenarioTypes.Length];
+    float diceTime;
+
+    const float ColumnWidth = 520f, ColumnGap = 100f, Gap = 20f;
+
+    /// <summary>Move around the menus without a mouse. Called from Update.</summary>
+    void MenuKeys()
+    {
+        if (Controls.EscapePressed())
+        {
+            if (UI.Typing) UI.StopTyping();
+            else if (page != Page.Main) Open(Page.Main);
+            return;
+        }
+        if (UI.Typing) return;
+        if (Controls.LocalPressed(-1, Controls.Up)) UI.MoveFocus(0, -1);
+        else if (Controls.LocalPressed(-1, Controls.Down)) UI.MoveFocus(0, 1);
+        else if (Controls.LocalPressed(-1, Controls.Left)) UI.MoveFocus(-1, 0);
+        else if (Controls.LocalPressed(-1, Controls.Right)) UI.MoveFocus(1, 0);
+        else if (Controls.LocalPressed(-1, Controls.Action)) UI.Submit();
+    }
+
+    void Open(Page next)
+    {
+        page = next;
+        menuMessage = "";
+        UI.StopTyping();
+        UI.FocusFirst();
+    }
+
+    void DrawMenu()
+    {
+        var size = UI.Fit(1600f); // narrow windows shrink the menu instead of overlapping
+        float w = size.x, h = size.y, content = Mathf.Min(w - 120f, 1760f);
+        float x = (w - content) / 2f, top = (h - UI.H) / 2f;
+
+        DrawBackdrop(w, h, x + ColumnWidth + ColumnGap / 2f);
+
+        // Title: two lines of the same width.
+        string versus = $"{UI.Colored("1", Make.PlayerColors[0])}v{UI.Colored("1", Make.PlayerColors[1])}";
+        UI.Text(new Rect(x, top + 45, ColumnWidth, 240), versus, 250, Color.white, TextAnchor.MiddleCenter, true, 5);
+        UI.Text(new Rect(x, top + 255, ColumnWidth, 120), "ARENA", 117, Color.white, TextAnchor.MiddleCenter, true, 4);
+        UI.Text(new Rect(x, top + 382, ColumnWidth, 36), $"{UI.Colored(onlyGame != null ? GameName(onlyGame) : "All games", UI.Accent)}  ·  first to {RoundsToWin} wins", 25, Color.white, TextAnchor.MiddleCenter, true, 1);
+
+        var column = new Rect(x, top + 450, ColumnWidth, 560);
+        switch (page)
+        {
+            case Page.Main: DrawMainPage(column); break;
+            case Page.Online: DrawOnlinePage(column); break;
+            case Page.Settings: DrawSettingsPage(column); break;
+        }
+        DrawGames(new Rect(x + ColumnWidth + ColumnGap, top + 70, content - ColumnWidth - ColumnGap, 940));
+    }
+
+    // ------------------------------------------------------------------ left column
+
+    void DrawMainPage(Rect r)
+    {
+        float y = r.y;
+        string p1 = UI.Colored("WASD + Space", Tint(0)), p2 = UI.Colored("Arrows + Enter", Tint(1));
+        if (ModeButton(new Rect(r.x, y, r.width, 110), "2 PLAYERS", $"{p1}{UI.Colored("  vs  ", UI.Muted)}{p2}", 0)) NextRound();
+        y += 126;
+
+        if (ModeButton(new Rect(r.x, y, r.width, 110), "VS BOT", "You against the computer", 1))
+        {
+            Bot.Active = true;
+            Bot.Skill = difficulty / 2f;
+            Bot.Clear();
+            NextRound();
+        }
+        y += 118;
+        float third = (r.width - 16f) / 3f;
+        for (int i = 0; i < Difficulties.Length; i++)
+            if (UI.Button(new Rect(r.x + i * (third + 8f), y, third, 46), Difficulties[i], UI.Accent, difficulty == i, 20))
+            {
+                difficulty = i;
+                SaveSettings();
+            }
+        y += 62;
+
+        if (ModeButton(new Rect(r.x, y, r.width, 110), "ONLINE", "Host or join a friend", 2)) Open(Page.Online);
+
+        float half = (r.width - 16f) / 2f;
+        if (UI.Button(new Rect(r.x, r.yMax - 110, half, 60), "SETTINGS", UI.Accent, false, 24)) Open(Page.Settings);
+        if (UI.Button(new Rect(r.x + half + 16f, r.yMax - 110, half, 60), "QUIT", UI.Danger, false, 24)) Quit();
+        UI.Text(new Rect(r.x, r.yMax - 38, r.width, 30), "Esc brings you back here from a game", 20, UI.Muted, TextAnchor.MiddleCenter, false, 1);
+    }
+
+    void DrawOnlinePage(Rect r)
+    {
+        float y = r.y;
+        if (ModeButton(new Rect(r.x, y, r.width, 110), "HOST", "You pick the game, a friend joins", 2))
+        {
+            menuMessage = "";
+            var net = NetSession.StartHost();
+            if (!net.Status.StartsWith("Hosting")) { ReturnToMenu(net.Status); return; }
+            hostAddresses = NetSession.LocalAddresses();
+            phase = Phase.Lobby;
+        }
+        y += 138;
+
+        UI.Text(new Rect(r.x, y, r.width, 34), "OR JOIN A FRIEND", 22, Color.white, TextAnchor.MiddleLeft, true, 1);
+        y += 42;
+        // Enter joins, unless it's the same key press that opened the field.
+        var e = Event.current;
+        bool join = UI.Typing && e.type == EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter);
+        joinAddress = UI.TextField(new Rect(r.x, y, r.width - 156, 70), joinAddress, "Tailscale IP or PC name");
+        join |= UI.Button(new Rect(r.xMax - 140, y, 140, 70), "JOIN", Make.PlayerColors[1], false, 28);
+        if (join && joinAddress.Trim().Length > 0)
+        {
+            PlayerPrefs.SetString("joinAddress", joinAddress.Trim());
+            menuMessage = "";
+            UI.StopTyping();
+            NetSession.StartClient(joinAddress);
+            phase = Phase.Connecting;
+        }
+        y += 86;
+        if (!string.IsNullOrEmpty(menuMessage)) UI.Text(new Rect(r.x, y, r.width, 140), menuMessage, 22, new Color(1f, 0.62f, 0.56f), TextAnchor.UpperLeft, true, 1);
+        BackButton(r);
+    }
+
+    void DrawSettingsPage(Rect r)
+    {
+        UI.Panel(new Rect(r.x, r.y, r.width, 262), UI.Dark);
+        float x = r.x + 26, y = r.y + 24, width = r.width - 52;
+        bool changed = Stepper(new Rect(x, y, width, 60), "Mouse speed", $"{Controls.MouseSensitivity * 100f:0}", 2f, 40f, 0.01f, ref Controls.MouseSensitivity);
+        y += 77;
+        changed |= Stepper(new Rect(x, y, width, 60), "Volume", $"{Sfx.Volume * 10f:0}", 0f, 10f, 0.1f, ref Sfx.Volume);
+        y += 77;
+        UI.Text(new Rect(x, y, 240, 60), "Glow effects", 26, Color.white, TextAnchor.MiddleLeft, true, 0);
+        if (UI.Button(new Rect(x + width - 210, y, 210, 60), PostFx.On ? "ON" : "OFF", UI.Accent, PostFx.On, 24)) { PostFx.On = !PostFx.On; changed = true; }
+        if (changed) SaveSettings();
+        BackButton(r);
+    }
+
+    void BackButton(Rect r)
+    {
+        if (UI.Button(new Rect(r.x, r.yMax - 110, r.width, 60), "BACK", UI.Accent, false, 24)) Open(Page.Main);
+    }
+
+    /// <summary>A "label  −  value  +" row. min and max are counted in steps.</summary>
+    static bool Stepper(Rect r, string label, string shown, float min, float max, float step, ref float value)
+    {
+        UI.Text(new Rect(r.x, r.y, 240, r.height), label, 26, Color.white, TextAnchor.MiddleLeft, true, 0);
+        float n = Mathf.Round(value / step), before = n;
+        if (UI.Button(new Rect(r.xMax - 210, r.y, 60, r.height), "−", UI.Accent, false, 32)) n--;
+        UI.Text(new Rect(r.xMax - 150, r.y, 90, r.height), shown, 30, Color.white, TextAnchor.MiddleCenter, true, 0);
+        if (UI.Button(new Rect(r.xMax - 60, r.y, 60, r.height), "+", UI.Accent, false, 32)) n++;
+        n = (int)Mathf.Clamp(n, min, max);
+        if (n == before) return false;
+        value = n * step;
+        return true;
+    }
+
+    static void Quit()
+    {
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
+    }
+
+    static Color Tint(int player) => Color.Lerp(Make.PlayerColors[player], Color.white, 0.35f);
+
+    /// <summary>A big button with a picture of who's playing. icon: 0 = two players, 1 = bot, 2 = online.</summary>
+    static bool ModeButton(Rect r, string title, string subtitle, int icon)
+    {
+        bool clicked = UI.Hit(r, out bool hot);
+        if (hot) UI.Panel(new Rect(r.x - 5, r.y - 5, r.width + 10, r.height + 10), UI.Accent);
+        UI.Panel(r, hot ? new Color(0.24f, 0.25f, 0.32f, 1f) : UI.Mid);
+
+        var mid = new Vector2(r.x + 78, r.center.y);
+        float lean = hot ? 4f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 6f)) : 0f; // squaring up
+        float apart = icon == 2 ? 36f : 27f - lean;
+        if (icon == 2)
+            for (int i = 0; i < 3; i++) // the connection
+                UI.Circle(mid + new Vector2((i - 1) * 11f, 0), 3f, UI.Alpha(Color.white, hot ? 0.3f + 0.7f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4f - i * 0.9f)) : 0.6f));
+        Face(mid - new Vector2(apart, 0), icon == 2 ? 19f : 24f, Make.PlayerColors[0], 1f, false);
+        Face(mid + new Vector2(apart, 0), icon == 2 ? 19f : 24f, Make.PlayerColors[1], -1f, icon == 1);
+
+        UI.Text(new Rect(r.x + 156, r.y + 16, r.width - 170, 46), title, 36, Color.white, TextAnchor.MiddleLeft, true, 1);
+        UI.Text(new Rect(r.x + 156, r.y + 63, r.width - 170, 30), subtitle, 19, subtitle.StartsWith("<") ? Color.white : UI.Muted, TextAnchor.MiddleLeft, true, 0);
+        return clicked;
+    }
+
+    static void Face(Vector2 at, float size, Color color, float looks, bool robot)
+    {
+        var ink = new Color(0.06f, 0.06f, 0.1f);
+        if (robot)
+        {
+            UI.Fill(new Rect(at.x - 2, at.y - size - 9, 4, 12), color);
+            UI.Circle(new Vector2(at.x, at.y - size - 10), 4.5f, UI.Accent);
+            UI.Panel(new Rect(at.x - size, at.y - size, size * 2, size * 2), color);
+            UI.Fill(new Rect(at.x - size * 0.68f, at.y - size * 0.45f, size * 1.36f, size * 0.62f), ink);
+        }
+        else UI.Circle(at, size, color);
+        for (int i = -1; i <= 1; i += 2)
+            UI.Circle(at + new Vector2(looks * size * 0.22f + i * size * 0.32f, -size * 0.14f), size * 0.15f, robot ? UI.Accent : ink);
+    }
+
+    // ------------------------------------------------------------------ the games
+
+    /// <summary>"All games" plus a tile per scenario, in however many columns make the pictures biggest. Online, the host's pick counts.</summary>
+    void DrawGames(Rect r)
+    {
+        const float strip = 112f, label = 78f, pad = 8f;
+        int count = ScenarioTypes.Length;
+
+        // With all games in rotation, the picture that's playing moves on to the next game every few seconds.
+        const float turn = 3f;
+        int featured = onlyGame != null ? Array.IndexOf(ScenarioTypes, onlyGame) : (int)(diceTime / turn) % count;
+        bool repaint = Event.current.type == EventType.Repaint;
+        if (repaint && onlyGame == null) diceTime += Time.unscaledDeltaTime;
+
+        if (Tile(new Rect(r.x, r.y, r.width, strip), onlyGame == null, false, out _)) Pick(null);
+        bool all = onlyGame == null;
+        float since = diceTime % turn;
+        for (int i = 0; i < 2; i++)
+        {
+            // Roll for a moment each turn, then rest on a face.
+            int roll = all && since < 0.6f ? (int)(since * 14f) : 99, throwIndex = (int)(diceTime / turn);
+            int face = 1 + (throwIndex * 5 + roll * 7 + i * 3) % 6;
+            float hop = all && since < 0.6f ? 9f * Mathf.Abs(Mathf.Sin(since / 0.6f * Mathf.PI * 2f + i)) : 0f;
+            GameArt.Die(new Rect(r.x + 30 + i * 76, r.y + strip / 2f - 32 - hop, 62, 62), face, Make.PlayerColors[i]);
+        }
+        UI.Text(new Rect(r.x + 206, r.y + 16, r.width - 230, 48), "ALL GAMES", 36, all ? Color.black : Color.white, TextAnchor.MiddleLeft, true, all ? 0 : 1);
+        UI.Text(new Rect(r.x + 206, r.y + 62, r.width - 230, 30), "A new game every round", 20, all ? new Color(0, 0, 0, 0.7f) : UI.Muted, TextAnchor.MiddleLeft, true, 0);
+
+        var grid = new Rect(r.x, r.y + strip + Gap, r.width, r.height - strip - Gap);
+        int columns = 1;
+        float best = 0f;
+        Vector2 cell = Vector2.zero;
+        for (int c = 1; c <= count; c++)
+        {
+            int rows = (count + c - 1) / c;
+            var size = new Vector2((grid.width - Gap * (c - 1)) / c, (grid.height - Gap * (rows - 1)) / rows);
+            float scale = Mathf.Min((size.x - pad * 2f) / GameArt.Width, (size.y - pad - label) / GameArt.Height);
+            if (scale > best) { best = scale; columns = c; cell = size; }
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            var type = ScenarioTypes[i];
+            bool picked = onlyGame == type;
+            var tile = new Rect(grid.x + i % columns * (cell.x + Gap), grid.y + i / columns * (cell.y + Gap), cell.x, cell.y);
+            if (Tile(tile, picked, all && i == featured, out bool hot)) Pick(type);
+            if (!repaint) continue;
+
+            if (hot || i == featured) pictureTime[i] += Time.unscaledDeltaTime;
+            var picture = new Rect(tile.x + pad, tile.y + pad, tile.width - pad * 2f, tile.height - pad - label);
+            GameArt.Draw(type, picture, pictureTime[i]);
+            if (!all && !hot && !picked) UI.Fill(picture, new Color(0.05f, 0.05f, 0.09f, 0.45f)); // not in play
+            UI.Corners(picture, picked ? UI.Accent : TileColor);
+            UI.Text(new Rect(tile.x + 10, tile.yMax - label + 6, tile.width - 20, 38), GameName(type), 27, picked ? Color.black : Color.white, TextAnchor.MiddleCenter, true, picked ? 0 : 1);
+            UI.Text(new Rect(tile.x + 10, tile.yMax - label + 41, tile.width - 20, 26), GameArt.Tagline(type), 18, picked ? new Color(0, 0, 0, 0.7f) : UI.Muted, TextAnchor.MiddleCenter, true, 0);
+        }
+    }
+
+    static readonly Color TileColor = new Color(0.11f, 0.125f, 0.175f, 1f);
+
+    /// <summary>The card behind a game: yellow when picked, outlined when pointed at or (faintly) when it's up next.</summary>
+    static bool Tile(Rect r, bool picked, bool next, out bool hot)
+    {
+        bool clicked = UI.Hit(r, out hot);
+        if (hot || next) UI.Panel(new Rect(r.x - 5, r.y - 5, r.width + 10, r.height + 10), hot ? Color.white : UI.Alpha(UI.Accent, 0.55f));
+        UI.Panel(r, picked ? UI.Accent : TileColor);
+        return clicked;
+    }
+
+    static void Pick(Type game)
+    {
+        onlyGame = game;
+        SaveSettings();
+    }
+
+    /// <summary>"SumoRing" → "Sumo Ring".</summary>
+    static string GameName(Type type) => System.Text.RegularExpressions.Regex.Replace(type.Name, "(?<=[a-z])(?=[A-Z])", " ");
+
+    // ------------------------------------------------------------------ backdrop
+
+    /// <summary>Red corner against blue corner, meeting in a bright slash around x = split.</summary>
+    static void DrawBackdrop(float w, float h, float split)
+    {
+        const float lean = 90f; // the slash runs from split + lean at the top to split - lean at the bottom
+        float t = Time.unscaledTime;
+        Color red = Make.PlayerColors[0], blue = Make.PlayerColors[1];
+
+        UI.Fill(new Rect(0, 0, w, h), new Color(0.045f, 0.085f, 0.17f, 1f));
+        UI.Glow(new Vector2(split + 260, h * 0.5f), h * 0.85f, UI.Alpha(blue, 0.26f + 0.04f * Mathf.Sin(t * 0.9f)));
+
+        // Painted back to front: the glowing edge first, then the red side over its left half.
+        for (int i = 3; i >= 0; i--)
+        {
+            float reach = i == 0 ? 4f : i * 9f;
+            var c = i == 0 ? new Color(1f, 0.95f, 0.88f, 1f) : UI.Alpha(blue, 0.16f);
+            UI.Fill(new Rect(0, 0, split - lean + reach, h), c);
+            UI.Slant(new Rect(split - lean + reach, 0, lean * 2f, h), c);
+        }
+        var redSide = new Color(0.17f, 0.05f, 0.065f, 1f);
+        UI.Fill(new Rect(0, 0, split - lean - 4f, h), redSide);
+        UI.Slant(new Rect(split - lean - 4f, 0, lean * 2f, h), redSide);
+        UI.Glow(new Vector2(split - lean * 2f - 230, h * 0.5f), 400f, UI.Alpha(red, 0.22f + 0.04f * Mathf.Sin(t * 0.9f + 2f)));
+
+        // Sparks fly off the slash.
+        for (int i = 0; i < 28; i++)
+        {
+            float age = (t * (0.16f + 0.14f * (i * 0.3247f % 1f)) + i * 0.7549f) % 1f, along = i * 0.6180339f % 1f, side = i % 2 == 0 ? -1f : 1f;
+            float px = split + lean * (1f - 2f * along) + side * age * (60f + 90f * (i * 0.5698f % 1f)), py = along * h - age * 80f;
+            UI.Circle(new Vector2(px, py), 2f + 2.5f * (1f - age), UI.Alpha(Color.Lerp(Color.white, i % 2 == 0 ? red : blue, 0.3f + age), 0.9f * (1f - age)));
+        }
+        UI.Vignette(new Rect(0, 0, w, h), new Color(0, 0, 0, 0.7f));
+    }
+}

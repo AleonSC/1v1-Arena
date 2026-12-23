@@ -5,6 +5,7 @@ using UnityEngine;
 /// Small immediate-mode UI kit on top of IMGUI: rounded panels, outlined text, buttons, bars.
 /// Call UI.Begin() at the top of OnGUI; everything is then laid out on a virtual 1080-pixel-tall
 /// screen (UI.W x UI.H) and scaled to the real resolution.
+/// Every button can also be reached with the keyboard or a gamepad: see MoveFocus / Submit.
 /// </summary>
 public static class UI
 {
@@ -18,14 +19,23 @@ public static class UI
     public static float W => Screen.width / Scale;
     public const float H = 1080f;
 
-    static Texture2D roundBig, roundSmall, circle, vignette, scope;
-    static GUIStyle panelBig, panelSmall, fieldStyle;
+    static Texture2D roundBig, roundSmall, circle, vignette, scope, glow, slant, triangle;
+    static GUIStyle panelBig, panelSmall, cornerStyle, fieldStyle;
     static readonly Dictionary<int, GUIStyle> textStyles = new Dictionary<int, GUIStyle>();
 
     public static void Begin()
     {
         Init();
         GUI.matrix = Matrix4x4.Scale(new Vector3(Scale, Scale, 1f));
+        TrackFocus();
+    }
+
+    /// <summary>Shrink everything drawn from here on until at least `minWidth` fits across the window. Returns the new screen size.</summary>
+    public static Vector2 Fit(float minWidth)
+    {
+        float s = Mathf.Min(Scale, Screen.width / minWidth);
+        GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
+        return new Vector2(Screen.width / s, Screen.height / s);
     }
 
     static void Init()
@@ -33,18 +43,38 @@ public static class UI
         if (roundBig != null) return;
         roundBig = Rounded(64, 18);
         roundSmall = Rounded(24, 8);
-        circle = Rounded(64, 32);
+        circle = Rounded(256, 128, true);
         vignette = Vignette(128);
         scope = ScopeMask(512);
+        glow = Mask(128, 128, (x, y) => Mathf.SmoothStep(1f, 0f, new Vector2(x - 0.5f, y - 0.5f).magnitude * 2f));
+        slant = Mask(256, 512, (x, y) => (y - x) * 256f * 0.9f + 0.5f); // GUI y runs down, texture y up
+        triangle = Mask(256, 256, (x, y) => (0.5f * (1f - y) - Mathf.Abs(x - 0.5f)) * 256f);
         panelBig = new GUIStyle { border = new RectOffset(20, 20, 20, 20) };
         panelBig.normal.background = roundBig;
         panelSmall = new GUIStyle { border = new RectOffset(10, 10, 10, 10) };
         panelSmall.normal.background = roundSmall;
+        cornerStyle = new GUIStyle { border = new RectOffset(20, 20, 20, 20) };
+        cornerStyle.normal.background = Mask(64, 64, (x, y) =>
+        {
+            float px = x * 64f, py = y * 64f;
+            return Vector2.Distance(new Vector2(px, py), new Vector2(Mathf.Clamp(px, 18f, 46f), Mathf.Clamp(py, 18f, 46f))) - 17.5f;
+        });
     }
 
-    static Texture2D Rounded(int size, int radius)
+    /// <summary>White texture whose alpha is `alpha(x, y)`, with x and y in 0..1 from the bottom left.</summary>
+    static Texture2D Mask(int width, int height, System.Func<float, float, float> alpha)
     {
-        var t = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+        var t = new Texture2D(width, height, TextureFormat.RGBA32, true) { filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp };
+        for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+                t.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(alpha((x + 0.5f) / width, (y + 0.5f) / height))));
+        t.Apply();
+        return t;
+    }
+
+    static Texture2D Rounded(int size, int radius, bool mips = false)
+    {
+        var t = new Texture2D(size, size, TextureFormat.RGBA32, mips) { filterMode = mips ? FilterMode.Trilinear : FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
         for (int y = 0; y < size; y++)
             for (int x = 0; x < size; x++)
             {
@@ -97,6 +127,21 @@ public static class UI
     public static void Circle(Rect r, Color c) => Tex(r, circle, c);
     public static void Circle(Vector2 centre, float radius, Color c) => Circle(new Rect(centre.x - radius, centre.y - radius, radius * 2, radius * 2), c);
     public static void Vignette(Rect r, Color c) => Tex(r, vignette, c);
+    /// <summary>Soft round light, brightest in the middle.</summary>
+    public static void Glow(Vector2 centre, float radius, Color c) => Tex(new Rect(centre.x - radius, centre.y - radius, radius * 2, radius * 2), glow, c);
+    /// <summary>The top-left half of a rect, cut from its top-right to its bottom-left corner.</summary>
+    public static void Slant(Rect r, Color c) => Tex(r, slant, c);
+    /// <summary>Upward-pointing triangle filling a rect.</summary>
+    public static void Triangle(Rect r, Color c) => Tex(r, triangle, c);
+
+    /// <summary>Paint over a rect's corners so whatever was drawn in it looks rounded like a Panel.</summary>
+    public static void Corners(Rect r, Color c)
+    {
+        if (Event.current.type != EventType.Repaint) return;
+        var old = GUI.color; GUI.color = c;
+        cornerStyle.Draw(r, false, false, false, false);
+        GUI.color = old;
+    }
 
     /// <summary>Looking through a rifle scope: black around a round view, with fine crosshairs and range ticks.</summary>
     public static void Scope(Rect view)
@@ -193,19 +238,113 @@ public static class UI
         return st;
     }
 
-    public static bool Button(Rect r, string label, Color accent, bool selected = false, int size = 28)
+    // ---------------------------------------------------------------- buttons & focus
+
+    const string FieldName = "field";
+    static readonly List<Rect> spots = new List<Rect>(); // everything that can be focused, in drawing order
+    static Rect focus;
+    static Vector2 lastMouse;
+    static bool byKeys;       // the last input was keys or a gamepad, so show the focus instead of the mouse hover
+    static bool focusFirst, submit, stopTyping;
+    static int typedFrame = -10;
+
+    /// <summary>The player is typing in a text field, so keys aren't menu input.</summary>
+    public static bool Typing => Time.frameCount - typedFrame <= 1;
+    public static void StopTyping() => stopTyping = true;
+
+    /// <summary>A new page opened: focus its first button.</summary>
+    public static void FocusFirst() => focusFirst = true;
+
+    /// <summary>Move the focus to the nearest button that way (x = right, y = down). Call from Update.</summary>
+    public static void MoveFocus(int x, int y)
     {
-        bool hover = r.Contains(Event.current.mousePosition);
-        var bg = selected ? accent : hover ? Color.Lerp(Mid, accent, 0.45f) : Mid;
-        if (hover || selected) Panel(new Rect(r.x - 3, r.y - 3, r.width + 6, r.height + 6), new Color(accent.r, accent.g, accent.b, 0.35f));
-        Panel(r, bg);
-        Text(r, label, size, selected ? Color.black : Color.white, TextAnchor.MiddleCenter, true, selected ? 0 : 1);
-        bool clicked = GUI.Button(r, GUIContent.none, GUIStyle.none);
+        if (!ShowFocus()) return;
+        var best = focus;
+        float bestCost = float.MaxValue;
+        foreach (var s in spots)
+        {
+            float ahead = x > 0 ? s.xMin - focus.xMax : x < 0 ? focus.xMin - s.xMax : y > 0 ? s.yMin - focus.yMax : focus.yMin - s.yMax;
+            if (s == focus || ahead < -1f) continue;
+            float aside = x != 0 ? Mathf.Max(s.yMin - focus.yMax, focus.yMin - s.yMax) : Mathf.Max(s.xMin - focus.xMax, focus.xMin - s.xMax);
+            float offCentre = x != 0 ? Mathf.Abs(s.center.y - focus.center.y) : Mathf.Abs(s.center.x - focus.center.x);
+            float cost = ahead + Mathf.Max(0f, aside) * 4f + offCentre * 0.2f;
+            if (cost < bestCost) { bestCost = cost; best = s; }
+        }
+        if (best == focus) return;
+        focus = best;
+        Sfx.Play(Sound.Click, 0.4f, 1.3f);
+    }
+
+    /// <summary>Press the focused button. Call from Update; the button reports the click in the next OnGUI.</summary>
+    public static void Submit()
+    {
+        if (ShowFocus()) submit = true;
+    }
+
+    /// <summary>The first key press after using the mouse only shows where the focus is. False if that's all it did.</summary>
+    static bool ShowFocus()
+    {
+        bool lost = !spots.Contains(focus);
+        if (byKeys && !lost) return true;
+        byKeys = true;
+        if (lost && spots.Count > 0) focus = spots[0];
+        return false;
+    }
+
+    static void TrackFocus()
+    {
+        if (stopTyping || Event.current.type == EventType.MouseDown) GUIUtility.keyboardControl = 0; // clicking elsewhere leaves a text field
+        stopTyping = false;
+        if (Event.current.type != EventType.Repaint) return;
+        spots.Clear();
+        submit = false;
+        var mouse = Event.current.mousePosition;
+        if ((mouse - lastMouse).sqrMagnitude > 4f) byKeys = false;
+        lastMouse = mouse;
+    }
+
+    /// <summary>Is the mouse or the keyboard focus on this rect? Also makes it reachable by keys.</summary>
+    static bool Hot(Rect r)
+    {
+        bool over = r.Contains(Event.current.mousePosition);
+        if (Event.current.type == EventType.Repaint)
+        {
+            spots.Add(r);
+            if (focusFirst || (over && !byKeys)) focus = r;
+            focusFirst = false;
+        }
+        return byKeys ? focus == r : over;
+    }
+
+    // Layout is the first event of every frame, so the page can change before anything is drawn.
+    static bool Submitted(Rect r)
+    {
+        if (!submit || Event.current.type != EventType.Layout || focus != r) return false;
+        submit = false;
+        return true;
+    }
+
+    /// <summary>An invisible button to draw your own look for. hot: the mouse or focus is on it.</summary>
+    public static bool Hit(Rect r, out bool hot)
+    {
+        hot = Hot(r);
+        bool clicked = GUI.Button(r, GUIContent.none, GUIStyle.none) || Submitted(r);
         if (clicked) Sfx.Play(Sound.Click);
         return clicked;
     }
 
-    public static string TextField(Rect r, string value, int maxLength = 100)
+    public static bool Button(Rect r, string label, Color accent, bool selected = false, int size = 28)
+    {
+        bool clicked = Hit(r, out bool hover);
+        var bg = selected ? accent : hover ? Color.Lerp(Mid, accent, 0.45f) : Mid;
+        if (hover || selected) Panel(new Rect(r.x - 3, r.y - 3, r.width + 6, r.height + 6), new Color(accent.r, accent.g, accent.b, 0.35f));
+        Panel(r, bg);
+        Text(r, label, size, selected ? Color.black : Color.white, TextAnchor.MiddleCenter, true, selected ? 0 : 1);
+        return clicked;
+    }
+
+    /// <summary>`hint` shows while the field is empty.</summary>
+    public static string TextField(Rect r, string value, string hint = "", int maxLength = 100)
     {
         if (fieldStyle == null)
         {
@@ -216,8 +355,14 @@ public static class UI
                 s.textColor = Color.white;
             }
         }
+        if (Hot(r) || Typing) Panel(new Rect(r.x - 3, r.y - 3, r.width + 6, r.height + 6), Alpha(Accent, Typing ? 0.9f : 0.35f));
         Panel(r, new Color(0.03f, 0.04f, 0.06f, 0.95f));
-        return GUI.TextField(r, value, maxLength, fieldStyle);
+        if (value.Length == 0 && !Typing) Text(new Rect(r.x + 18, r.y, r.width - 36, r.height), hint, 24, Alpha(Muted, 0.6f), TextAnchor.MiddleLeft, false, 0);
+        GUI.SetNextControlName(FieldName);
+        value = GUI.TextField(r, value, maxLength, fieldStyle);
+        if (Submitted(r)) GUI.FocusControl(FieldName);
+        if (Event.current.type == EventType.Repaint && GUI.GetNameOfFocusedControl() == FieldName) typedFrame = Time.frameCount;
+        return value;
     }
 
     /// <summary>Rounded progress bar; `t` in 0..1.</summary>
