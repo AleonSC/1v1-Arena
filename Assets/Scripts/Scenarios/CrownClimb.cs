@@ -2,48 +2,107 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 2D side-view platformer: a narrow stone tower on a sunny hillside. Both players climb the same
-/// zig-zag of one-way platforms, so they're always within reach of each other. Bubble your rival to
-/// yank them back, stomp on them, kick off the walls, ride the springs. Hold the crown for a moment
-/// to win; on time-out, whoever is higher wins.
+/// 2D side-view platformer: a race up a tall, narrow tower with lava rising underneath. Both players climb
+/// the same zig-zag of one-way platforms, so they're always within reach of each other. Three parts:
+///   Meadow - gentle warm-up inside the stone shaft.
+///   Works  - pop-up spikes and swinging maces.
+///   Sky    - the walls end: gusts and lightning, small and crumbling ledges, nothing to stop you falling off.
+/// Bubble your rival to yank them back, stomp on them, kick off the walls, ride the springs. Hold the crown
+/// for a moment to win, or be the last one out of the lava; on time-out, whoever is higher wins.
+/// The camera scrolls, and only the scenery near it is switched on (see Band).
 /// </summary>
 public class CrownClimb : Scenario
 {
     public override string Title => "Crown Climb";
-    public override string Instructions => "Climb the tower and hold the crown for a second. Bubble your rival to yank them back toward you, or stomp on their head! Hold jump to go higher, and kick off the walls. At time-out, highest wins.";
+    public override string Instructions => "Climb to the crown and hold it for a second. The lava is rising: touch it and you're out! Bubble your rival to yank them down, or stomp on them. Dodge the traps, and don't get blown off the top.";
     public override string ControlsHint => "P1: A/D move, Space jump, Click bubble pull      P2: Left/Right move, Up jump, Enter bubble pull";
-    public override float TimeLimit => 45f;
+    public override float TimeLimit => 120f;
 
     // Draw order (higher = in front).
-    public const int OrderSky = -100, OrderFar = -90, OrderCloud = -85, OrderHills = -80, OrderLevel = 0, OrderCrown = 7, OrderPlayer = 10, OrderFx = 20;
+    public const int OrderSky = -100, OrderFar = -90, OrderCloud = -85, OrderHills = -80, OrderLevel = 0, OrderCrown = 7, OrderPlayer = 10, OrderLava = 24, OrderFx = 30;
 
     static readonly Color Dirt = new Color(0.55f, 0.37f, 0.23f), DirtDark = new Color(0.4f, 0.26f, 0.16f);
     static readonly Color Grass = new Color(0.42f, 0.78f, 0.32f), GrassDark = new Color(0.3f, 0.6f, 0.24f);
     static readonly Color Gold = new Color(1f, 0.8f, 0.18f);
     public static readonly Color DustColor = new Color(0.86f, 0.78f, 0.62f, 0.9f);
 
-    public const float CrownY = 18.6f;
     public const float TowerHalf = 6.5f; // inner half-width of the tower: keeps both players close
-    readonly PlatformerPlayer[] players = new PlatformerPlayer[2];
-    const float TowerTop = 20.6f;
+    const float RowGap = 3f;
+    const int MeadowRows = 6, WorksRows = 12, SkyRows = 14;
+    const float WorksY = MeadowRows * RowGap + 1.5f;
+    /// <summary>The walls (and wall kicks) end here. Above it: open sky and the storm.</summary>
+    public const float WallTop = (MeadowRows + WorksRows) * RowGap + 1.6f;
+    const float SummitY = (MeadowRows + WorksRows + SkyRows) * RowGap + 2.5f;
+    public const float CrownY = SummitY + 1.1f;
     const float HoldTime = 1.1f, GrabRange = 1.1f;
+    const float MinZoom = 10.2f, MaxZoom = 16f, ViewBottom = -1.2f;
+
+    readonly PlatformerPlayer[] players = new PlatformerPlayer[2];
     readonly List<Ledge> platforms = new List<Ledge>();
+    readonly List<Hazard> hazards = new List<Hazard>();
     readonly float[] hold = new float[2]; // 0..1 progress toward claiming the crown
-    readonly List<Transform> banners = new List<Transform>();
+    readonly List<Transform> banners = new List<Transform>(), flames = new List<Transform>(), bands = new List<Transform>();
     PhysicsMaterial2D slippery;
-    Transform crown, holdBack;
+    Transform crown, holdBack, far;
     SpriteRenderer holdFill;
     SpriteRenderer crownHalo;
     Camera cam;
-    float sparkleTimer, holdTick;
+    Lava lava;
+    Storm storm;
+    float sparkleTimer, holdTick, introTime, camY, zoom = MinZoom;
+
+    // ---------------------------------------------------------------- scenery
+
+    /// <summary>
+    /// Parent for scenery at height `y`. Each band is switched off while it's out of view, so a tall
+    /// tower costs no more to draw (or send to the online joiner) than a short one.
+    /// </summary>
+    Transform Band(float y)
+    {
+        int i = Mathf.Max(0, Mathf.FloorToInt((y - BandBase) / BandHeight));
+        while (bands.Count <= i)
+        {
+            var t = new GameObject("Band " + bands.Count).transform;
+            t.SetParent(transform, false);
+            bands.Add(t);
+        }
+        return bands[i];
+    }
+    const float BandHeight = 5f, BandBase = -5f;
+
+    static void Show(GameObject go, bool on) { if (go.activeSelf != on) go.SetActive(on); }
+
+    void HideOffscreen()
+    {
+        float lo = camY - zoom - 1.5f, hi = camY + zoom + 1.5f;
+        for (int i = 0; i < bands.Count; i++)
+        {
+            float y = BandBase + i * BandHeight;
+            Show(bands[i].gameObject, y < hi && y + BandHeight > lo);
+        }
+        foreach (var l in platforms) Show(l.View.gameObject, l.Top > lo && l.Top < hi + 1f);
+        foreach (var h in hazards) if (h is Mace) Show(h.gameObject, h.transform.localPosition.y > lo && h.transform.localPosition.y - Mace.Chain < hi);
+    }
+
+    static readonly float[] SkyStops = { -2f, 20f, WallTop - 10f, WallTop + 12f, CrownY };
+    static readonly Color[] SkyColors =
+    {
+        new Color(1f, 0.88f, 0.68f), new Color(0.36f, 0.6f, 0.96f), new Color(0.3f, 0.4f, 0.74f), new Color(0.2f, 0.19f, 0.42f), new Color(0.09f, 0.08f, 0.22f),
+    };
+
+    /// <summary>Warm horizon, blue noon, then a dark storm at the top.</summary>
+    static Color SkyAt(float y)
+    {
+        for (int i = 1; i < SkyStops.Length; i++)
+            if (y < SkyStops[i]) return Color.Lerp(SkyColors[i - 1], SkyColors[i], Mathf.InverseLerp(SkyStops[i - 1], SkyStops[i], y));
+        return SkyColors[SkyColors.Length - 1];
+    }
 
     public override void BuildWorld()
     {
         Make.Atmosphere(Color.white, Color.white, Color.white, Color.white, 0f);
         cam = Make.Cam(transform, "Camera", new Color(0.42f, 0.66f, 0.97f));
         cam.orthographic = true;
-        cam.orthographicSize = 12.2f; // room for the crown below the scoreboard
-        cam.transform.localPosition = new Vector3(0, 11, -10);
         cam.GetComponent<PostFx>().Set(0.12f, 0.92f, 0.28f, 1.12f, 0.2f);
         cam.gameObject.AddComponent<CameraShake>().Magnitude = 0.3f;
 
@@ -53,32 +112,19 @@ public class CrownClimb : Scenario
         slippery = new PhysicsMaterial2D("Slippery") { friction = 0f, bounciness = 0f };
 
         // Ground: dirt with a grassy top.
-        Solid(new Vector2(0, -0.5f), new Vector2(50, 1));
-        Make.Sprite2D(transform, new Vector2(0, -1.6f), new Vector2(50, 3.2f), Dirt, OrderLevel);
-        Make.Sprite2D(transform, new Vector2(0, -0.12f), new Vector2(50, 0.3f), Grass, OrderLevel + 1);
+        Solid(new Vector2(0, -0.5f), new Vector2(60, 1));
+        Make.Sprite2D(Band(0), new Vector2(0, -1.6f), new Vector2(60, 3.2f), Dirt, OrderLevel);
+        Make.Sprite2D(Band(0), new Vector2(0, -0.12f), new Vector2(60, 0.3f), Grass, OrderLevel + 1);
         for (int i = 0; i < 40; i++)
         {
             float x = Random.Range(-24f, 24f), s = Random.Range(0.25f, 0.45f);
             if (Mathf.Abs(Mathf.Abs(x) - TowerHalf) < 0.8f) continue; // not inside the walls
-            Make.Sprite2D(transform, new Vector2(x, s * 0.5f), new Vector2(s * 0.7f, s), GrassDark, OrderLevel + 2, Make.Triangle, "Tuft");
+            Make.Sprite2D(Band(0), new Vector2(x, s * 0.5f), new Vector2(s * 0.7f, s), GrassDark, OrderLevel + 2, Make.Triangle, "Tuft");
         }
 
         BuildTower();
 
-        // Zig-zag: a wide main ledge alternating sides, plus a small side step on the other side.
-        // Every route goes through the middle, so players keep running into each other. Two of the
-        // main ledges slide, and the side steps crumble shortly after someone lands on them.
-        float flip = Random.value < 0.5f ? 1f : -1f;
-        for (int row = 1; row <= 5; row++)
-        {
-            float y = row * 3f, side = (row % 2 == 0 ? 1f : -1f) * flip;
-            bool slides = row == 2 || row == 4;
-            var main = Platform(new Vector2(side * (slides ? 2f : Random.Range(1.4f, 2.4f)), y), slides ? 4.4f : Random.Range(4.6f, 5.4f), Look.Grass);
-            if (slides) main.Slide(1.6f, row == 2 ? 0.9f : 1.25f);
-            if (row < 5) Platform(new Vector2(-side * 4.9f, y + Random.Range(-0.4f, 0.4f)), 2.4f, Look.Crumbling);
-        }
-        Platform(new Vector2(0, 17.5f), 5f, Look.Summit);
-
+        BuildRows();
         for (int s = -1; s <= 1; s += 2) SpringPad(new Vector2(s * 5.4f, 0f));
 
         BuildCrown();
@@ -99,57 +145,153 @@ public class CrownClimb : Scenario
             players[p] = go.AddComponent<PlatformerPlayer>();
             players[p].Init(this, p, cam);
         }
-        for (int p = 0; p < 2; p++) { players[p].Rival = players[1 - p]; players[p].Ledges = platforms; }
+
+        lava = new GameObject("Lava").AddComponent<Lava>();
+        lava.transform.SetParent(transform, false);
+        lava.Init();
+        storm = new GameObject("Storm").AddComponent<Storm>();
+        storm.transform.SetParent(transform, false);
+        storm.Init(players, cam);
+        for (int p = 0; p < 2; p++) { players[p].Rival = players[1 - p]; players[p].Ledges = platforms; players[p].Weather = storm; }
+
+        MoveCamera();
     }
 
-    /// <summary>Stone shaft: both players climb the same route inside it.</summary>
+    enum Trick { None, Slide, Crumble, Spikes, Mace }
+
+    static Trick[] Shuffled(params Trick[] tricks)
+    {
+        for (int i = tricks.Length - 1; i > 0; i--)
+        {
+            int j = Random.Range(0, i + 1);
+            var t = tricks[i]; tricks[i] = tricks[j]; tricks[j] = t;
+        }
+        return tricks;
+    }
+
+    /// <summary>
+    /// Zig-zag: a wide main ledge alternating sides, plus a small crumbling side step on the other side. Every
+    /// route goes through the middle, so players keep running into each other. Which ledges are trapped changes
+    /// every round. The Works and the Sky have springs on some side steps: shortcuts, if you can land on them.
+    /// </summary>
+    void BuildRows()
+    {
+        float flip = Random.value < 0.5f ? 1f : -1f;
+        const Trick none = Trick.None, slide = Trick.Slide, weak = Trick.Crumble, spikes = Trick.Spikes, ball = Trick.Mace;
+        var tricks = new List<Trick> { none, slide, none, slide, none, slide };
+        tricks.AddRange(Shuffled(spikes, spikes, spikes, spikes, ball, ball, ball, ball, slide, slide, slide, none));
+        tricks.AddRange(Shuffled(slide, slide, slide, slide, slide, weak, weak, weak, weak, none, none, none, none, none));
+        const int rows = MeadowRows + WorksRows + SkyRows;
+        var springs = new List<int>(); // two per part, never so high that one throws you past the next part
+        foreach (int first in new[] { MeadowRows + 1, MeadowRows + 6, MeadowRows + WorksRows + 1, MeadowRows + WorksRows + 7 }) springs.Add(first + Random.Range(0, 4));
+        for (int row = 1; row <= rows; row++)
+        {
+            bool inSky = row > MeadowRows + WorksRows, inWorks = !inSky && row > MeadowRows;
+            var trick = tricks[row - 1];
+            float y = row * RowGap, side = (row % 2 == 0 ? 1f : -1f) * flip;
+            bool slides = trick == Trick.Slide;
+            float width = inSky ? Random.Range(3.3f, 3.9f) : slides ? 4.4f : Random.Range(4.6f, 5.4f);
+            float x = side * (inSky ? Random.Range(1.3f, 1.9f) : slides ? 2f : Random.Range(1.4f, 2.4f));
+            var look = trick == Trick.Crumble ? Look.Crumbling : inSky ? Look.Marble : inWorks ? Look.Iron : Look.Grass;
+            var main = Platform(new Vector2(x, y), width, look);
+            if (slides) main.Slide(inSky ? 2.4f : inWorks ? 2f : 1.6f, inSky ? Random.Range(1.1f, 1.4f) : inWorks ? 1.25f : 0.8f + row * 0.1f);
+            if (trick == Trick.Spikes) hazards.Add(main.AddSpikes(-side * Random.Range(0.2f, 1f), 2.2f)); // in the way of the short route
+            if (trick == Trick.Mace)
+            {
+                var mace = new GameObject("Mace").AddComponent<Mace>();
+                mace.transform.SetParent(transform, false);
+                mace.transform.localPosition = new Vector2(x * 0.6f, y + 0.95f + Mace.Chain); // just clears the ledge
+                mace.Init();
+                hazards.Add(mace);
+            }
+
+            if (row == rows) continue;
+            bool spring = springs.Contains(row);
+            var step = new Vector2(-side * 4.9f, y + Random.Range(-0.4f, 0.4f));
+            Platform(step, inSky ? 2f : 2.4f, spring ? (inSky ? Look.Marble : Look.Iron) : Look.Crumbling);
+            if (spring) SpringPad(step + Vector2.up * 0.2f);
+        }
+        Platform(new Vector2(0, SummitY), 5f, Look.Summit);
+    }
+
+    /// <summary>Stone shaft: both players climb the same route inside it. Above it, only a slim ruined spire.</summary>
     void BuildTower()
     {
-        Color stone = new Color(0.5f, 0.5f, 0.57f), mortar = new Color(0.36f, 0.36f, 0.43f);
-        const float top = TowerTop, bottom = -1f;
+        const float bottom = BandBase + 4f;
+        Color meadowStone = new Color(0.5f, 0.5f, 0.57f), worksStone = new Color(0.4f, 0.34f, 0.38f);
+        Color StoneAt(float y) => Color.Lerp(meadowStone, worksStone, Mathf.InverseLerp(WorksY - 2f, WorksY + 2f, y));
         for (int side = -1; side <= 1; side += 2)
         {
-            float x = side * (TowerHalf + 0.6f), mid = (top + bottom) / 2f;
-            Solid(new Vector2(x, 15f), new Vector2(1.2f, 34f)); // taller than it looks, so nobody hops out
-            Make.Sprite2D(transform, new Vector2(x, mid), new Vector2(1.2f, top - bottom), stone, OrderLevel + 3, null, "Wall");
+            float x = side * (TowerHalf + 0.6f);
+            Solid(new Vector2(x, (WallTop - 2f) / 2f), new Vector2(1.2f, WallTop + 2f));
             int course = 0;
-            for (float y = bottom; y < top - 0.3f; y += 0.9f, course++)
+            for (float y = bottom; y < WallTop - 0.05f; y += 0.9f, course++)
             {
-                Make.Sprite2D(transform, new Vector2(x, y), new Vector2(1.2f, 0.07f), mortar, OrderLevel + 5, null, "Mortar");
-                Make.Sprite2D(transform, new Vector2(x + (course % 2 == 0 ? -0.2f : 0.25f), y + 0.45f), new Vector2(0.07f, 0.9f), mortar, OrderLevel + 5, null, "Joint");
+                var stone = StoneAt(y);
+                var mortar = Make.Shade(stone, 0.72f);
+                float h = Mathf.Min(0.9f, WallTop - y);
+                var band = Band(y);
+                Make.Sprite2D(band, new Vector2(x, y + h / 2f), new Vector2(1.2f, h + 0.02f), stone, OrderLevel + 3, null, "Wall");
+                Make.Sprite2D(band, new Vector2(x, y), new Vector2(1.2f, 0.07f), mortar, OrderLevel + 5, null, "Mortar");
+                Make.Sprite2D(band, new Vector2(x + (course % 2 == 0 ? -0.2f : 0.25f), y + h / 2f), new Vector2(0.07f, h), mortar, OrderLevel + 5, null, "Joint");
                 if (Random.value < 0.3f)
-                    Make.Sprite2D(transform, new Vector2(x + Random.Range(-0.3f, 0.3f), y + 0.45f), new Vector2(0.45f, 0.75f), Make.Vary(stone, 0.12f), OrderLevel + 4, null, "Brick");
+                    Make.Sprite2D(band, new Vector2(x + Random.Range(-0.3f, 0.3f), y + h / 2f), new Vector2(0.45f, h * 0.83f), Make.Vary(stone, 0.12f), OrderLevel + 4, null, "Brick");
+                Make.Sprite2D(band, new Vector2(x - side * 0.54f, y + h / 2f), new Vector2(0.12f, h + 0.02f), Color.Lerp(stone, Color.white, 0.3f), OrderLevel + 6, null, "Edge");
             }
-            Make.Sprite2D(transform, new Vector2(x - side * 0.54f, mid), new Vector2(0.12f, top - bottom), Color.Lerp(stone, Color.white, 0.3f), OrderLevel + 6, null, "Edge");
-            for (int i = -1; i <= 1; i++) // battlements
-                Make.Sprite2D(transform, new Vector2(x + i * 0.62f, top + 0.3f), new Vector2(0.4f, 0.7f), stone, OrderLevel + 3, null, "Merlon");
-            Make.Sprite2D(transform, new Vector2(x, top), new Vector2(1.7f, 0.3f), Make.Shade(stone, 0.85f), OrderLevel + 4, null, "Parapet");
-            for (float y = 1.5f; y < 18f; y += Random.Range(2.2f, 4f)) // ivy
+            for (int i = -1; i <= 1; i++) // battlements, one broken off
+                if (i != side) Make.Sprite2D(Band(WallTop), new Vector2(x + i * 0.4f, WallTop + 0.25f), new Vector2(0.34f, 0.5f), worksStone, OrderLevel - 1, null, "Merlon");
+            Make.Sprite2D(Band(WallTop), new Vector2(x, WallTop - 0.12f), new Vector2(1.5f, 0.26f), Make.Shade(worksStone, 1.3f), OrderLevel + 6, null, "Parapet");
+            for (float y = 1.5f; y < WorksY; y += Random.Range(2.2f, 4f)) // ivy
                 for (int leaf = 0; leaf < 5; leaf++)
-                    Make.Sprite2D(transform, new Vector2(x - side * Random.Range(0.35f, 0.62f), y + leaf * 0.28f), Vector2.one * Random.Range(0.22f, 0.4f), Make.Vary(GrassDark, 0.2f), OrderLevel + 7, Make.Circle, "Ivy");
+                    Make.Sprite2D(Band(y), new Vector2(x - side * Random.Range(0.35f, 0.62f), y + leaf * 0.28f), Vector2.one * Random.Range(0.22f, 0.4f), Make.Vary(GrassDark, 0.2f), OrderLevel + 7, Make.Circle, "Ivy");
+            for (float y = WorksY + 2f; y < WallTop - 1f; y += 5.5f) Torch(new Vector2(side * (TowerHalf - 0.25f), y));
         }
 
-        // Shaded back wall with arched windows, so the tower reads as one space.
-        Make.Sprite2D(transform, new Vector2(0, (top + bottom) / 2f), new Vector2(TowerHalf * 2f, top - bottom), new Color(0.27f, 0.29f, 0.42f, 0.5f), OrderHills + 1, null, "BackWall");
-        for (int i = 0; i < 40; i++)
-            Make.Sprite2D(transform, new Vector2(Random.Range(-TowerHalf + 0.6f, TowerHalf - 0.6f), Random.Range(0.4f, 20f)), new Vector2(Random.Range(0.7f, 1.1f), 0.42f), new Color(0.2f, 0.22f, 0.34f, 0.22f), OrderHills + 2, null, "BackBrick");
-        for (int i = 0; i < 4; i++)
+        // Shaded back wall with arched windows, so the tower reads as one space. Over the walls it narrows to a spire.
+        for (float y = BandBase; y < SummitY - 0.3f; y += BandHeight) // one piece per band
         {
-            var at = new Vector2((i % 2 == 0 ? -1f : 1f) * 3.4f, 4.6f + i * 3.6f);
-            var glass = new Color(1f, 0.9f, 0.66f, 0.6f);
-            Make.Sprite2D(transform, at, new Vector2(1.2f, 1.5f), glass, OrderHills + 3, null, "Window");
-            Make.Sprite2D(transform, at + Vector2.up * 0.75f, new Vector2(1.2f, 1.2f), glass, OrderHills + 3, Make.Circle, "WindowArch");
-            Make.Sprite2D(transform, at + Vector2.up * 0.3f, new Vector2(0.1f, 2f), new Color(0.24f, 0.25f, 0.36f), OrderHills + 4, null, "WindowBar");
+            float from = y, to = Mathf.Min(y + BandHeight, SummitY - 0.3f);
+            if (from < WallTop) Back(from, Mathf.Min(to, WallTop), TowerHalf * 2f, Color.Lerp(new Color(0.27f, 0.29f, 0.42f, 0.5f), new Color(0.2f, 0.13f, 0.18f, 0.72f), Mathf.InverseLerp(WorksY - 6f, WorksY + 4f, y)));
+            if (to > WallTop) Back(Mathf.Max(from, WallTop), to, 3.6f, new Color(0.3f, 0.28f, 0.42f, 0.8f));
+        }
+        for (int i = 0; i < 150; i++)
+        {
+            float y = Random.Range(0.4f, SummitY - 1f), half = y < WallTop ? TowerHalf - 0.6f : 1.2f;
+            if (y > WallTop && i % 2 == 0) continue;
+            Make.Sprite2D(Band(y), new Vector2(Random.Range(-half, half), y), new Vector2(Random.Range(0.7f, 1.1f), 0.42f), new Color(0.12f, 0.12f, 0.2f, 0.25f), OrderHills + 2, null, "BackBrick");
+        }
+        int n = 0;
+        for (float y = 4.6f; y < SummitY - 3f; y += 3.6f, n++)
+        {
+            if (Mathf.Abs(y - WallTop) < 2f) continue;
+            bool lit = y > WorksY; // firelight inside
+            var at = new Vector2(y > WallTop ? 0f : (n % 2 == 0 ? -1f : 1f) * 3.4f, y);
+            var glass = lit ? new Color(1f, 0.55f, 0.25f, 0.55f) : new Color(1f, 0.9f, 0.66f, 0.6f);
+            Make.Sprite2D(Band(y), at, new Vector2(1.2f, 1.5f), glass, OrderHills + 3, null, "Window");
+            Make.Sprite2D(Band(y), at + Vector2.up * 0.75f, new Vector2(1.2f, 1.2f), glass, OrderHills + 3, Make.Circle, "WindowArch");
+            Make.Sprite2D(Band(y), at + Vector2.up * 0.3f, new Vector2(0.1f, 2f), new Color(0.24f, 0.25f, 0.36f), OrderHills + 4, null, "WindowBar");
         }
 
         // Player banners flutter from the battlements.
         for (int p = 0; p < 2; p++)
         {
             float x = (p == 0 ? -1f : 1f) * (TowerHalf + 0.6f);
-            Make.Sprite2D(transform, new Vector2(x, top + 1.1f), new Vector2(0.1f, 1.8f), new Color(0.35f, 0.25f, 0.2f), OrderLevel + 2, null, "Pole");
+            Make.Sprite2D(Band(WallTop), new Vector2(x, WallTop + 0.9f), new Vector2(0.1f, 1.8f), new Color(0.35f, 0.25f, 0.2f), OrderLevel - 1, null, "Pole");
             for (int i = 0; i < 5; i++)
-                banners.Add(Make.Sprite2D(transform, new Vector2(x + 0.2f + i * 0.3f, top + 1.5f), new Vector2(0.32f, 0.85f - i * 0.1f), Make.Shade(Make.PlayerColors[p], 1f - i * 0.05f), OrderLevel + 2, null, "Banner").transform);
+                banners.Add(Make.Sprite2D(Band(WallTop), new Vector2(x + 0.2f + i * 0.3f, WallTop + 1.4f), new Vector2(0.32f, 0.85f - i * 0.1f), Make.Shade(Make.PlayerColors[p], 1f - i * 0.05f), OrderLevel - 1, null, "Banner").transform);
         }
+    }
+
+    void Back(float from, float to, float width, Color color) =>
+        Make.Sprite2D(Band(from), new Vector2(0, (from + to) / 2f), new Vector2(width, to - from), color, OrderHills + 1, null, "BackWall");
+
+    void Torch(Vector2 at)
+    {
+        var band = Band(at.y);
+        Make.Sprite2D(band, at + Vector2.up * 0.3f, new Vector2(2.7f, 2.7f), new Color(1f, 0.55f, 0.2f, 0.16f), OrderHills + 5, Make.Circle, "TorchGlow");
+        Make.Sprite2D(band, at + Vector2.down * 0.2f, new Vector2(0.16f, 0.6f), DirtDark, OrderLevel + 7, null, "Torch");
+        flames.Add(Make.Sprite2D(band, at + Vector2.up * 0.28f, new Vector2(0.36f, 0.6f), new Color(1f, 0.6f, 0.15f), OrderLevel + 8, Make.Triangle, "Flame").transform);
+        flames.Add(Make.Sprite2D(band, at + Vector2.up * 0.2f, new Vector2(0.2f, 0.36f), new Color(1f, 0.92f, 0.5f), OrderLevel + 9, Make.Triangle, "Flame").transform);
     }
 
     void SpringPad(Vector2 pos)
@@ -167,53 +309,61 @@ public class CrownClimb : Scenario
 
     void BuildBackground()
     {
-        // Sky gradient: warm horizon to deep blue.
-        var horizon = new Color(1f, 0.88f, 0.68f);
-        var top = new Color(0.36f, 0.6f, 0.96f);
-        for (int i = 0; i < 64; i++)
-            Make.Sprite2D(transform, new Vector2(0, -1.5f + i * 0.4f), new Vector2(60, 0.42f), Color.Lerp(horizon, top, i / 60f), OrderSky, null, "Sky");
+        const float strip = 1.25f;
+        for (float y = BandBase + 3f; y < CrownY + MaxZoom * 2f; y += strip)
+            Make.Sprite2D(Band(y), new Vector2(0, y + strip / 2f), new Vector2(60, strip + 0.04f), SkyAt(y), OrderSky, null, "Sky");
 
-        Make.Sprite2D(transform, new Vector2(10.5f, 15f), new Vector2(7f, 7f), new Color(1f, 0.95f, 0.7f, 0.25f), OrderSky + 1, Make.Circle, "SunHalo");
-        Make.Sprite2D(transform, new Vector2(10.5f, 15f), new Vector2(5f, 5f), new Color(1f, 0.95f, 0.7f, 0.35f), OrderSky + 1, Make.Circle, "SunHalo");
-        Make.Sprite2D(transform, new Vector2(10.5f, 15f), new Vector2(3.6f, 3.6f), new Color(1f, 0.96f, 0.75f), OrderSky + 2, Make.Circle, "Sun");
-
+        // Sun and mountains hang back as the camera climbs (see MoveCamera), so they stay in sight for longer.
+        far = new GameObject("Far").transform;
+        far.SetParent(transform, false);
+        Make.Sprite2D(far, new Vector2(10.5f, 13f), new Vector2(7f, 7f), new Color(1f, 0.95f, 0.7f, 0.25f), OrderSky + 1, Make.Circle, "SunHalo");
+        Make.Sprite2D(far, new Vector2(10.5f, 13f), new Vector2(5f, 5f), new Color(1f, 0.95f, 0.7f, 0.35f), OrderSky + 1, Make.Circle, "SunHalo");
+        Make.Sprite2D(far, new Vector2(10.5f, 13f), new Vector2(3.6f, 3.6f), new Color(1f, 0.96f, 0.75f), OrderSky + 2, Make.Circle, "Sun");
         for (int i = 0; i < 7; i++)
         {
             float x = -24f + i * 8f + Random.Range(-1.5f, 1.5f), hgt = Random.Range(7f, 11f);
-            Make.Sprite2D(transform, new Vector2(x, hgt * 0.5f - 1f), new Vector2(hgt * 1.4f, hgt), Make.Vary(new Color(0.56f, 0.66f, 0.84f), 0.05f), OrderFar, Make.Triangle, "Mountain");
-            Make.Sprite2D(transform, new Vector2(x, hgt - 1f - hgt * 0.14f), new Vector2(hgt * 0.4f, hgt * 0.28f), new Color(0.95f, 0.97f, 1f), OrderFar + 1, Make.Triangle, "Snow");
+            Make.Sprite2D(far, new Vector2(x, hgt * 0.5f - 1f), new Vector2(hgt * 1.4f, hgt), Make.Vary(new Color(0.56f, 0.66f, 0.84f), 0.05f), OrderFar, Make.Triangle, "Mountain");
+            Make.Sprite2D(far, new Vector2(x, hgt - 1f - hgt * 0.14f), new Vector2(hgt * 0.4f, hgt * 0.28f), new Color(0.95f, 0.97f, 1f), OrderFar + 1, Make.Triangle, "Snow");
         }
-
-        for (int i = 0; i < 7; i++)
-        {
-            var cloud = new GameObject("Cloud").transform;
-            cloud.SetParent(transform, false);
-            cloud.localPosition = new Vector2(Random.Range(-26f, 26f), Random.Range(9f, 21f));
-            for (int j = 0; j < 4; j++)
-            {
-                float s = Random.Range(1.4f, 2.4f);
-                Make.Sprite2D(cloud, new Vector2(j * 0.9f - 1.3f, (j % 2) * 0.4f), new Vector2(s, s * 0.8f), new Color(1, 1, 1, 0.92f), OrderCloud, Make.Circle, "Puff");
-            }
-            cloud.gameObject.AddComponent<Drifter>().Speed = Random.Range(0.3f, 0.8f);
-        }
-
+        var paleHill = new Color(0.6f, 0.78f, 0.62f);
         for (int i = 0; i < 9; i++) // a paler, farther row first
         {
             float s = Random.Range(10f, 15f);
-            Make.Sprite2D(transform, new Vector2(-25f + i * 6.5f, 0.2f - s * 0.1f), new Vector2(s, s * 0.6f), Make.Vary(new Color(0.6f, 0.78f, 0.62f), 0.05f), OrderHills - 1, Make.Circle, "FarHill");
+            Make.Sprite2D(far, new Vector2(-25f + i * 6.5f, 0.2f - s * 0.1f), new Vector2(s, s * 0.6f), Make.Vary(paleHill, 0.05f), OrderHills - 1, Make.Circle, "FarHill");
         }
+        Make.Sprite2D(far, new Vector2(0, -20.5f), new Vector2(64, 40), paleHill, OrderHills - 2, null, "Plain");
+
+        for (float y = 8f; y < CrownY + 12f; y += 2.8f) // white puffs lower down, thunderheads round the top
+        {
+            float dark = Mathf.InverseLerp(WallTop - 14f, WallTop + 4f, y);
+            var cloud = new GameObject("Cloud").transform;
+            cloud.SetParent(Band(y), false);
+            cloud.localPosition = new Vector2(Random.Range(-26f, 26f), y);
+            for (int j = 0; j < 4; j++)
+            {
+                float s = Random.Range(1.4f, 2.4f) * (1f + dark * 0.8f);
+                Make.Sprite2D(cloud, new Vector2((j * 0.9f - 1.3f) * (1f + dark * 0.8f), (j % 2) * 0.4f), new Vector2(s, s * 0.8f), Color.Lerp(new Color(1, 1, 1, 0.92f), new Color(0.3f, 0.29f, 0.45f, 0.9f), dark), OrderCloud, Make.Circle, "Puff");
+            }
+            cloud.gameObject.AddComponent<Drifter>().Speed = Random.Range(0.3f, 0.8f) * (1f + dark * 2f);
+        }
+        for (int i = 0; i < 150; i++)
+        {
+            float y = Random.Range(WallTop + 6f, CrownY + 18f), s = Random.Range(0.06f, 0.16f);
+            Make.Sprite2D(Band(y), new Vector2(Random.Range(-28f, 28f), y), new Vector2(s, s), new Color(1f, 1f, 0.92f, Random.Range(0.3f, 0.9f)), OrderSky + 1, Make.Circle, "Star");
+        }
+
         for (int i = 0; i < 24; i++) // pine trees on the near hills
         {
             float x = Random.Range(8.5f, 23f) * (i % 2 == 0 ? 1f : -1f), h = Random.Range(1.4f, 2.8f), y = Random.Range(0f, 1.2f);
             var green = Make.Vary(new Color(0.25f, 0.5f, 0.36f), 0.15f);
-            Make.Sprite2D(transform, new Vector2(x, y), new Vector2(0.16f, 0.6f), DirtDark, OrderHills + 1, null, "Trunk");
-            Make.Sprite2D(transform, new Vector2(x, y + h * 0.45f), new Vector2(h * 0.6f, h * 0.7f), green, OrderHills + 2, Make.Triangle, "Pine");
-            Make.Sprite2D(transform, new Vector2(x, y + h * 0.75f), new Vector2(h * 0.45f, h * 0.6f), Color.Lerp(green, Color.white, 0.08f), OrderHills + 3, Make.Triangle, "Pine");
+            Make.Sprite2D(Band(0), new Vector2(x, y), new Vector2(0.16f, 0.6f), DirtDark, OrderHills + 1, null, "Trunk");
+            Make.Sprite2D(Band(0), new Vector2(x, y + h * 0.45f), new Vector2(h * 0.6f, h * 0.7f), green, OrderHills + 2, Make.Triangle, "Pine");
+            Make.Sprite2D(Band(0), new Vector2(x, y + h * 0.75f), new Vector2(h * 0.45f, h * 0.6f), Color.Lerp(green, Color.white, 0.08f), OrderHills + 3, Make.Triangle, "Pine");
         }
         for (int i = 0; i < 8; i++)
         {
             float s = Random.Range(9f, 14f);
-            Make.Sprite2D(transform, new Vector2(-24f + i * 7f, -s * 0.22f), new Vector2(s, s * 0.7f), Make.Vary(new Color(0.48f, 0.72f, 0.46f), 0.06f), OrderHills, Make.Circle, "Hill");
+            Make.Sprite2D(Band(0), new Vector2(-24f + i * 7f, -s * 0.22f), new Vector2(s, s * 0.7f), Make.Vary(new Color(0.48f, 0.72f, 0.46f), 0.06f), OrderHills, Make.Circle, "Hill");
         }
     }
 
@@ -225,7 +375,7 @@ public class CrownClimb : Scenario
         go.AddComponent<BoxCollider2D>().size = size;
     }
 
-    enum Look { Grass, Crumbling, Summit }
+    enum Look { Grass, Iron, Marble, Crumbling, Summit }
 
     Ledge Platform(Vector2 pos, float width, Look look)
     {
@@ -243,9 +393,11 @@ public class CrownClimb : Scenario
 
         // Looks: rounded slab with a grass (or gold) top. Crumbling steps are cracked, bare stone.
         bool summit = look == Look.Summit, weak = look == Look.Crumbling;
-        var body = summit ? new Color(0.93f, 0.9f, 0.84f) : weak ? new Color(0.72f, 0.62f, 0.5f) : Dirt;
-        var under = summit ? new Color(0.75f, 0.72f, 0.68f) : weak ? new Color(0.5f, 0.42f, 0.34f) : DirtDark;
-        var topColor = summit ? Gold : weak ? new Color(0.88f, 0.8f, 0.66f) : Grass;
+        Color body = Dirt, under = DirtDark, topColor = Grass;
+        if (summit) { body = new Color(0.93f, 0.9f, 0.84f); under = new Color(0.75f, 0.72f, 0.68f); topColor = Gold; }
+        else if (weak) { body = new Color(0.72f, 0.62f, 0.5f); under = new Color(0.5f, 0.42f, 0.34f); topColor = new Color(0.88f, 0.8f, 0.66f); }
+        else if (look == Look.Iron) { body = new Color(0.36f, 0.35f, 0.42f); under = new Color(0.22f, 0.21f, 0.27f); topColor = new Color(0.78f, 0.5f, 0.28f); }
+        else if (look == Look.Marble) { body = new Color(0.68f, 0.7f, 0.84f); under = new Color(0.46f, 0.47f, 0.64f); topColor = new Color(0.9f, 0.95f, 1f); }
         var art = ledge.Art;
         Make.Sprite2D(art, new Vector2(0, -0.6f), new Vector2(width - 0.4f, 0.35f), new Color(0, 0, 0, 0.12f), OrderLevel - 1, null, "Shadow");
         Make.Sprite2D(art, new Vector2(0, -0.08f), new Vector2(width - 0.5f, 0.56f), body, OrderLevel);
@@ -262,7 +414,10 @@ public class CrownClimb : Scenario
                 Make.Sprite2D(art, new Vector2(i * 0.65f, -0.05f), new Vector2(0.06f, 0.42f), under, OrderLevel + 1, null, "Crack").transform.localRotation = Quaternion.Euler(0, 0, 25f * (i == 0 ? -1f : 1f));
             return ledge;
         }
-        if (summit) return ledge;
+        if (look == Look.Iron)
+            for (float x = -width / 2f + 0.4f; x < width / 2f - 0.2f; x += (width - 0.8f) / 4f) // rivets
+                Make.Sprite2D(art, new Vector2(x, -0.08f), new Vector2(0.13f, 0.13f), topColor, OrderLevel + 1, Make.Circle, "Rivet");
+        if (look != Look.Grass) return ledge;
         for (float x = -width / 2f + 0.3f; x < width / 2f - 0.2f; x += Random.Range(0.35f, 0.7f)) // grass blades and hanging roots
         {
             float h = Random.Range(0.14f, 0.3f);
@@ -302,6 +457,7 @@ public class CrownClimb : Scenario
     {
         base.Update();
         if (crown == null) return; // HUD-only copy on an online client has no world
+        MoveCamera();
         // Crown idles (bob, tilt, pulsing halo) even during the intro.
         crown.localPosition = new Vector2(0, CrownY + Mathf.Sin(Time.time * 2.5f) * 0.15f);
         crown.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(Time.time * 1.7f) * 8f);
@@ -309,19 +465,75 @@ public class CrownClimb : Scenario
         for (int i = 0; i < banners.Count; i++)
         {
             var b = banners[i].localPosition;
-            b.y = TowerTop + 1.5f + Mathf.Sin(Time.time * 5f - i % 5 * 0.9f) * 0.05f * (i % 5 + 1);
+            b.y = WallTop + 1.4f + Mathf.Sin(Time.time * 5f - i % 5 * 0.9f) * 0.05f * (i % 5 + 1);
             banners[i].localPosition = b;
         }
+        for (int i = 0; i < flames.Count; i++)
+        {
+            float flicker = 0.85f + 0.3f * Mathf.PerlinNoise(i * 7.3f, Time.time * 6f);
+            flames[i].localScale = i % 2 == 0 ? new Vector3(0.36f, 0.6f * flicker, 1f) : new Vector3(0.2f, 0.36f * flicker, 1f);
+        }
         sparkleTimer -= Time.deltaTime;
-        if (sparkleTimer <= 0f && crown.gameObject.activeSelf)
+        if (sparkleTimer <= 0f && crown.gameObject.activeSelf && camY + zoom > CrownY - 2f)
         {
             sparkleTimer = 0.25f;
             Fx.Burst2D(transform, (Vector2)crown.position + Random.insideUnitCircle * 0.8f, new Color(1f, 0.97f, 0.7f), 1, 0.6f, 0.15f, 0.6f, 0f, OrderFx);
         }
     }
 
+    /// <summary>
+    /// Keep both players in view, zooming out if they're far apart, with extra room above. During the intro,
+    /// sweep down from the crown to show how far there is to go.
+    /// </summary>
+    void MoveCamera()
+    {
+        float y0 = players[0].transform.position.y, y1 = players[1].transform.position.y, lo = Mathf.Min(y0, y1), hi = Mathf.Max(y0, y1);
+        float wantZoom = Mathf.Clamp((hi - lo + 6.5f) * 0.5f, MinZoom, MaxZoom), dt = Time.deltaTime;
+        bool intro = !IsPlaying && !HasResult;
+        zoom = intro ? wantZoom : Mathf.Lerp(zoom, wantZoom, 1f - Mathf.Exp(-3f * dt));
+        float want = Mathf.Max(ViewBottom + zoom, Mathf.Min((lo + hi) * 0.5f + 3f, lo - 2.5f + zoom));
+        if (HasResult) want = players[0].InPlay && players[1].InPlay ? camY : lava.Level - 2.5f + zoom; // stay on the finish: crown or splash
+        if (intro)
+        {
+            introTime += dt;
+            camY = Mathf.Lerp(CrownY - 2f, want, Mathf.SmoothStep(0f, 1f, (introTime - 0.3f) / 3f));
+        }
+        else camY = Mathf.Lerp(camY, want, 1f - Mathf.Exp((want < camY ? -9f : -5f) * dt)); // quicker down, to keep up with a fall
+
+        cam.orthographicSize = zoom;
+        cam.transform.localPosition = new Vector3(0, camY, -10); // CameraShake adds its offset after this
+        far.localPosition = new Vector2(0, Mathf.Max(0f, camY - ViewBottom - MinZoom) * 0.6f);
+        HideOffscreen();
+    }
+
     protected override void Tick()
     {
+        int leader = !players[1].InPlay || (players[0].InPlay && players[0].transform.position.y >= players[1].transform.position.y) ? 0 : 1;
+        var top = (Vector2)players[leader].transform.position;
+        lava.Rise(Elapsed, Progress, top.y);
+        storm.Tick(top);
+
+        foreach (var h in hazards)
+            foreach (var p in players)
+                if (h.Hits(p.transform.position, out var knock)) p.Hurt(knock);
+
+        // Into the lava: out. If both go at once it's a draw.
+        bool burned0 = Burned(0), burned1 = Burned(1);
+        if (burned0 || burned1)
+        {
+            for (int p = 0; p < 2; p++)
+            {
+                if (p == 0 ? !burned0 : !burned1) continue;
+                lava.Splash(players[p].transform.position.x, Make.PlayerColors[p]);
+                players[p].KnockOut();
+            }
+            Fx.Shake(cam, 0.7f);
+            Sfx.Play(Sound.Splash);
+            Sfx.Play(Sound.PlayerDie);
+            DeclareWinner(burned0 && burned1 ? -1 : burned0 ? 1 : 0);
+            return;
+        }
+
         // Hold on to the crown to claim it. Nobody gains while both are on it; getting stomped or bubbled drops it.
         bool on0 = Holding(0), on1 = Holding(1);
         for (int p = 0; p < 2; p++)
@@ -361,6 +573,8 @@ public class CrownClimb : Scenario
         }
     }
 
+    bool Burned(int p) => players[p].transform.position.y - 0.2f < lava.Level;
+
     bool Holding(int p) => !players[p].Helpless && Vector2.Distance(players[p].transform.position, crown.position) < GrabRange;
 
     protected override int DecideOnTimeout()
@@ -376,14 +590,19 @@ public class CrownClimb : Scenario
     {
         Mathf.Clamp01(players[0].transform.position.y / CrownY),
         Mathf.Clamp01(players[1].transform.position.y / CrownY),
+        Mathf.Clamp01(lava.Level / CrownY),
+        storm.Gustiness,
     };
 
     public override void DrawHud(float[] d)
     {
-        if (d == null || d.Length < 2) return;
+        if (d == null || d.Length < 4) return;
         var track = new Rect(36, 220, 44, 640);
         UI.Panel(new Rect(track.x - 8, track.y - 60, track.width + 16, track.height + 80), UI.Alpha(UI.Dark, 0.75f));
         UI.Panel(new Rect(track.center.x - 4, track.y, 8, track.height), new Color(1, 1, 1, 0.25f));
+        foreach (float zone in new[] { WorksY, WallTop })
+            UI.Panel(new Rect(track.x + 6, track.yMax - zone / CrownY * track.height - 2, track.width - 12, 4), new Color(1, 1, 1, 0.3f));
+        if (d[2] > 0f) UI.Panel(new Rect(track.x, track.yMax - d[2] * track.height, track.width, d[2] * track.height + 6), new Color(1f, 0.42f, 0.1f, 0.9f));
         UI.Circle(new Vector2(track.center.x, track.y - 28), 16, Gold);
         for (int i = 0; i < 2; i++)
         {
@@ -391,6 +610,11 @@ public class CrownClimb : Scenario
             var r = new Rect(track.center.x - 16 + (i == 0 ? -6 : 6), y - 16, 32, 32);
             UI.Panel(new Rect(r.x - 3, r.y - 3, r.width + 6, r.height + 6), Color.black);
             UI.Panel(r, Make.PlayerColors[i]);
+        }
+        if (Mathf.Abs(d[3]) > 0.1f) // gust coming, or blowing
+        {
+            bool blowing = Mathf.Abs(d[3]) > 0.3f;
+            UI.Text(new Rect(UI.W / 2f - 300, 985, 600, 60), d[3] > 0f ? "WIND  >>>" : "<<<  WIND", blowing ? 44 : 32, UI.Alpha(Color.white, blowing ? 0.95f : 0.4f + 0.5f * UI.Pulse(14f)));
         }
     }
 
@@ -404,7 +628,15 @@ public class CrownClimb : Scenario
         var pos = (Vector2)me.transform.position;
         float feet = pos.y - 0.45f;
 
-        if (!me.OnGround && me.Rising) return Bot.Bit(Controls.Up) | BotSteer(pos.x, botLandX); // keep the jump going, drift over the landing spot
+        Vector2 foe = players[1 - p].transform.position;
+        bool fierce = Bot.Skill > 0.3f;
+
+        if (!me.OnGround)
+        {
+            if (!me.Rising && fierce && pos.y - foe.y > 0.5f && pos.y - foe.y < 3f && Mathf.Abs(foe.x - pos.x) < 1.6f) return BotSteer(pos.x, foe.x); // stomp!
+            if (me.Rising) return Bot.Bit(Controls.Up) | BotSteer(pos.x, botLandX); // keep the jump going, drift over the landing spot
+            return BotSteer(pos.x, BotCatch(pos.x, feet)); // falling: get over the nearest ledge below
+        }
 
         // Easy bots hesitate now and then.
         botNextPauseCheck -= Time.deltaTime;
@@ -416,6 +648,13 @@ public class CrownClimb : Scenario
         botPause -= Time.deltaTime;
         if (botPause > 0f) return 0;
 
+        // Both at the crown: hop on their head rather than share it.
+        if (fierce && crown.position.y - pos.y < 1.2f && Mathf.Abs(foe.y - pos.y) < 0.6f && Mathf.Abs(foe.x - pos.x) < 3f)
+        {
+            botLandX = foe.x;
+            return Bot.Tap(Controls.Up);
+        }
+
         // Pick the reachable platform above that's closest sideways; one-way platforms let us jump up through it.
         float targetX = crown.position.x, slack = 0.3f;
         bool jump = false;
@@ -426,16 +665,33 @@ public class CrownClimb : Scenario
             {
                 if (!plat.Solid) continue;
                 float rise = plat.Top - feet;
-                if (rise < 0.3f || rise > 3.4f) continue;
-                float score = Mathf.Abs(plat.X - pos.x) - plat.Width * 0.25f;
-                if (score < bestScore) { bestScore = score; targetX = plat.X; slack = plat.Width / 2f - 0.4f; }
+                if (rise < 0.3f || rise > 3.45f) continue;
+                if (plat.Dangerous && fierce) continue; // wait for the spikes to go down
+                float x = plat.X + plat.SpeedX * 0.5f; // where it will be when we land
+                float score = Mathf.Abs(x - pos.x) - plat.Width * 0.25f;
+                if (score < bestScore) { bestScore = score; targetX = x; slack = plat.Width / 2f - 0.4f; }
             }
-            jump = bestScore < float.MaxValue && Mathf.Abs(targetX - pos.x) < slack;
+            if (bestScore == float.MaxValue) return 0; // nothing safe to reach yet: stay put
+            jump = Mathf.Abs(targetX - pos.x) < slack + 1.6f; // a jump easily drifts that far
         }
         botLandX = targetX;
 
-        if (jump) return me.OnGround ? Bot.Tap(Controls.Up) : 0;
+        if (jump) return Bot.Tap(Controls.Up);
         return BotSteer(pos.x, targetX);
+    }
+
+    /// <summary>Where to steer while falling: the nearest safe spot on the easiest ledge below.</summary>
+    float BotCatch(float x, float feet)
+    {
+        float best = float.MaxValue, at = 0f;
+        foreach (var plat in platforms)
+        {
+            if (!plat.Solid || plat.Top > feet + 0.05f) continue;
+            float inset = Mathf.Max(0f, plat.Width / 2f - 0.5f), spot = Mathf.Clamp(x, plat.X - inset, plat.X + inset);
+            float score = Mathf.Abs(spot - x) + (feet - plat.Top) * 0.6f;
+            if (score < best) { best = score; at = spot; }
+        }
+        return at;
     }
 
     static int BotSteer(float x, float targetX) =>
@@ -468,10 +724,15 @@ public class Ledge : MonoBehaviour
     public float SpeedX { get; private set; }
     /// <summary>All sprites go under here, so they can shake and drop without moving the collider.</summary>
     public Transform Art { get; private set; }
+    /// <summary>Holds Art. Switched off while the ledge is out of view.</summary>
+    public Transform View { get; private set; }
+    /// <summary>Has spikes that are out, or about to be.</summary>
+    public bool Dangerous => spikes != null && spikes.Dangerous;
 
     Scenario scenario;
     BoxCollider2D box;
     Rigidbody2D rb;
+    Spikes spikes;
     bool weak;
     float centre, reach, rate, phase, breaking = -1f, gone;
 
@@ -479,8 +740,17 @@ public class Ledge : MonoBehaviour
     {
         scenario = s; Width = width; weak = crumbles;
         box = GetComponent<BoxCollider2D>();
+        View = new GameObject("View").transform;
+        View.SetParent(transform, false);
         Art = new GameObject("Art").transform;
-        Art.SetParent(transform, false);
+        Art.SetParent(View, false);
+    }
+
+    public Spikes AddSpikes(float offsetX, float width)
+    {
+        spikes = gameObject.AddComponent<Spikes>();
+        spikes.Init(this, offsetX, width);
+        return spikes;
     }
 
     public void Slide(float distance, float radiansPerSecond)
@@ -582,11 +852,14 @@ public class PlatformerPlayer : MonoBehaviour
     public int Index { get; private set; }
     public PlatformerPlayer Rival { get; set; }
     public List<Ledge> Ledges { get; set; }
+    public Storm Weather { get; set; }
+    /// <summary>False once the lava got us.</summary>
+    public bool InPlay => gameObject.activeSelf;
 
     const float MoveSpeed = 8f, Accel = 75f, AirAccel = 50f, JumpSpeed = 15f, JumpCut = 0.45f, MaxFall = 20f;
     const float CoyoteTime = 0.1f, JumpBuffer = 0.12f;
     const float WallSlideSpeed = 3f, WallKickX = 9.5f, WallKickY = 14f, WallKickLock = 0.18f;
-    const float StompBounce = 13f, StompStun = 0.5f;
+    const float StompBounce = 13f, StompStun = 0.5f, TrapStun = 0.55f, TrapImmunity = 1f;
     const float PullSpeed = 13f, PullTime = 0.25f, PullGap = 1.2f, AttackCooldown = 2f, HitImmunity = 0.6f;
     public const float PullRange = 4.5f;
 
@@ -607,7 +880,7 @@ public class PlatformerPlayer : MonoBehaviour
     Vector2 squash = Vector2.one;
     static readonly Color BubbleColor = new Color(0.72f, 0.93f, 1f);
     readonly List<Ledge> passing = new List<Ledge>(); // ledges we're being pulled down through
-    float stun, pull, noStomp, immune, attackCooldown, facing = 1f, dustTimer, airTime, blinkTimer = 2f, starSpin;
+    float stun, pull, noStomp, immune, trapProof, attackCooldown, facing = 1f, dustTimer, airTime, blinkTimer = 2f, starSpin;
     float coyote, buffer, kickLock, lastFall, trail;
     int lastWall;
     bool wasGrounded = true, fireWasHeld, jumping;
@@ -686,8 +959,9 @@ public class PlatformerPlayer : MonoBehaviour
     /// <summary>-1 / +1 when touching the tower's left / right wall, else 0.</summary>
     int TouchingWall()
     {
+        if (transform.position.y > CrownClimb.WallTop) return 0;
         float x = transform.position.x, edge = CrownClimb.TowerHalf - 0.45f - 0.06f;
-        return x > edge ? 1 : x < -edge ? -1 : 0;
+        return Mathf.Abs(x) > CrownClimb.TowerHalf ? 0 : x > edge ? 1 : x < -edge ? -1 : 0;
     }
 
     void Dust(Vector3 offset, int count, float speed, Vector2 bias) =>
@@ -701,11 +975,13 @@ public class PlatformerPlayer : MonoBehaviour
         coyote = grounded ? CoyoteTime : coyote - dt;
         if (grounded) { lastWall = 0; jumping = false; }
         float carry = ledge != null && grounded ? ledge.SpeedX : 0f;
+        float push = Weather.WindAt(transform.position.y) * (grounded ? 0.35f : 1f); // easier to stand firm than to fly straight
 
         if (scenario.IsPlaying)
         {
             stun -= dt;
             noStomp -= dt;
+            trapProof -= dt;
             immune -= dt;
             attackCooldown -= dt;
             buffer -= dt;
@@ -725,14 +1001,14 @@ public class PlatformerPlayer : MonoBehaviour
             }
             else if (stun > 0f)
             {
-                v.x = Mathf.MoveTowards(v.x, carry, 18f * dt); // dazed: skid to a stop
+                v.x = Mathf.MoveTowards(v.x, carry + push, 18f * dt); // dazed: skid to a stop
                 buffer = 0f;
             }
             else
             {
                 float h = Controls.Horizontal(Index);
                 if (h != 0f && kickLock <= 0f) facing = Mathf.Sign(h);
-                if (kickLock <= 0f) v.x = Mathf.MoveTowards(v.x, h * MoveSpeed + carry, (grounded ? Accel : AirAccel) * dt);
+                if (kickLock <= 0f) v.x = Mathf.MoveTowards(v.x, h * MoveSpeed + carry + push, (grounded ? Accel : AirAccel) * dt);
 
                 int wall = grounded ? 0 : TouchingWall();
                 bool pushing = wall != 0 && h * wall > 0f;
@@ -952,6 +1228,26 @@ public class PlatformerPlayer : MonoBehaviour
         kickLock = 0f;
         squash = squish;
         rb.SetVel(knock);
+    }
+
+    /// <summary>Hit by a trap: flung off and dazed. After that, traps leave us alone long enough to get clear.</summary>
+    public void Hurt(Vector2 knock)
+    {
+        if (stun > 0f || trapProof > 0f) return;
+        pull = 0f; // pops the bubble
+        Stun(knock, TrapStun, new Vector2(1.35f, 0.7f));
+        trapProof = TrapStun + TrapImmunity;
+        noStomp = 0.3f;
+        trail = 0.3f;
+        HitFx(transform.position);
+        Sfx.Play(Sound.Clash, 0.6f, 1.4f);
+    }
+
+    /// <summary>Gone for the rest of the round.</summary>
+    public void KnockOut()
+    {
+        foreach (var bead in scarf) bead.gameObject.SetActive(false);
+        gameObject.SetActive(false);
     }
 }
 
