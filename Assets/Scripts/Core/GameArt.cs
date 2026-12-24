@@ -36,6 +36,7 @@ public static class GameArt
         { typeof(ApexRush), new Entry { Tagline = "Neon, rockets, no manners", Draw = Racers, Start = 0.4f } },
         { typeof(SquareUp), new Entry { Tagline = "One round to a knockout", Draw = Fighters, Start = 0.33f } },
         { typeof(UntilSunrise), new Entry { Tagline = "Hide from the monster", Draw = Night, Start = 1.2f } },
+        { typeof(Heist), new Entry { Tagline = "Rob the museum, or guard it", Draw = Robbery, Start = 0.75f } },
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -786,6 +787,125 @@ public static class GameArt
 
         Monster(c, -66 + 12 * Mathf.Sin(t * 1.4f), 102, t);
         Survivor(c, 62 + 6 * Mathf.Sin(t * 0.9f), 102, t);
+    }
+
+    /// <summary>A thief slides under the lasers to the diamond while a torch swings round; now and then the alarm goes off.</summary>
+    static void Robbery(Canvas c, float t)
+    {
+        const float loop = 5.2f;
+        float p = Mathf.Repeat(t, loop), reach = c.Reach.x, alarm = Ramp(3.1f, 3.2f, p) * (1f - Ramp(4.9f, 5.2f, p)), pulse = alarm * (0.55f + 0.45f * Mathf.Sin(t * 13f));
+        c.Sky(Color.Lerp(new Color(0.07f, 0.09f, 0.18f), new Color(0.34f, 0.05f, 0.08f), pulse));
+        // Moonlight through a tall window, and columns.
+        c.Box(-52, -44, 54, 92, new Color(0.3f, 0.42f, 0.78f));
+        for (int i = -1; i <= 1; i++) c.Box(-52, -44 + i * 30, 54, 3, new Color(0.1f, 0.12f, 0.22f));
+        c.Box(-52, -44, 3, 92, new Color(0.1f, 0.12f, 0.22f));
+        c.Glow(-20, 66, 96, new Color(0.45f, 0.6f, 1f, 0.22f));
+        var stone = Color.Lerp(new Color(0.24f, 0.27f, 0.4f), new Color(0.5f, 0.17f, 0.2f), pulse);
+        foreach (float x in Pillars)
+        {
+            c.Box(x, -24, 24, 200, stone);
+            c.Box(x - 7, -24, 4, 200, Make.Shade(stone, 0.75f));
+            c.Box(x, 64, 36, 12, Tint(stone, 0.1f));
+            c.Box(x, -98, 36, 12, Tint(stone, 0.1f));
+        }
+        c.Floor(70, Color.Lerp(new Color(0.12f, 0.13f, 0.22f), new Color(0.3f, 0.06f, 0.09f), pulse));
+        for (int i = -4; i <= 4; i++) c.Box(i * 52, 73, 26, 5, new Color(1, 1, 1, 0.06f));
+
+        // The diamond in its case. It's gone once the alarm rings.
+        var gem = new Vector2(78, 6);
+        c.Box(78, 52, 46, 40, new Color(0.17f, 0.12f, 0.13f));
+        c.Box(78, 32, 54, 5, Gold);
+        c.Box(78, 4, 46, 52, new Color(0.7f, 0.85f, 1f, 0.16f));
+        if (alarm <= 0f)
+        {
+            float shine = 0.75f + 0.25f * Mathf.Sin(t * 4f);
+            c.Glow(gem.x, gem.y + 4, 40, new Color(0.6f, 0.9f, 1f, 0.55f * shine));
+            Diamond(c, gem.x, gem.y + 8, 1f);
+        }
+
+        // In low under the lasers, up to the case, and out again the way they came.
+        float x0 = -170f, at = p < 1.5f ? Mathf.Lerp(x0, 34f, Ease(p / 1.5f)) : p < 3.1f ? 34f : Mathf.Lerp(34f, -230f, Ramp(3.1f, 4.6f, p) * Ramp(3.1f, 4.6f, p));
+        bool sliding = p > 0.45f && p < 1.12f, running = !sliding && (p < 1.5f || p > 3.1f);
+        Burglar(c, at, 92, t, sliding, running, p > 3.1f ? -1f : 1f, p > 1.5f && p < 3.1f);
+
+        for (int i = 0; i < 3; i++)
+        {
+            float y = 46 - i * 26;
+            c.Glow(-52, y, 40, new Color(1f, 0.1f, 0.1f, 0.18f));
+            c.Box(-52, y, 82, 5.5f, new Color(1f, 0.12f, 0.12f, 0.4f));
+            c.Box(-52, y, 82, 2f, new Color(1f, 0.55f, 0.5f));
+        }
+        c.Box(-96, 20, 7, 96, new Color(0.13f, 0.13f, 0.17f));
+        c.Box(-8, 20, 7, 96, new Color(0.13f, 0.13f, 0.17f));
+
+        // The guard's torch: it sweeps by, then whips round.
+        float aim = p < 3.1f ? Mathf.Lerp(150f, 110f, 0.5f + 0.5f * Mathf.Sin(t * 1.3f)) : at;
+        for (int i = 18; i >= 0; i--)
+        {
+            float k = i / 18f;
+            c.Glow(Mathf.Lerp(reach + 6, aim, k), Mathf.Lerp(-40, 74, k), 14 + 32 * k, new Color(1f, 0.93f, 0.72f, 0.13f + 0.07f * alarm));
+        }
+        if (pulse > 0f)
+        {
+            c.Glow(0, -104, 120, new Color(1f, 0.1f, 0.08f, 0.6f * pulse));
+            c.Dot(0, -112, 9, new Color(1f, 0.35f, 0.3f));
+        }
+    }
+
+    static readonly float[] Pillars = { -124, 20, 136 };
+
+    static void Diamond(Canvas c, float x, float y, float s)
+    {
+        Color ice = new Color(0.62f, 0.9f, 1f), deep = new Color(0.32f, 0.66f, 0.95f);
+        for (int i = 0; i < 13; i++) c.Box(x, y + i * s, (26 - i * 2f) * s, 1.4f * s, i % 4 < 2 ? ice : deep); // the point
+        c.Box(x, y - 3 * s, 20 * s, 6 * s, Color.white);
+        c.Box(x, y - 1 * s, 26 * s, 3 * s, ice);
+    }
+
+    static void Burglar(Canvas c, float x, float foot, float t, bool sliding, bool running, float way, bool cutting)
+    {
+        Color suit = new Color(0.1f, 0.11f, 0.16f), dark = Make.Shade(suit, 0.6f);
+        Vector2 At(float dx, float dy) => new Vector2(x + dx * way, foot - dy);
+        if (sliding)
+        {
+            c.Limb(At(0, 9), At(32, 5), 5.5f, dark);
+            c.Limb(At(0, 9), At(26, 17), 5.5f, suit);
+            c.Limb(At(0, 10), At(-22, 20), 9, suit);
+            c.Limb(At(-14, 19), At(-3, 27), 4, Blue);
+            var low = At(-32, 28);
+            Mask(c, low.x, low.y, way);
+            for (int i = 1; i <= 3; i++) c.Dot(x - way * (34 + i * 11), foot - 3 - i * 2, 4.5f - i, new Color(1, 1, 1, 0.22f));
+            return;
+        }
+        float stride = running ? Mathf.Sin(t * 15f) : 0.25f, hop = running ? 2.5f * Mathf.Abs(Mathf.Cos(t * 15f)) : 0f;
+        c.Limb(At(0, 26 + hop), At(-16 * stride, 4 + hop), 5.5f, dark);
+        c.Limb(At(0, 26 + hop), At(16 * stride, 4 + hop), 5.5f, suit);
+        c.Limb(At(0, 28 + hop), At(5, 50 + hop), 9.5f, suit);
+        c.Limb(At(-9, 47 + hop), At(-12, 33 + hop), 8, Blue); // the bag
+        if (way < 0f) { var loot = At(-12, 50 + hop); Diamond(c, loot.x, loot.y - 4, 0.6f); }
+        if (cutting)
+        {
+            var tip = new Vector2(55, 18);
+            c.Limb(At(6, 49), tip, 4, suit);
+            c.Glow(tip.x, tip.y, 20 + 5 * Mathf.Sin(t * 40f), new Color(1f, 0.7f, 0.25f, 0.8f));
+            for (int i = 0; i < 6; i++)
+            {
+                float a = Mathf.Repeat(t * 3.1f + i * 0.37f, 1f);
+                c.Dot(tip.x - (6 + i * 4) * a, tip.y + (i % 3 * 6 - 8) * a + 26 * a * a, 1.8f * (1f - a) + 0.4f, new Color(1f, 0.9f, 0.5f));
+            }
+        }
+        else c.Limb(At(6, 48 + hop), At(18 - 8 * stride, 36 + hop), 4, suit);
+        var head = At(8, 66 + hop);
+        Mask(c, head.x, head.y, way);
+    }
+
+    /// <summary>A balaclava with the eyes showing.</summary>
+    static void Mask(Canvas c, float x, float y, float way)
+    {
+        c.Dot(x, y, 11, new Color(0.13f, 0.14f, 0.2f));
+        c.Box(x + 4 * way, y - 1, 13, 6, new Color(0.93f, 0.76f, 0.62f));
+        c.Dot(x + 2 * way, y - 1, 2f, Ink);
+        c.Dot(x + 8 * way, y - 1, 2f, Ink);
     }
 
     static void Survivor(Canvas c, float x, float foot, float t)

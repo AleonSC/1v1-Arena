@@ -1,0 +1,7 @@
+{
+    "name": "Heist.Import",
+    "rootNamespace": "",
+    "references": ["Robbery.Sim"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}
