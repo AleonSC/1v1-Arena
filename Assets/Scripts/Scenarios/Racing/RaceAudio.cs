@@ -159,8 +159,9 @@ namespace Racing
             readonly Loop[] pull = new Loop[EngineSound.Revs.Length], coast = new Loop[EngineSound.Coasting.Length], tunnel = new Loop[EngineSound.Coasting.Length];
             readonly Loop squeal, scrape, kerb, turbo, burner, warp;
             float slide, grind, bumpy, burn, closed, deep;
-            // For the item slot.
-            public float roulette, beep, shield;
+            // For the item slots.
+            public readonly float[] roulette = new float[Items.Slots];
+            public float chosen, uses, beep, shield;
 
             public Cockpit(GameObject host)
             {
@@ -178,7 +179,11 @@ namespace Racing
                 warp = new Loop(host, Noise.Warp);
             }
 
-            public void Reset() => slide = grind = bumpy = burn = closed = deep = roulette = beep = shield = 0;
+            public void Reset()
+            {
+                slide = grind = bumpy = burn = closed = deep = chosen = uses = beep = shield = 0;
+                System.Array.Clear(roulette, 0, roulette.Length);
+            }
 
             /// <summary>Plays the two recordings on either side of the revs, sped up or down to meet at them.</summary>
             static void Blend(Loop[] loops, float[] made, float revs, float volume, float pan)
@@ -338,7 +343,7 @@ namespace Racing
                 cockpits[p].Update(track, me, engines[p], master * (shared ? 0.72f : 1f), Side(p), dt);
                 if (shifted[p]) Shot(Noise.Shift, 0.34f, Side(p), 0.06f);
                 if (engines[p].LiftedOff) Shot(Noise.BlowOff, 0.34f, Side(p), 0.08f);
-                Slot(p, state.players[p], me, dt);
+                Slots(state, p, me, dt);
                 Overtakes(track, state, p);
                 fastest = Mathf.Max(fastest, me.Speed);
                 if (me.Inside) continue; // too far away for the crowd
@@ -426,13 +431,21 @@ namespace Racing
             rocket.Set(loudest * 0.6f * master, pitch, side);
         }
 
-        /// <summary>The item slot: ticking while it draws, a bell when it stops, and beeps for a rocket on the way.</summary>
-        void Slot(int player, in PlayerState now, in CarState car, float dt)
+        /// <summary>The item slots: ticking while one draws, a bell when it stops, a click for scrolling, and beeps for a rocket on the way.</summary>
+        void Slots(RaceState state, int player, in CarState car, float dt)
         {
             Cockpit c = cockpits[player];
-            if (now.roulette > 0 && Mathf.Floor(RaceHud.Spun(now.roulette)) != Mathf.Floor(RaceHud.Spun(c.roulette))) Shot(Noise.Tick, 0.30f, Side(player));
-            if (now.roulette <= 0 && c.roulette > 0 && now.Held != Item.None) Shot(Noise.Ready, 0.45f, Side(player));
-            c.roulette = now.roulette;
+            PlayerState now = state.players[player];
+            for (int i = 0; i < Items.Slots; i++)
+            {
+                Slot slot = state.SlotOf(player, i);
+                if (slot.roulette > 0 && Mathf.Floor(RaceHud.Spun(slot.roulette)) != Mathf.Floor(RaceHud.Spun(c.roulette[i]))) Shot(Noise.Tick, 0.30f, Side(player));
+                if (slot.Ready && c.roulette[i] > 0) Shot(Noise.Ready, 0.45f, Side(player));
+                c.roulette[i] = slot.roulette;
+            }
+            if (now.chosen != c.chosen && now.uses == c.uses) Shot(Noise.Tick, 0.45f, Side(player), 0, 1.3f); // using one moves on by itself, silently
+            c.chosen = now.chosen;
+            c.uses = now.uses;
 
             c.beep -= dt;
             if (now.threat > 0 && c.beep <= 0)

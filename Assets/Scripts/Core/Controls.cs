@@ -36,6 +36,8 @@ public struct DriveInput
     public float Gas, Brake;
     /// <summary>Held.</summary>
     public bool Drift, Boost, Item, Phase;
+    /// <summary>Held: 1 for the next item slot, -1 for the one before.</summary>
+    public int Scroll;
 }
 
 /// <summary>A hand on the table, for games played by pointing: a mouse, or a cursor moved with a stick or keys.</summary>
@@ -83,9 +85,10 @@ public struct PointerEvent
 ///   Gamepad:  RT spark, LT fireball, RB freeze, LB barrier, X lightning, Y levitation, B vortex, A blink
 ///
 /// Driving scenarios use Controls.Drive(player):
-///   Player 1: W A S D, Space drift, Left Shift boost, E (or Q) power-up, F phase
-///   Player 2: Arrows, Enter drift, Right Shift boost, Right Ctrl (or slash, numpad .) power-up, period (or numpad 1) phase
-///   Gamepad: left stick, RT / LT pedals, RB or B drift, A or LB boost, X power-up, Y phase
+///   Player 1: W A S D, Space drift, Left Shift boost, E power-up, Q (or the wheel) next power-up, F phase
+///   Player 2: Arrows, Enter drift, Right Shift boost, Right Ctrl (or slash, numpad .) power-up,
+///             comma (or numpad 2) next power-up, period (or numpad 1) phase
+///   Gamepad: left stick, RT / LT pedals, RB or B drift, A or LB boost, X power-up, right stick next power-up, Y phase
 ///
 /// Point-and-click scenarios use Controls.Pointer(player), which works when each human has their own mouse.
 ///
@@ -303,8 +306,31 @@ public static class Controls
             input.Boost |= FpsKeyHeld(set == 0 ? DriveBoost0 : DriveBoost1);
             input.Item |= FpsKeyHeld(set == 0 ? DriveItem0 : DriveItem1);
             input.Phase |= FpsKeyHeld(set == 0 ? DrivePhase0 : DrivePhase1);
+            if (FpsKeyHeld(set == 0 ? DriveScroll0 : DriveScroll1)) input.Scroll = 1;
         }
+        if (who != 1 && input.Scroll == 0) input.Scroll = WheelHeld();
         return input;
+    }
+
+    static float notchAt = -1f;
+    static int notch;
+
+    /// <summary>
+    /// The wheel as a button: a notch holds it down for a moment, so that it isn't missed between two steps of the game or on
+    /// its way to the host, and then lets go. A trackpad that keeps rolling gives a steady few a second.
+    /// </summary>
+    static int WheelHeld()
+    {
+        const float held = 0.06f, apart = 0.12f;
+        float wheel = Wheel(), since = Time.unscaledTime - notchAt;
+        if (since < 0f) since = apart; // the clock started again
+        if (wheel != 0f && since >= apart)
+        {
+            notchAt = Time.unscaledTime;
+            notch = wheel > 0f ? -1 : 1;
+            since = 0f;
+        }
+        return since < held ? notch : 0;
     }
 
     public static bool MusicPressed() => FpsKeyPressed(Music);
@@ -421,7 +447,8 @@ public static class Controls
     static readonly Key[] FpsAim0 = { Key.E }, FpsAim1 = { Key.O, Key.NumpadPlus };
     static readonly Key[] FpsCrouch0 = { Key.C, Key.LeftCtrl }, FpsCrouch1 = { Key.H, Key.Numpad1 };
     static readonly Key[] DriveBoost0 = { Key.LeftShift }, DriveBoost1 = { Key.RightShift, Key.Numpad0 }, Music = { Key.M };
-    static readonly Key[] DriveItem0 = { Key.E, Key.Q }, DriveItem1 = { Key.RightCtrl, Key.Slash, Key.NumpadPeriod };
+    static readonly Key[] DriveItem0 = { Key.E }, DriveItem1 = { Key.RightCtrl, Key.Slash, Key.NumpadPeriod };
+    static readonly Key[] DriveScroll0 = { Key.Q }, DriveScroll1 = { Key.Comma, Key.Numpad2 };
     static readonly Key[] DrivePhase0 = { Key.F }, DrivePhase1 = { Key.Period, Key.Numpad1 };
     static readonly Key[] HandBack0 = { Key.Q }, HandNext0 = { Key.E }, HandWeapon0 = { Key.F, Key.Tab };
     static readonly Key[] HandHold1 = { Key.Enter, Key.NumpadEnter, Key.RightCtrl }, HandCancel1 = { Key.RightShift, Key.Numpad0 };
@@ -643,7 +670,7 @@ public static class Controls
     {
         var p = Pad(who);
         if (p == null) return default;
-        float x = Mathf.Clamp(p.leftStick.ReadValue().x + p.dpad.ReadValue().x, -1f, 1f);
+        float x = Mathf.Clamp(p.leftStick.ReadValue().x + p.dpad.ReadValue().x, -1f, 1f), flick = p.rightStick.ReadValue().x;
         return new DriveInput
         {
             Steer = Mathf.Sign(x) * Mathf.Pow(Mathf.Abs(x), 1.5f), // softer near the centre
@@ -653,6 +680,7 @@ public static class Controls
             Boost = p.buttonSouth.isPressed || p.leftShoulder.isPressed,
             Item = p.buttonWest.isPressed,
             Phase = p.buttonNorth.isPressed,
+            Scroll = flick > 0.5f ? 1 : flick < -0.5f ? -1 : 0,
         };
     }
 
@@ -682,7 +710,8 @@ public static class Controls
     static readonly KeyCode[] FpsAim0 = { KeyCode.E }, FpsAim1 = { KeyCode.O, KeyCode.KeypadPlus };
     static readonly KeyCode[] FpsCrouch0 = { KeyCode.C, KeyCode.LeftControl }, FpsCrouch1 = { KeyCode.H, KeyCode.Keypad1 };
     static readonly KeyCode[] DriveBoost0 = { KeyCode.LeftShift }, DriveBoost1 = { KeyCode.RightShift, KeyCode.Keypad0 }, Music = { KeyCode.M };
-    static readonly KeyCode[] DriveItem0 = { KeyCode.E, KeyCode.Q }, DriveItem1 = { KeyCode.RightControl, KeyCode.Slash, KeyCode.KeypadPeriod };
+    static readonly KeyCode[] DriveItem0 = { KeyCode.E }, DriveItem1 = { KeyCode.RightControl, KeyCode.Slash, KeyCode.KeypadPeriod };
+    static readonly KeyCode[] DriveScroll0 = { KeyCode.Q }, DriveScroll1 = { KeyCode.Comma, KeyCode.Keypad2 };
     static readonly KeyCode[] DrivePhase0 = { KeyCode.F }, DrivePhase1 = { KeyCode.Period, KeyCode.Keypad1 };
     static readonly KeyCode[] HandBack0 = { KeyCode.Q }, HandNext0 = { KeyCode.E }, HandWeapon0 = { KeyCode.F, KeyCode.Tab };
     static readonly KeyCode[] HandHold1 = { KeyCode.Return, KeyCode.KeypadEnter, KeyCode.RightControl }, HandCancel1 = { KeyCode.RightShift, KeyCode.Keypad0 };

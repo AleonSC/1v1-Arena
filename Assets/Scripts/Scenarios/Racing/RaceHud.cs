@@ -4,10 +4,10 @@ using UnityEngine;
 
 namespace Racing
 {
-    /// <summary>One player's instruments: place, laps, times, rival, speed, boost, power-up, phase glitch, map, warnings and messages.</summary>
+    /// <summary>One player's instruments: place, laps, times, rival, speed, boost, power-ups, phase glitch, map, warnings and messages.</summary>
     public sealed class RaceHud
     {
-        const float MapSize = 220, SlotSize = 128, PhaseSize = 84, PopTime = 0.35f, HitTime = 0.5f, SlungTime = 0.3f, WarpTime = 0.32f;
+        const float MapSize = 220, SlotSize = 128, SmallSlot = 56, PhaseSize = 84, PopTime = 0.35f, HitTime = 0.5f, SlungTime = 0.3f, WarpTime = 0.32f;
         static readonly string[] Slings = { "", "SLINGSHOT", "SUPER SLINGSHOT", "MEGA SLINGSHOT" };
         static readonly string[] Suffix = { "TH", "ST", "ND", "RD" };
         static readonly Color[] ItemColors =
@@ -27,7 +27,7 @@ namespace Racing
         {
             public string message = "";
             public Color color;
-            public float left, length = 1, pop, hit, wasRoulette, danger, slung, warp;
+            public float left, length = 1, pop, hit, wasRoulette, wasChosen, danger, slung, warp;
             public bool warpedIn;
             public int sling;
             public Item used;
@@ -79,7 +79,7 @@ namespace Racing
 
         public void Reset()
         {
-            foreach (var p in panels) p.left = p.pop = p.hit = p.danger = p.wasRoulette = p.slung = p.warp = 0;
+            foreach (var p in panels) p.left = p.pop = p.hit = p.danger = p.wasRoulette = p.wasChosen = p.slung = p.warp = 0;
         }
 
         public void Update(float dt)
@@ -110,7 +110,7 @@ namespace Racing
             if (car.stall > 0) UI.Vignette(view, new Color(0.25f, 0.45f, 1f, 0.35f * Mathf.Clamp01(car.stall)));
             Standing(state, player, view, record);
             Gauge(car, view);
-            Slot(me, player, panel, view);
+            Slots(state, player, panel, view);
             Charge(car, panel, view);
             PhaseSlot(me, car, player, view);
             Map(state, player, view);
@@ -211,34 +211,58 @@ namespace Racing
             }
         }
 
-        /// <summary>What the player is holding. While the draw is on, the pictures whirl past.</summary>
-        static void Slot(in PlayerState me, int player, Panel panel, Rect view)
+        /// <summary>What the player is holding: the chosen item, and beside it the ones that scrolling gets to, the next on top.</summary>
+        static void Slots(RaceState state, int player, Panel panel, Rect view)
         {
-            if (me.roulette <= 0 && panel.wasRoulette > 0) panel.pop = PopTime;
-            panel.wasRoulette = me.roulette;
-            bool drawing = me.roulette > 0, holding = me.Held != Item.None;
-            float pop = panel.pop / PopTime, size = SlotSize * (1 + 0.28f * pop * pop);
+            int chosen = (int)state.players[player].chosen;
+            Slot held = state.SlotOf(player, chosen);
+            if (chosen != panel.wasChosen) panel.pop = PopTime * 0.6f;
+            else if (held.roulette <= 0 && panel.wasRoulette > 0) panel.pop = PopTime;
+            panel.wasChosen = chosen;
+            panel.wasRoulette = held.roulette;
+
             var c = new Vector2(view.center.x, UI.H - 48 - SlotSize * 0.5f);
-            Color tint = holding && !drawing ? ItemColors[(int)me.Held] : new Color(0.6f, 0.65f, 0.75f);
-            if (holding && !drawing) UI.Glow(c, size * (1.05f + 0.10f * UI.Pulse(6f)), UI.Alpha(tint, 0.5f));
-            UI.Panel(new Rect(c.x - size * 0.5f - 4, c.y - size * 0.5f - 4, size + 8, size + 8), UI.Alpha(tint, holding ? 0.95f : 0.3f));
+            bool others = false;
+            for (int i = 1; i < Items.Slots; i++)
+            {
+                Slot slot = state.SlotOf(player, (chosen + i) % Items.Slots);
+                others |= slot.item != Item.None;
+                float down = i == 1 ? -0.5f : 0.5f; // level with the top of the big one, and with its bottom
+                Holder(new Vector2(c.x + (SlotSize + SmallSlot) * 0.5f + 12, c.y + down * (SlotSize - SmallSlot)), SmallSlot, slot, 0, false);
+            }
+            string key = Controls.SoloMachine || player == 0 ? "Q" : "COMMA";
+            if (others) UI.Text(new Rect(c.x + (SlotSize + SmallSlot) * 0.5f + 12 - 60, c.y + SlotSize * 0.5f + 4, 120, 30), key, 20, UI.Alpha(Color.white, 0.8f), TextAnchor.MiddleCenter, true, 1);
+
+            float pop = panel.pop / PopTime, size = SlotSize * (1 + 0.28f * pop * pop);
+            Holder(c, size, held, pop, true);
+            if (!held.Ready) return;
+            key = Controls.SoloMachine || player == 0 ? "E" : "R CTRL";
+            UI.Text(new Rect(c.x - 150, c.y - size * 0.5f - 40, 300, 32), Name(held.item), 24, ItemColors[(int)held.item], TextAnchor.MiddleCenter, true, 2);
+            UI.Text(new Rect(c.x - 150, c.y + size * 0.5f + 4, 300, 30), key, 20, UI.Alpha(Color.white, 0.8f), TextAnchor.MiddleCenter, true, 1);
+        }
+
+        /// <summary>One slot and what is in it. While the draw is on, the pictures whirl past.</summary>
+        static void Holder(Vector2 c, float size, in Slot slot, float pop, bool chosen)
+        {
+            bool drawing = slot.roulette > 0, holding = slot.item != Item.None;
+            float edge = chosen ? 4 : 2;
+            Color tint = slot.Ready ? ItemColors[(int)slot.item] : new Color(0.6f, 0.65f, 0.75f);
+            if (chosen && slot.Ready) UI.Glow(c, size * (1.05f + 0.10f * UI.Pulse(6f)), UI.Alpha(tint, 0.5f));
+            UI.Panel(new Rect(c.x - size * 0.5f - edge, c.y - size * 0.5f - edge, size + edge * 2, size + edge * 2), UI.Alpha(tint, !holding ? 0.3f : chosen ? 0.95f : 0.6f));
             UI.Panel(new Rect(c.x - size * 0.5f, c.y - size * 0.5f, size, size), new Color(0.03f, 0.04f, 0.07f, holding ? 0.92f : 0.45f));
             if (!holding) return;
 
             if (drawing)
             {
                 // Slower and slower, two pictures at a time sliding down.
-                float at = Spun(me.roulette), slide = at - Mathf.Floor(at);
+                float at = Spun(slot.roulette), slide = at - Mathf.Floor(at);
                 int now = 1 + (int)at % ((int)Item.Count - 1);
                 float inner = size * 0.62f * (1 - 0.35f * Mathf.Abs(slide - 0.5f) * 2);
                 UI.Image(new Rect(c.x - inner * 0.5f, c.y - inner * 0.5f + (slide - 0.5f) * size * 0.3f, inner, inner), icons[now], UI.Alpha(ItemColors[now], 1 - Mathf.Abs(slide - 0.5f) * 1.4f));
                 return;
             }
             float icon = size * 0.72f;
-            UI.Image(new Rect(c.x - icon * 0.5f, c.y - icon * 0.5f, icon, icon), icons[(int)me.Held], Color.Lerp(tint, Color.white, 0.25f + 0.75f * pop));
-            string key = Controls.SoloMachine ? "E" : player == 0 ? "E" : "R CTRL";
-            UI.Text(new Rect(c.x - 150, c.y - size * 0.5f - 40, 300, 32), $"{Name(me.Held)}", 24, tint, TextAnchor.MiddleCenter, true, 2);
-            UI.Text(new Rect(c.x - 150, c.y + size * 0.5f + 4, 300, 30), key, 20, UI.Alpha(Color.white, 0.8f), TextAnchor.MiddleCenter, true, 1);
+            UI.Image(new Rect(c.x - icon * 0.5f, c.y - icon * 0.5f, icon, icon), icons[(int)slot.item], Color.Lerp(tint, Color.white, 0.25f + 0.75f * pop));
         }
 
         /// <summary>The phase glitch, left of the item: running out while it is on, then filling up until it can be used again.</summary>

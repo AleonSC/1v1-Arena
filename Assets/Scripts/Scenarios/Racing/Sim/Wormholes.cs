@@ -69,10 +69,10 @@ namespace Racing.Sim
 
         static float Finish(Track track) => Race.LapCount * track.Length;
 
-        /// <summary>Opens the way in. Returns false when it is too late in the race for that.</summary>
+        /// <summary>Opens the way in. Returns false when it is too late in the race for that, or when there is one already.</summary>
         public bool Open(int player)
         {
-            if (Finish(track) - race.Cars[player].pose.progress < TooLate) return false;
+            if (trips[player].wait > 0 || Finish(track) - race.Cars[player].pose.progress < TooLate) return false;
             trips[player].wait = WayInTime;
             Portals[player] = default;
             WayIn(player);
@@ -223,13 +223,17 @@ namespace Racing.Sim
             return 0;
         }
 
-        /// <summary>Whether there is road here and for a while after it.</summary>
+        /// <summary>Whether there is road here, for as far as the portal still moves (some 50 m), and for a while after that.</summary>
         bool Open(in CarPose pose)
         {
-            for (float on = 0; on <= 60f; on += 15f)
+            for (float on = 0; on <= 90f; on += 5f)
             {
-                track.Walls(pose.lane, pose.progress + on, pose.x, out float left, out float right, out _, out _);
-                if (pose.x < left + 1.6f || pose.x > right - 1.6f) return false;
+                // Where a side lane joins, the end of the wall between the two is only there for the main road.
+                CarPose there = pose;
+                there.progress += on;
+                track.Shift(ref there, track.LaneFor(pose.lane, there.progress, pose.x));
+                track.Walls(there.lane, there.progress, there.x, out float left, out float right, out _, out _);
+                if (there.x < left + 1.6f || there.x > right - 1.6f) return false;
             }
             return true;
         }

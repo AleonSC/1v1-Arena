@@ -130,8 +130,8 @@ Vs bot / online: 1 to 0 and Z X C V B pick a tool, W A S D and the wheel move th
 - Hit the king, or knock his castle out from under him. For the last 90 seconds gold comes in twice as fast and weapons reload quicker.
 
 **Apex Rush:** three laps, first of you two over the line wins. The other six cars are traffic.
-P1: W A S D drive, Space drift, Left Shift boost, E (or Q) power-up, F phase. P2: Arrows, Enter drift, Right Shift boost, Right Ctrl (or /) power-up, Period (or numpad 1) phase. Gamepad: stick, RT / LT pedals, RB or B drift, A or LB boost, X power-up, Y phase. M: music on/off.
-- **Power-ups:** drive through a box. Whoever is behind gets more turbos, rockets and wormholes, whoever is ahead more shields and mines.
+P1: W A S D drive, Space drift, Left Shift boost, E power-up, Q (or the mouse wheel) next power-up, F phase. P2: Arrows, Enter drift, Right Shift boost, Right Ctrl (or /) power-up, Comma (or numpad 2) next power-up, Period (or numpad 1) phase. Gamepad: stick, RT / LT pedals, RB or B drift, A or LB boost, X power-up, right stick left / right to scroll through them, Y phase. M: music on/off.
+- **Power-ups:** drive through a box. You can store three, and scroll to the one you want to use. With all three full, a box tops up your boost instead. Whoever is behind gets more turbos, rockets and wormholes, whoever is ahead more shields and mines.
   Wormhole: a portal opens in front of you, you shoot down a tunnel at 1200 km/h, and come out of another just ahead of your rival, or of the next car if your rival is behind.
   Turbo: two seconds flat out. Shield: seven seconds, stops one hit and wins every shove. Rocket: chases your rival, or the next car. Mine: dropped behind you. Pulse: kills the engine of everyone near, and sets off rockets and mines.
 - **Phase glitch:** glitch out of existence for a second and a half. Rockets, mines, pulses and cars go straight through you, but so do the boxes, and walls still count. You always have it; it takes 15 seconds to recharge.
@@ -302,7 +302,7 @@ All in `Scenarios/Racing/Sim/Drift.cs`, near the top:
 
 ## Tune the power-ups and side lanes
 All in `Scenarios/Racing/Sim/`:
-- `Items.cs` — how long each one lasts (top of `Items`), where the boxes are (`Layout`), the odds (`Draw`), what a hit costs (`Blast`, `Pulse`)
+- `Items.cs` — how many you can store (`Slots`; the display is laid out for three), how long each one lasts (top of `Items`), where the boxes are (`Layout`), the odds (`Draw`), what a hit costs (`Blast`, `Pulse`)
 - `Wormholes.cs` — how long the tunnel takes (`InsideTime`), how far ahead of the car in front it comes out (`Ahead`), and how fast (`LeaveSpeed`)
 - `Track.cs` — the side lanes: where each leaves and rejoins, how far it swings out, how high it climbs, its jump
 
