@@ -113,7 +113,7 @@ public partial class GameManager : MonoBehaviour
         QualitySettings.shadows = ShadowQuality.All;
         QualitySettings.shadowResolution = ShadowResolution.VeryHigh;
         QualitySettings.shadowDistance = 60f;
-        QualitySettings.pixelLightCount = 8;
+        QualitySettings.pixelLightCount = 12; // per object; any more are dropped, which shows as seams between ground tiles
         QualitySettings.vSyncCount = 1;
     }
 

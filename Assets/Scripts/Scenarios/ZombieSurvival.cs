@@ -25,221 +25,24 @@ public class ZombieSurvival : Scenario
     float BruteChance => Elapsed < 20f ? 0f : Mathf.Min(0.5f, 0.1f + Elapsed / 400f);
     float RunnerChance => Elapsed < 35f ? 0f : Mathf.Min(0.35f, 0.12f + Elapsed / 600f);
 
-    const float ArenaHalf = 25f;
-    static readonly Color Fog = new Color(0.12f, 0.13f, 0.19f);
-    static readonly Color LampWarm = new Color(1f, 0.78f, 0.48f);
-    static readonly Color Concrete = new Color(0.4f, 0.39f, 0.37f);
+    const float ArenaHalf = Street.Half;
 
     readonly FpsPlayer[] players = new FpsPlayer[2];
     readonly List<Zombie> zombies = new List<Zombie>();
-    readonly List<Vector3> occupied = new List<Vector3>(); // x, z = position; y = radius
     readonly List<Medkit> medkits = new List<Medkit>();
     float spawnTimer = 1f;
 
     public override void BuildWorld()
     {
-        Make.Atmosphere(new Color(0.32f, 0.34f, 0.48f), new Color(0.2f, 0.19f, 0.23f), new Color(0.08f, 0.08f, 0.08f), Fog, 0.035f);
-        Make.Sun(transform, new Color(0.66f, 0.72f, 1f), 0.45f, new Vector3(38, -60, 0)); // moonlight
-        BuildSky();
-        BuildGround();
-        BuildWalls();
-        BuildProps();
+        new Street(this);
         BuildPlayers();
-    }
-
-    // ---------------------------------------------------------------- world
-
-    GameObject Flat(Vector3 pos, Vector3 scale, Color c, string name) =>
-        Make.NoShadow(Make.Prim(PrimitiveType.Cube, transform, pos, scale, c, name, collider: false));
-
-    /// <summary>Moon, stars and a dead city skyline beyond the walls, plus ash on the wind.</summary>
-    void BuildSky()
-    {
-        Make.Stars(transform, 70, 160f);
-        Make.Moon(transform, new Vector3(75f, 62f, -45f), 13f, new Color(0.86f, 0.9f, 1f));
-
-        for (int i = 0; i < 26; i++)
-        {
-            float a = (i + Random.Range(-0.3f, 0.3f)) * Mathf.PI * 2f / 26f, d = Random.Range(62f, 85f);
-            float w = Random.Range(9f, 17f), h = Random.Range(12f, 34f);
-            var tower = new GameObject("Building").transform;
-            tower.SetParent(transform, false);
-            tower.localPosition = new Vector3(Mathf.Cos(a) * d, h / 2f, Mathf.Sin(a) * d);
-            tower.localRotation = Quaternion.LookRotation(-new Vector3(tower.localPosition.x, 0, tower.localPosition.z)); // face the arena
-            Make.Glow(PrimitiveType.Cube, tower, Vector3.zero, new Vector3(w, h, 4f), Make.Shade(Fog, Random.Range(0.5f, 0.72f)), "Block");
-            for (int j = Random.Range(0, 4); j > 0; j--) // a few lights still on
-                Make.Glow(PrimitiveType.Cube, tower, new Vector3(Random.Range(-w, w) * 0.38f, Random.Range(-0.1f, 0.42f) * h, 2.3f), new Vector3(0.7f, 0.9f, 0.1f), Make.Shade(LampWarm, Random.Range(0.35f, 0.7f)), "Window");
-        }
-
-        var ash = new GameObject("Ash").AddComponent<MoteEmitter>();
-        ash.transform.SetParent(transform, false);
-        ash.transform.localPosition = new Vector3(0, 3f, 0);
-        ash.Area = new Vector3(40f, 5f, 40f);
-        ash.Size = Vector3.one * 0.035f;
-        ash.Color = new Color(1f, 0.72f, 0.45f);
-        ash.Wind = new Vector3(0.5f, 0.12f, 0.25f);
-        ash.PerSecond = 14f; ash.Life = 7f;
-    }
-
-    void BuildGround()
-    {
-        Make.Look(Make.Prim(PrimitiveType.Cube, transform, new Vector3(0, -0.5f, 0), new Vector3(ArenaHalf * 2, 1, ArenaHalf * 2), new Color(0.17f, 0.22f, 0.15f), "Ground"), 0.05f);
-        for (int i = 0; i < 40; i++)
-        {
-            float s = Random.Range(2f, 5f);
-            Flat(new Vector3(Random.Range(-23f, 23f), 0.003f, Random.Range(-23f, 23f)), new Vector3(s, 0.01f, s * Random.Range(0.6f, 1.4f)),
-                 Make.Vary(new Color(0.2f, 0.27f, 0.16f), 0.2f), "Patch").transform.localRotation = Quaternion.Euler(0, Random.Range(0f, 90f), 0);
-        }
-
-        var asphalt = new Color(0.15f, 0.15f, 0.17f);
-        Make.Look(Flat(new Vector3(0, 0.006f, 0), new Vector3(ArenaHalf * 2, 0.012f, 7f), asphalt, "Road"), 0.3f);
-        Make.Look(Flat(new Vector3(0, 0.007f, 0), new Vector3(7f, 0.012f, ArenaHalf * 2), asphalt, "Road"), 0.3f);
-        var paint = new Color(0.85f, 0.72f, 0.25f);
-        for (float t = -23f; t <= 23f; t += 3f)
-        {
-            if (Mathf.Abs(t) < 5f) continue;
-            Flat(new Vector3(t, 0.014f, 0), new Vector3(1.4f, 0.01f, 0.15f), paint, "Dash");
-            Flat(new Vector3(0, 0.014f, t), new Vector3(0.15f, 0.01f, 1.4f), paint, "Dash");
-        }
-    }
-
-    void BuildWalls()
-    {
-        for (int i = 0; i < 4; i++)
-        {
-            bool alongZ = i < 2;
-            float s = i % 2 == 0 ? 1 : -1;
-            var centre = alongZ ? new Vector3(s * ArenaHalf, 0, 0) : new Vector3(0, 0, s * ArenaHalf);
-            var len = alongZ ? new Vector3(1, 1, ArenaHalf * 2) : new Vector3(ArenaHalf * 2, 1, 1);
-            Make.Look(Make.Prim(PrimitiveType.Cube, transform, centre + Vector3.up * 1.6f, Vector3.Scale(len, new Vector3(1, 3.2f, 1)), Concrete, "Wall"), 0.1f);
-            Make.Prim(PrimitiveType.Cube, transform, centre + Vector3.up * 3.3f, alongZ ? new Vector3(1.3f, 0.25f, ArenaHalf * 2 + 1) : new Vector3(ArenaHalf * 2 + 1, 0.25f, 1.3f), Make.Shade(Concrete, 0.75f), "Cap", collider: false);
-            for (float t = -ArenaHalf; t <= ArenaHalf; t += 5f)
-            {
-                var p = alongZ ? new Vector3(centre.x, 1.8f, t) : new Vector3(t, 1.8f, centre.z);
-                Make.Prim(PrimitiveType.Cube, transform, p, new Vector3(1.4f, 3.6f, 1.4f), Make.Shade(Concrete, 0.85f), "Post", collider: false);
-            }
-        }
-    }
-
-    Vector3 FreeSpot(float radius)
-    {
-        var p = Vector3.zero;
-        for (int attempt = 0; attempt < 40; attempt++)
-        {
-            p = new Vector3(Random.Range(-21f, 21f), 0, Random.Range(-21f, 21f));
-            if (Mathf.Abs(p.x) < 9f && Mathf.Abs(p.z) < 6f) continue; // keep the start area clear
-            bool clear = true;
-            foreach (var o in occupied)
-                if (new Vector2(o.x - p.x, o.z - p.z).magnitude < o.y + radius + 1.5f) { clear = false; break; }
-            if (clear) break;
-        }
-        occupied.Add(new Vector3(p.x, radius, p.z));
-        return p;
-    }
-
-    void BuildProps()
-    {
-        // Street lamps beside the roads.
-        // Position, and which way the arm reaches (toward the road).
-        var lampSpots = new[] { new Vector3(4.6f, 0, -14), new Vector3(-4.6f, 0, 11), new Vector3(4.6f, 0, 19), new Vector3(14, 0, 4.6f), new Vector3(-16, 0, -4.6f), new Vector3(-21, 0, 4.6f) };
-        var lampArms = new[] { Vector3.left, Vector3.right, Vector3.left, Vector3.back, Vector3.forward, Vector3.back };
-        for (int i = 0; i < lampSpots.Length; i++)
-        {
-            occupied.Add(new Vector3(lampSpots[i].x, 1f, lampSpots[i].z));
-            StreetLamp(lampSpots[i], lampArms[i], i == 1);
-        }
-
-        for (int i = 0; i < 3; i++) Car(FreeSpot(2.4f));
-        for (int i = 0; i < 9; i++) Crate(FreeSpot(1.1f));
-        for (int i = 0; i < 9; i++) Barrel(FreeSpot(0.6f), i < 4);
-        for (int i = 0; i < 4; i++) Barrier(FreeSpot(1.6f));
-        for (int i = 0; i < 6; i++) DeadTree(FreeSpot(0.6f));
-    }
-
-    void StreetLamp(Vector3 p, Vector3 armDir, bool failing)
-    {
-        var metal = new Color(0.2f, 0.2f, 0.23f);
-        Make.Look(Make.Prim(PrimitiveType.Cylinder, transform, p + Vector3.up * 2.6f, new Vector3(0.18f, 2.6f, 0.18f), metal, "Pole"), 0.5f, 0.6f);
-        var arm = Make.Prim(PrimitiveType.Cube, transform, p + Vector3.up * 5.15f + armDir * 0.6f, new Vector3(0.1f, 0.1f, 1.2f), metal, "Arm", collider: false);
-        arm.transform.localRotation = Quaternion.LookRotation(armDir);
-        var bulb = p + Vector3.up * 5f + armDir * 1.15f;
-        Make.Prim(PrimitiveType.Cube, transform, bulb + Vector3.up * 0.12f, new Vector3(0.5f, 0.12f, 0.5f), metal, "Shade", collider: false);
-        var globe = Make.Glow(PrimitiveType.Sphere, transform, bulb, Vector3.one * 0.32f, LampWarm, "Bulb");
-        var halo = Make.Glow(PrimitiveType.Sphere, transform, bulb, Vector3.one * 1.3f, UI.Alpha(LampWarm, 0.14f), "Halo");
-        var pool = Make.Glow(PrimitiveType.Cylinder, transform, new Vector3(bulb.x, 0.02f, bulb.z), new Vector3(7f, 0.004f, 7f), UI.Alpha(LampWarm, 0.06f), "LightPool");
-        var lamp = Make.Lamp(transform, bulb + Vector3.down * 0.2f, LampWarm, 15f, 1.8f);
-        if (!failing) return;
-        var flicker = lamp.gameObject.AddComponent<Flicker>();
-        flicker.Lamp = lamp;
-        flicker.Glows = new[] { globe, halo, pool };
-    }
-
-    void Car(Vector3 p)
-    {
-        var car = new GameObject("Car").transform;
-        car.SetParent(transform, false);
-        car.localPosition = p;
-        car.localRotation = Quaternion.Euler(0, Random.Range(0f, 360f), 0);
-        var colors = new[] { new Color(0.45f, 0.14f, 0.12f), new Color(0.15f, 0.35f, 0.38f), new Color(0.6f, 0.55f, 0.45f), new Color(0.25f, 0.27f, 0.32f) };
-        Make.Look(Make.Prim(PrimitiveType.Cube, car, new Vector3(0, 0.75f, 0), new Vector3(4f, 0.9f, 1.9f), colors[Random.Range(0, colors.Length)], "Body"), 0.55f, 0.25f);
-        Make.Look(Make.Prim(PrimitiveType.Cube, car, new Vector3(-0.25f, 1.48f, 0), new Vector3(2.2f, 0.6f, 1.7f), new Color(0.08f, 0.1f, 0.13f), "Cabin"), 0.92f);
-        for (int x = -1; x <= 1; x += 2)
-            for (int z = -1; z <= 1; z += 2)
-                Make.Prim(PrimitiveType.Cylinder, car, new Vector3(x * 1.3f, 0.38f, z * 0.95f), new Vector3(0.75f, 0.12f, 0.75f), new Color(0.06f, 0.06f, 0.07f), "Wheel", collider: false)
-                    .transform.localRotation = Quaternion.Euler(90, 0, 0);
-        Make.Glow(PrimitiveType.Cube, car, new Vector3(2.01f, 0.85f, 0.6f), new Vector3(0.04f, 0.16f, 0.35f), new Color(1f, 0.95f, 0.75f), "Headlight");
-        Make.Glow(PrimitiveType.Cube, car, new Vector3(-2.01f, 0.85f, 0.65f), new Vector3(0.04f, 0.14f, 0.3f), new Color(0.9f, 0.1f, 0.1f), "Taillight");
-        Make.Glow(PrimitiveType.Cube, car, new Vector3(-2.01f, 0.85f, -0.65f), new Vector3(0.04f, 0.14f, 0.3f), new Color(0.9f, 0.1f, 0.1f), "Taillight");
-    }
-
-    void Crate(Vector3 p)
-    {
-        var wood = Make.Vary(new Color(0.5f, 0.36f, 0.22f), 0.1f);
-        int stack = Random.value < 0.35f ? 2 : 1;
-        for (int i = 0; i < stack; i++)
-        {
-            float s = i == 0 ? 1.5f : 1.1f;
-            var pos = new Vector3(p.x, i == 0 ? 0.75f : 2.05f, p.z);
-            var c = Make.Look(Make.Prim(PrimitiveType.Cube, transform, pos, Vector3.one * s, wood, "Crate"), 0.1f);
-            c.transform.localRotation = Quaternion.Euler(0, Random.Range(0f, 90f), 0);
-            var band = Make.Shade(wood, 0.6f);
-            Make.Prim(PrimitiveType.Cube, c.transform, new Vector3(0, 0.36f, 0), new Vector3(1.03f, 0.1f, 1.03f), band, "Band", collider: false);
-            Make.Prim(PrimitiveType.Cube, c.transform, new Vector3(0, -0.36f, 0), new Vector3(1.03f, 0.1f, 1.03f), band, "Band", collider: false);
-        }
-    }
-
-    /// <summary>Toxic barrels glow, and blow up when shot.</summary>
-    void Barrel(Vector3 p, bool toxic)
-    {
-        var root = new GameObject("Barrel").transform;
-        root.SetParent(transform, false);
-        root.localPosition = p;
-        var c = toxic ? new Color(0.85f, 0.65f, 0.1f) : Make.Vary(new Color(0.5f, 0.2f, 0.12f), 0.15f);
-        var drum = Make.Look(Make.Prim(PrimitiveType.Cylinder, root, new Vector3(0, 0.6f, 0), new Vector3(0.9f, 0.6f, 0.9f), c, "Drum"), 0.4f, 0.3f);
-        foreach (float y in new[] { 0.3f, 0.9f })
-            Make.Prim(PrimitiveType.Cylinder, root, new Vector3(0, y, 0), new Vector3(0.94f, 0.03f, 0.94f), Make.Shade(c, 0.6f), "Ring", collider: false);
-        if (!toxic) return;
-        var ooze = new Color(0.4f, 1f, 0.3f);
-        Make.Glow(PrimitiveType.Cylinder, root, new Vector3(0, 1.21f, 0), new Vector3(0.78f, 0.01f, 0.78f), ooze, "Ooze");
-        Make.Glow(PrimitiveType.Cylinder, root, new Vector3(0, 0.6f, 0), new Vector3(0.92f, 0.09f, 0.92f), ooze, "Band");
-        Make.Glow(PrimitiveType.Cylinder, root, new Vector3(0, 0.02f, 0.2f), new Vector3(2.2f, 0.004f, 1.6f), UI.Alpha(ooze, 0.35f), "Puddle");
-        Make.Lamp(root, new Vector3(0, 1.6f, 0), ooze, 6f, 1.4f);
-        drum.AddComponent<ToxicBarrel>().Owner = this;
     }
 
     /// <summary>Hurts every zombie nearby (credited to the shooter), sets off other barrels, spares players.</summary>
     public void Explode(Vector3 at, FpsPlayer shooter)
     {
         const float radius = 6f;
-        var ooze = new Color(0.55f, 1f, 0.35f);
-        Fx.Fireball(transform, at, new Color(1f, 0.95f, 0.6f, 0.95f), 0.6f, 2.6f, 0.28f);
-        Fx.Fireball(transform, at, UI.Alpha(ooze, 0.5f), 1f, 4.4f, 0.45f);
-        Fx.Shockwave(transform, new Vector3(at.x, 0.06f, at.z), UI.Alpha(ooze, 0.6f), 0.5f, radius, 0.45f);
-        Fx.Burst(transform, at, ooze, 26, 14f, 0.2f, 0.9f, 14f, glow: true);
-        Fx.Burst(transform, at, new Color(1f, 0.7f, 0.3f), 18, 10f, 0.24f, 0.6f, 6f, glow: true);
-        Fx.Burst(transform, at, new Color(0.2f, 0.18f, 0.16f), 14, 9f, 0.3f, 1.2f, 16f);
-        Fx.Stain(transform, new Vector3(at.x, 0.02f, at.z), new Color(0.05f, 0.06f, 0.05f), 2.4f, 12f);
-        Fx.Flash(transform, at + Vector3.up, ooze, 20f, 7f, 0.5f);
+        ZombieFx.Explosion(transform, at, radius);
         Sfx.Play(Sound.Explode);
         foreach (var p in players) p.Shake(Mathf.Clamp01(1.1f - Vector3.Distance(p.transform.position, at) / 22f));
 
@@ -247,33 +50,10 @@ public class ZombieSurvival : Scenario
         {
             if (z == null || !z.Active) continue;
             var d = z.transform.position - at; d.y = 0;
-            if (d.magnitude < radius) z.Hit(shooter, d.sqrMagnitude > 0.01f ? d.normalized : Vector3.forward, 12, false);
+            if (d.magnitude < radius) z.Hit(shooter, d.sqrMagnitude > 0.01f ? d.normalized : Vector3.forward, 12, false, blast: true);
         }
         foreach (var other in GetComponentsInChildren<ToxicBarrel>())
             if ((other.transform.position - at).magnitude < radius) other.Ignite(shooter);
-    }
-
-    void Barrier(Vector3 p)
-    {
-        var b = Make.Look(Make.Prim(PrimitiveType.Cube, transform, new Vector3(p.x, 0.45f, p.z), new Vector3(3f, 0.9f, 0.55f), Make.Shade(Concrete, 1.15f), "Barrier"), 0.1f);
-        b.transform.localRotation = Quaternion.Euler(0, Random.Range(0f, 180f), 0);
-        Make.Prim(PrimitiveType.Cube, b.transform, new Vector3(0, 0.25f, 0), new Vector3(1.005f, 0.14f, 1.02f), new Color(0.85f, 0.35f, 0.12f), "Stripe", collider: false);
-    }
-
-    void DeadTree(Vector3 p)
-    {
-        var bark = new Color(0.2f, 0.16f, 0.12f);
-        float h = Random.Range(1.6f, 2.4f);
-        Make.Prim(PrimitiveType.Cylinder, transform, new Vector3(p.x, h, p.z), new Vector3(0.4f, h, 0.4f), bark, "Trunk");
-        int branches = Random.Range(3, 6);
-        for (int i = 0; i < branches; i++)
-        {
-            var rot = Quaternion.Euler(Random.Range(35f, 65f), Random.Range(0f, 360f), 0);
-            float len = Random.Range(0.6f, 1.1f);
-            var basePos = new Vector3(p.x, h * Random.Range(1.2f, 1.9f), p.z);
-            var b = Make.Prim(PrimitiveType.Cylinder, transform, basePos + rot * Vector3.up * len, new Vector3(0.14f, len, 0.14f), bark, "Branch", collider: false);
-            b.transform.localRotation = rot;
-        }
     }
 
     void BuildPlayers()
@@ -288,21 +68,21 @@ public class ZombieSurvival : Scenario
             cc.height = 2f; cc.radius = 0.4f;
 
             // Body, pivoting at the feet so it can fall over.
-            var body = new GameObject("Body").transform;
-            body.SetParent(go.transform, false);
-            body.localPosition = new Vector3(0, -1, 0);
-            Make.Prim(PrimitiveType.Capsule, body, new Vector3(0, 0.55f, 0), new Vector3(0.5f, 0.55f, 0.5f), new Color(0.18f, 0.2f, 0.24f), "Legs", collider: false);
-            Make.Look(Make.Prim(PrimitiveType.Capsule, body, new Vector3(0, 1.2f, 0), new Vector3(0.78f, 0.5f, 0.6f), c, "Torso", collider: false), 0.3f);
-            Make.Prim(PrimitiveType.Cube, body, new Vector3(0, 1.25f, 0.26f), new Vector3(0.5f, 0.3f, 0.1f), Make.Shade(c, 0.55f), "Vest", collider: false);
-            Make.Prim(PrimitiveType.Sphere, body, new Vector3(0, 1.72f, 0), Vector3.one * 0.5f, new Color(0.85f, 0.68f, 0.55f), "Head", collider: false);
-            Make.Look(Make.Prim(PrimitiveType.Sphere, body, new Vector3(0, 1.8f, -0.02f), new Vector3(0.56f, 0.4f, 0.56f), Make.Shade(c, 0.55f), "Helmet", collider: false), 0.5f);
-            Make.Glow(PrimitiveType.Cube, body, new Vector3(0, 1.74f, 0.23f), new Vector3(0.42f, 0.1f, 0.08f), Color.Lerp(c, Color.white, 0.35f), "Visor");
+            var body = new GameObject("Body").AddComponent<SurvivorBody>();
+            body.transform.SetParent(go.transform, false);
+            body.transform.localPosition = new Vector3(0, -1, 0);
+            body.Build(c);
+            foreach (var r in body.GetComponentsInChildren<Renderer>()) r.gameObject.layer = Make.PrivateLayer(1 - p); // only the other player sees it
 
-            var cam = Make.Cam(go.transform, "Eyes", Fog);
+            var cam = Make.Cam(go.transform, "Eyes", Street.Fog);
             cam.transform.localPosition = new Vector3(0, 0.72f, 0);
             cam.gameObject.AddComponent<PlayerView>().Player = p; // split screen / full screen as the mode requires
             cam.fieldOfView = 72;
-            cam.GetComponent<PostFx>().Set(0.9f, 0.84f, 0.45f, 1.08f, 0.3f);
+            cam.cullingMask &= ~(1 << Make.PrivateLayer(1 - p));
+            cam.depthTextureMode |= DepthTextureMode.Depth; // for the soft edges of smoke and mist
+            var post = cam.GetComponent<PostFx>();
+            post.Set(0.9f, 0.84f, 0.5f, 1.04f, 0.3f);
+            post.Grain = 0.35f; post.Fringe = 0.5f; post.Night = 0.6f;
             Make.Spot(cam.transform, new Vector3(0.2f, -0.1f, 0.5f), new Color(0.9f, 0.95f, 1f), 60f, 66f, 1.25f); // flashlight; the long range keeps near things from washing out
             cam.nearClipPlane = 0.32f; // hides our own head and visor
 
@@ -310,25 +90,17 @@ public class ZombieSurvival : Scenario
             var gun = new GameObject("Gun").transform;
             gun.SetParent(cam.transform, false);
             gun.localPosition = new Vector3(0.25f, -0.23f, 0.72f);
-            var metal = new Color(0.2f, 0.2f, 0.24f);
-            Make.NoShadow(Make.Look(Make.Prim(PrimitiveType.Cube, gun, Vector3.zero, new Vector3(0.09f, 0.12f, 0.46f), metal, "Receiver", collider: false), 0.6f, 0.6f));
-            Make.NoShadow(Make.Look(Make.Prim(PrimitiveType.Cube, gun, new Vector3(0, 0.03f, 0.35f), new Vector3(0.06f, 0.06f, 0.3f), metal, "Barrel", collider: false), 0.7f, 0.8f));
-            Make.NoShadow(Make.Prim(PrimitiveType.Cube, gun, new Vector3(0, -0.13f, -0.08f), new Vector3(0.1f, 0.18f, 0.1f), metal, "Grip", collider: false));
-            Make.Glow(PrimitiveType.Cube, gun, new Vector3(-0.047f, 0.02f, 0), new Vector3(0.006f, 0.02f, 0.36f), c, "Stripe");
-            Make.NoShadow(Make.Look(Make.Prim(PrimitiveType.Cube, gun, new Vector3(0, 0.075f, 0.1f), new Vector3(0.03f, 0.035f, 0.05f), metal, "Sight", collider: false), 0.6f, 0.6f));
-            Make.Glow(PrimitiveType.Cube, gun, new Vector3(0, 0.082f, 0.072f), new Vector3(0.012f, 0.012f, 0.01f), new Color(0.4f, 1f, 0.5f), "SightDot");
-            var mag = Make.NoShadow(Make.Look(Make.Prim(PrimitiveType.Cube, gun, new Vector3(0, -0.15f, 0.1f), new Vector3(0.07f, 0.2f, 0.12f), new Color(0.2f, 0.2f, 0.23f), "Magazine", collider: false), 0.5f, 0.5f)).transform;
-            Make.NoShadow(Make.Prim(PrimitiveType.Sphere, gun, new Vector3(0.01f, -0.12f, -0.1f), new Vector3(0.15f, 0.14f, 0.16f), new Color(0.2f, 0.19f, 0.18f), "HandR", collider: false));
-            Make.NoShadow(Make.Prim(PrimitiveType.Sphere, gun, new Vector3(-0.02f, -0.06f, 0.26f), new Vector3(0.15f, 0.12f, 0.17f), new Color(0.2f, 0.19f, 0.18f), "HandL", collider: false));
-            var sleeve = Make.NoShadow(Make.Prim(PrimitiveType.Cube, gun, new Vector3(-0.13f, -0.17f, 0.12f), new Vector3(0.1f, 0.1f, 0.3f), Make.Shade(c, 0.6f), "Sleeve", collider: false));
-            sleeve.transform.localRotation = Quaternion.LookRotation(new Vector3(0.12f, 0.11f, 0.24f));
-            var muzzle = Make.Glow(PrimitiveType.Sphere, gun, new Vector3(0, 0.03f, 0.55f), Vector3.zero, new Color(1f, 0.85f, 0.45f), "MuzzleFlash").transform;
-            var flash = Make.Lamp(gun, new Vector3(0, 0.03f, 0.6f), new Color(1f, 0.8f, 0.45f), 8f, 0f);
+            Model.Add(Shape.Rifle, gun, Vector3.zero, 0, c);
+            Model.Add(Shape.Gloves, gun, Vector3.zero, 0, Make.Shade(c, 0.65f));
+            var mag = Model.Add(Shape.Magazine, gun, new Vector3(0, -0.15f, 0.1f), 0, c);
+            var muzzle = Model.Add(Shape.Burst, gun, new Vector3(0, 0.03f, 0.66f), 0, new Color(1f, 0.85f, 0.6f, 1f));
+            muzzle.transform.localScale = Vector3.zero;
+            var flash = Make.Lamp(gun, new Vector3(0, 0.03f, 0.6f), new Color(1f, 0.72f, 0.38f), 9f, 0f);
 
             foreach (var r in gun.GetComponentsInChildren<Renderer>()) r.gameObject.layer = Make.HeldLayer; // not washed out by our own flashlight
 
             players[p] = go.AddComponent<FpsPlayer>();
-            players[p].Init(this, p, cam, body, gun, muzzle, mag, flash);
+            players[p].Init(this, p, cam, body, gun, muzzle, mag.transform, flash);
         }
     }
 
@@ -405,7 +177,7 @@ public class ZombieSurvival : Scenario
             var z = go.AddComponent<Zombie>();
             z.Init(this, kind, (kind == Zombie.Kind.Brute ? 1.9f : kind == Zombie.Kind.Runner ? 4.6f : Random.Range(2.2f, 3.6f)) * SpeedScale);
             zombies.Add(z);
-            Fx.Burst(transform, new Vector3(pos.x, 0.1f, pos.z), new Color(0.3f, 0.22f, 0.14f), 10, 5f, 0.18f, 0.7f, 14f);
+            ZombieFx.Unearth(transform, pos, kind == Zombie.Kind.Brute ? 1.25f : 0.85f);
             Sfx.Play(Sound.Spawn, 0.3f);
             return;
         }
@@ -589,7 +361,10 @@ public class ZombieSurvival : Scenario
                 UI.Text(new Rect(half.x, h / 2 + 20, hw, 50), $"{(int)kills} kills", 30, UI.Muted, TextAnchor.MiddleCenter, false, 2);
                 continue;
             }
-            if (hurt > 0f) UI.Vignette(half, new Color(0.85f, 0f, 0f, Mathf.Clamp01(hurt) * 0.9f));
+            // Blood on the lens: with every bite, and staying there once badly hurt.
+            float blood = Mathf.Max(Mathf.Clamp01(hurt), Mathf.Clamp01((60f - health) / 60f) * 0.8f);
+            if (hurt > 0f) UI.Vignette(half, new Color(0.45f, 0f, 0f, Mathf.Clamp01(hurt) * 0.75f));
+            if (blood > 0f) UI.Spatter(half, new Color(0.34f, 0.01f, 0.01f, blood * 0.85f));
             if (health < 30f) UI.Vignette(half, new Color(0.6f, 0f, 0f, 0.3f + 0.25f * UI.Pulse(6)));
 
             if (heal > 0f) UI.Vignette(half, new Color(0.3f, 1f, 0.45f, Mathf.Clamp01(heal) * 0.6f));
@@ -666,15 +441,17 @@ public class FpsPlayer : MonoBehaviour
     ZombieSurvival scenario;
     Camera cam;
     CharacterController cc;
-    Transform body, gun, muzzle, magazine;
+    SurvivorBody body;
+    Transform gun, magazine;
+    Model muzzle;
     Light flash;
     Vector3 gunRest, magRest, planar;
     float cooldown, vy, coyote, bobPhase, recoil, kick, deathT, hurtSoundTimer, landTimer, reloadLeft, landDip;
     bool wasGrounded = true;
 
-    public void Init(ZombieSurvival s, int index, Camera camera, Transform bodyRig, Transform gunT, Transform muzzleT, Transform magT, Light flashLight)
+    public void Init(ZombieSurvival s, int index, Camera camera, SurvivorBody bodyRig, Transform gunT, Model muzzleFlash, Transform magT, Light flashLight)
     {
-        scenario = s; Index = index; cam = camera; body = bodyRig; gun = gunT; muzzle = muzzleT; magazine = magT; flash = flashLight;
+        scenario = s; Index = index; cam = camera; body = bodyRig; gun = gunT; muzzle = muzzleFlash; magazine = magT; flash = flashLight;
         cc = GetComponent<CharacterController>();
         gunRest = gun.localPosition;
         magRest = magazine.localPosition;
@@ -692,15 +469,16 @@ public class FpsPlayer : MonoBehaviour
         hurtSoundTimer -= dt;
         recoil = Mathf.Lerp(recoil, 0f, 1f - Mathf.Exp(-14f * dt));
         kick = Mathf.Lerp(kick, 0f, 1f - Mathf.Exp(-10f * dt));
-        muzzle.localScale = Vector3.one * (MuzzleFlash > 0f ? Random.Range(0.2f, 0.32f) : 0f);
-        flash.intensity = MuzzleFlash > 0f ? 4f : 0f;
+        muzzle.transform.localScale = Vector3.one * (MuzzleFlash > 0f ? Random.Range(0.24f, 0.36f) : 0f);
+        flash.intensity = MuzzleFlash > 0f ? 2.2f : 0f;
 
         if (!Alive)
         {
             // Fall over; the camera drops to the ground and rolls.
             deathT = Mathf.Min(1f, deathT + dt * 2.5f);
             float e = 1f - (1f - deathT) * (1f - deathT);
-            body.localRotation = Quaternion.Euler(-90f * e, 0, 0);
+            body.transform.localRotation = Quaternion.Euler(-90f * e, 0, 0);
+            body.transform.localPosition = new Vector3(0, -1f + 0.16f * e, 0);
             cam.transform.localPosition = Vector3.Lerp(new Vector3(0, 0.72f, 0), new Vector3(0, -0.7f, 0), e);
             cam.transform.localRotation = Quaternion.Euler(Mathf.Lerp(-Pitch, -10f, e), 0, 25f * e);
             gun.localScale = Vector3.zero;
@@ -757,12 +535,14 @@ public class FpsPlayer : MonoBehaviour
         gun.localPosition = gunRest + new Vector3(Mathf.Cos(bobPhase * 0.5f) * 0.015f * speed01 - input.Look.x * 0.0015f, bob * 0.4f - input.Look.y * 0.0015f - tuck * 0.07f - landDip * 0.3f, -recoil * 0.09f);
         gun.localRotation = Quaternion.Euler(-recoil * 6f + tuck * 14f, 0, -tuck * 24f);
         magazine.localPosition = magRest + Vector3.down * 0.5f * Mathf.Clamp01(1f - Mathf.Abs(reloadT - 0.4f) * 3.2f);
+        body.Walk(transform.InverseTransformDirection(planar), grounded, Pitch);
     }
 
     void Shoot()
     {
         Ammo--;
         MuzzleFlash = 0.05f;
+        muzzle.Seed = Random.value;
         recoil = 1f;
         kick = Mathf.Min(kick + 0.8f, 3f); // visual kick that settles back
         Sfx.Play(Sound.Shoot, 0.55f);
@@ -788,19 +568,20 @@ public class FpsPlayer : MonoBehaviour
             if (z != null && !z.Dead)
             {
                 bool head = z.IsHead(hit.point);
-                z.Hit(this, dir, head ? 3 : 1, head);
+                z.Hit(this, dir, head ? 3 : 1, head, hit.point);
                 HitMark = z.Dead ? 0.25f : 0.15f;
                 HitKind = z.Dead ? 2 : head ? 1 : 0;
             }
             else
             {
-                Fx.Burst(scenario.transform, hit.point, new Color(1f, 0.85f, 0.5f), 4, 3f, 0.06f, 0.25f, 8f, glow: true);
+                ZombieFx.Impact(scenario.transform, hit.point, hit.normal, hit.collider.name);
                 if (barrel != null) barrel.Shot(this);
             }
         }
-        // Spent casing flicks out to the right.
-        Fx.Burst(scenario.transform, gun.position + cam.transform.right * 0.08f, new Color(0.95f, 0.75f, 0.3f), 1, 3f, 0.016f, 0.5f, 12f, bias: cam.transform.right * 2f + Vector3.up);
-        Fx.Tracer(scenario.transform, muzzle.position, end, new Color(1f, 0.9f, 0.6f, 0.9f), 0.035f, 0.06f);
+        ZombieFx.Casing(scenario.transform, gun.TransformPoint(new Vector3(0.05f, 0.03f, 0.04f)), cam.transform.right); // flicks out to the right
+        var tip = muzzle.transform.position;
+        if (Ammo % 3 == 0) ZombieFx.GunSmoke(scenario.transform, tip, dir);
+        Fx.Tracer(scenario.transform, tip, end, new Color(1f, 0.85f, 0.55f, 0.85f), 0.022f, 0.06f);
     }
 
     public void Shake(float amount) => Fx.Shake(cam, amount);
@@ -810,7 +591,7 @@ public class FpsPlayer : MonoBehaviour
         Health = Mathf.Min(100f, Health + amount);
         HealFlash = 1f;
         Sfx.Play(Sound.Heal, 0.8f);
-        Fx.Burst(scenario.transform, transform.position, new Color(0.4f, 1f, 0.5f), 12, 4f, 0.09f, 0.7f, -4f, glow: true);
+        ZombieFx.Heal(scenario.transform, transform.position);
     }
 
     public void Damage(float amount, Vector3 from)
@@ -826,210 +607,9 @@ public class FpsPlayer : MonoBehaviour
         if (!Alive)
         {
             Sfx.Play(Sound.PlayerDie);
-            Fx.Burst(scenario.transform, transform.position, Make.PlayerColors[Index], 16, 5f, 0.14f, 0.8f, 12f);
+            ZombieFx.Bleed(scenario.transform, transform.position + Vector3.up * 0.3f, Vector3.up, 4f);
+            ZombieFx.Stain(scenario.transform, transform.position - transform.forward * 0.9f, ZombieFx.Blood, 1.1f, 60f, 3f);
         }
-    }
-}
-
-public class Zombie : MonoBehaviour
-{
-    /// <summary>Brutes are big, slow and tough; runners are thin, fast and frail.</summary>
-    public enum Kind { Walker, Runner, Brute }
-
-    public bool Dead { get; private set; }
-    /// <summary>Fully risen and alive: can bite and be shot.</summary>
-    public bool Active => !Dead && rise >= 1f;
-    public bool Attacking { get; set; }
-
-    ZombieSurvival owner;
-    CharacterController cc;
-    float speed, size, detourTimer, feelTimer;
-    int health;
-    Kind kind;
-    Vector3 detour;
-    Transform head;
-    Transform rig, legL, legR, armL, armR;
-    readonly List<Renderer> parts = new List<Renderer>();
-    readonly List<Color> partColors = new List<Color>();
-    float phase, rise, flash, deathT;
-    Vector3 knock;
-
-    static readonly Color[] Skins = { new Color(0.48f, 0.6f, 0.42f), new Color(0.55f, 0.58f, 0.5f), new Color(0.42f, 0.52f, 0.45f) };
-    static readonly Color[] Shirts = { new Color(0.35f, 0.3f, 0.45f), new Color(0.5f, 0.25f, 0.22f), new Color(0.3f, 0.4f, 0.32f), new Color(0.55f, 0.52f, 0.45f) };
-
-    public void Init(ZombieSurvival o, Kind k, float spd)
-    {
-        owner = o; speed = spd; kind = k;
-        health = k == Kind.Brute ? 9 : k == Kind.Runner ? 2 : 3;
-        size = k == Kind.Brute ? 1.35f : k == Kind.Runner ? 0.95f : Random.Range(0.96f, 1.06f);
-        cc = GetComponent<CharacterController>();
-        cc.radius = k == Kind.Brute ? 0.55f : 0.4f;
-        cc.height = 2f * size; // tall enough that a brute's head can be shot
-        cc.center = new Vector3(0, size - 1f, 0);
-        cc.enabled = false; // until it has climbed out of the ground
-        Build(k == Kind.Brute);
-        transform.rotation = Quaternion.LookRotation(-new Vector3(transform.position.x, 0, transform.position.z)); // face the middle
-    }
-
-    public bool IsHead(Vector3 point) => point.y - (transform.position.y - 1f) > 1.52f * size;
-
-    void Build(bool brute)
-    {
-        var skin = Make.Vary(Skins[Random.Range(0, Skins.Length)], 0.08f);
-        var shirt = brute ? new Color(0.25f, 0.22f, 0.2f) : kind == Kind.Runner ? Make.Vary(new Color(0.62f, 0.2f, 0.16f), 0.15f) : Make.Vary(Shirts[Random.Range(0, Shirts.Length)], 0.1f);
-        var pants = Make.Vary(new Color(0.22f, 0.24f, 0.3f), 0.15f);
-
-        rig = Pivot(transform, new Vector3(0, -1, 0)); // feet
-        rig.localScale = brute ? new Vector3(1.6f, size, 1.5f) : kind == Kind.Runner ? new Vector3(0.82f, size, 0.85f) : Vector3.one * size;
-        legL = Pivot(rig, new Vector3(-0.15f, 0.95f, 0));
-        legR = Pivot(rig, new Vector3(0.15f, 0.95f, 0));
-        Part(PrimitiveType.Cube, legL, new Vector3(0, -0.47f, 0), new Vector3(0.22f, 0.9f, 0.24f), pants);
-        Part(PrimitiveType.Cube, legR, new Vector3(0, -0.47f, 0), new Vector3(0.22f, 0.9f, 0.24f), pants);
-
-        var torso = Pivot(rig, new Vector3(0, 0.95f, 0));
-        torso.localRotation = Quaternion.Euler(18, 0, 0); // hunched
-        Part(PrimitiveType.Cube, torso, new Vector3(0, 0.38f, 0), new Vector3(0.62f, 0.78f, 0.36f), shirt);
-        Part(PrimitiveType.Cube, torso, new Vector3(0, -0.02f, 0), new Vector3(0.56f, 0.12f, 0.34f), Make.Shade(pants, 0.6f)); // belt
-        Part(PrimitiveType.Cube, torso, new Vector3(Random.Range(-0.15f, 0.15f), Random.Range(0.25f, 0.55f), 0.172f), new Vector3(0.24f, 0.2f, 0.03f), new Color(0.35f, 0.05f, 0.05f)); // wound
-        head = Pivot(torso, new Vector3(0, 0.95f, 0.05f));
-        head.localRotation = Quaternion.Euler(-14f, 0, Random.Range(-14f, 14f));
-        Part(PrimitiveType.Sphere, head, Vector3.zero, new Vector3(0.46f, 0.5f, 0.46f), skin);
-        Part(PrimitiveType.Cube, head, new Vector3(0, -0.17f, 0.14f), new Vector3(0.24f, 0.12f, 0.2f), Make.Shade(skin, 0.75f)); // jaw
-        if (!brute) Part(PrimitiveType.Sphere, head, new Vector3(0, 0.1f, -0.05f), new Vector3(0.48f, 0.4f, 0.46f), Make.Vary(new Color(0.16f, 0.13f, 0.11f), 0.3f)); // hair
-        var eye = kind == Kind.Runner ? new Color(1f, 0.75f, 0.1f) : new Color(1f, 0.15f, 0.1f);
-        for (int s = -1; s <= 1; s += 2)
-            Make.Glow(PrimitiveType.Sphere, head, new Vector3(s * 0.1f, 0.03f, 0.2f), Vector3.one * (brute ? 0.11f : 0.08f), eye, "Eye");
-        if (brute) // shoulder plates
-            for (int s = -1; s <= 1; s += 2)
-                Part(PrimitiveType.Sphere, torso, new Vector3(s * 0.36f, 0.74f, 0), new Vector3(0.34f, 0.26f, 0.42f), new Color(0.3f, 0.3f, 0.33f));
-        armL = Pivot(torso, new Vector3(-0.4f, 0.68f, 0));
-        armR = Pivot(torso, new Vector3(0.4f, 0.68f, 0));
-        Part(PrimitiveType.Cube, armL, new Vector3(0, 0, 0.32f), new Vector3(0.17f, 0.17f, 0.68f), skin);
-        Part(PrimitiveType.Cube, armR, new Vector3(0, 0, 0.32f), new Vector3(0.17f, 0.17f, 0.68f), skin);
-    }
-
-    static Transform Pivot(Transform parent, Vector3 pos)
-    {
-        var t = new GameObject("Pivot").transform;
-        t.SetParent(parent, false);
-        t.localPosition = pos;
-        return t;
-    }
-
-    void Part(PrimitiveType type, Transform parent, Vector3 pos, Vector3 scale, Color c)
-    {
-        var go = Make.Look(Make.Prim(type, parent, pos, scale, c, "Part", collider: false), 0.15f);
-        parts.Add(go.GetComponent<Renderer>());
-        partColors.Add(c);
-    }
-
-    void SetColor(bool white)
-    {
-        for (int i = 0; i < parts.Count; i++) parts[i].material.color = white ? Color.white : partColors[i];
-    }
-
-    void Update()
-    {
-        float dt = Time.deltaTime;
-        if (flash > 0f) { flash -= dt; if (flash <= 0f) SetColor(false); }
-
-        if (Dead)
-        {
-            deathT += dt;
-            float f = Mathf.Clamp01(deathT / 0.4f);
-            rig.localRotation = Quaternion.Euler(-90f * f * f, 0, 0);
-            if (deathT > 1.5f) rig.localPosition += Vector3.down * dt * 0.6f; // sink away
-            if (deathT > 3.5f) Destroy(gameObject);
-            return;
-        }
-
-        if (rise < 1f)
-        {
-            // Claw out of the ground.
-            rise = Mathf.Min(1f, rise + dt * 1.3f);
-            rig.localPosition = new Vector3(0, -1f - 2f * (1f - rise), 0);
-            rig.localRotation = Quaternion.Euler(-25f * (1f - rise), 0, Mathf.Sin(rise * 30f) * 8f * (1f - rise));
-            armL.localRotation = Quaternion.Euler(-60f * (1f - rise), 0, 0);
-            armR.localRotation = Quaternion.Euler(-60f * (1f - rise), 0, 0);
-            if (rise >= 1f) cc.enabled = true;
-            return;
-        }
-
-        float pace = 0f;
-        if (owner.IsPlaying)
-        {
-            var target = owner.NearestLivingPlayer(transform.position);
-            if (target != null)
-            {
-                var d = target.transform.position - transform.position; d.y = 0;
-                d = Steer(d);
-                if (d.sqrMagnitude > 0.01f) transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(d), (kind == Kind.Runner ? 420f : 240f) * dt);
-                cc.SimpleMove(transform.forward * speed + knock);
-                pace = 1f;
-            }
-            knock = Vector3.Lerp(knock, Vector3.zero, 1f - Mathf.Exp(-8f * dt));
-        }
-
-        // Shambling walk.
-        phase += dt * (1f + speed * 2.4f * pace);
-        float swing = Mathf.Sin(phase) * 30f * pace;
-        legL.localRotation = Quaternion.Euler(swing, 0, 0);
-        legR.localRotation = Quaternion.Euler(-swing, 0, 0);
-        float reach = Attacking ? Mathf.Sin(Time.time * 14f) * 28f : Mathf.Sin(phase * 0.5f) * 8f;
-        armL.localRotation = Quaternion.Euler(-12f + reach, 0, 0);
-        armR.localRotation = Quaternion.Euler(-12f - reach, 0, 0);
-        rig.localPosition = new Vector3(0, -1f + Mathf.Abs(Mathf.Sin(phase)) * 0.06f * pace, 0);
-        rig.localRotation = Quaternion.Euler(kind == Kind.Runner ? 14f * pace : 0f, 0, Mathf.Sin(phase) * 6f);
-    }
-
-    /// <summary>Head straight for the target, but slide around cars, crates and trees instead of walking into them.</summary>
-    Vector3 Steer(Vector3 toTarget)
-    {
-        detourTimer -= Time.deltaTime;
-        feelTimer -= Time.deltaTime;
-        if (feelTimer <= 0f && toTarget.magnitude > 1.5f)
-        {
-            feelTimer = Random.Range(0.12f, 0.2f);
-            var ahead = toTarget.normalized;
-            if (Physics.Raycast(transform.position + Vector3.down * 0.5f, ahead, out var hit, Mathf.Min(2.2f, toTarget.magnitude)) && !(hit.collider is CharacterController))
-            {
-                var along = Vector3.Cross(Vector3.up, hit.normal); along.y = 0f;
-                // Keep going the same way round; otherwise take the side that loses least ground.
-                float side = Vector3.Dot(along, detourTimer > 0f ? detour : ahead + transform.right * 0.05f);
-                detour = (along * (side >= 0f ? 1f : -1f) + new Vector3(hit.normal.x, 0, hit.normal.z) * 0.25f).normalized;
-                detourTimer = 0.45f;
-            }
-        }
-        return detourTimer > 0f ? detour : toTarget;
-    }
-
-    public void Hit(FpsPlayer shooter, Vector3 dir, int damage, bool headshot)
-    {
-        if (!Active) return;
-        flash = 0.07f;
-        SetColor(true);
-        var flatDir = new Vector3(dir.x, 0, dir.z).normalized;
-        knock = flatDir * (kind == Kind.Brute ? 1.2f : 3f);
-        var at = headshot ? head.position : transform.position + Vector3.up * 0.3f;
-        Fx.Burst(owner.transform, at, new Color(0.45f, 0.04f, 0.04f), 6, 4f, 0.09f, 0.45f, 14f, bias: flatDir * 0.6f);
-        Sfx.Play(headshot ? Sound.Headshot : Sound.Hit, 0.6f);
-        health -= damage;
-        if (health > 0) return;
-
-        Dead = true;
-        cc.enabled = false;
-        shooter.Kills++;
-        if (flatDir != Vector3.zero) transform.rotation = Quaternion.LookRotation(-flatDir); // fall away from the shooter
-        Fx.Burst(owner.transform, at, new Color(0.4f, 0.04f, 0.04f), headshot ? 20 : 14, 6f, 0.12f, 0.7f, 14f, bias: flatDir);
-        Fx.Stain(owner.transform, new Vector3(transform.position.x, 0.017f, transform.position.z) + flatDir * 0.9f, new Color(0.24f, 0.02f, 0.02f), 0.75f * size);
-        if (headshot) head.gameObject.SetActive(false);
-        Sfx.Play(Sound.ZombieDie, 0.7f, kind == Kind.Brute ? 0.7f : kind == Kind.Runner ? 1.3f : 1f);
-        owner.DropLoot(transform.position, kind == Kind.Brute);
-    }
-
-    void OnDestroy()
-    {
-        foreach (var p in parts) if (p != null) Destroy(p.sharedMaterial); // each part has its own copy
     }
 }
 
@@ -1077,14 +657,10 @@ public class Medkit : MonoBehaviour
 
     void Awake()
     {
-        box = new GameObject("Box").transform;
-        box.SetParent(transform, false);
-        Make.Prim(PrimitiveType.Cube, box, Vector3.zero, new Vector3(0.6f, 0.4f, 0.3f), new Color(0.92f, 0.92f, 0.9f), "Case", collider: false);
-        var red = new Color(1f, 0.2f, 0.2f);
-        Make.Glow(PrimitiveType.Cube, box, Vector3.zero, new Vector3(0.24f, 0.08f, 0.32f), red, "Cross");
-        Make.Glow(PrimitiveType.Cube, box, Vector3.zero, new Vector3(0.08f, 0.24f, 0.32f), red, "Cross");
-        Make.Glow(PrimitiveType.Cylinder, transform, new Vector3(0, -0.52f, 0), new Vector3(1.6f, 0.004f, 1.6f), new Color(0.4f, 1f, 0.5f, 0.25f), "Marker");
-        Make.Glow(PrimitiveType.Cylinder, transform, new Vector3(0, 1.6f, 0), new Vector3(0.12f, 2f, 0.12f), new Color(0.4f, 1f, 0.5f, 0.18f), "Beam");
+        box = Model.Add(Shape.Medkit, transform, Vector3.zero).transform;
+        var green = new Color(0.35f, 1f, 0.5f);
+        Model.Add(Shape.Halo, transform, Vector3.zero, 0, UI.Alpha(green, 0.3f)).transform.localScale = Vector3.one * 1.9f;
+        Model.Add(Shape.Halo, transform, new Vector3(0, 1.1f, 0), 0, UI.Alpha(green, 0.4f)).transform.localScale = new Vector3(0.4f, 4.4f, 1f); // a pillar of light, to find it by
     }
 
     void Update()

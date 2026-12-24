@@ -11,6 +11,8 @@ public class PostFx : MonoBehaviour
     public static bool On = true;
 
     public float Bloom = 0.8f, Threshold = 0.65f, Vignette = 0.35f, Saturation = 1.1f, Contrast = 0.25f;
+    /// <summary>Film look, each 0 to 1 and off by default. Grain: noise in the dark. Fringe: colours split towards the corners. Night: cold shadows, warm lights.</summary>
+    public float Grain, Fringe, Night;
     /// <summary>Sense of speed, 0 to 1: smears the edges of the picture outwards. Not sent by the Mirror.</summary>
     public float Rush;
 
@@ -45,6 +47,9 @@ public class PostFx : MonoBehaviour
         material.SetFloat("_Saturation", Saturation);
         material.SetFloat("_Contrast", Contrast);
         material.SetFloat("_Rush", Rush);
+        material.SetFloat("_Grain", Grain);
+        material.SetFloat("_Fringe", Fringe);
+        material.SetFloat("_Night", Night);
 
         // Shrink the bright parts step by step, then add the steps back together on the way up.
         int w = source.width / 2, h = source.height / 2, used = 0;

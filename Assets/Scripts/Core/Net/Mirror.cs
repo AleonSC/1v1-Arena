@@ -8,12 +8,12 @@ using UnityEngine;
 /// them as plain visuals and smooths their movement. Because of this, scenarios need NO
 /// networking code — anything built with Make.* (or Unity primitives) shows up on the client.
 ///
-/// Limits: meshes must be Unity primitives (Cube/Sphere/Capsule/Cylinder/Plane/Quad) or a VoxelView, and sprites
-/// must be Make.Square / Make.Circle / Make.Triangle. Add new kinds here if you bring in custom models or sprites.
+/// Limits: meshes must be Unity primitives (Cube/Sphere/Capsule/Cylinder/Plane/Quad), a Model or a VoxelView, and
+/// sprites must be Make.Square / Make.Circle / Make.Triangle. Add new kinds here if you bring in anything else.
 /// </summary>
 public class Mirror
 {
-    enum Kind : byte { Cube, Sphere, Capsule, Cylinder, Plane, Quad, Sprite = 10, Cam = 20, Sun = 21, Lamp = 22, Spot = 23, Voxels = 30 }
+    enum Kind : byte { Cube, Sphere, Capsule, Cylinder, Plane, Quad, Sprite = 10, Cam = 20, Sun = 21, Lamp = 22, Spot = 23, Voxels = 30, Model = 31 }
 
     // ------------------------------------------------------------- host side
 
@@ -65,6 +65,7 @@ public class Mirror
     {
         if (ids.Count == 0) return;
         if (go.TryGetComponent<MeshFilter>(out var mf)) ids.Remove(mf);
+        if (go.TryGetComponent<Model>(out var model)) ids.Remove(model);
         if (go.TryGetComponent<SpriteRenderer>(out var sr)) ids.Remove(sr);
     }
 
@@ -77,7 +78,13 @@ public class Mirror
         var camera = c as Camera;
         var light = c as Light;
         var voxels = c as VoxelView;
-        if (mf != null)
+        var model = c as Model;
+        if (model != null)
+        {
+            if (!model.Renderer.enabled || model.gameObject.layer == Make.PrivateLayer(0)) return false;
+            kind = Kind.Model; color = model.Tint;
+        }
+        else if (mf != null)
         {
             var mr = mf.GetComponent<MeshRenderer>();
             if (mr == null || !mr.enabled || mf.sharedMesh == null || !TryMeshKind(mf.sharedMesh.name, out kind)) return false;
@@ -160,9 +167,11 @@ public class Mirror
             w.Write(pv != null ? pv.LookScale : 1f);
             var fx = cam.GetComponent<PostFx>();
             w.Write(fx != null);
-            if (fx != null) { w.Write(fx.Bloom); w.Write(fx.Threshold); w.Write(fx.Vignette); w.Write(fx.Saturation); w.Write(fx.Contrast); }
+            w.Write((cam.depthTextureMode & DepthTextureMode.Depth) != 0);
+            if (fx != null) { w.Write(fx.Grain); w.Write(fx.Fringe); w.Write(fx.Night); w.Write(fx.Bloom); w.Write(fx.Threshold); w.Write(fx.Vignette); w.Write(fx.Saturation); w.Write(fx.Contrast); }
         }
         else if (kind == Kind.Voxels) voxels.Write(w);
+        else if (kind == Kind.Model) model.Write(w);
         else
         {
             var l = (Light)c;
@@ -170,6 +179,7 @@ public class Mirror
             w.Write(l.range);
             w.Write(l.spotAngle);
             w.Write(l.shadows != LightShadows.None);
+            w.Write((l.cullingMask & 1 << Make.HeldLayer) != 0);
         }
         return true;
     }
@@ -194,6 +204,7 @@ public class Mirror
         public PostFx fx;
         public Light light;
         public VoxelView voxels;
+        public Model model;
         public Color32 color;
         public bool unlit;
         public float gloss = -1f, metal = -1f;
@@ -312,15 +323,23 @@ public class Mirror
                 }
                 bool hasFx = r.ReadBoolean();
                 e.fx.enabled = hasFx;
+                e.cam.depthTextureMode = r.ReadBoolean() ? DepthTextureMode.Depth : DepthTextureMode.None;
+                if (hasFx) { e.fx.Grain = r.ReadSingle(); e.fx.Fringe = r.ReadSingle(); e.fx.Night = r.ReadSingle(); }
                 if (hasFx) e.fx.Set(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
             }
             else if (kind == Kind.Voxels) e.voxels.Read(r);
+            else if (kind == Kind.Model)
+            {
+                e.go.layer = attachedTo != 0 ? Make.HeldLayer : 0;
+                e.model.Read(r, color);
+            }
             else
             {
                 e.light.intensity = r.ReadSingle();
                 e.light.range = r.ReadSingle();
                 e.light.spotAngle = r.ReadSingle();
                 e.light.shadows = r.ReadBoolean() ? LightShadows.Soft : LightShadows.None;
+                e.light.cullingMask = r.ReadBoolean() ? ~0 : ~(1 << Make.HeldLayer);
             }
         }
 
@@ -382,13 +401,16 @@ public class Mirror
                 e.go = new GameObject("Voxels");
                 e.voxels = e.go.AddComponent<VoxelView>();
                 break;
+            case Kind.Model:
+                e.go = new GameObject("Model");
+                e.model = e.go.AddComponent<Model>();
+                break;
             case Kind.Sun:
             case Kind.Lamp:
             case Kind.Spot:
                 e.go = new GameObject("Light");
                 e.light = e.go.AddComponent<Light>();
                 e.light.type = kind == Kind.Sun ? LightType.Directional : kind == Kind.Spot ? LightType.Spot : LightType.Point;
-                if (kind == Kind.Spot) e.light.cullingMask = ~(1 << Make.HeldLayer);
                 break;
             default:
                 e.go = GameObject.CreatePrimitive((PrimitiveType)System.Enum.Parse(typeof(PrimitiveType), kind.ToString()));
