@@ -65,6 +65,8 @@ namespace Saber
         Quaternion hipsTurn, leaning;
 
         public Transform Torso => torso;
+        /// <summary>The leg in front, from the knee down.</summary>
+        public Transform Shin => shins[now.Pose.Stance >= 0f ? 1 : 0];
         /// <summary>Where the head is.</summary>
         public Vector3 Eyes { get; private set; }
 
@@ -113,10 +115,12 @@ namespace Saber
             before = now;
             now.Root = Ground(f.Pos);
             now.Root -= Room(sim);
+            if (f.St == St.Tripped) now.Root += Ground(f.Face) * (0.5f * Ease(f.F / 12f) * (1f - Ease((f.F - 36f) / 14f))); // feet go forwards, head goes back
             now.Yaw = Mathf.Atan2(f.Face.x, f.Face.y) * Mathf.Rad2Deg;
-            now.Look = Ground(o.Pos) + Vector3.up * (o.St == St.Down ? 0.4f : 1.55f);
+            var look = Ground(o.Pos) + Vector3.up * (o.Floored ? 0.4f : 1.55f);
+            now.Look = Fresh ? look : Vector3.Lerp(now.Look, look, 0.3f);
             now.Power = Mathf.MoveTowards(now.Power, Lit ? 1f : 0f, Lit ? 0.075f : 0.05f);
-            if (frozen && (f.St == St.Hurt || f.St == St.Blocked || f.St == St.Shoved || f.St == St.Down) && f.F == 0) // shaken by the blow
+            if (frozen && (f.St == St.Hurt || f.St == St.Blocked || f.St == St.Shoved || f.Floored) && f.F == 0) // shaken by the blow
                 now.Root += Ground(sim.Axis) * ((sim.Tick & 2) - 1) * 0.004f * sim.Stop;
 
             // Into another move: start from however they were standing.
@@ -177,8 +181,8 @@ namespace Saber
 
         static bool Loops(St s) => s == St.Ready || s == St.Guard || s == St.Lock;
 
-        /// <summary>Which cut to hold the guard against, or -1.</summary>
-        static int Threat(Sim sim, Fighter f, Fighter o) => o.St == St.Attack && o.F <= o.Move.Startup + o.Move.Active && sim.Gap < 3.4f ? o.Cut : -1;
+        /// <summary>Which cut to hold the guard against, or -1. A sweep is only met by a guard that comes just in time.</summary>
+        static int Threat(Sim sim, Fighter f, Fighter o) => o.St == St.Attack && (!o.Sweeping || f.F <= f.Window) && o.F <= o.Move.Startup + o.Move.Active && sim.Gap < 3.4f ? o.Cut : -1;
 
         /// <summary>Ticks it takes to get into each kind of move.</summary>
         static float Fade(Fighter f)
@@ -187,7 +191,7 @@ namespace Saber
             {
                 case St.Attack: return f.Cut == (int)Cut.Backhand || f.Cut == (int)Cut.Spin ? 4f : 6f;
                 case St.Guard: return 6f;
-                case St.Blocked: case St.Hurt: case St.Shoved: case St.Recoil: return 3.5f;
+                case St.Blocked: case St.Hurt: case St.Shoved: case St.Recoil: case St.Tripped: return 3.5f;
                 case St.Dodge: case St.Down: case St.Push: case St.Stagger: return 5f;
                 case St.Lock: return 7f;
                 case St.Won: return 20f;
@@ -227,6 +231,7 @@ namespace Saber
                     break;
                 case St.Push: p = Poses.Push.At(f.F); break;
                 case St.Shoved: p = Poses.Shoved.At(f.F * Poses.Shoved.Length / (float)f.Dur); break;
+                case St.Tripped: p = Poses.Tripped.At(f.F * Poses.Tripped.Length / (float)f.Dur); break;
                 case St.Lock:
                     p = Poses.Lock;
                     float mine = Player == 0 ? sim.LockV : -sim.LockV, strain = Mathf.Sin(sim.LockT * 1.9f + Player) * 0.006f;
