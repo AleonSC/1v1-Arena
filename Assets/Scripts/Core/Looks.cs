@@ -39,7 +39,7 @@ public static class Looks
         var shader = k == Kind.Lit ? null : ShaderFor(k);
         if (shader == null)
         {
-            if (Solid(k)) return new Material(Shader.Find("Standard")) { color = UI.Alpha(color, 1f) };
+            if (Solid(k)) return Make.Lit(UI.Alpha(color, 1f));
             // These fill the view or need to be soft, so a hard-edged stand-in would be worse than nothing.
             return Make.Unlit(k == Kind.Glow ? UI.Alpha(color, color.a * 0.15f) : Color.clear);
         }

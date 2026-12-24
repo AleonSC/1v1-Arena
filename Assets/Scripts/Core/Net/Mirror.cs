@@ -445,7 +445,7 @@ public class Mirror
                 if (kind == Kind.Spot) e.light.cullingMask = ~(1 << Make.HeldLayer);
                 break;
             default:
-                e.go = GameObject.CreatePrimitive((PrimitiveType)System.Enum.Parse(typeof(PrimitiveType), kind.ToString()));
+                e.go = Make.Shape((PrimitiveType)System.Enum.Parse(typeof(PrimitiveType), kind.ToString()));
                 Make.StripCollider(e.go);
                 e.rend = e.go.GetComponent<Renderer>();
                 e.litMaterial = e.rend.sharedMaterial;

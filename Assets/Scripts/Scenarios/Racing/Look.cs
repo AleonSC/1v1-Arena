@@ -20,12 +20,11 @@ namespace Racing
         public static readonly Color Cyan = new Color(0.05f, 0.75f, 1f), Pink = new Color(1f, 0.08f, 0.55f);
 
         readonly Material[] shared = new Material[(int)Surface.Count];
-        readonly Shader lit, glow;
+        readonly Shader glow;
         public readonly Texture2D Dot;
 
         public Look()
         {
-            lit = Shader.Find("Standard");
             glow = Resources.Load<Shader>("ApexGlow");
             Dot = Tex(Pixels.Dot(64), 64);
 
@@ -57,7 +56,7 @@ namespace Racing
 
         public Material Lit(Color color, float metallic, float smoothness, Color emission, Texture map = null, Texture emissionMap = null)
         {
-            var m = new Material(lit) { color = color, mainTexture = map };
+            var m = new Material(Make.LitBase) { color = color, mainTexture = map };
             m.SetFloat(Metallic, metallic);
             m.SetFloat(Smoothness, smoothness);
             if (emission.maxColorComponent <= 0) return m;
