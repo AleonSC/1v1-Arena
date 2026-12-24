@@ -11,8 +11,30 @@ using UnityEngine;
 public class ApexRush : Scenario
 {
     public override string Title => "Apex Rush";
-    public override string Instructions => "Three laps: beat your rival to the flag. Boxes hold power-ups, side lanes hold more of them. A wormhole takes you past whoever is in front. Shove your rival's tail to spin them. Hold a drift to charge a slingshot, then let go. Drift and slipstream to fill your boost. Phase out, and rockets, mines and cars go straight through you.";
-    public override string ControlsHint => "P1: W A S D drive, Space drift, Left Shift boost, E item, F phase      P2: Arrows drive, Enter drift, Right Shift boost, Right Ctrl item, Period phase";
+    public override Briefing Briefing => new Briefing
+    {
+        View = "Racing",
+        Goal = "Finish three laps before your rival. The other cars are only traffic.",
+        TimeUp = "Furthest ahead wins",
+        Rules = new[]
+        {
+            ("Power-ups", "Drive through a box. If you're behind you get more rockets, turbos and wormholes, if you're ahead more shields and mines."),
+            ("Drifting", "Steer and hold drift. The longer you slide, the bigger the slingshot when you let go."),
+            ("Boost", "Drifting and driving close behind others fill the bar."),
+            ("Phase", "For a second and a half, rockets, mines and cars go straight through you. Recharges in 15 seconds."),
+            ("Side lanes", "Follow the signs. They're narrow, but have more boxes."),
+            ("Contact", "Ram your rival's tail to spin them round."),
+        },
+        Controls = new[]
+        {
+            new Briefing.Binding("Drive", "[W] [A] [S] [D]", "[Arrows]", "[Stick] [RT] [LT]"),
+            new Briefing.Binding("Drift", "Hold [Space]", "Hold [Enter]", "Hold [RB]"),
+            new Briefing.Binding("Boost", "[Left Shift]", "[Right Shift]", "[A]"),
+            new Briefing.Binding("Power-up", "[E]", "[Right Ctrl]", "[X]"),
+            new Briefing.Binding("Phase", "[F]", "[Period]", "[Y]"),
+            new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
+        },
+    };
     public override float TimeLimit => 240f;
     public override bool BuiltByJoiner => true;
 

@@ -14,8 +14,26 @@ using UnityEngine;
 public class CrownClimb : Scenario
 {
     public override string Title => "Crown Climb";
-    public override string Instructions => "Climb to the crown and hold it for a second. The lava is rising: touch it and you're out! Bubble your rival to yank them down, or stomp on them. Dodge the traps, and don't get blown off the top.";
-    public override string ControlsHint => "P1: A/D move, Space jump, Click bubble pull      P2: Left/Right move, Up jump, Enter bubble pull";
+    public override Briefing Briefing => new Briefing
+    {
+        View = "2D platformer",
+        Goal = "Climb the tower, grab the crown and hold it for a second.",
+        TimeUp = "Highest player wins",
+        Rules = new[]
+        {
+            ("Lava", "It rises the whole time, faster if someone gets far ahead. Touch it and you're out."),
+            ("Jumping", "Hold jump to go higher. You can also jump off each wall once before you land."),
+            ("Bubble wave", "Drags your rival toward you if it touches them. Ready again after 2 seconds."),
+            ("Stomp", "Land on your rival's head to daze them."),
+            ("Traps", "Look out for crumbling ledges, spikes and maces, then wind and lightning at the top. They change every round."),
+        },
+        Controls = new[]
+        {
+            new Briefing.Binding("Move", "[A] [D]", "[Left] [Right]", "[Left stick]"),
+            new Briefing.Binding("Jump", "[Space]", "[Up]", "[A]"),
+            new Briefing.Binding("Bubble wave", "[Click]", "[Enter]", "[RT]"),
+        },
+    };
     public override float TimeLimit => 120f;
 
     // Draw order (higher = in front).
@@ -482,7 +500,7 @@ public class CrownClimb : Scenario
     }
 
     /// <summary>
-    /// Keep both players in view, zooming out if they're far apart, with extra room above. During the intro,
+    /// Keep both players in view, zooming out if they're far apart, with extra room above. During the 3-2-1,
     /// sweep down from the crown to show how far there is to go.
     /// </summary>
     void MoveCamera()
@@ -495,8 +513,8 @@ public class CrownClimb : Scenario
         if (HasResult) want = players[0].InPlay && players[1].InPlay ? camY : lava.Level - 2.5f + zoom; // stay on the finish: crown or splash
         if (intro)
         {
-            introTime += dt;
-            camY = Mathf.Lerp(CrownY - 2f, want, Mathf.SmoothStep(0f, 1f, (introTime - 0.3f) / 3f));
+            if (CountingDown) introTime += dt; // wait at the crown while they read
+            camY = Mathf.Lerp(CrownY - 2f, want, Mathf.SmoothStep(0f, 1f, (introTime - 0.1f) / 2.7f));
         }
         else camY = Mathf.Lerp(camY, want, 1f - Mathf.Exp((want < camY ? -9f : -5f) * dt)); // quicker down, to keep up with a fall
 

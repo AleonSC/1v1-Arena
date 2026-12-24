@@ -88,6 +88,19 @@ public static class Controls
     /// <summary>True when this machine has a single human player (vs bot, hosting or joining).</summary>
     public static bool SoloMachine => Bot.Active || NetSession.Mode != NetSession.Role.Offline;
 
+    /// <summary>How many gamepads are plugged in.</summary>
+    public static int Pads
+    {
+        get
+        {
+#if ENABLE_INPUT_SYSTEM
+            return Gamepad.all.Count;
+#else
+            return 0;
+#endif
+        }
+    }
+
     // ================================================================ pause
 
     /// <summary>What a player was holding when the pause began.</summary>

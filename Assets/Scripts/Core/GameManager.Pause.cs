@@ -25,7 +25,7 @@ public partial class GameManager
     bool Resuming => !menuOpen && pausedBy == 0 && resumeIn > 0f;
 
     /// <summary>There is a round on screen, which is what can be paused.</summary>
-    bool InRound => phase == Phase.Intro || phase == Phase.Playing || phase == Phase.Result;
+    bool InRound => phase == Phase.Briefing || phase == Phase.Countdown || phase == Phase.Playing || phase == Phase.Result;
 
     /// <summary>Called from Update during a round.</summary>
     void PauseKeys()
@@ -41,7 +41,7 @@ public partial class GameManager
     void SetPauseMenu(bool open)
     {
         menuOpen = open;
-        ShowPauseSettings(false);
+        if (open) ShowPauseSettings(false);
     }
 
     void ShowPauseSettings(bool show)
@@ -65,7 +65,7 @@ public partial class GameManager
         if (!IsClient)
         {
             pausedBy = (byte)((menuOpen ? 1 : 0) | (IsHost && NetSession.RemotePaused ? 2 : 0));
-            if (pausedBy != 0 || waiting) resumeIn = phase == Phase.Playing ? ResumeSeconds : 0f; // the intro has a countdown of its own
+            if (pausedBy != 0 || waiting) resumeIn = phase == Phase.Playing ? ResumeSeconds : 0f; // before a round there is another countdown
             else if (resumeIn > 0f)
             {
                 if (resumeIn == ResumeSeconds || ResumeCount(resumeIn) != ResumeCount(resumeIn - Time.unscaledDeltaTime) && resumeIn > Time.unscaledDeltaTime) Sfx.Play(Sound.Beep, 0.7f);

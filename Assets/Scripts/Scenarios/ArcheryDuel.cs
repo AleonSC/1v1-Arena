@@ -10,8 +10,29 @@ using UnityEngine;
 public class ArcheryDuel : Scenario
 {
     public override string Title => "Archery Duel";
-    public override string Instructions => $"Hold to draw, let go to loose. Arrows drop: put the gold dot on your rival. You have {Archer.Quiver}: die or run out and you lose. Pick up any that land in your castle. Head shots kill. Steel helmets are decoys.";
-    public override string ControlsHint => "P1: Mouse look, W A S D move, Hold Click draw, Right-click lower the bow, Space jump, C crouch      P2: Gamepad (RT draw, LT lower, B crouch) — or Arrows move, I J K L look, Enter draw, O lower, R-Shift jump, H crouch";
+    public override Briefing Briefing => new Briefing
+    {
+        View = "First person",
+        Goal = "Shoot your rival in the castle across the gap before they shoot you.",
+        TimeUp = "Most health wins, then most arrows",
+        Rules = new[]
+        {
+            ("Drawing", "Hold to draw, let go to shoot. A full draw takes a second. Hold it too long and your aim shakes."),
+            ("Aim high", "Arrows take time to arrive and drop on the way. At full draw, the gold dot marks where yours will land."),
+            ($"{Archer.Quiver} arrows each", "Run out and you lose. Pick up any that land in your castle."),
+            ("Damage", "At full draw a head shot kills, a body shot takes 40 health and a leg shot 25."),
+            ("Decoys", "The squires in steel helmets aren't your rival."),
+            ($"Last {RevealTime:0} seconds", "You can both see where the other is."),
+        },
+        Controls = new[]
+        {
+            Briefing.Look, Briefing.Move,
+            new Briefing.Binding("Draw and shoot", "Hold [Click]", "Hold [Enter]", "Hold [RT]"),
+            new Briefing.Binding("Lower the bow", "[Right-click]", "[O]", "[LT]"),
+            new Briefing.Binding("Crouch", "Hold [C]", "Hold [H]", "Hold [B]"),
+            Briefing.Jump,
+        },
+    };
     public override bool UsesMouse => true;
     public override float TimeLimit => 150f;
 
