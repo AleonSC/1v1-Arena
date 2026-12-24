@@ -7,7 +7,22 @@ using UnityEngine;
 public class SpeedCheckers : SpeedBoard
 {
     public override string Title => "Speed Checkers";
-    public override string Instructions => "No turns! Move as fast as you like, one piece at a time. Jump enemies to take them, but they can slip away before you land. Reach the far side for a king. At time-out, the bigger army wins (kings count double).";
+    public override Briefing Briefing => new Briefing
+    {
+        View = "Board",
+        Goal = "Take every one of your rival's pieces. There are no turns.",
+        TimeUp = "Bigger army wins, kings count double",
+        Rules = new[]
+        {
+            ("No turns", "Move whenever you like, one piece at a time."),
+            ("Jumping", "Jump over a piece to take it. You never have to, and you can jump again right after."),
+            ("Dodging", "Moves take time. Step away before an attacker lands and it misses."),
+            ("In the air", "A moving piece can't be taken."),
+            ("Kings", "Reach the far side and your piece can move backwards too."),
+            ("Next move", "Choose it early and it starts as soon as your last piece lands."),
+        },
+        Controls = PieceControls,
+    };
     public override float TimeLimit => 90f;
 
     protected override Color LightSquare => new Color(0.9f, 0.8f, 0.6f);

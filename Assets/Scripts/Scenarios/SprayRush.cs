@@ -8,8 +8,27 @@ using UnityEngine;
 public class SprayRush : Scenario
 {
     public override string Title => "Spray Rush";
-    public override string Instructions => "Race over the rooftops and click blocks to spray them your colour. Paint over your rival's blocks to steal them. Most blocks after 1 minute wins.\nRun into a ledge in the air to climb it, run along walls, jump off walls, bounce on yellow pads.";
-    public override string ControlsHint => "P1: Mouse look, W A S D run, Space jump, Click or hold to spray      P2: Gamepad — or Arrows run, I J K L look, R-Shift jump, Enter spray";
+    public override Briefing Briefing => new Briefing
+    {
+        View = "First person",
+        Goal = "Race over the rooftops and spray more blocks in your colour than your rival.",
+        TimeUp = "Most blocks wins",
+        Rules = new[]
+        {
+            ("Spraying", "Look at a block and click. The outline shows which one you'll hit."),
+            ("Stealing", "A gold outline means it's your rival's. Spray over it to make it yours."),
+            ("Climbing", "Jump at a ledge to pull yourself up. Hold jump to go higher."),
+            ("Wall runs", "Jump along a wall to run on it, then jump again to kick off."),
+            ("Yellow pads", "They launch you into the air."),
+            ("Falling", "It only costs you a second."),
+        },
+        Controls = new[]
+        {
+            Briefing.Look, Briefing.Move,
+            new Briefing.Binding("Spray", "[Click] or hold", "[Enter] or hold", "[RT] or hold"),
+            Briefing.Jump,
+        },
+    };
     public override bool UsesMouse => true;
     public override float TimeLimit => 60f;
 

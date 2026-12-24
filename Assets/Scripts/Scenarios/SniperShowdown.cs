@@ -9,8 +9,30 @@ using UnityEngine;
 public class SniperShowdown : Scenario
 {
     public override string Title => "Sniper Showdown";
-    public override string Instructions => $"Your rival is in the tower across the gap. You each get {Sniper.Rounds} bullets: run out or die and you lose. Head shots kill. Robots are decoys, and your scope glints when it points at them. Pull a window shade down to hide: bullets still go through, and send it back up. In the elevator, jump rides up and crouch rides down.";
-    public override string ControlsHint => "P1: Mouse look, W A S D move, Right-click scope, Click shoot, Space jump, C crouch, R window shade      P2: Gamepad (LT scope, B crouch, X shade) — or Arrows move, I J K L look, O scope, Enter shoot, R-Shift jump, H crouch, U shade";
+    public override Briefing Briefing => new Briefing
+    {
+        View = "First person",
+        Goal = "Shoot your rival in the tower across the gap before they shoot you.",
+        TimeUp = "Most health wins, then most bullets",
+        Rules = new[]
+        {
+            ($"{Sniper.Rounds} bullets each", "Run out and you lose."),
+            ("Damage", "One shot to the head kills. It takes two to the body or three to the legs."),
+            ("Window shades", "Pull one down to hide. Bullets still go through, and send it back up."),
+            ("Decoys", "The robots aren't your rival. A glint is: it means their scope is on you."),
+            ("Elevator", "Inside it, jump rides up and crouch rides down."),
+            ($"Last {RevealTime:0} seconds", "You can both see where the other is, and the shades stay up."),
+        },
+        Controls = new[]
+        {
+            Briefing.Look, Briefing.Move,
+            new Briefing.Binding("Shoot", "[Click]", "[Enter]", "[RT]"),
+            new Briefing.Binding("Scope", "Hold [Right-click]", "Hold [O]", "Hold [LT]"),
+            new Briefing.Binding("Crouch, steady aim", "Hold [C]", "Hold [H]", "Hold [B]"),
+            new Briefing.Binding("Window shade", "[R]", "[U]", "[X]"),
+            Briefing.Jump,
+        },
+    };
     public override bool UsesMouse => true;
     public override float TimeLimit => 150f;
 

@@ -8,8 +8,25 @@ using UnityEngine;
 public class SumoRing : Scenario
 {
     public override string Title => "Sumo Ring";
-    public override string Instructions => "Ram your rival off the ring before it shrinks away. Tap to dash; keep holding to dig in and shrug off hits. Grab the glowing rice ball to turn giant. At time-out, closest to the center wins.";
-    public override string ControlsHint => "P1: W A S D move, Space dash (hold = dig in)      P2: Arrows move, Enter dash (hold = dig in)";
+    public override Briefing Briefing => new Briefing
+    {
+        View = "Top-down",
+        Goal = "Knock your rival off the ring.",
+        TimeUp = "Closest to the center wins",
+        Rules = new[]
+        {
+            ("The ring shrinks", "It never stops, and hits get harder as it does."),
+            ("Dash", "Tap to charge at your rival. The next one takes about a second."),
+            ("Dig in", "Keep holding after a dash and hits push you much less, but you barely move."),
+            ("Rice ball", $"One turns up every few seconds. It makes you giant for {SumoBall.GiantTime:0} seconds: heavier, and harder to push."),
+        },
+        Controls = new[]
+        {
+            new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
+            new Briefing.Binding("Dash", "[Space]", "[Enter]", "[A]"),
+            new Briefing.Binding("Dig in", "Hold [Space]", "Hold [Enter]", "Hold [A]"),
+        },
+    };
     public override float TimeLimit => 40f;
 
     const float StartRadius = 8f, EndRadius = 3f;
@@ -366,7 +383,8 @@ public class SumoBall : MonoBehaviour
     // Punch on top of the plain collision, growing as the round goes on: early hits shove, late hits launch.
     const float BumpBoost = 0.2f, LateBump = 2.2f;
     const float BraceDelay = 0.2f, BraceTime = 1.2f, BraceBrake = 60f, BraceSpeed = 2.5f, BraceResist = 0.4f;
-    const float GiantTime = 6f, GiantScale = 1.4f, GiantMass = 2f;
+    public const float GiantTime = 6f;
+    const float GiantScale = 1.4f, GiantMass = 2f;
     const float Size = 1.2f;
 
     public int Index { get; private set; }
