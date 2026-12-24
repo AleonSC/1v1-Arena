@@ -19,7 +19,7 @@ namespace Saber
         struct Spark { public Vector3 At, Way; public Color Color; public float Age, Life, Size; }
         /// <summary>Things that spread and fade: 0 flare, 1 ring on the floor, 2 push.</summary>
         struct Wave { public int Kind; public Vector3 At, Way; public Color Color; public float Age, Life, Size, Light; }
-        struct Scar { public Vector3 A, B; public float Age; }
+        struct Scar { public Transform On; public Vector3 A, B; public float Age; }
 
         readonly Transform root;
         readonly Camera cam;
@@ -86,6 +86,11 @@ namespace Saber
                 float edge = Mathf.Clamp01((f.Pos.magnitude - Sim.Ring + 0.8f) / 0.8f) * 0.16f;
                 fence[i] = Mathf.Max(edge, Mathf.Lerp(fence[i], edge, 0.06f));
                 scars[i].Age += 1f / 60f;
+                if (f.Sweeping && f.Cutting && sim.Stop == 0) // the tip scrapes over the stone
+                {
+                    var tip = D[i].Past[0].High;
+                    if (new Vector2(tip.x, tip.z).magnitude < Floor) Spray(new Vector3(tip.x, 0.02f, tip.z), (tip - D[i].Past[1].High) * 8f + Vector3.up * 1.2f, 7, 2.2f, 0.4f);
+                }
             }
             if (sim.Locked && sim.Stop == 0)
             {
@@ -123,8 +128,9 @@ namespace Saber
                 case Ev.Land: Play(Sound.Stomp, 0.5f, 0.7f); Wave_(1, Flat(f.Pos), default, Force, 0.45f, 1.9f, 0.5f); Fx.Shake(cam, 0.3f); break;
                 case Ev.Dodge: Play(Sound.Dash, 0.45f, 1.1f); break;
                 case Ev.Tired: Play(Sound.Empty, 0.5f, 0.7f); Say(); break;
-                case Ev.Hit: case Ev.HeavyHit:
-                    bool heavy = e.Kind == Ev.HeavyHit;
+                case Ev.Thud: Play(Sound.Stomp, 0.5f, 0.85f); Fx.Shake(cam, 0.25f); break;
+                case Ev.Hit: case Ev.HeavyHit: case Ev.Trip:
+                    bool heavy = e.Kind != Ev.Hit;
                     var at = Wound(e.Who, f.Cut);
                     var c = Blades[1 - e.Who];
                     Play(Sound.SaberBurn, heavy ? 0.95f : 0.7f, heavy ? 0.85f : 1.1f);
@@ -180,10 +186,12 @@ namespace Saber
                 case Cut.Backhand: a = new Vector3(0.17f, 0.3f, 0.14f); b = new Vector3(-0.17f, 0.34f, 0.14f); break;
                 case Cut.Spin: a = new Vector3(0.18f, 0.2f, 0.14f); b = new Vector3(-0.18f, 0.16f, 0.14f); break;
                 case Cut.Lunge: a = new Vector3(0.02f, 0.36f, 0.17f); b = new Vector3(0.05f, 0.33f, 0.17f); break;
+                case Cut.Sweep: a = new Vector3(-0.055f, -0.22f, 0.05f); b = new Vector3(0.055f, -0.25f, 0.05f); break; // across the shin
                 default: a = new Vector3(-0.04f, 0.47f, 0.13f); b = new Vector3(0.05f, 0.05f, 0.16f); break;
             }
-            scars[i] = new Scar { A = a, B = b };
-            return D[i].Torso.TransformPoint((a + b) * 0.5f);
+            var on = cut == (int)Cut.Sweep ? D[i].Shin : D[i].Torso;
+            scars[i] = new Scar { On = on, A = a, B = b };
+            return on.TransformPoint((a + b) * 0.5f);
         }
 
         // ---------------------------------------------------------------- sparks and waves
@@ -242,9 +250,9 @@ namespace Saber
                 BladeLight.Blade(i, d.Low, d.High, Throws[i] * (flicker * d.Power));
                 // Cloth where the last cut went glows and goes out.
                 float heat = Mathf.Exp(-scars[i].Age * 2.2f);
-                if (heat > 0.02f)
+                if (heat > 0.02f && scars[i].On != null)
                 {
-                    var t = d.Torso;
+                    var t = scars[i].On;
                     glow.Spark(t.TransformPoint(scars[i].A), t.TransformPoint(scars[i].B), 0.007f, Color.Lerp(new Color(1f, 0.2f, 0.05f), Hot, heat), heat * 1.6f);
                 }
                 glow.Fence(sim.P[i].Pos, Sim.Ring + 0.17f, 1.5f, 0.34f, Fence, fence[i]);
@@ -277,7 +285,9 @@ namespace Saber
             var mid = (sim.P[0].Pos + sim.P[1].Pos) * 0.5f;
             var room = Duelist.Room(sim);
             mid -= new Vector2(room.x, room.z);
-            float wide = Mathf.Max(sim.Gap, 1.5f) + 2.1f, tan = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            float lying = 0f; // room for whoever is on their back
+            foreach (var f in sim.P) if (f.St == St.Tripped && f.F < 40) { lying = 0.6f; mid -= f.Face * 0.3f; }
+            float wide = Mathf.Max(sim.Gap, 1.5f) + 2.1f + lying, tan = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
             float far = Mathf.Max(3.9f, wide / (2f * tan * Mathf.Min(cam.aspect, 2f)));
             float swing = 0f;
             if (sim.Locked) { far = 3.1f; swing = 16f * Mathf.Sin(Mathf.Min(1f, sim.LockT / 60f) * Mathf.PI * 0.5f); }

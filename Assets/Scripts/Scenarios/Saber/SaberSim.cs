@@ -18,16 +18,18 @@ namespace Saber
         Dodge, Push,
         /// <summary>Flying back from a Force push.</summary>
         Shoved,
+        /// <summary>Swept off their feet: on their back, and up again. Nothing hits them until they stand or do something.</summary>
+        Tripped,
         Lock, Down, Won,
     }
 
     /// <summary>Something to be seen and heard.</summary>
-    public enum Ev { Swing, HeavySwing, Leap, Land, Hit, HeavyHit, Block, HeavyBlock, Parry, Break, Clash, Lock, Strain, Unlock, Push, Pushed, Wall, Dodge, Tired, Ko }
+    public enum Ev { Swing, HeavySwing, Leap, Land, Hit, HeavyHit, Block, HeavyBlock, Parry, Break, Clash, Lock, Strain, Unlock, Push, Pushed, Wall, Dodge, Tired, Ko, Trip, Thud }
 
     public struct Event
     {
         public Ev Kind;
-        /// <summary>Who did it. For Hit, Block and Pushed: who it was done to.</summary>
+        /// <summary>Who did it. For Hit, Block, Pushed and Trip: who it was done to.</summary>
         public int Who;
     }
 
@@ -54,6 +56,9 @@ namespace Saber
         /// <summary>Off the ground in the middle of a leap, where only a push gets at them.</summary>
         public bool Airborne => St == St.Attack && Cut == (int)Saber.Cut.Leap && F > Sim.LiftOff && F < Move.Startup - 5;
         public bool Untouchable => St == St.Dodge && F >= 2 && F <= 14;
+        public bool Floored => St == St.Down || St == St.Tripped;
+        /// <summary>This attack stays low: it goes under a guard and under other blades.</summary>
+        public bool Sweeping => St == St.Attack && Cut == (int)Saber.Cut.Sweep;
         public bool Guarding => St == St.Guard || St == St.Blocked && Holds(Pad.Weave);
     }
 
@@ -62,12 +67,13 @@ namespace Saber
     /// numbers (Save and Load), so the online joiner can be put right 30 times a second and play on by itself in between.
     ///
     /// Slashes are quick and beat sidesteps. Heavy blows, lunges and pushes beat a raised guard but can be stepped round.
+    /// A sweep goes under a guard, but it's slow, and a leap goes over it.
     /// A guard raised at the last moment parries anything, and leaves the attacker open.
     /// </summary>
     public class Sim
     {
         public const float Full = 100f, Ring = 4.4f, PushCost = 50f, DodgeCost = 15f;
-        public const int LiftOff = 9, LockTime = 110, DodgeTime = 25, PushAt = 15, PushTotal = 38;
+        public const int LiftOff = 9, LockTime = 110, DodgeTime = 25, PushAt = 15, PushTotal = 38, ThudAt = 15, Rise = 12;
         const float Dt = 1f / 60f, Near = 0.85f, LungeFrom = 2.3f, LungeTo = 3.9f, LeapFrom = 2.35f, PushReach = 5.5f;
         const int WishTime = 11, SlideTime = 16;
 
@@ -98,7 +104,7 @@ namespace Saber
 
         // ---------------------------------------------------------------- one frame
 
-        /// <summary>Buttons are Fighting.Pad bits: directions, Light = slash, Heavy, Special = push, Weave = guard, Dash = dodge.</summary>
+        /// <summary>Buttons are Fighting.Pad bits: directions, Light = slash, Heavy, Special = push, Throw = sweep, Weave = guard, Dash = dodge.</summary>
         public void Step(int buttons0, int buttons1)
         {
             Tick++;
@@ -122,7 +128,7 @@ namespace Saber
 
         void Listen(Fighter f, int buttons)
         {
-            int press = buttons & ~f.Held & (Pad.Light | Pad.Heavy | Pad.Special | Pad.Dash);
+            int press = buttons & ~f.Held & (Pad.Light | Pad.Heavy | Pad.Special | Pad.Throw | Pad.Dash);
             f.Held = buttons;
             if (press != 0) { f.Wish = press; f.WishAge = 0; }
             else if (f.Wish != 0 && Stop == 0 && ++f.WishAge > WishTime) f.Wish = 0;
@@ -167,7 +173,9 @@ namespace Saber
                     if (f.F >= PushTotal) Enter(f, St.Ready);
                     break;
                 case St.Down: case St.Won: break;
-                default: // Blocked, Recoil, Hurt, Stagger, Shoved
+                default: // Blocked, Recoil, Hurt, Stagger, Shoved, Tripped
+                    if (f.St == St.Tripped && f.F == ThudAt) Say(Ev.Thud, i);
+                    if (f.St == St.Tripped && f.F >= f.Dur - Rise && Begin(i)) break; // straight into something, so sweeps can't be strung together
                     if (f.F < f.Dur) break;
                     if (f.Holds(Pad.Weave) && !Over) { Enter(f, St.Guard); f.F = 20; } // too late to count as a parry
                     else Enter(f, St.Ready);
@@ -209,7 +217,8 @@ namespace Saber
                 Enter(f, St.Push);
                 return true;
             }
-            Attack(i, (wish & Pad.Heavy) != 0 ? gap > LeapFrom ? Cut.Leap : Cut.Chop : gap > LungeFrom && gap < LungeTo ? Cut.Lunge : Cut.Slash);
+            if ((wish & Pad.Throw) != 0) Attack(i, Cut.Sweep);
+            else Attack(i, (wish & Pad.Heavy) != 0 ? gap > LeapFrom ? Cut.Leap : Cut.Chop : gap > LungeFrom && gap < LungeTo ? Cut.Lunge : Cut.Slash);
             return true;
         }
 
@@ -228,7 +237,7 @@ namespace Saber
             var f = P[i];
             var m = f.Move;
             bool leap = f.Cut == (int)Cut.Leap;
-            if (f.F == m.Startup - 5) Say(m.Heavy || f.Cut == (int)Cut.Spin ? Ev.HeavySwing : Ev.Swing, i);
+            if (f.F == m.Startup - 5) Say(m.Heavy || f.Cut == (int)Cut.Spin || f.Sweeping ? Ev.HeavySwing : Ev.Swing, i);
             if (leap)
             {
                 if (f.F == LiftOff) Say(Ev.Leap, i);
@@ -243,11 +252,12 @@ namespace Saber
             }
             if (Over && f.F > m.Startup + m.Active + 6) { Enter(f, St.Ready); return; }
 
-            // Tapping on carries the cuts from one into the next, or into a chop after the second.
+            // Tapping on carries the cuts from one into the next, or into a chop or a sweep after the second.
             if (f.F > m.Startup + m.Active + 1 && f.Wish != 0)
             {
                 if ((f.Wish & Pad.Light) != 0 && m.Next >= 0) { Attack(i, (Cut)m.Next); return; }
                 if ((f.Wish & Pad.Heavy) != 0 && f.Cut == (int)Cut.Backhand) { Attack(i, Cut.Chop); return; }
+                if ((f.Wish & Pad.Throw) != 0 && f.Cut == (int)Cut.Backhand) { Attack(i, Cut.Sweep); return; }
             }
             if (f.F >= m.Total) Enter(f, St.Ready);
         }
@@ -277,14 +287,14 @@ namespace Saber
 
         static bool Crossing(Fighter a, Fighter b)
         {
-            bool Close(Fighter f) => f.St == St.Attack && f.Met == 0 && f.F > f.Move.Startup - 6 && f.F <= f.Move.Startup + f.Move.Active;
+            bool Close(Fighter f) => f.St == St.Attack && !f.Sweeping && f.Met == 0 && f.F > f.Move.Startup - 6 && f.F <= f.Move.Startup + f.Move.Active;
             return Close(a) && Close(b) && (a.Cutting || b.Cutting);
         }
 
         bool Lands(int i)
         {
             Fighter f = P[i], o = Other(i);
-            return f.Cutting && f.Met == 0 && !o.Untouchable && !o.Airborne && o.St != St.Down && Reaches(i, f.Move.Reach, f.Move.Arc);
+            return f.Cutting && f.Met == 0 && !o.Untouchable && !o.Airborne && !o.Floored && Reaches(i, f.Move.Reach, f.Move.Arc);
         }
 
         void Strike(int i)
@@ -292,10 +302,11 @@ namespace Saber
             Fighter f = P[i], o = Other(i);
             var m = f.Move;
             var away = ToRival(i);
-            if (o.Guarding && Vector2.Angle(o.Face, -away) < 85f)
+            bool sweep = f.Sweeping, parried = o.St == St.Guard && o.F <= o.Window;
+            if (o.Guarding && (parried || !sweep) && Vector2.Angle(o.Face, -away) < 85f)
             {
                 f.Met = 2;
-                if (o.St == St.Guard && o.F <= o.Window)
+                if (parried)
                 {
                     o.Cut = f.Cut;
                     o.Guard = Mathf.Min(Full, o.Guard + 20f);
@@ -333,8 +344,8 @@ namespace Saber
             o.Cut = f.Cut;
             o.Vel = away * m.Knock;
             Stop = m.Stop;
-            Say(m.Damage > 10f ? Ev.HeavyHit : Ev.Hit, 1 - i);
-            if (!Over) Enter(o, St.Hurt, m.Stun);
+            Say(sweep ? Ev.Trip : m.Damage > 10f ? Ev.HeavyHit : Ev.Hit, 1 - i);
+            if (!Over) Enter(o, sweep ? St.Tripped : St.Hurt, m.Stun);
         }
 
         void Hurt(int i, float damage)
@@ -393,7 +404,7 @@ namespace Saber
         {
             Fighter f = P[i], o = Other(i);
             Say(Ev.Push, i);
-            if (Gap > PushReach || Vector2.Angle(f.Face, ToRival(i)) > 30f || o.Untouchable || o.St == St.Down) return;
+            if (Gap > PushReach || Vector2.Angle(f.Face, ToRival(i)) > 30f || o.Untouchable || o.Floored) return;
             var away = ToRival(i);
             if (o.St == St.Push && Mathf.Abs(o.F - PushAt) < 6) // against each other
             {
@@ -435,15 +446,23 @@ namespace Saber
             if (P[0].Airborne || P[1].Airborne) return;
             var d = P[1].Pos - P[0].Pos;
             float gap = d.magnitude;
-            if (gap >= Near || Over) return;
+            bool legs = P[0].St == St.Tripped || P[1].St == St.Tripped; // on the floor between them: don't stand on those
+            float near = legs ? 1.4f : Near;
+            if (gap >= near || Over) return;
             var n = gap > 0.001f ? d / gap : Axis;
-            P[0].Pos -= n * (Near - gap) * 0.5f;
-            P[1].Pos += n * (Near - gap) * 0.5f;
+            float apart = legs ? Mathf.Min(0.05f, near - gap) : near - gap;
+            P[0].Pos -= n * apart * 0.5f;
+            P[1].Pos += n * apart * 0.5f;
         }
 
         void Fence(int i)
         {
             var f = P[i];
+            if (f.St == St.Tripped) // they lie with their head away from the other one: not across the kerb
+            {
+                var head = f.Pos - f.Face * 1.2f;
+                f.Pos -= head.normalized * (Mathf.Max(0f, head.magnitude - Ring) * 0.16f);
+            }
             float out_ = f.Pos.magnitude;
             if (out_ <= Ring) return;
             var n = f.Pos / out_;
@@ -468,6 +487,7 @@ namespace Saber
                 case St.Push: most = f.F < PushAt - 4 ? 6f : 0f; break;
                 case St.Stagger: most = 3f; break;
                 case St.Down: case St.Won: return;
+                case St.Tripped: if (f.F < f.Dur - 16) return; most = 7f; break;
                 default: most = 11f; break;
             }
             f.Face = Rotate(f.Face, Mathf.Clamp(Vector2.SignedAngle(f.Face, ToRival(i)), -most, most));
