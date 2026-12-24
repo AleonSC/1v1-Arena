@@ -161,6 +161,9 @@ public static class UI
         GUI.color = old;
     }
 
+    /// <summary>A picture in its own colours.</summary>
+    public static void Image(Rect r, Texture picture, float alpha = 1f) => Tex(r, picture, new Color(1f, 1f, 1f, alpha));
+
     public static void Fill(Rect r, Color c) => Tex(r, Texture2D.whiteTexture, c);
     public static void Circle(Rect r, Color c) => Tex(r, circle, c);
     public static void Circle(Vector2 centre, float radius, Color c) => Circle(new Rect(centre.x - radius, centre.y - radius, radius * 2, radius * 2), c);
@@ -169,6 +172,7 @@ public static class UI
     public static void Spatter(Rect r, Color c) => Tex(r, spatter, c);
     /// <summary>Soft round light, brightest in the middle.</summary>
     public static void Glow(Vector2 centre, float radius, Color c) => Tex(new Rect(centre.x - radius, centre.y - radius, radius * 2, radius * 2), glow, c);
+    public static void Glow(Rect r, Color c) => Tex(r, glow, c);
     /// <summary>The top-left half of a rect, cut from its top-right to its bottom-left corner.</summary>
     public static void Slant(Rect r, Color c) => Tex(r, slant, c);
     /// <summary>Upward-pointing triangle filling a rect.</summary>

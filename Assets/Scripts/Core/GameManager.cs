@@ -150,6 +150,7 @@ public partial class GameManager : MonoBehaviour
         if (InRound) PauseKeys();
         else if (phase != Phase.Menu && Controls.EscapePressed()) { ReturnToMenu(""); return; }
         if (phase <= Phase.Connecting) MenuKeys();
+        if (phase == Phase.Menu) GameArt.Prepare();
 
         // Host: the match also waits while Player 2 is disconnected.
         bool waitingForPeer = IsHost && phase != Phase.Lobby && !NetSession.Instance.PeerConnected;
