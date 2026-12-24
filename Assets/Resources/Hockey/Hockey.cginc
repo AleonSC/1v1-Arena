@@ -57,7 +57,9 @@ half3 Baked(float2 uv)
 {
     half3 room = tex2D(_HockeyLight, uv).rgb, strips = tex2D(_HockeyStrips, uv).rgb;
     room *= room * TOP; strips *= strips * TOP;
-    return room * _HockeyPower.x + Ends(strips.r, strips.g) + strips.b * _HockeyPower.w * half3(1, 0.97, 0.92);
+    room *= _HockeyPower.x;
+    room /= 1 + 0.7 * max(room.r, max(room.g, room.b)); // the eye gets used to what's bright
+    return room + Ends(strips.r, strips.g) + strips.b * _HockeyPower.w * half3(1, 0.97, 0.92);
 }
 
 // The light on something that moves over the table: lamps from above, the glowing rails from the sides, a little from everywhere.

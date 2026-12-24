@@ -15,11 +15,11 @@ Shader "Arena/HockeyIce"
             #include "Hockey.cginc"
 
             float4 _HockeyGoals;        // where the middles of the red and the blue goal are, half their width, how much they glow
-            float4 _HockeyPools[12];    // light on the ice: x, z, how wide, how wide the shade right under it is
-            half4 _HockeyPoolColors[12];
+            float4 _HockeyPools[14];    // light on the ice: x, z, how wide, how wide the shade right under it is
+            half4 _HockeyPoolColors[14];
             float4 _HockeyMarks[6];     // rings that announce something: x, z, radius, strength
             half4 _HockeyMarkColor;
-            float4 _HockeyWarp;         // the black hole: strength; w: a wave running out from the middle after a goal (radius)
+            float4 _HockeyWarp;         // x: how strong the black hole is
             float4 _HockeyWave;         // the wave's middle (x, z), radius, strength
             half4 _HockeyWaveColor;
 
@@ -75,7 +75,7 @@ Shader "Arena/HockeyIce"
                 c += end * _HockeyGoals.w * (0.5 * exp(-length(mouth) * 26) + 0.25 * exp(-length(mouth) * 9));
 
                 float shade = 1;
-                for (int k = 0; k < 12; k++)
+                for (int k = 0; k < 14; k++)
                 {
                     float d = length(p - _HockeyPools[k].xy);
                     shade *= 1 - 0.72 * smoothstep(_HockeyPools[k].w * 1.35 + 0.0001, _HockeyPools[k].w * 0.7, d);
@@ -97,7 +97,7 @@ Shader "Arena/HockeyIce"
                 c += Lin(_HockeyWaveColor.rgb) * _HockeyWave.w * (exp(-wave * wave * 900) + 0.35 * exp(-abs(wave) * 9) * step(wave, 0));
 
                 // How much of the mirrored room shows.
-                half facing = saturate(view.y), mirror = (0.13 + 0.8 * pow(1 - facing, 3)) * (1 - 0.7 * holes) * (0.55 + 0.45 * shade);
+                half facing = saturate(view.y), mirror = (0.05 + 0.85 * pow(1 - facing, 2.6)) * (1 - 0.7 * holes) * (0.55 + 0.45 * shade);
                 #ifdef UNITY_COLORSPACE_GAMMA
                 mirror = pow(mirror, 0.4545);
                 #endif

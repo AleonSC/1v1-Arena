@@ -33,7 +33,7 @@ Shader "Arena/HockeyGlass"
                 half3 n = normalize(i.normal), view = normalize(_WorldSpaceCameraPos - i.world);
                 half edge = pow(1 - abs(dot(n, view)), 3);
                 half3 body = Lin(_Tint.rgb) * AirLight(i.world, n) * _Tint.a * 0.9;
-                half3 c = body + Around(i.world, reflect(-view, n), 1.5) * (0.06 + 0.6 * edge) + Lin(_Tint.rgb) * edge * _Tint.a * 0.8;
+                half3 c = body + Around(i.world, reflect(-view, n), 1.5) * (0.04 + 0.4 * edge) + Lin(_Tint.rgb) * edge * _Tint.a * 0.8;
                 return Over(Calm(c), saturate(_Tint.a * 0.75 + edge * 0.2), 0.03);
             }
             ENDCG

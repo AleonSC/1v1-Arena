@@ -74,10 +74,14 @@ half4 frag (v2f i) : SV_Target
     if (_Look.w > 0.5) // it shines by itself
     {
         if (_Look.w > 2.5) return Out(Lamps(i.uv.xy), 1);
-        if (_Look.w > 1.5) return Out(Lin(tex2D(_Main, i.uv.xy).rgb) * 1.5 * _HockeyPower.x, 1); // a screen
+        if (_Look.w > 1.5) // a screen: white is dimmed most, or it would drown what's next to it
+        {
+            half3 see = Lin(tex2D(_Main, i.uv.xy).rgb);
+            return Out(see * (0.62 - 0.4 * min(see.r, min(see.g, see.b))) * _HockeyPower.x, 1);
+        }
         half a = i.color.a;
         half3 lit = i.color.rgb;
-        if (_Still > 0.5) lit = a > 0.4 ? Ends(0, 1) + _HockeyPower.z * 0.06 : a > 0.15 ? Ends(1, 0) + _HockeyPower.y * 0.06 : lit * _HockeyPower.x;
+        if (_Still > 0.5) lit = a > 0.4 ? Ends(0, 2.2) + _HockeyPower.z * 0.12 : a > 0.15 ? Ends(2.2, 0) + _HockeyPower.y * 0.12 : lit * 0.8 * _HockeyPower.x;
         else lit *= lerp(half3(1, 1, 1), Lin(_Tint.rgb), a);
         return Out(lit * _Glow.a + Lin(_Glow.rgb), 1);
     }
@@ -92,6 +96,9 @@ half4 frag (v2f i) : SV_Target
     half3 light = _Still > 0.5 ? Baked(i.uv.zw) : AirLight(i.world, n);
     // The baked light has no direction: pretend it comes from over the table, just for the bumps.
     light *= clamp(1 + dot(n - plain, normalize(float3(0, 2.2, 0) - i.world)) * 1.4, 0.2, 2);
+    // Something thin and round shows a sliver of everything: blurring what it mirrors keeps it from glittering.
+    half3 bend = fwidth(plain);
+    smooth *= saturate(1.1 - dot(bend, bend) * 2);
     half rough = 1 - smooth, facing = saturate(dot(n, view));
     half3 way = reflect(-view, n), mirror = Around(i.world, way, 1 + rough * 6.5);
     // The ice is under everything on the table, and its ends glow.
@@ -103,7 +110,7 @@ half4 frag (v2f i) : SV_Target
     {
         float3 to = normalize(float3(0, 2.2, 0.7 * k) - i.world);
         half s = saturate(dot(n, normalize(to + view)));
-        c += spec * pow(s, 8 + 900 * smooth * smooth * smooth) * (0.2 + 9 * smooth * smooth) * _HockeyPower.w * saturate(dot(n, to) * 4) * smoothstep(2.4, 1.2, length(i.world.xz));
+        c += spec * pow(s, 8 + 900 * smooth * smooth * smooth) * (0.2 + 5 * smooth * smooth) * _HockeyPower.w * saturate(dot(n, to) * 4) * smoothstep(2.4, 1.2, length(i.world.xz));
     }
     return Out(Calm(c) + Lin(_Glow.rgb), 1);
 }

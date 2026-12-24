@@ -24,7 +24,8 @@ Shader "Arena/HockeyFx"
                 v2f o;
                 o.pos = UnityObjectToClipPos(v.vertex);
                 o.at = v.at;
-                o.color = float4(Pick(saturate(v.color.rgb)) * max(1, max(v.color.r, max(v.color.g, v.color.b))), v.color.a);
+                float over = max(1, max(v.color.r, max(v.color.g, v.color.b))); // brighter than a colour can be, in the same colour
+                o.color = float4(Pick(v.color.rgb / over) * over, v.color.a);
                 return o;
             }
 
@@ -32,12 +33,13 @@ Shader "Arena/HockeyFx"
             {
                 float2 p = i.at.xy;
                 float r = length(p), k;
-                if (i.at.z < 0.5) { k = saturate(1 - r); k = k * k * (0.6 + 2.4 * k * k); }                              // a soft spark
-                else if (i.at.z < 1.5) { float d = (r - 0.86) / max(i.at.w, 0.01); k = exp(-d * d) * step(r, 1); }        // a ring
+                if (i.at.z < 0.5) { k = saturate(1 - r); k = k * k * (0.6 + 1.6 * k * k); }                              // a soft spark
+                else if (i.at.z < 1.5) { float d = (r - 0.88) / max(i.at.w * 0.6, 0.01); k = exp(-d * d) * step(r, 1) * 0.7; } // a ring
                 else if (i.at.z < 2.5) { float y = abs(p.y); k = pow(saturate(1 - y), 2) * (0.35 + 1.3 * pow(saturate(1 - y), 6)) * lerp(1, saturate(0.5 + p.x * 0.5), i.at.w); } // a streak
                 else if (i.at.z < 3.5) { k = pow(saturate(1 - abs(p.x)), 1.5) * pow(saturate(0.5 - p.y * 0.5), 1.6); }    // a beam, from its foot up
                 else k = step(max(abs(p.x), abs(p.y)), 0.98);                                                           // a scrap of paper
-                return Over(i.color.rgb * i.color.a * k, 0, 0.04);
+                half3 c = i.color.rgb * i.color.a * k;
+                return Over(c / (1 + 0.35 * max(c.r, max(c.g, c.b))), 0, 0.04); // however bright, it keeps its colour
             }
             ENDCG
         }

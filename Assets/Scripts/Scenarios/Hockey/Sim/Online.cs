@@ -51,10 +51,13 @@ namespace Hockey.Sim
         int logged;
         float spare = 4f;
 
+        /// <summary>Which round this is, so that nobody mistakes the last one's packets for this one's.</summary>
+        float round;
+
         /// <summary>brain: plays Player 2. online: Player 2 is a Guest.</summary>
         public Host(int seed, Brain brain, bool online) : base(seed)
         {
-            this.brain = brain; this.online = online;
+            round = seed; this.brain = brain; this.online = online;
             for (int i = 0; i < moveOf.Length; i++) moveOf[i] = -1;
         }
 
@@ -87,11 +90,11 @@ namespace Hockey.Sim
         /// <summary>A packet from the Guest.</summary>
         public void Receive(float[] d)
         {
-            if (d.Length < 1 + MovesSent * MoveSize) return;
+            if (d.Length != Guest.MovesSize || d[1] != round) return;
             int newest = (int)d[0];
             for (int i = 0; i < MovesSent; i++)
             {
-                int move = newest - i, at = 1 + i * MoveSize, flags = (int)d[at + 2];
+                int move = newest - i, at = 2 + i * MoveSize, flags = (int)d[at + 2];
                 if (move < 0) break;
                 moveOf[move & 255] = move;
                 moves[move & 255] = new Pad { Aim = new Vector2(d[at], d[at + 1]), Direct = (flags & 1) != 0, Use = (flags & 2) != 0 };
@@ -100,13 +103,13 @@ namespace Hockey.Sim
             spare = Mathf.Min(spare + 0.04f, newest * StepsPerMove - Rink.Tick);
         }
 
-        /// <summary>All a Guest needs. running: the round is being played.</summary>
-        public float[] Write(float[] d, bool running)
+        /// <summary>All a Guest needs. running: the round is being played. soon: or will be in a moment.</summary>
+        public float[] Write(float[] d, bool running, bool soon = false)
         {
             if (d == null || d.Length != StateSize) d = new float[StateSize];
             var t = new Tape(d).Start(true);
-            float on = running ? 1f : 0f, use = one.Use ? 1f : 0f;
-            t.Do(ref on); t.Do(ref spare); t.Do(ref one.Aim); t.Do(ref one.Direct); t.Do(ref use); t.Do(ref logged);
+            float on = running ? 1f : soon ? 0.25f : 0f, use = one.Use ? 1f : 0f;
+            t.Do(ref on); t.Do(ref spare); t.Do(ref one.Aim); t.Do(ref one.Direct); t.Do(ref use); t.Do(ref logged); t.Do(ref round);
             t.At = Head;
             for (int i = 0; i < LogKept; i++) Guest.Log(t, ref log[i]);
             Rink.Sync(t);
@@ -137,6 +140,8 @@ namespace Hockey.Sim
 
         /// <summary>The host has said something at all.</summary>
         public bool Ready { get; private set; }
+        /// <summary>The round is being played, or about to be.</summary>
+        public bool Soon { get; private set; }
         public override int Score(int player) => score[player];
         public override Vector2 PuckAt(int i) => base.PuckAt(i) + puckOff[i];
         public override Vector2 MalletAt(int i) => base.MalletAt(i) + malletOff[i];
@@ -156,23 +161,29 @@ namespace Hockey.Sim
 
         public void Receive(float[] d)
         {
-            if (d.Length != Host.StateSize) return;
+            if (d.Length != Host.StateSize || IsForAnother(d)) return;
             if (news == null) news = new float[d.Length];
             System.Array.Copy(d, news, d.Length);
             fresh = true;
         }
         bool fresh;
 
+        /// <summary>The host has begun another round: this Guest won't do for it.</summary>
+        public bool IsForAnother(float[] d) => d.Length == Host.StateSize && round != 0f && d[RoundAt] != round;
+        const int RoundAt = 7;
+        float round;
+        public const int MovesSize = 2 + Host.MovesSent * Host.MoveSize;
+
         /// <summary>What to send the host.</summary>
         public float[] Write(float[] d)
         {
-            if (d == null) d = new float[1 + Host.MovesSent * Host.MoveSize];
+            if (d == null) d = new float[MovesSize];
             int newest = Rink.Tick / Host.StepsPerMove;
-            d[0] = newest;
+            d[0] = newest; d[1] = round;
             for (int i = 0; i < Host.MovesSent; i++)
             {
                 var p = newest - i < 0 ? default : mine[newest - i & 255];
-                int at = 1 + i * Host.MoveSize;
+                int at = 2 + i * Host.MoveSize;
                 d[at] = p.Aim.x; d[at + 1] = p.Aim.y; d[at + 2] = (p.Direct ? 1 : 0) | (p.Use ? 2 : 0);
             }
             return d;
@@ -213,7 +224,7 @@ namespace Hockey.Sim
             var t = new Tape(news).Start(false);
             float on = 0f, use = 0f;
             int logged = 0;
-            t.Do(ref on); t.Do(ref spare); t.Do(ref rival.Aim); t.Do(ref rival.Direct); t.Do(ref use); t.Do(ref logged);
+            t.Do(ref on); t.Do(ref spare); t.Do(ref rival.Aim); t.Do(ref rival.Direct); t.Do(ref use); t.Do(ref logged); t.Do(ref round);
             rival.Use = use > 0.5f;
             if (heard < 0) heard = logged; // joined just now: that's all old
             for (int i = Mathf.Max(heard, logged - Host.LogKept); i < logged; i++)
@@ -235,7 +246,7 @@ namespace Hockey.Sim
             t.At = Host.Head + Host.LogKept * Host.LogSize;
             Rink.Sync(t);
             score[0] = Rink.Score[0]; score[1] = Rink.Score[1];
-            running = on > 0.5f; Ready = true; Ahead = 0;
+            running = on > 0.5f; Soon = on > 0.1f; Ready = true; Ahead = 0;
             if (!running) until = Rink.Tick;
             else if (!was || until - Rink.Tick > MostAhead || until < Rink.Tick) { until = Rink.Tick + 12; spare = 3f; }
             Remember();

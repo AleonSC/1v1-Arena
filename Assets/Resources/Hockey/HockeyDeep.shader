@@ -33,7 +33,7 @@ Shader "Arena/HockeyDeep"
             half4 frag (v2f i) : SV_Target
             {
                 float3 view = normalize(_WorldSpaceCameraPos - i.world);
-                return Out(Around(i.world, reflect(-view, float3(0, 1, 0)), 0.5), 1);
+                return Out(Around(i.world, reflect(-view, float3(0, 1, 0)), 1.6), 1);
             }
             ENDCG
         }

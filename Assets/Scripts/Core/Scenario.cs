@@ -66,6 +66,14 @@ public abstract class Scenario : MonoBehaviour
     public virtual void Mirrored(float[] data) { }
 
     /// <summary>
+    /// Joiner only: numbers to send to the host every frame along with the usual buttons, for a scenario that runs ahead of the
+    /// host's word (see AirHockey). Null: nothing. Hand over an array and leave it alone until the next call.
+    /// </summary>
+    public virtual float[] JoinerData() => null;
+    /// <summary>Host only: the joiner's JoinerData() has arrived. It may still be from the round before.</summary>
+    public virtual void JoinerSent(float[] data) { }
+
+    /// <summary>
     /// AI for "vs Bot" mode: return the buttons the bot holds this frame (use Bot.Bit / Bot.Dir / Bot.Tap,
     /// and Bot.Skill for difficulty). Default: the bot stands still.
     /// </summary>
