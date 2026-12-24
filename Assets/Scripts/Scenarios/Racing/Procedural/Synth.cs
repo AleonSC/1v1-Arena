@@ -2,172 +2,703 @@ using System;
 
 namespace Racing.Procedural
 {
-    /// <summary>Generates every sound in the game. Loops contain whole cycles so they repeat without a click.</summary>
+    /// <summary>A finished recording: samples from -1 to 1, left and right taking turns when there are two channels.</summary>
+    public sealed class Samples
+    {
+        public readonly float[] data;
+        public readonly int channels, rate;
+
+        public Samples(float[] data, int channels = 1, int rate = Synth.Rate)
+        {
+            this.data = data;
+            this.channels = channels;
+            this.rate = rate;
+        }
+    }
+
+    /// <summary>White noise. Quicker than System.Random, which matters at 44100 a second.</summary>
+    public struct Hiss
+    {
+        uint state;
+        public Hiss(int seed) => state = (uint)seed * 2654435761u + 1u;
+
+        /// <summary>-1 to 1.</summary>
+        public float Next()
+        {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            return state * (2f / uint.MaxValue) - 1f;
+        }
+
+        public float Range(float from, float to) => from + (to - from) * (Next() * 0.5f + 0.5f);
+    }
+
+    /// <summary>A filter with a low, a band and a high output. Stays stable when its pitch is swept.</summary>
+    public struct Filter
+    {
+        float g, k, scale, a, b;
+        public float Low, Band, High;
+
+        /// <param name="q">How sharply it rings. 0.7 doesn't.</param>
+        public Filter(float hz, float q, int rate = Synth.Rate) : this() => Tune(hz, q, rate);
+
+        public void Tune(float hz, float q, int rate = Synth.Rate)
+        {
+            g = (float)Math.Tan(Math.PI * Math.Min(hz / rate, 0.45f));
+            k = 1f / q;
+            scale = 1f / (1f + g * (g + k));
+        }
+
+        public void Run(float v)
+        {
+            float rest = v - b, band = scale * (a + g * rest), low = b + g * band;
+            a = 2 * band - a;
+            b = 2 * low - b;
+            Low = low;
+            Band = band * k; // as loud as what goes in, at the pitch it is tuned to
+            High = v - Band - low;
+        }
+    }
+
+    /// <summary>
+    /// The race's sound effects, all made from scratch. Loops either hold whole cycles or are faded into
+    /// themselves, so they repeat without a click.
+    /// </summary>
     public static class Synth
     {
         public const int Rate = 44100;
-        const float Tau = (float)(Math.PI * 2);
 
-        static float Sin(float phase) => (float)Math.Sin(phase * Tau);
-        static float Saw(float phase) => 2f * (phase - (float)Math.Floor(phase)) - 1f;
-        static float Drive(float v) => (float)Math.Tanh(v);
+        public static float Sin(float phase) => (float)Math.Sin(phase * (Math.PI * 2));
+        public static float Drive(float v) => (float)Math.Tanh(v);
+        static float Exp(float v) => (float)Math.Exp(v);
+        static float Clamp01(float v) => v < 0 ? 0 : v > 1 ? 1 : v;
+        static float[] Seconds(float s) => new float[(int)(Rate * s)];
 
-        /// <summary>One second of engine at 60 Hz; pitch-shift it for revs.</summary>
-        public static float[] Engine()
+        /// <summary>Makes the loudest sample this loud.</summary>
+        static float[] Peak(float[] v, float to)
         {
-            var o = new float[Rate];
-            var random = new Random(5);
-            float noise = 0;
-            for (int i = 0; i < o.Length; i++)
-            {
-                float t = (float)i / Rate;
-                float v = 0.55f * Saw(60 * t) + 0.40f * Saw(120 * t + 0.13f) + 0.30f * Sin(30 * t) + 0.22f * Sin(180 * t)
-                    + 0.12f * Sin(360 * t) * (0.6f + 0.4f * Sin(30 * t));
-                noise += ((float)random.NextDouble() * 2 - 1 - noise) * 0.2f;
-                o[i] = Drive(v * 1.3f + noise * 0.12f) * 0.55f;
-            }
-            return Smooth(o, 0.35f);
+            float peak = 0.0001f;
+            foreach (float s in v) peak = Math.Max(peak, Math.Abs(s));
+            for (int i = 0; i < v.Length; i++) v[i] *= to / peak;
+            return v;
         }
 
-        /// <summary>Two seconds of filtered noise, cross-faded into itself. Low brightness is wind, high is tyres.</summary>
-        public static float[] Noise(float brightness, int seed)
+        /// <summary>Fades the extra bit at the end into the start, so what is left repeats without a seam.</summary>
+        static float[] Loop(float[] raw, int channels, float fadeSeconds, bool noise)
         {
-            int n = Rate * 2, fade = Rate / 4;
-            var random = new Random(seed);
-            var raw = new float[n + fade];
-            float a = 0, b = 0;
-            for (int i = 0; i < raw.Length; i++)
+            int fade = (int)(Rate * fadeSeconds), n = raw.Length / channels - fade;
+            var o = new float[n * channels];
+            Array.Copy(raw, o, o.Length);
+            for (int i = 0; i < fade; i++)
             {
-                a += ((float)random.NextDouble() * 2 - 1 - a) * brightness;
-                b += (a - b) * brightness * 0.15f;
-                raw[i] = a - b;
+                float k = (float)i / fade, more = noise ? (float)Math.Sqrt(k) : k, less = noise ? (float)Math.Sqrt(1 - k) : 1 - k;
+                for (int c = 0; c < channels; c++) o[i * channels + c] = raw[i * channels + c] * more + raw[(n + i) * channels + c] * less;
             }
-            var o = new float[n];
-            float peak = 0.001f;
-            for (int i = 0; i < n; i++)
-            {
-                float k = i < fade ? (float)i / fade : 1;
-                o[i] = i < fade ? raw[i] * (float)Math.Sqrt(k) + raw[n + i] * (float)Math.Sqrt(1 - k) : raw[i];
-                peak = Math.Max(peak, Math.Abs(o[i]));
-            }
-            for (int i = 0; i < n; i++) o[i] *= 0.7f / peak;
             return o;
         }
 
-        public static float[] Beep(float hz, float seconds)
+        // ---- What is heard all the time ------------------------------------------------------------------
+
+        /// <summary>Air rushing past, a different rush in each ear.</summary>
+        public static Samples Wind()
         {
-            var o = new float[(int)(Rate * seconds)];
+            const float fade = 0.6f;
+            var raw = new float[(int)(Rate * (4 + fade)) * 2];
+            for (int c = 0; c < 2; c++)
+            {
+                var noise = new Hiss(11 + c);
+                var body = new Filter(420, 0.6f);
+                var edge = new Filter(1500, 1.4f);
+                float gust = 0;
+                for (int i = 0; i < raw.Length / 2; i++)
+                {
+                    float w = noise.Next();
+                    gust += (w - gust) * 0.0004f;
+                    body.Run(w);
+                    edge.Run(w);
+                    raw[i * 2 + c] = (body.Low * 0.9f + edge.Band * 0.35f) * (1 + gust * 22f);
+                }
+            }
+            return new Samples(Peak(Loop(raw, 2, fade, true), 0.8f), 2);
+        }
+
+        /// <summary>Rubber singing as it slides: a wavering howl with grit in it.</summary>
+        public static Samples Squeal()
+        {
+            const float fade = 0.4f;
+            var raw = Seconds(2.4f + fade);
+            var noise = new Hiss(23);
+            Filter a = new Filter(930, 16), b = new Filter(1410, 14), c = new Filter(2350, 6), grit = new Filter(3600, 0.9f);
+            float drift = 0, phase = 0;
+            for (int i = 0; i < raw.Length; i++)
+            {
+                float w = noise.Next();
+                drift += (w - drift) * 0.0009f;
+                float bend = 1 + drift * 1.6f;
+                if (i % 32 == 0) { a.Tune(930 * bend, 16); b.Tune(1410 * bend, 14); c.Tune(2350 * bend, 6); }
+                phase += 930 * bend / Rate;
+                a.Run(w);
+                b.Run(w);
+                c.Run(w);
+                grit.Run(w);
+                raw[i] = Drive(a.Band * 4.2f + b.Band * 2.6f + c.Band * 1.1f + Sin(phase + w * 0.03f) * 0.22f) * 0.8f + grit.Band * 0.22f;
+            }
+            return new Samples(Peak(Loop(raw, 1, fade, true), 0.7f));
+        }
+
+        /// <summary>Bodywork dragged along concrete.</summary>
+        public static Samples Scrape()
+        {
+            const float fade = 0.3f;
+            var raw = Seconds(1.6f + fade);
+            var noise = new Hiss(31);
+            Filter low = new Filter(310, 3), mid = new Filter(1240, 7), high = new Filter(3300, 5), top = new Filter(5200, 1);
+            float catches = 0;
+            for (int i = 0; i < raw.Length; i++)
+            {
+                float w = noise.Next();
+                if (noise.Next() > 0.9985f) catches = 1; // where it snags
+                catches *= 0.9985f;
+                float v = w * (0.5f + catches * 1.5f);
+                low.Run(v);
+                mid.Run(v);
+                high.Run(v);
+                top.Run(v);
+                raw[i] = Drive(low.Band * 1.6f + mid.Band * 1.7f + high.Band * 1.2f + top.Band * 0.5f);
+            }
+            return new Samples(Peak(Loop(raw, 1, fade, true), 0.8f));
+        }
+
+        /// <summary>How fast a car has to go for the kerb to sound the way it was made.</summary>
+        public const float KerbSpeed = 48f;
+
+        /// <summary>A wheel on the kerb's ridges: thirty thumps a second.</summary>
+        public static Samples Kerb()
+        {
+            const int gap = Rate / 30, thumps = 30;
+            var o = new float[gap * thumps];
+            var noise = new Hiss(37);
+            var hiss = new Filter(900, 1);
+            for (int pass = 0; pass < 2; pass++)
+            {
+                for (int k = 0; k < thumps; k++)
+                {
+                    float hard = noise.Range(0.75f, 1f);
+                    for (int i = 0; i < gap; i++)
+                    {
+                        float t = (float)i / Rate;
+                        hiss.Run(noise.Next());
+                        o[k * gap + i] = Drive((Sin(92 * t) * Exp(-t * 70) * 0.8f + Sin(236 * t) * Exp(-t * 95) * 0.7f + hiss.Band * Exp(-t * 130) * 2.4f) * hard * Math.Min(1, t * 900));
+                    }
+                }
+            }
+            return new Samples(Peak(o, 0.8f));
+        }
+
+        /// <summary>Air through the turbo, whistling.</summary>
+        public static Samples Turbo()
+        {
+            const float fade = 0.2f;
+            var raw = Seconds(1f + fade);
+            var noise = new Hiss(41);
+            Filter a = new Filter(4100, 26), b = new Filter(6200, 14), air = new Filter(7500, 0.8f);
+            for (int i = 0; i < raw.Length; i++)
+            {
+                float w = noise.Next(), t = (float)i / Rate;
+                a.Run(w);
+                b.Run(w);
+                air.Run(w);
+                raw[i] = a.Band * 2.6f + b.Band * 0.9f + air.Band * 0.12f + Sin(4100 * t) * 0.16f;
+            }
+            return new Samples(Peak(Loop(raw, 1, fade, true), 0.6f));
+        }
+
+        /// <summary>The roar of the flames under boost.</summary>
+        public static Samples Afterburner()
+        {
+            const float fade = 0.3f;
+            var raw = new float[(int)(Rate * (1.8f + fade)) * 2];
+            for (int c = 0; c < 2; c++)
+            {
+                var noise = new Hiss(47 + c);
+                Filter low = new Filter(170, 1.2f), mid = new Filter(720, 0.8f), top = new Filter(2600, 0.7f);
+                float flutter = 0;
+                for (int i = 0; i < raw.Length / 2; i++)
+                {
+                    float w = noise.Next();
+                    flutter += (w - flutter) * 0.004f;
+                    low.Run(w);
+                    mid.Run(w);
+                    top.Run(w);
+                    raw[i * 2 + c] = Drive((low.Band * 3f + mid.Band * 1.2f + top.Band * 0.35f) * (1 + flutter * 9f));
+                }
+            }
+            return new Samples(Peak(Loop(raw, 2, fade, true), 0.8f), 2);
+        }
+
+        /// <summary>A rocket's motor.</summary>
+        public static Samples Rocket()
+        {
+            const float fade = 0.25f;
+            var raw = Seconds(1.25f + fade);
+            var noise = new Hiss(53);
+            Filter body = new Filter(520, 1.1f), hiss = new Filter(2900, 1f);
+            for (int i = 0; i < raw.Length; i++)
+            {
+                float t = (float)i / Rate, w = noise.Next(), saw = 2 * (88 * t % 1) - 1;
+                body.Run(w + saw * 0.4f);
+                hiss.Run(w);
+                raw[i] = Drive((body.Band * 2.2f + hiss.Band * 0.8f) * (0.75f + 0.25f * Sin(44 * t)));
+            }
+            return new Samples(Peak(Loop(raw, 1, fade, true), 0.8f));
+        }
+
+        /// <summary>A full grandstand, all of them shouting.</summary>
+        public static Samples Crowd()
+        {
+            const int seconds = 5;
+            int n = Rate * seconds;
+            var o = new float[n * 2];
+            var random = new Hiss(59);
+            for (int voice = 0; voice < 130; voice++)
+            {
+                int from = (int)(random.Range(0, 0.999f) * n), length = (int)(Rate * random.Range(0.35f, 1.3f));
+                float hz = random.Range(150, 420), rise = random.Range(0.8f, 1.5f), pan = random.Range(0.1f, 0.9f), loud = random.Range(0.4f, 1f), phase = 0;
+                Filter throat = new Filter(random.Range(620, 950), 4), mouth = new Filter(random.Range(1100, 1700), 5);
+                bool whistle = voice % 26 == 0;
+                for (int i = 0; i < length; i++)
+                {
+                    float k = (float)i / length, env = Clamp01(k * 9) * Clamp01((1 - k) * 4) * loud;
+                    float v;
+                    if (whistle)
+                    {
+                        phase += (1900 + 700 * Sin(k * 1.3f)) / Rate;
+                        v = Sin(phase) * 0.18f;
+                    }
+                    else
+                    {
+                        phase += hz * (1 + (rise - 1) * Sin(k * 0.5f) + 0.012f * Sin(k * 9)) / Rate;
+                        float raw = 2 * (phase % 1) - 1 + random.Next() * 0.25f;
+                        throat.Run(raw);
+                        mouth.Run(raw);
+                        v = throat.Band + mouth.Band * 0.6f;
+                    }
+                    int at = (from + i) % n * 2;
+                    o[at] += v * env * (1 - pan);
+                    o[at + 1] += v * env * pan;
+                }
+            }
+            // The thousands behind them.
+            const float fade = 0.5f;
+            var far = new float[(int)(Rate * (seconds + fade)) * 2];
+            for (int c = 0; c < 2; c++)
+            {
+                var noise = new Hiss(61 + c);
+                Filter a = new Filter(620, 1.2f), b = new Filter(1350, 1.6f);
+                for (int i = 0; i < far.Length / 2; i++)
+                {
+                    float w = noise.Next();
+                    a.Run(w);
+                    b.Run(w);
+                    far[i * 2 + c] = a.Band + b.Band * 0.7f;
+                }
+            }
+            far = Loop(far, 2, fade, true);
+            for (int i = 0; i < o.Length; i++) o[i] = o[i] * 0.8f + far[i] * 1.6f;
+            return new Samples(Peak(o, 0.8f), 2);
+        }
+
+        // ---- Driving --------------------------------------------------------------------------------------
+
+        /// <summary>A gear going in, and what is left in the exhaust going off.</summary>
+        public static Samples Shift()
+        {
+            var o = Seconds(0.28f);
+            var noise = new Hiss(67);
+            Filter crack = new Filter(1500, 1.1f), body = new Filter(330, 1.6f);
+            for (int i = 0; i < o.Length; i++)
+            {
+                float t = (float)i / Rate, w = noise.Next(), late = Math.Max(0, t - 0.045f);
+                crack.Run(w);
+                body.Run(w);
+                float pop = t < 0.045f ? 0 : Exp(-late * 46) * Math.Min(1, late * 2500);
+                o[i] = Drive(crack.Band * Exp(-t * 130) * 1.6f + (body.Band * 3.4f + crack.Band * 2.4f + Sin(110 * t) * 0.3f) * pop);
+            }
+            return new Samples(Peak(o, 0.8f));
+        }
+
+        /// <summary>The pressure let out of the turbo when the driver lifts off.</summary>
+        public static Samples BlowOff()
+        {
+            var o = Seconds(0.42f);
+            var noise = new Hiss(71);
+            var air = new Filter(3000, 1.2f);
             for (int i = 0; i < o.Length; i++)
             {
                 float t = (float)i / Rate, k = (float)i / o.Length;
-                o[i] = (Sin(hz * t) + 0.35f * Sin(hz * 2 * t)) * 0.45f * Math.Min(1, t * 200) * (1 - k);
+                if (i % 32 == 0) air.Tune(4300 - 2400 * k, 1.2f);
+                air.Run(noise.Next());
+                float flutter = 0.55f + 0.45f * Sin(t * 31 - 0.1f);
+                o[i] = air.Band * flutter * Math.Min(1, t * 160) * (1 - k) * (1 - k);
             }
-            return o;
+            return new Samples(Peak(o, 0.6f));
         }
 
-        /// <summary>Rising rush of air for boosts and pads.</summary>
-        public static float[] Whoosh()
+        /// <summary>A rising rush for boosts and pads.</summary>
+        public static Samples Boost() => Rush(1.05f, 300, 3400, 70, 210, 73);
+
+        /// <summary>The same with a lot more behind it.</summary>
+        public static Samples BigBoost() => Rush(1.9f, 200, 5200, 46, 290, 79);
+
+        static Samples Rush(float seconds, float from, float to, float low, float high, int seed)
         {
-            var o = new float[(int)(Rate * 0.9f)];
-            var random = new Random(9);
-            float low = 0, phase = 0;
+            var o = new float[(int)(Rate * seconds) * 2];
+            for (int c = 0; c < 2; c++)
+            {
+                var noise = new Hiss(seed + c);
+                var air = new Filter(from, 1.3f);
+                float phase = 0, sub = 0;
+                int n = o.Length / 2;
+                for (int i = 0; i < n; i++)
+                {
+                    float t = (float)i / Rate, k = (float)i / n, up = Clamp01(k * 2.6f);
+                    if (i % 32 == 0) air.Tune(from * (float)Math.Pow(to / from, up * (1.15f - 0.35f * k)), 1.3f);
+                    air.Run(noise.Next());
+                    phase += (low + (high - low) * up) * (c == 0 ? 1 : 1.006f) / Rate;
+                    sub += 52f / Rate;
+                    float env = Math.Min(1, t * 45) * (float)Math.Pow(1 - k, 1.6f);
+                    float saw = 2 * (phase % 1) - 1;
+                    o[i * 2 + c] = Drive(air.Band * 2.4f + saw * 0.34f * (1 - k) + Sin(sub) * Exp(-t * 9) * 1.4f) * env;
+                }
+            }
+            return new Samples(Peak(o, 0.85f), 2);
+        }
+
+        /// <summary>Another car going by, close.</summary>
+        public static Samples PassBy()
+        {
+            var o = Seconds(0.55f);
+            var noise = new Hiss(83);
+            var air = new Filter(900, 0.9f);
             for (int i = 0; i < o.Length; i++)
             {
                 float k = (float)i / o.Length;
-                low += ((float)random.NextDouble() * 2 - 1 - low) * (0.05f + 0.35f * k);
-                phase += (90 + 420 * k) / Rate;
-                float env = Math.Min(1, k * 12) * (1 - k) * (1 - k);
-                o[i] = Drive(low * 1.8f + 0.5f * Sin(phase)) * env * 0.9f;
+                if (i % 32 == 0) air.Tune(1500 - 1150 * k, 0.9f);
+                air.Run(noise.Next());
+                float swell = (float)Math.Sin(Math.PI * Math.Pow(k, 0.7));
+                o[i] = (air.Band + air.Low * 0.8f) * swell * swell;
             }
-            return o;
+            return new Samples(Peak(o, 0.7f));
         }
 
-        public static float[] Crash()
+        /// <summary>Into the wall: a thud, metal folding, and bits falling off.</summary>
+        public static Samples Crash()
         {
-            var o = new float[(int)(Rate * 0.45f)];
-            var random = new Random(13);
-            float low = 0;
+            var o = new float[(int)(Rate * 1.1f) * 2];
+            float[] metal = { 217, 341, 523, 787, 1103, 1619, 2411 };
+            for (int c = 0; c < 2; c++)
+            {
+                var noise = new Hiss(89 + c);
+                Filter crunch = new Filter(850, 0.8f), glass = new Filter(4200, 1.5f);
+                float crumble = 0;
+                for (int i = 0; i < o.Length / 2; i++)
+                {
+                    float t = (float)i / Rate, w = noise.Next();
+                    if (noise.Next() > 0.9975f + 0.002f * Clamp01(t * 1.2f)) crumble = noise.Range(0.4f, 1f) * Exp(-t * 3.2f);
+                    crumble *= 0.997f;
+                    crunch.Run(w * (Exp(-t * 13) + crumble * 0.6f));
+                    glass.Run(w * crumble);
+                    float ring = 0;
+                    for (int m = 0; m < metal.Length; m++) ring += Sin(metal[m] * (1 + 0.004f * c) * t) * Exp(-t * (13 + m * 5));
+                    o[i * 2 + c] = Drive(crunch.Band * 3.4f + glass.Band * 1.3f + ring * 0.16f + Sin(58 * t + 0.6f * Exp(-t * 40)) * Exp(-t * 15) * 1.5f);
+                }
+            }
+            return new Samples(Peak(o, 0.9f), 2);
+        }
+
+        /// <summary>Two cars leaning on each other.</summary>
+        public static Samples Bump()
+        {
+            var o = Seconds(0.34f);
+            var noise = new Hiss(97);
+            Filter thud = new Filter(300, 1.2f), panel = new Filter(1350, 2f);
+            for (int i = 0; i < o.Length; i++)
+            {
+                float t = (float)i / Rate, w = noise.Next();
+                thud.Run(w * Exp(-t * 26));
+                panel.Run(w * Exp(-t * 48));
+                o[i] = Drive(thud.Band * 5f + panel.Band * 3.4f + Sin(94 * t) * Exp(-t * 26) * 0.7f + (Sin(486 * t) + Sin(733 * t) + Sin(1180 * t) * 0.6f) * Exp(-t * 34) * 0.30f);
+            }
+            return new Samples(Peak(o, 0.85f));
+        }
+
+        /// <summary>Back on the road after a jump.</summary>
+        public static Samples Land()
+        {
+            var o = Seconds(0.5f);
+            var noise = new Hiss(101);
+            Filter dust = new Filter(480, 0.8f), tyre = new Filter(1150, 5f);
+            for (int i = 0; i < o.Length; i++)
+            {
+                float t = (float)i / Rate, w = noise.Next(), late = Math.Max(0, t - 0.05f);
+                dust.Run(w * Exp(-t * 17));
+                tyre.Run(w * Exp(-late * 20) * (t > 0.05f ? 1 : 0));
+                o[i] = Drive(Sin(52 * t + 0.9f * (1 - Exp(-t * 30))) * Exp(-t * 13) * 0.9f + Sin(148 * t) * Exp(-t * 24) * 0.6f + dust.Band * 3.6f + tyre.Band * 2.2f);
+            }
+            return new Samples(Peak(o, 0.85f));
+        }
+
+        // ---- Power-ups ------------------------------------------------------------------------------------
+
+        /// <summary>Struck glass or metal: partials that ring for different times.</summary>
+        static void Ring(float[] o, float at, float hz, float loud, float seconds)
+        {
+            int from = (int)(Rate * at);
+            for (int i = from; i < o.Length; i++)
+            {
+                float t = (float)(i - from) / Rate, fall = Exp(-t * 5f / seconds);
+                if (fall < 0.002f) return;
+                o[i] += (Sin(hz * t) + 0.45f * Sin(hz * 2.003f * t) * Exp(-t * 6) + 0.22f * Sin(hz * 4.1f * t) * Exp(-t * 14)) * fall * loud * Math.Min(1, t * 700);
+            }
+        }
+
+        /// <summary>An item box bursting: glass, then a run of bells.</summary>
+        public static Samples Box()
+        {
+            var o = Seconds(1.1f);
+            var random = new Hiss(103);
+            for (int i = 0; i < 16; i++) Ring(o, random.Range(0, 0.09f), random.Range(2300, 8200), random.Range(0.05f, 0.16f), random.Range(0.10f, 0.4f));
+            float[] run = { 880f, 1318.5f, 1760f, 2637f };
+            for (int i = 0; i < run.Length; i++) Ring(o, 0.04f + i * 0.055f, run[i], 0.26f, 0.55f);
+            return new Samples(Peak(o, 0.7f));
+        }
+
+        public static Samples Tick()
+        {
+            var o = Seconds(0.05f);
             for (int i = 0; i < o.Length; i++)
             {
                 float t = (float)i / Rate;
-                low += ((float)random.NextDouble() * 2 - 1 - low) * 0.35f;
-                o[i] = Drive(low * 2.2f * (float)Math.Exp(-t * 11) + Sin(62 * t) * (float)Math.Exp(-t * 16)) * 0.85f;
+                o[i] = (Sin(1760 * t) + 0.5f * Sin(3520 * t)) * Exp(-t * 110) * Math.Min(1, t * 1500);
             }
-            return o;
+            return new Samples(Peak(o, 0.5f));
         }
 
-        /// <summary>A 16-bar synthwave loop at 150 bpm.</summary>
-        public static float[] Music()
+        /// <summary>The draw is over: there is something in the slot.</summary>
+        public static Samples Ready()
         {
-            const int rate = Rate / 2;
-            const float beat = 60f / 150f;
-            int step = (int)(rate * beat / 4), bar = step * 16, n = bar * 16;
-            var o = new float[n];
-            int[] roots = { 33, 29, 36, 31 };                         // Am F C G
-            int[][] chords = { new[] { 0, 3, 7 }, new[] { 0, 4, 7 }, new[] { 0, 4, 7 }, new[] { 0, 4, 7 } };
-            int[] arp = { 0, 1, 2, 3, 2, 1, 2, 3 };
-            var random = new Random(21);
+            var o = Seconds(0.7f);
+            Ring(o, 0, 1318.5f, 0.5f, 0.4f);
+            Ring(o, 0.07f, 1975.5f, 0.6f, 0.6f);
+            return new Samples(Peak(o, 0.6f));
+        }
 
-            void Add(int at, float seconds, Func<float, float> voice)
+        /// <summary>A rocket leaving the rail.</summary>
+        public static Samples Launch()
+        {
+            var o = Seconds(1.15f);
+            var noise = new Hiss(107);
+            Filter air = new Filter(700, 1.2f), low = new Filter(150, 1f);
+            for (int i = 0; i < o.Length; i++)
             {
-                int len = (int)(rate * seconds);
-                for (int i = 0; i < len; i++) o[(at + i) % n] += voice((float)i / rate);
+                float t = (float)i / Rate, k = (float)i / o.Length, w = noise.Next();
+                if (i % 32 == 0) air.Tune(600 + 3200 * Exp(-(t - 0.12f) * (t - 0.12f) * 26), 1.2f);
+                air.Run(w);
+                low.Run(w);
+                float env = Math.Min(1, t * 120) * (1 - k) * (1 - k);
+                o[i] = Drive(air.Band * 2.6f + low.Band * 3f + Sin(120 * t * (1 - 0.4f * k)) * Exp(-t * 18) * 1.6f) * env;
             }
-            float Hz(int note) => 440f * (float)Math.Pow(2, (note - 69) / 12.0);
+            return new Samples(Peak(o, 0.85f));
+        }
 
-            for (int b = 0; b < 16; b++)
+        /// <summary>The rocket behind you.</summary>
+        public static Samples Warning()
+        {
+            var o = Seconds(0.075f);
+            for (int i = 0; i < o.Length; i++)
             {
-                int root = roots[b % 4], at = b * bar;
-                int[] chord = chords[b % 4];
-                for (int s = 0; s < 16; s++)
+                float t = (float)i / Rate, k = (float)i / o.Length;
+                o[i] = Drive((Sin(1480 * t) + 0.4f * Sin(2960 * t)) * 1.8f) * Math.Min(1, t * 700) * Math.Min(1, (1 - k) * 8);
+            }
+            return new Samples(Peak(o, 0.5f));
+        }
+
+        /// <summary>A mine clanking down on the road and arming itself.</summary>
+        public static Samples Mine()
+        {
+            var o = Seconds(0.75f);
+            var noise = new Hiss(109);
+            var clank = new Filter(1900, 4f);
+            for (int i = 0; i < o.Length; i++)
+            {
+                float t = (float)i / Rate, bounce = t > 0.13f ? Exp(-(t - 0.13f) * 60) * 0.5f : 0;
+                clank.Run(noise.Next() * (Exp(-t * 55) + bounce));
+                float hit = Exp(-t * 26) + bounce;
+                o[i] = Drive(clank.Band * 1.6f + (Sin(310 * t) + Sin(827 * t) * 0.7f + Sin(1390 * t) * 0.4f) * hit * 0.5f);
+            }
+            for (int b = 0; b < 3; b++) Ring(o, 0.28f + b * 0.1f, 1900 + b * 280, 0.38f, 0.08f);
+            return new Samples(Peak(o, 0.75f));
+        }
+
+        /// <summary>A crack, a fireball, a floor-shaking drop, and debris raining down.</summary>
+        public static Samples Bang()
+        {
+            var o = new float[(int)(Rate * 2.6f) * 2];
+            for (int c = 0; c < 2; c++)
+            {
+                var noise = new Hiss(113 + c);
+                Filter fire = new Filter(2600, 0.7f), roar = new Filter(640, 0.7f), rumble = new Filter(130, 0.9f), bits = new Filter(3100, 2f);
+                float phase = 0, bit = 0;
+                for (int i = 0; i < o.Length / 2; i++)
                 {
-                    int pos = at + s * step;
-                    if (s % 4 == 0)
-                        Add(pos, 0.22f, t => Sin(48 * t + 5f * (1 - (float)Math.Exp(-t * 32)) / 1.6f) * (float)Math.Exp(-t * 15) * 0.60f);
-                    if (s % 8 == 4)
-                        Add(pos, 0.2f, t => ((float)random.NextDouble() * 2 - 1) * (float)Math.Exp(-t * 20) * 0.24f + Sin(190 * t) * (float)Math.Exp(-t * 28) * 0.22f);
-                    if (s % 2 == 0)
-                        Add(pos, 0.05f, t => ((float)random.NextDouble() * 2 - 1) * (float)Math.Exp(-t * 80) * (s % 4 == 2 ? 0.11f : 0.05f));
+                    float t = (float)i / Rate, w = noise.Next();
+                    if (i % 32 == 0) fire.Tune(260 + 4200 * Exp(-t * 5), 0.7f);
+                    fire.Run(w);
+                    rumble.Run(w);
+                    roar.Run(w);
+                    if (t > 0.15f && noise.Next() > 0.9992f) bit = noise.Range(0.2f, 1f) * Exp(-t * 1.6f);
+                    bit *= 0.9965f;
+                    bits.Run(w * bit);
+                    phase += (31 + 95 * Exp(-t * 9)) / Rate;
+                    float v = w * Exp(-t * 110) * 2f + fire.Low * Exp(-t * 4.2f) * 3.0f + fire.Band * Exp(-t * 3.4f) * 1.8f + roar.Band * Exp(-t * 2.8f) * 2.2f + rumble.Band * Exp(-t * 1.9f) * 1.8f + Sin(phase) * Exp(-t * 3.6f) * 0.75f;
+                    o[i * 2 + c] = Drive(v * 1.2f) * Clamp01((2.6f - t) * 3) + bits.Band * 0.7f;
+                }
+            }
+            return new Samples(Peak(o, 0.95f), 2);
+        }
 
-                    float bass = Hz(root + (s % 8 == 6 ? 12 : 0));
-                    float duck = s % 4 == 0 ? 0.35f : 1f;
-                    if (s % 4 != 0 || b >= 8)
-                        Add(pos, 0.095f, t => Drive((Saw(bass * t) + Saw(bass * 1.006f * t)) * 1.1f * (float)Math.Exp(-t * 9)) * 0.20f * duck * Math.Min(1, t * 300));
+        /// <summary>The pulse going out: electricity, falling away to nothing.</summary>
+        public static Samples Pulse()
+        {
+            var o = new float[(int)(Rate * 1.7f) * 2];
+            for (int c = 0; c < 2; c++)
+            {
+                var noise = new Hiss(127 + c);
+                var zap = new Filter(3000, 1.4f);
+                float a = 0, b = 0, sub = 0, hold = 0;
+                for (int i = 0; i < o.Length / 2; i++)
+                {
+                    float t = (float)i / Rate, sweep = Exp(-t * 3.4f);
+                    a += (130 + 1700 * sweep) * (1 + 0.01f * c) / Rate;
+                    b += (113 + 640 * sweep) / Rate;
+                    sub += (34 + 70 * Exp(-t * 7)) / Rate;
+                    if (i % 90 == 0) hold = noise.Next(); // crackle
+                    if (i % 32 == 0) zap.Tune(500 + 5200 * sweep, 1.4f);
+                    zap.Run(hold * 0.8f + noise.Next() * 0.4f);
+                    float tone = Sin(a + 1.6f * Sin(b) * sweep);
+                    o[i * 2 + c] = Drive(tone * 1.0f * Exp(-t * 2.6f) + zap.Band * 2.6f * Exp(-t * 2.6f) + Sin(sub) * 0.7f * Exp(-t * 3)) * Math.Min(1, t * 300);
+                }
+            }
+            return new Samples(Peak(o, 0.9f), 2);
+        }
 
-                    if (b >= 4 && (b < 12 || s % 2 == 0))
+        /// <summary>A shield taking a hit.</summary>
+        public static Samples Block()
+        {
+            var o = Seconds(1.2f);
+            var noise = new Hiss(131);
+            var spark = new Filter(5200, 1.2f);
+            float phase = 0;
+            for (int i = 0; i < o.Length; i++)
+            {
+                float t = (float)i / Rate;
+                spark.Run(noise.Next());
+                phase += (180 + 520 * Exp(-t * 11)) / Rate;
+                o[i] = Drive(spark.Band * Exp(-t * 20) * 1.6f + Sin(phase) * Exp(-t * 8) * 1.1f);
+            }
+            float[] partials = { 523, 891, 1244, 1787, 2630 };
+            for (int i = 0; i < partials.Length; i++) Ring(o, 0.004f * i, partials[i], 0.28f / (1 + i * 0.4f), 0.9f);
+            return new Samples(Peak(o, 0.8f));
+        }
+
+        public static Samples ShieldUp() => Shimmer(0.95f, 1);
+        public static Samples ShieldDown() => Shimmer(0.6f, -1);
+
+        static Samples Shimmer(float seconds, int way)
+        {
+            var o = Seconds(seconds);
+            float[] notes = { 220, 329.6f, 440, 659.3f, 880 };
+            for (int v = 0; v < notes.Length; v++)
+            {
+                float phase = v * 0.21f;
+                for (int i = 0; i < o.Length; i++)
+                {
+                    float k = (float)i / o.Length, slide = way > 0 ? 0.5f + 0.5f * Clamp01(k * 3) : 1 - 0.55f * k;
+                    phase += notes[v] * slide / Rate;
+                    float env = Clamp01(k * 14) * (1 - k) * (0.75f + 0.25f * Sin(k * seconds * 17 + v * 0.3f));
+                    o[i] += (Sin(phase) + 0.35f * Sin(phase * 2.01f) + 0.2f * Sin(phase * 3.98f)) * env;
+                }
+            }
+            return new Samples(Peak(o, 0.6f));
+        }
+
+        // ---- The race -------------------------------------------------------------------------------------
+
+        public static Samples Lap()
+        {
+            var o = Seconds(0.9f);
+            Ring(o, 0, 1046.5f, 0.5f, 0.4f);
+            Ring(o, 0.09f, 1318.5f, 0.5f, 0.4f);
+            Ring(o, 0.18f, 1760f, 0.6f, 0.7f);
+            return new Samples(Peak(o, 0.6f));
+        }
+
+        /// <summary>One lap to go. In the music's key.</summary>
+        public static Samples FinalLap()
+        {
+            var o = new float[(int)(Rate * 1.7f) * 2];
+            float[][] stabs = { new[] { 440f, 523.3f, 659.3f }, new[] { 440f, 523.3f, 659.3f }, new[] { 523.3f, 659.3f, 784f }, new[] { 587.3f, 740f, 880f } };
+            float[] at = { 0, 0.2f, 0.4f, 0.6f }, length = { 0.16f, 0.16f, 0.16f, 1.0f };
+            for (int i = 0; i < stabs.Length; i++) Brass(o, at[i], length[i], stabs[i], 0.3f);
+            return new Samples(Peak(o, 0.75f), 2);
+        }
+
+        /// <summary>Over the line. Winners get the trumpets.</summary>
+        public static Samples Finish(bool won)
+        {
+            var o = new float[(int)(Rate * 3.4f) * 2];
+            if (won)
+            {
+                float[] c = { 261.6f, 392f, 523.3f, 659.3f }, f = { 349.2f, 440f, 523.3f, 698.5f }, g = { 392f, 493.9f, 587.3f, 784f }, top = { 261.6f, 523.3f, 659.3f, 784f, 1046.5f };
+                Brass(o, 0, 0.12f, c, 0.3f);
+                Brass(o, 0.16f, 0.12f, c, 0.3f);
+                Brass(o, 0.32f, 0.12f, c, 0.3f);
+                Brass(o, 0.48f, 0.34f, f, 0.3f);
+                Brass(o, 0.88f, 0.34f, g, 0.3f);
+                Brass(o, 1.28f, 1.9f, top, 0.3f);
+            }
+            else
+            {
+                Brass(o, 0, 0.3f, new[] { 440f, 523.3f, 659.3f }, 0.25f);
+                Brass(o, 0.36f, 0.3f, new[] { 392f, 493.9f, 587.3f }, 0.25f);
+                Brass(o, 0.72f, 1.8f, new[] { 349.2f, 440f, 523.3f }, 0.25f);
+            }
+            return new Samples(Peak(o, 0.75f), 2);
+        }
+
+        /// <summary>A chord on a stack of detuned saws, opening up as it is blown.</summary>
+        static void Brass(float[] o, float at, float seconds, float[] chord, float loud)
+        {
+            int from = (int)(Rate * at), n = Math.Min((int)(Rate * (seconds + 0.25f)), o.Length / 2 - from);
+            for (int c = 0; c < 2; c++)
+            {
+                var tone = new Filter(800, 0.9f);
+                var phase = new float[chord.Length * 3];
+                for (int i = 0; i < phase.Length; i++) phase[i] = (i * 0.377f + c * 0.19f) % 1;
+                for (int i = 0; i < n; i++)
+                {
+                    float t = (float)i / Rate, env = Math.Min(1, t * 60) * (t < seconds ? 1 - 0.25f * t / seconds : 0.75f * Math.Max(0, 1 - (t - seconds) / 0.25f)), v = 0;
+                    for (int p = 0; p < phase.Length; p++)
                     {
-                        int k = arp[(s + (b % 2) * 3) % 8];
-                        float hz = Hz(root + 36 + (k == 3 ? 12 : chord[k]));
-                        Add(pos, 0.16f, t => (Saw(hz * t) * 0.4f + Sin(hz * t)) * (float)Math.Exp(-t * 16) * 0.085f * Math.Min(1, t * 400));
-                        Add(pos + step * 3, 0.16f, t => Sin(hz * t) * (float)Math.Exp(-t * 16) * 0.035f);
+                        phase[p] = (phase[p] + chord[p / 3] * (1 + (p % 3 - 1) * 0.0045f) / Rate) % 1;
+                        v += 2 * phase[p] - 1;
                     }
-                }
-                foreach (int k in chord)
-                {
-                    float hz = Hz(root + 24 + k), length = 16 * step / (float)rate;
-                    Add(at, length, t =>
-                    {
-                        float env = Math.Min(1, t * 6) * Math.Min(1, (length - t) * 8);
-                        float pump = 0.45f + 0.55f * (t % beat) / beat;
-                        return (Saw(hz * t) + Saw(hz * 1.004f * t) + Saw(hz * 0.997f * t)) * 0.022f * env * pump;
-                    });
+                    if (i % 32 == 0) tone.Tune(700 + 3600 * Math.Min(1, t * 14) * env, 0.9f);
+                    tone.Run(v);
+                    o[(from + i) * 2 + c] += Drive(tone.Low * 0.35f) * env * loud;
                 }
             }
-            for (int i = 0; i < n; i++) o[i] = Drive(o[i] * 1.15f) * 0.8f;
-            return Smooth(o, 0.55f);
-        }
-
-        // One-pole low-pass that wraps, so loops stay seamless.
-        static float[] Smooth(float[] v, float k)
-        {
-            float y = v[v.Length - 1];
-            for (int pass = 0; pass < 2; pass++)
-                for (int i = pass == 0 ? v.Length - 2000 : 0; i < v.Length; i++)
-                {
-                    y += (v[i] - y) * k;
-                    if (pass == 1) v[i] = y;
-                }
-            return v;
         }
     }
 }

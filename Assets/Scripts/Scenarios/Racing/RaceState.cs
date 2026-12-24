@@ -10,7 +10,9 @@ namespace Racing
         public float along, side, lift, throttle, meter;
         /// <summary>How far each axle has lost its grip, 0 to 1.</summary>
         public float frontSlide, rearSlide;
-        public bool boosting, drifting, airborne, scraping, drafting;
+        /// <summary>Seconds left of each (see Car).</summary>
+        public float shield, stall, tumble;
+        public bool boosting, drifting, airborne, scraping, drafting, turbo;
 
         public float Speed => Mathf.Sqrt(along * along + side * side);
         public float Forward => along * Mathf.Cos(pose.yaw) + side * Mathf.Sin(pose.yaw);
@@ -27,6 +29,12 @@ namespace Racing
         /// <summary>Number of wall hits, bumps and heavy landings so far, and how hard the latest was.</summary>
         public float walls, wall, bumps, bump, landings, landing;
         public float boosts, slings;
+        /// <summary>What they hold (an Item), how long the draw still takes, and how close a rocket is.</summary>
+        public float item, roulette, threat;
+        /// <summary>Boxes driven through, items used, what the latest one was, and hits taken from the rival's.</summary>
+        public float boxes, uses, lastUsed, hits;
+
+        public Item Held => (Item)(int)item;
     }
 
     /// <summary>
@@ -41,7 +49,24 @@ namespace Racing
         public readonly CarState[] cars = new CarState[Race.CarCount];
         public readonly PlayerState[] players = new PlayerState[Race.Players];
 
-        const int CarSize = 15, PlayerSize = 14, Size = 2 + Race.CarCount * CarSize + Race.Players * PlayerSize;
+        /// <summary>Which item boxes are there to be taken.</summary>
+        readonly bool[] boxes = new bool[MaxBoxes];
+        public readonly Mine[] mines = new Mine[Items.MaxMines];
+        public readonly Seeker[] seekers = new Seeker[Items.MaxSeekers];
+        /// <summary>The latest things that happened: number n is at [n % Items.Kept].</summary>
+        public readonly Moment[] events = new Moment[Items.Kept];
+        public float eventCount;
+
+        const int MaxBoxes = 48, BoxesPerNumber = 24; // a float holds that many bits exactly
+        const int CarSize = 19, PlayerSize = 21, MineSize = 3, SeekerSize = 4, EventSize = 4;
+        const int Size = 3 + Race.CarCount * CarSize + Race.Players * PlayerSize + MaxBoxes / BoxesPerNumber
+            + Items.MaxMines * MineSize + Items.MaxSeekers * SeekerSize + Items.Kept * EventSize;
+
+        // For counting what happens to a player: whether they were boosting, and the time since each kind of knock.
+        readonly bool[] wasBoosting = new bool[Race.Players];
+        readonly float[] quiet = new float[Race.Players * 3];
+
+        public bool BoxThere(int i) => boxes[i];
 
         /// <summary>Copies the simulation, drawn `blend` of the way from the previous step to the latest.</summary>
         public void Take(Race race, float blend, float pace)
@@ -56,7 +81,9 @@ namespace Racing
                     pose = CarPose.Lerp(car.previous, car.pose, blend),
                     along = car.along, side = car.side, lift = car.verticalSpeed, throttle = car.throttle, meter = car.meter,
                     frontSlide = car.frontSlide, rearSlide = car.rearSlide,
+                    shield = car.shield, stall = car.stall, tumble = car.tumble,
                     boosting = car.IsBoosting, drifting = car.drifting, airborne = car.airborne, scraping = car.scraping, drafting = car.draft > 0.2f,
+                    turbo = car.turbo > 0,
                 };
             }
             for (int i = 0; i < players.Length; i++)
@@ -69,20 +96,71 @@ namespace Racing
                 p.lastLap = car.lastLap;
                 p.bestLap = car.bestLap;
                 p.finish = car.finishTime;
+                p.item = (int)car.item;
+                p.roulette = car.roulette;
+                p.threat = car.threat;
+                p.boxes = car.boxes;
+                p.uses = car.uses;
+                p.lastUsed = (int)car.lastUsed;
+                p.hits = car.hits;
             }
+            Items items = race.Items;
+            for (int i = 0; i < items.Boxes.Length; i++) boxes[i] = items.Boxes[i].away <= 0;
+            items.Mines.CopyTo(mines, 0);
+            items.Seekers.CopyTo(seekers, 0);
+            for (int i = 0; i < seekers.Length; i++) seekers[i].s -= seekers[i].speed * Race.Dt * (1 - blend);
+            items.Events.CopyTo(events, 0);
+            eventCount = items.EventCount;
+        }
+
+        /// <summary>Counts what the latest simulation step did to a player, for the effects. Call after every step.</summary>
+        public void Note(int player, Car car)
+        {
+            ref PlayerState p = ref players[player];
+            Count(car.wallHit, 5f, ref p.walls, ref p.wall, ref quiet[player * 3]);
+            Count(car.bump, 1.5f, ref p.bumps, ref p.bump, ref quiet[player * 3 + 1]);
+            Count(car.landing, 4f, ref p.landings, ref p.landing, ref quiet[player * 3 + 2]);
+            if (car.slingshot) p.slings++;
+            if (car.IsBoosting && !wasBoosting[player] || car.padHit) p.boosts++;
+            wasBoosting[player] = car.IsBoosting;
+        }
+
+        static void Count(float hit, float least, ref float count, ref float size, ref float since)
+        {
+            since += Race.Dt;
+            if (hit < least || since < 0.12f && hit < size * 1.5f) return; // one knock can touch for several steps
+            since = 0;
+            count++;
+            size = hit;
         }
 
         /// <summary>The moment `t` of the way from a to b. Everything that isn't a movement comes from b.</summary>
-        public void Blend(RaceState a, RaceState b, float t)
+        public void Blend(Track track, RaceState a, RaceState b, float t)
         {
             time = Mathf.Lerp(a.time, b.time, t);
             pace = b.pace;
             for (int i = 0; i < cars.Length; i++)
             {
                 cars[i] = b.cars[i];
-                cars[i].pose = CarPose.Lerp(a.cars[i].pose, b.cars[i].pose, t);
+                CarPose from = a.cars[i].pose;
+                track.Shift(ref from, b.cars[i].pose.lane); // it may have changed roads in between
+                cars[i].pose = CarPose.Lerp(from, b.cars[i].pose, t);
             }
             b.players.CopyTo(players, 0);
+            b.boxes.CopyTo(boxes, 0);
+            b.mines.CopyTo(mines, 0);
+            for (int i = 0; i < seekers.Length; i++)
+            {
+                Seeker was = a.seekers[i];
+                seekers[i] = b.seekers[i];
+                if (!was.live || !seekers[i].live || was.owner != seekers[i].owner || was.s > seekers[i].s) continue;
+                var from = new CarPose { lane = was.lane, progress = was.s, x = was.x };
+                track.Shift(ref from, seekers[i].lane);
+                seekers[i].s = Mathf.Lerp(from.progress, seekers[i].s, t);
+                seekers[i].x = Mathf.Lerp(from.x, seekers[i].x, t);
+            }
+            b.events.CopyTo(events, 0);
+            eventCount = b.eventCount;
         }
 
         // Read and Write walk the same fields in the same order; a float array is what the network carries.
@@ -109,18 +187,19 @@ namespace Racing
             data = array;
             at = 0;
             writing = write;
-            Pass(ref time); Pass(ref pace);
+            Pass(ref time); Pass(ref pace); Pass(ref eventCount);
             for (int i = 0; i < cars.Length; i++)
             {
                 ref CarState c = ref cars[i];
                 Pass(ref c.pose.progress); Pass(ref c.pose.x); Pass(ref c.pose.y); Pass(ref c.pose.yaw);
                 Pass(ref c.pose.wheel); Pass(ref c.pose.roll); Pass(ref c.pose.pitch);
                 Pass(ref c.along); Pass(ref c.side); Pass(ref c.lift); Pass(ref c.throttle); Pass(ref c.meter);
-                Pass(ref c.frontSlide); Pass(ref c.rearSlide);
-                float flags = (c.boosting ? 1 : 0) + (c.drifting ? 2 : 0) + (c.airborne ? 4 : 0) + (c.scraping ? 8 : 0) + (c.drafting ? 16 : 0);
+                Pass(ref c.frontSlide); Pass(ref c.rearSlide); Pass(ref c.shield); Pass(ref c.stall); Pass(ref c.tumble);
+                float flags = (c.boosting ? 1 : 0) + (c.drifting ? 2 : 0) + (c.airborne ? 4 : 0) + (c.scraping ? 8 : 0) + (c.drafting ? 16 : 0) + (c.turbo ? 32 : 0);
                 Pass(ref flags);
                 int f = (int)flags;
-                c.boosting = (f & 1) != 0; c.drifting = (f & 2) != 0; c.airborne = (f & 4) != 0; c.scraping = (f & 8) != 0; c.drafting = (f & 16) != 0;
+                c.boosting = (f & 1) != 0; c.drifting = (f & 2) != 0; c.airborne = (f & 4) != 0; c.scraping = (f & 8) != 0; c.drafting = (f & 16) != 0; c.turbo = (f & 32) != 0;
+                Pass(ref c.pose.lane);
             }
             for (int i = 0; i < players.Length; i++)
             {
@@ -128,7 +207,52 @@ namespace Racing
                 Pass(ref p.place); Pass(ref p.laps); Pass(ref p.lapStart); Pass(ref p.lastLap); Pass(ref p.bestLap); Pass(ref p.finish);
                 Pass(ref p.walls); Pass(ref p.wall); Pass(ref p.bumps); Pass(ref p.bump); Pass(ref p.landings); Pass(ref p.landing);
                 Pass(ref p.boosts); Pass(ref p.slings);
+                Pass(ref p.item); Pass(ref p.roulette); Pass(ref p.threat); Pass(ref p.boxes); Pass(ref p.uses); Pass(ref p.lastUsed); Pass(ref p.hits);
             }
+            for (int i = 0; i < MaxBoxes; i += BoxesPerNumber)
+            {
+                int bits = 0;
+                for (int k = 0; k < BoxesPerNumber; k++) if (boxes[i + k]) bits |= 1 << k;
+                Pass(ref bits);
+                for (int k = 0; k < BoxesPerNumber; k++) boxes[i + k] = (bits & 1 << k) != 0;
+            }
+            for (int i = 0; i < mines.Length; i++)
+            {
+                ref Mine m = ref mines[i];
+                Pass(ref m.live, ref m.owner, ref m.lane);
+                Pass(ref m.s); Pass(ref m.x);
+            }
+            for (int i = 0; i < seekers.Length; i++)
+            {
+                ref Seeker r = ref seekers[i];
+                Pass(ref r.live, ref r.owner, ref r.lane);
+                Pass(ref r.s); Pass(ref r.x); Pass(ref r.speed);
+            }
+            for (int i = 0; i < events.Length; i++)
+            {
+                ref Moment e = ref events[i];
+                int what = (int)e.what * 8 + e.lane;
+                Pass(ref what);
+                e.what = (Happening)(what / 8);
+                e.lane = what % 8;
+                Pass(ref e.s); Pass(ref e.x); Pass(ref e.y);
+            }
+        }
+
+        void Pass(ref bool live, ref int owner, ref int lane)
+        {
+            int all = (live ? 1 : 0) + owner * 2 + lane * 4;
+            Pass(ref all);
+            live = all % 2 == 1;
+            owner = all / 2 % 2;
+            lane = all / 4;
+        }
+
+        void Pass(ref int value)
+        {
+            float f = value;
+            Pass(ref f);
+            value = (int)f;
         }
 
         void Pass(ref float value)
@@ -145,12 +269,14 @@ namespace Racing
     public sealed class RaceStream
     {
         const float Delay = 0.06f, Lost = 0.3f;
+        readonly Track track;
         readonly RaceState[] ring = new RaceState[8];
         int count; // updates received; the newest is ring[(count - 1) % length]
         float clock, sinceNewest;
 
-        public RaceStream()
+        public RaceStream(Track track)
         {
+            this.track = track;
             for (int i = 0; i < ring.Length; i++) ring[i] = new RaceState();
         }
 
@@ -185,9 +311,9 @@ namespace Racing
 
             int older = 1, most = Mathf.Min(count, ring.Length) - 1;
             while (older < most && Back(older).time > clock) older++;
-            if (most == 0) { into.Blend(newest, newest, 1); return true; }
+            if (most == 0) { into.Blend(track, newest, newest, 1); return true; }
             RaceState a = Back(older), b = Back(older - 1);
-            into.Blend(a, b, Mathf.Clamp01(Mathf.InverseLerp(a.time, b.time, clock)));
+            into.Blend(track, a, b, Mathf.Clamp01(Mathf.InverseLerp(a.time, b.time, clock)));
             return true;
         }
     }

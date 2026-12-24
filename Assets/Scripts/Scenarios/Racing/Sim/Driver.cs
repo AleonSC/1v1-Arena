@@ -2,57 +2,84 @@ using UnityEngine;
 
 namespace Racing.Sim
 {
-    /// <summary>Computer driver: picks a racing line, avoids traffic, brakes only when it must, and fights slides.</summary>
+    /// <summary>
+    /// Computer driver: picks a road and a racing line, avoids traffic, brakes only when it must, fights slides
+    /// and, when it stands in for a player, collects and uses items.
+    /// </summary>
     public sealed class Driver
     {
         public readonly float Skill;
-        readonly float lane, phase;
-        float line, stuck, backing;
-        bool boosting;
+        readonly float home, phase;
+        readonly System.Random random;
+        float line, stuck, backing, patience;
+        bool boosting, sideLane;
+        int lane;
+        Fork chosen; // the fork that sideLane is about
 
-        public Driver(int index, float skill)
+        public Driver(int index, float skill, int seed)
         {
             Skill = skill;
-            lane = ((index * 37) % 7 - 3) * 0.9f;
+            home = ((index * 37) % 7 - 3) * 0.9f;
             phase = index * 1.7f;
+            random = new System.Random(seed * 31 + index);
         }
 
         public CarInput Drive(Race race, Car me, float dt)
         {
             Track track = race.Track;
-            float s = me.pose.progress, v = Mathf.Max(me.along, 15f);
+            float s = me.pose.progress, v = Mathf.Max(me.along, 15f), at = track.Wrap(s);
+            if (me.pose.lane != lane) { lane = me.pose.lane; line = me.pose.x; }
+
+            // Make up its mind well before the road splits.
+            Fork fork = lane == 0 ? track.ForkAt(at, 180f) : null;
+            if (fork != null && at > fork.Nose) fork = null;
+            if (fork != null && fork != chosen) { chosen = fork; sideLane = random.NextDouble() < 0.45; }
+            if (fork == null && lane == 0) chosen = null;
+            bool leaving = fork != null && sideLane && at > fork.From;
+            int road = leaving ? fork.Lane : lane;
 
             // Racing line: hug the inside of what is coming, otherwise drift around a home lane.
             float near = 0, sharpest = 0;
             for (int i = 0; i < 6; i++)
             {
-                near += track.At(s + v * (0.10f + i * 0.09f)).curve / 6f;
-                sharpest = Mathf.Max(sharpest, Mathf.Abs(track.At(s + v * (0.3f + i * 0.25f)).curve));
+                near += track.At(road, s + v * (0.10f + i * 0.09f)).curve / 6f;
+                sharpest = Mathf.Max(sharpest, Mathf.Abs(track.At(road, s + v * (0.3f + i * 0.25f)).curve));
             }
-            float want = Mathf.Clamp(near * 900f, -5.5f, 5.5f) + lane + Mathf.Sin(race.Time * 0.4f + phase);
+            float room = track.HalfWidthOf(road) / Track.HalfWidth;
+            float want = (Mathf.Clamp(near * 900f, -5.5f, 5.5f) + home + Mathf.Sin(race.Time * 0.4f + phase)) * room;
+            float edge = track.HalfWidthOf(road) - (road == 0 ? 2.6f : 2f), middle = leaving ? fork.Offset(at + v * 0.15f) * fork.Side : 0;
 
             foreach (var pad in track.Pads)
-                if (track.Wrap(pad.s - s) < v * 1.3f && Mathf.Abs(pad.x - me.pose.x) < 5f) want = pad.x;
+                if (pad.lane == road && track.Wrap(pad.s - s) < v * 1.3f && Mathf.Abs(pad.x - (me.pose.x - middle)) < 5f) want = pad.x;
+            bool player = me == race.Cars[0] || me == race.Cars[1];
+            if (player && me.item == Item.None) want = NearestBox(race, me, road, middle, v * 1.2f, want);
+            want += middle;
+            // Heading for a side lane: be on that side of the road in time. Otherwise keep clear of the barrier.
+            if (fork != null && !leaving && at > fork.From - 120f) want = sideLane ? 5f * fork.Side : Mathf.Clamp(want * fork.Side, -edge, 5f) * fork.Side;
 
-            // Go round anyone ahead.
+            // Go round anyone ahead, and round mines.
             foreach (var other in race.Cars)
             {
                 float gap = track.Gap(s, other.pose.progress);
-                if (other == me || gap < -5f || gap > 10f + v * 0.35f) continue;
-                if (Mathf.Abs(other.pose.x - want) < 3f)
-                    want = other.pose.x + (me.pose.x >= other.pose.x ? 3.2f : -3.2f);
+                if (other == me || other.pose.lane != lane || gap < -5f || gap > 10f + v * 0.35f) continue;
+                want = Round(want, me.pose.x, other.pose.x, 3f, middle, edge);
             }
-            float edge = Track.HalfWidth - 2.6f;
-            line = Mathf.Lerp(line, Mathf.Clamp(want, -edge, edge), 1 - Mathf.Exp(-2.5f * dt));
+            foreach (var mine in race.Items.Mines)
+            {
+                float gap = track.Gap(s, mine.s);
+                if (mine.live && mine.lane == lane && gap > 0 && gap < v * 0.9f) want = Round(want, me.pose.x, mine.x, 2.8f, middle, edge);
+            }
+            line = Mathf.Lerp(line, Mathf.Clamp(want, middle - edge, middle + edge), 1 - Mathf.Exp((leaving ? -6f : -2.5f) * dt));
 
             // Knocked round: point back down the road, reversing off the wall if that is what it takes.
-            stuck = me.Speed < 3f && race.Time > 2f ? stuck + dt : 0;
+            stuck = me.Speed < 3f && race.Time > 2f && me.stall <= 0 ? stuck + dt : 0;
             if (stuck > 0.4f) { stuck = 0; backing = 0.9f; }
-            if (Mathf.Abs(me.pose.yaw) > 1.2f || backing > 0) return Recover(me, dt);
+            if (Mathf.Abs(me.pose.yaw) > 1.2f || backing > 0) return Recover(track.HalfWidthOf(lane), me, dt);
 
             // Aim for the line, feeding forward the turn the road needs.
-            float aim = Mathf.Clamp((line - me.pose.x) / (v * 0.55f), -0.35f, 0.35f);
-            float turn = track.At(s + v * 0.06f).curve * v * 0.55f + (aim - me.pose.yaw) * 5f - (me.yawRate - track.At(s).curve * v) * 0.25f;
+            float leads = leaving ? fork.Heading(at) : 0;
+            float aim = leads + Mathf.Clamp((line - me.pose.x) / (v * 0.55f), -0.35f, 0.35f);
+            float turn = track.At(road, s + v * 0.06f).curve * v * 0.55f + (aim - me.pose.yaw) * 5f - (me.yawRate - track.At(road, s).curve * v) * 0.25f;
             float safe = 1.2f / Mathf.Max(0.0001f, sharpest);
             boosting = sharpest < 0.0045f && me.Slide < 0.2f && me.meter > (boosting ? 0.05f : 0.55f);
 
@@ -62,10 +89,55 @@ namespace Racing.Sim
                 throttle = v > safe ? 0.2f : 1 - 0.6f * me.rearSlide,
                 brake = v > safe * 1.12f ? 0.6f : 0f,
                 boost = boosting,
+                use = player && UseItem(race, me, sharpest, dt),
             };
         }
 
-        CarInput Recover(Car me, float dt)
+        static float Round(float want, float mine, float theirs, float width, float middle, float edge)
+        {
+            if (Mathf.Abs(theirs - want) >= width) return want;
+            float side = mine >= theirs ? 1 : -1;
+            // No room on that side: take the other one.
+            if (Mathf.Abs(theirs + side * width - middle) > edge + 0.8f) side = -side;
+            return theirs + side * (width + 0.2f);
+        }
+
+        static float NearestBox(Race race, Car me, int road, float middle, float reach, float otherwise)
+        {
+            float best = float.MaxValue;
+            foreach (var box in race.Items.Boxes)
+            {
+                float gap = race.Track.Gap(me.pose.progress, box.s);
+                if (box.away > 0 || box.lane != road || gap < 2f || gap > reach) continue;
+                float cost = Mathf.Abs(box.x + middle - me.pose.x);
+                if (cost >= best) continue;
+                best = cost;
+                otherwise = box.x;
+            }
+            return otherwise;
+        }
+
+        /// <summary>Holds on to an item until it is worth something, for a while at least.</summary>
+        bool UseItem(Race race, Car me, float sharpest, float dt)
+        {
+            if (me.item == Item.None || me.roulette > 0) { patience = 6f + 6f * (float)random.NextDouble(); return false; }
+            patience -= dt;
+            Car rival = race.Cars[me == race.Cars[0] ? 1 : 0];
+            float gap = rival.pose.progress - me.pose.progress;
+            bool now;
+            switch (me.item)
+            {
+                case Item.Turbo: now = sharpest < 0.005f && me.Slide < 0.2f; break;
+                case Item.Shield: now = me.threat > 0.6f || Mathf.Abs(gap) < 8f; break;
+                case Item.Seeker: now = gap > 15f && gap < 450f; break;
+                case Item.Mine: now = gap < -8f && gap > -90f; break;
+                default: now = me.threat > 0.7f || Mathf.Abs(gap) < 30f; break;
+            }
+            // Easier bots react less often.
+            return now && random.NextDouble() < dt * (Skill > 0.98f ? 4f : 1.2f) || patience < 0;
+        }
+
+        CarInput Recover(float half, Car me, float dt)
         {
             boosting = false;
             float yaw = me.pose.yaw, round = -Mathf.Sign(yaw);
@@ -76,8 +148,8 @@ namespace Racing.Sim
 
             // Turning in the road: forwards until the nose is near a wall, then back until the tail is.
             float across = Mathf.Sin(yaw), reach = Car.HalfLength + 0.6f;
-            float ahead = Track.HalfWidth - me.pose.x * Mathf.Sign(across) - Mathf.Abs(across) * reach;
-            float behind = Track.HalfWidth + me.pose.x * Mathf.Sign(across) - Mathf.Abs(across) * reach;
+            float ahead = half - me.pose.x * Mathf.Sign(across) - Mathf.Abs(across) * reach;
+            float behind = half + me.pose.x * Mathf.Sign(across) - Mathf.Abs(across) * reach;
             backing = backing > 0 ? backing - dt : ahead < 1.2f && Mathf.Abs(across) > 0.3f ? 1.2f : 0;
             if (backing > 0 && behind < 0.4f) backing = 0;
             if (backing > 0) return new CarInput { steer = -round, brake = 1 };

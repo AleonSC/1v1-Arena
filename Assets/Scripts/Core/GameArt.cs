@@ -33,7 +33,7 @@ public static class GameArt
         { typeof(SniperShowdown), new Entry { Tagline = "Ten bullets each", Draw = Snipers, Start = 1.6f } },
         { typeof(SprayRush), new Entry { Tagline = "Paint over everything", Draw = Sprayers, Start = 2.3f } },
         { typeof(ArcheryDuel), new Entry { Tagline = "Draw, aim high, let go", Draw = Archers, Start = 0.75f } },
-        { typeof(ApexRush), new Entry { Tagline = "Three laps, no manners", Draw = Racers, Start = 0.4f } },
+        { typeof(ApexRush), new Entry { Tagline = "Neon, rockets, no manners", Draw = Racers, Start = 0.4f } },
         { typeof(SquareUp), new Entry { Tagline = "One round to a knockout", Draw = Fighters, Start = 0.33f } },
         { typeof(UntilSunrise), new Entry { Tagline = "Hide from the monster", Draw = Night, Start = 1.2f } },
     };
@@ -584,40 +584,87 @@ public static class GameArt
         c.Limb(middle + dir * 13f, middle + dir * 17f, 2.4f, new Color(0.88f, 0.9f, 0.95f));
     }
 
-    /// <summary>Down a neon street behind two cars leaning on each other.</summary>
+    /// <summary>Down a neon street into the sunset, behind two cars leaning on each other, with a rocket on its way.</summary>
     static void Racers(Canvas c, float t)
     {
-        Color cyan = new Color(0.1f, 0.78f, 1f), pink = new Color(1f, 0.15f, 0.6f), road = new Color(0.1f, 0.1f, 0.15f);
+        Color cyan = new Color(0.1f, 0.78f, 1f), pink = new Color(1f, 0.15f, 0.6f), road = new Color(0.1f, 0.08f, 0.15f), sun = new Color(1f, 0.62f, 0.28f);
         const float horizon = -26f;
         var reach = c.Reach;
-        c.Sky(new Color(0.05f, 0.04f, 0.13f));
-        c.Glow(0, horizon, 170, UI.Alpha(pink, 0.6f));
+        c.Sky(new Color(0.12f, 0.06f, 0.25f));
+        c.Glow(0, horizon, 230, UI.Alpha(pink, 0.65f));
+        c.Glow(0, horizon - 4, 120, UI.Alpha(sun, 0.95f));
+        c.Dot(0, horizon - 8, 25, new Color(1f, 0.9f, 0.66f));
         for (int i = -5; i <= 5; i++)
         {
             if (i == 0) continue;
-            float w = 30, h = 34 + 62 * Mathf.Abs(Mathf.Sin(i * 1.9f)) + Mathf.Abs(i) * 5, x = i * 32;
-            c.Box(x, horizon - h / 2f + 6, w, h + 12, new Color(0.075f, 0.08f, 0.17f));
+            float w = 30, h = 30 + 58 * Mathf.Abs(Mathf.Sin(i * 1.9f)) + Mathf.Abs(i) * 6, x = i * 32;
+            c.Box(x, horizon - h / 2f + 6, w, h + 12, new Color(0.10f, 0.06f, 0.17f));
+            c.Box(x - Mathf.Sign(i) * 14, horizon - h / 2f + 6, 2, h + 12, UI.Alpha(sun, 0.7f)); // the side the sun is on
             for (int k = 0; k < 8; k++)
                 if (Mathf.Sin(k * 7.7f + i * 3.1f) > -0.1f && k / 2 * 13 < h - 12)
                     c.Box(x + (k % 2 * 2 - 1) * 6, horizon - h + 12 + k / 2 * 13, 6, 6, UI.Alpha(k % 3 == 0 ? cyan : new Color(1f, 0.84f, 0.6f), 0.75f));
         }
-        c.Floor(horizon, new Color(0.04f, 0.045f, 0.1f));
+        c.Floor(horizon, new Color(0.07f, 0.04f, 0.13f));
 
         float deep = reach.y + 4 - horizon, mid = horizon + deep / 2f;
-        c.Tri(0, mid, deep * 3.1f, deep, UI.Alpha(cyan, 0.25f));
-        c.Tri(0, mid, deep * 2.82f, deep, cyan);
-        c.Tri(0, mid, deep * 2.7f, deep, road);
+        c.Tri(0, mid, deep * 3.3f, deep, UI.Alpha(pink, 0.22f));
+        c.Tri(0, mid, deep * 2.86f, deep, pink);
+        c.Tri(-deep * 0.05f, mid, deep * 2.76f, deep, cyan);
+        c.Tri(0, mid, deep * 2.62f, deep, road);
+        c.Glow(0, horizon + 12, 50, UI.Alpha(sun, 0.55f)); // the sun on the wet road
         for (int i = 0; i < 6; i++)
         {
             float s = Mathf.Repeat(i / 6f + t * 0.9f, 1f), near = s * s;
             c.Box(0, horizon + near * deep, 2 + 12 * near, 2 + 34 * near, new Color(1, 1, 1, 0.75f));
             for (int side = -1; side <= 1; side += 2) // lamps rushing by
-                c.Glow(side * (14 + near * deep * 1.62f), horizon - 6 - near * 60, 5 + 34 * near, UI.Alpha(side < 0 ? pink : cyan, 0.9f));
+                c.Glow(side * (14 + near * deep * 1.62f), horizon - 6 - near * 60, 5 + 34 * near, UI.Alpha(side < 0 ? cyan : pink, 0.9f));
         }
+        float come = Mathf.Repeat(t * 0.45f, 1f);
+        come *= come;
+        Crate(c, -20 - 72 * come, horizon + 6 + come * deep * 0.5f, 7 + 40 * come, t);
 
         float lean = Mathf.Sin(t * 2.2f), shove = Mathf.Max(0f, Mathf.Sin(t * 2.2f + 0.6f));
         Car(c, 46 + 12 * lean, 56 - 10 * Mathf.Sin(t * 1.3f), 0.92f, Blue, t);
-        Car(c, -46 + 22 * shove, 82 + 6 * Mathf.Sin(t * 1.3f), 1.08f, Red, t + 1f);
+        float x2 = -46 + 22 * shove, y2 = 82 + 6 * Mathf.Sin(t * 1.3f);
+        for (int side = -1; side <= 1; side += 2) // on the boost
+        {
+            float flame = 17 + 5 * Mathf.Sin(t * 31f + side);
+            c.Glow(x2 + side * 11, y2 + 20, flame * 1.7f, UI.Alpha(cyan, 0.9f));
+            c.Dot(x2 + side * 11, y2 + 17, flame * 0.3f, Color.white);
+        }
+        Car(c, x2, y2, 1.08f, Red, t + 1f);
+
+        // A rocket, weaving in from the side.
+        var at = new Vector2(104 - 18 * Mathf.Sin(t * 1.7f), 22 + 9 * Mathf.Cos(t * 2.3f));
+        Vector2 way = new Vector2(-0.86f, 0.51f);
+        for (int i = 5; i > 0; i--)
+        {
+            Vector2 smoke = at - way * (12 + i * 11) + new Vector2(0, 2.5f * Mathf.Sin(t * 9f + i));
+            c.Glow(smoke.x, smoke.y, 9 + i * 2.5f, new Color(0.9f, 0.82f, 0.95f, 0.5f - i * 0.07f));
+        }
+        c.Glow(at.x - way.x * 13, at.y - way.y * 13, 17 + 3 * Mathf.Sin(t * 37f), new Color(1f, 0.6f, 0.15f, 0.95f));
+        c.Limb(at - way * 9, at - way * 6, 7f, new Color(0.75f, 0.12f, 0.16f));
+        c.Limb(at - way * 9, at + way * 8, 4.6f, new Color(0.94f, 0.94f, 0.98f));
+        c.Limb(at + way * 9, at + way * 14, 3f, Red);
+    }
+
+    /// <summary>A power-up box: a cube of coloured light.</summary>
+    static void Crate(Canvas c, float x, float y, float size, float t)
+    {
+        y -= size * (0.55f + 0.08f * Mathf.Sin(t * 5f));
+        float edge = Mathf.Max(1.2f, size * 0.09f), half = size / 2f;
+        c.Glow(x, y, size * 1.1f, new Color(0.6f, 0.5f, 1f, 0.55f));
+        c.Box(x, y, size, size, new Color(0.55f, 0.75f, 1f, 0.22f));
+        for (int i = 0; i < 4; i++)
+        {
+            Color light = Color.HSVToRGB(Mathf.Repeat(t * 0.3f + i * 0.25f, 1f), 0.65f, 1f);
+            float side = i < 2 ? -1 : 1;
+            if (i % 2 == 0) c.Box(x, y + side * half, size + edge, edge, light);
+            else c.Box(x + side * half, y, edge, size + edge, light);
+        }
+        c.Dot(x, y - size * 0.12f, size * 0.17f, Color.white);
+        c.Box(x, y + size * 0.10f, size * 0.10f, size * 0.16f, Color.white);
+        c.Dot(x, y + size * 0.29f, size * 0.07f, Color.white);
     }
 
     static void Car(Canvas c, float x, float y, float s, Color color, float t)

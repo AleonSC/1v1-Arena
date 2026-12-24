@@ -11,7 +11,9 @@ namespace Racing
     {
         public readonly Camera Camera;
         readonly PostFx post;
-        float side, height, look, distance, fov, shake, rush;
+        int lane;
+        float side, height, look, distance, fov, shake, rush, kick;
+        Vector3 slipAt, slipTo; // what is left of the jump from one road's axes to another's
 
         public ChaseCamera(Camera camera)
         {
@@ -20,46 +22,74 @@ namespace Racing
         }
 
         public void Shake(float amount) => shake = Mathf.Min(1f, shake + amount);
+        /// <summary>Falls back for a moment, as the car leaps away.</summary>
+        public void Kick(float amount) => kick = Mathf.Max(kick, amount);
 
         /// <summary>Jump straight to the car, for the start of a race.</summary>
         public void Snap(in CarPose pose)
         {
+            lane = pose.lane;
             side = pose.x * 0.86f;
-            height = look = shake = rush = 0;
-            distance = 6.2f;
+            height = look = shake = rush = kick = 0;
+            slipAt = slipTo = Vector3.zero;
+            distance = 6.0f;
             fov = 60f;
         }
 
         public void Follow(Track track, in CarState car, float dt)
         {
             CarPose pose = car.pose;
+            if (pose.lane != lane)
+            {
+                // The car has changed roads. Measure from the new one, and let the difference that makes fade away.
+                CarPose old = pose;
+                track.Shift(ref old, lane);
+                Aim(track, old, out Vector3 at0, out Vector3 to0);
+                side += pose.x - old.x;
+                lane = pose.lane;
+                Aim(track, pose, out Vector3 at1, out Vector3 to1);
+                slipAt += at0 - at1;
+                slipTo += to0 - to1;
+            }
+            slipAt = Vector3.Lerp(slipAt, Vector3.zero, 1 - Mathf.Exp(-5f * dt));
+            slipTo = Vector3.Lerp(slipTo, Vector3.zero, 1 - Mathf.Exp(-5f * dt));
+
             float speed01 = Mathf.Clamp01(car.along / Car.BoostSpeed), slide = car.Slide;
             side = CarView.Damp(side, pose.x * 0.86f, 9f, dt);
             height = CarView.Damp(height, pose.y, 7f, dt);
             // Look into the turn while the tyres hold, and where the car is really going once they don't.
             float into = Mathf.Clamp(pose.wheel * 5f, -1f, 1f) * 1.1f * (1 - slide) + Mathf.Sin(pose.yaw) * Mathf.Lerp(3f, 1f, slide);
             look = CarView.Damp(look, into, 5f, dt);
-            distance = CarView.Damp(distance, car.boosting ? 7.6f : 6.2f + speed01 * 0.7f, 4f, dt);
-            float wide = 60f + 24f * speed01 * speed01 + (car.boosting ? 12f : 0f);
+            kick = Mathf.Max(0, kick - dt * 2.5f);
+            distance = CarView.Damp(distance, (car.boosting ? 7.3f : 6.0f + speed01 * 0.7f) + kick * 1.6f, 4f, dt);
+            float wide = 60f + 24f * speed01 * speed01 + (car.boosting ? 12f : 0f) + kick * 6f;
             if (Camera.aspect < 1.2f) wide += 8f; // half a screen
             fov = CarView.Damp(fov, wide, 5f, dt);
 
-            Frame at = track.At(pose.progress - distance), ahead = track.At(pose.progress + 13f);
-            Vector3 position = at.Point(side, 2.35f + height * 0.8f);
-            Vector3 target = ahead.Point(Mathf.Lerp(pose.x, side, 0.4f) + look, 1.0f + height * 0.7f);
+            Aim(track, pose, out Vector3 position, out Vector3 target);
+            position += slipAt;
+            target += slipTo;
             // Lean partly into banked corners.
-            Vector3 up = Vector3.Lerp(Vector3.up, track.At(pose.progress).up, 0.65f);
+            Vector3 up = Vector3.Lerp(Vector3.up, track.At(lane, pose.progress).up, 0.65f);
 
-            shake = Mathf.Max(0, shake - dt * 2.2f);
+            shake = Mathf.Max(0, shake - dt * 1.9f);
             float t = Time.time * 24f;
-            float amount = shake * shake * 0.55f + speed01 * speed01 * speed01 * 0.022f;
+            float amount = shake * shake * 0.6f + speed01 * speed01 * speed01 * 0.020f;
             var offset = new Vector3(Mathf.PerlinNoise(t, 0.3f) - 0.5f, Mathf.PerlinNoise(0.7f, t) - 0.5f, 0) * (amount * 2f);
             var rotation = Quaternion.LookRotation(target - position, up);
-            Camera.transform.SetPositionAndRotation(position + rotation * offset, rotation);
+            float roll = (Mathf.PerlinNoise(t * 0.7f, 5.1f) - 0.5f) * shake * shake * 9f;
+            Camera.transform.SetPositionAndRotation(position + rotation * offset, rotation * Quaternion.Euler(0, 0, roll));
             Camera.fieldOfView = fov;
 
-            rush = CarView.Damp(rush, Mathf.Clamp01((car.along - 40f) / 80f) * 0.6f + (car.boosting ? 0.4f : 0f), 6f, dt);
+            rush = CarView.Damp(rush, Mathf.Clamp01((car.along - 40f) / 80f) * 0.5f + (car.boosting ? 0.4f : 0f), 6f, dt);
             post.Rush = rush;
+        }
+
+        void Aim(Track track, in CarPose pose, out Vector3 position, out Vector3 target)
+        {
+            float up = lane == 1 ? Mathf.Min(height, 2.4f) : height; // stay under the tunnel's roof
+            position = track.At(lane, pose.progress - distance).Point(side, 2.15f + up * 0.8f);
+            target = track.At(lane, pose.progress + 13f).Point(Mathf.Lerp(pose.x, side, 0.4f) + look, 0.95f + up * 0.7f);
         }
     }
 }

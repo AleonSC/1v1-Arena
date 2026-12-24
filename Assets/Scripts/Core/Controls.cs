@@ -33,7 +33,7 @@ public struct DriveInput
     /// <summary>Pedals, 0 to 1.</summary>
     public float Gas, Brake;
     /// <summary>Held.</summary>
-    public bool Drift, Boost;
+    public bool Drift, Boost, Item;
 }
 
 /// <summary>The left mouse button going down or up, and where the mouse was (same units as Controls.Pointer).</summary>
@@ -57,8 +57,9 @@ public struct PointerEvent
 ///             O (or numpad +) aim, H (or numpad 1) crouch
 ///
 /// Driving scenarios use Controls.Drive(player):
-///   Player 1: W A S D, Space drift, Left Shift boost      Player 2: Arrows, Enter drift, Right Shift boost
-///   Gamepad: left stick, RT / LT pedals, RB or B drift, A or LB boost
+///   Player 1: W A S D, Space drift, Left Shift boost, E (or Q) power-up
+///   Player 2: Arrows, Enter drift, Right Shift boost, Right Ctrl (or slash, numpad .) power-up
+///   Gamepad: left stick, RT / LT pedals, RB or B drift, A or LB boost, X power-up
 ///
 /// Point-and-click scenarios use Controls.Pointer(player), which works when each human has their own mouse.
 ///
@@ -197,6 +198,7 @@ public static class Controls
             if (KeyHeld(set, Down)) input.Brake = 1f;
             input.Drift |= KeyHeld(set, Action);
             input.Boost |= FpsKeyHeld(set == 0 ? DriveBoost0 : DriveBoost1);
+            input.Item |= FpsKeyHeld(set == 0 ? DriveItem0 : DriveItem1);
         }
         return input;
     }
@@ -273,6 +275,7 @@ public static class Controls
     static readonly Key[] FpsAim0 = { Key.E }, FpsAim1 = { Key.O, Key.NumpadPlus };
     static readonly Key[] FpsCrouch0 = { Key.C, Key.LeftCtrl }, FpsCrouch1 = { Key.H, Key.Numpad1 };
     static readonly Key[] DriveBoost0 = { Key.LeftShift }, DriveBoost1 = { Key.RightShift, Key.Numpad0 }, Music = { Key.M };
+    static readonly Key[] DriveItem0 = { Key.E, Key.Q }, DriveItem1 = { Key.RightCtrl, Key.Slash, Key.NumpadPeriod };
     static readonly (Key key, int bit)[] Fight0 =
     {
         (Key.W, FightPad.U), (Key.S, FightPad.D), (Key.A, FightPad.L), (Key.D, FightPad.R),
@@ -444,6 +447,7 @@ public static class Controls
             Brake = p.leftTrigger.ReadValue(),
             Drift = p.rightShoulder.isPressed || p.buttonEast.isPressed,
             Boost = p.buttonSouth.isPressed || p.leftShoulder.isPressed,
+            Item = p.buttonWest.isPressed,
         };
     }
 #else
@@ -458,6 +462,7 @@ public static class Controls
     static readonly KeyCode[] FpsAim0 = { KeyCode.E }, FpsAim1 = { KeyCode.O, KeyCode.KeypadPlus };
     static readonly KeyCode[] FpsCrouch0 = { KeyCode.C, KeyCode.LeftControl }, FpsCrouch1 = { KeyCode.H, KeyCode.Keypad1 };
     static readonly KeyCode[] DriveBoost0 = { KeyCode.LeftShift }, DriveBoost1 = { KeyCode.RightShift, KeyCode.Keypad0 }, Music = { KeyCode.M };
+    static readonly KeyCode[] DriveItem0 = { KeyCode.E, KeyCode.Q }, DriveItem1 = { KeyCode.RightControl, KeyCode.Slash, KeyCode.KeypadPeriod };
     static readonly (KeyCode key, int bit)[] Fight0 =
     {
         (KeyCode.W, FightPad.U), (KeyCode.S, FightPad.D), (KeyCode.A, FightPad.L), (KeyCode.D, FightPad.R),

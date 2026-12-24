@@ -5,123 +5,416 @@ using UnityEngine;
 namespace Racing
 {
     /// <summary>
-    /// Engines, wind, tyres, one-shots and music, all synthesised. Each machine makes its own from the race state.
-    /// Split screen has two pairs of ears and one pair of speakers, so distance and direction are worked out here.
+    /// The sound of the race: engines with gears, tyres, wind, power-ups, the crowd and the music. Each machine
+    /// makes its own from the race state. Split screen has two pairs of ears and one pair of speakers, so
+    /// distance and direction are worked out here.
     /// </summary>
     public sealed class RaceAudio
     {
-        static readonly float[] Gears = { 0f, 17f, 33f, 51f, 73f, 100f, 145f };
-        static AudioClip engine, windLoop, tyreLoop, song, whoosh, crash, chime; // kept between rounds
+        const float MusicLoud = 0.50f;
         static bool musicOff;
 
-        readonly AudioSource[] engines = new AudioSource[Race.CarCount];
-        readonly AudioSource[] tyres = new AudioSource[Race.CarCount];
-        readonly AudioSource wind, music, shots;
-        readonly float[] revs = new float[Race.CarCount];
+        readonly GameObject host;
+        readonly Engine[] engines = new Engine[Race.CarCount];
+        readonly Loop[] others = new Loop[Race.CarCount], othersTyres = new Loop[Race.CarCount];
+        readonly Cockpit[] cockpits = new Cockpit[Race.Players];
+        readonly float[,] gaps = new float[Race.Players, Race.CarCount];
+        readonly bool[] shifted = new bool[Race.CarCount];
+        readonly Loop wind, crowd, rocket, music;
+        readonly AudioSource[] shots = new AudioSource[14];
+        int nextShot;
+        float duck, cheer, rush, musicUp;
+        bool shared, lastLap;
+
+        static float Master => Time.timeScale > 0 ? Sfx.Volume : 0;
 
         public RaceAudio(GameObject host)
         {
-            if (engine == null)
-            {
-                engine = Clip("Engine", Synth.Engine());
-                windLoop = Clip("Wind", Synth.Noise(0.06f, 1));
-                tyreLoop = Clip("Tyres", Synth.Noise(0.5f, 2));
-                song = Clip("Music", Synth.Music(), Synth.Rate / 2);
-                whoosh = Clip("Whoosh", Synth.Whoosh());
-                crash = Clip("Crash", Synth.Crash());
-                chime = Clip("Chime", Synth.Beep(1320, 0.35f));
-            }
+            this.host = host;
+            SoundBank.Prepare();
+            wind = new Loop(host, Noise.Wind);
+            crowd = new Loop(host, Noise.Crowd);
+            rocket = new Loop(host, Noise.Rocket);
+            music = new Loop(host, Noise.Music);
+            for (int i = 0; i < shots.Length; i++) shots[i] = Source(host, false);
             for (int i = 0; i < engines.Length; i++)
             {
-                engines[i] = Source(host, engine, true);
-                tyres[i] = Source(host, tyreLoop, true);
+                engines[i] = new Engine();
+                // A different phase and note for each, or a grid of them sounds like one big one.
+                others[i] = new Loop(host, Noise.Pull3, 0.94f + 0.12f * (i * 5 % 8) / 7f);
+                othersTyres[i] = new Loop(host, Noise.Squeal, 0.92f + 0.03f * i);
             }
-            wind = Source(host, windLoop, true);
-            music = Source(host, song, true);
-            shots = Source(host, null, false);
+            Reset();
         }
 
-        static AudioClip Clip(string name, float[] samples, int rate = Synth.Rate)
-        {
-            var clip = AudioClip.Create(name, samples.Length, 1, rate, false);
-            clip.SetData(samples, 0);
-            return clip;
-        }
-
-        static AudioSource Source(GameObject host, AudioClip clip, bool loop)
+        static AudioSource Source(GameObject host, bool loop)
         {
             var s = host.AddComponent<AudioSource>();
             s.playOnAwake = false;
-            s.clip = clip;
             s.loop = loop;
-            s.volume = 0;
             s.spatialBlend = 0;
-            if (loop) s.Play();
-            else s.volume = 1;
             return s;
         }
 
-        public void Boost() => Shot(whoosh, 0.75f);
-        public void Crash(float strength) => Shot(crash, Mathf.Clamp01(strength));
-        public void Chime() => Shot(chime, 0.5f);
-        static float Master => Time.timeScale > 0 ? Sfx.Volume : 0;
-        void Shot(AudioClip clip, float volume) => shots.PlayOneShot(clip, volume * Sfx.Volume);
+        /// <summary>A sound that goes on for as long as it is wanted. Silent ones are stopped, so they cost nothing.</summary>
+        sealed class Loop
+        {
+            readonly AudioSource source;
+            readonly Noise noise;
+            readonly float tune;
+
+            public Loop(GameObject host, Noise noise, float tune = 1)
+            {
+                this.noise = noise;
+                this.tune = tune;
+                source = Source(host, true);
+            }
+
+            public void Set(float volume, float pitch = 1, float pan = 0)
+            {
+                if (source.clip == null) source.clip = SoundBank.Get(noise);
+                bool heard = volume > 0.002f && source.clip != null;
+                if (heard)
+                {
+                    source.volume = volume;
+                    source.pitch = Mathf.Clamp(pitch * tune, 0.05f, 3f);
+                    source.panStereo = pan;
+                }
+                if (heard == source.isPlaying) return;
+                if (heard) source.Play();
+                else source.Pause();
+            }
+
+            public void Rewind()
+            {
+                if (source.clip != null) source.time = 0;
+            }
+        }
+
+        /// <summary>The gears and revs of one car. The simulation knows nothing of them; they are only there to be heard.</summary>
+        sealed class Engine
+        {
+            /// <summary>Top speed in each gear, in metres per second.</summary>
+            static readonly float[] Gears = { 19f, 35f, 53f, 75f, 101f, 140f };
+            const float ShiftTime = 0.11f;
+
+            public float Revs = EngineSound.Idle;
+            /// <summary>How hard it is pulling, and how fast the turbo spins, 0 to 1.</summary>
+            public float Load, Spool;
+            public bool LiftedOff { get; private set; }
+            int gear;
+            float shifting;
+
+            /// <summary>Returns true at the moment it changes up under power.</summary>
+            public bool Update(in CarState car, bool waiting, float time, int index, float dt)
+            {
+                float speed = Mathf.Abs(car.Forward), throttle = car.boosting ? 1 : car.throttle;
+                if (waiting) throttle = Mathf.Clamp01(Mathf.Sin(time * (2.1f + index * 0.17f) + index * 1.9f) * 3f - 1.6f); // blipping it on the grid
+                if (car.stall > 0) throttle = 0;
+                shifting -= dt;
+                bool up = false;
+                if (shifting <= 0 && gear < Gears.Length - 1 && speed > Gears[gear] * 0.98f)
+                {
+                    gear++;
+                    shifting = ShiftTime;
+                    up = throttle > 0.3f && !car.airborne;
+                }
+                else if (shifting <= 0 && gear > 0 && speed < Gears[gear - 1] * 0.84f)
+                {
+                    gear--;
+                    shifting = ShiftTime;
+                }
+
+                float target = EngineSound.Limit * speed / Gears[gear];
+                // The clutch slips to get it off the line, and wheels with nothing to hold on to spin up.
+                if (gear == 0) target = Mathf.Max(target, Mathf.Lerp(EngineSound.Idle, waiting ? 6200f : 5200f, throttle));
+                target *= 0.994f + 0.012f * Mathf.PerlinNoise(time * 2.3f, index * 7.7f); // never quite steady
+                target *= 1 + throttle * ((car.airborne ? 0.10f : 0) + 0.12f * car.rearSlide);
+                if (car.stall > 0) target = Mathf.Min(target, 700f + 500f * Mathf.PerlinNoise(time * 9f, index));
+                target = Mathf.Clamp(target, 500f, EngineSound.Limit * 1.05f);
+                Revs = Mathf.Lerp(Revs, target, 1 - Mathf.Exp(-(target > Revs ? 13f : 17f) * dt));
+
+                float pull = shifting > 0 ? 0.1f : throttle;
+                Load = CarView.Damp(Load, pull, 22f, dt);
+                float before = Spool;
+                Spool = CarView.Damp(Spool, throttle * Mathf.Clamp01(Revs / 7000f), throttle > 0.5f ? 1.8f : 7f, dt);
+                LiftedOff = before > 0.62f && throttle < 0.2f && !lifted;
+                lifted = throttle < 0.2f;
+                return up;
+            }
+            bool lifted;
+
+            public void Reset()
+            {
+                Revs = EngineSound.Idle;
+                Load = Spool = shifting = 0;
+                gear = 0;
+                lifted = true;
+            }
+        }
+
+        /// <summary>What a player hears of their own car.</summary>
+        sealed class Cockpit
+        {
+            readonly Loop[] pull = new Loop[EngineSound.Revs.Length], coast = new Loop[EngineSound.Coasting.Length], tunnel = new Loop[EngineSound.Coasting.Length];
+            readonly Loop squeal, scrape, kerb, turbo, burner;
+            float slide, grind, bumpy, burn, closed;
+            // For the item slot.
+            public float roulette, beep, shield;
+
+            public Cockpit(GameObject host)
+            {
+                for (int i = 0; i < pull.Length; i++) pull[i] = new Loop(host, Noise.Pull0 + i);
+                for (int i = 0; i < coast.Length; i++)
+                {
+                    coast[i] = new Loop(host, Noise.Coast0 + i);
+                    tunnel[i] = new Loop(host, Noise.Tunnel0 + i);
+                }
+                squeal = new Loop(host, Noise.Squeal);
+                scrape = new Loop(host, Noise.Scrape);
+                kerb = new Loop(host, Noise.Kerb);
+                turbo = new Loop(host, Noise.Turbo);
+                burner = new Loop(host, Noise.Afterburner);
+            }
+
+            public void Reset() => slide = grind = bumpy = burn = closed = roulette = beep = shield = 0;
+
+            /// <summary>Plays the two recordings on either side of the revs, sped up or down to meet at them.</summary>
+            static void Blend(Loop[] loops, float[] made, float revs, float volume, float pan)
+            {
+                int k = 0;
+                while (k < made.Length - 2 && revs > made[k + 1]) k++;
+                float t = Mathf.Clamp01(Mathf.InverseLerp(Mathf.Log(made[k]), Mathf.Log(made[k + 1]), Mathf.Log(revs))) * Mathf.PI * 0.5f;
+                for (int i = 0; i < loops.Length; i++)
+                {
+                    float share = i == k ? Mathf.Cos(t) : i == k + 1 ? Mathf.Sin(t) : 0;
+                    loops[i].Set(volume * share, revs / made[i], pan);
+                }
+            }
+
+            public void Update(Track track, in CarState car, Engine engine, float loud, float pan, float dt)
+            {
+                float speed = car.Speed, cover = TrackMesh.Cover(track, car.pose.lane, track.Wrap(car.pose.progress));
+                closed = CarView.Damp(closed, cover, 9f, dt);
+                float dead = car.stall > 0 ? 0.55f : 1;
+                float volume = loud * dead * (0.26f + 0.10f * Mathf.Clamp01(engine.Revs / EngineSound.Limit));
+                Blend(pull, EngineSound.Revs, engine.Revs, volume * Mathf.Sqrt(engine.Load) * (1 - 0.25f * closed), pan);
+                Blend(coast, EngineSound.Coasting, engine.Revs, volume * Mathf.Sqrt(1 - engine.Load) * 0.62f, pan);
+                Blend(tunnel, EngineSound.Coasting, engine.Revs, volume * closed * (0.35f + 0.65f * engine.Load) * 1.1f, pan);
+                turbo.Set(loud * 0.060f * engine.Spool * engine.Spool, 0.45f + 0.75f * engine.Spool, pan);
+
+                burn = CarView.Damp(burn, car.boosting ? 1 : 0, car.boosting ? 14f : 5f, dt);
+                burner.Set(loud * burn * (car.turbo ? 0.42f : 0.30f), (car.turbo ? 0.86f : 1.05f) + 0.2f * burn, pan * 0.6f);
+
+                // Louder and lower the further the tyres are past their limit.
+                slide = CarView.Damp(slide, Mathf.Clamp01(car.Slide * 1.15f - 0.08f) * Mathf.Clamp01(speed / 25f), 14f, dt);
+                squeal.Set(loud * slide * 0.30f, 1.12f - 0.24f * slide + 0.16f * Mathf.Clamp01(speed / Car.TopSpeed), pan);
+                grind = CarView.Damp(grind, car.scraping ? Mathf.Clamp01(speed / 40f) : 0, 18f, dt);
+                scrape.Set(loud * grind * 0.42f, 0.75f + 0.4f * Mathf.Clamp01(speed / Car.TopSpeed), pan);
+                track.Walls(car.pose.lane, car.pose.progress, car.pose.x, out float left, out float right, out _, out _);
+                bool on = !car.airborne && Mathf.Min(car.pose.x - left, right - car.pose.x) < Car.HalfWidth + 0.5f;
+                bumpy = CarView.Damp(bumpy, on ? Mathf.Clamp01(speed / 20f) : 0, 25f, dt);
+                kerb.Set(loud * bumpy * 0.34f, Mathf.Clamp(speed / Synth.KerbSpeed, 0.3f, 2.4f), pan);
+            }
+        }
+
+        // ---- One-shots ------------------------------------------------------------------------------------
+
+        void Shot(Noise noise, float volume, float pan = 0, float vary = 0)
+        {
+            var clip = SoundBank.Get(noise);
+            if (clip == null || volume < 0.01f) return;
+            var source = shots[nextShot++ % shots.Length];
+            source.clip = clip;
+            source.volume = Mathf.Clamp01(volume) * Sfx.Volume;
+            source.pitch = 1 + Random.Range(-vary, vary);
+            source.panStereo = Mathf.Clamp(pan, -1, 1);
+            source.Play();
+        }
+
+        /// <summary>Which speaker a player's own sounds come from: the one on their side of a split screen.</summary>
+        float Side(int player) => shared ? (player == 0 ? -0.45f : 0.45f) : 0;
+
+        /// <summary>Did this car just change up under power? Its exhaust spits when it does.</summary>
+        public bool Shifted(int car) => shifted[car];
+
+        public void Crash(int player, float strength)
+        {
+            Shot(Noise.Crash, 0.30f + 0.6f * Mathf.Clamp01(strength), Side(player), 0.08f);
+            duck = Mathf.Max(duck, 0.4f * Mathf.Clamp01(strength));
+        }
+        public void Bump(int player, float strength) => Shot(Noise.Bump, 0.25f + 0.55f * Mathf.Clamp01(strength), Side(player), 0.12f);
+        public void Land(int player, float strength) => Shot(Noise.Land, 0.30f + 0.6f * Mathf.Clamp01(strength), Side(player), 0.06f);
+        public void Boost(int player) => Shot(Noise.Boost, 0.5f, Side(player), 0.04f);
+
+        /// <summary>A player used what they held. All but the turbo are heard by everyone near, through Happened.</summary>
+        public void Used(int player, Item item)
+        {
+            if (item == Item.Turbo) Shot(Noise.BigBoost, 0.7f, Side(player));
+        }
+
+        /// <param name="volume">How near it was, 0 to 1.</param>
+        public void Happened(Happening what, float volume, float pan)
+        {
+            volume *= volume;
+            switch (what)
+            {
+                case Happening.Box: Shot(Noise.Box, 0.55f * volume, pan, 0.03f); break;
+                case Happening.Launch: Shot(Noise.Launch, 0.85f * volume, pan, 0.04f); break;
+                case Happening.Drop: Shot(Noise.Mine, 0.7f * volume, pan); break;
+                case Happening.Pulse: Shot(Noise.Pulse, 0.95f * volume, pan * 0.5f); break;
+                case Happening.Bang: Shot(Noise.Bang, volume, pan * 0.6f, 0.07f); break;
+                case Happening.Block: Shot(Noise.Block, 0.85f * volume, pan); break;
+            }
+            if (what == Happening.Bang || what == Happening.Pulse) duck = Mathf.Max(duck, volume);
+        }
+
+        /// <summary>A player crossed the line.</summary>
+        public void Lap(int player, bool finished, bool final, bool won)
+        {
+            cheer = finished ? 1f : Mathf.Max(cheer, 0.6f);
+            Shot(finished ? won ? Noise.Won : Noise.Lost : final ? Noise.FinalLap : Noise.Lap, finished ? 0.8f : 0.6f, shared && !finished ? Side(player) : 0);
+            if (finished || final) duck = 1;
+            lastLap |= final;
+        }
+
+        /// <summary>Back to the grid.</summary>
+        public void Reset()
+        {
+            foreach (var e in engines) e.Reset();
+            foreach (var c in cockpits) c?.Reset();
+            for (int p = 0; p < Race.Players; p++)
+                for (int i = 0; i < Race.CarCount; i++) gaps[p, i] = 0;
+            duck = cheer = musicUp = 0;
+            lastLap = false;
+            music.Rewind();
+        }
+
+        // ---- Every frame ----------------------------------------------------------------------------------
 
         /// <param name="shown">The players whose views are on this machine.</param>
         public void Update(Track track, RaceState state, bool[] shown, float dt)
         {
+            if (SoundBank.Collect() && dt > 0) dt = Mathf.Min(dt, 0.05f); // one a frame, as each takes a moment
             if (Controls.MusicPressed()) musicOff = !musicOff;
-            music.volume = musicOff ? 0 : 0.26f * Master;
+            shared = shown[0] && shown[1];
+            float master = Master, time = Time.unscaledTime, fastest = 0, near = 0;
+            bool waiting = state.time <= 0.001f;
 
-            bool shared = shown[0] && shown[1];
-            float fastest = 0;
-            for (int i = 0; i < engines.Length; i++)
+            for (int i = 0; i < engines.Length; i++) shifted[i] = dt > 0 && engines[i].Update(state.cars[i], waiting, time, i, dt);
+            for (int p = 0; p < shown.Length; p++)
             {
-                CarState car = state.cars[i];
-                bool mine = i < shown.Length && shown[i];
-                float loud = 1, pan = 0, doppler = 1;
-                if (mine)
-                {
-                    pan = shared ? (i == 0 ? -0.5f : 0.5f) : 0;
-                    fastest = Mathf.Max(fastest, car.along);
-                }
-                else
-                {
-                    loud = 0;
-                    for (int p = 0; p < shown.Length; p++)
-                    {
-                        if (!shown[p]) continue;
-                        CarState me = state.cars[p];
-                        float gap = track.Gap(me.pose.progress, car.pose.progress), dx = car.pose.x - me.pose.x;
-                        float away = Mathf.Sqrt(gap * gap + dx * dx), near = 1 - Mathf.Clamp01((away - 4f) / 86f);
-                        if (near <= loud) continue;
-                        loud = near;
-                        pan = 0.7f * dx / Mathf.Max(away, 4f);
-                        doppler = 340f / (340f + 0.5f * (car.along - me.along) * Mathf.Clamp(gap / 4f, -1, 1));
-                    }
-                }
-
-                int gear = 1;
-                while (gear < Gears.Length - 1 && car.along > Gears[gear]) gear++;
-                float t = Mathf.InverseLerp(Gears[gear - 1], Gears[gear], car.along);
-                float target = (gear == 1 ? 0.25f : 0.5f) + t * (gear == 1 ? 0.75f : 0.5f);
-                // Wheels that have let go, or are off the ground, spin up.
-                if (car.airborne) target += 0.12f;
-                target += 0.15f * car.rearSlide * car.throttle;
-                revs[i] = CarView.Damp(revs[i], target, 14f, dt);
-                engines[i].pitch = (0.65f + revs[i] * 1.5f + (car.boosting ? 0.18f : 0f) + gear * 0.03f) * doppler;
-                engines[i].volume = (mine ? (0.20f + 0.14f * car.throttle) * (shared ? 0.75f : 1f) : 0.45f * loud * loud) * Master;
-                engines[i].panStereo = pan;
-
-                // Tyres: louder and lower the further they are past their limit.
-                float slide = car.scraping ? 0.22f : car.Slide * 0.45f;
-                tyres[i].volume = CarView.Damp(tyres[i].volume, slide * loud * Master, 12f, dt);
-                tyres[i].pitch = car.scraping ? 0.6f : 1.1f - 0.3f * car.Slide + 0.3f * Mathf.Clamp01(car.Speed / Car.BoostSpeed);
-                tyres[i].panStereo = pan;
+                if (!shown[p]) continue;
+                if (cockpits[p] == null) cockpits[p] = new Cockpit(host);
+                CarState me = state.cars[p];
+                cockpits[p].Update(track, me, engines[p], master * (shared ? 0.72f : 1f), Side(p), dt);
+                if (shifted[p]) Shot(Noise.Shift, 0.34f, Side(p), 0.06f);
+                if (engines[p].LiftedOff) Shot(Noise.BlowOff, 0.34f, Side(p), 0.08f);
+                Slot(p, state.players[p], me, dt);
+                Overtakes(track, state, p);
+                fastest = Mathf.Max(fastest, me.Speed);
+                float s = track.Wrap(me.pose.progress);
+                if (s > track.Length * 0.5f) s -= track.Length;
+                near = Mathf.Max(near, 1 - Mathf.Clamp01(Mathf.Max(TrackMesh.StandsFrom - s, s - TrackMesh.StandsTo) / 170f));
             }
-            float speed = Mathf.Clamp01(fastest / Car.BoostSpeed);
-            wind.volume = speed * speed * 0.55f * Master;
-            wind.pitch = 0.7f + speed * 0.9f;
+            for (int i = 0; i < others.Length; i++) Other(track, state, shown, i, master, dt);
+            Rockets(track, state, shown, master);
+
+            rush = CarView.Damp(rush, Mathf.Clamp01(fastest / Car.BoostSpeed), 6f, dt);
+            wind.Set(rush * rush * 0.40f * master, 0.75f + 0.65f * rush);
+            cheer = Mathf.MoveTowards(cheer, waiting ? 0.5f : 0, dt * 0.16f);
+            crowd.Set(near * near * (0.16f + 0.34f * cheer) * master, 1 + 0.05f * cheer);
+
+            // The music steps back for the big moments, and picks up the pace on the last lap.
+            duck = Mathf.MoveTowards(duck, 0, dt * 0.9f);
+            if (SoundBank.Get(Noise.Music) != null) musicUp = Mathf.MoveTowards(musicUp, 1, dt * 0.7f);
+            music.Set(musicOff ? 0 : MusicLoud * musicUp * (1 - 0.6f * Mathf.Clamp01(duck)) * master, lastLap ? 1.06f : 1f);
+        }
+
+        /// <summary>How loud something at a place on the track is to whoever is listening, and from which side.</summary>
+        float Hear(Track track, RaceState state, bool[] shown, int lane, float s, float x, float reach, out float pan, out int who, out float gap)
+        {
+            float loudest = 0;
+            pan = gap = 0;
+            who = -1;
+            for (int p = 0; p < shown.Length; p++)
+            {
+                if (!shown[p]) continue;
+                CarPose me = state.cars[p].pose;
+                float along = track.Gap(me.progress, s), across = x - me.x + (lane != me.lane ? 18f : 0);
+                float away = Mathf.Sqrt(along * along + across * across), loud = 1 - Mathf.Clamp01((away - 3.5f) / reach);
+                if (loud <= loudest) continue;
+                loudest = loud;
+                who = p;
+                gap = along;
+                pan = Mathf.Clamp(0.8f * (x - me.x) / Mathf.Max(away, 3.5f) + Side(p), -1, 1);
+            }
+            return loudest * loudest;
+        }
+
+        /// <summary>A car that no one here is driving.</summary>
+        void Other(Track track, RaceState state, bool[] shown, int i, float master, float dt)
+        {
+            CarState car = state.cars[i];
+            float loud = 0, pan = 0, doppler = 1;
+            if (i >= shown.Length || !shown[i])
+            {
+                loud = Hear(track, state, shown, car.pose.lane, car.pose.progress, car.pose.x, 95f, out pan, out int who, out float gap);
+                if (who >= 0) doppler = 340f / (340f + 0.8f * (car.along - state.cars[who].along) * Mathf.Clamp(gap / 5f, -1, 1));
+            }
+            Engine engine = engines[i];
+            others[i].Set(loud * 0.30f * (0.5f + 0.5f * engine.Load) * (car.stall > 0 ? 0.3f : 1) * master, engine.Revs / EngineSound.Revs[3] * doppler, pan);
+            othersTyres[i].Set(loud * 0.20f * car.Slide * master, 1.08f * doppler, pan);
+        }
+
+        /// <summary>The whoosh of a car going by, or of being gone by.</summary>
+        void Overtakes(Track track, RaceState state, int player)
+        {
+            CarState me = state.cars[player];
+            for (int i = 0; i < Race.CarCount; i++)
+            {
+                if (i == player) continue;
+                CarState car = state.cars[i];
+                float gap = track.Gap(me.pose.progress, car.pose.progress), was = gaps[player, i], quick = Mathf.Abs(car.along - me.along);
+                gaps[player, i] = gap;
+                if (gap * was >= 0 || Mathf.Abs(gap) > 12f || Mathf.Abs(was) > 12f || quick < 7f || car.pose.lane != me.pose.lane) continue;
+                Shot(Noise.PassBy, Mathf.Clamp01(quick / 45f) * 0.7f, Mathf.Sign(car.pose.x - me.pose.x) * 0.75f + Side(player), 0.1f);
+            }
+        }
+
+        void Rockets(Track track, RaceState state, bool[] shown, float master)
+        {
+            float loudest = 0, side = 0, pitch = 1;
+            foreach (var r in state.seekers)
+            {
+                if (!r.live) continue;
+                float loud = Hear(track, state, shown, r.lane, r.s, r.x, 150f, out float pan, out int who, out float gap);
+                if (loud <= loudest) continue;
+                loudest = loud;
+                side = pan;
+                pitch = 340f / (340f + (r.speed - state.cars[who].along) * Mathf.Clamp(gap / 8f, -1, 1));
+            }
+            rocket.Set(loudest * 0.6f * master, pitch, side);
+        }
+
+        /// <summary>The item slot: ticking while it draws, a bell when it stops, and beeps for a rocket on the way.</summary>
+        void Slot(int player, in PlayerState now, in CarState car, float dt)
+        {
+            Cockpit c = cockpits[player];
+            if (now.roulette > 0 && Mathf.Floor(RaceHud.Spun(now.roulette)) != Mathf.Floor(RaceHud.Spun(c.roulette))) Shot(Noise.Tick, 0.30f, Side(player));
+            if (now.roulette <= 0 && c.roulette > 0 && now.Held != Item.None) Shot(Noise.Ready, 0.45f, Side(player));
+            c.roulette = now.roulette;
+
+            c.beep -= dt;
+            if (now.threat > 0 && c.beep <= 0)
+            {
+                c.beep = Mathf.Lerp(0.40f, 0.085f, now.threat);
+                Shot(Noise.Warning, 0.26f + 0.2f * now.threat, Side(player));
+            }
+
+            if (car.shield > 0 && c.shield <= 0) Shot(Noise.ShieldUp, 0.55f, Side(player));
+            if (car.shield <= 0 && c.shield > 0 && c.shield < 0.3f) Shot(Noise.ShieldDown, 0.4f, Side(player)); // ran out, rather than took a hit
+            c.shield = car.shield;
         }
     }
 }

@@ -6,6 +6,8 @@ namespace Racing.Sim
     {
         public float steer, throttle, brake;
         public bool drift, boost;
+        /// <summary>Held to use the item. Only the press counts.</summary>
+        public bool use;
     }
 
     /// <summary>The part of a car that is interpolated between simulation steps for drawing.</summary>
@@ -13,6 +15,8 @@ namespace Racing.Sim
     {
         /// <summary>Total distance driven from the start line. Negative on the grid.</summary>
         public float progress;
+        /// <summary>The road it is on: 0 for the main one, otherwise a side lane. x and yaw are measured from that road.</summary>
+        public int lane;
         public float x, y, yaw;
         /// <summary>Angle of the front wheels, in radians.</summary>
         public float wheel;
@@ -21,6 +25,7 @@ namespace Racing.Sim
 
         public static CarPose Lerp(in CarPose a, in CarPose b, float t) => new CarPose
         {
+            lane = b.lane,
             progress = Mathf.LerpUnclamped(a.progress, b.progress, t),
             x = Mathf.LerpUnclamped(a.x, b.x, t),
             y = Mathf.LerpUnclamped(a.y, b.y, t),
@@ -80,6 +85,7 @@ namespace Racing.Sim
         const float WallBounce = 0.3f, WallTwist = 0.45f;
 
         const float SpringStiffness = 130f, SpringDamping = 11f;
+        const float TurboSpeed = 1.07f, StallPower = 0.12f, StallDrag = 24f;
         const float PadTime = 1.1f, SlingTime = 0.7f, SlingAfter = 0.7f;
         public const float HalfLength = 2.3f, HalfWidth = 1.05f;
 
@@ -94,6 +100,16 @@ namespace Racing.Sim
         public float finishTime = -1;
         public float lapStart, lastLap, bestLap;
         public int lapsDone, place;
+        // Power-ups (see Items).
+        public Item item, lastUsed;
+        /// <summary>Seconds until the item that came out of a box can be used.</summary>
+        public float roulette;
+        /// <summary>Seconds left of each: item boost, shield, dead engine, being blown head over heels.</summary>
+        public float turbo, shield, stall, tumble;
+        /// <summary>How close a rocket is to hitting it: 0 when there is none, 1 when it is about to.</summary>
+        public float threat;
+        public int boxes, uses, hits;
+
         /// <summary>Rate of rotation in radians per second, positive to the right.</summary>
         public float yawRate;
         /// <summary>How far each axle is past its limit: 0 while the tyres hold, 1 when they are fully sliding.</summary>
@@ -108,7 +124,7 @@ namespace Racing.Sim
         public bool padHit, slingshot, scraping;
 
         public float Speed => Mathf.Sqrt(along * along + side * side);
-        public bool IsBoosting => boosting || padTimer > 0;
+        public bool IsBoosting => boosting || padTimer > 0 || turbo > 0;
         /// <summary>Speed the way the nose points. Negative when rolling backwards.</summary>
         public float Forward => along * Mathf.Cos(pose.yaw) + side * Mathf.Sin(pose.yaw);
         /// <summary>Angle from where the car is going to where it points, positive with the nose to the right.</summary>
@@ -131,7 +147,8 @@ namespace Racing.Sim
             bool releasing = Mathf.Abs(target) < Mathf.Abs(steer) || target * steer < 0;
             steer = Mathf.MoveTowards(steer, target, (releasing ? SteerRelease : SteerAttack) * dt);
 
-            Frame road = track.At(pose.progress);
+            Frame road = track.At(pose.lane, pose.progress);
+            float leads = track.Leads(pose.lane, pose.progress, pose.x);
             float sin = Mathf.Sin(pose.yaw), cos = Mathf.Cos(pose.yaw);
             float forward = along * cos + side * sin;
             float slip = side * cos - along * sin;
@@ -139,7 +156,7 @@ namespace Racing.Sim
 
             Boosts(input, slip, speed, dt);
             float engine = airborne ? 0 : Engine(input, forward, power);
-            float cornering = airborne ? 0 : Tyres(input, road.curve, ref forward, ref slip, speed, dt);
+            float cornering = airborne ? 0 : Tyres(input, road.curve, leads, ref forward, ref slip, speed, dt);
             forward += engine * dt;
             // Nothing to push against in the air, but the airflow slowly stops the car turning.
             if (airborne) yawRate *= 1 - AirDamping * dt;
@@ -149,7 +166,7 @@ namespace Racing.Sim
 
             // Advance. The inside of a bend is shorter than the outside.
             float ds = along * dt / Mathf.Max(0.3f, 1 - road.curve * pose.x);
-            pose.progress += ds;
+            pose.progress += ds / road.scale;
             pose.x += side * dt;
 
             // The track direction rotates beneath the car, which is what makes bends push you wide.
@@ -181,8 +198,19 @@ namespace Racing.Sim
             }
             else if (pose.y > 0.12f) airborne = true;
 
-            HitWalls(dt);
+            MoveTo(track, track.LaneFor(pose.lane, pose.progress, pose.x));
+            HitWalls(track, dt);
             Pads(track);
+        }
+
+        /// <summary>Carries on along another road. Nothing moves, it is only measured differently.</summary>
+        public void MoveTo(Track track, int lane)
+        {
+            if (lane == pose.lane) return;
+            float turned = track.Shift(ref pose, lane), c = Mathf.Cos(turned), s = Mathf.Sin(turned), was = along;
+            track.Shift(ref previous, lane);
+            along = was * c + side * s;
+            side = side * c - was * s;
         }
 
         // Drifting, the boost meter and the slingshot.
@@ -208,7 +236,9 @@ namespace Racing.Sim
             }
 
             meter += (IdleCharge + DraftCharge * draft) * dt;
-            boosting = input.boost && meter > (boosting ? 0.005f : 0.04f);
+            stall = Mathf.Max(0, stall - dt);
+            turbo = Mathf.Max(0, turbo - dt);
+            boosting = input.boost && stall <= 0 && meter > (boosting ? 0.005f : 0.04f);
             if (boosting) meter -= BoostDrain * dt;
             meter = Mathf.Clamp01(meter);
             padTimer = Mathf.Max(0, padTimer - dt);
@@ -217,7 +247,8 @@ namespace Racing.Sim
         // Acceleration along the nose from the engine and brakes.
         float Engine(CarInput input, float forward, float power)
         {
-            float top = (IsBoosting ? BoostSpeed : TopSpeed * (1 + 0.05f * draft)) * power;
+            if (stall > 0) power *= StallPower;
+            float top = (turbo > 0 ? BoostSpeed * TurboSpeed : IsBoosting ? BoostSpeed : TopSpeed * (1 + 0.05f * draft)) * (stall > 0 ? 1 : power);
             float ahead = Mathf.Max(0, forward);
             float a = IsBoosting
                 ? BoostAccel * (1 - ahead / top) + 8f
@@ -226,6 +257,7 @@ namespace Racing.Sim
             // Sliding wheels spin instead of driving the car on.
             a *= 1 - 0.6f * rearSlide;
             if (input.throttle < 0.05f && !IsBoosting) a -= Mathf.Clamp(forward, -1, 1) * (CoastDecel + ahead * 0.03f);
+            if (stall > 0) a -= Mathf.Clamp(forward, -1, 1) * StallDrag;
             // The brake becomes reverse once the car has stopped.
             if (forward > 1f) a -= BrakeDecel * input.brake * (1 - 0.5f * rearSlide);
             else if (forward > -ReverseSpeed) a -= ReverseAccel * input.brake;
@@ -233,7 +265,7 @@ namespace Racing.Sim
         }
 
         // Sideways forces at each axle. They turn the velocity and the car, and are all that keeps it straight.
-        float Tyres(CarInput input, float curve, ref float forward, ref float slip, float speed, float dt)
+        float Tyres(CarInput input, float curve, float leads, ref float forward, ref float slip, float speed, float dt)
         {
             float slideAngle = Mathf.Atan2(-slip, forward);
             float sideOn = Mathf.Abs(slideAngle) / DownforceAngle;
@@ -261,7 +293,7 @@ namespace Racing.Sim
             else if (!drifting) ask += Mathf.Clamp(steer * grip / Mathf.Max(speed, 15f) - swing, -1, 1) * SteadyAssist * (1 - rearSlide);
             float handsOff = 1 - Mathf.Clamp01(Mathf.Abs(steer) * 2.5f);
             float help = CurveAssist * curve * along * along;
-            if (!drifting) help -= SelfAlign * handsOff * Mathf.Clamp(pose.yaw, -0.6f, 0.6f) * speed;
+            if (!drifting) help -= SelfAlign * handsOff * Mathf.Clamp(pose.yaw - leads, -0.6f, 0.6f) * speed;
             ask = Mathf.Clamp(ask + help * clean / best, -1, 1);
 
             // The front wheels trail towards the way the car is moving, plus whatever the steering asks for.
@@ -302,7 +334,7 @@ namespace Racing.Sim
             bool onPad = false;
             if (!airborne)
                 foreach (var pad in track.Pads)
-                    if (track.Wrap(pose.progress - pad.s) < BoostPad.Length
+                    if (pad.lane == pose.lane && track.Wrap(pose.progress - pad.s) < BoostPad.Length
                         && Mathf.Abs(pose.x - pad.x) < BoostPad.HalfWidth + 0.7f) onPad = true;
             if (onPad && padArmed)
             {
@@ -355,22 +387,30 @@ namespace Racing.Sim
             x = a * sin + b * cos;
         }
 
-        void HitWalls(float dt)
+        void HitWalls(Track track, float dt)
         {
-            float dir = Mathf.Sign(pose.x), reach = 0, atAlong = 0, weight = 0;
+            track.Walls(pose.lane, pose.progress, pose.x, out float left, out float right, out float leftSlope, out float rightSlope);
+            HitWall(1, right, rightSlope, dt);
+            HitWall(-1, left, leftSlope, dt);
+        }
+
+        // dir: 1 for the wall on the right, -1 for the one on the left. slope: how much further right it gets per metre.
+        void HitWall(float dir, float wall, float slope, float dt)
+        {
+            float reach = float.MinValue, atAlong = 0, weight = 0;
             for (int i = 0; i < 4; i++)
             {
-                Corner(i, out _, out float x);
-                reach = Mathf.Max(reach, x * dir);
+                Corner(i, out float s, out float x);
+                reach = Mathf.Max(reach, (x - slope * s) * dir);
             }
-            float limit = Track.HalfWidth - 0.15f - reach;
-            if (Mathf.Abs(pose.x) <= limit) return;
+            float limit = wall * dir - 0.15f - reach;
+            if (pose.x * dir <= limit) return;
 
             // Contact point: one corner, or the whole flank when nearly parallel to the wall.
             for (int i = 0; i < 4; i++)
             {
                 Corner(i, out float s, out float x);
-                float w = Mathf.Max(0, x * dir - reach + 0.15f);
+                float w = Mathf.Max(0, (x - slope * s) * dir - reach + 0.15f);
                 atAlong += s * w;
                 weight += w;
             }
@@ -379,14 +419,17 @@ namespace Racing.Sim
             pose.x = dir * limit;
             scraping = true;
             along -= along * 0.10f * dt;
-            float into = (side + yawRate * atAlong) * dir;
+            // Which way the wall pushes.
+            float size = Mathf.Sqrt(1 + slope * slope), nAlong = dir * slope / size, nSide = -dir / size;
+            float into = -(along * nAlong + (side + yawRate * atAlong) * nSide);
             if (into <= 0) return;
-            wallHit = into;
+            wallHit = Mathf.Max(wallHit, into);
             along *= 1 - 0.4f * Mathf.Clamp01(into / 45f);
-            float push = (1 + WallBounce) * into / Yield(0, 1, atAlong, 0);
-            Knock(0, -dir * push, atAlong, 0, WallTwist);
+            float push = (1 + WallBounce) * into / Yield(nAlong, nSide, atAlong, 0);
+            Knock(nAlong * push, nSide * push, atAlong, 0, WallTwist);
             // Whatever the twist did, never keep driving into the wall.
-            if (side * dir > 0) side = 0;
+            float still = along * nAlong + side * nSide;
+            if (still < 0) { along -= nAlong * still; side -= nSide * still; }
         }
 
         // The body leans and dives on springs, driven by cornering and braking forces.

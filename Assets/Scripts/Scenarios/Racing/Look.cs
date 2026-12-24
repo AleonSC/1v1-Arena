@@ -1,87 +1,104 @@
-using System.Collections.Generic;
 using Racing.Procedural;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace Racing
 {
+    /// <summary>What each kind of thing in ApexGlow.shader looks like. The same numbers as in there.</summary>
+    public enum Shine { Trail, Flame, Beam, Shield, ItemBox, Dome, Flare, Pad, Halo }
+
     /// <summary>All materials, plus helpers that turn generated data into Unity objects.</summary>
     public sealed class Look
     {
-        static readonly int Emission = Shader.PropertyToID("_EmissionColor"), EmissionMap = Shader.PropertyToID("_EmissionMap");
-        static readonly int Metallic = Shader.PropertyToID("_Metallic"), Smoothness = Shader.PropertyToID("_Glossiness");
+        static readonly int KindId = Shader.PropertyToID("_Kind"), ColorId = Shader.PropertyToID("_Color"), PowerId = Shader.PropertyToID("_Power");
 
-        public static readonly Color[] Paints =
+        /// <summary>Each car: its paint, its second colour, the neon under it, which stripes and which body.</summary>
+        public struct Style
         {
-            new Color(0.90f, 0.04f, 0.07f), new Color(0.04f, 0.30f, 0.90f), new Color(0.95f, 0.55f, 0.02f),
-            new Color(0.06f, 0.70f, 0.38f), new Color(0.85f, 0.85f, 0.90f), new Color(0.45f, 0.08f, 0.80f),
-            new Color(0.95f, 0.85f, 0.05f), new Color(0.05f, 0.05f, 0.06f),
+            public Color paint, second, neon;
+            public int livery, body;
+        }
+
+        public static readonly Color Cyan = new Color(0.16f, 0.80f, 1f), Pink = new Color(1f, 0.22f, 0.62f), Gold = new Color(1f, 0.74f, 0.22f), Red = new Color(1f, 0.27f, 0.20f);
+        static readonly Color Black = new Color(0.07f, 0.07f, 0.08f), White = new Color(0.93f, 0.93f, 0.95f);
+
+        public static readonly Style[] Styles =
+        {
+            new Style { paint = new Color(0.90f, 0.07f, 0.08f), second = White, neon = new Color(1f, 0.20f, 0.12f), livery = 1, body = 0 },
+            new Style { paint = new Color(0.06f, 0.27f, 0.92f), second = White, neon = new Color(0.12f, 0.50f, 1f), livery = 1, body = 0 },
+            new Style { paint = new Color(0.97f, 0.52f, 0.05f), second = Black, neon = new Color(1f, 0.55f, 0.1f), livery = 3, body = 2 },
+            new Style { paint = new Color(0.05f, 0.62f, 0.42f), second = Black, neon = new Color(0.2f, 1f, 0.5f), livery = 2, body = 1 },
+            new Style { paint = new Color(0.86f, 0.86f, 0.90f), second = new Color(0.90f, 0.10f, 0.35f), neon = Pink, livery = 4, body = 2 },
+            new Style { paint = new Color(0.48f, 0.14f, 0.80f), second = Black, neon = new Color(0.7f, 0.3f, 1f), livery = 3, body = 1 },
+            new Style { paint = new Color(0.97f, 0.83f, 0.10f), second = Black, neon = new Color(1f, 0.85f, 0.2f), livery = 1, body = 1 },
+            new Style { paint = new Color(0.10f, 0.10f, 0.12f), second = Cyan, neon = Cyan, livery = 3, body = 2 },
         };
-        public static readonly Color Cyan = new Color(0.05f, 0.75f, 1f), Pink = new Color(1f, 0.08f, 0.55f);
 
         readonly Material[] shared = new Material[(int)Surface.Count];
-        readonly Shader glow;
-        public readonly Texture2D Dot;
+        readonly Shader glow, car;
 
-        public Look()
+        public Look(Vector2 streets)
         {
             glow = Resources.Load<Shader>("ApexGlow");
-            Dot = Tex(Pixels.Dot(64), 64);
+            car = Resources.Load<Shader>("ApexCar");
+            Shader.SetGlobalTexture("_ApexNoise", NoiseMap);
 
-            var chevron = Tex(Pixels.Chevron(128), 128);
-            var arrow = Tex(Pixels.Arrow(128), 128);
-            var checker = Tex(Pixels.Checker(64), 64);
-            Color black = Color.black;
-
-            Set(Surface.Road, Lit(Color.white, 0f, 0.45f, black, Tex(Pixels.Road(1024, 1024), 1024)));
-            Set(Surface.Concrete, Lit(new Color(0.16f, 0.16f, 0.20f), 0.1f, 0.4f, black));
-            Set(Surface.NeonLeft, Lit(black, 0, 0, Cyan * 3f));
-            Set(Surface.NeonRight, Lit(black, 0, 0, Pink * 3f));
-            Set(Surface.Pad, Lit(black, 0, 0, new Color(0.1f, 1f, 0.8f) * 1.4f, null, chevron));
-            Set(Surface.Arrow, Lit(black, 0, 0, new Color(1f, 0.4f, 0.05f) * 3f, null, arrow));
-            Set(Surface.Checker, Lit(Color.white, 0, 0.5f, Color.white * 0.25f, checker, checker));
-            Set(Surface.Lamp, Lit(black, 0, 0, new Color(1f, 0.85f, 0.65f) * 4f));
-            Set(Surface.TowerA, Lit(new Color(0.035f, 0.04f, 0.06f), 0.4f, 0.7f, Color.white * 1.6f, null, Tex(Pixels.Windows(256, 1, true), 256)));
-            Set(Surface.TowerB, Lit(new Color(0.03f, 0.04f, 0.07f), 0.4f, 0.7f, Color.white * 1.6f, null, Tex(Pixels.Windows(256, 2, false), 256)));
-            Set(Surface.Ground, Lit(new Color(0.012f, 0.014f, 0.025f), 0.2f, 0.7f, Color.white * 0.8f, null, Tex(Pixels.Streets(256), 256)));
-            Set(Surface.Trim, Lit(new Color(0.03f, 0.03f, 0.035f), 0.3f, 0.6f, black));
-            Set(Surface.Glass, Lit(new Color(0.015f, 0.02f, 0.03f), 0.6f, 0.95f, black));
-            Set(Surface.Tyre, Lit(new Color(0.02f, 0.02f, 0.02f), 0, 0.25f, black));
-            Set(Surface.Rim, Lit(new Color(0.6f, 0.6f, 0.65f), 0.9f, 0.75f, black));
-            Set(Surface.HeadLight, Lit(Color.white, 0, 0.5f, new Color(0.9f, 0.95f, 1f) * 5f));
-            Set(Surface.TailLight, Lit(new Color(0.2f, 0, 0), 0, 0.5f, new Color(1f, 0.03f, 0.03f) * 5f));
+            Shader tower = Resources.Load<Shader>("ApexTower");
+            shared[(int)Surface.Road] = new Material(Resources.Load<Shader>("ApexRoad"));
+            shared[(int)Surface.Solid] = new Material(Resources.Load<Shader>("ApexSurface"));
+            shared[(int)Surface.Tower] = new Material(tower);
+            Material ground = shared[(int)Surface.Streets] = new Material(tower);
+            ground.SetFloat(KindId, 1);
+            ground.SetVector("_Grid", new Vector4(streets.x, streets.y, CityMesh.Cell, 0));
+            shared[(int)Surface.Flare] = Glow(Shine.Flare, new Color(1.6f, 1.6f, 1.6f));
+            shared[(int)Surface.Pad] = Glow(Shine.Pad, new Color(0.03f, 1.5f, 0.95f));
+            shared[(int)Surface.Beam] = Glow(Shine.Beam, new Color(1f, 1f, 1f));
         }
 
-        void Set(Surface s, Material m) => shared[(int)s] = m;
-
-        public Material Lit(Color color, float metallic, float smoothness, Color emission, Texture map = null, Texture emissionMap = null)
+        static Texture2D noise;
+        static Texture2D NoiseMap
         {
-            var m = new Material(Make.LitBase) { color = color, mainTexture = map };
-            m.SetFloat(Metallic, metallic);
-            m.SetFloat(Smoothness, smoothness);
-            if (emission.maxColorComponent <= 0) return m;
-            m.EnableKeyword("_EMISSION");
-            m.SetColor(Emission, Bright(emission));
-            if (emissionMap) m.SetTexture(EmissionMap, emissionMap);
-            return m;
-        }
-
-        /// <summary>Additive, unlit and tinted by vertex colour. For flames, trails and particles.</summary>
-        public Material Glow(Color color, Texture map = null)
-        {
-            var m = new Material(glow) { color = Bright(color) };
-            if (map) m.mainTexture = map;
-            return m;
-        }
-
-        /// <summary>Glowing colours are picked as amounts of light. Materials take gamma values, whatever the project's colour space.</summary>
-        static Color Bright(Color light) => light.gamma;
-
-        public static Texture2D Tex(Color32[] pixels, int width)
-        {
-            var t = new Texture2D(width, pixels.Length / width, TextureFormat.RGBA32, true)
+            get
             {
-                wrapMode = TextureWrapMode.Repeat,
+                if (noise == null) noise = Tex(Pixels.Noise(256), 256, true);
+                return noise;
+            }
+        }
+
+        /// <summary>Light without substance, see ApexGlow.shader.</summary>
+        /// <param name="light">An amount of light, not a screen colour: it can be more than 1.</param>
+        public Material Glow(Shine kind, Color light, float power = 1)
+        {
+            var m = new Material(glow);
+            m.SetFloat(KindId, (float)kind);
+            Tint(m, light, power);
+            return m;
+        }
+
+        // As vectors, because Unity converts colours in projects that use linear colour.
+        public static void Tint(Material m, Color light, float power)
+        {
+            m.SetVector(ColorId, new Vector4(light.r, light.g, light.b, 1));
+            m.SetFloat(PowerId, power);
+        }
+
+        /// <summary>For cars, mines and rockets, see ApexCar.shader.</summary>
+        public Material Paint(Style style)
+        {
+            var m = new Material(car);
+            m.SetVector("_Paint", style.paint);
+            m.SetVector("_Second", style.second);
+            m.SetVector("_Glow", style.neon);
+            m.SetFloat("_Livery", style.livery);
+            return m;
+        }
+
+        /// <param name="data">Numbers rather than a picture, so it must not be converted from screen colours.</param>
+        public static Texture2D Tex(Color32[] pixels, int width, bool data = false)
+        {
+            var t = new Texture2D(width, pixels.Length / width, TextureFormat.RGBA32, true, data)
+            {
+                wrapMode = data ? TextureWrapMode.Repeat : TextureWrapMode.Clamp,
                 filterMode = FilterMode.Trilinear,
                 anisoLevel = 8,
             };
@@ -90,36 +107,39 @@ namespace Racing
             return t;
         }
 
-        /// <summary>Creates a rendered object. Pass overrides to replace individual surfaces, such as car paint.</summary>
-        public GameObject Spawn(string name, MeshData data, Transform parent, bool shadows = true, Dictionary<Surface, Material> overrides = null)
+        public static Mesh Upload(string name, MeshData data)
         {
             var mesh = new Mesh { name = name, indexFormat = data.Vertices.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             mesh.SetVertices(data.Vertices);
             mesh.SetNormals(data.Normals);
-            mesh.SetUVs(0, data.Uvs);
-            var white = new Color32[data.Vertices.Count]; // the glow shader multiplies by vertex colour
-            for (int i = 0; i < white.Length; i++) white[i] = new Color32(255, 255, 255, 255);
-            mesh.colors32 = white;
-            var materials = new List<Material>();
-            for (int i = 0; i < data.Triangles.Length; i++)
-            {
-                if (data.Triangles[i] == null) continue;
-                Material m = null;
-                overrides?.TryGetValue((Surface)i, out m);
-                materials.Add(m ? m : shared[i]);
-            }
-            mesh.subMeshCount = materials.Count;
-            for (int i = 0, sub = 0; i < data.Triangles.Length; i++)
-                if (data.Triangles[i] != null) mesh.SetTriangles(data.Triangles[i], sub++);
+            mesh.SetColors(data.Colors);
+            mesh.SetUVs(0, data.First);
+            mesh.SetUVs(1, data.Second);
+            mesh.SetUVs(2, data.Third);
+            mesh.SetTriangles(data.Triangles, 0);
             mesh.RecalculateBounds();
+            mesh.UploadMeshData(true);
+            return mesh;
+        }
 
+        public static Renderer Spawn(string name, Mesh mesh, Transform parent, Material material, bool shadows)
+        {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterials = materials.ToArray();
+            r.sharedMaterial = material;
             r.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
-            return go;
+            r.receiveShadows = shadows;
+            return r;
+        }
+
+        /// <summary>Part of the world, with the material its surface calls for.</summary>
+        public void Spawn(Piece piece, Transform parent)
+        {
+            bool light = piece.surface == Surface.Flare || piece.surface == Surface.Pad || piece.surface == Surface.Beam;
+            Renderer r = Spawn(piece.name, Upload(piece.name, piece.mesh), parent, shared[(int)piece.surface], !light && piece.surface != Surface.Streets);
+            r.receiveShadows = !light;
         }
     }
 }
