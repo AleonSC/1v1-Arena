@@ -1,4 +1,4 @@
-// Bloom + colour grade + vignette (+ soft shade in corners, where asked for) for the Built-in render pipeline. Lives in Resources so it is
+// Bloom + light shafts + colour grade + vignette + film grain (+ soft shade in corners, where asked for) for the Built-in render pipeline. Lives in Resources so it is
 // always included in builds. Driven by PostFx.cs, which switches itself off if this can't run.
 Shader "Hidden/Arena/Post"
 {
@@ -11,8 +11,11 @@ Shader "Hidden/Arena/Post"
     float4 _MainTex_TexelSize;
     sampler2D _BloomTex;
     float _Threshold, _Bloom, _Vignette, _Saturation, _Contrast, _Rush;
+    sampler2D _ShaftTex;
+    UNITY_DECLARE_DEPTH_TEXTURE(_CameraDepthTexture);
+    float4 _Dark, _Light, _ShaftFrom; // _ShaftFrom: where the light is on screen, and how strong its rays are
+    float _Grain, _Fringe, _ShaftStep;
 
-    sampler2D _CameraDepthTexture;
     sampler2D _OccludeTex;
     float _Occlusion;
     float4 _View; // xy: half the view's size one metre ahead; zw: size of a pixel
@@ -43,7 +46,7 @@ Shader "Hidden/Arena/Post"
     half4 fragUp(v2f_img i) : SV_Target { return half4(Box(i.uv, 0.5) * 0.75, 1.0); }
 
     // Metres ahead of the camera.
-    float Ahead(float2 uv) { return 1.0 / (_ZBufferParams.z * tex2D(_CameraDepthTexture, uv).r + _ZBufferParams.w); }
+    float Ahead(float2 uv) { return 1.0 / (_ZBufferParams.z * SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, uv) + _ZBufferParams.w); }
 
     // The middle of the depth pixel at a spot. The shading runs at half size, right where four of them meet.
     float2 Snap(float2 uv) { return (floor(uv / _View.zw + 0.25) + 0.5) * _View.zw; }
@@ -101,6 +104,31 @@ Shader "Hidden/Arena/Post"
         return half4(sum, sum, sum, 1.0);
     }
 
+    // Light shafts: what's left of the bright sky once everything in front of it is cut out...
+    half4 fragSky(v2f_img i) : SV_Target
+    {
+        float open = Linear01Depth(SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, i.uv)) > 0.6 ? 1.0 : 0.0;
+        float2 away = (i.uv - _ShaftFrom.xy) * float2(_ScreenParams.x / _ScreenParams.y, 1.0);
+        half3 c = min(Box(i.uv, 1.0), 2.0) * open;
+        half2 rim = saturate(min(i.uv, 1.0 - i.uv) * 12.0); // fades out at the screen's edge rather than being cut off
+        return half4(c * saturate(1.0 - length(away) * 1.1) * rim.x * rim.y, 1.0);
+    }
+
+    // ...smeared away from the light. Done twice, the second time to fill in between the first one's samples.
+    half4 fragShafts(v2f_img i) : SV_Target
+    {
+        float2 d = (_ShaftFrom.xy - i.uv) * _ShaftStep;
+        half3 c = 0.0;
+        half w = 1.0, sum = 0.0;
+        for (int k = 0; k < 8; k++)
+        {
+            c += tex2D(_MainTex, i.uv + d * k).rgb * w;
+            sum += w;
+            w *= 0.9;
+        }
+        return half4(c / sum, 1.0);
+    }
+
     half4 fragFinal(v2f_img i) : SV_Target
     {
         float2 uvBloom = i.uv;
@@ -108,6 +136,13 @@ Shader "Hidden/Arena/Post"
         if (_MainTex_TexelSize.y < 0.0) uvBloom.y = 1.0 - uvBloom.y; // MSAA on Direct3D flips the source
         #endif
         half3 c = tex2D(_MainTex, i.uv).rgb;
+        if (_Fringe > 0.0)
+        {
+            // Red and blue drift apart towards the edges.
+            float2 split = (i.uv - 0.5) * dot(i.uv - 0.5, i.uv - 0.5) * _Fringe * 0.06;
+            c.r = tex2D(_MainTex, i.uv + split).r;
+            c.b = tex2D(_MainTex, i.uv - split).b;
+        }
         if (_Rush > 0.0)
         {
             // Smear outwards, more towards the edges, so the road ahead stays sharp.
@@ -126,14 +161,18 @@ Shader "Hidden/Arena/Post"
         }
         half3 b = tex2D(_BloomTex, uvBloom).rgb * _Bloom;
         c += b * (1.0 - saturate(c) * 0.6); // softer on already-bright pixels, so colours don't wash out
+        c += tex2D(_ShaftTex, uvBloom).rgb * _ShaftFrom.z * (1.0 - saturate(c) * 0.7);
 
         half grey = dot(c, half3(0.299, 0.587, 0.114));
         c = lerp(half3(grey, grey, grey), c, _Saturation);
         half3 s = saturate(c);
         c = lerp(c, s * s * (3.0 - 2.0 * s), _Contrast);
+        c *= lerp(_Dark.rgb, _Light.rgb, smoothstep(0.0, 0.55, dot(saturate(c), half3(0.299, 0.587, 0.114))));
 
         float2 v = i.uv - 0.5;
         c *= 1.0 - _Vignette * smoothstep(0.12, 0.62, dot(v, v) * 1.3);
+        float2 speck = floor(i.uv * _ScreenParams.xy * 0.75);
+        c += (frac(sin(dot(speck + frac(_Time.y * 7.0) * 61.0, float2(12.9898, 78.233))) * 43758.5453) - 0.5) * _Grain * (1.0 - saturate(c) * 0.7);
         return half4(c, 1.0);
     }
     ENDCG
@@ -161,6 +200,18 @@ Shader "Hidden/Arena/Post"
         Pass { CGPROGRAM
             #pragma vertex vert_img
             #pragma fragment fragFinal
+            #pragma target 3.0
+            ENDCG }
+
+        Pass { CGPROGRAM
+            #pragma vertex vert_img
+            #pragma fragment fragSky
+            ENDCG }
+
+        Pass { CGPROGRAM
+            #pragma vertex vert_img
+            #pragma fragment fragShafts
+            #pragma target 3.0
             ENDCG }
 
         Pass { CGPROGRAM
