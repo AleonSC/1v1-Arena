@@ -5,7 +5,7 @@ using UnityEngine;
 /// Small immediate-mode UI kit on top of IMGUI: rounded panels, outlined text, buttons, bars.
 /// Call UI.Begin() at the top of OnGUI; everything is then laid out on a virtual 1080-pixel-tall
 /// screen (UI.W x UI.H) and scaled to the real resolution.
-/// Every button can also be reached with the keyboard or a gamepad: see MoveFocus / Submit.
+/// Every button and slider can also be reached with the keyboard or a gamepad: see MoveFocus / Submit.
 /// </summary>
 public static class UI
 {
@@ -375,10 +375,12 @@ public static class UI
 
     const string FieldName = "field";
     static readonly List<Rect> spots = new List<Rect>(); // everything that can be focused, in drawing order
+    static readonly List<Rect> sliders = new List<Rect>(); // the ones among them that left and right adjust
     static Rect focus;
     static Vector2 lastMouse;
     static bool byKeys;       // the last input was keys or a gamepad, so show the focus instead of the mouse hover
     static bool focusFirst, submit, stopTyping;
+    static int nudge; // left or right was pressed on a slider
     static int typedFrame = -10;
 
     /// <summary>The player is typing in a text field, so keys aren't menu input.</summary>
@@ -388,10 +390,11 @@ public static class UI
     /// <summary>A new page opened: focus its first button.</summary>
     public static void FocusFirst() => focusFirst = true;
 
-    /// <summary>Move the focus to the nearest button that way (x = right, y = down). Call from Update.</summary>
+    /// <summary>Move the focus to the nearest button that way (x = right, y = down), or the slider it's on. Call from Update.</summary>
     public static void MoveFocus(int x, int y)
     {
         if (!ShowFocus()) return;
+        if (x != 0 && sliders.Contains(focus)) { nudge = x; return; }
         var best = focus;
         float bestCost = float.MaxValue;
         foreach (var s in spots)
@@ -406,7 +409,7 @@ public static class UI
         }
         if (best == focus) return;
         focus = best;
-        Sfx.Play(Sound.Click, 0.4f, 1.3f);
+        Sfx.PlayLocal(Sound.Click, 0.4f, 1.3f);
     }
 
     /// <summary>Press the focused button. Call from Update; the button reports the click in the next OnGUI.</summary>
@@ -431,7 +434,9 @@ public static class UI
         stopTyping = false;
         if (Event.current.type != EventType.Repaint) return;
         spots.Clear();
+        sliders.Clear();
         submit = false;
+        nudge = 0;
         var mouse = Event.current.mousePosition;
         if ((mouse - lastMouse).sqrMagnitude > 4f) byKeys = false;
         lastMouse = mouse;
@@ -463,7 +468,7 @@ public static class UI
     {
         hot = Hot(r);
         bool clicked = GUI.Button(r, GUIContent.none, GUIStyle.none) || Submitted(r);
-        if (clicked) Sfx.Play(Sound.Click);
+        if (clicked) Sfx.PlayLocal(Sound.Click);
         return clicked;
     }
 
@@ -475,6 +480,55 @@ public static class UI
         Panel(r, bg);
         Text(r, label, size, selected ? Color.black : Color.white, TextAnchor.MiddleCenter, true, selected ? 0 : 1);
         return clicked;
+    }
+
+    /// <summary>
+    /// Drag the knob or click anywhere on it, or press left / right while it has the focus, which moves it by `keyStep`.
+    /// value: 0 to 1, in whole percents. True when it changed.
+    /// </summary>
+    public static bool Slider(Rect r, ref float value, Color color, float keyStep = 0.1f)
+    {
+        const float knob = 13f;
+        bool hot = Hot(r);
+        int id = GUIUtility.GetControlID(FocusType.Passive);
+        var e = Event.current;
+        var track = new Rect(r.x + knob, r.center.y - 5f, r.width - knob * 2f, 10f);
+        float now = value;
+        switch (e.GetTypeForControl(id))
+        {
+            case EventType.MouseDown when e.button == 0 && r.Contains(e.mousePosition):
+                GUIUtility.hotControl = id;
+                now = (e.mousePosition.x - track.x) / track.width;
+                e.Use();
+                break;
+            case EventType.MouseDrag when GUIUtility.hotControl == id:
+                now = (e.mousePosition.x - track.x) / track.width;
+                e.Use();
+                break;
+            case EventType.MouseUp when GUIUtility.hotControl == id:
+                GUIUtility.hotControl = 0;
+                e.Use();
+                break;
+            case EventType.Layout when nudge != 0 && focus == r:
+                now += nudge * keyStep;
+                nudge = 0;
+                break;
+            case EventType.Repaint:
+                sliders.Add(r);
+                hot |= GUIUtility.hotControl == id;
+                var at = new Vector2(track.x + track.width * Mathf.Clamp01(value), track.center.y);
+                Panel(track, new Color(0.03f, 0.04f, 0.06f, 0.9f));
+                if (at.x - track.x > 10f) Panel(new Rect(track.x, track.y, at.x - track.x, track.height), color);
+                if (hot) Circle(at, knob + 6f, Alpha(color, 0.35f));
+                Circle(at, knob, new Color(0.05f, 0.05f, 0.08f));
+                Circle(at, knob - 2f, hot ? Color.white : Color.Lerp(color, Color.white, 0.55f));
+                break;
+        }
+        if (now == value) return false;
+        now = Mathf.Clamp01(Mathf.Round(now * 100f) / 100f);
+        if (Mathf.Abs(now - value) < 0.005f) return false;
+        value = now;
+        return true;
     }
 
     /// <summary>`hint` shows while the field is empty.</summary>

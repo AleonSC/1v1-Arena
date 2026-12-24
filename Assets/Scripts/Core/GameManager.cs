@@ -122,7 +122,10 @@ public partial class GameManager : MonoBehaviour
     static void LoadSettings()
     {
         Controls.MouseSensitivity = PlayerPrefs.GetFloat("mouseSensitivity", Controls.MouseSensitivity);
-        Sfx.Volume = PlayerPrefs.GetFloat("volume", Sfx.Volume);
+        Sfx.Master = PlayerPrefs.GetFloat("volume", Sfx.Master);
+        Sfx.Volume = PlayerPrefs.GetFloat("effectsVolume", Sfx.Volume);
+        Sfx.Music = PlayerPrefs.GetFloat("musicVolume", Sfx.Music);
+        Sfx.Muted = PlayerPrefs.GetInt("muted", 0) != 0;
         PostFx.On = PlayerPrefs.GetInt("postFx", 1) != 0;
         difficulty = Mathf.Clamp(PlayerPrefs.GetInt("difficulty", difficulty), 0, Difficulties.Length - 1);
         onlyGame = Array.Find(ScenarioTypes, t => t.Name == PlayerPrefs.GetString("onlyGame", ""));
@@ -131,7 +134,10 @@ public partial class GameManager : MonoBehaviour
     static void SaveSettings()
     {
         PlayerPrefs.SetFloat("mouseSensitivity", Controls.MouseSensitivity);
-        PlayerPrefs.SetFloat("volume", Sfx.Volume);
+        PlayerPrefs.SetFloat("volume", Sfx.Master);
+        PlayerPrefs.SetFloat("effectsVolume", Sfx.Volume);
+        PlayerPrefs.SetFloat("musicVolume", Sfx.Music);
+        PlayerPrefs.SetInt("muted", Sfx.Muted ? 1 : 0);
         PlayerPrefs.SetInt("postFx", PostFx.On ? 1 : 0);
         PlayerPrefs.SetInt("difficulty", difficulty);
         PlayerPrefs.SetString("onlyGame", onlyGame != null ? onlyGame.Name : "");
@@ -141,10 +147,15 @@ public partial class GameManager : MonoBehaviour
 
     void Update()
     {
-        if (phase != Phase.Menu && Controls.EscapePressed()) { ReturnToMenu(""); return; }
+        if (InRound) PauseKeys();
+        else if (phase != Phase.Menu && Controls.EscapePressed()) { ReturnToMenu(""); return; }
         if (phase <= Phase.Connecting) MenuKeys();
 
-        if (Bot.Active)
+        // Host: the match also waits while Player 2 is disconnected.
+        bool waitingForPeer = IsHost && phase != Phase.Lobby && !NetSession.Instance.PeerConnected;
+        UpdatePause(waitingForPeer);
+
+        if (Bot.Active && !Paused)
         {
             bool live = current != null && current.IsPlaying;
             Bot.Set(live ? current.BotThink(1) : 0);
@@ -152,17 +163,29 @@ public partial class GameManager : MonoBehaviour
         }
 
         // Mouse-look scenarios capture the cursor while a round is on screen.
-        bool lockCursor = hudScenario != null && hudScenario.UsesMouse && (phase == Phase.Intro || phase == Phase.Playing || phase == Phase.Result)
-                          && !(IsHost && !NetSession.Instance.PeerConnected);
+        bool lockCursor = hudScenario != null && hudScenario.UsesMouse && InRound && (!Paused || Resuming)
+                          && !waitingForPeer;
         Cursor.lockState = lockCursor ? CursorLockMode.Locked : CursorLockMode.None;
         Cursor.visible = !lockCursor;
 
-        if (IsClient) { UpdateClient(); return; }
+        if (IsClient)
+        {
+            Time.timeScale = Paused ? 0f : 1f;
+            UpdateClient();
+            return;
+        }
 
-        // Host: pause the match while Player 2 is disconnected.
-        bool waitingForPeer = IsHost && phase != Phase.Lobby && !NetSession.Instance.PeerConnected;
-        Time.timeScale = waitingForPeer ? 0f : SlowMo.Step(Time.unscaledDeltaTime);
+        Time.timeScale = Paused || waitingForPeer ? 0f : SlowMo.Step(Time.unscaledDeltaTime);
+        if (!Paused) UpdatePhase();
 
+        hudScenario = current;
+        hudTypeName = current != null ? current.GetType().FullName : "";
+        hudTimeLeft = current != null ? current.TimeLeft : 0f;
+        hudData = current != null ? current.HudData() : null;
+    }
+
+    void UpdatePhase()
+    {
         switch (phase)
         {
             case Phase.Lobby:
@@ -211,11 +234,6 @@ public partial class GameManager : MonoBehaviour
                 }
                 break;
         }
-
-        hudScenario = current;
-        hudTypeName = current != null ? current.GetType().FullName : "";
-        hudTimeLeft = current != null ? current.TimeLeft : 0f;
-        hudData = current != null ? current.HudData() : null;
     }
 
     void UpdateClient()
@@ -255,6 +273,7 @@ public partial class GameManager : MonoBehaviour
         hudData = null;
         Scores[0] = Scores[1] = 0;
         round = 0;
+        EndPause();
         Time.timeScale = 1f;
         menuMessage = message;
         Bot.Active = false;
@@ -289,6 +308,8 @@ public partial class GameManager : MonoBehaviour
     {
         w.Write((byte)phase);
         w.Write(phaseTimer);
+        w.Write(pausedBy);
+        w.Write(resumeIn);
         w.Write((byte)Scores[0]);
         w.Write((byte)Scores[1]);
         w.Write(round);
@@ -310,6 +331,8 @@ public partial class GameManager : MonoBehaviour
     {
         phase = (Phase)r.ReadByte();
         phaseTimer = r.ReadSingle();
+        pausedBy = r.ReadByte();
+        resumeIn = r.ReadSingle();
         Scores[0] = r.ReadByte();
         Scores[1] = r.ReadByte();
         round = r.ReadInt32();
@@ -378,14 +401,16 @@ public partial class GameManager : MonoBehaviour
                    : phase == Phase.Result ? Mathf.InverseLerp(0.4f, 0f, phaseTimer) : 0f;
         if (fade > 0f) UI.Fill(new Rect(0, 0, w, h), new Color(0, 0, 0, fade));
 
-        if (IsHost && !NetSession.Instance.PeerConnected)
+        if (menuOpen) DrawPauseMenu(w, h);
+        else if (IsHost && !NetSession.Instance.PeerConnected)
         {
             UI.Fill(new Rect(0, 0, w, h), new Color(0, 0, 0, 0.6f));
             var r = new Rect(w / 2 - 520, h / 2 - 90, 1040, 180);
             UI.Panel(r, UI.Dark);
             UI.Text(new Rect(r.x, r.y + 20, r.width, 80), "PLAYER 2 DISCONNECTED", 44, UI.Accent);
-            UI.Text(new Rect(r.x, r.y + 95, r.width, 50), "Paused until they rejoin  ·  Esc to quit", 26, UI.Muted, TextAnchor.MiddleCenter, false, 1);
+            UI.Text(new Rect(r.x, r.y + 95, r.width, 50), "Paused until they rejoin  ·  Esc for the menu", 26, UI.Muted, TextAnchor.MiddleCenter, false, 1);
         }
+        else if (Paused) DrawPaused(w, h);
         if (IsClient || IsHost)
         {
             int me = IsClient ? 1 : 0;
@@ -464,7 +489,7 @@ public partial class GameManager : MonoBehaviour
         UI.Circle(centre, size / 2 + 6, new Color(0, 0, 0, 0.5f));
         UI.Circle(centre, size / 2, n <= 3 ? UI.Accent : UI.Mid);
         UI.Text(new Rect(centre.x - 100, centre.y - 60, 200, 120), n.ToString(), Mathf.RoundToInt(size * 0.55f), n <= 3 ? Color.black : Color.white, TextAnchor.MiddleCenter, true, 0);
-        UI.Text(new Rect(card.x, card.yMax + 20, card.width, 40), $"First to {RoundsToWin} wins the match", 24, UI.Muted, TextAnchor.MiddleCenter, false, 1);
+        UI.Text(new Rect(card.x, card.yMax + 20, card.width, 40), $"First to {RoundsToWin} wins the match  ·  Esc to pause", 24, UI.Muted, TextAnchor.MiddleCenter, false, 1);
     }
 
     bool MatchPoint => Mathf.Max(Scores[0], Scores[1]) == RoundsToWin - 1;

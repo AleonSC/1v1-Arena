@@ -29,7 +29,12 @@ public partial class GameManager
             else if (page != Page.Main) Open(Page.Main);
             return;
         }
-        if (UI.Typing) return;
+        if (!UI.Typing) FocusKeys();
+    }
+
+    /// <summary>Arrows, W A S D or a gamepad to move the focus, Action to press what it's on.</summary>
+    static void FocusKeys()
+    {
         if (Controls.LocalPressed(-1, Controls.Up)) UI.MoveFocus(0, -1);
         else if (Controls.LocalPressed(-1, Controls.Down)) UI.MoveFocus(0, 1);
         else if (Controls.LocalPressed(-1, Controls.Left)) UI.MoveFocus(-1, 0);
@@ -64,7 +69,10 @@ public partial class GameManager
         {
             case Page.Main: DrawMainPage(column); break;
             case Page.Online: DrawOnlinePage(column); break;
-            case Page.Settings: DrawSettingsPage(column); break;
+            case Page.Settings:
+                DrawSettings(column);
+                BackButton(column, 70);
+                break;
         }
         DrawGames(new Rect(x + ColumnWidth + ColumnGap, top + 70, content - ColumnWidth - ColumnGap, 940));
     }
@@ -100,7 +108,7 @@ public partial class GameManager
         float half = (r.width - 16f) / 2f;
         if (UI.Button(new Rect(r.x, r.yMax - 110, half, 60), "SETTINGS", UI.Accent, false, 24)) Open(Page.Settings);
         if (UI.Button(new Rect(r.x + half + 16f, r.yMax - 110, half, 60), "QUIT", UI.Danger, false, 24)) Quit();
-        UI.Text(new Rect(r.x, r.yMax - 38, r.width, 30), "Esc brings you back here from a game", 20, UI.Muted, TextAnchor.MiddleCenter, false, 1);
+        UI.Text(new Rect(r.x, r.yMax - 38, r.width, 30), "Esc pauses a game", 20, UI.Muted, TextAnchor.MiddleCenter, false, 1);
     }
 
     void DrawOnlinePage(Rect r)
@@ -133,40 +141,71 @@ public partial class GameManager
         }
         y += 86;
         if (!string.IsNullOrEmpty(menuMessage)) UI.Text(new Rect(r.x, y, r.width, 140), menuMessage, 22, new Color(1f, 0.62f, 0.56f), TextAnchor.UpperLeft, true, 1);
-        BackButton(r);
+        BackButton(r, 110);
     }
 
-    void DrawSettingsPage(Rect r)
+    /// <summary>Everything that can be set, 440 high. Also in the pause menu.</summary>
+    static void DrawSettings(Rect r)
     {
-        UI.Panel(new Rect(r.x, r.y, r.width, 262), UI.Dark);
-        float x = r.x + 26, y = r.y + 24, width = r.width - 52;
-        bool changed = Stepper(new Rect(x, y, width, 60), "Mouse speed", $"{Controls.MouseSensitivity * 100f:0}", 2f, 40f, 0.01f, ref Controls.MouseSensitivity);
-        y += 77;
-        changed |= Stepper(new Rect(x, y, width, 60), "Volume", $"{Sfx.Volume * 10f:0}", 0f, 10f, 0.1f, ref Sfx.Volume);
-        y += 77;
-        UI.Text(new Rect(x, y, 240, 60), "Glow effects", 26, Color.white, TextAnchor.MiddleLeft, true, 0);
-        if (UI.Button(new Rect(x + width - 210, y, 210, 60), PostFx.On ? "ON" : "OFF", UI.Accent, PostFx.On, 24)) { PostFx.On = !PostFx.On; changed = true; }
+        const float row = 60f;
+        UI.Panel(new Rect(r.x, r.y, r.width, 440), new Color(UI.Mid.r, UI.Mid.g, UI.Mid.b, 0.5f));
+        var line = new Rect(r.x + 26, r.y + 12, r.width - 52, row);
+        bool changed = false;
+
+        Heading(ref line, "SOUND");
+        float master = Sfx.Master, effects = Sfx.Volume, music = Sfx.MusicVolume;
+        if (VolumeRow(ref line, "Master", ref master, Sfx.Muted)) { Sfx.Master = master; Sfx.Muted = false; Sfx.Preview(false); changed = true; }
+        if (VolumeRow(ref line, "Effects", ref effects, Sfx.Muted)) { Sfx.Volume = effects; Sfx.Preview(false); changed = true; }
+        if (VolumeRow(ref line, "Music", ref music, Sfx.Muted)) { Sfx.Music = music; Sfx.MusicOff = false; Sfx.Preview(true); changed = true; }
+        if (Toggle(ref line, "Mute everything", Sfx.Muted)) { Sfx.Muted = !Sfx.Muted; changed = true; }
+
+        line.y += 4;
+        Heading(ref line, "GAME");
+        float mouse = Mathf.InverseLerp(MouseSlowest, MouseFastest, Controls.MouseSensitivity);
+        if (SliderRow(ref line, "Mouse speed", ref mouse, $"{Controls.MouseSensitivity * 100f:0}", UI.Accent, 1f / 19f))
+        {
+            Controls.MouseSensitivity = Mathf.Round(Mathf.Lerp(MouseSlowest, MouseFastest, mouse) * 100f) / 100f;
+            changed = true;
+        }
+        if (Toggle(ref line, "Glow effects", PostFx.On)) { PostFx.On = !PostFx.On; changed = true; }
         if (changed) SaveSettings();
-        BackButton(r);
     }
 
-    void BackButton(Rect r)
+    const float MouseSlowest = 0.02f, MouseFastest = 0.4f;
+
+    static void Heading(ref Rect line, string text)
     {
-        if (UI.Button(new Rect(r.x, r.yMax - 110, r.width, 60), "BACK", UI.Accent, false, 24)) Open(Page.Main);
+        UI.Text(new Rect(line.x, line.y, line.width, 30), text, 18, UI.Accent, TextAnchor.MiddleLeft, true, 0);
+        line.y += 32;
     }
 
-    /// <summary>A "label  −  value  +" row. min and max are counted in steps.</summary>
-    static bool Stepper(Rect r, string label, string shown, float min, float max, float step, ref float value)
+    static bool VolumeRow(ref Rect line, string label, ref float volume, bool muted) =>
+        SliderRow(ref line, label, ref volume, volume < 0.005f ? "Off" : $"{volume * 100f:0}%", muted ? UI.Muted : UI.Accent, 0.1f);
+
+    /// <summary>A label, a slider and its value. keyStep: how far one press of a key moves it.</summary>
+    static bool SliderRow(ref Rect line, string label, ref float value, string shown, Color color, float keyStep)
     {
-        UI.Text(new Rect(r.x, r.y, 240, r.height), label, 26, Color.white, TextAnchor.MiddleLeft, true, 0);
-        float n = Mathf.Round(value / step), before = n;
-        if (UI.Button(new Rect(r.xMax - 210, r.y, 60, r.height), "−", UI.Accent, false, 32)) n--;
-        UI.Text(new Rect(r.xMax - 150, r.y, 90, r.height), shown, 30, Color.white, TextAnchor.MiddleCenter, true, 0);
-        if (UI.Button(new Rect(r.xMax - 60, r.y, 60, r.height), "+", UI.Accent, false, 32)) n++;
-        n = (int)Mathf.Clamp(n, min, max);
-        if (n == before) return false;
-        value = n * step;
-        return true;
+        const float height = 48f;
+        UI.Text(new Rect(line.x, line.y, 170, height), label, 25, Color.white, TextAnchor.MiddleLeft, true, 0);
+        bool changed = UI.Slider(new Rect(line.x + 170, line.y, line.width - 250, height), ref value, color, keyStep);
+        UI.Text(new Rect(line.xMax - 74, line.y, 74, height), shown, 24, Color.white, TextAnchor.MiddleRight, true, 0);
+        line.y += height + 6f;
+        return changed;
+    }
+
+    static bool Toggle(ref Rect line, string label, bool on)
+    {
+        const float height = 48f;
+        UI.Text(new Rect(line.x, line.y, 260, height), label, 25, Color.white, TextAnchor.MiddleLeft, true, 0);
+        bool clicked = UI.Button(new Rect(line.xMax - 110, line.y + 2, 110, height - 4), on ? "ON" : "OFF", UI.Accent, on, 22);
+        line.y += height + 6f;
+        return clicked;
+    }
+
+    /// <summary>up: how far its top is from the bottom of the column.</summary>
+    void BackButton(Rect r, float up)
+    {
+        if (UI.Button(new Rect(r.x, r.yMax - up, r.width, 60), "BACK", UI.Accent, false, 24)) Open(Page.Main);
     }
 
     static void Quit()

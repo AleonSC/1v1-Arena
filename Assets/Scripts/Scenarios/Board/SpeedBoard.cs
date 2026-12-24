@@ -304,6 +304,7 @@ public abstract class SpeedBoard : Scenario
     void ReadPointer(int p)
     {
         if (!Controls.Pointer(p, out var at, clicks)) return;
+        if (GameManager.Paused) { dragging[p] = false; return; } // the button may be let go unseen; the piece stays picked up
         if (at != lastPointer[p])
         {
             lastPointer[p] = at;
