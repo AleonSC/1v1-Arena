@@ -35,6 +35,7 @@ public static class GameArt
         { typeof(ArcheryDuel), new Entry { Tagline = "Draw, aim high, let go", Draw = Archers, Start = 0.75f } },
         { typeof(ApexRush), new Entry { Tagline = "Neon, rockets, no manners", Draw = Racers, Start = 0.4f } },
         { typeof(SquareUp), new Entry { Tagline = "One round to a knockout", Draw = Fighters, Start = 0.33f } },
+        { typeof(SaberDuel), new Entry { Tagline = "Cut, block, lock blades", Draw = Sabers, Start = 0.62f } },
         { typeof(UntilSunrise), new Entry { Tagline = "Hide from the monster", Draw = Night, Start = 1.2f } },
     };
 
@@ -747,6 +748,39 @@ public static class GameArt
         c.Limb(neck + new Vector2(0, 5), elbow, 6, Tint(color, 0.15f));
         c.Limb(elbow, fist, 5.5f, Tint(color, 0.15f));
         c.Dot(fist.x, fist.y, 8, Color.white);
+    }
+
+    /// <summary>Two hooded figures on a small round floor in the dark. Their blades meet, part and meet again.</summary>
+    static void Sabers(Canvas c, float t)
+    {
+        c.Sky(new Color(0.03f, 0.035f, 0.07f));
+        c.Glow(0, 30, 190, new Color(0.2f, 0.26f, 0.5f, 0.5f));
+        // The floor, seen at a slant: a stack of ever shorter strips.
+        for (int i = 0; i < 9; i++)
+        {
+            float k = i / 8f * 2f - 1f;
+            c.Box(0, 84 + k * 17, 270f * Mathf.Sqrt(1f - k * k * 0.92f), 5f, new Color(0.11f, 0.12f, 0.17f));
+        }
+        float p = t % 1.6f, swing = Ease(Ramp(0.15f, 0.5f, p)) * (1f - Ease(Ramp(0.95f, 1.5f, p))), hit = p < 0.5f ? 0f : Mathf.Exp(-(p - 0.5f) * 5f);
+        for (int s = 0; s < 2; s++)
+        {
+            float face = s == 0 ? 1f : -1f, x = -face * (52f - 6f * swing);
+            var c0 = s == 0 ? Red : Blue;
+            Vector2 P(float forward, float up) => new Vector2(x + face * forward, 88f - up);
+            Color robe = Make.Shade(c0, 0.2f), lit = Make.Shade(c0, 0.38f), blade = s == 0 ? new Color(1f, 0.14f, 0.1f) : new Color(0.2f, 0.45f, 1f);
+            Vector2 hand = Vector2.Lerp(P(8, 78), P(24, 62), swing), way = new Vector2(face * Mathf.Lerp(-0.45f, 0.52f, swing), Mathf.Lerp(-1f, -0.85f, swing)).normalized, tip = hand + way * 82f;
+            c.Glow(x, 90, 60, UI.Alpha(blade, 0.3f));
+            c.Tri(P(-6, 32).x, P(0, 34).y, 50, 68, robe); // robe
+            c.Limb(P(-4, 34), P(4, 66), 12, robe);
+            c.Limb(P(4, 68), hand, 6, lit);
+            c.Dot(P(8, 88).x, P(0, 88).y, 13, robe);
+            c.Dot(P(12, 86).x, P(0, 86).y, 8, new Color(0.02f, 0.02f, 0.03f));
+            for (int i = 0; i <= 5; i++) { var q = Vector2.Lerp(hand, tip, i / 5f); c.Glow(q.x, q.y, 24, UI.Alpha(blade, 0.42f)); }
+            c.Limb(hand - way * 9f, hand + way * 3f, 3.2f, new Color(0.6f, 0.62f, 0.68f));
+            c.Limb(hand + way * 5f, tip, 3.6f, Tint(blade, 0.25f));
+            c.Limb(hand + way * 5f, tip, 2f, Tint(blade, 0.9f));
+        }
+        Spark(c, new Vector2(0, -23), hit);
     }
 
     /// <summary>The monster closes in on a running survivor while the sun creeps up.</summary>
