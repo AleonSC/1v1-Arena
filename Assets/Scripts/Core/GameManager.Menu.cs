@@ -360,7 +360,7 @@ public partial class GameManager
         if (hot || playing) UI.Panel(new Rect(r.x - 5, r.y - 5, r.width + 10, r.height + 10), hot ? Color.white : UI.Alpha(UI.Accent, 0.55f));
         UI.Panel(r, picked ? UI.Accent : TileColor);
         UI.Text(new Rect(r.x + 6, r.yMax - LabelHeight + 5, r.width - 12, 34), title, Mathf.RoundToInt(26 * text), picked ? Color.black : Color.white, TextAnchor.MiddleCenter, true, 0);
-        UI.Text(new Rect(r.x + 6, r.yMax - LabelHeight + 37, r.width - 12, 26), tagline, Mathf.RoundToInt(18 * text), picked ? new Color(0, 0, 0, 0.7f) : UI.Muted, TextAnchor.MiddleCenter, true, 0);
+        UI.Text(new Rect(r.x + 3, r.yMax - LabelHeight + 37, r.width - 6, 26), tagline, Mathf.RoundToInt(18 * text), picked ? new Color(0, 0, 0, 0.7f) : UI.Muted, TextAnchor.MiddleCenter, true, 0);
         picture = new Rect(r.x + Pad, r.y + Pad, r.width - Pad * 2f, r.height - Pad - LabelHeight);
         return clicked;
     }
