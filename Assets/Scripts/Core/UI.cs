@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Small immediate-mode UI kit on top of IMGUI: rounded panels, outlined text, buttons, bars.
+/// Small immediate-mode UI kit on top of IMGUI: rounded panels, outlined text, slanted buttons, bars.
 /// Call UI.Begin() at the top of OnGUI; everything is then laid out on a virtual 1080-pixel-tall
 /// screen (UI.W x UI.H) and scaled to the real resolution.
 /// Every button and slider can also be reached with the keyboard or a gamepad: see MoveFocus / Submit.
@@ -14,12 +14,20 @@ public static class UI
     public static readonly Color Accent = new Color(1f, 0.78f, 0.25f);
     public static readonly Color Muted = new Color(0.72f, 0.75f, 0.82f);
     public static readonly Color Danger = new Color(1f, 0.32f, 0.27f);
+    /// <summary>A button at rest, and the lettering on one that's lit up.</summary>
+    public static readonly Color Ink = new Color(0.05f, 0.06f, 0.09f);
+    /// <summary>A button at rest on a dark card, where Ink wouldn't show.</summary>
+    public static readonly Color Raised = new Color(0.2f, 0.225f, 0.31f);
+
+    /// <summary>How far slabs, and the slash behind the menus, lean to the right for every unit up.</summary>
+    public const float Lean = 1f / 6f;
 
     public static float Scale => Screen.height / 1080f;
     public static float W => Screen.width / Scale;
     public const float H = 1080f;
 
     static Texture2D roundBig, roundSmall, circle, vignette, spatter, scope, glow, slant, triangle, fang, tick, heart, gash, splat, cartridge, cartridgeTip, cartridgeShape;
+    static Font titleFont, noteFont;
     static GUIStyle panelBig, panelSmall, cornerStyle, fieldStyle;
     static readonly Dictionary<int, GUIStyle> textStyles = new Dictionary<int, GUIStyle>();
 
@@ -41,6 +49,8 @@ public static class UI
     static void Init()
     {
         if (roundBig != null) return;
+        titleFont = Resources.Load<Font>("Fonts/DelaGothicOne-Regular");
+        noteFont = Resources.Load<Font>("Fonts/Outfit-SemiBold");
         roundBig = Rounded(64, 18);
         roundSmall = Rounded(24, 8);
         circle = Rounded(256, 128, true);
@@ -185,6 +195,16 @@ public static class UI
     public static void Glow(Rect r, Color c) => Tex(r, glow, c);
     /// <summary>The top-left half of a rect, cut from its top-right to its bottom-left corner.</summary>
     public static void Slant(Rect r, Color c) => Tex(r, slant, c);
+    /// <summary>A rect with its left and right sides leaning over, as much as they do everywhere else.</summary>
+    public static void Slab(Rect r, Color c)
+    {
+        float cut = r.height * Lean;
+        var old = GUI.color; GUI.color = c;
+        GUI.DrawTextureWithTexCoords(new Rect(r.x, r.y, cut, r.height), slant, new Rect(1f, 1f, -1f, -1f)); // the other half
+        GUI.color = old;
+        Fill(new Rect(r.x + cut, r.y, r.width - cut * 2f, r.height), c);
+        Slant(new Rect(r.xMax - cut, r.y, cut, r.height), c);
+    }
     /// <summary>Upward-pointing triangle filling a rect.</summary>
     public static void Triangle(Rect r, Color c) => Tex(r, triangle, c);
 
@@ -353,7 +373,7 @@ public static class UI
 
     public static void Text(Rect r, string text, int size, Color color, TextAnchor align = TextAnchor.MiddleCenter, bool bold = true, int outline = 2)
     {
-        var st = Style(size, align, bold);
+        var st = Style(size, align, bold ? Lettering.Bold : Lettering.Regular);
         var old = GUI.color;
         if (outline > 0)
         {
@@ -372,20 +392,40 @@ public static class UI
     public static void Text(Rect r, string text, int size) => Text(r, text, size, Color.white);
 
     /// <summary>How wide a single line of text comes out.</summary>
-    public static float Measure(string text, int size, bool bold) => Style(size, TextAnchor.UpperLeft, bold).CalcSize(new GUIContent(text)).x;
+    public static float Measure(string text, int size, bool bold) => Style(size, TextAnchor.UpperLeft, bold ? Lettering.Bold : Lettering.Regular).CalcSize(new GUIContent(text)).x;
     /// <summary>How tall text is once it's wrapped to `width`.</summary>
-    public static float TextHeight(string text, float width, int size, bool bold) => Style(size, TextAnchor.UpperLeft, bold).CalcHeight(new GUIContent(text), width);
+    public static float TextHeight(string text, float width, int size, bool bold) => Style(size, TextAnchor.UpperLeft, bold ? Lettering.Bold : Lettering.Regular).CalcHeight(new GUIContent(text), width);
 
-    static GUIStyle Style(int size, TextAnchor align, bool bold)
+    /// <summary>One line of the heavy, slanted lettering that goes on buttons.</summary>
+    public static void Title(Rect r, string text, int size, Color color, TextAnchor align = TextAnchor.MiddleCenter)
     {
-        int key = size * 64 + (int)align * 2 + (bold ? 1 : 0);
+        r.y -= size * 0.07f; // the font's capitals sit below the middle of its line
+        Line(r, text, Style(size, align, Lettering.Title), color);
+    }
+
+    /// <summary>One line of the plainer lettering that goes under it.</summary>
+    public static void Note(Rect r, string text, int size, Color color, TextAnchor align = TextAnchor.MiddleLeft) => Line(r, text, Style(size, align, Lettering.Note), color);
+
+    static void Line(Rect r, string text, GUIStyle style, Color color)
+    {
+        var old = GUI.color; GUI.color = color;
+        GUI.Label(r, text, style);
+        GUI.color = old;
+    }
+
+    enum Lettering { Regular, Bold, Title, Note }
+
+    static GUIStyle Style(int size, TextAnchor align, Lettering lettering)
+    {
+        int key = size * 64 + (int)align * 4 + (int)lettering;
         if (!textStyles.TryGetValue(key, out var st))
         {
             st = new GUIStyle(GUI.skin.label)
             {
-                fontSize = size, alignment = align, fontStyle = bold ? FontStyle.Bold : FontStyle.Normal,
-                richText = true, wordWrap = true, clipping = TextClipping.Overflow,
+                fontSize = size, alignment = align, richText = true, wordWrap = lettering < Lettering.Title, clipping = TextClipping.Overflow,
+                fontStyle = lettering == Lettering.Bold ? FontStyle.Bold : lettering == Lettering.Title ? FontStyle.Italic : FontStyle.Normal,
             };
+            if (lettering >= Lettering.Title) st.font = lettering == Lettering.Title ? titleFont : noteFont;
             st.normal.textColor = Color.white;
             textStyles[key] = st;
         }
@@ -424,14 +464,17 @@ public static class UI
             if (s == focus || ahead < -1f) continue;
             float aside = x != 0 ? Mathf.Max(s.yMin - focus.yMax, focus.yMin - s.yMax) : Mathf.Max(s.xMin - focus.xMax, focus.xMin - s.xMax);
             if (aside > Mathf.Max(ahead, 0f)) continue; // more sideways than forwards
-            float offCentre = x != 0 ? Mathf.Abs(s.center.y - focus.center.y) : Mathf.Abs(s.center.x - focus.center.x);
+            float offCentre = x != 0 ? Mathf.Abs(s.center.y - focus.center.y) : Mathf.Abs(Across(s) - Across(focus));
             float cost = ahead + Mathf.Max(0f, aside) * 4f + offCentre * 0.2f;
-            if (cost < bestCost) { bestCost = cost; best = s; }
+            if (cost < bestCost - 0.1f) { bestCost = cost; best = s; }
         }
         if (best == focus) return;
         focus = best;
         Sfx.PlayLocal(Sound.Click, 0.4f, 1.3f);
     }
+
+    /// <summary>How far to the right something is, for rows that are set in or out to follow the slant.</summary>
+    static float Across(Rect r) => r.center.x + r.center.y * Lean;
 
     /// <summary>Press the focused button. Call from Update; the button reports the click in the next OnGUI.</summary>
     public static void Submit()
@@ -493,14 +536,35 @@ public static class UI
         return clicked;
     }
 
-    public static bool Button(Rect r, string label, Color accent, bool selected = false, int size = 28)
+    /// <summary>A dark slab: white when selected, and `accent` while it's pointed at. raised: for on top of something dark.</summary>
+    public static bool Button(Rect r, string label, Color accent, bool selected = false, int size = 28, bool raised = false)
     {
-        bool clicked = Hit(r, out bool hover);
-        var bg = selected ? accent : hover ? Color.Lerp(Mid, accent, 0.45f) : Mid;
-        if (hover || selected) Panel(new Rect(r.x - 3, r.y - 3, r.width + 6, r.height + 6), new Color(accent.r, accent.g, accent.b, 0.35f));
-        Panel(r, bg);
-        Text(r, label, size, selected ? Color.black : Color.white, TextAnchor.MiddleCenter, true, selected ? 0 : 1);
+        bool clicked = Hit(r, out bool hot);
+        if (hot) r = Lift(r, 5f, accent == Danger ? Color.white : Danger);
+        Slab(r, hot ? accent : selected ? Color.white : raised ? Raised : Ink);
+        Title(r, label, Mathf.RoundToInt(size * 0.92f), hot || selected ? Ink : Color.white);
         return clicked;
+    }
+
+    static Rect lifted;
+    static float liftedSince;
+    static int liftedFrame = -10;
+
+    /// <summary>
+    /// Slides the slab that's pointed at to the right and leaves `shadow` behind, down and to the left. Returns where to draw it.
+    /// Only call it for the one that's hot.
+    /// </summary>
+    public static Rect Lift(Rect r, float by, Color shadow)
+    {
+        if (Event.current.type == EventType.Repaint)
+        {
+            if (lifted != r || Time.frameCount - liftedFrame > 1) liftedSince = Time.unscaledTime;
+            lifted = r;
+            liftedFrame = Time.frameCount;
+        }
+        by *= Mathf.SmoothStep(0f, 1f, (Time.unscaledTime - liftedSince) / 0.09f);
+        Slab(new Rect(r.x, r.y + by, r.width, r.height), shadow);
+        return new Rect(r.x + by, r.y, r.width, r.height);
     }
 
     /// <summary>
@@ -557,16 +621,16 @@ public static class UI
     {
         if (fieldStyle == null)
         {
-            fieldStyle = new GUIStyle(GUI.skin.textField) { fontSize = 28, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(18, 18, 0, 0) };
+            fieldStyle = new GUIStyle(GUI.skin.textField) { fontSize = 28, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(24, 24, 0, 0) };
             foreach (var s in new[] { fieldStyle.normal, fieldStyle.hover, fieldStyle.focused, fieldStyle.active })
             {
                 s.background = null;
                 s.textColor = Color.white;
             }
         }
-        if (Hot(r) || Typing) Panel(new Rect(r.x - 3, r.y - 3, r.width + 6, r.height + 6), Alpha(Accent, Typing ? 0.9f : 0.35f));
-        Panel(r, new Color(0.03f, 0.04f, 0.06f, 0.95f));
-        if (value.Length == 0 && !Typing) Text(new Rect(r.x + 18, r.y, r.width - 36, r.height), hint, 24, Alpha(Muted, 0.6f), TextAnchor.MiddleLeft, false, 0);
+        if (Hot(r) || Typing) Slab(new Rect(r.x - 4, r.y - 4, r.width + 8, r.height + 8), Typing ? Accent : Color.white);
+        Slab(r, Ink);
+        if (value.Length == 0 && !Typing) Text(new Rect(r.x + 24, r.y, r.width - 48, r.height), hint, 24, Alpha(Muted, 0.6f), TextAnchor.MiddleLeft, false, 0);
         GUI.SetNextControlName(FieldName);
         value = GUI.TextField(r, value, maxLength, fieldStyle);
         if (Submitted(r)) GUI.FocusControl(FieldName);
@@ -590,5 +654,5 @@ public static class UI
     public static Color Alpha(Color c, float a) { c.a = a; return c; }
     public static float Pulse(float speed = 4f) => 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * speed);
 
-    static string StripTags(string s) => System.Text.RegularExpressions.Regex.Replace(s, "<.*?>", "");
+    public static string StripTags(string s) => System.Text.RegularExpressions.Regex.Replace(s, "<.*?>", "");
 }
