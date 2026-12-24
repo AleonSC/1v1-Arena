@@ -81,7 +81,7 @@ namespace Robbery
         static float Clamp01(float v) => v < 0 ? 0 : v > 1 ? 1 : v;
 
         /// <summary>One sound of so many seconds: t in, a sample out. Made as loud as asked.</summary>
-        static Samples One(float seconds, float loud, Func<float, float> at)
+        public static Samples One(float seconds, float loud, Func<float, float> at)
         {
             var o = new float[(int)(Rate * seconds)];
             float peak = 1e-4f;
@@ -92,7 +92,7 @@ namespace Robbery
         }
 
         /// <summary>The same, but its end runs into its start.</summary>
-        static Samples Round(float seconds, float loud, Func<float, float> at)
+        public static Samples Round(float seconds, float loud, Func<float, float> at)
         {
             int n = (int)(Rate * seconds), fade = Rate / 4;
             var raw = new float[n + fade];

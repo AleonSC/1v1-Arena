@@ -1,0 +1,13 @@
+{
+    "name": "Hockey.Tests",
+    "rootNamespace": "Hockey.Tests",
+    "references": ["Hockey.Sim"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "HOCKEY_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.test-framework", "expression": "1.0.0", "define": "HOCKEY_TESTS" }
+    ]
+}
