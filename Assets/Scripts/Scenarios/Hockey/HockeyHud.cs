@@ -100,17 +100,17 @@ namespace Hockey
         void Held(Runner run, int p)
         {
             ref var m = ref run.Rink.Mallet[p];
-            float x = viewer < 0 && p == 1 ? UI.W - 40f - 400f : 40f, y = UI.H - 60f - 104f;
+            float x = viewer < 0 && p == 1 ? UI.W - 40f - 430f : 40f, y = UI.H - 60f - 104f;
             if (m.Hold != Power.None)
             {
                 var c = HockeyLook.Of(m.Hold);
                 float up = got[p] * got[p];
-                UI.Glow(new Rect(x - 60f, y - 60f, 520f, 224f), UI.Alpha(c, 0.18f + 0.1f * UI.Pulse(7f) + 0.5f * up));
-                UI.Panel(new Rect(x, y, 400f, 104f), Ink);
+                UI.Glow(new Rect(x - 60f, y - 60f, 550f, 224f), UI.Alpha(c, 0.18f + 0.1f * UI.Pulse(7f) + 0.5f * up));
+                UI.Panel(new Rect(x, y, 430f, 104f), Ink);
                 UI.Panel(new Rect(x, y, 12f, 104f), c);
-                UI.Text(new Rect(x + 30f, y + 10f, 250f, 48f), Rules.Name(m.Hold), 34, c, TextAnchor.MiddleLeft, true, 2);
-                UI.Text(new Rect(x + 30f, y + 56f, 260f, 34f), Does(m.Hold), 21, White, TextAnchor.MiddleLeft, false, 1);
-                var key = new Rect(x + 292f, y + 30f, 92f, 44f);
+                UI.Text(new Rect(x + 30f, y + 10f, 280f, 48f), Rules.Name(m.Hold), 34, c, TextAnchor.MiddleLeft, true, 2);
+                UI.Text(new Rect(x + 30f, y + 56f, 290f, 34f), Does(m.Hold), 21, White, TextAnchor.MiddleLeft, false, 1);
+                var key = new Rect(x + 322f, y + 30f, 92f, 44f);
                 UI.Panel(new Rect(key.x, key.y + 4f, key.width, key.height), new Color(0f, 0f, 0f, 0.6f));
                 UI.Panel(key, Color.Lerp(new Color(0.86f, 0.88f, 0.94f), White, UI.Pulse(7f)));
                 UI.Text(key, Key(p), 22, new Color(0.06f, 0.06f, 0.1f), TextAnchor.MiddleCenter, true, 0);
