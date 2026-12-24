@@ -135,8 +135,9 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 8. Menu tile: add a tagline and a small animated picture in `GameArt.cs`. Without it the tile shows a plain red-vs-blue picture.
 
 Online works automatically: the host mirrors every primitive mesh (lit, or unlit via `Make.Glow`), sprite
-(`Make.Square/Circle/Triangle`), voxel world (`VoxelView`), camera, and directional/point/spot light under the scenario, plus fog/ambient and
-sounds played through `Sfx.Play`. If you add custom models/sprites, extend `Core/Net/Mirror.cs` to recognise them.
+(`Make.Square/Circle/Triangle`), sculpted model (`Model`), voxel world (`VoxelView`), camera, and directional/point/spot light under the scenario, plus fog/ambient and
+sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` and build it with `ModelBuilder`. For anything else custom, extend
+`Core/Net/Mirror.cs` to recognise it. Both online players need the same version of the game.
 
 Two games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`
 sends where everything is, and overrides `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons.
@@ -157,8 +158,11 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Core/Sculpt.cs` — builds meshes from tubes, spikes, blobs and plates, for shapes the primitives can't do
 - `Core/Fx.cs` — pooled particles, explosions, tracers, shockwaves, camera shake, hit-stop (built from primitives, so they replicate online)
 - `Core/Sfx.cs` — procedurally synthesized sound effects (no audio files)
+- `Core/ModelBuilder.cs` + `Core/Model.cs` — detailed models built from code (one shared mesh per shape, sent online as just its number)
+- `Resources/Grit.shader`, `Haze.shader`, `CitySky.shader` — their weathered surfaces, soft smoke/light/fire, and Zombie Survival's sky
 - `Core/Voxels.cs` — block grid (raycast, collision, who painted what) and its mesh
 - `Core/UI.cs` — rounded panels, outlined text, buttons and bars for the HUD/menus, plus keyboard/gamepad focus
+- `Scenarios/Zombies/` — Zombie Survival's street, zombies, survivors and effects (rules and players are in `ZombieSurvival.cs`)
 - `Scenarios/Board/` — shared by the board games: `BoardRules.cs` (rules, no Unity code), `BoardBot.cs` (bot), `SpeedBoard.cs` (board, input, HUD)
 - `Scenarios/Spray/` — Spray Rush: `SprayMap.cs` (random rooftops), `SprayRunner.cs` (parkour movement), `SprayPlayer.cs` (view, spray can), `SprayNav.cs` + `SprayBot.cs` (bot)
 - `Scenarios/Duel/` — shared by Sniper Showdown and Archery Duel: `WalkGraph.cs` (where bots can walk), `WalkingDecoy.cs` (the wandering decoys)

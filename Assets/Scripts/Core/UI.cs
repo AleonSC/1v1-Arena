@@ -19,7 +19,7 @@ public static class UI
     public static float W => Screen.width / Scale;
     public const float H = 1080f;
 
-    static Texture2D roundBig, roundSmall, circle, vignette, scope, glow, slant, triangle, fang, heart, gash, splat;
+    static Texture2D roundBig, roundSmall, circle, vignette, spatter, scope, glow, slant, triangle, fang, heart, gash, splat;
     static GUIStyle panelBig, panelSmall, cornerStyle, fieldStyle;
     static readonly Dictionary<int, GUIStyle> textStyles = new Dictionary<int, GUIStyle>();
 
@@ -45,6 +45,7 @@ public static class UI
         roundSmall = Rounded(24, 8);
         circle = Rounded(256, 128, true);
         vignette = Vignette(128);
+        spatter = Spatter(256);
         scope = ScopeMask(512);
         glow = Mask(128, 128, (x, y) => Mathf.SmoothStep(1f, 0f, new Vector2(x - 0.5f, y - 0.5f).magnitude * 2f));
         slant = Mask(256, 512, (x, y) => (y - x) * 256f * 0.9f + 0.5f); // GUI y runs down, texture y up
@@ -133,6 +134,22 @@ public static class UI
         return t;
     }
 
+    /// <summary>Drops and smears, crowding together towards the edges.</summary>
+    static Texture2D Spatter(int size)
+    {
+        var t = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float u = x / (size - 1f), v = y / (size - 1f), d = new Vector2(u - 0.5f, v - 0.5f).magnitude * 2f;
+                float blots = Mathf.PerlinNoise(u * 7f + 3f, v * 7f + 9f) * 0.5f + Mathf.PerlinNoise(u * 19f, v * 19f + 40f) * 0.32f + Mathf.PerlinNoise(u * 47f + 70f, v * 47f) * 0.18f;
+                float wet = blots + (d - 1.08f) * 0.75f;
+                t.SetPixel(x, y, new Color(1, 1, 1, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.5f, 0.58f, wet)) * Mathf.Lerp(0.65f, 1f, Mathf.InverseLerp(0.55f, 0.85f, wet))));
+            }
+        t.Apply();
+        return t;
+    }
+
     /// <summary>Opaque with a soft-edged round hole in the middle.</summary>
     static Texture2D ScopeMask(int size)
     {
@@ -161,6 +178,8 @@ public static class UI
     public static void Circle(Rect r, Color c) => Tex(r, circle, c);
     public static void Circle(Vector2 centre, float radius, Color c) => Circle(new Rect(centre.x - radius, centre.y - radius, radius * 2, radius * 2), c);
     public static void Vignette(Rect r, Color c) => Tex(r, vignette, c);
+    /// <summary>Blood on the lens, thickest at the edges.</summary>
+    public static void Spatter(Rect r, Color c) => Tex(r, spatter, c);
     /// <summary>Soft round light, brightest in the middle.</summary>
     public static void Glow(Vector2 centre, float radius, Color c) => Tex(new Rect(centre.x - radius, centre.y - radius, radius * 2, radius * 2), glow, c);
     /// <summary>The top-left half of a rect, cut from its top-right to its bottom-left corner.</summary>

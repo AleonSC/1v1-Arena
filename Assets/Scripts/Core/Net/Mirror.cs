@@ -8,13 +8,13 @@ using UnityEngine;
 /// them as plain visuals and smooths their movement. Because of this, scenarios need NO
 /// networking code — anything built with Make.* (or Unity primitives) shows up on the client.
 ///
-/// Limits: meshes must be Unity primitives (Cube/Sphere/Capsule/Cylinder/Plane/Quad), NightModels or a VoxelView,
-/// materials must be one of Looks.Kind, and sprites must be Make.Square / Make.Circle / Make.Triangle. Add new kinds
+/// Limits: meshes must be Unity primitives (Cube/Sphere/Capsule/Cylinder/Plane/Quad), NightModels, a Model or a VoxelView,
+/// materials must be one of Looks.Kind (a Model brings its own), and sprites must be Make.Square / Make.Circle / Make.Triangle. Add new kinds
 /// here if you bring in custom models or sprites. NightScenery is sent as its seed and grown again by the joiner.
 /// </summary>
 public class Mirror
 {
-    enum Kind : byte { Cube, Sphere, Capsule, Cylinder, Plane, Quad, Model, Sprite = 10, Cam = 20, Sun = 21, Lamp = 22, Spot = 23, Voxels = 30, Scenery = 31 }
+    enum Kind : byte { Cube, Sphere, Capsule, Cylinder, Plane, Quad, Model, Sprite = 10, Cam = 20, Sun = 21, Lamp = 22, Spot = 23, Voxels = 30, Scenery = 31, Sculpted = 32 }
 
     // ------------------------------------------------------------- host side
 
@@ -67,6 +67,7 @@ public class Mirror
         if (ids.Count == 0) return;
         if (go.TryGetComponent<MeshFilter>(out var mf)) ids.Remove(mf);
         if (go.TryGetComponent<SpriteRenderer>(out var sr)) ids.Remove(sr);
+        if (go.TryGetComponent<Model>(out var model)) ids.Remove(model);
     }
 
     static bool WriteEntity(BinaryWriter w, Component c)
@@ -79,8 +80,14 @@ public class Mirror
         var light = c as Light;
         var voxels = c as VoxelView;
         var scenery = c as NightScenery;
+        var sculpted = c as Model;
         byte model = 0;
-        if (mf != null)
+        if (sculpted != null)
+        {
+            if (!sculpted.Renderer.enabled || sculpted.gameObject.layer == Make.PrivateLayer(0)) return false;
+            kind = Kind.Sculpted; color = sculpted.Tint;
+        }
+        else if (mf != null)
         {
             var mr = mf.GetComponent<MeshRenderer>();
             if (mr == null || !mr.enabled || mf.sharedMesh == null) return false;
@@ -182,6 +189,7 @@ public class Mirror
         }
         else if (kind == Kind.Voxels) voxels.Write(w);
         else if (kind == Kind.Scenery) w.Write(scenery.Seed);
+        else if (kind == Kind.Sculpted) sculpted.Write(w);
         else
         {
             var l = (Light)c;
@@ -189,6 +197,7 @@ public class Mirror
             w.Write(l.range);
             w.Write(l.spotAngle);
             w.Write(l.shadows != LightShadows.None);
+            w.Write((l.cullingMask & 1 << Make.HeldLayer) != 0);
         }
         return true;
     }
@@ -213,6 +222,7 @@ public class Mirror
         public PostFx fx;
         public Light light;
         public VoxelView voxels;
+        public Model sculpted;
         public Color32 color;
         public byte model;
         public Looks.Kind look;
@@ -355,6 +365,11 @@ public class Mirror
                 }
             }
             else if (kind == Kind.Voxels) e.voxels.Read(r);
+            else if (kind == Kind.Sculpted)
+            {
+                e.go.layer = attachedTo != 0 ? Make.HeldLayer : 0;
+                e.sculpted.Read(r, color);
+            }
             else if (kind == Kind.Scenery)
             {
                 int seed = r.ReadInt32();
@@ -366,6 +381,7 @@ public class Mirror
                 e.light.range = r.ReadSingle();
                 e.light.spotAngle = r.ReadSingle();
                 e.light.shadows = r.ReadBoolean() ? LightShadows.Soft : LightShadows.None;
+                e.light.cullingMask = r.ReadBoolean() ? ~0 : ~(1 << Make.HeldLayer);
             }
         }
 
@@ -427,6 +443,10 @@ public class Mirror
                 e.go = new GameObject("Voxels");
                 e.voxels = e.go.AddComponent<VoxelView>();
                 break;
+            case Kind.Sculpted:
+                e.go = new GameObject("Model");
+                e.sculpted = e.go.AddComponent<Model>();
+                break;
             case Kind.Scenery:
                 e.go = new GameObject("Scenery");
                 break;
@@ -442,7 +462,6 @@ public class Mirror
                 e.go = new GameObject("Light");
                 e.light = e.go.AddComponent<Light>();
                 e.light.type = kind == Kind.Sun ? LightType.Directional : kind == Kind.Spot ? LightType.Spot : LightType.Point;
-                if (kind == Kind.Spot) e.light.cullingMask = ~(1 << Make.HeldLayer);
                 break;
             default:
                 e.go = GameObject.CreatePrimitive((PrimitiveType)System.Enum.Parse(typeof(PrimitiveType), kind.ToString()));
