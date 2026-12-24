@@ -17,8 +17,10 @@ namespace Saber
         const float Floor = 4.6f;
 
         struct Spark { public Vector3 At, Way; public Color Color; public float Age, Life, Size; }
-        /// <summary>Things that spread and fade: 0 flare, 1 ring on the floor, 2 push.</summary>
+        /// <summary>Things that spread and fade: 0 flare, 1 ring on the floor, 2 push, 3 pull.</summary>
         struct Wave { public int Kind; public Vector3 At, Way; public Color Color; public float Age, Life, Size, Light; }
+        /// <summary>Where someone hit the floor hard: it cracks, and glows for a while.</summary>
+        struct Crack { public Vector3 At; public float Age, Turn; }
         struct Scar { public Transform On; public Vector3 A, B; public float Age; }
 
         readonly Transform root;
@@ -28,10 +30,11 @@ namespace Saber
         readonly Spark[] sparks = new Spark[360];
         readonly Wave[] waves = new Wave[24];
         readonly Scar[] scars = new Scar[2];
-        readonly float[] fence = new float[2];
-        int nextSpark, nextWave;
+        readonly Crack[] cracks = new Crack[3];
+        readonly float[] fence = new float[2], palm = new float[2];
+        int nextSpark, nextWave, nextCrack;
         Vector3 flash;
-        float flashLight, near, turned, zoom, roll;
+        float flashLight, near, turned, zoom, roll, loft;
         Vector2 middle;
         bool placed;
 
@@ -71,7 +74,8 @@ namespace Saber
             foreach (var d in D) d.Fresh = true;
             for (int i = 0; i < sparks.Length; i++) sparks[i].Life = 0f;
             for (int i = 0; i < waves.Length; i++) waves[i].Life = 0f;
-            for (int i = 0; i < 2; i++) { scars[i].Age = 99f; fence[i] = 0f; }
+            for (int i = 0; i < 2; i++) { scars[i].Age = 99f; fence[i] = palm[i] = 0f; }
+            for (int i = 0; i < cracks.Length; i++) cracks[i].Age = 99f;
             flashLight = 0f; placed = false; Called = 99f;
         }
 
@@ -142,7 +146,7 @@ namespace Saber
                     break;
                 case Ev.Block: case Ev.HeavyBlock: case Ev.Parry: case Ev.Break: case Ev.Clash: case Ev.Lock:
                     bool parry = e.Kind == Ev.Parry, big = e.Kind != Ev.Block;
-                    if (parry && sim.P[1 - e.Who].St == St.Push) { Wave_(0, who.Eyes, default, Force, 0.3f, 1.2f, 0.8f); Play(Sound.ForcePush, 0.6f, 1.4f); Say(); break; } // held off a push
+                    if (parry && sim.P[1 - e.Who].Forcing) { Wave_(0, who.Eyes, default, Force, 0.3f, 1.2f, 0.8f); Play(Sound.ForcePush, 0.6f, 1.4f); Say(); break; } // held off the Force
                     var x = Meeting();
                     if (e.Kind == Ev.Clash || e.Kind == Ev.Lock) x = Vector3.Lerp(x, (D[0].Torso.position + D[1].Torso.position) * 0.5f + Vector3.up * 0.5f, 0.5f);
                     D[0].Cross(x); D[1].Cross(x);
@@ -161,6 +165,34 @@ namespace Saber
                     Play(Sound.ForcePush, 0.9f);
                     for (int i = 0; i < 3; i++) Wave_(2, Flat(f.Pos) + Vector3.up * 1.32f + way * 0.35f, way, Force, 0.38f + i * 0.09f, 5.2f, 0.75f - i * 0.17f);
                     Fx.Shake(cam, 0.25f);
+                    break;
+                case Ev.Pull:
+                    var from = Flat(f.Face);
+                    Play(Sound.ForcePull, 0.9f);
+                    for (int i = 0; i < 3; i++) Wave_(3, Flat(f.Pos) + Vector3.up * 1.32f + from * 0.35f, from, Force, 0.26f + i * 0.08f, Mathf.Min(5.2f, sim.Gap + 0.4f), 0.75f - i * 0.17f);
+                    Fx.Shake(cam, 0.2f);
+                    break;
+                case Ev.Lift: // out of the floor under the other one
+                    Play(Sound.ForcePull, 0.95f, 1.2f);
+                    var under = Flat(sim.P[1 - e.Who].Pos);
+                    for (int i = 0; i < 3; i++) Wave_(2, under + Vector3.down * 0.3f, Vector3.up, Force, 0.42f + i * 0.1f, 3.6f, 0.75f - i * 0.17f);
+                    Fx.Shake(cam, 0.2f);
+                    break;
+                case Ev.Slam: // down from above
+                    Play(Sound.ForcePush, 1f, 0.8f);
+                    var over = Flat(sim.P[1 - e.Who].Pos) + Vector3.up * 4.2f;
+                    for (int i = 0; i < 3; i++) Wave_(2, over, Vector3.down, Force, 0.2f + i * 0.06f, 4f, 0.8f - i * 0.17f);
+                    Fx.Shake(cam, 0.2f);
+                    break;
+                case Ev.Crash:
+                    var spot = Flat(f.Pos - f.Face * 0.45f);
+                    Play(Sound.Stomp, 1f, 0.7f); Play(Sound.Bump, 0.8f, 0.6f);
+                    cracks[nextCrack++ % cracks.Length] = new Crack { At = spot, Turn = Random.value * 360f };
+                    Spray(spot + Vector3.up * 0.05f, Vector3.up * 2.4f, 40, 3.4f, 0.7f, Color.Lerp(Force, Color.white, 0.3f));
+                    Flash(spot + Vector3.up * 0.3f, 0.7f);
+                    Wave_(1, spot, default, Force, 0.5f, 2.6f, 0.7f); Wave_(1, spot, default, Force, 0.35f, 1.5f, 0.6f);
+                    Fx.Shake(cam, 0.6f);
+                    zoom = Mathf.Max(zoom, 0.5f);
                     break;
                 case Ev.Pushed: Wave_(0, who.Eyes + Vector3.down * 0.3f, default, Force, 0.22f, 1.1f, 0.6f); Wave_(1, Flat(f.Pos), default, Force, 0.5f, 1.8f, 0.4f); Fx.Shake(cam, 0.4f); break;
                 case Ev.Wall:
@@ -256,11 +288,29 @@ namespace Saber
                     glow.Spark(t.TransformPoint(scars[i].A), t.TransformPoint(scars[i].B), 0.007f, Color.Lerp(new Color(1f, 0.2f, 0.05f), Hot, heat), heat * 1.6f);
                 }
                 glow.Fence(sim.P[i].Pos, Sim.Ring + 0.17f, 1.5f, 0.34f, Fence, fence[i]);
+                // The Force gathers in the open hand.
+                var f = sim.P[i];
+                palm[i] = Mathf.MoveTowards(palm[i], f.St == St.Reach || f.Forcing && f.F < Sim.PushAt ? 1f : 0f, dt * 7f);
+                if (palm[i] > 0.01f)
+                {
+                    float beat = 1f + 0.12f * Mathf.Sin(Time.time * 23f + i);
+                    glow.Ball(d.PalmAt, 0.3f * beat, Force, 0.55f * palm[i]);
+                    glow.Ball(d.PalmAt, 0.12f * beat, Color.white, 0.9f * palm[i]);
+                }
                 hums[i].pitch = Mathf.Lerp(hums[i].pitch, (i == 0 ? 0.92f : 1.06f) * (1f + Mathf.Min(d.Speed, 24f) * 0.022f), 1f - Mathf.Exp(-dt * 24f));
                 hums[i].volume = Time.timeScale > 0f ? d.Power * Sfx.Volume * (0.1f + Mathf.Min(d.Speed, 20f) * 0.012f) : 0f; // quiet while paused
                 if (d.Power > 0.01f != hums[i].isPlaying) { if (d.Power > 0.01f) hums[i].Play(); else hums[i].Stop(); }
             }
-            BladeLight.Send(flash, new Vector3(1.5f, 1.1f, 0.7f) * flashLight, cam.transform.forward);
+            var lit = flash;
+            var light = new Vector3(1.5f, 1.1f, 0.7f) * flashLight;
+            foreach (var f in sim.P) // the Force lights up whoever it has thrown into the air, from below
+            {
+                float held = f.St == St.Lofted ? 0.75f * Mathf.Clamp01(f.High / 0.8f) : 0f;
+                if (held <= flashLight) continue;
+                lit = Flat(f.Pos) + Vector3.up * (f.High + 0.15f) - cam.transform.forward * 0.7f;
+                light = new Vector3(Force.r, Force.g, Force.b) * held;
+            }
+            BladeLight.Send(lit, light, cam.transform.forward);
 
             foreach (var s in sparks)
             {
@@ -268,12 +318,30 @@ namespace Saber
                 float left = 1f - s.Age / s.Life;
                 glow.Spark(s.At, s.At - s.Way * 0.022f, s.Size, s.Color, 1.7f * left);
             }
+            for (int i = 0; i < cracks.Length; i++)
+            {
+                float heat = Mathf.Exp(-cracks[i].Age * 2.4f);
+                cracks[i].Age += dt;
+                if (heat < 0.02f) continue;
+                for (int k = 0; k < 9; k++) // jagged lines from the middle outwards
+                {
+                    var a = cracks[i].At + Vector3.up * 0.016f;
+                    for (int n = 0; n < 4; n++)
+                    {
+                        float turn = cracks[i].Turn + k * 40f + 26f * Mathf.Sin(k * 7.3f + n * 2.9f), step = 0.13f + 0.1f * Mathf.Abs(Mathf.Sin(k * 3.1f + n * 5.7f));
+                        var b = a + Quaternion.Euler(0f, turn, 0f) * Vector3.forward * step;
+                        glow.Spark(a, b, 0.011f * (1f - n * 0.2f), Color.Lerp(Force, Color.white, heat * 0.6f), 1.5f * heat * (1f - n * 0.2f));
+                        a = b;
+                    }
+                }
+            }
             foreach (var w in waves)
             {
                 if (w.Life <= 0f) continue;
                 float t = w.Age / w.Life, left = 1f - t, grown = 1f - left * left;
                 if (w.Kind == 0) glow.Ball(w.At, w.Size * (0.45f + 0.55f * grown), w.Color, w.Light * left * left * 1.6f);
                 else if (w.Kind == 1) glow.FloorRing(w.At, w.Size * grown, w.Color, w.Light * left);
+                else if (w.Kind == 3) for (int k = 0; k < 3; k++) glow.Bow(w.At, w.Way, w.Size * (1f - t * t) + 0.3f + k * 0.17f, 34f - k * 4f, 0.16f, w.Color, w.Light * (1f - k * 0.3f) * Mathf.Clamp01(t * 7f) * Mathf.Clamp01(left * 3f)); // the same, closing in
                 else for (int k = 0; k < 3; k++) glow.Bow(w.At, w.Way, w.Size * t + 0.25f - k * 0.17f, 34f - k * 4f, 0.16f, w.Color, w.Light * left * (1f - k * 0.3f) * Mathf.Clamp01(w.Size * t + 0.1f - k * 0.17f));
             }
             glow.End();
@@ -289,22 +357,24 @@ namespace Saber
             foreach (var f in sim.P) if (f.St == St.Tripped && f.F < 40) { lying = 0.6f; mid -= f.Face * 0.3f; }
             float wide = Mathf.Max(sim.Gap, 1.5f) + 2.1f + lying, tan = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
             float far = Mathf.Max(3.9f, wide / (2f * tan * Mathf.Min(cam.aspect, 2f)));
-            float swing = 0f;
+            float high = Mathf.Max(sim.P[0].High, sim.P[1].High), swing = 0f; // back and up to follow whoever is in the air
+            far += high * 0.75f;
             if (sim.Locked) { far = 3.1f; swing = 16f * Mathf.Sin(Mathf.Min(1f, sim.LockT / 60f) * Mathf.PI * 0.5f); }
             else if (sim.Over) { far = 3.9f; mid += (sim.P[sim.Winner].Pos - sim.P[1 - sim.Winner].Pos) * 0.1f; swing = -14f; }
             float angle = Mathf.Atan2(sim.Axis.y, sim.Axis.x) * Mathf.Rad2Deg;
-            if (!placed) { middle = mid; near = far; turned = angle; roll = swing; zoom = 0f; placed = true; }
+            if (!placed) { middle = mid; near = far; turned = angle; roll = swing; zoom = loft = 0f; placed = true; }
             float soft = 1f - Mathf.Exp(-dt * 7f);
             middle = Vector2.Lerp(middle, mid, soft);
             near = Mathf.Lerp(near, far, 1f - Mathf.Exp(-dt * (far > near ? 6f : sim.Locked ? 6f : 2.4f)));
             turned = Mathf.LerpAngle(turned, angle, soft);
             roll = Mathf.Lerp(roll, swing, 1f - Mathf.Exp(-dt * 2.2f));
             zoom *= Mathf.Exp(-dt * 4.5f);
+            loft = Mathf.Lerp(loft, high, soft);
 
             var turn = Quaternion.Euler(0f, -turned + roll, 0f);
             float back = near * (1f - 0.1f * zoom);
-            var at = Flat(middle) + turn * new Vector3(0f, 1.5f + back * 0.12f, -back);
-            cam.transform.SetPositionAndRotation(at, Quaternion.LookRotation(Flat(middle) + Vector3.up * (1.1f + 0.02f * back) - at));
+            var at = Flat(middle) + turn * new Vector3(0f, 1.5f + back * 0.12f + loft * 0.2f, -back);
+            cam.transform.SetPositionAndRotation(at, Quaternion.LookRotation(Flat(middle) + Vector3.up * (1.1f + 0.02f * back + loft * 0.5f) - at));
         }
     }
 }

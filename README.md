@@ -130,14 +130,15 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 
 **Saber Duel (3D, one shared screen):** Player 1 is red, Player 2 is blue.
 
-| | Move | Slash | Heavy | Low sweep | Force push | Guard (hold) | Dodge |
+| | Move | Slash | Heavy | Low sweep | The Force (hold) | Guard (hold) | Dodge |
 |---|---|---|---|---|---|---|---|
 | Player 1 | W A S D | F | G | T | H | Q | Left Shift or Space |
 | Player 2 | Arrows | `,` | `.` | `;` | `/` | Right Ctrl | Right Shift |
-| Gamepad | Stick or d-pad | X | Y | A | B | Left trigger | Right trigger |
+| Gamepad | Stick or d-pad | X | Y | A | Right trigger | Left trigger | B |
 
 - Tap slash up to three times for a string of cuts. From further off, slash lunges and heavy leaps.
 - The low sweep cuts the legs from under your rival, even behind a guard. Dodge it, leap over it or parry it. It also works after two slashes.
+- Hold the Force button, then press a direction. Toward your rival pushes them away, away from them pulls them in for a slash, up throws them into the air (catch them with a heavy as they fall) and down slams them into the floor. It costs half the purple bar, wears down a guard, and takes a leap out of the air.
 - Raise your guard just before a blow lands to parry it. Heavies wear a guard down until it breaks.
 - When two heavies meet, or two cuts clash twice in a row, the blades lock: hammer slash to win.
 
