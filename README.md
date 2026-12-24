@@ -48,10 +48,11 @@ Headshots do triple damage, glowing barrels explode, some zombies drop medkits.
 Local 2-player: P1 uses mouse + keyboard; P2 uses a gamepad, or Arrows move, I J K L look, Enter shoot, Right Shift jump, U (or numpad .) reload. Gamepad reload: X.
 Vs bot / online, each human gets a full-screen view and the mouse.
 
-**Sniper Showdown (first-person):** same keys as Zombie Survival, plus Right-click (or E) scope and C (or Left Ctrl) crouch.
-P2: O (or numpad +) scope, H (or numpad 1) crouch. Gamepad: LT scope, B crouch.
+**Sniper Showdown (first-person):** same keys as Zombie Survival, plus Right-click (or E) scope, C (or Left Ctrl) crouch, and R to pull the window shade in front of you down or up.
+P2: O (or numpad +) scope, H (or numpad 1) crouch, U (or numpad .) window shade. Gamepad: LT scope, B crouch, X window shade.
+A lowered shade hides you, but bullets go through it, and one that does sends it back up.
 You each get 10 bullets. A head shot kills, crouching steadies the scope, and your scope glints when it points at your rival.
-In the elevator, jump rides up and crouch rides down. Robots are decoys. For the last 40 seconds both positions are marked.
+In the elevator, jump rides up and crouch rides down. Robots are decoys. For the last 40 seconds both positions are marked and the shades stay up.
 
 **Spray Rush (first-person):** same move, look and jump keys as Zombie Survival. Click (or hold) sprays the outlined block your colour. Gold outline = your rival's, spray it to steal it.
 - Jump at a ledge to climb it. Hold jump to go higher.
@@ -168,7 +169,7 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Core/ModelBuilder.cs` + `Core/Model.cs` — detailed models built from code (one shared mesh per shape, sent online as just its number)
 - `Resources/Grit.shader`, `Haze.shader`, `CitySky.shader` — their weathered surfaces, soft smoke/light/fire, and Zombie Survival's sky
 - `Core/Art/` + `Resources/Arena*.shader` — the look of both duels: `Sculptor.cs` builds meshes, `Skins.cs` paints their materials, `ArtModel.cs` shows one (sent online as a number),
-  `Backdrop.cs` sets sun, sky and haze, and `SniperArt.cs`, `ArcheryArt.cs`, `FigureArt.cs` and `EffectArt.cs` hold the models. They're only looks: colliders are in the scenarios (`Make.Solid`), so keep the two in step
+  `Backdrop.cs` sets sun, sky and haze, and `SniperArt.cs`, `ArcheryArt.cs`, `FigureArt*.cs` (people, dressed on the body shapes of `Form.cs`) and `EffectArt.cs` hold the models. They're only looks: colliders are in the scenarios (`Make.Solid`), so keep the two in step
 - `Core/Voxels.cs` — block grid (raycast, collision, who painted what) and its mesh
 - `Core/UI.cs` — rounded panels, outlined text, buttons and bars for the HUD/menus, plus keyboard/gamepad focus
 - `Scenarios/Zombies/` — Zombie Survival's street, zombies, survivors and effects (rules and players are in `ZombieSurvival.cs`)
