@@ -30,6 +30,7 @@ public partial class GameManager : MonoBehaviour
         typeof(ApexRush),
         typeof(SquareUp),
         typeof(UntilSunrise),
+        typeof(Heist),
     };
 
     /// <summary>What this match is played to. The joiner gets it from the host.</summary>

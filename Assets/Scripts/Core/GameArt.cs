@@ -41,6 +41,7 @@ public static class GameArt
         { typeof(ApexRush), new Entry { Tagline = "Neon, rockets, no manners", Scene = new Exhibit(Scenes.Race), Draw = Racers, Start = 0.4f } },
         { typeof(SquareUp), new Entry { Tagline = "One round to a knockout", Scene = new Exhibit(Scenes.Fight), Draw = Fighters, Start = 0.08f } },
         { typeof(UntilSunrise), new Entry { Tagline = "Hide from the monster", Scene = new Exhibit(Scenes.Night), Draw = Night, Start = 1.2f } },
+        { typeof(Heist), new Entry { Tagline = "Rob the museum, or guard it", Scene = new Exhibit(Scenes.Museum), Draw = Robbery, Start = 0.6f } },
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -406,6 +407,28 @@ public static class GameArt
         c.Glow(from, 15f, new Color(1f, 0.97f, 0.85f, 0.9f));
         for (int i = 0; i < 4; i++) // ground mist
             c.Glow(Mathf.Repeat(i * 110f + t * (7f + 3f * i), 440f) - 220f, 128f, 95f, new Color(0.55f, 0.45f, 0.65f, 0.2f));
+    }
+
+    /// <summary>The thief tiptoes; the guard's torch finds them; the lasers flicker and the alarm goes round.</summary>
+    static void Robbery(Canvas c, float t)
+    {
+        c.Layer(0, new Shift(2f * Sin(t * 0.5f), 0f, 1.03f));
+        for (int i = -1; i <= 1; i += 2) c.Glow(i * c.Reach.x, -c.Reach.y, 210f, new Color(1f, 0.08f, 0.06f, 0.6f * Mathf.Max(0f, i * Sin(t * 4.2f))));
+        var guard = new Shift(2.5f * Sin(t * 5f), -1.5f * Mathf.Abs(Sin(t * 5f)), 1f, -60f, 120f);
+        float step = Mathf.Abs(Sin(t * 2.4f));
+        var thief = new Shift(3f * Sin(t * 1.2f), -5f * step, 1f);
+        c.Layer(1, guard);
+        c.Layer(2, thief);
+        // The torch: a row of ever wider glows, from the guard to the thief.
+        Vector2 from = c.Mark(0, guard), to = c.Mark(1, thief) + new Vector2(-4f, -34f + 16f * Sin(t * 1.7f));
+        for (int i = 0; i < 9; i++)
+        {
+            float k = (i + 0.5f) / 9f;
+            c.Glow(Vector2.Lerp(from, to, k), 12f + 50f * k, new Color(1f, 0.93f, 0.7f, 0.36f * (1f - 0.6f * k)));
+        }
+        c.Spark(from, 20f, new Color(1f, 0.97f, 0.85f, 0.95f));
+        c.Spark(c.Mark(1, thief) + new Vector2(18f, -10f), 17f * Mathf.Max(0f, Sin(t * 3.1f)), Color.white);
+        c.Layer(3, new Shift(0f, 0f), 0.85f + 0.15f * Sin(t * 31f));
     }
 
     /// <summary>For games without a picture of their own.</summary>
