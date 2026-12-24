@@ -26,8 +26,8 @@ namespace Racing
         readonly Transform[] flames = new Transform[2];
         readonly TrailRenderer[] trails = new TrailRenderer[2];
         readonly TrailRenderer[] marks = new TrailRenderer[4];
-        readonly GameObject tails, beams, bubble;
-        readonly Material paint, flameLight, shieldLight;
+        readonly GameObject tails, beams, bubble, embers;
+        readonly Material paint, flameLight, shieldLight, emberLight;
         readonly Look.Style style;
         float spin, dip, wasLift, wasAlong, hit, popped, wasShield;
 
@@ -63,6 +63,17 @@ namespace Racing
             Look.Spawn("Headlight glare", meshes.HeadGlare, body, look.Glow(Shine.Flare, new Color(1.6f, 1.6f, 1.7f)), false);
             tails = Look.Spawn("Tail glare", meshes.TailGlare, body, look.Glow(Shine.Flare, new Color(2f, 2f, 2f)), false).gameObject;
             beams = Look.Spawn("Headlight beams", meshes.Beams, body, look.Glow(Shine.Beam, new Color(0.55f, 0.62f, 0.72f), 0.10f), false).gameObject;
+            // Light at the rear wheels, for as long as a drift has a slingshot ready.
+            embers = new GameObject("Charge");
+            embers.transform.SetParent(Root, false);
+            emberLight = look.Glow(Shine.Flare, Color.white);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Transform glow = Look.Spawn("Glare", meshes.Glare, embers.transform, emberLight, false).transform;
+                glow.localPosition = new Vector3(side * 0.95f, 0.22f, CarMesh.Wheels[2].z - 0.25f);
+                glow.localScale = Vector3.one * 0.8f;
+            }
+            embers.SetActive(false);
             bubble = Look.Spawn("Shield", meshes.Ball, body, shieldLight, false).gameObject;
             bubble.transform.localPosition = Centre;
             bubble.SetActive(false);
@@ -147,6 +158,7 @@ namespace Racing
                 marks[i].emitting = !car.airborne && speed > 8f && (front ? car.frontSlide : car.rearSlide) > 0.3f;
             }
 
+            int level = Car.LevelOf(car.charge);
             Flames = Damp(Flames, car.boosting ? 1 : 0, car.boosting ? 18f : 9f, dt);
             Color hot = car.turbo ? new Color(2.6f, 0.62f, 0.09f) : new Color(0.16f, 0.60f, 2.4f);
             Look.Tint(flameLight, hot, Mathf.Clamp01(Flames * 1.3f));
@@ -157,10 +169,13 @@ namespace Racing
                 float flicker = 0.85f + 0.15f * Mathf.Sin(time * 93f + i * 2f), size = car.turbo ? 1.45f : 1.15f;
                 flames[i].localScale = new Vector3(size, size, (car.turbo ? 3.0f : 2.2f) * flicker) * Mathf.Max(Flames, 0.02f);
                 trails[i].emitting = speed > 35f && car.tumble <= 0;
-                trails[i].startWidth = 0.09f + 0.05f * Flames;
-                trails[i].startColor = Color.Lerp(TrailRed, TrailHot, Flames);
-                trails[i].endColor = Color.Lerp(new Color(1f, 0.05f, 0.25f, 0f), new Color(0.2f, 0.4f, 1f, 0f), Flames);
+                trails[i].startWidth = 0.09f + 0.05f * Flames + 0.05f * level;
+                Color tail = Look.Charge[level];
+                trails[i].startColor = level > 0 ? new Color(tail.r, tail.g, tail.b, 0.75f) : Color.Lerp(TrailRed, TrailHot, Flames);
+                trails[i].endColor = level > 0 ? new Color(tail.r, tail.g, tail.b, 0f) : Color.Lerp(new Color(1f, 0.05f, 0.25f, 0f), new Color(0.2f, 0.4f, 1f, 0f), Flames);
             }
+            if (embers.activeSelf != level > 0) embers.SetActive(level > 0);
+            if (level > 0) Look.Tint(emberLight, Look.Charge[level] * (1.6f + 0.5f * level), 0.8f + 0.2f * Mathf.Sin(time * (30f + 25f * level)));
             bool dead = car.stall > 0 && Mathf.Sin(time * 60f) < 0.3f;
             if (tails.activeSelf == dead) tails.SetActive(!dead);
             if (beams.activeSelf == dead) beams.SetActive(!dead);

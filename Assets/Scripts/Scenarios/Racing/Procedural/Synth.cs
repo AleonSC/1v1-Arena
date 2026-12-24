@@ -474,6 +474,25 @@ namespace Racing.Procedural
             return new Samples(Peak(o, 0.7f));
         }
 
+        /// <summary>A drift has saved up another size of slingshot: a zap that climbs into a bright double note.</summary>
+        public static Samples Charge()
+        {
+            var o = Seconds(0.6f);
+            var noise = new Hiss(109);
+            var air = new Filter(5200, 2.5f);
+            float phase = 0;
+            for (int i = 0; i < o.Length; i++)
+            {
+                float t = (float)i / Rate, hz = 260 + 1500 * (1 - Exp(-t * 26));
+                phase += hz / Rate;
+                air.Run(noise.Next() * Exp(-t * 26));
+                o[i] = Drive((Sin(phase) + 0.5f * Sin(phase * 2.01f)) * 1.6f) * Exp(-t * 20) * Math.Min(1, t * 900) * 0.4f + air.Band * 0.7f;
+            }
+            Ring(o, 0.045f, 1174.7f, 0.42f, 0.28f);
+            Ring(o, 0.085f, 1760f, 0.46f, 0.45f);
+            return new Samples(Peak(o, 0.65f));
+        }
+
         public static Samples Tick()
         {
             var o = Seconds(0.05f);

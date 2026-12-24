@@ -11,7 +11,7 @@ using UnityEngine;
 public class ApexRush : Scenario
 {
     public override string Title => "Apex Rush";
-    public override string Instructions => "Three laps: beat your rival to the flag. Drive through the boxes for power-ups, take the side lanes, and shove your rival's tail to make their tyres let go. Drifting and slipstreaming fill your boost.";
+    public override string Instructions => "Three laps: beat your rival to the flag. Drive through the boxes for power-ups, take the side lanes, and shove your rival's tail to spin them. Hold a drift to charge a slingshot, then let go. Drifting and slipstreaming fill your boost.";
     public override string ControlsHint => "P1: W A S D drive, Space drift, Left Shift boost, E power-up      P2: Arrows drive, Enter drift, Right Shift boost, Right Ctrl power-up";
     public override float TimeLimit => 240f;
     public override bool BuiltByJoiner => true;
