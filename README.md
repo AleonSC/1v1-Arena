@@ -79,7 +79,7 @@ P1: W A S D drive, Space drift, Left Shift boost, E (or Q) power-up, F phase. P2
   Turbo: two seconds flat out. Shield: seven seconds, stops one hit and wins every shove. Rocket: chases your rival, or the next car. Mine: dropped behind you. Pulse: kills the engine of everyone near, and sets off rockets and mines.
 - **Phase glitch:** glitch out of existence for a second and a half. Rockets, mines, pulses and cars go straight through you, but so do the boxes, and walls still count. You always have it; it takes 15 seconds to recharge.
 - **Side lanes:** follow the signs where the road splits. The Underpass (right) is a tunnel, the Skyway (left) goes over the top with a jump half way, the Alley (right) squeezes between the houses. All three are narrow, about as quick as the main road, and have more boxes.
-- Nothing triggers a spin. Every push acts on the car as it happens, and its tyres hold, slide or let go depending on how hard and where. A brush is a wiggle, a lean on the tail is a slide, a ram sends it round.
+- Nothing triggers a spin. Every push acts on the car as it happens, and its tyres hold, slide or let go depending on how hard and where. A brush is a wiggle, a lean on the tail is a slide, a ram sends it round. Whoever does the ramming keeps their nose straight.
 - Sliding? Steer the way the car is travelling and wait for the tyres to bite.
 - Drifting: steer and hold drift to throw the tail out. The car keeps its angle and follows the bend; steer into it for a tighter line, away from it for a wider one. The longer the drift, the bigger the slingshot when you let go: blue, gold, then pink. A wall or a hard shove costs you the charge.
 - Drifting and slipstreaming fill the boost bar. After a spin, brake also reverses.
@@ -192,6 +192,7 @@ All in `Scenarios/Racing/Sim/Car.cs`, near the top:
 - `Unsettle` — how much grip a shove costs the end of the car it hits; `Settle` — how quickly it comes back
 - `SlideGrip` — grip left once a tyre is sliding; lower = slides are harder to catch
 - `Inertia` — higher = cars turn round more slowly
+- `RamTwist` — how much running into the back of a car turns *you*; 0 = not at all, 1 = as much as them
 - `Caster`, `SwingAssist` — how much the car helps you catch a slide
 
 ## Tune the drifting

@@ -80,6 +80,8 @@ namespace Racing.Sim
         const float Unsettle = 0.15f, MostUnsettled = 0.75f, Settle = 3f;
         /// <summary>The nose shrugs shoves off better than the tail, so whoever has their nose on a rival's tail has the upper hand.</summary>
         const float FrontPlanted = 0.15f;
+        /// <summary>Share of the twist a car takes from running its nose into the back of another, so the one hit goes round, not the one hitting.</summary>
+        const float RamTwist = 0.12f;
         const float WallBounce = 0.3f, WallTwist = 0.45f;
 
         const float SpringStiffness = 130f, SpringDamping = 11f;
@@ -347,7 +349,7 @@ namespace Racing.Sim
             float across = dSide * cos - dAlong * sin, lengthways = dAlong * cos + dSide * sin;
 
             // The end of the car that was hit loses its footing.
-            float end = Mathf.Clamp((atAlong * cos + atSide * sin) / HalfLength, -1, 1);
+            float end = End(atAlong, atSide);
             float upset = Mathf.Abs(across) * Unsettle;
             frontUpset = Mathf.Min(1, frontUpset + upset * (0.5f + 0.5f * end) * FrontPlanted);
             rearUpset = Mathf.Min(1, rearUpset + upset * (0.5f - 0.5f * end));
@@ -365,6 +367,14 @@ namespace Racing.Sim
             float arm = atAlong * nSide - atSide * nAlong;
             return 1 + arm * arm / Inertia;
         }
+
+        /// <summary>How far towards the nose a point relative to the car's centre is: 1 at the nose, -1 at the tail.</summary>
+        public float End(float atAlong, float atSide) =>
+            Mathf.Clamp((atAlong * Mathf.Cos(pose.yaw) + atSide * Mathf.Sin(pose.yaw)) / HalfLength, -1, 1);
+
+        /// <summary>How much of a hit's twist to take, given where it landed on this car and on the other (see End).</summary>
+        public static float TwistFrom(float mine, float theirs) =>
+            Mathf.Lerp(1, RamTwist, Mathf.Clamp01(mine * 2) * Mathf.Clamp01(-theirs * 2));
 
         /// <summary>One of the four corners, relative to the car's centre.</summary>
         public void Corner(int i, out float s, out float x)
