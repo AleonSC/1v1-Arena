@@ -159,7 +159,7 @@ public partial class GameManager
     static readonly Regex KeyParts = new Regex(@"\[(?<key>[^\]]+)\]|(?<text>[^\[\]]*[^\[\]\s][^\[\]]*)");
 
     /// <summary>"Hold [Space]": what's in brackets looks like a key. Shrinks if it doesn't fit. Returns how wide it came out.</summary>
-    static float DrawKeys(Rect r, string keys, int size)
+    static float DrawKeys(Rect r, string keys, int size, bool onAccent = false)
     {
         var parts = KeyParts.Matches(keys);
         const float space = 6f;
@@ -182,7 +182,7 @@ public partial class GameManager
                 UI.Panel(box, KeyColor);
                 UI.Text(box, m.Groups["key"].Value, size, Color.white, TextAnchor.MiddleCenter, true, 0);
             }
-            else UI.Text(new Rect(box.x, box.y, box.width + 20f, box.height), m.Value.Trim(), size, UI.Muted, TextAnchor.MiddleLeft, false, 0);
+            else UI.Text(new Rect(box.x, box.y, box.width + 20f, box.height), m.Value.Trim(), size, onAccent ? UI.Ink : UI.Muted, TextAnchor.MiddleLeft, false, 0);
             x += box.width + space;
         }
         return x - space - r.x;
@@ -199,24 +199,22 @@ public partial class GameManager
             else ToggleReady(p);
         }
         var c = Make.PlayerColors[p];
-        if (hot || ready[p]) UI.Panel(new Rect(r.x - 4f, r.y - 4f, r.width + 8f, r.height + 8f), hot ? Color.white : c);
-        UI.Panel(r, ready[p] ? Make.Shade(c, 0.62f) : UI.Mid);
+        bool lit = hot && !ready[p];
+        if (hot) r = UI.Lift(r, 7f, ready[p] ? Color.white : c);
+        UI.Slab(r, ready[p] ? Make.Shade(c, 0.62f) : lit ? UI.Accent : UI.Raised);
+        UI.Slab(new Rect(r.x, r.y, 110f, r.height), Color.white);
 
-        var badge = new Vector2(r.x + 58f, r.center.y);
-        if (ready[p])
-        {
-            UI.Circle(badge, 26f, Color.white);
-            UI.Tick(badge, 34f, Make.Shade(c, 0.62f));
-        }
+        var badge = new Vector2(r.x + 55f, r.center.y);
+        if (ready[p]) UI.Tick(badge, 54f, Make.Shade(c, 0.62f));
         else Face(badge, 26f, c, p == 0 ? 1f : -1f, false);
 
-        float x = r.x + 108f, width = r.xMax - x - 10f;
-        UI.Text(new Rect(x, r.y + 10f, width, 38f), me == p ? "YOU" : Make.PlayerName(p).ToUpper(), 27, Color.white, TextAnchor.MiddleLeft, true, 0);
+        float x = r.x + 130f, width = r.xMax - x - 20f;
+        UI.Title(new Rect(x, r.y + 10f, width, 38f), me == p ? "YOU" : Make.PlayerName(p).ToUpper(), 26, lit ? UI.Ink : Color.white, TextAnchor.MiddleLeft);
         var line = new Rect(x, r.y + 46f, width, 36f);
         int pads = Controls.Pads;
         string pad = pads > 1 || (pads == 1 && (me >= 0 || p == 1)) ? " [A]" : "";
         if (ready[p]) UI.Text(line, ready[1 - p] ? "Ready!" : $"Ready! Waiting for {(me == 1 - p ? "you" : Make.PlayerName(1 - p))}" + Dots(), 21, Color.white, TextAnchor.MiddleLeft, false, 0);
-        else if (mine) DrawKeys(line, $"Press [{(me < 0 && p == 1 ? "Enter" : "Space")}]{pad} or click when you're ready", 20);
+        else if (mine) DrawKeys(line, $"Press [{(me < 0 && p == 1 ? "Enter" : "Space")}]{pad} or click when you're ready", 20, lit);
         else UI.Text(line, "Not ready yet", 21, UI.Muted, TextAnchor.MiddleLeft, false, 0);
     }
 

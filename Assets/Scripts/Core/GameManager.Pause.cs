@@ -91,16 +91,17 @@ public partial class GameManager
         if (menuSettings)
         {
             DrawSettings(r);
-            if (UI.Button(new Rect(r.x, r.yMax - 60, r.width, 60), "BACK", UI.Accent, false, 24)) ShowPauseSettings(false);
+            if (UI.Button(new Rect(r.x, r.yMax - 60, r.width, 60), "BACK", UI.Accent, false, 24, true)) ShowPauseSettings(false);
             return;
         }
 
         string score = $"{UI.Colored(Scores[0].ToString(), Make.PlayerColors[0])} : {UI.Colored(Scores[1].ToString(), Make.PlayerColors[1])}";
         UI.Text(new Rect(r.x, r.y - 26, r.width, 40), $"{(hudScenario != null ? hudScenario.Title : "")}  ·  round {round}  ·  {score}", 26, Color.white, TextAnchor.MiddleCenter, true, 1);
         float y = r.y + 60;
-        if (UI.Button(new Rect(r.x, y, r.width, 90), "RESUME", UI.Accent, false, 36)) SetPauseMenu(false);
-        if (UI.Button(new Rect(r.x, y + 110, r.width, 90), "SETTINGS", UI.Accent, false, 36)) ShowPauseSettings(true);
-        if (UI.Button(new Rect(r.x, y + 220, r.width, 90), "QUIT TO MENU", UI.Danger, false, 36)) { ReturnToMenu(""); return; }
+        const float step = 110f, inset = step * UI.Lean; // each a bit further left than the last, along the same slant
+        if (UI.Button(new Rect(r.x + inset, y, r.width, 90), "RESUME", UI.Accent, false, 36, true)) SetPauseMenu(false);
+        if (UI.Button(new Rect(r.x, y + step, r.width, 90), "SETTINGS", UI.Accent, false, 36, true)) ShowPauseSettings(true);
+        if (UI.Button(new Rect(r.x - inset, y + step * 2f, r.width, 90), "QUIT TO MENU", UI.Danger, false, 36, true)) { ReturnToMenu(""); return; }
         string note = IsHost && !NetSession.Instance.PeerConnected ? "Player 2 is disconnected"
                     : OtherPaused ? "Your rival has paused too"
                     : IsHost || IsClient ? "Your rival is waiting" : "Esc to resume";
