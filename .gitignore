@@ -19,5 +19,6 @@
 *.apk
 *.aab
 .DS_Store
+*.blend1
 __pycache__/
 Art/Heist/work/

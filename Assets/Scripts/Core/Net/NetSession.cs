@@ -21,7 +21,7 @@ public class NetSession : MonoBehaviour
 {
     public enum Role { Offline, Host, Client }
     public const int Port = 7777;
-    const byte SnapshotMagic = 0xB2, InputMagic = 0xC2; // bump both when the format changes
+    const byte SnapshotMagic = 0xB3, InputMagic = 0xC3; // bump both when the format changes
     const float SnapshotInterval = 1f / 30f, InputHeartbeat = 0.1f;
 
     public static NetSession Instance { get; private set; }

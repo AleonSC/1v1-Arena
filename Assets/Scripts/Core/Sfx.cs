@@ -14,6 +14,7 @@ public enum Sound : byte
     BowDraw, BowShot, ArrowHit, Cheer,
     Growl, Howl, Heart, Snap, Sizzle,
     Shade,
+    SaberOn, SaberOff, SaberSwing, SaberHeavy, SaberClash, SaberParry, SaberBurn, ForcePush, SaberGrind,
 }
 
 /// <summary>
@@ -149,7 +150,29 @@ public static class Sfx
         clips[(int)Sound.Heart] = Synth("Heart", 0.42f, 35, (t, n) => Sine(Sweep(68, 44, t, 0.42f), t) * Env(t, 20) + (t > 0.2f ? Sine(Sweep(60, 40, t - 0.2f, 0.22f), t - 0.2f) * Env(t - 0.2f, 22) * 0.8f : 0f));
         clips[(int)Sound.Snap] = Synth("Snap", 0.5f, 36, (t, n) => n.Low(0.8f) * Env(t, 55) + (Sine(1240, t) + Sine(1870, t) * 0.7f + Sine(2930, t) * 0.4f) * Env(t, 13) * 0.28f + Sine(120, t) * Env(t, 25) * 0.6f);
         clips[(int)Sound.Sizzle] = Synth("Sizzle", 1.8f, 37, (t, n) => n.Low(0.75f) * Mathf.Sin(Mathf.PI * Mathf.Pow(t / 1.8f, 0.4f)) * (0.55f + 0.45f * Mathf.Abs(Mathf.Sin(t * 47f) * Mathf.Sin(t * 31f))) * 0.7f);
+        // A blade is a low buzz: two saws a little apart. Moving, it swells and bends up; meeting another, it spits.
+        clips[(int)Sound.SaberOn] = Synth("SaberOn", 0.75f, 38, (t, n) => Buzz(Sweep(48, 98, t, 0.75f), t) * Mathf.Clamp01(t * 9f) * Mathf.Clamp01((0.75f - t) * 3f) * 0.6f + n.Low(0.7f) * Env(t, 13) * 0.4f + Sine(Sweep(500, 1500, t, 0.75f), t) * Env(t, 9) * 0.12f);
+        clips[(int)Sound.SaberOff] = Synth("SaberOff", 0.6f, 39, (t, n) => Buzz(Sweep(98, 34, t, 0.6f), t) * Mathf.Clamp01((0.6f - t) * 2.4f) * 0.55f + n.Low(0.35f) * Mathf.Sin(Mathf.PI * t / 0.6f) * 0.15f);
+        clips[(int)Sound.SaberSwing] = Synth("SaberSwing", 0.36f, 40, (t, n) => { float up = Mathf.Sin(Mathf.PI * Mathf.Pow(t / 0.36f, 0.8f)); return (Buzz(96f, t + 0.0135f * Mathf.Sin(Mathf.PI * t / 0.36f)) * 0.55f + n.Low(0.12f + 0.2f * up) * 0.35f) * up * up; });
+        clips[(int)Sound.SaberHeavy] = Synth("SaberHeavy", 0.52f, 41, (t, n) => { float up = Mathf.Sin(Mathf.PI * Mathf.Pow(t / 0.52f, 0.75f)); return (Buzz(74f, t + 0.024f * Mathf.Sin(Mathf.PI * t / 0.52f)) * 0.7f + n.Low(0.08f + 0.16f * up) * 0.45f) * up * up; });
+        clips[(int)Sound.SaberClash] = Synth("SaberClash", 0.62f, 42, (t, n) => n.Low(0.95f) * Env(t, 26) * 0.75f + Crackle(t, n) * Env(t, 7) * 0.7f + Buzz(Sweep(230, 88, t, 0.62f), t) * Env(t, 8) * 0.55f + Sine(Sweep(130, 52, t, 0.62f), t) * Env(t, 13) * 0.6f);
+        clips[(int)Sound.SaberParry] = Synth("SaberParry", 0.8f, 43, (t, n) => n.Low(0.95f) * Env(t, 34) * 0.7f + Crackle(t, n) * Env(t, 9) * 0.5f + (Sine(1480, t) + 0.6f * Sine(2217, t) + 0.35f * Sine(3520, t)) * Env(t, 6.5f) * 0.2f + Buzz(Sweep(190, 380, t, 0.8f), t) * Env(t, 9) * 0.45f);
+        clips[(int)Sound.SaberBurn] = Synth("SaberBurn", 0.55f, 44, (t, n) => Sine(Sweep(140, 48, t, 0.55f), t) * Env(t, 15) * 0.8f + n.Low(0.75f) * (0.3f + 0.7f * Mathf.Abs(Mathf.Sin(t * 47f) * Mathf.Sin(t * 31f))) * Env(t, 7) * 0.75f + Buzz(Sweep(170, 80, t, 0.55f), t) * Env(t, 11) * 0.4f);
+        clips[(int)Sound.ForcePush] = Synth("ForcePush", 0.9f, 45, (t, n) => Sine(Sweep(115, 30, t, 0.9f), t) * Mathf.Clamp01(t * 40f) * Env(t, 4.5f) + n.Low(Mathf.Lerp(0.3f, 0.02f, Mathf.Clamp01(t * 2f))) * Mathf.Clamp01(t * 30f) * Env(t, 5) * 0.9f);
+        clips[(int)Sound.SaberGrind] = Synth("SaberGrind", 0.26f, 46, (t, n) => (Crackle(t, n) * 0.75f + Buzz(150f + 24f * Mathf.Sin(t * 60f) / 60f, t) * 0.4f) * Mathf.Sin(Mathf.PI * t / 0.26f));
     }
+
+    static float Buzz(float hz, float t) => (Saw(hz, t) + Saw(hz * 1.013f, t) + 0.6f * Saw(hz * 2.007f, t)) * 0.38f;
+    /// <summary>Electric spitting: noise that comes in ragged bursts.</summary>
+    static float Crackle(float t, Noise n) => n.Low(0.9f) * (Mathf.Sin(t * 211f + 3f * Mathf.Sin(t * 67f)) * Mathf.Sin(t * 137f) > 0.12f ? 1f : 0.12f);
+
+    /// <summary>A sound that goes on and on, for whoever wants to loop it: the hum of a lit blade.</summary>
+    public static AudioClip Hum()
+    {
+        // A whole number of waves fits in, so the loop has no seam.
+        return hum != null ? hum : hum = Synth("Hum", 1f, 47, (t, n) => (Saw(92, t) * 0.3f + Saw(93, t) * 0.3f + Sine(46, t) * 0.35f + Sine(184, t) * 0.18f) * (0.9f + 0.1f * Sine(5, t)), false);
+    }
+    static AudioClip hum;
 
     class Noise
     {
@@ -161,7 +184,7 @@ public static class Sfx
         public float Low(float k) { lp += (White() - lp) * k; return lp / Mathf.Sqrt(k / (2f - k)) * 0.6f; } // ~constant loudness for any k
     }
 
-    static AudioClip Synth(string name, float duration, int seed, Func<float, Noise, float> f)
+    static AudioClip Synth(string name, float duration, int seed, Func<float, Noise, float> f, bool ends = true)
     {
         int n = Mathf.CeilToInt(duration * Rate);
         var data = new float[n];
@@ -169,7 +192,7 @@ public static class Sfx
         for (int i = 0; i < n; i++)
         {
             float t = i / (float)Rate;
-            float edge = Mathf.Clamp01((n - i) / (Rate * 0.005f)); // 5 ms fade-out, no clicks
+            float edge = ends ? Mathf.Clamp01((n - i) / (Rate * 0.005f)) : 1f; // 5 ms fade-out, no clicks
             data[i] = Mathf.Clamp(f(t, noise) * edge, -1f, 1f);
         }
         var clip = AudioClip.Create(name, n, 1, Rate, false);

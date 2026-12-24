@@ -40,6 +40,7 @@ public static class GameArt
         { typeof(ArcheryDuel), new Entry { Tagline = "Draw, aim high, let go", Scene = new Exhibit(Scenes.Archery), Draw = Archers, Start = 0.5f } },
         { typeof(ApexRush), new Entry { Tagline = "Neon, rockets, no manners", Scene = new Exhibit(Scenes.Race), Draw = Racers, Start = 0.4f } },
         { typeof(SquareUp), new Entry { Tagline = "One round to a knockout", Scene = new Exhibit(Scenes.Fight), Draw = Fighters, Start = 0.08f } },
+        { typeof(SaberDuel), new Entry { Tagline = "Cut, block, lock blades", Scene = new Exhibit(Scenes.Sabers), Draw = Sabers, Start = 0.55f } },
         { typeof(UntilSunrise), new Entry { Tagline = "Hide from the monster", Scene = new Exhibit(Scenes.Night), Draw = Night, Start = 1.2f } },
         { typeof(Heist), new Entry { Tagline = "Rob the museum, or guard it", Scene = new Exhibit(Scenes.Museum), Draw = Robbery, Start = 0.6f } },
     };
@@ -383,6 +384,43 @@ public static class GameArt
         c.Layer(1, new Shift(apart, 2f * Sin(beat * Mathf.PI * 2f)));
         c.Layer(2, new Shift(-apart, 2f * Sin(beat * Mathf.PI * 2f)));
         if (hit > 0f) c.Layer(3, new Shift(0f, 0f, 0.55f + 0.6f * Mathf.Sqrt(1f - hit) + 0.1f * hit, 0f, 11f), Mathf.Clamp01(hit * 3f));
+    }
+
+    /// <summary>They strike, lock blades and push each other off, lit by nothing else.</summary>
+    static void Sabers(Canvas c, float t)
+    {
+        float p = t % 2.6f, apart = 20f * (p < 0.5f ? 1f - Ramp(0.28f, 0.5f, p) : Mathf.SmoothStep(0f, 1f, Ramp(1.9f, 2.25f, p))), hit = p < 0.5f ? 0f : Mathf.Exp(-(p - 0.5f) * 6f);
+        bool locked = p >= 0.5f && p < 1.95f;
+        float strain = locked ? 1.3f * Sin(t * 61f) + 5f * Sin((p - 0.5f) * 4.3f) : 0f;
+        c.Layer(0, new Shift(3f * hit * Sin(t * 70f), 3f * hit * Sin(t * 57f), 1.04f));
+        var blue = new Shift(apart + strain, 1.5f * Sin(t * 2.3f));
+        var red = new Shift(-apart + strain, 1.5f * Sin(t * 2.1f + 1f));
+        c.Layer(1, blue);
+        c.Layer(2, red);
+        Vector2 a = c.Mark(0, blue), b = c.Mark(1, blue), d = c.Mark(2, red), e = c.Mark(3, red);
+        for (int i = 0; i <= 6; i++)
+        {
+            float pulse = 0.17f + 0.02f * Sin(t * 43f + i);
+            c.Glow(Vector2.Lerp(a, b, i / 6f), 46f, new Color(0.12f, 0.36f, 1f, pulse));
+            c.Glow(Vector2.Lerp(d, e, i / 6f), 46f, new Color(1f, 0.1f, 0.06f, pulse));
+        }
+        for (int i = 0; i <= 18; i++) // close to the blade
+        {
+            c.Glow(Vector2.Lerp(a, b, i / 18f), 12f, new Color(0.25f, 0.5f, 1f, 0.5f));
+            c.Glow(Vector2.Lerp(d, e, i / 18f), 12f, new Color(1f, 0.2f, 0.14f, 0.5f));
+        }
+        c.Layer(3, blue);
+        c.Layer(4, red);
+        if (!locked) return;
+        var cross = new Vector2((a.x + b.x + d.x + e.x) / 4f, 0f);
+        cross.y = Mathf.Lerp(a.y, b.y, Mathf.InverseLerp(a.x, b.x, cross.x));
+        c.Glow(cross, 34f + 80f * hit, new Color(1f, 0.85f, 0.6f, 0.45f + 0.5f * hit));
+        c.Spark(cross, 20f + 30f * hit + 4f * Sin(t * 37f), new Color(1f, 0.97f, 0.88f, 0.95f));
+        for (int i = 0; i < 10; i++) // sparks
+        {
+            float life = Mathf.Repeat(t * (1.5f + Odd(i, 1f)) + Odd(i, 2f), 1f), way = Odd(i + 10 * (int)(t * 2f), 3f) * 2f * Mathf.PI, far = 62f * life;
+            c.Dot(cross.x + far * Mathf.Cos(way), cross.y + far * Sin(way) * 0.7f + 46f * life * life, 1.9f * (1f - life), new Color(1f, 0.8f, 0.45f, 1f - life));
+        }
     }
 
     /// <summary>The monster leans in; the flashlight shakes.</summary>
