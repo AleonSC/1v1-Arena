@@ -29,6 +29,7 @@ public partial class GameManager : MonoBehaviour
         typeof(ArcheryDuel),
         typeof(ApexRush),
         typeof(SquareUp),
+        typeof(SaberDuel),
         typeof(UntilSunrise),
         typeof(Heist),
         typeof(AirHockey),
@@ -410,7 +411,7 @@ public partial class GameManager : MonoBehaviour
                 var card = new Rect(w / 2 - 420, h / 2 - 140, 840, 280);
                 UI.Panel(card, UI.Dark);
                 UI.Text(new Rect(card.x, card.y + 30, card.width, 120), (NetSession.Instance != null ? NetSession.Instance.Status : "") + Dots(), 34);
-                if (UI.Button(new Rect(w / 2 - 120, card.yMax - 90, 240, 60), "Cancel", UI.Accent)) ReturnToMenu("");
+                if (UI.Button(new Rect(w / 2 - 120, card.yMax - 90, 240, 60), "Cancel", UI.Accent, raised: true)) ReturnToMenu("");
                 return;
         }
 
@@ -565,6 +566,6 @@ public partial class GameManager : MonoBehaviour
             if (y > card.yMax - 160) break;
         }
         if (hostAddresses.Count == 0) UI.Text(new Rect(card.x, y, card.width, 60), "No network addresses found — is Tailscale running?", 26, new Color(1f, 0.55f, 0.5f));
-        if (UI.Button(new Rect(w / 2 - 120, card.yMax - 100, 240, 64), "Cancel", UI.Accent)) ReturnToMenu("");
+        if (UI.Button(new Rect(w / 2 - 120, card.yMax - 100, 240, 64), "Cancel", UI.Accent, raised: true)) ReturnToMenu("");
     }
 }

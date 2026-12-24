@@ -1,0 +1,271 @@
+using System;
+using UnityEngine;
+
+namespace Saber
+{
+    /// <summary>
+    /// How a duelist stands, seen from their own feet: +Z towards the rival, +X to their right, in metres and degrees.
+    /// Kept as rows of numbers, so poses can be added, scaled and blended like colours.
+    /// </summary>
+    public struct Pose
+    {
+        /// <summary>Hilt: its middle, and how far the shoulders are turned to the right. Blade: where it points, and how far the body leans forwards.</summary>
+        public Vector4 Hilt, Blade;
+        /// <summary>Hand: where the left palm is when it's off the hilt, and how much it is (0..1). Trunk: hips down, hips forwards, leaning to the right, whole body turned round.</summary>
+        public Vector4 Hand, Trunk;
+        /// <summary>Right foot ahead of the left (below 0: behind it), knees drawn up, whole body off the ground, whole body tipped forwards.</summary>
+        public Vector4 Legs;
+
+        public Vector3 Grip => Hilt;
+        public Vector3 Point => ((Vector3)Blade).normalized;
+        public Vector3 Palm => Hand;
+        public float Twist => Hilt.w;
+        public float Lean => Blade.w;
+        public float Off => Mathf.Clamp01(Hand.w);
+        public float Drop => Trunk.x;
+        public float Fore => Trunk.y;
+        public float Side => Trunk.z;
+        public float Spin => Trunk.w;
+        public float Stance => Legs.x;
+        public float Tuck => Legs.y;
+        public float Lift => Legs.z;
+        public float Tip => Legs.w;
+
+        public static Pose operator +(Pose a, Pose b) => new Pose { Hilt = a.Hilt + b.Hilt, Blade = a.Blade + b.Blade, Hand = a.Hand + b.Hand, Trunk = a.Trunk + b.Trunk, Legs = a.Legs + b.Legs };
+        public static Pose operator *(Pose a, float k) => new Pose { Hilt = a.Hilt * k, Blade = a.Blade * k, Hand = a.Hand * k, Trunk = a.Trunk * k, Legs = a.Legs * k };
+
+        /// <summary>From one pose to another. The blade swings round rather than cutting through the middle.</summary>
+        public static Pose Mix(Pose a, Pose b, float t)
+        {
+            t = Mathf.Clamp01(t);
+            var p = a * (1f - t) + b * t;
+            Vector3 way = Vector3.Slerp(a.Point, b.Point, t);
+            p.Blade = new Vector4(way.x, way.y, way.z, p.Blade.w);
+            return p;
+        }
+
+        public Pose Aimed(Vector3 way) { var p = this; p.Blade = new Vector4(way.x, way.y, way.z, Blade.w); return p; }
+        public Pose Moved(Vector3 by) { var p = this; p.Hilt += new Vector4(by.x, by.y, by.z, 0f); return p; }
+    }
+
+    /// <summary>A move, drawn: key poses with the frames they fall on, filled in smoothly between.</summary>
+    public class Track
+    {
+        readonly Pose[] frames;
+        public int Length => frames.Length - 1;
+
+        public Pose At(float f)
+        {
+            f = Mathf.Clamp(f, 0f, Length);
+            int i = Mathf.Min((int)f, Length - 1);
+            return Pose.Mix(frames[i], frames[i + 1], f - i);
+        }
+
+        public Track(params (int F, Pose P)[] keys)
+        {
+            int n = keys.Length;
+            var slope = new Pose[n];
+            for (int i = 1; i < n - 1; i++) slope[i] = Slope(keys[i - 1], keys[i], keys[i + 1]);
+            frames = new Pose[keys[n - 1].F + 1];
+            for (int i = 0; i + 1 < n; i++)
+            {
+                float h = keys[i + 1].F - keys[i].F;
+                for (int f = keys[i].F; f <= keys[i + 1].F; f++)
+                {
+                    float t = (f - keys[i].F) / h, t2 = t * t, t3 = t2 * t;
+                    frames[f] = keys[i].P * (2f * t3 - 3f * t2 + 1f) + slope[i] * ((t3 - 2f * t2 + t) * h) + keys[i + 1].P * (3f * t2 - 2f * t3) + slope[i + 1] * ((t3 - t2) * h);
+                }
+            }
+        }
+
+        /// <summary>How fast to pass through the middle one of three keys: never so fast that it overshoots.</summary>
+        static Pose Slope((int F, Pose P) a, (int F, Pose P) b, (int F, Pose P) c)
+        {
+            float before = b.F - a.F, after = c.F - b.F;
+            float One(float x, float y, float z)
+            {
+                float s = (y - x) / before, t = (z - y) / after;
+                return s * t <= 0f ? 0f : 3f * (before + after) / ((2f * after + before) / s + (after + 2f * before) / t);
+            }
+            Vector4 Four(Vector4 x, Vector4 y, Vector4 z) => new Vector4(One(x.x, y.x, z.x), One(x.y, y.y, z.y), One(x.z, y.z, z.z), One(x.w, y.w, z.w));
+            return new Pose { Hilt = Four(a.P.Hilt, b.P.Hilt, c.P.Hilt), Blade = Four(a.P.Blade, b.P.Blade, c.P.Blade), Hand = Four(a.P.Hand, b.P.Hand, c.P.Hand), Trunk = Four(a.P.Trunk, b.P.Trunk, c.P.Trunk), Legs = Four(a.P.Legs, b.P.Legs, c.P.Legs) };
+        }
+    }
+
+    /// <summary>
+    /// The choreography. To change how a move looks, change its keys here. How long it takes and what it does
+    /// is in SaberMoves.cs: an attack should have its blade straight ahead at the first frame it can hit.
+    /// </summary>
+    public static class Poses
+    {
+        /// <summary>grip x, y, z, then where the blade points x, y, z.</summary>
+        static Pose P(float gx, float gy, float gz, float bx, float by, float bz, float twist = 0f, float lean = 4f, float drop = 0.05f, float fore = 0f, float side = 0f, float spin = 0f,
+            float stance = 0.5f, float off = 0f, float px = -0.24f, float py = 1.05f, float pz = 0.1f, float tuck = 0f, float lift = 0f, float tip = 0f)
+        {
+            var b = new Vector3(bx, by, bz).normalized;
+            return new Pose { Hilt = new Vector4(gx, gy, gz, twist), Blade = new Vector4(b.x, b.y, b.z, lean), Hand = new Vector4(px, py, pz, off), Trunk = new Vector4(drop, fore, side, spin), Legs = new Vector4(stance, tuck, lift, tip) };
+        }
+
+        /// <summary>Waiting: Player 1 with the point in the other's face, Player 2 with the blade up by the shoulder.</summary>
+        public static readonly Pose[] Ready =
+        {
+            P(0.03f, 1.0f, 0.36f, -0.08f, 0.66f, 0.75f, -14f, 5f, 0.07f),
+            P(0.24f, 1.24f, 0.16f, 0.12f, 0.95f, -0.3f, 26f, 3f, 0.07f, stance: -0.5f),
+        };
+
+        static readonly Track[] cuts =
+        {
+            // Slash: from the right shoulder down across to the left hip.
+            new Track((0, Ready[0]),
+                (6, P(0.27f, 1.44f, 0.08f, 0.42f, 0.72f, -0.55f, 34f, -4f, 0.04f, -0.03f, stance: 0.35f)),
+                (10, P(0.2f, 1.44f, 0.28f, 0.5f, 0.85f, 0.15f, 18f, 2f, 0.06f, 0.03f)),
+                (13, P(0.05f, 1.22f, 0.48f, 0.16f, 0.3f, 0.94f, -8f, 9f, 0.1f, 0.08f, stance: 0.62f)),
+                (16, P(-0.13f, 0.98f, 0.42f, -0.68f, -0.3f, 0.66f, -30f, 13f, 0.13f, 0.1f, -4f, stance: 0.62f)),
+                (20, P(-0.22f, 0.9f, 0.26f, -0.93f, -0.3f, 0f, -44f, 12f, 0.13f, 0.08f, -5f, stance: 0.6f)),
+                (25, P(-0.2f, 0.93f, 0.24f, -0.9f, -0.1f, 0.05f, -40f, 9f, 0.11f, 0.05f, stance: 0.55f)),
+                (32, Ready[0])),
+            // Backhand: from the left side, level, back to the right.
+            new Track((0, P(-0.2f, 0.93f, 0.24f, -0.9f, -0.1f, 0.05f, -40f, 9f, 0.11f, 0.05f)),
+                (6, P(-0.25f, 1.12f, 0.16f, -0.8f, 0.4f, -0.5f, -50f, 3f, 0.08f, 0f, stance: 0.4f)),
+                (10, P(-0.15f, 1.2f, 0.36f, -0.88f, 0.35f, 0.35f, -36f, 5f, 0.1f, 0.05f, stance: 0.5f)),
+                (13, P(0.02f, 1.22f, 0.5f, -0.2f, 0.14f, 0.97f, -8f, 8f, 0.12f, 0.09f, stance: 0.6f)),
+                (16, P(0.2f, 1.2f, 0.42f, 0.74f, 0.08f, 0.66f, 22f, 8f, 0.12f, 0.09f, 3f, stance: 0.6f)),
+                (20, P(0.3f, 1.2f, 0.2f, 0.98f, 0.12f, -0.12f, 40f, 6f, 0.11f, 0.06f, 4f, stance: 0.55f)),
+                (25, P(0.3f, 1.2f, 0.17f, 0.93f, 0.3f, -0.2f, 38f, 5f, 0.1f, 0.03f, stance: 0.5f)),
+                (33, Ready[0])),
+            // Spin: right round with the blade held out, and through at the ribs.
+            new Track((0, P(0.3f, 1.2f, 0.17f, 0.93f, 0.3f, -0.2f, 38f, 5f, 0.1f, 0.03f)),
+                (5, P(0.24f, 1.1f, 0.26f, 0.9f, 0.1f, 0.3f, 30f, 8f, 0.16f, 0f, spin: 50f, stance: 0.3f)),
+                (11, P(0.1f, 1.06f, 0.42f, 0.55f, 0.05f, 0.83f, 16f, 10f, 0.18f, 0f, spin: 175f, stance: 0.25f)),
+                (17, P(-0.02f, 1.1f, 0.46f, -0.15f, 0.02f, 0.98f, -14f, 9f, 0.16f, 0.03f, spin: 305f, stance: 0.4f)),
+                (20, P(0.02f, 1.14f, 0.5f, 0f, 0f, 1f, -6f, 9f, 0.16f, 0.06f, spin: 352f, stance: 0.6f)),
+                (23, P(0.2f, 1.1f, 0.42f, 0.74f, -0.06f, 0.66f, 22f, 10f, 0.17f, 0.08f, 4f, 362f, 0.66f)),
+                (28, P(0.32f, 1.04f, 0.18f, 0.96f, -0.1f, -0.22f, 44f, 9f, 0.17f, 0.07f, 5f, 360f, 0.66f)),
+                (36, P(0.3f, 1.06f, 0.16f, 0.9f, 0.1f, -0.3f, 40f, 7f, 0.14f, 0.04f, 3f, 360f, 0.6f)),
+                (50, P(0.03f, 1.0f, 0.36f, -0.08f, 0.66f, 0.75f, -14f, 5f, 0.07f, spin: 360f))),
+            // Lunge: drawn back, then the right arm alone all the way out.
+            new Track((0, Ready[0]),
+                (8, P(0.27f, 1.2f, -0.08f, -0.12f, 0.02f, 1f, 48f, -4f, 0.12f, -0.1f, stance: 0.3f)),
+                (14, P(0.25f, 1.24f, 0.1f, -0.1f, 0.03f, 1f, 20f, 4f, 0.13f, 0f, stance: 0.5f, off: 0.3f, px: -0.2f, py: 1.2f, pz: 0.1f)),
+                (18, P(0.06f, 1.3f, 0.66f, 0f, -0.02f, 1f, -52f, 16f, 0.27f, 0.12f, stance: 1.0f, off: 1f, px: -0.34f, py: 1.3f, pz: -0.42f)),
+                (24, P(0.05f, 1.27f, 0.7f, 0f, -0.05f, 1f, -58f, 19f, 0.3f, 0.14f, stance: 1.02f, off: 1f, px: -0.34f, py: 1.38f, pz: -0.44f)),
+                (34, P(0.12f, 1.18f, 0.5f, 0.05f, 0.2f, 0.95f, -34f, 11f, 0.18f, 0.06f, stance: 0.8f, off: 0.7f, px: -0.3f, py: 1.2f, pz: -0.2f)),
+                (48, Ready[0])),
+            // Chop: right back over the head, held there for a moment, and down.
+            new Track((0, Ready[0]),
+                (12, P(0.05f, 1.7f, 0.1f, 0.12f, 0.72f, -0.68f, 6f, -7f, 0f, -0.05f, stance: 0.3f)),
+                (21, P(0.03f, 1.76f, 0f, 0.1f, 0.12f, -0.99f, 8f, -13f, -0.01f, -0.09f, stance: 0.25f)),
+                (25, P(0.02f, 1.76f, 0.16f, 0.04f, 0.8f, -0.6f, 4f, -5f, 0.02f, -0.02f, stance: 0.4f)),
+                (28, P(0f, 1.52f, 0.46f, 0f, 0.62f, 0.78f, 0f, 10f, 0.1f, 0.06f, stance: 0.65f)),
+                (31, P(0f, 1.12f, 0.52f, 0f, -0.28f, 0.96f, 0f, 22f, 0.2f, 0.1f, stance: 0.72f)),
+                (35, P(-0.02f, 0.84f, 0.42f, -0.06f, -0.62f, 0.78f, -4f, 28f, 0.26f, 0.1f, stance: 0.74f)),
+                (46, P(-0.02f, 0.84f, 0.4f, -0.06f, -0.55f, 0.83f, -4f, 25f, 0.23f, 0.08f, stance: 0.72f)),
+                (62, Ready[0])),
+            // Leap: a somersault over the gap that comes down with the blade.
+            new Track((0, Ready[0]),
+                (6, P(0.2f, 0.86f, 0.14f, 0.3f, 0.1f, -0.95f, 20f, 22f, 0.3f, 0.02f, stance: 0.35f)),
+                (9, P(0.16f, 1.1f, 0.2f, 0.2f, 0.4f, -0.9f, 14f, 10f, 0.08f, stance: 0.35f, tuck: 0.2f, lift: 0.1f)),
+                (15, P(0.1f, 1.42f, 0.24f, 0.12f, 0.5f, -0.86f, 6f, 16f, 0.1f, stance: 0.2f, tuck: 1f, lift: 0.95f, tip: 80f)),
+                (21, P(0.06f, 1.6f, 0.2f, 0.08f, 0.4f, -0.9f, 4f, 14f, 0.08f, stance: 0.2f, tuck: 1f, lift: 1.25f, tip: 220f)),
+                (28, P(0.03f, 1.74f, 0.12f, 0.04f, 0.6f, -0.8f, 2f, -4f, 0f, stance: 0.3f, tuck: 0.55f, lift: 0.72f, tip: 345f)),
+                (32, P(0f, 1.6f, 0.38f, 0f, 0.88f, 0.48f, 0f, 8f, 0.06f, 0.03f, stance: 0.6f, tuck: 0.15f, lift: 0.18f, tip: 360f)),
+                (34, P(0f, 1.44f, 0.48f, 0f, 0.5f, 0.86f, 0f, 16f, 0.2f, 0.06f, stance: 0.76f, tip: 360f)),
+                (37, P(0f, 0.98f, 0.5f, 0f, -0.36f, 0.93f, 0f, 30f, 0.38f, 0.08f, stance: 0.85f, tip: 360f)),
+                (41, P(-0.02f, 0.72f, 0.42f, -0.06f, -0.5f, 0.86f, -4f, 36f, 0.42f, 0.08f, stance: 0.86f, tip: 360f)),
+                (52, P(-0.02f, 0.76f, 0.4f, -0.06f, -0.45f, 0.89f, -4f, 30f, 0.34f, 0.06f, stance: 0.8f, tip: 360f)),
+                (69, P(0.03f, 1.0f, 0.36f, -0.08f, 0.66f, 0.75f, -14f, 5f, 0.07f, tip: 360f))),
+        };
+
+        public static Track Of(int cut) => cuts[cut];
+
+        /// <summary>Where the blade is thrown back to when each of the cuts is blocked.</summary>
+        static readonly Pose[] rebounds =
+        {
+            P(0.22f, 1.3f, 0.24f, 0.5f, 0.85f, 0.1f, 16f, -3f, 0.07f, -0.03f, stance: 0.45f),
+            P(-0.2f, 1.2f, 0.26f, -0.75f, 0.6f, 0.2f, -34f, -2f, 0.08f, -0.03f, stance: 0.45f),
+            P(-0.14f, 1.16f, 0.3f, -0.8f, 0.3f, 0.5f, -26f, 0f, 0.1f, -0.03f, 0f, 360f, 0.5f),
+            P(0.24f, 1.12f, 0.3f, 0.45f, 0.4f, 0.8f, 4f, 2f, 0.14f, 0f, stance: 0.8f, off: 0.8f, px: -0.3f, py: 1.2f, pz: -0.25f),
+            P(0.04f, 1.55f, 0.3f, 0.08f, 0.96f, 0.05f, 2f, -5f, 0.06f, -0.02f, stance: 0.6f),
+            P(0.04f, 1.45f, 0.34f, 0.08f, 0.96f, 0.15f, 2f, 0f, 0.2f, 0f, stance: 0.75f, tip: 360f),
+        };
+
+        public static Pose Rebound(int cut) => rebounds[cut];
+
+        /// <summary>The guard that meets each cut, and one for waiting behind.</summary>
+        static readonly Pose[] guards =
+        {
+            P(-0.1f, 1.08f, 0.36f, -0.38f, 0.9f, 0.22f, -20f, 2f, 0.11f, -0.02f),
+            P(0.17f, 1.02f, 0.36f, 0.3f, 0.93f, 0.2f, 10f, 2f, 0.11f, -0.02f),
+            P(0.2f, 0.9f, 0.36f, 0.3f, 0.93f, 0.2f, 14f, 3f, 0.16f, -0.02f),
+            P(0.14f, 0.96f, 0.32f, -0.42f, 0.86f, 0.3f, 6f, 1f, 0.12f, -0.05f),
+            P(0.26f, 1.44f, 0.32f, -0.86f, 0.42f, 0.28f, 4f, -3f, 0.16f, -0.04f),
+            P(0.26f, 1.42f, 0.32f, -0.86f, 0.42f, 0.28f, 4f, -4f, 0.22f, -0.05f),
+        };
+        static readonly Pose waiting = P(0.08f, 1.06f, 0.36f, -0.42f, 0.88f, 0.22f, -8f, 3f, 0.12f, -0.01f);
+
+        public static Pose Guard(int cut) => cut < 0 ? waiting : guards[cut];
+
+        public static readonly Track Recoil = new Track(
+            (0, P(0.1f, 1.3f, 0.36f, 0.2f, 0.9f, 0.4f, 0f, 0f, 0.08f)),
+            (6, P(0.24f, 1.38f, 0.1f, 0.5f, 0.66f, -0.56f, 28f, -13f, 0.08f, -0.1f, stance: 0.35f)),
+            (17, P(0.12f, 1.1f, 0.3f, 0.1f, 0.85f, 0.4f, 0f, 1f, 0.09f)));
+
+        /// <summary>Flinching from the first two slashes, one to each side, and folding up from the heavy ones.</summary>
+        public static readonly Track[] Hurt =
+        {
+            new Track((0, P(0.1f, 1.08f, 0.3f, 0.2f, 0.7f, 0.68f)), (5, P(0.28f, 0.98f, 0.12f, 0.66f, 0.62f, 0.2f, 42f, -14f, 0.12f, -0.1f, 9f, stance: 0.35f)), (13, P(0.24f, 0.96f, 0.16f, 0.5f, 0.7f, 0.3f, 32f, -7f, 0.12f, -0.07f, 6f, stance: 0.4f)), (28, Ready[0])),
+            new Track((0, P(0.1f, 1.08f, 0.3f, 0.2f, 0.7f, 0.68f)), (5, P(0.06f, 0.96f, 0.26f, -0.3f, 0.8f, 0.4f, -44f, -13f, 0.12f, -0.1f, -9f, stance: 0.35f)), (13, P(0.08f, 0.96f, 0.28f, -0.2f, 0.8f, 0.45f, -34f, -6f, 0.12f, -0.07f, -6f, stance: 0.4f)), (28, Ready[0])),
+            new Track((0, P(0.1f, 1.08f, 0.3f, 0.2f, 0.7f, 0.68f)), (6, P(0.32f, 1.06f, 0.06f, 0.75f, 0.45f, -0.4f, 30f, -24f, 0.16f, -0.16f, 8f, stance: 0.3f, off: 1f, px: -0.5f, py: 1.25f, pz: 0.12f)), (16, P(0.22f, 0.82f, 0.22f, 0.6f, 0.2f, 0.6f, 12f, 26f, 0.26f, -0.1f, 4f, stance: 0.5f, off: 1f, px: -0.08f, py: 1.02f, pz: 0.2f)), (26, P(0.2f, 0.86f, 0.26f, 0.4f, 0.4f, 0.75f, 6f, 20f, 0.2f, -0.06f, stance: 0.5f, off: 0.6f, px: -0.05f, py: 1.02f, pz: 0.2f)), (38, Ready[0])),
+        };
+
+        /// <summary>Arms flung wide, reeling.</summary>
+        public static readonly Track Stagger = new Track(
+            (0, P(0.12f, 1.2f, 0.34f, 0.2f, 0.85f, 0.4f)),
+            (7, P(0.44f, 1.34f, 0.02f, 0.8f, 0.45f, -0.42f, 26f, -20f, 0.1f, -0.14f, 6f, stance: 0.2f, off: 1f, px: -0.5f, py: 1.3f, pz: 0.12f)),
+            (20, P(0.44f, 1.02f, 0.08f, 0.85f, -0.2f, 0.4f, 16f, -8f, 0.16f, -0.1f, -5f, stance: 0.35f, off: 1f, px: -0.5f, py: 1.1f, pz: 0.1f)),
+            (36, P(0.34f, 0.86f, 0.2f, 0.7f, -0.3f, 0.64f, 10f, 14f, 0.2f, -0.05f, 3f, stance: 0.45f, off: 1f, px: -0.34f, py: 0.95f, pz: 0.2f)),
+            (54, Ready[0]));
+
+        /// <summary>Low and quick, blade trailing.</summary>
+        public static readonly Track Dodge = new Track(
+            (0, P(0.12f, 0.98f, 0.28f, 0.3f, 0.6f, 0.5f)),
+            (6, P(0.3f, 0.74f, 0.04f, 0.6f, 0.05f, -0.8f, 34f, 20f, 0.3f, 0f, stance: 0.55f)),
+            (15, P(0.28f, 0.8f, 0.1f, 0.6f, 0.2f, -0.5f, 26f, 16f, 0.24f, 0f, stance: 0.55f)),
+            (25, Ready[0]));
+
+        /// <summary>A push with the Force: the left palm drawn back, then thrust out.</summary>
+        public static readonly Track Push = new Track(
+            (0, P(0.12f, 1.04f, 0.3f, 0.2f, 0.7f, 0.5f)),
+            (9, P(0.36f, 1.0f, -0.02f, 0.5f, 0.1f, -0.86f, -30f, -5f, 0.1f, -0.06f, stance: -0.2f, off: 1f, px: -0.3f, py: 1.2f, pz: 0.12f)),
+            (15, P(0.34f, 0.98f, -0.12f, 0.45f, 0f, -0.9f, 52f, 11f, 0.16f, 0.08f, stance: -0.7f, off: 1f, px: -0.06f, py: 1.36f, pz: 0.66f)),
+            (25, P(0.34f, 0.98f, -0.1f, 0.45f, 0.02f, -0.9f, 50f, 12f, 0.17f, 0.09f, stance: -0.7f, off: 1f, px: -0.06f, py: 1.38f, pz: 0.66f)),
+            (38, Ready[0]));
+
+        /// <summary>Swept off their feet.</summary>
+        public static readonly Track Shoved = new Track(
+            (0, P(0.1f, 1.1f, 0.3f, 0.2f, 0.7f, 0.6f)),
+            (5, P(0.42f, 1.24f, 0.24f, 0.6f, 0.5f, 0.6f, 6f, 26f, 0.12f, -0.22f, stance: 0.1f, off: 1f, px: -0.42f, py: 1.26f, pz: 0.36f, tuck: 0.25f, lift: 0.2f, tip: -14f)),
+            (16, P(0.44f, 1.2f, 0.28f, 0.6f, 0.4f, 0.65f, 4f, 30f, 0.18f, -0.24f, stance: 0.1f, off: 1f, px: -0.44f, py: 1.24f, pz: 0.38f, tuck: 0.3f, lift: 0.16f, tip: -18f)),
+            (25, P(0.36f, 0.72f, 0.26f, 0.6f, 0.1f, 0.75f, 6f, 30f, 0.36f, -0.12f, stance: 0.7f, off: 1f, px: -0.24f, py: 0.5f, pz: 0.44f)),
+            (44, Ready[0]));
+
+        /// <summary>Blade against blade, everything behind it.</summary>
+        public static readonly Pose Lock = P(0.02f, 1.18f, 0.38f, -0.32f, 0.86f, 0.4f, -6f, 13f, 0.16f, 0.02f, stance: 0.78f);
+
+        /// <summary>Falling backwards, landing, and lying still.</summary>
+        public static readonly Track Down = new Track(
+            (0, P(0.1f, 1.1f, 0.3f, 0.2f, 0.7f, 0.6f)),
+            (7, P(0.4f, 1.3f, 0.06f, 0.7f, 0.6f, -0.1f, 18f, -20f, 0.1f, -0.1f, 5f, stance: 0.3f, off: 1f, px: -0.46f, py: 1.34f, pz: 0.16f, tip: -5f)),
+            (19, P(0.52f, 1.26f, 0.12f, 0.85f, 0.3f, 0.3f, 10f, -14f, 0.28f, 0.02f, 4f, stance: 0.4f, off: 1f, px: -0.52f, py: 1.3f, pz: 0.2f, tuck: 0.15f, lift: 0.04f, tip: -38f)),
+            (31, P(0.62f, 1.22f, -0.06f, 0.95f, 0.2f, 0.05f, 4f, -3f, 0.16f, 0.02f, 2f, stance: 0.2f, off: 1f, px: -0.6f, py: 1.36f, pz: -0.02f, tuck: 0.12f, lift: 0.13f, tip: -88f)),
+            (36, P(0.62f, 1.2f, 0f, 0.95f, 0.2f, 0.1f, 4f, 4f, 0.16f, 0.02f, 2f, stance: 0.2f, off: 1f, px: -0.6f, py: 1.34f, pz: 0.04f, tuck: 0.16f, lift: 0.17f, tip: -85f)),
+            (43, P(0.62f, 1.2f, -0.06f, 0.95f, 0.2f, 0.05f, 4f, -2f, 0.14f, 0.02f, 2f, stance: 0.16f, off: 1f, px: -0.6f, py: 1.34f, pz: -0.03f, tuck: 0.08f, lift: 0.13f, tip: -89f)));
+
+        /// <summary>A salute, then the blade lowered to the side.</summary>
+        public static readonly Track Won = new Track(
+            (0, Ready[0]),
+            (22, P(0.06f, 1.24f, 0.3f, 0f, 1f, 0.04f, -4f, 0f, 0.01f, stance: 0.12f)),
+            (62, P(0.06f, 1.24f, 0.3f, 0f, 1f, 0.04f, -4f, 0f, 0.01f, stance: 0.12f)),
+            (80, P(0.36f, 0.86f, 0.12f, 0.42f, -0.62f, 0.66f, 6f, -1f, 0f, stance: 0.14f, off: 1f, px: -0.3f, py: 0.86f, pz: 0.04f)));
+    }
+}

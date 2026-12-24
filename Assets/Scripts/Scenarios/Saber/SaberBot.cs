@@ -1,0 +1,128 @@
+using System;
+using System.Collections.Generic;
+using Pad = Fighting.Pad;
+
+namespace Saber
+{
+    /// <summary>The computer's duelist. It only presses buttons, and sees what the other one does a moment late.</summary>
+    public class Bot
+    {
+        struct Look { public St St; public int Cut, F, Since; public bool Open; }
+
+        readonly int late, idle, mash;
+        readonly double block, parry, sidestep, punish, combo;
+        readonly Queue<int> plan = new Queue<int>();
+        readonly Queue<Look> seen = new Queue<Look>();
+        readonly Random luck;
+        int answered = -1, pressed = -1, circle = Pad.U;
+        bool staysUp;
+
+        /// <summary>skill: 0 = easy, 1 = hard.</summary>
+        public Bot(float skill, int seed)
+        {
+            luck = new Random(seed);
+            double By(double easy, double hard) => easy + (hard - easy) * skill;
+            late = (int)By(24, 11);     // frames it takes to notice anything
+            idle = (int)By(40, 9);      // how long it dawdles between ideas
+            mash = (int)By(14, 7);      // frames between presses in a blade lock
+            block = By(0.55, 0.93);
+            parry = By(0.03, 0.26);
+            sidestep = By(0.1, 0.5);
+            punish = By(0.35, 0.97);
+            combo = By(0.35, 0.95);
+        }
+
+        bool Yes(double p) => luck.NextDouble() < p;
+        void Hold(int mask, int frames) { for (int i = 0; i < frames; i++) plan.Enqueue(mask); }
+        void Tap(int button, int with = 0) { Hold(with | button, 2); Hold(with, 1); }
+        int Next() => plan.Count > 0 ? plan.Dequeue() : 0;
+
+        public int Think(Sim s, int i)
+        {
+            Fighter me = s.P[i], o = s.P[1 - i];
+            seen.Enqueue(new Look { St = o.St, Cut = o.Cut, F = o.F, Since = s.Tick - o.F, Open = o.St == St.Stagger && o.Dur - o.F > 12 });
+            if (seen.Count > late) seen.Dequeue();
+            if (s.Over || s.Stop > 0) return s.Over ? 0 : plan.Count > 0 ? plan.Peek() : 0;
+            if (s.Locked)
+            {
+                plan.Clear();
+                return s.LockT % mash < 2 && Yes(0.9) ? Pad.Light : 0;
+            }
+
+            var v = seen.Peek();
+            int toward = i == 0 ? Pad.R : Pad.L, back = toward ^ 3;
+            float gap = s.Gap;
+            bool free = me.St == St.Ready || me.St == St.Guard;
+
+            // Carry on with a string of cuts, deciding once for each that lands.
+            if (me.St == St.Attack && me.Met > 0 && me.F > me.Move.Startup + 1 && pressed != s.Tick - me.F)
+            {
+                pressed = s.Tick - me.F;
+                plan.Clear();
+                if (Yes(me.Met == 1 ? combo : combo * 0.55)) { Hold(0, 1); Tap(me.Cut == (int)Cut.Backhand && Yes(0.25) ? Pad.Heavy : Pad.Light); }
+            }
+
+            // Something is coming: one answer to each attack.
+            bool coming = v.St == St.Attack && gap < (v.Cut >= (int)Cut.Lunge ? 4.6f : 2.7f) || v.St == St.Push && v.F < Sim.PushAt;
+            if (coming && answered != v.Since && me.St != St.Attack && me.St != St.Push)
+            {
+                answered = v.Since;
+                plan.Clear();
+                bool push = v.St == St.Push, straight = !push && v.Cut >= (int)Cut.Lunge;
+                int left = (push ? Sim.PushAt : Move.All[v.Cut].Startup) - v.F - late; // frames until it lands
+                if (left > 3 && Yes(parry)) { Hold(0, Math.Max(0, left - 5)); Hold(Pad.Weave, 14); }
+                else if ((straight || push) && left > 1 && Yes(sidestep)) { Hold(0, Math.Max(0, left - 8)); Tap(Pad.Dash, Yes(0.5) ? Pad.U : Pad.D); Hold(0, 12); if (Yes(punish)) Tap(Pad.Light); }
+                else if (Yes(push ? block * 0.3 : block)) Hold(Pad.Weave, Math.Max(4, left) + 16);
+                else Hold(0, 8);
+                return Next();
+            }
+            if (me.St == St.Blocked && plan.Count == 0) // more may follow: keep it up
+            {
+                if (me.F == 1) staysUp = Yes(block);
+                if (staysUp && me.F >= me.Dur - 2) Hold(Pad.Weave, 16);
+                return staysUp ? Pad.Weave : 0;
+            }
+            if (plan.Count > 0) return Next();
+            if (!free) return 0;
+
+            // Make them pay for being open.
+            bool whiffed = v.St == St.Attack && v.F > Move.All[v.Cut].Startup + Move.All[v.Cut].Active && gap < 2.4f && o.St == St.Attack;
+            if ((v.Open && o.St == St.Stagger || whiffed) && Yes(punish * 0.4))
+            {
+                if (gap > 3.9f) Hold(toward, 6);
+                else Tap(v.Open && o.Dur - o.F > 32 && Yes(0.45) ? Pad.Heavy : Pad.Light);
+                return Next();
+            }
+
+            double r = luck.NextDouble();
+            if (gap > 3.9f)
+            {
+                if (r < 0.62) Hold(toward | (Yes(0.4) ? circle : 0), 16);
+                else if (r < 0.78) Hold(circle, 20);
+                else if (r < 0.9) Tap(Pad.Heavy);
+                else if (me.Force >= Sim.PushCost && Yes(0.5)) Tap(Pad.Special);
+                else Hold(0, 10);
+            }
+            else if (gap > 2.35f)
+            {
+                if (r < 0.34) Hold(toward, 8);
+                else if (r < 0.56) Hold(circle | (Yes(0.3) ? toward : 0), 22);
+                else if (r < 0.7) Tap(Pad.Light);
+                else if (r < 0.79) Tap(Pad.Heavy);
+                else if (r < 0.86 && me.Force >= Sim.PushCost) Tap(Pad.Special);
+                else if (r < 0.93) Hold(back, 12);
+                else Hold(Pad.Weave, 16);
+            }
+            else if (o.Guarding && me.Force >= Sim.PushCost && r < 0.3) Tap(Pad.Special);
+            else if (r < 0.5) Tap(Pad.Light);
+            else if (r < 0.63) Tap(Pad.Heavy);
+            else if (r < 0.8) Hold(Pad.Weave, 26);
+            else if (r < 0.88) Hold(circle, 14);
+            else if (r < 0.93) Tap(Pad.Dash, Yes(0.5) ? back : circle);
+            else Hold(back, 12);
+            if (Yes(0.25)) circle ^= Pad.U | Pad.D;
+            Hold((Yes(0.5) ? circle : 0) | (gap < 3f && Yes(block * 0.8) ? Pad.Weave : 0), luck.Next(idle + 1));
+            return Next();
+        }
+    }
+}

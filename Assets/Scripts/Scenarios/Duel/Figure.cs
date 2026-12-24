@@ -153,7 +153,7 @@ public class Figure : MonoBehaviour
     /// `out_`: the way the joint sticks out, which is their front (+Z) for front = 1 and their back for -1.
     /// They stretch a little to reach what's too far.
     /// </summary>
-    static void Bend(Transform a, Transform b, Vector3 from, Vector3 to, Vector3 out_, float la, float lb, float front)
+    public static void Bend(Transform a, Transform b, Vector3 from, Vector3 to, Vector3 out_, float la, float lb, float front)
     {
         var d = to - from;
         float stretch = Mathf.Clamp(d.magnitude / ((la + lb) * 0.985f), 1f, 1.25f);
@@ -171,5 +171,5 @@ public class Figure : MonoBehaviour
         b.localRotation = Hang(end - joint, out_ * front);
     }
 
-    static Quaternion Hang(Vector3 down, Vector3 front) => Quaternion.LookRotation(Vector3.ProjectOnPlane(front, down).normalized, -down);
+    public static Quaternion Hang(Vector3 down, Vector3 front) => Quaternion.LookRotation(Vector3.ProjectOnPlane(front, down).normalized, -down);
 }
