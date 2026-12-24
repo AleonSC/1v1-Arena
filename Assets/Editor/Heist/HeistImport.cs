@@ -13,9 +13,10 @@ public class HeistImport : AssetPostprocessor
     static readonly string[] Baked = { "Light", "Air", "Rooms" }, People = { "Thief", "Guard" };
 
     bool Ours => assetPath.StartsWith(Folder);
+    bool Rigged => System.Array.IndexOf(People, Path.GetFileNameWithoutExtension(assetPath)) >= 0;
 
     // Raise this after changing anything below: Unity then imports the files again.
-    public override uint GetVersion() => 1;
+    public override uint GetVersion() => 2;
 
     void OnPreprocessModel()
     {
@@ -30,18 +31,17 @@ public class HeistImport : AssetPostprocessor
         m.meshCompression = ModelImporterMeshCompression.Off;
         m.isReadable = false;
         m.importBlendShapes = m.importCameras = m.importLights = m.importVisibility = m.importAnimation = false;
-        // The code moves the bones itself, but without a rig the bodies might not follow them.
-        m.animationType = System.Array.IndexOf(People, Path.GetFileNameWithoutExtension(assetPath)) >= 0 ? ModelImporterAnimationType.Legacy : ModelImporterAnimationType.None;
-        m.generateAnimations = ModelImporterGenerateAnimations.None;
+        // The code moves the bones itself, but the body only follows them if its skin comes along. Without a rig it doesn't, and
+        // neither does it with generateAnimations at None: that leaves out skins too, not just animations.
+        m.animationType = Rigged ? ModelImporterAnimationType.Generic : ModelImporterAnimationType.None;
+        m.generateAnimations = ModelImporterGenerateAnimations.GenerateAnimations;
         m.materialImportMode = ModelImporterMaterialImportMode.None; // see HeistLook
     }
 
-    /// <summary>The project leaves Unity's animation module out, so nothing of it may stay on a model.</summary>
     void OnPostprocessModel(GameObject model)
     {
-        if (!Ours) return;
-        var player = model.GetComponent("Animation");
-        if (player != null) Object.DestroyImmediate(player);
+        if (Ours && Rigged && model.GetComponentInChildren<SkinnedMeshRenderer>(true) == null)
+            Debug.LogError(assetPath + " came in without its skin: the body will stand still while its bones move.");
     }
 
     void OnPreprocessTexture()
