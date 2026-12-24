@@ -6,6 +6,7 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Threading;
+using Siege.Sim;
 using UnityEngine;
 
 /// <summary>
@@ -21,7 +22,7 @@ public class NetSession : MonoBehaviour
 {
     public enum Role { Offline, Host, Client }
     public const int Port = 7777;
-    const byte SnapshotMagic = 0xB6, InputMagic = 0xC6; // bump both when the format changes
+    const byte SnapshotMagic = 0xBB, InputMagic = 0xCB; // bump both when the format changes
     const float SnapshotInterval = 1f / 30f, InputHeartbeat = 0.1f;
 
     public static NetSession Instance { get; private set; }
@@ -147,6 +148,7 @@ public class NetSession : MonoBehaviour
     {
         Move = Instance.remoteMove, Look = Instance.remoteLook, Fire = Instance.remoteFire, Jump = Instance.remoteJump,
         JumpHeld = Instance.remoteJumpHeld, Reload = Instance.remoteReload, Aim = Instance.remoteAim, Crouch = Instance.remoteCrouch, Sprint = Instance.remoteSprint,
+        Spells = Instance.remoteSpells, Cast = Instance.remoteCast,
     };
 
     // The joiner's pause menu is open.
@@ -189,7 +191,7 @@ public class NetSession : MonoBehaviour
     };
 
     // Remote fighting buttons. The last few changes are repeated in every packet, like the clicks: their order matters.
-    const int FightAt = PointerAt + 9 + ClicksKept * 9, FightKept = 16, DriveAt = FightAt + 1 + FightKept * 2, InputSize = DriveAt + 4;
+    const int FightAt = PointerAt + 9 + ClicksKept * 9, FightKept = 16, DriveAt = FightAt + 1 + FightKept * 2, SpellsAt = DriveAt + 4, SpellCount = 8, OrdersAt = SpellsAt + 1 + SpellCount;
     readonly List<int> remoteFight = new List<int>();
     int remoteFightMask;
     byte remoteFightCount;
@@ -212,6 +214,47 @@ public class NetSession : MonoBehaviour
         }
         remoteFightCount = count;
         haveFight = true;
+    }
+
+    // Remote spells: those held, then how often each was pressed, like the buttons.
+    int remoteSpells, remoteCast;
+    readonly byte[] lastCasts = new byte[SpellCount];
+    bool haveCasts;
+
+    void ReadSpells(byte[] d)
+    {
+        remoteSpells = d[SpellsAt];
+        for (int s = 0; s < SpellCount; s++)
+        {
+            byte c = d[SpellsAt + 1 + s];
+            if (haveCasts && c != lastCasts[s]) remoteCast |= 1 << s;
+            lastCasts[s] = c;
+        }
+        haveCasts = true;
+    }
+
+    // Remote orders, for games where the joiner's own machine works out what a click means. Repeated like the clicks.
+    const int OrdersKept = 12, OrderSize = 1 + 5 * 4, InputSize = OrdersAt + 1 + OrdersKept * OrderSize;
+    readonly List<Order> remoteOrders = new List<Order>();
+    byte remoteOrderCount;
+
+    /// <summary>Host: what the joiner has ordered since the last frame.</summary>
+    public static List<Order> RemoteOrders => Instance != null ? Instance.remoteOrders : none;
+    static readonly List<Order> none = new List<Order>();
+
+    void ReadOrders(byte[] d)
+    {
+        byte count = d[OrdersAt];
+        for (int back = Mathf.Min((byte)(count - remoteOrderCount), OrdersKept); back > 0; back--)
+        {
+            int at = OrdersAt + 1 + (byte)(count - back) % OrdersKept * OrderSize;
+            remoteOrders.Add(new Order
+            {
+                What = (Command)d[at], A = BitConverter.ToSingle(d, at + 1), B = BitConverter.ToSingle(d, at + 5), C = BitConverter.ToSingle(d, at + 9),
+                D = BitConverter.ToSingle(d, at + 13), E = BitConverter.ToSingle(d, at + 17),
+            });
+        }
+        remoteOrderCount = count;
     }
 
     static Vector2 ReadPoint(byte[] d, int at) => new Vector2(BitConverter.ToSingle(d, at), BitConverter.ToSingle(d, at + 4));
@@ -237,10 +280,11 @@ public class NetSession : MonoBehaviour
 
     void ResetRemote()
     {
-        haveCounters = false; haveLook = false; havePointer = false; haveFight = false;
-        remoteMask = 0; remoteFightMask = 0; remoteMove = Vector2.zero; remoteFire = remoteJumpHeld = remoteReload = remoteAim = remoteCrouch = remoteSprint = false;
+        haveCounters = false; haveLook = false; havePointer = false; haveFight = false; haveCasts = false;
+        remoteMask = 0; remoteFightMask = 0; remoteSpells = 0; remoteMove = Vector2.zero; remoteFire = remoteJumpHeld = remoteReload = remoteAim = remoteCrouch = remoteSprint = false;
         remoteDrive = default;
         remotePaused = false;
+        remoteOrderCount = 0;
     }
 
     void ReadInput(byte[] d)
@@ -278,6 +322,8 @@ public class NetSession : MonoBehaviour
         ReadPointer(d);
         ReadFight(d);
         remoteDrive = ReadDrive(d);
+        ReadSpells(d);
+        ReadOrders(d);
         if (d.Length < InputSize + 4) return;
         var more = new float[(d.Length - InputSize) / 4]; // what the scenario itself sends: see Scenario.JoinerData
         Buffer.BlockCopy(d, InputSize, more, 0, more.Length * 4);
@@ -308,7 +354,8 @@ public class NetSession : MonoBehaviour
 
     Mirror mirror;
     readonly byte[] localCounters = new byte[Controls.ButtonCount];
-    byte lastSentMask, lastSentFlags, jumpCount;
+    readonly byte[] castCounters = new byte[SpellCount];
+    byte lastSentMask, lastSentFlags, lastSentSpells, jumpCount;
     bool inputDirty, haveAck;
     float inputTimer, localYaw, localPitch, ackYaw, ackPitch;
     Vector2 lastSentMove, lastSentPointer;
@@ -320,7 +367,17 @@ public class NetSession : MonoBehaviour
     readonly List<int> localFight = new List<int>();
     int lastFight;
     byte fightCount;
+    readonly Order[] orderLog = new Order[OrdersKept];
+    byte orderCount;
     byte[] lastPacket;
+
+    /// <summary>Joiner: tells the host what to do for Player 2.</summary>
+    public static void Send(Order order)
+    {
+        if (Instance == null) return;
+        Instance.orderLog[Instance.orderCount++ % OrdersKept] = order;
+        Instance.inputDirty = true;
+    }
 
     /// <summary>Joiner: mouse/stick look not yet reflected in the host's snapshots, applied locally so aiming feels instant.</summary>
     public Vector2 LookOffset => haveAck ? new Vector2(Mathf.DeltaAngle(ackYaw, localYaw), Mathf.DeltaAngle(ackPitch, localPitch)) : Vector2.zero;
@@ -391,6 +448,8 @@ public class NetSession : MonoBehaviour
             inputDirty = true;
         }
         if (fps.Jump) { jumpCount++; inputDirty = true; }
+        for (int s = 0; s < SpellCount; s++) if ((fps.Cast & 1 << s) != 0) { castCounters[s]++; inputDirty = true; }
+        if (fps.Spells != lastSentSpells) inputDirty = true;
         byte flags = (byte)((fps.Fire ? 1 : 0) | (fps.JumpHeld ? 2 : 0) | (fps.Reload ? 4 : 0) | (fps.Aim ? 8 : 0) | (fps.Crouch ? 16 : 0) | (fps.Sprint ? 64 : 0));
         if (fps.Move != lastSentMove || flags != lastSentFlags) inputDirty = true;
         Controls.LocalPointer(out var pointer, localClicks);
@@ -416,6 +475,7 @@ public class NetSession : MonoBehaviour
         lastSentMask = mask;
         lastSentMove = fps.Move;
         lastSentFlags = flags;
+        lastSentSpells = (byte)fps.Spells;
         lastSentPointer = pointer;
         lastSentDrive = drive;
         const int f = 2 + Controls.ButtonCount;
@@ -438,8 +498,18 @@ public class NetSession : MonoBehaviour
             packet[PointerAt + 9 + i * 9 + 8] = (byte)(clickLog[i].Down ? 1 : 0);
         }
         WriteDrive(packet, drive);
+        packet[SpellsAt] = (byte)fps.Spells;
+        castCounters.CopyTo(packet, SpellsAt + 1);
         packet[FightAt] = fightCount;
         Buffer.BlockCopy(fightLog, 0, packet, FightAt + 1, FightKept * 2);
+        packet[OrdersAt] = orderCount;
+        for (int i = 0; i < OrdersKept; i++)
+        {
+            int at = OrdersAt + 1 + i * OrderSize;
+            var o = orderLog[i];
+            packet[at] = (byte)o.What;
+            Buffer.BlockCopy(new[] { o.A, o.B, o.C, o.D, o.E }, 0, packet, at + 1, 5 * 4);
+        }
         lastPacket = packet;
         l.Send(packet);
     }
@@ -478,8 +548,10 @@ public class NetSession : MonoBehaviour
             Array.Clear(remotePressed, 0, remotePressed.Length);
             remoteLook = Vector2.zero;
             remoteJump = false;
+            remoteCast = 0;
             remoteClicks.Clear();
             remoteFight.Clear();
+            remoteOrders.Clear();
             if (l != inputLink) { inputLink = l; ResetRemote(); }
             if (l == null || !l.IsOpen) ResetRemote();
             else if (l.TryTake(out var input)) ReadInput(input);

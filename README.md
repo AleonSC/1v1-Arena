@@ -27,8 +27,8 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel the joiner's machine draws the fight itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, Air Hockey, Crash Test and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Heist, Crash Test, Apex Rush and Castle Siege the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, Air Hockey, Castle Siege, Wizard Duel, Crash Test and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey the joiner's machine plays a little ahead of the host, so their own mallet answers at once. Goals count when the host says so.
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
@@ -44,7 +44,9 @@ Esc (or Start on a gamepad) pauses: resume, settings or quit to the menu.
 **Between rounds** a window explains the next game and its controls. It waits until both players press Action or click their button; vs the bot, just you.
 The menu also works with W A S D / arrows + Space / Enter, or a gamepad (stick or d-pad + A).
 
-**Sumo Ring:** tap Action to dash; keep holding to dig in (much less knockback, but you barely move). Grab the rice ball to turn giant.
+**Sumo Ring:** tap Action while moving to dash. Hold it to plant your feet for up to 2.5 seconds: you can't move, only turn slowly. Afterwards planting takes 3 seconds to come back. Grab the rice ball to turn giant.
+- A dash into the front of a planted player starts a grapple. From the side or behind it hits in full.
+- In a grapple you both pick a move, up to three times: push (hold toward them) beats brace (let go), brace beats yank (tap Action), yank beats push. The winner shoves the other away. If it's even, whoever planted wins.
 
 **Zombie Survival (first-person):** mouse look, W A S D move/strafe, Space jump, Click (or F) shoot, R reload.
 Headshots do triple damage, glowing barrels explode, some zombies drop medkits.
@@ -88,6 +90,22 @@ The gate goes up and down by itself. Squires in steel helmets are decoys. For th
 - **Guard:** the first two catches only cost you a flashbang and the thief a piece of loot. The third one sticks. Loot on the floor is yours if you walk over it.
 - Cameras, lasers, cut glass and running feet all give the thief away. No power means no cameras, lasers or grilles for seven seconds.
 
+**Wizard Duel (over the shoulder):** mouse look, W A S D move. P2: Arrows move, I J K L look. Every spell has its own cooldown.
+
+| Spell | Player 1 | P2 | Gamepad | What it does |
+|---|---|---|---|---|
+| Spark | Click (hold) | Enter | RT | Small and quick, always ready |
+| Fireball | Right-click | O | LT | Flies slower, explodes and burns |
+| Freeze | E | U | RB | Locks your rival in ice; the next hit shatters it for extra damage |
+| Barrier | Q | H | LB | Stops spells from ahead. Raised just in time, it sends them back |
+| Lightning | R | P | X | Slow to cast, hits at once |
+| Levitation | F | Y | Y | A circle on the floor where you aim: whoever steps in hangs in the air, can't dodge, and drops |
+| Vortex | C | N | B | Drags your rival in, swallows spells, then bursts |
+| Blink | Space | Right Shift | A | A short jump through space, also out of a vortex |
+
+- Your own circle lifts you too. A fireball into your own vortex sets it off early.
+- Frozen? Hammer any spell to break out. Both cast lightning at once? The wands lock: hammer spark to win.
+
 **Crash Test (first-person):** a knife fight in a crash-test lab, among the dummies. Two minutes.
 
 | | Player 1 | P2 | Gamepad |
@@ -107,6 +125,23 @@ Vs bot / online, the mouse moves your mallet and Click uses a power-up (W A S D 
 - **Power-ups:** shoot the puck over a coin. It goes to whoever hit the puck last: fireball, ghost puck, shield, giant mallet, freeze or three pucks.
 - **The table** joins in every few seconds: bumpers, portals, a black hole, a windmill, sliding goals or wide goals. The scoreboard warns you first.
 - Keep the puck on your side for seven seconds and the table blows it over to your rival.
+
+**Castle Siege (side on):** build a castle, then bring down the other king. You start with a small keep, some gold and 40 seconds of truce.
+
+| | Build, aim, fire | Cancel | Next tool | Next weapon |
+|---|---|---|---|---|
+| Player 1 | Mouse | Right-click | Q, E | F |
+| Player 2 | Arrows + Enter | Right Shift | `,` `.` | `/` |
+| Gamepad | Left stick + A | B | LB, RB | X |
+
+Vs bot / online: 1 to 0 and Z X C V B pick a tool, W A S D and the wheel move the view, Space switches between your castle and the whole field.
+- **Walls:** drag from the ground or from a wall, in any of eight directions. Everything has weight. Floors need walls or braces under them, or they sag, glow red and break. The preview turns red if it won't hold.
+- **Timber** is cheap and bends, but burns. **Stone** is strong and fireproof, but heavy. Drag stone over timber to replace it.
+- **Weapons** go on a floor, and reload after each shot. Hold one and drag to aim, let go to fire. The dots show the way; the wind pushes boulders and fire pots most.
+  Catapult: lobs over walls. Ballista: straight, goes through timber. Cannon: smashes stone. Fire pots: burn timber and the ground. Archers and boiling oil work by themselves, against troops.
+- **Troops** march on the nearest wall. Swordsmen hack at it, a sapper blows himself up at the foundations, a ram breaks stone.
+- **Also:** mints make gold, masons repair what's near them, and you can repair (half price) or tear down (pays back half) anything.
+- Hit the king, or knock his castle out from under him. For the last 90 seconds gold comes in twice as fast and weapons reload quicker.
 
 **Apex Rush:** three laps, first of you two over the line wins. The other six cars are traffic.
 P1: W A S D drive, Space drift, Left Shift boost, E (or Q) power-up, F phase. P2: Arrows, Enter drift, Right Shift boost, Right Ctrl (or /) power-up, Period (or numpad 1) phase. Gamepad: stick, RT / LT pedals, RB or B drift, A or LB boost, X power-up, Y phase. M: music on/off.
@@ -144,14 +179,16 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 
 **Saber Duel (3D, one shared screen):** Player 1 is red, Player 2 is blue.
 
-| | Move | Slash | Heavy | Low sweep | Force push | Guard (hold) | Dodge |
+| | Move | Slash | Heavy | Low sweep | The Force (hold) | Guard (hold) | Dodge |
 |---|---|---|---|---|---|---|---|
 | Player 1 | W A S D | F | G | T | H | Q | Left Shift or Space |
 | Player 2 | Arrows | `,` | `.` | `;` | `/` | Right Ctrl | Right Shift |
-| Gamepad | Stick or d-pad | X | Y | A | B | Left trigger | Right trigger |
+| Gamepad | Stick or d-pad | X | Y | A | Right trigger | Left trigger | B |
 
 - Tap slash up to three times for a string of cuts. From further off, slash lunges and heavy leaps.
 - The low sweep cuts the legs from under your rival, even behind a guard. Dodge it, leap over it or parry it. It also works after two slashes.
+- Hold the Force button, then press a direction. Toward your rival pushes them away, away from them pulls them in for a slash, up throws them into the air (catch them with a heavy as they fall) and down slams them into the floor. It costs half the purple bar, wears down a guard, and takes a leap out of the air.
+- **Saber Storm:** hits you deal and take fill the gold bar at the bottom. When it's full, press slash and heavy together. If the dash lands, a cutscene plays out eight hits, ending with your rival driven into the floor. Straight after a slash that landed it can't be avoided. Otherwise dodge it, parry it, or hold a guard that is more than half full.
 - Raise your guard just before a blow lands to parry it. Heavies wear a guard down until it breaks.
 - When two heavies meet, or two cuts clash twice in a row, the blades lock: hammer slash to win.
 
@@ -175,6 +212,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 | Heist | First person (split screen locally) | Thief: steal $4M and get out. Guard: catch them, or hold out until the police come (3 minutes) |
 | Crash Test | First person (split screen locally) | Put your rival down, or take out both their arms (2 minutes; time-out: least hurt) |
 | Air Hockey | From your end (from the side locally) | First to 7 goals (time-out: more goals, then golden goal) |
+| Castle Siege | 2.5D, side on | Kill the other king (5 minutes; time-out: healthiest king, then the biggest castle) |
 | Apex Rush | Chase camera (split screen locally) | First over the line after 3 laps (time-out: furthest ahead) |
 | Crown Climb | 2D platformer up a tall tower, chased by lava | Hold the crown for about a second, or rival falls in the lava (time-out: highest) |
 | Sumo Ring | Top-down 3D | Knock rival off (time-out: closest to center) |
@@ -182,13 +220,14 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 | Speed Checkers | Board, from your own side (split screen locally) | Take every piece (time-out: bigger army, kings count double) |
 | Square Up | 2D, side on | Knock out (time-out: most health) |
 | Saber Duel | 3D, side on, in the dark | Knock out (time-out: most health) |
+| Wizard Duel | Over the shoulder, in a candlelit hall (split screen locally) | Knock out (time-out after 2 minutes: most health) |
 
 ## Add a scenario
 1. Create a class in `Assets/Scripts/Scenarios/` that inherits `Scenario`.
 2. Build the world in `BuildWorld()`, parenting everything under `transform` (auto-cleaned after the round).
    Make objects with `Make.Prim` and materials with `Make.Lit`. `GameObject.CreatePrimitive` on its own is pink in builds: Unity leaves out its material.
 3. Gate player input on `IsPlaying`. Use `Controls.Horizontal/Vertical/ActionPressed(playerIndex)`, or `Controls.Pointer(playerIndex, ...)`
-   for the mouse (vs bot / online only, so offer keys as well), or `Controls.Drive(playerIndex)` for analog steering and pedals.
+   for the mouse (vs bot / online only, so offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand(who)` for a cursor that also works with keys and a gamepad.
 4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs.
 5. Add the type to `ScenarioTypes` in `GameManager.cs`.
 6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds.
@@ -202,9 +241,10 @@ Online works automatically: the host mirrors every primitive mesh (lit, or unlit
 sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` and build it with `ModelBuilder`. For anything else custom, extend
 `Core/Net/Mirror.cs` to recognise it. Both online players need the same version of the game.
 
-Six games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs` and `CrashTest.cs`
-send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs` sends the state of the fight, and the joiner plays on from it until the next one.
+Eight games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `CastleSiege.cs` and `CrashTest.cs`
+send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs` and `WizardDuel.cs` send the state of the fight, and the joiner plays on from it until the next one.
 `AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`. See `Hockey/Sim/Online.cs`.
+In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`).
 
 Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 
@@ -244,9 +284,15 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
   `SaberRig.cs` (moves the Blender models), `SaberCloth.cs` (robes), `SaberLight.cs` + `Resources/SaberLit.*` (the blades light everything; bodies cast shadows), `SaberGlow.cs` (blades, streaks, sparks), `SaberView.cs` (camera, effects, hum)
 - `Art/Blender/` — the models of Saber Duel, outside `Assets` so Unity leaves the `.blend` files alone. To change one by hand, edit `saber_dark.blend`, `saber_light.blend` or `saber_ring.blend`, then run
   `blender -b Art/Blender/saber_dark.blend -P Art/Blender/export.py`, which writes the FBX in `Assets/Resources/Saber/`. Keep the bone names. `build.py` makes all three from scratch and overwrites the `.blend` files.
+- `Scenarios/Wizard/` — Wizard Duel: `Spells.cs` (cooldowns, damage and every other number, and the hall's walls), `WizardSim.cs` (rules, no scene objects, 60 steps a second), `WizardBot.cs`, `CasterPose.cs` and `Caster.cs` (how a wizard moves),
+  `SpellLight.cs` + `Resources/WizardLit.*` (spells light up the hall), `SpellGlow.cs` (bolts, fire, sparks), `WizardView.cs` (cameras, effects, sound), `WizardHud.cs` (spell bar). Robes and bones come from `Scenarios/Saber/`
+- `Art/Wizard/` — its models, made in Blender: `ember.blend`, `frost.blend` (the wizards), `props.blend` (barrier, ice, spell pictures), `hall.blend`. To change one by hand, edit it, then run
+  `blender -b Art/Wizard/ember.blend -P Art/Wizard/export.py`, which writes the FBX in `Assets/Resources/Wizard/`. `build.py` makes them from scratch, and says at the top how to bake the hall's light again.
 - `Scenarios/UntilSunrise.cs` — the night hunt, with `Graveyard.cs` (map, sunrise, bot navigation), `NightActors.cs` (survivor, monster), `NightTrap.cs`, `NightModels.cs` (every sculpted model; sent online as a number) and `NightScenery.cs` (everything you see of the graveyard; grown from a seed, so only the seed is sent)
 - `Scenarios/Heist/` — Heist. `Sim/` is the game itself (no scene objects, 60 steps a second): `Museum.cs` (floor plan, walls, finding the way), `HeistSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
   `HeistState.cs` is one moment of it, from the simulation or the network; `HeistView.cs`, `HeistPeople.cs`, `HeistHud.cs`, `HeistSounds.cs` and `HeistAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Scenarios/Siege/` — Castle Siege. `Sim/` is the game itself (no scene objects, 60 steps a second): `Truss.cs` (what holds and what breaks), `Castle.cs`, `Battle*.cs` (rules, shots, troops), `Plot.cs` (what may be built, and whether it will hold), `Field.cs` (the four battlefields), `Rules.cs` (every number to tune), `Commander.cs` (bot).
+  `SiegeState.cs` is one moment of it, from the simulation or the network; `SiegeView.cs`, `SiegeEngines.cs`, `SiegeFx.cs`, `SiegeGhosts.cs` and `SiegeHud.cs` draw it, and `SiegeHand.cs` turns a cursor into orders. The models are in `Core/Art/SiegeArt*.cs`. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Heist/` + `Resources/Heist/` — Heist's models, textures and baked light, made in Blender by script. [How to change them](Art/Heist/README.md)
 - `Scenarios/CrashTest/` — Crash Test. `Sim/` is the fight itself (no scene objects, 60 steps a second): `CrashSim.cs` (rules), `Fighter.cs` (every bone of a fighter; the knife is tested against those, and the picture is made from them), `Rules.cs` (every number to tune), `Lab.cs` (floor and dummies), `Brain.cs` (bot).
   `CrashState.cs` is one moment of it, from the simulation or the network; `CrashView.cs`, `CrashPeople.cs`, `CrashLook.cs`, `CrashHud.cs`, `CrashSounds.cs` and `CrashAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
@@ -277,3 +323,11 @@ All in `Scenarios/Racing/Sim/`:
 - `Items.cs` — how long each one lasts (top of `Items`), where the boxes are (`Layout`), the odds (`Draw`), what a hit costs (`Blast`, `Pulse`)
 - `Wormholes.cs` — how long the tunnel takes (`InsideTime`), how far ahead of the car in front it comes out (`Ahead`), and how fast (`LeaveSpeed`)
 - `Track.cs` — the side lanes: where each leaves and rejoins, how far it swings out, how high it climbs, its jump
+
+## Tune the siege
+All in `Scenarios/Siege/Sim/Rules.cs`:
+- `Truce`, `Length`, `Rush` — how long you build in peace, how long it lasts, and when it speeds up
+- `StartGold`, `Income`, `MintIncome` — more = bigger castles
+- `Timber`, `Stone` — price, weight, health, and how much pulling, pushing and bending each one takes before it breaks
+- `specs`, `shots`, `troops` — price, health, reload time and damage of everything else
+- `KingHealth`, `KingFall` — how much he takes, and what a fall costs him

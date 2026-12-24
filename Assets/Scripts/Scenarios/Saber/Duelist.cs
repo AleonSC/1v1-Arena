@@ -111,16 +111,27 @@ namespace Saber
         {
             var f = sim.P[Player];
             var o = sim.P[1 - Player];
-            bool frozen = sim.Stop > 0;
+            bool frozen = sim.Still(Player);
             before = now;
             now.Root = Ground(f.Pos);
             now.Root -= Room(sim);
             if (f.St == St.Tripped) now.Root += Ground(f.Face) * (0.5f * Ease(f.F / 12f) * (1f - Ease((f.F - 36f) / 14f))); // feet go forwards, head goes back
             now.Yaw = Mathf.Atan2(f.Face.x, f.Face.y) * Mathf.Rad2Deg;
-            var look = Ground(o.Pos) + Vector3.up * (o.Floored ? 0.4f : 1.55f);
+            if (f.St == St.Lofted) // stays over the same spot while turning over, to end up lying as if tripped
+            {
+                var p = Poses.Lofted.At(60f * f.F / f.Dur);
+                now.Root += Ground(f.Face) * (Middle * (1f - Air(Raised(f, p.Tip))) * Mathf.Sin(-p.Tip * Mathf.Deg2Rad) - 0.45f * Ease(f.F / (float)f.Dur));
+            }
+            if (f.St == St.Caught) // the same, in the air and on the way down
+            {
+                var p = Poses.Caught(f.F);
+                now.Root += Ground(f.Face) * (Middle * (1f - Air(p.Lift)) * Mathf.Sin(-p.Tip * Mathf.Deg2Rad) - 0.45f * Ease((f.F - Sim.CrashAt + 8f) / 8f));
+            }
+            var look = Ground(o.Pos) + Vector3.up * (o.Floored ? 0.4f : 1.55f + o.High);
+            if (sim.Finisher >= 0) look = rival.torso.position + Vector3.up * 0.4f;
             now.Look = Fresh ? look : Vector3.Lerp(now.Look, look, 0.3f);
             now.Power = Mathf.MoveTowards(now.Power, Lit ? 1f : 0f, Lit ? 0.075f : 0.05f);
-            if (frozen && (f.St == St.Hurt || f.St == St.Blocked || f.St == St.Shoved || f.Floored) && f.F == 0) // shaken by the blow
+            if (frozen && (f.St == St.Hurt || f.St == St.Blocked || f.St == St.Shoved || f.St == St.Pulled || f.St == St.Lofted || f.Floored) && f.F == 0 || sim.Stop > 0 && f.St == St.Caught) // shaken by the blow
                 now.Root += Ground(sim.Axis) * ((sim.Tick & 2) - 1) * 0.004f * sim.Stop;
 
             // Into another move: start from however they were standing.
@@ -167,6 +178,22 @@ namespace Saber
             cape?.Tick(chest, torso.rotation, limbs, 5, 2);
         }
 
+        const float Middle = 0.95f;
+        /// <summary>In the air they turn over round their middle, near the floor round their feet: how much of the first, by how far they are off it.</summary>
+        static float Air(float lift) => Ease((lift - 0.2f) / 0.4f);
+
+        /// <summary>How far to raise someone thrown into the air so that their middle goes up and down smoothly.</summary>
+        static float Raised(Fighter f, float tip)
+        {
+            float t = f.F / (float)f.Dur, upright = Mathf.Cos(tip * Mathf.Deg2Rad), middle = Mathf.Lerp(Middle, 0.17f, t) + f.High, low = 0f, high = 4f;
+            for (int i = 0; i < 16; i++)
+            {
+                float lift = (low + high) * 0.5f;
+                if (lift + Middle * (Air(lift) * (1f - upright) + upright) < middle) low = lift; else high = lift;
+            }
+            return low;
+        }
+
         /// <summary>The loser falls over backwards. How far both have to move in, so that it isn't across the kerb.</summary>
         public static Vector3 Room(Sim sim)
         {
@@ -191,9 +218,13 @@ namespace Saber
             {
                 case St.Attack: return f.Cut == (int)Cut.Backhand || f.Cut == (int)Cut.Spin ? 4f : 6f;
                 case St.Guard: return 6f;
-                case St.Blocked: case St.Hurt: case St.Shoved: case St.Recoil: case St.Tripped: return 3.5f;
-                case St.Dodge: case St.Down: case St.Push: case St.Stagger: return 5f;
+                case St.Blocked: case St.Hurt: case St.Shoved: case St.Pulled: case St.Lofted: case St.Recoil: case St.Tripped: return 3.5f;
+                case St.Dodge: case St.Down: case St.Push: case St.Pull: case St.Lift: case St.Slam: case St.Stagger: return 5f;
+                case St.Reach: return 7f;
                 case St.Lock: return 7f;
+                case St.Unleash: return 7f;
+                case St.Finish: return 2f;
+                case St.Caught: return 3.5f;
                 case St.Won: return 20f;
                 default: return 13f;
             }
@@ -229,9 +260,21 @@ namespace Saber
                     p = Poses.Dodge.At(f.F);
                     p.Trunk.z += along.x * 2.1f; p.Blade.w += along.z * 1.6f;
                     break;
+                case St.Reach:
+                    p = Poses.Reach;
+                    p.Hand += new Vector4(Mathf.Sin(clock * 31f), Mathf.Sin(clock * 37f + 1f), 0f, 0f) * 0.004f; // straining
+                    break;
                 case St.Push: p = Poses.Push.At(f.F); break;
+                case St.Pull: p = Poses.Pull.At(f.F); break;
+                case St.Lift: p = Poses.Lift.At(f.F); break;
+                case St.Slam: p = Poses.Slam.At(f.F); break;
+                case St.Lofted: p = Poses.Lofted.At(60f * f.F / f.Dur); p.Legs.z = Raised(f, p.Tip); break;
                 case St.Shoved: p = Poses.Shoved.At(f.F * Poses.Shoved.Length / (float)f.Dur); break;
+                case St.Pulled: p = Poses.Pulled.At(f.F * Poses.Pulled.Length / (float)f.Dur); break;
                 case St.Tripped: p = Poses.Tripped.At(f.F * Poses.Tripped.Length / (float)f.Dur); break;
+                case St.Unleash: p = Poses.Unleash.At(f.F); break;
+                case St.Finish: p = Poses.Finish(f.F); break;
+                case St.Caught: p = Poses.Caught(f.F); break;
                 case St.Lock:
                     p = Poses.Lock;
                     float mine = Player == 0 ? sim.LockV : -sim.LockV, strain = Mathf.Sin(sim.LockT * 1.9f + Player) * 0.006f;
@@ -245,7 +288,7 @@ namespace Saber
                     p.Blade.w += along.z * 1.8f; p.Trunk.z += along.x * 1.6f;
                     break;
             }
-            if (f.St == St.Ready || f.St == St.Guard || f.St == St.Won) // breathing
+            if (f.St == St.Ready || f.St == St.Guard || f.St == St.Reach || f.St == St.Won) // breathing
             {
                 float breath = Mathf.Sin(clock * 2.6f + Player * 1.7f);
                 p = p.Moved(new Vector3(0.006f * Mathf.Sin(clock * 1.7f + Player), 0.007f * breath, 0f));
@@ -295,7 +338,7 @@ namespace Saber
             var p = now.Pose;
             var turn = Quaternion.Euler(0f, now.Yaw + p.Spin, 0f);
             var speed = Ground(f.Vel);
-            bool loose = p.Lift > 0.02f || Mathf.Abs(Mathf.DeltaAngle(p.Tip, 0f)) > 3f || f.St == St.Attack && f.Cut == (int)Cut.Spin && f.F > 2 && f.F < 23;
+            bool loose = p.Lift > 0.02f || Mathf.Abs(Mathf.DeltaAngle(p.Tip, 0f)) > 3f || f.St == St.Attack && f.Cut == (int)Cut.Spin && f.F > 2 && f.F < 23 || f.St == St.Finish && f.F > 44 && f.F < 65;
             float lead = p.Stance >= 0f ? 1f : -1f;
             for (int s = 0; s < 2; s++)
             {
@@ -350,8 +393,7 @@ namespace Saber
         {
             var p = s.Pose;
             var b = new Body();
-            float air = Ease((p.Lift - 0.2f) / 0.4f);
-            var pivot = Vector3.up * 0.95f * air; // in the air they turn over round their middle, falling round their feet
+            var pivot = Vector3.up * Middle * Air(p.Lift);
             b.Turn = Quaternion.Euler(0f, s.Yaw + p.Spin, 0f) * Quaternion.Euler(p.Tip, 0f, 0f);
             b.At = s.Root + Vector3.up * p.Lift + pivot - b.Turn * pivot;
             var back = Quaternion.Inverse(b.Turn);
