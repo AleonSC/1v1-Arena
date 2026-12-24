@@ -43,7 +43,9 @@ Esc (or Start on a gamepad) pauses: resume, settings or quit to the menu.
 **Between rounds** a window explains the next game and its controls. It waits until both players press Action or click their button; vs the bot, just you.
 The menu also works with W A S D / arrows + Space / Enter, or a gamepad (stick or d-pad + A).
 
-**Sumo Ring:** tap Action to dash; keep holding to dig in (much less knockback, but you barely move). Grab the rice ball to turn giant.
+**Sumo Ring:** tap Action while moving to dash. Hold it to plant your feet for up to 2.5 seconds: you can't move, only turn slowly. Afterwards planting takes 3 seconds to come back. Grab the rice ball to turn giant.
+- A dash into the front of a planted player starts a grapple. From the side or behind it hits in full.
+- In a grapple you both pick a move, up to three times: push (hold toward them) beats brace (let go), brace beats yank (tap Action), yank beats push. The winner shoves the other away. If it's even, whoever planted wins.
 
 **Zombie Survival (first-person):** mouse look, W A S D move/strafe, Space jump, Click (or F) shoot, R reload.
 Headshots do triple damage, glowing barrels explode, some zombies drop medkits.

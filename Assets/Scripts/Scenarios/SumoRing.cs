@@ -4,6 +4,7 @@ using UnityEngine;
 /// <summary>
 /// Top-down 3D. Two sumo blobs on a shrinking ring above dark water, lit by lanterns.
 /// Knock your rival off. On time-out, whoever is closer to the center wins.
+/// Charging into a planted rival locks the two in a grapple (rules in SumoGrapple).
 /// </summary>
 public class SumoRing : Scenario
 {
@@ -16,15 +17,19 @@ public class SumoRing : Scenario
         Rules = new[]
         {
             ("The ring shrinks", "It never stops, and hits get harder as it does."),
-            ("Dash", "Tap to charge at your rival. The next one takes about a second."),
-            ("Dig in", "Keep holding after a dash and hits push you much less, but you barely move."),
-            ("Rice ball", $"One turns up every few seconds. It makes you giant for {SumoBall.GiantTime:0} seconds: heavier, and harder to push."),
+            ("Dash", "Tap while moving to charge. The next one takes about a second."),
+            ("Plant", $"Hold to plant your feet: you can only turn, slowly. A charge into your front becomes a grapple, but one from the side or behind hits in full. Then it needs {SumoBall.PlantCooldown:0} seconds."),
+            ("Grapple", "Three quick beats, and the winner shoves. Push beats brace, brace beats yank, yank beats push. If it's even, whoever planted wins."),
+            ("Rice ball", $"One turns up every few seconds. It makes you giant for {SumoBall.GiantTime:0} seconds: heavier, harder to push and ahead in a grapple."),
         },
         Controls = new[]
         {
             new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Dash", "[Space]", "[Enter]", "[A]"),
-            new Briefing.Binding("Dig in", "Hold [Space]", "Hold [Enter]", "Hold [A]"),
+            new Briefing.Binding("Dash", "Move + [Space]", "Move + [Enter]", "Move + [A]"),
+            new Briefing.Binding("Plant", "Hold [Space]", "Hold [Enter]", "Hold [A]"),
+            new Briefing.Binding("Grapple: push", "Move toward them", "Move toward them", "Toward them"),
+            new Briefing.Binding("Grapple: brace", "Let go", "Let go", "Let go"),
+            new Briefing.Binding("Grapple: yank", "Tap [Space]", "Tap [Enter]", "Tap [A]"),
         },
     };
     public override float TimeLimit => 40f;
@@ -42,9 +47,10 @@ public class SumoRing : Scenario
     Transform ring, inner, pedestal, orb;
     Camera cam;
     Vector3 focus;
-    float orbTimer = 7f, crumbTimer;
+    float orbTimer = 7f, crumbTimer, zoom;
 
     public float CurrentRadius => Mathf.Lerp(StartRadius, EndRadius, Progress);
+    public SumoBall Rival(SumoBall ball) => players[1 - ball.Index];
 
     public override void BuildWorld()
     {
@@ -209,8 +215,9 @@ public class SumoRing : Scenario
     {
         // Drift gently toward the action.
         var mid = players[0] != null && players[1] != null ? Flat(players[0].transform.position + players[1].transform.position) * 0.5f : Vector3.zero;
-        focus = Vector3.Lerp(focus, Vector3.ClampMagnitude(mid, 5f) * 0.25f, 1f - Mathf.Exp(-3f * Time.deltaTime));
-        cam.transform.localPosition = focus + Vector3.Lerp(new Vector3(0, 16, -12.5f), new Vector3(0, 10.5f, -8f), Progress);
+        zoom = Mathf.Lerp(zoom, Grappling ? 1f : 0f, 1f - Mathf.Exp(-5f * Time.deltaTime)); // lean in for a grapple
+        focus = Vector3.Lerp(focus, Vector3.ClampMagnitude(mid, 5f) * Mathf.Lerp(0.25f, 0.5f, zoom), 1f - Mathf.Exp(-3f * Time.deltaTime));
+        cam.transform.localPosition = focus + Vector3.Lerp(new Vector3(0, 16, -12.5f), new Vector3(0, 10.5f, -8f), Progress) * (1f - 0.18f * zoom);
         cam.transform.localRotation = Quaternion.LookRotation(focus + new Vector3(0, -0.5f, 0.6f) - cam.transform.localPosition);
     }
 
@@ -234,11 +241,111 @@ public class SumoRing : Scenario
         }
 
         TickOrb();
+        TickGrapple();
 
         bool out0 = players[0].transform.position.y < -2f, out1 = players[1].transform.position.y < -2f;
         if (out0 && out1) DeclareWinner(-1);
         else if (out0) DeclareWinner(1);
         else if (out1) DeclareWinner(0);
+    }
+
+    // ---------------------------------------------------------------- the grapple
+
+    const float BeatGround = 0.9f, SlideFade = 5f; // how far a won beat drives them back, and how quickly that slide dies
+    const float EarlyShove = 11f, LateShove = 16f; // like hits: early ones win ground, late ones win rounds
+
+    SumoGrapple grapple;
+    Vector3 grappleMid, grappleAxis; // the axis points from player 0 to player 1
+    float slide; // speed along the axis
+
+    public bool Grappling => grapple != null;
+    /// <summary>How far ahead this player is in the grapple, -1..1.</summary>
+    public float GrappleLead(int p) => grapple == null ? 0f : Mathf.Clamp(p == 0 ? grapple.Lead : -grapple.Lead, -1f, 1f);
+
+    /// <summary>Someone was run into. If they were planted and facing the charge, the two lock together.</summary>
+    public bool TryGrapple(SumoBall planter, SumoBall charger)
+    {
+        if (Grappling || !IsPlaying || !planter.Planted || !planter.Faces(charger) || !charger.ChargingAt(planter)) return false;
+        var a = Flat(players[0].transform.position);
+        var b = Flat(players[1].transform.position);
+        grappleAxis = (b - a).normalized;
+        grappleMid = (a + b) * 0.5f;
+        slide = 0f;
+        grapple = new SumoGrapple(planter.Index, players[0].Giant > 0f, players[1].Giant > 0f);
+        foreach (var p in players) p.Lock();
+
+        var at = grappleMid + Vector3.up * 0.6f;
+        Fx.Burst(transform, at, new Color(1f, 0.92f, 0.6f), 24, 9f, 0.12f, 0.45f, 10f, glow: true);
+        Fx.Shockwave(transform, grappleMid + Vector3.up * 0.04f, new Color(1f, 1f, 1f, 0.5f), 0.3f, 2.8f, 0.35f);
+        Fx.Shake(cam, 0.4f);
+        SlowMo.Play(0.08f, 0.1f);
+        Sfx.Play(Sound.Clash);
+        return true;
+    }
+
+    /// <summary>Is this player holding toward their rival?</summary>
+    bool Pushing(int p) => Vector3.Dot(players[p].InputDir(), p == 0 ? grappleAxis : -grappleAxis) > 0.3f;
+
+    void TickGrapple()
+    {
+        if (!Grappling) return;
+        for (int p = 0; p < 2; p++) if (Controls.ActionPressed(p)) grapple.Yank(p);
+        if (grapple.Tick(Time.deltaTime, Pushing(0), Pushing(1))) ShowBeat();
+
+        // Whoever is backed onto the edge has lost it, whatever the score.
+        float out0 = Flat(players[0].transform.position).magnitude, out1 = Flat(players[1].transform.position).magnitude;
+        if (grapple.Winner < 0 && Mathf.Max(out0, out1) > CurrentRadius - 0.1f) grapple.Finish(out0 > out1 ? 1 : 0);
+        if (grapple.Winner >= 0) Shove(grapple.Winner);
+    }
+
+    void ShowBeat()
+    {
+        int won = grapple.LastWinner;
+        var ground = grappleMid + Vector3.up * 0.04f;
+        if (won < 0)
+        {
+            Fx.Burst(transform, ground, Make.Shade(Clay, 0.9f), 8, 4f, 0.16f, 0.4f, 8f);
+            Sfx.Play(Sound.Brace, 0.7f);
+            return;
+        }
+        slide += (won == 0 ? 1f : -1f) * BeatGround * SlideFade;
+        players[1 - won].Stagger();
+        Fx.Burst(transform, ground, Make.Shade(Clay, 0.9f), 16, 6f, 0.18f, 0.5f, 8f, bias: (won == 0 ? grappleAxis : -grappleAxis) * 1.2f);
+        Fx.Shockwave(transform, ground, UI.Alpha(Make.PlayerColors[won], 0.55f), 0.4f, 2.4f, 0.35f);
+        Fx.Shake(cam, 0.25f);
+        Sfx.Play(Sound.Bump, 0.8f);
+    }
+
+    void Shove(int winner)
+    {
+        SumoBall by = players[winner], loser = players[1 - winner];
+        var dir = winner == 0 ? grappleAxis : -grappleAxis;
+        grapple = null;
+        float power = Mathf.Lerp(EarlyShove, LateShove, Progress);
+        if (by.Giant > 0f) power *= 1.15f;
+        if (loser.Giant > 0f) power *= 0.8f;
+        by.Unlock(Vector3.zero);
+        loser.Unlock(dir * power);
+
+        var at = loser.transform.position;
+        Fx.Burst(transform, at, new Color(1f, 0.92f, 0.6f), 36, 15f, 0.13f, 0.5f, 10f, glow: true, bias: dir);
+        Fx.Shockwave(transform, Flat(at) + Vector3.up * 0.04f, UI.Alpha(Make.PlayerColors[winner], 0.7f), 0.4f, 3.6f, 0.4f);
+        Fx.Flash(transform, at + Vector3.up, new Color(1f, 0.9f, 0.7f), 10f, 5f, 0.2f);
+        Fx.Shake(cam, 0.6f);
+        SlowMo.Play(0.08f, 0.1f);
+        Sfx.Play(Sound.Shove);
+        Sfx.Play(Sound.Clash, 0.7f, 0.8f);
+    }
+
+    void FixedUpdate()
+    {
+        if (!Grappling) return;
+        if (!IsPlaying) { grapple = null; return; } // time ran out on it
+        grappleMid += grappleAxis * (slide * Time.fixedDeltaTime);
+        slide *= Mathf.Exp(-SlideFade * Time.fixedDeltaTime);
+        float apart = players[0].Radius + players[1].Radius;
+        players[0].Haul(grappleMid - grappleAxis * (apart - players[0].Radius));
+        players[1].Haul(grappleMid + grappleAxis * (apart - players[1].Radius));
     }
 
     // ---------------------------------------------------------------- power-up: the giant rice ball
@@ -306,55 +413,134 @@ public class SumoRing : Scenario
 
     // ---------------------------------------------------------------- HUD
 
-    // Per player: dash ready 0..1, digging in (0/1), giant time left 0..1.
-    public override float[] HudData() => new[]
+    const int PerPlayer = 4;
+
+    // Per player: dash ready 0..1, planted (0/1), plant ready (or how much of it is left) 0..1, giant time left 0..1.
+    // Then the grapple, if there is one: lead, beat left 0..1, beats played, both last moves, who won that beat.
+    public override float[] HudData()
     {
-        players[0].DashReady, players[0].Bracing ? 1f : 0f, players[0].Giant,
-        players[1].DashReady, players[1].Bracing ? 1f : 0f, players[1].Giant,
-    };
+        var d = new float[PerPlayer * 2 + (Grappling ? 6 : 0)];
+        for (int i = 0; i < 2; i++)
+        {
+            d[i * PerPlayer] = players[i].DashReady;
+            d[i * PerPlayer + 1] = players[i].Planted ? 1f : 0f;
+            d[i * PerPlayer + 2] = players[i].PlantReady;
+            d[i * PerPlayer + 3] = players[i].Giant;
+        }
+        if (!Grappling) return d;
+        int g = PerPlayer * 2;
+        d[g] = grapple.Lead;
+        d[g + 1] = grapple.BeatLeft;
+        d[g + 2] = grapple.Played;
+        d[g + 3] = (int)grapple.Last[0];
+        d[g + 4] = (int)grapple.Last[1];
+        d[g + 5] = grapple.LastWinner;
+        return d;
+    }
 
     public override void DrawHud(float[] d)
     {
-        if (d == null || d.Length < 6) return;
+        if (d == null || d.Length < PerPlayer * 2) return;
         for (int i = 0; i < 2; i++)
         {
             var c = Make.PlayerColors[i];
-            float dash = d[i * 3], giant = d[i * 3 + 2];
-            bool ready = dash >= 1f, brace = d[i * 3 + 1] > 0.5f;
-            var r = new Rect(i == 0 ? 40 : UI.W - 360, UI.H - 110, 320, 70);
+            float dash = d[i * PerPlayer], plant = d[i * PerPlayer + 2], giant = d[i * PerPlayer + 3];
+            bool planted = d[i * PerPlayer + 1] > 0.5f;
+            var r = new Rect(i == 0 ? 40 : UI.W - 360, UI.H - 142, 320, 102);
             UI.Panel(r, UI.Dark);
-            UI.Text(new Rect(r.x + 18, r.y, 100, r.height), brace ? "DUG IN" : "DASH", brace ? 20 : 24, brace ? UI.Accent : ready ? c : UI.Muted, TextAnchor.MiddleLeft);
-            UI.Bar(new Rect(r.x + 110, r.y + 22, 190, 26), dash, brace ? UI.Accent : ready ? c : Make.Shade(c, 0.5f));
+            Meter(new Rect(r.x, r.y + 8, r.width, 43), "DASH", dash, c, dash >= 1f);
+            Meter(new Rect(r.x, r.y + 51, r.width, 43), "PLANT", plant, planted ? UI.Accent : c, planted || plant >= 1f);
             if (giant <= 0f) continue;
             var g = new Rect(r.x, r.y - 66, r.width, 56);
             UI.Panel(g, UI.Dark);
             UI.Text(new Rect(g.x + 18, g.y, 100, g.height), "GIANT", 22, Color.Lerp(UI.Accent, Color.white, UI.Pulse(8)), TextAnchor.MiddleLeft);
             UI.Bar(new Rect(g.x + 110, g.y + 17, 190, 22), giant, UI.Accent);
         }
+        if (d.Length >= PerPlayer * 2 + 6) DrawGrapple(d, PerPlayer * 2);
+    }
+
+    static void Meter(Rect r, string name, float t, Color c, bool lit)
+    {
+        UI.Text(new Rect(r.x + 18, r.y, 100, r.height), name, 22, lit ? c : UI.Muted, TextAnchor.MiddleLeft);
+        UI.Bar(new Rect(r.x + 110, r.center.y - 12, 190, 24), t, lit ? c : Make.Shade(c, 0.5f));
+    }
+
+    static readonly string[] MoveNames = { "BRACE", "PUSH", "YANK" }; // in the order of SumoGrapple.Move
+
+    /// <summary>The rope between the two: the knot moves toward whoever is losing ground.</summary>
+    static void DrawGrapple(float[] d, int g)
+    {
+        float lead = Mathf.Clamp(d[g], -1f, 1f), beat = d[g + 1];
+        bool judged = d[g + 2] > 0.5f;
+        int won = Mathf.RoundToInt(d[g + 5]);
+        var r = new Rect(UI.W / 2f - 330f, 112f, 660f, 198f);
+        UI.Panel(r, UI.Dark);
+
+        // What both just did, on their own side.
+        for (int p = 0; p < 2; p++)
+        {
+            string text = judged ? MoveNames[Mathf.Clamp(Mathf.RoundToInt(d[g + 3 + p]), 0, 2)] : Make.PlayerName(p).ToUpper();
+            var c = !judged || won == p ? Make.PlayerColors[p] : won < 0 ? Color.white : UI.Muted;
+            UI.Text(new Rect(r.x + 24f, r.y + 10f, r.width - 48f, 40f), text, judged && won == p ? 34 : 26, c, p == 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
+        }
+        UI.Text(new Rect(r.x, r.y + 10f, r.width, 40f), judged && won < 0 ? "EVEN" : "GRAPPLE", 26, UI.Accent);
+
+        // Whoever is ahead fills the bar with their colour.
+        var bar = new Rect(r.x + 24f, r.y + 58f, r.width - 48f, 30f);
+        float split = bar.x + bar.width * (0.5f + 0.5f * lead);
+        UI.Fill(new Rect(bar.x, bar.y, split - bar.x, bar.height), Make.PlayerColors[0]);
+        UI.Fill(new Rect(split, bar.y, bar.xMax - split, bar.height), Make.PlayerColors[1]);
+        UI.Fill(new Rect(bar.center.x - 1.5f, bar.y, 3f, bar.height), UI.Alpha(Color.black, 0.45f));
+        UI.Fill(new Rect(split - 4f, bar.y - 6f, 8f, bar.height + 12f), Color.white);
+
+        // Time left to choose, and the choices.
+        UI.Fill(new Rect(bar.x, bar.yMax + 10f, bar.width * Mathf.Clamp01(beat), 5f), beat < 0.35f ? UI.Danger : UI.Accent);
+        Choice(new Rect(r.x + 24f, r.y + 112f, 196f, 76f), "PUSH", "hold toward them", "beats brace");
+        Choice(new Rect(r.x + 232f, r.y + 112f, 196f, 76f), "BRACE", "let go", "beats yank");
+        Choice(new Rect(r.x + 440f, r.y + 112f, 196f, 76f), "YANK", "tap Action", "beats push");
+    }
+
+    static void Choice(Rect r, string name, string how, string beats)
+    {
+        UI.Panel(r, UI.Mid);
+        UI.Text(new Rect(r.x, r.y + 3f, r.width, 28f), name, 21, Color.white, TextAnchor.MiddleCenter, true, 0);
+        UI.Text(new Rect(r.x, r.y + 28f, r.width, 22f), how, 17, UI.Muted, TextAnchor.MiddleCenter, false, 0);
+        UI.Text(new Rect(r.x, r.y + 49f, r.width, 22f), beats, 17, UI.Accent, TextAnchor.MiddleCenter, false, 0);
     }
 
     // ---------------------------------------------------------------- Bot
 
-    float botWobble, botWobbleTimer;
-    bool botWantsOrb, botBraced;
+    float botWobble, botWobbleTimer, botSide;
+    bool botWantsOrb, botCareful;
+    SumoGrapple botGrapple;
+    int botBeat;
+    SumoGrapple.Move botMove;
 
     public override int BotThink(int p)
     {
         var me = Flat(players[p].transform.position);
         var foe = Flat(players[1 - p].transform.position);
         var toFoe = foe - me;
+        SumoBall ball = players[p], rival = players[1 - p];
+        if (Grappling) return BotGrapple(p, toFoe);
 
         // Easy bots steer sloppily.
         botWobbleTimer -= Time.deltaTime;
-        if (botWobbleTimer <= 0f) { botWobbleTimer = 0.5f; botWobble = Random.Range(-1f, 1f) * Bot.BySkill(50f, 5f); botWantsOrb = Random.value < Bot.BySkill(0.4f, 1f); }
+        if (botWobbleTimer <= 0f) { botWobbleTimer = 0.5f; botWobble = Random.Range(-1f, 1f) * Bot.BySkill(50f, 5f); botWantsOrb = Random.value < Bot.BySkill(0.4f, 1f); botCareful = Random.value < Bot.BySkill(0.2f, 0.85f); }
 
         int m = 0;
         Vector3 move;
-        // Dig in when the rival is charging and our dash is spent, or a dash is about to carry us off the edge.
-        var ball = players[p];
-        bool threatened = players[1 - p].Speed > 9f && toFoe.magnitude < 4f, slipping = me.magnitude > CurrentRadius - 1.6f && ball.Speed > 8f;
-        if (ball.DashReady < 1f && (threatened || slipping) && (botBraced || Random.value < Bot.BySkill(0.01f, 0.3f))) { botBraced = true; m |= Bot.Bit(Controls.Action); }
-        else botBraced = false;
+        // Plant when the rival is lining up a charge we're facing, or when our own dash is about to carry us off the edge.
+        bool slipping = me.magnitude > CurrentRadius - 1.6f && ball.Speed > 8f;
+        if (ball.Planted)
+        {
+            bool stay = slipping || ball.Speed > 2f || (rival.ChargingAt(ball) || rival.DashReady > 0.7f) && toFoe.magnitude < 6f && Vector3.Angle(ball.Forward, toFoe) < 80f;
+            return stay ? Bot.Bit(Controls.Action) | Bot.Dir(new Vector2(toFoe.x, toFoe.z)) : 0;
+        }
+        bool threatened = rival.DashReady > 0.9f && !rival.Planted && toFoe.magnitude > 2f && toFoe.magnitude < 4.5f && ball.Faces(rival);
+        bool plant = ball.PlantReady >= 1f
+            && (threatened && Random.value < Bot.BySkill(0.4f, 2.2f) * Time.deltaTime || slipping && Random.value < Bot.BySkill(0.6f, 18f) * Time.deltaTime);
+        if (plant) return Bot.Tap(Controls.Action); // without a direction, or it would be a dash
         if (me.magnitude > CurrentRadius - Bot.BySkill(0.8f, 1.8f))
         {
             move = -me; // too close to the edge: get back to the middle
@@ -362,6 +548,17 @@ public class SumoRing : Scenario
         else if (orb != null && botWantsOrb && (Flat(orb.position) - me).magnitude < (Flat(orb.position) - foe).magnitude + 1.5f)
         {
             move = Flat(orb.position) - me;
+        }
+        else if (rival.Planted && botCareful && toFoe.magnitude < 5f)
+        {
+            // Don't run into their arms: circle around, on the side with more room, and charge once they can't face it.
+            if (!rival.Faces(ball)) { move = toFoe; m |= Bot.Tap(Controls.Action); }
+            else
+            {
+                var around = Vector3.Cross(Vector3.up, toFoe.normalized);
+                if (botSide == 0f) botSide = Vector3.Dot(around, me) < 0f ? 1f : -1f;
+                move = around * botSide + toFoe.normalized * (toFoe.magnitude - 2.4f);
+            }
         }
         else
         {
@@ -371,8 +568,22 @@ public class SumoRing : Scenario
             move = lined ? toFoe : (foe - outward * 1.8f) - me;
             if (lined && toFoe.magnitude < 4f && Random.value < Bot.BySkill(0.02f, 0.15f)) m |= Bot.Tap(Controls.Action);
         }
+        if (!rival.Planted) botSide = 0f;
         move = Quaternion.Euler(0, botWobble, 0) * move;
         return m | Bot.Dir(new Vector2(move.x, move.z));
+    }
+
+    /// <summary>One choice per beat. Easy bots mostly push; hard ones mix it up and play against your last move.</summary>
+    int BotGrapple(int p, Vector3 toFoe)
+    {
+        if (botGrapple != grapple || botBeat != grapple.Played)
+        {
+            botGrapple = grapple;
+            botBeat = grapple.Played;
+            if (botBeat > 0 && Random.value < Bot.BySkill(0f, 0.4f)) botMove = SumoGrapple.Beater(grapple.Last[1 - p]);
+            else botMove = Random.value < Bot.BySkill(0.5f, 0f) ? SumoGrapple.Move.Push : (SumoGrapple.Move)Random.Range(0, 3);
+        }
+        return botMove == SumoGrapple.Move.Push ? Bot.Dir(new Vector2(toFoe.x, toFoe.z)) : botMove == SumoGrapple.Move.Yank ? Bot.Tap(Controls.Action) : 0;
     }
 }
 
@@ -382,15 +593,23 @@ public class SumoBall : MonoBehaviour
     const float DashSpeed = 14f, DashCooldown = 0.9f;
     // Punch on top of the plain collision, growing as the round goes on: early hits shove, late hits launch.
     const float BumpBoost = 0.2f, LateBump = 2.2f;
-    const float BraceDelay = 0.2f, BraceTime = 1.2f, BraceBrake = 60f, BraceSpeed = 2.5f, BraceResist = 0.4f;
+    public const float PlantCooldown = 3f; // after letting go, running out, a hit from behind or a grapple
+    // Holding for PlantDelay plants you even while moving, so a dash can end in a plant. Standing still, it's instant.
+    const float PlantDelay = 0.25f, PlantTime = 2.5f, PlantBrake = 60f, PlantTurn = 100f, PlantResist = 0.4f;
+    const float GuardAngle = 55f; // each side of where a planted player looks
+    const float ChargeTime = 0.5f; // how long after a dash running into someone counts as a charge
     public const float GiantTime = 6f;
     const float GiantScale = 1.4f, GiantMass = 2f;
     const float Size = 1.2f;
 
     public int Index { get; private set; }
     public float DashReady => 1f - Mathf.Clamp01(dashTimer / DashCooldown);
-    /// <summary>Holding the button after a dash: feet planted, brakes hard, takes far less knockback.</summary>
-    public bool Bracing { get; private set; }
+    /// <summary>Holding the button: can't move, turns slowly, and grapples whoever charges in from the front.</summary>
+    public bool Planted { get; private set; }
+    /// <summary>0..1. While planted: how much longer it lasts.</summary>
+    public float PlantReady => Planted ? Mathf.Clamp01(plantLeft / PlantTime) : 1f - Mathf.Clamp01(plantTimer / PlantCooldown);
+    public Vector3 Forward => Quaternion.Euler(0, yaw, 0) * Vector3.forward;
+    public float Radius => Size * grow * 0.5f;
     /// <summary>Giant power-up time left, 0..1.</summary>
     public float Giant => Mathf.Clamp01(giant / GiantTime);
     public float Speed => new Vector2(lastVel.x, lastVel.z).magnitude;
@@ -398,8 +617,9 @@ public class SumoBall : MonoBehaviour
     SumoRing scenario;
     Rigidbody rb;
     Camera cam;
-    Transform visual, aura, braceRing;
-    float dashTimer, trailTime, trailTick, yaw, squash, held, braceLeft, giant, grow = 1f, lean;
+    Transform visual, aura, plantRing, guard;
+    float dashTimer, charge, trailTime, trailTick, yaw, squash, held, plantDelay, plantLeft, plantTimer, giant, grow = 1f, lean;
+    bool armed; // the button went down and hasn't been used up by a plant yet
     Vector3 lastVel; // before the physics step, so collisions know who was charging
     bool splashed;
 
@@ -409,7 +629,19 @@ public class SumoBall : MonoBehaviour
         rb = GetComponent<Rigidbody>();
         yaw = index == 0 ? 90f : -90f; // face each other
         aura = Make.Glow(PrimitiveType.Sphere, visual, Vector3.zero, Vector3.zero, new Color(1f, 0.85f, 0.4f, 0.16f), "Aura").transform;
-        braceRing = Make.Glow(PrimitiveType.Cylinder, s.transform, Vector3.zero, Vector3.zero, UI.Alpha(Make.PlayerColors[index], 0.4f), "BraceRing").transform;
+        plantRing = Make.Glow(PrimitiveType.Cylinder, s.transform, Vector3.zero, Vector3.zero, UI.Alpha(Make.PlayerColors[index], 0.4f), "PlantRing").transform;
+
+        // A bright arc on the clay shows which side is guarded.
+        guard = new GameObject("Guard").transform;
+        guard.SetParent(s.transform, false);
+        guard.localScale = Vector3.zero;
+        const int pieces = 9;
+        for (int i = 0; i < pieces; i++)
+        {
+            var turn = Quaternion.Euler(0, Mathf.Lerp(-GuardAngle, GuardAngle, i / (pieces - 1f)), 0);
+            var piece = Make.Glow(PrimitiveType.Cube, guard, turn * Vector3.forward * 1.3f, new Vector3(0.3f, 0.02f, 0.12f), Color.Lerp(Make.PlayerColors[index], Color.white, 0.55f), "GuardPiece");
+            piece.transform.localRotation = turn;
+        }
     }
 
     public void Grow()
@@ -419,41 +651,16 @@ public class SumoBall : MonoBehaviour
         Sfx.Play(Sound.Power);
     }
 
-    Vector3 InputDir() => new Vector3(Controls.Horizontal(Index), 0, Controls.Vertical(Index)).normalized;
+    public Vector3 InputDir() => new Vector3(Controls.Horizontal(Index), 0, Controls.Vertical(Index)).normalized;
 
     void Update()
     {
         float dt = Time.deltaTime;
         if (scenario.IsPlaying)
         {
-            if (!Bracing) dashTimer -= dt; // digging in delays the next dash
-            if (Controls.ActionPressed(Index) && dashTimer <= 0f)
-            {
-                var dir = InputDir();
-                if (dir == Vector3.zero) { dir = rb.Vel(); dir.y = 0; dir = dir.normalized; }
-                if (dir == Vector3.zero) dir = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
-                // Snap straight into the dash direction (no fighting existing momentum).
-                rb.SetVel(dir * DashSpeed + Vector3.up * rb.Vel().y);
-                dashTimer = DashCooldown;
-                trailTime = 0.3f;
-                braceLeft = BraceTime;
-                held = 0f;
-                Sfx.Play(Sound.Dash);
-                Fx.Shockwave(scenario.transform, transform.position + Vector3.down * 0.55f, UI.Alpha(Make.PlayerColors[Index], 0.5f), 0.3f, 1.4f, 0.3f);
-                Fx.Burst(scenario.transform, transform.position + Vector3.down * 0.5f, new Color(0.8f, 0.68f, 0.5f), 6, 4f, 0.16f, 0.4f, 6f, bias: -dir * 1.5f);
-                Fx.Shake(cam, 0.12f);
-            }
-
-            held = Controls.ActionHeld(Index) ? held + dt : 0f;
-            bool brace = held > BraceDelay && braceLeft > 0f && dashTimer > 0f;
-            if (brace && !Bracing) { squash = 0.25f; Sfx.Play(Sound.Brace, 0.8f); }
-            Bracing = brace;
-            if (Bracing)
-            {
-                braceLeft -= dt;
-                if (Speed > 3f && Random.value < dt * 40f) // skid marks
-                    Fx.Burst(scenario.transform, transform.position + Vector3.down * 0.5f, new Color(0.8f, 0.68f, 0.5f), 1, 3f, 0.18f, 0.4f, 8f);
-            }
+            charge -= dt;
+            if (!Planted) { dashTimer -= dt; plantTimer -= dt; } // planting delays the next dash
+            if (!scenario.Grappling) Act(dt);
 
             if (giant > 0f)
             {
@@ -461,7 +668,7 @@ public class SumoBall : MonoBehaviour
                 if (giant <= 0f) { squash = 0.3f; Sfx.Play(Sound.Power, 0.6f, 0.6f); }
             }
         }
-        else Bracing = false;
+        else Planted = false;
 
         // Grow / shrink smoothly, keeping the feet on the clay.
         float wanted = giant > 0f ? GiantScale : 1f;
@@ -486,17 +693,25 @@ public class SumoBall : MonoBehaviour
         // The visible fighter follows the physics ball, faces where it's going, wobbles, leans and squashes.
         var v = rb.Vel();
         var flat = new Vector3(v.x, 0, v.z);
-        if (flat.sqrMagnitude > 0.3f && !Bracing) yaw = Mathf.LerpAngle(yaw, Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg, 1f - Mathf.Exp(-10f * dt));
-        squash = Mathf.Lerp(squash, Bracing ? 0.14f : 0f, 1f - Mathf.Exp(-8f * dt));
-        lean = Mathf.Lerp(lean, Bracing ? -14f : trailTime > 0f ? 24f : Mathf.Clamp01(flat.magnitude / MaxSpeed) * 8f, 1f - Mathf.Exp(-14f * dt));
-        float run = Bracing ? 0f : Mathf.Clamp01(flat.magnitude / 5f);
+        bool grappling = scenario.Grappling;
+        if (flat.sqrMagnitude > 0.3f && !Planted && !grappling) yaw = Mathf.LerpAngle(yaw, Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg, 1f - Mathf.Exp(-10f * dt));
+        squash = Mathf.Lerp(squash, Planted ? 0.14f : 0f, 1f - Mathf.Exp(-8f * dt));
+        // In a grapple they strain into each other, and whoever is losing gets bent back.
+        lean = Mathf.Lerp(lean, grappling ? 16f + 16f * scenario.GrappleLead(Index) + Mathf.Sin(Time.time * 37f + Index) * 4f : Planted ? -14f : trailTime > 0f ? 24f : Mathf.Clamp01(flat.magnitude / MaxSpeed) * 8f, 1f - Mathf.Exp(-14f * dt));
+        float run = Planted || grappling ? 0f : Mathf.Clamp01(flat.magnitude / 5f);
         float bob = Mathf.Abs(Mathf.Sin(Time.time * 14f)) * 0.08f * run;
         visual.position = transform.position + Vector3.up * (bob - Mathf.Max(0f, squash) * 0.5f * grow);
         visual.rotation = Quaternion.Euler(0, yaw, 0) * Quaternion.Euler(lean, 0, Mathf.Sin(Time.time * 14f) * 6f * run);
         visual.localScale = new Vector3(1f + squash, 1f - squash, 1f + squash) * grow;
         aura.localScale = giant > 0f ? Vector3.one * (1.55f + 0.1f * Mathf.Sin(Time.time * 12f)) : Vector3.zero;
-        braceRing.position = new Vector3(transform.position.x, 0.03f, transform.position.z);
-        braceRing.localScale = Bracing ? new Vector3(2.3f, 0.004f, 2.3f) * grow : Vector3.zero;
+        plantRing.localScale = Planted ? new Vector3(2.3f, 0.004f, 2.3f) * grow : Vector3.zero;
+        guard.localScale = Planted ? Vector3.one * grow : Vector3.zero;
+        if (Planted) // hidden ones stay put, so they aren't streamed to the joiner
+        {
+            plantRing.position = new Vector3(transform.position.x, 0.03f, transform.position.z);
+            guard.position = new Vector3(transform.position.x, 0.05f, transform.position.z);
+            guard.rotation = Quaternion.Euler(0, yaw, 0);
+        }
 
         if (!splashed && transform.position.y < -5.6f)
         {
@@ -510,18 +725,119 @@ public class SumoBall : MonoBehaviour
         }
     }
 
+    /// <summary>The button: tap with a direction to dash, hold to plant.</summary>
+    void Act(float dt)
+    {
+        var dir = InputDir();
+        if (Controls.ActionPressed(Index))
+        {
+            armed = true;
+            held = 0f;
+            plantDelay = dir == Vector3.zero ? 0f : PlantDelay;
+            if (dir != Vector3.zero && dashTimer <= 0f) Dash(dir);
+            else if (dir == Vector3.zero && plantTimer > 0f) Sfx.Play(Sound.Empty, 0.5f);
+        }
+        if (!Controls.ActionHeld(Index))
+        {
+            armed = false;
+            if (Planted) Unplant();
+            return;
+        }
+
+        held += dt;
+        if (!Planted && armed && held >= plantDelay && plantTimer <= 0f)
+        {
+            Planted = true;
+            plantLeft = PlantTime;
+            charge = 0f;
+            squash = 0.25f;
+            Sfx.Play(Sound.Brace, 0.8f);
+        }
+        if (!Planted) return;
+
+        if (dir != Vector3.zero) yaw = Mathf.MoveTowardsAngle(yaw, Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, PlantTurn * dt);
+        if (Speed > 3f && Random.value < dt * 40f) // skid marks
+            Fx.Burst(scenario.transform, transform.position + Vector3.down * 0.5f, new Color(0.8f, 0.68f, 0.5f), 1, 3f, 0.18f, 0.4f, 8f);
+        plantLeft -= dt;
+        if (plantLeft <= 0f) Unplant();
+    }
+
+    void Dash(Vector3 dir)
+    {
+        // Snap straight into the dash direction (no fighting existing momentum).
+        rb.SetVel(dir * DashSpeed + Vector3.up * rb.Vel().y);
+        dashTimer = DashCooldown;
+        charge = ChargeTime;
+        trailTime = 0.3f;
+        Sfx.Play(Sound.Dash);
+        Fx.Shockwave(scenario.transform, transform.position + Vector3.down * 0.55f, UI.Alpha(Make.PlayerColors[Index], 0.5f), 0.3f, 1.4f, 0.3f);
+        Fx.Burst(scenario.transform, transform.position + Vector3.down * 0.5f, new Color(0.8f, 0.68f, 0.5f), 6, 4f, 0.16f, 0.4f, 6f, bias: -dir * 1.5f);
+        Fx.Shake(cam, 0.12f);
+    }
+
+    void Unplant()
+    {
+        Planted = false;
+        armed = false;
+        plantTimer = PlantCooldown;
+    }
+
+    // ---------------------------------------------------------------- grappling (see SumoRing)
+
+    Vector3 Toward(SumoBall other)
+    {
+        var d = other.transform.position - transform.position;
+        d.y = 0f;
+        return d.normalized;
+    }
+
+    /// <summary>Would this player, planted, catch a charge from there?</summary>
+    public bool Faces(SumoBall other) => Vector3.Angle(Forward, Toward(other)) < GuardAngle;
+    public bool ChargingAt(SumoBall other) => charge > 0f && Vector3.Dot(lastVel, Toward(other)) > 5f;
+
+    public void Lock()
+    {
+        Unplant();
+        charge = trailTime = 0f;
+        squash = 0.3f;
+    }
+
+    public void Stagger() => squash = 0.3f;
+
+    /// <summary>Held in the grapple: go where it goes.</summary>
+    public void Haul(Vector3 to)
+    {
+        var d = to - transform.position;
+        d.y = 0f;
+        rb.SetVel(Vector3.ClampMagnitude(d / Time.fixedDeltaTime, 10f) + Vector3.up * Mathf.Min(0f, rb.Vel().y));
+        var facing = Toward(scenario.Rival(this));
+        yaw = Mathf.LerpAngle(yaw, Mathf.Atan2(facing.x, facing.z) * Mathf.Rad2Deg, 1f - Mathf.Exp(-14f * Time.fixedDeltaTime));
+    }
+
+    /// <summary>The grapple is over. A thrown player can't dash straight back out of it.</summary>
+    public void Unlock(Vector3 thrown)
+    {
+        Unplant();
+        rb.SetVel(thrown + Vector3.up * Mathf.Min(0f, rb.Vel().y));
+        if (thrown == Vector3.zero) return;
+        dashTimer = DashCooldown;
+        squash = 0.35f;
+    }
+
+    // ---------------------------------------------------------------- physics
+
     void FixedUpdate()
     {
         var vel = rb.Vel();
         lastVel = vel;
-        if (!scenario.IsPlaying) return;
+        if (!scenario.IsPlaying || scenario.Grappling) return;
         // Responsive steering: accelerate toward the wished velocity, turn/brake hard, but let
         // knockback (speed above max) carry so bumps still send you flying.
         var flat = new Vector3(vel.x, 0, vel.z);
         var input = InputDir();
-        var wish = input * (Bracing ? BraceSpeed : MaxSpeed);
+        var wish = Planted ? Vector3.zero : input * MaxSpeed;
         float accel;
-        if (Bracing) accel = BraceBrake;
+        if (Planted) accel = PlantBrake;
         else if (flat.magnitude > MaxSpeed + 0.5f) accel = KnockedAccel;
         else if (input == Vector3.zero) accel = Brake;
         else accel = Vector3.Dot(flat, wish) < 0f ? TurnAccel : Accel;
@@ -533,20 +849,35 @@ public class SumoBall : MonoBehaviour
     void OnCollisionEnter(Collision c)
     {
         var other = c.collider.GetComponent<SumoBall>();
-        if (other == null) return;
-        float speed = c.relativeVelocity.magnitude;
-        var dir = other.transform.position - transform.position; dir.y = 0; dir = dir.normalized;
+        if (other != null) Hit(other, c.relativeVelocity.magnitude, c.GetContact(0).point, Index == 0);
+    }
+
+    // Charging someone you're already leaning on isn't a new collision, but it has to beat a plant all the same.
+    void OnCollisionStay(Collision c)
+    {
+        var other = c.collider.GetComponent<SumoBall>();
+        if (other != null && other.Planted && ChargingAt(other)) Hit(other, (lastVel - other.lastVel).magnitude, c.GetContact(0).point, true);
+    }
+
+    void Hit(SumoBall other, float speed, Vector3 point, bool show)
+    {
+        // Both are told about the same collision. Whoever hears first starts the grapple.
+        if (scenario.Grappling || scenario.TryGrapple(other, this) || scenario.TryGrapple(this, other)) return;
+        var dir = Toward(other);
 
         // Extra punch, mostly for whoever was doing the charging.
         float mine = Mathf.Max(0f, Vector3.Dot(lastVel, dir)), theirs = Mathf.Max(0f, Vector3.Dot(other.lastVel, -dir));
         float share = mine + theirs > 0.1f ? mine / (mine + theirs) : 0.5f;
         float punch = speed * BumpBoost * Mathf.Lerp(1f, LateBump, scenario.Progress) * Mathf.Lerp(0.55f, 1.45f, share) * (giant > 0f ? 1.35f : 1f);
-        if (other.Bracing) punch *= BraceResist;
+        if (other.Planted)
+        {
+            if (other.Faces(this)) punch *= PlantResist;
+            else if (speed > 4f) other.Unplant(); // or their brakes would soak it up
+        }
         other.rb.AddForce(dir * punch, ForceMode.Impulse);
         squash = Mathf.Clamp(speed * 0.035f, 0.05f, 0.35f);
 
-        if (Index != 0 || speed < 1.5f) return; // effects once per hit
-        var point = c.GetContact(0).point;
+        if (!show || speed < 1.5f) return; // effects once per hit
         bool clash = mine > 9f && theirs > 9f, heavy = speed > 11f;
         Fx.Burst(scenario.transform, point, new Color(1f, 0.92f, 0.6f), (int)Mathf.Clamp(speed * (clash ? 3f : 2f), 4, 44), speed * 1.3f, 0.12f, 0.45f, 10f, glow: true);
         Fx.Shockwave(scenario.transform, new Vector3(point.x, 0.04f, point.z), new Color(1, 1, 1, 0.5f), 0.3f, 1.2f + speed * 0.15f, 0.3f);
