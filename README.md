@@ -71,9 +71,10 @@ The gate goes up and down by itself. Squires in steel helmets are decoys. For th
 - The survivor sees set traps glowing; the monster has to look for them.
 
 **Apex Rush:** three laps, first of you two over the line wins. The other six cars are traffic.
-P1: W A S D drive, Space drift, Left Shift boost, E (or Q) power-up. P2: Arrows, Enter drift, Right Shift boost, Right Ctrl (or /) power-up. Gamepad: stick, RT / LT pedals, RB or B drift, A or LB boost, X power-up. M: music on/off.
+P1: W A S D drive, Space drift, Left Shift boost, E (or Q) power-up, F phase. P2: Arrows, Enter drift, Right Shift boost, Right Ctrl (or /) power-up, Period (or numpad 1) phase. Gamepad: stick, RT / LT pedals, RB or B drift, A or LB boost, X power-up, Y phase. M: music on/off.
 - **Power-ups:** drive through a box. Whoever is behind gets more turbos and rockets, whoever is ahead more shields and mines.
   Turbo: two seconds flat out. Shield: seven seconds, stops one hit and wins every shove. Rocket: chases your rival, or the next car. Mine: dropped behind you. Pulse: kills the engine of everyone near, and sets off rockets and mines.
+- **Phase glitch:** glitch out of existence for a second and a half. Rockets, mines, pulses and cars go straight through you, but so do the boxes, and walls still count. You always have it; it takes 15 seconds to recharge.
 - **Side lanes:** follow the signs where the road splits. The Underpass (right) is a tunnel, the Skyway (left) goes over the top with a jump half way, the Alley (right) squeezes between the houses. All three are narrow, about as quick as the main road, and have more boxes.
 - Nothing triggers a spin. Every push acts on the car as it happens, and its tyres hold, slide or let go depending on how hard and where. A brush is a wiggle, a lean on the tail is a slide, a ram sends it round.
 - Sliding? Steer the way the car is travelling and wait for the tyres to bite.

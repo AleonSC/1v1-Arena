@@ -273,6 +273,8 @@ namespace Racing
                 case Happening.Pulse: Shot(Noise.Pulse, 0.95f * volume, pan * 0.5f); break;
                 case Happening.Bang: Shot(Noise.Bang, volume, pan * 0.6f, 0.07f); break;
                 case Happening.Block: Shot(Noise.Block, 0.85f * volume, pan); break;
+                case Happening.PhaseOut: Shot(Noise.PhaseOut, 0.6f * volume, pan); break;
+                case Happening.PhaseIn: Shot(Noise.PhaseIn, 0.4f * volume, pan); break;
             }
             if (what == Happening.Bang || what == Happening.Pulse) duck = Mathf.Max(duck, volume);
         }

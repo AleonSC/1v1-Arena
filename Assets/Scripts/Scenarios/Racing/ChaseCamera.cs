@@ -12,13 +12,16 @@ namespace Racing
         public readonly Camera Camera;
         readonly PostFx post;
         int lane;
-        float side, height, look, distance, fov, shake, rush, kick, swing;
+        readonly float fringe, saturation;
+        float side, height, look, distance, fov, shake, rush, kick, swing, phased;
         Vector3 slipAt, slipTo; // what is left of the jump from one road's axes to another's
 
         public ChaseCamera(Camera camera)
         {
             Camera = camera;
             post = camera.GetComponent<PostFx>();
+            fringe = post.Fringe;
+            saturation = post.Saturation;
         }
 
         public void Shake(float amount) => shake = Mathf.Min(1f, shake + amount);
@@ -30,7 +33,7 @@ namespace Racing
         {
             lane = pose.lane;
             side = pose.x * 0.86f;
-            height = look = shake = rush = kick = swing = 0;
+            height = look = shake = rush = kick = swing = phased = 0;
             slipAt = slipTo = Vector3.zero;
             distance = 6.0f;
             fov = 60f;
@@ -87,6 +90,11 @@ namespace Racing
 
             rush = CarView.Damp(rush, Mathf.Clamp01((car.along - 40f) / 80f) * 0.5f + (car.boosting ? 0.4f : 0f), 6f, dt);
             post.Rush = rush;
+
+            // Phased out, the world loses its colour and its edges come apart.
+            phased = Mathf.MoveTowards(phased, car.phase > 0 ? 1 : 0, dt * 6f);
+            post.Fringe = fringe + phased * (1.2f + 2.6f * Mathf.PerlinNoise(t * 0.4f, 8.7f));
+            post.Saturation = Mathf.Lerp(saturation, 0.3f, phased);
         }
 
         void Aim(Track track, in CarPose pose, out Vector3 position, out Vector3 target)

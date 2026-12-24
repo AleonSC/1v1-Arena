@@ -12,6 +12,7 @@ Shader "Arena/Apex Car"
         _Right ("The road's right, w: 1 in the tunnel", Vector) = (1, 0, 0, 0)
         _Ahead ("The road's way forward, w: brake", Vector) = (0, 0, 1, 0)
         _State ("Boost, wheel spin, dead engine, hit flash", Vector) = (0, 0, 0, 0)
+        _Phase ("Where the car is, w: how far it has glitched out of existence", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {
@@ -25,10 +26,10 @@ Shader "Arena/Apex Car"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
-            #include "ApexArt.cginc"
+            #include "ApexPhase.cginc"
             #include "AutoLight.cginc"
 
-            float4 _Paint, _Second, _Glow, _At, _Right, _Ahead, _State;
+            float4 _Paint, _Second, _Glow, _At, _State;
             float _Livery;
 
             struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float4 color : COLOR; float4 uv : TEXCOORD0; float4 more : TEXCOORD1; };
@@ -48,7 +49,7 @@ Shader "Arena/Apex Car"
             v2f vert(appdata v)
             {
                 v2f o;
-                o.world = mul(unity_ObjectToWorld, v.vertex).xyz;
+                o.world = ApexTorn(mul(unity_ObjectToWorld, v.vertex).xyz);
                 o.pos = mul(UNITY_MATRIX_VP, float4(o.world, 1.0));
                 o.normal = UnityObjectToWorldNormal(v.normal);
                 o.color = v.color;
@@ -73,6 +74,8 @@ Shader "Arena/Apex Car"
 
             float4 frag(v2f i) : SV_Target
             {
+                float block = ApexBlock(i.world);
+                ApexMissing(block);
                 float shadow = SHADOW_ATTENUATION(i);
                 float kind = floor(i.uv.z + 0.5), cover = _Right.w, stall = _State.z;
                 float3 n = normalize(i.normal), v = normalize(_WorldSpaceCameraPos - i.world);
@@ -162,6 +165,12 @@ Shader "Arena/Apex Car"
                     light += float3(0.35, 0.55, 1.6) * smoothstep(0.045, 0.0, arc) * 2.6 * saturate(stall * 2.0);
                 }
                 light = lerp(light, float3(4.0, 2.4, 1.2), _State.w * 0.6);
+                // What is left of a phased car is only a picture of it, in the two colours of a broken screen.
+                if (_Phase.w > 0.0)
+                {
+                    float3 ghost = (frac(block * 37.0) < 0.5 ? ApexCyan : ApexPink) * (0.25 + 1.5 * pow(1.0 - nv, 2.0) + 0.5 * ApexGrey(saturate(light)));
+                    light = lerp(light, ghost * (0.7 + 0.5 * step(0.5, frac(i.world.y * 14.0))), _Phase.w * 0.85);
+                }
                 return float4(ApexOut(ApexHaze(light, i.world)), 1.0);
             }
             ENDCG
@@ -171,10 +180,29 @@ Shader "Arena/Apex Car"
         {
             Tags { "LightMode" = "ShadowCaster" }
             CGPROGRAM
+            #pragma target 3.5
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_shadowcaster
-            #include "ApexCaster.cginc"
+            #include "ApexPhase.cginc"
+
+            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; };
+            struct v2f { V2F_SHADOW_CASTER; float3 world : TEXCOORD1; };
+
+            v2f vert(appdata v)
+            {
+                v2f o;
+                o.world = ApexTorn(mul(unity_ObjectToWorld, v.vertex).xyz);
+                v.vertex = mul(unity_WorldToObject, float4(o.world, 1.0));
+                TRANSFER_SHADOW_CASTER_NORMALOFFSET(o)
+                return o;
+            }
+
+            float4 frag(v2f i) : SV_Target
+            {
+                ApexMissing(ApexBlock(i.world));
+                SHADOW_CASTER_FRAGMENT(i)
+            }
             ENDCG
         }
     }
