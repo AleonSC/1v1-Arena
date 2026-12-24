@@ -369,6 +369,9 @@ public static class Controls
         else LocalFight(SoloMachine ? -1 : player, masks);
     }
 
+    /// <summary>Gamepad: the right trigger is Special and B is Dash, instead of the other way round. For games where Special is held.</summary>
+    public static bool TriggerSpecial;
+
     /// <summary>who: 0 / 1 = that local player's devices, -1 = everything on this machine.</summary>
     public static void LocalFight(int who, List<int> masks)
     {
@@ -449,10 +452,10 @@ public static class Controls
         FightButton(pad.buttonWest, FightPad.Light, ref held, ref pressed);
         FightButton(pad.buttonNorth, FightPad.Heavy, ref held, ref pressed);
         FightButton(pad.rightShoulder, FightPad.Heavy, ref held, ref pressed);
-        FightButton(pad.buttonEast, FightPad.Special, ref held, ref pressed);
+        FightButton(pad.buttonEast, TriggerSpecial ? FightPad.Dash : FightPad.Special, ref held, ref pressed);
         FightButton(pad.buttonSouth, FightPad.Throw, ref held, ref pressed);
         FightButton(pad.leftShoulder, FightPad.Throw, ref held, ref pressed);
-        FightButton(pad.rightTrigger, FightPad.Dash, ref held, ref pressed);
+        FightButton(pad.rightTrigger, TriggerSpecial ? FightPad.Special : FightPad.Dash, ref held, ref pressed);
         FightButton(pad.leftTrigger, FightPad.Weave, ref held, ref pressed);
         var s = pad.leftStick.ReadValue();
         if (s.x < -0.45f) held |= FightPad.L;

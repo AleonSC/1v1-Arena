@@ -28,7 +28,8 @@ Notes
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
 - Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Heist, Apex Rush and Castle Siege the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, Castle Siege and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, Air Hockey, Castle Siege and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- In Air Hockey the joiner's machine plays a little ahead of the host, so their own mallet answers at once. Goals count when the host says so.
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
 ## Controls (the same 5 buttons in most scenarios)
@@ -43,7 +44,9 @@ Esc (or Start on a gamepad) pauses: resume, settings or quit to the menu.
 **Between rounds** a window explains the next game and its controls. It waits until both players press Action or click their button; vs the bot, just you.
 The menu also works with W A S D / arrows + Space / Enter, or a gamepad (stick or d-pad + A).
 
-**Sumo Ring:** tap Action to dash; keep holding to dig in (much less knockback, but you barely move). Grab the rice ball to turn giant.
+**Sumo Ring:** tap Action while moving to dash. Hold it to plant your feet for up to 2.5 seconds: you can't move, only turn slowly. Afterwards planting takes 3 seconds to come back. Grab the rice ball to turn giant.
+- A dash into the front of a planted player starts a grapple. From the side or behind it hits in full.
+- In a grapple you both pick a move, up to three times: push (hold toward them) beats brace (let go), brace beats yank (tap Action), yank beats push. The winner shoves the other away. If it's even, whoever planted wins.
 
 **Zombie Survival (first-person):** mouse look, W A S D move/strafe, Space jump, Click (or F) shoot, R reload.
 Headshots do triple damage, glowing barrels explode, some zombies drop medkits.
@@ -86,6 +89,12 @@ The gate goes up and down by itself. Squires in steel helmets are decoys. For th
 - **Thief:** steal $4M (the Star is worth $2M), and the lockdown starts. You then have 45 seconds to force one of the two green exits.
 - **Guard:** the first two catches only cost you a flashbang and the thief a piece of loot. The third one sticks. Loot on the floor is yours if you walk over it.
 - Cameras, lasers, cut glass and running feet all give the thief away. No power means no cameras, lasers or grilles for seven seconds.
+
+**Air Hockey:** first to 7 goals, or most after 2½ minutes. Level? Golden goal, and the goals keep growing.
+Vs bot / online, the mouse moves your mallet and Click uses a power-up (W A S D + Space work too). With two at one screen: the usual keys, seen from the side.
+- **Power-ups:** shoot the puck over a coin. It goes to whoever hit the puck last: fireball, ghost puck, shield, giant mallet, freeze or three pucks.
+- **The table** joins in every few seconds: bumpers, portals, a black hole, a windmill, sliding goals or wide goals. The scoreboard warns you first.
+- Keep the puck on your side for seven seconds and the table blows it over to your rival.
 
 **Castle Siege (side on):** build a castle, then bring down the other king. You start with a small keep, some gold and 40 seconds of truce.
 
@@ -140,13 +149,16 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 
 **Saber Duel (3D, one shared screen):** Player 1 is red, Player 2 is blue.
 
-| | Move | Slash | Heavy | Force push | Guard (hold) | Dodge |
-|---|---|---|---|---|---|---|
-| Player 1 | W A S D | F | G | H | Q | Left Shift or Space |
-| Player 2 | Arrows | `,` | `.` | `/` | Right Ctrl | Right Shift |
-| Gamepad | Stick or d-pad | X | Y | B | Left trigger | Right trigger |
+| | Move | Slash | Heavy | Low sweep | The Force (hold) | Guard (hold) | Dodge |
+|---|---|---|---|---|---|---|---|
+| Player 1 | W A S D | F | G | T | H | Q | Left Shift or Space |
+| Player 2 | Arrows | `,` | `.` | `;` | `/` | Right Ctrl | Right Shift |
+| Gamepad | Stick or d-pad | X | Y | A | Right trigger | Left trigger | B |
 
 - Tap slash up to three times for a string of cuts. From further off, slash lunges and heavy leaps.
+- The low sweep cuts the legs from under your rival, even behind a guard. Dodge it, leap over it or parry it. It also works after two slashes.
+- Hold the Force button, then press a direction. Toward your rival pushes them away, away from them pulls them in for a slash, up throws them into the air (catch them with a heavy as they fall) and down slams them into the floor. It costs half the purple bar, wears down a guard, and takes a leap out of the air.
+- **Saber Storm:** hits you deal and take fill the gold bar at the bottom. When it's full, press slash and heavy together. If the dash lands, a cutscene plays out eight hits, ending with your rival driven into the floor. Straight after a slash that landed it can't be avoided. Otherwise dodge it, parry it, or hold a guard that is more than half full.
 - Raise your guard just before a blow lands to parry it. Heavies wear a guard down until it breaks.
 - When two heavies meet, or two cuts clash twice in a row, the blades lock: hammer slash to win.
 
@@ -168,6 +180,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 | Archery Duel | First person (split screen locally) | Rival dies or runs out of arrows (time-out: most health, then most arrows) |
 | Until Sunrise | First person (split screen locally) | Monster: kill the survivor. Survivor: last until sunrise (2 minutes) |
 | Heist | First person (split screen locally) | Thief: steal $4M and get out. Guard: catch them, or hold out until the police come (3 minutes) |
+| Air Hockey | From your end (from the side locally) | First to 7 goals (time-out: more goals, then golden goal) |
 | Castle Siege | 2.5D, side on | Kill the other king (5 minutes; time-out: healthiest king, then the biggest castle) |
 | Apex Rush | Chase camera (split screen locally) | First over the line after 3 laps (time-out: furthest ahead) |
 | Crown Climb | 2D platformer up a tall tower, chased by lava | Hold the crown for about a second, or rival falls in the lava (time-out: highest) |
@@ -196,8 +209,9 @@ Online works automatically: the host mirrors every primitive mesh (lit, or unlit
 sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` and build it with `ModelBuilder`. For anything else custom, extend
 `Core/Net/Mirror.cs` to recognise it. Both online players need the same version of the game.
 
-Five games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs` and `CastleSiege.cs`
+Six games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs` and `CastleSiege.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs` sends the state of the fight, and the joiner plays on from it until the next one.
+`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`. See `Hockey/Sim/Online.cs`.
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`).
 
 Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
@@ -244,6 +258,9 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Scenarios/Siege/` — Castle Siege. `Sim/` is the game itself (no scene objects, 60 steps a second): `Truss.cs` (what holds and what breaks), `Castle.cs`, `Battle*.cs` (rules, shots, troops), `Plot.cs` (what may be built, and whether it will hold), `Field.cs` (the four battlefields), `Rules.cs` (every number to tune), `Commander.cs` (bot).
   `SiegeState.cs` is one moment of it, from the simulation or the network; `SiegeView.cs`, `SiegeEngines.cs`, `SiegeFx.cs`, `SiegeGhosts.cs` and `SiegeHud.cs` draw it, and `SiegeHand.cs` turns a cursor into orders. The models are in `Core/Art/SiegeArt*.cs`. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Heist/` + `Resources/Heist/` — Heist's models, textures and baked light, made in Blender by script. [How to change them](Art/Heist/README.md)
+- `Scenarios/Hockey/` — Air Hockey. `Sim/` is the game itself (no scene objects, 120 steps a second): `Rink.cs` (puck, mallets, power-ups, twists), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (host, and the joiner that runs ahead), `Tape.cs` (the game as numbers).
+  `AirHockey.cs` ties it to the match; `HockeyView.cs`, `HockeyFx.cs`, `HockeyBoard.cs`, `HockeyHud.cs`, `HockeySounds.cs` and `HockeyAudio.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Hockey/` + `Resources/Hockey/` — its arcade, table and pieces, made in Blender by script. [How to change them](Art/Hockey/README.md)
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
 
 ## Tune the spin-outs
