@@ -15,15 +15,16 @@ namespace Saber
         readonly Quaternion[,] hangs;
         readonly Vector3[] outward;
         readonly float[,] length, apart;
+        readonly bool covers;
         bool fresh = true;
 
         /// <summary>
         /// name: bones are called name_chain_link. anchor: where the joint it hangs from is when the model stands still.
-        /// shape: how much it wants its own shape back, 0..1.
+        /// shape: how much it wants its own shape back, 0..1. covers: legs can't get out from under it.
         /// </summary>
-        public Cloth(Rig rig, string name, Vector3 anchor, float shape, float drag)
+        public Cloth(Rig rig, string name, Vector3 anchor, float shape, float drag, bool covers = false)
         {
-            this.shape = shape; this.drag = drag;
+            this.shape = shape; this.drag = drag; this.covers = covers;
             while (rig.Has(name + "_" + chains + "_0")) chains++;
             while (rig.Has(name + "_0_" + links)) links++;
             bones = new Bone[chains, links];
@@ -78,6 +79,17 @@ namespace Saber
                         d *= (far - want) / far * 0.5f;
                         at[c, j] += d; at[c + 1, j] -= d;
                     }
+                // Halfway between two chains there's cloth too.
+                for (int c = 0; covers && c + 1 < chains; c++)
+                {
+                    var way = turn * (outward[c] + outward[c + 1]).normalized;
+                    for (int j = 1; j <= links; j++)
+                    {
+                        Vector3 mid = (at[c, j] + at[c + 1, j]) * 0.5f, off = mid;
+                        for (int k = first; k < first + count; k++) off = solid[k].Over(off, way, 0.02f, 0.7f);
+                        at[c, j] += off - mid; at[c + 1, j] += off - mid;
+                    }
+                }
                 for (int c = 0; c < chains; c++)
                 {
                     var way = turn * outward[c];
@@ -90,7 +102,7 @@ namespace Saber
                         // ...and stays on its own side of the body.
                         float side = Vector3.Dot(p - anchor, way), least = Vector3.Dot(rest[c, j], outward[c]) * 0.6f;
                         if (side < least) p += way * (least - side);
-                        for (int k = first; k < first + count; k++) p = solid[k].Out(p, 0.018f);
+                        for (int k = first; k < first + count; k++) p = covers ? solid[k].Over(p, way, 0.02f, 0.7f) : solid[k].Out(p, 0.018f);
                         if (p.y < 0.02f) p.y = 0.02f;
                         last = (p - at[c, j - 1]).normalized;
                         at[c, j] = at[c, j - 1] + last * length[c, j - 1];

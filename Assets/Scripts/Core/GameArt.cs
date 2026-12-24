@@ -41,6 +41,7 @@ public static class GameArt
         { typeof(ApexRush), new Entry { Tagline = "Neon, rockets, no manners", Scene = new Exhibit(Scenes.Race), Draw = Racers, Start = 0.4f } },
         { typeof(SquareUp), new Entry { Tagline = "One round to a knockout", Scene = new Exhibit(Scenes.Fight), Draw = Fighters, Start = 0.08f } },
         { typeof(SaberDuel), new Entry { Tagline = "Cut, block, lock blades", Scene = new Exhibit(Scenes.Sabers), Draw = Sabers, Start = 0.55f } },
+        { typeof(WizardDuel), new Entry { Tagline = "Eight spells, one winner", Scene = new Exhibit(Scenes.Wizards), Draw = Wizards, Start = 1.1f } },
         { typeof(UntilSunrise), new Entry { Tagline = "Hide from the monster", Scene = new Exhibit(Scenes.Night), Draw = Night, Start = 1.2f } },
         { typeof(Heist), new Entry { Tagline = "Rob the museum, or guard it", Scene = new Exhibit(Scenes.Museum), Draw = Robbery, Start = 0.6f } },
         { typeof(AirHockey), new Entry { Tagline = "The table fights back", Scene = new Exhibit(Scenes.Hockey), Draw = Pucks, Start = 0.32f } },
@@ -422,6 +423,42 @@ public static class GameArt
         {
             float life = Mathf.Repeat(t * (1.5f + Odd(i, 1f)) + Odd(i, 2f), 1f), way = Odd(i + 10 * (int)(t * 2f), 3f) * 2f * Mathf.PI, far = 62f * life;
             c.Dot(cross.x + far * Mathf.Cos(way), cross.y + far * Sin(way) * 0.7f + 46f * life * life, 1.9f * (1f - life), new Color(1f, 0.8f, 0.45f, 1f - life));
+        }
+    }
+
+    /// <summary>Two streams of magic push against each other.</summary>
+    static void Wizards(Canvas c, float t)
+    {
+        Color fire = new Color(1f, 0.42f, 0.10f), ice = new Color(0.2f, 0.6f, 1f);
+        float strain = Sin(t * 1.7f) + 0.4f * Sin(t * 4.1f), beat = 1f + 0.12f * Sin(t * 47f);
+        c.Layer(0, new Shift(1.2f * Sin(t * 61f), 1.2f * Sin(t * 53f), 1.03f));
+        var blue = new Shift(2.5f * strain + 0.6f * Sin(t * 57f), 1.2f * Sin(t * 2.3f));
+        var red = new Shift(2.5f * strain + 0.6f * Sin(t * 49f), 1.2f * Sin(t * 2.1f + 1f));
+        c.Layer(1, blue);
+        c.Layer(2, red);
+        Vector2 a = c.Mark(0, red), b = c.Mark(1, blue), x = Vector2.Lerp(a, b, 0.5f + 0.16f * strain);
+        c.Glow(x, 105f * beat, new Color(0.75f, 0.6f, 1f, 0.4f));
+        for (int side = 0; side < 2; side++)
+        {
+            var from = side == 0 ? a : b;
+            var color = side == 0 ? fire : ice;
+            c.Glow(from, 26f, new Color(color.r, color.g, color.b, 0.6f));
+            for (int strand = 0; strand < 3; strand++)
+                for (int i = 0; i <= 22; i++) // a stream that wriggles, thickest in the middle
+                {
+                    float k = i / 22f, wave = Mathf.Sin(k * Mathf.PI) * 7f * Sin(k * 9f + strand * 2.1f - t * (13f + 3f * strand));
+                    var at = Vector2.Lerp(from, x, k) + new Vector2(0f, wave);
+                    c.Glow(at, 11f, new Color(color.r, color.g, color.b, 0.34f));
+                    c.Dot(at.x, at.y, 1.5f, new Color(0.6f + 0.4f * color.r, 0.6f + 0.4f * color.g, 0.6f + 0.4f * color.b, 0.9f));
+                }
+        }
+        c.Glow(x, 34f * beat, new Color(1f, 0.95f, 1f, 0.8f));
+        c.Spark(x, 27f * beat, new Color(1f, 0.97f, 1f, 0.95f));
+        for (int i = 0; i < 16; i++) // sparks
+        {
+            float life = Mathf.Repeat(t * (1.2f + Odd(i, 1f)) + Odd(i, 2f), 1f), way = Odd(i + 16 * (int)(t * 2f), 3f) * 2f * Mathf.PI, far = 74f * life;
+            var color = i % 2 == 0 ? fire : ice;
+            c.Dot(x.x + far * Mathf.Cos(way), x.y + far * Sin(way) * 0.8f + 40f * life * life, 2.1f * (1f - life), new Color(0.3f + 0.7f * color.r, 0.3f + 0.7f * color.g, 0.3f + 0.7f * color.b, 1f - life));
         }
     }
 
