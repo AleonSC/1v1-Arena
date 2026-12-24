@@ -12,7 +12,7 @@ namespace Racing
     public sealed class RaceAudio
     {
         const float MusicLoud = 0.50f;
-        static bool musicOff;
+        const float MusicPaused = 0.4f; // it plays on, quieter, while the game is paused
 
         readonly GameObject host;
         readonly Engine[] engines = new Engine[Race.CarCount];
@@ -324,7 +324,7 @@ namespace Racing
         public void Update(Track track, RaceState state, bool[] shown, float dt)
         {
             if (SoundBank.Collect() && dt > 0) dt = Mathf.Min(dt, 0.05f); // one a frame, as each takes a moment
-            if (Controls.MusicPressed()) musicOff = !musicOff;
+            if (Controls.MusicPressed()) Sfx.MusicOff = !Sfx.MusicOff;
             shared = shown[0] && shown[1];
             float master = Master, time = Time.unscaledTime, fastest = 0, near = 0;
             bool waiting = state.time <= 0.001f;
@@ -357,7 +357,7 @@ namespace Racing
             // The music steps back for the big moments, and picks up the pace on the last lap.
             duck = Mathf.MoveTowards(duck, 0, dt * 0.9f);
             if (SoundBank.Get(Noise.Music) != null) musicUp = Mathf.MoveTowards(musicUp, 1, dt * 0.7f);
-            music.Set(musicOff ? 0 : MusicLoud * musicUp * (1 - 0.6f * Mathf.Clamp01(duck)) * master, lastLap ? 1.06f : 1f);
+            music.Set(MusicLoud * musicUp * (1 - 0.6f * Mathf.Clamp01(duck)) * Sfx.MusicVolume * (Time.timeScale > 0 ? 1 : MusicPaused), lastLap ? 1.06f : 1f);
         }
 
         /// <summary>How loud something at a place on the track is to whoever is listening, and from which side.</summary>

@@ -70,6 +70,8 @@ public struct PointerEvent
 ///   Alone on this machine: J K L I also attack
 ///   Gamepad: X light, Y (or RB) heavy, B special, A (or LB) throw, RT dash, LT weave
 ///
+/// While the game is paused every player's input stands still: see Freeze.
+///
 /// When there is only one human on this machine (vs bot, or online) they can use every key set,
 /// the mouse and the first gamepad. Online, the joiner's input is sent to the host as Player 2.
 /// Works with either the new Input System or the legacy Input Manager (no gamepads on legacy).
@@ -99,10 +101,49 @@ public static class Controls
         }
     }
 
+    // ================================================================ pause
+
+    /// <summary>What a player was holding when the pause began.</summary>
+    struct Hold
+    {
+        public int Buttons, Fight;
+        public FpsInput Fps;
+        public DriveInput Drive;
+        public Vector2 Pointer;
+        public bool HasPointer;
+    }
+
+    static readonly Hold[] holds = new Hold[2];
+    static readonly List<PointerEvent> unused = new List<PointerEvent>();
+    static readonly List<int> unusedMasks = new List<int>();
+    static bool frozen;
+
+    /// <summary>
+    /// While frozen, the games see everything held just as it was, and nothing pressed: a drawn bow stays drawn, and what
+    /// is typed in the pause menu stays there. Menus use the Local functions, which aren't affected.
+    /// </summary>
+    public static void Freeze(bool on)
+    {
+        if (on == frozen) return;
+        for (int p = 0; on && p < holds.Length; p++)
+        {
+            var h = new Hold { Fps = Fps(p), Drive = Drive(p) };
+            for (int b = 0; b < ButtonCount; b++) if (Held(p, b)) h.Buttons |= 1 << b;
+            h.Fps.Look = Vector2.zero;
+            h.Fps.Jump = false;
+            h.HasPointer = Pointer(p, out h.Pointer, unused);
+            Fight(p, unusedMasks);
+            h.Fight = unusedMasks[unusedMasks.Count - 1];
+            holds[p] = h;
+        }
+        frozen = on;
+    }
+
     // ================================================================ button API
 
     public static bool Held(int player, int button)
     {
+        if (frozen) return (holds[player].Buttons & (1 << button)) != 0;
         if (Bot.Active && player == 1) return Bot.Held(button);
         if (NetSession.Mode == NetSession.Role.Host && player == 1) return NetSession.RemoteHeld(button);
         return LocalHeld(SoloMachine ? -1 : player, button);
@@ -110,6 +151,7 @@ public static class Controls
 
     public static bool Pressed(int player, int button)
     {
+        if (frozen) return false;
         if (Bot.Active && player == 1) return Bot.Pressed(button);
         if (NetSession.Mode == NetSession.Role.Host && player == 1) return NetSession.RemotePressed(button);
         return LocalPressed(SoloMachine ? -1 : player, button);
@@ -138,6 +180,7 @@ public static class Controls
 
     public static FpsInput Fps(int player)
     {
+        if (frozen) return holds[player].Fps;
         if (Bot.Active && player == 1) return Bot.Fps;
         if (NetSession.Mode == NetSession.Role.Host && player == 1) return NetSession.RemoteFps();
         return LocalFps(SoloMachine ? -1 : player);
@@ -194,6 +237,7 @@ public static class Controls
     /// <summary>Bots drive themselves, so theirs is empty.</summary>
     public static DriveInput Drive(int player)
     {
+        if (frozen) return holds[player].Drive;
         if (Bot.Active && player == 1) return default;
         if (NetSession.Mode == NetSession.Role.Host && player == 1) return NetSession.RemoteDrive();
         return LocalDrive(SoloMachine ? -1 : player);
@@ -230,6 +274,7 @@ public static class Controls
     {
         events.Clear();
         pos = Vector2.zero;
+        if (frozen) { pos = holds[player].Pointer; return holds[player].HasPointer; }
         if (!SoloMachine || (Bot.Active && player == 1)) return false;
         if (NetSession.Mode == NetSession.Role.Host && player == 1) return NetSession.RemotePointer(out pos, events);
         return LocalPointer(out pos, events);
@@ -257,7 +302,8 @@ public static class Controls
     public static void Fight(int player, List<int> masks)
     {
         masks.Clear();
-        if (Bot.Active && player == 1) masks.Add(0); // the CPU opponent presses its own
+        if (frozen) masks.Add(holds[player].Fight);
+        else if (Bot.Active && player == 1) masks.Add(0); // the CPU opponent presses its own
         else if (NetSession.Mode == NetSession.Role.Host && player == 1) NetSession.RemoteFight(masks);
         else LocalFight(SoloMachine ? -1 : player, masks);
     }
@@ -361,6 +407,13 @@ public static class Controls
     {
         var kb = Keyboard.current;
         return kb != null && kb.escapeKey.wasPressedThisFrame;
+    }
+
+    /// <summary>Esc, or Start on any gamepad.</summary>
+    public static bool PausePressed()
+    {
+        foreach (var pad in Gamepad.all) if (pad.startButton.wasPressedThisFrame) return true;
+        return EscapePressed();
     }
 
     static bool FpsKeyHeld(Key[] keys)
@@ -512,6 +565,7 @@ public static class Controls
     public static bool KeyHeld(int keySet, int button) => Input.GetKey(Keys[keySet, button]);
     public static bool KeyPressed(int keySet, int button) => Input.GetKeyDown(Keys[keySet, button]);
     public static bool EscapePressed() => Input.GetKeyDown(KeyCode.Escape);
+    public static bool PausePressed() => EscapePressed();
 
     static bool FpsKeyHeld(KeyCode[] keys) { foreach (var k in keys) if (Input.GetKey(k)) return true; return false; }
     static bool FpsKeyPressed(KeyCode[] keys) { foreach (var k in keys) if (Input.GetKeyDown(k)) return true; return false; }

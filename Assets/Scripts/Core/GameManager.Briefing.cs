@@ -21,10 +21,9 @@ public partial class GameManager
         phaseTimer = OpenSeconds;
     }
 
-    void TickBriefing(bool waitingForPeer)
+    void TickBriefing()
     {
         phaseTimer = Mathf.Max(0f, phaseTimer - Time.deltaTime);
-        if (waitingForPeer) ready[1] = false; // they get to read it when they're back
         for (int p = 0; p < 2; p++)
             if (Controls.ActionPressed(p)) ToggleReady(p);
         if (!ready[0] || !ready[1]) return;
@@ -194,7 +193,7 @@ public partial class GameManager
     {
         int me = LocalPlayer;
         bool mine = me < 0 || me == p, hot = false;
-        if (mine && UI.Hit(r, out hot))
+        if (mine && !Paused && UI.Hit(r, out hot)) // not through the pause menu
         {
             if (IsClient) NetSession.PressAction(); // the host keeps track
             else ToggleReady(p);
