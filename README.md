@@ -28,7 +28,8 @@ Notes
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
 - Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel the joiner's machine draws the fight itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, Air Hockey and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- In Air Hockey the joiner's machine plays a little ahead of the host, so their own mallet answers at once. Goals count when the host says so.
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
 ## Controls (the same 5 buttons in most scenarios)
@@ -86,6 +87,12 @@ The gate goes up and down by itself. Squires in steel helmets are decoys. For th
 - **Thief:** steal $4M (the Star is worth $2M), and the lockdown starts. You then have 45 seconds to force one of the two green exits.
 - **Guard:** the first two catches only cost you a flashbang and the thief a piece of loot. The third one sticks. Loot on the floor is yours if you walk over it.
 - Cameras, lasers, cut glass and running feet all give the thief away. No power means no cameras, lasers or grilles for seven seconds.
+
+**Air Hockey:** first to 7 goals, or most after 2½ minutes. Level? Golden goal, and the goals keep growing.
+Vs bot / online, the mouse moves your mallet and Click uses a power-up (W A S D + Space work too). With two at one screen: the usual keys, seen from the side.
+- **Power-ups:** shoot the puck over a coin. It goes to whoever hit the puck last: fireball, ghost puck, shield, giant mallet, freeze or three pucks.
+- **The table** joins in every few seconds: bumpers, portals, a black hole, a windmill, sliding goals or wide goals. The scoreboard warns you first.
+- Keep the puck on your side for seven seconds and the table blows it over to your rival.
 
 **Apex Rush:** three laps, first of you two over the line wins. The other six cars are traffic.
 P1: W A S D drive, Space drift, Left Shift boost, E (or Q) power-up, F phase. P2: Arrows, Enter drift, Right Shift boost, Right Ctrl (or /) power-up, Period (or numpad 1) phase. Gamepad: stick, RT / LT pedals, RB or B drift, A or LB boost, X power-up, Y phase. M: music on/off.
@@ -152,6 +159,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 | Archery Duel | First person (split screen locally) | Rival dies or runs out of arrows (time-out: most health, then most arrows) |
 | Until Sunrise | First person (split screen locally) | Monster: kill the survivor. Survivor: last until sunrise (2 minutes) |
 | Heist | First person (split screen locally) | Thief: steal $4M and get out. Guard: catch them, or hold out until the police come (3 minutes) |
+| Air Hockey | From your end (from the side locally) | First to 7 goals (time-out: more goals, then golden goal) |
 | Apex Rush | Chase camera (split screen locally) | First over the line after 3 laps (time-out: furthest ahead) |
 | Crown Climb | 2D platformer up a tall tower, chased by lava | Hold the crown for about a second, or rival falls in the lava (time-out: highest) |
 | Sumo Ring | Top-down 3D | Knock rival off (time-out: closest to center) |
@@ -179,8 +187,9 @@ Online works automatically: the host mirrors every primitive mesh (lit, or unlit
 sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` and build it with `ModelBuilder`. For anything else custom, extend
 `Core/Net/Mirror.cs` to recognise it. Both online players need the same version of the game.
 
-Four games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs` and `Heist.cs`
+Five games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs` and `Heist.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs` sends the state of the fight, and the joiner plays on from it until the next one.
+`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`. See `Hockey/Sim/Online.cs`.
 
 Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 
@@ -224,6 +233,9 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Scenarios/Heist/` — Heist. `Sim/` is the game itself (no scene objects, 60 steps a second): `Museum.cs` (floor plan, walls, finding the way), `HeistSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
   `HeistState.cs` is one moment of it, from the simulation or the network; `HeistView.cs`, `HeistPeople.cs`, `HeistHud.cs`, `HeistSounds.cs` and `HeistAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Heist/` + `Resources/Heist/` — Heist's models, textures and baked light, made in Blender by script. [How to change them](Art/Heist/README.md)
+- `Scenarios/Hockey/` — Air Hockey. `Sim/` is the game itself (no scene objects, 120 steps a second): `Rink.cs` (puck, mallets, power-ups, twists), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (host, and the joiner that runs ahead), `Tape.cs` (the game as numbers).
+  `AirHockey.cs` ties it to the match; `HockeyView.cs`, `HockeyFx.cs`, `HockeyBoard.cs`, `HockeyHud.cs`, `HockeySounds.cs` and `HockeyAudio.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Hockey/` + `Resources/Hockey/` — its arcade, table and pieces, made in Blender by script. [How to change them](Art/Hockey/README.md)
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
 
 ## Tune the spin-outs
