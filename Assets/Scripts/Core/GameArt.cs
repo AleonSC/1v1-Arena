@@ -43,6 +43,7 @@ public static class GameArt
         { typeof(SaberDuel), new Entry { Tagline = "Cut, block, lock blades", Scene = new Exhibit(Scenes.Sabers), Draw = Sabers, Start = 0.55f } },
         { typeof(UntilSunrise), new Entry { Tagline = "Hide from the monster", Scene = new Exhibit(Scenes.Night), Draw = Night, Start = 1.2f } },
         { typeof(Heist), new Entry { Tagline = "Rob the museum, or guard it", Scene = new Exhibit(Scenes.Museum), Draw = Robbery, Start = 0.6f } },
+        { typeof(TheCurse), new Entry { Tagline = "Pass it on before it gets you", Scene = new Exhibit(Scenes.Haunting), Draw = Curse, Start = 1.05f } },
         { typeof(AirHockey), new Entry { Tagline = "The table fights back", Scene = new Exhibit(Scenes.Hockey), Draw = Pucks, Start = 0.32f } },
     };
 
@@ -468,6 +469,30 @@ public static class GameArt
         c.Spark(from, 20f, new Color(1f, 0.97f, 0.85f, 0.95f));
         c.Spark(c.Mark(1, thief) + new Vector2(18f, -10f), 17f * Mathf.Max(0f, Sin(t * 3.1f)), Color.white);
         c.Layer(3, new Shift(0f, 0f), 0.85f + 0.15f * Sin(t * 31f));
+    }
+
+    /// <summary>It comes down the passage a jerk at a time, while the candle gutters and lightning shows the walls.</summary>
+    static void Curse(Canvas c, float t)
+    {
+        // Two flashes, one right after the other, every few seconds.
+        float storm = Mathf.Repeat(t, 5.2f), bolt = Mathf.Max(Mathf.Exp(-storm * 9f), storm > 0.22f ? 0.8f * Mathf.Exp(-(storm - 0.22f) * 7f) : 0f), lit = 0.86f + 0.09f * Sin(t * 11f) * Sin(t * 4.3f);
+        c.Layer(0, new Shift(2f * Sin(t * 0.6f), 0f, 1.03f));
+        c.Box(0f, 0f, 700f, 700f, new Color(0f, 0f, 0f, 0.35f * (1f - bolt)));
+        c.Glow(0f, -60f, 200f, new Color(0.6f, 0.8f, 1f, 0.55f * bolt));
+        // Steps closer, then starts again from the dark at the next flash.
+        float near = Mathf.Clamp01(storm / 4.6f), jerk = Mathf.Floor(near * 9f) / 9f + Mathf.Pow(Mathf.Repeat(near * 9f, 1f), 4f) / 9f, shake = 0.4f + 1.6f * Mathf.Clamp01((near - 0.85f) * 8f);
+        var it = new Shift(shake * Sin(t * 37f) + 2f * Sin(t * 1.7f), shake * Sin(t * 31f), 0.86f + 0.24f * jerk, 8f, 60f);
+        c.Shade(8f, 112f, 170f, 40f, 0.7f);
+        c.Layer(1, it);
+        for (int i = 0; i < 2; i++) c.Glow(c.Mark(i, it), 13f, new Color(0.7f, 1f, 0.85f, 0.55f + 0.2f * Sin(t * 17f)));
+        // The hands breathe, and the free one shakes.
+        float breath = Sin(t * 1.9f);
+        Shift candle = new Shift(1.5f * breath, 3f * breath), hand = new Shift(-1.5f * breath + 0.7f * Sin(t * 29f), 4f * Sin(t * 1.9f + 0.6f));
+        var flame = c.Mark(2, candle);
+        c.Glow(flame, 120f * lit, new Color(0.45f, 1f, 0.6f, 0.30f * lit));
+        c.Layer(2, candle);
+        c.Glow(flame, 26f * lit, new Color(0.8f, 1f, 0.8f, 0.85f * lit));
+        c.Layer(3, hand);
     }
 
     /// <summary>A burning puck goes back and forth, and each hit lights up that side.</summary>

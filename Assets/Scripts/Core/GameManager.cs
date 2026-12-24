@@ -32,6 +32,7 @@ public partial class GameManager : MonoBehaviour
         typeof(SaberDuel),
         typeof(UntilSunrise),
         typeof(Heist),
+        typeof(TheCurse),
         typeof(AirHockey),
     };
 
