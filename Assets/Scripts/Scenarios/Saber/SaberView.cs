@@ -11,7 +11,7 @@ namespace Saber
         public static readonly Color[] Blades = { new Color(1f, 0.1f, 0.06f), new Color(0.12f, 0.38f, 1f) };
         /// <summary>What a metre of blade throws on things around it. Deeper in colour than the blade, which looks almost white.</summary>
         static readonly Vector3[] Throws = { new Vector3(6.4f, 0.5f, 0.24f), new Vector3(0.46f, 1.95f, 6.4f) };
-        static readonly Color Force = new Color(0.62f, 0.78f, 1f), Hot = new Color(1f, 0.72f, 0.36f), Fence = new Color(0.45f, 0.7f, 1f);
+        static readonly Color Force = new Color(0.62f, 0.78f, 1f), Hot = new Color(1f, 0.72f, 0.36f), Gold = new Color(1f, 0.76f, 0.3f), Fence = new Color(0.45f, 0.7f, 1f);
 
         /// <summary>How far the floor goes before the kerb, for sparks.</summary>
         const float Floor = 4.6f;
@@ -35,6 +35,12 @@ namespace Saber
         int nextSpark, nextWave, nextCrack;
         Vector3 flash;
         float flashLight, near, turned, zoom, roll, loft;
+        readonly float[] charge = new float[2];
+        readonly PostFx fx;
+        int shot = -1;
+        Vector3 aim;
+        /// <summary>The special move has the camera to itself.</summary>
+        public bool Staged => shot >= 0;
         Vector2 middle;
         bool placed;
 
@@ -56,7 +62,8 @@ namespace Saber
             cam.fieldOfView = 38f;
             cam.nearClipPlane = 0.1f;
             cam.farClipPlane = 1200f;
-            cam.GetComponent<PostFx>().Set(0.75f, 0.72f, 0.42f, 1.06f, 0.2f);
+            fx = cam.GetComponent<PostFx>();
+            fx.Set(0.75f, 0.72f, 0.42f, 1.06f, 0.2f);
             glow = new Glow(root);
             for (int i = 0; i < 2; i++)
             {
@@ -74,7 +81,7 @@ namespace Saber
             foreach (var d in D) d.Fresh = true;
             for (int i = 0; i < sparks.Length; i++) sparks[i].Life = 0f;
             for (int i = 0; i < waves.Length; i++) waves[i].Life = 0f;
-            for (int i = 0; i < 2; i++) { scars[i].Age = 99f; fence[i] = palm[i] = 0f; }
+            for (int i = 0; i < 2; i++) { scars[i].Age = 99f; fence[i] = palm[i] = charge[i] = 0f; }
             for (int i = 0; i < cracks.Length; i++) cracks[i].Age = 99f;
             flashLight = 0f; placed = false; Called = 99f;
         }
@@ -95,6 +102,13 @@ namespace Saber
                     var tip = D[i].Past[0].High;
                     if (new Vector2(tip.x, tip.z).magnitude < Floor) Spray(new Vector3(tip.x, 0.02f, tip.z), (tip - D[i].Past[1].High) * 8f + Vector3.up * 1.2f, 7, 2.2f, 0.4f);
                 }
+            }
+            int star = sim.Star;
+            if (star >= 0) // it rises all around them
+            {
+                float turn = Random.value * 6.283f;
+                Spray(Flat(sim.P[star].Pos) + new Vector3(Mathf.Cos(turn), 0.03f, Mathf.Sin(turn)) * Random.Range(0.35f, 0.8f), Vector3.up * 3.2f, 3, 0.5f, 0.7f, Color.Lerp(Gold, Blades[star], Random.value * 0.6f));
+                if (sim.P[star].F % 11 == 4) Wave_(1, Flat(sim.P[star].Pos), default, Gold, 0.4f, 1.3f, 0.6f);
             }
             if (sim.Locked && sim.Stop == 0)
             {
@@ -194,6 +208,17 @@ namespace Saber
                     Fx.Shake(cam, 0.6f);
                     zoom = Mathf.Max(zoom, 0.5f);
                     break;
+                case Ev.Charged: Play(Sound.Power, 0.6f, 1.2f); Wave_(1, Flat(f.Pos), default, Gold, 0.6f, 1.7f, 0.8f); Say(); break;
+                case Ev.Unleash:
+                    Play(Sound.SaberStorm, 1f, e.Who == 0 ? 0.94f : 1.06f);
+                    Wave_(1, Flat(f.Pos), default, Gold, 0.6f, 3.4f, 1f); Wave_(0, who.Eyes + Vector3.down * 0.5f, default, Gold, 0.25f, 1.2f, 0.35f);
+                    Say();
+                    break;
+                case Ev.Rush:
+                    Play(Sound.Dash, 0.9f, 0.7f);
+                    for (int i = 0; i < 3; i++) Wave_(2, Flat(f.Pos) + Vector3.up * 1.1f - Flat(f.Face) * 0.2f, -Flat(f.Face), Gold, 0.3f + i * 0.08f, 2.6f, 0.7f - i * 0.17f);
+                    Wave_(1, Flat(f.Pos), default, Gold, 0.4f, 2f, 0.8f);
+                    break;
                 case Ev.Pushed: Wave_(0, who.Eyes + Vector3.down * 0.3f, default, Force, 0.22f, 1.1f, 0.6f); Wave_(1, Flat(f.Pos), default, Force, 0.5f, 1.8f, 0.4f); Fx.Shake(cam, 0.4f); break;
                 case Ev.Wall:
                     Play(Sound.Bump, 0.9f, 0.8f); Play(Sound.SaberGrind, 0.6f, 0.7f);
@@ -277,9 +302,18 @@ namespace Saber
                 var d = D[i];
                 float flicker = (0.95f + 0.05f * Mathf.Sin(Time.time * 71f + i * 2f) * Mathf.Sin(Time.time * 43f)) * (d.Power > 0.01f ? 1f : 0f);
                 var c = Blades[i];
-                glow.Blade(d.Low, d.High, c, flicker);
-                glow.Streak(d, d.Low, d.High, part, c, Mathf.Clamp01((d.Speed - 5f) / 12f) * 0.85f);
-                BladeLight.Blade(i, d.Low, d.High, Throws[i] * (flicker * d.Power));
+                var now = sim.P[i];
+                bool storm = now.St == St.Unleash && (now.F <= Sim.RushTo && now.Met == 0) || now.St == St.Finish && now.F < Sim.DownAt;
+                charge[i] = Mathf.MoveTowards(charge[i], storm ? 1f : now.Meter >= Sim.Full ? 0.22f : 0f, dt * (storm ? 2.6f : 1.5f));
+                if (charge[i] > 0.01f) // gold runs up the blade
+                {
+                    float beat = 0.85f + 0.15f * Mathf.Sin(Time.time * 27f + i);
+                    var up = d.High - d.Low;
+                    for (int k = 0; k < 5; k++) glow.Ball(d.Low + up * Mathf.Repeat(k * 0.2f + Time.time * 1.7f, 1f), 0.12f * beat, Gold, 0.38f * charge[i] * d.Power);
+                }
+                glow.Blade(d.Low, d.High, c, flicker * (1f + 0.12f * charge[i]));
+                glow.Streak(d, d.Low, d.High, part, Color.Lerp(c, Gold, storm ? 0.35f : 0f), Mathf.Clamp01((d.Speed - 5f) / 12f) * (storm ? 1.15f : 0.85f));
+                BladeLight.Blade(i, d.Low, d.High, Throws[i] * (flicker * d.Power * (shot == 0 ? 0.6f : 1f + 0.35f * charge[i])));
                 // Cloth where the last cut went glows and goes out.
                 float heat = Mathf.Exp(-scars[i].Age * 2.2f);
                 if (heat > 0.02f && scars[i].On != null)
@@ -309,6 +343,13 @@ namespace Saber
                 if (held <= flashLight) continue;
                 lit = Flat(f.Pos) + Vector3.up * (f.High + 0.15f) - cam.transform.forward * 0.7f;
                 light = new Vector3(Force.r, Force.g, Force.b) * held;
+            }
+            if (Staged && flashLight < 0.4f) // a lamp of its own, up beside the camera
+            {
+                int who = Mathf.Max(sim.Star, sim.Finisher);
+                var on = who < 0 ? aim : sim.Finisher < 0 || shot == 6 ? D[who].Eyes : (D[0].Torso.position + D[1].Torso.position) * 0.5f + Vector3.up * 0.4f;
+                lit = on + (cam.transform.position - on).normalized * 1.1f + cam.transform.right * 0.5f + Vector3.up * 0.7f;
+                light = new Vector3(1f, 0.86f, 0.66f) * (shot == 0 ? 0.3f : shot == 4 ? 1.1f : shot == 5 ? 1.7f : 0.6f);
             }
             BladeLight.Send(lit, light, cam.transform.forward);
 
@@ -347,9 +388,54 @@ namespace Saber
             glow.End();
         }
 
+        /// <summary>The cameras of the special move: a close-up while it gathers, and a cut for each part of it once it lands.</summary>
+        bool Stage(Sim sim, float dt)
+        {
+            int who = Mathf.Max(sim.Star, sim.Finisher), t = who < 0 ? 0 : sim.P[who].F, n = who < 0 ? -1 : sim.Star >= 0 ? 0 : t < 42 ? 1 : t < 78 ? 2 : t < 121 ? 3 : t < 160 ? 4 : t < Sim.DownAt - 1 ? 5 : 6;
+            bool cut = n != shot;
+            shot = n;
+            fx.Rush = Mathf.MoveTowards(fx.Rush, n == 0 && t > 26 || who < 0 && (Rushing(sim.P[0]) || Rushing(sim.P[1])) ? 0.5f : 0f, dt * 5f);
+            if (n < 0) { cam.fieldOfView = 38f; return false; }
+            Vector3 a = D[who].Torso.position, v = D[1 - who].Torso.position, up = Vector3.up;
+            float high = v.y - 0.95f;
+            a.y = v.y = 0f;
+            var ahead = (v - a).normalized;
+            var side = Vector3.Cross(up, ahead);
+            if (Vector3.Dot(side, Flat(sim.Deep)) > 0f) side = -side; // never over to the other side of them
+            var mid = (a + v) * 0.5f;
+            Vector3 at, look;
+            float wide;
+            float On(float from, float to) => Mathf.SmoothStep(0f, 1f, (t - from) / (to - from));
+            switch (n)
+            {
+                case 0: // to one side, with room for the name of the move on the other
+                    at = a + ahead * Mathf.Lerp(0.95f, 0.75f, On(0f, 36f)) + side * Mathf.Lerp(2f, 1.6f, On(0f, 36f)) + up * 1.3f;
+                    look = a + up * 1.42f;
+                    look += Vector3.Cross(up, look - at).normalized * (who == 0 ? 0.42f : -0.42f);
+                    wide = 36f;
+                    break;
+                case 1: at = mid + side * 2.7f - ahead * Mathf.Lerp(0.7f, -0.1f, On(0f, 42f)) + up * 0.75f; look = mid + up * 1.12f; wide = 40f; break;
+                case 2: at = v + ahead * 1.25f + side * Mathf.Lerp(0.95f, 1.35f, On(42f, 78f)) + up * 1.5f; look = a + ahead * 0.3f + up * 1.12f; wide = 42f; break;
+                case 3: // over the raised left hand, clear of the blade
+                    at = a - ahead * 1.5f - Vector3.Cross(up, ahead) * 0.95f + up * 0.5f; look = Vector3.Lerp(a, v, 0.65f) + up * (1.3f + 0.5f * Mathf.Max(0f, high)); wide = 50f; break;
+                case 4: at = mid + Quaternion.AngleAxis(Mathf.Lerp(-32f, 28f, On(119f, 162f)) * Mathf.Sign(Vector3.Dot(Vector3.Cross(side, ahead), up)), up) * side * 2.9f + up * 2.6f; look = mid + up * (1.15f + Mathf.Max(0f, high) * 0.92f); wide = 42f; break;
+                case 5: at = v + side * 2.15f + ahead * 0.8f + up * 0.75f; look = Vector3.Lerp(v, a, 0.35f) + up * Mathf.Max(0.5f, 0.95f + high * 0.9f); wide = 48f; break;
+                default: at = v + ahead * Mathf.Lerp(1.7f, 1.45f, On(180f, 222f)) + side * 1.25f + up * Mathf.Lerp(0.5f, 0.62f, On(180f, 222f)); look = a + ahead * 0.35f + up * 0.72f; wide = 40f; break;
+            }
+            aim = cut ? look : Vector3.Lerp(aim, look, 1f - Mathf.Exp(-dt * (n == 5 ? 45f : 16f)));
+            cam.fieldOfView = wide;
+            cam.transform.SetPositionAndRotation(at, Quaternion.LookRotation(aim - at));
+            return true;
+        }
+
+        static bool Rushing(Fighter f) => f.St == St.Unleash && f.F >= Sim.FlashTime && f.F <= Sim.RushTo && f.Met == 0;
+
         /// <summary>From the side, Player 1 on the left, as close as fits them both.</summary>
         void Look(Sim sim, float dt)
         {
+            bool before = Staged;
+            if (Stage(sim, dt)) return;
+            if (before) placed = false; // straight back to the usual place
             var mid = (sim.P[0].Pos + sim.P[1].Pos) * 0.5f;
             var room = Duelist.Room(sim);
             mid -= new Vector2(room.x, room.z);
