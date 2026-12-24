@@ -21,9 +21,35 @@ public static class Make
 
     // ---------- 3D ----------
 
-    public static GameObject Prim(PrimitiveType type, Transform parent, Vector3 pos, Vector3 scale, Color color, string name = null, bool collider = true)
+    static Material litBase;
+    /// <summary>
+    /// What everything lit is copied from. Primitives come with Unity's own default material, but builds leave that out
+    /// when only code uses it and they turn pink. This one is in Resources, so it and its shader are always built in.
+    /// </summary>
+    public static Material LitBase
+    {
+        get
+        {
+            if (litBase == null) litBase = Resources.Load<Material>("Lit");
+            if (litBase == null) litBase = new Material(Shader.Find("Standard"));
+            return litBase;
+        }
+    }
+
+    /// <summary>A new lit material. LitEmissive.mat in Resources keeps the "_EMISSION" version of it in builds.</summary>
+    public static Material Lit(Color color) => new Material(LitBase) { color = color };
+
+    /// <summary>Use instead of GameObject.CreatePrimitive, which is pink in builds (see LitBase).</summary>
+    public static GameObject Shape(PrimitiveType type)
     {
         var go = GameObject.CreatePrimitive(type);
+        go.GetComponent<Renderer>().sharedMaterial = LitBase;
+        return go;
+    }
+
+    public static GameObject Prim(PrimitiveType type, Transform parent, Vector3 pos, Vector3 scale, Color color, string name = null, bool collider = true)
+    {
+        var go = Shape(type);
         if (name != null) go.name = name;
         if (!collider) StripCollider(go);
         go.transform.SetParent(parent, false);

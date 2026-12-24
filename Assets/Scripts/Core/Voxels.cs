@@ -240,7 +240,7 @@ public class VoxelView : MonoBehaviour
         chunk.Mesh.SetUVs(0, uvs);
         chunk.Mesh.SetTriangles(tris, 0);
         chunk.Texture = new Texture2D(width, height, TextureFormat.RGBA32, TileMips, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-        chunk.Material = new Material(Shader.Find("Standard")) { mainTexture = chunk.Texture };
+        chunk.Material = new Material(Make.LitBase) { mainTexture = chunk.Texture };
         chunk.Material.SetFloat("_Glossiness", 0.12f);
         chunk.Object = new GameObject("Voxels");
         chunk.Object.transform.SetParent(transform, false);

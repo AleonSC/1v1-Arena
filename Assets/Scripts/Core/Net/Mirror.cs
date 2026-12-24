@@ -464,7 +464,7 @@ public class Mirror
                 e.light.type = kind == Kind.Sun ? LightType.Directional : kind == Kind.Spot ? LightType.Spot : LightType.Point;
                 break;
             default:
-                e.go = GameObject.CreatePrimitive((PrimitiveType)System.Enum.Parse(typeof(PrimitiveType), kind.ToString()));
+                e.go = Make.Shape((PrimitiveType)System.Enum.Parse(typeof(PrimitiveType), kind.ToString()));
                 Make.StripCollider(e.go);
                 e.rend = e.go.GetComponent<Renderer>();
                 e.litMaterial = e.rend.sharedMaterial;
