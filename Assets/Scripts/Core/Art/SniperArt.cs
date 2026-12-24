@@ -70,6 +70,7 @@ public static class SniperArt
             case Art.Fan: Fan(s); break;
             case Art.Mannequin: Mannequin(s, which); break;
             case Art.Pane: Pane(s, which); break;
+            case Art.Shade: Shade(s, Make.PlayerColors[which & 1], which > 1); break;
             case Art.Rifle: Rifle(s, Make.PlayerColors[which]); break;
             case Art.RifleBolt: RifleBolt(s); break;
             case Art.RifleHands: RifleHands(s, Make.PlayerColors[which]); break;
@@ -166,6 +167,7 @@ public static class SniperArt
                 s.Use(Skin.Marble, Cream, 0.6f).Box(x - 1.8f, x + 1.8f, y + SillHeight - 0.05f, y + SillHeight, 6.2f, FrontZ - 0.01f, 0.015f);
                 s.Use(Skin.Metal, Bronze, 0.6f);
                 Frame(s, x - 1.8f, x + 1.8f, y + SillHeight, y + Ceiling, 6.36f, 6.45f, 0.045f);
+                ShadeBox(s, x, y + Ceiling, accent);
             }
             for (int k = -1; k <= 1; k += 2)
             {
@@ -283,6 +285,40 @@ public static class SniperArt
         s.Use(Skin.Glass, White);
         Plate(s, -half, half, -1.5f, 1.5f, 0f);
         s.Pop();
+    }
+
+    /// <summary>What a window shade is wound up in, above the window, with its pull cord.</summary>
+    static void ShadeBox(Sculptor s, float x, float top, Color c)
+    {
+        s.Use(Skin.Metal, Bronze, 0.62f).Box(x - 1.79f, x + 1.79f, top - 0.105f, top - 0.004f, 6.262f, 6.362f, 0.018f);
+        s.Use(Skin.Canvas, Cream, 0.4f).Box(x - 1.74f, x + 1.74f, top - 0.118f, top - 0.1f, 6.308f, 6.322f, 0.003f);
+        s.Use(Skin.Plain, Make.Shade(c, 0.85f), 0.6f).Box(x - 1.74f, x + 1.74f, top - 0.14f, top - 0.114f, 6.3f, 6.33f, 0.01f);
+        s.Use(Skin.Cloth, Cream, 0.4f).Bar(new Vector3(x + 1.55f, top - 0.1f, 6.29f), new Vector3(x + 1.55f, top - 1.25f, 6.29f), 0.0045f, 6);
+        s.Use(Skin.Wood, Walnut, 0.7f).Loft(10, new Ring(x + 1.55f, top - 1.33f, 6.29f, 0.008f, 0.008f), new Ring(x + 1.55f, top - 1.31f, 6.29f, 0.014f, 0.014f), new Ring(x + 1.55f, top - 1.25f, 6.29f, 0.006f, 0.006f));
+    }
+
+    /// <summary>A window shade hanging down from the origin: all of its cloth, to be squeezed while it's on its way, or the bar in its hem.</summary>
+    static void Shade(Sculptor s, Color c, bool bar)
+    {
+        const float half = SniperShade.Width / 2f;
+        if (bar)
+        {
+            s.Use(Skin.Plain, Make.Shade(c, 0.85f), 0.6f).Box(-half, half, -0.02f, 0.02f, -0.014f, 0.014f, 0.01f);
+            s.Use(Skin.Metal, Bronze, 0.65f);
+            foreach (float x in new[] { -half, half }) s.Box(x - 0.012f, x + 0.012f, -0.023f, 0.023f, -0.017f, 0.017f, 0.005f);
+            s.Tube(0.0045f, 8, new Vector3(-0.045f, -0.016f, -0.012f), new Vector3(-0.045f, -0.05f, -0.014f), new Vector3(-0.032f, -0.074f, -0.015f), new Vector3(0, -0.084f, -0.015f), new Vector3(0.032f, -0.074f, -0.015f), new Vector3(0.045f, -0.05f, -0.014f), new Vector3(0.045f, -0.016f, -0.012f));
+            return;
+        }
+        // Hangs almost flat, with a slight curl along its sides and a woven border.
+        const float border = 0.09f;
+        Vector3 At(float x, float y) => new Vector3(x, -y, 0.007f * Mathf.Sin(x * 5f) * y / SniperShade.Length - 0.012f * Mathf.Pow(Mathf.Abs(x) / half, 14f));
+        void Piece(float x0, float x1, float y0, float y1, int across, int down) => s.Sheet(across, down, (u, v) => At(Mathf.Lerp(x0, x1, u), Mathf.Lerp(y0, y1, v)), Vector3.forward);
+        s.Use(Skin.Canvas, Cream, 0.4f);
+        Piece(-half + border, half - border, 0f, SniperShade.Length - border, 32, 20);
+        s.Use(Skin.Canvas, Color.Lerp(Cream, c, 0.75f), 0.4f);
+        Piece(-half, -half + border, 0f, SniperShade.Length, 3, 20);
+        Piece(half - border, half, 0f, SniperShade.Length, 3, 20);
+        Piece(-half + border, half - border, SniperShade.Length - border, SniperShade.Length, 32, 1);
     }
 
     // ---------------------------------------------------------------- the elevator

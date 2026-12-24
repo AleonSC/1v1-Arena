@@ -9,8 +9,8 @@ using UnityEngine;
 public class SniperShowdown : Scenario
 {
     public override string Title => "Sniper Showdown";
-    public override string Instructions => $"Your rival is in the tower across the gap. You each get {Sniper.Rounds} bullets: run out or die and you lose. Head shots kill. Robots are decoys, and your scope glints when it points at them. In the elevator, jump rides up and crouch rides down.";
-    public override string ControlsHint => "P1: Mouse look, W A S D move, Right-click scope, Click shoot, Space jump, C crouch      P2: Gamepad (LT scope, B crouch) — or Arrows move, I J K L look, O scope, Enter shoot, R-Shift jump, H crouch";
+    public override string Instructions => $"Your rival is in the tower across the gap. You each get {Sniper.Rounds} bullets: run out or die and you lose. Head shots kill. Robots are decoys, and your scope glints when it points at them. Pull a window shade down to hide: bullets still go through, and send it back up. In the elevator, jump rides up and crouch rides down.";
+    public override string ControlsHint => "P1: Mouse look, W A S D move, Right-click scope, Click shoot, Space jump, C crouch, R window shade      P2: Gamepad (LT scope, B crouch, X shade) — or Arrows move, I J K L look, O scope, Enter shoot, R-Shift jump, H crouch, U shade";
     public override bool UsesMouse => true;
     public override float TimeLimit => 150f;
 
@@ -21,7 +21,7 @@ public class SniperShowdown : Scenario
 
     readonly SniperTower[] towers = new SniperTower[2];
     readonly Sniper[] players = new Sniper[2];
-    bool Revealed => IsPlaying && TimeLeft <= RevealTime;
+    public bool Revealed => IsPlaying && TimeLeft <= RevealTime;
 
     public override void BuildWorld()
     {
@@ -80,8 +80,11 @@ public class SniperShowdown : Scenario
         var gun = Pivot(cam.transform, Vector3.zero, "Rifle");
         ArtModel.Add(gun, Art.Rifle, p, layer: Make.HeldLayer).NoShadow();
         ArtModel.Add(gun, Art.RifleHands, p, layer: Make.PrivateLayer(p)).NoShadow(); // the rival sees the figure's arms instead
-        figure.Grips[0] = Pivot(gun, new Vector3(-0.02f, -0.07f, 0.24f), "LeftGrip");
-        figure.Grips[1] = Pivot(gun, new Vector3(0.02f, -0.09f, -0.13f), "RightGrip");
+        // The left hand cups the fore-end from below, the right one is closed round the slanting grip.
+        figure.Grips[0] = Pivot(gun, new Vector3(0, -0.03f, 0.2f), "LeftGrip");
+        figure.Grips[1] = Pivot(gun, new Vector3(0, -0.09f, -0.13f), "RightGrip");
+        figure.Grips[0].localRotation = Quaternion.LookRotation(Vector3.forward, new Vector3(-1f, -0.25f, 0));
+        figure.Grips[1].localRotation = Quaternion.LookRotation(new Vector3(0, 0.94f, 0.34f), Vector3.back);
         var bolt = ArtModel.Add(gun, Art.RifleBolt, 0, new Vector3(0.045f, 0.05f, -0.06f), layer: Make.HeldLayer).NoShadow().transform;
         var muzzle = ArtModel.Add(gun, Art.Flash, p, new Vector3(0, 0.045f, 1.2f), layer: Make.HeldLayer).transform;
 
@@ -110,6 +113,7 @@ public class SniperShowdown : Scenario
     protected override void Tick()
     {
         foreach (var p in players) p.ShowMarker(Revealed);
+        if (Revealed) foreach (var t in towers) t.OpenShades(); // nowhere left to hide
 
         // A last bullet that kills still wins, so check deaths first.
         bool a0 = players[0].Alive, a1 = players[1].Alive;
@@ -145,7 +149,7 @@ public class SniperShowdown : Scenario
     // ---------------------------------------------------------------- Bot
 
     readonly List<WalkGraph.Node> botPath = new List<WalkGraph.Node>();
-    float botLook, botSeen, botSettle, botStay, botStuck, botTapWait, botHealth = 100f;
+    float botLook, botSeen, botSettle, botStay, botStuck, botTapWait, botBlind, botHide, botTug, botHealth = 100f;
     int botAmmo = Sniper.Rounds;
     bool botSees, botDucks;
     SniperDecoy botFooledBy;
@@ -165,6 +169,8 @@ public class SniperShowdown : Scenario
             botLook = 0.12f;
             bool saw = botSees;
             botSees = CanSee(me, me.Rival.Chest) || CanSee(me, me.Rival.Head);
+            if (saw && !botSees && me.Ammo > 3 && BehindShade(me, me.Rival.Chest) && Random.value < Bot.BySkill(0.2f, 0.6f)) botBlind = 2f; // a shade came down: shoot at where they were
+            if (botSees) botBlind = 0f;
             if (botSees && !saw) { botSeen = 0f; botSettle = 0f; botAimPoint = me.Rival.Chest; botFooledBy = null; NewMiss(); }
             if (botSees) botFooledBy = null;
             else if (botFooledBy != null && (botFooledBy.Down || !CanSee(me, botFooledBy.Chest))) botFooledBy = null;
@@ -177,14 +183,27 @@ public class SniperShowdown : Scenario
         botStay -= dt;
         if (me.Ammo != botAmmo || me.Health < botHealth || botStay <= 0f)
         {
-            bool shot = me.Ammo != botAmmo;
+            bool shot = me.Ammo != botAmmo, hurt = me.Health < botHealth;
+            if (shot) botBlind = 0f;
+            if ((shot || hurt) && botHide <= 0f && Random.value < Bot.BySkill(0.25f, 0.6f)) botHide = Random.Range(2f, 5f);
             botAmmo = me.Ammo; botHealth = me.Health;
             botStay = Random.Range(5f, 10f);
             if (!shot || Random.value < Bot.BySkill(0.4f, 0.75f)) BotRelocate(me);
             NewMiss();
         }
 
-        bool hasTarget = botSees || botFooledBy != null;
+        // Behind a shade for a while after giving itself away, unless it's about to shoot through the rival's.
+        botHide -= dt;
+        botBlind -= dt;
+        var shade = me.ShadeInReach;
+        botTug -= dt;
+        if (shade != null && botTug <= 0f && shade.Down != botHide > 0f && (botHide > 0f || !me.Moving))
+        {
+            input.Reload = true;
+            botTug = 0.6f;
+        }
+
+        bool hasTarget = botSees || botFooledBy != null || botBlind > 0f;
         botSeen = hasTarget ? botSeen + dt : 0f;
         bool engage = hasTarget && botSeen > Bot.BySkill(2.4f, 0.6f) && !me.OnStairs && !me.Riding;
 
@@ -192,7 +211,7 @@ public class SniperShowdown : Scenario
         Vector3 aimAt;
         if (engage)
         {
-            var actual = botFooledBy != null ? botFooledBy.Chest : CanSee(me, me.Rival.Chest) ? me.Rival.Chest : me.Rival.Head;
+            var actual = botBlind > 0f ? botAimPoint : botFooledBy != null ? botFooledBy.Chest : CanSee(me, me.Rival.Chest) ? me.Rival.Chest : me.Rival.Head;
             botAimPoint = Vector3.Lerp(botAimPoint, actual, 1f - Mathf.Exp(-dt / Bot.BySkill(0.4f, 0.12f)));
             aimAt = botAimPoint + botMiss;
         }
@@ -237,9 +256,13 @@ public class SniperShowdown : Scenario
     bool CanSeeFrom(Vector3 eye, Sniper me, Vector3 target)
     {
         var d = target - eye;
-        if (!Physics.Raycast(eye, d, out var hit, d.magnitude, SniperTower.SolidMask)) return true;
+        if (!Physics.Raycast(eye, d, out var hit, d.magnitude, SniperTower.SightMask)) return true;
         return hit.collider.GetComponent<Sniper>() == me.Rival || hit.collider.GetComponent<SniperDecoy>() != null && (hit.point - target).magnitude < 0.8f;
     }
+
+    /// <summary>In sight but for a window shade.</summary>
+    bool BehindShade(Sniper me, Vector3 target) => Physics.Raycast(me.Eye, target - me.Eye, (target - me.Eye).magnitude, SniperTower.ShadeMask) &&
+        (!Physics.Raycast(me.Eye, target - me.Eye, out var hit, (target - me.Eye).magnitude, SniperTower.SolidMask) || hit.collider.GetComponent<Sniper>() == me.Rival);
 
     void BotRelocate(Sniper me)
     {
@@ -290,8 +313,9 @@ public class SniperShowdown : Scenario
 
     // ---------------------------------------------------------------- HUD
     // Per player: health, bullets, hurt flash, muzzle flash, hit marker, its kind, hurt direction, its strength,
-    // scope 0..1, bolt 0..1 (1 = ready), elevator hint (0 none, 1 riding, 2 on its way), floor. Then: revealed.
-    const int HudStride = 12;
+    // scope 0..1, bolt 0..1 (1 = ready), elevator hint (0 none, 1 riding, 2 on its way), floor, shade in reach
+    // (0 none, 1 up, 2 down). Then: revealed.
+    const int HudStride = 13;
 
     public override float[] HudData()
     {
@@ -304,6 +328,8 @@ public class SniperShowdown : Scenario
             d[o + 6] = p.HurtAngle; d[o + 7] = p.HurtMark; d[o + 8] = p.Scope; d[o + 9] = p.BoltProgress;
             d[o + 10] = towers[i].Lift.Holds(p) ? 1f : towers[i].Lift.Called ? 2f : 0f;
             d[o + 11] = p.Floor;
+            var shade = p.ShadeInReach;
+            d[o + 12] = shade == null ? 0f : shade.Down ? 2f : 1f;
         }
         d[HudStride * 2] = Revealed ? 1f : 0f;
         return d;
@@ -362,6 +388,8 @@ public class SniperShowdown : Scenario
                 UI.Panel(hr, UI.Dark);
                 UI.Text(hr, hint, 24, Color.white, TextAnchor.MiddleCenter, true, 0);
             }
+            else if (d[o + 12] > 0f && scope <= Sniper.ScopeOverlayAt)
+                UI.Text(new Rect(half.x, h - 205, half.width, 36), $"{(i == 0 || Controls.SoloMachine ? "R" : "U / X")}  ·  {(d[o + 12] == 1f ? "pull the shade down" : "let the shade up")}", 22, new Color(1f, 1f, 1f, 0.8f), TextAnchor.MiddleCenter, true, 1);
             if (d[HudStride * 2] > 0f) UI.Text(new Rect(half.x, 170, half.width, 40), "POSITIONS REVEALED", 28, Color.Lerp(UI.Danger, Color.white, UI.Pulse(6) * 0.6f), TextAnchor.MiddleCenter, true, 2);
             if (ammo == 1) UI.Text(new Rect(half.x, h - 270, half.width, 44), "LAST BULLET  ·  miss and you lose", 28, Color.Lerp(UI.Danger, Color.white, UI.Pulse(8) * 0.6f), TextAnchor.MiddleCenter, true, 2);
 
@@ -433,6 +461,9 @@ public class Sniper : MonoBehaviour
     public int Floor => Mathf.Clamp(Mathf.FloorToInt((LocalFeet.y + 0.5f) / SniperTower.FloorHeight), 0, SniperTower.Floors - 1);
     public bool OnStairs => Mathf.Abs(LocalFeet.y - Mathf.Round(LocalFeet.y / SniperTower.FloorHeight) * SniperTower.FloorHeight) > 0.3f;
     public bool Riding => tower.Lift.Holds(this);
+    public bool Moving => planar.magnitude > 0.5f;
+    /// <summary>The window shade this sniper could pull now, or null.</summary>
+    public SniperShade ShadeInReach => scenario.Revealed || !Alive ? null : tower.ShadeAt(LocalFeet, tower.transform.InverseTransformDirection(transform.forward));
 
     SniperShowdown scenario;
     SniperTower tower;
@@ -441,8 +472,8 @@ public class Sniper : MonoBehaviour
     CharacterController cc;
     Rig rig;
     Vector3 planar;
-    float pitch, vy, coyote, bolt, crouch, kick, recoil, bob, landDip, unsteady, deathT, swaySeed;
-    bool wasGrounded = true, fireHeld, crouchHeld, boltSound;
+    float pitch, vy, coyote, bolt, crouch, kick, recoil, bob, landDip, unsteady, deathT, swaySeed, tug, tuck;
+    bool wasGrounded = true, fireHeld, crouchHeld, reloadHeld, boltSound;
 
     public void Init(SniperShowdown s, SniperTower t, int index, PlayerView v, Rig r)
     {
@@ -492,6 +523,15 @@ public class Sniper : MonoBehaviour
         if (riding && input.Jump) tower.Lift.Ride(1);
         if (riding && crouchPressed) tower.Lift.Ride(-1);
 
+        // By a window, the shade.
+        if (input.Reload && !reloadHeld && ShadeInReach is SniperShade shade)
+        {
+            shade.Pull(!shade.Down);
+            tug = 1f;
+        }
+        reloadHeld = input.Reload;
+        tug = Mathf.MoveTowards(tug, 0f, dt / 0.45f);
+
         Crouch(input.Crouch && !riding, dt);
         Move(input, riding, dt);
 
@@ -515,8 +555,14 @@ public class Sniper : MonoBehaviour
         cam.transform.localRotation = Quaternion.Euler(-(pitch + kick + sway.y), sway.x, 0);
         if (pull && CanFire) Shoot();
 
+        // Behind a lowered shade the barrel comes up, or it would stick out of the window.
+        bool blocked = Physics.Raycast(Eye, AimDirection, out var cloth, GunReach(0f) + 0.1f, SniperTower.ShadeMask);
+        float want = 0f;
+        while (blocked && want < 1f && GunReach(want) > cloth.distance - 0.06f) want += 0.05f;
+        tuck = Mathf.MoveTowards(tuck, Mathf.Min(want, 1f), dt / 0.18f);
+
         PoseGun(input.Look, speed01);
-        bool glint = Scope > ScopeOverlayAt && Vector3.Angle(AimDirection, Rival.Eye - Eye) < 12f;
+        bool glint = Scope > ScopeOverlayAt && Vector3.Angle(AimDirection, Rival.Eye - Eye) < 12f && !Physics.Raycast(Eye, Rival.Eye - Eye, (Rival.Eye - Eye).magnitude, SniperTower.ShadeMask);
         if (rig.Glint.activeSelf != glint) rig.Glint.SetActive(glint);
         if (glint) rig.Glint.transform.localScale = Vector3.one * (0.9f + 0.18f * Mathf.Sin(Time.time * 9f));
     }
@@ -556,6 +602,9 @@ public class Sniper : MonoBehaviour
         if ((cc.collisionFlags & CollisionFlags.Above) != 0 && vy > 0f) vy = 0f;
     }
 
+    /// <summary>How far ahead of the eye the muzzle gets, from level (0) to pointing up (1).</summary>
+    static float GunReach(float raised) => Mathf.Lerp(0.5f, 0.2f, raised) + 1.25f * Mathf.Cos(raised * 82f * Mathf.Deg2Rad);
+
     void PoseGun(Vector2 look, float speed01)
     {
         // Hip: low right. Scoping in pulls it up to the eye, then the scope view takes over and it drops out of sight.
@@ -563,6 +612,15 @@ public class Sniper : MonoBehaviour
         var hip = new Vector3(0.22f, -0.22f, 0.5f) + new Vector3(Mathf.Cos(bob * 0.5f) * 0.012f * speed01 - look.x * 0.001f, Mathf.Sin(bob) * 0.012f * speed01 - look.y * 0.001f - landDip * 0.3f, 0);
         rig.Gun.localPosition = Vector3.Lerp(hip, Scope > ScopeOverlayAt ? new Vector3(0, -0.34f, 0.4f) : new Vector3(0, -0.13f, 0.4f), Scope) + new Vector3(0, -reload * 0.03f, -recoil * 0.12f);
         rig.Gun.localRotation = Quaternion.Euler(-recoil * 9f + reload * 5f, 0, -reload * 10f);
+        // One hand off the rifle for the shade: it dips and leans over.
+        float pulling = Mathf.Sin(tug * Mathf.PI);
+        rig.Gun.localPosition += new Vector3(0.03f, -0.1f, -0.05f) * pulling;
+        rig.Gun.localRotation *= Quaternion.Euler(8f * pulling, 0, -22f * pulling);
+        if (tuck > 0f)
+        {
+            rig.Gun.localPosition = Vector3.Lerp(rig.Gun.localPosition, new Vector3(0.2f, -0.3f, 0.2f), tuck);
+            rig.Gun.localRotation = Quaternion.Slerp(rig.Gun.localRotation, Quaternion.Euler(-82f, 0, 0), tuck);
+        }
         rig.Bolt.localPosition = new Vector3(0.045f, 0.05f, -0.06f - reload * 0.12f);
         rig.Bolt.localRotation = Quaternion.Euler(0, 0, reload * 50f);
     }
@@ -586,6 +644,8 @@ public class Sniper : MonoBehaviour
         float reach = hitSomething ? hit.distance : range;
         foreach (var g in Physics.RaycastAll(origin, dir, reach, SniperTower.GlassMask))
             g.collider.GetComponent<SniperGlass>().Shatter(g.point, dir);
+        foreach (var g in Physics.RaycastAll(origin, dir, reach, SniperTower.ShadeMask))
+            g.collider.GetComponent<SniperShade>().Shot(g.point, dir);
 
         var end = origin + dir * reach;
         if (hitSomething)

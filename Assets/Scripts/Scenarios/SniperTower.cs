@@ -19,14 +19,21 @@ public class SniperTower : MonoBehaviour
     public const float LiftX = 8.7f, LiftZ = -5.45f, LiftHalf = 1.1f, HallZ = -4.3f, DoorHeight = 2.6f, SillHeight = 0.7f;
     const float StairX0 = -9.4f, StairX1 = -3.8f, HoleX0 = -7.9f, StairZ1 = -4.4f, Top = Floors * FloorHeight;
 
-    /// <summary>Glass gets its own layer (Unity's built-in "Water"), so sight lines and bullets can skip it.</summary>
+    /// <summary>Glass and shades get layers of their own (Unity's built-in "Water" and "UI"), so sight lines and bullets can skip them.</summary>
     const int GlassLayer = 4, IgnoreRaycastLayer = 2;
-    public const int GlassMask = 1 << GlassLayer;
-    public const int SolidMask = ~(GlassMask | 1 << IgnoreRaycastLayer);
+    public const int ShadeLayer = 5;
+    public const int GlassMask = 1 << GlassLayer, ShadeMask = 1 << ShadeLayer;
+    /// <summary>What stops a bullet.</summary>
+    public const int SolidMask = ~(GlassMask | ShadeMask | 1 << IgnoreRaycastLayer);
+    /// <summary>What stops a look.</summary>
+    public const int SightMask = SolidMask | ShadeMask;
 
     public int Index { get; private set; }
     public SniperLift Lift { get; private set; }
     public readonly List<SniperDecoy> Decoys = new List<SniperDecoy>();
+    /// <summary>Of the front windows, five a floor. The side windows never face the rival.</summary>
+    readonly SniperShade[] shades = new SniperShade[Floors * WindowsPerFloor];
+    const int WindowsPerFloor = 5;
 
     /// <summary>The order of the themed floors: pass the same one to both towers to keep it fair.</summary>
     public static int[] ShuffledThemes()
@@ -109,7 +116,11 @@ public class SniperTower : MonoBehaviour
         {
             float y = f * FloorHeight;
             Block(-HalfWidth, HalfWidth, y, y + SillHeight, 6.25f, FrontZ - 0.03f, "Sill");
-            for (int i = 0; i < 5; i++) Pane(new Vector3(-8.8f + i * 4.4f, 0, 6.4f), new Vector3(3.6f, 0, 0.04f), y, 0);
+            for (int i = 0; i < WindowsPerFloor; i++)
+            {
+                Pane(new Vector3(-8.8f + i * 4.4f, 0, 6.4f), new Vector3(3.6f, 0, 0.04f), y, 0);
+                shades[f * WindowsPerFloor + i] = SniperShade.Hang(transform, new Vector3(-8.8f + i * 4.4f, y + 3.6f, 6.315f), Index);
+            }
             for (int s = -1; s <= 1; s += 2)
             {
                 Block(Mathf.Min(s * HalfWidth, s * 11.2f), Mathf.Max(s * HalfWidth, s * 11.2f), y, y + SillHeight, -1.5f, 5.95f, "Sill");
@@ -129,6 +140,19 @@ public class SniperTower : MonoBehaviour
         pane.AddComponent<SniperGlass>().Size = size;
         ArtModel.Add(pane.transform, Art.Pane, side);
     }
+
+    /// <summary>The shade someone could reach from here, given their feet and which way they look in the tower's own space. Null if none.</summary>
+    public SniperShade ShadeAt(Vector3 feet, Vector3 look)
+    {
+        float away = 6.3f - feet.z;
+        if (away > 2.2f || look.z < 0.2f) return null; // by the windows, and not facing the room
+        // The one in front of their eyes, not the one at their shoulder.
+        float ahead = feet.x + Mathf.Clamp(look.x / look.z * away, -1.8f, 1.8f);
+        int i = Mathf.Clamp(Mathf.RoundToInt((ahead + 8.8f) / 4.4f), 0, WindowsPerFloor - 1), f = Mathf.RoundToInt(feet.y / FloorHeight);
+        return f < 0 || f >= Floors || Mathf.Abs(feet.y - f * FloorHeight) > 1.5f ? null : shades[f * WindowsPerFloor + i];
+    }
+
+    public void OpenShades() { foreach (var s in shades) if (s.Down) s.Pull(false); }
 
     void BuildStairs()
     {
@@ -494,6 +518,73 @@ public class SniperGlass : MonoBehaviour
         Sfx.Play(Sound.Glass, 0.6f);
         gameObject.SetActive(false); // at once, so the same frame's other shot doesn't break it again
         Destroy(gameObject);
+    }
+}
+
+/// <summary>
+/// The shade of one window. Pulled down it hides whoever is behind it, but it doesn't stop bullets: one through
+/// it lets go of the spring, and it flies up again. The origin is where it comes off its roller.
+/// </summary>
+public class SniperShade : MonoBehaviour
+{
+    public const float Width = 3.5f, Length = 2.87f;
+    const float DownTime = 0.38f, UpTime = 0.22f;
+
+    /// <summary>Pulled down, or on its way.</summary>
+    public bool Down { get; private set; }
+
+    Transform cloth, bar;
+    BoxCollider sheet;
+    float shown;
+
+    public static SniperShade Hang(Transform tower, Vector3 pos, int player)
+    {
+        var go = new GameObject("Shade") { layer = SniperTower.ShadeLayer };
+        go.transform.SetParent(tower, false);
+        go.transform.localPosition = pos;
+        var s = go.AddComponent<SniperShade>();
+        s.sheet = go.AddComponent<BoxCollider>();
+        s.sheet.isTrigger = true; // seen and shot at, never bumped into
+        s.cloth = ArtModel.Add(go.transform, Art.Shade, player).transform;
+        s.bar = ArtModel.Add(go.transform, Art.Shade, player | 2).transform;
+        s.Refresh();
+        return s;
+    }
+
+    public void Pull(bool down)
+    {
+        if (Down == down) return;
+        Down = down;
+        Sfx.Play(Sound.Shade, 0.5f, down ? 1f : 1.35f);
+    }
+
+    /// <summary>A bullet came through.</summary>
+    public void Shot(Vector3 at, Vector3 dir)
+    {
+        var parent = GetComponentInParent<Scenario>().transform;
+        Fx.Burst(parent, at, new Color(0.9f, 0.87f, 0.81f), 14, 3.5f, 0.06f, 0.8f, 5f, bias: dir);
+        Pull(false);
+    }
+
+    void Update()
+    {
+        float to = Down ? 1f : 0f;
+        if (shown == to) return;
+        shown = Mathf.MoveTowards(shown, to, Time.deltaTime / (Down ? DownTime : UpTime));
+        Refresh();
+    }
+
+    void Refresh()
+    {
+        bool any = shown > 0f; // wound up, there is nothing to draw or to hit
+        cloth.gameObject.SetActive(any);
+        bar.gameObject.SetActive(any);
+        sheet.enabled = any;
+        float part = Mathf.Max(0.01f, 1f - (1f - shown) * (1f - shown)), length = Length * part;
+        cloth.localScale = new Vector3(1f, part, 1f);
+        bar.localPosition = Vector3.down * length;
+        sheet.size = new Vector3(Width, length, 0.02f);
+        sheet.center = Vector3.down * (length / 2f);
     }
 }
 
