@@ -46,6 +46,7 @@ namespace Saber
             double r = luck.NextDouble();
             if (r < 0.4) Pull(back); else if (r < 0.68) Lift(); else if (r < 0.88) Force(Pad.D); else Force(toward);
         }
+        void Storm() => Tap(Pad.Light | Pad.Heavy);
         int Next() => plan.Count > 0 ? plan.Dequeue() : 0;
 
         public int Think(Sim s, int i)
@@ -53,6 +54,7 @@ namespace Saber
             Fighter me = s.P[i], o = s.P[1 - i];
             seen.Enqueue(new Look { St = o.St, Cut = o.Cut, F = o.F, Since = s.Tick - o.F, Open = o.St == St.Stagger && o.Dur - o.F > 12 });
             if (seen.Count > late) seen.Dequeue();
+            if (s.Finisher >= 0 || me.St == St.Unleash) { plan.Clear(); return 0; }
             if (s.Over || s.Stop > 0) return s.Over ? 0 : plan.Count > 0 ? plan.Peek() : 0;
             if (s.Locked)
             {
@@ -70,6 +72,7 @@ namespace Saber
             {
                 pressed = s.Tick - me.F;
                 plan.Clear();
+                if (me.Met == 1 && me.Meter >= Sim.Full && Yes(combo)) { Hold(0, 1); Storm(); return Next(); }
                 if (Yes(me.Met == 1 ? combo : combo * 0.55)) { Hold(0, 1); Tap(me.Cut != (int)Cut.Backhand || Yes(0.5) ? Pad.Light : Yes(0.5) ? Pad.Heavy : Pad.Throw); }
             }
 
@@ -82,7 +85,21 @@ namespace Saber
 
             // Something is coming: one answer to each attack.
             bool low = v.St == St.Attack && v.Cut == (int)Cut.Sweep;
-            bool coming = v.St == St.Attack && gap < (v.Cut >= (int)Cut.Lunge && !low ? 4.6f : 2.7f) || Sim.Forces(v.St) && v.F < Sim.PushAt;
+            bool coming = v.St == St.Attack && gap < (v.Cut >= (int)Cut.Lunge && !low ? 4.6f : 2.7f) || Sim.Forces(v.St) && v.F < Sim.PushAt || v.St == St.Unleash && v.F < Sim.RushTo;
+            if (s.Star == 1 - i) { plan.Clear(); return me.Holds(Pad.Weave) ? Pad.Weave : 0; } // frozen: decide when it lets go
+            if (coming && v.St == St.Unleash)
+            {
+                if (answered == v.Since) return Next();
+                answered = v.Since;
+                plan.Clear();
+                if (me.St == St.Attack) return 0;
+                int wait = (int)(Math.Max(0f, gap - 1.9f) / 13f * 60f) + 4;
+                double what = luck.NextDouble();
+                if (what < parry) { Hold(0, Math.Max(0, wait - 5)); Hold(Pad.Weave, 16); }
+                else if (what < parry + sidestep) { Hold(0, Math.Max(0, wait - 7)); Tap(Pad.Dash, circle); Hold(0, 14); if (Yes(punish)) Tap(Pad.Light); }
+                else if (Yes(block)) Hold(Pad.Weave, 30);
+                return Next();
+            }
             if (coming && answered != v.Since && me.St != St.Attack && !me.Forcing)
             {
                 answered = v.Since;
@@ -117,6 +134,8 @@ namespace Saber
                 else Tap(v.Open && o.Dur - o.F > 32 && Yes(0.45) ? Pad.Heavy : Pad.Light);
                 return Next();
             }
+
+            if (me.Meter >= Sim.Full && gap < 4f && (!o.Guarding || o.Guard < 60f) && Yes(o.St == St.Ready ? 0.12 : 0.4)) { Storm(); return Next(); }
 
             double r = luck.NextDouble();
             if (gap > 3.9f)
