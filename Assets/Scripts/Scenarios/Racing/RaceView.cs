@@ -19,6 +19,7 @@ namespace Racing
         readonly ChaseCamera[] chase = new ChaseCamera[Race.Players];
         readonly bool[] shown = new bool[Race.Players];
         readonly PlayerState[] seen = new PlayerState[Race.Players];
+        readonly int[] charged = new int[Race.Players]; // the size of slingshot each had saved up
         readonly Vector4[] carAt = new Vector4[Race.CarCount], carWay = new Vector4[Race.CarCount], carGlow = new Vector4[Race.CarCount];
         readonly Effects effects;
         readonly ItemView items;
@@ -174,8 +175,24 @@ namespace Racing
                 effects.Landing(cars[player], Mathf.Clamp01(now.landing / 22f));
                 sound.Land(player, now.landing / 25f);
             }
-            if (now.slings != was.slings) hud.Message(player, "SLINGSHOT", 0.7f, Look.Pink);
-            if (now.boosts != was.boosts)
+            int level = Car.LevelOf(car.charge);
+            if (level > charged[player])
+            {
+                effects.Charged(cars[player], level);
+                sound.Charged(player, level);
+            }
+            charged[player] = level;
+            bool slung = now.slings != was.slings;
+            if (slung)
+            {
+                int size = Mathf.Clamp((int)now.sling, 1, Car.ChargeLevels);
+                hud.Slung(player, size);
+                effects.Sling(cars[player], size);
+                sound.Sling(player, size);
+                view.Shake(0.10f + 0.08f * size);
+                view.Kick(0.35f + 0.3f * size);
+            }
+            if (now.boosts != was.boosts && !slung)
             {
                 if (!turbo) sound.Boost(player);
                 view.Shake(0.2f);

@@ -78,7 +78,8 @@ P1: W A S D drive, Space drift, Left Shift boost, E (or Q) power-up, F phase. P2
 - **Side lanes:** follow the signs where the road splits. The Underpass (right) is a tunnel, the Skyway (left) goes over the top with a jump half way, the Alley (right) squeezes between the houses. All three are narrow, about as quick as the main road, and have more boxes.
 - Nothing triggers a spin. Every push acts on the car as it happens, and its tyres hold, slide or let go depending on how hard and where. A brush is a wiggle, a lean on the tail is a slide, a ram sends it round.
 - Sliding? Steer the way the car is travelling and wait for the tyres to bite.
-- Drifting and slipstreaming fill the boost bar. Hold a drift, then release it for a slingshot. After a spin, brake also reverses.
+- Drifting: steer and hold drift to throw the tail out. The car keeps its angle and follows the bend; steer into it for a tighter line, away from it for a wider one. The longer the drift, the bigger the slingshot when you let go: blue, gold, then pink. A wall or a hard shove costs you the charge.
+- Drifting and slipstreaming fill the boost bar. After a spin, brake also reverses.
 
 **Crown Climb:** A/D move, Space (or W) jump, Click (or F) for a big bubble wave that yanks your rival toward you if it touches them (2s cooldown). P2: Arrows, Up jump, Enter bubble.
 Hold jump to go higher, jump off walls (each wall once per airtime), stomp on your rival's head, use the springs.
@@ -173,7 +174,7 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Scenarios/Board/` — shared by the board games: `BoardRules.cs` (rules, no Unity code), `BoardBot.cs` (bot), `SpeedBoard.cs` (board, input, HUD)
 - `Scenarios/Spray/` — Spray Rush: `SprayMap.cs` (random rooftops), `SprayRunner.cs` (parkour movement), `SprayPlayer.cs` (view, spray can), `SprayNav.cs` + `SprayBot.cs` (bot)
 - `Scenarios/Duel/` — shared by Sniper Showdown and Archery Duel: `WalkGraph.cs` (where bots can walk), `WalkingDecoy.cs` (the wandering decoys), `Figure.cs` (the jointed people)
-- `Scenarios/Racing/` — Apex Rush. `Sim/` is the race itself (no scene objects, 120 steps a second): `Car.cs` (tyres, contact), `Race.cs`
+- `Scenarios/Racing/` — Apex Rush. `Sim/` is the race itself (no scene objects, 120 steps a second): `Car.cs` (tyres, contact), `Drift.cs`, `Race.cs`
   (rules, collisions), `Items.cs` (power-ups), `Driver.cs` (AI), `Track.cs` and `Fork.cs` (side lanes). `RaceView.cs` draws a `RaceState`,
   which comes from the simulation or, for the joiner, from the network. `Procedural/` generates models, textures, sounds and music; the light is in
   `Resources/Apex*.shader`. `SoundBank.cs` makes the sounds in the background, `RaceAudio.cs` mixes them. `Tests/` compiles once the Test Framework package is installed.
@@ -188,6 +189,13 @@ All in `Scenarios/Racing/Sim/Car.cs`, near the top:
 - `SlideGrip` — grip left once a tyre is sliding; lower = slides are harder to catch
 - `Inertia` — higher = cars turn round more slowly
 - `Caster`, `SwingAssist` — how much the car helps you catch a slide
+
+## Tune the drifting
+All in `Scenarios/Racing/Sim/Drift.cs`, near the top:
+- `ChargeAt` — seconds of drifting each slingshot takes; `SlingTime`, `SlingKick` — how strong each one is
+- `DriftAngle`, `AngleByHand` — how far the tail hangs out, and how much steering changes it
+- `MoveIn`, `MoveOut` — how fast steering moves the car across the road
+- `DriftDrag` — speed a drift costs; `DriftGrip` — lower = running wide sooner
 
 ## Tune the power-ups and side lanes
 All in `Scenarios/Racing/Sim/`:

@@ -7,7 +7,8 @@ namespace Racing
     /// <summary>One player's instruments: place, laps, times, rival, speed, boost, power-up, phase glitch, map, warnings and messages.</summary>
     public sealed class RaceHud
     {
-        const float MapSize = 220, SlotSize = 128, PhaseSize = 84, PopTime = 0.35f, HitTime = 0.5f;
+        const float MapSize = 220, SlotSize = 128, PhaseSize = 84, PopTime = 0.35f, HitTime = 0.5f, SlungTime = 0.3f;
+        static readonly string[] Slings = { "", "SLINGSHOT", "SUPER SLINGSHOT", "MEGA SLINGSHOT" };
         static readonly string[] Suffix = { "TH", "ST", "ND", "RD" };
         static readonly Color[] ItemColors =
         {
@@ -26,7 +27,8 @@ namespace Racing
         {
             public string message = "";
             public Color color;
-            public float left, length = 1, pop, hit, wasRoulette, danger;
+            public float left, length = 1, pop, hit, wasRoulette, danger, slung;
+            public int sling;
             public Item used;
         }
         readonly Panel[] panels = { new Panel(), new Panel() };
@@ -61,10 +63,16 @@ namespace Racing
         public void Took(int player) => panels[player].pop = PopTime;
         public void Used(int player, Item item) => panels[player].used = item;
         public void Hit(int player) => panels[player].hit = HitTime;
+        public void Slung(int player, int size)
+        {
+            Message(player, Slings[size], 0.6f + 0.15f * size, Look.Charge[size]);
+            panels[player].sling = size;
+            panels[player].slung = SlungTime;
+        }
 
         public void Reset()
         {
-            foreach (var p in panels) p.left = p.pop = p.hit = p.danger = p.wasRoulette = 0;
+            foreach (var p in panels) p.left = p.pop = p.hit = p.danger = p.wasRoulette = p.slung = 0;
         }
 
         public void Update(float dt)
@@ -74,6 +82,7 @@ namespace Racing
                 p.left -= dt;
                 p.pop = Mathf.Max(0, p.pop - dt);
                 p.hit = Mathf.Max(0, p.hit - dt);
+                p.slung = Mathf.Max(0, p.slung - dt);
             }
         }
 
@@ -89,6 +98,7 @@ namespace Racing
             Standing(state, player, view, record);
             Gauge(car, view);
             Slot(me, player, panel, view);
+            Charge(car, panel, view);
             PhaseSlot(me, car, player, view);
             Map(state, player, view);
             Warning(me, panel, view);
@@ -161,6 +171,31 @@ namespace Racing
                 if (full > 0) UI.Panel(new Rect(cell.x, cell.y + high * (1 - full), wide, high * full), fill);
             }
             UI.Text(new Rect(c.x - 130, y - 40, 260, 28), car.turbo ? "TURBO" : car.drafting ? "SLIPSTREAM" : car.drifting ? "DRIFT" : "BOOST", 18, car.turbo ? ItemColors[(int)Item.Turbo] : UI.Alpha(Color.white, 0.75f), TextAnchor.MiddleCenter, true, 1);
+        }
+
+        /// <summary>What the drift has saved up: a bar for each size of slingshot. They flash as it is let go.</summary>
+        static void Charge(in CarState car, Panel panel, Rect view)
+        {
+            const float high = 15, apart = 8;
+            float wide = view.width < 1200 ? 76 : 104; // clear of the speed in split screen
+            float flash = panel.slung / SlungTime;
+            if (!car.drifting && flash <= 0) return;
+            int level = car.drifting ? Car.LevelOf(car.charge) : panel.sling;
+            float left = view.center.x - Car.ChargeLevels * (wide + apart) * 0.5f + apart * 0.5f, y = UI.H - 48 - SlotSize - 78 - 26 * (car.drifting ? 0 : 1 - flash);
+            float seen = car.drifting ? 1 : flash;
+            if (level > 0) UI.Glow(new Vector2(view.center.x, y + high * 0.5f), 150 + 30 * level, UI.Alpha(Look.Charge[level], 0.22f * seen));
+            for (int i = 0; i < Car.ChargeLevels; i++)
+            {
+                var bar = new Rect(left + i * (wide + apart), y, wide, high);
+                UI.Panel(new Rect(bar.x - 3, bar.y - 3, wide + 6, high + 6), new Color(0, 0, 0, 0.55f * seen));
+                UI.Panel(bar, new Color(1, 1, 1, 0.14f * seen));
+                float full = car.drifting ? Car.Filled(car.charge, i) : i < level ? 1 : 0;
+                if (full <= 0) continue;
+                // Every bar turns to the colour of the size reached, and the one filling up shows the next.
+                Color hue = Look.Charge[i < level ? level : i + 1];
+                float lit = car.drifting ? (i < level ? 0.25f * UI.Pulse(8f + 5f * level) : 0) : flash;
+                UI.Panel(new Rect(bar.x, bar.y, wide * full, high), UI.Alpha(Color.Lerp(hue, Color.white, lit), (i < level ? 1 : 0.8f) * seen));
+            }
         }
 
         /// <summary>What the player is holding. While the draw is on, the pictures whirl past.</summary>
@@ -252,7 +287,7 @@ namespace Racing
             float on = Mathf.Repeat(panel.danger, 1) < 0.55f ? 1 : 0.25f;
             var red = new Color(1f, 0.22f, 0.15f);
             UI.Vignette(view, UI.Alpha(red, 0.55f * me.threat * on));
-            float y = UI.H - 48 - SlotSize - 128;
+            float y = UI.H - 48 - SlotSize - 142;
             UI.Image(new Rect(view.center.x - 34, y - 34, 68, 68), icons[(int)Item.Seeker], UI.Alpha(red, on));
             foreach (int side in new[] { -1, 1 })
                 for (int i = 0; i < 3; i++)

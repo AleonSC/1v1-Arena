@@ -45,7 +45,7 @@ namespace Racing.Sim
     /// steering input just changes the car's velocity and rotation, and the tyres sort out what happens next:
     /// a wiggle, a long slide you can catch with opposite lock, or a full spin.
     /// </summary>
-    public sealed class Car
+    public sealed partial class Car
     {
         // Tuning. Speeds are metres per second (x3.6 for km/h), forces are per unit of mass (m/s²).
         public const float TopSpeed = 97f;
@@ -55,7 +55,7 @@ namespace Racing.Sim
         const float SteerAttack = 6.5f, SteerRelease = 10f;
         const float CurveAssist = 0.45f, SelfAlign = 1.6f;
         const float Gravity = 27f, AirDrift = 0.25f, AirDamping = 3f;
-        const float BoostDrain = 0.30f, DriftCharge = 0.36f, DraftCharge = 0.14f, IdleCharge = 0.015f;
+        const float BoostDrain = 0.30f, DriftCharge = 0.16f, DraftCharge = 0.14f, IdleCharge = 0.015f;
 
         // Tyres. Grip is the most sideways force both axles can make together.
         const float TyreGrip = 34f;
@@ -64,10 +64,8 @@ namespace Racing.Sim
         /// <summary>Slip angle (radians) where a tyre grips hardest. Beyond it the tyre lets go, down to SlideGrip of its best.</summary>
         const float PeakSlip = 0.1f, SlideGrip = 0.68f, LetGo = 0.5f;
         /// <summary>The rear holds a little better than the front, which keeps an undisturbed car stable.</summary>
-        const float RearGrip = 1.18f, HandbrakeGrip = 0.62f;
+        const float RearGrip = 1.18f;
         const float FrontAxle = 1.38f, RearAxle = 1.38f;
-        /// <summary>Nose angle a full-lock drift aims for.</summary>
-        const float DriftAngle = 0.6f;
         const float WheelLock = 0.61f, WheelRate = 7f;
         /// <summary>How far the front wheels swing by themselves to follow a slide. The rest is up to the driver.</summary>
         const float Caster = 0.94f;
@@ -86,16 +84,14 @@ namespace Racing.Sim
 
         const float SpringStiffness = 130f, SpringDamping = 11f;
         const float TurboSpeed = 1.07f, StallPower = 0.12f, StallDrag = 24f;
-        const float PadTime = 1.1f, SlingTime = 0.7f, SlingAfter = 0.7f;
+        const float PadTime = 1.1f;
         public const float HalfLength = 2.3f, HalfWidth = 1.05f;
 
         public CarPose pose, previous;
         public float along, side, verticalSpeed;
         /// <summary>Boost meter, 0 to 1.</summary>
         public float meter = 0.35f;
-        public float padTimer, driftTime, draft;
-        /// <summary>The drift button is held and has the rear wheels loose.</summary>
-        public bool drifting;
+        public float padTimer, draft;
         public bool boosting, airborne;
         public float finishTime = -1;
         public float lapStart, lastLap, bestLap;
@@ -125,7 +121,7 @@ namespace Racing.Sim
 
         // Events from the latest step, read by effects and audio.
         public float wallHit, landing, bump;
-        public bool padHit, slingshot, scraping;
+        public bool padHit, scraping;
 
         public float Speed => Mathf.Sqrt(along * along + side * side);
         public bool IsBoosting => boosting || padTimer > 0 || turbo > 0;
@@ -143,7 +139,8 @@ namespace Racing.Sim
         {
             previous = pose;
             wallHit = landing = 0;
-            padHit = slingshot = scraping = false;
+            slingshot = 0;
+            padHit = scraping = false;
             throttle = input.throttle;
 
             // Eased steering: quick to respond, quicker to straighten, never a hard snap.
@@ -153,17 +150,22 @@ namespace Racing.Sim
 
             Frame road = track.At(pose.lane, pose.progress);
             float leads = track.Leads(pose.lane, pose.progress, pose.x);
+            Drift(input, road.curve, dt);
             float sin = Mathf.Sin(pose.yaw), cos = Mathf.Cos(pose.yaw);
             float forward = along * cos + side * sin;
             float slip = side * cos - along * sin;
             float speed = Speed, startForward = forward;
 
-            Boosts(input, slip, speed, dt);
-            float engine = airborne ? 0 : Engine(input, forward, power);
-            float cornering = airborne ? 0 : Tyres(input, road.curve, leads, ref forward, ref slip, speed, dt);
-            forward += engine * dt;
+            Boosts(input, dt);
+            float engine = airborne ? 0 : Engine(input, forward, power), cornering = 0;
+            if (Balanced) cornering = Balance(track, road.curve, engine, ref forward, ref slip, speed, dt);
+            else
+            {
+                if (!airborne) cornering = Tyres(input, road.curve, leads, ref forward, ref slip, speed, dt);
+                forward += engine * dt;
+            }
             // Nothing to push against in the air, but the airflow slowly stops the car turning.
-            if (airborne) yawRate *= 1 - AirDamping * dt;
+            if (airborne) yawRate *= 1 - (drifting ? AirDamping * 3 : AirDamping) * dt;
 
             along = forward * cos - slip * sin;
             side = forward * sin + slip * cos;
@@ -204,6 +206,7 @@ namespace Racing.Sim
 
             MoveTo(track, track.LaneFor(pose.lane, pose.progress, pose.x));
             HitWalls(track, dt);
+            if (wallHit > 6f) charge = 0;
             Pads(track);
         }
 
@@ -217,28 +220,9 @@ namespace Racing.Sim
             side = side * c - was * s;
         }
 
-        // Drifting, the boost meter and the slingshot.
-        void Boosts(CarInput input, float slip, float speed, float dt)
+        // The boost meter, and what is left of anything that pushes.
+        void Boosts(CarInput input, float dt)
         {
-            bool wasDrifting = drifting;
-            if (!drifting) drifting = input.drift && !airborne && speed > 30 && Mathf.Abs(steer) > 0.35f;
-            else drifting = input.drift && speed > 22;
-            if (drifting)
-            {
-                driftTime += dt;
-                if (!airborne) meter += DriftCharge * dt * Mathf.Clamp01(Mathf.Abs(slip) / 12f);
-            }
-            else if (wasDrifting)
-            {
-                // The slingshot is for a drift you held on to, not one that got away.
-                if (driftTime > SlingAfter && Mathf.Abs(SlideAngle) < 1.1f)
-                {
-                    padTimer = Mathf.Max(padTimer, SlingTime);
-                    slingshot = true;
-                }
-                driftTime = 0;
-            }
-
             meter += (IdleCharge + DraftCharge * draft) * dt;
             stall = Mathf.Max(0, stall - dt);
             turbo = Mathf.Max(0, turbo - dt);
@@ -253,17 +237,19 @@ namespace Racing.Sim
         {
             if (stall > 0) power *= StallPower;
             float top = (turbo > 0 ? BoostSpeed * TurboSpeed : IsBoosting ? BoostSpeed : TopSpeed * (1 + 0.05f * draft)) * (stall > 0 ? 1 : power);
+            if (Balanced) forward = Speed; // it is driven the way it is going
             float ahead = Mathf.Max(0, forward);
             float a = IsBoosting
                 ? BoostAccel * (1 - ahead / top) + 8f
                 : Accel * input.throttle * (1 - (ahead / top) * (ahead / top)) * power;
             if (forward > top) a = Mathf.Max(-14f, (top - forward) * 1.2f);
             // Sliding wheels spin instead of driving the car on.
-            a *= 1 - 0.6f * rearSlide;
+            float spinning = Balanced ? 0 : rearSlide;
+            a *= 1 - 0.6f * spinning;
             if (input.throttle < 0.05f && !IsBoosting) a -= Mathf.Clamp(forward, -1, 1) * (CoastDecel + ahead * 0.03f);
             if (stall > 0) a -= Mathf.Clamp(forward, -1, 1) * StallDrag;
             // The brake becomes reverse once the car has stopped.
-            if (forward > 1f) a -= BrakeDecel * input.brake * (1 - 0.5f * rearSlide);
+            if (forward > 1f) a -= BrakeDecel * input.brake * (1 - 0.5f * spinning);
             else if (forward > -ReverseSpeed) a -= ReverseAccel * input.brake;
             return a;
         }
@@ -282,28 +268,25 @@ namespace Racing.Sim
             rearUpset = Mathf.Max(0, rearUpset - rearUpset * Settle * dt);
             float front = grip * 0.5f * (1 - Mathf.Min(frontUpset, MostUnsettled));
             float rear = grip * 0.5f * RearGrip * (1 - Mathf.Min(rearUpset, MostUnsettled)) * (1 - 0.18f * input.brake);
-            if (drifting) rear *= HandbrakeGrip;
             // Rolling backwards on the throttle just spins the rear wheels, so the nose comes back round.
             if (forward < 0) rear *= 1 - 0.6f * input.throttle * Mathf.Clamp01(-forward / 10f);
 
             // Steering asks for a share of the front tyres' grip, with a little help following the road.
             float ask = steer, best = Mathf.Max(grip, 1f);
-            // In a drift it asks for an angle instead, which the front tyres then have to hold.
-            if (drifting) ask = (steer * DriftAngle - slideAngle) * 3f - (yawRate - curve * along) * SwingAssist;
-            else if (ask * slideAngle > 0) ask *= 1 - 0.75f * Mathf.Clamp01(Mathf.Abs(slideAngle) / 0.7f) * Mathf.Clamp01(speed / 30f - 0.3f);
+            if (ask * slideAngle > 0) ask *= 1 - 0.75f * Mathf.Clamp01(Mathf.Abs(slideAngle) / 0.7f) * Mathf.Clamp01(speed / 30f - 0.3f);
             // Steady the nose: always a little while the tyres hold, and firmly when it swings back out of a slide.
             float swing = yawRate - curve * along;
             if (swing * slideAngle < 0) ask -= Mathf.Clamp(swing * SwingAssist, -1, 1) * Mathf.Clamp01(Mathf.Abs(slideAngle) * 8f);
-            else if (!drifting) ask += Mathf.Clamp(steer * grip / Mathf.Max(speed, 15f) - swing, -1, 1) * SteadyAssist * (1 - rearSlide);
+            else ask += Mathf.Clamp(steer * grip / Mathf.Max(speed, 15f) - swing, -1, 1) * SteadyAssist * (1 - rearSlide);
             float handsOff = 1 - Mathf.Clamp01(Mathf.Abs(steer) * 2.5f);
             float help = CurveAssist * curve * along * along;
-            if (!drifting) help -= SelfAlign * handsOff * Mathf.Clamp(pose.yaw - leads, -0.6f, 0.6f) * speed;
+            help -= SelfAlign * handsOff * Mathf.Clamp(pose.yaw - leads, -0.6f, 0.6f) * speed;
             ask = Mathf.Clamp(ask + help * clean / best, -1, 1);
 
             // The front wheels trail towards the way the car is moving, plus whatever the steering asks for.
             float frontSlip = slip + yawRate * FrontAxle, rearSlip = slip - yawRate * RearAxle;
             float rolling = Mathf.Max(Mathf.Abs(forward), 4f) * (forward < 0 ? -1 : 1);
-            float want = (drifting ? 1 : Caster) * Mathf.Atan(frontSlip / rolling) + Mathf.Sign(ask) * PeakSlip * (1 - Mathf.Sqrt(1 - Mathf.Abs(ask)));
+            float want = Caster * Mathf.Atan(frontSlip / rolling) + Mathf.Sign(ask) * PeakSlip * (1 - Mathf.Sqrt(1 - Mathf.Abs(ask)));
             pose.wheel = Mathf.MoveTowards(pose.wheel, Mathf.Clamp(want, -WheelLock, WheelLock), WheelRate * dt);
 
             float ws = Mathf.Sin(pose.wheel), wc = Mathf.Cos(pose.wheel);

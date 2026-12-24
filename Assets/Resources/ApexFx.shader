@@ -94,7 +94,7 @@ Shader "Arena/Apex Fx"
                 float2 q = i.uv.xy * 0.5 + 0.5;
                 float puff = tex2D(_ApexNoise, q * 0.42 + float2(seed * 7.1, seed * 3.3 - k * 0.12)).b * 0.6 + tex2D(_ApexNoise, q * 0.9 + float2(seed * 2.7, k * 0.2)).g * 0.4;
                 float behind = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE_PROJ(_CameraDepthTexture, UNITY_PROJ_COORD(float4(i.screen.xy, 0.0, i.screen.w))));
-                if (kind == Spark) { c *= c.b > c.r ? float3(1.0, 1.0, 1.0) * (2.4 - k) : lerp(float3(4.6, 2.6, 1.0), float3(2.4, 0.45, 0.05), k); a *= saturate(1.0 - abs(i.uv.x)) * (1.0 - k * k); }
+                if (kind == Spark) { c *= min(c.r, min(c.g, c.b)) < 0.99 ? float3(1.0, 1.0, 1.0) * (2.4 - k) : lerp(float3(4.6, 2.6, 1.0), float3(2.4, 0.45, 0.05), k); a *= saturate(1.0 - abs(i.uv.x)) * (1.0 - k * k); }
                 else if (kind == Dust) { c *= float3(0.7, 0.85, 1.2); a *= saturate(1.0 - abs(i.uv.x)) * saturate(1.0 - abs(i.uv.y)) * sin(k * 3.14159); }
                 else if (kind == Ember) { c *= 3.2; a *= pow(saturate(1.0 - r), 2.0) * (1.0 - k); }
                 else if (kind == Flash) { c *= 2.2; a *= pow(saturate(1.0 - r), 2.5) * (1.0 - k) * (1.0 - k); }

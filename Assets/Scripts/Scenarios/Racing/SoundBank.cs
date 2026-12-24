@@ -10,7 +10,7 @@ namespace Racing
     public enum Noise
     {
         Wind, Squeal, Scrape, Kerb, Turbo, Afterburner, Rocket, Crowd,
-        Shift, BlowOff, Boost, BigBoost, PassBy, Crash, Bump, Land,
+        Shift, BlowOff, Boost, BigBoost, Charge, PassBy, Crash, Bump, Land,
         Box, Tick, Ready, Launch, Warning, Mine, Bang, Pulse, Block, ShieldUp, ShieldDown, PhaseOut, PhaseIn,
         Lap, FinalLap, Won, Lost,
         Pull0, Pull1, Pull2, Pull3, Pull4, Coast0, Coast1, Tunnel0, Tunnel1, // the engine
@@ -96,6 +96,7 @@ namespace Racing
                 case Noise.BlowOff: return Synth.BlowOff();
                 case Noise.Boost: return Synth.Boost();
                 case Noise.BigBoost: return Synth.BigBoost();
+                case Noise.Charge: return Synth.Charge();
                 case Noise.PassBy: return Synth.PassBy();
                 case Noise.Crash: return Synth.Crash();
                 case Noise.Bump: return Synth.Bump();

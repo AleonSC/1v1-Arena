@@ -8,6 +8,8 @@ namespace Racing
     {
         public CarPose pose;
         public float along, side, lift, throttle, meter;
+        /// <summary>What a drift has saved up (see Car.LevelOf).</summary>
+        public float charge;
         /// <summary>How far each axle has lost its grip, 0 to 1.</summary>
         public float frontSlide, rearSlide;
         /// <summary>Seconds left of each (see Car).</summary>
@@ -16,6 +18,8 @@ namespace Racing
 
         public float Speed => Mathf.Sqrt(along * along + side * side);
         public float Forward => along * Mathf.Cos(pose.yaw) + side * Mathf.Sin(pose.yaw);
+        /// <summary>Angle from where it is going to where it points, positive with the nose to the right.</summary>
+        public float SlideAngle => Mathf.Atan2(along * Mathf.Sin(pose.yaw) - side * Mathf.Cos(pose.yaw), Forward);
         public float Slide => airborne ? 0 : Mathf.Max(frontSlide, rearSlide) * Mathf.Clamp01(Speed / 12f);
     }
 
@@ -28,7 +32,8 @@ namespace Racing
         public float place, laps, lapStart, lastLap, bestLap, finish;
         /// <summary>Number of wall hits, bumps and heavy landings so far, and how hard the latest was.</summary>
         public float walls, wall, bumps, bump, landings, landing;
-        public float boosts, slings;
+        /// <summary>Boosts and slingshots so far, and the size of the latest slingshot.</summary>
+        public float boosts, slings, sling;
         /// <summary>What they hold (an Item), how long the draw still takes, and how close a rocket is.</summary>
         public float item, roulette, threat;
         /// <summary>Boxes driven through, items used, what the latest one was, and hits taken from the rival's.</summary>
@@ -60,7 +65,7 @@ namespace Racing
         public float eventCount;
 
         const int MaxBoxes = 48, BoxesPerNumber = 24; // a float holds that many bits exactly
-        const int CarSize = 20, PlayerSize = 22, MineSize = 3, SeekerSize = 4, EventSize = 4;
+        const int CarSize = 21, PlayerSize = 23, MineSize = 3, SeekerSize = 4, EventSize = 4;
         const int Size = 3 + Race.CarCount * CarSize + Race.Players * PlayerSize + MaxBoxes / BoxesPerNumber
             + Items.MaxMines * MineSize + Items.MaxSeekers * SeekerSize + Items.Kept * EventSize;
 
@@ -81,7 +86,7 @@ namespace Racing
                 cars[i] = new CarState
                 {
                     pose = CarPose.Lerp(car.previous, car.pose, blend),
-                    along = car.along, side = car.side, lift = car.verticalSpeed, throttle = car.throttle, meter = car.meter,
+                    along = car.along, side = car.side, lift = car.verticalSpeed, throttle = car.throttle, meter = car.meter, charge = car.charge,
                     frontSlide = car.frontSlide, rearSlide = car.rearSlide,
                     shield = car.shield, stall = car.stall, tumble = car.tumble, phase = car.phase,
                     boosting = car.IsBoosting, drifting = car.drifting, airborne = car.airborne, scraping = car.scraping, drafting = car.draft > 0.2f,
@@ -123,7 +128,11 @@ namespace Racing
             Count(car.wallHit, 5f, ref p.walls, ref p.wall, ref quiet[player * 3]);
             Count(car.bump, 1.5f, ref p.bumps, ref p.bump, ref quiet[player * 3 + 1]);
             Count(car.landing, 4f, ref p.landings, ref p.landing, ref quiet[player * 3 + 2]);
-            if (car.slingshot) p.slings++;
+            if (car.slingshot > 0)
+            {
+                p.slings++;
+                p.sling = car.slingshot;
+            }
             if (car.IsBoosting && !wasBoosting[player] || car.padHit) p.boosts++;
             wasBoosting[player] = car.IsBoosting;
         }
@@ -196,7 +205,7 @@ namespace Racing
                 ref CarState c = ref cars[i];
                 Pass(ref c.pose.progress); Pass(ref c.pose.x); Pass(ref c.pose.y); Pass(ref c.pose.yaw);
                 Pass(ref c.pose.wheel); Pass(ref c.pose.roll); Pass(ref c.pose.pitch);
-                Pass(ref c.along); Pass(ref c.side); Pass(ref c.lift); Pass(ref c.throttle); Pass(ref c.meter);
+                Pass(ref c.along); Pass(ref c.side); Pass(ref c.lift); Pass(ref c.throttle); Pass(ref c.meter); Pass(ref c.charge);
                 Pass(ref c.frontSlide); Pass(ref c.rearSlide); Pass(ref c.shield); Pass(ref c.stall); Pass(ref c.tumble); Pass(ref c.phase);
                 float flags = (c.boosting ? 1 : 0) + (c.drifting ? 2 : 0) + (c.airborne ? 4 : 0) + (c.scraping ? 8 : 0) + (c.drafting ? 16 : 0) + (c.turbo ? 32 : 0);
                 Pass(ref flags);
@@ -209,7 +218,7 @@ namespace Racing
                 ref PlayerState p = ref players[i];
                 Pass(ref p.place); Pass(ref p.laps); Pass(ref p.lapStart); Pass(ref p.lastLap); Pass(ref p.bestLap); Pass(ref p.finish);
                 Pass(ref p.walls); Pass(ref p.wall); Pass(ref p.bumps); Pass(ref p.bump); Pass(ref p.landings); Pass(ref p.landing);
-                Pass(ref p.boosts); Pass(ref p.slings);
+                Pass(ref p.boosts); Pass(ref p.slings); Pass(ref p.sling);
                 Pass(ref p.item); Pass(ref p.roulette); Pass(ref p.threat); Pass(ref p.boxes); Pass(ref p.uses); Pass(ref p.lastUsed); Pass(ref p.hits); Pass(ref p.recharge);
             }
             for (int i = 0; i < MaxBoxes; i += BoxesPerNumber)

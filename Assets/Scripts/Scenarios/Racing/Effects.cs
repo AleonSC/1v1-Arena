@@ -127,7 +127,7 @@ namespace Racing
         readonly Track track;
         readonly Cloud cloud;
         readonly Cloud[] air = new Cloud[Race.Players];
-        readonly float[] airDebt = new float[Race.Players], smokeDebt = new float[Race.CarCount], sparkDebt = new float[Race.CarCount], flameDebt = new float[Race.CarCount];
+        readonly float[] airDebt = new float[Race.Players], smokeDebt = new float[Race.CarCount], sparkDebt = new float[Race.CarCount], flameDebt = new float[Race.CarCount], chargeDebt = new float[Race.CarCount];
         readonly List<Burst> bursts = new List<Burst>();
         readonly Wave[] waves = new Wave[3];
         readonly Vector4[] flashAt = new Vector4[Lights], flashLight = new Vector4[Lights];
@@ -253,14 +253,55 @@ namespace Racing
                 cloud.Emit(Particle.Spark, now, view.Middle + view.Root.TransformDirection(new Vector3(R(-0.9f, 0.9f), R(-0.1f, 0.4f), R(-2, 2))), view.Velocity * 0.95f + Anywhere * 6f, 0.014f, R(0.1f, 0.3f), new Color(0.3f, 0.6f, 1.6f), 4f, 1f);
 
             if (car.airborne || car.phase > 0) return;
+            if (car.drifting && car.charge > 0.08f)
+            {
+                // Sparks off the rear wheels, more and in another colour the bigger the slingshot.
+                int level = Car.LevelOf(car.charge);
+                Color light = (level == 0 ? new Color(0.75f, 0.85f, 0.98f) : Look.Charge[level]) * 0.62f; // or they burn out to white
+                light.a = 1;
+                chargeDebt[index] += dt * (26f + 38f * level);
+                for (; chargeDebt[index] >= 1; chargeDebt[index]--)
+                {
+                    float side = Random.value < 0.5f ? -1 : 1;
+                    cloud.Emit(Random.value < 0.25f && level > 0 ? Particle.Ember : Particle.Spark, now, view.Root.TransformPoint(new Vector3(side * R(0.8f, 1.05f), 0.08f, -1.6f)),
+                        view.Velocity * R(0.62f, 0.86f) + view.Road.right * R(-3f, 3f) + Vector3.up * R(1.5f, 4f + 1.6f * level), R(0.016f, 0.024f) + 0.005f * level, R(0.18f, 0.40f + 0.06f * level), light, 13f, 0.8f);
+                }
+            }
             float heat = Mathf.Clamp01(car.Speed / 30f), rear = Mathf.Max(car.rearSlide, car.drifting ? 0.4f : 0f);
             float front = car.frontSlide > 0.25f ? car.frontSlide : 0f;
             if (rear < 0.25f) rear = 0;
             if (rear + front <= 0) return;
             smokeDebt[index] += dt * heat * (75f * rear + 34f * front);
+            float full = car.drifting ? 1.3f : 1f;
             for (; smokeDebt[index] >= 1; smokeDebt[index]--)
                 cloud.Emit(Particle.Smoke, now, view.Root.TransformPoint(new Vector3((Random.value < 0.5f ? -0.9f : 0.9f) + R(-0.1f, 0.1f), 0.15f, Random.value * (rear + front) < rear ? -1.5f : 1.5f)),
-                    view.Velocity * R(0.3f, 0.5f) + new Vector3(R(-1, 1), R(0.4f, 1.8f), R(-1, 1)), R(0.8f, 1.4f), R(0.5f, 1.3f), new Color(0.95f, 0.92f, 0.95f, 0.42f), -0.4f, 1.6f);
+                    view.Velocity * (car.drifting ? R(0.45f, 0.75f) : R(0.3f, 0.5f)) + new Vector3(R(-1, 1), R(0.4f, 1.8f), R(-1, 1)), R(0.8f, 1.4f) * full, R(0.5f, 1.3f) * full, new Color(0.95f, 0.92f, 0.95f, 0.42f), -0.4f, 1.6f);
+        }
+
+        /// <summary>A drift has saved up enough for the next size of slingshot.</summary>
+        public void Charged(CarView view, int level)
+        {
+            Color light = Look.Charge[level];
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Vector3 at = view.Root.TransformPoint(new Vector3(side * 0.95f, 0.25f, -1.6f));
+                cloud.Emit(Particle.Flash, now, at, view.Velocity, 0.9f + 0.35f * level, 0.22f, light);
+                for (int i = 0; i < 8 + 6 * level; i++)
+                    cloud.Emit(Particle.Spark, now, at, view.Velocity * R(0.8f, 1f) + Anywhere * R(3f, 6f + 2f * level) + Vector3.up * 2f, 0.022f, R(0.2f, 0.5f), light, 12f, 0.8f);
+            }
+            Light(view.Root.TransformPoint(new Vector3(0, 0.6f, -1.8f)), light * (1.6f + level), 7f + 2f * level, 0.3f);
+        }
+
+        /// <summary>A slingshot let go: a ring on the road and a burst out of the back.</summary>
+        public void Sling(CarView view, int level)
+        {
+            Color light = Look.Charge[level];
+            Vector3 at = view.Root.TransformPoint(new Vector3(0, 0.1f, -2.2f));
+            cloud.Emit(Particle.Ring, now, at, Vector3.zero, 2.5f + 1.8f * level, 0.4f + 0.08f * level, light);
+            cloud.Emit(Particle.Flash, now, at + Vector3.up * 0.4f, view.Velocity * 0.95f, 1.2f + 0.5f * level, 0.22f, light);
+            for (int i = 0; i < 14 * level; i++)
+                cloud.Emit(Particle.Spark, now, at + Vector3.up * 0.3f, view.Velocity * R(0.35f, 0.8f) + Anywhere * R(3f, 9f) + Vector3.up * 2f, 0.024f, R(0.25f, 0.6f), light, 9f, 0.9f);
+            Light(at + Vector3.up, light * (2f + level), 9f + 3f * level, 0.35f);
         }
 
         /// <summary>A pop of flame from the exhausts as the engine changes gear.</summary>

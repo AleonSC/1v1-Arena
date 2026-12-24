@@ -327,10 +327,157 @@ namespace Racing.Tests
             Assert.IsTrue(car.drifting);
             Assert.That(Math.Abs(car.SlideAngle) * Degrees, Is.InRange(20f, 50f), "drift angle");
             car.Step(track, new CarInput { throttle = 1 }, Race.Dt);
-            Assert.IsTrue(car.slingshot);
+            Assert.GreaterOrEqual(car.slingshot, 1);
             Assert.IsTrue(car.IsBoosting);
             for (int i = 0; i < 120; i++) car.Step(track, new CarInput { throttle = 1 }, Race.Dt);
             Assert.Less(Math.Abs(car.SlideAngle) * Degrees, 10f);
+        }
+
+        /// <summary>Drifts round the tightest bend, steering into it for a moment and then as told: 1 is into the bend, -1 away from it.</summary>
+        static Car Drifting(float seconds, float steering, out Track track, out float widest, out float least, out float wall)
+        {
+            track = new Track();
+            var car = InBend(track, 90, out float into);
+            car.pose.x = 0;
+            widest = wall = 0;
+            least = 180;
+            for (int i = 0; i < seconds * 120; i++)
+            {
+                car.Step(track, new CarInput { throttle = 1, steer = into * (i < 40 ? 1 : steering), drift = true }, Race.Dt);
+                float angle = car.SlideAngle * Degrees * into;
+                widest = Math.Max(widest, angle);
+                if (i > 60) least = Math.Min(least, angle);
+                wall = Math.Max(wall, car.wallHit);
+            }
+            return car;
+        }
+
+        [Test]
+        public void ADriftKeepsItsAngleWhateverTheSteeringDoes([Values(1f, 0.5f, 0f, -0.5f, -1f)] float steering)
+        {
+            var car = Drifting(1.6f, steering, out _, out float widest, out float least, out float wall);
+            Assert.IsTrue(car.drifting);
+            Assert.Greater(least, 8f, "it never straightens or swings across");
+            Assert.Less(widest, 45f, "it never spins");
+            Assert.Less(wall, 3f);
+            Assert.Greater(car.Speed, 78f, "it keeps its speed");
+        }
+
+        [Test]
+        public void SteeringMovesTheLineOfADrift()
+        {
+            float x(float steering)
+            {
+                var car = Drifting(0.9f, steering, out _, out _, out _, out _);
+                return car.pose.x * car.driftSide;
+            }
+            Assert.Greater(x(1), x(0) + 1.5f, "into the bend is tighter");
+            Assert.Less(x(-1), x(0) - 1.5f, "away from it is wider");
+        }
+
+        [Test]
+        public void LongerDriftsGiveBiggerSlingshots()
+        {
+            float fastest = 0;
+            int size = 0;
+            foreach (float seconds in new[] { 0.3f, 0.75f, 1.4f, 2.4f })
+            {
+                float charge = Drifting(seconds, 0.3f, out _, out _, out _, out _).charge;
+                // Let go of it on the straight, so that each has the same road ahead.
+                var car = OnStraight(new Track(), 85, out var track);
+                car.drifting = true;
+                car.charge = charge;
+                car.Step(track, new CarInput { throttle = 1 }, Race.Dt);
+                Assert.AreEqual(size, car.slingshot, $"after {seconds} s");
+                float top = 0;
+                for (int i = 0; i < 200; i++)
+                {
+                    car.Step(track, new CarInput { throttle = 1 }, Race.Dt);
+                    top = Math.Max(top, car.Speed);
+                }
+                if (size++ > 0) Assert.Greater(top, fastest + 3f, $"slingshot {size - 1}");
+                fastest = top;
+            }
+        }
+
+        [Test]
+        public void AWallOrAHardShoveCostsTheCharge()
+        {
+            var car = Drifting(1.5f, 0, out var track, out _, out _, out _);
+            Assert.Greater(Car.LevelOf(car.charge), 0);
+            car.Knock(0, -car.driftSide * 9f, -2, 0);
+            car.Step(track, new CarInput { throttle = 1, drift = true }, Race.Dt);
+            Assert.IsFalse(car.drifting, "shoved out of it");
+            Assert.AreEqual(0, car.charge);
+            Assert.AreEqual(0, car.slingshot);
+
+            car = Drifting(1.5f, 0, out track, out _, out _, out _);
+            car.pose.x = -car.driftSide * 7.4f;
+            car.side = -car.driftSide * 25f;
+            for (int i = 0; i < 20 && car.wallHit <= 6; i++) car.Step(track, new CarInput { throttle = 1, drift = true }, Race.Dt);
+            Assert.Greater(car.wallHit, 6f);
+            Assert.AreEqual(0, car.charge);
+        }
+
+        [Test]
+        public void ADriftSwingsAcrossForTheNextBendAndKeepsItsCharge()
+        {
+            var car = Drifting(1f, 0, out var track, out _, out _, out _);
+            int was = car.driftSide;
+            float charge = car.charge;
+            // Move it to the nearest bend the other way.
+            while (track.At(car.pose.progress).curve * was > -0.004f) car.pose.progress += 5;
+            for (int i = 0; i < 90; i++)
+            {
+                car.Step(track, new CarInput { throttle = 1, steer = -was, drift = true }, Race.Dt);
+                Assert.Less(Math.Abs(car.SlideAngle) * Degrees, 50f);
+            }
+            Assert.IsTrue(car.drifting);
+            Assert.AreEqual(-was, car.driftSide);
+            Assert.Greater(car.SlideAngle * -was * Degrees, 15f);
+            Assert.GreaterOrEqual(car.charge, charge);
+        }
+
+        [Test]
+        public void WeavingDownTheStraightGainsNothing()
+        {
+            float Time(bool weaving)
+            {
+                var car = OnStraight(new Track(), 90, out var track);
+                car.pose.progress = 20;
+                int i = 0;
+                for (; car.pose.progress < 680; i++)
+                {
+                    float beat = i * Race.Dt % 0.9f, way = (int)(i * Race.Dt / 0.9f) % 2 == 0 ? 1 : -1;
+                    car.Step(track, new CarInput { throttle = 1, steer = weaving ? way * (beat < 0.3f ? 1 : -0.3f) : 0, drift = weaving && beat < 0.75f }, Race.Dt);
+                }
+                return i * Race.Dt;
+            }
+            Assert.Greater(Time(true), Time(false));
+        }
+
+        [Test]
+        public void SideLanesCanBeDriftedThrough()
+        {
+            var track = new Track();
+            foreach (var fork in track.Forks)
+            {
+                var car = new Car { along = 85 };
+                car.pose.lane = fork.Lane;
+                car.pose.progress = fork.Nose + 60;
+                car.previous = car.pose;
+                float wall = 0, drifted = 0;
+                while (car.pose.progress < fork.To + 100)
+                {
+                    float bend = track.At(car.pose.lane, car.pose.progress + 12).curve, keep = Mathf.Clamp(bend * 90 - car.pose.yaw * 4 - car.pose.x * 0.12f, -1, 1);
+                    bool slide = Math.Abs(bend) > (car.drifting ? 0.002f : 0.0045f);
+                    car.Step(track, new CarInput { throttle = 1, drift = slide, steer = !slide ? keep : car.drifting ? 0 : Math.Sign(bend) }, Race.Dt);
+                    wall = Math.Max(wall, car.wallHit);
+                    if (car.drifting) drifted += Race.Dt;
+                }
+                Assert.Greater(drifted, 0.4f, fork.Name);
+                Assert.Less(wall, 12f, fork.Name); // the Skyway's jump lands in a bend
+            }
         }
 
         // The heart of it: there is no "spun out" switch, so what a hit does has to grow with the hit.

@@ -20,6 +20,8 @@ namespace Racing
         }
 
         public static readonly Color Cyan = new Color(0.16f, 0.80f, 1f), Pink = new Color(1f, 0.22f, 0.62f), Gold = new Color(1f, 0.74f, 0.22f), Red = new Color(1f, 0.27f, 0.20f);
+        /// <summary>The colour of each size of slingshot, starting with none.</summary>
+        public static readonly Color[] Charge = { Color.white, new Color(0.20f, 0.72f, 1f), new Color(1f, 0.52f, 0.08f), new Color(1f, 0.16f, 0.62f) };
         static readonly Color Black = new Color(0.07f, 0.07f, 0.08f), White = new Color(0.93f, 0.93f, 0.95f);
 
         public static readonly Style[] Styles =

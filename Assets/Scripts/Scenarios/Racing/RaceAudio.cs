@@ -220,14 +220,14 @@ namespace Racing
 
         // ---- One-shots ------------------------------------------------------------------------------------
 
-        void Shot(Noise noise, float volume, float pan = 0, float vary = 0)
+        void Shot(Noise noise, float volume, float pan = 0, float vary = 0, float pitch = 1)
         {
             var clip = SoundBank.Get(noise);
             if (clip == null || volume < 0.01f) return;
             var source = shots[nextShot++ % shots.Length];
             source.clip = clip;
             source.volume = Mathf.Clamp01(volume) * Sfx.Volume;
-            source.pitch = 1 + Random.Range(-vary, vary);
+            source.pitch = pitch * (1 + Random.Range(-vary, vary));
             source.panStereo = Mathf.Clamp(pan, -1, 1);
             source.Play();
         }
@@ -246,6 +246,14 @@ namespace Racing
         public void Bump(int player, float strength) => Shot(Noise.Bump, 0.25f + 0.55f * Mathf.Clamp01(strength), Side(player), 0.12f);
         public void Land(int player, float strength) => Shot(Noise.Land, 0.30f + 0.6f * Mathf.Clamp01(strength), Side(player), 0.06f);
         public void Boost(int player) => Shot(Noise.Boost, 0.5f, Side(player), 0.04f);
+        /// <summary>A drift has saved up a slingshot of this size: a note higher each time.</summary>
+        public void Charged(int player, int level) => Shot(Noise.Charge, 0.34f + 0.05f * level, Side(player), 0, level == 1 ? 1 : level == 2 ? 1.26f : 1.5f);
+        /// <summary>A slingshot let go.</summary>
+        public void Sling(int player, int size)
+        {
+            if (size < Car.ChargeLevels) Shot(Noise.Boost, 0.30f + 0.14f * size, Side(player), 0.03f, 1.25f - 0.13f * size);
+            else Shot(Noise.BigBoost, 0.6f, Side(player), 0.03f, 1.12f);
+        }
 
         /// <summary>A player used what they held. All but the turbo are heard by everyone near, through Happened.</summary>
         public void Used(int player, Item item)

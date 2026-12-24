@@ -12,7 +12,7 @@ namespace Racing.Sim
         readonly float home, phase;
         readonly System.Random random;
         float line, stuck, backing, patience;
-        bool boosting, sideLane;
+        bool boosting, sideLane, sliding;
         int lane;
         Fork chosen; // the fork that sideLane is about
 
@@ -82,16 +82,31 @@ namespace Racing.Sim
             float turn = track.At(road, s + v * 0.06f).curve * v * 0.55f + (aim - me.pose.yaw) * 5f - (me.yawRate - track.At(road, s).curve * v) * 0.25f;
             float safe = 1.2f / Mathf.Max(0.0001f, sharpest);
             boosting = sharpest < 0.0045f && me.Slide < 0.2f && me.meter > (boosting ? 0.05f : 0.55f);
+            float steering = Mathf.Clamp(turn * v / Car.Grip(v), -1, 1);
+            sliding = player && Slides(track, me, road, v, leaving);
+            // The car keeps to a bend by itself while it drifts, so all there is to steer is the line.
+            if (sliding) steering = me.drifting ? Mathf.Clamp((line - me.pose.x) * 0.25f, -1, 1) : Mathf.Sign(track.At(road, s + v * 0.12f).curve);
 
             return new CarInput
             {
-                steer = Mathf.Clamp(turn * v / Car.Grip(v), -1, 1),
-                throttle = v > safe ? 0.2f : 1 - 0.6f * me.rearSlide,
+                steer = steering,
+                drift = sliding,
+                throttle = v > safe ? 0.2f : sliding ? 1 : 1 - 0.6f * me.rearSlide,
                 brake = v > safe * 1.12f ? 0.6f : 0f,
                 boost = boosting,
                 use = player && UseItem(race, me, sharpest, dt),
                 phase = player && me.threat > 0.9f && me.shield <= 0 && me.recharge <= 0 && Reacts(dt),
             };
+        }
+
+        /// <summary>Whether to be drifting: from just before a bend that is worth it until the road straightens. The better the driver, the more bends that is.</summary>
+        bool Slides(Track track, Car me, int road, float v, bool leaving)
+        {
+            float bend = track.At(road, me.pose.progress + v * 0.12f).curve;
+            if (sliding) return me.drifting ? bend * me.driftSide > 0.0022f : Mathf.Abs(bend) > 0.004f && me.Slide < 0.3f;
+            float worth = Mathf.Lerp(0.0064f, 0.0044f, (Skill - 0.95f) * 20f);
+            bool lasts = track.At(road, me.pose.progress + v * 0.65f).curve * Mathf.Sign(bend) > 0.0035f;
+            return Mathf.Abs(bend) > worth && lasts && v > 60f && me.Slide < 0.15f && !leaving && !me.airborne;
         }
 
         static float Round(float want, float mine, float theirs, float width, float middle, float edge)
@@ -142,7 +157,7 @@ namespace Racing.Sim
 
         CarInput Recover(float half, Car me, float dt)
         {
-            boosting = false;
+            boosting = sliding = false;
             float yaw = me.pose.yaw, round = -Mathf.Sign(yaw);
             // Facing back up the road, turn away from the nearer wall, whichever way round that is.
             if (Mathf.Abs(yaw) > 2.5f && Mathf.Abs(me.pose.x) > 1.5f) round = Mathf.Sign(me.pose.x);
