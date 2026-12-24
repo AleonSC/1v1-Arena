@@ -10,10 +10,42 @@ using UnityEngine;
 public class UntilSunrise : Scenario
 {
     public override string Title => "Until Sunrise";
-    public override string Instructions => (monster < 0 ? "One of you is a MONSTER, the other must SURVIVE" : $"{Who(monster)} the MONSTER. {Who(1 - monster)} the SURVIVOR and must last")
-        + " until sunrise, two minutes away. Three hits kill. Traps lie all over the graveyard: the survivor picks them up and sets them to snare and slow the monster. Roles swap next time.";
-    public override string ControlsHint => monster < 0 ? "" : $"P1: Mouse look, W A S D move, {(monster == 0 ? "Click claw, Space pounce over traps" : "hold Click to set a trap, C sneak, R flashlight, Space jump")}"
-        + $"      P2: Gamepad — or Arrows move, I J K L look, {(monster == 1 ? "Enter claw, R-Shift pounce over traps" : "hold Enter to set a trap, H sneak, U flashlight, R-Shift jump")}";
+    public override Briefing Briefing => new Briefing
+    {
+        View = "First person",
+        Goal = Roles(),
+        TimeUp = "The survivor wins",
+        Rules = new[]
+        {
+            ("Three hits", "That's what it takes to kill the survivor. The monster is a little faster."),
+            ("Traps", $"The survivor picks them up by walking over them, {Survivor.MaxTraps} at most, and sets them for the monster."),
+            ("Bear traps", "They hold the monster, then leave it limping. It can smash any it spots."),
+            ("Tar", "Slows the monster for as long as it stands in it."),
+            ("Footprints", "The monster sees fresh ones, but a sneaking survivor leaves none."),
+            ("Taking turns", "You swap roles every time you play this."),
+        },
+        Controls = monster < 0 ? new[] { Briefing.Look, Briefing.Move } : new[]
+        {
+            Briefing.Look, Briefing.Move,
+            new Briefing.Binding("Claw", "[Click]", "[Enter]", "[RT]") { Only = monster },
+            new Briefing.Binding("Pounce over traps", "[Space]", "[Right Shift]", "[A]") { Only = monster },
+            new Briefing.Binding("Set a trap", "Hold [Click]", "Hold [Enter]", "Hold [RT]") { Only = 1 - monster },
+            new Briefing.Binding("Sneak", "Hold [C]", "Hold [H]", "Hold [B]") { Only = 1 - monster },
+            new Briefing.Binding("Flashlight", "[R]", "[U]", "[X]") { Only = 1 - monster },
+            new Briefing.Binding("Jump", "[Space]", "[Right Shift]", "[A]") { Only = 1 - monster },
+        },
+    };
+
+    /// <summary>Who is who, and what they're after.</summary>
+    string Roles()
+    {
+        const string hunt = "kill the survivor before the sun comes up", last = "stay alive until the sun comes up";
+        if (monster < 0) return "One of you is the monster. The other must stay alive until the sun comes up.";
+        int me = GameManager.LocalPlayer;
+        if (me >= 0) return $"You are {UI.Colored(me == monster ? "the monster" : "the survivor", UI.Accent)}: {(me == monster ? hunt : last)}.";
+        return $"{UI.Colored(Make.PlayerName(monster), Make.PlayerColors[monster])} is the monster: {hunt}. "
+            + $"{UI.Colored(Make.PlayerName(1 - monster), Make.PlayerColors[1 - monster])} is the survivor: {last}.";
+    }
     public override bool UsesMouse => true;
     public override float TimeLimit => NightSeconds;
 
@@ -456,6 +488,12 @@ public class UntilSunrise : Scenario
         for (int i = 0; i < prey.Carried.Count; i++) d[18 + i] = (float)prey.Carried[i];
         d[HudNight] = Night; d[HudSlash] = hunter.Slash;
         return d;
+    }
+
+    /// <summary>The joiner's copy learns who the monster is in time for the briefing.</summary>
+    public override void Mirrored(float[] d)
+    {
+        if (d != null && d.Length >= HudSize && d[0] >= 0f) monster = (int)d[0];
     }
 
     public override void DrawHud(float[] d)

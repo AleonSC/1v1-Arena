@@ -2,7 +2,7 @@
 
 Local 2-player (shared keyboard) Unity game. Each round is a different mini-game ("scenario") in any
 perspective or theme. The round winner gets a point, then the game switches to a new scenario.
-First to 3 wins.
+First to 3 wins, or whatever score you pick.
 
 ## Run it
 1. Unity Hub → **Add project from disk** → select this folder (Unity 6 LTS).
@@ -18,7 +18,7 @@ You are Player 1 (either key set works); the bot is Player 2 (blue).
 2. Both players run the game (a build from **File → Build Profiles**, or the editor).
 3. **Host:** click **Online**, then **Host**. The lobby lists your Tailscale IP (`100.x.y.z`).
 4. **Friend:** click **Online**, type that IP (or the host's MagicDNS name) and click **Join**.
-5. The match starts as soon as they connect. Host = Player 1 (red), joiner = Player 2 (blue).
+5. The first game's info window opens as soon as they connect, and it starts once you're both ready. Host = Player 1 (red), joiner = Player 2 (blue).
    Online, each player can use **either** key set. Esc leaves.
 
 Notes
@@ -38,7 +38,8 @@ Notes
 | Player 2 | Arrow keys | Enter |
 
 Esc returns to the menu. **Settings** (on the menu): mouse speed, volume, glow on/off.
-Pick **All games** or a single one on the right of the menu to play only that (online, the host's pick counts).
+**Rotation and score:** on the right of the menu, click games to put them in the rotation or leave them out (**All Games** adds or clears the lot), and set **First to** anywhere from 1 to 10. Online, the host's choices count.
+**Between rounds** a window explains the next game and its controls. It waits until both players press Action or click their button; vs the bot, just you.
 The menu also works with W A S D / arrows + Space / Enter, or a gamepad (stick or d-pad + A).
 
 **Sumo Ring:** tap Action to dash; keep holding to dig in (much less knockback, but you barely move). Grab the rice ball to turn giant.
@@ -137,10 +138,11 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
    for the mouse (vs bot / online only, so offer keys as well), or `Controls.Drive(playerIndex)` for analog steering and pedals.
 4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs.
 5. Add the type to `ScenarioTypes` in `GameManager.cs`.
-6. HUD: return its numbers from `HudData()` and draw them in `DrawHud(data)` (so the online client sees it too).
-7. Bot: override `BotThink(player)` (or `BotFps(player)` for first-person) and return the buttons the bot holds this frame
+6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds.
+7. HUD: return its numbers from `HudData()` and draw them in `DrawHud(data)` (so the online client sees it too).
+8. Bot: override `BotThink(player)` (or `BotFps(player)` for first-person) and return the buttons the bot holds this frame
    (`Bot.Dir`, `Bot.Bit`, `Bot.Tap`; scale with `Bot.Skill`/`Bot.BySkill`). Without it the bot stands still.
-8. Menu tile: add a tagline and a small animated picture in `GameArt.cs`. Without it the tile shows a plain red-vs-blue picture.
+9. Picture, for the menu and the window between rounds: add a tagline and a small animated picture in `GameArt.cs`. Without it the tile shows a plain red-vs-blue picture.
 
 Online works automatically: the host mirrors every primitive mesh (lit, or unlit via `Make.Glow`), sprite
 (`Make.Square/Circle/Triangle`), sculpted model (`Model` or `ArtModel`), voxel world (`VoxelView`), camera, and directional/point/spot light under the scenario, plus fog/ambient and

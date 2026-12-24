@@ -9,8 +9,27 @@ using UnityEngine;
 public class ZombieSurvival : Scenario
 {
     public override string Title => "Zombie Survival";
-    public override string Instructions => "First person, split screen. Survive the endless horde — it only gets worse. Aim for the head, shoot the glowing barrels, grab medkits. No friendly fire. Last one standing wins.";
-    public override string ControlsHint => "P1: Mouse look, W A S D move, Space jump, Click shoot, R reload      P2: Gamepad — or Arrows move, I J K L look, R-Shift jump, Enter shoot, U reload";
+    public override Briefing Briefing => new Briefing
+    {
+        View = "First person",
+        Goal = "Outlive your rival. The last one standing wins.",
+        Rules = new[]
+        {
+            ("The horde", "It never ends. The longer you last, the more there are and the tougher they get."),
+            ("Head shots", "They do triple damage."),
+            ("Glowing barrels", "Shoot one to blow up every zombie near it."),
+            ("Medkits", $"Some zombies drop one. It heals {Medkit.Amount:0} health, but doesn't lie there for long."),
+            ("Ammo", $"You never run out, but you have to reload every {FpsPlayer.Magazine} shots."),
+            ("No friendly fire", "You can't hurt each other. Let the zombies do it."),
+        },
+        Controls = new[]
+        {
+            Briefing.Look, Briefing.Move,
+            new Briefing.Binding("Shoot", "[Click]", "[Enter]", "[RT]"),
+            new Briefing.Binding("Reload", "[R]", "[U]", "[X]"),
+            Briefing.Jump,
+        },
+    };
     public override bool UsesMouse => true;
     public override float TimeLimit => 100000f; // effectively unlimited; see Endless
     public override bool Endless => true;

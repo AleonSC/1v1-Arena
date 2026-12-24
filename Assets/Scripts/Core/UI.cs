@@ -19,7 +19,7 @@ public static class UI
     public static float W => Screen.width / Scale;
     public const float H = 1080f;
 
-    static Texture2D roundBig, roundSmall, circle, vignette, spatter, scope, glow, slant, triangle, fang, heart, gash, splat, cartridge, cartridgeTip, cartridgeShape;
+    static Texture2D roundBig, roundSmall, circle, vignette, spatter, scope, glow, slant, triangle, fang, tick, heart, gash, splat, cartridge, cartridgeTip, cartridgeShape;
     static GUIStyle panelBig, panelSmall, cornerStyle, fieldStyle;
     static readonly Dictionary<int, GUIStyle> textStyles = new Dictionary<int, GUIStyle>();
 
@@ -52,6 +52,16 @@ public static class UI
         slant = Mask(256, 512, (x, y) => (y - x) * 256f * 0.9f + 0.5f); // GUI y runs down, texture y up
         triangle = Mask(256, 256, (x, y) => (0.5f * (1f - y) - Mathf.Abs(x - 0.5f)) * 256f);
         fang = Mask(128, 128, (x, y) => (0.5f * y - Mathf.Abs(x - 0.5f)) * 128f);
+        tick = Mask(128, 128, (x, y) =>
+        {
+            float Line(Vector2 a, Vector2 b)
+            {
+                var p = new Vector2(x, y) - a;
+                return (p - (b - a) * Mathf.Clamp01(Vector2.Dot(p, b - a) / (b - a).sqrMagnitude)).magnitude;
+            }
+            var elbow = new Vector2(0.4f, 0.24f);
+            return (0.085f - Mathf.Min(Line(new Vector2(0.16f, 0.48f), elbow), Line(elbow, new Vector2(0.84f, 0.74f)))) * 128f;
+        });
         heart = Mask(128, 128, (x, y) =>
         {
             float px = (x - 0.5f) * 2.5f, py = (y - 0.46f) * 2.5f, k = px * px + py * py - 1f;
@@ -176,6 +186,8 @@ public static class UI
 
     /// <summary>The same, pointing down.</summary>
     public static void Fang(Rect r, Color c) => Tex(r, fang, c);
+    /// <summary>A check mark, `size` wide.</summary>
+    public static void Tick(Vector2 centre, float size, Color c) => Tex(new Rect(centre.x - size / 2f, centre.y - size / 2f, size, size), tick, c);
     /// <summary>A splash of something, cut off at the edges of `clip`.</summary>
     public static void Splat(Rect r, Rect clip, Color c)
     {
@@ -354,6 +366,11 @@ public static class UI
     }
 
     public static void Text(Rect r, string text, int size) => Text(r, text, size, Color.white);
+
+    /// <summary>How wide a single line of text comes out.</summary>
+    public static float Measure(string text, int size, bool bold) => Style(size, TextAnchor.UpperLeft, bold).CalcSize(new GUIContent(text)).x;
+    /// <summary>How tall text is once it's wrapped to `width`.</summary>
+    public static float TextHeight(string text, float width, int size, bool bold) => Style(size, TextAnchor.UpperLeft, bold).CalcHeight(new GUIContent(text), width);
 
     static GUIStyle Style(int size, TextAnchor align, bool bold)
     {
