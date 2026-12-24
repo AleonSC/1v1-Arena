@@ -8,6 +8,7 @@ namespace Fighting
         public const int L = 1, R = 2, U = 4, D = 8, Light = 16, Heavy = 32, Special = 64, Throw = 128, Dash = 256;
         public const int Rematch = 512; // online only: asks for another match
         public const int Weave = 1024; // hold, then down to duck or up to hop
+        public const int Rise = 2048, Sink = 4096; // in the air: up and down, see Controls.Flying
         public const int Buttons = Light | Heavy | Special | Throw;
     }
 

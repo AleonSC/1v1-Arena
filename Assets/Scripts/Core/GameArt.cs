@@ -45,6 +45,7 @@ public static class GameArt
         { typeof(Heist), new Entry { Tagline = "Rob the museum, or guard it", Scene = new Exhibit(Scenes.Museum), Draw = Robbery, Start = 0.6f } },
         { typeof(AirHockey), new Entry { Tagline = "The table fights back", Scene = new Exhibit(Scenes.Hockey), Draw = Pucks, Start = 0.32f } },
         { typeof(CastleSiege), new Entry { Tagline = "Build a fort, wreck theirs", Scene = new Exhibit(Scenes.Siege), Draw = Besiegers, Start = 0.55f } },
+        { typeof(Skysunder), new Entry { Tagline = "Five forms. One sky", Scene = new Exhibit(Scenes.Sunder), Draw = Rivals, Start = 1.1f } },
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -422,6 +423,44 @@ public static class GameArt
         {
             float life = Mathf.Repeat(t * (1.5f + Odd(i, 1f)) + Odd(i, 2f), 1f), way = Odd(i + 10 * (int)(t * 2f), 3f) * 2f * Mathf.PI, far = 62f * life;
             c.Dot(cross.x + far * Mathf.Cos(way), cross.y + far * Sin(way) * 0.7f + 46f * life * life, 1.9f * (1f - life), new Color(1f, 0.8f, 0.45f, 1f - life));
+        }
+    }
+
+    /// <summary>Fire and ice meet in the middle; now one gains, now the other.</summary>
+    static void Rivals(Canvas c, float t)
+    {
+        const float round = 5.2f;
+        float p = t % round, on = Ramp(0.35f, 0.5f, p) * (1f - Ramp(4.5f, 4.7f, p)), hit = p < 0.5f ? 0f : Mathf.Exp(-(p - 0.5f) * 5f), rise = 1f - Ramp(0f, 0.4f, p) + Ramp(4.7f, round, p);
+        float shake = on * (1f + 5f * hit);
+        c.Layer(0, new Shift(shake * Sin(t * 57f), shake * Sin(t * 71f), 1.04f));
+        var tarn = new Shift(2f * on + 5f * hit + 2f * Sin(t * 1.3f), 4f * Sin(t * 1.7f) + 5f);
+        var kiln = new Shift(-2f * on - 5f * hit + 2f * Sin(t * 1.1f + 1f), 4f * Sin(t * 1.5f + 2f) + 5f);
+        Color ice = new Color(0.25f, 0.8f, 1f), fire = new Color(1f, 0.42f, 0.1f);
+        float beat = 0.8f + 0.2f * Sin(t * 23f);
+        c.Glow(kiln.Of(-100f, -8f), 105f, UI.Alpha(fire, (0.28f + 0.2f * on) * beat)); // auras
+        c.Glow(tarn.Of(100f, -8f), 105f, UI.Alpha(ice, (0.26f + 0.2f * on) * beat));
+        c.Layer(1, tarn);
+        c.Layer(2, kiln);
+        Vector2 a = c.Mark(1, kiln), b = c.Mark(0, tarn), mid = Vector2.Lerp(a, b, 0.5f + on * 0.16f * Sin((p - 0.5f) * 2.4f));
+        float gather = Mathf.Clamp01(rise);
+        c.Glow(a, 16f + 14f * gather, UI.Alpha(fire, 0.8f)); c.Glow(b, 16f + 14f * gather, UI.Alpha(ice, 0.8f));
+        c.Spark(a, 9f + 9f * gather, new Color(1f, 0.9f, 0.7f, 0.9f)); c.Spark(b, 9f + 9f * gather, new Color(0.85f, 1f, 1f, 0.9f));
+        if (on > 0f)
+            for (int pass = 0; pass < 3; pass++)
+                for (int i = 0; i <= 16; i++)
+                {
+                    float u = i / 16f, wide = new[] { 30f, 15f, 8f }[pass] * (1f + 0.12f * Sin(t * 40f + i * 1.9f)) * on;
+                    c.Glow(Vector2.Lerp(a, mid, u), wide, pass == 2 ? new Color(1f, 0.95f, 0.8f, 0.8f) : UI.Alpha(fire, pass == 0 ? 0.3f : 0.65f));
+                    c.Glow(Vector2.Lerp(b, mid, u), wide, pass == 2 ? new Color(0.9f, 1f, 1f, 0.8f) : UI.Alpha(ice, pass == 0 ? 0.3f : 0.65f));
+                }
+        if (on <= 0f) return;
+        c.Glow(mid, (44f + 80f * hit) * on * beat, new Color(1f, 0.95f, 0.9f, 0.7f));
+        c.Spark(mid, (26f + 26f * hit) * on * beat, new Color(1f, 1f, 1f, 0.95f));
+        for (int i = 0; i < 16; i++)
+        {
+            float life = Mathf.Repeat(t * (1.4f + Odd(i, 1f)) + Odd(i, 2f), 1f), way = Odd(i + 16 * (int)(t * 2f), 3f) * 2f * Mathf.PI, far = 84f * life;
+            var tint = i % 2 == 0 ? fire : ice;
+            c.Dot(mid.x + far * Mathf.Cos(way), mid.y + far * Sin(way) * 0.8f, 2.2f * (1f - life), new Color(tint.r * 0.6f + 0.4f, tint.g * 0.6f + 0.4f, tint.b * 0.6f + 0.4f, 1f - life));
         }
     }
 
