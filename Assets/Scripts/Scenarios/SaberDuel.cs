@@ -25,7 +25,7 @@ public class SaberDuel : Scenario
             ("Low sweep", "Trips your rival, even behind a guard. Dodge it or parry it."),
             ("Parry", "Raise your guard just before a blow lands."),
             ("Dodge", "Hold a direction to choose where to. Best against heavies."),
-            ("Force push", "Goes through a guard and knocks a leap out of the air. The purple bar pays for it."),
+            ("The Force", "Hold it, then a direction: toward pushes, away pulls, up throws them in the air, down slams them. Costs half the purple bar."),
             ("Blades locked", "Hammer slash until your rival gives way."),
         },
         Controls = new[]
@@ -34,9 +34,9 @@ public class SaberDuel : Scenario
             new Briefing.Binding("Slash", "[F]", "[Comma]", "[X]"),
             new Briefing.Binding("Heavy", "[G]", "[Period]", "[Y]"),
             new Briefing.Binding("Low sweep", "[T]", "[Semicolon]", "[A]"),
-            new Briefing.Binding("Force push", "[H]", "[/]", "[B]"),
+            new Briefing.Binding("The Force", "Hold [H]", "Hold [/]", "Hold [RT]"),
             new Briefing.Binding("Guard", "Hold [Q]", "Hold [Right Ctrl]", "Hold [LT]"),
-            new Briefing.Binding("Dodge", "[Left Shift]", "[Right Shift]", "[RT]"),
+            new Briefing.Binding("Dodge", "[Left Shift]", "[Right Shift]", "[B]"),
         },
     };
     public override float TimeLimit => 90f;
@@ -72,7 +72,11 @@ public class SaberDuel : Scenario
         Show(1f);
     }
 
-    void OnDestroy() => view?.Destroy();
+    void OnDestroy()
+    {
+        view?.Destroy();
+        Controls.TriggerSpecial = false;
+    }
 
     public override void StartRound()
     {
@@ -92,6 +96,7 @@ public class SaberDuel : Scenario
     protected override void Update()
     {
         if (view == null) return;
+        Controls.TriggerSpecial = true; // every frame: the round before this one switches it off as it goes
         if (!joiner && open) for (int p = 0; p < 2; p++) input[p].Read(p);
         base.Update();
 
@@ -222,6 +227,16 @@ public class SaberDuel : Scenario
                 Rect Half(float width) => new Rect(p == 0 ? x + wide - from - width : x + from, 69f, width, 6f);
                 UI.Fill(Half(half), tired ? UI.Alpha(UI.Danger, 0.7f) : new Color(0f, 0f, 0f, 0.55f));
                 UI.Fill(Half(on), on >= half ? new Color(0.65f, 0.5f, 1f) : new Color(0.42f, 0.34f, 0.62f));
+            }
+            if (f.St == St.Reach) // which way does what
+            {
+                var hint = new Rect(x + wide / 2f - 170f, 118f, 340f, 44f);
+                UI.Text(hint, p == 0 ? "‹ Pull" : "‹ Push", 34, Color.white, TextAnchor.MiddleLeft, true, 2);
+                UI.Text(hint, p == 0 ? "Push ›" : "Pull ›", 34, Color.white, TextAnchor.MiddleRight, true, 2);
+                hint.y -= 32f;
+                UI.Text(hint, "Lift", 34, Color.white, TextAnchor.MiddleCenter, true, 2);
+                hint.y += 64f;
+                UI.Text(hint, "Slam", 34, Color.white, TextAnchor.MiddleCenter, true, 2);
             }
         }
         if (!open) return;

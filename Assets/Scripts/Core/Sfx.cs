@@ -14,7 +14,7 @@ public enum Sound : byte
     BowDraw, BowShot, ArrowHit, Cheer,
     Growl, Howl, Heart, Snap, Sizzle,
     Shade,
-    SaberOn, SaberOff, SaberSwing, SaberHeavy, SaberClash, SaberParry, SaberBurn, ForcePush, SaberGrind,
+    SaberOn, SaberOff, SaberSwing, SaberHeavy, SaberClash, SaberParry, SaberBurn, ForcePush, SaberGrind, ForcePull,
 }
 
 /// <summary>
@@ -159,6 +159,7 @@ public static class Sfx
         clips[(int)Sound.SaberParry] = Synth("SaberParry", 0.8f, 43, (t, n) => n.Low(0.95f) * Env(t, 34) * 0.7f + Crackle(t, n) * Env(t, 9) * 0.5f + (Sine(1480, t) + 0.6f * Sine(2217, t) + 0.35f * Sine(3520, t)) * Env(t, 6.5f) * 0.2f + Buzz(Sweep(190, 380, t, 0.8f), t) * Env(t, 9) * 0.45f);
         clips[(int)Sound.SaberBurn] = Synth("SaberBurn", 0.55f, 44, (t, n) => Sine(Sweep(140, 48, t, 0.55f), t) * Env(t, 15) * 0.8f + n.Low(0.75f) * (0.3f + 0.7f * Mathf.Abs(Mathf.Sin(t * 47f) * Mathf.Sin(t * 31f))) * Env(t, 7) * 0.75f + Buzz(Sweep(170, 80, t, 0.55f), t) * Env(t, 11) * 0.4f);
         clips[(int)Sound.ForcePush] = Synth("ForcePush", 0.9f, 45, (t, n) => Sine(Sweep(115, 30, t, 0.9f), t) * Mathf.Clamp01(t * 40f) * Env(t, 4.5f) + n.Low(Mathf.Lerp(0.3f, 0.02f, Mathf.Clamp01(t * 2f))) * Mathf.Clamp01(t * 30f) * Env(t, 5) * 0.9f);
+        clips[(int)Sound.ForcePull] = Synth("ForcePull", 0.6f, 46, (t, n) => { float swell = Mathf.Pow(Mathf.Clamp01(t / 0.17f), 1.6f) * Env(Mathf.Max(0f, t - 0.17f), 11f); return (Sine(Sweep(34, 120, Mathf.Min(t, 0.2f), 0.2f), t) + n.Low(Mathf.Lerp(0.03f, 0.35f, Mathf.Clamp01(t / 0.17f))) * 0.9f) * swell; });
         clips[(int)Sound.SaberGrind] = Synth("SaberGrind", 0.26f, 46, (t, n) => (Crackle(t, n) * 0.75f + Buzz(150f + 24f * Mathf.Sin(t * 60f) / 60f, t) * 0.4f) * Mathf.Sin(Mathf.PI * t / 0.26f));
     }
 

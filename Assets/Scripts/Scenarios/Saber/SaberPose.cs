@@ -245,6 +245,9 @@ namespace Saber
             (15, P(0.28f, 0.8f, 0.1f, 0.6f, 0.2f, -0.5f, 26f, 16f, 0.24f, 0f, stance: 0.55f)),
             (25, Ready[0]));
 
+        /// <summary>Left palm held out, blade out of the way: the Force is about to do something.</summary>
+        public static readonly Pose Reach = P(0.36f, 0.98f, -0.04f, 0.5f, 0.06f, -0.86f, 30f, 5f, 0.12f, 0f, stance: -0.5f, off: 1f, px: -0.1f, py: 1.34f, pz: 0.46f);
+
         /// <summary>A push with the Force: the left palm drawn back, then thrust out.</summary>
         public static readonly Track Push = new Track(
             (0, P(0.12f, 1.04f, 0.3f, 0.2f, 0.7f, 0.5f)),
@@ -252,6 +255,50 @@ namespace Saber
             (15, P(0.34f, 0.98f, -0.12f, 0.45f, 0f, -0.9f, 52f, 11f, 0.16f, 0.08f, stance: -0.7f, off: 1f, px: -0.06f, py: 1.36f, pz: 0.66f)),
             (25, P(0.34f, 0.98f, -0.1f, 0.45f, 0.02f, -0.9f, 50f, 12f, 0.17f, 0.09f, stance: -0.7f, off: 1f, px: -0.06f, py: 1.38f, pz: 0.66f)),
             (38, Ready[0]));
+
+        /// <summary>A pull: the arm all the way out to take hold, then torn back to the hip with the whole body behind it.</summary>
+        public static readonly Track Pull = new Track(
+            (0, Reach),
+            (8, P(0.34f, 0.98f, -0.12f, 0.45f, 0f, -0.9f, 54f, 13f, 0.15f, 0.08f, stance: -0.65f, off: 1f, px: -0.04f, py: 1.4f, pz: 0.68f)),
+            (13, P(0.34f, 0.98f, -0.12f, 0.45f, 0f, -0.9f, 50f, 11f, 0.16f, 0.07f, stance: -0.65f, off: 1f, px: -0.06f, py: 1.38f, pz: 0.64f)),
+            (19, P(0.4f, 1.04f, 0.1f, 0.72f, 0.12f, -0.6f, -36f, -10f, 0.2f, -0.12f, 4f, stance: -0.75f, off: 1f, px: -0.36f, py: 1.02f, pz: 0f)),
+            (27, P(0.38f, 1.02f, 0.12f, 0.66f, 0.2f, -0.5f, -30f, -6f, 0.18f, -0.09f, 3f, stance: -0.7f, off: 1f, px: -0.35f, py: 1.02f, pz: 0.03f)),
+            (38, Ready[0]));
+
+        /// <summary>Scooping them up: the hand dips, then goes up over the head.</summary>
+        public static readonly Track Lift = new Track(
+            (0, Reach),
+            (8, P(0.38f, 0.86f, -0.04f, 0.55f, 0f, -0.82f, 34f, 18f, 0.26f, 0.03f, stance: -0.55f, off: 1f, px: -0.12f, py: 0.86f, pz: 0.5f)),
+            (13, P(0.38f, 0.9f, -0.06f, 0.55f, 0f, -0.82f, 36f, 12f, 0.2f, 0.04f, stance: -0.55f, off: 1f, px: -0.1f, py: 1.12f, pz: 0.6f)),
+            (19, P(0.4f, 1.02f, -0.06f, 0.6f, 0.05f, -0.78f, 32f, -7f, 0.04f, 0f, -3f, stance: -0.5f, off: 1f, px: -0.14f, py: 1.92f, pz: 0.4f)),
+            (28, P(0.4f, 1.02f, -0.05f, 0.6f, 0.06f, -0.78f, 32f, -8f, 0.04f, 0f, -3f, stance: -0.5f, off: 1f, px: -0.14f, py: 1.94f, pz: 0.36f)),
+            (38, Ready[0]));
+
+        /// <summary>The hand goes up, and comes down with everything behind it.</summary>
+        public static readonly Track Slam = new Track(
+            (0, Reach),
+            (8, P(0.4f, 1.04f, -0.05f, 0.6f, 0.1f, -0.78f, 32f, -8f, 0.03f, -0.02f, -3f, stance: -0.45f, off: 1f, px: -0.14f, py: 1.92f, pz: 0.32f)),
+            (12, P(0.4f, 1.04f, -0.05f, 0.6f, 0.1f, -0.78f, 34f, -6f, 0.04f, 0f, -3f, stance: -0.5f, off: 1f, px: -0.13f, py: 1.88f, pz: 0.42f)),
+            (17, P(0.38f, 0.82f, -0.04f, 0.55f, 0.04f, -0.82f, 40f, 27f, 0.32f, 0.06f, stance: -0.75f, off: 1f, px: -0.1f, py: 0.72f, pz: 0.58f)),
+            (27, P(0.38f, 0.82f, -0.03f, 0.55f, 0.05f, -0.82f, 38f, 25f, 0.31f, 0.06f, stance: -0.75f, off: 1f, px: -0.1f, py: 0.74f, pz: 0.56f)),
+            (38, Ready[0]));
+
+        /// <summary>Thrown into the air: hauled up by the chest, limbs trailing, then over onto the back. How high is worked out from the rules.</summary>
+        public static readonly Track Lofted = new Track(
+            (0, P(0.1f, 1.1f, 0.3f, 0.2f, 0.7f, 0.6f)),
+            (8, P(0.4f, 0.92f, 0.12f, 0.6f, -0.55f, 0.4f, 8f, -14f, 0.02f, 0.06f, stance: 0.1f, off: 1f, px: -0.4f, py: 0.92f, pz: 0.1f, tuck: 0.05f, tip: -8f)),
+            (24, P(0.56f, 1.36f, 0.06f, 0.85f, 0.42f, 0.3f, 12f, -12f, 0.06f, 0.04f, 4f, stance: 0.45f, off: 1f, px: -0.56f, py: 1.42f, pz: 0.08f, tuck: 0.35f, tip: -32f)),
+            (42, P(0.56f, 1.42f, 0.12f, 0.8f, 0.5f, 0.3f, -4f, -4f, 0.1f, 0.03f, -3f, stance: -0.3f, off: 1f, px: -0.58f, py: 1.36f, pz: 0.14f, tuck: 0.3f, tip: -64f)),
+            (60, P(0.62f, 1.2f, 0f, 0.95f, 0.2f, 0.12f, 4f, 2f, 0.14f, 0.02f, stance: 0.2f, off: 1f, px: -0.6f, py: 1.32f, pz: 0f, tuck: 0.24f, lift: 0.14f, tip: -88f)));
+
+        /// <summary>Dragged along by the chest, arms and blade trailing, then stumbling to a stop.</summary>
+        public static readonly Track Pulled = new Track(
+            (0, P(0.1f, 1.1f, 0.3f, 0.2f, 0.7f, 0.6f)),
+            (5, P(0.36f, 1.14f, -0.1f, 0.72f, 0.24f, -0.6f, 8f, 20f, 0.1f, 0.1f, stance: -0.2f, off: 1f, px: -0.44f, py: 1.18f, pz: -0.2f, tuck: 0.2f, lift: 0.12f, tip: 15f)),
+            (13, P(0.4f, 1.1f, -0.14f, 0.76f, 0.16f, -0.6f, 6f, 24f, 0.14f, 0.1f, stance: -0.15f, off: 1f, px: -0.48f, py: 1.12f, pz: -0.24f, tuck: 0.26f, lift: 0.1f, tip: 17f)),
+            (21, P(0.36f, 0.84f, 0.16f, 0.75f, -0.05f, 0.5f, 6f, 34f, 0.32f, 0.04f, 4f, stance: 0.7f, off: 1f, px: -0.4f, py: 0.86f, pz: 0.2f)),
+            (30, P(0.26f, 0.9f, 0.26f, 0.5f, 0.35f, 0.7f, 2f, 22f, 0.22f, 0.02f, stance: 0.55f, off: 0.7f, px: -0.25f, py: 0.95f, pz: 0.26f)),
+            (40, Ready[0]));
 
         /// <summary>Thrown back.</summary>
         public static readonly Track Shoved = new Track(
