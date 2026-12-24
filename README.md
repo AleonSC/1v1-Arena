@@ -136,7 +136,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 8. Menu tile: add a tagline and a small animated picture in `GameArt.cs`. Without it the tile shows a plain red-vs-blue picture.
 
 Online works automatically: the host mirrors every primitive mesh (lit, or unlit via `Make.Glow`), sprite
-(`Make.Square/Circle/Triangle`), sculpted model (`Model`), voxel world (`VoxelView`), camera, and directional/point/spot light under the scenario, plus fog/ambient and
+(`Make.Square/Circle/Triangle`), sculpted model (`Model` or `ArtModel`), voxel world (`VoxelView`), camera, and directional/point/spot light under the scenario, plus fog/ambient and
 sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` and build it with `ModelBuilder`. For anything else custom, extend
 `Core/Net/Mirror.cs` to recognise it. Both online players need the same version of the game.
 
@@ -154,19 +154,21 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Core/Net/NetSession.cs` — host/join over TCP, remote input, snapshot send/receive
 - `Core/Net/Mirror.cs` — replicates the scenario's visuals to the joiner
 - `Core/Net/Link.cs` — framed TCP connection with background threads
-- `Core/PostFx.cs` + `Resources/ArenaPost.shader` — bloom, colour grade, vignette, film grain, colour fringes and light shafts on every camera
+- `Core/PostFx.cs` + `Resources/ArenaPost.shader` — bloom, colour grade, vignette, film grain, colour fringes and light shafts on every camera, plus soft shade in corners where a scenario asks for it
 - `Core/Looks.cs` — materials beyond plain lit and glowing (soft light, smoke, mist, beams, stone, hide), each with its shader in `Resources/`; the Mirror sends which one a thing has
 - `Core/Sculpt.cs` — builds meshes from tubes, spikes, blobs and plates, for shapes the primitives can't do
 - `Core/Fx.cs` — pooled particles, explosions, tracers, shockwaves, camera shake, hit-stop (built from primitives, so they replicate online)
 - `Core/Sfx.cs` — procedurally synthesized sound effects (no audio files)
 - `Core/ModelBuilder.cs` + `Core/Model.cs` — detailed models built from code (one shared mesh per shape, sent online as just its number)
 - `Resources/Grit.shader`, `Haze.shader`, `CitySky.shader` — their weathered surfaces, soft smoke/light/fire, and Zombie Survival's sky
+- `Core/Art/` + `Resources/Arena*.shader` — the look of both duels: `Sculptor.cs` builds meshes, `Skins.cs` paints their materials, `ArtModel.cs` shows one (sent online as a number),
+  `Backdrop.cs` sets sun, sky and haze, and `SniperArt.cs`, `ArcheryArt.cs`, `FigureArt.cs` and `EffectArt.cs` hold the models. They're only looks: colliders are in the scenarios (`Make.Solid`), so keep the two in step
 - `Core/Voxels.cs` — block grid (raycast, collision, who painted what) and its mesh
 - `Core/UI.cs` — rounded panels, outlined text, buttons and bars for the HUD/menus, plus keyboard/gamepad focus
 - `Scenarios/Zombies/` — Zombie Survival's street, zombies, survivors and effects (rules and players are in `ZombieSurvival.cs`)
 - `Scenarios/Board/` — shared by the board games: `BoardRules.cs` (rules, no Unity code), `BoardBot.cs` (bot), `SpeedBoard.cs` (board, input, HUD)
 - `Scenarios/Spray/` — Spray Rush: `SprayMap.cs` (random rooftops), `SprayRunner.cs` (parkour movement), `SprayPlayer.cs` (view, spray can), `SprayNav.cs` + `SprayBot.cs` (bot)
-- `Scenarios/Duel/` — shared by Sniper Showdown and Archery Duel: `WalkGraph.cs` (where bots can walk), `WalkingDecoy.cs` (the wandering decoys)
+- `Scenarios/Duel/` — shared by Sniper Showdown and Archery Duel: `WalkGraph.cs` (where bots can walk), `WalkingDecoy.cs` (the wandering decoys), `Figure.cs` (the jointed people)
 - `Scenarios/Racing/` — Apex Rush. `Sim/` is the race itself (no scene objects, 120 steps a second): `Car.cs` (tyres, contact), `Race.cs`
   (rules, collisions), `Driver.cs` (AI), `Track.cs`. `Procedural/` generates models, textures and sounds. `RaceView.cs` draws a `RaceState`,
   which comes from the simulation or, for the joiner, from the network. `Tests/` compiles once the Test Framework package is installed.

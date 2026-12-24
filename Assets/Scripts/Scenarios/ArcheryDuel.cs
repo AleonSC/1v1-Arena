@@ -17,7 +17,7 @@ public class ArcheryDuel : Scenario
 
     /// <summary>For the last stretch a marker floats over both players, so nobody can sit it out.</summary>
     const float RevealTime = 40f;
-    const float Gap = 36f; // between the two castle walls
+    public const float Gap = 36f; // between the two castle walls
 
     readonly ArcheryFort[] forts = new ArcheryFort[2];
     readonly Archer[] players = new Archer[2];
@@ -27,8 +27,9 @@ public class ArcheryDuel : Scenario
 
     public override void BuildWorld()
     {
-        Make.Atmosphere(new Color(0.6f, 0.66f, 0.76f), new Color(0.6f, 0.58f, 0.54f), new Color(0.6f, 0.6f, 0.62f), ArcheryArena.Haze, 0.0032f);
-        Make.Sun(transform, new Color(1f, 0.89f, 0.7f), 0.85f, new Vector3(42f, 10f, 0f)); // across the field, so it blinds neither side
+        // The light on everything sculpted comes from ArcheryArt.Mood. These are for loose sparks, and cast the shadows.
+        Make.Atmosphere(new Color(0.6f, 0.66f, 0.76f), new Color(0.6f, 0.58f, 0.54f), new Color(0.6f, 0.6f, 0.62f), ArcheryArena.Haze, 0.002f);
+        Make.Sun(transform, new Color(1f, 0.92f, 0.78f), 0.9f, ArcheryArt.SunAngles).shadowStrength = 1f;
         arena = new GameObject("Arena").AddComponent<ArcheryArena>();
         arena.transform.SetParent(transform, false);
         arena.Build(Gap / 2f);
@@ -59,27 +60,20 @@ public class ArcheryDuel : Scenario
         var cc = go.AddComponent<CharacterController>();
         cc.height = 2f; cc.radius = 0.4f;
 
-        // Body, pivoting at the feet so it can fall over. Everything above the legs drops when crouching.
-        var leather = new Color(0.36f, 0.24f, 0.15f);
+        // Body, pivoting at the feet so it can fall over. Its own player only sees its shadow.
         var body = Pivot(go.transform, new Vector3(0, -1, 0), "Body");
-        var legs = Pivot(body, Vector3.zero, "Legs");
-        Make.Prim(PrimitiveType.Capsule, legs, new Vector3(0, 0.55f, 0), new Vector3(0.5f, 0.55f, 0.5f), Make.Shade(leather, 0.8f), "Leg", false);
-        var upper = Pivot(body, Vector3.zero, "Upper");
-        Make.Look(Make.Prim(PrimitiveType.Capsule, upper, new Vector3(0, 1.2f, 0), new Vector3(0.78f, 0.5f, 0.6f), c, "Tunic", false), 0.1f);
-        Make.Prim(PrimitiveType.Cylinder, upper, new Vector3(0, 0.98f, 0), new Vector3(0.74f, 0.05f, 0.6f), leather, "Belt", false);
-        Make.Prim(PrimitiveType.Sphere, upper, new Vector3(0, 1.72f, 0f), Vector3.one * 0.42f, new Color(0.85f, 0.68f, 0.55f), "Head", false);
-        Make.Look(Make.Prim(PrimitiveType.Sphere, upper, new Vector3(0, 1.77f, -0.08f), new Vector3(0.52f, 0.5f, 0.48f), Make.Shade(c, 0.6f), "Hood", false), 0.05f);
-        var quiver = Pivot(upper, new Vector3(0.12f, 1.35f, -0.36f), "Quiver");
-        quiver.localRotation = Quaternion.Euler(0, 0, -22f);
-        Make.Prim(PrimitiveType.Cylinder, quiver, Vector3.zero, new Vector3(0.2f, 0.32f, 0.2f), leather, "Case", false);
-        for (int i = 0; i < 3; i++) Make.Prim(PrimitiveType.Cube, quiver, new Vector3((i - 1) * 0.06f, 0.4f, 0), new Vector3(0.03f, 0.18f, 0.05f), Color.Lerp(c, Color.white, 0.6f), "Fletching", false);
+        var figure = Figure.Build(body, Figure.Costume.Archer, p, owner: p);
+        figure.Twist = 58f;
 
         var cam = Make.Cam(go.transform, "Eyes", ArcheryArena.Haze);
         cam.transform.localPosition = new Vector3(0, 0.72f, 0);
         var view = cam.gameObject.AddComponent<PlayerView>();
         view.Player = p;
-        cam.GetComponent<PostFx>().Set(0.35f, 0.95f, 0.3f, 1.12f, 0.2f);
-        cam.nearClipPlane = 0.24f; // hides our own head, but not the wall we lean on
+        var fx = cam.GetComponent<PostFx>();
+        fx.Set(0.4f, 0.95f, 0.26f, 1.1f, 0.14f);
+        fx.Occlusion = 0.85f;
+        cam.nearClipPlane = 0.24f; // still shows the wall we lean on
+        cam.cullingMask = ~(1 << Make.PrivateLayer(1 - p));
 
         // Shown for the last stretch of the round.
         var marker = Pivot(go.transform, new Vector3(0, 1.75f, 0), "Marker");
@@ -88,9 +82,9 @@ public class ArcheryDuel : Scenario
 
         var bow = new GameObject("Bow").AddComponent<ArcheryBow>();
         bow.transform.SetParent(cam.transform, false);
-        bow.Build(c);
+        bow.Build(p, figure);
         players[p] = go.AddComponent<Archer>();
-        players[p].Init(this, fort, p, view, new Archer.Rig { Body = body, Legs = legs, Upper = upper, Bow = bow, Marker = marker.gameObject });
+        players[p].Init(this, fort, p, view, new Archer.Rig { Body = body, Figure = figure, Bow = bow, Marker = marker.gameObject });
     }
 
     public static Transform Pivot(Transform parent, Vector3 pos, string name)
@@ -445,7 +439,8 @@ public class Archer : MonoBehaviour
     /// <summary>The moving parts of the model.</summary>
     public class Rig
     {
-        public Transform Body, Legs, Upper;
+        public Transform Body;
+        public Figure Figure;
         public ArcheryBow Bow;
         public GameObject Marker;
     }
@@ -591,8 +586,7 @@ public class Archer : MonoBehaviour
         crouch = Mathf.MoveTowards(crouch, want ? 1f : 0f, dt / 0.16f);
         cc.height = Mathf.Lerp(StandHeight, CrouchHeight, crouch);
         cc.center = new Vector3(0, (cc.height - StandHeight) / 2f, 0); // feet stay put
-        rig.Upper.localPosition = Vector3.down * (StandHeight - CrouchHeight) * crouch;
-        rig.Legs.localScale = new Vector3(1f + crouch * 0.3f, 1f - crouch * 0.6f, 1f + crouch * 0.3f);
+        rig.Figure.Crouch = crouch;
     }
 
     void Move(FpsInput input, float dt)
@@ -686,40 +680,40 @@ public class ArcheryBow : MonoBehaviour
 {
     const float LimbPart = 0.34f, RestString = -0.17f, DrawLength = 0.4f;
 
-    readonly Transform[] limbs = new Transform[2], ends = new Transform[2], tips = new Transform[2], strings = new Transform[2];
+    readonly Transform[] limbs = new Transform[2], ends = new Transform[2], tips = new Transform[2], strings = new Transform[2], arms = new Transform[2];
     Transform arrow, pullHand;
     float twang;
 
     /// <summary>Where the arrowhead is, in the world.</summary>
     public Vector3 ArrowTip => arrow.TransformPoint(Vector3.forward * ArcheryArrow.Length);
 
-    public void Build(Color c)
+    public void Build(int player, Figure figure)
     {
-        var wood = new Color(0.5f, 0.3f, 0.14f);
-        var glove = new Color(0.3f, 0.2f, 0.13f);
-        GameObject Part(PrimitiveType type, Transform parent, Vector3 pos, Vector3 size, Color color, float gloss = 0.25f) =>
-            Make.NoShadow(Make.Look(Make.Prim(type, parent, pos, size, color, "Part", false), gloss));
+        ArtModel Part(Art art, Transform parent, int which, int layer) => ArtModel.Add(parent, art, which, layer: layer).NoShadow();
 
-        Part(PrimitiveType.Cube, transform, Vector3.zero, new Vector3(0.04f, 0.2f, 0.05f), Make.Shade(c, 0.6f), 0.1f);
+        Part(Art.BowGrip, transform, player, Make.HeldLayer);
         for (int i = 0; i < 2; i++)
         {
             float up = i == 0 ? 1f : -1f;
             limbs[i] = ArcheryDuel.Pivot(transform, new Vector3(0, up * 0.09f, 0), "Limb");
-            Part(PrimitiveType.Cube, limbs[i], new Vector3(0, up * LimbPart / 2f, 0), new Vector3(0.036f, LimbPart, 0.034f), wood);
             ends[i] = ArcheryDuel.Pivot(limbs[i], new Vector3(0, up * LimbPart, 0), "LimbEnd");
-            Part(PrimitiveType.Cube, ends[i], new Vector3(0, up * LimbPart / 2f, 0), new Vector3(0.026f, LimbPart, 0.024f), Make.Shade(wood, 1.15f));
-            Part(PrimitiveType.Cube, ends[i], new Vector3(0, up * LimbPart, 0), new Vector3(0.034f, 0.05f, 0.034f), c);
             tips[i] = ArcheryDuel.Pivot(ends[i], new Vector3(0, up * LimbPart, 0), "Tip");
-            strings[i] = Part(PrimitiveType.Cube, transform, Vector3.zero, Vector3.one, new Color(0.92f, 0.88f, 0.78f), 0f).transform;
+            var flip = Quaternion.Euler(0, 0, i * 180f); // they're sculpted pointing up
+            Part(Art.BowLimb, limbs[i], player, Make.HeldLayer).transform.localRotation = flip;
+            Part(Art.BowTip, ends[i], player, Make.HeldLayer).transform.localRotation = flip;
+            strings[i] = Part(Art.BowString, transform, 0, Make.HeldLayer).transform;
         }
-        // The hand on the grip, its sleeve, and the hand on the string.
-        Part(PrimitiveType.Sphere, transform, new Vector3(0, -0.03f, -0.01f), new Vector3(0.1f, 0.13f, 0.12f), glove, 0.1f);
-        Part(PrimitiveType.Cube, transform, new Vector3(-0.07f, -0.15f, -0.13f), new Vector3(0.075f, 0.075f, 0.3f), Make.Shade(c, 0.55f), 0.05f).transform.localRotation = Quaternion.Euler(-48f, 24f, 0);
+        // Our own hands, close up. The rival sees the figure's arms reach for the same places instead.
+        int mine = Make.PrivateLayer(player);
         pullHand = ArcheryDuel.Pivot(transform, Vector3.zero, "PullHand");
-        Part(PrimitiveType.Sphere, pullHand, new Vector3(0.02f, -0.01f, -0.02f), new Vector3(0.08f, 0.1f, 0.09f), glove, 0.1f);
-        arrow = ArcheryDuel.Pivot(transform, Vector3.zero, "Arrow");
-        ArcheryArrow.Dress(arrow, c);
-        foreach (var r in GetComponentsInChildren<Renderer>()) r.gameObject.layer = Make.HeldLayer;
+        Part(Art.BowHand, transform, player, mine);
+        Part(Art.BowHand, pullHand, player | 2, mine);
+        for (int i = 0; i < 2; i++) arms[i] = Part(Art.BowHand, i == 0 ? transform : pullHand, player | i * 2 | 4, mine).transform;
+        arms[0].localPosition = new Vector3(-0.053f, -0.072f, -0.052f);
+        arms[1].localPosition = new Vector3(0.063f, -0.031f, -0.108f);
+        figure.Grips[0] = ArcheryDuel.Pivot(transform, new Vector3(-0.03f, -0.03f, -0.05f), "LeftGrip");
+        figure.Grips[1] = ArcheryDuel.Pivot(pullHand, new Vector3(0.04f, -0.01f, -0.06f), "RightGrip");
+        arrow = Part(Art.Arrow, transform, player, Make.HeldLayer).transform;
     }
 
     /// <summary>The string snaps back and shivers.</summary>
@@ -738,6 +732,11 @@ public class ArcheryBow : MonoBehaviour
         transform.localScale = Vector3.one * Mathf.Lerp(0.8f, 0.5f, e);
         transform.localRotation = Quaternion.Euler(0, 0, Mathf.Lerp(-58f, -14f, e));
 
+        // Both arms come in from below, however the bow is tilted.
+        var upright = Quaternion.Inverse(transform.localRotation);
+        arms[0].localRotation = upright * Quaternion.LookRotation(Vector3.Lerp(new Vector3(0.16f, 0.36f, 0.5f), new Vector3(0.22f, 0.36f, 0.75f), e));
+        arms[1].localRotation = upright * Quaternion.LookRotation(new Vector3(-0.5f, 0.42f, 0.7f));
+
         for (int i = 0; i < 2; i++)
         {
             float bend = (9f + draw * 13f + shiver * 1.5f) * (i == 0 ? -1f : 1f);
@@ -752,12 +751,12 @@ public class ArcheryBow : MonoBehaviour
             var tip = transform.InverseTransformPoint(tips[i].position);
             strings[i].localPosition = (tip + nock) / 2f;
             strings[i].localRotation = Quaternion.LookRotation(nock - tip);
-            strings[i].localScale = new Vector3(0.007f, 0.007f, (nock - tip).magnitude);
+            strings[i].localScale = new Vector3(0.0065f, 0.0065f, (nock - tip).magnitude);
         }
         bool show = hasArrow && nocked > 0.35f;
         if (arrow.gameObject.activeSelf != show) arrow.gameObject.SetActive(show);
         arrow.localPosition = nock + new Vector3(0.03f, 0, 0) + new Vector3(0.1f, -0.3f, -0.1f) * reach;
-        pullHand.localPosition = nock + new Vector3(0.05f, -0.02f, -0.02f) + new Vector3(0.14f, -0.34f, -0.1f) * Mathf.Max(reach, 1f - Mathf.Clamp01(draw * 6f));
+        pullHand.localPosition = nock + new Vector3(0.14f, -0.34f, -0.1f) * Mathf.Max(reach, 1f - Mathf.Clamp01(draw * 6f));
     }
 }
 
@@ -768,22 +767,14 @@ public class ArcheryArrow : MonoBehaviour
     /// <summary>What stops an arrow or a glance: everything but the invisible walls.</summary>
     public const int Mask = Physics.DefaultRaycastLayers;
     const float TakeDelay = 0.5f;
+    /// <summary>What splinters rather than chips when it's hit.</summary>
+    static readonly string[] Wooden = { "Plank", "Tilt", "Rail", "Rack", "Tier", "Fence", "Post", "Back", "Barrel", "Crate", "Wagon", "Axles", "Hay" };
 
     ArcheryDuel scenario;
     Archer owner;
     Transform model;
     Vector3 velocity, start, offset;
     float force, flown, stuck = -1f;
-
-    /// <summary>The origin is at the nock; the head is Length further along +Z.</summary>
-    public static void Dress(Transform arrow, Color c)
-    {
-        void Part(Vector3 pos, Vector3 size, Color color, float roll = 0f, float gloss = 0.1f, float shine = 0f) =>
-            Make.NoShadow(Make.Look(Make.Prim(PrimitiveType.Cube, arrow, pos, size, color, "Part", false), gloss, shine)).transform.localRotation = Quaternion.Euler(0, 0, roll);
-        Part(new Vector3(0, 0, Length * 0.48f), new Vector3(0.014f, 0.014f, Length * 0.96f), new Color(0.8f, 0.66f, 0.44f));
-        Part(new Vector3(0, 0, Length - 0.03f), new Vector3(0.034f, 0.012f, 0.07f), new Color(0.6f, 0.62f, 0.66f), 0f, 0.6f, 0.7f);
-        for (int i = 0; i < 2; i++) Part(new Vector3(0, 0, 0.09f), new Vector3(0.07f, 0.006f, 0.13f), Color.Lerp(c, Color.white, 0.25f), 45f + i * 90f);
-    }
 
     /// <summary>`from` is where it really starts (the eye, so it goes where the crosshair points); `tip` where it's seen to leave the bow.</summary>
     public static void Loose(ArcheryDuel scenario, Archer owner, Vector3 from, Vector3 tip, Vector3 velocity, float force)
@@ -798,7 +789,7 @@ public class ArcheryArrow : MonoBehaviour
         arrow.transform.SetPositionAndRotation(from, Quaternion.LookRotation(velocity));
         arrow.offset = arrow.transform.InverseTransformPoint(tip);
         arrow.model = ArcheryDuel.Pivot(arrow.transform, arrow.offset, "Model");
-        Dress(ArcheryDuel.Pivot(arrow.model, Vector3.back * Length, "Shaft"), Make.PlayerColors[owner.Index]);
+        ArtModel.Add(arrow.model, Art.Arrow, owner.Index, Vector3.back * Length);
         arrow.model.localScale = Vector3.one * 1.3f; // a little big, to be seen across the field
         owner.InFlight++;
     }
@@ -809,8 +800,12 @@ public class ArcheryArrow : MonoBehaviour
     /// <summary>Catches the eye of whoever can pick it up.</summary>
     public void Glint()
     {
-        Make.Glow(PrimitiveType.Sphere, transform, Vector3.back * 0.4f, Vector3.one * 0.4f, new Color(1f, 0.85f, 0.35f, 0.22f), "Glint");
-        Make.Glow(PrimitiveType.Sphere, transform, Vector3.back * 0.4f, Vector3.one * 0.12f, new Color(1f, 0.9f, 0.5f, 0.9f), "Glint");
+        for (int i = 0; i < 2; i++)
+        {
+            var glow = ArtModel.Add(transform, Art.Glow, 0, Vector3.back * 0.5f);
+            glow.transform.localScale = Vector3.one * (i == 0 ? 1.5f : 0.4f);
+            glow.Tint = i == 0 ? new Color(1f, 0.72f, 0.2f, 0.55f) : new Color(1f, 0.9f, 0.6f, 1f);
+        }
     }
 
     void Update()
@@ -825,7 +820,7 @@ public class ArcheryArrow : MonoBehaviour
         if (flown > 6f) { owner.InFlight--; Destroy(gameObject); return; } // over the hills
         transform.SetPositionAndRotation(from + step, Quaternion.LookRotation(velocity));
         model.localPosition = offset * Mathf.Clamp01(1f - flown / 0.2f);
-        Fx.Tracer(scenario.transform, from, from + step, new Color(1f, 1f, 0.95f, 0.35f), 0.035f, 0.35f);
+        Fx.Tracer(scenario.transform, from, from + step, new Color(1f, 1f, 0.95f, 0.3f), 0.022f, 0.35f);
     }
 
     void Strike(RaycastHit hit)
@@ -853,7 +848,8 @@ public class ArcheryArrow : MonoBehaviour
             return;
         }
         if (squire != null) { squire.Shot(hit.point, dir); return; }
-        Fx.Burst(scenario.transform, hit.point, new Color(0.62f, 0.57f, 0.5f), 8, 3f, 0.09f, 0.6f, 10f, bias: hit.normal);
+        bool wood = System.Array.IndexOf(Wooden, hit.collider.name) >= 0, soft = hit.collider.name == "Hay" || hit.collider.name == "Grass" || hit.collider.name == "Sand";
+        ArtFx.Impact(scenario.transform, hit.point, hit.normal, soft || wood ? new Color(0.8f, 0.68f, 0.46f) : new Color(0.76f, 0.73f, 0.67f), wood, 0.6f);
         Sfx.Play(Sound.ArrowHit, 0.55f);
         scenario.Landed(this);
     }

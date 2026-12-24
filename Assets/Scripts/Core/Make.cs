@@ -59,6 +59,23 @@ public static class Make
         return go;
     }
 
+    /// <summary>Just the collider of a primitive, for things whose looks come from an ArtModel.</summary>
+    public static GameObject Solid(PrimitiveType type, Transform parent, Vector3 pos, Vector3 scale, string name)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = pos;
+        go.transform.localScale = scale;
+        if (type == PrimitiveType.Cube) go.AddComponent<BoxCollider>();
+        else if (type == PrimitiveType.Sphere) go.AddComponent<SphereCollider>().radius = 0.5f;
+        else // Unity gives its cylinder a capsule too
+        {
+            var c = go.AddComponent<CapsuleCollider>();
+            c.radius = 0.5f; c.height = 2f;
+        }
+        return go;
+    }
+
     /// <summary>A collider-less, shadowless, unlit (self-lit) primitive: lamps, eyes, muzzle flashes, translucent FX.</summary>
     public static GameObject Glow(PrimitiveType type, Transform parent, Vector3 pos, Vector3 scale, Color color, string name = null)
     {

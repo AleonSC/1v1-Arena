@@ -8,13 +8,14 @@ using UnityEngine;
 /// them as plain visuals and smooths their movement. Because of this, scenarios need NO
 /// networking code — anything built with Make.* (or Unity primitives) shows up on the client.
 ///
-/// Limits: meshes must be Unity primitives (Cube/Sphere/Capsule/Cylinder/Plane/Quad), NightModels, a Model or a VoxelView,
-/// materials must be one of Looks.Kind (a Model brings its own), and sprites must be Make.Square / Make.Circle / Make.Triangle. Add new kinds
-/// here if you bring in custom models or sprites. NightScenery is sent as its seed and grown again by the joiner.
+/// Limits: meshes must be Unity primitives (Cube/Sphere/Capsule/Cylinder/Plane/Quad), NightModels, a Model, an ArtModel or
+/// a VoxelView, materials must be one of Looks.Kind (a Model or an ArtModel brings its own), and sprites must be Make.Square /
+/// Make.Circle / Make.Triangle. Add new kinds here if you bring in custom models or sprites. NightScenery is sent as its
+/// seed and grown again by the joiner.
 /// </summary>
 public class Mirror
 {
-    enum Kind : byte { Cube, Sphere, Capsule, Cylinder, Plane, Quad, Model, Sprite = 10, Cam = 20, Sun = 21, Lamp = 22, Spot = 23, Voxels = 30, Scenery = 31, Sculpted = 32 }
+    enum Kind : byte { Cube, Sphere, Capsule, Cylinder, Plane, Quad, Model, Sprite = 10, Cam = 20, Sun = 21, Lamp = 22, Spot = 23, Voxels = 30, Scenery = 31, Sculpted = 32, Art = 33 }
 
     // ------------------------------------------------------------- host side
 
@@ -65,6 +66,7 @@ public class Mirror
     public static void Renew(GameObject go)
     {
         if (ids.Count == 0) return;
+        if (go.TryGetComponent<ArtModel>(out var art)) ids.Remove(art);
         if (go.TryGetComponent<MeshFilter>(out var mf)) ids.Remove(mf);
         if (go.TryGetComponent<SpriteRenderer>(out var sr)) ids.Remove(sr);
         if (go.TryGetComponent<Model>(out var model)) ids.Remove(model);
@@ -82,7 +84,13 @@ public class Mirror
         var scenery = c as NightScenery;
         var sculpted = c as Model;
         byte model = 0;
-        if (sculpted != null)
+        var art = c as ArtModel;
+        if (art != null)
+        {
+            if (!art.Renderer.enabled || art.gameObject.layer == Make.PrivateLayer(0)) return false;
+            kind = Kind.Art; color = art.Tint;
+        }
+        else if (sculpted != null)
         {
             if (!sculpted.Renderer.enabled || sculpted.gameObject.layer == Make.PrivateLayer(0)) return false;
             kind = Kind.Sculpted; color = sculpted.Tint;
@@ -181,7 +189,7 @@ public class Mirror
             if (fx != null)
             {
                 w.Write(fx.Bloom); w.Write(fx.Threshold); w.Write(fx.Vignette); w.Write(fx.Saturation); w.Write(fx.Contrast);
-                w.Write(fx.Rush); w.Write(fx.Grain); w.Write(fx.Fringe); w.Write(fx.Shafts);
+                w.Write(fx.Rush); w.Write(fx.Grain); w.Write(fx.Fringe); w.Write(fx.Shafts); w.Write(fx.Occlusion);
                 WriteV3(w, fx.ShaftsFrom);
                 WriteV3(w, new Vector3(fx.Dark.r, fx.Dark.g, fx.Dark.b)); // may go above 1, so not as colours
                 WriteV3(w, new Vector3(fx.Light.r, fx.Light.g, fx.Light.b));
@@ -190,6 +198,13 @@ public class Mirror
         else if (kind == Kind.Voxels) voxels.Write(w);
         else if (kind == Kind.Scenery) w.Write(scenery.Seed);
         else if (kind == Kind.Sculpted) sculpted.Write(w);
+        else if (kind == Kind.Art)
+        {
+            w.Write((byte)art.Art);
+            w.Write(art.Which);
+            w.Write(art.Live);
+            w.Write((byte)art.Shadows);
+        }
         else
         {
             var l = (Light)c;
@@ -223,6 +238,7 @@ public class Mirror
         public Light light;
         public VoxelView voxels;
         public Model sculpted;
+        public ArtModel art;
         public Color32 color;
         public byte model;
         public Looks.Kind look;
@@ -292,6 +308,7 @@ public class Mirror
                 if (e.sprite) e.sprite.color = color;
                 if (e.cam) e.cam.backgroundColor = color;
                 if (e.light) e.light.color = color;
+                if (e.art) e.art.Tint = color;
             }
 
             if (kind <= Kind.Model)
@@ -357,7 +374,7 @@ public class Mirror
                 if (hasFx)
                 {
                     e.fx.Set(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
-                    e.fx.Rush = r.ReadSingle(); e.fx.Grain = r.ReadSingle(); e.fx.Fringe = r.ReadSingle(); e.fx.Shafts = r.ReadSingle();
+                    e.fx.Rush = r.ReadSingle(); e.fx.Grain = r.ReadSingle(); e.fx.Fringe = r.ReadSingle(); e.fx.Shafts = r.ReadSingle(); e.fx.Occlusion = r.ReadSingle();
                     e.fx.ShaftsFrom = ReadV3(r);
                     Vector3 dark = ReadV3(r), light = ReadV3(r);
                     e.fx.Dark = new Color(dark.x, dark.y, dark.z);
@@ -374,6 +391,14 @@ public class Mirror
             {
                 int seed = r.ReadInt32();
                 if (!e.grown) { e.grown = true; e.go.AddComponent<NightScenery>().Grow(seed); }
+            }
+            else if (kind == Kind.Art)
+            {
+                var art = (Art)r.ReadByte();
+                int which = r.ReadInt32();
+                if (e.art.Art != art || e.art.Which != which || !e.art.Renderer) e.art.Become(art, which);
+                e.art.Live = r.ReadSingle();
+                e.art.Shadows = (UnityEngine.Rendering.ShadowCastingMode)r.ReadByte();
             }
             else
             {
@@ -442,6 +467,10 @@ public class Mirror
             case Kind.Voxels:
                 e.go = new GameObject("Voxels");
                 e.voxels = e.go.AddComponent<VoxelView>();
+                break;
+            case Kind.Art:
+                e.go = new GameObject("Art");
+                e.art = e.go.AddComponent<ArtModel>();
                 break;
             case Kind.Sculpted:
                 e.go = new GameObject("Model");

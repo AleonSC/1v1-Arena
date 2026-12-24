@@ -1,4 +1,4 @@
-// Bloom + light shafts + colour grade + vignette + film grain for the Built-in render pipeline. Lives in Resources so it is
+// Bloom + light shafts + colour grade + vignette + film grain (+ soft shade in corners, where asked for) for the Built-in render pipeline. Lives in Resources so it is
 // always included in builds. Driven by PostFx.cs, which switches itself off if this can't run.
 Shader "Hidden/Arena/Post"
 {
@@ -15,6 +15,11 @@ Shader "Hidden/Arena/Post"
     UNITY_DECLARE_DEPTH_TEXTURE(_CameraDepthTexture);
     float4 _Dark, _Light, _ShaftFrom; // _ShaftFrom: where the light is on screen, and how strong its rays are
     float _Grain, _Fringe, _ShaftStep;
+
+    sampler2D _OccludeTex;
+    float _Occlusion;
+    float4 _View; // xy: half the view's size one metre ahead; zw: size of a pixel
+    float4 _Step; // xy: direction to smooth in, one pixel long
 
     // Average of four bilinear taps, `r` texels out.
     half3 Box(float2 uv, float r)
@@ -39,6 +44,65 @@ Shader "Hidden/Arena/Post"
 
     // Drawn additively onto the next larger level; each wider step counts a little less.
     half4 fragUp(v2f_img i) : SV_Target { return half4(Box(i.uv, 0.5) * 0.75, 1.0); }
+
+    // Metres ahead of the camera.
+    float Ahead(float2 uv) { return 1.0 / (_ZBufferParams.z * SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, uv) + _ZBufferParams.w); }
+
+    // The middle of the depth pixel at a spot. The shading runs at half size, right where four of them meet.
+    float2 Snap(float2 uv) { return (floor(uv / _View.zw + 0.25) + 0.5) * _View.zw; }
+    float3 Spot(float2 uv, float z) { return float3((uv * 2.0 - 1.0) * _View.xy * z, z); }
+
+    // How open each spot is: looks round it for things that rise above its surface within about half a metre.
+    half4 fragOcclude(v2f_img i) : SV_Target
+    {
+        float2 uv = i.uv;
+        #if UNITY_UV_STARTS_AT_TOP
+        if (_MainTex_TexelSize.y < 0.0) uv.y = 1.0 - uv.y;
+        #endif
+        uv = Snap(uv);
+        float z = Ahead(uv);
+        if (z > 90.0) return half4(1.0, 1.0, 1.0, 1.0);
+        float3 p = Spot(uv, z);
+        float2 e = _View.zw;
+        float zl = Ahead(uv - float2(e.x, 0.0)), zr = Ahead(uv + float2(e.x, 0.0)), zd = Ahead(uv - float2(0.0, e.y)), zu = Ahead(uv + float2(0.0, e.y));
+        float3 across = abs(zr - z) < abs(z - zl) ? Spot(uv + float2(e.x, 0.0), zr) - p : p - Spot(uv - float2(e.x, 0.0), zl);
+        float3 up = abs(zu - z) < abs(z - zd) ? Spot(uv + float2(0.0, e.y), zu) - p : p - Spot(uv - float2(0.0, e.y), zd);
+        float3 n = normalize(cross(up, across)); // towards the camera
+        if (dot(n, p) > 0.0) n = -n;
+
+        float turn = frac(52.9829189 * frac(dot(floor(uv / e * 0.5), float2(0.06711056, 0.00583715)))) * 6.2831853;
+        float reach = min(0.6 / (z * _View.y * 2.0), 0.16);
+        float sum = 0.0;
+        for (int k = 0; k < 12; k++)
+        {
+            float a = turn + float(k) * 2.39996, r = (float(k) + 0.6) / 12.0;
+            float2 at = Snap(uv + float2(cos(a) * _View.y / _View.x, sin(a)) * r * reach);
+            float3 v = Spot(at, Ahead(at)) - p;
+            float far2 = dot(v, v);
+            sum += max(0.0, dot(v, n) - 0.012 - z * 0.0015) / (far2 + 0.02) * saturate(1.0 - far2 / 0.6);
+        }
+        float open = saturate(1.0 - sum * 0.095);
+        open = lerp(open * open, 1.0, saturate(z / 60.0 - 0.35));
+        return half4(open, open, open, 1.0);
+    }
+
+    // Blurs the grain away, but not across edges.
+    half4 fragSmooth(v2f_img i) : SV_Target
+    {
+        float z = Ahead(Snap(i.uv)), sum = tex2D(_MainTex, i.uv).r, all = 1.0;
+        for (int k = 1; k < 4; k++)
+        {
+            for (int s = -1; s < 2; s += 2)
+            {
+                float2 at = i.uv + _Step.xy * float(k * s);
+                float w = saturate(1.0 - abs(Ahead(Snap(at)) - z) / (0.02 + z * 0.025));
+                sum += tex2D(_MainTex, at).r * w;
+                all += w;
+            }
+        }
+        sum /= all;
+        return half4(sum, sum, sum, 1.0);
+    }
 
     // Light shafts: what's left of the bright sky once everything in front of it is cut out...
     half4 fragSky(v2f_img i) : SV_Target
@@ -89,6 +153,11 @@ Shader "Hidden/Arena/Post"
             c += tex2D(_MainTex, i.uv - pull * 3.0).rgb;
             c += tex2D(_MainTex, i.uv - pull * 4.0).rgb;
             c *= 0.2;
+        }
+        if (_Occlusion > 0.0)
+        {
+            half lit = dot(c, half3(0.299, 0.587, 0.114));
+            c *= lerp(1.0, tex2D(_OccludeTex, uvBloom).r, _Occlusion * (1.0 - 0.45 * saturate(lit * 1.3))); // less in full sun
         }
         half3 b = tex2D(_BloomTex, uvBloom).rgb * _Bloom;
         c += b * (1.0 - saturate(c) * 0.6); // softer on already-bright pixels, so colours don't wash out
@@ -143,6 +212,18 @@ Shader "Hidden/Arena/Post"
             #pragma vertex vert_img
             #pragma fragment fragShafts
             #pragma target 3.0
+            ENDCG }
+
+        Pass { CGPROGRAM
+            #pragma target 3.0
+            #pragma vertex vert_img
+            #pragma fragment fragOcclude
+            ENDCG }
+
+        Pass { CGPROGRAM
+            #pragma target 3.0
+            #pragma vertex vert_img
+            #pragma fragment fragSmooth
             ENDCG }
     }
     Fallback Off
