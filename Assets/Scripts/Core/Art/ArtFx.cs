@@ -46,6 +46,12 @@ public static class ArtFx
         Throw(b, velocity, 11f);
     }
 
+    /// <summary>A lump of stone or a length of wood, tumbling away.</summary>
+    public static void Scrap(Transform parent, Vector3 pos, Vector3 velocity, float size, float life, bool wood)
+    {
+        Throw(ArtBit.Get(Art.Chip, wood ? 1 : 0, parent, pos, size, 0f, life), velocity, 14f);
+    }
+
     static void Throw(ArtBit b, Vector3 velocity, float gravity)
     {
         b.Velocity = velocity;

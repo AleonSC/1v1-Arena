@@ -35,7 +35,7 @@ public static class ArcheryArt
     }
 
     /// <summary>A player's colour as cloth: out in the sun the bright one of the HUD would wash out.</summary>
-    static Color Dye(int player) => player == 0 ? new Color(0.78f, 0.17f, 0.14f) : new Color(0.13f, 0.36f, 0.74f);
+    public static Color Dye(int player) => player == 0 ? new Color(0.78f, 0.17f, 0.14f) : new Color(0.13f, 0.36f, 0.74f);
 
     public static Backdrop.Mood Mood()
     {
@@ -62,7 +62,7 @@ public static class ArcheryArt
 
     // ---------------------------------------------------------------- land
 
-    static float Noise(float x, float z, float size) => Mathf.PerlinNoise(x / size + 71.3f, z / size + 33.7f);
+    public static float Noise(float x, float z, float size) => Mathf.PerlinNoise(x / size + 71.3f, z / size + 33.7f);
 
     /// <summary>Height of the land: flat round the tournament ground, then hills, then mountains.</summary>
     static float Land(float x, float z)
@@ -74,7 +74,7 @@ public static class ArcheryArt
     }
 
     /// <summary>Sharp ridges, with smaller ones where it's already high.</summary>
-    static float Peaks(float x, float z)
+    public static float Peaks(float x, float z)
     {
         float sum = 0f, height = 78f, size = 120f, keep = 1f;
         for (int i = 0; i < 4; i++)
@@ -162,7 +162,7 @@ public static class ArcheryArt
         }
     }
 
-    static void Tree(Sculptor s, Vector3 foot, float h, int kind)
+    public static void Tree(Sculptor s, Vector3 foot, float h, int kind)
     {
         if (kind == 1) { Fir(s, foot, h * 1.25f, 46); return; }
         s.Push(foot, new Vector3(0, Rand(0f, 360f), 0));
@@ -185,7 +185,7 @@ public static class ArcheryArt
         s.Pop();
     }
 
-    static void Fir(Sculptor s, Vector3 foot, float h, int cards)
+    public static void Fir(Sculptor s, Vector3 foot, float h, int cards)
     {
         if (cards > 20) s.Use(Skin.Bark, new Color(0.42f, 0.34f, 0.27f), 0.3f).Rod(foot + Vector3.down * 0.2f, h * 0.026f, h * 0.9f, 8, 0.02f);
         var c = Make.Vary(new Color(0.2f, 0.34f, 0.2f), 0.12f);
@@ -226,7 +226,7 @@ public static class ArcheryArt
         }
     }
 
-    static void House(Sculptor s, Vector3 foot, float wide, float deep, float turn, bool church)
+    public static void House(Sculptor s, Vector3 foot, float wide, float deep, float turn, bool church, Color? roof = null)
     {
         s.Push(foot, new Vector3(0, turn, 0));
         float h = church ? 5.5f : Rand(2.8f, 3.8f), x = wide / 2f, z = deep / 2f, top = h + deep * 0.62f;
@@ -234,7 +234,7 @@ public static class ArcheryArt
         s.Push(Vector3.zero, new Vector3(0, -90f, 0));
         s.Cutout(-x, x, new Vector2(-z, h), new Vector2(z, h), new Vector2(0, top)); // gables
         s.Pop();
-        s.Use(Skin.RoofTiles, new Color(0.7f, 0.38f, 0.26f));
+        s.Use(Skin.RoofTiles, roof ?? new Color(0.7f, 0.38f, 0.26f));
         for (int k = -1; k <= 1; k += 2)
             s.Face(new Vector3(-x - 0.3f, h - 0.25f, k * (z + 0.35f)), new Vector3(x + 0.3f, h - 0.25f, k * (z + 0.35f)), new Vector3(x + 0.3f, top, 0), new Vector3(-x - 0.3f, top, 0), new Vector3(0, 1f, k));
         s.Use(Skin.Wood, DarkOak);
@@ -243,7 +243,7 @@ public static class ArcheryArt
         if (church)
         {
             s.Use(Skin.Stone, Stone).Box(x, x + 3f, -2f, 11f, -1.5f, 1.5f, 0f);
-            s.Use(Skin.RoofTiles, new Color(0.4f, 0.42f, 0.46f)).Lathe(4, 2.5f, 10.8f, 0.05f, 18.5f);
+            s.Use(Skin.RoofTiles, new Color(0.4f, 0.42f, 0.46f)).Push(new Vector3(x + 1.5f, 0, 0), new Vector3(0, 45f, 0)).Lathe(4, 2.5f, 10.8f, 0.05f, 18.5f).Pop();
         }
         s.Pop();
     }
@@ -428,7 +428,7 @@ public static class ArcheryArt
         s.Pop().Pop();
     }
 
-    static void Pavilion(Sculptor s, Vector3 foot, float r, Color c)
+    public static void Pavilion(Sculptor s, Vector3 foot, float r, Color c)
     {
         s.Push(foot, new Vector3(0, Mathf.Atan2(-foot.x, -foot.z) * Mathf.Rad2Deg, 0));
         const int panels = 14;
@@ -458,7 +458,7 @@ public static class ArcheryArt
     }
 
     /// <summary>A swallow-tailed flag streaming along X from its pole.</summary>
-    static void Flag(Sculptor s, Vector3 at, float length, float tall, Color c)
+    public static void Flag(Sculptor s, Vector3 at, float length, float tall, Color c)
     {
         float seed = Rand(0f, 6f);
         s.Use(Skin.Canvas, c, 0.45f).Sheet(16, 8, (u, v) =>
@@ -693,7 +693,7 @@ public static class ArcheryArt
     }
 
     /// <summary>Cloth with the player's sign, hanging from a pole on a wall that faces +Z. sign -1: none.</summary>
-    static void Banner(Sculptor s, float x, float top, float z, float width, float length, Color c, int sign)
+    public static void Banner(Sculptor s, float x, float top, float z, float width, float length, Color c, int sign)
     {
         float seed = Rand(0f, 6f), fold = 0.035f;
         Vector3 At(float u, float v)
@@ -715,7 +715,7 @@ public static class ArcheryArt
     }
 
     /// <summary>A burning torch in an iron bracket on a wall facing -Z (or +Z if `out_`).</summary>
-    static void Torch(Sculptor s, float x, float y, float wall, float toward)
+    public static void Torch(Sculptor s, float x, float y, float wall, float toward)
     {
         s.Use(Skin.Metal, Iron, 0.5f).Box(x - 0.05f, x + 0.05f, y - 0.42f, y - 0.12f, wall, wall + toward * 0.03f, 0.008f);
         s.Bar(new Vector3(x, y - 0.3f, wall), new Vector3(x, y - 0.3f, wall + toward * 0.15f), 0.014f, 6);
@@ -1008,7 +1008,7 @@ public static class ArcheryArt
         }
     }
 
-    static void Barrel(Sculptor s, Vector3 foot, int kind)
+    public static void Barrel(Sculptor s, Vector3 foot, int kind)
     {
         s.Push(foot, new Vector3(0, kind * 70f, 0));
         s.Use(Skin.Wood, Make.Vary(new Color(0.55f, 0.38f, 0.24f), 0.08f));
@@ -1056,7 +1056,7 @@ public static class ArcheryArt
         s.Use(Skin.Wood, Oak).Bar(new Vector3(0.5f, 2.35f, -1f), new Vector3(1.35f, 3.35f, -0.92f), 0.018f, 8); // a pitchfork
     }
 
-    static void Wheel(Sculptor s, Vector3 at, float side)
+    public static void Wheel(Sculptor s, Vector3 at, float side)
     {
         s.Push(at, new Vector3(side * 90f, 0, 0));
         s.Use(Skin.Wood, Make.Shade(Oak, 0.8f)).Lathe(24, 0.4f, -0.035f, 0.485f, -0.035f, 0.485f, 0.035f, 0.4f, 0.035f, 0.4f, -0.035f);

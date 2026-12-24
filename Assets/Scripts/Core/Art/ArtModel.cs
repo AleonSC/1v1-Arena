@@ -12,6 +12,8 @@ public enum Art : byte
     SniperWorld, Tower, TowerFloor, LiftCar, LiftDoor, LiftLamp, Fan, Mannequin, Pane, Shade, Rifle, RifleBolt, RifleHands, Glint,
     // Archery Duel.
     ArcheryWorld, Castle, Grille, BowGrip, BowLimb, BowTip, BowString, BowHand, Arrow,
+    // Castle Siege.
+    SiegeWorld, SiegeWall, SiegeRoom, SiegePart, SiegeMan, SiegeShot,
     // Effects.
     Smoke, Flash, Glow, Shard, Chip, Hole,
 }
@@ -77,8 +79,11 @@ public class ArtModel : MonoBehaviour
         Renderer.sharedMaterials = cast.Materials;
         if (tint != Color.white) Tint = tint; // set before there was anything to colour
         if (art >= Art.Smoke && art <= Art.Glow || art == Art.Pane || art == Art.Glint) Shadows = ShadowCastingMode.Off;
-        if (art == Art.SniperWorld || art == Art.ArcheryWorld) gameObject.AddComponent<Backdrop>().Source = this;
+        if (art == Art.SniperWorld || art == Art.ArcheryWorld || art == Art.SiegeWorld) gameObject.AddComponent<Backdrop>().Source = this;
     }
+
+    /// <summary>Sculpts it in advance, so it doesn't cost a moment when it is first needed.</summary>
+    public static void Prepare(Art art, int which) => Find(art, which);
 
     static Cast Find(Art art, int which)
     {
@@ -100,6 +105,7 @@ public class ArtModel : MonoBehaviour
     {
         if (art == Art.Limb) FigureArt.Sculpt(which, s);
         else if (art >= Art.Smoke) EffectArt.Sculpt(art, which, s);
+        else if (art >= Art.SiegeWorld) SiegeArt.Sculpt(art, which, s);
         else if (art >= Art.ArcheryWorld) ArcheryArt.Sculpt(art, which, s);
         else SniperArt.Sculpt(art, which, s);
     }
