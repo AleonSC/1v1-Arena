@@ -731,6 +731,30 @@ namespace Racing.Tests
             Assert.Less(mine, theirs * 0.5f, "whoever does the ramming should come off better");
         }
 
+        [Test]
+        public void RunningIntoTheBackOfACarDoesNotSpinYou([Values(-1.6f, -0.8f, 0.8f, 1.6f)] float offset, [Values(10f, 25f, 40f)] float closing)
+        {
+            var race = new Race(new Track());
+            Car player = race.Cars[0], rival = race.Cars[1];
+            for (int i = 0; i < Race.CarCount; i++) race.Cars[i].pose.progress = 2000 + i * 300;
+            player.pose.progress = 330;
+            player.pose.x = 0;
+            player.along = 60 + closing;
+            rival.pose.progress = 336;
+            rival.pose.x = offset;
+            rival.along = 60;
+            float bump = 0, mine = 0;
+            var inputs = new[] { new CarInput { throttle = 1 }, new CarInput { throttle = 1 } };
+            for (int i = 0; i < 240; i++)
+            {
+                race.Step(inputs);
+                bump = Math.Max(bump, player.bump);
+                mine = Math.Max(mine, Math.Abs(player.SlideAngle) * Degrees);
+            }
+            Assert.Greater(bump, closing * 0.5f, "they should have touched");
+            Assert.Less(mine, 20f);
+        }
+
         /// <summary>Widest slide, in degrees, in the three seconds after a sideways knock (m/s) at 90 m/s.</summary>
         static float WidestAfterTap(float size, float at = -Car.HalfLength)
         {
