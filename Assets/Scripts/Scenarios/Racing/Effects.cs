@@ -252,7 +252,7 @@ namespace Racing
             if (car.stall > 0 && Random.value < dt * 34f)
                 cloud.Emit(Particle.Spark, now, view.Middle + view.Root.TransformDirection(new Vector3(R(-0.9f, 0.9f), R(-0.1f, 0.4f), R(-2, 2))), view.Velocity * 0.95f + Anywhere * 6f, 0.014f, R(0.1f, 0.3f), new Color(0.3f, 0.6f, 1.6f), 4f, 1f);
 
-            if (car.airborne) return;
+            if (car.airborne || car.phase > 0) return;
             float heat = Mathf.Clamp01(car.Speed / 30f), rear = Mathf.Max(car.rearSlide, car.drifting ? 0.4f : 0f);
             float front = car.frontSlide > 0.25f ? car.frontSlide : 0f;
             if (rear < 0.25f) rear = 0;
@@ -322,6 +322,20 @@ namespace Racing
                     for (int i = 0; i < 46; i++) cloud.Emit(Particle.Spark, now, at, velocity * 0.9f + Anywhere * R(8f, 24f), 0.018f, R(0.3f, 0.7f), new Color(0.3f, 0.9f, 1.4f), 6f, 1f);
                     cloud.Emit(Particle.Flash, now, at, velocity, 4.5f, 0.28f, new Color(0.3f, 0.9f, 1f));
                     Light(at, new Color(1f, 4f, 5f), 20f, 0.35f);
+                    break;
+                case Happening.PhaseOut:
+                case Happening.PhaseIn:
+                    // Scraps of a broken picture, thrown out as it goes and left behind as it comes back.
+                    bool leaving = e.what == Happening.PhaseOut;
+                    for (int i = 0; i < 60; i++)
+                    {
+                        Color c = i % 2 == 0 ? Look.Cyan : Look.Pink;
+                        Vector3 way = Anywhere, from = at + forward * R(-2.2f, 2.2f) + new Vector3(way.x, way.y * 0.4f, way.z);
+                        if (i < 36) cloud.Emit(Particle.Ember, now, from, velocity * (leaving ? 0.8f : 0.97f) + way * R(2f, 9f), R(0.08f, 0.2f), R(0.2f, 0.55f), c, 0, 2f);
+                        else cloud.Emit(Particle.Spark, now, from, velocity * 0.95f + way * R(6f, 18f), 0.02f, R(0.15f, 0.4f), new Color(c.r * 0.9f, c.g, 1.8f), 0, 2f);
+                    }
+                    cloud.Emit(Particle.Flash, now, at, velocity, 3.6f, 0.2f, leaving ? Look.Pink : Look.Cyan);
+                    Light(at, leaving ? new Color(3f, 0.6f, 2f) : new Color(0.6f, 2.4f, 3f), 14f, 0.25f);
                     break;
             }
         }

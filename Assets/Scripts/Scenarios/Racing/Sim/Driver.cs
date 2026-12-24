@@ -90,6 +90,7 @@ namespace Racing.Sim
                 brake = v > safe * 1.12f ? 0.6f : 0f,
                 boost = boosting,
                 use = player && UseItem(race, me, sharpest, dt),
+                phase = player && me.threat > 0.9f && me.shield <= 0 && me.recharge <= 0 && Reacts(dt),
             };
         }
 
@@ -133,9 +134,11 @@ namespace Racing.Sim
                 case Item.Mine: now = gap < -8f && gap > -90f; break;
                 default: now = me.threat > 0.7f || Mathf.Abs(gap) < 30f; break;
             }
-            // Easier bots react less often.
-            return now && random.NextDouble() < dt * (Skill > 0.98f ? 4f : 1.2f) || patience < 0;
+            return now && Reacts(dt) || patience < 0;
         }
+
+        /// <summary>Easier bots react less often.</summary>
+        bool Reacts(float dt) => random.NextDouble() < dt * (Skill > 0.98f ? 4f : 1.2f);
 
         CarInput Recover(float half, Car me, float dt)
         {

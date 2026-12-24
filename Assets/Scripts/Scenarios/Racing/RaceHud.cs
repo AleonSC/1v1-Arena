@@ -4,16 +4,18 @@ using UnityEngine;
 
 namespace Racing
 {
-    /// <summary>One player's instruments: place, laps, times, rival, speed, boost, power-up, map, warnings and messages.</summary>
+    /// <summary>One player's instruments: place, laps, times, rival, speed, boost, power-up, phase glitch, map, warnings and messages.</summary>
     public sealed class RaceHud
     {
-        const float MapSize = 220, SlotSize = 128, PopTime = 0.35f, HitTime = 0.5f;
+        const float MapSize = 220, SlotSize = 128, PhaseSize = 84, PopTime = 0.35f, HitTime = 0.5f;
         static readonly string[] Suffix = { "TH", "ST", "ND", "RD" };
         static readonly Color[] ItemColors =
         {
             Color.white, new Color(1f, 0.55f, 0.15f), new Color(0.25f, 0.9f, 1f), new Color(1f, 0.35f, 0.28f), new Color(1f, 0.25f, 0.55f), new Color(0.62f, 0.55f, 1f),
         };
+        static readonly Color PhaseColor = new Color(0.72f, 0.42f, 1f);
         static Texture2D[] icons; // kept between rounds
+        static Texture2D phaseIcon;
 
         readonly Track track;
         readonly Texture2D map;
@@ -34,6 +36,7 @@ namespace Racing
             this.track = track;
             map = Look.Tex(Pixels.Map(track, 360, out mapOrigin, out mapScale), 360);
             if (icons != null && icons[0] != null) return;
+            phaseIcon = Look.Tex(Pixels.PhaseIcon(128), 128);
             icons = new Texture2D[(int)Item.Count];
             for (int i = 0; i < icons.Length; i++) icons[i] = Look.Tex(Pixels.Icon((Item)i, 128), 128);
         }
@@ -86,6 +89,7 @@ namespace Racing
             Standing(state, player, view, record);
             Gauge(car, view);
             Slot(me, player, panel, view);
+            PhaseSlot(me, car, player, view);
             Map(state, player, view);
             Warning(me, panel, view);
 
@@ -187,6 +191,25 @@ namespace Racing
             string key = Controls.SoloMachine ? "E" : player == 0 ? "E" : "R CTRL";
             UI.Text(new Rect(c.x - 150, c.y - size * 0.5f - 40, 300, 32), $"{Name(me.Held)}", 24, tint, TextAnchor.MiddleCenter, true, 2);
             UI.Text(new Rect(c.x - 150, c.y + size * 0.5f + 4, 300, 30), key, 20, UI.Alpha(Color.white, 0.8f), TextAnchor.MiddleCenter, true, 1);
+        }
+
+        /// <summary>The phase glitch, left of the item: running out while it is on, then filling up until it can be used again.</summary>
+        static void PhaseSlot(in PlayerState me, in CarState car, int player, Rect view)
+        {
+            const float size = PhaseSize;
+            bool on = car.phase > 0, ready = me.recharge <= 0;
+            float full = on ? Mathf.Clamp01(car.phase / Items.PhaseTime) : 1 - Mathf.Clamp01(me.recharge / Items.PhaseWait);
+            var box = new Rect(view.center.x - SlotSize * 0.5f - 28 - size, UI.H - 48 - size, size, size);
+            Color tint = on ? Color.Lerp(Look.Cyan, Look.Pink, UI.Pulse(14f)) : PhaseColor;
+            if (on || ready) UI.Glow(box.center, size * (1.0f + 0.08f * UI.Pulse(5f)), UI.Alpha(tint, on ? 0.7f : 0.4f));
+            UI.Panel(new Rect(box.x - 3, box.y - 3, size + 6, size + 6), UI.Alpha(tint, on || ready ? 0.95f : 0.3f));
+            UI.Panel(box, new Color(0.03f, 0.04f, 0.07f, 0.9f));
+            if (full > 0 && !ready) UI.Panel(new Rect(box.x, box.y + size * (1 - full), size, size * full), UI.Alpha(tint, on ? 0.55f : 0.28f));
+            float icon = size * 0.8f;
+            UI.Image(new Rect(box.center.x - icon * 0.5f, box.center.y - icon * 0.5f, icon, icon), phaseIcon, on || ready ? Color.Lerp(tint, Color.white, 0.35f) : new Color(1, 1, 1, 0.35f));
+            UI.Text(new Rect(box.center.x - 80, box.y - 34, 160, 28), "PHASE", 18, UI.Alpha(on || ready ? tint : Color.white, on || ready ? 1 : 0.5f), TextAnchor.MiddleCenter, true, 1);
+            string key = Controls.SoloMachine || player == 0 ? "F" : "PERIOD";
+            UI.Text(new Rect(box.center.x - 80, box.yMax + 4, 160, 30), key, 20, UI.Alpha(Color.white, ready ? 0.8f : 0.4f), TextAnchor.MiddleCenter, true, 1);
         }
 
         static string Name(Item item) => item == Item.Seeker ? "ROCKET" : item.ToString().ToUpperInvariant();

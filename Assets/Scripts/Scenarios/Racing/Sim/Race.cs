@@ -80,7 +80,7 @@ namespace Racing.Sim
             foreach (var other in Cars)
             {
                 float gap = Track.Gap(me.pose.progress, other.pose.progress);
-                if (gap < 4f || gap > 40f || other.pose.lane != me.pose.lane) continue;
+                if (gap < 4f || gap > 40f || other.pose.lane != me.pose.lane || other.Phased) continue;
                 float dx = Mathf.Abs(other.pose.x - me.pose.x);
                 best = Mathf.Max(best, Mathf.Clamp01((3.2f - dx) / 1.5f) * (1 - gap / 50f));
             }
@@ -130,6 +130,14 @@ namespace Racing.Sim
                 float sign = gap >= 0 ? 1 : -1;
                 ns = s * sign;
                 nx = x * sign;
+            }
+
+            // A phased car goes straight through, but can't come back while it is inside another.
+            if (a.Phased || b.Phased)
+            {
+                Car ghost = a.Phased ? a : b;
+                ghost.phase = Mathf.Max(ghost.phase, 2 * Dt);
+                return false;
             }
 
             // Contact point: the average of the corners that are inside the other car.

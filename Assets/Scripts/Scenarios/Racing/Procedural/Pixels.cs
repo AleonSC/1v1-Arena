@@ -93,13 +93,28 @@ namespace Racing.Procedural
         }
 
         /// <summary>A picture for each power-up, drawn from distances: positive inside, in pixels of a 1 x 1 square.</summary>
-        public static Color32[] Icon(Sim.Item item, int size)
+        public static Color32[] Icon(Sim.Item item, int size) => Picture(size, p => Shape(item, p));
+
+        /// <summary>For the phase glitch: a ball cut into slices that have slipped.</summary>
+        public static Color32[] PhaseIcon(int size)
+        {
+            float[] slip = { 0.02f, -0.20f, 0.24f, -0.10f, 0.16f, 0 };
+            return Picture(size, p =>
+            {
+                float row = (p.y + 0.8f) / 0.3f;
+                if (row < 0 || row >= slip.Length) return -1;
+                float slice = 0.115f - Mathf.Abs(row - Mathf.Floor(row) - 0.5f) * 0.3f;
+                return Mathf.Min(slice, 0.70f - new Vector2(p.x - slip[(int)row], p.y).magnitude);
+            });
+        }
+
+        static Color32[] Picture(int size, System.Func<Vector2, float> shape)
         {
             var px = new Color32[size * size];
             for (int y = 0; y < size; y++)
                 for (int x = 0; x < size; x++)
                 {
-                    float d = Shape(item, new Vector2((x + 0.5f) / size * 2 - 1, (y + 0.5f) / size * 2 - 1));
+                    float d = shape(new Vector2((x + 0.5f) / size * 2 - 1, (y + 0.5f) / size * 2 - 1));
                     px[y * size + x] = new Color32(255, 255, 255, B(d * size * 0.5f + 0.5f));
                 }
             return px;

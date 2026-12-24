@@ -192,6 +192,105 @@ namespace Racing.Tests
             Assert.AreEqual(0, race.Cars[2].stall, "far away");
         }
 
+        [Test]
+        public void PhasingOutDodgesRocketsMinesAndPulses()
+        {
+            foreach (bool phased in new[] { false, true })
+            {
+                var rocket = Duel(-60);
+                rocket.Cars[0].item = Item.Seeker;
+                rocket.Cars[0].along = rocket.Cars[1].along = 85;
+                Use(rocket, phased);
+                Assert.AreEqual(phased, rocket.Cars[1].Phased);
+                bool wasPhased = phased;
+                for (int i = 0; i < 360; i++)
+                {
+                    Drive(rocket);
+                    if (rocket.Items.Seekers[0].live) wasPhased = rocket.Cars[1].Phased;
+                }
+                Assert.AreEqual(phased, wasPhased, "the rocket should get there before the phase is over");
+                Assert.IsFalse(rocket.Items.Seekers[0].live);
+
+                var mine = Duel(30);
+                mine.Cars[0].item = Item.Mine;
+                mine.Cars[0].along = mine.Cars[1].along = 80;
+                Use(mine, phased);
+                for (int i = 0; i < 90; i++) Drive(mine);
+                Assert.AreEqual(phased, mine.Items.Mines[0].live, "still there for the next one");
+
+                var pulse = Duel(20);
+                pulse.Cars[0].item = Item.Pulse;
+                Use(pulse, phased);
+
+                foreach (var race in new[] { rocket, mine, pulse }) Assert.AreEqual(phased ? 0 : 1, race.Cars[1].hits);
+            }
+        }
+
+        [Test]
+        public void APhasedCarDrivesThroughOthersAndComesBackOnlyOnceClear()
+        {
+            var race = Duel(12);
+            Car front = race.Cars[0], back = race.Cars[1];
+            front.along = 60;
+            back.along = 66; // two seconds to reach it, so the phase would run out inside
+            for (int i = 0; i < 120; i++) race.Step(new[] { new CarInput { throttle = 0.6f }, new CarInput { throttle = 0.6f, phase = i == 60 } });
+            float longest = 0;
+            for (int i = 0; i < 600 && back.pose.progress - front.pose.progress < 8; i++)
+            {
+                front.along = 60;
+                back.along = 63;
+                race.Step(new[] { new CarInput { throttle = 0.6f }, new CarInput { throttle = 0.6f } });
+                Assert.AreEqual(0, front.bump, "nothing should have touched");
+                if (back.Phased) longest += Race.Dt;
+            }
+            Assert.Greater(back.pose.progress - front.pose.progress, 7.9f, "all the way through");
+            Assert.Greater(longest, Items.PhaseTime, "it should have waited until it was clear");
+            Assert.IsFalse(back.Phased);
+        }
+
+        [Test]
+        public void PhasingTakesAPressAndTimeToRecharge()
+        {
+            var race = Duel(0);
+            Car car = race.Cars[0];
+            var held = new[] { new CarInput { throttle = 1, phase = true }, default };
+            var free = new[] { new CarInput { throttle = 1 }, default };
+            int starts = 0, ticks = 0;
+            void Run(CarInput[] inputs, float seconds)
+            {
+                for (float t = 0; t < seconds; t += Race.Dt)
+                {
+                    bool was = car.Phased;
+                    race.Step(inputs);
+                    if (car.Phased) ticks++;
+                    if (car.Phased && !was) starts++;
+                }
+            }
+            Run(held, Items.PhaseWait + 1);
+            Assert.AreEqual(1, starts, "holding the button only counts once");
+            Assert.AreEqual(Items.PhaseTime, ticks * Race.Dt, 0.05f);
+            Run(free, 0.1f);
+            Run(held, 0.1f);
+            Assert.AreEqual(2, starts, "ready again");
+            Run(free, 3);
+            Run(held, 0.1f);
+            Assert.AreEqual(2, starts, "still recharging");
+        }
+
+        [Test]
+        public void APhasedCarGoesThroughBoxesToo()
+        {
+            var race = Duel(0);
+            Car car = race.Cars[0];
+            Box box = race.Items.Boxes[0];
+            car.pose.progress = box.s - 20;
+            car.pose.x = box.x;
+            car.along = 80;
+            for (int i = 0; i < 60; i++) race.Step(new[] { new CarInput { throttle = 1, phase = true }, default });
+            Assert.AreEqual(0, car.boxes);
+            Assert.AreEqual(0, race.Items.Boxes[0].away);
+        }
+
         /// <summary>The two players on the straight, the rival this far behind, and the traffic out of the way.</summary>
         static Race Duel(float behind)
         {
@@ -204,7 +303,14 @@ namespace Racing.Tests
             return race;
         }
 
-        static void Use(Race race) => race.Step(new[] { new CarInput { throttle = 1, use = true }, new CarInput { throttle = 1 } });
+        /// <summary>The first player uses what they hold, and the rival may phase out.</summary>
+        static void Use(Race race, bool phase = false)
+        {
+            if (phase) race.Step(new[] { new CarInput { throttle = 1 }, new CarInput { throttle = 1, phase = true } });
+            race.Step(new[] { new CarInput { throttle = 1, use = true }, new CarInput { throttle = 1 } });
+        }
+
+        static void Drive(Race race) => race.Step(new[] { new CarInput { throttle = 1 }, new CarInput { throttle = 1 } });
 
         [Test]
         public void BoostRaisesSpeedAndDrainsTheMeter()
