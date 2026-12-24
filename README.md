@@ -71,7 +71,10 @@ The gate goes up and down by itself. Squires in steel helmets are decoys. For th
 - The survivor sees set traps glowing; the monster has to look for them.
 
 **Apex Rush:** three laps, first of you two over the line wins. The other six cars are traffic.
-P1: W A S D drive, Space drift, Left Shift boost. P2: Arrows, Enter drift, Right Shift boost. Gamepad: stick, RT / LT pedals, RB or B drift, A or LB boost. M: music on/off.
+P1: W A S D drive, Space drift, Left Shift boost, E (or Q) power-up. P2: Arrows, Enter drift, Right Shift boost, Right Ctrl (or /) power-up. Gamepad: stick, RT / LT pedals, RB or B drift, A or LB boost, X power-up. M: music on/off.
+- **Power-ups:** drive through a box. Whoever is behind gets more turbos and rockets, whoever is ahead more shields and mines.
+  Turbo: two seconds flat out. Shield: seven seconds, stops one hit and wins every shove. Rocket: chases your rival, or the next car. Mine: dropped behind you. Pulse: kills the engine of everyone near, and sets off rockets and mines.
+- **Side lanes:** follow the signs where the road splits. The Underpass (right) is a tunnel, the Skyway (left) goes over the top with a jump half way, the Alley (right) squeezes between the houses. All three are narrow, about as quick as the main road, and have more boxes.
 - Nothing triggers a spin. Every push acts on the car as it happens, and its tyres hold, slide or let go depending on how hard and where. A brush is a wiggle, a lean on the tail is a slide, a ram sends it round.
 - Sliding? Steer the way the car is travelling and wait for the tyres to bite.
 - Drifting and slipstreaming fill the boost bar. Hold a drift, then release it for a slingshot. After a spin, brake also reverses.
@@ -170,8 +173,9 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Scenarios/Spray/` — Spray Rush: `SprayMap.cs` (random rooftops), `SprayRunner.cs` (parkour movement), `SprayPlayer.cs` (view, spray can), `SprayNav.cs` + `SprayBot.cs` (bot)
 - `Scenarios/Duel/` — shared by Sniper Showdown and Archery Duel: `WalkGraph.cs` (where bots can walk), `WalkingDecoy.cs` (the wandering decoys), `Figure.cs` (the jointed people)
 - `Scenarios/Racing/` — Apex Rush. `Sim/` is the race itself (no scene objects, 120 steps a second): `Car.cs` (tyres, contact), `Race.cs`
-  (rules, collisions), `Driver.cs` (AI), `Track.cs`. `Procedural/` generates models, textures and sounds. `RaceView.cs` draws a `RaceState`,
-  which comes from the simulation or, for the joiner, from the network. `Tests/` compiles once the Test Framework package is installed.
+  (rules, collisions), `Items.cs` (power-ups), `Driver.cs` (AI), `Track.cs` and `Fork.cs` (side lanes). `RaceView.cs` draws a `RaceState`,
+  which comes from the simulation or, for the joiner, from the network. `Procedural/` generates models, textures, sounds and music; the light is in
+  `Resources/Apex*.shader`. `SoundBank.cs` makes the sounds in the background, `RaceAudio.cs` mixes them. `Tests/` compiles once the Test Framework package is installed.
 - `Scenarios/Fighting/` — Square Up, brought over from the [Fighting-Game](https://github.com/AleonSC/Fighting-Game) repository: `Moves.cs` (every pose and move), `Sim.cs` (rules, no Unity code), `Cpu.cs` (bot), `View.cs`, `Motion.cs` and `Shapes.cs` (drawing), `Stage.cs` (camera, health bars)
 - `Scenarios/UntilSunrise.cs` — the night hunt, with `Graveyard.cs` (map, sunrise, bot navigation), `NightActors.cs` (survivor, monster), `NightTrap.cs`, `NightModels.cs` (every sculpted model; sent online as a number) and `NightScenery.cs` (everything you see of the graveyard; grown from a seed, so only the seed is sent)
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
@@ -183,3 +187,8 @@ All in `Scenarios/Racing/Sim/Car.cs`, near the top:
 - `SlideGrip` — grip left once a tyre is sliding; lower = slides are harder to catch
 - `Inertia` — higher = cars turn round more slowly
 - `Caster`, `SwingAssist` — how much the car helps you catch a slide
+
+## Tune the power-ups and side lanes
+All in `Scenarios/Racing/Sim/`:
+- `Items.cs` — how long each one lasts (top of `Items`), where the boxes are (`Layout`), the odds (`Draw`), what a hit costs (`Blast`, `Pulse`)
+- `Track.cs` — the side lanes: where each leaves and rejoins, how far it swings out, how high it climbs, its jump

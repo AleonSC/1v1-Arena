@@ -1,7 +1,6 @@
 using Racing.Procedural;
 using Racing.Sim;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace Racing
 {
@@ -11,33 +10,40 @@ namespace Racing
     /// </summary>
     public sealed class RaceView
     {
-        const string RecordKey = "apexBestLap";
+        const string RecordKey = "apexBestLap2"; // the circuit has changed since the first
+        /// <summary>Where the sun is. The same as in ApexArt.cginc.</summary>
+        static readonly Vector3 SunFrom = new Vector3(-0.6780f, 0.2060f, 0.7055f);
 
         readonly Track track;
         readonly CarView[] cars = new CarView[Race.CarCount];
         readonly ChaseCamera[] chase = new ChaseCamera[Race.Players];
         readonly bool[] shown = new bool[Race.Players];
         readonly PlayerState[] seen = new PlayerState[Race.Players];
+        readonly Vector4[] carAt = new Vector4[Race.CarCount], carWay = new Vector4[Race.CarCount], carGlow = new Vector4[Race.CarCount];
         readonly Effects effects;
+        readonly ItemView items;
         readonly RaceAudio sound;
         readonly RaceHud hud;
-        float time = float.MaxValue, record;
+        float time = float.MaxValue, record, clock;
+        int events;
+        bool finished;
 
         public RaceView(Transform root, Track track)
         {
             this.track = track;
             record = PlayerPrefs.GetFloat(RecordKey, 0);
-            SetUpSky(root);
+            RenderSettings.skybox = new Material(Resources.Load<Shader>("ApexSky"));
+            // Every shader here does its own lighting; this is for the shadows.
+            Make.Sun(root, Color.white, 1f, Vector3.zero).transform.rotation = Quaternion.LookRotation(-SunFrom);
 
-            var look = new Look();
-            foreach (var mesh in TrackMesh.Build(track)) look.Spawn("Track", mesh, root);
-            foreach (var mesh in CityMesh.Build(track)) look.Spawn("City", mesh, root);
-            look.Spawn("Ground", CityMesh.Ground(), root, false);
+            var look = new Look(CityMesh.Corner(track));
+            var meshes = new Meshes();
+            foreach (var piece in TrackMesh.Build(track)) look.Spawn(piece, root);
+            foreach (var piece in CityMesh.Build(track)) look.Spawn(piece, root);
 
-            var trail = look.Glow(new Color(3f, 3f, 3f, 1f));
-            var flame = look.Glow(new Color(0.5f, 1.6f, 5f, 0.9f));
             var rubber = Make.Unlit(Color.white);
-            for (int i = 0; i < cars.Length; i++) cars[i] = new CarView(look, trail, flame, rubber, i, root);
+            for (int i = 0; i < cars.Length; i++) cars[i] = new CarView(look, meshes, rubber, i, root);
+            items = new ItemView(look, meshes, track, root);
 
             for (int i = 0; i < chase.Length; i++)
             {
@@ -45,36 +51,21 @@ namespace Racing
                 cam.clearFlags = CameraClearFlags.Skybox;
                 cam.nearClipPlane = 0.3f;
                 cam.farClipPlane = 4500f;
-                cam.cullingMask = ~(1 << Make.PrivateLayer(1 - i)); // the other player's speed streaks
-                cam.GetComponent<PostFx>().Set(0.55f, 0.9f, 0.3f, 1.05f, 0.12f);
+                cam.depthTextureMode |= DepthTextureMode.Depth; // smoke fades out where it meets things
+                cam.cullingMask = ~(1 << Make.PrivateLayer(1 - i)); // the other player's rush of air
+                var post = cam.GetComponent<PostFx>();
+                post.Set(0.55f, 0.92f, 0.28f, 1.08f, 0.14f);
+                post.Occlusion = 0.55f;
+                post.Shafts = 0.35f;
+                post.ShaftsFrom = SunFrom;
+                post.Grain = 0.18f;
+                post.Fringe = 0.18f;
                 cam.gameObject.AddComponent<PlayerView>().Player = i;
                 chase[i] = new ChaseCamera(cam);
             }
-            effects = new Effects(look, root, chase);
+            effects = new Effects(look, meshes, track, root);
             sound = new RaceAudio(root.gameObject);
             hud = new RaceHud(track);
-        }
-
-        static void SetUpSky(Transform root)
-        {
-            var sky = Resources.Load<Shader>("DuskSky");
-            if (sky != null) RenderSettings.skybox = new Material(sky);
-            Make.Atmosphere(new Color(0.20f, 0.16f, 0.34f), new Color(0.34f, 0.18f, 0.24f), new Color(0.06f, 0.05f, 0.09f), new Color(0.3f, 0.17f, 0.24f), 0.0009f);
-            // As bright as 2.2 is where intensity counts in linear light, which is not the default here.
-            bool linear = GraphicsSettings.lightsUseLinearIntensity && QualitySettings.activeColorSpace == ColorSpace.Linear;
-            var sun = Make.Sun(root, new Color(1f, 0.72f, 0.5f), linear ? 2.2f : 1.43f, Vector3.zero);
-            sun.transform.rotation = Quaternion.LookRotation(new Vector3(0.68f, -0.36f, -0.71f));
-
-            // One capture of the sky gives paint, glass and tarmac something to reflect.
-            var probe = new GameObject("Sky Reflection").AddComponent<ReflectionProbe>();
-            probe.transform.SetParent(root, false);
-            probe.mode = ReflectionProbeMode.Realtime;
-            probe.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
-            probe.clearFlags = ReflectionProbeClearFlags.Skybox;
-            probe.cullingMask = 0;
-            probe.resolution = 256;
-            probe.size = Vector3.one * 10000f;
-            probe.RenderProbe();
         }
 
         public void Update(RaceState state, float dt)
@@ -82,24 +73,40 @@ namespace Racing
             for (int i = 0; i < shown.Length; i++) shown[i] = GameManager.ViewportFor(i).HasValue;
             if (state.time < time - 0.25f) Restart(state);
             time = state.time;
+            clock += dt;
+            Shader.SetGlobalFloat("_ApexTime", clock);
 
+            effects.Begin(clock);
             for (int i = 0; i < cars.Length; i++)
             {
-                cars[i].Update(track, state.cars[i], dt, Time.time);
+                cars[i].Update(track, state.cars[i], dt, clock);
+                cars[i].Light(state.cars[i], i, carAt, carWay, carGlow);
                 if (dt > 0) effects.Update(cars[i], state.cars[i], i, dt);
             }
+            Shader.SetGlobalVectorArray("_ApexCar", carAt);
+            Shader.SetGlobalVectorArray("_ApexCarWay", carWay);
+            Shader.SetGlobalVectorArray("_ApexCarGlow", carGlow);
+            items.Update(state, effects, clock, dt);
+            Happened(state);
             hud.Update(dt);
+            sound.Update(track, state, shown, dt);
+            for (int i = 0; i < cars.Length; i++) if (sound.Shifted(i)) effects.Backfire(cars[i]);
             for (int i = 0; i < chase.Length; i++)
             {
                 if (shown[i])
                 {
-                    React(i, seen[i], state.players[i]);
+                    React(i, seen[i], state.players[i], state.cars[i]);
                     chase[i].Follow(track, state.cars[i], dt);
-                    effects.Streak(i, state.cars[i].along, dt);
+                    effects.Rush(i, state.cars[i], dt);
+                }
+                if (!finished && state.players[i].finish >= 0)
+                {
+                    finished = true;
+                    effects.Celebrate();
                 }
                 seen[i] = state.players[i];
             }
-            sound.Update(track, state, shown, dt);
+            effects.Finish(dt);
         }
 
         void Restart(RaceState state)
@@ -107,6 +114,9 @@ namespace Racing
             foreach (var car in cars) car.Reset();
             effects.Clear();
             hud.Reset();
+            sound.Reset();
+            events = (int)state.eventCount;
+            finished = false;
             for (int i = 0; i < chase.Length; i++)
             {
                 chase[i].Snap(state.cars[i].pose);
@@ -114,43 +124,86 @@ namespace Racing
             }
         }
 
+        /// <summary>Shows and sounds what the power-ups have done anywhere on the track since the last frame.</summary>
+        void Happened(RaceState state)
+        {
+            int count = (int)state.eventCount;
+            for (events = Mathf.Max(events, count - Items.Kept); events < count; events++)
+            {
+                var e = state.events[events % Items.Kept];
+                Frame f = track.At(e.lane, e.s);
+                Vector3 at = f.Point(e.x, e.y + (e.what == Happening.Box || e.what == Happening.Bang ? 0 : 0.6f));
+                CarView nearest = cars[0];
+                foreach (var car in cars) if ((car.Middle - at).sqrMagnitude < (nearest.Middle - at).sqrMagnitude) nearest = car;
+                effects.Show(e, at, f.forward, nearest.Velocity);
+                float loudest = 0, pan = 0;
+                for (int i = 0; i < chase.Length; i++)
+                {
+                    if (!shown[i]) continue;
+                    Vector3 to = at - chase[i].Camera.transform.position;
+                    float near = 1 - Mathf.Clamp01((to.magnitude - 8f) / (e.what == Happening.Bang || e.what == Happening.Pulse ? 260f : 70f));
+                    if (e.what == Happening.Bang) chase[i].Shake(1.1f * Mathf.Clamp01(1 - to.magnitude / 45f));
+                    if (e.what == Happening.Pulse) chase[i].Shake(0.7f * Mathf.Clamp01(1 - to.magnitude / 60f));
+                    if (near <= loudest) continue;
+                    loudest = near;
+                    pan = shown[0] && shown[1] ? (i == 0 ? -0.4f : 0.4f) : 0.7f * Vector3.Dot(to.normalized, chase[i].Camera.transform.right);
+                }
+                sound.Happened(e.what, loudest, pan);
+            }
+        }
+
         /// <summary>Turns what has happened to a player since the last frame into sound, sparks and messages.</summary>
-        void React(int player, in PlayerState was, in PlayerState now)
+        void React(int player, in PlayerState was, in PlayerState now, in CarState car)
         {
             ChaseCamera view = chase[player];
+            bool turbo = now.uses != was.uses && (Item)(int)now.lastUsed == Item.Turbo;
             if (now.walls != was.walls)
             {
                 view.Shake(now.wall / 35f);
-                effects.Sparks(cars[player], Mathf.Sign(cars[player].Side), 18);
-                sound.Crash(now.wall / 28f);
+                effects.Sparks(cars[player], Mathf.Sign(car.pose.x), 26);
+                sound.Crash(player, now.wall / 28f);
             }
             if (now.bumps != was.bumps)
             {
                 view.Shake(0.15f + now.bump / 45f);
-                sound.Crash(0.25f + now.bump / 30f);
+                sound.Bump(player, now.bump / 25f);
             }
             if (now.landings != was.landings)
             {
                 view.Shake(now.landing / 28f);
-                sound.Crash(now.landing / 45f);
+                effects.Landing(cars[player], Mathf.Clamp01(now.landing / 22f));
+                sound.Land(player, now.landing / 25f);
             }
             if (now.slings != was.slings) hud.Message(player, "SLINGSHOT", 0.7f, Look.Pink);
             if (now.boosts != was.boosts)
             {
-                sound.Boost();
-                view.Shake(0.25f);
+                if (!turbo) sound.Boost(player);
+                view.Shake(0.2f);
+                view.Kick(0.7f);
+            }
+            if (now.boxes != was.boxes) hud.Took(player);
+            if (now.uses != was.uses)
+            {
+                hud.Used(player, (Item)(int)now.lastUsed);
+                sound.Used(player, (Item)(int)now.lastUsed);
+                if (turbo) view.Kick(1f);
+            }
+            if (now.hits != was.hits)
+            {
+                hud.Hit(player);
+                view.Shake(0.5f);
             }
             if (now.laps == was.laps) return;
 
-            sound.Chime();
             bool best = record <= 0 || now.lastLap < record;
             if (best)
             {
                 record = now.lastLap;
                 PlayerPrefs.SetFloat(RecordKey, record);
             }
+            sound.Lap(player, now.finish >= 0, now.laps == Race.LapCount - 1, now.place == 1);
             if (now.finish >= 0) hud.Message(player, "FINISH", 2f, Color.white);
-            else if (now.laps == Race.LapCount - 1) hud.Message(player, "FINAL LAP", 1.6f, Color.white);
+            else if (now.laps == Race.LapCount - 1) hud.Message(player, "FINAL LAP", 1.6f, Look.Gold);
             else hud.Message(player, (best ? "RECORD " : "") + RaceHud.Format(now.lastLap), 1.6f, best ? Look.Cyan : Color.white);
         }
 

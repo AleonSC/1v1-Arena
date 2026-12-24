@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using Racing.Sim;
+using UnityEngine;
 
 namespace Racing.Tests
 {
@@ -31,13 +33,178 @@ namespace Racing.Tests
                 race.Step(idle);
                 foreach (var c in race.Cars)
                 {
-                    Assert.LessOrEqual(Math.Abs(c.pose.x), Track.HalfWidth);
+                    race.Track.Walls(c.pose.lane, c.pose.progress, c.pose.x, out float left, out float right, out _, out _);
+                    Assert.That(c.pose.x, Is.InRange(left, right), "through a wall");
                     Assert.IsFalse(float.IsNaN(c.pose.progress) || float.IsNaN(c.pose.yaw));
                 }
             }
             Assert.IsTrue(race.Cars.All(c => c.finishTime > 0), "every car should finish");
             CollectionAssert.AreEquivalent(Enumerable.Range(1, Race.CarCount), race.Cars.Select(c => c.place));
         }
+
+        [Test]
+        public void SideLanesAreSmoothAndSplitFromTheMainRoad()
+        {
+            var track = new Track();
+            Assert.AreEqual(3, track.Forks.Count);
+            foreach (var fork in track.Forks)
+            {
+                Assert.Less(fork.From, fork.Nose);
+                Assert.Less(fork.Nose, fork.Rejoin);
+                Assert.Less(fork.Rejoin, fork.To);
+                Frame last = track.At(fork.Lane, fork.From + 1);
+                for (float s = fork.From + 2; s < fork.To - 1; s++)
+                {
+                    Frame f = track.At(fork.Lane, s);
+                    Assert.That((f.pos - last.pos).magnitude, Is.InRange(0.5f, 1.7f), fork.Name + " jumps at " + s);
+                    Assert.Greater(Vector3.Dot(f.forward, last.forward), 0.997f, fork.Name + " kinks at " + s);
+                    last = f;
+                }
+                // Between the split and the join there is room for a wall between the two.
+                for (float s = fork.Nose; s < fork.Rejoin; s += 5)
+                    Assert.Greater(fork.Offset(s), Track.HalfWidth + Fork.HalfWidth - 0.01f, fork.Name);
+            }
+        }
+
+        [Test]
+        public void ChangingRoadsLeavesACarWhereItWas()
+        {
+            var track = new Track();
+            foreach (var fork in track.Forks)
+                foreach (float s in new[] { fork.Nose + 2, fork.Rejoin - 2 })
+                {
+                    var pose = new CarPose { progress = track.Length + s, x = fork.Offset(s) * fork.Side + 1.5f, yaw = 0.1f };
+                    Vector3 before = track.At(0, pose.progress).Point(pose.x, 0);
+                    CarPose moved = pose;
+                    track.Shift(ref moved, fork.Lane);
+                    Assert.AreEqual(fork.Lane, moved.lane);
+                    Assert.Less((track.At(moved.lane, moved.progress).Point(moved.x, 0) - before).magnitude, 0.35f, fork.Name);
+                    track.Shift(ref moved, 0);
+                    Assert.AreEqual(pose.progress, moved.progress, 0.35f);
+                    Assert.AreEqual(pose.x, moved.x, 0.1f);
+                    Assert.AreEqual(pose.yaw, moved.yaw, 0.02f);
+                }
+        }
+
+        [Test]
+        public void TheComputerTakesEverySideLane()
+        {
+            var race = new Race(new Track(), 1f, 3);
+            race.Computer[0] = race.Computer[1] = true;
+            var idle = new CarInput[Race.Players];
+            var used = new HashSet<int>();
+            while (race.Time < 200 && used.Count < 4)
+            {
+                race.Step(idle);
+                foreach (var c in race.Cars) used.Add(c.pose.lane);
+            }
+            CollectionAssert.AreEquivalent(new[] { 0, 1, 2, 3 }, used);
+        }
+
+        [Test]
+        public void ABoxGivesAnItemOnceTheDrawIsOver()
+        {
+            var race = Duel(0);
+            Car car = race.Cars[0];
+            Box box = race.Items.Boxes[0];
+            car.pose.progress = box.s - 20;
+            car.pose.x = box.x;
+            car.along = 80;
+            var inputs = new[] { new CarInput { throttle = 1, use = true }, default };
+            for (int i = 0; i < 40; i++) race.Step(inputs);
+            Assert.AreEqual(1, car.boxes);
+            Assert.AreNotEqual(Item.None, car.item);
+            Assert.Greater(race.Items.Boxes[0].away, 0, "the box should be gone for a while");
+            for (int i = 0; i < 120; i++) race.Step(inputs);
+            Assert.AreEqual(0, car.uses, "holding the button from before the draw doesn't count");
+            inputs[0].use = false;
+            race.Step(inputs);
+            inputs[0].use = true;
+            race.Step(inputs);
+            Assert.AreEqual(1, car.uses);
+            Assert.AreEqual(Item.None, car.item);
+        }
+
+        [Test]
+        public void ATurboIsFasterThanTheAcceleratorAlone()
+        {
+            float Speed(Item item)
+            {
+                var race = Duel(300);
+                race.Cars[0].item = item;
+                race.Cars[0].along = 90;
+                Use(race);
+                for (int i = 0; i < 180; i++) race.Step(new[] { new CarInput { throttle = 1 }, default });
+                return race.Cars[0].along;
+            }
+            Assert.Greater(Speed(Item.Turbo), Speed(Item.None) + 15f);
+        }
+
+        [Test]
+        public void AMineBlowsUpWhoeverComesNextUnlessTheyAreShielded()
+        {
+            foreach (bool shielded in new[] { false, true })
+            {
+                var race = Duel(30);
+                race.Cars[0].item = Item.Mine;
+                race.Cars[0].along = race.Cars[1].along = 80;
+                if (shielded) race.Cars[1].shield = 5;
+                Use(race);
+                Assert.IsTrue(race.Items.Mines[0].live);
+                for (int i = 0; i < 90; i++) race.Step(new[] { new CarInput { throttle = 1 }, new CarInput { throttle = 1 } });
+                Assert.IsFalse(race.Items.Mines[0].live);
+                Assert.AreEqual(0, race.Cars[0].hits, "not the one who dropped it");
+                Assert.AreEqual(shielded ? 0 : 1, race.Cars[1].hits);
+                Assert.AreEqual(0, race.Cars[1].shield, "a shield only takes one hit");
+                if (shielded) Assert.Greater(race.Cars[1].along, 75f);
+                else Assert.Less(race.Cars[1].along, 75f);
+            }
+        }
+
+        [Test]
+        public void ARocketFindsTheRivalAhead()
+        {
+            var race = Duel(-150);
+            Car rival = race.Cars[1];
+            rival.pose.x = -5;
+            race.Cars[0].item = Item.Seeker;
+            race.Cars[0].along = rival.along = 85;
+            Use(race);
+            float threat = 0;
+            for (int i = 0; i < 600 && rival.hits == 0; i++)
+            {
+                race.Step(new[] { new CarInput { throttle = 1 }, new CarInput { throttle = 1 } });
+                threat = Math.Max(threat, rival.threat);
+            }
+            Assert.AreEqual(1, rival.hits);
+            Assert.Greater(threat, 0.8f, "they should have been warned");
+        }
+
+        [Test]
+        public void APulseStallsTheCarsNearby()
+        {
+            var race = Duel(20);
+            race.Cars[0].item = Item.Pulse;
+            race.Cars[0].along = race.Cars[1].along = 80;
+            Use(race);
+            Assert.Greater(race.Cars[1].stall, 1f);
+            Assert.AreEqual(0, race.Cars[0].stall);
+            Assert.AreEqual(0, race.Cars[2].stall, "far away");
+        }
+
+        /// <summary>The two players on the straight, the rival this far behind, and the traffic out of the way.</summary>
+        static Race Duel(float behind)
+        {
+            var race = new Race(new Track());
+            for (int i = 0; i < Race.CarCount; i++) race.Cars[i].pose.progress = 2000 + i * 200;
+            race.Cars[0].pose.progress = 330;
+            race.Cars[1].pose.progress = 330 - behind;
+            race.Cars[0].pose.x = race.Cars[1].pose.x = 0;
+            if (behind == 0) race.Cars[1].pose.progress = 1500;
+            return race;
+        }
+
+        static void Use(Race race) => race.Step(new[] { new CarInput { throttle = 1, use = true }, new CarInput { throttle = 1 } });
 
         [Test]
         public void BoostRaisesSpeedAndDrainsTheMeter()

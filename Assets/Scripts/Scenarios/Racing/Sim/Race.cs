@@ -18,6 +18,8 @@ namespace Racing.Sim
         public readonly List<Car> Order = new List<Car>();
         readonly Comparison<Car> byPlace = ComparePlace;
         readonly Driver[] drivers = new Driver[CarCount];
+        readonly CarInput[] pressed = new CarInput[Players];
+        public readonly Items Items;
 
         /// <summary>Race clock.</summary>
         public float Time { get; private set; }
@@ -25,7 +27,8 @@ namespace Racing.Sim
         public readonly bool[] Computer = new bool[CarCount];
 
         /// <param name="botSkill">Engine power of a computer-driven player, 1 = the same as a human's.</param>
-        public Race(Track track, float botSkill = 0.985f)
+        /// <param name="seed">Decides what comes out of the item boxes and which roads the computer takes.</param>
+        public Race(Track track, float botSkill = 0.985f, int seed = 1)
         {
             Track = track;
             for (int i = 0; i < CarCount; i++)
@@ -38,9 +41,10 @@ namespace Racing.Sim
                 car.pose.x = (player ? i : slot) % 2 == 0 ? -3f : 3f;
                 car.previous = car.pose;
                 Computer[i] = !player;
-                drivers[i] = new Driver(i, player ? botSkill : 0.995f - 0.012f * (slot + 1));
+                drivers[i] = new Driver(i, player ? botSkill : 0.995f - 0.012f * (slot + 1), seed);
                 Order.Add(car);
             }
+            Items = new Items(this, seed);
             UpdateOrder();
         }
 
@@ -59,9 +63,12 @@ namespace Racing.Sim
                 // Gentle catch-up keeps the traffic near the leading player, and a bot near its rival.
                 float mark = i < Players ? Cars[1 - i].pose.progress : leader;
                 if (computer) power += Mathf.Clamp((mark - car.pose.progress) / 350f, -1f, 1f) * 0.065f;
-                car.Step(Track, computer ? drivers[i].Drive(this, car, Dt) : inputs[i], Dt, power);
+                CarInput input = computer ? drivers[i].Drive(this, car, Dt) : inputs[i];
+                if (i < Players) pressed[i] = input;
+                car.Step(Track, input, Dt, power);
             }
             Collide();
+            Items.Step(pressed, Dt);
             foreach (var car in Cars) CountLaps(car);
             UpdateOrder();
         }
@@ -73,7 +80,7 @@ namespace Racing.Sim
             foreach (var other in Cars)
             {
                 float gap = Track.Gap(me.pose.progress, other.pose.progress);
-                if (gap < 4f || gap > 40f) continue;
+                if (gap < 4f || gap > 40f || other.pose.lane != me.pose.lane) continue;
                 float dx = Mathf.Abs(other.pose.x - me.pose.x);
                 best = Mathf.Max(best, Mathf.Clamp01((3.2f - dx) / 1.5f) * (1 - gap / 50f));
             }
@@ -83,18 +90,33 @@ namespace Racing.Sim
         void Collide()
         {
             for (int i = 0; i < CarCount; i++)
-                for (int j = i + 1; j < CarCount; j++) Collide(Cars[i], Cars[j]);
+                for (int j = i + 1; j < CarCount; j++)
+                {
+                    Car a = Cars[i], b = Cars[j];
+                    if (a.pose.lane == b.pose.lane) { Collide(a, b); continue; }
+                    // On either side of where two roads part. Measure both from the same road, then put things back.
+                    if (Mathf.Abs(Track.Gap(a.pose.progress, b.pose.progress)) > 8f) continue;
+                    int lane = b.pose.lane;
+                    CarPose pose = b.pose, previous = b.previous;
+                    float along = b.along, side = b.side;
+                    b.MoveTo(Track, a.pose.lane);
+                    if (Collide(a, b)) { b.MoveTo(Track, lane); b.previous = previous; }
+                    else { b.pose = pose; b.previous = previous; b.along = along; b.side = side; }
+                }
         }
 
         // Rotated boxes: find the shallowest overlap, push apart, then exchange momentum at the contact
         // point. This runs every tick the cars touch, so leaning on a rival pushes them for as long as you do it,
         // and off-centre pushes turn them. What the tyres make of that is up to Car.
-        void Collide(Car a, Car b)
+        bool Collide(Car a, Car b)
         {
             const float friction = 0.2f;
             float ds = Track.Gap(a.pose.progress, b.pose.progress), dx = b.pose.x - a.pose.x;
             float touch = (Car.HalfLength + Car.HalfWidth) * 2;
-            if (Mathf.Abs(ds) > touch || Mathf.Abs(dx) > touch || Mathf.Abs(a.pose.y - b.pose.y) > 1.1f) return;
+            if (Mathf.Abs(ds) > touch * 1.5f) return false;
+            float scale = Track.At(a.pose.lane, a.pose.progress).scale;
+            ds *= scale;
+            if (Mathf.Abs(ds) > touch || Mathf.Abs(dx) > touch || Mathf.Abs(a.pose.y - b.pose.y) > 1.1f) return false;
 
             float depth = float.MaxValue, ns = 0, nx = 0;
             for (int k = 0; k < 4; k++)
@@ -102,7 +124,7 @@ namespace Racing.Sim
                 float angle = (k < 2 ? a : b).pose.yaw + (k % 2) * Mathf.PI * 0.5f;
                 float s = Mathf.Cos(angle), x = Mathf.Sin(angle), gap = ds * s + dx * x;
                 float overlap = Reach(a, s, x) + Reach(b, s, x) - Mathf.Abs(gap);
-                if (overlap <= 0) return;
+                if (overlap <= 0) return false;
                 if (overlap >= depth) continue;
                 depth = overlap;
                 float sign = gap >= 0 ? 1 : -1;
@@ -123,25 +145,28 @@ namespace Racing.Sim
             if (count > 0) { cs /= count; cx /= count; }
             else { cs = ds * 0.5f; cx = dx * 0.5f; }
 
-            a.pose.progress -= ns * depth * 0.5f;
+            a.pose.progress -= ns * depth * 0.5f / scale;
             a.pose.x -= nx * depth * 0.5f;
-            b.pose.progress += ns * depth * 0.5f;
+            b.pose.progress += ns * depth * 0.5f / scale;
             b.pose.x += nx * depth * 0.5f;
 
             float bs = cs - ds, bx = cx - dx;
             float vs = (a.along - a.yawRate * cx) - (b.along - b.yawRate * bx);
             float vx = (a.side + a.yawRate * cs) - (b.side + b.yawRate * bs);
             float closing = vs * ns + vx * nx;
-            if (closing <= 0) return;
+            if (closing <= 0) return true;
             // Hits bounce; leaning doesn't, so the cars stay in contact.
             float bounce = 0.35f * Mathf.Clamp01((closing - 2f) / 8f);
             float push = (1 + bounce) * closing / (Car.Yield(ns, nx, cs, cx) + Car.Yield(ns, nx, bs, bx));
             float rub = Mathf.Clamp((vx * ns - vs * nx) * 0.25f, -friction * push, friction * push);
             float js = ns * push - nx * rub, jx = nx * push + ns * rub;
-            a.Knock(-js, -jx, cs, cx);
-            b.Knock(js, jx, bs, bx);
+            // A shield shrugs most of it off, and the other car gets that too.
+            float toA = a.shield > 0 ? 0.25f : b.shield > 0 ? 1.5f : 1, toB = b.shield > 0 ? 0.25f : a.shield > 0 ? 1.5f : 1;
+            a.Knock(-js * toA, -jx * toA, cs, cx);
+            b.Knock(js * toB, jx * toB, bs, bx);
             a.bump = Mathf.Max(a.bump, closing);
             b.bump = Mathf.Max(b.bump, closing);
+            return true;
         }
 
         static float Reach(Car c, float s, float x)
