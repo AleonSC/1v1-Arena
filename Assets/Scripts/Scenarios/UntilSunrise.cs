@@ -15,8 +15,9 @@ public class UntilSunrise : Scenario
     public override string ControlsHint => monster < 0 ? "" : $"P1: Mouse look, W A S D move, {(monster == 0 ? "Click claw, Space pounce over traps" : "hold Click to set a trap, C sneak, R flashlight, Space jump")}"
         + $"      P2: Gamepad — or Arrows move, I J K L look, {(monster == 1 ? "Enter claw, R-Shift pounce over traps" : "hold Enter to set a trap, H sneak, U flashlight, R-Shift jump")}";
     public override bool UsesMouse => true;
-    public override float TimeLimit => 120f;
+    public override float TimeLimit => NightSeconds;
 
+    const float NightSeconds = 120f;
     const int TrapSpots = 13, MaxSet = 8;
     const float TrapReturns = 15f, PickupReach = 1.15f, ClawReach = 2.35f, ClawArc = 58f;
     /// <summary>Closer than this, both of them can hear the survivor's heart.</summary>
@@ -37,7 +38,8 @@ public class UntilSunrise : Scenario
 
     /// <summary>0 at the start of the round, 1 when time is up.</summary>
     public float Night => IsPlaying || HasResult ? Progress : 0f;
-    float Dawn => Mathf.InverseLerp(0.6f, 1f, Night);
+    /// <summary>0 until the last 48 seconds, then up to 1 as the sun rises.</summary>
+    public float Dawn => Mathf.InverseLerp(0.6f, 1f, Night);
 
     public override void BuildWorld()
     {
@@ -169,7 +171,8 @@ public class UntilSunrise : Scenario
 
     Print NewPrint()
     {
-        var go = Make.Glow(PrimitiveType.Cylinder, transform, Vector3.zero, new Vector3(0.17f, 0.004f, 0.36f), PrintColor, "Footprint");
+        var go = NightModels.Add(NightModels.Id.Footprint, transform, Vector3.zero, PrintColor, look: Looks.Kind.Unlit);
+        go.transform.localScale = Vector3.one * 0.46f;
         go.layer = Make.PrivateLayer(monster);
         go.SetActive(false);
         return new Print { Go = go, Mat = go.GetComponent<Renderer>().material };
@@ -225,12 +228,9 @@ public class UntilSunrise : Scenario
         heartBeat = Mathf.Max(0f, heartBeat - dt * 2.2f);
         sprungNote -= dt;
         FadePrints(dt);
-        if (Dawn > 0f)
-        {
-            yard.SetDawn(Dawn);
-            prey.SetBackground(Graveyard.Horizon(Dawn));
-            hunter.SetBackground(Graveyard.Horizon(Dawn));
-        }
+        if (Dawn > 0f) yard.SetDawn(Dawn);
+        prey.SetSky(Dawn);
+        hunter.SetSky(Dawn);
         if (HasResult && !ended)
         {
             ended = true;
@@ -258,7 +258,16 @@ public class UntilSunrise : Scenario
     }
 
     /// <summary>0 = out of earshot, 1 = on top of the survivor.</summary>
-    float Closeness => 1f - Mathf.Clamp01((Flat(prey.Feet - hunter.Feet).magnitude - 2f) / (HeartRange - 2f));
+    public float Closeness => 1f - Mathf.Clamp01((Flat(prey.Feet - hunter.Feet).magnitude - 2f) / (HeartRange - 2f));
+
+    /// <summary>1 on each beat, fading to 0.</summary>
+    public float HeartBeat => heartBeat;
+
+    /// <summary>The face of the monster, for whoever is lying at its feet.</summary>
+    public Vector3 Looming => hunter.Eye;
+
+    /// <summary>Something heavy landed: the survivor feels it through the ground.</summary>
+    public void Thud(Vector3 at) => prey.Shake(0.45f * (1f - Mathf.Clamp01(Flat(prey.Feet - at).magnitude / 14f)));
 
     /// <summary>The sun is up.</summary>
     protected override int DecideOnTimeout() => prey.Index;
@@ -431,8 +440,9 @@ public class UntilSunrise : Scenario
     // ---------------------------------------------------------------- HUD
     // monster's player, hearts, hurt flash, hurt direction, setting 0..1, crowded, sneaking, flashlight, rush,
     // heartbeat, closeness, held 0..1, slowed 0..1, pounce charge, hit mark, trap note, outcome (0 none, 1 sunrise, 2 caught),
-    // number of traps carried, then their kinds.
-    const int HudSize = 18 + Survivor.MaxTraps;
+    // number of traps carried, then their kinds, and last how much of the night is over and the claw's blow.
+    const int HudNight = 18 + Survivor.MaxTraps, HudSlash = HudNight + 1, HudSize = HudSlash + 1;
+    static readonly Color Blood = new Color(0.42f, 0.01f, 0.02f), Pale = new Color(0.8f, 0.88f, 1f), Sun = new Color(1f, 0.66f, 0.26f);
 
     public override float[] HudData()
     {
@@ -444,6 +454,7 @@ public class UntilSunrise : Scenario
         d[16] = !HasResult ? 0f : Result == prey.Index ? 1f : 2f;
         d[17] = prey.Carried.Count;
         for (int i = 0; i < prey.Carried.Count; i++) d[18 + i] = (float)prey.Carried[i];
+        d[HudNight] = Night; d[HudSlash] = hunter.Slash;
         return d;
     }
 
@@ -466,26 +477,109 @@ public class UntilSunrise : Scenario
             UI.Text(new Rect(x, 62, 400, 34), i == monster ? "Kill before sunrise" : "Stay alive until sunrise", 22, UI.Muted, side, false, 1);
         }
         if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3, 0, 6, UI.H), new Color(0.02f, 0.02f, 0.03f, 1f));
-        if (IsPlaying || yard == null) UI.Text(new Rect(UI.W / 2f - 150, 142, 300, 28), "UNTIL SUNRISE", 17, UI.Accent, TextAnchor.MiddleCenter, true, 1);
+        if (d[HudNight] > 0f) DrawNight(d[HudNight]);
+    }
+
+    /// <summary>The moon crosses to where the sun comes up.</summary>
+    static void DrawNight(float night)
+    {
+        const float half = 150f;
+        float dawn = Mathf.InverseLerp(0.6f, 1f, night), y = 168f;
+        Vector2 At(float t) => new Vector2(UI.W / 2f + (t * 2f - 1f) * half, y - Mathf.Sin(t * Mathf.PI) * 14f);
+        for (int i = 0; i <= 30; i++)
+        {
+            float t = i / 30f;
+            UI.Circle(At(t), 2.6f, new Color(0, 0, 0, 0.45f));
+            UI.Circle(At(t), 1.8f, t <= night ? Color.Lerp(Pale, Sun, t) : new Color(1f, 1f, 1f, 0.22f));
+        }
+        var end = At(1f);
+        UI.Glow(end, 34f, UI.Alpha(Sun, 0.35f + 0.4f * dawn));
+        for (int k = 0; k < 5; k++) // the sun, half risen
+        {
+            float a = k * Mathf.PI / 4f;
+            UI.Circle(end - new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 16f, 2f, UI.Alpha(Sun, 0.5f + 0.5f * dawn));
+        }
+        UI.Circle(end, 8f, UI.Alpha(Sun, 0.6f + 0.4f * dawn));
+        var at = At(night);
+        var c = Color.Lerp(Pale, Sun, dawn);
+        UI.Glow(at, 30f + 5f * UI.Pulse(3), UI.Alpha(c, 0.55f));
+        UI.Circle(at, 12f, new Color(0, 0, 0, 0.5f));
+        UI.Circle(at, 10f, c);
+        if (dawn < 0.5f) // still the moon
+        {
+            UI.Circle(at + new Vector2(-3f, -2f), 2.6f, new Color(0f, 0f, 0f, 0.16f));
+            UI.Circle(at + new Vector2(3f, 3f), 2f, new Color(0f, 0f, 0f, 0.13f));
+        }
+        UI.Text(new Rect(UI.W / 2f - 150, y + 14, 300, 28), "UNTIL SUNRISE", 17, dawn > 0f ? Color.Lerp(UI.Accent, Color.white, 0.4f * UI.Pulse(4)) : UI.Muted, TextAnchor.MiddleCenter, true, 1);
+    }
+
+    /// <summary>What you are this round, for its first seconds.</summary>
+    static void DrawRole(float night, Rect half, string role, string goal, Color c)
+    {
+        float t = night * NightSeconds - 0.7f; // after "GO!"
+        if (t < 0f || t > 2.8f) return;
+        float a = Mathf.Min(Mathf.Clamp01(t * 5f), Mathf.Clamp01((2.8f - t) * 2f)), y = UI.H / 2f - 250f;
+        UI.Glow(new Vector2(half.center.x, y + 70f), 420f, new Color(0, 0, 0, 0.55f * a));
+        Rake(new Vector2(half.center.x, y + 60f), 330f, UI.Alpha(Blood, 0.75f * a), Mathf.Clamp01(t * 4f));
+        UI.Text(new Rect(half.x, y, half.width, 90), role, 72, UI.Alpha(c, a), TextAnchor.MiddleCenter, true, 3);
+        UI.Text(new Rect(half.x, y + 84, half.width, 40), goal, 28, UI.Alpha(Color.white, a), TextAnchor.MiddleCenter, true, 2);
+    }
+
+    /// <summary>Four cuts side by side, torn downwards as `down` goes from 0 to 1.</summary>
+    static void Rake(Vector2 centre, float tall, Color c, float down)
+    {
+        for (int k = 0; k < 4; k++)
+        {
+            float h = tall * (k == 1 || k == 2 ? 1f : 0.78f), x = centre.x + (k - 1.5f) * tall * 0.3f, top = centre.y - h / 2f + (k - 1.5f) * tall * 0.05f;
+            UI.Gash(new Rect(x - h * 0.13f, top, h * 0.26f, h * Mathf.Clamp01(down * 1.3f - k * 0.1f)), c);
+        }
+    }
+
+    /// <summary>Blood on the edges of the view for every wound. The middle stays clear.</summary>
+    static void Wounds(Rect half, int lost, float fresh)
+    {
+        for (int i = 0; i < Mathf.Min(lost, 2) * 4; i++)
+        {
+            float size = 230f + 210f * (i * 0.618f % 1f), y = UI.H * (0.12f + 0.8f * ((i * 0.377f + 0.18f) % 1f)), inset = 0.32f * size * (i * 0.755f % 1f) - size * 0.42f;
+            float x = i % 2 == 0 ? half.x + inset : half.xMax - inset - size;
+            UI.Splat(new Rect(x, y - size / 2f, size, size), half, UI.Alpha(Color.Lerp(Blood, UI.Danger, fresh * 0.5f), 0.62f));
+        }
     }
 
     static void DrawSurvivorHud(float[] d, Rect half)
     {
         int hearts = (int)d[1], carried = (int)d[17];
         var ctr = new Vector2(half.center.x, UI.H / 2f);
+        Wounds(half, Survivor.MaxHearts - hearts, Mathf.Clamp01(d[2]));
         if (d[16] == 2f)
         {
-            UI.Fill(half, new Color(0.16f, 0f, 0f, 0.65f));
-            UI.Text(new Rect(half.x, ctr.y - 230, half.width, 90), "IT GOT YOU", 66, UI.Danger, TextAnchor.MiddleCenter, true, 3);
+            UI.Fill(half, new Color(0.13f, 0f, 0f, 0.35f));
+            UI.Vignette(half, new Color(0.1f, 0f, 0f, 1f));
+            Rake(new Vector2(half.center.x, ctr.y + 290), 420f, UI.Alpha(Blood, 0.95f), 1f); // below its face
+            UI.Text(new Rect(half.x, ctr.y + 240, half.width, 100), "IT GOT YOU", 76, Color.Lerp(UI.Danger, Color.white, 0.15f), TextAnchor.MiddleCenter, true, 4);
             return;
         }
-        if (d[16] == 1f) UI.Text(new Rect(half.x, ctr.y - 230, half.width, 90), "YOU MADE IT", 66, UI.Accent, TextAnchor.MiddleCenter, true, 3);
+        if (d[16] == 1f)
+        {
+            UI.Glow(new Vector2(half.center.x, ctr.y - 185), 460f, UI.Alpha(Sun, 0.4f));
+            UI.Text(new Rect(half.x, ctr.y - 240, half.width, 100), "YOU MADE IT", 76, UI.Accent, TextAnchor.MiddleCenter, true, 4);
+            return;
+        }
 
         // The edges close in with every heartbeat.
-        UI.Vignette(half, new Color(0.35f, 0f, 0.02f, d[10] * (0.25f + 0.55f * d[9])));
-        if (d[2] > 0f) UI.Vignette(half, new Color(0.9f, 0f, 0f, Mathf.Clamp01(d[2]) * 0.9f));
+        float last = hearts == 1 ? 0.16f + 0.12f * UI.Pulse(6) : 0f;
+        UI.Vignette(half, new Color(0.35f, 0f, 0.02f, Mathf.Max(last, d[10] * (0.25f + 0.55f * d[9]))));
+        if (d[2] > 0f)
+        {
+            float fresh = Mathf.Clamp01(d[2]);
+            UI.Vignette(half, new Color(0.75f, 0f, 0f, fresh * 0.55f));
+            Rake(ctr, UI.H * 0.72f, UI.Alpha(Blood, fresh * 0.8f), 1f);
+            Rake(ctr, UI.H * 0.69f, UI.Alpha(UI.Danger, fresh * fresh * 0.55f), 1f);
+        }
         UI.HurtArc(ctr, d[3], d[2]);
-        UI.Circle(ctr, 3f, new Color(1f, 1f, 1f, 0.6f));
+        UI.Circle(ctr, 4f, new Color(0f, 0f, 0f, 0.35f));
+        UI.Circle(ctr, 2.6f, new Color(1f, 1f, 1f, 0.7f));
+        DrawRole(d[HudNight], half, "SURVIVE", "Set traps  ·  keep moving  ·  last until sunrise", Pale);
 
         if (d[4] > 0f)
         {
@@ -493,26 +587,29 @@ public class UntilSunrise : Scenario
             UI.Text(new Rect(ctr.x - 200, ctr.y + 78, 400, 30), "SETTING TRAP", 18, UI.Muted, TextAnchor.MiddleCenter, true, 1);
         }
         else if (d[5] > 0f) UI.Text(new Rect(ctr.x - 300, ctr.y + 60, 600, 34), "Too close to another trap", 22, UI.Muted, TextAnchor.MiddleCenter, true, 1);
-        if (d[15] > 0f) UI.Text(new Rect(half.x, ctr.y - 200, half.width, 50), "IT'S CAUGHT  ·  RUN!", 38, UI.Alpha(new Color(0.5f, 1f, 0.6f), Mathf.Clamp01(d[15])), TextAnchor.MiddleCenter, true, 2);
-        else if (d[8] > 0.05f) UI.Text(new Rect(half.x, ctr.y - 200, half.width, 50), "RUN!", 38, UI.Alpha(UI.Danger, Mathf.Clamp01(d[8] * 3f)), TextAnchor.MiddleCenter, true, 2);
+        if (d[15] > 0f)
+        {
+            UI.Glow(new Vector2(ctr.x, ctr.y - 175), 260f, new Color(0.3f, 1f, 0.45f, 0.2f * Mathf.Clamp01(d[15])));
+            UI.Text(new Rect(half.x, ctr.y - 205, half.width, 60), "IT'S CAUGHT  ·  RUN!", 42, UI.Alpha(new Color(0.5f, 1f, 0.6f), Mathf.Clamp01(d[15])), TextAnchor.MiddleCenter, true, 2);
+        }
+        else if (d[8] > 0.05f) UI.Text(new Rect(half.x, ctr.y - 205, half.width, 60), "RUN!", 46 + Mathf.RoundToInt(6f * UI.Pulse(12)), UI.Alpha(UI.Danger, Mathf.Clamp01(d[8] * 3f)), TextAnchor.MiddleCenter, true, 3);
 
         string state = d[6] > 0f ? "SNEAKING  ·  no tracks" : d[7] > 0f ? "" : "FLASHLIGHT OFF";
         if (state != "") UI.Text(new Rect(half.x, UI.H - 210, half.width, 36), state, 22, UI.Muted, TextAnchor.MiddleCenter, true, 1);
 
-        Lives(new Rect(half.x + 30, UI.H - 130, 230, 96), "HEALTH", hearts);
+        Lives(new Vector2(half.x + 72, UI.H - 80), hearts, d[9] * d[10]);
 
-        var tr = new Rect(half.xMax - 330, UI.H - 130, 300, 96);
-        UI.Panel(tr, UI.Dark);
-        UI.Text(new Rect(tr.x + 20, tr.y + 6, 120, 28), "TRAPS", 18, UI.Muted, TextAnchor.MiddleLeft, true, 0);
-        string next = carried == 0 ? "find one" : d[18] == 0f ? "bear trap" : "tar";
-        UI.Text(new Rect(tr.xMax - 180, tr.y + 6, 160, 28), next, 18, carried == 0 ? UI.Danger : UI.Accent, TextAnchor.MiddleRight, true, 0);
         for (int k = 0; k < Survivor.MaxTraps; k++)
         {
-            var c = new Vector2(tr.x + 58 + k * 92, tr.y + 62);
-            if (k == 0 && carried > 0) UI.Panel(new Rect(c.x - 40, c.y - 27, 80, 54), UI.Alpha(UI.Accent, 0.28f)); // the one you'd set now
-            if (k < carried) TrapIcon(c, d[18 + k] == 0f);
-            else UI.Circle(c, 7f, new Color(1f, 1f, 1f, 0.12f));
+            var c = new Vector2(half.xMax - 72 - (Survivor.MaxTraps - 1 - k) * 92, UI.H - 80);
+            bool next = k == 0 && carried > 0; // the one you'd set now
+            if (next) UI.Glow(c, 62f, UI.Alpha(UI.Accent, 0.3f));
+            UI.Circle(c, next ? 41f : 35f, next ? UI.Accent : new Color(1f, 1f, 1f, 0.16f));
+            UI.Circle(c, next ? 38f : 33f, new Color(0.05f, 0.055f, 0.075f, 0.94f));
+            if (k < carried) TrapIcon(c, d[18 + k] == 0f, next ? 1.15f : 0.95f);
         }
+        string what = carried == 0 ? "NO TRAPS  ·  find one" : d[18] == 0f ? "BEAR TRAP" : "TAR";
+        UI.Text(new Rect(half.xMax - 330, UI.H - 156, 300, 28), what, 18, carried == 0 ? UI.Danger : UI.Accent, TextAnchor.MiddleRight, true, 1);
     }
 
     static void DrawMonsterHud(float[] d, Rect half)
@@ -520,69 +617,112 @@ public class UntilSunrise : Scenario
         var ctr = new Vector2(half.center.x, UI.H / 2f);
         if (d[16] == 1f)
         {
-            UI.Fill(half, new Color(1f, 0.62f, 0.25f, 0.3f));
-            UI.Text(new Rect(half.x, ctr.y - 230, half.width, 90), "THE SUN IS UP", 66, UI.Accent, TextAnchor.MiddleCenter, true, 3);
+            UI.Fill(half, new Color(1f, 0.62f, 0.25f, 0.26f));
+            UI.Glow(new Vector2(half.center.x, ctr.y - 185), 520f, UI.Alpha(Sun, 0.55f));
+            UI.Text(new Rect(half.x, ctr.y - 240, half.width, 100), "THE SUN IS UP", 76, Color.Lerp(UI.Accent, Color.white, 0.4f), TextAnchor.MiddleCenter, true, 4);
             return;
         }
-        if (d[16] == 2f) UI.Text(new Rect(half.x, ctr.y - 230, half.width, 90), "THE HUNT IS OVER", 60, UI.Danger, TextAnchor.MiddleCenter, true, 3);
+        if (d[16] == 2f)
+        {
+            Rake(new Vector2(half.center.x, ctr.y - 190), 420f, UI.Alpha(Blood, 0.9f), 1f);
+            UI.Text(new Rect(half.x, ctr.y - 240, half.width, 100), "THE HUNT IS OVER", 66, UI.Danger, TextAnchor.MiddleCenter, true, 4);
+            return;
+        }
 
         UI.Vignette(half, new Color(0.4f, 0f, 0f, 0.2f + 0.3f * d[9] * d[10]));
-        for (int k = -1; k <= 1; k++) UI.Fill(new Rect(ctr.x + k * 9f - 1.5f, ctr.y - 9f + Mathf.Abs(k) * 3f, 3f, 18f), new Color(1f, 0.85f, 0.8f, 0.7f)); // claw marks
+        if (d[HudSlash] != 0f) // the claws tear across the view
+        {
+            float t = Mathf.Abs(d[HudSlash]), side = Mathf.Sign(d[HudSlash]), tall = UI.H * 0.5f;
+            Rake(ctr + new Vector2(side * (0.5f - t) * 260f, 20f), tall, new Color(1f, 0.6f, 0.48f, 0.34f * Mathf.Sin(t * Mathf.PI)), t * 2.2f);
+        }
+        DrawRole(d[HudNight], half, "HUNT", "Follow the glowing footprints  ·  kill before sunrise", UI.Danger);
+        for (int k = -1; k <= 1; k++) UI.Gash(new Rect(ctr.x + k * 9f - 5f, ctr.y - 13f + Mathf.Abs(k) * 3f, 10f, 26f), new Color(1f, 0.8f, 0.72f, 0.85f)); // claw marks
         UI.HitMarker(ctr, d[14], 2f);
 
         if (d[11] > 0f)
         {
-            UI.Text(new Rect(half.x, ctr.y + 50, half.width, 50), "SNARED", 40, UI.Danger, TextAnchor.MiddleCenter, true, 2);
+            Jaws(half, d[11]);
+            UI.Text(new Rect(half.x, ctr.y + 50, half.width, 50), "SNARED", 44, UI.Danger, TextAnchor.MiddleCenter, true, 3);
             UI.Bar(new Rect(ctr.x - 110, ctr.y + 104, 220, 16), d[11], UI.Danger);
         }
         else if (d[12] > 0f)
         {
-            UI.Text(new Rect(half.x, ctr.y + 50, half.width, 50), "SLOWED", 32, UI.Accent, TextAnchor.MiddleCenter, true, 2);
+            UI.Vignette(half, new Color(0f, 0f, 0f, 0.7f * Mathf.Clamp01(d[12] * 3f)));
+            UI.Text(new Rect(half.x, ctr.y + 50, half.width, 50), "SLOWED", 34, UI.Accent, TextAnchor.MiddleCenter, true, 2);
             UI.Bar(new Rect(ctr.x - 110, ctr.y + 98, 220, 14), d[12], UI.Accent);
         }
 
-        string sense = d[10] > 0f ? "You hear a heartbeat" : "Follow the glowing footprints";
-        UI.Text(new Rect(half.x, UI.H - 210, half.width, 36), sense, 22, d[10] > 0f ? Color.Lerp(UI.Muted, UI.Danger, d[9]) : UI.Muted, TextAnchor.MiddleCenter, true, 1);
-        Lives(new Rect(half.x + 30, UI.H - 130, 230, 96), "PREY", (int)d[1]);
+        bool heard = d[10] > 0f;
+        if (heard) UI.Heart(new Vector2(half.center.x, UI.H - 232), 30f + 14f * d[9], UI.Alpha(UI.Danger, 0.5f + 0.5f * d[10]));
+        UI.Text(new Rect(half.x, UI.H - 210, half.width, 36), heard ? "You hear a heartbeat" : "Follow the glowing footprints", 22, heard ? Color.Lerp(UI.Muted, UI.Danger, d[9]) : UI.Muted, TextAnchor.MiddleCenter, true, 1);
+        Lives(new Vector2(half.x + 72, UI.H - 80), (int)d[1], d[9] * d[10]);
+        UI.Text(new Rect(half.x + 40, UI.H - 156, 200, 28), "PREY", 18, UI.Muted, TextAnchor.MiddleLeft, true, 1);
 
-        var pr = new Rect(half.xMax - 330, UI.H - 130, 300, 96);
+        // Three claws that heat up as the pounce comes back.
         bool blocked = d[11] > 0f || d[12] > 0f, ready = d[13] >= 1f && !blocked;
-        UI.Panel(pr, UI.Dark);
-        UI.Text(new Rect(pr.x + 20, pr.y + 8, 140, 30), "POUNCE", 18, UI.Muted, TextAnchor.MiddleLeft, true, 0);
-        UI.Text(new Rect(pr.xMax - 160, pr.y + 8, 140, 30), blocked ? "hurt" : ready ? "ready" : "", 18, blocked ? UI.Danger : UI.Accent, TextAnchor.MiddleRight, true, 0);
-        UI.Bar(new Rect(pr.x + 20, pr.y + 50, pr.width - 40, 26), d[13], ready ? UI.Accent : UI.Muted);
+        var hot = Color.Lerp(new Color(1f, 0.36f, 0.12f), UI.Accent, ready ? UI.Pulse(5) : 0f);
+        for (int k = 0; k < 3; k++)
+        {
+            var r = new Rect(half.xMax - 196 + k * 48, UI.H - 128 + (k == 1 ? 0f : 6f), 34, 94);
+            float fill = Mathf.Clamp01(d[13] * 3f - k);
+            if (ready) UI.Glow(r.center, 58f, UI.Alpha(hot, 0.3f));
+            UI.Gash(new Rect(r.x - 3, r.y - 4, r.width + 6, r.height + 8), new Color(0f, 0f, 0f, 0.7f));
+            UI.Gash(r, new Color(0.35f, 0.33f, 0.36f));
+            if (fill > 0f) UI.Gash(r, UI.Alpha(blocked ? UI.Muted : ready ? hot : new Color(0.85f, 0.3f, 0.16f), fill));
+        }
+        UI.Text(new Rect(half.xMax - 330, UI.H - 162, 290, 28), blocked ? "CAN'T POUNCE" : ready ? "POUNCE READY" : "POUNCE", 18, blocked ? UI.Danger : ready ? UI.Accent : UI.Muted, TextAnchor.MiddleRight, true, 1);
     }
 
-    static void Lives(Rect r, string label, int left)
+    /// <summary>The trap's teeth close on the view, and let go as `held` runs out.</summary>
+    static void Jaws(Rect half, float held)
     {
-        UI.Panel(r, UI.Dark);
-        UI.Text(new Rect(r.x + 20, r.y + 6, 150, 28), label, 18, UI.Muted, TextAnchor.MiddleLeft, true, 0);
-        for (int k = 0; k < Survivor.MaxHearts; k++)
+        float deep = 118f * Mathf.Clamp01(held * 2.5f), wide = half.width / Mathf.Round(half.width / 120f);
+        var steel = new Color(0.07f, 0.07f, 0.08f, 0.96f);
+        for (float x = half.x; x < half.xMax - 1f; x += wide)
         {
-            var c = new Vector2(r.x + 46 + k * 68, r.y + 62);
-            bool on = k < left;
-            float size = on && left == 1 ? 17f + 3f * UI.Pulse(9) : 17f;
-            UI.Circle(c, size + 4f, new Color(0, 0, 0, 0.5f));
-            UI.Circle(c, size, on ? UI.Danger : new Color(1f, 1f, 1f, 0.1f));
+            UI.Fang(new Rect(x, 0, wide, deep), steel);
+            UI.Triangle(new Rect(x, UI.H - deep, wide, deep), steel);
         }
     }
 
-    /// <summary>Bear trap: a toothed ring. Tar: a black blob.</summary>
-    static void TrapIcon(Vector2 c, bool bear)
+    /// <summary>The survivor's hearts, starting from this one's centre. `beat` from 0 to 1.</summary>
+    static void Lives(Vector2 at, int left, float beat)
+    {
+        for (int k = 0; k < Survivor.MaxHearts; k++)
+        {
+            var c = at + new Vector2(k * 74f, 0);
+            bool on = k < left;
+            float size = 58f * (1f + (on ? 0.16f * beat + (left == 1 ? 0.12f * UI.Pulse(9) : 0f) : -0.08f));
+            if (on) UI.Glow(c, size, UI.Alpha(UI.Danger, 0.16f + 0.3f * beat));
+            UI.Heart(c, size, on ? new Color(0.88f, 0.1f, 0.12f) : new Color(0.2f, 0.17f, 0.19f, 0.85f));
+            if (!on) UI.Gash(new Rect(c.x - 9f, c.y - 33f, 18f, 66f), new Color(0.02f, 0f, 0f, 0.95f)); // torn
+        }
+    }
+
+    /// <summary>Bear trap: two rows of teeth and a plate. Tar: a drop.</summary>
+    static void TrapIcon(Vector2 c, bool bear, float size)
     {
         if (!bear)
         {
-            UI.Circle(c, 19f, new Color(0.45f, 0.42f, 0.5f));
-            UI.Circle(c, 16f, new Color(0.03f, 0.03f, 0.04f));
-            UI.Circle(c + new Vector2(-5f, -6f), 4f, new Color(1f, 1f, 1f, 0.35f));
+            var tar = new Color(0.46f, 0.4f, 0.56f);
+            UI.Triangle(new Rect(c.x - 13f * size, c.y - 24f * size, 26f * size, 26f * size), tar);
+            UI.Circle(c + new Vector2(0, 6f) * size, 15.5f * size, tar);
+            UI.Circle(c + new Vector2(-5f, 4f) * size, 4f * size, new Color(1f, 1f, 1f, 0.6f));
             return;
         }
-        var steel = new Color(0.78f, 0.8f, 0.86f);
-        for (int k = 0; k < 10; k++)
+        var steel = new Color(0.8f, 0.82f, 0.88f);
+        for (int k = -15; k <= 15; k++) // the ring
         {
-            float a = k * 36f * Mathf.Deg2Rad;
-            UI.Circle(c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 18f, 4.5f, steel);
+            float a = k * 12f * Mathf.Deg2Rad;
+            UI.Circle(c + new Vector2(Mathf.Sin(a) * 22f, Mathf.Cos(a) * 17f) * size, 2.4f * size, steel);
         }
-        UI.Circle(c, 6f, steel);
+        for (int k = -1; k <= 1; k++)
+        {
+            float edge = k == 0 ? 16f : 13f;
+            UI.Fang(new Rect(c.x + (k * 11f - 5f) * size, c.y - edge * size, 10f * size, 11f * size), steel);
+            UI.Triangle(new Rect(c.x + (k * 11f - 5f) * size, c.y + (edge - 11f) * size, 10f * size, 11f * size), steel);
+        }
+        UI.Fill(new Rect(c.x - 29f * size, c.y - 1.5f * size, 58f * size, 3f * size), steel);
+        UI.Circle(c, 4.5f * size, UI.Danger);
     }
 }
