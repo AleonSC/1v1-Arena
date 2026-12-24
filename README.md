@@ -27,8 +27,8 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel the joiner's machine draws the fight itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel and Wizard Duel the joiner's machine draws the fight itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, Wizard Duel and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
 ## Controls (the same 5 buttons in most scenarios)
@@ -86,6 +86,22 @@ The gate goes up and down by itself. Squires in steel helmets are decoys. For th
 - **Thief:** steal $4M (the Star is worth $2M), and the lockdown starts. You then have 45 seconds to force one of the two green exits.
 - **Guard:** the first two catches only cost you a flashbang and the thief a piece of loot. The third one sticks. Loot on the floor is yours if you walk over it.
 - Cameras, lasers, cut glass and running feet all give the thief away. No power means no cameras, lasers or grilles for seven seconds.
+
+**Wizard Duel (over the shoulder):** mouse look, W A S D move. P2: Arrows move, I J K L look. Every spell has its own cooldown.
+
+| Spell | Player 1 | P2 | Gamepad | What it does |
+|---|---|---|---|---|
+| Spark | Click (hold) | Enter | RT | Small and quick, always ready |
+| Fireball | Right-click | O | LT | Flies slower, explodes and burns |
+| Freeze | E | U | RB | Locks your rival in ice; the next hit shatters it for extra damage |
+| Barrier | Q | H | LB | Stops spells from ahead. Raised just in time, it sends them back |
+| Lightning | R | P | X | Slow to cast, hits at once |
+| Levitation | F | Y | Y | A circle on the floor where you aim: whoever steps in hangs in the air, can't dodge, and drops |
+| Vortex | C | N | B | Drags your rival in, swallows spells, then bursts |
+| Blink | Space | Right Shift | A | A short jump through space, also out of a vortex |
+
+- Your own circle lifts you too. A fireball into your own vortex sets it off early.
+- Frozen? Hammer any spell to break out. Both cast lightning at once? The wands lock: hammer spark to win.
 
 **Apex Rush:** three laps, first of you two over the line wins. The other six cars are traffic.
 P1: W A S D drive, Space drift, Left Shift boost, E (or Q) power-up, F phase. P2: Arrows, Enter drift, Right Shift boost, Right Ctrl (or /) power-up, Period (or numpad 1) phase. Gamepad: stick, RT / LT pedals, RB or B drift, A or LB boost, X power-up, Y phase. M: music on/off.
@@ -158,6 +174,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 | Speed Checkers | Board, from your own side (split screen locally) | Take every piece (time-out: bigger army, kings count double) |
 | Square Up | 2D, side on | Knock out (time-out: most health) |
 | Saber Duel | 3D, side on, in the dark | Knock out (time-out: most health) |
+| Wizard Duel | Over the shoulder, in a candlelit hall (split screen locally) | Knock out (time-out after 2 minutes: most health) |
 
 ## Add a scenario
 1. Create a class in `Assets/Scripts/Scenarios/` that inherits `Scenario`.
@@ -178,8 +195,8 @@ Online works automatically: the host mirrors every primitive mesh (lit, or unlit
 sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` and build it with `ModelBuilder`. For anything else custom, extend
 `Core/Net/Mirror.cs` to recognise it. Both online players need the same version of the game.
 
-Four games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs` and `Heist.cs`
-send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs` sends the state of the fight, and the joiner plays on from it until the next one.
+Five games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs` and `Heist.cs`
+send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs` and `WizardDuel.cs` send the state of the fight, and the joiner plays on from it until the next one.
 
 Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 
@@ -219,6 +236,10 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
   `SaberRig.cs` (moves the Blender models), `SaberCloth.cs` (robes), `SaberLight.cs` + `Resources/SaberLit.*` (the blades light everything; bodies cast shadows), `SaberGlow.cs` (blades, streaks, sparks), `SaberView.cs` (camera, effects, hum)
 - `Art/Blender/` — the models of Saber Duel, outside `Assets` so Unity leaves the `.blend` files alone. To change one by hand, edit `saber_dark.blend`, `saber_light.blend` or `saber_ring.blend`, then run
   `blender -b Art/Blender/saber_dark.blend -P Art/Blender/export.py`, which writes the FBX in `Assets/Resources/Saber/`. Keep the bone names. `build.py` makes all three from scratch and overwrites the `.blend` files.
+- `Scenarios/Wizard/` — Wizard Duel: `Spells.cs` (cooldowns, damage and every other number, and the hall's walls), `WizardSim.cs` (rules, no scene objects, 60 steps a second), `WizardBot.cs`, `CasterPose.cs` and `Caster.cs` (how a wizard moves),
+  `SpellLight.cs` + `Resources/WizardLit.*` (spells light up the hall), `SpellGlow.cs` (bolts, fire, sparks), `WizardView.cs` (cameras, effects, sound), `WizardHud.cs` (spell bar). Robes and bones come from `Scenarios/Saber/`
+- `Art/Wizard/` — its models, made in Blender: `ember.blend`, `frost.blend` (the wizards), `props.blend` (barrier, ice, spell pictures), `hall.blend`. To change one by hand, edit it, then run
+  `blender -b Art/Wizard/ember.blend -P Art/Wizard/export.py`, which writes the FBX in `Assets/Resources/Wizard/`. `build.py` makes them from scratch, and says at the top how to bake the hall's light again.
 - `Scenarios/UntilSunrise.cs` — the night hunt, with `Graveyard.cs` (map, sunrise, bot navigation), `NightActors.cs` (survivor, monster), `NightTrap.cs`, `NightModels.cs` (every sculpted model; sent online as a number) and `NightScenery.cs` (everything you see of the graveyard; grown from a seed, so only the seed is sent)
 - `Scenarios/Heist/` — Heist. `Sim/` is the game itself (no scene objects, 60 steps a second): `Museum.cs` (floor plan, walls, finding the way), `HeistSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
   `HeistState.cs` is one moment of it, from the simulation or the network; `HeistView.cs`, `HeistPeople.cs`, `HeistHud.cs`, `HeistSounds.cs` and `HeistAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.

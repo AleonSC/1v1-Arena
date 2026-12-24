@@ -23,6 +23,8 @@ public struct FpsInput
     public bool Aim;
     /// <summary>Held: duck.</summary>
     public bool Crouch;
+    /// <summary>Wizard Duel: spells held, and pressed this frame. A bit each, in the order of Wizardry.Spell.</summary>
+    public int Spells, Cast;
 }
 
 /// <summary>Analog input for driving scenarios.</summary>
@@ -55,6 +57,12 @@ public struct PointerEvent
 ///   Player 2: a gamepad (right stick look, RT shoot, A jump, X reload, LT aim, B crouch), or keyboard fallback:
 ///             Arrows move, I J K L (or numpad 8 4 5 6) look, Enter shoot, Right Shift jump, U reload,
 ///             O (or numpad +) aim, H (or numpad 1) crouch
+///   They move and look the same way in Wizard Duel, but have a button for each spell:
+///   Player 1: left click spark, right click fireball, E freeze, Q barrier, R lightning, F levitation, C vortex,
+///             Space (or Left Shift) blink
+///   Player 2: Enter (or Right Ctrl) spark, O fireball, U freeze, H barrier, P lightning, Y levitation, N vortex,
+///             Right Shift blink
+///   Gamepad:  RT spark, LT fireball, RB freeze, LB barrier, X lightning, Y levitation, B vortex, A blink
 ///
 /// Driving scenarios use Controls.Drive(player):
 ///   Player 1: W A S D, Space drift, Left Shift boost, E (or Q) power-up, F phase
@@ -131,6 +139,7 @@ public static class Controls
             for (int b = 0; b < ButtonCount; b++) if (Held(p, b)) h.Buttons |= 1 << b;
             h.Fps.Look = Vector2.zero;
             h.Fps.Jump = false;
+            h.Fps.Cast = 0;
             h.HasPointer = Pointer(p, out h.Pointer, unused);
             Fight(p, unusedMasks);
             h.Fight = unusedMasks[unusedMasks.Count - 1];
@@ -215,7 +224,9 @@ public static class Controls
             input.Aim |= FpsKeyHeld(FpsAim1);
             input.Crouch |= FpsKeyHeld(FpsCrouch1);
         }
-        input.Move += PadMove(who);
+        bool byHand = input.Move != Vector2.zero || input.Look != Vector2.zero;
+        var walk = PadMove(who);
+        input.Move += walk;
         var stick = PadLook(who);
         input.Look += stick * stick.magnitude * StickLookSpeed * dt; // squared response: precise near centre
         input.Fire |= PadFire(who);
@@ -224,9 +235,20 @@ public static class Controls
         input.Reload |= PadReload(who);
         input.Aim |= PadAim(who);
         input.Crouch |= PadCrouch(who);
+        if (set0) { SpellKeys(Spells0, ref input.Spells, ref input.Cast); SpellMouse(ref input.Spells, ref input.Cast); }
+        if (set1) SpellKeys(Spells1, ref input.Spells, ref input.Cast);
+        byHand |= input.Spells != 0;
+        int others = input.Spells;
+        SpellButtons(who, ref input.Spells, ref input.Cast);
+        if (byHand) onPad[who + 1] = false;
+        else if (walk.sqrMagnitude > 0.1f || stick.sqrMagnitude > 0.1f || input.Spells != others) onPad[who + 1] = true;
         input.Move = Vector2.ClampMagnitude(input.Move, 1f);
         return input;
     }
+
+    static readonly bool[] onPad = new bool[3];
+    /// <summary>Whether a player last moved, looked or cast with a gamepad, for the names of buttons on the screen.</summary>
+    public static bool OnPad(int player) => onPad[SoloMachine ? 0 : player + 1];
 
     static Vector2 KeyAxis(int set) => new Vector2(
         (KeyHeld(set, Right) ? 1f : 0f) - (KeyHeld(set, Left) ? 1f : 0f),
@@ -350,6 +372,15 @@ public static class Controls
         (Key.Numpad1, FightPad.Light), (Key.Numpad2, FightPad.Heavy), (Key.Numpad3, FightPad.Special), (Key.Numpad5, FightPad.Throw),
         (Key.RightShift, FightPad.Dash), (Key.Numpad0, FightPad.Dash), (Key.RightCtrl, FightPad.Weave), (Key.Numpad4, FightPad.Weave),
     };
+    static readonly (Key key, int spell)[] Spells0 =
+    {
+        (Key.E, 2), (Key.Q, 3), (Key.R, 4), (Key.F, 5), (Key.C, 6), (Key.Space, 7), (Key.LeftShift, 7),
+    };
+    static readonly (Key key, int spell)[] Spells1 =
+    {
+        (Key.Enter, 0), (Key.NumpadEnter, 0), (Key.RightCtrl, 0), (Key.O, 1), (Key.U, 2), (Key.H, 3), (Key.P, 4), (Key.Y, 5), (Key.N, 6),
+        (Key.RightShift, 7), (Key.Numpad0, 7),
+    };
     static readonly (Key key, int bit)[] FightSolo =
     {
         (Key.J, FightPad.Light), (Key.K, FightPad.Heavy), (Key.L, FightPad.Special), (Key.I, FightPad.Throw),
@@ -360,6 +391,35 @@ public static class Controls
         var kb = Keyboard.current;
         if (kb == null) return;
         foreach (var (key, bit) in map) FightButton(kb[key], bit, ref held, ref pressed);
+    }
+
+    static void SpellKeys((Key key, int spell)[] map, ref int held, ref int pressed)
+    {
+        var kb = Keyboard.current;
+        if (kb == null) return;
+        foreach (var (key, spell) in map) FightButton(kb[key], 1 << spell, ref held, ref pressed);
+    }
+
+    static void SpellMouse(ref int held, ref int pressed)
+    {
+        var m = Mouse.current;
+        if (m == null) return;
+        FightButton(m.leftButton, 1, ref held, ref pressed);
+        FightButton(m.rightButton, 2, ref held, ref pressed);
+    }
+
+    static void SpellButtons(int who, ref int held, ref int pressed)
+    {
+        var pad = Pad(who);
+        if (pad == null) return;
+        FightButton(pad.rightTrigger, 1, ref held, ref pressed);
+        FightButton(pad.leftTrigger, 1 << 1, ref held, ref pressed);
+        FightButton(pad.rightShoulder, 1 << 2, ref held, ref pressed);
+        FightButton(pad.leftShoulder, 1 << 3, ref held, ref pressed);
+        FightButton(pad.buttonWest, 1 << 4, ref held, ref pressed);
+        FightButton(pad.buttonNorth, 1 << 5, ref held, ref pressed);
+        FightButton(pad.buttonEast, 1 << 6, ref held, ref pressed);
+        FightButton(pad.buttonSouth, 1 << 7, ref held, ref pressed);
     }
 
     static void FightButton(ButtonControl b, int bit, ref int held, ref int pressed)
@@ -546,6 +606,15 @@ public static class Controls
         (KeyCode.Keypad1, FightPad.Light), (KeyCode.Keypad2, FightPad.Heavy), (KeyCode.Keypad3, FightPad.Special), (KeyCode.Keypad5, FightPad.Throw),
         (KeyCode.RightShift, FightPad.Dash), (KeyCode.Keypad0, FightPad.Dash), (KeyCode.RightControl, FightPad.Weave), (KeyCode.Keypad4, FightPad.Weave),
     };
+    static readonly (KeyCode key, int spell)[] Spells0 =
+    {
+        (KeyCode.E, 2), (KeyCode.Q, 3), (KeyCode.R, 4), (KeyCode.F, 5), (KeyCode.C, 6), (KeyCode.Space, 7), (KeyCode.LeftShift, 7),
+    };
+    static readonly (KeyCode key, int spell)[] Spells1 =
+    {
+        (KeyCode.Return, 0), (KeyCode.KeypadEnter, 0), (KeyCode.RightControl, 0), (KeyCode.O, 1), (KeyCode.U, 2), (KeyCode.H, 3), (KeyCode.P, 4), (KeyCode.Y, 5), (KeyCode.N, 6),
+        (KeyCode.RightShift, 7), (KeyCode.Keypad0, 7),
+    };
     static readonly (KeyCode key, int bit)[] FightSolo =
     {
         (KeyCode.J, FightPad.Light), (KeyCode.K, FightPad.Heavy), (KeyCode.L, FightPad.Special), (KeyCode.I, FightPad.Throw),
@@ -561,6 +630,26 @@ public static class Controls
     }
 
     static void FightButtons(int who, ref int held, ref int pressed) { }
+
+    static void SpellKeys((KeyCode key, int spell)[] map, ref int held, ref int pressed)
+    {
+        foreach (var (key, spell) in map)
+        {
+            if (Input.GetKey(key)) held |= 1 << spell;
+            if (Input.GetKeyDown(key)) pressed |= 1 << spell;
+        }
+    }
+
+    static void SpellMouse(ref int held, ref int pressed)
+    {
+        for (int b = 0; b < 2; b++)
+        {
+            if (Input.GetMouseButton(b)) held |= 1 << b;
+            if (Input.GetMouseButtonDown(b)) pressed |= 1 << b;
+        }
+    }
+
+    static void SpellButtons(int who, ref int held, ref int pressed) { }
 
     public static bool KeyHeld(int keySet, int button) => Input.GetKey(Keys[keySet, button]);
     public static bool KeyPressed(int keySet, int button) => Input.GetKeyDown(Keys[keySet, button]);

@@ -364,8 +364,11 @@ def lathe(name, profile, skin, color, shine=0.6, sides=32, at=(0, 0, 0)):
 
 def crease(o, angle=38):
     """Smooth, except over sharp edges."""
-    o.data.use_auto_smooth = True
-    o.data.auto_smooth_angle = math.radians(angle)
+    if hasattr(o.data, "use_auto_smooth"):
+        o.data.use_auto_smooth = True
+        o.data.auto_smooth_angle = math.radians(angle)
+    else:  # Blender 4.1 and later
+        o.data.set_sharp_from_angle(angle=math.radians(angle))
 
 
 def block(name, at, half, skin, color, shine=0.5, bevel=0.004, turn=None, segments=2):
