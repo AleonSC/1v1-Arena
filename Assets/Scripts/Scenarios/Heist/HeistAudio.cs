@@ -28,18 +28,17 @@ namespace Robbery
             /// <summary>For the music: plays on unheard, to stay in step with the others.</summary>
             public void Volume(float v) => source.volume = v;
             public void StartAt(double when) => source.PlayScheduled(when);
-            public void Pause(bool stop) { if (stop) source.Pause(); else source.UnPause(); }
         }
 
         struct Ear { public bool Thief; public Vector2 At; public float Yaw, Side; }
 
-        static bool musicOff;
+        const float MusicPaused = 0.4f; // it plays on, quieter, while the game is paused
 
         readonly Loop sneak, chase, siren, hum, bell, cutting, cranking, hissing, rising, noise;
         readonly AudioSource[] shots = new AudioSource[16];
         readonly Ear[] ears = new Ear[2];
         int earCount, nextShot, foot;
-        bool musicOn, paused;
+        bool musicOn;
         float hot, loud, duck, heart, thiefStride, guardStride, lastTick = 99f;
         Vector2 thiefWas, guardWas;
 
@@ -143,7 +142,7 @@ namespace Robbery
         public void Update(HeistState s, float dt)
         {
             HeistSounds.Collect();
-            if (Controls.MusicPressed()) musicOff = !musicOff;
+            if (Controls.MusicPressed()) Sfx.MusicOff = !Sfx.MusicOff;
 
             earCount = 0;
             bool shared = GameManager.ViewportFor(0).HasValue && GameManager.ViewportFor(1).HasValue;
@@ -233,12 +232,10 @@ namespace Robbery
                 sneak.StartAt(when); chase.StartAt(when); siren.StartAt(when);
             }
             if (!musicOn) return;
-            bool stop = Time.timeScale <= 0f;
-            if (stop != paused) { paused = stop; sneak.Pause(stop); chase.Pause(stop); siren.Pause(stop); }
             float want = s.Outcome != 0 || s.Pace <= 0f && s.Time > 0f ? 0f : s.Locked ? 1f : s.Alert > 0f || near < 6f ? 1f : Mathf.InverseLerp(13f, 6f, near) * 0.5f;
             hot = Mathf.MoveTowards(hot, want, dt * (want > hot ? 2.2f : 0.3f));
             duck = Mathf.MoveTowards(duck, 0f, dt * 0.45f);
-            float v = musicOff ? 0f : Master * 0.42f * (1f - 0.8f * duck) * (s.Outcome != 0 ? 0.35f : 1f);
+            float v = 0.42f * (1f - 0.8f * duck) * (s.Outcome != 0 ? 0.35f : 1f) * Sfx.MusicVolume * (Time.timeScale > 0f ? 1f : MusicPaused);
             sneak.Volume(v * Mathf.Lerp(0.85f, 0.4f, hot));
             chase.Volume(v * hot * 0.95f);
             siren.Volume(v * (s.Locked ? 0.85f * Mathf.Clamp01(s.Lockdown - 1.2f) : 0f));

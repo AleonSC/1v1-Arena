@@ -19,7 +19,7 @@ You are Player 1 (either key set works); the bot is Player 2 (blue).
 3. **Host:** click **Online**, then **Host**. The lobby lists your Tailscale IP (`100.x.y.z`).
 4. **Friend:** click **Online**, type that IP (or the host's MagicDNS name) and click **Join**.
 5. The first game's info window opens as soon as they connect, and it starts once you're both ready. Host = Player 1 (red), joiner = Player 2 (blue).
-   Online, each player can use **either** key set. Esc leaves.
+   Online, each player can use **either** key set. Either player can pause; it goes on once both are back.
 
 Notes
 - Both players need the **same version** of the game; a mismatch is reported when joining.
@@ -37,7 +37,8 @@ Notes
 | Player 1 | W A S D | Space |
 | Player 2 | Arrow keys | Enter |
 
-Esc returns to the menu. **Settings** (on the menu): mouse speed, volume, glow on/off.
+Esc (or Start on a gamepad) pauses: resume, settings or quit to the menu.
+**Settings** (on the start menu and when paused): master, effects and music volume, mute everything, mouse speed, glow on/off.
 **Rotation and score:** on the right of the menu, click games to put them in the rotation or leave them out (**All Games** adds or clears the lot), and set **First to** anywhere from 1 to 10. Online, the host's choices count.
 **Between rounds** a window explains the next game and its controls. It waits until both players press Action or click their button; vs the bot, just you.
 The menu also works with W A S D / arrows + Space / Enter, or a gamepad (stick or d-pad + A).
@@ -93,7 +94,7 @@ P1: W A S D drive, Space drift, Left Shift boost, E (or Q) power-up, F phase. P2
   Turbo: two seconds flat out. Shield: seven seconds, stops one hit and wins every shove. Rocket: chases your rival, or the next car. Mine: dropped behind you. Pulse: kills the engine of everyone near, and sets off rockets and mines.
 - **Phase glitch:** glitch out of existence for a second and a half. Rockets, mines, pulses and cars go straight through you, but so do the boxes, and walls still count. You always have it; it takes 15 seconds to recharge.
 - **Side lanes:** follow the signs where the road splits. The Underpass (right) is a tunnel, the Skyway (left) goes over the top with a jump half way, the Alley (right) squeezes between the houses. All three are narrow, about as quick as the main road, and have more boxes.
-- Nothing triggers a spin. Every push acts on the car as it happens, and its tyres hold, slide or let go depending on how hard and where. A brush is a wiggle, a lean on the tail is a slide, a ram sends it round.
+- Nothing triggers a spin. Every push acts on the car as it happens, and its tyres hold, slide or let go depending on how hard and where. A brush is a wiggle, a lean on the tail is a slide, a ram sends it round. Whoever does the ramming keeps their nose straight.
 - Sliding? Steer the way the car is travelling and wait for the tyres to bite.
 - Drifting: steer and hold drift to throw the tail out. The car keeps its angle and follows the bend; steer into it for a tighter line, away from it for a wider one. The longer the drift, the bigger the slingshot when you let go: blue, gold, then pink. A wall or a hard shove costs you the charge.
 - Drifting and slipstreaming fill the boost bar. After a spin, brake also reverses.
@@ -157,7 +158,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 7. HUD: return its numbers from `HudData()` and draw them in `DrawHud(data)` (so the online client sees it too).
 8. Bot: override `BotThink(player)` (or `BotFps(player)` for first-person) and return the buttons the bot holds this frame
    (`Bot.Dir`, `Bot.Bit`, `Bot.Tap`; scale with `Bot.Skill`/`Bot.BySkill`). Without it the bot stands still.
-9. Picture, for the menu and the window between rounds: add a tagline and a small animated picture in `GameArt.cs`. Without it the tile shows a plain red-vs-blue picture.
+9. Picture, for the menu and the window between rounds: build a small scene in `Core/MenuArt/Scenes.*.cs`, then add its tagline and movement in `GameArt.cs`. Without it the tile shows a plain red-vs-blue picture.
 
 Online works automatically: the host mirrors every primitive mesh (lit, or unlit via `Make.Glow`), sprite
 (`Make.Square/Circle/Triangle`), sculpted model (`Model` or `ArtModel`), voxel world (`VoxelView`), camera, and directional/point/spot light under the scenario, plus fog/ambient and
@@ -172,7 +173,10 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 ## Structure
 - `Core/GameManager.cs` — round loop, scoring, scenario rotation, HUD
 - `Core/GameManager.Menu.cs` — start menu (play modes, online, settings, game tiles) and its backdrop
+- `Core/GameManager.Pause.cs` — pausing (on one machine or online) and the pause menu
 - `Core/GameArt.cs` — the menu's animated picture and tagline for each game
+- `Core/MenuArt/` — what those pictures are made of: `Scenes.*.cs` builds a clay scene per game, `Clay.cs` and `Scene.cs` are the shapes, `Render.cs` draws them on the processor,
+  and `Gallery.cs` has that done in the background when the game starts (blurry for a moment, then sharp)
 - `Core/Scenario.cs` — base class for all scenarios
 - `Core/Controls.cs` — 2-player input (new Input System or legacy)
 - `Core/Net/NetSession.cs` — host/join over TCP, remote input, snapshot send/receive
@@ -210,6 +214,7 @@ All in `Scenarios/Racing/Sim/Car.cs`, near the top:
 - `Unsettle` — how much grip a shove costs the end of the car it hits; `Settle` — how quickly it comes back
 - `SlideGrip` — grip left once a tyre is sliding; lower = slides are harder to catch
 - `Inertia` — higher = cars turn round more slowly
+- `RamTwist` — how much running into the back of a car turns *you*; 0 = not at all, 1 = as much as them
 - `Caster`, `SwingAssist` — how much the car helps you catch a slide
 
 ## Tune the drifting

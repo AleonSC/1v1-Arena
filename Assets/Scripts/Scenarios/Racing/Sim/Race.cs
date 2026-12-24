@@ -166,13 +166,16 @@ namespace Racing.Sim
             if (closing <= 0) return true;
             // Hits bounce; leaning doesn't, so the cars stay in contact.
             float bounce = 0.35f * Mathf.Clamp01((closing - 2f) / 8f);
+            // Whoever runs into the back of the other keeps their nose straight.
+            float endA = a.End(cs, cx), endB = b.End(bs, bx);
+            float twistA = Car.TwistFrom(endA, endB), twistB = Car.TwistFrom(endB, endA);
             float push = (1 + bounce) * closing / (Car.Yield(ns, nx, cs, cx) + Car.Yield(ns, nx, bs, bx));
             float rub = Mathf.Clamp((vx * ns - vs * nx) * 0.25f, -friction * push, friction * push);
             float js = ns * push - nx * rub, jx = nx * push + ns * rub;
             // A shield shrugs most of it off, and the other car gets that too.
             float toA = a.shield > 0 ? 0.25f : b.shield > 0 ? 1.5f : 1, toB = b.shield > 0 ? 0.25f : a.shield > 0 ? 1.5f : 1;
-            a.Knock(-js * toA, -jx * toA, cs, cx);
-            b.Knock(js * toB, jx * toB, bs, bx);
+            a.Knock(-js * toA, -jx * toA, cs, cx, twistA);
+            b.Knock(js * toB, jx * toB, bs, bx, twistB);
             a.bump = Mathf.Max(a.bump, closing);
             b.bump = Mathf.Max(b.bump, closing);
             return true;
