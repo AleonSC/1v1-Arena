@@ -33,6 +33,8 @@ public partial class GameManager : MonoBehaviour
         typeof(WizardDuel),
         typeof(UntilSunrise),
         typeof(Heist),
+        typeof(AirHockey),
+        typeof(CastleSiege),
     };
 
     /// <summary>What this match is played to. The joiner gets it from the host.</summary>
@@ -324,6 +326,11 @@ public partial class GameManager : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ network state
+
+    /// <summary>Joiner: what the scenario wants to tell the host's.</summary>
+    public float[] JoinerData => hudScenario != null ? hudScenario.JoinerData() : null;
+    /// <summary>Host: here it is.</summary>
+    public void JoinerSent(float[] data) { if (current != null) current.JoinerSent(data); }
 
     /// <summary>Host → client: everything the HUD needs.</summary>
     public void WriteState(BinaryWriter w)

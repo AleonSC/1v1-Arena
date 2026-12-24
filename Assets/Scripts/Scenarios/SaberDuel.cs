@@ -20,21 +20,24 @@ public class SaberDuel : Scenario
         TimeUp = "Most health wins",
         Rules = new[]
         {
-            ("Slash", "Tap it up to three times for a string of cuts. From further off, it's a lunge."),
-            ("Heavy", "Slow, but it hurts, and wears a guard down until it breaks. From further off, it's a leap."),
+            ("Slash", "Tap it up to three times. From further off, it's a lunge."),
+            ("Heavy", "Slow, but it breaks a guard down. From further off, it's a leap."),
+            ("Low sweep", "Trips your rival, even behind a guard. Dodge it or parry it."),
             ("Parry", "Raise your guard just before a blow lands."),
             ("Dodge", "Hold a direction to choose where to. Best against heavies."),
-            ("Force push", "Goes through a guard and knocks a leap out of the air. The purple bar pays for it."),
-            ("Blades locked", "Hammer slash until your rival gives way."),
+            ("The Force", "Hold it, then a direction: toward pushes, away pulls, up throws them in the air, down slams them. Costs half the purple bar."),
+            ("Saber Storm", "Hits fill the gold bar. When it's full, press slash and heavy together."),
         },
         Controls = new[]
         {
             new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
             new Briefing.Binding("Slash", "[F]", "[Comma]", "[X]"),
             new Briefing.Binding("Heavy", "[G]", "[Period]", "[Y]"),
-            new Briefing.Binding("Force push", "[H]", "[/]", "[B]"),
+            new Briefing.Binding("Low sweep", "[T]", "[Semicolon]", "[A]"),
+            new Briefing.Binding("The Force", "Hold [H]", "Hold [/]", "Hold [RT]"),
             new Briefing.Binding("Guard", "Hold [Q]", "Hold [Right Ctrl]", "Hold [LT]"),
-            new Briefing.Binding("Dodge", "[Left Shift]", "[Right Shift]", "[RT]"),
+            new Briefing.Binding("Dodge", "[Left Shift]", "[Right Shift]", "[B]"),
+            new Briefing.Binding("Saber Storm", "[F] + [G]", "[Comma] + [Period]", "[X] + [Y]"),
         },
     };
     public override float TimeLimit => 90f;
@@ -52,7 +55,7 @@ public class SaberDuel : Scenario
     readonly InputQueue[] input = { new InputQueue(), new InputQueue() };
     readonly float[] shown = { Sim.Full, Sim.Full }; // health bars drain a moment after the hit
     bool open, joiner, met;
-    float acc, scale = 1f;
+    float acc, scale = 1f, stage;
     int id, happened, hostTick;
     readonly List<Saber.Event> recent = new List<Saber.Event>();
     readonly float[] packet = new float[Header + Sim.Size];
@@ -70,7 +73,11 @@ public class SaberDuel : Scenario
         Show(1f);
     }
 
-    void OnDestroy() => view?.Destroy();
+    void OnDestroy()
+    {
+        view?.Destroy();
+        Controls.TriggerSpecial = false;
+    }
 
     public override void StartRound()
     {
@@ -90,6 +97,7 @@ public class SaberDuel : Scenario
     protected override void Update()
     {
         if (view == null) return;
+        Controls.TriggerSpecial = true; // every frame: the round before this one switches it off as it goes
         if (!joiner && open) for (int p = 0; p < 2; p++) input[p].Read(p);
         base.Update();
 
@@ -101,6 +109,9 @@ public class SaberDuel : Scenario
         if (n >= 6) acc = 0f;
         Show(dt);
     }
+
+    /// <summary>The clock waits for the special move.</summary>
+    protected override void Tick() { if (sim.Star >= 0 || sim.Finisher >= 0) TimeLeft += Time.deltaTime; }
 
     void Advance()
     {
@@ -130,6 +141,7 @@ public class SaberDuel : Scenario
     void Show(float dt)
     {
         view.Draw(sim, Mathf.Clamp01(acc / Frame), dt);
+        stage = Mathf.MoveTowards(stage, view.Staged ? 1f : 0f, dt * 6f);
         for (int p = 0; p < 2; p++) shown[p] = sim.P[p].St == St.Hurt && shown[p] > sim.P[p].Hp ? shown[p] : Mathf.MoveTowards(shown[p], sim.P[p].Hp, dt * 45f);
     }
 
@@ -221,10 +233,64 @@ public class SaberDuel : Scenario
                 UI.Fill(Half(half), tired ? UI.Alpha(UI.Danger, 0.7f) : new Color(0f, 0f, 0f, 0.55f));
                 UI.Fill(Half(on), on >= half ? new Color(0.65f, 0.5f, 1f) : new Color(0.42f, 0.34f, 0.62f));
             }
+            if (f.St == St.Reach) // which way does what
+            {
+                var hint = new Rect(x + wide / 2f - 170f, 118f, 340f, 44f);
+                UI.Text(hint, p == 0 ? "‹ Pull" : "‹ Push", 34, Color.white, TextAnchor.MiddleLeft, true, 2);
+                UI.Text(hint, p == 0 ? "Push ›" : "Pull ›", 34, Color.white, TextAnchor.MiddleRight, true, 2);
+                hint.y -= 32f;
+                UI.Text(hint, "Lift", 34, Color.white, TextAnchor.MiddleCenter, true, 2);
+                hint.y += 64f;
+                UI.Text(hint, "Slam", 34, Color.white, TextAnchor.MiddleCenter, true, 2);
+            }
         }
         if (!open) return;
+        if (stage <= 0f) for (int p = 0; p < 2; p++) DrawMeter(w, p);
+        if (stage > 0f) DrawStage(w);
         if (sim.Locked) DrawLock(w);
         else DrawCall(w);
+    }
+
+    /// <summary>The special move's own bar, in the bottom corner.</summary>
+    void DrawMeter(float w, int p)
+    {
+        const float wide = 440f, high = 16f, y = 996f;
+        var f = sim.P[p];
+        float x = p == 0 ? 60f : w - 60f - wide, on = wide * Mathf.Clamp01(f.Meter / Sim.Full);
+        bool full = f.Meter >= Sim.Full;
+        UI.Panel(new Rect(x - 6f, y - 6f, wide + 12f, high + 12f), UI.Dark);
+        UI.Fill(new Rect(x, y, wide, high), new Color(0f, 0f, 0f, 0.55f));
+        UI.Fill(new Rect(p == 0 ? x : x + wide - on, y, on, high), full ? Color.Lerp(UI.Accent, Color.white, 0.6f * UI.Pulse(9f)) : new Color(0.8f, 0.56f, 0.16f));
+        UI.Text(new Rect(x, y - 52f, wide, 44f), full ? "SABER STORM READY" : "SABER STORM", full ? 32 : 22, full ? Color.Lerp(UI.Accent, Color.white, 0.5f * UI.Pulse(9f)) : UI.Alpha(Color.white, 0.55f), p == 0 ? TextAnchor.LowerLeft : TextAnchor.LowerRight, true, 2);
+    }
+
+    /// <summary>Black bars, the name of the move, and a count of the blows.</summary>
+    void DrawStage(float w)
+    {
+        float high = 112f * Mathf.SmoothStep(0f, 1f, stage);
+        UI.Fill(new Rect(0f, 0f, w, high), Color.black);
+        UI.Fill(new Rect(0f, 1080f - high, w, high), Color.black);
+        int who = Mathf.Max(sim.Star, sim.Finisher);
+        if (who < 0) return;
+        var f = sim.P[who];
+        var c = Color.Lerp(Make.PlayerColors[who], Color.white, 0.25f);
+        if (sim.Star >= 0)
+        {
+            float t = f.F / (float)Sim.FlashTime, slide = 260f * Mathf.Pow(1f - Mathf.Clamp01(t * 3f), 3f) + 40f * t, a = Mathf.Clamp01(t * 6f);
+            // On the side where there is nobody.
+            var r = new Rect(who == 0 ? w * 0.5f + slide : w * 0.5f - 800f - slide, 410f, 800f, 130f);
+            UI.Text(r, "SABER", 120, UI.Alpha(c, a), TextAnchor.MiddleCenter, true, 4);
+            r.y += 118f;
+            UI.Text(r, "STORM", 120, UI.Alpha(c, a), TextAnchor.MiddleCenter, true, 4);
+            return;
+        }
+        int hits = 0, last = 0;
+        foreach (var b in Sim.Blows) if (b.At <= f.F) { hits++; last = b.At; }
+        if (f.F >= Sim.CrashAt) { hits++; last = Sim.CrashAt; }
+        float pop = 1f + 0.55f * Mathf.Exp(-(f.F - last) / 3.5f), left = Mathf.Clamp01((Sim.FinishTime - f.F) / 12f);
+        float x = who == 0 ? 120f : w - 420f;
+        UI.Text(new Rect(x, 770f, 300f, 120f), hits.ToString(), Mathf.RoundToInt(110f * pop), UI.Alpha(UI.Accent, left), TextAnchor.LowerCenter, true, 4);
+        UI.Text(new Rect(x, 884f, 300f, 50f), hits == 1 ? "HIT" : "HITS", 38, UI.Alpha(Color.white, left), TextAnchor.MiddleCenter, true, 3);
     }
 
     void DrawLock(float w)

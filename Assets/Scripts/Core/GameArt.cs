@@ -44,10 +44,12 @@ public static class GameArt
         { typeof(WizardDuel), new Entry { Tagline = "Eight spells, one winner", Scene = new Exhibit(Scenes.Wizards), Draw = Wizards, Start = 1.1f } },
         { typeof(UntilSunrise), new Entry { Tagline = "Hide from the monster", Scene = new Exhibit(Scenes.Night), Draw = Night, Start = 1.2f } },
         { typeof(Heist), new Entry { Tagline = "Rob the museum, or guard it", Scene = new Exhibit(Scenes.Museum), Draw = Robbery, Start = 0.6f } },
+        { typeof(AirHockey), new Entry { Tagline = "The table fights back", Scene = new Exhibit(Scenes.Hockey), Draw = Pucks, Start = 0.32f } },
+        { typeof(CastleSiege), new Entry { Tagline = "Build a fort, wreck theirs", Scene = new Exhibit(Scenes.Siege), Draw = Besiegers, Start = 0.55f } },
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
-    static readonly Exhibit dice = new Exhibit(Scenes.Dice);
+    static readonly Exhibit dice = new Exhibit(Scenes.Dice), siegeTools = new Exhibit(Scenes.SiegeTools);
     static bool opened;
 
     static Entry Find(Type game) => All.TryGetValue(game, out var e) ? e : Plain;
@@ -57,7 +59,7 @@ public static class GameArt
     /// <summary>Call every frame that the menu is up: has the pictures made, and takes in what is ready.</summary>
     public static void Prepare()
     {
-        if (!opened) Gallery.Open(new[] { dice }.Concat(All.Values.Select(e => e.Scene)));
+        if (!opened) Gallery.Open(new[] { dice }.Concat(All.Values.Select(e => e.Scene)).Concat(new[] { siegeTools }));
         opened = true;
         Gallery.Collect();
     }
@@ -504,6 +506,78 @@ public static class GameArt
         c.Spark(from, 20f, new Color(1f, 0.97f, 0.85f, 0.95f));
         c.Spark(c.Mark(1, thief) + new Vector2(18f, -10f), 17f * Mathf.Max(0f, Sin(t * 3.1f)), Color.white);
         c.Layer(3, new Shift(0f, 0f), 0.85f + 0.15f * Sin(t * 31f));
+    }
+
+    /// <summary>A burning puck goes back and forth, and each hit lights up that side.</summary>
+    static void Pucks(Canvas c, float t)
+    {
+        const float there = 0.62f;
+        float p = Mathf.Repeat(t, there * 2f) / there, across = p < 1f ? p : 2f - p, way = p < 1f ? 1f : -1f;
+        float red = Mathf.Exp(-Mathf.Repeat(t, there * 2f) * 7f), blue = Mathf.Exp(-Mathf.Repeat(t - there, there * 2f) * 7f);
+        c.Layer(0, new Shift(1.5f * Sin(t * 0.7f), 0f, 1.03f));
+        c.Glow(-c.Reach.x, 10f, 190f, new Color(1f, 0.12f, 0.1f, 0.15f + 0.45f * red));
+        c.Glow(c.Reach.x, -10f, 190f, new Color(0.1f, 0.4f, 1f, 0.15f + 0.45f * blue));
+        // Drawn back before a hit, and thrown forward by it.
+        float Swing(float hit) => -7f + 17f * hit;
+        Shift left = new Shift(Swing(red), 1.5f * Sin(t * 3f)), right = new Shift(-Swing(blue), 1.5f * Sin(t * 3f + 1f));
+        Vector2 under = c.Mark(1, left), over = c.Mark(2, right);
+        c.Shade(under.x + 6f, under.y + 6f, 150f, 74f, 0.75f);
+        c.Shade(over.x + 6f, over.y + 5f, 126f, 58f, 0.75f);
+        c.Layer(2, right);
+        // From one mallet to the other, up and down the table as it goes.
+        Shift Spot(float k) => new Shift(Mathf.Lerp(-34f, 34f, k), Mathf.Lerp(15f, -11f, k));
+        for (int i = 11; i >= 1; i--)
+        {
+            float k = across - way * i * 0.055f;
+            if (k < 0f || k > 1f) continue;
+            float fresh = 1f - i / 12f;
+            c.Glow(c.Mark(0, Spot(k)) + new Vector2(0f, -2.5f * i * 0.5f * Mathf.Abs(Sin(t * 23f + i))), 9f + 20f * fresh, new Color(1f, 0.25f + 0.45f * fresh, 0.08f, 0.75f * fresh));
+        }
+        var puck = c.Mark(0, Spot(across));
+        c.Shade(puck.x + 3f, puck.y + 7f, 74f, 32f, 0.7f);
+        c.Glow(puck, 44f, new Color(1f, 0.45f, 0.1f, 0.55f));
+        c.Layer(3, Spot(across));
+        c.Layer(1, left);
+        c.Spark(c.Mark(0, Spot(0f)) + new Vector2(-14f, 0f), 34f * red, new Color(1f, 0.9f, 0.7f, red));
+        c.Spark(c.Mark(0, Spot(1f)) + new Vector2(14f, 0f), 34f * blue, new Color(0.8f, 0.95f, 1f, blue));
+    }
+
+    static void Besiegers(Canvas c, float t)
+    {
+        c.Layer(0, new Shift(-2f * Sin(t * 0.5f), 0f, 1.03f));
+        // One boulder after another: over to the castle, a thump, and dust.
+        float u = Mathf.Repeat(t / 2.6f, 1f), fly = Mathf.Clamp01((u - 0.08f) / 0.5f), jolt = u < 0.16f ? Mathf.Sin(u / 0.16f * Mathf.PI) : 0f;
+        Vector2 from = new Vector2(-78f, -18f), to = new Vector2(52f, -6f), at = c.Mark(0, new Shift(0f, 0f));
+        Vector2 now = Vector2.Lerp(from, to, fly) + Vector2.down * (4f * 78f * fly * (1f - fly));
+        float hit = Mathf.Clamp01((u - 0.58f) / 0.34f);
+        if (fly > 0f && fly < 1f)
+        {
+            for (int i = 1; i < 7; i++)
+            {
+                float k = Mathf.Max(0f, fly - i * 0.035f);
+                var p = Vector2.Lerp(from, to, k) + Vector2.down * (4f * 78f * k * (1f - k));
+                c.Dot(p.x, p.y, 11f - 1.4f * i, new Color(1f, 0.95f, 0.85f, 0.16f));
+            }
+            c.Layer(2, new Shift(now.x - at.x, now.y - at.y, Mathf.Lerp(1.15f, 0.8f, fly)));
+        }
+        if (hit > 0f && hit < 1f)
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i * 0.785f + 0.3f, r = 12f + 46f * hit;
+                c.Glow(to + new Vector2(Mathf.Cos(a) * r, Mathf.Sin(a) * r * 0.7f - 8f * hit), 34f, new Color(0.95f, 0.87f, 0.75f, 0.6f * (1f - hit)));
+            }
+        if (hit > 0f && hit < 0.3f) c.Spark(to, 60f * (1f - hit / 0.3f), new Color(1f, 0.9f, 0.6f));
+        c.Layer(1, new Shift(-5f * jolt, 2f * jolt, 1f));
+    }
+
+    /// <summary>One of the tools of Castle Siege, as large as fits in `r`.</summary>
+    public static void SiegeIcon(int tool, Rect r, float alpha)
+    {
+        if (siegeTools.Layers == null || tool + 1 >= siegeTools.Layers.Length) return;
+        var print = siegeTools.Layers[tool + 1];
+        float k = Mathf.Min(r.width / print.Area.width, r.height / print.Area.height);
+        var size = new Vector2(print.Area.width, print.Area.height) * k;
+        UI.Image(new Rect(r.center.x - size.x / 2f, r.center.y - size.y / 2f, size.x, size.y), print.Texture, alpha);
     }
 
     /// <summary>For games without a picture of their own.</summary>

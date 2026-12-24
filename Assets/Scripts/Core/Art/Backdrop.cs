@@ -19,6 +19,8 @@ public class Backdrop : MonoBehaviour
         /// <summary>Cover, size, softness, drift.</summary>
         public Vector4 Clouds = new Vector4(0.5f, 1f, 0.3f, 0.01f);
         public float Wind = 1f;
+        /// <summary>How far away things still get shadows, while this scenario is on. The rest of the game uses less.</summary>
+        public float ShadowDistance = 85f;
         public Lamp[] Lamps = new Lamp[0];
         public Room[] Rooms = new Room[0];
     }
@@ -28,9 +30,6 @@ public class Backdrop : MonoBehaviour
 
     /// <summary>A box that daylight only reaches from one side. Deep: metres for it to fade by about two thirds.</summary>
     public struct Room { public Vector3 Min, Max, Open; public float Storey, Deep; }
-
-    /// <summary>How far away things still get shadows, while this scenario is on. The rest of the game uses less.</summary>
-    const float ShadowDistance = 85f;
 
     public ArtModel Source;
     Mood mood;
@@ -50,7 +49,7 @@ public class Backdrop : MonoBehaviour
 
     void LateUpdate()
     {
-        if (mood == null) mood = Source.Art == Art.SniperWorld ? SniperArt.Mood(Source.Which) : ArcheryArt.Mood();
+        if (mood == null) mood = Source.Art == Art.SniperWorld ? SniperArt.Mood(Source.Which) : Source.Art == Art.SiegeWorld ? SiegeArt.Mood(Source.Which) : ArcheryArt.Mood();
         Apply();
     }
 
@@ -59,7 +58,7 @@ public class Backdrop : MonoBehaviour
     void Apply()
     {
         var m = mood;
-        if (QualitySettings.shadowDistance != ShadowDistance) QualitySettings.shadowDistance = ShadowDistance;
+        if (QualitySettings.shadowDistance != m.ShadowDistance) QualitySettings.shadowDistance = m.ShadowDistance;
         Shader.SetGlobalVector("_ArtSunDir", V(Quaternion.Euler(m.SunAngles) * Vector3.back));
         Shader.SetGlobalVector("_ArtSun", V(m.Sun));
         Shader.SetGlobalVector("_ArtZenith", V(m.Zenith));
