@@ -7,7 +7,22 @@ using UnityEngine;
 public class SpeedChess : SpeedBoard
 {
     public override string Title => "Speed Chess";
-    public override string Instructions => "No turns! Move as fast as you like, one piece at a time. A piece is only taken if it's still there when the attacker lands, so dodge! Capture the king to win. At time-out, the bigger army wins.";
+    public override Briefing Briefing => new Briefing
+    {
+        View = "Board",
+        Goal = "Take your rival's king. There are no turns, no check and no mate.",
+        TimeUp = "Bigger army wins",
+        Rules = new[]
+        {
+            ("No turns", "Move whenever you like, one piece at a time. The pieces move as in normal chess."),
+            ("Dodging", "Moves take time, and longer ones take longer. Step away before an attacker lands and it misses."),
+            ("In the air", "A moving piece can't be taken."),
+            ("Blocking", "Step into the path of a rook, bishop or queen and it takes that piece instead."),
+            ("Next move", "Choose it early and it starts as soon as your last piece lands."),
+            ("Pawns", "They become queens on the far side."),
+        },
+        Controls = PieceControls,
+    };
     public override float TimeLimit => 120f;
 
     protected override Color LightSquare => new Color(0.86f, 0.81f, 0.7f);

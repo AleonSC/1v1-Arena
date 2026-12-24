@@ -21,7 +21,7 @@ public class NetSession : MonoBehaviour
 {
     public enum Role { Offline, Host, Client }
     public const int Port = 7777;
-    const byte SnapshotMagic = 0xB0, InputMagic = 0xC0; // bump both when the format changes
+    const byte SnapshotMagic = 0xB3, InputMagic = 0xC3; // bump both when the format changes
     const float SnapshotInterval = 1f / 30f, InputHeartbeat = 0.1f;
 
     public static NetSession Instance { get; private set; }
@@ -149,6 +149,11 @@ public class NetSession : MonoBehaviour
         JumpHeld = Instance.remoteJumpHeld, Reload = Instance.remoteReload, Aim = Instance.remoteAim, Crouch = Instance.remoteCrouch,
     };
 
+    // The joiner's pause menu is open.
+    const int FlagsAt = 2 + Controls.ButtonCount + 16, PausedFlag = 32;
+    bool remotePaused;
+    public static bool RemotePaused => Instance != null && Instance.remotePaused;
+
     // Remote mouse. The last few clicks are repeated in every packet, so a skipped packet loses none.
     const int PointerAt = 2 + Controls.ButtonCount + 18, ClicksKept = 8;
     readonly List<PointerEvent> remoteClicks = new List<PointerEvent>();
@@ -235,6 +240,7 @@ public class NetSession : MonoBehaviour
         haveCounters = false; haveLook = false; havePointer = false; haveFight = false;
         remoteMask = 0; remoteFightMask = 0; remoteMove = Vector2.zero; remoteFire = remoteJumpHeld = remoteReload = remoteAim = remoteCrouch = false;
         remoteDrive = default;
+        remotePaused = false;
     }
 
     void ReadInput(byte[] d)
@@ -258,6 +264,7 @@ public class NetSession : MonoBehaviour
         remoteReload = (d[f + 16] & 4) != 0;
         remoteAim = (d[f + 16] & 8) != 0;
         remoteCrouch = (d[f + 16] & 16) != 0;
+        remotePaused = (d[FlagsAt] & PausedFlag) != 0;
         byte jumps = d[f + 17];
         if (haveLook)
         {
@@ -308,9 +315,18 @@ public class NetSession : MonoBehaviour
     readonly List<int> localFight = new List<int>();
     int lastFight;
     byte fightCount;
+    byte[] lastPacket;
 
     /// <summary>Joiner: mouse/stick look not yet reflected in the host's snapshots, applied locally so aiming feels instant.</summary>
     public Vector2 LookOffset => haveAck ? new Vector2(Mathf.DeltaAngle(ackYaw, localYaw), Mathf.DeltaAngle(ackPitch, localPitch)) : Vector2.zero;
+
+    /// <summary>Joiner: tell the host that Action was pressed, for on-screen buttons clicked with the mouse.</summary>
+    public static void PressAction()
+    {
+        if (Instance == null) return;
+        Instance.localCounters[Controls.Action]++;
+        Instance.inputDirty = true;
+    }
 
     void BeginClient(string address)
     {
@@ -337,8 +353,23 @@ public class NetSession : MonoBehaviour
         }) { IsBackground = true, Name = "Connect" }.Start();
     }
 
+    /// <summary>During a pause our buttons stand still. All the host needs to know is whether our menu is still open.</summary>
+    void SendPaused(Link l)
+    {
+        inputTimer -= Time.unscaledDeltaTime;
+        if (l == null || !l.IsOpen || lastPacket == null) return;
+        byte flags = (byte)(lastPacket[FlagsAt] & ~PausedFlag | (GameManager.MenuOpen ? PausedFlag : 0));
+        if (flags == lastPacket[FlagsAt] && inputTimer > 0f) return;
+        inputTimer = InputHeartbeat;
+        lastPacket = (byte[])lastPacket.Clone(); // the old one may still be on its way out
+        lastPacket[FlagsAt] = flags;
+        l.Send(lastPacket);
+    }
+
     void SendInput(Link l)
     {
+        if (GameManager.Paused) { SendPaused(l); return; }
+
         byte mask = 0;
         for (int b = 0; b < Controls.ButtonCount; b++)
         {
@@ -402,6 +433,7 @@ public class NetSession : MonoBehaviour
         WriteDrive(packet, drive);
         packet[FightAt] = fightCount;
         Buffer.BlockCopy(fightLog, 0, packet, FightAt + 1, FightKept * 2);
+        lastPacket = packet;
         l.Send(packet);
     }
 

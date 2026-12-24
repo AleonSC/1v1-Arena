@@ -249,7 +249,7 @@ namespace Saber
                 }
                 glow.Fence(sim.P[i].Pos, Sim.Ring + 0.17f, 1.5f, 0.34f, Fence, fence[i]);
                 hums[i].pitch = Mathf.Lerp(hums[i].pitch, (i == 0 ? 0.92f : 1.06f) * (1f + Mathf.Min(d.Speed, 24f) * 0.022f), 1f - Mathf.Exp(-dt * 24f));
-                hums[i].volume = d.Power * Sfx.Volume * (0.1f + Mathf.Min(d.Speed, 20f) * 0.012f);
+                hums[i].volume = Time.timeScale > 0f ? d.Power * Sfx.Volume * (0.1f + Mathf.Min(d.Speed, 20f) * 0.012f) : 0f; // quiet while paused
                 if (d.Power > 0.01f != hums[i].isPlaying) { if (d.Power > 0.01f) hums[i].Play(); else hums[i].Stop(); }
             }
             BladeLight.Send(flash, new Vector3(1.5f, 1.1f, 0.7f) * flashLight, cam.transform.forward);

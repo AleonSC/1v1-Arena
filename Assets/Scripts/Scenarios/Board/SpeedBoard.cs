@@ -8,9 +8,19 @@ using UnityEngine;
 /// </summary>
 public abstract class SpeedBoard : Scenario
 {
-    public override string ControlsHint => Controls.SoloMachine
-        ? "P1: Mouse: click or drag your pieces      P2: Mouse: click or drag your pieces"
-        : "P1: W A S D move cursor, Space pick up / drop      P2: Arrows move cursor, Enter pick up / drop";
+    /// <summary>With a mouse each you click. Sharing a keyboard, you each steer a cursor.</summary>
+    protected static Briefing.Binding[] PieceControls => Controls.SoloMachine
+        ? new[]
+        {
+            new Briefing.Binding("Pick up a piece", "[Click]", "[Click]", "[A]"),
+            new Briefing.Binding("Drop it", "[Click] or drag", "[Click] or drag", "[A]"),
+            new Briefing.Binding("Move cursor", "", "", "[Left stick]"),
+        }
+        : new[]
+        {
+            new Briefing.Binding("Move cursor", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
+            new Briefing.Binding("Pick up and drop", "[Space]", "[Enter]", "[A]"),
+        };
 
     protected BoardRules Rules { get; private set; }
 
@@ -304,6 +314,7 @@ public abstract class SpeedBoard : Scenario
     void ReadPointer(int p)
     {
         if (!Controls.Pointer(p, out var at, clicks)) return;
+        if (GameManager.Paused) { dragging[p] = false; return; } // the button may be let go unseen; the piece stays picked up
         if (at != lastPointer[p])
         {
             lastPointer[p] = at;

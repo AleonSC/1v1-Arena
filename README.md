@@ -2,7 +2,7 @@
 
 Local 2-player (shared keyboard) Unity game. Each round is a different mini-game ("scenario") in any
 perspective or theme. The round winner gets a point, then the game switches to a new scenario.
-First to 3 wins.
+First to 3 wins, or whatever score you pick.
 
 ## Run it
 1. Unity Hub → **Add project from disk** → select this folder (Unity 6 LTS).
@@ -18,8 +18,8 @@ You are Player 1 (either key set works); the bot is Player 2 (blue).
 2. Both players run the game (a build from **File → Build Profiles**, or the editor).
 3. **Host:** click **Online**, then **Host**. The lobby lists your Tailscale IP (`100.x.y.z`).
 4. **Friend:** click **Online**, type that IP (or the host's MagicDNS name) and click **Join**.
-5. The match starts as soon as they connect. Host = Player 1 (red), joiner = Player 2 (blue).
-   Online, each player can use **either** key set. Esc leaves.
+5. The first game's info window opens as soon as they connect, and it starts once you're both ready. Host = Player 1 (red), joiner = Player 2 (blue).
+   Online, each player can use **either** key set. Either player can pause; it goes on once both are back.
 
 Notes
 - Both players need the **same version** of the game; a mismatch is reported when joining.
@@ -28,7 +28,7 @@ Notes
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
 - Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel the joiner's machine draws the fight itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
 ## Controls (the same 5 buttons in most scenarios)
@@ -37,8 +37,10 @@ Notes
 | Player 1 | W A S D | Space |
 | Player 2 | Arrow keys | Enter |
 
-Esc returns to the menu. **Settings** (on the menu): mouse speed, volume, glow on/off.
-Pick **All games** or a single one on the right of the menu to play only that (online, the host's pick counts).
+Esc (or Start on a gamepad) pauses: resume, settings or quit to the menu.
+**Settings** (on the start menu and when paused): master, effects and music volume, mute everything, mouse speed, glow on/off.
+**Rotation and score:** on the right of the menu, click games to put them in the rotation or leave them out (**All Games** adds or clears the lot), and set **First to** anywhere from 1 to 10. Online, the host's choices count.
+**Between rounds** a window explains the next game and its controls. It waits until both players press Action or click their button; vs the bot, just you.
 The menu also works with W A S D / arrows + Space / Enter, or a gamepad (stick or d-pad + A).
 
 **Sumo Ring:** tap Action to dash; keep holding to dig in (much less knockback, but you barely move). Grab the rice ball to turn giant.
@@ -71,6 +73,20 @@ The gate goes up and down by itself. Squires in steel helmets are decoys. For th
 - Bear traps hold the monster, then leave it limping. Tar slows it for as long as it stands in it. The monster can smash bear traps it spots, and can't pounce while slowed.
 - The survivor sees set traps glowing; the monster has to look for them.
 
+**Heist (first-person):** one of you robs a museum at night, the other guards it. Roles swap every time.
+
+| | Thief | Guard | P2 | Gamepad |
+|---|---|---|---|---|
+| Click (or F) | Hold: cut a case open, force an exit | Grab close up, else fire a dart | Enter | RT |
+| Space | Slide | Lunge | Right Shift | A |
+| R | Smoke (2) | Drop the grilles of this room | U | X |
+| Right-click (or E) | Cut the power (once) | Hold: security cameras | O | LT |
+| C (or Left Ctrl) | Sneak: silent, and under the lasers | | H | B |
+
+- **Thief:** steal $4M (the Star is worth $2M), and the lockdown starts. You then have 45 seconds to force one of the two green exits.
+- **Guard:** the first two catches only cost you a flashbang and the thief a piece of loot. The third one sticks. Loot on the floor is yours if you walk over it.
+- Cameras, lasers, cut glass and running feet all give the thief away. No power means no cameras, lasers or grilles for seven seconds.
+
 **Apex Rush:** three laps, first of you two over the line wins. The other six cars are traffic.
 P1: W A S D drive, Space drift, Left Shift boost, E (or Q) power-up, F phase. P2: Arrows, Enter drift, Right Shift boost, Right Ctrl (or /) power-up, Period (or numpad 1) phase. Gamepad: stick, RT / LT pedals, RB or B drift, A or LB boost, X power-up, Y phase. M: music on/off.
 - **Power-ups:** drive through a box. Whoever is behind gets more turbos, rockets and wormholes, whoever is ahead more shields and mines.
@@ -78,7 +94,7 @@ P1: W A S D drive, Space drift, Left Shift boost, E (or Q) power-up, F phase. P2
   Turbo: two seconds flat out. Shield: seven seconds, stops one hit and wins every shove. Rocket: chases your rival, or the next car. Mine: dropped behind you. Pulse: kills the engine of everyone near, and sets off rockets and mines.
 - **Phase glitch:** glitch out of existence for a second and a half. Rockets, mines, pulses and cars go straight through you, but so do the boxes, and walls still count. You always have it; it takes 15 seconds to recharge.
 - **Side lanes:** follow the signs where the road splits. The Underpass (right) is a tunnel, the Skyway (left) goes over the top with a jump half way, the Alley (right) squeezes between the houses. All three are narrow, about as quick as the main road, and have more boxes.
-- Nothing triggers a spin. Every push acts on the car as it happens, and its tyres hold, slide or let go depending on how hard and where. A brush is a wiggle, a lean on the tail is a slide, a ram sends it round.
+- Nothing triggers a spin. Every push acts on the car as it happens, and its tyres hold, slide or let go depending on how hard and where. A brush is a wiggle, a lean on the tail is a slide, a ram sends it round. Whoever does the ramming keeps their nose straight.
 - Sliding? Steer the way the car is travelling and wait for the tyres to bite.
 - Drifting: steer and hold drift to throw the tail out. The car keeps its angle and follows the bend; steer into it for a tighter line, away from it for a wider one. The longer the drift, the bigger the slingshot when you let go: blue, gold, then pink. A wall or a hard shove costs you the charge.
 - Drifting and slipstreaming fill the boost bar. After a spin, brake also reverses.
@@ -134,6 +150,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 | Spray Rush | First person (split screen locally) | Most blocks in your colour after 1 minute |
 | Archery Duel | First person (split screen locally) | Rival dies or runs out of arrows (time-out: most health, then most arrows) |
 | Until Sunrise | First person (split screen locally) | Monster: kill the survivor. Survivor: last until sunrise (2 minutes) |
+| Heist | First person (split screen locally) | Thief: steal $4M and get out. Guard: catch them, or hold out until the police come (3 minutes) |
 | Apex Rush | Chase camera (split screen locally) | First over the line after 3 laps (time-out: furthest ahead) |
 | Crown Climb | 2D platformer up a tall tower, chased by lava | Hold the crown for about a second, or rival falls in the lava (time-out: highest) |
 | Sumo Ring | Top-down 3D | Knock rival off (time-out: closest to center) |
@@ -150,25 +167,29 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
    for the mouse (vs bot / online only, so offer keys as well), or `Controls.Drive(playerIndex)` for analog steering and pedals.
 4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs.
 5. Add the type to `ScenarioTypes` in `GameManager.cs`.
-6. HUD: return its numbers from `HudData()` and draw them in `DrawHud(data)` (so the online client sees it too).
-7. Bot: override `BotThink(player)` (or `BotFps(player)` for first-person) and return the buttons the bot holds this frame
+6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds.
+7. HUD: return its numbers from `HudData()` and draw them in `DrawHud(data)` (so the online client sees it too).
+8. Bot: override `BotThink(player)` (or `BotFps(player)` for first-person) and return the buttons the bot holds this frame
    (`Bot.Dir`, `Bot.Bit`, `Bot.Tap`; scale with `Bot.Skill`/`Bot.BySkill`). Without it the bot stands still.
-8. Menu tile: add a tagline and a small animated picture in `GameArt.cs`. Without it the tile shows a plain red-vs-blue picture.
+9. Picture, for the menu and the window between rounds: build a small scene in `Core/MenuArt/Scenes.*.cs`, then add its tagline and movement in `GameArt.cs`. Without it the tile shows a plain red-vs-blue picture.
 
 Online works automatically: the host mirrors every primitive mesh (lit, or unlit via `Make.Glow`), sprite
 (`Make.Square/Circle/Triangle`), sculpted model (`Model` or `ArtModel`), voxel world (`VoxelView`), camera, and directional/point/spot light under the scenario, plus fog/ambient and
 sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` and build it with `ModelBuilder`. For anything else custom, extend
 `Core/Net/Mirror.cs` to recognise it. Both online players need the same version of the game.
 
-Three games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`
-sends where everything is, and overrides `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs` sends the state of the fight, and the joiner plays on from it until the next one.
+Four games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs` and `Heist.cs`
+send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs` sends the state of the fight, and the joiner plays on from it until the next one.
 
 Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 
 ## Structure
 - `Core/GameManager.cs` — round loop, scoring, scenario rotation, HUD
 - `Core/GameManager.Menu.cs` — start menu (play modes, online, settings, game tiles) and its backdrop
+- `Core/GameManager.Pause.cs` — pausing (on one machine or online) and the pause menu
 - `Core/GameArt.cs` — the menu's animated picture and tagline for each game
+- `Core/MenuArt/` — what those pictures are made of: `Scenes.*.cs` builds a clay scene per game, `Clay.cs` and `Scene.cs` are the shapes, `Render.cs` draws them on the processor,
+  and `Gallery.cs` has that done in the background when the game starts (blurry for a moment, then sharp)
 - `Core/Scenario.cs` — base class for all scenarios
 - `Core/Controls.cs` — 2-player input (new Input System or legacy)
 - `Core/Net/NetSession.cs` — host/join over TCP, remote input, snapshot send/receive
@@ -184,7 +205,7 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Core/Art/` + `Resources/Arena*.shader` — the look of both duels: `Sculptor.cs` builds meshes, `Skins.cs` paints their materials, `ArtModel.cs` shows one (sent online as a number),
   `Backdrop.cs` sets sun, sky and haze, and `SniperArt.cs`, `ArcheryArt.cs`, `FigureArt*.cs` (people, dressed on the body shapes of `Form.cs`) and `EffectArt.cs` hold the models. They're only looks: colliders are in the scenarios (`Make.Solid`), so keep the two in step
 - `Core/Voxels.cs` — block grid (raycast, collision, who painted what) and its mesh
-- `Core/UI.cs` — rounded panels, outlined text, buttons and bars for the HUD/menus, plus keyboard/gamepad focus
+- `Core/UI.cs` — rounded panels, outlined text, slanted buttons and bars for the HUD/menus, plus keyboard/gamepad focus
 - `Scenarios/Zombies/` — Zombie Survival's street, zombies, survivors and effects (rules and players are in `ZombieSurvival.cs`)
 - `Scenarios/Board/` — shared by the board games: `BoardRules.cs` (rules, no Unity code), `BoardBot.cs` (bot), `SpeedBoard.cs` (board, input, HUD)
 - `Scenarios/Spray/` — Spray Rush: `SprayMap.cs` (random rooftops), `SprayRunner.cs` (parkour movement), `SprayPlayer.cs` (view, spray can), `SprayNav.cs` + `SprayBot.cs` (bot)
@@ -199,6 +220,9 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Art/Blender/` — the models of Saber Duel, outside `Assets` so Unity leaves the `.blend` files alone. To change one by hand, edit `saber_dark.blend`, `saber_light.blend` or `saber_ring.blend`, then run
   `blender -b Art/Blender/saber_dark.blend -P Art/Blender/export.py`, which writes the FBX in `Assets/Resources/Saber/`. Keep the bone names. `build.py` makes all three from scratch and overwrites the `.blend` files.
 - `Scenarios/UntilSunrise.cs` — the night hunt, with `Graveyard.cs` (map, sunrise, bot navigation), `NightActors.cs` (survivor, monster), `NightTrap.cs`, `NightModels.cs` (every sculpted model; sent online as a number) and `NightScenery.cs` (everything you see of the graveyard; grown from a seed, so only the seed is sent)
+- `Scenarios/Heist/` — Heist. `Sim/` is the game itself (no scene objects, 60 steps a second): `Museum.cs` (floor plan, walls, finding the way), `HeistSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
+  `HeistState.cs` is one moment of it, from the simulation or the network; `HeistView.cs`, `HeistPeople.cs`, `HeistHud.cs`, `HeistSounds.cs` and `HeistAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Heist/` + `Resources/Heist/` — Heist's models, textures and baked light, made in Blender by script. [How to change them](Art/Heist/README.md)
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
 
 ## Tune the spin-outs
@@ -207,6 +231,7 @@ All in `Scenarios/Racing/Sim/Car.cs`, near the top:
 - `Unsettle` — how much grip a shove costs the end of the car it hits; `Settle` — how quickly it comes back
 - `SlideGrip` — grip left once a tyre is sliding; lower = slides are harder to catch
 - `Inertia` — higher = cars turn round more slowly
+- `RamTwist` — how much running into the back of a car turns *you*; 0 = not at all, 1 = as much as them
 - `Caster`, `SwingAssist` — how much the car helps you catch a slide
 
 ## Tune the drifting

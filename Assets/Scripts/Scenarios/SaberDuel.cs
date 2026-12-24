@@ -13,8 +13,30 @@ using InputQueue = Fighting.InputQueue;
 public class SaberDuel : Scenario
 {
     public override string Title => "Saber Duel";
-    public override string Instructions => "Tap slash for a string of cuts. Hold guard to block: raised at the last moment, it parries. Heavies wear a guard down, but can be dodged. When blades lock, hammer slash.";
-    public override string ControlsHint => "P1: W A S D move, F slash, G heavy, H Force push, hold Q guard, L-Shift dodge      P2: Gamepad — or Arrows move, comma slash, period heavy, / Force push, hold R-Ctrl guard, R-Shift dodge";
+    public override Briefing Briefing => new Briefing
+    {
+        View = "3D fighting game",
+        Goal = "Cut your rival down.",
+        TimeUp = "Most health wins",
+        Rules = new[]
+        {
+            ("Slash", "Tap it up to three times for a string of cuts. From further off, it's a lunge."),
+            ("Heavy", "Slow, but it hurts, and wears a guard down until it breaks. From further off, it's a leap."),
+            ("Parry", "Raise your guard just before a blow lands."),
+            ("Dodge", "Hold a direction to choose where to. Best against heavies."),
+            ("Force push", "Goes through a guard and knocks a leap out of the air. The purple bar pays for it."),
+            ("Blades locked", "Hammer slash until your rival gives way."),
+        },
+        Controls = new[]
+        {
+            new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
+            new Briefing.Binding("Slash", "[F]", "[Comma]", "[X]"),
+            new Briefing.Binding("Heavy", "[G]", "[Period]", "[Y]"),
+            new Briefing.Binding("Force push", "[H]", "[/]", "[B]"),
+            new Briefing.Binding("Guard", "Hold [Q]", "Hold [Right Ctrl]", "Hold [LT]"),
+            new Briefing.Binding("Dodge", "[Left Shift]", "[Right Shift]", "[RT]"),
+        },
+    };
     public override float TimeLimit => 90f;
     public override bool BuiltByJoiner => true;
 

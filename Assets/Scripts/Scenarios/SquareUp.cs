@@ -12,8 +12,32 @@ using UnityEngine;
 public class SquareUp : Scenario
 {
     public override string Title => "Square Up";
-    public override string Instructions => "Pick a fighter, then knock your rival out. Hold away to block, plus down against lows. The fist or foot about to hit glows. White: block either way. Green: crouch. Orange: stand. Purple: can't be blocked. At time-out, most health wins.";
-    public override string ControlsHint => "P1: W A S D move, F light, G heavy, H special, T throw, L-Shift dash, Q weave      P2: Gamepad — or Arrows move, comma light, period heavy, slash special, semicolon throw, R-Shift dash, R-Ctrl weave";
+    public override Briefing Briefing => new Briefing
+    {
+        View = "2D fighting game",
+        Goal = "Pick a fighter, then knock your rival out.",
+        TimeUp = "Most health wins",
+        Rules = new[]
+        {
+            ("Blocking", "Hold away from your rival. Add down against low attacks, but stand up against jumps and overheads."),
+            ("Read the glow", $"{UI.Colored("White", Color.white)}: block either way. {UI.Colored("Green", new Color(0.45f, 0.9f, 0.45f))}: crouch. "
+                + $"{UI.Colored("Orange", new Color(1f, 0.65f, 0.25f))}: stand. {UI.Colored("Purple", new Color(0.8f, 0.55f, 1f))}: can't be blocked."),
+            ("Combo", "Light, heavy, special. Press each as the last one connects."),
+            ("Throws", "They can't be blocked. Press throw yourself to escape."),
+            ("Parry", "Tap toward your rival just before a hit lands."),
+            ("Weave", "Hold it, then down to duck or up to hop over lows and throws."),
+        },
+        Controls = new[]
+        {
+            new Briefing.Binding("Move, jump, crouch", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
+            new Briefing.Binding("Light", "[F]", "[Comma]", "[X]"),
+            new Briefing.Binding("Heavy", "[G]", "[Period]", "[Y]"),
+            new Briefing.Binding("Special", "[H]", "[Slash]", "[B]"),
+            new Briefing.Binding("Throw", "[T]", "[Semicolon]", "[A]"),
+            new Briefing.Binding("Dash", "[Left Shift]", "[Right Shift]", "[RT]"),
+            new Briefing.Binding("Weave", "[Q]", "[Right Ctrl]", "[LT]"),
+        },
+    };
     public override float TimeLimit => Sim.RoundFrames / 60f;
 
     const float Frame = 1f / 60f, PickTime = 15f;

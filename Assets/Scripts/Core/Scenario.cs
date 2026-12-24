@@ -10,21 +10,24 @@ using UnityEngine;
 ///   3. Only let players act while IsPlaying is true.
 ///   4. Call DeclareWinner(0 or 1) when someone wins, or DeclareWinner(-1) for a draw.
 ///   5. Add the type to GameManager.ScenarioTypes.
-///   6. (Optional) HUD: put the numbers in HudData() and draw them in DrawHud().
-///   7. (Optional) Bot: override BotThink() so solo players have an opponent.
+///   6. Explain it in Briefing: how to win, the rules and the controls.
+///   7. (Optional) HUD: put the numbers in HudData() and draw them in DrawHud().
+///   8. (Optional) Bot: override BotThink() so solo players have an opponent.
 /// Online play needs nothing extra: the host mirrors everything under `transform` to the client
 /// (or see BuiltByJoiner for scenarios with their own models).
 /// </summary>
 public abstract class Scenario : MonoBehaviour
 {
     public abstract string Title { get; }
-    public abstract string Instructions { get; }
-    public abstract string ControlsHint { get; }
+    /// <summary>How to win, the rules and the controls, for the window between rounds.</summary>
+    public abstract Briefing Briefing { get; }
     public virtual float TimeLimit => 60f;
     /// <summary>No time limit: the round runs until someone wins. The HUD timer counts up instead.</summary>
     public virtual bool Endless => false;
 
     public bool IsPlaying { get; private set; }
+    /// <summary>Everyone is ready and the 3-2-1 is running. Until then the briefing covers the world. Set by GameManager.</summary>
+    public bool CountingDown { get; set; }
     /// <summary>Counts down by itself. Set it in Tick() if the scenario keeps its own clock.</summary>
     public float TimeLeft { get; protected set; }
     public float Elapsed => TimeLimit - TimeLeft;
@@ -35,7 +38,7 @@ public abstract class Scenario : MonoBehaviour
     /// <summary>0 = Player 1, 1 = Player 2, -1 = draw.</summary>
     public int Result { get; private set; } = -1;
 
-    /// <summary>Create the scenario's world. Called once, before the intro countdown.</summary>
+    /// <summary>Create the scenario's world. Called once, before the briefing: play may start much later.</summary>
     public abstract void BuildWorld();
 
     /// <summary>Called every frame while the round is live.</summary>
@@ -80,6 +83,7 @@ public abstract class Scenario : MonoBehaviour
     public virtual void StartRound()
     {
         TimeLeft = TimeLimit;
+        CountingDown = false;
         IsPlaying = true;
     }
 

@@ -23,7 +23,18 @@ public enum Sound : byte
 /// </summary>
 public static class Sfx
 {
-    public static float Volume = 0.8f;
+    /// <summary>How loud effects and music are, 0 to 1. The master volume goes on top, for everything at once.</summary>
+    public static float Volume = 1f, Music = 1f;
+    /// <summary>Music is off for now (the M key), whatever its volume.</summary>
+    public static bool MusicOff;
+    public static float MusicVolume => MusicOff ? 0f : Music;
+
+    static float master = 0.8f;
+    static bool muted;
+    public static float Master { get => master; set { master = Mathf.Clamp01(value); SetMaster(); } }
+    public static bool Muted { get => muted; set { muted = value; SetMaster(); } }
+    static void SetMaster() => AudioListener.volume = muted ? 0f : master;
+
     const int Rate = 44100;
 
     static AudioClip[] clips;
@@ -38,12 +49,25 @@ public static class Sfx
             pending.Add(((byte)s, volume, pitch));
     }
 
-    static void PlayLocal(Sound s, float volume, float pitch)
+    /// <summary>Only on this machine: for menus.</summary>
+    public static void PlayLocal(Sound s, float volume = 1f, float pitch = 1f) => PlayAt(s, Mathf.Clamp01(volume) * Volume, pitch);
+
+    /// <summary>A short sound to judge a new volume by: a tick for effects, a few notes for music.</summary>
+    public static void Preview(bool music)
+    {
+        if (Time.unscaledTime - lastPreview < 0.15f) return; // dragging a slider changes it every frame
+        lastPreview = Time.unscaledTime;
+        if (music) PlayAt(Sound.Heal, MusicVolume, 1f);
+        else PlayAt(Sound.Pickup, Volume, 1f);
+    }
+    static float lastPreview = -1f;
+
+    static void PlayAt(Sound s, float volume, float pitch)
     {
         Init();
         var src = sources[next++ % sources.Length];
         src.pitch = pitch * UnityEngine.Random.Range(0.94f, 1.06f);
-        src.PlayOneShot(clips[(int)s], Mathf.Clamp01(volume) * Volume);
+        src.PlayOneShot(clips[(int)s], volume);
     }
 
     // ---- network ----

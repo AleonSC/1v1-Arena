@@ -3,7 +3,8 @@ using UnityEngine;
 
 /// <summary>
 /// The start menu. Left: who you play against, with Online and Settings as pages in the same column.
-/// Right: a picture for every game; pick one, or all of them in rotation. Works with mouse, keyboard or gamepad.
+/// Right: what the match is played to, and a picture for every game to put it in the rotation or leave it out.
+/// Works with mouse, keyboard or gamepad.
 /// </summary>
 public partial class GameManager
 {
@@ -29,7 +30,12 @@ public partial class GameManager
             else if (page != Page.Main) Open(Page.Main);
             return;
         }
-        if (UI.Typing) return;
+        if (!UI.Typing) FocusKeys();
+    }
+
+    /// <summary>Arrows, W A S D or a gamepad to move the focus, Action to press what it's on.</summary>
+    static void FocusKeys()
+    {
         if (Controls.LocalPressed(-1, Controls.Up)) UI.MoveFocus(0, -1);
         else if (Controls.LocalPressed(-1, Controls.Down)) UI.MoveFocus(0, 1);
         else if (Controls.LocalPressed(-1, Controls.Left)) UI.MoveFocus(-1, 0);
@@ -57,56 +63,84 @@ public partial class GameManager
         string versus = $"{UI.Colored("1", Make.PlayerColors[0])}v{UI.Colored("1", Make.PlayerColors[1])}";
         UI.Text(new Rect(x, top + 45, ColumnWidth, 240), versus, 250, Color.white, TextAnchor.MiddleCenter, true, 5);
         UI.Text(new Rect(x, top + 255, ColumnWidth, 120), "ARENA", 117, Color.white, TextAnchor.MiddleCenter, true, 4);
-        UI.Text(new Rect(x, top + 382, ColumnWidth, 36), $"{UI.Colored(onlyGame != null ? GameName(onlyGame) : "All games", UI.Accent)}  ·  first to {RoundsToWin} wins", 25, Color.white, TextAnchor.MiddleCenter, true, 1);
+        UI.Text(new Rect(x, top + 382, ColumnWidth, 36), CanPlay ? MatchSummary() : "Pick at least one game to play", 25, CanPlay ? Color.white : UI.Danger, TextAnchor.MiddleCenter, true, 1);
 
         var column = new Rect(x, top + 450, ColumnWidth, 560);
         switch (page)
         {
             case Page.Main: DrawMainPage(column); break;
             case Page.Online: DrawOnlinePage(column); break;
-            case Page.Settings: DrawSettingsPage(column); break;
+            case Page.Settings:
+                DrawSettings(new Rect(column.x - 20f, column.y, column.width, column.height)); // clear of the slash
+                BackButton(column, 70);
+                break;
         }
-        DrawGames(new Rect(x + ColumnWidth + ColumnGap, top + 70, content - ColumnWidth - ColumnGap, 940));
+        var right = new Rect(x + ColumnWidth + ColumnGap, top + 70, content - ColumnWidth - ColumnGap, 940);
+        DrawMatchBar(new Rect(right.x, right.y, right.width, 60));
+        DrawGames(new Rect(right.x, right.y + 80, right.width, right.height - 80));
+    }
+
+    /// <summary>A row of buttons in the left column, `down` from its top. They're set in or out to follow the slash.</summary>
+    static Rect Row(Rect column, float down, float height)
+    {
+        const float middle = 90f; // the column's top is this far above the middle of the screen, where the slash is at `split`
+        return new Rect(column.x + 25f + (middle - down - height / 2f) * UI.Lean, column.y + down, column.width - 20f, height);
+    }
+
+    static bool CanPlay => rotation.Count > 0;
+
+    /// <summary>"All games · first to 3".</summary>
+    static string MatchSummary()
+    {
+        string games = $"{rotation.Count} of {ScenarioTypes.Length} games";
+        if (rotation.Count == ScenarioTypes.Length) games = "All games";
+        else if (rotation.Count == 1) foreach (var only in rotation) games = GameName(only);
+        return $"{UI.Colored(games, UI.Accent)}  ·  first to {winScore}";
+    }
+
+    /// <summary>What it takes to win the match.</summary>
+    static void DrawMatchBar(Rect r)
+    {
+        UI.Text(new Rect(r.x + 60f, r.y, r.width - 480f, r.height), "GAMES IN THE ROTATION", 24, Color.white, TextAnchor.MiddleLeft, true, 1);
+        float wins = winScore;
+        if (!Stepper(new Rect(r.xMax - 390f, r.y, 390f, r.height), "First to", winScore.ToString(), 1f, MaxWinScore, 1f, ref wins, 170f)) return;
+        winScore = Mathf.RoundToInt(wins);
+        SaveSettings();
     }
 
     // ------------------------------------------------------------------ left column
 
     void DrawMainPage(Rect r)
     {
-        float y = r.y;
         string p1 = UI.Colored("WASD + Space", Tint(0)), p2 = UI.Colored("Arrows + Enter", Tint(1));
-        if (ModeButton(new Rect(r.x, y, r.width, 110), "2 PLAYERS", $"{p1}{UI.Colored("  vs  ", UI.Muted)}{p2}", 0)) NextRound();
-        y += 126;
-
-        if (ModeButton(new Rect(r.x, y, r.width, 110), "VS BOT", "You against the computer", 1))
+        if (ModeButton(Row(r, 0, 110), "2 PLAYERS", $"{p1}{UI.Colored("  vs  ", UI.Muted)}{p2}", 0, CanPlay)) StartMatch();
+        if (ModeButton(Row(r, 126, 110), "VS BOT", "You against the computer", 1, CanPlay))
         {
             Bot.Active = true;
             Bot.Skill = difficulty / 2f;
             Bot.Clear();
-            NextRound();
+            StartMatch();
         }
-        y += 118;
-        float third = (r.width - 16f) / 3f;
+        var row = Row(r, 248, 46);
+        float third = (row.width - 16f) / 3f;
         for (int i = 0; i < Difficulties.Length; i++)
-            if (UI.Button(new Rect(r.x + i * (third + 8f), y, third, 46), Difficulties[i], UI.Accent, difficulty == i, 20))
+            if (UI.Button(new Rect(row.x + i * (third + 8f), row.y, third, row.height), Difficulties[i], UI.Accent, difficulty == i, 20))
             {
                 difficulty = i;
                 SaveSettings();
             }
-        y += 62;
+        if (ModeButton(Row(r, 310, 110), "ONLINE", "Host or join a friend", 2)) Open(Page.Online);
 
-        if (ModeButton(new Rect(r.x, y, r.width, 110), "ONLINE", "Host or join a friend", 2)) Open(Page.Online);
-
-        float half = (r.width - 16f) / 2f;
-        if (UI.Button(new Rect(r.x, r.yMax - 110, half, 60), "SETTINGS", UI.Accent, false, 24)) Open(Page.Settings);
-        if (UI.Button(new Rect(r.x + half + 16f, r.yMax - 110, half, 60), "QUIT", UI.Danger, false, 24)) Quit();
-        UI.Text(new Rect(r.x, r.yMax - 38, r.width, 30), "Esc brings you back here from a game", 20, UI.Muted, TextAnchor.MiddleCenter, false, 1);
+        row = Row(r, 450, 60);
+        float half = (row.width - 16f) / 2f;
+        if (UI.Button(new Rect(row.x, row.y, half, row.height), "SETTINGS", UI.Accent, false, 24)) Open(Page.Settings);
+        if (UI.Button(new Rect(row.x + half + 16f, row.y, half, row.height), "QUIT", UI.Danger, false, 24)) Quit();
+        UI.Text(new Rect(r.x, r.yMax - 38, r.width, 30), "Esc pauses a game", 20, UI.Muted, TextAnchor.MiddleCenter, false, 1);
     }
 
     void DrawOnlinePage(Rect r)
     {
-        float y = r.y;
-        if (ModeButton(new Rect(r.x, y, r.width, 110), "HOST", "You pick the game, a friend joins", 2))
+        if (ModeButton(Row(r, 0, 110), "HOST", "Your games and score count", 2, CanPlay))
         {
             menuMessage = "";
             var net = NetSession.StartHost();
@@ -114,15 +148,14 @@ public partial class GameManager
             hostAddresses = NetSession.LocalAddresses();
             phase = Phase.Lobby;
         }
-        y += 138;
-
-        UI.Text(new Rect(r.x, y, r.width, 34), "OR JOIN A FRIEND", 22, Color.white, TextAnchor.MiddleLeft, true, 1);
-        y += 42;
+        var row = Row(r, 138, 34);
+        UI.Text(row, "OR JOIN A FRIEND", 22, Color.white, TextAnchor.MiddleLeft, true, 1);
+        row = Row(r, 180, 70);
         // Enter joins, unless it's the same key press that opened the field.
         var e = Event.current;
         bool join = UI.Typing && e.type == EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter);
-        joinAddress = UI.TextField(new Rect(r.x, y, r.width - 156, 70), joinAddress, "Tailscale IP or PC name");
-        join |= UI.Button(new Rect(r.xMax - 140, y, 140, 70), "JOIN", Make.PlayerColors[1], false, 28);
+        joinAddress = UI.TextField(new Rect(row.x, row.y, row.width - 148, row.height), joinAddress, "Tailscale IP or PC name");
+        join |= UI.Button(new Rect(row.xMax - 140, row.y, 140, row.height), "JOIN", Make.PlayerColors[1], false, 28);
         if (join && joinAddress.Trim().Length > 0)
         {
             PlayerPrefs.SetString("joinAddress", joinAddress.Trim());
@@ -131,42 +164,86 @@ public partial class GameManager
             NetSession.StartClient(joinAddress);
             phase = Phase.Connecting;
         }
-        y += 86;
-        if (!string.IsNullOrEmpty(menuMessage)) UI.Text(new Rect(r.x, y, r.width, 140), menuMessage, 22, new Color(1f, 0.62f, 0.56f), TextAnchor.UpperLeft, true, 1);
-        BackButton(r);
+        if (!string.IsNullOrEmpty(menuMessage)) UI.Text(Row(r, 266, 140), menuMessage, 22, new Color(1f, 0.62f, 0.56f), TextAnchor.UpperLeft, true, 1);
+        BackButton(r, 110);
     }
 
-    void DrawSettingsPage(Rect r)
+    /// <summary>Everything that can be set, 440 high. Also in the pause menu.</summary>
+    static void DrawSettings(Rect r)
     {
-        UI.Panel(new Rect(r.x, r.y, r.width, 262), UI.Dark);
-        float x = r.x + 26, y = r.y + 24, width = r.width - 52;
-        bool changed = Stepper(new Rect(x, y, width, 60), "Mouse speed", $"{Controls.MouseSensitivity * 100f:0}", 2f, 40f, 0.01f, ref Controls.MouseSensitivity);
-        y += 77;
-        changed |= Stepper(new Rect(x, y, width, 60), "Volume", $"{Sfx.Volume * 10f:0}", 0f, 10f, 0.1f, ref Sfx.Volume);
-        y += 77;
-        UI.Text(new Rect(x, y, 240, 60), "Glow effects", 26, Color.white, TextAnchor.MiddleLeft, true, 0);
-        if (UI.Button(new Rect(x + width - 210, y, 210, 60), PostFx.On ? "ON" : "OFF", UI.Accent, PostFx.On, 24)) { PostFx.On = !PostFx.On; changed = true; }
+        const float row = 60f;
+        UI.Panel(new Rect(r.x, r.y, r.width, 440), new Color(UI.Mid.r, UI.Mid.g, UI.Mid.b, 0.5f));
+        var line = new Rect(r.x + 26, r.y + 12, r.width - 52, row);
+        bool changed = false;
+
+        Heading(ref line, "SOUND");
+        float master = Sfx.Master, effects = Sfx.Volume, music = Sfx.MusicVolume;
+        if (VolumeRow(ref line, "Master", ref master, Sfx.Muted)) { Sfx.Master = master; Sfx.Muted = false; Sfx.Preview(false); changed = true; }
+        if (VolumeRow(ref line, "Effects", ref effects, Sfx.Muted)) { Sfx.Volume = effects; Sfx.Preview(false); changed = true; }
+        if (VolumeRow(ref line, "Music", ref music, Sfx.Muted)) { Sfx.Music = music; Sfx.MusicOff = false; Sfx.Preview(true); changed = true; }
+        if (Toggle(ref line, "Mute everything", Sfx.Muted)) { Sfx.Muted = !Sfx.Muted; changed = true; }
+
+        line.y += 4;
+        Heading(ref line, "GAME");
+        float mouse = Mathf.InverseLerp(MouseSlowest, MouseFastest, Controls.MouseSensitivity);
+        if (SliderRow(ref line, "Mouse speed", ref mouse, $"{Controls.MouseSensitivity * 100f:0}", UI.Accent, 1f / 19f))
+        {
+            Controls.MouseSensitivity = Mathf.Round(Mathf.Lerp(MouseSlowest, MouseFastest, mouse) * 100f) / 100f;
+            changed = true;
+        }
+        if (Toggle(ref line, "Glow effects", PostFx.On)) { PostFx.On = !PostFx.On; changed = true; }
         if (changed) SaveSettings();
-        BackButton(r);
     }
 
-    void BackButton(Rect r)
+    const float MouseSlowest = 0.02f, MouseFastest = 0.4f;
+
+    static void Heading(ref Rect line, string text)
     {
-        if (UI.Button(new Rect(r.x, r.yMax - 110, r.width, 60), "BACK", UI.Accent, false, 24)) Open(Page.Main);
+        UI.Text(new Rect(line.x, line.y, line.width, 30), text, 18, UI.Accent, TextAnchor.MiddleLeft, true, 0);
+        line.y += 32;
     }
 
     /// <summary>A "label  −  value  +" row. min and max are counted in steps.</summary>
-    static bool Stepper(Rect r, string label, string shown, float min, float max, float step, ref float value)
+    static bool Stepper(Rect r, string label, string shown, float min, float max, float step, ref float value, float labelWidth = 240f)
     {
-        UI.Text(new Rect(r.x, r.y, 240, r.height), label, 26, Color.white, TextAnchor.MiddleLeft, true, 0);
+        UI.Text(new Rect(r.x, r.y, labelWidth, r.height), label, 26, Color.white, labelWidth < 240f ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft, true, 0);
         float n = Mathf.Round(value / step), before = n;
-        if (UI.Button(new Rect(r.xMax - 210, r.y, 60, r.height), "−", UI.Accent, false, 32)) n--;
+        if (UI.Button(new Rect(r.xMax - 210, r.y, 60, r.height), "−", UI.Accent, false, 32, true)) n--;
         UI.Text(new Rect(r.xMax - 150, r.y, 90, r.height), shown, 30, Color.white, TextAnchor.MiddleCenter, true, 0);
-        if (UI.Button(new Rect(r.xMax - 60, r.y, 60, r.height), "+", UI.Accent, false, 32)) n++;
+        if (UI.Button(new Rect(r.xMax - 60, r.y, 60, r.height), "+", UI.Accent, false, 32, true)) n++;
         n = (int)Mathf.Clamp(n, min, max);
         if (n == before) return false;
         value = n * step;
         return true;
+    }
+
+    static bool VolumeRow(ref Rect line, string label, ref float volume, bool muted) =>
+        SliderRow(ref line, label, ref volume, volume < 0.005f ? "Off" : $"{volume * 100f:0}%", muted ? UI.Muted : UI.Accent, 0.1f);
+
+    /// <summary>A label, a slider and its value. keyStep: how far one press of a key moves it.</summary>
+    static bool SliderRow(ref Rect line, string label, ref float value, string shown, Color color, float keyStep)
+    {
+        const float height = 48f;
+        UI.Text(new Rect(line.x, line.y, 170, height), label, 25, Color.white, TextAnchor.MiddleLeft, true, 0);
+        bool changed = UI.Slider(new Rect(line.x + 170, line.y, line.width - 250, height), ref value, color, keyStep);
+        UI.Text(new Rect(line.xMax - 74, line.y, 74, height), shown, 24, Color.white, TextAnchor.MiddleRight, true, 0);
+        line.y += height + 6f;
+        return changed;
+    }
+
+    static bool Toggle(ref Rect line, string label, bool on)
+    {
+        const float height = 48f;
+        UI.Text(new Rect(line.x, line.y, 260, height), label, 25, Color.white, TextAnchor.MiddleLeft, true, 0);
+        bool clicked = UI.Button(new Rect(line.xMax - 110, line.y + 2, 110, height - 4), on ? "ON" : "OFF", UI.Accent, on, 22, true);
+        line.y += height + 6f;
+        return clicked;
+    }
+
+    /// <summary>up: how far its top is from the bottom of the column.</summary>
+    void BackButton(Rect r, float up)
+    {
+        if (UI.Button(Row(r, r.height - up, 60), "BACK", UI.Accent, false, 24)) Open(Page.Main);
     }
 
     static void Quit()
@@ -180,24 +257,27 @@ public partial class GameManager
 
     static Color Tint(int player) => Color.Lerp(Make.PlayerColors[player], Color.white, 0.35f);
 
-    /// <summary>A big button with a picture of who's playing. icon: 0 = two players, 1 = bot, 2 = online.</summary>
-    static bool ModeButton(Rect r, string title, string subtitle, int icon)
+    /// <summary>A big button with a picture of who's playing. icon: 0 = two players, 1 = bot, 2 = online. Dark and dead unless `works`.</summary>
+    static bool ModeButton(Rect r, string title, string subtitle, int icon, bool works = true)
     {
-        bool clicked = UI.Hit(r, out bool hot);
-        if (hot) UI.Panel(new Rect(r.x - 5, r.y - 5, r.width + 10, r.height + 10), UI.Accent);
-        UI.Panel(r, hot ? new Color(0.24f, 0.25f, 0.32f, 1f) : UI.Mid);
+        bool hot = false, clicked = works && UI.Hit(r, out hot);
+        if (hot) r = UI.Lift(r, 10f, UI.Danger);
+        UI.Slab(r, hot ? UI.Accent : UI.Ink);
+        UI.Slab(new Rect(r.x, r.y, 152, r.height), Color.white);
 
-        var mid = new Vector2(r.x + 78, r.center.y);
+        var mid = new Vector2(r.x + 76, r.center.y);
         float lean = hot ? 4f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 6f)) : 0f; // squaring up
         float apart = icon == 2 ? 36f : 27f - lean;
         if (icon == 2)
             for (int i = 0; i < 3; i++) // the connection
-                UI.Circle(mid + new Vector2((i - 1) * 11f, 0), 3f, UI.Alpha(Color.white, hot ? 0.3f + 0.7f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4f - i * 0.9f)) : 0.6f));
+                UI.Circle(mid + new Vector2((i - 1) * 11f, 0), 3f, UI.Alpha(UI.Ink, hot ? 0.3f + 0.7f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4f - i * 0.9f)) : 1f));
         Face(mid - new Vector2(apart, 0), icon == 2 ? 19f : 24f, Make.PlayerColors[0], 1f, false);
         Face(mid + new Vector2(apart, 0), icon == 2 ? 19f : 24f, Make.PlayerColors[1], -1f, icon == 1);
 
-        UI.Text(new Rect(r.x + 156, r.y + 16, r.width - 170, 46), title, 36, Color.white, TextAnchor.MiddleLeft, true, 1);
-        UI.Text(new Rect(r.x + 156, r.y + 63, r.width - 170, 30), subtitle, 19, subtitle.StartsWith("<") ? Color.white : UI.Muted, TextAnchor.MiddleLeft, true, 0);
+        UI.Title(new Rect(r.x + 174, r.y + 19, r.width - 190, 44), title, 36, hot ? UI.Ink : Color.white, TextAnchor.MiddleLeft);
+        if (hot) UI.Note(new Rect(r.x + 174, r.y + 63, r.width - 190, 28), UI.StripTags(subtitle), 19, UI.Ink);
+        else UI.Note(new Rect(r.x + 174, r.y + 63, r.width - 190, 28), subtitle, 19, subtitle.StartsWith("<") ? Color.white : UI.Muted);
+        if (!works) UI.Slab(r, UI.Alpha(UI.Ink, 0.7f));
         return clicked;
     }
 
@@ -219,8 +299,9 @@ public partial class GameManager
     // ------------------------------------------------------------------ the games
 
     /// <summary>
-    /// "All games" plus a tile per scenario, in however many columns make the pictures biggest. "All games" is as wide
-    /// as it takes to leave no holes. Online, the host's pick counts.
+    /// A tile per scenario that puts it in the rotation or leaves it out, after an "All games" tile that does the lot. In
+    /// however many columns make the pictures biggest; "All games" is as wide as it takes to leave no holes.
+    /// Online, the host's pick counts.
     /// </summary>
     void DrawGames(Rect r)
     {
@@ -238,17 +319,18 @@ public partial class GameManager
 
         float text = Mathf.Min(1f, cell.x / 270f); // narrow tiles get smaller labels
 
-        // With all games in rotation, the picture that's playing moves on to the next game every few seconds.
+        // The picture that's playing moves on to the next game in the rotation every few seconds.
         const float turn = 3f;
-        bool all = onlyGame == null, repaint = Event.current.type == EventType.Repaint;
-        if (repaint && all) diceTime += Time.unscaledDeltaTime;
-        int turns = (int)(diceTime / turn), featured = all ? turns % count : Array.IndexOf(ScenarioTypes, onlyGame);
+        int picked = rotation.Count;
+        bool all = picked == count, repaint = Event.current.type == EventType.Repaint;
+        if (repaint && picked > 1) diceTime += Time.unscaledDeltaTime;
+        int turns = (int)(diceTime / turn), skip = picked > 0 ? turns % picked : 0;
 
         var first = new Rect(r.x, r.y, cell.x * wide + Gap * (wide - 1), cell.y);
-        if (Tile(first, "All Games", "A new game every round", text, all, false, out var picture, out bool hot)) Pick(null);
+        if (Tile(first, "All Games", all ? "Click to clear" : "Click to add them all", text, all, false, out var picture, out bool hot)) PickAll(!all);
         if (repaint)
         {
-            GameArt.Dice(picture, turns, all ? diceTime % turn : turn);
+            GameArt.Dice(picture, turns, picked > 1 ? diceTime % turn : turn);
             FinishPicture(picture, all, all || hot);
         }
 
@@ -256,13 +338,15 @@ public partial class GameManager
         {
             var type = ScenarioTypes[i];
             int at = i + wide;
-            bool picked = onlyGame == type, playing = i == featured;
+            bool on = rotation.Contains(type), playing = on && skip-- == 0;
             var tile = new Rect(r.x + at % columns * (cell.x + Gap), r.y + at / columns * (cell.y + Gap), cell.x, cell.y);
-            if (Tile(tile, GameName(type), GameArt.Tagline(type), text, picked, all && playing, out picture, out hot)) Pick(type);
+            if (Tile(tile, GameName(type), GameArt.Tagline(type), text, false, playing, out picture, out hot)) Pick(type);
             if (!repaint) continue;
             if (hot || playing) pictureTime[i] += Time.unscaledDeltaTime;
             GameArt.Draw(type, picture, pictureTime[i]);
-            FinishPicture(picture, picked, all || picked || hot);
+            FinishPicture(picture, false, on || hot);
+            if (!on) UI.Panel(tile, UI.Alpha(TileColor, hot ? 0.25f : 0.6f));
+            CheckBox(new Vector2(picture.xMax - 24f, picture.y + 24f), on);
         }
     }
 
@@ -276,7 +360,7 @@ public partial class GameManager
         if (hot || playing) UI.Panel(new Rect(r.x - 5, r.y - 5, r.width + 10, r.height + 10), hot ? Color.white : UI.Alpha(UI.Accent, 0.55f));
         UI.Panel(r, picked ? UI.Accent : TileColor);
         UI.Text(new Rect(r.x + 6, r.yMax - LabelHeight + 5, r.width - 12, 34), title, Mathf.RoundToInt(26 * text), picked ? Color.black : Color.white, TextAnchor.MiddleCenter, true, 0);
-        UI.Text(new Rect(r.x + 6, r.yMax - LabelHeight + 37, r.width - 12, 26), tagline, Mathf.RoundToInt(18 * text), picked ? new Color(0, 0, 0, 0.7f) : UI.Muted, TextAnchor.MiddleCenter, true, 0);
+        UI.Text(new Rect(r.x + 3, r.yMax - LabelHeight + 37, r.width - 6, 26), tagline, Mathf.RoundToInt(18 * text), picked ? new Color(0, 0, 0, 0.7f) : UI.Muted, TextAnchor.MiddleCenter, true, 0);
         picture = new Rect(r.x + Pad, r.y + Pad, r.width - Pad * 2f, r.height - Pad - LabelHeight);
         return clicked;
     }
@@ -288,9 +372,30 @@ public partial class GameManager
         UI.Corners(r, picked ? UI.Accent : TileColor);
     }
 
-    static void Pick(Type game)
+    /// <summary>In the rotation or not.</summary>
+    static void CheckBox(Vector2 at, bool on)
     {
-        onlyGame = game;
+        UI.Circle(at, 17f, new Color(0f, 0f, 0f, 0.6f));
+        UI.Circle(at, 14f, on ? UI.Accent : UI.Mid);
+        if (on) UI.Tick(at, 19f, Color.black);
+    }
+
+    void Pick(Type game)
+    {
+        if (!rotation.Remove(game)) rotation.Add(game);
+        RotationChanged();
+    }
+
+    void PickAll(bool on)
+    {
+        rotation.Clear();
+        if (on) rotation.UnionWith(ScenarioTypes);
+        RotationChanged();
+    }
+
+    void RotationChanged()
+    {
+        deck.Clear(); // it was dealt from the old rotation
         SaveSettings();
     }
 
@@ -302,7 +407,7 @@ public partial class GameManager
     /// <summary>Red corner against blue corner, meeting in a bright slash around x = split.</summary>
     static void DrawBackdrop(float w, float h, float split)
     {
-        const float lean = 90f; // the slash runs from split + lean at the top to split - lean at the bottom
+        float lean = h * UI.Lean / 2f; // the slash runs from split + lean at the top to split - lean at the bottom
         float t = Time.unscaledTime;
         Color red = Make.PlayerColors[0], blue = Make.PlayerColors[1];
 

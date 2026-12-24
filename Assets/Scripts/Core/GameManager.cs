@@ -4,7 +4,7 @@ using System.IO;
 using UnityEngine;
 
 /// <summary>
-/// Runs the match: picks a scenario, shows an intro, plays the round, awards the point,
+/// Runs the match: picks a scenario, explains it until everyone is ready, plays the round, awards the point,
 /// then moves on to a different scenario until someone reaches RoundsToWin.
 /// Created automatically when you press Play (see Bootstrap below) — no scene setup needed.
 ///
@@ -31,10 +31,11 @@ public partial class GameManager : MonoBehaviour
         typeof(SquareUp),
         typeof(SaberDuel),
         typeof(UntilSunrise),
+        typeof(Heist),
     };
 
-    public int RoundsToWin = 3;
-    public float IntroSeconds = 4f;
+    /// <summary>What this match is played to. The joiner gets it from the host.</summary>
+    public int RoundsToWin { get; private set; } = 3;
     public float ResultSeconds = 3f;
 
     public static GameManager Instance { get; private set; }
@@ -42,7 +43,7 @@ public partial class GameManager : MonoBehaviour
     /// <summary>What the Mirror sends to the joiner. Null when there is nothing, or the joiner builds it itself.</summary>
     public Transform ScenarioRoot => current != null && !current.BuiltByJoiner ? current.transform : null;
 
-    enum Phase : byte { Menu, Lobby, Connecting, /* menus up to here */ Intro, Playing, Result, MatchOver }
+    enum Phase : byte { Menu, Lobby, Connecting, /* menus up to here */ Briefing, Countdown, Playing, Result, MatchOver }
     Phase phase = Phase.Menu;
     float phaseTimer;
     int round;
@@ -50,7 +51,11 @@ public partial class GameManager : MonoBehaviour
     Scenario current;
     Type lastType;
     readonly List<Type> deck = new List<Type>();
-    static Type onlyGame; // picked on the menu: every round is this one; null = all games in rotation
+
+    // Picked on the menu. Online, the host's count.
+    const int MaxWinScore = 10;
+    static int winScore = 3;
+    static readonly HashSet<Type> rotation = new HashSet<Type>(ScenarioTypes);
 
     // What the HUD shows. Host/local: taken from `current`. Client: received from the host.
     Scenario hudScenario;
@@ -74,6 +79,9 @@ public partial class GameManager : MonoBehaviour
         if (mode != NetSession.Role.Offline || Bot.Active) return new Rect(0, 0, 1, 1);
         return new Rect(player * 0.5f, 0, 0.5f, 1);
     }
+
+    /// <summary>The only human on this machine: 0, or 1 for the joiner. -1 when both players share it.</summary>
+    public static int LocalPlayer => !Controls.SoloMachine ? -1 : NetSession.Mode == NetSession.Role.Client ? 1 : 0;
 
     bool IsClient => NetSession.Mode == NetSession.Role.Client;
     bool IsHost => NetSession.Mode == NetSession.Role.Host;
@@ -123,57 +131,91 @@ public partial class GameManager : MonoBehaviour
     static void LoadSettings()
     {
         Controls.MouseSensitivity = PlayerPrefs.GetFloat("mouseSensitivity", Controls.MouseSensitivity);
-        Sfx.Volume = PlayerPrefs.GetFloat("volume", Sfx.Volume);
+        Sfx.Master = PlayerPrefs.GetFloat("volume", Sfx.Master);
+        Sfx.Volume = PlayerPrefs.GetFloat("effectsVolume", Sfx.Volume);
+        Sfx.Music = PlayerPrefs.GetFloat("musicVolume", Sfx.Music);
+        Sfx.Muted = PlayerPrefs.GetInt("muted", 0) != 0;
         PostFx.On = PlayerPrefs.GetInt("postFx", 1) != 0;
         difficulty = Mathf.Clamp(PlayerPrefs.GetInt("difficulty", difficulty), 0, Difficulties.Length - 1);
-        onlyGame = Array.Find(ScenarioTypes, t => t.Name == PlayerPrefs.GetString("onlyGame", ""));
+        winScore = Mathf.Clamp(PlayerPrefs.GetInt("winScore", winScore), 1, MaxWinScore);
+        // The games left out are what's saved, so a new game starts in the rotation.
+        var left = PlayerPrefs.GetString("gamesLeftOut", "").Split(',');
+        rotation.Clear();
+        foreach (var type in ScenarioTypes) if (Array.IndexOf(left, type.Name) < 0) rotation.Add(type);
     }
 
     static void SaveSettings()
     {
         PlayerPrefs.SetFloat("mouseSensitivity", Controls.MouseSensitivity);
-        PlayerPrefs.SetFloat("volume", Sfx.Volume);
+        PlayerPrefs.SetFloat("volume", Sfx.Master);
+        PlayerPrefs.SetFloat("effectsVolume", Sfx.Volume);
+        PlayerPrefs.SetFloat("musicVolume", Sfx.Music);
+        PlayerPrefs.SetInt("muted", Sfx.Muted ? 1 : 0);
         PlayerPrefs.SetInt("postFx", PostFx.On ? 1 : 0);
         PlayerPrefs.SetInt("difficulty", difficulty);
-        PlayerPrefs.SetString("onlyGame", onlyGame != null ? onlyGame.Name : "");
+        PlayerPrefs.SetInt("winScore", winScore);
+        PlayerPrefs.SetString("gamesLeftOut", string.Join(",", Array.ConvertAll(Array.FindAll(ScenarioTypes, t => !rotation.Contains(t)), t => t.Name)));
     }
 
     // ------------------------------------------------------------------ flow
 
     void Update()
     {
-        if (phase != Phase.Menu && Controls.EscapePressed()) { ReturnToMenu(""); return; }
+        if (InRound) PauseKeys();
+        else if (phase != Phase.Menu && Controls.EscapePressed()) { ReturnToMenu(""); return; }
         if (phase <= Phase.Connecting) MenuKeys();
+        if (phase <= Phase.Briefing) GameArt.Prepare(); // hanging a picture takes a moment, so not while playing
 
-        if (Bot.Active)
+        // Host: the match also waits while Player 2 is disconnected.
+        bool waitingForPeer = IsHost && phase != Phase.Lobby && !NetSession.Instance.PeerConnected;
+        UpdatePause(waitingForPeer);
+        if (waitingForPeer) ready[1] = false; // they get to read the briefing when they're back
+
+        if (Bot.Active && !Paused)
         {
             bool live = current != null && current.IsPlaying;
             Bot.Set(live ? current.BotThink(1) : 0);
             Bot.Fps = live ? current.BotFps(1) : default(FpsInput);
         }
 
-        // Mouse-look scenarios capture the cursor while a round is on screen.
-        bool lockCursor = hudScenario != null && hudScenario.UsesMouse && (phase == Phase.Intro || phase == Phase.Playing || phase == Phase.Result)
-                          && !(IsHost && !NetSession.Instance.PeerConnected);
+        // Mouse-look scenarios capture the cursor while a round is on screen. Not before: the ready button can be clicked.
+        bool lockCursor = hudScenario != null && hudScenario.UsesMouse && InRound && phase != Phase.Briefing && (!Paused || Resuming)
+                          && !waitingForPeer;
         Cursor.lockState = lockCursor ? CursorLockMode.Locked : CursorLockMode.None;
         Cursor.visible = !lockCursor;
 
-        if (IsClient) { UpdateClient(); return; }
+        if (IsClient)
+        {
+            Time.timeScale = Paused ? 0f : 1f;
+            UpdateClient();
+            return;
+        }
 
-        // Host: pause the match while Player 2 is disconnected.
-        bool waitingForPeer = IsHost && phase != Phase.Lobby && !NetSession.Instance.PeerConnected;
-        Time.timeScale = waitingForPeer ? 0f : SlowMo.Step(Time.unscaledDeltaTime);
+        Time.timeScale = Paused || waitingForPeer ? 0f : SlowMo.Step(Time.unscaledDeltaTime);
+        if (!Paused) UpdatePhase();
 
+        hudScenario = current;
+        hudTypeName = current != null ? current.GetType().FullName : "";
+        hudTimeLeft = current != null ? current.TimeLeft : 0f;
+        hudData = current != null ? current.HudData() : null;
+    }
+
+    void UpdatePhase()
+    {
         switch (phase)
         {
             case Phase.Lobby:
-                if (NetSession.Instance.PeerConnected) NextRound();
+                if (NetSession.Instance.PeerConnected) StartMatch();
                 break;
 
-            case Phase.Intro:
+            case Phase.Briefing:
+                TickBriefing();
+                break;
+
+            case Phase.Countdown:
                 int before = Mathf.CeilToInt(phaseTimer);
                 phaseTimer -= Time.deltaTime;
-                if (Mathf.CeilToInt(phaseTimer) != before && before <= 3 && phaseTimer > 0f) Sfx.Play(Sound.Beep);
+                if (Mathf.CeilToInt(phaseTimer) != before && phaseTimer > 0f) Sfx.Play(Sound.Beep);
                 if (phaseTimer <= 0f) { phase = Phase.Playing; current.StartRound(); Sfx.Play(Sound.Go); }
                 break;
 
@@ -204,19 +246,9 @@ public partial class GameManager : MonoBehaviour
 
             case Phase.MatchOver:
                 phaseTimer -= Time.deltaTime;
-                if (phaseTimer <= 0f && (Controls.ActionPressed(0) || Controls.ActionPressed(1)))
-                {
-                    Scores[0] = Scores[1] = 0;
-                    round = 0;
-                    NextRound();
-                }
+                if (phaseTimer <= 0f && (Controls.ActionPressed(0) || Controls.ActionPressed(1))) StartMatch();
                 break;
         }
-
-        hudScenario = current;
-        hudTypeName = current != null ? current.GetType().FullName : "";
-        hudTimeLeft = current != null ? current.TimeLeft : 0f;
-        hudData = current != null ? current.HudData() : null;
     }
 
     void UpdateClient()
@@ -224,6 +256,14 @@ public partial class GameManager : MonoBehaviour
         var net = NetSession.Instance;
         if (net.ConnectFailed) ReturnToMenu(net.Status);
         else if (net.ReceivedSnapshot && !net.PeerConnected) ReturnToMenu("Disconnected from host.");
+    }
+
+    void StartMatch()
+    {
+        Scores[0] = Scores[1] = 0;
+        round = 0;
+        RoundsToWin = winScore;
+        NextRound();
     }
 
     void NextRound()
@@ -234,8 +274,7 @@ public partial class GameManager : MonoBehaviour
         var go = new GameObject("Scenario: " + type.Name);
         current = (Scenario)go.AddComponent(type);
         current.BuildWorld();
-        phase = Phase.Intro;
-        phaseTimer = IntroSeconds;
+        OpenBriefing();
     }
 
     void DestroyCurrent()
@@ -256,6 +295,7 @@ public partial class GameManager : MonoBehaviour
         hudData = null;
         Scores[0] = Scores[1] = 0;
         round = 0;
+        EndPause();
         Time.timeScale = 1f;
         menuMessage = message;
         Bot.Active = false;
@@ -263,14 +303,13 @@ public partial class GameManager : MonoBehaviour
         phase = Phase.Menu;
     }
 
-    /// <summary>Shuffled deck: every scenario is played once before any repeats, never twice in a row.
-    /// If one game was picked on the menu, always that one.</summary>
+    /// <summary>Shuffled deck: every scenario in the rotation is played once before any repeats, never twice in a row
+    /// (unless it's the only one).</summary>
     Type DrawScenario()
     {
-        if (onlyGame != null) return onlyGame;
         if (deck.Count == 0)
         {
-            deck.AddRange(ScenarioTypes);
+            deck.AddRange(rotation);
             for (int i = deck.Count - 1; i > 0; i--)
             {
                 int j = UnityEngine.Random.Range(0, i + 1);
@@ -290,6 +329,9 @@ public partial class GameManager : MonoBehaviour
     {
         w.Write((byte)phase);
         w.Write(phaseTimer);
+        w.Write(pausedBy);
+        w.Write(resumeIn);
+        w.Write((byte)((ready[0] ? 1 : 0) | (ready[1] ? 2 : 0)));
         w.Write((byte)Scores[0]);
         w.Write((byte)Scores[1]);
         w.Write(round);
@@ -311,6 +353,10 @@ public partial class GameManager : MonoBehaviour
     {
         phase = (Phase)r.ReadByte();
         phaseTimer = r.ReadSingle();
+        pausedBy = r.ReadByte();
+        resumeIn = r.ReadSingle();
+        int whoIsReady = r.ReadByte();
+        for (int p = 0; p < 2; p++) ready[p] = (whoIsReady & (1 << p)) != 0;
         Scores[0] = r.ReadByte();
         Scores[1] = r.ReadByte();
         round = r.ReadInt32();
@@ -359,34 +405,38 @@ public partial class GameManager : MonoBehaviour
                 var card = new Rect(w / 2 - 420, h / 2 - 140, 840, 280);
                 UI.Panel(card, UI.Dark);
                 UI.Text(new Rect(card.x, card.y + 30, card.width, 120), (NetSession.Instance != null ? NetSession.Instance.Status : "") + Dots(), 34);
-                if (UI.Button(new Rect(w / 2 - 120, card.yMax - 90, 240, 60), "Cancel", UI.Accent)) ReturnToMenu("");
+                if (UI.Button(new Rect(w / 2 - 120, card.yMax - 90, 240, 60), "Cancel", UI.Accent, raised: true)) ReturnToMenu("");
                 return;
         }
 
-        if (hudScenario != null && phase != Phase.MatchOver) hudScenario.DrawHud(hudData);
+        if (hudScenario != null && phase != Phase.Briefing && phase != Phase.MatchOver) hudScenario.DrawHud(hudData);
+        if (phase == Phase.Briefing) UI.Fill(new Rect(0, 0, w, h), new Color(0.02f, 0.025f, 0.04f, 0.72f));
         if (phase != Phase.MatchOver) DrawScoreboard(w);
 
         switch (phase)
         {
-            case Phase.Intro: DrawIntro(w, h); break;
+            case Phase.Briefing: DrawBriefing(); break;
+            case Phase.Countdown: DrawCountdown(w, h); break;
             case Phase.Playing: DrawGo(w, h); break;
             case Phase.Result: DrawResult(w, h); break;
             case Phase.MatchOver: DrawMatchOver(w, h); break;
         }
 
         // Fade between rounds.
-        float fade = phase == Phase.Intro ? Mathf.InverseLerp(IntroSeconds - 0.4f, IntroSeconds, phaseTimer)
+        float fade = phase == Phase.Briefing ? Mathf.InverseLerp(0f, OpenSeconds, phaseTimer)
                    : phase == Phase.Result ? Mathf.InverseLerp(0.4f, 0f, phaseTimer) : 0f;
         if (fade > 0f) UI.Fill(new Rect(0, 0, w, h), new Color(0, 0, 0, fade));
 
-        if (IsHost && !NetSession.Instance.PeerConnected)
+        if (menuOpen) DrawPauseMenu(w, h);
+        else if (IsHost && !NetSession.Instance.PeerConnected)
         {
             UI.Fill(new Rect(0, 0, w, h), new Color(0, 0, 0, 0.6f));
             var r = new Rect(w / 2 - 520, h / 2 - 90, 1040, 180);
             UI.Panel(r, UI.Dark);
             UI.Text(new Rect(r.x, r.y + 20, r.width, 80), "PLAYER 2 DISCONNECTED", 44, UI.Accent);
-            UI.Text(new Rect(r.x, r.y + 95, r.width, 50), "Paused until they rejoin  ·  Esc to quit", 26, UI.Muted, TextAnchor.MiddleCenter, false, 1);
+            UI.Text(new Rect(r.x, r.y + 95, r.width, 50), "Paused until they rejoin  ·  Esc for the menu", 26, UI.Muted, TextAnchor.MiddleCenter, false, 1);
         }
+        else if (Paused) DrawPaused(w, h);
         if (IsClient || IsHost)
         {
             int me = IsClient ? 1 : 0;
@@ -398,7 +448,9 @@ public partial class GameManager : MonoBehaviour
 
     void DrawScoreboard(float w)
     {
-        float pip = 22, gap = 8, side = RoundsToWin * (pip + gap) + 70;
+        const int maxPips = 5; // longer matches show a number instead
+        bool pips = RoundsToWin <= maxPips;
+        float pip = 22, gap = 8, side = Mathf.Min(RoundsToWin, maxPips) * (pip + gap) + 70;
         var r = new Rect(w / 2 - side - 90, 18, (side + 90) * 2, 64);
         UI.Panel(r, UI.Dark);
 
@@ -407,7 +459,13 @@ public partial class GameManager : MonoBehaviour
             var c = Make.PlayerColors[p];
             float labelX = p == 0 ? r.x + 16 : r.xMax - 76;
             UI.Text(new Rect(labelX, r.y, 60, r.height), PlayerLabel(p), 26, c);
-            for (int i = 0; i < RoundsToWin; i++)
+            if (!pips)
+            {
+                float x = p == 0 ? labelX + 70 : labelX - 164;
+                UI.Text(new Rect(x, r.y, 72, r.height), Scores[p].ToString(), 40, Color.white, TextAnchor.MiddleRight);
+                UI.Text(new Rect(x + 80, r.y + 4, 70, r.height), "/ " + RoundsToWin, 24, UI.Muted, TextAnchor.MiddleLeft);
+            }
+            for (int i = 0; pips && i < RoundsToWin; i++)
             {
                 float x = p == 0 ? labelX + 70 + i * (pip + gap) : labelX - 14 - (i + 1) * (pip + gap) + gap;
                 var pr = new Rect(x, r.y + (r.height - pip) / 2, pip, pip);
@@ -431,54 +489,6 @@ public partial class GameManager : MonoBehaviour
             UI.Panel(tr, low ? Color.Lerp(UI.Dark, new Color(0.7f, 0.1f, 0.1f, 0.95f), UI.Pulse(10)) : UI.Dark);
             UI.Text(tr, $"{secs / 60}:{secs % 60:00}", 30, low ? Color.white : UI.Accent);
         }
-    }
-
-    void DrawIntro(float w, float h)
-    {
-        UI.Fill(new Rect(0, 0, w, h), new Color(0, 0, 0, 0.55f));
-        if (hudScenario == null) return;
-
-        var card = new Rect(w / 2 - 560, 140, 1120, 760);
-        UI.Panel(card, UI.Dark);
-        UI.Panel(new Rect(card.x, card.y, card.width, 8), UI.Accent);
-        UI.Text(new Rect(card.x, card.y + 40, card.width, 40), MatchPoint ? $"ROUND {round}  ·  MATCH POINT" : $"ROUND {round}", 26, UI.Accent);
-        UI.Text(new Rect(card.x, card.y + 80, card.width, 110), hudScenario.Title.ToUpper(), 84, Color.white, TextAnchor.MiddleCenter, true, 3);
-        UI.Text(new Rect(card.x + 90, card.y + 200, card.width - 180, 130), hudScenario.Instructions, 28, UI.Muted, TextAnchor.UpperCenter, false, 1);
-
-        // Controls, one rounded row per player.
-        var lines = ControlLines();
-        float y = card.y + 350;
-        for (int i = 0; i < lines.Length; i++)
-        {
-            var row = new Rect(card.x + 90, y, card.width - 180, 64);
-            UI.Panel(row, UI.Mid);
-            UI.Panel(new Rect(row.x, row.y, 10, row.height), lines.Length == 1 ? Make.PlayerColors[0] : Make.PlayerColors[i]);
-            UI.Text(new Rect(row.x + 30, row.y, row.width - 40, row.height), lines[i], 26, Color.white, TextAnchor.MiddleLeft, false, 1);
-            y += 78;
-        }
-
-        // Countdown bubble.
-        int n = Mathf.CeilToInt(phaseTimer);
-        float frac = phaseTimer - Mathf.Floor(phaseTimer);
-        float size = 120 + 40 * frac * frac;
-        var centre = new Vector2(w / 2, card.yMax - 120);
-        UI.Circle(centre, size / 2 + 6, new Color(0, 0, 0, 0.5f));
-        UI.Circle(centre, size / 2, n <= 3 ? UI.Accent : UI.Mid);
-        UI.Text(new Rect(centre.x - 100, centre.y - 60, 200, 120), n.ToString(), Mathf.RoundToInt(size * 0.55f), n <= 3 ? Color.black : Color.white, TextAnchor.MiddleCenter, true, 0);
-        UI.Text(new Rect(card.x, card.yMax + 20, card.width, 40), $"First to {RoundsToWin} wins the match", 24, UI.Muted, TextAnchor.MiddleCenter, false, 1);
-    }
-
-    bool MatchPoint => Mathf.Max(Scores[0], Scores[1]) == RoundsToWin - 1;
-
-    string[] ControlLines()
-    {
-        var hint = hudScenario.ControlsHint;
-        var parts = hint.Split(new[] { "P2:" }, StringSplitOptions.None);
-        string p1 = parts[0].Replace("P1:", "").Trim(), p2 = parts.Length > 1 ? parts[1].Trim() : "";
-        if (Bot.Active) return new[] { $"<b>YOU</b>   {p1}   <color=#{UI.Hex(UI.Muted)}>(arrows + Enter work too)</color>" };
-        if (IsHost || IsClient)
-            return new[] { $"<b>YOU</b>   {(IsClient ? p2 : p1)}   <color=#{UI.Hex(UI.Muted)}>(either key set works online)</color>" };
-        return new[] { $"<b>P1</b>   {p1}", $"<b>P2</b>   {p2}" };
     }
 
     void DrawGo(float w, float h)
@@ -536,8 +546,9 @@ public partial class GameManager : MonoBehaviour
 
         var card = new Rect(w / 2 - 480, 180, 960, 640);
         UI.Panel(card, UI.Dark);
-        UI.Text(new Rect(card.x, card.y + 40, card.width, 80), "WAITING FOR PLAYER 2" + Dots(), 54, Color.white, TextAnchor.MiddleCenter, true, 3);
-        UI.Text(new Rect(card.x, card.y + 130, card.width, 40), $"Have them open Online and join one of these (port {NetSession.Port}):", 26, UI.Muted, TextAnchor.MiddleCenter, false, 1);
+        UI.Text(new Rect(card.x, card.y + 24, card.width, 80), "WAITING FOR PLAYER 2" + Dots(), 54, Color.white, TextAnchor.MiddleCenter, true, 3);
+        UI.Text(new Rect(card.x, card.y + 96, card.width, 36), MatchSummary(), 26, Color.white, TextAnchor.MiddleCenter, true, 1);
+        UI.Text(new Rect(card.x, card.y + 142, card.width, 40), $"Have them open Online and join one of these (port {NetSession.Port}):", 26, UI.Muted, TextAnchor.MiddleCenter, false, 1);
         float y = card.y + 200;
         foreach (var a in hostAddresses)
         {
@@ -549,6 +560,6 @@ public partial class GameManager : MonoBehaviour
             if (y > card.yMax - 160) break;
         }
         if (hostAddresses.Count == 0) UI.Text(new Rect(card.x, y, card.width, 60), "No network addresses found — is Tailscale running?", 26, new Color(1f, 0.55f, 0.5f));
-        if (UI.Button(new Rect(w / 2 - 120, card.yMax - 100, 240, 64), "Cancel", UI.Accent)) ReturnToMenu("");
+        if (UI.Button(new Rect(w / 2 - 120, card.yMax - 100, 240, 64), "Cancel", UI.Accent, raised: true)) ReturnToMenu("");
     }
 }
