@@ -18,7 +18,7 @@ public enum Shape : byte
     City,
     // Drawn with Haze.shader (soft, see-through)
     Halo, Beam, Smoke, Mist, Flame, Burst,
-    // Drawn with NightSky.shader
+    // Drawn with CitySky.shader
     Sky,
 }
 
@@ -153,12 +153,12 @@ public static class ModelShop
     {
         switch (shape)
         {
-            case Shape.Halo: case Shape.Smoke: case Shape.Burst: return Sculpt.Card(shape.ToString());
-            case Shape.Flame: return Sculpt.Card("Flame");
-            case Shape.Mist: return Sculpt.Card("Mist", flat: true);
+            case Shape.Halo: case Shape.Smoke: case Shape.Burst: return ModelBuilder.Card(shape.ToString());
+            case Shape.Flame: return ModelBuilder.Card("Flame");
+            case Shape.Mist: return ModelBuilder.Card("Mist", flat: true);
             case Shape.Beam: return StreetModels.Beam();
             case Shape.Sky:
-                var sky = new Sculpt().Ball(Vector3.zero, Vector3.one, 24, 16).Bake("Sky");
+                var sky = new ModelBuilder().Ball(Vector3.zero, Vector3.one, 24, 16).Bake("Sky");
                 sky.bounds = new Bounds(Vector3.zero, Vector3.one * 1000f); // it follows the camera, so it's always in view
                 return sky;
             default: return shape < Shape.SurvivorTorso ? ZombieModels.Build(shape, variant) : shape < Shape.Ground ? SurvivorModels.Build(shape, variant) : StreetModels.Build(shape, variant);
@@ -173,7 +173,7 @@ public static class ModelShop
             return grit;
         }
         if (materials.TryGetValue(shape, out var m) && m != null) return m;
-        m = NewMaterial(shape == Shape.Sky ? "NightSky" : "Haze");
+        m = NewMaterial(shape == Shape.Sky ? "CitySky" : "Haze");
         switch (shape)
         {
             //                            mode  add   brightness  soft edge

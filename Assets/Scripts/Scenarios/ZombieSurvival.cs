@@ -82,7 +82,9 @@ public class ZombieSurvival : Scenario
             cam.depthTextureMode |= DepthTextureMode.Depth; // for the soft edges of smoke and mist
             var post = cam.GetComponent<PostFx>();
             post.Set(0.9f, 0.84f, 0.5f, 1.04f, 0.3f);
-            post.Grain = 0.35f; post.Fringe = 0.5f; post.Night = 0.6f;
+            post.Grain = QualitySettings.activeColorSpace == ColorSpace.Linear ? 0.06f : 0.4f; // the same amount shows up far more in linear colour
+            post.Fringe = 0.1f;
+            post.Dark = new Color(0.92f, 1f, 1.08f); post.Light = new Color(1.05f, 1f, 0.94f); // cold shadows, warm lights
             Make.Spot(cam.transform, new Vector3(0.2f, -0.1f, 0.5f), new Color(0.9f, 0.95f, 1f), 60f, 66f, 1.25f); // flashlight; the long range keeps near things from washing out
             cam.nearClipPlane = 0.32f; // hides our own head and visor
 

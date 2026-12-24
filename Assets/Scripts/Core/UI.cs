@@ -19,7 +19,7 @@ public static class UI
     public static float W => Screen.width / Scale;
     public const float H = 1080f;
 
-    static Texture2D roundBig, roundSmall, circle, vignette, spatter, scope, glow, slant, triangle;
+    static Texture2D roundBig, roundSmall, circle, vignette, spatter, scope, glow, slant, triangle, fang, heart, gash, splat;
     static GUIStyle panelBig, panelSmall, cornerStyle, fieldStyle;
     static readonly Dictionary<int, GUIStyle> textStyles = new Dictionary<int, GUIStyle>();
 
@@ -50,6 +50,40 @@ public static class UI
         glow = Mask(128, 128, (x, y) => Mathf.SmoothStep(1f, 0f, new Vector2(x - 0.5f, y - 0.5f).magnitude * 2f));
         slant = Mask(256, 512, (x, y) => (y - x) * 256f * 0.9f + 0.5f); // GUI y runs down, texture y up
         triangle = Mask(256, 256, (x, y) => (0.5f * (1f - y) - Mathf.Abs(x - 0.5f)) * 256f);
+        fang = Mask(128, 128, (x, y) => (0.5f * y - Mathf.Abs(x - 0.5f)) * 128f);
+        heart = Mask(128, 128, (x, y) =>
+        {
+            float px = (x - 0.5f) * 2.5f, py = (y - 0.46f) * 2.5f, k = px * px + py * py - 1f;
+            return 0.5f - (k * k * k - px * px * py * py * py) * 26f;
+        });
+        // Uneven but the same every time: smooth steps between made-up numbers.
+        float Rough(float t)
+        {
+            int k = Mathf.FloorToInt(t);
+            float a = Mathf.Repeat(Mathf.Sin(k * 12.9898f) * 4375.85f, 1f), b = Mathf.Repeat(Mathf.Sin((k + 1) * 12.9898f) * 4375.85f, 1f);
+            return Mathf.SmoothStep(a, b, t - k);
+        }
+        // A claw's cut: bowed, pointed at both ends and torn along its edges.
+        gash = Mask(128, 512, (x, y) =>
+        {
+            float thick = 0.17f * Mathf.Pow(Mathf.Sin(y * Mathf.PI), 0.75f), off = x - 0.36f - 0.28f * Mathf.Sin(y * Mathf.PI), at = off < 0f ? y : y + 7f;
+            return (thick * (0.55f + 0.4f * Rough(at * 8f) + 0.22f * Rough(at * 27f) + 0.1f * Rough(at * 70f)) - Mathf.Abs(off)) * 90f;
+        });
+        // A splash: drops that have run together, and smaller ones thrown out around them.
+        var drops = new Vector3[34];
+        for (int i = 0; i < drops.Length; i++)
+        {
+            float turn = i * 2.39996f, r1 = Rough(i * 3f + 0.5f), r2 = Rough(i * 5f + 90.5f);
+            bool thrown = i >= 12;
+            float far = thrown ? 0.24f + 0.22f * r1 : 0.06f + 0.17f * r1, size = thrown ? 0.004f + 0.022f * r2 * r2 : 0.016f + 0.042f * r2 * r2;
+            drops[i] = new Vector3(0.5f + Mathf.Cos(turn) * far, 0.5f + Mathf.Sin(turn) * far, size);
+        }
+        splat = Mask(256, 256, (x, y) =>
+        {
+            float sum = 0f;
+            foreach (var d in drops) sum += d.z * d.z / Mathf.Max((x - d.x) * (x - d.x) + (y - d.y) * (y - d.y), 1e-5f);
+            return (sum - 1f) * 6f;
+        });
         panelBig = new GUIStyle { border = new RectOffset(20, 20, 20, 20) };
         panelBig.normal.background = roundBig;
         panelSmall = new GUIStyle { border = new RectOffset(10, 10, 10, 10) };
@@ -152,6 +186,29 @@ public static class UI
     public static void Slant(Rect r, Color c) => Tex(r, slant, c);
     /// <summary>Upward-pointing triangle filling a rect.</summary>
     public static void Triangle(Rect r, Color c) => Tex(r, triangle, c);
+
+    /// <summary>The same, pointing down.</summary>
+    public static void Fang(Rect r, Color c) => Tex(r, fang, c);
+    /// <summary>A splash of something, cut off at the edges of `clip`.</summary>
+    public static void Splat(Rect r, Rect clip, Color c)
+    {
+        var seen = Rect.MinMaxRect(Mathf.Max(r.xMin, clip.xMin), Mathf.Max(r.yMin, clip.yMin), Mathf.Min(r.xMax, clip.xMax), Mathf.Min(r.yMax, clip.yMax));
+        if (seen.width <= 0f || seen.height <= 0f) return;
+        var old = GUI.color; GUI.color = c;
+        GUI.DrawTextureWithTexCoords(seen, splat, new Rect((seen.x - r.x) / r.width, (r.yMax - seen.yMax) / r.height, seen.width / r.width, seen.height / r.height));
+        GUI.color = old;
+    }
+    /// <summary>One upright cut of a claw. Best four times as tall as it's wide.</summary>
+    public static void Gash(Rect r, Color c) => Tex(r, gash, c);
+
+    /// <summary>A heart `size` tall, with a dark edge and a glint.</summary>
+    public static void Heart(Vector2 centre, float size, Color c)
+    {
+        Rect Box(Vector2 at, float s) => new Rect(at.x - s / 2f, at.y - s / 2f, s, s);
+        Tex(Box(centre, size * 1.24f), heart, new Color(0f, 0f, 0f, 0.6f * c.a));
+        Tex(Box(centre, size), heart, c);
+        Glow(centre + new Vector2(-0.17f, -0.17f) * size, size * 0.17f, new Color(1f, 1f, 1f, 0.55f * c.a));
+    }
 
     /// <summary>Paint over a rect's corners so whatever was drawn in it looks rounded like a Panel.</summary>
     public static void Corners(Rect r, Color c)

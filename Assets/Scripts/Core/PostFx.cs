@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Bloom, colour grade and vignette on a camera (Built-in render pipeline). Make.Cam adds it to every
+/// Bloom, light shafts, colour grade, vignette and film grain on a camera (Built-in render pipeline). Make.Cam adds it to every
 /// scenario camera; tune the fields in BuildWorld. The Mirror copies them to the online joiner.
 /// </summary>
 [RequireComponent(typeof(Camera))]
@@ -11,15 +11,26 @@ public class PostFx : MonoBehaviour
     public static bool On = true;
 
     public float Bloom = 0.8f, Threshold = 0.65f, Vignette = 0.35f, Saturation = 1.1f, Contrast = 0.25f;
-    /// <summary>Film look, each 0 to 1 and off by default. Grain: noise in the dark. Fringe: colours split towards the corners. Night: cold shadows, warm lights.</summary>
-    public float Grain, Fringe, Night;
-    /// <summary>Sense of speed, 0 to 1: smears the edges of the picture outwards. Not sent by the Mirror.</summary>
+    /// <summary>Sense of speed, 0 to 1: smears the edges of the picture outwards.</summary>
     public float Rush;
+    /// <summary>Tints: what the shadows and the bright parts are multiplied by. White leaves them alone.</summary>
+    public Color Dark = Color.white, Light = Color.white;
+    /// <summary>Film grain, and red and blue drifting apart towards the edges. Both 0 (off) to about 1.</summary>
+    public float Grain, Fringe;
+    /// <summary>
+    /// Rays of light streaming past whatever stands in front of the sun or moon: how strong, and which way the light is.
+    /// Needs the camera's depth texture (Camera.depthTextureMode).
+    /// </summary>
+    public float Shafts;
+    public Vector3 ShaftsFrom = Vector3.up;
 
     const int Levels = 5;
     static Material material;
     static bool unavailable;
     readonly RenderTexture[] chain = new RenderTexture[Levels];
+    Camera cam;
+
+    void Awake() => cam = GetComponent<Camera>();
 
     static bool Ready()
     {
@@ -47,9 +58,6 @@ public class PostFx : MonoBehaviour
         material.SetFloat("_Saturation", Saturation);
         material.SetFloat("_Contrast", Contrast);
         material.SetFloat("_Rush", Rush);
-        material.SetFloat("_Grain", Grain);
-        material.SetFloat("_Fringe", Fringe);
-        material.SetFloat("_Night", Night);
 
         // Shrink the bright parts step by step, then add the steps back together on the way up.
         int w = source.width / 2, h = source.height / 2, used = 0;
@@ -63,7 +71,36 @@ public class PostFx : MonoBehaviour
         for (int i = used - 1; i > 0; i--) Graphics.Blit(chain[i], chain[i - 1], material, 2);
 
         material.SetTexture("_BloomTex", used > 0 ? (Texture)chain[0] : Texture2D.blackTexture);
+        material.SetColor("_Dark", Dark);
+        material.SetColor("_Light", Light);
+        material.SetFloat("_Grain", Grain * 0.075f);
+        material.SetFloat("_Fringe", Fringe);
+        var rays = DrawShafts(source);
+        material.SetTexture("_ShaftTex", rays != null ? (Texture)rays : Texture2D.blackTexture);
         Graphics.Blit(source, destination, material, 3);
+        if (rays != null) RenderTexture.ReleaseTemporary(rays);
         for (int i = 0; i < used; i++) { RenderTexture.ReleaseTemporary(chain[i]); chain[i] = null; }
+    }
+
+    /// <summary>The light shafts on their own at a quarter of the size, or null when there are none to see.</summary>
+    RenderTexture DrawShafts(RenderTexture source)
+    {
+        var at = Shafts > 0f && cam != null ? cam.WorldToViewportPoint(transform.position + ShaftsFrom.normalized * 100f) : Vector3.zero;
+        // Fade out as the light leaves the screen.
+        float off = at.z > 0f ? Mathf.Max(Mathf.Abs(at.x - 0.5f), Mathf.Abs(at.y - 0.5f)) - 0.5f : 1f;
+        float strength = Shafts * Mathf.Clamp01(1f - off * 2.5f);
+        material.SetVector("_ShaftFrom", new Vector4(at.x, at.y, strength, 0f));
+        if (strength <= 0f || at.z <= 0f) return null;
+
+        int w = Mathf.Max(4, source.width / 4), h = Mathf.Max(4, source.height / 4);
+        RenderTexture sky = RenderTexture.GetTemporary(w, h, 0, source.format), rays = RenderTexture.GetTemporary(w, h, 0, source.format);
+        sky.filterMode = rays.filterMode = FilterMode.Bilinear;
+        Graphics.Blit(source, sky, material, 4);
+        material.SetFloat("_ShaftStep", 0.11f);
+        Graphics.Blit(sky, rays, material, 5);
+        material.SetFloat("_ShaftStep", 0.018f);
+        Graphics.Blit(rays, sky, material, 5);
+        RenderTexture.ReleaseTemporary(rays);
+        return sky;
     }
 }

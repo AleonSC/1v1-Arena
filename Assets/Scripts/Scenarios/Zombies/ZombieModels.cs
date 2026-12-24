@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
-using Ring = Sculpt.Ring;
+using Ring = ModelBuilder.Ring;
 
 /// <summary>
 /// The undead, in six kinds of part so they can shamble: torso (origin at the hips), head (middle of the skull), thigh
@@ -21,7 +21,7 @@ public static class ZombieModels
     public static Mesh Build(Shape shape, int variant)
     {
         int kind = variant / 32, skin = variant / 8 % 4, outfit = variant % 8;
-        var s = new Sculpt(variant * 31 + (int)shape);
+        var s = new ModelBuilder(variant * 31 + (int)shape);
         switch (shape)
         {
             case Shape.ZombieTorso: if (kind == Brute) BruteTorso(s, SkinTones[skin]); else Torso(s, SkinTones[skin], kind == Runner, outfit); break;
@@ -36,7 +36,7 @@ public static class ZombieModels
 
     // ---------------------------------------------------------------- body
 
-    static void Torso(Sculpt s, Color skin, bool runner, int outfit)
+    static void Torso(ModelBuilder s, Color skin, bool runner, int outfit)
     {
         float thin = runner ? 0.8f : 1f;
         bool bare = !runner && outfit == Bare;
@@ -95,14 +95,14 @@ public static class ZombieModels
     }
 
     /// <summary>Clothing around the chest, from `bottom` up to the collar.</summary>
-    static void Shell(Sculpt s, float size, float bottom, float from, float to) => s.Tube(14, new[]
+    static void Shell(ModelBuilder s, float size, float bottom, float from, float to) => s.Tube(14, new[]
     {
         new Ring(0, bottom, 0.004f, 0.165f * size, 0.118f * size), new Ring(0, Mathf.Max(bottom + 0.06f, 0.08f), 0.01f, 0.152f * size, 0.108f * size), new Ring(0, 0.26f, 0.01f, 0.155f * size, 0.107f * size),
         new Ring(0, 0.42f, 0.015f, 0.19f * size, 0.122f * size), new Ring(0, 0.58f, 0.005f, 0.205f * size, 0.12f * size), new Ring(0, 0.665f, 0, 0.15f * size, 0.092f * size), new Ring(0, 0.7f, 0.004f, 0.085f * size, 0.075f * size),
     }, 0.12f, false, from, to);
 
     /// <summary>A torn hem: strips of cloth of different lengths.</summary>
-    static void Rags(Sculpt s, float radius, float y, float gap, int count)
+    static void Rags(ModelBuilder s, float radius, float y, float gap, int count)
     {
         for (int i = 0; i < count; i++)
         {
@@ -112,7 +112,7 @@ public static class ZombieModels
         }
     }
 
-    static void Ribs(Sculpt s, Color skin, float thin)
+    static void Ribs(ModelBuilder s, Color skin, float thin)
     {
         // The belly has been got at: ribs over a dark red hollow.
         s.Paint(Meat, Grit.Gore);
@@ -131,7 +131,7 @@ public static class ZombieModels
     }
 
     /// <summary>A bite: torn edges around raw flesh, a rib showing.</summary>
-    static void Wound(Sculpt s, float x, float y, float z, float size)
+    static void Wound(ModelBuilder s, float x, float y, float z, float size)
     {
         s.At(new Vector3(x, y, z - 0.012f), Quaternion.Euler(-4f, x * 150f, s.Range(0f, 180f)));
         s.Paint(Blood, Grit.Gore).Ball(Vector3.zero, new Vector3(size, size * 0.75f, 0.022f), 9, 5);
@@ -139,7 +139,7 @@ public static class ZombieModels
         s.Home();
     }
 
-    static void BruteTorso(Sculpt s, Color skin)
+    static void BruteTorso(ModelBuilder s, Color skin)
     {
         // A slab of a body: huge shoulders, a heavy gut, a head sunk between them.
         s.Paint(skin, Grit.Flesh);
@@ -184,8 +184,8 @@ public static class ZombieModels
         Grime(s, -0.3f, 0.35f);
     }
 
-    static void Grime(Sculpt s, float low, float high) => s.Recolour((p, c) =>
-        Make.Shade(c, Mathf.Lerp(0.62f, 1f, Mathf.InverseLerp(low, high, p.y)) * (0.86f + 0.14f * Sculpt.Wobble(p * 9f, 4f))));
+    static void Grime(ModelBuilder s, float low, float high) => s.Recolour((p, c) =>
+        Make.Shade(c, Mathf.Lerp(0.62f, 1f, Mathf.InverseLerp(low, high, p.y)) * (0.86f + 0.14f * ModelBuilder.Wobble(p * 9f, 4f))));
 
     // ---------------------------------------------------------------- head
 
@@ -195,7 +195,7 @@ public static class ZombieModels
         return Mathf.Exp(-(d - n).sqrMagnitude / (size * size));
     }
 
-    static void Head(Sculpt s, int kind, int style)
+    static void Head(ModelBuilder s, int kind, int style)
     {
         bool brute = kind == Brute, runner = kind == Runner;
         float wide = brute ? 1.04f : runner ? 0.9f : 1f, gape = s.Range(0.7f, 1.15f), lopsided = s.Range(-0.25f, 0.25f);
@@ -270,10 +270,10 @@ public static class ZombieModels
         }
         else if (runner) Hood(s);
         else Hair(s, style, Skull);
-        s.Recolour((p, c) => Make.Shade(c, 0.9f + 0.1f * Sculpt.Wobble(p * 20f, 2f)));
+        s.Recolour((p, c) => Make.Shade(c, 0.9f + 0.1f * ModelBuilder.Wobble(p * 20f, 2f)));
     }
 
-    static void Hair(Sculpt s, int outfit, System.Func<Vector3, Vector3> skull)
+    static void Hair(ModelBuilder s, int outfit, System.Func<Vector3, Vector3> skull)
     {
         var hair = new[] { new Color(0.13f, 0.09f, 0.06f), new Color(0.2f, 0.19f, 0.18f), new Color(0.09f, 0.08f, 0.08f), new Color(0.26f, 0.17f, 0.08f), new Color(0.3f, 0.28f, 0.24f), new Color(0.16f, 0.08f, 0.05f) }[outfit % 6];
         if (outfit == Worker)
@@ -290,7 +290,7 @@ public static class ZombieModels
             return;
         }
         s.Paint(hair, Grit.Cloth);
-        s.Blob(16, 11, d => { var p = skull(d); return d.y > (d.z > 0.1f ? 0.5f : -0.12f) + 0.1f * Sculpt.Wobble(d * 4f, 3f) ? p * (1.045f + 0.03f * Sculpt.Wobble(d * 7f, 6f)) : p * 0.86f; });
+        s.Blob(16, 11, d => { var p = skull(d); return d.y > (d.z > 0.1f ? 0.5f : -0.12f) + 0.1f * ModelBuilder.Wobble(d * 4f, 3f) ? p * (1.045f + 0.03f * ModelBuilder.Wobble(d * 7f, 6f)) : p * 0.86f; });
         int strands = outfit == Patient ? 26 : 9; // long and lank, or a few loose ends
         for (int i = 0; i < strands; i++)
         {
@@ -302,7 +302,7 @@ public static class ZombieModels
         }
     }
 
-    static void Hood(Sculpt s)
+    static void Hood(ModelBuilder s)
     {
         // Pulled up over the head, open at the front.
         s.Paint(new Color(0.5f, 0.12f, 0.1f), Grit.Cloth);
@@ -316,16 +316,16 @@ public static class ZombieModels
 
     // ---------------------------------------------------------------- limbs
 
-    static void Thigh(Sculpt s, int kind)
+    static void Thigh(ModelBuilder s, int kind)
     {
         float k = kind == Brute ? 1.45f : kind == Runner ? 0.82f : 1f;
         s.Paint(Color.white, Grit.Cloth, 0f, 1f);
         s.Tube(9, new[] { new Ring(0, 0.05f, 0, 0.085f * k, 0.09f * k), new Ring(0, -0.04f, 0, 0.1f * k, 0.105f * k), new Ring(0, -0.24f, 0.012f, 0.088f * k, 0.096f * k), new Ring(0, -0.42f, 0.008f, 0.07f * k, 0.078f * k), new Ring(0, -0.5f, 0, 0.06f * k, 0.066f * k) });
         s.Rough(0.012f, 8f);
-        s.Recolour((p, c) => Make.Shade(c, 0.86f + 0.14f * Sculpt.Wobble(p * 9f, 1f)));
+        s.Recolour((p, c) => Make.Shade(c, 0.86f + 0.14f * ModelBuilder.Wobble(p * 9f, 1f)));
     }
 
-    static void Shin(Sculpt s, int kind, Color skin, int outfit)
+    static void Shin(ModelBuilder s, int kind, Color skin, int outfit)
     {
         float k = kind == Brute ? 1.45f : kind == Runner ? 0.8f : 1f;
         bool shoe = kind != Brute && outfit != Patient && outfit != Bare;
@@ -362,7 +362,7 @@ public static class ZombieModels
 
     static readonly Quaternion Forward = Quaternion.Euler(90f, 0f, 0f); // stands a Tube's +Y along +Z
 
-    static void Arm(Sculpt s, int kind, Color skin, int outfit)
+    static void Arm(ModelBuilder s, int kind, Color skin, int outfit)
     {
         float k = kind == Brute ? 1.75f : kind == Runner ? 0.8f : 1f;
         s.At(Vector3.zero, Forward);
@@ -381,10 +381,10 @@ public static class ZombieModels
             s.Tube(10, new[] { new Ring(0, 0.2f, 0, 0.085f, 0.09f), new Ring(0, 0.25f, 0, 0.087f, 0.092f) });
         }
         s.Home().Rough(0.012f, 9f);
-        s.Recolour((p, c) => Make.Shade(c, 0.88f + 0.12f * Sculpt.Wobble(p * 9f, 5f)));
+        s.Recolour((p, c) => Make.Shade(c, 0.88f + 0.12f * ModelBuilder.Wobble(p * 9f, 5f)));
     }
 
-    static void Hand(Sculpt s, int kind, Color skin, int outfit)
+    static void Hand(ModelBuilder s, int kind, Color skin, int outfit)
     {
         float k = kind == Brute ? 1.7f : kind == Runner ? 0.82f : 1f, claw = kind == Runner ? 1.5f : kind == Brute ? 1.1f : 1f;
         s.At(Vector3.zero, Forward);
@@ -417,6 +417,6 @@ public static class ZombieModels
             s.Paint(new Color(0.2f, 0.17f, 0.12f), Grit.Plain).Rod(root + first + second, root + first + second + third, 0.0078f * k, 0.0015f, 5); // nail
         }
         s.Rough(0.006f, 12f);
-        s.Recolour((p, c) => Color.Lerp(c, Make.Shade(Blood, 0.9f), 0.75f * Mathf.InverseLerp(0.24f, 0.4f, p.z) * Mathf.Clamp01(0.6f + Sculpt.Wobble(p * 14f, 7f)))); // bloody to the wrist
+        s.Recolour((p, c) => Color.Lerp(c, Make.Shade(Blood, 0.9f), 0.75f * Mathf.InverseLerp(0.24f, 0.4f, p.z) * Mathf.Clamp01(0.6f + ModelBuilder.Wobble(p * 14f, 7f)))); // bloody to the wrist
     }
 }

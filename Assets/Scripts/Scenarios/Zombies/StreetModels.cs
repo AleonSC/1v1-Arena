@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
-using Ring = Sculpt.Ring;
+using Ring = ModelBuilder.Ring;
 
 /// <summary>
 /// The ruined crossroads of Zombie Survival: ground, wall, lamps, cars, clutter, gore, and the dead city beyond.
@@ -19,7 +19,7 @@ public static class StreetModels
 
     public static Mesh Build(Shape shape, int variant)
     {
-        var s = new Sculpt(variant * 37 + (int)shape);
+        var s = new ModelBuilder(variant * 37 + (int)shape);
         switch (shape)
         {
             case Shape.Ground: Ground(s, variant); break;
@@ -42,7 +42,7 @@ public static class StreetModels
     }
 
     /// <summary>A bar with the given outline (z, y), from x0 to x1. Go up the -Z side, over the top and down the +Z side.</summary>
-    static void Prism(Sculpt s, float x0, float x1, params Vector2[] outline)
+    static void Prism(ModelBuilder s, float x0, float x1, params Vector2[] outline)
     {
         for (int i = 0; i < outline.Length; i++)
         {
@@ -57,10 +57,10 @@ public static class StreetModels
 
     // ---------------------------------------------------------------- ground
 
-    static float Lumps(float x, float z) => 0.022f * Sculpt.Wobble(new Vector3(x * 0.5f, 0, z * 0.5f), 3f) + 0.012f * Sculpt.Wobble(new Vector3(x * 1.7f, 0, z * 1.7f), 8f) - 0.022f; // never above 0.012
-    static float Smooth(float x, float z) => 0.005f * Sculpt.Wobble(new Vector3(x * 0.35f, 0, z * 0.35f), 5f) - 0.002f;
+    static float Lumps(float x, float z) => 0.022f * ModelBuilder.Wobble(new Vector3(x * 0.5f, 0, z * 0.5f), 3f) + 0.012f * ModelBuilder.Wobble(new Vector3(x * 1.7f, 0, z * 1.7f), 8f) - 0.022f; // never above 0.012
+    static float Smooth(float x, float z) => 0.005f * ModelBuilder.Wobble(new Vector3(x * 0.35f, 0, z * 0.35f), 5f) - 0.002f;
 
-    static void Ground(Sculpt s, int tile)
+    static void Ground(ModelBuilder s, int tile)
     {
         float x0 = tile % TilesAcross * TileSize - Arena, z0 = tile / TilesAcross * TileSize - Arena, x1 = x0 + TileSize, z1 = z0 + TileSize;
         var xs = Cuts(x0, x1);
@@ -72,7 +72,7 @@ public static class StreetModels
                 if (cx < Road || cz < Road)
                 {
                     s.Paint(new Color(0.17f, 0.17f, 0.18f), Grit.Asphalt);
-                    s.Sheet(xs[i], xs[i + 1], zs[j], zs[j + 1], 1f, Smooth, (x, z) => Make.Shade(new Color(0.17f, 0.17f, 0.18f), 0.95f + 0.3f * Sculpt.Wobble(new Vector3(x * 0.2f, 0, z * 0.2f), 2f)));
+                    s.Sheet(xs[i], xs[i + 1], zs[j], zs[j + 1], 1f, Smooth, (x, z) => Make.Shade(new Color(0.17f, 0.17f, 0.18f), 0.95f + 0.3f * ModelBuilder.Wobble(new Vector3(x * 0.2f, 0, z * 0.2f), 2f)));
                 }
                 else if (cx < Kerb || cz < Kerb)
                 {
@@ -92,7 +92,7 @@ public static class StreetModels
                 {
                     s.Paint(Color.white, Grit.Earth);
                     s.Sheet(xs[i], xs[i + 1], zs[j], zs[j + 1], 0.5f, Lumps, (x, z) =>
-                        Color.Lerp(new Color(0.19f, 0.23f, 0.12f), new Color(0.27f, 0.24f, 0.13f), 0.5f + 0.8f * Sculpt.Wobble(new Vector3(x * 0.3f, 0, z * 0.3f), 6f)));
+                        Color.Lerp(new Color(0.19f, 0.23f, 0.12f), new Color(0.27f, 0.24f, 0.13f), 0.5f + 0.8f * ModelBuilder.Wobble(new Vector3(x * 0.3f, 0, z * 0.3f), 6f)));
                 }
             }
         Markings(s, x0, x1, z0, z1);
@@ -109,7 +109,7 @@ public static class StreetModels
         return cuts;
     }
 
-    static void Stripe(Sculpt s, float x, float z, float w, float d) // broken up by wear
+    static void Stripe(ModelBuilder s, float x, float z, float w, float d) // broken up by wear
     {
         int parts = Mathf.Max(1, Mathf.RoundToInt(Mathf.Max(w, d) / 0.35f));
         for (int i = 0; i < parts; i++)
@@ -122,7 +122,7 @@ public static class StreetModels
         }
     }
 
-    static void Markings(Sculpt s, float x0, float x1, float z0, float z1)
+    static void Markings(ModelBuilder s, float x0, float x1, float z0, float z1)
     {
         bool Mine(float x, float z) => x >= x0 && x < x1 && z >= z0 && z < z1;
         s.Paint(new Color(0.72f, 0.56f, 0.16f), Grit.Asphalt);
@@ -168,14 +168,14 @@ public static class StreetModels
 
     static bool OnRoad(float x, float z, float margin) => Mathf.Abs(x) < Kerb + margin || Mathf.Abs(z) < Kerb + margin;
 
-    static void Growth(Sculpt s, float x0, float x1, float z0, float z1)
+    static void Growth(ModelBuilder s, float x0, float x1, float z0, float z1)
     {
         for (int i = 0; i < 95; i++) // tufts of dead grass, thicker along the kerb and the wall
         {
             float x = s.Range(x0, x1), z = s.Range(z0, z1);
             if (OnRoad(x, z, 0.1f) || Mathf.Abs(x) > 24.3f || Mathf.Abs(z) > 24.3f) continue;
             bool edge = Mathf.Min(Mathf.Abs(x), Mathf.Abs(z)) < Kerb + 0.8f || Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) > 23.3f;
-            if (!edge && Sculpt.Wobble(new Vector3(x * 0.25f, 0, z * 0.25f), 12f) < -0.02f) continue;
+            if (!edge && ModelBuilder.Wobble(new Vector3(x * 0.25f, 0, z * 0.25f), 12f) < -0.02f) continue;
             float tall = s.Range(0.12f, edge ? 0.42f : 0.3f);
             var c = Color.Lerp(new Color(0.23f, 0.27f, 0.12f), new Color(0.42f, 0.36f, 0.18f), s.Range(0f, 1f));
             int blades = 5 + s.Pick(5);
@@ -193,7 +193,7 @@ public static class StreetModels
         }
     }
 
-    static void Litter(Sculpt s, float x0, float x1, float z0, float z1)
+    static void Litter(ModelBuilder s, float x0, float x1, float z0, float z1)
     {
         for (int i = 0; i < 16; i++) // rubble and stones
         {
@@ -221,7 +221,7 @@ public static class StreetModels
     // ---------------------------------------------------------------- wall
 
     /// <summary>Five metres of wall along X, its inner face at z = +0.5, with a pillar at the -X end.</summary>
-    static void Wall(Sculpt s, int kind)
+    static void Wall(ModelBuilder s, int kind)
     {
         s.Paint(Concrete, Grit.Concrete);
         bool broken = kind == 2;
@@ -271,7 +271,7 @@ public static class StreetModels
         s.Recolour((p, c) => Make.Shade(c, Mathf.Lerp(0.62f, 1f, Mathf.InverseLerp(0f, 0.9f, p.y)))); // damp and moss creeping up
     }
 
-    static void Wire(Sculpt s)
+    static void Wire(ModelBuilder s)
     {
         s.Paint(new Color(0.42f, 0.42f, 0.44f), Grit.Metal);
         const int Turns = 11, Steps = 9;
@@ -295,7 +295,7 @@ public static class StreetModels
     };
 
     /// <summary>Hand-painted letters on the inner face of the wall, with drips.</summary>
-    static void Graffiti(Sculpt s, string text, float centre, float y, float size, Color c)
+    static void Graffiti(ModelBuilder s, string text, float centre, float y, float size, Color c)
     {
         float step = size * 0.72f, x = centre + (text.Length - 1) * step * 0.5f; // read from +Z, so it runs towards -X
         s.Paint(c, Grit.Concrete);
@@ -318,7 +318,7 @@ public static class StreetModels
         }
     }
 
-    static void Stroke(Sculpt s, Vector2 a, Vector2 b, float half)
+    static void Stroke(ModelBuilder s, Vector2 a, Vector2 b, float half)
     {
         Vector2 d = (b - a).normalized * half, n = new Vector2(-d.y, d.x);
         a -= d * 0.6f; b += d * 0.6f;
@@ -327,7 +327,7 @@ public static class StreetModels
         s.Quad(At(a - n), At(b - n), At(b + n), At(a + n)); // whichever way the stroke went
     }
 
-    static void Posters(Sculpt s)
+    static void Posters(ModelBuilder s)
     {
         for (int i = 0; i < 4; i++)
         {
@@ -339,7 +339,7 @@ public static class StreetModels
         }
     }
 
-    static void Hazard(Sculpt s, Vector3 at)
+    static void Hazard(ModelBuilder s, Vector3 at)
     {
         s.At(at, Quaternion.Euler(0, 0, 4f));
         s.Paint(new Color(0.72f, 0.52f, 0.07f), Grit.Rust).Box(Vector3.zero, new Vector3(0.75f, 0.62f, 0.015f), 0.004f);
@@ -362,7 +362,7 @@ public static class StreetModels
     // ---------------------------------------------------------------- props
 
     /// <summary>The arm reaches 1.15 m along +Z, five metres up.</summary>
-    static void Lamp(Sculpt s)
+    static void Lamp(ModelBuilder s)
     {
         s.Paint(new Color(0.16f, 0.17f, 0.18f), Grit.Rust);
         s.Tube(10, new[] { new Ring(0f, 0.17f), new Ring(0.05f, 0.17f), new Ring(0.09f, 0.115f), new Ring(0.7f, 0.105f), new Ring(0.76f, 0.075f), new Ring(3f, 0.062f), new Ring(5.05f, 0.05f) });
@@ -379,7 +379,7 @@ public static class StreetModels
     static readonly Quaternion AlongX = Quaternion.Euler(0, 0, -90f), AlongZ = Quaternion.Euler(90f, 0, 0); // stand a Tube's +Y along +X or +Z
 
     /// <summary>Four metres long, the bonnet towards +X. Tint: paint.</summary>
-    static void Car(Sculpt s, int kind)
+    static void Car(ModelBuilder s, int kind)
     {
         bool wreck = kind == Wreck, police = kind == Police;
         void Body() { if (wreck) s.Paint(new Color(0.15f, 0.12f, 0.1f), Grit.Rust); else s.Paint(police ? new Color(0.05f, 0.06f, 0.09f) : Color.white, Grit.Rust, 0f, police ? 0f : 1f); }
@@ -455,7 +455,7 @@ public static class StreetModels
         s.Recolour((p, c) => Make.Shade(c, Mathf.Lerp(0.5f, 1f, Mathf.InverseLerp(0.25f, 0.8f, p.y))));
     }
 
-    static void Wheel(Sculpt s, Vector3 at, int side, bool flat, bool bare)
+    static void Wheel(ModelBuilder s, Vector3 at, int side, bool flat, bool bare)
     {
         s.Paint(new Color(0.012f, 0.012f, 0.014f), Grit.Plain).At(new Vector3(at.x, 0.45f, side * 0.952f), AlongZ).Tube(20, new[] { new Ring(-0.006f, 0.44f), new Ring(0.006f, 0.44f) }); // shadow of the arch
         s.At(new Vector3(at.x, flat ? at.y - 0.05f : at.y, at.z), AlongZ, flat ? new Vector3(1.06f, 1f, 0.94f) : Vector3.one);
@@ -469,7 +469,7 @@ public static class StreetModels
     }
 
     /// <summary>One metre across, centred on the origin.</summary>
-    static void Crate(Sculpt s)
+    static void Crate(ModelBuilder s)
     {
         var wood = new Color(0.56f, 0.4f, 0.24f);
         s.Paint(new Color(0.07f, 0.05f, 0.03f), Grit.Wood).Box(Vector3.zero, Vector3.one * 0.93f, 0.01f);
@@ -495,7 +495,7 @@ public static class StreetModels
         s.Recolour((p, c) => Make.Shade(c, Mathf.Lerp(0.66f, 1f, Mathf.InverseLerp(-0.5f, -0.1f, p.y))));
     }
 
-    static void Barrel(Sculpt s, bool open)
+    static void Barrel(ModelBuilder s, bool open)
     {
         // Rolled ribs, a lip, and dents.
         var rings = new List<Ring> { new Ring(0f, 0.425f), new Ring(0.03f, 0.445f), new Ring(0.06f, 0.43f) };
@@ -504,7 +504,7 @@ public static class StreetModels
         s.Tube(22, rings.ToArray());
     }
 
-    static void Drum(Sculpt s, bool toxic)
+    static void Drum(ModelBuilder s, bool toxic)
     {
         s.Paint(toxic ? new Color(0.66f, 0.47f, 0.06f) : Color.white, Grit.Rust, 0f, toxic ? 0f : 1f);
         Barrel(s, toxic);
@@ -533,7 +533,7 @@ public static class StreetModels
         if (!toxic) s.Recolour((p, c) => Make.Shade(c, Mathf.Lerp(0.6f, 1f, Mathf.InverseLerp(0f, 0.5f, p.y))));
     }
 
-    static void FireDrum(Sculpt s)
+    static void FireDrum(ModelBuilder s)
     {
         s.Paint(new Color(0.2f, 0.13f, 0.1f), Grit.Rust);
         Barrel(s, true);
@@ -552,7 +552,7 @@ public static class StreetModels
     }
 
     /// <summary>A concrete traffic barrier, 3 m along X.</summary>
-    static void Barricade(Sculpt s)
+    static void Barricade(ModelBuilder s)
     {
         s.Paint(new Color(0.52f, 0.51f, 0.48f), Grit.Concrete);
         for (int i = 0; i < 10; i++) Prism(s, -1.5f + i * 0.3f, -1.2f + i * 0.3f, new Vector2(-0.275f, 0f), new Vector2(-0.275f, 0.1f), new Vector2(-0.155f, 0.36f), new Vector2(-0.1f, 0.87f), new Vector2(-0.075f, 0.9f), new Vector2(0.075f, 0.9f), new Vector2(0.1f, 0.87f), new Vector2(0.155f, 0.36f), new Vector2(0.275f, 0.1f), new Vector2(0.275f, 0f));
@@ -573,7 +573,7 @@ public static class StreetModels
     }
 
     /// <summary>Bare and dead, about 4 m tall.</summary>
-    static void Tree(Sculpt s)
+    static void Tree(ModelBuilder s)
     {
         s.Paint(new Color(0.17f, 0.135f, 0.11f), Grit.Wood);
         for (int i = 0; i < 6; i++) // roots
@@ -585,7 +585,7 @@ public static class StreetModels
         s.Rough(0.05f, 1.5f);
     }
 
-    static void Branch(Sculpt s, Vector3 at, Vector3 dir, float length, float radius, int depth)
+    static void Branch(ModelBuilder s, Vector3 at, Vector3 dir, float length, float radius, int depth)
     {
         const int Steps = 4;
         var rings = new Ring[Steps + 1];
@@ -613,7 +613,7 @@ public static class StreetModels
     }
 
     /// <summary>Earth thrown up where something dug its way out.</summary>
-    static void Mound(Sculpt s)
+    static void Mound(ModelBuilder s)
     {
         var dirt = new Color(0.16f, 0.12f, 0.085f);
         s.Paint(dirt, Grit.Earth);
@@ -628,7 +628,7 @@ public static class StreetModels
     }
 
     /// <summary>Centred on the origin, 0.6 wide.</summary>
-    static void Medkit(Sculpt s)
+    static void Medkit(ModelBuilder s)
     {
         s.Paint(new Color(0.78f, 0.77f, 0.73f), Grit.Rust).Box(Vector3.zero, new Vector3(0.6f, 0.4f, 0.24f), 0.035f);
         s.Paint(new Color(0.14f, 0.14f, 0.15f), Grit.Plain).Box(Vector3.zero, new Vector3(0.61f, 0.41f, 0.018f), 0.006f);
@@ -642,11 +642,11 @@ public static class StreetModels
     // ---------------------------------------------------------------- gore
 
     /// <summary>A flat, ragged puddle with drops flung around it.</summary>
-    static void Pool(Sculpt s, float radius, float y, float squash)
+    static void Pool(ModelBuilder s, float radius, float y, float squash)
     {
         const int Around = 44;
         float shift = s.Range(0f, 50f);
-        float Bulge(float a, float detail, float seed) => Sculpt.Wobble(new Vector3(Mathf.Cos(a) * detail + shift, 0, Mathf.Sin(a) * detail), seed);
+        float Bulge(float a, float detail, float seed) => ModelBuilder.Wobble(new Vector3(Mathf.Cos(a) * detail + shift, 0, Mathf.Sin(a) * detail), seed);
         float Edge(float a) => radius * (0.72f + 0.26f * Bulge(a, 1.1f, 4f) + 0.24f * Bulge(a, 3f, 9f) + 0.12f * Bulge(a, 8f, 2f));
         for (int i = 0; i < Around; i++)
         {
@@ -669,10 +669,10 @@ public static class StreetModels
     }
 
     /// <summary>A metre in radius. Tint: blood, ooze or soot.</summary>
-    static void Splat(Sculpt s) => Pool(s.Paint(Color.white, Grit.Gore, 0f, 1f), 1f, 0.01f, s.Range(0.7f, 1f));
+    static void Splat(ModelBuilder s) => Pool(s.Paint(Color.white, Grit.Gore, 0f, 1f), 1f, 0.01f, s.Range(0.7f, 1f));
 
     /// <summary>0 to 2: meat and bone. 3: a chip of whatever was hit (tint). 4: a drop of blood (tint).</summary>
-    static void Gib(Sculpt s, int kind)
+    static void Gib(ModelBuilder s, int kind)
     {
         if (kind == 3) { s.Paint(Color.white, Grit.Concrete, 0f, 1f).Box(Vector3.zero, new Vector3(0.05f, 0.028f, 0.04f), 0.008f).Rough(0.012f, 30f); return; }
         if (kind == 4) { s.Paint(Color.white, Grit.Gore, 0f, 1f).Ball(Vector3.zero, new Vector3(0.018f, 0.015f, 0.032f), 6, 4); return; }
@@ -695,7 +695,7 @@ public static class StreetModels
     // ---------------------------------------------------------------- beyond the wall
 
     /// <summary>Two rings of ruined blocks around the arena. Painted, not lit: they're all silhouette in the fog.</summary>
-    static void City(Sculpt s)
+    static void City(ModelBuilder s)
     {
         for (int layer = 0; layer < 2; layer++)
         {
@@ -714,7 +714,7 @@ public static class StreetModels
         s.Home();
     }
 
-    static void Block(Sculpt s, float w, float h, Color wall, float lights)
+    static void Block(ModelBuilder s, float w, float h, Color wall, float lights)
     {
         bool ruined = s.Chance(0.55f);
         const int Bays = 7;
@@ -742,14 +742,14 @@ public static class StreetModels
             }
     }
 
-    static void WaterTower(Sculpt s, Color c)
+    static void WaterTower(ModelBuilder s, Color c)
     {
         s.Paint(c, Grit.Distant);
         s.Tube(14, new[] { new Ring(13f, 3.1f), new Ring(18f, 3.1f), new Ring(20f, 0.3f) });
         foreach (int x in new[] { -1, 1 }) foreach (int z in new[] { -1, 1 }) s.Rod(new Vector3(x * 3.2f, 0, z * 3.2f), new Vector3(x * 2.3f, 13f, z * 2.3f), 0.22f, -1f, 4).Rod(new Vector3(x * 3f, 4f, z * 3f), new Vector3(-x * 2.6f, 9.5f, z * 2.6f), 0.1f, -1f, 4);
     }
 
-    static void Mast(Sculpt s, Color c)
+    static void Mast(ModelBuilder s, Color c)
     {
         s.Paint(Make.Shade(c, 0.8f), Grit.Distant);
         foreach (int x in new[] { -1, 1 })
@@ -765,7 +765,7 @@ public static class StreetModels
     public static Mesh Beam()
     {
         const float Height = 5.05f;
-        var s = new Sculpt();
+        var s = new ModelBuilder();
         s.Paint(Color.white, Grit.Plain, 0f, 1f);
         var rings = new Ring[7];
         for (int i = 0; i < rings.Length; i++) { float t = 1f - i / (rings.Length - 1f); rings[i] = new Ring(-Height * t, Mathf.Lerp(0.16f, 2.7f, t)); }

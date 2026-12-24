@@ -1,5 +1,5 @@
 using UnityEngine;
-using Ring = Sculpt.Ring;
+using Ring = ModelBuilder.Ring;
 
 /// <summary>The players of Zombie Survival and what they hold. Tint: the player's colour. The rifle points along +Z.</summary>
 public static class SurvivorModels
@@ -9,7 +9,7 @@ public static class SurvivorModels
 
     public static Mesh Build(Shape shape, int variant)
     {
-        var s = new Sculpt(variant * 13 + (int)shape);
+        var s = new ModelBuilder(variant * 13 + (int)shape);
         switch (shape)
         {
             case Shape.SurvivorTorso: Torso(s); break;
@@ -28,7 +28,7 @@ public static class SurvivorModels
     }
 
     /// <summary>Origin at the hips.</summary>
-    static void Torso(Sculpt s)
+    static void Torso(ModelBuilder s)
     {
         s.Paint(Color.white, Grit.Cloth, 0f, 1f); // jacket
         s.Tube(14, new[]
@@ -59,7 +59,7 @@ public static class SurvivorModels
     }
 
     /// <summary>Origin in the middle of the skull.</summary>
-    static void Head(Sculpt s)
+    static void Head(ModelBuilder s)
     {
         s.Paint(new Color(0.6f, 0.43f, 0.33f), Grit.Plain).Ball(new Vector3(0, 0, 0.005f), new Vector3(0.093f, 0.125f, 0.112f), 14, 10);
         s.Rod(new Vector3(0, -0.19f, -0.015f), new Vector3(0, -0.06f, 0), 0.058f, 0.055f, 9);
@@ -77,7 +77,7 @@ public static class SurvivorModels
     }
 
     /// <summary>Origin at the hip, knee at -0.46.</summary>
-    static void Thigh(Sculpt s)
+    static void Thigh(ModelBuilder s)
     {
         s.Paint(Trousers, Grit.Cloth);
         s.Tube(10, new[] { new Ring(0, 0.06f, 0, 0.085f, 0.1f), new Ring(0, -0.04f, 0, 0.1f, 0.115f), new Ring(0, -0.24f, 0.01f, 0.086f, 0.098f), new Ring(0, -0.46f, 0.005f, 0.066f, 0.074f), new Ring(0, -0.5f, 0, 0.05f, 0.055f) });
@@ -86,7 +86,7 @@ public static class SurvivorModels
     }
 
     /// <summary>Origin at the knee, sole at -0.49.</summary>
-    static void Shin(Sculpt s)
+    static void Shin(ModelBuilder s)
     {
         s.Paint(Trousers, Grit.Cloth).Tube(10, new[] { new Ring(0, 0.03f, 0, 0.055f, 0.062f), new Ring(0, -0.12f, -0.012f, 0.066f, 0.075f), new Ring(0, -0.29f, -0.004f, 0.06f, 0.066f) });
         s.Rough(0.008f, 9f);
@@ -95,7 +95,7 @@ public static class SurvivorModels
         s.Paint(Polymer, Grit.Plain).Box(new Vector3(0, -0.475f, 0.045f), new Vector3(0.108f, 0.03f, 0.29f), 0.012f);
     }
 
-    static void Rifle(Sculpt s)
+    static void Rifle(ModelBuilder s)
     {
         var worn = new Color(0.4f, 0.4f, 0.41f);
         // Receiver: upper and lower, with the ejection port and a bolt.
@@ -154,7 +154,7 @@ public static class SurvivorModels
     }
 
     /// <summary>Origin in the middle of the magazine.</summary>
-    static void Magazine(Sculpt s)
+    static void Magazine(ModelBuilder s)
     {
         s.Paint(new Color(0.12f, 0.12f, 0.125f), Grit.Metal);
         s.Tube(8, new[] { new Ring(0, 0.1f, 0, 0.017f, 0.034f), new Ring(0, 0.02f, 0.002f, 0.017f, 0.034f), new Ring(0, -0.05f, 0.012f, 0.017f, 0.034f), new Ring(0, -0.105f, 0.027f, 0.017f, 0.034f) }, 0.6f);
@@ -164,7 +164,7 @@ public static class SurvivorModels
     }
 
     /// <summary>Both hands on the rifle and the forearms behind them, in the rifle's space.</summary>
-    static void Gloves(Sculpt s)
+    static void Gloves(ModelBuilder s)
     {
         var glove = new Color(0.12f, 0.11f, 0.1f);
 
@@ -196,7 +196,7 @@ public static class SurvivorModels
         Forearm(s, glove, new Vector3(-0.024f, -0.05f, 0.232f), new Vector3(-0.36f, -0.3f, -0.22f));
     }
 
-    static void Forearm(Sculpt s, Color glove, Vector3 wrist, Vector3 elbow)
+    static void Forearm(ModelBuilder s, Color glove, Vector3 wrist, Vector3 elbow)
     {
         Vector3 On(float t) => Vector3.Lerp(wrist, elbow, t);
         s.Paint(glove, Grit.Cloth).Rod(wrist, On(0.16f), 0.031f, 0.037f, 9);

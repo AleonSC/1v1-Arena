@@ -8,12 +8,13 @@ using UnityEngine;
 /// them as plain visuals and smooths their movement. Because of this, scenarios need NO
 /// networking code — anything built with Make.* (or Unity primitives) shows up on the client.
 ///
-/// Limits: meshes must be Unity primitives (Cube/Sphere/Capsule/Cylinder/Plane/Quad), a Model or a VoxelView, and
-/// sprites must be Make.Square / Make.Circle / Make.Triangle. Add new kinds here if you bring in anything else.
+/// Limits: meshes must be Unity primitives (Cube/Sphere/Capsule/Cylinder/Plane/Quad), NightModels, a Model or a VoxelView,
+/// materials must be one of Looks.Kind (a Model brings its own), and sprites must be Make.Square / Make.Circle / Make.Triangle. Add new kinds
+/// here if you bring in custom models or sprites. NightScenery is sent as its seed and grown again by the joiner.
 /// </summary>
 public class Mirror
 {
-    enum Kind : byte { Cube, Sphere, Capsule, Cylinder, Plane, Quad, Sprite = 10, Cam = 20, Sun = 21, Lamp = 22, Spot = 23, Voxels = 30, Model = 31 }
+    enum Kind : byte { Cube, Sphere, Capsule, Cylinder, Plane, Quad, Model, Sprite = 10, Cam = 20, Sun = 21, Lamp = 22, Spot = 23, Voxels = 30, Scenery = 31, Sculpted = 32 }
 
     // ------------------------------------------------------------- host side
 
@@ -65,8 +66,8 @@ public class Mirror
     {
         if (ids.Count == 0) return;
         if (go.TryGetComponent<MeshFilter>(out var mf)) ids.Remove(mf);
-        if (go.TryGetComponent<Model>(out var model)) ids.Remove(model);
         if (go.TryGetComponent<SpriteRenderer>(out var sr)) ids.Remove(sr);
+        if (go.TryGetComponent<Model>(out var model)) ids.Remove(model);
     }
 
     static bool WriteEntity(BinaryWriter w, Component c)
@@ -78,16 +79,20 @@ public class Mirror
         var camera = c as Camera;
         var light = c as Light;
         var voxels = c as VoxelView;
-        var model = c as Model;
-        if (model != null)
+        var scenery = c as NightScenery;
+        var sculpted = c as Model;
+        byte model = 0;
+        if (sculpted != null)
         {
-            if (!model.Renderer.enabled || model.gameObject.layer == Make.PrivateLayer(0)) return false;
-            kind = Kind.Model; color = model.Tint;
+            if (!sculpted.Renderer.enabled || sculpted.gameObject.layer == Make.PrivateLayer(0)) return false;
+            kind = Kind.Sculpted; color = sculpted.Tint;
         }
         else if (mf != null)
         {
             var mr = mf.GetComponent<MeshRenderer>();
-            if (mr == null || !mr.enabled || mf.sharedMesh == null || !TryMeshKind(mf.sharedMesh.name, out kind)) return false;
+            if (mr == null || !mr.enabled || mf.sharedMesh == null) return false;
+            if (NightModels.TryId(mf.sharedMesh, out model)) kind = Kind.Model;
+            else if (!TryMeshKind(mf.sharedMesh.name, out kind)) return false;
             if (mf.gameObject.layer == Make.PrivateLayer(0)) return false; // for the host's eyes only
             color = mr.sharedMaterial != null ? mr.sharedMaterial.color : Color.white;
         }
@@ -115,6 +120,7 @@ public class Mirror
             if (voxels.Grid == null) return false;
             kind = Kind.Voxels; color = Color.white;
         }
+        else if (scenery != null) { kind = Kind.Scenery; color = Color.white; }
         else return false;
 
         var t = c.transform;
@@ -137,15 +143,19 @@ public class Mirror
         }
         else w.Write(0);
 
-        if (kind <= Kind.Quad)
+        if (kind <= Kind.Model)
         {
+            if (kind == Kind.Model) w.Write(model);
             var mr = c.GetComponent<MeshRenderer>();
             var mat = mr.sharedMaterial;
-            bool unlit = Make.IsUnlit(mat);
-            w.Write(unlit);
+            var look = Looks.Of(mat);
+            w.Write((byte)look);
             w.Write(mr.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off);
-            w.Write(!unlit && mat != null && mat.HasProperty("_Glossiness") ? mat.GetFloat("_Glossiness") : 0.5f);
-            w.Write(!unlit && mat != null && mat.HasProperty("_Metallic") ? mat.GetFloat("_Metallic") : 0f);
+            if (Looks.Solid(look))
+            {
+                w.Write(ToByte(mat != null && mat.HasProperty("_Glossiness") ? mat.GetFloat("_Glossiness") : 0.5f));
+                w.Write(ToByte(mat != null && mat.HasProperty("_Metallic") ? mat.GetFloat("_Metallic") : 0f));
+            }
         }
         else if (kind == Kind.Sprite)
         {
@@ -166,12 +176,20 @@ public class Mirror
             w.Write((byte)(pv != null ? pv.Player : 255));
             w.Write(pv != null ? pv.LookScale : 1f);
             var fx = cam.GetComponent<PostFx>();
+            w.Write((byte)cam.depthTextureMode);
             w.Write(fx != null);
-            w.Write((cam.depthTextureMode & DepthTextureMode.Depth) != 0);
-            if (fx != null) { w.Write(fx.Grain); w.Write(fx.Fringe); w.Write(fx.Night); w.Write(fx.Bloom); w.Write(fx.Threshold); w.Write(fx.Vignette); w.Write(fx.Saturation); w.Write(fx.Contrast); }
+            if (fx != null)
+            {
+                w.Write(fx.Bloom); w.Write(fx.Threshold); w.Write(fx.Vignette); w.Write(fx.Saturation); w.Write(fx.Contrast);
+                w.Write(fx.Rush); w.Write(fx.Grain); w.Write(fx.Fringe); w.Write(fx.Shafts);
+                WriteV3(w, fx.ShaftsFrom);
+                WriteV3(w, new Vector3(fx.Dark.r, fx.Dark.g, fx.Dark.b)); // may go above 1, so not as colours
+                WriteV3(w, new Vector3(fx.Light.r, fx.Light.g, fx.Light.b));
+            }
         }
         else if (kind == Kind.Voxels) voxels.Write(w);
-        else if (kind == Kind.Model) model.Write(w);
+        else if (kind == Kind.Scenery) w.Write(scenery.Seed);
+        else if (kind == Kind.Sculpted) sculpted.Write(w);
         else
         {
             var l = (Light)c;
@@ -204,10 +222,12 @@ public class Mirror
         public PostFx fx;
         public Light light;
         public VoxelView voxels;
-        public Model model;
+        public Model sculpted;
         public Color32 color;
-        public bool unlit;
-        public float gloss = -1f, metal = -1f;
+        public byte model;
+        public Looks.Kind look;
+        public int gloss = -1, metal = -1;
+        public bool grown;
         public Material litMaterial;
         public Vector3 pos;
         public Quaternion rot;
@@ -268,30 +288,40 @@ public class Mirror
             if (!e.color.Equals(color))
             {
                 e.color = color;
-                if (e.rend) e.rend.material.color = color;
+                if (e.rend && e.rend.sharedMaterial) e.rend.material.color = color; // a new model gets its material below
                 if (e.sprite) e.sprite.color = color;
                 if (e.cam) e.cam.backgroundColor = color;
                 if (e.light) e.light.color = color;
             }
 
-            if (kind <= Kind.Quad)
+            if (kind <= Kind.Model)
             {
                 e.go.layer = attachedTo != 0 ? Make.HeldLayer : 0;
-                bool unlit = r.ReadBoolean(), shadows = r.ReadBoolean();
-                float gloss = r.ReadSingle(), metal = r.ReadSingle();
-                if (unlit != e.unlit)
+                byte model = kind == Kind.Model ? r.ReadByte() : (byte)0;
+                var look = (Looks.Kind)r.ReadByte();
+                bool shadows = r.ReadBoolean(), solid = Looks.Solid(look);
+                int gloss = solid ? r.ReadByte() : -1, metal = solid ? r.ReadByte() : -1;
+                var mf = e.go.GetComponent<MeshFilter>();
+                if (kind == Kind.Model && (mf.sharedMesh == null || model != e.model))
                 {
-                    e.unlit = unlit;
-                    e.rend.material = unlit ? Make.Unlit(color) : new Material(e.litMaterial);
-                    if (unlit) e.go.GetComponent<MeshFilter>().sharedMesh = Make.WhiteMesh(e.go.GetComponent<MeshFilter>().sharedMesh, (PrimitiveType)System.Enum.Parse(typeof(PrimitiveType), kind.ToString()));
-                    e.rend.material.color = color;
+                    e.model = model;
+                    mf.sharedMesh = NightModels.Get((NightModels.Id)model);
+                }
+                if (look != e.look)
+                {
+                    e.look = look;
+                    e.gloss = e.metal = -1;
+                    if (e.rend.sharedMaterial != null && e.rend.sharedMaterial != e.litMaterial) Object.Destroy(e.rend.sharedMaterial);
+                    e.rend.material = Looks.New(look, color);
+                    if (look != Looks.Kind.Lit) Looks.WhiteVertices(e.go);
                 }
                 e.rend.shadowCastingMode = shadows ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
-                if (!unlit && (gloss != e.gloss || metal != e.metal))
+                e.rend.receiveShadows = solid;
+                if (solid && (gloss != e.gloss || metal != e.metal))
                 {
                     e.gloss = gloss; e.metal = metal;
-                    e.rend.material.SetFloat("_Glossiness", gloss);
-                    e.rend.material.SetFloat("_Metallic", metal);
+                    e.rend.material.SetFloat("_Glossiness", gloss / 255f);
+                    e.rend.material.SetFloat("_Metallic", metal / 255f);
                 }
             }
             else if (kind == Kind.Sprite)
@@ -321,17 +351,29 @@ public class Mirror
                     e.cam.enabled = vr.HasValue;
                     if (vr.HasValue) e.cam.rect = vr.Value;
                 }
+                e.cam.depthTextureMode = (DepthTextureMode)r.ReadByte();
                 bool hasFx = r.ReadBoolean();
                 e.fx.enabled = hasFx;
-                e.cam.depthTextureMode = r.ReadBoolean() ? DepthTextureMode.Depth : DepthTextureMode.None;
-                if (hasFx) { e.fx.Grain = r.ReadSingle(); e.fx.Fringe = r.ReadSingle(); e.fx.Night = r.ReadSingle(); }
-                if (hasFx) e.fx.Set(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+                if (hasFx)
+                {
+                    e.fx.Set(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+                    e.fx.Rush = r.ReadSingle(); e.fx.Grain = r.ReadSingle(); e.fx.Fringe = r.ReadSingle(); e.fx.Shafts = r.ReadSingle();
+                    e.fx.ShaftsFrom = ReadV3(r);
+                    Vector3 dark = ReadV3(r), light = ReadV3(r);
+                    e.fx.Dark = new Color(dark.x, dark.y, dark.z);
+                    e.fx.Light = new Color(light.x, light.y, light.z);
+                }
             }
             else if (kind == Kind.Voxels) e.voxels.Read(r);
-            else if (kind == Kind.Model)
+            else if (kind == Kind.Sculpted)
             {
                 e.go.layer = attachedTo != 0 ? Make.HeldLayer : 0;
-                e.model.Read(r, color);
+                e.sculpted.Read(r, color);
+            }
+            else if (kind == Kind.Scenery)
+            {
+                int seed = r.ReadInt32();
+                if (!e.grown) { e.grown = true; e.go.AddComponent<NightScenery>().Grow(seed); }
             }
             else
             {
@@ -350,7 +392,7 @@ public class Mirror
 
     static void Dispose(Entity e)
     {
-        if (e.rend != null && e.rend.sharedMaterial != e.litMaterial) Object.Destroy(e.rend.sharedMaterial); // its own copy
+        if (e.rend != null && e.rend.sharedMaterial != null && e.rend.sharedMaterial != e.litMaterial) Object.Destroy(e.rend.sharedMaterial); // its own copy
         Object.Destroy(e.go);
     }
 
@@ -401,9 +443,18 @@ public class Mirror
                 e.go = new GameObject("Voxels");
                 e.voxels = e.go.AddComponent<VoxelView>();
                 break;
+            case Kind.Sculpted:
+                e.go = new GameObject("Model");
+                e.sculpted = e.go.AddComponent<Model>();
+                break;
+            case Kind.Scenery:
+                e.go = new GameObject("Scenery");
+                break;
             case Kind.Model:
                 e.go = new GameObject("Model");
-                e.model = e.go.AddComponent<Model>();
+                e.go.AddComponent<MeshFilter>();
+                e.rend = e.go.AddComponent<MeshRenderer>();
+                e.look = (Looks.Kind)255; // none yet
                 break;
             case Kind.Sun:
             case Kind.Lamp:
@@ -433,6 +484,7 @@ public class Mirror
 
     public static Color32 ReadColor(BinaryReader r) => new Color32(r.ReadByte(), r.ReadByte(), r.ReadByte(), r.ReadByte());
 
+    static byte ToByte(float f) => (byte)Mathf.RoundToInt(Mathf.Clamp01(f) * 255f);
     static void WriteV3(BinaryWriter w, Vector3 v) { w.Write(v.x); w.Write(v.y); w.Write(v.z); }
     static Vector3 ReadV3(BinaryReader r) => new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
     static void WriteQ(BinaryWriter w, Quaternion q) { w.Write(q.x); w.Write(q.y); w.Write(q.z); w.Write(q.w); }
