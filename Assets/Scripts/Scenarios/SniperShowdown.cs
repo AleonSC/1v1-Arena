@@ -16,21 +16,22 @@ public class SniperShowdown : Scenario
 
     /// <summary>For the last stretch a marker floats over both players, so nobody can sit it out.</summary>
     const float RevealTime = 40f;
-    const float Gap = 34f; // between the two facades
-    static readonly Color Haze = new Color(0.68f, 0.8f, 0.92f);
+    public const float Gap = 34f; // between the two facades
+    static readonly Color Haze = new Color(0.85f, 0.74f, 0.68f);
 
     readonly SniperTower[] towers = new SniperTower[2];
     readonly Sniper[] players = new Sniper[2];
-    readonly List<Transform> clouds = new List<Transform>();
     bool Revealed => IsPlaying && TimeLeft <= RevealTime;
 
     public override void BuildWorld()
     {
-        Make.Atmosphere(new Color(0.66f, 0.72f, 0.82f), new Color(0.64f, 0.67f, 0.72f), new Color(0.62f, 0.66f, 0.72f), Haze, 0.003f);
-        Make.Sun(transform, new Color(1f, 0.93f, 0.8f), 0.5f, new Vector3(36f, 8f, 0f)); // along the gap, so it blinds neither side
-        BuildSky();
+        // The light on everything sculpted comes from SniperArt.Mood. These are for loose sparks and scraps, and cast the shadows.
+        Make.Atmosphere(new Color(0.62f, 0.6f, 0.66f), new Color(0.6f, 0.54f, 0.52f), new Color(0.44f, 0.38f, 0.38f), Haze, 0.002f);
+        var sun = Make.Sun(transform, new Color(1f, 0.84f, 0.62f), 0.9f, SniperArt.SunAngles);
+        sun.shadowStrength = 1f;
 
         var themes = SniperTower.ShuffledThemes();
+        ArtModel.Add(transform, Art.SniperWorld, SniperArt.Order(themes)).NoShadow();
         for (int p = 0; p < 2; p++)
         {
             float side = p == 0 ? -1f : 1f;
@@ -47,45 +48,6 @@ public class SniperShowdown : Scenario
         for (int p = 0; p < 2; p++) { players[p].Rival = players[1 - p]; towers[p].Lift.Player = players[p]; }
     }
 
-    // ---------------------------------------------------------------- sky
-
-    /// <summary>
-    /// Nothing out here but soft clouds. A high blue ceiling and a white sea of cloud both fade into the
-    /// haze with distance, which gives a smooth sky with no seams.
-    /// </summary>
-    void BuildSky()
-    {
-        var ceiling = Make.Look(Make.Prim(PrimitiveType.Cube, transform, new Vector3(0, 190f, 0), new Vector3(1900f, 1f, 1900f), new Color(0.3f, 0.62f, 1f), "Sky", false), 0f);
-        Make.NoShadow(ceiling);
-        var white = new Color(0.86f, 0.87f, 0.88f);
-        Make.NoShadow(Make.Look(Make.Prim(PrimitiveType.Cube, transform, new Vector3(0, -38f, 0), new Vector3(1900f, 1f, 1900f), white, "CloudSea", false), 0f));
-
-        for (int i = 0; i < 60; i++) // wide billows that overlap into a rolling sea
-        {
-            float a = i * 2.399963f, d = 230f * Mathf.Sqrt((i + 0.5f) / 60f), s = Random.Range(60f, 105f);
-            Puff(transform, new Vector3(Mathf.Cos(a) * d, -41f, Mathf.Sin(a) * d), new Vector3(s, Random.Range(10f, 24f), s * Random.Range(0.7f, 1f)), white);
-        }
-
-        for (int i = 0; i < 10; i++) // clouds in the sky
-        {
-            float a = (i + Random.Range(-0.3f, 0.3f)) * Mathf.PI / 5f, d = Random.Range(190f, 320f), size = Random.Range(24f, 42f);
-            var cloud = new GameObject("Cloud").transform;
-            cloud.SetParent(transform, false);
-            cloud.localPosition = new Vector3(Mathf.Cos(a) * d, Random.Range(12f, 90f), Mathf.Sin(a) * d);
-            cloud.localRotation = Quaternion.LookRotation(-cloud.localPosition);
-            // Heaps side by side, tallest near the middle, all sitting on the same flat line.
-            for (int k = 0; k < 8; k++)
-            {
-                float x = (k - 3.5f) / 3.5f + Random.Range(-0.08f, 0.08f), s = size * (1f - 0.5f * x * x) * Random.Range(0.65f, 1f);
-                Puff(cloud, new Vector3(x * size * 1.1f, s * 0.3f, Random.Range(-0.3f, 0.3f) * size), new Vector3(s * 1.3f, s * 0.6f, s), white);
-            }
-            clouds.Add(cloud);
-        }
-    }
-
-    static void Puff(Transform parent, Vector3 pos, Vector3 size, Color c) =>
-        Make.NoShadow(Make.Look(Make.Prim(PrimitiveType.Sphere, parent, pos, size, c, "Puff", false), 0f));
-
     // ---------------------------------------------------------------- players
 
     void BuildSniper(int p, int floor)
@@ -99,55 +61,32 @@ public class SniperShowdown : Scenario
         var cc = go.AddComponent<CharacterController>();
         cc.height = 2f; cc.radius = 0.4f;
 
-        // Body, pivoting at the feet so it can fall over. Everything above the legs drops when crouching.
+        // Body, pivoting at the feet so it can fall over. Its own player only sees its shadow.
         var body = Pivot(go.transform, new Vector3(0, -1, 0), "Body");
-        var legs = Pivot(body, Vector3.zero, "Legs");
-        Make.Prim(PrimitiveType.Capsule, legs, new Vector3(0, 0.55f, 0), new Vector3(0.5f, 0.55f, 0.5f), new Color(0.18f, 0.2f, 0.24f), "Leg", false);
-        var upper = Pivot(body, Vector3.zero, "Upper");
-        Make.Look(Make.Prim(PrimitiveType.Capsule, upper, new Vector3(0, 1.2f, 0), new Vector3(0.78f, 0.5f, 0.6f), c, "Torso", false), 0.3f);
-        Make.Prim(PrimitiveType.Cube, upper, new Vector3(0, 1.25f, 0.26f), new Vector3(0.5f, 0.3f, 0.1f), Make.Shade(c, 0.55f), "Vest", false);
-        Make.Prim(PrimitiveType.Sphere, upper, new Vector3(0, 1.72f, -0.05f), Vector3.one * 0.44f, new Color(0.85f, 0.68f, 0.55f), "Head", false);
-        Make.Look(Make.Prim(PrimitiveType.Sphere, upper, new Vector3(0, 1.8f, -0.06f), new Vector3(0.5f, 0.36f, 0.5f), Make.Shade(c, 0.55f), "Cap", false), 0.5f);
+        var figure = Figure.Build(body, Figure.Costume.Sniper, p, owner: p);
+        figure.Twist = 38f;
 
         var cam = Make.Cam(go.transform, "Eyes", Haze);
         cam.transform.localPosition = new Vector3(0, 0.72f, 0);
         var view = cam.gameObject.AddComponent<PlayerView>();
         view.Player = p;
-        cam.GetComponent<PostFx>().Set(0.3f, 0.95f, 0.28f, 1.1f, 0.2f);
-        cam.nearClipPlane = 0.24f; // hides our own head, but not the wall we lean on
+        var fx = cam.GetComponent<PostFx>();
+        fx.Set(0.5f, 0.9f, 0.3f, 1.08f, 0.16f);
+        fx.Occlusion = 0.85f;
+        cam.nearClipPlane = 0.24f; // still shows the wall we lean on
+        cam.cullingMask = ~(1 << Make.PrivateLayer(1 - p));
 
         // Rifle held in view (and what the rival sees us carrying).
         var gun = Pivot(cam.transform, Vector3.zero, "Rifle");
-        var metal = new Color(0.17f, 0.18f, 0.21f);
-        var stock = new Color(0.36f, 0.27f, 0.18f);
-        var glove = new Color(0.2f, 0.19f, 0.18f);
-        void Part(PrimitiveType type, Vector3 pos, Vector3 size, Color color, float gloss, float shine, Vector3 euler = default)
-        {
-            var part = Make.NoShadow(Make.Look(Make.Prim(type, gun, pos, size, color, "Part", false), gloss, shine));
-            part.transform.localRotation = Quaternion.Euler(euler);
-        }
-        Part(PrimitiveType.Cube, new Vector3(0, -0.02f, -0.02f), new Vector3(0.07f, 0.1f, 0.5f), stock, 0.3f, 0f);
-        Part(PrimitiveType.Cube, new Vector3(0, 0.04f, 0.05f), new Vector3(0.06f, 0.06f, 0.44f), metal, 0.6f, 0.6f);
-        Part(PrimitiveType.Cylinder, new Vector3(0, 0.045f, 0.62f), new Vector3(0.035f, 0.4f, 0.035f), metal, 0.7f, 0.8f, new Vector3(90, 0, 0));
-        Part(PrimitiveType.Cylinder, new Vector3(0, 0.045f, 1.03f), new Vector3(0.06f, 0.06f, 0.06f), metal, 0.7f, 0.8f, new Vector3(90, 0, 0));
-        Part(PrimitiveType.Cylinder, new Vector3(0, 0.13f, 0.08f), new Vector3(0.055f, 0.14f, 0.055f), metal, 0.7f, 0.5f, new Vector3(90, 0, 0));
-        Part(PrimitiveType.Cylinder, new Vector3(0, 0.13f, 0.24f), new Vector3(0.08f, 0.04f, 0.08f), metal, 0.7f, 0.5f, new Vector3(90, 0, 0));
-        Part(PrimitiveType.Cube, new Vector3(0, 0.09f, 0.08f), new Vector3(0.03f, 0.06f, 0.05f), metal, 0.6f, 0.6f);
-        Part(PrimitiveType.Sphere, new Vector3(0.01f, -0.1f, -0.1f), new Vector3(0.13f, 0.13f, 0.15f), glove, 0.1f, 0f);
-        Part(PrimitiveType.Sphere, new Vector3(-0.01f, -0.08f, 0.27f), new Vector3(0.13f, 0.11f, 0.16f), glove, 0.1f, 0f);
-        Part(PrimitiveType.Cube, new Vector3(-0.12f, -0.18f, 0.13f), new Vector3(0.09f, 0.09f, 0.3f), Make.Shade(c, 0.6f), 0.1f, 0f, new Vector3(-25, 27, 0));
-        Make.Glow(PrimitiveType.Cube, gun, new Vector3(-0.036f, -0.01f, 0), new Vector3(0.006f, 0.02f, 0.36f), c, "Stripe");
-        var bolt = Pivot(gun, new Vector3(0.045f, 0.05f, -0.06f), "Bolt");
-        Make.NoShadow(Make.Look(Make.Prim(PrimitiveType.Cube, bolt, Vector3.zero, new Vector3(0.07f, 0.018f, 0.018f), metal, "Handle", false), 0.7f, 0.8f));
-        Make.NoShadow(Make.Look(Make.Prim(PrimitiveType.Sphere, bolt, new Vector3(0.045f, -0.01f, 0), Vector3.one * 0.035f, metal, "Knob", false), 0.7f, 0.8f));
-        var muzzle = Make.Glow(PrimitiveType.Sphere, gun, new Vector3(0, 0.045f, 1.12f), Vector3.zero, new Color(1f, 0.85f, 0.45f), "MuzzleFlash").transform;
-        foreach (var r in gun.GetComponentsInChildren<Renderer>()) r.gameObject.layer = Make.HeldLayer;
+        ArtModel.Add(gun, Art.Rifle, p, layer: Make.HeldLayer).NoShadow();
+        ArtModel.Add(gun, Art.RifleHands, p, layer: Make.PrivateLayer(p)).NoShadow(); // the rival sees the figure's arms instead
+        figure.Grips[0] = Pivot(gun, new Vector3(-0.02f, -0.07f, 0.24f), "LeftGrip");
+        figure.Grips[1] = Pivot(gun, new Vector3(0.02f, -0.09f, -0.13f), "RightGrip");
+        var bolt = ArtModel.Add(gun, Art.RifleBolt, 0, new Vector3(0.045f, 0.05f, -0.06f), layer: Make.HeldLayer).NoShadow().transform;
+        var muzzle = ArtModel.Add(gun, Art.Flash, p, new Vector3(0, 0.045f, 1.2f), layer: Make.HeldLayer).transform;
 
-        // Sun on the scope lens: flat, just clear of the face but closer than our own near plane, so only the rival can see it.
-        var glint = Pivot(cam.transform, new Vector3(0, 0, 0.215f), "Glint");
-        Make.Glow(PrimitiveType.Cylinder, glint, Vector3.zero, new Vector3(0.3f, 0.002f, 0.3f), new Color(1f, 1f, 0.9f, 0.45f), "Halo").transform.localRotation = Quaternion.Euler(90, 0, 0);
-        for (int i = 0; i < 2; i++)
-            Make.Glow(PrimitiveType.Cube, glint, Vector3.zero, new Vector3(i == 0 ? 1.5f : 0.06f, i == 0 ? 0.06f : 1.5f, 0.004f), Color.white, "Ray");
+        // Sun on the scope lens. Only the rival can see it.
+        var glint = ArtModel.Add(cam.transform, Art.Glint, 0, new Vector3(0, 0, 0.45f), layer: Make.PrivateLayer(1 - p)).transform;
 
         // Shown for the last stretch of the round.
         var marker = Pivot(go.transform, new Vector3(0, 1.75f, 0), "Marker");
@@ -155,7 +94,7 @@ public class SniperShowdown : Scenario
         Make.Glow(PrimitiveType.Sphere, marker, Vector3.zero, Vector3.one * 0.9f, UI.Alpha(c, 0.25f), "Halo");
 
         players[p] = go.AddComponent<Sniper>();
-        players[p].Init(this, tower, p, view, new Sniper.Rig { Body = body, Legs = legs, Upper = upper, Gun = gun, Bolt = bolt, Muzzle = muzzle, Glint = glint.gameObject, Marker = marker.gameObject });
+        players[p].Init(this, tower, p, view, new Sniper.Rig { Body = body, Figure = figure, Gun = gun, Bolt = bolt, Muzzle = muzzle, Glint = glint.gameObject, Marker = marker.gameObject });
     }
 
     static Transform Pivot(Transform parent, Vector3 pos, string name)
@@ -167,12 +106,6 @@ public class SniperShowdown : Scenario
     }
 
     // ---------------------------------------------------------------- round logic
-
-    protected override void Update()
-    {
-        base.Update();
-        foreach (var c in clouds) c.localPosition += new Vector3(0, 0, 0.5f * Time.deltaTime); // barely drifting
-    }
 
     protected override void Tick()
     {
@@ -444,8 +377,8 @@ public class SniperShowdown : Scenario
             UI.Text(new Rect(ap.xMax - 220, ap.y + 8, 198, 30), $"rival has {rivalAmmo}", 18, Make.PlayerColors[1 - i], TextAnchor.MiddleRight, true, 0);
             for (int k = 0; k < Sniper.Rounds; k++)
             {
-                var br = new Rect(ap.x + 22 + k * 32f, ap.y + 42, 16, 36);
-                UI.Panel(br, k < ammo ? ammo <= 3 ? UI.Danger : UI.Accent : new Color(1, 1, 1, 0.12f));
+                var br = new Rect(ap.x + 24 + k * 32f, ap.y + 37, 15, 45);
+                UI.Cartridge(br, ammo <= 3 ? UI.Danger : new Color(1f, 0.62f, 0.4f), k >= ammo);
             }
         }
         if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3, 0, 6, h), new Color(0.02f, 0.02f, 0.03f, 1f));
@@ -466,7 +399,8 @@ public class Sniper : MonoBehaviour
     /// <summary>The moving parts of the model.</summary>
     public class Rig
     {
-        public Transform Body, Legs, Upper, Gun, Bolt, Muzzle;
+        public Transform Body, Gun, Bolt, Muzzle;
+        public Figure Figure;
         public GameObject Glint, Marker;
     }
 
@@ -542,7 +476,7 @@ public class Sniper : MonoBehaviour
         kick = Mathf.Lerp(kick, 0f, 1f - Mathf.Exp(-6f * dt));
         recoil = Mathf.Lerp(recoil, 0f, 1f - Mathf.Exp(-9f * dt));
         landDip = Mathf.Lerp(landDip, 0f, 1f - Mathf.Exp(-9f * dt));
-        rig.Muzzle.localScale = Vector3.one * (MuzzleFlash > 0f ? Random.Range(0.3f, 0.45f) : 0f);
+        rig.Muzzle.localScale = Vector3.one * (MuzzleFlash > 0f ? Random.Range(0.55f, 0.8f) : 0f);
 
         if (!Alive) { Fall(dt); return; }
         var input = scenario.IsPlaying ? Controls.Fps(Index) : default(FpsInput);
@@ -584,7 +518,7 @@ public class Sniper : MonoBehaviour
         PoseGun(input.Look, speed01);
         bool glint = Scope > ScopeOverlayAt && Vector3.Angle(AimDirection, Rival.Eye - Eye) < 12f;
         if (rig.Glint.activeSelf != glint) rig.Glint.SetActive(glint);
-        if (glint) rig.Glint.transform.localRotation = Quaternion.Euler(0, 0, Time.time * 40f);
+        if (glint) rig.Glint.transform.localScale = Vector3.one * (0.9f + 0.18f * Mathf.Sin(Time.time * 9f));
     }
 
     /// <summary>Above the middle of the standing capsule, which is where this object's origin is.</summary>
@@ -597,8 +531,7 @@ public class Sniper : MonoBehaviour
         crouch = Mathf.MoveTowards(crouch, want ? 1f : 0f, dt / 0.16f);
         cc.height = Mathf.Lerp(StandHeight, CrouchHeight, crouch);
         cc.center = new Vector3(0, (cc.height - StandHeight) / 2f, 0); // feet stay put
-        rig.Upper.localPosition = Vector3.down * (StandHeight - CrouchHeight) * crouch;
-        rig.Legs.localScale = new Vector3(1f + crouch * 0.3f, 1f - crouch * 0.6f, 1f + crouch * 0.3f);
+        rig.Figure.Crouch = crouch;
     }
 
     void Move(FpsInput input, bool riding, float dt)
@@ -668,12 +601,14 @@ public class Sniper : MonoBehaviour
             else if (decoy != null) decoy.Shot(hit.point, dir);
             else
             {
-                Fx.Burst(scenario.transform, hit.point, new Color(1f, 0.85f, 0.5f), 6, 5f, 0.07f, 0.35f, 8f, glow: true, bias: hit.normal);
-                Fx.Burst(scenario.transform, hit.point, new Color(0.6f, 0.58f, 0.55f), 8, 3f, 0.12f, 0.7f, 10f, bias: hit.normal);
+                Fx.Burst(scenario.transform, hit.point, new Color(1f, 0.85f, 0.5f), 9, 6f, 0.03f, 0.35f, 8f, glow: true, bias: hit.normal);
+                ArtFx.Impact(scenario.transform, hit.point, hit.normal, new Color(0.78f, 0.74f, 0.68f), false);
+                ArtFx.Hole(scenario.transform, hit.point, hit.normal);
             }
         }
         // The trail hangs in the air for a moment, so a miss gives the shooter away.
-        Fx.Tracer(scenario.transform, rig.Muzzle.position, end, new Color(1f, 0.96f, 0.8f, 0.9f), 0.07f, 0.7f);
+        Fx.Tracer(scenario.transform, rig.Muzzle.position, end, new Color(1f, 0.93f, 0.78f, 0.75f), 0.045f, 0.7f);
+        ArtFx.Muzzle(scenario.transform, rig.Muzzle.position, dir);
         kick = 2.4f;
         recoil = 1f;
         Fx.Shake(cam, 0.35f);

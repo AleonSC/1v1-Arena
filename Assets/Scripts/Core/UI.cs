@@ -19,7 +19,7 @@ public static class UI
     public static float W => Screen.width / Scale;
     public const float H = 1080f;
 
-    static Texture2D roundBig, roundSmall, circle, vignette, scope, glow, slant, triangle;
+    static Texture2D roundBig, roundSmall, circle, vignette, scope, glow, slant, triangle, cartridge, cartridgeTip, cartridgeShape;
     static GUIStyle panelBig, panelSmall, cornerStyle, fieldStyle;
     static readonly Dictionary<int, GUIStyle> textStyles = new Dictionary<int, GUIStyle>();
 
@@ -45,7 +45,8 @@ public static class UI
         roundSmall = Rounded(24, 8);
         circle = Rounded(256, 128, true);
         vignette = Vignette(128);
-        scope = ScopeMask(512);
+        scope = ScopeLens(640);
+        cartridge = CartridgePicture(0); cartridgeTip = CartridgePicture(1); cartridgeShape = CartridgePicture(2);
         glow = Mask(128, 128, (x, y) => Mathf.SmoothStep(1f, 0f, new Vector2(x - 0.5f, y - 0.5f).magnitude * 2f));
         slant = Mask(256, 512, (x, y) => (y - x) * 256f * 0.9f + 0.5f); // GUI y runs down, texture y up
         triangle = Mask(256, 256, (x, y) => (0.5f * (1f - y) - Mathf.Abs(x - 0.5f)) * 256f);
@@ -99,20 +100,6 @@ public static class UI
         return t;
     }
 
-    /// <summary>Opaque with a soft-edged round hole in the middle.</summary>
-    static Texture2D ScopeMask(int size)
-    {
-        var t = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-        for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++)
-            {
-                float d = new Vector2(x / (size - 1f) - 0.5f, y / (size - 1f) - 0.5f).magnitude * 2f; // 1 = touching the sides
-                t.SetPixel(x, y, new Color(1, 1, 1, Mathf.Max(Mathf.InverseLerp(0.965f, 0.985f, d), 0.55f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.7f, 0.985f, d)))));
-            }
-        t.Apply();
-        return t;
-    }
-
     // ---------------------------------------------------------------- drawing
 
     public static void Panel(Rect r, Color c)
@@ -143,31 +130,99 @@ public static class UI
         GUI.color = old;
     }
 
-    /// <summary>Looking through a rifle scope: black around a round view, with fine crosshairs and range ticks.</summary>
+    /// <summary>Looking through a rifle scope: the dark tube around a round view, with fine crosshairs and range ticks.</summary>
     public static void Scope(Rect view)
     {
-        float size = Mathf.Min(view.width, view.height) * 0.94f, left = view.center.x - size / 2f, top = view.center.y - size / 2f;
-        Fill(new Rect(view.x, view.y, left - view.x, view.height), Color.black);
-        Fill(new Rect(left + size, view.y, view.xMax - left - size, view.height), Color.black);
-        Fill(new Rect(left, view.y, size, top - view.y), Color.black);
-        Fill(new Rect(left, top + size, size, view.yMax - top - size), Color.black);
-        Tex(new Rect(left, top, size, size), scope, Color.black);
+        float size = Mathf.Min(view.width, view.height) * 0.98f, left = view.center.x - size / 2f, top = view.center.y - size / 2f;
+        Fill(new Rect(view.x, view.y, left - view.x + 1f, view.height), Color.black);
+        Fill(new Rect(left + size - 1f, view.y, view.xMax - left - size + 1f, view.height), Color.black);
+        Fill(new Rect(left, view.y, size, top - view.y + 1f), Color.black);
+        Fill(new Rect(left, top + size - 1f, size, view.yMax - top - size + 1f), Color.black);
+        Tex(new Rect(left, top, size, size), scope, Color.white);
 
-        var ink = new Color(0.02f, 0.02f, 0.03f, 0.9f);
-        float cx = view.center.x, cy = view.center.y, half = size * 0.49f, thick = size * 0.3f;
-        Fill(new Rect(cx - half, cy - 0.75f, half * 2f, 1.5f), ink);
-        Fill(new Rect(cx - 0.75f, cy - half, 1.5f, half * 2f), ink);
-        Fill(new Rect(cx - half, cy - 3f, half - thick, 6f), ink);
-        Fill(new Rect(cx + thick, cy - 3f, half - thick, 6f), ink);
-        Fill(new Rect(cx - 3f, cy + thick, 6f, half - thick), ink);
-        for (int i = 1; i <= 4; i++)
+        var ink = new Color(0.02f, 0.02f, 0.03f, 0.92f);
+        float cx = view.center.x, cy = view.center.y, half = size * 0.435f, thick = size * 0.27f;
+        const float gap = 9f; // the middle stays clear around the lit dot
+        for (int k = 0; k < 4; k++)
         {
-            float at = thick * i / 5f;
-            Fill(new Rect(cx - at - 0.75f, cy - 6f, 1.5f, 12f), ink);
-            Fill(new Rect(cx + at - 0.75f, cy - 6f, 1.5f, 12f), ink);
-            Fill(new Rect(cx - 6f, cy + at - 0.75f, 12f, 1.5f), ink);
+            float dx = k == 0 ? 1f : k == 1 ? -1f : 0f, dy = k == 2 ? 1f : k == 3 ? -1f : 0f;
+            void Line(float from, float to, float wide) =>
+                Fill(new Rect(cx + Mathf.Min(dx * from, dx * to) - (dx == 0f ? wide / 2f : 0f), cy + Mathf.Min(dy * from, dy * to) - (dy == 0f ? wide / 2f : 0f), dx == 0f ? wide : to - from, dy == 0f ? wide : to - from), ink);
+            Line(gap, thick, 1.5f);
+            Line(thick, thick + 7f, 3f); // the posts end in a step
+            Line(thick + 7f, half, 7f);
+            for (int i = 1; i <= 5; i++)
+            {
+                float at = thick * i / 6f;
+                Circle(new Vector2(cx + dx * at, cy + dy * at), 2.6f, ink);
+                if (dy > 0f) Fill(new Rect(cx - 10f + i, cy + at - 0.6f, 20f - i * 2f, 1.2f), ink); // drop marks get narrower
+            }
         }
-        Circle(new Vector2(cx, cy), 2.5f, new Color(1f, 0.15f, 0.1f));
+        Circle(new Vector2(cx, cy), 5f, new Color(1f, 0.15f, 0.1f, 0.22f));
+        Circle(new Vector2(cx, cy), 2.2f, new Color(1f, 0.2f, 0.12f));
+    }
+
+    /// <summary>The inside of the scope's tube, shading into its edge, and the coated lens with a glare on it.</summary>
+    static Texture2D ScopeLens(int size)
+    {
+        var t = new Texture2D(size, size, TextureFormat.RGBA32, true) { filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp };
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float px = (x + 0.5f) / size - 0.5f, py = (y + 0.5f) / size - 0.5f, r = Mathf.Sqrt(px * px + py * py), up = py / Mathf.Max(r, 0.001f);
+                // Dark at the rim, with a breath of violet from the lens coating just inside it.
+                float dark = Mathf.SmoothStep(0f, 1f, (r - 0.33f) / 0.115f);
+                var c = Color.Lerp(new Color(0.24f, 0.16f, 0.42f, 0.16f * Mathf.Clamp01((r - 0.3f) / 0.1f)), new Color(0.004f, 0.004f, 0.008f, 1f), dark * dark);
+                // Glare: a thin crescent of sky at the top left.
+                float glare = Mathf.Clamp01(1f - Mathf.Abs(r - 0.375f) / 0.012f) * Mathf.Clamp01((-px * 0.75f + py * 0.66f) / Mathf.Max(r, 0.001f) * 3.4f - 2.4f);
+                c = Color.Lerp(c, new Color(0.7f, 0.82f, 1f, 1f), glare * 0.3f);
+                // Rings of the tube.
+                float tube = Mathf.Clamp01((r - 0.441f) * size * 0.7f);
+                float ring = Mathf.Clamp01(1f - Mathf.Abs(r - 0.449f) / 0.004f) * 0.5f + Mathf.Clamp01(1f - Mathf.Abs(r - 0.472f) / 0.014f) * 0.32f;
+                float shine = 0.05f + ring * (0.25f + 0.75f * Mathf.Clamp01(up * 0.6f + 0.4f)) * 0.3f;
+                shine *= Mathf.Clamp01((0.5f - r) / 0.02f);
+                c = Color.Lerp(c, new Color(shine * 0.92f, shine * 0.95f, shine * 1.05f, 1f), tube);
+                t.SetPixel(x, y, c);
+            }
+        t.Apply();
+        return t;
+    }
+
+    /// <summary>A cartridge, standing up. `spent`: only its outline is left.</summary>
+    public static void Cartridge(Rect r, Color tip, bool spent)
+    {
+        var old = GUI.color;
+        GUI.color = spent ? new Color(1f, 1f, 1f, 0.13f) : Color.white;
+        GUI.DrawTexture(r, spent ? cartridgeShape : cartridge);
+        if (!spent) { GUI.color = tip; GUI.DrawTexture(r, cartridgeTip); }
+        GUI.color = old;
+    }
+
+    /// <summary>How far x (-1..1) is inside a cartridge at height y (0..1), and whether that is the bullet.</summary>
+    static float CartridgeInside(float x, float y, out bool bullet)
+    {
+        bullet = y > 0.7f;
+        float wide = y < 0.05f ? 0.94f : y < 0.09f ? 0.72f : y < 0.55f ? 0.94f : y < 0.64f ? Mathf.Lerp(0.94f, 0.62f, (y - 0.55f) / 0.09f) : y < 0.7f ? 0.62f : 0.54f * Mathf.Sqrt(Mathf.Clamp01(1f - Mathf.Pow((y - 0.7f) / 0.3f, 2f)));
+        return wide - Mathf.Abs(x);
+    }
+
+    /// <summary>kind: 0 the brass, 1 just the bullet in grey (to be tinted), 2 the outline filled with white.</summary>
+    static Texture2D CartridgePicture(int kind)
+    {
+        const int w = 64, h = 192;
+        var t = new Texture2D(w, h, TextureFormat.RGBA32, true) { filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp };
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float px = ((x + 0.5f) / w * 2f - 1f) * 1.06f, py = (y + 0.5f) / h, inside = Mathf.Clamp01(CartridgeInside(px, py, out bool bullet) * w * 0.5f);
+                float light = 0.5f + 0.5f * Mathf.Exp(-Mathf.Pow((px + 0.35f) / 0.28f, 2f)) + 0.12f * Mathf.Exp(-Mathf.Pow((px - 0.6f) / 0.15f, 2f)) - 0.25f * Mathf.Clamp01(px);
+                if (py > 0.05f && py < 0.09f || py > 0.69f && py < 0.7f) light *= 0.55f;
+                var c = kind == 2 ? Color.white : kind == 1 ? new Color(light, light, light) : new Color(light, light * 0.76f, light * 0.33f);
+                c.a = kind == 1 && !bullet ? 0f : inside;
+                t.SetPixel(x, y, c);
+            }
+        t.Apply();
+        return t;
     }
 
     /// <summary>A dotted X on the crosshair when a shot lands. kind: 0 body, 1 head, 2 kill.</summary>

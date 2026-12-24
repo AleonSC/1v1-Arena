@@ -15,11 +15,10 @@ public abstract class WalkingDecoy : MonoBehaviour
     public Transform Rig { get; private set; }
 
     WalkGraph.Node from, to;
-    Transform legL, legR;
     Collider target;
-    float along, pause, down, phase, fall;
+    float along, pause, down, fall;
 
-    public void Init(WalkGraph.Node start, Color shirt)
+    public void Init(WalkGraph.Node start, int player)
     {
         from = to = start;
         transform.localPosition = start.Pos;
@@ -30,26 +29,14 @@ public abstract class WalkingDecoy : MonoBehaviour
 
         Rig = new GameObject("Rig").transform;
         Rig.SetParent(transform, false);
-        var dark = new Color(0.18f, 0.2f, 0.24f);
-        legL = Leg(-0.14f, dark);
-        legR = Leg(0.14f, dark);
-        Dress(shirt);
+        Dress(player);
     }
 
-    /// <summary>Build everything above the legs, under Rig.</summary>
-    protected abstract void Dress(Color shirt);
+    /// <summary>Build the body, under Rig.</summary>
+    protected abstract void Dress(int player);
 
     /// <summary>Sparks and noise for a hit.</summary>
     protected abstract void Struck(Vector3 at, Vector3 dir);
-
-    Transform Leg(float x, Color c)
-    {
-        var hip = new GameObject("Hip").transform;
-        hip.SetParent(Rig, false);
-        hip.localPosition = new Vector3(x, 0.85f, 0);
-        Make.Prim(PrimitiveType.Cube, hip, new Vector3(0, -0.42f, 0), new Vector3(0.2f, 0.85f, 0.24f), c, "Leg", false);
-        return hip;
-    }
 
     public void Shot(Vector3 at, Vector3 dir)
     {
@@ -68,8 +55,7 @@ public abstract class WalkingDecoy : MonoBehaviour
         target.enabled = true;
 
         pause -= dt;
-        bool walking = pause <= 0f;
-        if (walking)
+        if (pause <= 0f)
         {
             along += WalkSpeed * dt;
             float length = Vector3.Distance(from.Pos, to.Pos);
@@ -81,10 +67,6 @@ public abstract class WalkingDecoy : MonoBehaviour
                 transform.localRotation = Quaternion.RotateTowards(transform.localRotation, Quaternion.LookRotation(d), 300f * dt);
             }
         }
-        phase += dt * 7f;
-        float swing = walking ? Mathf.Sin(phase) * 28f : 0f;
-        legL.localRotation = Quaternion.Euler(swing, 0, 0);
-        legR.localRotation = Quaternion.Euler(-swing, 0, 0);
     }
 
     void Next()
