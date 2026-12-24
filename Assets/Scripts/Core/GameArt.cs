@@ -44,6 +44,7 @@ public static class GameArt
         { typeof(UntilSunrise), new Entry { Tagline = "Hide from the monster", Scene = new Exhibit(Scenes.Night), Draw = Night, Start = 1.2f } },
         { typeof(Heist), new Entry { Tagline = "Rob the museum, or guard it", Scene = new Exhibit(Scenes.Museum), Draw = Robbery, Start = 0.6f } },
         { typeof(AirHockey), new Entry { Tagline = "The table fights back", Scene = new Exhibit(Scenes.Hockey), Draw = Pucks, Start = 0.32f } },
+        { typeof(CrashTest), new Entry { Tagline = "Knives out, dummies watching", Scene = new Exhibit(Scenes.Crash), Draw = Stabs, Start = 0.62f } },
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -502,6 +503,33 @@ public static class GameArt
         c.Layer(1, left);
         c.Spark(c.Mark(0, Spot(0f)) + new Vector2(-14f, 0f), 34f * red, new Color(1f, 0.9f, 0.7f, red));
         c.Spark(c.Mark(0, Spot(1f)) + new Vector2(14f, 0f), 34f * blue, new Color(0.8f, 0.95f, 1f, blue));
+    }
+
+    /// <summary>Red and blue take turns to jab, the other knocks it aside, and the dummy between them shakes.</summary>
+    static void Stabs(Canvas c, float t)
+    {
+        const float beat = 1.25f, meet = 0.55f;
+        float p = Mathf.Repeat(t, beat), far = p - meet, hit = far < 0f ? 0f : Mathf.Exp(-far * 6f);
+        // Drawn back, thrown forward, and thrown off again.
+        float lunge = p < meet ? Mathf.Pow(p / meet, 4f) : Mathf.Exp(-far * 5f), off = far < 0f ? 0f : 13f * Sin(Mathf.Min(1f, far * 3.2f) * Mathf.PI);
+        bool red = Mathf.Repeat(t, beat * 2f) < beat;
+        c.Layer(0, new Shift(2f * Sin(t * 0.8f), 0f, 1.03f));
+        c.Shade(0f, 112f, 170f, 50f, 0.5f);
+        c.Layer(1, new Shift(5f * hit * Sin(far * 26f) * (red ? 1f : -1f), 1.5f * hit, 1.02f, 0f, 120f));
+        Shift Fist(float way, bool jabs) => jabs
+            ? new Shift(way * (-16f + 16f * lunge) - way * off * 0.4f, 11f - 11f * lunge + off, 1f + 0.02f * lunge)
+            : new Shift(way * (-7f + 7f * lunge), 5f - 5f * lunge + 2f * Sin(t * 3f), 1f);
+        Shift left = Fist(1f, red), right = Fist(-1f, !red);
+        c.Layer(2, right);
+        c.Layer(3, left);
+        var at = (c.Mark(0, right) + c.Mark(1, left)) / 2f + new Vector2(0f, -25f);
+        c.Glow(at, 95f * hit, new Color(1f, 0.85f, 0.55f, 0.5f * hit));
+        c.Spark(at, 34f * hit, new Color(1f, 0.95f, 0.8f, hit));
+        for (int i = 0; i < 9 && far > 0f && far < 0.45f; i++)
+        {
+            float a = Odd(i, 3f) * Mathf.PI * 2f, d = far * (150f + 190f * Odd(i, 7f));
+            c.Glow(at + new Vector2(Mathf.Cos(a) * d, Mathf.Sin(a) * d + 260f * far * far), 5f * (1f - far / 0.45f), new Color(1f, 0.8f, 0.4f, 1f));
+        }
     }
 
     /// <summary>For games without a picture of their own.</summary>

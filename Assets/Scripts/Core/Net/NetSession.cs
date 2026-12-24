@@ -21,7 +21,7 @@ public class NetSession : MonoBehaviour
 {
     public enum Role { Offline, Host, Client }
     public const int Port = 7777;
-    const byte SnapshotMagic = 0xB5, InputMagic = 0xC5; // bump both when the format changes
+    const byte SnapshotMagic = 0xB6, InputMagic = 0xC6; // bump both when the format changes
     const float SnapshotInterval = 1f / 30f, InputHeartbeat = 0.1f;
 
     public static NetSession Instance { get; private set; }
@@ -140,13 +140,13 @@ public class NetSession : MonoBehaviour
     // Remote first-person input. Look arrives as running yaw/pitch totals so a dropped packet loses nothing.
     Vector2 remoteMove, remoteLook;
     float remoteYaw, remotePitch;
-    bool remoteFire, remoteJump, remoteJumpHeld, remoteReload, remoteAim, remoteCrouch, haveLook;
+    bool remoteFire, remoteJump, remoteJumpHeld, remoteReload, remoteAim, remoteCrouch, remoteSprint, haveLook;
     byte remoteJumpCount;
 
     public static FpsInput RemoteFps() => Instance == null ? default(FpsInput) : new FpsInput
     {
         Move = Instance.remoteMove, Look = Instance.remoteLook, Fire = Instance.remoteFire, Jump = Instance.remoteJump,
-        JumpHeld = Instance.remoteJumpHeld, Reload = Instance.remoteReload, Aim = Instance.remoteAim, Crouch = Instance.remoteCrouch,
+        JumpHeld = Instance.remoteJumpHeld, Reload = Instance.remoteReload, Aim = Instance.remoteAim, Crouch = Instance.remoteCrouch, Sprint = Instance.remoteSprint,
     };
 
     // The joiner's pause menu is open.
@@ -238,7 +238,7 @@ public class NetSession : MonoBehaviour
     void ResetRemote()
     {
         haveCounters = false; haveLook = false; havePointer = false; haveFight = false;
-        remoteMask = 0; remoteFightMask = 0; remoteMove = Vector2.zero; remoteFire = remoteJumpHeld = remoteReload = remoteAim = remoteCrouch = false;
+        remoteMask = 0; remoteFightMask = 0; remoteMove = Vector2.zero; remoteFire = remoteJumpHeld = remoteReload = remoteAim = remoteCrouch = remoteSprint = false;
         remoteDrive = default;
         remotePaused = false;
     }
@@ -263,7 +263,8 @@ public class NetSession : MonoBehaviour
         remoteJumpHeld = (d[f + 16] & 2) != 0;
         remoteReload = (d[f + 16] & 4) != 0;
         remoteAim = (d[f + 16] & 8) != 0;
-        remoteCrouch = (d[f + 16] & 16) != 0;
+        remoteCrouch = (d[f + 16] & 16) != 0; // 32 is PausedFlag
+        remoteSprint = (d[f + 16] & 64) != 0;
         remotePaused = (d[FlagsAt] & PausedFlag) != 0;
         byte jumps = d[f + 17];
         if (haveLook)
@@ -390,7 +391,7 @@ public class NetSession : MonoBehaviour
             inputDirty = true;
         }
         if (fps.Jump) { jumpCount++; inputDirty = true; }
-        byte flags = (byte)((fps.Fire ? 1 : 0) | (fps.JumpHeld ? 2 : 0) | (fps.Reload ? 4 : 0) | (fps.Aim ? 8 : 0) | (fps.Crouch ? 16 : 0));
+        byte flags = (byte)((fps.Fire ? 1 : 0) | (fps.JumpHeld ? 2 : 0) | (fps.Reload ? 4 : 0) | (fps.Aim ? 8 : 0) | (fps.Crouch ? 16 : 0) | (fps.Sprint ? 64 : 0));
         if (fps.Move != lastSentMove || flags != lastSentFlags) inputDirty = true;
         Controls.LocalPointer(out var pointer, localClicks);
         foreach (var click in localClicks) { clickLog[clickCount % ClicksKept] = click; clickCount++; }
