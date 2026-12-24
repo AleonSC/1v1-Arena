@@ -48,6 +48,9 @@ public sealed class Sculptor
         return this;
     }
 
+    /// <summary>Another colour for the points added next, on the same skin.</summary>
+    public void Paint(Color color) { byte shine = paint.a; paint = color; paint.a = shine; }
+
     /// <summary>The shapes added next give off light. kind: 0 steady, 1 television, 2 LEDs, 3 flame, 4 changing colours.</summary>
     public Sculptor Lamp(Color color, float strength, int kind = 0, float seed = 0f)
     {

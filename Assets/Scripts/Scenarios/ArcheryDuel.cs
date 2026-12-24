@@ -711,8 +711,12 @@ public class ArcheryBow : MonoBehaviour
         for (int i = 0; i < 2; i++) arms[i] = Part(Art.BowHand, i == 0 ? transform : pullHand, player | i * 2 | 4, mine).transform;
         arms[0].localPosition = new Vector3(-0.053f, -0.072f, -0.052f);
         arms[1].localPosition = new Vector3(0.063f, -0.031f, -0.108f);
-        figure.Grips[0] = ArcheryDuel.Pivot(transform, new Vector3(-0.03f, -0.03f, -0.05f), "LeftGrip");
-        figure.Grips[1] = ArcheryDuel.Pivot(pullHand, new Vector3(0.04f, -0.01f, -0.06f), "RightGrip");
+        // Both fists upright: one round the grip, the other hooked over the string.
+        figure.Grips[0] = ArcheryDuel.Pivot(transform, new Vector3(0, -0.02f, -0.004f), "LeftGrip");
+        figure.Grips[1] = ArcheryDuel.Pivot(pullHand, new Vector3(0, -0.012f, -0.006f), "RightGrip");
+        figure.Grips[0].localRotation = Quaternion.LookRotation(new Vector3(0, 1f, 0.12f), Vector3.back);
+        figure.Grips[1].localRotation = Quaternion.LookRotation(Vector3.up, new Vector3(0.2f, 0, -1f));
+        figure.Elbows[1] = new Vector3(1f, 0.25f, -0.5f); // held high, in line with the arrow
         arrow = Part(Art.Arrow, transform, player, Make.HeldLayer).transform;
     }
 

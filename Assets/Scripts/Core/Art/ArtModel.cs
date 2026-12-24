@@ -9,7 +9,7 @@ public enum Art : byte
     // Both duels: people, by parts. Argument: see Figure.
     Limb,
     // Sniper Showdown.
-    SniperWorld, Tower, TowerFloor, LiftCar, LiftDoor, LiftLamp, Fan, Mannequin, Pane, Rifle, RifleBolt, RifleHands, Glint,
+    SniperWorld, Tower, TowerFloor, LiftCar, LiftDoor, LiftLamp, Fan, Mannequin, Pane, Shade, Rifle, RifleBolt, RifleHands, Glint,
     // Archery Duel.
     ArcheryWorld, Castle, Grille, BowGrip, BowLimb, BowTip, BowString, BowHand, Arrow,
     // Effects.
