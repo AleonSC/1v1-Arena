@@ -1,0 +1,13 @@
+{
+    "name": "Curse.Tests",
+    "rootNamespace": "Cursed.Tests",
+    "references": ["Curse.Sim"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "CURSE_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.test-framework", "expression": "1.0.0", "define": "CURSE_TESTS" }
+    ]
+}
