@@ -43,6 +43,7 @@ public static class GameArt
         { typeof(SaberDuel), new Entry { Tagline = "Cut, block, lock blades", Scene = new Exhibit(Scenes.Sabers), Draw = Sabers, Start = 0.55f } },
         { typeof(UntilSunrise), new Entry { Tagline = "Hide from the monster", Scene = new Exhibit(Scenes.Night), Draw = Night, Start = 1.2f } },
         { typeof(Heist), new Entry { Tagline = "Rob the museum, or guard it", Scene = new Exhibit(Scenes.Museum), Draw = Robbery, Start = 0.6f } },
+        { typeof(AirHockey), new Entry { Tagline = "The table fights back", Scene = new Exhibit(Scenes.Hockey), Draw = Pucks, Start = 0.32f } },
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -467,6 +468,40 @@ public static class GameArt
         c.Spark(from, 20f, new Color(1f, 0.97f, 0.85f, 0.95f));
         c.Spark(c.Mark(1, thief) + new Vector2(18f, -10f), 17f * Mathf.Max(0f, Sin(t * 3.1f)), Color.white);
         c.Layer(3, new Shift(0f, 0f), 0.85f + 0.15f * Sin(t * 31f));
+    }
+
+    /// <summary>A burning puck goes back and forth, and each hit lights up that side.</summary>
+    static void Pucks(Canvas c, float t)
+    {
+        const float there = 0.62f;
+        float p = Mathf.Repeat(t, there * 2f) / there, across = p < 1f ? p : 2f - p, way = p < 1f ? 1f : -1f;
+        float red = Mathf.Exp(-Mathf.Repeat(t, there * 2f) * 7f), blue = Mathf.Exp(-Mathf.Repeat(t - there, there * 2f) * 7f);
+        c.Layer(0, new Shift(1.5f * Sin(t * 0.7f), 0f, 1.03f));
+        c.Glow(-c.Reach.x, 10f, 190f, new Color(1f, 0.12f, 0.1f, 0.15f + 0.45f * red));
+        c.Glow(c.Reach.x, -10f, 190f, new Color(0.1f, 0.4f, 1f, 0.15f + 0.45f * blue));
+        // Drawn back before a hit, and thrown forward by it.
+        float Swing(float hit) => -7f + 17f * hit;
+        Shift left = new Shift(Swing(red), 1.5f * Sin(t * 3f)), right = new Shift(-Swing(blue), 1.5f * Sin(t * 3f + 1f));
+        Vector2 under = c.Mark(1, left), over = c.Mark(2, right);
+        c.Shade(under.x + 6f, under.y + 6f, 150f, 74f, 0.75f);
+        c.Shade(over.x + 6f, over.y + 5f, 126f, 58f, 0.75f);
+        c.Layer(2, right);
+        // From one mallet to the other, up and down the table as it goes.
+        Shift Spot(float k) => new Shift(Mathf.Lerp(-34f, 34f, k), Mathf.Lerp(15f, -11f, k));
+        for (int i = 11; i >= 1; i--)
+        {
+            float k = across - way * i * 0.055f;
+            if (k < 0f || k > 1f) continue;
+            float fresh = 1f - i / 12f;
+            c.Glow(c.Mark(0, Spot(k)) + new Vector2(0f, -2.5f * i * 0.5f * Mathf.Abs(Sin(t * 23f + i))), 9f + 20f * fresh, new Color(1f, 0.25f + 0.45f * fresh, 0.08f, 0.75f * fresh));
+        }
+        var puck = c.Mark(0, Spot(across));
+        c.Shade(puck.x + 3f, puck.y + 7f, 74f, 32f, 0.7f);
+        c.Glow(puck, 44f, new Color(1f, 0.45f, 0.1f, 0.55f));
+        c.Layer(3, Spot(across));
+        c.Layer(1, left);
+        c.Spark(c.Mark(0, Spot(0f)) + new Vector2(-14f, 0f), 34f * red, new Color(1f, 0.9f, 0.7f, red));
+        c.Spark(c.Mark(0, Spot(1f)) + new Vector2(14f, 0f), 34f * blue, new Color(0.8f, 0.95f, 1f, blue));
     }
 
     /// <summary>For games without a picture of their own.</summary>

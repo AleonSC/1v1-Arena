@@ -21,7 +21,7 @@ public class NetSession : MonoBehaviour
 {
     public enum Role { Offline, Host, Client }
     public const int Port = 7777;
-    const byte SnapshotMagic = 0xB3, InputMagic = 0xC3; // bump both when the format changes
+    const byte SnapshotMagic = 0xB5, InputMagic = 0xC5; // bump both when the format changes
     const float SnapshotInterval = 1f / 30f, InputHeartbeat = 0.1f;
 
     public static NetSession Instance { get; private set; }
@@ -277,6 +277,10 @@ public class NetSession : MonoBehaviour
         ReadPointer(d);
         ReadFight(d);
         remoteDrive = ReadDrive(d);
+        if (d.Length < InputSize + 4) return;
+        var more = new float[(d.Length - InputSize) / 4]; // what the scenario itself sends: see Scenario.JoinerData
+        Buffer.BlockCopy(d, InputSize, more, 0, more.Length * 4);
+        GameManager.Instance.JoinerSent(more);
     }
 
     float snapshotTimer;
@@ -402,8 +406,9 @@ public class NetSession : MonoBehaviour
             fightCount++;
             inputDirty = true;
         }
+        var more = GameManager.Instance.JoinerData; // different every frame, so those are all sent
         inputTimer -= Time.unscaledDeltaTime;
-        if (l == null || !l.IsOpen || (!inputDirty && inputTimer > 0f)) return;
+        if (l == null || !l.IsOpen || (!inputDirty && more == null && inputTimer > 0f)) return;
 
         inputTimer = InputHeartbeat;
         inputDirty = false;
@@ -413,7 +418,8 @@ public class NetSession : MonoBehaviour
         lastSentPointer = pointer;
         lastSentDrive = drive;
         const int f = 2 + Controls.ButtonCount;
-        var packet = new byte[InputSize];
+        var packet = new byte[InputSize + (more != null ? more.Length * 4 : 0)];
+        if (more != null) Buffer.BlockCopy(more, 0, packet, InputSize, more.Length * 4);
         packet[0] = InputMagic;
         packet[1] = mask;
         Array.Copy(localCounters, 0, packet, 2, Controls.ButtonCount);

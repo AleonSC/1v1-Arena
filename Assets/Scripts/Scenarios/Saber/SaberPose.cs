@@ -174,6 +174,16 @@ namespace Saber
                 (41, P(-0.02f, 0.72f, 0.42f, -0.06f, -0.5f, 0.86f, -4f, 36f, 0.42f, 0.08f, stance: 0.86f, tip: 360f)),
                 (52, P(-0.02f, 0.76f, 0.4f, -0.06f, -0.45f, 0.89f, -4f, 30f, 0.34f, 0.06f, stance: 0.8f, tip: 360f)),
                 (69, P(0.03f, 1.0f, 0.36f, -0.08f, 0.66f, 0.75f, -14f, 5f, 0.07f, tip: 360f))),
+            // Sweep: down on bent knees, and the blade flat over the floor from right to left.
+            new Track((0, Ready[0]),
+                (8, P(0.34f, 0.94f, 0.02f, 0.84f, 0.02f, -0.52f, 46f, 12f, 0.2f, -0.03f, stance: 0.45f)),
+                (15, P(0.36f, 0.62f, 0.24f, 0.95f, -0.2f, -0.02f, 38f, 30f, 0.4f, 0.02f, 4f, stance: 0.8f)),
+                (18, P(0.26f, 0.53f, 0.44f, 0.66f, -0.27f, 0.68f, 20f, 37f, 0.45f, 0.06f, 2f, stance: 0.92f)),
+                (21, P(0.06f, 0.5f, 0.55f, 0.04f, -0.28f, 0.96f, -2f, 40f, 0.47f, 0.08f, stance: 0.95f)),
+                (25, P(-0.2f, 0.5f, 0.42f, -0.86f, -0.26f, 0.42f, -34f, 37f, 0.46f, 0.08f, -4f, stance: 0.95f)),
+                (30, P(-0.3f, 0.56f, 0.24f, -0.95f, -0.2f, -0.18f, -48f, 32f, 0.42f, 0.06f, -5f, stance: 0.9f)),
+                (38, P(-0.27f, 0.7f, 0.24f, -0.9f, 0f, 0.1f, -42f, 24f, 0.32f, 0.04f, -3f, stance: 0.8f)),
+                (52, Ready[0])),
         };
 
         public static Track Of(int cut) => cuts[cut];
@@ -187,6 +197,7 @@ namespace Saber
             P(0.24f, 1.12f, 0.3f, 0.45f, 0.4f, 0.8f, 4f, 2f, 0.14f, 0f, stance: 0.8f, off: 0.8f, px: -0.3f, py: 1.2f, pz: -0.25f),
             P(0.04f, 1.55f, 0.3f, 0.08f, 0.96f, 0.05f, 2f, -5f, 0.06f, -0.02f, stance: 0.6f),
             P(0.04f, 1.45f, 0.34f, 0.08f, 0.96f, 0.15f, 2f, 0f, 0.2f, 0f, stance: 0.75f, tip: 360f),
+            P(0.26f, 0.78f, 0.26f, 0.8f, 0.3f, 0.4f, 24f, 14f, 0.32f, -0.02f, stance: 0.7f),
         };
 
         public static Pose Rebound(int cut) => rebounds[cut];
@@ -200,6 +211,7 @@ namespace Saber
             P(0.14f, 0.96f, 0.32f, -0.42f, 0.86f, 0.3f, 6f, 1f, 0.12f, -0.05f),
             P(0.26f, 1.44f, 0.32f, -0.86f, 0.42f, 0.28f, 4f, -3f, 0.16f, -0.04f),
             P(0.26f, 1.42f, 0.32f, -0.86f, 0.42f, 0.28f, 4f, -4f, 0.22f, -0.05f),
+            P(-0.14f, 0.86f, 0.36f, -0.2f, -0.86f, 0.46f, -16f, 16f, 0.24f, -0.02f),
         };
         static readonly Pose waiting = P(0.08f, 1.06f, 0.36f, -0.42f, 0.88f, 0.22f, -8f, 3f, 0.12f, -0.01f);
 
@@ -241,13 +253,27 @@ namespace Saber
             (25, P(0.34f, 0.98f, -0.1f, 0.45f, 0.02f, -0.9f, 50f, 12f, 0.17f, 0.09f, stance: -0.7f, off: 1f, px: -0.06f, py: 1.38f, pz: 0.66f)),
             (38, Ready[0]));
 
-        /// <summary>Swept off their feet.</summary>
+        /// <summary>Thrown back.</summary>
         public static readonly Track Shoved = new Track(
             (0, P(0.1f, 1.1f, 0.3f, 0.2f, 0.7f, 0.6f)),
             (5, P(0.42f, 1.24f, 0.24f, 0.6f, 0.5f, 0.6f, 6f, 26f, 0.12f, -0.22f, stance: 0.1f, off: 1f, px: -0.42f, py: 1.26f, pz: 0.36f, tuck: 0.25f, lift: 0.2f, tip: -14f)),
             (16, P(0.44f, 1.2f, 0.28f, 0.6f, 0.4f, 0.65f, 4f, 30f, 0.18f, -0.24f, stance: 0.1f, off: 1f, px: -0.44f, py: 1.24f, pz: 0.38f, tuck: 0.3f, lift: 0.16f, tip: -18f)),
             (25, P(0.36f, 0.72f, 0.26f, 0.6f, 0.1f, 0.75f, 6f, 30f, 0.36f, -0.12f, stance: 0.7f, off: 1f, px: -0.24f, py: 0.5f, pz: 0.44f)),
             (44, Ready[0]));
+
+        /// <summary>Legs cut from under them: flat on their back, a moment's rest, then knees up and a rock forwards onto their feet.</summary>
+        public static readonly Track Tripped = new Track(
+            (0, P(0.1f, 1.1f, 0.3f, 0.2f, 0.7f, 0.6f)),
+            (5, P(0.42f, 1.26f, 0.16f, 0.8f, 0.5f, 0.3f, 14f, 14f, 0.08f, stance: 0.35f, off: 1f, px: -0.46f, py: 1.3f, pz: 0.2f, tuck: 0.12f, lift: 0.14f, tip: -26f)),
+            (10, P(0.56f, 1.24f, 0.1f, 0.92f, 0.3f, 0.25f, 8f, 12f, 0.1f, stance: 0.3f, off: 1f, px: -0.56f, py: 1.3f, pz: 0.16f, tuck: 0.2f, lift: 0.24f, tip: -62f)),
+            (15, P(0.62f, 1.2f, 0f, 0.95f, 0.2f, 0.12f, 4f, 2f, 0.14f, 0.02f, stance: 0.2f, off: 1f, px: -0.6f, py: 1.32f, pz: 0f, tuck: 0.24f, lift: 0.14f, tip: -88f)),
+            (19, P(0.62f, 1.2f, 0.03f, 0.95f, 0.2f, 0.12f, 4f, 5f, 0.15f, 0.02f, stance: 0.2f, off: 1f, px: -0.6f, py: 1.32f, pz: 0.05f, tuck: 0.2f, lift: 0.17f, tip: -85f)),
+            (24, P(0.62f, 1.18f, -0.02f, 0.95f, 0.18f, 0.12f, 4f, 0f, 0.14f, 0.02f, stance: 0.18f, off: 1f, px: -0.58f, py: 1.28f, pz: -0.02f, tuck: 0.12f, lift: 0.13f, tip: -88f)),
+            (31, P(0.6f, 1.12f, 0.02f, 0.94f, 0.1f, 0.2f, 4f, 6f, 0.18f, 0.02f, stance: 0.18f, off: 1f, px: -0.5f, py: 1.1f, pz: 0.02f, tuck: 0.35f, lift: 0.13f, tip: -87f)),
+            (39, P(0.5f, 0.9f, 0.2f, 0.86f, 0.05f, 0.5f, 6f, 30f, 0.42f, 0f, stance: 0.3f, off: 1f, px: -0.4f, py: 0.8f, pz: 0.22f, tuck: 0.4f, lift: 0.1f, tip: -62f)),
+            (46, P(0.4f, 0.7f, 0.34f, 0.75f, 0.1f, 0.65f, 8f, 38f, 0.5f, 0.02f, stance: 0.5f, off: 1f, px: -0.3f, py: 0.55f, pz: 0.36f, tuck: 0.1f, lift: 0.02f, tip: -18f)),
+            (51, P(0.26f, 0.76f, 0.32f, 0.4f, 0.4f, 0.8f, 4f, 30f, 0.42f, 0.02f, stance: 0.55f, off: 0.6f, px: -0.2f, py: 0.7f, pz: 0.36f)),
+            (62, Ready[0]));
 
         /// <summary>Blade against blade, everything behind it.</summary>
         public static readonly Pose Lock = P(0.02f, 1.18f, 0.38f, -0.32f, 0.86f, 0.4f, -6f, 13f, 0.16f, 0.02f, stance: 0.78f);

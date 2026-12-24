@@ -1,7 +1,7 @@
 namespace Saber
 {
-    /// <summary>Every attack, by number. Slash runs Slash, Backhand, Spin when tapped on; from further away it's a Lunge, and a Chop becomes a Leap.</summary>
-    public enum Cut { Slash, Backhand, Spin, Lunge, Chop, Leap }
+    /// <summary>Every attack, by number. Slash runs Slash, Backhand, Spin when tapped on; from further away it's a Lunge, and a Chop becomes a Leap. Sweep goes for the feet.</summary>
+    public enum Cut { Slash, Backhand, Spin, Lunge, Chop, Leap, Sweep }
 
     /// <summary>One attack. Times are in frames (60 a second), lengths in metres.</summary>
     public class Move
@@ -37,6 +37,7 @@ namespace Saber
             /* Lunge    */ new Move { Startup = 18, Active = 5, Recovery = 25, Damage = 11, Wear = 18, Reach = 2.15f, Arc = 13, Step = 1.7f, Track = 11, Stun = 26, BlockStun = 14, Knock = 3f, Stop = 7 },
             /* Chop     */ new Move { Startup = 28, Active = 5, Recovery = 29, Damage = 19, Wear = 45, Reach = 2.05f, Arc = 20, Step = 0.5f, Track = 17, Stun = 34, BlockStun = 20, Knock = 4f, Stop = 10, Heavy = true },
             /* Leap     */ new Move { Startup = 34, Active = 5, Recovery = 30, Damage = 18, Wear = 40, Reach = 2f, Arc = 26, Track = 12, Stun = 34, BlockStun = 20, Knock = 5f, Stop = 11, Heavy = true },
+            /* Sweep    */ new Move { Startup = 20, Active = 5, Recovery = 27, Damage = 7, Reach = 2.15f, Arc = 75, Step = 0.4f, Track = 15, Stun = 62, Knock = 3.4f, Stop = 7 },
         };
     }
 }

@@ -59,19 +59,29 @@ namespace Saber
             {
                 pressed = s.Tick - me.F;
                 plan.Clear();
-                if (Yes(me.Met == 1 ? combo : combo * 0.55)) { Hold(0, 1); Tap(me.Cut == (int)Cut.Backhand && Yes(0.25) ? Pad.Heavy : Pad.Light); }
+                if (Yes(me.Met == 1 ? combo : combo * 0.55)) { Hold(0, 1); Tap(me.Cut != (int)Cut.Backhand || Yes(0.5) ? Pad.Light : Yes(0.5) ? Pad.Heavy : Pad.Throw); }
+            }
+
+            if (me.St == St.Tripped && me.F <= me.Dur - Sim.Rise) // up again, most likely behind a guard
+            {
+                plan.Clear();
+                if (me.F == me.Dur - Sim.Rise && Yes(block)) Hold(Pad.Weave, Sim.Rise + 14);
+                return 0;
             }
 
             // Something is coming: one answer to each attack.
-            bool coming = v.St == St.Attack && gap < (v.Cut >= (int)Cut.Lunge ? 4.6f : 2.7f) || v.St == St.Push && v.F < Sim.PushAt;
+            bool low = v.St == St.Attack && v.Cut == (int)Cut.Sweep;
+            bool coming = v.St == St.Attack && gap < (v.Cut >= (int)Cut.Lunge && !low ? 4.6f : 2.7f) || v.St == St.Push && v.F < Sim.PushAt;
             if (coming && answered != v.Since && me.St != St.Attack && me.St != St.Push)
             {
                 answered = v.Since;
                 plan.Clear();
-                bool push = v.St == St.Push, straight = !push && v.Cut >= (int)Cut.Lunge;
+                bool push = v.St == St.Push, straight = !push && !low && v.Cut >= (int)Cut.Lunge;
                 int left = (push ? Sim.PushAt : Move.All[v.Cut].Startup) - v.F - late; // frames until it lands
                 if (left > 3 && Yes(parry)) { Hold(0, Math.Max(0, left - 5)); Hold(Pad.Weave, 14); }
                 else if ((straight || push) && left > 1 && Yes(sidestep)) { Hold(0, Math.Max(0, left - 8)); Tap(Pad.Dash, Yes(0.5) ? Pad.U : Pad.D); Hold(0, 12); if (Yes(punish)) Tap(Pad.Light); }
+                else if (low && left > 1 && Yes(sidestep + 0.2)) { Hold(0, Math.Max(0, left - 8)); Tap(Pad.Dash, back); Hold(0, 12); if (Yes(punish)) Tap(Pad.Light); } // a guard is no use
+                else if (low && Yes(block * 0.5)) Hold(back, Math.Max(4, left) + 8);
                 else if (Yes(push ? block * 0.3 : block)) Hold(Pad.Weave, Math.Max(4, left) + 16);
                 else Hold(0, 8);
                 return Next();
@@ -84,6 +94,8 @@ namespace Saber
             }
             if (plan.Count > 0) return Next();
             if (!free) return 0;
+
+            if (v.St == St.Tripped && v.F + late < 40) { Hold(gap < 1.9f ? back : Yes(0.5) ? circle : 0, 8); return Next(); } // nothing to hit down there
 
             // Make them pay for being open.
             bool whiffed = v.St == St.Attack && v.F > Move.All[v.Cut].Startup + Move.All[v.Cut].Active && gap < 2.4f && o.St == St.Attack;
@@ -113,9 +125,11 @@ namespace Saber
                 else if (r < 0.93) Hold(back, 12);
                 else Hold(Pad.Weave, 16);
             }
-            else if (o.Guarding && me.Force >= Sim.PushCost && r < 0.3) Tap(Pad.Special);
-            else if (r < 0.5) Tap(Pad.Light);
-            else if (r < 0.63) Tap(Pad.Heavy);
+            else if (v.St == St.Guard && r < 0.28) Tap(Pad.Throw);
+            else if (o.Guarding && me.Force >= Sim.PushCost && r < 0.45) Tap(Pad.Special);
+            else if (r < 0.46) Tap(Pad.Light);
+            else if (r < 0.57) Tap(Pad.Heavy);
+            else if (r < 0.65) Tap(Pad.Throw);
             else if (r < 0.8) Hold(Pad.Weave, 26);
             else if (r < 0.88) Hold(circle, 14);
             else if (r < 0.93) Tap(Pad.Dash, Yes(0.5) ? back : circle);
