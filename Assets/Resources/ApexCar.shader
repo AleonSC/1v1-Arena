@@ -13,6 +13,7 @@ Shader "Arena/Apex Car"
         _Ahead ("The road's way forward, w: brake", Vector) = (0, 0, 1, 0)
         _State ("Boost, wheel spin, dead engine, hit flash", Vector) = (0, 0, 0, 0)
         _Phase ("Where the car is, w: how far it has glitched out of existence", Vector) = (0, 0, 0, 0)
+        _Tunnel ("The end of the wormhole it is in, w: 1 while it is in one", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {
@@ -27,9 +28,10 @@ Shader "Arena/Apex Car"
             #pragma fragment frag
             #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
             #include "ApexPhase.cginc"
+            #include "ApexWorm.cginc"
             #include "AutoLight.cginc"
 
-            float4 _Paint, _Second, _Glow, _At, _State;
+            float4 _Paint, _Second, _Glow, _At, _State, _Tunnel;
             float _Livery;
 
             struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float4 color : COLOR; float4 uv : TEXCOORD0; float4 more : TEXCOORD1; };
@@ -146,6 +148,14 @@ Shader "Arena/Apex Car"
                     extra += float3(0.95, 0.92, 0.80) * exp(-wide * wide) * saturate(-dot(n, f)) * 0.7 / (1.0 + ahead * ahead * 0.004);
                 }
 
+                // In a wormhole all there is to see and be lit by is its wall.
+                float3 within = i.world - _Tunnel.xyz;
+                if (_Tunnel.w > 0.0)
+                {
+                    m.open = 0.0;
+                    extra += ApexWormFrom(within, n, ApexWormRadius, 160.0) * 1.6 + float3(0.16, 0.24, 0.26);
+                }
+
                 float3 light = ApexLight(m, v, shadow * (1.0 - cover), extra);
                 if (coat > 0.0)
                 {
@@ -155,6 +165,7 @@ Shader "Arena/Apex Car"
                     float3 seen = ApexAround(look, 0.02) * m.open * (1.0 - cover);
                     seen = lerp(seen, float3(0.020, 0.016, 0.026) + ApexNeon(_At.w + at.x, _At.w - at.x, 0.0) * 0.05, below);
                     seen += ApexLampGloss(at, rl, 0.03, _At.w, cover) * 1.5 + ApexNeonGloss(_At.w + 0.42 + at.x, _At.w + 0.42 - at.x, at.y, rl, 0.04) * 1.2;
+                    if (_Tunnel.w > 0.0) seen = ApexWormFrom(within, look, ApexWormRadius, 12.0) * 2.0;
                     light = light * (1.0 - fresnel) + seen * fresnel;
                     light += ApexSun * shadow * (1.0 - cover) * saturate(dot(n, ApexSunDir)) * ApexGloss(n, v, ApexSunDir, 0.07) * 0.05 * coat;
                 }

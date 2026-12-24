@@ -4,10 +4,10 @@ using UnityEngine;
 namespace Racing.Sim
 {
     /// <summary>What an item box can hold.</summary>
-    public enum Item { None, Turbo, Shield, Seeker, Mine, Pulse, Count }
+    public enum Item { None, Turbo, Shield, Seeker, Mine, Pulse, Wormhole, Count }
 
     /// <summary>Something the picture and the sound should make a fuss about.</summary>
-    public enum Happening { None, Box, Launch, Drop, Pulse, Bang, Block, PhaseOut, PhaseIn }
+    public enum Happening { None, Box, Launch, Drop, Pulse, Bang, Block, PhaseOut, PhaseIn, Portal, WarpIn, WarpOut }
 
     public struct Box
     {
@@ -42,6 +42,7 @@ namespace Racing.Sim
     /// <summary>
     /// The power-ups: boxes on the road, what comes out of them, and what that does. Only the two players
     /// can pick them up, but mines and pulses catch the traffic as well. Also the phase glitch, which each player always has.
+    /// What a wormhole does is in Wormholes.
     /// </summary>
     public sealed class Items
     {
@@ -58,6 +59,7 @@ namespace Racing.Sim
         /// <summary>The latest events: number n is at [n % Kept].</summary>
         public readonly Moment[] Events = new Moment[Kept];
         public int EventCount { get; private set; }
+        public readonly Wormholes Wormholes;
 
         readonly Race race;
         readonly Track track;
@@ -70,6 +72,7 @@ namespace Racing.Sim
             track = race.Track;
             random = new System.Random(seed);
             Boxes = Layout(track);
+            Wormholes = new Wormholes(race, this);
         }
 
         /// <summary>Where the boxes are. The same every race, so the joiner works it out for itself.</summary>
@@ -96,7 +99,8 @@ namespace Racing.Sim
 
         void Happen(Happening what, int lane, float s, float x, float y) =>
             Events[EventCount++ % Kept] = new Moment { what = what, lane = lane, s = s, x = x, y = y };
-        void Happen(Happening what, Car car) => Happen(what, car.pose.lane, car.pose.progress, car.pose.x, car.pose.y);
+        internal void Happen(Happening what, Car car) => Happen(what, car.pose.lane, car.pose.progress, car.pose.x, car.pose.y);
+        internal void Happen(Happening what, in Portal portal) => Happen(what, portal.lane, portal.s, portal.x, 0);
 
         public void Step(CarInput[] inputs, float dt)
         {
@@ -107,6 +111,7 @@ namespace Racing.Sim
                 car.tumble = Mathf.Max(0, car.tumble - dt);
                 car.threat = 0;
             }
+            Wormholes.Step(dt);
             for (int i = 0; i < Race.Players; i++)
             {
                 Car car = race.Cars[i];
@@ -115,7 +120,7 @@ namespace Racing.Sim
                 car.roulette = Mathf.Max(0, car.roulette - dt);
                 Phase(i, car, inputs[i].phase, dt);
                 PickUp(car);
-                if (tapped && car.item != Item.None && car.roulette <= 0) Use(i, car);
+                if (tapped && car.item != Item.None && car.roulette <= 0 && !car.Inside) Use(i, car);
             }
             StepMines(dt);
             StepSeekers(dt);
@@ -128,7 +133,7 @@ namespace Racing.Sim
             car.phase = Mathf.Max(0, car.phase - dt);
             car.recharge = Mathf.Max(0, car.recharge - dt);
             if (was && !car.Phased) Happen(Happening.PhaseIn, car);
-            if (!tapped || car.recharge > 0 || car.finishTime >= 0) return;
+            if (!tapped || car.recharge > 0 || car.finishTime >= 0 || car.Inside) return;
             car.phase = PhaseTime;
             car.recharge = PhaseWait;
             Happen(Happening.PhaseOut, car);
@@ -136,7 +141,7 @@ namespace Racing.Sim
 
         void PickUp(Car car)
         {
-            if (car.finishTime >= 0 || car.Phased || car.pose.y > 2.5f) return;
+            if (car.finishTime >= 0 || car.Gone || car.pose.y > 2.5f) return;
             for (int i = 0; i < Boxes.Length; i++)
             {
                 ref Box box = ref Boxes[i];
@@ -156,11 +161,12 @@ namespace Racing.Sim
         {
             Car rival = race.Cars[car == race.Cars[0] ? 1 : 0];
             float behind = Mathf.Clamp((rival.pose.progress - car.pose.progress) / 120f, -1f, 1f);
-            float turbo = 22 + 16 * behind, seeker = 22 + 16 * behind, shield = 20 - 8 * behind, mine = 20 - 16 * behind, pulse = 16 - 6 * behind;
-            float pick = (float)random.NextDouble() * (turbo + seeker + shield + mine + pulse);
+            float turbo = 22 + 16 * behind, seeker = 22 + 16 * behind, shield = 20 - 8 * behind, mine = 20 - 16 * behind, pulse = 16 - 6 * behind, wormhole = 10 + 8 * behind;
+            float pick = (float)random.NextDouble() * (turbo + seeker + shield + mine + pulse + wormhole);
             if ((pick -= turbo) < 0) return Item.Turbo;
             if ((pick -= seeker) < 0) return Item.Seeker;
             if ((pick -= shield) < 0) return Item.Shield;
+            if ((pick -= wormhole) < 0) return Item.Wormhole;
             return pick - mine < 0 ? Item.Mine : Item.Pulse;
         }
 
@@ -197,6 +203,9 @@ namespace Racing.Sim
                 case Item.Pulse:
                     Pulse(car);
                     break;
+                case Item.Wormhole:
+                    if (!Wormholes.Open(player)) return;
+                    break;
             }
             car.lastUsed = car.item;
             car.uses++;
@@ -207,13 +216,13 @@ namespace Racing.Sim
         int Target(int player)
         {
             float me = race.Cars[player].pose.progress, ahead = race.Cars[1 - player].pose.progress - me;
-            if (ahead > 0 && ahead < 700f && race.Cars[1 - player].finishTime < 0) return 1 - player;
+            if (ahead > 0 && ahead < 700f && race.Cars[1 - player].finishTime < 0 && !race.Cars[1 - player].Inside) return 1 - player;
             int best = -1;
             float nearest = 400f;
             for (int i = 0; i < Race.CarCount; i++)
             {
                 float gap = track.Gap(me, race.Cars[i].pose.progress);
-                if (i == player || gap < 2f || gap > nearest) continue;
+                if (i == player || race.Cars[i].Inside || gap < 2f || gap > nearest) continue;
                 nearest = gap;
                 best = i;
             }
@@ -226,7 +235,7 @@ namespace Racing.Sim
             Happen(Happening.Pulse, from);
             foreach (Car car in race.Cars)
             {
-                if (car == from || car.Phased) continue;
+                if (car == from || car.Gone) continue;
                 Vector3 to = track.At(car.pose.lane, car.pose.progress).Point(car.pose.x, 0) - centre;
                 float far = to.magnitude;
                 if (far > PulseReach || Blocked(car)) continue;
@@ -293,7 +302,7 @@ namespace Racing.Sim
                 for (int k = 0; k < Race.CarCount; k++)
                 {
                     Car car = race.Cars[k];
-                    if (car.Phased || car.pose.lane != mine.lane || car.pose.y > 1f || mine.age < (k == mine.owner ? 1.5f : 0.25f)) continue;
+                    if (car.Gone || car.pose.lane != mine.lane || car.pose.y > 1f || mine.age < (k == mine.owner ? 1.5f : 0.25f)) continue;
                     float dx = car.pose.x - mine.x;
                     if (Mathf.Abs(dx) > 1.9f || Mathf.Abs(track.Gap(mine.s, car.pose.progress)) > 3f) continue;
                     Bang(ref mine);
@@ -313,6 +322,13 @@ namespace Racing.Sim
                 r.speed = Mathf.MoveTowards(r.speed, 172f, 90f * dt);
                 Car target = r.target >= 0 ? race.Cars[r.target] : null;
                 if (r.age > SeekerLife) { Bang(ref r); continue; }
+                if (target != null && target.Inside)
+                {
+                    // Lost it. It flies on for a moment, and blows up.
+                    r.target = -1;
+                    r.age = Mathf.Max(r.age, SeekerLife - 0.5f);
+                    target = null;
+                }
 
                 Frame road = track.At(r.lane, r.s);
                 r.s += r.speed * dt / Mathf.Max(0.3f, 1 - road.curve * r.x) / road.scale;

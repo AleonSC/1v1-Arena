@@ -142,6 +142,7 @@ namespace Racing.Sim
             slingshot = 0;
             padHit = scraping = false;
             throttle = input.throttle;
+            if (Inside) { Fly(input, dt); return; }
 
             // Eased steering: quick to respond, quicker to straighten, never a hard snap.
             float target = Mathf.Clamp(input.steer, -1, 1);

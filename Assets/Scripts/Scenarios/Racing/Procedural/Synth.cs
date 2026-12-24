@@ -684,6 +684,103 @@ namespace Racing.Procedural
             return new Samples(Peak(o, 0.7f), 2);
         }
 
+        /// <summary>A portal tearing open: a hum winding itself up out of nothing.</summary>
+        public static Samples Portal()
+        {
+            var o = new float[(int)(Rate * 1.0f) * 2];
+            for (int c = 0; c < 2; c++)
+            {
+                var noise = new Hiss(149 + c);
+                var air = new Filter(300, 2.2f);
+                float a = 0, b = 0, beat = c * 0.25f;
+                int n = o.Length / 2;
+                for (int i = 0; i < n; i++)
+                {
+                    float k = (float)i / n, up = Clamp01(k * 1.9f), climb = up * up;
+                    a += (62 + 250 * climb) / Rate;
+                    b += (93 + 379 * climb) * (c == 0 ? 1 : 1.007f) / Rate;
+                    beat += (7 + 26 * climb) / Rate;
+                    if (i % 32 == 0) air.Tune(300 + 4200 * climb, 2.2f);
+                    air.Run(noise.Next());
+                    float swirl = 0.55f + 0.45f * Sin(beat), fade = up < 1 ? 0.15f + 0.85f * climb : 1 - Clamp01((k - 0.526f) / 0.474f);
+                    o[i * 2 + c] = Drive((Sin(a + 0.35f * Sin(b)) * 1.1f + 0.5f * Sin(b * 2) * swirl + air.Band * 1.5f * swirl) * fade * Clamp01(k * 40));
+                }
+            }
+            return new Samples(Peak(o, 0.75f), 2);
+        }
+
+        /// <summary>Into a wormhole: everything is sucked away, and then the floor drops out.</summary>
+        public static Samples WarpIn()
+        {
+            const float gulp = 0.16f;
+            var o = new float[(int)(Rate * 1.5f) * 2];
+            for (int c = 0; c < 2; c++)
+            {
+                var noise = new Hiss(157 + c);
+                var air = new Filter(800, 1.1f);
+                float sub = 0, fall = 0;
+                for (int i = 0; i < o.Length / 2; i++)
+                {
+                    float t = (float)i / Rate, after = Math.Max(0, t - gulp), k = Clamp01(t / gulp);
+                    if (i % 32 == 0) air.Tune(t < gulp ? 500 + 6500 * k * k : 250 + 5200 * Exp(-after * 4.5f), 1.1f);
+                    air.Run(noise.Next());
+                    sub += (31 + 95 * Exp(-after * 6)) / Rate;
+                    fall += (110 + 1500 * Exp(-after * 5.5f)) * (c == 0 ? 1 : 1.009f) / Rate;
+                    float before = t < gulp ? k * k : 0, boom = t < gulp ? 0 : Math.Min(1, after * 250);
+                    o[i * 2 + c] = Drive(air.Band * (before * 2.2f + boom * 3.4f * Exp(-after * 2.8f)) + boom * (Sin(sub) * 0.7f * Exp(-after * 4) + Sin(fall + 0.8f * Sin(fall * 0.5f)) * 0.75f * Exp(-after * 3)));
+                }
+            }
+            return new Samples(Peak(o, 0.9f), 2);
+        }
+
+        /// <summary>Out of a wormhole: a clap, and the ringing it leaves in the air.</summary>
+        public static Samples WarpOut()
+        {
+            var o = new float[(int)(Rate * 1.4f) * 2];
+            float[] notes = { 392f, 587.3f, 784f, 1174.7f, 1568f };
+            for (int c = 0; c < 2; c++)
+            {
+                var noise = new Hiss(163 + c);
+                Filter clap = new Filter(1900, 0.8f), tail = new Filter(700, 0.7f);
+                float sub = 0;
+                for (int i = 0; i < o.Length / 2; i++)
+                {
+                    float t = (float)i / Rate, w = noise.Next();
+                    clap.Run(w);
+                    tail.Run(w);
+                    sub += (40 + 120 * Exp(-t * 13)) / Rate;
+                    float v = clap.Band * 3.4f * Exp(-t * 13) + tail.Low * 1.5f * Exp(-t * 4) + Sin(sub) * 0.65f * Exp(-t * 7);
+                    for (int k = 0; k < notes.Length; k++) v += Sin(notes[k] * (1 + 0.004f * c) * (t - 0.05f * t * t) + k * 0.3f) * 0.30f * Exp(-t * (2.4f + k * 0.8f)) * (0.7f + 0.3f * Sin(t * 11 + k * 0.21f + c * 0.5f));
+                    o[i * 2 + c] = Drive(v) * Math.Min(1, t * 700);
+                }
+            }
+            return new Samples(Peak(o, 0.9f), 2);
+        }
+
+        /// <summary>What it is like in there: air tearing past, round and round, over a chord that never settles.</summary>
+        public static Samples Warp()
+        {
+            const float seconds = 2f, fade = 0.4f;
+            var raw = new float[(int)(Rate * (seconds + fade)) * 2];
+            float[] notes = { 55, 82.5f, 110, 165, 247.5f }; // whole cycles in two seconds
+            for (int c = 0; c < 2; c++)
+            {
+                var noise = new Hiss(167 + c);
+                Filter air = new Filter(900, 1.6f), high = new Filter(4200, 1.2f);
+                for (int i = 0; i < raw.Length / 2; i++)
+                {
+                    float t = (float)i / Rate, w = noise.Next(), round = Sin(t * 1.5f + c * 0.5f); // from one ear to the other
+                    if (i % 32 == 0) air.Tune(1000 + 620 * round, 1.6f);
+                    air.Run(w);
+                    high.Run(w);
+                    float v = air.Band * (1.5f + 0.7f * round) + high.Band * 0.4f * (0.6f + 0.4f * Sin(t * 4 + c * 0.25f));
+                    for (int k = 0; k < notes.Length; k++) v += Sin(notes[k] * t + 0.5f * Sin(t * (k + 1) * 0.5f + c * 0.25f)) * 0.30f / (1 + k * 0.3f);
+                    raw[i * 2 + c] = Drive(v * 0.8f);
+                }
+            }
+            return new Samples(Peak(Loop(raw, 2, fade, true), 0.8f), 2);
+        }
+
         // ---- The race -------------------------------------------------------------------------------------
 
         public static Samples Lap()

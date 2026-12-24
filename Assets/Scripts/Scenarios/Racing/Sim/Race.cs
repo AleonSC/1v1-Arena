@@ -76,11 +76,11 @@ namespace Racing.Sim
         float Draft(Car me)
         {
             float best = 0;
-            if (me.along < 50) return 0;
+            if (me.along < 50 || me.Inside) return 0;
             foreach (var other in Cars)
             {
                 float gap = Track.Gap(me.pose.progress, other.pose.progress);
-                if (gap < 4f || gap > 40f || other.pose.lane != me.pose.lane || other.Phased) continue;
+                if (gap < 4f || gap > 40f || other.pose.lane != me.pose.lane || other.Gone) continue;
                 float dx = Mathf.Abs(other.pose.x - me.pose.x);
                 best = Mathf.Max(best, Mathf.Clamp01((3.2f - dx) / 1.5f) * (1 - gap / 50f));
             }
@@ -93,6 +93,7 @@ namespace Racing.Sim
                 for (int j = i + 1; j < CarCount; j++)
                 {
                     Car a = Cars[i], b = Cars[j];
+                    if (a.Inside || b.Inside) continue;
                     if (a.pose.lane == b.pose.lane) { Collide(a, b); continue; }
                     // On either side of where two roads part. Measure both from the same road, then put things back.
                     if (Mathf.Abs(Track.Gap(a.pose.progress, b.pose.progress)) > 8f) continue;

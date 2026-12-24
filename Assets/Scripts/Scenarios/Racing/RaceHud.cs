@@ -7,12 +7,12 @@ namespace Racing
     /// <summary>One player's instruments: place, laps, times, rival, speed, boost, power-up, phase glitch, map, warnings and messages.</summary>
     public sealed class RaceHud
     {
-        const float MapSize = 220, SlotSize = 128, PhaseSize = 84, PopTime = 0.35f, HitTime = 0.5f, SlungTime = 0.3f;
+        const float MapSize = 220, SlotSize = 128, PhaseSize = 84, PopTime = 0.35f, HitTime = 0.5f, SlungTime = 0.3f, WarpTime = 0.32f;
         static readonly string[] Slings = { "", "SLINGSHOT", "SUPER SLINGSHOT", "MEGA SLINGSHOT" };
         static readonly string[] Suffix = { "TH", "ST", "ND", "RD" };
         static readonly Color[] ItemColors =
         {
-            Color.white, new Color(1f, 0.55f, 0.15f), new Color(0.25f, 0.9f, 1f), new Color(1f, 0.35f, 0.28f), new Color(1f, 0.25f, 0.55f), new Color(0.62f, 0.55f, 1f),
+            Color.white, new Color(1f, 0.55f, 0.15f), new Color(0.25f, 0.9f, 1f), new Color(1f, 0.35f, 0.28f), new Color(1f, 0.25f, 0.55f), new Color(0.62f, 0.55f, 1f), new Color(0.28f, 1f, 0.56f),
         };
         static readonly Color PhaseColor = new Color(0.72f, 0.42f, 1f);
         static Texture2D[] icons; // kept between rounds
@@ -27,7 +27,8 @@ namespace Racing
         {
             public string message = "";
             public Color color;
-            public float left, length = 1, pop, hit, wasRoulette, danger, slung;
+            public float left, length = 1, pop, hit, wasRoulette, danger, slung, warp;
+            public bool warpedIn;
             public int sling;
             public Item used;
         }
@@ -63,6 +64,12 @@ namespace Racing
         public void Took(int player) => panels[player].pop = PopTime;
         public void Used(int player, Item item) => panels[player].used = item;
         public void Hit(int player) => panels[player].hit = HitTime;
+        /// <summary>Into a wormhole or out of one: blinded for a moment, which also hides the cut.</summary>
+        public void Warp(int player, bool into)
+        {
+            panels[player].warp = WarpTime;
+            panels[player].warpedIn = into;
+        }
         public void Slung(int player, int size)
         {
             Message(player, Slings[size], 0.6f + 0.15f * size, Look.Charge[size]);
@@ -72,7 +79,7 @@ namespace Racing
 
         public void Reset()
         {
-            foreach (var p in panels) p.left = p.pop = p.hit = p.danger = p.wasRoulette = p.slung = 0;
+            foreach (var p in panels) p.left = p.pop = p.hit = p.danger = p.wasRoulette = p.slung = p.warp = 0;
         }
 
         public void Update(float dt)
@@ -83,6 +90,7 @@ namespace Racing
                 p.pop = Mathf.Max(0, p.pop - dt);
                 p.hit = Mathf.Max(0, p.hit - dt);
                 p.slung = Mathf.Max(0, p.slung - dt);
+                p.warp = Mathf.Max(0, p.warp - dt);
             }
         }
 
@@ -93,6 +101,11 @@ namespace Racing
             CarState car = state.cars[player];
             Panel panel = panels[player];
 
+            if (panel.warp > 0)
+            {
+                float blind = panel.warp / WarpTime;
+                UI.Fill(view, UI.Alpha(panel.warpedIn ? new Color(0.72f, 1f, 0.88f) : new Color(0.93f, 0.88f, 1f), 0.95f * blind * blind));
+            }
             if (panel.hit > 0) UI.Vignette(view, new Color(1f, 0.35f, 0.12f, 0.9f * panel.hit / HitTime));
             if (car.stall > 0) UI.Vignette(view, new Color(0.25f, 0.45f, 1f, 0.35f * Mathf.Clamp01(car.stall)));
             Standing(state, player, view, record);
