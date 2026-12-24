@@ -7,7 +7,7 @@ namespace Racing.Sim
     public enum Item { None, Turbo, Shield, Seeker, Mine, Pulse, Count }
 
     /// <summary>Something the picture and the sound should make a fuss about.</summary>
-    public enum Happening { None, Box, Launch, Drop, Pulse, Bang, Block }
+    public enum Happening { None, Box, Launch, Drop, Pulse, Bang, Block, PhaseOut, PhaseIn }
 
     public struct Box
     {
@@ -41,7 +41,7 @@ namespace Racing.Sim
 
     /// <summary>
     /// The power-ups: boxes on the road, what comes out of them, and what that does. Only the two players
-    /// can pick them up, but mines and pulses catch the traffic as well.
+    /// can pick them up, but mines and pulses catch the traffic as well. Also the phase glitch, which each player always has.
     /// </summary>
     public sealed class Items
     {
@@ -49,6 +49,8 @@ namespace Racing.Sim
         const float BoxBack = 3f, Roulette = 0.9f;
         const float TurboTime = 2.2f, ShieldTime = 7f, SeekerLife = 9f, MineLife = 45f, PulseReach = 45f, PulseStall = 1.6f;
         public const float TumbleTime = 0.8f;
+        /// <summary>How long a phase glitch lasts, and how long after the start of one the next can start.</summary>
+        public const float PhaseTime = 1.5f, PhaseWait = 15f;
 
         public readonly Box[] Boxes;
         public readonly Mine[] Mines = new Mine[MaxMines];
@@ -60,7 +62,7 @@ namespace Racing.Sim
         readonly Race race;
         readonly Track track;
         readonly System.Random random;
-        readonly bool[] pressed = new bool[Race.Players];
+        readonly bool[] pressed = new bool[Race.Players], phasing = new bool[Race.Players];
 
         public Items(Race race, int seed)
         {
@@ -111,6 +113,7 @@ namespace Racing.Sim
                 bool use = inputs[i].use && car.finishTime < 0, tapped = use && !pressed[i];
                 pressed[i] = use;
                 car.roulette = Mathf.Max(0, car.roulette - dt);
+                Phase(i, car, inputs[i].phase, dt);
                 PickUp(car);
                 if (tapped && car.item != Item.None && car.roulette <= 0) Use(i, car);
             }
@@ -118,9 +121,22 @@ namespace Racing.Sim
             StepSeekers(dt);
         }
 
+        void Phase(int player, Car car, bool press, float dt)
+        {
+            bool tapped = press && !phasing[player], was = car.Phased;
+            phasing[player] = press;
+            car.phase = Mathf.Max(0, car.phase - dt);
+            car.recharge = Mathf.Max(0, car.recharge - dt);
+            if (was && !car.Phased) Happen(Happening.PhaseIn, car);
+            if (!tapped || car.recharge > 0 || car.finishTime >= 0) return;
+            car.phase = PhaseTime;
+            car.recharge = PhaseWait;
+            Happen(Happening.PhaseOut, car);
+        }
+
         void PickUp(Car car)
         {
-            if (car.finishTime >= 0 || car.pose.y > 2.5f) return;
+            if (car.finishTime >= 0 || car.Phased || car.pose.y > 2.5f) return;
             for (int i = 0; i < Boxes.Length; i++)
             {
                 ref Box box = ref Boxes[i];
@@ -210,7 +226,7 @@ namespace Racing.Sim
             Happen(Happening.Pulse, from);
             foreach (Car car in race.Cars)
             {
-                if (car == from) continue;
+                if (car == from || car.Phased) continue;
                 Vector3 to = track.At(car.pose.lane, car.pose.progress).Point(car.pose.x, 0) - centre;
                 float far = to.magnitude;
                 if (far > PulseReach || Blocked(car)) continue;
@@ -277,7 +293,7 @@ namespace Racing.Sim
                 for (int k = 0; k < Race.CarCount; k++)
                 {
                     Car car = race.Cars[k];
-                    if (car.pose.lane != mine.lane || car.pose.y > 1f || mine.age < (k == mine.owner ? 1.5f : 0.25f)) continue;
+                    if (car.Phased || car.pose.lane != mine.lane || car.pose.y > 1f || mine.age < (k == mine.owner ? 1.5f : 0.25f)) continue;
                     float dx = car.pose.x - mine.x;
                     if (Mathf.Abs(dx) > 1.9f || Mathf.Abs(track.Gap(mine.s, car.pose.progress)) > 3f) continue;
                     Bang(ref mine);
@@ -308,6 +324,8 @@ namespace Racing.Sim
                     if (target.pose.lane == r.lane) want = target.pose.x;
                     if (target.pose.lane == r.lane && gap < 2.5f && Mathf.Abs(target.pose.x - r.x) < 2.6f)
                     {
+                        // Straight through, and it blows up a little way on.
+                        if (target.Phased) { r.target = -1; r.age = SeekerLife - 0.2f; continue; }
                         Bang(ref r);
                         Blast(target, target.pose.x >= r.x ? 1 : -1);
                         continue;

@@ -11,7 +11,7 @@ namespace Racing
         /// <summary>How far each axle has lost its grip, 0 to 1.</summary>
         public float frontSlide, rearSlide;
         /// <summary>Seconds left of each (see Car).</summary>
-        public float shield, stall, tumble;
+        public float shield, stall, tumble, phase;
         public bool boosting, drifting, airborne, scraping, drafting, turbo;
 
         public float Speed => Mathf.Sqrt(along * along + side * side);
@@ -33,6 +33,8 @@ namespace Racing
         public float item, roulette, threat;
         /// <summary>Boxes driven through, items used, what the latest one was, and hits taken from the rival's.</summary>
         public float boxes, uses, lastUsed, hits;
+        /// <summary>Seconds until they can phase out again.</summary>
+        public float recharge;
 
         public Item Held => (Item)(int)item;
     }
@@ -58,7 +60,7 @@ namespace Racing
         public float eventCount;
 
         const int MaxBoxes = 48, BoxesPerNumber = 24; // a float holds that many bits exactly
-        const int CarSize = 19, PlayerSize = 21, MineSize = 3, SeekerSize = 4, EventSize = 4;
+        const int CarSize = 20, PlayerSize = 22, MineSize = 3, SeekerSize = 4, EventSize = 4;
         const int Size = 3 + Race.CarCount * CarSize + Race.Players * PlayerSize + MaxBoxes / BoxesPerNumber
             + Items.MaxMines * MineSize + Items.MaxSeekers * SeekerSize + Items.Kept * EventSize;
 
@@ -81,7 +83,7 @@ namespace Racing
                     pose = CarPose.Lerp(car.previous, car.pose, blend),
                     along = car.along, side = car.side, lift = car.verticalSpeed, throttle = car.throttle, meter = car.meter,
                     frontSlide = car.frontSlide, rearSlide = car.rearSlide,
-                    shield = car.shield, stall = car.stall, tumble = car.tumble,
+                    shield = car.shield, stall = car.stall, tumble = car.tumble, phase = car.phase,
                     boosting = car.IsBoosting, drifting = car.drifting, airborne = car.airborne, scraping = car.scraping, drafting = car.draft > 0.2f,
                     turbo = car.turbo > 0,
                 };
@@ -103,6 +105,7 @@ namespace Racing
                 p.uses = car.uses;
                 p.lastUsed = (int)car.lastUsed;
                 p.hits = car.hits;
+                p.recharge = car.recharge;
             }
             Items items = race.Items;
             for (int i = 0; i < items.Boxes.Length; i++) boxes[i] = items.Boxes[i].away <= 0;
@@ -194,7 +197,7 @@ namespace Racing
                 Pass(ref c.pose.progress); Pass(ref c.pose.x); Pass(ref c.pose.y); Pass(ref c.pose.yaw);
                 Pass(ref c.pose.wheel); Pass(ref c.pose.roll); Pass(ref c.pose.pitch);
                 Pass(ref c.along); Pass(ref c.side); Pass(ref c.lift); Pass(ref c.throttle); Pass(ref c.meter);
-                Pass(ref c.frontSlide); Pass(ref c.rearSlide); Pass(ref c.shield); Pass(ref c.stall); Pass(ref c.tumble);
+                Pass(ref c.frontSlide); Pass(ref c.rearSlide); Pass(ref c.shield); Pass(ref c.stall); Pass(ref c.tumble); Pass(ref c.phase);
                 float flags = (c.boosting ? 1 : 0) + (c.drifting ? 2 : 0) + (c.airborne ? 4 : 0) + (c.scraping ? 8 : 0) + (c.drafting ? 16 : 0) + (c.turbo ? 32 : 0);
                 Pass(ref flags);
                 int f = (int)flags;
@@ -207,7 +210,7 @@ namespace Racing
                 Pass(ref p.place); Pass(ref p.laps); Pass(ref p.lapStart); Pass(ref p.lastLap); Pass(ref p.bestLap); Pass(ref p.finish);
                 Pass(ref p.walls); Pass(ref p.wall); Pass(ref p.bumps); Pass(ref p.bump); Pass(ref p.landings); Pass(ref p.landing);
                 Pass(ref p.boosts); Pass(ref p.slings);
-                Pass(ref p.item); Pass(ref p.roulette); Pass(ref p.threat); Pass(ref p.boxes); Pass(ref p.uses); Pass(ref p.lastUsed); Pass(ref p.hits);
+                Pass(ref p.item); Pass(ref p.roulette); Pass(ref p.threat); Pass(ref p.boxes); Pass(ref p.uses); Pass(ref p.lastUsed); Pass(ref p.hits); Pass(ref p.recharge);
             }
             for (int i = 0; i < MaxBoxes; i += BoxesPerNumber)
             {

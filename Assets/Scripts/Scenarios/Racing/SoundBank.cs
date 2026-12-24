@@ -11,7 +11,7 @@ namespace Racing
     {
         Wind, Squeal, Scrape, Kerb, Turbo, Afterburner, Rocket, Crowd,
         Shift, BlowOff, Boost, BigBoost, PassBy, Crash, Bump, Land,
-        Box, Tick, Ready, Launch, Warning, Mine, Bang, Pulse, Block, ShieldUp, ShieldDown,
+        Box, Tick, Ready, Launch, Warning, Mine, Bang, Pulse, Block, ShieldUp, ShieldDown, PhaseOut, PhaseIn,
         Lap, FinalLap, Won, Lost,
         Pull0, Pull1, Pull2, Pull3, Pull4, Coast0, Coast1, Tunnel0, Tunnel1, // the engine
         Music, Count
@@ -111,6 +111,8 @@ namespace Racing
                 case Noise.Block: return Synth.Block();
                 case Noise.ShieldUp: return Synth.ShieldUp();
                 case Noise.ShieldDown: return Synth.ShieldDown();
+                case Noise.PhaseOut: return Synth.PhaseOut();
+                case Noise.PhaseIn: return Synth.PhaseIn();
                 case Noise.Lap: return Synth.Lap();
                 case Noise.FinalLap: return Synth.FinalLap();
                 case Noise.Won: return Synth.Finish(true);

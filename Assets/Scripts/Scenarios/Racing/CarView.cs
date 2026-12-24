@@ -5,10 +5,10 @@ using UnityEngine.Rendering;
 
 namespace Racing
 {
-    /// <summary>Draws one car: position, body lean, wheels, lights, flames, shield, light trails and the rubber it leaves behind.</summary>
+    /// <summary>Draws one car: position, body lean, wheels, lights, flames, shield, light trails, the rubber it leaves behind, and how it glitches when it phases out.</summary>
     public sealed class CarView
     {
-        static readonly int AtId = Shader.PropertyToID("_At"), RightId = Shader.PropertyToID("_Right"), AheadId = Shader.PropertyToID("_Ahead"), StateId = Shader.PropertyToID("_State");
+        static readonly int AtId = Shader.PropertyToID("_At"), RightId = Shader.PropertyToID("_Right"), AheadId = Shader.PropertyToID("_Ahead"), StateId = Shader.PropertyToID("_State"), PhaseId = Shader.PropertyToID("_Phase");
         static readonly Color TrailRed = new Color(1f, 0.10f, 0.08f, 0.6f), TrailHot = new Color(0.30f, 0.60f, 1f, 0.6f);
 
         public readonly Transform Root;
@@ -29,7 +29,8 @@ namespace Racing
         readonly GameObject tails, beams, bubble;
         readonly Material paint, flameLight, shieldLight;
         readonly Look.Style style;
-        float spin, dip, wasLift, wasAlong, hit, popped, wasShield;
+        float spin, dip, wasLift, wasAlong, hit, popped, wasShield, gone;
+        bool away; // its lights are out, because it isn't there
 
         public CarView(Look look, Meshes meshes, Material rubber, int index, Transform parent)
         {
@@ -90,8 +91,9 @@ namespace Racing
         {
             foreach (var t in trails) Stop(t);
             foreach (var t in marks) Stop(t);
-            Flames = Brakes = dip = wasLift = wasAlong = hit = wasShield = 0;
+            Flames = Brakes = dip = wasLift = wasAlong = hit = wasShield = gone = 0;
             popped = 1;
+            away = false;
         }
 
         static void Stop(TrailRenderer t)
@@ -139,12 +141,17 @@ namespace Racing
             Brakes = Damp(Brakes, car.throttle < 0.1f && slowing > 7f || speed < 1f ? 1 : 0, 20f, dt);
             wasAlong = car.along;
 
+            // Gone at once, and flickering back into being just before it is solid again.
+            float flicker = car.phase < 0.4f ? 0.6f + 0.4f * Mathf.Sin(car.phase * 70f) : 1;
+            gone = Mathf.MoveTowards(gone, car.phase > 0 ? flicker : 0, dt * (car.phase > 0 ? 9f : 5f));
+            away = gone > 0.3f && Mathf.Repeat(time * 2.5f, 1) < 0.88f;
+
             spin = Mathf.Repeat(spin + car.Forward / CarMesh.WheelRadius * Mathf.Rad2Deg * dt, 360f);
             for (int i = 0; i < 4; i++)
             {
                 bool front = i < 2;
                 wheels[i].localRotation = Quaternion.Euler(0, front ? pose.wheel * Mathf.Rad2Deg : 0, 0) * Quaternion.Euler(spin, 0, 0);
-                marks[i].emitting = !car.airborne && speed > 8f && (front ? car.frontSlide : car.rearSlide) > 0.3f;
+                marks[i].emitting = !car.airborne && car.phase <= 0 && speed > 8f && (front ? car.frontSlide : car.rearSlide) > 0.3f;
             }
 
             Flames = Damp(Flames, car.boosting ? 1 : 0, car.boosting ? 18f : 9f, dt);
@@ -152,16 +159,16 @@ namespace Racing
             Look.Tint(flameLight, hot, Mathf.Clamp01(Flames * 1.3f));
             for (int i = 0; i < 2; i++)
             {
-                bool on = Flames > 0.02f;
+                bool on = Flames > 0.02f && !away;
                 if (flames[i].gameObject.activeSelf != on) flames[i].gameObject.SetActive(on);
-                float flicker = 0.85f + 0.15f * Mathf.Sin(time * 93f + i * 2f), size = car.turbo ? 1.45f : 1.15f;
-                flames[i].localScale = new Vector3(size, size, (car.turbo ? 3.0f : 2.2f) * flicker) * Mathf.Max(Flames, 0.02f);
-                trails[i].emitting = speed > 35f && car.tumble <= 0;
+                float waver = 0.85f + 0.15f * Mathf.Sin(time * 93f + i * 2f), size = car.turbo ? 1.45f : 1.15f;
+                flames[i].localScale = new Vector3(size, size, (car.turbo ? 3.0f : 2.2f) * waver) * Mathf.Max(Flames, 0.02f);
+                trails[i].emitting = speed > 35f && car.tumble <= 0 && car.phase <= 0;
                 trails[i].startWidth = 0.09f + 0.05f * Flames;
                 trails[i].startColor = Color.Lerp(TrailRed, TrailHot, Flames);
                 trails[i].endColor = Color.Lerp(new Color(1f, 0.05f, 0.25f, 0f), new Color(0.2f, 0.4f, 1f, 0f), Flames);
             }
-            bool dead = car.stall > 0 && Mathf.Sin(time * 60f) < 0.3f;
+            bool dead = away || car.stall > 0 && Mathf.Sin(time * 60f) < 0.3f;
             if (tails.activeSelf == dead) tails.SetActive(!dead);
             if (beams.activeSelf == dead) beams.SetActive(!dead);
 
@@ -169,7 +176,7 @@ namespace Racing
             if (car.shield > 0) popped = 0;
             else if (wasShield > 0 || popped < 1) popped = Mathf.Min(1, popped + dt * 4f);
             wasShield = car.shield;
-            bool showing = popped < 1;
+            bool showing = popped < 1 && !away;
             if (bubble.activeSelf != showing) bubble.SetActive(showing);
             if (!showing) return;
             float fresh = Mathf.Clamp01((7f - car.shield) * 5f), left = car.shield > 0 && car.shield < 1.5f ? 0.55f + 0.45f * Mathf.Sin(car.shield * 24f) : 1;
@@ -182,6 +189,8 @@ namespace Racing
         {
             Place(paint, track, car.pose.lane, car.pose.progress, car.pose.x, car.pose.y, f, Brakes);
             paint.SetVector(StateId, new Vector4(Flames, Mathf.Clamp01((car.Speed - 8f) / 30f), car.stall, hit));
+            Vector3 at = Root.position;
+            paint.SetVector(PhaseId, new Vector4(at.x, at.y, at.z, gone));
         }
 
         /// <summary>Tells ApexCar.shader where on the road something is, which is where its light comes from.</summary>
@@ -195,7 +204,7 @@ namespace Racing
         /// <summary>This car's entries in the lists that ApexArt.cginc lights everything else with.</summary>
         public void Light(in CarState car, int i, Vector4[] at, Vector4[] way, Vector4[] glow)
         {
-            Vector3 p = Root.position, d = Root.forward;
+            Vector3 p = away ? Vector3.down * 9999f : Root.position, d = Root.forward; // far from everything, it lights nothing
             bool dead = car.stall > 0 && Mathf.Repeat(car.stall * 17f, 1) < 0.5f;
             at[i] = new Vector4(p.x, p.y, p.z, Flames);
             way[i] = new Vector4(d.x, d.y, d.z, Brakes);

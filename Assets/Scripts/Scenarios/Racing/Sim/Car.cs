@@ -6,8 +6,8 @@ namespace Racing.Sim
     {
         public float steer, throttle, brake;
         public bool drift, boost;
-        /// <summary>Held to use the item. Only the press counts.</summary>
-        public bool use;
+        /// <summary>Held to use the item, or to phase out. Only the press counts.</summary>
+        public bool use, phase;
     }
 
     /// <summary>The part of a car that is interpolated between simulation steps for drawing.</summary>
@@ -108,6 +108,10 @@ namespace Racing.Sim
         public float turbo, shield, stall, tumble;
         /// <summary>How close a rocket is to hitting it: 0 when there is none, 1 when it is about to.</summary>
         public float threat;
+        /// <summary>Seconds left of being phased out, and until it can be done again.</summary>
+        public float phase, recharge;
+        /// <summary>Glitched out of existence: it still drives, but touches nothing on the road and nothing touches it.</summary>
+        public bool Phased => phase > 0;
         public int boxes, uses, hits;
 
         /// <summary>Rate of rotation in radians per second, positive to the right.</summary>

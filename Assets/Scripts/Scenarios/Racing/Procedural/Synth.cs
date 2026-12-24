@@ -633,6 +633,38 @@ namespace Racing.Procedural
             return new Samples(Peak(o, 0.6f));
         }
 
+        /// <summary>A phase glitch: the sound of the car skips like a scratched disc and drops through the floor, or climbs back up.</summary>
+        public static Samples PhaseOut() => Glitch(0.75f, -1);
+        public static Samples PhaseIn() => Glitch(0.5f, 1);
+
+        static Samples Glitch(float seconds, int way)
+        {
+            var o = new float[(int)(Rate * seconds) * 2];
+            for (int c = 0; c < 2; c++)
+            {
+                var noise = new Hiss(137 + way + c);
+                var soft = new Filter(2400, 0.7f);
+                float a = 0, b = 0, held = 0, pitch = 1, gate = 1;
+                for (int i = 0; i < o.Length / 2; i++)
+                {
+                    float k = (float)i / (o.Length / 2), high = way > 0 ? k : 1 - k;
+                    // Every skip lands on another note, and some land on nothing.
+                    if (i % (Rate / 34) == 0)
+                    {
+                        pitch = 1 + (int)noise.Range(0, 4) * 0.5f;
+                        gate = noise.Next() > -0.55f ? 1 : 0.12f;
+                    }
+                    a += (70 + 620 * high * high) * pitch / Rate;
+                    b += (55 + 190 * high) / Rate;
+                    int coarse = 6 + (int)(34 * (1 - high)); // fewer and fewer samples
+                    if (i % coarse == 0) held = Drive((a % 1 < 0.5f ? 0.7f : -0.7f) + 0.8f * Sin(b) + 0.35f * noise.Next());
+                    soft.Run((float)Math.Round(held * 7) / 7 * gate);
+                    o[i * 2 + c] = soft.Low * Clamp01(k * 60) * (way > 0 ? Clamp01((1 - k) * 6) : (1 - k) * (1 - k));
+                }
+            }
+            return new Samples(Peak(o, 0.7f), 2);
+        }
+
         // ---- The race -------------------------------------------------------------------------------------
 
         public static Samples Lap()
