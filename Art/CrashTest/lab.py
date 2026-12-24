@@ -61,7 +61,7 @@ def floor(m):
     letters(m, '07', (0, 0, 0.0042), 0.3, 'Floor', '#26282b', 0.0012, rot=(0, 0, 90), font='DelaGothicOne-Regular')
     # Where the two of them start: player 1 (red) at x = +2.6 here, player 2 (blue) opposite.
     for s, col, word in ((1, '#c8433b', 'A'), (-1, '#3a78c8', 'B')):
-        for a, b, w, d in ((0, 0.52, 1.1, 0.06), (0, -0.52, 1.1, 0.06), (0.52, 0, 0.06, 0.98), (-0.52, 0, 0.06, 0.98)):
+        for a, b, w, d in ((0, 0.52, 1.1, 0.06), (0, -0.52, 1.1, 0.06), (0.52, 0, 0.06, 0.88), (-0.52, 0, 0.06, 0.88)):
             rect(m, s * 2.6 + a, b, w, d, col, 0.0028)
         letters(m, word, (s * 3.42, 0, 0.0012), 0.5, 'Floor', col, 0.0016, rot=(0, 0, 90 * s), font='DelaGothicOne-Regular')
     # Round each dummy, and the rails some of them ride on.
