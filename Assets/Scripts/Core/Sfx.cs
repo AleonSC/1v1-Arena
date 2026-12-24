@@ -15,6 +15,7 @@ public enum Sound : byte
     Growl, Howl, Heart, Snap, Sizzle,
     Shade,
     SaberOn, SaberOff, SaberSwing, SaberHeavy, SaberClash, SaberParry, SaberBurn, ForcePush, SaberGrind, ForcePull, SaberStorm,
+    WarHorn, Hammer, Mallet, Ballista, Catapult, Cannon, StoneHit, Collapse, Creak, Ignite, Swords, Coins,
 }
 
 /// <summary>
@@ -161,6 +162,25 @@ public static class Sfx
         clips[(int)Sound.ForcePush] = Synth("ForcePush", 0.9f, 45, (t, n) => Sine(Sweep(115, 30, t, 0.9f), t) * Mathf.Clamp01(t * 40f) * Env(t, 4.5f) + n.Low(Mathf.Lerp(0.3f, 0.02f, Mathf.Clamp01(t * 2f))) * Mathf.Clamp01(t * 30f) * Env(t, 5) * 0.9f);
         clips[(int)Sound.ForcePull] = Synth("ForcePull", 0.6f, 46, (t, n) => { float swell = Mathf.Pow(Mathf.Clamp01(t / 0.17f), 1.6f) * Env(Mathf.Max(0f, t - 0.17f), 11f); return (Sine(Sweep(34, 120, Mathf.Min(t, 0.2f), 0.2f), t) + n.Low(Mathf.Lerp(0.03f, 0.35f, Mathf.Clamp01(t / 0.17f))) * 0.9f) * swell; });
         clips[(int)Sound.SaberStorm] = Synth("SaberStorm", 1.15f, 47, (t, n) => { float up = Mathf.Clamp01(t / 0.6f), rise = up * up * Mathf.Clamp01((0.62f - t) * 40f), hit = t > 0.6f ? t - 0.6f : 0f; return (Buzz(Sweep(52, 210, Mathf.Min(t, 0.6f), 0.6f), t) * 0.6f + n.Low(0.05f + 0.3f * up) * 0.4f + (Sine(Sweep(420, 1680, Mathf.Min(t, 0.6f), 0.6f), t) + 0.5f * Sine(Sweep(630, 2520, Mathf.Min(t, 0.6f), 0.6f), t)) * 0.12f) * rise + (t > 0.6f ? (Sine(Sweep(120, 34, hit, 0.55f), hit) * Env(hit, 6f) + n.Low(0.4f) * Env(hit, 11f) * 0.8f) : 0f); });
+        // Two calls, the second a fifth up, on a horn that takes a moment to speak.
+        clips[(int)Sound.WarHorn] = Synth("WarHorn", 2.6f, 48, (t, n) =>
+        {
+            float Call(float at, float hz, float last) { float u = t - at; return u < 0f || u > last ? 0f : (Saw(hz, u + 0.0006f * Mathf.Sin(u * 34f)) * 0.3f + Saw(hz * 1.006f, u) * 0.25f + Sine(hz, u) * 0.5f + Sine(hz * 2f, u) * 0.25f) * Mathf.Clamp01(u * 11f) * Mathf.Clamp01((last - u) * 5f); }
+            return (Call(0f, 147f, 0.75f) + Call(0.8f, 220f, 1.8f)) * 0.55f + n.Low(0.2f) * 0.03f * Mathf.Clamp01((2.6f - t) * 2f);
+        });
+        clips[(int)Sound.Hammer] = Synth("Hammer", 0.3f, 49, (t, n) => n.Low(0.7f) * Env(t, 70) * 0.7f + (Sine(1710, t) + 0.6f * Sine(2740, t) + 0.3f * Sine(4390, t)) * Env(t, 26) * 0.22f + Sine(210, t) * Env(t, 40) * 0.4f);
+        clips[(int)Sound.Mallet] = Synth("Mallet", 0.26f, 50, (t, n) => n.Low(0.35f) * Env(t, 55) * 0.8f + (Sine(Sweep(330, 240, t, 0.26f), t) + 0.4f * Sine(615, t)) * Env(t, 30) * 0.6f);
+        clips[(int)Sound.Ballista] = Synth("Ballista", 0.55f, 51, (t, n) => (Sine(92, t) + 0.6f * Sine(187, t) + 0.35f * Sine(379, t)) * Env(t, 10) * 0.65f + n.Low(0.55f) * Env(t, 34) * 0.9f + n.Low(0.4f) * Mathf.Clamp01(t * 20f) * Env(t, 9) * 0.25f);
+        // The arm comes round, and slams into its stop.
+        clips[(int)Sound.Catapult] = Synth("Catapult", 0.9f, 52, (t, n) => n.Low(0.2f) * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 0.16f)) * 0.5f + (t > 0.11f ? (n.Low(0.3f) * Env(t - 0.11f, 28) + Sine(Sweep(120, 58, t - 0.11f, 0.8f), t - 0.11f) * Env(t - 0.11f, 9) + Sine(310, t) * Env(t - 0.11f, 24) * 0.4f) * 0.9f : 0f) + n.Low(0.5f) * Mathf.Pow(Mathf.Abs(Mathf.Sin(t * 42f)), 8f) * Env(t, 4) * 0.25f);
+        clips[(int)Sound.Cannon] = Synth("Cannon", 1.6f, 53, (t, n) => n.Low(Mathf.Lerp(0.7f, 0.025f, Mathf.Clamp01(t * 6f))) * (Env(t, 9) * 1.4f + Env(t, 2.6f) * 0.45f) + Sine(Sweep(130, 28, t, 1.6f), t) * Env(t, 5.5f) * 1.1f);
+        clips[(int)Sound.StoneHit] = Synth("StoneHit", 0.6f, 54, (t, n) => n.Low(0.45f) * Env(t, 30) * 0.9f + Sine(Sweep(150, 48, t, 0.6f), t) * Env(t, 12) * 0.9f + n.Low(0.22f) * Env(t, 6) * (0.35f + 0.65f * Mathf.Abs(Mathf.Sin(t * 83f) * Mathf.Sin(t * 37f))) * 0.7f);
+        clips[(int)Sound.Collapse] = Synth("Collapse", 1.9f, 55, (t, n) => n.Low(0.1f) * Env(t, 2.2f) * (0.4f + 0.6f * Mathf.Abs(Mathf.Sin(t * 51f) * Mathf.Sin(t * 23f))) * 1.5f + n.Low(0.5f) * Env(Mathf.Repeat(t * 1.37f, 0.23f), 30) * Env(t, 2.4f) * 0.6f + Sine(Sweep(80, 34, t, 1.9f), t) * Env(t, 3) * 0.8f);
+        // Wood about to give: little slips that come faster and faster.
+        clips[(int)Sound.Creak] = Synth("Creak", 0.7f, 56, (t, n) => { float slip = Mathf.Pow(Mathf.Abs(Mathf.Sin(t * Mathf.Lerp(46f, 120f, t / 0.7f))), 10f); return (Sine(Sweep(420, 610, t, 0.7f), t) * 0.4f + n.Low(0.35f) * 0.7f) * slip * Mathf.Sin(Mathf.PI * t / 0.7f) * 0.8f; });
+        clips[(int)Sound.Ignite] = Synth("Ignite", 1.1f, 57, (t, n) => n.Low(Mathf.Lerp(0.06f, 0.3f, Mathf.Clamp01(t * 4f))) * Mathf.Clamp01(t * 9f) * Env(t, 3.2f) * 1.3f + n.Low(0.9f) * (Mathf.Sin(t * 173f) * Mathf.Sin(t * 91f) > 0.55f ? 0.5f : 0f) * Env(t, 2.5f));
+        clips[(int)Sound.Swords] = Synth("Swords", 0.5f, 58, (t, n) => n.Low(0.95f) * Env(t, 60) * 0.5f + (Sine(2210, t) + 0.7f * Sine(3370, t) + 0.5f * Sine(5120, t)) * Env(t, 11) * 0.2f + Sine(740, t) * Env(t, 30) * 0.2f);
+        clips[(int)Sound.Coins] = Synth("Coins", 0.4f, 59, (t, n) => { float s = 0f; for (int i = 0; i < 4; i++) { float u = t - i * 0.055f; if (u > 0f) s += (Sine(3100 + i * 430, u) + 0.6f * Sine(4700 + i * 610, u)) * Env(u, 30); } return s * 0.2f; });
         clips[(int)Sound.SaberGrind] = Synth("SaberGrind", 0.26f, 46, (t, n) => (Crackle(t, n) * 0.75f + Buzz(150f + 24f * Mathf.Sin(t * 60f) / 60f, t) * 0.4f) * Mathf.Sin(Mathf.PI * t / 0.26f));
     }
 

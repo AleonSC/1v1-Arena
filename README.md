@@ -27,8 +27,8 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel the joiner's machine draws the fight itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, Air Hockey and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Heist, Apex Rush and Castle Siege the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, Air Hockey, Castle Siege and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey the joiner's machine plays a little ahead of the host, so their own mallet answers at once. Goals count when the host says so.
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
@@ -95,6 +95,23 @@ Vs bot / online, the mouse moves your mallet and Click uses a power-up (W A S D 
 - **Power-ups:** shoot the puck over a coin. It goes to whoever hit the puck last: fireball, ghost puck, shield, giant mallet, freeze or three pucks.
 - **The table** joins in every few seconds: bumpers, portals, a black hole, a windmill, sliding goals or wide goals. The scoreboard warns you first.
 - Keep the puck on your side for seven seconds and the table blows it over to your rival.
+
+**Castle Siege (side on):** build a castle, then bring down the other king. You start with a small keep, some gold and 40 seconds of truce.
+
+| | Build, aim, fire | Cancel | Next tool | Next weapon |
+|---|---|---|---|---|
+| Player 1 | Mouse | Right-click | Q, E | F |
+| Player 2 | Arrows + Enter | Right Shift | `,` `.` | `/` |
+| Gamepad | Left stick + A | B | LB, RB | X |
+
+Vs bot / online: 1 to 0 and Z X C V B pick a tool, W A S D and the wheel move the view, Space switches between your castle and the whole field.
+- **Walls:** drag from the ground or from a wall, in any of eight directions. Everything has weight. Floors need walls or braces under them, or they sag, glow red and break. The preview turns red if it won't hold.
+- **Timber** is cheap and bends, but burns. **Stone** is strong and fireproof, but heavy. Drag stone over timber to replace it.
+- **Weapons** go on a floor, and reload after each shot. Hold one and drag to aim, let go to fire. The dots show the way; the wind pushes boulders and fire pots most.
+  Catapult: lobs over walls. Ballista: straight, goes through timber. Cannon: smashes stone. Fire pots: burn timber and the ground. Archers and boiling oil work by themselves, against troops.
+- **Troops** march on the nearest wall. Swordsmen hack at it, a sapper blows himself up at the foundations, a ram breaks stone.
+- **Also:** mints make gold, masons repair what's near them, and you can repair (half price) or tear down (pays back half) anything.
+- Hit the king, or knock his castle out from under him. For the last 90 seconds gold comes in twice as fast and weapons reload quicker.
 
 **Apex Rush:** three laps, first of you two over the line wins. The other six cars are traffic.
 P1: W A S D drive, Space drift, Left Shift boost, E (or Q) power-up, F phase. P2: Arrows, Enter drift, Right Shift boost, Right Ctrl (or /) power-up, Period (or numpad 1) phase. Gamepad: stick, RT / LT pedals, RB or B drift, A or LB boost, X power-up, Y phase. M: music on/off.
@@ -164,6 +181,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 | Until Sunrise | First person (split screen locally) | Monster: kill the survivor. Survivor: last until sunrise (2 minutes) |
 | Heist | First person (split screen locally) | Thief: steal $4M and get out. Guard: catch them, or hold out until the police come (3 minutes) |
 | Air Hockey | From your end (from the side locally) | First to 7 goals (time-out: more goals, then golden goal) |
+| Castle Siege | 2.5D, side on | Kill the other king (5 minutes; time-out: healthiest king, then the biggest castle) |
 | Apex Rush | Chase camera (split screen locally) | First over the line after 3 laps (time-out: furthest ahead) |
 | Crown Climb | 2D platformer up a tall tower, chased by lava | Hold the crown for about a second, or rival falls in the lava (time-out: highest) |
 | Sumo Ring | Top-down 3D | Knock rival off (time-out: closest to center) |
@@ -177,7 +195,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 2. Build the world in `BuildWorld()`, parenting everything under `transform` (auto-cleaned after the round).
    Make objects with `Make.Prim` and materials with `Make.Lit`. `GameObject.CreatePrimitive` on its own is pink in builds: Unity leaves out its material.
 3. Gate player input on `IsPlaying`. Use `Controls.Horizontal/Vertical/ActionPressed(playerIndex)`, or `Controls.Pointer(playerIndex, ...)`
-   for the mouse (vs bot / online only, so offer keys as well), or `Controls.Drive(playerIndex)` for analog steering and pedals.
+   for the mouse (vs bot / online only, so offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand(who)` for a cursor that also works with keys and a gamepad.
 4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs.
 5. Add the type to `ScenarioTypes` in `GameManager.cs`.
 6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds.
@@ -191,9 +209,10 @@ Online works automatically: the host mirrors every primitive mesh (lit, or unlit
 sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` and build it with `ModelBuilder`. For anything else custom, extend
 `Core/Net/Mirror.cs` to recognise it. Both online players need the same version of the game.
 
-Five games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs` and `Heist.cs`
+Six games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs` and `CastleSiege.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs` sends the state of the fight, and the joiner plays on from it until the next one.
 `AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`. See `Hockey/Sim/Online.cs`.
+In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`).
 
 Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 
@@ -236,6 +255,8 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Scenarios/UntilSunrise.cs` — the night hunt, with `Graveyard.cs` (map, sunrise, bot navigation), `NightActors.cs` (survivor, monster), `NightTrap.cs`, `NightModels.cs` (every sculpted model; sent online as a number) and `NightScenery.cs` (everything you see of the graveyard; grown from a seed, so only the seed is sent)
 - `Scenarios/Heist/` — Heist. `Sim/` is the game itself (no scene objects, 60 steps a second): `Museum.cs` (floor plan, walls, finding the way), `HeistSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
   `HeistState.cs` is one moment of it, from the simulation or the network; `HeistView.cs`, `HeistPeople.cs`, `HeistHud.cs`, `HeistSounds.cs` and `HeistAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Scenarios/Siege/` — Castle Siege. `Sim/` is the game itself (no scene objects, 60 steps a second): `Truss.cs` (what holds and what breaks), `Castle.cs`, `Battle*.cs` (rules, shots, troops), `Plot.cs` (what may be built, and whether it will hold), `Field.cs` (the four battlefields), `Rules.cs` (every number to tune), `Commander.cs` (bot).
+  `SiegeState.cs` is one moment of it, from the simulation or the network; `SiegeView.cs`, `SiegeEngines.cs`, `SiegeFx.cs`, `SiegeGhosts.cs` and `SiegeHud.cs` draw it, and `SiegeHand.cs` turns a cursor into orders. The models are in `Core/Art/SiegeArt*.cs`. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Heist/` + `Resources/Heist/` — Heist's models, textures and baked light, made in Blender by script. [How to change them](Art/Heist/README.md)
 - `Scenarios/Hockey/` — Air Hockey. `Sim/` is the game itself (no scene objects, 120 steps a second): `Rink.cs` (puck, mallets, power-ups, twists), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (host, and the joiner that runs ahead), `Tape.cs` (the game as numbers).
   `AirHockey.cs` ties it to the match; `HockeyView.cs`, `HockeyFx.cs`, `HockeyBoard.cs`, `HockeyHud.cs`, `HockeySounds.cs` and `HockeyAudio.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
@@ -263,3 +284,11 @@ All in `Scenarios/Racing/Sim/`:
 - `Items.cs` — how long each one lasts (top of `Items`), where the boxes are (`Layout`), the odds (`Draw`), what a hit costs (`Blast`, `Pulse`)
 - `Wormholes.cs` — how long the tunnel takes (`InsideTime`), how far ahead of the car in front it comes out (`Ahead`), and how fast (`LeaveSpeed`)
 - `Track.cs` — the side lanes: where each leaves and rejoins, how far it swings out, how high it climbs, its jump
+
+## Tune the siege
+All in `Scenarios/Siege/Sim/Rules.cs`:
+- `Truce`, `Length`, `Rush` — how long you build in peace, how long it lasts, and when it speeds up
+- `StartGold`, `Income`, `MintIncome` — more = bigger castles
+- `Timber`, `Stone` — price, weight, health, and how much pulling, pushing and bending each one takes before it breaks
+- `specs`, `shots`, `troops` — price, health, reload time and damage of everything else
+- `KingHealth`, `KingFall` — how much he takes, and what a fall costs him

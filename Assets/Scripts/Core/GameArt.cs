@@ -44,10 +44,11 @@ public static class GameArt
         { typeof(UntilSunrise), new Entry { Tagline = "Hide from the monster", Scene = new Exhibit(Scenes.Night), Draw = Night, Start = 1.2f } },
         { typeof(Heist), new Entry { Tagline = "Rob the museum, or guard it", Scene = new Exhibit(Scenes.Museum), Draw = Robbery, Start = 0.6f } },
         { typeof(AirHockey), new Entry { Tagline = "The table fights back", Scene = new Exhibit(Scenes.Hockey), Draw = Pucks, Start = 0.32f } },
+        { typeof(CastleSiege), new Entry { Tagline = "Build a fort, wreck theirs", Scene = new Exhibit(Scenes.Siege), Draw = Besiegers, Start = 0.55f } },
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
-    static readonly Exhibit dice = new Exhibit(Scenes.Dice);
+    static readonly Exhibit dice = new Exhibit(Scenes.Dice), siegeTools = new Exhibit(Scenes.SiegeTools);
     static bool opened;
 
     static Entry Find(Type game) => All.TryGetValue(game, out var e) ? e : Plain;
@@ -57,7 +58,7 @@ public static class GameArt
     /// <summary>Call every frame that the menu is up: has the pictures made, and takes in what is ready.</summary>
     public static void Prepare()
     {
-        if (!opened) Gallery.Open(new[] { dice }.Concat(All.Values.Select(e => e.Scene)));
+        if (!opened) Gallery.Open(new[] { dice }.Concat(All.Values.Select(e => e.Scene)).Concat(new[] { siegeTools }));
         opened = true;
         Gallery.Collect();
     }
@@ -502,6 +503,44 @@ public static class GameArt
         c.Layer(1, left);
         c.Spark(c.Mark(0, Spot(0f)) + new Vector2(-14f, 0f), 34f * red, new Color(1f, 0.9f, 0.7f, red));
         c.Spark(c.Mark(0, Spot(1f)) + new Vector2(14f, 0f), 34f * blue, new Color(0.8f, 0.95f, 1f, blue));
+    }
+
+    static void Besiegers(Canvas c, float t)
+    {
+        c.Layer(0, new Shift(-2f * Sin(t * 0.5f), 0f, 1.03f));
+        // One boulder after another: over to the castle, a thump, and dust.
+        float u = Mathf.Repeat(t / 2.6f, 1f), fly = Mathf.Clamp01((u - 0.08f) / 0.5f), jolt = u < 0.16f ? Mathf.Sin(u / 0.16f * Mathf.PI) : 0f;
+        Vector2 from = new Vector2(-78f, -18f), to = new Vector2(52f, -6f), at = c.Mark(0, new Shift(0f, 0f));
+        Vector2 now = Vector2.Lerp(from, to, fly) + Vector2.down * (4f * 78f * fly * (1f - fly));
+        float hit = Mathf.Clamp01((u - 0.58f) / 0.34f);
+        if (fly > 0f && fly < 1f)
+        {
+            for (int i = 1; i < 7; i++)
+            {
+                float k = Mathf.Max(0f, fly - i * 0.035f);
+                var p = Vector2.Lerp(from, to, k) + Vector2.down * (4f * 78f * k * (1f - k));
+                c.Dot(p.x, p.y, 11f - 1.4f * i, new Color(1f, 0.95f, 0.85f, 0.16f));
+            }
+            c.Layer(2, new Shift(now.x - at.x, now.y - at.y, Mathf.Lerp(1.15f, 0.8f, fly)));
+        }
+        if (hit > 0f && hit < 1f)
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i * 0.785f + 0.3f, r = 12f + 46f * hit;
+                c.Glow(to + new Vector2(Mathf.Cos(a) * r, Mathf.Sin(a) * r * 0.7f - 8f * hit), 34f, new Color(0.95f, 0.87f, 0.75f, 0.6f * (1f - hit)));
+            }
+        if (hit > 0f && hit < 0.3f) c.Spark(to, 60f * (1f - hit / 0.3f), new Color(1f, 0.9f, 0.6f));
+        c.Layer(1, new Shift(-5f * jolt, 2f * jolt, 1f));
+    }
+
+    /// <summary>One of the tools of Castle Siege, as large as fits in `r`.</summary>
+    public static void SiegeIcon(int tool, Rect r, float alpha)
+    {
+        if (siegeTools.Layers == null || tool + 1 >= siegeTools.Layers.Length) return;
+        var print = siegeTools.Layers[tool + 1];
+        float k = Mathf.Min(r.width / print.Area.width, r.height / print.Area.height);
+        var size = new Vector2(print.Area.width, print.Area.height) * k;
+        UI.Image(new Rect(r.center.x - size.x / 2f, r.center.y - size.y / 2f, size.x, size.y), print.Texture, alpha);
     }
 
     /// <summary>For games without a picture of their own.</summary>

@@ -1,0 +1,13 @@
+{
+    "name": "Siege.Tests",
+    "rootNamespace": "Siege.Tests",
+    "references": ["Siege.Sim"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "SIEGE_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.test-framework", "expression": "1.0.0", "define": "SIEGE_TESTS" }
+    ]
+}
