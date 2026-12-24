@@ -4,350 +4,192 @@ using UnityEngine;
 /// <summary>
 /// The arena of Until Sunrise: a walled graveyard in the woods with a ruined chapel in the middle, crypts,
 /// hedges and rows of headstones. Every wall is part of a loop, so there is always a way round.
+/// This is the solid part, plus the lights and the sky; NightScenery draws it all from the tables below.
 /// Also knows which ground is open, for the bots and for scattering traps, and turns night into day.
 /// </summary>
 public class Graveyard : MonoBehaviour
 {
     public const float Half = 19f;
 
-    static readonly Color Rock = new Color(0.36f, 0.37f, 0.4f), Hedge = new Color(0.13f, 0.2f, 0.12f), Bark = new Color(0.17f, 0.14f, 0.12f);
-    static readonly Color Iron = new Color(0.12f, 0.12f, 0.14f), Wood = new Color(0.3f, 0.2f, 0.13f), Flame = new Color(1f, 0.68f, 0.32f);
-
+    static readonly Color Flame = new Color(1f, 0.68f, 0.32f), Sickly = new Color(0.55f, 1f, 0.72f);
     static readonly Color NightFog = new Color(0.055f, 0.07f, 0.11f), DawnFog = new Color(0.93f, 0.6f, 0.42f);
     public static Color NightSky => NightFog;
 
-    readonly List<GameObject> stars = new List<GameObject>();
-    readonly List<Transform> mist = new List<Transform>();
+    // ---------------------------------------------------------------- the lie of the land
+
+    /// <summary>A block standing on the ground that nobody can walk or see through: centre, size and height.</summary>
+    public readonly struct Block
+    {
+        public readonly float X, Z, W, D, H;
+        public Block(float x, float z, float w, float d, float h) { X = x; Z = z; W = w; D = d; H = h; }
+        public bool AlongX => W > D;
+        /// <summary>Metres from a point on the ground to its nearest side. 0 inside.</summary>
+        public float Gap(float x, float z)
+        {
+            float dx = Mathf.Max(0f, Mathf.Abs(x - X) - W / 2f), dz = Mathf.Max(0f, Mathf.Abs(z - Z) - D / 2f);
+            return Mathf.Sqrt(dx * dx + dz * dz);
+        }
+    }
+
+    static Block Span(float x0, float x1, float z0, float z1, float h) => new Block((x0 + x1) / 2f, (z0 + z1) / 2f, x1 - x0, z1 - z0, h);
+
+    /// <summary>13 x 10 metres, roofless, with an opening on every side.</summary>
+    public static readonly Block[] Chapel =
+    {
+        Span(-6.5f, -1.5f, -5f, -4.4f, 3.4f), Span(1.5f, 6.5f, -5f, -4.4f, 3.8f), Span(-6.5f, 1f, 4.4f, 5f, 4.2f), Span(4f, 6.5f, 4.4f, 5f, 3f),
+        Span(-6.5f, -5.9f, -4.4f, -1.2f, 3.6f), Span(-6.5f, -5.9f, 1.8f, 4.4f, 3.4f), Span(5.9f, 6.5f, -4.4f, -0.6f, 3.2f), Span(5.9f, 6.5f, 2.2f, 4.4f, 3f),
+    };
+    public static readonly Block[] Pews =
+    {
+        new Block(-2.7f, -2.7f, 2.2f, 0.5f, 0.5f), new Block(2.7f, -2.7f, 2.2f, 0.5f, 0.5f), new Block(-2.7f, -0.8f, 2.2f, 0.5f, 0.5f),
+        new Block(2.7f, -0.8f, 2.2f, 0.5f, 0.5f), new Block(-2.7f, 1.1f, 2.2f, 0.5f, 0.5f), new Block(2.7f, 1.1f, 2.2f, 0.5f, 0.5f),
+    };
+    public static readonly Block Altar = new Block(-1.6f, 3.4f, 2.4f, 0.9f, 1f);
+    /// <summary>The first one's door faces away from the fence at +Z, the second's from the one at -Z.</summary>
+    public static readonly Block[] Crypts = { new Block(12.4f, 12.2f, 4.6f, 4.2f, 3f), new Block(-12.4f, -12.2f, 4.2f, 4.6f, 3f) };
+    public static readonly Block[] Hedges =
+    {
+        new Block(-12.6f, 13.6f, 6.4f, 1f, 2.2f), new Block(-15.4f, 8f, 1f, 5.4f, 2.2f), new Block(-10.4f, 8.2f, 4.2f, 1f, 2.2f), new Block(-5f, 11.4f, 1f, 5.6f, 2.2f),
+        new Block(15.2f, 5.2f, 3.6f, 1f, 2.2f), new Block(10.6f, 3.4f, 1f, 6f, 2.2f), new Block(7f, 10.4f, 1f, 5f, 2.2f),
+    };
+    public static readonly Block[] Ruins =
+    {
+        new Block(-10.6f, -3.6f, 0.8f, 6.4f, 2.4f), new Block(-15.4f, -4.4f, 3f, 0.8f, 2.3f), new Block(-5.2f, -10.6f, 6.4f, 0.8f, 2.3f), new Block(4.2f, -11.6f, 0.8f, 5.6f, 2.4f),
+        new Block(11.8f, -4.6f, 6f, 0.8f, 2.3f), new Block(-13.4f, 2.8f, 4.4f, 0.8f, 2.3f), new Block(-1.4f, 15.2f, 3.6f, 0.8f, 2.3f),
+    };
+    public static readonly Block[] Paths = { new Block(0, -12f, 2.6f, 14f, 0), new Block(2.5f, 12f, 2.4f, 14f, 0), new Block(-12.5f, 0.4f, 13f, 2.2f, 0) };
+    public static readonly Vector2[] Trees = { new Vector2(9.6f, 16.4f), new Vector2(-9f, 4.6f), new Vector2(16.8f, 0.6f), new Vector2(1f, -16.6f), new Vector2(-7.4f, -15.8f), new Vector2(-17f, 0.2f), new Vector2(8.4f, -1.4f) };
+    /// <summary>Few and far between: landmarks to steer by, with plenty of dark in the gaps.</summary>
+    public static readonly Vector2[] Lanterns = { new Vector2(2.6f, -7f), new Vector2(-8.6f, 11.2f), new Vector2(14f, 8.8f), new Vector2(-13.6f, -9.2f), new Vector2(16.6f, -6.4f) };
+
+    public struct Grave { public Vector3 At; public Quaternion Lean; }
+
+    /// <summary>
+    /// Two plots of headstones and a few strays: just high enough to hide behind when sneaking. Each leans its own way;
+    /// the same seed gives the same ones.
+    /// </summary>
+    public static List<Grave> Graves(int seed)
+    {
+        var random = new System.Random(seed);
+        float Range(float a) => a * ((float)random.NextDouble() * 2f - 1f);
+        var graves = new List<Grave>();
+        void Dig(float x, float z) => graves.Add(new Grave { At = new Vector3(x + Range(0.15f), 0, z), Lean = Quaternion.Euler(Range(7f), Range(8f), Range(5f)) });
+        for (int row = 0; row < 3; row++)
+            for (int i = 0; i < 4; i++) Dig(7.8f + i * 2.8f, -8f - row * 3.6f);
+        for (int i = 0; i < 4; i++) Dig(-16f + i * 2.7f, -7.4f);
+        Dig(0.6f, 10f);
+        Dig(-8.6f, 16.6f);
+        Dig(17f, 8.8f);
+        return graves;
+    }
+
+    // ---------------------------------------------------------------- building
+
     Light moonlight, sunlight;
-    Transform moon, sun;
+    Material sky, mist;
 
     public void Build()
     {
-        moonlight = Make.Sun(transform, new Color(0.6f, 0.7f, 1f), 0.5f, new Vector3(42f, 70f, 0f));
+        moonlight = Make.Sun(transform, new Color(0.6f, 0.7f, 1f), 0.75f, new Vector3(30f, 70f, 0f));
         sunlight = Make.Sun(transform, new Color(1f, 0.7f, 0.42f), 0f, new Vector3(14f, -90f, 0f)); // from the east (+X)
-        BuildSky();
+        sky = Looks.Effect(Looks.Kind.Sky, transform, Vector3.zero, Vector3.one * 900f, Color.black, "Sky").GetComponent<Renderer>().material;
+        mist = Looks.Effect(Looks.Kind.Mist, transform, new Vector3(0, 1.05f, 0), new Vector3(52f, 2.2f, 52f), Color.white, "Mist").GetComponent<Renderer>().material;
 
         var yard = new GameObject("Yard").transform; // turned a random way each round
         yard.SetParent(transform, false);
         yard.localRotation = Quaternion.Euler(0, Random.Range(0, 4) * 90f, 0);
-        BuildGround(yard);
-        BuildFence(yard);
-        BuildChapel(yard);
-        BuildCrypts(yard);
-        BuildWalls(yard);
-        BuildGraves(yard);
-        BuildTrees(yard);
-        BuildLanterns(yard);
+        int seed = Random.Range(1, 1000000);
+        BuildSolids(yard, seed);
+        BuildLights(yard);
+        yard.gameObject.AddComponent<NightScenery>().Grow(seed);
 
         SetDawn(0f);
         BuildMap();
     }
 
-    // ---------------------------------------------------------------- building blocks
-
-    static GameObject Box(Transform parent, float x, float y, float z, float w, float h, float d, Color c, string name, bool solid = true, float gloss = 0.1f) =>
-        Make.Look(Make.Prim(PrimitiveType.Cube, parent, new Vector3(x, y, z), new Vector3(w, h, d), c, name, solid), gloss);
-
-    /// <summary>A solid block standing on the ground.</summary>
-    static GameObject Block(Transform parent, float x, float z, float w, float d, float h, Color c, string name) =>
-        Box(parent, x, h / 2f, z, w, h, d, c, name);
-
-    // ---------------------------------------------------------------- sky
-
-    void BuildSky()
+    /// <summary>Everything that can be bumped into, unseen.</summary>
+    static void BuildSolids(Transform yard, int seed)
     {
-        var sky = new GameObject("Stars").transform;
-        sky.SetParent(transform, false);
-        Make.Stars(sky, 60, 160f);
-        foreach (Transform s in sky) stars.Add(s.gameObject);
-
-        moon = new GameObject("MoonRoot").transform;
-        moon.SetParent(transform, false);
-        Make.Moon(moon, new Vector3(-95f, 62f, 30f), 15f, new Color(0.84f, 0.89f, 1f));
-
-        // Waits below the horizon.
-        sun = new GameObject("SunRoot").transform;
-        sun.SetParent(transform, false);
-        var gold = new Color(1f, 0.72f, 0.36f);
-        Make.Glow(PrimitiveType.Sphere, sun, new Vector3(148f, 0, 0), Vector3.one * 120f, UI.Alpha(gold, 0.12f), "SunHalo");
-        Make.Glow(PrimitiveType.Sphere, sun, new Vector3(146f, 0, 0), Vector3.one * 62f, UI.Alpha(gold, 0.2f), "SunHalo");
-        Make.Glow(PrimitiveType.Sphere, sun, new Vector3(140f, 0, 0), Vector3.one * 26f, new Color(1f, 0.93f, 0.72f), "Sun");
-
-        // Black pines all around, behind the fence. They stay dark when the sky lights up behind them.
-        for (int i = 0; i < 34; i++)
+        Transform Solid(Vector3 at, Vector3 size, string name)
         {
-            float a = (i + Random.Range(-0.35f, 0.35f)) * Mathf.PI * 2f / 34f, d = Random.Range(31f, 46f), h = Random.Range(9f, 17f);
-            var at = new Vector3(Mathf.Cos(a) * d, 0, Mathf.Sin(a) * d);
-            var dark = Make.Shade(new Color(0.024f, 0.032f, 0.045f), Random.Range(0.7f, 1.3f));
-            for (int k = 0; k < 6; k++) // overlapping diamonds: only their pointed tops show
-            {
-                float size = h * (0.31f - k * 0.048f);
-                var tier = Make.Glow(PrimitiveType.Cube, transform, at + Vector3.up * h * (0.16f + k * 0.135f), new Vector3(size, size, 0.3f), dark, "Pine");
-                tier.transform.localRotation = Quaternion.LookRotation(at) * Quaternion.Euler(0, 0, 45f);
-            }
-            Make.Glow(PrimitiveType.Cube, transform, at + Vector3.up * h * 0.1f, new Vector3(0.7f, h * 0.4f, 0.3f), dark, "Pine").transform.localRotation = Quaternion.LookRotation(at);
+            var go = new GameObject(name);
+            go.transform.SetParent(yard, false);
+            go.transform.localPosition = at;
+            go.AddComponent<BoxCollider>().size = size;
+            return go.transform;
+        }
+        void Stand(Block b, string name) => Solid(new Vector3(b.X, b.H / 2f, b.Z), new Vector3(b.W, b.H, b.D), name);
+        void Post(Vector2 at, float radius, float height, string name)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(yard, false);
+            go.transform.localPosition = new Vector3(at.x, height / 2f, at.y);
+            var c = go.AddComponent<CapsuleCollider>();
+            c.radius = radius;
+            c.height = height;
         }
 
-        for (int i = 0; i < 7; i++) // low sheets of mist
+        Solid(new Vector3(0, -0.5f, 0), new Vector3(100f, 1f, 100f), "Ground");
+        for (int side = 0; side < 4; side++) // taller than anyone can leap
         {
-            var sheet = Make.Glow(PrimitiveType.Cylinder, transform, new Vector3(Random.Range(-16f, 16f), Random.Range(0.25f, 0.7f), Random.Range(-16f, 16f)),
-                                  new Vector3(Random.Range(8f, 14f), 0.01f, Random.Range(8f, 14f)), new Color(0.6f, 0.7f, 0.9f, 0.035f), "Mist");
-            mist.Add(sheet.transform);
+            var turn = Quaternion.Euler(0, side * 90f, 0);
+            Solid(turn * new Vector3(0, 4f, Half + 0.5f), new Vector3(Half * 2f + 2f, 8f, 1f), "Edge").localRotation = turn;
         }
+        foreach (var b in Chapel) Stand(b, "ChapelWall");
+        foreach (var b in Pews) Stand(b, "Pew");
+        foreach (var b in Crypts) Stand(b, "Crypt");
+        foreach (var b in Hedges) Stand(b, "Hedge");
+        foreach (var b in Ruins) Stand(b, "Ruin");
+        Stand(Altar, "Altar");
+        foreach (var g in Graves(seed)) Solid(g.At + g.Lean * new Vector3(0, 0.6f, 0), new Vector3(1f, 1.2f, 0.26f), "Headstone").localRotation = g.Lean;
+        foreach (var t in Trees) Post(t, 0.25f, 5.4f, "Trunk");
+        foreach (var l in Lanterns) Post(l, 0.06f, 2.4f, "Pole");
     }
 
-    /// <summary>0 = dead of night, 1 = the sun is up.</summary>
-    public void SetDawn(float t)
+    static void BuildLights(Transform yard)
     {
-        float late = t * t; // the light comes slowly, then all at once
-        Make.Atmosphere(Color.Lerp(new Color(0.21f, 0.25f, 0.38f), new Color(0.78f, 0.66f, 0.68f), late),
-                        Color.Lerp(new Color(0.13f, 0.15f, 0.21f), new Color(0.8f, 0.54f, 0.42f), late),
-                        Color.Lerp(new Color(0.05f, 0.05f, 0.06f), new Color(0.32f, 0.25f, 0.21f), late),
-                        Color.Lerp(NightFog, DawnFog, late), Mathf.Lerp(0.045f, 0.014f, t));
-        moonlight.intensity = 0.5f * (1f - t);
-        moonlight.enabled = t < 1f;
-        sunlight.intensity = 1.25f * late;
-        sunlight.enabled = t > 0f;
-        sunlight.transform.localRotation = Quaternion.Euler(Mathf.Lerp(4f, 16f, t), -90f, 0);
-        moon.localPosition = Vector3.down * 90f * t;
-        sun.localPosition = Vector3.up * Mathf.Lerp(-75f, 17f, t);
-        for (int i = 0; i < stars.Count; i++)
+        Make.Lamp(yard, new Vector3(Altar.X, 1.9f, Altar.Z - 0.9f), Flame, 9f, 0.95f).gameObject.AddComponent<Gutter>();
+        for (int i = 0; i < Lanterns.Length; i++)
         {
-            bool on = t * stars.Count * 1.4f <= i;
-            if (stars[i].activeSelf != on) stars[i].SetActive(on);
-        }
-    }
-
-    public static Color Horizon(float t) => Color.Lerp(NightFog, DawnFog, t * t);
-
-    void Update()
-    {
-        for (int i = 0; i < mist.Count; i++)
-        {
-            var p = mist[i].localPosition;
-            p.x += (0.25f + i * 0.05f) * Time.deltaTime;
-            if (p.x > 22f) p.x = -22f;
-            mist[i].localPosition = p;
-        }
-    }
-
-    // ---------------------------------------------------------------- scenery
-
-    static void BuildGround(Transform yard)
-    {
-        Box(yard, 0, -0.5f, 0, 100f, 1f, 100f, new Color(0.15f, 0.18f, 0.13f), "Ground", true, 0.05f);
-        for (int i = 0; i < 26; i++) // patches of dead grass and mud
-        {
-            float s = Random.Range(2f, 5f);
-            Make.NoShadow(Box(yard, Random.Range(-17f, 17f), 0.003f, Random.Range(-17f, 17f), s, 0.01f, s * Random.Range(0.6f, 1.4f),
-                Make.Vary(i % 3 == 0 ? new Color(0.16f, 0.13f, 0.1f) : new Color(0.17f, 0.22f, 0.13f), 0.2f), "Patch", false)).transform.localRotation = Quaternion.Euler(0, Random.Range(0f, 90f), 0);
-        }
-        var gravel = new Color(0.27f, 0.27f, 0.28f);
-        Make.NoShadow(Box(yard, 0, 0.008f, -12f, 2.6f, 0.012f, 14f, gravel, "Path", false));
-        Make.NoShadow(Box(yard, 2.5f, 0.008f, 12f, 2.4f, 0.012f, 14f, gravel, "Path", false));
-        Make.NoShadow(Box(yard, -12.5f, 0.009f, 0.4f, 13f, 0.012f, 2.2f, gravel, "Path", false));
-    }
-
-    static void BuildFence(Transform yard)
-    {
-        for (int side = 0; side < 4; side++)
-        {
-            var edge = new GameObject("Fence").transform;
-            edge.SetParent(yard, false);
-            edge.localRotation = Quaternion.Euler(0, side * 90f, 0);
-            Box(edge, 0, 0.4f, Half + 0.25f, Half * 2f + 1f, 0.8f, 0.5f, Rock, "Plinth", false);
-            for (int r = 0; r < 2; r++) Box(edge, 0, 1.25f + r * 1.35f, Half + 0.25f, Half * 2f, 0.07f, 0.07f, Iron, "Rail", false, 0.5f);
-            for (float x = -Half + 1.6f; x < Half; x += 1.6f) Box(edge, x, 1.85f, Half + 0.25f, 0.07f, 2.2f, 0.07f, Iron, "Bar", false, 0.5f);
-            for (int k = 0; k < 4; k++)
-            {
-                float x = -Half - 0.25f + k * (Half * 2f + 0.5f) / 4f;
-                Box(edge, x, 1.6f, Half + 0.25f, 0.9f, 3.2f, 0.9f, Make.Shade(Rock, 0.85f), "Post", false);
-                Box(edge, x, 3.3f, Half + 0.25f, 1.15f, 0.22f, 1.15f, Rock, "Cap", false);
-            }
-            var wall = new GameObject("Edge"); // taller than anyone can leap
-            wall.transform.SetParent(edge, false);
-            wall.transform.localPosition = new Vector3(0, 4f, Half + 0.5f);
-            wall.AddComponent<BoxCollider>().size = new Vector3(Half * 2f + 2f, 8f, 1f);
-        }
-    }
-
-    /// <summary>13 x 10 metres, roofless, with an opening on every side.</summary>
-    static void BuildChapel(Transform yard)
-    {
-        var stone = Make.Shade(Rock, 1.15f);
-        void Wall(float x0, float x1, float z0, float z1, float h)
-        {
-            Block(yard, (x0 + x1) / 2f, (z0 + z1) / 2f, x1 - x0, z1 - z0, h, stone, "ChapelWall");
-            bool alongX = x1 - x0 > z1 - z0; // crumbled top
-            for (int i = 0; i < 2; i++)
-            {
-                float along = Random.Range(-0.35f, 0.35f), size = Random.Range(0.5f, 1.3f);
-                Box(yard, (x0 + x1) / 2f + (alongX ? along * (x1 - x0) : 0f), h + 0.2f, (z0 + z1) / 2f + (alongX ? 0f : along * (z1 - z0)), alongX ? size : 0.56f, 0.4f, alongX ? 0.56f : size, Make.Vary(stone, 0.1f), "Rubble", false);
-            }
-        }
-        Wall(-6.5f, -1.5f, -5f, -4.4f, 3.4f);
-        Wall(1.5f, 6.5f, -5f, -4.4f, 3.8f);
-        Wall(-6.5f, 1f, 4.4f, 5f, 4.2f);
-        Wall(4f, 6.5f, 4.4f, 5f, 3f);
-        Wall(-6.5f, -5.9f, -4.4f, -1.2f, 3.6f);
-        Wall(-6.5f, -5.9f, 1.8f, 4.4f, 3.4f);
-        Wall(5.9f, 6.5f, -4.4f, -0.6f, 3.2f);
-        Wall(5.9f, 6.5f, 2.2f, 4.4f, 3f);
-
-        // An arch over the front door, and a cross still standing on it.
-        Box(yard, 0, 3.55f, -4.7f, 3.4f, 0.5f, 0.6f, stone, "Lintel", false);
-        Box(yard, 0, 4.7f, -4.7f, 0.18f, 1.8f, 0.18f, Iron, "Cross", false, 0.5f);
-        Box(yard, 0, 4.95f, -4.7f, 0.9f, 0.18f, 0.18f, Iron, "Cross", false, 0.5f);
-        for (int i = 0; i < 3; i++) // what's left of the roof
-            Box(yard, Random.Range(-1f, 1f), 3.5f + i * 0.15f, -2.6f + i * 2.6f, 13f, 0.22f, 0.22f, Wood, "Beam", false).transform.localRotation = Quaternion.Euler(0, Random.Range(-6f, 6f), Random.Range(-3f, 3f));
-
-        for (int i = 0; i < 3; i++)
-            for (int s = -1; s <= 1; s += 2)
-            {
-                float z = -2.7f + i * 1.9f;
-                Block(yard, s * 2.7f, z, 2.2f, 0.5f, 0.5f, Wood, "Pew");
-                Box(yard, s * 2.7f, 0.65f, z - 0.25f, 2.2f, 0.7f, 0.1f, Wood, "PewBack", false);
-            }
-        Block(yard, -1.6f, 3.4f, 2.4f, 0.9f, 1f, stone, "Altar");
-        for (int i = 0; i < 5; i++)
-        {
-            float x = -2.6f + i * 0.5f, h = 0.12f + 0.1f * (i % 3);
-            Make.NoShadow(Make.Prim(PrimitiveType.Cylinder, yard, new Vector3(x, 1f + h, 3.4f), new Vector3(0.09f, h, 0.09f), new Color(0.85f, 0.8f, 0.68f), "Candle", false));
-            Make.Glow(PrimitiveType.Sphere, yard, new Vector3(x, 1.09f + h * 2f, 3.4f), new Vector3(0.07f, 0.14f, 0.07f), Flame, "Flame");
-        }
-        Make.Lamp(yard, new Vector3(-1.6f, 2f, 3f), Flame, 9f, 1.5f).gameObject.AddComponent<Gutter>();
-    }
-
-    static void BuildCrypts(Transform yard)
-    {
-        Crypt(yard, 12.4f, 12.2f, 4.6f, 4.2f, 180f);
-        Crypt(yard, -12.4f, -12.2f, 4.2f, 4.6f, 0f);
-    }
-
-    static void Crypt(Transform yard, float x, float z, float w, float d, float face)
-    {
-        Block(yard, x, z, w, d, 3f, Rock, "Crypt");
-        Box(yard, x, 0.15f, z, w + 0.5f, 0.3f, d + 0.5f, Make.Shade(Rock, 0.8f), "Step", false);
-        Box(yard, x, 3.12f, z, w + 0.6f, 0.26f, d + 0.6f, Make.Shade(Rock, 1.15f), "Cornice", false);
-        Box(yard, x, 3.5f, z, w * 0.72f, 0.6f, d * 0.72f, Rock, "Roof", false);
-        var front = new GameObject("Front").transform;
-        front.SetParent(yard, false);
-        front.localPosition = new Vector3(x, 0, z);
-        front.localRotation = Quaternion.Euler(0, face, 0);
-        Box(front, 0, 1.25f, d / 2f, 1.5f, 2.3f, 0.12f, new Color(0.05f, 0.05f, 0.06f), "Doorway", false);
-        for (int i = -2; i <= 2; i++) Box(front, i * 0.3f, 1.25f, d / 2f + 0.1f, 0.05f, 2.3f, 0.05f, Iron, "Grille", false, 0.5f);
-        for (int s = -1; s <= 1; s += 2)
-            Make.Look(Make.Prim(PrimitiveType.Cylinder, front, new Vector3(s * 1.15f, 1.5f, d / 2f + 0.12f), new Vector3(0.34f, 1.5f, 0.34f), Make.Shade(Rock, 1.2f), "Column", false), 0.1f);
-        Box(front, 0, 2.65f, d / 2f + 0.06f, 1.4f, 0.3f, 0.1f, Make.Shade(Rock, 0.6f), "Name", false);
-    }
-
-    /// <summary>Hedges and broken walls that cut up the open ground.</summary>
-    static void BuildWalls(Transform yard)
-    {
-        void Shrub(float x, float z, float w, float d)
-        {
-            Block(yard, x, z, w, d, 2.2f, Make.Vary(Hedge, 0.12f), "Hedge");
-            float along = Mathf.Max(w, d);
-            for (float t = -along / 2f + 0.6f; t < along / 2f; t += 1.5f)
-                Box(yard, x + (w > d ? t : 0f), 2.05f + Random.Range(-0.1f, 0.15f), z + (w > d ? 0f : t), 1.25f, 0.7f, 1.25f, Make.Vary(Hedge, 0.2f), "Leaves", false, 0f).transform.localRotation = Quaternion.Euler(Random.Range(-12f, 12f), Random.Range(0f, 90f), Random.Range(-12f, 12f));
-        }
-        void Ruin(float x, float z, float w, float d, float h)
-        {
-            Block(yard, x, z, w, d, h, Make.Vary(Rock, 0.08f), "Ruin");
-            bool alongX = w > d;
-            Box(yard, x + (alongX ? w * 0.28f : 0f), h + 0.2f, z + (alongX ? 0f : d * 0.28f), alongX ? w * 0.42f : w, 0.42f, alongX ? d : d * 0.42f, Rock, "Rubble", false);
-        }
-        Shrub(-12.6f, 13.6f, 6.4f, 1f);
-        Shrub(-15.4f, 8f, 1f, 5.4f);
-        Shrub(-10.4f, 8.2f, 4.2f, 1f);
-        Shrub(-5f, 11.4f, 1f, 5.6f);
-        Shrub(15.2f, 5.2f, 3.6f, 1f);
-        Shrub(10.6f, 3.4f, 1f, 6f);
-        Shrub(7f, 10.4f, 1f, 5f);
-
-        Ruin(-10.6f, -3.6f, 0.8f, 6.4f, 2.4f);
-        Ruin(-15.4f, -4.4f, 3f, 0.8f, 2.3f);
-        Ruin(-5.2f, -10.6f, 6.4f, 0.8f, 2.3f);
-        Ruin(4.2f, -11.6f, 0.8f, 5.6f, 2.4f);
-        Ruin(11.8f, -4.6f, 6f, 0.8f, 2.3f);
-        Ruin(-13.4f, 2.8f, 4.4f, 0.8f, 2.3f);
-        Ruin(-1.4f, 15.2f, 3.6f, 0.8f, 2.3f);
-    }
-
-    /// <summary>Two plots of headstones: just high enough to hide behind when sneaking.</summary>
-    static void BuildGraves(Transform yard)
-    {
-        for (int row = 0; row < 3; row++)
-            for (int i = 0; i < 4; i++) Grave(yard, 7.8f + i * 2.8f, -8f - row * 3.6f);
-        for (int i = 0; i < 4; i++) Grave(yard, -16f + i * 2.7f, -7.4f);
-        Grave(yard, 0.6f, 10f);
-        Grave(yard, -8.6f, 16.6f);
-        Grave(yard, 17f, 8.8f);
-    }
-
-    static void Grave(Transform yard, float x, float z)
-    {
-        var grave = new GameObject("Grave").transform;
-        grave.SetParent(yard, false);
-        grave.localPosition = new Vector3(x + Random.Range(-0.15f, 0.15f), 0, z);
-        var stone = Make.Vary(new Color(0.42f, 0.43f, 0.46f), 0.15f);
-        var slab = new GameObject("Slab").transform;
-        slab.SetParent(grave, false);
-        slab.localRotation = Quaternion.Euler(Random.Range(-7f, 7f), Random.Range(-8f, 8f), Random.Range(-5f, 5f));
-        Box(slab, 0, 0.6f, 0, 1f, 1.2f, 0.26f, stone, "Headstone");
-        if (Random.value < 0.6f)
-        {
-            var top = Make.Look(Make.Prim(PrimitiveType.Cylinder, slab, new Vector3(0, 1.2f, 0), new Vector3(1f, 0.13f, 1f), stone, "Arch", false), 0.1f);
-            top.transform.localRotation = Quaternion.Euler(90, 0, 0);
-        }
-        else
-        {
-            Box(slab, 0, 1.55f, 0, 0.16f, 0.8f, 0.16f, stone, "Cross", false);
-            Box(slab, 0, 1.65f, 0, 0.55f, 0.16f, 0.16f, stone, "Cross", false);
-        }
-        Make.NoShadow(Box(grave, 0, 0.05f, 1.05f, 0.95f, 0.12f, 1.7f, Make.Vary(new Color(0.15f, 0.11f, 0.08f), 0.2f), "Mound", false));
-    }
-
-    static void BuildTrees(Transform yard)
-    {
-        var spots = new[] { new Vector2(9.6f, 16.4f), new Vector2(-9f, 4.6f), new Vector2(16.8f, 0.6f), new Vector2(1f, -16.6f), new Vector2(-7.4f, -15.8f), new Vector2(-17f, 0.2f), new Vector2(8.4f, -1.4f) };
-        foreach (var s in spots)
-        {
-            float h = Random.Range(2.2f, 3.2f);
-            Make.Prim(PrimitiveType.Cylinder, yard, new Vector3(s.x, h, s.y), new Vector3(0.5f, h, 0.5f), Bark, "Trunk");
-            for (int i = 0; i < 6; i++) // bare, clawing branches
-            {
-                var rot = Quaternion.Euler(Random.Range(30f, 70f), i * 60f + Random.Range(-25f, 25f), 0);
-                float len = Random.Range(0.7f, 1.5f);
-                var from = new Vector3(s.x, h * Random.Range(1.25f, 1.95f), s.y);
-                Make.Prim(PrimitiveType.Cylinder, yard, from + rot * Vector3.up * len, new Vector3(0.13f, len, 0.13f), Bark, "Branch", false).transform.localRotation = rot;
-                var tip = from + rot * Vector3.up * len * 1.9f;
-                var bend = Quaternion.Euler(Random.Range(0f, 40f), i * 60f + Random.Range(-60f, 60f), 0);
-                Make.Prim(PrimitiveType.Cylinder, yard, tip + bend * Vector3.up * len * 0.4f, new Vector3(0.07f, len * 0.45f, 0.07f), Bark, "Twig", false).transform.localRotation = bend;
-            }
-        }
-    }
-
-    /// <summary>Few and far between: landmarks to steer by, with plenty of dark in the gaps.</summary>
-    static void BuildLanterns(Transform yard)
-    {
-        var spots = new[] { new Vector2(2.6f, -7f), new Vector2(-8.6f, 11.2f), new Vector2(14f, 8.8f), new Vector2(-13.6f, -9.2f), new Vector2(16.6f, -6.4f) };
-        for (int i = 0; i < spots.Length; i++)
-        {
-            var glow = i % 2 == 0 ? Flame : new Color(0.55f, 1f, 0.72f); // some burn a sickly green
-            var p = new Vector3(spots[i].x, 0, spots[i].y);
-            Make.Look(Make.Prim(PrimitiveType.Cylinder, yard, p + Vector3.up * 1.2f, new Vector3(0.12f, 1.2f, 0.12f), Iron, "Pole"), 0.5f, 0.5f);
-            Box(yard, p.x, 2.42f, p.z, 0.42f, 0.06f, 0.42f, Iron, "Tray", false, 0.5f);
-            Box(yard, p.x, 2.95f, p.z, 0.46f, 0.1f, 0.46f, Iron, "Lid", false, 0.5f);
-            var bulb = Make.Glow(PrimitiveType.Sphere, yard, p + Vector3.up * 2.66f, new Vector3(0.24f, 0.34f, 0.24f), glow, "Flame");
-            var halo = Make.Glow(PrimitiveType.Sphere, yard, p + Vector3.up * 2.66f, Vector3.one * 1.1f, UI.Alpha(glow, 0.12f), "Halo");
-            var lamp = Make.Lamp(yard, p + Vector3.up * 2.7f, glow, 9.5f, 1.35f);
+            var glow = i % 2 == 0 ? Flame : Sickly;
+            var p = new Vector3(Lanterns[i].x, 2.66f, Lanterns[i].y);
+            var bulb = Make.Glow(PrimitiveType.Sphere, yard, p, new Vector3(0.13f, 0.24f, 0.13f), Color.Lerp(glow, Color.white, 0.5f), "Flame");
+            var halo = Looks.Glow(yard, p, 3.4f, UI.Alpha(glow, 0.5f), "Halo");
+            var lamp = Make.Lamp(yard, p, glow, 9.5f, 1.35f);
             if (i != 3) { lamp.gameObject.AddComponent<Gutter>(); continue; }
             var flicker = lamp.gameObject.AddComponent<Flicker>();
             flicker.Lamp = lamp;
             flicker.Glows = new[] { bulb, halo };
         }
     }
+
+    // ---------------------------------------------------------------- night into day
+
+    /// <summary>Where the moon and the sun stand. The sky's shader has the same two lines.</summary>
+    public static Vector3 MoonAt(float t) => new Vector3(-0.814f, 0.5f - t * 0.75f, -0.296f).normalized;
+    public static Vector3 SunAt(float t) => new Vector3(1f, Mathf.Lerp(-0.42f, 0.24f, t), 0f).normalized;
+
+    /// <summary>0 = dead of night, 1 = the sun is up.</summary>
+    public void SetDawn(float t)
+    {
+        float late = t * t; // the light comes slowly, then all at once
+        Gutter.Dim = 1f - 0.7f * late;
+        Make.Atmosphere(Color.Lerp(new Color(0.21f, 0.25f, 0.38f), new Color(0.78f, 0.66f, 0.68f), late),
+                        Color.Lerp(new Color(0.13f, 0.15f, 0.21f), new Color(0.8f, 0.54f, 0.42f), late),
+                        Color.Lerp(new Color(0.05f, 0.05f, 0.06f), new Color(0.32f, 0.25f, 0.21f), late),
+                        Horizon(t), Mathf.Lerp(0.045f, 0.014f, t));
+        moonlight.intensity = 0.75f * Mathf.Clamp01(1f - t / 0.62f);
+        moonlight.enabled = t < 0.62f;
+        moonlight.transform.localRotation = Quaternion.LookRotation(-MoonAt(t));
+        sunlight.intensity = 1.25f * late;
+        sunlight.enabled = t > 0f;
+        sunlight.transform.localRotation = Quaternion.LookRotation(-new Vector3(1f, Mathf.Lerp(0.07f, 0.27f, t), 0f)); // its glow comes before it does
+        float whole = Mathf.Floor(t * 255f) / 255f; // the rest goes in green, or the sky would turn in steps online
+        sky.color = new Color(whole, (t - whole) * 255f, 0f);
+        mist.color = Color.Lerp(new Color(0.3f, 0.37f, 0.5f, 0.42f), new Color(1f, 0.72f, 0.5f, 0.3f), late);
+    }
+
+    public static Color Horizon(float t) => Color.Lerp(NightFog, DawnFog, t * t);
 
     // ---------------------------------------------------------------- map of open ground
 
@@ -533,10 +375,11 @@ public class Graveyard : MonoBehaviour
 /// <summary>A candle flame's restless light.</summary>
 public class Gutter : MonoBehaviour
 {
+    public static float Dim = 1f; // lamps pale as the day comes
     Light lamp;
     float full, seed;
 
     void Start() { lamp = GetComponent<Light>(); full = lamp.intensity; seed = Random.value * 100f; }
 
-    void Update() => lamp.intensity = full * (0.75f + 0.5f * Mathf.PerlinNoise(seed, Time.time * 5f));
+    void Update() => lamp.intensity = full * Dim * (0.75f + 0.5f * Mathf.PerlinNoise(seed, Time.time * 5f));
 }

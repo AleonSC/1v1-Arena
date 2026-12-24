@@ -83,6 +83,40 @@ public static class Fx
         p.Swell = true;
     }
 
+    /// <summary>A soft cloud that spreads and thins out: smoke, dust, breath. `layer`: who can see it (see Make.PrivateLayer).</summary>
+    public static void Smoke(Transform parent, Vector3 pos, Color color, float startSize, float endSize, float life, Vector3 velocity, float drag = 1f, int layer = 0)
+    {
+        var p = FxParticle.Get(FxParticle.Look.Smoke, parent, pos, Vector3.one * startSize, color);
+        p.gameObject.layer = layer;
+        p.transform.rotation = Random.rotation; // ragged in its own way
+        p.Velocity = velocity;
+        p.Drag = drag;
+        p.EndScale = Vector3.one * endSize;
+        p.FadeAlpha = true;
+        p.Life = p.MaxLife = life * Random.Range(0.8f, 1.2f);
+    }
+
+    /// <summary>A soft point of light that shrinks away: embers, sparks, glints. Negative gravity rises.</summary>
+    public static void Ember(Transform parent, Vector3 pos, Color color, float size, float life, Vector3 velocity, float gravity = 0f, int layer = 0)
+    {
+        var p = FxParticle.Get(FxParticle.Look.Glow, parent, pos, Vector3.one * size, color);
+        p.gameObject.layer = layer;
+        p.Velocity = velocity;
+        p.Gravity = gravity;
+        p.Drag = 1.2f;
+        p.Life = p.MaxLife = life * Random.Range(0.7f, 1.2f);
+    }
+
+    /// <summary>A spray of embers.</summary>
+    public static void Sparks(Transform parent, Vector3 pos, Color color, int count, float speed, float size, float life = 0.5f, float gravity = 9f)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            var dir = Random.onUnitSphere; dir.y = Mathf.Abs(dir.y);
+            Ember(parent, pos, color, size * Random.Range(0.5f, 1.2f), life, dir * speed * Random.Range(0.3f, 1f), gravity);
+        }
+    }
+
     const int MaxStains = 40;
     static readonly Queue<FxParticle> stains = new Queue<FxParticle>(); // oldest first
 
@@ -140,7 +174,7 @@ public static class SlowMo
 
 public class FxParticle : MonoBehaviour
 {
-    public enum Look { LitCube, GlowCube, GlowDisc, GlowBall, LitDisc, Puff }
+    public enum Look { LitCube, GlowCube, GlowDisc, GlowBall, LitDisc, Puff, Glow, Smoke }
 
     public Vector3 Velocity, Spin, StartScale, EndScale;
     public float Gravity, Drag, Life, MaxLife;
@@ -151,7 +185,7 @@ public class FxParticle : MonoBehaviour
     static readonly Stack<FxParticle>[] pools = NewPools();
     static Stack<FxParticle>[] NewPools()
     {
-        var p = new Stack<FxParticle>[6];
+        var p = new Stack<FxParticle>[8];
         for (int i = 0; i < p.Length; i++) p[i] = new Stack<FxParticle>();
         return p;
     }
@@ -172,6 +206,7 @@ public class FxParticle : MonoBehaviour
             p.transform.SetParent(parent, false);
             Mirror.Renew(p.gameObject); // online: a new particle, not the old one gliding across the map
             p.gameObject.SetActive(true);
+            p.gameObject.layer = 0;
         }
 
         var t = p.transform;
@@ -197,6 +232,8 @@ public class FxParticle : MonoBehaviour
             case Look.LitDisc: go = Make.Look(Make.NoShadow(Make.Prim(PrimitiveType.Cylinder, parent, Vector3.zero, Vector3.one, Color.white, "Fx", collider: false)), 0.75f); break;
             case Look.GlowCube: go = Make.Glow(PrimitiveType.Cube, parent, Vector3.zero, Vector3.one, Color.white, "Fx"); break;
             case Look.GlowDisc: go = Make.Glow(PrimitiveType.Cylinder, parent, Vector3.zero, Vector3.one, Color.white, "Fx"); break;
+            case Look.Glow: go = Looks.Glow(parent, Vector3.zero, 1f, Color.white, "Fx"); break;
+            case Look.Smoke: go = Looks.Effect(Looks.Kind.Smoke, parent, Vector3.zero, Vector3.one, Color.white, "Fx"); break;
             case Look.GlowBall: go = Make.Glow(PrimitiveType.Sphere, parent, Vector3.zero, Vector3.one, Color.white, "Fx"); break;
             default: go = Make.Sprite2D(parent, Vector2.zero, Vector2.one, Color.white, 20, Make.Circle, "Fx").gameObject; break;
         }
@@ -238,7 +275,7 @@ public class FxParticle : MonoBehaviour
         else transform.localScale = Vector3.Lerp(StartScale, EndScale, FadeAlpha ? 1f - (1f - t) * (1f - t) : t * t);
         if (FadeAlpha || sprite != null)
         {
-            var c = baseColor; c.a *= 1f - t;
+            var c = baseColor; c.a *= Shape == Look.Smoke ? (1f - t) * Mathf.Min(1f, t * 7f) : 1f - t;
             SetColor(c);
         }
     }

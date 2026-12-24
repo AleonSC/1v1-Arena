@@ -152,7 +152,9 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Core/Net/NetSession.cs` — host/join over TCP, remote input, snapshot send/receive
 - `Core/Net/Mirror.cs` — replicates the scenario's visuals to the joiner
 - `Core/Net/Link.cs` — framed TCP connection with background threads
-- `Core/PostFx.cs` + `Resources/ArenaPost.shader` — bloom, colour grade and vignette on every camera
+- `Core/PostFx.cs` + `Resources/ArenaPost.shader` — bloom, colour grade, vignette, film grain, colour fringes and light shafts on every camera
+- `Core/Looks.cs` — materials beyond plain lit and glowing (soft light, smoke, mist, beams, stone, hide), each with its shader in `Resources/`; the Mirror sends which one a thing has
+- `Core/Sculpt.cs` — builds meshes from tubes, spikes, blobs and plates, for shapes the primitives can't do
 - `Core/Fx.cs` — pooled particles, explosions, tracers, shockwaves, camera shake, hit-stop (built from primitives, so they replicate online)
 - `Core/Sfx.cs` — procedurally synthesized sound effects (no audio files)
 - `Core/Voxels.cs` — block grid (raycast, collision, who painted what) and its mesh
@@ -164,7 +166,7 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
   (rules, collisions), `Driver.cs` (AI), `Track.cs`. `Procedural/` generates models, textures and sounds. `RaceView.cs` draws a `RaceState`,
   which comes from the simulation or, for the joiner, from the network. `Tests/` compiles once the Test Framework package is installed.
 - `Scenarios/Fighting/` — Square Up, brought over from the [Fighting-Game](https://github.com/AleonSC/Fighting-Game) repository: `Moves.cs` (every pose and move), `Sim.cs` (rules, no Unity code), `Cpu.cs` (bot), `View.cs`, `Motion.cs` and `Shapes.cs` (drawing), `Stage.cs` (camera, health bars)
-- `Scenarios/UntilSunrise.cs` — the night hunt, with `Graveyard.cs` (map, sunrise, bot navigation), `NightActors.cs` (survivor, monster) and `NightTrap.cs`
+- `Scenarios/UntilSunrise.cs` — the night hunt, with `Graveyard.cs` (map, sunrise, bot navigation), `NightActors.cs` (survivor, monster), `NightTrap.cs`, `NightModels.cs` (every sculpted model; sent online as a number) and `NightScenery.cs` (everything you see of the graveyard; grown from a seed, so only the seed is sent)
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
 
 ## Tune the spin-outs
