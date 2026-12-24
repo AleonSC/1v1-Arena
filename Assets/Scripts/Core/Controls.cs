@@ -36,6 +36,24 @@ public struct DriveInput
     public bool Drift, Boost, Item, Phase;
 }
 
+/// <summary>A hand on the table, for games played by pointing: a mouse, or a cursor moved with a stick or keys.</summary>
+public struct HandInput
+{
+    /// <summary>Where the mouse is (same units as Controls.Pointer), if this hand has one.</summary>
+    public bool HasMouse;
+    public Vector2 Mouse;
+    /// <summary>Moves a cursor without a mouse, and the view. Length ≤ 1.</summary>
+    public Vector2 Nudge, Pan;
+    /// <summary>Held: the button that picks up and puts down, and the one that drags the view along.</summary>
+    public bool Hold, Grab;
+    /// <summary>Pressed this frame: never mind, the next weapon that can fire, and the other view.</summary>
+    public bool Cancel, Weapon, View;
+    /// <summary>1: next tool, -1: the one before. Digit: a number key pressed this frame, or -1. Z X C V B count on from 10.</summary>
+    public int Step, Digit;
+    /// <summary>More than 0: closer.</summary>
+    public float Zoom;
+}
+
 /// <summary>The left mouse button going down or up, and where the mouse was (same units as Controls.Pointer).</summary>
 public struct PointerEvent
 {
@@ -62,6 +80,12 @@ public struct PointerEvent
 ///   Gamepad: left stick, RT / LT pedals, RB or B drift, A or LB boost, X power-up, Y phase
 ///
 /// Point-and-click scenarios use Controls.Pointer(player), which works when each human has their own mouse.
+///
+/// Building games use Controls.LocalHand(who):
+///   Player 1: the mouse, right click cancel, Q / E tools, 1 to 0 and Z X C V B pick a tool, F next weapon
+///   Player 2: Arrows move a cursor, Enter click, Right Shift cancel, comma / period tools, slash next weapon
+///   Alone on this machine: W A S D or arrows (or drag with the middle button) and the wheel move the view, Space switches it
+///   Gamepad: left stick cursor, A click, B cancel, LB / RB tools, X next weapon, right stick and triggers view, Y switch it
 ///
 /// The fighting game uses Controls.Fight(player):
 ///   Player 1: W A S D, F light, G heavy, H special, T throw, Left Shift (or Space) dash, Q weave
@@ -293,6 +317,43 @@ public static class Controls
         return true;
     }
 
+    // ================================================================ hand API
+
+    /// <summary>who: 0 / 1 = that local player's devices, -1 = everything on this machine. Nothing while the game is paused.</summary>
+    public static HandInput LocalHand(int who)
+    {
+        var input = new HandInput { Digit = -1 };
+        if (frozen) return input;
+        PadHand(who, ref input);
+        if (who != 1)
+        {
+            input.HasMouse = LocalPointer(out input.Mouse, unused);
+            input.Hold |= MouseHeld();
+            input.Cancel |= CancelMousePressed();
+            input.Grab |= GrabMouseHeld();
+            input.Zoom += Wheel();
+            input.Weapon |= FpsKeyPressed(HandWeapon0);
+            input.Step += (FpsKeyPressed(HandNext0) ? 1 : 0) - (FpsKeyPressed(HandBack0) ? 1 : 0);
+            for (int i = 0; i < Digits.Length; i++) if (FpsKeyPressed(Digits[i])) input.Digit = i;
+        }
+        if (who != 0)
+        {
+            if (who == 1) input.Nudge += KeyAxis(1);
+            input.Hold |= FpsKeyHeld(HandHold1);
+            input.Cancel |= FpsKeyPressed(HandCancel1);
+            input.Weapon |= FpsKeyPressed(HandWeapon1);
+            input.Step += (FpsKeyPressed(HandNext1) ? 1 : 0) - (FpsKeyPressed(HandBack1) ? 1 : 0);
+        }
+        if (who == -1)
+        {
+            input.Pan += KeyAxis(0) + KeyAxis(1);
+            input.View |= KeyPressed(0, Action);
+        }
+        input.Nudge = Vector2.ClampMagnitude(input.Nudge, 1f);
+        input.Pan = Vector2.ClampMagnitude(input.Pan, 1f);
+        return input;
+    }
+
     // ================================================================ fighting game API
 
     /// <summary>
@@ -337,6 +398,15 @@ public static class Controls
     static readonly Key[] DriveBoost0 = { Key.LeftShift }, DriveBoost1 = { Key.RightShift, Key.Numpad0 }, Music = { Key.M };
     static readonly Key[] DriveItem0 = { Key.E, Key.Q }, DriveItem1 = { Key.RightCtrl, Key.Slash, Key.NumpadPeriod };
     static readonly Key[] DrivePhase0 = { Key.F }, DrivePhase1 = { Key.Period, Key.Numpad1 };
+    static readonly Key[] HandBack0 = { Key.Q }, HandNext0 = { Key.E }, HandWeapon0 = { Key.F, Key.Tab };
+    static readonly Key[] HandHold1 = { Key.Enter, Key.NumpadEnter, Key.RightCtrl }, HandCancel1 = { Key.RightShift, Key.Numpad0 };
+    static readonly Key[] HandBack1 = { Key.Comma, Key.Numpad7 }, HandNext1 = { Key.Period, Key.Numpad9 }, HandWeapon1 = { Key.Slash, Key.NumpadPeriod };
+    static readonly Key[][] Digits =
+    {
+        new[] { Key.Digit0 }, new[] { Key.Digit1 }, new[] { Key.Digit2 }, new[] { Key.Digit3 }, new[] { Key.Digit4 },
+        new[] { Key.Digit5 }, new[] { Key.Digit6 }, new[] { Key.Digit7 }, new[] { Key.Digit8 }, new[] { Key.Digit9 },
+        new[] { Key.Z }, new[] { Key.X }, new[] { Key.C }, new[] { Key.V }, new[] { Key.B },
+    };
     static readonly (Key key, int bit)[] Fight0 =
     {
         (Key.W, FightPad.U), (Key.S, FightPad.D), (Key.A, FightPad.L), (Key.D, FightPad.R),
@@ -444,6 +514,9 @@ public static class Controls
     static Vector2 MouseDelta() => Mouse.current != null && Cursor.lockState == CursorLockMode.Locked ? Mouse.current.delta.ReadValue() : Vector2.zero;
     static bool MouseHeld() => Mouse.current != null && Mouse.current.leftButton.isPressed;
     static bool AimMouseHeld() => Mouse.current != null && Mouse.current.rightButton.isPressed;
+    static bool CancelMousePressed() => Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame;
+    static bool GrabMouseHeld() => Mouse.current != null && Mouse.current.middleButton.isPressed;
+    static float Wheel() => Mouse.current != null ? Mathf.Clamp(Mouse.current.scroll.ReadValue().y, -1f, 1f) : 0f; // one notch is 1 or 120, by version
 
     static bool MouseState(out Vector2 pixel, out bool down, out bool up)
     {
@@ -519,6 +592,21 @@ public static class Controls
             Phase = p.buttonNorth.isPressed,
         };
     }
+
+    static void PadHand(int who, ref HandInput input)
+    {
+        var p = Pad(who);
+        if (p == null) return;
+        var stick = p.leftStick.ReadValue();
+        input.Nudge += stick * stick.magnitude + p.dpad.ReadValue() * 0.4f; // softer near the centre
+        input.Pan += p.rightStick.ReadValue();
+        input.Zoom += (p.rightTrigger.ReadValue() - p.leftTrigger.ReadValue()) * 8f * Time.unscaledDeltaTime;
+        input.Hold |= p.buttonSouth.isPressed;
+        input.Cancel |= p.buttonEast.wasPressedThisFrame;
+        input.Weapon |= p.buttonWest.wasPressedThisFrame;
+        input.View |= p.buttonNorth.wasPressedThisFrame;
+        input.Step += (p.rightShoulder.wasPressedThisFrame ? 1 : 0) - (p.leftShoulder.wasPressedThisFrame ? 1 : 0);
+    }
 #else
     static readonly KeyCode[,] Keys =
     {
@@ -533,6 +621,15 @@ public static class Controls
     static readonly KeyCode[] DriveBoost0 = { KeyCode.LeftShift }, DriveBoost1 = { KeyCode.RightShift, KeyCode.Keypad0 }, Music = { KeyCode.M };
     static readonly KeyCode[] DriveItem0 = { KeyCode.E, KeyCode.Q }, DriveItem1 = { KeyCode.RightControl, KeyCode.Slash, KeyCode.KeypadPeriod };
     static readonly KeyCode[] DrivePhase0 = { KeyCode.F }, DrivePhase1 = { KeyCode.Period, KeyCode.Keypad1 };
+    static readonly KeyCode[] HandBack0 = { KeyCode.Q }, HandNext0 = { KeyCode.E }, HandWeapon0 = { KeyCode.F, KeyCode.Tab };
+    static readonly KeyCode[] HandHold1 = { KeyCode.Return, KeyCode.KeypadEnter, KeyCode.RightControl }, HandCancel1 = { KeyCode.RightShift, KeyCode.Keypad0 };
+    static readonly KeyCode[] HandBack1 = { KeyCode.Comma, KeyCode.Keypad7 }, HandNext1 = { KeyCode.Period, KeyCode.Keypad9 }, HandWeapon1 = { KeyCode.Slash, KeyCode.KeypadPeriod };
+    static readonly KeyCode[][] Digits =
+    {
+        new[] { KeyCode.Alpha0 }, new[] { KeyCode.Alpha1 }, new[] { KeyCode.Alpha2 }, new[] { KeyCode.Alpha3 }, new[] { KeyCode.Alpha4 },
+        new[] { KeyCode.Alpha5 }, new[] { KeyCode.Alpha6 }, new[] { KeyCode.Alpha7 }, new[] { KeyCode.Alpha8 }, new[] { KeyCode.Alpha9 },
+        new[] { KeyCode.Z }, new[] { KeyCode.X }, new[] { KeyCode.C }, new[] { KeyCode.V }, new[] { KeyCode.B },
+    };
     static readonly (KeyCode key, int bit)[] Fight0 =
     {
         (KeyCode.W, FightPad.U), (KeyCode.S, FightPad.D), (KeyCode.A, FightPad.L), (KeyCode.D, FightPad.R),
@@ -581,6 +678,9 @@ public static class Controls
     static Vector2 MouseDelta() => Cursor.lockState == CursorLockMode.Locked ? new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 10f : Vector2.zero;
     static bool MouseHeld() => Input.GetMouseButton(0);
     static bool AimMouseHeld() => Input.GetMouseButton(1);
+    static bool CancelMousePressed() => Input.GetMouseButtonDown(1);
+    static bool GrabMouseHeld() => Input.GetMouseButton(2);
+    static float Wheel() => Mathf.Clamp(Input.mouseScrollDelta.y, -1f, 1f);
 
     static bool MouseState(out Vector2 pixel, out bool down, out bool up)
     {
@@ -600,6 +700,7 @@ public static class Controls
     static bool PadAim(int who) => false;
     static bool PadCrouch(int who) => false;
     static DriveInput PadDrive(int who) => default;
+    static void PadHand(int who, ref HandInput input) { }
 #endif
 }
 
