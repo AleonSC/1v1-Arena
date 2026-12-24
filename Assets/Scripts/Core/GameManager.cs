@@ -123,6 +123,7 @@ public partial class GameManager : MonoBehaviour
     {
         Controls.MouseSensitivity = PlayerPrefs.GetFloat("mouseSensitivity", Controls.MouseSensitivity);
         Sfx.Volume = PlayerPrefs.GetFloat("volume", Sfx.Volume);
+        Music.Volume = PlayerPrefs.GetFloat("musicVolume", Music.Volume);
         PostFx.On = PlayerPrefs.GetInt("postFx", 1) != 0;
         difficulty = Mathf.Clamp(PlayerPrefs.GetInt("difficulty", difficulty), 0, Difficulties.Length - 1);
         onlyGame = Array.Find(ScenarioTypes, t => t.Name == PlayerPrefs.GetString("onlyGame", ""));
@@ -132,6 +133,7 @@ public partial class GameManager : MonoBehaviour
     {
         PlayerPrefs.SetFloat("mouseSensitivity", Controls.MouseSensitivity);
         PlayerPrefs.SetFloat("volume", Sfx.Volume);
+        PlayerPrefs.SetFloat("musicVolume", Music.Volume);
         PlayerPrefs.SetInt("postFx", PostFx.On ? 1 : 0);
         PlayerPrefs.SetInt("difficulty", difficulty);
         PlayerPrefs.SetString("onlyGame", onlyGame != null ? onlyGame.Name : "");
@@ -216,6 +218,15 @@ public partial class GameManager : MonoBehaviour
         hudTypeName = current != null ? current.GetType().FullName : "";
         hudTimeLeft = current != null ? current.TimeLeft : 0f;
         hudData = current != null ? current.HudData() : null;
+    }
+
+    /// <summary>Each game has its own song, named after its class; everything else plays the menu's. See Music.cs.</summary>
+    void LateUpdate()
+    {
+        if (!UI.Typing && Controls.MusicPressed()) Music.Muted = !Music.Muted;
+        bool inGame = hudScenario != null && phase >= Phase.Intro && phase <= Phase.Result;
+        bool paused = IsHost && phase >= Phase.Intro && !NetSession.Instance.PeerConnected;
+        Music.Play(inGame ? hudScenario.GetType().Name : "Menu", paused ? 0f : phase == Phase.Result ? 0.4f : 1f);
     }
 
     void UpdateClient()

@@ -5,18 +5,17 @@ using UnityEngine;
 namespace Racing
 {
     /// <summary>
-    /// Engines, wind, tyres, one-shots and music, all synthesised. Each machine makes its own from the race state.
+    /// Engines, wind, tyres and one-shots, all synthesised. Each machine makes its own from the race state.
     /// Split screen has two pairs of ears and one pair of speakers, so distance and direction are worked out here.
     /// </summary>
     public sealed class RaceAudio
     {
         static readonly float[] Gears = { 0f, 17f, 33f, 51f, 73f, 100f, 145f };
-        static AudioClip engine, windLoop, tyreLoop, song, whoosh, crash, chime; // kept between rounds
-        static bool musicOff;
+        static AudioClip engine, windLoop, tyreLoop, whoosh, crash, chime; // kept between rounds
 
         readonly AudioSource[] engines = new AudioSource[Race.CarCount];
         readonly AudioSource[] tyres = new AudioSource[Race.CarCount];
-        readonly AudioSource wind, music, shots;
+        readonly AudioSource wind, shots;
         readonly float[] revs = new float[Race.CarCount];
 
         public RaceAudio(GameObject host)
@@ -26,7 +25,6 @@ namespace Racing
                 engine = Clip("Engine", Synth.Engine());
                 windLoop = Clip("Wind", Synth.Noise(0.06f, 1));
                 tyreLoop = Clip("Tyres", Synth.Noise(0.5f, 2));
-                song = Clip("Music", Synth.Music(), Synth.Rate / 2);
                 whoosh = Clip("Whoosh", Synth.Whoosh());
                 crash = Clip("Crash", Synth.Crash());
                 chime = Clip("Chime", Synth.Beep(1320, 0.35f));
@@ -37,13 +35,12 @@ namespace Racing
                 tyres[i] = Source(host, tyreLoop, true);
             }
             wind = Source(host, windLoop, true);
-            music = Source(host, song, true);
             shots = Source(host, null, false);
         }
 
-        static AudioClip Clip(string name, float[] samples, int rate = Synth.Rate)
+        static AudioClip Clip(string name, float[] samples)
         {
-            var clip = AudioClip.Create(name, samples.Length, 1, rate, false);
+            var clip = AudioClip.Create(name, samples.Length, 1, Synth.Rate, false);
             clip.SetData(samples, 0);
             return clip;
         }
@@ -70,9 +67,6 @@ namespace Racing
         /// <param name="shown">The players whose views are on this machine.</param>
         public void Update(Track track, RaceState state, bool[] shown, float dt)
         {
-            if (Controls.MusicPressed()) musicOff = !musicOff;
-            music.volume = musicOff ? 0 : 0.26f * Master;
-
             bool shared = shown[0] && shown[1];
             float fastest = 0;
             for (int i = 0; i < engines.Length; i++)

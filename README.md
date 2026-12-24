@@ -37,7 +37,7 @@ Notes
 | Player 1 | W A S D | Space |
 | Player 2 | Arrow keys | Enter |
 
-Esc returns to the menu. **Settings** (on the menu): mouse speed, volume, glow on/off.
+Esc returns to the menu. **M** turns music on or off. **Settings** (on the menu): mouse speed, sound effects volume, music volume, glow on/off.
 Pick **All games** or a single one on the right of the menu to play only that (online, the host's pick counts).
 The menu also works with W A S D / arrows + Space / Enter, or a gamepad (stick or d-pad + A).
 
@@ -71,7 +71,7 @@ The gate goes up and down by itself. Squires in steel helmets are decoys. For th
 - The survivor sees set traps glowing; the monster has to look for them.
 
 **Apex Rush:** three laps, first of you two over the line wins. The other six cars are traffic.
-P1: W A S D drive, Space drift, Left Shift boost. P2: Arrows, Enter drift, Right Shift boost. Gamepad: stick, RT / LT pedals, RB or B drift, A or LB boost. M: music on/off.
+P1: W A S D drive, Space drift, Left Shift boost. P2: Arrows, Enter drift, Right Shift boost. Gamepad: stick, RT / LT pedals, RB or B drift, A or LB boost.
 - Nothing triggers a spin. Every push acts on the car as it happens, and its tyres hold, slide or let go depending on how hard and where. A brush is a wiggle, a lean on the tail is a slide, a ram sends it round.
 - Sliding? Steer the way the car is travelling and wait for the tyres to bite.
 - Drifting and slipstreaming fill the boost bar. Hold a drift, then release it for a slingshot. After a spin, brake also reverses.
@@ -122,6 +122,17 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 | Speed Checkers | Board, from your own side (split screen locally) | Take every piece (time-out: bigger army, kings count double) |
 | Square Up | 2D, side on | Knock out (time-out: most health) |
 
+## Use your own music
+1. Name your song after the game it's for (table below), e.g. `SumoRing.mp3`. MP3, OGG and WAV all work.
+2. Drop it into `Assets/Resources/Music/`. Done: it plays instead of the built-in song, on a loop.
+
+Delete the file to get the built-in song back. Already made a build? Build again to include it. Online, each player hears the music in their own copy.
+
+| Name the file | Plays in |
+|---|---|
+| `Menu` | Menu, lobby and the champion screen |
+| `ZombieSurvival` `CrownClimb` `SumoRing` `SpeedChess` `SpeedCheckers` `SniperShowdown` `SprayRush` `ArcheryDuel` `ApexRush` `SquareUp` `UntilSunrise` | That game |
+
 ## Add a scenario
 1. Create a class in `Assets/Scripts/Scenarios/` that inherits `Scenario`.
 2. Build the world in `BuildWorld()`, parenting everything under `transform` (auto-cleaned after the round).
@@ -133,7 +144,8 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 6. HUD: return its numbers from `HudData()` and draw them in `DrawHud(data)` (so the online client sees it too).
 7. Bot: override `BotThink(player)` (or `BotFps(player)` for first-person) and return the buttons the bot holds this frame
    (`Bot.Dir`, `Bot.Bit`, `Bot.Tap`; scale with `Bot.Skill`/`Bot.BySkill`). Without it the bot stands still.
-8. Menu tile: add a tagline and a small animated picture in `GameArt.cs`. Without it the tile shows a plain red-vs-blue picture.
+8. Music: a file named after the class (see above). Without one it plays the menu's song.
+9. Menu tile: add a tagline and a small animated picture in `GameArt.cs`. Without it the tile shows a plain red-vs-blue picture.
 
 Online works automatically: the host mirrors every primitive mesh (lit, or unlit via `Make.Glow`), sprite
 (`Make.Square/Circle/Triangle`), sculpted model (`Model` or `ArtModel`), voxel world (`VoxelView`), camera, and directional/point/spot light under the scenario, plus fog/ambient and
@@ -159,6 +171,7 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Core/Sculpt.cs` — builds meshes from tubes, spikes, blobs and plates, for shapes the primitives can't do
 - `Core/Fx.cs` — pooled particles, explosions, tracers, shockwaves, camera shake, hit-stop (built from primitives, so they replicate online)
 - `Core/Sfx.cs` — procedurally synthesized sound effects (no audio files)
+- `Core/Music/` — `Music.cs` plays and fades songs, yours or built-in; `Songs.cs` holds the built-in ones, written as notes and chords; `Band.cs` has the instruments that play them
 - `Core/ModelBuilder.cs` + `Core/Model.cs` — detailed models built from code (one shared mesh per shape, sent online as just its number)
 - `Resources/Grit.shader`, `Haze.shader`, `CitySky.shader` — their weathered surfaces, soft smoke/light/fire, and Zombie Survival's sky
 - `Core/Art/` + `Resources/Arena*.shader` — the look of both duels: `Sculptor.cs` builds meshes, `Skins.cs` paints their materials, `ArtModel.cs` shows one (sent online as a number),

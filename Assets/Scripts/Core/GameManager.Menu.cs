@@ -100,7 +100,7 @@ public partial class GameManager
         float half = (r.width - 16f) / 2f;
         if (UI.Button(new Rect(r.x, r.yMax - 110, half, 60), "SETTINGS", UI.Accent, false, 24)) Open(Page.Settings);
         if (UI.Button(new Rect(r.x + half + 16f, r.yMax - 110, half, 60), "QUIT", UI.Danger, false, 24)) Quit();
-        UI.Text(new Rect(r.x, r.yMax - 38, r.width, 30), "Esc brings you back here from a game", 20, UI.Muted, TextAnchor.MiddleCenter, false, 1);
+        UI.Text(new Rect(r.x, r.yMax - 38, r.width, 30), "Esc brings you back here  ·  M turns music on or off", 20, UI.Muted, TextAnchor.MiddleCenter, false, 1);
     }
 
     void DrawOnlinePage(Rect r)
@@ -138,11 +138,13 @@ public partial class GameManager
 
     void DrawSettingsPage(Rect r)
     {
-        UI.Panel(new Rect(r.x, r.y, r.width, 262), UI.Dark);
+        UI.Panel(new Rect(r.x, r.y, r.width, 339), UI.Dark);
         float x = r.x + 26, y = r.y + 24, width = r.width - 52;
         bool changed = Stepper(new Rect(x, y, width, 60), "Mouse speed", $"{Controls.MouseSensitivity * 100f:0}", 2f, 40f, 0.01f, ref Controls.MouseSensitivity);
         y += 77;
-        changed |= Stepper(new Rect(x, y, width, 60), "Volume", $"{Sfx.Volume * 10f:0}", 0f, 10f, 0.1f, ref Sfx.Volume);
+        changed |= Stepper(new Rect(x, y, width, 60), "Sound effects", $"{Sfx.Volume * 10f:0}", 0f, 10f, 0.1f, ref Sfx.Volume);
+        y += 77;
+        if (Stepper(new Rect(x, y, width, 60), "Music", Music.Muted ? "OFF" : $"{Music.Volume * 10f:0}", 0f, 10f, 0.1f, ref Music.Volume)) { Music.Muted = false; changed = true; }
         y += 77;
         UI.Text(new Rect(x, y, 240, 60), "Glow effects", 26, Color.white, TextAnchor.MiddleLeft, true, 0);
         if (UI.Button(new Rect(x + width - 210, y, 210, 60), PostFx.On ? "ON" : "OFF", UI.Accent, PostFx.On, 24)) { PostFx.On = !PostFx.On; changed = true; }
