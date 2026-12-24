@@ -33,6 +33,7 @@ namespace Racing.Tests
                 race.Step(idle);
                 foreach (var c in race.Cars)
                 {
+                    if (c.Inside) continue; // a wormhole has walls of its own
                     race.Track.Walls(c.pose.lane, c.pose.progress, c.pose.x, out float left, out float right, out _, out _);
                     Assert.That(c.pose.x, Is.InRange(left, right), "through a wall");
                     Assert.IsFalse(float.IsNaN(c.pose.progress) || float.IsNaN(c.pose.yaw));
@@ -289,6 +290,184 @@ namespace Racing.Tests
             for (int i = 0; i < 60; i++) race.Step(new[] { new CarInput { throttle = 1, phase = true }, default });
             Assert.AreEqual(0, car.boxes);
             Assert.AreEqual(0, race.Items.Boxes[0].away);
+        }
+
+        [Test]
+        public void AWormholeComesOutJustAheadOfWhoeverIsInFront()
+        {
+            foreach (float gap in new[] { 30f, 400f, 1500f })
+            {
+                var race = Duel(-gap);
+                Car me = race.Cars[0], rival = race.Cars[1];
+                for (int i = Race.Players; i < Race.CarCount; i++) race.Cars[i].pose.progress = 330 + gap / 2 + i; // in between, and not who it is about
+                me.item = Item.Wormhole;
+                me.along = rival.along = 90;
+                Use(race);
+                Assert.AreEqual(Item.None, me.item);
+                Assert.IsFalse(me.Inside, "the portal is in front of the car, not on top of it");
+                float fastest = 0, last = me.pose.progress;
+                int ticks = Travel(race, () =>
+                {
+                    fastest = Math.Max(fastest, me.along);
+                    if (me.Inside) Assert.GreaterOrEqual(me.pose.progress, last);
+                    last = me.pose.progress;
+                });
+                Assert.AreEqual(Wormholes.WayInTime + Wormholes.InsideTime, ticks * Race.Dt, 0.05f);
+                Assert.AreEqual(Wormholes.Speed, fastest, 1f);
+                Assert.That(me.pose.progress - rival.pose.progress, Is.InRange(10f, 40f), "a little ahead of them, " + gap + " m behind before");
+                Assert.Greater(me.along, rival.along);
+                Assert.AreEqual(1, me.place);
+                for (int i = 0; i < 60; i++) { Drive(race); Assert.Less(me.wallHit + me.bump, 5f, "it should be put on a clear road"); }
+                Assert.AreEqual(1, me.place);
+            }
+        }
+
+        [Test]
+        public void WithTheRivalBehindAWormholePassesTheNextCar()
+        {
+            var race = Duel(100);
+            Car me = race.Cars[0], next = race.Cars[2];
+            next.pose.progress = 420;
+            me.item = Item.Wormhole;
+            me.along = race.Cars[1].along = next.along = 90;
+            Use(race);
+            Travel(race);
+            Assert.That(me.pose.progress - next.pose.progress, Is.InRange(10f, 60f));
+            Assert.Less(me.pose.progress, race.Cars[3].pose.progress);
+        }
+
+        [Test]
+        public void TheLeaderGetsAShortCutOutOfAWormhole()
+        {
+            float Driven(Item item)
+            {
+                var race = Duel(100);
+                foreach (var car in race.Cars) if (car != race.Cars[0]) car.pose.progress = 0;
+                race.Cars[0].item = item;
+                race.Cars[0].along = 95;
+                Use(race);
+                for (int i = 0; i < 400; i++) Drive(race);
+                return race.Cars[0].pose.progress;
+            }
+            Assert.That(Driven(Item.Wormhole) - Driven(Item.None), Is.InRange(30f, 120f));
+        }
+
+        [Test]
+        public void NothingReachesACarInAWormhole()
+        {
+            var race = Duel(-20);
+            Car me = race.Cars[0], rival = race.Cars[1];
+            me.item = Item.Wormhole;
+            me.along = rival.along = 85;
+            Use(race);
+            while (!me.Inside) Drive(race);
+            race.Items.Seekers[0] = new Seeker { live = true, owner = 1, target = 0, s = me.pose.progress - 30, speed = 150 };
+            race.Items.Mines[0] = new Mine { live = true, owner = 1, s = me.pose.progress + 80, age = 2 };
+            for (int i = 0; i < Race.Players; i++) race.Items.Boxes[i] = new Box { s = me.pose.progress + 60 + i * 20 };
+            rival.item = Item.Pulse;
+            for (int i = 0; me.Inside; i++)
+            {
+                race.Step(new[] { new CarInput { steer = 1, phase = true, use = true }, new CarInput { throttle = 1, use = i == 20 } });
+                Assert.AreEqual(0, me.bump + me.wallHit);
+            }
+            Assert.AreEqual(1, rival.uses);
+            Assert.AreEqual(0, me.hits + me.boxes);
+            Assert.AreEqual(0, me.recharge, "there is nothing to phase out of");
+            Assert.IsFalse(race.Items.Seekers[0].live, "the rocket lost it");
+        }
+
+        [Test]
+        public void WormholesWorkFromAndToEverywhere()
+        {
+            var track = new Track();
+            for (float at = 0; at < track.Length; at += 37)
+            {
+                var race = new Race(track, 1f, (int)at + 1);
+                for (int i = 0; i < Race.CarCount; i++)
+                {
+                    race.Computer[i] = true;
+                    race.Cars[i].pose.progress = at + i * 12;
+                    race.Cars[i].along = 90;
+                }
+                race.Cars[1].pose.progress = at + 260;
+                Car me = race.Cars[0], rival = race.Cars[1];
+                foreach (var car in race.Cars)
+                {
+                    // Every other time, those next to a side lane start in it.
+                    Fork fork = track.ForkAt(car.pose.progress);
+                    if ((int)(at / 37) % 2 == 0 && fork != null && fork.Apart(track.Wrap(car.pose.progress))) car.pose.lane = fork.Lane;
+                }
+                race.Computer[0] = false;
+                me.item = Item.Wormhole;
+                Use(race);
+                race.Computer[0] = true;
+                while (!me.Inside) race.Step(new CarInput[Race.Players]);
+                while (me.Inside) race.Step(new CarInput[Race.Players]);
+                string where = "from " + at + " to " + track.Wrap(me.pose.progress) + " on " + me.pose.lane;
+                Assert.That(me.pose.progress - rival.pose.progress, Is.InRange(8f, 60f), where);
+                track.Walls(me.pose.lane, me.pose.progress, me.pose.x, out float left, out float right, out _, out _);
+                Assert.That(me.pose.x, Is.InRange(left + 1, right - 1), where);
+                for (int i = 0; i < 60; i++)
+                {
+                    race.Step(new CarInput[Race.Players]);
+                    Assert.Less(me.wallHit, 12f, "into a wall, " + where);
+                    Assert.Less(me.bump, 12f, "into a car, " + where);
+                }
+            }
+        }
+
+        [Test]
+        public void LapsCountThroughAWormholeButTheFinishHasToBeDriven()
+        {
+            var race = Duel(-200);
+            Car me = race.Cars[0], rival = race.Cars[1];
+            float lap = race.Track.Length;
+            for (int i = 0; i < Race.CarCount; i++) race.Cars[i].pose.progress = 0;
+            me.pose.progress = lap - 200;
+            rival.pose.progress = lap - 100;
+            me.along = rival.along = 90;
+            me.item = Item.Wormhole;
+            Use(race);
+            Travel(race);
+            Assert.AreEqual(1, me.lapsDone);
+
+            // On the last straight: out before the line, still ahead of the rival.
+            race = Duel(-200);
+            me = race.Cars[0];
+            rival = race.Cars[1];
+            foreach (var car in race.Cars) { car.pose.progress = 0; car.lapsDone = Race.LapCount - 1; car.along = 90; }
+            float finish = Race.LapCount * lap;
+            me.pose.progress = finish - 300;
+            rival.pose.progress = finish - 250;
+            me.item = Item.Wormhole;
+            Use(race);
+            Travel(race);
+            Assert.Less(me.finishTime, 0);
+            Assert.Greater(finish - me.pose.progress, 5f);
+            Assert.Greater(me.pose.progress, rival.pose.progress);
+            while (rival.finishTime < 0) Drive(race);
+            Assert.AreEqual(1, me.place);
+
+            // Right in front of the line there is no point any more, so it stays in the slot.
+            race = Duel(-200);
+            race.Cars[0].pose.progress = finish - 60;
+            race.Cars[0].item = Item.Wormhole;
+            Use(race);
+            Assert.AreEqual(Item.Wormhole, race.Cars[0].item);
+        }
+
+        /// <summary>Until the first player has been in a wormhole and come out again. Returns the steps that took.</summary>
+        static int Travel(Race race, Action after = null)
+        {
+            int steps = 0;
+            for (bool been = false; !been || race.Cars[0].Inside; steps++)
+            {
+                Assert.Less(steps, 1000, "it should have come out by now");
+                Drive(race);
+                been |= race.Cars[0].Inside;
+                after?.Invoke();
+            }
+            return steps;
         }
 
         /// <summary>The two players on the straight, the rival this far behind, and the traffic out of the way.</summary>

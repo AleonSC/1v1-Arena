@@ -26,6 +26,15 @@ namespace Racing.Sim
 
         public CarInput Drive(Race race, Car me, float dt)
         {
+            if (me.Inside)
+            {
+                // Nothing to do in a wormhole but enjoy it. It comes out somewhere else, so start afresh there.
+                lane = -1;
+                chosen = null;
+                boosting = sliding = false;
+                stuck = backing = 0;
+                return new CarInput { steer = Mathf.Sin(race.Time * 2.2f + phase) * 0.6f };
+            }
             Track track = race.Track;
             float s = me.pose.progress, v = Mathf.Max(me.along, 15f), at = track.Wrap(s);
             if (me.pose.lane != lane) { lane = me.pose.lane; line = me.pose.x; }
@@ -33,7 +42,11 @@ namespace Racing.Sim
             // Make up its mind well before the road splits.
             Fork fork = lane == 0 ? track.ForkAt(at, 180f) : null;
             if (fork != null && at > fork.Nose) fork = null;
-            if (fork != null && fork != chosen) { chosen = fork; sideLane = random.NextDouble() < 0.45; }
+            if (fork != null && fork != chosen)
+            {
+                chosen = fork;
+                sideLane = at < fork.From - 60f && random.NextDouble() < 0.45; // out of a wormhole it can be too late for that
+            }
             if (fork == null && lane == 0) chosen = null;
             bool leaving = fork != null && sideLane && at > fork.From;
             int road = leaving ? fork.Lane : lane;
@@ -61,7 +74,7 @@ namespace Racing.Sim
             foreach (var other in race.Cars)
             {
                 float gap = track.Gap(s, other.pose.progress);
-                if (other == me || other.pose.lane != lane || gap < -5f || gap > 10f + v * 0.35f) continue;
+                if (other == me || other.Inside || other.pose.lane != lane || gap < -5f || gap > 10f + v * 0.35f) continue;
                 want = Round(want, me.pose.x, other.pose.x, 3f, middle, edge);
             }
             foreach (var mine in race.Items.Mines)
@@ -147,6 +160,7 @@ namespace Racing.Sim
                 case Item.Shield: now = me.threat > 0.6f || Mathf.Abs(gap) < 8f; break;
                 case Item.Seeker: now = gap > 15f && gap < 450f; break;
                 case Item.Mine: now = gap < -8f && gap > -90f; break;
+                case Item.Wormhole: now = gap > 25f; break;
                 default: now = me.threat > 0.7f || Mathf.Abs(gap) < 30f; break;
             }
             return now && Reacts(dt) || patience < 0;

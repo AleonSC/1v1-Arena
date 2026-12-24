@@ -23,6 +23,8 @@ namespace Racing
         readonly Vector4[] carAt = new Vector4[Race.CarCount], carWay = new Vector4[Race.CarCount], carGlow = new Vector4[Race.CarCount];
         readonly Effects effects;
         readonly ItemView items;
+        readonly WormholeView wormholes;
+        readonly bool[] inside = new bool[Race.Players]; // who was in a wormhole
         readonly RaceAudio sound;
         readonly RaceHud hud;
         float time = float.MaxValue, record, clock;
@@ -62,8 +64,9 @@ namespace Racing
                 post.Grain = 0.18f;
                 post.Fringe = 0.18f;
                 cam.gameObject.AddComponent<PlayerView>().Player = i;
-                chase[i] = new ChaseCamera(cam);
+                chase[i] = new ChaseCamera(cam, i);
             }
+            wormholes = new WormholeView(look, track, root);
             effects = new Effects(look, meshes, track, root);
             sound = new RaceAudio(root.gameObject);
             hud = new RaceHud(track);
@@ -88,6 +91,7 @@ namespace Racing
             Shader.SetGlobalVectorArray("_ApexCarWay", carWay);
             Shader.SetGlobalVectorArray("_ApexCarGlow", carGlow);
             items.Update(state, effects, clock, dt);
+            wormholes.Update(state, effects, dt);
             Happened(state);
             hud.Update(dt);
             sound.Update(track, state, shown, dt);
@@ -122,6 +126,7 @@ namespace Racing
             {
                 chase[i].Snap(state.cars[i].pose);
                 seen[i] = state.players[i];
+                inside[i] = false;
             }
         }
 
@@ -174,6 +179,12 @@ namespace Racing
                 view.Shake(now.landing / 28f);
                 effects.Landing(cars[player], Mathf.Clamp01(now.landing / 22f));
                 sound.Land(player, now.landing / 25f);
+            }
+            if (car.Inside != inside[player])
+            {
+                inside[player] = car.Inside;
+                hud.Warp(player, car.Inside);
+                sound.Warp(player, car.Inside);
             }
             int level = Car.LevelOf(car.charge);
             if (level > charged[player])

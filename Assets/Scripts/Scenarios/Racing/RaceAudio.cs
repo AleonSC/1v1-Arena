@@ -157,8 +157,8 @@ namespace Racing
         sealed class Cockpit
         {
             readonly Loop[] pull = new Loop[EngineSound.Revs.Length], coast = new Loop[EngineSound.Coasting.Length], tunnel = new Loop[EngineSound.Coasting.Length];
-            readonly Loop squeal, scrape, kerb, turbo, burner;
-            float slide, grind, bumpy, burn, closed;
+            readonly Loop squeal, scrape, kerb, turbo, burner, warp;
+            float slide, grind, bumpy, burn, closed, deep;
             // For the item slot.
             public float roulette, beep, shield;
 
@@ -175,9 +175,10 @@ namespace Racing
                 kerb = new Loop(host, Noise.Kerb);
                 turbo = new Loop(host, Noise.Turbo);
                 burner = new Loop(host, Noise.Afterburner);
+                warp = new Loop(host, Noise.Warp);
             }
 
-            public void Reset() => slide = grind = bumpy = burn = closed = roulette = beep = shield = 0;
+            public void Reset() => slide = grind = bumpy = burn = closed = deep = roulette = beep = shield = 0;
 
             /// <summary>Plays the two recordings on either side of the revs, sped up or down to meet at them.</summary>
             static void Blend(Loop[] loops, float[] made, float revs, float volume, float pan)
@@ -194,7 +195,7 @@ namespace Racing
 
             public void Update(Track track, in CarState car, Engine engine, float loud, float pan, float dt)
             {
-                float speed = car.Speed, cover = TrackMesh.Cover(track, car.pose.lane, track.Wrap(car.pose.progress));
+                float speed = car.Speed, cover = car.Inside ? 1 : TrackMesh.Cover(track, car.pose.lane, track.Wrap(car.pose.progress));
                 closed = CarView.Damp(closed, cover, 9f, dt);
                 float dead = car.stall > 0 ? 0.55f : 1;
                 float volume = loud * dead * (0.26f + 0.10f * Mathf.Clamp01(engine.Revs / EngineSound.Limit));
@@ -206,13 +207,17 @@ namespace Racing
                 burn = CarView.Damp(burn, car.boosting ? 1 : 0, car.boosting ? 14f : 5f, dt);
                 burner.Set(loud * burn * (car.turbo ? 0.42f : 0.30f), (car.turbo ? 0.86f : 1.05f) + 0.2f * burn, pan * 0.6f);
 
+                // A wormhole winds up as it goes, and is gone at once at the end of it.
+                deep = car.Inside ? CarView.Damp(deep, 1, 6f, dt) : CarView.Damp(deep, 0, 16f, dt);
+                warp.Set(loud * deep * 0.55f, 0.8f + 0.5f * Mathf.Clamp01(1 - car.wormhole / Wormholes.InsideTime) * deep, pan * 0.5f);
+
                 // Louder and lower the further the tyres are past their limit.
                 slide = CarView.Damp(slide, Mathf.Clamp01(car.Slide * 1.15f - 0.08f) * Mathf.Clamp01(speed / 25f), 14f, dt);
                 squeal.Set(loud * slide * 0.30f, 1.12f - 0.24f * slide + 0.16f * Mathf.Clamp01(speed / Car.TopSpeed), pan);
                 grind = CarView.Damp(grind, car.scraping ? Mathf.Clamp01(speed / 40f) : 0, 18f, dt);
                 scrape.Set(loud * grind * 0.42f, 0.75f + 0.4f * Mathf.Clamp01(speed / Car.TopSpeed), pan);
                 track.Walls(car.pose.lane, car.pose.progress, car.pose.x, out float left, out float right, out _, out _);
-                bool on = !car.airborne && Mathf.Min(car.pose.x - left, right - car.pose.x) < Car.HalfWidth + 0.5f;
+                bool on = !car.airborne && !car.Inside && Mathf.Min(car.pose.x - left, right - car.pose.x) < Car.HalfWidth + 0.5f;
                 bumpy = CarView.Damp(bumpy, on ? Mathf.Clamp01(speed / 20f) : 0, 25f, dt);
                 kerb.Set(loud * bumpy * 0.34f, Mathf.Clamp(speed / Synth.KerbSpeed, 0.3f, 2.4f), pan);
             }
@@ -261,6 +266,16 @@ namespace Racing
             if (item == Item.Turbo) Shot(Noise.BigBoost, 0.7f, Side(player));
         }
 
+        /// <summary>
+        /// A player has gone into a wormhole, or come out. They hear the way in like everyone near it does, but by the time
+        /// they are out their ears are still in there.
+        /// </summary>
+        public void Warp(int player, bool into)
+        {
+            if (!into) Shot(Noise.WarpOut, 0.85f, Side(player));
+            duck = Mathf.Max(duck, 0.7f);
+        }
+
         /// <param name="volume">How near it was, 0 to 1.</param>
         public void Happened(Happening what, float volume, float pan)
         {
@@ -275,6 +290,9 @@ namespace Racing
                 case Happening.Block: Shot(Noise.Block, 0.85f * volume, pan); break;
                 case Happening.PhaseOut: Shot(Noise.PhaseOut, 0.6f * volume, pan); break;
                 case Happening.PhaseIn: Shot(Noise.PhaseIn, 0.4f * volume, pan); break;
+                case Happening.Portal: Shot(Noise.Portal, 0.6f * volume, pan); break;
+                case Happening.WarpIn: Shot(Noise.WarpIn, 0.75f * volume, pan * 0.5f); break;
+                case Happening.WarpOut: Shot(Noise.WarpOut, 0.8f * volume, pan * 0.6f); break;
             }
             if (what == Happening.Bang || what == Happening.Pulse) duck = Mathf.Max(duck, volume);
         }
@@ -323,6 +341,7 @@ namespace Racing
                 Slot(p, state.players[p], me, dt);
                 Overtakes(track, state, p);
                 fastest = Mathf.Max(fastest, me.Speed);
+                if (me.Inside) continue; // too far away for the crowd
                 float s = track.Wrap(me.pose.progress);
                 if (s > track.Length * 0.5f) s -= track.Length;
                 near = Mathf.Max(near, 1 - Mathf.Clamp01(Mathf.Max(TrackMesh.StandsFrom - s, s - TrackMesh.StandsTo) / 170f));
@@ -349,7 +368,7 @@ namespace Racing
             who = -1;
             for (int p = 0; p < shown.Length; p++)
             {
-                if (!shown[p]) continue;
+                if (!shown[p] || state.cars[p].Inside) continue;
                 CarPose me = state.cars[p].pose;
                 float along = track.Gap(me.progress, s), across = x - me.x + (lane != me.lane ? 18f : 0);
                 float away = Mathf.Sqrt(along * along + across * across), loud = 1 - Mathf.Clamp01((away - 3.5f) / reach);
@@ -367,7 +386,7 @@ namespace Racing
         {
             CarState car = state.cars[i];
             float loud = 0, pan = 0, doppler = 1;
-            if (i >= shown.Length || !shown[i])
+            if ((i >= shown.Length || !shown[i]) && !car.Inside)
             {
                 loud = Hear(track, state, shown, car.pose.lane, car.pose.progress, car.pose.x, 95f, out pan, out int who, out float gap);
                 if (who >= 0) doppler = 340f / (340f + 0.8f * (car.along - state.cars[who].along) * Mathf.Clamp(gap / 5f, -1, 1));
@@ -387,7 +406,7 @@ namespace Racing
                 CarState car = state.cars[i];
                 float gap = track.Gap(me.pose.progress, car.pose.progress), was = gaps[player, i], quick = Mathf.Abs(car.along - me.along);
                 gaps[player, i] = gap;
-                if (gap * was >= 0 || Mathf.Abs(gap) > 12f || Mathf.Abs(was) > 12f || quick < 7f || car.pose.lane != me.pose.lane) continue;
+                if (gap * was >= 0 || Mathf.Abs(gap) > 12f || Mathf.Abs(was) > 12f || quick < 7f || car.pose.lane != me.pose.lane || car.Inside || me.Inside) continue;
                 Shot(Noise.PassBy, Mathf.Clamp01(quick / 45f) * 0.7f, Mathf.Sign(car.pose.x - me.pose.x) * 0.75f + Side(player), 0.1f);
             }
         }

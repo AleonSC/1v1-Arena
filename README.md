@@ -72,7 +72,8 @@ The gate goes up and down by itself. Squires in steel helmets are decoys. For th
 
 **Apex Rush:** three laps, first of you two over the line wins. The other six cars are traffic.
 P1: W A S D drive, Space drift, Left Shift boost, E (or Q) power-up, F phase. P2: Arrows, Enter drift, Right Shift boost, Right Ctrl (or /) power-up, Period (or numpad 1) phase. Gamepad: stick, RT / LT pedals, RB or B drift, A or LB boost, X power-up, Y phase. M: music on/off.
-- **Power-ups:** drive through a box. Whoever is behind gets more turbos and rockets, whoever is ahead more shields and mines.
+- **Power-ups:** drive through a box. Whoever is behind gets more turbos, rockets and wormholes, whoever is ahead more shields and mines.
+  Wormhole: a portal opens in front of you, you shoot down a tunnel at 1200 km/h, and come out of another just ahead of your rival, or of the next car if your rival is behind.
   Turbo: two seconds flat out. Shield: seven seconds, stops one hit and wins every shove. Rocket: chases your rival, or the next car. Mine: dropped behind you. Pulse: kills the engine of everyone near, and sets off rockets and mines.
 - **Phase glitch:** glitch out of existence for a second and a half. Rockets, mines, pulses and cars go straight through you, but so do the boxes, and walls still count. You always have it; it takes 15 seconds to recharge.
 - **Side lanes:** follow the signs where the road splits. The Underpass (right) is a tunnel, the Skyway (left) goes over the top with a jump half way, the Alley (right) squeezes between the houses. All three are narrow, about as quick as the main road, and have more boxes.
@@ -175,7 +176,7 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Scenarios/Spray/` — Spray Rush: `SprayMap.cs` (random rooftops), `SprayRunner.cs` (parkour movement), `SprayPlayer.cs` (view, spray can), `SprayNav.cs` + `SprayBot.cs` (bot)
 - `Scenarios/Duel/` — shared by Sniper Showdown and Archery Duel: `WalkGraph.cs` (where bots can walk), `WalkingDecoy.cs` (the wandering decoys), `Figure.cs` (the jointed people)
 - `Scenarios/Racing/` — Apex Rush. `Sim/` is the race itself (no scene objects, 120 steps a second): `Car.cs` (tyres, contact), `Drift.cs`, `Race.cs`
-  (rules, collisions), `Items.cs` (power-ups), `Driver.cs` (AI), `Track.cs` and `Fork.cs` (side lanes). `RaceView.cs` draws a `RaceState`,
+  (rules, collisions), `Items.cs` and `Wormholes.cs` (power-ups), `Driver.cs` (AI), `Track.cs` and `Fork.cs` (side lanes). `RaceView.cs` draws a `RaceState`,
   which comes from the simulation or, for the joiner, from the network. `Procedural/` generates models, textures, sounds and music; the light is in
   `Resources/Apex*.shader`. `SoundBank.cs` makes the sounds in the background, `RaceAudio.cs` mixes them. `Tests/` compiles once the Test Framework package is installed.
 - `Scenarios/Fighting/` — Square Up, brought over from the [Fighting-Game](https://github.com/AleonSC/Fighting-Game) repository: `Moves.cs` (every pose and move), `Sim.cs` (rules, no Unity code), `Cpu.cs` (bot), `View.cs`, `Motion.cs` and `Shapes.cs` (drawing), `Stage.cs` (camera, health bars)
@@ -200,4 +201,5 @@ All in `Scenarios/Racing/Sim/Drift.cs`, near the top:
 ## Tune the power-ups and side lanes
 All in `Scenarios/Racing/Sim/`:
 - `Items.cs` — how long each one lasts (top of `Items`), where the boxes are (`Layout`), the odds (`Draw`), what a hit costs (`Blast`, `Pulse`)
+- `Wormholes.cs` — how long the tunnel takes (`InsideTime`), how far ahead of the car in front it comes out (`Ahead`), and how fast (`LeaveSpeed`)
 - `Track.cs` — the side lanes: where each leaves and rejoins, how far it swings out, how high it climbs, its jump

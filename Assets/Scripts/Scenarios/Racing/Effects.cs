@@ -321,6 +321,22 @@ namespace Racing
             cloud.Emit(Particle.Ember, now, at, velocity * 0.4f + Anywhere * 2f, R(0.08f, 0.16f), R(0.15f, 0.35f), new Color(1f, 0.5f, 0.15f), 0, 1f);
         }
 
+        /// <summary>A portal standing open: sparks whirling round its rim, and its light on the road.</summary>
+        /// <param name="pull">1 when things are drawn into it, -1 when they come out.</param>
+        public void Portal(Vector3 at, Quaternion facing, float size, Color light, Vector3 velocity, float pull, ref float debt, float dt)
+        {
+            Vector3 right = facing * Vector3.right, up = facing * Vector3.up, forward = facing * Vector3.forward;
+            Color spark = light * 0.5f;
+            spark.a = 1;
+            for (debt += dt * 130f; debt >= 1; debt--)
+            {
+                float a = R(0, Mathf.PI * 2), s = Mathf.Sin(a), c = Mathf.Cos(a);
+                Vector3 way = right * c + up * s, round = up * c - right * s;
+                cloud.Emit(Random.value < 0.35f ? Particle.Ember : Particle.Spark, now, at + way * (size * R(0.92f, 1.12f)), velocity + round * R(5f, 12f) - way * (pull * R(1f, 6f)) + forward * R(-2f, 5f), R(0.018f, 0.03f), R(0.2f, 0.5f), spark, 1f, 1.2f);
+            }
+            Light(at, light * (1.1f * size / 3.4f), 17f, dt * 1.5f);
+        }
+
         /// <summary>One of the happenings the simulation reports.</summary>
         /// <param name="velocity">How fast the car next to it is going.</param>
         public void Show(in Moment e, Vector3 at, Vector3 forward, Vector3 velocity)
@@ -363,6 +379,25 @@ namespace Racing
                     for (int i = 0; i < 46; i++) cloud.Emit(Particle.Spark, now, at, velocity * 0.9f + Anywhere * R(8f, 24f), 0.018f, R(0.3f, 0.7f), new Color(0.3f, 0.9f, 1.4f), 6f, 1f);
                     cloud.Emit(Particle.Flash, now, at, velocity, 4.5f, 0.28f, new Color(0.3f, 0.9f, 1f));
                     Light(at, new Color(1f, 4f, 5f), 20f, 0.35f);
+                    break;
+                case Happening.Portal:
+                    for (int i = 0; i < 26; i++) cloud.Emit(Particle.Spark, now, at + Vector3.up * 1.6f, forward * 60f + Anywhere * R(8f, 20f), 0.022f, R(0.2f, 0.45f), new Color(0.5f, 1.1f, 0.9f), 2f, 2f);
+                    cloud.Emit(Particle.Flash, now, at + Vector3.up * 1.6f, forward * 40f, 3.4f, 0.18f, new Color(0.45f, 1f, 0.8f));
+                    break;
+                case Happening.WarpIn:
+                case Happening.WarpOut:
+                    // Swallowed in one go, or spat out down the road.
+                    bool gone = e.what == Happening.WarpIn;
+                    Color warp = gone ? new Color(0.25f, 1f, 0.6f) : new Color(0.8f, 0.42f, 1.3f);
+                    Vector3 blown = gone ? forward * 6f : velocity;
+                    Spread(at, forward * 8f, warp * 1.6f, 7f, 0.4f); // left behind, not taken along
+                    cloud.Emit(Particle.Flash, now, at + Vector3.up, blown, gone ? 5f : 6.5f, 0.2f, warp);
+                    for (int i = 0; i < 60; i++)
+                    {
+                        Vector3 way = Anywhere;
+                        cloud.Emit(i % 3 == 0 ? Particle.Ember : Particle.Spark, now, at + way * R(0.4f, 1.6f) + Vector3.up * 0.8f, blown * R(0.5f, 1.05f) + way * R(5f, 16f), i % 3 == 0 ? R(0.08f, 0.16f) : 0.024f, R(0.25f, 0.7f), warp, 4f, 1.4f);
+                    }
+                    Light(at + Vector3.up, warp * 4f, 26f, 0.4f);
                     break;
                 case Happening.PhaseOut:
                 case Happening.PhaseIn:
@@ -435,7 +470,7 @@ namespace Racing
         public void Rush(int player, in CarState car, float dt)
         {
             float rush = Mathf.Clamp01((car.along - 62f) / 55f);
-            if (rush <= 0) return;
+            if (rush <= 0 || car.Inside) return;
             ref float debt = ref airDebt[player];
             for (debt += dt * rush * 110f; debt >= 1; debt--)
             {

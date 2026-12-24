@@ -159,6 +159,12 @@ namespace Racing.Procedural
                 }
                 case Sim.Item.Pulse: // rings of a shockwave
                     return Mathf.Max(0.17f - r, Mathf.Max(0.065f - Mathf.Abs(r - 0.42f), 0.05f - Mathf.Abs(r - 0.74f)));
+                case Sim.Item.Wormhole: // two arms winding into the middle
+                {
+                    float arm = Mathf.Abs(Mathf.Repeat(Mathf.Sqrt(r) * 2.6f + Mathf.Atan2(p.y, p.x) / Mathf.PI, 1) - 0.5f) * 2 * Mathf.Sqrt(r) / 2.6f;
+                    float wide = 0.05f + 0.15f * r;
+                    return Mathf.Max(Mathf.Min(wide - arm, 0.82f - r), 0.13f - r);
+                }
                 default: // a question mark
                 {
                     var c = p - new Vector2(0, 0.28f);

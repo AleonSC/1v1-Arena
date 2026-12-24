@@ -6,22 +6,27 @@ namespace Racing
     /// <summary>
     /// Follows along the track itself rather than through the air, so it never clips a wall
     /// and never lags or jitters at high speed. It keeps looking down the road however far round the car goes.
+    /// In a wormhole it does the same with the tunnel, and rolls with the car as that goes round the wall.
     /// </summary>
     public sealed class ChaseCamera
     {
         public readonly Camera Camera;
         readonly PostFx post;
+        readonly int player;
         int lane;
-        readonly float fringe, saturation;
+        bool inside;
+        readonly float fringe, saturation, shafts;
         float side, height, look, distance, fov, shake, rush, kick, swing, phased;
         Vector3 slipAt, slipTo; // what is left of the jump from one road's axes to another's
 
-        public ChaseCamera(Camera camera)
+        public ChaseCamera(Camera camera, int player)
         {
             Camera = camera;
+            this.player = player;
             post = camera.GetComponent<PostFx>();
             fringe = post.Fringe;
             saturation = post.Saturation;
+            shafts = post.Shafts;
         }
 
         public void Shake(float amount) => shake = Mathf.Min(1f, shake + amount);
@@ -37,11 +42,21 @@ namespace Racing
             slipAt = slipTo = Vector3.zero;
             distance = 6.0f;
             fov = 60f;
+            inside = false;
         }
 
         public void Follow(Track track, in CarState car, float dt)
         {
             CarPose pose = car.pose;
+            if (car.Inside) { Ride(car, dt); return; }
+            if (inside)
+            {
+                // Out again, somewhere else on the track, and still seeing it at the speed of in there.
+                Snap(pose);
+                fov = 96f;
+                distance = 5f;
+                shake = 0.5f;
+            }
             if (pose.lane != lane)
             {
                 // The car has changed roads. Measure from the new one, and let the difference that makes fade away.
@@ -88,6 +103,7 @@ namespace Racing
             Camera.transform.SetPositionAndRotation(position + rotation * offset, rotation * Quaternion.Euler(0, 0, roll));
             Camera.fieldOfView = fov;
 
+            post.Shafts = shafts;
             rush = CarView.Damp(rush, Mathf.Clamp01((car.along - 40f) / 80f) * 0.5f + (car.boosting ? 0.4f : 0f), 6f, dt);
             post.Rush = rush;
 
@@ -95,6 +111,36 @@ namespace Racing
             phased = Mathf.MoveTowards(phased, car.phase > 0 ? 1 : 0, dt * 6f);
             post.Fringe = fringe + phased * (1.2f + 2.6f * Mathf.PerlinNoise(t * 0.4f, 8.7f));
             post.Saturation = Mathf.Lerp(saturation, 0.3f, phased);
+        }
+
+        /// <summary>Behind the car in its wormhole. It is flung forward, and the camera is dragged along after it.</summary>
+        void Ride(in CarState car, float dt)
+        {
+            if (!inside)
+            {
+                Snap(car.pose);
+                inside = true;
+                side = car.pose.x;
+                distance = 4.2f;
+                fov = 72f;
+                shake = 0.7f;
+            }
+            side = CarView.Damp(side, car.pose.x, 6f, dt);
+            distance = CarView.Damp(distance, 6.4f, 2.2f, dt);
+            fov = CarView.Damp(fov, Camera.aspect < 1.2f ? 106f : 98f, 3.5f, dt);
+            shake = Mathf.Max(0, shake - dt * 1.6f);
+            rush = CarView.Damp(rush, 1, 5f, dt);
+
+            float at = -car.wormhole * Wormholes.Speed, t = Time.time * 24f, amount = 0.03f + shake * shake * 0.5f;
+            Frame behind = Tunnel.At(player, at - distance, side), ahead = Tunnel.At(player, at + 16f, side);
+            Vector3 from = behind.Point(side, 2.9f + (Mathf.PerlinNoise(t, 0.3f) - 0.5f) * amount) + behind.right * ((Mathf.PerlinNoise(0.7f, t) - 0.5f) * amount);
+            float roll = (Mathf.PerlinNoise(t * 0.5f, 5.1f) - 0.5f) * (1.2f + shake * 8f);
+            Camera.transform.SetPositionAndRotation(from, Quaternion.LookRotation(ahead.Point(side, 2.5f) - from, behind.up) * Quaternion.Euler(0, 0, roll));
+            Camera.fieldOfView = fov;
+            post.Rush = rush;
+            post.Fringe = fringe + 0.35f + shake;
+            post.Saturation = saturation;
+            post.Shafts = 0; // there is no sun in here
         }
 
         void Aim(Track track, in CarPose pose, out Vector3 position, out Vector3 target)

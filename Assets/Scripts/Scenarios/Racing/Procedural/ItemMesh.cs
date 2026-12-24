@@ -135,6 +135,37 @@ namespace Racing.Procedural
             return mesh;
         }
 
+        /// <summary>Room for a portal one metre across the middle, and for the glow around it.</summary>
+        public static MeshData Portal()
+        {
+            var mesh = new MeshData();
+            const float r = 1.5f;
+            int V(float x, float y) => mesh.Raw(new Vector3(x, y, 0), Vector3.back, White, new Vector4(x, y, 0, 0));
+            mesh.Quad(V(-r, -r), V(-r, r), V(r, r), V(r, -r));
+            return mesh;
+        }
+
+        /// <summary>A straight tube along z that ends just past the origin, with a lid on that end.</summary>
+        public static MeshData Tunnel(float radius, float length)
+        {
+            var mesh = new MeshData();
+            const int sides = 64, rows = 6;
+            const float past = 12f;
+            int V(int side, int row)
+            {
+                float a = side * Mathf.PI * 2 / sides;
+                var way = new Vector3(Mathf.Sin(a), -Mathf.Cos(a), 0);
+                return mesh.Raw(way * radius + Vector3.forward * (past - (length + past) * row / rows), -way, White, default);
+            }
+            int middle = mesh.Raw(Vector3.forward * past, Vector3.back, White, default);
+            for (int k = 0; k < sides; k++)
+            {
+                for (int i = 0; i < rows; i++) mesh.Quad(V(k, i), V(k, i + 1), V(k + 1, i + 1), V(k + 1, i));
+                mesh.Triangle(middle, V(k, 0), V(k + 1, 0));
+            }
+            return mesh;
+        }
+
         public static MeshData Glare(float size, Color color)
         {
             var mesh = new MeshData();

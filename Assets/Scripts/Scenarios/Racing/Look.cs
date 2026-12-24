@@ -37,12 +37,13 @@ namespace Racing
         };
 
         readonly Material[] shared = new Material[(int)Surface.Count];
-        readonly Shader glow, car;
+        readonly Shader glow, car, wormhole;
 
         public Look(Vector2 streets)
         {
             glow = Resources.Load<Shader>("ApexGlow");
             car = Resources.Load<Shader>("ApexCar");
+            wormhole = Resources.Load<Shader>("ApexWormhole");
             Shader.SetGlobalTexture("_ApexNoise", NoiseMap);
 
             Shader tower = Resources.Load<Shader>("ApexTower");
@@ -74,6 +75,15 @@ namespace Racing
             var m = new Material(glow);
             m.SetFloat(KindId, (float)kind);
             Tint(m, light, power);
+            return m;
+        }
+
+        /// <summary>The tunnel of a wormhole, or a portal with a rim of this light. See ApexWormhole.shader.</summary>
+        public Material Wormhole(bool portal, Color light)
+        {
+            var m = new Material(wormhole);
+            m.SetFloat(KindId, portal ? 1 : 0);
+            Tint(m, light, 1);
             return m;
         }
 

@@ -8,7 +8,7 @@ namespace Racing
     /// <summary>Draws one car: position, body lean, wheels, lights, flames, shield, light trails, the rubber it leaves behind, and how it glitches when it phases out.</summary>
     public sealed class CarView
     {
-        static readonly int AtId = Shader.PropertyToID("_At"), RightId = Shader.PropertyToID("_Right"), AheadId = Shader.PropertyToID("_Ahead"), StateId = Shader.PropertyToID("_State"), PhaseId = Shader.PropertyToID("_Phase");
+        static readonly int AtId = Shader.PropertyToID("_At"), RightId = Shader.PropertyToID("_Right"), AheadId = Shader.PropertyToID("_Ahead"), StateId = Shader.PropertyToID("_State"), PhaseId = Shader.PropertyToID("_Phase"), TunnelId = Shader.PropertyToID("_Tunnel");
         static readonly Color TrailRed = new Color(1f, 0.10f, 0.08f, 0.6f), TrailHot = new Color(0.30f, 0.60f, 1f, 0.6f);
 
         public readonly Transform Root;
@@ -31,9 +31,12 @@ namespace Racing
         readonly Look.Style style;
         float spin, dip, wasLift, wasAlong, hit, popped, wasShield, gone;
         bool away; // its lights are out, because it isn't there
+        bool inside;
+        readonly int index;
 
         public CarView(Look look, Meshes meshes, Material rubber, int index, Transform parent)
         {
+            this.index = index;
             style = Look.Styles[index];
             paint = look.Paint(style);
             Root = new GameObject("Car " + index).transform;
@@ -104,7 +107,7 @@ namespace Racing
             foreach (var t in marks) Stop(t);
             Flames = Brakes = dip = wasLift = wasAlong = hit = wasShield = gone = 0;
             popped = 1;
-            away = false;
+            away = inside = false;
         }
 
         static void Stop(TrailRenderer t)
@@ -116,13 +119,22 @@ namespace Racing
         public void Update(Track track, in CarState car, float dt, float time)
         {
             CarPose pose = car.pose;
-            Frame f = Road = track.At(pose.lane, pose.progress);
+            Frame f = Road = car.Inside ? Tunnel.At(index, car) : track.At(pose.lane, pose.progress);
+            bool jumped = car.Inside != inside;
+            inside = car.Inside;
+            if (jumped) wasAlong = car.along;
             Vector3 up = f.up;
             Root.SetPositionAndRotation(f.Point(pose.x, pose.y),
                 Quaternion.LookRotation(f.forward, up) * Quaternion.Euler(0, pose.yaw * Mathf.Rad2Deg, 0));
             Velocity = f.forward * car.along + f.right * car.side + up * car.lift;
 
             if (dt > 0) Move(car, dt, time);
+            if (jumped)
+            {
+                // It has gone from one place to another: nothing may streak across in between.
+                foreach (var t in trails) Stop(t);
+                foreach (var t in marks) Stop(t);
+            }
             Colour(track, car, f);
         }
 
@@ -162,7 +174,7 @@ namespace Racing
             {
                 bool front = i < 2;
                 wheels[i].localRotation = Quaternion.Euler(0, front ? pose.wheel * Mathf.Rad2Deg : 0, 0) * Quaternion.Euler(spin, 0, 0);
-                marks[i].emitting = !car.airborne && car.phase <= 0 && speed > 8f && (front ? car.frontSlide : car.rearSlide) > 0.3f;
+                marks[i].emitting = !car.airborne && !car.Inside && car.phase <= 0 && speed > 8f && (front ? car.frontSlide : car.rearSlide) > 0.3f;
             }
 
             int level = Car.LevelOf(car.charge);
@@ -203,7 +215,15 @@ namespace Racing
 
         void Colour(Track track, in CarState car, in Frame f)
         {
-            Place(paint, track, car.pose.lane, car.pose.progress, car.pose.x, car.pose.y, f, Brakes);
+            if (car.Inside)
+            {
+                paint.SetVector(AtId, new Vector4(0, car.pose.y, 0, Tunnel.Radius));
+                paint.SetVector(RightId, new Vector4(f.right.x, f.right.y, f.right.z, 1));
+                paint.SetVector(AheadId, new Vector4(f.forward.x, f.forward.y, f.forward.z, Brakes));
+            }
+            else Place(paint, track, car.pose.lane, car.pose.progress, car.pose.x, car.pose.y, f, Brakes);
+            Vector3 end = Tunnel.End(index);
+            paint.SetVector(TunnelId, new Vector4(end.x, end.y, end.z, car.Inside ? 1 : 0));
             paint.SetVector(StateId, new Vector4(Flames, Mathf.Clamp01((car.Speed - 8f) / 30f), car.stall, hit));
             Vector3 at = Root.position;
             paint.SetVector(PhaseId, new Vector4(at.x, at.y, at.z, gone));

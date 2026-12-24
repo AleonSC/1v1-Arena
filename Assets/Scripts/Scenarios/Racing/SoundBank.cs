@@ -9,9 +9,9 @@ namespace Racing
     /// <summary>What the race can sound like.</summary>
     public enum Noise
     {
-        Wind, Squeal, Scrape, Kerb, Turbo, Afterburner, Rocket, Crowd,
+        Wind, Squeal, Scrape, Kerb, Turbo, Afterburner, Rocket, Crowd, Warp,
         Shift, BlowOff, Boost, BigBoost, Charge, PassBy, Crash, Bump, Land,
-        Box, Tick, Ready, Launch, Warning, Mine, Bang, Pulse, Block, ShieldUp, ShieldDown, PhaseOut, PhaseIn,
+        Box, Tick, Ready, Launch, Warning, Mine, Bang, Pulse, Block, ShieldUp, ShieldDown, PhaseOut, PhaseIn, Portal, WarpIn, WarpOut,
         Lap, FinalLap, Won, Lost,
         Pull0, Pull1, Pull2, Pull3, Pull4, Coast0, Coast1, Tunnel0, Tunnel1, // the engine
         Music, Count
@@ -92,6 +92,7 @@ namespace Racing
                 case Noise.Afterburner: return Synth.Afterburner();
                 case Noise.Rocket: return Synth.Rocket();
                 case Noise.Crowd: return Synth.Crowd();
+                case Noise.Warp: return Synth.Warp();
                 case Noise.Shift: return Synth.Shift();
                 case Noise.BlowOff: return Synth.BlowOff();
                 case Noise.Boost: return Synth.Boost();
@@ -114,6 +115,9 @@ namespace Racing
                 case Noise.ShieldDown: return Synth.ShieldDown();
                 case Noise.PhaseOut: return Synth.PhaseOut();
                 case Noise.PhaseIn: return Synth.PhaseIn();
+                case Noise.Portal: return Synth.Portal();
+                case Noise.WarpIn: return Synth.WarpIn();
+                case Noise.WarpOut: return Synth.WarpOut();
                 case Noise.Lap: return Synth.Lap();
                 case Noise.FinalLap: return Synth.FinalLap();
                 case Noise.Won: return Synth.Finish(true);

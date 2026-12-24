@@ -13,9 +13,11 @@ namespace Racing
         /// <summary>How far each axle has lost its grip, 0 to 1.</summary>
         public float frontSlide, rearSlide;
         /// <summary>Seconds left of each (see Car).</summary>
-        public float shield, stall, tumble, phase;
+        public float shield, stall, tumble, phase, wormhole;
         public bool boosting, drifting, airborne, scraping, drafting, turbo;
 
+        /// <summary>In a wormhole. The pose means something else there (see Wormholes), and Tunnel says where that is.</summary>
+        public bool Inside => wormhole > 0;
         public float Speed => Mathf.Sqrt(along * along + side * side);
         public float Forward => along * Mathf.Cos(pose.yaw) + side * Mathf.Sin(pose.yaw);
         /// <summary>Angle from where it is going to where it points, positive with the nose to the right.</summary>
@@ -60,14 +62,15 @@ namespace Racing
         readonly bool[] boxes = new bool[MaxBoxes];
         public readonly Mine[] mines = new Mine[Items.MaxMines];
         public readonly Seeker[] seekers = new Seeker[Items.MaxSeekers];
+        public readonly Portal[] portals = new Portal[Race.Players * 2];
         /// <summary>The latest things that happened: number n is at [n % Items.Kept].</summary>
         public readonly Moment[] events = new Moment[Items.Kept];
         public float eventCount;
 
         const int MaxBoxes = 48, BoxesPerNumber = 24; // a float holds that many bits exactly
-        const int CarSize = 21, PlayerSize = 23, MineSize = 3, SeekerSize = 4, EventSize = 4;
+        const int CarSize = 22, PlayerSize = 23, MineSize = 3, SeekerSize = 4, PortalSize = 4, EventSize = 4;
         const int Size = 3 + Race.CarCount * CarSize + Race.Players * PlayerSize + MaxBoxes / BoxesPerNumber
-            + Items.MaxMines * MineSize + Items.MaxSeekers * SeekerSize + Items.Kept * EventSize;
+            + Items.MaxMines * MineSize + Items.MaxSeekers * SeekerSize + Race.Players * 2 * PortalSize + Items.Kept * EventSize;
 
         // For counting what happens to a player: whether they were boosting, and the time since each kind of knock.
         readonly bool[] wasBoosting = new bool[Race.Players];
@@ -88,8 +91,8 @@ namespace Racing
                     pose = CarPose.Lerp(car.previous, car.pose, blend),
                     along = car.along, side = car.side, lift = car.verticalSpeed, throttle = car.throttle, meter = car.meter, charge = car.charge,
                     frontSlide = car.frontSlide, rearSlide = car.rearSlide,
-                    shield = car.shield, stall = car.stall, tumble = car.tumble, phase = car.phase,
-                    boosting = car.IsBoosting, drifting = car.drifting, airborne = car.airborne, scraping = car.scraping, drafting = car.draft > 0.2f,
+                    shield = car.shield, stall = car.stall, tumble = car.tumble, phase = car.phase, wormhole = car.Inside ? car.wormhole + (1 - blend) * Race.Dt : 0,
+                    boosting = car.IsBoosting || car.Inside, drifting = car.drifting, airborne = car.airborne, scraping = car.scraping, drafting = car.draft > 0.2f,
                     turbo = car.turbo > 0,
                 };
             }
@@ -117,6 +120,8 @@ namespace Racing
             items.Mines.CopyTo(mines, 0);
             items.Seekers.CopyTo(seekers, 0);
             for (int i = 0; i < seekers.Length; i++) seekers[i].s -= seekers[i].speed * Race.Dt * (1 - blend);
+            items.Wormholes.Portals.CopyTo(portals, 0);
+            for (int i = 0; i < portals.Length; i++) portals[i].s -= portals[i].speed * Race.Dt * (1 - blend);
             items.Events.CopyTo(events, 0);
             eventCount = items.EventCount;
         }
@@ -154,6 +159,8 @@ namespace Racing
             for (int i = 0; i < cars.Length; i++)
             {
                 cars[i] = b.cars[i];
+                if (a.cars[i].Inside != cars[i].Inside) continue; // there is nothing between the road and a wormhole
+                cars[i].wormhole = Mathf.Lerp(a.cars[i].wormhole, cars[i].wormhole, t);
                 CarPose from = a.cars[i].pose;
                 track.Shift(ref from, b.cars[i].pose.lane); // it may have changed roads in between
                 cars[i].pose = CarPose.Lerp(from, b.cars[i].pose, t);
@@ -170,6 +177,17 @@ namespace Racing
                 track.Shift(ref from, seekers[i].lane);
                 seekers[i].s = Mathf.Lerp(from.progress, seekers[i].s, t);
                 seekers[i].x = Mathf.Lerp(from.x, seekers[i].x, t);
+            }
+            for (int i = 0; i < portals.Length; i++)
+            {
+                Portal was = a.portals[i];
+                portals[i] = b.portals[i];
+                if (was.open <= 0 || portals[i].open <= 0) continue;
+                portals[i].open = Mathf.Lerp(was.open, portals[i].open, t);
+                var from = new CarPose { lane = was.lane, progress = was.s, x = was.x };
+                track.Shift(ref from, portals[i].lane);
+                portals[i].s = Mathf.Lerp(from.progress, portals[i].s, t);
+                portals[i].x = Mathf.Lerp(from.x, portals[i].x, t);
             }
             b.events.CopyTo(events, 0);
             eventCount = b.eventCount;
@@ -206,7 +224,7 @@ namespace Racing
                 Pass(ref c.pose.progress); Pass(ref c.pose.x); Pass(ref c.pose.y); Pass(ref c.pose.yaw);
                 Pass(ref c.pose.wheel); Pass(ref c.pose.roll); Pass(ref c.pose.pitch);
                 Pass(ref c.along); Pass(ref c.side); Pass(ref c.lift); Pass(ref c.throttle); Pass(ref c.meter); Pass(ref c.charge);
-                Pass(ref c.frontSlide); Pass(ref c.rearSlide); Pass(ref c.shield); Pass(ref c.stall); Pass(ref c.tumble); Pass(ref c.phase);
+                Pass(ref c.frontSlide); Pass(ref c.rearSlide); Pass(ref c.shield); Pass(ref c.stall); Pass(ref c.tumble); Pass(ref c.phase); Pass(ref c.wormhole);
                 float flags = (c.boosting ? 1 : 0) + (c.drifting ? 2 : 0) + (c.airborne ? 4 : 0) + (c.scraping ? 8 : 0) + (c.drafting ? 16 : 0) + (c.turbo ? 32 : 0);
                 Pass(ref flags);
                 int f = (int)flags;
@@ -239,6 +257,11 @@ namespace Racing
                 ref Seeker r = ref seekers[i];
                 Pass(ref r.live, ref r.owner, ref r.lane);
                 Pass(ref r.s); Pass(ref r.x); Pass(ref r.speed);
+            }
+            for (int i = 0; i < portals.Length; i++)
+            {
+                ref Portal p = ref portals[i];
+                Pass(ref p.lane); Pass(ref p.s); Pass(ref p.x); Pass(ref p.open);
             }
             for (int i = 0; i < events.Length; i++)
             {
