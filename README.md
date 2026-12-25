@@ -52,6 +52,8 @@ Esc (or Start on a gamepad) pauses and shows the game's goal, rules and controls
 **Between rounds** a window explains the next game and its controls. It waits until both players press Action or click their button; vs the bot, just you.
 Menus also work with W A S D / arrows + Space / Enter, or a gamepad (stick or d-pad + A).
 
+**Hard mode** (Saber Duel so far): the window shows a skull. Each player lights their half with Up (W / up arrow / stick up) or a click. It's only on if both do; the bot always agrees. It is asked again every round.
+
 **Sumo Ring:** tap Action while moving to dash. Hold it to plant your feet for up to 2.5 seconds: you can't move, only turn slowly. Afterwards planting takes 3 seconds to come back. Grab the rice ball to turn giant.
 - A dash into the front of a planted player starts a grapple. From the side or behind it hits in full.
 - In a grapple you both pick a move, up to three times: push (hold toward them) beats brace (let go), brace beats yank (tap Action), yank beats push. The winner shoves the other away. If it's even, whoever planted wins.
@@ -275,6 +277,9 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 - Raise your guard just before a blow lands to parry it, at any height. Heavies wear a guard down until it breaks.
 - When two heavies meet, or two cuts clash twice in a row, the blades lock: hammer slash to win.
 - Whoever loses health flares up, their blade gutters, and the number over their head adds up over a string of hits. Your edge of the screen goes red when it's you (all of it when you have the screen to yourself). A blocked hit does none of this.
+- **Hard mode:** under 60% health, a cut that catches you attacking or staggered takes a limb off (the next goes under 30%). First slash: left arm. Later slashes and heavies: right arm. Low sweep: a leg.
+  - Left arm: no Force or saber throw, and your guard wears down faster. Right arm: slower, weaker swings. A leg: you crawl, and can't dodge, lunge or leap. Both arms: you lose.
+  - A stump bleeds for six seconds, which can't kill you. A slash that finishes you takes your head.
 
 **Skysunder (3D arena fighter, split screen locally):** Player 1 is Kiln, a walking furnace. Player 2 is Tarn, a knight of ice and deep water. Both fly, and always face each other.
 
@@ -535,7 +540,7 @@ At half its spin a blade wakes its beast, which floats above it and uses its pow
    for the mouse (vs bot / online only, so offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand(who)` for a cursor that also works with keys and a gamepad. `Controls.LocalStaff(who)` is Tightrope's, `Controls.LocalNinja(who)` Moonshadow's.
 4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs.
 5. Add the type to `ScenarioTypes` in `GameManager.cs`.
-6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds and the pause menu.
+6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds and the pause menu. For a hard mode, fill in `HardMode` and `HardRules` there (the skull then appears by itself) and check `Hard` once the round starts.
 7. HUD: return its numbers from `HudData()` and draw them in `DrawHud(data)` (so the online client sees it too).
 8. Bot: override `BotThink(player)` (or `BotFps(player)` for first-person) and return the buttons the bot holds this frame
    (`Bot.Dir`, `Bot.Bit`, `Bot.Tap`; scale with `Bot.Skill`/`Bot.BySkill`). Without it the bot stands still.
@@ -590,7 +595,8 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
   `Resources/Apex*.shader`. `SoundBank.cs` makes the sounds in the background, `RaceAudio.cs` mixes them. `Tests/` compiles once the Test Framework package is installed.
 - `Scenarios/Fighting/` — Square Up, brought over from the [Fighting-Game](https://github.com/AleonSC/Fighting-Game) repository: `Moves.cs` (every pose and move), `Sim.cs` (rules, no Unity code), `Cpu.cs` (bot), `View.cs`, `Motion.cs` and `Shapes.cs` (drawing), `Stage.cs` (camera, health bars)
 - `Scenarios/Saber/` — Saber Duel: `SaberMoves.cs` (every attack in numbers), `SaberSim.cs` (rules, no scene objects), `SaberBot.cs`, `SaberPose.cs` (how each move looks), `Duelist.cs` (feet, arms, blade),
-  `SaberRig.cs` (moves the Blender models), `SaberCloth.cs` (robes), `SaberLight.cs` + `Resources/SaberLit.*` (the blades light everything; bodies cast shadows), `SaberGlow.cs` (blades, streaks, sparks), `SaberView.cs` (camera, effects, hum)
+  `SaberRig.cs` (moves the Blender models), `SaberCloth.cs` (robes), `SaberLight.cs` + `Resources/SaberLit.*` (the blades light everything; bodies cast shadows), `SaberGlow.cs` (blades, streaks, sparks), `SaberView.cs` (camera, effects, hum),
+  `SaberGore.cs` + `Resources/SaberGore|SaberPool|SaberStain|SaberDrops.shader` (hard mode: severed limbs, stumps, blood; `Amount` sets how much). Its rules are the constants from `FirstLimb` on in `SaberSim.cs`
 - `Art/Blender/` — the models of Saber Duel, outside `Assets` so Unity leaves the `.blend` files alone. To change one by hand, edit `saber_dark.blend`, `saber_light.blend` or `saber_ring.blend`, then run
   `blender -b Art/Blender/saber_dark.blend -P Art/Blender/export.py`, which writes the FBX in `Assets/Resources/Saber/`. Keep the bone names. `build.py` makes all three from scratch and overwrites the `.blend` files.
 - `Scenarios/Wizard/` — Wizard Duel: `Spells.cs` (cooldowns, damage and every other number, and the hall's walls), `WizardSim.cs` (rules, no scene objects, 60 steps a second), `WizardBot.cs`, `CasterPose.cs` and `Caster.cs` (how a wizard moves),

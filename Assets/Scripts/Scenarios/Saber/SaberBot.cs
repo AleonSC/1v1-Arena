@@ -10,7 +10,7 @@ namespace Saber
         struct Look { public St St; public int Cut, F, Since, Level; public bool Open; }
 
         readonly int late, idle, mash;
-        readonly double block, parry, sidestep, punish, combo;
+        readonly double block, parry, nimble, punish, combo;
         readonly Queue<int> plan = new Queue<int>();
         readonly Queue<Look> seen = new Queue<Look>();
         readonly Random luck;
@@ -27,7 +27,7 @@ namespace Saber
             mash = (int)By(14, 7);      // frames between presses in a blade lock
             block = By(0.55, 0.93);
             parry = By(0.03, 0.26);
-            sidestep = By(0.1, 0.5);
+            nimble = By(0.1, 0.5);
             punish = By(0.35, 0.97);
             combo = By(0.35, 0.95);
         }
@@ -80,6 +80,9 @@ namespace Saber
             int toward = i == 0 ? Pad.R : Pad.L, back = toward ^ 3;
             float gap = s.Gap;
             bool free = me.St == St.Ready || me.St == St.Guard;
+            // Hard mode: no dodging on one knee, no Force without the off arm.
+            double sidestep = me.Lame ? 0.0 : nimble;
+            bool force = me.Force >= Sim.PushCost && !me.NoOffArm;
 
             // Carry on with a string of cuts, deciding once for each that lands.
             if (me.St == St.Attack && me.Met > 0 && me.F > me.Move.Startup + 1 && pressed != s.Tick - me.F)
@@ -134,7 +137,7 @@ namespace Saber
                 int left = (push ? Sim.PushAt : Move.All[v.Cut].Startup) - v.F - late; // frames until it lands
                 if (left > 3 && Yes(parry)) { Hold(0, Math.Max(0, left - 5)); Hold(Pad.Weave, 14); }
                 else if ((straight || push) && left > 1 && Yes(sidestep)) { Hold(0, Math.Max(0, left - 8)); Tap(Pad.Dash, Yes(0.5) ? Pad.U : Pad.D); Hold(0, 12); if (Yes(punish)) Tap(Pad.Light); }
-                else if (low && left > 1 && Yes(sidestep + 0.2)) { Hold(0, Math.Max(0, left - 8)); Tap(Pad.Dash, back); Hold(0, 12); if (Yes(punish)) Tap(Pad.Light); }
+                else if (low && left > 1 && !me.Lame && Yes(sidestep + 0.2)) { Hold(0, Math.Max(0, left - 8)); Tap(Pad.Dash, back); Hold(0, 12); if (Yes(punish)) Tap(Pad.Light); }
                 else if (Yes(push ? block * 0.3 : low ? block * 0.5 : block)) Hold(push ? Pad.Weave : Against(v.Cut), Math.Max(4, left) + 16);
                 else Hold(0, 8);
                 return Next();
@@ -153,7 +156,7 @@ namespace Saber
 
             if (o.St == St.Toss && o.Aloft != 0 && v.St == St.Toss && Yes(punish * 0.12)) // empty hands
             {
-                if (gap > 3.8f) Hold(toward, 6); else Tap(Pad.Light);
+                if (gap > (me.Lame ? 2.2f : 3.8f)) Hold(toward, 6); else Tap(Pad.Light);
                 return Next();
             }
 
@@ -161,7 +164,7 @@ namespace Saber
             bool whiffed = v.St == St.Attack && v.F > Move.All[v.Cut].Startup + Move.All[v.Cut].Active && gap < 2.4f && o.St == St.Attack;
             if ((v.Open && o.St == St.Stagger || whiffed || v.St == St.Reach && o.St == St.Reach) && Yes(punish * 0.4))
             {
-                if (gap > 3.9f) Hold(toward, 6);
+                if (gap > (me.Lame ? 2.2f : 3.9f)) Hold(toward, 6);
                 else Tap(v.Open && o.Dur - o.F > 32 && Yes(0.45) ? Pad.Heavy : Pad.Light);
                 return Next();
             }
@@ -173,28 +176,28 @@ namespace Saber
             {
                 if (r < 0.62) Hold(toward | (Yes(0.4) ? circle : 0), 16);
                 else if (r < 0.78) Hold(circle, 20);
-                else if (r < 0.87) Tap(Pad.Heavy);
-                else if (me.Force >= Sim.PushCost && gap < 5.3f) { if (Yes(0.7)) Toss(); else AnyForce(toward, back); }
+                else if (r < 0.87 && !me.Lame) Tap(Pad.Heavy);
+                else if (force && gap < 5.3f) { if (Yes(0.7)) Toss(); else AnyForce(toward, back); }
                 else Hold(0, 10);
             }
             else if (gap > 2.35f)
             {
-                if (r < 0.34) Hold(toward, 8);
+                if (r < 0.34 || me.Lame && r < 0.62) Hold(toward, 8); // nothing it has reaches that far
                 else if (r < 0.56) Hold(circle | (Yes(0.3) ? toward : 0), 22);
-                else if (r < 0.7) Tap(Pad.Light);
-                else if (r < 0.77) Tap(Pad.Heavy);
-                else if (r < 0.88 && me.Force >= Sim.PushCost) { if (Yes(0.55)) Toss(); else AnyForce(toward, back); }
+                else if (r < 0.7 && !me.Lame) Tap(Pad.Light);
+                else if (r < 0.77 && !me.Lame) Tap(Pad.Heavy);
+                else if (r < 0.88 && force) { if (Yes(0.55)) Toss(); else AnyForce(toward, back); }
                 else if (r < 0.93) Hold(back, 12);
                 else Hold(Pad.Weave, 16);
             }
             else if (v.St == St.Guard && r < 0.28) Tap(v.Level < 0 ? Pad.Heavy : Pad.Throw); // over it, or under it
-            else if (o.Guarding && me.Force >= Sim.PushCost && r < 0.38) Force(toward);
+            else if (o.Guarding && force && r < 0.38) Force(toward);
             else if (r < 0.46) Tap(Pad.Light);
             else if (r < 0.57) Tap(Pad.Heavy);
             else if (r < 0.65) Tap(Pad.Throw);
             else if (r < 0.8) Hold(Stance(), 26);
             else if (r < 0.88) Hold(circle, 14);
-            else if (r < 0.93) Tap(Pad.Dash, Yes(0.5) ? back : circle);
+            else if (r < 0.93 && !me.Lame) Tap(Pad.Dash, Yes(0.5) ? back : circle);
             else Hold(back, 12);
             if (Yes(0.25)) circle ^= Pad.U | Pad.D;
             Hold(gap < 3f && Yes(block * 0.8) ? Stance() : Yes(0.5) ? circle : 0, luck.Next(idle + 1));

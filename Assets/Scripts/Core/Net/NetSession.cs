@@ -22,7 +22,7 @@ public class NetSession : MonoBehaviour
 {
     public enum Role { Offline, Host, Client }
     public const int Port = 7777;
-    const byte SnapshotMagic = 0xCF, InputMagic = 0xDF; // bump both when the format changes
+    const byte SnapshotMagic = 0xD0, InputMagic = 0xE0; // bump both when the format changes
     const float SnapshotInterval = 1f / 30f, InputHeartbeat = 0.1f;
 
     public static NetSession Instance { get; private set; }
@@ -384,11 +384,11 @@ public class NetSession : MonoBehaviour
     /// <summary>Joiner: mouse/stick look not yet reflected in the host's snapshots, applied locally so aiming feels instant.</summary>
     public Vector2 LookOffset => haveAck ? new Vector2(Mathf.DeltaAngle(ackYaw, localYaw), Mathf.DeltaAngle(ackPitch, localPitch)) : Vector2.zero;
 
-    /// <summary>Joiner: tell the host that Action was pressed, for on-screen buttons clicked with the mouse.</summary>
-    public static void PressAction()
+    /// <summary>Joiner: tell the host that a button was pressed (Controls.Action and so on), for the ones on the screen clicked with the mouse.</summary>
+    public static void Press(int button)
     {
         if (Instance == null) return;
-        Instance.localCounters[Controls.Action]++;
+        Instance.localCounters[button]++;
         Instance.inputDirty = true;
     }
 
