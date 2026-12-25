@@ -111,7 +111,9 @@ namespace Skate
                 cam.nearClipPlane = 0.12f; cam.farClipPlane = 1500f;
                 cam.gameObject.AddComponent<PlayerView>().Player = p;
                 var post = cam.GetComponent<PostFx>();
-                post.Set(0.75f, 0.86f, 0.36f, 1.1f, 0.18f);
+                // Bloom counts in whichever numbers the project keeps its light in: half as bright is 0.5 in one and 0.74 in the other.
+                if (QualitySettings.activeColorSpace == ColorSpace.Linear) post.Set(0.75f, 0.86f, 0.36f, 1.1f, 0.18f);
+                else post.Set(0.42f, 0.95f, 0.36f, 1.1f, 0.18f);
                 eyes[p] = new Eye { Cam = cam, Fx = post, Who = p, X = race.S[p].X };
             }
             Lay(race);
@@ -131,13 +133,13 @@ namespace Skate
         /// <summary>A ball round the viewer, seen from inside.</summary>
         static Mesh Dome()
         {
-            const int across = 32, up = 12;
+            const int across = 32, up = 18;
             var v = new Vector3[(across + 1) * (up + 1)];
             var tris = new int[across * up * 6];
             for (int j = 0, k = 0; j <= up; j++)
                 for (int i = 0; i <= across; i++)
                 {
-                    float a = i * 2f * Mathf.PI / across, h = Mathf.Lerp(-0.35f, 0.5f * Mathf.PI, (float)j / up);
+                    float a = i * 2f * Mathf.PI / across, h = Mathf.Lerp(-0.5f, 0.5f, (float)j / up) * Mathf.PI;
                     v[j * (across + 1) + i] = new Vector3(Mathf.Sin(a) * Mathf.Cos(h), Mathf.Sin(h), Mathf.Cos(a) * Mathf.Cos(h));
                     if (i == across || j == up) continue;
                     int q = j * (across + 1) + i;
@@ -390,12 +392,13 @@ namespace Skate
             var race = run.Race;
             ref var s = ref race.S[eye.Who];
             Vector2 at = run.At(eye.Who);
-            float ease(float speed) => 1f - Mathf.Exp(-speed * dt), fast = Mathf.Clamp01((s.V - 4f) / 12f);
+            float ease(float speed) => 1f - Mathf.Exp(-speed * dt);
+            float fast = Mathf.Clamp01((s.V - 4f) / 12f);
             eye.Fast = Mathf.Lerp(eye.Fast, fast, ease(1.8f));
             eye.X = Mathf.Lerp(eye.X, at.y, ease(5f));
             eye.Roll = Mathf.Lerp(eye.Roll, -Course.Bend(at.x + 3f) * s.V * s.V * 0.9f - poses[eye.Who].Sway * 3.2f * (s.Done ? 0f : 1f), ease(4f));
 
-            float far = Mathf.Lerp(3.7f, 4.5f, eye.Fast), high = Mathf.Lerp(1.95f, 1.75f, eye.Fast);
+            float far = Mathf.Lerp(4.2f, 4.6f, eye.Fast), high = Mathf.Lerp(1.85f, 1.75f, eye.Fast);
             Vector3 from = SkateLook.World(at.x - far, eye.X * 0.8f, high), to = SkateLook.World(at.x + 7f, eye.X * 0.62f, 0.95f);
             var look = Quaternion.LookRotation(to - from) * Quaternion.Euler(0f, 0f, eye.Roll);
             float wide = 58f + 13f * eye.Fast;

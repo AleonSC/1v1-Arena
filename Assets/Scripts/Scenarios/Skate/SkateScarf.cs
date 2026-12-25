@@ -101,7 +101,7 @@ namespace Skate
                 }
             mesh.vertices = verts; mesh.normals = normals;
             mesh.bounds = new Bounds(new Vector3(neck.x, 0f, neck.z), Vector3.one * 6f);
-            SkateLook.Place(block, color, s, x);
+            SkateLook.Place(block, color, s, x, SkateLook.Racer);
             look.SetPropertyBlock(block);
         }
     }

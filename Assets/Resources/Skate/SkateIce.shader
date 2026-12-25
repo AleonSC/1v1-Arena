@@ -72,7 +72,7 @@ Shader "Arena/SkateIce"
                         float hole = 0.86 + 0.06 * sin(turn * 9 + k * 2.3) + 0.05 * sin(turn * 17 + k);
                         open = max(open, smoothstep(hole + 0.02, hole - 0.02, r));
                         lip = max(lip, smoothstep(0.07, 0, abs(r - hole - 0.02)));
-                        float ring = sin(r * 26 - since * 11) * exp(-since * 0.9) + 0.35 * sin(d.x * 9 + _Time.y * 2.1) * sin(d.y * 8 - _Time.y * 1.7) * 0.4;
+                        float ring = sin(r * 19 - since * 11) * exp(-since * 0.9) + 0.35 * sin(d.x * 9 + _Time.y * 2.1) * sin(d.y * 8 - _Time.y * 1.7) * 0.4;
                         wave += normalize(d + 1e-4) * ring * 0.05;
                     }
                 }
@@ -112,7 +112,7 @@ Shader "Arena/SkateIce"
                 float3 half0 = normalize(normalize(SUN + float3(0, 0.12, 0)) + view);
                 c += Haze(SUN) * (scratch * 0.6 + white * 0.15) * pow(saturate(half0.y), 24) * 0.9 * (1 - open);
                 // Water: a ring of light on every ripple.
-                c += open * Haze(SUN) * saturate(wave.x + wave.y) * 6;
+                c += open * lerp(light, Haze(SUN), 0.4) * saturate((wave.x + wave.y) * 14 - 0.25) * 0.16;
 
                 // The air in between, as over everything else; what's mirrored has had its own.
                 float k2 = 1 - exp(-pow(far * 0.0031, 1.5));

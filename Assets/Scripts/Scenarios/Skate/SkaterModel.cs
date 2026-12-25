@@ -52,7 +52,7 @@ namespace Skate
             if (!Whole) return;
             // Parents first: moving one takes its children along.
             for (int i = 0; i < Bones; i++) bones[i].SetPositionAndRotation(Root.TransformPoint(pose.At[i]), Root.rotation * pose.Turn[i] * own[i]);
-            SkateLook.Place(block, color, s, x);
+            SkateLook.Place(block, color, s, x, SkateLook.Racer);
             foreach (var r in renderers) r.SetPropertyBlock(block);
         }
     }

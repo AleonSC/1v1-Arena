@@ -27,9 +27,9 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege and Masquerade the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
-- In Air Hockey the joiner's machine plays a little ahead of the host, so their own mallet answers at once. Goals count when the host says so.
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade and Thin Ice the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Thin Ice and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
 ## Controls (the same 5 buttons in most scenarios)
@@ -221,6 +221,21 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 - **Pistol:** hold Action. Drawing takes a second, everybody sees it and the crowd runs. A direction picks who to aim at; let go to shoot whoever is circled, or before it's ready to put it away. Shoot anybody but your rival and you lose.
 - Guests go home as midnight nears, so there are fewer and fewer to hide behind. The clock on the wall shows how long is left.
 
+**Thin Ice (behind your skater):** a race down a frozen canal, 940 metres from the fields into the old town. You skate by clicking.
+| | Left foot | Right foot | Steer |
+|---|---|---|---|
+| Vs bot / online | Left click | Right click | A D |
+| Player 1 (same keyboard) | Left click or F | Right click or G | A D |
+| Player 2 (same keyboard) | `,` | `.` | Left, Right |
+| Gamepad | LT | RT | Left stick |
+
+- **Rhythm:** a light glides from one circle to the other. Click that side while the light is inside. The better your timing, the harder you push.
+- **Streak:** every perfect push in a row, up to eight, makes them all stronger.
+- **Off the beat:** a push too soon or too late is weak, so clicking faster only slows you down. The same foot twice makes you stumble.
+- **Bends:** the beat gets quicker as you speed up, and quicker still in a bend. Miss it and you drift wide.
+- **Slipstream:** there's less wind right behind your rival. You can also shove them aside.
+- **Thin ice:** red lanterns mark it. Steer round, or it breaks under you and costs you almost half your speed. The snow along the banks slows you too.
+
 Vs bot / online you can use any of these, and J, K, L, I to attack.
 - **Block:** hold away. Add down for lows; stand for jumps and overheads. The fist or foot about to hit glows: white, block either way; green, crouch; orange, stand; purple, can't be blocked.
 - **Combo:** light, heavy, special, pressing each as the last one connects. Uppercut (away + heavy) launches: hold up as it hits to jump after them.
@@ -253,6 +268,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 | Wizard Duel | Over the shoulder, in a candlelit hall (split screen locally) | Knock out (time-out after 2 minutes: most health) |
 | Skysunder | Behind your fighter, in the air (split screen locally) | Knock out (3 minutes; time-out: most health) |
 | Masquerade | Top-down 3D | Run three errands, or shoot your rival (90 seconds; time-out: most errands) |
+| Thin Ice | Behind your skater (split screen locally) | First over the line (2½ minutes; time-out: furthest ahead) |
 
 ## Add a scenario
 1. Create a class in `Assets/Scripts/Scenarios/` that inherits `Scenario`.
@@ -273,9 +289,9 @@ Online works automatically: the host mirrors every primitive mesh (lit, or unlit
 sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` and build it with `ModelBuilder`. For anything else custom, extend
 `Core/Net/Mirror.cs` to recognise it. Both online players need the same version of the game.
 
-Ten games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs` and `CrashTest.cs`
+Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs` and `CrashTest.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
-`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`. See `Hockey/Sim/Online.cs`.
+`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`. See `Hockey/Sim/Online.cs`. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`.
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`).
 
 Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
@@ -341,6 +357,9 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Scenarios/Masquerade/` — Masquerade. `Sim/` is the game itself (no scene objects, 60 steps a second): `BallSim.cs` (rules), `Mingler.cs` (how a guest moves; this is the disguise), `Ballroom.cs` (floor and errands), `Rules.cs` (every number to tune), `Brain.cs` (bot; it only goes by what can be seen and heard).
   `BallState.cs` is one moment of it, from the simulation or the network, and leaves out who the players are; `BallView.cs` (camera, marks, effects), `BallGuest.cs` (how a guest moves), `BallLook.cs` (models, materials) and `BallHud.cs` draw it. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Masquerade/` + `Resources/Masquerade/` — its ballroom, guests and baked light, made in Blender by script, and their shaders. [How to change them](Art/Masquerade/README.md)
+- `Scenarios/Skate/` — Thin Ice. `Sim/` is the race itself (no scene objects, 120 steps a second): `Race.cs` (pushing, gliding, bumping, breaking through), `Course.cs` (the canal and where its ice is thin), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (host, and the joiner that runs ahead).
+  `ThinIce.cs` ties it to the match; `SkateView.cs` (canal, cameras, holes), `SkaterPose.cs` (every bone of the stride), `SkaterModel.cs`, `SkateScarf.cs`, `SkateFolk.cs` (onlookers), `SkateFx.cs`, `SkateLook.cs` (materials), `SkateHud.cs`, `SkateSounds.cs` and `SkateAudio.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Skate/` + `Resources/Skate/` — its canal, town, skaters and baked light, made in Blender by script, and their shaders. [How to change them](Art/Skate/README.md)
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
 
 ## Tune the spin-outs
@@ -389,3 +408,14 @@ In `Scenarios/Masquerade/Sim/Rules.cs`:
 - `DrawTime`, `Range` — how much warning a pistol gives, and how far it reaches
 
 In `Mingler.cs`, `Wander` sets where guests go and how long they stay, `Steer` how they walk. In `Brain.cs`, the `By(easy, hard)` pairs set how much the bot notices and how sure it wants to be.
+
+## Tune Thin Ice
+All in `Scenarios/Skate/Sim/Rules.cs`:
+- `SlowBeat`, `FastBeat`, `BendBeat` — seconds between pushes standing still and at full speed, and how much quicker in a bend
+- `Perfect`, `Good` — how far off the beat a push may be; more = easier. The circles on screen grow along
+- `Drive`, `Wind` — how hard a push drives, and what holds a skater back at speed
+- `FlowWorth`, `MostFlow` — how much a streak adds
+- `Shelter`, `ChaseEach`, `ChaseMost` — how much easier it is behind; 0 = every skater for themselves
+- `CrackKeeps`, `CrackTime` — what breaking through costs
+
+Where the ice is thin is in `Course.cs` (`spots`). In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot keeps time.

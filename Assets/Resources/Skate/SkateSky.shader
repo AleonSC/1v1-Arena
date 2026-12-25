@@ -24,7 +24,12 @@ Shader "Arena/SkateSky"
                 return o;
             }
 
-            half4 frag (v2f i) : SV_Target { return Out(Calm(Sky(normalize(i.way), 0)), 1); }
+            half4 frag (v2f i) : SV_Target
+            {
+                float3 way = normalize(i.way);
+                // Below the horizon there's only snow, in case there's a gap in it somewhere.
+                return Out(Calm(lerp(Sky(way, 0), half3(0.05, 0.045, 0.085), smoothstep(-0.03, -0.12, way.y))), 1);
+            }
             ENDCG
         }
     }

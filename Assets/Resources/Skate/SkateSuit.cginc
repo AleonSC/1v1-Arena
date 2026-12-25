@@ -25,6 +25,7 @@ struct v2f
     half3 normal : TEXCOORD1;
     half4 color : TEXCOORD2;
     float2 along : TEXCOORD3;
+    half whole : TEXCOORD4;
 };
 
 v2f vert (appdata v)
@@ -44,6 +45,8 @@ v2f vert (appdata v)
         o.world.xz += float2(sin(t), cos(t * 0.8)) * h * h * 0.022 * origin.w;
         o.world.xz += float2(spot.w, -spot.z) * (sin(t * 2.6) * 0.17 * v.uv.x * saturate(h - 1)) * origin.w;
     }
+    // A racer close behind the one this camera follows would hide them.
+    o.whole = origin.w < 0 ? lerp(0.2, 1, smoothstep(2.3, 3.3, distance(origin.xz, _WorldSpaceCameraPos.xz))) : 1;
     float3 off = o.world - origin.xyz;
     o.along = spot.xy + float2(dot(off.xz, float2(spot.z, spot.w)), dot(off.xz, float2(spot.w, -spot.z)));
     float3 at = o.world;
@@ -61,6 +64,7 @@ half4 frag (v2f i) : SV_Target
     #ifdef SKATE_MIRROR
     clip(i.world.y - 0.002);
     #endif
+    if (i.whole < 0.999) clip(i.whole - frac(52.9829189 * frac(dot(floor(i.pos.xy), float2(0.06711056, 0.00583715)))) - 0.001);
     float3 eye = _WorldSpaceCameraPos;
     #ifdef SKATE_MIRROR
     eye.y = -eye.y; // in the ice they are seen from as far below
@@ -70,6 +74,7 @@ half4 frag (v2f i) : SV_Target
     half metal = step(0.5, i.color.a), smooth = saturate((i.color.a - 0.51 * metal) / 0.48);
     half3 air = AirAt(i.along);
     // Light comes from the lamps and the sky above, off the snow below, and from the glow where the sun went.
+    air = air / (1 + max(air.r, max(air.g, air.b)) * 0.55); // right under a lamp nobody glows
     half3 light = air * (0.62 + 0.46 * n.y) + air * half3(0.9, 0.95, 1.05) * 0.24 * saturate(0.5 - n.y * 0.5);
     light += Haze(SUN) * 0.30 * saturate(dot(n, SUN) * 0.75 + 0.25);
     light += half3(0.05, 0.07, 0.13);

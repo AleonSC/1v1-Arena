@@ -34,7 +34,10 @@ Shader "Arena/SkateDeep"
             {
                 float3 way = normalize(i.world - _WorldSpaceCameraPos);
                 way.y = abs(way.y);
-                return Out(Calm(Sky(way, 1.5)), 1);
+                half3 c = Sky(way, 1.5);
+                // The moon would lie at the skaters' feet as bright as a lamp.
+                c *= min(1, lerp(8, 0.45, smoothstep(0.08, 0.2, way.y)) / max(c.r, max(c.g, c.b)));
+                return Out(Calm(c), 1);
             }
             ENDCG
         }

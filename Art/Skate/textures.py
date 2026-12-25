@@ -234,7 +234,7 @@ def sky():
     for i in range(420):
         y, x = int((r.random() ** 0.8) * h * 0.62), int(r.random() * w)
         c[y, x] += np.array((0.8, 0.88, 1.0)) * r.uniform(0.15, 0.9) ** 2 * (1 - veil[y, x]) * step(0.18, 0.5, e[y, 0])
-    ma, me, mr = math.radians(-24), math.radians(21), math.radians(1.25)
+    ma, me, mr = math.radians(-41), math.radians(12), math.radians(1.1)
     da, de = (a - ma) * math.cos(me), up - me
     disk = step(mr * 1.05, mr * 0.9, np.hypot(da, de)); bite = step(mr * 0.98, mr * 1.1, np.hypot(da + mr * 0.55, de - mr * 0.35))
     c += (disk * bite)[..., None] * np.array((3.4, 3.1, 2.6)) + (np.exp(-(np.hypot(da, de) / 0.10) ** 2) * 0.05)[..., None] * np.array((1, 0.95, 0.9)) + disk[..., None] * 0.03

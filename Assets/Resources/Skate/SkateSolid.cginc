@@ -97,7 +97,7 @@ half4 frag (v2f i) : SV_Target
             if (kind > 3.5)
             {
                 // Snow: light gets into it and comes out blue, and here and there a flake catches the eye.
-                c *= lerp(half3(1, 1, 1), half3(0.90, 0.97, 1.10), 0.7);
+                c *= half3(0.93, 0.98, 1.07) * 1.3;
                 float near = saturate(1 - distance(_WorldSpaceCameraPos, i.world) / 22);
                 if (near > 0)
                 {

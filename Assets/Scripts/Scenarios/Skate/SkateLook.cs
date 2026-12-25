@@ -142,9 +142,11 @@ namespace Skate
             }
         }
 
+        public const float Racer = -1f;
+
         /// <summary>
         /// Tells the suit shader where on the canal something is, so that it finds its light, and what colour it takes.
-        /// away: how much it sways by itself.
+        /// away: how much it sways by itself; Racer, below 0, turns to mist where it would stand between a camera and who that follows.
         /// </summary>
         public static void Place(MaterialPropertyBlock block, Color color, float s, float x, float away = 0f)
         {

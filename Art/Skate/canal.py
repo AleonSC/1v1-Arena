@@ -48,9 +48,10 @@ def heaped(s, side):
 
 
 def bank(s, side):
+    """The rest of it, up to the horizon. It starts under the heap: the two have rows of their own, and side by side they'd leave gaps."""
     w, v = wob(s, side), wob(s * 0.6, side + 5)
     k = ramp(TOWN - 26, TOWN - 2, s)  # it rises to the quay
-    b = [(5.12, 0.15 + 0.04 * wob(s * 2.1, side * 3)), (5.7, 0.24 + 0.05 * w), (6.5 + 0.2 * w, 0.42 + 0.06 * v), (7.4 + 0.25 * w, 0.78 + 0.06 * w), (8.2, 0.95), (9.2, 0.99 + 0.02 * w), (10.6, 0.98), (11.6 + 0.3 * v, 0.93), (13.6 + 0.5 * v, 0.42 + 0.08 * w), (16, 0.22 + 0.06 * v), (21, 0.24 + 0.12 * w), (30, 0.28 + 0.16 * v), (46, 0.36 + 0.3 * w), (75, 0.6 + 0.4 * v), (120, 1.0)]
+    b = [(4.98, 0.04), (5.7, 0.24 + 0.05 * w), (6.5 + 0.2 * w, 0.42 + 0.06 * v), (7.4 + 0.25 * w, 0.78 + 0.06 * w), (8.2, 0.95), (9.2, 0.99 + 0.02 * w), (10.6, 0.98), (11.6 + 0.3 * v, 0.93), (13.6 + 0.5 * v, 0.42 + 0.08 * w), (16, 0.22 + 0.06 * v), (21, 0.24 + 0.12 * w), (30, 0.28 + 0.16 * v), (46, 0.36 + 0.3 * w), (75, 0.6 + 0.4 * v), (120, 1.0)]
     if k > 0: b = [(x, h * (1 - k) + (STREET + 0.02 if x > 5.2 else h) * k if x < 14 else h) for x, h in b]
     return b
 
@@ -402,7 +403,8 @@ def quays(m):
         # Where the quay begins: its end wall, in the bank.
         m.part = part(TOWN)
         a = stand(TOWN + 0.05, side * 5.2, 0)
-        m.join(_box((side * -0.0, 0.2, STREET / 2 - 0.05), (0.5, 0.5, STREET + 0.3), 'Stone', '#a5a097'), a)
+        m.join(_box((0, 0.2, STREET / 2 - 0.05), (0.5, 0.5, STREET + 0.3), 'Stone', '#a5a097'), a, part(TOWN))
+        m.join(_box((0, 0.2, STREET + 0.13), (0.46, 0.46, 0.08), 'Snow', SNOW), a, part(TOWN))
         # Houses, shoulder to shoulder except for a few alleys.
         s, i = TOWN + 5.5, 0
         r = np.random.default_rng(40 + side)

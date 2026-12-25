@@ -6,7 +6,8 @@ using UnityEngine;
 
 /// <summary>
 /// The menu's picture and one-line summary for each game. A picture is a small clay scene (see MenuArt/Scenes) whose layers
-/// are moved around here, with a few live sparks on top; there are no art files, but for Masquerade's (Art/Masquerade/textures.py).
+/// are moved around here, with a few live sparks on top; there are no art files, but for
+/// Masquerade's (Art/Masquerade/textures.py) and Thin Ice's (Art/Skate/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture.
 ///
@@ -50,6 +51,7 @@ public static class GameArt
         { typeof(CrashTest), new Entry { Tagline = "Knives out, dummies watching", Scene = new Exhibit(Scenes.Crash), Draw = Stabs, Start = 0.62f } },
         { typeof(Skysunder), new Entry { Tagline = "Five forms. One sky", Scene = new Exhibit(Scenes.Sunder), Draw = Rivals, Start = 1.1f } },
         { typeof(Masquerade), new Entry { Tagline = "Which guest is your rival?", Draw = Masks, Start = 1.05f } }, // made in Blender, not of clay
+        { typeof(ThinIce), new Entry { Tagline = "Left, right, left, right", Draw = Skaters, Start = 0.5f } }, // this too
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -701,6 +703,27 @@ public static class GameArt
             var eye = near.Of(red ? -87f + 19.5f * i : 70f + 24f * (i - 2), red ? -30.5f : -28.7f);
             c.Glow(eye, 17f, UI.Alpha(red ? Red : Blue, 0.75f * glint));
             c.Glow(eye, 6f, UI.Alpha(Color.Lerp(red ? Red : Blue, Color.white, 0.6f), 0.9f * glint));
+        }
+    }
+
+    static readonly Texture2D[] canal = new Texture2D[3];
+    /// <summary>Thin Ice: two racers coming out from under a bridge, now one ahead and now the other, in falling snow. From menu.py.</summary>
+    static void Skaters(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.12f, 0.16f, 0.25f));
+        float beat = t * 1.7f;
+        for (int i = 0; i < canal.Length; i++)
+        {
+            if (canal[i] == null) canal[i] = Resources.Load<Texture2D>("Skate/Menu" + i);
+            if (canal[i] == null) continue;
+            float phase = i == 1 ? 1.9f : 0f, near = Sin(t * 0.7f + phase);
+            // Each stride carries them over to one side.
+            c.Image(canal[i], i == 0 ? new Shift(-1.5f * Sin(t * 0.45f), 0f, 1.03f) : new Shift(3.5f * Sin(beat + phase), 1.2f * near, 1.02f + 0.03f * near, i == 1 ? -75f : 80f, 55f));
+        }
+        for (int i = 0; i < 26; i++)
+        {
+            float size = 0.7f + 1.1f * Mathf.Repeat(i * 0.754878f, 1f), y = Mathf.Repeat(i * 0.569840f * 300f + t * (14f + 16f * size), 300f) - 150f, x = Mathf.Repeat(i * 0.618034f, 1f) * 380f - 190f + 9f * Sin(t * 0.8f + i);
+            c.Glow(new Vector2(x, y), size * 2.1f, new Color(0.92f, 0.95f, 1f, 0.75f));
         }
     }
 

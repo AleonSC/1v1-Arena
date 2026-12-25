@@ -81,7 +81,7 @@ namespace Skate
 
         void Rhythm(int p, in Skater s, Rect r, bool racing)
         {
-            float cx = r.center.x, y = UI.H - 168f, reach = round[p], good = reach * Rules.Good / Rules.Perfect;
+            float cx = r.center.x, y = UI.H - 128f, reach = round[p], good = reach * Rules.Good / Rules.Perfect;
             var one = new Vector2(cx - Span / 2f, y); var two = new Vector2(cx + Span / 2f, y);
             var mine = Make.PlayerColors[p];
             bool either = s.Foot < 0 || s.Since > s.Beat * Rules.Forget, down = s.Wobble > 0.1f;
@@ -136,14 +136,14 @@ namespace Skate
             if (pop[p] > 0f && !string.IsNullOrEmpty(said[p]))
             {
                 float t = 1f - pop[p], size = Mathf.Lerp(1.45f, 1f, 1f - Mathf.Pow(1f - Mathf.Clamp01(t / 0.12f), 3f)), a = Mathf.Clamp01(pop[p] / 0.35f);
-                UI.Text(new Rect(cx - 300f, y - 142f - 14f * t, 600f, 70f), said[p], Mathf.RoundToInt((grade[p] == Grade.Perfect ? 46f : 38f) * size), UI.Alpha(saidColor[p], a), TextAnchor.MiddleCenter, true, 3);
+                UI.Text(new Rect(cx - 300f, y - 128f - 12f * t, 600f, 70f), said[p], Mathf.RoundToInt((grade[p] == Grade.Perfect ? 46f : 38f) * size), UI.Alpha(saidColor[p], a), TextAnchor.MiddleCenter, true, 3);
             }
             else if (racing && s.Pushes < 7) Help(either ? "Push off:  left,  right,  left,  right" : "Click when the light is inside the circle", cx, y);
             else if (racing && either && !down) Help(s.V < 0.5f ? "Push off with either foot" : "Keep pushing!", cx, y);
-            if (s.Shelter > 0.5f) UI.Text(new Rect(cx - 200f, y - 176f, 400f, 32f), "SLIPSTREAM", 22, UI.Alpha(Ice, 0.6f + 0.4f * UI.Pulse(6f)), TextAnchor.MiddleCenter, true, 2);
+            if (s.Shelter > 0.5f) UI.Text(new Rect(cx - 200f, y - 158f, 400f, 32f), "SLIPSTREAM", 22, UI.Alpha(Ice, 0.6f + 0.4f * UI.Pulse(6f)), TextAnchor.MiddleCenter, true, 2);
         }
 
-        static void Help(string what, float cx, float y) => UI.Text(new Rect(cx - 340f, y - 128f, 680f, 50f), what, 28, UI.Alpha(White, 0.75f + 0.25f * UI.Pulse(5f)), TextAnchor.MiddleCenter, true, 2);
+        static void Help(string what, float cx, float y) => UI.Text(new Rect(cx - 340f, y - 116f, 680f, 50f), what, 28, UI.Alpha(White, 0.75f + 0.25f * UI.Pulse(5f)), TextAnchor.MiddleCenter, true, 2);
 
         static void Speed(in Skater s, Rect r)
         {

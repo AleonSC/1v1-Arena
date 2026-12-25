@@ -112,7 +112,7 @@ namespace Skate
             s.Head = new Vector3(-fore * 0.86f, -s.Chest.y * 0.8f - s.Pelvis.y, 0f);
             // The arm on the side of the pushing leg comes forward and across, the other one goes back and up.
             float reach = Mathf.Lerp(0.55f, 1f, Mathf.Clamp01(speed / 9f));
-            Vector3 Arm(float f) => new Vector3(Mathf.Lerp(-58f, 62f, f * 0.5f + 0.5f) * reach + fore * 0.35f, Mathf.Lerp(26f, 4f, f * 0.5f + 0.5f), Mathf.Lerp(18f, 78f, f * 0.5f + 0.5f));
+            Vector3 Arm(float f) => new Vector3(Mathf.Lerp(-62f, 42f, f * 0.5f + 0.5f) * reach + fore * 0.35f, Mathf.Lerp(26f, 4f, f * 0.5f + 0.5f), Mathf.Lerp(16f, 70f, f * 0.5f + 0.5f));
             var near = Arm(arm); var far = Arm(-arm);
             if (pushed == 0) { s.FootL = stepAt; s.SoleL = stepSole; s.FootR = glide; s.SoleR = glideSole; s.ArmL = near; s.ArmR = far; }
             else { s.FootR = stepAt; s.SoleR = stepSole; s.FootL = glide; s.SoleL = glideSole; s.ArmR = near; s.ArmL = far; }
@@ -253,7 +253,7 @@ namespace Skate
             Quaternion swing = frame * Quaternion.Euler(-how.x, 0f, 0f) * Quaternion.Euler(0f, 0f, side * how.y);
             Vector3 down = swing * Vector3.down, axis = swing * Vector3.right;
             Vector3 fore = Quaternion.AngleAxis(-how.z, axis) * down, back = Quaternion.AngleAxis(90f, axis) * down;
-            fore = (fore + swing * Vector3.left * (side * 0.35f * Mathf.Clamp01(how.z / 70f))).normalized; // a bent arm goes across the chest
+            fore = (fore + swing * Vector3.left * (side * 0.55f * Mathf.Clamp01(how.z / 70f))).normalized; // a bent arm goes across the chest
             Vector3 a = (from[f] - from[u]).normalized, b = (from[h] - from[f]).normalized;
             Turn[u] = Between(a, Vector3.back, down, back);
             At[f] = At[u] + down * (from[f] - from[u]).magnitude;
