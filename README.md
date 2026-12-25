@@ -38,7 +38,7 @@ Notes
 | Player 1 | W A S D | Space |
 | Player 2 | Arrow keys | Enter |
 
-Esc (or Start on a gamepad) pauses: resume, settings or quit to the menu.
+Esc (or Start on a gamepad) pauses and shows the game's goal, rules and controls again: resume, settings or quit to the menu.
 **Settings** (on the start menu and when paused): master, effects and music volume, mute everything, mouse speed, glow on/off.
 **Rotation and score:** on the right of the menu, click games to put them in the rotation or leave them out (**All Games** adds or clears the lot), and set **First to** anywhere from 1 to 10. Online, the host's choices count.
 **Between rounds** a window explains the next game and its controls. It waits until both players press Action or click their button; vs the bot, just you.
@@ -348,7 +348,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
    for the mouse (vs bot / online only, so offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand(who)` for a cursor that also works with keys and a gamepad. `Controls.LocalStaff(who)` is Tightrope's.
 4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs.
 5. Add the type to `ScenarioTypes` in `GameManager.cs`.
-6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds.
+6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds and the pause menu.
 7. HUD: return its numbers from `HudData()` and draw them in `DrawHud(data)` (so the online client sees it too).
 8. Bot: override `BotThink(player)` (or `BotFps(player)` for first-person) and return the buttons the bot holds this frame
    (`Bot.Dir`, `Bot.Bit`, `Bot.Tap`; scale with `Bot.Skill`/`Bot.BySkill`). Without it the bot stands still.
@@ -369,7 +369,7 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 ## Structure
 - `Core/GameManager.cs` — round loop, scoring, scenario rotation, HUD
 - `Core/GameManager.Menu.cs` — start menu (play modes, online, settings, game tiles) and its backdrop
-- `Core/GameManager.Pause.cs` — pausing (on one machine or online) and the pause menu
+- `Core/GameManager.Pause.cs` — pausing (on one machine or online) and the pause menu, which explains the game again
 - `Core/GameArt.cs` — the menu's animated picture and tagline for each game
 - `Core/MenuArt/` — what those pictures are made of: `Scenes.*.cs` builds a clay scene per game, `Clay.cs` and `Scene.cs` are the shapes, `Render.cs` draws them on the processor,
   and `Gallery.cs` has that done in the background when the game starts (blurry for a moment, then sharp)

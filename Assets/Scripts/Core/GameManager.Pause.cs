@@ -2,6 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// Pausing. Esc (or Start on a gamepad) opens a menu over the round and time stands still until it is closed.
+/// It explains the game again: how to win, the rules and the controls, as before the round (see DrawGameCard).
 ///
 /// Online, either player can pause, and the round waits until both menus are closed. The host decides: the joiner only
 /// tells it whether their menu is open (see NetSession.SendPaused), and hears back who is pausing.
@@ -82,30 +83,29 @@ public partial class GameManager
     void DrawPauseMenu(float w, float h)
     {
         UI.Fill(new Rect(0, 0, w, h), new Color(0.02f, 0.02f, 0.05f, 0.72f));
-        var card = new Rect(w / 2 - 320, h / 2 - 350, 640, 700);
-        UI.Panel(card, UI.Dark);
-        UI.Panel(new Rect(card.x, card.y, card.width, 8), UI.Accent);
-        UI.Text(new Rect(card.x, card.y + 34, card.width, 90), menuSettings ? "SETTINGS" : "PAUSED", 72, Color.white, TextAnchor.MiddleCenter, true, 3);
-
-        var r = new Rect(card.x + 50, card.y + 150, card.width - 100, card.height - 190);
+        DrawScoreboard(w); // again, on top of the shade
         if (menuSettings)
         {
+            var card = new Rect(w / 2 - 320, h / 2 - 350, 640, 700);
+            UI.Panel(card, UI.Dark);
+            UI.Panel(new Rect(card.x, card.y, card.width, 8), UI.Accent);
+            UI.Text(new Rect(card.x, card.y + 34, card.width, 90), "SETTINGS", 72, Color.white, TextAnchor.MiddleCenter, true, 3);
+            var r = new Rect(card.x + 50, card.y + 150, card.width - 100, card.height - 190);
             DrawSettings(r);
             if (UI.Button(new Rect(r.x, r.yMax - 60, r.width, 60), "BACK", UI.Accent, false, 24, true)) ShowPauseSettings(false);
             return;
         }
 
-        string score = $"{UI.Colored(Scores[0].ToString(), Make.PlayerColors[0])} : {UI.Colored(Scores[1].ToString(), Make.PlayerColors[1])}";
-        UI.Text(new Rect(r.x, r.y - 26, r.width, 40), $"{(hudScenario != null ? hudScenario.Title : "")}  ·  round {round}  ·  {score}", 26, Color.white, TextAnchor.MiddleCenter, true, 1);
-        float y = r.y + 60;
-        const float step = 110f, inset = step * UI.Lean; // each a bit further left than the last, along the same slant
-        if (UI.Button(new Rect(r.x + inset, y, r.width, 90), "RESUME", UI.Accent, false, 36, true)) SetPauseMenu(false);
-        if (UI.Button(new Rect(r.x, y + step, r.width, 90), "SETTINGS", UI.Accent, false, 36, true)) ShowPauseSettings(true);
-        if (UI.Button(new Rect(r.x - inset, y + step * 2f, r.width, 90), "QUIT TO MENU", UI.Danger, false, 36, true)) { ReturnToMenu(""); return; }
-        string note = IsHost && !NetSession.Instance.PeerConnected ? "Player 2 is disconnected"
-                    : OtherPaused ? "Your rival has paused too"
-                    : IsHost || IsClient ? "Your rival is waiting" : "Esc to resume";
-        UI.Text(new Rect(r.x, r.yMax - 40, r.width, 36), note, 22, UI.Muted, TextAnchor.MiddleCenter, false, 1);
+        var bar = DrawGameCard(IsHost && !NetSession.Instance.PeerConnected ? "Player 2 is disconnected"
+                             : OtherPaused ? "Your rival has paused too"
+                             : IsHost || IsClient ? "Your rival is waiting" : "Esc to resume");
+        bool resume = UI.Button(Split(bar, 0, 3), "RESUME", UI.Accent, false, 36, true);
+        bool settings = UI.Button(Split(bar, 1, 3), "SETTINGS", UI.Accent, false, 36, true);
+        bool quit = UI.Button(Split(bar, 2, 3), "QUIT TO MENU", UI.Danger, false, 36, true);
+        UI.Fit(1f); // back to full size
+        if (resume) SetPauseMenu(false);
+        else if (settings) ShowPauseSettings(true);
+        else if (quit) ReturnToMenu("");
     }
 
     /// <summary>Someone else's pause menu is open.</summary>
@@ -117,10 +117,11 @@ public partial class GameManager
         UI.Fill(new Rect(0, 0, w, h), new Color(0, 0, 0, OtherPaused ? 0.6f : 0.35f));
         if (OtherPaused)
         {
-            var r = new Rect(w / 2 - 520, h / 2 - 90, 1040, 180);
-            UI.Panel(r, UI.Dark);
-            UI.Text(new Rect(r.x, r.y + 20, r.width, 80), $"{Make.PlayerName(IsClient ? 0 : 1).ToUpper()} PAUSED THE GAME", 44, UI.Accent);
-            UI.Text(new Rect(r.x, r.y + 95, r.width, 50), "It goes on when they come back  ·  Esc for the menu", 26, UI.Muted, TextAnchor.MiddleCenter, false, 1);
+            DrawScoreboard(w);
+            var bar = DrawGameCard("Esc for the menu");
+            UI.Text(new Rect(bar.x, bar.y + 4, bar.width, 46), $"{Make.PlayerName(IsClient ? 0 : 1).ToUpper()} PAUSED THE GAME", 32, UI.Accent, TextAnchor.MiddleCenter, true, 0);
+            UI.Text(new Rect(bar.x, bar.y + 50, bar.width, 34), "It goes on when they come back", 22, UI.Muted, TextAnchor.MiddleCenter, false, 0);
+            UI.Fit(1f); // back to full size
         }
         else if (Resuming)
         {

@@ -19,7 +19,7 @@ using UnityEngine;
 public abstract class Scenario : MonoBehaviour
 {
     public abstract string Title { get; }
-    /// <summary>How to win, the rules and the controls, for the window between rounds.</summary>
+    /// <summary>How to win, the rules and the controls, for the window between rounds and the pause menu.</summary>
     public abstract Briefing Briefing { get; }
     public virtual float TimeLimit => 60f;
     /// <summary>No time limit: the round runs until someone wins. The HUD timer counts up instead.</summary>

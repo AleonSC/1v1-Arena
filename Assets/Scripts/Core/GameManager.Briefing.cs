@@ -4,6 +4,7 @@ using UnityEngine;
 /// <summary>
 /// The window between rounds. It explains the next game (see Briefing) and stays until everyone is ready:
 /// both players, or just the human against the bot. Then a 3-2-1 with a clear view of the world.
+/// Pausing brings the same window back, with other buttons (see GameManager.Pause.cs).
 /// </summary>
 public partial class GameManager
 {
@@ -51,7 +52,26 @@ public partial class GameManager
     void DrawBriefing()
     {
         if (hudScenario == null) return;
-        var info = hudScenario.Briefing;
+        var bar = DrawGameCard();
+        if (Bot.Active) ReadyButton(bar, 0);
+        else
+            for (int p = 0; p < 2; p++) ReadyButton(Split(bar, p, 2), p);
+        UI.Fit(1f); // back to full size
+    }
+
+    /// <summary>One of `count` equal parts of a row, 20 apart.</summary>
+    static Rect Split(Rect row, int i, int count)
+    {
+        float width = (row.width - 20f * (count - 1)) / count;
+        return new Rect(row.x + i * (width + 20f), row.y, width, row.height);
+    }
+
+    /// <summary>
+    /// The window itself: the game's picture, goal, rules and controls. Returns the bar along the bottom, for its buttons.
+    /// It shrinks to fit, so call UI.Fit(1f) after drawing those. paused: says so in the corner, with this note above it.
+    /// </summary>
+    Rect DrawGameCard(string paused = null)
+    {
         var size = UI.Fit(1640f);
         float w = size.x, h = size.y, top = 98f * h / UI.H; // below the scoreboard, which doesn't shrink
 
@@ -60,6 +80,14 @@ public partial class GameManager
         card.y = top + Mathf.Max(0f, (h - top - card.height) * 0.4f);
         UI.Panel(card, CardColor);
         float x = card.x + pad, inner = card.width - pad * 2f;
+        var bar = new Rect(x, card.yMax - footer - 24f, inner, footer);
+        if (paused != null)
+        {
+            UI.Text(new Rect(x, card.y + 28f, inner, 30f), paused, 21, UI.Muted, TextAnchor.MiddleRight, false, 0);
+            UI.Text(new Rect(x, card.y + 56f, inner, 74f), "PAUSED", 60, UI.Accent, TextAnchor.MiddleRight, true, 0);
+        }
+        if (hudScenario == null) return bar;
+        var info = hudScenario.Briefing;
 
         // The game's picture, name and goal.
         var picture = new Rect(x, card.y + 30f, 270f, 216f);
@@ -83,13 +111,7 @@ public partial class GameManager
         DrawRules(new Rect(x, y + 18f, ruleWidth, bodyHeight - 18f), info);
         float left = x + ruleWidth + 62f;
         DrawControls(new Rect(left, y + 18f, card.xMax - pad - left, bodyHeight - 18f), info);
-
-        var bar = new Rect(x, card.yMax - footer - 24f, inner, footer);
-        if (Bot.Active) ReadyButton(bar, 0);
-        else
-            for (int p = 0; p < 2; p++) ReadyButton(new Rect(bar.x + p * (inner + 20f) / 2f, bar.y, (inner - 20f) / 2f, bar.height), p);
-
-        UI.Fit(1f); // back to full size
+        return bar;
     }
 
     static void Chip(ref float x, float y, string text)
@@ -106,12 +128,18 @@ public partial class GameManager
     static void DrawRules(Rect r, Briefing info)
     {
         Heading(r, "HOW IT WORKS");
-        const float indent = 24f, name = 28f;
-        const int size = 21;
-        float width = r.width - indent, text = 0f;
-        foreach (var rule in info.Rules) text += name + UI.TextHeight(rule.Text, width, size, false);
+        const float indent = 24f, name = 28f, closest = 4f;
+        int size = 21;
+        float width = r.width - indent, y = r.y + 42f;
+        float Total(int at)
+        {
+            float sum = 0f;
+            foreach (var rule in info.Rules) sum += name + UI.TextHeight(rule.Text, width, at, false);
+            return sum;
+        }
+        while (size > 16 && Total(size) + closest * (info.Rules.Length - 1) > r.yMax - y) size--; // a wordy game, rather than running into the buttons
         // Spread out to fill the column, but not so far that it falls apart.
-        float y = r.y + 42f, gap = Mathf.Clamp((r.yMax - y - text) / Mathf.Max(1, info.Rules.Length), 4f, 20f);
+        float gap = Mathf.Clamp((r.yMax - y - Total(size)) / Mathf.Max(1, info.Rules.Length), closest, 20f);
         foreach (var rule in info.Rules)
         {
             UI.Circle(new Vector2(r.x + 6f, y + name / 2f), 5f, UI.Accent);
