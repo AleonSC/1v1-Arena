@@ -7,7 +7,8 @@ using UnityEngine;
 /// <summary>
 /// The menu's picture and one-line summary for each game. A picture is a small clay scene (see MenuArt/Scenes) whose layers
 /// are moved around here, with a few live sparks on top; there are no art files, but for Masquerade's (Art/Masquerade/textures.py),
-/// Rainbow's End's (Art/Rainbow/menu.py), Tightrope's (Art/Tightrope/look.py) and Broadside's (Art/Broadside/menu.py).
+/// Rainbow's End's (Art/Rainbow/menu.py), Tightrope's (Art/Tightrope/look.py), Broadside's (Art/Broadside/menu.py) and
+/// Thin Ice's (Art/Skate/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture.
 ///
@@ -54,6 +55,7 @@ public static class GameArt
         { typeof(RainbowsEnd), new Entry { Tagline = "Carry the gold. Don't spill it.", Draw = Spill, Start = 0.7f } }, // so is this
         { typeof(Tightrope), new Entry { Tagline = "Keep your balance, take theirs", Draw = Walkers, Start = 0.3f } }, // and this
         { typeof(Broadside), new Entry { Tagline = "One ship, one pair of hands", Draw = Volley, Start = 0.8f } }, // and this
+        { typeof(ThinIce), new Entry { Tagline = "Left, right, left, right", Draw = Skaters, Start = 0.5f } }, // and this
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -795,6 +797,27 @@ public static class GameArt
 
     /// <summary>1 as something starts, dying away after it; 0 before.</summary>
     static float Fade(float age, float quick) => age < 0f ? 0f : Mathf.Exp(-age * quick);
+
+    static readonly Texture2D[] canal = new Texture2D[3];
+    /// <summary>Thin Ice: two racers coming out from under a bridge, now one ahead and now the other, in falling snow. From menu.py.</summary>
+    static void Skaters(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.12f, 0.16f, 0.25f));
+        float beat = t * 1.7f;
+        for (int i = 0; i < canal.Length; i++)
+        {
+            if (canal[i] == null) canal[i] = Resources.Load<Texture2D>("Skate/Menu" + i);
+            if (canal[i] == null) continue;
+            float phase = i == 1 ? 1.9f : 0f, near = Sin(t * 0.7f + phase);
+            // Each stride carries them over to one side.
+            c.Image(canal[i], i == 0 ? new Shift(-1.5f * Sin(t * 0.45f), 0f, 1.03f) : new Shift(3.5f * Sin(beat + phase), 1.2f * near, 1.02f + 0.03f * near, i == 1 ? -75f : 80f, 55f));
+        }
+        for (int i = 0; i < 26; i++)
+        {
+            float size = 0.7f + 1.1f * Mathf.Repeat(i * 0.754878f, 1f), y = Mathf.Repeat(i * 0.569840f * 300f + t * (14f + 16f * size), 300f) - 150f, x = Mathf.Repeat(i * 0.618034f, 1f) * 380f - 190f + 9f * Sin(t * 0.8f + i);
+            c.Glow(new Vector2(x, y), size * 2.1f, new Color(0.92f, 0.95f, 1f, 0.75f));
+        }
+    }
 
     /// <summary>For games without a picture of their own.</summary>
     static void Duel(Canvas c, float t)
