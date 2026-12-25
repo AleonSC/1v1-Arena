@@ -27,8 +27,8 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade and Rainbow's End the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End and Tightrope the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey the joiner's machine plays a little ahead of the host, so their own mallet answers at once. Goals count when the host says so.
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
@@ -126,6 +126,21 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 - **Arms** get slower and less steady with every hit. Lose the knife arm and the knife goes to the other hand, without a shield. Lose both and you lose.
 - **Legs** limp. Lose one and you can't sprint, lose both and you can only kneel.
 - **Block** with the shield, which costs breath, or stab at your rival's knife to knock it aside.
+
+**Tightrope (third-person):** you each start at one end of a rope over a gorge, with a long stick in both hands. Tip the other one off.
+
+| | Player 1 | P2 | Gamepad |
+|---|---|---|---|
+| Walk | W S | Up Down | Left stick |
+| Lean | A D | Left Right | Left stick |
+| Swing at the side on your left | Click (or Q) | , (or numpad 1) | LT or LB |
+| Swing at the side on your right | Right-click (or E) | . (or numpad 3) | RT or RB |
+
+- **Balance:** leaning left? Press right, and the other way round. The bow at the bottom shows how far you lean and which key brings you back.
+- **Hits** tip your rival away from the stick and send them back a little. Hit them the way they already lean.
+- **Clash:** swing at the same side of the rope as they do and the sticks stop each other. Nobody gets pushed.
+- Every step and swing rocks you a little. It adds up in a fight, and leaning far you can't walk.
+- After 40 seconds the wind gets up. At 90 seconds, whoever came further along the rope wins.
 
 **Air Hockey:** first to 7 goals, or most after 2½ minutes. Level? Golden goal, and the goals keep growing.
 Vs bot / online, the mouse moves your mallet and Click uses a power-up (W A S D + Space work too). With two at one screen: the usual keys, seen from the side.
@@ -255,6 +270,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 | Heist | First person (split screen locally) | Thief: steal $4M and get out. Guard: catch them, or hold out until the police come (3 minutes) |
 | The Curse | First person (split screen locally) | It catches your rival, or they're the cursed one at midnight (2 minutes) |
 | Crash Test | First person (split screen locally) | Put your rival down, or take out both their arms (2 minutes; time-out: least hurt) |
+| Tightrope | Third person (split screen locally) | Rival falls off the rope (90 seconds; time-out: furthest along the rope) |
 | Air Hockey | From your end (from the side locally) | First to 7 goals (time-out: more goals, then golden goal) |
 | Castle Siege | 2.5D, side on | Kill the other king (5 minutes; time-out: healthiest king, then the biggest castle) |
 | Apex Rush | Chase camera (split screen locally) | First over the line after 3 laps (time-out: furthest ahead) |
@@ -274,7 +290,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 2. Build the world in `BuildWorld()`, parenting everything under `transform` (auto-cleaned after the round).
    Make objects with `Make.Prim` and materials with `Make.Lit`. `GameObject.CreatePrimitive` on its own is pink in builds: Unity leaves out its material.
 3. Gate player input on `IsPlaying`. Use `Controls.Horizontal/Vertical/ActionPressed(playerIndex)`, or `Controls.Pointer(playerIndex, ...)`
-   for the mouse (vs bot / online only, so offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand(who)` for a cursor that also works with keys and a gamepad.
+   for the mouse (vs bot / online only, so offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand(who)` for a cursor that also works with keys and a gamepad. `Controls.LocalStaff(who)` is Tightrope's.
 4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs.
 5. Add the type to `ScenarioTypes` in `GameManager.cs`.
 6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds.
@@ -288,9 +304,9 @@ Online works automatically: the host mirrors every primitive mesh (lit, or unlit
 sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` and build it with `ModelBuilder`. For anything else custom, extend
 `Core/Net/Mirror.cs` to recognise it. Both online players need the same version of the game.
 
-Eleven games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs` and `RainbowsEnd.cs`
+Twelve games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs` and `Tightrope.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
-`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`. See `Hockey/Sim/Online.cs`.
+`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`. See `Hockey/Sim/Online.cs`.
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`).
 
 Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
@@ -347,6 +363,9 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Scenarios/CrashTest/` — Crash Test. `Sim/` is the fight itself (no scene objects, 60 steps a second): `CrashSim.cs` (rules), `Fighter.cs` (every bone of a fighter; the knife is tested against those, and the picture is made from them), `Rules.cs` (every number to tune), `Lab.cs` (floor and dummies), `Brain.cs` (bot).
   `CrashState.cs` is one moment of it, from the simulation or the network; `CrashView.cs`, `CrashPeople.cs`, `CrashLook.cs`, `CrashHud.cs`, `CrashSounds.cs` and `CrashAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
 - `Art/CrashTest/` + `Resources/CrashTest/` — its lab, fighters and dummies, made in Blender by script. [How to change them](Art/CrashTest/README.md)
+- `Scenarios/Tightrope/` — Tightrope. `Sim/` is the game itself (no scene objects, 60 steps a second): `WireSim.cs` (walking, balance, swings, clashes, wind), `Walker.cs`, `Rules.cs` (every number to tune), `Brain.cs` (bot).
+  `WireState.cs` is one moment of it, from the simulation or the network; `WireView.cs`, `WirePose.cs` (where every bone goes), `WirePerson.cs`, `WireRibbon.cs`, `WireTrail.cs`, `WireRope.cs`, `WireEye.cs` (camera), `WireLook.cs` (models, materials), `WireHud.cs`, `WireSounds.cs` and `WireAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Tightrope/` + `Resources/Tightrope/` — its gorge, rope, walkers and sticks, made in Blender by script, and their shaders. [How to change them](Art/Tightrope/README.md)
 - `Scenarios/Hockey/` — Air Hockey. `Sim/` is the game itself (no scene objects, 120 steps a second): `Rink.cs` (puck, mallets, power-ups, twists), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (host, and the joiner that runs ahead), `Tape.cs` (the game as numbers).
   `AirHockey.cs` ties it to the match; `HockeyView.cs`, `HockeyFx.cs`, `HockeyBoard.cs`, `HockeyHud.cs`, `HockeySounds.cs` and `HockeyAudio.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Hockey/` + `Resources/Hockey/` — its arcade, table and pieces, made in Blender by script. [How to change them](Art/Hockey/README.md)
@@ -417,3 +436,12 @@ In `Scenarios/Rainbow/Sim/Rules.cs`:
 - `Apart` — how far the two courses are apart
 
 `Course.cs` lays out the course; after changing it, see [Art/Rainbow](Art/Rainbow/README.md).
+
+## Tune Tightrope
+All in `Scenarios/Tightrope/Sim/Rules.cs`:
+- `Push`, `LatePush`, `Shove` — how hard a hit tips you at first and near the end, and how far back it sends you
+- `SwingSway`, `MissSway`, `StepSway` — how much your own swings, misses and steps rock you
+- `Gravity`, `Effort`, `FallAt` — how fast you tip over, how hard your keys pull you back, and how far is too far
+- `Contact`, `SwingTime`, `Reach` — how long a swing takes to land, how long until the next one, and how far it gets
+- `ClashFrom`, `ClashReach` — how easy it is to block with a swing of your own
+- `Gale`, `GaleFrom` — how strong the wind gets, and after how many seconds it starts
