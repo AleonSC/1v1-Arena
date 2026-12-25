@@ -20,7 +20,7 @@ namespace Strip
         readonly Transform[] wheels = new Transform[4];
         readonly Renderer[] looks;
         readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
-        float tilt, tilting, sway, swaying, was, front, rear, flash, open, spit, smoke, dust, time;
+        float tilt, tilting, sway, swaying, was, front, rear, flash, open, over, spit, smoke, dust, time;
 
         public StripRacer(int who, Transform parent)
         {
@@ -65,7 +65,7 @@ namespace Strip
         }
 
         /// <summary>Back behind the line.</summary>
-        public void Fresh() { tilt = tilting = sway = swaying = Push = flash = open = spit = smoke = 0f; was = 0f; chute.gameObject.SetActive(false); }
+        public void Fresh() { tilt = tilting = sway = swaying = Push = flash = open = over = spit = smoke = 0f; was = 0f; chute.gameObject.SetActive(false); }
 
         Vector3 Behind(float x, float y, float z) => Root.TransformPoint(new Vector3(x, y, z));
 
@@ -112,7 +112,8 @@ namespace Strip
             for (int i = 0; i < 4; i++) wheels[i].localRotation = Quaternion.Euler((i < 2 ? front : rear) * (i % 2 == 0 ? 1f : -1f), 0f, 0f);
 
             // The parachute.
-            bool pulled = car.Made && car.V > 5f;
+            over = car.Made ? over + dt : 0f;
+            bool pulled = over > 0.75f && car.V > 5f; // once the camera is out of its way
             open = Mathf.MoveTowards(open, pulled ? 1f : 0f, dt * (pulled ? 2.4f : 1.2f));
             if (open > 0.01f != chute.gameObject.activeSelf) chute.gameObject.SetActive(open > 0.01f);
             if (open > 0.01f)

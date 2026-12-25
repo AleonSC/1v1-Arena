@@ -98,7 +98,7 @@ namespace Strip
                 float cx = r.center.x - (narrow ? 118f : 0f), cy = UI.H - R - 34f;
                 UI.Glow(new Rect(r.center.x - 480f, UI.H - 400f, 960f, 560f), new Color(0.01f, 0f, 0.02f, 0.62f));
                 Dial(p, c, new Vector2(cx, cy));
-                Gate(p, c, new Vector2(cx + R + (narrow ? 172f : 190f), cy + 6f), racing, run);
+                Gate(p, c, new Vector2(cx + (narrow ? R + 172f : p == 0 ? R + 190f : -R - 190f), cy + 6f), racing, run); // not over their own car
                 Words(p, c, run, racing, r, cy);
                 if (racing) Lamps(run, c, new Vector2(r.center.x, 262f));
             }
@@ -336,7 +336,7 @@ namespace Strip
         {
             if (meet.Shown < 0f) return;
             float t = Mathf.Clamp01(meet.Shown * 3.2f), slide = (1f - t) * (1f - t) * 90f, a = t;
-            var r = new Rect(UI.W / 2f - 300f, 208f - slide, 600f, 440f);
+            var r = new Rect(UI.W / 2f - (GameManager.LocalPlayer < 0 ? 300f : 790f), 208f - slide, 600f, 440f);
             Color paper = new Color(0.955f, 0.93f, 0.86f), ink = new Color(0.12f, 0.11f, 0.16f);
             UI.Panel(new Rect(r.x + 6f, r.y + 10f, r.width, r.height), new Color(0f, 0f, 0f, 0.45f * a), true);
             UI.Panel(r, UI.Alpha(paper, 0.97f * a), true);
@@ -372,7 +372,7 @@ namespace Strip
             if (meet.Winner == Meet.Nobody || meet.Winner < 0) { Say(0f, 340f, r.width, "NOBODY WINS THIS ONE", 34, ink); return; }
             int won = meet.Winner;
             var c = Color.Lerp(Make.PlayerColors[won], Color.black, 0.18f);
-            Say(0f, 336f, r.width, meet.Champion >= 0 ? $"PLAYER {won + 1} WINS THE MEET" : $"PLAYER {won + 1} WINS THE RUN", 34, c);
+            Say(0f, 336f, r.width, $"{Make.PlayerName(won).ToUpperInvariant()} WINS THE {(meet.Champion >= 0 ? "MEET" : "RUN")}", 34, c);
             ref var s0 = ref meet.Slips[won]; ref var s1 = ref meet.Slips[1 - won];
             string by = s1.Elapsed <= 0f ? "" : $"by {s1.Total - s0.Total:0.000} s   ";
             Say(0f, 386f, r.width, $"{by}{meet.Wins[0]} : {meet.Wins[1]}", 24, ink);

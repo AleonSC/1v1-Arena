@@ -225,7 +225,7 @@ namespace Strip
             float way = live ? Mathf.Clamp01(into / (first ? 3.0f : 2.0f)) : 0f;
             if (way < 1f)
             {
-                float k = Ease(way), turn = Mathf.Lerp(side * (first ? 147f : 62f), 0f, k) + 4f * Mathf.Sin(time * 0.4f) * (1f - k);
+                float k = Ease(way), turn = Mathf.Lerp(-side * (first ? 147f : 62f), 0f, k) + 4f * Mathf.Sin(time * 0.4f) * (1f - k);
                 var centre = new Vector3(Mathf.Lerp(side * StripLook.Lane, x, k), 0f, middle);
                 var ring = centre + Quaternion.Euler(0f, turn, 0f) * new Vector3(0f, Mathf.Lerp(0.75f, high, k), -Mathf.Lerp(first ? 5.4f : 6.2f, far, k));
                 ring.x = Mathf.Clamp(ring.x, -8.4f, 8.4f); // this side of the fence
@@ -236,12 +236,14 @@ namespace Strip
             if (car.Made)
             {
                 eye.Over += dt;
-                float k = Ease((eye.Over - 0.9f) / 3.4f);
+                float k = Ease((eye.Over - 0.15f) / 3.2f);
                 var centre = new Vector3(side * StripLook.Lane, 0f, middle);
                 var ring = centre + Quaternion.Euler(0f, side * -152f * k, 0f) * new Vector3(0f, Mathf.Lerp(high, 0.95f, k), -Mathf.Lerp(far, 7.4f, k));
                 ring.x = Mathf.Lerp(from.x, ring.x, Mathf.Clamp01(k * 4f));
                 ring.x = Mathf.Clamp(ring.x, -8.4f, 8.4f);
                 from = ring; look = Quaternion.LookRotation(Vector3.Lerp(to, centre + Vector3.up * 0.8f, Mathf.Clamp01(k * 3f)) - from);
+                // Beside the time slip, not behind it.
+                look = look * Quaternion.Euler(0f, k * (half <= 0f ? -17f : eye.Who == 0 ? 11f : -11f), 0f);
                 wide = Mathf.Lerp(wide, 48f, k);
             }
             // Fx.Shake moves the camera from wherever it is put.

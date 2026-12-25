@@ -148,13 +148,13 @@ def Tree():
     return m
 
 
-def whole(team='#d92b22'):
+def whole(team='#d92b22', who=0):
     """All of it put together, for a look at it here."""
     m = Model('Car')
     b = Racer(); m.join(b, Matrix.Identity(4))
     for w, (x, y, r, wide) in AXLES.items():
         for s in (-1, 1): m.join(Wheel(w), at((s * x, y, r), (0, 0, 0 if s > 0 else 180)))
-    m.join(number(0), Matrix.Identity(4))
+    m.join(number(who), Matrix.Identity(4))
     for b in m.bins.values():
         for i, (u, v) in enumerate(b['uv']):
             if int(u) in (SLOTS['paint'], SLOTS['cloth']): b['c'][i] = (*rgb(team), b['c'][i][3])

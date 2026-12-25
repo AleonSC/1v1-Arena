@@ -36,18 +36,19 @@ def build():
     print('built', sum(len(o.data.loops) for o in bpy.data.objects if o.type == 'MESH'), 'corners')
 
 
-def heaven():
+def heaven(h=512, below=0.02):
     """The sky as Blender wants it."""
-    h, w = 512, 1024
+    w = h * 2
     v, u = np.meshgrid((np.arange(h) + 0.5) / h, (np.arange(w) + 0.5) / w, indexing='ij')
     lat, a = (v - 0.5) * math.pi, -(u - 0.5) * 2 * math.pi
     d = np.stack([np.cos(lat) * np.cos(a), np.cos(lat) * np.sin(a), np.sin(lat)], -1)
-    c = sky(d); c[d[..., 2] < -0.02] = 0.02
+    c = sky(d); c[d[..., 2] < -0.02] = below
     im = bpy.data.images.new('heaven', w, h, float_buffer=True); im.colorspace_settings.name = 'Non-Color'
     im.pixels.foreach_set(np.concatenate([c, np.ones((h, w, 1))], -1).astype(np.float32).ravel()); im.pack()
     wo = bpy.data.worlds.new('w'); wo.use_nodes = True; bpy.context.scene.world = wo
     n, l = wo.node_tree.nodes, wo.node_tree.links
     t = n.new('ShaderNodeTexEnvironment'); t.image = im; l.new(t.outputs[0], n['Background'].inputs[0])
+    n['Background'].inputs[1].default_value = 1.7  # the last of the light: DUSK in Strip.cginc is what's left of it on bare ground
 
 
 def setup(samples):
