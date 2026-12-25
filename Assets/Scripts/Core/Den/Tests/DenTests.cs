@@ -280,6 +280,83 @@ namespace Den.Tests
         }
 
         [Test]
+        public void NobodyFallsApartWhileFacingOff()
+        {
+            var pose = new Stance();
+            foreach (Taunt taunt in System.Enum.GetValues(typeof(Taunt)))
+                for (int side = 0; side < 2; side++)
+                    for (float t = 0f; t < FaceOff.Total; t += 1f / 45f)
+                    {
+                        pose.Take(side, t, taunt, new Vector3(0.4f, -0.5f, 1.7f));
+                        for (Limb a = Limb.ArmL; a <= Limb.ShinR; a++)
+                        {
+                            if (a >= Limb.HandL && a < Limb.ThighL) continue;
+                            float length = a < Limb.ForeL ? Frame.Arm : a < Limb.HandL ? Frame.Fore : a < Limb.ShinL ? Frame.Thigh : Frame.Shin;
+                            Vector3 end = pose.At[(int)a] + pose.Turn[(int)a] * new Vector3(0f, -length, 0f);
+                            Assert.Less((end - pose.At[(int)a + 2]).magnitude, 0.004f, $"{a + 2} came off: {taunt}, side {side}, {t:0.00}s");
+                        }
+                        for (int i = 0; i < Frame.Limbs; i++) Assert.Greater(pose.At[i].y, 0.03f, $"{(Limb)i} is in the floor: {taunt}, side {side}, {t:0.00}s");
+                    }
+        }
+
+        [Test]
+        public void TheyEndUpNoseToNoseWhateverTheyWear()
+        {
+            var pose = new Stance();
+            foreach (float head in new[] { 0.158f, 0.167f, 0.255f }) // bare, a nose, and a wizard's hat
+                for (int side = 0; side < 2; side++)
+                {
+                    float last = float.MaxValue;
+                    for (float t = FaceOff.March; t < FaceOff.Total; t += 1f / 60f)
+                    {
+                        FaceOff.Place(side, t, FaceOff.Front(head), out Vector3 at, out float turn);
+                        pose.Take(side, t, Taunt.Folded, Vector3.forward);
+                        Vector3 neck = at + Q.Axis(turn, 0f, 1f, 0f) * pose.At[(int)Limb.Head];
+                        float gap = Mathf.Abs(neck.x) - head; // from their front to the spot where they meet
+                        Assert.IsTrue(side == 0 ? neck.x < 0f : neck.x > 0f, "went right through the other one");
+                        Assert.Greater(gap, -0.012f, $"their heads are inside each other at {t:0.00}s");
+                        if (t < FaceOff.Clash) { Assert.Less(gap, last + 0.02f, "walks backwards"); last = gap; }
+                        if (t > FaceOff.Clash + 0.6f) Assert.Less(gap, 0.02f, $"they never touch, at {t:0.00}s");
+                    }
+                }
+        }
+
+        [Test]
+        public void TheFaceOffIsOverInTimeAndBeginsAndEndsInTheDark()
+        {
+            Assert.Greater(FaceOff.Blue, FaceOff.Red); Assert.Greater(FaceOff.March, FaceOff.Blue); Assert.Greater(FaceOff.Clash, FaceOff.March); Assert.Greater(FaceOff.Out, FaceOff.Clash + 2f, "no time to enjoy it");
+            Assert.Less(FaceOff.Total, 8f, "that's long, before every match");
+            Assert.AreEqual(1f, FaceOff.Dark(0f)); Assert.AreEqual(1f, FaceOff.Dark(FaceOff.Total), "the next game is set up behind it");
+            for (float t = FaceOff.Red; t < FaceOff.Out; t += 0.05f) Assert.AreEqual(0f, FaceOff.Dark(t), $"at {t:0.00}s");
+            foreach (float aspect in new[] { 1.25f, 1.78f, 2.4f, 3.6f })
+                for (float t = 0f; t < FaceOff.Total; t += 0.02f)
+                {
+                    FaceOff.Camera(t, aspect, 0f, out Vector3 at, out Vector3 look, out float fov, out _);
+                    // A head, or both of them, in the picture from chin to crown.
+                    float half = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad), far = -at.z;
+                    float Up(float y) => ((y - at.y) / far - (look.y - at.y) / far) / half;
+                    Assert.Less(at.z, -1f, "in their faces");
+                    if (FaceOff.Flash(t) > 0.3f) continue; // it jumps back from close by, and there's nothing to be seen yet
+                    Assert.Less(Up(1.33f), 1.08f, $"their head is cut off at {t:0.00}s, {aspect} wide");
+                    Assert.Greater(Up(0.98f), -0.6f, $"nothing but hair at {t:0.00}s, {aspect} wide");
+                }
+        }
+
+        [Test]
+        public void TheyNeverShowOffInTheSameWay()
+        {
+            var seen = new HashSet<(Taunt, Taunt)>();
+            for (int seed = 0; seed < 500; seed++)
+            {
+                Taunt red = FaceOff.Shows(0, seed), blue = FaceOff.Shows(1, seed);
+                Assert.AreNotEqual(red, blue);
+                Assert.IsTrue(System.Enum.IsDefined(typeof(Taunt), red) && System.Enum.IsDefined(typeof(Taunt), blue));
+                seen.Add((red, blue));
+            }
+            Assert.AreEqual(12, seen.Count, "every pair comes up some time");
+        }
+
+        [Test]
         public void AMatchNeedsTheSameGamesFromBoth()
         {
             var b = new Ballot { Games = 27, Red = 0, Blue = 1 };

@@ -100,6 +100,14 @@ public static class Pixel
         if (lit) Edge(r);
     }
 
+    /// <summary>A stripe across the screen for a large name, in steps of one colour, with a line round it.</summary>
+    public static void Band(Rect r, Color c)
+    {
+        for (int i = 0; i < 6; i++) UI.Fill(new Rect(r.x, r.y + r.height * i / 6f, r.width, r.height / 6f + 0.5f), Color.Lerp(c, Ink, 0.15f + 0.1f * i));
+        Ring(r, 0f, 6f, Color.white);
+        Ring(r, 6f, 6f, Ink);
+    }
+
     /// <summary>Over the whole screen, behind a window.</summary>
     public static void Dim(float w, float h, float alpha) => UI.Fill(new Rect(0f, 0f, w, h), UI.Alpha(Ink, alpha));
 

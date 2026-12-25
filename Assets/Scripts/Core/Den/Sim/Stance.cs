@@ -89,10 +89,10 @@ namespace Den.Sim
         }
     }
 
-    public enum Mouth { Smile, Grin, Oh }
+    public enum Mouth { Smile, Grin, Oh, Grit }
 
     /// <summary>Where every limb of a guest is, in their own space: they stand at the origin and face +z.</summary>
-    public sealed class Stance
+    public sealed partial class Stance
     {
         public readonly Vector3[] At = new Vector3[Frame.Limbs];
         public readonly Quaternion[] Turn = new Quaternion[Frame.Limbs];
@@ -102,6 +102,8 @@ namespace Den.Sim
         /// <summary>How open the eyes are, 0 to 1.</summary>
         public float Eyes = 1f;
         public Mouth Mouth;
+        /// <summary>Brows down.</summary>
+        public bool Angry;
 
         // ---- things to do
 
@@ -314,7 +316,7 @@ namespace Den.Sim
         public void Take(Guest g, float t, float busy, Vector3 eyes)
         {
             Aim a;
-            PadShown = false;
+            PadShown = Angry = false;
             Mouth = Mouth.Smile;
             var seat = g.Seat >= 0 ? Floor.Seats[g.Seat] : default;
             if (Laden && seat.Kind == Rest.Beanbag) seat.Style = Up;
