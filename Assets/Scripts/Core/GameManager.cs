@@ -44,6 +44,7 @@ public partial class GameManager : MonoBehaviour
         typeof(Skysunder),
         typeof(Masquerade),
         typeof(Ripcord),
+        typeof(CubeRage),
         typeof(RainbowsEnd),
         typeof(Tightrope),
         typeof(Broadside),
@@ -59,6 +60,9 @@ public partial class GameManager : MonoBehaviour
         typeof(Moonshadow),
         typeof(FleshWound),
         typeof(Redline),
+        typeof(YoureWelcome),
+        typeof(Updraft),
+        typeof(BuzzOff),
         typeof(Stopgap),
     };
     /// <summary>All of them by name, in order: online, both machines have to have the same ones (see NetSession.Fingerprint).</summary>

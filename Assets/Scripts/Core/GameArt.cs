@@ -10,9 +10,10 @@ using UnityEngine;
 /// Rainbow's End's (Art/Rainbow/menu.py), Tightrope's (Art/Tightrope/look.py), Broadside's (Art/Broadside/menu.py),
 /// Thin Ice's (Art/Skate/menu.py), Ace High's (Art/Aces/menu.py), Dumpster Dive's (Art/Dump/menu.py),
 /// Dead Air's (Art/DeadAir/menu.py), Blockfall's (Art/Blockfall/menu.py), Last Train's (Art/Train/look.py),
-/// Ripcord's (Art/Ripcord/menu.py), Taken's (Art/Taken/menu.py), Hush's (Art/Hush/menu.py),
-/// Moonshadow's (Art/Moonshadow/menu.py), Flesh Wound's (Art/FleshWound/menu.js), Redline's (Art/Strip/menu.py)
-/// and Stopgap's (Art/Stopgap/menu.py).
+/// Ripcord's (Art/Ripcord/menu.py), Cube Rage's (Art/CubeRage/menu.py), Taken's (Art/Taken/menu.py), Hush's (Art/Hush/menu.py),
+/// Moonshadow's (Art/Moonshadow/menu.py), Flesh Wound's (Art/FleshWound/menu.js),
+/// Redline's (Art/Strip/menu.py), You're Welcome's (Art/Cats/menu.py), Updraft's (Art/Updraft/menu.py)
+/// Buzz Off's (Art/Buzz/menu.py) and Stopgap's (Art/Stopgap/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -57,6 +58,7 @@ public static class GameArt
         { typeof(Skysunder), new Entry { Tagline = "Five forms. One sky", Scene = new Exhibit(Scenes.Sunder), Draw = Rivals, Start = 1.1f } },
         { typeof(Masquerade), new Entry { Tagline = "Which guest is your rival?", Draw = Masks, Start = 1.05f } }, // made in Blender, not of clay
         { typeof(Ripcord), new Entry { Tagline = "One pull, then hope", Draw = Spinners, Start = 0.35f } }, // and this
+        { typeof(CubeRage), new Entry { Tagline = "Smash it. Now fix it.", Draw = Smashers, Start = 0.75f } }, // and this
         { typeof(RainbowsEnd), new Entry { Tagline = "Carry the gold. Don't spill it.", Draw = Spill, Start = 0.7f } }, // so is this
         { typeof(Tightrope), new Entry { Tagline = "Keep your balance, take theirs", Draw = Walkers, Start = 0.3f } }, // and this
         { typeof(Broadside), new Entry { Tagline = "One ship, one pair of hands", Draw = Volley, Start = 0.8f } }, // and this
@@ -70,8 +72,11 @@ public static class GameArt
         { typeof(Taken), new Entry { Tagline = "First it flies. Then it lands.", Draw = Abductee, Start = 0.9f } }, // and this
         { typeof(Hush), new Entry { Tagline = "Not a sound. Not a glance", Draw = Strollers, Start = 0.55f } }, // and this
         { typeof(Moonshadow), new Entry { Tagline = "Two ninja, one lantern too many", Draw = Stalkers, Start = 0.6f } }, // and this
+        { typeof(Updraft), new Entry { Tagline = "One sheet of paper, a long way down", Draw = Gliders, Start = 0.8f } }, // and this
         { typeof(FleshWound), new Entry { Tagline = "No hit points. Just anatomy", Draw = Swordsmen, Start = 0.4f } }, // its own mockup drew this
         { typeof(Redline), new Entry { Tagline = "Six gears. No brakes", Draw = Dragsters, Start = 1.75f } }, // made in Blender
+        { typeof(YoureWelcome), new Entry { Tagline = "Two cats, one proud owner", Draw = Givers, Start = 0.9f } }, // and this
+        { typeof(BuzzOff), new Entry { Tagline = "Two tiny drones, one big house", Draw = Buzzing, Start = 0.7f } }, // Blender made this
         { typeof(Stopgap), new Entry { Tagline = "You really have to go", Draw = Tourists, Start = 0.4f } }, // and this
     };
 
@@ -190,6 +195,8 @@ public static class GameArt
         public void Oval(float x, float y, float w, float h, Color c) => UI.Circle(At(x, y, w, h), c);
         public void Glow(float x, float y, float radius, Color c) => UI.Glow(At(x, y, 0, 0).center, radius * k, c);
         public void Glow(Vector2 at, float radius, Color c) => Glow(at.x, at.y, radius, c);
+
+        public void Heart(float x, float y, float size, Color c) => UI.Heart(At(x, y, 0, 0).center, size * k, c);
 
         /// <summary>A soft shadow on the ground.</summary>
         public void Shade(float x, float y, float w, float h, float dark) => UI.Glow(At(x, y, w, h), new Color(0, 0, 0, dark));
@@ -762,6 +769,53 @@ public static class GameArt
         }
     }
 
+    static readonly Texture2D[] gliders = new Texture2D[3];
+
+    /// <summary>Two paper planes over the town in the evening. The air lifts them and lets them down again, and it blows past.</summary>
+    static void Gliders(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.80f, 0.47f, 0.32f));
+        for (int i = 0; i < gliders.Length; i++)
+        {
+            if (gliders[i] == null) gliders[i] = Resources.Load<Texture2D>("Updraft/Menu" + i);
+            if (gliders[i] == null) continue;
+            if (i == 0) { c.Image(gliders[i], new Shift(-3f * Sin(t * 0.35f), 1.5f * Sin(t * 0.5f), 1.05f)); continue; }
+            float at = t + i * 2.4f, near = i == 1 ? 1f : 0.7f;
+            c.Image(gliders[i], new Shift(near * (5f * Sin(at * 0.55f) + 1.5f * Sin(at * 1.7f)), near * (6f * Sin(at * 0.9f) + 2f * Sin(at * 2.3f)), 1f + 0.03f * near * Sin(at * 0.7f), i == 1 ? -70f : 85f, i == 1 ? 55f : -30f));
+        }
+        for (int i = 0; i < 9; i++) // specks in the wind, brightest halfway
+        {
+            float way = Mathf.Repeat(t * (0.10f + 0.05f * Mathf.Repeat(i * 0.618f, 1f)) + i * 0.37f, 1f), y = -100f + 210f * Mathf.Repeat(i * 0.754f, 1f);
+            c.Glow(-190f + 380f * way, y - 26f * Sin(way * 3f + i), 3.2f, new Color(1f, 0.90f, 0.70f, 0.75f * Sin(way * Mathf.PI)));
+        }
+    }
+
+    static readonly Texture2D[] club = new Texture2D[3];
+
+    /// <summary>The classroom, the two of them with what's left of their cubes, and the rest of it: out it flies, and back it goes.</summary>
+    static void Smashers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.30f, 0.20f, 0.13f));
+        const float again = 3.2f, back = 2.5f, away = 2.85f; // when the pieces start to come back, and when they're there
+        float since = Mathf.Repeat(t, again), hit = Mathf.Exp(-since * 6f);
+        // Fast at first, and then they hang in the air.
+        float far = since < back ? 1f - 0.8f * Mathf.Exp(-since * 9f) + 0.02f * since : Mathf.Lerp(1.05f, 0.12f, Mathf.Pow(Mathf.Clamp01((since - back) / (away - back)), 2f));
+        float jolt = hit * Sin(since * 60f);
+        for (int i = 0; i < club.Length; i++)
+        {
+            if (club[i] == null) club[i] = Resources.Load<Texture2D>("CubeRage/Menu" + i);
+            if (club[i] == null) continue;
+            if (i == 0) c.Image(club[i], new Shift(-1.5f * Sin(t * 0.5f), 1.2f * jolt, 1.03f));
+            else if (i == 1) c.Image(club[i], new Shift(0f, 2.4f * jolt, 1f + 0.015f * hit, 0f, 60f));
+            else if (since < away) c.Image(club[i], new Shift(0.8f * Sin(t * 1.7f), 1.5f * Sin(t * 2.3f) + 5f * Mathf.Max(0f, since - 0.5f), far, 0f, 23f));
+        }
+        for (int side = -1; side <= 1; side += 2)
+        {
+            c.Glow(44f * side, 23f, 34f + 50f * hit, new Color(1f, 0.92f, 0.7f, 0.9f * hit));
+            if (since > away) c.Glow(44f * side, 23f, 30f, new Color(1f, 0.9f, 0.6f, 0.5f * Mathf.Exp(-(since - away) * 9f)));
+        }
+    }
+
     static readonly Texture2D[] walkers = new Texture2D[3];
 
     /// <summary>The gorge, the rope with blue on it, and red. The rope sways, and they lean into each other.</summary>
@@ -944,6 +998,28 @@ public static class GameArt
         }
     }
 
+    static readonly Texture2D[] garden = new Texture2D[3];
+
+    /// <summary>You're Welcome: one cat sits by its gift, the other one comes flying for it, and the owner is overjoyed. Art/Cats/menu.py drew them and says where they are.</summary>
+    static void Givers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.60f, 0.68f, 0.76f));
+        for (int i = 0; i < garden.Length; i++) if (garden[i] == null) garden[i] = Resources.Load<Texture2D>("Cats/Menu" + i);
+        if (garden[0] == null || garden[1] == null || garden[2] == null) return;
+        // Off it goes, hangs there for a bit and falls back, over and over.
+        float leap = Mathf.Repeat(t * 0.55f, 1f), far = Mathf.SmoothStep(0f, 1f, Mathf.Min(1f, leap * 1.7f)) - Mathf.SmoothStep(0f, 1f, (leap - 0.62f) / 0.38f);
+        c.Image(garden[0], new Shift(1.2f * Sin(t * 0.4f), 9f, 1.03f));
+        c.Oval(96f - 16f * far, 62f, 52f - 8f * far, 6f, new Color(0.05f, 0.10f, 0.02f, 0.28f - 0.08f * far));
+        c.Image(garden[1], new Shift(17f - 21f * far, 22f - 22f * Sin(leap * Mathf.PI), 1.03f, 84f, 0f));
+        c.Image(garden[2], new Shift(0f, 9f, 1.03f + 0.006f * Sin(t * 2.1f), -66f, 90f));
+        // What the owner thinks of it.
+        for (int i = 0; i < 4; i++)
+        {
+            float age = Mathf.Repeat(t * 0.42f + i * 0.25f, 1f);
+            c.Heart(-2f + 26f * Sin(i * 2.4f) + 4f * Sin(t * 2f + i), -58f - 52f * age, 11f * Mathf.Min(1f, age * 6f), new Color(0.96f, 0.30f, 0.42f, 1f - age * age));
+        }
+    }
+
     static readonly Texture2D[] duellists = new Texture2D[3];
 
     /// <summary>Flesh Wound: red's sword is in blue's leg, blue's comes over the shield. Art/FleshWound/menu.js drew them and says where the wound is.</summary>
@@ -1013,6 +1089,31 @@ public static class GameArt
         }
     }
     static readonly float[] RedLamps = { -101f, -147f }, BlueLamps = { 79f, 138f };
+
+    static readonly Texture2D[] buzzing = new Texture2D[3];
+
+    /// <summary>Buzz Off: the two of them between the presents, off into the tunnel. Art/Buzz/menu.py drew them and says where their lights are.</summary>
+    static void Buzzing(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.09f, 0.05f, 0.04f));
+        for (int i = 0; i < buzzing.Length; i++) if (buzzing[i] == null) buzzing[i] = Resources.Load<Texture2D>("Buzz/Menu" + i);
+        if (buzzing[0] == null || buzzing[1] == null || buzzing[2] == null) return;
+        // They never hang still: a slow swing, and a little shiver on top.
+        var blue = new Shift(6f * Sin(t * 0.9f) + 0.5f * Sin(t * 23f), 4f * Sin(t * 1.5f + 1f), 1f + 0.04f * Sin(t * 0.6f), 73f, -49f);
+        var red = new Shift(5f * Sin(t * 0.8f + 2f) + 0.6f * Sin(t * 21f), 5f * Sin(t * 1.3f), 1f + 0.03f * Sin(t * 0.7f + 1f), -42f, 32f);
+        c.Image(buzzing[0], new Shift(-2f * Sin(t * 0.8f + 2f), 0f, 1.05f));
+        c.Box(0f, 0f, 900f, 900f, new Color(0.02f, 0.03f, 0.10f, 0.62f)); // or red paper swallows the red one
+        c.Glow(blue.Of(73f, -49f), 56f, new Color(0.35f, 0.65f, 1f, 0.30f + 0.05f * Sin(t * 9f)));
+        c.Image(buzzing[1], blue);
+        c.Glow(red.Of(-42f, 32f), 84f, new Color(1f, 0.62f, 0.35f, 0.24f + 0.05f * Sin(t * 8f)));
+        c.Image(buzzing[2], red);
+        // Dust in the light of the lamps
+        for (int i = 0; i < 16; i++)
+        {
+            float age = Mathf.Repeat(t * 0.35f + i * 0.618f, 1f), reach = 20f + 190f * age * age;
+            c.Glow(reach * Mathf.Cos(i * 2.4f), reach * Mathf.Sin(i * 2.4f) - 20f, 1.2f + 2.4f * age, new Color(1f, 0.92f, 0.78f, 0.75f * Sin(age * Mathf.PI)));
+        }
+    }
 
     static readonly Texture2D[] sky = new Texture2D[3];
 

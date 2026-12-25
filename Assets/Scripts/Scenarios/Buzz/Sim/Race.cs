@@ -1,0 +1,411 @@
+using System.Collections.Generic;
+using Hockey.Sim;
+using UnityEngine;
+
+namespace Buzz.Sim
+{
+    /// <summary>What a pilot does with their hands.</summary>
+    public struct Stick
+    {
+        /// <summary>x: turn right, y: nose up. No longer than 1 each way.</summary>
+        public Vector2 Fly;
+        public bool Boost, Brake;
+    }
+
+    /// <summary>What has become of a drone.</summary>
+    public enum State { Flying, Tumbling, Held }
+
+    /// <summary>One drone and all that is going on with it.</summary>
+    public struct Drone
+    {
+        public Vector3 Pos, Vel;
+        /// <summary>Which way its nose points: degrees to the right of +z, and up.</summary>
+        public float Yaw, Pitch;
+        public Vector2 Turning;
+        public float Speed, Charge;
+        /// <summary>How far along the course it is, laps and all, and the furthest it has been.</summary>
+        public float S, Best;
+        public State State;
+        /// <summary>Seconds left of that, and of being safe from things that move.</summary>
+        public float Left, Safe;
+        public float Lost, Stuck, Shaving, Shaved, Fizz, Finished;
+        public int Hoop, Crashes, Lap;
+        public float HoopAt;
+        public bool Boosting, Towing;
+        public Stick Held;
+
+        public bool Done => Finished > 0f;
+        public bool Flying => State == State.Flying;
+        public Vector3 Nose => Race.Way(Yaw, Pitch);
+
+        public void Sync(Tape t)
+        {
+            t.Do(ref Pos.x); t.Do(ref Pos.y); t.Do(ref Pos.z); t.Do(ref Vel.x); t.Do(ref Vel.y); t.Do(ref Vel.z);
+            t.Do(ref Yaw); t.Do(ref Pitch); t.Do(ref Turning); t.Do(ref Speed); t.Do(ref Charge); t.Do(ref S); t.Do(ref Best);
+            t.Do(ref State); t.Do(ref Left); t.Do(ref Safe); t.Do(ref Lost); t.Do(ref Stuck); t.Do(ref Shaving); t.Do(ref Shaved); t.Do(ref Fizz); t.Do(ref Finished);
+            t.Do(ref Hoop); t.Do(ref Crashes); t.Do(ref Lap); t.Do(ref HoopAt); t.Do(ref Boosting); t.Do(ref Towing);
+            t.Do(ref Held.Fly); t.Do(ref Held.Boost); t.Do(ref Held.Brake);
+        }
+        public const int Size = 33;
+    }
+
+    public enum Happening { Crash, Back, Scrape, Bump, Shave, Hoop, Lap, Finish, Drip, Reach, Swat, Lost, Steal }
+
+    /// <summary>Something that has just happened, for whoever draws it and makes it heard.</summary>
+    public struct Moment
+    {
+        public Happening Kind;
+        public int Who;
+        public Vector3 At;
+        /// <summary>How hard, or which: the hoop, the lap, the Kind of thing they hit.</summary>
+        public float What;
+    }
+
+    /// <summary>
+    /// The race itself: two drones, the house, and what moves about in it. No scene objects and no dice, so the same sticks always lead
+    /// to the same race. That is what lets the joiner of an online game fly on by itself between two messages from the host.
+    /// </summary>
+    public sealed class Race
+    {
+        const float Dt = Rules.Dt, Rad = Mathf.PI / 180f;
+
+        public readonly Drone[] D = new Drone[2];
+        public readonly List<Moment> Events = new List<Moment>();
+        public readonly Solid House;
+        public Cat Cat;
+        public int Tick, Winner = -1;
+        readonly List<Thing> near = new List<Thing>();
+
+        public float Time => Tick * Dt;
+        /// <summary>Who's ahead, or -1 while it's too close to tell.</summary>
+        public int Leader => Winner >= 0 ? Winner : Mathf.Abs(D[0].Best - D[1].Best) < 0.05f ? -1 : D[0].Best > D[1].Best ? 0 : 1;
+
+        public Race(Solid house)
+        {
+            House = house;
+            for (int i = 0; i < 2; i++)
+            {
+                ref var d = ref D[i];
+                d.S = d.Best = -1.6f;
+                Course.Across(d.S, out var right, out _);
+                d.Pos = Course.At(d.S) + right * (i == 0 ? -0.6f : 0.6f);
+                Point(Course.Way(0f), out d.Yaw, out d.Pitch);
+                d.Charge = Rules.StartCharge;
+                d.Hoop = -1;
+            }
+        }
+
+        // ---------------------------------------------------------------- little helpers
+
+        public static Vector3 Way(float yaw, float pitch)
+        {
+            float c = Mathf.Cos(pitch * Rad);
+            return new Vector3(Mathf.Sin(yaw * Rad) * c, Mathf.Sin(pitch * Rad), Mathf.Cos(yaw * Rad) * c);
+        }
+
+        public static void Point(Vector3 way, out float yaw, out float pitch)
+        {
+            yaw = Mathf.Atan2(way.x, way.z) / Rad;
+            pitch = Mathf.Asin(Mathf.Clamp(way.y, -1f, 1f)) / Rad;
+        }
+
+        /// <summary>From a to b the short way round, -180 to 180.</summary>
+        public static float Apart(float a, float b) { float d = Mathf.Repeat(b - a, 360f); return d > 180f ? d - 360f : d; }
+
+        static float Ease(float speed) => 1f - Mathf.Exp(-speed * Dt);
+
+        void Say(Happening kind, int who, Vector3 at, float what = 0f) => Events.Add(new Moment { Kind = kind, Who = who, At = at, What = what });
+
+        // ---------------------------------------------------------------- one step
+
+        public void Step(Stick a, Stick b)
+        {
+            Tick++;
+            D[0].Held = a; D[1].Held = b;
+            Prowl();
+            for (int i = 0; i < 2; i++)
+            {
+                ref var d = ref D[i];
+                d.Safe = Mathf.Max(0f, d.Safe - Dt);
+                d.Fizz = Mathf.Max(0f, d.Fizz - Dt);
+                switch (d.State)
+                {
+                    case State.Flying: Fly(i); break;
+                    case State.Tumbling: Tumble(i); break;
+                    default:
+                        d.Vel = Vector3.zero; d.Speed = 0f;
+                        if ((d.Left -= Dt) > 0f) break;
+                        d.State = State.Flying; d.Speed = Rules.RestartSpeed; d.Vel = d.Nose * d.Speed; d.Safe = Rules.SafeTime;
+                        break;
+                }
+            }
+            Meet();
+            for (int i = 0; i < 2; i++) Count(i);
+        }
+
+        void Fly(int i)
+        {
+            ref var d = ref D[i];
+            var stick = d.Done ? default : d.Held;
+            if (d.Done) stick.Brake = true;
+            float x = Mathf.Clamp(stick.Fly.x, -1f, 1f), y = Mathf.Clamp(stick.Fly.y, -1f, 1f);
+
+            // How fast.
+            bool boost = stick.Boost && !stick.Brake && d.Charge > (d.Boosting ? 0f : 0.04f) && d.Fizz <= 0f;
+            d.Boosting = boost;
+            if (boost) d.Charge = Mathf.Max(0f, d.Charge - Rules.BoostUse * Dt);
+            else d.Charge = Mathf.Min(1f, d.Charge + Rules.Trickle * Dt);
+            float want = boost ? Rules.Boosted : stick.Brake || d.Fizz > 0f ? Rules.Braked : Rules.Cruise;
+            var nose = d.Nose;
+            want -= nose.y * Rules.Dive;
+            Tow(i, ref want);
+            d.Speed += (want - d.Speed) * Ease(want > d.Speed ? Rules.SpeedUp : Rules.SlowDown);
+            if (Thick(d.Pos, d.S)) d.Speed -= d.Speed * Rules.Thicket * Dt;
+
+            // Which way.
+            float sharp = stick.Brake ? Rules.BrakeTurn : boost ? Rules.BoostTurn : 1f;
+            d.Turning = Vector2.Lerp(d.Turning, new Vector2(x * Rules.Yaw, y * Rules.Pitch) * sharp, Ease(Rules.Answer));
+            Point(Course.Way(d.S + 0.4f + d.Speed * Rules.GuideAhead), out float toYaw, out float toPitch);
+            float steep = 1f / Mathf.Max(0.36f, Mathf.Cos(d.Pitch * Rad)); // nose up, it has to turn further to look as far aside
+            float yaw = d.Turning.x * steep + Mathf.Clamp(Apart(d.Yaw, toYaw) * Rules.Guide, -Rules.Yaw * steep, Rules.Yaw * steep) * (1f - Mathf.Abs(x));
+            float pitch = d.Turning.y + Mathf.Clamp((toPitch - d.Pitch) * Rules.Guide, -Rules.Pitch, Rules.Pitch) * (1f - Mathf.Abs(y));
+            d.Yaw = Mathf.Repeat(d.Yaw + yaw * Dt, 360f);
+            d.Pitch = Mathf.Clamp(d.Pitch + pitch * Dt, -Rules.Steepest, Rules.Steepest);
+
+            d.Vel = Vector3.Lerp(d.Vel, d.Nose * d.Speed, Ease(Rules.Grip));
+            d.Pos += d.Vel * Dt;
+            Touch(i);
+        }
+
+        /// <summary>In among the branches, where nobody was meant to fly.</summary>
+        public static bool Thick(Vector3 p, float s)
+        {
+            const float x = 36f, z = 31f, top = 22.4f;
+            if (p.y < 2.6f || p.y > top) return false;
+            float r = 0.46f * (top - p.y);
+            r = Mathf.Min(r, 7.4f);
+            if ((p.x - x) * (p.x - x) + (p.z - z) * (p.z - z) > r * r) return false;
+            return (p - Course.At(s)).sqrMagnitude > 1.25f * 1.25f; // a tunnel is cut through it for them
+        }
+
+        /// <summary>Right behind the rival there's less air in the way, and their charge comes over.</summary>
+        void Tow(int i, ref float want)
+        {
+            ref var d = ref D[i]; ref var o = ref D[1 - i];
+            float gap = o.S - d.S;
+            if (!d.Done && !o.Done) want *= 1f + Mathf.Clamp((gap - Rules.ChaseFrom) * Rules.ChaseEach, 0f, Rules.ChaseMost);
+            bool towed = d.Flying && o.Flying && !d.Done && !o.Done && gap > Rules.TowNear && gap < Rules.TowFar;
+            if (towed)
+            {
+                Course.Across(d.S, out var right, out var up);
+                var off = o.Pos - d.Pos;
+                off -= Course.Way(d.S) * Vector3.Dot(off, Course.Way(d.S)) + (Course.At(o.S) - Course.At(d.S) - Course.Way(d.S) * Vector3.Dot(Course.At(o.S) - Course.At(d.S), Course.Way(d.S)));
+                towed = off.sqrMagnitude < Rules.TowWide * Rules.TowWide;
+            }
+            if (towed)
+            {
+                want *= 1f + Rules.TowSpeed;
+                float take = Mathf.Min(Rules.TowSteal * Dt, o.Charge);
+                o.Charge -= take; d.Charge = Mathf.Min(1f, d.Charge + take);
+                if (!d.Towing) Say(Happening.Steal, i, d.Pos);
+            }
+            d.Towing = towed;
+        }
+
+        // ---------------------------------------------------------------- hitting things
+
+        /// <summary>How far to the nearest thing that stands still, and the way out. The house is only known near the course, but there's a floor everywhere.</summary>
+        float Wall(Vector3 p, out Vector3 away)
+        {
+            float far = House.At(p, out away);
+            if (p.y >= far) return far;
+            away = Vector3.up;
+            return p.y;
+        }
+
+        void Touch(int i)
+        {
+            ref var d = ref D[i];
+            float gap = float.MaxValue;
+            for (int n = 0; n < 3; n++)
+            {
+                float far = Wall(d.Pos, out var away) - Rules.Body;
+                if (n == 0) gap = far;
+                if (far >= 0f || away == Vector3.zero) break;
+                d.Pos -= away * far;
+                if (Knock(i, away, Vector3.zero, -1f)) return;
+            }
+            near.Clear();
+            Things.Near(d.Pos, Time, Cat, near);
+            foreach (var t in near)
+            {
+                float far = t.Far(d.Pos, out var away) - Rules.Body;
+                gap = Mathf.Min(gap, far);
+                if (far >= 0f || d.Safe > 0f) continue;
+                if (t.Kind == Kind.Drip)
+                {
+                    if (d.Fizz > 0f) continue;
+                    d.Fizz = Rules.DripTime; d.Charge = Mathf.Max(0f, d.Charge - Rules.DripCharge); d.Boosting = false;
+                    Say(Happening.Drip, i, t.A);
+                    continue;
+                }
+                d.Pos -= away * far;
+                if (t.Kind == Kind.Paw && Cat.T > Cat.Strike && Cat.T < Cat.Through) { Say(Happening.Swat, i, d.Pos); Crash(i, d.Vel * 0.3f + t.GoingAt(d.Pos) * 0.8f + Vector3.up * 2f, (float)t.Kind); return; }
+                if (Knock(i, away, t.GoingAt(d.Pos), (float)t.Kind)) return;
+            }
+
+            // So close, and not a scratch.
+            bool shave = gap >= 0f && gap < Rules.ShaveNear && d.Vel.sqrMagnitude > Rules.ShaveFrom * Rules.ShaveFrom && !d.Done;
+            d.Shaved = shave ? 0.12f : Mathf.Max(0f, d.Shaved - Dt);
+            if (d.Shaved > 0f)
+            {
+                if (d.Shaving == 0f) Say(Happening.Shave, i, d.Pos);
+                d.Shaving += Dt;
+                if (shave) d.Charge = Mathf.Min(1f, d.Charge + Rules.ShaveCharge * Dt);
+            }
+            else d.Shaving = 0f;
+        }
+
+        /// <summary>Runs into something that moves by itself at `going`. True if that was the end of it.</summary>
+        bool Knock(int i, Vector3 away, Vector3 going, float what)
+        {
+            ref var d = ref D[i];
+            float into = -Vector3.Dot(d.Vel - going, away);
+            if (into <= 0f) return false;
+            if (into > Rules.CrashAt) { Crash(i, d.Vel + away * (into * 1.4f), what); return true; }
+            d.Vel += away * (into * (1f + Rules.Bounce));
+            d.Speed = Mathf.Max(0f, d.Speed * (1f - Rules.KnockCosts * into) - Rules.ScrapeCosts * Dt);
+            // The cage slides along: turn the nose away from the wall.
+            var nose = d.Nose;
+            float at = -Vector3.Dot(nose, away);
+            if (at > 0f)
+            {
+                nose = (nose + away * (at * Mathf.Min(1f, 0.12f + into * 0.09f))).normalized;
+                Point(nose, out d.Yaw, out d.Pitch);
+                d.Pitch = Mathf.Clamp(d.Pitch, -Rules.Steepest, Rules.Steepest);
+            }
+            if (into > 0.6f) Say(Happening.Scrape, i, d.Pos - away * Rules.Body, into);
+            return false;
+        }
+
+        void Crash(int i, Vector3 vel, float what)
+        {
+            ref var d = ref D[i];
+            Say(Happening.Crash, i, d.Pos, what);
+            d.State = State.Tumbling; d.Left = Rules.TumbleTime; d.Vel = vel; d.Crashes++;
+            d.Boosting = d.Towing = false; d.Shaving = d.Shaved = 0f; d.Turning = Vector2.zero;
+        }
+
+        void Tumble(int i)
+        {
+            ref var d = ref D[i];
+            d.Vel.y -= Rules.Gravity * Dt;
+            d.Pos += d.Vel * Dt;
+            for (int n = 0; n < 2; n++)
+            {
+                float far = Wall(d.Pos, out var away) - Rules.Body;
+                if (far >= 0f || away == Vector3.zero) break;
+                d.Pos -= away * far;
+                float into = -Vector3.Dot(d.Vel, away);
+                if (into > 0f) d.Vel = (d.Vel + away * (into * 1.4f)) * 0.86f;
+            }
+            if ((d.Left -= Dt) <= 0f) SetBack(i);
+        }
+
+        /// <summary>Puts it back on the course, a little before where it was.</summary>
+        void SetBack(int i)
+        {
+            ref var d = ref D[i];
+            d.S = Mathf.Max(-1.6f, d.S - Rules.SetBack);
+            d.Pos = Course.At(d.S); d.Vel = Vector3.zero; d.Speed = 0f; d.Turning = Vector2.zero;
+            Point(Course.Way(d.S + 0.8f), out d.Yaw, out d.Pitch);
+            d.State = State.Held; d.Left = Rules.HoldTime; d.Safe = Rules.HoldTime + Rules.SafeTime;
+            d.Lost = d.Stuck = 0f; d.Boosting = d.Towing = false;
+            Say(Happening.Back, i, d.Pos);
+        }
+
+        /// <summary>The two of them, when they touch.</summary>
+        void Meet()
+        {
+            ref var a = ref D[0]; ref var b = ref D[1];
+            if (!a.Flying || !b.Flying || a.Safe > 0f || b.Safe > 0f) return;
+            var ab = b.Pos - a.Pos;
+            float far = ab.magnitude, room = Rules.Body * 2.1f;
+            if (far >= room || far < 1e-4f) return;
+            ab /= far;
+            a.Pos -= ab * ((room - far) / 2f); b.Pos += ab * ((room - far) / 2f);
+            float into = Vector3.Dot(a.Vel - b.Vel, ab);
+            if (into <= 0f) return;
+            a.Vel -= ab * (into * 0.9f + 0.8f); b.Vel += ab * (into * 0.9f + 0.8f);
+            if (into > 0.3f) Say(Happening.Bump, 0, (a.Pos + b.Pos) / 2f, into);
+        }
+
+        // ---------------------------------------------------------------- the course
+
+        void Count(int i)
+        {
+            ref var d = ref D[i];
+            if (!d.Flying) return;
+            float was = d.S;
+            d.S = Mathf.Clamp(Course.Near(d.Pos, d.S), was - 0.4f, was + 0.4f);
+            if (d.Done) return;
+            if (d.S > d.Best + 0.02f) { d.Best = d.S; d.Stuck = 0f; } else d.Stuck += Dt;
+
+            for (int h = 0; h < Course.Hoops; h++)
+            {
+                float at = Course.HoopS(h), from = Mathf.Repeat(d.S - at + 2f, Course.Length) - 2f;
+                if (from < -1f || from > 1.5f || h == d.Hoop && Time - d.HoopAt < Rules.HoopAgain) continue;
+                var mid = Course.Hoop(h, out var way);
+                var off = d.Pos - mid;
+                float through = Vector3.Dot(off, way);
+                if (through < 0f || through > 0.3f || (off - way * through).magnitude > Rules.HoopSize) continue;
+                d.Hoop = h; d.HoopAt = Time; d.Charge = Mathf.Min(1f, d.Charge + Rules.HoopCharge);
+                Say(Happening.Hoop, i, mid, h);
+            }
+
+            int lap = Mathf.FloorToInt(d.Best / Course.Length);
+            if (lap > d.Lap)
+            {
+                d.Lap = lap;
+                if (lap >= Rules.Laps)
+                {
+                    d.Finished = Time;
+                    if (Winner < 0) Winner = i == 0 && D[1].S > d.S && D[1].S >= Rules.Laps * Course.Length ? 1 : i;
+                    Say(Happening.Finish, i, d.Pos);
+                    return;
+                }
+                Say(Happening.Lap, i, d.Pos, lap);
+            }
+
+            // Lost it, or stuck in a corner.
+            d.Lost = (d.Pos - Course.At(d.S)).magnitude > Course.Wide(d.S) ? d.Lost + Dt : 0f;
+            if (d.Lost > Rules.LostTime || d.Stuck > Rules.StuckTime) { Say(Happening.Lost, i, d.Pos); SetBack(i); }
+        }
+
+        /// <summary>The cat reaches for whoever comes by, if it feels like it. It strikes where they'd be if they just flew on.</summary>
+        void Prowl()
+        {
+            if (Cat.T < 0f) { Cat.T = Mathf.Min(0f, Cat.T + Dt); return; }
+            if (Cat.T > 0f) { Cat.T += Dt; if (Cat.T > Cat.Over) Cat.T = -1.6f; return; }
+            for (int i = 0; i < 2; i++)
+            {
+                ref var d = ref D[i];
+                float to = Mathf.Repeat(Things.PawS - d.S, Course.Length);
+                if (!d.Flying || d.Done || d.Safe > 0f || to > Things.CatSees || to < Things.CatSees - 1f) continue;
+                Cat.T = Dt; Cat.Side = Cat.Swats++ % 2 == 0 ? 1 : -1;
+                Say(Happening.Reach, i, Things.Shoulder);
+                return;
+            }
+        }
+
+        // ---------------------------------------------------------------- for the network
+
+        public const int Size = 2 * Drone.Size + 5;
+
+        public void Sync(Tape t)
+        {
+            t.Do(ref Tick); t.Do(ref Winner); t.Do(ref Cat.T); t.Do(ref Cat.Side); t.Do(ref Cat.Swats);
+            for (int i = 0; i < 2; i++) D[i].Sync(t);
+        }
+    }
+}
