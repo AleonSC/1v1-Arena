@@ -3,20 +3,22 @@ using UnityEngine;
 namespace Saber
 {
     /// <summary>
-    /// One duelist to look at. Tick works out how they stand 60 times a second, along with the rules; Draw puts the
-    /// model there, in between two ticks, as often as the screen wants it.
+    /// One duelist to look at. Tick works out how they stand 60 times a second, along with the rules, Meet brings the blades of
+    /// both together, and Settle lets everything that hangs follow. Draw puts the model there, in between two ticks, as often
+    /// as the screen wants it.
     /// </summary>
     public class Duelist
     {
         public const float BladeLength = 1.02f;
         const float Emitter = 0.15f, HandRight = 0.05f, HandLeft = -0.055f, Reach = 0.6f, Leg = 0.868f, Spine = Figure.NeckHeight - Figure.HipHeight;
 
-        /// <summary>One moment. Feet: where the soles are in the world, x and z turned by Toes, heels raised by so many degrees.</summary>
+        /// <summary>One moment. Feet: where the soles are in the world, x and z turned by Toes, heels raised by so many degrees. Sink: how far
+        /// the hips come down so that both legs reach the floor.</summary>
         struct Shot
         {
             public Pose Pose;
             public Vector3 Root, Foot0, Foot1, Look;
-            public float Yaw, Toes0, Toes1, Heel0, Heel1, Power;
+            public float Yaw, Toes0, Toes1, Heel0, Heel1, Power, Sink;
         }
 
         /// <summary>The same, worked out: places seen from the body, which has a place of its own.</summary>
@@ -24,13 +26,15 @@ namespace Saber
         {
             public Vector3 At, Hips, Neck, Shoulder0, Shoulder1, Grip, Way, Ankle0, Ankle1;
             public Quaternion Turn, Trunk;
+            /// <summary>What Sink would have to be.</summary>
+            public float Short;
             public Vector3 World(Vector3 p) => At + Turn * p;
         }
 
-        class Foot { public Vector3 At, From; public float Toes, Turned, T = 1f, Frames = 8f, Heel; public bool Stepping => T < 1f; }
+        class Foot { public Vector3 At, From, Go; public float Toes, Turned, T = 1f, Frames = 8f, Heel; public bool Stepping => T < 1f; }
 
-        /// <summary>One lit moment of the blade, for the streak behind it.</summary>
-        public struct Edge { public Vector3 Low, High; }
+        /// <summary>One lit moment of the blade, for the streak behind it. Fast: how bright that is, from the speed it had (0..1).</summary>
+        public struct Edge { public Vector3 Low, High; public float Fast; }
 
         public readonly int Player;
         /// <summary>The blade as last drawn, from the hilt to its tip, and how much of it is lit (0..1).</summary>
@@ -51,11 +55,23 @@ namespace Saber
         readonly Transform[] thighs = new Transform[2], shins = new Transform[2], feet = new Transform[2], uppers = new Transform[2], forearms = new Transform[2], hands = new Transform[2];
         readonly Foot[] foot = { new Foot(), new Foot() };
         Shot before, now;
-        Pose from, struck;
-        bool crossed, held;
         St st = St.Won;
         int variant = -9, since, lastF, metAt;
-        float clock;
+        /// <summary>Ticks since they parried something, or -1.</summary>
+        int beat = -1;
+        float clock, lead = 1f;
+        bool held, still;
+
+        // Into another move they take along what the last one left them with: how far they were from the new one, and how fast
+        // they were going. Both run out over the first few ticks. So nothing ever starts from a standstill, or stops dead.
+        Pose goal, apart, going;
+        Vector3 apartBlade, goingBlade;
+
+        /// <summary>The body doesn't change speed as suddenly as the rules do, and rocks on a little when it stops.</summary>
+        Vector3 at, pace, ruled, bob;
+        Vector2 sway, swaying;
+        /// <summary>How much this one's blade is held up by the other's guard, 0..1.</summary>
+        float bind;
 
         readonly Rig rig;
         readonly Bone hipsBone, spineBone, chestBone, neckBone, faceBone, hiltBone, openBone;
@@ -112,9 +128,11 @@ namespace Saber
             var f = sim.P[Player];
             var o = sim.P[1 - Player];
             bool frozen = sim.Still(Player);
+            Pose rate = now.Pose - before.Pose;
+            var rateBlade = Swing(before.Pose.Point, now.Pose.Point);
             before = now;
-            now.Root = Ground(f.Pos);
-            now.Root -= Room(sim);
+            Follow(Ground(f.Pos), frozen);
+            now.Root = at - Room(sim);
             if (f.St == St.Tripped) now.Root += Ground(f.Face) * (0.5f * Ease(f.F / 12f) * (1f - Ease((f.F - 36f) / 14f))); // feet go forwards, head goes back
             now.Yaw = Mathf.Atan2(f.Face.x, f.Face.y) * Mathf.Rad2Deg;
             if (f.St == St.Lofted) // stays over the same spot while turning over, to end up lying as if tripped
@@ -134,38 +152,97 @@ namespace Saber
             if (frozen && (f.St == St.Hurt || f.St == St.Blocked || f.St == St.Shoved || f.St == St.Pulled || f.St == St.Lofted || f.Floored) && f.F == 0 || sim.Stop > 0 && f.St == St.Caught) // shaken by the blow
                 now.Root += Ground(sim.Axis) * ((sim.Tick & 2) - 1) * 0.004f * sim.Stop;
 
-            // Into another move: start from however they were standing.
-            int kind = f.St == St.Attack || f.St == St.Hurt ? f.Cut : f.St == St.Guard ? Threat(sim, f, o) : f.St == St.Blocked ? f.Cut : -1;
+            // Parried: the one who did it stays in their guard, so it only shows on the other.
+            if (f.St == St.Guard && f.F <= f.Window && o.St == St.Stagger && o.F == 0 && sim.Stop > 0) beat = 0;
+            else if (beat >= 0 && !frozen && ++beat > BeatTime || f.St != St.Guard && f.St != St.Ready) beat = -1;
+
+            // Into another move, from however they were standing.
+            int kind = f.St == St.Attack || f.St == St.Hurt ? f.Cut : f.St == St.Guard ? Threat(sim, f, o) : f.St == St.Blocked && !o.Forcing ? f.Cut : -1;
+            if (f.St == St.Blocked && st == St.Blocked && f.F > 0) kind = variant;
             bool same = f.St == st && kind == variant || f.St == St.Blocked && st == St.Guard && kind == variant;
-            if (!same || f.F < lastF && !Loops(f.St))
+            bool another = !same || f.F < lastF && !Loops(f.St);
+            if (another)
             {
-                from = Fresh ? Target(sim, f, o, kind) : now.Pose;
-                since = 0; metAt = 0; crossed = false;
+                since = 0; metAt = 0;
+                if (Mathf.Abs(now.Pose.Stance) > 0.15f) lead = Mathf.Sign(now.Pose.Stance);
             }
             st = f.St; variant = kind; lastF = f.F;
+            goal = Target(sim, f, o, kind);
+            if (another) Carry(rate, rateBlade);
 
             if (!frozen) { since++; clock += 1f / 60f; }
-            var target = Target(sim, f, o, kind);
-            float turned = Mathf.Round((from.Spin - target.Spin) / 360f) * 360f, tipped = Mathf.Round((from.Tip - target.Tip) / 360f) * 360f; // full turns look the same
-            var start = from;
-            start.Trunk.w -= turned; start.Legs.w -= tipped;
-            now.Pose = Pose.Mix(start, target, Ease(since / Fade(f)));
-            Meet(sim, f, o, rival);
+            float t = Mathf.Min(1f, since / Fade(f)), gap = 1f - Ease(t), run = Fade(f) * t * (1f - t) * (1f - t);
+            now.Pose = goal + apart * gap + going * run;
+            now.Pose.Legs.z = Mathf.Max(0f, now.Pose.Lift);
+            var turn = apartBlade * gap + goingBlade * run;
+            now.Pose = now.Pose.Aimed(Quaternion.AngleAxis(turn.magnitude, turn) * goal.Point);
 
             Walk(f, frozen);
+            if (!frozen) now.Sink = Fresh ? Solve(now).Short : Mathf.Clamp(Mathf.Lerp(now.Sink, Solve(now).Short, 0.4f), now.Sink - 0.025f, now.Sink + 0.035f); // the legs give a little until it catches up
+            still = frozen && held;
+            held = frozen;
+        }
+
+        /// <summary>What is left of the last move goes into the next one.</summary>
+        void Carry(in Pose rate, Vector3 rateBlade)
+        {
+            if (Fresh) { apart = going = default; apartBlade = goingBlade = Vector3.zero; return; }
+            apart = now.Pose - goal;
+            apart.Trunk.w -= Mathf.Round(apart.Trunk.w / 360f) * 360f; // full turns look the same
+            apart.Legs.w -= Mathf.Round(apart.Legs.w / 360f) * 360f;
+            apartBlade = Swing(goal.Point, now.Pose.Point);
+            Vector4 Most(Vector4 v, float x, float y, float z, float w) => new Vector4(Mathf.Clamp(v.x, -x, x), Mathf.Clamp(v.y, -y, y), Mathf.Clamp(v.z, -z, z), Mathf.Clamp(v.w, -w, w));
+            going = new Pose
+            {
+                Hilt = Most(rate.Hilt, 0.06f, 0.06f, 0.06f, 5f), Blade = Most(rate.Blade, 0f, 0f, 0f, 3f), Hand = Most(rate.Hand, 0.06f, 0.06f, 0.06f, 0.1f),
+                Trunk = Most(rate.Trunk, 0.02f, 0.02f, 1.5f, 4f), Legs = Most(rate.Legs, 0.03f, 0.03f, 0f, 3f),
+            };
+            goingBlade = Vector3.ClampMagnitude(rateBlade, 15f);
+        }
+
+        /// <summary>From here on as if they had stood like this all along: after the blades have been put together.</summary>
+        void Rest()
+        {
+            Carry(default, Vector3.zero);
+            since = 0;
+        }
+
+        /// <summary>The turn from one direction to another: round which way, as long as it has degrees.</summary>
+        static Vector3 Swing(Vector3 a, Vector3 b)
+        {
+            var round = Vector3.Cross(a, b);
+            return round.sqrMagnitude > 1e-10f ? round.normalized * Vector3.Angle(a, b) : Vector3.zero;
+        }
+
+        /// <summary>Moves the body after where the rules have it.</summary>
+        void Follow(Vector3 to, bool frozen)
+        {
+            if (Fresh || (to - ruled).sqrMagnitude > 0.25f) { at = ruled = to; pace = bob = Vector3.zero; sway = swaying = Vector2.zero; return; }
+            if (frozen) { pace *= 0.8f; return; } // whatever stopped them took the speed out of it
+            const float quick = 0.3f;
+            pace += (to - ruled - pace) * (2f * quick) + (to - at) * (quick * quick);
+            at += pace;
+            ruled = to;
+            var along = Quaternion.Euler(0f, -now.Yaw, 0f) * pace * 60f;
+            swaying += (new Vector2(along.x, along.z) - sway) * 0.075f - swaying * 0.3f;
+            sway += swaying;
+        }
+
+        /// <summary>Everything that follows from how they stand. After Meet.</summary>
+        void Settle()
+        {
             if (Fresh)
             {
                 before = now;
                 skirt.Reset(); front.Reset(); back?.Reset(); cape?.Reset();
             }
-            bool still = frozen && held;
-            held = frozen;
             if (still) return;
             var b = Solve(now);
             var edge = Blade(b, now.Power);
+            Speed = Fresh ? 0f : (edge.High - Past[0].High).magnitude * 60f;
+            edge.Fast = Mathf.Clamp01((Speed - 5f) / 12f);
             for (int i = Past.Length - 1; i > 0; i--) Past[i] = Fresh ? edge : Past[i - 1];
             Past[0] = edge;
-            Speed = (Past[0].High - Past[1].High).magnitude * 60f;
             Fresh = false;
 
             Place(now, b);
@@ -211,54 +288,64 @@ namespace Saber
         /// <summary>Which cut to hold the guard against, or -1. A sweep is only met by a guard that comes just in time.</summary>
         static int Threat(Sim sim, Fighter f, Fighter o) => o.St == St.Attack && (!o.Sweeping || f.F <= f.Window) && o.F <= o.Move.Startup + o.Move.Active && sim.Gap < 3.4f ? o.Cut : -1;
 
+        const int BeatTime = 32;
+        /// <summary>Once blades have met they press on each other this long, then come apart.</summary>
+        const float Press = 2f;
+
+        /// <summary>A push that comes and goes: 0, 1 at the first tick in, and out again.</summary>
+        static float Jolt(float t) => t <= 0f ? 0f : t * Mathf.Exp(1f - t);
+
         /// <summary>Ticks it takes to get into each kind of move.</summary>
         static float Fade(Fighter f)
         {
             switch (f.St)
             {
-                case St.Attack: return f.Cut == (int)Cut.Backhand || f.Cut == (int)Cut.Spin ? 4f : 6f;
-                case St.Guard: return 6f;
-                case St.Blocked: case St.Hurt: case St.Shoved: case St.Pulled: case St.Lofted: case St.Recoil: case St.Tripped: return 3.5f;
-                case St.Dodge: case St.Down: case St.Push: case St.Pull: case St.Lift: case St.Slam: case St.Stagger: return 5f;
+                case St.Attack: return f.Cut == (int)Cut.Backhand || f.Cut == (int)Cut.Spin ? 6f : 8f;
+                case St.Guard: return 9f;
+                case St.Recoil: return 7f;
+                case St.Blocked: case St.Hurt: case St.Shoved: case St.Pulled: case St.Lofted: case St.Tripped: return 4.5f;
+                case St.Dodge: case St.Down: case St.Push: case St.Pull: case St.Lift: case St.Slam: case St.Stagger: return 6f;
                 case St.Reach: return 7f;
                 case St.Lock: return 7f;
                 case St.Unleash: return 7f;
                 case St.Finish: return 2f;
                 case St.Caught: return 3.5f;
                 case St.Won: return 20f;
-                default: return 13f;
+                default: return 16f;
             }
         }
 
         Pose Target(Sim sim, Fighter f, Fighter o, int kind)
         {
-            var along = Quaternion.Euler(0f, -now.Yaw, 0f) * Ground(f.Vel); // how they move, seen from themselves
             Pose p;
             switch (f.St)
             {
                 case St.Attack:
                     var track = Poses.Of(f.Cut);
-                    if (f.Met != 2) { p = track.At(f.F); break; }
-                    // Stopped by the other blade: it bounces back.
+                    if (f.Met != 2) { p = track.Whip(f.F); break; }
+                    // Stopped by the other blade: leans on it, and is thrown back.
                     if (metAt == 0) metAt = f.F;
-                    p = Pose.Mix(crossed ? struck : track.At(metAt), Poses.Rebound(f.Cut), 1f - Mathf.Exp(-(f.F - metAt) / 3.5f));
+                    float off = Mathf.Max(0f, f.F - metAt - 1f) / 2.6f;
+                    p = Pose.Mix(Poses.Struck(f.Cut), Poses.Rebound(f.Cut), 1f - (1f + off) * Mathf.Exp(-off));
                     var rest = Poses.Ready[0];
                     rest.Trunk.w = Mathf.Round(p.Spin / 360f) * 360f; rest.Legs.w = Mathf.Round(p.Tip / 360f) * 360f;
                     p = Pose.Mix(p, rest, Ease((f.F - metAt - 10f) / Mathf.Max(6f, f.Move.Total - metAt - 10f)));
                     break;
-                case St.Guard: p = Poses.Guard(kind); break;
+                case St.Guard: p = Braced(kind); break;
                 case St.Blocked:
-                    p = Poses.Guard(f.Cut);
-                    float kick = Mathf.Exp(-f.F / 4f);
-                    p = p.Moved(new Vector3(0f, -0.03f, -0.12f) * kick);
-                    p.Blade.w -= 11f * kick; p.Trunk.y -= 0.05f * kick; p.Trunk.x += 0.05f * kick;
+                    // The blow goes through the arms into the knees, and they shove back.
+                    p = Braced(kind);
+                    float hard = kind < 0 ? 1.3f : Move.All[kind].Heavy ? 1.6f : kind == (int)Cut.Spin || kind == (int)Cut.Lunge ? 1.25f : 1f;
+                    float give = Jolt(f.F / 3.5f) * hard, back = Jolt((f.F - 6f) / 4f) * hard;
+                    p = p.Moved(new Vector3(0f, 0.02f * back - 0.04f * give, 0.06f * back - 0.11f * give));
+                    p.Blade.w += 5f * back - 9f * give; p.Trunk.y += 0.03f * back - 0.06f * give; p.Trunk.x += 0.055f * give;
                     break;
                 case St.Recoil: p = Poses.Recoil.At(f.F * Poses.Recoil.Length / (float)f.Dur); break;
                 case St.Hurt: var hurt = Poses.Hurt[Mathf.Min(f.Cut, 2)]; p = hurt.At(f.F * hurt.Length / (float)f.Dur); break;
                 case St.Stagger: p = Poses.Stagger.At(f.F * Poses.Stagger.Length / (float)f.Dur); break;
                 case St.Dodge:
                     p = Poses.Dodge.At(f.F);
-                    p.Trunk.z += along.x * 2.1f; p.Blade.w += along.z * 1.6f;
+                    p.Trunk.z += sway.x * 2.3f; p.Blade.w += sway.y * 1.8f;
                     break;
                 case St.Reach:
                     p = Poses.Reach;
@@ -285,8 +372,14 @@ namespace Saber
                 case St.Won: p = Poses.Won.At(f.F); break;
                 default:
                     p = Poses.Ready[Player];
-                    p.Blade.w += along.z * 1.8f; p.Trunk.z += along.x * 1.6f;
+                    p.Blade.w += sway.y * 2f; p.Trunk.z += sway.x * 1.8f;
                     break;
+            }
+            if (beat >= 0) // the other blade beaten aside
+            {
+                var after = Poses.Beat(f.Cut).At(beat);
+                after.Legs.x *= lead;
+                p = Pose.Mix(after, p, Ease((beat - 18f) / (BeatTime - 18f)));
             }
             if (f.St == St.Ready || f.St == St.Guard || f.St == St.Reach || f.St == St.Won) // breathing
             {
@@ -298,36 +391,97 @@ namespace Saber
             return p;
         }
 
-        /// <summary>Bring the blade to where the other one is, or is about to be.</summary>
-        void Meet(Sim sim, Fighter f, Fighter o, Duelist rival)
+        /// <summary>A guard, with whichever foot in front already is, leaning along as they move.</summary>
+        Pose Braced(int against)
         {
-            if (f.St == St.Lock) { Aim((Ground(f.Pos) + Ground(o.Pos)) * 0.5f + Vector3.up * 1.62f, Ease(since / 7f)); return; }
-            if (f.St != St.Guard || variant < 0) return;
-            var m = o.Move;
-            float w = Ease((o.F - m.Startup + 9f) / 8f);
-            if (w <= 0f) return;
-            var there = rival.now;
-            there.Pose = Poses.Of(o.Cut).At(m.Startup + 1);
-            var b = rival.Solve(there);
-            Aim(b.World(b.Grip + b.Way * (Emitter + BladeLength * 0.6f)), w);
+            var p = Poses.Guard(against);
+            p.Legs.x *= lead;
+            p.Blade.w += sway.y * 1.2f; p.Trunk.z += sway.x * 1.4f;
+            return p;
         }
 
-        /// <summary>Turns the blade so that it passes through a point, if that isn't too far off.</summary>
+        /// <summary>Puts the blades together where they meet, or are about to. After both have had their Tick.</summary>
+        public static void Meet(Sim sim, Duelist[] d)
+        {
+            Fighter a = sim.P[0], b = sim.P[1];
+            if (sim.Locked || a.St == St.Recoil && b.St == St.Recoil && a.F == 0 && !a.Forcing && sim.SinceClash == 0)
+            {
+                // Both of them cutting: halfway, above their hands.
+                bool first = a.F == 0 && sim.Stop > 0;
+                var x = (Flat(d[0].now.Root) + Flat(d[1].now.Root)) * 0.5f + Vector3.up * 1.64f;
+                foreach (var one in d)
+                {
+                    if (first) one.Lean(Poses.Struck(sim.P[one.Player].Cut), 1f);
+                    one.Aim(x, 1f);
+                    if (first) one.Rest();
+                    one.bind = 0f;
+                }
+            }
+            else
+            {
+                d[0].Strike(sim, d[1]);
+                d[1].Strike(sim, d[0]);
+            }
+            foreach (var one in d) one.Settle();
+        }
+
+        static Vector3 Flat(Vector3 p) => new Vector3(p.x, 0f, p.z);
+
+        /// <summary>A cut at a guard. It slows down against it, and the blades cross out in front of the other one.</summary>
+        void Strike(Sim sim, Duelist rival)
+        {
+            Fighter f = sim.P[Player], o = sim.P[1 - Player];
+            var m = f.Move;
+            int cut = f.Cut;
+            float want = 0f;
+            bool now_ = false, over = false;
+            if (f.St == St.Attack && f.Met == 0)
+            {
+                // Will they be ready for it? A sweep only stops at a guard that is just in time.
+                int left = m.Startup + 1 - f.F;
+                bool ready = f.Sweeping ? o.St == St.Guard && o.F + left <= o.Window : o.Guarding;
+                if (ready && left >= 0 && sim.Gap < m.Reach + 0.1f && Vector2.Angle(o.Face, f.Pos - o.Pos) < 85f) want = Ease((7f - left) / 7f);
+            }
+            else if (f.Met == 2 && (f.St == St.Attack || f.St == St.Unleash) && (o.St == St.Blocked || o.St == St.Stagger && o.F == 0))
+            {
+                cut = o.Cut;
+                want = 1f - Ease((o.F - Press) / 6f);
+                now_ = o.F == 0; over = o.St == St.Stagger;
+            }
+            else if (rival.beat == 0 && f.St == St.Stagger) { cut = o.Cut; want = 1f; now_ = over = true; }
+
+            bind = now_ ? want : Mathf.MoveTowards(bind, want, 0.22f);
+            if (bind <= 0f) return;
+            Vector3 from = Flat(now.Root), way = Flat(rival.now.Root) - from;
+            float gap = way.magnitude;
+            way = gap > 0.01f ? way / gap : Quaternion.Euler(0f, now.Yaw, 0f) * Vector3.forward;
+            var spot = Poses.Spot(cut);
+            var x = from + way * Mathf.Max(0.55f, gap - 0.62f) + Vector3.Cross(Vector3.up, way) * spot.x + Vector3.up * spot.y;
+            if (f.Met != 2 || now_) Lean(Poses.Struck(cut), bind);
+            Aim(x, bind);
+            rival.Aim(x, bind);
+            if (over) { Rest(); rival.Rest(); } // on to something else from here
+        }
+
+        /// <summary>Some of the way into another pose.</summary>
+        void Lean(Pose to, float weight)
+        {
+            to.Trunk.w += Mathf.Round((now.Pose.Spin - to.Spin) / 360f) * 360f;
+            to.Legs.w += Mathf.Round((now.Pose.Tip - to.Tip) / 360f) * 360f;
+            now.Pose = Pose.Mix(now.Pose, to, weight);
+        }
+
+        /// <summary>Turns the blade so that it passes through a point.</summary>
         void Aim(Vector3 point, float weight)
         {
-            var b = Solve(now);
-            var way = Quaternion.Inverse(b.Turn) * (point - b.World(b.Grip));
-            if (way.magnitude < 0.2f) return;
-            way = Vector3.Slerp(b.Way, way.normalized, Mathf.Min(1f, 48f / Mathf.Max(1f, Vector3.Angle(b.Way, way))));
-            now.Pose = now.Pose.Aimed(Vector3.Slerp(b.Way, way, weight));
-        }
-
-        /// <summary>The blades have just met there. They stay crossed for as long as the picture holds still.</summary>
-        public void Cross(Vector3 point)
-        {
-            Aim(point, 1f);
-            before.Pose = from = struck = now.Pose;
-            crossed = true;
+            for (int i = 0; i < 2; i++) // the hands may give a little as it turns
+            {
+                var b = Solve(now);
+                var way = Quaternion.Inverse(b.Turn) * (point - b.World(b.Grip));
+                if (way.magnitude < 0.12f) return;
+                now.Pose = now.Pose.Aimed(Vector3.Slerp(b.Way, way.normalized, weight));
+                if (weight < 1f) return;
+            }
         }
 
         // ---------------------------------------------------------------- feet
@@ -337,7 +491,9 @@ namespace Saber
         {
             var p = now.Pose;
             var turn = Quaternion.Euler(0f, now.Yaw + p.Spin, 0f);
-            var speed = Ground(f.Vel);
+            var speed = pace * 60f;
+            bool slides = f.St == St.Blocked && f.F <= 9; // shoved back over the floor with both feet down
+            float down = 0f;
             bool loose = p.Lift > 0.02f || Mathf.Abs(Mathf.DeltaAngle(p.Tip, 0f)) > 3f || f.St == St.Attack && f.Cut == (int)Cut.Spin && f.F > 2 && f.F < 23 || f.St == St.Finish && f.F > 44 && f.F < 65;
             float lead = p.Stance >= 0f ? 1f : -1f;
             for (int s = 0; s < 2; s++)
@@ -356,25 +512,34 @@ namespace Saber
                     foot.T = 1f; foot.Heel = Mathf.Lerp(foot.Heel, 0f, 0.3f);
                     continue;
                 }
+                if (slides)
+                {
+                    foot.At += Flat(now.Root - before.Root) * 0.9f;
+                    foot.At.y = Mathf.Lerp(foot.At.y, 0f, 0.5f);
+                    foot.T = 1f; foot.Heel = Mathf.Lerp(foot.Heel, rear ? 22f : 0f, 0.3f);
+                    continue;
+                }
                 var other = this.foot[1 - s];
                 if (!foot.Stepping)
                 {
                     float off = (foot.At - spot).magnitude + Mathf.Abs(Mathf.DeltaAngle(foot.Toes, toes)) * 0.0035f, need = speed.magnitude > 0.5f ? 0.13f : 0.075f;
                     float offOther = (other.At - (now.Root + turn * new Vector3(-side * 0.135f, 0f, -ahead + p.Fore * 0.3f))).magnitude;
-                    if (off > need && (!other.Stepping || other.T > 0.75f) && (off >= offOther || other.Stepping) || off > 0.6f)
+                    if (off > need && (!other.Stepping || other.T > 0.75f) && (off >= offOther || other.Stepping) || off > 0.45f)
                     {
-                        foot.T = 0f; foot.From = foot.At; foot.Turned = foot.Toes;
+                        foot.T = 0f; foot.From = foot.At; foot.Turned = foot.Toes; foot.Go = speed;
                         foot.Frames = Mathf.Clamp(12f - speed.magnitude * 1.1f, 5f, 12f);
                     }
                 }
                 if (foot.Stepping)
                 {
                     foot.T = Mathf.Min(1f, foot.T + 1f / foot.Frames);
-                    var to = spot + speed * ((1f - foot.T) * foot.Frames / 60f + 0.05f);
+                    foot.Go = Vector3.Lerp(foot.Go, speed, 0.25f); // not thrown back when a blow stops them in the middle of a step
+                    var to = spot + foot.Go * ((1f - foot.T) * foot.Frames / 60f + 0.05f);
                     foot.At = Vector3.Lerp(foot.From, to, Ease(foot.T));
                     foot.At.y = Mathf.Sin(foot.T * Mathf.PI) * Mathf.Min(0.1f, 0.03f + 0.12f * (to - foot.From).magnitude);
                     foot.Toes = Mathf.LerpAngle(foot.Turned, toes, Ease(foot.T));
                     foot.Heel = 26f * Mathf.Sin(foot.T * Mathf.PI) * (1f - foot.T);
+                    down -= side * Mathf.Sin(foot.T * Mathf.PI);
                 }
                 else
                 {
@@ -382,6 +547,9 @@ namespace Saber
                     foot.Heel = Mathf.Lerp(foot.Heel, rear ? Mathf.Clamp(Mathf.Abs(p.Stance) * 40f - 14f, 0f, 30f) : 0f, 0.3f);
                 }
             }
+            // Their weight goes over the foot that stays down, and dips on the way.
+            if (!frozen) bob = Vector3.Lerp(bob, loose ? Vector3.zero : turn * new Vector3(0.028f * down, 0f, 0f) + Vector3.down * (0.022f * Mathf.Abs(down)), 0.25f);
+            now.Root += bob;
             now.Foot0 = foot[0].At; now.Foot1 = foot[1].At;
             now.Toes0 = foot[0].Toes; now.Toes1 = foot[1].Toes;
             now.Heel0 = foot[0].Heel; now.Heel1 = foot[1].Heel;
@@ -399,31 +567,31 @@ namespace Saber
             var back = Quaternion.Inverse(b.Turn);
 
             var hips = new Vector3(0f, Figure.HipHeight - 0.012f - p.Drop, p.Fore);
-            bool flying = p.Lift > 0.02f || Mathf.Abs(Mathf.DeltaAngle(p.Tip, 0f)) > 3f;
-            float tuck = p.Tuck, lowered = 0f;
+            float loose = Loose(p), lowered = 0f;
             for (int k = 0; k < 2; k++)
             {
                 float side = k == 0 ? -1f : 1f, toes = (k == 0 ? s.Toes0 : s.Toes1) * Mathf.Deg2Rad, heel = (k == 0 ? s.Heel0 : s.Heel1) * Mathf.Deg2Rad;
-                Vector3 ankle;
-                if (flying)
+                Vector3 ankle = Vector3.zero, hanging = ankle;
+                if (loose > 0f)
                 {
                     var straight = new Vector3(side * 0.13f, Figure.Ankle, side * p.Stance * 0.5f);
-                    ankle = Vector3.Lerp(straight, hips + new Vector3(side * 0.13f, -0.5f, 0.12f + side * 0.12f), tuck);
+                    hanging = Vector3.Lerp(straight, hips + new Vector3(side * 0.13f, -0.5f, 0.12f + side * 0.12f), p.Tuck);
                 }
-                else
+                if (loose < 1f)
                 {
                     ankle = k == 0 ? s.Foot0 : s.Foot1;
                     ankle += new Vector3(Mathf.Sin(toes), 0f, Mathf.Cos(toes)) * (0.13f * (1f - Mathf.Cos(heel))) + Vector3.up * (Figure.Ankle + 0.13f * Mathf.Sin(heel));
                     ankle = back * (ankle - b.At);
-                    // The hips come down until both legs reach the floor.
                     var joint = hips + new Vector3(side * Figure.HipHalf, 0f, 0f);
                     float far = new Vector2(ankle.x - joint.x, ankle.z - joint.z).magnitude;
                     float high = ankle.y + Mathf.Sqrt(Mathf.Max(0.09f, Leg * Leg - far * far));
-                    lowered = Mathf.Max(lowered, hips.y - high);
+                    lowered = Mathf.Max(lowered, (hips.y - high) * (1f - loose));
                 }
+                ankle = Vector3.Lerp(ankle, hanging, loose);
                 if (k == 0) b.Ankle0 = ankle; else b.Ankle1 = ankle;
             }
-            hips.y -= lowered;
+            b.Short = lowered;
+            hips.y -= s.Sink;
             b.Hips = hips;
             var lean = Quaternion.Euler(p.Lean, 0f, -p.Side);
             b.Trunk = lean * Quaternion.Euler(0f, p.Twist, 0f);
@@ -433,7 +601,7 @@ namespace Saber
 
             // The hilt stays within reach of whoever holds it.
             b.Way = p.Point;
-            b.Grip = p.Grip + Vector3.down * lowered;
+            b.Grip = p.Grip + Vector3.down * s.Sink;
             for (int k = 0; k < 4; k++)
             {
                 Pull(ref b.Grip, b.Shoulder1, b.Way * HandRight, 1f);
@@ -441,6 +609,9 @@ namespace Saber
             }
             return b;
         }
+
+        /// <summary>How much the legs are off the floor: 0 = standing on it, 1 = hanging from the hips.</summary>
+        static float Loose(in Pose p) => Ease(Mathf.Max((p.Lift - 0.01f) / 0.09f, (Mathf.Abs(Mathf.DeltaAngle(p.Tip, 0f)) - 2f) / 12f));
 
         static void Pull(ref Vector3 grip, Vector3 shoulder, Vector3 hand, float weight)
         {
@@ -471,6 +642,7 @@ namespace Saber
             s.Toes0 = Mathf.LerpAngle(before.Toes0, now.Toes0, t); s.Toes1 = Mathf.LerpAngle(before.Toes1, now.Toes1, t);
             s.Heel0 = Mathf.Lerp(before.Heel0, now.Heel0, t); s.Heel1 = Mathf.Lerp(before.Heel1, now.Heel1, t);
             s.Power = Mathf.Lerp(before.Power, now.Power, t);
+            s.Sink = Mathf.Lerp(before.Sink, now.Sink, t);
 
             var b = Solve(s);
             Place(s, b);
@@ -600,8 +772,7 @@ namespace Saber
         void Legs(int s, in Body b, Quaternion hipTurn, Vector3 ankle, float toes, float heel, in Shot shot)
         {
             float side = s == 0 ? -1f : 1f;
-            bool flying = shot.Pose.Lift > 0.02f || Mathf.Abs(Mathf.DeltaAngle(shot.Pose.Tip, 0f)) > 3f;
-            var turn = flying ? Quaternion.Euler(18f, side * 8f, 0f) : Quaternion.Inverse(b.Turn) * Quaternion.Euler(heel, toes, 0f);
+            var turn = Quaternion.Slerp(Quaternion.Inverse(b.Turn) * Quaternion.Euler(heel, toes, 0f), Quaternion.Euler(18f, side * 8f, 0f), Loose(shot.Pose));
             var front = turn * Vector3.forward;
             var knee = new Vector3(front.x * 0.8f + side * 0.12f, 0f, Mathf.Max(0.25f, front.z) + 0.35f);
             Figure.Bend(thighs[s], shins[s], b.Hips + hipTurn * new Vector3(side * Figure.HipHalf, 0f, 0f), ankle, knee, Figure.ThighLength, Figure.ShinLength, 1f);
