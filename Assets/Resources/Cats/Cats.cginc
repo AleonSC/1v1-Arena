@@ -87,7 +87,8 @@ float3 CatsLit(Stuff s, float3 p, float shadow)
     float3 v = normalize(_WorldSpaceCameraPos - p), n = s.normal, l = _CatsSun.xyz;
     float nv = saturate(dot(n, v)), nl = dot(n, l), rough = clamp(1.0 - s.smooth, 0.08, 1.0), open = s.open * CatsOpen(p);
     float3 body = s.color * (1.0 - s.metal), f0 = lerp(float3(0.04, 0.04, 0.04), s.color, s.metal);
-    float3 c = body * CatsAround(n) * lerp(open, 1.0, 0.10) * (1.0 + 0.25 * s.color * s.open);
+    // Some light finds its way into every corner, or nobody would see the rat in the shed.
+    float3 c = body * CatsAround(n) * (open + 0.36 * (1.0 - open) * (1.0 - open)) * (1.0 + 0.25 * s.color * s.open);
 
     // The sun; through leaves, ears and wings it shines from behind as well.
     float sunny = shadow * smoothstep(0.0, 0.45, s.open), through = s.thin * saturate(0.25 - nl * 0.75) * (0.55 + 0.9 * pow(saturate(dot(v, -l) * 0.5 + 0.5), 4.0));

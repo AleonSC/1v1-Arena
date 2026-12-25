@@ -387,7 +387,7 @@ namespace Cats.Sim
         Vector2 Swim()
         {
             float a = Roll(0f, 360f), r = Roll(0.45f, 0.86f);
-            return Garden.Pond + Vector2.Scale(Garden.Heading(a), Garden.PondHalf) * r;
+            return Garden.Pond + Garden.Heading(a) * Garden.PondHalf * r;
         }
 
         void Fish(Prey p, Cat cat, float gap, float dt)
@@ -397,7 +397,7 @@ namespace Cats.Sim
             {
                 p.State = Life.Flee; p.Timer = Roll(0.9f, 1.5f);
                 var off = (Garden.Pond - cat.At).normalized;
-                p.Goal = Garden.Pond + Vector2.Scale(off, Garden.PondHalf) * 0.7f + new Vector2(off.y, -off.x) * Roll(-0.7f, 0.7f);
+                p.Goal = Garden.Pond + off * Garden.PondHalf * 0.7f + new Vector2(off.y, -off.x) * Roll(-0.7f, 0.7f);
                 Tell(Happening.Dive, p.At);
             }
             if (p.State == Life.Flee) { speed = Rules.FishDart; p.Timer -= dt; if (p.Timer <= 0f) { p.State = Life.Out; p.Alarm = 0.2f; } }

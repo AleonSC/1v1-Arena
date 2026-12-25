@@ -15,7 +15,7 @@ for w in [a for a in sys.argv[1:] if not a.startswith('-')] or ALL:
         send('Ground', g.lit(g.ground(), (g.deck(), g.stones()), rays=12), g.lit(g.stones(), rays=12), g.lit(g.soil(), rays=12), g.lit(g.pondlife(), rays=8))
     if w == 'house':
         house = g.house(); deck = g.deck()
-        send('House', g.lit(house, rays=16, reach=0.9), g.lit(deck, (house,), rays=16), g.lit(g.fence(), rays=12), g.lit(g.holes(), rays=16, reach=0.2), g.lit(g.shed(), rays=16))
+        send('House', g.lit(house, rays=16, reach=0.9), g.lit(deck, (house,), rays=16), g.lit(g.fence(), rays=12), g.lit(g.holes(), rays=16, reach=0.2), g.lit(g.shed(), rays=16, reach=0.45))
     if w == 'green':
         frame, panes = g.greenhouse()
         send('Green', g.lit(frame, rays=12), panes, g.lit(g.ivy(), rays=12, reach=0.25), g.lit(g.trees(), rays=12, reach=1.2), g.lit(g.bushes(), rays=12, reach=0.4), g.lit(g.flowers(), rays=8, reach=0.25), g.lit(g.veg(), rays=10, reach=0.35))

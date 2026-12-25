@@ -83,7 +83,7 @@ namespace Cats
         /// <summary>In the outer top corner: both cats' gifts, the player's own first.</summary>
         void Score(CatsState s, Rect v, int p, bool right)
         {
-            const float wide = 340f;
+            const float wide = 362f;
             float x = right ? v.xMax - wide - 26f : v.x + 26f;
             Row(s, new Rect(x, 22f, wide, 78f), p, true);
             Row(s, new Rect(x, 106f, wide, 44f), 1 - p, false);
@@ -104,8 +104,8 @@ namespace Cats
             for (int i = names.Length - 1; i >= 0; i--)
             {
                 if (c.Given[i] == 0) continue;
-                x -= 34f;
-                Icon((Kind)i, new Vector2(x + 14f, mid - 9f), 12f, new Color(1f, 0.95f, 0.86f, 0.95f));
+                x -= 38f;
+                Icon((Kind)i, new Vector2(x + 15f, mid - 9f), 10.5f, new Color(1f, 0.95f, 0.86f, 0.95f));
                 UI.Text(new Rect(x - 6f, mid + 6f, 40f, 24f), c.Given[i].ToString(), 17, UI.Muted, TextAnchor.MiddleCenter, true, 1);
             }
         }
@@ -233,7 +233,7 @@ namespace Cats
             else if (o.Mood == Mood.Listen) what = waits[n % waits.Length];
             if (what == null || (o.At - s.Cats[p].At).magnitude > 13f || !find(p, above, out var at) || at.x < 0f || at.x > 1f || at.y > 1f) return;
             int size = 22;
-            float wide = UI.Measure(what, size, true) + 40f, x = Mathf.Clamp(v.x + at.x * v.width, v.x + wide / 2f + 12f, v.xMax - wide / 2f - 12f), y = Mathf.Clamp(at.y * UI.H - 66f, 250f, UI.H - 320f);
+            float wide = UI.Measure(what, size, true) + 40f, x = Mathf.Clamp(v.x + at.x * v.width, v.x + wide / 2f + 12f, v.xMax - wide / 2f - 12f), y = Mathf.Clamp(at.y * UI.H - 66f, s.Over ? 335f : 250f, UI.H - 320f); // not over what's written up there
             UI.Panel(new Rect(x - wide / 2f, y, wide, 46f), Paper);
             UI.Triangle(new Rect(Mathf.Clamp(v.x + at.x * v.width, x - wide / 2f + 24f, x + wide / 2f - 24f) - 10f, y + 60f, 20f, -16f), Paper);
             UI.Text(new Rect(x - wide / 2f, y, wide, 46f), what, size, Pen, TextAnchor.MiddleCenter, true, 0);

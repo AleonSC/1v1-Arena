@@ -105,7 +105,7 @@ Shader "Cats/Grass"
             {
                 v2s o;
                 float4 more;
-                struct { float4 vertex; float3 normal; } v;
+                struct Corner { float4 vertex; float3 normal; }; Corner v;
                 v.vertex = mul(unity_WorldToObject, float4(Blade(a, more), 1.0));
                 v.normal = float3(0, 1, 0);
                 TRANSFER_SHADOW_CASTER(o)

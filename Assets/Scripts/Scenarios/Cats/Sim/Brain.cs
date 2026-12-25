@@ -100,7 +100,7 @@ namespace Cats.Sim
             // Up to the owner's fish: a paw over the edge does it.
             if (!rival && prey >= 0 && kind == Kind.Fish && !lying && sim.Prey[prey].Loose)
             {
-                var edge = Garden.Pond + Vector2.Scale((look - Garden.Pond).normalized, Garden.PondHalf) * 1.13f;
+                var edge = Garden.Pond + (look - Garden.Pond).normalized * Garden.PondHalf * 1.13f;
                 float reachIt = (look - (me.At + Garden.Heading(me.View) * 0.35f)).magnitude;
                 Turn(ref pad, me, to, By(240f, 460f), dt);
                 if (reachIt < Rules.HookReach * By(0.8f, 0.95f) && off < 30f && me.SwatWait <= 0f && rest <= 0f) { pad.Swat = true; rest = By(0.7f, 0.15f); }
