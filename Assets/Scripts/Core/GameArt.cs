@@ -12,7 +12,7 @@ using UnityEngine;
 /// Dead Air's (Art/DeadAir/menu.py), Blockfall's (Art/Blockfall/menu.py), Last Train's (Art/Train/look.py),
 /// Ripcord's (Art/Ripcord/menu.py), Cube Rage's (Art/CubeRage/menu.py), Taken's (Art/Taken/menu.py), Hush's (Art/Hush/menu.py),
 /// Moonshadow's (Art/Moonshadow/menu.py), Flesh Wound's (Art/FleshWound/menu.js),
-/// Redline's (Art/Strip/menu.py) and You're Welcome's (Art/Cats/menu.py).
+/// Redline's (Art/Strip/menu.py), You're Welcome's (Art/Cats/menu.py) and Updraft's (Art/Updraft/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -71,6 +71,7 @@ public static class GameArt
         { typeof(Taken), new Entry { Tagline = "First it flies. Then it lands.", Draw = Abductee, Start = 0.9f } }, // and this
         { typeof(Hush), new Entry { Tagline = "Not a sound. Not a glance", Draw = Strollers, Start = 0.55f } }, // and this
         { typeof(Moonshadow), new Entry { Tagline = "Two ninja, one lantern too many", Draw = Stalkers, Start = 0.6f } }, // and this
+        { typeof(Updraft), new Entry { Tagline = "One sheet of paper, a long way down", Draw = Gliders, Start = 0.8f } }, // and this
         { typeof(FleshWound), new Entry { Tagline = "No hit points. Just anatomy", Draw = Swordsmen, Start = 0.4f } }, // its own mockup drew this
         { typeof(Redline), new Entry { Tagline = "Six gears. No brakes", Draw = Dragsters, Start = 1.75f } }, // made in Blender
         { typeof(YoureWelcome), new Entry { Tagline = "Two cats, one proud owner", Draw = Givers, Start = 0.9f } }, // and this
@@ -762,6 +763,27 @@ public static class GameArt
                 float s = Mathf.Max(0f, since - 0.012f * k);
                 c.Spark(touch + new Vector2(Mathf.Sin(way) * fast * s, -Mathf.Cos(way) * fast * s + 210f * s * s), (4.2f - k) * left, Color.Lerp(new Color(1f, 0.55f, 0.15f), new Color(1f, 0.95f, 0.75f), left));
             }
+        }
+    }
+
+    static readonly Texture2D[] gliders = new Texture2D[3];
+
+    /// <summary>Two paper planes over the town in the evening. The air lifts them and lets them down again, and it blows past.</summary>
+    static void Gliders(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.80f, 0.47f, 0.32f));
+        for (int i = 0; i < gliders.Length; i++)
+        {
+            if (gliders[i] == null) gliders[i] = Resources.Load<Texture2D>("Updraft/Menu" + i);
+            if (gliders[i] == null) continue;
+            if (i == 0) { c.Image(gliders[i], new Shift(-3f * Sin(t * 0.35f), 1.5f * Sin(t * 0.5f), 1.05f)); continue; }
+            float at = t + i * 2.4f, near = i == 1 ? 1f : 0.7f;
+            c.Image(gliders[i], new Shift(near * (5f * Sin(at * 0.55f) + 1.5f * Sin(at * 1.7f)), near * (6f * Sin(at * 0.9f) + 2f * Sin(at * 2.3f)), 1f + 0.03f * near * Sin(at * 0.7f), i == 1 ? -70f : 85f, i == 1 ? 55f : -30f));
+        }
+        for (int i = 0; i < 9; i++) // specks in the wind, brightest halfway
+        {
+            float way = Mathf.Repeat(t * (0.10f + 0.05f * Mathf.Repeat(i * 0.618f, 1f)) + i * 0.37f, 1f), y = -100f + 210f * Mathf.Repeat(i * 0.754f, 1f);
+            c.Glow(-190f + 380f * way, y - 26f * Sin(way * 3f + i), 3.2f, new Color(1f, 0.90f, 0.70f, 0.75f * Sin(way * Mathf.PI)));
         }
     }
 
