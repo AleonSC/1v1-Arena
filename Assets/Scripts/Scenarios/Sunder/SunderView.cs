@@ -554,7 +554,9 @@ namespace Sunder
                 var p = puffs[i];
                 if (p.Life <= 0f) continue;
                 float u = p.Age / p.Life, fade = Mathf.Clamp01(u * 9f) * (1f - u) * (1f - u);
-                glow.Dot(p.At + p.Way * (t * Rules.Frame), p.Size * (1f + p.Grow * (1f - (1f - u) * (1f - u))), Shaded(p.Color, p.At), 1f, SunderGlow.Puff, p.Seed, u, p.Solid * fade);
+                float solid = p.Solid * fade;
+                if (solid > 0.002f) // to the shader, something that covers nothing is light
+                    glow.Dot(p.At + p.Way * (t * Rules.Frame), p.Size * (1f + p.Grow * (1f - (1f - u) * (1f - u))), Shaded(p.Color, p.At), 1f, SunderGlow.Puff, p.Seed, u, solid);
             }
             for (int i = 0; i < 2; i++) { DrawAura(d, i); DrawTrails(d, i); DrawBlast(d, i); }
             DrawBolts(d, t);
