@@ -27,9 +27,9 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade and Ace High the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Ace High, Crash Test and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
-- In Air Hockey the joiner's machine plays a little ahead of the host, so their own mallet answers at once. Goals count when the host says so.
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice and Ace High the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
 ## Controls (the same 5 buttons in most scenarios)
@@ -127,6 +127,38 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 - **Legs** limp. Lose one and you can't sprint, lose both and you can only kneel.
 - **Block** with the shield, which costs breath, or stab at your rival's knife to knock it aside.
 
+**Tightrope (third-person):** you each start at one end of a rope over a gorge, with a long stick in both hands. Tip the other one off.
+
+| | Player 1 | P2 | Gamepad |
+|---|---|---|---|
+| Walk | W S | Up Down | Left stick |
+| Lean | A D | Left Right | Left stick |
+| Swing at the side on your left | Click (or Q) | , (or numpad 1) | LT or LB |
+| Swing at the side on your right | Right-click (or E) | . (or numpad 3) | RT or RB |
+
+- **Balance:** leaning left? Press right, and the other way round. The bow at the bottom shows how far you lean and which key brings you back.
+- **Hits** tip your rival away from the stick and send them back a little. Hit them the way they already lean.
+- **Clash:** swing at the same side of the rope as they do and the sticks stop each other. Nobody gets pushed.
+- Every step and swing rocks you a little. It adds up in a fight, and leaning far you can't walk.
+- After 40 seconds the wind gets up. At 90 seconds, whoever came further along the rope wins.
+
+**Broadside (first-person):** two wooden ships, and you're alone on yours. You steer, shoot or bail, only ever one at a time. Three minutes.
+
+| | Player 1 | P2 | Gamepad |
+|---|---|---|---|
+| Walk the deck | W A S D | Arrows | Left stick |
+| Take hold of the wheel or a gun, and let go | Space | Right Shift | A |
+| At the wheel: rudder, sail | A D, W S | Left Right, Up Down | Left stick |
+| Shoot | Click (or F) | Enter | RT |
+| Bail: scoop, let go to throw | Hold Click (or F) | Hold Enter | Hold RT |
+
+- **Wheel:** rudder and sail stay how you leave them. Set a course, then run to the guns.
+- **Guns:** two on each side. Reloading takes about four seconds, and only happens while you stand there. Shots drop: put the mark with their distance on the hull.
+- **Holes** never close. The lower they are, the faster they leak. A full ship is slow, turns badly and sinks.
+- **Bucket:** stand in the water in the middle of the ship. It keeps up with about three holes, but nobody is steering or shooting meanwhile.
+- Hitting rocks or each other at speed also makes holes. A shot through the sail slows a ship down, and one close by knocks its sailor over.
+- For the last 40 seconds a squall floods both ships. Time-out: whoever has less water wins.
+
 **Air Hockey:** first to 7 goals, or most after 2½ minutes. Level? Golden goal, and the goals keep growing.
 Vs bot / online, the mouse moves your mallet and Click uses a power-up (W A S D + Space work too). With two at one screen: the usual keys, seen from the side.
 - **Power-ups:** shoot the puck over a coin. It goes to whoever hit the puck last: fireball, ghost puck, shield, giant mallet, freeze or three pucks.
@@ -221,6 +253,35 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 - **Pistol:** hold Action. Drawing takes a second, everybody sees it and the crowd runs. A direction picks who to aim at; let go to shoot whoever is circled, or before it's ready to put it away. Shoot anybody but your rival and you lose.
 - Guests go home as midnight nears, so there are fewer and fewer to hide behind. The clock on the wall shows how long is left.
 
+**Rainbow's End (third person, split screen locally):** carry a sack of gold over floating islands to the pot at the end of the rainbow. Your rival does the same next to you, too far away to touch.
+
+| | Move | Look | Jump, lunge | Hold tight | Watch your rival |
+|---|---|---|---|---|---|
+| Player 1 | W A S D | Mouse | Space | Click (hold) | Right-click (hold) |
+| Player 2 | Arrows | I J K L | Right Shift | Enter (hold) | O (hold) |
+| Gamepad | Left stick | Right stick | A | RT | LT |
+
+- **The gold is loose.** The sack swings as you move, and coins fly out when you start, stop, turn or land too hard. Walk over fallen coins to pick them up.
+- **Holding tight** closes the sack: for landings, hammers and gusts of wind. You go slower and can't jump.
+- **Climb** by walking into ivy or the beanstalk. Jump lunges over bare rock. Mind the acorns.
+- **Falling** costs 6 coins and takes you back to your last flag.
+- **At the pot:** the first one there gets 10 extra coins, and the other has 20 seconds left. Most gold in the pot wins.
+
+**Thin Ice (behind your skater):** a race down a frozen canal, 940 metres from the fields into the old town. You skate by clicking.
+| | Left foot | Right foot | Steer |
+|---|---|---|---|
+| Vs bot / online | Left click | Right click | A D |
+| Player 1 (same keyboard) | Left click or F | Right click or G | A D |
+| Player 2 (same keyboard) | `,` | `.` | Left, Right |
+| Gamepad | LT | RT | Left stick |
+
+- **Rhythm:** a light glides from one circle to the other. Click that side while the light is inside. The better your timing, the harder you push.
+- **Streak:** every perfect push in a row, up to eight, makes them all stronger.
+- **Off the beat:** a push too soon or too late is weak, so clicking faster only slows you down. The same foot twice makes you stumble.
+- **Bends:** the beat gets quicker as you speed up, and quicker still in a bend. Miss it and you drift wide.
+- **Slipstream:** there's less wind right behind your rival. You can also shove them aside.
+- **Thin ice:** red lanterns mark it. Steer round, or it breaks under you and costs you almost half your speed. The snow along the banks slows you too.
+
 **Ace High (3D dogfight, split screen locally):** Player 1 flies the red plane, Player 2 the blue one. Shoot your rival down three times.
 
 | | Fly (up is up) | Guns | Rocket | Boost (hold) | Brake (hold) | Barrel roll |
@@ -255,6 +316,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 | Heist | First person (split screen locally) | Thief: steal $4M and get out. Guard: catch them, or hold out until the police come (3 minutes) |
 | The Curse | First person (split screen locally) | It catches your rival, or they're the cursed one at midnight (2 minutes) |
 | Crash Test | First person (split screen locally) | Put your rival down, or take out both their arms (2 minutes; time-out: least hurt) |
+| Tightrope | Third person (split screen locally) | Rival falls off the rope (90 seconds; time-out: furthest along the rope) |
 | Air Hockey | From your end (from the side locally) | First to 7 goals (time-out: more goals, then golden goal) |
 | Castle Siege | 2.5D, side on | Kill the other king (5 minutes; time-out: healthiest king, then the biggest castle) |
 | Apex Rush | Chase camera (split screen locally) | First over the line after 3 laps (time-out: furthest ahead) |
@@ -267,6 +329,9 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 | Wizard Duel | Over the shoulder, in a candlelit hall (split screen locally) | Knock out (time-out after 2 minutes: most health) |
 | Skysunder | Behind your fighter, in the air (split screen locally) | Knock out (3 minutes; time-out: most health) |
 | Masquerade | Top-down 3D | Run three errands, or shoot your rival (90 seconds; time-out: most errands) |
+| Rainbow's End | Third person (split screen locally) | Most gold in the pot (3 minutes; time-out: whoever got further) |
+| Broadside | First person (split screen locally) | Sink the other ship while you keep yours afloat (3 minutes; time-out: less water) |
+| Thin Ice | Behind your skater (split screen locally) | First over the line (2½ minutes; time-out: furthest ahead) |
 | Ace High | Behind your plane (split screen locally) | First to three shoot-downs (3 minutes; time-out: most shoot-downs, then most health) |
 
 ## Add a scenario
@@ -274,7 +339,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 2. Build the world in `BuildWorld()`, parenting everything under `transform` (auto-cleaned after the round).
    Make objects with `Make.Prim` and materials with `Make.Lit`. `GameObject.CreatePrimitive` on its own is pink in builds: Unity leaves out its material.
 3. Gate player input on `IsPlaying`. Use `Controls.Horizontal/Vertical/ActionPressed(playerIndex)`, or `Controls.Pointer(playerIndex, ...)`
-   for the mouse (vs bot / online only, so offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand(who)` for a cursor that also works with keys and a gamepad.
+   for the mouse (vs bot / online only, so offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand(who)` for a cursor that also works with keys and a gamepad. `Controls.LocalStaff(who)` is Tightrope's.
 4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs.
 5. Add the type to `ScenarioTypes` in `GameManager.cs`.
 6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds.
@@ -288,9 +353,9 @@ Online works automatically: the host mirrors every primitive mesh (lit, or unlit
 sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` and build it with `ModelBuilder`. For anything else custom, extend
 `Core/Net/Mirror.cs` to recognise it. Both online players need the same version of the game.
 
-Ten games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs` and `CrashTest.cs`
+Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs` and `Tightrope.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
-`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`. See `Hockey/Sim/Online.cs`.
+`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`. See `Hockey/Sim/Online.cs`. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`.
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`).
 
 Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
@@ -347,6 +412,9 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Scenarios/CrashTest/` — Crash Test. `Sim/` is the fight itself (no scene objects, 60 steps a second): `CrashSim.cs` (rules), `Fighter.cs` (every bone of a fighter; the knife is tested against those, and the picture is made from them), `Rules.cs` (every number to tune), `Lab.cs` (floor and dummies), `Brain.cs` (bot).
   `CrashState.cs` is one moment of it, from the simulation or the network; `CrashView.cs`, `CrashPeople.cs`, `CrashLook.cs`, `CrashHud.cs`, `CrashSounds.cs` and `CrashAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
 - `Art/CrashTest/` + `Resources/CrashTest/` — its lab, fighters and dummies, made in Blender by script. [How to change them](Art/CrashTest/README.md)
+- `Scenarios/Tightrope/` — Tightrope. `Sim/` is the game itself (no scene objects, 60 steps a second): `WireSim.cs` (walking, balance, swings, clashes, wind), `Walker.cs`, `Rules.cs` (every number to tune), `Brain.cs` (bot).
+  `WireState.cs` is one moment of it, from the simulation or the network; `WireView.cs`, `WirePose.cs` (where every bone goes), `WirePerson.cs`, `WireRibbon.cs`, `WireTrail.cs`, `WireRope.cs`, `WireEye.cs` (camera), `WireLook.cs` (models, materials), `WireHud.cs`, `WireSounds.cs` and `WireAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Tightrope/` + `Resources/Tightrope/` — its gorge, rope, walkers and sticks, made in Blender by script, and their shaders. [How to change them](Art/Tightrope/README.md)
 - `Scenarios/Hockey/` — Air Hockey. `Sim/` is the game itself (no scene objects, 120 steps a second): `Rink.cs` (puck, mallets, power-ups, twists), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (host, and the joiner that runs ahead), `Tape.cs` (the game as numbers).
   `AirHockey.cs` ties it to the match; `HockeyView.cs`, `HockeyFx.cs`, `HockeyBoard.cs`, `HockeyHud.cs`, `HockeySounds.cs` and `HockeyAudio.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Hockey/` + `Resources/Hockey/` — its arcade, table and pieces, made in Blender by script. [How to change them](Art/Hockey/README.md)
@@ -356,6 +424,15 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Scenarios/Masquerade/` — Masquerade. `Sim/` is the game itself (no scene objects, 60 steps a second): `BallSim.cs` (rules), `Mingler.cs` (how a guest moves; this is the disguise), `Ballroom.cs` (floor and errands), `Rules.cs` (every number to tune), `Brain.cs` (bot; it only goes by what can be seen and heard).
   `BallState.cs` is one moment of it, from the simulation or the network, and leaves out who the players are; `BallView.cs` (camera, marks, effects), `BallGuest.cs` (how a guest moves), `BallLook.cs` (models, materials) and `BallHud.cs` draw it. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Masquerade/` + `Resources/Masquerade/` — its ballroom, guests and baked light, made in Blender by script, and their shaders. [How to change them](Art/Masquerade/README.md)
+- `Scenarios/Rainbow/` — Rainbow's End. `Sim/` is the game itself (no scene objects, 60 steps a second): `RainbowSim.cs` (rules), `Course.cs` (every island and obstacle), `Runner.cs` (running, climbing, sliding), `Sack.cs` (the sack and every coin in it), `Rules.cs` (every number to tune), `Brain.cs` (bot).
+  `RainState.cs` is one moment of it, from the simulation or the network; `RainView.cs` (cameras, effects, sounds), `RainLane.cs` (a course and what moves on it), `RainWalker.cs` (a carrier), `RainLook.cs` (models, materials) and `RainHud.cs` draw it. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Rainbow/` + `Resources/Rainbow/` — its islands, carriers and gold, made in Blender by script, and their shaders. [How to change them](Art/Rainbow/README.md)
+- `Scenarios/Broadside/` — Broadside. `Sim/` is the game itself (no scene objects, 60 steps a second): `ShipSim.cs` (rules), `Ship.cs` (a ship and its sailor), `Hull.cs` (its shape, where you can walk), `Sea.cs` (waves, rocks), `Rules.cs` (every number to tune), `Brain.cs` (bot; walks and aims by the same rules).
+  `ShipState.cs` is one moment of it, from the simulation or the network. `ShipView.cs` (camera), `ShipBody.cs` (a ship), `ShipCrew.cs` (sailors and hands), `ShipAir.cs` (sea and weather), `ShipFx.cs`, `ShipLook.cs` (models, materials), `ShipHud.cs` and `ShipAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Broadside/` + `Resources/Broadside/` — its ships, sailors and rocks, made in Blender by script, and their shaders. [How to change them](Art/Broadside/README.md)
+- `Scenarios/Skate/` — Thin Ice. `Sim/` is the race itself (no scene objects, 120 steps a second): `Race.cs` (pushing, gliding, bumping, breaking through), `Course.cs` (the canal and where its ice is thin), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (host, and the joiner that runs ahead).
+  `ThinIce.cs` ties it to the match; `SkateView.cs` (canal, cameras, holes), `SkaterPose.cs` (every bone of the stride), `SkaterModel.cs`, `SkateScarf.cs`, `SkateFolk.cs` (onlookers), `SkateFx.cs`, `SkateLook.cs` (materials), `SkateHud.cs`, `SkateSounds.cs` and `SkateAudio.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Skate/` + `Resources/Skate/` — its canal, town, skaters and baked light, made in Blender by script, and their shaders. [How to change them](Art/Skate/README.md)
 - `Scenarios/Aces/` — Ace High. `Sim/` is the dogfight itself (no scene objects, 60 steps a second): `Battle.cs` (guns, rockets, supplies, shoot-downs), `Plane.cs` (flying), `World.cs` (cliffs, clouds, airship), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `AceHigh.cs` ties it to the match and `Yoke.cs` turns mouse, keys and sticks into flying; `AcesView.cs` (world, effects), `AcesPlane.cs`, `AcesClouds.cs`, `AcesGlow.cs` (tracers, fire, smoke), `AcesLook.cs` (models, materials, light), `AcesCamera.cs`, `AcesHud.cs`, `AcesAudio.cs` (engines, wind) and `AcesMusic.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Aces/` + `Resources/Aces/` — its planes, islands, clouds and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Aces/README.md)
@@ -407,6 +484,43 @@ In `Scenarios/Masquerade/Sim/Rules.cs`:
 - `DrawTime`, `Range` — how much warning a pistol gives, and how far it reaches
 
 In `Mingler.cs`, `Wander` sets where guests go and how long they stay, `Steer` how they walk. In `Brain.cs`, the `By(easy, hard)` pairs set how much the bot notices and how sure it wants to be.
+
+## Tune Rainbow's End
+In `Scenarios/Rainbow/Sim/Rules.cs`:
+- `Upright`, `Damping` — how firmly the sack is held; less = it swings more and spills more
+- `Accel`, `Brake`, `TurnBack` — how hard you start, stop and turn; more = more spilled
+- `Coins`, `FallToll`, `FirstBonus`, `LastCall` — how much gold there is, what a fall costs, and what being first is worth
+- `Run`, `Hugging` — speed, and speed while holding tight
+- `Apart` — how far the two courses are apart
+
+`Course.cs` lays out the course; after changing it, see [Art/Rainbow](Art/Rainbow/README.md).
+
+## Tune Tightrope
+All in `Scenarios/Tightrope/Sim/Rules.cs`:
+- `Push`, `LatePush`, `Shove` — how hard a hit tips you at first and near the end, and how far back it sends you
+- `SwingSway`, `MissSway`, `StepSway` — how much your own swings, misses and steps rock you
+- `Gravity`, `Effort`, `FallAt` — how fast you tip over, how hard your keys pull you back, and how far is too far
+- `Contact`, `SwingTime`, `Reach` — how long a swing takes to land, how long until the next one, and how far it gets
+- `ClashFrom`, `ClashReach` — how easy it is to block with a swing of your own
+- `Gale`, `GaleFrom` — how strong the wind gets, and after how many seconds it starts
+
+## Tune Broadside
+In `Scenarios/Broadside/Sim/Rules.cs`:
+- `Leak`, `Bucket`, `DipTime` — how fast a hole floods a ship, and how much a sailor can throw out
+- `ReloadTime`, `ShotSpeed`, `Gravity` — how often you can shoot, and how far shots drop
+- `TopSpeed`, `TurnRate`, `FloodDrag` — how a ship sails, and how much water slows it
+- `SquallAt`, `SquallLeak`, `SquallSlop` — when the squall comes and how hard
+
+## Tune Thin Ice
+All in `Scenarios/Skate/Sim/Rules.cs`:
+- `SlowBeat`, `FastBeat`, `BendBeat` — seconds between pushes standing still and at full speed, and how much quicker in a bend
+- `Perfect`, `Good` — how far off the beat a push may be; more = easier. The circles on screen grow along
+- `Drive`, `Wind` — how hard a push drives, and what holds a skater back at speed
+- `FlowWorth`, `MostFlow` — how much a streak adds
+- `Shelter`, `ChaseEach`, `ChaseMost` — how much easier it is behind; 0 = every skater for themselves
+- `CrackKeeps`, `CrackTime` — what breaking through costs
+
+Where the ice is thin is in `Course.cs` (`spots`). In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot keeps time.
 
 ## Tune Ace High
 All in `Scenarios/Aces/Sim/Rules.cs`:

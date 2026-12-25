@@ -1,0 +1,13 @@
+{
+    "name": "Wire.Tests",
+    "rootNamespace": "Wire.Tests",
+    "references": ["Wire.Sim"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "WIRE_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.test-framework", "expression": "1.0.0", "define": "WIRE_TESTS" }
+    ]
+}

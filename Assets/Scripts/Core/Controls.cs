@@ -42,6 +42,15 @@ public struct DriveInput
     public int Scroll;
 }
 
+/// <summary>Skating: which way to steer, and the feet that push off this frame.</summary>
+public struct SkateInput
+{
+    /// <summary>-1 = left, 1 = right.</summary>
+    public float Steer;
+    /// <summary>Pressed this frame.</summary>
+    public bool Left, Right;
+}
+
 /// <summary>A hand on the table, for games played by pointing: a mouse, or a cursor moved with a stick or keys.</summary>
 public struct HandInput
 {
@@ -58,6 +67,15 @@ public struct HandInput
     public int Step, Digit;
     /// <summary>More than 0: closer.</summary>
     public float Zoom;
+}
+
+/// <summary>Someone with a staff in both hands, on a rope: where they lean and walk, and the side they swing at.</summary>
+public struct StaffInput
+{
+    /// <summary>x = lean right, y = walk on. Length ≤ 1 on a stick, each -1 to 1 on keys.</summary>
+    public Vector2 Move;
+    /// <summary>Pressed this frame.</summary>
+    public bool Left, Right;
 }
 
 /// <summary>The left mouse button going down or up, and where the mouse was (same units as Controls.Pointer).</summary>
@@ -93,6 +111,11 @@ public struct PointerEvent
 ///             comma (or numpad 2) next power-up, period (or numpad 1) phase
 ///   Gamepad: left stick, RT / LT pedals, RB or B drift, A or LB boost, X power-up, right stick next power-up, Y phase
 ///
+/// Thin Ice uses Controls.Skate(player):
+///   Player 1: left and right click (or F and G) push with that foot, A / D steer
+///   Player 2: comma and period push, Left / Right steer
+///   Gamepad:  LT and RT (or LB and RB) push, left stick steers
+///
 /// Point-and-click scenarios use Controls.Pointer(player), which works when each human has their own mouse.
 ///
 /// Building games use Controls.LocalHand(who):
@@ -100,6 +123,11 @@ public struct PointerEvent
 ///   Player 2: Arrows move a cursor, Enter click, Right Shift cancel, comma / period tools, slash next weapon
 ///   Alone on this machine: W A S D or arrows (or drag with the middle button) and the wheel move the view, Space switches it
 ///   Gamepad: left stick cursor, A click, B cancel, LB / RB tools, X next weapon, right stick and triggers view, Y switch it
+///
+/// Tightrope uses Controls.LocalStaff(who):
+///   Player 1: W S walk, A D lean, left click (or Q) swing left, right click (or E) swing right
+///   Player 2: Arrows, comma (or numpad 1) swing left, period (or numpad 3) swing right
+///   Gamepad: left stick, LT or LB swing left, RT or RB swing right
 ///
 /// The fighting game uses Controls.Fight(player):
 ///   Player 1: W A S D, F light, G heavy, H special, T throw, Left Shift (or Space) dash, Q weave
@@ -341,6 +369,28 @@ public static class Controls
 
     public static bool MusicPressed() => FpsKeyPressed(Music);
 
+    // ================================================================ skating API
+
+    /// <summary>
+    /// Pushes count when a button goes down, so nothing is held over a pause. Bots skate by themselves, and the joiner's machine
+    /// sends its own pushes (see Skate/Sim/Online.cs): theirs are empty.
+    /// </summary>
+    public static SkateInput Skate(int player)
+    {
+        if (frozen || player == 1 && (Bot.Active || NetSession.Mode == NetSession.Role.Host)) return default;
+        int who = SoloMachine ? -1 : player;
+        var input = PadSkate(who);
+        for (int set = 0; set < 2; set++)
+        {
+            if (who == 1 - set) continue;
+            if (KeyHeld(set, Left) || KeyHeld(set, Right)) input.Steer = KeyAxis(set).x;
+            input.Left |= FpsKeyPressed(set == 0 ? SkateLeft0 : SkateLeft1);
+            input.Right |= FpsKeyPressed(set == 0 ? SkateRight0 : SkateRight1);
+        }
+        if (who != 1) { input.Left |= SwingMousePressed(); input.Right |= CancelMousePressed(); }
+        return input;
+    }
+
     // ================================================================ pointer API
 
     /// <summary>
@@ -408,6 +458,30 @@ public static class Controls
         return input;
     }
 
+    // ================================================================ staff API
+
+    /// <summary>who: 0 / 1 = that local player's devices, -1 = everything on this machine. Nothing while the game is paused.</summary>
+    public static StaffInput LocalStaff(int who)
+    {
+        var input = new StaffInput();
+        if (frozen) return input;
+        PadStaff(who, ref input);
+        if (who != 1)
+        {
+            input.Move += KeyAxis(0);
+            input.Left |= SwingMousePressed() || FpsKeyPressed(StaffLeft0);
+            input.Right |= CancelMousePressed() || FpsKeyPressed(StaffRight0);
+        }
+        if (who != 0)
+        {
+            input.Move += KeyAxis(1);
+            input.Left |= FpsKeyPressed(StaffLeft1);
+            input.Right |= FpsKeyPressed(StaffRight1);
+        }
+        input.Move = new Vector2(Mathf.Clamp(input.Move.x, -1f, 1f), Mathf.Clamp(input.Move.y, -1f, 1f));
+        return input;
+    }
+
     // ================================================================ fighting game API
 
     /// <summary>
@@ -461,9 +535,11 @@ public static class Controls
     static readonly Key[] DriveItem0 = { Key.E }, DriveItem1 = { Key.RightCtrl, Key.Slash, Key.NumpadPeriod };
     static readonly Key[] DriveScroll0 = { Key.Q }, DriveScroll1 = { Key.Comma, Key.Numpad2 };
     static readonly Key[] DrivePhase0 = { Key.F }, DrivePhase1 = { Key.Period, Key.Numpad1 };
+    static readonly Key[] SkateLeft0 = { Key.F }, SkateRight0 = { Key.G }, SkateLeft1 = { Key.Comma }, SkateRight1 = { Key.Period };
     static readonly Key[] HandBack0 = { Key.Q }, HandNext0 = { Key.E }, HandWeapon0 = { Key.F, Key.Tab };
     static readonly Key[] HandHold1 = { Key.Enter, Key.NumpadEnter, Key.RightCtrl }, HandCancel1 = { Key.RightShift, Key.Numpad0 };
     static readonly Key[] HandBack1 = { Key.Comma, Key.Numpad7 }, HandNext1 = { Key.Period, Key.Numpad9 }, HandWeapon1 = { Key.Slash, Key.NumpadPeriod };
+    static readonly Key[] StaffLeft0 = { Key.Q }, StaffRight0 = { Key.E }, StaffLeft1 = { Key.Comma, Key.Numpad1 }, StaffRight1 = { Key.Period, Key.Numpad3 };
     static readonly Key[][] Digits =
     {
         new[] { Key.Digit0 }, new[] { Key.Digit1 }, new[] { Key.Digit2 }, new[] { Key.Digit3 }, new[] { Key.Digit4 },
@@ -619,6 +695,7 @@ public static class Controls
     static bool MouseHeld() => Mouse.current != null && Mouse.current.leftButton.isPressed;
     static bool AimMouseHeld() => Mouse.current != null && Mouse.current.rightButton.isPressed;
     static bool CancelMousePressed() => Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame;
+    static bool SwingMousePressed() => Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
     static bool GrabMouseHeld() => Mouse.current != null && Mouse.current.middleButton.isPressed;
     static float Wheel() => Mouse.current != null ? Mathf.Clamp(Mouse.current.scroll.ReadValue().y, -1f, 1f) : 0f; // one notch is 1 or 120, by version
 
@@ -699,6 +776,18 @@ public static class Controls
         };
     }
 
+    static SkateInput PadSkate(int who)
+    {
+        var p = Pad(who);
+        if (p == null) return default;
+        return new SkateInput
+        {
+            Steer = Mathf.Clamp(p.leftStick.ReadValue().x + p.dpad.ReadValue().x, -1f, 1f),
+            Left = p.leftTrigger.wasPressedThisFrame || p.leftShoulder.wasPressedThisFrame,
+            Right = p.rightTrigger.wasPressedThisFrame || p.rightShoulder.wasPressedThisFrame,
+        };
+    }
+
     static void PadHand(int who, ref HandInput input)
     {
         var p = Pad(who);
@@ -712,6 +801,15 @@ public static class Controls
         input.Weapon |= p.buttonWest.wasPressedThisFrame;
         input.View |= p.buttonNorth.wasPressedThisFrame;
         input.Step += (p.rightShoulder.wasPressedThisFrame ? 1 : 0) - (p.leftShoulder.wasPressedThisFrame ? 1 : 0);
+    }
+
+    static void PadStaff(int who, ref StaffInput input)
+    {
+        var p = Pad(who);
+        if (p == null) return;
+        input.Move += p.leftStick.ReadValue() + p.dpad.ReadValue();
+        input.Left |= p.leftTrigger.wasPressedThisFrame || p.leftShoulder.wasPressedThisFrame;
+        input.Right |= p.rightTrigger.wasPressedThisFrame || p.rightShoulder.wasPressedThisFrame;
     }
 #else
     static readonly KeyCode[,] Keys =
@@ -729,9 +827,11 @@ public static class Controls
     static readonly KeyCode[] DriveItem0 = { KeyCode.E }, DriveItem1 = { KeyCode.RightControl, KeyCode.Slash, KeyCode.KeypadPeriod };
     static readonly KeyCode[] DriveScroll0 = { KeyCode.Q }, DriveScroll1 = { KeyCode.Comma, KeyCode.Keypad2 };
     static readonly KeyCode[] DrivePhase0 = { KeyCode.F }, DrivePhase1 = { KeyCode.Period, KeyCode.Keypad1 };
+    static readonly KeyCode[] SkateLeft0 = { KeyCode.F }, SkateRight0 = { KeyCode.G }, SkateLeft1 = { KeyCode.Comma }, SkateRight1 = { KeyCode.Period };
     static readonly KeyCode[] HandBack0 = { KeyCode.Q }, HandNext0 = { KeyCode.E }, HandWeapon0 = { KeyCode.F, KeyCode.Tab };
     static readonly KeyCode[] HandHold1 = { KeyCode.Return, KeyCode.KeypadEnter, KeyCode.RightControl }, HandCancel1 = { KeyCode.RightShift, KeyCode.Keypad0 };
     static readonly KeyCode[] HandBack1 = { KeyCode.Comma, KeyCode.Keypad7 }, HandNext1 = { KeyCode.Period, KeyCode.Keypad9 }, HandWeapon1 = { KeyCode.Slash, KeyCode.KeypadPeriod };
+    static readonly KeyCode[] StaffLeft0 = { KeyCode.Q }, StaffRight0 = { KeyCode.E }, StaffLeft1 = { KeyCode.Comma, KeyCode.Keypad1 }, StaffRight1 = { KeyCode.Period, KeyCode.Keypad3 };
     static readonly KeyCode[][] Digits =
     {
         new[] { KeyCode.Alpha0 }, new[] { KeyCode.Alpha1 }, new[] { KeyCode.Alpha2 }, new[] { KeyCode.Alpha3 }, new[] { KeyCode.Alpha4 },
@@ -819,6 +919,7 @@ public static class Controls
     static bool MouseHeld() => Input.GetMouseButton(0);
     static bool AimMouseHeld() => Input.GetMouseButton(1);
     static bool CancelMousePressed() => Input.GetMouseButtonDown(1);
+    static bool SwingMousePressed() => Input.GetMouseButtonDown(0);
     static bool GrabMouseHeld() => Input.GetMouseButton(2);
     static float Wheel() => Mathf.Clamp(Input.mouseScrollDelta.y, -1f, 1f);
 
@@ -841,7 +942,9 @@ public static class Controls
     static bool PadCrouch(int who) => false;
     static bool PadSprint(int who) => false;
     static DriveInput PadDrive(int who) => default;
+    static SkateInput PadSkate(int who) => default;
     static void PadHand(int who, ref HandInput input) { }
+    static void PadStaff(int who, ref StaffInput input) { }
 #endif
 }
 
