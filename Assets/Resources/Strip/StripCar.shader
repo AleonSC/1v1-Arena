@@ -34,7 +34,7 @@ Shader "Arena/StripCar"
                 return o;
             }
 
-            half4 frag (v2f i, half side : VFACE) : SV_Target
+            half4 frag (v2f i) : SV_Target
             {
                 float3 view = normalize(_WorldSpaceCameraPos - i.world);
                 half3 n = normalize(i.normal);

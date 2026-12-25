@@ -44,6 +44,7 @@ public class Redline : Scenario
     public override float TimeLimit => 600f;
     public override bool Endless => true;
     public override bool BuiltByJoiner => true;
+    public override float ShadowDistance => 1f; // nothing here casts any: see StripLook.Plain
 
     /// <summary>How long the last slip can be read before the round is over.</summary>
     const float LastSlip = 1.6f;

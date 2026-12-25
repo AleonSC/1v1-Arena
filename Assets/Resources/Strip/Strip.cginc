@@ -13,7 +13,7 @@ static const float TOP = 4;                                   // the brightest l
 static const float3 SUN = float3(0.0349, 0, 0.99939);         // nearly at the end of the road, half gone
 static const float4 ALONG = float4(-72, 768, 64, 0);          // Light.png: from z, over so many metres, how wide
 static const float4 LAMPS = float4(8.2, 7.7, 12, 42);         // the street lamps: how far from the middle, how high, the first one and the next
-static const half3 DUSK = half3(0.064, 0.047, 0.088);         // light on the ground where there's no lamp
+static const half3 DUSK = half3(0.052, 0.032, 0.110);         // light on the ground where there's no lamp
 
 half3 Lin(half3 c)
 {
