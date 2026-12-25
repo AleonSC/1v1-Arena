@@ -74,6 +74,9 @@ namespace Aces
                 case Ev.Back: Tell(who, Sound.Power, 0.4f, 1.2f); break;
                 case Ev.Pop: Say(Sound.AcePop, 0.8f, 1f, 70f); Tell(who, Sound.Pickup, 0.55f, 1f); break;
                 case Ev.Restock: Tell(who, Sound.Reload, 0.45f, 1.1f); break;
+                case Ev.Flares: Say(Sound.AceFlare, 0.85f, 1f, 70f); break;
+                case Ev.Lured: Say(Sound.AceBlast, 0.75f, 1.25f, 130f); Tell(who, Sound.Ding, 0.6f, 1.25f); break;
+                case Ev.FlaresBack: Tell(who, Sound.Reload, 0.45f, 1.45f); break;
             }
         }
 
