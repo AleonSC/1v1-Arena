@@ -119,7 +119,6 @@ namespace Cats.Sim
             new Prop { What = "Cart", At = new Vector2(8.2f, 0.9f), Turn = 118f, Size = 1f },
             new Prop { What = "Line", At = (Line0 + Line1) / 2f, Turn = 0f, Size = 1f },
             new Prop { What = "Rocks", At = new Vector2(-12.4f, -6.9f), Turn = 60f, Size = 0.8f },
-            new Prop { What = "Swing", At = new Vector2(-10.9f, 8.0f), Turn = 0f, Size = 0f },
             new Prop { What = "Chair", At = new Vector2(-4.6f, 9.9f), Turn = 160f, Size = 1f, High = DeckHigh },
             new Prop { What = "Tea", At = new Vector2(-3.5f, 10.15f), Turn = 0f, Size = 1f, High = DeckHigh },
             new Prop { What = "Pot", At = new Vector2(-5.6f, 8.6f), Turn = 0f, Size = 0.72f, High = DeckHigh },
