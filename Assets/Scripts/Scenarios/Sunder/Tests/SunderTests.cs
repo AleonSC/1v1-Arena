@@ -96,7 +96,7 @@ namespace Sunder.Tests
         // ------------------------------------------------------------------ the buttons
 
         [Test]
-        public void ADashPressedWhileTheBlowHoldsEverythingStillIsNotLost([Range(1, 12)] int after)
+        public void ADashPressedWhileTheBlowHoldsEverythingStillIsNotLost([NUnit.Framework.Range(1, 12)] int after)
         {
             var d = Apart(2f);
             Until(d, Ev.BigHit, Btn.Smash, 0, 80);
