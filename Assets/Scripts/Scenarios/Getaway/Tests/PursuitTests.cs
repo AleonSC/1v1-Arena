@@ -254,6 +254,23 @@ namespace Pursuit.Tests
         }
 
         [Test]
+        public void NitroStillPressedDoesNotSpoilADisguise()
+        {
+            var sim = new ChaseSim(3);
+            var go = new Pedals { Gas = 1f, Nitro = true };
+            for (int i = 0; i < 60; i++) sim.Step(default, go, Dt);
+            sim.Rest[Rules.Robber, 2] = 0f;
+            go.Use = 4;
+            sim.Step(default, go, Dt);
+            go.Use = 0;
+            for (int i = 0; i < 20; i++) sim.Step(default, go, Dt);
+            Assert.Greater(sim.Disguise, 0f); Assert.IsFalse(sim.Cars[Rules.Robber].Boosting);
+            sim.Step(default, new Pedals { Gas = 1f }, Dt);
+            for (int i = 0; i < 3; i++) sim.Step(default, go, Dt);
+            Assert.AreEqual(0f, sim.Disguise);
+        }
+
+        [Test]
         public void ADisguiseLastsUntilABump()
         {
             var sim = Empty(new Vector2(-190f, 0f), Mathf.PI / 2f, new Vector2(-130f, 0f), Mathf.PI / 2f);

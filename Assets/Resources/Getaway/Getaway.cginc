@@ -159,16 +159,16 @@ float3 CityLight(Stuff s, float3 p)
     {
         float4 at = j == 0 ? _GetRed : _GetBlue;
         if (at.w <= 0.001) continue;
-        float3 to = at.xyz - p, look = j == 0 ? float3(1.0, 0.035, 0.03) : float3(0.03, 0.12, 1.0);
+        float3 to = at.xyz - p, look = j == 0 ? float3(0.80, 0.022, 0.018) : float3(0.03, 0.12, 1.0);
         float far = dot(to, to), k = saturate(1.0 - far / 1156.0);
-        c += (Shone(s, v, to / sqrt(max(far, 0.05))) + body * 0.10) * look * (at.w * k * k * 9.0 / (1.0 + far * 0.055) * lerp(0.4, 1.0, s.open));
+        c += (Shone(s, v, to / sqrt(max(far, 0.05))) + body * 0.10) * look * (at.w * k * k * 3.8 / (1.0 + far * 0.022) * lerp(0.4, 1.0, s.open));
     }
     if (_GetSearch.w > 0.001)
     {
         float3 axis = normalize(_GetSearchAt.xyz - _GetSearch.xyz), to = p - _GetSearch.xyz;
         float along = dot(to, axis), off = length(to - axis * along) * length(_GetSearchAt.xyz - _GetSearch.xyz) / max(along, 0.5), wide = _GetSearchAt.w;
         float k = smoothstep(wide * 1.12, wide * 0.90, off) * (0.75 + 0.45 * smoothstep(wide * 0.5, wide, off)) + 0.05 * smoothstep(wide * 2.4, wide, off);
-        c += Shone(s, v, -normalize(to)) * float3(0.90, 0.97, 1.10) * (k * _GetSearch.w * 2.6 * step(0.0, along));
+        c += Shone(s, v, -normalize(to)) * float3(0.90, 0.97, 1.10) * (k * _GetSearch.w * 2.0 * step(0.0, along) / (1.0 + 2.4 * dot(s.color, float3(0.3, 0.6, 0.1))));
     }
     [loop] for (int q = 0; q < FLARES; q++)
     {
@@ -190,17 +190,18 @@ float3 HazeLight(float3 p)
     [unroll] for (int i = 0; i < 2; i++)
     {
         float3 to = p - _GetHead[i].xyz;
-        c += _GetHeadLook[i].rgb * (Beamed(to, _GetHeadWay[i].xyz, length(to)) * _GetHead[i].w * 0.6);
+        c += _GetHeadLook[i].rgb * (Beamed(to, _GetHeadWay[i].xyz, length(to)) * _GetHead[i].w * 0.35);
     }
     float3 a = _GetRed.xyz - p, b = _GetBlue.xyz - p;
     float da = dot(a, a), db = dot(b, b);
-    c += float3(1.0, 0.035, 0.03) * (_GetRed.w * 6.0 / (1.0 + da * 0.06) * saturate(1.0 - da / 1156.0)) + float3(0.03, 0.12, 1.0) * (_GetBlue.w * 6.0 / (1.0 + db * 0.06) * saturate(1.0 - db / 1156.0));
+    c += float3(1.0, 0.035, 0.03) * (_GetRed.w * 3.2 / (1.0 + da * 0.03) * saturate(1.0 - da / 1156.0)) + float3(0.03, 0.12, 1.0) * (_GetBlue.w * 3.6 / (1.0 + db * 0.03) * saturate(1.0 - db / 1156.0));
     if (_GetSearch.w > 0.001)
     {
         float2 off = p.xz - _GetSearchAt.xz;
-        c += float3(0.8, 0.9, 1.0) * (_GetSearch.w * smoothstep(_GetSearchAt.w * 1.1, _GetSearchAt.w * 0.8, length(off)));
+        c += float3(0.36, 0.40, 0.46) * (_GetSearch.w * smoothstep(_GetSearchAt.w * 1.1, _GetSearchAt.w * 0.8, length(off)));
     }
-    return c;
+    // Thick smoke right in front of a lamp mustn't blind whoever sits behind it.
+    return c / (1.0 + max(c.r, max(c.g, c.b)) * 1.1);
 }
 
 // Quads that turn to whoever looks at them. at: the middle, size: half as wide and as high as they are, and how far they are turned, q: which corner (-1 to 1).

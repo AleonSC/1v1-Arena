@@ -109,6 +109,8 @@ namespace Pursuit.Sim
                     else Rest[i, g] = i == Cop ? Rules.CopRest[g] : Rules.RobberRest[g];
                 }
                 hurtWait[i] = Mathf.Max(0f, hurtWait[i] - dt);
+                // Whoever puts the disguise on with the nitro still pressed doesn't lose it for that; pressing it again does.
+                if (i == Robber) { if (!p.Nitro) letGo = true; else if (!letGo) p.Nitro = false; }
                 Swim(Cars[i], ref p, i, dt);
                 bool dead = Cars[i].Dead > 0f;
                 if (Cars[i].Wet <= 0f) Cars[i].Step(p, dt); else Cars[i].Landed = 0f;
@@ -351,7 +353,7 @@ namespace Pursuit.Sim
             else
             {
                 if (HeliLeft > 0f && HeliLeft < Rules.HeliTime) return false; // not with a searchlight on it
-                Disguise = Rules.DisguiseTime; Say(Happening.Disguised, c.At, 0f, who);
+                Disguise = Rules.DisguiseTime; letGo = false; Say(Happening.Disguised, c.At, 0f, who);
             }
             return true;
         }
@@ -376,6 +378,8 @@ namespace Pursuit.Sim
             }
             return best;
         }
+
+        bool letGo = true;
 
         void Unmask()
         {

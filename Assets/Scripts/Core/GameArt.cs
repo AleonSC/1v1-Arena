@@ -11,7 +11,8 @@ using UnityEngine;
 /// Thin Ice's (Art/Skate/menu.py), Ace High's (Art/Aces/menu.py), Dumpster Dive's (Art/Dump/menu.py),
 /// Dead Air's (Art/DeadAir/menu.py), Blockfall's (Art/Blockfall/menu.py), Last Train's (Art/Train/look.py),
 /// Ripcord's (Art/Ripcord/menu.py), Cube Rage's (Art/CubeRage/menu.py), Taken's (Art/Taken/menu.py), Hush's (Art/Hush/menu.py),
-/// Moonshadow's (Art/Moonshadow/menu.py), Flesh Wound's (Art/FleshWound/menu.js) and Redline's (Art/Strip/menu.py).
+/// Moonshadow's (Art/Moonshadow/menu.py), Flesh Wound's (Art/FleshWound/menu.js), Redline's (Art/Strip/menu.py)
+/// and Getaway's (Art/Getaway/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -72,6 +73,7 @@ public static class GameArt
         { typeof(Moonshadow), new Entry { Tagline = "Two ninja, one lantern too many", Draw = Stalkers, Start = 0.6f } }, // and this
         { typeof(FleshWound), new Entry { Tagline = "No hit points. Just anatomy", Draw = Swordsmen, Start = 0.4f } }, // its own mockup drew this
         { typeof(Redline), new Entry { Tagline = "Six gears. No brakes", Draw = Dragsters, Start = 1.75f } }, // made in Blender
+        { typeof(Getaway), new Entry { Tagline = "Cop or robber. Drive like it.", Draw = Chased, Start = 0.55f } }, // and this
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -1038,6 +1040,37 @@ public static class GameArt
         }
     }
     static readonly float[] RedLamps = { -101f, -147f }, BlueLamps = { 79f, 138f };
+
+    static readonly Texture2D[] chase = new Texture2D[3];
+
+    /// <summary>Getaway: the robber weaves at you through the rain with the siren right behind. Art/Getaway/menu.py drew them and says where their lamps are.</summary>
+    static void Chased(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.10f, 0.06f, 0.15f));
+        for (int i = 0; i < chase.Length; i++) if (chase[i] == null) chase[i] = Resources.Load<Texture2D>("Getaway/Menu" + i);
+        if (chase[0] == null || chase[1] == null || chase[2] == null) return;
+        // Two quick flashes of the one, then two of the other.
+        float k = Mathf.Repeat(t * 1.4f, 1f);
+        float Flash(float x) => x < 0f || x > 0.5f ? 0f : Mathf.Clamp01(1f - Mathf.Repeat(x, 0.25f) / 0.25f);
+        float red = Flash(k), blue = Flash(k - 0.5f), shake = Sin(t * 41f), gain = 0.5f + 0.5f * Sin(t * 0.9f);
+        Color r = new Color(1f, 0.10f, 0.08f), b = new Color(0.15f, 0.35f, 1f), lamp = new Color(1f, 0.93f, 0.80f);
+        c.Image(chase[0], new Shift(-2f * Sin(t * 0.5f), 0f, 1.04f + 0.012f * Sin(t * 0.7f), 28f, 23f));
+        var cop = new Shift(2.5f * Sin(t * 1.3f), 0.5f * shake * Sin(t * 5f), 1.0f + 0.05f * gain, -60f, 40f);
+        c.Glow(-70f, 70f, 95f, UI.Alpha(red > blue ? r : b, 0.30f * Mathf.Max(red, blue))); // on the wet street
+        c.Image(chase[1], cop);
+        c.Glow(cop.Of(-72f, -13f), 52f, UI.Alpha(r, 0.95f * red)); c.Glow(cop.Of(-72f, -13f), 16f, new Color(1f, 0.8f, 0.75f, red));
+        c.Glow(cop.Of(-42f, -10f), 52f, UI.Alpha(b, 0.95f * blue)); c.Glow(cop.Of(-42f, -10f), 16f, new Color(0.8f, 0.88f, 1f, blue));
+        c.Glow(cop.Of(-97f, 18f), 17f, UI.Alpha(lamp, 0.55f)); c.Glow(cop.Of(-32f, 24f), 17f, UI.Alpha(lamp, 0.55f));
+        var car = new Shift(5f * Sin(t * 1.1f + 1f), 0.6f * shake * Sin(t * 3f), 1.02f + 0.02f * Sin(t * 0.8f), 20f, 50f);
+        c.Image(chase[2], car);
+        c.Glow(car.Of(69f, 46f), 34f, UI.Alpha(lamp, 0.62f)); c.Glow(car.Of(-65f, 32f), 28f, UI.Alpha(lamp, 0.55f));
+        // Rain, faster the nearer it is.
+        for (int i = 0; i < 34; i++)
+        {
+            float near = Mathf.Repeat(i * 0.754878f, 1f), y = Mathf.Repeat(i * 0.569840f * 340f + t * (300f + 330f * near), 340f) - 170f, x = Mathf.Repeat(i * 0.618034f + t * 0.03f, 1f) * 420f - 210f;
+            c.Box(x, y, 0.7f + 0.5f * near, 9f + 15f * near, new Color(0.75f, 0.82f, 1f, 0.12f + 0.16f * near));
+        }
+    }
 
     static readonly Texture2D[] sky = new Texture2D[3];
 

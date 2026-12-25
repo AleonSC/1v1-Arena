@@ -50,7 +50,8 @@ Shader "Getaway/Beam"
                     if (t < 0.0 || t > 1.0 || off > 1.0) continue;
                     sum += (1.0 - off * off) * (0.55 + 0.45 * Noise(p * 0.55 + float3(_GetTime.x * 0.7, 0.0, 0.0))) / (0.25 + t * 1.6) * stride;
                 }
-                float3 c = Pick(_Tint.rgb) * (_Tint.w * sum * 0.020);
+                // However long the way through it, it never gets brighter than this: whoever stands in it still has to see.
+                float3 c = Pick(_Tint.rgb) * (_Tint.w * 0.24 * (1.0 - exp(-sum * 0.083)));
                 return float4(GetOut(c, 1.0).rgb, 0.0);
             }
             ENDCG

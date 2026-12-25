@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Pursuit.Sim;
 using UnityEngine;
 
@@ -29,6 +30,10 @@ namespace Pursuit
         readonly bool[,] wasReady = new bool[2, 3];
         readonly float[,] popped = new float[2, 3];
         float lastTime, bagPop;
+        /// <summary>Where the messages in the middle end, and where there are names already.</summary>
+        readonly float[] low = { 300f, 300f };
+        readonly List<Vector2> taken = new List<Vector2>();
+        float ceiling;
         static Texture2D map;
         static readonly Texture2D[,] icons = new Texture2D[2, 3];
         static Texture2D bag;
@@ -159,6 +164,7 @@ namespace Pursuit
         {
             var me = s.Rides[car];
             float mid = v.center.x, y = 306f;
+            low[car] = 300f;
             bool half = v.width < 1000f;
             void Big(string what, Color c, int size = 40) { UI.Text(new Rect(v.x, y, v.width, 56f), what, half ? size * 4 / 5 : size, c, TextAnchor.MiddleCenter, true, 3); y += 54f; }
             void Fill(float t, Color c) { UI.Bar(new Rect(mid - 190f, y, 380f, 28f), t, c); y += 38f; }
@@ -194,6 +200,7 @@ namespace Pursuit
             }
             else if (!s.Seen && s.Time > Rules.HeadStart + 1f && news[car].Left <= 0f) UI.Text(new Rect(v.x, 246f, v.width, 40f), "Out of sight  ·  follow the arrows to where they were last seen", half ? 23 : 27, Gold, TextAnchor.MiddleCenter, true, 2);
             if (me.Flat > 0f) Big("FLAT TYRES  ·  " + Mathf.CeilToInt(me.Flat), Red, 34);
+            if (y > 306f) low[car] = y;
         }
 
         /// <summary>The edges of the view: the siren close behind, the helicopter's light, a car about to give up.</summary>
@@ -247,11 +254,11 @@ namespace Pursuit
                 UI.Panel(r, new Color(0.05f, 0.06f, 0.09f, 1f));
                 var inner = new Rect(r.x + 3f, r.y + 3f, r.width - 6f, r.height - 6f);
                 if (icons[car, g] != null) UI.Image(inner, icons[car, g], ready || on ? Color.white : new Color(0.62f, 0.62f, 0.68f, 1f));
-                if (!ready)
+                if (!ready && !on)
                 {
                     float k = Mathf.Clamp01(rest / whole);
                     UI.Fill(new Rect(inner.x, inner.y, inner.width, inner.height * k), new Color(0.01f, 0.012f, 0.02f, 0.72f));
-                    if (!on) UI.Text(inner, Mathf.CeilToInt(rest).ToString(), 46, no ? Red : Color.white, TextAnchor.MiddleCenter, true, 3);
+                    UI.Text(inner, Mathf.CeilToInt(rest).ToString(), 46, no ? Red : Color.white, TextAnchor.MiddleCenter, true, 3);
                 }
                 if (on) UI.Text(inner, Mathf.CeilToInt(left).ToString(), 46, Green, TextAnchor.MiddleCenter, true, 3);
                 string key = first ? (g == 0 ? "Q" : g == 1 ? "E" : "F") : g == 0 ? "," : g == 1 ? "R CTRL" : ".";
@@ -271,26 +278,34 @@ namespace Pursuit
             var me = s.Rides[car].At;
             var them = s.Rides[1 - car];
             if (s.Time < 0.2f) return;
+            taken.Clear();
+            ceiling = low[car] + 66f;
             // What's lying in wait.
             for (int i = 0; i < s.Spikes.Length; i++) if (car == Robber && s.Spikes[i].Left > 0f) Warn(p, v, s.Spikes[i].At, "SPIKES", me, 110f);
             foreach (var o in s.Oil) if (car == Cop && o.Left > 0f) Warn(p, v, o.At, "OIL", me, 70f);
-            if (s.Block >= 0) { var at = Streets.Blocks[s.Block].At; if (car == Robber) Warn(p, v, at, "ROADBLOCK", me, 150f); else Point(p, v, at, 3.4f, "ROADBLOCK", me, Blue, false); }
+            if (s.Block >= 0 && car == Robber) Warn(p, v, Streets.Blocks[s.Block].At, "ROADBLOCK", me, 150f);
 
             if (car == Cop)
             {
                 if (s.Seen) Point(p, v, them.At, them.High + 2.6f, "ROBBER", me, Red, true);
                 else Point(p, v, s.LastSeen, 2.2f, "LAST SEEN HERE", me, UI.Alpha(Gold, 0.65f + 0.35f * UI.Pulse(6f)), true);
+                if (s.Block >= 0) Point(p, v, Streets.Blocks[s.Block].At, 3.4f, "ROADBLOCK", me, Blue, false);
                 if (s.Open) foreach (var e in City.Exits) Point(p, v, e.Gate.Mid, 6f, e.Name, me, Green, false);
                 return;
             }
-            if (s.Open)
-            {
-                int to = guides[car].Which;
-                for (int i = 0; i < City.Exits.Length; i++) Point(p, v, City.Exits[i].Gate.Mid, 6f, City.Exits[i].Name, me, i == to ? Color.Lerp(Green, Color.white, 0.4f * UI.Pulse(5f)) : UI.Alpha(Green, 0.75f), i == to);
-            }
-            else for (int i = 0; i < City.Sites.Length; i++) if (!s.Has(i)) Point(p, v, City.Sites[i].At, 5f, City.Sites[i].Name, me, i == guides[car].Which ? Gold : UI.Alpha(Gold, 0.6f), i == guides[car].Which);
+            // First where to go, then who is after them, then wherever else they could go.
             float far = (them.At - me).magnitude;
-            Point(p, v, them.At, them.High + 2.6f, "COP", me, Color.Lerp(Red, Blue, Mathf.InverseLerp(20f, 90f, far)), true);
+            for (int round = 0; round < 2; round++)
+            {
+                bool first = round == 0;
+                for (int i = 0; i < (s.Open ? City.Exits.Length : City.Sites.Length); i++)
+                {
+                    if (i == guides[car].Which != first || !s.Open && s.Has(i)) continue;
+                    if (s.Open) Point(p, v, City.Exits[i].Gate.Mid, 6f, City.Exits[i].Name, me, first ? Color.Lerp(Green, Color.white, 0.4f * UI.Pulse(5f)) : UI.Alpha(Green, 0.75f), first);
+                    else Point(p, v, City.Sites[i].At, 5f, City.Sites[i].Name, me, first ? Gold : UI.Alpha(Gold, 0.6f), first);
+                }
+                if (first) Point(p, v, them.At, them.High + 2.6f, "COP", me, Color.Lerp(Red, Blue, Mathf.InverseLerp(20f, 90f, far)), true);
+            }
         }
 
         /// <summary>A name with an arrow under it. always: if it's off the screen, it stays at the edge.</summary>
@@ -306,9 +321,17 @@ namespace Pursuit
                 if (!ahead) q = new Vector2(1f - q.x, 0.74f);
                 bool off = !ahead || q.x < 0.05f || q.x > 0.95f;
                 turn = !off ? 0 : q.x < 0.5f ? -1 : 1;
-                q = new Vector2(off ? (q.x < 0.5f ? 0.09f : 0.91f) : q.x, Mathf.Clamp(q.y, 0.40f, 0.74f));
+                q = new Vector2(off ? (q.x < 0.5f ? 0.12f : 0.88f) : q.x, Mathf.Clamp(q.y, 0.40f, 0.74f));
             }
-            var p = new Vector2(v.x + q.x * v.width, q.y * UI.H);
+            var p = new Vector2(v.x + q.x * v.width, Mathf.Max(q.y * UI.H, ceiling));
+            // Names in each other's way: what matters most has been written already.
+            foreach (var t in taken)
+            {
+                if (Mathf.Abs(t.x - p.x) > 170f || Mathf.Abs(t.y - p.y) > 72f) continue;
+                if (!always) return;
+                p.y = turn == 0 && t.y - 76f > ceiling ? t.y - 76f : t.y + 82f;
+            }
+            taken.Add(p);
             if (turn == 0) UI.Fang(new Rect(p.x - 13f, p.y - 8f, 26f, 18f), c);
             else UI.Text(new Rect(p.x - 40f, p.y - 16f, 80f, 40f), turn < 0 ? "<<" : ">>", 34, c, TextAnchor.MiddleCenter, true, 3);
             UI.Text(new Rect(p.x - 150f, p.y - 62f, 300f, 30f), name, 22, UI.Alpha(Color.Lerp(c, Color.white, 0.3f), c.a), TextAnchor.MiddleCenter, true, 2);
@@ -322,6 +345,7 @@ namespace Pursuit
             if (far > reach || !find(player, new Vector3(at.x, 1.8f, at.y), out var q) || q.x < 0.02f || q.x > 0.98f || q.y < 0.3f || q.y > 0.8f) return;
             var p = new Vector2(v.x + q.x * v.width, q.y * UI.H);
             float beat = UI.Pulse(12f);
+            taken.Add(p);
             UI.Triangle(new Rect(p.x - 21f, p.y - 34f, 42f, 36f), Color.Lerp(Red, Color.white, 0.4f * beat));
             UI.Text(new Rect(p.x - 20f, p.y - 30f, 40f, 34f), "!", 26, UI.Ink, TextAnchor.MiddleCenter, true, 0);
             UI.Text(new Rect(p.x - 140f, p.y - 68f, 280f, 32f), name, 22, Color.Lerp(Red, Color.white, 0.3f), TextAnchor.MiddleCenter, true, 2);

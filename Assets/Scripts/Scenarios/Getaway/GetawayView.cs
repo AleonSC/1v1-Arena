@@ -540,7 +540,7 @@ namespace Pursuit
                     break;
                 case Happening.Back: bits.Halo(at, 0.4f, 3f, 4f, new Color(0.7f, 0.85f, 1f, 0.8f)); break;
                 case Happening.NearMiss: break;
-                case Happening.Nitro: eye?.Kick(1f); if (rig != null) bits.Halo(rig.Spot(0f, 0.5f, -2.6f), 0.3f, 2f, 5f, new Color(0.35f, 0.65f, 1f, 1.4f)); break;
+                case Happening.Nitro: eye?.Kick(1f); if (rig != null) bits.Halo(rig.Spot(0f, 0.5f, -2.6f), 0.3f, 1.2f, 4f, new Color(0.35f, 0.65f, 1f, 0.9f)); break;
                 case Happening.Dead: bits.Sparks(at, Vector3.up, 14f, 30); eye?.Shake(0.7f); break;
                 case Happening.Alive: bits.Halo(at, 0.4f, 2f, 4f, new Color(0.5f, 0.8f, 1f, 0.9f)); break;
                 case Happening.SpikesDown: bits.Sparks(V(m.At, 0.1f), Vector3.up, 6f, 16); break;
@@ -560,13 +560,13 @@ namespace Pursuit
                 case Happening.Slipped: eye?.Shake(0.4f); break;
                 case Happening.SmokeOut: Flash(at, Color.white, 1.5f); break;
                 case Happening.Disguised: case Happening.Unmasked:
-                    bits.Halo(at + Vector3.up * 0.4f, 0.35f, 3.4f, 5f, m.Kind == Happening.Disguised ? new Color(1f, 0.85f, 0.3f, 1.3f) : new Color(1f, 0.4f, 0.3f, 1.3f));
+                    bits.Halo(at + Vector3.up * 0.4f, 0.3f, 1.8f, 5f, m.Kind == Happening.Disguised ? new Color(1f, 0.85f, 0.3f, 0.55f) : new Color(1f, 0.4f, 0.3f, 0.5f));
                     for (int i = 0; i < 16; i++) { float a = i * 0.3927f; bits.Smoke(at + new Vector3(Mathf.Sin(a) * 1.4f, 0f, Mathf.Cos(a) * 2f), V(going) * 0.7f + new Vector3(Mathf.Sin(a), 0.4f, Mathf.Cos(a)) * 2.5f, 0.9f, 0.8f, 1.6f, new Color(0.85f, 0.85f, 0.88f, 0.42f)); }
                     break;
                 case Happening.Grabbed: bits.Coins(V(m.At, 1.6f)); Flash(V(m.At, 2.5f), gold, 5f); eye?.Shake(0.2f); break;
                 case Happening.ExitsOpen: break;
                 case Happening.Wrecked: bits.Blast(at); Flash(at + Vector3.up * 1.5f, new Color(1f, 0.6f, 0.25f), 16f); foreach (var e in eyes) e.Shake(1f); break;
-                case Happening.Busted: Flash(at + Vector3.up * 2f, Color.white, 3f); break;
+                case Happening.Busted: Flash(at + Vector3.up * 5f, new Color(0.7f, 0.8f, 1f), 0.6f); break;
             }
         }
 
