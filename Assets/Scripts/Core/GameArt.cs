@@ -10,7 +10,7 @@ using UnityEngine;
 /// Rainbow's End's (Art/Rainbow/menu.py), Tightrope's (Art/Tightrope/look.py), Broadside's (Art/Broadside/menu.py),
 /// Thin Ice's (Art/Skate/menu.py), Ace High's (Art/Aces/menu.py), Dumpster Dive's (Art/Dump/menu.py),
 /// Dead Air's (Art/DeadAir/menu.py), Blockfall's (Art/Blockfall/menu.py), Last Train's (Art/Train/look.py),
-/// Ripcord's (Art/Ripcord/menu.py) and Hush's (Art/Hush/menu.py).
+/// Ripcord's (Art/Ripcord/menu.py), Taken's (Art/Taken/menu.py) and Hush's (Art/Hush/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture.
 ///
@@ -65,6 +65,7 @@ public static class GameArt
         { typeof(Blockfall), new Entry { Tagline = "Don't stand under it", Draw = Falling, Start = 0.35f } }, // and this
         { typeof(Monologue), new Entry { Tagline = "Finish the speech. Or stop it.", Draw = Showdown, Start = 1.2f } }, // and this
         { typeof(LastTrain), new Entry { Tagline = "Three moves, both at once", Draw = Robbers, Start = 0.62f } }, // and this
+        { typeof(Taken), new Entry { Tagline = "First it flies. Then it lands.", Draw = Abductee, Start = 0.9f } }, // and this
         { typeof(Hush), new Entry { Tagline = "Not a sound. Not a glance", Draw = Strollers, Start = 0.55f } }, // and this
     };
 
@@ -891,6 +892,29 @@ public static class GameArt
         c.Dot(at.x, at.y, 2.6f, UI.Alpha(new Color(0.85f, 1f, 0.9f), 0.25f + 0.75f * left));
         if (since < 0.6f) c.Glow(at, 10f + 40f * since, UI.Alpha(green, 0.55f * (1f - since / 0.6f)));
         c.Glow(1f, 58f, 105f, new Color(0.2f, 1f, 0.45f, 0.10f + 0.03f * Sin(t * 31f)));
+    }
+
+    static readonly Texture2D[] taken = new Texture2D[3];
+
+    /// <summary>The farmer goes up, and so did the cow. Art/Taken/menu.py drew them and says where the ship's hatch is.</summary>
+    static void Abductee(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.03f, 0.06f, 0.12f));
+        for (int i = 0; i < taken.Length; i++) if (taken[i] == null) taken[i] = Resources.Load<Texture2D>("Taken/Menu" + i);
+        if (taken[0] == null || taken[1] == null || taken[2] == null) return;
+        var beam = new Color(0.25f, 0.62f, 1f);
+        c.Image(taken[0], new Shift(-1.5f * Sin(t * 0.4f), 8f, 1.03f));
+        var ship = new Shift(2.5f * Sin(t * 0.7f), 8f + 1.6f * Sin(t * 1.3f), 1.02f, 0f, 120f);
+        c.Image(taken[1], ship);
+        // The hatch flickers, and what's loose on the ground goes up the beam.
+        c.Glow(ship.Of(-8f, -35f), 46f, UI.Alpha(beam, 0.42f + 0.12f * Sin(t * 9f)));
+        c.Glow(ship.Of(-10f, 60f), 95f, UI.Alpha(beam, 0.10f + 0.03f * Sin(t * 5f)));
+        for (int i = 0; i < 14; i++)
+        {
+            float age = Mathf.Repeat(t * 0.34f + i * 0.618f, 1f), wide = Mathf.Lerp(46f, 13f, age);
+            c.Glow(ship.Of(-10f + wide * Sin(i * 2.4f + t * 1.5f), Mathf.Lerp(120f, -32f, age)), 2.8f - 1.4f * age, new Color(0.7f, 0.9f, 1f, 0.9f * Sin(age * Mathf.PI)));
+        }
+        c.Image(taken[2], new Shift(2.5f * Sin(t * 0.7f) + 2f * Sin(t * 1.9f), -2f + 5f * Sin(t * 1.1f), 1.03f, -18f, 40f));
     }
 
     static readonly Texture2D[] sky = new Texture2D[3];
