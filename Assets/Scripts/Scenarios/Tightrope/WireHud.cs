@@ -65,7 +65,7 @@ namespace Wire
             if (o.Left > 0f)
             {
                 float t = 1f - o.Left / o.Full, pop = t < 0.12f ? 1.35f - 0.35f * t / 0.12f : 1f;
-                UI.Text(new Rect(v.x, 250f - 26f * t, v.width, 90f), o.News, Mathf.RoundToInt((o.Full > 2f ? 44 : 58) * pop), UI.Alpha(o.Color, Mathf.Clamp01(o.Left / o.Full * 3f)), TextAnchor.MiddleCenter, true, 4);
+                UI.Text(new Rect(v.x, 184f - 20f * t, v.width, 90f), o.News, Mathf.RoundToInt((o.Full > 2f ? 44 : 58) * pop), UI.Alpha(o.Color, Mathf.Clamp01(o.Left / o.Full * 3f)), TextAnchor.MiddleCenter, true, 4);
             }
         }
 
@@ -127,7 +127,7 @@ namespace Wire
             float strong = Mathf.InverseLerp(9f, 60f, Mathf.Abs(s.Wind));
             if (strong <= 0f) return;
             bool right = s.Wind * WireSim.Way(p) > 0f;
-            float x = v.center.x, y = 196f, slide = Time.unscaledTime * (30f + 70f * strong) % 26f;
+            float x = v.center.x, y = 168f, slide = Time.unscaledTime * (30f + 70f * strong) % 26f;
             UI.Text(new Rect(x - 60f, y - 14f, 120f, 28f), "WIND", 18, UI.Alpha(Pale, 0.35f + 0.6f * strong), TextAnchor.MiddleCenter, true, 1);
             for (int i = 0; i < 4; i++)
             {
