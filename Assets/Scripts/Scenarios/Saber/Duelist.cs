@@ -22,6 +22,8 @@ namespace Saber
             /// <summary>The blade when it is thrown: where its middle is, how far it has turned over (degrees from upright, forwards), and how much it is out of the hand (0..1).</summary>
             public Vector3 Fly;
             public float Whirl, Gone;
+            /// <summary>Hard mode (all 0..1): how far down on the stump of a leg they are, and how much of either arm hangs by itself instead of holding on.</summary>
+            public float Knee, Limp0, Limp1;
         }
 
         /// <summary>The same, worked out: places seen from the body, which has a place of its own.</summary>
@@ -52,6 +54,16 @@ namespace Saber
         public bool Lit;
         /// <summary>Jumped somewhere else, or was only just made: no gliding there.</summary>
         public bool Fresh = true;
+
+        /// <summary>Hard mode: what is missing, as far as anyone can see (see Part).</summary>
+        public int Lost { get; private set; }
+        bool NoLeft => (Lost & Part.LeftArm) != 0;
+        bool NoRight => (Lost & Part.RightArm) != 0;
+        bool Without(int leg) => (Lost & (Part.LeftLeg << leg)) != 0;
+        /// <summary>How much they still reel from losing an arm (0..1).</summary>
+        float shock;
+        /// <summary>Something came off since the last tick. And that was before anyone was looking.</summary>
+        bool maimed, longAgo;
 
         // Joints: where everything should be. The model's bones follow them.
         readonly Transform body, torso, head, hilt;
@@ -85,7 +97,7 @@ namespace Saber
         const float Centre = 0.45f, SpinRate = 24f;
 
         readonly Rig rig;
-        readonly Renderer[] skins;
+        public Rig Model => rig;
         readonly MaterialPropertyBlock paint = new MaterialPropertyBlock();
         bool flaring;
         readonly Bone hipsBone, spineBone, chestBone, neckBone, faceBone, hiltBone, openBone;
@@ -97,6 +109,7 @@ namespace Saber
         public Transform Torso => torso;
         /// <summary>The leg in front, from the knee down.</summary>
         public Transform Shin => shins[now.Pose.Stance >= 0f ? 1 : 0];
+        public Transform[] Shins => shins;
         /// <summary>Where the head is.</summary>
         public Vector3 Eyes { get; private set; }
 
@@ -114,7 +127,6 @@ namespace Saber
             torso = Add("Torso"); head = Add("Head"); hilt = Add("Hilt");
 
             var model = Rig.Load(parent, player == 0 ? "Dark" : "Light");
-            skins = model.GetComponentsInChildren<Renderer>(true);
             rig = new Rig(parent, model);
             Bone Upright(string name) => rig.Tie(name, Quaternion.identity);
             Bone Hanging(string name, string end, string way = null) => rig.Tie(name, Figure.Hang(rig.Rest(end) - rig.Rest(way ?? name), Vector3.forward));
@@ -164,6 +176,7 @@ namespace Saber
             var look = Ground(o.Pos) + Vector3.up * (o.Floored ? 0.4f : 1.55f + o.High);
             if (sim.Finisher >= 0) look = rival.torso.position + Vector3.up * 0.4f;
             now.Look = Fresh ? look : Vector3.Lerp(now.Look, look, 0.3f);
+            if (!frozen) shock = Mathf.MoveTowards(shock, 0f, 1f / 55f);
             now.Power = Mathf.MoveTowards(now.Power, Lit ? 1f : 0f, Lit ? 0.075f : 0.05f);
             if (frozen && (f.St == St.Hurt || f.St == St.Blocked || f.St == St.Shoved || f.St == St.Pulled || f.St == St.Lofted || f.Floored) && f.F == 0 || sim.Stop > 0 && f.St == St.Caught) // shaken by the blow
                 now.Root += Ground(sim.Axis) * ((sim.Tick & 2) - 1) * (f.St == St.Blocked ? 0.004f : 0.006f) * sim.Stop;
@@ -177,13 +190,16 @@ namespace Saber
             if (f.St == St.Blocked && st == St.Blocked && f.F > 0) kind = variant;
             bool same = f.St == st && kind == variant || f.St == St.Blocked && st == St.Guard && kind == variant;
             bool another = !same || f.F < lastF && !Loops(f.St);
+            if (another) metAt = 0;
+            another |= maimed;
+            maimed = false;
             if (another)
             {
-                since = 0; metAt = 0;
+                since = 0;
                 if (Mathf.Abs(now.Pose.Stance) > 0.15f) lead = Mathf.Sign(now.Pose.Stance);
             }
             st = f.St; variant = kind; lastF = f.F;
-            goal = Target(sim, f, o, kind);
+            goal = Maim(Target(sim, f, o, kind), f, frozen);
             if (another) Carry(rate, rateBlade);
 
             if (!frozen) { since++; clock += 1f / 60f; }
@@ -338,7 +354,7 @@ namespace Saber
             {
                 case St.Attack:
                     var track = Poses.Of(f.Cut);
-                    if (f.Met != 2) { p = track.Whip(f.F); break; }
+                    if (f.Met != 2) { p = track.Whip(f.F - 0.2f * f.Slow); break; } // with the wrong hand, every fifth frame is skipped
                     // Stopped by the other blade: leans on it, and is thrown back.
                     if (metAt == 0) metAt = f.F;
                     float off = Mathf.Max(0f, f.F - metAt - 1f) / 2.6f;
@@ -414,6 +430,54 @@ namespace Saber
                 p.Trunk.x -= 0.006f * breath;
                 p.Blade += new Vector4(0.03f * Mathf.Sin(clock * 1.3f + Player * 2f), 0.02f * breath, 0f, 0.6f * breath);
             }
+            return p;
+        }
+
+        /// <summary>Something was cut off. shown: right now, so they reel from it.</summary>
+        public void Lose(int lost, bool shown)
+        {
+            if (lost == Lost) return;
+            if (!shown) shock = 0f;
+            else if ((lost & ~Lost & Part.Arms) != 0) shock = 1f;
+            Lost = lost;
+            maimed = true;
+            longAgo = !shown;
+        }
+
+        /// <summary>
+        /// The same with what they have left. A stump hangs by itself (see Place), one hand does the work of two, and without
+        /// a shin they are down on that knee.
+        /// </summary>
+        Pose Maim(Pose p, Fighter f, bool frozen)
+        {
+            float down = 0f, step = Fresh || longAgo ? 1f : frozen ? 0f : 0.1f;
+            longAgo = false;
+            if ((Lost & Part.Legs) != 0 && f.St != St.Finish && f.St != St.Caught && f.St != St.Unleash)
+                down = f.St == St.Down ? 1f - f.F / 14f : f.St == St.Tripped ? (f.F - f.Dur * 0.62f) / (f.Dur * 0.3f) : 1f;
+            now.Knee = Mathf.MoveTowards(now.Knee, Mathf.Clamp01(down), step);
+            now.Limp0 = Mathf.MoveTowards(now.Limp0, NoLeft ? 1f : 0f, step * 1.5f);
+            now.Limp1 = Mathf.MoveTowards(now.Limp1, NoRight ? 1f : 0f, step * 1.5f);
+            if (Lost == 0) return p;
+            if (NoLeft || NoRight)
+            {
+                // The Force comes out of the hand that is left, saber and all.
+                bool gesture = NoRight ? f.St == St.Reach || f.St == St.Push || f.St == St.Pull || f.St == St.Lift || f.St == St.Slam || f.St == St.Finish : f.St == St.Finish;
+                if (gesture)
+                {
+                    float off = p.Off, side = NoRight ? 1f : -1f;
+                    p.Hilt = new Vector4(Mathf.Lerp(p.Hilt.x, p.Hand.x * side, off), Mathf.Lerp(p.Hilt.y, p.Hand.y, off), Mathf.Lerp(p.Hilt.z, p.Hand.z, off), p.Hilt.w);
+                }
+                else if (NoRight) { p.Hilt.x -= 0.17f; p.Hilt.z += 0.03f; }
+                p.Hand.w = NoRight ? 0f : 1f;
+            }
+            if (now.Knee > 0f)
+            {
+                float on = Ease(now.Knee), low = (0.43f - Mathf.Min(p.Drop, 0.12f)) * on;
+                p.Trunk.x += low; p.Hilt.y -= low; p.Hand.y -= low;
+                p.Legs.x = Mathf.Lerp(p.Legs.x, Without(1) ? -0.62f : 0.62f, on);
+            }
+            p.Trunk.z += shock * (NoRight ? 9f : -9f); p.Blade.w += shock * 12f;
+            p.Trunk.x += shock * 0.05f; p.Hilt.y -= shock * 0.05f;
             return p;
         }
 
@@ -516,6 +580,7 @@ namespace Saber
 
             if (f.Aloft == 0)
             {
+                if (NoLeft && NoRight) { if (!frozen) Let(f); return; }
                 flew = false;
                 if (frozen) return;
                 now.Gone = Fresh ? 0f : Mathf.MoveTowards(now.Gone, 0f, 0.2f);
@@ -576,6 +641,26 @@ namespace Saber
             bool beyond = Vector3.Dot(past, home) > 0f && Vector3.Cross(past, home.normalized).magnitude < 1.1f && !o.Floored;
             float near = f.Aloft == 2 ? Ease(1f - (home.magnitude - 0.5f) / 1.4f) : 0f, high = Mathf.Lerp(now.Fly.y, (beyond ? 2.55f : 1.34f) + tossed, 0.2f);
             now.Fly = Vector3.Lerp(blade + slip + Vector3.up * high, hand, near);
+        }
+
+        /// <summary>Nobody holds it any more: the hilt drops, tips over and lies there.</summary>
+        void Let(Fighter f)
+        {
+            if (Fresh || !flew)
+            {
+                var b = Solve(now);
+                along = Ground(f.Face);
+                now.Whirl = before.Whirl = InHand(b);
+                now.Fly = before.Fly = b.World(b.Grip + b.Way * Centre);
+                now.Gone = before.Gone = 1f;
+                flew = true; tossed = 0f; spin = 0f;
+            }
+            const float floor = 0.03f;
+            float flat = Mathf.DeltaAngle(now.Whirl, 90f), fallen = 1f - Mathf.Clamp01((now.Fly.y - floor) / 0.9f);
+            tossed += 9.8f / 3600f;
+            now.Fly.y = Mathf.Max(floor, now.Fly.y - tossed);
+            if (Fresh) now.Fly.y = floor;
+            now.Whirl += flat * (Fresh ? 1f : 0.03f + 0.25f * fallen);
         }
 
         /// <summary>The last of the way into the hand.</summary>
@@ -689,7 +774,7 @@ namespace Saber
             var back = Quaternion.Inverse(b.Turn);
 
             var hips = new Vector3(0f, Figure.HipHeight - 0.012f - p.Drop, p.Fore);
-            float loose = Loose(p), lowered = 0f;
+            float loose = Loose(p), lowered = 0f, knee = Ease(s.Knee);
             for (int k = 0; k < 2; k++)
             {
                 float side = k == 0 ? -1f : 1f, toes = (k == 0 ? s.Toes0 : s.Toes1) * Mathf.Deg2Rad, heel = (k == 0 ? s.Heel0 : s.Heel1) * Mathf.Deg2Rad;
@@ -707,9 +792,10 @@ namespace Saber
                     var joint = hips + new Vector3(side * Figure.HipHalf, 0f, 0f);
                     float far = new Vector2(ankle.x - joint.x, ankle.z - joint.z).magnitude;
                     float high = ankle.y + Mathf.Sqrt(Mathf.Max(0.09f, Leg * Leg - far * far));
-                    lowered = Mathf.Max(lowered, (hips.y - high) * (1f - loose));
+                    if (!Without(k) || knee < 0.5f) lowered = Mathf.Max(lowered, (hips.y - high) * (1f - loose));
                 }
                 ankle = Vector3.Lerp(ankle, hanging, loose);
+                if (Without(k)) ankle = Vector3.Lerp(ankle, new Vector3(side * 0.15f, 0.13f, hips.z - 0.41f), knee * (1f - loose)); // the stump is on the floor, whatever is no longer there behind it
                 if (k == 0) b.Ankle0 = ankle; else b.Ankle1 = ankle;
             }
             b.Short = lowered;
@@ -726,8 +812,8 @@ namespace Saber
             b.Grip = p.Grip + Vector3.down * s.Sink;
             for (int k = 0; k < 4; k++)
             {
-                Pull(ref b.Grip, b.Shoulder1, b.Way * HandRight, 1f);
-                Pull(ref b.Grip, b.Shoulder0, b.Way * HandLeft, 1f - p.Off);
+                Pull(ref b.Grip, b.Shoulder1, b.Way * HandRight, NoRight ? 0f : 1f);
+                Pull(ref b.Grip, b.Shoulder0, b.Way * HandLeft, NoLeft ? 0f : 1f - p.Off);
             }
             return b;
         }
@@ -777,6 +863,7 @@ namespace Saber
             s.Heel0 = Mathf.Lerp(before.Heel0, now.Heel0, t); s.Heel1 = Mathf.Lerp(before.Heel1, now.Heel1, t);
             s.Power = Mathf.Lerp(before.Power, now.Power, t);
             s.Sink = Mathf.Lerp(before.Sink, now.Sink, t);
+            s.Knee = Mathf.Lerp(before.Knee, now.Knee, t); s.Limp0 = Mathf.Lerp(before.Limp0, now.Limp0, t); s.Limp1 = Mathf.Lerp(before.Limp1, now.Limp1, t);
             s.Fly = Vector3.Lerp(before.Fly, now.Fly, t); s.Whirl = Mathf.Lerp(before.Whirl, now.Whirl, t); s.Gone = Mathf.Lerp(before.Gone, now.Gone, t);
 
             var b = Solve(s);
@@ -798,8 +885,10 @@ namespace Saber
             }
             openBone.Put(hands[0]);
             bool open = s.Pose.Off > 0.5f;
-            rig.Show("Grip_L", !open);
-            rig.Show("Open_L", open);
+            rig.Show("Grip_L", !open && !NoLeft);
+            rig.Show("Open_L", open && !NoLeft);
+            rig.Show("Grip_R", !NoRight);
+            rig.Show("Face", (Lost & Part.Head) == 0);
             skirt.Draw(hips, turn, t);
             front.Draw(hips, turn, t);
             back?.Draw(hips, turn, t);
@@ -816,8 +905,12 @@ namespace Saber
             if (!on && !flaring) return;
             flaring = on;
             paint.SetVector("_Burn", new Vector4(c.r, c.g, c.b, on ? strength : 0f));
-            foreach (var r in skins) r.SetPropertyBlock(paint);
+            Coat();
         }
+
+        /// <summary>Numbers for the shader that go for the whole figure. Coat puts them on.</summary>
+        public MaterialPropertyBlock Paint => paint;
+        public void Coat() { foreach (var r in rig.Drawn) r.SetPropertyBlock(paint); }
 
         Vector3 Chest() => torso.position + body.rotation * leaning * new Vector3(0f, 0.31f, 0f);
 
@@ -837,7 +930,12 @@ namespace Saber
                 limbs[3 + s] = new Limb(elbow, wrist, 0.058f, 0.06f);
                 limbs[8 + s] = new Limb(thighs[s].position, knee, 0.09f, 0.068f);
                 limbs[10 + s] = new Limb(knee, feet[s].position, 0.068f, 0.056f);
+                if (Without(s)) limbs[10 + s].B = Vector3.Lerp(knee, feet[s].position, 0.24f); // what is gone throws no shadow and holds up no cloth
+                if ((Lost & (Part.LeftArm << s)) == 0) continue;
+                limbs[1 + s].B = Vector3.Lerp(uppers[s].position, elbow, 0.76f);
+                limbs[3 + s] = limbs[1 + s];
             }
+            if ((Lost & Part.Head) != 0) limbs[0] = new Limb(neck - up * 0.06f, neck, 0.06f, 0.06f);
         }
 
         /// <summary>Moves the joints to where they belong.</summary>
@@ -865,7 +963,7 @@ namespace Saber
             // Which way the wrists come off the hilt: towards the elbows.
             var perp = Wrist(b.Shoulder1, new Vector3(0.24f, -0.3f, -0.05f), b, out var right);
             var held = Hold(right, b.Way, perp);
-            Arm(1, b.Shoulder1, b.Grip + b.Way * HandRight, held, b.Trunk * new Vector3(0.75f, -0.8f, -0.3f));
+            Arm(1, b, b.Grip + b.Way * HandRight, held, s.Limp1);
 
             Wrist(b.Shoulder0, new Vector3(-0.24f, -0.3f, -0.05f), b, out var left);
             var spot = b.Grip + b.Way * HandLeft;
@@ -880,8 +978,8 @@ namespace Saber
                 var loose = Quaternion.LookRotation(Vector3.ProjectOnPlane(new Vector3(0.5f, 0.8f, 0.4f), arm).normalized, -arm);
                 hold = Quaternion.Slerp(hold, Quaternion.Slerp(loose, flat, Ease((arm.z - 0.55f) / 0.3f)), off);
             }
-            Arm(0, b.Shoulder0, spot, hold, b.Trunk * new Vector3(-0.75f, -0.8f, -0.3f));
-            PalmAt = b.World(spot);
+            Arm(0, b, spot, hold, s.Limp0);
+            PalmAt = b.World(NoLeft ? b.Grip + b.Way * HandRight : spot);
 
             hilt.localPosition = b.Grip;
             hilt.localRotation = Quaternion.LookRotation(perp, b.Way);
@@ -889,6 +987,10 @@ namespace Saber
             Hilt(s, b, out var at, out var way);
             hilt.SetPositionAndRotation(at, Quaternion.LookRotation(Vector3.Cross(way, Vector3.Cross(Vector3.up, along)), way));
         }
+
+        /// <summary>Where the hand would be on an arm that is only half there: down along the body, or thrown up and shaking when it has just gone.</summary>
+        Vector3 Stump(float side, Vector3 shoulder, Quaternion trunk) =>
+            shoulder + trunk * Vector3.Lerp(new Vector3(side * 0.2f, -0.5f, 0.06f + 0.03f * Mathf.Sin(clock * 3.1f)), new Vector3(side * 0.42f, -0.1f + 0.07f * Mathf.Sin(clock * 34f), 0.36f), shock);
 
         /// <summary>Square to the hilt, on the side the arm comes from.</summary>
         static Vector3 Wrist(Vector3 shoulder, Vector3 elbow, in Body b, out Vector3 toElbow)
@@ -907,12 +1009,22 @@ namespace Saber
             return Quaternion.LookRotation(way * across - perp * along, perp * across + way * along);
         }
 
-        void Arm(int s, Vector3 shoulder, Vector3 palm, Quaternion hold, Vector3 elbow)
+        /// <summary>limp: how much it hangs by itself instead (0..1), because there is no hand any more.</summary>
+        void Arm(int s, in Body b, Vector3 palm, Quaternion hold, float limp)
         {
             float side = s == 0 ? -1f : 1f;
+            var shoulder = s == 0 ? b.Shoulder0 : b.Shoulder1;
+            var elbow = new Vector3(side * 0.75f, -0.8f, -0.3f);
+            if (limp > 0f)
+            {
+                limp = Ease(limp);
+                palm = Vector3.Lerp(palm, Stump(side, shoulder, b.Trunk), limp);
+                hold = Quaternion.Slerp(hold, b.Trunk, limp);
+                elbow = Vector3.Lerp(elbow, new Vector3(side * 0.75f, -0.2f, -0.9f), limp);
+            }
             hands[s].localRotation = hold;
             hands[s].localPosition = palm - hold * new Vector3(FigureArt.Palm.x * side, FigureArt.Palm.y, FigureArt.Palm.z);
-            Figure.Bend(uppers[s], forearms[s], shoulder, hands[s].localPosition, elbow, Figure.UpperArmLength, Figure.ForearmLength, -1f);
+            Figure.Bend(uppers[s], forearms[s], shoulder, hands[s].localPosition, b.Trunk * elbow, Figure.UpperArmLength, Figure.ForearmLength, -1f);
             var down = hands[s].localPosition - forearms[s].localPosition;
             forearms[s].localRotation = Figure.Hang(down, forearms[s].localRotation * Vector3.forward * 0.6f + hold * Vector3.forward);
         }

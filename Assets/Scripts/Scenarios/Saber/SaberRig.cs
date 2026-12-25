@@ -15,6 +15,10 @@ namespace Saber
 
         readonly Transform parent;
         readonly Dictionary<string, Transform> all = new Dictionary<string, Transform>();
+        readonly Dictionary<Transform, Matrix4x4> stood = new Dictionary<Transform, Matrix4x4>();
+
+        /// <summary>Everything of the model that is drawn.</summary>
+        public readonly Renderer[] Drawn;
 
         /// <summary>model: a file in Resources/Saber.</summary>
         public Rig(Transform parent, string model) : this(parent, Load(parent, model)) { }
@@ -23,7 +27,12 @@ namespace Saber
         public Rig(Transform parent, GameObject model)
         {
             this.parent = parent;
-            foreach (var t in model.GetComponentsInChildren<Transform>(true)) all[t.name] = t;
+            Drawn = model.GetComponentsInChildren<Renderer>(true);
+            foreach (var t in model.GetComponentsInChildren<Transform>(true))
+            {
+                all[t.name] = t;
+                stood[t] = parent.worldToLocalMatrix * t.localToWorldMatrix;
+            }
         }
 
         public static GameObject Load(Transform parent, string model) => Load(parent, "Saber/" + model, "SaberLit");
@@ -44,7 +53,7 @@ namespace Saber
             return go;
         }
 
-        static Material Named(string name, string shader)
+        public static Material Named(string name, string shader)
         {
             if (materials.TryGetValue(shader + name, out var m) && m != null) return m;
             if (!Enum.TryParse(name, out Skin skin)) skin = Skin.Plain;
@@ -57,6 +66,10 @@ namespace Saber
 
         /// <summary>Where a bone is while the model stands still, seen from the model's feet.</summary>
         public Vector3 Rest(string bone) => parent.InverseTransformPoint(all[bone].position);
+
+        public Transform Find(string bone) => all[bone];
+        /// <summary>From a bone or part to the model, the way it all was while the model stood still.</summary>
+        public Matrix4x4 Stood(Transform bone) => stood[bone];
 
         /// <summary>
         /// Ties a bone or part to a joint. rest: which way the joint is turned while the model stands still.

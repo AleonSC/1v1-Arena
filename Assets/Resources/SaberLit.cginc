@@ -85,12 +85,9 @@ float3 SaberBlade(int i, ArtMatter m, float3 p, float3 v, float3 f0, float3 body
     return light * shade * (body * (facing + behind) * reach * m.ao + f0 * gloss);
 }
 
-/// The light one point sends to the eye.
-float3 SaberSurface(float3 p, float3 eye, float3 normal, float4 along, float2 uv, float4 paint, float front)
+/// What it is made of, before any light falls on it. n: the way it faces, before the bumps.
+ArtMatter SaberMatter(float3 n, float4 along, float2 uv, float4 paint)
 {
-    if (_Look.x > 0.5) return ArtLinear(paint.rgb) * 2.6;
-
-    float3 v = normalize(eye - p), n = normalize(normal * front);
     float3 t = normalize(along.xyz - n * dot(along.xyz, n) + float3(0.00001, 0.0, 0.0)), b = cross(n, t) * along.w;
     float2 at = uv * _Skin.x;
     float4 a = tex2D(_MapA, at), k = tex2D(_MapB, at);
@@ -110,7 +107,12 @@ float3 SaberSurface(float3 p, float3 eye, float3 normal, float4 along, float2 uv
         m.albedo *= 1.0 + worn * _Look.z * 1.6;
         m.rough = saturate(m.rough + worn * _Look.z * 0.5);
     }
+    return m;
+}
 
+/// The light one point sends to the eye. n: the way it faces, before the bumps.
+float3 SaberShine(ArtMatter m, float3 p, float3 v, float3 n, float front)
+{
     float nv = max(dot(m.normal, v), 0.02);
     float3 f0 = lerp(float3(0.04, 0.04, 0.04), m.albedo, m.metal), body = m.albedo * (1.0 - m.metal * 0.6); // metal has next to nothing to mirror here, so it stays a bit of a solid
     f0 += (max(float3(1.0 - m.rough, 1.0 - m.rough, 1.0 - m.rough), f0) - f0) * pow(1.0 - nv, 5.0) * 0.6;
@@ -126,8 +128,16 @@ float3 SaberSurface(float3 p, float3 eye, float3 normal, float4 along, float2 uv
     to *= rsqrt(max(d2, 0.0001));
     light += _SaberFlashLight.rgb / (d2 + 0.2) * (body * saturate(dot(m.normal, to) * 0.8 + 0.2) * m.ao + f0 * saturate(dot(m.normal, to)) * ArtGloss(m.normal, v, to, max(m.rough, 0.3)));
     light += ArtLinear(_Burn.rgb) * _Burn.w * (0.3 + 1.7 * (1.0 - nv) * (1.0 - nv)) * m.ao;
+    light += m.glow;
     // The inside of a robe seen edge-on, or its outline would sparkle.
     return front > 0.0 ? light : light * smoothstep(0.05, 0.4, dot(n, v));
+}
+
+float3 SaberSurface(float3 p, float3 eye, float3 normal, float4 along, float2 uv, float4 paint, float front)
+{
+    if (_Look.x > 0.5) return ArtLinear(paint.rgb) * 2.6;
+    float3 n = normalize(normal * front);
+    return SaberShine(SaberMatter(n, along, uv, paint), p, normalize(eye - p), n, front);
 }
 
 #endif

@@ -184,7 +184,11 @@ public partial class GameManager : MonoBehaviour
         // Host: the match also waits while Player 2 is disconnected.
         bool waitingForPeer = IsHost && phase != Phase.Lobby && !NetSession.Instance.PeerConnected;
         UpdatePause(waitingForPeer);
-        if (waitingForPeer) ready[1] = false; // they get to read the briefing when they're back
+        if (waitingForPeer) // they get to read the briefing when they're back
+        {
+            ready[1] = false;
+            if (phase == Phase.Briefing) dares[1] = false;
+        }
 
         if (Bot.Active && !Paused)
         {
@@ -351,7 +355,7 @@ public partial class GameManager : MonoBehaviour
         w.Write(phaseTimer);
         w.Write(pausedBy);
         w.Write(resumeIn);
-        w.Write((byte)((ready[0] ? 1 : 0) | (ready[1] ? 2 : 0)));
+        w.Write((byte)((ready[0] ? 1 : 0) | (ready[1] ? 2 : 0) | (dares[0] ? 4 : 0) | (dares[1] ? 8 : 0)));
         w.Write((byte)Scores[0]);
         w.Write((byte)Scores[1]);
         w.Write(round);
@@ -376,7 +380,7 @@ public partial class GameManager : MonoBehaviour
         pausedBy = r.ReadByte();
         resumeIn = r.ReadSingle();
         int whoIsReady = r.ReadByte();
-        for (int p = 0; p < 2; p++) ready[p] = (whoIsReady & (1 << p)) != 0;
+        for (int p = 0; p < 2; p++) { ready[p] = (whoIsReady & (1 << p)) != 0; dares[p] = (whoIsReady & (4 << p)) != 0; }
         Scores[0] = r.ReadByte();
         Scores[1] = r.ReadByte();
         round = r.ReadInt32();
@@ -406,7 +410,9 @@ public partial class GameManager : MonoBehaviour
                 if (hudScenario.BuiltByJoiner) hudScenario.BuildWorld();
             }
         }
-        if (hudScenario != null) hudScenario.Mirrored(hudData);
+        if (hudScenario == null) return;
+        hudScenario.Hard = HardChosen;
+        hudScenario.Mirrored(hudData);
     }
 
     // ------------------------------------------------------------------ HUD
@@ -508,6 +514,7 @@ public partial class GameManager : MonoBehaviour
             var tr = new Rect(w / 2 - 70, r.yMax + 8, 140, 50);
             UI.Panel(tr, low ? Color.Lerp(UI.Dark, new Color(0.7f, 0.1f, 0.1f, 0.95f), UI.Pulse(10)) : UI.Dark);
             UI.Text(tr, $"{secs / 60}:{secs % 60:00}", 30, low ? Color.white : UI.Accent);
+            if (hudScenario != null && hudScenario.Hard) UI.Skull(new Rect(tr.xMax + 8, tr.y + 3, 44, 44), HardColor, HardColor);
         }
     }
 

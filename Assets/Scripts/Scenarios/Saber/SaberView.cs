@@ -29,6 +29,9 @@ namespace Saber
         readonly Transform root;
         readonly Camera cam;
         readonly Glow glow;
+        /// <summary>Hard mode only: limbs and blood. And how long someone has been short of something it hasn't shown.</summary>
+        Gore gore;
+        readonly int[] unseen = new int[2];
         readonly AudioSource[] hums = new AudioSource[2];
         readonly Spark[] sparks = new Spark[360];
         readonly Wave[] waves = new Wave[24];
@@ -59,6 +62,8 @@ namespace Saber
         public Ev Call { get; private set; }
         public int Caller { get; private set; }
         public float Called { get; private set; } = 99f;
+        /// <summary>What came off last (see Part).</summary>
+        public int Took { get; private set; }
 
         /// <summary>Per duelist: seconds since they last lost health, how much that was (0..1), and what the whole string of blows has cost them.</summary>
         public readonly float[] Ached = { 99f, 99f }, Sore = new float[2], Lost = new float[2];
@@ -88,7 +93,11 @@ namespace Saber
             }
         }
 
-        public void Destroy() => glow.Destroy();
+        public void Destroy()
+        {
+            gore?.Destroy();
+            glow.Destroy();
+        }
 
         /// <summary>Forget where everyone was: another round, or a jump in time.</summary>
         public void Reset(Sim sim)
@@ -100,20 +109,34 @@ namespace Saber
             for (int i = 0; i < 2; i++) { scars[i].Age = 99f; fence[i] = palm[i] = charge[i] = braced[i] = surge[i] = 0f; }
             for (int i = 0; i < cracks.Length; i++) cracks[i].Age = 99f;
             flashLight = 0f; placed = false; Called = 99f; kick = Vector3.zero;
+            if (gore == null) return;
+            gore.Reset(sim);
+            if (sim.Maims) return;
+            gore.Destroy(); // an ordinary round after a hard one
+            gore = null;
         }
 
         // ---------------------------------------------------------------- 60 times a second
 
         public void Tick(Sim sim)
         {
+            if (sim.Maims && gore == null)
+            {
+                gore = new Gore(root, D);
+                gore.Reset(sim);
+            }
             for (int i = 0; i < 2; i++) D[i].Tick(sim, D[1 - i]);
             Duelist.Meet(sim, D);
+            gore?.Tick(sim.Stop > 0);
             for (int i = 0; i < 2; i++)
             {
                 var f = sim.P[i];
                 float edge = Mathf.Clamp01((f.Pos.magnitude - Sim.Ring + 0.8f) / 0.8f) * 0.16f;
                 fence[i] = Mathf.Max(edge, Mathf.Lerp(fence[i], edge, 0.06f));
                 scars[i].Age += 1f / 60f;
+                if (f.Bleed > 0 && sim.Stop == 0) health[i] = Mathf.Max(f.Hp, health[i] - Sim.BleedRate / 60f); // not a blow
+                unseen[i] = f.Lost == D[i].Lost ? 0 : unseen[i] + 1;
+                if (unseen[i] > 20 && gore != null) gore.Settle(i, f.Lost); // joined in the middle, or took back a guess
                 if (scars[i].On != null && scars[i].Age < 1f && sim.Stop == 0 && sim.Tick % 3 == 0) Spray(scars[i].Middle, Vector3.up * 0.7f, 1, 0.6f, 0.6f, Hot); // embers fall out of the cut
                 if (f.Sweeping && f.Cutting && sim.Stop == 0) // the tip scrapes over the stone
                 {
@@ -178,7 +201,10 @@ namespace Saber
                 case Ev.Thud: Play(Sound.Stomp, 0.5f, 0.85f); Fx.Shake(cam, 0.25f); break;
                 case Ev.Hit: case Ev.HeavyHit: case Ev.Trip:
                     bool heavy = e.Kind != Ev.Hit;
-                    var at = Wound(e.Who, f.Cut);
+                    int off = gore != null ? f.Lost & ~who.Lost : 0; // see Ev.Sever, which comes right after
+                    if (gore != null) who.Draw(1f);
+                    var at = off != 0 && gore.Where(e.Who, off) is Vector3 end ? end : Wound(e.Who, f.Cut);
+                    if (gore != null && off == 0) gore.Gash(e.Who, Resting(e.Who, scars[e.Who].A), Resting(e.Who, scars[e.Who].B), at, scars[e.Who].On.TransformVector(scars[e.Who].B - scars[e.Who].A), away, Swing(1 - e.Who), heavy ? 1.3f : 0.9f);
                     var c = Blades[1 - e.Who];
                     Play(Sound.SaberBurn, heavy ? 1f : 0.85f, heavy ? 0.85f : 1.1f);
                     Spray(at, away * 2.2f + Vector3.up * 0.8f, heavy ? 48 : 26, heavy ? 5.6f : 4.2f, 0.6f, c);
@@ -190,6 +216,18 @@ namespace Saber
                     Fx.Shake(cam, heavy ? 0.6f : 0.38f);
                     zoom = Mathf.Max(zoom, heavy ? 0.8f : 0.35f);
                     Pain(sim, e.Who, away, c, sound);
+                    break;
+                case Ev.Sever:
+                    if (gore == null) break;
+                    int part = f.Lost & ~who.Lost;
+                    if (part == 0) break;
+                    who.Draw(1f);
+                    gore.Sever(e.Who, part, away, Swing(1 - e.Who));
+                    Took = part;
+                    Play(Sound.Sever, 1f, e.Who == 0 ? 0.94f : 1.04f);
+                    Fx.Shake(cam, 0.8f);
+                    zoom = 1.6f;
+                    Say();
                     break;
                 case Ev.Block: case Ev.HeavyBlock: case Ev.Parry: case Ev.Break: case Ev.Clash: case Ev.Lock:
                     bool parry = e.Kind == Ev.Parry, big = e.Kind != Ev.Block;
@@ -287,6 +325,12 @@ namespace Saber
         }
 
         static Vector3 Flat(Vector2 p) => new Vector3(p.x, 0f, p.y);
+
+        /// <summary>How the tip of a blade is going, in m/s.</summary>
+        Vector3 Swing(int i) => (D[i].Past[0].High - D[i].Past[3].High) * 20f;
+
+        /// <summary>From where a scar is on the joint it hangs from to where that is on the model at rest.</summary>
+        Vector3 Resting(int i, Vector3 p) => p + (scars[i].On == D[i].Torso ? Vector3.up * Figure.HipHeight : D[i].Model.Rest(scars[i].On == D[i].Shins[0] ? "Shin_L" : "Shin_R"));
 
         /// <summary>Where a cut goes across the body. Leaves a line that glows for a while.</summary>
         Vector3 Wound(int i, int cut)
@@ -424,6 +468,7 @@ namespace Saber
                 light = new Vector3(1f, 0.86f, 0.66f) * (shot == 0 ? 0.3f : shot == 4 ? 1.1f : shot == 5 ? 1.7f : 0.6f);
             }
             BladeLight.Send(lit, light, cam.transform.forward);
+            gore?.Draw(part, cam.transform.position);
 
             foreach (var s in sparks)
             {
