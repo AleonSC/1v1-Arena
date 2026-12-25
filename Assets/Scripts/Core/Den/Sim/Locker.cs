@@ -20,6 +20,9 @@ namespace Den.Sim
         public Need Need;
         /// <summary>It lights up.</summary>
         public bool Bright;
+        /// <summary>A controller's cord: how many loops of it are left over to lie about on the floor, and its colour.</summary>
+        public int Loops;
+        public uint Cord = 0x1A1A1C;
     }
 
     /// <summary>What somebody has on: an item for every kind of Wear.</summary>
@@ -165,6 +168,8 @@ namespace Den.Sim
         static Item I(string name, string model, uint paint = 0xFFFFFF, uint trim = 0xFFFFFF, string cloth = null, int print = 0, Need need = Need.Free, int count = 1, string game = null, bool bright = false) =>
             new Item { Name = name, Model = model, Paint = paint, Trim = trim, Cloth = cloth, Print = print, Need = need, Count = count, Game = game, Bright = bright };
 
+        static Item Long(Item i, int loops, uint cord) { i.Loops = loops; i.Cord = cord; return i; }
+
         static readonly Item[][] items =
         {
             new[] // Hat
@@ -216,6 +221,8 @@ namespace Den.Sim
             {
                 I("Grey", "Pad", 0xB9B6AE, 0x5C3FA0), I("Black", "Pad", 0x242428, 0xC0392F), I("Red", "Pad", 0xC23A30, 0xF2EEE4), I("Clear Purple", "Pad", 0x7A4FD0, 0xB9A8F0, need: Need.Rounds, count: 5), I("Slime", "Pad", 0x7CD13A, 0x26262A, need: Need.Rounds, count: 10),
                 I("Gold", "Pad", 0xE2B03A, 0xC0392F, "Shiny", need: Need.Matches, count: 10), I("Glowstick", "Pad", 0x34F0C0, 0xFF4FC0, need: Need.Online, count: 3, bright: true),
+                Long(I("Extension Cord", "Pad", 0x2B2C33, 0xE8792A, need: Need.Played, count: 2), 4, 0xE8691A), Long(I("The Fifty-Footer", "Pad", 0xD9CFB4, 0x8A5A34, need: Need.Rounds, count: 18), 9, 0xD9CFB4),
+                Long(I("From Next Door", "Pad", 0x2F6B4F, 0xF0B429, need: Need.Matches, count: 7), 16, 0x3FBF5A),
             },
             new[] // Skin
             {

@@ -126,16 +126,9 @@ def Hanging():
     for l in f.loops: l[lay].uv = (u0 + (u1 - u0) * (0.5 + l.vert.co.x / 0.24), v0 + (v1 - v0) * (0.5 + l.vert.co.y / 0.24))
     m.add(bm, 'Decal', (1, 1, 1), move(p.x, p.y + 0.016, p.z) @ turn(z=180) @ turn(x=90), smooth=1, uv='own')
     m.box((1.68, -DEEP + 0.004, 1.18), (0.075, 0.008, 0.118), 'Gloss', '#efe7d2', bevel=0.003); m.box((1.68, -DEEP + 0.011, 1.186), (0.012, 0.014, 0.026), 'Gloss', '#ffffff', bevel=0.002, rot=(-22, 0, 0))
-    # Fairy lights along the top of the far wall and round the corner.
-    tones = ['#ff4a3a', '#ffc23a', '#46d66a', '#4a9aff', '#ff6ad0']
-    way = [(-1.68, DEEP - 0.075), (3.02, DEEP - 0.075), (3.02, 1.42)]; pts = []
-    for (x0, z0), (x1, z1) in zip(way, way[1:]):
-        far_, n = math.hypot(x1 - x0, z1 - z0), round(math.hypot(x1 - x0, z1 - z0) / 0.56)
-        for i in range(n):
-            for s in range(8): t = (i + s / 8) / n; pts.append(spot(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, 2.50 - 0.085 * 4 * (s / 8) * (1 - s / 8)))
-    pts.append(spot(*way[-1], 2.5)); m.tube(pts, 0.0028, 'Plastic', '#24482e', seg=5)
-    for i, p in enumerate(pts[2::4]):
-        m.cyl(p + Vector((0, 0, -0.012)), 0.006, 0.016, 'Plastic', '#24482e', seg=8); m.lathe([(0.0055, 0), (0.0095, -0.012), (0.007, -0.028), (0, -0.036)][::-1], 'Glow', tones[i % 5], c=p + Vector((0, 0, -0.018)), seg=10, alpha=0.0)
+    pts, bulbs = fairies(); m.tube(pts, 0.0028, 'Plastic', '#24482e', seg=5)
+    for p, tone in bulbs:
+        m.cyl(p + Vector((0, 0, -0.012)), 0.006, 0.016, 'Plastic', '#24482e', seg=8); m.lathe([(0.0055, 0), (0.0095, -0.012), (0.007, -0.028), (0, -0.036)][::-1], 'Glow', tone, c=p + Vector((0, 0, -0.018)), seg=10, alpha=0.0)
     # The wire down to the socket behind the shelf.
     m.tube([spot(-1.68, DEEP - 0.075, 2.5), spot(-1.64, DEEP - 0.02, 2.2), spot(-1.63, DEEP - 0.02, 0.4)], 0.0028, 'Plastic', '#24482e', seg=5)
     return m
@@ -146,7 +139,7 @@ def Rug():
     n = 20; bm = bmesh.new(); lay = bm.loops.layers.uv.new('uv'); g = []
     for j in range(n + 1):
         for i in range(n + 1):
-            u, v = i / n, j / n; g.append((bm.verts.new(((u - 0.5) * W, (v - 0.5) * D, 0.012 + 0.0015 * math.sin(i * 1.7 + j) )), (1 - u, 1 - v)))
+            u, v = i / n, j / n; g.append((bm.verts.new(((u - 0.5) * W, (v - 0.5) * D, 0.0138 + 0.0015 * math.sin(i * 1.7 + j) )), (1 - u, 1 - v)))
     for j in range(n):
         for i in range(n):
             q = [g[j * (n + 1) + i], g[j * (n + 1) + i + 1], g[(j + 1) * (n + 1) + i + 1], g[(j + 1) * (n + 1) + i]]; f = bm.faces.new([v for v, _ in q])
@@ -186,6 +179,18 @@ def Furniture():
 
 
 # Lamps: (set, kind, where, power, size, colour)
+def fairies():
+    """The string of lights along the top of the far wall and round the corner: its wire, and [(where a bulb hangs from it, colour)]."""
+    tones = ['#ff4a3a', '#ffc23a', '#46d66a', '#4a9aff', '#ff6ad0']
+    way = [(-1.68, DEEP - 0.075), (3.02, DEEP - 0.075), (3.02, 1.42)]; pts = []
+    for (x0, z0), (x1, z1) in zip(way, way[1:]):
+        n = round(math.hypot(x1 - x0, z1 - z0) / 0.56)
+        for i in range(n):
+            for s in range(8): t = (i + s / 8) / n; pts.append(spot(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, 2.50 - 0.085 * 4 * (s / 8) * (1 - s / 8)))
+    pts.append(spot(*way[-1], 2.5))
+    return pts, [(p, tones[i % 5]) for i, p in enumerate(pts[2::4])]
+
+
 def lamps():
     T = PLAN['things']; out = []
     warm = (1.0, 0.66, 0.36)

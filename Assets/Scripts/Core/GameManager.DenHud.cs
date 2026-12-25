@@ -96,7 +96,7 @@ public partial class GameManager
             case Use.Wardrobe: return "Get changed";
             case Use.Phone: return "Phone a friend: play online";
             case Use.Boombox: return "Turn the tape over";
-            case Use.Lights: return "Lights";
+            case Use.Lights: return "Lights: hold to dim";
             case Use.Door: return p == 0 ? "Leave" : "Go home";
             default: return "";
         }
@@ -128,7 +128,7 @@ public partial class GameManager
             }
         }
 
-        if (pointed != Use.None && over == Over.None && Spot(Handle(pointed, pointedSeat), out var on))
+        if (pointed != Use.None && over == Over.None && !(pointed == Use.Lights && dimShown > 0f) && Spot(Handle(pointed, pointedSeat), out var on))
         {
             string what = Doable(pointed, pointedSeat, Me);
             float wide = UI.Measure(what, 22, true) + 30f;
@@ -136,6 +136,14 @@ public partial class GameManager
             UI.Circle(on, 7f, UI.Accent);
             UI.Panel(new Rect(on.x - wide / 2f, on.y + 18f, wide, 40f), UI.Dark);
             UI.Text(new Rect(on.x - wide / 2f, on.y + 18f, wide, 40f), what, 22, Color.white, TextAnchor.MiddleCenter, true, 0);
+        }
+
+        if (dimShown > 0f && Spot(Handle(Use.Lights, -1), out var lit))
+        {
+            var r = new Rect(lit.x + 34f, lit.y - 31f, 210f, 62f);
+            UI.Panel(r, UI.Alpha(UI.Dark, Mathf.Min(0.92f, dimShown * 4f)));
+            UI.Text(new Rect(r.x, r.y + 3f, r.width, 32f), dimmer.On ? $"Lights {Mathf.RoundToInt(dimmer.Level * 100f)}%" : "Lights off", 22, Color.white, TextAnchor.MiddleCenter, true, 0);
+            UI.Bar(new Rect(r.x + 14f, r.y + 38f, r.width - 28f, 12f), dimmer.Light, UI.Accent);
         }
 
         if (UI.Button(MenuButton, "MENU", UI.Accent, false, 22)) Show(Over.Menu);

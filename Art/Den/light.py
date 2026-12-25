@@ -102,10 +102,16 @@ def lamp(kind, at_, power, size, col, to=None, spread=None):
     else: l.shadow_soft_size = size
     o = bpy.data.objects.new('L', l); o.location = at_; bpy.context.scene.collection.objects.link(o)
     if to is not None: o.rotation_euler = (to - o.location).to_track_quat('-Z', 'Y').to_euler()
+    return o
 
 
 def shine(sets):
     """What gives light in these sets, and only that. In 'extra' the two are told apart by colour, on grey surfaces."""
+    for o in bpy.data.objects:
+        if o.name.endswith('_Glow'): o.visible_shadow = False  # the lamps are inside
+    if 'pano' not in sets:
+        shades = bpy.data.materials['Shade']; b = [n for n in shades.node_tree.nodes if n.type == 'BSDF_DIFFUSE'] or [shades.node_tree.nodes.new('ShaderNodeBsdfDiffuse')]
+        b[0].inputs['Color'].default_value = (0, 0, 0, 1); shades.node_tree.links.new(b[0].outputs[0], [n for n in shades.node_tree.nodes if n.type == 'OUTPUT_MATERIAL'][0].inputs[0])
     for m in bpy.data.materials:
         if not m.use_nodes: continue
         nt = m.node_tree; b = [n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED']
@@ -113,7 +119,7 @@ def shine(sets):
         b = b[0]; strength = b.inputs['Emission Strength']
         if m.name == 'Glow':
             col = [n for n in nt.nodes if n.type == 'VERTEX_COLOR'][0]; k = nt.nodes.new('ShaderNodeMath'); k.operation = 'MULTIPLY'; k.inputs[1].default_value = 9.0
-            nt.links.new(among(nt, col.outputs['Alpha'], -0.1 if 'night' in sets else 5, 0.1), k.inputs[0]); nt.links.new(k.outputs[0], strength)
+            nt.links.new(among(nt, col.outputs['Alpha'], -0.1 if 'pano' in sets else 5, 0.1), k.inputs[0]); nt.links.new(k.outputs[0], strength)
         elif sets == ('extra',):
             strength.default_value = 0
             if b.inputs['Base Color'].links:
@@ -121,7 +127,14 @@ def shine(sets):
     x, y, z = PLAN['screen'][:3]; T = PLAN['things']
     if 'lamps' in sets:
         for _, kind, p, e, s, c in room.lamps(): lamp(kind, p, e, s, c)
+        # What comes through the shades. As light that bounced around inside them first, it would be all specks.
+        reach = bpy.data.collections.new('AllButShades')
+        for o in bpy.data.objects:
+            if o.type == 'MESH' and not o.name.endswith('_Shade'): reach.objects.link(o)
+        for at_, power, size in ((spot(*T['FloorLamp'][:2], 1.44), 10, 0.13), (spot(*T['SideTable'][:2], 0.86), 5, 0.10)):
+            lamp('POINT', at_, power, size, (1.0, 0.60, 0.28)).light_linking.blocker_collection = reach
     if 'night' in sets:
+        for p, tone in room.fairies()[1]: lamp('POINT', p + Vector((0.03, 0.03, -0.036)), 0.035, 0.012, rgb(tone))  # they glow more than they light: near the wall, and any stronger, all you'd see is specks
         wz, ww, w0, w1 = room.WINDOW
         lamp('AREA', spot(WIDE + 0.5, wz, (w0 + w1) / 2 + 0.5), 26, 1.1, (0.30, 0.42, 1.0), spot(0.6, wz - 0.4, 0.2))  # the moon
         lamp('POINT', spot(T['Shelf'][0] - 0.45, T['Shelf'][1] - 0.13, 1.05), 2.2, 0.06, (0.85, 0.22, 1.0)); lamp('POINT', spot(T['Arcade'][0] - 0.42, T['Arcade'][1], 1.36), 5, 0.12, (0.25, 0.75, 1.0))
@@ -165,15 +178,24 @@ def around(samples):
     sc.render.filepath = os.path.join(WORK, 'around.exr'); bpy.ops.render.render(write_still=True)
 
 
+def quiet(img, cover):
+    """Heist's, but for dark specks as well, and a piece only a few texels large isn't taken for one."""
+    for reach in (1, 2, 1):
+        near = [np.where(np.roll(cover, (dy, dx), (0, 1)), np.roll(img, (dy, dx), (0, 1)), img) for dy in range(-reach, reach + 1) for dx in range(-reach, reach + 1) if max(abs(dx), abs(dy)) == reach]
+        near = np.sort(np.stack(near), 0); k = 2 if reach == 1 else 3
+        img = np.clip(img, near[k] / 1.12 - 0.002, near[-k - 1] * 1.12 + 0.002)  # dark specks show too, once the lamps are dimmed
+    return img
+
+
 def pack():
     from PIL import Image
     code = lambda a: np.sqrt(np.clip(a * GAIN / TOP, 0, 1))
     def save(name, a): Image.fromarray((np.clip(a[::-1], 0, 1) * 255 + 0.5).astype(np.uint8), 'RGB').save(os.path.join(OUT, name + '.png'), optimize=True)
     for which in ('lamps', 'night', 'extra'):
-        d = np.load(os.path.join(WORK, which + '.npz'))['light']; raw, cover = d[..., :3].astype(np.float32), d[..., 3] > 0.5
-        lit = np.stack([bake.denoise(bake.quiet(raw[..., i], cover), cover) for i in range(3)], -1)
+        d = np.load(os.path.join(WORK, which + '.npz'))['light']; raw, cover = d[..., :3].astype(np.float32) * GAIN, d[..., 3] > 0.5
+        lit = np.stack([bake.denoise(quiet(raw[..., i], cover), cover) for i in range(3)], -1)
         if which == 'extra': lit[..., 2] = 0
-        print(which, 'cover', cover.mean().round(2), 'mean light', raw[cover].mean(0), '99%', np.percentile(raw[cover], 99, 0)); save(which.title(), bake.spread(code(lit), cover))
+        print(which, 'cover', cover.mean().round(2), 'mean light', raw[cover].mean(0) / GAIN, '99%', np.percentile(raw[cover], 99, 0) / GAIN); save(which.title(), bake.spread(code(lit / GAIN), cover))
     im = bpy.data.images.load(os.path.join(WORK, 'around.exr')); im.colorspace_settings.name = 'Non-Color'; a = bake.pixels(im)[:, :, :3].copy()
     save('Around', code(np.roll(a, PANO[0] // 2, 1)))  # turned so that its middle looks along +z, and u runs clockwise from above
     print({n: os.path.getsize(os.path.join(OUT, n + '.png')) >> 10 for n in ('Lamps', 'Night', 'Extra', 'Around')}, 'KB')

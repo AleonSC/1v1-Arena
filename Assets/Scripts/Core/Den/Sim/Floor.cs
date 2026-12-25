@@ -45,6 +45,7 @@ namespace Den.Sim
         public const float Wide = 3.1f, Deep = 2.5f, Tall = 2.6f; // half, half, full
         public const float DoorX = -2.3f, DoorWide = 0.95f, DoorTall = 2.05f;
         public const float CouchHeight = 0.44f, BeanHeight = 0.36f;
+        public const float Mirrored = 226f; // which way you stand when you dress: towards the camera
         public const float Body = 0.2f; // how much room a guest takes up
 
         public static readonly Vector2 Porch = new Vector2(DoorX, 3.5f), Mat = new Vector2(DoorX, 1.62f);
@@ -81,6 +82,13 @@ namespace Den.Sim
             Sit(Rest.Floor, 0.10f, 0.42f, 21f, 0.0f, 0.02f, 0), Sit(Rest.Floor, 0.78f, 0.22f, 0f, 0.78f, -0.18f, 1), Sit(Rest.Floor, 1.46f, 0.46f, -24f, 1.5f, 0.04f, 2),
             Sit(Rest.Beanbag, 1.99f, 0.40f, -62f, 1.62f, 0.86f),
             Sit(Rest.Couch, -2.28f, -0.32f, 90f, -1.78f, -0.32f), Sit(Rest.Couch, -2.28f, -0.88f, 90f, -1.78f, -0.88f), Sit(Rest.Couch, -2.28f, -1.44f, 90f, -1.78f, -1.44f),
+        };
+
+        /// <summary>Next to every seat, where the rest of a very long controller cord ends up.</summary>
+        public static readonly Vector2[] Slack =
+        {
+            new Vector2(-0.52f, 0.28f), new Vector2(0.42f, -0.34f), new Vector2(1.16f, -0.16f), new Vector2(1.62f, -0.30f),
+            new Vector2(-1.42f, -0.22f), new Vector2(-1.42f, -0.84f), new Vector2(-1.42f, -1.46f),
         };
 
         public static readonly Spot[] Spots =

@@ -84,10 +84,10 @@ Shader "Arena/Den"
                 {
                     if (_Look.w < 1.5) // it shines by itself
                     {
-                        half feed = _Still < 0.5 ? 1 : a > 0.4 ? _DenPower.w : a > 0.15 ? _DenPower.x : 1;
+                        half feed = _Still < 0.5 ? 1 : a > 0.4 ? _DenPower.w : a > 0.15 ? _DenMood.z * 1.6 : 1;
                         return Out(i.color.rgb * (_Still < 0.5 ? tint : 1) * (feed * _Glow.a) + i.color.rgb * 0.05 + Lin(_Glow.rgb), 1);
                     }
-                    if (_Look.w < 2.5) return Out(Lin(tex.rgb) * 4.6 * i.color.rgb * (half3(1.5, 0.92, 0.46) * _DenPower.x + Baked(i.uv.zw, i.world, i.normal) * 0.1 + 0.03), 1); // the bulb shows through
+                    if (_Look.w < 2.5) return Out(lerp(1, Lin(tex.rgb) * 4.6, 0.3) * i.color.rgb * (half3(1.4, 0.88, 0.80) * _DenMood.z + Baked(i.uv.zw, i.world, i.normal) * 0.1 + 0.03), 1); // the bulb shows through
                     if (_Look.w > 3.5) return Out(Lin(tex.rgb) * _Glow.a, 1);
                     clip(tex.a - 0.5);
                 }
@@ -104,6 +104,7 @@ Shader "Arena/Den"
                 half3 spec = lerp(half3(0.04, 0.04, 0.04), paint, metal), diff = paint * (0.96 - 0.96 * metal);
                 half3 plain = normalize(i.normal), n = Bumped(i.world, plain, i.uv.xy), view = normalize(_WorldSpaceCameraPos - i.world);
                 half3 light = _Still > 0.5 ? Baked(i.uv.zw, i.world, plain) : AirLight(i.world, n);
+                if (_Still < 0.5) light += half3(0.085, 0.07, 0.06) * _DenMood.x; // nobody gets lost in the dark
                 // The baked light has no direction: pretend it comes from the middle of the ceiling, just for the bumps.
                 if (_Still > 0.5) light *= clamp(1 + dot(n - plain, normalize(float3(0, 2.4, 0) - i.world)) * 1.4, 0.2, 2);
                 // Something thin and round shows a sliver of everything: blurring what it mirrors keeps it from glittering.
@@ -115,7 +116,7 @@ Shader "Arena/Den"
                 half3 c = diff * light + mirror * shine;
                 // The lamps and the TV, small and bright in whatever is smooth.
                 float3 bulb[3] = { FLOOR_LAMP_AT, TABLE_LAMP_AT, SCREEN_AT };
-                half3 burn[3] = { half3(1, 0.7, 0.4) * _DenPower.x, half3(1, 0.7, 0.4) * _DenPower.x * 0.6, _DenTv.rgb * _DenPower.z * 0.5 };
+                half3 burn[3] = { half3(1, 0.7, 0.4) * _DenMood.z * 1.6, half3(1, 0.7, 0.4) * _DenMood.z, _DenTv.rgb * _DenPower.z * 0.5 };
                 for (int k = 0; k < 3; k++)
                 {
                     float3 to = bulb[k] - i.world;

@@ -127,7 +127,7 @@ def Tv():
     shell, dark = '#232326', '#161618'
     def loop(w, h, r, y, dz=0.0): return [(x, y, z + dz) for x, z in rounded(w, h, r)]
     # The front, from the glass outwards, over the edge and back along the case, narrowing round the tube.
-    loft(m, [loop(SW - 0.012, SH - 0.012, 0.045, 0.004), loop(SW, SH, 0.05, -0.008), loop(SW + 0.03, SH + 0.03, 0.055, -0.03), loop(SW + 0.045, SH + 0.045, 0.06, -0.032)], 'Plastic', dark, smooth=50)
+    loft(m, [loop(SW - 0.012, SH - 0.012, 0.045, 0.004), loop(SW, SH, 0.05, -0.008), loop(SW + 0.03, SH + 0.03, 0.055, -0.03), loop(SW + 0.045, SH + 0.045, 0.06, -0.032)][::-1], 'Plastic', dark, smooth=50)
     loft(m, [loop(SW + 0.045, SH + 0.045, 0.06, -0.032), loop(W - 0.03, H - 0.03, 0.03, -0.032, mid), loop(W - 0.008, H - 0.008, 0.032, -0.024, mid), loop(W, H, 0.034, -0.008, mid), loop(W, H, 0.034, 0.10, mid), loop(W - 0.02, H - 0.02, 0.034, 0.115, mid),
              loop(W - 0.10, H - 0.07, 0.05, 0.27, mid - 0.012), loop(W - 0.30, H - 0.20, 0.06, 0.40, mid - 0.03), loop(W - 0.36, H - 0.26, 0.06, 0.47, mid - 0.03)], 'Plastic', shell, caps=(False, True), smooth=35)
     z = -SH / 2 - 0.082

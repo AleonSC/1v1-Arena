@@ -447,6 +447,9 @@ public static class Controls
         return true;
     }
 
+    /// <summary>This machine's mouse button is down.</summary>
+    public static bool LocalPointerHeld() => MouseHeld();
+
     // ================================================================ hand API
 
     /// <summary>who: 0 / 1 = that local player's devices, -1 = everything on this machine. Nothing while the game is paused.</summary>

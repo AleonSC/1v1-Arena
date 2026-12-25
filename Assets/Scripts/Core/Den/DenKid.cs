@@ -175,6 +175,9 @@ namespace Den
 
         /// <summary>The middle of the head, in the room.</summary>
         public Vector3 Face => limbs[(int)Limb.Head].TransformPoint(new Vector3(0f, 0.19f, 0f));
+        /// <summary>The controller they own.</summary>
+        public Item Held => Locker.Of(worn, Wear.Pad);
+
         /// <summary>Where the controller's cable comes out, and which way.</summary>
         public Vector3 CableEnd => limbs[(int)Limb.Pad].TransformPoint(new Vector3(0f, 0f, 0.043f));
         public Vector3 CableWay => limbs[(int)Limb.Pad].TransformDirection(Vector3.forward);
@@ -196,12 +199,15 @@ namespace Den
     /// <summary>A controller's cable, from the hands over the carpet to the console, with a plug at its end.</summary>
     public sealed class DenCable
     {
-        const int Rings = 44, Sides = 6;
+        const int Plain = 44, Sides = 6, PerLoop = 6;
         const float Thick = 0.0042f;
         readonly GameObject root;
         readonly Mesh mesh;
-        readonly Vector3[] points = new Vector3[(Rings + 1) * Sides], normals = new Vector3[(Rings + 1) * Sides], line = new Vector3[Rings + 1];
         readonly DenModel plug;
+        readonly List<Vector3> knots = new List<Vector3>();
+        Vector3[] points, normals, line;
+        Item made;
+        int rings;
 
         public DenCable(Transform parent, int player)
         {
@@ -209,19 +215,6 @@ namespace Den
             root.transform.SetParent(parent, false);
             mesh = new Mesh { name = "Cable" };
             mesh.MarkDynamic();
-            var tris = new int[Rings * Sides * 6];
-            for (int r = 0, k = 0; r < Rings; r++)
-                for (int s = 0; s < Sides; s++)
-                {
-                    int a = r * Sides + s, b = r * Sides + (s + 1) % Sides, c = a + Sides, d = b + Sides;
-                    tris[k++] = a; tris[k++] = b; tris[k++] = c; tris[k++] = b; tris[k++] = d; tris[k++] = c;
-                }
-            mesh.vertices = points;
-            mesh.triangles = tris;
-            var ink = new Color[points.Length];
-            for (int i = 0; i < ink.Length; i++) ink[i] = new Color(0.1f, 0.1f, 0.11f, 0f);
-            mesh.colors = ink;
-            mesh.uv = new Vector2[points.Length];
             root.AddComponent<MeshFilter>().sharedMesh = mesh;
             var look = root.AddComponent<MeshRenderer>();
             look.sharedMaterial = DenLook.Get("Rubber", false);
@@ -232,11 +225,46 @@ namespace Den
 
         public void Destroy() => Object.Destroy(mesh);
 
-        /// <summary>out_: how far the plug has got on its way, 0 to 1. side: which way the slack lies.</summary>
-        public void Show(bool on, Vector3 from, Vector3 way, Vector3 port, float out_, float side)
+        /// <summary>The rug lies on the carpet, and cords on the rug.</summary>
+        static float Ground(float x, float z)
+        {
+            Vector2 rug = Floor.Thing("Rug").At;
+            float inside = Mathf.Min(1.30f - Mathf.Abs(x - rug.x), 0.90f - Mathf.Abs(z - rug.y));
+            return 0.0145f * Mathf.Clamp01(inside / 0.02f + 1f);
+        }
+
+        /// <summary>A mesh that's long enough for this controller's cord, in its colour.</summary>
+        void Reel(Item pad)
+        {
+            made = pad;
+            rings = Plain + (pad.Loops > 0 ? (pad.Loops * PerLoop + 1) * 4 : 0);
+            points = new Vector3[(rings + 1) * Sides];
+            normals = new Vector3[points.Length];
+            line = new Vector3[rings + 1];
+            var tris = new int[rings * Sides * 6];
+            for (int r = 0, k = 0; r < rings; r++)
+                for (int s = 0; s < Sides; s++)
+                {
+                    int a = r * Sides + s, b = r * Sides + (s + 1) % Sides, c = a + Sides, d = b + Sides;
+                    tris[k++] = a; tris[k++] = b; tris[k++] = c; tris[k++] = b; tris[k++] = d; tris[k++] = c;
+                }
+            Color cord = DenLook.Rgb(pad.Cord);
+            cord.a = 0f; // its own colour
+            var ink = new Color[points.Length];
+            for (int i = 0; i < ink.Length; i++) ink[i] = cord;
+            mesh.Clear();
+            mesh.vertices = points;
+            mesh.triangles = tris;
+            mesh.colors = ink;
+            mesh.uv = new Vector2[points.Length];
+        }
+
+        /// <summary>out_: how far the plug has got on its way, 0 to 1. side: which way the slack lies. seat: where the rest of a very long cord goes.</summary>
+        public void Show(bool on, Vector3 from, Vector3 way, Vector3 port, float out_, float side, Item pad, int seat)
         {
             if (root.activeSelf != on) root.SetActive(on);
             if (!on) return;
+            if (made != pad) Reel(pad);
             float k = out_ * out_ * (3f - 2f * out_);
             Vector3 hand = from + way * 0.03f + Vector3.down * 0.05f, end = Vector3.Lerp(hand, port, k) + Vector3.up * (0.55f * Mathf.Sin(k * Mathf.PI));
             // Hangs down from the hands, lies on the carpet in an idle curve, and comes up to the plug.
@@ -245,21 +273,36 @@ namespace Den
             Vector3 lie1 = new Vector3(Mathf.Lerp(from.x, end.x, 0.25f), Mathf.Lerp(from.y - 0.05f, 0.006f, k), Mathf.Lerp(from.z, end.z, 0.25f)) + across * (0.16f * k);
             Vector3 lie2 = new Vector3(mid.x, Mathf.Lerp(from.y - 0.05f, 0.006f, k), mid.z) - across * (0.20f * k);
             Vector3 lie3 = new Vector3(Mathf.Lerp(from.x, end.x, 0.75f), Mathf.Lerp(from.y - 0.02f, 0.006f, k * k), Mathf.Lerp(from.z, end.z, 0.75f)) + across * (0.10f * k);
-            var knots = new[] { from - way * 0.1f, from, b, lie1, lie2, lie3, last, end, end + (end - last) };
-            int spans = knots.Length - 3;
-            for (int i = 0; i <= Rings; i++)
+            knots.Clear();
+            knots.Add(from - way * 0.1f); knots.Add(from); knots.Add(b);
+            if (pad.Loops > 0 && seat >= 0)
             {
-                float at = i / (float)Rings * spans;
+                // Round and round on the floor, never quite the same way. It drops there while the plug is on its way.
+                Vector2 pile = Floor.Slack[seat];
+                for (int i = 0; i <= pad.Loops * PerLoop; i++)
+                {
+                    float loop = i / (float)PerLoop, turn = side * i * 2f * Mathf.PI / PerLoop + seat, wobble = Mathf.PerlinNoise(loop * 1.7f + seat, 3.1f), wide = (0.13f + 0.09f * wobble) * k;
+                    Vector3 drift = new Vector3(Mathf.PerlinNoise(loop * 0.9f, 7.7f + seat) - 0.5f, 0f, Mathf.PerlinNoise(8.3f + seat, loop * 0.9f) - 0.5f) * (0.16f * k);
+                    Vector3 lies = new Vector3(pile.x, Ground(pile.x, pile.y) + Thick + 0.0045f * loop * (0.7f + 0.6f * wobble), pile.y) + drift + new Vector3(Mathf.Cos(turn) * wide, 0f, Mathf.Sin(turn) * wide * 0.85f);
+                    knots.Add(Vector3.Lerp(b, lies, Mathf.Clamp01(k * 1.3f)));
+                }
+            }
+            else { knots.Add(lie1); knots.Add(lie2); }
+            knots.Add(lie3); knots.Add(last); knots.Add(end); knots.Add(end + (end - last));
+            int spans = knots.Count - 3;
+            for (int i = 0; i <= rings; i++)
+            {
+                float at = i / (float)rings * spans;
                 int n = Mathf.Min((int)at, spans - 1);
                 float t = at - n;
                 Vector3 p0 = knots[n], p1 = knots[n + 1], p2 = knots[n + 2], p3 = knots[n + 3];
                 Vector3 p = 0.5f * (2f * p1 + (p2 - p0) * t + (2f * p0 - 5f * p1 + 4f * p2 - p3) * t * t + (3f * p1 - p0 - 3f * p2 + p3) * t * t * t);
-                p.y = Mathf.Max(p.y, 0.006f);
+                p.y = Mathf.Max(p.y, Ground(p.x, p.z) + Thick);
                 line[i] = p;
             }
-            for (int i = 0; i <= Rings; i++)
+            for (int i = 0; i <= rings; i++)
             {
-                Vector3 along = (line[Mathf.Min(i + 1, Rings)] - line[Mathf.Max(i - 1, 0)]).normalized;
+                Vector3 along = (line[Mathf.Min(i + 1, rings)] - line[Mathf.Max(i - 1, 0)]).normalized;
                 Vector3 u = Vector3.Cross(along, Mathf.Abs(along.y) > 0.9f ? Vector3.right : Vector3.up).normalized, v = Vector3.Cross(u, along);
                 for (int s = 0; s < Sides; s++)
                 {
@@ -272,7 +315,7 @@ namespace Den
             mesh.vertices = points;
             mesh.normals = normals;
             mesh.bounds = new Bounds(Vector3.up, new Vector3(20f, 6f, 20f));
-            Vector3 go = k > 0.98f ? Vector3.forward : (line[Rings] - line[Rings - 2]).normalized;
+            Vector3 go = k > 0.98f ? Vector3.forward : (line[rings] - line[rings - 2]).normalized;
             plug.Root.localPosition = end;
             plug.Root.localRotation = Quaternion.LookRotation(go.sqrMagnitude > 0.01f ? -go : Vector3.back); // its metal end is behind it
         }

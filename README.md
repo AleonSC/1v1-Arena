@@ -8,17 +8,25 @@ First to 3 wins, or whatever score you pick.
 1. Unity Hub → **Add project from disk** → select this folder (Unity 6 LTS).
 2. Open any scene (the empty default is fine) and press **Play**. The game boots itself — no setup.
 
+## The living room
+There is no main menu: you come home through the front door into a 90s living room, and a friend comes in after you.
+- **Walk** with W A S D or the arrows (or a gamepad), **use** things with Space / Enter, or just click on them. **Player 2** presses Enter (or A on a second gamepad) to come in.
+- **Sit down** on the floor, the bean bag or the couch. You pull out a controller and plug it in, and once everybody's plugged in the TV shows the match setup.
+- **Pick games:** each player ticks the games they want. A red 1 and a blue 2 on every picture show who picked it. **START only works when you both picked the same ones**; *Same as 1 / 2* takes over the other's list. Set **First to** from 1 to 10.
+- **Wardrobe** (the dresser by the mirror): hats, faces, hair, clothes, things for your back and controllers, some with absurdly long cords. About half has to be won: rounds, matches, streaks, or a certain game. Trophies turn up on the shelf over the couch.
+- Also: the boombox changes the music, the switch by the door the lights (tap for on or off, hold to dim), and the phone calls a friend online.
+
 ## Play solo vs a bot
-On the start menu pick a difficulty (Easy / Medium / Hard) and click **VS Bot**.
+Sit down, choose **VS BOT** on the TV and pick Easy, Medium or Hard. The bot comes over from next door.
 You are Player 1 (either key set works); the bot is Player 2 (blue).
 
 ## Play online over Tailscale
 1. Install [Tailscale](https://tailscale.com/download) on both PCs and sign in to the same tailnet
    (or share the host machine with your friend's tailnet).
 2. Both players run the game (a build from **File → Build Profiles**, or the editor).
-3. **Host:** click **Online**, then **Host**. The lobby lists your Tailscale IP (`100.x.y.z`).
-4. **Friend:** click **Online**, type that IP (or the host's MagicDNS name) and click **Join**.
-5. The first game's info window opens as soon as they connect, and it starts once you're both ready. Host = Player 1 (red), joiner = Player 2 (blue).
+3. **Host:** pick up the phone next to the couch (or **ONLINE** on the TV, or **MENU → PLAY ONLINE**), then **Invite a friend to your room**. It lists your Tailscale IP (`100.x.y.z`).
+4. **Friend:** pick up your own phone, type that IP (or the host's MagicDNS name) and **Join**. You walk in through the host's front door, in your own outfit.
+5. Sit down, both of you, and agree on the games on the TV. Either of you can press START. Host = Player 1 (red), joiner = Player 2 (blue).
    Online, each player can use **either** key set. Either player can pause; it goes on once both are back.
 
 Notes
@@ -38,11 +46,10 @@ Notes
 | Player 1 | W A S D | Space |
 | Player 2 | Arrow keys | Enter |
 
-Esc (or Start on a gamepad) pauses and shows the game's goal, rules and controls again: resume, settings or quit to the menu.
-**Settings** (on the start menu and when paused): master, effects and music volume, mute everything, mouse speed, glow on/off.
-**Rotation and score:** on the right of the menu, click games to put them in the rotation or leave them out (**All Games** adds or clears the lot), and set **First to** anywhere from 1 to 10. Online, the host's choices count.
+Esc (or Start on a gamepad) pauses and shows the game's goal, rules and controls again: resume, settings or leave the match, back to the living room.
+**Settings** (under **MENU** in the living room, on the TV and when paused): master, effects and music volume, mute everything, mouse speed, glow on/off.
 **Between rounds** a window explains the next game and its controls. It waits until both players press Action or click their button; vs the bot, just you.
-The menu also works with W A S D / arrows + Space / Enter, or a gamepad (stick or d-pad + A).
+Menus also work with W A S D / arrows + Space / Enter, or a gamepad (stick or d-pad + A).
 
 **Sumo Ring:** tap Action while moving to dash. Hold it to plant your feet for up to 2.5 seconds: you can't move, only turn slowly. Afterwards planting takes 3 seconds to come back. Grab the rice ball to turn giant.
 - A dash into the front of a planted player starts a grapple. From the side or behind it hits in full.
@@ -404,7 +411,11 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 
 ## Structure
 - `Core/GameManager.cs` — round loop, scoring, scenario rotation, HUD
-- `Core/GameManager.Menu.cs` — start menu (play modes, online, settings, game tiles) and its backdrop
+- `Core/GameManager.Den.cs` — the living room: who's in it, joining and leaving, what's unlocked, and what of it goes online. `GameManager.DenHud.cs` draws its prompts, wardrobe and phone, `GameManager.DenTv.cs` the match setup on the TV
+- `Core/Den/Sim/` — the room without Unity: floor plan and walking (`Floor.cs`, `Guest.cs`), poses (`Stance.cs`), everything to wear and how it's won (`Locker.cs`), and who picked which games (`Ballot.cs`). Tested in `Core/Den/Tests/`
+- `Core/Den/` + `Resources/Den/` — the room on screen: `DenRoom.cs`, `DenKid.cs` (characters and cords), `DenLook.cs` (materials), `DenTune.cs` (the boombox), `Profile.cs` (what each player owns and wears)
+- `Art/Den/` — its models, pictures and baked light, made in Blender by script. [How to change them](Art/Den/README.md)
+- `Core/GameManager.Menu.cs` — settings, and the backdrop between rounds
 - `Core/GameManager.Pause.cs` — pausing (on one machine or online) and the pause menu, which explains the game again
 - `Core/GameArt.cs` — the menu's animated picture and tagline for each game
 - `Core/MenuArt/` — what those pictures are made of: `Scenes.*.cs` builds a clay scene per game, `Clay.cs` and `Scene.cs` are the shapes, `Render.cs` draws them on the processor,

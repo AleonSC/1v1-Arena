@@ -29,7 +29,7 @@ namespace Den
 
         static readonly Dictionary<string, Material> still = new Dictionary<string, Material>(), moving = new Dictionary<string, Material>();
         static Shader solid, screen;
-        static readonly int power = Shader.PropertyToID("_DenPower"), tv = Shader.PropertyToID("_DenTv"), balls = Shader.PropertyToID("_DenBalls");
+        static readonly int power = Shader.PropertyToID("_DenPower"), tv = Shader.PropertyToID("_DenTv"), balls = Shader.PropertyToID("_DenBalls"), moods = Shader.PropertyToID("_DenMood"), warm = Shader.PropertyToID("_DenWarm");
 
         static Shader Load(string name)
         {
@@ -53,10 +53,36 @@ namespace Den
 
         const float Exposure = 1.9f;
 
-        /// <summary>How strong the lamps are, the TV and the light on the porch, and the colour of what's on TV.</summary>
+        /// <summary>How the room looks at one setting of the dimmer.</summary>
+        struct Mood
+        {
+            public float Lamps, Night, Screen; // how strong the light is, next to Exposure
+            public float Fall, Gain;           // how much faster it falls off than it really does, and what makes up for that
+            public float Bulbs, Mirrors;
+            public Vector3 Warm;
+
+            public static Mood Mix(Mood a, Mood b, float t) => new Mood
+            {
+                Lamps = Mathf.Lerp(a.Lamps, b.Lamps, t), Night = Mathf.Lerp(a.Night, b.Night, t), Screen = Mathf.Lerp(a.Screen, b.Screen, t),
+                Fall = Mathf.Lerp(a.Fall, b.Fall, t), Gain = Mathf.Lerp(a.Gain, b.Gain, t),
+                Bulbs = Mathf.Lerp(a.Bulbs, b.Bulbs, t), Mirrors = Mathf.Lerp(a.Mirrors, b.Mirrors, t), Warm = Vector3.Lerp(a.Warm, b.Warm, t),
+            };
+        }
+
+        // Off, cosy and all the way up. Cosy was fitted to the picture that Art/Den/look.py room draws in Blender.
+        static readonly Mood
+            Off = new Mood { Lamps = 0f, Night = 0.20f, Screen = 0.55f, Fall = 0.9f, Gain = 0.62f, Bulbs = 0.3f, Mirrors = 0.6f, Warm = new Vector3(1.6f, 0.95f, 0.5f) },
+            Cosy = new Mood { Lamps = 0.08f, Night = 0.11f, Screen = 0.5f, Fall = 1.1f, Gain = 0.6f, Bulbs = 0.5f, Mirrors = 0.7f, Warm = new Vector3(1.5f, 1f, 0.62f) },
+            Full = new Mood { Lamps = 0.25f, Night = 0.30f, Screen = 0.8f, Fall = 0.35f, Gain = 0.95f, Bulbs = 0.85f, Mirrors = 0.8f, Warm = new Vector3(1.05f, 1f, 0.95f) };
+
+        /// <summary>How bright the lamps are, 0 to 1, the TV and the light on the porch, and the colour of what's on TV.</summary>
         public static void Light(float lamps, float screen, float porch, Color picture)
         {
-            Shader.SetGlobalVector(power, new Vector4(lamps * Exposure, Exposure * (1.25f + 0.9f * (1f - lamps)), screen * Exposure, porch * Exposure));
+            const float mid = Den.Sim.Dimmer.Cosy;
+            var m = lamps < mid ? Mood.Mix(Off, Cosy, lamps / mid) : Mood.Mix(Cosy, Full, (lamps - mid) / (1f - mid));
+            Shader.SetGlobalVector(power, new Vector4(m.Lamps * Exposure, m.Night * Exposure, screen * m.Screen * Exposure, porch * Exposure));
+            Shader.SetGlobalVector(moods, new Vector4(m.Fall, m.Gain, m.Bulbs * Mathf.Clamp01(lamps * 20f), m.Mirrors));
+            Shader.SetGlobalVector(warm, m.Warm);
             Shader.SetGlobalVector(tv, picture.linear);
         }
 
@@ -83,7 +109,7 @@ namespace Den
             if (!Table.TryGetValue(name, out var row)) row = ("Heist/Smooth", 0.5f, 0f, 0f);
             m = new Material(solid) { name = name, hideFlags = HideFlags.DontUnloadUnusedAsset };
             Picture(m, "_Main", row.texture);
-            Picture(m, "_Bumps", row.texture + "Bumps");
+            if (name != "Mirror") Picture(m, "_Bumps", row.texture + "Bumps");
             m.SetVector("_Look", new Vector4(row.smooth, row.metal, row.sort, name == "Glow" ? 1f : name == "Shade" ? 2f : name == "Print" ? 3f : name == "Sky" ? 4f : 0f));
             m.SetFloat("_Still", room ? 1f : 0f);
             m.SetColor("_Glow", new Color(0f, 0f, 0f, name == "Glow" ? 2.6f : name == "Sky" ? 0.75f : 1f));

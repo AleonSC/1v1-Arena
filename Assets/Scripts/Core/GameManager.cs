@@ -175,7 +175,7 @@ public partial class GameManager : MonoBehaviour
     void Update()
     {
         if (InRound) PauseKeys();
-        else if (phase == Phase.MatchOver && Controls.EscapePressed()) LeaveMatch();
+        else if (phase == Phase.MatchOver && Controls.EscapePressed()) { Tally(); LeaveMatch(); return; } // and not out of the seat as well
         if (InDen) StepDen(Time.unscaledDeltaTime);
         else if (den != null && den.Shown) CloseDen();
         Tally();

@@ -11,6 +11,8 @@ sampler2D _DenAround; // all round, from a bit over the rug: 1024 x 512
 
 half4 _DenPower;      // lamps, night, TV, porch
 half4 _DenTv;         // the colour of what's on
+half4 _DenMood;       // dimmed lamps: how much faster their light falls off, and how much brighter it is where it's bright; how strong the bulbs look; how much mirrors show
+half4 _DenWarm;       // the lamps' colour: turned down, a bulb gets redder
 float4 _DenBalls[20]; // heads, bodies and feet: middle and size. They keep the light off what's under them
 #include "DenAir.cginc"
 
@@ -53,14 +55,22 @@ half Shade(float3 p, half3 n)
     return open;
 }
 
+// The eye gets used to what's bright. With the lamps turned down, corners go dark long before what's next to a lamp does.
+half3 Eye(half3 c)
+{
+    half most = max(c.r, max(c.g, c.b));
+    c /= 1 + 0.35 * most;
+    return c * (_DenMood.y * pow(max(most / (1 + 0.35 * most), 1e-4), _DenMood.x));
+}
+
 // The light on something that never moves.
 half3 Baked(float2 uv, float3 p, half3 n)
 {
     half3 lamps = tex2D(_DenLamps, uv).rgb, night = tex2D(_DenNight, uv).rgb;
     half2 extra = tex2D(_DenExtra, uv).rg;
     lamps *= lamps * TOP; night *= night * TOP; extra *= extra * TOP;
-    half3 c = lamps * _DenPower.x + night * _DenPower.y + extra.r * _DenPower.z * _DenTv.rgb + extra.g * _DenPower.w * PORCH;
-    return c * Shade(p, n) / (1 + 0.35 * max(c.r, max(c.g, c.b))); // the eye gets used to what's bright
+    half3 c = lamps * _DenPower.x * _DenWarm.rgb + night * _DenPower.y + extra.r * _DenPower.z * _DenTv.rgb + extra.g * _DenPower.w * PORCH;
+    return Eye(c) * Shade(p, n);
 }
 
 half From(float3 lamp, float3 p, half3 n, float size)
@@ -74,7 +84,7 @@ half From(float3 lamp, float3 p, half3 n, float size)
 half3 AirLight(float3 p, half3 n)
 {
     half up = n.y * 0.5 + 0.5;
-    half3 c = _DenPower.x * (lerp(LAMPS_LOW, LAMPS_HIGH, up) + FLOOR_LAMP * From(FLOOR_LAMP_AT, p, n, 0.12) + TABLE_LAMP * From(TABLE_LAMP_AT, p, n, 0.12))
+    half3 c = _DenPower.x * _DenWarm.rgb * (lerp(LAMPS_LOW, LAMPS_HIGH, up) + FLOOR_LAMP * From(FLOOR_LAMP_AT, p, n, 0.12) + TABLE_LAMP * From(TABLE_LAMP_AT, p, n, 0.12))
             + _DenPower.y * (lerp(NIGHT_LOW, NIGHT_HIGH, up) + ARCADE * From(ARCADE_AT, p, n, 0.1) + LAVA * From(LAVA_AT, p, n, 0.1));
     float3 to = p - SCREEN_AT;
     c += _DenPower.z * _DenTv.rgb * (SCREEN * From(SCREEN_AT, p, n, 0.15) * saturate(-to.z * rsqrt(dot(to, to)) + 0.1) + SCREEN_AIR);
@@ -83,7 +93,7 @@ half3 AirLight(float3 p, half3 n)
     float2 gap = p.z < DOOR.z ? (p + way * ((DOOR.z - p.z) / way.z)).xy : DOOR.xy;
     half through = smoothstep(0.62, 0.36, abs(gap.x - DOOR.x)) * smoothstep(2.2, 1.9, gap.y);
     c += _DenPower.w * PORCH * PORCH_LAMP * From(PORCH_AT, p, n, 0.1) * through;
-    return c / (1 + 0.35 * max(c.r, max(c.g, c.b)));
+    return Eye(c);
 }
 
 // What a mirror at p shows in direction r, blurrier the higher lod is.
@@ -96,6 +106,6 @@ half3 Around(float3 p, float3 r, float lod)
     r = normalize(p + d * min(min(t.x, t.y), t.z) - float3(0.2, 1.1, 0.2));
     float2 uv = float2(atan2(r.x, r.z) * 0.15915494 + 0.5, asin(clamp(r.y, -1, 1)) * 0.31830989 + 0.5);
     half3 c = tex2Dlod(_DenAround, float4(uv, 0, lod)).rgb;
-    return c * c * TOP * (0.25 * _DenPower.y + 0.75 * _DenPower.x);
+    return c * c * TOP * (0.25 * _DenPower.y + 0.75 * _DenPower.x) * _DenMood.w;
 }
 #endif

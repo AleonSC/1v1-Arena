@@ -161,18 +161,18 @@ public partial class GameManager
             foreach (var (r, who) in tvSpots) there |= r == tvOn[p] && (who >> p & 1) != 0;
             if (!there) tvOn[p] = tvFirst;
         }
-        // Lines like a TV's, darker corners, and the moment it takes to come on.
+        // Lines like a TV's, but for the corners, where the glass is round, and the moment it takes to come on.
         if (tvLines == null)
         {
             tvLines = new Texture2D(1, 4, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave };
             tvLines.SetPixels(new[] { new Color(0, 0, 0, 0.22f), new Color(0, 0, 0, 0.10f), new Color(0, 0, 0, 0f), new Color(0, 0, 0, 0.10f) });
             tvLines.Apply();
         }
-        var all = new Rect(0, 0, TvWide, TvHigh);
-        GUI.DrawTextureWithTexCoords(all, tvLines, new Rect(0, 0, 1, 270));
+        const float Corner = 34f;
+        GUI.DrawTextureWithTexCoords(new Rect(Corner, 0, TvWide - Corner * 2f, TvHigh), tvLines, new Rect(0, 0, 1, TvHigh / 4f));
+        for (int side = 0; side < 2; side++) GUI.DrawTextureWithTexCoords(new Rect(side * (TvWide - Corner), Corner, Corner, TvHigh - Corner * 2f), tvLines, new Rect(0, 0, 1, (TvHigh - Corner * 2f) / 4f));
         float roll = Time.unscaledTime * 0.13f % 1.3f - 0.15f;
         UI.Fill(new Rect(0, Mathf.Clamp(roll * TvHigh, 0f, TvHigh - 70f), TvWide, 70), new Color(1f, 1f, 1f, 0.018f));
-        UI.Vignette(all, new Color(0f, 0f, 0.05f, 0.42f));
         if (tvShow < 1f) UI.Fill(new Rect(-30, -30, TvWide + 60, TvHigh + 60), new Color(0.75f, 0.8f, 1f, 0.5f * (1f - tvShow)));
     }
 
@@ -292,7 +292,8 @@ public partial class GameManager
             if (!both) UI.Fill(picture, UI.Alpha(TvInk, any ? 0.35f : 0.68f));
             var strip = new Rect(picture.x, picture.yMax - label, picture.width, label);
             UI.Fill(strip, new Color(0.02f, 0.02f, 0.06f, 0.82f));
-            UI.Text(strip, GameName(type), 20, any ? Color.white : TvDim, TextAnchor.MiddleCenter, true, 0);
+            string name = GameName(type);
+            UI.Text(strip, name, Mathf.Min(20, Mathf.FloorToInt(20f * (strip.width - 4f) / UI.Measure(name, 20, true))), any ? Color.white : TvDim, TextAnchor.MiddleCenter, true, 0);
             Disc(new Vector2(picture.x + 25, picture.y + 25), 19, 0, one);
             if (ballot.Two) Disc(new Vector2(picture.xMax - 25, picture.y + 25), 19, 1, two);
         }

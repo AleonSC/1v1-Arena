@@ -82,8 +82,8 @@ namespace Den
             }
         }
 
-        /// <summary>One frame. whom: the guest at the wardrobe, for that shot. menuOn: the TV shows the menu instead of the game that plays by itself.</summary>
-        public void Step(Party party, Shot shot, int whom, bool lampsOn, bool menuOn, float dt)
+        /// <summary>One frame. whom: the guest at the wardrobe, for that shot. light: how bright the lamps are. menuOn: the TV shows the menu instead of the game that plays by itself.</summary>
+        public void Step(Party party, Shot shot, int whom, float light, bool menuOn, float dt)
         {
             float t = Time.unscaledTime;
             if (!Shown) return;
@@ -93,7 +93,7 @@ namespace Den
             {
                 var g = party.Guests[p];
                 Kids[p].Show(g, t + p * 3.3f, dt, Looks(party, p));
-                cables[p].Show(g.Here && (g.Plug > 0f || Kids[p].Stance.PadShown), Kids[p].CableEnd, Kids[p].CableWay, Floor.Port(p), g.Plug, p == 0 ? -1f : 1f);
+                cables[p].Show(g.Here && (g.Plug > 0f || Kids[p].Stance.PadShown), Kids[p].CableEnd, Kids[p].CableWay, Floor.Port(p), g.Plug, p == 0 ? -1f : 1f, Kids[p].Held, g.Seat);
                 if (g.Here) Kids[p].Balls(balls, p * DenKid.BallCount);
                 else for (int i = 0; i < DenKid.BallCount; i++) balls[p * DenKid.BallCount + i] = new Vector4(0f, -50f, 0f, 0.001f);
             }
@@ -103,7 +103,7 @@ namespace Den
             float open = Q.Ease(party.Door);
             door.localRotation = Quaternion.Euler(0f, 98f * open, 0f);
 
-            lamps = Mathf.MoveTowards(lamps, lampsOn ? 1f : 0f, dt * 5f);
+            lamps = Mathf.MoveTowards(lamps, light, dt * 5f);
             float was = menu;
             menu = Mathf.MoveTowards(menu, menuOn ? 1f : 0f, dt * 4f);
             if (menu != was) noise = 1f; // snow while the channel changes
@@ -111,7 +111,7 @@ namespace Den
             tv.SetFloat("_Show", menu);
             tv.SetVector("_On", new Vector4(1f, noise, 0f, 0f));
             float flicker = 0.86f + 0.10f * Mathf.PerlinNoise(t * 6f, 0f) + 0.10f * Mathf.PerlinNoise(t * 1.3f, 9f);
-            Color race = Color.Lerp(new Color(1f, 0.74f, 0.55f), new Color(0.62f, 0.95f, 0.62f), Mathf.PerlinNoise(t * 0.7f, 4f));
+            Color race = Color.Lerp(new Color(1f, 0.80f, 0.74f), new Color(0.72f, 0.86f, 0.92f), Mathf.PerlinNoise(t * 0.7f, 4f));
             DenLook.Light(lamps, Mathf.Lerp(0.75f, 0.9f, menu) * flicker, Mathf.Clamp01(party.Door * 1.4f), Color.Lerp(race, new Color(0.45f, 0.55f, 1f), menu));
         }
 
@@ -152,9 +152,11 @@ namespace Den
             }
             else if (shot == Shot.Wardrobe)
             {
+                // Past the bean bag, with whoever it is on the right: the list is on the left.
                 Vector2 g = party.Guests[whom].At;
-                toAt = new Vector3(g.x - 0.62f, 1.02f, g.y - 2.5f);
-                toLook = new Vector3(g.x - 0.62f, 0.76f, g.y);
+                Vector3 along = new Vector3(0.6f, 0f, 0.8f), mid = new Vector3(g.x, 0f, g.y) - new Vector3(0.8f, 0f, -0.6f) * 0.62f;
+                toAt = mid - along * 2.5f + Vector3.up * 1.40f;
+                toLook = mid + Vector3.up * 0.72f;
             }
             else
             {
@@ -165,8 +167,9 @@ namespace Den
                 if (n > 0) mid /= n;
                 float wide = Mathf.Tan(33f * Mathf.Deg2Rad); // what's to be seen from side to side stays the same on narrow windows
                 toFov = Mathf.Clamp(2f * Mathf.Atan(wide / aspect) * Mathf.Rad2Deg, 30f, 62f);
-                toAt = new Vector3(0.10f + mid.x * 0.22f, 2.0f, -4.55f + mid.y * 0.10f);
-                toLook = new Vector3(0.05f + mid.x * 0.30f, 0.86f, 0.75f + mid.y * 0.10f);
+                // The same picture as Art/Den/look.py room.
+                toAt = new Vector3(0.15f + mid.x * 0.22f, 2.05f, -5.0f + mid.y * 0.10f);
+                toLook = new Vector3(0.05f + mid.x * 0.30f, 0.92f, 0.6f + mid.y * 0.10f);
             }
             if (!placed) { placed = true; at = toAt; look = toLook; fov = toFov; atSpeed = lookSpeed = Vector3.zero; }
             float time = shot == Shot.Room ? 0.42f : 0.34f;

@@ -169,6 +169,64 @@ namespace Den.Tests
             foreach (uint v in new[] { 0u, 1u, 0x7FFFFFFu, 0x5A5A5A5u, 0x80000000u }) Assert.AreEqual(v, Ballot.Join(Ballot.Low(v), Ballot.High(v)));
         }
 
+        static void Hold(Dimmer d, int p, float seconds)
+        {
+            d.Press(p);
+            for (float t = 0f; t < seconds; t += Frame60) d.Step(p, true, Frame60);
+            Assert.IsTrue(d.Step(p, false, Frame60));
+        }
+
+        [Test]
+        public void ATapSwitchesTheLightsAndHoldingDimsThem()
+        {
+            var d = new Dimmer();
+            d.Load(0.8f);
+            Hold(d, 0, 0.1f);
+            Assert.AreEqual(0f, d.Light, "off");
+            Hold(d, 1, 0.1f);
+            Assert.AreEqual(0.8f, d.Light, 1e-4f, "on again, as bright as before, whoever does it");
+            Hold(d, 0, 0.9f);
+            float dim = d.Light;
+            Assert.Less(dim, 0.6f);
+            Hold(d, 1, 0.7f);
+            Assert.Greater(d.Light, dim + 0.1f, "the next time it goes the other way");
+            Hold(d, 0, 9f);
+            Assert.AreEqual(Dimmer.Least, d.Light, 1e-4f, "dimmed is never quite off");
+            Hold(d, 0, 9f);
+            Assert.AreEqual(1f, d.Light, 1e-4f);
+            Hold(d, 0, 0.1f); Hold(d, 0, 0.6f);
+            Assert.IsTrue(d.On && d.Light < 0.5f, "holding it in the dark brings the light up slowly");
+        }
+
+        [Test]
+        public void WhoeverTouchedTheLightsLastHasItTheirWayOnBothMachines()
+        {
+            Dimmer host = new Dimmer(), guest = new Dimmer();
+            host.Load(0.3f); guest.Load(1f);
+            void Talk()
+            {
+                host.Tell(0, out float a, out float b); guest.Hear(0, a, b);
+                guest.Tell(1, out a, out b); host.Hear(1, a, b);
+            }
+            guest.Hear(1, 0f, Dimmer.Cosy);
+            Talk();
+            Assert.AreEqual(0.3f, guest.Light, 1e-4f, "it's the host's room");
+            Hold(guest, 1, 1f); Talk();
+            Assert.AreEqual(guest.Light, host.Light, 1e-4f);
+            Assert.AreNotEqual(0.3f, host.Light);
+            Hold(host, 0, 0.1f); Talk();
+            Assert.AreEqual(0f, guest.Light);
+            Hold(guest, 1, 0.1f); Talk();
+            float left = host.Light;
+            Assert.Greater(left, 0f);
+            host.Keep();
+            Assert.AreEqual(left, host.Light, 1e-4f, "it stays that way when the guest goes home");
+            host.Hear(1, float.MaxValue, -50f);
+            Assert.AreEqual(0f, host.Light);
+            Hold(host, 0, 0.1f);
+            Assert.AreEqual(1f, host.Level, 1e-4f, "nonsense from the other end does no harm");
+        }
+
         [Test]
         public void OutfitsSurviveSavingAndSending()
         {

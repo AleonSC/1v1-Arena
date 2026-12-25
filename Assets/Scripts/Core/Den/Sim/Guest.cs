@@ -177,7 +177,7 @@ namespace Den.Sim
                 }
                 case Doing.Dressing:
                     Pace = 0f;
-                    Turn = Toward(Turn, 180f + Spin, 360f * dt);
+                    Turn = Toward(Turn, Floor.Mirrored + Spin, 360f * dt);
                     break;
                 case Doing.Leaving:
                     if (Walk(Floor.Porch, dt, true)) Vanish();

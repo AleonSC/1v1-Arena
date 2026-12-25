@@ -138,7 +138,7 @@ Shader "Arena/DenScreen"
 
                 half3 view = normalize(_WorldSpaceCameraPos - i.world), n = normalize(i.normal);
                 half3 mirror = Around(i.world, reflect(-view, n), 1.5);
-                c += mirror * (0.03 + 0.5 * pow(1 - saturate(dot(n, view)), 5)) + half3(0.002, 0.003, 0.003);
+                c += mirror * ((0.03 + 0.5 * pow(1 - saturate(dot(n, view)), 5)) * (_Show > 0.5 && _Show < 1.5 ? 0.35 : 1)) + half3(0.002, 0.003, 0.003);
                 return Out(c * 1.7, 1);
             }
             ENDCG

@@ -25,9 +25,11 @@ public partial class GameManager
     DenRoom den;
     DenTune music;
 
-    /// <summary>How often each player has flicked the light switch and pressed the boombox's button. Together they say what's on.</summary>
-    readonly int[] flicks = new int[2], tapes = new int[2];
-    bool LampsOn => (flicks[0] + flicks[1]) % 2 == 0;
+    readonly Dimmer dimmer = new Dimmer();
+    float dimWas = -1f, dimShown; // seconds left to show how bright the lamps are
+
+    /// <summary>How often each player has pressed the boombox's button. Together they say what's on.</summary>
+    readonly int[] tapes = new int[2];
     int Tape => (tapes[0] + tapes[1]) % (DenTune.Count + 1);
 
     bool InDen => phase <= Phase.Connecting;
@@ -89,6 +91,7 @@ public partial class GameManager
             den = new DenRoom();
             music = new DenTune(gameObject);
             tapes[0] = PlayerPrefs.GetInt("denTape", 0);
+            dimmer.Load(PlayerPrefs.GetFloat("denLamps", Dimmer.Cosy));
         }
         den.Shown = true;
         over = Over.None;
@@ -140,7 +143,8 @@ public partial class GameManager
         homeward = false;
         ballot.Two = true;
         ballot.Set(1, profiles[0].Picks);
-        flicks[1] = tapes[1] = 0;
+        tapes[1] = 0;
+        dimmer.Hear(1, 0f, Dimmer.Cosy); // it's the host's light until we touch it
         startAsks = 0;
         party.Guests[1].Arrive();
         over = Over.None;
@@ -156,8 +160,9 @@ public partial class GameManager
         ballot.Two = false;
         ballot.Set(0, profiles[0].Picks);
         ballot.Set(1, profiles[1].Picks);
-        if (away) { flicks[0] = 0; tapes[0] = PlayerPrefs.GetInt("denTape", 0); party.Guests[0].Vanish(); }
-        flicks[1] = tapes[1] = 0;
+        if (away) { dimmer.Load(PlayerPrefs.GetFloat("denLamps", Dimmer.Cosy)); tapes[0] = PlayerPrefs.GetInt("denTape", 0); party.Guests[0].Vanish(); }
+        dimmer.Keep();
+        tapes[1] = 0;
         startsSeen = 0;
         winScore = Mathf.Clamp(PlayerPrefs.GetInt("winScore", winScore), 1, MaxWinScore); // the host's count was theirs
         party.Guests[1].Vanish();
@@ -213,6 +218,7 @@ public partial class GameManager
                 else if (p == 1 && rival == Rival.Bot) party.Lead(g);
                 g.Step(dt, stick, party);
             }
+            if (Mine(p)) Dim(p, g, dt);
             Heard(p, g);
             if (Mine(p) && !(p == 1 && homeward)) worn[p] = g.Now == Doing.Dressing && p == dresser ? trying : profiles[Slot(p)].Outfit;
             den.Kids[p].Dress(worn[p]);
@@ -235,10 +241,11 @@ public partial class GameManager
         if (doorWas > 0f && party.Door <= 0f) Sfx.PlayLocal(Sound.Mallet, 0.35f, 0.7f);
         doorWas = party.Door;
 
+        Dimmed(dt);
         shot = Shoot();
         bool menuOn = LocalLinked;
         den.Trophies(profiles[0].Record);
-        den.Step(party, shot, dresser, LampsOn, menuOn, dt);
+        den.Step(party, shot, dresser, dimmer.Light, menuOn, dt);
         if (Controls.MusicPressed() && !UI.Typing) Sfx.MusicOff = !Sfx.MusicOff;
         music.Play(Tape < DenTune.Count ? Tape : -1, shot == DenRoom.Shot.Tv ? 0.55f : 1f, dt);
         TvStep(dt);
@@ -327,7 +334,7 @@ public partial class GameManager
         {
             case Use.Seat: g.Go(what, seat); break;
             case Use.Wardrobe: if (party.Guests[1 - p].Now != Doing.Dressing) g.Go(what); break;
-            case Use.Lights: flicks[p]++; Sfx.PlayLocal(Sound.Click, 0.9f, 0.7f); break;
+            case Use.Lights: dimmer.Press(p); break; // see Dim
             case Use.Boombox:
                 tapes[p]++;
                 if (!visiting) PlayerPrefs.SetInt("denTape", Tape);
@@ -340,6 +347,28 @@ public partial class GameManager
                 else Show(Over.Menu);
                 break;
         }
+    }
+
+    /// <summary>Their hand on the light switch: a tap is on or off, holding it dims.</summary>
+    void Dim(int p, Guest g, float dt)
+    {
+        bool there = g.Here && over == Over.None && g.Now == Doing.Free && g.Near(party, out _) == Use.Lights;
+        bool down = there && (Controls.LocalHeld(Devices(p), Controls.Action) || p == Me && Controls.LocalPointerHeld());
+        if (dimmer.Step(p, down, dt) && !visiting) PlayerPrefs.SetFloat("denLamps", dimmer.Level);
+    }
+
+    /// <summary>What you hear and see of the switch, whoever is at it.</summary>
+    void Dimmed(float dt)
+    {
+        float now = dimmer.Light;
+        dimShown = Mathf.Max(0f, dimShown - dt);
+        if (dimWas >= 0f && now != dimWas)
+        {
+            dimShown = 1.3f;
+            if (now == 0f || dimWas == 0f) Sfx.PlayLocal(Sound.Click, 0.9f, now == 0f ? 0.6f : 0.75f);
+            else if ((int)(now * 10f) != (int)(dimWas * 10f)) Sfx.PlayLocal(Sound.Click, 0.25f, 1f + now * 0.5f);
+        }
+        dimWas = now;
     }
 
     /// <summary>The mouse, for player 1: click on something to go and use it, on the floor to go there, on the TV to play.</summary>
@@ -385,7 +414,7 @@ public partial class GameManager
         clickFor -= dt;
         if (stick.sqrMagnitude > 0.05f || g.Now != Doing.Free) { clickFor = 0f; return stick; }
         Vector2 way = clickTo - g.At;
-        if (way.magnitude < (clickUse == Use.None ? 0.10f : 0.35f))
+        if (way.magnitude < (clickUse == Use.None || clickUse == Use.Lights ? 0.10f : 0.35f)) // the switch may be held, so right up to it
         {
             clickFor = 0f;
             if (clickUse != Use.None) Do(Me, clickUse, -1);
@@ -532,14 +561,15 @@ public partial class GameManager
         told.Add(DenMark);
         told.Add((float)g.Now); told.Add(g.Clock); told.Add(g.At.x); told.Add(g.At.y); told.Add(g.Turn); told.Add(g.Pace); told.Add(g.Steps);
         told.Add(g.Seat); told.Add((float)g.Goal); told.Add(g.Mood); told.Add(g.Spin);
-        told.Add(flicks[p]); told.Add(tapes[p]);
+        dimmer.Tell(p, out float touch, out float level);
+        told.Add(touch); told.Add(level); told.Add(tapes[p]);
         told.Add(p == 0 ? winScore : startAsks);
         told.Add(Ballot.Low(ballot.Picks[p])); told.Add(Ballot.High(ballot.Picks[p]));
         profiles[Slot(p)].Outfit.Write(told);
         return told.ToArray();
     }
 
-    const int DenSize = 17 + Outfit.Floats;
+    const int DenSize = 18 + Outfit.Floats;
 
     void HearDen(int p, float[] d)
     {
@@ -554,10 +584,10 @@ public partial class GameManager
         if (g.Seat < 0 && (g.Down)) g.Seat = 0;
         g.Goal = (Use)Mathf.Clamp((int)d[9], 0, (int)Use.Door); g.Mood = d[10]; g.Spin = d[11];
         if (!here) { g.At = farAt; g.Turn = farTurn; g.Steps = farSteps; }
-        flicks[p] = Mathf.Max(0, (int)d[12]); tapes[p] = Mathf.Max(0, (int)d[13]);
-        if (p == 0) winScore = Mathf.Clamp((int)d[14], 1, MaxWinScore); else startAsks = (int)d[14];
-        ballot.Set(p, Ballot.Join(d[15], d[16]));
-        int at = 17;
+        dimmer.Hear(p, d[12], d[13]); tapes[p] = Mathf.Max(0, (int)d[14]);
+        if (p == 0) winScore = Mathf.Clamp((int)d[15], 1, MaxWinScore); else startAsks = (int)d[15];
+        ballot.Set(p, Ballot.Join(d[16], d[17]));
+        int at = 18;
         worn[p] = Outfit.Read(d, ref at);
     }
 
@@ -578,7 +608,7 @@ public partial class GameManager
     {
         if (phase != Phase.Lobby) return;
         if (homeward) { homeward = false; party.Guests[1].Vanish(); }
-        if (!party.Guests[1].Here) startsSeen = (int)data[Mathf.Min(14, data.Length - 1)];
+        if (!party.Guests[1].Here) { startsSeen = (int)data[Mathf.Min(15, data.Length - 1)]; dimmer.Keep(); }
         HearDen(1, data);
     }
 
