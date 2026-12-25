@@ -27,8 +27,8 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Heist, Apex Rush and Castle Siege the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, Air Hockey, Castle Siege, Wizard Duel and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Heist, The Curse, Crash Test, Apex Rush and Castle Siege the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Crash Test and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey the joiner's machine plays a little ahead of the host, so their own mallet answers at once. Goals count when the host says so.
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
@@ -90,6 +90,13 @@ The gate goes up and down by itself. Squires in steel helmets are decoys. For th
 - **Guard:** the first two catches only cost you a flashbang and the thief a piece of loot. The third one sticks. Loot on the floor is yours if you walk over it.
 - Cameras, lasers, cut glass and running feet all give the thief away. No power means no cameras, lasers or grilles for seven seconds.
 
+**The Curse (first-person):** something walks towards whoever is cursed. It never stops, and only they can see it. Don't let it catch you, and don't be the cursed one at midnight (2 minutes).
+P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement keys as Zombie Survival, Enter lunge, Right Shift slam. Gamepad: RT lunge, A slam. M: music on/off.
+- **Cursed:** touch your rival to pass it on. They can't give it back for 4 seconds. You run faster, and your candle leans towards them.
+- **The lamps** die down when it comes near, whoever it's after. Lightning shows it to both of you.
+- **Doors:** slam one behind you. Your rival has to break through; it just opens them.
+- The longer you keep the curse, the faster it walks.
+
 **Wizard Duel (over the shoulder):** mouse look, W A S D move. P2: Arrows move, I J K L look. Every spell has its own cooldown.
 
 | Spell | Player 1 | P2 | Gamepad | What it does |
@@ -105,6 +112,20 @@ The gate goes up and down by itself. Squires in steel helmets are decoys. For th
 
 - Your own circle lifts you too. A fireball into your own vortex sets it off early.
 - Frozen? Hammer any spell to break out. Both cast lightning at once? The wands lock: hammer spark to win.
+
+**Crash Test (first-person):** a knife fight in a crash-test lab, among the dummies. Two minutes.
+
+| | Player 1 | P2 | Gamepad |
+|---|---|---|---|
+| Jab where you point | Click (or F) | Enter | RT |
+| Shield up, and aim it | Hold Right-click (or E) | Hold O | Hold LT |
+| Crouch | Hold C (or Left Ctrl) | Hold H | Hold B |
+| Sprint: slightly faster, for a moment | Hold Left Shift | Hold Right Shift | Hold A or press the left stick |
+
+- The ring is where the knife goes. It turns red and names the body part when it's in reach. Shins are only in reach when you crouch.
+- **Arms** get slower and less steady with every hit. Lose the knife arm and the knife goes to the other hand, without a shield. Lose both and you lose.
+- **Legs** limp. Lose one and you can't sprint, lose both and you can only kneel.
+- **Block** with the shield, which costs breath, or stab at your rival's knife to knock it aside.
 
 **Air Hockey:** first to 7 goals, or most after 2½ minutes. Level? Golden goal, and the goals keep growing.
 Vs bot / online, the mouse moves your mallet and Click uses a power-up (W A S D + Space work too). With two at one screen: the usual keys, seen from the side.
@@ -196,6 +217,8 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 | Archery Duel | First person (split screen locally) | Rival dies or runs out of arrows (time-out: most health, then most arrows) |
 | Until Sunrise | First person (split screen locally) | Monster: kill the survivor. Survivor: last until sunrise (2 minutes) |
 | Heist | First person (split screen locally) | Thief: steal $4M and get out. Guard: catch them, or hold out until the police come (3 minutes) |
+| The Curse | First person (split screen locally) | It catches your rival, or they're the cursed one at midnight (2 minutes) |
+| Crash Test | First person (split screen locally) | Put your rival down, or take out both their arms (2 minutes; time-out: least hurt) |
 | Air Hockey | From your end (from the side locally) | First to 7 goals (time-out: more goals, then golden goal) |
 | Castle Siege | 2.5D, side on | Kill the other king (5 minutes; time-out: healthiest king, then the biggest castle) |
 | Apex Rush | Chase camera (split screen locally) | First over the line after 3 laps (time-out: furthest ahead) |
@@ -226,7 +249,7 @@ Online works automatically: the host mirrors every primitive mesh (lit, or unlit
 sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` and build it with `ModelBuilder`. For anything else custom, extend
 `Core/Net/Mirror.cs` to recognise it. Both online players need the same version of the game.
 
-Seven games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs` and `CastleSiege.cs`
+Nine games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs` and `CrashTest.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs` and `WizardDuel.cs` send the state of the fight, and the joiner plays on from it until the next one.
 `AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`. See `Hockey/Sim/Online.cs`.
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`).
@@ -279,6 +302,12 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Scenarios/Siege/` — Castle Siege. `Sim/` is the game itself (no scene objects, 60 steps a second): `Truss.cs` (what holds and what breaks), `Castle.cs`, `Battle*.cs` (rules, shots, troops), `Plot.cs` (what may be built, and whether it will hold), `Field.cs` (the four battlefields), `Rules.cs` (every number to tune), `Commander.cs` (bot).
   `SiegeState.cs` is one moment of it, from the simulation or the network; `SiegeView.cs`, `SiegeEngines.cs`, `SiegeFx.cs`, `SiegeGhosts.cs` and `SiegeHud.cs` draw it, and `SiegeHand.cs` turns a cursor into orders. The models are in `Core/Art/SiegeArt*.cs`. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Heist/` + `Resources/Heist/` — Heist's models, textures and baked light, made in Blender by script. [How to change them](Art/Heist/README.md)
+- `Scenarios/Curse/` — The Curse. `Sim/` is the game itself (no scene objects, 60 steps a second): `House.cs` (floor plan, furniture, finding the way), `CurseSim.cs` (rules), `Rules.cs` (every number to tune), `Brain.cs` (bot).
+  `CurseState.cs` is one moment of it, from the simulation or the network; `CurseView.cs`, `CurseHud.cs` and `CurseAudio.cs` turn that into picture and sound. Everything is made from code when the game starts: `Rooms.cs` builds the house, `Figure.cs`, `Visitor.cs` and `Rig.cs`
+  what walks, the players and their hands, `Shade.cs` the baked shadows, `CurseSounds.cs` the sounds. `Mood.cs` + `Resources/CurseLit.*` are the light. `Tests/` compiles once the Test Framework package is installed.
+- `Scenarios/CrashTest/` — Crash Test. `Sim/` is the fight itself (no scene objects, 60 steps a second): `CrashSim.cs` (rules), `Fighter.cs` (every bone of a fighter; the knife is tested against those, and the picture is made from them), `Rules.cs` (every number to tune), `Lab.cs` (floor and dummies), `Brain.cs` (bot).
+  `CrashState.cs` is one moment of it, from the simulation or the network; `CrashView.cs`, `CrashPeople.cs`, `CrashLook.cs`, `CrashHud.cs`, `CrashSounds.cs` and `CrashAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/CrashTest/` + `Resources/CrashTest/` — its lab, fighters and dummies, made in Blender by script. [How to change them](Art/CrashTest/README.md)
 - `Scenarios/Hockey/` — Air Hockey. `Sim/` is the game itself (no scene objects, 120 steps a second): `Rink.cs` (puck, mallets, power-ups, twists), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (host, and the joiner that runs ahead), `Tape.cs` (the game as numbers).
   `AirHockey.cs` ties it to the match; `HockeyView.cs`, `HockeyFx.cs`, `HockeyBoard.cs`, `HockeyHud.cs`, `HockeySounds.cs` and `HockeyAudio.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Hockey/` + `Resources/Hockey/` — its arcade, table and pieces, made in Blender by script. [How to change them](Art/Hockey/README.md)

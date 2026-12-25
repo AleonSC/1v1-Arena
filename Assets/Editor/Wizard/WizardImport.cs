@@ -12,9 +12,10 @@ public class WizardImport : AssetPostprocessor
 
     bool Ours => assetPath.StartsWith(Folder);
     string Name => Path.GetFileNameWithoutExtension(assetPath);
+    bool Rigged => Name == "Ember" || Name == "Frost";
 
     // Raise this after changing anything below: Unity then imports the files again.
-    public override uint GetVersion() => 1;
+    public override uint GetVersion() => 2;
 
     void OnPreprocessModel()
     {
@@ -29,18 +30,17 @@ public class WizardImport : AssetPostprocessor
         m.meshCompression = ModelImporterMeshCompression.Off;
         m.isReadable = false;
         m.importBlendShapes = m.importCameras = m.importLights = m.importVisibility = m.importAnimation = false;
-        // The code moves the bones itself, but without a rig the robes might not follow them.
-        m.animationType = Name == "Ember" || Name == "Frost" ? ModelImporterAnimationType.Legacy : ModelImporterAnimationType.None;
-        m.generateAnimations = ModelImporterGenerateAnimations.None;
+        // The code moves the bones itself, but the body only follows them if its skin comes along. Without a rig it doesn't, and
+        // neither does it with generateAnimations at None: that leaves out skins too, not just animations.
+        m.animationType = Rigged ? ModelImporterAnimationType.Generic : ModelImporterAnimationType.None;
+        m.generateAnimations = ModelImporterGenerateAnimations.GenerateAnimations;
         m.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription; // only for their names: see SaberRig.cs
     }
 
-    /// <summary>The project leaves Unity's animation module out, so nothing of it may stay on a model.</summary>
     void OnPostprocessModel(GameObject model)
     {
-        if (!Ours) return;
-        var player = model.GetComponent("Animation");
-        if (player != null) Object.DestroyImmediate(player);
+        if (Ours && Rigged && model.GetComponentInChildren<SkinnedMeshRenderer>(true) == null)
+            Debug.LogError(assetPath + " came in without its skin: the body will stand still while its bones move.");
     }
 
     void OnPreprocessTexture()

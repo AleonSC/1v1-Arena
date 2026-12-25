@@ -23,6 +23,8 @@ public struct FpsInput
     public bool Aim;
     /// <summary>Held: duck.</summary>
     public bool Crouch;
+    /// <summary>Held: run. Shares its keys with the second player's jump, so a game can use only one of the two.</summary>
+    public bool Sprint;
     /// <summary>Wizard Duel: spells held, and pressed this frame. A bit each, in the order of Wizardry.Spell.</summary>
     public int Spells, Cast;
 }
@@ -73,9 +75,10 @@ public struct PointerEvent
 ///
 /// First-person scenarios use Controls.Fps(player):
 ///   Player 1: mouse look, W A S D move, Space jump, left click (or F) shoot, R reload,
-///             right click (or E) aim, C (or Left Ctrl) crouch — or a gamepad
-///   Player 2: a gamepad (right stick look, RT shoot, A jump, X reload, LT aim, B crouch), or keyboard fallback:
-///             Arrows move, I J K L (or numpad 8 4 5 6) look, Enter shoot, Right Shift jump, U reload,
+///             right click (or E) aim, C (or Left Ctrl) crouch, Left Shift sprint — or a gamepad
+///   Player 2: a gamepad (right stick look, RT shoot, A jump, X reload, LT aim, B crouch, A or left stick press
+///             sprint), or keyboard fallback:
+///             Arrows move, I J K L (or numpad 8 4 5 6) look, Enter shoot, Right Shift jump or sprint, U reload,
 ///             O (or numpad +) aim, H (or numpad 1) crouch
 ///   They move and look the same way in Wizard Duel, but have a button for each spell:
 ///   Player 1: left click spark, right click fireball, E freeze, Q barrier, R lightning, F levitation, C vortex,
@@ -239,6 +242,7 @@ public static class Controls
             input.Reload |= FpsKeyHeld(FpsReload0);
             input.Aim |= AimMouseHeld() || FpsKeyHeld(FpsAim0);
             input.Crouch |= FpsKeyHeld(FpsCrouch0);
+            input.Sprint |= FpsKeyHeld(FpsSprint0);
         }
         if (set1)
         {
@@ -250,6 +254,7 @@ public static class Controls
             input.Reload |= FpsKeyHeld(FpsReload1);
             input.Aim |= FpsKeyHeld(FpsAim1);
             input.Crouch |= FpsKeyHeld(FpsCrouch1);
+            input.Sprint |= FpsKeyHeld(FpsJump1);
         }
         bool byHand = input.Move != Vector2.zero || input.Look != Vector2.zero;
         var walk = PadMove(who);
@@ -262,6 +267,7 @@ public static class Controls
         input.Reload |= PadReload(who);
         input.Aim |= PadAim(who);
         input.Crouch |= PadCrouch(who);
+        input.Sprint |= PadHeld(who, Action) || PadSprint(who);
         if (set0) { SpellKeys(Spells0, ref input.Spells, ref input.Cast); SpellMouse(ref input.Spells, ref input.Cast); }
         if (set1) SpellKeys(Spells1, ref input.Spells, ref input.Cast);
         byHand |= input.Spells != 0;
@@ -446,6 +452,7 @@ public static class Controls
     static readonly Key[] FpsReload0 = { Key.R }, FpsReload1 = { Key.U, Key.NumpadPeriod };
     static readonly Key[] FpsAim0 = { Key.E }, FpsAim1 = { Key.O, Key.NumpadPlus };
     static readonly Key[] FpsCrouch0 = { Key.C, Key.LeftCtrl }, FpsCrouch1 = { Key.H, Key.Numpad1 };
+    static readonly Key[] FpsSprint0 = { Key.LeftShift };
     static readonly Key[] DriveBoost0 = { Key.LeftShift }, DriveBoost1 = { Key.RightShift, Key.Numpad0 }, Music = { Key.M };
     static readonly Key[] DriveItem0 = { Key.E }, DriveItem1 = { Key.RightCtrl, Key.Slash, Key.NumpadPeriod };
     static readonly Key[] DriveScroll0 = { Key.Q }, DriveScroll1 = { Key.Comma, Key.Numpad2 };
@@ -665,6 +672,7 @@ public static class Controls
     static bool PadReload(int who) { var p = Pad(who); return p != null && p.buttonWest.isPressed; }
     static bool PadAim(int who) { var p = Pad(who); return p != null && (p.leftTrigger.isPressed || p.leftShoulder.isPressed); }
     static bool PadCrouch(int who) { var p = Pad(who); return p != null && p.buttonEast.isPressed; }
+    static bool PadSprint(int who) { var p = Pad(who); return p != null && p.leftStickButton.isPressed; }
 
     static DriveInput PadDrive(int who)
     {
@@ -709,6 +717,7 @@ public static class Controls
     static readonly KeyCode[] FpsReload0 = { KeyCode.R }, FpsReload1 = { KeyCode.U, KeyCode.KeypadPeriod };
     static readonly KeyCode[] FpsAim0 = { KeyCode.E }, FpsAim1 = { KeyCode.O, KeyCode.KeypadPlus };
     static readonly KeyCode[] FpsCrouch0 = { KeyCode.C, KeyCode.LeftControl }, FpsCrouch1 = { KeyCode.H, KeyCode.Keypad1 };
+    static readonly KeyCode[] FpsSprint0 = { KeyCode.LeftShift };
     static readonly KeyCode[] DriveBoost0 = { KeyCode.LeftShift }, DriveBoost1 = { KeyCode.RightShift, KeyCode.Keypad0 }, Music = { KeyCode.M };
     static readonly KeyCode[] DriveItem0 = { KeyCode.E }, DriveItem1 = { KeyCode.RightControl, KeyCode.Slash, KeyCode.KeypadPeriod };
     static readonly KeyCode[] DriveScroll0 = { KeyCode.Q }, DriveScroll1 = { KeyCode.Comma, KeyCode.Keypad2 };
@@ -820,6 +829,7 @@ public static class Controls
     static bool PadReload(int who) => false;
     static bool PadAim(int who) => false;
     static bool PadCrouch(int who) => false;
+    static bool PadSprint(int who) => false;
     static DriveInput PadDrive(int who) => default;
     static void PadHand(int who, ref HandInput input) { }
 #endif
