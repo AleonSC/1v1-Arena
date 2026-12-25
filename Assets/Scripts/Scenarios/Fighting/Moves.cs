@@ -9,6 +9,8 @@ namespace Fighting
         public const int Rematch = 512; // online only: asks for another match
         public const int Weave = 1024; // hold, then down to duck or up to hop
         public const int Rise = 2048, Sink = 4096; // in the air: up and down, see Controls.Flying
+        /// <summary>The way the Force goes: L, R, U or D moved up by AimBy, see Controls.ForceStick. They share two bits with Rise and Sink, as only 16 go online.</summary>
+        public const int Ways = L | R | U | D, AimBy = 11, Aim = Ways << AimBy;
         public const int Buttons = Light | Heavy | Special | Throw;
     }
 

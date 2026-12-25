@@ -65,7 +65,7 @@ namespace Saber
         public float Meter;
         /// <summary>Buttons down, the last one pressed and how long ago, frames since the guard bar was used and since the guard was let down.</summary>
         public int Held, Wish, WishAge, Rest, Unguarded = 99;
-        /// <summary>Frames until the next dodge, how many of the guard's first frames parry, 1 if the Force button has to be let go before it does anything more, and 1 if they are about to hit the floor hard.</summary>
+        /// <summary>Frames until the next dodge, how many of the guard's first frames parry, what has to be let go before the Force does anything more (1 = its button, 2 = the right stick), and 1 if they are about to hit the floor hard.</summary>
         public int Cool, Window, Spent, Hard;
         /// <summary>Frames since slash or heavy last went down: both at nearly the same time is the special move.</summary>
         public int Near = 99;
@@ -88,7 +88,7 @@ namespace Saber
         /// <summary>How far they have been thrown into the air, in metres. Blades only reach them low down, as they fall.</summary>
         public float High => St == St.Lofted ? 4f * Sim.LoftHeight * (F / (float)Dur) * (1f - F / (float)Dur) : 0f;
         public bool Floored => St == St.Down || St == St.Tripped;
-        /// <summary>This attack stays low: it goes under a guard and under other blades.</summary>
+        /// <summary>This attack stays low: it goes under other blades, and under any guard but a low one.</summary>
         public bool Sweeping => St == St.Attack && Cut == (int)Saber.Cut.Sweep;
         /// <summary>A leg short: down on one knee.</summary>
         public bool Lame => (Lost & Part.Legs) != 0;
@@ -96,6 +96,8 @@ namespace Saber
         public bool NoOffArm => (Lost & Part.LeftArm) != 0;
         public bool NoSwordArm => (Lost & Part.RightArm) != 0;
         public bool Guarding => St == St.Guard || St == St.Blocked && Holds(Pad.Weave);
+        /// <summary>How high they hold their guard, for as long as up or down is held: 1 = high, 0 = mid, -1 = low.</summary>
+        public int Level => (Holds(Pad.U) ? 1 : 0) - (Holds(Pad.D) ? 1 : 0);
     }
 
     /// <summary>
@@ -103,7 +105,9 @@ namespace Saber
     /// numbers (Save and Load), so the online joiner can be put right 30 times a second and play on by itself in between.
     ///
     /// Slashes are quick and beat sidesteps. Heavy blows, lunges and the Force beat a raised guard but can be stepped round.
-    /// A sweep goes under a guard, but it's slow, and a leap goes over it.
+    /// A sweep goes under a guard, unless that is held low, but it's slow, and a leap goes over it.
+    /// A guard is high, mid or low. High takes the weight out of blows from above, which come down over a low one. Everything else
+    /// wears down a guard that isn't mid faster.
     /// A thrown blade can be blocked, parried or dodged. Whoever threw it can do nothing at all until it is back.
     /// A guard raised at the last moment parries anything, and leaves the attacker open.
     /// The special move can be dodged, parried or, by a guard that is nearly full, blocked. After a cut that landed there's no time for any of that.
@@ -118,6 +122,7 @@ namespace Saber
         /// <summary>How far ahead of its middle a thrown blade cuts: it spins like a wheel.</summary>
         public const float TossReach = 0.9f;
         const int WishTime = 11, SlideTime = 16;
+        const float WellMet = 0.5f, IllMet = 1.5f;
 
         /// <summary>Hard mode: how low their health has to be for a cut to take the first limb, and the ones after it.</summary>
         public const float FirstLimb = 60f, NextLimb = 30f;
@@ -178,7 +183,8 @@ namespace Saber
 
         // ---------------------------------------------------------------- one frame
 
-        /// <summary>Buttons are Fighting.Pad bits: directions, Light = slash, Heavy, Special = the Force (hold, then a direction; with the guard up it throws the blade), Throw = sweep, Weave = guard, Dash = dodge.</summary>
+        /// <summary>Buttons are Fighting.Pad bits: directions, Light = slash, Heavy, Throw = sweep, Weave = guard (with up or down: high or low), Dash = dodge, Aim = use the Force that way,
+        /// Special = raise a hand for it (with the guard up: throw the blade).</summary>
         public void Step(int buttons0, int buttons1)
         {
             Tick++;
@@ -215,7 +221,7 @@ namespace Saber
             int press = buttons & ~f.Held & (Pad.Light | Pad.Heavy | Pad.Throw | Pad.Dash);
             f.Changed = buttons ^ f.Held;
             f.Held = buttons;
-            if (!f.Holds(Pad.Special)) f.Spent = 0;
+            if (!f.Holds(f.Spent == 2 ? Pad.Aim : Pad.Special)) f.Spent = 0;
             f.Near++;
             if ((press & (Pad.Light | Pad.Heavy)) != 0)
             {
@@ -235,6 +241,11 @@ namespace Saber
         void Say(Ev kind, int who) => Events.Add(new Event { Kind = kind, Who = who });
         Fighter Other(int i) => P[1 - i];
         Vector2 ToRival(int i) => (P[1 - i].Pos - P[i].Pos).normalized;
+
+        /// <summary>Is a guard at this level in the way of a cut at all?</summary>
+        public static bool Covers(int level, int cut) => cut == (int)Cut.Sweep ? level < 0 : level >= 0 || !Move.All[cut].Heavy;
+        /// <summary>How much more, or less, a cut wears down a guard at this level.</summary>
+        static float Strain(int level, int cut) => level == 0 || cut == (int)Cut.Sweep ? 1f : Move.All[cut].Heavy ? WellMet : IllMet;
 
         Vector2 Stick(Fighter f)
         {
@@ -261,7 +272,7 @@ namespace Saber
                     if (!Begin(i) && !Reach(i)) Walk(i, 0.45f);
                     break;
                 case St.Reach:
-                    if (Over || !f.Holds(Pad.Special)) { Enter(f, St.Ready); break; }
+                    if (Over || !f.Holds(Pad.Special | Pad.Aim)) { Enter(f, St.Ready); break; }
                     if ((f.Changed & Pad.Weave) != 0 && f.Holds(Pad.Weave)) { f.Spent = 1; RaiseGuard(f); break; }
                     if (!Begin(i)) Choose(i);
                     break;
@@ -342,16 +353,17 @@ namespace Saber
             return true;
         }
 
-        /// <summary>The Force button is held: hand up, if there is enough Force left. With the guard button held as well, the blade is thrown.</summary>
+        /// <summary>The Force button is held: hand up, if there is enough Force left. With the guard button held as well, the blade is thrown.
+        /// The right stick needs no button, and works from behind a guard.</summary>
         bool Reach(int i)
         {
             var f = P[i];
-            if (!f.Holds(Pad.Special) || f.Spent != 0 || Over || f.Aloft != 0) return false;
-            if (f.Force < PushCost || f.NoOffArm) { f.Spent = 1; Say(Ev.Tired, i); return false; }
-            if (f.Holds(Pad.Weave))
+            if (!f.Holds(Pad.Special | Pad.Aim) || f.Spent != 0 || Over || f.Aloft != 0) return false;
+            if (f.Force < PushCost || f.NoOffArm) { Spend(f); Say(Ev.Tired, i); return false; }
+            if (f.Holds(Pad.Weave) && f.Holds(Pad.Special))
             {
                 f.Force -= PushCost;
-                f.Spent = 1;
+                Spend(f);
                 f.Wish = 0;
                 f.Cut = (int)Cut.Throw;
                 Enter(f, St.Toss);
@@ -362,19 +374,23 @@ namespace Saber
             return true;
         }
 
-        /// <summary>Towards the other one pushes, away pulls, up lifts, down slams. The newest direction counts. One they were already
-        /// walking in only does after a moment.</summary>
+        static void Spend(Fighter f) => f.Spent = f.Holds(Pad.Special) ? 1 : 2;
+
+        /// <summary>Towards the other one pushes, away pulls, up lifts, down slams. The newest direction counts. With the button and the
+        /// keys, one they were already walking in only does after a moment.</summary>
         void Choose(int i)
         {
-            const int sides = Pad.L | Pad.R, all = sides | Pad.U | Pad.D;
+            const int sides = Pad.L | Pad.R;
             var f = P[i];
-            if ((f.Changed & all) == 0 && f.F < Settled) return;
-            int fresh = f.Changed & f.Held & all, way = fresh != 0 ? fresh : f.Held & all;
+            int changed = f.Changed >> Pad.AimBy & Pad.Ways, held = f.Held >> Pad.AimBy & Pad.Ways;
+            if ((f.Changed & Pad.Special) != 0) changed &= f.Changed; // the button only just went down: it turned walking into aiming
+            if (changed == 0 && f.Holds(Pad.Special) && f.F < Settled) return;
+            int fresh = changed & held, way = fresh != 0 ? fresh : held;
             if ((way & sides) != 0) way &= sides;
             if (way == 0 || (way & (way - 1)) != 0) return; // none, or two that cancel out
             bool right = Vector2.Dot(Axis, ToRival(i)) > 0f;
             f.Force -= PushCost;
-            f.Spent = 1;
+            Spend(f);
             Enter(f, way == Pad.U ? St.Lift : way == Pad.D ? St.Slam : way == Pad.R == right ? St.Push : St.Pull);
         }
 
@@ -424,6 +440,7 @@ namespace Saber
         {
             var f = P[i];
             var way = Stick(f);
+            if (f.St == St.Guard) way = Axis * Mathf.Round(Vector2.Dot(Axis, way)); // up and down are for the guard itself
             if (f.Lame) speed *= Hobble;
             float ahead = Vector2.Dot(way, ToRival(i));
             f.Vel = Vector2.MoveTowards(f.Vel, way * speed * (ahead > 0f ? Mathf.Lerp(2.9f, 3.4f, ahead) : Mathf.Lerp(2.9f, 2.4f, -ahead)), 0.55f);
@@ -521,7 +538,7 @@ namespace Saber
             var away = thrown ? f.Line : ToRival(i);
             if (thrown) Recall(f);
             bool sweep = f.Sweeping, parried = o.St == St.Guard && o.F <= o.Window;
-            if (o.Guarding && (parried || !sweep) && Vector2.Angle(o.Face, -away) < 85f)
+            if (o.Guarding && (parried || Covers(o.Level, cut)) && Vector2.Angle(o.Face, -away) < 85f)
             {
                 f.Met = 2;
                 if (parried)
@@ -537,7 +554,7 @@ namespace Saber
                     return;
                 }
                 o.Cut = cut;
-                o.Guard -= m.Wear * (o.NoOffArm ? LooseGuard : 1f);
+                o.Guard -= m.Wear * Strain(o.Level, cut) * (o.NoOffArm ? LooseGuard : 1f);
                 o.Rest = 0;
                 o.Force = Mathf.Min(Full, o.Force + 3f);
                 o.Vel = away * m.Knock * 0.7f;
