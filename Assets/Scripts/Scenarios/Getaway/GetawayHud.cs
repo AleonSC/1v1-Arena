@@ -172,6 +172,7 @@ namespace Pursuit
             // The first few seconds say who you are and what to do, in big letters.
             if (s.Time < 3.4f)
             {
+                low[car] = car == Cop && s.Time < Rules.HeadStart ? 430f : 384f;
                 float seen = Mathf.Clamp01((3.4f - s.Time) * 2f);
                 Color c = car == Cop ? Blue : Gold;
                 UI.Text(new Rect(v.x, 250f, v.width, 90f), car == Cop ? "YOU'RE THE COP" : "YOU'RE THE ROBBER", half ? 58 : 76, UI.Alpha(c, seen), TextAnchor.MiddleCenter, true, 4);
@@ -329,7 +330,7 @@ namespace Pursuit
             {
                 if (Mathf.Abs(t.x - p.x) > 170f || Mathf.Abs(t.y - p.y) > 72f) continue;
                 if (!always) return;
-                p.y = turn == 0 && t.y - 76f > ceiling ? t.y - 76f : t.y + 82f;
+                p.y = t.y - 82f > ceiling && (turn == 0 || t.y > 730f) ? t.y - 82f : t.y + 82f; // not down over the abilities
             }
             taken.Add(p);
             if (turn == 0) UI.Fang(new Rect(p.x - 13f, p.y - 8f, 26f, 18f), c);
