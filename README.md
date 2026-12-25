@@ -57,6 +57,7 @@ Notes
 
 Esc (or Start on a gamepad) pauses and shows the game's goal, rules and controls again: resume, settings or leave the match, back to the living room.
 **Settings** (under **MENU** in the living room, on the TV and when paused): master, effects and music volume, mute everything, mouse speed, glow on/off.
+**Every match opens with a face-off:** both players show off, stride up to each other in what they wear in the living room, and end up nose to nose under a big VS. Action skips it (online, both have to).
 **Between rounds** a window explains the next game and shows its controls on a picture of the keyboard, mouse and gamepad, with lines from the keys to labels that say what they do. With two of you at one keyboard, the edge of a key or a label shows whose it is. It waits until both players press Action or click their button; vs the bot, just you.
 Menus also work with W A S D / arrows + Space / Enter, or a gamepad (stick or d-pad + A).
 
@@ -588,6 +589,7 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 ## Structure
 - `Core/GameManager.cs` — round loop, scoring, scenario rotation, HUD
 - `Core/GameManager.Den.cs` — the living room: who's in it, joining and leaving, and what's unlocked. `GameManager.Lobby.cs` keeps it the same for everybody online: who's where, who plays whom, who watches. `GameManager.DenHud.cs` draws its prompts, wardrobe and phone, `GameManager.DenTv.cs` the match setup on the TV
+- `Core/GameManager.FaceOff.cs` — the VS screen that opens a match. `Core/Den/Sim/FaceOff.cs` has its timing and camera (move the numbers at the top to make it longer or shorter), `Stance.FaceOff.cs` the poses, `Core/Den/DenStage.cs` + `Resources/Den/DenStage.shader` the stage, `Core/Den/FaceOffHud.cs` the lettering
 - `Core/Den/Sim/` — the room without Unity: floor plan and walking (`Floor.cs`, `Guest.cs`), who's here, the front door and the controllers (`Party.cs`), poses (`Stance.cs`), everything to wear and how it's won (`Locker.cs`), and who picked which games (`Ballot.cs`). Tested in `Core/Den/Tests/`
 - `Core/Den/` + `Resources/Den/` — the room on screen: `DenRoom.cs`, `DenKid.cs` (characters and cords), `DenLook.cs` (materials), `DenTune.cs` (the boombox), `Profile.cs` (what each player owns and wears)
 - `Art/Den/` — its models, pictures and baked light, made in Blender by script. [How to change them](Art/Den/README.md)
