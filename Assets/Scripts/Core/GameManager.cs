@@ -47,6 +47,7 @@ public partial class GameManager : MonoBehaviour
         typeof(DumpsterDive),
         typeof(DeadAir),
         typeof(Blockfall),
+        typeof(Monologue),
         typeof(LastTrain),
     };
 
