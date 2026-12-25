@@ -132,15 +132,21 @@ namespace Sunder
         static void Mix(float[] a, float[] b, float t, float[] to) { for (int k = 0; k < Count; k++) to[k] = Mathf.LerpUnclamped(a[k], b[k], t); }
         static float Ease(float t) { t = Mathf.Clamp01(t); return t * t * (3f - 2f * t); }
 
-        /// <summary>
-        /// The pose fighter i should be in now. turn: which way the whole body faces and leans. Returns how fast to get there, 0 to 1
-        /// of what is left each step.
-        /// </summary>
-        public static float Of(Duel d, int i, float[] p, out Quaternion turn)
+        /// <summary>How the body gets into a pose. SunderFighter puts every joint on a spring, see there.</summary>
+        public struct Feel
+        {
+            /// <summary>How soon it is there, for each step; how much of that the legs have, which trail behind unless they kick; and how little it swings past.</summary>
+            public float Quick, Legs, Damp;
+            /// <summary>How much it trembles, in degrees, and how much it leans into speeding up and slowing down.</summary>
+            public float Shiver, Sway;
+        }
+
+        /// <summary>The pose fighter i is on its way to. now: its own clock. turn: which way the whole body faces and leans.</summary>
+        public static Feel Of(Duel d, int i, float now, float[] p, out Quaternion turn)
         {
             Fighter f = d.P[i], o = d.P[1 - i];
             var s = Styles[i];
-            float now = d.Tick / 60f, snap = 0.22f;
+            var feel = new Feel { Quick = 0.42f, Legs = 0.7f, Damp = 0.88f };
             Vector3 to = o.Pos - f.Pos;
             to = to.sqrMagnitude > 0.05f ? to.normalized : f.Face;
             var look = Quaternion.LookRotation(f.Face.sqrMagnitude > 0.01f ? f.Face : Vector3.forward);
@@ -150,84 +156,96 @@ namespace Sunder
             {
                 case St.Dash: case St.Rush:
                     Copy(s.Dash, p);
-                    if (i == 1) { float kick = Mathf.Sin(now * 15f); p[LegR] += kick * 12f; p[LegL] += kick * 14f - 4f; p[LegR + 3] += 12f - kick * 12f; p[LegL + 3] += 6f - kick * 14f; p[Chest] -= kick * 5f; }
+                    float kick = Mathf.Sin(now * (i == 1 ? 15f : 9f)), roll = Mathf.Sin(now * 4.2f);
+                    if (i == 1) { p[LegR] += kick * 12f; p[LegL] += kick * 14f - 4f; p[LegR + 3] += 12f - kick * 12f; p[LegL + 3] += 6f - kick * 14f; p[Chest] -= kick * 5f; }
+                    else { p[LegR] += kick * 4f; p[LegL] -= kick * 4f; p[LegL + 3] += kick * 6f; p[ArmR + 1] += roll * 4f; }
+                    p[Chest + 1] += roll * 4f; p[Head + 1] -= roll * 4f;
                     turn = Along(look, f.Way, f.St == St.Rush ? 0.82f : 0.74f);
-                    snap = 0.3f;
+                    feel.Quick = 0.5f; feel.Sway = 0.4f;
                     break;
                 case St.Strike:
-                    Blow(p, s.Back[f.Combo], s.Land[f.Combo], s.Idle, f.F, Rules.StrikeAt[f.Combo], Rules.StrikeEnd[f.Combo]);
+                    Blow(p, s.Back[f.Combo], s.Land[f.Combo], s.Idle, f.F, Rules.StrikeAt[f.Combo], Rules.StrikeEnd[f.Combo], ref feel);
                     turn = Facing(look, to, 0.8f);
-                    snap = f.F >= Rules.StrikeAt[f.Combo] - 3 && f.F < Rules.StrikeAt[f.Combo] + 3 ? 0.72f : 0.4f;
                     break;
                 case St.Smash:
                     var land = (f.Held & Btn.Rise) != 0 ? s.HeavyUp : (f.Held & Btn.Sink) != 0 ? s.HeavyDown : s.Heavy;
+                    var wound = land == s.HeavyDown ? s.Hunt : s.Wound;
                     turn = Facing(look, to, 0.8f);
                     if (f.Dur == 0)
                     {
-                        Copy(land == s.HeavyDown ? s.Hunt : s.Wound, p);
+                        Copy(wound, p);
                         p[Turn] += 14f * f.Charge; p[Chest + 1] += 10f * f.Charge;
-                        Shiver(p, now, 2.5f * f.Charge);
-                        snap = 0.32f;
+                        feel.Shiver = 2.5f * f.Charge; feel.Quick = 0.55f; feel.Legs = 0.85f;
                     }
-                    else { Blow(p, land == s.HeavyDown ? s.Hunt : s.Wound, land, s.Idle, f.F, Rules.SmashAt, Rules.SmashEnd); snap = f.F >= Rules.SmashAt - 3 && f.F < Rules.SmashAt + 3 ? 0.75f : 0.35f; }
+                    else Blow(p, wound, land, s.Idle, f.F, Rules.SmashAt, Rules.SmashEnd, ref feel);
                     break;
-                case St.Guard: Copy(s.Guard, p); turn = Facing(look, to, 0.6f); snap = 0.5f; break;
-                case St.Step: Copy(s.Step, p); turn = Along(look, f.Way, 0.42f); snap = 0.5f; break;
+                case St.Guard: Copy(s.Guard, p); turn = Facing(look, to, 0.6f); feel.Quick = 0.85f; feel.Damp = 0.8f; feel.Sway = 0.6f; break;
+                case St.Step:
+                    // Thrown into it, and upright again by the time it runs out.
+                    float over = Ease((f.F - 7) / 9f);
+                    Mix(s.Step, s.Idle, over, p);
+                    turn = Along(look, f.Way, 0.42f * (1f - over));
+                    feel.Quick = Mathf.Lerp(0.8f, 0.45f, over); feel.Sway = over;
+                    break;
                 case St.Aim:
-                    Copy(s.Draw, p);
-                    if (f.F > Rules.TapTime) { Mix(s.Draw, s.PourDrawn, Ease(f.Charge), p); Shiver(p, now, 1f + 2f * f.Charge); }
+                    Mix(s.Draw, s.PourDrawn, f.F > Rules.TapTime ? Ease(f.Charge) : 0f, p);
+                    if (f.F > Rules.TapTime) feel.Shiver = 1f + 2f * f.Charge;
                     turn = Facing(look, to, 0.7f);
-                    snap = 0.35f;
+                    feel.Quick = 0.6f; feel.Sway = 0.4f;
                     break;
-                case St.Cast: Copy(f.Combo == 0 ? s.CastR : s.CastL, p); turn = Facing(look, to, 0.7f); snap = 0.6f; break;
+                case St.Cast:
+                    Mix(f.Combo == 0 ? s.CastR : s.CastL, s.Idle, 0.6f * Ease((f.F - 6) / 9f), p);
+                    turn = Facing(look, to, 0.7f);
+                    feel.Quick = f.F < 6 ? 1f : 0.5f; feel.Damp = 0.75f; feel.Sway = 0.4f;
+                    break;
                 case St.Beam: case St.Clash:
                     Copy(f.St == St.Beam && f.F < Rules.BeamAt - 2 ? s.PourDrawn : s.Pour, p);
-                    Shiver(p, now, f.St == St.Clash ? 3f : 1.6f);
+                    feel.Shiver = f.St == St.Clash ? 3f : 1.6f;
                     turn = Facing(look, f.Way, 0.85f);
-                    snap = 0.55f;
+                    feel.Quick = f.St == St.Beam && f.F < Rules.BeamAt + 6 ? 0.9f : 0.6f; feel.Damp = 0.8f;
                     break;
                 case St.Gather:
                     Copy(s.Gather, p);
                     float deep = Mathf.Clamp01((f.F - 6) / 16f);
                     p[Lift] += 0.04f * Mathf.Sin(now * 5f) * deep;
-                    Shiver(p, now, 1.3f * deep);
+                    feel.Shiver = 1.3f * deep; feel.Sway = 0.6f;
                     break;
-                case St.Ascend: Rise(s, f, p, now); snap = f.F > Rules.AscendAt - 2 && f.F < Rules.AscendAt + 8 ? 0.5f : 0.16f; break;
+                case St.Ascend: Rise(s, f, p, ref feel); break;
                 case St.Unleash:
-                    if (f.F < 34) { Copy(s.Raise, p); Shiver(p, now, f.F / 14f); snap = 0.16f; }
-                    else if (f.F < f.Dur - 24) { Copy(s.Slam, p); if (i == 1 && f.F > 60) { Mix(s.Slam, s.Gather, 0.7f, p); } snap = f.F < 46 ? 0.55f : 0.2f; }
+                    if (f.F < 34) { Copy(s.Raise, p); feel.Shiver = f.F / 14f; feel.Quick = 0.3f; }
+                    else if (f.F < f.Dur - 24) { Copy(s.Slam, p); if (i == 1 && f.F > 60) Mix(s.Slam, s.Gather, 0.7f, p); feel.Quick = f.F < 46 ? 0.9f : 0.35f; feel.Damp = 0.78f; }
                     else Copy(s.Idle, p);
                     break;
                 case St.Stagger:
                     int which = f.Chain % 3;
-                    Copy(which == 0 ? s.HurtLow : which == 1 ? s.Hurt : s.HurtLeft, p);
-                    if (f.Dur >= Rules.BreakStun) { Copy(s.HurtLow, p); p[Tip] = 8f * Mathf.Sin(now * 5f); p[Head + 2] = 14f * Mathf.Sin(now * 5f + 1f); }
+                    bool broken = f.Dur >= Rules.BreakStun;
+                    Mix(broken || which == 0 ? s.HurtLow : which == 1 ? s.Hurt : s.HurtLeft, s.Idle, 0.55f * Ease((f.F - f.Dur * 0.45f) / (f.Dur * 0.55f)), p); // knocked back, and already pulling itself together
+                    if (broken) { p[Tip] = 8f * Mathf.Sin(now * 5f); p[Head + 2] = 14f * Mathf.Sin(now * 5f + 1f); }
                     turn = Facing(look, to, 0.5f);
-                    snap = 0.5f;
+                    feel.Quick = f.F < 6 ? 0.95f : 0.5f; feel.Damp = 0.7f;
                     break;
                 case St.Flung: case St.Ko:
-                    if (f.St == St.Ko && f.Pos.y < 0.15f && f.F > 8) { Copy(s.Lying, p); turn = Flat(look); snap = 0.3f; break; }
+                    if (f.St == St.Ko && f.Pos.y < 0.15f && f.F > 8) { Copy(s.Lying, p); turn = Flat(look); feel.Quick = 0.45f; break; }
                     Copy(s.Thrown, p);
                     turn = Along(Quaternion.LookRotation(Away(f, look)), f.Way, 0.52f);
                     // Head over heels, slower and slower.
-                    if (f.F > 9) turn = turn * Quaternion.AngleAxis(-Mathf.Min(360f, 420f * (1f - Mathf.Exp(-(f.F - 9) / 26f))), Vector3.right);
-                    snap = 0.45f;
+                    if (f.F > 7) turn = turn * Quaternion.AngleAxis(-Mathf.Min(360f, 420f * (1f - Mathf.Exp(-(f.F - 7) / 27f))), Vector3.right);
+                    feel.Quick = 0.7f; feel.Legs = 0.6f; feel.Damp = 0.78f;
                     break;
                 case St.Down:
                     Copy(s.Lying, p);
                     turn = Flat(look);
-                    if (f.F > Rules.DownTime - 9) { Copy(s.Curl, p); turn = Quaternion.Slerp(turn, look, 0.7f); }
-                    snap = 0.4f;
+                    if (f.F > Rules.DownTime - 10) { Copy(s.Curl, p); turn = Quaternion.Slerp(turn, look, 0.7f); }
+                    feel.Quick = 0.5f; feel.Legs = 0.85f;
                     break;
                 case St.Chase:
                     turn = Facing(look, to, 0.8f);
-                    if (f.F < Rules.ChaseHit) { Copy(s.Hunt, p); snap = 0.6f; }
-                    else { Blow(p, s.HuntHit, s.HuntHit, s.Idle, f.F - Rules.ChaseHit, 1, Rules.ChaseEnd - Rules.ChaseHit); snap = 0.7f; }
+                    Blow(p, s.Hunt, s.HuntHit, s.Idle, f.F, Rules.ChaseHit, Rules.ChaseEnd, ref feel);
                     break;
-                default: Hover(s, f, i, p, now, ref turn); break;
+                default: Hover(s, f, i, p, now, ref turn); feel.Sway = 1f; break;
             }
-            if (d.Over && i == d.Winner) { Copy(s.Won, p); turn = look; p[Lift] += 0.03f * Mathf.Sin(now * 2f); snap = 0.1f; }
-            return snap;
+            if (d.Over && i == d.Winner) { Copy(s.Won, p); turn = look; p[Lift] += 0.03f * Mathf.Sin(now * 2f); feel = new Feel { Quick = 0.17f, Legs = 0.9f, Damp = 0.95f }; }
+            return feel;
         }
 
         /// <summary>Hanging in the air, or standing where it's shallow: leans into the way it is going.</summary>
@@ -237,6 +255,7 @@ namespace Sunder
             Mix(s.Idle, s.Stand, ground, p);
             float breath = Mathf.Sin(now * 2.1f + i * 1.7f);
             p[Lift] += 0.05f * breath * (1f - ground);
+            p[Turn] += 2.5f * Mathf.Sin(now * 0.9f + i) * (1f - ground); p[Tip] += 1.5f * Mathf.Sin(now * 1.3f + i * 2f) * (1f - ground);
             p[Chest] += 1.6f * breath; p[ArmR + 1] += 2f * breath; p[ArmL + 1] += 2f * breath;
             p[LegR + 3] += 5f * Mathf.Sin(now * 1.7f + 1f) * (1f - ground); p[LegL + 3] += 5f * Mathf.Sin(now * 1.7f + 2.4f) * (1f - ground);
             Vector3 v = Quaternion.Inverse(turn) * f.Vel;
@@ -250,29 +269,53 @@ namespace Sunder
         }
 
         /// <summary>Going up a form: it curls up round what it has gathered, shakes, and throws itself open.</summary>
-        static void Rise(Style s, Fighter f, float[] p, float now)
+        static void Rise(Style s, Fighter f, float[] p, ref Feel feel)
         {
             int open = Rules.AscendAt;
-            if (f.F < open) { Mix(s.Gather, s.Curl, Ease(f.F / 20f), p); Shiver(p, now, 5f * Mathf.Pow(f.F / (float)open, 2f)); p[Lift] += 0.25f * Ease(f.F / (float)open); return; }
-            float shut = Ease((f.F - (f.Dur - 18)) / 18f), still = Mathf.Exp(-(f.F - open) / 14f);
+            feel.Quick = 0.3f; feel.Legs = 0.85f;
+            if (f.F < open)
+            {
+                Mix(s.Gather, s.Curl, Ease(f.F / 20f), p);
+                feel.Shiver = 5f * Mathf.Pow(f.F / (float)open, 2f);
+                p[Lift] += 0.25f * Ease(f.F / (float)open);
+                return;
+            }
+            float shut = Ease((f.F - (f.Dur - 24)) / 24f);
             Mix(s.Burst, s.Idle, shut, p);
-            Shiver(p, now, 4f * still);
+            feel.Shiver = 4f * Mathf.Exp(-(f.F - open) / 14f);
+            if (f.F < open + 10) { feel.Quick = 0.75f; feel.Damp = 0.62f; }
             p[Lift] += 0.25f * (1f - shut);
         }
 
-        static void Blow(float[] p, float[] back, float[] land, float[] idle, int t, int at, int end)
+        /// <summary>A blow: drawn back, through where it lands on frame `at`, a little further, and back to rest without a stop.</summary>
+        static void Blow(float[] p, float[] back, float[] land, float[] idle, int t, int at, int end, ref Feel feel)
         {
-            if (t < at - 3) Copy(back, p);
-            else if (t < at + 5) Copy(land, p);
-            else Mix(land, idle, Ease((t - at - 5) / (float)Mathf.Max(1, end - at - 5)), p);
+            feel.Legs = 1f;
+            int swing = at > 7 ? 4 : 3; // the heavier, the longer it takes to come round
+            if (t < at - swing) { Copy(back, p); feel.Quick = 0.8f; feel.Damp = 0.85f; }
+            else if (t < at + 5) { Copy(land, p); feel.Quick = t > at + 1 ? 0.7f : swing > 3 ? 0.95f : 1.25f; feel.Damp = 0.74f; }
+            else { Mix(land, idle, Ease((t - at - 5) / (float)Mathf.Max(1, end - at - 5)), p); feel.Quick = 0.55f; feel.Legs = 0.8f; }
         }
 
-        static void Shiver(float[] p, float now, float how)
+        /// <summary>Trembling, laid over a pose just before it is drawn.</summary>
+        public static void Shiver(float[] p, float now, float how)
         {
-            if (how <= 0f) return;
+            if (how <= 0.01f) return;
+            how *= 0.6f;
             p[Chest + 1] += how * Mathf.Sin(now * 91f); p[Head + 1] += how * 0.8f * Mathf.Sin(now * 83f + 1f);
             p[ArmR] += how * Mathf.Sin(now * 97f + 2f); p[ArmL] += how * Mathf.Sin(now * 89f + 3f);
             p[ArmR + 3] += how * Mathf.Sin(now * 103f); p[ArmL + 3] += how * Mathf.Sin(now * 101f + 4f);
+        }
+
+        /// <summary>Leaning into speeding up and against slowing down, while the legs swing on. by: how much faster it goes than a moment ago, in metres a second, seen from itself.</summary>
+        public static void Sway(float[] p, Vector3 by, float how)
+        {
+            float ahead = Mathf.Clamp(by.z, -26f, 26f) * how, side = Mathf.Clamp(by.x, -26f, 26f) * how, up = Mathf.Clamp(by.y, -20f, 20f) * how;
+            p[Lean] += ahead * 0.8f; p[Tip] -= side * 0.9f;
+            p[Head] -= ahead * 0.6f; p[Head + 2] += side * 0.6f;
+            p[LegR] -= ahead * 1.1f + up * 0.5f; p[LegL] -= ahead * 0.8f + up * 0.5f;
+            p[LegR + 1] -= side * 0.6f; p[LegL + 1] += side * 0.6f;
+            p[ArmR + 1] += Mathf.Abs(ahead) * 0.3f; p[ArmL + 1] += Mathf.Abs(ahead) * 0.3f;
         }
 
         /// <summary>Turned up or down towards something as well.</summary>

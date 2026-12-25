@@ -39,9 +39,16 @@ namespace Sunder.Sim
         public static readonly float[] FormHurts = { 1f, 1.1f, 1.21f, 1.34f, 1.5f }, FormSpeed = { 1f, 1.05f, 1.1f, 1.15f, 1.22f };
 
         // ---- flying
-        public const float FlySpeed = 14f, FlyPush = 0.16f, DashSpeed = 36f, DashPush = 0.2f, DashCost = 0.22f, RushSpeed = 50f, RushCost = 6f;
+        /// <summary>FlyPush: how soon it goes where the buttons say. FlyStop: the same once they are let go, so that it glides to a halt.</summary>
+        public const float FlySpeed = 14f, FlyPush = 0.19f, FlyStop = 0.12f, DashSpeed = 36f, DashPush = 0.2f, DashCost = 0.22f, RushSpeed = 50f, RushCost = 6f;
         public const int StepTime = 16, StepSafe = 11, RushTime = 42;
         public const float StepSpeed = 40f, StepCost = 8f, BreakCost = 35f;
+        /// <summary>A dash at the other one eases off this close to them. One that is still held goes on after a move, with this much energy.</summary>
+        public const float DashStop = 1.6f, DashAgain = 10f;
+        /// <summary>How fast a fighter turns to face the other one: how much of what is left, and at most how many degrees.</summary>
+        public const float Turn = 0.5f, TurnMost = 22f;
+        /// <summary>How long a button pressed too early is kept for. The time that a blow holds everything still doesn't count.</summary>
+        public const int Early = 12;
 
         // ---- energy, and the surge that forms are bought with
         public const float Regen = 0.1f, Gather = 0.62f, SurgeRegen = 1.5f / 60f, SurgeGather = 5f / 60f, SurgeDealt = 0.085f, SurgeTaken = 0.13f;

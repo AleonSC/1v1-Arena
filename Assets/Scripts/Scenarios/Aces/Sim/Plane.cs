@@ -7,12 +7,12 @@ namespace Aces.Sim
     {
         /// <summary>x: turn right, y: nose up. No longer than 1 each way.</summary>
         public Vector2 Fly;
-        public bool Guns, Rocket, Boost, Brake, Roll;
+        public bool Guns, Rocket, Boost, Brake, Roll, Flares;
 
-        public int Buttons => (Guns ? 1 : 0) | (Rocket ? 2 : 0) | (Boost ? 4 : 0) | (Brake ? 8 : 0) | (Roll ? 16 : 0);
+        public int Buttons => (Guns ? 1 : 0) | (Rocket ? 2 : 0) | (Boost ? 4 : 0) | (Brake ? 8 : 0) | (Roll ? 16 : 0) | (Flares ? 32 : 0);
         public static Stick From(float x, float y, int buttons) => new Stick
         {
-            Fly = new Vector2(x, y), Guns = (buttons & 1) != 0, Rocket = (buttons & 2) != 0, Boost = (buttons & 4) != 0, Brake = (buttons & 8) != 0, Roll = (buttons & 16) != 0,
+            Fly = new Vector2(x, y), Guns = (buttons & 1) != 0, Rocket = (buttons & 2) != 0, Boost = (buttons & 4) != 0, Brake = (buttons & 8) != 0, Roll = (buttons & 16) != 0, Flares = (buttons & 32) != 0,
         };
     }
 
@@ -29,7 +29,7 @@ namespace Aces.Sim
         public float Lean;
         public float Hp = Rules.Health, Energy = 100f, Heat;
         public bool Boosting, Braking, Jammed;
-        public float GunIn, RocketIn, RocketBack, Lock, RollLeft, RollIn, Safe, Hot, ScrapeIn;
+        public float GunIn, RocketIn, RocketBack, Lock, RollLeft, RollIn, FlareIn, Safe, Hot, ScrapeIn;
         public int RollWay = 1, Rockets = Rules.Rockets, Kills, Barrel;
         /// <summary>Counts down to flying again after being shot down; 0 is in the air.</summary>
         public float Down;
@@ -40,6 +40,8 @@ namespace Aces.Sim
 
         public bool Flying => Down <= 0f;
         public bool Rolling => RollLeft > 0f;
+        /// <summary>Its flares are burning: rockets go for those.</summary>
+        public bool Flaring => FlareIn > Rules.FlareEvery - Rules.FlareFor;
         public Vector3 Right => Vector3.Cross(Up, Fwd);
         public Vector3 Vel => Flying ? Fwd * Speed + Knock : Knock;
 
@@ -54,8 +56,8 @@ namespace Aces.Sim
             d[at++] = (Boosting ? 1 : 0) | (Braking ? 2 : 0) | (Jammed ? 4 : 0) | (Burst ? 8 : 0);
             d[at++] = GunIn; d[at++] = RocketIn; d[at++] = RocketBack; d[at++] = Lock; d[at++] = RollLeft; d[at++] = RollIn; d[at++] = Safe; d[at++] = Hot; d[at++] = ScrapeIn;
             d[at++] = RollWay; d[at++] = Rockets; d[at++] = Kills; d[at++] = Barrel; d[at++] = Down;
-            d[at++] = Held.Fly.x; d[at++] = Held.Fly.y; d[at++] = Held.Buttons; d[at++] = Before;
-            return at + 2; // room for more
+            d[at++] = Held.Fly.x; d[at++] = Held.Fly.y; d[at++] = Held.Buttons; d[at++] = Before; d[at++] = FlareIn;
+            return at + 1; // room for more
         }
 
         public int Load(float[] d, int at)
@@ -69,8 +71,8 @@ namespace Aces.Sim
             GunIn = d[at++]; RocketIn = d[at++]; RocketBack = d[at++]; Lock = d[at++]; RollLeft = d[at++]; RollIn = d[at++]; Safe = d[at++]; Hot = d[at++]; ScrapeIn = d[at++];
             RollWay = (int)d[at++]; Rockets = (int)d[at++]; Kills = (int)d[at++]; Barrel = (int)d[at++]; Down = d[at++];
             float x = d[at++], y = d[at++];
-            Held = Stick.From(x, y, (int)d[at++]); Before = (int)d[at++];
-            return at + 2;
+            Held = Stick.From(x, y, (int)d[at++]); Before = (int)d[at++]; FlareIn = d[at++];
+            return at + 1;
         }
     }
 
@@ -89,13 +91,14 @@ namespace Aces.Sim
         Rocket, RocketHit, RocketMiss, Shaken, Empty,
         Locked, Roll, Jam, Scrape, Bump,
         Down, Boom, Back, Pop, Restock,
+        Flares, Lured, FlaresBack,                 // dropped, blew up a rocket, ready again
     }
 
     /// <summary>Something that has just happened, for whoever draws it and makes it heard.</summary>
     public struct Event
     {
         public Ev Kind;
-        /// <summary>Whose doing it is; for Hit, RocketHit, Deflect, Scrape, Down and Boom, who it happened to.</summary>
+        /// <summary>Whose doing it is; for Hit, RocketHit, Deflect, Scrape, Down, Boom and Lured, who it happened to.</summary>
         public int Who;
         public Vector3 At;
     }

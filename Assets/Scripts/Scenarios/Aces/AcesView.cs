@@ -76,6 +76,15 @@ namespace Aces
                 0.5f * (2f * b + (c - a) * t + (2f * a - 5f * b + 4f * c - d) * (t * t) + (3f * b - a - 3f * c + d) * (t * t * t));
         }
 
+        /// <summary>One flare, falling away on its smoke.</summary>
+        sealed class Flare
+        {
+            public const float Life = 1.7f;
+            public readonly Trail Smoke = new Trail { Life = 1.5f, Wide = 0.22f, Grow = 1.3f, Covers = 0.8f, Ragged = 1f, Gap = 2.5f, Color = new Color(0.96f, 0.94f, 0.9f) };
+            public Vector3 Pos, Way;
+            public float Age = 99f, Seed; // Life and older: burnt out
+        }
+
         readonly Transform root, ship, sky, sea;
         readonly Hinge[] fans = new Hinge[2];
         readonly Transform[] balloons = new Transform[Battle.Balloons], missiles = new Transform[Battle.MaxRockets];
@@ -90,6 +99,11 @@ namespace Aces
         readonly Wave[] waves = new Wave[60];
         readonly Trail[,] tips = new Trail[2, 2], pipes = new Trail[2, 2];
         readonly Trail[] smoke = new Trail[Battle.MaxRockets];
+        const int Flares = 8; // of each player, two at a time
+        const float FlareGap = 0.15f;
+        readonly Flare[,] flares = new Flare[2, Flares];
+        readonly int[] flaresOut = { Flares, Flares }; // how many have left the plane since they were last dropped
+        readonly float[] flareIn = new float[2];
         readonly Vector3[] rocketWas = new Vector3[Battle.MaxRockets];
         readonly float[] puffIn = new float[2], fireIn = new float[2], sprayIn = new float[2], muzzle = new float[4], rocketIn = new float[Battle.MaxRockets];
         int nextBit, nextWave;
@@ -133,6 +147,7 @@ namespace Aces
                 }
             }
             for (int k = 0; k < smoke.Length; k++) smoke[k] = new Trail { Life = 2.2f, Wide = 0.5f, Grow = 1.9f, Covers = 0.85f, Ragged = 1f, Gap = 2f, Color = new Color(0.93f, 0.92f, 0.9f) };
+            for (int i = 0; i < 2; i++) for (int k = 0; k < Flares; k++) flares[i, k] = new Flare();
             glow = new AcesGlow(root);
             audio = new AcesAudio(eyes[0].Camera.gameObject);
         }
@@ -194,6 +209,8 @@ namespace Aces
                 for (int s = 0; s < 2; s++) { tips[i, s].Clear(); pipes[i, s].Clear(); }
             }
             foreach (var s in smoke) s.Clear();
+            foreach (var f in flares) { f.Age = Flare.Life; f.Smoke.Clear(); }
+            flaresOut[0] = flaresOut[1] = Flares;
             for (int i = 0; i < bits.Length; i++) bits[i].Life = 0f;
             for (int i = 0; i < waves.Length; i++) waves[i].Life = 0f;
         }
@@ -283,6 +300,12 @@ namespace Aces
                     Shake(e.At, 0.3f, 60f);
                     break;
                 case Ev.Shaken: Ripple(e.At, b.P[who].Fwd, 0.45f, 4f, 13f, Color.Lerp(c, Color.white, 0.5f), 1f); break;
+                case Ev.Flares: flaresOut[who] = 0; flareIn[who] = 0f; break;
+                case Ev.Lured:
+                    Blast(e.At, Vector3.zero, 2.1f);
+                    Sparks(e.At, Vector3.zero, 12, 38f, new Color(1f, 0.92f, 0.7f), 0.16f);
+                    Shake(e.At, 0.35f, 70f);
+                    break;
                 case Ev.Empty: SinceEmpty[who] = 0f; break;
                 case Ev.Jam:
                     for (int s = 0; s < 2; s++) for (int k = 0; k < 3; k++) Throw(AcesGlow.Puff, own.Muzzle(s), b.P[who].Vel * 0.8f + Ball * 2f, 0.8f, 0.3f, 1.4f, new Color(0.85f, 0.85f, 0.85f), 1f, 0.6f);
@@ -354,6 +377,7 @@ namespace Aces
             }
             Scenery(b, t);
             for (int i = 0; i < 2; i++) Wake(b, i, dt);
+            for (int i = 0; i < 2; i++) Burn(b, i, dt);
             Rockets(b, t, dt);
             Pieces(dt);
             for (int i = 0; i < 2; i++) Lights(b, i, dt);
@@ -421,6 +445,45 @@ namespace Aces
                 sprayIn[i] = 0.02f;
                 for (int s = -1; s <= 1; s += 2)
                     Throw(AcesGlow.Puff, new Vector3(plane.At.x, 0.4f, plane.At.z) + plane.Heading * new Vector3(s * Any(1f, 4.5f), 0f, -3f), new Vector3(0f, Any(2f, 7f) * low, 0f) + plane.Heading * new Vector3(s * 5f, 0f, 0f), Any(0.5f, 1f), 0.6f, Any(1.6f, 3.2f) * (0.5f + low * 0.7f), Color.white, 1f, 0.75f * low, 1.6f, 9f);
+            }
+        }
+
+        /// <summary>The flares: they leave the plane in pairs, one to each side, and fall behind it.</summary>
+        void Burn(Battle b, int i, float dt)
+        {
+            var plane = Planes[i];
+            if (!b.P[i].Flying) flaresOut[i] = Flares;
+            flareIn[i] -= dt;
+            while (flaresOut[i] < Flares && flareIn[i] <= 0f)
+            {
+                flareIn[i] += FlareGap;
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    var f = flares[i, flaresOut[i]++];
+                    f.Pos = plane.Point(new Vector3(s * 0.9f, -0.7f, -2.4f));
+                    f.Way = b.P[i].Vel * 0.72f + plane.Heading * new Vector3(s * Any(17f, 27f), Any(-9f, 3f), 0f);
+                    f.Age = 0f; f.Seed = Random.value;
+                    f.Smoke.Clear();
+                    Throw(AcesGlow.Puff, f.Pos, b.P[i].Vel * 0.6f + f.Way * 0.1f, 0.5f, 0.3f, 1.5f, Color.white, 1f, 0.6f, 2.5f);
+                }
+            }
+            for (int k = 0; k < Flares; k++)
+            {
+                var f = flares[i, k];
+                bool lit = f.Age < Flare.Life;
+                if (!lit && f.Age > Flare.Life + f.Smoke.Life) continue; // nothing left of it
+                f.Age += dt;
+                f.Way = f.Way * (1f - Mathf.Min(1f, 1.1f * dt)) + Vector3.down * (11f * dt);
+                f.Pos += f.Way * dt;
+                if (f.Pos.y < 0.5f) { f.Pos.y = 0.5f; f.Way = Vector3.zero; if (lit) { Splash(f.Pos, 0.5f); f.Age = Flare.Life; lit = false; } }
+                float left = Mathf.Clamp01((Flare.Life - f.Age) * 2.5f);
+                f.Smoke.Add(f.Pos, lit ? 0.35f + 0.65f * left : 0f, dt);
+                f.Smoke.Draw(glow);
+                if (!lit) continue;
+                float flicker = Any(0.8f, 1.2f);
+                glow.Dot(f.Pos, 6.5f * flicker, new Color(1f, 0.55f, 0.2f), 0.55f * left);
+                glow.Dot(f.Pos, 1.5f, new Color(1f, 0.93f, 0.75f), 2.6f * left);
+                glow.Dot(f.Pos, 3.4f * flicker, new Color(1f, 0.85f, 0.55f), 1.7f * left, AcesGlow.Glint, f.Seed);
             }
         }
 

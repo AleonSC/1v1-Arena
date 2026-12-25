@@ -8,7 +8,8 @@ using UnityEngine;
 /// The menu's picture and one-line summary for each game. A picture is a small clay scene (see MenuArt/Scenes) whose layers
 /// are moved around here, with a few live sparks on top; there are no art files, but for Masquerade's (Art/Masquerade/textures.py),
 /// Rainbow's End's (Art/Rainbow/menu.py), Tightrope's (Art/Tightrope/look.py), Broadside's (Art/Broadside/menu.py),
-/// Thin Ice's (Art/Skate/menu.py), Ace High's (Art/Aces/menu.py) and Dead Air's (Art/DeadAir/menu.py).
+/// Thin Ice's (Art/Skate/menu.py), Ace High's (Art/Aces/menu.py), Dumpster Dive's (Art/Dump/menu.py)
+/// and Dead Air's (Art/DeadAir/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture.
 ///
@@ -57,6 +58,7 @@ public static class GameArt
         { typeof(Broadside), new Entry { Tagline = "One ship, one pair of hands", Draw = Volley, Start = 0.8f } }, // and this
         { typeof(ThinIce), new Entry { Tagline = "Left, right, left, right", Draw = Skaters, Start = 0.5f } }, // and this
         { typeof(AceHigh), new Entry { Tagline = "Two planes, one sky", Draw = Dogfight, Start = 0.9f } }, // and this
+        { typeof(DumpsterDive), new Entry { Tagline = "Five bananas, one furnace", Draw = Divers, Start = 0.6f } }, // and this
         { typeof(DeadAir), new Entry { Tagline = "One dot, and it's late", Draw = Blip, Start = 0.5f } }, // and this
     };
 
@@ -883,6 +885,31 @@ public static class GameArt
         }
         c.Image(sky[1], them);
         c.Image(sky[2], me);
+    }
+
+    static readonly Texture2D[] dump = new Texture2D[3];
+
+    /// <summary>One has a banana for the furnace, the other a telly for the one with the banana.</summary>
+    static void Divers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.5f, 0.47f, 0.42f));
+        for (int i = 0; i < dump.Length; i++) if (dump[i] == null) dump[i] = Resources.Load<Texture2D>("Dump/Menu" + i);
+        if (dump[0] == null || dump[1] == null || dump[2] == null) return;
+        var far = new Shift(-1.5f * Sin(t * 0.4f), 0f, 1.03f);
+        c.Image(dump[0], far);
+        // The furnace is lit; menu.py found where its mouth is.
+        float lick = 0.75f + 0.25f * Sin(t * 13f) * Sin(t * 5.3f);
+        c.Glow(far.Of(-34f, 39f), 62f, new Color(1f, 0.42f, 0.08f, 0.5f * lick));
+        c.Glow(far.Of(-34f + 4f * Sin(t * 7f), 41f), 30f, new Color(1f, 0.75f, 0.25f, 0.75f * lick));
+        for (int i = 0; i < 9; i++)
+        {
+            float age = Mathf.Repeat(t * 0.7f + i * 0.618f, 1f);
+            c.Glow(far.Of(-34f + 34f * Sin(i * 2.4f) * (0.4f + age), 35f - 62f * age * (0.7f + 0.3f * Sin(i * 5.1f))), 2.6f * (1f - age), new Color(1f, 0.7f, 0.3f, 1f - age));
+        }
+        // The telly is swung, and the banana waved about.
+        c.Image(dump[1], new Shift(1.5f * Sin(t * 0.4f) + 1.8f * Sin(t * 2.1f), 2.4f * Mathf.Abs(Sin(t * 2.1f)) - 1.2f, 1.02f));
+        var near = new Shift(3f * Sin(t * 0.4f) + 1.5f * Sin(t * 3.1f + 1f), 3.6f * Mathf.Abs(Sin(t * 3.1f)) - 2f, 1.03f);
+        c.Image(dump[2], near);
     }
 
     /// <summary>For games without a picture of their own.</summary>

@@ -331,7 +331,7 @@ namespace Cursed
             float r = tall * 0.19f;
             c.Skin(8, 8, true, (u, v) =>
             {
-                float a = u * Mathf.PI * 2f, wide = r * Mathf.Pow(Mathf.Sin(Mathf.PI * Mathf.Pow(v, 0.62f)), 0.9f);
+                float a = u * Mathf.PI * 2f, wide = r * Mathf.Pow(Rig.Bulge(Mathf.Pow(v, 0.62f)), 0.9f);
                 return at + V(Mathf.Cos(a) * wide, v * tall, Mathf.Sin(a) * wide);
             });
         }

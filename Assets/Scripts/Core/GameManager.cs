@@ -44,6 +44,7 @@ public partial class GameManager : MonoBehaviour
         typeof(Broadside),
         typeof(ThinIce),
         typeof(AceHigh),
+        typeof(DumpsterDive),
         typeof(DeadAir),
     };
 
@@ -498,7 +499,7 @@ public partial class GameManager : MonoBehaviour
         UI.Text(new Rect(w / 2 - 90, r.y + 2, 180, 30), "ROUND", 16, UI.Muted, TextAnchor.MiddleCenter, true, 0);
         UI.Text(new Rect(w / 2 - 90, r.y + 22, 180, 40), round.ToString(), 30, Color.white);
 
-        if (phase == Phase.Playing)
+        if (phase == Phase.Playing && !menuOpen && !OtherPaused) // the pause window needs the room
         {
             bool endless = hudScenario != null && hudScenario.Endless;
             int secs = endless ? Mathf.FloorToInt(hudScenario.TimeLimit - hudTimeLeft) : Mathf.CeilToInt(hudTimeLeft);

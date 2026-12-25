@@ -4,7 +4,7 @@ using Aces.Sim;
 using UnityEngine;
 
 /// <summary>
-/// A dogfight: two fighter planes over sea cliffs and clouds, with guns, rockets that home in, and barrel rolls to shake them.
+/// A dogfight: two fighter planes over sea cliffs and clouds, with guns, rockets that home in, and barrel rolls and flares against those.
 /// The rules are in Aces/Sim (numbers in Rules.cs), how it looks in Aces/AcesView.cs, and the models come from Art/Aces. This
 /// fits it into the arena.
 ///
@@ -23,7 +23,7 @@ public class AceHigh : Scenario
         {
             ("Guns", "Aim at the small ring ahead of them: that's where they will be. Hold too long and the guns jam."),
             ("Rockets", "Keep them in front of you until the lock closes, then fire."),
-            ("Rocket on you?", "Barrel roll when it says ROLL. Bullets bounce off a rolling plane too."),
+            ("Rocket on you?", "Barrel roll when it says ROLL (bullets bounce off too), or drop flares: they blow up every rocket locked on to you, but take " + Rules.FlareEvery + " seconds to come back."),
             ("Get behind them", "Brake to turn tighter, boost to get away. Both use the same energy."),
             ("Hide", "Nothing can lock on to you inside a cloud."),
             ("Balloons", "Fly through or shoot one: repairs, rockets, or red-hot guns."),
@@ -36,6 +36,7 @@ public class AceHigh : Scenario
             new Briefing.Binding("Boost", "Hold [Space]", "Hold [Right Shift]", "Hold [A]"),
             new Briefing.Binding("Brake, turn tighter", "Hold [C]", "Hold [H]", "Hold [B]"),
             new Briefing.Binding("Barrel roll", "[R]", "[U]", "[X]"),
+            new Briefing.Binding("Flares", "[Q]", "[P]", "[Y]"),
         },
     };
     public override float TimeLimit => Rules.Seconds;
@@ -114,7 +115,7 @@ public class AceHigh : Scenario
     Stick Own()
     {
         Stick mine = hands[Joined].Take(), told = sim.P[Joined].Held;
-        mine.Guns = told.Guns; mine.Rocket = told.Rocket; mine.Roll = told.Roll;
+        mine.Guns = told.Guns; mine.Rocket = told.Rocket; mine.Roll = told.Roll; mine.Flares = told.Flares;
         return mine;
     }
 

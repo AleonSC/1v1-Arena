@@ -11,7 +11,7 @@ namespace Aces
     public sealed class AcesHud
     {
         static readonly Color Back = new Color(0f, 0f, 0f, 0.5f), Sky = new Color(0.62f, 0.9f, 1f), Hot = new Color(1f, 0.55f, 0.2f);
-        static Texture2D ring, thin, arrow, diamond, planeShape, rocketShape;
+        static Texture2D ring, thin, arrow, diamond, planeShape, rocketShape, flareShape;
 
         readonly float[] shown = { Rules.Health, Rules.Health };
         readonly float[] kills = new float[2]; // how lately each count went up
@@ -34,6 +34,13 @@ namespace Aces
             {
                 p.x = Mathf.Abs(p.x);
                 return Mathf.Min(Seg(p, new Vector2(0f, 0.6f), new Vector2(0f, -0.5f), 0.17f + 0.1f * Mathf.Min(0f, 0.3f - p.y)), Seg(p, new Vector2(0f, -0.4f), new Vector2(0.32f, -0.68f), 0.09f));
+            });
+            // Three of them, fanning out as they fall
+            flareShape = Shape(96, p =>
+            {
+                p.x = Mathf.Abs(p.x);
+                Vector2 from = new Vector2(0f, 0.66f), side = new Vector2(0.52f, -0.22f), middle = new Vector2(0f, -0.5f);
+                return Mathf.Min(Mathf.Min(Seg(p, from, side, 0.055f), Seg(p, from, middle, 0.055f)), Mathf.Min((p - side).magnitude, (p - middle).magnitude) - 0.2f);
             });
         }
 
@@ -298,8 +305,12 @@ namespace Aces
                 var way = new Vector2(own.x, -own.y).normalized;
                 var at = new Vector2(r.center.x, 500f) + way * Mathf.Min(r.width * 0.5f - 60f, 250f);
                 Put(rocketShape, at, 22f, Color.Lerp(UI.Danger, Color.white, UI.Pulse(24f)), Mathf.Atan2(-way.x, way.y) * Mathf.Rad2Deg);
+                bool flares = me.FlareIn <= 0f;
                 if (far < Battle.ShakeRange && me.RollIn <= 0f) { Shout(r, line, "ROLL!  (" + Key(p, "R", "U", "X") + ")", UI.Danger, 58, 28f); return; }
+                string drop = "FLARES!  (" + Key(p, "Q", "P", "Y") + ")";
+                if (far < Battle.ShakeRange && flares) { Shout(r, line, drop, UI.Danger, 58, 28f); return; }
                 Shout(r, line, "ROCKET  " + Mathf.RoundToInt(far) + " m", Hot, 38);
+                if (flares) UI.Text(new Rect(r.x, line + 52f, r.width, 34f), drop, 24, Color.white, TextAnchor.MiddleCenter, true, 2);
                 return;
             }
             // Rock or water dead ahead
@@ -313,7 +324,7 @@ namespace Aces
             else if (World.Mist(me.Pos) > 0.6f) UI.Text(new Rect(r.x, line, r.width, 44f), "Hidden", 28, UI.Alpha(Color.white, 0.8f));
         }
 
-        /// <summary>Health and energy on the left, rockets and the roll on the right.</summary>
+        /// <summary>Health and energy on the left; rockets, flares and the roll on the right.</summary>
         void Dials(Battle b, AcesView view, int p, Rect r, bool narrow)
         {
             var me = b.P[p];
@@ -334,7 +345,7 @@ namespace Aces
 
             const float box = 58f;
             int most = Mathf.Max(Rules.Rockets, me.Rockets);
-            float right = r.xMax - 30f, all = most * box + 12f + box;
+            float right = r.xMax - 30f, all = most * box + 12f + box * 2f;
             UI.Panel(new Rect(right - all - 12f, y - 12f, all + 24f, 80f), UI.Dark);
             for (int k = 0; k < most; k++)
             {
@@ -344,6 +355,13 @@ namespace Aces
                 if (k == me.Rockets) { float up = 50f * Mathf.Clamp01(me.RocketBack / Rules.RocketEvery); UI.Fill(new Rect(at.x - 22f, at.y + 25f - up, 44f, up), new Color(1f, 1f, 1f, 0.14f)); }
                 Put(rocketShape, at, 23f, full ? me.Lock >= 1f ? Color.Lerp(UI.Danger, Color.white, 0.5f * UI.Pulse(18f)) : Color.white : new Color(1f, 1f, 1f, 0.2f));
             }
+            var flare = new Vector2(right - box * 1.5f, y + 28f);
+            bool lit = me.Flying && me.FlareIn <= 0f;
+            UI.Circle(flare, 25f, Back);
+            if (!lit) { float up = 50f * (1f - Mathf.Clamp01(me.FlareIn / Rules.FlareEvery)); UI.Fill(new Rect(flare.x - 22f, flare.y + 25f - up, 44f, up), new Color(1f, 1f, 1f, 0.14f)); }
+            Put(flareShape, flare, 21f, me.Flaring ? Color.Lerp(AcesLook.Gold, Color.white, UI.Pulse(24f)) : lit ? AcesLook.Gold : new Color(1f, 1f, 1f, 0.2f));
+            Put(ring, flare, 26f, lit ? UI.Alpha(AcesLook.Gold, 0.9f) : new Color(1f, 1f, 1f, 0.15f));
+            if (!lit && me.Flying) UI.Text(new Rect(flare.x - 30f, flare.y - 16f, 60f, 32f), Mathf.CeilToInt(me.FlareIn).ToString(), 22, Color.white, TextAnchor.MiddleCenter, true, 2);
             var roll = new Vector2(right - box * 0.5f, y + 28f);
             bool ready = me.Flying && me.RollIn <= 0f;
             float left = Mathf.Clamp01(me.RollIn / Rules.RollEvery);

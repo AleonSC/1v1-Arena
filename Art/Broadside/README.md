@@ -16,6 +16,7 @@ pip install bpy==5.3.1 numpy scipy pillow xatlas
 - **The hull has one shape in three places:** `base.py` (the model), `Hull.cs` (what a shot hits, where a sailor walks) and `Ships.cginc` (keeps the sea out of the ship). Change all three.
 - Paint is white in the model; the game gives it the player's colour where the vertex colour's alpha is 1.
 - Sails are flat here. `Ships.cginc` fills them with wind, and `ShipSail.shader` cuts the holes.
+- The blocks beside the gun ports are part of the ship (`tackle` in `ship.py`), and `ShipBody.Sheave` has their spots. The ropes are one model, `Line`, a metre long: the game stretches it.
 - A sailor's joints are in `crew.py` and in `ShipCrew.cs`. Change both.
 - After `menu.py` moves a ship, put the gun positions it prints into `muzzles` in `GameArt.cs`.
 - `python3 look.py out.png ship` draws a quick preview (`ship`, `stern`, `bow`, `deck`, `wheel`, `waist`, `gun`, `crew`, `hands`, `bits`, `world` or `island`).
