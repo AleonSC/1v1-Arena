@@ -1,0 +1,7 @@
+{
+    "name": "Taken.Import",
+    "rootNamespace": "",
+    "references": ["Abduction.Sim"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

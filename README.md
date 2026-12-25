@@ -27,8 +27,8 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive and Dead Air the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air and Taken the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Taken and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
@@ -336,6 +336,21 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 - **Operator:** four rooms have airlocks, which pull everyone out, and out of the next room if its door is open. The others have steam. Shut a door on them, or shut them in where the air is gone.
 - **Power:** everything costs some, and every shut door keeps costing. At zero they all fly open and your screen goes dark.
 
+**Taken (third person in the air, then first person):** one of you flies a UFO over a farm at night; the other is the farmer. When the battery is empty the alien has to land and search on foot. Roles swap every time.
+
+| | Alien, flying | Alien, on foot | Farmer | P2 | Gamepad |
+|---|---|---|---|---|---|
+| W A S D, mouse | Fly, look | Run, look | Run, look | Arrows, I J K L | Sticks |
+| Click (or F) | Hold: beam | Grab; hold: search a hideout; from afar: stun ray | Hold: hide, use, hot-wire. Hammer it when caught | Enter | RT |
+| Right-click (or E) | Heat view | Heat pulse | Hold: torch | O | LT |
+| Space | Land | Leap | Hold: sprint (or Left Shift) | Right Shift | A |
+| R | | | Shotgun, once found (2 shells) | U | X |
+| C (or Left Ctrl) | | | Crouch: no noise | H | B |
+
+- **From the air:** the beam tears off roofs and takes haystacks, crates and cows. A cow charges the battery. Hold it on the farmer and a tracker sticks, which gives them away five times later on.
+- **On foot:** a heat pulse shows the farmer through walls, but not in a hideout until they've warmed it up. Drag them to your ship to win. You have until morning (3 minutes).
+- **Farmer:** hideouts, radio, tractor and TV (switch one on to draw it away), a torch to dazzle it, a shotgun somewhere on the farm. Or hot-wire its ship and fly off: that wins too, but it can hear you.
+
 Vs bot / online you can use any of these, and J, K, L, I to attack.
 - **Block:** hold away. Add down for lows; stand for jumps and overheads. The fist or foot about to hit glows: white, block either way; green, crouch; orange, stand; purple, can't be blocked.
 - **Combo:** light, heavy, special, pressing each as the last one connects. Uppercut (away + heavy) launches: hold up as it hits to jump after them.
@@ -375,6 +390,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 | Ace High | Behind your plane (split screen locally) | First to three shoot-downs (3 minutes; time-out: most shoot-downs, then most health) |
 | Dumpster Dive | First person (split screen locally) | First to burn three bananas (4 minutes; time-out: most bananas) |
 | Dead Air | First person (split screen locally) | Intruder: find the control room the operator is in. Operator: kill them with the ship, or hold out (3 minutes) |
+| Taken | Third person, then first person (split screen locally) | Alien: drag the farmer to your ship. Farmer: last until morning, or steal the ship (3 minutes) |
 
 ## Add a scenario
 1. Create a class in `Assets/Scripts/Scenarios/` that inherits `Scenario`.
@@ -395,7 +411,7 @@ Online works automatically: the host mirrors every primitive mesh (lit, or unlit
 sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` and build it with `ModelBuilder`. For anything else custom, extend
 `Core/Net/Mirror.cs` to recognise it. Both online players need the same version of the game.
 
-Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs` and `DeadAir.cs`
+Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs` and `Taken.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
 `AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`. See `Hockey/Sim/Online.cs`. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`.
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`).
@@ -484,6 +500,9 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Scenarios/DeadAir/` — Dead Air. `Sim/` is the game itself (no scene objects, 60 steps a second): `Ship.cs` (deck plan, doors, finding the way), `ShipSim.cs` (rules, air and wind), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
   `DeadAirState.cs` is one moment of it, from the simulation or the network; `CrtPicture.cs` draws the monitor dot by dot; `DeadAirView.cs`, `DeadAirPeople.cs`, `DeadAirHud.cs`, `DeadAirSounds.cs` and `DeadAirAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
 - `Art/DeadAir/` + `Resources/DeadAir/` — its ship, crew, monitor and baked light, made in Blender by script, and their shaders. [How to change them](Art/DeadAir/README.md)
+- `Scenarios/Taken/` — Taken. `Sim/` is the game itself (no scene objects, 60 steps a second): `Farm.cs` (houses, roofs, hideouts, fields, finding the way), `TakenSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
+  `TakenState.cs` is one moment of it, from the simulation or the network; `TakenView.cs` (cameras, what happens), `TakenNight.cs` (moon, lamps, beam, torch), `TakenFields.cs` (corn, grass), `TakenLook.cs` (models), `TakenBody.cs`, `TakenPose.cs` and `TakenEye.cs` (alien, farmer, their eyes), `TakenHud.cs`, `TakenAudio.cs` and `TakenSounds.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Taken/` + `Resources/Taken/` — its farm, ship, alien, farmer, cows and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Taken/README.md)
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
 
 ## Tune the spin-outs
@@ -605,3 +624,14 @@ All in `Scenarios/DeadAir/Sim/Rules.cs`:
 - `SteamHurt`, `CrushHurt`, `ChokeHurt`, `Health` — how deadly the ship is
 
 The rooms, doors and airlocks are in `Ship.cs`. After changing them the ship has to be made again: see `Art/DeadAir/README.md`.
+
+## Tune Taken
+All in `Scenarios/Taken/Sim/Rules.cs`:
+- `FlyDrain`, `BeamDrain`, `HeatDrain`, `CowGain` — how long the alien stays in the air
+- `RoofTime`, `HideoutTime`, `TagTime`, `TrackerTimes` — how fast the beam works, and what a tracker is worth
+- `WarmTime`, `WarmShows` — how long a hideout hides
+- `AlienSpeed`, `SprintSpeed`, `SprintTime`, `DragSpeed` — who outruns whom
+- `RayWait`, `PulseWait`, `LeapWait` — how often the alien can use what it has
+- `LooseFirst`, `LooseMore` — how hard it is to break loose; `WireTime` — how long stealing the ship takes
+
+The buildings, hideouts and fences are in `Farm.cs`. After changing them the farm has to be made again: see `Art/Taken/README.md`. In `Brains.cs`, the `By(easy, hard)` pairs set how well the bots play.
