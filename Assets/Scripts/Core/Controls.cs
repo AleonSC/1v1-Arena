@@ -53,6 +53,15 @@ public struct SkateInput
     public bool Left, Right;
 }
 
+/// <summary>Drag racing: a pedal, and a lever that goes wherever the keys or the stick point.</summary>
+public struct GearInput
+{
+    /// <summary>0 to 1.</summary>
+    public float Gas;
+    /// <summary>Held, or pressed this frame.</summary>
+    public bool Left, Right, Up, Down;
+}
+
 /// <summary>A hand on the table, for games played by pointing: a mouse, or a cursor moved with a stick or keys.</summary>
 public struct HandInput
 {
@@ -145,6 +154,11 @@ public struct PointerEvent
 ///   Player 1: left and right click (or F and G) push with that foot, A / D steer
 ///   Player 2: comma and period push, Left / Right steer
 ///   Gamepad:  LT and RT (or LB and RB) push, left stick steers
+///
+/// Redline uses Controls.Gears(player):
+///   Player 1: Space or left click gas, W A S D the lever
+///   Player 2: Enter (or Right Ctrl, numpad 0) gas, Arrows the lever
+///   Gamepad:  RT (or A) gas, left stick the lever
 ///
 /// Point-and-click scenarios use Controls.Pointer(player), which works when each human has their own mouse.
 ///
@@ -468,6 +482,25 @@ public static class Controls
         return input;
     }
 
+    // ================================================================ drag racing API
+
+    /// <summary>Bots drive themselves, and the joiner's machine drives its own car (see Strip/Sim/Online.cs): theirs are empty.</summary>
+    public static GearInput Gears(int player)
+    {
+        if (frozen || player == 1 && (Bot.Active || NetSession.Mode == NetSession.Role.Host)) return default;
+        int who = SoloMachine ? -1 : player;
+        var input = PadGears(who);
+        for (int set = 0; set < 2; set++)
+        {
+            if (who == 1 - set) continue;
+            input.Left |= KeyHeld(set, Left) || KeyPressed(set, Left); input.Right |= KeyHeld(set, Right) || KeyPressed(set, Right);
+            input.Up |= KeyHeld(set, Up) || KeyPressed(set, Up); input.Down |= KeyHeld(set, Down) || KeyPressed(set, Down);
+            if (FpsKeyHeld(set == 0 ? GearsGas0 : GearsGas1)) input.Gas = 1f;
+        }
+        if (who != 1 && MouseHeld()) input.Gas = 1f;
+        return input;
+    }
+
     // ================================================================ pointer API
 
     /// <summary>
@@ -739,6 +772,7 @@ public static class Controls
     static readonly Key[] DriveScroll0 = { Key.Q }, DriveScroll1 = { Key.Comma, Key.Numpad2 };
     static readonly Key[] DrivePhase0 = { Key.F }, DrivePhase1 = { Key.Period, Key.Numpad1 };
     static readonly Key[] SkateLeft0 = { Key.F }, SkateRight0 = { Key.G }, SkateLeft1 = { Key.Comma }, SkateRight1 = { Key.Period };
+    static readonly Key[] GearsGas0 = { Key.Space }, GearsGas1 = { Key.Enter, Key.NumpadEnter, Key.RightCtrl, Key.Numpad0 };
     static readonly Key[] HandBack0 = { Key.Q }, HandNext0 = { Key.E }, HandWeapon0 = { Key.F, Key.Tab };
     static readonly Key[] HandHold1 = { Key.Enter, Key.NumpadEnter, Key.RightCtrl }, HandCancel1 = { Key.RightShift, Key.Numpad0 };
     static readonly Key[] HandBack1 = { Key.Comma, Key.Numpad7 }, HandNext1 = { Key.Period, Key.Numpad9 }, HandWeapon1 = { Key.Slash, Key.NumpadPeriod };
@@ -1006,6 +1040,19 @@ public static class Controls
         };
     }
 
+    static GearInput PadGears(int who)
+    {
+        var p = Pad(who);
+        if (p == null) return default;
+        // The corners of the gate are easier to hit than the middle, so sideways takes a bit more.
+        Vector2 stick = p.leftStick.ReadValue(), pad = p.dpad.ReadValue();
+        return new GearInput
+        {
+            Gas = Mathf.Max(p.rightTrigger.ReadValue(), p.buttonSouth.isPressed ? 1f : 0f),
+            Left = stick.x < -0.42f || pad.x < -0.3f, Right = stick.x > 0.42f || pad.x > 0.3f, Up = stick.y > 0.45f || pad.y > 0.3f, Down = stick.y < -0.45f || pad.y < -0.3f,
+        };
+    }
+
     static void PadHand(int who, ref HandInput input)
     {
         var p = Pad(who);
@@ -1078,6 +1125,7 @@ public static class Controls
     static readonly KeyCode[] DriveScroll0 = { KeyCode.Q }, DriveScroll1 = { KeyCode.Comma, KeyCode.Keypad2 };
     static readonly KeyCode[] DrivePhase0 = { KeyCode.F }, DrivePhase1 = { KeyCode.Period, KeyCode.Keypad1 };
     static readonly KeyCode[] SkateLeft0 = { KeyCode.F }, SkateRight0 = { KeyCode.G }, SkateLeft1 = { KeyCode.Comma }, SkateRight1 = { KeyCode.Period };
+    static readonly KeyCode[] GearsGas0 = { KeyCode.Space }, GearsGas1 = { KeyCode.Return, KeyCode.KeypadEnter, KeyCode.RightControl, KeyCode.Keypad0 };
     static readonly KeyCode[] HandBack0 = { KeyCode.Q }, HandNext0 = { KeyCode.E }, HandWeapon0 = { KeyCode.F, KeyCode.Tab };
     static readonly KeyCode[] HandHold1 = { KeyCode.Return, KeyCode.KeypadEnter, KeyCode.RightControl }, HandCancel1 = { KeyCode.RightShift, KeyCode.Keypad0 };
     static readonly KeyCode[] HandBack1 = { KeyCode.Comma, KeyCode.Keypad7 }, HandNext1 = { KeyCode.Period, KeyCode.Keypad9 }, HandWeapon1 = { KeyCode.Slash, KeyCode.KeypadPeriod };
@@ -1198,6 +1246,7 @@ public static class Controls
     static bool PadExtra(int who) => false;
     static DriveInput PadDrive(int who) => default;
     static SkateInput PadSkate(int who) => default;
+    static GearInput PadGears(int who) => default;
     static void PadHand(int who, ref HandInput input) { }
     static void PadStaff(int who, ref StaffInput input) { }
     static void PadNinja(int who, ref NinjaInput input) { }
