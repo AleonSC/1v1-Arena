@@ -1,0 +1,241 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using Buzz.Sim;
+using NUnit.Framework;
+using UnityEngine;
+using Tape = Hockey.Sim.Tape;
+
+namespace Buzz.Tests
+{
+    public class BuzzTests
+    {
+        static Solid house;
+        static Solid House => house ??= new Solid(File.ReadAllBytes(Path.GetFullPath(Path.Combine(Here(), "../../../../Resources/Buzz/Solid.bytes"))));
+        static string Here([CallerFilePath] string file = "") => Path.GetDirectoryName(file);
+
+        /// <summary>Player 1 at s on the course, already flying along it; Player 2 far behind, unless told otherwise.</summary>
+        static Race At(float s, float other = float.NaN, bool empty = true)
+        {
+            var race = new Race(empty ? new Solid() : House);
+            Put(race, 0, s);
+            Put(race, 1, float.IsNaN(other) ? s - 60f : other);
+            return race;
+        }
+
+        static void Put(Race race, int who, float s)
+        {
+            ref var d = ref race.D[who];
+            d.S = d.Best = s; d.Pos = Course.At(s); d.Speed = Rules.Cruise; d.Vel = Course.Way(s) * d.Speed; d.Lap = Mathf.Max(0, Mathf.FloorToInt(s / Course.Length));
+            Race.Point(Course.Way(s), out d.Yaw, out d.Pitch);
+        }
+
+        static List<Moment> Run(Race race, int steps, Stick a = default, Stick b = default)
+        {
+            var all = new List<Moment>();
+            for (int n = 0; n < steps; n++) { race.Events.Clear(); race.Step(a, b); all.AddRange(race.Events); }
+            return all;
+        }
+
+        static Stick Fly(float x, float y) => new Stick { Fly = new Vector2(x, y) };
+        static readonly Stick Boost = new Stick { Boost = true }, Brake = new Stick { Brake = true };
+
+        // ---------------------------------------------------------------- the course
+
+        [Test]
+        public void TheCourseIsARing()
+        {
+            Assert.Less((Course.At(0f) - Course.At(Course.Length)).magnitude, 0.01f);
+            for (float s = 0f; s < Course.Length; s += 0.5f)
+            {
+                Assert.AreEqual(1f, Course.Way(s).magnitude, 0.01f);
+                Assert.Less((Course.At(s + 0.5f) - Course.At(s)).magnitude, 0.56f, "at " + s);
+                Assert.AreEqual(0f, Mathf.Abs(Mathf.Repeat(Course.Near(Course.At(s), s) - s + 5f, Course.Length) - 5f), 0.15f, "at " + s);
+            }
+        }
+
+        [Test]
+        public void ADroneFitsThroughAllOfIt()
+        {
+            for (float s = 0f; s < Course.Length; s += 0.1f) Assert.Greater(House.At(Course.At(s)), Rules.Body + 0.1f, $"at {s:0.0}, {Course.Area(s)}, {Course.At(s)}");
+        }
+
+        [Test]
+        public void EveryHoopHangsOnTheWay()
+        {
+            for (int h = 0; h < Course.Hoops; h++)
+            {
+                var mid = Course.Hoop(h, out var way);
+                Assert.AreEqual(1f, way.magnitude, 0.01f);
+                Assert.Less((mid - Course.At(Course.HoopS(h))).magnitude, 1.6f, "hoop " + h);
+                Assert.Greater(House.At(mid), Rules.Body, "hoop " + h);
+            }
+        }
+
+        // ---------------------------------------------------------------- flying
+
+        [Test]
+        public void RightIsRightAndUpIsUp()
+        {
+            var race = At(200f);
+            Course.Across(200f, out var right, out var up);
+            var from = race.D[0].Pos;
+            Run(race, 24, Fly(1f, 0f));
+            Assert.Greater(Vector3.Dot(race.D[0].Pos - from, right), 0.05f);
+            race = At(200f);
+            Run(race, 24, Fly(0f, 1f));
+            Assert.Greater(race.D[0].Nose.y, Course.Way(200f).y + 0.1f);
+            Assert.Greater(Vector3.Dot(race.D[0].Pos - from, up), 0.05f);
+        }
+
+        [Test]
+        public void HandsOffItFindsItsOwnWayRound()
+        {
+            var race = At(0f, empty: false);
+            for (int n = 0; n < 120 * 70 && race.D[0].Best < Course.Length; n++) race.Step(default, default);
+            Assert.GreaterOrEqual(race.D[0].Best, Course.Length);
+        }
+
+        [Test]
+        public void BoostIsFasterAndEmptiesTheBattery()
+        {
+            var a = At(120f); var b = At(120f);
+            Run(a, 90, Boost); Run(b, 90);
+            Assert.Greater(a.D[0].S, b.D[0].S + 0.8f);
+            Assert.Less(a.D[0].Charge, b.D[0].Charge - 0.2f);
+            Run(a, 240, Boost);
+            Assert.Less(a.D[0].Charge, 0.05f);
+        }
+
+        [Test]
+        public void TheBrakeTurnsTighter()
+        {
+            var a = At(200f); var b = At(200f);
+            Run(a, 30, new Stick { Fly = Vector2.right, Brake = true }); Run(b, 30, Fly(1f, 0f));
+            Assert.Less(a.D[0].Speed, b.D[0].Speed);
+            Assert.Greater(Mathf.Abs(Race.Apart(At(200f).D[0].Yaw, a.D[0].Yaw)), Mathf.Abs(Race.Apart(At(200f).D[0].Yaw, b.D[0].Yaw)));
+        }
+
+        // ---------------------------------------------------------------- what happens on the way
+
+        [Test]
+        public void AHoopChargesOnceAPass()
+        {
+            var race = At(Course.HoopS(3) - 1f);
+            race.D[0].Pos += Course.Hoop(3, out _) - Course.At(Course.HoopS(3));
+            float had = race.D[0].Charge;
+            var all = Run(race, 40);
+            Assert.AreEqual(1, all.Count(m => m.Kind == Happening.Hoop && m.Who == 0 && (int)m.What == 3));
+            Assert.Greater(race.D[0].Charge, had + Rules.HoopCharge - 0.01f);
+        }
+
+        [Test]
+        public void HeadOnIsACrashAndThenItGoesOn()
+        {
+            var race = At(350f, empty: false); // in the duct, straight at its side
+            ref var d = ref race.D[0];
+            Course.Across(350f, out var side, out _);
+            Race.Point(side, out d.Yaw, out d.Pitch); d.Speed = 12f; d.Vel = side * 12f;
+            var all = Run(race, 60);
+            Assert.IsTrue(all.Any(m => m.Kind == Happening.Crash && m.Who == 0));
+            Assert.AreEqual(1, d.Crashes);
+            all = Run(race, 150);
+            Assert.IsTrue(all.Any(m => m.Kind == Happening.Back));
+            Assert.IsTrue(race.D[0].Flying);
+        }
+
+        [Test]
+        public void WhoFollowsCloselyTakesTheirCharge()
+        {
+            var race = At(130f, 131.5f);
+            race.D[0].Charge = 0.2f; race.D[1].Charge = 0.8f;
+            Run(race, 60, Brake, Brake);
+            Assert.Less(race.D[1].Charge, 0.79f);
+            Assert.Greater(race.D[0].Charge, 0.21f);
+        }
+
+        [Test]
+        public void TwoLapsMakeAWinner()
+        {
+            var race = At(Course.Length * Rules.Laps - 1f);
+            var all = Run(race, 60);
+            Assert.AreEqual(0, race.Winner);
+            Assert.IsTrue(race.D[0].Done);
+            Assert.AreEqual(1, all.Count(m => m.Kind == Happening.Finish));
+        }
+
+        [Test]
+        public void TheCatReachesForWhoeverComesBy()
+        {
+            var race = At(Things.PawS - 9f);
+            Assert.IsTrue(Run(race, 120).Any(m => m.Kind == Happening.Reach));
+        }
+
+        // ---------------------------------------------------------------- the same race everywhere
+
+        static Race Bots(int seed, int steps, Action<Race, int> each = null, float good = 0.6f)
+        {
+            var race = new Race(House);
+            Brain a = new Brain(good, seed), b = new Brain(good, seed + 1);
+            for (int n = 0; n < steps && !(race.D[0].Done && race.D[1].Done); n++) { race.Events.Clear(); race.Step(a.Think(race, 0), b.Think(race, 1)); each?.Invoke(race, n); }
+            return race;
+        }
+
+        [Test]
+        public void ItFitsOnTheTapeAndComesBackTheSame()
+        {
+            var tape = new Tape(new float[Race.Size]);
+            Race copy = null;
+            Bots(5, 2400, (race, n) =>
+            {
+                if (n == 1200)
+                {
+                    race.Sync(tape.Start(true));
+                    Assert.AreEqual(Race.Size, tape.At);
+                    copy = new Race(House);
+                    copy.Sync(tape.Start(false));
+                }
+                else if (copy != null) copy.Step(race.D[0].Held, race.D[1].Held);
+                if (copy == null) return;
+                for (int p = 0; p < 2; p++)
+                {
+                    Assert.AreEqual(race.D[p].Pos.x, copy.D[p].Pos.x, 0f, "step " + n);
+                    Assert.AreEqual(race.D[p].Charge, copy.D[p].Charge, 0f, "step " + n);
+                    Assert.AreEqual(race.D[p].S, copy.D[p].S, 0f, "step " + n);
+                }
+            });
+        }
+
+        [Test]
+        public void BotsGetHome([Values(0.15f, 0.5f, 1f)] float good)
+        {
+            var race = Bots(11, (int)Rules.TimeLimit * Rules.StepsPerSecond, null, good);
+            Assert.GreaterOrEqual(race.Winner, 0);
+            Assert.Less(race.D[race.Winner].Finished, 130f);
+        }
+
+        [Test]
+        public void NobodyEverLeavesTheHouse()
+        {
+            var dice = new System.Random(3);
+            Stick a = default, b = default;
+            var race = new Race(House);
+            for (int n = 0; n < 120 * 90; n++)
+            {
+                if (n % 30 == 0) { a = Wild(dice); b = Wild(dice); }
+                race.Step(a, b);
+                for (int p = 0; p < 2; p++)
+                {
+                    var at = race.D[p].Pos;
+                    Assert.IsFalse(float.IsNaN(at.x + at.y + at.z), "step " + n);
+                    Assert.Greater(at.y, 0f, "step " + n);
+                    Assert.Less((at - Course.At(race.D[p].S)).magnitude, 30f, "step " + n);
+                }
+            }
+        }
+
+        static Stick Wild(System.Random dice) => new Stick { Fly = new Vector2((float)dice.NextDouble() * 2f - 1f, (float)dice.NextDouble() * 2f - 1f), Boost = dice.Next(3) == 0, Brake = dice.Next(4) == 0 };
+    }
+}

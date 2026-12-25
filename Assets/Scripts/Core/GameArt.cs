@@ -12,8 +12,8 @@ using UnityEngine;
 /// Dead Air's (Art/DeadAir/menu.py), Blockfall's (Art/Blockfall/menu.py), Last Train's (Art/Train/look.py),
 /// Ripcord's (Art/Ripcord/menu.py), Cube Rage's (Art/CubeRage/menu.py), Taken's (Art/Taken/menu.py), Hush's (Art/Hush/menu.py),
 /// Moonshadow's (Art/Moonshadow/menu.py), Flesh Wound's (Art/FleshWound/menu.js),
-/// Redline's (Art/Strip/menu.py), You're Welcome's (Art/Cats/menu.py), Updraft's (Art/Updraft/menu.py)
-/// and Getaway's (Art/Getaway/menu.py).
+/// Redline's (Art/Strip/menu.py), You're Welcome's (Art/Cats/menu.py), Updraft's (Art/Updraft/menu.py),
+/// Buzz Off's (Art/Buzz/menu.py) and Getaway's (Art/Getaway/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -76,6 +76,7 @@ public static class GameArt
         { typeof(FleshWound), new Entry { Tagline = "No hit points. Just anatomy", Draw = Swordsmen, Start = 0.4f } }, // its own mockup drew this
         { typeof(Redline), new Entry { Tagline = "Six gears. No brakes", Draw = Dragsters, Start = 1.75f } }, // made in Blender
         { typeof(YoureWelcome), new Entry { Tagline = "Two cats, one proud owner", Draw = Givers, Start = 0.9f } }, // and this
+        { typeof(BuzzOff), new Entry { Tagline = "Two tiny drones, one big house", Draw = Buzzing, Start = 0.7f } }, // Blender made this
         { typeof(Getaway), new Entry { Tagline = "Cop or robber. Drive like it.", Draw = Chased, Start = 0.55f } }, // and this
     };
 
@@ -1088,6 +1089,31 @@ public static class GameArt
         }
     }
     static readonly float[] RedLamps = { -101f, -147f }, BlueLamps = { 79f, 138f };
+
+    static readonly Texture2D[] buzzing = new Texture2D[3];
+
+    /// <summary>Buzz Off: the two of them between the presents, off into the tunnel. Art/Buzz/menu.py drew them and says where their lights are.</summary>
+    static void Buzzing(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.09f, 0.05f, 0.04f));
+        for (int i = 0; i < buzzing.Length; i++) if (buzzing[i] == null) buzzing[i] = Resources.Load<Texture2D>("Buzz/Menu" + i);
+        if (buzzing[0] == null || buzzing[1] == null || buzzing[2] == null) return;
+        // They never hang still: a slow swing, and a little shiver on top.
+        var blue = new Shift(6f * Sin(t * 0.9f) + 0.5f * Sin(t * 23f), 4f * Sin(t * 1.5f + 1f), 1f + 0.04f * Sin(t * 0.6f), 73f, -49f);
+        var red = new Shift(5f * Sin(t * 0.8f + 2f) + 0.6f * Sin(t * 21f), 5f * Sin(t * 1.3f), 1f + 0.03f * Sin(t * 0.7f + 1f), -42f, 32f);
+        c.Image(buzzing[0], new Shift(-2f * Sin(t * 0.8f + 2f), 0f, 1.05f));
+        c.Box(0f, 0f, 900f, 900f, new Color(0.02f, 0.03f, 0.10f, 0.62f)); // or red paper swallows the red one
+        c.Glow(blue.Of(73f, -49f), 56f, new Color(0.35f, 0.65f, 1f, 0.30f + 0.05f * Sin(t * 9f)));
+        c.Image(buzzing[1], blue);
+        c.Glow(red.Of(-42f, 32f), 84f, new Color(1f, 0.62f, 0.35f, 0.24f + 0.05f * Sin(t * 8f)));
+        c.Image(buzzing[2], red);
+        // Dust in the light of the lamps
+        for (int i = 0; i < 16; i++)
+        {
+            float age = Mathf.Repeat(t * 0.35f + i * 0.618f, 1f), reach = 20f + 190f * age * age;
+            c.Glow(reach * Mathf.Cos(i * 2.4f), reach * Mathf.Sin(i * 2.4f) - 20f, 1.2f + 2.4f * age, new Color(1f, 0.92f, 0.78f, 0.75f * Sin(age * Mathf.PI)));
+        }
+    }
 
     static readonly Texture2D[] chase = new Texture2D[3];
 

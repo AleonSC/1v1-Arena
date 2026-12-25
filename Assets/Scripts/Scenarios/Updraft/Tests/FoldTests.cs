@@ -3,6 +3,7 @@ using System.Linq;
 using NUnit.Framework;
 using Fold.Sim;
 using UnityEngine;
+using Plane = Fold.Sim.Plane;
 
 namespace Fold.Tests
 {

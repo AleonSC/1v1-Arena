@@ -55,8 +55,8 @@ For friends who are somewhere else.
   host's firewall — Windows usually asks the first time you host.
 - The red player's machine runs the match; the blue player's and the spectators' stream the picture (~30 updates/sec). Everything goes through the host's machine, so the best connection should host.
   Expect the joiner to feel the ping: next to nothing over LAN, typically 5–40 ms over a direct Tailscale connection.
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Taken, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft and Getaway the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Taken, Hush, Moonshadow, Redline, You're Welcome, Updraft, Getaway and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Taken, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off and Getaway the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Taken, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Getaway and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - In Ripcord the joiner's pull is judged on their own screen, so ping doesn't spoil the timing. In Redline the joiner's whole car runs on their own machine, for the same reason.
 - In Cube Rage the joiner's pieces move at once; the host is told after.
@@ -616,6 +616,21 @@ Vs bot / online the arrows turn the cube too.
 - **On foot:** a heat pulse shows the farmer through walls, but not in a hideout until they've warmed it up. Drag them to your ship to win. You have until morning (3 minutes).
 - **Farmer:** hideouts, radio, tractor and TV (switch one on to draw it away), a torch to dazzle it, a shotgun somewhere on the farm. Or hot-wire its ship and fly off: that wins too, but it can hear you.
 
+**Buzz Off (3D drone race, split screen locally):** two four-centimetre drones, twice round a house on Christmas night. First home wins.
+
+| | Fly (up is up) | Boost (hold) | Brake, turn tighter (hold) | Goggles |
+|---|---|---|---|---|
+| Player 1 | Mouse or W A S D | Space or click | C | R |
+| Player 2 | Arrows or I J K L | Right Shift or Enter | H | U |
+| Gamepad | Left stick | A or right trigger | B | X |
+
+- **Let go** and the drone follows the lights by itself. Steer to cut corners, reach hoops and dodge things.
+- **Boost** runs on charge. **Hoops** give the most; flying fast right along something without touching it charges too.
+- **Behind them:** stay close on their tail and their charge comes over to you.
+- **Scraping** costs speed. Hitting something head-on costs about two seconds.
+- The train, the pendulum, the clockwork, the toast, the fan, a dripping coffee machine and the cat are all in the way. They keep the same time for both of you.
+- Time-out (3½ minutes): whoever got further.
+
 ## Scenarios
 | Scenario | Perspective | Win condition |
 |---|---|---|
@@ -658,6 +673,7 @@ Vs bot / online the arrows turn the cube too.
 | Redline | Behind your car (split screen locally) | First over the line, twice |
 | You're Welcome | Third person (split screen locally) | Give your owner the most (2½ minutes; level: the next gift) |
 | Updraft | Balcony, then behind your own plane (split screen locally) | Fold and throw the better paper plane: distance, air time, landing and tricks (60 seconds to fold) |
+| Buzz Off | Behind your drone, or through its goggles (split screen locally) | First to fly twice round the house (3½ minutes; time-out: furthest ahead) |
 | Getaway | Behind your car (split screen locally) | Robber: grab 4 bags and get out of the city. Cop: wreck or arrest them first (3 minutes) |
 
 ## Add a scenario
@@ -683,7 +699,7 @@ Whenever what is sent changes (a new number in `HudData()`, another order), or t
 
 Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs` and `Getaway.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
-`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs` and `Updraft.cs` send the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`.
+`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs`, `Updraft.cs` and `BuzzOff.cs` send the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`.
 **Spectators** get what Player 2's machine gets, and run the same code: `NetSession.Watching` is true there, and they send nothing. So a joiner that plays ahead or shows its own choices at once mustn't do that while watching (see `Hockey/Sim/Online.cs`, `Moonshadow.cs`), and `Make.PlayerName(p)` gives the right names.
 
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`).
@@ -823,6 +839,9 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Updraft/` — Updraft. `Sim/` is the game itself (no scene objects, 240 steps a second): `Design.cs` (the six settings), `Craft.cs` (the folded sheet: weight, balance, every part of its wings), `Flight.cs` and `Flier.cs` (the air on each part, bumps, landing, tricks), `Wind.cs` (the wind around the houses, gusts, warm air), `City.cs` (the houses), `Trial.cs` (the test glide and its advice), `Game.cs` (folding, throwing, the score), `Brain.cs` (bot; it folds and tests as a person does), `Online.cs` (the joiner), `Tape.cs` (what is sent), `Rules.cs` (every number to tune).
   `FoldView.cs` (cameras, what happens), `FoldPlane.cs` (a design as a mesh), `FoldCity.cs` (town, harbour, birds), `FoldBalcony.cs`, `FoldAir.cs` (wind, trails, dust), `FoldLook.cs` (materials, light), `FoldHud.cs`, `FoldSounds.cs` and `FoldAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Updraft/` + `Resources/Updraft/` — what stands on its balcony and roofs, and its menu picture, made in Blender by script from the Model-Storage repository, and its shaders. [How to change them](Art/Updraft/README.md)
+- `Scenarios/Buzz/` — Buzz Off. `Sim/` is the race itself (no scene objects, 120 steps a second): `Race.cs` (flying, charge, crashes), `Course.cs` (the way round the house), `Things.cs` (train, pendulum, toast, fan, cat), `Solid.cs` (what a drone can hit: the drawn house itself), `Rules.cs` (every number to tune), `Brain.cs` (bot).
+  `BuzzOff.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into flying; `BuzzView.cs` (house, what moves in it), `BuzzCamera.cs`, `BuzzDrone.cs`, `BuzzFx.cs` (flames, dust, sparks, guide lights), `BuzzLook.cs` (models, materials), `BuzzHud.cs`, `BuzzSounds.cs` and `BuzzAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+- `Art/Buzz/` + `Resources/Buzz/` — its house, drones, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Buzz/README.md)
 - `Scenarios/Getaway/` — Getaway. `Sim/` is the chase itself (no scene objects, 60 steps a second): `City.cs` (every street, wall, ramp and way out), `Car.cs` (how a car drives), `ChaseSim.cs` (rules, abilities), `Traffic.cs`, `Routes.cs` (the way from anywhere to anywhere), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
   `GetawayState.cs` is one moment of it, from the simulation or the network. `GetawayView.cs` (what happens), `GetawayEye.cs` (camera), `GetawayCity.cs`, `GetawayNight.cs` (headlights, siren, searchlight, wet streets), `GetawayRig.cs` (a car), `GetawayGuide.cs` (arrows on the street), `GetawayBits.cs` (smoke, sparks, rain, skid marks), `GetawayLook.cs` (models), `GetawayHud.cs`, `GetawaySounds.cs` and `GetawayAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Getaway/` + `Resources/Getaway/` — its city, cars, light and pictures, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Getaway/README.md)
@@ -1088,6 +1107,18 @@ All in `Scenarios/Updraft/Sim/Rules.cs`:
 - `Big`, `Pace` — how much larger and faster than real paper everything is
 
 What each step of a setting means is in `Design.cs`. In `Brain.cs`, the skill sets how well the bot folds and aims.
+
+## Tune Buzz Off
+All in `Scenarios/Buzz/Sim/Rules.cs`:
+- `Laps`, `TimeLimit` — how long a race lasts
+- `Cruise`, `Boosted`, `Braked`, `SpeedUp`, `Dive` — how fast drones are
+- `Yaw`, `Pitch`, `BrakeTurn`, `BoostTurn`, `Answer`, `Grip` — how tight they turn, and how much they slide
+- `Guide` — how hard a drone steers itself while you let go
+- `BoostUse`, `HoopCharge`, `ShaveCharge`, `ShaveNear` — what boost costs, and what earns it back
+- `TowSteal`, `TowSpeed`, `ChaseMost` — how much it helps to be behind
+- `CrashAt`, `ScrapeCosts`, `TumbleTime`, `HoldTime`, `SetBack` — what counts as a crash, and what it costs
+
+How often the train, the toast and the cat come is in `Things.cs`. The way round and the hoops are in `Course.cs`: after moving any, see [Art/Buzz](Art/Buzz/README.md).
 
 ## Tune Getaway
 All in `Scenarios/Getaway/Sim/Rules.cs`:
