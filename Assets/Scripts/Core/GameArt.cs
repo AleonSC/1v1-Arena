@@ -10,7 +10,7 @@ using UnityEngine;
 /// Rainbow's End's (Art/Rainbow/menu.py), Tightrope's (Art/Tightrope/look.py), Broadside's (Art/Broadside/menu.py),
 /// Thin Ice's (Art/Skate/menu.py), Ace High's (Art/Aces/menu.py), Dumpster Dive's (Art/Dump/menu.py),
 /// Dead Air's (Art/DeadAir/menu.py), Blockfall's (Art/Blockfall/menu.py), Last Train's (Art/Train/look.py),
-/// Ripcord's (Art/Ripcord/menu.py), Taken's (Art/Taken/menu.py), Hush's (Art/Hush/menu.py),
+/// Ripcord's (Art/Ripcord/menu.py), Cube Rage's (Art/CubeRage/menu.py), Taken's (Art/Taken/menu.py), Hush's (Art/Hush/menu.py),
 /// Moonshadow's (Art/Moonshadow/menu.py), Flesh Wound's (Art/FleshWound/menu.js),
 /// Redline's (Art/Strip/menu.py) and You're Welcome's (Art/Cats/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
@@ -57,6 +57,7 @@ public static class GameArt
         { typeof(Skysunder), new Entry { Tagline = "Five forms. One sky", Scene = new Exhibit(Scenes.Sunder), Draw = Rivals, Start = 1.1f } },
         { typeof(Masquerade), new Entry { Tagline = "Which guest is your rival?", Draw = Masks, Start = 1.05f } }, // made in Blender, not of clay
         { typeof(Ripcord), new Entry { Tagline = "One pull, then hope", Draw = Spinners, Start = 0.35f } }, // and this
+        { typeof(CubeRage), new Entry { Tagline = "Smash it. Now fix it.", Draw = Smashers, Start = 0.75f } }, // and this
         { typeof(RainbowsEnd), new Entry { Tagline = "Carry the gold. Don't spill it.", Draw = Spill, Start = 0.7f } }, // so is this
         { typeof(Tightrope), new Entry { Tagline = "Keep your balance, take theirs", Draw = Walkers, Start = 0.3f } }, // and this
         { typeof(Broadside), new Entry { Tagline = "One ship, one pair of hands", Draw = Volley, Start = 0.8f } }, // and this
@@ -761,6 +762,32 @@ public static class GameArt
                 float s = Mathf.Max(0f, since - 0.012f * k);
                 c.Spark(touch + new Vector2(Mathf.Sin(way) * fast * s, -Mathf.Cos(way) * fast * s + 210f * s * s), (4.2f - k) * left, Color.Lerp(new Color(1f, 0.55f, 0.15f), new Color(1f, 0.95f, 0.75f), left));
             }
+        }
+    }
+
+    static readonly Texture2D[] club = new Texture2D[3];
+
+    /// <summary>The classroom, the two of them with what's left of their cubes, and the rest of it: out it flies, and back it goes.</summary>
+    static void Smashers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.30f, 0.20f, 0.13f));
+        const float again = 3.2f, back = 2.5f, away = 2.85f; // when the pieces start to come back, and when they're there
+        float since = Mathf.Repeat(t, again), hit = Mathf.Exp(-since * 6f);
+        // Fast at first, and then they hang in the air.
+        float far = since < back ? 1f - 0.8f * Mathf.Exp(-since * 9f) + 0.02f * since : Mathf.Lerp(1.05f, 0.12f, Mathf.Pow(Mathf.Clamp01((since - back) / (away - back)), 2f));
+        float jolt = hit * Sin(since * 60f);
+        for (int i = 0; i < club.Length; i++)
+        {
+            if (club[i] == null) club[i] = Resources.Load<Texture2D>("CubeRage/Menu" + i);
+            if (club[i] == null) continue;
+            if (i == 0) c.Image(club[i], new Shift(-1.5f * Sin(t * 0.5f), 1.2f * jolt, 1.03f));
+            else if (i == 1) c.Image(club[i], new Shift(0f, 2.4f * jolt, 1f + 0.015f * hit, 0f, 60f));
+            else if (since < away) c.Image(club[i], new Shift(0.8f * Sin(t * 1.7f), 1.5f * Sin(t * 2.3f) + 5f * Mathf.Max(0f, since - 0.5f), far, 0f, 23f));
+        }
+        for (int side = -1; side <= 1; side += 2)
+        {
+            c.Glow(44f * side, 23f, 34f + 50f * hit, new Color(1f, 0.92f, 0.7f, 0.9f * hit));
+            if (since > away) c.Glow(44f * side, 23f, 30f, new Color(1f, 0.9f, 0.6f, 0.5f * Mathf.Exp(-(since - away) * 9f)));
         }
     }
 
