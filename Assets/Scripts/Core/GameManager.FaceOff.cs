@@ -18,6 +18,9 @@ public partial class GameManager
     int FaceSeed => Online ? party.Guests[Make.Seats[0]].Match * 7 + Make.Seats[0] : facings;
     int facings;
 
+    /// <summary>What player 1 or 2 of this match has on, for a game that shows them.</summary>
+    public static Outfit Worn(int side) => Instance.worn[Make.Seats[side]];
+
     void OpenFaceOff()
     {
         ready[0] = ready[1] = dares[0] = dares[1] = false;
