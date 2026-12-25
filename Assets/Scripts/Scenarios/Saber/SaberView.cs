@@ -155,6 +155,8 @@ namespace Saber
                 case Ev.Leap: Play(Sound.Dash, 0.6f, 0.8f); Wave_(1, Flat(f.Pos), default, Force, 0.4f, 1.3f, 0.35f); break;
                 case Ev.Land: Play(Sound.Stomp, 0.5f, 0.7f); Wave_(1, Flat(f.Pos), default, Force, 0.45f, 1.9f, 0.5f); Fx.Shake(cam, 0.3f); break;
                 case Ev.Dodge: Play(Sound.Dash, 0.45f, 1.1f); break;
+                case Ev.Toss: Play(Sound.SaberHeavy, 0.95f, e.Who == 0 ? 1.1f : 1.24f); Play(Sound.Dash, 0.6f, 0.85f); Wave_(0, (who.Low + who.High) * 0.5f, default, Blades[e.Who], 0.16f, 0.9f, 0.5f); break;
+                case Ev.Catch: Play(Sound.SaberSwing, 0.6f, e.Who == 0 ? 1.25f : 1.4f); Wave_(0, who.Low, default, Color.Lerp(Force, Blades[e.Who], 0.4f), 0.16f, 0.45f, 0.7f); break;
                 case Ev.Tired: Play(Sound.Empty, 0.5f, 0.7f); Say(); break;
                 case Ev.Thud: Play(Sound.Stomp, 0.5f, 0.85f); Fx.Shake(cam, 0.25f); break;
                 case Ev.Hit: case Ev.HeavyHit: case Ev.Trip:
@@ -342,7 +344,7 @@ namespace Saber
                 glow.Fence(sim.P[i].Pos, Sim.Ring + 0.17f, 1.5f, 0.34f, Fence, fence[i]);
                 // The Force gathers in the open hand.
                 var f = sim.P[i];
-                palm[i] = Mathf.MoveTowards(palm[i], f.St == St.Reach || f.Forcing && f.F < Sim.PushAt ? 1f : 0f, dt * 7f);
+                palm[i] = Mathf.MoveTowards(palm[i], f.St == St.Reach || f.St == St.Toss && f.Aloft != 0 || f.Forcing && f.F < Sim.PushAt ? 1f : 0f, dt * 7f);
                 if (palm[i] > 0.01f)
                 {
                     float beat = 1f + 0.12f * Mathf.Sin(Time.time * 23f + i);
@@ -461,12 +463,27 @@ namespace Saber
             mid -= new Vector2(room.x, room.z);
             float lying = 0f; // room for whoever is on their back
             foreach (var f in sim.P) if (f.St == St.Tripped && f.F < 40) { lying = 0.6f; mid -= f.Face * 0.3f; }
-            float wide = Mathf.Max(sim.Gap, 1.5f) + 2.1f + lying, tan = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            float from = -sim.Gap * 0.5f, to = -from;
+            foreach (var f in sim.P)
+                if (f.Aloft != 0 && !sim.Over) // a thrown blade stays in the picture
+                {
+                    float out_ = Mathf.Clamp(Vector2.Dot(f.Blade - mid, sim.Axis), -sim.Gap * 0.5f - 3.8f, sim.Gap * 0.5f + 3.8f);
+                    from = Mathf.Min(from, out_); to = Mathf.Max(to, out_);
+                }
+            mid += sim.Axis * ((from + to) * 0.5f);
+            float wide = Mathf.Max(to - from, 1.5f) + 2.1f + lying, tan = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
             float far = Mathf.Max(3.9f, wide / (2f * tan * Mathf.Min(cam.aspect, 2f)));
             float high = Mathf.Max(sim.P[0].High, sim.P[1].High), swing = 0f; // back and up to follow whoever is in the air
             far += high * 0.75f;
             if (sim.Locked) { far = 3.1f; swing = 16f * Mathf.Sin(Mathf.Min(1f, sim.LockT / 60f) * Mathf.PI * 0.5f); }
-            else if (sim.Over) { far = 3.9f; mid += (sim.P[sim.Winner].Pos - sim.P[1 - sim.Winner].Pos) * 0.1f; swing = -14f; }
+            else if (sim.Over)
+            {
+                // Closer, unless the loser was struck down from afar: then back, with room for them to fall.
+                float afar = Mathf.InverseLerp(2.2f, 3.4f, sim.Gap);
+                far = Mathf.Lerp(3.9f, Mathf.Max(3.9f, far * (sim.Gap + 3.4f) / wide), afar);
+                mid += (sim.P[sim.Winner].Pos - sim.P[1 - sim.Winner].Pos) * Mathf.Lerp(0.1f, -0.12f, afar);
+                swing = -14f;
+            }
             float angle = Mathf.Atan2(sim.Axis.y, sim.Axis.x) * Mathf.Rad2Deg;
             if (!placed) { middle = mid; near = far; turned = angle; roll = swing; zoom = loft = 0f; placed = true; }
             float soft = 1f - Mathf.Exp(-dt * 7f);

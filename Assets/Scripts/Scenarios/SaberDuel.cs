@@ -23,9 +23,9 @@ public class SaberDuel : Scenario
             ("Slash", "Tap it up to three times. From further off, it's a lunge."),
             ("Heavy", "Slow, but it breaks a guard down. From further off, it's a leap."),
             ("Low sweep", "Trips your rival, even behind a guard. Dodge it or parry it."),
-            ("Parry", "Raise your guard just before a blow lands."),
-            ("Dodge", "Hold a direction to choose where to. Best against heavies."),
+            ("Parry and dodge", "Raise your guard just before a blow, or dodge the way you hold."),
             ("The Force", "Hold it, then a direction: toward pushes, away pulls, up throws them in the air, down slams them. Costs half the purple bar."),
+            ("Saber throw", "Hold guard and press the Force. Costs the same. A guard stops it."),
             ("Saber Storm", "Hits fill the gold bar. When it's full, press slash and heavy together."),
         },
         Controls = new[]
@@ -37,6 +37,7 @@ public class SaberDuel : Scenario
             new Briefing.Binding("The Force", "Hold [H]", "Hold [/]", "Hold [RT]"),
             new Briefing.Binding("Guard", "Hold [Q]", "Hold [Right Ctrl]", "Hold [LT]"),
             new Briefing.Binding("Dodge", "[Left Shift]", "[Right Shift]", "[B]"),
+            new Briefing.Binding("Saber throw", "[Q] + [H]", "[Right Ctrl] + [/]", "[LT] + [RT]"),
             new Briefing.Binding("Saber Storm", "[F] + [G]", "[Comma] + [Period]", "[X] + [Y]"),
         },
     };

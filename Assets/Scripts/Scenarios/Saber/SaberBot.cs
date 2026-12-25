@@ -47,6 +47,16 @@ namespace Saber
             if (r < 0.4) Pull(back); else if (r < 0.68) Lift(); else if (r < 0.88) Force(Pad.D); else Force(toward);
         }
         void Storm() => Tap(Pad.Light | Pad.Heavy);
+        /// <summary>Guard up, then the Force: the blade is thrown.</summary>
+        void Toss() { Hold(Pad.Weave, 3); Hold(Pad.Weave | Pad.Special, 3); }
+        /// <summary>Frames a thrown blade is in the air before it gets there.</summary>
+        static int Flight(float gap)
+        {
+            float to = gap - 0.7f - Sim.TossReach;
+            int t = 0;
+            while (to > 0f && t < Sim.TossTime) to -= Sim.TossSpeed(++t) / 60f;
+            return t;
+        }
         int Next() => plan.Count > 0 ? plan.Dequeue() : 0;
 
         public int Think(Sim s, int i)
@@ -86,6 +96,7 @@ namespace Saber
             // Something is coming: one answer to each attack.
             bool low = v.St == St.Attack && v.Cut == (int)Cut.Sweep;
             bool coming = v.St == St.Attack && gap < (v.Cut >= (int)Cut.Lunge && !low ? 4.6f : 2.7f) || Sim.Forces(v.St) && v.F < Sim.PushAt || v.St == St.Unleash && v.F < Sim.RushTo;
+            bool thrown = v.St == St.Toss && o.St == St.Toss && o.Aloft != 2 && gap < 6.2f;
             if (s.Star == 1 - i) { plan.Clear(); return me.Holds(Pad.Weave) ? Pad.Weave : 0; } // frozen: decide when it lets go
             if (coming && v.St == St.Unleash)
             {
@@ -98,6 +109,17 @@ namespace Saber
                 if (what < parry) { Hold(0, Math.Max(0, wait - 5)); Hold(Pad.Weave, 16); }
                 else if (what < parry + sidestep) { Hold(0, Math.Max(0, wait - 7)); Tap(Pad.Dash, circle); Hold(0, 14); if (Yes(punish)) Tap(Pad.Light); }
                 else if (Yes(block)) Hold(Pad.Weave, 30);
+                return Next();
+            }
+            if (thrown && answered != v.Since && me.St != St.Attack && me.St != St.Toss && !me.Forcing)
+            {
+                answered = v.Since;
+                plan.Clear();
+                int left = Sim.TossAt + Flight(gap) - v.F - late;
+                if (left > 3 && Yes(parry)) { Hold(0, Math.Max(0, left - 5)); Hold(Pad.Weave, 14); }
+                else if (left > 1 && Yes(sidestep * 0.7)) { Hold(0, Math.Max(0, left - 7)); Tap(Pad.Dash, toward | circle); Hold(0, 13); if (Yes(punish)) Tap(Pad.Light); } // and in, while they have nothing to hold it off with
+                else if (Yes(block)) Hold(Pad.Weave, Math.Max(4, left) + 14);
+                else Hold(0, 8);
                 return Next();
             }
             if (coming && answered != v.Since && me.St != St.Attack && !me.Forcing)
@@ -126,6 +148,12 @@ namespace Saber
             if (v.St == St.Lofted && o.St == St.Lofted) { Hold(0, 4); return Next(); }
             if (v.St == St.Tripped && v.F + late < 40) { Hold(gap < 1.9f ? back : Yes(0.5) ? circle : 0, 8); return Next(); } // nothing to hit down there
 
+            if (o.St == St.Toss && o.Aloft != 0 && v.St == St.Toss && Yes(punish * 0.12)) // empty hands
+            {
+                if (gap > 3.8f) Hold(toward, 6); else Tap(Pad.Light);
+                return Next();
+            }
+
             // Make them pay for being open.
             bool whiffed = v.St == St.Attack && v.F > Move.All[v.Cut].Startup + Move.All[v.Cut].Active && gap < 2.4f && o.St == St.Attack;
             if ((v.Open && o.St == St.Stagger || whiffed || v.St == St.Reach && o.St == St.Reach) && Yes(punish * 0.4))
@@ -143,7 +171,7 @@ namespace Saber
                 if (r < 0.62) Hold(toward | (Yes(0.4) ? circle : 0), 16);
                 else if (r < 0.78) Hold(circle, 20);
                 else if (r < 0.87) Tap(Pad.Heavy);
-                else if (me.Force >= Sim.PushCost && gap < 5.3f) AnyForce(toward, back);
+                else if (me.Force >= Sim.PushCost && gap < 5.3f) { if (Yes(0.7)) Toss(); else AnyForce(toward, back); }
                 else Hold(0, 10);
             }
             else if (gap > 2.35f)
@@ -152,7 +180,7 @@ namespace Saber
                 else if (r < 0.56) Hold(circle | (Yes(0.3) ? toward : 0), 22);
                 else if (r < 0.7) Tap(Pad.Light);
                 else if (r < 0.77) Tap(Pad.Heavy);
-                else if (r < 0.88 && me.Force >= Sim.PushCost) AnyForce(toward, back);
+                else if (r < 0.88 && me.Force >= Sim.PushCost) { if (Yes(0.55)) Toss(); else AnyForce(toward, back); }
                 else if (r < 0.93) Hold(back, 12);
                 else Hold(Pad.Weave, 16);
             }
