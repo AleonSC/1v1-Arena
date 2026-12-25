@@ -1,0 +1,36 @@
+// The light on both players in the face-off before a match (see DenStage.cs), for Den.shader and DenStage.shader.
+// The living room's lamps are off then: there's one light in front, one from behind on either side, and sparks where they meet.
+#ifndef DEN_STAGE_INCLUDED
+#define DEN_STAGE_INCLUDED
+
+half4 _DenStage; // 1 while it's on, how bright the sparks are, a white flash, how wide the picture is next to its height
+half4 _DenShow;  // its clock, where the blue half begins (-1 to 1, from side to side), how fast it all rushes by, how much bursts out of the middle
+half4 _DenKey;   // the light in front
+half4 _DenLeft, _DenRight; // the ones behind: red's corner and blue's
+
+#define SPARKS_AT float3(0, 1.0, -0.06)
+
+half3 OnStage(float3 p, half3 n, half3 view, half3 diff, half3 spec, half smooth)
+{
+    half3 front = normalize(half3(-0.15, 0.62, -0.77)), left = normalize(half3(-0.80, 0.28, 0.42)), right = half3(-left.x, left.yz);
+    half facing = saturate(dot(n, view)), rim = pow(1 - facing, 2.2);
+    half fromLeft = saturate(dot(n, left) * 0.85 + 0.15), fromRight = saturate(dot(n, right) * 0.85 + 0.15);
+    half3 sides = _DenLeft.rgb * fromLeft * fromLeft + _DenRight.rgb * fromRight * fromRight;
+    half3 light = _DenKey.rgb * (saturate(dot(n, front) * 0.7 + 0.3) + 0.10) + sides * 0.75 + (_DenLeft.rgb + _DenRight.rgb) * (0.05 + 0.05 * n.y);
+    float3 to = SPARKS_AT - p;
+    float far = dot(to, to);
+    half3 sparks = half3(1, 0.86, 0.62) * _DenStage.y;
+    light += sparks * saturate(dot(n, to) * rsqrt(far + 1e-4) * 0.8 + 0.2) * 0.008 / (far + 0.012);
+    light += _DenStage.z * 0.8;
+    half3 c = diff * light;
+    // An edge of light all along their backs, whatever they wear.
+    c += (diff * 1.6 + 0.10) * rim * (_DenLeft.rgb * saturate(dot(n, left) + 0.25) + _DenRight.rgb * saturate(dot(n, right) + 0.25)) * 1.5;
+    // The lamps in whatever is smooth, and the two halves of the backdrop.
+    half gloss = 8 + 500 * smooth * smooth * smooth, bright = 0.12 + 3 * smooth * smooth;
+    half3 r = reflect(-view, n);
+    c += spec * bright * (_DenKey.rgb * pow(saturate(dot(r, front)), gloss) * 2 + _DenLeft.rgb * pow(saturate(dot(r, left)), gloss * 0.5) + _DenRight.rgb * pow(saturate(dot(r, right)), gloss * 0.5));
+    half3 around = lerp(_DenLeft.rgb, _DenRight.rgb, smoothstep(-0.5, 0.5, r.x)) * (0.10 + 0.25 * saturate(r.z + 0.3)) + _DenKey.rgb * 0.35 * saturate(r.y) * saturate(0.3 - r.z);
+    c += lerp(spec, saturate(smooth + spec), pow(1 - facing, 5)) * around * (0.25 + 0.75 * smooth);
+    return c;
+}
+#endif

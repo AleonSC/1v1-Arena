@@ -69,6 +69,20 @@ def Head(m):
     curved([(0.024 * math.cos(a), 0.066 + 0.013 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 13)[:-1]], 0.0048, '#d8605c')
     m.part = 'Oh'
     m.ball((0, -0.1300, 0.088), (0.015, 0.006, 0.019), 'Paint', '#5a1618', seg=14, alpha=0.0)
+    # For the face-off: gritted teeth, and brows that come down with the lids under them.
+    m.part = 'Grit'
+    frown = lambda x, z: (x, z - 4.5 * x * x)
+    def teeth(wide, low, high): return [frown(x, high) for x in np.linspace(-wide, wide, 9)] + [frown(x, low) for x in np.linspace(wide, -wide, 9)]
+    curved(teeth(0.047, 0.0765, 0.1070), 0.0035, '#5a1618'); curved(teeth(0.0425, 0.0810, 0.1025), 0.0050, '#fbf6ea'); curved(teeth(0.0425, 0.0909, 0.0924), 0.0056, '#5a1618')
+    for x in np.linspace(-0.031, 0.031, 6): curved([frown(x - 0.0008, 0.1025), frown(x + 0.0008, 0.1025), frown(x + 0.0008, 0.0810), frown(x - 0.0008, 0.0810)], 0.0056, '#5a1618')
+    m.part = 'Scowl'
+    face = lambda x, z: 0.004 - 0.148 * math.sqrt(1 - (x / 0.158) ** 2 - ((z - 0.188) / 0.160) ** 2) - 0.0135
+    for s in (-1, 1):
+        m.tube([(s * x, face(x, z), z) for x, z in ((0.024, 0.2050), (0.056, 0.2235), (0.092, 0.2400))], [0.0070, 0.0092, 0.0045], 'Hair', W, seg=8, smooth_path=4, alpha=MAIN)
+        bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=14, radius=1.0)
+        bmesh.ops.transform(bm, matrix=Matrix.Translation((s * 0.056, -0.1435, EYES)) @ turn(z=s * 20) @ scale(0.0245, 0.0125, 0.0345), verts=bm.verts)
+        cut = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(s * 0.056, -0.1435, EYES + 0.0130), plane_no=(-s * 0.46, 0, 1), clear_inner=True)
+        bmesh.ops.holes_fill(bm, edges=[e for e in cut['geom_cut'] if isinstance(e, bmesh.types.BMEdge)]); m.add(bm, 'Skin', W, smooth=50, alpha=TRIM)
 
 
 def cap(m, line, size=(0.174, 0.168, 0.168), mid=(0, 0.008, 0.192), mat='Hair', lump=None, alpha=MAIN, thick=0.86, na=56, nt=14, col=W, **k):

@@ -8,7 +8,8 @@ using UnityEngine;
 /// then moves on to a different scenario until someone reaches RoundsToWin.
 /// Created automatically when you press Play (see Bootstrap below) — no scene setup needed.
 ///
-/// Between matches everyone is in the living room (GameManager.Den.cs), where the match is set up on the TV.
+/// Between matches everyone is in the living room (GameManager.Den.cs), where the match is set up on the TV. It begins with
+/// both players facing off (GameManager.FaceOff.cs).
 ///
 /// Modes, for as long as a match runs:
 ///   Local  — both players on one keyboard, or one against the bot.
@@ -69,7 +70,7 @@ public partial class GameManager : MonoBehaviour
     public Transform ScenarioRoot => current != null && !current.BuiltByJoiner ? current.transform : null;
 
     /// <summary>Lobby: the living room with the line open, on both machines. Connecting: our own, while we're calling.</summary>
-    enum Phase : byte { Menu, Lobby, Connecting, /* the living room up to here */ Briefing, Countdown, Playing, Result, MatchOver }
+    enum Phase : byte { Menu, Lobby, Connecting, /* the living room up to here */ FaceOff, Briefing, Countdown, Playing, Result, MatchOver }
     Phase phase = Phase.Menu;
     float phaseTimer;
     int round;
@@ -189,8 +190,9 @@ public partial class GameManager : MonoBehaviour
         if (InDen || NetSession.Line != NetSession.Role.Offline) StepPeople(dt);
         if (InDen) StepDen(dt);
         if (!InDen && den != null && den.Shown) CloseDen();
+        if (phase != Phase.FaceOff) CloseFaceOff();
         Tally();
-        if (phase <= Phase.Briefing) GameArt.Prepare(); // hanging a picture takes a moment, so not while playing
+        if (phase <= Phase.Briefing && phase != Phase.FaceOff) GameArt.Prepare(); // hanging a picture takes a moment, so not while playing
 
         // Host: the match also waits while Player 2 is disconnected.
         bool waitingForPeer = IsHost && !InDen && !NetSession.Instance.PeerConnected;
@@ -201,6 +203,7 @@ public partial class GameManager : MonoBehaviour
             if (phase == Phase.Briefing) dares[1] = false;
         }
         if (!IsClient) stranded = waitingForPeer && Stranded;
+        if (phase == Phase.FaceOff) StepFaceOff(dt);
 
         if (Bot.Active && !Paused)
         {
@@ -213,7 +216,7 @@ public partial class GameManager : MonoBehaviour
         bool lockCursor = hudScenario != null && hudScenario.UsesMouse && InRound && phase != Phase.Briefing && (!Paused || Resuming)
                           && !waitingForPeer && !NetSession.Watching;
         Cursor.lockState = lockCursor ? CursorLockMode.Locked : CursorLockMode.None;
-        Cursor.visible = !lockCursor;
+        Cursor.visible = !lockCursor && (phase != Phase.FaceOff || menuOpen);
 
         if (IsClient)
         {
@@ -234,6 +237,10 @@ public partial class GameManager : MonoBehaviour
     {
         switch (phase)
         {
+            case Phase.FaceOff:
+                TickFaceOff();
+                break;
+
             case Phase.Briefing:
                 TickBriefing();
                 break;
@@ -282,7 +289,7 @@ public partial class GameManager : MonoBehaviour
         Scores[0] = Scores[1] = 0;
         round = 0;
         RoundsToWin = winScore;
-        NextRound();
+        OpenFaceOff(); // and then the first round
     }
 
     void NextRound()
@@ -437,10 +444,11 @@ public partial class GameManager : MonoBehaviour
 
         if (hudScenario != null && phase != Phase.Briefing && phase != Phase.MatchOver) hudScenario.DrawHud(hudData);
         if (phase == Phase.Briefing) UI.Fill(new Rect(0, 0, w, h), new Color(0.02f, 0.025f, 0.04f, 0.72f));
-        if (phase != Phase.MatchOver) DrawScoreboard(w);
+        if (phase != Phase.MatchOver && phase != Phase.FaceOff) DrawScoreboard(w);
 
         switch (phase)
         {
+            case Phase.FaceOff: DrawFaceOff(w, h); break;
             case Phase.Briefing: DrawBriefing(); break;
             case Phase.Countdown: DrawCountdown(w, h); break;
             case Phase.Playing: DrawGo(w, h); break;

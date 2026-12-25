@@ -25,8 +25,8 @@ public partial class GameManager
     /// <summary>Every menu is closed and the round is about to go on.</summary>
     bool Resuming => !menuOpen && pausedBy == 0 && resumeIn > 0f;
 
-    /// <summary>There is a round on screen, which is what can be paused.</summary>
-    bool InRound => phase == Phase.Briefing || phase == Phase.Countdown || phase == Phase.Playing || phase == Phase.Result;
+    /// <summary>There is a round on screen, or what comes before the first: that's what can be paused.</summary>
+    bool InRound => phase == Phase.FaceOff || phase == Phase.Briefing || phase == Phase.Countdown || phase == Phase.Playing || phase == Phase.Result;
 
     /// <summary>Called from Update during a round.</summary>
     void PauseKeys()
