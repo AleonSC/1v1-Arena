@@ -1,0 +1,6 @@
+{
+    "name": "Skate.Sim",
+    "rootNamespace": "Skate.Sim",
+    "references": ["Hockey.Sim"],
+    "autoReferenced": true
+}
