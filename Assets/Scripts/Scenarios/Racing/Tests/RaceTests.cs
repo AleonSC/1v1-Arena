@@ -114,7 +114,7 @@ namespace Racing.Tests
             var inputs = new[] { new CarInput { throttle = 1, use = true }, default };
             for (int i = 0; i < 40; i++) race.Step(inputs);
             Assert.AreEqual(1, car.boxes);
-            Assert.AreNotEqual(Item.None, car.item);
+            Assert.AreNotEqual(Item.None, car.Held);
             Assert.Greater(race.Items.Boxes[0].away, 0, "the box should be gone for a while");
             for (int i = 0; i < 120; i++) race.Step(inputs);
             Assert.AreEqual(0, car.uses, "holding the button from before the draw doesn't count");
@@ -123,7 +123,120 @@ namespace Racing.Tests
             inputs[0].use = true;
             race.Step(inputs);
             Assert.AreEqual(1, car.uses);
-            Assert.AreEqual(Item.None, car.item);
+            Assert.AreEqual(Item.None, car.Held);
+        }
+
+        [Test]
+        public void BoxesFillThreeSlotsAndThenTheBoostBar()
+        {
+            var race = Duel(0);
+            Car car = race.Cars[0];
+            for (int n = 1; n <= Items.Slots + 1; n++)
+            {
+                Box box = race.Items.Boxes[0];
+                race.Items.Boxes[0].away = 0;
+                car.pose.progress = box.s - 5;
+                car.pose.x = box.x;
+                car.along = 80;
+                car.meter = 0;
+                for (int i = 0; i < 60; i++) race.Step(new[] { new CarInput { throttle = 1 }, default });
+                Assert.AreEqual(n, car.boxes);
+                Assert.AreEqual(Math.Min(n, Items.Slots), car.slots.Count(s => s.item != Item.None));
+                Assert.AreEqual(0, car.chosen, "what is chosen stays chosen");
+                if (n <= Items.Slots) Assert.Less(car.meter, 0.15f);
+                else Assert.Greater(car.meter, 0.19f);
+            }
+        }
+
+        [Test]
+        public void ScrollingPicksWhichItemIsUsedAndKeepsTheRest()
+        {
+            var race = Duel(0);
+            Car car = race.Cars[0];
+            void Press(CarInput input)
+            {
+                race.Step(new[] { input, default });
+                race.Step(new CarInput[Race.Players]);
+            }
+            car.slots[0].item = Item.Shield;
+            car.slots[1].item = Item.Turbo;
+            car.slots[2].item = Item.Mine;
+            for (int i = 0; i < 30; i++) race.Step(new[] { new CarInput { scroll = 1 }, default });
+            Assert.AreEqual(Item.Turbo, car.Held, "holding the button only counts once");
+            race.Step(new CarInput[Race.Players]);
+            Press(new CarInput { scroll = 1 });
+            Assert.AreEqual(Item.Mine, car.Held);
+            Press(new CarInput { scroll = 1 });
+            Assert.AreEqual(Item.Shield, car.Held, "round to the first one again");
+            Press(new CarInput { scroll = -1 });
+            Assert.AreEqual(Item.Mine, car.Held, "and back");
+            Press(new CarInput { scroll = -1 });
+            Press(new CarInput { use = true });
+            Assert.Greater(car.turbo, 0);
+            Assert.AreEqual(Item.Mine, car.Held, "on to the next one");
+            Press(new CarInput { scroll = 1 });
+            Assert.AreEqual(Item.Shield, car.Held);
+            Press(new CarInput { scroll = 1 });
+            Assert.AreEqual(Item.Mine, car.Held, "past the empty slot");
+            Press(new CarInput { use = true });
+            Assert.AreEqual(Item.Shield, car.Held);
+            Assert.AreEqual(0, car.shield, "still stored");
+            Press(new CarInput { scroll = 1 });
+            Assert.AreEqual(Item.Shield, car.Held, "nowhere else to go");
+            Press(new CarInput { use = true });
+            Assert.Greater(car.shield, 0);
+            Assert.AreEqual(Item.None, car.Held);
+            Assert.AreEqual(3, car.uses);
+        }
+
+        [Test]
+        public void AnItemThatIsStillBeingDrawnDoesNotHoldUpTheOthers()
+        {
+            var race = Duel(0);
+            Car car = race.Cars[0];
+            car.slots[0].item = Item.Shield;
+            car.slots[1] = new Slot { item = Item.Turbo, roulette = 0.5f };
+            Use(race);
+            Assert.Greater(car.shield, 0);
+            race.Step(new CarInput[Race.Players]);
+            Use(race);
+            Assert.AreEqual(0, car.turbo, "not before the draw is over");
+            for (int i = 0; i < 60; i++) race.Step(new CarInput[Race.Players]);
+            Use(race);
+            Assert.Greater(car.turbo, 0);
+        }
+
+        [Test]
+        public void ASecondWormholeIsNotWastedWhileTheFirstOpens()
+        {
+            var race = Duel(-150);
+            Car me = race.Cars[0];
+            me.along = race.Cars[1].along = 80;
+            me.slots[0].item = me.slots[1].item = Item.Wormhole;
+            Use(race);
+            Drive(race);
+            Use(race);
+            Assert.AreEqual(1, me.uses);
+            Assert.AreEqual(Item.Wormhole, me.Held);
+            Travel(race);
+            Assert.AreEqual(Item.Wormhole, me.Held);
+        }
+
+        [Test]
+        public void TheComputerScrollsToTheItemItNeeds()
+        {
+            var race = Duel(-150);
+            race.Computer[0] = true;
+            Car me = race.Cars[0];
+            me.along = race.Cars[1].along = 85;
+            me.slots[0].item = Item.Mine; // no use from behind
+            me.slots[1].item = Item.Shield;
+            me.slots[2].item = Item.Seeker;
+            for (int i = 0; i < 360 && me.uses == 0; i++) Drive(race);
+            Assert.AreEqual(1, me.uses);
+            Assert.AreEqual(Item.Seeker, me.lastUsed);
+            Assert.AreEqual(Item.Mine, me.slots[0].item);
+            Assert.AreEqual(Item.Shield, me.slots[1].item);
         }
 
         [Test]
@@ -132,7 +245,7 @@ namespace Racing.Tests
             float Speed(Item item)
             {
                 var race = Duel(300);
-                race.Cars[0].item = item;
+                race.Cars[0].Held = item;
                 race.Cars[0].along = 90;
                 Use(race);
                 for (int i = 0; i < 180; i++) race.Step(new[] { new CarInput { throttle = 1 }, default });
@@ -147,7 +260,7 @@ namespace Racing.Tests
             foreach (bool shielded in new[] { false, true })
             {
                 var race = Duel(30);
-                race.Cars[0].item = Item.Mine;
+                race.Cars[0].Held = Item.Mine;
                 race.Cars[0].along = race.Cars[1].along = 80;
                 if (shielded) race.Cars[1].shield = 5;
                 Use(race);
@@ -168,7 +281,7 @@ namespace Racing.Tests
             var race = Duel(-150);
             Car rival = race.Cars[1];
             rival.pose.x = -5;
-            race.Cars[0].item = Item.Seeker;
+            race.Cars[0].Held = Item.Seeker;
             race.Cars[0].along = rival.along = 85;
             Use(race);
             float threat = 0;
@@ -185,7 +298,7 @@ namespace Racing.Tests
         public void APulseStallsTheCarsNearby()
         {
             var race = Duel(20);
-            race.Cars[0].item = Item.Pulse;
+            race.Cars[0].Held = Item.Pulse;
             race.Cars[0].along = race.Cars[1].along = 80;
             Use(race);
             Assert.Greater(race.Cars[1].stall, 1f);
@@ -199,7 +312,7 @@ namespace Racing.Tests
             foreach (bool phased in new[] { false, true })
             {
                 var rocket = Duel(-60);
-                rocket.Cars[0].item = Item.Seeker;
+                rocket.Cars[0].Held = Item.Seeker;
                 rocket.Cars[0].along = rocket.Cars[1].along = 85;
                 Use(rocket, phased);
                 Assert.AreEqual(phased, rocket.Cars[1].Phased);
@@ -213,14 +326,14 @@ namespace Racing.Tests
                 Assert.IsFalse(rocket.Items.Seekers[0].live);
 
                 var mine = Duel(30);
-                mine.Cars[0].item = Item.Mine;
+                mine.Cars[0].Held = Item.Mine;
                 mine.Cars[0].along = mine.Cars[1].along = 80;
                 Use(mine, phased);
                 for (int i = 0; i < 90; i++) Drive(mine);
                 Assert.AreEqual(phased, mine.Items.Mines[0].live, "still there for the next one");
 
                 var pulse = Duel(20);
-                pulse.Cars[0].item = Item.Pulse;
+                pulse.Cars[0].Held = Item.Pulse;
                 Use(pulse, phased);
 
                 foreach (var race in new[] { rocket, mine, pulse }) Assert.AreEqual(phased ? 0 : 1, race.Cars[1].hits);
@@ -300,10 +413,10 @@ namespace Racing.Tests
                 var race = Duel(-gap);
                 Car me = race.Cars[0], rival = race.Cars[1];
                 for (int i = Race.Players; i < Race.CarCount; i++) race.Cars[i].pose.progress = 330 + gap / 2 + i; // in between, and not who it is about
-                me.item = Item.Wormhole;
+                me.Held = Item.Wormhole;
                 me.along = rival.along = 90;
                 Use(race);
-                Assert.AreEqual(Item.None, me.item);
+                Assert.AreEqual(Item.None, me.Held);
                 Assert.IsFalse(me.Inside, "the portal is in front of the car, not on top of it");
                 float fastest = 0, last = me.pose.progress;
                 int ticks = Travel(race, () =>
@@ -328,7 +441,7 @@ namespace Racing.Tests
             var race = Duel(100);
             Car me = race.Cars[0], next = race.Cars[2];
             next.pose.progress = 420;
-            me.item = Item.Wormhole;
+            me.Held = Item.Wormhole;
             me.along = race.Cars[1].along = next.along = 90;
             Use(race);
             Travel(race);
@@ -343,7 +456,7 @@ namespace Racing.Tests
             {
                 var race = Duel(100);
                 foreach (var car in race.Cars) if (car != race.Cars[0]) car.pose.progress = 0;
-                race.Cars[0].item = item;
+                race.Cars[0].Held = item;
                 race.Cars[0].along = 95;
                 Use(race);
                 for (int i = 0; i < 400; i++) Drive(race);
@@ -357,14 +470,14 @@ namespace Racing.Tests
         {
             var race = Duel(-20);
             Car me = race.Cars[0], rival = race.Cars[1];
-            me.item = Item.Wormhole;
+            me.Held = Item.Wormhole;
             me.along = rival.along = 85;
             Use(race);
             while (!me.Inside) Drive(race);
             race.Items.Seekers[0] = new Seeker { live = true, owner = 1, target = 0, s = me.pose.progress - 30, speed = 150 };
             race.Items.Mines[0] = new Mine { live = true, owner = 1, s = me.pose.progress + 80, age = 2 };
             for (int i = 0; i < Race.Players; i++) race.Items.Boxes[i] = new Box { s = me.pose.progress + 60 + i * 20 };
-            rival.item = Item.Pulse;
+            rival.Held = Item.Pulse;
             for (int i = 0; me.Inside; i++)
             {
                 race.Step(new[] { new CarInput { steer = 1, phase = true, use = true }, new CarInput { throttle = 1, use = i == 20 } });
@@ -398,7 +511,7 @@ namespace Racing.Tests
                     if ((int)(at / 37) % 2 == 0 && fork != null && fork.Apart(track.Wrap(car.pose.progress))) car.pose.lane = fork.Lane;
                 }
                 race.Computer[0] = false;
-                me.item = Item.Wormhole;
+                me.Held = Item.Wormhole;
                 Use(race);
                 race.Computer[0] = true;
                 while (!me.Inside) race.Step(new CarInput[Race.Players]);
@@ -426,7 +539,7 @@ namespace Racing.Tests
             me.pose.progress = lap - 200;
             rival.pose.progress = lap - 100;
             me.along = rival.along = 90;
-            me.item = Item.Wormhole;
+            me.Held = Item.Wormhole;
             Use(race);
             Travel(race);
             Assert.AreEqual(1, me.lapsDone);
@@ -439,7 +552,7 @@ namespace Racing.Tests
             float finish = Race.LapCount * lap;
             me.pose.progress = finish - 300;
             rival.pose.progress = finish - 250;
-            me.item = Item.Wormhole;
+            me.Held = Item.Wormhole;
             Use(race);
             Travel(race);
             Assert.Less(me.finishTime, 0);
@@ -451,9 +564,9 @@ namespace Racing.Tests
             // Right in front of the line there is no point any more, so it stays in the slot.
             race = Duel(-200);
             race.Cars[0].pose.progress = finish - 60;
-            race.Cars[0].item = Item.Wormhole;
+            race.Cars[0].Held = Item.Wormhole;
             Use(race);
-            Assert.AreEqual(Item.Wormhole, race.Cars[0].item);
+            Assert.AreEqual(Item.Wormhole, race.Cars[0].Held);
         }
 
         /// <summary>Until the first player has been in a wormhole and come out again. Returns the steps that took.</summary>

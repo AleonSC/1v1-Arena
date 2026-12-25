@@ -36,14 +36,12 @@ namespace Racing
         public float walls, wall, bumps, bump, landings, landing;
         /// <summary>Boosts and slingshots so far, and the size of the latest slingshot.</summary>
         public float boosts, slings, sling;
-        /// <summary>What they hold (an Item), how long the draw still takes, and how close a rocket is.</summary>
-        public float item, roulette, threat;
+        /// <summary>The item slot they are on (see RaceState.SlotOf), and how close a rocket is.</summary>
+        public float chosen, threat;
         /// <summary>Boxes driven through, items used, what the latest one was, and hits taken from the rival's.</summary>
         public float boxes, uses, lastUsed, hits;
         /// <summary>Seconds until they can phase out again.</summary>
         public float recharge;
-
-        public Item Held => (Item)(int)item;
     }
 
     /// <summary>
@@ -57,6 +55,8 @@ namespace Racing
         public float pace;
         public readonly CarState[] cars = new CarState[Race.CarCount];
         public readonly PlayerState[] players = new PlayerState[Race.Players];
+        /// <summary>The first player's item slots, then the second's.</summary>
+        readonly Slot[] slots = new Slot[Race.Players * Items.Slots];
 
         /// <summary>Which item boxes are there to be taken.</summary>
         readonly bool[] boxes = new bool[MaxBoxes];
@@ -68,8 +68,8 @@ namespace Racing
         public float eventCount;
 
         const int MaxBoxes = 48, BoxesPerNumber = 24; // a float holds that many bits exactly
-        const int CarSize = 22, PlayerSize = 23, MineSize = 3, SeekerSize = 4, PortalSize = 4, EventSize = 4;
-        const int Size = 3 + Race.CarCount * CarSize + Race.Players * PlayerSize + MaxBoxes / BoxesPerNumber
+        const int CarSize = 22, PlayerSize = 22, SlotSize = 2, MineSize = 3, SeekerSize = 4, PortalSize = 4, EventSize = 4;
+        const int Size = 3 + Race.CarCount * CarSize + Race.Players * (PlayerSize + Items.Slots * SlotSize) + MaxBoxes / BoxesPerNumber
             + Items.MaxMines * MineSize + Items.MaxSeekers * SeekerSize + Race.Players * 2 * PortalSize + Items.Kept * EventSize;
 
         // For counting what happens to a player: whether they were boosting, and the time since each kind of knock.
@@ -77,6 +77,7 @@ namespace Racing
         readonly float[] quiet = new float[Race.Players * 3];
 
         public bool BoxThere(int i) => boxes[i];
+        public Slot SlotOf(int player, int i) => slots[player * Items.Slots + i];
 
         /// <summary>Copies the simulation, drawn `blend` of the way from the previous step to the latest.</summary>
         public void Take(Race race, float blend, float pace)
@@ -106,8 +107,8 @@ namespace Racing
                 p.lastLap = car.lastLap;
                 p.bestLap = car.bestLap;
                 p.finish = car.finishTime;
-                p.item = (int)car.item;
-                p.roulette = car.roulette;
+                p.chosen = car.chosen;
+                car.slots.CopyTo(slots, i * Items.Slots);
                 p.threat = car.threat;
                 p.boxes = car.boxes;
                 p.uses = car.uses;
@@ -166,6 +167,7 @@ namespace Racing
                 cars[i].pose = CarPose.Lerp(from, b.cars[i].pose, t);
             }
             b.players.CopyTo(players, 0);
+            b.slots.CopyTo(slots, 0);
             b.boxes.CopyTo(boxes, 0);
             b.mines.CopyTo(mines, 0);
             for (int i = 0; i < seekers.Length; i++)
@@ -237,7 +239,15 @@ namespace Racing
                 Pass(ref p.place); Pass(ref p.laps); Pass(ref p.lapStart); Pass(ref p.lastLap); Pass(ref p.bestLap); Pass(ref p.finish);
                 Pass(ref p.walls); Pass(ref p.wall); Pass(ref p.bumps); Pass(ref p.bump); Pass(ref p.landings); Pass(ref p.landing);
                 Pass(ref p.boosts); Pass(ref p.slings); Pass(ref p.sling);
-                Pass(ref p.item); Pass(ref p.roulette); Pass(ref p.threat); Pass(ref p.boxes); Pass(ref p.uses); Pass(ref p.lastUsed); Pass(ref p.hits); Pass(ref p.recharge);
+                Pass(ref p.chosen); Pass(ref p.threat); Pass(ref p.boxes); Pass(ref p.uses); Pass(ref p.lastUsed); Pass(ref p.hits); Pass(ref p.recharge);
+            }
+            for (int i = 0; i < slots.Length; i++)
+            {
+                ref Slot s = ref slots[i];
+                int item = (int)s.item;
+                Pass(ref item);
+                s.item = (Item)item;
+                Pass(ref s.roulette);
             }
             for (int i = 0; i < MaxBoxes; i += BoxesPerNumber)
             {

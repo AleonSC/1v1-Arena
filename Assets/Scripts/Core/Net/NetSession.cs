@@ -22,7 +22,7 @@ public class NetSession : MonoBehaviour
 {
     public enum Role { Offline, Host, Client }
     public const int Port = 7777;
-    const byte SnapshotMagic = 0xBC, InputMagic = 0xCC; // bump both when the format changes
+    const byte SnapshotMagic = 0xBD, InputMagic = 0xCD; // bump both when the format changes
     const float SnapshotInterval = 1f / 30f, InputHeartbeat = 0.1f;
 
     public static NetSession Instance { get; private set; }
@@ -181,13 +181,14 @@ public class NetSession : MonoBehaviour
         d[DriveAt] = (byte)(sbyte)Mathf.RoundToInt(Mathf.Clamp(drive.Steer, -1f, 1f) * 127f);
         d[DriveAt + 1] = (byte)Mathf.RoundToInt(Mathf.Clamp01(drive.Gas) * 255f);
         d[DriveAt + 2] = (byte)Mathf.RoundToInt(Mathf.Clamp01(drive.Brake) * 255f);
-        d[DriveAt + 3] = (byte)((drive.Drift ? 1 : 0) | (drive.Boost ? 2 : 0) | (drive.Item ? 4 : 0) | (drive.Phase ? 8 : 0));
+        d[DriveAt + 3] = (byte)((drive.Drift ? 1 : 0) | (drive.Boost ? 2 : 0) | (drive.Item ? 4 : 0) | (drive.Phase ? 8 : 0) | (drive.Scroll > 0 ? 16 : 0) | (drive.Scroll < 0 ? 32 : 0));
     }
 
     static DriveInput ReadDrive(byte[] d) => new DriveInput
     {
         Steer = Mathf.Max(-1f, (sbyte)d[DriveAt] / 127f), Gas = d[DriveAt + 1] / 255f, Brake = d[DriveAt + 2] / 255f,
         Drift = (d[DriveAt + 3] & 1) != 0, Boost = (d[DriveAt + 3] & 2) != 0, Item = (d[DriveAt + 3] & 4) != 0, Phase = (d[DriveAt + 3] & 8) != 0,
+        Scroll = (d[DriveAt + 3] & 16) != 0 ? 1 : (d[DriveAt + 3] & 32) != 0 ? -1 : 0,
     };
 
     // Remote fighting buttons. The last few changes are repeated in every packet, like the clicks: their order matters.

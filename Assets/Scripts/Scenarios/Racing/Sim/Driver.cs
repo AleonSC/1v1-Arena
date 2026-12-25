@@ -65,7 +65,7 @@ namespace Racing.Sim
             foreach (var pad in track.Pads)
                 if (pad.lane == road && track.Wrap(pad.s - s) < v * 1.3f && Mathf.Abs(pad.x - (me.pose.x - middle)) < 5f) want = pad.x;
             bool player = me == race.Cars[0] || me == race.Cars[1];
-            if (player && me.item == Item.None) want = NearestBox(race, me, road, middle, v * 1.2f, want);
+            if (player && me.FreeSlot >= 0) want = NearestBox(race, me, road, middle, v * 1.2f, want);
             want += middle;
             // Heading for a side lane: be on that side of the road in time. Otherwise keep clear of the barrier.
             if (fork != null && !leaving && at > fork.From - 120f) want = sideLane ? 5f * fork.Side : Mathf.Clamp(want * fork.Side, -edge, 5f) * fork.Side;
@@ -100,16 +100,17 @@ namespace Racing.Sim
             // The car keeps to a bend by itself while it drifts, so all there is to steer is the line.
             if (sliding) steering = me.drifting ? Mathf.Clamp((line - me.pose.x) * 0.25f, -1, 1) : Mathf.Sign(track.At(road, s + v * 0.12f).curve);
 
-            return new CarInput
+            var input = new CarInput
             {
                 steer = steering,
                 drift = sliding,
                 throttle = v > safe ? 0.2f : sliding ? 1 : 1 - 0.6f * me.rearSlide,
                 brake = v > safe * 1.12f ? 0.6f : 0f,
                 boost = boosting,
-                use = player && UseItem(race, me, sharpest, dt),
                 phase = player && me.threat > 0.9f && me.shield <= 0 && me.recharge <= 0 && Reacts(dt),
             };
+            if (player) UseItems(race, me, sharpest, dt, ref input);
+            return input;
         }
 
         /// <summary>Whether to be drifting: from just before a bend that is worth it until the road straightens. The better the driver, the more bends that is.</summary>
@@ -146,24 +147,40 @@ namespace Racing.Sim
             return otherwise;
         }
 
-        /// <summary>Holds on to an item until it is worth something, for a while at least.</summary>
-        bool UseItem(Race race, Car me, float sharpest, float dt)
+        /// <summary>
+        /// Holds on to items until they are worth something, scrolling to the one that is. With every slot full it uses
+        /// one after a while anyway, to make room.
+        /// </summary>
+        void UseItems(Race race, Car me, float sharpest, float dt, ref CarInput input)
         {
-            if (me.item == Item.None || me.roulette > 0) { patience = 6f + 6f * (float)random.NextDouble(); return false; }
+            if (me.FreeSlot >= 0) patience = 6f + 6f * (float)random.NextDouble();
             patience -= dt;
             Car rival = race.Cars[me == race.Cars[0] ? 1 : 0];
             float gap = rival.pose.progress - me.pose.progress;
-            bool now;
-            switch (me.item)
+            for (int i = 0; i < Items.Slots; i++)
             {
-                case Item.Turbo: now = sharpest < 0.005f && me.Slide < 0.2f; break;
-                case Item.Shield: now = me.threat > 0.6f || Mathf.Abs(gap) < 8f; break;
-                case Item.Seeker: now = gap > 15f && gap < 450f; break;
-                case Item.Mine: now = gap < -8f && gap > -90f; break;
-                case Item.Wormhole: now = gap > 25f; break;
-                default: now = me.threat > 0.7f || Mathf.Abs(gap) < 30f; break;
+                Slot slot = me.slots[(me.chosen + i) % Items.Slots];
+                if (!slot.Ready || !Worth(slot.item, me, gap, sharpest)) continue;
+                if (!Reacts(dt)) return;
+                if (i == 0) input.use = true;
+                else input.scroll = i == 1 ? 1 : -1;
+                return;
             }
-            return now && Reacts(dt) || patience < 0;
+            input.use = patience < 0 && me.slots[me.chosen].Ready && Reacts(dt);
+        }
+
+        /// <summary>Whether now is a good moment for it, with the rival this far ahead.</summary>
+        static bool Worth(Item item, Car me, float gap, float sharpest)
+        {
+            switch (item)
+            {
+                case Item.Turbo: return me.turbo <= 0 && sharpest < 0.005f && me.Slide < 0.2f;
+                case Item.Shield: return me.shield <= 0 && (me.threat > 0.6f || Mathf.Abs(gap) < 8f);
+                case Item.Seeker: return gap > 15f && gap < 450f;
+                case Item.Mine: return gap < -8f && gap > -90f;
+                case Item.Wormhole: return gap > 25f;
+                default: return me.threat > 0.7f || Mathf.Abs(gap) < 30f;
+            }
         }
 
         /// <summary>Easier bots react less often.</summary>
