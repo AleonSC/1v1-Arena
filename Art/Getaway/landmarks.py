@@ -132,7 +132,7 @@ def casino():
     p.roof(-W, -D, W, D - 2, H, wall='#7a5a2a', n=3, seed=12)
     for i, a in enumerate((-32, -11, 11, 32)):
         m = put(0, D - 4.5, 0, H + 0.2) @ kit.turn(0, a, 0) @ Matrix.Translation((0, 0.1 * i, 5.2))
-        p.box((0, 0, 0), (3.2, 0.14, 4.6), 'Glow', '#d8d2c6', bevel=0.05, seg=1, m=m)
+        p.box((0, 0, 0), (3.2, 0.14, 4.6), 'Glow', '#8f8a80', bevel=0.05, seg=1, m=m)
         words(p, 'A8K8'[i], 1.9, m @ Matrix.Translation((0, -0.1, 0.2)), 'Neon', ('#e01f3d', '#20222a')[i % 2], deep=0.06, fine=2)
         for s in (-1, 1): p.tube([m @ Vector((s * 1.65, -0.05, -2.35)), m @ Vector((s * 1.65, -0.05, 2.35))], 0.05, 'Neon', '#ffd67a', seg=5)
     p.light(0, 12, D + 5, '#ff5a7a', 2.2); p.light(-15, 6, D + 2, '#ffc26a', 1.3); p.light(15, 6, D + 2, '#ffc26a', 1.3)
