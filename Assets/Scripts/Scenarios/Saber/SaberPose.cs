@@ -197,6 +197,19 @@ namespace Saber
                 (52, Ready[0])),
         };
 
+        /// <summary>The blade thrown overarm: back over the shoulder, let go at Sim.TossAt, and then the open left hand that steers it.</summary>
+        public static readonly Track Toss = new Track(
+            (0, P(0.1f, 1.18f, 0.36f, -0.1f, 0.95f, 0.1f, 0f, 4f, 0.14f, stance: 0.6f)),
+            (9, P(0.34f, 1.64f, -0.14f, 0.14f, 0.4f, -0.9f, 44f, -9f, 0.08f, -0.09f, stance: 0.4f, off: 1f, px: -0.12f, py: 1.36f, pz: 0.5f)),
+            (13, P(0.26f, 1.74f, 0.14f, 0.06f, 0.85f, -0.5f, 8f, 3f, 0.1f, 0.03f, stance: 0.6f, off: 1f, px: -0.3f, py: 1.2f, pz: 0.24f)),
+            (Sim.TossAt, P(0.1f, 1.46f, 0.56f, 0f, 0.72f, 0.69f, -36f, 15f, 0.2f, 0.11f, stance: 0.84f, off: 1f, px: -0.36f, py: 1.08f, pz: -0.14f)),
+            (21, P(0.02f, 1.12f, 0.52f, -0.1f, -0.1f, 0.98f, -40f, 18f, 0.23f, 0.1f, stance: 0.86f, off: 1f, px: -0.32f, py: 1.12f, pz: 0f)),
+            (31, P(0.3f, 1.06f, 0.16f, 0.2f, 0.7f, 0.66f, 30f, 7f, 0.16f, 0.04f, stance: 0.74f, off: 1f, px: -0.06f, py: 1.4f, pz: 0.6f)));
+
+        /// <summary>The right hand up to meet the blade, and the pull of it as it lands there.</summary>
+        public static readonly Pose Catching = P(0.16f, 1.44f, 0.5f, 0f, 0.86f, 0.5f, -20f, 5f, 0.12f, 0.05f, stance: 0.68f, off: 1f, px: -0.3f, py: 1.14f, pz: 0.16f);
+        public static readonly Pose Regripped = P(0.3f, 1.2f, 0.1f, 0.2f, 0.94f, -0.26f, 26f, -3f, 0.14f, -0.03f, stance: 0.6f, off: 0.4f, px: -0.26f, py: 1.14f, pz: 0.2f);
+
         public static Track Of(int cut) => cuts[cut];
 
         /// <summary>Where the blade is thrown back to when each of the cuts is blocked.</summary>
@@ -231,7 +244,7 @@ namespace Saber
         public static Pose Struck(int cut) => struck[cut];
 
         /// <summary>Where the blades cross then: how far to the attacker's right, and how high. They do so an arm's length in front of the guard.</summary>
-        static readonly Vector2[] spots = { new Vector2(0.1f, 1.62f), new Vector2(-0.12f, 1.4f), new Vector2(-0.12f, 1.12f), new Vector2(0.02f, 1.5f), new Vector2(0f, 1.84f), new Vector2(0f, 1.82f), new Vector2(0.1f, 0.42f) };
+        static readonly Vector2[] spots = { new Vector2(0.1f, 1.62f), new Vector2(-0.12f, 1.4f), new Vector2(-0.12f, 1.12f), new Vector2(0.02f, 1.5f), new Vector2(0f, 1.84f), new Vector2(0f, 1.82f), new Vector2(0.1f, 0.42f), new Vector2(0f, 1.46f) };
 
         public static Vector2 Spot(int cut) => spots[cut];
 
@@ -245,6 +258,7 @@ namespace Saber
             P(0.18f, 1.38f, 0.4f, -0.5f, 0.74f, 0.4f, 6f, -4f, 0.22f, -0.05f, stance: 0.82f),
             P(0.18f, 1.36f, 0.4f, -0.5f, 0.74f, 0.4f, 6f, -5f, 0.28f, -0.06f, stance: 0.86f),
             P(-0.14f, 0.86f, 0.4f, -0.12f, -0.86f, 0.48f, -16f, 16f, 0.26f, -0.02f, stance: 0.74f),
+            P(0.08f, 1.08f, 0.46f, -0.24f, 0.93f, 0.26f, -4f, 5f, 0.2f, -0.05f, stance: 0.82f),
         };
         static readonly Pose waiting = P(0.06f, 1.16f, 0.45f, -0.3f, 0.94f, 0.12f, -8f, 4f, 0.17f, -0.04f, stance: 0.76f);
 

@@ -19,6 +19,8 @@ namespace Saber
         /// <summary>Hand up, about to use the Force. What for is up to the next direction: one of the four after this.</summary>
         Reach,
         Push, Pull, Lift, Slam,
+        /// <summary>Throwing the blade, and waiting for it to come back.</summary>
+        Toss,
         /// <summary>What becomes of the other one: flying back, dragged along, or thrown into the air to land on their back.</summary>
         Shoved, Pulled, Lofted,
         /// <summary>Swept off their feet: on their back, and up again. Nothing hits them until they stand or do something.</summary>
@@ -30,7 +32,7 @@ namespace Saber
     }
 
     /// <summary>Something to be seen and heard.</summary>
-    public enum Ev { Swing, HeavySwing, Leap, Land, Hit, HeavyHit, Block, HeavyBlock, Parry, Break, Clash, Lock, Strain, Unlock, Push, Pushed, Wall, Dodge, Tired, Ko, Trip, Thud, Pull, Lift, Slam, Crash, Charged, Unleash, Rush }
+    public enum Ev { Swing, HeavySwing, Leap, Land, Hit, HeavyHit, Block, HeavyBlock, Parry, Break, Clash, Lock, Strain, Unlock, Push, Pushed, Wall, Dodge, Tired, Ko, Trip, Thud, Pull, Lift, Slam, Crash, Charged, Unleash, Rush, Toss, Catch }
 
     public struct Event
     {
@@ -61,6 +63,9 @@ namespace Saber
         public int Near = 99;
         /// <summary>Buttons that went down or up in this very frame.</summary>
         public int Changed;
+        /// <summary>Where their blade is: 0 = in their hands, 1 = thrown and on its way out, 2 = coming back. For how long it has been, its middle over the floor, and which way it was thrown.</summary>
+        public int Aloft, Flown;
+        public Vector2 Blade, Line;
 
         public Move Move => Move.All[Cut];
         public bool Holds(int bit) => (Held & bit) != 0;
@@ -84,15 +89,18 @@ namespace Saber
     ///
     /// Slashes are quick and beat sidesteps. Heavy blows, lunges and the Force beat a raised guard but can be stepped round.
     /// A sweep goes under a guard, but it's slow, and a leap goes over it.
+    /// A thrown blade can be blocked, parried or dodged. Whoever threw it can do nothing at all until it is back.
     /// A guard raised at the last moment parries anything, and leaves the attacker open.
     /// The special move can be dodged, parried or, by a guard that is nearly full, blocked. After a cut that landed there's no time for any of that.
     /// </summary>
     public class Sim
     {
         public const float Full = 100f, Ring = 4.4f, PushCost = 50f, DodgeCost = 15f;
-        public const int LiftOff = 9, LockTime = 110, DodgeTime = 25, PushAt = 15, PushTotal = 38, ThudAt = 15, Rise = 12, Settled = 12, LoftTime = 64, DownTime = 62;
+        public const int LiftOff = 9, LockTime = 110, DodgeTime = 25, PushAt = 15, PushTotal = 38, ThudAt = 15, Rise = 12, Settled = 12, LoftTime = 64, DownTime = 62, TossAt = 16, TossTime = 33, CatchTime = 8;
         public const float LoftHeight = 2.2f;
-        const float Dt = 1f / 60f, Near = 0.85f, LungeFrom = 2.3f, LungeTo = 3.9f, LeapFrom = 2.35f, PushReach = 5.5f, PullTo = 1.3f, BladesUpTo = 1.25f;
+        const float Dt = 1f / 60f, Near = 0.85f, LungeFrom = 2.3f, LungeTo = 3.9f, LeapFrom = 2.35f, PushReach = 5.5f, PullTo = 1.3f, BladesUpTo = 1.25f, TossWide = 0.5f;
+        /// <summary>How far ahead of its middle a thrown blade cuts: it spins like a wheel.</summary>
+        public const float TossReach = 0.9f;
         const int WishTime = 11, SlideTime = 16;
 
         /// <summary>The special move: how long the other one is frozen, when the dash is over, and all of it if it doesn't land.</summary>
@@ -142,7 +150,7 @@ namespace Saber
 
         // ---------------------------------------------------------------- one frame
 
-        /// <summary>Buttons are Fighting.Pad bits: directions, Light = slash, Heavy, Special = the Force (hold, then a direction), Throw = sweep, Weave = guard, Dash = dodge.</summary>
+        /// <summary>Buttons are Fighting.Pad bits: directions, Light = slash, Heavy, Special = the Force (hold, then a direction; with the guard up it throws the blade), Throw = sweep, Weave = guard, Dash = dodge.</summary>
         public void Step(int buttons0, int buttons1)
         {
             Tick++;
@@ -152,11 +160,12 @@ namespace Saber
 
             int star = Star;
             if (star >= 0) { Act(star); if (P[star].F == FlashTime) Thaw(1 - star); }
-            else if (Finisher >= 0) Perform(Finisher);
+            else if (Finisher >= 0) { Perform(Finisher); for (int i = 0; i < 2; i++) Fly(i); } // home, if it was still out
             else if (Locked) Wrestle();
             else
             {
                 for (int i = 0; i < 2; i++) Act(i);
+                for (int i = 0; i < 2; i++) Fly(i);
                 if (!Over) Meet();
             }
             bool alone = star >= 0 || Finisher >= 0;
@@ -216,7 +225,7 @@ namespace Saber
                 case St.Ready:
                     if (Over) { if (Winner == i && f.F > 24) Enter(f, St.Won); break; }
                     if (Begin(i) || Reach(i)) break;
-                    if (f.Holds(Pad.Weave)) RaiseGuard(f); else Walk(i, 1f);
+                    if (f.Holds(Pad.Weave) && f.Aloft == 0) RaiseGuard(f); else Walk(i, 1f);
                     break;
                 case St.Guard:
                     if (Over || !f.Holds(Pad.Weave) && f.F > 6) { Enter(f, St.Ready); break; }
@@ -236,6 +245,12 @@ namespace Saber
                     if (f.F == PushAt) Shove(i);
                     if (f.F >= PushTotal) Enter(f, St.Ready);
                     break;
+                case St.Toss:
+                    if (f.F == TossAt) Release(i);
+                    if (f.F < TossAt || f.Aloft != 0) break;
+                    if (f.Dur == 0) f.Dur = f.F + CatchTime;
+                    if (f.F >= f.Dur) Rearm(f);
+                    break;
                 case St.Lofted:
                     if (f.F < f.Dur) break;
                     Say(Ev.Crash, i);
@@ -253,11 +268,16 @@ namespace Saber
                 default: // Blocked, Recoil, Hurt, Stagger, Shoved, Pulled, Tripped
                     if (f.St == St.Tripped && f.F == ThudAt) { Say(f.Hard != 0 ? Ev.Crash : Ev.Thud, i); f.Hard = 0; }
                     if (f.St == St.Tripped && f.F >= f.Dur - Rise && Begin(i)) break; // straight into something, so sweeps can't be strung together
-                    if (f.F < f.Dur) break;
-                    if (f.Holds(Pad.Weave) && !Over) { Enter(f, St.Guard); f.F = 20; } // too late to count as a parry
-                    else Enter(f, St.Ready);
+                    if (f.F >= f.Dur) Rearm(f);
                     break;
             }
+        }
+
+        /// <summary>Done with something. Behind the guard, if they are holding it.</summary>
+        void Rearm(Fighter f)
+        {
+            if (f.Holds(Pad.Weave) && f.Aloft == 0 && !Over) { Enter(f, St.Guard); f.F = 20; } // too late to count as a parry
+            else Enter(f, St.Ready);
         }
 
         void RaiseGuard(Fighter f)
@@ -272,7 +292,7 @@ namespace Saber
         {
             var f = P[i];
             int wish = f.Wish;
-            if (wish == 0 || Over) return false;
+            if (wish == 0 || Over || f.Aloft != 0) return false;
             float gap = Gap;
             if ((wish & Pad.Dash) != 0)
             {
@@ -293,12 +313,21 @@ namespace Saber
             return true;
         }
 
-        /// <summary>The Force button is held: hand up, if there is enough Force left.</summary>
+        /// <summary>The Force button is held: hand up, if there is enough Force left. With the guard button held as well, the blade is thrown.</summary>
         bool Reach(int i)
         {
             var f = P[i];
-            if (!f.Holds(Pad.Special) || f.Spent != 0 || Over) return false;
+            if (!f.Holds(Pad.Special) || f.Spent != 0 || Over || f.Aloft != 0) return false;
             if (f.Force < PushCost) { f.Spent = 1; Say(Ev.Tired, i); return false; }
+            if (f.Holds(Pad.Weave))
+            {
+                f.Force -= PushCost;
+                f.Spent = 1;
+                f.Wish = 0;
+                f.Cut = (int)Cut.Throw;
+                Enter(f, St.Toss);
+                return true;
+            }
             Enter(f, St.Reach);
             Choose(i);
             return true;
@@ -369,6 +398,54 @@ namespace Saber
             f.Vel = Vector2.MoveTowards(f.Vel, way * speed * (ahead > 0f ? Mathf.Lerp(2.9f, 3.4f, ahead) : Mathf.Lerp(2.9f, 2.4f, -ahead)), 0.55f);
         }
 
+        // ---------------------------------------------------------------- throwing the blade
+
+        /// <summary>How fast it goes on its way out (m/s), so many frames after it was let go.</summary>
+        public static float TossSpeed(int flown) => Mathf.Lerp(12.5f, 5.5f, flown / (float)TossTime);
+
+        void Release(int i)
+        {
+            var f = P[i];
+            f.Aloft = 1; f.Flown = 0;
+            f.Line = f.Face;
+            f.Blade = f.Pos + f.Face * 0.7f;
+            Say(Ev.Toss, i);
+        }
+
+        /// <summary>From here on it comes back.</summary>
+        static void Recall(Fighter f) { f.Aloft = 2; f.Flown = 0; }
+
+        void Fly(int i)
+        {
+            Fighter f = P[i], o = Other(i);
+            if (f.Aloft == 0) return;
+            f.Flown++;
+            if (f.Aloft == 1)
+            {
+                if (f.St != St.Toss) { Recall(f); return; } // they were hit, and lost hold of it
+                var to = o.Pos - f.Blade;
+                if (Vector2.Dot(to, f.Line) > 0f && !o.Untouchable) f.Line = Rotate(f.Line, Mathf.Clamp(Vector2.SignedAngle(f.Line, to), -0.8f, 0.8f)); // the Force steers it a little
+                f.Blade += f.Line * (TossSpeed(f.Flown) * Dt);
+                if (f.Flown >= TossTime || f.Blade.magnitude > Ring) Recall(f);
+                return;
+            }
+            var home = f.Pos - f.Blade;
+            float step = (f.St == St.Toss ? Mathf.Min(18f, 5f + 0.7f * f.Flown) : 18f) * Dt;
+            if (home.magnitude > 0.5f + step) { f.Blade += home.normalized * step; return; }
+            f.Aloft = 0; f.Flown = 0;
+            Say(Ev.Catch, i);
+        }
+
+        /// <summary>It only cuts on its way out, and goes back over their head.</summary>
+        bool Cuts(int i)
+        {
+            Fighter f = P[i], o = Other(i);
+            if (f.Aloft != 1 || o.Untouchable || o.Airborne || o.Floored || o.High > BladesUpTo) return false;
+            var to = o.Pos - f.Blade;
+            float ahead = Vector2.Dot(to, f.Line), aside = f.Line.x * to.y - f.Line.y * to.x;
+            return ahead > -0.4f && ahead <= TossReach && Mathf.Abs(aside) <= TossWide;
+        }
+
         // ---------------------------------------------------------------- blades meeting
 
         /// <summary>Is the other one within this many degrees and metres of where they're facing?</summary>
@@ -379,8 +456,15 @@ namespace Saber
             Fighter a = P[0], b = P[1];
             if (Crossing(a, b) && Reaches(0, 2.3f, 60f) && Reaches(1, 2.3f, 60f)) { Clash(); return; }
             for (int i = 0; i < 2; i++) if (Charges(i)) { Charge(i); if (Finisher >= 0 || Locked) return; }
+            if (a.Aloft == 1 && b.Aloft == 1 && (a.Blade - b.Blade).magnitude < 0.8f) // both thrown: they knock each other out of the air
+            {
+                Recall(a); Recall(b);
+                Stop = 6;
+                Say(Ev.Clash, 0);
+                return;
+            }
             // Both looked at before either is dealt with, so nobody has the edge for being first.
-            bool hit0 = Lands(0), hit1 = Lands(1);
+            bool hit0 = Lands(0) || Cuts(0), hit1 = Lands(1) || Cuts(1);
             if (hit0) Strike(0);
             if (hit1 && !Over) Strike(1);
         }
@@ -400,30 +484,33 @@ namespace Saber
         void Strike(int i)
         {
             Fighter f = P[i], o = Other(i);
-            var m = f.Move;
-            var away = ToRival(i);
+            bool thrown = f.Aloft == 1;
+            int cut = thrown ? (int)Cut.Throw : f.Cut;
+            var m = Move.All[cut];
+            var away = thrown ? f.Line : ToRival(i);
+            if (thrown) Recall(f);
             bool sweep = f.Sweeping, parried = o.St == St.Guard && o.F <= o.Window;
             if (o.Guarding && (parried || !sweep) && Vector2.Angle(o.Face, -away) < 85f)
             {
                 f.Met = 2;
                 if (parried)
                 {
-                    o.Cut = f.Cut;
+                    o.Cut = cut;
                     o.Guard = Mathf.Min(Full, o.Guard + 20f);
                     o.Force = Mathf.Min(Full, o.Force + 15f);
                     Gain(1 - i, 12f);
                     Enter(f, St.Stagger, 38);
-                    f.Vel = -away * 2.2f;
+                    if (!thrown) f.Vel = -away * 2.2f;
                     Stop = 12;
                     Say(Ev.Parry, 1 - i);
                     return;
                 }
-                o.Cut = f.Cut;
+                o.Cut = cut;
                 o.Guard -= m.Wear;
                 o.Rest = 0;
                 o.Force = Mathf.Min(Full, o.Force + 3f);
                 o.Vel = away * m.Knock * 0.7f;
-                f.Vel = -away * 1.2f;
+                if (!thrown) f.Vel = -away * 1.2f;
                 Stop = m.Stop / 2 + 1;
                 if (o.Guard <= 0f)
                 {
@@ -442,7 +529,7 @@ namespace Saber
             f.Force = Mathf.Min(Full, f.Force + 8f);
             bool caught = o.St == St.Attack && o.F <= o.Move.Startup, falling = o.St == St.Lofted; // caught winding up, or out of the air
             Hurt(1 - i, m.Damage * (caught ? 1.2f : 1f));
-            o.Cut = f.Cut;
+            o.Cut = cut;
             o.Vel = away * m.Knock;
             Stop = m.Stop;
             Say(sweep ? Ev.Trip : m.Damage > 10f ? Ev.HeavyHit : Ev.Hit, 1 - i);
@@ -492,7 +579,7 @@ namespace Saber
         {
             var f = P[i];
             f.Wish = 0;
-            if (f.Holds(Pad.Weave) && (f.St == St.Ready || f.St == St.Guard)) { Enter(f, St.Guard); f.F = 20; f.Unguarded = 0; } // no parry for that
+            if (f.Holds(Pad.Weave) && f.Aloft == 0 && (f.St == St.Ready || f.St == St.Guard)) { Enter(f, St.Guard); f.F = 20; f.Unguarded = 0; } // no parry for that
         }
 
         bool Charges(int i)
@@ -743,6 +830,7 @@ namespace Saber
             {
                 case St.Attack: most = f.F <= f.Move.Track ? 7f : f.F > f.Move.Startup + f.Move.Active ? 1.5f : 0f; break;
                 case St.Push: case St.Pull: case St.Lift: case St.Slam: most = f.F < PushAt - 4 ? 6f : 0f; break;
+                case St.Toss: most = f.F < TossAt - 2 ? 7f : 2f; break;
                 case St.Stagger: most = 3f; break;
                 case St.Unleash: most = f.F <= FlashTime ? 11f : f.F <= RushTo && f.Met == 0 ? 2f : 0f; break;
                 case St.Down: case St.Won: case St.Lofted: return;
@@ -769,7 +857,7 @@ namespace Saber
         // ---------------------------------------------------------------- as numbers
 
         /// <summary>How many numbers Save writes.</summary>
-        public const int Size = 8 + 2 * 27;
+        public const int Size = 8 + 2 * 33;
 
         class Row
         {
@@ -795,6 +883,7 @@ namespace Saber
                 row.Do(ref st); row.Do(ref f.F); row.Do(ref f.Dur); row.Do(ref f.Cut); row.Do(ref f.Met);
                 row.Do(ref f.Hp); row.Do(ref f.Guard); row.Do(ref f.Force);
                 row.Do(ref f.Held); row.Do(ref f.Wish); row.Do(ref f.WishAge); row.Do(ref f.Rest); row.Do(ref f.Cool); row.Do(ref f.Unguarded); row.Do(ref f.Window); row.Do(ref f.Spent); row.Do(ref f.Hard); row.Do(ref f.Near); row.Do(ref f.Meter);
+                row.Do(ref f.Aloft); row.Do(ref f.Flown); row.Do(ref f.Blade); row.Do(ref f.Line);
                 f.St = (St)st;
             }
         }

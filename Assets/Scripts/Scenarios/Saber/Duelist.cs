@@ -19,6 +19,9 @@ namespace Saber
             public Pose Pose;
             public Vector3 Root, Foot0, Foot1, Look;
             public float Yaw, Toes0, Toes1, Heel0, Heel1, Power, Sink;
+            /// <summary>The blade when it is thrown: where its middle is, how far it has turned over (degrees from upright, forwards), and how much it is out of the hand (0..1).</summary>
+            public Vector3 Fly;
+            public float Whirl, Gone;
         }
 
         /// <summary>The same, worked out: places seen from the body, which has a place of its own.</summary>
@@ -72,6 +75,14 @@ namespace Saber
         Vector2 sway, swaying;
         /// <summary>How much this one's blade is held up by the other's guard, 0..1.</summary>
         float bind;
+
+        /// <summary>The thrown blade: the way it went, how fast it turns over (degrees a tick), how far it was knocked aside when it hit something, how high it was
+        /// thrown up by that, and how much whoever blocked it still leans into it.</summary>
+        Vector3 along = Vector3.forward, slip;
+        float spin, tossed, press;
+        bool flew;
+        /// <summary>Its middle, from the hand that holds it.</summary>
+        const float Centre = 0.45f, SpinRate = 24f;
 
         readonly Rig rig;
         readonly Bone hipsBone, spineBone, chestBone, neckBone, faceBone, hiltBone, openBone;
@@ -238,7 +249,7 @@ namespace Saber
             }
             if (still) return;
             var b = Solve(now);
-            var edge = Blade(b, now.Power);
+            var edge = Blade(now, b);
             Speed = Fresh ? 0f : (edge.High - Past[0].High).magnitude * 60f;
             edge.Fast = Mathf.Clamp01((Speed - 5f) / 12f);
             for (int i = Past.Length - 1; i > 0; i--) Past[i] = Fresh ? edge : Past[i - 1];
@@ -286,7 +297,7 @@ namespace Saber
         static bool Loops(St s) => s == St.Ready || s == St.Guard || s == St.Lock;
 
         /// <summary>Which cut to hold the guard against, or -1. A sweep is only met by a guard that comes just in time.</summary>
-        static int Threat(Sim sim, Fighter f, Fighter o) => o.St == St.Attack && (!o.Sweeping || f.F <= f.Window) && o.F <= o.Move.Startup + o.Move.Active && sim.Gap < 3.4f ? o.Cut : -1;
+        static int Threat(Sim sim, Fighter f, Fighter o) => o.St == St.Toss && o.Aloft != 2 && o.F > 7 && o.F < Sim.TossAt + Sim.TossTime ? (int)Cut.Throw : o.St == St.Attack && (!o.Sweeping || f.F <= f.Window) && o.F <= o.Move.Startup + o.Move.Active && sim.Gap < 3.4f ? o.Cut : -1;
 
         const int BeatTime = 32;
         /// <summary>Once blades have met they press on each other this long, then come apart.</summary>
@@ -305,7 +316,7 @@ namespace Saber
                 case St.Recoil: return 7f;
                 case St.Blocked: case St.Hurt: case St.Shoved: case St.Pulled: case St.Lofted: case St.Tripped: return 4.5f;
                 case St.Dodge: case St.Down: case St.Push: case St.Pull: case St.Lift: case St.Slam: case St.Stagger: return 6f;
-                case St.Reach: return 7f;
+                case St.Reach: case St.Toss: return 7f;
                 case St.Lock: return 7f;
                 case St.Unleash: return 7f;
                 case St.Finish: return 2f;
@@ -350,6 +361,11 @@ namespace Saber
                 case St.Reach:
                     p = Poses.Reach;
                     p.Hand += new Vector4(Mathf.Sin(clock * 31f), Mathf.Sin(clock * 37f + 1f), 0f, 0f) * 0.004f; // straining
+                    break;
+                case St.Toss:
+                    p = Poses.Toss.At(f.F);
+                    if (f.Aloft == 2) p = Pose.Mix(p, Poses.Catching, Ease(1f - ((f.Blade - f.Pos).magnitude - 0.6f) / 2f));
+                    else if (f.F > Sim.TossAt && f.Aloft == 0) p = Pose.Mix(Poses.Catching, Poses.Regripped, f.Dur == 0 ? 0f : Ease(1f - (f.Dur - f.F) / (float)Sim.CatchTime));
                     break;
                 case St.Push: p = Poses.Push.At(f.F); break;
                 case St.Pull: p = Poses.Pull.At(f.F); break;
@@ -422,6 +438,8 @@ namespace Saber
                 d[0].Strike(sim, d[1]);
                 d[1].Strike(sim, d[0]);
             }
+            d[0].Soar(sim, d[1]);
+            d[1].Soar(sim, d[0]);
             foreach (var one in d) one.Settle();
         }
 
@@ -435,6 +453,7 @@ namespace Saber
             int cut = f.Cut;
             float want = 0f;
             bool now_ = false, over = false;
+            if (f.Aloft != 0) { bind = 0f; return; } // see Soar
             if (f.St == St.Attack && f.Met == 0)
             {
                 // Will they be ready for it? A sweep only stops at a guard that is just in time.
@@ -461,6 +480,99 @@ namespace Saber
             Aim(x, bind);
             rival.Aim(x, bind);
             if (over) { Rest(); rival.Rest(); } // on to something else from here
+        }
+
+        /// <summary>Which way a thrown blade points once it has turned over so far. It rolls along like a wheel, a little on its side.</summary>
+        Vector3 Wheel(float turned)
+        {
+            var side = Vector3.Cross(Vector3.up, along);
+            float a = turned * Mathf.Deg2Rad;
+            return (Vector3.up + side * 0.3f).normalized * Mathf.Cos(a) + along * Mathf.Sin(a);
+        }
+
+        /// <summary>How far the blade in their hand has turned over, seen the same way.</summary>
+        float InHand(in Body b) { var way = b.Turn * b.Way; return Mathf.Atan2(Vector3.Dot(way, along), way.y) * Mathf.Rad2Deg; }
+
+        /// <summary>A thrown blade: out of the hand, turning over as it goes, off the other one's guard, and back. The rules only know where its middle is over the floor.</summary>
+        void Soar(Sim sim, Duelist rival)
+        {
+            Fighter f = sim.P[Player], o = sim.P[1 - Player];
+            bool frozen = sim.Still(Player), blocked = o.St == St.Blocked && o.Cut == (int)Cut.Throw;
+            // Whoever blocked it gives a little.
+            Vector3 room = Room(sim), way = Flat(rival.now.Root - now.Root).normalized, meet = Flat(rival.now.Root) - way * 0.62f + Vector3.up * Poses.Spot((int)Cut.Throw).y;
+            float want = blocked ? 1f - Ease((o.F - 1f) / 7f) : 0f;
+            press = blocked && o.F == 0 ? 1f : Mathf.MoveTowards(press, want, 0.2f);
+            if (press > 0f && f.Aloft != 1) rival.Aim(meet, press);
+
+            if (f.Aloft == 0)
+            {
+                flew = false;
+                if (frozen) return;
+                now.Gone = Fresh ? 0f : Mathf.MoveTowards(now.Gone, 0f, 0.2f);
+                if (now.Gone > 0f) Regrip(Solve(now), 0.5f);
+                return;
+            }
+            var b = Solve(now);
+            Vector3 hand = b.World(b.Grip + b.Way * Centre), blade = Ground(f.Blade) - room;
+            if (!flew)
+            {
+                flew = true;
+                along = Ground(f.Line);
+                now.Whirl = before.Whirl = InHand(b);
+                now.Fly = before.Fly = hand;
+                now.Gone = before.Gone = 0f;
+                slip = hand - blade; slip.y = 0f;
+                spin = SpinRate; tossed = 0f;
+            }
+            var owner = Flat(now.Root);
+            Vector3 past = Flat(rival.now.Root) - blade, home = owner - blade;
+            if (f.Aloft == 2 && f.Flown == 0 && sim.Stop > 0) // off something, this very moment
+            {
+                bool parried = rival.beat == 0, both = o.St == St.Toss && o.Aloft == 2 && o.Flown == 0, held = blocked || parried || both || o.St == St.Stagger;
+                const float lean = 52f;
+                if (both) meet = (Ground(f.Blade + o.Blade) * 0.5f) - room + Vector3.up * 1.5f; // the other one's, thrown at the same time
+                now.Whirl += Mathf.DeltaAngle(now.Whirl, lean);
+                if (held)
+                {
+                    var middle = meet - Wheel(lean) * 0.28f;
+                    slip = middle - blade; slip.y = 0f;
+                    now.Fly = middle;
+                    if (!blocked && !both) { rival.Aim(meet, 1f); rival.Rest(); }
+                }
+                now.Gone = 1f;
+                spin = held ? -SpinRate * 1.15f : SpinRate;
+                tossed = parried ? 0.75f : held ? 0.35f : 0.1f;
+                return;
+            }
+            if (frozen) return;
+
+            // So that it comes down on whoever is in the way, and fits into the hand.
+            float ahead = Vector3.Dot(past, along);
+            spin = Mathf.MoveTowards(spin, Mathf.Sign(spin) * SpinRate, 4f);
+            if (f.Aloft == 1 && ahead > Sim.TossReach) Fit((ahead - Sim.TossReach) * 60f / Sim.TossSpeed(f.Flown), 52f);
+            else if (f.Aloft == 2) Fit((home.magnitude - 0.5f) * 60f / Mathf.Min(18f, 6f + 0.7f * f.Flown), InHand(b));
+            void Fit(float left, float at)
+            {
+                if (left < 1f || left > 12f) return;
+                float usual = spin * left, turn = usual + Mathf.DeltaAngle(now.Whirl + usual, at), once = 360f * Mathf.Sign(spin);
+                if (turn * once < 16f * left * 360f && Mathf.Abs(turn + once) < 60f * left) turn += once; // rather once more round than hardly at all
+                spin = turn / left;
+            }
+            now.Whirl += spin;
+            now.Gone = Mathf.MoveTowards(now.Gone, 1f, 0.34f);
+            slip *= 0.8f; tossed *= 0.93f;
+
+            // Over the head of whoever it went past, and down into the hand.
+            bool beyond = Vector3.Dot(past, home) > 0f && Vector3.Cross(past, home.normalized).magnitude < 1.1f && !o.Floored;
+            float near = f.Aloft == 2 ? Ease(1f - (home.magnitude - 0.5f) / 1.4f) : 0f, high = Mathf.Lerp(now.Fly.y, (beyond ? 2.55f : 1.34f) + tossed, 0.2f);
+            now.Fly = Vector3.Lerp(blade + slip + Vector3.up * high, hand, near);
+        }
+
+        /// <summary>The last of the way into the hand.</summary>
+        void Regrip(in Body b, float quick)
+        {
+            now.Fly = Vector3.Lerp(now.Fly, b.World(b.Grip + b.Way * Centre), quick);
+            now.Whirl += Mathf.DeltaAngle(now.Whirl, InHand(b)) * quick;
         }
 
         /// <summary>Some of the way into another pose.</summary>
@@ -620,10 +732,22 @@ namespace Saber
             if (far > Reach) grip -= d * ((far - Reach) / far * weight);
         }
 
-        static Edge Blade(in Body b, float power)
+        Edge Blade(in Shot s, in Body b)
         {
-            var low = b.Grip + b.Way * Emitter;
-            return new Edge { Low = b.World(low), High = b.World(low + b.Way * (BladeLength * power)) };
+            Hilt(s, b, out var grip, out var way);
+            var low = grip + way * Emitter;
+            return new Edge { Low = low, High = low + way * (BladeLength * s.Power) };
+        }
+
+        /// <summary>Where the hilt is and which way the blade points, in the hand or out of it.</summary>
+        void Hilt(in Shot s, in Body b, out Vector3 grip, out Vector3 way)
+        {
+            grip = b.World(b.Grip); way = b.Turn * b.Way;
+            if (s.Gone <= 0f) return;
+            float out_ = Ease(s.Gone);
+            var middle = Vector3.Lerp(grip + way * Centre, s.Fly, out_);
+            way = Vector3.Slerp(way, Wheel(s.Whirl), out_).normalized;
+            grip = middle - way * Centre;
         }
 
         // ---------------------------------------------------------------- drawing
@@ -643,6 +767,7 @@ namespace Saber
             s.Heel0 = Mathf.Lerp(before.Heel0, now.Heel0, t); s.Heel1 = Mathf.Lerp(before.Heel1, now.Heel1, t);
             s.Power = Mathf.Lerp(before.Power, now.Power, t);
             s.Sink = Mathf.Lerp(before.Sink, now.Sink, t);
+            s.Fly = Vector3.Lerp(before.Fly, now.Fly, t); s.Whirl = Mathf.Lerp(before.Whirl, now.Whirl, t); s.Gone = Mathf.Lerp(before.Gone, now.Gone, t);
 
             var b = Solve(s);
             Place(s, b);
@@ -670,7 +795,7 @@ namespace Saber
             back?.Draw(hips, turn, t);
             cape?.Draw(Chest(), torso.rotation, t);
 
-            var edge = Blade(b, s.Power);
+            var edge = Blade(s, b);
             Low = edge.Low; High = edge.High; Power = s.Power;
         }
 
@@ -740,6 +865,9 @@ namespace Saber
 
             hilt.localPosition = b.Grip;
             hilt.localRotation = Quaternion.LookRotation(perp, b.Way);
+            if (s.Gone <= 0f) return;
+            Hilt(s, b, out var at, out var way);
+            hilt.SetPositionAndRotation(at, Quaternion.LookRotation(Vector3.Cross(way, Vector3.Cross(Vector3.up, along)), way));
         }
 
         /// <summary>Square to the hilt, on the side the arm comes from.</summary>
