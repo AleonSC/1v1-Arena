@@ -27,8 +27,8 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege and Masquerade the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade and Broadside the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Broadside and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey the joiner's machine plays a little ahead of the host, so their own mallet answers at once. Goals count when the host says so.
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
@@ -126,6 +126,23 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 - **Arms** get slower and less steady with every hit. Lose the knife arm and the knife goes to the other hand, without a shield. Lose both and you lose.
 - **Legs** limp. Lose one and you can't sprint, lose both and you can only kneel.
 - **Block** with the shield, which costs breath, or stab at your rival's knife to knock it aside.
+
+**Broadside (first-person):** two wooden ships, and you're alone on yours. You steer, shoot or bail, only ever one at a time. Three minutes.
+
+| | Player 1 | P2 | Gamepad |
+|---|---|---|---|
+| Walk the deck | W A S D | Arrows | Left stick |
+| Take hold of the wheel or a gun, and let go | Space | Right Shift | A |
+| At the wheel: rudder, sail | A D, W S | Left Right, Up Down | Left stick |
+| Shoot | Click (or F) | Enter | RT |
+| Bail: scoop, let go to throw | Hold Click (or F) | Hold Enter | Hold RT |
+
+- **Wheel:** rudder and sail stay how you leave them. Set a course, then run to the guns.
+- **Guns:** two on each side. Reloading takes about four seconds, and only happens while you stand there. Shots drop: put the mark with their distance on the hull.
+- **Holes** never close. The lower they are, the faster they leak. A full ship is slow, turns badly and sinks.
+- **Bucket:** stand in the water in the middle of the ship. It keeps up with about three holes, but nobody is steering or shooting meanwhile.
+- Hitting rocks or each other at speed also makes holes. A shot through the sail slows a ship down, and one close by knocks its sailor over.
+- For the last 40 seconds a squall floods both ships. Time-out: whoever has less water wins.
 
 **Air Hockey:** first to 7 goals, or most after 2½ minutes. Level? Golden goal, and the goals keep growing.
 Vs bot / online, the mouse moves your mallet and Click uses a power-up (W A S D + Space work too). With two at one screen: the usual keys, seen from the side.
@@ -253,6 +270,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 | Wizard Duel | Over the shoulder, in a candlelit hall (split screen locally) | Knock out (time-out after 2 minutes: most health) |
 | Skysunder | Behind your fighter, in the air (split screen locally) | Knock out (3 minutes; time-out: most health) |
 | Masquerade | Top-down 3D | Run three errands, or shoot your rival (90 seconds; time-out: most errands) |
+| Broadside | First person (split screen locally) | Sink the other ship while you keep yours afloat (3 minutes; time-out: less water) |
 
 ## Add a scenario
 1. Create a class in `Assets/Scripts/Scenarios/` that inherits `Scenario`.
@@ -341,6 +359,9 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Scenarios/Masquerade/` — Masquerade. `Sim/` is the game itself (no scene objects, 60 steps a second): `BallSim.cs` (rules), `Mingler.cs` (how a guest moves; this is the disguise), `Ballroom.cs` (floor and errands), `Rules.cs` (every number to tune), `Brain.cs` (bot; it only goes by what can be seen and heard).
   `BallState.cs` is one moment of it, from the simulation or the network, and leaves out who the players are; `BallView.cs` (camera, marks, effects), `BallGuest.cs` (how a guest moves), `BallLook.cs` (models, materials) and `BallHud.cs` draw it. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Masquerade/` + `Resources/Masquerade/` — its ballroom, guests and baked light, made in Blender by script, and their shaders. [How to change them](Art/Masquerade/README.md)
+- `Scenarios/Broadside/` — Broadside. `Sim/` is the game itself (no scene objects, 60 steps a second): `ShipSim.cs` (rules), `Ship.cs` (a ship and its sailor), `Hull.cs` (its shape, where you can walk), `Sea.cs` (waves, rocks), `Rules.cs` (every number to tune), `Brain.cs` (bot; walks and aims by the same rules).
+  `ShipState.cs` is one moment of it, from the simulation or the network. `ShipView.cs` (camera), `ShipBody.cs` (a ship), `ShipCrew.cs` (sailors and hands), `ShipAir.cs` (sea and weather), `ShipFx.cs`, `ShipLook.cs` (models, materials), `ShipHud.cs` and `ShipAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Broadside/` + `Resources/Broadside/` — its ships, sailors and rocks, made in Blender by script, and their shaders. [How to change them](Art/Broadside/README.md)
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
 
 ## Tune the spin-outs
@@ -387,5 +408,12 @@ In `Scenarios/Masquerade/Sim/Rules.cs`:
 - `LieLow` — seconds between errands; less = rushing pays off more
 - `ChimeSoon`, `ChimeLate` — how long after an errand the chime comes; later = harder to tell who it was
 - `DrawTime`, `Range` — how much warning a pistol gives, and how far it reaches
+
+## Tune Broadside
+In `Scenarios/Broadside/Sim/Rules.cs`:
+- `Leak`, `Bucket`, `DipTime` — how fast a hole floods a ship, and how much a sailor can throw out
+- `ReloadTime`, `ShotSpeed`, `Gravity` — how often you can shoot, and how far shots drop
+- `TopSpeed`, `TurnRate`, `FloodDrag` — how a ship sails, and how much water slows it
+- `SquallAt`, `SquallLeak`, `SquallSlop` — when the squall comes and how hard
 
 In `Mingler.cs`, `Wander` sets where guests go and how long they stay, `Steer` how they walk. In `Brain.cs`, the `By(easy, hard)` pairs set how much the bot notices and how sure it wants to be.

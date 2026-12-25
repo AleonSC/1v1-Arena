@@ -24,6 +24,8 @@ namespace Ships.Sim
         /// <summary>Port aft, port fore, starboard aft, starboard fore: as in Post.</summary>
         public static readonly Vector3[] Guns = { new Vector3(-1.62f, 0.72f, -0.75f), new Vector3(-1.62f, 0.72f, 2.35f), new Vector3(1.62f, 0.72f, -0.75f), new Vector3(1.62f, 0.72f, 2.35f) };
         public const float Muzzle = 0.95f, GunStand = 0.62f;
+        /// <summary>The gaps in the rail that the guns look out of: half their width, and how high their sill is.</summary>
+        public const float PortHalf = 0.62f, PortSill = 0.42f;
 
         /// <summary>How far ahead the stem is at a height: it leans forward.</summary>
         public static float Bow(float y) => 6.56f + 0.56f * y;
@@ -39,7 +41,12 @@ namespace Ships.Sim
         }
 
         /// <summary>The top of the ship's side.</summary>
-        public static float Rail(float z) => z < WaistAft ? 1.85f : z > WaistFore ? 1.5f + 0.1f * (z - WaistFore) : 1.2f;
+        public static float Rail(float z)
+        {
+            if (z < WaistAft) return 1.85f;
+            if (z > WaistFore) return 1.5f + 0.1f * (z - WaistFore);
+            return Mathf.Abs(z - Guns[0].z) < PortHalf || Mathf.Abs(z - Guns[1].z) < PortHalf ? PortSill : 1.2f;
+        }
         public static float Deck(float z) => z < WaistAft ? QuarterDeck : z > WaistFore ? ForeDeck : 0f;
 
         /// <summary>Whether there is wood at a spot: the sides, the decks and all that is under them.</summary>

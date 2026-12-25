@@ -76,7 +76,7 @@ def Island():
     """Its middle is the rock's; the lighthouse stands 1.5 m behind that in Unity's z (here: -y)."""
     m = Model('Island', 43)
     high = 10.0
-    crag(m, 12.0, high, 5, turns=6, seg=110, rows=34, flat=1.0)
+    crag(m, 11.0, high, 5, turns=6, seg=110, rows=34, flat=1.0)
     top = high * 0.93
     m.part = 'House'
     tower = Vector((0, -1.5, top - 0.3))

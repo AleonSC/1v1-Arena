@@ -6,7 +6,7 @@ using UnityEngine;
 
 /// <summary>
 /// The menu's picture and one-line summary for each game. A picture is a small clay scene (see MenuArt/Scenes) whose layers
-/// are moved around here, with a few live sparks on top; there are no art files, but for Masquerade's (Art/Masquerade/textures.py).
+/// are moved around here, with a few live sparks on top; there are no art files, but for Masquerade's and Broadside's (textures.py menu in Art).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture.
 ///
@@ -50,6 +50,7 @@ public static class GameArt
         { typeof(CrashTest), new Entry { Tagline = "Knives out, dummies watching", Scene = new Exhibit(Scenes.Crash), Draw = Stabs, Start = 0.62f } },
         { typeof(Skysunder), new Entry { Tagline = "Five forms. One sky", Scene = new Exhibit(Scenes.Sunder), Draw = Rivals, Start = 1.1f } },
         { typeof(Masquerade), new Entry { Tagline = "Which guest is your rival?", Draw = Masks, Start = 1.05f } }, // made in Blender, not of clay
+        { typeof(Broadside), new Entry { Tagline = "One ship, one pair of hands", Draw = Volley, Start = 0.8f } }, // so is this one
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -703,6 +704,43 @@ public static class GameArt
             c.Glow(eye, 6f, UI.Alpha(Color.Lerp(red ? Red : Blue, Color.white, 0.6f), 0.9f * glint));
         }
     }
+
+    static readonly Texture2D[] sea = new Texture2D[3];
+    /// <summary>Where the guns' mouths are, as Art/Broadside/menu.py found them, and when they go off.</summary>
+    static readonly Vector3[] muzzles = { new Vector3(-57f, 73f, 0.35f), new Vector3(-15f, 64f, 0.62f), new Vector3(96f, 51f, 2.5f), new Vector3(122f, 51f, 2.8f) };
+
+    /// <summary>Two ships at sunset, riding the swell by themselves and trading shots.</summary>
+    static void Volley(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.35f, 0.33f, 0.4f));
+        float beat = t % 4.4f;
+        var far = new Shift(1.5f * Sin(t * 0.35f), 1.3f * Sin(t * 0.9f + 1f), 1.03f, 95f, 50f);
+        var near = new Shift(-2.2f * Sin(t * 0.35f) - 2f * Fade(beat - 0.35f, 5f), 2.4f * Sin(t * 0.8f), 1.04f, -90f, 90f);
+        for (int i = 0; i < sea.Length; i++)
+        {
+            if (sea[i] == null) sea[i] = Resources.Load<Texture2D>("Broadside/Menu" + i);
+            if (sea[i] != null) c.Image(sea[i], i == 0 ? new Shift(0f, 0f, 1.03f) : i == 1 ? far : near);
+            if (i == 0) continue;
+            for (int n = i == 1 ? 2 : 0; n < (i == 1 ? 4 : 2); n++)
+            {
+                float age = beat - muzzles[n].z, big = i == 1 ? 0.42f : 1f;
+                if (age < 0f || age > 2.2f) continue;
+                var at = (i == 1 ? far : near).Of(muzzles[n].x, muzzles[n].y);
+                var way = i == 1 ? new Vector2(-0.35f, 0.25f) : new Vector2(0.8f, 0.12f);
+                for (int k = 0; k < 6; k++) // smoke, going off ahead of the gun and then up
+                {
+                    float out_ = (1f - Mathf.Exp(-age * (2.4f + k * 0.5f))) * (8f + 6f * k) * big;
+                    var puff = at + way * out_ + new Vector2(Sin(k * 2.4f + n) * 3f, -age * (3f + k)) * big;
+                    c.Glow(puff, (9f + 2.5f * k + age * 16f) * big, new Color(0.95f, 0.87f, 0.82f, 0.95f * Fade(age, 1.3f)));
+                }
+                c.Glow(at, 60f * big, UI.Alpha(new Color(1f, 0.66f, 0.3f), Fade(age, 9f)));
+                c.Glow(at, 22f * big, UI.Alpha(new Color(1f, 0.95f, 0.8f), Fade(age, 12f)));
+            }
+        }
+    }
+
+    /// <summary>1 as something starts, dying away after it; 0 before.</summary>
+    static float Fade(float age, float quick) => age < 0f ? 0f : Mathf.Exp(-age * quick);
 
     /// <summary>For games without a picture of their own.</summary>
     static void Duel(Canvas c, float t)

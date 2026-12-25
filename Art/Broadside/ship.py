@@ -23,7 +23,7 @@ def top_at(z0, z1):
 def skin(m, side, inside=False):
     """One side of the hull. Outside, every strake laps over the one below it."""
     r = np.random.default_rng(11 + side + 7 * inside)
-    flip = side > 0
+    flip = side < 0
     if inside: flip = not flip
     for j in range(len(LEVELS) - 1):
         y0, y1 = LEVELS[j], LEVELS[j + 1]
@@ -104,8 +104,8 @@ def capping(m, pts, wide, thick, col, a=0.0, part='Hull'):
             row.append(p + s * u * wide + Vector((0, 0, v * thick)))
         rows.append(row)
     old = m.tint
-    m.sheet(rows, m.jitter(col, 0.06), part=part, alpha=a, smooth=30, flip=True)
-    for i, back in ((0, True), (n - 1, False)):
+    m.sheet(rows, m.jitter(col, 0.06), part=part, alpha=a, smooth=30)
+    for i, back in ((0, False), (n - 1, True)):
         q = [rows[j][i] for j in range(6)]
         bm = bmesh.new()
         f = bm.faces.new([bm.verts.new(p) for p in (q if not back else reversed(q))])
@@ -125,6 +125,8 @@ def hull(m):
             for e in (-1, 1):  # the posts beside each port
                 z = g + e * (PORT_HALF + 0.03)
                 m.beam(S(side * (half(z, 0.2) - 0.2), 0.0, z), S(side * (half(z, 1.2) - 0.17), 1.17, z), 0.1, 0.12, '#74502f', up=S(1, 0, 0), part='Hull')
+                z = g + e * (PORT_HALF + 0.004)  # and a board over the end of the planking
+                m.beam(S(side * (half(z, 0.3) + mid), 0.3, z), S(side * (half(z, 1.2) + mid), 1.2, z), SKIN + 0.05, 0.035, '#9a7248', up=S(0, 0, 1), part='Hull')
         zs = [WAIST_FORE + (bow(1.7) - WAIST_FORE) * (1 - (1 - i / 12) ** 1.5) for i in range(12)]
         capping(m, [S(side * max(0.03, half(z, rail(z)) + mid + 0.01), rail(z), z) for z in zs[:-1]] + [S(side * 0.04, rail(bow(1.8)) - 0.02, bow(1.8) - 0.1)], 0.22, 0.07, '#b98f5e')
         # Where the rail steps up, a curved bracket hides the end of the higher planking.
@@ -171,18 +173,18 @@ def stern(m):
         xs0, xs1 = np.linspace(-h0, h0, 7), np.linspace(-h1, h1, 7)
         c = m.jitter(OAK, 0.13)
         c, a = (shade(c, 0.42), 0) if y1 <= -0.15 else (shade(c, 0.55), 0) if y0 < 0.1 else ((0.93, 0.9, 0.85), 1.0) if y0 >= 0.8 and y1 <= 1.21 else (shade(c, 0.86), 0)
-        m.sheet([[S(x, y0, STERN - LAP) for x in xs0], [S(x, y1, STERN) for x in xs1]], c, part='Hull', alpha=a, flip=True)
+        m.sheet([[S(x, y0, STERN - LAP) for x in xs0], [S(x, y1, STERN) for x in xs1]], c, part='Hull', alpha=a)
     for side in (-1, 1):
         ps = [S(side * (half(STERN, y) + 0.008), y, STERN - 0.005) for y in np.linspace(-1.1, 1.84, 8)]
         for a, b in zip(ps, ps[1:]): m.beam(a, b, 0.09, 0.09, '#4e3522', up=S(0, 0, 1), part='Hull', much=0.02, bevel=0.015)
     # Inside, above the deck.
     for y0, y1 in ((1.0, 1.28), (1.28, 1.56), (1.56, 1.85)):
         z = STERN + SKIN
-        m.sheet([[S(x, y0, z) for x in np.linspace(-half(z, y0) + 0.1, half(z, y0) - 0.1, 5)], [S(x, y1, z) for x in np.linspace(-half(z, y1) + 0.1, half(z, y1) - 0.1, 5)]], m.jitter('#8a6440'), part='Hull')
+        m.sheet([[S(x, y0, z) for x in np.linspace(-half(z, y0) + 0.1, half(z, y0) - 0.1, 5)], [S(x, y1, z) for x in np.linspace(-half(z, y1) + 0.1, half(z, y1) - 0.1, 5)]], m.jitter('#8a6440'), part='Hull', flip=True)
     h = half(STERN, 1.85)
     arch = lambda x: 1.86 + 0.36 * (1 - (x / h) ** 2)
     xs = np.linspace(-h, h, 11)
-    for z, f in ((STERN - 0.01, True), (STERN + SKIN, False)):
+    for z, f in ((STERN - 0.01, False), (STERN + SKIN, True)):
         m.sheet([[S(x, 1.85, z) for x in xs], [S(x, arch(x), z) for x in xs]], '#c9b9a0', part='Hull', alpha=1.0, flip=f)
     capping(m, [S(x, arch(x) + 0.02, STERN + SKIN / 2) for x in xs], 0.24, 0.08, '#b98f5e')
     for x in np.linspace(-h + 0.12, h - 0.12, 7)[1:-1]: m.ball(S(x, (1.85 + arch(x)) / 2, STERN - 0.02), (0.07, 0.03, 0.07), 'Brass', BRASS, seg=12, part='Hull')
@@ -211,10 +213,10 @@ def floor(m, z0, z1, y, wide, col, inner):
                 lo.append(max(-h, min(h, a))); hi.append(max(-h, min(h, b)))
             if max(q - p for p, q in zip(lo, hi)) < 0.01: continue
             lift = r.uniform(-0.003, 0.003)
-            m.sheet([[S(p, y + lift, z) for p, z in zip(lo, zs)], [S(p, y + lift, z) for p, z in zip(hi, zs)]], m.jitter(col, 0.12), part='Deck', flip=False)
+            m.sheet([[S(p, y + lift, z) for p, z in zip(lo, zs)], [S(p, y + lift, z) for p, z in zip(hi, zs)]], m.jitter(col, 0.12), part='Deck', flip=True)
     # What shows between them.
     zs = np.linspace(z0, z1, 24)
-    m.sheet([[S(-max(0, inner(z)), y - 0.012, z) for z in zs], [S(max(0, inner(z)), y - 0.012, z) for z in zs]], '#1c130c', part='Deck')
+    m.sheet([[S(-max(0, inner(z)), y - 0.012, z) for z in zs], [S(max(0, inner(z)), y - 0.012, z) for z in zs]], '#1c130c', part='Deck', flip=True)
 
 
 def decks(m):

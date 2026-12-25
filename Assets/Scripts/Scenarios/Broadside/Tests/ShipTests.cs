@@ -1,0 +1,279 @@
+using NUnit.Framework;
+using Ships.Sim;
+using UnityEngine;
+
+namespace Ships.Tests
+{
+    /// <summary>Compiled only once the Test Framework package is installed (Window → Package Manager).</summary>
+    public class ShipTests
+    {
+        const float Dt = 1f / 60f;
+        static readonly Pad Hold = new Pad { Fire = true }, Take = new Pad { Use = true };
+
+        static void Run(ShipSim sim, float seconds, Pad a = default, Pad b = default)
+        {
+            for (float t = 0f; t < seconds - Dt * 0.5f; t += Dt) sim.Step(a, b, Dt);
+        }
+
+        /// <summary>Side by side, both sailing north and going nowhere, clear of the rocks. Player 1's starboard guns face the rival.</summary>
+        static ShipSim Alongside(float gap = 30f, int seed = 1)
+        {
+            var sim = new ShipSim(seed);
+            var at = Clear(gap);
+            for (int i = 0; i < 2; i++)
+            {
+                var s = sim.Ships[i];
+                s.At = at + new Vector2(i == 0 ? -gap * 0.5f : gap * 0.5f, 0f);
+                s.Yaw = s.Speed = s.Sail = s.SailWant = 0f;
+            }
+            return sim;
+        }
+
+        static Vector2 Clear(float gap)
+        {
+            for (float y = -80f; y <= 80f; y += 4f)
+            {
+                bool free = true;
+                foreach (var r in Sea.Rocks)
+                    if (Mathf.Abs(r.At.y - y) < r.Radius + 12f && Mathf.Abs(r.At.x) < r.Radius + gap * 0.5f + 8f) free = false;
+                if (free) return new Vector2(0f, y);
+            }
+            Assert.Fail("no open sea");
+            return default;
+        }
+
+        static void Man(ShipSim sim, int who, Post post) { sim.Ships[who].Post = post; if (post != Post.Deck) sim.Ships[who].Spot = Hull.Stand(post); }
+
+        static int Told(ShipSim sim, Happening kind)
+        {
+            int n = 0;
+            for (int i = Mathf.Max(0, sim.MomentCount - ShipSim.Kept); i < sim.MomentCount; i++) if (sim.Moments[i % ShipSim.Kept].Kind == kind) n++;
+            return n;
+        }
+
+        /// <summary>Points a gun so that its shot comes down between the gun ports of the rival's side, then fires.</summary>
+        static void ShootAt(ShipSim sim, float height = 0.6f)
+        {
+            Man(sim, 0, Post.StarboardFore);
+            var s = sim.Ships[0];
+            float far = (sim.Ships[1].At - s.At).magnitude - Hull.Beam - Hull.Guns[3].x, time = far / Rules.ShotSpeed;
+            s.LookYaw = 90f + Mathf.Atan2(Hull.Guns[3].z - 0.8f, far) * Mathf.Rad2Deg;
+            s.LookPitch = Mathf.Atan2(height - Hull.Guns[3].y + 0.5f * Rules.Gravity * time * time, far) * Mathf.Rad2Deg;
+            Run(sim, 0.6f);
+            Run(sim, Dt, Hold);
+            Run(sim, time + 0.4f);
+        }
+
+        // ---------------------------------------------------------------- one pair of hands
+
+        [Test]
+        public void NobodySteersAndShootsAtOnce()
+        {
+            var sim = Alongside();
+            Man(sim, 0, Post.Wheel);
+            Run(sim, 0.5f, new Pad { Move = Vector2.right, Fire = true });
+            Assert.Greater(sim.Ships[0].Rudder, 0.4f);
+            Assert.AreEqual(0, Told(sim, Happening.Shot), "no guns at the wheel");
+
+            sim = Alongside();
+            Man(sim, 0, Post.StarboardAft);
+            Run(sim, 0.5f, new Pad { Move = Vector2.one, Fire = true });
+            Assert.AreEqual(1, Told(sim, Happening.Shot));
+            Assert.AreEqual(0f, sim.Ships[0].Rudder, "no wheel at the guns");
+            Assert.AreEqual(0f, sim.Ships[0].SailWant);
+        }
+
+        [Test]
+        public void TheWheelStaysWhereItIsLeft()
+        {
+            var sim = Alongside();
+            Run(sim, 0.5f, new Pad { Move = Vector2.right });
+            float rudder = sim.Ships[0].Rudder;
+            Run(sim, 0.1f, Take);
+            Assert.AreEqual(Post.Deck, sim.Ships[0].Post);
+            Run(sim, 1f, new Pad { Move = Vector2.down });
+            Assert.AreEqual(rudder, sim.Ships[0].Rudder);
+        }
+
+        [Test]
+        public void ASailorWalksFromTheWheelToEveryGun([Values(0, 1, 2, 3)] int gun)
+        {
+            var sim = Alongside();
+            var s = sim.Ships[0];
+            Run(sim, Dt, Take);
+            var post = (Post)((int)Post.PortAft + gun);
+            var stand = Hull.Stand(post);
+            float side = Mathf.Sign(stand.x);
+            float took = 0f;
+            // Round the wheel, down the stairs and along the waist.
+            foreach (var to in new[] { new Vector2(side * 1.05f, -4.9f), new Vector2(side * 1.05f, -3.8f), new Vector2(side * 0.45f, -3.7f), new Vector2(side * 0.45f, -2f), stand })
+                for (int i = 0; i < 300 && (s.Spot - to).magnitude > 0.12f; i++)
+                {
+                    s.LookYaw = Geo.YawOf(to - s.Spot);
+                    sim.Step(new Pad { Move = Vector2.up }, default, Dt);
+                    took += Dt;
+                }
+            Run(sim, Dt, Take);
+            Assert.AreEqual(post, s.Post, "stands at " + s.Spot);
+            Assert.Less(took, 4.5f);
+        }
+
+        // ---------------------------------------------------------------- shots, holes and water
+
+        [Test]
+        public void AShotMakesAHoleAndTheHoleLetsTheSeaIn()
+        {
+            var sim = Alongside();
+            ShootAt(sim);
+            Assert.AreEqual(1, sim.Ships[1].HoleCount);
+            Assert.AreEqual(-1f, sim.Ships[1].Holes[0].Side, "the side that faced the gun");
+            Assert.AreEqual(0, sim.Ships[0].HoleCount);
+            float before = sim.Ships[1].Flood;
+            Run(sim, 10f);
+            Assert.Greater(sim.Ships[1].Flood, before + 0.02f);
+            Assert.AreEqual(0f, sim.Ships[0].Flood);
+        }
+
+        [Test]
+        public void ALowHoleLeaksFaster()
+        {
+            var sim = Alongside();
+            sim.Ships[0].Holes[sim.Ships[0].HoleCount++] = new Hole { Z = 1f, X = 2.4f, Side = 1f, Y = -0.3f, Size = 1f };
+            sim.Ships[1].Holes[sim.Ships[1].HoleCount++] = new Hole { Z = 1f, X = 2.4f, Side = 1f, Y = 0.9f, Size = 1f };
+            Run(sim, 15f);
+            Assert.Greater(sim.Ships[0].Flood, sim.Ships[1].Flood * 1.4f);
+            Assert.Greater(sim.Ships[1].Flood, 0f, "the waves still throw some in");
+        }
+
+        [Test]
+        public void TwoShotsInOneSpotMakeOneBigHole()
+        {
+            var sim = Alongside();
+            for (int i = 0; i < 2; i++)
+            {
+                var lie = sim.Lie(1);
+                var ball = sim.Balls[0];
+                ball.Flying = true; ball.Who = 0; ball.At = lie.Out(new Vector3(-5f, 0.6f, 0.8f)); ball.Going = lie.OutWay(Vector3.right) * Rules.ShotSpeed;
+                Run(sim, 0.3f);
+            }
+            Assert.AreEqual(1, sim.Ships[1].HoleCount);
+            Assert.Greater(sim.Ships[1].Holes[0].Size, 1.8f);
+        }
+
+        [Test]
+        public void AShotThroughTheSailGoesOnAndSlowsTheShip()
+        {
+            var sim = Alongside(20f);
+            var foe = sim.Ships[1];
+            foe.Yaw = 90f; foe.Sail = foe.SailWant = 1f; // broadside on to the ball: it comes from astern, square to the sail
+            sim.Balls[0].Flying = true; sim.Balls[0].Who = 0; sim.Balls[0].Number = 1;
+            sim.Balls[0].At = new Vector3(foe.At.x - 12f, 6.2f, foe.At.y + 1.2f); sim.Balls[0].Going = new Vector3(Rules.ShotSpeed, 0f, 0f);
+            Run(sim, 0.4f);
+            Assert.AreEqual(1, foe.RipCount);
+            Assert.AreEqual(1, Told(sim, Happening.Ripped));
+            Assert.AreEqual(0, foe.HoleCount);
+            Assert.IsTrue(sim.Balls[0].Flying);
+        }
+
+        [Test]
+        public void AGunOnlyLoadsWhileSomebodyStandsAtIt()
+        {
+            var sim = Alongside();
+            Man(sim, 0, Post.PortAft);
+            Run(sim, 0.1f); Run(sim, Dt, Hold);
+            var gun = sim.Ships[0].Guns[0];
+            Assert.IsFalse(gun.Ready);
+            Run(sim, 2f, Take);
+            float load = gun.Load;
+            Run(sim, 3f);
+            Assert.AreEqual(load, gun.Load);
+            Man(sim, 0, Post.PortAft);
+            Run(sim, Rules.ReloadTime + 1f);
+            Assert.IsTrue(gun.Ready);
+        }
+
+        // ---------------------------------------------------------------- the bucket
+
+        [Test]
+        public void BailingBuysTimeButDoesNotCloseHoles()
+        {
+            float Left(bool bail)
+            {
+                var sim = Alongside();
+                var s = sim.Ships[0];
+                Man(sim, 0, Post.Deck); s.Spot = new Vector2(0f, -1.6f); s.Flood = 0.4f;
+                s.Holes[s.HoleCount++] = new Hole { Z = 1f, X = 2.4f, Side = 1f, Y = 0f, Size = 1f };
+                for (float t = 0f; t < 10f; t += Dt) sim.Step(new Pad { Fire = bail && s.Dip < 1f }, default, Dt);
+                Assert.AreEqual(1, s.HoleCount);
+                return s.Flood;
+            }
+            float idle = Left(false), busy = Left(true);
+            Assert.Greater(idle, 0.4f);
+            Assert.Less(busy, 0.4f, "one hole can be kept up with");
+        }
+
+        [Test]
+        public void ThereIsNothingToScoopUpstairs()
+        {
+            var sim = Alongside();
+            var s = sim.Ships[0];
+            Man(sim, 0, Post.Deck); s.Spot = new Vector2(1.1f, -4.9f); s.Flood = 0.5f;
+            Run(sim, 2f, Hold);
+            Assert.GreaterOrEqual(s.Flood, 0.5f);
+            Assert.AreEqual(0, Told(sim, Happening.Scoop));
+        }
+
+        // ---------------------------------------------------------------- the end
+
+        [Test]
+        public void AFullShipSinksAndLoses([Values(0, 1)] int who)
+        {
+            var sim = Alongside();
+            sim.Ships[who].Flood = 1f;
+            Run(sim, 0.1f);
+            Assert.AreEqual(2 - who, sim.Outcome);
+            Assert.IsFalse(sim.Ships[who].Afloat);
+            float high = sim.Lie(who).At.y;
+            Run(sim, 4f);
+            Assert.Less(sim.Lie(who).At.y, high - 2f);
+        }
+
+        [Test]
+        public void WhenTimeIsUpTheDrierShipWins()
+        {
+            var sim = Alongside();
+            sim.Ships[0].Flood = 0.3f;
+            for (float t = 0f; t < Rules.Seconds + 1f; t += Dt) { sim.Ships[0].Flood = 0.3f; sim.Ships[1].Flood = 0.2f; sim.Step(default, default, Dt); }
+            Assert.AreEqual(2, sim.Outcome);
+            Assert.IsTrue(sim.Ships[0].Afloat);
+        }
+
+        [Test]
+        public void BothShipsStartTheSame()
+        {
+            var sim = new ShipSim(5);
+            Ship a = sim.Ships[0], b = sim.Ships[1];
+            Assert.AreEqual(-a.At.x, b.At.x); Assert.AreEqual(a.At.y, b.At.y);
+            Assert.AreEqual(-a.Yaw, b.Yaw); Assert.AreEqual(a.Speed, b.Speed);
+        }
+
+        [Test]
+        public void NoShipEndsUpInARockOrOutAtSea([Values(1, 2, 3)] int seed)
+        {
+            var sim = new ShipSim(seed);
+            var dice = new System.Random(seed);
+            Pad a = default, b = default;
+            for (int i = 0; i < 60 * 120; i++)
+            {
+                if (i % 90 == 0) { a.Move = new Vector2((float)dice.NextDouble() * 2f - 1f, 1f); b.Move = new Vector2((float)dice.NextDouble() * 2f - 1f, 1f); }
+                sim.Step(a, b, Dt);
+                foreach (var s in sim.Ships)
+                {
+                    Assert.Less(s.At.magnitude, Rules.Rim + 25f);
+                    foreach (var r in Sea.Rocks) Assert.Greater((s.At - r.At).magnitude, r.Radius, "in a rock");
+                    foreach (var o in sim.Ships) if (o != s) Assert.Greater((s.At - o.At).magnitude, 1.5f, "in each other");
+                }
+            }
+        }
+    }
+}
