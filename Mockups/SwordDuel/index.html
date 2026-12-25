@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Sword duel mockup</title>
-<meta name="claude:search" content="A playable one-on-one sword fighting mockup, seen from the side. The cursor is the point of the sword and there is no attack button: speed, angle and place decide which muscle, tendon, artery or organ is cut, and what the fighter can no longer do. White fencers with visible anatomy on a yellow wall. Practice dummy and three bot levels, like Bushido Blade or Hellish Quart in 2D.">
+<meta name="claude:search" content="A playable one-on-one sword fighting mockup, seen from the side. The cursor is the point of the sword and there is no attack button: speed, angle and place decide which muscle, tendon, artery or organ is cut, and what the fighter can no longer do. Hold right click for a shield, wrench a stuck blade free with a flick of the mouse, break a knee by levering it the wrong way. White fencers with visible anatomy on a yellow wall. Practice dummy and three bot levels, like Bushido Blade or Hellish Quart in 2D.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
 <style>
@@ -47,9 +47,10 @@ dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 16px;mar
 dt{font-weight:700}dd{margin:0}
 label{display:flex;align-items:center;gap:10px;margin-top:14px}
 input[type=range]{flex:1;accent-color:var(--ink);height:28px}
-.pad{display:none;position:absolute;left:0;right:0;bottom:0;padding:10px 12px max(12px,env(safe-area-inset-bottom));gap:8px}
-.pad button{flex:1;padding:0 4px;min-height:54px}
-@media(pointer:coarse){.play .pad{display:flex}.keys{display:none}}
+.pad{display:none;grid-template-columns:repeat(3,minmax(0,1fr));position:absolute;left:0;right:0;bottom:0;padding:10px 12px max(12px,env(safe-area-inset-bottom));gap:8px}
+.pad button{padding:0 4px;min-height:52px}
+@media(min-width:700px){.pad{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(pointer:coarse){.play .pad{display:grid}.keys{display:none}}
 @media(pointer:fine){.touch{display:none}}
 @media(max-width:1000px){.card.end{top:210px}}
 @media(max-width:560px){.pad{gap:6px}.pad button{font-size:14px}.bar{grid-template-columns:66px minmax(0,1fr);font-size:13px}.side:last-child .bar{grid-template-columns:minmax(0,1fr) 66px}.side ul{display:none}.side{width:47%}.hud{gap:10px;padding:10px 12px}}
@@ -59,13 +60,13 @@ input[type=range]{flex:1;accent-color:var(--ink);height:28px}
 <canvas id="view" aria-label="Two fighters with swords, seen from the side"></canvas>
 <div class="hud" id="hud"></div>
 <p class="hint" id="hint">R restart, X anatomy, M sound, Esc menu</p>
-<div class="pad" id="pad"><button data-k="back">Back</button><button data-k="fwd">Forward</button><button data-k="up">High</button><button data-k="down">Low</button><button data-k="lunge">Lunge</button></div>
+<div class="pad" id="pad"><button data-k="up">High</button><button data-k="down">Low</button><button data-k="shield">Shield</button><button data-k="back">Back</button><button data-k="fwd">Forward</button><button data-k="lunge">Lunge</button></div>
 
 <section class="card" id="menu">
   <h1>Sword duel</h1>
   <p>The cursor is the point of your sword. There is no attack button: what you cut depends on how fast, where and at what angle the steel really lands.</p>
-  <dl class="keys"><dt>Mouse</dt><dd>Move the blade. Flick through them to cut, push at them to thrust.</dd><dt>A D</dt><dd>Step back and forward</dd><dt>W S</dt><dd>Hold your hand high or low</dd><dt>Space / click</dt><dd>Lunge, or spring back while stepping back</dd><dt>R, X, M</dt><dd>Restart, anatomy, sound</dd></dl>
-  <p class="touch">Drag to move the blade. Flick through them to cut, push at them to thrust. Buttons step, lunge and lift your hand.</p>
+  <dl class="keys"><dt>Mouse</dt><dd>Move the blade. Flick through them to cut, push at them to thrust. If it gets stuck, flick hard to wrench it.</dd><dt>Right click</dt><dd>Hold up your shield, facing the cursor (or Shift)</dd><dt>A D</dt><dd>Step back and forward</dd><dt>W S</dt><dd>Hold your hand high or low</dd><dt>Left click</dt><dd>Lunge, or spring back while stepping back (or Space)</dd><dt>R, X, M</dt><dd>Restart, anatomy, sound</dd></dl>
+  <p class="touch">Drag to move the blade. Flick through them to cut, push at them to thrust. If the blade gets stuck, flick hard to wrench it. Hold Shield to put it between you and your finger.</p>
   <div class="row"><button class="main" data-go="-1">Practice dummy</button><button data-go="0">Easy</button><button data-go="1">Medium</button><button data-go="2">Hard</button></div>
   <label for="pace">Speed <input id="pace" type="range" min="20" max="100" step="5" value="60"><output id="paceOut">60%</output></label>
 </section>
@@ -78,7 +79,7 @@ input[type=range]{flex:1;accent-color:var(--ink);height:28px}
 <script>
 {
 'use strict';
-const { Rules, Body, Duel, Bot, clamp, lerp } = Sword;
+const { Rules, Body, Bends, Duel, Bot, clamp, lerp } = Sword;
 const $ = id => document.getElementById(id), view = $('view'), g = view.getContext('2d');
 const INK = '#1d130c', PAPER = '#fffaf0', SHADE = '#e6d9bf', BLOOD = '#b3101c', TRIM = ['#1d130c', '#1c4fd6'];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches;
@@ -88,8 +89,8 @@ let pace = saved.pace || 60, anatomy = saved.anatomy ?? true, sound = saved.soun
 
 // --- The match ---------------------------------------------------------------------------------------------------
 let duel, bots, playing = false, level = -1, score = [0, 0], tick = 0, late = 0, slow = 1, slowLeft = 0, shownEnd = false, seed = 1;
-let notes = [], drops = [], stains = [], sparks = [], trails = [[], []];
-const keys = {}, mouse = { x: innerWidth * 0.5, y: innerHeight * 0.4, seen: false };
+let notes = [], drops = [], stains = [], sparks = [], trails = [[], []], fallen = [];
+const keys = {}, mouse = { x: innerWidth * 0.5, y: innerHeight * 0.4, seen: false, shield: false };
 
 /** The practice dummy: holds its sword still and lets you work. */
 const Dummy = f => ({ think() { const i = f.input; i.x = f.x + f.face * 0.62; i.y = 2.05; i.move = 0; i.high = 0; } });
@@ -98,7 +99,7 @@ function begin(as) {
   seed = (seed * 48271 + 11) % 2147483647;
   duel = new Duel(); playing = as !== null; if (playing) level = as;
   bots = playing ? [null, level < 0 ? Dummy(duel.fighters[1]) : new Bot(duel, 1, level, seed)] : [new Bot(duel, 0, 1, seed), new Bot(duel, 1, 1, seed + 99)];
-  notes = []; drops = []; stains = []; sparks = []; trails = [[], []]; tick = 0; slow = 1; slowLeft = 0; shownEnd = false; late = 0; mouse.seen = false;
+  notes = []; drops = []; stains = []; sparks = []; trails = [[], []]; fallen = []; tick = 0; slow = 1; slowLeft = 0; shownEnd = false; late = 0; mouse.seen = false;
   $('menu').hidden = playing; $('end').hidden = true; document.body.classList.toggle('play', playing); document.body.classList.remove('done');
   if (playing) document.activeElement?.blur();
 }
@@ -107,6 +108,7 @@ function steer() {
   const f = duel.fighters[0], i = f.input;
   if (mouse.seen) [i.x, i.y] = toWorld(mouse.x, mouse.y); else { i.x = f.x + 1.3; i.y = 1.4; }
   i.move = (keys.fwd ? 1 : 0) - (keys.back ? 1 : 0); i.high = (keys.up ? 1 : 0) - (keys.down ? 1 : 0);
+  i.shield = !!(keys.shield || mouse.shield); i.time = slow * pace / 60;
   if (keys.lunge) { i.lunge = true; keys.lunge = false; }
 }
 
@@ -141,9 +143,12 @@ function happen(e) {
     const [x, y] = spot(w);
     for (let i = 0; i < Math.min(14, 2 + w.depth * 160); i++) drops.push({ x, y, vx: (Math.random() - 0.5) * 2.4, vy: Math.random() * 1.8, r: 0.006 + Math.random() * 0.009 });
   } else if (e.type === 'clash') {
-    clang(e.speed);
+    if (e.shield) thud(e.speed); else clang(e.speed);
     for (let i = 0; i < Math.min(12, e.speed); i++) sparks.push({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 6, vy: Math.random() * 4, t: 0.25 });
-    if (e.speed > 6) { notes = notes.filter(n => n.wound); notes.push({ x: e.x, y: e.y, born: now, say: e.at < 0.45 ? 'Near the hilt: holds' : e.at > 0.72 ? 'Near the tip: gives way' : 'Blocked' }); pause(0.4, 0.07); }
+    if (e.speed > 6) { notes = notes.filter(n => n.wound); notes.push({ x: e.x, y: e.y, born: now, say: e.shield ? 'Shield' : e.at < 0.45 ? 'Near the hilt: holds' : e.at > 0.72 ? 'Near the tip: gives way' : 'Blocked' }); pause(0.4, 0.07); }
+  } else if (e.type === 'snap') {
+    notes.push({ x: e.x, y: e.y, born: now, lasts: 2.4, bad: true, say: `${Cap(e.name)} broken: bent the wrong way` });
+    snap(); pause(0.14, 0.6);
   } else if (e.type === 'down') pause(0.25, 1.1);
 }
 function finish() {
@@ -170,6 +175,8 @@ function clang(v) {
   for (const [m, k] of [[1, 1], [1.52, 0.7], [2.76, 0.5], [4.1, 0.3]]) { const o = audio.createOscillator(); o.frequency.value = base * m; o.connect(out(loud * k * 0.4, 0.16 + 0.5 * k * loud * 3)); o.start(); o.stop(audio.currentTime + 0.8); }
   hiss(loud * 0.5, 0.04, 3000, 'highpass');
 }
+function thud(v) { if (audio && sound && playing) { const l = clamp(v / 25, 0.1, 0.5); hiss(l, 0.1, 320, 'lowpass'); hiss(l * 0.4, 0.03, 1400, 'bandpass'); } }
+function snap() { if (audio && sound && playing) { hiss(0.5, 0.05, 1900, 'bandpass'); hiss(0.4, 0.12, 500, 'lowpass'); } }
 function noise(depth) { if (audio && sound && playing) hiss(clamp(0.1 + depth * 4, 0.1, 0.5), 0.13, 700, 'lowpass'); }
 
 // --- Picture -----------------------------------------------------------------------------------------------------
@@ -268,6 +275,34 @@ function sword(f) {
   g.beginPath(); g.moveTo(...at(-0.12, 0)); g.lineTo(...at(0.05, 0)); g.lineWidth = 0.036 * K; g.stroke();
   g.beginPath(); g.moveTo(...at(Rules.guardAt, -Rules.guardSize)); g.lineTo(...at(Rules.guardAt, Rules.guardSize)); g.lineWidth = 0.04 * K; g.stroke(); g.strokeStyle = TRIM[f.who] === INK ? '#c98a08' : TRIM[f.who]; g.lineWidth = 0.02 * K; g.stroke();
 }
+/** The shield, seen edge on: a curved board with an iron boss. Exactly as long, and just where, it stops a blade. */
+function board(ax, ay, bx, by, who) {
+  const mx = (ax + bx) / 2, my = (ay + by) / 2, l = Math.hypot(bx - ax, by - ay), s = who ? -1 : 1, nx = (by - ay) / l * s, ny = -(bx - ax) / l * s, at = o => [X(mx + nx * o), Y(my + ny * o)];
+  g.lineJoin = g.lineCap = 'round'; g.strokeStyle = INK; g.lineWidth = Math.max(4, 0.03 * K);
+  g.beginPath(); g.moveTo(...at(0.02)); g.lineTo(...at(0.062)); g.lineWidth = 0.13 * K; g.stroke(); g.strokeStyle = '#aebac0'; g.lineWidth = 0.09 * K; g.stroke();
+  const shape = () => { g.beginPath(); g.moveTo(X(ax), Y(ay)); g.quadraticCurveTo(...at(0.085), X(bx), Y(by)); g.quadraticCurveTo(...at(0.02), X(ax), Y(ay)); g.closePath(); };
+  shape(); g.strokeStyle = INK; g.lineWidth = Math.max(5, 0.045 * K); g.stroke(); g.strokeStyle = who ? TRIM[1] : '#c98a08'; g.lineWidth = Math.max(2, 0.022 * K); g.stroke(); g.fillStyle = '#9a5a2a'; g.fill();
+}
+function shield(f) {
+  if (!f.shieldLost) return board(...f.shieldLine(), f.who);
+  // Let go of: it drops where it was.
+  const t = fallen[f.who] ??= { x: f.joints[6].x, born: duel.time, y: f.joints[6].y }, y = Math.max(0.05, t.y - 4.9 * (duel.time - t.born) ** 2), a = clamp((duel.time - t.born) * 5, 0, 1.5) * -f.face;
+  const h = Rules.shield.half, sx = Math.sin(a) * h, sy = Math.cos(a) * h; board(t.x - sx, y - sy, t.x + sx, y + sy, f.who);
+}
+/** The force of a wrench, and what to do about a blade that's stuck. */
+function wrench(f) {
+  const s = f.stuck; if (!s || !s.t.wedged || f.down) return;
+  const [x, y] = f.tip(s.s), px = X(x), py = Y(y);
+  if (f.burst > 60) {
+    const l = f.burst / 1000 * 0.75 * K + 14, dx = f.burstX, dy = -f.burstY, hx = X(f.hx), hy = Y(f.hy), ex = hx + dx * l, ey = hy + dy * l;
+    for (const [c, w] of [[INK, 11], [BLOOD, 6]]) { g.strokeStyle = g.fillStyle = c; g.lineWidth = w; g.lineCap = 'butt'; g.beginPath(); g.moveTo(hx, hy); g.lineTo(ex, ey); g.stroke(); const q = w === 11 ? 17 : 12; g.beginPath(); g.moveTo(ex + dx * q * 1.3, ey + dy * q * 1.3); g.lineTo(ex - dy * q, ey + dx * q); g.lineTo(ex + dy * q, ey - dx * q); g.fill(); }
+    if (f.who === 0) tell(`${Math.round(f.burst / 10) * 10} N`, ex + dx * 34, ey + dy * 34 + 5, BLOOD);
+  }
+  if (f.who || !playing) return;
+  g.strokeStyle = INK; g.lineWidth = 6; g.beginPath(); g.arc(px, py, 15 + 3 * Math.sin(now * 9), 0, 7); g.stroke(); g.strokeStyle = PAPER; g.lineWidth = 3; g.stroke();
+  if (f.burst <= 60) tell('Stuck: flick hard to wrench it', clamp(px, 120, W - 120), py + 44, INK);
+}
+function tell(text, x, y, colour) { g.font = `700 ${W < 560 ? 14 : 16}px "Zen Kaku Gothic New",sans-serif`; g.textAlign = 'center'; g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = '#f7cd58'; g.strokeText(text, x, y); g.fillStyle = colour; g.fillText(text, x, y); }
 function trail(f, dt) {
   const t = trails[f.who]; t.push([...f.tip(0.4), ...f.tip()]); if (t.length > 9) t.shift();
   for (let i = 1; i < t.length; i++) {
@@ -280,12 +315,15 @@ function fighter(f) {
   const rest = f.arm ? [4, 5, 6] : [7, 8, 9], hold = f.arm ? [7, 8, 9] : [4, 5, 6];
   const layer = (list, fill, shade, more) => { group(f, list, fill, shade); more?.(); if (anatomy) for (const n of list) insides(f, n); wounds(f, list); };
   layer([...rest, 13, 14, 15], '#eee3cc', '#d3c4a4');
+  if (f.raised < 0.5) shield(f);
   layer([1, 3, 2, 0], PAPER, SHADE);
   headgear(f); if (f.gone.has('0brain')) { const p = f.world(0, 0.5 * f.length(0), 0); dot(...p, 0.035); g.fillStyle = BLOOD; g.fill(); }
   layer([10, 11, 12], PAPER, SHADE);
   const a = f.world(3, 0.02, -0.118), b = f.world(3, 0.02, 0.118); g.lineCap = 'butt'; g.strokeStyle = TRIM[f.who]; g.lineWidth = 0.05 * K; line(...a, ...b);
   g.lineWidth = 0.03 * K; const c = f.world(3, 0.01, -0.1), d = f.world(3, -0.2, -0.17 - 0.02 * Math.sin(duel.time * 5)); if (!f.down) line(...c, ...d);
+  if (f.raised >= 0.5) shield(f);
   sword(f); layer(hold, PAPER, SHADE);
+  for (const b of Bends) if (f.broken.has(b.name)) { const j = f.joints[b.to[0]]; dot(j.x, j.y, 0.034); g.fillStyle = BLOOD; g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke(); }
 }
 function bits(dt) {
   const t = dt * pace / 100 * slow;
@@ -299,10 +337,10 @@ function bits(dt) {
 function labels() {
   if (!playing && W <= 900) return;
   const small = W < 560, above = small || !playing, fs = small ? 13 : 15, room = [0, 0]; g.textBaseline = 'alphabetic';
-  notes = notes.filter(n => now - n.born < (n.wound ? 3.6 : 0.9));
+  notes = notes.filter(n => now - n.born < (n.lasts || (n.wound ? 3.6 : 0.9)));
   for (const n of notes) {
-    const left = (n.wound ? 3.6 : 0.9) - (now - n.born); g.globalAlpha = clamp(left * 3, 0, 1);
-    if (!n.wound) { g.font = `700 ${fs}px "Zen Kaku Gothic New",sans-serif`; g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = '#f2b51f'; g.strokeText(n.say, X(n.x), Y(n.y) - 26); g.fillStyle = INK; g.fillText(n.say, X(n.x), Y(n.y) - 26); }
+    const left = (n.lasts || (n.wound ? 3.6 : 0.9)) - (now - n.born); g.globalAlpha = clamp(left * 3, 0, 1);
+    if (!n.wound) tell(n.say, clamp(X(n.x), 130, W - 130), Y(n.y) - 26, n.bad ? BLOOD : INK);
     else {
       const w = n.wound, side = w.on ? 1 : -1, f = duel.fighters[w.on], rows = [`${Cap(w.kind)}, ${w.part}`, `${w.speed.toFixed(1)} m/s, ${(w.depth * 100).toFixed(1)} cm deep`, ...w.found.map(Cap)]; if (w.broken) rows.push('Bone broken');
       g.font = `700 ${fs}px "Zen Kaku Gothic New",sans-serif`;
@@ -332,7 +370,7 @@ function bars() {
     const v = [clamp((f.blood - Rules.faint) / (1 - Rules.faint), 0, 1), f.breath, f.armPower(f.arm), (f.legs[0] + f.legs[1]) / 2];
     v.forEach((x, j) => { const b = $('bar' + i + j); b.style.setProperty('--v', x.toFixed(3)); if (j) b.parentNode.classList.toggle('low', x < 0.4); });
   });
-  const hurt = duel.fighters.map(f => { const all = f.wounds.flatMap(w => [...w.found, ...(w.broken ? [w.part + ' broken'] : [])]).map(s => Cap(s.split(',')[0])); return [...new Set(all)].slice(-5); });
+  const hurt = duel.fighters.map(f => { const all = f.wounds.flatMap(w => [...w.found, ...(w.broken ? [w.part + ' broken'] : [])]).concat([...f.broken].map(b => b + ' broken'), f.shieldLost ? ['Shield dropped'] : []).map(s => Cap(s.split(',')[0])); return [...new Set(all)].slice(-5); });
   const key = JSON.stringify([hurt, score, playing]); if (key === last) return; last = key;
   hurt.forEach((h, i) => { $('hurt' + i).replaceChildren(...h.map(s => { const li = document.createElement('li'); li.textContent = s; return li; })); $('name' + i).textContent = playing ? `${['You', level < 0 ? 'Dummy' : 'Rival'][i]} ${score[i]}` : ''; });
 }
@@ -345,12 +383,12 @@ function frame(ms) {
   camera(dt); room();
   for (const f of duel.fighters) trail(f, dt * pace / 100 * slow || 1);
   const order = duel.fighters[0].down ? [0, 1] : [1, 0]; for (const i of order) fighter(duel.fighters[i]);
-  bits(dt); labels(); cursor(); bars();
+  bits(dt); for (const f of duel.fighters) wrench(f); labels(); cursor(); bars();
   requestAnimationFrame(frame);
 }
 
 // --- Hands on ----------------------------------------------------------------------------------------------------
-const map = { KeyA: 'back', ArrowLeft: 'back', KeyD: 'fwd', ArrowRight: 'fwd', KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down' };
+const map = { KeyA: 'back', ArrowLeft: 'back', KeyD: 'fwd', ArrowRight: 'fwd', KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', ShiftLeft: 'shield', ShiftRight: 'shield' };
 addEventListener('keydown', e => {
   if (!playing || e.ctrlKey || e.metaKey || e.altKey) return;
   const ended = !$('end').hidden;
@@ -363,12 +401,14 @@ addEventListener('keydown', e => {
   else if (e.code === 'Escape') menu();
 });
 addEventListener('keyup', e => { if (map[e.code]) keys[map[e.code]] = false; });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse.shield = false; });
 const point = e => { const r = view.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top - (e.pointerType === 'touch' ? 60 : 0); mouse.seen = true; };
-addEventListener('pointermove', e => { if (e.pointerType !== 'touch' || e.target === view) point(e); });
-view.addEventListener('pointerdown', e => { wake(); point(e); if (e.pointerType === 'mouse') keys.lunge = true; });
-view.addEventListener('contextmenu', e => e.preventDefault());
-$('pad').addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('pointermove', e => { if (e.pointerType !== 'touch' || e.target === view) point(e); if (e.pointerType === 'mouse' && !(e.buttons & 2)) mouse.shield = false; });
+view.addEventListener('pointerdown', e => { wake(); point(e); if (e.pointerType !== 'mouse') e.preventDefault(); });
+// Mouse events, since a second button pressed while the first is down is no pointerdown.
+view.addEventListener('mousedown', e => { if (e.button === 0) keys.lunge = true; else if (e.button === 2) mouse.shield = true; });
+addEventListener('mouseup', e => { if (e.button === 2) mouse.shield = false; });
+addEventListener('contextmenu', e => { if (playing || e.target === view) e.preventDefault(); });
 for (const b of $('pad').children) { b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); keys[b.dataset.k] = true; }); for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, () => { if (b.dataset.k !== 'lunge') keys[b.dataset.k] = false; }); }
 function menu() { score = [0, 0]; begin(null); $('menu').hidden = false; }
 $('menu').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { wake(); score = [0, 0]; begin(+b.dataset.go); } });

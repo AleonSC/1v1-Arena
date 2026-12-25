@@ -1,6 +1,6 @@
 'use strict';
 // node test.js: checks the rules without a screen.
-const { Rules, Body, Duel, Bot, Fighter } = require('./sim.js').Sword;
+const { Rules, Body, Bends, KNEE, Duel, Bot, Fighter } = require('./sim.js').Sword;
 const assert = require('assert');
 let failed = 0;
 const test = (name, f) => { try { const r = f(); console.log('ok   ' + name + (r ? '  (' + r + ')' : '')); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + e.message); } };
@@ -9,7 +9,7 @@ const test = (name, f) => { try { const r = f(); console.log('ok   ' + name + (r
 function strike(gap, aim, time = 0.7, foe = {}) {
   const d = new Duel(), [a, b] = d.fighters;
   a.x = -gap / 2; b.x = gap / 2;
-  for (const f of [a, b]) { f.feet[0].x = f.x + f.face * 0.36; f.feet[1].x = f.x - f.face * 0.34; }
+  for (const f of [a, b]) { f.feet[0].x = f.x + f.face * 0.36; f.feet[1].x = f.x - f.face * 0.34; f.settle(); }
   Object.assign(b.input, { x: b.x + 0.4, y: 0.1 }, foe);
   a.input.x = a.x + 0.25; a.input.y = 2.4;
   const run = (secs, steer) => { for (let t = 0; t < secs; t += Rules.step) { if (steer) steer(t, a, b); d.step(); } };
@@ -52,6 +52,53 @@ if (require.main === module) {
     const sum = r => r.wounds.reduce((s, w) => s + w.depth, 0);
     assert(sum(held) < sum(open) * 0.35, `${sum(held)} against ${sum(open)}`);
     return `open ${(sum(open) * 100).toFixed(1)} cm, blocked ${(sum(held) * 100).toFixed(1)} cm`;
+  });
+  test('a shield stops what it faces, and only that', () => {
+    const facing = { x: 0.65 - 1, y: 1 }, low = { x: 0.65 - 1, y: 0.6 }, deep = r => r.wounds.reduce((s, w) => s + w.depth, 0);
+    const open = strike(1.3, cutDown(1.4), 0.7, facing), up = strike(1.3, cutDown(1.4), 0.7, { ...facing, shield: true }), wrong = strike(1.3, cutDown(1.4), 0.7, { ...low, shield: true });
+    assert(deep(open) > 0.008, 'the cut missed anyway'); assert(up.events.some(e => e.type === 'clash' && e.shield), 'it never met the shield');
+    assert(deep(up) === 0, 'it got through'); assert(deep(wrong) > 0.008, 'a shield held low stopped a cut to the head');
+    return `open ${(deep(open) * 100).toFixed(1)} cm, shield 0 cm, shield too low ${(deep(wrong) * 100).toFixed(1)} cm`;
+  });
+  /** Runs a sword into a thigh, then moves the mouse `far` metres one way over and over, `speed` metres a second. */
+  const lodge = (dx, dy, speed, secs, far = 1.1) => {
+    const { d, a, b } = strike(1.3, thrust(0.74), 0.5, { x: 0.65 - 0.3, y: 2.3 }), x = a.input.x, y = a.input.y, up = far / speed, held = a.stuck?.hold;
+    let free = 0, most = 0; d.events.length = 0;
+    for (let t = 0; t < secs && !free; t += Rules.step) {
+      const u = t % (up + 0.3), p = u < up ? u / up : Math.max(0, 1 - (u - up) / 0.3);
+      a.input.x = x + dx * far * p; a.input.y = y + dy * far * p; d.step(); most = Math.max(most, a.burst);
+      if (!a.stuck) free = t;
+    }
+    return { a, b, held, free, most, flicks: Math.ceil(free / (up + 0.3)) };
+  };
+  test('a stuck blade stays put when pulled, and comes out when wrenched', () => {
+    const pull = lodge(-1, 0, 1.2, 1), flick = lodge(-1, 0, 14, 3);
+    assert(pull.held > Rules.grip.arm, 'it never stuck: ' + pull.held); assert(!pull.free && pull.most === 0, `a steady pull freed it after ${pull.free} s`);
+    assert(flick.free, 'flicking never freed it');
+    return `held with ${flick.held.toFixed(0)} N, out after ${flick.flicks} flicks of up to ${flick.most.toFixed(0)} N`;
+  });
+  test('a knee bends one way, and breaks if forced the other way hard enough', () => {
+    const shove = force => { // newtons on the shin for a seventh of a second, forwards being the wrong way
+      const d = new Duel(), b = d.fighters[1]; let least = 9, most = -9;
+      for (let i = 0; i < 160; i++) { if (i < 85) b.push(11, 0.8, b.face * force * Rules.step, 0); d.step(); const a = b.angle(Bends[0]); least = Math.min(least, a); most = Math.max(most, a); }
+      return { broken: b.broken.has('front knee'), least, most, leg: b.legs[0] };
+    };
+    const weak = shove(150), hard = shove(700), back = shove(-700), deg = v => (v * 180 / Math.PI).toFixed(0) + '°';
+    assert(!weak.broken, 'a light push broke it'); assert(hard.broken && hard.leg < 0.1, 'a hard one did not'); assert(!back.broken && back.most > 0.4, 'it did not simply fold the right way');
+    assert(hard.least < -0.3, 'broken, but it still will not bend the wrong way');
+    return `150 N: ${deg(weak.least)}, 700 N: broken, to ${deg(hard.least)}, 700 N the right way: folds to ${deg(back.most)}`;
+  });
+  test('no joint goes past its end unless it is broken', () => {
+    let worst = 0;
+    for (let s = 1; s <= 5; s++) {
+      const d = new Duel(), bots = [0, 1].map(i => new Bot(d, i, 1, s * 99 + i)); let after = 0;
+      while (after < 1.5 && d.time < 25) {
+        if (d.over) after += 1 / 60; bots.forEach(q => q.think(1 / 60));
+        for (let i = 0; i < 10; i++) { d.step(); for (const f of d.fighters) for (const b of Bends) if (!f.broken.has(b.name)) { const a = f.angle(b); worst = Math.max(worst, b.least - a, a - b.most); } }
+      }
+    }
+    assert(worst < 0.12, `one went ${(worst * 180 / Math.PI).toFixed(0)}° too far`);
+    return `at most ${(worst * 180 / Math.PI).toFixed(0)}° of give`;
   });
   test('the edge finds what it touches, not just the point', () => {
     const d = new Duel(), [a, b] = d.fighters, n = 2, heart = Body[n].inside[0], [x, y] = b.world(n, heart.t * b.length(n), heart.o);
