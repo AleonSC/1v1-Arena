@@ -55,8 +55,8 @@ For friends who are somewhere else.
   host's firewall — Windows usually asks the first time you host.
 - The red player's machine runs the match; the blue player's and the spectators' stream the picture (~30 updates/sec). Everything goes through the host's machine, so the best connection should host.
   Expect the joiner to feel the ping: next to nothing over LAN, typically 5–40 ms over a direct Tailscale connection.
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Taken, Hush, Moonshadow, Flesh Wound and Redline the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Taken, Hush, Moonshadow, Redline and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Taken, Hush, Moonshadow, Flesh Wound, Redline and Floor War the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Taken, Hush, Moonshadow, Redline, Floor War and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - In Ripcord the joiner's pull is judged on their own screen, so ping doesn't spoil the timing. In Redline the joiner's whole car runs on their own machine, for the same reason.
 - In Cube Rage the joiner's pieces move at once; the host is told after.
@@ -246,6 +246,25 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 - **The start:** hold the gas so that the needle sits in the green, and go into 1st when the light turns green. Too early and your engine dies for a moment. Too few revs and it bogs down, too many and the tyres spin.
 - **Shift** while the needle is in the green. Perfect goes in quicker and pulls harder for a moment. Early or late costs speed.
 - **Wrong gear:** far too low hurts the engine for the rest of the run, too high and it hardly pulls.
+
+**Floor War (from above, split screen locally):** two boxes of plastic soldiers fight for the living room floor at night. You point, they do the fighting.
+
+| | Player 1 | P2 | Gamepad |
+|---|---|---|---|
+| Aim | Mouse | Arrows | Left stick |
+| Pick a squad, send it | Click | Enter | A |
+| Last, next squad | Q E | Comma, Period | LB, RB |
+| Special | F | / | X |
+| Freeze, unfreeze | Right click | Right Shift | B |
+| Move the view | To the edge | To the edge | Right stick |
+
+- **Win:** the pizza, the lamp and the comics are worth points. Hold two of the three; all three pay double. First to 75, or whoever still has soldiers.
+- **Rifles** do everything, and one of them finds mines. Special: grenades. **Bazookas** break cover. Special: a barrage. **Crawlers** are slow and hidden until they shoot. Special: a mine.
+- **"MOM'S COMING!"** Freeze. Any squad that still moves goes into the toy box for a while.
+- **The house:** stay out of the vacuum cleaner's red lanes, don't move near the dog, and don't stay under the lamp when it's on.
+- **Reserves:** a squad fills up again near your shoebox, for as long as there are soldiers in it.
+
+Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D move the view and the wheel zooms.
 
 **Air Hockey:** first to 7 goals, or most after 2½ minutes. Level? Golden goal, and the goals keep growing.
 Vs bot / online, the mouse moves your mallet and Click uses a power-up (W A S D + Space work too). With two at one screen: the usual keys, seen from the side.
@@ -600,6 +619,7 @@ Vs bot / online the arrows turn the cube too.
 | Moonshadow | Third person (split screen locally) | Kill the other ninja, first to two rounds (3 minutes each; time-out: most health) |
 | Flesh Wound | From the side | Put your rival down with a sword, twice (90 seconds a bout; time-out: least blood lost) |
 | Redline | Behind your car (split screen locally) | First over the line, twice |
+| Floor War | From above (split screen locally) | Hold two of three spots for 75 points, or leave them no soldiers (4 minutes; time-out: most points) |
 
 ## Add a scenario
 1. Create a class in `Assets/Scripts/Scenarios/` that inherits `Scenario`.
@@ -622,12 +642,12 @@ sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` a
 
 Whenever what is sent changes (a new number in `HudData()`, another order), or the rules of Square Up, which both machines play out, add one to `Format` in `Core/Net/NetSession.cs`: that's how two versions of the game know not to play each other. A new game needs nothing, the list of games counts by itself.
 
-Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `Moonshadow.cs`, `FleshWound.cs` and `Redline.cs`
+Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs` and `FloorWar.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
 `AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs` sends the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`.
 **Spectators** get what Player 2's machine gets, and run the same code: `NetSession.Watching` is true there, and they send nothing. So a joiner that plays ahead or shows its own choices at once mustn't do that while watching (see `Hockey/Sim/Online.cs`, `Moonshadow.cs`), and `Make.PlayerName(p)` gives the right names.
 
-In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`).
+In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`). Floor War's go the same way.
 
 Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 
@@ -758,6 +778,10 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Strip/` — Redline. `Sim/` is the race itself (no scene objects, 120 steps a second): `Car.cs` (engine, clutch, gearbox, tyres), `Meet.cs` (start lights, runs, time slips), `Rules.cs` (every number to tune), `Brain.cs` (bot; it works the same pedal and lever), `Online.cs`.
   `Redline.cs` ties it to the match; `StripView.cs` (strip, start lights, cameras), `StripRacer.cs` (a car), `StripFolk.cs` (onlookers), `StripFx.cs` (smoke, fire, confetti), `StripLook.cs` (models, materials), `StripHud.cs` (rev counter, gate, time slip), `StripSounds.cs` and `StripAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Strip/` + `Resources/Strip/` — its cars, strip, crowd, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Strip/README.md)
+- `Scenarios/FloorWar/` — Floor War. `Sim/` is the war itself (no scene objects, 60 steps a second): `Field.cs` (the floor, what stands on it, ways round it), `Men.cs` (soldiers, squads), `War.cs` (orders, spots, reserves), `War.Fight.cs` (shots, rockets, grenades, mines), `War.House.cs` (Mom, dog, vacuum cleaner, lamp), `Rules.cs` (every number to tune), `General.cs` (bot; it gives the same orders as you).
+  `FloorWar.cs` ties it to the match; `ToyState.cs` is one moment of the war, from the simulation or the network. `ToyView.cs`, `ToyMen.cs` (soldiers), `ToyHouse.cs` (the household), `ToyBits.cs` (smoke, fire, crumbs), `ToyCamera.cs`, `ToyHand.cs` (cursor to orders), `ToyLook.cs` (models, materials, marks on the floor), `ToyHud.cs`, `ToySounds.cs` and `ToyAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+- `Art/FloorWar/` + `Resources/FloorWar/` — its soldiers, toys, Mom, dog and menu picture, made in Blender by script, and their shaders. The room is the menu's own. [How to change them](Art/FloorWar/README.md)
+- `Tools/ToyPoses/` — writes a battle down for those pictures
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
 
 ## Tune the spin-outs
@@ -997,3 +1021,16 @@ All in `Scenarios/Strip/Sim/Rules.cs`:
 - `TooFast`, `Bite`, `Dead`, `Hurt` — what a gear that is far too low does
 
 In `Brain.cs`, every `By(easy, hard)` is something that makes a bot worse or better. What stands along the strip is in `Art/Strip/world.py`.
+
+## Tune Floor War
+All in `Scenarios/FloorWar/Sim/Rules.cs`; metres are the living room's:
+- `Seconds`, `ToWin` — how long a war lasts, and how many points win it
+- `TakeTime`, `TakeMore` — how long it takes to take a spot, and what more soldiers there are worth
+- `Reserve`, `RefillEvery`, `RefillNear`, `Regroup` — the shoebox
+- `Speed`, `Range`, `Reload`, `RifleHit`, `Rocket...`, `Ambush` — the three squads, in the order rifles, bazookas, crawlers
+- `BehindCover`, `Lying`, `Running`, `OnTheRun` — how much harder it is to hit someone, or to hit while running
+- `Recharge`, `Grenade...`, `Barrage...`, `Mine...` — the specials
+- `Mom...`, `Beam`, `BeamSpeed`, `Grace`, `InBox` — how much warning she gives, how long she looks, and how long the toy box keeps a squad
+- `Dog...`, `Vacuum...`, `Lamp...`, `MeltTime` — the rest of the household
+
+When who comes in is in `War.House.cs`, what stands where in `Field.cs`. In `General.cs`, every `BySkill(easy, hard)` makes a bot worse or better.
