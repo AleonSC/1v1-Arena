@@ -502,6 +502,17 @@ public static class Controls
         else LocalFight(SoloMachine ? -1 : player, masks);
     }
 
+    /// <summary>
+    /// How far a player's stick is pushed, for a fight that can use more than eight directions. Nought without one: then the
+    /// buttons from Fight say where to. From a joiner their keys come as a stick too.
+    /// </summary>
+    public static Vector2 FightStick(int player)
+    {
+        if (frozen || Bot.Active && player == 1) return Vector2.zero;
+        if (NetSession.Mode == NetSession.Role.Host && player == 1) return NetSession.RemoteFps().Move;
+        return Vector2.ClampMagnitude(PadMove(SoloMachine ? -1 : player), 1f);
+    }
+
     /// <summary>Gamepad: the right trigger is Special and B is Dash, instead of the other way round. For games where Special is held.</summary>
     public static bool TriggerSpecial;
     /// <summary>Space and Enter rise instead of what they do in other fights, C and quote sink; on a gamepad the shoulder buttons do. For games fought in the air.</summary>
