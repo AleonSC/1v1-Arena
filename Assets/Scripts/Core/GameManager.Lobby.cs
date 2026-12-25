@@ -268,9 +268,7 @@ public partial class GameManager
         Show(Over.None);
         NetSession.Instance.Follow(host, (byte)entered, !plays);
         Make.Seats[0] = host; Make.Seats[1] = first.Against;
-        phase = Phase.Briefing; // until the first snapshot says more
-        phaseTimer = OpenSeconds;
-        ready[0] = ready[1] = false;
+        OpenFaceOff(); // until the first snapshot says more: it begins in the dark
         Scores[0] = Scores[1] = 0;
     }
 

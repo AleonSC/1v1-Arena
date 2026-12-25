@@ -65,22 +65,6 @@ public class DeadAir : Scenario
     {
         var music = new Briefing.Binding("Music on/off", "[M]", "[M]", "");
         if (intruder < 0) return new[] { Briefing.Look, Briefing.Move, music };
-        if (GameManager.LocalPlayer < 0)
-        {
-            // Both at one screen: too many for a row each, but they use the same buttons.
-            string Both(string a, string b) => UI.Colored(a, Make.PlayerColors[intruder]) + " / " + UI.Colored(b, Make.PlayerColors[1 - intruder]);
-            string Held(int p) => p == intruder ? "Hold " : "";
-            return new[]
-            {
-                Briefing.Look, Briefing.Move,
-                new Briefing.Binding(Both("Force, crank, patch", "switch"), Held(0) + "[Click]", Held(1) + "[Enter]", "[RT]"),
-                new Briefing.Binding(Both("Beacon", "sweep now"), "[R]", "[U]", "[X]"),
-                new Briefing.Binding(UI.Colored("Lock boots", Make.PlayerColors[intruder]), "Hold [Space]", "Hold [Right Shift]", "Hold [A]") { Only = intruder },
-                new Briefing.Binding(UI.Colored("Crawl", Make.PlayerColors[intruder]), "Hold [C]", "Hold [H]", "Hold [B]") { Only = intruder },
-                new Briefing.Binding(UI.Colored("Lights out", Make.PlayerColors[1 - intruder]), "[Right click]", "[O]", "[LT]") { Only = 1 - intruder },
-                music,
-            };
-        }
         return new[]
         {
             Briefing.Look, Briefing.Move,

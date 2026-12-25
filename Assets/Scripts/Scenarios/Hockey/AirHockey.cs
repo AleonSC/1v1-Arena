@@ -31,7 +31,7 @@ public class AirHockey : Scenario
             ? new[] { Briefing.Move, new Briefing.Binding("Use power-up", "[Space]", "[Enter]", "[A]"), new Briefing.Binding("Music on/off", "[M]", "[M]", "") }
             : new[]
             {
-                new Briefing.Binding("Move", "[Mouse]", "[Mouse]", "[Left stick]"), new Briefing.Binding("Or", "[W] [A] [S] [D]", "[Arrows]", ""),
+                new Briefing.Binding("Move", "[Mouse]", "[Mouse]", "[Left stick]"), new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Arrows]", ""),
                 new Briefing.Binding("Use power-up", "[Click]", "[Click]", "[A]"), new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
             },
     };

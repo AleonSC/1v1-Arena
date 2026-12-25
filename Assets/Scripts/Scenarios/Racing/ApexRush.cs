@@ -27,7 +27,7 @@ public class ApexRush : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Drive", "[W] [A] [S] [D]", "[Arrows]", "[Stick] [RT] [LT]"),
+            new Briefing.Binding("Steer, gas, brake", "[W] [A] [S] [D]", "[Arrows]", "[Stick] [RT] [LT]"),
             new Briefing.Binding("Drift", "Hold [Space]", "Hold [Enter]", "Hold [RB]"),
             new Briefing.Binding("Boost", "[Left Shift]", "[Right Shift]", "[A]"),
             new Briefing.Binding("Power-up", "[E]", "[Right Ctrl]", "[X]"),

@@ -66,21 +66,6 @@ public class Taken : Scenario
         var music = new Briefing.Binding("Music on/off", "[M]", "[M]", "");
         if (pilot < 0) return new[] { Briefing.Look, Briefing.Move, music };
         int farmer = 1 - pilot;
-        if (GameManager.LocalPlayer < 0)
-        {
-            // Both at one screen: too many for a row each, but they use the same buttons.
-            string Both(string a, string b) => UI.Colored(a, Make.PlayerColors[pilot]) + " / " + UI.Colored(b, Make.PlayerColors[farmer]);
-            return new[]
-            {
-                Briefing.Look, Briefing.Move,
-                new Briefing.Binding(Both("Beam; ray, grab, search", "hide, use, break loose"), "[Click]", "[Enter]", "[RT]"),
-                new Briefing.Binding(Both("Heat view; heat pulse", "torch in its eyes"), "[Right click]", "[O]", "[LT]"),
-                new Briefing.Binding(Both("Land; leap", "hold to sprint"), "[Space]", "[Right Shift]", "[A]"),
-                new Briefing.Binding(UI.Colored("Shotgun, once found", Make.PlayerColors[farmer]), "[R]", "[U]", "[X]") { Only = farmer },
-                new Briefing.Binding(UI.Colored("Crouch: no noise", Make.PlayerColors[farmer]), "Hold [C]", "Hold [H]", "Hold [B]") { Only = farmer },
-                music,
-            };
-        }
         return new[]
         {
             Briefing.Look, Briefing.Move,

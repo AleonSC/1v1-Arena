@@ -35,7 +35,7 @@ public class DumpsterDive : Scenario
             new Briefing.Binding("Aim, let go to throw", "Hold [Click]", "Hold [Enter]", "Hold [RT]"),
             new Briefing.Binding("Punch, press the button", "[Click]", "[Enter]", "[RT]"),
             new Briefing.Binding("Jump", "[Space]", "[Right Shift]", "[A]"),
-            new Briefing.Binding("Run", "Hold [Left Shift]", "Keep holding [Right Shift]", "Keep holding [A]"),
+            new Briefing.Binding("Run", "Hold [Left Shift]", "Hold [Right Shift]", "Hold [A]"),
             new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
         },
     };

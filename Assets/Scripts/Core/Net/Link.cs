@@ -8,7 +8,7 @@ using System.Threading;
 /// either end says, and goes on being said while there is nothing else, as a sign of life.
 /// </summary>
 public enum Mail : byte { Hello = 0xF0, Room = 0xF1, Snapshot = 0xF2, Input = 0xF3 }
-// Versions from before there was a Hello used 0xE9 and lower: they are told apart by that alone.
+// Versions from before there was a Hello used 0xEC and lower: they are told apart by that alone.
 
 /// <summary>One message. From: whose it is, by their number in the room. Match: which of their matches it belongs to.</summary>
 public struct Letter
