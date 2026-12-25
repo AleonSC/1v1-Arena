@@ -393,41 +393,71 @@ public partial class GameManager
     /// <summary>The phone: ask a friend over, or go round to theirs.</summary>
     void DrawPhone(float w, float h)
     {
-        var r = Card(w, h, 900f, 660f, "PLAY ONLINE");
+        var r = Card(w, h, 900f, Online ? 700f : 880f, "PLAY ONLINE");
         float y = r.y;
         if (visiting) UI.Pixels(new Rect(r.x, y, r.width, 60), $"You're at a friend's place. {party.Count} of {Party.Most} here.", 37, Color.white);
         else if (!Hosting)
         {
             if (Pixel.Button(new Rect(r.x, y, r.width, 76), "INVITE FRIENDS TO YOUR ROOM", 47)) StartHosting();
-            y += 110f;
-            UI.Pixels(new Rect(r.x, y, r.width, 34), "OR GO ROUND TO THEIRS", 34, Pixel.Gold, TextAnchor.MiddleLeft);
-            y += 40f;
+            // The field comes before the rooms: rooms come and go, and it would lose its cursor.
+            var typed = new Rect(r.x, r.y + 450f, r.width, 70f);
             // Enter joins, unless it's the same key press that opened the field.
             var e = Event.current;
             bool join = UI.Typing && e.type == EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter);
-            joinAddress = UI.TextField(new Rect(r.x, y, r.width - 188, 70), joinAddress, "Their Tailscale IP or PC name");
-            join |= Pixel.Button(new Rect(r.xMax - 166, y, 166, 70), "JOIN", 47);
-            y += 84f;
-            if (!string.IsNullOrEmpty(menuMessage)) UI.PixelText(new Rect(r.x, y, r.width, 80), menuMessage, 32, Pixel.Rose);
+            UI.Pixels(new Rect(r.x, typed.y - 42f, r.width, 34), "SOMEWHERE ELSE", 34, Pixel.Gold, TextAnchor.MiddleLeft);
+            joinAddress = UI.TextField(new Rect(r.x, typed.y, r.width - 188, 70), joinAddress, "Their IP address or PC name");
+            join |= Pixel.Button(new Rect(r.xMax - 166, typed.y, 166, 70), "JOIN", 47);
+            if (!string.IsNullOrEmpty(menuMessage)) UI.PixelText(new Rect(r.x, typed.yMax + 14f, r.width, 80), menuMessage, 32, Pixel.Rose);
+            if (DrawNearby(new Rect(r.x, y + 100f, r.width, 290f))) return;
             if (join && joinAddress.Trim().Length > 0) { Join(joinAddress); return; }
         }
         else if (party.Count == Party.Most) UI.Pixels(new Rect(r.x, y, r.width, 60), "Everybody is here: that's a full house.", 37, Color.white);
         else
         {
-            string open = party.Count < 2 ? "Up to three friends can join" : $"{party.Count} of {Party.Most} are here. Others can join";
-            UI.Pixels(new Rect(r.x, y, r.width, 40), $"{open} one of these (port {NetSession.Port}):", 34, Pixel.Mist);
-            y += 56f;
+            if (party.Count > 1) UI.Pixels(new Rect(r.x, y, r.width, 40), $"{party.Count} of {Party.Most} are here. There's room for more.", 34, Color.white);
+            else UI.Pixels(new Rect(r.x, y, r.width, 40), "Up to three friends can come.", 34, Color.white);
+            y += 42f;
+            if (NetSession.Instance.Findable) { UI.Pixels(new Rect(r.x, y, r.width, 40), "On your network: they pick up the phone, and your room is there.", 34, Pixel.Gold); y += 42f; }
+            UI.Pixels(new Rect(r.x, y, r.width, 40), $"{(NetSession.Instance.Findable ? "Anywhere else: they" : "They")} type one of these (port {NetSession.Port}):", 34, Pixel.Mist);
+            y += 52f;
             for (int i = 0; i < Mathf.Min(3, hostAddresses.Count); i++)
             {
                 bool ts = hostAddresses[i].Contains("Tailscale");
                 var row = new Rect(r.x + 90, y, r.width - 180, 62);
                 Pixel.Box(row, ts ? Pixel.Team[1] : Pixel.Night, ts ? Color.white : Pixel.Mist);
                 UI.Pixels(row, hostAddresses[i], 40, ts ? Color.white : Pixel.Mist);
-                y += 74f;
+                y += 70f;
             }
-            if (hostAddresses.Count == 0) UI.Pixels(new Rect(r.x, y, r.width, 60), "No network addresses found. Is Tailscale running?", 37, Pixel.Rose);
+            if (hostAddresses.Count == 0) UI.Pixels(new Rect(r.x, y, r.width, 60), "No network addresses found. Are you connected?", 37, Pixel.Rose);
         }
         if (Online && Pixel.Button(new Rect(r.x, r.yMax - 136, r.width, 60), visiting ? "GO BACK HOME" : "HANG UP", danger: true)) { Show(Over.None); ReturnToMenu(""); return; }
         if (Pixel.Button(new Rect(r.x, r.yMax - 60, r.width, 60), "BACK")) Show(Over.None);
+    }
+
+    /// <summary>The rooms that are open on this network, four at most: a click and you're there. True if that's what they did.</summary>
+    bool DrawNearby(Rect r)
+    {
+        const float step = 62f;
+        UI.Pixels(new Rect(r.x, r.y, r.width, 34), "OPEN ROOMS ON YOUR NETWORK", 34, Pixel.Gold, TextAnchor.MiddleLeft);
+        r.yMin += 42f;
+        if (nearby.Count == 0)
+        {
+            var none = new Rect(r.x, r.y, r.width, step - 10f);
+            UI.Fill(none, UI.Alpha(Pixel.Ink, 0.45f));
+            UI.Pixels(none, "None yet. Looking" + Dots(), 34, Pixel.Mist);
+        }
+        for (int i = 0; i < Mathf.Min(4, nearby.Count); i++)
+        {
+            var room = nearby[i];
+            var row = new Rect(r.x, r.y + i * step, r.width, step - 10f);
+            string not = room.Version != NetSession.Version ? "another version of the game" : room.Here >= room.Most ? "full" : null;
+            if (not != null)
+            {
+                UI.Fill(row, UI.Alpha(Pixel.Ink, 0.45f));
+                UI.Pixels(row, $"{room.Name}  ·  {not}", 37, Pixel.Mist);
+            }
+            else if (Pixel.Button(row, $"{room.Name}  ·  {room.Here} of {room.Most} here")) { Join(room.Address, room.Name); return true; }
+        }
+        return false;
     }
 }

@@ -1,6 +1,6 @@
 # 1v1 Arena
 
-2-player Unity game, on one keyboard or online, with room for four friends in an online lobby. Each round is a different mini-game ("scenario") in any
+2-player Unity game, on one keyboard, over LAN or online, with room for four friends in an online lobby. Each round is a different mini-game ("scenario") in any
 perspective or theme. The round winner gets a point, then the game switches to a new scenario.
 First to 3 wins, or whatever score you pick.
 
@@ -18,7 +18,7 @@ There is no main menu: you come home through the front door into a 90s living ro
 - Also: the boombox changes the music, the switch by the door the lights (tap for on or off, hold to dim), and the phone calls friends online.
 
 ### Three or four of you
-This needs everybody at a machine of their own (see *Play online* below).
+This needs everybody at a machine of their own (see *Play over LAN* and *Play online* below).
 - **Two TVs, two matches at once.** The big one is for the first two who sit down at it. A really small one with its own console stands on a milk crate by the arcade.
 - **Watch:** sit down where both controllers are taken, and you see the match they play. **Space** (A) switches between the two players' views, **Esc** gets you up again.
 - Everybody has a number and a colour in the room. In a match it's always red against blue.
@@ -28,21 +28,33 @@ This needs everybody at a machine of their own (see *Play online* below).
 Sit down, choose **VS BOT** on the TV and pick Easy, Medium or Hard. The bot comes over from next door.
 You are Player 1 (either key set works); the bot is Player 2 (blue).
 
+## Play over LAN
+Everybody on the same network (Wi-Fi or cable), each at their own PC, no accounts or extra software:
+1. **Host:** pick up the phone next to the couch (or **ONLINE** on the TV, or **MENU → PLAY ONLINE**), then **Invite friends to your room**.
+2. **Friends (up to three):** pick up your own phone. The host's room is listed under **Open rooms on your network**, by the name of their PC. Click it, and you walk in.
+
+Room not on the list?
+- Allow the game (or Unity Editor) through the **host's** firewall, on the kind of network you're on (Windows: *Private* or *Public*). Port **7777**, TCP and UDP.
+- On a Mac, allow it to find devices on the local network when asked.
+- Guest Wi-Fi often keeps devices apart: use the normal one.
+- Or type the address marked *(LAN)* on the host's phone and press **Join**.
+
 ## Play online over Tailscale
+For friends who are somewhere else.
 1. Install [Tailscale](https://tailscale.com/download) on both PCs and sign in to the same tailnet
    (or share the host machine with your friend's tailnet).
 2. Both players run the game (a build from **File → Build Profiles**, or the editor).
-3. **Host:** pick up the phone next to the couch (or **ONLINE** on the TV, or **MENU → PLAY ONLINE**), then **Invite friends to your room**. It lists your Tailscale IP (`100.x.y.z`).
+3. **Host:** pick up the phone, then **Invite friends to your room**. It lists your Tailscale IP (`100.x.y.z`).
 4. **Friends (up to three):** pick up your own phone, type that IP (or the host's MagicDNS name) and **Join**. You walk in through the host's front door, in your own outfit.
-5. Two of you sit down at the same TV and agree on the games. Either can press START. The lower number plays red.
-   Online, each player can use **either** key set. Either player can pause; it goes on once both are back.
 
-Notes
+### Once you're all in the room (LAN or Tailscale)
+- Two of you sit down at the same TV and agree on the games. Either can press START. The lower number plays red.
+  Online, each player can use **either** key set. Either player can pause; it goes on once both are back.
 - Both players need the **same version** of the game. The two check when they connect, and say so if it differs.
 - Uses TCP port **7777** on the host. If it can't connect, allow the game (or Unity Editor) through the
   host's firewall — Windows usually asks the first time you host.
 - The red player's machine runs the match; the blue player's and the spectators' stream the picture (~30 updates/sec). Everything goes through the host's machine, so the best connection should host.
-  Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
+  Expect the joiner to feel the ping: next to nothing over LAN, typically 5–40 ms over a direct Tailscale connection.
 - Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Taken, Hush, Moonshadow and Flesh Wound the joiner's machine draws the game itself too, from the state the host sends.
 - The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Taken, Hush, Moonshadow and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
@@ -611,6 +623,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Core/Net/NetSession.cs` — host/join over TCP (four at most, the host in the middle), remote input, snapshot send/receive, watching
 - `Core/Net/Mirror.cs` — replicates the scenario's visuals to the joiner
 - `Core/Net/Link.cs` — framed TCP connection with background threads
+- `Core/Net/Nearby.cs` — finds open rooms on the local network (UDP broadcast)
 - `Core/PostFx.cs` + `Resources/ArenaPost.shader` — bloom, colour grade, vignette, film grain, colour fringes and light shafts on every camera, plus soft shade in corners where a scenario asks for it
 - `Core/Looks.cs` — materials beyond plain lit and glowing (soft light, smoke, mist, beams, stone, hide), each with its shader in `Resources/`; the Mirror sends which one a thing has
 - `Core/Sculpt.cs` — builds meshes from tubes, spikes, blobs and plates, for shapes the primitives can't do
