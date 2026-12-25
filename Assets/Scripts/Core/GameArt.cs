@@ -8,8 +8,8 @@ using UnityEngine;
 /// The menu's picture and one-line summary for each game. A picture is a small clay scene (see MenuArt/Scenes) whose layers
 /// are moved around here, with a few live sparks on top; there are no art files, but for Masquerade's (Art/Masquerade/textures.py),
 /// Rainbow's End's (Art/Rainbow/menu.py), Tightrope's (Art/Tightrope/look.py), Broadside's (Art/Broadside/menu.py),
-/// Thin Ice's (Art/Skate/menu.py), Ace High's (Art/Aces/menu.py), Dumpster Dive's (Art/Dump/menu.py)
-/// and Dead Air's (Art/DeadAir/menu.py).
+/// Thin Ice's (Art/Skate/menu.py), Ace High's (Art/Aces/menu.py), Dumpster Dive's (Art/Dump/menu.py),
+/// Dead Air's (Art/DeadAir/menu.py) and Ripcord's (Art/Ripcord/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture.
 ///
@@ -53,6 +53,7 @@ public static class GameArt
         { typeof(CrashTest), new Entry { Tagline = "Knives out, dummies watching", Scene = new Exhibit(Scenes.Crash), Draw = Stabs, Start = 0.62f } },
         { typeof(Skysunder), new Entry { Tagline = "Five forms. One sky", Scene = new Exhibit(Scenes.Sunder), Draw = Rivals, Start = 1.1f } },
         { typeof(Masquerade), new Entry { Tagline = "Which guest is your rival?", Draw = Masks, Start = 1.05f } }, // made in Blender, not of clay
+        { typeof(Ripcord), new Entry { Tagline = "One pull, then hope", Draw = Spinners, Start = 0.35f } }, // and this
         { typeof(RainbowsEnd), new Entry { Tagline = "Carry the gold. Don't spill it.", Draw = Spill, Start = 0.7f } }, // so is this
         { typeof(Tightrope), new Entry { Tagline = "Keep your balance, take theirs", Draw = Walkers, Start = 0.3f } }, // and this
         { typeof(Broadside), new Entry { Tagline = "One ship, one pair of hands", Draw = Volley, Start = 0.8f } }, // and this
@@ -712,6 +713,40 @@ public static class GameArt
             var eye = near.Of(red ? -87f + 19.5f * i : 70f + 24f * (i - 2), red ? -30.5f : -28.7f);
             c.Glow(eye, 17f, UI.Alpha(red ? Red : Blue, 0.75f * glint));
             c.Glow(eye, 6f, UI.Alpha(Color.Lerp(red ? Red : Blue, Color.white, 0.6f), 0.9f * glint));
+        }
+    }
+
+    static readonly Texture2D[] tops = new Texture2D[3];
+
+    /// <summary>Two blades that keep knocking into each other, and the beasts that go with them. menu.py says where things are.</summary>
+    static void Spinners(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.05f, 0.06f, 0.09f));
+        for (int i = 0; i < tops.Length; i++) if (tops[i] == null) tops[i] = Resources.Load<Texture2D>("Ripcord/Menu" + i);
+        if (tops[0] == null || tops[1] == null || tops[2] == null) return;
+        const float again = 1.1f;
+        float since = Mathf.Repeat(t, again), hit = Mathf.Exp(-since * 7f), breath = 0.5f + 0.5f * Sin(t * 2.3f);
+        int n = Mathf.FloorToInt(t / again);
+        c.Image(tops[0], new Shift(-1.5f * Sin(t * 0.4f), 0.8f * hit, 1.04f));
+        var fire = new Color(1f, 0.5f, 0.12f); var frost = new Color(0.4f, 0.8f, 1f);
+        c.Glow(-76f, -50f, 105f, UI.Alpha(fire, 0.24f + 0.10f * breath));
+        c.Glow(78f, -40f, 105f, UI.Alpha(frost, 0.22f + 0.10f * (1f - breath)));
+        c.Image(tops[1], new Shift(1.5f * Sin(t * 0.7f), -2f + 3f * Sin(t * 1.4f), 1f + 0.012f * breath, 0f, -45f));
+        var blades = new Shift(1.4f * Sin(t * 23f) * (0.35f + hit), 0.7f * Sin(t * 31f), 1f + 0.035f * hit, 0f, 60f);
+        c.Image(tops[2], blades);
+
+        var touch = blades.Of(0f, 47f);
+        c.Glow(touch, 26f + 40f * hit, new Color(1f, 0.85f, 0.5f, 0.95f * hit));
+        c.Glow(touch, 10f + 14f * hit, new Color(1f, 1f, 0.95f, hit));
+        if (since > 0.6f) return;
+        for (int i = 0; i < 16; i++) // sparks, up and out and down again
+        {
+            float way = (Mathf.Repeat(i * 0.618f + n * 0.37f, 1f) - 0.5f) * 2.7f, fast = 90f + 110f * Mathf.Repeat(i * 0.37f + n * 0.21f, 1f), left = 1f - since / 0.6f;
+            for (int k = 0; k < 3; k++)
+            {
+                float s = Mathf.Max(0f, since - 0.012f * k);
+                c.Spark(touch + new Vector2(Mathf.Sin(way) * fast * s, -Mathf.Cos(way) * fast * s + 210f * s * s), (4.2f - k) * left, Color.Lerp(new Color(1f, 0.55f, 0.15f), new Color(1f, 0.95f, 0.75f), left));
+            }
         }
     }
 
