@@ -286,6 +286,10 @@ namespace Aces.Sim
             if (!firing) p.Heat = Mathf.Max(0f, p.Heat - (p.Jammed ? Rules.JamDown : Rules.HeatDown) * Dt);
             if (p.Heat <= 0f) p.Jammed = false;
 
+            // Flares
+            if (p.FlareIn > 0f && (p.FlareIn = Mathf.Max(0f, p.FlareIn - Dt)) <= 0f) Say(Ev.FlaresBack, i, p.Pos);
+            if ((fresh & 32) != 0 && p.FlareIn <= 0f) { p.FlareIn = Rules.FlareEvery; Say(Ev.Flares, i, p.Pos); }
+
             // Rockets
             Vector3 to = o.Pos - p.Pos;
             float far = to.magnitude;
@@ -382,6 +386,7 @@ namespace Aces.Sim
                 if (r.Homing)
                 {
                     if (!o.Flying) r.Homing = false;
+                    else if (o.Flaring) { r.Left = 0f; Say(Ev.Lured, target, r.Pos); continue; }
                     else if (o.Rolling && far < ShakeRange || o.Safe > 0f) { r.Homing = false; Say(Ev.Shaken, target, o.Pos); }
                     else if (World.Mist(o.Pos) < 0.6f) r.Way = Towards(r.Way, Unit(Lead(r.Pos, o.Pos, o.Vel, r.Speed) - r.Pos, r.Way), Rules.RocketTurn * Dt);
                 }
