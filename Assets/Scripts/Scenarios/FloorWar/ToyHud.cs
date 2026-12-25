@@ -88,8 +88,15 @@ namespace Toys
                 foreach (var h in hands) if (h.Side == p) hand = h;
                 Side(s, view, new Rect(part.x * UI.W, 0f, part.width * UI.W, UI.H), p, hand);
             }
-            if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3f, 0f, 6f, UI.H), new Color(0.02f, 0.02f, 0.03f, 1f));
             var w = view.Window;
+            if (shown == 2)
+            {
+                // Between the two halves, but not across the picture of the door.
+                var dark = new Color(0.02f, 0.02f, 0.03f, 1f);
+                float top = w.height > 4f ? w.y : UI.H;
+                UI.Fill(new Rect(UI.W / 2f - 3f, 0f, 6f, top), dark);
+                if (top < UI.H) UI.Fill(new Rect(UI.W / 2f - 3f, w.yMax, 6f, UI.H - w.yMax), dark);
+            }
             if (w.height > 4f)
             {
                 // A frame round the picture of the door.
