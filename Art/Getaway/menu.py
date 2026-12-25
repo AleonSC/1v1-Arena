@@ -78,6 +78,13 @@ def light(kind, where, power, col, to=None, size=0.1, spread=None):
     return o
 
 
+def head(obs, m, side):
+    """The middle of a car's headlight."""
+    v = [m.inverted() @ (o.matrix_world @ o.data.vertices[i].co) for o in obs for f in o.data.polygons if o.data.materials and o.data.materials[f.material_index].name == 'Head' for i in f.vertices]
+    v = [p for p in v if p.x * side > 0 and p.y < 0]
+    return m @ (sum(v, Vector()) / len(v))
+
+
 def draw(size=900, samples=56, out=OUT, only=None):
     kit.clear()
     sc = bpy.context.scene
@@ -114,10 +121,11 @@ def draw(size=900, samples=56, out=OUT, only=None):
     light('AREA', (4.5, -8.5, 4.5), 340, (0.45, 0.60, 1.0), (1.0, -1.5, 0.6), 3.0); light('AREA', (-6.5, -5.0, 3.0), 260, (1.0, 0.45, 0.25), (0.2, -1.0, 0.6), 2.0)
 
     cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam)
+    bpy.context.view_layer.update()
     cam.location, cam.data.angle, cam.data.clip_end = EYE, math.radians(WIDE), 400; cam.rotation_euler = ((TO - EYE).to_track_quat('-Z', 'Y').to_matrix() @ kit.turn(0, 0, 5).to_3x3()).to_euler()
     bpy.context.view_layer.update(); sc.render.resolution_x = sc.render.resolution_y = size
     from bpy_extras.object_utils import world_to_camera_view
-    for name, at_ in (('robber left', on(ROBBER, 0.78, -2.3, 0.56)), ('robber right', on(ROBBER, -0.78, -2.3, 0.56)), ('police left', on(POLICE, 0.7, -2.25, 0.66)), ('police right', on(POLICE, -0.7, -2.25, 0.66)), ('red', on(POLICE, -0.42, 0.1, 1.6)), ('blue', on(POLICE, 0.42, 0.1, 1.6)), ('pipe', on(ROBBER, 0, 2.4, 0.4)), ('end', Vector((0, 110, 2)))):
+    for name, at_ in (('robber left', head(me, ROBBER, 1)), ('robber right', head(me, ROBBER, -1)), ('police left', head(them, POLICE, 1)), ('police right', head(them, POLICE, -1)), ('red', on(POLICE, -0.42, 0.1, 1.6)), ('blue', on(POLICE, 0.42, 0.1, 1.6)), ('pipe', on(ROBBER, 0, 2.4, 0.4)), ('end', Vector((0, 110, 2)))):
         q = world_to_camera_view(sc, cam, at_); print(f'{name} at {(q.x - 0.5) * 330:.0f}, {(0.5 - q.y) * 330:.0f}', flush=True)
     sc.view_settings.look = 'AgX - Medium High Contrast'
     layers = [back, them, me]

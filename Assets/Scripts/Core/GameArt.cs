@@ -1060,10 +1060,10 @@ public static class GameArt
         c.Image(chase[1], cop);
         c.Glow(cop.Of(-72f, -13f), 52f, UI.Alpha(r, 0.95f * red)); c.Glow(cop.Of(-72f, -13f), 16f, new Color(1f, 0.8f, 0.75f, red));
         c.Glow(cop.Of(-42f, -10f), 52f, UI.Alpha(b, 0.95f * blue)); c.Glow(cop.Of(-42f, -10f), 16f, new Color(0.8f, 0.88f, 1f, blue));
-        c.Glow(cop.Of(-97f, 18f), 17f, UI.Alpha(lamp, 0.55f)); c.Glow(cop.Of(-32f, 24f), 17f, UI.Alpha(lamp, 0.55f));
+        c.Glow(cop.Of(-89f, 20f), 17f, UI.Alpha(lamp, 0.55f)); c.Glow(cop.Of(-40f, 24f), 17f, UI.Alpha(lamp, 0.55f));
         var car = new Shift(5f * Sin(t * 1.1f + 1f), 0.6f * shake * Sin(t * 3f), 1.02f + 0.02f * Sin(t * 0.8f), 20f, 50f);
         c.Image(chase[2], car);
-        c.Glow(car.Of(69f, 46f), 34f, UI.Alpha(lamp, 0.62f)); c.Glow(car.Of(-65f, 32f), 28f, UI.Alpha(lamp, 0.55f));
+        c.Glow(car.Of(57f, 66f), 46f, UI.Alpha(lamp, 0.62f)); c.Glow(car.Of(-43f, 52f), 38f, UI.Alpha(lamp, 0.55f));
         // Rain, faster the nearer it is.
         for (int i = 0; i < 34; i++)
         {
