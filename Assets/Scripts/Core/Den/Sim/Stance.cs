@@ -1,0 +1,391 @@
+using UnityEngine;
+
+namespace Den.Sim
+{
+    /// <summary>What a body is made of. Each has a model of its own (Art/Den/kid.py), with its joint at the origin, hanging straight down and facing +z.</summary>
+    public enum Limb { Hips, Chest, Head, ArmL, ArmR, ForeL, ForeR, HandL, HandR, ThighL, ThighR, ShinL, ShinR, FootL, FootR, Pad }
+
+    /// <summary>How a kid is built, in metres.</summary>
+    public static class Frame
+    {
+        public const float Ankle = 0.07f, Shin = 0.26f, Thigh = 0.26f, HipOut = 0.082f, HipDown = 0.02f, Waist = 0.08f;
+        public const float Shoulder = 0.262f, ShoulderOut = 0.152f, Neck = 0.315f, Arm = 0.185f, Fore = 0.175f;
+        public const int Limbs = 16;
+
+        public static (string, float)[] Sizes() => new[]
+        {
+            ("ankle", Ankle), ("shin", Shin), ("thigh", Thigh), ("hipout", HipOut), ("hipdown", HipDown), ("waist", Waist),
+            ("shoulder", Shoulder), ("shoulderout", ShoulderOut), ("neck", Neck), ("arm", Arm), ("fore", Fore),
+        };
+    }
+
+    /// <summary>Turning things, without needing Unity's engine: the tests and Blender's pictures run without it.</summary>
+    public static class Q
+    {
+        public static Quaternion Axis(float degrees, float x, float y, float z)
+        {
+            float a = degrees * Mathf.Deg2Rad * 0.5f, s = Mathf.Sin(a);
+            return new Quaternion(x * s, y * s, z * s, Mathf.Cos(a));
+        }
+
+        /// <summary>Same order as Unity's own: z, then x, then y.</summary>
+        public static Quaternion Euler(float x, float y, float z) => Axis(y, 0f, 1f, 0f) * Axis(x, 1f, 0f, 0f) * Axis(z, 0f, 0f, 1f);
+
+        public static Quaternion Look(Vector3 forward, Vector3 up)
+        {
+            Vector3 f = forward.normalized, r = Vector3.Cross(up, f);
+            r = r.sqrMagnitude < 1e-8f ? Vector3.right : r.normalized;
+            Vector3 u = Vector3.Cross(f, r);
+            float trace = r.x + u.y + f.z;
+            if (trace > 0f)
+            {
+                float s = Mathf.Sqrt(trace + 1f) * 2f;
+                return new Quaternion((u.z - f.y) / s, (f.x - r.z) / s, (r.y - u.x) / s, 0.25f * s);
+            }
+            if (r.x > u.y && r.x > f.z)
+            {
+                float s = Mathf.Sqrt(1f + r.x - u.y - f.z) * 2f;
+                return new Quaternion(0.25f * s, (u.x + r.y) / s, (f.x + r.z) / s, (u.z - f.y) / s);
+            }
+            if (u.y > f.z)
+            {
+                float s = Mathf.Sqrt(1f + u.y - r.x - f.z) * 2f;
+                return new Quaternion((u.x + r.y) / s, 0.25f * s, (f.y + u.z) / s, (f.x - r.z) / s);
+            }
+            float w = Mathf.Sqrt(1f + f.z - r.x - u.y) * 2f;
+            return new Quaternion((f.x + r.z) / w, (f.y + u.z) / w, 0.25f * w, (r.y - u.x) / w);
+        }
+
+        public static Quaternion Mix(Quaternion a, Quaternion b, float t)
+        {
+            float k = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w < 0f ? -t : t, i = 1f - t;
+            float x = a.x * i + b.x * k, y = a.y * i + b.y * k, z = a.z * i + b.z * k, w = a.w * i + b.w * k, n = 1f / Mathf.Sqrt(x * x + y * y + z * z + w * w);
+            return new Quaternion(x * n, y * n, z * n, w * n);
+        }
+
+        public static float Ease(float t) { t = Mathf.Clamp01(t); return t * t * (3f - 2f * t); }
+        public static float Ease(float from, float to, float t) => Ease((t - from) / (to - from));
+    }
+
+    /// <summary>What a body tries to do: where hips, hands and feet are, and which way knees and elbows point. Two of these can be mixed.</summary>
+    public struct Aim
+    {
+        public Vector3 Hips, HandL, HandR, FootL, FootR, ElbowL, ElbowR, KneeL, KneeR, Pad;
+        public Quaternion HipsTurn, ChestTurn, HeadTurn, HandTurnL, HandTurnR, FootTurnL, FootTurnR, PadTurn;
+
+        public static Aim Mix(in Aim a, in Aim b, float t)
+        {
+            if (t <= 0f) return a;
+            if (t >= 1f) return b;
+            return new Aim
+            {
+                Hips = Vector3.LerpUnclamped(a.Hips, b.Hips, t), HandL = Vector3.LerpUnclamped(a.HandL, b.HandL, t), HandR = Vector3.LerpUnclamped(a.HandR, b.HandR, t),
+                FootL = Vector3.LerpUnclamped(a.FootL, b.FootL, t), FootR = Vector3.LerpUnclamped(a.FootR, b.FootR, t), Pad = Vector3.LerpUnclamped(a.Pad, b.Pad, t),
+                ElbowL = Vector3.LerpUnclamped(a.ElbowL, b.ElbowL, t), ElbowR = Vector3.LerpUnclamped(a.ElbowR, b.ElbowR, t),
+                KneeL = Vector3.LerpUnclamped(a.KneeL, b.KneeL, t), KneeR = Vector3.LerpUnclamped(a.KneeR, b.KneeR, t),
+                HipsTurn = Q.Mix(a.HipsTurn, b.HipsTurn, t), ChestTurn = Q.Mix(a.ChestTurn, b.ChestTurn, t), HeadTurn = Q.Mix(a.HeadTurn, b.HeadTurn, t), PadTurn = Q.Mix(a.PadTurn, b.PadTurn, t),
+                HandTurnL = Q.Mix(a.HandTurnL, b.HandTurnL, t), HandTurnR = Q.Mix(a.HandTurnR, b.HandTurnR, t), FootTurnL = Q.Mix(a.FootTurnL, b.FootTurnL, t), FootTurnR = Q.Mix(a.FootTurnR, b.FootTurnR, t),
+            };
+        }
+    }
+
+    public enum Mouth { Smile, Grin, Oh }
+
+    /// <summary>Where every limb of a guest is, in their own space: they stand at the origin and face +z.</summary>
+    public sealed class Stance
+    {
+        public readonly Vector3[] At = new Vector3[Frame.Limbs];
+        public readonly Quaternion[] Turn = new Quaternion[Frame.Limbs];
+        public bool PadShown;
+        /// <summary>How open the eyes are, 0 to 1.</summary>
+        public float Eyes = 1f;
+        public Mouth Mouth;
+
+        // ---- things to do
+
+        static Aim Stand(float t)
+        {
+            float breath = Mathf.Sin(t * 1.9f), sway = Mathf.Sin(t * 0.6f);
+            return new Aim
+            {
+                Hips = new Vector3(sway * 0.008f, 0.588f + breath * 0.003f, 0f), HipsTurn = Quaternion.identity, ChestTurn = Q.Euler(1f + breath, sway * 2f, 0f), HeadTurn = Quaternion.identity,
+                HandL = new Vector3(-0.232f, 0.592f + breath * 0.004f, 0.035f), HandR = new Vector3(0.232f, 0.592f + breath * 0.004f, 0.035f),
+                HandTurnL = Q.Euler(-6f, 8f, -8f), HandTurnR = Q.Euler(-6f, -8f, 8f), ElbowL = new Vector3(-0.5f, 0f, -1f), ElbowR = new Vector3(0.5f, 0f, -1f),
+                FootL = new Vector3(-0.092f, Frame.Ankle, -0.005f), FootR = new Vector3(0.092f, Frame.Ankle, 0.01f), FootTurnL = Q.Euler(0f, -11f, 0f), FootTurnR = Q.Euler(0f, 11f, 0f),
+                KneeL = new Vector3(-0.15f, 0f, 1f), KneeR = new Vector3(0.15f, 0f, 1f), Pad = new Vector3(0.232f, 0.52f, 0.04f), PadTurn = Quaternion.identity,
+            };
+        }
+
+        const float Cycle = 1.02f; // metres for one step with each foot
+
+        static void Tread(float phase, float s, float k, out float z, out float y, out float pitch)
+        {
+            phase -= Mathf.Floor(phase);
+            if (phase < 0.5f) { z = s * (1f - 4f * phase); y = 0f; pitch = Mathf.Lerp(-12f, 12f, phase * 2f) * k; return; }
+            float q = (phase - 0.5f) * 2f;
+            z = Mathf.Lerp(-s, s, Q.Ease(q)); y = Mathf.Sin(q * Mathf.PI) * 0.095f * k; pitch = Mathf.Lerp(38f, -16f, Q.Ease(q)) * k;
+        }
+
+        static Aim Walk(float t, float steps, float pace)
+        {
+            var a = Stand(t);
+            float k = Mathf.Clamp01(pace / Guest.Speed), s = Cycle * 0.25f * Mathf.Sqrt(k), p = steps / Cycle, swing = Mathf.Cos(p * 2f * Mathf.PI);
+            Tread(p, s, k, out float zl, out float yl, out float al);
+            Tread(p + 0.5f, s, k, out float zr, out float yr, out float ar);
+            a.FootL = new Vector3(-0.075f, Frame.Ankle + yl, zl); a.FootR = new Vector3(0.075f, Frame.Ankle + yr, zr);
+            a.FootTurnL = Q.Euler(al, -4f, 0f); a.FootTurnR = Q.Euler(ar, 4f, 0f);
+            a.Hips = new Vector3(0f, 0.572f - 0.014f * k * Mathf.Cos(p * 4f * Mathf.PI), 0f);
+            a.HipsTurn = Q.Euler(5f * k, 7f * k * swing, 0f);
+            a.ChestTurn = Q.Euler(8f * k, -9f * k * swing, 2f * k * swing);
+            a.HeadTurn = Q.Euler(2f * k, 0f, -2f * k * swing);
+            a.HandL = Vector3.Lerp(a.HandL, new Vector3(-0.215f, 0.66f - 0.03f * swing, 0.09f - 0.17f * swing), k);
+            a.HandR = Vector3.Lerp(a.HandR, new Vector3(0.215f, 0.66f + 0.03f * swing, 0.09f + 0.17f * swing), k);
+            a.HandTurnL = Q.Mix(a.HandTurnL, Q.Euler(-50f + 26f * swing, 10f, 0f), k); a.HandTurnR = Q.Mix(a.HandTurnR, Q.Euler(-50f - 26f * swing, -10f, 0f), k);
+            return a;
+        }
+
+        static Aim Hello(float t, float clock)
+        {
+            var a = Stand(t);
+            float up = Q.Ease(0f, 0.28f, clock), wag = Mathf.Sin(clock * 13f), hop = Mathf.Max(0f, Mathf.Sin(Mathf.Clamp01(clock / 0.34f) * Mathf.PI)) * 0.05f;
+            a.Hips += new Vector3(-0.015f * up, hop, 0f);
+            a.FootL.y += hop; a.FootR.y += hop;
+            a.ChestTurn = Q.Euler(-2f, -5f, 5f * up);
+            a.HeadTurn = Q.Euler(-4f, 0f, -7f * up + wag * 1.5f);
+            a.HandR = Vector3.Lerp(a.HandR, new Vector3(0.315f + 0.055f * wag, 1.13f + hop, 0.10f), up);
+            a.HandTurnR = Q.Mix(a.HandTurnR, Q.Euler(0f, 0f, 178f - 24f * wag), up);
+            a.ElbowR = Vector3.Lerp(a.ElbowR, new Vector3(1f, -0.9f, -0.1f), up);
+            return a;
+        }
+
+        static Aim OnHips(float t, float clock)
+        {
+            var a = Stand(t);
+            float show = Mathf.Repeat(clock, 7f);
+            a.HandL = new Vector3(-0.142f, 0.665f, 0.015f); a.HandR = new Vector3(0.142f, 0.665f, 0.015f);
+            a.HandTurnL = Q.Euler(0f, 30f, 62f); a.HandTurnR = Q.Euler(0f, -30f, -62f);
+            a.ElbowL = new Vector3(-1f, 0.1f, -0.35f); a.ElbowR = new Vector3(1f, 0.1f, -0.35f);
+            a.ChestTurn = Q.Euler(-4f, 0f, 0f); a.HeadTurn = Q.Euler(-3f, Mathf.Sin(t * 0.9f) * 10f, Mathf.Sin(t * 0.7f) * 4f);
+            if (show > 4.6f) a = Aim.Mix(a, Hello(t, show - 4.6f), Q.Ease(4.6f, 4.9f, show) * (1f - Q.Ease(6.5f, 6.95f, show)));
+            return a;
+        }
+
+        /// <summary>Sitting, with nothing in the hands yet.</summary>
+        static Aim Sit(Rest kind, int style, float t)
+        {
+            float breath = Mathf.Sin(t * 1.7f);
+            var a = Stand(t);
+            a.HeadTurn = Quaternion.identity;
+            switch (kind)
+            {
+                case Rest.Couch:
+                {
+                    float kick = Mathf.Sin(t * 2.3f);
+                    a.Hips = new Vector3(0f, Floor.CouchHeight + 0.092f, 0f); a.HipsTurn = Q.Euler(-6f, 0f, 0f); a.ChestTurn = Q.Euler(7f + breath, 0f, 0f);
+                    a.FootL = new Vector3(-0.11f, 0.27f, 0.285f + 0.03f * kick); a.FootR = new Vector3(0.11f, 0.27f, 0.285f - 0.03f * kick);
+                    a.FootTurnL = Q.Euler(14f - 7f * kick, -7f, 0f); a.FootTurnR = Q.Euler(14f + 7f * kick, 7f, 0f);
+                    a.KneeL = new Vector3(-0.12f, 1f, 0.75f); a.KneeR = new Vector3(0.12f, 1f, 0.75f);
+                    a.HandL = new Vector3(-0.19f, 0.60f, 0.15f); a.HandR = new Vector3(0.19f, 0.60f, 0.15f);
+                    break;
+                }
+                case Rest.Beanbag:
+                    a.Hips = new Vector3(0f, Floor.BeanHeight + 0.075f, -0.02f); a.HipsTurn = Q.Euler(-34f, 0f, 0f); a.ChestTurn = Q.Euler(-24f + breath, 0f, 0f); a.HeadTurn = Q.Euler(3f, 0f, 0f);
+                    a.FootL = new Vector3(-0.13f, Frame.Ankle, 0.31f); a.FootR = new Vector3(0.12f, Frame.Ankle, 0.36f); a.FootTurnL = Q.Euler(0f, -13f, 0f); a.FootTurnR = Q.Euler(0f, 10f, 0f);
+                    a.KneeL = new Vector3(-0.25f, 1f, 0.5f); a.KneeR = new Vector3(0.25f, 1f, 0.5f);
+                    a.HandL = new Vector3(-0.23f, 0.50f, 0.03f); a.HandR = new Vector3(0.23f, 0.50f, 0.03f);
+                    break;
+                default:
+                    a.Hips = new Vector3(0f, 0.105f, 0f); a.ChestTurn = Q.Euler(9f + breath, 0f, 0f);
+                    a.HandL = new Vector3(-0.2f, 0.22f, 0.13f); a.HandR = new Vector3(0.2f, 0.22f, 0.13f);
+                    if (style == 0)
+                    {
+                        a.FootL = new Vector3(0.085f, 0.052f, 0.195f); a.FootR = new Vector3(-0.075f, 0.066f, 0.265f);
+                        a.FootTurnL = Q.Euler(18f, 62f, 58f); a.FootTurnR = Q.Euler(18f, -62f, -58f);
+                        a.KneeL = new Vector3(-1f, 0.16f, 0.5f); a.KneeR = new Vector3(1f, 0.16f, 0.5f);
+                    }
+                    else if (style == 1)
+                    {
+                        a.FootL = new Vector3(-0.105f, Frame.Ankle, 0.315f); a.FootR = new Vector3(0.115f, Frame.Ankle, 0.35f);
+                        a.FootTurnL = Q.Euler(0f, -9f, 0f); a.FootTurnR = Q.Euler(0f, 9f, 0f);
+                        a.KneeL = new Vector3(-0.22f, 1f, 0.1f); a.KneeR = new Vector3(0.22f, 1f, 0.1f);
+                        a.ChestTurn = Q.Euler(13f + breath, 0f, 0f);
+                        a.HandL = new Vector3(-0.15f, 0.33f, 0.2f); a.HandR = new Vector3(0.15f, 0.33f, 0.2f);
+                    }
+                    else
+                    {
+                        float tap = Mathf.Sin(t * 5.2f);
+                        a.FootL = new Vector3(-0.145f, 0.065f, 0.485f); a.FootR = new Vector3(0.13f, 0.065f, 0.495f);
+                        a.FootTurnL = Q.Euler(-72f, -14f, 0f); a.FootTurnR = Q.Euler(-66f + 9f * tap, 14f, 0f);
+                        a.KneeL = new Vector3(-0.15f, 1f, 0f); a.KneeR = new Vector3(0.15f, 1f, 0f);
+                        a.HipsTurn = Q.Euler(-8f, 0f, 0f); a.ChestTurn = Q.Euler(3f + breath, 0f, 0f);
+                    }
+                    break;
+            }
+            a.HandTurnL = Q.Euler(-55f, 14f, 0f); a.HandTurnR = Q.Euler(-55f, -14f, 0f);
+            return a;
+        }
+
+        /// <summary>The same with a controller in both hands. busy: 0 to 1, how hard they play.</summary>
+        static Aim Play(Rest kind, int style, float t, float busy)
+        {
+            var a = Sit(kind, style, t);
+            float jolt = busy * (Mathf.Sin(t * 7.1f) * 0.6f + Mathf.Sin(t * 11.7f) * 0.4f);
+            Vector3 pad = kind == Rest.Couch ? new Vector3(0f, 0.715f, 0.225f) : kind == Rest.Beanbag ? new Vector3(0f, 0.63f, 0.105f)
+                : style == 0 ? new Vector3(0f, 0.30f, 0.23f) : style == 1 ? new Vector3(0f, 0.385f, 0.285f) : new Vector3(0f, 0.31f, 0.235f);
+            pad += new Vector3(jolt * 0.006f, Mathf.Abs(jolt) * 0.006f, 0f);
+            float tilt = kind == Rest.Beanbag ? -52f : -28f;
+            a.Pad = pad; a.PadTurn = Q.Euler(tilt, jolt * 3f, jolt * 5f);
+            a.HandL = pad + a.PadTurn * new Vector3(-0.088f, -0.006f, -0.052f); a.HandR = pad + a.PadTurn * new Vector3(0.088f, -0.006f, -0.052f);
+            a.HandTurnL = a.PadTurn * Q.Euler(-84f, 26f, 0f) * Q.Euler(0f, -58f, 0f); a.HandTurnR = a.PadTurn * Q.Euler(-84f, -26f, 0f) * Q.Euler(0f, 58f, 0f);
+            a.ElbowL = new Vector3(-0.8f, -0.7f, -0.45f); a.ElbowR = new Vector3(0.8f, -0.7f, -0.45f);
+            a.ChestTurn = a.ChestTurn * Q.Euler(3f * busy, jolt * 2f, jolt * 1.6f);
+            return a;
+        }
+
+        /// <summary>From behind the back to plugged in.</summary>
+        static Aim Unpack(Rest kind, int style, float t, float clock, out bool shown)
+        {
+            var sit = Sit(kind, style, t);
+            var play = Play(kind, style, t, 0f);
+            // Round to the back pocket...
+            var back = sit;
+            back.HandR = sit.Hips + sit.HipsTurn * new Vector3(0.15f, 0.06f, -0.15f); back.HandTurnR = Q.Euler(25f, -80f, 20f); back.ElbowR = new Vector3(1f, 0.25f, -0.5f);
+            back.ChestTurn = sit.ChestTurn * Q.Euler(0f, 20f, 7f); back.HeadTurn = Q.Euler(14f, 34f, 0f);
+            back.Pad = back.HandR; back.PadTurn = Q.Euler(0f, 90f, 60f);
+            // ...held up for a look...
+            var look = play;
+            look.Pad = play.Pad + new Vector3(0.03f, 0.10f, 0.0f); look.PadTurn = Q.Euler(-62f, 12f, -8f);
+            look.HandR = look.Pad + look.PadTurn * new Vector3(0.088f, -0.006f, -0.052f); look.HandTurnR = look.PadTurn * Q.Euler(-84f, -26f, 0f) * Q.Euler(0f, 58f, 0f);
+            look.HandL = sit.HandL; look.HandTurnL = sit.HandTurnL; look.HeadTurn = Q.Euler(17f, 6f, 0f);
+            // ...and the plug thrown to the console with the left hand.
+            var cast = look;
+            cast.HandL = play.Pad + new Vector3(-0.12f, 0.03f, 0.10f); cast.HandTurnL = Q.Euler(-100f, 0f, 0f); cast.ElbowL = new Vector3(-0.7f, -0.6f, -0.3f);
+            shown = clock > 0.55f;
+            if (clock < 0.5f) return Aim.Mix(sit, back, Q.Ease(0f, 0.4f, clock));
+            if (clock < 0.95f) return Aim.Mix(back, look, Q.Ease(0.5f, 0.9f, clock));
+            if (clock < 1.45f) return Aim.Mix(look, cast, Q.Ease(0.95f, 1.2f, clock));
+            return Aim.Mix(cast, play, Q.Ease(1.45f, 1.85f, clock));
+        }
+
+        static Aim Cheer(in Aim from, float t, float k)
+        {
+            var a = from;
+            float pump = Mathf.Sin(t * 12f) * 0.04f;
+            Vector3 chest = a.Hips + a.HipsTurn * new Vector3(0f, Frame.Waist, 0f);
+            a.HandL = chest + new Vector3(-0.27f, 0.50f + pump, 0.05f); a.HandR = chest + new Vector3(0.27f, 0.50f - pump, 0.05f);
+            a.HandTurnL = Q.Euler(0f, 0f, -165f); a.HandTurnR = Q.Euler(0f, 0f, 165f);
+            a.ElbowL = new Vector3(-1f, -0.5f, 0f); a.ElbowR = new Vector3(1f, -0.5f, 0f);
+            a.HeadTurn = Q.Euler(-14f, 0f, Mathf.Sin(t * 6f) * 6f) * a.HeadTurn;
+            a.Pad = a.HandR + new Vector3(0f, 0.06f, 0.02f); a.PadTurn = Q.Euler(-90f, 0f, 0f);
+            return Aim.Mix(from, a, k);
+        }
+
+        static Aim Sulk(in Aim from, float t, float k)
+        {
+            var a = from;
+            a.ChestTurn = a.ChestTurn * Q.Euler(13f, 0f, 0f);
+            a.HeadTurn = a.HeadTurn * Q.Euler(26f, Mathf.Sin(t * 3.4f) * 14f, 0f);
+            return Aim.Mix(from, a, k);
+        }
+
+        // ---- all of it together
+
+        /// <summary>
+        /// t: seconds on any clock, a little different for each guest. busy: how hard they press buttons. eyes: where they
+        /// look, in the room.
+        /// </summary>
+        public void Take(Guest g, float t, float busy, Vector3 eyes)
+        {
+            Aim a;
+            PadShown = false;
+            Mouth = Mouth.Smile;
+            var seat = g.Seat >= 0 ? Floor.Seats[g.Seat] : default;
+            float glance = 1f;
+            switch (g.Now)
+            {
+                case Doing.Greeting:
+                    a = Aim.Mix(Walk(t, g.Steps, g.Pace), Hello(t, g.Clock), Q.Ease(0f, 0.15f, g.Clock));
+                    a = Aim.Mix(a, Stand(t), Q.Ease(Guest.GreetTime - 0.3f, Guest.GreetTime, g.Clock));
+                    if (g.Clock < 1.5f) Mouth = Mouth.Grin;
+                    break;
+                case Doing.Sitting:
+                {
+                    float k = Q.Ease(g.Clock / Guest.SitTime);
+                    a = Aim.Mix(Stand(t), Sit(seat.Kind, seat.Style, t), k);
+                    a.HipsTurn = a.HipsTurn * Q.Euler(18f * Mathf.Sin(k * Mathf.PI), 0f, 0f); a.ChestTurn = a.ChestTurn * Q.Euler(22f * Mathf.Sin(k * Mathf.PI), 0f, 0f);
+                    break;
+                }
+                case Doing.Rising:
+                {
+                    float k = Q.Ease(g.Clock / Guest.RiseTime);
+                    a = Aim.Mix(Sit(seat.Kind, seat.Style, t), Stand(t), k);
+                    a.ChestTurn = a.ChestTurn * Q.Euler(24f * Mathf.Sin(k * Mathf.PI), 0f, 0f);
+                    break;
+                }
+                case Doing.Seated: a = Sit(seat.Kind, seat.Style, t); break;
+                case Doing.Unpacking: a = Unpack(seat.Kind, seat.Style, t, g.Clock, out PadShown); glance = Q.Ease(1.5f, 1.9f, g.Clock); break;
+                case Doing.Linked: a = Play(seat.Kind, seat.Style, t, busy); PadShown = true; break;
+                case Doing.Packing:
+                    a = Aim.Mix(Play(seat.Kind, seat.Style, t, 0f), Unpack(seat.Kind, seat.Style, t, 0.5f, out _), Q.Ease(0f, 0.3f, g.Clock));
+                    a = Aim.Mix(a, Sit(seat.Kind, seat.Style, t), Q.Ease(0.3f, Guest.PackTime, g.Clock));
+                    PadShown = g.Clock < 0.35f;
+                    break;
+                case Doing.Dressing: a = OnHips(t, g.Clock); glance = 0.35f; break;
+                default: a = Walk(t, g.Steps, g.Pace); break;
+            }
+            if (g.Mood > 0f) { a = Cheer(a, t, Q.Ease(Mathf.Min(1f, g.Mood * 3f))); Mouth = Mouth.Grin; }
+            else if (g.Mood < 0f) { a = Sulk(a, t, Q.Ease(Mathf.Min(1f, -g.Mood * 2f))); Mouth = Mouth.Oh; }
+
+            // Head and shoulders turn to what they look at, as far as a neck lets them.
+            Vector3 to = eyes - new Vector3(g.At.x, a.Hips.y + 0.55f, g.At.y);
+            float yaw = Mathf.Repeat(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg - g.Turn + 180f, 360f) - 180f, pitch = -Mathf.Atan2(to.y, new Vector2(to.x, to.z).magnitude) * Mathf.Rad2Deg;
+            glance *= 1f - Q.Ease(95f, 150f, Mathf.Abs(yaw)); // not behind them
+            yaw = Mathf.Clamp(yaw, -72f, 72f) * glance; pitch = Mathf.Clamp(pitch, -25f, 25f) * glance;
+            a.ChestTurn = Q.Axis(yaw * 0.24f, 0f, 1f, 0f) * a.ChestTurn;
+            a.HeadTurn = Q.Axis(yaw, 0f, 1f, 0f) * Q.Axis(pitch, 1f, 0f, 0f) * a.HeadTurn;
+
+            float blink = Mathf.Repeat(t * 0.31f, 1f) * 3.2f;
+            if (Mathf.Repeat(Mathf.Floor(t * 0.31f) * 0.618f, 1f) > 0.6f && blink > 0.3f) blink -= 0.26f;
+            Eyes = blink < 0.13f ? 0.12f + 0.88f * Mathf.Abs(blink / 0.065f - 1f) : 1f;
+            Solve(a);
+        }
+
+        /// <summary>From what the body aims for to where every limb is.</summary>
+        void Solve(in Aim a)
+        {
+            Set(Limb.Hips, a.Hips, a.HipsTurn);
+            Vector3 waist = a.Hips + a.HipsTurn * new Vector3(0f, Frame.Waist, 0f);
+            Set(Limb.Chest, waist, a.ChestTurn);
+            Set(Limb.Head, waist + a.ChestTurn * new Vector3(0f, Frame.Neck, 0f), a.HeadTurn);
+            Reach(waist + a.ChestTurn * new Vector3(-Frame.ShoulderOut, Frame.Shoulder, 0f), a.HandL, a.ElbowL, Frame.Arm, Frame.Fore, -1f, Limb.ArmL, Limb.ForeL, Limb.HandL, a.HandTurnL);
+            Reach(waist + a.ChestTurn * new Vector3(Frame.ShoulderOut, Frame.Shoulder, 0f), a.HandR, a.ElbowR, Frame.Arm, Frame.Fore, -1f, Limb.ArmR, Limb.ForeR, Limb.HandR, a.HandTurnR);
+            Reach(a.Hips + a.HipsTurn * new Vector3(-Frame.HipOut, -Frame.HipDown, 0f), a.FootL, a.KneeL, Frame.Thigh, Frame.Shin, 1f, Limb.ThighL, Limb.ShinL, Limb.FootL, a.FootTurnL);
+            Reach(a.Hips + a.HipsTurn * new Vector3(Frame.HipOut, -Frame.HipDown, 0f), a.FootR, a.KneeR, Frame.Thigh, Frame.Shin, 1f, Limb.ThighR, Limb.ShinR, Limb.FootR, a.FootTurnR);
+            Set(Limb.Pad, a.Pad, a.PadTurn);
+        }
+
+        void Set(Limb limb, Vector3 at, Quaternion turn) { At[(int)limb] = at; Turn[(int)limb] = turn; }
+
+        /// <summary>Two bones from a joint to a goal. pole: which way the middle joint points; front: 1 if that's the limb's front (a knee), -1 if its back (an elbow).</summary>
+        void Reach(Vector3 from, Vector3 goal, Vector3 pole, float upper, float lower, float front, Limb first, Limb second, Limb end, Quaternion endTurn)
+        {
+            Vector3 way = goal - from;
+            float far = Mathf.Clamp(way.magnitude, Mathf.Abs(upper - lower) + 0.02f, (upper + lower) * 0.998f);
+            Vector3 dir = way.sqrMagnitude > 1e-8f ? way.normalized : Vector3.down;
+            Vector3 side = pole - dir * Vector3.Dot(pole, dir);
+            side = side.sqrMagnitude > 1e-6f ? side.normalized : Vector3.Cross(dir, Vector3.right).normalized;
+            float along = (far * far + upper * upper - lower * lower) / (2f * far), out_ = Mathf.Sqrt(Mathf.Max(0f, upper * upper - along * along));
+            Vector3 joint = from + dir * along + side * out_, tip = from + dir * far;
+            Set(first, from, Q.Look(Facing(joint - from, side, front), from - joint));
+            Set(second, joint, Q.Look(Facing(tip - joint, side, front), joint - tip));
+            Set(end, tip, endTurn);
+        }
+
+        static Vector3 Facing(Vector3 bone, Vector3 side, float front)
+        {
+            bone = bone.normalized;
+            Vector3 f = side - bone * Vector3.Dot(side, bone);
+            return (f.sqrMagnitude > 1e-6f ? f.normalized : Vector3.forward) * front;
+        }
+    }
+}

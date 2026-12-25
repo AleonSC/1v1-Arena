@@ -1,0 +1,192 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Den
+{
+    /// <summary>
+    /// Brings in the models made in Blender (see Art/Den), gives them their materials, and tells the shaders what light is on.
+    /// Every mesh is named Part_Material, and that is all the game goes by.
+    /// </summary>
+    public static class DenLook
+    {
+        /// <summary>Texture, smoothness, metalness, and what kind of texture it is (see Den.shader). base.py has the same table, with how large the textures lie. Heist's are borrowed for some.</summary>
+        static readonly Dictionary<string, (string texture, float smooth, float metal, float sort)> Table = new Dictionary<string, (string, float, float, float)>
+        {
+            ["Carpet"] = ("Den/Carpet", 0.04f, 0f, 0f), ["Wallpaper"] = ("Den/Wallpaper", 0.16f, 0f, 0f), ["Plaid"] = ("Den/Plaid", 0.06f, 0f, 0f),
+            ["Rug"] = ("Den/Rug", 0.05f, 0f, 1f), ["Quilt"] = ("Den/Quilt", 0.06f, 0f, 1f), ["Decal"] = ("Den/Decals", 0.45f, 0f, 1f), ["Paper"] = ("Den/Posters", 0.3f, 0f, 1f), ["Print"] = ("Den/Prints", 0.1f, 0f, 1f),
+            ["Panel"] = ("Heist/Wood", 0.42f, 0f, 0f), ["Wood"] = ("Heist/Wood", 0.55f, 0f, 0f), ["Steel"] = ("Heist/Metal", 0.6f, 0.85f, 0f), ["Leather"] = ("Heist/Leather", 0.45f, 0f, 0f),
+            ["Plastic"] = ("Heist/Smooth", 0.55f, 0f, 0f), ["Gloss"] = ("Heist/Smooth", 0.9f, 0f, 0f), ["Rubber"] = ("Heist/Smooth", 0.3f, 0f, 0f), ["Paint"] = ("Heist/Smooth", 0.6f, 0f, 0f),
+            ["Cloth"] = ("Heist/Fabric", 0.06f, 0f, 0f), ["Hair"] = ("Den/Hair", 0.42f, 0f, 0f), ["Skin"] = ("Heist/Plaster", 0.4f, 0f, 0f), ["Plaster"] = ("Heist/Plaster", 0.18f, 0f, 0f),
+            ["Mirror"] = ("Heist/Smooth", 1f, 1f, 0f), ["Glow"] = ("Heist/Smooth", 0.5f, 0f, 0f), ["Shade"] = ("Heist/Fabric", 0.05f, 0f, 0f), ["Sky"] = ("Den/Decals", 0f, 0f, 1f),
+        };
+
+        /// <summary>What an item of clothing is made of, if it isn't plain: texture, how often it repeats, smoothness, metalness, sort. people.py has the same.</summary>
+        static readonly Dictionary<string, (string texture, float times, float smooth, float metal, float sort)> Cloths = new Dictionary<string, (string, float, float, float, float)>
+        {
+            ["Stripes"] = ("Den/Stripes", 1f, 0.06f, 0f, 2f), ["Plaid"] = ("Den/Plaid", 0.444f, 0.06f, 0f, 1f), ["Denim"] = ("Den/Denim", 1.6f, 0.08f, 0f, 0f),
+            ["Jazz"] = ("Den/Jazz", 0.3f, 0.35f, 0f, 1f), ["Shiny"] = ("Heist/Metal", 0.4f, 0.75f, 0.9f, 0f),
+        };
+
+        static readonly Dictionary<string, Material> still = new Dictionary<string, Material>(), moving = new Dictionary<string, Material>();
+        static Shader solid, screen;
+        static readonly int power = Shader.PropertyToID("_DenPower"), tv = Shader.PropertyToID("_DenTv"), balls = Shader.PropertyToID("_DenBalls");
+
+        static Shader Load(string name)
+        {
+            var s = Resources.Load<Shader>("Den/" + name);
+            if (s != null) return s;
+            Debug.LogError("Missing shader: Resources/Den/" + name);
+            return Make.LitBase.shader;
+        }
+
+        static void Shaders()
+        {
+            if (solid == null) { solid = Load("Den"); screen = Load("DenScreen"); }
+        }
+
+        /// <summary>The lighting that never changes.</summary>
+        public static void Prepare()
+        {
+            Shaders();
+            foreach (string name in new[] { "Lamps", "Night", "Extra", "Around" }) Shader.SetGlobalTexture("_Den" + name, Resources.Load<Texture2D>("Den/" + name));
+        }
+
+        const float Exposure = 1.9f;
+
+        /// <summary>How strong the lamps are, the TV and the light on the porch, and the colour of what's on TV.</summary>
+        public static void Light(float lamps, float screen, float porch, Color picture)
+        {
+            Shader.SetGlobalVector(power, new Vector4(lamps * Exposure, Exposure * (1.25f + 0.9f * (1f - lamps)), screen * Exposure, porch * Exposure));
+            Shader.SetGlobalVector(tv, picture.linear);
+        }
+
+        /// <summary>Whatever keeps light off the floor: 20 balls.</summary>
+        public static void Balls(Vector4[] all) => Shader.SetGlobalVectorArray(balls, all);
+
+        static void Picture(Material m, string slot, string name)
+        {
+            var t = Resources.Load<Texture2D>(name);
+            if (t != null) m.SetTexture(slot, t); // or it keeps the shader's own
+        }
+
+        public static Material Get(string name, bool room)
+        {
+            var all = room ? still : moving;
+            if (all.TryGetValue(name, out var m) && m != null) return m;
+            Shaders();
+            if (name == "Screen")
+            {
+                m = new Material(screen) { name = name, hideFlags = HideFlags.DontUnloadUnusedAsset };
+                m.SetFloat("_Show", 2f); // the arcade's; the TV gets its own
+                return all[name] = m;
+            }
+            if (!Table.TryGetValue(name, out var row)) row = ("Heist/Smooth", 0.5f, 0f, 0f);
+            m = new Material(solid) { name = name, hideFlags = HideFlags.DontUnloadUnusedAsset };
+            Picture(m, "_Main", row.texture);
+            Picture(m, "_Bumps", row.texture + "Bumps");
+            m.SetVector("_Look", new Vector4(row.smooth, row.metal, row.sort, name == "Glow" ? 1f : name == "Shade" ? 2f : name == "Print" ? 3f : name == "Sky" ? 4f : 0f));
+            m.SetFloat("_Still", room ? 1f : 0f);
+            m.SetColor("_Glow", new Color(0f, 0f, 0f, name == "Glow" ? 2.6f : name == "Sky" ? 0.75f : 1f));
+            return all[name] = m;
+        }
+
+        /// <summary>What a piece of clothing with this pattern is made of.</summary>
+        public static Material Cloth(string pattern)
+        {
+            if (pattern == null || !Cloths.TryGetValue(pattern, out var row)) return Get("Cloth", false);
+            if (moving.TryGetValue(pattern + " cloth", out var m) && m != null) return m;
+            m = new Material(Get("Cloth", false)) { name = pattern + " cloth", hideFlags = HideFlags.DontUnloadUnusedAsset };
+            Picture(m, "_Main", row.texture);
+            Picture(m, "_Bumps", row.texture + "Bumps");
+            m.SetVector("_Look", new Vector4(row.smooth, row.metal, row.sort, 0f));
+            m.SetVector("_Cell", new Vector4(row.times, row.times, 0f, 0f));
+            return moving[pattern + " cloth"] = m;
+        }
+
+        /// <summary>The TV's glass: a material that only it has.</summary>
+        public static Material Screen()
+        {
+            Shaders();
+            return new Material(screen) { name = "TV", hideFlags = HideFlags.DontUnloadUnusedAsset };
+        }
+
+        public static Color Rgb(uint hex) => new Color((hex >> 16 & 255) / 255f, (hex >> 8 & 255) / 255f, (hex & 255) / 255f);
+
+        /// <summary>A new copy of a model, facing +z. room: it never moves, and its light is baked.</summary>
+        public static DenModel Add(string name, Transform parent, bool room = false)
+        {
+            var holder = new GameObject(name).transform;
+            holder.SetParent(parent, false);
+            var source = Resources.Load<GameObject>("Den/" + name);
+            var model = new DenModel(holder);
+            if (source == null) { Debug.LogError("Missing model: Resources/Den/" + name); return model; }
+            // The file's own turn (Blender's z is up) stays on the nodes under the holder.
+            Object.Instantiate(source, holder, false);
+            foreach (var r in holder.GetComponentsInChildren<Renderer>(true))
+            {
+                int cut = r.name.LastIndexOf('_');
+                string part = cut > 0 ? r.name.Substring(0, cut) : "Body", made = cut > 0 ? r.name.Substring(cut + 1) : "Paint";
+                r.sharedMaterial = Get(part == "Sky" ? "Sky" : made, room);
+                r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+                r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                r.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+                model.Add(part, made, r);
+            }
+            return model;
+        }
+    }
+
+    /// <summary>A model in the scene, and its parts by name.</summary>
+    public sealed class DenModel
+    {
+        public readonly Transform Root;
+        public readonly List<(string part, string made, Renderer r)> All = new List<(string, string, Renderer)>();
+        readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
+        static readonly int tint = Shader.PropertyToID("_Tint"), trim = Shader.PropertyToID("_Trim"), glow = Shader.PropertyToID("_Glow"), cell = Shader.PropertyToID("_Cell");
+
+        public DenModel(Transform root) => Root = root;
+
+        public void Add(string part, string made, Renderer r) => All.Add((part, made, r));
+
+        /// <summary>Hangs a part on a joint: a new node at `at`, in the model's own space, that the part turns with.</summary>
+        public Transform Joint(string part, Vector3 at, Transform under = null)
+        {
+            var joint = new GameObject(part).transform;
+            joint.SetParent(Root, false);
+            joint.localPosition = at;
+            foreach (var (name, _, r) in All) if (name == part) r.transform.SetParent(joint, true);
+            if (under != null) joint.SetParent(under, true);
+            return joint;
+        }
+
+        public void Paint(Renderer r, Color main, Color second)
+        {
+            r.GetPropertyBlock(block);
+            block.SetColor(tint, main);
+            block.SetColor(trim, second);
+            r.SetPropertyBlock(block);
+        }
+
+        /// <summary>How strong a lamp shines.</summary>
+        public void Glow(string part, float strength)
+        {
+            foreach (var (name, made, r) in All)
+            {
+                if (name != part || made != "Glow") continue;
+                r.GetPropertyBlock(block);
+                block.SetColor(glow, new Color(0f, 0f, 0f, strength));
+                r.SetPropertyBlock(block);
+            }
+        }
+
+        /// <summary>Which picture of a sheet of 4 x 2 a print shows.</summary>
+        public void Cell(Renderer r, int n)
+        {
+            r.GetPropertyBlock(block);
+            block.SetVector(cell, new Vector4(0.25f, 0.5f, n % 4 * 0.25f, 0.5f - 0.5f * (n / 4)));
+            r.SetPropertyBlock(block);
+        }
+    }
+}

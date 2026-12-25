@@ -316,6 +316,27 @@ public static class Controls
     /// <summary>Whether a player last moved, looked or cast with a gamepad, for the names of buttons on the screen.</summary>
     public static bool OnPad(int player) => onPad[SoloMachine ? 0 : player + 1];
 
+    /// <summary>Walking about in the living room: keys, stick or d-pad. who: as in LocalHeld. Length ≤ 1.</summary>
+    public static Vector2 LocalWalk(int who)
+    {
+        var keys = (who != 1 ? KeyAxis(0) : Vector2.zero) + (who != 0 ? KeyAxis(1) : Vector2.zero);
+        var pad = PadMove(who);
+        if (pad == Vector2.zero) pad = new Vector2((PadHeld(who, Right) ? 1f : 0f) - (PadHeld(who, Left) ? 1f : 0f), (PadHeld(who, Up) ? 1f : 0f) - (PadHeld(who, Down) ? 1f : 0f));
+        if (keys != Vector2.zero || who != 1 && KeyHeld(0, Action) || who != 0 && KeyHeld(1, Action)) onPad[who + 1] = false;
+        else if (pad.sqrMagnitude > 0.1f || PadHeld(who, Action)) onPad[who + 1] = true;
+        return Vector2.ClampMagnitude(keys + pad, 1f);
+    }
+
+    /// <summary>Whether whoever that is last walked with a gamepad.</summary>
+    public static bool WalksOnPad(int who) => onPad[who + 1];
+
+    /// <summary>One of player 1's own keys is down.</summary>
+    public static bool FirstKeys()
+    {
+        for (int b = 0; b < ButtonCount; b++) if (KeyHeld(0, b)) return true;
+        return false;
+    }
+
     static Vector2 KeyAxis(int set) => new Vector2(
         (KeyHeld(set, Right) ? 1f : 0f) - (KeyHeld(set, Left) ? 1f : 0f),
         (KeyHeld(set, Up) ? 1f : 0f) - (KeyHeld(set, Down) ? 1f : 0f));

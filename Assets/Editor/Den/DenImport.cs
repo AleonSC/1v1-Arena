@@ -1,0 +1,76 @@
+using System.IO;
+using Den.Sim;
+using UnityEditor;
+using UnityEngine;
+
+/// <summary>
+/// How Unity should read the living room's models and pictures (Assets/Resources/Den), so that nothing has to be set by hand.
+/// It has an assembly of its own: it must be there before the models are, even while something else doesn't compile.
+/// </summary>
+public class DenImport : AssetPostprocessor
+{
+    const string Folder = "Assets/Resources/Den/";
+    static readonly string[] Baked = { "Lamps", "Night", "Extra", "Around" };
+
+    bool Ours => assetPath.StartsWith(Folder);
+
+    // Raise this after changing anything below: Unity then imports the files again.
+    public override uint GetVersion() => 1;
+
+    void OnPreprocessModel()
+    {
+        if (!Ours) return;
+        var m = (ModelImporter)assetImporter;
+        m.globalScale = 1f;
+        m.useFileScale = true;
+        m.preserveHierarchy = true; // the game looks parts up by name
+        m.importNormals = ModelImporterNormals.Import;
+        m.importTangents = ModelImporterTangents.None; // the shader works them out
+        m.generateSecondaryUV = false; // the room brings its own light map coordinates
+        m.meshCompression = ModelImporterMeshCompression.Off;
+        m.isReadable = false;
+        m.importBlendShapes = m.importCameras = m.importLights = m.importVisibility = m.importAnimation = false;
+        m.animationType = ModelImporterAnimationType.None;
+        m.materialImportMode = ModelImporterMaterialImportMode.None; // see DenLook
+    }
+
+    void OnPreprocessTexture()
+    {
+        if (!Ours) return;
+        var t = (TextureImporter)assetImporter;
+        string name = Path.GetFileNameWithoutExtension(assetPath);
+        bool baked = System.Array.IndexOf(Baked, name) >= 0, bumps = name.EndsWith("Bumps");
+        t.textureType = bumps ? TextureImporterType.NormalMap : TextureImporterType.Default;
+        t.maxTextureSize = 2048;
+        t.npotScale = TextureImporterNPOTScale.None;
+        t.alphaIsTransparency = name == "Prints"; // elsewhere it's smoothness
+        t.filterMode = FilterMode.Bilinear;
+        if (baked)
+        {
+            // Numbers rather than colours. Only the panorama is ever wanted blurred.
+            t.sRGBTexture = false;
+            t.alphaSource = TextureImporterAlphaSource.None;
+            t.wrapMode = name == "Around" ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+            t.mipmapEnabled = name == "Around";
+            t.anisoLevel = 0;
+            t.textureCompression = TextureImporterCompression.CompressedHQ;
+        }
+        else
+        {
+            if (!bumps) t.sRGBTexture = true;
+            t.wrapMode = TextureWrapMode.Repeat;
+            t.mipmapEnabled = true;
+            t.anisoLevel = 8;
+            t.textureCompression = TextureImporterCompression.CompressedHQ;
+        }
+    }
+
+    /// <summary>Blender builds the room from the same floor plan as the game. Run this after changing Floor.cs, then see Art/Den/README.md.</summary>
+    [MenuItem("Tools/1v1 Arena/Write Den Layout For Blender")]
+    static void WriteLayout()
+    {
+        string path = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Art", "Den", "layout.json");
+        File.WriteAllText(path, Floor.Json());
+        Debug.Log("1v1 Arena: wrote " + path);
+    }
+}

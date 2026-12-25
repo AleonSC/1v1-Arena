@@ -1,0 +1,297 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+
+namespace Den.Sim
+{
+    /// <summary>What can be changed about a guest, in the order the wardrobe shows it.</summary>
+    public enum Wear { Hat, Face, Hair, Dye, Top, Legs, Shoes, Back, Pad, Skin }
+
+    /// <summary>What has to be done to get something. Win: rounds won of one mini-game.</summary>
+    public enum Need { Free, Rounds, Matches, Played, Streak, Games, Hard, Online, Win }
+
+    /// <summary>Something to wear. Model: which one of Art/Den/kid.py's or wear.py's; Paint and Trim: its colours; Cloth: its pattern; Print: what's on the chest, from 1.</summary>
+    public sealed class Item
+    {
+        public string Name, Model, Cloth, Game;
+        public uint Paint, Trim;
+        public int Print, Count;
+        public Need Need;
+        /// <summary>It lights up.</summary>
+        public bool Bright;
+    }
+
+    /// <summary>What somebody has on: an item for every kind of Wear.</summary>
+    public struct Outfit
+    {
+        public const int Parts = 10, Floats = 4;
+        long low;  // eight of them
+        int high;  // the other two
+
+        public int this[Wear w]
+        {
+            get => (int)w < 8 ? (int)(low >> ((int)w * 8) & 0xFF) : high >> (((int)w - 8) * 8) & 0xFF;
+            set
+            {
+                if ((int)w < 8) { int s = (int)w * 8; low = low & ~(0xFFL << s) | (long)(value & 0xFF) << s; }
+                else { int s = ((int)w - 8) * 8; high = high & ~(0xFF << s) | (value & 0xFF) << s; }
+            }
+        }
+
+        public bool Same(in Outfit o) => low == o.low && high == o.high;
+
+        /// <summary>Three to a float, which holds that many exactly.</summary>
+        public void Write(List<float> to)
+        {
+            for (int i = 0; i < Floats; i++)
+            {
+                int v = 0;
+                for (int k = 0; k < 3; k++) if (i * 3 + k < Parts) v |= this[(Wear)(i * 3 + k)] << k * 8;
+                to.Add(v);
+            }
+        }
+
+        public static Outfit Read(float[] from, ref int at)
+        {
+            var o = new Outfit();
+            for (int i = 0; i < Floats; i++)
+            {
+                int v = (int)from[at++];
+                for (int k = 0; k < 3; k++) if (i * 3 + k < Parts) o[(Wear)(i * 3 + k)] = v >> k * 8 & 0xFF;
+            }
+            return o.Proper();
+        }
+
+        /// <summary>The same, less anything that doesn't exist: another version of the game may know more.</summary>
+        public Outfit Proper()
+        {
+            var o = this;
+            for (int i = 0; i < Parts; i++) if (o[(Wear)i] >= Locker.All((Wear)i).Length) o[(Wear)i] = 0;
+            return o;
+        }
+
+        public override string ToString()
+        {
+            var s = new string[Parts];
+            for (int i = 0; i < Parts; i++) s[i] = this[(Wear)i].ToString(CultureInfo.InvariantCulture);
+            return string.Join(",", s);
+        }
+
+        public static Outfit Parse(string text, Outfit fallback)
+        {
+            var p = (text ?? "").Split(',');
+            if (p.Length != Parts) return fallback;
+            var o = new Outfit();
+            for (int i = 0; i < Parts; i++)
+            {
+                if (!int.TryParse(p[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out int v) || v < 0 || v > 255) return fallback;
+                o[(Wear)i] = v;
+            }
+            return o.Proper();
+        }
+    }
+
+    /// <summary>What a player has done so far, over all matches.</summary>
+    public sealed class Record
+    {
+        public int Rounds, Matches, Played, Streak, BestStreak, Hard, Online;
+        /// <summary>Rounds won of each mini-game, by its type's name.</summary>
+        public readonly Dictionary<string, int> Wins = new Dictionary<string, int>();
+
+        public void Round(string game, bool won)
+        {
+            if (!won) { Streak = 0; return; }
+            Rounds++;
+            if (++Streak > BestStreak) BestStreak = Streak;
+            Wins.TryGetValue(game, out int n);
+            Wins[game] = n + 1;
+        }
+
+        public void Match(bool won, bool hardBot, bool online)
+        {
+            Played++;
+            if (!won) return;
+            Matches++;
+            if (hardBot) Hard++;
+            if (online) Online++;
+        }
+
+        public int Of(Need need, string game = null)
+        {
+            switch (need)
+            {
+                case Need.Rounds: return Rounds;
+                case Need.Matches: return Matches;
+                case Need.Played: return Played;
+                case Need.Streak: return BestStreak;
+                case Need.Games: return Wins.Count;
+                case Need.Hard: return Hard;
+                case Need.Online: return Online;
+                case Need.Win: return game != null && Wins.TryGetValue(game, out int n) ? n : 0;
+                default: return int.MaxValue;
+            }
+        }
+
+        public bool Has(Item i) => i.Need == Need.Free || Of(i.Need, i.Game) >= i.Count;
+
+        public string Save()
+        {
+            var s = new StringBuilder("1");
+            foreach (int v in new[] { Rounds, Matches, Played, Streak, BestStreak, Hard, Online }) s.Append('|').Append(v.ToString(CultureInfo.InvariantCulture));
+            foreach (var w in Wins) s.Append('|').Append(w.Key).Append('=').Append(w.Value.ToString(CultureInfo.InvariantCulture));
+            return s.ToString();
+        }
+
+        public static Record Load(string text)
+        {
+            var r = new Record();
+            var p = (text ?? "").Split('|');
+            if (p.Length < 8 || p[0] != "1") return r;
+            int N(string v) => int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out int n) && n > 0 ? n : 0;
+            r.Rounds = N(p[1]); r.Matches = N(p[2]); r.Played = N(p[3]); r.Streak = N(p[4]); r.BestStreak = N(p[5]); r.Hard = N(p[6]); r.Online = N(p[7]);
+            for (int i = 8; i < p.Length; i++)
+            {
+                int cut = p[i].IndexOf('=');
+                if (cut > 0 && N(p[i].Substring(cut + 1)) is int n && n > 0) r.Wins[p[i].Substring(0, cut)] = n;
+            }
+            return r;
+        }
+    }
+
+    /// <summary>Everything there is to wear, and what each thing takes. Only ever add at the end of a list: outfits are saved by number.</summary>
+    public static class Locker
+    {
+        static Item I(string name, string model, uint paint = 0xFFFFFF, uint trim = 0xFFFFFF, string cloth = null, int print = 0, Need need = Need.Free, int count = 1, string game = null, bool bright = false) =>
+            new Item { Name = name, Model = model, Paint = paint, Trim = trim, Cloth = cloth, Print = print, Need = need, Count = count, Game = game, Bright = bright };
+
+        static readonly Item[][] items =
+        {
+            new[] // Hat
+            {
+                I("Nothing", null), I("Backwards Cap", "Cap", 0xC0392F, 0xF2EEE4), I("Beanie", "Beanie", 0x2F6B4F, 0xF0B429), I("Party Hat", "PartyHat", need: Need.Played), I("Headphones", "Headphones", 0xE4528F, need: Need.Rounds, count: 3),
+                I("Bucket Hat", "Bucket", 0x3D6FB4, 0xE8DFC8, need: Need.Matches), I("Cat Ears", "CatEars", need: Need.Games, count: 3), I("Propeller Beanie", "Propeller", 0xF0B429, 0xC0392F, need: Need.Games, count: 8),
+                I("Chef's Hat", "ChefHat", need: Need.Win, game: "DumpsterDive"), I("Space Helmet", "SpaceHelmet", need: Need.Win, game: "DeadAir"), I("Pirate Hat", "PirateHat", need: Need.Win, game: "Broadside"),
+                I("Wizard Hat", "WizardHat", need: Need.Win, game: "WizardDuel"), I("Viking Helmet", "Viking", need: Need.Win, game: "CastleSiege"), I("Top Hat", "TopHat", need: Need.Win, game: "Masquerade"),
+                I("Bunny Ears", "BunnyEars", need: Need.Win, game: "AceHigh"), I("Halo", "Halo", need: Need.Streak, count: 5), I("Crown", "Crown", need: Need.Win, count: 3, game: "CrownClimb"),
+            },
+            new[] // Face
+            {
+                I("Nothing", null), I("Round Glasses", "Glasses", 0x26262A), I("3D Glasses", "Glasses3D", need: Need.Rounds, count: 2), I("Red Nose", "Nose", 0xD8352A, need: Need.Played, count: 5), I("Shades", "Shades", 0x141416, need: Need.Matches, count: 3),
+                I("Monocle", "Monocle", need: Need.Win, game: "SpeedChess"), I("Mustache", "Mustache", need: Need.Win, game: "Heist"),
+            },
+            new[] // Hair
+            {
+                I("Bowl Cut", "Bowl"), I("Curtains", "Curtains"), I("Spikes", "Spikes"), I("Ponytail", "Ponytail"), I("Long", "Long"), I("Afro", "Afro"), I("Buzz Cut", "Buzz"), I("Space Buns", "Buns"), I("Hi-Top", "HiTop"),
+            },
+            new[] // Dye
+            {
+                I("Brown", null, 0x5A3820), I("Black", null, 0x1E1A1C), I("Blond", null, 0xD9A84E), I("Ginger", null, 0xB4521E), I("Dark Brown", null, 0x35211A), I("Frosted Tips", null, 0xEAD9A6, need: Need.Rounds, count: 4),
+                I("Electric Blue", null, 0x2A6FE0, need: Need.Rounds, count: 8), I("Hot Pink", null, 0xE8459A, need: Need.Rounds, count: 14), I("Slime Green", null, 0x62C22E, need: Need.Rounds, count: 25),
+            },
+            new[] // Top
+            {
+                I("Red Tee", "Tee", 0xC23A30, 0xF2EEE4), I("Striped Tee", "Tee", 0xF0B429, 0x2C4A7C, "Stripes"), I("Teal Tee", "Tee", 0x1F8A86, 0xF2EEE4), I("Grey Hoodie", "Hoodie", 0x8E9098, 0xF2EEE4), I("Flannel Shirt", "Jacket", 0xFFFFFF, 0xE8DFC8, "Plaid"),
+                I("Smiley Tee", "Tee", 0x26262A, 0x26262A, null, 1, Need.Rounds), I("Arena Tee", "Tee", 0xF2EEE4, 0xC23A30, null, 2, Need.Matches), I("Denim Jacket", "Jacket", 0x5E83B4, 0xC23A30, "Denim", 0, Need.Matches, 2),
+                I("Jazz Windbreaker", "Jacket", 0xFFFFFF, 0x6A3FA0, "Jazz", 0, Need.Rounds, 8), I("Slime Hoodie", "Hoodie", 0x74C63A, 0x26262A, null, 3, Need.Win, 1, "ZombieSurvival"), I("Alien Tee", "Tee", 0x3B2A66, 0x3B2A66, null, 4, Need.Win, 2, "DeadAir"),
+                I("Varsity Jacket", "Jacket", 0x24498C, 0xF0B429, "Varsity", 5, Need.Matches, 5), I("Dial-Up Tee", "Tee", 0x2C6FB0, 0xF2EEE4, null, 6, Need.Online), I("Champion Hoodie", "Hoodie", 0x1E1E22, 0xE0A82E, null, 7, Need.Hard),
+                I("Solid Gold", "Jacket", 0xE2B03A, 0xF7E6A8, "Shiny", 0, Need.Matches, 15),
+            },
+            new[] // Legs
+            {
+                I("Blue Jeans", "Long", 0x44699E, 0x44699E, "Denim"), I("Black Jeans", "Long", 0x2B2C33, 0x2B2C33, "Denim"), I("Cargo Shorts", "Short", 0xA98F62, 0xA98F62), I("Track Pants", "Long", 0x22262F, 0xF2EEE4), I("Jean Shorts", "Short", 0x6F97C9, 0x6F97C9, "Denim"),
+                I("Acid Wash", "Long", 0xB9CFE4, 0xB9CFE4, "Denim", 0, Need.Games, 5), I("Jazz Pants", "Long", 0xFFFFFF, 0x6A3FA0, "Jazz", 0, Need.Rounds, 10), I("Gold Pants", "Long", 0xE2B03A, 0xF7E6A8, "Shiny", 0, Need.Matches, 20),
+            },
+            new[] // Shoes
+            {
+                I("White Kicks", "Shoe", 0xF2EEE4, 0x2C4A7C), I("Red High-Tops", "Shoe", 0xC23A30, 0xF2EEE4), I("Black Skates", "Shoe", 0x26262A, 0xF2EEE4), I("Neon Runners", "Shoe", 0x1FB8A8, 0xE4528F, need: Need.Games, count: 4),
+                I("Light-Ups", "Shoe", 0xF2EEE4, 0xFF3A2A, need: Need.Rounds, count: 15, bright: true), I("Gold Kicks", "Shoe", 0xE2B03A, 0xF7E6A8, "Shiny", need: Need.Streak, count: 8),
+            },
+            new[] // Back
+            {
+                I("Nothing", null), I("Backpack", "Backpack", 0x6A3FA0, 0xF0B429, need: Need.Played, count: 3), I("Cape", "Cape", 0xC0392F, need: Need.Matches, count: 4), I("Skateboard", "Board", need: Need.Win, game: "ApexRush"),
+                I("Guitar", "Axe", need: Need.Rounds, count: 12), I("Wings", "Wings", need: Need.Win, game: "AirHockey"), I("Teddy", "Cub", need: Need.Games, count: 12),
+            },
+            new[] // Pad
+            {
+                I("Grey", "Pad", 0xB9B6AE, 0x5C3FA0), I("Black", "Pad", 0x242428, 0xC0392F), I("Red", "Pad", 0xC23A30, 0xF2EEE4), I("Clear Purple", "Pad", 0x7A4FD0, 0xB9A8F0, need: Need.Rounds, count: 5), I("Slime", "Pad", 0x7CD13A, 0x26262A, need: Need.Rounds, count: 10),
+                I("Gold", "Pad", 0xE2B03A, 0xC0392F, "Shiny", need: Need.Matches, count: 10), I("Glowstick", "Pad", 0x34F0C0, 0xFF4FC0, need: Need.Online, count: 3, bright: true),
+            },
+            new[] // Skin
+            {
+                I("1", null, 0xF3CDB0), I("2", null, 0xE2AE86), I("3", null, 0xC68B5E), I("4", null, 0xA06A42), I("5", null, 0x7A4C2E), I("6", null, 0x54331F),
+            },
+        };
+
+        public static Item[] All(Wear w) => items[(int)w];
+        public static Item Of(in Outfit o, Wear w)
+        {
+            var all = items[(int)w];
+            int i = o[w];
+            return all[i < all.Length ? i : 0];
+        }
+
+        public static readonly string[] Titles = { "Hat", "Face", "Hair", "Hair colour", "Top", "Legs", "Shoes", "Back", "Controller", "Skin" };
+
+        /// <summary>What a player wears before they've ever changed.</summary>
+        public static Outfit First(int player)
+        {
+            var o = new Outfit();
+            if (player == 0) { o[Wear.Hat] = 1; o[Wear.Dye] = 0; o[Wear.Top] = 1; o[Wear.Skin] = 1; }
+            else { o[Wear.Hair] = 3; o[Wear.Dye] = 4; o[Wear.Top] = 2; o[Wear.Legs] = 4; o[Wear.Shoes] = 1; o[Wear.Pad] = 1; o[Wear.Skin] = 3; }
+            return o;
+        }
+
+        /// <summary>The bot next door: the harder it plays, the more it has won already.</summary>
+        public static Outfit Bot(int skill, int seed)
+        {
+            var o = new Outfit();
+            uint r = (uint)seed * 2654435761u + 77u;
+            int Roll(int n) { r ^= r << 13; r ^= r >> 17; r ^= r << 5; return (int)(r % (uint)n); }
+            o[Wear.Skin] = Roll(6); o[Wear.Hair] = Roll(9); o[Wear.Dye] = Roll(skill >= 1 ? 7 : 5);
+            o[Wear.Top] = skill <= 0 ? Roll(5) : skill == 1 ? 5 + Roll(5) : 11 + Roll(4);
+            o[Wear.Legs] = skill >= 2 ? 5 + Roll(3) : Roll(5);
+            o[Wear.Shoes] = skill >= 2 ? 3 + Roll(3) : Roll(3);
+            o[Wear.Hat] = skill <= 0 ? Roll(3) : skill == 1 ? 3 + Roll(5) : 9 + Roll(8);
+            o[Wear.Face] = skill >= 2 ? 4 : Roll(3);
+            o[Wear.Back] = skill >= 1 ? Roll(4) : 0;
+            o[Wear.Pad] = skill >= 2 ? 5 : 1 + Roll(2);
+            return o;
+        }
+
+        /// <summary>What's still to do for an item, in words. game: how to say a mini-game's name.</summary>
+        public static string Ask(Item i, Func<string, string> game)
+        {
+            string s = i.Count == 1 ? "" : "s";
+            switch (i.Need)
+            {
+                case Need.Rounds: return i.Count == 1 ? "Win a round" : $"Win {i.Count} rounds";
+                case Need.Matches: return i.Count == 1 ? "Win a match" : $"Win {i.Count} matches";
+                case Need.Played: return i.Count == 1 ? "Play a match" : $"Play {i.Count} matches";
+                case Need.Streak: return $"Win {i.Count} rounds in a row";
+                case Need.Games: return $"Win at {i.Count} different games";
+                case Need.Hard: return i.Count == 1 ? "Beat the hard bot in a match" : $"Beat the hard bot {i.Count} times";
+                case Need.Online: return i.Count == 1 ? "Win a match online" : $"Win {i.Count} matches online";
+                case Need.Win: return i.Count == 1 ? $"Win a round of {game(i.Game)}" : $"Win {i.Count} round{s} of {game(i.Game)}";
+                default: return "";
+            }
+        }
+
+        /// <summary>Everything that a player can wear now but couldn't when `had` was made.</summary>
+        public static List<(Wear, int)> New(Record had, Record has)
+        {
+            var list = new List<(Wear, int)>();
+            for (int w = 0; w < items.Length; w++)
+                for (int i = 0; i < items[w].Length; i++)
+                    if (has.Has(items[w][i]) && !had.Has(items[w][i])) list.Add(((Wear)w, i));
+            return list;
+        }
+
+        /// <summary>The cups on the shelf over the couch, left to right.</summary>
+        public static readonly Item[] Cups =
+        {
+            I("First win", "Cup", 0xB9743C, need: Need.Matches), I("Five matches", "Cup", 0xC4C8CE, need: Need.Matches, count: 5), I("Ten matches", "Cup", 0xE8B33A, need: Need.Matches, count: 10), I("Five in a row", "Star", 0xE8B33A, need: Need.Streak, count: 5),
+            I("Ten games mastered", "Star", 0xC4C8CE, need: Need.Games, count: 10), I("Hard bot beaten", "Cup", 0x4A8FE0, need: Need.Hard), I("Won online", "Star", 0x46D6A0, need: Need.Online), I("Fifty rounds", "Cup", 0xD050C8, need: Need.Rounds, count: 50),
+        };
+    }
+}

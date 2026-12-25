@@ -1,0 +1,7 @@
+{
+    "name": "Den.Import",
+    "rootNamespace": "",
+    "references": ["Den.Sim"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

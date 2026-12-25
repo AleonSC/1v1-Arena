@@ -1,0 +1,229 @@
+"""Lights the living room once, in Blender, so that Unity only has to add it up. In this order:
+
+    python3 light.py build      the room with its light-map coordinates  -> work/den.blend and Room.fbx
+    python3 light.py lamps      \\
+    python3 light.py night       } one light set each (they can run side by side) -> work/
+    python3 light.py extra      /
+    python3 light.py around     what it looks like all round
+    python3 light.py pack       -> Lamps.png, Night.png, Extra.png, Around.png
+    python3 light.py air        how strong it is for whoever walks through it -> DenAir.cginc
+
+Four pictures come out, all as sqrt(8 * light / 6):
+  Lamps.png   the two lamps, in colour, on everything that never moves
+  Night.png   what's always there: fairy lights, lava lamp, arcade, the street outside
+  Extra.png   the TV's glow in red, what the porch lets in through the open door in green
+  Around.png  what the room looks like all round, for reflections
+"""
+import time
+from base import *
+import bake, look, room  # bake is Heist's: ../Heist/bake.py
+
+SIZE, HALF = 2048, 1024
+PANO, EYE = (1024, 512), (0.2, 1.1, 0.2)  # DenLook.cs knows where it was taken from
+TOP = 6.0
+GAIN = 8.0  # the lamps are as weak as real ones: brightened until the walls come out right, so that no steps show in the dark
+BLEND = os.path.join(WORK, 'den.blend')
+DARK = ('Glow', 'Screen', 'Shade')  # they shine by themselves, or look as if
+
+
+def sizes(v, f):
+    """How big each loose piece should be on the light map: floor and walls get their share, small things less."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    e = np.concatenate([f[:, :2], f[:, 1:]])
+    count, which = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(len(v), len(v))), directed=False)
+    lo, hi = np.full((count, 3), 1e9), np.full((count, 3), -1e9)
+    np.minimum.at(lo, which, v); np.maximum.at(hi, which, v)
+    d = hi - lo; big, thick = d.max(1), np.sort(d, 1)[:, 1]
+    k = np.full(count, 1.0)
+    k[big < 0.3] = 0.6; k[big < 0.06] = 0.35; k[lo[:, 2] > TALL - 0.1] = 0.4; k[hi[:, 1] < -DEEP - 0.1] = 0.35; k[lo[:, 1] > DEEP - 0.05] = 0.12
+    k[(hi[:, 2] < 0.02) & (thick > 1)] = 1.5
+    return k[which][:, None].astype(np.float32)
+
+
+def build():
+    import xatlas
+    kit.clear(); t = time.time()
+    m = room.Everything()
+    made = [kit.build(f'{part}_{mat}', b, mat) for (part, mat), b in sorted(m.bins.items())]
+    for o in made: tri = o.modifiers.new('tri', 'TRIANGULATE'); tri.keep_custom_normals = True
+    dg = bpy.context.evaluated_depsgraph_get()
+    for o in made:
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), depsgraph=dg); me.name = o.name; o.modifiers.clear(); o.data = me
+    gone = bake.seen([o for o in made if not o.name.startswith('Sky')])
+    print(f'{gone} hidden triangles taken out, {sum(len(o.data.polygons) for o in made)} left in {len(made)} meshes, {time.time() - t:.0f}s', flush=True)
+    lit = [o for o in made if o.name.split('_')[-1] not in DARK and not o.name.startswith('Sky')]
+    atlas = xatlas.Atlas()
+    for o in lit:
+        me = o.data
+        v = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', v)
+        f = np.empty(len(me.loops), np.uint32); me.loops.foreach_get('vertex_index', f)
+        v, f = v.reshape(-1, 3), f.reshape(-1, 3); atlas.add_mesh(v * sizes(v, f), f)
+    c, p = xatlas.ChartOptions(), xatlas.PackOptions()
+    c.max_iterations, c.normal_deviation_weight, c.max_cost = 1, 1.0, 4.0
+    p.resolution, p.padding, p.bilinear, p.rotate_charts = SIZE, 2, True, True
+    lo, hi, p.texels_per_unit = 20.0, 400.0, 110.0
+    for _ in range(9):
+        atlas.generate(c, p)
+        print(f'{p.texels_per_unit:.1f} texels a metre: {atlas.atlas_count} page(s), {atlas.chart_count} charts, {atlas.utilization:.0%} full, {time.time() - t:.0f}s', flush=True)
+        if atlas.atlas_count == 1:
+            lo = p.texels_per_unit
+            if hi - lo < 3: break
+        else:
+            hi = p.texels_per_unit
+            if hi - lo < 3: p.texels_per_unit = lo; atlas.generate(c, p); break
+        p.texels_per_unit = (lo + hi) / 2 if hi < 400 else lo * 1.3
+    for i, o in enumerate(lit):
+        _, idx, uv = atlas.get_mesh(i); o.data.uv_layers.new(name='Light').data.foreach_set('uv', uv[idx.ravel()].astype(np.float32).ravel())
+    for o in made:
+        if 'Light' not in o.data.uv_layers: o.data.uv_layers.new(name='Light')
+        o.data.uv_layers['UVMap'].active_render = True
+    bpy.ops.wm.save_as_mainfile(filepath=BLEND, compress=True)
+    out = [o for o in made if not o.name.startswith('Near')]  # nobody ever sees the wall behind the camera
+    root = bpy.data.objects.new('Room', None); bpy.context.scene.collection.objects.link(root)
+    for o in out: o.parent = root
+    kit.export('Room', [root] + out)
+    print('Room.fbx', os.path.getsize(os.path.join(OUT, 'Room.fbx')) >> 10, f'KB, {time.time() - t:.0f}s')
+
+
+def among(nt, socket, lo, hi):
+    """1 where a value is between two others."""
+    a, b, k = (nt.nodes.new('ShaderNodeMath') for _ in range(3))
+    a.operation, b.operation, k.operation = 'GREATER_THAN', 'LESS_THAN', 'MULTIPLY'; a.inputs[1].default_value, b.inputs[1].default_value = lo, hi
+    nt.links.new(socket, a.inputs[0]); nt.links.new(socket, b.inputs[0]); nt.links.new(a.outputs[0], k.inputs[0]); nt.links.new(b.outputs[0], k.inputs[1])
+    return k.outputs[0]
+
+
+def lamp(kind, at_, power, size, col, to=None, spread=None):
+    l = bpy.data.lights.new('L', kind); l.energy, l.color = power, col
+    if kind == 'AREA':
+        l.size = size
+        if spread: l.spread = math.radians(spread)
+    else: l.shadow_soft_size = size
+    o = bpy.data.objects.new('L', l); o.location = at_; bpy.context.scene.collection.objects.link(o)
+    if to is not None: o.rotation_euler = (to - o.location).to_track_quat('-Z', 'Y').to_euler()
+
+
+def shine(sets):
+    """What gives light in these sets, and only that. In 'extra' the two are told apart by colour, on grey surfaces."""
+    for m in bpy.data.materials:
+        if not m.use_nodes: continue
+        nt = m.node_tree; b = [n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED']
+        if not b: continue
+        b = b[0]; strength = b.inputs['Emission Strength']
+        if m.name == 'Glow':
+            col = [n for n in nt.nodes if n.type == 'VERTEX_COLOR'][0]; k = nt.nodes.new('ShaderNodeMath'); k.operation = 'MULTIPLY'; k.inputs[1].default_value = 9.0
+            nt.links.new(among(nt, col.outputs['Alpha'], -0.1 if 'night' in sets else 5, 0.1), k.inputs[0]); nt.links.new(k.outputs[0], strength)
+        elif sets == ('extra',):
+            strength.default_value = 0
+            if b.inputs['Base Color'].links:
+                g = nt.nodes.new('ShaderNodeRGBToBW'); nt.links.new(b.inputs['Base Color'].links[0].from_socket, g.inputs[0]); nt.links.new(g.outputs[0], b.inputs['Base Color'])
+    x, y, z = PLAN['screen'][:3]; T = PLAN['things']
+    if 'lamps' in sets:
+        for _, kind, p, e, s, c in room.lamps(): lamp(kind, p, e, s, c)
+    if 'night' in sets:
+        wz, ww, w0, w1 = room.WINDOW
+        lamp('AREA', spot(WIDE + 0.5, wz, (w0 + w1) / 2 + 0.5), 26, 1.1, (0.30, 0.42, 1.0), spot(0.6, wz - 0.4, 0.2))  # the moon
+        lamp('POINT', spot(T['Shelf'][0] - 0.45, T['Shelf'][1] - 0.13, 1.05), 2.2, 0.06, (0.85, 0.22, 1.0)); lamp('POINT', spot(T['Arcade'][0] - 0.42, T['Arcade'][1], 1.36), 5, 0.12, (0.25, 0.75, 1.0))
+    if 'extra' in sets:
+        lamp('AREA', spot(x, z - 0.04, y), 20, 0.48, (1, 0, 0), spot(x, z - 1, y)); lamp('POINT', spot(room.DOOR_X, DEEP + 0.75, 2.2), 60, 0.07, (0, 1, 0))
+    if 'pano' in sets: lamp('AREA', spot(x, z - 0.04, y), 6, 0.48, (0.5, 0.7, 1), spot(x, z - 1, y))
+
+
+def one(which, samples):
+    t = time.time(); bpy.ops.wm.open_mainfile(filepath=BLEND)
+    for im in bpy.data.images: im.alpha_mode = 'CHANNEL_PACKED'
+    shine((which,)); sc = bake.cycles(samples); sc.cycles.use_light_tree = True
+    sc.world.node_tree.nodes['Background'].inputs[0].default_value = (0.006, 0.007, 0.012, 1) if which == 'night' else (0, 0, 0, 1)
+    for o in bpy.data.objects:
+        if o.name.startswith('Sky'): o.hide_render = True
+    for m in bpy.data.materials:  # every surface as dull paint: what counts is how much light arrives
+        if m.use_nodes:
+            for b in [n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED']: b.inputs['Metallic'].default_value = 0; b.inputs['Specular IOR Level'].default_value = 0
+    size = HALF if which == 'extra' else SIZE
+    im = bpy.data.images.new('bake', size, size, float_buffer=True, alpha=True); im.colorspace_settings.name = 'Non-Color'
+    for m in bpy.data.materials:
+        if m.use_nodes: n = m.node_tree.nodes.new('ShaderNodeTexImage'); n.image = im; m.node_tree.nodes.active = n
+    lit = [o for o in bpy.data.objects if o.type == 'MESH' and o.name.split('_')[-1] not in DARK and not o.name.startswith('Sky')]
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in lit: o.select_set(True); o.data.uv_layers.active = o.data.uv_layers['Light']
+    bpy.context.view_layer.objects.active = lit[0]
+    bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=0, use_clear=True, uv_layer='Light')
+    np.savez_compressed(os.path.join(WORK, which + '.npz'), light=bake.pixels(im).astype(np.float16)); print(which, f'baked {time.time() - t:.0f}s', flush=True)
+
+
+def around(samples):
+    bpy.ops.wm.open_mainfile(filepath=BLEND)
+    for im in bpy.data.images: im.alpha_mode = 'CHANNEL_PACKED'
+    shine(('lamps', 'night', 'pano')); sc = bake.cycles(samples)
+    cam = bpy.data.objects.new('eye', bpy.data.cameras.new('eye')); sc.collection.objects.link(cam)
+    cam.data.type, cam.data.panorama_type = 'PANO', 'EQUIRECTANGULAR'; cam.location, cam.rotation_euler = spot(EYE[0], EYE[2], EYE[1]), (math.radians(90), 0, 0)
+    sc.camera = cam; sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = *PANO, 100
+    sc.view_settings.view_transform = 'Raw'; sc.render.image_settings.file_format, sc.render.image_settings.color_depth = 'OPEN_EXR', '16'; sc.cycles.use_denoising = True
+    for m in bpy.data.materials:
+        if m.name == 'Screen': b = [n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'][0]; b.inputs['Emission Color'].default_value = (0.5, 0.7, 1, 1); b.inputs['Emission Strength'].default_value = 0.8
+    sc.render.filepath = os.path.join(WORK, 'around.exr'); bpy.ops.render.render(write_still=True)
+
+
+def pack():
+    from PIL import Image
+    code = lambda a: np.sqrt(np.clip(a * GAIN / TOP, 0, 1))
+    def save(name, a): Image.fromarray((np.clip(a[::-1], 0, 1) * 255 + 0.5).astype(np.uint8), 'RGB').save(os.path.join(OUT, name + '.png'), optimize=True)
+    for which in ('lamps', 'night', 'extra'):
+        d = np.load(os.path.join(WORK, which + '.npz'))['light']; raw, cover = d[..., :3].astype(np.float32), d[..., 3] > 0.5
+        lit = np.stack([bake.denoise(bake.quiet(raw[..., i], cover), cover) for i in range(3)], -1)
+        if which == 'extra': lit[..., 2] = 0
+        print(which, 'cover', cover.mean().round(2), 'mean light', raw[cover].mean(0), '99%', np.percentile(raw[cover], 99, 0)); save(which.title(), bake.spread(code(lit), cover))
+    im = bpy.data.images.load(os.path.join(WORK, 'around.exr')); im.colorspace_settings.name = 'Non-Color'; a = bake.pixels(im)[:, :, :3].copy()
+    save('Around', code(np.roll(a, PANO[0] // 2, 1)))  # turned so that its middle looks along +z, and u runs clockwise from above
+    print({n: os.path.getsize(os.path.join(OUT, n + '.png')) >> 10 for n in ('Lamps', 'Night', 'Extra', 'Around')}, 'KB')
+
+
+def air():
+    """What reaches things that move. The shader knows where the lamps are; how strong each of them is follows from the light on the walls, floor and furniture."""
+    bpy.ops.wm.open_mainfile(filepath=BLEND)
+    P, N, U, dice = [], [], [], np.random.default_rng(4)
+    for o in bpy.data.objects:  # 150 places on every square metre
+        if o.type != 'MESH' or o.name.split('_')[-1] in DARK or o.name.split('_')[0] in ('Sky', 'Near', 'Porch'): continue
+        me = o.data; me.calc_loop_triangles(); uv = me.uv_layers['Light'].data
+        for t in me.loop_triangles:
+            for _ in range(dice.poisson(t.area * 150)):
+                a, b = dice.random(2); a, b = (1 - a, 1 - b) if a + b > 1 else (a, b); k = (1 - a - b, a, b)
+                c = o.matrix_world @ sum((me.vertices[v].co * w for v, w in zip(t.vertices, k)), Vector()); n = t.normal
+                P.append((-c.x, c.z, -c.y)); N.append((-n.x, n.z, -n.y)); U.append([sum(uv[l].uv[i] * w for l, w in zip(t.loops, k)) for i in (0, 1)])
+    P, N, U = map(np.array, (P, N, U)); T = PLAN['things']; print(len(P), 'places')
+    def seen(name):
+        from PIL import Image
+        a = np.asarray(Image.open(os.path.join(OUT, name + '.png')), np.float32)[::-1] / 255; h, w = a.shape[:2]
+        return a[np.clip((U[:, 1] * h).astype(int), 0, h - 1), np.clip((U[:, 0] * w).astype(int), 0, w - 1)] ** 2 * TOP
+    def term(at_, size):  # From() in Den.cginc
+        d = np.array(at_) - P; far = (d * d).sum(1); return np.clip((N * d).sum(1) / np.sqrt(far) * 0.8 + 0.2, 0, 1) / (far + size)
+    up = N[:, 1] * 0.5 + 0.5
+    from scipy.optimize import nnls
+    def fit(light, basis):
+        # Whatever is darker than it should be has something in front of it: that says little about the lamps.
+        A = np.stack(basis, 1); w = np.ones(len(A))
+        for _ in range(12):
+            out = np.stack([nnls(A * w[:, None], light[:, c] * w)[0] for c in range(light.shape[1])], 1); off = (light - A @ out).mean(1); w = np.where(off < 0, 0.6, 1) / np.sqrt((np.abs(off) + 0.03) * (0.3 + (A @ out).mean(1)))
+        print('  off by', np.abs(A @ out - light).mean().round(3), 'of', light.mean().round(3)); return out
+    x, y, z = PLAN['screen'][:3]; lampz = [(T['FloorLamp'][0], 1.52, T['FloorLamp'][1]), (T['SideTable'][0], 0.90, T['SideTable'][1])]
+    arcade, lava, screen, porch = (T['Arcade'][0] - 0.42, 1.36, T['Arcade'][1]), (T['Shelf'][0] - 0.45, 1.05, T['Shelf'][1] - 0.13), (x, y, z - 0.04), (room.DOOR_X, 2.2, DEEP + 0.75)
+    f3 = lambda v: 'float3(' + ', '.join('%.3f' % q for q in v) + ')'
+    out = ['// Written by Art/Den/light.py: where the room\'s lamps are, and how strong they are on something in the middle of it.']
+    add = lambda n, v: out.append(f'#define {n} {f3(v)}')
+    a = fit(seen('Lamps'), [1 - up, up, term(lampz[0], 0.12), term(lampz[1], 0.12)])
+    for n, v in zip(('LAMPS_LOW', 'LAMPS_HIGH', 'FLOOR_LAMP', 'TABLE_LAMP'), a): add(n, v)
+    a = fit(seen('Night'), [1 - up, up, term(arcade, 0.1), term(lava, 0.1)])
+    for n, v in zip(('NIGHT_LOW', 'NIGHT_HIGH', 'ARCADE', 'LAVA'), a): add(n, v)
+    e = seen('Extra'); d = P - np.array(screen); cos = np.clip(-d[:, 2] / np.linalg.norm(d, axis=1) + 0.1, 0, 1)
+    a = fit(e[:, :1], [term(screen, 0.15) * cos, np.ones(len(P))])[:, 0]; out += [f'#define SCREEN {a[0]:.3f}', f'#define SCREEN_AIR {a[1]:.3f}']
+    way = np.array(porch) - P; gap = P + way * ((DEEP - P[:, 2]) / way[:, 2])[:, None]; through = (np.abs(gap[:, 0] - room.DOOR_X) < 0.45) & (gap[:, 1] < 2.0)
+    a = fit(e[through][:, 1:2], [term(porch, 0.1)[through]])[:, 0]; out.append(f'#define PORCH_LAMP {a[0]:.3f}')
+    for n, v in (('FLOOR_LAMP_AT', lampz[0]), ('TABLE_LAMP_AT', lampz[1]), ('ARCADE_AT', arcade), ('LAVA_AT', lava), ('SCREEN_AT', screen), ('PORCH_AT', porch), ('DOOR', (room.DOOR_X, 0, DEEP))): add(n, v)
+    out.append('#define PORCH half3(1.0, 0.72, 0.42)')
+    open(os.path.join(OUT, 'DenAir.cginc'), 'w').write('\n'.join(out) + '\n'); print('\n'.join(out))
+
+
+if __name__ == '__main__':
+    what = sys.argv[1]; n = int(sys.argv[2]) if len(sys.argv) > 2 else 64
+    build() if what == 'build' else pack() if what == 'pack' else air() if what == 'air' else around(n) if what == 'around' else one(what, n)

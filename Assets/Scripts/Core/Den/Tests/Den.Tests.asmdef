@@ -1,0 +1,13 @@
+{
+    "name": "Den.Tests",
+    "rootNamespace": "Den.Tests",
+    "references": ["Den.Sim"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "DEN_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.test-framework", "expression": "1.0.0", "define": "DEN_TESTS" }
+    ]
+}

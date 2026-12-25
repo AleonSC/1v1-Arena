@@ -1,0 +1,280 @@
+using System.Collections.Generic;
+using Den.Sim;
+using UnityEngine;
+
+namespace Den
+{
+    /// <summary>A guest's body: every limb of Art/Den/kid.py on its joint, and on it whatever they wear.</summary>
+    public sealed class DenKid
+    {
+        public readonly Transform Root;
+        public readonly Stance Stance = new Stance();
+        readonly Transform[] limbs = new Transform[Frame.Limbs];
+        readonly DenModel body, wear, pad;
+        readonly Transform eyes, blades;
+        readonly Dictionary<string, List<Renderer>> mouths = new Dictionary<string, List<Renderer>>();
+        readonly Dictionary<string, (Limb limb, Color main, Color second)> want = new Dictionary<string, (Limb, Color, Color)>();
+        readonly List<Renderer> controller = new List<Renderer>();
+        Outfit worn;
+        bool dressed, bright;
+        Mouth mouth = (Mouth)99;
+        float busy, wantBusy, nextBusy;
+
+        /// <summary>Hats that have no room for hair under them, and what hair that stands up becomes there.</summary>
+        static readonly HashSet<string> Covers = new HashSet<string> { "Cap", "Beanie", "Bucket", "Propeller", "ChefHat", "SpaceHelmet", "PirateHat", "WizardHat", "Viking", "TopHat" };
+        static readonly Dictionary<string, string> Under = new Dictionary<string, string> { ["Spikes"] = "Buzz", ["Afro"] = "Buzz", ["HiTop"] = "Buzz", ["Buns"] = "Ponytail" };
+
+        public DenKid(Transform parent, string name)
+        {
+            Root = new GameObject(name).transform;
+            Root.SetParent(parent, false);
+            for (int i = 0; i < limbs.Length; i++)
+            {
+                limbs[i] = new GameObject(((Limb)i).ToString()).transform;
+                limbs[i].SetParent(Root, false);
+            }
+            body = DenLook.Add("Kid", Root);
+            wear = DenLook.Add("Wear", Root);
+            pad = DenLook.Add("Pad", Root);
+            // These move by themselves, round a point of their own: see kid.py and wear.py.
+            eyes = body.Joint("Eyes", Vector3.zero, limbs[(int)Limb.Head]);
+            eyes.localPosition = new Vector3(0f, 0.178f, 0f);
+            blades = wear.Joint("Blades", Vector3.zero, limbs[(int)Limb.Head]);
+            blades.localPosition = new Vector3(0f, 0.408f, -0.006f);
+            foreach (var (part, _, r) in body.All)
+            {
+                if (part == "Smile" || part == "Grin" || part == "Oh")
+                {
+                    if (!mouths.TryGetValue(part, out var all)) mouths[part] = all = new List<Renderer>();
+                    all.Add(r);
+                    r.transform.SetParent(limbs[(int)Limb.Head], true);
+                }
+            }
+            foreach (var (part, _, r) in pad.All)
+            {
+                r.transform.SetParent(limbs[(int)Limb.Pad], true);
+                if (part == "Plug") r.gameObject.SetActive(false); // the cable has one of its own
+                else controller.Add(r);
+            }
+        }
+
+        public bool Shown { set { if (Root.gameObject.activeSelf != value) Root.gameObject.SetActive(value); } }
+
+        public void Dress(in Outfit o)
+        {
+            if (dressed && worn.Same(o)) return;
+            dressed = true;
+            worn = o;
+            want.Clear();
+            void Put(string part, Limb limb, Color main, Color second) => want[part] = (limb, main, second);
+            Color skin = DenLook.Rgb(Locker.Of(o, Wear.Skin).Paint), hair = DenLook.Rgb(Locker.Of(o, Wear.Dye).Paint), flush = new Color(skin.r, skin.g * 0.8f, skin.b * 0.76f);
+            Color Main(Item i) => DenLook.Rgb(i.Paint);
+            Color Second(Item i) => DenLook.Rgb(i.Trim);
+
+            Put("Head", Limb.Head, skin, flush);
+            Put("Brows", Limb.Head, hair, hair);
+            Item hat = Locker.Of(o, Wear.Hat), face = Locker.Of(o, Wear.Face), back = Locker.Of(o, Wear.Back), top = Locker.Of(o, Wear.Top), legs = Locker.Of(o, Wear.Legs), shoes = Locker.Of(o, Wear.Shoes), held = Locker.Of(o, Wear.Pad);
+            string style = Locker.Of(o, Wear.Hair).Model;
+            if (hat.Model != null && Covers.Contains(hat.Model) && Under.TryGetValue(style, out string less)) style = less;
+            Put("Hair" + style, Limb.Head, hair, hair);
+            if (hat.Model != null) Put(hat.Model, Limb.Head, Main(hat), Second(hat));
+            if (face.Model != null) Put(face.Model, Limb.Head, face.Model == "Mustache" ? hair : Main(face), Second(face));
+            if (back.Model != null) Put(back.Model, Limb.Chest, Main(back), Second(back));
+
+            bool tee = top.Model == "Tee", longLegs = legs.Model == "Long";
+            Color sleeve = top.Cloth == "Varsity" ? DenLook.Rgb(0xF2EEE4) : Main(top);
+            Put("Chest" + top.Model, Limb.Chest, Main(top), Second(top));
+            if (top.Print > 0) Put("Print" + top.Model, Limb.Chest, Color.white, Color.white);
+            Put("Hips", Limb.Hips, Main(legs), Second(legs));
+            Put("Belt", Limb.Hips, Color.white, Color.white);
+            for (int side = 0; side < 2; side++)
+            {
+                string s = side == 0 ? "L" : "R";
+                Limb On(Limb left) => left + side;
+                Put((tee ? "ArmTee" : "ArmLong") + s, On(Limb.ArmL), sleeve, Second(top));
+                if (tee) Put("ArmSkin" + s, On(Limb.ArmL), skin, skin);
+                Put((tee ? "ForeSkin" : "ForeLong") + s, On(Limb.ForeL), tee ? skin : sleeve, Second(top));
+                Put("Hand" + s, On(Limb.HandL), skin, skin);
+                Put((longLegs ? "ThighLong" : "ThighShort") + s, On(Limb.ThighL), Main(legs), Second(legs));
+                if (longLegs) Put("ShinLong" + s, On(Limb.ShinL), Main(legs), Second(legs));
+                else
+                {
+                    Put("ThighSkin" + s, On(Limb.ThighL), skin, skin);
+                    Put("ShinSkin" + s, On(Limb.ShinL), skin, skin);
+                    Put("Sock" + s, On(Limb.ShinL), skin, skin);
+                }
+                Put("Foot" + s, On(Limb.FootL), Main(shoes), Second(shoes));
+                if (shoes.Bright) Put("FootLights" + s, On(Limb.FootL), Second(shoes), Second(shoes));
+            }
+            bright = shoes.Bright;
+
+            Wearing(body, top, legs, shoes);
+            Wearing(wear, null, null, null);
+            foreach (var (part, made, r) in pad.All)
+            {
+                if (part == "Plug") continue;
+                if (part == "PadLights") { r.gameObject.SetActive(held.Bright); pad.Paint(r, Main(held), Second(held)); continue; }
+                pad.Paint(r, Main(held), Second(held));
+                if (made == "Plastic") r.sharedMaterial = held.Cloth != null ? DenLook.Cloth(held.Cloth) : DenLook.Get("Plastic", false);
+            }
+            blades.gameObject.SetActive(hat.Model == "Propeller");
+        }
+
+        void Wearing(DenModel model, Item top, Item legs, Item shoes)
+        {
+            foreach (var (part, made, r) in model.All)
+            {
+                if (part == "Eyes" || part == "Blades" || mouths.ContainsKey(part)) continue;
+                bool on = want.TryGetValue(part, out var w);
+                r.gameObject.SetActive(on);
+                if (!on) continue;
+                // Every limb's meshes are modelled with its joint at the origin, so while it hangs straight they can be moved as they are.
+                Transform limb = limbs[(int)w.limb], at = r.transform;
+                if (at.parent != limb)
+                {
+                    Vector3 where = Root.InverseTransformPoint(at.position), size = at.lossyScale;
+                    Quaternion turn = Quaternion.Inverse(Root.rotation) * at.rotation;
+                    at.SetParent(limb, false);
+                    at.localPosition = where; at.localRotation = turn; at.localScale = size;
+                }
+                model.Paint(r, w.main, w.second);
+                if (made == "Print") model.Cell(r, top.Print);
+                if (made != "Cloth" || top == null) continue;
+                bool upper = w.limb == Limb.Chest || w.limb >= Limb.ArmL && w.limb <= Limb.ForeR, lower = w.limb == Limb.Hips || w.limb >= Limb.ThighL && w.limb <= Limb.ShinR;
+                Item of = part.StartsWith("Hair") || part.StartsWith("Sock") ? null : upper ? top : lower ? legs : w.limb >= Limb.FootL ? shoes : null;
+                r.sharedMaterial = DenLook.Cloth(of?.Cloth);
+            }
+        }
+
+        /// <summary>Puts the body where the guest is. t: any clock, a little different for each. look: a spot in the room.</summary>
+        public void Show(Guest g, float t, float dt, Vector3 look)
+        {
+            Shown = g.Here;
+            if (!g.Here) return;
+            if (t > nextBusy) { nextBusy = t + 0.6f + Mathf.Repeat(t * 7.3f, 1.6f); wantBusy = Mathf.Repeat(t * 3.7f, 1f); }
+            busy = Mathf.MoveTowards(busy, wantBusy, dt * 1.5f);
+            Stance.Take(g, t, busy, look);
+            Root.localPosition = new Vector3(g.At.x, 0f, g.At.y);
+            Root.localRotation = Quaternion.Euler(0f, g.Turn, 0f);
+            for (int i = 0; i < limbs.Length; i++) { limbs[i].localPosition = Stance.At[i]; limbs[i].localRotation = Stance.Turn[i]; }
+            eyes.localScale = new Vector3(1f, Mathf.Max(0.05f, Stance.Eyes), 1f);
+            blades.localRotation = Quaternion.Euler(0f, t * (140f + 500f * g.Pace) % 360f, 0f);
+            foreach (var r in controller) if (r.enabled != Stance.PadShown) r.enabled = Stance.PadShown;
+            if (Stance.Mouth != mouth)
+            {
+                mouth = Stance.Mouth;
+                foreach (var m in mouths) foreach (var r in m.Value) r.gameObject.SetActive(m.Key == mouth.ToString());
+            }
+            if (bright) // they light up with every step
+                for (int side = 0; side < 2; side++)
+                {
+                    float step = Mathf.Repeat(g.Steps / 1.02f + side * 0.5f, 1f);
+                    body.Glow(side == 0 ? "FootLightsL" : "FootLightsR", g.Pace > 0.2f ? (step < 0.2f ? 4f : 0.5f) : 0.8f + 0.4f * Mathf.Sin(t * 2f + side * 3f));
+                }
+        }
+
+        /// <summary>The middle of the head, in the room.</summary>
+        public Vector3 Face => limbs[(int)Limb.Head].TransformPoint(new Vector3(0f, 0.19f, 0f));
+        /// <summary>Where the controller's cable comes out, and which way.</summary>
+        public Vector3 CableEnd => limbs[(int)Limb.Pad].TransformPoint(new Vector3(0f, 0f, 0.043f));
+        public Vector3 CableWay => limbs[(int)Limb.Pad].TransformDirection(Vector3.forward);
+
+        /// <summary>Five balls that stand for this body in the shaders.</summary>
+        public void Balls(Vector4[] into, int from)
+        {
+            void Ball(int i, Limb l, float up, float size)
+            {
+                Vector3 p = limbs[(int)l].TransformPoint(new Vector3(0f, up, 0f));
+                into[from + i] = new Vector4(p.x, p.y, p.z, size);
+            }
+            Ball(0, Limb.Head, 0.19f, 0.17f); Ball(1, Limb.Chest, 0.14f, 0.15f); Ball(2, Limb.Hips, 0f, 0.14f);
+            Ball(3, Limb.ThighL, -0.2f, 0.08f); Ball(4, Limb.ThighR, -0.2f, 0.08f); Ball(5, Limb.FootL, -0.02f, 0.09f); Ball(6, Limb.FootR, -0.02f, 0.09f);
+        }
+        public const int BallCount = 7;
+    }
+
+    /// <summary>A controller's cable, from the hands over the carpet to the console, with a plug at its end.</summary>
+    public sealed class DenCable
+    {
+        const int Rings = 44, Sides = 6;
+        const float Thick = 0.0042f;
+        readonly GameObject root;
+        readonly Mesh mesh;
+        readonly Vector3[] points = new Vector3[(Rings + 1) * Sides], normals = new Vector3[(Rings + 1) * Sides], line = new Vector3[Rings + 1];
+        readonly DenModel plug;
+
+        public DenCable(Transform parent, int player)
+        {
+            root = new GameObject("Cable");
+            root.transform.SetParent(parent, false);
+            mesh = new Mesh { name = "Cable" };
+            mesh.MarkDynamic();
+            var tris = new int[Rings * Sides * 6];
+            for (int r = 0, k = 0; r < Rings; r++)
+                for (int s = 0; s < Sides; s++)
+                {
+                    int a = r * Sides + s, b = r * Sides + (s + 1) % Sides, c = a + Sides, d = b + Sides;
+                    tris[k++] = a; tris[k++] = b; tris[k++] = c; tris[k++] = b; tris[k++] = d; tris[k++] = c;
+                }
+            mesh.vertices = points;
+            mesh.triangles = tris;
+            var ink = new Color[points.Length];
+            for (int i = 0; i < ink.Length; i++) ink[i] = new Color(0.1f, 0.1f, 0.11f, 0f);
+            mesh.colors = ink;
+            mesh.uv = new Vector2[points.Length];
+            root.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var look = root.AddComponent<MeshRenderer>();
+            look.sharedMaterial = DenLook.Get("Rubber", false);
+            look.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            plug = DenLook.Add("Pad", root.transform);
+            foreach (var (part, _, r) in plug.All) r.gameObject.SetActive(part == "Plug");
+        }
+
+        public void Destroy() => Object.Destroy(mesh);
+
+        /// <summary>out_: how far the plug has got on its way, 0 to 1. side: which way the slack lies.</summary>
+        public void Show(bool on, Vector3 from, Vector3 way, Vector3 port, float out_, float side)
+        {
+            if (root.activeSelf != on) root.SetActive(on);
+            if (!on) return;
+            float k = out_ * out_ * (3f - 2f * out_);
+            Vector3 hand = from + way * 0.03f + Vector3.down * 0.05f, end = Vector3.Lerp(hand, port, k) + Vector3.up * (0.55f * Mathf.Sin(k * Mathf.PI));
+            // Hangs down from the hands, lies on the carpet in an idle curve, and comes up to the plug.
+            Vector3 level = new Vector3(way.x, 0f, way.z).normalized, across = new Vector3(level.z, 0f, -level.x) * side;
+            Vector3 b = from + way * (0.10f * k + 0.02f) + Vector3.down * 0.02f, mid = Vector3.Lerp(from, end, 0.42f), last = end + new Vector3(0f, 0f, -0.12f * k);
+            Vector3 lie1 = new Vector3(Mathf.Lerp(from.x, end.x, 0.25f), Mathf.Lerp(from.y - 0.05f, 0.006f, k), Mathf.Lerp(from.z, end.z, 0.25f)) + across * (0.16f * k);
+            Vector3 lie2 = new Vector3(mid.x, Mathf.Lerp(from.y - 0.05f, 0.006f, k), mid.z) - across * (0.20f * k);
+            Vector3 lie3 = new Vector3(Mathf.Lerp(from.x, end.x, 0.75f), Mathf.Lerp(from.y - 0.02f, 0.006f, k * k), Mathf.Lerp(from.z, end.z, 0.75f)) + across * (0.10f * k);
+            var knots = new[] { from - way * 0.1f, from, b, lie1, lie2, lie3, last, end, end + (end - last) };
+            int spans = knots.Length - 3;
+            for (int i = 0; i <= Rings; i++)
+            {
+                float at = i / (float)Rings * spans;
+                int n = Mathf.Min((int)at, spans - 1);
+                float t = at - n;
+                Vector3 p0 = knots[n], p1 = knots[n + 1], p2 = knots[n + 2], p3 = knots[n + 3];
+                Vector3 p = 0.5f * (2f * p1 + (p2 - p0) * t + (2f * p0 - 5f * p1 + 4f * p2 - p3) * t * t + (3f * p1 - p0 - 3f * p2 + p3) * t * t * t);
+                p.y = Mathf.Max(p.y, 0.006f);
+                line[i] = p;
+            }
+            for (int i = 0; i <= Rings; i++)
+            {
+                Vector3 along = (line[Mathf.Min(i + 1, Rings)] - line[Mathf.Max(i - 1, 0)]).normalized;
+                Vector3 u = Vector3.Cross(along, Mathf.Abs(along.y) > 0.9f ? Vector3.right : Vector3.up).normalized, v = Vector3.Cross(u, along);
+                for (int s = 0; s < Sides; s++)
+                {
+                    float turn = s * 2f * Mathf.PI / Sides;
+                    Vector3 n = u * Mathf.Cos(turn) + v * Mathf.Sin(turn);
+                    normals[i * Sides + s] = n;
+                    points[i * Sides + s] = line[i] + n * Thick;
+                }
+            }
+            mesh.vertices = points;
+            mesh.normals = normals;
+            mesh.bounds = new Bounds(Vector3.up, new Vector3(20f, 6f, 20f));
+            Vector3 go = k > 0.98f ? Vector3.forward : (line[Rings] - line[Rings - 2]).normalized;
+            plug.Root.localPosition = end;
+            plug.Root.localRotation = Quaternion.LookRotation(go.sqrMagnitude > 0.01f ? -go : Vector3.back); // its metal end is behind it
+        }
+    }
+}
