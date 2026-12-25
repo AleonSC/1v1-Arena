@@ -7,8 +7,8 @@ using UnityEngine;
 /// <summary>
 /// The menu's picture and one-line summary for each game. A picture is a small clay scene (see MenuArt/Scenes) whose layers
 /// are moved around here, with a few live sparks on top; there are no art files, but for Masquerade's (Art/Masquerade/textures.py),
-/// Rainbow's End's (Art/Rainbow/menu.py), Tightrope's (Art/Tightrope/look.py), Broadside's (Art/Broadside/menu.py) and
-/// Thin Ice's (Art/Skate/menu.py).
+/// Rainbow's End's (Art/Rainbow/menu.py), Tightrope's (Art/Tightrope/look.py), Broadside's (Art/Broadside/menu.py),
+/// Thin Ice's (Art/Skate/menu.py) and Ace High's (Art/Aces/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture.
 ///
@@ -56,6 +56,7 @@ public static class GameArt
         { typeof(Tightrope), new Entry { Tagline = "Keep your balance, take theirs", Draw = Walkers, Start = 0.3f } }, // and this
         { typeof(Broadside), new Entry { Tagline = "One ship, one pair of hands", Draw = Volley, Start = 0.8f } }, // and this
         { typeof(ThinIce), new Entry { Tagline = "Left, right, left, right", Draw = Skaters, Start = 0.5f } }, // and this
+        { typeof(AceHigh), new Entry { Tagline = "Two planes, one sky", Draw = Dogfight, Start = 0.9f } }, // and this
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -817,6 +818,40 @@ public static class GameArt
             float size = 0.7f + 1.1f * Mathf.Repeat(i * 0.754878f, 1f), y = Mathf.Repeat(i * 0.569840f * 300f + t * (14f + 16f * size), 300f) - 150f, x = Mathf.Repeat(i * 0.618034f, 1f) * 380f - 190f + 9f * Sin(t * 0.8f + i);
             c.Glow(new Vector2(x, y), size * 2.1f, new Color(0.92f, 0.95f, 1f, 0.75f));
         }
+    }
+
+    static readonly Texture2D[] sky = new Texture2D[3];
+
+    static void Dogfight(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.38f, 0.58f, 0.86f));
+        for (int i = 0; i < sky.Length; i++) if (sky[i] == null) sky[i] = Resources.Load<Texture2D>("Aces/Menu" + i);
+        if (sky[0] == null || sky[1] == null || sky[2] == null) return;
+        var them = new Shift(9f + 7f * Sin(t * 0.7f), 11f + 4f * Sin(t * 1.1f + 1f), 1.12f, -65f, -82f);
+        var me = new Shift(-9f - 3f * Sin(t * 0.7f - 0.5f), -17f + 2f * Sin(t * 1.3f), 1f);
+        c.Image(sky[0], new Shift(-2.5f * Sin(t * 0.35f), 1.5f * Sin(t * 0.5f), 1.04f));
+
+        // A burst from the red guns every now and then; menu.py found where they are
+        var aim = them.Of(-70f, -80f);
+        float since = Mathf.Repeat(t, 2.4f);
+        for (int i = 0; i < 9; i++)
+        {
+            float f = (since - i * 0.09f) / 0.42f;
+            if (f <= 0f || f >= 1.35f) continue;
+            var gun = i % 2 == 0 ? me.Of(28f, 85f) : me.Of(81f, 51f);
+            if (f >= 1f) { c.Spark(aim + new Vector2(5f * Sin(i * 2.4f), 4f * Sin(i * 4.1f)), 11f * (1.35f - f) / 0.35f, new Color(1f, 0.85f, 0.45f)); continue; }
+            for (int k = 0; k < 7; k++) // a streak, smaller and slower the further away it is
+            {
+                float back = 1f - (f - 0.03f * k), far = 1f - back * back;
+                if (back >= 1f) break;
+                var at = Vector2.Lerp(gun, aim, far);
+                float size = Mathf.Lerp(10f, 3.6f, far), bright = 1f - 0.12f * k;
+                c.Glow(at, size, new Color(1f, 0.5f, 0.12f, bright));
+                c.Glow(at, size * 0.55f, new Color(1f, 0.95f, 0.7f, bright));
+            }
+        }
+        c.Image(sky[1], them);
+        c.Image(sky[2], me);
     }
 
     /// <summary>For games without a picture of their own.</summary>

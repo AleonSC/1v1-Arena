@@ -43,6 +43,7 @@ public partial class GameManager : MonoBehaviour
         typeof(Tightrope),
         typeof(Broadside),
         typeof(ThinIce),
+        typeof(AceHigh),
     };
 
     /// <summary>What this match is played to. The joiner gets it from the host.</summary>

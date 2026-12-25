@@ -19,6 +19,7 @@ public enum Sound : byte
     SpellCharge, SpellSpark, SpellFire, SpellBurst, SpellFrost, FreezeHit, IceCrack, IceShatter, WardUp, WardHit, WardBreak, WardReflect,
     RuneDraw, LiftOff, HoleOpen, HoleSwallow, HoleBurst, Thunder, Blink,
     SunderPunch, SunderSmash, SunderBlink, SunderChime, SunderEmber, SunderShard, SunderFurnace, SunderLance, SunderGather, SunderRise, SunderBurst, SunderReady, SunderSwirl,
+    AceGun, AceClang, AceRocket, AceBlast, AceScrape, AceRoll, AceLock, AcePop, AceJam,
 }
 
 /// <summary>
@@ -221,6 +222,15 @@ public static class Sfx
         clips[(int)Sound.SunderBurst] = Synth("SunderBurst", 2.2f, 70, (t, n) => Mathf.Clamp(Sine(Sweep(120, 26, t, 2.2f), t) * Env(t, 2.6f) * 1.5f + n.Low(Mathf.Lerp(0.6f, 0.04f, Mathf.Clamp01(t * 2.6f))) * Env(t, 3.4f) * 1.1f, -0.9f, 0.9f) + (Sine(294, t) + 0.8f * Sine(440, t) + 0.6f * Sine(587, t) + 0.3f * Sine(1175, t)) * Mathf.Clamp01(t * 14f) * Env(t, 1.9f) * 0.13f);
         clips[(int)Sound.SunderReady] = Synth("SunderReady", 0.7f, 71, (t, n) => (Arp(t, 0.07f, 587, 880, 1175) + Sine(294, t) * Env(t, 6) * 0.6f) * 0.34f);
         clips[(int)Sound.SunderSwirl] = Synth("SunderSwirl", 2.1f, 72, (t, n) => { float turn = 0.55f + 0.45f * Mathf.Sin(t * Mathf.Lerp(9f, 34f, t / 2.1f)); return (n.Low(0.10f + 0.28f * turn) * 1.1f + Sine(Sweep(70, 130, t, 2.1f), t) * 0.35f) * (0.45f + 0.55f * turn) * Mathf.Clamp01(t * 5f) * Mathf.Clamp01((2.1f - t) * 4f); });
+        clips[(int)Sound.AceGun] = Synth("AceGun", 0.16f, 80, (t, n) => Mathf.Clamp(n.Low(0.5f) * Env(t, 46) * 1.5f + Sine(Sweep(230, 70, t, 0.16f), t) * Env(t, 34) * 1.2f, -0.85f, 0.85f) + n.Low(0.1f) * Env(t, 22) * 0.35f);
+        clips[(int)Sound.AceClang] = Synth("AceClang", 0.24f, 81, (t, n) => n.Low(0.7f) * Env(t, 90) * 0.7f + (Sine(1130, t) + 0.7f * Sine(1741, t) + 0.5f * Sine(2893, t)) * Env(t, 30) * 0.24f + Sine(150, t) * Env(t, 40) * 0.6f);
+        clips[(int)Sound.AceRocket] = Synth("AceRocket", 1.1f, 82, (t, n) => n.Low(Mathf.Lerp(0.55f, 0.08f, t / 1.1f)) * Mathf.Clamp01(t * 60f) * Env(t, 3.2f) * 1.1f + Sine(Sweep(140, 60, t, 1.1f), t) * Env(t, 8) * 0.6f);
+        clips[(int)Sound.AceBlast] = Synth("AceBlast", 1.8f, 83, (t, n) => Mathf.Clamp(n.Low(Mathf.Lerp(0.55f, 0.025f, Mathf.Clamp01(t * 2.4f))) * Env(t, 3f) * 1.5f + Sine(Sweep(110, 26, t, 1.8f), t) * Env(t, 3.4f) * 1.3f, -0.95f, 0.95f) + Crackle(t, n) * Env(t, 5) * 0.12f);
+        clips[(int)Sound.AceScrape] = Synth("AceScrape", 0.6f, 84, (t, n) => (Sine(Sweep(1900, 700, t, 0.6f) + 90f * Mathf.Sin(t * 170f), t) * 0.25f + n.Low(0.35f) * 0.8f) * Env(t, 6) * (0.65f + 0.35f * Mathf.Sin(t * 120f)) + Sine(75, t) * Env(t, 14) * 0.8f);
+        clips[(int)Sound.AceRoll] = Synth("AceRoll", 0.62f, 85, (t, n) => { float u = t / 0.62f; return n.Low(0.05f + 0.35f * Mathf.Sin(Mathf.PI * u)) * Mathf.Sin(Mathf.PI * u) * (0.75f + 0.25f * Mathf.Sin(t * 62f)) * 1.1f; });
+        clips[(int)Sound.AceLock] = Synth("AceLock", 0.34f, 86, (t, n) => (Sine(1568, t) + 0.35f * Sine(3136, t)) * (t < 0.07f || t > 0.11f ? 1f : 0f) * Fade(t, 0.34f) * 0.34f);
+        clips[(int)Sound.AcePop] = Synth("AcePop", 0.5f, 87, (t, n) => n.Low(0.8f) * Env(t, 60) + Sine(Sweep(620, 90, t, 0.5f), t) * Env(t, 20) * 0.8f + n.Low(0.12f) * Env(t, 9) * 0.35f);
+        clips[(int)Sound.AceJam] = Synth("AceJam", 0.8f, 88, (t, n) => (Square(92, t) * 0.4f + n.Low(0.4f) * 0.6f) * (t < 0.24f && (int)(t * 25f) % 2 == 0 ? 1f : 0f) * 0.8f + n.Low(0.9f) * Mathf.Clamp01((t - 0.22f) * 20f) * Env(Mathf.Max(0f, t - 0.22f), 6) * 0.45f);
     }
 
     static float Buzz(float hz, float t) => (Saw(hz, t) + Saw(hz * 1.013f, t) + 0.6f * Saw(hz * 2.007f, t)) * 0.38f;

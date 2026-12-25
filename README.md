@@ -27,8 +27,8 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside and Thin Ice the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice and Ace High the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
@@ -282,6 +282,20 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 - **Slipstream:** there's less wind right behind your rival. You can also shove them aside.
 - **Thin ice:** red lanterns mark it. Steer round, or it breaks under you and costs you almost half your speed. The snow along the banks slows you too.
 
+**Ace High (3D dogfight, split screen locally):** Player 1 flies the red plane, Player 2 the blue one. Shoot your rival down three times.
+
+| | Fly (up is up) | Guns | Rocket | Boost (hold) | Brake (hold) | Barrel roll |
+|---|---|---|---|---|---|---|
+| Player 1 | Mouse or W A S D | Click or F | Right click or E | Space | C | R |
+| Player 2 | Arrows or I J K L | Enter | O | Right Shift | H | U |
+| Gamepad | Left stick | Right trigger | Left trigger | A | B | X |
+
+- **Guns:** aim at the small ring ahead of your rival, where they will be when the bullets get there. Hold too long and the guns jam.
+- **Rockets:** keep your rival in front of you until the lock closes, then fire. You carry two, and get one back every 11 seconds.
+- **Barrel roll** when it says ROLL to shake a rocket off. Bullets bounce off a rolling plane too.
+- **Brake** to turn tighter and get behind them, **boost** to get away. Both use the same energy.
+- **Clouds** hide you: nothing can lock on to you inside one. **Balloons** carry repairs, rockets or red-hot guns: fly through one or shoot it.
+
 Vs bot / online you can use any of these, and J, K, L, I to attack.
 - **Block:** hold away. Add down for lows; stand for jumps and overheads. The fist or foot about to hit glows: white, block either way; green, crouch; orange, stand; purple, can't be blocked.
 - **Combo:** light, heavy, special, pressing each as the last one connects. Uppercut (away + heavy) launches: hold up as it hits to jump after them.
@@ -318,6 +332,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 | Rainbow's End | Third person (split screen locally) | Most gold in the pot (3 minutes; time-out: whoever got further) |
 | Broadside | First person (split screen locally) | Sink the other ship while you keep yours afloat (3 minutes; time-out: less water) |
 | Thin Ice | Behind your skater (split screen locally) | First over the line (2½ minutes; time-out: furthest ahead) |
+| Ace High | Behind your plane (split screen locally) | First to three shoot-downs (3 minutes; time-out: most shoot-downs, then most health) |
 
 ## Add a scenario
 1. Create a class in `Assets/Scripts/Scenarios/` that inherits `Scenario`.
@@ -418,6 +433,9 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Scenarios/Skate/` — Thin Ice. `Sim/` is the race itself (no scene objects, 120 steps a second): `Race.cs` (pushing, gliding, bumping, breaking through), `Course.cs` (the canal and where its ice is thin), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (host, and the joiner that runs ahead).
   `ThinIce.cs` ties it to the match; `SkateView.cs` (canal, cameras, holes), `SkaterPose.cs` (every bone of the stride), `SkaterModel.cs`, `SkateScarf.cs`, `SkateFolk.cs` (onlookers), `SkateFx.cs`, `SkateLook.cs` (materials), `SkateHud.cs`, `SkateSounds.cs` and `SkateAudio.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Skate/` + `Resources/Skate/` — its canal, town, skaters and baked light, made in Blender by script, and their shaders. [How to change them](Art/Skate/README.md)
+- `Scenarios/Aces/` — Ace High. `Sim/` is the dogfight itself (no scene objects, 60 steps a second): `Battle.cs` (guns, rockets, supplies, shoot-downs), `Plane.cs` (flying), `World.cs` (cliffs, clouds, airship), `Rules.cs` (every number to tune), `Brain.cs` (bot).
+  `AceHigh.cs` ties it to the match and `Yoke.cs` turns mouse, keys and sticks into flying; `AcesView.cs` (world, effects), `AcesPlane.cs`, `AcesClouds.cs`, `AcesGlow.cs` (tracers, fire, smoke), `AcesLook.cs` (models, materials, light), `AcesCamera.cs`, `AcesHud.cs`, `AcesAudio.cs` (engines, wind) and `AcesMusic.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Aces/` + `Resources/Aces/` — its planes, islands, clouds and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Aces/README.md)
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
 
 ## Tune the spin-outs
@@ -503,3 +521,14 @@ All in `Scenarios/Skate/Sim/Rules.cs`:
 - `CrackKeeps`, `CrackTime` — what breaking through costs
 
 Where the ice is thin is in `Course.cs` (`spots`). In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot keeps time.
+
+## Tune Ace High
+All in `Scenarios/Aces/Sim/Rules.cs`:
+- `Goal`, `Seconds`, `Health` — how long a match and a plane last
+- `Cruise`, `Boosted`, `Braked`, `Pitch`, `Yaw`, `BrakeTurn` — how fast planes fly and turn
+- `Magnet`, `MagnetPull`, `GunDamage`, `HeatUp` — how much bullets help you aim, what they do, and how soon the guns jam
+- `RocketDamage`, `RocketTurn`, `LockTime`, `RocketEvery` — how dangerous rockets are, and how many you get
+- `RollTime`, `RollEvery` — how long a barrel roll protects you, and how often
+- `SupplyEvery`, `Repair`, `HotFor` — balloons
+
+In `Brain.cs`, the bot's skill sets how well it aims, how soon it rolls and how often it fires.
