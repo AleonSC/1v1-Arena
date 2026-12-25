@@ -1,0 +1,13 @@
+{
+    "name": "Derelict.Tests",
+    "rootNamespace": "Derelict.Tests",
+    "references": ["Derelict.Sim"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "DERELICT_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.test-framework", "expression": "1.0.0", "define": "DERELICT_TESTS" }
+    ]
+}

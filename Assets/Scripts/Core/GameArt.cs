@@ -8,7 +8,8 @@ using UnityEngine;
 /// The menu's picture and one-line summary for each game. A picture is a small clay scene (see MenuArt/Scenes) whose layers
 /// are moved around here, with a few live sparks on top; there are no art files, but for Masquerade's (Art/Masquerade/textures.py),
 /// Rainbow's End's (Art/Rainbow/menu.py), Tightrope's (Art/Tightrope/look.py), Broadside's (Art/Broadside/menu.py),
-/// Thin Ice's (Art/Skate/menu.py) and Ace High's (Art/Aces/menu.py).
+/// Thin Ice's (Art/Skate/menu.py), Ace High's (Art/Aces/menu.py), Dumpster Dive's (Art/Dump/menu.py),
+/// Dead Air's (Art/DeadAir/menu.py) and Blockfall's (Art/Blockfall/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture.
 ///
@@ -57,6 +58,9 @@ public static class GameArt
         { typeof(Broadside), new Entry { Tagline = "One ship, one pair of hands", Draw = Volley, Start = 0.8f } }, // and this
         { typeof(ThinIce), new Entry { Tagline = "Left, right, left, right", Draw = Skaters, Start = 0.5f } }, // and this
         { typeof(AceHigh), new Entry { Tagline = "Two planes, one sky", Draw = Dogfight, Start = 0.9f } }, // and this
+        { typeof(DumpsterDive), new Entry { Tagline = "Five bananas, one furnace", Draw = Divers, Start = 0.6f } }, // and this
+        { typeof(DeadAir), new Entry { Tagline = "One dot, and it's late", Draw = Blip, Start = 0.5f } }, // and this
+        { typeof(Blockfall), new Entry { Tagline = "Don't stand under it", Draw = Falling, Start = 0.35f } }, // and this
         { typeof(Monologue), new Entry { Tagline = "Finish the speech. Or stop it.", Draw = Showdown, Start = 1.2f } }, // and this
     };
 
@@ -821,6 +825,36 @@ public static class GameArt
         }
     }
 
+    static readonly Texture2D[] deck = new Texture2D[3];
+
+    /// <summary>A dot on an old monitor, and who it stands for coming up behind it. Art/DeadAir/menu.py drew them and says where the glass is.</summary>
+    static void Blip(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.02f, 0.02f, 0.03f));
+        for (int i = 0; i < deck.Length; i++) if (deck[i] == null) deck[i] = Resources.Load<Texture2D>("DeadAir/Menu" + i);
+        if (deck[0] == null || deck[1] == null || deck[2] == null) return;
+        float beat = Mathf.Repeat(t, 1.5f) / 1.5f, alarm = Mathf.Exp(-beat * 2.6f) * Mathf.Clamp01(beat * 14f), sway = Sin(t * 0.8f);
+        c.Image(deck[0], new Shift(-1.5f * Sin(t * 0.4f), 0f, 1.03f));
+        c.Glow(-86f, -84f, 70f, new Color(1f, 0.12f, 0.05f, 0.75f * alarm));
+        c.Image(deck[1], new Shift(2.2f * sway, 1.4f * Sin(t * 1.6f), 1.02f + 0.02f * Sin(t * 0.5f), 0f, 40f));
+        var desk = new Shift(3f * Sin(t * 0.4f), 0.8f * Sin(t * 0.6f), 1.03f, 0f, 80f);
+        c.Image(deck[2], desk);
+
+        // The beam comes by and finds them: a ring, a dot, and then only what is left of it.
+        const float sweep = 2.6f;
+        float since = Mathf.Repeat(t, sweep);
+        int n = Mathf.FloorToInt(t / sweep) % 5;
+        Vector2 Glass(float x, float y) => desk.Of(1f + 121f * (x - 0.5f), 58f + 86f * (y - 0.5f));
+        var at = Glass(0.30f + 0.09f * n, n % 2 == 0 ? 0.49f : 0.37f);
+        float left = Mathf.Exp(-since * 0.9f), line = Mathf.Repeat(t, sweep) / sweep;
+        var green = new Color(0.45f, 1f, 0.6f);
+        for (int k = 0; k < 5; k++) { var top = Glass(line - k * 0.008f, 0.5f); c.Box(top.x, top.y, 1.2f, 78f, UI.Alpha(green, 0.12f * (1f - k / 5f))); }
+        c.Glow(at, 11f, UI.Alpha(green, 0.9f * left));
+        c.Dot(at.x, at.y, 2.6f, UI.Alpha(new Color(0.85f, 1f, 0.9f), 0.25f + 0.75f * left));
+        if (since < 0.6f) c.Glow(at, 10f + 40f * since, UI.Alpha(green, 0.55f * (1f - since / 0.6f)));
+        c.Glow(1f, 58f, 105f, new Color(0.2f, 1f, 0.45f, 0.10f + 0.03f * Sin(t * 31f)));
+    }
+
     static readonly Texture2D[] sky = new Texture2D[3];
 
     static void Dogfight(Canvas c, float t)
@@ -853,6 +887,60 @@ public static class GameArt
         }
         c.Image(sky[1], them);
         c.Image(sky[2], me);
+    }
+
+    static readonly Texture2D[] dump = new Texture2D[3];
+
+    /// <summary>One has a banana for the furnace, the other a telly for the one with the banana.</summary>
+    static void Divers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.5f, 0.47f, 0.42f));
+        for (int i = 0; i < dump.Length; i++) if (dump[i] == null) dump[i] = Resources.Load<Texture2D>("Dump/Menu" + i);
+        if (dump[0] == null || dump[1] == null || dump[2] == null) return;
+        var far = new Shift(-1.5f * Sin(t * 0.4f), 0f, 1.03f);
+        c.Image(dump[0], far);
+        // The furnace is lit; menu.py found where its mouth is.
+        float lick = 0.75f + 0.25f * Sin(t * 13f) * Sin(t * 5.3f);
+        c.Glow(far.Of(-34f, 39f), 62f, new Color(1f, 0.42f, 0.08f, 0.5f * lick));
+        c.Glow(far.Of(-34f + 4f * Sin(t * 7f), 41f), 30f, new Color(1f, 0.75f, 0.25f, 0.75f * lick));
+        for (int i = 0; i < 9; i++)
+        {
+            float age = Mathf.Repeat(t * 0.7f + i * 0.618f, 1f);
+            c.Glow(far.Of(-34f + 34f * Sin(i * 2.4f) * (0.4f + age), 35f - 62f * age * (0.7f + 0.3f * Sin(i * 5.1f))), 2.6f * (1f - age), new Color(1f, 0.7f, 0.3f, 1f - age));
+        }
+        // The telly is swung, and the banana waved about.
+        c.Image(dump[1], new Shift(1.5f * Sin(t * 0.4f) + 1.8f * Sin(t * 2.1f), 2.4f * Mathf.Abs(Sin(t * 2.1f)) - 1.2f, 1.02f));
+        var near = new Shift(3f * Sin(t * 0.4f) + 1.5f * Sin(t * 3.1f + 1f), 3.6f * Mathf.Abs(Sin(t * 3.1f)) - 2f, 1.03f);
+        c.Image(dump[2], near);
+    }
+
+    static readonly Texture2D[] fall = new Texture2D[4];
+
+    static void Falling(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.24f, 0.26f, 0.3f));
+        for (int i = 0; i < fall.Length; i++) if (fall[i] == null) fall[i] = Resources.Load<Texture2D>("Blockfall/Menu" + i);
+        foreach (var p in fall) if (p == null) return;
+        // Down a bit with a jolt, that everybody feels, and slowly up again.
+        float beat = Mathf.Repeat(t, 1.6f), down = beat < 0.16f ? beat / 0.16f : 1f - (beat - 0.16f) / 1.44f, jolt = 2.4f * Mathf.Exp(-6f * Mathf.Repeat(beat - 0.16f, 1.6f)) * Sin(t * 60f);
+        down = down * down * (3f - 2f * down);
+        var far = new Shift(-1.5f * Sin(t * 0.4f), jolt * 0.5f, 1.03f);
+        c.Image(fall[0], far);
+        // The lamps in the walls: menu.py found where they are.
+        float lamp = 0.5f + 0.12f * Sin(t * 3f);
+        c.Glow(far.Of(-53f, -117f), 34f, new Color(0.35f, 0.85f, 1f, lamp));
+        c.Glow(far.Of(65f, -122f), 34f, new Color(0.35f, 0.85f, 1f, lamp));
+        c.Image(fall[1], new Shift(1.5f * Sin(t * 0.4f) + 1.2f * Sin(t * 2.3f), jolt * 0.7f - 1.6f * Mathf.Abs(Sin(t * 2.3f)), 1.03f));
+        var piece = new Shift(1f * Sin(t * 0.4f), -9f + 11f * down, 1.04f, 0f, -80f);
+        c.Image(fall[2], piece);
+        // Grit trickles off it.
+        for (int i = 0; i < 12; i++)
+        {
+            float age = Mathf.Repeat(t * 0.8f + i * 0.618f, 1f);
+            var at = piece.Of(-20f + 118f * Sin(i * 2.4f), -44f + 6f * Sin(i * 5.1f));
+            c.Glow(new Vector2(at.x, at.y + 150f * age * age), 2.2f, new Color(0.85f, 0.78f, 0.7f, 0.8f * (1f - age)));
+        }
+        c.Image(fall[3], new Shift(3f * Sin(t * 0.4f) + 1.5f * Sin(t * 2.1f + 1f), 4f * Sin(t * 2.1f) + jolt, 1.03f));
     }
 
     static readonly Texture2D[] volcano = new Texture2D[3];
