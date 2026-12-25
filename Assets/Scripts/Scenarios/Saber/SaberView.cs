@@ -17,7 +17,7 @@ namespace Saber
         const float Floor = 4.6f;
 
         struct Spark { public Vector3 At, Way; public Color Color; public float Age, Life, Size; }
-        /// <summary>Things that spread and fade: 0 flare, 1 ring on the floor, 2 push, 3 pull.</summary>
+        /// <summary>Things that spread and fade: 0 flare, 1 ring on the floor, 2 push, 3 pull, 4 ring in the air, 5 star.</summary>
         struct Wave { public int Kind; public Vector3 At, Way; public Color Color; public float Age, Life, Size, Light; }
         /// <summary>Where someone hit the floor hard: it cracks, and glows for a while.</summary>
         struct Crack { public Vector3 At; public float Age, Turn; }
@@ -31,7 +31,7 @@ namespace Saber
         readonly Wave[] waves = new Wave[24];
         readonly Scar[] scars = new Scar[2];
         readonly Crack[] cracks = new Crack[3];
-        readonly float[] fence = new float[2], palm = new float[2];
+        readonly float[] fence = new float[2], palm = new float[2], braced = new float[2], surge = new float[2];
         int nextSpark, nextWave, nextCrack;
         Vector3 flash;
         float flashLight, near, turned, zoom, roll, loft;
@@ -81,7 +81,7 @@ namespace Saber
             foreach (var d in D) d.Fresh = true;
             for (int i = 0; i < sparks.Length; i++) sparks[i].Life = 0f;
             for (int i = 0; i < waves.Length; i++) waves[i].Life = 0f;
-            for (int i = 0; i < 2; i++) { scars[i].Age = 99f; fence[i] = palm[i] = charge[i] = 0f; }
+            for (int i = 0; i < 2; i++) { scars[i].Age = 99f; fence[i] = palm[i] = charge[i] = braced[i] = surge[i] = 0f; }
             for (int i = 0; i < cracks.Length; i++) cracks[i].Age = 99f;
             flashLight = 0f; placed = false; Called = 99f;
         }
@@ -91,6 +91,7 @@ namespace Saber
         public void Tick(Sim sim)
         {
             for (int i = 0; i < 2; i++) D[i].Tick(sim, D[1 - i]);
+            Duelist.Meet(sim, D);
             for (int i = 0; i < 2; i++)
             {
                 var f = sim.P[i];
@@ -102,6 +103,15 @@ namespace Saber
                     var tip = D[i].Past[0].High;
                     if (new Vector2(tip.x, tip.z).magnitude < Floor) Spray(new Vector3(tip.x, 0.02f, tip.z), (tip - D[i].Past[1].High) * 8f + Vector3.up * 1.2f, 7, 2.2f, 0.4f);
                 }
+            }
+            for (int i = 0; i < 2; i++) // blade grinds on blade for as long as a guard holds one off
+            {
+                Fighter f = sim.P[i], o = sim.P[1 - i];
+                bool parry = f.St == St.Guard && f.F <= f.Window && o.St == St.Stagger && o.F == 0 && sim.Stop > 0;
+                if (!parry && !(f.St == St.Blocked && f.F <= 3 && o.Met == 2 && (o.St == St.Attack || o.St == St.Unleash))) continue;
+                var x = Meeting();
+                Spray(x, Flat(o.Pos - f.Pos).normalized * 1.6f + Vector3.up * 1.4f, parry ? 5 : 4, 2.6f, 0.45f);
+                Flash(x, 0.5f);
             }
             int star = sim.Star;
             if (star >= 0) // it rises all around them
@@ -162,12 +172,17 @@ namespace Saber
                     bool parry = e.Kind == Ev.Parry, big = e.Kind != Ev.Block;
                     if (parry && sim.P[1 - e.Who].Forcing) { Wave_(0, who.Eyes, default, Force, 0.3f, 1.2f, 0.8f); Play(Sound.ForcePush, 0.6f, 1.4f); Say(); break; } // held off the Force
                     var x = Meeting();
-                    if (e.Kind == Ev.Clash || e.Kind == Ev.Lock) x = Vector3.Lerp(x, (D[0].Torso.position + D[1].Torso.position) * 0.5f + Vector3.up * 0.5f, 0.5f);
-                    D[0].Cross(x); D[1].Cross(x);
+                    bool guarded = e.Kind == Ev.Block || e.Kind == Ev.HeavyBlock || parry;
                     Play(parry ? Sound.SaberParry : Sound.SaberClash, big ? 1f : 0.75f, parry ? 1f : big ? 0.85f : 1.1f);
                     Spray(x, Vector3.up * 1.2f, parry ? 60 : big ? 46 : 26, big ? 6f : 4.4f, 0.7f);
                     Flash(x, big ? 1f : 0.7f);
                     Wave_(0, x, default, parry ? Color.white : Hot, 0.13f, big ? 0.8f : 0.55f, big ? 1.1f : 0.9f);
+                    surge[e.Who] = 1f;
+                    if (guarded) // a hit burns in the colour of the blade; a guard that holds rings out white
+                    {
+                        Wave_(4, x, default, Color.Lerp(Color.white, Blades[e.Who], parry ? 0.1f : 0.35f), parry ? 0.3f : 0.2f, parry ? 0.95f : big ? 0.62f : 0.42f, parry ? 1f : 0.7f);
+                        Wave_(5, x, default, parry ? Color.white : Color.Lerp(Hot, Color.white, 0.6f), parry ? 0.26f : 0.17f, parry ? 0.95f : big ? 0.75f : 0.48f, parry ? 1.4f : 1.1f);
+                    }
                     Fx.Shake(cam, big ? 0.4f : 0.2f);
                     if (big) zoom = Mathf.Max(zoom, parry ? 0.8f : 0.45f);
                     if (e.Kind != Ev.Clash && e.Kind != Ev.HeavyBlock && e.Kind != Ev.Block) Say();
@@ -311,9 +326,12 @@ namespace Saber
                     var up = d.High - d.Low;
                     for (int k = 0; k < 5; k++) glow.Ball(d.Low + up * Mathf.Repeat(k * 0.2f + Time.time * 1.7f, 1f), 0.12f * beat, Gold, 0.38f * charge[i] * d.Power);
                 }
-                glow.Blade(d.Low, d.High, c, flicker * (1f + 0.12f * charge[i]));
-                glow.Streak(d, d.Low, d.High, part, Color.Lerp(c, Gold, storm ? 0.35f : 0f), Mathf.Clamp01((d.Speed - 5f) / 12f) * (storm ? 1.15f : 0.85f));
-                BladeLight.Blade(i, d.Low, d.High, Throws[i] * (flicker * d.Power * (shot == 0 ? 0.6f : 1f + 0.35f * charge[i])));
+                braced[i] = Mathf.MoveTowards(braced[i], now.Guarding ? 1f : 0f, dt * 9f);
+                surge[i] *= Mathf.Exp(-dt * 7f);
+                float strong = 0.16f * braced[i] + 0.55f * surge[i]; // a blade that stands guard burns brighter, and flares up when it is hit
+                glow.Blade(d.Low, d.High, c, flicker * (1f + 0.12f * charge[i] + strong));
+                glow.Streak(d, d.Low, d.High, part, Color.Lerp(c, Gold, storm ? 0.35f : 0f), storm ? 1.15f : 0.85f);
+                BladeLight.Blade(i, d.Low, d.High, Throws[i] * (flicker * d.Power * (shot == 0 ? 0.6f : 1f + 0.35f * charge[i] + strong)));
                 // Cloth where the last cut went glows and goes out.
                 float heat = Mathf.Exp(-scars[i].Age * 2.2f);
                 if (heat > 0.02f && scars[i].On != null)
@@ -382,6 +400,8 @@ namespace Saber
                 float t = w.Age / w.Life, left = 1f - t, grown = 1f - left * left;
                 if (w.Kind == 0) glow.Ball(w.At, w.Size * (0.45f + 0.55f * grown), w.Color, w.Light * left * left * 1.6f);
                 else if (w.Kind == 1) glow.FloorRing(w.At, w.Size * grown, w.Color, w.Light * left);
+                else if (w.Kind == 4) glow.Ring(w.At, w.Size * (0.15f + 0.85f * grown), 0.02f + 0.07f * left, w.Color, w.Light * left);
+                else if (w.Kind == 5) glow.Star(w.At, w.Size * (0.5f + 0.5f * grown), 18f, w.Color, w.Light * left);
                 else if (w.Kind == 3) for (int k = 0; k < 3; k++) glow.Bow(w.At, w.Way, w.Size * (1f - t * t) + 0.3f + k * 0.17f, 34f - k * 4f, 0.16f, w.Color, w.Light * (1f - k * 0.3f) * Mathf.Clamp01(t * 7f) * Mathf.Clamp01(left * 3f)); // the same, closing in
                 else for (int k = 0; k < 3; k++) glow.Bow(w.At, w.Way, w.Size * t + 0.25f - k * 0.17f, 34f - k * 4f, 0.16f, w.Color, w.Light * left * (1f - k * 0.3f) * Mathf.Clamp01(w.Size * t + 0.1f - k * 0.17f));
             }

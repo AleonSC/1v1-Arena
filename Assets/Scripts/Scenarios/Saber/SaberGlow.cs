@@ -138,17 +138,17 @@ namespace Saber
             Duelist.Edge At(int i) => i <= 0 ? new Duelist.Edge { Low = low, High = high } : past[i];
             Duelist.Edge last = At(0);
             int n = Ticks * Fine;
-            float lit = 1f;
+            float lit = strength * past[0].Fast;
             for (int i = 1; i <= n; i++)
             {
                 float x = i / (float)Fine;
                 int k = Mathf.Min((int)x, Ticks - 1);
                 float f = x - k;
-                Duelist.Edge p0 = At(k - 1), p1 = At(k), p2 = At(k + 1), p3 = At(k + 2), now;
+                Duelist.Edge p0 = At(k - 1), p1 = At(k), p2 = At(k + 1), p3 = At(k + 2), now = default;
                 now.Low = Curve(p0.Low, p1.Low, p2.Low, p3.Low, f);
                 now.High = Curve(p0.High, p1.High, p2.High, p3.High, f);
                 float age = (x + (1f - part)) / Ticks, dim = Mathf.Clamp01(1f - age);
-                dim = dim * dim * strength;
+                dim = dim * dim * strength * Mathf.Lerp(past[k].Fast, past[k + 1].Fast, f); // as bright as the blade was fast just there
                 var root0 = Vector3.Lerp(last.Low, last.High, 0.12f); var root1 = Vector3.Lerp(now.Low, now.High, 0.12f);
                 Quad(root0, last.High, now.High, root1, new Vector4(0f, 1f, 1f, 1f), new Vector4(1f, 1f, 0f, 1f), Kind.Flat, c, lit * 0.25f, lit, dim, dim * 0.25f, true);
                 last = now; lit = dim;
@@ -172,6 +172,36 @@ namespace Saber
             var up = Vector3.Cross(to, right.normalized) * radius;
             at += to * Mathf.Min(0.3f, radius * 0.5f);
             Quad(at - right - up, at + right - up, at + right + up, at - right + up, new Vector4(-1f, -1f, 1f, -1f), new Vector4(1f, 1f, -1f, 1f), Kind.Soft, c, light, light, light, light, true);
+        }
+
+        /// <summary>A thin ring in the air, facing the camera.</summary>
+        public void Ring(Vector3 at, float radius, float thick, Color c, float light)
+        {
+            var to = (eye - at).normalized;
+            Vector3 right = Vector3.Cross(Vector3.up, to).normalized, up = Vector3.Cross(to, right);
+            at += to * 0.25f;
+            const int n = 32;
+            Vector3 Way(int i) { float a = i * 2f * Mathf.PI / n; return right * Mathf.Cos(a) + up * Mathf.Sin(a); }
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 p = Way(i), q = Way(i + 1);
+                Quad(at + p * (radius - thick), at + p * radius, at + q * radius, at + q * (radius - thick), new Vector4(0f, 1f, 1f, 1f), new Vector4(1f, 1f, 0f, 1f), Kind.Flat, c, 0f, light, light, 0f, false);
+            }
+        }
+
+        /// <summary>Four thin rays, as from a light too bright to look at. turn: degrees from upright.</summary>
+        public void Star(Vector3 at, float size, float turn, Color c, float light)
+        {
+            var to = (eye - at).normalized;
+            Vector3 right = Vector3.Cross(Vector3.up, to).normalized, up = Vector3.Cross(to, right);
+            at += to * 0.25f;
+            for (int k = 0; k < 4; k++)
+            {
+                float a = (turn + k * 90f) * Mathf.Deg2Rad, far = k % 2 == 0 ? size : size * 0.62f;
+                var way = up * Mathf.Cos(a) + right * Mathf.Sin(a);
+                Beam(at, at + way * far, 0.05f, 0.006f, Kind.Soft, c, light, 0f, false);
+                Beam(at, at + way * (far * 0.7f), 0.012f, 0.002f, Kind.Core, Color.Lerp(c, Color.white, 0.7f), light, 0f, false);
+            }
         }
 
         /// <summary>A thin ring lying on the floor.</summary>

@@ -32,6 +32,7 @@ namespace Saber
         public float Tip => Legs.w;
 
         public static Pose operator +(Pose a, Pose b) => new Pose { Hilt = a.Hilt + b.Hilt, Blade = a.Blade + b.Blade, Hand = a.Hand + b.Hand, Trunk = a.Trunk + b.Trunk, Legs = a.Legs + b.Legs };
+        public static Pose operator -(Pose a, Pose b) => a + b * -1f;
         public static Pose operator *(Pose a, float k) => new Pose { Hilt = a.Hilt * k, Blade = a.Blade * k, Hand = a.Hand * k, Trunk = a.Trunk * k, Legs = a.Legs * k };
 
         /// <summary>From one pose to another. The blade swings round rather than cutting through the middle.</summary>
@@ -59,6 +60,16 @@ namespace Saber
             f = Mathf.Clamp(f, 0f, Length);
             int i = Mathf.Min((int)f, Length - 1);
             return Pose.Mix(frames[i], frames[i + 1], f - i);
+        }
+
+        /// <summary>The same with the body a moment ahead of the blade, as in a whip: hips, shoulders, hands, blade.</summary>
+        public Pose Whip(float f)
+        {
+            Pose p = At(f), hips = At(f + 2f), chest = At(f + 1.4f), hands = At(f + 0.6f);
+            p.Trunk = new Vector4(hips.Drop, hips.Fore, hips.Side, p.Spin);
+            p.Hilt = new Vector4(hands.Hilt.x, hands.Hilt.y, hands.Hilt.z, chest.Twist);
+            p.Blade.w = chest.Lean;
+            return p;
         }
 
         public Track(params (int F, Pose P)[] keys)
@@ -202,20 +213,59 @@ namespace Saber
 
         public static Pose Rebound(int cut) => rebounds[cut];
 
-        /// <summary>The guard that meets each cut, and one for waiting behind.</summary>
+        /// <summary>
+        /// Each cut at the moment it is blocked: stopped short, out in front of whoever holds the guard. The camera looks from
+        /// the side, so a blade that went on any further would seem to go right through them.
+        /// </summary>
+        static readonly Pose[] struck =
+        {
+            P(0.14f, 1.27f, 0.42f, 0.2f, 0.78f, 0.6f, 6f, 8f, 0.1f, 0.08f, stance: 0.62f),
+            P(-0.13f, 1.08f, 0.42f, -0.3f, 0.7f, 0.65f, -24f, 9f, 0.13f, 0.08f, stance: 0.62f),
+            P(-0.08f, 0.88f, 0.36f, -0.35f, 0.6f, 0.7f, -18f, 13f, 0.2f, 0.05f, 0f, 352f, 0.64f),
+            P(0.1f, 1.2f, 0.48f, 0.05f, 0.5f, 0.86f, -30f, 13f, 0.22f, 0.1f, stance: 0.98f, off: 1f, px: -0.34f, py: 1.32f, pz: -0.34f),
+            P(0.02f, 1.42f, 0.42f, 0f, 0.74f, 0.67f, 2f, 13f, 0.12f, 0.08f, stance: 0.7f),
+            P(0.02f, 1.42f, 0.42f, 0f, 0.74f, 0.67f, 2f, 15f, 0.26f, 0.08f, stance: 0.8f, tip: 360f),
+            P(0.2f, 0.56f, 0.46f, 0.3f, -0.2f, 0.93f, 14f, 37f, 0.45f, 0.06f, 2f, stance: 0.92f),
+        };
+
+        public static Pose Struck(int cut) => struck[cut];
+
+        /// <summary>Where the blades cross then: how far to the attacker's right, and how high. They do so an arm's length in front of the guard.</summary>
+        static readonly Vector2[] spots = { new Vector2(0.1f, 1.62f), new Vector2(-0.12f, 1.4f), new Vector2(-0.12f, 1.12f), new Vector2(0.02f, 1.5f), new Vector2(0f, 1.84f), new Vector2(0f, 1.82f), new Vector2(0.1f, 0.42f) };
+
+        public static Vector2 Spot(int cut) => spots[cut];
+
+        /// <summary>The guard that meets each cut, and one for waiting behind: down on bent knees, both arms out, the blade upright between them and the other one.</summary>
         static readonly Pose[] guards =
         {
-            P(-0.1f, 1.08f, 0.36f, -0.38f, 0.9f, 0.22f, -20f, 2f, 0.11f, -0.02f),
-            P(0.17f, 1.02f, 0.36f, 0.3f, 0.93f, 0.2f, 10f, 2f, 0.11f, -0.02f),
-            P(0.2f, 0.9f, 0.36f, 0.3f, 0.93f, 0.2f, 14f, 3f, 0.16f, -0.02f),
-            P(0.14f, 0.96f, 0.32f, -0.42f, 0.86f, 0.3f, 6f, 1f, 0.12f, -0.05f),
-            P(0.26f, 1.44f, 0.32f, -0.86f, 0.42f, 0.28f, 4f, -3f, 0.16f, -0.04f),
-            P(0.26f, 1.42f, 0.32f, -0.86f, 0.42f, 0.28f, 4f, -4f, 0.22f, -0.05f),
-            P(-0.14f, 0.86f, 0.36f, -0.2f, -0.86f, 0.46f, -16f, 16f, 0.24f, -0.02f),
+            P(-0.08f, 1.12f, 0.44f, -0.26f, 0.92f, 0.28f, -20f, 4f, 0.16f, -0.04f, stance: 0.74f),
+            P(0.17f, 0.98f, 0.44f, 0.24f, 0.93f, 0.26f, 12f, 5f, 0.19f, -0.04f, stance: 0.78f),
+            P(0.12f, 1.46f, 0.38f, 0.1f, -0.8f, 0.5f, 8f, 3f, 0.13f, -0.05f, stance: 0.8f), // point down, hands up
+            P(0.1f, 1.02f, 0.42f, -0.2f, 0.9f, 0.38f, 2f, 2f, 0.18f, -0.07f, stance: 0.8f),
+            P(0.18f, 1.38f, 0.4f, -0.5f, 0.74f, 0.4f, 6f, -4f, 0.22f, -0.05f, stance: 0.82f),
+            P(0.18f, 1.36f, 0.4f, -0.5f, 0.74f, 0.4f, 6f, -5f, 0.28f, -0.06f, stance: 0.86f),
+            P(-0.14f, 0.86f, 0.4f, -0.12f, -0.86f, 0.48f, -16f, 16f, 0.26f, -0.02f, stance: 0.74f),
         };
-        static readonly Pose waiting = P(0.08f, 1.06f, 0.36f, -0.42f, 0.88f, 0.22f, -8f, 3f, 0.12f, -0.01f);
+        static readonly Pose waiting = P(0.06f, 1.16f, 0.45f, -0.3f, 0.94f, 0.12f, -8f, 4f, 0.17f, -0.04f, stance: 0.76f);
 
         public static Pose Guard(int cut) => cut < 0 ? waiting : guards[cut];
+
+        /// <summary>A parry: the other blade is beaten aside, and the point comes to rest in their face. For cuts from the left, and from the right.</summary>
+        static readonly Track[] beats =
+        {
+            new Track((0, guards[0]),
+                (5, P(0.1f, 1.28f, 0.5f, 0.3f, 0.7f, 0.65f, 14f, 9f, 0.12f, 0.06f, stance: 0.8f)),
+                (10, P(0.26f, 1.2f, 0.42f, 0.66f, 0.12f, 0.74f, 32f, 12f, 0.17f, 0.08f, 3f, stance: 0.84f)),
+                (21, P(0.16f, 1.2f, 0.42f, 0f, 0.1f, 1f, 14f, 8f, 0.15f, 0.05f, stance: 0.8f)),
+                (28, P(0.15f, 1.18f, 0.4f, 0f, 0.16f, 0.98f, 12f, 7f, 0.14f, 0.04f, stance: 0.76f))),
+            new Track((0, guards[1]),
+                (5, P(-0.02f, 1.28f, 0.5f, -0.3f, 0.7f, 0.65f, -20f, 9f, 0.12f, 0.06f, stance: 0.8f)),
+                (10, P(-0.17f, 1.18f, 0.42f, -0.7f, 0.12f, 0.7f, -40f, 12f, 0.17f, 0.08f, -3f, stance: 0.84f)),
+                (21, P(0.04f, 1.18f, 0.44f, -0.02f, 0.1f, 1f, -14f, 8f, 0.15f, 0.05f, stance: 0.8f)),
+                (28, P(0.05f, 1.16f, 0.42f, -0.02f, 0.16f, 0.98f, -12f, 7f, 0.14f, 0.04f, stance: 0.76f))),
+        };
+
+        public static Track Beat(int cut) => beats[cut == (int)Cut.Backhand || cut == (int)Cut.Spin ? 1 : 0];
 
         public static readonly Track Recoil = new Track(
             (0, P(0.1f, 1.3f, 0.36f, 0.2f, 0.9f, 0.4f, 0f, 0f, 0.08f)),
