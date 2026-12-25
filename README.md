@@ -27,8 +27,8 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air and Ripcord the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train and Ripcord the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - In Ripcord the joiner's pull is judged on their own screen, so ping doesn't spoil the timing.
 - If Player 2 drops mid-match, the host pauses until they rejoin.
@@ -337,6 +337,59 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 - **Operator:** four rooms have airlocks, which pull everyone out, and out of the next room if its door is open. The others have steam. Shut a door on them, or shut them in where the air is gone.
 - **Power:** everything costs some, and every shut door keeps costing. At zero they all fly open and your screen goes dark.
 
+**Blockfall (first-person parkour, split screen locally):** you're both at the bottom of a shaft that fills up with giant blocks. They come faster every 12 seconds. Last one not under one wins.
+
+| | Player 1 | P2 | Gamepad |
+|---|---|---|---|
+| Move | W A S D | Arrows | Left stick |
+| Look | Mouse | I J K L | Right stick |
+| Jump, climb, kick off a wall | Space | Right Shift | A |
+| Dash | C (or Q) | H (or P) | B (or Y) |
+| Shove, kick a block | Click (or F) | Enter | RT |
+| Aim your piece, let go to drop it | Hold Right-click (or E) | Hold O | Hold LT |
+
+- **Where they land:** an outline shows it, and a square closes in as the block gets near. The map shows the whole pit.
+- **Climbing:** jump at an edge one block up and hold on. For more, kick off the wall and grab from there. Along a wall you can run.
+- **Shove** your rival under a block, or off a ledge.
+- **Rows:** eight in a row flash, then vanish, and all that was on them comes down.
+- **No hiding:** a roof over your head gives way after 3½ seconds. Walled in? Kick a block three times and it breaks.
+- **Gold block:** gives you one piece to drop wherever you aim. Your rival is told, so watch for theirs.
+
+**The Monologue (action movie, split screen locally):** one of you is the hero, the other the villain. You swap every time the game comes up.
+
+| Hero | Run | Jump, slide | Punch, or say something cool |
+|---|---|---|---|
+| Player 1 | A, D | W, S | Space |
+| Player 2 | Left, Right | Up, Down | Enter |
+| Gamepad | Left stick | Left stick up, down | A |
+
+| Villain | Give the speech (hold) | Pick a trap | Spring it (laser: high, low) |
+|---|---|---|---|
+| Player 1 | Space | A, D | W, S |
+| Player 2 | Enter | Left, Right | Up, Down |
+| Gamepad | A | Left stick | Left stick up, down |
+
+- **Hero:** up five floors to the big red button. Jump trapdoors, sharks and low beams, slide under high beams, stay out from under the press.
+- **Villain:** the laser only charges while you talk. No hands free for traps then, and you see nothing but your own face. Let go to look at the cameras; you pick up where you left off.
+- **Henchmen** can't hit anybody who keeps moving. Punch them.
+- **The last word:** right after you escape a trap, say something cool. It costs the villain his place in the speech.
+
+**Last Train (gunfight on a train roof, in turns):** You both pick three moves in secret, then all of them play out at the same time. Three hits win.
+
+| | Shoot | Duck and load | Step in and kick | Switch side |
+|---|---|---|---|---|
+| Player 1 | Space | S | W | A or D |
+| Player 2 | Enter | Down | Up | Left or Right |
+| Gamepad | A | Left stick down | Left stick up | Left stick sideways |
+
+- **Shoot beats kick, kick beats duck, duck beats shoot.**
+- **One bullet:** ducking loads the gun again. You both see who is loaded.
+- **Switching** dodges a shot and a kick, but only once a turn.
+- **A kick** takes you a step closer, and only hits from close by.
+- **Tunnel:** the marked move is in a low tunnel. Duck or kick, or it hits you.
+- On one keyboard your cards lie face down: your rival only sees how many you have picked.
+- Every three turns the last carriage is let go, and you both run on to the next. After two minutes, more hearts win. Level? Both guns are loaded every turn, and the next hit wins.
+
 Vs bot / online you can use any of these, and J, K, L, I to attack.
 - **Block:** hold away. Add down for lows; stand for jumps and overheads. The fist or foot about to hit glows: white, block either way; green, crouch; orange, stand; purple, can't be blocked.
 - **Combo:** light, heavy, special, pressing each as the last one connects. Uppercut (away + heavy) launches: hold up as it hits to jump after them.
@@ -392,6 +445,9 @@ At half its spin a blade wakes its beast, which floats above it and uses its pow
 | Ace High | Behind your plane (split screen locally) | First to three shoot-downs (3 minutes; time-out: most shoot-downs, then most health) |
 | Dumpster Dive | First person (split screen locally) | First to burn three bananas (4 minutes; time-out: most bananas) |
 | Dead Air | First person (split screen locally) | Intruder: find the control room the operator is in. Operator: kill them with the ship, or hold out (3 minutes) |
+| Blockfall | First person (split screen locally) | Last one standing (no time limit) |
+| The Monologue | The hero from the side, the villain in close-up (split screen locally) | Hero: hit the big red button. Villain: finish the speech (2 minutes; time-out: hero) |
+| Last Train | Over the shoulder while you pick, from the side while it plays out (split screen locally) | Three hits (2 minutes; time-out: most hearts, then the next hit) |
 | Ripcord | Stadium camera | Out-spin the other blade, or knock it out of the dish (75 seconds; time-out: most spin) |
 
 ## Add a scenario
@@ -413,7 +469,7 @@ Online works automatically: the host mirrors every primitive mesh (lit, or unlit
 sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` and build it with `ModelBuilder`. For anything else custom, extend
 `Core/Net/Mirror.cs` to recognise it. Both online players need the same version of the game.
 
-Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs` and `DeadAir.cs`
+Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs` and `Blockfall.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
 `AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs` sends the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`.
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`).
@@ -502,6 +558,15 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Scenarios/DeadAir/` — Dead Air. `Sim/` is the game itself (no scene objects, 60 steps a second): `Ship.cs` (deck plan, doors, finding the way), `ShipSim.cs` (rules, air and wind), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
   `DeadAirState.cs` is one moment of it, from the simulation or the network; `CrtPicture.cs` draws the monitor dot by dot; `DeadAirView.cs`, `DeadAirPeople.cs`, `DeadAirHud.cs`, `DeadAirSounds.cs` and `DeadAirAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
 - `Art/DeadAir/` + `Resources/DeadAir/` — its ship, crew, monitor and baked light, made in Blender by script, and their shaders. [How to change them](Art/DeadAir/README.md)
+- `Scenarios/Blockfall/` — Blockfall. `Sim/` is the game itself (no scene objects, 60 steps a second): `FallSim.cs` (what falls, rows, shoving, the gold block), `Pit.cs` (what lies there), `Runner.cs` (running, climbing, being hit), `Rules.cs` (every number to tune, the seven pieces), `Brain.cs` (the bot).
+  `FallState.cs` is one moment of it, from the simulation or the network. `FallScene.cs` (what there is to draw), `FallPose.cs` (bodies, hands, eyes), `FallFx.cs` and `FallReact.cs` (dust, sparks), `FallLook.cs` (models, drawing), `FallView.cs` (cameras), `FallHud.cs`, `FallSounds.cs` and `FallAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Blockfall/` + `Resources/Blockfall/` — its shaft, blocks and runners, made in Blender by script, and their shaders. [How to change them](Art/Blockfall/README.md)
+- `Scenarios/Monologue/` — The Monologue. `Sim/` is the game itself (no scene objects, 60 steps a second): `LairSim.cs` (rules), `Plan.cs` (the five floors and their traps), `Speech.cs` (every speech and one-liner), `Rules.cs` (every number to tune), `Brain.cs` (bot, plays either side).
+  `Monologue.cs` ties it to the match and swaps the roles. `LairState.cs` is one moment of it, from the simulation or the network; `LairView.cs` (effects), `LairEye.cs` (every camera shot), `LairPerson.cs` (the cast), `LairTraps.cs`, `LairLook.cs` (models, materials), `LairHud.cs`, `LairSounds.cs` and `LairAudio.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Monologue/` + `Resources/Monologue/` — its volcano, cast, traps and baked light, made in Blender by script, and their shaders. [How to change them](Art/Monologue/README.md)
+- `Scenarios/LastTrain/` — Last Train. `Sim/` is the game itself (no scene objects, 60 steps a second): `Board.cs` (which move beats which, who is hit), `TrainSim.cs` (turns, clock, carriages), `Rules.cs` (every number to tune), `Brain.cs` (bot).
+  `LastTrain.cs` ties it to the match and `TrainState.cs` is what the joiner is sent (never the host's picks before both are done); `TrainView.cs` (train, effects), `TrainLand.cs` (desert), `TrainLine.cs` (where everyone stands), `TrainPose.cs` (every bone), `TrainPerson.cs`, `TrainCoat.cs`, `TrainEye.cs` (cameras), `TrainLook.cs` (materials), `TrainHud.cs`, `TrainSounds.cs` and `TrainAudio.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Train/` + `Resources/Train/` — its train, gunmen, desert, cards and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Train/README.md)
 - `Scenarios/Ripcord/` — Ripcord. `Sim/` is the game itself (no scene objects, 240 steps a second): `Rules.cs` (every card and number to tune), `Arena.cs` (choosing, pulling, who wins), `Arena.Fight.cs` (physics and beasts), `Dish.cs` (the floor and its gaps), `Brain.cs` (the bot), `Online.cs` (the joiner), `Tape.cs` (what is sent).
   `RipView.cs` (camera, what happens), `RipBlade.cs`, `RipBeast.cs`, `RipGlow.cs` (sparks, smoke, light), `RipLook.cs` (materials and colours), `RipHud.cs`, `RipSounds.cs` and `RipAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Ripcord/` + `Resources/Ripcord/` — its blades, launcher, stadium and beasts, made in Blender by script, and their shaders. [How to change them](Art/Ripcord/README.md)
@@ -626,6 +691,39 @@ All in `Scenarios/DeadAir/Sim/Rules.cs`:
 - `SteamHurt`, `CrushHurt`, `ChokeHurt`, `Health` — how deadly the ship is
 
 The rooms, doors and airlocks are in `Ship.cs`. After changing them the ship has to be made again: see `Art/DeadAir/README.md`.
+
+## Tune Blockfall
+All in `Scenarios/Blockfall/Sim/Rules.cs`:
+- `LevelTime`, `Quickest`, `Beat` — how often it gets faster, and how fast the blocks fall at each level
+- `Every`, `EveryLess`, `EveryLeast` — how many pieces come
+- `Hunters`, `Builders`, `Commit` — how many go for the players, how many fill rows, and how early they make up their minds
+- `Run`, `Jump`, `Reach`, `KickUp`, `DashSpeed`, `DashEvery` — how people move
+- `ShoveOut`, `ShoveUp`, `ShoveReach`, `ShoveEvery` — how hard and how often people shove
+- `Nudge` — how much of somebody a block has to catch to flatten them
+- `Hide`, `Kicks`, `GoldEvery` — how long a roof holds, how many kicks break a block, how often a gold block turns up
+
+In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot plays.
+
+## Tune The Monologue
+All in `Scenarios/Monologue/Sim/Rules.cs`:
+- `Seconds` — how long until help arrives
+- `Pace`, `Leap`, `SlideTime`, `TubeTime` — how fast the hero runs, jumps, slides and gets up a floor
+- `GetUp`, `Flat`, `Hot`, `Thrown`, `Safe` — what each mistake costs, and how long nothing can hurt him after
+- `Warn`, `Strike`, `Rest` — how long each trap warns, lasts and takes to be ready again
+- `Chance`, `CoolRest`, `Fluster` — how long you have for a one-liner, how often you get one, and how long it throws the villain
+- `Roll`, `RollMost` — how much quicker the speech goes when he doesn't stop
+
+What they say is in `Speech.cs`: the longer a sentence, the longer it takes. Which traps are where is in `Plan.cs`; the lair has holes to match, so change `PLAN` in `Art/Monologue/base.py` too and rebuild it ([how](Art/Monologue/README.md)).
+
+## Tune Last Train
+All in `Scenarios/LastTrain/Sim/Rules.cs`:
+- `Hearts`, `Seconds` — how long a match lasts
+- `PlanTime`, `FirstPlanTime` — how long you have to pick
+- `Beat`, `ShotAt`, `KickAt`, `TunnelAt` — how slowly it plays out, and when in a move each thing happens
+- `TurnsEach`, `Carriages` — how soon a carriage is let go, and how many there are
+- `Room`, `Knock` — how far apart you start, and how far a kick sends you
+
+In `Brain.cs`, the bot's skill sets how often it picks at random and how often it reads you.
 
 ## Tune Ripcord
 All in `Scenarios/Ripcord/Sim/Rules.cs`:

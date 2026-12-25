@@ -1,0 +1,7 @@
+{
+    "name": "Blockfall.Import",
+    "rootNamespace": "",
+    "references": [],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}
