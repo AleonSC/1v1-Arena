@@ -219,6 +219,17 @@ namespace Den
             for (int foot = 0; bright && foot < 2; foot++) body.Glow(foot == 0 ? "FootLightsL" : "FootLightsR", 1.5f + 2.5f * Mathf.Max(0f, Mathf.Sin(t * 9f + foot * Mathf.PI)));
         }
 
+        /// <summary>Anywhere, in whatever stance was taken before. Dress them first: this can make them any size.</summary>
+        public void Show(Vector3 at, Quaternion turn, Vector3 size)
+        {
+            Root.SetPositionAndRotation(at, turn);
+            Root.localScale = size;
+            Pose();
+        }
+
+        public void Hide(params Limb[] all) { foreach (var l in all) limbs[(int)l].gameObject.SetActive(false); }
+        public Transform Of(Limb limb) => limbs[(int)limb];
+
         /// <summary>How far their head reaches ahead of its joint, with whatever is on it. And how far that sticks out above an ordinary head.</summary>
         float front;
         public float Tall { get; private set; }

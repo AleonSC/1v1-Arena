@@ -11,7 +11,7 @@ using UnityEngine;
 /// Thin Ice's (Art/Skate/menu.py), Ace High's (Art/Aces/menu.py), Dumpster Dive's (Art/Dump/menu.py),
 /// Dead Air's (Art/DeadAir/menu.py), Blockfall's (Art/Blockfall/menu.py), Last Train's (Art/Train/look.py),
 /// Ripcord's (Art/Ripcord/menu.py), Taken's (Art/Taken/menu.py), Hush's (Art/Hush/menu.py),
-/// Moonshadow's (Art/Moonshadow/menu.py) and Flesh Wound's (Art/FleshWound/menu.js).
+/// Moonshadow's (Art/Moonshadow/menu.py), Small Town's (Art/SmallTown/menu.py) and Flesh Wound's (Art/FleshWound/menu.js).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -67,6 +67,7 @@ public static class GameArt
         { typeof(Monologue), new Entry { Tagline = "Finish the speech. Or stop it.", Draw = Showdown, Start = 1.2f } }, // and this
         { typeof(LastTrain), new Entry { Tagline = "Three moves, both at once", Draw = Robbers, Start = 0.62f } }, // and this
         { typeof(Taken), new Entry { Tagline = "First it flies. Then it lands.", Draw = Abductee, Start = 0.9f } }, // and this
+        { typeof(SmallTown), new Entry { Tagline = "Ten gems, one enormous hand", Draw = Shoplifter, Start = 0.5f } }, // and this
         { typeof(Hush), new Entry { Tagline = "Not a sound. Not a glance", Draw = Strollers, Start = 0.55f } }, // and this
         { typeof(Moonshadow), new Entry { Tagline = "Two ninja, one lantern too many", Draw = Stalkers, Start = 0.6f } }, // and this
         { typeof(FleshWound), new Entry { Tagline = "No hit points. Just anatomy", Draw = Swordsmen, Start = 0.4f } }, // its own mockup drew this
@@ -918,6 +919,27 @@ public static class GameArt
             c.Glow(ship.Of(-10f + wide * Sin(i * 2.4f + t * 1.5f), Mathf.Lerp(120f, -32f, age)), 2.8f - 1.4f * age, new Color(0.7f, 0.9f, 1f, 0.9f * Sin(age * Mathf.PI)));
         }
         c.Image(taken[2], new Shift(2.5f * Sin(t * 0.7f) + 2f * Sin(t * 1.9f), -2f + 5f * Sin(t * 1.1f), 1.03f, -18f, 40f));
+    }
+
+    static readonly Texture2D[] diorama = new Texture2D[3];
+
+    /// <summary>Small Town, from the street: off with the gem, and here comes the hand. From Art/SmallTown/menu.py.</summary>
+    static void Shoplifter(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.22f, 0.36f, 0.38f));
+        for (int i = 0; i < diorama.Length; i++) if (diorama[i] == null) diorama[i] = Resources.Load<Texture2D>("SmallTown/Menu" + i);
+        if (diorama[0] == null || diorama[1] == null || diorama[2] == null) return;
+        // The hand draws back slowly and comes down fast, and the town jumps.
+        float beat = Mathf.Repeat(t, 2.4f) / 2.4f, down = beat < 0.7f ? 1f - Mathf.SmoothStep(0f, 1f, beat / 0.7f) : Mathf.Pow((beat - 0.7f) / 0.3f, 3f);
+        float since = Mathf.Repeat(t, 2.4f), jump = since < 0.5f ? Sin(since * 38f) * (1f - since / 0.5f) : 0f;
+        c.Image(diorama[0], new Shift(0f, 1.6f * jump, 1.03f));
+        c.Image(diorama[1], new Shift(-3f + 5f * down, -5f + 11f * down, 1f + 0.10f * down, -58f, -42f));
+        float hop = Mathf.Abs(Sin(t * 7f));
+        var kid = new Shift(1.5f * Sin(t * 3.5f), 1.5f - 3.5f * hop, 1.03f, 0f, 110f);
+        c.Image(diorama[2], kid);
+        float glint = Mathf.Repeat(t * 0.9f, 1f);
+        c.Glow(kid.Of(5f, 54f), 24f, new Color(0.35f, 0.9f, 1f, 0.22f + 0.08f * Sin(t * 5f)));
+        if (glint < 0.35f) c.Glow(kid.Of(-1f, 47f), 8f * Sin(glint / 0.35f * Mathf.PI), new Color(1f, 1f, 1f, 0.95f));
     }
 
     static readonly Texture2D[] village = new Texture2D[3];

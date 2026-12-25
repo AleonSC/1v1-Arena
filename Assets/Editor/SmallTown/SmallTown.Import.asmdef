@@ -1,0 +1,7 @@
+{
+    "name": "SmallTown.Import",
+    "rootNamespace": "",
+    "references": ["Tiny.Sim"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

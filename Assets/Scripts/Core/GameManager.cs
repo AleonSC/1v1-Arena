@@ -55,6 +55,7 @@ public partial class GameManager : MonoBehaviour
         typeof(Monologue),
         typeof(LastTrain),
         typeof(Taken),
+        typeof(SmallTown),
         typeof(Hush),
         typeof(Moonshadow),
         typeof(FleshWound),

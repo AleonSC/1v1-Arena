@@ -1,0 +1,51 @@
+{
+ "poses": {
+  "Run": {"at": [0, 0, 0], "pad": false, "eyes": 1, "mouth": "MouthGrit", "limbs": {
+    "Hips": [0, 0.5584, 0, 0.0435, 0.0605, -0.0026, 0.9972],
+    "Chest": [0.0008, 0.6381, 0.0069, 0.0682, -0.0789, 0.0227, 0.9943],
+    "Head": [-0.0167, 0.9499, 0.0485, 0.0112, 0.0979, -0.0044, 0.9951],
+    "ArmL": [-0.1637, 0.8922, 0.0172, 0.4805, 0.1969, -0.1185, 0.8464],
+    "ArmR": [0.1362, 0.9026, 0.0658, -0.026, -0.203, 0.3142, 0.927],
+    "ForeL": [-0.2358, 0.7978, -0.1246, -0.1429, 0.2281, 0.028, 0.9627],
+    "ForeR": [0.242, 0.7544, 0.0983, -0.5423, -0.3444, 0.1458, 0.7523],
+    "HandL": [-0.215, 0.6302, -0.0787, -0.2088, 0.0852, 0.0183, 0.9741],
+    "HandR": [0.215, 0.6898, 0.2587, -0.612, -0.0688, -0.0535, 0.7861],
+    "ThighL": [-0.0816, 0.5385, 0.0082, -0.2819, -0.0844, 0.0239, 0.9554],
+    "ThighR": [0.0812, 0.5385, -0.0116, 0.1895, 0.0784, 0.0142, 0.9786],
+    "ShinL": [-0.0821, 0.3201, 0.1493, -0.2013, -0.0821, 0.0309, 0.9756],
+    "ShinR": [0.0807, 0.2973, -0.1087, 0.251, 0.0792, 0.0092, 0.9647],
+    "FootL": [-0.075, 0.0817, 0.2527, -0.137, -0.0346, -0.0048, 0.99],
+    "FootR": [0.075, 0.0701, -0.235, 0.0963, 0.0347, -0.0034, 0.9947],
+    "Pad": [0.232, 0.52, 0.04, 0, 0, 0, 1]}},
+  "Loom": {"at": [0, 0, 0], "pad": false, "eyes": 1, "mouth": "MouthGrin", "limbs": {
+    "Hips": [0.0045, 0.5358, -0.0385, 0.0576, 0, 0, 0.9983],
+    "Chest": [0.0045, 0.6153, -0.0293, 0.1861, 0, 0, 0.9825],
+    "Head": [0.0045, 0.9085, 0.0859, 0.2488, 0, 0, 0.9686],
+    "ArmL": [-0.1475, 0.8592, 0.0665, 0.3984, 0.1567, -0.1999, 0.8813],
+    "ArmR": [0.1565, 0.8592, 0.0665, 0.4012, -0.1634, 0.1871, 0.8817],
+    "ForeL": [-0.2358, 0.7477, -0.0518, -0.251, 0.2479, -0.0551, 0.9341],
+    "ForeR": [0.2418, 0.7467, -0.0531, -0.2596, -0.2455, 0.0382, 0.9332],
+    "HandL": [-0.232, 0.5958, 0.035, -0.0569, 0.0658, -0.0658, 0.994],
+    "HandR": [0.232, 0.5958, 0.035, -0.0569, -0.0658, 0.0658, 0.994],
+    "ThighL": [-0.0775, 0.516, -0.0408, -0.3025, -0.0678, -0.0322, 0.9502],
+    "ThighR": [0.0865, 0.516, -0.0408, -0.3153, 0.0713, 0.0213, 0.9461],
+    "ShinL": [-0.1041, 0.3041, 0.1075, 0.2231, -0.0748, 0.0067, 0.9719],
+    "ShinR": [0.1087, 0.3079, 0.1135, 0.2053, 0.0723, -0.0176, 0.9759],
+    "FootL": [-0.092, 0.07, -0.005, 0, -0.0958, 0, 0.9954],
+    "FootR": [0.092, 0.07, 0.01, 0, 0.0958, 0, 0.9954],
+    "Pad": [0.232, 0.52, 0.04, 0, 0, 0, 1]}}
+ },
+ "outfits": [{"Hat": 1, "Top": 1, "Skin": 1}, {"Hair": 3, "Dye": 4, "Top": 2, "Legs": 4, "Shoes": 1, "Pad": 1, "Skin": 3}],
+ "items": {
+  "Hat": [{"model": "", "cloth": "", "paint": "ffffff", "trim": "ffffff", "print": 0, "bright": false}, {"model": "Cap", "cloth": "", "paint": "c0392f", "trim": "f2eee4", "print": 0, "bright": false}],
+  "Face": [{"model": "", "cloth": "", "paint": "ffffff", "trim": "ffffff", "print": 0, "bright": false}],
+  "Hair": [{"model": "Bowl", "cloth": "", "paint": "ffffff", "trim": "ffffff", "print": 0, "bright": false}, {"model": "Curtains", "cloth": "", "paint": "ffffff", "trim": "ffffff", "print": 0, "bright": false}, {"model": "Spikes", "cloth": "", "paint": "ffffff", "trim": "ffffff", "print": 0, "bright": false}, {"model": "Ponytail", "cloth": "", "paint": "ffffff", "trim": "ffffff", "print": 0, "bright": false}],
+  "Dye": [{"model": "", "cloth": "", "paint": "5a3820", "trim": "ffffff", "print": 0, "bright": false}, {"model": "", "cloth": "", "paint": "1e1a1c", "trim": "ffffff", "print": 0, "bright": false}, {"model": "", "cloth": "", "paint": "d9a84e", "trim": "ffffff", "print": 0, "bright": false}, {"model": "", "cloth": "", "paint": "b4521e", "trim": "ffffff", "print": 0, "bright": false}, {"model": "", "cloth": "", "paint": "35211a", "trim": "ffffff", "print": 0, "bright": false}],
+  "Top": [{"model": "Tee", "cloth": "", "paint": "c23a30", "trim": "f2eee4", "print": 0, "bright": false}, {"model": "Tee", "cloth": "Stripes", "paint": "f0b429", "trim": "2c4a7c", "print": 0, "bright": false}, {"model": "Tee", "cloth": "", "paint": "1f8a86", "trim": "f2eee4", "print": 0, "bright": false}],
+  "Legs": [{"model": "Long", "cloth": "Denim", "paint": "44699e", "trim": "44699e", "print": 0, "bright": false}, {"model": "Long", "cloth": "Denim", "paint": "2b2c33", "trim": "2b2c33", "print": 0, "bright": false}, {"model": "Short", "cloth": "", "paint": "a98f62", "trim": "a98f62", "print": 0, "bright": false}, {"model": "Long", "cloth": "", "paint": "22262f", "trim": "f2eee4", "print": 0, "bright": false}, {"model": "Short", "cloth": "Denim", "paint": "6f97c9", "trim": "6f97c9", "print": 0, "bright": false}],
+  "Shoes": [{"model": "Shoe", "cloth": "", "paint": "f2eee4", "trim": "2c4a7c", "print": 0, "bright": false}, {"model": "Shoe", "cloth": "", "paint": "c23a30", "trim": "f2eee4", "print": 0, "bright": false}],
+  "Back": [{"model": "", "cloth": "", "paint": "ffffff", "trim": "ffffff", "print": 0, "bright": false}],
+  "Pad": [{"model": "Pad", "cloth": "", "paint": "b9b6ae", "trim": "5c3fa0", "print": 0, "bright": false}, {"model": "Pad", "cloth": "", "paint": "242428", "trim": "c0392f", "print": 0, "bright": false}],
+  "Skin": [{"model": "", "cloth": "", "paint": "f3cdb0", "trim": "ffffff", "print": 0, "bright": false}, {"model": "", "cloth": "", "paint": "e2ae86", "trim": "ffffff", "print": 0, "bright": false}, {"model": "", "cloth": "", "paint": "c68b5e", "trim": "ffffff", "print": 0, "bright": false}, {"model": "", "cloth": "", "paint": "a06a42", "trim": "ffffff", "print": 0, "bright": false}]
+ }
+}

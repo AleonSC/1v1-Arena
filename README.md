@@ -43,8 +43,8 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The red player's machine runs the match; the blue player's and the spectators' stream the picture (~30 updates/sec). Everything goes through the host's machine, so the best connection should host.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Taken, Hush, Moonshadow and Flesh Wound the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Taken, Hush, Moonshadow and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Taken, Small Town, Hush, Moonshadow and Flesh Wound the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Taken, Small Town, Hush, Moonshadow and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - In Ripcord the joiner's pull is judged on their own screen, so ping doesn't spoil the timing.
 - If Player 2 drops mid-match, or nothing is heard from them for a few seconds, the host pauses until they're back.
@@ -519,6 +519,19 @@ At half its spin a blade wakes its beast, which floats above it and uses its pow
 - **On foot:** a heat pulse shows the farmer through walls, but not in a hideout until they've warmed it up. Drag them to your ship to win. You have until morning (3 minutes).
 - **Farmer:** hideouts, radio, tractor and TV (switch one on to draw it away), a torch to dazzle it, a shotgun somewhere on the farm. Or hot-wire its ship and fly off: that wins too, but it can hear you.
 
+**Small Town (first person):** a model town on a table. One of you is the size of an ant and needs 10 of its 15 gems; the other is the giant standing over it, and wants to squash them. Roles swap every time.
+
+| | Tiny one | Giant | P2 | Gamepad |
+|---|---|---|---|---|
+| W A S D, mouse | Run, look | Walk round the table, lean in; move your hand | Arrows, I J K L | Sticks |
+| Click (or F) | Get on the train; elsewhere: send off a wind-up decoy (2) | Slap, or poke between the houses | Enter | RT |
+| Right-click (or E) | | Hold: lift the roof you look at | O | LT |
+| Space | Dive; hop out of a crack | Thump: shakes the table | Right Shift | A |
+| C (or Left Ctrl) | Hold: sneak, crawl under cars | | H | B |
+
+- **Tiny one:** stand by a gem for a second to work it loose. The eye on your screen shows how close you are to being spotted: running in the open fills it fast, sneaking slowly. Cracks in the table are too narrow for a hand, houses have mouse holes, cars and trees take one slap for you, and next to a figure you pass for one if you hold still.
+- **Giant:** look for whatever moves. You can hold one roof up at a time, but can't walk while you do. A thump gives away anyone who isn't crouching. When the 3 minutes are up you win.
+
 ## Scenarios
 | Scenario | Perspective | Win condition |
 |---|---|---|
@@ -554,6 +567,7 @@ At half its spin a blade wakes its beast, which floats above it and uses its pow
 | Last Train | Over the shoulder while you pick, from the side while it plays out (split screen locally) | Three hits (2 minutes; time-out: most hearts, then the next hit) |
 | Ripcord | Stadium camera | Out-spin the other blade, or knock it out of the dish (75 seconds; time-out: most spin) |
 | Taken | Third person, then first person (split screen locally) | Alien: drag the farmer to your ship. Farmer: last until morning, or steal the ship (3 minutes) |
+| Small Town | First person, one of you tiny (split screen locally) | Tiny one: find 10 gems. Giant: squash them (3 minutes; time-out: giant) |
 | Hush | Over the shoulder (split screen locally) | Put your rival down, or get them noticed (100 seconds, the second half with knives; time-out: most health) |
 | Moonshadow | Third person (split screen locally) | Kill the other ninja, first to two rounds (3 minutes each; time-out: most health) |
 | Flesh Wound | From the side | Put your rival down with a sword, twice (90 seconds a bout; time-out: least blood lost) |
@@ -579,7 +593,7 @@ sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` a
 
 Whenever what is sent changes (a new number in `HudData()`, another order), add one to `Format` in `Core/Net/NetSession.cs`: that's how two versions of the game know not to play each other. A new game needs nothing, the list of games counts by itself.
 
-Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `Moonshadow.cs` and `FleshWound.cs`
+Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `SmallTown.cs`, `Moonshadow.cs` and `FleshWound.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
 `AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs` sends the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`.
 **Spectators** get what Player 2's machine gets, and run the same code: `NetSession.Watching` is true there, and they send nothing. So a joiner that plays ahead or shows its own choices at once mustn't do that while watching (see `Hockey/Sim/Online.cs`, `Moonshadow.cs`), and `Make.PlayerName(p)` gives the right names.
@@ -698,6 +712,9 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Taken/` — Taken. `Sim/` is the game itself (no scene objects, 60 steps a second): `Farm.cs` (houses, roofs, hideouts, fields, finding the way), `TakenSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
   `TakenState.cs` is one moment of it, from the simulation or the network; `TakenView.cs` (cameras, what happens), `TakenNight.cs` (moon, lamps, beam, torch), `TakenFields.cs` (corn, grass), `TakenLook.cs` (models), `TakenBody.cs`, `TakenPose.cs` and `TakenEye.cs` (alien, farmer, their eyes), `TakenHud.cs`, `TakenAudio.cs` and `TakenSounds.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Taken/` + `Resources/Taken/` — its farm, ship, alien, farmer, cows and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Taken/README.md)
+- `Scenarios/SmallTown/` — Small Town. `Sim/` is the game itself (no scene objects, 60 steps a second): `Town.cs` (houses, cracks, cars, where gems can lie, what hides you), `Layout.cs` (writes that out for Blender), `Paths.cs` (finding the way), `TownSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
+  `SmallTown.cs` ties it to the match and swaps the roles. `TownState.cs` is one moment of it, from the simulation or the network; `TownView.cs` (town, cameras, what happens), `TownPeople.cs` (the tiny one and the giant), `TownHand.cs` (the giant's hands, down to the fingers), `TownLook.cs` (models, materials), `TownHud.cs`, `TownSounds.cs` and `TownAudio.cs` turn that into picture and sound. Tested in `Tests/`.
+- `Art/SmallTown/` + `Resources/SmallTown/` — its town, things, hand, room and menu picture, made in Blender by script, and their shaders. [How to change them](Art/SmallTown/README.md)
 - `Scenarios/Hush/` — Hush. `Sim/` is the game itself (no scene objects, 60 steps a second): `HushSim.cs` (the platform: pistols, attention, trains), `HushSim.Train.cs` (the knife fight), `Crowd.cs` (fifty people with somewhere to go, and what they notice), `Station.cs` (the floor plan), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `HushState.cs` is one moment of it, from the simulation or the network, and says what has to be sent. `HushView.cs` (what happens), `HushEye.cs` (cameras), `HushStage.cs` (station, trains, light), `HushPeople.cs` and `HushPose.cs` (everybody), `HushLook.cs` (models, materials), `HushFx.cs` (smoke, sparks, blood), `HushHud.cs`, `HushAudio.cs` and `HushSounds.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Hush/` + `Resources/Hush/` — its station, train, people and baked light, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Hush/README.md)
@@ -882,6 +899,16 @@ All in `Scenarios/Taken/Sim/Rules.cs`:
 - `LooseFirst`, `LooseMore` — how hard it is to break loose; `WireTime` — how long stealing the ship takes
 
 The buildings, hideouts and fences are in `Farm.cs`. After changing them the farm has to be made again: see `Art/Taken/README.md`. In `Brains.cs`, the `By(easy, hard)` pairs set how well the bots play.
+
+## Tune Small Town
+All in `Scenarios/SmallTown/Sim/Rules.cs`:
+- `Gems`, `Needed`, `Indoors`, `GemTime` — how many there are, how many win, and how long one takes to work loose
+- `RunSpeed`, `SneakSpeed`, `CrackSpeed`, `DiveWait` — how quick the tiny one is
+- `NoticeRun`, `NoticeSneak`, `NoticeStill`, `SpottedHold` — seconds in the open before they're spotted, and how long the giant then sees where they are
+- `PalmTime`, `FingerTime`, `FistTime` — how much warning the hand gives; `PalmWide`, `PalmLong` — how much it covers; `FistWait` — how often it can thump
+- `LiftTime` — how fast a roof comes off; `WalkSpeed` — how fast the giant gets round the table
+
+Houses, cracks and what stands about are in `Town.cs`. After changing them the town has to be made again: see `Art/SmallTown/README.md`. In `Brains.cs`, the `By(easy, hard)` pairs set how well the bots play.
 
 ## Tune Hush
 All in `Scenarios/Hush/Sim/Rules.cs`:

@@ -31,6 +31,7 @@ Blockfall
 Monologue
 LastTrain
 Taken
+SmallTown
 Hush
 Moonshadow
 FleshWound
