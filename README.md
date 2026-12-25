@@ -8,17 +8,25 @@ First to 3 wins, or whatever score you pick.
 1. Unity Hub → **Add project from disk** → select this folder (Unity 6 LTS).
 2. Open any scene (the empty default is fine) and press **Play**. The game boots itself — no setup.
 
+## The living room
+There is no main menu: you come home through the front door into a 90s living room, and a friend comes in after you.
+- **Walk** with W A S D or the arrows (or a gamepad), **use** things with Space / Enter, or just click on them. **Player 2** presses Enter (or A on a second gamepad) to come in.
+- **Sit down** on the floor, the bean bag or the couch. You pull out a controller and plug it in, and once everybody's plugged in the TV shows the match setup.
+- **Pick games:** each player ticks the games they want. A red 1 and a blue 2 on every picture show who picked it. **START only works when you both picked the same ones**; *Same as 1 / 2* takes over the other's list. Set **First to** from 1 to 10.
+- **Wardrobe** (the dresser by the mirror): hats, faces, hair, clothes, things for your back and controllers, some with absurdly long cords. About half has to be won: rounds, matches, streaks, or a certain game. Trophies turn up on the shelf over the couch.
+- Also: the boombox changes the music, the switch by the door the lights (tap for on or off, hold to dim), and the phone calls a friend online.
+
 ## Play solo vs a bot
-On the start menu pick a difficulty (Easy / Medium / Hard) and click **VS Bot**.
+Sit down, choose **VS BOT** on the TV and pick Easy, Medium or Hard. The bot comes over from next door.
 You are Player 1 (either key set works); the bot is Player 2 (blue).
 
 ## Play online over Tailscale
 1. Install [Tailscale](https://tailscale.com/download) on both PCs and sign in to the same tailnet
    (or share the host machine with your friend's tailnet).
 2. Both players run the game (a build from **File → Build Profiles**, or the editor).
-3. **Host:** click **Online**, then **Host**. The lobby lists your Tailscale IP (`100.x.y.z`).
-4. **Friend:** click **Online**, type that IP (or the host's MagicDNS name) and click **Join**.
-5. The first game's info window opens as soon as they connect, and it starts once you're both ready. Host = Player 1 (red), joiner = Player 2 (blue).
+3. **Host:** pick up the phone next to the couch (or **ONLINE** on the TV, or **MENU → PLAY ONLINE**), then **Invite a friend to your room**. It lists your Tailscale IP (`100.x.y.z`).
+4. **Friend:** pick up your own phone, type that IP (or the host's MagicDNS name) and **Join**. You walk in through the host's front door, in your own outfit.
+5. Sit down, both of you, and agree on the games on the TV. Either of you can press START. Host = Player 1 (red), joiner = Player 2 (blue).
    Online, each player can use **either** key set. Either player can pause; it goes on once both are back.
 
 Notes
@@ -27,9 +35,10 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air and Blockfall the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Taken, Hush and Moonshadow the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Taken, Hush, Moonshadow and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
+- In Ripcord the joiner's pull is judged on their own screen, so ping doesn't spoil the timing.
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
 ## Controls (the same 5 buttons in most scenarios)
@@ -38,13 +47,12 @@ Notes
 | Player 1 | W A S D | Space |
 | Player 2 | Arrow keys | Enter |
 
-Esc (or Start on a gamepad) pauses and shows the game's goal, rules and controls again: resume, settings or quit to the menu.
-**Settings** (on the start menu and when paused): master, effects and music volume, mute everything, mouse speed, glow on/off.
-**Rotation and score:** on the right of the menu, click games to put them in the rotation or leave them out (**All Games** adds or clears the lot), and set **First to** anywhere from 1 to 10. Online, the host's choices count.
+Esc (or Start on a gamepad) pauses and shows the game's goal, rules and controls again: resume, settings or leave the match, back to the living room.
+**Settings** (under **MENU** in the living room, on the TV and when paused): master, effects and music volume, mute everything, mouse speed, glow on/off.
 **Between rounds** a window explains the next game and its controls. It waits until both players press Action or click their button; vs the bot, just you.
+Menus also work with W A S D / arrows + Space / Enter, or a gamepad (stick or d-pad + A).
 
 **Hard mode** (Saber Duel so far): the window shows a skull. Each player lights their half with Up (W / up arrow / stick up) or a click. It's only on if both do; the bot always agrees. It is asked again every round.
-The menu also works with W A S D / arrows + Space / Enter, or a gamepad (stick or d-pad + A).
 
 **Sumo Ring:** tap Action while moving to dash. Hold it to plant your feet for up to 2.5 seconds: you can't move, only turn slowly. Afterwards planting takes 3 seconds to come back. Grab the rice ball to turn giant.
 - A dash into the front of a planted player starts a grapple. From the side or behind it hits in full.
@@ -162,6 +170,31 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 - **Bucket:** let go of the wheel or the gun, and stand in the water in the middle of the ship. It keeps up with about three holes, but nobody is steering or shooting meanwhile.
 - Hitting rocks or each other at speed also makes holes. A shot through the sail slows a ship down, and one close by knocks its sailor over.
 - For the last 40 seconds a squall floods both ships. Time-out: whoever has less water wins.
+
+**Moonshadow (third person):** two ninja in a dark village. First to win two rounds. Before each round you pick a weapon, an ability and two tools; your rival can't see which.
+
+| | Player 1 | P2 | Gamepad |
+|---|---|---|---|
+| Move, look | W A S D, mouse | Arrows, I J K L | Sticks |
+| Light, heavy attack | Click, Right click | Enter, O | RB, RT |
+| Block, parry | Q | U | LT |
+| Ability | E | H | LB |
+| Tools | R, F (or 1, 2) | Y, P | X, Y |
+| Lantern, door | X (or middle click) | N | Right stick press |
+| Jump, climb | Space | Right Shift | A |
+| Dash | Left Shift | `.` | Left stick press |
+| Sneak, slide, drop | C (or Left Ctrl) | `,` | B |
+
+- **Assassinate:** get behind them, or above them, unseen. When the prompt shows, a light attack kills at once.
+- **Combo:** each light hit that lands makes your next heavy faster and harder, up to three.
+- **Block** breaks after three seconds, sooner under blows. Block just as a blow lands and you parry: they're stunned.
+- **Weapons:** the katana cuts fast and its heavy is a long stab. The bo reaches furthest and its heavy spins all the way round. The sai are quickest and shortest; their heavy catches a blade that comes at them, then stabs with both.
+- **Abilities:** blink (hold for a ghost where you'll end up, let go to be there), smoke bomb (blinds your rival, not you), shadow (nothing can touch you, but your shadow can be seen).
+- **Tools:** kunai, caltrops, firecrackers, grappling hook (up onto a roof, or it pulls your rival to you), blowpipe (slows), double (a straw you; whoever hits it is stunned).
+- **Parkour:** hold jump at a wall to run up it, or along it when you come at a slant. Jump again to kick off. You vault low things, hang from edges, and walk lines, poles and beams. Sneak while dashing to slide, and as you land from high up to roll.
+- **Lanterns** throw your shadow on the paper walls. Put them out, or light them behind your rival. Paper can be cut and jumped through.
+- Running can be heard, sneaking can't. White arcs show where a sound came from.
+- A round lasts 3 minutes. For the last 45 seconds you see each other through walls. Time-out: most health.
 
 **Air Hockey:** first to 7 goals, or most after 2½ minutes. Level? Golden goal, and the goals keep growing.
 Vs bot / online, the mouse moves your mallet and Click uses a power-up (W A S D + Space work too). With two at one screen: the usual keys, seen from the side.
@@ -310,6 +343,25 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 - **Incinerator:** a banana in the tray counts for whoever presses, so guard yours. The peel comes back out, and is slippery.
 - In the last minute every banana is marked. Time-out: whoever has burnt more wins.
 
+**Hush (over the shoulder, split screen locally):** a packed station, a silenced pistol under your coat, and your rival somewhere in the crowd. Hit them three times, or get them noticed. If you're both still standing when the last train comes, you both board it, and it's knives until the next stop.
+
+| | Player 1 | P2 | Gamepad |
+|---|---|---|---|
+| Move | W A S D | Arrows | Left stick |
+| Look | Mouse | I J K L | Right stick |
+| Shoot / slash, hold to stab | Click (or F) | Enter | RT |
+| Steady the pistol / guard | Hold Right-click (or E) | Hold O | Hold LT |
+| Hurry / dodge | Left Shift or Space | Right Shift | A |
+| Press on a wound | Hold R | Hold U | Hold X |
+
+- **Attention:** shooting, running, aiming or bleeding where people can see it fills your bar. Full, and the police have you. It empties while you blend in.
+- **Trains:** while one roars through (about 3 seconds), nobody notices a shot. The boards count down to it.
+- **The crowd:** good cover, but hitting one of them fills almost half your bar.
+- **Turning heads:** shoot a lamp or a window near your rival, and everybody around looks at them.
+- **Wounds:** a hit leaves a trail of blood until you stand still and press on it for 2 seconds, which also mends some of it. After each hit your coat's lining stops further shots for a moment.
+- **Knives:** a guard stops a slash, a stab goes through a guard, a slash is quicker than a stab. Guard at the last moment to parry. Two stabs at once lock the knives: hammer the button. The lights go out in tunnels.
+- Time-out: whoever has more health at the next stop wins.
+
 **Ace High (3D dogfight, split screen locally):** Player 1 flies the red plane, Player 2 the blue one. Shoot your rival down three times.
 
 | | Fly (up is up) | Guns | Rocket | Boost (hold) | Brake (hold) | Barrel roll | Flares |
@@ -359,6 +411,41 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 - **No hiding:** a roof over your head gives way after 3½ seconds. Walled in? Kick a block three times and it breaks.
 - **Gold block:** gives you one piece to drop wherever you aim. Your rival is told, so watch for theirs.
 
+**The Monologue (action movie, split screen locally):** one of you is the hero, the other the villain. You swap every time the game comes up.
+
+| Hero | Run | Jump, slide | Punch, or say something cool |
+|---|---|---|---|
+| Player 1 | A, D | W, S | Space |
+| Player 2 | Left, Right | Up, Down | Enter |
+| Gamepad | Left stick | Left stick up, down | A |
+
+| Villain | Give the speech (hold) | Pick a trap | Spring it (laser: high, low) |
+|---|---|---|---|
+| Player 1 | Space | A, D | W, S |
+| Player 2 | Enter | Left, Right | Up, Down |
+| Gamepad | A | Left stick | Left stick up, down |
+
+- **Hero:** up five floors to the big red button. Jump trapdoors, sharks and low beams, slide under high beams, stay out from under the press.
+- **Villain:** the laser only charges while you talk. No hands free for traps then, and you see nothing but your own face. Let go to look at the cameras; you pick up where you left off.
+- **Henchmen** can't hit anybody who keeps moving. Punch them.
+- **The last word:** right after you escape a trap, say something cool. It costs the villain his place in the speech.
+
+**Last Train (gunfight on a train roof, in turns):** You both pick three moves in secret, then all of them play out at the same time. Three hits win.
+
+| | Shoot | Duck and load | Step in and kick | Switch side |
+|---|---|---|---|---|
+| Player 1 | Space | S | W | A or D |
+| Player 2 | Enter | Down | Up | Left or Right |
+| Gamepad | A | Left stick down | Left stick up | Left stick sideways |
+
+- **Shoot beats kick, kick beats duck, duck beats shoot.**
+- **One bullet:** ducking loads the gun again. You both see who is loaded.
+- **Switching** dodges a shot and a kick, but only once a turn.
+- **A kick** takes you a step closer, and only hits from close by.
+- **Tunnel:** the marked move is in a low tunnel. Duck or kick, or it hits you.
+- On one keyboard your cards lie face down: your rival only sees how many you have picked.
+- Every three turns the last carriage is let go, and you both run on to the next. After two minutes, more hearts win. Level? Both guns are loaded every turn, and the next hit wins.
+
 Vs bot / online you can use any of these, and J, K, L, I to attack.
 - **Block:** hold away. Add down for lows; stand for jumps and overheads. The fist or foot about to hit glows: white, block either way; green, crouch; orange, stand; purple, can't be blocked.
 - **Combo:** light, heavy, special, pressing each as the last one connects. Uppercut (away + heavy) launches: hold up as it hits to jump after them.
@@ -367,6 +454,37 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 - **Teleport:** tap weave alone just before a hit to reappear behind them. Costs one of the counters under your health bar.
 - **Escape a throw:** press throw. **Get up fast:** press any attack as you land. **Double jump:** up again in the air.
 - **Clash:** equal hits cancel out. Press again: special beats heavy, heavy beats light.
+
+**Ripcord (stadium camera):** two spinning blades in a dish. You build yours, pull the cord, and then it's out of your hands.
+1. **Build:** take a beast, a ring, a tip and a cord. Each is a small edge. You both get the same rings, tips and cords to choose from. Left/right and Action, or the mouse vs the bot and online.
+2. **Pull:** press Action (or click) while the needle is in the gold. You get one try. Every swing is faster, but up to the fourth a clean pull is worth more.
+3. **Fight:** spin is health. Hits, and leaning on the floor, cost some. Stop spinning or fly out through a gap in the wall and you've lost.
+
+At half its spin a blade wakes its beast, which floats above it and uses its power every few seconds:
+
+| Beast | Power |
+|---|---|
+| Phoenix | Gust: blows the rival away |
+| Wyvern | Dive: throws your blade at them |
+| Tortoise | Shell: hits barely count, and bounce back |
+| Spirit Stag | Second wind: gives some spin back |
+| Mammoth | Quake: shakes spin out of them |
+| Octopus | Whirlpool: drags them in and drinks their spin |
+
+**Taken (third person in the air, then first person):** one of you flies a UFO over a farm at night; the other is the farmer. When the battery is empty the alien has to land and search on foot. Roles swap every time.
+
+| | Alien, flying | Alien, on foot | Farmer | P2 | Gamepad |
+|---|---|---|---|---|---|
+| W A S D, mouse | Fly, look | Run, look | Run, look | Arrows, I J K L | Sticks |
+| Click (or F) | Hold: beam | Grab; hold: search a hideout; from afar: stun ray | Hold: hide, use, hot-wire. Hammer it when caught | Enter | RT |
+| Right-click (or E) | Heat view | Heat pulse | Hold: torch | O | LT |
+| Space | Land | Leap | Hold: sprint (or Left Shift) | Right Shift | A |
+| R | | | Shotgun, once found (2 shells) | U | X |
+| C (or Left Ctrl) | | | Crouch: no noise | H | B |
+
+- **From the air:** the beam tears off roofs and takes haystacks, crates and cows. A cow charges the battery. Hold it on the farmer and a tracker sticks, which gives them away five times later on.
+- **On foot:** a heat pulse shows the farmer through walls, but not in a hideout until they've warmed it up. Drag them to your ship to win. You have until morning (3 minutes).
+- **Farmer:** hideouts, radio, tractor and TV (switch one on to draw it away), a torch to dazzle it, a shotgun somewhere on the farm. Or hot-wire its ship and fly off: that wins too, but it can hear you.
 
 ## Scenarios
 | Scenario | Perspective | Win condition |
@@ -399,13 +517,19 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 | Dumpster Dive | First person (split screen locally) | First to burn three bananas (4 minutes; time-out: most bananas) |
 | Dead Air | First person (split screen locally) | Intruder: find the control room the operator is in. Operator: kill them with the ship, or hold out (3 minutes) |
 | Blockfall | First person (split screen locally) | Last one standing (no time limit) |
+| The Monologue | The hero from the side, the villain in close-up (split screen locally) | Hero: hit the big red button. Villain: finish the speech (2 minutes; time-out: hero) |
+| Last Train | Over the shoulder while you pick, from the side while it plays out (split screen locally) | Three hits (2 minutes; time-out: most hearts, then the next hit) |
+| Ripcord | Stadium camera | Out-spin the other blade, or knock it out of the dish (75 seconds; time-out: most spin) |
+| Taken | Third person, then first person (split screen locally) | Alien: drag the farmer to your ship. Farmer: last until morning, or steal the ship (3 minutes) |
+| Hush | Over the shoulder (split screen locally) | Put your rival down, or get them noticed (100 seconds, the second half with knives; time-out: most health) |
+| Moonshadow | Third person (split screen locally) | Kill the other ninja, first to two rounds (3 minutes each; time-out: most health) |
 
 ## Add a scenario
 1. Create a class in `Assets/Scripts/Scenarios/` that inherits `Scenario`.
 2. Build the world in `BuildWorld()`, parenting everything under `transform` (auto-cleaned after the round).
    Make objects with `Make.Prim` and materials with `Make.Lit`. `GameObject.CreatePrimitive` on its own is pink in builds: Unity leaves out its material.
 3. Gate player input on `IsPlaying`. Use `Controls.Horizontal/Vertical/ActionPressed(playerIndex)`, or `Controls.Pointer(playerIndex, ...)`
-   for the mouse (vs bot / online only, so offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand(who)` for a cursor that also works with keys and a gamepad. `Controls.LocalStaff(who)` is Tightrope's.
+   for the mouse (vs bot / online only, so offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand(who)` for a cursor that also works with keys and a gamepad. `Controls.LocalStaff(who)` is Tightrope's, `Controls.LocalNinja(who)` Moonshadow's.
 4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs.
 5. Add the type to `ScenarioTypes` in `GameManager.cs`.
 6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds and the pause menu. For a hard mode, fill in `HardMode` and `HardRules` there (the skull then appears by itself) and check `Hard` once the round starts.
@@ -419,16 +543,20 @@ Online works automatically: the host mirrors every primitive mesh (lit, or unlit
 sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` and build it with `ModelBuilder`. For anything else custom, extend
 `Core/Net/Mirror.cs` to recognise it. Both online players need the same version of the game.
 
-Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs` and `Blockfall.cs`
+Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs` and `Moonshadow.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
-`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`. See `Hockey/Sim/Online.cs`. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`.
+`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs` and `Moonshadow.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs` sends the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`.
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`).
 
 Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 
 ## Structure
 - `Core/GameManager.cs` — round loop, scoring, scenario rotation, HUD
-- `Core/GameManager.Menu.cs` — start menu (play modes, online, settings, game tiles) and its backdrop
+- `Core/GameManager.Den.cs` — the living room: who's in it, joining and leaving, what's unlocked, and what of it goes online. `GameManager.DenHud.cs` draws its prompts, wardrobe and phone, `GameManager.DenTv.cs` the match setup on the TV
+- `Core/Den/Sim/` — the room without Unity: floor plan and walking (`Floor.cs`, `Guest.cs`), poses (`Stance.cs`), everything to wear and how it's won (`Locker.cs`), and who picked which games (`Ballot.cs`). Tested in `Core/Den/Tests/`
+- `Core/Den/` + `Resources/Den/` — the room on screen: `DenRoom.cs`, `DenKid.cs` (characters and cords), `DenLook.cs` (materials), `DenTune.cs` (the boombox), `Profile.cs` (what each player owns and wears)
+- `Art/Den/` — its models, pictures and baked light, made in Blender by script. [How to change them](Art/Den/README.md)
+- `Core/GameManager.Menu.cs` — settings, and the backdrop between rounds
 - `Core/GameManager.Pause.cs` — pausing (on one machine or online) and the pause menu, which explains the game again
 - `Core/GameArt.cs` — the menu's animated picture and tagline for each game
 - `Core/MenuArt/` — what those pictures are made of: `Scenes.*.cs` builds a clay scene per game, `Clay.cs` and `Scene.cs` are the shapes, `Render.cs` draws them on the processor,
@@ -512,6 +640,24 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Scenarios/Blockfall/` — Blockfall. `Sim/` is the game itself (no scene objects, 60 steps a second): `FallSim.cs` (what falls, rows, shoving, the gold block), `Pit.cs` (what lies there), `Runner.cs` (running, climbing, being hit), `Rules.cs` (every number to tune, the seven pieces), `Brain.cs` (the bot).
   `FallState.cs` is one moment of it, from the simulation or the network. `FallScene.cs` (what there is to draw), `FallPose.cs` (bodies, hands, eyes), `FallFx.cs` and `FallReact.cs` (dust, sparks), `FallLook.cs` (models, drawing), `FallView.cs` (cameras), `FallHud.cs`, `FallSounds.cs` and `FallAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Blockfall/` + `Resources/Blockfall/` — its shaft, blocks and runners, made in Blender by script, and their shaders. [How to change them](Art/Blockfall/README.md)
+- `Scenarios/Monologue/` — The Monologue. `Sim/` is the game itself (no scene objects, 60 steps a second): `LairSim.cs` (rules), `Plan.cs` (the five floors and their traps), `Speech.cs` (every speech and one-liner), `Rules.cs` (every number to tune), `Brain.cs` (bot, plays either side).
+  `Monologue.cs` ties it to the match and swaps the roles. `LairState.cs` is one moment of it, from the simulation or the network; `LairView.cs` (effects), `LairEye.cs` (every camera shot), `LairPerson.cs` (the cast), `LairTraps.cs`, `LairLook.cs` (models, materials), `LairHud.cs`, `LairSounds.cs` and `LairAudio.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Monologue/` + `Resources/Monologue/` — its volcano, cast, traps and baked light, made in Blender by script, and their shaders. [How to change them](Art/Monologue/README.md)
+- `Scenarios/LastTrain/` — Last Train. `Sim/` is the game itself (no scene objects, 60 steps a second): `Board.cs` (which move beats which, who is hit), `TrainSim.cs` (turns, clock, carriages), `Rules.cs` (every number to tune), `Brain.cs` (bot).
+  `LastTrain.cs` ties it to the match and `TrainState.cs` is what the joiner is sent (never the host's picks before both are done); `TrainView.cs` (train, effects), `TrainLand.cs` (desert), `TrainLine.cs` (where everyone stands), `TrainPose.cs` (every bone), `TrainPerson.cs`, `TrainCoat.cs`, `TrainEye.cs` (cameras), `TrainLook.cs` (materials), `TrainHud.cs`, `TrainSounds.cs` and `TrainAudio.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Train/` + `Resources/Train/` — its train, gunmen, desert, cards and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Train/README.md)
+- `Scenarios/Ripcord/` — Ripcord. `Sim/` is the game itself (no scene objects, 240 steps a second): `Rules.cs` (every card and number to tune), `Arena.cs` (choosing, pulling, who wins), `Arena.Fight.cs` (physics and beasts), `Dish.cs` (the floor and its gaps), `Brain.cs` (the bot), `Online.cs` (the joiner), `Tape.cs` (what is sent).
+  `RipView.cs` (camera, what happens), `RipBlade.cs`, `RipBeast.cs`, `RipGlow.cs` (sparks, smoke, light), `RipLook.cs` (materials and colours), `RipHud.cs`, `RipSounds.cs` and `RipAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Ripcord/` + `Resources/Ripcord/` — its blades, launcher, stadium and beasts, made in Blender by script, and their shaders. [How to change them](Art/Ripcord/README.md)
+- `Scenarios/Taken/` — Taken. `Sim/` is the game itself (no scene objects, 60 steps a second): `Farm.cs` (houses, roofs, hideouts, fields, finding the way), `TakenSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
+  `TakenState.cs` is one moment of it, from the simulation or the network; `TakenView.cs` (cameras, what happens), `TakenNight.cs` (moon, lamps, beam, torch), `TakenFields.cs` (corn, grass), `TakenLook.cs` (models), `TakenBody.cs`, `TakenPose.cs` and `TakenEye.cs` (alien, farmer, their eyes), `TakenHud.cs`, `TakenAudio.cs` and `TakenSounds.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Taken/` + `Resources/Taken/` — its farm, ship, alien, farmer, cows and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Taken/README.md)
+- `Scenarios/Hush/` — Hush. `Sim/` is the game itself (no scene objects, 60 steps a second): `HushSim.cs` (the platform: pistols, attention, trains), `HushSim.Train.cs` (the knife fight), `Crowd.cs` (fifty people with somewhere to go, and what they notice), `Station.cs` (the floor plan), `Rules.cs` (every number to tune), `Brain.cs` (bot).
+  `HushState.cs` is one moment of it, from the simulation or the network, and says what has to be sent. `HushView.cs` (what happens), `HushEye.cs` (cameras), `HushStage.cs` (station, trains, light), `HushPeople.cs` and `HushPose.cs` (everybody), `HushLook.cs` (models, materials), `HushFx.cs` (smoke, sparks, blood), `HushHud.cs`, `HushAudio.cs` and `HushSounds.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Hush/` + `Resources/Hush/` — its station, train, people and baked light, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Hush/README.md)
+- `Scenarios/Moonshadow/` — Moonshadow. `Sim/` is the game itself (no scene objects, 60 steps a second): `MoonSim.cs` (rounds, being seen and heard), `Ninja.cs`, `Moves.cs` (parkour), `Fight.cs`, `Tools.cs` (abilities and what is thrown), `Village.cs` (every house, lantern and prop), `World.cs` (what can be stood on, seen and cut through), `Nav.cs` and `Brain.cs` (bot; it only goes by what it can see and hear), `Rules.cs` (every number to tune).
+  `MoonState.cs` is one moment of it, from the simulation or the network. `MoonView.cs` (cameras, effects), `MoonVillage.cs`, `MoonLight.cs` (lanterns, and the shadows they throw), `MoonNinja.cs`, `MoonPose.cs` and `MoonBody.cs` (how a ninja moves, down to the bones), `MoonLook.cs` (models, materials), `MoonHud.cs`, `Armoury.cs` (the cards before a round), `MoonSounds.cs` and `MoonAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Moonshadow/` + `Resources/Moonshadow/` — its village, ninja, weapons, icons and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Moonshadow/README.md)
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
 
 ## Tune the spin-outs
@@ -645,3 +791,69 @@ All in `Scenarios/Blockfall/Sim/Rules.cs`:
 - `Hide`, `Kicks`, `GoldEvery` — how long a roof holds, how many kicks break a block, how often a gold block turns up
 
 In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot plays.
+
+## Tune The Monologue
+All in `Scenarios/Monologue/Sim/Rules.cs`:
+- `Seconds` — how long until help arrives
+- `Pace`, `Leap`, `SlideTime`, `TubeTime` — how fast the hero runs, jumps, slides and gets up a floor
+- `GetUp`, `Flat`, `Hot`, `Thrown`, `Safe` — what each mistake costs, and how long nothing can hurt him after
+- `Warn`, `Strike`, `Rest` — how long each trap warns, lasts and takes to be ready again
+- `Chance`, `CoolRest`, `Fluster` — how long you have for a one-liner, how often you get one, and how long it throws the villain
+- `Roll`, `RollMost` — how much quicker the speech goes when he doesn't stop
+
+What they say is in `Speech.cs`: the longer a sentence, the longer it takes. Which traps are where is in `Plan.cs`; the lair has holes to match, so change `PLAN` in `Art/Monologue/base.py` too and rebuild it ([how](Art/Monologue/README.md)).
+
+## Tune Last Train
+All in `Scenarios/LastTrain/Sim/Rules.cs`:
+- `Hearts`, `Seconds` — how long a match lasts
+- `PlanTime`, `FirstPlanTime` — how long you have to pick
+- `Beat`, `ShotAt`, `KickAt`, `TunnelAt` — how slowly it plays out, and when in a move each thing happens
+- `TurnsEach`, `Carriages` — how soon a carriage is let go, and how many there are
+- `Room`, `Knock` — how far apart you start, and how far a kick sends you
+
+In `Brain.cs`, the bot's skill sets how often it picks at random and how often it reads you.
+
+## Tune Ripcord
+All in `Scenarios/Ripcord/Sim/Rules.cs`:
+- `Spec.Of` — what each ring, tip and cord does
+- `Swings`, `Tight`, `Gold` — how fast the needle is, how much waiting pays, how wide the gold is
+- `LeastSpin`, `PowerSpin` — what a pull is worth: a bigger `PowerSpin` makes timing matter more and luck less
+- `Fade`, `Scrape`, `Hurt` — how long a fight lasts
+- `WakeAt` — when beasts wake; `Every` and the lines under it — how often they use their power, and how strong it is
+
+The order of the cards is the order of the pictures in `Cards.png`: after adding one, see `Art/Ripcord/README.md`.
+
+## Tune Taken
+All in `Scenarios/Taken/Sim/Rules.cs`:
+- `FlyDrain`, `BeamDrain`, `HeatDrain`, `CowGain` — how long the alien stays in the air
+- `RoofTime`, `HideoutTime`, `TagTime`, `TrackerTimes` — how fast the beam works, and what a tracker is worth
+- `WarmTime`, `WarmShows` — how long a hideout hides
+- `AlienSpeed`, `SprintSpeed`, `SprintTime`, `DragSpeed` — who outruns whom
+- `RayWait`, `PulseWait`, `LeapWait` — how often the alien can use what it has
+- `LooseFirst`, `LooseMore` — how hard it is to break loose; `WireTime` — how long stealing the ship takes
+
+The buildings, hideouts and fences are in `Farm.cs`. After changing them the farm has to be made again: see `Art/Taken/README.md`. In `Brains.cs`, the `By(easy, hard)` pairs set how well the bots play.
+
+## Tune Hush
+All in `Scenarios/Hush/Sim/Rules.cs`:
+- `StationSeconds`, `TrainSeconds` — how long the platform and the knife fight last
+- `People`, `Police` — how packed it is, and how many of them count for more
+- `ReadyStill` to `MostStray` — how far shots stray, from standing and steady to running
+- `Bullet`, `Lining`, `PressTime`, `Mend` — what a hit costs, how long the next one doesn't count, and what pressing on a wound does
+- `SeenShot` to `BumpCost`, `Forget` — what people notice, and how fast they forget it
+- `FirstTrain`, `TrainEvery`, `LoudFrom`, `LoudTo` — when trains come, and how long they hide the noise
+- `SlashHurt`, `StabHurt`, `ParryWindow`, `StaggerTime` and the costs in breath — the knife fight
+
+In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot plays.
+
+## Tune Moonshadow
+All in `Scenarios/Moonshadow/Sim/Rules.cs`:
+- `katana`, `bo`, `sai`, `heavies` — how fast each blow comes, how far it reaches, what it does, and how long it stuns
+- `GuardFor`, `Parry`, `ParryStun` — how long a block lasts, how exact a parry has to be, and what it's worth
+- `FlowFor`, `FlowWind`, `HeavyPerFlow` — how long a combo stays alive, and what it adds to a heavy
+- `Run`, `Dash`, `Breath`, `Jump`, `RunUp`, `WallRunFor` — how fast and how far ninja get about
+- `Unseen`, `Calm`, `KillReach`, `KillAngle` — how easy it is to assassinate
+- `Recharge`, `Carried`, `Refill` — how often abilities are ready, how many tools you carry, and how soon they come back
+- `PickTime`, `Reveal` — seconds to choose, and how long before the end both are shown through walls
+
+Houses, lanterns and props are in `Village.cs`. After moving any, see [Art/Moonshadow](Art/Moonshadow/README.md).

@@ -9,7 +9,9 @@ using UnityEngine;
 /// are moved around here, with a few live sparks on top; there are no art files, but for Masquerade's (Art/Masquerade/textures.py),
 /// Rainbow's End's (Art/Rainbow/menu.py), Tightrope's (Art/Tightrope/look.py), Broadside's (Art/Broadside/menu.py),
 /// Thin Ice's (Art/Skate/menu.py), Ace High's (Art/Aces/menu.py), Dumpster Dive's (Art/Dump/menu.py),
-/// Dead Air's (Art/DeadAir/menu.py) and Blockfall's (Art/Blockfall/menu.py).
+/// Dead Air's (Art/DeadAir/menu.py), Blockfall's (Art/Blockfall/menu.py), Last Train's (Art/Train/look.py),
+/// Ripcord's (Art/Ripcord/menu.py), Taken's (Art/Taken/menu.py), Hush's (Art/Hush/menu.py)
+/// and Moonshadow's (Art/Moonshadow/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture.
 ///
@@ -53,6 +55,7 @@ public static class GameArt
         { typeof(CrashTest), new Entry { Tagline = "Knives out, dummies watching", Scene = new Exhibit(Scenes.Crash), Draw = Stabs, Start = 0.62f } },
         { typeof(Skysunder), new Entry { Tagline = "Five forms. One sky", Scene = new Exhibit(Scenes.Sunder), Draw = Rivals, Start = 1.1f } },
         { typeof(Masquerade), new Entry { Tagline = "Which guest is your rival?", Draw = Masks, Start = 1.05f } }, // made in Blender, not of clay
+        { typeof(Ripcord), new Entry { Tagline = "One pull, then hope", Draw = Spinners, Start = 0.35f } }, // and this
         { typeof(RainbowsEnd), new Entry { Tagline = "Carry the gold. Don't spill it.", Draw = Spill, Start = 0.7f } }, // so is this
         { typeof(Tightrope), new Entry { Tagline = "Keep your balance, take theirs", Draw = Walkers, Start = 0.3f } }, // and this
         { typeof(Broadside), new Entry { Tagline = "One ship, one pair of hands", Draw = Volley, Start = 0.8f } }, // and this
@@ -61,6 +64,11 @@ public static class GameArt
         { typeof(DumpsterDive), new Entry { Tagline = "Five bananas, one furnace", Draw = Divers, Start = 0.6f } }, // and this
         { typeof(DeadAir), new Entry { Tagline = "One dot, and it's late", Draw = Blip, Start = 0.5f } }, // and this
         { typeof(Blockfall), new Entry { Tagline = "Don't stand under it", Draw = Falling, Start = 0.35f } }, // and this
+        { typeof(Monologue), new Entry { Tagline = "Finish the speech. Or stop it.", Draw = Showdown, Start = 1.2f } }, // and this
+        { typeof(LastTrain), new Entry { Tagline = "Three moves, both at once", Draw = Robbers, Start = 0.62f } }, // and this
+        { typeof(Taken), new Entry { Tagline = "First it flies. Then it lands.", Draw = Abductee, Start = 0.9f } }, // and this
+        { typeof(Hush), new Entry { Tagline = "Not a sound. Not a glance", Draw = Strollers, Start = 0.55f } }, // and this
+        { typeof(Moonshadow), new Entry { Tagline = "Two ninja, one lantern too many", Draw = Stalkers, Start = 0.6f } }, // and this
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -716,6 +724,40 @@ public static class GameArt
         }
     }
 
+    static readonly Texture2D[] tops = new Texture2D[3];
+
+    /// <summary>Two blades that keep knocking into each other, and the beasts that go with them. menu.py says where things are.</summary>
+    static void Spinners(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.05f, 0.06f, 0.09f));
+        for (int i = 0; i < tops.Length; i++) if (tops[i] == null) tops[i] = Resources.Load<Texture2D>("Ripcord/Menu" + i);
+        if (tops[0] == null || tops[1] == null || tops[2] == null) return;
+        const float again = 1.1f;
+        float since = Mathf.Repeat(t, again), hit = Mathf.Exp(-since * 7f), breath = 0.5f + 0.5f * Sin(t * 2.3f);
+        int n = Mathf.FloorToInt(t / again);
+        c.Image(tops[0], new Shift(-1.5f * Sin(t * 0.4f), 0.8f * hit, 1.04f));
+        var fire = new Color(1f, 0.5f, 0.12f); var frost = new Color(0.4f, 0.8f, 1f);
+        c.Glow(-76f, -50f, 105f, UI.Alpha(fire, 0.24f + 0.10f * breath));
+        c.Glow(78f, -40f, 105f, UI.Alpha(frost, 0.22f + 0.10f * (1f - breath)));
+        c.Image(tops[1], new Shift(1.5f * Sin(t * 0.7f), -2f + 3f * Sin(t * 1.4f), 1f + 0.012f * breath, 0f, -45f));
+        var blades = new Shift(1.4f * Sin(t * 23f) * (0.35f + hit), 0.7f * Sin(t * 31f), 1f + 0.035f * hit, 0f, 60f);
+        c.Image(tops[2], blades);
+
+        var touch = blades.Of(0f, 47f);
+        c.Glow(touch, 26f + 40f * hit, new Color(1f, 0.85f, 0.5f, 0.95f * hit));
+        c.Glow(touch, 10f + 14f * hit, new Color(1f, 1f, 0.95f, hit));
+        if (since > 0.6f) return;
+        for (int i = 0; i < 16; i++) // sparks, up and out and down again
+        {
+            float way = (Mathf.Repeat(i * 0.618f + n * 0.37f, 1f) - 0.5f) * 2.7f, fast = 90f + 110f * Mathf.Repeat(i * 0.37f + n * 0.21f, 1f), left = 1f - since / 0.6f;
+            for (int k = 0; k < 3; k++)
+            {
+                float s = Mathf.Max(0f, since - 0.012f * k);
+                c.Spark(touch + new Vector2(Mathf.Sin(way) * fast * s, -Mathf.Cos(way) * fast * s + 210f * s * s), (4.2f - k) * left, Color.Lerp(new Color(1f, 0.55f, 0.15f), new Color(1f, 0.95f, 0.75f), left));
+            }
+        }
+    }
+
     static readonly Texture2D[] walkers = new Texture2D[3];
 
     /// <summary>The gorge, the rope with blue on it, and red. The rope sways, and they lean into each other.</summary>
@@ -854,6 +896,50 @@ public static class GameArt
         c.Glow(1f, 58f, 105f, new Color(0.2f, 1f, 0.45f, 0.10f + 0.03f * Sin(t * 31f)));
     }
 
+    static readonly Texture2D[] taken = new Texture2D[3];
+
+    /// <summary>The farmer goes up, and so did the cow. Art/Taken/menu.py drew them and says where the ship's hatch is.</summary>
+    static void Abductee(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.03f, 0.06f, 0.12f));
+        for (int i = 0; i < taken.Length; i++) if (taken[i] == null) taken[i] = Resources.Load<Texture2D>("Taken/Menu" + i);
+        if (taken[0] == null || taken[1] == null || taken[2] == null) return;
+        var beam = new Color(0.25f, 0.62f, 1f);
+        c.Image(taken[0], new Shift(-1.5f * Sin(t * 0.4f), 8f, 1.03f));
+        var ship = new Shift(2.5f * Sin(t * 0.7f), 8f + 1.6f * Sin(t * 1.3f), 1.02f, 0f, 120f);
+        c.Image(taken[1], ship);
+        // The hatch flickers, and what's loose on the ground goes up the beam.
+        c.Glow(ship.Of(-8f, -35f), 46f, UI.Alpha(beam, 0.42f + 0.12f * Sin(t * 9f)));
+        c.Glow(ship.Of(-10f, 60f), 95f, UI.Alpha(beam, 0.10f + 0.03f * Sin(t * 5f)));
+        for (int i = 0; i < 14; i++)
+        {
+            float age = Mathf.Repeat(t * 0.34f + i * 0.618f, 1f), wide = Mathf.Lerp(46f, 13f, age);
+            c.Glow(ship.Of(-10f + wide * Sin(i * 2.4f + t * 1.5f), Mathf.Lerp(120f, -32f, age)), 2.8f - 1.4f * age, new Color(0.7f, 0.9f, 1f, 0.9f * Sin(age * Mathf.PI)));
+        }
+        c.Image(taken[2], new Shift(2.5f * Sin(t * 0.7f) + 2f * Sin(t * 1.9f), -2f + 5f * Sin(t * 1.1f), 1.03f, -18f, 40f));
+    }
+
+    static readonly Texture2D[] village = new Texture2D[3];
+    /// <summary>Moonshadow: one ninja's shadow on the paper, the other one outside under the moon, and petals coming down. From menu.py.</summary>
+    static void Stalkers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.02f, 0.05f, 0.11f));
+        float flame = 0.8f + 0.12f * Sin(t * 7.3f) * Sin(t * 3.1f) + 0.08f * Sin(t * 13f);
+        for (int i = 0; i < village.Length; i++)
+        {
+            if (village[i] == null) village[i] = Resources.Load<Texture2D>("Moonshadow/Menu" + i);
+            if (village[i] == null) continue;
+            c.Image(village[i], i == 0 ? new Shift(0f, 0f, 1.03f) : i == 1 ? new Shift(2.6f * Sin(t * 0.8f), 0.7f * Sin(t * 1.6f), 1.03f) : new Shift(-1.5f + 2.4f * Sin(t * 0.5f), 0.8f * Sin(t * 1.9f) - 21f, 0.94f + 0.012f * Sin(t * 0.5f), -18f, 120f));
+            if (i == 0) c.Glow(-100f, -100f, 62f, new Color(0.6f, 0.75f, 1f, 0.35f));
+            if (i == 1) c.Glow(100f, 22f, 85f, new Color(1f, 0.6f, 0.25f, 0.2f * flame));
+        }
+        for (int i = 0; i < 16; i++)
+        {
+            float y = Mathf.Repeat(i * 0.569840f * 320f + t * (11f + 9f * Mathf.Repeat(i * 0.381966f, 1f)), 320f) - 160f, x = Mathf.Repeat(i * 0.618034f + t * 0.012f, 1f) * 380f - 190f + 12f * Sin(t * 0.9f + i * 2f);
+            c.Oval(x, y, 1.6f + 1.8f * Mathf.Abs(Sin(t * 2f + i)), 2.3f, new Color(0.95f, 0.78f, 0.88f, 0.85f));
+        }
+    }
+
     static readonly Texture2D[] sky = new Texture2D[3];
 
     static void Dogfight(Canvas c, float t)
@@ -940,6 +1026,84 @@ public static class GameArt
             c.Glow(new Vector2(at.x, at.y + 150f * age * age), 2.2f, new Color(0.85f, 0.78f, 0.7f, 0.8f * (1f - age)));
         }
         c.Image(fall[3], new Shift(3f * Sin(t * 0.4f) + 1.5f * Sin(t * 2.1f + 1f), 4f * Sin(t * 2.1f) + jolt, 1.03f));
+    }
+
+    static readonly Texture2D[] volcano = new Texture2D[3];
+    /// <summary>The Monologue: the villain goes on and on, and the hero has had enough of it. From menu.py.</summary>
+    static void Showdown(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.2f, 0.1f, 0.16f));
+        for (int i = 0; i < volcano.Length; i++) if (volcano[i] == null) volcano[i] = Resources.Load<Texture2D>("Monologue/Menu" + i);
+        if (volcano[0] == null || volcano[1] == null || volcano[2] == null) return;
+        // He nods along with every word, and takes a breath now and then
+        float words = Mathf.Clamp01(Sin(t * 0.9f) * 3f + 1.6f);
+        var villain = new Shift(2f * Sin(t * 0.5f), 2f + words * 1.6f * Mathf.Abs(Sin(t * 5.5f)), 1.05f, 80f, 60f);
+        var hero = new Shift(-3f * Sin(t * 0.5f), 3f + 1.5f * Sin(t * 1.4f), 1.2f, -100f, 165f);
+        c.Image(volcano[0], new Shift(1.5f * Sin(t * 0.35f), 0f, 1.04f));
+        float charge = Mathf.Repeat(t, 4.8f) / 4.8f;
+        c.Glow(-62f, -40f, 60f + 90f * charge, new Color(1f, 0.12f, 0.22f, 0.45f * charge)); // the laser warms up
+        c.Image(volcano[1], villain);
+        foreach (var eye in new[] { new Vector2(132.5f, 134.7f), new Vector2(143.7f, 132.8f) }) c.Glow(villain.Of(eye.x, eye.y), 5f + 3f * charge, new Color(1f, 0.25f, 0.25f, 0.8f));
+        c.Image(volcano[2], hero);
+        // A glint on the shades
+        float glint = Mathf.Repeat(t - 1f, 3.6f);
+        if (glint < 0.5f) c.Spark(hero.Of(-73f, 38f), 20f * Sin(glint * 2f * Mathf.PI), Color.white);
+    }
+
+    static readonly Texture2D[] train = new Texture2D[3];
+
+    /// <summary>Last Train: red shoots along the roofs, blue jumps out of the way, and the desert rushes by. look.py found where the gun is.</summary>
+    static void Robbers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.55f, 0.40f, 0.42f));
+        float since = Mathf.Repeat(t, 3.2f) - 0.6f, kick = Fade(since, 6f), rattle = 0.5f * Sin(t * 23f) + 0.4f * Sin(t * 31f + 1f);
+        float hop = Mathf.Clamp01((since + 0.25f) / 0.7f), jump = 4f * hop * (1f - hop);
+        var me = new Shift(-1.5f * Sin(t * 0.6f) - 2.5f * kick, rattle * 0.6f + 1f * kick, 1.03f + 0.004f * kick);
+        for (int i = 0; i < train.Length; i++)
+        {
+            if (train[i] == null) train[i] = Resources.Load<Texture2D>("Train/Menu" + i);
+            if (train[i] == null) continue;
+            c.Image(train[i], i == 0 ? new Shift(1.2f * Sin(t * 0.6f), rattle * 0.35f, 1.03f) : i == 1 ? new Shift(1.2f * Sin(t * 0.6f) + 3f * Sin(since * 2f) * jump, rattle * 0.35f - 7f * jump, 1.03f) : me);
+            for (int k = 0; i == 0 && k < 14; k++) // sand on the wind
+            {
+                float go = Mathf.Repeat(t * (0.7f + 0.5f * Odd(k, 1f)) + Odd(k, 2f), 1f), low = 20f + 130f * Odd(k, 3f);
+                c.Glow(new Vector2(190f - 380f * go, low + 14f * go), 1.5f + 2.2f * Odd(k, 4f), new Color(1f, 0.80f, 0.58f, 0.5f * Sin(go * Mathf.PI)));
+            }
+        }
+        if (since < 0f || since > 2f) return;
+        var muzzle = me.Of(-31f, -48f);
+        for (int k = 0; k < 6; k++)
+        {
+            float out_ = (1f - Mathf.Exp(-since * (3f + k * 0.5f))) * (5f + 5f * k);
+            c.Glow(muzzle + new Vector2(out_ * 0.9f - since * 16f, out_ * 0.15f - since * (5f + 2f * k) + 2f * Sin(k * 2.4f)), 5f + 1.6f * k + since * 13f, new Color(0.96f, 0.90f, 0.84f, 0.8f * Fade(since, 1.8f)));
+        }
+        c.Glow(muzzle, 46f, UI.Alpha(new Color(1f, 0.66f, 0.3f), Fade(since, 9f)));
+        c.Glow(muzzle, 15f, UI.Alpha(new Color(1f, 0.95f, 0.8f), Fade(since, 12f)));
+    }
+
+    static readonly Texture2D[] hush = new Texture2D[3];
+
+    /// <summary>Two people in the crowd, side by side. Now and then a coat coughs.</summary>
+    static void Strollers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.11f, 0.12f, 0.10f));
+        for (int i = 0; i < hush.Length; i++) if (hush[i] == null) hush[i] = Resources.Load<Texture2D>("Hush/Menu" + i);
+        if (hush[0] == null || hush[1] == null || hush[2] == null) return;
+        // They walk towards whoever is looking.
+        float near = 1.03f + 0.02f * Sin(t * 0.5f);
+        c.Image(hush[0], new Shift(0f, 0f, near));
+        var blue = new Shift(1.2f * Sin(t * 1.5f + 0.6f), 1.6f * Mathf.Abs(Sin(t * 3f + 0.8f)), near + 0.01f);
+        var red = new Shift(-1.2f * Sin(t * 1.5f), 1.8f * Mathf.Abs(Sin(t * 3f)), near + 0.015f);
+        c.Image(hush[1], blue); Cough(c, blue, new Vector2(-13f, 27f), -1f, Mathf.Repeat(t, 3.2f) - 2.1f);
+        c.Image(hush[2], red); Cough(c, red, new Vector2(-49f, 12f), 1f, Mathf.Repeat(t, 3.2f) - 0.5f);
+    }
+
+    /// <summary>A silenced shot: a wink of light and a breath of smoke. menu.py found where the muzzles are.</summary>
+    static void Cough(Canvas c, Shift who, Vector2 at, float way, float age)
+    {
+        if (age < 0f || age > 1f) return;
+        if (age < 0.09f) c.Glow(who.Of(at.x, at.y), 15f * (1f - age / 0.09f), new Color(1f, 0.82f, 0.5f, 0.9f));
+        for (int i = 0; i < 4; i++) c.Glow(who.Of(at.x + way * (3f + (9f + 5f * i) * age), at.y - (4f + 3f * i) * age), 4f + 10f * age, new Color(0.8f, 0.8f, 0.82f, 0.16f * (1f - age)));
     }
 
     /// <summary>For games without a picture of their own.</summary>

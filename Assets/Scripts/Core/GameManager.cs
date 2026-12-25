@@ -8,8 +8,10 @@ using UnityEngine;
 /// then moves on to a different scenario until someone reaches RoundsToWin.
 /// Created automatically when you press Play (see Bootstrap below) — no scene setup needed.
 ///
-/// Modes (chosen on the start menu):
-///   Local  — both players on one keyboard.
+/// Between matches everyone is in the living room (GameManager.Den.cs), where the match is set up on the TV.
+///
+/// Modes:
+///   Local  — both players on one keyboard, or one against the bot.
 ///   Host   — this machine runs the game as Player 1; waits for Player 2 to join (e.g. over Tailscale).
 ///   Join   — this machine is Player 2; it shows whatever the host streams (see NetSession / Mirror).
 /// </summary>
@@ -39,6 +41,7 @@ public partial class GameManager : MonoBehaviour
         typeof(CrashTest),
         typeof(Skysunder),
         typeof(Masquerade),
+        typeof(Ripcord),
         typeof(RainbowsEnd),
         typeof(Tightrope),
         typeof(Broadside),
@@ -47,6 +50,11 @@ public partial class GameManager : MonoBehaviour
         typeof(DumpsterDive),
         typeof(DeadAir),
         typeof(Blockfall),
+        typeof(Monologue),
+        typeof(LastTrain),
+        typeof(Taken),
+        typeof(Hush),
+        typeof(Moonshadow),
     };
 
     /// <summary>What this match is played to. The joiner gets it from the host.</summary>
@@ -58,7 +66,8 @@ public partial class GameManager : MonoBehaviour
     /// <summary>What the Mirror sends to the joiner. Null when there is nothing, or the joiner builds it itself.</summary>
     public Transform ScenarioRoot => current != null && !current.BuiltByJoiner ? current.transform : null;
 
-    enum Phase : byte { Menu, Lobby, Connecting, /* menus up to here */ Briefing, Countdown, Playing, Result, MatchOver }
+    /// <summary>Lobby: the living room with the line open, on both machines. Connecting: our own, while we're calling.</summary>
+    enum Phase : byte { Menu, Lobby, Connecting, /* the living room up to here */ Briefing, Countdown, Playing, Result, MatchOver }
     Phase phase = Phase.Menu;
     float phaseTimer;
     int round;
@@ -67,7 +76,7 @@ public partial class GameManager : MonoBehaviour
     Type lastType;
     readonly List<Type> deck = new List<Type>();
 
-    // Picked on the menu. Online, the host's count.
+    // Set on the TV. Online, the host's count. The rotation is what both players had picked when the match began.
     const int MaxWinScore = 10;
     static int winScore = 3;
     static readonly HashSet<Type> rotation = new HashSet<Type>(ScenarioTypes);
@@ -153,10 +162,7 @@ public partial class GameManager : MonoBehaviour
         PostFx.On = PlayerPrefs.GetInt("postFx", 1) != 0;
         difficulty = Mathf.Clamp(PlayerPrefs.GetInt("difficulty", difficulty), 0, Difficulties.Length - 1);
         winScore = Mathf.Clamp(PlayerPrefs.GetInt("winScore", winScore), 1, MaxWinScore);
-        // The games left out are what's saved, so a new game starts in the rotation.
-        var left = PlayerPrefs.GetString("gamesLeftOut", "").Split(',');
-        rotation.Clear();
-        foreach (var type in ScenarioTypes) if (Array.IndexOf(left, type.Name) < 0) rotation.Add(type);
+        LoadProfiles();
     }
 
     static void SaveSettings()
@@ -168,8 +174,7 @@ public partial class GameManager : MonoBehaviour
         PlayerPrefs.SetInt("muted", Sfx.Muted ? 1 : 0);
         PlayerPrefs.SetInt("postFx", PostFx.On ? 1 : 0);
         PlayerPrefs.SetInt("difficulty", difficulty);
-        PlayerPrefs.SetInt("winScore", winScore);
-        PlayerPrefs.SetString("gamesLeftOut", string.Join(",", Array.ConvertAll(Array.FindAll(ScenarioTypes, t => !rotation.Contains(t)), t => t.Name)));
+        if (NetSession.Mode != NetSession.Role.Client) PlayerPrefs.SetInt("winScore", winScore);
     }
 
     // ------------------------------------------------------------------ flow
@@ -177,8 +182,10 @@ public partial class GameManager : MonoBehaviour
     void Update()
     {
         if (InRound) PauseKeys();
-        else if (phase != Phase.Menu && Controls.EscapePressed()) { ReturnToMenu(""); return; }
-        if (phase <= Phase.Connecting) MenuKeys();
+        else if (phase == Phase.MatchOver && Controls.EscapePressed()) { Tally(); LeaveMatch(); return; } // and not out of the seat as well
+        if (InDen) StepDen(Time.unscaledDeltaTime);
+        else if (den != null && den.Shown) CloseDen();
+        Tally();
         if (phase <= Phase.Briefing) GameArt.Prepare(); // hanging a picture takes a moment, so not while playing
 
         // Host: the match also waits while Player 2 is disconnected.
@@ -223,10 +230,6 @@ public partial class GameManager : MonoBehaviour
     {
         switch (phase)
         {
-            case Phase.Lobby:
-                if (NetSession.Instance.PeerConnected) StartMatch();
-                break;
-
             case Phase.Briefing:
                 TickBriefing();
                 break;
@@ -304,9 +307,20 @@ public partial class GameManager : MonoBehaviour
         Resources.UnloadUnusedAssets(); // materials made for the round
     }
 
+    /// <summary>Hangs up, and back to our own living room. message: why, if it wasn't our idea.</summary>
     void ReturnToMenu(string message)
     {
+        bool online = NetSession.Mode != NetSession.Role.Offline;
         NetSession.Stop();
+        EndMatch();
+        if (online) GoHome();
+        menuMessage = message;
+        if (message.Length > 0) Show(Over.Phone);
+        phase = Phase.Menu;
+    }
+
+    void EndMatch()
+    {
         DestroyCurrent();
         if (hudScenario != null && hudScenario.gameObject != null) Destroy(hudScenario.gameObject);
         hudScenario = null;
@@ -316,10 +330,8 @@ public partial class GameManager : MonoBehaviour
         round = 0;
         EndPause();
         Time.timeScale = 1f;
-        menuMessage = message;
         Bot.Active = false;
         Bot.Clear();
-        phase = Phase.Menu;
     }
 
     /// <summary>Shuffled deck: every scenario in the rotation is played once before any repeats, never twice in a row
@@ -343,10 +355,14 @@ public partial class GameManager : MonoBehaviour
 
     // ------------------------------------------------------------------ network state
 
-    /// <summary>Joiner: what the scenario wants to tell the host's.</summary>
-    public float[] JoinerData => hudScenario != null ? hudScenario.JoinerData() : null;
+    /// <summary>Joiner: what the scenario wants to tell the host's. In the living room, what our guest is up to.</summary>
+    public float[] JoinerData => phase == Phase.Lobby ? visiting ? TellDen(1) : null : hudScenario != null ? hudScenario.JoinerData() : null;
     /// <summary>Host: here it is.</summary>
-    public void JoinerSent(float[] data) { if (current != null) current.JoinerSent(data); }
+    public void JoinerSent(float[] data)
+    {
+        if (data.Length > 0 && data[0] == DenMark) JoinerInDen(data);
+        else if (current != null) current.JoinerSent(data);
+    }
 
     /// <summary>Host → client: everything the HUD needs.</summary>
     public void WriteState(BinaryWriter w)
@@ -361,6 +377,7 @@ public partial class GameManager : MonoBehaviour
         w.Write(round);
         w.Write((sbyte)lastResult);
         w.Write(RoundsToWin);
+        WriteDen(w);
         w.Write(hudTypeName);
         w.Write(hudTimeLeft);
         w.Write(hudData != null ? hudData.Length : 0);
@@ -386,6 +403,7 @@ public partial class GameManager : MonoBehaviour
         round = r.ReadInt32();
         lastResult = r.ReadSByte();
         RoundsToWin = r.ReadInt32();
+        ReadDen(r);
         string typeName = r.ReadString();
         hudTimeLeft = r.ReadSingle();
         int n = r.ReadInt32();
@@ -422,18 +440,7 @@ public partial class GameManager : MonoBehaviour
         UI.Begin();
         float w = UI.W, h = UI.H;
 
-        switch (phase)
-        {
-            case Phase.Menu: DrawMenu(); return;
-            case Phase.Lobby: DrawLobby(w, h); return;
-            case Phase.Connecting:
-                DrawBackdrop(w, h, w / 2);
-                var card = new Rect(w / 2 - 420, h / 2 - 140, 840, 280);
-                UI.Panel(card, UI.Dark);
-                UI.Text(new Rect(card.x, card.y + 30, card.width, 120), (NetSession.Instance != null ? NetSession.Instance.Status : "") + Dots(), 34);
-                if (UI.Button(new Rect(w / 2 - 120, card.yMax - 90, 240, 60), "Cancel", UI.Accent, raised: true)) ReturnToMenu("");
-                return;
-        }
+        if (InDen) { DrawDen(w, h); return; }
 
         if (hudScenario != null && phase != Phase.Briefing && phase != Phase.MatchOver) hudScenario.DrawHud(hudData);
         if (phase == Phase.Briefing) UI.Fill(new Rect(0, 0, w, h), new Color(0.02f, 0.025f, 0.04f, 0.72f));
@@ -445,7 +452,7 @@ public partial class GameManager : MonoBehaviour
             case Phase.Countdown: DrawCountdown(w, h); break;
             case Phase.Playing: DrawGo(w, h); break;
             case Phase.Result: DrawResult(w, h); break;
-            case Phase.MatchOver: DrawMatchOver(w, h); break;
+            case Phase.MatchOver: DrawMatchOver(w, h); DrawToasts(w, h); break;
         }
 
         // Fade between rounds.
@@ -460,7 +467,7 @@ public partial class GameManager : MonoBehaviour
             var r = new Rect(w / 2 - 520, h / 2 - 90, 1040, 180);
             UI.Panel(r, UI.Dark);
             UI.Text(new Rect(r.x, r.y + 20, r.width, 80), "PLAYER 2 DISCONNECTED", 44, UI.Accent);
-            UI.Text(new Rect(r.x, r.y + 95, r.width, 50), "Paused until they rejoin  ·  Esc for the menu", 26, UI.Muted, TextAnchor.MiddleCenter, false, 1);
+            UI.Text(new Rect(r.x, r.y + 95, r.width, 50), "Paused until they rejoin  ·  Esc to leave", 26, UI.Muted, TextAnchor.MiddleCenter, false, 1);
         }
         else if (Paused) DrawPaused(w, h);
         if (IsClient || IsHost)
@@ -561,32 +568,8 @@ public partial class GameManager : MonoBehaviour
         UI.Text(new Rect(0, h * 0.27f, w, 160), Make.PlayerName(champ).ToUpper(), 130, c, TextAnchor.MiddleCenter, true, 5);
         UI.Text(new Rect(0, h * 0.45f, w, 90), $"{UI.Colored(Scores[0].ToString(), Make.PlayerColors[0])}  —  {UI.Colored(Scores[1].ToString(), Make.PlayerColors[1])}", 72, Color.white);
         if (phaseTimer <= 0f)
-            UI.Text(new Rect(0, h * 0.66f, w, 50), "Press Space or Enter for a rematch  ·  Esc for menu", 30, UI.Alpha(Color.white, 0.5f + 0.5f * UI.Pulse(3)), TextAnchor.MiddleCenter, true, 2);
+            UI.Text(new Rect(0, h * 0.66f, w, 50), "Press Space or Enter for a rematch  ·  Esc for the living room", 30, UI.Alpha(Color.white, 0.5f + 0.5f * UI.Pulse(3)), TextAnchor.MiddleCenter, true, 2);
     }
 
     static string Dots() => new string('.', 1 + (int)(Time.unscaledTime * 2f) % 3);
-
-    void DrawLobby(float w, float h)
-    {
-        DrawBackdrop(w, h, w / 2);
-        if (IsClient || hostAddresses == null) { UI.Text(new Rect(0, h / 2 - 40, w, 80), "Connected — starting" + Dots(), 44); return; }
-
-        var card = new Rect(w / 2 - 480, 180, 960, 640);
-        UI.Panel(card, UI.Dark);
-        UI.Text(new Rect(card.x, card.y + 24, card.width, 80), "WAITING FOR PLAYER 2" + Dots(), 54, Color.white, TextAnchor.MiddleCenter, true, 3);
-        UI.Text(new Rect(card.x, card.y + 96, card.width, 36), MatchSummary(), 26, Color.white, TextAnchor.MiddleCenter, true, 1);
-        UI.Text(new Rect(card.x, card.y + 142, card.width, 40), $"Have them open Online and join one of these (port {NetSession.Port}):", 26, UI.Muted, TextAnchor.MiddleCenter, false, 1);
-        float y = card.y + 200;
-        foreach (var a in hostAddresses)
-        {
-            bool ts = a.Contains("Tailscale");
-            var row = new Rect(card.x + 140, y, card.width - 280, 64);
-            UI.Panel(row, ts ? UI.Alpha(Make.Shade(Make.PlayerColors[1], 0.5f), 0.95f) : UI.Mid);
-            UI.Text(row, a, 32, ts ? Color.white : UI.Muted);
-            y += 76;
-            if (y > card.yMax - 160) break;
-        }
-        if (hostAddresses.Count == 0) UI.Text(new Rect(card.x, y, card.width, 60), "No network addresses found — is Tailscale running?", 26, new Color(1f, 0.55f, 0.5f));
-        if (UI.Button(new Rect(w / 2 - 120, card.yMax - 100, 240, 64), "Cancel", UI.Accent, raised: true)) ReturnToMenu("");
-    }
 }

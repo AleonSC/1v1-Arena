@@ -101,11 +101,11 @@ public partial class GameManager
                              : IsHost || IsClient ? "Your rival is waiting" : "Esc to resume");
         bool resume = UI.Button(Split(bar, 0, 3), "RESUME", UI.Accent, false, 36, true);
         bool settings = UI.Button(Split(bar, 1, 3), "SETTINGS", UI.Accent, false, 36, true);
-        bool quit = UI.Button(Split(bar, 2, 3), "QUIT TO MENU", UI.Danger, false, 36, true);
+        bool quit = UI.Button(Split(bar, 2, 3), "LEAVE MATCH", UI.Danger, false, 36, true);
         UI.Fit(1f); // back to full size
         if (resume) SetPauseMenu(false);
         else if (settings) ShowPauseSettings(true);
-        else if (quit) ReturnToMenu("");
+        else if (quit) LeaveMatch();
     }
 
     /// <summary>Someone else's pause menu is open.</summary>

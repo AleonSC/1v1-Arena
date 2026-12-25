@@ -1,0 +1,57 @@
+"""Pictures for whoever works on the room, into work/: python3 look.py room|close|seat|door|NAME [samples]"""
+from base import *
+import props, room
+
+# Where from and where to (x, y, z as in Unity), and how wide.
+VIEWS = {
+    'room': ((0.15, 2.05, -5.0), (0.05, 0.92, 0.6), 40), 'left': ((0.4, 1.7, -1.2), (-2.6, 0.9, 0.9), 62), 'right': ((-0.9, 1.7, -1.6), (2.6, 0.9, 0.6), 60),
+    'tv': ((0.75, 1.05, 0.2), (0.75, 0.75, 2.2), 52), 'shelf': ((-0.9, 1.3, 0.35), (-1.0, 1.05, 2.4), 56), 'floor': ((0.5, 1.5, -1.2), (0.5, 0.0, 0.8), 56), 'dresser': ((1.9, 1.5, 0.2), (2.6, 1.0, 2.4), 50),
+}
+
+
+def camera(at_, to, fov, size):
+    sc = bpy.context.scene; c = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(c)
+    a, b = spot(at_[0], at_[2], at_[1]), spot(to[0], to[2], to[1])
+    c.location = a; c.rotation_euler = (b - a).to_track_quat('-Z', 'Y').to_euler()
+    c.data.sensor_fit = 'VERTICAL'; c.data.angle = math.radians(fov); c.data.clip_start = 0.02
+    return c
+
+
+def light(sets=('lamps', 'tv', 'moon')):
+    sc = bpy.context.scene
+    def lamp(kind, at_, power, size, col, to=None):
+        l = bpy.data.lights.new('L', kind); l.energy, l.color = power, col
+        if kind == 'AREA': l.size = size
+        else: l.shadow_soft_size = size
+        o = bpy.data.objects.new('L', l); o.location = at_; sc.collection.objects.link(o)
+        if to is not None: o.rotation_euler = (to - o.location).to_track_quat('-Z', 'Y').to_euler()
+    if 'lamps' in sets:
+        for _, kind, p, e, s, c in room.lamps(): lamp(kind, p, e, s, c)
+    x, y, z = PLAN['screen'][:3]
+    if 'tv' in sets: lamp('AREA', spot(x, z - 0.03, y), 9, 0.45, (0.55, 0.75, 1.0), spot(x, z - 1, y))
+
+
+def scene():
+    kit.clear(); m = room.Everything()
+    for k in [k for k in m.bins if k[0] == 'Near']: del m.bins[k]
+    _, made = m.objects()
+    d = room.Door(); r, more = d.objects(); r.location = spot(room.DOOR_X - room.DOOR_W / 2 + 0.015, DEEP + 0.06, 0)
+    for o in made:
+        if o.name.startswith('Sky'): o.visible_shadow = o.visible_diffuse = False
+    s = bpy.data.materials.get('Screen')
+    if s:
+        b = [n for n in s.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'][0]; b.inputs['Emission Color'].default_value = (0.3, 0.5, 1, 1); b.inputs['Emission Strength'].default_value = 0.6
+    return made + more
+
+
+if __name__ == '__main__':
+    what = sys.argv[1:] or ['room']; samples = 24
+    if what[-1].isdigit(): samples = int(what.pop())
+    if what[0] in VIEWS:
+        scene(); light()
+        for w in what:
+            a, b, f = VIEWS[w]; size = (1280, 720) if len(what) == 1 else (800, 450)
+            kit.render(os.path.join(WORK, w + '.png'), camera(a, b, f, size), size, samples, (0.012, 0.013, 0.02), exposure=0.6)
+    else:
+        for w in what:
+            kit.clear(); _, o = (getattr(props, w, None) or getattr(room, w))().objects(); kit.picture(os.path.join(WORK, w + '.png'), o, (900, 700), samples=samples)
