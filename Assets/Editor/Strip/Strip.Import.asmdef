@@ -1,0 +1,7 @@
+{
+    "name": "Strip.Import",
+    "rootNamespace": "",
+    "references": [],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

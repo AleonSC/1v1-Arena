@@ -152,6 +152,8 @@ namespace Saber
         /// <summary>Hard mode.</summary>
         public bool Maims;
         public int Tick, Stop, Winner = -1;
+        /// <summary>The Winner when both go down in the same frame.</summary>
+        public const int Draw = 2;
         /// <summary>Blade lock: frames it has run, who is winning (1 = Player 1 has it, -1 = Player 2), and frames since blades last met.</summary>
         public int LockT, SinceClash = 999;
         public float LockV;
@@ -511,10 +513,25 @@ namespace Saber
                 Say(Ev.Clash, 0);
                 return;
             }
-            // Both looked at before either is dealt with, so nobody has the edge for being first.
+            // Both looked at before either is dealt with, so nobody has the edge for being first: they can even kill each other.
             bool hit0 = Lands(0) || Cuts(0), hit1 = Lands(1) || Cuts(1);
-            if (hit0) Strike(0);
-            if (hit1 && !Over) Strike(1);
+            Hit one = Swung(a), two = Swung(b);
+            if (hit0) Strike(0, one);
+            if (hit1) Strike(1, two);
+        }
+
+        /// <summary>What somebody is hitting with. Taken down beforehand: being hit themselves makes them drop it.</summary>
+        struct Hit
+        {
+            public int Cut;
+            public bool Thrown, Sweep;
+            public float Weight;
+        }
+
+        static Hit Swung(Fighter f)
+        {
+            bool thrown = f.Aloft == 1;
+            return new Hit { Cut = thrown ? (int)Cut.Throw : f.Cut, Thrown = thrown, Sweep = f.Sweeping, Weight = f.NoSwordArm ? WrongHand : 1f };
         }
 
         static bool Crossing(Fighter a, Fighter b)
@@ -529,15 +546,15 @@ namespace Saber
             return f.Cutting && f.Met == 0 && !o.Untouchable && !o.Airborne && !o.Floored && o.High <= BladesUpTo && Reaches(i, f.Move.Reach, f.Move.Arc);
         }
 
-        void Strike(int i)
+        void Strike(int i, Hit with)
         {
             Fighter f = P[i], o = Other(i);
-            bool thrown = f.Aloft == 1;
-            int cut = thrown ? (int)Cut.Throw : f.Cut;
+            bool thrown = with.Thrown, sweep = with.Sweep;
+            int cut = with.Cut;
             var m = Move.All[cut];
             var away = thrown ? f.Line : ToRival(i);
             if (thrown) Recall(f);
-            bool sweep = f.Sweeping, parried = o.St == St.Guard && o.F <= o.Window;
+            bool parried = o.St == St.Guard && o.F <= o.Window;
             if (o.Guarding && (parried || Covers(o.Level, cut)) && Vector2.Angle(o.Face, -away) < 85f)
             {
                 f.Met = 2;
@@ -577,7 +594,7 @@ namespace Saber
             f.Force = Mathf.Min(Full, f.Force + 8f);
             bool caught = o.St == St.Attack && o.F <= o.Move.Startup, falling = o.St == St.Lofted; // caught winding up, or out of the air
             bool open = o.St == St.Attack || o.St == St.Stagger;
-            float damage = m.Damage * (caught ? 1.2f : 1f) * (f.NoSwordArm ? WrongHand : 1f);
+            float damage = m.Damage * (caught ? 1.2f : 1f) * with.Weight;
             int off = Maims ? Severs(o, (Cut)cut, open, o.Hp - damage) : 0;
             Hurt(1 - i, damage);
             o.Cut = cut;
@@ -585,7 +602,7 @@ namespace Saber
             Stop = m.Stop;
             Say(sweep ? Ev.Trip : m.Damage > 10f ? Ev.HeavyHit : Ev.Hit, 1 - i);
             if (off != 0) Sever(1 - i, off);
-            if (Over) return;
+            if (o.Hp <= 0f) return;
             if (falling) Drop(o); else Enter(o, sweep ? St.Tripped : St.Hurt, m.Stun);
         }
 
@@ -611,7 +628,7 @@ namespace Saber
             f.Bleed = BleedTime;
             Stop = SeverStop;
             Say(Ev.Sever, i);
-            if (!Over && (f.Lost & Part.Arms) == Part.Arms) Hurt(i, f.Hp);
+            if (f.Hp > 0f && (f.Lost & Part.Arms) == Part.Arms) Hurt(i, f.Hp);
         }
 
         void Hurt(int i, float damage)
@@ -622,7 +639,7 @@ namespace Saber
             f.Hp = Mathf.Max(0f, f.Hp - damage);
             f.Wish = 0;
             if (f.Hp > 0f) return;
-            Winner = 1 - i;
+            Winner = Over ? Draw : 1 - i;
             Enter(f, St.Down);
             Say(Ev.Ko, i);
         }

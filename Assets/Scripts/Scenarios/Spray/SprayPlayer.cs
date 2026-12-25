@@ -248,7 +248,7 @@ public class SprayPlayer : MonoBehaviour
         ShowFrame(at);
 
         // A quick click between two sprays still counts.
-        queued = input.Fire && !fireHeld ? SprayInterval : queued - dt;
+        queued = !scenario.IsPlaying ? 0f : input.Fire && !fireHeld ? SprayInterval : queued - dt;
         fireHeld = input.Fire;
         cooldown -= dt;
         if (!input.Fire && queued <= 0f || cooldown > 0f || fall > 0f) return;

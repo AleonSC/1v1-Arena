@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Moon.Tests
 {
-    /// <summary>Compiled only once the Test Framework package is installed (Window → Package Manager).</summary>
+    /// <summary>How to run these: README, "Tests".</summary>
     public class MoonTests
     {
         static readonly Pad Forward = new Pad { Move = new Vector2(0f, 1f) }, Dash = new Pad { Move = new Vector2(0f, 1f), Dash = true };

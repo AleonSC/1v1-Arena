@@ -101,6 +101,9 @@ namespace Moon
 
         // ---------------------------------------------------------------- every frame
 
+        /// <summary>Starts listening over, after a picture that only filled the time until the host was heard. Whoever comes in halfway doesn't get everything from before at once.</summary>
+        public void Forget() => heard = -1;
+
         /// <summary>newest: online, the joiner's own last update, for turning without delay (see MoonStream). Otherwise null.</summary>
         public void Update(MoonState s, float dt, MoonState newest = null)
         {

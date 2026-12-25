@@ -43,11 +43,9 @@ public class Moonshadow : Scenario
     public override bool UsesMouse => now.Stage != Stage.Pick;
     public override float TimeLimit => Rules.Seconds;
     public override bool BuiltByJoiner => true;
+    public override float ShadowDistance => 48f;
 
     const float Dt = MoonSim.Dt;
-
-    static Moonshadow current; // owns the render settings below
-    static float oldShadowDistance;
 
     MoonSim sim; // null for the joiner
     MoonStream stream;
@@ -55,20 +53,19 @@ public class Moonshadow : Scenario
     readonly MoonState now = new MoonState();
     readonly MoonState before = new MoonState(), after = new MoonState(); // the last two steps
     readonly Pad[] pads = new Pad[2];
+    readonly int[] readyFor = { -1, -1 }; // which round, so that being ready for one doesn't count for the next
     float leftover;
     float[] sent;
 
     public override void BuildWorld()
     {
-        if (current == null) oldShadowDistance = QualitySettings.shadowDistance;
-        current = this;
-        QualitySettings.shadowDistance = 48f;
         view = new MoonView(transform);
         if (NetSession.Mode == NetSession.Role.Client)
         {
             stream = new MoonStream();
             now.Take(new MoonSim(1, false, 0f, false, 0f), 0f); // something to look at until the host is heard
             view.Update(now, 0f);
+            view.Forget();
             return;
         }
         sim = new MoonSim(Random.Range(1, 1000000), false, 0f, Bot.Active, Bot.Skill);
@@ -81,9 +78,6 @@ public class Moonshadow : Scenario
     void OnDestroy()
     {
         view?.Drop();
-        if (current != this) return; // the next one has already been set up
-        current = null;
-        QualitySettings.shadowDistance = oldShadowDistance;
         Resources.UnloadUnusedAssets();
     }
 
@@ -133,12 +127,17 @@ public class Moonshadow : Scenario
             if (i == 1 && online) { pads[1].Look += Controls.Fps(1).Look; continue; } // the rest comes through JoinerSent
             Add(ref pads[i], Controls.LocalNinja(Controls.SoloMachine ? -1 : i));
             pads[i].Kit = view.Hud.Picks[i].Kit.Pack();
-            pads[i].Ready = view.Hud.Picks[i].Ready;
+            readyFor[i] = view.Hud.Picks[i].ReadyFor;
         }
         for (leftover += dt; leftover >= Dt; leftover -= Dt)
         {
             before.Take(sim, 1f);
-            for (int i = 0; i < 2; i++) if (sim.Brains[i] == null) sim.Pads[i] = pads[i];
+            for (int i = 0; i < 2; i++)
+            {
+                if (sim.Brains[i] != null) continue;
+                sim.Pads[i] = pads[i];
+                sim.Pads[i].Ready = readyFor[i] == sim.Round;
+            }
             sim.Step();
             for (int i = 0; i < 2; i++) Spend(ref pads[i]);
             foreach (var c in sim.Cues)
@@ -210,7 +209,7 @@ public class Moonshadow : Scenario
         int held = Mathf.RoundToInt(data[Moves + Taps]), kit = Mathf.RoundToInt(data[Moves + Taps + 1]);
         p.JumpHeld = (held & 1) != 0; p.Guard = (held & 2) != 0; p.Dash = (held & 4) != 0; p.Sneak = (held & 8) != 0; p.AbilityHeld = (held & 16) != 0;
         p.Kit = kit & 1023;
-        p.Ready = (kit >> 12 & 1) != 0 && (kit >> 13 & 15) == (sim.Round & 15);
+        readyFor[1] = (kit >> 12 & 1) != 0 && (kit >> 13 & 15) == (sim.Round & 15) ? sim.Round : -1;
     }
 
     /// <summary>Whether a count went up. A jump, or a step back, is one from the round before: it only says where to go on from.</summary>

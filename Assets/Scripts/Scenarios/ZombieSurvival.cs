@@ -31,7 +31,6 @@ public class ZombieSurvival : Scenario
         },
     };
     public override bool UsesMouse => true;
-    public override float TimeLimit => 100000f; // effectively unlimited; see Endless
     public override bool Endless => true;
     const int MaxZombies = 160;
 
@@ -145,7 +144,8 @@ public class ZombieSurvival : Scenario
             {
                 if (!p.Alive) continue;
                 var d = p.transform.position - z.transform.position; d.y = 0;
-                if (d.sqrMagnitude < 1.3f * 1.3f) { p.Damage(30f * BiteScale * Time.deltaTime, z.transform.position); biting = true; }
+                float reach = p.Raised ? 1.8f : 1.3f; // up to the middle of a car roof, or that would be a safe place
+                if (d.sqrMagnitude < reach * reach) { p.Damage(30f * BiteScale * Time.deltaTime, z.transform.position); biting = true; }
             }
             z.Attacking = biting;
         }
@@ -154,15 +154,20 @@ public class ZombieSurvival : Scenario
         {
             var kit = medkits[i];
             if (kit == null) { medkits.RemoveAt(i); continue; }
+            // Whoever is closest gets it.
+            FpsPlayer taker = null;
+            float near = 1.4f * 1.4f;
             foreach (var p in players)
             {
                 var d = p.transform.position - kit.transform.position; d.y = 0;
-                if (!p.Alive || p.Health >= 100f || d.sqrMagnitude > 1.4f * 1.4f) continue;
-                p.Heal(Medkit.Amount);
-                Destroy(kit.gameObject);
-                medkits.RemoveAt(i);
-                break;
+                if (!p.Alive || p.Health >= 100f || d.sqrMagnitude > near) continue;
+                near = d.sqrMagnitude;
+                taker = p;
             }
+            if (taker == null) continue;
+            taker.Heal(Medkit.Amount);
+            Destroy(kit.gameObject);
+            medkits.RemoveAt(i);
         }
 
         bool a0 = players[0].Alive, a1 = players[1].Alive;
@@ -276,7 +281,7 @@ public class ZombieSurvival : Scenario
         input.Look = new Vector2(Mathf.Clamp(yawErr, -turn, turn), Mathf.Clamp(pitchErr, -turn, turn));
         float tolerance = Bot.BySkill(9f, 2.5f);
         input.Fire = Mathf.Abs(yawErr) < tolerance && Mathf.Abs(pitchErr) < tolerance * 1.5f && flat.magnitude < 35f
-                     && Random.value < Bot.BySkill(0.35f, 1f);
+                     && Bot.Chance(Bot.BySkill(0.35f, 1f));
 
         // Back off from nearby zombies, close in on distant ones, strafe now and then.
         NearestZombie(me.transform.position, out float closest);
@@ -300,7 +305,7 @@ public class ZombieSurvival : Scenario
         steer = me.transform.InverseTransformDirection(steer);
         input.Move += new Vector2(steer.x, steer.z);
         input.Move = Vector2.ClampMagnitude(input.Move, 1f);
-        input.Jump = closest < 2.5f && Random.value < Bot.BySkill(0f, 0.05f);
+        input.Jump = closest < 2.5f && Bot.Chance(Bot.BySkill(0f, 0.05f));
         return input;
     }
 
@@ -458,6 +463,8 @@ public class FpsPlayer : MonoBehaviour
     /// <summary>Degrees, positive = looking up.</summary>
     public float Pitch { get; private set; }
     public Vector3 EyePosition => cam.transform.position;
+    /// <summary>Standing on something: a car, a crate, a barrier.</summary>
+    public bool Raised => wasGrounded && transform.localPosition.y > 1.5f;
 
     ZombieSurvival scenario;
     Camera cam;

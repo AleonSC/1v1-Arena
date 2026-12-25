@@ -40,11 +40,9 @@ public class CrashTest : Scenario
     public override bool UsesMouse => true;
     public override float TimeLimit => Rules.Seconds;
     public override bool BuiltByJoiner => true;
+    public override float ShadowDistance => 12f;
 
     const float Dt = 1f / 60f;
-
-    static CrashTest current; // owns the render settings below
-    static float oldShadowDistance;
 
     CrashSim sim; // null for the joiner
     Brain brain;
@@ -59,9 +57,6 @@ public class CrashTest : Scenario
 
     public override void BuildWorld()
     {
-        if (current == null) oldShadowDistance = QualitySettings.shadowDistance;
-        current = this;
-        QualitySettings.shadowDistance = 12f;
         view = new CrashView(transform);
         if (NetSession.Mode == NetSession.Role.Client) { stream = new CrashStream(); return; }
 
@@ -74,13 +69,7 @@ public class CrashTest : Scenario
         view.Update(now, 0f);
     }
 
-    void OnDestroy()
-    {
-        if (current != this) return; // the next one has already been set up
-        current = null;
-        QualitySettings.shadowDistance = oldShadowDistance;
-        Resources.UnloadUnusedAssets();
-    }
+    void OnDestroy() => Resources.UnloadUnusedAssets();
 
     protected override void Update()
     {

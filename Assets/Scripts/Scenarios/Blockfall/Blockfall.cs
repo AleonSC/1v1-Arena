@@ -40,13 +40,11 @@ public class Blockfall : Scenario
     public override bool UsesMouse => true;
     public override bool Endless => true;
     public override bool BuiltByJoiner => true;
+    public override float ShadowDistance => 34f;
 
     const float Dt = 1f / 60f;
     /// <summary>How long everyone looks at who is left before the round is called.</summary>
     const float Watch = 2.6f;
-
-    static Blockfall current; // owns the render settings below
-    static float oldShadowDistance;
 
     FallSim sim; // null for the joiner
     Brain brain;
@@ -63,9 +61,6 @@ public class Blockfall : Scenario
 
     public override void BuildWorld()
     {
-        if (current == null) oldShadowDistance = QualitySettings.shadowDistance;
-        current = this;
-        QualitySettings.shadowDistance = 34f;
         view = new FallView(transform);
         if (NetSession.Mode == NetSession.Role.Client) { stream = new FallStream(); return; }
 
@@ -78,13 +73,7 @@ public class Blockfall : Scenario
         view.Update(now, 0f);
     }
 
-    void OnDestroy()
-    {
-        if (current != this) return; // the next one has already been set up
-        current = null;
-        QualitySettings.shadowDistance = oldShadowDistance;
-        Resources.UnloadUnusedAssets();
-    }
+    void OnDestroy() => Resources.UnloadUnusedAssets();
 
     protected override void Update()
     {

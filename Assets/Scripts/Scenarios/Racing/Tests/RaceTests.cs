@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Racing.Tests
 {
-    /// <summary>Compiled only once the Test Framework package is installed (Window → Package Manager).</summary>
+    /// <summary>How to run these: README, "Tests".</summary>
     public class RaceTests
     {
         const float Degrees = 57.29578f;
