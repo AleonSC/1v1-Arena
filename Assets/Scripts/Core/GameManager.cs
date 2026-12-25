@@ -58,6 +58,8 @@ public partial class GameManager : MonoBehaviour
         typeof(Moonshadow),
         typeof(FleshWound),
     };
+    /// <summary>All of them by name, in order: online, both machines have to have the same ones (see NetSession.Fingerprint).</summary>
+    public static string Games => string.Join("/", Array.ConvertAll(ScenarioTypes, t => t.FullName));
 
     /// <summary>What this match is played to. The joiner gets it from the host.</summary>
     public int RoundsToWin { get; private set; } = 3;
@@ -86,6 +88,7 @@ public partial class GameManager : MonoBehaviour
     // What the HUD shows. Host/local: taken from `current`. Client: received from the host.
     Scenario hudScenario;
     string hudTypeName = "";
+    int hudRound; // client: which round our copy of the scenario was made for
     float hudTimeLeft;
     float[] hudData;
 
@@ -147,9 +150,15 @@ public partial class GameManager : MonoBehaviour
         QualitySettings.antiAliasing = 4;
         QualitySettings.shadows = ShadowQuality.All;
         QualitySettings.shadowResolution = ShadowResolution.VeryHigh;
-        QualitySettings.shadowDistance = 60f;
         QualitySettings.pixelLightCount = 12; // per object; any more are dropped, which shows as seams between ground tiles
         QualitySettings.vSyncCount = 1;
+    }
+
+    /// <summary>As far as the scenario on screen wants them. Every frame: one that is on its way out can't leave its own behind.</summary>
+    void SetShadows()
+    {
+        float far = Backdrop.ShadowDistance > 0f ? Backdrop.ShadowDistance : hudScenario != null ? hudScenario.ShadowDistance : 60f;
+        if (QualitySettings.shadowDistance != far) QualitySettings.shadowDistance = far;
     }
 
     // ------------------------------------------------------------------ settings
@@ -201,6 +210,7 @@ public partial class GameManager : MonoBehaviour
             if (phase == Phase.Briefing) dares[1] = false;
         }
         if (!IsClient) stranded = waitingForPeer && Stranded;
+        SetShadows();
 
         if (Bot.Active && !Paused)
         {
@@ -408,11 +418,17 @@ public partial class GameManager : MonoBehaviour
         float fogDensity = r.ReadSingle();
         Make.Atmosphere(sky, equator, ground, fogColor, fog ? fogDensity : 0f);
 
-        if (typeName != hudTypeName)
+        if (typeName != hudTypeName || round != hudRound)
         {
             // A local copy of the scenario: world-less and used only for its text and DrawHud, unless it's BuiltByJoiner.
+            // A new one every round, also when the same game comes up again: roles change, and so does the world.
             hudTypeName = typeName;
-            if (hudScenario != null) Destroy(hudScenario.gameObject);
+            hudRound = round;
+            if (hudScenario != null)
+            {
+                Destroy(hudScenario.gameObject);
+                Resources.UnloadUnusedAssets(); // materials made for the round
+            }
             hudScenario = null;
             var type = string.IsNullOrEmpty(typeName) ? null : Type.GetType(typeName);
             if (type != null && typeof(Scenario).IsAssignableFrom(type))

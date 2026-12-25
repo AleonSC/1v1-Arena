@@ -1243,6 +1243,9 @@ public static class Bot
         return m;
     }
 
+    /// <summary>For something rolled every frame: chance is how likely it is in a sixtieth of a second, whatever the frame rate.</summary>
+    public static bool Chance(float chance) => Random.value < 1f - Mathf.Pow(1f - chance, Time.deltaTime * 60f);
+
     /// <summary>Lerp from an easy value to a hard value by Skill.</summary>
     public static float BySkill(float easy, float hard) => Mathf.Lerp(easy, hard, Skill);
 }

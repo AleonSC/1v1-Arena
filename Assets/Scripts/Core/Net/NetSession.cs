@@ -13,7 +13,7 @@ using UnityEngine;
 /// Online play over Tailscale (or any LAN/VPN): direct TCP to whoever's living room it is. Up to four people, each at a machine
 /// of their own; the room's owner has a line to every one of them, and passes on what isn't meant for them alone.
 ///
-/// Three kinds of message travel (see Mail): what everybody is up to in the room (GameManager.Lobby.cs), and for every match its
+/// Besides the hello (see Link), three kinds of message travel (see Mail): what everybody is up to in the room (GameManager.Lobby.cs), and for every match its
 /// snapshots and its second player's buttons. Two matches can run at once, one per console. Each is run by the machine of its
 /// first player, whoever that is: it plays the real game (Player 1 = its own keyboard, Player 2 = remote input) and streams
 /// snapshots of the screen's contents at 30 Hz. Player 2's machine sends only its buttons and renders what it gets (see
@@ -61,6 +61,8 @@ public class NetSession : MonoBehaviour
 
     /// <summary>Whether someone is on the line. Client: 0 is the host.</summary>
     public bool Open(int who) { var l = To(who); return l != null && l.IsOpen; }
+    /// <summary>For how many seconds nothing has come down an open line. Whoever is there says something every second at least.</summary>
+    public float Quiet(int who) { var l = To(who); return l != null && l.IsOpen ? l.Quiet : 0f; }
     /// <summary>Client: the connection attempt failed, or we weren't let in.</summary>
     public bool ConnectFailed => clientFailed;
     /// <summary>Client: we got through, but the line has gone since.</summary>
@@ -100,11 +102,27 @@ public class NetSession : MonoBehaviour
     static NetSession Create(Role r)
     {
         Stop();
+        Link.Version = Fingerprint();
         var go = new GameObject("NetSession");
         var s = go.AddComponent<NetSession>();
         s.line = s.mode = r;
         Instance = s;
         return s;
+    }
+
+    /// <summary>
+    /// Add one whenever two machines would take the same message differently: a new field, another order, a game that packs its
+    /// HudData in a new way. What can be counted needs no help: the list of games and the sizes of the messages are in Fingerprint.
+    /// </summary>
+    const int Format = 1;
+
+    /// <summary>Tells versions of the game apart. Two that differ in this don't connect.</summary>
+    static ulong Fingerprint()
+    {
+        string all = Format + "/" + InputSize + "/" + GameManager.PersonSize + "/" + GameManager.Games;
+        ulong hash = 14695981039346656037; // FNV-1a
+        foreach (char c in all) hash = unchecked((hash ^ c) * 1099511628211);
+        return hash;
     }
 
     void Shutdown()
@@ -153,7 +171,8 @@ public class NetSession : MonoBehaviour
                 int first = Missing;
                 if (first > 0 && (links[first] == null || !links[first].IsOpen)) free = first;
                 for (int i = 1; i < Most && free == 0; i++) if (links[i] == null || !links[i].IsOpen) free = i;
-                if (free != 0) links[free] = new Link(client, letter => PassOn(free, letter));
+                try { if (free != 0) links[free] = new Link(client, letter => PassOn(free, letter)); }
+                catch { client.Close(); continue; } // gone again already
             }
             if (free == 0) Link.TurnAway(client, new Letter { Kind = Mail.Room, From = Nobody, Body = new byte[0] }); // the room is full
         }
@@ -362,7 +381,7 @@ public class NetSession : MonoBehaviour
     }
 
     // Remote orders, for games where the joiner's own machine works out what a click means. Repeated like the clicks.
-    const int OrdersKept = 12, OrderSize = 1 + 5 * 4, InputSize = OrdersAt + 1 + OrdersKept * OrderSize;
+    const int OrdersKept = 16 /* goes into 256, where the count starts over */, OrderSize = 1 + 5 * 4, InputSize = OrdersAt + 1 + OrdersKept * OrderSize;
     readonly List<Order> remoteOrders = new List<Order>();
     byte remoteOrderCount;
 

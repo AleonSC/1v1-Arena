@@ -14,6 +14,8 @@ using UnityEngine;
 public partial class GameManager
 {
     const float TellInterval = 1f / 30f;
+    /// <summary>A match stands still when nothing has been heard from the other player for this many seconds. The line gets longer than that to recover: see Link.</summary>
+    const float SilentAfter = 2.5f;
 
     readonly Vector2[] farAt = new Vector2[Party.Most];  // where the others were last heard of
     readonly float[] farTurn = new float[Party.Most], farSteps = new float[Party.Most];
@@ -31,6 +33,8 @@ public partial class GameManager
     static bool Online => NetSession.Line != NetSession.Role.Offline;
     /// <summary>It's our room, and the line is open.</summary>
     static bool Hosting => NetSession.Line == NetSession.Role.Host;
+    /// <summary>The line to them is open, but nothing comes through. If it's not our room, theirs goes through its owner's machine, and so does ours.</summary>
+    static bool Silent(int p) => NetSession.Instance != null && NetSession.Instance.Quiet(Hosting ? p : 0) > SilentAfter;
     static bool OnTheLine(int p) => NetSession.Instance != null && NetSession.Instance.Open(p);
 
     // ------------------------------------------------------------------ hearing and telling
@@ -120,7 +124,7 @@ public partial class GameManager
         }
     }
 
-    const int PersonSize = 25 + Outfit.Floats;
+    public const int PersonSize = 25 + Outfit.Floats;
 
     /// <summary>Everything about a guest that the other machines have to know.</summary>
     float[] Person(int p)
@@ -214,7 +218,7 @@ public partial class GameManager
                 BackToRoom();
                 return;
             }
-            net.PeerConnected = there && rivalIn;
+            net.PeerConnected = there && rivalIn && !Silent(me.Against);
             net.Watched = false;
             for (int p = 0; p < Party.Most; p++) net.Watched |= p != Me && p != me.Against && party.Guests[p].Here && party.Guests[p].View == Me;
             me.Red = Scores[0]; me.Blue = Scores[1];
@@ -235,7 +239,7 @@ public partial class GameManager
     }
 
     /// <summary>The other player's line has gone, rather than that they aren't quite in yet.</summary>
-    bool Stranded { get { int rival = party.Guests[Me].Against; return rival >= 0 && (!party.Guests[rival].Here || homeward[rival]); } }
+    bool Stranded { get { int rival = party.Guests[Me].Against; return rival >= 0 && (!party.Guests[rival].Here || homeward[rival] || Silent(rival)); } }
 
     /// <summary>START: this machine runs a match against someone who sits at another one.</summary>
     void RunMatch(int against)

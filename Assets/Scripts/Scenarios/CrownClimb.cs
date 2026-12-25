@@ -723,7 +723,7 @@ public class CrownClimb : Scenario
         if (me == null) return input;
         input.JumpHeld = true; // bots always take the full jump
         Vector2 d = players[1 - p].transform.position - me.transform.position;
-        input.Fire = d.y > 1f && d.magnitude < PlatformerPlayer.PullRange * Bot.BySkill(0.4f, 0.65f) && me.AttackReady && Random.value < Bot.BySkill(0.03f, 0.25f);
+        input.Fire = d.y > 1f && d.magnitude < PlatformerPlayer.PullRange * Bot.BySkill(0.4f, 0.65f) && me.AttackReady && Bot.Chance(Bot.BySkill(0.03f, 0.25f));
         return input;
     }
 }
