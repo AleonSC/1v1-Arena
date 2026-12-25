@@ -6,7 +6,7 @@ using UnityEngine;
 
 /// <summary>
 /// The menu's picture and one-line summary for each game. A picture is a small clay scene (see MenuArt/Scenes) whose layers
-/// are moved around here, with a few live sparks on top; there are no art files, but for Masquerade's (Art/Masquerade/textures.py).
+/// are moved around here, with a few live sparks on top; there are no art files, but for Masquerade's and Tightrope's (Art/Masquerade/textures.py, Art/Tightrope/look.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture.
 ///
@@ -50,6 +50,7 @@ public static class GameArt
         { typeof(CrashTest), new Entry { Tagline = "Knives out, dummies watching", Scene = new Exhibit(Scenes.Crash), Draw = Stabs, Start = 0.62f } },
         { typeof(Skysunder), new Entry { Tagline = "Five forms. One sky", Scene = new Exhibit(Scenes.Sunder), Draw = Rivals, Start = 1.1f } },
         { typeof(Masquerade), new Entry { Tagline = "Which guest is your rival?", Draw = Masks, Start = 1.05f } }, // made in Blender, not of clay
+        { typeof(Tightrope), new Entry { Tagline = "Keep your balance, take theirs", Draw = Walkers, Start = 0.3f } }, // this one too
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -701,6 +702,21 @@ public static class GameArt
             var eye = near.Of(red ? -87f + 19.5f * i : 70f + 24f * (i - 2), red ? -30.5f : -28.7f);
             c.Glow(eye, 17f, UI.Alpha(red ? Red : Blue, 0.75f * glint));
             c.Glow(eye, 6f, UI.Alpha(Color.Lerp(red ? Red : Blue, Color.white, 0.6f), 0.9f * glint));
+        }
+    }
+
+    static readonly Texture2D[] walkers = new Texture2D[3];
+
+    /// <summary>The gorge, the rope with blue on it, and red. The rope sways, and they lean into each other.</summary>
+    static void Walkers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.42f, 0.55f, 0.66f));
+        float bob = 2.2f * Sin(t * 2.1f), jab = Mathf.Pow(Mathf.Max(0f, Sin(t * 2.1f + 0.9f)), 6f);
+        for (int i = 0; i < walkers.Length; i++)
+        {
+            if (walkers[i] == null) walkers[i] = Resources.Load<Texture2D>("Tightrope/Menu" + i);
+            if (walkers[i] == null) continue;
+            c.Image(walkers[i], i == 0 ? new Shift(-2f * Sin(t * 0.45f), -6f, 1.03f) : new Shift(2f * Sin(t * 0.45f) + (i == 2 ? 3f * jab : 1.2f * jab), bob - 6f, 1.03f));
         }
     }
 
