@@ -26,7 +26,7 @@ public static class UI
     public static float W => Screen.width / Scale;
     public const float H = 1080f;
 
-    static Texture2D roundBig, roundSmall, circle, vignette, spatter, scope, glow, slant, triangle, fang, tick, heart, gash, splat, skull, padBody, cartridge, cartridgeTip, cartridgeShape;
+    static Texture2D roundBig, roundSmall, circle, vignette, spatter, scope, glow, slant, triangle, fang, tick, heart, gash, splat, cartridge, cartridgeTip, cartridgeShape;
     static Font titleFont, noteFont, pixelFont, blockFont;
     static GUIStyle panelBig, panelSmall, cornerStyle, fieldStyle;
     static readonly Dictionary<int, GUIStyle> textStyles = new Dictionary<int, GUIStyle>();
@@ -106,28 +106,6 @@ public static class UI
             float sum = 0f;
             foreach (var d in drops) sum += d.z * d.z / Mathf.Max((x - d.x) * (x - d.x) + (y - d.y) * (y - d.y), 1e-5f);
             return (sum - 1f) * 6f;
-        });
-        skull = Mask(256, 256, (x, y) =>
-        {
-            float px = Mathf.Abs(x - 0.5f);
-            float Oval(float cx, float cy, float rx, float ry) => (new Vector2((px - cx) / rx, (y - cy) / ry).magnitude - 1f) * Mathf.Min(rx, ry);
-            float Box(float cy, float hx, float hy, float round) { float dx = Mathf.Max(px - hx + round, 0f), dy = Mathf.Max(Mathf.Abs(y - cy) - hy + round, 0f); return Mathf.Sqrt(dx * dx + dy * dy) - round; }
-            float dome = Oval(0f, 0.61f, 0.4f, 0.35f), cheek = Oval(0.2f, 0.36f, 0.15f, 0.13f), jaw = Box(0.2f, 0.2f, 0.16f, 0.07f);
-            float bone = Mathf.Min(dome, Mathf.Min(cheek, jaw)); // three pieces, and what is missing from them
-            float eye = Oval(0.175f, 0.52f + (px - 0.175f) * 0.25f, 0.115f, 0.1f), nose = Mathf.Max(Mathf.Abs(px - 0.028f) - 0.034f + (y - 0.36f) * 0.3f, Mathf.Abs(y - 0.37f) - 0.055f);
-            float gap = Mathf.Min(Mathf.Abs(px), Mathf.Abs(px - 0.095f)) - 0.011f, teeth = Mathf.Max(gap, y - 0.2f);
-            return -Mathf.Max(bone, -Mathf.Min(eye, Mathf.Min(nose, teeth))) * 256f + 0.5f;
-        });
-        padBody = Mask(512, Mathf.RoundToInt(512 * PadHeight), (x, y) =>
-        {
-            float px = Mathf.Abs(x - 0.5f), py = y * PadHeight;
-            // Half of it: the middle, a round shoulder, and a grip that gets thinner towards its end. They melt into each other.
-            float Blend(float a, float b, float soft) { float t = Mathf.Clamp01(0.5f + 0.5f * (b - a) / soft); return Mathf.Lerp(b, a, t) - soft * t * (1f - t); }
-            Vector2 at = new Vector2(px, py), from = new Vector2(0.3f, 0.42f), along = new Vector2(0.105f, -0.325f);
-            float middle = new Vector2(Mathf.Max(px - 0.2f, 0f), Mathf.Max(Mathf.Abs(py - 0.435f) - 0.085f, 0f)).magnitude - 0.13f;
-            float shoulder = (at - new Vector2(0.27f, 0.47f)).magnitude - 0.19f, down = Mathf.Clamp01(Vector2.Dot(at - from, along) / along.sqrMagnitude);
-            float grip = (at - from - along * down).magnitude - Mathf.Lerp(0.18f, 0.078f, down);
-            return -Blend(Blend(middle, shoulder, 0.06f), grip, 0.05f) * 512f + 0.5f;
         });
         panelBig = new GUIStyle { border = new RectOffset(20, 20, 20, 20) };
         panelBig.normal.background = roundBig;
@@ -246,21 +224,6 @@ public static class UI
         GUI.DrawTextureWithTexCoords(seen, splat, new Rect((seen.x - r.x) / r.width, (r.yMax - seen.yMax) / r.height, seen.width / r.width, seen.height / r.height));
         GUI.color = old;
     }
-    /// <summary>A skull, each half in its own colour.</summary>
-    public static void Skull(Rect r, Color left, Color right)
-    {
-        var old = GUI.color;
-        for (int i = 0; i < 2; i++)
-        {
-            GUI.color = i == 0 ? left : right;
-            GUI.DrawTextureWithTexCoords(new Rect(r.x + i * r.width / 2f, r.y, r.width / 2f, r.height), skull, new Rect(i * 0.5f, 0f, 0.5f, 1f));
-        }
-        GUI.color = old;
-    }
-    /// <summary>A gamepad's height, for a width of 1.</summary>
-    public const float PadHeight = 0.68f;
-    /// <summary>The outline of a gamepad, filled in.</summary>
-    public static void PadBody(Rect r, Color c) => Tex(r, padBody, c);
     /// <summary>One upright cut of a claw. Best four times as tall as it's wide.</summary>
     public static void Gash(Rect r, Color c) => Tex(r, gash, c);
 
@@ -446,9 +409,13 @@ public static class UI
     /// <summary>One line of the plainer lettering that goes under it.</summary>
     public static void Note(Rect r, string text, int size, Color color, TextAnchor align = TextAnchor.MiddleLeft) => Line(r, text, Style(size, align, Lettering.Note), color);
 
-    /// <summary>One line of the TV menu's pixel lettering.</summary>
+    /// <summary>One line of the menus' pixel lettering. Capitals are about half as tall as `size`, and it looks its best at 19, 28, 37 and 56.</summary>
     public static void Pixels(Rect r, string text, int size, Color color, TextAnchor align = TextAnchor.MiddleCenter) => Line(r, text, Style(size, align, Lettering.Pixels), color);
     public static float MeasurePixels(string text, int size) => Style(size, TextAnchor.UpperLeft, Lettering.Pixels).CalcSize(new GUIContent(text)).x;
+
+    /// <summary>The same for more than a line: it's wrapped to the width of `r`.</summary>
+    public static void PixelText(Rect r, string text, int size, Color color, TextAnchor align = TextAnchor.UpperLeft) => Line(r, text, Style(size, align, Lettering.PixelText), color);
+    public static float PixelHeight(string text, float width, int size) => Style(size, TextAnchor.UpperLeft, Lettering.PixelText).CalcHeight(new GUIContent(text), width);
 
     /// <summary>The heavier kind, for its titles and numbers: every letter is as wide as it's tall.</summary>
     public static void Blocks(Rect r, string text, int size, Color color, TextAnchor align = TextAnchor.MiddleCenter)
@@ -464,7 +431,7 @@ public static class UI
         GUI.color = old;
     }
 
-    enum Lettering { Regular, Bold, Title, Note, Pixels, Blocks }
+    enum Lettering { Regular, Bold, Title, Note, Pixels, PixelText, Blocks }
 
     static GUIStyle Style(int size, TextAnchor align, Lettering lettering)
     {
@@ -473,11 +440,11 @@ public static class UI
         {
             st = new GUIStyle(GUI.skin.label)
             {
-                fontSize = size, alignment = align, richText = true, wordWrap = lettering < Lettering.Title, clipping = TextClipping.Overflow,
+                fontSize = size, alignment = align, richText = true, wordWrap = lettering < Lettering.Title || lettering == Lettering.PixelText, clipping = TextClipping.Overflow,
                 fontStyle = lettering == Lettering.Bold ? FontStyle.Bold : lettering == Lettering.Title ? FontStyle.Italic : FontStyle.Normal,
             };
             if (lettering >= Lettering.Title)
-                st.font = lettering switch { Lettering.Title => titleFont, Lettering.Note => noteFont, Lettering.Pixels => pixelFont, _ => blockFont };
+                st.font = lettering switch { Lettering.Title => titleFont, Lettering.Note => noteFont, Lettering.Blocks => blockFont, _ => pixelFont };
             st.normal.textColor = Color.white;
             textStyles[key] = st;
         }
@@ -588,16 +555,6 @@ public static class UI
         return clicked;
     }
 
-    /// <summary>A dark slab: white when selected, and `accent` while it's pointed at. raised: for on top of something dark.</summary>
-    public static bool Button(Rect r, string label, Color accent, bool selected = false, int size = 28, bool raised = false)
-    {
-        bool clicked = Hit(r, out bool hot);
-        if (hot) r = Lift(r, 5f, accent == Danger ? Color.white : Danger);
-        Slab(r, hot ? accent : selected ? Color.white : raised ? Raised : Ink);
-        Title(r, label, Mathf.RoundToInt(size * 0.92f), hot || selected ? Ink : Color.white);
-        return clicked;
-    }
-
     static Rect lifted;
     static float liftedSince;
     static int liftedFrame = -10;
@@ -625,11 +582,11 @@ public static class UI
     /// </summary>
     public static bool Slider(Rect r, ref float value, Color color, float keyStep = 0.1f)
     {
-        const float knob = 13f;
+        const float knob = 12f;
         bool hot = Hot(r);
         int id = GUIUtility.GetControlID(FocusType.Passive);
         var e = Event.current;
-        var track = new Rect(r.x + knob, r.center.y - 5f, r.width - knob * 2f, 10f);
+        var track = new Rect(r.x + knob, r.center.y - 6f, r.width - knob * 2f, 12f);
         float now = value;
         switch (e.GetTypeForControl(id))
         {
@@ -653,12 +610,7 @@ public static class UI
             case EventType.Repaint:
                 sliders.Add(r);
                 hot |= GUIUtility.hotControl == id;
-                var at = new Vector2(track.x + track.width * Mathf.Clamp01(value), track.center.y);
-                Panel(track, new Color(0.03f, 0.04f, 0.06f, 0.9f));
-                if (at.x - track.x > 10f) Panel(new Rect(track.x, track.y, at.x - track.x, track.height), color);
-                if (hot) Circle(at, knob + 6f, Alpha(color, 0.35f));
-                Circle(at, knob, new Color(0.05f, 0.05f, 0.08f));
-                Circle(at, knob - 2f, hot ? Color.white : Color.Lerp(color, Color.white, 0.55f));
+                Pixel.Track(track, track.x + track.width * Mathf.Clamp01(value), color, hot);
                 break;
         }
         if (now == value) return false;
@@ -673,16 +625,17 @@ public static class UI
     {
         if (fieldStyle == null)
         {
-            fieldStyle = new GUIStyle(GUI.skin.textField) { fontSize = 28, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(24, 24, 0, 0) };
+            fieldStyle = new GUIStyle(GUI.skin.textField) { font = pixelFont, fontSize = 37, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(24, 24, 0, 0) };
             foreach (var s in new[] { fieldStyle.normal, fieldStyle.hover, fieldStyle.focused, fieldStyle.active })
             {
                 s.background = null;
                 s.textColor = Color.white;
             }
         }
-        if (Hot(r) || Typing) Slab(new Rect(r.x - 4, r.y - 4, r.width + 8, r.height + 8), Typing ? Accent : Color.white);
-        Slab(r, Ink);
-        if (value.Length == 0 && !Typing) Text(new Rect(r.x + 24, r.y, r.width - 48, r.height), hint, 24, Alpha(Muted, 0.6f), TextAnchor.MiddleLeft, false, 0);
+        bool hot = Hot(r);
+        Fill(r, Pixel.Ink);
+        Pixel.Ring(r, 0f, Pixel.Line, Typing ? Pixel.Gold : hot ? Color.white : Pixel.Mist);
+        if (value.Length == 0 && !Typing) Pixels(new Rect(r.x + 24, r.y, r.width - 48, r.height), hint, 37, Alpha(Pixel.Mist, 0.6f), TextAnchor.MiddleLeft);
         GUI.SetNextControlName(FieldName);
         value = GUI.TextField(r, value, maxLength, fieldStyle);
         if (Submitted(r)) GUI.FocusControl(FieldName);

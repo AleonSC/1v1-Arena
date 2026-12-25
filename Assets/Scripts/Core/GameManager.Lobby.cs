@@ -299,20 +299,22 @@ public partial class GameManager
     /// <summary>A line at the bottom for whoever only watches: through whose eyes, and how to get out.</summary>
     void DrawWatching(float h)
     {
-        float x = 20f, y = h - 52f;
-        string key = Controls.Pads > 0 ? "A" : "SPACE";
-        UI.Panel(new Rect(x, y, 584f, 42f), UI.Dark);
-        UI.Text(new Rect(x + 14f, y, 130f, 42f), "WATCHING", 20, UI.Accent, TextAnchor.MiddleLeft, true, 0);
-        x += 132f;
+        float x = 20f, y = h - 58f;
+        string how = $"{(Controls.Pads > 0 ? "A" : "SPACE")}: other view  ·  Esc: get up";
+        const int size = 28;
+        const float words = 114f, wide = 62f;
+        Pixel.Box(new Rect(x, y, 16f + words + (wide + 6f) * 2f + 8f + UI.MeasurePixels(how, size) + 20f, 48f));
+        UI.Pixels(new Rect(x + 18f, y, words, 48f), "WATCHING", size, Pixel.Gold, TextAnchor.MiddleLeft);
+        x += 16f + words;
         for (int side = 0; side < 2; side++)
         {
-            var r = new Rect(x, y + 5f, 62f, 32f);
+            var r = new Rect(x, y + 9f, wide, 30f);
             bool on = NetSession.Eyes == side;
-            UI.Panel(r, on ? Make.PlayerColors[side] : UI.Mid);
-            UI.Text(r, PlayerLabel(side), 20, on ? Color.white : UI.Muted, TextAnchor.MiddleCenter, true, 0);
+            UI.Fill(r, on ? Pixel.Team[side] : Pixel.Night);
+            UI.Pixels(r, PlayerLabel(side), size, on ? Color.white : Pixel.Mist);
             if (UI.Hit(r, out _) && !on) SwapEyes();
-            x += 68f;
+            x += wide + 6f;
         }
-        UI.Text(new Rect(x + 8f, y, 290f, 42f), $"{key}: other view  ·  Esc: get up", 19, UI.Muted, TextAnchor.MiddleLeft, false, 0);
+        UI.Pixels(new Rect(x + 8f, y, 290f, 48f), how, size, Pixel.Mist, TextAnchor.MiddleLeft);
     }
 }
