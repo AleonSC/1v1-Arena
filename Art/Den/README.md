@@ -10,6 +10,7 @@ pip install bpy==5.3.1 numpy scipy pillow xatlas
 |---|---|---|
 | The characters, controller, door, clothes or trophies (`kid.py`, `wear.py`) | `python3 export.py Kid Wear` (no names = all) | seconds |
 | A picture or pattern (`textures.py`) | `python3 textures.py Rug Posters` | seconds |
+| The menu on the TV: its sunset, or a game's pixel picture (`tv.py`) | `python3 tv.py sky`, `python3 tv.py covers` (needs the .NET SDK, not Blender) | seconds |
 | The room, its lamps or what stands in it (`room.py`, `props.py`) | the steps below | 15 minutes on 4 cores |
 | The floor plan, seats or poses (`Den/Sim/Floor.cs`, `Stance.cs`) | in Unity: **Tools → 1v1 Arena → Write Den Layout For Blender**, then the steps | |
 

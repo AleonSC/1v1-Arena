@@ -370,7 +370,7 @@ public partial class GameManager
                 tapes[p]++;
                 if (!visiting) PlayerPrefs.SetInt("denTape", Tape);
                 Sfx.PlayLocal(Sound.Bolt, 0.4f, 1.5f);
-                Toast(DenTune.Names[Tape], Tape < DenTune.Count ? "On the boombox" : "The boombox", UI.Accent);
+                Toast(DenTune.Names[Tape], Tape < DenTune.Count ? "On the boombox" : "The boombox", Pixel.Gold);
                 break;
             case Use.Phone: Show(Over.Phone); break;
             case Use.Door:
@@ -584,7 +584,7 @@ public partial class GameManager
         if (phase == Phase.MatchOver || InDen)
         {
             foreach (var (wear, i) in Locker.New(of.Before, of.Record)) Toast(Locker.All(wear)[i].Name, "New in the wardrobe: " + Locker.Titles[(int)wear].ToLower(), Tint(p));
-            foreach (var cup in Locker.Cups) if (of.Record.Has(cup) && !of.Before.Has(cup)) Toast(cup.Name, "A cup for the shelf", UI.Accent);
+            foreach (var cup in Locker.Cups) if (of.Record.Has(cup) && !of.Before.Has(cup)) Toast(cup.Name, "A cup for the shelf", Pixel.Gold);
             of.Before = Record.Load(of.Record.Save());
         }
         of.SaveRecord();

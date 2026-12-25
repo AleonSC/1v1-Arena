@@ -96,7 +96,7 @@ public partial class GameManager
         if (faceOff < FaceOff.Deaf || faceOff >= FaceOff.Out || NetSession.Watching || menuOpen) return;
         int me = IsClient ? 1 : 0;
         var hint = new Rect(w - 660f, h - 50f, 640f, 38f);
-        if (Online && ready[me]) UI.Text(hint, $"Waiting for {Make.PlayerName(1 - me)} to skip too", 20, UI.Muted, TextAnchor.MiddleRight, false, 0);
-        else UI.Text(hint, (Online && ready[1 - me] ? Make.PlayerName(1 - me) + " wants to skip  ·  " : "") + (Controls.Pads > 0 ? "A or Space: skip" : "Space: skip"), 20, UI.Muted, TextAnchor.MiddleRight, false, 0);
+        if (Online && ready[me]) UI.Pixels(hint, $"Waiting for {Make.PlayerName(1 - me)} to skip too", 28, Pixel.Mist, TextAnchor.MiddleRight);
+        else UI.Pixels(hint, (Online && ready[1 - me] ? Make.PlayerName(1 - me) + " wants to skip  ·  " : "") + (Controls.Pads > 0 ? "A or Space: skip" : "Space: skip"), 28, Pixel.Mist, TextAnchor.MiddleRight);
     }
 }
