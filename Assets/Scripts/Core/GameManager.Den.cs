@@ -180,16 +180,31 @@ public partial class GameManager
         phase = Phase.Lobby;
     }
 
-    void Join(string address)
+    /// <summary>name: of a room we've found on this network. Without one it's an address they've typed, which is kept for next time.</summary>
+    void Join(string address, string name = null)
     {
-        PlayerPrefs.SetString("joinAddress", address.Trim());
+        if (name == null) PlayerPrefs.SetString("joinAddress", address.Trim());
         menuMessage = "";
         UI.StopTyping();
         if (rival != Rival.None) GoHome();
-        NetSession.StartClient(address);
+        NetSession.StartClient(address, name);
         over = Over.None;
         phase = Phase.Connecting;
     }
+
+    RoomFinder finder;
+    List<OpenRoom> nearby = new List<OpenRoom>(); // open rooms on this network
+
+    /// <summary>Whoever picks up the phone sees which rooms are open on their network. Nobody looks for any the rest of the time.</summary>
+    void LookAround()
+    {
+        bool looking = InDen && over == Over.Phone && !Online;
+        if (looking && finder == null) finder = new RoomFinder(NetSession.Port);
+        if (!looking && finder != null) { finder.Close(); finder = null; nearby.Clear(); }
+        if (finder != null) nearby = finder.Rooms();
+    }
+
+    void OnDestroy() => finder?.Close();
 
     // ------------------------------------------------------------------ every frame
 
