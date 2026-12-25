@@ -43,10 +43,11 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The red player's machine runs the match; the blue player's and the spectators' stream the picture (~30 updates/sec). Everything goes through the host's machine, so the best connection should host.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Taken, Hush, Moonshadow and Flesh Wound the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Taken, Hush, Moonshadow and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Taken, Hush, Moonshadow and Flesh Wound the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Taken, Hush, Moonshadow and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - In Ripcord the joiner's pull is judged on their own screen, so ping doesn't spoil the timing.
+- In Cube Rage the joiner's pieces move at once; the host is told after.
 - If Player 2 drops mid-match, or nothing is heard from them for a few seconds, the host pauses until they're back.
 
 ## Controls (the same 5 buttons in most scenarios)
@@ -504,6 +505,21 @@ At half its spin a blade wakes its beast, which floats above it and uses its pow
 | Mammoth | Quake: shakes spin out of them |
 | Octopus | Whirlpool: drags them in and drinks their spin |
 
+**Cube Rage (first person, in a classroom):** you both sit down to solve a cube, and both slam it on the table instead. Twenty pieces each. First to rebuild theirs wins.
+
+| | Move hand | Take / place | Spin the piece | Turn the cube | Thump / hold on |
+|---|---|---|---|---|---|
+| Player 1 | Mouse | Click, or drag | Right click, Q, E | W A S D, or drag beside the cube | Space |
+| Player 2 | Arrows | Enter | Comma, Period | I J K L | Right Shift |
+| Gamepad | Left stick | A | LB, RB | Right stick | Y |
+
+- **Where a piece goes:** the six middles never come off. Those with the colours of the piece in your hand light up: it goes where they meet, with its colours matching.
+- **Right** snaps in for good. **Wrong** stays loose; click it to take it out again.
+- **Thump the table** when it's charged: wrong pieces, the one in their hand and the last one they fitted all jump out.
+- **Hold on:** their fist goes up first. Press the same button before it lands and you lose nothing.
+
+Vs bot / online the arrows turn the cube too.
+
 **Taken (third person in the air, then first person):** one of you flies a UFO over a farm at night; the other is the farmer. When the battery is empty the alien has to land and search on foot. Roles swap every time.
 
 | | Alien, flying | Alien, on foot | Farmer | P2 | Gamepad |
@@ -553,6 +569,7 @@ At half its spin a blade wakes its beast, which floats above it and uses its pow
 | The Monologue | The hero from the side, the villain in close-up (split screen locally) | Hero: hit the big red button. Villain: finish the speech (2 minutes; time-out: hero) |
 | Last Train | Over the shoulder while you pick, from the side while it plays out (split screen locally) | Three hits (2 minutes; time-out: most hearts, then the next hit) |
 | Ripcord | Stadium camera | Out-spin the other blade, or knock it out of the dish (75 seconds; time-out: most spin) |
+| Cube Rage | First person (split screen locally) | Rebuild your smashed cube first (3½ minutes; time-out: most pieces in place) |
 | Taken | Third person, then first person (split screen locally) | Alien: drag the farmer to your ship. Farmer: last until morning, or steal the ship (3 minutes) |
 | Hush | Over the shoulder (split screen locally) | Put your rival down, or get them noticed (100 seconds, the second half with knives; time-out: most health) |
 | Moonshadow | Third person (split screen locally) | Kill the other ninja, first to two rounds (3 minutes each; time-out: most health) |
@@ -581,7 +598,7 @@ Whenever what is sent changes (a new number in `HudData()`, another order), add 
 
 Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `Moonshadow.cs` and `FleshWound.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
-`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs` sends the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`.
+`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs` sends the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`.
 **Spectators** get what Player 2's machine gets, and run the same code: `NetSession.Watching` is true there, and they send nothing. So a joiner that plays ahead or shows its own choices at once mustn't do that while watching (see `Hockey/Sim/Online.cs`, `Moonshadow.cs`), and `Make.PlayerName(p)` gives the right names.
 
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`).
@@ -695,6 +712,10 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Ripcord/` — Ripcord. `Sim/` is the game itself (no scene objects, 240 steps a second): `Rules.cs` (every card and number to tune), `Arena.cs` (choosing, pulling, who wins), `Arena.Fight.cs` (physics and beasts), `Dish.cs` (the floor and its gaps), `Brain.cs` (the bot), `Online.cs` (the joiner), `Tape.cs` (what is sent).
   `RipView.cs` (camera, what happens), `RipBlade.cs`, `RipBeast.cs`, `RipGlow.cs` (sparks, smoke, light), `RipLook.cs` (materials and colours), `RipHud.cs`, `RipSounds.cs` and `RipAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Ripcord/` + `Resources/Ripcord/` — its blades, launcher, stadium and beasts, made in Blender by script, and their shaders. [How to change them](Art/Ripcord/README.md)
+- `Scenarios/CubeRage/` — Cube Rage. `Sim/` is the game itself (no scene objects): `Table.cs` (both sides, orders, thumps, how pieces fly), `Puzzle.cs` (which piece goes where, and how it can be turned), `Pointer.cs` (the cursor: what it is on, and what a click does), `Body.cs` (hands, heads and eyes), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (what is sent, and the joiner's own copy).
+  `CubeView.cs` (what happens), `CubeDesk.cs` (one player's side, their cube and camera), `CubeLook.cs` (models, materials), `CubeHud.cs`, `CubeSounds.cs` and `CubeAudio.cs` turn that into picture and sound. The players are the kids of the living room, in their own clothes: `Core/Den/Sim/Stance.Cube.cs` has their poses. Tested in `Tests/`.
+- `Art/CubeRage/` + `Resources/CubeRage/` — its classroom (from the Model-Storage repository), baked daylight, cubes and menu picture, made in Blender by script, and their shaders. [How to change them](Art/CubeRage/README.md)
+- `Tools/CubePoses/` — writes the players' poses down for those pictures
 - `Scenarios/Taken/` — Taken. `Sim/` is the game itself (no scene objects, 60 steps a second): `Farm.cs` (houses, roofs, hideouts, fields, finding the way), `TakenSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
   `TakenState.cs` is one moment of it, from the simulation or the network; `TakenView.cs` (cameras, what happens), `TakenNight.cs` (moon, lamps, beam, torch), `TakenFields.cs` (corn, grass), `TakenLook.cs` (models), `TakenBody.cs`, `TakenPose.cs` and `TakenEye.cs` (alien, farmer, their eyes), `TakenHud.cs`, `TakenAudio.cs` and `TakenSounds.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Taken/` + `Resources/Taken/` — its farm, ship, alien, farmer, cows and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Taken/README.md)
@@ -871,6 +892,17 @@ All in `Scenarios/Ripcord/Sim/Rules.cs`:
 - `WakeAt` — when beasts wake; `Every` and the lines under it — how often they use their power, and how strong it is
 
 The order of the cards is the order of the pictures in `Cards.png`: after adding one, see `Art/Ripcord/README.md`.
+
+## Tune Cube Rage
+All in `Scenarios/CubeRage/Sim/Rules.cs`:
+- `Seconds` — the time limit
+- `Lift`, `Impact`, `Free` — when the cubes are up, when they hit the table, and when you can start
+- `FirstCharge`, `Charge` — seconds until the first thump, and until each one after it
+- `WindUp` — how long a fist is up: the time to hold on
+- `Recover`, `Shaken` — how long hands are of no use after a thump
+- `Near`, `Far`, `Narrow`, `Wide`, `Apart` — where pieces land
+
+How well the bot plays is in `Brain.cs`. Colours are in `CubeLook.cs` and `Art/CubeRage/base.py`.
 
 ## Tune Taken
 All in `Scenarios/Taken/Sim/Rules.cs`:
