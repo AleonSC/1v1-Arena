@@ -60,6 +60,7 @@ public partial class GameManager : MonoBehaviour
         typeof(Moonshadow),
         typeof(FleshWound),
         typeof(Redline),
+        typeof(ClaimJumpers),
     };
     /// <summary>All of them by name, in order: online, both machines have to have the same ones (see NetSession.Fingerprint).</summary>
     public static string Games => string.Join("/", Array.ConvertAll(ScenarioTypes, t => t.FullName));
