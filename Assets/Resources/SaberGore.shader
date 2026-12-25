@@ -59,8 +59,8 @@ Shader "Arena/Saber Gore"
                 float2 uv : TEXCOORD3;
                 float3 rest : TEXCOORD4;
                 float3 still : TEXCOORD5;
-                nointerpolation float limb : TEXCOORD6;
                 float4 color : COLOR;
+                nointerpolation float limb : TEXCOORD6; // last, or Direct3D won't have it next to VFACE
             };
 
             v2f vert(appdata v)
