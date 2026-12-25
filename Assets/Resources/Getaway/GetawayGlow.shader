@@ -6,7 +6,6 @@ Shader "Getaway/Glow"
     Properties
     {
         _Tint ("Colour", Vector) = (1, 1, 1, 1)
-        _More ("0 to 1: how full a ring is; unused; how much of it shows through walls", Vector) = (1, 0, 0, 0)
         [Enum(UnityEngine.Rendering.CompareFunction)] _Test ("Drawn when", Float) = 4
     }
     SubShader
@@ -24,7 +23,7 @@ Shader "Getaway/Glow"
             #pragma fragment frag
             #include "Getaway.cginc"
 
-            float4 _Tint, _More;
+            float4 _Tint;
             struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; float2 made : TEXCOORD1; float4 color : COLOR; };
             struct v2f { float4 pos : SV_POSITION; float3 world : TEXCOORD0; float4 uv : TEXCOORD1; float4 color : COLOR; };
 
@@ -47,10 +46,10 @@ Shader "Getaway/Glow"
                 float3 c = Pick(i.color.rgb) * Pick(_Tint.rgb);
                 if (kind < 0.5) { float g = saturate(1.0 - r); k = g * g * (0.35 + 1.3 * g * g) + 0.6 * exp(-r * r * 60.0); }                      // a halo
                 else if (kind < 1.5) k = saturate(1.0 - abs(q.x)) * saturate(1.0 - q.y) * (0.4 + 0.6 * saturate(1.0 - q.y));                       // a beam: from q.y 0 on
-                else if (kind < 2.5)                                                                                                               // a ring that fills up
+                else if (kind < 2.5)                                                                                                               // a ring, as full as its own number says
                 {
                     float w = fwidth(r), edge = smoothstep(0.86 - w, 0.86 + w, r) * smoothstep(1.0 + w, 1.0 - w, r), turn = frac(atan2(q.x, q.y) / 6.28318 + 1.0);
-                    float full = step(turn, _More.x), dash = step(0.35, frac(turn * 24.0 - t * 0.4));
+                    float full = step(turn, i.uv.w), dash = step(0.35, frac(turn * 24.0 - t * 0.4));
                     k = edge * lerp(0.35 * dash, 1.6, full) + (0.10 + 0.30 * full * (0.6 + 0.4 * sin(t * 9.0))) * smoothstep(0.0, 1.0, r) * step(r, 0.86);
                     k += 0.25 * smoothstep(0.04, 0.0, abs(r - frac(t * 0.6) * 0.86)) * (1.0 - frac(t * 0.6));
                 }
