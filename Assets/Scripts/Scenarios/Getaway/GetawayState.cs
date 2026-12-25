@@ -37,7 +37,7 @@ namespace Pursuit
         public Vector2 LastSeen;
 
         public readonly float[,] Rest = new float[2, 3];
-        public readonly Strip[] Spikes = new Strip[ChaseSim.Strips];
+        public readonly Sim.Strip[] Spikes = new Sim.Strip[ChaseSim.Strips];
         public readonly Puddle[] Oil = new Puddle[ChaseSim.Puddles];
         public int Block = -1;
         public float BlockLeft, BlockWarn, HeliLeft, Smoking, Disguise;

@@ -30,7 +30,7 @@ def draw(names, art):
     with open(os.path.join(folder, 'Games.cs'), 'w') as f:
         f.write('\n'.join(f'public class {n} {{ }}' for n in sorted(set(re.findall(r'typeof\((\w+)\)', art)))))
     code = ''.join(f'<Compile Include="{os.path.abspath(p)}"/>' for p in (
-        os.path.join(HERE, 'tv', '*.cs'), os.path.join(folder, 'Games.cs'), os.path.join(CORE, 'MenuArt', '*.cs'), os.path.join(CORE, 'UI.cs'), os.path.join(CORE, 'GameArt.cs')))
+        os.path.join(HERE, 'tv', '*.cs'), os.path.join(folder, 'Games.cs'), os.path.join(CORE, 'MenuArt', '*.cs'), os.path.join(CORE, 'UI.cs'), os.path.join(CORE, 'Pixel.cs'), os.path.join(CORE, 'GameArt.cs')))
     skia = ''.join(f'<PackageReference Include="{p}" Version="3.119.0"/>' for p in ('SkiaSharp', 'SkiaSharp.NativeAssets.Linux.NoDependencies'))
     with open(os.path.join(folder, 'tv.csproj'), 'w') as f:
         f.write('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><RollForward>Major</RollForward>'

@@ -1,0 +1,86 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using Object = UnityEngine.Object;
+
+namespace Strip
+{
+    /// <summary>
+    /// Brings in the models made in Blender (see Art/Strip) and gives them their materials. Every mesh in them is named
+    /// Part_Material, and that is all the game goes by.
+    /// </summary>
+    public static class StripLook
+    {
+        // ---- In metres; Art/Strip/base.py, car.py and the shaders have the same numbers.
+        public const float Lane = 2.7f, TreeAt = 8f;
+        /// <summary>From the middle of a car to its nose, which is what crosses lines.</summary>
+        public const float Nose = 2.3f;
+        /// <summary>The wheels: how far to the side and ahead of the middle, and their radius.</summary>
+        public static readonly Vector3 Front = new Vector3(0.86f, 1.38f, 0.345f), Rear = new Vector3(0.90f, -1.38f, 0.38f);
+
+        static readonly Dictionary<string, Material> made = new Dictionary<string, Material>();
+        static readonly Dictionary<string, Shader> shaders = new Dictionary<string, Shader>();
+
+        /// <summary>Which shader draws which material.</summary>
+        static readonly Dictionary<string, string> drawnBy = new Dictionary<string, string> { ["Lit"] = "StripWorld", ["Lamp"] = "StripGlow", ["Bulb"] = "StripGlow", ["Suit"] = "StripCar", ["Dirt"] = "StripGround", ["Folk"] = "StripFolk", ["Sky"] = "StripSky", ["Fx"] = "StripFx" };
+
+        /// <summary>What never changes. Call when a round is set up: the scene may have been reloaded.</summary>
+        public static void Prepare()
+        {
+            var light = Resources.Load<Texture2D>("Strip/Light");
+            if (light == null) Debug.LogError("Missing picture: Resources/Strip/Light");
+            Shader.SetGlobalTexture("_StripLight", light);
+        }
+
+        public static Material Get(string name)
+        {
+            if (made.TryGetValue(name, out var m) && m != null) return m;
+            string file = drawnBy[name];
+            if (!shaders.TryGetValue(file, out var shader) || shader == null)
+            {
+                shader = Resources.Load<Shader>("Strip/" + file);
+                if (shader == null) { Debug.LogError("Missing shader: Resources/Strip/" + file); shader = Make.LitBase.shader; }
+                shaders[file] = shader;
+            }
+            return made[name] = new Material(shader) { name = "Strip " + name, enableInstancing = name == "Folk", hideFlags = HideFlags.DontUnloadUnusedAsset };
+        }
+
+        /// <summary>Neither lights nor shadows are Unity's: these shaders do their own.</summary>
+        public static Renderer Plain(Renderer r)
+        {
+            r.lightProbeUsage = LightProbeUsage.Off;
+            r.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            r.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            return r;
+        }
+
+        /// <summary>A new copy of a model, facing +z. each: gets every piece with the name of its part.</summary>
+        public static Transform Put(string name, Transform parent, Action<Renderer, string> each = null)
+        {
+            var holder = new GameObject(name).transform;
+            holder.SetParent(parent, false);
+            var source = Resources.Load<GameObject>("Strip/" + name);
+            if (source == null) { Debug.LogError("Missing model: Resources/Strip/" + name); return holder; }
+            // The file's own turn (Blender's z is up) stays on the nodes under the holder.
+            Object.Instantiate(source, holder, false);
+            foreach (var r in holder.GetComponentsInChildren<Renderer>(true))
+            {
+                int cut = r.name.LastIndexOf('_');
+                string part = cut > 0 ? r.name.Substring(0, cut) : "Body", of = cut > 0 ? r.name.Substring(cut + 1) : "Suit";
+                r.sharedMaterial = Get(drawnBy.ContainsKey(of) ? of : "Suit");
+                Plain(r);
+                each?.Invoke(r, part);
+            }
+            return holder;
+        }
+
+        /// <summary>The players' colours as car paint: deeper than on the score board.</summary>
+        public static Color Paint(int player) => player == 0 ? new Color(0.86f, 0.09f, 0.07f) : new Color(0.07f, 0.30f, 0.90f);
+
+        /// <summary>A colour as light, for the shaders' globals.</summary>
+        public static Vector4 Light(Color c, float k) => new Vector4(Mathf.GammaToLinearSpace(c.r) * k, Mathf.GammaToLinearSpace(c.g) * k, Mathf.GammaToLinearSpace(c.b) * k, 0f);
+    }
+}
