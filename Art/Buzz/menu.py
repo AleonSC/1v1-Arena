@@ -28,7 +28,7 @@ def drone(team, place, ahead, lean, sc):
     return root, parts
 
 
-def picture(size=MENU, samples=96, out=OUT):
+def picture(size=MENU, samples=28, out=OUT):
     sc = light.begin(samples, None, dull=False); sc.cycles.use_denoising = True; sc.cycles.transparent_max_bounces = 16; sc.cycles.max_bounces = 5; sc.cycles.diffuse_bounces = 4
     sc.render.resolution_x = sc.render.resolution_y = size; sc.render.resolution_percentage = 100; sc.view_settings.view_transform, sc.view_settings.exposure, sc.view_settings.gamma = 'Standard', 1.35, 1.0
     cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.angle, cam.data.clip_start = math.radians(FOV), 0.02

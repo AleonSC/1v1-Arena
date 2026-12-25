@@ -8,6 +8,8 @@ namespace Buzz
     {
         static readonly Color Ink = new Color(0.05f, 0.03f, 0.03f, 0.74f), White = new Color(1f, 0.98f, 0.94f), Gold = new Color(1f, 0.76f, 0.26f), Green = new Color(0.45f, 1f, 0.62f), Ice = new Color(0.6f, 0.88f, 1f), Amber = new Color(1f, 0.58f, 0.24f);
 
+        const float Shown = 2f;
+
         /// <summary>What it says when they come there. The order is Area's.</summary>
         static readonly (string name, string hint)[] cards =
         {
@@ -59,8 +61,8 @@ namespace Buzz
                 card[p] += dt;
                 if (racing && d.Flying && !d.Done)
                 {
-                    int here = (int)Course.Area(d.S);
-                    if (here != area[p]) { area[p] = here; if (cards[here].name != null) card[p] = 0f; }
+                    int here = (int)Course.Area(d.S + 6f); // half a second before they're in
+                    if (here != area[p] && cards[here].name != null) { area[p] = here; card[p] = 0f; }
                 }
                 int now = first < 0 ? place[p] : first == p ? 1 : 2;
                 if (now != place[p]) { place[p] = now; order[p] = 1f; }
@@ -96,9 +98,9 @@ namespace Buzz
             if (racing) Place(race, p, r);
             if (racing && race.Winner < 0) Rival(race, eye, p, r, left);
 
-            if (card[p] < 2.6f && area[p] >= 0 && !d.Done)
+            if (card[p] < Shown && area[p] >= 0 && !d.Done)
             {
-                float a = Mathf.Clamp01(card[p] * 5f) * Mathf.Clamp01((2.6f - card[p]) * 2.5f), y = UI.H * 0.24f - 10f * (1f - Mathf.Clamp01(card[p] * 5f));
+                float a = Mathf.Clamp01(card[p] * 5f) * Mathf.Clamp01((Shown - card[p]) * 2.5f), y = UI.H * 0.24f - 10f * (1f - Mathf.Clamp01(card[p] * 5f));
                 UI.Title(new Rect(cx - 420f, y, 840f, 60f), cards[area[p]].name, r.width < 1200f ? 38 : 46, UI.Alpha(White, a));
                 UI.Fill(new Rect(cx - 60f * a, y + 60f, 120f * a, 3f), UI.Alpha(mine, a));
                 UI.Text(new Rect(cx - 420f, y + 66f, 840f, 34f), cards[area[p]].hint, 22, UI.Alpha(White, 0.85f * a), TextAnchor.MiddleCenter, false, 2);

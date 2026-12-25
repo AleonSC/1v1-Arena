@@ -185,7 +185,7 @@ namespace Buzz
         public static Samples Make(BuzzNoise noise)
         {
             var hiss = new Hiss(1301 + (int)noise * 37);
-            Filter a, b, c;
+            Filter a, b;
             float p = 0;
             switch (noise)
             {
