@@ -11,7 +11,8 @@ using UnityEngine;
 /// Thin Ice's (Art/Skate/menu.py), Ace High's (Art/Aces/menu.py), Dumpster Dive's (Art/Dump/menu.py),
 /// Dead Air's (Art/DeadAir/menu.py), Blockfall's (Art/Blockfall/menu.py), Last Train's (Art/Train/look.py),
 /// Ripcord's (Art/Ripcord/menu.py), Cube Rage's (Art/CubeRage/menu.py), Taken's (Art/Taken/menu.py), Hush's (Art/Hush/menu.py),
-/// Moonshadow's (Art/Moonshadow/menu.py), Flesh Wound's (Art/FleshWound/menu.js) and Redline's (Art/Strip/menu.py).
+/// Moonshadow's (Art/Moonshadow/menu.py), Flesh Wound's (Art/FleshWound/menu.js), Redline's (Art/Strip/menu.py) and
+/// Express Lane's (Art/Mart/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -72,6 +73,7 @@ public static class GameArt
         { typeof(Moonshadow), new Entry { Tagline = "Two ninja, one lantern too many", Draw = Stalkers, Start = 0.6f } }, // and this
         { typeof(FleshWound), new Entry { Tagline = "No hit points. Just anatomy", Draw = Swordsmen, Start = 0.4f } }, // its own mockup drew this
         { typeof(Redline), new Entry { Tagline = "Six gears. No brakes", Draw = Dragsters, Start = 1.75f } }, // made in Blender
+        { typeof(ExpressLane), new Entry { Tagline = "Ten things. One of you pays first", Draw = Shoppers, Start = 0.4f } }, // so is this
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -1038,6 +1040,24 @@ public static class GameArt
         }
     }
     static readonly float[] RedLamps = { -101f, -147f }, BlueLamps = { 79f, 138f };
+
+    static readonly Texture2D[] mart = new Texture2D[3];
+
+    /// <summary>Express Lane: two full carts come down the shop, wobbling. Art/Mart/menu.py drew them.</summary>
+    static void Shoppers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.85f, 0.80f, 0.68f));
+        for (int i = 0; i < mart.Length; i++) if (mart[i] == null) mart[i] = Resources.Load<Texture2D>("Mart/Menu" + i);
+        if (mart[0] == null || mart[1] == null || mart[2] == null) return;
+        // The shop comes past, and they take turns to be ahead.
+        c.Image(mart[0], new Shift(1.5f * Sin(t * 0.8f), 0f, 1.05f + 0.02f * Sin(t * 0.5f), 0f, -10f));
+        float ahead = Sin(t * 0.9f);
+        for (int p = 1; p >= 0; p--)
+        {
+            float side = p == 0 ? 1f : -1f, rattle = 0.5f * Mathf.Abs(Sin(t * (p == 0 ? 13f : 14.5f)));
+            c.Image(mart[p == 0 ? 2 : 1], new Shift(2.5f * Sin(t * 1.7f + p * 2f), side * ahead * 2f - rattle, 1.03f + 0.03f * side * ahead, side * -76f, 40f));
+        }
+    }
 
     static readonly Texture2D[] sky = new Texture2D[3];
 

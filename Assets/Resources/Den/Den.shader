@@ -103,6 +103,7 @@ Shader "Arena/Den"
                 half metal = _Look.y, smooth = saturate(_Look.x * (_Look.z > 0.5 ? 1 : 0.55 + 0.9 * tex.a));
                 half3 spec = lerp(half3(0.04, 0.04, 0.04), paint, metal), diff = paint * (0.96 - 0.96 * metal);
                 half3 plain = normalize(i.normal), n = Bumped(i.world, plain, i.uv.xy), view = normalize(_WorldSpaceCameraPos - i.world);
+                if (_DenStage.x > 1.5) return Out(Calm(InShop(i.world, n, view, diff, spec, smooth)) + Lin(_Glow.rgb), 1); // out shopping
                 if (_DenStage.x > 0.5) return Out(Calm(OnStage(i.world, n, view, diff, spec, smooth)) + Lin(_Glow.rgb), 1); // before a match, not in the room at all
                 half3 light = _Still > 0.5 ? Baked(i.uv.zw, i.world, plain) : AirLight(i.world, n);
                 if (_Still < 0.5) light += half3(0.085, 0.07, 0.06) * _DenMood.x; // nobody gets lost in the dark

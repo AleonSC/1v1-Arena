@@ -1,0 +1,13 @@
+{
+    "name": "Mart.Tests",
+    "rootNamespace": "Mart.Tests",
+    "references": ["Mart.Sim"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "MART_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.test-framework", "expression": "1.0.0", "define": "MART_TESTS" }
+    ]
+}
