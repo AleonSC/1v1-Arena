@@ -80,19 +80,6 @@ public struct StaffInput
     public bool Left, Right;
 }
 
-/// <summary>A ninja: runs, climbs, fights and sneaks. See Controls.LocalNinja.</summary>
-public struct NinjaInput
-{
-    /// <summary>x = right, y = forward. Length ≤ 1.</summary>
-    public Vector2 Move;
-    /// <summary>Degrees to turn this frame: x = yaw right, y = pitch up.</summary>
-    public Vector2 Look;
-    /// <summary>Pressed this frame.</summary>
-    public bool Jump, Light, Heavy, Ability, First, Second, Use, Duck;
-    /// <summary>Held.</summary>
-    public bool JumpHeld, Guard, Dash, Sneak, AbilityHeld;
-}
-
 /// <summary>The left mouse button going down or up, and where the mouse was (same units as Controls.Pointer).</summary>
 public struct PointerEvent
 {
@@ -143,14 +130,6 @@ public struct PointerEvent
 ///   Player 1: W S walk, A D lean, left click (or Q) swing left, right click (or E) swing right
 ///   Player 2: Arrows, comma (or numpad 1) swing left, period (or numpad 3) swing right
 ///   Gamepad: left stick, LT or LB swing left, RT or RB swing right
-///
-/// Moonshadow uses Controls.LocalNinja(who):
-///   Player 1: W A S D, mouse look, left click light, right click heavy, Q block, E ability, R (or 1) and F (or 2) tools,
-///             X (or middle click) use, Space jump, Left Shift dash, C (or Left Ctrl) sneak
-///   Player 2: Arrows, I J K L look, Enter (or Right Ctrl) light, O heavy, U block, H ability, Y and P tools, N use,
-///             Right Shift jump, period dash, comma sneak
-///   Gamepad:  sticks, RB light, RT heavy, LT block, LB ability, X and Y tools, right stick press (or d-pad up) use, A jump,
-///             left stick press dash (until the stick is let go), B sneak
 ///
 /// The fighting game uses Controls.Fight(player):
 ///   Player 1: W A S D, F light, G heavy, H special, T throw, Left Shift (or Space) dash, Q weave
@@ -337,6 +316,27 @@ public static class Controls
     /// <summary>Whether a player last moved, looked or cast with a gamepad, for the names of buttons on the screen.</summary>
     public static bool OnPad(int player) => onPad[SoloMachine ? 0 : player + 1];
 
+    /// <summary>Walking about in the living room: keys, stick or d-pad. who: as in LocalHeld. Length ≤ 1.</summary>
+    public static Vector2 LocalWalk(int who)
+    {
+        var keys = (who != 1 ? KeyAxis(0) : Vector2.zero) + (who != 0 ? KeyAxis(1) : Vector2.zero);
+        var pad = PadMove(who);
+        if (pad == Vector2.zero) pad = new Vector2((PadHeld(who, Right) ? 1f : 0f) - (PadHeld(who, Left) ? 1f : 0f), (PadHeld(who, Up) ? 1f : 0f) - (PadHeld(who, Down) ? 1f : 0f));
+        if (keys != Vector2.zero || who != 1 && KeyHeld(0, Action) || who != 0 && KeyHeld(1, Action)) onPad[who + 1] = false;
+        else if (pad.sqrMagnitude > 0.1f || PadHeld(who, Action)) onPad[who + 1] = true;
+        return Vector2.ClampMagnitude(keys + pad, 1f);
+    }
+
+    /// <summary>Whether whoever that is last walked with a gamepad.</summary>
+    public static bool WalksOnPad(int who) => onPad[who + 1];
+
+    /// <summary>One of player 1's own keys is down.</summary>
+    public static bool FirstKeys()
+    {
+        for (int b = 0; b < ButtonCount; b++) if (KeyHeld(0, b)) return true;
+        return false;
+    }
+
     static Vector2 KeyAxis(int set) => new Vector2(
         (KeyHeld(set, Right) ? 1f : 0f) - (KeyHeld(set, Left) ? 1f : 0f),
         (KeyHeld(set, Up) ? 1f : 0f) - (KeyHeld(set, Down) ? 1f : 0f));
@@ -447,6 +447,9 @@ public static class Controls
         return true;
     }
 
+    /// <summary>This machine's mouse button is down.</summary>
+    public static bool LocalPointerHeld() => MouseHeld();
+
     // ================================================================ hand API
 
     /// <summary>who: 0 / 1 = that local player's devices, -1 = everything on this machine. Nothing while the game is paused.</summary>
@@ -506,57 +509,6 @@ public static class Controls
         }
         input.Move = new Vector2(Mathf.Clamp(input.Move.x, -1f, 1f), Mathf.Clamp(input.Move.y, -1f, 1f));
         return input;
-    }
-
-    // ================================================================ ninja API
-
-    /// <summary>who: 0 / 1 = that local player's devices, -1 = everything on this machine. Nothing while the game is paused.</summary>
-    public static NinjaInput LocalNinja(int who)
-    {
-        var input = new NinjaInput();
-        if (frozen) return input;
-        if (who != 1)
-        {
-            input.Move += KeyAxis(0);
-            input.Look += MouseDelta() * MouseSensitivity;
-            input.Light |= SwingMousePressed();
-            input.Heavy |= CancelMousePressed();
-            input.Use |= GrabMousePressed();
-            NinjaKeys(0, ref input);
-        }
-        if (who != 0)
-        {
-            input.Move += KeyAxis(1);
-            input.Look += LookKeys() * KeyLookSpeed * Time.unscaledDeltaTime;
-            NinjaKeys(1, ref input);
-        }
-        bool byHand = input.Move != Vector2.zero || input.Look != Vector2.zero;
-        var walk = PadMove(who);
-        var stick = PadLook(who);
-        input.Move += walk;
-        input.Look += stick * stick.magnitude * StickLookSpeed * Time.unscaledDeltaTime;
-        PadNinja(who, ref input);
-        if (byHand) onPad[who + 1] = false;
-        else if (walk.sqrMagnitude > 0.1f || stick.sqrMagnitude > 0.1f) onPad[who + 1] = true;
-        input.Move = Vector2.ClampMagnitude(input.Move, 1f);
-        return input;
-    }
-
-    static void NinjaKeys(int set, ref NinjaInput input)
-    {
-        input.Jump |= FpsKeyPressed(set == 0 ? FpsJump0 : FpsJump1);
-        input.JumpHeld |= FpsKeyHeld(set == 0 ? FpsJump0 : FpsJump1);
-        input.Light |= set == 1 && FpsKeyPressed(FpsFire1);
-        input.Heavy |= set == 1 && FpsKeyPressed(NinjaHeavy1);
-        input.Guard |= FpsKeyHeld(set == 0 ? FpsExtra0 : NinjaGuard1);
-        input.Ability |= FpsKeyPressed(set == 0 ? FpsAim0 : NinjaAbility1);
-        input.AbilityHeld |= FpsKeyHeld(set == 0 ? FpsAim0 : NinjaAbility1);
-        input.First |= FpsKeyPressed(set == 0 ? NinjaFirst0 : NinjaFirst1);
-        input.Second |= FpsKeyPressed(set == 0 ? NinjaSecond0 : NinjaSecond1);
-        input.Use |= FpsKeyPressed(set == 0 ? NinjaUse0 : NinjaUse1);
-        input.Dash |= FpsKeyHeld(set == 0 ? FpsSprint0 : NinjaDash1);
-        input.Duck |= FpsKeyPressed(set == 0 ? FpsCrouch0 : NinjaSneak1);
-        input.Sneak |= FpsKeyHeld(set == 0 ? FpsCrouch0 : NinjaSneak1);
     }
 
     // ================================================================ fighting game API
@@ -628,9 +580,6 @@ public static class Controls
     static readonly Key[] HandHold1 = { Key.Enter, Key.NumpadEnter, Key.RightCtrl }, HandCancel1 = { Key.RightShift, Key.Numpad0 };
     static readonly Key[] HandBack1 = { Key.Comma, Key.Numpad7 }, HandNext1 = { Key.Period, Key.Numpad9 }, HandWeapon1 = { Key.Slash, Key.NumpadPeriod };
     static readonly Key[] StaffLeft0 = { Key.Q }, StaffRight0 = { Key.E }, StaffLeft1 = { Key.Comma, Key.Numpad1 }, StaffRight1 = { Key.Period, Key.Numpad3 };
-    static readonly Key[] NinjaFirst0 = { Key.R, Key.Digit1 }, NinjaSecond0 = { Key.F, Key.Digit2 }, NinjaUse0 = { Key.X };
-    static readonly Key[] NinjaHeavy1 = { Key.O, Key.NumpadPlus }, NinjaGuard1 = { Key.U, Key.NumpadMinus }, NinjaAbility1 = { Key.H, Key.NumpadPeriod };
-    static readonly Key[] NinjaFirst1 = { Key.Y, Key.Numpad7 }, NinjaSecond1 = { Key.P, Key.Numpad9 }, NinjaUse1 = { Key.N, Key.Numpad3 }, NinjaDash1 = { Key.Period, Key.Numpad2 }, NinjaSneak1 = { Key.Comma, Key.Numpad1 };
     static readonly Key[][] Digits =
     {
         new[] { Key.Digit0 }, new[] { Key.Digit1 }, new[] { Key.Digit2 }, new[] { Key.Digit3 }, new[] { Key.Digit4 },
@@ -788,7 +737,6 @@ public static class Controls
     static bool CancelMousePressed() => Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame;
     static bool SwingMousePressed() => Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
     static bool GrabMouseHeld() => Mouse.current != null && Mouse.current.middleButton.isPressed;
-    static bool GrabMousePressed() => Mouse.current != null && Mouse.current.middleButton.wasPressedThisFrame;
     static float Wheel() => Mouse.current != null ? Mathf.Clamp(Mouse.current.scroll.ReadValue().y, -1f, 1f) : 0f; // one notch is 1 or 120, by version
 
     static bool MouseState(out Vector2 pixel, out bool down, out bool up)
@@ -904,30 +852,6 @@ public static class Controls
         input.Left |= p.leftTrigger.wasPressedThisFrame || p.leftShoulder.wasPressedThisFrame;
         input.Right |= p.rightTrigger.wasPressedThisFrame || p.rightShoulder.wasPressedThisFrame;
     }
-
-    static readonly bool[] stickDash = new bool[3];
-
-    static void PadNinja(int who, ref NinjaInput input)
-    {
-        var p = Pad(who);
-        if (p == null) return;
-        // Pressing the stick and pushing it at the same time gets tiring: once is enough, until it's let go.
-        ref bool dash = ref stickDash[who + 1];
-        dash = (dash || p.leftStickButton.wasPressedThisFrame) && p.leftStick.ReadValue().sqrMagnitude > 0.16f;
-        input.Dash |= dash;
-        input.Jump |= p.buttonSouth.wasPressedThisFrame;
-        input.JumpHeld |= p.buttonSouth.isPressed;
-        input.Light |= p.rightShoulder.wasPressedThisFrame;
-        input.Heavy |= p.rightTrigger.wasPressedThisFrame;
-        input.Guard |= p.leftTrigger.isPressed;
-        input.Ability |= p.leftShoulder.wasPressedThisFrame;
-        input.AbilityHeld |= p.leftShoulder.isPressed;
-        input.First |= p.buttonWest.wasPressedThisFrame;
-        input.Second |= p.buttonNorth.wasPressedThisFrame;
-        input.Use |= p.rightStickButton.wasPressedThisFrame || p.dpad.up.wasPressedThisFrame;
-        input.Duck |= p.buttonEast.wasPressedThisFrame;
-        input.Sneak |= p.buttonEast.isPressed;
-    }
 #else
     static readonly KeyCode[,] Keys =
     {
@@ -949,9 +873,6 @@ public static class Controls
     static readonly KeyCode[] HandHold1 = { KeyCode.Return, KeyCode.KeypadEnter, KeyCode.RightControl }, HandCancel1 = { KeyCode.RightShift, KeyCode.Keypad0 };
     static readonly KeyCode[] HandBack1 = { KeyCode.Comma, KeyCode.Keypad7 }, HandNext1 = { KeyCode.Period, KeyCode.Keypad9 }, HandWeapon1 = { KeyCode.Slash, KeyCode.KeypadPeriod };
     static readonly KeyCode[] StaffLeft0 = { KeyCode.Q }, StaffRight0 = { KeyCode.E }, StaffLeft1 = { KeyCode.Comma, KeyCode.Keypad1 }, StaffRight1 = { KeyCode.Period, KeyCode.Keypad3 };
-    static readonly KeyCode[] NinjaFirst0 = { KeyCode.R, KeyCode.Alpha1 }, NinjaSecond0 = { KeyCode.F, KeyCode.Alpha2 }, NinjaUse0 = { KeyCode.X };
-    static readonly KeyCode[] NinjaHeavy1 = { KeyCode.O, KeyCode.KeypadPlus }, NinjaGuard1 = { KeyCode.U, KeyCode.KeypadMinus }, NinjaAbility1 = { KeyCode.H, KeyCode.KeypadPeriod };
-    static readonly KeyCode[] NinjaFirst1 = { KeyCode.Y, KeyCode.Keypad7 }, NinjaSecond1 = { KeyCode.P, KeyCode.Keypad9 }, NinjaUse1 = { KeyCode.N, KeyCode.Keypad3 }, NinjaDash1 = { KeyCode.Period, KeyCode.Keypad2 }, NinjaSneak1 = { KeyCode.Comma, KeyCode.Keypad1 };
     static readonly KeyCode[][] Digits =
     {
         new[] { KeyCode.Alpha0 }, new[] { KeyCode.Alpha1 }, new[] { KeyCode.Alpha2 }, new[] { KeyCode.Alpha3 }, new[] { KeyCode.Alpha4 },
@@ -1041,7 +962,6 @@ public static class Controls
     static bool CancelMousePressed() => Input.GetMouseButtonDown(1);
     static bool SwingMousePressed() => Input.GetMouseButtonDown(0);
     static bool GrabMouseHeld() => Input.GetMouseButton(2);
-    static bool GrabMousePressed() => Input.GetMouseButtonDown(2);
     static float Wheel() => Mathf.Clamp(Input.mouseScrollDelta.y, -1f, 1f);
 
     static bool MouseState(out Vector2 pixel, out bool down, out bool up)
@@ -1067,7 +987,6 @@ public static class Controls
     static SkateInput PadSkate(int who) => default;
     static void PadHand(int who, ref HandInput input) { }
     static void PadStaff(int who, ref StaffInput input) { }
-    static void PadNinja(int who, ref NinjaInput input) { }
 #endif
 }
 

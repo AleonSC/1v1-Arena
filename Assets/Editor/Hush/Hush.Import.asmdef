@@ -1,7 +1,0 @@
-{
-    "name": "Hush.Import",
-    "rootNamespace": "",
-    "references": [],
-    "includePlatforms": ["Editor"],
-    "autoReferenced": false
-}
