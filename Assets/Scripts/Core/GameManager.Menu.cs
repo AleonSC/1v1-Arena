@@ -103,7 +103,7 @@ public partial class GameManager
 #endif
     }
 
-    static Color Tint(int player) => Color.Lerp(Make.PlayerColors[player], Color.white, 0.35f);
+    static Color Tint(int player) => Color.Lerp(Make.GuestColors[player], Color.white, 0.35f);
 
     static void Face(Vector2 at, float size, Color color, float looks, bool robot)
     {

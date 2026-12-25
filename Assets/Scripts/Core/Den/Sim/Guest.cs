@@ -10,7 +10,7 @@ namespace Den.Sim
     /// </summary>
     public sealed class Guest
     {
-        public const float Speed = 1.9f, GreetTime = 1.9f, SitTime = 0.75f, SettleTime = 0.3f, UnpackTime = 2.1f, PackTime = 0.5f, RiseTime = 0.55f;
+        public const float Speed = 1.9f, GreetTime = 1.9f, SitTime = 0.85f, SettleTime = 0.3f, UnpackTime = 2.1f, PackTime = 0.5f, RiseTime = 0.55f;
 
         public Doing Now = Doing.Away;
         /// <summary>Seconds in that state.</summary>
@@ -27,15 +27,26 @@ namespace Den.Sim
         /// <summary>Seconds of cheering (or, below 0, of sulking) left after a match.</summary>
         public float Mood;
 
+        /// <summary>The match that their machine runs, and against whom: its number, or 0 for none.</summary>
+        public int Match, Against = -1;
+        /// <summary>Who runs the match they play in or watch: themselves, somebody else, or -1 if they see the room.</summary>
+        public int View = -1;
+        /// <summary>How that match of theirs stands, and which game it's at.</summary>
+        public int Red, Blue, Game = -1;
+
         public bool Here => Now != Doing.Away;
         public bool Down => Now >= Doing.Sitting && Now <= Doing.Packing;
         public bool Linked => Now == Doing.Linked;
+        /// <summary>The TV they sit at, or -1.</summary>
+        public int Tv => Down && Seat >= 0 ? Floor.Seats[Seat].Tv : -1;
         /// <summary>Holds the controller where it can be seen.</summary>
         public bool Holding => Now == Doing.Linked || Now == Doing.Unpacking && Clock > 0.55f || Now == Doing.Packing && Clock < 0.35f;
         /// <summary>How far the plug has flown on its way to the console, 0 to 1.</summary>
         public float Plug => Now == Doing.Linked ? 1f : Now == Doing.Unpacking ? Mathf.Clamp01((Clock - 1.15f) / 0.6f) : Now == Doing.Packing ? 1f - Mathf.Clamp01(Clock / 0.3f) : 0f;
         /// <summary>Stands in the doorway, or is about to.</summary>
-        public bool WantsDoor => Now == Doing.Entering || Now == Doing.Leaving && (At - Floor.Mat).sqrMagnitude < 5f || Now == Doing.Greeting && Clock < 0.5f;
+        public bool WantsDoor => Now == Doing.Entering || Now == Doing.Leaving || Now == Doing.Greeting && Clock < 0.5f;
+        /// <summary>How far they've got from standing in front of a seat to sitting in it, 0 to 1.</summary>
+        public static float Seated(float clock) => Q.Ease(0.2f, 0.92f, clock / SitTime);
 
         public void Set(Doing next) { Now = next; Clock = 0f; }
 
@@ -45,7 +56,7 @@ namespace Den.Sim
             Set(Doing.Entering);
         }
 
-        public void Vanish() { Set(Doing.Away); Seat = -1; Pace = 0f; Mood = 0f; }
+        public void Vanish() { Set(Doing.Away); Seat = -1; Pace = 0f; Mood = 0f; Match = 0; Against = View = -1; }
 
         /// <summary>Puts them into a seat with the controller plugged in: they've just come back from a match.</summary>
         public void Resume(int seat)
@@ -68,10 +79,9 @@ namespace Den.Sim
                 float d = Mathf.Min((At - s.At).magnitude, (At - s.From).magnitude) / 0.62f;
                 if (d < least) { least = d; best = Use.Seat; seat = i; }
             }
-            var other = all.Other(this);
             foreach (var s in Floor.Spots)
             {
-                if (s.What == Use.Wardrobe && other.Here && (other.Now == Doing.Dressing || other.Now == Doing.Walking && other.Goal == Use.Wardrobe)) continue; // there's one mirror
+                if (s.What == Use.Wardrobe && all.Dressing(this)) continue; // there's one mirror
                 float d = Mathf.Min((At - s.At).magnitude, (At - s.From).magnitude) / s.Reach;
                 if (d < least) { least = d; best = s.What; seat = -1; }
             }
@@ -126,15 +136,15 @@ namespace Den.Sim
             switch (Now)
             {
                 case Doing.Entering:
-                    // Waits for the door, then walks in onto the mat.
-                    if (Clock < 0.75f) { Pace = 0f; break; }
+                    // Waits for the door, then walks in onto the mat, or next to whoever is still there.
+                    if (Clock < 0.75f || At.y > Floor.Deep && all.Door < 0.9f) { Pace = 0f; break; }
                     Goal = Use.None;
-                    if (Walk(Floor.Mat, dt, true, 1.5f)) Set(Doing.Greeting);
+                    if (Walk(all.Landing(this), dt, true, 1.5f)) Set(Doing.Greeting);
                     break;
                 case Doing.Greeting:
                     Pace = 0f;
-                    var other = all.Other(this);
-                    float to = other != null && other.Here ? Facing(other.At - At) : 160f;
+                    var other = all.Next(this);
+                    float to = other != null ? Facing(other.At - At) : 160f;
                     Turn = Toward(Turn, to, 420f * dt);
                     if (Clock > GreetTime || Clock > 0.7f && stick.sqrMagnitude > 0.1f) Set(Doing.Free);
                     break;
@@ -145,11 +155,17 @@ namespace Den.Sim
                         Turn = Toward(Turn, Facing(stick), 720f * dt);
                         Pace = Mathf.MoveTowards(Pace, Speed * push, dt * 11f);
                         Vector2 next = Floor.Clear(At + stick / stick.magnitude * (Pace * dt));
-                        next = all.Apart(this, next);
+                        next = all.Aside(all.Apart(this, next), dt);
                         Steps += Mathf.Max((next - At).magnitude, Pace * dt * 0.25f);
                         At = next;
                     }
-                    else Pace = Mathf.MoveTowards(Pace, 0f, dt * 14f);
+                    else
+                    {
+                        Pace = Mathf.MoveTowards(Pace, 0f, dt * 14f);
+                        Vector2 next = all.Aside(At, dt);
+                        Steps += (next - At).magnitude;
+                        At = next;
+                    }
                     break;
                 case Doing.Walking:
                     if (Clock > 0.3f && stick.sqrMagnitude > 0.25f) { Seat = -1; Set(Doing.Free); } // changed their mind
@@ -159,19 +175,20 @@ namespace Den.Sim
                 {
                     Pace = 0f;
                     var s = Floor.Seats[Seat];
-                    float k = Mathf.Clamp01(Clock / (SitTime * 0.8f));
-                    At = Vector2.Lerp(At, s.At, k * k);
+                    float k = Seated(Clock);
+                    At = k > 0f ? Vector2.Lerp(s.From, s.At, k) : Vector2.Lerp(At, s.From, dt * 14f);
                     Turn = Toward(Turn, s.Turn, 700f * dt);
                     if (Clock > SitTime) { At = s.At; Turn = s.Turn; Set(Doing.Seated); }
                     break;
                 }
-                case Doing.Seated: if (Clock > SettleTime) Set(Doing.Unpacking); break;
-                case Doing.Unpacking: if (Clock > UnpackTime) Set(Doing.Linked); break;
+                case Doing.Seated: if (Clock > SettleTime && all.Port(this) >= 0) Set(Doing.Unpacking); break; // or they watch
+                case Doing.Unpacking: if (all.Port(this) < 0) Set(Doing.Seated); else if (Clock > UnpackTime) Set(Doing.Linked); break;
+                case Doing.Linked: Pace = 0f; if (all.Port(this) < 0) Set(Doing.Seated); break; // somebody else was quicker
                 case Doing.Packing: if (Clock > PackTime) Set(Doing.Rising); break;
                 case Doing.Rising:
                 {
                     var s = Floor.Seats[Mathf.Clamp(Seat, 0, Floor.Seats.Length - 1)];
-                    At = Vector2.Lerp(s.At, s.From, Mathf.SmoothStep(0f, 1f, Clock / RiseTime));
+                    At = Vector2.Lerp(s.At, s.From, Q.Ease(Clock / RiseTime));
                     if (Clock > RiseTime) { At = s.From; Seat = -1; Set(Doing.Free); }
                     break;
                 }
@@ -180,6 +197,7 @@ namespace Den.Sim
                     Turn = Toward(Turn, Floor.Mirrored + Spin, 360f * dt);
                     break;
                 case Doing.Leaving:
+                    if (At.y < Floor.Deep && (all.Door < 0.95f || all.Entering)) { Pace = 0f; Turn = Toward(Turn, Facing(Floor.Porch - At), 420f * dt); break; } // it opens towards them, and whoever comes in goes first
                     if (Walk(Floor.Porch, dt, true)) Vanish();
                     break;
                 default: Pace = 0f; break;
@@ -225,80 +243,6 @@ namespace Den.Sim
                     return (At - hub).magnitude > 0.3f ? hub : to;
                 }
             return to;
-        }
-    }
-
-    /// <summary>Everyone in the room: two at most. Player 1 is Guests[0].</summary>
-    public sealed class Party
-    {
-        public readonly Guest[] Guests = { new Guest(), new Guest() };
-        /// <summary>How far the front door is open, 0 to 1.</summary>
-        public float Door;
-
-        public Guest Other(Guest g) => Guests[0] == g ? Guests[1] : Guests[0];
-        public int Count => (Guests[0].Here ? 1 : 0) + (Guests[1].Here ? 1 : 0);
-
-        /// <summary>Everyone who's in the room sits with a controller plugged in.</summary>
-        public bool AllLinked
-        {
-            get
-            {
-                bool any = false;
-                foreach (var g in Guests)
-                {
-                    if (!g.Here) continue;
-                    if (!g.Linked) return false;
-                    any = true;
-                }
-                return any;
-            }
-        }
-
-        public bool Taken(int seat, Guest forWhom)
-        {
-            foreach (var g in Guests) if (g != forWhom && g.Here && g.Seat == seat) return true;
-            return false;
-        }
-
-        /// <summary>The free seat a guest who can't decide takes: one near the other player.</summary>
-        public int Pick(Guest forWhom)
-        {
-            var other = Other(forWhom);
-            int best = -1;
-            float least = 1e9f;
-            for (int i = 0; i < Floor.Seats.Length; i++)
-            {
-                if (Taken(i, forWhom)) continue;
-                float d = other.Seat >= 0 ? (Floor.Seats[other.Seat].At - Floor.Seats[i].At).magnitude : (Floor.Seats[i].At - new Vector2(0.75f, 0.4f)).magnitude;
-                if (d < least) { least = d; best = i; }
-            }
-            return best;
-        }
-
-        /// <summary>Guests don't walk through each other.</summary>
-        public Vector2 Apart(Guest g, Vector2 p)
-        {
-            var o = Other(g);
-            if (!o.Here || o.Now == Doing.Entering || o.Now == Doing.Leaving) return p;
-            Vector2 off = p - o.At;
-            float far = off.magnitude, need = Floor.Body * 1.9f;
-            return far < need && far > 1e-3f ? Floor.Clear(o.At + off / far * need) : p;
-        }
-
-        public void StepDoor(float dt)
-        {
-            bool open = Guests[0].WantsDoor || Guests[1].WantsDoor;
-            Door = Mathf.MoveTowards(Door, open ? 1f : 0f, dt / (open ? 0.55f : 0.8f));
-        }
-
-        /// <summary>What a computer-controlled guest does by themselves: in, hello, find a seat, plug in.</summary>
-        public void Lead(Guest g)
-        {
-            if (g.Now == Doing.Free && g.Clock > 0.2f)
-            {
-                int seat = Pick(g);
-                if (seat >= 0) g.Go(Use.Seat, seat);
-            }
         }
     }
 }

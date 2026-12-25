@@ -59,7 +59,7 @@ public class AirHockey : Scenario
     public override void BuildWorld()
     {
         int viewer = GameManager.LocalPlayer;
-        if (NetSession.Mode == NetSession.Role.Client) run = guest = new Guest();
+        if (NetSession.Mode == NetSession.Role.Client) run = guest = new Guest(NetSession.Watching);
         else
         {
             int seed = Random.Range(1, 1000000);

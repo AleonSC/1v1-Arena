@@ -3,11 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using Hockey.Sim;
 using NUnit.Framework;
-using Skate.Sim;
 using UnityEngine;
 
 namespace Skate.Tests
 {
+    using Skate.Sim; // in here, so that it wins over Hockey.Sim where both have a Pad
+
     public class SkateTests
     {
         /// <summary>Somebody alone on the ice who presses when told to: given the skater, how long to wait for the next push.</summary>
@@ -210,6 +211,38 @@ namespace Skate.Tests
             }
             Assert.Greater(seen.Sum(), 30);
             CollectionAssert.AreEqual(seen, counted);
+        }
+
+        /// <summary>Someone who only watches hears every push of both, once, and has both skaters where the host has them.</summary>
+        [Test]
+        public void SpectatorsSeeItAll()
+        {
+            var host = new Host(4242, null, true);
+            Guest guest = new Guest(), watcher = new Guest(true);
+            Brain one = new Brain(0, 0.8f, 3), two = new Brain(1, 0.8f, 9);
+            var down = new Queue<float[]>();
+            int[] did = new int[2], seen = new int[2];
+            bool left = false, right = false;
+            float far = 0f;
+            for (int frame = 0; frame < 60 * 30; frame++)
+            {
+                host.Run(1f / 60f, one.Think(host.Race), default);
+                foreach (var e in host.Happened) if (e.Kind == Happening.Push) did[e.Who]++;
+                host.Happened.Clear();
+                down.Enqueue(frame % 2 == 0 ? (float[])host.Write(null, true).Clone() : null);
+                if (down.Count > 4) { var d = down.Dequeue(); if (d != null) { guest.Receive(d); watcher.Receive(d); } }
+                var pad = two.Think(guest.Race);
+                left |= pad.Left; right |= pad.Right;
+                if (guest.Run(1f / 60f, new Pad { Steer = pad.Steer, Left = left, Right = right })) left = right = false;
+                host.Receive(guest.Write(null));
+                watcher.Run(1f / 60f, default);
+                foreach (var e in watcher.Happened) if (e.Kind == Happening.Push) seen[e.Who]++;
+                watcher.Happened.Clear(); guest.Happened.Clear();
+                if (frame > 60) for (int i = 0; i < 2; i++) far = Mathf.Max(far, (watcher.At(i) - host.At(i)).magnitude);
+            }
+            Assert.Greater(did[1], 20);
+            for (int i = 0; i < 2; i++) Assert.That(seen[i], Is.InRange(did[i] - 2, did[i]), "pushes by player " + (i + 1)); // the last ones are still on their way
+            Assert.Less(far, 2.5f, "skaters are where the host has them");
         }
     }
 }

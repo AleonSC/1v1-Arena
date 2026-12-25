@@ -53,27 +53,52 @@ def curtain(m, z0, z1, top, low, col, seed):
     m.ring((-(WIDE - 0.095), -zc, top + (low - top) * 0.62), 0.062, 0.010, 'Cloth', '#c98f2c', rot=(0, 0, 0), seg=20, sides=6)
 
 
+def near(m):
+    """The wall behind the camera, with the way to the rest of the house. The game only shows it once you've turned round: see DenRoom.cs."""
+    keep, m.part = m.part, 'Near'; x0, x1, top, back = -1.9, -0.9, 2.05, 1.5
+    wall(m, move(-WIDE, DEEP, 0), 2 * WIDE, [(WIDE - x1, WIDE - x0, 0, top)])
+    for x in (x0 - 0.045, x1 + 0.045): block(m, x - 0.045, x + 0.045, 0, top + 0.09, -DEEP - 0.02, -DEEP + 0.03, 'Paint', '#efe7d2', bevel=0.008)
+    block(m, x0 - 0.1, x1 + 0.1, top, top + 0.1, -DEEP - 0.02, -DEEP + 0.034, 'Paint', '#efe7d2', bevel=0.008)
+    # The hallway: carpet, two walls, and a bedroom door at its end.
+    m.quad([spot(x0, -DEEP, 0), spot(x0, -DEEP - back, 0), spot(x1, -DEEP - back, 0), spot(x1, -DEEP, 0)], 'Carpet', NEUTRAL)
+    m.quad([spot(x0, -DEEP, 2.3), spot(x0, -DEEP - back, 2.3), spot(x1, -DEEP - back, 2.3), spot(x1, -DEEP, 2.3)][::-1], 'Plaster', '#e6dfce')
+    wall(m, move(-x0, DEEP, 0) @ turn(z=-90) @ move(-back, 0, 0), back, []); wall(m, move(-x1, DEEP, 0) @ turn(z=90), back, [])
+    wall(m, move(-x1, DEEP + back, 0), x1 - x0, [])
+    mid = (x0 + x1) / 2; z = -DEEP - back
+    block(m, mid - 0.42, mid + 0.42, 0, 2.02, z - 0.01, z + 0.035, 'Paint', '#efe7d2', bevel=0.008); block(m, mid - 0.36, mid + 0.36, 0.01, 1.96, z, z + 0.045, 'Paint', '#dcd2ba', bevel=0.004)
+    for a, b in ((0.16, 0.84), (0.98, 1.80)):
+        for s in (-1, 1): block(m, mid + s * 0.165 - 0.12, mid + s * 0.165 + 0.12, a, b, z + 0.04, z + 0.052, 'Paint', '#e8dfc8', bevel=0.006)
+    m.ball(spot(mid + 0.29, z + 0.085, 0.94), 0.028, 'Steel', BRASS, seg=16); m.cyl(spot(mid + 0.29, z + 0.055, 0.94), 0.012, 0.05, 'Steel', BRASS, rot=(90, 0, 0), seg=12)
+    picture(m, 'PosterZombies', spot(mid - 0.02, z + 0.054, 1.40), 0.36, 0.54, rot=(0, 3, 0))
+    # Covers worth framing, on the wall by the arcade.
+    for i, (x, y, col) in enumerate(((-0.28, 1.62, '#3a2417'), (0.28, 1.56, '#26262a'), (0.84, 1.63, '#7a4a28'), (1.40, 1.57, '#3a2417'))):
+        w, h = 0.36, 0.48; c = spot(x, -DEEP + 0.012, y)
+        m.box(tuple(c), (w + 0.07, 0.024, h + 0.07), 'Panel', col, bevel=0.006); m.box(tuple(c + Vector((0, -0.010, 0))), (w + 0.02, 0.008, h + 0.02), 'Paint', '#f2ecdc', bevel=0.002)
+        picture(m, 'Mag%d' % i, tuple(c + Vector((0, -0.0155, 0))), w - 0.02, h - 0.02)
+    m.box(tuple(spot(-0.62, -DEEP + 0.006, 1.18)), (0.075, 0.012, 0.118), 'Gloss', '#efe7d2', bevel=0.003)
+    m.part = keep
+
+
 def Shell():
     m = Model('Shell'); r = random.Random(1)
     # Floor and ceiling.
     m.quad([(-WIDE, -DEEP, 0), (WIDE, -DEEP, 0), (WIDE, DEEP, 0), (-WIDE, DEEP, 0)], 'Carpet', NEUTRAL, cuts=5)
     m.quad([(WIDE, -DEEP, TALL), (-WIDE, -DEEP, TALL), (-WIDE, DEEP, TALL), (WIDE, DEEP, TALL)], 'Plaster', '#e6dfce', cuts=3)
-    # The TV's wall (x runs from the room's right to its left), the right one, the left one, and the one nobody sees.
+    # The TV's wall (x runs from the room's right to its left), the right one, and the left one.
     dx0, dx1 = -DOOR_X - DOOR_W / 2, -DOOR_X + DOOR_W / 2
     far = move(WIDE, -DEEP, 0) @ turn(z=180)
     wall(m, far, 2 * WIDE, [(WIDE - dx1, WIDE - dx0, 0, DOOR_H)])
     wz, ww, w0, w1 = WINDOW
     wall(m, move(-WIDE, -DEEP, 0) @ turn(z=90), 2 * DEEP, [(DEEP - wz - ww / 2, DEEP - wz + ww / 2, w0, w1)])
     wall(m, move(WIDE, DEEP, 0) @ turn(z=-90), 2 * DEEP, [])
-    keep, m.part = m.part, 'Near'
-    wall(m, move(-WIDE, DEEP, 0), 2 * WIDE, [(4.0, 5.0, 0, 2.05)]); block(m, WIDE - 5.0, WIDE - 4.0, 0, 2.05, -DEEP - 1.2, -DEEP - 1.15, 'Paint', '#3a3026'); m.part = keep
+    near(m)
 
     # The front door's frame, the step, and the porch behind it.
     for x in (DOOR_X - DOOR_W / 2 - 0.045, DOOR_X + DOOR_W / 2 + 0.045): block(m, x - 0.045, x + 0.045, 0, DOOR_H + 0.09, DEEP - 0.03, DEEP + 0.02, 'Paint', '#efe7d2', bevel=0.008)
     block(m, DOOR_X - DOOR_W / 2 - 0.1, DOOR_X + DOOR_W / 2 + 0.1, DOOR_H, DOOR_H + 0.1, DEEP - 0.034, DEEP + 0.02, 'Paint', '#efe7d2', bevel=0.008)
     for x in (DOOR_X - DOOR_W / 2, DOOR_X + DOOR_W / 2): block(m, x - 0.012, x + 0.012, 0, DOOR_H, DEEP, DEEP + 0.16, 'Paint', '#e4dbc4')
     block(m, DOOR_X - DOOR_W / 2, DOOR_X + DOOR_W / 2, DOOR_H - 0.012, DOOR_H + 0.012, DEEP, DEEP + 0.16, 'Paint', '#e4dbc4'); block(m, DOOR_X - DOOR_W / 2, DOOR_X + DOOR_W / 2, 0, 0.018, DEEP - 0.02, DEEP + 0.17, 'Steel', BRASS, bevel=0.005)
-    m.part = 'Porch'
+    keep, m.part = m.part, 'Porch'
     for i in range(11): block(m, DOOR_X - 1.5, DOOR_X + 1.9, -0.06, -0.02, DEEP + 0.17 + i * 0.145, DEEP + 0.17 + i * 0.145 + 0.138, 'Wood', shade('#7a6a58', 0.85 + 0.06 * (i * 3 % 5)), bevel=0.004, seg=1)
     for x in (DOOR_X - 1.3, DOOR_X + 0.85): block(m, x - 0.05, x + 0.05, -0.05, 2.5, DEEP + 1.55, DEEP + 1.65, 'Paint', '#e4dbc4', bevel=0.01)
     for a, b in ((DOOR_X - 1.3, DOOR_X - 0.62), (DOOR_X + 0.62, DOOR_X + 1.9)):
@@ -164,9 +189,15 @@ def Furniture():
     x, z, a = T['SideTable']; m.merge(props.Phone(), standing(x + 0.13, z - 0.07, 0.57, 70))
     # The board over the couch.
     m.merge(props.Trophies(), standing(-WIDE + 0.17, T['Couch'][1], 1.52, 90))
+    # The corner by the arcade: a really small TV on a milk crate, and the console from before.
+    x, y, z = PLAN['screen2'][:3]; a = T['Crate'][2]; s, c = math.sin(math.radians(a)), math.cos(math.radians(a))
+    m.merge(props.TinyTv(), standing(x, z, y, a)); put(props.Crate(), 'Crate'); put(props.Console2(), 'Console2')
+    def by(out, side, up=0.006): return spot(x + s * out - c * side, z + c * out + s * side, up)  # as seen from the TV: towards the room, and to the right of whoever watches
+    cable(m, [by(0.23, -0.08, 0.02), by(0.10, -0.24), by(-0.12, -0.28), by(-0.30, -0.16, 0.05), by(-0.26, 0.0, 0.36)], 0.0035)
+    cable(m, [by(0.23, 0.12, 0.02), by(0.08, 0.32), spot(2.92, -0.98, 0.006), spot(3.05, -1.06, 0.006), spot(3.07, -1.08, 0.2)], 0.0035); m.box(spot(3.085, -1.08, 0.24), (0.012, 0.075, 0.115), 'Plastic', '#e4dcc8', bevel=0.004, seg=1)
     # By the door: the mat, shoes, a bat.
     picture(m, 'Mat', spot(DOOR_X, 1.98, 0.014), 0.72, 0.36, rot=(-90, 0, 180)); m.box(spot(DOOR_X, 1.98, 0.006), (0.74, 0.38, 0.012), 'Cloth', '#5a3e26')
-    props.Sneakers(m, spot(-2.86, 1.30), 78, '#24324f', '#e0a93a')
+    props.Sneakers(m, spot(-2.82, 1.52), 78, '#24324f', '#e0a93a')
     m.merge(stored('Bat'), Matrix.Translation(spot(-1.67, 2.40, 0.42)) @ turn(x=6) @ turn(y=90))
     # Cables: the console to the TV, everything to a power strip.
     c = PLAN['things']['Console']

@@ -10,10 +10,11 @@ using UnityEngine;
 ///
 /// Between matches everyone is in the living room (GameManager.Den.cs), where the match is set up on the TV.
 ///
-/// Modes:
+/// Modes, for as long as a match runs:
 ///   Local  — both players on one keyboard, or one against the bot.
-///   Host   — this machine runs the game as Player 1; waits for Player 2 to join (e.g. over Tailscale).
-///   Join   — this machine is Player 2; it shows whatever the host streams (see NetSession / Mirror).
+///   Host   — this machine runs the game as Player 1; Player 2 sits at another one (e.g. over Tailscale).
+///   Client — this machine is Player 2, or only watches; it shows whatever the host streams (see NetSession / Mirror).
+/// Online, up to four people share a living room, and two of these matches can run at once: see GameManager.Lobby.cs.
 /// </summary>
 [DefaultExecutionOrder(-500)] // run before players so the bot's buttons are ready this frame
 public partial class GameManager : MonoBehaviour
@@ -91,12 +92,12 @@ public partial class GameManager : MonoBehaviour
 
     /// <summary>
     /// Where a player's first-person view goes on THIS machine (normalized viewport), or null if not shown.
-    /// Local: side-by-side split screen. Vs bot / host: Player 1 full screen. Joiner: Player 2 full screen.
+    /// Local: side-by-side split screen. Vs bot / host: Player 1 full screen. Joiner: Player 2 full screen. Spectators: whoever they look at.
     /// </summary>
     public static Rect? ViewportFor(int player)
     {
         var mode = NetSession.Mode;
-        bool shown = mode == NetSession.Role.Client ? player == 1
+        bool shown = mode == NetSession.Role.Client ? player == NetSession.Eyes
                    : mode == NetSession.Role.Host || Bot.Active ? player == 0
                    : true;
         if (!shown) return null;
@@ -104,8 +105,8 @@ public partial class GameManager : MonoBehaviour
         return new Rect(player * 0.5f, 0, 0.5f, 1);
     }
 
-    /// <summary>The only human on this machine: 0, or 1 for the joiner. -1 when both players share it.</summary>
-    public static int LocalPlayer => !Controls.SoloMachine ? -1 : NetSession.Mode == NetSession.Role.Client ? 1 : 0;
+    /// <summary>The only human on this machine: 0, or 1 for the joiner. -1 when both players share it. For spectators, whoever they look at.</summary>
+    public static int LocalPlayer => !Controls.SoloMachine ? -1 : NetSession.Mode == NetSession.Role.Client ? NetSession.Eyes : 0;
 
     bool IsClient => NetSession.Mode == NetSession.Role.Client;
     bool IsHost => NetSession.Mode == NetSession.Role.Host;
@@ -183,15 +184,18 @@ public partial class GameManager : MonoBehaviour
     {
         if (InRound) PauseKeys();
         else if (phase == Phase.MatchOver && Controls.EscapePressed()) { Tally(); LeaveMatch(); return; } // and not out of the seat as well
-        if (InDen) StepDen(Time.unscaledDeltaTime);
-        else if (den != null && den.Shown) CloseDen();
+        float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+        if (InDen || NetSession.Line != NetSession.Role.Offline) StepPeople(dt);
+        if (InDen) StepDen(dt);
+        if (!InDen && den != null && den.Shown) CloseDen();
         Tally();
         if (phase <= Phase.Briefing) GameArt.Prepare(); // hanging a picture takes a moment, so not while playing
 
         // Host: the match also waits while Player 2 is disconnected.
-        bool waitingForPeer = IsHost && phase != Phase.Lobby && !NetSession.Instance.PeerConnected;
+        bool waitingForPeer = IsHost && !InDen && !NetSession.Instance.PeerConnected;
         UpdatePause(waitingForPeer);
         if (waitingForPeer) ready[1] = false; // they get to read the briefing when they're back
+        if (!IsClient) stranded = waitingForPeer && Stranded;
 
         if (Bot.Active && !Paused)
         {
@@ -202,14 +206,13 @@ public partial class GameManager : MonoBehaviour
 
         // Mouse-look scenarios capture the cursor while a round is on screen. Not before: the ready button can be clicked.
         bool lockCursor = hudScenario != null && hudScenario.UsesMouse && InRound && phase != Phase.Briefing && (!Paused || Resuming)
-                          && !waitingForPeer;
+                          && !waitingForPeer && !NetSession.Watching;
         Cursor.lockState = lockCursor ? CursorLockMode.Locked : CursorLockMode.None;
         Cursor.visible = !lockCursor;
 
         if (IsClient)
         {
             Time.timeScale = Paused ? 0f : 1f;
-            UpdateClient();
             return;
         }
 
@@ -269,13 +272,6 @@ public partial class GameManager : MonoBehaviour
         }
     }
 
-    void UpdateClient()
-    {
-        var net = NetSession.Instance;
-        if (net.ConnectFailed) ReturnToMenu(net.Status);
-        else if (net.ReceivedSnapshot && !net.PeerConnected) ReturnToMenu("Disconnected from host.");
-    }
-
     void StartMatch()
     {
         Scores[0] = Scores[1] = 0;
@@ -306,7 +302,7 @@ public partial class GameManager : MonoBehaviour
     /// <summary>Hangs up, and back to our own living room. message: why, if it wasn't our idea.</summary>
     void ReturnToMenu(string message)
     {
-        bool online = NetSession.Mode != NetSession.Role.Offline;
+        bool online = NetSession.Line != NetSession.Role.Offline;
         NetSession.Stop();
         EndMatch();
         if (online) GoHome();
@@ -326,8 +322,9 @@ public partial class GameManager : MonoBehaviour
         round = 0;
         EndPause();
         Time.timeScale = 1f;
-        Bot.Active = false;
+        Bot.Active = stranded = false;
         Bot.Clear();
+        Make.Seats[0] = 0; Make.Seats[1] = 1;
     }
 
     /// <summary>Shuffled deck: every scenario in the rotation is played once before any repeats, never twice in a row
@@ -351,14 +348,10 @@ public partial class GameManager : MonoBehaviour
 
     // ------------------------------------------------------------------ network state
 
-    /// <summary>Joiner: what the scenario wants to tell the host's. In the living room, what our guest is up to.</summary>
-    public float[] JoinerData => phase == Phase.Lobby ? visiting ? TellDen(1) : null : hudScenario != null ? hudScenario.JoinerData() : null;
+    /// <summary>Joiner: what the scenario wants to tell the host's.</summary>
+    public float[] JoinerData => hudScenario != null ? hudScenario.JoinerData() : null;
     /// <summary>Host: here it is.</summary>
-    public void JoinerSent(float[] data)
-    {
-        if (data.Length > 0 && data[0] == DenMark) JoinerInDen(data);
-        else if (current != null) current.JoinerSent(data);
-    }
+    public void JoinerSent(float[] data) { if (current != null) current.JoinerSent(data); }
 
     /// <summary>Host → client: everything the HUD needs.</summary>
     public void WriteState(BinaryWriter w)
@@ -367,13 +360,12 @@ public partial class GameManager : MonoBehaviour
         w.Write(phaseTimer);
         w.Write(pausedBy);
         w.Write(resumeIn);
-        w.Write((byte)((ready[0] ? 1 : 0) | (ready[1] ? 2 : 0)));
+        w.Write((byte)((ready[0] ? 1 : 0) | (ready[1] ? 2 : 0) | (stranded ? 4 : 0)));
         w.Write((byte)Scores[0]);
         w.Write((byte)Scores[1]);
         w.Write(round);
         w.Write((sbyte)lastResult);
         w.Write(RoundsToWin);
-        WriteDen(w);
         w.Write(hudTypeName);
         w.Write(hudTimeLeft);
         w.Write(hudData != null ? hudData.Length : 0);
@@ -394,12 +386,12 @@ public partial class GameManager : MonoBehaviour
         resumeIn = r.ReadSingle();
         int whoIsReady = r.ReadByte();
         for (int p = 0; p < 2; p++) ready[p] = (whoIsReady & (1 << p)) != 0;
+        stranded = (whoIsReady & 4) != 0;
         Scores[0] = r.ReadByte();
         Scores[1] = r.ReadByte();
         round = r.ReadInt32();
         lastResult = r.ReadSByte();
         RoundsToWin = r.ReadInt32();
-        ReadDen(r);
         string typeName = r.ReadString();
         hudTimeLeft = r.ReadSingle();
         int n = r.ReadInt32();
@@ -455,23 +447,24 @@ public partial class GameManager : MonoBehaviour
         if (fade > 0f) UI.Fill(new Rect(0, 0, w, h), new Color(0, 0, 0, fade));
 
         if (menuOpen) DrawPauseMenu(w, h);
-        else if (IsHost && !NetSession.Instance.PeerConnected)
+        else if (stranded)
         {
             UI.Fill(new Rect(0, 0, w, h), new Color(0, 0, 0, 0.6f));
             var r = new Rect(w / 2 - 520, h / 2 - 90, 1040, 180);
             UI.Panel(r, UI.Dark);
-            UI.Text(new Rect(r.x, r.y + 20, r.width, 80), "PLAYER 2 DISCONNECTED", 44, UI.Accent);
+            UI.Text(new Rect(r.x, r.y + 20, r.width, 80), Make.PlayerName(1).ToUpper() + " DISCONNECTED", 44, UI.Accent);
             UI.Text(new Rect(r.x, r.y + 95, r.width, 50), "Paused until they rejoin  ·  Esc to leave", 26, UI.Muted, TextAnchor.MiddleCenter, false, 1);
         }
         else if (Paused) DrawPaused(w, h);
-        if (IsClient || IsHost)
+        if (NetSession.Watching) DrawWatching(h);
+        else if (IsClient || IsHost)
         {
             int me = IsClient ? 1 : 0;
             UI.Text(new Rect(20, h - 46, 600, 36), $"ONLINE  ·  you are {UI.Colored(IsClient ? "BLUE" : "RED", Make.PlayerColors[me])}", 22, UI.Muted, TextAnchor.MiddleLeft, true, 1);
         }
     }
 
-    string PlayerLabel(int p) => p == 0 ? (Bot.Active ? "YOU" : "P1") : (Bot.Active ? "BOT" : "P2");
+    static string PlayerLabel(int p) => Bot.Active ? p == 0 ? "YOU" : "BOT" : "P" + (Make.Seats[p] + 1);
 
     void DrawScoreboard(float w)
     {
@@ -561,7 +554,7 @@ public partial class GameManager : MonoBehaviour
         UI.Text(new Rect(0, h * 0.27f, w, 160), Make.PlayerName(champ).ToUpper(), 130, c, TextAnchor.MiddleCenter, true, 5);
         UI.Text(new Rect(0, h * 0.45f, w, 90), $"{UI.Colored(Scores[0].ToString(), Make.PlayerColors[0])}  —  {UI.Colored(Scores[1].ToString(), Make.PlayerColors[1])}", 72, Color.white);
         if (phaseTimer <= 0f)
-            UI.Text(new Rect(0, h * 0.66f, w, 50), "Press Space or Enter for a rematch  ·  Esc for the living room", 30, UI.Alpha(Color.white, 0.5f + 0.5f * UI.Pulse(3)), TextAnchor.MiddleCenter, true, 2);
+            UI.Text(new Rect(0, h * 0.66f, w, 50), NetSession.Watching ? "They may want a rematch  ·  Esc to get up" : "Press Space or Enter for a rematch  ·  Esc for the living room", 30, UI.Alpha(Color.white, 0.5f + 0.5f * UI.Pulse(3)), TextAnchor.MiddleCenter, true, 2);
     }
 
     static string Dots() => new string('.', 1 + (int)(Time.unscaledTime * 2f) % 3);

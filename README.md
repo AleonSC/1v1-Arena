@@ -1,6 +1,6 @@
 # 1v1 Arena
 
-Local 2-player (shared keyboard) Unity game. Each round is a different mini-game ("scenario") in any
+2-player Unity game, on one keyboard or online, with room for four friends in an online lobby. Each round is a different mini-game ("scenario") in any
 perspective or theme. The round winner gets a point, then the game switches to a new scenario.
 First to 3 wins, or whatever score you pick.
 
@@ -9,12 +9,20 @@ First to 3 wins, or whatever score you pick.
 2. Open any scene (the empty default is fine) and press **Play**. The game boots itself — no setup.
 
 ## The living room
-There is no main menu: you come home through the front door into a 90s living room, and a friend comes in after you.
+There is no main menu: you come home through the front door into a 90s living room, and your friends come in after you: one at the same machine, or up to three online.
 - **Walk** with W A S D or the arrows (or a gamepad), **use** things with Space / Enter, or just click on them. **Player 2** presses Enter (or A on a second gamepad) to come in.
+- **Look around:** Q and E, a drag with the right mouse button or the right stick turn the room. Walking goes by what you see.
 - **Sit down** on the floor, the bean bag or the couch. You pull out a controller and plug it in, and once everybody's plugged in the TV shows the match setup.
 - **Pick games:** each player ticks the games they want. A red 1 and a blue 2 on every picture show who picked it. **START only works when you both picked the same ones**; *Same as 1 / 2* takes over the other's list. Set **First to** from 1 to 10.
 - **Wardrobe** (the dresser by the mirror): hats, faces, hair, clothes, things for your back and controllers, some with absurdly long cords. About half has to be won: rounds, matches, streaks, or a certain game. Trophies turn up on the shelf over the couch.
-- Also: the boombox changes the music, the switch by the door the lights (tap for on or off, hold to dim), and the phone calls a friend online.
+- Also: the boombox changes the music, the switch by the door the lights (tap for on or off, hold to dim), and the phone calls friends online.
+
+### Three or four of you
+This needs everybody at a machine of their own (see *Play online* below).
+- **Two TVs, two matches at once.** The big one is for the first two who sit down at it. A really small one with its own console stands on a milk crate by the arcade.
+- **Watch:** sit down where both controllers are taken, and you see the match they play. **Space** (A) switches between the two players' views, **Esc** gets you up again.
+- Everybody has a number and a colour in the room. In a match it's always red against blue.
+- If somebody's line drops, their match waits, and joining again brings them straight back into it.
 
 ## Play solo vs a bot
 Sit down, choose **VS BOT** on the TV and pick Easy, Medium or Hard. The bot comes over from next door.
@@ -24,16 +32,16 @@ You are Player 1 (either key set works); the bot is Player 2 (blue).
 1. Install [Tailscale](https://tailscale.com/download) on both PCs and sign in to the same tailnet
    (or share the host machine with your friend's tailnet).
 2. Both players run the game (a build from **File → Build Profiles**, or the editor).
-3. **Host:** pick up the phone next to the couch (or **ONLINE** on the TV, or **MENU → PLAY ONLINE**), then **Invite a friend to your room**. It lists your Tailscale IP (`100.x.y.z`).
-4. **Friend:** pick up your own phone, type that IP (or the host's MagicDNS name) and **Join**. You walk in through the host's front door, in your own outfit.
-5. Sit down, both of you, and agree on the games on the TV. Either of you can press START. Host = Player 1 (red), joiner = Player 2 (blue).
+3. **Host:** pick up the phone next to the couch (or **ONLINE** on the TV, or **MENU → PLAY ONLINE**), then **Invite friends to your room**. It lists your Tailscale IP (`100.x.y.z`).
+4. **Friends (up to three):** pick up your own phone, type that IP (or the host's MagicDNS name) and **Join**. You walk in through the host's front door, in your own outfit.
+5. Two of you sit down at the same TV and agree on the games. Either can press START. The lower number plays red.
    Online, each player can use **either** key set. Either player can pause; it goes on once both are back.
 
 Notes
 - Both players need the **same version** of the game; a mismatch is reported when joining.
 - Uses TCP port **7777** on the host. If it can't connect, allow the game (or Unity Editor) through the
   host's firewall — Windows usually asks the first time you host.
-- The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
+- The red player's machine runs the match; the blue player's and the spectators' stream the picture (~30 updates/sec). Everything goes through the host's machine, so the best connection should host.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
 - Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Taken, Hush and Moonshadow the joiner's machine draws the game itself too, from the state the host sends.
 - The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Taken, Hush, Moonshadow and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
@@ -541,14 +549,16 @@ sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` a
 Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs` and `Moonshadow.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
 `AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs` and `Moonshadow.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs` sends the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`.
+**Spectators** get what Player 2's machine gets, and run the same code: `NetSession.Watching` is true there, and they send nothing. So a joiner that plays ahead or shows its own choices at once mustn't do that while watching (see `Hockey/Sim/Online.cs`, `Moonshadow.cs`), and `Make.PlayerName(p)` gives the right names.
+
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`).
 
 Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 
 ## Structure
 - `Core/GameManager.cs` — round loop, scoring, scenario rotation, HUD
-- `Core/GameManager.Den.cs` — the living room: who's in it, joining and leaving, what's unlocked, and what of it goes online. `GameManager.DenHud.cs` draws its prompts, wardrobe and phone, `GameManager.DenTv.cs` the match setup on the TV
-- `Core/Den/Sim/` — the room without Unity: floor plan and walking (`Floor.cs`, `Guest.cs`), poses (`Stance.cs`), everything to wear and how it's won (`Locker.cs`), and who picked which games (`Ballot.cs`). Tested in `Core/Den/Tests/`
+- `Core/GameManager.Den.cs` — the living room: who's in it, joining and leaving, and what's unlocked. `GameManager.Lobby.cs` keeps it the same for everybody online: who's where, who plays whom, who watches. `GameManager.DenHud.cs` draws its prompts, wardrobe and phone, `GameManager.DenTv.cs` the match setup on the TV
+- `Core/Den/Sim/` — the room without Unity: floor plan and walking (`Floor.cs`, `Guest.cs`), who's here, the front door and the controllers (`Party.cs`), poses (`Stance.cs`), everything to wear and how it's won (`Locker.cs`), and who picked which games (`Ballot.cs`). Tested in `Core/Den/Tests/`
 - `Core/Den/` + `Resources/Den/` — the room on screen: `DenRoom.cs`, `DenKid.cs` (characters and cords), `DenLook.cs` (materials), `DenTune.cs` (the boombox), `Profile.cs` (what each player owns and wears)
 - `Art/Den/` — its models, pictures and baked light, made in Blender by script. [How to change them](Art/Den/README.md)
 - `Core/GameManager.Menu.cs` — settings, and the backdrop between rounds
@@ -558,7 +568,7 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
   and `Gallery.cs` has that done in the background when the game starts (blurry for a moment, then sharp)
 - `Core/Scenario.cs` — base class for all scenarios
 - `Core/Controls.cs` — 2-player input (new Input System or legacy)
-- `Core/Net/NetSession.cs` — host/join over TCP, remote input, snapshot send/receive
+- `Core/Net/NetSession.cs` — host/join over TCP (four at most, the host in the middle), remote input, snapshot send/receive, watching
 - `Core/Net/Mirror.cs` — replicates the scenario's visuals to the joiner
 - `Core/Net/Link.cs` — framed TCP connection with background threads
 - `Core/PostFx.cs` + `Resources/ArenaPost.shader` — bloom, colour grade, vignette, film grain, colour fringes and light shafts on every camera, plus soft shade in corners where a scenario asks for it

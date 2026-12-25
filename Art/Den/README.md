@@ -11,7 +11,7 @@ pip install bpy==5.3.1 numpy scipy pillow xatlas
 | The characters, controller, door, clothes or trophies (`kid.py`, `wear.py`) | `python3 export.py Kid Wear` (no names = all) | seconds |
 | A picture or pattern (`textures.py`) | `python3 textures.py Rug Posters` | seconds |
 | The room, its lamps or what stands in it (`room.py`, `props.py`) | the steps below | 15 minutes on 4 cores |
-| The floor plan (`Den/Sim/Floor.cs`) | in Unity: **Tools → 1v1 Arena → Write Den Layout For Blender**, then the steps | |
+| The floor plan, seats or poses (`Den/Sim/Floor.cs`, `Stance.cs`) | in Unity: **Tools → 1v1 Arena → Write Den Layout For Blender**, then the steps | |
 
 ```
 python3 light.py build
@@ -25,6 +25,7 @@ python3 light.py air       # the light on whoever walks about
 
 - `work/` (not in git) keeps `den.blend`, to open in Blender. Set `DEN_WORK` to put it elsewhere.
 - Every mesh is named `Part_Material`, and the game finds parts by that. `base.py` and `DenLook.cs` hold the same table of materials.
+- **The wall behind the camera** (`near()` in `room.py`, parts named `Near_*`) is only shown once the room has been turned: `DenRoom.cs` hides it while the camera stands outside.
 - **A new thing to wear:** model it in `wear.py` under a name of its own, export, then add a line to `Den/Sim/Locker.cs` that says what it's called and how it's won.
 - `python3 look.py room` or `python3 look.py Tv` draws a quick preview into `work/`.
 

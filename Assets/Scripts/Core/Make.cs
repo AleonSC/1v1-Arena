@@ -13,7 +13,18 @@ public static class Make
         new Color(0.28f, 0.62f, 1.00f), // Player 2: blue
     };
 
-    public static string PlayerName(int p) => p == 0 ? "Player 1" : Bot.Active ? "Bot" : "Player 2";
+    /// <summary>Everybody's colour in the living room, by their number there. In a match it's red against blue, whoever plays.</summary>
+    public static readonly Color[] GuestColors =
+    {
+        PlayerColors[0], PlayerColors[1],
+        new Color(0.30f, 0.80f, 0.42f), // Player 3: green
+        new Color(0.72f, 0.45f, 1.00f), // Player 4: purple
+    };
+
+    /// <summary>Who plays as Player 1 and as Player 2, by their number in the living room.</summary>
+    public static readonly int[] Seats = { 0, 1 };
+
+    public static string PlayerName(int p) => p == 1 && Bot.Active ? "Bot" : "Player " + (Seats[p] + 1);
 
     public static Color Hex(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.magenta;
     public static Color Shade(Color c, float k) => new Color(c.r * k, c.g * k, c.b * k, c.a);

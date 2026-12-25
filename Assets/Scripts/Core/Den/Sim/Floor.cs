@@ -24,6 +24,29 @@ namespace Den.Sim
         public float Turn;
         /// <summary>Which way of sitting on the floor: 0 cross-legged, 1 knees up, 2 legs out.</summary>
         public int Style;
+        /// <summary>Which of the TVs it's at.</summary>
+        public int Tv;
+    }
+
+    /// <summary>A TV with a console of its own, for two to play on. Screen: the middle of its glass. Turn: which way that looks.</summary>
+    public struct Telly
+    {
+        public Vector3 Screen, Console;
+        public float Wide, Tall, Turn;
+        /// <summary>How far in front of it there's a good place to sit.</summary>
+        public float Best;
+
+        /// <summary>From the TV towards whoever watches it, and to their right.</summary>
+        public Vector3 Out => Way(0f, 1f);
+        public Vector3 Right => Way(-1f, 0f);
+        /// <summary>Where a controller plugs in. side: 0 or 1, from the left.</summary>
+        public Vector3 Port(int side) => Console + Way(side == 0 ? 0.045f : -0.015f, 0.115f) + Vector3.up * 0.022f;
+
+        Vector3 Way(float x, float z)
+        {
+            float a = Turn * Mathf.Deg2Rad, s = Mathf.Sin(a), c = Mathf.Cos(a);
+            return new Vector3(x * c + z * s, 0f, z * c - x * s);
+        }
     }
 
     public enum Use { None, Seat, Wardrobe, Phone, Boombox, Lights, Door }
@@ -44,17 +67,29 @@ namespace Den.Sim
     {
         public const float Wide = 3.1f, Deep = 2.5f, Tall = 2.6f; // half, half, full
         public const float DoorX = -2.3f, DoorWide = 0.95f, DoorTall = 2.05f;
-        public const float CouchHeight = 0.44f, BeanHeight = 0.36f;
+        public const float CouchHeight = 0.57f, BeanHeight = 0.37f; // of what you sit on: the cushions, and the dent in the bag
         public const float Mirrored = 226f; // which way you stand when you dress: towards the camera
         public const float Body = 0.2f; // how much room a guest takes up
 
-        public static readonly Vector2 Porch = new Vector2(DoorX, 3.5f), Mat = new Vector2(DoorX, 1.62f);
+        public static readonly Vector2 Porch = new Vector2(DoorX, 3.5f), Mat = new Vector2(DoorX, 1.38f);
+        /// <summary>What the front door turns on, how long it is, how far it opens in degrees, and how far from it people have to be.</summary>
+        public static readonly Vector2 Hinge = new Vector2(DoorX - DoorWide / 2f + 0.015f, Deep + 0.04f);
+        public const float Leaf = 0.92f, DoorTurn = 98f, DoorGap = 0.23f;
 
-        /// <summary>The middle of the TV's glass, how large it is, and where controllers plug in.</summary>
-        public static readonly Vector3 Screen = new Vector3(0.75f, 0.86f, 1.93f);
-        public const float ScreenWide = 0.56f, ScreenTall = 0.42f;
-        public static readonly Vector3 Console = new Vector3(0.75f, 0.03f, 1.42f);
-        public static Vector3 Port(int player) => Console + new Vector3(player == 0 ? -0.045f : 0.015f, 0.022f, -0.115f);
+        /// <summary>How far somebody at p is from the front door when it's that far open, 0 to 1.</summary>
+        public static float FromDoor(Vector2 p, float open)
+        {
+            float a = DoorTurn * Q.Ease(open) * Mathf.Deg2Rad;
+            Vector2 way = new Vector2(Mathf.Cos(a), -Mathf.Sin(a)), off = p - Hinge;
+            return (off - way * Mathf.Clamp(Vector2.Dot(off, way), 0f, Leaf)).magnitude;
+        }
+
+        /// <summary>The big one, and the really small one on a milk crate next to the arcade.</summary>
+        public static readonly Telly[] Tvs =
+        {
+            new Telly { Screen = new Vector3(0.75f, 0.86f, 1.93f), Wide = 0.56f, Tall = 0.42f, Turn = 180f, Best = 1.53f, Console = new Vector3(0.75f, 0.03f, 1.42f) },
+            new Telly { Screen = new Vector3(2.66f, 0.44f, -0.50f), Wide = 0.16f, Tall = 0.12f, Turn = 245f, Best = 0.9f, Console = new Vector3(2.40f, 0.015f, -0.64f) },
+        };
 
         static Placed Put(string name, float x, float z, float turn, float halfX = 0f, float halfZ = 0f, bool round = false) =>
             new Placed { Name = name, At = new Vector2(x, z), Turn = turn, Half = new Vector2(halfX, halfZ), Round = round };
@@ -63,8 +98,9 @@ namespace Den.Sim
         {
             Put("Couch", -2.5f, -0.85f, 90f, 1.09f, 0.45f), Put("SideTable", -2.72f, 0.66f, 90f, 0.24f, 0.24f, true), Put("Beanbag", 2.15f, 0.32f, -62f, 0.40f, 0.40f, true),
             Put("Shelf", -1.02f, 2.32f, 180f, 0.55f, 0.18f), Put("TvStand", 0.75f, 2.17f, 180f, 0.78f, 0.27f), Put("Console", 0.75f, 1.42f, 180f, 0.16f, 0.14f),
-            Put("FloorLamp", 1.82f, 2.18f, 180f, 0.16f, 0.16f, true), Put("Dresser", 2.55f, 2.24f, 180f, 0.46f, 0.24f), Put("Arcade", 2.62f, -1.62f, 270f, 0.37f, 0.42f),
-            Put("Plant", -2.72f, -2.2f, 0f, 0.24f, 0.24f, true), Put("Radiator", 2.99f, 0.62f, 270f, 0.5f, 0.09f), Put("Guitar", 2.82f, -0.72f, 292f, 0.17f, 0.17f, true),
+            Put("FloorLamp", 1.82f, 2.18f, 180f, 0.16f, 0.16f, true), Put("Dresser", 2.55f, 2.24f, 180f, 0.46f, 0.24f), Put("Arcade", 2.67f, -1.80f, 270f, 0.37f, 0.42f),
+            Put("Plant", -2.72f, -2.2f, 0f, 0.24f, 0.24f, true), Put("Radiator", 2.99f, 0.62f, 270f, 0.5f, 0.09f), Put("Guitar", -2.88f, 1.20f, 112f, 0.17f, 0.17f, true),
+            Put("Crate", 2.79f, -0.49f, 245f, 0.20f, 0.17f), Put("Console2", 2.40f, -0.64f, 245f, 0.13f, 0.11f),
             Put("Records", -0.25f, 2.3f, 180f, 0.2f, 0.17f), Put("Rug", 0.62f, 0.35f, 0f), Put("Pizza", -0.42f, 0.98f, 24f), Put("Snacks", 1.12f, 0.92f, 0f),
         };
 
@@ -74,14 +110,17 @@ namespace Den.Sim
             return default;
         }
 
-        static Seat Sit(Rest kind, float x, float z, float turn, float fromX, float fromZ, int style = 0) =>
-            new Seat { Kind = kind, At = new Vector2(x, z), Turn = turn, From = new Vector2(fromX, fromZ), Style = style };
+        static Seat Sit(Rest kind, float x, float z, float turn, float fromX, float fromZ, int style = 0, int tv = 0) =>
+            new Seat { Tv = tv, Kind = kind, At = new Vector2(x, z), Turn = turn, From = new Vector2(fromX, fromZ), Style = style };
 
         public static readonly Seat[] Seats =
         {
-            Sit(Rest.Floor, 0.10f, 0.42f, 21f, 0.0f, 0.02f, 0), Sit(Rest.Floor, 0.78f, 0.22f, 0f, 0.78f, -0.18f, 1), Sit(Rest.Floor, 1.46f, 0.46f, -24f, 1.5f, 0.04f, 2),
-            Sit(Rest.Beanbag, 1.99f, 0.40f, -62f, 1.62f, 0.86f),
-            Sit(Rest.Couch, -2.28f, -0.32f, 90f, -1.78f, -0.32f), Sit(Rest.Couch, -2.28f, -0.88f, 90f, -1.78f, -0.88f), Sit(Rest.Couch, -2.28f, -1.44f, 90f, -1.78f, -1.44f),
+            Sit(Rest.Floor, 0.10f, 0.42f, 21f, 0.0f, 0.02f, 0), Sit(Rest.Floor, 0.78f, 0.22f, 0f, 0.78f, -0.18f, 1), Sit(Rest.Floor, 1.34f, 0.44f, -21f, 1.38f, 0.02f, 2),
+            Sit(Rest.Beanbag, 1.885f, 0.461f, -62f, 1.62f, 0.86f),
+            Sit(Rest.Couch, -2.22f, -0.32f, 90f, -1.76f, -0.32f), Sit(Rest.Couch, -2.22f, -0.88f, 90f, -1.76f, -0.88f), Sit(Rest.Couch, -2.22f, -1.44f, 90f, -1.76f, -1.44f),
+            // On the carpet by the small one: two to play, and room for two to look over their shoulders.
+            Sit(Rest.Floor, 1.88f, -0.57f, 85f, 1.53f, -0.63f, 0, 1), Sit(Rest.Floor, 2.10f, -1.06f, 45f, 1.81f, -1.27f, 1, 1),
+            Sit(Rest.Floor, 1.25f, -0.83f, 77f, 0.88f, -0.89f, 2, 1), Sit(Rest.Floor, 1.50f, -1.37f, 53f, 1.24f, -1.62f, 0, 1),
         };
 
         /// <summary>Next to every seat, where the rest of a very long controller cord ends up.</summary>
@@ -89,6 +128,7 @@ namespace Den.Sim
         {
             new Vector2(-0.52f, 0.28f), new Vector2(0.42f, -0.34f), new Vector2(1.16f, -0.16f), new Vector2(1.62f, -0.30f),
             new Vector2(-1.42f, -0.22f), new Vector2(-1.42f, -0.84f), new Vector2(-1.42f, -1.46f),
+            new Vector2(1.72f, -0.94f), new Vector2(1.99f, -1.43f), new Vector2(1.05f, -1.25f), new Vector2(1.41f, -1.88f),
         };
 
         public static readonly Spot[] Spots =
@@ -109,7 +149,8 @@ namespace Den.Sim
         /// <summary>Moves p out of the walls and everything that stands around. Outdoors: may stand in the doorway.</summary>
         public static Vector2 Clear(Vector2 p, float body = Body, bool outdoors = false)
         {
-            for (int round = 0; round < 2; round++)
+            for (int round = 0; round < 4; round++) // out of one thing can be into the next
+            {
                 foreach (var t in Things)
                 {
                     if (t.Half == Vector2.zero) continue;
@@ -131,9 +172,10 @@ namespace Den.Sim
                     }
                     p = t.At + Turned(q, t.Turn);
                 }
-            p.x = Mathf.Clamp(p.x, -Wide + body, Wide - body);
-            bool inDoor = outdoors && Mathf.Abs(p.x - DoorX) < DoorWide * 0.5f - body + 0.1f;
-            p.y = Mathf.Clamp(p.y, -Deep + body, inDoor ? Porch.y : Deep - body);
+                p.x = Mathf.Clamp(p.x, -Wide + body, Wide - body);
+                bool inDoor = outdoors && Mathf.Abs(p.x - DoorX) < DoorWide * 0.5f - body + 0.1f;
+                p.y = Mathf.Clamp(p.y, -Deep + body, inDoor ? Porch.y : Deep - body);
+            }
             return p;
         }
 
@@ -146,7 +188,8 @@ namespace Den.Sim
             string N(float v) => v.ToString("0.###", CultureInfo.InvariantCulture);
             s.Append("{\n \"wide\": ").Append(N(Wide)).Append(", \"deep\": ").Append(N(Deep)).Append(", \"tall\": ").Append(N(Tall));
             s.Append(",\n \"door\": [").Append(N(DoorX)).Append(", ").Append(N(DoorWide)).Append(", ").Append(N(DoorTall)).Append(']');
-            s.Append(",\n \"screen\": [").Append(string.Join(", ", N(Screen.x), N(Screen.y), N(Screen.z), N(ScreenWide), N(ScreenTall))).Append(']');
+            foreach (var tv in Tvs)
+                s.Append(tv.Turn == 180f ? ",\n \"screen\": [" : ",\n \"screen2\": [").Append(string.Join(", ", N(tv.Screen.x), N(tv.Screen.y), N(tv.Screen.z), N(tv.Wide), N(tv.Tall))).Append(']');
             s.Append(",\n \"things\": {");
             for (int i = 0; i < Things.Length; i++)
                 s.Append(i > 0 ? "," : "").Append("\n  \"").Append(Things[i].Name).Append("\": [").Append(string.Join(", ", N(Things[i].At.x), N(Things[i].At.y), N(Things[i].Turn))).Append(']');

@@ -161,7 +161,7 @@ public partial class GameManager
         for (int c = 0; c < columns; c++)
         {
             bool pad = c == players;
-            string title = pad ? (me < 0 && pads == 1 ? "P2 GAMEPAD" : "GAMEPAD") : me >= 0 ? "YOU" : "PLAYER " + (c + 1);
+            string title = pad ? (me < 0 && pads == 1 ? "P2 GAMEPAD" : "GAMEPAD") : me >= 0 ? NetSession.Watching ? "KEYS" : "YOU" : "PLAYER " + (c + 1);
             UI.Text(new Rect(r.x + actionWidth + c * width, y, width, 30f), title, 18, pad ? UI.Muted : Tint(me >= 0 ? me : c), TextAnchor.MiddleLeft, true, 0);
         }
         y += 42f;
@@ -180,7 +180,7 @@ public partial class GameManager
             y += row;
             UI.Fill(new Rect(r.x, y - 1f, r.width, 1f), LineColor);
         }
-        string note = me >= 0 ? "Player 2's keys (arrows, Enter and so on) work too." : pads == 0 ? "Player 2 can also plug in a gamepad." : "";
+        string note = NetSession.Watching ? "" : me >= 0 ? "Player 2's keys (arrows, Enter and so on) work too." : pads == 0 ? "Player 2 can also plug in a gamepad." : "";
         UI.Text(new Rect(r.x, y + 10f, r.width, 28f), note, 18, UI.Alpha(UI.Muted, 0.75f), TextAnchor.MiddleLeft, false, 0);
     }
 
@@ -219,7 +219,7 @@ public partial class GameManager
     /// <summary>Lights up in the player's colour once they're ready. Works with their Action button, or a click if it's yours to press.</summary>
     void ReadyButton(Rect r, int p)
     {
-        int me = LocalPlayer;
+        int me = NetSession.Watching ? 2 : LocalPlayer; // 2: neither
         bool mine = me < 0 || me == p, hot = false;
         if (mine && !Paused && UI.Hit(r, out hot)) // not through the pause menu
         {

@@ -29,7 +29,7 @@ namespace Den
 
         static readonly Dictionary<string, Material> still = new Dictionary<string, Material>(), moving = new Dictionary<string, Material>();
         static Shader solid, screen;
-        static readonly int power = Shader.PropertyToID("_DenPower"), tv = Shader.PropertyToID("_DenTv"), balls = Shader.PropertyToID("_DenBalls"), moods = Shader.PropertyToID("_DenMood"), warm = Shader.PropertyToID("_DenWarm");
+        static readonly int power = Shader.PropertyToID("_DenPower"), tv = Shader.PropertyToID("_DenTv"), tv2 = Shader.PropertyToID("_DenTv2"), count = Shader.PropertyToID("_DenCount"), balls = Shader.PropertyToID("_DenBalls"), moods = Shader.PropertyToID("_DenMood"), warm = Shader.PropertyToID("_DenWarm");
 
         static Shader Load(string name)
         {
@@ -75,19 +75,21 @@ namespace Den
             Cosy = new Mood { Lamps = 0.08f, Night = 0.11f, Screen = 0.5f, Fall = 1.1f, Gain = 0.6f, Bulbs = 0.5f, Mirrors = 0.7f, Warm = new Vector3(1.5f, 1f, 0.62f) },
             Full = new Mood { Lamps = 0.25f, Night = 0.30f, Screen = 0.8f, Fall = 0.35f, Gain = 0.95f, Bulbs = 0.85f, Mirrors = 0.8f, Warm = new Vector3(1.05f, 1f, 0.95f) };
 
-        /// <summary>How bright the lamps are, 0 to 1, the TV and the light on the porch, and the colour of what's on TV.</summary>
-        public static void Light(float lamps, float screen, float porch, Color picture)
+        /// <summary>How bright the lamps are, 0 to 1, what light the big TV and the small one give, and the porch.</summary>
+        public static void Light(float lamps, Vector3 big, Vector3 small, float porch)
         {
             const float mid = Den.Sim.Dimmer.Cosy;
             var m = lamps < mid ? Mood.Mix(Off, Cosy, lamps / mid) : Mood.Mix(Cosy, Full, (lamps - mid) / (1f - mid));
-            Shader.SetGlobalVector(power, new Vector4(m.Lamps * Exposure, m.Night * Exposure, screen * m.Screen * Exposure, porch * Exposure));
+            Shader.SetGlobalVector(power, new Vector4(m.Lamps * Exposure, m.Night * Exposure, m.Screen * Exposure, porch * Exposure));
             Shader.SetGlobalVector(moods, new Vector4(m.Fall, m.Gain, m.Bulbs * Mathf.Clamp01(lamps * 20f), m.Mirrors));
             Shader.SetGlobalVector(warm, m.Warm);
-            Shader.SetGlobalVector(tv, picture.linear);
+            Shader.SetGlobalVector(tv, big);
+            Shader.SetGlobalVector(tv2, small);
         }
 
-        /// <summary>Whatever keeps light off the floor: 20 balls.</summary>
-        public static void Balls(Vector4[] all) => Shader.SetGlobalVectorArray(balls, all);
+        /// <summary>What keeps light off the floor: this many balls at most (see Den.cginc).</summary>
+        public const int Balls = 28;
+        public static void Shade(Vector4[] all, int n) { Shader.SetGlobalVectorArray(balls, all); Shader.SetGlobalFloat(count, n); }
 
         static void Picture(Material m, string slot, string name)
         {

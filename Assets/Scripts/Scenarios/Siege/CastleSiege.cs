@@ -109,7 +109,7 @@ public class CastleSiege : Scenario
         }
         else if (!stream.Sample(now, dt)) return;
 
-        bool playing = !GameManager.Paused && now.Winner < 0 && (battle != null ? IsPlaying : now.Pace > 0f);
+        bool playing = !GameManager.Paused && !NetSession.Watching && now.Winner < 0 && (battle != null ? IsPlaying : now.Pace > 0f);
         view.StopPointing();
         foreach (var h in hands) h.Update(now, view, Mathf.Min(Time.unscaledDeltaTime, 0.1f), playing);
         if (hands.Count == 1 && now.AtWar != atWar) { atWar = now.AtWar; if (atWar) view.Camera.All(); }

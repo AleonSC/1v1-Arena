@@ -246,7 +246,8 @@ public class SquareUp : Scenario
     static string Who(int p)
     {
         if (!Controls.SoloMachine) return "P" + (p + 1);
-        return p == (NetSession.Mode == NetSession.Role.Client ? 1 : 0) ? "You" : Bot.Active ? "Bot" : "Rival";
+        if (NetSession.Watching) return "P" + (Make.Seats[p] + 1);
+        return p == GameManager.LocalPlayer ? "You" : Bot.Active ? "Bot" : "Rival";
     }
 
     public override void DrawHud(float[] data)
