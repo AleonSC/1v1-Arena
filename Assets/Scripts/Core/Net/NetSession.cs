@@ -112,9 +112,9 @@ public class NetSession : MonoBehaviour
 
     /// <summary>
     /// Add one whenever two machines would take the same message differently: a new field, another order, a game that packs its
-    /// HudData in a new way. What can be counted needs no help: the list of games and the sizes of the messages are in Fingerprint.
+    /// HudData in a new way, or other rules in a fight that both play out (Square Up). What can be counted needs no help: the list of games and the sizes of the messages are in Fingerprint.
     /// </summary>
-    const int Format = 1;
+    const int Format = 2;
 
     /// <summary>Tells versions of the game apart. Two that differ in this don't connect.</summary>
     static ulong Fingerprint()
