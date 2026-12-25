@@ -9,7 +9,7 @@ using UnityEngine;
 /// are moved around here, with a few live sparks on top; there are no art files, but for Masquerade's (Art/Masquerade/textures.py),
 /// Rainbow's End's (Art/Rainbow/menu.py), Tightrope's (Art/Tightrope/look.py), Broadside's (Art/Broadside/menu.py),
 /// Thin Ice's (Art/Skate/menu.py), Ace High's (Art/Aces/menu.py), Dumpster Dive's (Art/Dump/menu.py),
-/// Dead Air's (Art/DeadAir/menu.py) and Blockfall's (Art/Blockfall/menu.py).
+/// Dead Air's (Art/DeadAir/menu.py), Blockfall's (Art/Blockfall/menu.py) and Last Train's (Art/Train/look.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture.
 ///
@@ -62,6 +62,7 @@ public static class GameArt
         { typeof(DeadAir), new Entry { Tagline = "One dot, and it's late", Draw = Blip, Start = 0.5f } }, // and this
         { typeof(Blockfall), new Entry { Tagline = "Don't stand under it", Draw = Falling, Start = 0.35f } }, // and this
         { typeof(Monologue), new Entry { Tagline = "Finish the speech. Or stop it.", Draw = Showdown, Start = 1.2f } }, // and this
+        { typeof(LastTrain), new Entry { Tagline = "Three moves, both at once", Draw = Robbers, Start = 0.62f } }, // and this
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -963,6 +964,37 @@ public static class GameArt
         // A glint on the shades
         float glint = Mathf.Repeat(t - 1f, 3.6f);
         if (glint < 0.5f) c.Spark(hero.Of(-73f, 38f), 20f * Sin(glint * 2f * Mathf.PI), Color.white);
+    }
+
+    static readonly Texture2D[] train = new Texture2D[3];
+
+    /// <summary>Last Train: red shoots along the roofs, blue jumps out of the way, and the desert rushes by. look.py found where the gun is.</summary>
+    static void Robbers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.55f, 0.40f, 0.42f));
+        float since = Mathf.Repeat(t, 3.2f) - 0.6f, kick = Fade(since, 6f), rattle = 0.5f * Sin(t * 23f) + 0.4f * Sin(t * 31f + 1f);
+        float hop = Mathf.Clamp01((since + 0.25f) / 0.7f), jump = 4f * hop * (1f - hop);
+        var me = new Shift(-1.5f * Sin(t * 0.6f) - 2.5f * kick, rattle * 0.6f + 1f * kick, 1.03f + 0.004f * kick);
+        for (int i = 0; i < train.Length; i++)
+        {
+            if (train[i] == null) train[i] = Resources.Load<Texture2D>("Train/Menu" + i);
+            if (train[i] == null) continue;
+            c.Image(train[i], i == 0 ? new Shift(1.2f * Sin(t * 0.6f), rattle * 0.35f, 1.03f) : i == 1 ? new Shift(1.2f * Sin(t * 0.6f) + 3f * Sin(since * 2f) * jump, rattle * 0.35f - 7f * jump, 1.03f) : me);
+            for (int k = 0; i == 0 && k < 14; k++) // sand on the wind
+            {
+                float go = Mathf.Repeat(t * (0.7f + 0.5f * Odd(k, 1f)) + Odd(k, 2f), 1f), low = 20f + 130f * Odd(k, 3f);
+                c.Glow(new Vector2(190f - 380f * go, low + 14f * go), 1.5f + 2.2f * Odd(k, 4f), new Color(1f, 0.80f, 0.58f, 0.5f * Sin(go * Mathf.PI)));
+            }
+        }
+        if (since < 0f || since > 2f) return;
+        var muzzle = me.Of(-31f, -48f);
+        for (int k = 0; k < 6; k++)
+        {
+            float out_ = (1f - Mathf.Exp(-since * (3f + k * 0.5f))) * (5f + 5f * k);
+            c.Glow(muzzle + new Vector2(out_ * 0.9f - since * 16f, out_ * 0.15f - since * (5f + 2f * k) + 2f * Sin(k * 2.4f)), 5f + 1.6f * k + since * 13f, new Color(0.96f, 0.90f, 0.84f, 0.8f * Fade(since, 1.8f)));
+        }
+        c.Glow(muzzle, 46f, UI.Alpha(new Color(1f, 0.66f, 0.3f), Fade(since, 9f)));
+        c.Glow(muzzle, 15f, UI.Alpha(new Color(1f, 0.95f, 0.8f), Fade(since, 12f)));
     }
 
     /// <summary>For games without a picture of their own.</summary>
