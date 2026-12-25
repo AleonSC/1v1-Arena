@@ -27,8 +27,8 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege and Masquerade the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade and Ace High the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Ace High, Crash Test and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey the joiner's machine plays a little ahead of the host, so their own mallet answers at once. Goals count when the host says so.
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
@@ -221,6 +221,20 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 - **Pistol:** hold Action. Drawing takes a second, everybody sees it and the crowd runs. A direction picks who to aim at; let go to shoot whoever is circled, or before it's ready to put it away. Shoot anybody but your rival and you lose.
 - Guests go home as midnight nears, so there are fewer and fewer to hide behind. The clock on the wall shows how long is left.
 
+**Ace High (3D dogfight, split screen locally):** Player 1 flies the red plane, Player 2 the blue one. Shoot your rival down three times.
+
+| | Fly (up is up) | Guns | Rocket | Boost (hold) | Brake (hold) | Barrel roll |
+|---|---|---|---|---|---|---|
+| Player 1 | Mouse or W A S D | Click or F | Right click or E | Space | C | R |
+| Player 2 | Arrows or I J K L | Enter | O | Right Shift | H | U |
+| Gamepad | Left stick | Right trigger | Left trigger | A | B | X |
+
+- **Guns:** aim at the small ring ahead of your rival, where they will be when the bullets get there. Hold too long and the guns jam.
+- **Rockets:** keep your rival in front of you until the lock closes, then fire. You carry two, and get one back every 11 seconds.
+- **Barrel roll** when it says ROLL to shake a rocket off. Bullets bounce off a rolling plane too.
+- **Brake** to turn tighter and get behind them, **boost** to get away. Both use the same energy.
+- **Clouds** hide you: nothing can lock on to you inside one. **Balloons** carry repairs, rockets or red-hot guns: fly through one or shoot it.
+
 Vs bot / online you can use any of these, and J, K, L, I to attack.
 - **Block:** hold away. Add down for lows; stand for jumps and overheads. The fist or foot about to hit glows: white, block either way; green, crouch; orange, stand; purple, can't be blocked.
 - **Combo:** light, heavy, special, pressing each as the last one connects. Uppercut (away + heavy) launches: hold up as it hits to jump after them.
@@ -253,6 +267,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 | Wizard Duel | Over the shoulder, in a candlelit hall (split screen locally) | Knock out (time-out after 2 minutes: most health) |
 | Skysunder | Behind your fighter, in the air (split screen locally) | Knock out (3 minutes; time-out: most health) |
 | Masquerade | Top-down 3D | Run three errands, or shoot your rival (90 seconds; time-out: most errands) |
+| Ace High | Behind your plane (split screen locally) | First to three shoot-downs (3 minutes; time-out: most shoot-downs, then most health) |
 
 ## Add a scenario
 1. Create a class in `Assets/Scripts/Scenarios/` that inherits `Scenario`.
@@ -341,6 +356,9 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Scenarios/Masquerade/` — Masquerade. `Sim/` is the game itself (no scene objects, 60 steps a second): `BallSim.cs` (rules), `Mingler.cs` (how a guest moves; this is the disguise), `Ballroom.cs` (floor and errands), `Rules.cs` (every number to tune), `Brain.cs` (bot; it only goes by what can be seen and heard).
   `BallState.cs` is one moment of it, from the simulation or the network, and leaves out who the players are; `BallView.cs` (camera, marks, effects), `BallGuest.cs` (how a guest moves), `BallLook.cs` (models, materials) and `BallHud.cs` draw it. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Masquerade/` + `Resources/Masquerade/` — its ballroom, guests and baked light, made in Blender by script, and their shaders. [How to change them](Art/Masquerade/README.md)
+- `Scenarios/Aces/` — Ace High. `Sim/` is the dogfight itself (no scene objects, 60 steps a second): `Battle.cs` (guns, rockets, supplies, shoot-downs), `Plane.cs` (flying), `World.cs` (cliffs, clouds, airship), `Rules.cs` (every number to tune), `Brain.cs` (bot).
+  `AceHigh.cs` ties it to the match and `Yoke.cs` turns mouse, keys and sticks into flying; `AcesView.cs` (world, effects), `AcesPlane.cs`, `AcesClouds.cs`, `AcesGlow.cs` (tracers, fire, smoke), `AcesLook.cs` (models, materials, light), `AcesCamera.cs`, `AcesHud.cs`, `AcesAudio.cs` (engines, wind) and `AcesMusic.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Aces/` + `Resources/Aces/` — its planes, islands, clouds and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Aces/README.md)
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
 
 ## Tune the spin-outs
@@ -389,3 +407,14 @@ In `Scenarios/Masquerade/Sim/Rules.cs`:
 - `DrawTime`, `Range` — how much warning a pistol gives, and how far it reaches
 
 In `Mingler.cs`, `Wander` sets where guests go and how long they stay, `Steer` how they walk. In `Brain.cs`, the `By(easy, hard)` pairs set how much the bot notices and how sure it wants to be.
+
+## Tune Ace High
+All in `Scenarios/Aces/Sim/Rules.cs`:
+- `Goal`, `Seconds`, `Health` — how long a match and a plane last
+- `Cruise`, `Boosted`, `Braked`, `Pitch`, `Yaw`, `BrakeTurn` — how fast planes fly and turn
+- `Magnet`, `MagnetPull`, `GunDamage`, `HeatUp` — how much bullets help you aim, what they do, and how soon the guns jam
+- `RocketDamage`, `RocketTurn`, `LockTime`, `RocketEvery` — how dangerous rockets are, and how many you get
+- `RollTime`, `RollEvery` — how long a barrel roll protects you, and how often
+- `SupplyEvery`, `Repair`, `HotFor` — balloons
+
+In `Brain.cs`, the bot's skill sets how well it aims, how soon it rolls and how often it fires.

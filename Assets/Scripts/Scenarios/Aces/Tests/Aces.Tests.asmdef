@@ -1,0 +1,13 @@
+{
+    "name": "Aces.Tests",
+    "rootNamespace": "Aces.Tests",
+    "references": ["Aces.Sim"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "ACES_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.test-framework", "expression": "1.0.0", "define": "ACES_TESTS" }
+    ]
+}
