@@ -27,8 +27,8 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice and Ace High the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High and The Monologue the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, The Monologue and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
@@ -302,6 +302,25 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 - **Brake** to turn tighter and get behind them, **boost** to get away. Both use the same energy.
 - **Clouds** hide you: nothing can lock on to you inside one. **Balloons** carry repairs, rockets or red-hot guns: fly through one or shoot it.
 
+**The Monologue (action movie, split screen locally):** one of you is the hero, the other the villain. You swap every time the game comes up.
+
+| Hero | Run | Jump, slide | Punch, or say something cool |
+|---|---|---|---|
+| Player 1 | A, D | W, S | Space |
+| Player 2 | Left, Right | Up, Down | Enter |
+| Gamepad | Left stick | Left stick up, down | A |
+
+| Villain | Give the speech (hold) | Pick a trap | Spring it (laser: high, low) |
+|---|---|---|---|
+| Player 1 | Space | A, D | W, S |
+| Player 2 | Enter | Left, Right | Up, Down |
+| Gamepad | A | Left stick | Left stick up, down |
+
+- **Hero:** up five floors to the big red button. Jump trapdoors, sharks and low beams, slide under high beams, stay out from under the press.
+- **Villain:** the laser only charges while you talk. No hands free for traps then, and you see nothing but your own face. Let go to look at the cameras; you pick up where you left off.
+- **Henchmen** can't hit anybody who keeps moving. Punch them.
+- **The last word:** right after you escape a trap, say something cool. It costs the villain his place in the speech.
+
 Vs bot / online you can use any of these, and J, K, L, I to attack.
 - **Block:** hold away. Add down for lows; stand for jumps and overheads. The fist or foot about to hit glows: white, block either way; green, crouch; orange, stand; purple, can't be blocked.
 - **Combo:** light, heavy, special, pressing each as the last one connects. Uppercut (away + heavy) launches: hold up as it hits to jump after them.
@@ -339,6 +358,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 | Broadside | First person (split screen locally) | Sink the other ship while you keep yours afloat (3 minutes; time-out: less water) |
 | Thin Ice | Behind your skater (split screen locally) | First over the line (2½ minutes; time-out: furthest ahead) |
 | Ace High | Behind your plane (split screen locally) | First to three shoot-downs (3 minutes; time-out: most shoot-downs, then most health) |
+| The Monologue | The hero from the side, the villain in close-up (split screen locally) | Hero: hit the big red button. Villain: finish the speech (2 minutes; time-out: hero) |
 
 ## Add a scenario
 1. Create a class in `Assets/Scripts/Scenarios/` that inherits `Scenario`.
@@ -442,6 +462,9 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Scenarios/Aces/` — Ace High. `Sim/` is the dogfight itself (no scene objects, 60 steps a second): `Battle.cs` (guns, rockets, supplies, shoot-downs), `Plane.cs` (flying), `World.cs` (cliffs, clouds, airship), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `AceHigh.cs` ties it to the match and `Yoke.cs` turns mouse, keys and sticks into flying; `AcesView.cs` (world, effects), `AcesPlane.cs`, `AcesClouds.cs`, `AcesGlow.cs` (tracers, fire, smoke), `AcesLook.cs` (models, materials, light), `AcesCamera.cs`, `AcesHud.cs`, `AcesAudio.cs` (engines, wind) and `AcesMusic.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Aces/` + `Resources/Aces/` — its planes, islands, clouds and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Aces/README.md)
+- `Scenarios/Monologue/` — The Monologue. `Sim/` is the game itself (no scene objects, 60 steps a second): `LairSim.cs` (rules), `Plan.cs` (the five floors and their traps), `Speech.cs` (every speech and one-liner), `Rules.cs` (every number to tune), `Brain.cs` (bot, plays either side).
+  `Monologue.cs` ties it to the match and swaps the roles. `LairState.cs` is one moment of it, from the simulation or the network; `LairView.cs` (effects), `LairEye.cs` (every camera shot), `LairPerson.cs` (the cast), `LairTraps.cs`, `LairLook.cs` (models, materials), `LairHud.cs`, `LairSounds.cs` and `LairAudio.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Monologue/` + `Resources/Monologue/` — its volcano, cast, traps and baked light, made in Blender by script, and their shaders. [How to change them](Art/Monologue/README.md)
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
 
 ## Tune the spin-outs
@@ -542,3 +565,14 @@ All in `Scenarios/Aces/Sim/Rules.cs`:
 - `SupplyEvery`, `Repair`, `HotFor` — balloons
 
 In `Brain.cs`, the bot's skill sets how well it aims, how soon it rolls and how often it fires.
+
+## Tune The Monologue
+All in `Scenarios/Monologue/Sim/Rules.cs`:
+- `Seconds` — how long until help arrives
+- `Pace`, `Leap`, `SlideTime`, `TubeTime` — how fast the hero runs, jumps, slides and gets up a floor
+- `GetUp`, `Flat`, `Hot`, `Thrown`, `Safe` — what each mistake costs, and how long nothing can hurt him after
+- `Warn`, `Strike`, `Rest` — how long each trap warns, lasts and takes to be ready again
+- `Chance`, `CoolRest`, `Fluster` — how long you have for a one-liner, how often you get one, and how long it throws the villain
+- `Roll`, `RollMost` — how much quicker the speech goes when he doesn't stop
+
+What they say is in `Speech.cs`: the longer a sentence, the longer it takes. Which traps are where is in `Plan.cs`; the lair has holes to match, so change `PLAN` in `Art/Monologue/base.py` too and rebuild it ([how](Art/Monologue/README.md)).

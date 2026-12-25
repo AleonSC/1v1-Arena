@@ -57,6 +57,7 @@ public static class GameArt
         { typeof(Broadside), new Entry { Tagline = "One ship, one pair of hands", Draw = Volley, Start = 0.8f } }, // and this
         { typeof(ThinIce), new Entry { Tagline = "Left, right, left, right", Draw = Skaters, Start = 0.5f } }, // and this
         { typeof(AceHigh), new Entry { Tagline = "Two planes, one sky", Draw = Dogfight, Start = 0.9f } }, // and this
+        { typeof(Monologue), new Entry { Tagline = "Finish the speech. Or stop it.", Draw = Showdown, Start = 1.2f } }, // and this
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -852,6 +853,28 @@ public static class GameArt
         }
         c.Image(sky[1], them);
         c.Image(sky[2], me);
+    }
+
+    static readonly Texture2D[] volcano = new Texture2D[3];
+    /// <summary>The Monologue: the villain goes on and on, and the hero has had enough of it. From menu.py.</summary>
+    static void Showdown(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.2f, 0.1f, 0.16f));
+        for (int i = 0; i < volcano.Length; i++) if (volcano[i] == null) volcano[i] = Resources.Load<Texture2D>("Monologue/Menu" + i);
+        if (volcano[0] == null || volcano[1] == null || volcano[2] == null) return;
+        // He nods along with every word, and takes a breath now and then
+        float words = Mathf.Clamp01(Sin(t * 0.9f) * 3f + 1.6f);
+        var villain = new Shift(2f * Sin(t * 0.5f), 2f + words * 1.6f * Mathf.Abs(Sin(t * 5.5f)), 1.05f, 80f, 60f);
+        var hero = new Shift(-3f * Sin(t * 0.5f), 3f + 1.5f * Sin(t * 1.4f), 1.2f, -100f, 165f);
+        c.Image(volcano[0], new Shift(1.5f * Sin(t * 0.35f), 0f, 1.04f));
+        float charge = Mathf.Repeat(t, 4.8f) / 4.8f;
+        c.Glow(-62f, -40f, 60f + 90f * charge, new Color(1f, 0.12f, 0.22f, 0.45f * charge)); // the laser warms up
+        c.Image(volcano[1], villain);
+        foreach (var eye in new[] { new Vector2(132.5f, 134.7f), new Vector2(143.7f, 132.8f) }) c.Glow(villain.Of(eye.x, eye.y), 5f + 3f * charge, new Color(1f, 0.25f, 0.25f, 0.8f));
+        c.Image(volcano[2], hero);
+        // A glint on the shades
+        float glint = Mathf.Repeat(t - 1f, 3.6f);
+        if (glint < 0.5f) c.Spark(hero.Of(-73f, 38f), 20f * Sin(glint * 2f * Mathf.PI), Color.white);
     }
 
     /// <summary>For games without a picture of their own.</summary>
