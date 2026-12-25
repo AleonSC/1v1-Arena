@@ -139,6 +139,9 @@ namespace Lair
 
         // ---------------------------------------------------------------- every frame
 
+        /// <summary>Starts listening over, after a picture that only filled the time until the host was heard. Whoever comes in halfway doesn't get everything from before at once.</summary>
+        public void Forget() => heard = -1;
+
         public void Update(LairState s, float dt)
         {
             Cast(s.HeroIs);

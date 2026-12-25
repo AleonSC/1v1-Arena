@@ -14,9 +14,9 @@ namespace Den
         readonly Transform eyes, blades, cape, load;
         readonly Dictionary<string, List<Renderer>> mouths = new Dictionary<string, List<Renderer>>();
         readonly Dictionary<string, (Limb limb, Color main, Color second)> want = new Dictionary<string, (Limb, Color, Color)>();
-        readonly List<Renderer> controller = new List<Renderer>();
+        readonly List<Renderer> controller = new List<Renderer>(), calm = new List<Renderer>(), cross = new List<Renderer>(); // the last two: their brows
         Outfit worn;
-        bool dressed, bright;
+        bool dressed, bright, angry;
         Mouth mouth = (Mouth)99;
         float busy, wantBusy, nextBusy;
 
@@ -47,7 +47,9 @@ namespace Den
             load.SetParent(limbs[(int)Limb.Chest], false);
             foreach (var (part, _, r) in body.All)
             {
-                if (part == "Smile" || part == "Grin" || part == "Oh")
+                if (part == "Brows") calm.Add(r);
+                if (part == "Scowl") { cross.Add(r); r.enabled = false; }
+                if (part == "Smile" || part == "Grin" || part == "Oh" || part == "Grit")
                 {
                     if (!mouths.TryGetValue(part, out var all)) mouths[part] = all = new List<Renderer>();
                     all.Add(r);
@@ -77,6 +79,7 @@ namespace Den
 
             Put("Head", Limb.Head, skin, flush);
             Put("Brows", Limb.Head, hair, hair);
+            Put("Scowl", Limb.Head, hair, skin);
             Item hat = Locker.Of(o, Wear.Hat), face = Locker.Of(o, Wear.Face), back = Locker.Of(o, Wear.Back), top = Locker.Of(o, Wear.Top), legs = Locker.Of(o, Wear.Legs), shoes = Locker.Of(o, Wear.Shoes), held = Locker.Of(o, Wear.Pad);
             string style = Locker.Of(o, Wear.Hair).Model;
             if (hat.Model != null && Covers.Contains(hat.Model) && Under.TryGetValue(style, out string less)) style = less;
@@ -123,6 +126,7 @@ namespace Den
                 if (made == "Plastic") r.sharedMaterial = held.Cloth != null ? DenLook.Cloth(held.Cloth) : DenLook.Get("Plastic", false);
             }
             blades.gameObject.SetActive(hat.Model == "Propeller");
+            Measure();
         }
 
         void Wearing(DenModel model, Item top, Item legs, Item shoes)
@@ -161,8 +165,7 @@ namespace Den
             Stance.Take(g, t, busy, look);
             Root.localPosition = new Vector3(g.At.x, 0f, g.At.y);
             Root.localRotation = Quaternion.Euler(0f, g.Turn, 0f);
-            for (int i = 0; i < limbs.Length; i++) { limbs[i].localPosition = Stance.At[i]; limbs[i].localRotation = Stance.Turn[i]; }
-            eyes.localScale = new Vector3(1f, Mathf.Max(0.05f, Stance.Eyes), 1f);
+            Pose();
             blades.localRotation = Quaternion.Euler(0f, t * (140f + 500f * g.Pace) % 360f, 0f);
             // A cape is as long as they are: it gathers behind whoever sits down.
             float down = g.Now == Doing.Sitting ? Guest.Seated(g.Clock) : g.Now == Doing.Rising ? 1f - Q.Ease(g.Clock / Guest.RiseTime) : g.Down ? 1f : 0f, high = 1f - 0.29f * down;
@@ -170,18 +173,72 @@ namespace Den
             if (bag) high = 1f - 0.45f * down;
             cape.localScale = new Vector3(1f, high, 1f);
             cape.localPosition = new Vector3(0f, 0.32f * (1f - high), 0f);
+            cape.localRotation = Quaternion.identity;
             load.localPosition = new Vector3(0f, (bag ? 0.13f : 0.03f) * down, 0f); // and what's stiff rides up
+            if (bright) // they light up with every step
+                for (int side = 0; side < 2; side++)
+                {
+                    float step = Mathf.Repeat(g.Steps / 1.02f + side * 0.5f, 1f);
+                    body.Glow(side == 0 ? "FootLightsL" : "FootLightsR", g.Pace > 0.2f ? (step < 0.2f ? 4f : 0.5f) : 0.8f + 0.4f * Mathf.Sin(t * 2f + side * 3f));
+                }
+        }
+
+        /// <summary>Every limb where the stance has it, and the face that goes with it.</summary>
+        void Pose()
+        {
+            for (int i = 0; i < limbs.Length; i++) { limbs[i].localPosition = Stance.At[i]; limbs[i].localRotation = Stance.Turn[i]; }
+            eyes.localScale = new Vector3(1f, Mathf.Max(0.05f, Stance.Eyes), 1f);
             foreach (var r in controller) if (r.enabled != Stance.PadShown) r.enabled = Stance.PadShown;
             if (Stance.Mouth != mouth)
             {
                 mouth = Stance.Mouth;
                 foreach (var m in mouths) foreach (var r in m.Value) r.gameObject.SetActive(m.Key == mouth.ToString());
             }
-            if (bright) // they light up with every step
-                for (int side = 0; side < 2; side++)
+            if (Stance.Angry == angry) return;
+            angry = Stance.Angry;
+            foreach (var r in calm) r.enabled = !angry;
+            foreach (var r in cross) r.enabled = angry;
+        }
+
+        /// <summary>One side of the face-off before a match: see FaceOff.cs. t: its clock. from: where the camera is.</summary>
+        public void Show(int side, float t, Taunt taunt, Vector3 from)
+        {
+            FaceOff.Place(side, t, FaceOff.Front(front), out Vector3 at, out float turn);
+            Root.localPosition = at;
+            Root.localRotation = Quaternion.Euler(0f, turn, 0f);
+            Stance.Take(side, t, taunt, Quaternion.Euler(0f, -turn, 0f) * (from - at - new Vector3(0f, 1.1f, 0f)));
+            Pose();
+            blades.localRotation = Quaternion.Euler(0f, t * 640f % 360f, 0f);
+            // There's a draught on this stage: a cape blows about, round where it's tied.
+            Vector3 neck = new Vector3(0f, 0.29f, -0.06f);
+            Quaternion blown = Quaternion.Euler(5f + 2.5f * Mathf.Sin(t * 6.3f + side) + 1.5f * Mathf.Sin(t * 10.7f), 0f, 2.5f * Mathf.Sin(t * 4.1f + side * 2f));
+            cape.localScale = Vector3.one;
+            cape.localRotation = blown;
+            cape.localPosition = neck - blown * neck;
+            load.localPosition = Vector3.zero;
+            for (int foot = 0; bright && foot < 2; foot++) body.Glow(foot == 0 ? "FootLightsL" : "FootLightsR", 1.5f + 2.5f * Mathf.Max(0f, Mathf.Sin(t * 9f + foot * Mathf.PI)));
+        }
+
+        /// <summary>How far their head reaches ahead of its joint, with whatever is on it. And how far that sticks out above an ordinary head.</summary>
+        float front;
+        public float Tall { get; private set; }
+
+        void Measure()
+        {
+            front = Tall = 0f;
+            var head = limbs[(int)Limb.Head];
+            foreach (var model in new[] { body, wear })
+                foreach (var (part, _, r) in model.All)
                 {
-                    float step = Mathf.Repeat(g.Steps / 1.02f + side * 0.5f, 1f);
-                    body.Glow(side == 0 ? "FootLightsL" : "FootLightsR", g.Pace > 0.2f ? (step < 0.2f ? 4f : 0.5f) : 0.8f + 0.4f * Mathf.Sin(t * 2f + side * 3f));
+                    if (!r.gameObject.activeSelf || part == "Blades" || !r.transform.IsChildOf(head)) continue;
+                    var box = r.GetComponent<MeshFilter>().sharedMesh.bounds;
+                    for (int i = 0; i < 8; i++)
+                    {
+                        Vector3 corner = box.center + Vector3.Scale(box.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1));
+                        corner = head.InverseTransformPoint(r.transform.TransformPoint(corner));
+                        front = Mathf.Max(front, corner.z);
+                        Tall = Mathf.Max(Tall, corner.y - 0.40f);
+                    }
                 }
         }
 

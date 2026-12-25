@@ -191,10 +191,13 @@ namespace Wizardry
         {
             Tick++;
             for (int i = 0; i < 2; i++) Act(i, i == 0 ? a : b);
+            GoOff(a, b);
             if (Locked) Struggle(a, b);
             for (int i = 0; i < 2; i++) Walk(i, i == 0 ? a : b);
             Apart();
-            for (int i = 0; i < 2; i++) { Swirl(i); Circle(i); Shield(i); }
+            for (int i = 0; i < 2; i++) Swirl(i);
+            Circles();
+            for (int i = 0; i < 2; i++) Shield(i);
             Fly();
             for (int i = 0; i < 2; i++) Count(P[i], i);
             if (!Over && (P[0].Down || P[1].Down)) Winner = P[0].Down && P[1].Down ? -1 : P[0].Down ? 1 : 0;
@@ -218,9 +221,12 @@ namespace Wizardry
 
         // ---------------------------------------------------------------- casting
 
+        readonly int[] done = { -1, -1 }; // the spell each of them finishes in this tick, or -1
+
         void Act(int who, in Pad pad)
         {
             var m = P[who];
+            done[who] = -1;
             int fresh = (pad.Held | pad.Taps) & ~m.Held | pad.Taps;
             m.Held = pad.Held;
             m.Yaw = Mathf.Repeat(m.Yaw + pad.Look.x, 360f);
@@ -257,13 +263,26 @@ namespace Wizardry
             m.Busy = SpellBook.Of(spell).Rest;
             m.Cool[(int)spell] = SpellBook.Of(spell).Cooldown;
             m.Last = (int)spell; m.Since = 0;
-            Say(Ev.Cast, who, spell, Sight.Tip(m));
-            Release(who, spell, pad.Move);
+            done[who] = (int)spell;
+        }
+
+        /// <summary>
+        /// What was finished in this tick. If both finish at once, both spells count, and it doesn't matter who is who:
+        /// first whoever blinks away, then what flies or stands, and then lightning, as it hits right away.
+        /// </summary>
+        void GoOff(in Pad a, in Pad b)
+        {
+            for (int turn = 0; turn < 2; turn++)
+                for (int i = 0; i < 2; i++)
+                    if (done[i] >= 0 && done[i] != (int)Spell.Lightning && done[i] == (int)Spell.Blink == (turn == 0)) Release(i, (Spell)done[i], (i == 0 ? a : b).Move);
+            bool one = done[0] == (int)Spell.Lightning, two = done[1] == (int)Spell.Lightning;
+            if (one || two) Lightning(one, two);
         }
 
         void Release(int who, Spell spell, Vector2 move)
         {
             var m = P[who];
+            Say(Ev.Cast, who, spell, Sight.Tip(m));
             switch (spell)
             {
                 case Spell.Spark: Launch(who, Shot.Spark, Rules.SparkSpeed, 1); break;
@@ -278,7 +297,6 @@ namespace Wizardry
                     Runes[who] = new Rune { At = Spot(who), Life = Rules.RuneLife };
                     Say(Ev.Rune, who, spell, new Vector3(Runes[who].At.x, 0f, Runes[who].At.y));
                     break;
-                case Spell.Lightning: Strike(who); break;
                 case Spell.Blink:
                     var way = move.sqrMagnitude > 0.04f ? move.normalized : Vector2.up;
                     Vector2 f = Sight.Flat(m.Yaw), to = m.Pos + (f * way.y + new Vector2(f.y, -f.x) * way.x) * Rules.BlinkFar;
@@ -343,30 +361,54 @@ namespace Wizardry
 
         // ---------------------------------------------------------------- lightning
 
-        void Strike(int who)
+        /// <summary>From where, which way, and how far it is to stone, to the rival and to their barrier.</summary>
+        struct Bolt
+        {
+            public Vector3 Tip, Way;
+            public float Far, Body, Shield;
+            public bool Hit, Meets; // Meets: the rival's own
+        }
+
+        /// <summary>From one of them, or from both at once.</summary>
+        void Lightning(bool one, bool two)
+        {
+            Bolt a = Trace(0), b = Trace(1); // before anybody is hurt
+            for (int i = 0; i < 2; i++) if (i == 0 ? one : two) Say(Ev.Cast, i, Spell.Lightning, (i == 0 ? a : b).Tip);
+            if (one && a.Meets || two && b.Meets)
+            {
+                LockT = 1; LockV = 0f;
+                foreach (var m in P) { m.Casting = -1; m.Wish = -1; m.Last = (int)Spell.Lightning; m.Since = 0; m.Cool[(int)Spell.Lightning] = SpellBook.Of(Spell.Lightning).Cooldown; m.Shove = Vector2.zero; }
+                Say(Ev.Lock, one && a.Meets ? 0 : 1, Spell.Lightning, a.Tip, b.Tip);
+                return;
+            }
+            if (one) Strike(0, a);
+            if (two) Strike(1, b);
+        }
+
+        Bolt Trace(int who)
         {
             var m = P[who];
             var o = P[1 - who];
             Vector3 tip = Sight.Tip(m), aim = Aim(who), way = (aim - tip).normalized;
             if (Vector3.Dot(way, m.Way) < 0.3f) way = m.Way;
             float far = Hall.Free(tip, way, Rules.BoltReach, 0.05f), body = Body(o, tip, way, Rules.BoltWidth);
-            var ward = Wards[1 - who];
-            float shield = ward.Cross(tip, tip + way * far, 0f) * far;
+            float shield = Wards[1 - who].Cross(tip, tip + way * far, 0f) * far;
             bool hit = body < far && body < shield;
             // Theirs is about to go off, or just did: they meet in the middle.
             bool same = o.Casting == (int)Spell.Lightning && o.F >= SpellBook.Of(Spell.Lightning).Windup - Rules.LockWindow || o.Last == (int)Spell.Lightning && o.Since < Rules.LockWindow;
-            if (hit && same && !o.Helpless && Vector3.Angle(o.Way, -way) < 30f)
-            {
-                LockT = 1; LockV = 0f;
-                foreach (var one in P) { one.Casting = -1; one.Wish = -1; one.Last = (int)Spell.Lightning; one.Since = 0; one.Cool[(int)Spell.Lightning] = SpellBook.Of(Spell.Lightning).Cooldown; one.Shove = Vector2.zero; }
-                Say(Ev.Lock, who, Spell.Lightning, Sight.Tip(P[0]), Sight.Tip(P[1]));
-                return;
-            }
+            return new Bolt { Tip = tip, Way = way, Far = far, Body = body, Shield = shield, Hit = hit, Meets = hit && same && !o.Helpless && Vector3.Angle(o.Way, -way) < 30f };
+        }
+
+        void Strike(int who, in Bolt bolt)
+        {
+            var m = P[who];
+            Vector3 tip = bolt.Tip, way = bolt.Way;
+            float far = bolt.Far, body = bolt.Body, shield = bolt.Shield;
             if (shield < far && shield < body)
             {
                 var at = tip + way * shield;
                 Say(Ev.Lightning, who, Spell.Lightning, tip, at);
-                bool back = ward.Age < Rules.WardPerfect;
+                bool back = Wards[1 - who].Age < Rules.WardPerfect;
                 Batter(1 - who, back ? 0f : Rules.BoltHurt * 2f, Spell.Lightning, at);
                 if (!back) return;
                 Say(Ev.Reflect, 1 - who, Spell.Lightning, at);
@@ -375,7 +417,7 @@ namespace Wizardry
                 return;
             }
             Say(Ev.Lightning, who, Spell.Lightning, tip, tip + way * Mathf.Min(far, body));
-            if (hit) Hurt(1 - who, Rules.BoltHurt, Spell.Lightning, tip + way * body, way * 5f);
+            if (bolt.Hit) Hurt(1 - who, Rules.BoltHurt, Spell.Lightning, tip + way * body, way * 5f);
             else Say(Ev.Fizzle, who, Spell.Lightning, tip + way * far);
         }
 
@@ -439,7 +481,7 @@ namespace Wizardry
             Say(Ev.WardDown, whose, what, at);
         }
 
-        /// <summary>A blast: less further out, nothing behind a barrier or a pillar.</summary>
+        /// <summary>A blast: less further out, nothing behind a barrier or a pillar. owner: -1 if it's as much the one's as the other's.</summary>
         void Blast(int owner, Vector3 at, float reach, float damage, float shove, Spell what, int spared)
         {
             for (int i = 0; i < 2; i++)
@@ -451,7 +493,7 @@ namespace Wizardry
                 off.y = 0f;
                 float far = Mathf.Max(0f, Mathf.Min(near, (m.Feet + Vector3.up * 0.3f - at).magnitude) - Rules.Radius);
                 if (far > reach || near > 0.01f && Hall.Free(at + (m.Heart - at) / near * 0.12f, (m.Heart - at) / near, near, 0f, false) < near - Rules.Radius - 0.15f) continue;
-                if (Wards[1 - owner].Cross(at, m.Heart, 0f) <= 1f) continue;
+                if (Wards[owner < 0 ? i : 1 - owner].Cross(at, m.Heart, 0f) <= 1f) continue;
                 float k = 1f - far / reach;
                 if (i == owner) k *= 0.5f;
                 Hurt(i, damage * (0.35f + 0.65f * k), what, m.Heart, off.normalized * shove * (0.4f + 0.6f * k));
@@ -464,6 +506,8 @@ namespace Wizardry
         {
             for (int i = 0; i < Air.Length; i++)
                 if (Air[i].Kind != Shot.None) Move(ref Air[i]);
+            for (int i = 0; i < 2; i++)
+                if (opened[i].Up) { Holes[i] = opened[i]; opened[i] = default; }
 
             // Two that meet wear each other down.
             for (int i = 0; i < Air.Length; i++)
@@ -478,7 +522,8 @@ namespace Wizardry
                     bool both = a.Kind == Shot.Fire && b.Kind == Shot.Fire;
                     int left = a.Might - b.Might;
                     Say(steam ? Ev.Steam : Ev.Clash, a.Owner, a.Spell, at);
-                    if (left <= 0) End(ref a, both || a.Kind == Shot.Fire && !steam);
+                    if (both) Burst(-1, at, -1); // one blast, from both of them
+                    if (left <= 0) End(ref a, a.Kind == Shot.Fire && !steam && !both);
                     if (left >= 0) End(ref b, b.Kind == Shot.Fire && !steam && !both);
                     if (left > 0) a.Might = left; else if (left < 0) b.Might = -left;
                 }
@@ -501,8 +546,13 @@ namespace Wizardry
         void Burst(ref Missile m, int spared)
         {
             m.Kind = Shot.None;
-            Say(Ev.Burst, m.Owner, Spell.Fireball, m.At);
-            Blast(m.Owner, m.At, Rules.Splash, Rules.SplashHurt, Rules.FireShove * 0.7f, Spell.Fireball, spared);
+            Burst(m.Owner, m.At, spared);
+        }
+
+        void Burst(int owner, Vector3 at, int spared)
+        {
+            Say(Ev.Burst, owner, Spell.Fireball, at);
+            Blast(owner, at, Rules.Splash, Rules.SplashHurt, Rules.FireShove * 0.7f, Spell.Fireball, spared);
         }
 
         void Move(ref Missile m)
@@ -598,11 +648,13 @@ namespace Wizardry
 
         // ---------------------------------------------------------------- what stays
 
+        readonly Hole[] opened = new Hole[2]; // in this tick: they pull once everything has flown on, whoever's flew first
+
         void Open(ref Missile m)
         {
             var at = m.At;
             at.y = Mathf.Clamp(at.y, 1.1f, 3f);
-            Holes[m.Owner] = new Hole { At = at, Life = Rules.HoleLife };
+            opened[m.Owner] = new Hole { At = at, Life = Rules.HoleLife };
             Say(Ev.Hole, m.Owner, Spell.Vortex, at);
             m.Kind = Shot.None;
         }
@@ -626,16 +678,15 @@ namespace Wizardry
             Blast(owner, h.At, Rules.HoleEdge + (h.Fed > 3 ? 1.2f : 0f), Rules.HoleHurt + Mathf.Min(12f, h.Fed * 3f), 9f, Spell.Vortex, -1);
         }
 
-        void Circle(int owner)
+        void Circles()
         {
-            ref var r = ref Runes[owner];
-            if (!r.Up) return;
-            r.Life--; r.Age++;
-            if (!r.Armed) return;
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < 2; i++) if (Runes[i].Up) { Runes[i].Life--; Runes[i].Age++; }
+            for (int k = 0; k < 4; k++)
             {
+                int i = k / 2;
                 var m = P[i];
-                if (m.Down || m.Ghost > 0 || m.Aloft || m.Light > 0 || (m.Pos - r.At).magnitude > Rules.RuneRadius) continue;
+                var r = Runes[k % 2 == 0 ? 1 - i : i]; // whoever stands in both is caught by the rival's
+                if (!r.Armed || m.Down || m.Ghost > 0 || m.Aloft || m.Light > 0 || (m.Pos - r.At).magnitude > Rules.RuneRadius) continue;
                 m.Lifted = Rules.LiftFor; m.Light = Rules.LiftRest;
                 m.From = r.At;
                 Say(Ev.Lift, i, Spell.Levitation, m.Feet);

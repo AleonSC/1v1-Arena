@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Rainbow.Tests
 {
-    /// <summary>Compiled only once the Test Framework package is installed (Window → Package Manager).</summary>
+    /// <summary>How to run these: README, "Tests".</summary>
     public class RainbowTests
     {
         const float Dt = 1f / 60f;

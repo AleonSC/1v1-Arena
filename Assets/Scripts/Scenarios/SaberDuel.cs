@@ -148,7 +148,7 @@ public class SaberDuel : Scenario
                 happened++;
             }
         sim.Events.Clear(); // the joiner hears of them from the host
-        if (sim.Over && !joiner) DeclareWinner(sim.Winner);
+        if (sim.Over && !joiner) DeclareWinner(sim.Winner == Sim.Draw ? -1 : sim.Winner);
     }
 
     void Show(float dt)
@@ -187,7 +187,7 @@ public class SaberDuel : Scenario
     {
         if (d == null || d.Length < packet.Length || view == null) return;
         joiner = true;
-        bool fresh = !met || id != (int)d[0]; // this copy lives on when the same game is played twice in a row
+        bool fresh = !met || id != (int)d[0]; // the first we hear of it
         met = true;
         if (fresh)
         {

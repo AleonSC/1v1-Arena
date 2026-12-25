@@ -87,6 +87,9 @@ namespace Wire
 
         // ---------------------------------------------------------------- every frame
 
+        /// <summary>Starts listening over, after a picture that only filled the time until the host was heard. Whoever comes in halfway doesn't get everything from before at once.</summary>
+        public void Forget() => heard = -1;
+
         public void Update(WireState s, float dt)
         {
             float moving = s.Pace > 0f ? dt : 0f;
