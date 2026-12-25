@@ -137,6 +137,7 @@ public class SniperShowdown : Scenario
         foreach (var p in players) p.ShowMarker(Revealed);
         if (Revealed) foreach (var t in towers) t.OpenShades(); // nowhere left to hide
 
+        foreach (var p in players) if (p.JustDied) return; // if both fire at once, both shots count
         // A last bullet that kills still wins, so check deaths first.
         bool a0 = players[0].Alive, a1 = players[1].Alive;
         if (a0 && a1) { a0 = players[0].Ammo > 0; a1 = players[1].Ammo > 0; }
@@ -458,6 +459,8 @@ public class Sniper : MonoBehaviour
     public Sniper Rival { get; set; }
     public float Health { get; private set; } = 100f;
     public bool Alive => Health > 0f;
+    /// <summary>In this very frame. They finish what they were doing in it.</summary>
+    public bool JustDied => diedAt == Time.frameCount;
     public int Ammo { get; private set; } = Rounds;
     public float HurtFlash { get; private set; }
     public float HurtAngle { get; private set; }
@@ -496,6 +499,7 @@ public class Sniper : MonoBehaviour
     Vector3 planar;
     float pitch, vy, coyote, bolt, crouch, kick, recoil, bob, landDip, unsteady, deathT, swaySeed, tug, tuck;
     bool wasGrounded = true, fireHeld, crouchHeld, reloadHeld, boltSound;
+    int diedAt = -1;
 
     public void Init(SniperShowdown s, SniperTower t, int index, PlayerView v, Rig r)
     {
@@ -531,7 +535,7 @@ public class Sniper : MonoBehaviour
         landDip = Mathf.Lerp(landDip, 0f, 1f - Mathf.Exp(-9f * dt));
         rig.Muzzle.localScale = Vector3.one * (MuzzleFlash > 0f ? Random.Range(0.55f, 0.8f) : 0f);
 
-        if (!Alive) { Fall(dt); return; }
+        if (!Alive && !JustDied) { Fall(dt); return; }
         var input = scenario.IsPlaying ? Controls.Fps(Index) : default(FpsInput);
 
         // Look. Zooming in slows the turn to match.
@@ -713,11 +717,7 @@ public class Sniper : MonoBehaviour
         else
         {
             Sfx.Play(Sound.PlayerDie);
-            Scope = 0f;
-            cam.fieldOfView = HipFov;
-            view.LookScale = 1f;
-            rig.Glint.SetActive(false);
-            rig.Marker.SetActive(false);
+            diedAt = Time.frameCount;
         }
         return head;
     }
@@ -725,6 +725,14 @@ public class Sniper : MonoBehaviour
     /// <summary>Topple backwards; the camera drops to the floor and rolls.</summary>
     void Fall(float dt)
     {
+        if (deathT == 0f)
+        {
+            Scope = 0f;
+            cam.fieldOfView = HipFov;
+            view.LookScale = 1f;
+            rig.Glint.SetActive(false);
+            rig.Marker.SetActive(false);
+        }
         deathT = Mathf.Min(1f, deathT + dt * 2.5f);
         float e = 1f - (1f - deathT) * (1f - deathT);
         rig.Body.localRotation = Quaternion.Euler(-88f * e, 0, 0);

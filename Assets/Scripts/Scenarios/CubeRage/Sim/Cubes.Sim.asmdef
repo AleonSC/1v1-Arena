@@ -1,0 +1,6 @@
+{
+    "name": "Cubes.Sim",
+    "rootNamespace": "Cubes.Sim",
+    "references": ["Den.Sim"],
+    "autoReferenced": true
+}

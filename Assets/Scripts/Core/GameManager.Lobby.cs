@@ -14,6 +14,8 @@ using UnityEngine;
 public partial class GameManager
 {
     const float TellInterval = 1f / 30f;
+    /// <summary>A match stands still when nothing has been heard from the other player for this many seconds. The line gets longer than that to recover: see Link.</summary>
+    const float SilentAfter = 2.5f;
 
     readonly Vector2[] farAt = new Vector2[Party.Most];  // where the others were last heard of
     readonly float[] farTurn = new float[Party.Most], farSteps = new float[Party.Most];
@@ -31,6 +33,8 @@ public partial class GameManager
     static bool Online => NetSession.Line != NetSession.Role.Offline;
     /// <summary>It's our room, and the line is open.</summary>
     static bool Hosting => NetSession.Line == NetSession.Role.Host;
+    /// <summary>The line to them is open, but nothing comes through. If it's not our room, theirs goes through its owner's machine, and so does ours.</summary>
+    static bool Silent(int p) => NetSession.Instance != null && NetSession.Instance.Quiet(Hosting ? p : 0) > SilentAfter;
     static bool OnTheLine(int p) => NetSession.Instance != null && NetSession.Instance.Open(p);
 
     // ------------------------------------------------------------------ hearing and telling
@@ -120,7 +124,7 @@ public partial class GameManager
         }
     }
 
-    const int PersonSize = 25 + Outfit.Floats;
+    public const int PersonSize = 25 + Outfit.Floats;
 
     /// <summary>Everything about a guest that the other machines have to know.</summary>
     float[] Person(int p)
@@ -214,7 +218,7 @@ public partial class GameManager
                 BackToRoom();
                 return;
             }
-            net.PeerConnected = there && rivalIn;
+            net.PeerConnected = there && rivalIn && !Silent(me.Against);
             net.Watched = false;
             for (int p = 0; p < Party.Most; p++) net.Watched |= p != Me && p != me.Against && party.Guests[p].Here && party.Guests[p].View == Me;
             me.Red = Scores[0]; me.Blue = Scores[1];
@@ -235,7 +239,7 @@ public partial class GameManager
     }
 
     /// <summary>The other player's line has gone, rather than that they aren't quite in yet.</summary>
-    bool Stranded { get { int rival = party.Guests[Me].Against; return rival >= 0 && (!party.Guests[rival].Here || homeward[rival]); } }
+    bool Stranded { get { int rival = party.Guests[Me].Against; return rival >= 0 && (!party.Guests[rival].Here || homeward[rival] || Silent(rival)); } }
 
     /// <summary>START: this machine runs a match against someone who sits at another one.</summary>
     void RunMatch(int against)
@@ -297,20 +301,22 @@ public partial class GameManager
     /// <summary>A line at the bottom for whoever only watches: through whose eyes, and how to get out.</summary>
     void DrawWatching(float h)
     {
-        float x = 20f, y = h - 52f;
-        string key = Controls.Pads > 0 ? "A" : "SPACE";
-        UI.Panel(new Rect(x, y, 584f, 42f), UI.Dark);
-        UI.Text(new Rect(x + 14f, y, 130f, 42f), "WATCHING", 20, UI.Accent, TextAnchor.MiddleLeft, true, 0);
-        x += 132f;
+        float x = 20f, y = h - 58f;
+        string how = $"{(Controls.Pads > 0 ? "A" : "SPACE")}: other view  ·  Esc: get up";
+        const int size = 28;
+        const float words = 114f, wide = 62f;
+        Pixel.Box(new Rect(x, y, 16f + words + (wide + 6f) * 2f + 8f + UI.MeasurePixels(how, size) + 20f, 48f));
+        UI.Pixels(new Rect(x + 18f, y, words, 48f), "WATCHING", size, Pixel.Gold, TextAnchor.MiddleLeft);
+        x += 16f + words;
         for (int side = 0; side < 2; side++)
         {
-            var r = new Rect(x, y + 5f, 62f, 32f);
+            var r = new Rect(x, y + 9f, wide, 30f);
             bool on = NetSession.Eyes == side;
-            UI.Panel(r, on ? Make.PlayerColors[side] : UI.Mid);
-            UI.Text(r, PlayerLabel(side), 20, on ? Color.white : UI.Muted, TextAnchor.MiddleCenter, true, 0);
+            UI.Fill(r, on ? Pixel.Team[side] : Pixel.Night);
+            UI.Pixels(r, PlayerLabel(side), size, on ? Color.white : Pixel.Mist);
             if (UI.Hit(r, out _) && !on) SwapEyes();
-            x += 68f;
+            x += wide + 6f;
         }
-        UI.Text(new Rect(x + 8f, y, 290f, 42f), $"{key}: other view  ·  Esc: get up", 19, UI.Muted, TextAnchor.MiddleLeft, false, 0);
+        UI.Pixels(new Rect(x + 8f, y, 290f, 48f), how, size, Pixel.Mist, TextAnchor.MiddleLeft);
     }
 }

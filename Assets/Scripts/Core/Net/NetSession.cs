@@ -3,23 +3,23 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Net;
-using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Threading;
 using Siege.Sim;
 using UnityEngine;
 
 /// <summary>
-/// Online play over Tailscale (or any LAN/VPN): direct TCP to whoever's living room it is. Up to four people, each at a machine
+/// Online play over the local network, Tailscale or any other VPN: direct TCP to whoever's living room it is. Up to four people, each at a machine
 /// of their own; the room's owner has a line to every one of them, and passes on what isn't meant for them alone.
 ///
-/// Three kinds of message travel (see Mail): what everybody is up to in the room (GameManager.Lobby.cs), and for every match its
+/// Besides the hello (see Link), three kinds of message travel (see Mail): what everybody is up to in the room (GameManager.Lobby.cs), and for every match its
 /// snapshots and its second player's buttons. Two matches can run at once, one per console. Each is run by the machine of its
 /// first player, whoever that is: it plays the real game (Player 1 = its own keyboard, Player 2 = remote input) and streams
 /// snapshots of the screen's contents at 30 Hz. Player 2's machine sends only its buttons and renders what it gets (see
 /// Mirror). So does the machine of anybody who watches, except that it has no buttons to send.
 ///
-/// No accounts, relays or packages required: friends just connect to the owner's Tailscale IP or MagicDNS name on port 7777.
+/// No accounts, relays or packages required: friends on the same network find the room by themselves (see Nearby), others connect to the
+/// owner's Tailscale IP or MagicDNS name on port 7777.
 /// </summary>
 [DefaultExecutionOrder(-1000)]
 public class NetSession : MonoBehaviour
@@ -43,6 +43,7 @@ public class NetSession : MonoBehaviour
     bool watching;
     int eyes;
     TcpListener listener;
+    RoomSign sign;
     /// <summary>Host: a line to each visitor, by their number in the room. Client: links[0] is the one to the host.</summary>
     readonly Link[] links = new Link[Most];
     readonly object linkGate = new object();
@@ -61,6 +62,10 @@ public class NetSession : MonoBehaviour
 
     /// <summary>Whether someone is on the line. Client: 0 is the host.</summary>
     public bool Open(int who) { var l = To(who); return l != null && l.IsOpen; }
+    /// <summary>For how many seconds nothing has come down an open line. Whoever is there says something every second at least.</summary>
+    public float Quiet(int who) { var l = To(who); return l != null && l.IsOpen ? l.Quiet : 0f; }
+    /// <summary>Host: friends on the same network see our room without having to type anything.</summary>
+    public bool Findable => sign != null;
     /// <summary>Client: the connection attempt failed, or we weren't let in.</summary>
     public bool ConnectFailed => clientFailed;
     /// <summary>Client: we got through, but the line has gone since.</summary>
@@ -81,10 +86,11 @@ public class NetSession : MonoBehaviour
         return s;
     }
 
-    public static NetSession StartClient(string address)
+    /// <summary>name: what to call them on the screen, if it's not by their address.</summary>
+    public static NetSession StartClient(string address, string name = null)
     {
         var s = Create(Role.Client);
-        s.BeginClient(address.Trim());
+        s.BeginClient(address.Trim(), name ?? address.Trim());
         return s;
     }
 
@@ -100,6 +106,7 @@ public class NetSession : MonoBehaviour
     static NetSession Create(Role r)
     {
         Stop();
+        Link.Version = Version;
         var go = new GameObject("NetSession");
         var s = go.AddComponent<NetSession>();
         s.line = s.mode = r;
@@ -107,10 +114,30 @@ public class NetSession : MonoBehaviour
         return s;
     }
 
+    /// <summary>
+    /// Add one whenever two machines would take the same message differently: a new field, another order, a game that packs its
+    /// HudData in a new way, or other rules in a fight that both play out (Square Up). What can be counted needs no help: the list of games and the sizes of the messages are in Fingerprint.
+    /// </summary>
+    const int Format = 2;
+
+    /// <summary>Tells versions of the game apart. Two that differ in this don't connect.</summary>
+    public static ulong Version => version != 0 ? version : version = Fingerprint();
+    static ulong version;
+
+    static ulong Fingerprint()
+    {
+        string all = Format + "/" + InputSize + "/" + GameManager.PersonSize + "/" + GameManager.Games;
+        ulong hash = 14695981039346656037; // FNV-1a
+        foreach (char c in all) hash = unchecked((hash ^ c) * 1099511628211);
+        return hash;
+    }
+
     void Shutdown()
     {
         try { listener?.Stop(); } catch { }
         listener = null;
+        sign?.Close();
+        sign = null;
         lock (linkGate) for (int i = 0; i < Most; i++) { links[i]?.Close(); links[i] = null; }
     }
 
@@ -128,7 +155,8 @@ public class NetSession : MonoBehaviour
     {
         try
         {
-            listener = TcpListener.Create(Port); // dual-stack: accepts IPv4 and IPv6 (Tailscale gives both)
+            try { listener = TcpListener.Create(Port); } // dual-stack: accepts IPv4 and IPv6 (Tailscale gives both)
+            catch (SocketException e) when (e.SocketErrorCode == SocketError.AddressFamilyNotSupported) { listener = new TcpListener(IPAddress.Any, Port); } // IPv6 is switched off here
             listener.Start();
             Status = "Hosting on port " + Port;
         }
@@ -138,6 +166,16 @@ public class NetSession : MonoBehaviour
             return;
         }
         new Thread(AcceptLoop) { IsBackground = true, Name = "Accept" }.Start();
+        try { sign = new RoomSign(Port, Version, SystemInfo.deviceName, Most, Here); }
+        catch { } // something else has that port: they can still type our address
+    }
+
+    /// <summary>How many are in our room, us included.</summary>
+    int Here()
+    {
+        int n = 1;
+        lock (linkGate) for (int i = 1; i < Most; i++) if (links[i] != null && links[i].IsOpen) n++;
+        return n;
     }
 
     void AcceptLoop()
@@ -153,7 +191,8 @@ public class NetSession : MonoBehaviour
                 int first = Missing;
                 if (first > 0 && (links[first] == null || !links[first].IsOpen)) free = first;
                 for (int i = 1; i < Most && free == 0; i++) if (links[i] == null || !links[i].IsOpen) free = i;
-                if (free != 0) links[free] = new Link(client, letter => PassOn(free, letter));
+                try { if (free != 0) links[free] = new Link(client, letter => PassOn(free, letter)); }
+                catch { client.Close(); continue; } // gone again already
             }
             if (free == 0) Link.TurnAway(client, new Letter { Kind = Mail.Room, From = Nobody, Body = new byte[0] }); // the room is full
         }
@@ -362,7 +401,7 @@ public class NetSession : MonoBehaviour
     }
 
     // Remote orders, for games where the joiner's own machine works out what a click means. Repeated like the clicks.
-    const int OrdersKept = 12, OrderSize = 1 + 5 * 4, InputSize = OrdersAt + 1 + OrdersKept * OrderSize;
+    const int OrdersKept = 16 /* goes into 256, where the count starts over */, OrderSize = 1 + 5 * 4, InputSize = OrdersAt + 1 + OrdersKept * OrderSize;
     readonly List<Order> remoteOrders = new List<Order>();
     byte remoteOrderCount;
 
@@ -532,9 +571,9 @@ public class NetSession : MonoBehaviour
         Instance.inputDirty = true;
     }
 
-    void BeginClient(string address)
+    void BeginClient(string address, string name)
     {
-        Status = "Connecting to " + address + "...";
+        Status = "Connecting to " + name + "...";
         new Thread(() =>
         {
             try
@@ -545,12 +584,12 @@ public class NetSession : MonoBehaviour
                 var client = new TcpClient(ip.AddressFamily);
                 if (!client.ConnectAsync(ip, Port).Wait(5000)) { client.Close(); throw new TimeoutException("timed out"); }
                 lock (linkGate) links[0] = new Link(client);
-                threadStatus = "Connected to " + address;
+                threadStatus = "Connected to " + name;
             }
             catch (Exception e)
             {
                 var inner = e is AggregateException ? e.InnerException ?? e : e;
-                threadStatus = "Couldn't connect to " + address + ": " + inner.Message;
+                threadStatus = "Couldn't connect to " + name + ": " + inner.Message;
                 clientFailed = true;
             }
         }) { IsBackground = true, Name = "Connect" }.Start();
@@ -719,28 +758,18 @@ public class NetSession : MonoBehaviour
 
     // ------------------------------------------------------------- helpers
 
-    /// <summary>This machine's IPv4 addresses, Tailscale (100.64.0.0/10) first.</summary>
+    /// <summary>This machine's IPv4 addresses, Tailscale (100.64.0.0/10) first, and those that a virtual machine has made up last.</summary>
     public static List<string> LocalAddresses()
     {
-        var tailscale = new List<string>();
-        var other = new List<string>();
-        try
+        List<string> tailscale = new List<string>(), lan = new List<string>(), rest = new List<string>();
+        foreach (var (address, _, routed) in Nearby.Addresses())
         {
-            foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
-            {
-                if (ni.OperationalStatus != OperationalStatus.Up) continue;
-                foreach (var ua in ni.GetIPProperties().UnicastAddresses)
-                {
-                    var a = ua.Address;
-                    if (a.AddressFamily != AddressFamily.InterNetwork || IPAddress.IsLoopback(a)) continue;
-                    var b = a.GetAddressBytes();
-                    if (b[0] == 100 && b[1] >= 64 && b[1] < 128) tailscale.Add(a + "  (Tailscale)");
-                    else other.Add(a + "  (LAN)");
-                }
-            }
+            var b = address.GetAddressBytes();
+            if (b[0] == 100 && b[1] >= 64 && b[1] < 128) tailscale.Add(address + "  (Tailscale)");
+            else (routed ? lan : rest).Add(address + "  (LAN)");
         }
-        catch { }
-        tailscale.AddRange(other);
+        tailscale.AddRange(lan);
+        tailscale.AddRange(rest);
         return tailscale;
     }
 }

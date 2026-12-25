@@ -159,8 +159,8 @@ namespace Den
             t += 17f * tv;
             float flicker = 0.86f + 0.10f * Mathf.PerlinNoise(t * 6f, 0f) + 0.10f * Mathf.PerlinNoise(t * 1.3f, 9f);
             Color race = Color.Lerp(new Color(1f, 0.80f, 0.74f), new Color(0.72f, 0.86f, 0.92f), Mathf.PerlinNoise(t * 0.7f, 4f));
-            Color c = Color.Lerp(race, new Color(0.45f, 0.55f, 1f), menu[tv]).linear;
-            return new Vector3(c.r, c.g, c.b) * (Mathf.Lerp(0.75f, 0.9f, menu[tv]) * flicker);
+            Color c = Color.Lerp(race, new Color(1f, 0.765f, 0.88f), menu[tv]).linear; // the menu's sunset is pink
+            return new Vector3(c.r, c.g, c.b) * (Mathf.Lerp(0.75f, 0.7f, menu[tv]) * flicker);
         }
 
         /// <summary>What a guest has their eyes on.</summary>

@@ -16,7 +16,7 @@ public partial class GameManager
         new Color(1f, 0.62f, 0.83f), new Color(0.8f, 0.93f, 0.4f), new Color(0.94f, 0.92f, 0.87f), new Color(0.82f, 0.66f, 0.48f), new Color(0.62f, 0.72f, 0.72f),
         new Color(0.28f, 0.68f, 0.6f), new Color(0.74f, 0.7f, 0.36f),
     };
-    static readonly Color RestColor = new Color(0.17f, 0.19f, 0.26f), DeviceColor = new Color(0.115f, 0.13f, 0.18f), RestInk = new Color(0.72f, 0.75f, 0.82f, 0.42f);
+    static readonly Color RestColor = new Color(0.22f, 0.19f, 0.45f), DeviceColor = Pixel.Night, RestInk = new Color(0.72f, 0.65f, 0.9f, 0.6f), PadColor = new Color(0.33f, 0.3f, 0.6f);
 
     /// <summary>
     /// The keys on the board, a row at a time: name, what's printed on it if that's something else, and width in keys.
@@ -192,20 +192,20 @@ public partial class GameManager
             PlaceLabels(r);
         }
 
-        Heading(r, "CONTROLS", UI.Accent);
+        Heading(r, "CONTROLS", Pixel.Gold);
         if (shared)
             for (int p = 0; p < 2; p++)
             {
-                var at = new Rect(r.xMax - 230f + p * 120f, r.y, 110f, 30f);
-                UI.Circle(new Vector2(at.x + 7f, at.center.y), 6f, Tint(p));
-                UI.Text(new Rect(at.x + 20f, at.y, 90f, 30f), "PLAYER " + (p + 1), 16, Tint(p), TextAnchor.MiddleLeft, true, 0);
+                var at = new Rect(r.xMax - 250f + p * 130f, r.y, 120f, 30f);
+                Pixel.Badge(new Rect(at.x, at.y + 3f, 24f, 24f), p, 13);
+                UI.Pixels(new Rect(at.x + 32f, at.y, 90f, 30f), "PLAYER " + (p + 1), 24, Tint(p), TextAnchor.MiddleLeft);
             }
-        else if (!NetSession.Watching) UI.Text(new Rect(r.x, r.y, r.width, 30f), "Player 2's keys (arrows, Enter and so on) work too", 17, UI.Alpha(UI.Muted, 0.75f), TextAnchor.MiddleRight, false, 0);
+        else if (!NetSession.Watching) UI.Pixels(new Rect(r.x, r.y, r.width, 30f), "Player 2's keys (arrows, Enter and so on) work too", 24, Pixel.Mist, TextAnchor.MiddleRight);
 
         DrawKeyboard(r, shared);
         DrawPad(padArea, shared);
         string note = pads == 0 ? shared ? "Player 2 can also plug in a gamepad" : "No gamepad plugged in" : shared && pads == 1 ? "Player 2's gamepad" : "";
-        UI.Text(new Rect(padArea.x, padArea.yMax - 24f, 300f, 24f), note, 16, UI.Alpha(UI.Muted, 0.75f), TextAnchor.LowerLeft, false, 0);
+        UI.Pixels(new Rect(padArea.x, padArea.yMax - 24f, 300f, 24f), note, 24, Pixel.Mist, TextAnchor.LowerLeft);
     }
 
     static void ReadControls(Briefing info, int me, int pads)
@@ -230,41 +230,41 @@ public partial class GameManager
 
     // ------------------------------------------------------------------ labels
 
-    const int LabelText = 15;
-    const float LabelLine = 18f, FirstLabel = 11f, LabelGap = 5f; // how far from the picture, and from row to row
+    static int labelText = 22;
+    static float labelLine = 18f;
+    const float FirstLabel = 11f, LabelGap = 5f; // how far from the picture, and from row to row
 
     static void Measure(Callout label)
     {
         float wide = 0f;
         foreach (var line in label.Lines) wide = Mathf.Max(wide, LineWidth(line));
-        label.Size = new Vector2(wide + 18f, label.Lines.Count * LabelLine + 7f);
+        label.Size = new Vector2(wide + 18f, label.Lines.Count * labelLine + 7f);
     }
 
     static float LineWidth((string Before, string Name, string After, Color) line) =>
-        Quiet(line.Before) + UI.Measure(line.Name, LabelText, true) + Quiet(line.After);
-    static float Quiet(string text) => text == "" ? 0f : UI.Measure(text, LabelText - 1, false) + 5f;
+        Quiet(line.Before) + UI.MeasurePixels(line.Name, labelText) + Quiet(line.After);
+    static float Quiet(string text) => text == "" ? 0f : UI.MeasurePixels(text, labelText) + 6f;
 
     static void DrawLabel(Callout label, bool shared)
     {
         var box = label.Box;
-        if (shared && label.Owner < 2) UI.Panel(new Rect(box.x, box.y + 3f, box.width, box.height), Tint(label.Owner), true);
-        UI.Panel(box, label.Color, true);
-        UI.Panel(new Rect(box.x + 2f, box.y + 2f, box.width - 4f, box.height - 4f), DeviceColor, true);
-        float y = box.y + (box.height - label.Lines.Count * LabelLine) / 2f;
+        if (shared && label.Owner < 2) UI.Fill(new Rect(box.x, box.yMax, box.width, 4f), Pixel.Team[label.Owner]);
+        UI.Fill(box, label.Color);
+        UI.Fill(Pixel.Grow(box, -2f), DeviceColor);
+        float y = box.y + (box.height - label.Lines.Count * labelLine) / 2f;
         foreach (var line in label.Lines)
         {
             float x = box.center.x - LineWidth(line) / 2f;
             void Say(string text, bool loud)
             {
                 if (text == "") return;
-                float wide = loud ? UI.Measure(text, LabelText, true) : Quiet(text) - 5f;
-                UI.Text(new Rect(x, y, wide + 20f, LabelLine), text, loud ? LabelText : LabelText - 1, loud ? line.Color : UI.Muted, TextAnchor.MiddleLeft, loud, 0);
-                x += wide + 5f;
+                UI.Pixels(new Rect(x, y, 20f, labelLine), text, labelText, loud ? line.Color : Pixel.Mist, TextAnchor.MiddleLeft);
+                x += UI.MeasurePixels(text, labelText) + 6f;
             }
             Say(line.Before, false);
             Say(line.Name, true);
             Say(line.After, false);
-            y += LabelLine;
+            y += labelLine;
         }
     }
 
@@ -280,6 +280,15 @@ public partial class GameManager
     {
         showNumbers = lit.ContainsKey("1");
         showMouse = lit.ContainsKey("Mouse") || lit.ContainsKey("Click") || lit.ContainsKey("Right click") || lit.ContainsKey("Wheel");
+        if (!PlaceLabels(r, 22)) PlaceLabels(r, 19);
+        PlacePadLabels();
+    }
+
+    /// <summary>The same with this size of text. Returns whether it all fits.</summary>
+    static bool PlaceLabels(Rect r, int text)
+    {
+        labelText = text;
+        labelLine = text * 0.82f;
         foreach (var label in onBoard) Measure(label);
         foreach (var label in onPad) Measure(label);
         float left = 0f, right = 0f; // how tall the labels next to the gamepad are, together
@@ -306,9 +315,15 @@ public partial class GameManager
             }
             float end = boardTop + board + below + 14f + Mathf.Min(spare * 0.3f, 16f);
             padArea = new Rect(r.x, end, r.width, r.yMax - end);
-            break;
+            return over <= 0f && !onBoard.Exists(label => onBoard.Exists(other => other != label && Behind(label, other)));
         }
-        PlacePadLabels();
+    }
+
+    /// <summary>Whether a line of this label passes behind the other label.</summary>
+    static bool Behind(Callout label, Callout other)
+    {
+        if (label.Way.Up != other.Way.Up || label.Away <= other.Away) return false;
+        return label.Way.Lines.Exists(line => line[line.Length - 1].x > other.Box.x && line[line.Length - 1].x < other.Box.xMax);
     }
 
     /// <summary>
@@ -478,7 +493,7 @@ public partial class GameManager
     {
         int first = showNumbers ? 0 : 1, rows = Board.Length - first;
         float u = keySize, x = BoardLeft(r), y = boardTop + CaseEdge, bottom = y + rows * u;
-        UI.Panel(new Rect(x - CaseEdge, boardTop, ArrowsRight * u + CaseEdge * 2f - 2f, rows * u + CaseEdge * 2f - 2f), DeviceColor);
+        UI.Fill(new Rect(x - CaseEdge, boardTop, ArrowsRight * u + CaseEdge * 2f - 2f, rows * u + CaseEdge * 2f - 2f), DeviceColor);
         foreach (var label in onBoard)
             foreach (var line in label.Way.Lines)
             {
@@ -510,32 +525,23 @@ public partial class GameManager
         bool on = lit.TryGetValue(name, out var c);
         float lip = on ? 4f : 2f;
         var key = new Rect(cell.x, cell.y, cell.width - 3f, cell.height - 3f);
-        var edge = !on ? Make.Shade(RestColor, 0.6f) : shared && owners[name] < 2 ? Tint(owners[name]) : Make.Shade(c, 0.5f);
-        UI.Panel(key, edge);
+        var edge = !on ? Make.Shade(RestColor, 0.6f) : shared && owners[name] < 2 ? Pixel.Team[owners[name]] : Make.Shade(c, 0.5f);
+        UI.Fill(key, edge);
         key.height -= lip;
-        UI.Panel(key, on ? c : RestColor);
-        var ink = on ? UI.Ink : RestInk;
+        UI.Fill(key, on ? c : RestColor);
+        var ink = on ? Pixel.Ink : RestInk;
         int turn = System.Array.IndexOf(Compass, name);
-        if (turn >= 0) Arrow(key.center, cell.height * 0.3f, turn, ink);
-        else UI.Text(key, print, Mathf.RoundToInt(cell.height * (print.Length > 1 ? 0.37f : 0.47f)), ink, TextAnchor.MiddleCenter, true, 0);
+        if (turn >= 0) Pixel.Arrow(key.center, cell.height * 0.4f, turn, ink);
+        else UI.Pixels(key, print, Mathf.RoundToInt(cell.height * (print.Length > 1 ? 0.55f : 0.68f)), ink);
     }
 
     /// <summary>Clockwise from the top.</summary>
     static readonly string[] Compass = { "Up", "Right", "Down", "Left" };
 
-    /// <summary>turn: in quarters, clockwise from pointing up.</summary>
-    static void Arrow(Vector2 centre, float size, int turn, Color c)
-    {
-        var was = GUI.matrix;
-        GUI.matrix = was * Matrix4x4.TRS(centre, Quaternion.Euler(0f, 0f, turn * 90f), Vector3.one) * Matrix4x4.Translate(-centre);
-        UI.Triangle(new Rect(centre.x - size / 2f, centre.y - size * 0.42f, size, size * 0.84f), c);
-        GUI.matrix = was;
-    }
-
     /// <summary>Arrows out from the middle: this is something you move.</summary>
     static void Arrows(Vector2 centre, float reach, float size, Color c)
     {
-        for (int k = 0; k < 4; k++) Arrow(centre + new Vector2(k == 1 ? reach : k == 3 ? -reach : 0f, k == 0 ? -reach : k == 2 ? reach : 0f), size, k, c);
+        for (int k = 0; k < 4; k++) Pixel.Arrow(centre + new Vector2(k == 1 ? reach : k == 3 ? -reach : 0f, k == 0 ? -reach : k == 2 ? reach : 0f), size, k, c);
     }
 
     static void DrawMouse(Rect r)
@@ -550,9 +556,9 @@ public partial class GameManager
         Pill(inside, new Rect(half - rim + gap / 2f, 0f, half - rim, split - rim), Of("Right click"));
         Pill(inside, new Rect(0f, split - rim + gap, inside.width, inside.height), Of("Mouse"));
         var wheel = new Rect(r.center.x - 6f, r.y + split * 0.32f, 12f, split * 0.5f);
-        UI.Panel(new Rect(wheel.x - 3f, wheel.y - 3f, wheel.width + 6f, wheel.height + 6f), DeviceColor);
-        UI.Panel(wheel, lit.ContainsKey("Wheel") ? Of("Wheel") : KeyColor);
-        if (lit.ContainsKey("Mouse")) Arrows(new Vector2(r.center.x, r.y + split + (r.height - split) * 0.46f), r.width * 0.2f, r.width * 0.14f, UI.Ink);
+        UI.Fill(Pixel.Grow(wheel, 3f), DeviceColor);
+        UI.Fill(wheel, lit.ContainsKey("Wheel") ? Of("Wheel") : PadColor);
+        if (lit.ContainsKey("Mouse")) Arrows(new Vector2(r.center.x, r.y + split + (r.height - split) * 0.46f), r.width * 0.2f, r.width * 0.17f, Pixel.Ink);
     }
 
     /// <summary>The part of an upright pill that shows through a window, given from the pill's corner.</summary>
@@ -561,8 +567,8 @@ public partial class GameManager
         GUI.BeginClip(new Rect(r.x + window.x, r.y + window.y, window.width, window.height));
         float radius = r.width / 2f;
         var middle = new Vector2(radius - window.x, radius - window.y);
-        UI.Circle(middle, radius, c);
-        UI.Circle(middle + new Vector2(0f, r.height - r.width), radius, c);
+        Pixel.Disc(middle, radius, c);
+        Pixel.Disc(middle + new Vector2(0f, r.height - r.width), radius, c);
         UI.Fill(new Rect(-window.x, middle.y, r.width, r.height - r.width), c);
         GUI.EndClip();
     }
@@ -596,9 +602,9 @@ public partial class GameManager
 
     static void PlacePadLabels()
     {
-        const float tall = UI.PadHeight + PadTriggers;
+        const float tall = Pixel.PadHeight + PadTriggers;
         float wide = Mathf.Min(250f, padArea.height / tall);
-        padBody = new Rect(padArea.center.x - wide / 2f, padArea.y + (padArea.height - wide * tall) / 2f + wide * PadTriggers, wide, wide * UI.PadHeight);
+        padBody = new Rect(padArea.center.x - wide / 2f, padArea.y + (padArea.height - wide * tall) / 2f + wide * PadTriggers, wide, wide * Pixel.PadHeight);
         onPad.Sort((a, b) => PadAnchor(a.Keys[0]).y.CompareTo(PadAnchor(b.Keys[0]).y));
         for (int side = 0; side < 2; side++)
         {
@@ -631,7 +637,7 @@ public partial class GameManager
             Shoulder(new Rect(OnPadBody(x + 2.5f, -22f), new Vector2(19f, 11f) * s), hand + "T");
             Shoulder(new Rect(OnPadBody(x, -9.8f), new Vector2(24f, 16f) * s), hand + "B");
         }
-        UI.PadBody(padBody, Make.Shade(KeyColor, 0.72f));
+        Pixel.PadBody(padBody, PadColor);
         foreach (var label in onPad)
         {
             var anchor = PadAnchor(label.Keys[0]);
@@ -647,32 +653,32 @@ public partial class GameManager
         Stick(OnPadBody(62.5f, 34f), 8.6f * s, "Right stick");
         Vector2 cross = OnPadBody(37.5f, 34f), face = OnPadBody(76.5f, 19f);
         float arm = 6.8f * s, thick = 4.6f * s;
-        UI.Panel(new Rect(cross.x - arm, cross.y - thick / 2f, arm * 2f, thick), DeviceColor);
-        UI.Panel(new Rect(cross.x - thick / 2f, cross.y - arm, thick, arm * 2f), DeviceColor);
-        UI.Circle(OnPadBody(43f, 18f), 1.9f * s, DeviceColor);
-        UI.Circle(OnPadBody(57f, 18f), 1.9f * s, DeviceColor);
+        UI.Fill(new Rect(cross.x - arm, cross.y - thick / 2f, arm * 2f, thick), DeviceColor);
+        UI.Fill(new Rect(cross.x - thick / 2f, cross.y - arm, thick, arm * 2f), DeviceColor);
+        Pixel.Disc(OnPadBody(43f, 18f), 1.9f * s, DeviceColor);
+        Pixel.Disc(OnPadBody(57f, 18f), 1.9f * s, DeviceColor);
         for (int k = 0; k < 4; k++)
         {
             string name = k == 0 ? "Y" : k == 1 ? "B" : k == 2 ? "A" : "X";
             var at = face + new Vector2(k == 1 ? 1f : k == 3 ? -1f : 0f, k == 0 ? -1f : k == 2 ? 1f : 0f) * 8.3f * s;
             bool on = lit.TryGetValue("pad " + name, out var c);
-            UI.Circle(at, 5.2f * s, on ? c : DeviceColor);
-            UI.Text(new Rect(at.x - 20f, at.y - 20f, 40f, 40f), name, Mathf.RoundToInt(6.2f * s), on ? UI.Ink : RestInk, TextAnchor.MiddleCenter, true, 0);
+            Pixel.Disc(at, 5.2f * s, on ? c : DeviceColor, 3f);
+            UI.Pixels(new Rect(at.x - 20f, at.y - 20f, 40f, 40f), name, Mathf.RoundToInt(9f * s), on ? Pixel.Ink : RestInk);
         }
         foreach (var label in onPad) DrawLabel(label, false);
 
         void Shoulder(Rect at, string name)
         {
             bool on = lit.TryGetValue("pad " + name, out var c);
-            UI.Panel(at, on ? c : RestColor);
-            UI.Text(new Rect(at.x, at.y, at.width, 10.5f * s), name, Mathf.RoundToInt(6f * s), on ? UI.Ink : RestInk, TextAnchor.MiddleCenter, true, 0);
+            UI.Fill(at, on ? c : RestColor);
+            UI.Pixels(new Rect(at.x, at.y, at.width, 10.5f * s), name, Mathf.RoundToInt(9f * s), on ? Pixel.Ink : RestInk);
         }
         void Stick(Vector2 at, float radius, string name)
         {
             bool on = lit.TryGetValue("pad " + name, out var c);
-            UI.Circle(at, radius, DeviceColor);
-            UI.Circle(at, radius * 0.82f, on ? c : RestColor);
-            if (on) Arrows(at, radius * 0.5f, radius * 0.36f, UI.Ink);
+            Pixel.Disc(at, radius, DeviceColor);
+            Pixel.Disc(at, radius * 0.82f, on ? c : RestColor);
+            if (on) Arrows(at, radius * 0.5f, radius * 0.45f, Pixel.Ink);
         }
     }
 }

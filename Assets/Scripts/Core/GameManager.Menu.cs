@@ -2,8 +2,8 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// What menus are made of: the settings, which are the same in the living room and in a pause, and the coloured backdrop.
-/// The main menu itself is the TV in the living room: see GameManager.Den.cs and GameManager.DenTv.cs.
+/// What menus are made of: the settings, which are the same in the living room and in a pause, and the sunset behind the champion.
+/// The main menu itself is the TV in the living room: see GameManager.Den.cs and GameManager.DenTv.cs. The look is in Pixel.
 /// </summary>
 public partial class GameManager
 {
@@ -26,7 +26,7 @@ public partial class GameManager
     static void DrawSettings(Rect r)
     {
         const float row = 60f;
-        UI.Panel(new Rect(r.x, r.y, r.width, 440), new Color(UI.Mid.r, UI.Mid.g, UI.Mid.b, 0.5f));
+        UI.Fill(new Rect(r.x, r.y, r.width, 440), UI.Alpha(Pixel.Ink, 0.45f));
         var line = new Rect(r.x + 26, r.y + 12, r.width - 52, row);
         bool changed = false;
 
@@ -40,7 +40,7 @@ public partial class GameManager
         line.y += 4;
         Heading(ref line, "GAME");
         float mouse = Mathf.InverseLerp(MouseSlowest, MouseFastest, Controls.MouseSensitivity);
-        if (SliderRow(ref line, "Mouse speed", ref mouse, $"{Controls.MouseSensitivity * 100f:0}", UI.Accent, 1f / 19f))
+        if (SliderRow(ref line, "Mouse speed", ref mouse, $"{Controls.MouseSensitivity * 100f:0}", Pixel.Gold, 1f / 19f))
         {
             Controls.MouseSensitivity = Mathf.Round(Mathf.Lerp(MouseSlowest, MouseFastest, mouse) * 100f) / 100f;
             changed = true;
@@ -53,34 +53,20 @@ public partial class GameManager
 
     static void Heading(ref Rect line, string text)
     {
-        UI.Text(new Rect(line.x, line.y, line.width, 30), text, 18, UI.Accent, TextAnchor.MiddleLeft, true, 0);
+        UI.Pixels(new Rect(line.x, line.y, line.width, 30), text, 28, Pixel.Gold, TextAnchor.MiddleLeft);
         line.y += 32;
     }
 
-    /// <summary>A "label  −  value  +" row. min and max are counted in steps.</summary>
-    static bool Stepper(Rect r, string label, string shown, float min, float max, float step, ref float value, float labelWidth = 240f)
-    {
-        UI.Text(new Rect(r.x, r.y, labelWidth, r.height), label, 26, Color.white, labelWidth < 240f ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft, true, 0);
-        float n = Mathf.Round(value / step), before = n;
-        if (UI.Button(new Rect(r.xMax - 210, r.y, 60, r.height), "−", UI.Accent, false, 32, true)) n--;
-        UI.Text(new Rect(r.xMax - 150, r.y, 90, r.height), shown, 30, Color.white, TextAnchor.MiddleCenter, true, 0);
-        if (UI.Button(new Rect(r.xMax - 60, r.y, 60, r.height), "+", UI.Accent, false, 32, true)) n++;
-        n = (int)Mathf.Clamp(n, min, max);
-        if (n == before) return false;
-        value = n * step;
-        return true;
-    }
-
     static bool VolumeRow(ref Rect line, string label, ref float volume, bool muted) =>
-        SliderRow(ref line, label, ref volume, volume < 0.005f ? "Off" : $"{volume * 100f:0}%", muted ? UI.Muted : UI.Accent, 0.1f);
+        SliderRow(ref line, label, ref volume, volume < 0.005f ? "Off" : $"{volume * 100f:0}%", muted ? Pixel.Mist : Pixel.Gold, 0.1f);
 
     /// <summary>A label, a slider and its value. keyStep: how far one press of a key moves it.</summary>
     static bool SliderRow(ref Rect line, string label, ref float value, string shown, Color color, float keyStep)
     {
         const float height = 48f;
-        UI.Text(new Rect(line.x, line.y, 170, height), label, 25, Color.white, TextAnchor.MiddleLeft, true, 0);
+        UI.Pixels(new Rect(line.x, line.y, 170, height), label, 37, Color.white, TextAnchor.MiddleLeft);
         bool changed = UI.Slider(new Rect(line.x + 170, line.y, line.width - 250, height), ref value, color, keyStep);
-        UI.Text(new Rect(line.xMax - 74, line.y, 74, height), shown, 24, Color.white, TextAnchor.MiddleRight, true, 0);
+        UI.Pixels(new Rect(line.xMax - 74, line.y, 74, height), shown, 37, Color.white, TextAnchor.MiddleRight);
         line.y += height + 6f;
         return changed;
     }
@@ -88,8 +74,8 @@ public partial class GameManager
     static bool Toggle(ref Rect line, string label, bool on)
     {
         const float height = 48f;
-        UI.Text(new Rect(line.x, line.y, 260, height), label, 25, Color.white, TextAnchor.MiddleLeft, true, 0);
-        bool clicked = UI.Button(new Rect(line.xMax - 110, line.y + 2, 110, height - 4), on ? "ON" : "OFF", UI.Accent, on, 22, true);
+        UI.Pixels(new Rect(line.x, line.y, 260, height), label, 37, Color.white, TextAnchor.MiddleLeft);
+        bool clicked = Pixel.Button(new Rect(line.xMax - 120, line.y + 3, 120, height - 10), on ? "ON" : "OFF", on: on);
         line.y += height + 6f;
         return clicked;
     }
@@ -103,58 +89,27 @@ public partial class GameManager
 #endif
     }
 
-    static Color Tint(int player) => Color.Lerp(Make.GuestColors[player], Color.white, 0.35f);
-
-    static void Face(Vector2 at, float size, Color color, float looks, bool robot)
-    {
-        var ink = new Color(0.06f, 0.06f, 0.1f);
-        if (robot)
-        {
-            UI.Fill(new Rect(at.x - 2, at.y - size - 9, 4, 12), color);
-            UI.Circle(new Vector2(at.x, at.y - size - 10), 4.5f, UI.Accent);
-            UI.Panel(new Rect(at.x - size, at.y - size, size * 2, size * 2), color);
-            UI.Fill(new Rect(at.x - size * 0.68f, at.y - size * 0.45f, size * 1.36f, size * 0.62f), ink);
-        }
-        else UI.Circle(at, size, color);
-        for (int i = -1; i <= 1; i += 2)
-            UI.Circle(at + new Vector2(looks * size * 0.22f + i * size * 0.32f, -size * 0.14f), size * 0.15f, robot ? UI.Accent : ink);
-    }
+    /// <summary>A guest's colour, for lettering.</summary>
+    static Color Tint(int player) => Pixel.TeamInk[player];
 
     /// <summary>"SumoRing" → "Sumo Ring".</summary>
     static string GameName(Type type) => System.Text.RegularExpressions.Regex.Replace(type.Name, "(?<=[a-z])(?=[A-Z])", " ");
 
     // ------------------------------------------------------------------ backdrop
 
-    /// <summary>Red corner against blue corner, meeting in a bright slash around x = split.</summary>
-    static void DrawBackdrop(float w, float h, float split)
+    static Texture2D sunset;
+
+    /// <summary>The TV's sunset, across the whole screen and in somebody's colour.</summary>
+    static void DrawBackdrop(float w, float h, Color tint)
     {
-        float lean = h * UI.Lean / 2f; // the slash runs from split + lean at the top to split - lean at the bottom
-        float t = Time.unscaledTime;
-        Color red = Make.PlayerColors[0], blue = Make.PlayerColors[1];
-
-        UI.Fill(new Rect(0, 0, w, h), new Color(0.045f, 0.085f, 0.17f, 1f));
-        UI.Glow(new Vector2(split + 260, h * 0.5f), h * 0.85f, UI.Alpha(blue, 0.26f + 0.04f * Mathf.Sin(t * 0.9f)));
-
-        // Painted back to front: the glowing edge first, then the red side over its left half.
-        for (int i = 3; i >= 0; i--)
+        if (sunset == null) sunset = Resources.Load<Texture2D>("Den/Tv/Sky");
+        Pixel.Dim(w, h, 1f);
+        if (sunset != null)
         {
-            float reach = i == 0 ? 4f : i * 9f;
-            var c = i == 0 ? new Color(1f, 0.95f, 0.88f, 1f) : UI.Alpha(blue, 0.16f);
-            UI.Fill(new Rect(0, 0, split - lean + reach, h), c);
-            UI.Slant(new Rect(split - lean + reach, 0, lean * 2f, h), c);
+            // As much of it as fits, cut off at the top and bottom, or at the sides on a tall screen.
+            float shape = w / h * sunset.height / sunset.width, across = Mathf.Min(1f, shape), high = Mathf.Min(1f, 1f / shape);
+            GUI.DrawTextureWithTexCoords(new Rect(0, 0, w, h), sunset, new Rect((1f - across) / 2f, (1f - high) * 0.65f, across, high));
         }
-        var redSide = new Color(0.17f, 0.05f, 0.065f, 1f);
-        UI.Fill(new Rect(0, 0, split - lean - 4f, h), redSide);
-        UI.Slant(new Rect(split - lean - 4f, 0, lean * 2f, h), redSide);
-        UI.Glow(new Vector2(split - lean * 2f - 230, h * 0.5f), 400f, UI.Alpha(red, 0.22f + 0.04f * Mathf.Sin(t * 0.9f + 2f)));
-
-        // Sparks fly off the slash.
-        for (int i = 0; i < 28; i++)
-        {
-            float age = (t * (0.16f + 0.14f * (i * 0.3247f % 1f)) + i * 0.7549f) % 1f, along = i * 0.6180339f % 1f, side = i % 2 == 0 ? -1f : 1f;
-            float px = split + lean * (1f - 2f * along) + side * age * (60f + 90f * (i * 0.5698f % 1f)), py = along * h - age * 80f;
-            UI.Circle(new Vector2(px, py), 2f + 2.5f * (1f - age), UI.Alpha(Color.Lerp(Color.white, i % 2 == 0 ? red : blue, 0.3f + age), 0.9f * (1f - age)));
-        }
-        UI.Vignette(new Rect(0, 0, w, h), new Color(0, 0, 0, 0.7f));
+        UI.Fill(new Rect(0, 0, w, h), UI.Alpha(tint, 0.22f));
     }
 }

@@ -78,7 +78,7 @@ public class Updraft : Scenario
         view = new FoldView(transform, game, viewer);
         hud = new FoldHud(viewer);
         if (sound == null) sound = new FoldAudio(gameObject, viewer);
-        for (int p = 0; p < 2; p++) view.Dress(p, GameManager.Worn(p));
+        for (int p = 0; p < 2; p++) view.Dress(p, GameManager.Dressed(p));
         view.Update(game, 0f);
     }
 
@@ -218,7 +218,7 @@ public class Updraft : Scenario
         if (follower == null || data == null) return;
         if (follower.IsForAnother(data))
         {
-            // Updraft twice in a row: the joiner's copy of the last one is still here.
+            // Still the copy from another round. GameManager makes a new one for each, so this is only to be safe.
             view.Destroy();
             foreach (Transform child in transform) Destroy(child.gameObject);
             happened.Clear();

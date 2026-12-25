@@ -135,7 +135,9 @@ namespace Den
         public static Material Screen()
         {
             Shaders();
-            return new Material(screen) { name = "TV", hideFlags = HideFlags.DontUnloadUnusedAsset };
+            var m = new Material(screen) { name = "TV", hideFlags = HideFlags.DontUnloadUnusedAsset };
+            Picture(m, "_Menu", "Den/Tv/Sky");
+            return m;
         }
 
         /// <summary>What's around the players in the face-off: see DenStage.shader for the parts.</summary>

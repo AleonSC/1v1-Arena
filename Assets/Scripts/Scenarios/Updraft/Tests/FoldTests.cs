@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Fold.Tests
 {
-    /// <summary>Compiled only once the Test Framework package is installed (Window → Package Manager).</summary>
+    /// <summary>How to run these: README, "Tests".</summary>
     public class FoldTests
     {
         static Design Of(int paper, int wings, int nose, int flaps, int tilt, int fins) => new Design { Paper = paper, Wings = wings, Nose = nose, Flaps = flaps, Tilt = tilt, Fins = fins };

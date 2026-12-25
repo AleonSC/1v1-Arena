@@ -1,6 +1,6 @@
 # 1v1 Arena
 
-2-player Unity game, on one keyboard or online, with room for four friends in an online lobby. Each round is a different mini-game ("scenario") in any
+2-player Unity game, on one keyboard, over LAN or online, with room for four friends in an online lobby. Each round is a different mini-game ("scenario") in any
 perspective or theme. The round winner gets a point, then the game switches to a new scenario.
 First to 3 wins, or whatever score you pick.
 
@@ -18,7 +18,7 @@ There is no main menu: you come home through the front door into a 90s living ro
 - Also: the boombox changes the music, the switch by the door the lights (tap for on or off, hold to dim), and the phone calls friends online.
 
 ### Three or four of you
-This needs everybody at a machine of their own (see *Play online* below).
+This needs everybody at a machine of their own (see *Play over LAN* and *Play online* below).
 - **Two TVs, two matches at once.** The big one is for the first two who sit down at it. A really small one with its own console stands on a milk crate by the arcade.
 - **Watch:** sit down where both controllers are taken, and you see the match they play. **Space** (A) switches between the two players' views, **Esc** gets you up again.
 - Everybody has a number and a colour in the room. In a match it's always red against blue.
@@ -28,27 +28,40 @@ This needs everybody at a machine of their own (see *Play online* below).
 Sit down, choose **VS BOT** on the TV and pick Easy, Medium or Hard. The bot comes over from next door.
 You are Player 1 (either key set works); the bot is Player 2 (blue).
 
+## Play over LAN
+Everybody on the same network (Wi-Fi or cable), each at their own PC, no accounts or extra software:
+1. **Host:** pick up the phone next to the couch (or **ONLINE** on the TV, or **MENU → PLAY ONLINE**), then **Invite friends to your room**.
+2. **Friends (up to three):** pick up your own phone. The host's room is listed under **Open rooms on your network**, by the name of their PC. Click it, and you walk in.
+
+Room not on the list?
+- Allow the game (or Unity Editor) through the **host's** firewall, on the kind of network you're on (Windows: *Private* or *Public*). Port **7777**, TCP and UDP.
+- On a Mac, allow it to find devices on the local network when asked.
+- Guest Wi-Fi often keeps devices apart: use the normal one.
+- Or type the address marked *(LAN)* on the host's phone and press **Join**.
+
 ## Play online over Tailscale
+For friends who are somewhere else.
 1. Install [Tailscale](https://tailscale.com/download) on both PCs and sign in to the same tailnet
    (or share the host machine with your friend's tailnet).
 2. Both players run the game (a build from **File → Build Profiles**, or the editor).
-3. **Host:** pick up the phone next to the couch (or **ONLINE** on the TV, or **MENU → PLAY ONLINE**), then **Invite friends to your room**. It lists your Tailscale IP (`100.x.y.z`).
+3. **Host:** pick up the phone, then **Invite friends to your room**. It lists your Tailscale IP (`100.x.y.z`).
 4. **Friends (up to three):** pick up your own phone, type that IP (or the host's MagicDNS name) and **Join**. You walk in through the host's front door, in your own outfit.
-5. Two of you sit down at the same TV and agree on the games. Either can press START. The lower number plays red.
-   Online, each player can use **either** key set. Either player can pause; it goes on once both are back.
 
-Notes
-- Both players need the **same version** of the game; a mismatch is reported when joining.
+### Once you're all in the room (LAN or Tailscale)
+- Two of you sit down at the same TV and agree on the games. Either can press START. The lower number plays red.
+  Online, each player can use **either** key set. Either player can pause; it goes on once both are back.
+- Both players need the **same version** of the game. The two check when they connect, and say so if it differs.
 - Uses TCP port **7777** on the host. If it can't connect, allow the game (or Unity Editor) through the
   host's firewall — Windows usually asks the first time you host.
 - The red player's machine runs the match; the blue player's and the spectators' stream the picture (~30 updates/sec). Everything goes through the host's machine, so the best connection should host.
-  Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Taken, Hush, Moonshadow, Flesh Wound and Updraft the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Taken, Hush, Moonshadow, Updraft and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+  Expect the joiner to feel the ping: next to nothing over LAN, typically 5–40 ms over a direct Tailscale connection.
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Taken, Hush, Moonshadow, Flesh Wound, Redline and Updraft the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Taken, Hush, Moonshadow, Redline, Updraft and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
-- In Ripcord the joiner's pull is judged on their own screen, so ping doesn't spoil the timing.
+- In Ripcord the joiner's pull is judged on their own screen, so ping doesn't spoil the timing. In Redline the joiner's whole car runs on their own machine, for the same reason.
+- In Cube Rage the joiner's pieces move at once; the host is told after.
 - In Updraft the joiner's plane leaves at the moment they let go on their own screen.
-- If Player 2 drops mid-match, the host pauses until they rejoin.
+- If Player 2 drops mid-match, or nothing is heard from them for a few seconds, the host pauses until they're back.
 
 ## Controls (the same 5 buttons in most scenarios)
 | | Move | Action |
@@ -221,6 +234,19 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 - **Block** with blade or shield. Only what really meets them is stopped, so hold them where the blow comes.
 - **Stuck:** a deep blade, or one in bone, won't come out by pulling. Flick the mouse (or stick) hard, over and over.
 - A knee or elbow forced the wrong way hard enough breaks.
+
+**Redline (behind your car):** a drag race over a quarter of a mile. No steering: all you do is hold the gas and shift through an H-gate. First to two runs wins.
+
+| | Player 1 | P2 | Gamepad |
+|---|---|---|---|
+| Gas (hold) | Space | Enter | RT |
+| Lever left, right (hold) | A D | Left, Right | Left stick |
+| Into gear | W S | Up, Down | Left stick |
+
+- **The gate:** 1, 3 and 5 are up, 2, 4 and 6 down. Hold left for 1 and 2, right for 5 and 6, nothing for 3 and 4. So 1st is left + up, 2nd left + down, 3rd up, 4th down.
+- **The start:** hold the gas so that the needle sits in the green, and go into 1st when the light turns green. Too early and your engine dies for a moment. Too few revs and it bogs down, too many and the tyres spin.
+- **Shift** while the needle is in the green. Perfect goes in quicker and pulls harder for a moment. Early or late costs speed.
+- **Wrong gear:** far too low hurts the engine for the rest of the run, too high and it hardly pulls.
 
 **Air Hockey:** first to 7 goals, or most after 2½ minutes. Level? Golden goal, and the goals keep growing.
 Vs bot / online, the mouse moves your mallet and Click uses a power-up (W A S D + Space work too). With two at one screen: the usual keys, seen from the side.
@@ -505,6 +531,21 @@ At half its spin a blade wakes its beast, which floats above it and uses its pow
 | Mammoth | Quake: shakes spin out of them |
 | Octopus | Whirlpool: drags them in and drinks their spin |
 
+**Cube Rage (first person, in a classroom):** you both sit down to solve a cube, and both slam it on the table instead. Twenty pieces each. First to rebuild theirs wins.
+
+| | Move hand | Take / place | Spin the piece | Turn the cube | Thump / hold on |
+|---|---|---|---|---|---|
+| Player 1 | Mouse | Click, or drag | Right click, Q, E | W A S D, or drag beside the cube | Space |
+| Player 2 | Arrows | Enter | Comma, Period | I J K L | Right Shift |
+| Gamepad | Left stick | A | LB, RB | Right stick | Y |
+
+- **Where a piece goes:** the six middles never come off. Those with the colours of the piece in your hand light up: it goes where they meet, with its colours matching.
+- **Right** snaps in for good. **Wrong** stays loose; click it to take it out again.
+- **Thump the table** when it's charged: wrong pieces, the one in their hand and the last one they fitted all jump out.
+- **Hold on:** their fist goes up first. Press the same button before it lands and you lose nothing.
+
+Vs bot / online the arrows turn the cube too.
+
 **Updraft (balcony, then behind your own plane):** two players at the top of a skyscraper, one sheet of paper each. Fold a plane, throw it, and the air does the rest.
 1. **Fold (60 seconds):** six settings. Every change is flown at once in still air, and the chart says what's wrong with it. Up/down to choose, left/right to change, Action when done. Or the mouse vs the bot and online.
 2. **Throw:** aim, hold Action (or click) to wind up, let go. Hold too long and your hand shakes. The dots show how it will set off; gusts can still change that.
@@ -571,10 +612,12 @@ At half its spin a blade wakes its beast, which floats above it and uses its pow
 | The Monologue | The hero from the side, the villain in close-up (split screen locally) | Hero: hit the big red button. Villain: finish the speech (2 minutes; time-out: hero) |
 | Last Train | Over the shoulder while you pick, from the side while it plays out (split screen locally) | Three hits (2 minutes; time-out: most hearts, then the next hit) |
 | Ripcord | Stadium camera | Out-spin the other blade, or knock it out of the dish (75 seconds; time-out: most spin) |
+| Cube Rage | First person (split screen locally) | Rebuild your smashed cube first (3½ minutes; time-out: most pieces in place) |
 | Taken | Third person, then first person (split screen locally) | Alien: drag the farmer to your ship. Farmer: last until morning, or steal the ship (3 minutes) |
 | Hush | Over the shoulder (split screen locally) | Put your rival down, or get them noticed (100 seconds, the second half with knives; time-out: most health) |
 | Moonshadow | Third person (split screen locally) | Kill the other ninja, first to two rounds (3 minutes each; time-out: most health) |
 | Flesh Wound | From the side | Put your rival down with a sword, twice (90 seconds a bout; time-out: least blood lost) |
+| Redline | Behind your car (split screen locally) | First over the line, twice |
 | Updraft | Balcony, then behind your own plane (split screen locally) | Fold and throw the better paper plane: distance, air time, landing and tricks (60 seconds to fold) |
 
 ## Add a scenario
@@ -582,33 +625,41 @@ At half its spin a blade wakes its beast, which floats above it and uses its pow
 2. Build the world in `BuildWorld()`, parenting everything under `transform` (auto-cleaned after the round).
    Make objects with `Make.Prim` and materials with `Make.Lit`. `GameObject.CreatePrimitive` on its own is pink in builds: Unity leaves out its material.
 3. Gate player input on `IsPlaying`. Use `Controls.Horizontal/Vertical/ActionPressed(playerIndex)`, or `Controls.Pointer(playerIndex, ...)`
-   for the mouse (vs bot / online only, so offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand(who)` for a cursor that also works with keys and a gamepad. `Controls.LocalStaff(who)` is Tightrope's, `Controls.LocalNinja(who)` Moonshadow's, `Controls.LocalSword(who)` Flesh Wound's.
+   for the mouse (vs bot / online only, so offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand(who)` for a cursor that also works with keys and a gamepad. `Controls.LocalStaff(who)` is Tightrope's, `Controls.LocalNinja(who)` Moonshadow's, `Controls.LocalSword(who)` Flesh Wound's, `Controls.Gears(who)` Redline's gear lever.
 4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs.
 5. Add the type to `ScenarioTypes` in `GameManager.cs`.
 6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds and the pause menu. For a hard mode, fill in `HardMode` and `HardRules` there (the skull then appears by itself) and check `Hard` once the round starts.
 7. HUD: return its numbers from `HudData()` and draw them in `DrawHud(data)` (so the online client sees it too).
 8. Bot: override `BotThink(player)` (or `BotFps(player)` for first-person) and return the buttons the bot holds this frame
    (`Bot.Dir`, `Bot.Bit`, `Bot.Tap`; scale with `Bot.Skill`/`Bot.BySkill`). Without it the bot stands still.
-9. Picture, for the menu and the window between rounds: build a small scene in `Core/MenuArt/Scenes.*.cs`, then add its tagline and movement in `GameArt.cs`. Without it the tile shows a plain red-vs-blue picture.
+9. Picture, for the menu and the window between rounds: build a small scene in `Core/MenuArt/Scenes.*.cs`, then add its tagline and movement in `GameArt.cs`. Without it the tile shows a plain red-vs-blue picture. Then run `python3 Art/Den/tv.py covers`, which makes the pixel version for the TV's menu and the window between rounds; until then they show the smooth one.
 
 Online works automatically: the host mirrors every primitive mesh (lit, or unlit via `Make.Glow`), sprite
 (`Make.Square/Circle/Triangle`), sculpted model (`Model` or `ArtModel`), voxel world (`VoxelView`), camera, and directional/point/spot light under the scenario, plus fog/ambient and
 sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` and build it with `ModelBuilder`. For anything else custom, extend
-`Core/Net/Mirror.cs` to recognise it. Both online players need the same version of the game.
+`Core/Net/Mirror.cs` to recognise it.
 
-Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `Moonshadow.cs` and `FleshWound.cs`
+Whenever what is sent changes (a new number in `HudData()`, another order), or the rules of Square Up, which both machines play out, add one to `Format` in `Core/Net/NetSession.cs`: that's how two versions of the game know not to play each other. A new game needs nothing, the list of games counts by itself.
+
+Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `Moonshadow.cs`, `FleshWound.cs` and `Redline.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
-`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs` and `Updraft.cs` send the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`.
+`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs` and `Updraft.cs` send the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`.
 **Spectators** get what Player 2's machine gets, and run the same code: `NetSession.Watching` is true there, and they send nothing. So a joiner that plays ahead or shows its own choices at once mustn't do that while watching (see `Hockey/Sim/Online.cs`, `Moonshadow.cs`), and `Make.PlayerName(p)` gives the right names.
 
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`).
 
 Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 
+## Tests
+Most games keep their rules in a `Sim/` folder that works without a scene, with tests next to it in `Tests/`.
+- **In Unity:** Window → General → Test Runner → EditMode → Run All.
+- **Without Unity**, in about half a minute: `dotnet test Tools/Tests` ([.NET 8 SDK](https://dotnet.microsoft.com/download)). `Unity.cs` there stands in for the few things the rules use from Unity. This also tests the online connection and Saber Duel.
+- **On GitHub** they run by themselves whenever a script changes (`.github/workflows/tests.yml`). They don't compile the rest of the game: only Unity does.
+
 ## Structure
 - `Core/GameManager.cs` — round loop, scoring, scenario rotation, HUD
 - `Core/GameManager.Den.cs` — the living room: who's in it, joining and leaving, and what's unlocked. `GameManager.Lobby.cs` keeps it the same for everybody online: who's where, who plays whom, who watches. `GameManager.DenHud.cs` draws its prompts, wardrobe and phone, `GameManager.DenTv.cs` the match setup on the TV
-- `Core/GameManager.FaceOff.cs` — the VS screen that opens a match. `Core/Den/Sim/FaceOff.cs` has its timing and camera (move the numbers at the top to make it longer or shorter), `Stance.FaceOff.cs` the poses, `Core/Den/DenStage.cs` + `Resources/Den/DenStage.shader` the stage, `Core/Den/FaceOffHud.cs` the lettering
+- `Core/GameManager.FaceOff.cs` — the VS screen that opens a match. `Core/Den/Sim/FaceOff.cs` has its timing and camera (move the numbers at the top to make it longer or shorter), `Stance.FaceOff.cs` the poses, `Core/Den/DenStage.cs` + `Resources/Den/DenStage.shader` the stage, `Core/Den/FaceOffHud.cs` the names and the VS
 - `Core/Den/Sim/` — the room without Unity: floor plan and walking (`Floor.cs`, `Guest.cs`), who's here, the front door and the controllers (`Party.cs`), poses (`Stance.cs`), everything to wear and how it's won (`Locker.cs`), and who picked which games (`Ballot.cs`). Tested in `Core/Den/Tests/`
 - `Core/Den/` + `Resources/Den/` — the room on screen: `DenRoom.cs`, `DenKid.cs` (characters and cords), `DenLook.cs` (materials), `DenTune.cs` (the boombox), `Profile.cs` (what each player owns and wears)
 - `Art/Den/` — its models, pictures and baked light, made in Blender by script. [How to change them](Art/Den/README.md)
@@ -622,6 +673,7 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Core/Net/NetSession.cs` — host/join over TCP (four at most, the host in the middle), remote input, snapshot send/receive, watching
 - `Core/Net/Mirror.cs` — replicates the scenario's visuals to the joiner
 - `Core/Net/Link.cs` — framed TCP connection with background threads
+- `Core/Net/Nearby.cs` — finds open rooms on the local network (UDP broadcast)
 - `Core/PostFx.cs` + `Resources/ArenaPost.shader` — bloom, colour grade, vignette, film grain, colour fringes and light shafts on every camera, plus soft shade in corners where a scenario asks for it
 - `Core/Looks.cs` — materials beyond plain lit and glowing (soft light, smoke, mist, beams, stone, hide), each with its shader in `Resources/`; the Mirror sends which one a thing has
 - `Core/Sculpt.cs` — builds meshes from tubes, spikes, blobs and plates, for shapes the primitives can't do
@@ -632,7 +684,8 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Core/Art/` + `Resources/Arena*.shader` — the look of both duels: `Sculptor.cs` builds meshes, `Skins.cs` paints their materials, `ArtModel.cs` shows one (sent online as a number),
   `Backdrop.cs` sets sun, sky and haze, and `SniperArt.cs`, `ArcheryArt.cs`, `FigureArt*.cs` (people, dressed on the body shapes of `Form.cs`) and `EffectArt.cs` hold the models. They're only looks: colliders are in the scenarios (`Make.Solid`), so keep the two in step
 - `Core/Voxels.cs` — block grid (raycast, collision, who painted what) and its mesh
-- `Core/UI.cs` — rounded panels, outlined text, slanted buttons and bars for the HUD/menus, plus keyboard/gamepad focus
+- `Core/Pixel.cs` — the look of a 16-bit cartridge, which every menu, window and score has: its colours, windows, buttons and titles. What a game draws during a round is up to that game
+- `Core/UI.cs` — rounded panels, outlined text, slanted slabs and bars for the games' HUDs, plus keyboard/gamepad focus
 - `Scenarios/Zombies/` — Zombie Survival's street, zombies, survivors and effects (rules and players are in `ZombieSurvival.cs`)
 - `Scenarios/Board/` — shared by the board games: `BoardRules.cs` (rules, no Unity code), `BoardBot.cs` (bot), `SpeedBoard.cs` (board, input, HUD)
 - `Scenarios/Spray/` — Spray Rush: `SprayMap.cs` (random rooftops), `SprayRunner.cs` (parkour movement), `SprayPlayer.cs` (view, spray can), `SprayNav.cs` + `SprayBot.cs` (bot)
@@ -640,7 +693,7 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Scenarios/Racing/` — Apex Rush. `Sim/` is the race itself (no scene objects, 120 steps a second): `Car.cs` (tyres, contact), `Drift.cs`, `Race.cs`
   (rules, collisions), `Items.cs` and `Wormholes.cs` (power-ups), `Driver.cs` (AI), `Track.cs` and `Fork.cs` (side lanes). `RaceView.cs` draws a `RaceState`,
   which comes from the simulation or, for the joiner, from the network. `Procedural/` generates models, textures, sounds and music; the light is in
-  `Resources/Apex*.shader`. `SoundBank.cs` makes the sounds in the background, `RaceAudio.cs` mixes them. `Tests/` compiles once the Test Framework package is installed.
+  `Resources/Apex*.shader`. `SoundBank.cs` makes the sounds in the background, `RaceAudio.cs` mixes them. Tested in `Tests/`.
 - `Scenarios/Fighting/` — Square Up, brought over from the [Fighting-Game](https://github.com/AleonSC/Fighting-Game) repository: `Moves.cs` (every pose and move), `Sim.cs` (rules, no Unity code), `Cpu.cs` (bot), `View.cs`, `Motion.cs` and `Shapes.cs` (drawing), `Stage.cs` (camera, health bars)
 - `Scenarios/Saber/` — Saber Duel: `SaberMoves.cs` (every attack in numbers), `SaberSim.cs` (rules, no scene objects), `SaberBot.cs`, `SaberPose.cs` (how each move looks), `Duelist.cs` (feet, arms, blade),
   `SaberRig.cs` (moves the Blender models), `SaberCloth.cs` (robes), `SaberLight.cs` + `Resources/SaberLit.*` (the blades light everything; bodies cast shadows), `SaberGlow.cs` (blades, streaks, sparks), `SaberView.cs` (camera, effects, hum),
@@ -653,72 +706,79 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
   `blender -b Art/Wizard/ember.blend -P Art/Wizard/export.py`, which writes the FBX in `Assets/Resources/Wizard/`. `build.py` makes them from scratch, and says at the top how to bake the hall's light again.
 - `Scenarios/UntilSunrise.cs` — the night hunt, with `Graveyard.cs` (map, sunrise, bot navigation), `NightActors.cs` (survivor, monster), `NightTrap.cs`, `NightModels.cs` (every sculpted model; sent online as a number) and `NightScenery.cs` (everything you see of the graveyard; grown from a seed, so only the seed is sent)
 - `Scenarios/Heist/` — Heist. `Sim/` is the game itself (no scene objects, 60 steps a second): `Museum.cs` (floor plan, walls, finding the way), `HeistSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
-  `HeistState.cs` is one moment of it, from the simulation or the network; `HeistView.cs`, `HeistPeople.cs`, `HeistHud.cs`, `HeistSounds.cs` and `HeistAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+  `HeistState.cs` is one moment of it, from the simulation or the network; `HeistView.cs`, `HeistPeople.cs`, `HeistHud.cs`, `HeistSounds.cs` and `HeistAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Scenarios/Siege/` — Castle Siege. `Sim/` is the game itself (no scene objects, 60 steps a second): `Truss.cs` (what holds and what breaks), `Castle.cs`, `Battle*.cs` (rules, shots, troops), `Plot.cs` (what may be built, and whether it will hold), `Field.cs` (the four battlefields), `Rules.cs` (every number to tune), `Commander.cs` (bot).
-  `SiegeState.cs` is one moment of it, from the simulation or the network; `SiegeView.cs`, `SiegeEngines.cs`, `SiegeFx.cs`, `SiegeGhosts.cs` and `SiegeHud.cs` draw it, and `SiegeHand.cs` turns a cursor into orders. The models are in `Core/Art/SiegeArt*.cs`. `Tests/` compiles once the Test Framework package is installed.
+  `SiegeState.cs` is one moment of it, from the simulation or the network; `SiegeView.cs`, `SiegeEngines.cs`, `SiegeFx.cs`, `SiegeGhosts.cs` and `SiegeHud.cs` draw it, and `SiegeHand.cs` turns a cursor into orders. The models are in `Core/Art/SiegeArt*.cs`. Tested in `Tests/`.
 - `Art/Heist/` + `Resources/Heist/` — Heist's models, textures and baked light, made in Blender by script. [How to change them](Art/Heist/README.md)
 - `Scenarios/Curse/` — The Curse. `Sim/` is the game itself (no scene objects, 60 steps a second): `House.cs` (floor plan, furniture, finding the way), `CurseSim.cs` (rules), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `CurseState.cs` is one moment of it, from the simulation or the network; `CurseView.cs`, `CurseHud.cs` and `CurseAudio.cs` turn that into picture and sound. Everything is made from code when the game starts: `Rooms.cs` builds the house, `Figure.cs`, `Visitor.cs` and `Rig.cs`
-  what walks, the players and their hands, `Shade.cs` the baked shadows, `CurseSounds.cs` the sounds. `Mood.cs` + `Resources/CurseLit.*` are the light. `Tests/` compiles once the Test Framework package is installed.
+  what walks, the players and their hands, `Shade.cs` the baked shadows, `CurseSounds.cs` the sounds. `Mood.cs` + `Resources/CurseLit.*` are the light. Tested in `Tests/`.
 - `Scenarios/CrashTest/` — Crash Test. `Sim/` is the fight itself (no scene objects, 60 steps a second): `CrashSim.cs` (rules), `Fighter.cs` (every bone of a fighter; the knife is tested against those, and the picture is made from them), `Rules.cs` (every number to tune), `Lab.cs` (floor and dummies), `Brain.cs` (bot).
-  `CrashState.cs` is one moment of it, from the simulation or the network; `CrashView.cs`, `CrashPeople.cs`, `CrashLook.cs`, `CrashHud.cs`, `CrashSounds.cs` and `CrashAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+  `CrashState.cs` is one moment of it, from the simulation or the network; `CrashView.cs`, `CrashPeople.cs`, `CrashLook.cs`, `CrashHud.cs`, `CrashSounds.cs` and `CrashAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/CrashTest/` + `Resources/CrashTest/` — its lab, fighters and dummies, made in Blender by script. [How to change them](Art/CrashTest/README.md)
 - `Scenarios/Tightrope/` — Tightrope. `Sim/` is the game itself (no scene objects, 60 steps a second): `WireSim.cs` (walking, balance, swings, clashes, wind), `Walker.cs`, `Rules.cs` (every number to tune), `Brain.cs` (bot).
-  `WireState.cs` is one moment of it, from the simulation or the network; `WireView.cs`, `WirePose.cs` (where every bone goes), `WirePerson.cs`, `WireRibbon.cs`, `WireTrail.cs`, `WireRope.cs`, `WireEye.cs` (camera), `WireLook.cs` (models, materials), `WireHud.cs`, `WireSounds.cs` and `WireAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+  `WireState.cs` is one moment of it, from the simulation or the network; `WireView.cs`, `WirePose.cs` (where every bone goes), `WirePerson.cs`, `WireRibbon.cs`, `WireTrail.cs`, `WireRope.cs`, `WireEye.cs` (camera), `WireLook.cs` (models, materials), `WireHud.cs`, `WireSounds.cs` and `WireAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Tightrope/` + `Resources/Tightrope/` — its gorge, rope, walkers and sticks, made in Blender by script, and their shaders. [How to change them](Art/Tightrope/README.md)
 - `Scenarios/Hockey/` — Air Hockey. `Sim/` is the game itself (no scene objects, 120 steps a second): `Rink.cs` (puck, mallets, power-ups, twists), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (host, and the joiner that runs ahead), `Tape.cs` (the game as numbers).
-  `AirHockey.cs` ties it to the match; `HockeyView.cs`, `HockeyFx.cs`, `HockeyBoard.cs`, `HockeyHud.cs`, `HockeySounds.cs` and `HockeyAudio.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+  `AirHockey.cs` ties it to the match; `HockeyView.cs`, `HockeyFx.cs`, `HockeyBoard.cs`, `HockeyHud.cs`, `HockeySounds.cs` and `HockeyAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Hockey/` + `Resources/Hockey/` — its arcade, table and pieces, made in Blender by script. [How to change them](Art/Hockey/README.md)
 - `Scenarios/Sunder/` — Skysunder. `Sim/` is the fight itself (no scene objects, 60 steps a second): `Duel.cs` (moving, the chase), `Duel.Blows.cs` (fists, bolts, beams, forms, finales), `Fighter.cs`, `Basin.cs` (the columns), `Rules.cs` (every number to tune), `Brain.cs` (bot).
-  `Skysunder.cs` ties it to the match; `SunderView.cs` (effects, sounds), `SunderGlow.cs` (light, fire, rings, beams), `SunderFighter.cs` and `SunderPose.cs` (the figures and how each move looks), `SunderSpring.cs` (what makes figures and cameras move smoothly), `SunderLook.cs` (paints of every form, light), `SunderCamera.cs`, `SunderHud.cs` and `SunderMusic.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+  `Skysunder.cs` ties it to the match; `SunderView.cs` (effects, sounds), `SunderGlow.cs` (light, fire, rings, beams), `SunderFighter.cs` and `SunderPose.cs` (the figures and how each move looks), `SunderSpring.cs` (what makes figures and cameras move smoothly), `SunderLook.cs` (paints of every form, light), `SunderCamera.cs`, `SunderHud.cs` and `SunderMusic.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Sunder/` + `Resources/Sunder/` — its fighters and arena, made in Blender by script, and their shaders. [How to change them](Art/Sunder/README.md)
 - `Scenarios/Masquerade/` — Masquerade. `Sim/` is the game itself (no scene objects, 60 steps a second): `BallSim.cs` (rules), `Mingler.cs` (how a guest moves; this is the disguise), `Ballroom.cs` (floor and errands), `Rules.cs` (every number to tune), `Brain.cs` (bot; it only goes by what can be seen and heard).
-  `BallState.cs` is one moment of it, from the simulation or the network, and leaves out who the players are; `BallView.cs` (camera, marks, effects), `BallGuest.cs` (how a guest moves), `BallLook.cs` (models, materials) and `BallHud.cs` draw it. `Tests/` compiles once the Test Framework package is installed.
+  `BallState.cs` is one moment of it, from the simulation or the network, and leaves out who the players are; `BallView.cs` (camera, marks, effects), `BallGuest.cs` (how a guest moves), `BallLook.cs` (models, materials) and `BallHud.cs` draw it. Tested in `Tests/`.
 - `Art/Masquerade/` + `Resources/Masquerade/` — its ballroom, guests and baked light, made in Blender by script, and their shaders. [How to change them](Art/Masquerade/README.md)
 - `Scenarios/Rainbow/` — Rainbow's End. `Sim/` is the game itself (no scene objects, 60 steps a second): `RainbowSim.cs` (rules), `Course.cs` (every island and obstacle), `Runner.cs` (running, climbing, sliding), `Sack.cs` (the sack and every coin in it), `Rules.cs` (every number to tune), `Brain.cs` (bot).
-  `RainState.cs` is one moment of it, from the simulation or the network; `RainView.cs` (cameras, effects, sounds), `RainLane.cs` (a course and what moves on it), `RainWalker.cs` (a carrier), `RainLook.cs` (models, materials) and `RainHud.cs` draw it. `Tests/` compiles once the Test Framework package is installed.
+  `RainState.cs` is one moment of it, from the simulation or the network; `RainView.cs` (cameras, effects, sounds), `RainLane.cs` (a course and what moves on it), `RainWalker.cs` (a carrier), `RainLook.cs` (models, materials) and `RainHud.cs` draw it. Tested in `Tests/`.
 - `Art/Rainbow/` + `Resources/Rainbow/` — its islands, carriers and gold, made in Blender by script, and their shaders. [How to change them](Art/Rainbow/README.md)
 - `Scenarios/Broadside/` — Broadside. `Sim/` is the game itself (no scene objects, 60 steps a second): `ShipSim.cs` (rules), `Ship.cs` (a ship and its sailor), `Hull.cs` (its shape, where you can walk), `Sea.cs` (waves, rocks), `Rules.cs` (every number to tune), `Brain.cs` (bot; walks and aims by the same rules).
-  `ShipState.cs` is one moment of it, from the simulation or the network. `ShipView.cs` (camera), `ShipBody.cs` (a ship), `ShipCrew.cs` (sailors and hands), `ShipAir.cs` (sea and weather), `ShipFx.cs`, `ShipLook.cs` (models, materials), `ShipHud.cs` and `ShipAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+  `ShipState.cs` is one moment of it, from the simulation or the network. `ShipView.cs` (camera), `ShipBody.cs` (a ship), `ShipCrew.cs` (sailors and hands), `ShipAir.cs` (sea and weather), `ShipFx.cs`, `ShipLook.cs` (models, materials), `ShipHud.cs` and `ShipAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Broadside/` + `Resources/Broadside/` — its ships, sailors and rocks, made in Blender by script, and their shaders. [How to change them](Art/Broadside/README.md)
 - `Scenarios/Skate/` — Thin Ice. `Sim/` is the race itself (no scene objects, 120 steps a second): `Race.cs` (pushing, gliding, bumping, breaking through), `Course.cs` (the canal and where its ice is thin), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (host, and the joiner that runs ahead).
-  `ThinIce.cs` ties it to the match; `SkateView.cs` (canal, cameras, holes), `SkaterPose.cs` (every bone of the stride), `SkaterModel.cs`, `SkateScarf.cs`, `SkateFolk.cs` (onlookers), `SkateFx.cs`, `SkateLook.cs` (materials), `SkateHud.cs`, `SkateSounds.cs` and `SkateAudio.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+  `ThinIce.cs` ties it to the match; `SkateView.cs` (canal, cameras, holes), `SkaterPose.cs` (every bone of the stride), `SkaterModel.cs`, `SkateScarf.cs`, `SkateFolk.cs` (onlookers), `SkateFx.cs`, `SkateLook.cs` (materials), `SkateHud.cs`, `SkateSounds.cs` and `SkateAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Skate/` + `Resources/Skate/` — its canal, town, skaters and baked light, made in Blender by script, and their shaders. [How to change them](Art/Skate/README.md)
 - `Scenarios/Aces/` — Ace High. `Sim/` is the dogfight itself (no scene objects, 60 steps a second): `Battle.cs` (guns, rockets, supplies, shoot-downs), `Plane.cs` (flying), `World.cs` (cliffs, clouds, airship), `Rules.cs` (every number to tune), `Brain.cs` (bot).
-  `AceHigh.cs` ties it to the match and `Yoke.cs` turns mouse, keys and sticks into flying; `AcesView.cs` (world, effects), `AcesPlane.cs`, `AcesClouds.cs`, `AcesGlow.cs` (tracers, fire, smoke), `AcesLook.cs` (models, materials, light), `AcesCamera.cs`, `AcesHud.cs`, `AcesAudio.cs` (engines, wind) and `AcesMusic.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+  `AceHigh.cs` ties it to the match and `Yoke.cs` turns mouse, keys and sticks into flying; `AcesView.cs` (world, effects), `AcesPlane.cs`, `AcesClouds.cs`, `AcesGlow.cs` (tracers, fire, smoke), `AcesLook.cs` (models, materials, light), `AcesCamera.cs`, `AcesHud.cs`, `AcesAudio.cs` (engines, wind) and `AcesMusic.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Aces/` + `Resources/Aces/` — its planes, islands, clouds and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Aces/README.md)
 - `Scenarios/Dump/` — Dumpster Dive. `Sim/` is the game itself (no scene objects, 60 steps a second): `DumpSim.cs` (grabbing, throwing, punching, holding on, the incinerator), `Diver.cs` (a player), `Heap.cs` (over a thousand loose pieces of rubbish), `Junk.cs` (what there is, and how heavy), `Pit.cs` (walls, ground, heaps), `Rules.cs` (every number to tune), `Brain.cs` and `Trails.cs` (bot).
-  `DumpState.cs` is one moment of it, from the simulation or the network, and says what has to be sent. `DumpView.cs` (cameras, what happens), `DumpAir.cs` (pit, light, incinerator), `DumpLook.cs` (models, drawing the rubbish), `DumpBody.cs` and `DumpPose.cs` (divers), `DumpFx.cs` (dust, flies, aim line), `DumpHud.cs`, `DumpAudio.cs` and `DumpSounds.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+  `DumpState.cs` is one moment of it, from the simulation or the network, and says what has to be sent. `DumpView.cs` (cameras, what happens), `DumpAir.cs` (pit, light, incinerator), `DumpLook.cs` (models, drawing the rubbish), `DumpBody.cs` and `DumpPose.cs` (divers), `DumpFx.cs` (dust, flies, aim line), `DumpHud.cs`, `DumpAudio.cs` and `DumpSounds.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Dump/` + `Resources/Dump/` — its pit, rubbish, divers and incinerator, made in Blender by script, and their shaders. [How to change them](Art/Dump/README.md)
 - `Scenarios/DeadAir/` — Dead Air. `Sim/` is the game itself (no scene objects, 60 steps a second): `Ship.cs` (deck plan, doors, finding the way), `ShipSim.cs` (rules, air and wind), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
-  `DeadAirState.cs` is one moment of it, from the simulation or the network; `CrtPicture.cs` draws the monitor dot by dot; `DeadAirView.cs`, `DeadAirPeople.cs`, `DeadAirHud.cs`, `DeadAirSounds.cs` and `DeadAirAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+  `DeadAirState.cs` is one moment of it, from the simulation or the network; `CrtPicture.cs` draws the monitor dot by dot; `DeadAirView.cs`, `DeadAirPeople.cs`, `DeadAirHud.cs`, `DeadAirSounds.cs` and `DeadAirAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/DeadAir/` + `Resources/DeadAir/` — its ship, crew, monitor and baked light, made in Blender by script, and their shaders. [How to change them](Art/DeadAir/README.md)
 - `Scenarios/Blockfall/` — Blockfall. `Sim/` is the game itself (no scene objects, 60 steps a second): `FallSim.cs` (what falls, rows, shoving, the gold block), `Pit.cs` (what lies there), `Runner.cs` (running, climbing, being hit), `Rules.cs` (every number to tune, the seven pieces), `Brain.cs` (the bot).
-  `FallState.cs` is one moment of it, from the simulation or the network. `FallScene.cs` (what there is to draw), `FallPose.cs` (bodies, hands, eyes), `FallFx.cs` and `FallReact.cs` (dust, sparks), `FallLook.cs` (models, drawing), `FallView.cs` (cameras), `FallHud.cs`, `FallSounds.cs` and `FallAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+  `FallState.cs` is one moment of it, from the simulation or the network. `FallScene.cs` (what there is to draw), `FallPose.cs` (bodies, hands, eyes), `FallFx.cs` and `FallReact.cs` (dust, sparks), `FallLook.cs` (models, drawing), `FallView.cs` (cameras), `FallHud.cs`, `FallSounds.cs` and `FallAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Blockfall/` + `Resources/Blockfall/` — its shaft, blocks and runners, made in Blender by script, and their shaders. [How to change them](Art/Blockfall/README.md)
 - `Scenarios/Monologue/` — The Monologue. `Sim/` is the game itself (no scene objects, 60 steps a second): `LairSim.cs` (rules), `Plan.cs` (the five floors and their traps), `Speech.cs` (every speech and one-liner), `Rules.cs` (every number to tune), `Brain.cs` (bot, plays either side).
-  `Monologue.cs` ties it to the match and swaps the roles. `LairState.cs` is one moment of it, from the simulation or the network; `LairView.cs` (effects), `LairEye.cs` (every camera shot), `LairPerson.cs` (the cast), `LairTraps.cs`, `LairLook.cs` (models, materials), `LairHud.cs`, `LairSounds.cs` and `LairAudio.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+  `Monologue.cs` ties it to the match and swaps the roles. `LairState.cs` is one moment of it, from the simulation or the network; `LairView.cs` (effects), `LairEye.cs` (every camera shot), `LairPerson.cs` (the cast), `LairTraps.cs`, `LairLook.cs` (models, materials), `LairHud.cs`, `LairSounds.cs` and `LairAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Monologue/` + `Resources/Monologue/` — its volcano, cast, traps and baked light, made in Blender by script, and their shaders. [How to change them](Art/Monologue/README.md)
 - `Scenarios/LastTrain/` — Last Train. `Sim/` is the game itself (no scene objects, 60 steps a second): `Board.cs` (which move beats which, who is hit), `TrainSim.cs` (turns, clock, carriages), `Rules.cs` (every number to tune), `Brain.cs` (bot).
-  `LastTrain.cs` ties it to the match and `TrainState.cs` is what the joiner is sent (never the host's picks before both are done); `TrainView.cs` (train, effects), `TrainLand.cs` (desert), `TrainLine.cs` (where everyone stands), `TrainPose.cs` (every bone), `TrainPerson.cs`, `TrainCoat.cs`, `TrainEye.cs` (cameras), `TrainLook.cs` (materials), `TrainHud.cs`, `TrainSounds.cs` and `TrainAudio.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+  `LastTrain.cs` ties it to the match and `TrainState.cs` is what the joiner is sent (never the host's picks before both are done); `TrainView.cs` (train, effects), `TrainLand.cs` (desert), `TrainLine.cs` (where everyone stands), `TrainPose.cs` (every bone), `TrainPerson.cs`, `TrainCoat.cs`, `TrainEye.cs` (cameras), `TrainLook.cs` (materials), `TrainHud.cs`, `TrainSounds.cs` and `TrainAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Train/` + `Resources/Train/` — its train, gunmen, desert, cards and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Train/README.md)
 - `Scenarios/Ripcord/` — Ripcord. `Sim/` is the game itself (no scene objects, 240 steps a second): `Rules.cs` (every card and number to tune), `Arena.cs` (choosing, pulling, who wins), `Arena.Fight.cs` (physics and beasts), `Dish.cs` (the floor and its gaps), `Brain.cs` (the bot), `Online.cs` (the joiner), `Tape.cs` (what is sent).
-  `RipView.cs` (camera, what happens), `RipBlade.cs`, `RipBeast.cs`, `RipGlow.cs` (sparks, smoke, light), `RipLook.cs` (materials and colours), `RipHud.cs`, `RipSounds.cs` and `RipAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+  `RipView.cs` (camera, what happens), `RipBlade.cs`, `RipBeast.cs`, `RipGlow.cs` (sparks, smoke, light), `RipLook.cs` (materials and colours), `RipHud.cs`, `RipSounds.cs` and `RipAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Ripcord/` + `Resources/Ripcord/` — its blades, launcher, stadium and beasts, made in Blender by script, and their shaders. [How to change them](Art/Ripcord/README.md)
+- `Scenarios/CubeRage/` — Cube Rage. `Sim/` is the game itself (no scene objects): `Table.cs` (both sides, orders, thumps, how pieces fly), `Puzzle.cs` (which piece goes where, and how it can be turned), `Pointer.cs` (the cursor: what it is on, and what a click does), `Body.cs` (hands, heads and eyes), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (what is sent, and the joiner's own copy).
+  `CubeView.cs` (what happens), `CubeDesk.cs` (one player's side, their cube and camera), `CubeLook.cs` (models, materials), `CubeHud.cs`, `CubeSounds.cs` and `CubeAudio.cs` turn that into picture and sound. The players are the kids of the living room, in their own clothes: `Core/Den/Sim/Stance.Cube.cs` has their poses. Tested in `Tests/`.
+- `Art/CubeRage/` + `Resources/CubeRage/` — its classroom (from the Model-Storage repository), baked daylight, cubes and menu picture, made in Blender by script, and their shaders. [How to change them](Art/CubeRage/README.md)
+- `Tools/CubePoses/` — writes the players' poses down for those pictures
 - `Scenarios/Taken/` — Taken. `Sim/` is the game itself (no scene objects, 60 steps a second): `Farm.cs` (houses, roofs, hideouts, fields, finding the way), `TakenSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
-  `TakenState.cs` is one moment of it, from the simulation or the network; `TakenView.cs` (cameras, what happens), `TakenNight.cs` (moon, lamps, beam, torch), `TakenFields.cs` (corn, grass), `TakenLook.cs` (models), `TakenBody.cs`, `TakenPose.cs` and `TakenEye.cs` (alien, farmer, their eyes), `TakenHud.cs`, `TakenAudio.cs` and `TakenSounds.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+  `TakenState.cs` is one moment of it, from the simulation or the network; `TakenView.cs` (cameras, what happens), `TakenNight.cs` (moon, lamps, beam, torch), `TakenFields.cs` (corn, grass), `TakenLook.cs` (models), `TakenBody.cs`, `TakenPose.cs` and `TakenEye.cs` (alien, farmer, their eyes), `TakenHud.cs`, `TakenAudio.cs` and `TakenSounds.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Taken/` + `Resources/Taken/` — its farm, ship, alien, farmer, cows and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Taken/README.md)
 - `Scenarios/Hush/` — Hush. `Sim/` is the game itself (no scene objects, 60 steps a second): `HushSim.cs` (the platform: pistols, attention, trains), `HushSim.Train.cs` (the knife fight), `Crowd.cs` (fifty people with somewhere to go, and what they notice), `Station.cs` (the floor plan), `Rules.cs` (every number to tune), `Brain.cs` (bot).
-  `HushState.cs` is one moment of it, from the simulation or the network, and says what has to be sent. `HushView.cs` (what happens), `HushEye.cs` (cameras), `HushStage.cs` (station, trains, light), `HushPeople.cs` and `HushPose.cs` (everybody), `HushLook.cs` (models, materials), `HushFx.cs` (smoke, sparks, blood), `HushHud.cs`, `HushAudio.cs` and `HushSounds.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+  `HushState.cs` is one moment of it, from the simulation or the network, and says what has to be sent. `HushView.cs` (what happens), `HushEye.cs` (cameras), `HushStage.cs` (station, trains, light), `HushPeople.cs` and `HushPose.cs` (everybody), `HushLook.cs` (models, materials), `HushFx.cs` (smoke, sparks, blood), `HushHud.cs`, `HushAudio.cs` and `HushSounds.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Hush/` + `Resources/Hush/` — its station, train, people and baked light, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Hush/README.md)
 - `Scenarios/Moonshadow/` — Moonshadow. `Sim/` is the game itself (no scene objects, 60 steps a second): `MoonSim.cs` (rounds, being seen and heard), `Ninja.cs`, `Moves.cs` (parkour), `Fight.cs`, `Tools.cs` (abilities and what is thrown), `Village.cs` (every house, lantern and prop), `World.cs` (what can be stood on, seen and cut through), `Nav.cs` and `Brain.cs` (bot; it only goes by what it can see and hear), `Rules.cs` (every number to tune).
-  `MoonState.cs` is one moment of it, from the simulation or the network. `MoonView.cs` (cameras, effects), `MoonVillage.cs`, `MoonLight.cs` (lanterns, and the shadows they throw), `MoonNinja.cs`, `MoonPose.cs` and `MoonBody.cs` (how a ninja moves, down to the bones), `MoonLook.cs` (models, materials), `MoonHud.cs`, `Armoury.cs` (the cards before a round), `MoonSounds.cs` and `MoonAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+  `MoonState.cs` is one moment of it, from the simulation or the network. `MoonView.cs` (cameras, effects), `MoonVillage.cs`, `MoonLight.cs` (lanterns, and the shadows they throw), `MoonNinja.cs`, `MoonPose.cs` and `MoonBody.cs` (how a ninja moves, down to the bones), `MoonLook.cs` (models, materials), `MoonHud.cs`, `Armoury.cs` (the cards before a round), `MoonSounds.cs` and `MoonAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Moonshadow/` + `Resources/Moonshadow/` — its village, ninja, weapons, icons and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Moonshadow/README.md)
 - `Scenarios/FleshWound/` — Flesh Wound. `Sim/` is the game itself (no scene objects, 600 steps a second): `Match.cs` (bouts, clock), `Duel.cs` (steel against steel, shields and bodies), `Fighter.cs` (limbs, joints, wounds), `Brain.cs` (bot; it plays through the same inputs as a person), `Geo.cs`, `Rules.cs` (every number to tune, and where everything in a body is).
-  `FleshState.cs` is one moment of it, from the simulation or the network. `FleshView.cs` (camera, labels), `FleshArt.cs` (the picture, drawn exactly where the rules test), `Pen.cs` (smooth flat shapes in one mesh), `FleshHud.cs` and `FleshSounds.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+  `FleshState.cs` is one moment of it, from the simulation or the network. `FleshView.cs` (camera, labels), `FleshArt.cs` (the picture, drawn exactly where the rules test), `Pen.cs` (smooth flat shapes in one mesh), `FleshHud.cs` and `FleshSounds.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Mockups/SwordDuel/` — the same rules in a browser page, to try ideas quickly. `Art/FleshWound/menu.js` has it draw the menu picture.
+- `Scenarios/Strip/` — Redline. `Sim/` is the race itself (no scene objects, 120 steps a second): `Car.cs` (engine, clutch, gearbox, tyres), `Meet.cs` (start lights, runs, time slips), `Rules.cs` (every number to tune), `Brain.cs` (bot; it works the same pedal and lever), `Online.cs`.
+  `Redline.cs` ties it to the match; `StripView.cs` (strip, start lights, cameras), `StripRacer.cs` (a car), `StripFolk.cs` (onlookers), `StripFx.cs` (smoke, fire, confetti), `StripLook.cs` (models, materials), `StripHud.cs` (rev counter, gate, time slip), `StripSounds.cs` and `StripAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+- `Art/Strip/` + `Resources/Strip/` — its cars, strip, crowd, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Strip/README.md)
 - `Scenarios/Updraft/` — Updraft. `Sim/` is the game itself (no scene objects, 240 steps a second): `Design.cs` (the six settings), `Craft.cs` (the folded sheet: weight, balance, every part of its wings), `Flight.cs` and `Flier.cs` (the air on each part, bumps, landing, tricks), `Wind.cs` (the wind around the houses, gusts, warm air), `City.cs` (the houses), `Trial.cs` (the test glide and its advice), `Game.cs` (folding, throwing, the score), `Brain.cs` (bot; it folds and tests as a person does), `Online.cs` (the joiner), `Tape.cs` (what is sent), `Rules.cs` (every number to tune).
-  `FoldView.cs` (cameras, what happens), `FoldPlane.cs` (a design as a mesh), `FoldCity.cs` (town, harbour, birds), `FoldBalcony.cs`, `FoldAir.cs` (wind, trails, dust), `FoldLook.cs` (materials, light), `FoldHud.cs`, `FoldSounds.cs` and `FoldAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+  `FoldView.cs` (cameras, what happens), `FoldPlane.cs` (a design as a mesh), `FoldCity.cs` (town, harbour, birds), `FoldBalcony.cs`, `FoldAir.cs` (wind, trails, dust), `FoldLook.cs` (materials, light), `FoldHud.cs`, `FoldSounds.cs` and `FoldAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Updraft/` + `Resources/Updraft/` — what stands on its balcony and roofs, and its menu picture, made in Blender by script from the Model-Storage repository, and its shaders. [How to change them](Art/Updraft/README.md)
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
 
@@ -885,6 +945,17 @@ All in `Scenarios/Ripcord/Sim/Rules.cs`:
 
 The order of the cards is the order of the pictures in `Cards.png`: after adding one, see `Art/Ripcord/README.md`.
 
+## Tune Cube Rage
+All in `Scenarios/CubeRage/Sim/Rules.cs`:
+- `Seconds` — the time limit
+- `Lift`, `Impact`, `Free` — when the cubes are up, when they hit the table, and when you can start
+- `FirstCharge`, `Charge` — seconds until the first thump, and until each one after it
+- `WindUp` — how long a fist is up: the time to hold on
+- `Recover`, `Shaken` — how long hands are of no use after a thump
+- `Near`, `Far`, `Narrow`, `Wide`, `Apart` — where pieces land
+
+How well the bot plays is in `Brain.cs`. Colours are in `CubeLook.cs` and `Art/CubeRage/base.py`.
+
 ## Tune Taken
 All in `Scenarios/Taken/Sim/Rules.cs`:
 - `FlyDrain`, `BeamDrain`, `HeatDrain`, `CowGain` — how long the alien stays in the air
@@ -935,6 +1006,19 @@ All in `Scenarios/FleshWound/Sim/Rules.cs`:
 - `Bones.Bends` — how far each joint goes
 
 In `Brain.cs`, `Level.All` sets how well the easy, medium and hard bots play. Hands on a mouse: `PerDegree` in `FleshWound.cs`.
+
+## Tune Redline
+All in `Scenarios/Strip/Sim/Rules.cs`:
+- `ToWin`, `MostRuns`, `Length` — how many runs win a match, how many there can be, and how long the strip is
+- `Top`, `Pull`, `Torque`, `Limit` — how fast each gear goes, and how hard the engine pulls
+- `Green`, `Nearly` — where on the rev counter to change up, and what is still all right
+- `LaunchLow`, `BestLow`, `BestHigh`, `LaunchHigh` — revs for leaving the line
+- `HoldMin`, `HoldMax`, `AmberGap`, `Penalty` — the start lights, and what a red light costs
+- `Gate`, `Throw`, `Across`, `Quick` — how long the lever takes
+- `Boost`, `BoostTime` — what a perfect shift is worth
+- `TooFast`, `Bite`, `Dead`, `Hurt` — what a gear that is far too low does
+
+In `Brain.cs`, every `By(easy, hard)` is something that makes a bot worse or better. What stands along the strip is in `Art/Strip/world.py`.
 
 ## Tune Updraft
 All in `Scenarios/Updraft/Sim/Rules.cs`:

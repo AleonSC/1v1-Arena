@@ -41,13 +41,11 @@ public class Hush : Scenario
     public override bool UsesMouse => true;
     public override float TimeLimit => Rules.Seconds;
     public override bool BuiltByJoiner => true;
+    public override float ShadowDistance => 1f; // nothing here casts any: the light is all worked out beforehand
 
     const float Dt = 1f / 60f;
     /// <summary>How long everyone watches the end before the round is called.</summary>
     const float Watch = 3f;
-
-    static Hush current; // owns the render settings below
-    static float oldShadowDistance;
 
     HushSim sim; // null for the joiner
     Brain brain;
@@ -63,9 +61,6 @@ public class Hush : Scenario
 
     public override void BuildWorld()
     {
-        if (current == null) oldShadowDistance = QualitySettings.shadowDistance;
-        current = this;
-        QualitySettings.shadowDistance = 1f; // nothing here casts any: the light is all worked out beforehand
         view = new HushView(transform);
         if (NetSession.Mode == NetSession.Role.Client) { stream = new HushStream(); return; }
 
@@ -78,13 +73,7 @@ public class Hush : Scenario
         view.Update(now, 0f);
     }
 
-    void OnDestroy()
-    {
-        if (current != this) return; // the next one has already been set up
-        current = null;
-        QualitySettings.shadowDistance = oldShadowDistance;
-        Resources.UnloadUnusedAssets();
-    }
+    void OnDestroy() => Resources.UnloadUnusedAssets();
 
     protected override void Update()
     {

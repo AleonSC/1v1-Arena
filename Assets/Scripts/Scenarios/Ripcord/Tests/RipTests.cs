@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Rip.Tests
 {
-    /// <summary>Compiled only once the Test Framework package is installed (Window → Package Manager).</summary>
+    /// <summary>How to run these: README, "Tests".</summary>
     public class RipTests
     {
         static readonly Pad Press = new Pad { Act = true };

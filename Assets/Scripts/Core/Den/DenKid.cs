@@ -183,10 +183,36 @@ namespace Den
                 }
         }
 
+        /// <summary>Somebody at the table in Cube Rage, standing where Root is.</summary>
+        public void Show(in Cuber c)
+        {
+            Stance.Take(c);
+            Pose();
+            blades.localRotation = Quaternion.Euler(0f, c.T * 140f % 360f, 0f);
+        }
+
+        /// <summary>
+        /// For somebody whose own eyes the camera looks through: everything but their arms goes on this layer, which that camera leaves
+        /// out. After Dress. And all of them throws shadows, which nobody needs in the living room.
+        /// </summary>
+        public void Hide(int layer)
+        {
+            foreach (var model in new[] { body, wear })
+                foreach (var (_, _, r) in model.All)
+                {
+                    bool arm = false;
+                    for (int i = (int)Limb.ArmL; i <= (int)Limb.HandR; i++) arm |= r.transform.IsChildOf(limbs[i]);
+                    if (!arm) r.gameObject.layer = layer;
+                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                }
+        }
+
         /// <summary>Every limb where the stance has it, and the face that goes with it.</summary>
         void Pose()
         {
             for (int i = 0; i < limbs.Length; i++) { limbs[i].localPosition = Stance.At[i]; limbs[i].localRotation = Stance.Turn[i]; }
+            limbs[(int)Limb.ArmL].localScale = limbs[(int)Limb.ForeL].localScale = new Vector3(1f, Stance.LongL, 1f);
+            limbs[(int)Limb.ArmR].localScale = limbs[(int)Limb.ForeR].localScale = new Vector3(1f, Stance.LongR, 1f);
             eyes.localScale = new Vector3(1f, Mathf.Max(0.05f, Stance.Eyes), 1f);
             foreach (var r in controller) if (r.enabled != Stance.PadShown) r.enabled = Stance.PadShown;
             if (Stance.Mouth != mouth)

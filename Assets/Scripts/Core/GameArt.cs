@@ -10,10 +10,11 @@ using UnityEngine;
 /// Rainbow's End's (Art/Rainbow/menu.py), Tightrope's (Art/Tightrope/look.py), Broadside's (Art/Broadside/menu.py),
 /// Thin Ice's (Art/Skate/menu.py), Ace High's (Art/Aces/menu.py), Dumpster Dive's (Art/Dump/menu.py),
 /// Dead Air's (Art/DeadAir/menu.py), Blockfall's (Art/Blockfall/menu.py), Last Train's (Art/Train/look.py),
-/// Ripcord's (Art/Ripcord/menu.py), Taken's (Art/Taken/menu.py), Hush's (Art/Hush/menu.py),
-/// Moonshadow's (Art/Moonshadow/menu.py), Updraft's (Art/Updraft/menu.py) and Flesh Wound's (Art/FleshWound/menu.js).
+/// Ripcord's (Art/Ripcord/menu.py), Cube Rage's (Art/CubeRage/menu.py), Taken's (Art/Taken/menu.py), Hush's (Art/Hush/menu.py),
+/// Moonshadow's (Art/Moonshadow/menu.py), Flesh Wound's (Art/FleshWound/menu.js), Redline's (Art/Strip/menu.py)
+/// and Updraft's (Art/Updraft/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
-/// a plain red-vs-blue picture.
+/// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
 /// Pictures are laid out on a 300 x 240 canvas with (0, 0) in the middle and y pointing down. The canvas always
 /// fits inside the tile, but the tile may show more around it, so let skies and floors run past the edges.
@@ -56,6 +57,7 @@ public static class GameArt
         { typeof(Skysunder), new Entry { Tagline = "Five forms. One sky", Scene = new Exhibit(Scenes.Sunder), Draw = Rivals, Start = 1.1f } },
         { typeof(Masquerade), new Entry { Tagline = "Which guest is your rival?", Draw = Masks, Start = 1.05f } }, // made in Blender, not of clay
         { typeof(Ripcord), new Entry { Tagline = "One pull, then hope", Draw = Spinners, Start = 0.35f } }, // and this
+        { typeof(CubeRage), new Entry { Tagline = "Smash it. Now fix it.", Draw = Smashers, Start = 0.75f } }, // and this
         { typeof(RainbowsEnd), new Entry { Tagline = "Carry the gold. Don't spill it.", Draw = Spill, Start = 0.7f } }, // so is this
         { typeof(Tightrope), new Entry { Tagline = "Keep your balance, take theirs", Draw = Walkers, Start = 0.3f } }, // and this
         { typeof(Broadside), new Entry { Tagline = "One ship, one pair of hands", Draw = Volley, Start = 0.8f } }, // and this
@@ -71,6 +73,7 @@ public static class GameArt
         { typeof(Moonshadow), new Entry { Tagline = "Two ninja, one lantern too many", Draw = Stalkers, Start = 0.6f } }, // and this
         { typeof(Updraft), new Entry { Tagline = "One sheet of paper, a long way down", Draw = Gliders, Start = 0.8f } }, // and this
         { typeof(FleshWound), new Entry { Tagline = "No hit points. Just anatomy", Draw = Swordsmen, Start = 0.4f } }, // its own mockup drew this
+        { typeof(Redline), new Entry { Tagline = "Six gears. No brakes", Draw = Dragsters, Start = 1.75f } }, // made in Blender
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -781,6 +784,32 @@ public static class GameArt
         }
     }
 
+    static readonly Texture2D[] club = new Texture2D[3];
+
+    /// <summary>The classroom, the two of them with what's left of their cubes, and the rest of it: out it flies, and back it goes.</summary>
+    static void Smashers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.30f, 0.20f, 0.13f));
+        const float again = 3.2f, back = 2.5f, away = 2.85f; // when the pieces start to come back, and when they're there
+        float since = Mathf.Repeat(t, again), hit = Mathf.Exp(-since * 6f);
+        // Fast at first, and then they hang in the air.
+        float far = since < back ? 1f - 0.8f * Mathf.Exp(-since * 9f) + 0.02f * since : Mathf.Lerp(1.05f, 0.12f, Mathf.Pow(Mathf.Clamp01((since - back) / (away - back)), 2f));
+        float jolt = hit * Sin(since * 60f);
+        for (int i = 0; i < club.Length; i++)
+        {
+            if (club[i] == null) club[i] = Resources.Load<Texture2D>("CubeRage/Menu" + i);
+            if (club[i] == null) continue;
+            if (i == 0) c.Image(club[i], new Shift(-1.5f * Sin(t * 0.5f), 1.2f * jolt, 1.03f));
+            else if (i == 1) c.Image(club[i], new Shift(0f, 2.4f * jolt, 1f + 0.015f * hit, 0f, 60f));
+            else if (since < away) c.Image(club[i], new Shift(0.8f * Sin(t * 1.7f), 1.5f * Sin(t * 2.3f) + 5f * Mathf.Max(0f, since - 0.5f), far, 0f, 23f));
+        }
+        for (int side = -1; side <= 1; side += 2)
+        {
+            c.Glow(44f * side, 23f, 34f + 50f * hit, new Color(1f, 0.92f, 0.7f, 0.9f * hit));
+            if (since > away) c.Glow(44f * side, 23f, 30f, new Color(1f, 0.9f, 0.6f, 0.5f * Mathf.Exp(-(since - away) * 9f)));
+        }
+    }
+
     static readonly Texture2D[] walkers = new Texture2D[3];
 
     /// <summary>The gorge, the rope with blue on it, and red. The rope sways, and they lean into each other.</summary>
@@ -991,6 +1020,47 @@ public static class GameArt
         for (int i = 0; i < 7 && hit < 0.35f; i++)
             c.Oval(-18f + (i - 3f) * 70f * hit, -72f - (30f + 11f * (i * 3 % 7)) * hit + 160f * hit * hit, 2.6f, 2.6f, new Color(1f, 0.98f, 0.94f, 1f - hit / 0.35f));
     }
+
+    static readonly Texture2D[] strip = new Texture2D[3];
+
+    /// <summary>Redline: two cars shiver under the start lights, and jump when they turn green. Art/Strip/menu.py drew them; the numbers are where it put their lamps.</summary>
+    static void Dragsters(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.27f, 0.17f, 0.35f));
+        for (int i = 0; i < strip.Length; i++) if (strip[i] == null) strip[i] = Resources.Load<Texture2D>("Strip/Menu" + i);
+        if (strip[0] == null || strip[1] == null || strip[2] == null) return;
+        const float round = 3.6f, green = 1.5f;
+        float now = Mathf.Repeat(t, round), go = now - green, jump = go < 0f ? 0f : Mathf.SmoothStep(0f, 1f, go / 0.45f) * Mathf.SmoothStep(1f, 0f, (go - 0.8f) / 1.1f);
+        var back = new Shift(-1.2f * Sin(t * Mathf.PI * 2f / round), 0f, 1.03f + 0.02f * jump, 0f, -5f);
+        c.Image(strip[0], back);
+        // One amber after the other, then green, which the picture has on already.
+        for (int side = 0; side < 2; side++)
+            for (int k = 0; k < 4; k++)
+            {
+                var at = back.Of(side == 0 ? -13f : 3.9f, k == 3 ? -8.3f : -34.2f + 8.5f * k);
+                bool on = k == 3 ? go >= 0f : now > 0.35f * (k + 1) && now < 0.35f * (k + 2);
+                if (k == 3 && !on) c.Dot(at.x, at.y, 4.3f, new Color(0.05f, 0.09f, 0.07f));
+                if (!on) continue;
+                var light = k == 3 ? new Color(0.25f, 1f, 0.5f) : new Color(1f, 0.72f, 0.2f);
+                if (k < 3) c.Dot(at.x, at.y, 3.8f, light);
+                c.Glow(at, k == 3 ? 26f : 17f, UI.Alpha(light, 0.75f));
+            }
+        for (int p = 1; p >= 0; p--)
+        {
+            float shiver = (1f - jump) * 0.35f * Sin(t * (p == 0 ? 47f : 53f)), side = p == 0 ? -1f : 1f;
+            // What's left of the tyres
+            for (int i = 0; i < 6 && go > 0f; i++)
+            {
+                float age = Mathf.Clamp01((go - 0.05f * i) / 1.5f), x = p == 0 ? -26f : 30f;
+                c.Glow(x - side * (6f + 13f * age + 3f * i), 28f - 22f * age - 2f * i, 12f + 24f * age, new Color(0.85f, 0.72f, 0.78f, 0.34f * (1f - age) * Mathf.Clamp01(age * 8f)));
+            }
+            var car = new Shift(side * 5f * jump, 0.4f * shiver + 5f * jump, 1.02f + 0.09f * jump, p == 0 ? -40f : 45f, 20f);
+            c.Image(strip[p == 0 ? 2 : 1], car);
+            var lamp = new Color(1f, 0.93f, 0.8f, 0.42f + 0.10f * shiver + 0.35f * jump);
+            foreach (float x in p == 0 ? RedLamps : BlueLamps) c.Glow(car.Of(x, 21f), 25f + 14f * jump, lamp);
+        }
+    }
+    static readonly float[] RedLamps = { -101f, -147f }, BlueLamps = { 79f, 138f };
 
     static readonly Texture2D[] sky = new Texture2D[3];
 

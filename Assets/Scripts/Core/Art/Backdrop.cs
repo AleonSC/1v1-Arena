@@ -33,19 +33,12 @@ public class Backdrop : MonoBehaviour
 
     public ArtModel Source;
     Mood mood;
-    static float usualShadows;
-    static int active;
     readonly Vector4[] lampPos = new Vector4[8], lampColor = new Vector4[8], roomMin = new Vector4[4], roomMax = new Vector4[4], roomOpen = new Vector4[4];
 
-    void OnEnable()
-    {
-        if (active++ == 0) usualShadows = QualitySettings.shadowDistance;
-    }
+    /// <summary>The Mood.ShadowDistance of the one that is up, or 0. GameManager sees to it.</summary>
+    public static float ShadowDistance { get; private set; }
 
-    void OnDisable()
-    {
-        if (--active == 0) QualitySettings.shadowDistance = usualShadows;
-    }
+    void OnDisable() => ShadowDistance = 0f;
 
     void LateUpdate()
     {
@@ -58,7 +51,7 @@ public class Backdrop : MonoBehaviour
     void Apply()
     {
         var m = mood;
-        if (QualitySettings.shadowDistance != m.ShadowDistance) QualitySettings.shadowDistance = m.ShadowDistance;
+        ShadowDistance = m.ShadowDistance;
         Shader.SetGlobalVector("_ArtSunDir", V(Quaternion.Euler(m.SunAngles) * Vector3.back));
         Shader.SetGlobalVector("_ArtSun", V(m.Sun));
         Shader.SetGlobalVector("_ArtZenith", V(m.Zenith));

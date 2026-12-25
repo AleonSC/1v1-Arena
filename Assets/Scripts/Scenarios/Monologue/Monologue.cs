@@ -86,6 +86,7 @@ public class Monologue : Scenario
             stream = new LairStream();
             now.Take(new LairSim(1), 0, 0f, 0f); // the host's moments replace this one
             view.Update(now, 0f);
+            view.Forget();
             return;
         }
         hero = lastHero < 0 ? Random.Range(0, 2) : 1 - lastHero;

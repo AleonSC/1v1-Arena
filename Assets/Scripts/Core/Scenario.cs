@@ -30,7 +30,7 @@ public abstract class Scenario : MonoBehaviour
     public bool IsPlaying { get; private set; }
     /// <summary>Everyone is ready and the 3-2-1 is running. Until then the briefing covers the world. Set by GameManager.</summary>
     public bool CountingDown { get; set; }
-    /// <summary>Counts down by itself. Set it in Tick() if the scenario keeps its own clock.</summary>
+    /// <summary>Counts down by itself, and on below 0 if the round is Endless. Set it in Tick() if the scenario keeps its own clock.</summary>
     public float TimeLeft { get; protected set; }
     public float Elapsed => TimeLimit - TimeLeft;
     /// <summary>0..1 progress through the round's time limit.</summary>
@@ -57,6 +57,9 @@ public abstract class Scenario : MonoBehaviour
     /// poses the result from HudData(), which it gets through Mirrored(). The Mirror sends nothing.
     /// </summary>
     public virtual bool BuiltByJoiner => false;
+
+    /// <summary>How far away things still get shadows. The shorter, the sharper.</summary>
+    public virtual float ShadowDistance => 60f;
 
     /// <summary>Draw the scenario's HUD with IMGUI from HudData(). Called by GameManager.OnGUI.</summary>
     public virtual void DrawHud(float[] data) { }
@@ -108,7 +111,7 @@ public abstract class Scenario : MonoBehaviour
     protected virtual void Update()
     {
         if (!IsPlaying) return;
-        TimeLeft = Mathf.Max(0f, TimeLeft - Time.deltaTime);
+        TimeLeft = Endless ? TimeLeft - Time.deltaTime : Mathf.Max(0f, TimeLeft - Time.deltaTime);
         Tick();
         if (IsPlaying && TimeLeft <= 0f && !Endless) DeclareWinner(DecideOnTimeout());
     }

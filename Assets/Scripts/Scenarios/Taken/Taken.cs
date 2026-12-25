@@ -33,12 +33,11 @@ public class Taken : Scenario
     public override bool UsesMouse => true;
     public override float TimeLimit => Rules.Seconds;
     public override bool BuiltByJoiner => true;
+    public override float ShadowDistance => 60f; // the pilot looks down from far up
 
     const float Dt = 1f / 60f;
 
     static int lastPilot = -1; // so the roles swap every time
-    static Taken current;      // owns the render settings below
-    static float oldShadowDistance;
 
     int pilot = -1; // which player is the alien; the online joiner's copy learns it from the state
     TakenSim sim;   // null for the joiner
@@ -84,9 +83,6 @@ public class Taken : Scenario
 
     public override void BuildWorld()
     {
-        if (current == null) oldShadowDistance = QualitySettings.shadowDistance;
-        current = this;
-        QualitySettings.shadowDistance = 60f; // the pilot looks down from far up
         if (NetSession.Mode == NetSession.Role.Client) { stream = new TakenStream(); return; } // built once it's known who is who
 
         pilot = lastPilot < 0 ? Random.Range(0, 2) : 1 - lastPilot;
@@ -99,13 +95,7 @@ public class Taken : Scenario
         view.Update(now, 0f);
     }
 
-    void OnDestroy()
-    {
-        if (current != this) return; // the next one has already been set up
-        current = null;
-        QualitySettings.shadowDistance = oldShadowDistance;
-        Resources.UnloadUnusedAssets();
-    }
+    void OnDestroy() => Resources.UnloadUnusedAssets();
 
     protected override void Update()
     {

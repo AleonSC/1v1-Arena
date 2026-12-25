@@ -287,7 +287,9 @@ namespace Fighting
             }
 
             if (Phase == Phase.Fight) foreach (var p in P) Charge(p, 1);
+            broken = false;
             Update(P[0], P[1]); Update(P[1], P[0]);
+            if (broken) BreakThrow();
             if (P[0].St == St.Clash && P[1].St == St.Clash) ClashPicks();
             Physics(P[0], P[1]); Physics(P[1], P[0]);
             Separate(P[0], P[1]);
@@ -561,7 +563,7 @@ namespace Fighting
                 case St.Wake: if (p.F > 18) { p.ThrowSafe = 5; ToNeutral(p, o); } break;
                 case St.Throwing: if (p.F > 42) ToNeutral(p, o); break;
                 case St.Thrown:
-                    if (p.ThrownBy.Tech && p.F <= 8 && p.BufT > 0 && p.BufBtn == Pad.Throw) BreakThrow();
+                    if (p.ThrownBy.Tech && p.F <= 8 && p.BufT > 0 && p.BufBtn == Pad.Throw) broken = true;
                     else if (p.F == 24)
                     {
                         Hurt(p, p.ThrownBy.Damage);
@@ -592,6 +594,8 @@ namespace Fighting
                 Emit(Ev.AirJump, p.X, p.Y);
             }
         }
+
+        bool broken; // a throw, in this very frame. Dealt with once both have been updated, or one of them would recover sooner
 
         void BreakThrow()
         {
