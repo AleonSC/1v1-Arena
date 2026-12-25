@@ -1,0 +1,7 @@
+{
+    "name": "Rainbow.Import",
+    "rootNamespace": "",
+    "references": ["Rainbow.Sim"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

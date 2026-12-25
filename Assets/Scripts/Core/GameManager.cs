@@ -39,6 +39,7 @@ public partial class GameManager : MonoBehaviour
         typeof(CrashTest),
         typeof(Skysunder),
         typeof(Masquerade),
+        typeof(RainbowsEnd),
     };
 
     /// <summary>What this match is played to. The joiner gets it from the host.</summary>
