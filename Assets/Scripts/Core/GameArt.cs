@@ -10,7 +10,7 @@ using UnityEngine;
 /// Rainbow's End's (Art/Rainbow/menu.py), Tightrope's (Art/Tightrope/look.py), Broadside's (Art/Broadside/menu.py),
 /// Thin Ice's (Art/Skate/menu.py), Ace High's (Art/Aces/menu.py), Dumpster Dive's (Art/Dump/menu.py),
 /// Dead Air's (Art/DeadAir/menu.py), Blockfall's (Art/Blockfall/menu.py), Last Train's (Art/Train/look.py),
-/// Ripcord's (Art/Ripcord/menu.py), Cube Rage's (Art/CubeRage/menu.py), Taken's (Art/Taken/menu.py), Hush's (Art/Hush/menu.py),
+/// Ripcord's (Art/Ripcord/menu.py), Cube Rage's (Art/CubeRage/menu.py), Golden Parachute's (Art/Chute/menu.py), Taken's (Art/Taken/menu.py), Hush's (Art/Hush/menu.py),
 /// Moonshadow's (Art/Moonshadow/menu.py), Flesh Wound's (Art/FleshWound/menu.js) and Redline's (Art/Strip/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
@@ -57,6 +57,7 @@ public static class GameArt
         { typeof(Masquerade), new Entry { Tagline = "Which guest is your rival?", Draw = Masks, Start = 1.05f } }, // made in Blender, not of clay
         { typeof(Ripcord), new Entry { Tagline = "One pull, then hope", Draw = Spinners, Start = 0.35f } }, // and this
         { typeof(CubeRage), new Entry { Tagline = "Smash it. Now fix it.", Draw = Smashers, Start = 0.75f } }, // and this
+        { typeof(GoldenParachute), new Entry { Tagline = "Two divers, one parachute", Draw = Plungers, Start = 0.5f } }, // and this
         { typeof(RainbowsEnd), new Entry { Tagline = "Carry the gold. Don't spill it.", Draw = Spill, Start = 0.7f } }, // so is this
         { typeof(Tightrope), new Entry { Tagline = "Keep your balance, take theirs", Draw = Walkers, Start = 0.3f } }, // and this
         { typeof(Broadside), new Entry { Tagline = "One ship, one pair of hands", Draw = Volley, Start = 0.8f } }, // and this
@@ -759,6 +760,34 @@ public static class GameArt
                 c.Spark(touch + new Vector2(Mathf.Sin(way) * fast * s, -Mathf.Cos(way) * fast * s + 210f * s * s), (4.2f - k) * left, Color.Lerp(new Color(1f, 0.55f, 0.15f), new Color(1f, 0.95f, 0.75f), left));
             }
         }
+    }
+
+    static readonly Texture2D[] plunge = new Texture2D[3];
+
+    /// <summary>Farmland a long way down, both of them pulling at the parachute, and what else is up there.</summary>
+    static void Plungers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.30f, 0.52f, 0.25f));
+        for (int i = 0; i < plunge.Length; i++)
+        {
+            if (plunge[i] == null) plunge[i] = Resources.Load<Texture2D>("Chute/Menu" + i);
+            if (plunge[i] == null) continue;
+            if (i == 0) c.Image(plunge[i], new Shift(2f * Sin(t * 0.5f), 1.5f * Sin(t * 0.7f), 1.05f + 0.03f * Sin(t * 0.8f - 1f)));
+            else if (i == 1)
+            {
+                // The wind, from below: it goes by behind them.
+                for (int n = 0; n < 9; n++)
+                {
+                    float up = Mathf.Repeat(t * (1.5f + Odd(n, 1f)) + Odd(n, 2f), 1f), long_ = 26f + 34f * Odd(n, 3f);
+                    c.Box(-165f + 330f * Odd(n, 4f), 190f - 380f * up, 1.2f, long_, new Color(1f, 1f, 1f, 0.42f * Sin(up * Mathf.PI)));
+                }
+                // This way, that way.
+                float pull = Sin(t * 5.2f) + 0.6f * Sin(t * 8.7f + 1f);
+                c.Image(plunge[i], new Shift(4.5f * pull, 2f * Sin(t * 2.3f) + 0.7f * Sin(t * 31f), 1f + 0.015f * Sin(t * 1.9f)));
+            }
+            else c.Image(plunge[i], new Shift(3f * Sin(t * 0.9f), 5f * Sin(t * 1.3f + 0.6f), 1.02f));
+        }
+        c.Spark(new Vector2(6f + 4f * Sin(t * 5.2f), 60f), 13f * Mathf.Pow(Mathf.Max(0f, Sin(t * 2.1f + 0.4f)), 6f), new Color(1f, 0.95f, 0.7f, 0.95f));
     }
 
     static readonly Texture2D[] club = new Texture2D[3];
