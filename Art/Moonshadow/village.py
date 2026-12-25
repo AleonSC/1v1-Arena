@@ -284,10 +284,9 @@ def tiled(m, a, b, c, d, thick=.22, rafters=.45, lofty=False, eave=0.0, straw=Fa
                 q = [g + x, g + x + 1, g + x + 5, g + x + 4]
                 if (pts[q[1]] - pts[q[0]]).cross(pts[q[2]] - pts[q[0]]).dot(U(*n)) < 0: q.reverse()
                 fs.append(q); uv += [((pts[v].x + pts[v].y) / 1.2, pts[v].z / 1.2) for v in q]
-            if j or True:
-                q = [g, g + 1, g + 2, g + 3]
-                if (pts[q[1]] - pts[q[0]]).cross(pts[q[2]] - pts[q[0]]).dot(U(*-up)) < 0: q.reverse()
-                fs.append(q); uv += [(.1, .1), (.12, .1), (.12, .12), (.1, .12)]
+            q = [g, g + 1, g + 2, g + 3]
+            if (pts[q[1]] - pts[q[0]]).cross(pts[q[2]] - pts[q[0]]).dot(U(*-up)) < 0: q.reverse()
+            fs.append(q); uv += [(.1, .1), (.12, .1), (.12, .12), (.1, .12)]
         m.raw(pts, fs, uv, 'Tile', tint)
         # The round end over the eave
         c0 = T(s, 0, .0)
@@ -485,7 +484,6 @@ def drum(m, w, h, d):
 
 def sacks(m, w, h, d):
     for i, (x, y, z, a) in enumerate(((-.42, .22, 0, 0), (.12, .22, .06, 8), (.58, .22, -.05, -6), (-.14, .58, 0, 4), (.36, .58, .02, -5))):
-        m.stand_in = None
         m.lathe([(.05, -.42), (.2, -.36), (.23, -.15), (.23, .15), (.2, .36), (.05, .42)], 'Straw', m.jitter(STRAW, .1), U(x, y, z), seg=12, rot=(90, 0, a), alpha=1)
         for k in (-.2, 0, .2): m.ring(U(x, y, z + k), .232, .012, 'Cloth', ROPE, seg=14, sides=4, rot=(90, 0, 0), alpha=1)
 
@@ -695,8 +693,6 @@ def bridge(m, w, h, d):
             z0, z1 = -3.5 + 7 * i / k, -3.5 + 7 * (i + 1) / k
             m.bar((s * 1.32, arch(z0) - .2, z0), (s * 1.32, arch(z1) - .2, z1), .12, .28, 'Paint', RED, ends=i in (0, k - 1), much=0)
         # The rail follows the straight pieces it is walked on as
-        for i in range(-3, 4):
-            z = i + .5 if False else i
         zs = [-2.5 + i for i in range(6)]
         for z0, z1 in zip(zs, zs[1:]):
             m.bar((s * 1.36, arch(z0) + .75, z0), (s * 1.36, arch(z1) + .75, z1), .12, .1, 'Paint', RED, much=0); m.bar((s * 1.36, arch(z0) + .4, z0), (s * 1.36, arch(z1) + .4, z1), .05, .07, 'Paint', RED, much=0)
@@ -758,7 +754,6 @@ def Inn():
     for a, b in (((-16.4, 3.0, -13), (-16.4, 3.0, -8.5)), ((-18, 3.0, -13), (-16.4, 3.0, -13)), ((-18, 3.0, -8.5), (-16.4, 3.0, -8.5))): m.bar((a[0], 3.17, a[2]), (b[0], 3.17, b[2]), .1, .27, col=DARK)
     # A sign over the way in from the street
     m.block((-4.98, 2.62, -11.0), (-4.9, 3.05, -9.6), 'Wood', DARK)
-    m.text('旅籠', U(-4.88, 2.83, -10.3), .3, 'Paint', '#d8c9a0', rot=(90, 0, -90), alpha=1) if False else None
     return m.bake()
 
 
@@ -776,8 +771,6 @@ def Dojo():
         z = 8.4 + b * 2.6
         m.block((6, 3.3, z - .11), (16, 3.56, z + .11), 'Wood', TIMBER)
         for x in (8.5, 13.5): m.block((x - .07, 3.56, z - .07), (x + .07, 6.9 - abs(z - 11) * .5 - .4, z + .07), 'Wood', DARK, skip='bt')
-    # A scroll at the far end
-    m.block((15.9, 1.2, 10.4), (15.93, 2.0, 11.6), 'Cloth', '#e6dfc9') if False else None
     return m.bake(reach=2.8)
 
 

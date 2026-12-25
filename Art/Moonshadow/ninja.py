@@ -192,7 +192,7 @@ def arm(m, s, side):
     for i in range(4):
         z = .032 - i * .0205; l = 1 - .12 * abs(i - 1.2)
         q = [f(.068, .008, z), f(.068 + .035 * l, -.002, z), f(.072 + .032 * l, -.03, z), f(.05, -.042 * l, z), f(.032, -.034, z)]
-        m.shape(part, lambda: m.tube([U(*p) for p in q], [.0112, .0112, .0105, .0098, .008], 'Ninja', SKIN if i % 1 == 0 else HIDE, seg=7, smooth_path=2, alpha=.2), .2)
+        m.shape(part, lambda: m.tube([U(*p) for p in q], [.0112, .0112, .0105, .0098, .008], 'Ninja', SKIN, seg=7, smooth_path=2, alpha=.2), .2)
     q = [f(.02, .0, .036), f(.045, -.022, .045), f(.066, -.044, .03), f(.07, -.05, .008)]
     m.shape(part, lambda: m.tube([U(*p) for p in q], [.0135, .0125, .011, .0085], 'Ninja', SKIN, seg=7, smooth_path=2, alpha=.2), .2)
 

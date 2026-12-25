@@ -74,7 +74,7 @@ namespace Moon
             var ball = Make.Shape(PrimitiveType.Sphere);
             var sky = MoonLook.Surface("Sky", root, ball.GetComponent<MeshFilter>().sharedMesh, MoonLook.New("Sky", "MoonSky"));
             Object.Destroy(ball);
-            sky.transform.localScale = Vector3.one * 900f;
+            sky.transform.localScale = Vector3.one * 2000f;
 
             var moon = Make.Sun(root, new Color(0.56f, 0.71f, 1f), 0.75f, Vector3.zero);
             moon.transform.rotation = Quaternion.LookRotation(-World.Moon);
@@ -115,7 +115,7 @@ namespace Moon
                 lamps[i].Set(b => b.SetFloat(glow, on), "Lamp");
                 halos[i].enabled = on > 0.01f;
                 block.Clear();
-                block.SetVector(color, new Vector4(1f, 0.52f, 0.2f, 0.34f * on));
+                block.SetVector(color, new Vector4(1f, 0.52f, 0.2f, 0.2f * on));
                 halos[i].SetPropertyBlock(block);
                 if (place.Lamps[i].Kind != LampKind.Hanging) continue;
                 // Those that hang move a little, and more when somebody has just seen to them.
@@ -219,7 +219,7 @@ namespace Moon
                         break;
                     case ThingKind.Spikes: Spikes(item, t, dt); break;
                     case ThingKind.Cracker:
-                        item.Model.Root.localPosition = t.Pos + (t.Settled ? Vector3.zero : Vector3.zero);
+                        item.Model.Root.localPosition = t.Pos;
                         item.Model.Root.localRotation = t.Settled ? Quaternion.Euler(84f, t.Id * 77f, 0f) : Quaternion.Euler(t.Age * 700f, t.Id * 77f, 0f);
                         break;
                     default:
@@ -364,7 +364,7 @@ namespace Moon
                 foreach (var t in s.Things)
                 {
                     if (!t.On || t.Kind != ThingKind.Smoke || used == Most) continue;
-                    float grown = 1f - Mathf.Exp(-t.Age / Rules.SmokeGrow * 1.6f), thin = Mathf.Clamp01((Rules.SmokeFor + 0.2f - t.Age) / 1.6f), mine = t.Owner == viewer ? 0.16f : 1f;
+                    float grown = 1f - Mathf.Exp(-t.Age / Rules.SmokeGrow * 1.6f), thin = Mathf.Clamp01((Rules.SmokeFor + 0.2f - t.Age) / 1.6f), mine = t.Owner == viewer ? 0.1f : 1f;
                     for (int i = 0; i < Puffs; i++)
                     {
                         int id = t.Id * 131 + i;

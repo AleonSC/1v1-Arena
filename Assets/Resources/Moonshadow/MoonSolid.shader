@@ -123,6 +123,7 @@ Shader "Moonshadow/Solid"
             {
                 v2f o;
                 UNITY_SETUP_INSTANCE_ID(v);
+                v.vertex = mul(unity_WorldToObject, float4(MoonSway(mul(unity_ObjectToWorld, v.vertex).xyz, v.normal), 1.0));
                 TRANSFER_SHADOW_CASTER_NORMALOFFSET(o)
                 return o;
             }

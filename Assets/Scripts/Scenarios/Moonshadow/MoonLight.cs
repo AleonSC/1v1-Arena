@@ -148,6 +148,15 @@ namespace Moon
             flare[i] = power; flareFor[i] = flareLeft[i] = life;
         }
 
+        /// <summary>Light for as long as this is called every frame. i: 0 or 1.</summary>
+        public void Hold(int i, Vector3 where, int room, float power)
+        {
+            nextFlare = 2; // and no spark takes its place
+            at[Burns.Length + i] = where;
+            inside[Burns.Length + i] = new Vector4(room, 9f, 0f, 0f);
+            flare[i] = power; flareFor[i] = flareLeft[i] = 0.1f;
+        }
+
         public void Update(MoonState s, float dt, float exposure)
         {
             Walls(s);
@@ -166,7 +175,7 @@ namespace Moon
                 float flame = 0.93f + 0.05f * Mathf.Sin(t * 5.1f) * Mathf.Sin(t * 2.3f + 1f) + 0.04f * Mathf.PerlinNoise(t * 1.7f, i * 3.1f);
                 var l = place.Lamps[i];
                 float power = l.Kind == LampKind.Hanging ? 2.5f : l.Kind == LampKind.Stone ? 0.8f : 2.1f;
-                if (l.Room < 0 && l.Kind == LampKind.Hanging) power = 1.7f;
+                if (l.Room < 0 && l.Kind == LampKind.Hanging) power = 1.35f;
                 at[i].w = power * Burns[i] * flame;
                 if (l.Room < 0) continue;
                 Vector3 size = place.Rooms[l.Room].Max - place.Rooms[l.Room].Min;

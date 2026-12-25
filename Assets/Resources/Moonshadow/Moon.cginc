@@ -25,7 +25,7 @@ float4 _MoonRodB[MOON_BODIES * MOON_RODS]; // the other
 sampler2D _MoonRooms;             // per square metre: which room that is, on the ground (r) and upstairs (g)
 sampler2D _MoonWalls;             // per metre of a room's walls: r paper, g open, b where the paper begins, a lattice
 
-static const float3 MoonShineColor = float3(0.56, 0.71, 1.0) * 1.05;
+static const float3 MoonShineColor = float3(0.50, 0.68, 1.0) * 0.72;
 static const float3 MoonLampColor = float3(1.0, 0.50, 0.17);
 
 // ---------------------------------------------------------------- noise
@@ -70,7 +70,10 @@ float3 MoonOut(float3 light)
 {
     light *= _MoonMood.x;
     float peak = max(light.r, max(light.g, light.b));
-    float3 c = saturate(light * (2.51 * light + 0.03) / (light * (2.43 * light + 0.59) + 0.14));
+    // Each colour by itself would turn a flame white, and all by the brightest one would leave it as flat as paint: a good part of each.
+    float top = peak * (2.51 * peak + 0.03) / (peak * (2.43 * peak + 0.59) + 0.14);
+    float3 c = light * (2.51 * light + 0.03) / (light * (2.43 * light + 0.59) + 0.14);
+    c = saturate(lerp(c, light * (top / max(peak, 1e-4)), 0.75));
     c *= 1.0 + saturate((peak - 2.0) * 0.12);
     #ifdef UNITY_COLORSPACE_GAMMA
     return pow(max(c, 0.0), 0.4545);
@@ -222,7 +225,7 @@ float MoonGloss(float3 n, float3 v, float3 l, float rough)
 float MoonFall(float far, float reach)
 {
     float k = far / reach, w = saturate(1.0 - k * k * k * k);
-    return w * w / (far * far + 0.22);
+    return w * w / (far * far + 0.7);
 }
 
 /// The light that falls on a side of something, without what shines back: all the lamps, the moon, and what goes round.

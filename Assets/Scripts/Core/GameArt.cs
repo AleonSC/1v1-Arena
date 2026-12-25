@@ -8,7 +8,7 @@ using UnityEngine;
 /// The menu's picture and one-line summary for each game. A picture is a small clay scene (see MenuArt/Scenes) whose layers
 /// are moved around here, with a few live sparks on top; there are no art files, but for Masquerade's (Art/Masquerade/textures.py),
 /// Rainbow's End's (Art/Rainbow/menu.py), Tightrope's (Art/Tightrope/look.py), Broadside's (Art/Broadside/menu.py),
-/// Thin Ice's (Art/Skate/menu.py) and Ace High's (Art/Aces/menu.py).
+/// Thin Ice's (Art/Skate/menu.py), Ace High's (Art/Aces/menu.py) and Moonshadow's (Art/Moonshadow/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture.
 ///
@@ -57,6 +57,7 @@ public static class GameArt
         { typeof(Broadside), new Entry { Tagline = "One ship, one pair of hands", Draw = Volley, Start = 0.8f } }, // and this
         { typeof(ThinIce), new Entry { Tagline = "Left, right, left, right", Draw = Skaters, Start = 0.5f } }, // and this
         { typeof(AceHigh), new Entry { Tagline = "Two planes, one sky", Draw = Dogfight, Start = 0.9f } }, // and this
+        { typeof(Moonshadow), new Entry { Tagline = "Two ninja, one lantern too many", Draw = Stalkers, Start = 0.6f } }, // and this
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -817,6 +818,27 @@ public static class GameArt
         {
             float size = 0.7f + 1.1f * Mathf.Repeat(i * 0.754878f, 1f), y = Mathf.Repeat(i * 0.569840f * 300f + t * (14f + 16f * size), 300f) - 150f, x = Mathf.Repeat(i * 0.618034f, 1f) * 380f - 190f + 9f * Sin(t * 0.8f + i);
             c.Glow(new Vector2(x, y), size * 2.1f, new Color(0.92f, 0.95f, 1f, 0.75f));
+        }
+    }
+
+    static readonly Texture2D[] village = new Texture2D[3];
+    /// <summary>Moonshadow: one ninja's shadow on the paper, the other one outside under the moon, and petals coming down. From menu.py.</summary>
+    static void Stalkers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.02f, 0.05f, 0.11f));
+        float flame = 0.8f + 0.12f * Sin(t * 7.3f) * Sin(t * 3.1f) + 0.08f * Sin(t * 13f);
+        for (int i = 0; i < village.Length; i++)
+        {
+            if (village[i] == null) village[i] = Resources.Load<Texture2D>("Moonshadow/Menu" + i);
+            if (village[i] == null) continue;
+            c.Image(village[i], i == 0 ? new Shift(0f, 0f, 1.03f) : i == 1 ? new Shift(2.6f * Sin(t * 0.8f), 0.7f * Sin(t * 1.6f), 1.03f) : new Shift(-1.5f + 2.4f * Sin(t * 0.5f), 0.8f * Sin(t * 1.9f) - 21f, 0.94f + 0.012f * Sin(t * 0.5f), -18f, 120f));
+            if (i == 0) c.Glow(-100f, -100f, 62f, new Color(0.6f, 0.75f, 1f, 0.35f));
+            if (i == 1) c.Glow(100f, 22f, 85f, new Color(1f, 0.6f, 0.25f, 0.2f * flame));
+        }
+        for (int i = 0; i < 16; i++)
+        {
+            float y = Mathf.Repeat(i * 0.569840f * 320f + t * (11f + 9f * Mathf.Repeat(i * 0.381966f, 1f)), 320f) - 160f, x = Mathf.Repeat(i * 0.618034f + t * 0.012f, 1f) * 380f - 190f + 12f * Sin(t * 0.9f + i * 2f);
+            c.Oval(x, y, 1.6f + 1.8f * Mathf.Abs(Sin(t * 2f + i)), 2.3f, new Color(0.95f, 0.78f, 0.88f, 0.85f));
         }
     }
 

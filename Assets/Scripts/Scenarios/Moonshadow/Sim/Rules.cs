@@ -84,35 +84,35 @@ namespace Moon.Sim
 
         static readonly Blow[] katana =
         {
-            new Blow { Wind = 0.13f, Live = 0.08f, Rest = 0.2f, Reach = 2.05f, Arc = 68f, Damage = 6f, Stun = 0.38f, Push = 1.4f, Guard = 0.13f, Lunge = 0.75f, Hits = 1 },
-            new Blow { Wind = 0.12f, Live = 0.08f, Rest = 0.2f, Reach = 2.05f, Arc = 68f, Damage = 6f, Stun = 0.38f, Push = 1.4f, Guard = 0.13f, Lunge = 0.75f, Hits = 1 },
-            new Blow { Wind = 0.15f, Live = 0.09f, Rest = 0.26f, Reach = 2.1f, Arc = 60f, Damage = 8f, Stun = 0.46f, Push = 1.8f, Guard = 0.17f, Lunge = 0.9f, Hits = 1 },
+            new Blow { Wind = 0.13f, Live = 0.08f, Rest = 0.2f, Reach = 2.05f, Arc = 68f, Damage = 6.5f, Stun = 0.38f, Push = 1.4f, Guard = 0.13f, Lunge = 0.75f, Hits = 1 },
+            new Blow { Wind = 0.12f, Live = 0.08f, Rest = 0.2f, Reach = 2.05f, Arc = 68f, Damage = 6.5f, Stun = 0.38f, Push = 1.4f, Guard = 0.13f, Lunge = 0.75f, Hits = 1 },
+            new Blow { Wind = 0.15f, Live = 0.09f, Rest = 0.26f, Reach = 2.1f, Arc = 60f, Damage = 9f, Stun = 0.46f, Push = 1.8f, Guard = 0.17f, Lunge = 0.9f, Hits = 1 },
         };
         static readonly Blow[] bo =
         {
-            new Blow { Wind = 0.18f, Live = 0.1f, Rest = 0.24f, Reach = 2.9f, Arc = 74f, Damage = 8f, Stun = 0.46f, Push = 1.6f, Guard = 0.19f, Lunge = 0.6f, Hits = 1 },
-            new Blow { Wind = 0.17f, Live = 0.1f, Rest = 0.24f, Reach = 2.9f, Arc = 74f, Damage = 8f, Stun = 0.46f, Push = 1.6f, Guard = 0.19f, Lunge = 0.6f, Hits = 1 },
+            new Blow { Wind = 0.17f, Live = 0.1f, Rest = 0.23f, Reach = 2.9f, Arc = 74f, Damage = 8f, Stun = 0.46f, Push = 1.6f, Guard = 0.19f, Lunge = 0.6f, Hits = 1 },
+            new Blow { Wind = 0.17f, Live = 0.1f, Rest = 0.23f, Reach = 2.9f, Arc = 74f, Damage = 8f, Stun = 0.46f, Push = 1.6f, Guard = 0.19f, Lunge = 0.6f, Hits = 1 },
             new Blow { Wind = 0.21f, Live = 0.1f, Rest = 0.28f, Reach = 3f, Arc = 30f, Damage = 11f, Stun = 0.52f, Push = 2.2f, Guard = 0.24f, Lunge = 0.7f, Hits = 1 },
         };
         static readonly Blow[] sai =
         {
-            new Blow { Wind = 0.08f, Live = 0.06f, Rest = 0.17f, Reach = 1.55f, Arc = 48f, Damage = 4f, Stun = 0.36f, Push = 0.7f, Guard = 0.08f, Lunge = 0.6f, Hits = 1 },
-            new Blow { Wind = 0.08f, Live = 0.06f, Rest = 0.17f, Reach = 1.55f, Arc = 48f, Damage = 4f, Stun = 0.36f, Push = 0.7f, Guard = 0.08f, Lunge = 0.6f, Hits = 1 },
-            new Blow { Wind = 0.08f, Live = 0.06f, Rest = 0.17f, Reach = 1.55f, Arc = 48f, Damage = 4f, Stun = 0.36f, Push = 0.7f, Guard = 0.08f, Lunge = 0.6f, Hits = 1 },
-            new Blow { Wind = 0.12f, Live = 0.08f, Rest = 0.26f, Reach = 1.65f, Arc = 45f, Damage = 7f, Stun = 0.4f, Push = 1.3f, Guard = 0.15f, Lunge = 0.8f, Hits = 1 },
+            new Blow { Wind = 0.08f, Live = 0.06f, Rest = 0.17f, Reach = 1.55f, Arc = 48f, Damage = 3.5f, Stun = 0.36f, Push = 0.7f, Guard = 0.08f, Lunge = 0.6f, Hits = 1 },
+            new Blow { Wind = 0.08f, Live = 0.06f, Rest = 0.17f, Reach = 1.55f, Arc = 48f, Damage = 3.5f, Stun = 0.36f, Push = 0.7f, Guard = 0.08f, Lunge = 0.6f, Hits = 1 },
+            new Blow { Wind = 0.08f, Live = 0.06f, Rest = 0.17f, Reach = 1.55f, Arc = 48f, Damage = 3.5f, Stun = 0.36f, Push = 0.7f, Guard = 0.08f, Lunge = 0.6f, Hits = 1 },
+            new Blow { Wind = 0.12f, Live = 0.08f, Rest = 0.26f, Reach = 1.65f, Arc = 45f, Damage = 6f, Stun = 0.4f, Push = 1.3f, Guard = 0.15f, Lunge = 0.8f, Hits = 1 },
         };
         static readonly Blow[] heavies =
         {
             // Katana: a thrust, longer than any of its cuts but narrow.
-            new Blow { Wind = 0.36f, Live = 0.1f, Rest = 0.42f, Reach = 3.1f, Arc = 17f, Damage = 14f, Stun = 0.55f, Push = 4.5f, Guard = 0.42f, Lunge = 1.7f, Hits = 1 },
+            new Blow { Wind = 0.34f, Live = 0.1f, Rest = 0.4f, Reach = 3.1f, Arc = 17f, Damage = 15f, Stun = 0.55f, Push = 4.5f, Guard = 0.42f, Lunge = 1.7f, Hits = 1 },
             // Bo: all the way round, three times.
-            new Blow { Wind = 0.34f, Live = 0.54f, Rest = 0.38f, Reach = 2.9f, Arc = 180f, Damage = 7f, Stun = 0.36f, Push = 1.2f, Guard = 0.19f, Lunge = 1.1f, Hits = 3 },
+            new Blow { Wind = 0.34f, Live = 0.54f, Rest = 0.38f, Reach = 2.9f, Arc = 180f, Damage = 8f, Stun = 0.36f, Push = 1.2f, Guard = 0.19f, Lunge = 1.1f, Hits = 3 },
             // Sai: caught between the prongs, then both of them home. See CatchFrom.
-            new Blow { Wind = 0.32f, Live = 0.1f, Rest = 0.4f, Reach = 1.85f, Arc = 38f, Damage = 12f, Stun = 0.5f, Push = 4f, Guard = 0.34f, Lunge = 1.6f, Hits = 1 },
+            new Blow { Wind = 0.32f, Live = 0.1f, Rest = 0.46f, Reach = 1.8f, Arc = 38f, Damage = 10f, Stun = 0.5f, Push = 4f, Guard = 0.34f, Lunge = 1.6f, Hits = 1 },
         };
 
         /// <summary>While the sai's heavy is being wound up, from here on, it catches any blade that comes at it.</summary>
-        public const float CatchFrom = 0.05f;
+        public const float CatchFrom = 0.08f;
         public const float HeavyPerFlow = 3f, DashDamage = 3f, DashLunge = 1.6f;
 
         public static int Chain(Weapon w) => w == Weapon.Katana ? katana.Length : w == Weapon.Bo ? bo.Length : sai.Length;

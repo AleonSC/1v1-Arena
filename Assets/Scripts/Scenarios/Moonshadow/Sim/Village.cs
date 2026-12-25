@@ -263,9 +263,9 @@ namespace Moon.Sim
             h.Add(false, 7, 0, "SDDSPSDDS").Add(true, 4, 0, "SSSDDSS").Add(true, 5, 7, "SDDSSS");
             int i = Houses.Count;
             Houses.Add(h);
-            Lamp(LampKind.Floor, -16.6f, 0.5f, 7.4f, Room(i, 0, 0, 7, 4), true);
+            Lamp(LampKind.Floor, -17.2f, 0.5f, 8.7f, Room(i, 0, 0, 7, 4), true);
             Lamp(LampKind.Floor, -13.4f, 0.5f, 13.6f, Room(i, 0, 4, 7, 9), false);
-            Lamp(LampKind.Floor, -7.4f, 0.5f, 7.6f, Room(i, 7, 0, 13, 5), true);
+            Lamp(LampKind.Floor, -10.8f, 0.5f, 7.4f, Room(i, 7, 0, 13, 5), true);
             Lamp(LampKind.Hanging, -9f, 2.45f, 13f, Room(i, 7, 5, 13, 9), true);
             Prop("Table", new Vector3(-9.6f, 0.5f, 8.6f), new Vector3(1.3f, 0.36f, 0.8f), 0f, Stuff.Wood);
             Prop("Screen", new Vector3(-14f, 0.5f, 7.2f), new Vector3(1.8f, 1.5f, 0.1f), -25f);

@@ -67,7 +67,7 @@ Shader "Moonshadow/Ninja"
                 // A thin line of sky along the edges, so that somebody in black can be told from the night behind them.
                 float rim = pow(1.0 - saturate(dot(n, v)), 3.2);
                 light += float3(0.085, 0.125, 0.21) * rim * (0.6 + 0.9 * moon) * saturate(n.y * 0.5 + 0.7) * (1.0 - _State.y);
-                light += float3(0.9, 0.85, 0.75) * _State.x * (0.25 + rim);
+                light += float3(0.9, 0.85, 0.75) * _State.x * (0.05 + rim * 0.8);
                 light += float3(0.13, 0.05, 0.28) * _State.y * rim * 1.6;
                 return MoonEnd(light, i.world, 1.0);
             }

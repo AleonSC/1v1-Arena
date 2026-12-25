@@ -23,6 +23,11 @@ namespace Moon
             public readonly Figure Stands = new Figure();
         }
 
+        static bool Linear => QualitySettings.activeColorSpace == ColorSpace.Linear;
+        /// <summary>How dark it is where things meet.</summary>
+        static float Corners => Linear ? 0.8f : 0.55f;
+        /// <summary>How far the camera is to the right of a ninja.</summary>
+        const float Beside = 0.58f;
         static readonly int color = Shader.PropertyToID("_Color");
         static readonly Color Dust = new Color(0.16f, 0.18f, 0.24f, 0.42f), Spark = new Color(1f, 0.72f, 0.36f), Pale = new Color(0.62f, 0.78f, 1f), Red = new Color(0.32f, 0.015f, 0.02f), Violet = new Color(0.34f, 0.2f, 0.62f, 0.5f);
 
@@ -58,9 +63,11 @@ namespace Moon
                 cam.cullingMask &= ~(1 << Make.PrivateLayer(1 - p));
                 cam.gameObject.AddComponent<PlayerView>().Player = p;
                 var post = cam.GetComponent<PostFx>();
-                post.Set(0.85f, 0.74f, 0.4f, 1.04f, 0.2f);
-                post.Occlusion = 0.55f;
-                post.Grain = 0.3f;
+                // In linear colour the same amounts do less to what is bright, and grain far more to what is dark.
+                if (Linear) post.Set(1.1f, 0.52f, 0.62f, 1.03f, 0.25f); else post.Set(0.85f, 0.74f, 0.4f, 1.04f, 0.2f);
+                post.Occlusion = Corners;
+                cam.depthTextureMode |= DepthTextureMode.Depth; // the smoke needs it
+                post.Grain = Linear ? 0.03f : 0.3f;
                 post.Dark = new Color(0.94f, 0.98f, 1.08f);
                 var e = eyes[p] = new Eye { Cam = cam, Post = post, Far = 3.2f, Side = 1f, Wide = 60f };
                 var blink = MoonLook.New("Ghost blink", "MoonGhost");
@@ -89,7 +96,7 @@ namespace Moon
         public Camera Camera(int player) => eyes[player].Cam;
         /// <summary>How deep a player's camera is in somebody else's smoke, 0 to 1.</summary>
         public float Fog(int player) => eyes[player].Fog;
-        /// <summary>Seconds since they were last hurt, and from which side (degrees, 0 is ahead).</summary>
+        /// <summary>Where a ninja's head is on screen right now, for what the HUD writes over it.</summary>
         public Vector3 HeadOf(int p) => ninjas[p].Head;
 
         // ---------------------------------------------------------------- every frame
@@ -126,7 +133,7 @@ namespace Moon
                 ninjas[p].Shade(light, p, f);
             }
             village.Update(s, light, moving);
-            light.Update(s, moving, 1.25f);
+            light.Update(s, moving, 1f);
             Little(s, moving);
             for (int p = 0; p < 2; p++) { Follow(s, p, dt); Ghosts(s, p, moving); }
             audio.Update(s, dt);
@@ -175,8 +182,8 @@ namespace Moon
                 e.Behind = back;
                 Vector3 ahead = Solid.Dir(f.Yaw), side = Solid.Dir(f.Yaw + 90f);
                 float drift = Mathf.Sin(Time.unscaledTime * 0.35f) * 0.12f;
-                Vector3 show = f.Pos + ahead * (narrow ? 3.1f : 2.75f) + side * (0.55f + drift) + Vector3.up * 1.35f;
-                Vector3 toward = f.Pos + Vector3.up * (narrow ? 0.62f : 0.98f) + side * (narrow ? 0f : -0.92f);
+                Vector3 show = f.Pos + ahead * (narrow ? 3.1f : 2.75f) + side * ((narrow ? 0.55f : 1.1f) + drift) + Vector3.up * 1.35f;
+                Vector3 toward = f.Pos + Vector3.up * (narrow ? 0.62f : 0.98f) + side * (narrow ? 0f : 0.95f);
                 Vector3 pivot = f.Eye, over = pivot - f.Look * far;
                 Vector3 round = Vector3.Slerp(show - body, over - body, back) + body;
                 Quaternion turn = Quaternion.Slerp(Quaternion.LookRotation(toward - show), Quaternion.LookRotation(f.Look), back);
@@ -184,6 +191,7 @@ namespace Moon
                 e.Cam.fieldOfView = Mathf.Lerp(narrow ? 58f : 44f, wide, back);
                 e.Focus = pivot; e.Far = far; e.Set = true; e.Side = 1f; e.Wide = wide;
                 Look(e, 0f, 0f, 0f, dt);
+                light.Hold(p, f.Pos + ahead * 1.5f + side * 1.1f + Vector3.up * 1.9f, world.RoomAt(f.Pos + Vector3.up), 1.5f * (1f - back)); // somebody holds up a lantern
                 return;
             }
 
@@ -204,9 +212,9 @@ namespace Moon
 
             Vector3 side2 = Solid.Dir(yaw + 90f), look = Quaternion.Euler(-pitch, yaw, 0f) * Vector3.forward;
             // Over its right shoulder. In a doorway there's less room for that.
-            float beside = Room(e.Focus, side2, 0.45f);
-            e.Side = beside < e.Side * 0.45f ? beside / 0.45f : Ease(e.Side, beside / 0.45f, 6f, dt);
-            Vector3 from = e.Focus + side2 * (0.45f * e.Side);
+            float beside = Room(e.Focus, side2, Beside);
+            e.Side = beside < e.Side * Beside ? beside / Beside : Ease(e.Side, beside / Beside, 6f, dt);
+            Vector3 from = e.Focus + side2 * (Beside * e.Side);
             float clear = Room(from, -look, far);
             e.Far = clear < e.Far ? Mathf.Max(clear, Ease(e.Far, clear, 30f, dt)) : Ease(e.Far, clear, 5f, dt);
             Vector3 at = from - look * e.Far;
@@ -237,9 +245,15 @@ namespace Moon
             ninjas[p].HideFrom(close ? Make.PrivateLayer(1 - p) : 0);
 
             float inside = 0f;
+            bool smoke = false;
             foreach (var x in s.Things)
                 if (x.On && x.Kind == ThingKind.Smoke && x.Owner != p)
+                {
+                    smoke = true;
                     inside = Mathf.Max(inside, Mathf.Clamp01((Rules.SmokeSize * 0.95f * Mathf.Clamp01(x.Age / Rules.SmokeGrow) - Vector3.Distance(at, x.Pos + Vector3.up * 1.1f)) / 1.1f) * Mathf.Clamp01((Rules.SmokeFor - x.Age) / 1.2f));
+                }
+            // The dark in corners is put over the finished picture, smoke and all: it would give away whoever is in there.
+            e.Post.Occlusion = Ease(e.Post.Occlusion, smoke ? 0f : Corners, 9f, dt);
             e.Fog = Ease(e.Fog, inside, 12f, dt);
             Look(e, f.IsShadow ? 1f : 0f, rush * Mathf.Clamp01(fast / Rules.Dash), f.Alive ? 1f - Mathf.Clamp01(f.Health / 35f) : 0.6f, dt);
         }
@@ -349,7 +363,7 @@ namespace Moon
                 case CueKind.Block: Sparks(c.At, 6 + (int)(8 * c.Size), 4f, 0.7f); ninjas[c.Who].Hit(s.Ninjas[c.Who], -c.Dir, 0.25f, 0f); Shake(c.Who, 0.2f); break;
                 case CueKind.Parry:
                     Sparks(c.At, 34, 7.5f, 3.2f);
-                    Fx.Fireball(root, c.At, new Color(1f, 0.93f, 0.75f, 0.55f), 0.05f, 0.42f, 0.16f);
+                    Fx.Ember(root, c.At, new Color(1f, 0.93f, 0.75f), 0.75f, 0.2f, Vector3.zero);
                     Shake(0, 0.35f); Shake(1, 0.35f);
                     break;
                 case CueKind.Catch: Sparks(c.At, 24, 5f, 2.4f); Shake(0, 0.35f); Shake(1, 0.35f); break;
