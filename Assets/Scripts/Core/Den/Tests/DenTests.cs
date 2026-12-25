@@ -166,7 +166,8 @@ namespace Den.Tests
             Assert.IsTrue(b.Agreed);
             b.Flip(1, 5); b.Two = false;
             Assert.IsTrue(b.Agreed, "a bot has no say");
-            foreach (uint v in new[] { 0u, 1u, 0x7FFFFFFu, 0x5A5A5A5u, 0x80000000u }) Assert.AreEqual(v, Ballot.Join(Ballot.Low(v), Ballot.High(v)));
+            foreach (ulong v in new[] { 0ul, 1ul, 0x7FFFFFFul, 0x5A5A5A5A5A5A5A5Aul, 1ul << 63, ulong.MaxValue })
+                Assert.AreEqual(v, Ballot.Join(Ballot.Part(v, 0), Ballot.Part(v, 1), Ballot.Part(v, 2)));
         }
 
         static void Hold(Dimmer d, int p, float seconds)

@@ -242,7 +242,7 @@ public partial class GameManager
                 return hit;
             }
             if (ballot.Two && !away && Small(p == 0 ? "SAME AS 2" : "SAME AS 1", 158f)) { ballot.Copy(p); SavePicks(p); }
-            if (Small("NONE", 92f)) { ballot.Set(p, 0u); SavePicks(p); }
+            if (Small("NONE", 92f)) { ballot.Set(p, 0ul); SavePicks(p); }
             if (Small("ALL", 76f)) { ballot.Set(p, ballot.All); SavePicks(p); }
         }
     }
@@ -250,7 +250,7 @@ public partial class GameManager
     /// <summary>A tile per game, after one that picks them all.</summary>
     void TvGames(Rect r)
     {
-        const int columns = 7;
+        int columns = ScenarioTypes.Length < 35 ? 7 : 8;
         const float gap = 14f, label = 30f;
         int count = ScenarioTypes.Length, rows = (count + columns) / columns;
         float wide = (r.width - gap * (columns - 1)) / columns, high = (r.height - gap * (rows - 1)) / rows;
@@ -263,7 +263,7 @@ public partial class GameManager
         tvFirst = first;
         int hit = TvHit(first, mine, out int on);
         for (int p = 0; p < 2; p++)
-            if ((hit >> p & 1) != 0) { ballot.Set(p, ballot.Picks[p] == ballot.All ? 0u : ballot.All); SavePicks(p); }
+            if ((hit >> p & 1) != 0) { ballot.Set(p, ballot.Picks[p] == ballot.All ? 0ul : ballot.All); SavePicks(p); }
         Frames(first, on);
         UI.Panel(first, TvCard);
         if (repaint)
@@ -340,7 +340,7 @@ public partial class GameManager
 
     string OnlyGame()
     {
-        for (int i = 0; i < ScenarioTypes.Length; i++) if ((ballot.Both >> i & 1u) != 0) return GameName(ScenarioTypes[i]);
+        for (int i = 0; i < ScenarioTypes.Length; i++) if ((ballot.Both >> i & 1ul) != 0) return GameName(ScenarioTypes[i]);
         return "";
     }
 }

@@ -1,37 +1,38 @@
 namespace Den.Sim
 {
     /// <summary>
-    /// Which mini-games each player wants to play: one bit each. A match can only start once both want exactly the same ones.
+    /// Which mini-games each player wants to play: one bit each, 64 games at most. A match can only start once both want exactly the same ones.
     /// </summary>
     public sealed class Ballot
     {
-        public readonly uint[] Picks = new uint[2];
+        public readonly ulong[] Picks = new ulong[2];
         /// <summary>How many games there are, and whether the second player has a say: a bot hasn't.</summary>
         public int Games;
         public bool Two;
 
-        public uint All => Games >= 32 ? uint.MaxValue : (1u << Games) - 1u;
-        public bool Has(int player, int game) => (Picks[player] >> game & 1u) != 0;
-        public void Flip(int player, int game) => Picks[player] ^= 1u << game;
-        public void Set(int player, uint picks) => Picks[player] = picks & All;
+        public ulong All => Games >= 64 ? ulong.MaxValue : (1ul << Games) - 1ul;
+        public bool Has(int player, int game) => (Picks[player] >> game & 1ul) != 0;
+        public void Flip(int player, int game) => Picks[player] ^= 1ul << game;
+        public void Set(int player, ulong picks) => Picks[player] = picks & All;
         public void Copy(int player) => Picks[player] = Picks[1 - player];
 
         /// <summary>The games only one of them wants.</summary>
-        public uint Apart => Two ? (Picks[0] ^ Picks[1]) & All : 0u;
+        public ulong Apart => Two ? (Picks[0] ^ Picks[1]) & All : 0ul;
         public bool Agreed => (Picks[0] & All) != 0 && Apart == 0;
         /// <summary>What a match would be made of.</summary>
-        public uint Both => (Two ? Picks[0] & Picks[1] : Picks[0]) & All;
+        public ulong Both => (Two ? Picks[0] & Picks[1] : Picks[0]) & All;
 
-        public static int Count(uint bits)
+        public static int Count(ulong bits)
         {
             int n = 0;
             for (; bits != 0; bits &= bits - 1) n++;
             return n;
         }
 
-        // Floats carry 24 bits exactly, so a set of games travels as two halves.
-        public static float Low(uint bits) => bits & 0xFFFFu;
-        public static float High(uint bits) => bits >> 16;
-        public static uint Join(float low, float high) => (uint)low & 0xFFFFu | ((uint)high & 0xFFFFu) << 16;
+        // Floats carry 24 bits exactly, so a set of games travels in three parts.
+        public const int Parts = 3;
+        public static float Part(ulong bits, int part) => bits >> 22 * part & 0x3FFFFFul;
+        public static ulong Join(float a, float b, float c) => One(a) | One(b) << 22 | One(c) << 44;
+        static ulong One(float part) => part >= 0f && part < 4194304f ? (ulong)part : 0ul;
     }
 }

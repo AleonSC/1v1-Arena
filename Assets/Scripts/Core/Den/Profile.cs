@@ -10,14 +10,14 @@ namespace Den
         public Record Record;
         /// <summary>Before the last match, to tell what's new.</summary>
         public Record Before;
-        public uint Picks;
+        public ulong Picks;
         readonly int slot;
 
         Profile(int slot) => this.slot = slot;
 
         string Key(string what) => "den" + what + (slot == 0 ? "" : "2");
 
-        public static Profile Load(int slot, uint picks)
+        public static Profile Load(int slot, ulong picks)
         {
             var p = new Profile(slot) { Picks = picks };
             p.Outfit = Outfit.Parse(PlayerPrefs.GetString(p.Key("Outfit"), ""), Locker.First(slot));

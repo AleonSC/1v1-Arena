@@ -64,8 +64,8 @@ public partial class GameManager
         for (int slot = 0; slot < 2; slot++)
         {
             var left = PlayerPrefs.GetString(PicksKey(slot), "").Split(',');
-            uint picks = 0;
-            for (int i = 0; i < ScenarioTypes.Length; i++) if (Array.IndexOf(left, ScenarioTypes[i].Name) < 0) picks |= 1u << i;
+            ulong picks = 0;
+            for (int i = 0; i < ScenarioTypes.Length; i++) if (Array.IndexOf(left, ScenarioTypes[i].Name) < 0) picks |= 1ul << i;
             profiles[slot] = Profile.Load(slot, picks);
             ballot.Set(slot, picks);
         }
@@ -78,7 +78,7 @@ public partial class GameManager
         var profile = profiles[Slot(player)];
         profile.Picks = ballot.Picks[player];
         var left = new List<string>();
-        for (int i = 0; i < ScenarioTypes.Length; i++) if ((profile.Picks >> i & 1u) == 0) left.Add(ScenarioTypes[i].Name);
+        for (int i = 0; i < ScenarioTypes.Length; i++) if ((profile.Picks >> i & 1ul) == 0) left.Add(ScenarioTypes[i].Name);
         PlayerPrefs.SetString(PicksKey(Slot(player)), string.Join(",", left));
     }
 
@@ -177,7 +177,7 @@ public partial class GameManager
         hostAddresses = NetSession.LocalAddresses();
         rival = invited = Rival.Online;
         ballot.Two = true;
-        ballot.Set(1, 0u);
+        ballot.Set(1, 0ul);
         startsSeen = 0;
         menuMessage = "";
         phase = Phase.Lobby;
@@ -283,7 +283,7 @@ public partial class GameManager
     {
         bool there = NetSession.Instance.PeerConnected;
         if (!there && joiner.Here && !homeward) { homeward = true; invited = Rival.Online; startsSeen = 0; }
-        if (!there) ballot.Set(1, 0u);
+        if (!there) ballot.Set(1, 0ul);
         else if (startAsks != startsSeen) { startsSeen = startAsks; TryStart(); }
     }
 
@@ -491,7 +491,7 @@ public partial class GameManager
         if (WhyNot() != null || !ballot.Agreed) { Sfx.PlayLocal(Sound.Bump, 0.6f); return; }
         if (IsClient) { startAsks++; return; } // the host's machine starts it
         rotation.Clear();
-        for (int i = 0; i < ScenarioTypes.Length; i++) if ((ballot.Both >> i & 1u) != 0) rotation.Add(ScenarioTypes[i]);
+        for (int i = 0; i < ScenarioTypes.Length; i++) if ((ballot.Both >> i & 1ul) != 0) rotation.Add(ScenarioTypes[i]);
         deck.Clear();
         Bot.Active = rival == Rival.Bot;
         Bot.Skill = difficulty / 2f;
@@ -564,12 +564,12 @@ public partial class GameManager
         dimmer.Tell(p, out float touch, out float level);
         told.Add(touch); told.Add(level); told.Add(tapes[p]);
         told.Add(p == 0 ? winScore : startAsks);
-        told.Add(Ballot.Low(ballot.Picks[p])); told.Add(Ballot.High(ballot.Picks[p]));
+        for (int i = 0; i < Ballot.Parts; i++) told.Add(Ballot.Part(ballot.Picks[p], i));
         profiles[Slot(p)].Outfit.Write(told);
         return told.ToArray();
     }
 
-    const int DenSize = 18 + Outfit.Floats;
+    const int DenSize = 19 + Outfit.Floats;
 
     void HearDen(int p, float[] d)
     {
@@ -586,8 +586,8 @@ public partial class GameManager
         if (!here) { g.At = farAt; g.Turn = farTurn; g.Steps = farSteps; }
         dimmer.Hear(p, d[12], d[13]); tapes[p] = Mathf.Max(0, (int)d[14]);
         if (p == 0) winScore = Mathf.Clamp((int)d[15], 1, MaxWinScore); else startAsks = (int)d[15];
-        ballot.Set(p, Ballot.Join(d[16], d[17]));
-        int at = 18;
+        ballot.Set(p, Ballot.Join(d[16], d[17], d[18]));
+        int at = 19;
         worn[p] = Outfit.Read(d, ref at);
     }
 

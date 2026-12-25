@@ -1,0 +1,13 @@
+{
+    "name": "Rip.Tests",
+    "rootNamespace": "Rip.Tests",
+    "references": ["Rip.Sim"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "RIP_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.test-framework", "expression": "1.0.0", "define": "RIP_TESTS" }
+    ]
+}
