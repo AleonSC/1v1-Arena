@@ -19,9 +19,8 @@ namespace Derelict
             {
                 case Happening.Klaxon:
                     int room = n - Ship.Gaps;
-                    if (room == here || Joined(s, room, here)) News(room == here ? "AIRLOCK OPENING  ·  get out or lock your boots" : "AIRLOCK OPENING NEXT DOOR", Red);
+                    if (room != here && Joined(s, room, here)) News("AIRLOCK OPENING NEXT DOOR", Red);
                     break;
-                case Happening.Steam: if (n - Ship.Gaps == here) News("STEAM  ·  get out", Red); break;
                 case Happening.LightsOut: if (n == here) News("LIGHTS OUT", Blue); break;
                 case Happening.Blackout: News("BLACKOUT  ·  every door is open", Green); break;
                 case Happening.Crushed: News("CAUGHT IN THE DOOR", Red); bump = 1f; break;
@@ -92,9 +91,13 @@ namespace Derelict
 
             // The two things that call for running.
             bool blowing = s.Klaxon[room] > 0f || s.Outer[room] > 0f;
-            if (blowing) UI.Text(new Rect(v.x, 190f, v.width, 60f), s.Klaxon[room] > 0f ? "AIRLOCK OPENING" : "HOLD ON", 44 + Mathf.RoundToInt(4f * UI.Pulse(14f)), Color.Lerp(Red, Color.white, 0.4f * UI.Pulse(14f)), TextAnchor.MiddleCenter, true, 3);
+            if (blowing)
+            {
+                UI.Text(new Rect(v.x, 180f, v.width, 60f), s.Klaxon[room] > 0f ? "AIRLOCK OPENING" : "HOLD ON", 44 + Mathf.RoundToInt(4f * UI.Pulse(14f)), Color.Lerp(Red, Color.white, 0.4f * UI.Pulse(14f)), TextAnchor.MiddleCenter, true, 3);
+                if (s.Klaxon[room] > 0f) UI.Text(new Rect(v.x, 236f, v.width, 34f), "Get out, or lock your boots", 24, Color.white, TextAnchor.MiddleCenter, true, 2);
+            }
             else if (choke > 0.15f) UI.Text(new Rect(v.x, 190f, v.width, 60f), "NO AIR", 44, UI.Alpha(Blue, 0.6f + 0.4f * UI.Pulse(7f)), TextAnchor.MiddleCenter, true, 3);
-            else if (s.Steaming(room)) UI.Text(new Rect(v.x, 190f, v.width, 60f), "STEAM", 44, UI.Alpha(Red, 0.6f + 0.4f * UI.Pulse(9f)), TextAnchor.MiddleCenter, true, 3);
+            else if (s.Steaming(room)) UI.Text(new Rect(v.x, 190f, v.width, 60f), "STEAM  ·  GET OUT", 40, UI.Alpha(Red, 0.6f + 0.4f * UI.Pulse(9f)), TextAnchor.MiddleCenter, true, 3);
             if (newsLeft > 0f) UI.Text(new Rect(v.x, 262f, v.width, 46f), news, 28, UI.Alpha(newsColor, Mathf.Clamp01(newsLeft * 2f)), TextAnchor.MiddleCenter, true, 2);
             if (wind > 2f && !s.Boots) UI.Text(new Rect(v.x, mid.y + 104f, v.width, 40f), UI.Colored(mouse ? "HOLD SPACE" : "HOLD R SHIFT", s.Spent ? UI.Muted : Gold) + (s.Spent ? "  boots are charging" : "  lock your boots"), 28, Color.white, TextAnchor.MiddleCenter, true, 2);
 

@@ -59,7 +59,10 @@ half3 Mix(half3 stored, int room)
 
 half3 AirLight(float3 p, half3 n, int room)
 {
-    half3 l = Mix(tex2Dlod(_ShipAir, float4((p.xz + float2(25, 13)) / float2(50, 26), 0, 0)).rgb, room);
+    // A little way out from the surface: what stands against a wall, or round a screen, isn't lit by what is inside it.
+    half3 stored = tex2Dlod(_ShipAir, float4((p.xz + n.xz * 0.35 + float2(25, 13)) / float2(50, 26), 0, 0)).rgb;
+    stored.b = min(stored.b, room > 11 ? 0.25 : 0.7);
+    half3 l = Mix(stored, room);
     return l * (0.62 + 0.38 * n.y) + dot(l, 0.05);
 }
 

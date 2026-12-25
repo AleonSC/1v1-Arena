@@ -8,7 +8,7 @@ using UnityEngine;
 /// The menu's picture and one-line summary for each game. A picture is a small clay scene (see MenuArt/Scenes) whose layers
 /// are moved around here, with a few live sparks on top; there are no art files, but for Masquerade's (Art/Masquerade/textures.py),
 /// Rainbow's End's (Art/Rainbow/menu.py), Tightrope's (Art/Tightrope/look.py), Broadside's (Art/Broadside/menu.py),
-/// Thin Ice's (Art/Skate/menu.py) and Ace High's (Art/Aces/menu.py).
+/// Thin Ice's (Art/Skate/menu.py), Ace High's (Art/Aces/menu.py) and Dead Air's (Art/DeadAir/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture.
 ///

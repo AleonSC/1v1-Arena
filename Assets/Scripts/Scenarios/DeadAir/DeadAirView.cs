@@ -251,7 +251,9 @@ namespace Derelict
                 else if (s.Air[i] < 0.65f) alarm = 0.8f * pulse;
                 else if (s.Steam[i] > 0f) alarm = 0.5f * pulse;
                 alarms[i] = Mathf.Lerp(alarms[i], alarm, 1f - Mathf.Exp(-16f * dt));
-                fog[i] = Mathf.MoveTowards(fog[i], s.Steaming(i) ? 0.34f : 0f, dt * (s.Steaming(i) ? 0.22f : 0.10f));
+                // Once it's over nothing may hide how it ended.
+                bool thick = s.Steaming(i) && s.Outcome == 0;
+                fog[i] = Mathf.MoveTowards(fog[i], thick ? 0.34f : 0f, dt * (thick ? 0.22f : s.Outcome != 0 ? 0.9f : 0.10f));
                 DeadAirLook.Light(i, shine[i], alarms[i], s.Blackout > 0f ? 0.5f + 0.5f * noise : 1f, fog[i]);
             }
             for (int b = 0; b < Ship.Booths; b++)

@@ -56,8 +56,8 @@ Shader "Arena/DeadAirScreen"
                 // Trouble: lines torn sideways, snow, and a bar that rolls.
                 float tear = _On.y * (Noise(float2(line_, floor(t * 22))) - 0.5) * step(0.55, Noise(float2(floor(uv.y * 14), floor(t * 9)))) * 0.09;
                 uv.x += tear + sin(uv.y * 9 + t * 1.7) * 0.0009;
-                uv.y = frac(uv.y + _On.z);
                 half inside = step(0, uv.x) * step(uv.x, 1) * step(0, uv.y) * step(uv.y, 1);
+                uv.y = frac(uv.y + _On.z);
 
                 half v = Beam(uv);
                 half halo = 0;

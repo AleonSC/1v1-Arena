@@ -219,8 +219,8 @@ namespace Derelict
             if (s.SweepAge < 0.55f) Ring(p, 3f + s.SweepAge * 34f, 0.9f * (1f - s.SweepAge / 0.55f));
             // Nothing may be drawn over it: it's all there is to go by.
             int x = Mathf.RoundToInt(p.x), y = Mathf.RoundToInt(p.y);
-            Clear(x - 5, y - 5, 11, 11);
-            Disc(p, 3f, 0.72f + 0.28f * fresh);
+            Clear(x - 6, y - 6, 13, 13);
+            Disc(p, 4f, 0.72f + 0.28f * fresh);
             if (s.SweepAge > 0.6f) { string age = "-" + s.SweepAge.ToString("0.0"); Clear(x + 7, y - 10, 25, 9); Write(x + 8, y - 9, age, 0.7f); }
         }
 

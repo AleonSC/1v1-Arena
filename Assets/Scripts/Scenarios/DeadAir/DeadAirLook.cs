@@ -80,7 +80,7 @@ namespace Derelict
             Lit();
         }
 
-        const float Exposure = 2.4f;
+        const float Exposure = 3.1f;
 
         /// <summary>How strong a room's lamps, its alarm, and everything that glows by itself in it are, and how thick the steam is. Lit() passes them on.</summary>
         public static void Light(int room, float lamps, float alarms, float glows, float steam)
