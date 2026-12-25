@@ -1,0 +1,301 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Rip.Sim
+{
+    /// <summary>One blade. Up: how high above the floor of the dish. Lean: which way it leans, and how far, in radians.</summary>
+    public struct Top
+    {
+        public Vector2 At, Vel, Lean;
+        public float Up, UpVel, Spin, Turn;
+        /// <summary>Its beast is there, since when, and how long ago it last did something.</summary>
+        public bool Awake;
+        public float AwakeFor, SincePower;
+        /// <summary>This time, the power has got to the rival.</summary>
+        public bool Reached;
+        public bool NetUsed, Out;
+    }
+
+    /// <summary>What one player has chosen and how they pulled.</summary>
+    public struct Seat
+    {
+        public Build Build;
+        /// <summary>Which row they are at (Rules.Rows: done), and the card they are on.</summary>
+        public int Row, Card;
+        public bool Pulled;
+        /// <summary>0 to 1. And how far off the gold the needle was, -1 to 1.</summary>
+        public float Power, Needle;
+        /// <summary>In the gold.</summary>
+        public bool Clean;
+    }
+
+    /// <summary>
+    /// The whole game: both players choose, then pull, and from then on nobody touches anything. No scene objects, 240 steps a
+    /// second, and the same every time from the same start, which online play counts on. Fighting is in Arena.Fight.cs.
+    /// </summary>
+    public sealed partial class Arena
+    {
+        public Phase Phase;
+        public Ending End;
+        public int Winner = -1, Tick;
+        /// <summary>Seconds left of choosing or fighting; and since this phase began.</summary>
+        public float Clock = Rules.PickSeconds, Age;
+        /// <summary>Everything stands still for this long, because a beast is waking.</summary>
+        public float Hold;
+        /// <summary>Seconds since the blades last touched. The longer, the more they are drawn together, or they could circle for ever.</summary>
+        public float Apart;
+        public readonly Seat[] Seats = new Seat[2];
+        public readonly Top[] Tops = new Top[2];
+        public readonly Spec[] Specs = new Spec[2];
+        /// <summary>The cards of each row after the beasts: both players choose from the same.</summary>
+        public readonly int[] Offers = new int[(Rules.Rows - 1) * Rules.Offers];
+        public readonly List<Moment> Moments = new List<Moment>();
+        /// <summary>Which round this is, so that nobody mistakes the last one's numbers for this one's.</summary>
+        public int Round;
+        /// <summary>Player 2 is somewhere else: their pull may still be on its way when the cord has run out here.</summary>
+        public bool Remote;
+        uint dice;
+
+        public Arena(int seed)
+        {
+            Round = seed;
+            dice = (uint)seed * 2654435761u + 77u;
+            for (int i = 0; i < 8; i++) Roll();
+            int[] kinds = { Rules.Rings, Rules.Tips, Rules.Cords };
+            for (int row = 0; row < kinds.Length; row++)
+            {
+                var left = new List<int>();
+                for (int i = 0; i < kinds[row]; i++) left.Add(i);
+                for (int i = 0; i < Rules.Offers; i++)
+                {
+                    int k = (int)(Roll() * left.Count);
+                    Offers[row * Rules.Offers + i] = left[k];
+                    left.RemoveAt(k);
+                }
+            }
+            for (int p = 0; p < 2; p++) { Seats[p].Card = p == 0 ? 0 : 1; Fit(p); }
+        }
+
+        /// <summary>0 up to, but not quite, 1.</summary>
+        float Roll()
+        {
+            dice ^= dice << 13; dice ^= dice >> 17; dice ^= dice << 5;
+            return (dice & 0xffffff) / 16777216f;
+        }
+        float Roll(float from, float to) => from + (to - from) * Roll();
+
+        void Say(Happening kind, int who, Vector2 at = default, float what = 0f) => Moments.Add(new Moment { Kind = kind, Who = who, At = at, What = what });
+
+        void Go(Phase to) { Phase = to; Age = 0f; }
+
+        // ---------------------------------------------------------------- choosing
+
+        public static int Cards(int row) => row == 0 ? Rules.Beasts : Rules.Offers;
+        public int Offer(int row, int card) => row == 0 ? card : Offers[(row - 1) * Rules.Offers + card];
+        public bool Done(int p) => Seats[p].Row >= Rules.Rows;
+
+        /// <summary>The blade as it is with the card they are on, so that they can see it before they take it.</summary>
+        void Fit(int p)
+        {
+            ref var s = ref Seats[p];
+            if (s.Row < Rules.Rows)
+            {
+                int what = Offer(s.Row, s.Card);
+                if (s.Row == 0) s.Build.Beast = (Beast)what;
+                else if (s.Row == 1) s.Build.Ring = (Ring)what;
+                else if (s.Row == 2) s.Build.Tip = (Tip)what;
+                else s.Build.Cord = (Cord)what;
+            }
+            Specs[p] = Spec.Of(s.Build);
+        }
+
+        void Choose(int p, Pad pad)
+        {
+            ref var s = ref Seats[p];
+            if (s.Row >= Rules.Rows) return;
+            int cards = Cards(s.Row), to = s.Card;
+            if (pad.Point > 0 && pad.Point <= cards) to = pad.Point - 1;
+            else if (pad.Move != 0) to = (s.Card + pad.Move + cards) % cards;
+            if (to != s.Card) { s.Card = to; Fit(p); Say(Happening.Moved, p, default, to); }
+            if (pad.Act) Take(p);
+        }
+
+        void Take(int p)
+        {
+            ref var s = ref Seats[p];
+            Fit(p);
+            Say(Happening.Locked, p, default, s.Row);
+            s.Row++;
+            s.Card = 0;
+            Fit(p);
+        }
+
+        // ---------------------------------------------------------------- pulling
+
+        /// <summary>
+        /// Where the needle is, -1 to 1, so many seconds into the pull; which swing this is and how much a pull is worth in it.
+        /// False: it isn't swinging yet, or not any more.
+        /// </summary>
+        public static bool Needle(float age, out float at, out int swing, out float tight)
+        {
+            float t = age - Rules.PullLead;
+            at = -1f; swing = 0; tight = Rules.Tight[0];
+            if (t < 0f) return false;
+            for (int i = 0; i < Rules.Swings.Length; i++)
+            {
+                if (t < Rules.Swings[i])
+                {
+                    at = -Mathf.Cos(t / Rules.Swings[i] * Mathf.PI) * (i % 2 == 0 ? 1f : -1f);
+                    swing = i; tight = Rules.Tight[i];
+                    return true;
+                }
+                t -= Rules.Swings[i];
+            }
+            at = Rules.Swings.Length % 2 == 0 ? -1f : 1f;
+            swing = Rules.Swings.Length;
+            tight = Rules.Missed;
+            return false;
+        }
+
+        /// <summary>What a pull is worth at this moment, 0 to 1. clean: right in the gold.</summary>
+        public static float Worth(float age, float gold, out bool clean)
+        {
+            clean = false;
+            if (!Needle(age, out float at, out _, out float tight)) return Rules.Missed;
+            float off = Mathf.Abs(at);
+            clean = off <= gold;
+            return tight * (clean ? 1f : Mathf.Lerp(0.93f, Rules.Worst, Mathf.Sqrt((off - gold) / (1f - gold))));
+        }
+
+        public static float PullSeconds
+        {
+            get { float t = Rules.PullLead; foreach (float s in Rules.Swings) t += s; return t; }
+        }
+
+        /// <summary>power less than 0: whatever it is worth right now.</summary>
+        public void Pull(int p, float power = -1f)
+        {
+            ref var s = ref Seats[p];
+            if (Phase != Phase.Pull || s.Pulled) return;
+            Needle(Age, out s.Needle, out _, out _);
+            s.Power = Worth(Age, Specs[p].Gold, out s.Clean);
+            if (power >= 0f)
+            {
+                // Judged on the joiner's screen, where the needle was somewhere else by the time this got here.
+                s.Power = Mathf.Clamp01(Mathf.Abs(power));
+                s.Clean = false;
+                foreach (float t in Rules.Tight) s.Clean |= Mathf.Abs(s.Power - t) < 0.0005f;
+                s.Needle = s.Clean ? 0f : Mathf.Sign(s.Needle) * Mathf.Clamp01(1f - s.Power);
+            }
+            s.Pulled = true;
+            Say(Happening.Pulled, p, default, s.Power);
+        }
+
+        // ---------------------------------------------------------------- every step
+
+        /// <summary>One step of 1/240 of a second.</summary>
+        public void Step(Pad one, Pad two)
+        {
+            Tick++;
+            Age += Rules.Dt;
+            switch (Phase)
+            {
+                case Phase.Pick:
+                    Choose(0, one); Choose(1, two);
+                    if (Done(0) && Done(1)) { Clock = Mathf.Max(Clock, 0.01f); if (Rest(Rules.PickPause)) BeginPull(); break; }
+                    Clock = Mathf.Max(0f, Clock - Rules.Dt);
+                    if (Clock <= 0f) for (int p = 0; p < 2; p++) while (!Done(p)) Take(p);
+                    wait = 0f;
+                    break;
+
+                case Phase.Pull:
+                    if (Needle(Age, out _, out int swing, out _) && swing != swings) { swings = swing; Say(Happening.Swing, -1, default, swing); }
+                    if (Age > Rules.PullLead) { Yank(0, one); Yank(1, two); }
+                    float left = PullSeconds - Age;
+                    Clock = Mathf.Max(0.01f, left);
+                    if (left <= 0f) Pull(0, Rules.Missed);
+                    if (left <= (Remote ? -Rules.Patience : 0f)) Pull(1, Rules.Missed);
+                    if (Seats[0].Pulled && Seats[1].Pulled && Rest(Rules.PullPause)) BeginFly();
+                    break;
+
+                case Phase.Fly:
+                    for (int p = 0; p < 2; p++) Tops[p].Turn = Whole(Tops[p].Turn + Specs[p].Way * Rules.TurnRate * Tops[p].Spin / 100f * Rules.Dt);
+                    if (Age >= Rules.FlySeconds) BeginFight();
+                    break;
+
+                case Phase.Fight: case Phase.Over: Fight(); break;
+            }
+        }
+
+        float wait;
+        int swings = -1;
+
+        /// <summary>Counts from when it is first asked.</summary>
+        bool Rest(float seconds)
+        {
+            wait += Rules.Dt;
+            if (wait < seconds) return false;
+            wait = 0f;
+            return true;
+        }
+
+        void Yank(int p, Pad pad)
+        {
+            if (pad.Pulled > 0f) Pull(p, pad.Pulled);
+            else if (pad.Act) Pull(p);
+        }
+
+        void BeginPull() { swings = -1; wait = 0f; Go(Phase.Pull); }
+
+        void BeginFly()
+        {
+            Go(Phase.Fly);
+            Clock = Rules.FightSeconds;
+            for (int p = 0; p < 2; p++)
+            {
+                float side = p == 0 ? -1f : 1f, power = Seats[p].Power;
+                var at = new Vector2(side * Roll(2.1f, 2.7f), Roll(-1f, 1f));
+                Vector2 outward = at.normalized, round = new Vector2(-outward.y, outward.x) * Specs[p].Way;
+                Tops[p] = new Top
+                {
+                    At = at, Vel = round * (2.6f + 2.4f * power) - outward * Roll(0.5f, 2f),
+                    Spin = Rules.LeastSpin + Rules.PowerSpin * power + Specs[p].Extra,
+                    Turn = Roll(0f, 6.28f), Lean = Aim(Roll(0f, 6.28f)) * 0.06f,
+                };
+            }
+            Say(Happening.Launched, -1);
+        }
+
+        void BeginFight()
+        {
+            Go(Phase.Fight);
+            Apart = 0f;
+            for (int p = 0; p < 2; p++) { Tops[p].UpVel = 1.6f; Say(Happening.Landed, p, Tops[p].At, 1f); }
+        }
+
+        static Vector2 Aim(float turn) => new Vector2(Mathf.Cos(turn), Mathf.Sin(turn));
+
+        /// <summary>Kept small, so that a float has room for the fine part.</summary>
+        static float Whole(float turn) => turn > 6.2831853f ? turn - 6.2831853f : turn < 0f ? turn + 6.2831853f : turn;
+
+        // ---------------------------------------------------------------- online
+
+        /// <summary>Everything there is to know about the game, onto the tape or back.</summary>
+        public void Sync(Tape t)
+        {
+            t.Do(ref Round); t.Do(ref Tick); t.Do(ref Phase); t.Do(ref End); t.Do(ref Winner);
+            t.Do(ref Clock); t.Do(ref Age); t.Do(ref Hold); t.Do(ref Apart); t.Do(ref wait); t.Do(ref swings); t.Do(ref dice);
+            for (int i = 0; i < Offers.Length; i++) t.Do(ref Offers[i]);
+            for (int p = 0; p < 2; p++)
+            {
+                ref var s = ref Seats[p];
+                t.Do(ref s.Build.Beast); t.Do(ref s.Build.Ring); t.Do(ref s.Build.Tip); t.Do(ref s.Build.Cord);
+                t.Do(ref s.Row); t.Do(ref s.Card); t.Do(ref s.Pulled); t.Do(ref s.Power); t.Do(ref s.Needle); t.Do(ref s.Clean);
+                ref var b = ref Tops[p];
+                t.Do(ref b.At); t.Do(ref b.Vel); t.Do(ref b.Lean); t.Do(ref b.Up); t.Do(ref b.UpVel); t.Do(ref b.Spin); t.Do(ref b.Turn);
+                t.Do(ref b.Awake); t.Do(ref b.AwakeFor); t.Do(ref b.SincePower); t.Do(ref b.Reached); t.Do(ref b.NetUsed); t.Do(ref b.Out);
+                if (!t.Writing) Specs[p] = Spec.Of(s.Build);
+            }
+        }
+    }
+}
