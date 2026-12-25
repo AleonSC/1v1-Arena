@@ -13,24 +13,26 @@ const Rules = {
   step: 1 / 600,
   blade: 0.92, weight: 2.2, swing: 0.16, thick: 0.022, // blade length, how hard the hand is to move, how hard the blade is to turn, how near two blades get
   // The arm. push: newtons. twist: newton-metres. brace: an arm being forced back holds this much more than it can pull. roll: radians a second of the wrist.
-  push: 170, twist: 22, brace: 2.2, reach: 0.565, fold: 0.18, upper: 0.3, lower: 0.27, roll: 9,
+  push: 230, twist: 34, brace: 2.2, reach: 0.565, fold: 0.18, upper: 0.3, lower: 0.27, roll: 16,
   // How far out the point is held, bent and stretched, how quickly the arm goes out, and the furthest the cursor can take the blade back (from straight ahead, in radians).
   near: 1.2, far: 1.58, out: 0.07, wide: 2.0,
   lead: 0.45, // the blade follows the path the cursor drew, this far ahead of itself (radians)
   // Where the player looks from, against the fighter: behind, right, up, and how far down it tilts.
   eye: { back: 1.3, right: 0.36, up: 1.95, tilt: 0.27 },
   // The edge. Within `true` radians of its line it cuts fully, past `flat` not at all.
-  edge: { true: 0.3, flat: 0.95 },
+  edge: { true: 0.5, flat: 1.2 },
+  whip: 5, // a cursor faster than this (screen slopes a second) is a swing, and the arm goes out by itself
   walk: 1.6, back: 1.35, side: 1.35, lungeSpeed: 3.3, lungeTime: 0.26, lungeWait: 0.9, room: 4.2, apart: 0.75, turn: 5,
-  breath: 900, rest: 100, lungeCost: 55, // joules of swinging
+  breath: 1500, rest: 190, lungeCost: 55, // joules of swinging
   // What it takes to go one metre further in, by what's in the way (newtons).
-  cut: { skin: 2300, flesh: 560, bone: 4200, slowest: 3.5 },
+  cut: { skin: 1500, flesh: 1500, limb: 190, bone: 4200, slowest: 3 }, // limb: the flesh of arms, legs and neck
+  lop: 0.72, // a limb comes off once its bone gives, or once the cut is this deep against half the limb's thickness
   thrust: { skin: 160, flesh: 130, bone: 6500, slowest: 0.5, creep: 0.4 }, // creep: how fast a point goes in when it's only leant on (m/s)
   slice: 1.3,
   // A wound holds on to the blade (newtons per metre of blade in it, plus a bitten bone). A flick of the mouse faster than `from` (m/s) wrenches it.
-  grip: { thrust: 3000, cut: 2500, bone: 1300, bite: 9, stuck: 90, arm: 260, pry: 0.45 },
+  grip: { thrust: 3000, cut: 1500, bone: 900, bite: 9, stuck: 90, arm: 260, pry: 0.45 },
   flick: { from: 4, per: 170, most: 1000, over: 0.06, loosen: 45, cost: 0.55, tear: 0.0011, away: 3 }, // away: metres from the eye to the point, to turn cursor speed into m/s
-  shield: { r: 0.28, out: 0.4, weight: 3, hold: 330, raise: 0.16, cost: 150, slow: 0.45, block: 2, hinder: 0.4, winded: 0.12 },
+  shield: { r: 0.31, out: 0.4, weight: 3, hold: 330, raise: 0.16, cost: 150, slow: 0.45, block: 2, hinder: 0.4, winded: 0.12 },
   thigh: 0.44, shin: 0.43, ground: 180, legs: 650, armRest: 130, knee: 55, elbow: 75, felt: 12, body: 45, stiff: 1500,
   skin: 0.002, faint: 0.5, uselessArm: 0.22, uselessLeg: 0.3, swapTime: 0.9,
 };
@@ -74,7 +76,7 @@ function bend(a, b, l1, l2, pole) {
    Effects: arm, grip, leg, breath take that share away; bleed is the share of all blood lost a second. */
 const Kinds = {
   head: { name: 'head', r: 0.09, wide: 1, shell: { from: 0.006, to: 0.014, force: 3300 }, inside: [{ name: 'brain', t: [0.2, 0.9], o: 0, s: 0, r: 0.058, dead: true, say: 'brain pierced' }] },
-  neck: { name: 'neck', r: 0.055, wide: 1.05, bone: { o: -0.02, r: 0.017 }, inside: [
+  neck: { name: 'neck', r: 0.055, wide: 1.05, bone: { o: -0.02, r: 0.017, breaks: 8 }, inside: [
     { name: 'windpipe', t: [0, 1], o: 0.036, s: 0, r: 0.01, breath: 0.7, bleed: 0.02, say: 'windpipe cut, choking' },
     { name: 'right throat artery', t: [0, 1], o: 0.018, s: 0.028, r: 0.008, bleed: 0.13, say: 'throat artery cut, seconds left' },
     { name: 'left throat artery', t: [0, 1], o: 0.018, s: -0.028, r: 0.008, bleed: 0.13, say: 'throat artery cut, seconds left' },
@@ -87,21 +89,21 @@ const Kinds = {
     { name: 'gut', t: [0.05, 0.75], o: 0.025, s: 0, r: 0.06, bleed: 0.018, breath: 0.15, say: 'gut pierced, bleeding inside' },
     { name: 'liver', t: [0.85, 1.1], o: 0.02, s: 0.07, r: 0.04, bleed: 0.035, say: 'liver pierced, bleeding inside' },
     { name: 'great artery', t: [0, 1], o: -0.045, s: 0, r: 0.011, bleed: 0.13, say: 'great artery cut, seconds left' }] },
-  upper: { name: 'upper arm', r: 0.048, wide: 1, bone: { o: 0, r: 0.013, breaks: 14 }, inside: [
+  upper: { name: 'upper arm', r: 0.048, wide: 1, bone: { o: 0, r: 0.013, breaks: 5 }, inside: [
     { name: 'shoulder joint', t: [0, 0.1], o: 0, s: 0, r: 0.022, arm: 0.6, say: 'shoulder joint hit' },
     { name: 'biceps', t: [0.3, 0.9], o: 0.03, s: 0, r: 0.013, arm: 0.45, say: 'biceps cut, weak arm' },
     { name: 'arm artery', t: [0.1, 1], o: 0.004, s: -0.025, r: 0.005, bleed: 0.028, say: 'arm artery cut' },
     { name: 'triceps', t: [0.3, 0.95], o: -0.032, s: 0, r: 0.012, arm: 0.35, say: 'triceps cut, weak arm' }] },
-  fore: { name: 'forearm', r: 0.038, wide: 1, bone: { o: 0, r: 0.012, breaks: 12 }, inside: [
+  fore: { name: 'forearm', r: 0.038, wide: 1, bone: { o: 0, r: 0.012, breaks: 4 }, inside: [
     { name: 'grip tendons', t: [0.35, 1], o: 0.022, s: 0, r: 0.01, grip: 0.7, say: 'grip tendons cut' },
     { name: 'top tendons', t: [0.35, 1], o: -0.021, s: 0, r: 0.011, grip: 0.4, say: 'tendons cut, loose grip' },
     { name: 'wrist artery', t: [0.6, 1], o: 0.015, s: 0.02, r: 0.005, bleed: 0.016, say: 'wrist artery cut' }] },
-  hand: { name: 'hand', r: 0.042, wide: 1, bone: { o: 0, r: 0.012, breaks: 8 }, inside: [{ name: 'fingers', t: [0.6, 1.3], o: 0, s: 0, r: 0.028, grip: 0.5, say: 'fingers cut, loose grip' }] },
-  thigh: { name: 'thigh', r: 0.078, wide: 1, bone: { o: 0, r: 0.017, breaks: 40 }, inside: [
+  hand: { name: 'hand', r: 0.042, wide: 1, bone: { o: 0, r: 0.012, breaks: 4 }, inside: [{ name: 'fingers', t: [0.6, 1.3], o: 0, s: 0, r: 0.028, grip: 0.5, say: 'fingers cut, loose grip' }] },
+  thigh: { name: 'thigh', r: 0.078, wide: 1, bone: { o: 0, r: 0.017, breaks: 9 }, inside: [
     { name: 'thigh muscle', t: [0.2, 0.95], o: 0.052, s: 0, r: 0.018, leg: 0.4, say: 'thigh muscle cut, limping' },
     { name: 'thigh artery', t: [0, 0.7], o: 0.025, s: 0, inner: 0.03, r: 0.007, bleed: 0.05, say: 'thigh artery cut, bleeding fast' },
     { name: 'hamstring', t: [0.2, 1], o: -0.05, s: 0, r: 0.016, leg: 0.4, say: 'hamstring cut, limping' }] },
-  shin: { name: 'shin', r: 0.05, wide: 1, bone: { o: 0.016, r: 0.015, breaks: 26 }, inside: [
+  shin: { name: 'shin', r: 0.05, wide: 1, bone: { o: 0.016, r: 0.015, breaks: 8 }, inside: [
     { name: 'knee tendon', t: [-0.05, 0.1], o: 0.036, s: 0, r: 0.013, leg: 0.75, say: 'knee tendon cut, leg gone' },
     { name: 'calf', t: [0.1, 0.65], o: -0.028, s: 0, r: 0.015, leg: 0.35, say: 'calf cut, limping' },
     { name: 'heel tendon', t: [0.7, 1], o: -0.032, s: 0, r: 0.009, leg: 0.75, say: 'heel tendon cut, leg gone' }] },
@@ -122,6 +124,8 @@ const Body = [
   ...[0, 1].flatMap(i => [['upper', i, i, at(SHOULDER[i]), at(ELBOW[i])], ['fore', i, i, at(ELBOW[i]), at(WRIST[i])], ['hand', i, i, at(WRIST[i]), at(WRIST[i])]]),
   ...[0, 1].flatMap(i => [['thigh', i, i, at(HIP[i]), at(KNEE[i])], ['shin', i, i, at(KNEE[i]), at(ANKLE[i])], ['foot', i, i, at(ANKLE[i]), at(ANKLE[i])]]),
 ].map(([kind, side, limb, a, b]) => ({ ...Kinds[kind], kind, limb, ends: [a, b], label: (side === '' ? '' : ['right ', 'left '][side]) + Kinds[kind].name }));
+/* What comes off along with each part when it's cut through. */
+const Beyond = Body.map((b, n) => n === 1 ? [0] : n < 4 ? [] : [n + 1, n + 2].filter(x => x < 16 && Body[x].limb === b.limb && (x < 10) === (n < 10)));
 const ArmParts = ['upper', 'fore', 'hand'], LegParts = ['thigh', 'shin', 'foot'];
 /* Knees and elbows: hinges. Bent the natural way counts up from 0. They give `Give` further, or `Aside` sideways, like a stiff spring; if holding there takes more than
    they can bear they break, and then bend back as far as `Broken`. */
@@ -139,7 +143,7 @@ class Fighter {
   constructor(who, pos, yaw) {
     Object.assign(this, { who, pos, yaw, v: ZERO, spinning: 0, lean: 0.08, low: 0, lunge: 0, lungeWait: 0, lungeWay: ZERO, twist: 0, out: 0,
       blood: 1, bleed: 0, breath: 1, lungs: 1, arms: [1, 1], grip: [1, 1], legs: [1, 1], arm: 0, swap: 0, daze: 0, holds: 1, build: 1,
-      down: false, cause: '', time: 0, broken: new Set(), handled: [0, 0, 0, 0], strain: 0, raised: 0, shieldLost: false, stuck: null, flick: [0, 0], burst: 0, burstWay: ZERO, last: null, way: [] });
+      down: false, cause: '', time: 0, broken: new Set(), handled: [0, 0, 0, 0], strain: 0, raised: 0, shieldLost: false, stuck: null, flick: [0, 0], burst: 0, burstWay: ZERO, last: null, way: [], aimSpeed: 0, whip: 0, cut: Body.map(() => 1) }); // cut: how much of each part is left, from its near end
     this.input = Idle(); this.eyeAt = pos; this.eyeYaw = yaw;
     this.frame();
     this.feet = [0, 1].map(i => ({ at: this.footing(i), from: ZERO, t: 1, y: 0 }));
@@ -174,7 +178,7 @@ class Fighter {
   dome() { return add(mad(mad(this.pos, this.F, 0.08), this.R, this.arm ? -0.13 : 0.13), [0, 1.14 - 0.3 * this.low, 0]); }
   /** Where the hand goes and how the blade lies, to put the point there. */
   pose(aim, out) {
-    const S = this.p[SHOULDER[this.arm]], A = mad(add(S, [0, -0.17, 0]), this.F, 0.08); let P, hand, short = 0;
+    const S = this.p[SHOULDER[this.arm]], A = mad(add(S, [0, -0.17, 0]), this.F, 0.08); let P, hand, short = 0.15 * this.raised * (1 - (out ?? this.out)); // behind a shield the sword arm is tucked in
     // If the arm is too short for the dome, a nearer place under the cursor will have to do.
     for (let i = 0; i < 3; i++) {
       P = this.aimPoint(aim, out, short); const d = sub(P, A), l = len(d); hand = mad(A, d, clamp(l - Rules.blade, 0.12, 0.6) / l);
@@ -247,7 +251,9 @@ class Fighter {
     const ahead = dot(this.v, this.F);
     this.lean += ((this.lunge > 0 && dot(this.lungeWay, this.F) > 0.5 ? 0.4 : 0.07 + 0.05 * ahead + 0.06 * this.out) - this.lean) * ease;
     this.holds = Math.min(1, this.holds + dt / 0.35);
-    this.out = clamp(this.out + (i.reach ? dt : -dt) / Rules.out, 0, 1);
+    const fast = this.aimWas ? Math.hypot(i.aim[0] - this.aimWas[0], i.aim[1] - this.aimWas[1]) / dt * i.time : 0; this.aimWas = i.aim;
+    this.aimSpeed += (fast - this.aimSpeed) * (1 - Math.exp(-dt / 0.03)); this.whip = this.aimSpeed > Rules.whip ? 0.22 : this.whip - dt;
+    this.out = clamp(this.out + (i.reach || (this.whip > 0 && !this.stuck) ? dt : -dt) / Rules.out, 0, 1);
     this.raised = clamp(this.raised + (i.shield && this.canShield ? dt : -dt) / Rules.shield.raise, 0, 1);
     this.puffed = this.breath < (this.puffed ? 0.35 : Rules.shield.winded);
     if (this.raised > 0.5) this.breath = Math.max(0, this.breath - Rules.shield.cost * dt / Rules.breath);
@@ -474,6 +480,7 @@ class Fighter {
         if (B.kind === 'foot') f = UP;
       }
       const d = sub(q.b, q.a); q.l = len(d) || 1e-9; q.u = mul(d, 1 / q.l); q.f = unit(off(f, q.u), unit(off([0.2, 0.3, 0.9], q.u))); q.s = cross(q.f, q.u);
+      q.full = q.l; if (this.cut[n] > 0 && this.cut[n] < 1) { q.b = mix(q.a, q.b, this.cut[n]); q.l *= this.cut[n]; }
     }
     this.board = { c: mad(p[WRIST[1]], this.facing, 0.075), n: this.facing };
   }
@@ -575,11 +582,12 @@ class Duel {
   strike(a, b, dt) {
     const L = Rules.blade, from = a.tip(0.07), tip = a.tip();
     for (let n = 0; n < Body.length; n++) {
+      if (!b.cut[n] || (n === 9 && b.raised > 0.6)) continue; // gone, or strapped in behind the shield
       const spec = Body[n], q = b.parts[n]; let t = a.touch.get(n);
       if (!t) { const m = sub(mix(from, tip, 0.5), mix(q.a, q.b, 0.5)); if (dot(m, m) > (q.l / 2 + 0.65) ** 2) continue; }
       const c = nearest(b.local(n, from), b.local(n, tip), ZERO, [q.l, 0, 0]);
       if (c.d > spec.r + (t ? 0.003 : 0)) { if (t) { this.report(a, b, t); a.touch.delete(n); } continue; }
-      const s = 0.07 + c.s * (L - 0.07), bv = b.moves(n, c.t), o = b.outward(n, c.d < 1e-6 ? [0, 1, 0] : mul(c.x, 1 / c.d));
+      c.t *= b.cut[n]; const s = 0.07 + c.s * (L - 0.07), bv = b.moves(n, c.t), o = b.outward(n, c.d < 1e-6 ? [0, 1, 0] : mul(c.x, 1 / c.d));
       const resting = t && t.kind === 'cut' && !t.wound && t.depth < 0.001 && s > L - 0.035; // a point laid on the skin can still be pushed in
       if (!t || resting) {
         if (a.down || b.down) continue;
@@ -624,7 +632,8 @@ class Duel {
     if (into > (t.wedged && a.burst > 0 ? 0.2 : R.slowest)) {
       const nl = mul(c.x, 1 / c.d), boneAt = spec.bone ? (spec.r - spec.bone.o * nl[1]) * o.k - spec.bone.r : 9, sh = spec.shell, ease = 1 + Rules.slice * Math.min(1, Math.abs(dot(v, a.d)) / (into + 1));
       // Only as much of the blow as the edge carries goes into cutting. The rest is a knock.
-      left = keen > 0.05 ? this.dig(t, depth, into * into / (2 * k) * keen * keen, ease, d => d < Rules.skin ? [R.skin] : d > boneAt ? [R.bone, true] : sh && d > sh.from && d < sh.to ? [sh.force, true] : [R.flesh]) : 0;
+      left = keen > 0.05 ? this.dig(t, depth, into * into / (2 * k) * keen * keen, ease, d => d < Rules.skin ? [R.skin] : d > boneAt ? [R.bone, true] : sh && d > sh.from && d < sh.to ? [sh.force, true] : [spec.bone?.breaks ? R.limb : R.flesh]) : 0;
+      if (spec.bone?.breaks && (t.bone > spec.bone.breaks || t.depth > spec.r * Rules.lop)) { this.sever(a, b, t, c.t); t.free = true; return; }
     }
     const after = left > 0 ? Math.sqrt(2 * left * k) : 0;
     if (into > after) { const j = (into - after) / k; a.hit(s, n, j); b.push(t.n, c.t, mul(n, -j)); }
@@ -632,11 +641,22 @@ class Duel {
     if (t.depth > 0.001 && moved > 0.012 && t.trace.length < 40) t.trace.push({ x: here, depth: t.depth }); else if (last) last.depth = Math.max(last.depth, t.depth);
     if (spec.kind === 'head' && !t.rung && into > 3 && into * into / (2 * k) > 9) { t.rung = true; b.daze = Math.max(b.daze, 0.9); }
   }
+  /** Through the bone: the rest of the limb comes off, and the blade goes on through. */
+  sever(a, b, t, u) {
+    const n = t.n, spec = Body[n], leg = LegParts.includes(spec.kind); b.cut[n] = clamp(u, 0.06, 0.97) ; t.off = true;
+    for (const x of Beyond[n]) { b.cut[x] = 0; a.touch.delete(x); }
+    b.gone.add(n + 'bone'); t.told = false; this.report(a, b, t);
+    this.tell({ type: 'sever', on: b.who, by: a.who, n, at: b.cut[n], part: spec.label, way: a.speed(0.8) });
+    if (n === 1) { b.bleed += 0.5; return this.drop(b, 'beheaded'); }
+    b.bleed += leg ? 0.055 : 0.035; b.worst = { bleed: 1, say: `lost the ${['right ', 'left '][spec.limb]}${leg ? 'leg' : 'arm'}` };
+    if (leg) { b.legs[spec.limb] = 0; if (Math.max(...b.legs) < 0.05) this.drop(b, 'lost both legs'); }
+    else { b.arms[spec.limb] = 0; if (spec.limb === 1) { b.shieldLost = true; b.raised = 0; } }
+  }
   pierce(a, b, t, spec, bv) {
     const L = Rules.blade, e = b.world(t.n, t.hole), r = sub(e, a.h), al = dot(r, a.d), depth = L - al;
     if (depth < -0.002) { t.out = true; return; }
     // The blade stays in the hole it made.
-    t.now = Math.max(0, depth); const u = clamp(t.hole[0] / b.parts[t.n].l, 0, 1), o = off(r, a.d), ol = len(o), s = clamp(al, 0.05, L);
+    t.now = Math.max(0, depth); const u = clamp(t.hole[0] / b.parts[t.n].full, 0, 1), o = off(r, a.d), ol = len(o), s = clamp(al, 0.05, L);
     if (ol > 0.006) {
       const n = mul(o, 1 / ol), slip = dot(sub(a.speed(s), bv), n);
       if (slip < 0) { const j = -slip / (a.give(s, n) + b.heft(t.n, u)); a.hit(s, n, j); b.push(t.n, u, mul(n, -j)); }
@@ -659,7 +679,7 @@ class Duel {
   }
   /** A blade in a wound is held there: by the flesh round it, and hard by a bone it has bitten into. Pulling steadily isn't always enough. */
   wedge(a, b, t, c, s, o, dt) {
-    const G = Rules.grip, F = Rules.flick, thrust = t.kind === 'thrust', q = b.parts[t.n], u = thrust ? clamp(t.hole[0] / q.l, 0, 1) : c.t;
+    const G = Rules.grip, F = Rules.flick, thrust = t.kind === 'thrust', q = b.parts[t.n], u = thrust ? clamp(t.hole[0] / q.full, 0, 1) : c.t;
     if (thrust) s = clamp(Rules.blade - t.now, 0.05, Rules.blade);
     const hold = ((thrust ? G.thrust : G.cut) * Math.min(t.now, 0.16) + G.bone * Math.min(1, t.bone / G.bite) * Math.min(1, t.now / t.depth)) / (1 + t.loose);
     // The wrench, by the hand on the hilt. It tears the wound and works the blade loose, along it most of all.
@@ -681,7 +701,7 @@ class Duel {
       else t.fix = { x: b.local(t.n, at), s, depth: t.depth };
     }
     // The sword is a long lever, and a held blade turns the limb with it.
-    const x = sub(q.b, q.a), l2 = q.l * q.l, spin = sub(a.w, mul(cross(x, sub(b.moves(t.n, 1), b.moves(t.n, 0))), 1 / l2)), ease = 1 / Rules.swing + (b.heft(t.n, 0) + b.heft(t.n, 1)) / l2;
+    const x = mul(q.u, q.full), l2 = q.full * q.full, spin = sub(a.w, mul(cross(x, sub(b.moves(t.n, 1), b.moves(t.n, 0))), 1 / l2)), ease = 1 / Rules.swing + (b.heft(t.n, 0) + b.heft(t.n, 1)) / l2;
     const tw = most(mul(spin, 1 / ease), hold * G.pry * dt), J = mul(cross(tw, x), 1 / l2); a.w = off(mad(a.w, tw, -1 / Rules.swing), a.d); b.push(t.n, 1, J); b.push(t.n, 0, mul(J, -1));
     t.rest = slip < 0.8 ? (t.rest || 0) + dt : 0; if (t.rest > 0.05) t.wedged = true;
     if (hold > G.stuck && (!a.stuck || hold > a.stuck.hold)) a.stuck = { t, on: b.who, hold, s };
@@ -695,7 +715,7 @@ class Duel {
   }
   /** Which nerves, tendons and vessels the steel is touching now. */
   find(a, b, t) {
-    const spec = Body[t.n], l = b.parts[t.n].l, tip = a.tip(), from = a.tip(t.kind === 'thrust' ? Rules.blade - t.depth : 0.07);
+    const spec = Body[t.n], l = b.parts[t.n].full, tip = a.tip(), from = a.tip(t.kind === 'thrust' ? Rules.blade - t.depth : 0.07);
     for (const i of spec.inside) {
       if (t.found.includes(i)) continue;
       const side = i.inner ? (spec.limb ? i.inner : -i.inner) : i.s, w = x => b.world(t.n, [x * l, i.o, side / spec.wide]);
@@ -708,7 +728,7 @@ class Duel {
       t.told = false;
     }
     const breaks = spec.bone?.breaks;
-    if (breaks && t.bone > breaks && !b.gone.has(t.n + 'bone')) { b.gone.add(t.n + 'bone'); t.broken = true; t.told = false; (ArmParts.includes(spec.kind) ? b.arms : b.legs)[spec.limb] *= 0.1; }
+    if (breaks && t.n > 3 && t.bone > breaks && !b.gone.has(t.n + 'bone')) { b.gone.add(t.n + 'bone'); t.broken = true; t.told = false; (ArmParts.includes(spec.kind) ? b.arms : b.legs)[spec.limb] *= 0.1; }
   }
   /** Writes the wound down, once the blade has stopped going deeper. It can be added to while the blade is still in. */
   report(a, b, t) {
@@ -716,7 +736,7 @@ class Duel {
     const spec = Body[t.n], cm = t.depth * 100, first = !t.wound;
     if (t.depth < 0.0015) { if (first && t.speed > 2.5 && !t.told) this.tell({ type: 'tap', on: b.who, n: t.n, part: spec.label, speed: t.speed, flat: t.keen < 0.35, x: b.parts[t.n].a }); t.told = true; t.toldDepth = t.depth; return; }
     const w = t.wound ??= { n: t.n, kind: t.kind, hole: t.hole, trace: t.trace, part: spec.label, speed: t.speed, angle: t.angle, keen: t.keen, at: t.at, by: a.who, on: b.who, time: this.time, bled: 0, weak: 0 };
-    w.depth = t.depth; w.energy = t.energy; w.broken = t.broken; w.found = t.found.map(i => i.say);
+    w.depth = t.depth; w.energy = t.energy; w.broken = t.broken; w.off = t.off; w.found = t.found.map(i => i.say);
     if (t.kind === 'thrust') w.end = b.local(t.n, a.tip());
     // Any cut bleeds and weakens a little, more the deeper it is.
     const bled = 0.0012 * Math.pow(cm, 1.3) * (t.kind === 'thrust' ? 0.35 : 1), weak = Math.min(0.5, 0.045 * cm * (t.kind === 'thrust' ? 0.4 : 1)), more = (1 - weak) / (1 - w.weak);
@@ -742,11 +762,11 @@ class Duel {
 }
 
 /* What makes a bot good. late: seconds behind what it sees. sloppy: metres off. eager: seconds between attacks. quick: how fast it moves its aim.
-   evade, shields, parry, riposte: how often it does. wise: how much it prefers the attacks that work best. arm: how strong it is. */
+   evade, shields, parry, riposte: how often it does. wary: how often it puts its shield up when their blade is drawn back, before the blow comes. wise: how much it prefers the attacks that work best. arm: how strong it is. */
 const Levels = [
-  { late: 0.32, sloppy: 0.14, eager: 2, quick: 11, evade: 0.05, shields: 0.2, parry: 0.35, riposte: 0.15, wise: -1, arm: 0.6 },
-  { late: 0.18, sloppy: 0.07, eager: 1.1, quick: 20, evade: 0.3, shields: 0.45, parry: 0.75, riposte: 0.5, wise: 1, arm: 0.85 },
-  { late: 0.04, sloppy: 0.025, eager: 0.8, quick: 32, evade: 0.35, shields: 0.6, parry: 0.95, riposte: 0.85, wise: 4, arm: 1 },
+  { late: 0.26, sloppy: 0.12, eager: 1.9, quick: 12, evade: 0.05, shields: 0.55, parry: 0.45, wary: 0.65, riposte: 0.2, wise: -1, arm: 0.6 },
+  { late: 0.14, sloppy: 0.06, eager: 1.1, quick: 22, evade: 0.25, shields: 0.7, parry: 0.8, wary: 0.75, riposte: 0.55, wise: 1, arm: 0.85 },
+  { late: 0.04, sloppy: 0.025, eager: 0.8, quick: 34, evade: 0.3, shields: 0.85, parry: 0.95, wary: 0.95, riposte: 0.85, wise: 4, arm: 1 },
 ];
 /* Attacks: at which part, a thrust or a cut coming from (right, up) of it as the bot sees it. good: how well it does. */
 const Attacks = [
@@ -770,7 +790,7 @@ class Bot {
     if (this.roundLeft <= 0) { this.roundLeft = 0.8 + this.rnd() * 1.5; this.round = [-0.6, 0, 0.6][Math.floor(this.rnd() * 3)]; }
     if (f.down || m.down) { i.move = [f.down ? -0.4 : 0, 0]; this.go(mad(mad(m.pos, m.F, 1), UP, 0.5), dt); return; }
     if (m.wounds.length > (this.sore || 0)) { this.sore = m.wounds.length; if (this.state !== 'go') { this.state = 'back'; this.left = 0.45; } } // hurt? get away first
-    const guard = () => { const t = now * 1.9 + this.sway; this.go(add(mad(mad(m.pos, m.F, 1.1), m.R, 0.12 * Math.sin(t)), [0, 1.35 + 0.08 * Math.sin(t * 1.3), 0]), dt); };
+    const guard = () => { if (this.guarding) { this.go(this.ward(o, this.late * 0.6 + 0.05), dt, true); return; } const t = now * 1.9 + this.sway; this.go(add(mad(mad(m.pos, m.F, 1.1), m.R, 0.12 * Math.sin(t)), [0, 1.35 + 0.08 * Math.sin(t * 1.3), 0]), dt); };
 
     // Stuck in them? Work it loose: pull hard, ease off, pull again, stepping away.
     if (m.stuck?.t.wedged && this.state !== 'go') {
@@ -783,12 +803,18 @@ class Bot {
       if (when) {
         if (!this.alarm && gap > 1 && this.rnd() < this.evade) this.spring = 0.12;
         this.hold = 0.16;
-        if (m.canShield && m.breath > 0.1 && this.rnd() < this.shields) { const t = when + this.late * 0.6, b = this.later(o, t); this.aside = { aim: m.cover(mix(b[0], b[1], 0.75)) }; this.state = 'parry'; this.left = 0.24; this.up = 0.3; }
+        if (m.canShield && m.breath > 0.1 && this.rnd() < this.shields) { this.aside = { aim: m.cover(this.ward(o, Math.min(0.1, when * 0.5) + this.late * 0.6)) }; this.state = 'parry'; this.left = 0.24; this.up = 0.3; }
         else if (this.rnd() < this.parry) { const p = this.block(o, when); if (p) { this.aside = p; this.state = 'parry'; this.left = 0.2; } }
       }
       this.alarm = when;
     }
-    const tired = m.breath < 0.3, side = this.round;
+    // A blade drawn back or on the move, near enough to land: get the shield between it and me before it comes.
+    this.watch = (this.watch || 0) - dt;
+    if (this.watch <= 0) { this.watch = 0.22 + this.rnd() * 0.12; const armed = between(o.d, sub(m.pos, o.pos)) > 0.6 || len(add(o.hv, cross(o.w, o.d))) > 3; this.guarding = armed && gap < 2.4 && m.canShield && m.breath > 0.25 && this.rnd() < this.wary; }
+    const tired = m.breath < 0.3, side = this.round, covered = this.guarding && (this.state === 'wait' || this.state === 'back');
+    if (covered) this.up = 0.1;
+    if (this.guarding && this.state === 'ready' && gap < 2.2 && this.seenGuard !== this.guarding && this.rnd() < this.wary * 0.7) { this.state = 'wait'; this.left = 0.25; } // they were quicker: guard first
+    this.seenGuard = this.state === 'ready' && this.guarding;
     if (this.state === 'parry') {
       this.steer(this.aside.aim, dt, true); i.move = [gap < 1.8 ? -1 : 0, 0];
       if (this.left <= 0) {
@@ -814,6 +840,11 @@ class Bot {
   go(x, dt, fast) { this.steer(this.me.cover(x), dt, fast); }
   /** Moves the cursor like a hand on a mouse: quick, not instant. */
   steer(to, dt, fast) { const k = 1 - Math.exp(-dt * (fast ? this.quick : Math.min(12, this.quick * 0.7))); this.at = this.me.input.aim = [0, 1].map(n => this.at[n] + (clamp(to[n], -1.1, 1.1) - this.at[n]) * k); }
+  /** Where to hold the shield: on the side their blade is on, about where it would come in. */
+  ward(o, t) {
+    const m = this.me, tip = this.later(o, t)[1], d = sub(tip, m.pos), x = clamp(dot(d, m.R), -0.55, 0.55), y = clamp(lerp(1.2, tip[1], 0.35), 0.75, 1.5);
+    return add(mad(m.pos, unit(mad(mul(m.F, 0.5), m.R, x)), 1.15), [0, y, 0]);
+  }
   /** Where their blade is `t` seconds from what was seen. */
   later(o, t) { const h = mad(o.h, o.hv, t); return [h, mad(h, rotate(o.d, mul(o.w, t)), Rules.blade)]; }
   /** How many seconds until their blade reaches me, or nothing. */
@@ -839,10 +870,10 @@ class Bot {
   }
   choose(back) {
     let best = null; const miss = () => (this.rnd() - 0.5) * this.sloppy * 2;
-    for (const p of back ? Attacks.slice(0, 6) : Attacks) { const score = this.rnd() + this.wise * p.good; if (!best || score > best.score) best = { ...p, n: p.hand && this.foe.arm ? 8 : p.n, miss: [miss(), miss(), miss()], score }; }
+    for (const p of back ? Attacks.slice(0, 6) : Attacks) { if (!this.foe.cut[p.n]) continue; const score = this.rnd() + this.wise * p.good; if (!best || score > best.score) best = { ...p, n: p.hand && this.foe.arm ? 8 : p.n, miss: [miss(), miss(), miss()], score }; }
     return best;
   }
 }
 
-root.Sword3D = { Rules, Body, Hinges, HIP, SHOULDER, HEAD, ELBOW, WRIST, KNEE, ANKLE, Fighter, Duel, Bot, Levels, V: { add, sub, mul, mad, dot, cross, len, unit, mix, off, rotate, between, nearest }, clamp, lerp, pass };
+root.Sword3D = { Rules, Body, Beyond, Hinges, HIP, SHOULDER, HEAD, ELBOW, WRIST, KNEE, ANKLE, Fighter, Duel, Bot, Levels, V: { add, sub, mul, mad, dot, cross, len, unit, mix, off, rotate, between, nearest }, clamp, lerp, pass };
 })(typeof module !== 'undefined' ? module.exports : window);

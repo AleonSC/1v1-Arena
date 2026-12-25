@@ -41,7 +41,7 @@ if (require.main === module) {
     assert(deep(hard) > 0.008, 'the hard cut did ' + say(best(hard))); assert(deep(soft) < 0.003, 'laying it on cut ' + deep(soft)); return say(best(hard));
   });
   test('faster goes deeper', () => {
-    const ds = [0.35, 0.6, 1].map(p => Math.max(0, ...strike(1.15, ...cut('chest', 1, 0.3), { setup: a => { a.build = p; } }).wounds.map(w => w.depth)));
+    const ds = [0.35, 0.6, 1].map(p => Math.max(0, ...strike(1.15, ...cut('chest', 1, 0.3), { setup: (a, b) => { a.build = p; for (const n of [7, 8, 9]) b.cut[n] = 0; } }).wounds.filter(w => w.part === 'chest').map(w => w.depth)));
     assert(ds[0] < ds[1] && ds[1] < ds[2], ds.join(' ')); return ds.map(d => (d * 100).toFixed(1) + ' cm').join(' < ');
   });
   test('the edge cuts, the flat does not', () => {
@@ -106,6 +106,21 @@ if (require.main === module) {
   test('the same inputs give the same fight', () => {
     const play = () => { const d = new Duel(), b = [new Bot(d, 0, 1, 5), new Bot(d, 1, 1, 9)]; for (let i = 0; i < 600; i++) { b.forEach(x => x.think(1 / 60)); for (let j = 0; j < 10; j++) d.step(); } return JSON.stringify(d.fighters.map(f => [f.pos, f.h, f.d, f.blood])); };
     assert.strictEqual(play(), play());
+  });
+  test('limbs come off to a full swing, and stay off', () => {
+    const got = [['left forearm', 1], ['right upper arm', 1], ['left thigh', 1], ['right thigh', 1]].map(([n, x]) => { const z = strike(1, ...cut(n, x, 0.3, 0.1), { reach: false }); return [z, z.events.filter(e => e.type === 'sever')[0]]; });
+    const off = got.filter(g => g[1]); assert(off.length >= 3, `only ${off.length} of 4`);
+    for (const [z, e] of off) { assert(z.b.cut[e.n] < 1); for (const n of require('./sim.js').Sword3D.Beyond[e.n]) assert(z.b.cut[n] === 0, 'the rest of the limb is still there'); }
+    const weak = strike(1.1, ...cut('left forearm', -1, 0.3, 1.5), { reach: false, time: 1.5 }); assert(!weak.events.some(e => e.type === 'sever'), 'a slow one took a limb off');
+    return off.map(g => g[1].part).join(', ');
+  });
+  test('a bot gets its guard up against a swing', () => {
+    // The first swing at a bot that has seen it drawn back, from either side.
+    const land = (level, off) => { let hits = 0; for (let k = 0; k < 16; k++) { const d = new Duel(1.4), a = d.fighters[0], b = new Bot(d, 1, level, 99 + k * 31), f = d.fighters[1]; if (off) Object.assign(b, { shields: 0, parry: 0, wary: 0, evade: 0 }); b.left = 99;
+      for (let i = 0; i < 510; i++) { const t = i / 600, c = a.cover(mid(f, 2)), s = k % 2 ? 1 : -1, w = t < 0.6 ? 0.7 : Math.max(-0.7, 0.7 - (t - 0.6) * 12); a.input.aim = [c[0] + s * w, c[1] + 0.3 * w]; if (i % 10 === 0) b.think(1 / 60); f.input.move = [0, 0]; f.input.lunge = false; d.step(); }
+      if (f.wounds.some(w => w.depth > 0.01)) hits++; } return hits; };
+    const open = land(1, true), all = [0, 1, 2].map(l => land(l)); assert(open >= 12 && all[2] <= 4 && all[1] <= 8 && all[0] >= all[2], `open ${open}, bots ${all}`);
+    return `of 16 swings, ${open} land with no guard; easy ${all[0]}, medium ${all[1]}, hard ${all[2]}`;
   });
   test('losing the sword arm moves the sword to the other hand', () => {
     const d = new Duel(), a = d.fighters[0]; a.arms[0] = 0.05; for (let i = 0; i < 600; i++) d.step();

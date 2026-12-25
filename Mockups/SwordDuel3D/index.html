@@ -73,9 +73,9 @@ input[type=range]{accent-color:var(--ink);height:28px;width:100%}
 
 <section class="card" id="menu">
   <h1>Sword duel 3D</h1>
-  <p>The point of your sword goes under the cursor. There is no attack button: flick through them to cut, reach out to thrust. A straight swing cuts, a crooked one lands with the flat.</p>
-  <dl class="keys"><dt>Mouse</dt><dd>Move the blade</dd><dt>Left click</dt><dd>Hold to reach out: thrust, or cut further away</dd><dt>Right click</dt><dd>Hold up your shield, towards the cursor</dd><dt>W A S D</dt><dd>Step and circle</dd><dt>Space</dt><dd>Lunge the way you’re stepping</dd><dt>Stuck?</dt><dd>Flick the mouse towards you. Or hold left click and flick any way to bend the limb</dd></dl>
-  <p class="touch">Drag to move the blade. Hold Reach to thrust or cut further away. If the blade gets stuck, flick down hard.</p>
+  <p>The point of your sword goes under the cursor. There is no attack button: flick through them to cut, reach out to thrust. A full straight swing takes a limb off.</p>
+  <dl class="keys"><dt>Mouse</dt><dd>Move the blade</dd><dt>Left click</dt><dd>Hold to thrust</dd><dt>Right click</dt><dd>Hold up your shield, towards the cursor</dd><dt>W A S D</dt><dd>Step and circle</dd><dt>Space</dt><dd>Lunge the way you’re stepping</dd><dt>Stuck?</dt><dd>Flick the mouse towards you. Or hold left click and flick any way to bend the limb</dd></dl>
+  <p class="touch">Drag to move the blade. Hold Reach to thrust. If the blade gets stuck, flick down hard.</p>
   <div class="row"><button class="main" id="resume" hidden>Resume</button><button data-go="-1">Practice dummy</button><button data-go="0">Easy</button><button data-go="1">Medium</button><button data-go="2">Hard</button></div>
   <label for="pace">Speed <input id="pace" type="range" min="20" max="100" step="5"><output id="paceOut"></output></label>
   <label for="sens">Mouse <input id="sens" type="range" min="40" max="250" step="10"><output id="sensOut"></output></label>
@@ -86,6 +86,7 @@ input[type=range]{accent-color:var(--ink);height:28px;width:100%}
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>self.THREE || document.write('<script src="https://unpkg.com/three@0.160.0/build/three.min.js"><\/script>')</script>
 <script src="sim.js"></script>
+<script>self.THREE && document.write('<script src="figure.js"><\/script>')</script>
 <script>
 if (!self.THREE) document.getElementById('wait').hidden = false; else {
 'use strict';
@@ -94,7 +95,7 @@ const $ = id => document.getElementById(id), view = $('view');
 const INK = 0x1d130c, PAPER = 0xfff3dc, BLOOD = 0xa30d18, TRIM = [0x1d130c, 0x1c4fd6], WALL = 0xf2b51f;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches;
 const saved = (() => { try { return JSON.parse(localStorage.swordDuel3D || '{}'); } catch { return {}; } })();
-let pace = saved.pace || 60, sens = saved.sens || 100, sound = saved.sound ?? true;
+let pace = saved.pace || 60, sens = saved.sens || 130, sound = saved.sound ?? true;
 const save = () => { try { localStorage.swordDuel3D = JSON.stringify({ pace, sens, sound }); } catch {} };
 
 // --- The match ---------------------------------------------------------------------------------------------------
@@ -124,6 +125,7 @@ function advance(dt) {
   if (duel.over && !ended) { ended = true; if (playing) finish(); else setTimeout(() => { if (!playing) begin(null); }, 1800); }
 }
 function linger(k, secs) { if (!calm && k <= slow) { slow = k; slowLeft = secs; } }
+const Lost = { neck: 'head', upper: 'arm', fore: 'forearm', hand: 'hand', thigh: 'leg', shin: 'lower leg', foot: 'foot' }, lost = n => (n > 3 ? Body[n].label.split(' ')[0] + ' ' : '') + Lost[Body[n].kind] + ' cut off';
 const Cap = s => s[0].toUpperCase() + s.slice(1);
 const spot = w => { const f = duel.fighters[w.on], x = w.hole || w.trace[w.trace.length >> 1]?.x; return x ? f.world(w.n, x) : f.parts[w.n].a; };
 function note(n) { notes.push({ born: now, lasts: 1.8, ...n, el: $('notes').appendChild(document.createElement('div')) }); while (notes.length > 4) notes.shift().el.remove(); }
@@ -131,7 +133,7 @@ function happen(e) {
   if (e.type === 'wound') {
     const w = e.wound, big = w.found.length || w.broken || w.depth > 0.012; noise(w.depth); mark(w); bloody[w.by] = Math.min(1, bloody[w.by] + 0.35);
     spray(spot(w), Math.min(26, 5 + w.depth * 300));
-    if (big) {
+    if (big && !w.off) {
       const old = notes.find(n => n.wound === w); if (old) old.born = now; else note({ wound: w });
       if (e.first || w.found.length) linger(0.14, w.found.length ? 0.45 : 0.22);
     }
@@ -140,6 +142,7 @@ function happen(e) {
     spark(e.x, Math.min(16, e.speed)); if (e.speed > 6) note({ x: e.x, lasts: 0.8, say: e.shield ? 'Shield' : 'Blocked' });
   } else if (e.type === 'snap') { note({ x: e.x, bad: true, lasts: 2.4, say: `${Cap(e.name)} broken: bent the wrong way` }); snap(); linger(0.14, 0.5); }
   else if (e.type === 'tap') { thud(e.speed * 0.5); if (e.flat && e.speed > 6) note({ x: e.x, lasts: 1.2, say: 'Hit with the flat', small: 'Swing in a straight line' }); }
+  else if (e.type === 'sever') { figures[e.on].sever(duel.fighters[e.on], e); spray(duel.fighters[e.on].parts[e.n].b, 40, 1.5); snap(); noise(0.1); linger(0.12, 0.7); note({ x: duel.fighters[e.on].parts[e.n].b, bad: true, lasts: 2.6, say: Cap(lost(e.n)) }); }
   else if (e.type === 'swap') note({ x: duel.fighters[e.on].h, lasts: 2, bad: true, say: 'Sword arm gone: other hand' });
   else if (e.type === 'down') linger(0.2, 0.9);
 }
@@ -225,58 +228,14 @@ const put = (geo, mat, x = 0, y = 0, z = 0, on = scene) => { const m = new T.Mes
   for (const [a, r, h] of [[0.5, 9, 5], [1.1, 10, 7], [2.1, 9, 5.5], [2.7, 8, 4], [3.7, 9, 6], [4.4, 11, 7.5], [5.2, 8, 5], [5.8, 9, 4]]) put(new T.ConeGeometry(r, h, 5), flat(0xd98a10, { fog: false }), Math.sin(a) * 27, h / 2 - 0.5, Math.cos(a) * 27);
 }
 
-// --- The fighters, drawn exactly where the rules test them ----------------------------------------------------------
-const outline = flat(INK, { side: T.BackSide }), ghost = flat(INK, { transparent: true, opacity: 0.17, depthWrite: false, depthTest: false, stencilWrite: true, stencilRef: 1, stencilFunc: T.NotEqualStencilFunc, stencilZPass: T.ReplaceStencilOp }), M = new T.Matrix4(), X = new T.Vector3(), Y = new T.Vector3(), Z = new T.Vector3(), O = new T.Vector3();
-const place = (o, c, x, y, z, w = 1) => { M.makeBasis(X.set(...x).multiplyScalar(w), Y.set(...y), Z.set(...z)); M.setPosition(O.set(...c)); o.matrix.copy(M); o.matrixWorldNeedsUpdate = true; };
-const neg = v => V.mul(v, -1);
-function bladeShape() {
-  const w = 0.026, t = 0.0055, L = Rules.blade, at = [], col = [], tri = (a, b, c, k) => { at.push(...a, ...b, ...c); for (const q of [a, b, c]) { const e = Math.abs(q[0]) > w * 0.5 ? 1 : k; col.push(e, e, e * 1.02); } };
-  for (const s of [1, -1]) for (const z of [1, -1]) { const e0 = [w * s, 0.03, 0], e1 = [w * s * 0.8, L - 0.07, 0], m0 = [0, 0.03, t * z], m1 = [0, L - 0.07, t * z], p = [0, L, 0], k = 0.42; if (s * z > 0) { tri(e0, e1, m0, k); tri(m0, e1, m1, k); tri(e1, p, m1, k); } else { tri(e0, m0, e1, k); tri(m0, m1, e1, k); tri(e1, m1, p, k); } }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(at, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
-}
-const Blade = bladeShape();
-function figure(who) {
-  const g = new T.Group(); scene.add(g); const skin = toon(PAPER), trim = toon(TRIM[who]), own = m => { m.matrixAutoUpdate = false; g.add(m); return m; };
-  const parts = Body.map(b => { const m = own(new T.Mesh(new T.CapsuleGeometry(b.r, 1, 8, 20), b.kind === 'hand' || b.kind === 'foot' ? trim : skin)); m.castShadow = true; m.userData.l = 0; m.add(m.userData.line = new T.Mesh(m.geometry, outline)); return m; });
-  const eye = new T.SphereGeometry(0.013, 8, 8); for (const x of [-0.032, 0.032]) put(eye, flat(INK), x, 0.01, -0.083, parts[0]);
-  const band = put(new T.TorusGeometry(0.089, 0.013, 8, 28), trim, 0, 0.045, 0, parts[0]); band.rotation.x = Math.PI / 2; const sash = put(new T.CylinderGeometry(0.111, 0.111, 0.07, 28), trim, 0, 0.01, 0, parts[3]);
-  const sword = own(new T.Group()), steel = new T.MeshToonMaterial({ vertexColors: true, gradientMap: steps, side: T.DoubleSide }), b = put(Blade, steel, 0, 0, 0, sword); b.castShadow = true;
-  put(new T.CylinderGeometry(0.075, 0.075, 0.012, 20), trim, 0, 0.045, 0, sword).scale.x = 0.9; put(new T.CylinderGeometry(0.014, 0.014, 0.2, 10), toon(0x6b2412), 0, -0.05, 0, sword);
-  const board = own(new T.Group()), see = who ? {} : { transparent: true, opacity: 0.32, depthWrite: false }, face = put(new T.CylinderGeometry(Rules.shield.r, Rules.shield.r, 0.024, 36), toon(who ? 0x1c4fd6 : 0x8a3a1c, see), 0, 0, 0, board); face.castShadow = true;
-  const rim = put(new T.TorusGeometry(Rules.shield.r, 0.014, 8, 40), toon(INK), 0, 0, 0, board); rim.rotation.x = Math.PI / 2; put(new T.SphereGeometry(0.06, 16, 12), toon(PAPER, see), 0, 0.012, 0, board).scale.y = 0.5;
-  // The way the blade has just come.
-  const n = 16, ribbon = new T.BufferGeometry(), idx = []; ribbon.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 6), 3)); ribbon.setAttribute('color', new T.BufferAttribute(new Float32Array(n * 8), 4)); for (let i = 0; i < n - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } ribbon.setIndex(idx);
-  const trail = put(ribbon, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, side: T.DoubleSide, depthWrite: false })); trail.frustumCulled = false;
-  // Your own body is only a shadow on the picture while you play, so that it never hides them. The sword arm stays.
-  if (!who) for (const m of parts) { const twin = new T.Mesh(m.geometry, ghost); twin.renderOrder = 5; m.userData.twin = twin; m.add(twin); }
-  return { g, parts, sword, steel, board, trail, path: [], n, skin, trim };
-}
-const clear = flat(0, { colorWrite: false, depthWrite: false });
-function seen(d, f) { // which parts of you are solid
-  d.parts.forEach((m, n) => { const solid = !playing || f.down || ((n === 5 || n === 6 || n === 8 || n === 9) && Body[n].limb === f.arm), u = m.userData; if (u.solid === solid) return; u.solid = solid; m.material = solid ? (['hand', 'foot'].includes(Body[n].kind) ? d.trim : d.skin) : clear; for (const c of m.children) c.visible = c === u.twin ? !solid : solid; });
-}
-const figures = [figure(0), figure(1)]; let marks = [], bloody = [0, 0];
-function draw(f, d) {
-  if (!f.who) seen(d, f);
-  for (let n = 0; n < Body.length; n++) {
-    const q = f.parts[n], m = d.parts[n], u = m.userData;
-    if (Math.abs(u.l - q.l) > 0.002) { u.l = q.l; m.geometry.dispose(); m.geometry = new T.CapsuleGeometry(Body[n].r, q.l, 8, 20); u.line.geometry = new T.CapsuleGeometry(Body[n].r + 0.006, q.l, 6, 16); if (u.twin) u.twin.geometry = m.geometry; }
-    place(m, V.mix(q.a, q.b, 0.5), q.s, q.u, neg(q.f), Body[n].wide);
-  }
-  place(d.sword, f.h, f.e, f.d, V.cross(f.e, f.d)); const i = f.who; d.steel.color.setRGB(1, 1 - 0.55 * bloody[i], 1 - 0.55 * bloody[i]);
-  d.board.visible = !f.shieldLost; const bn = f.board.n, bx = V.unit(V.off([0.1, 1, 0.2], bn)); place(d.board, f.board.c, bx, bn, V.cross(bx, bn));
-  const v = f.speed(0.8); if (!paused) { d.path.unshift({ a: f.tip(0.4), b: f.tip(), k: clamp((V.len(v) - 5) / 12, 0, 1), true: f.keen(v) }); d.path.length = Math.min(d.path.length, d.n); }
-  const p = d.trail.geometry.attributes.position, c = d.trail.geometry.attributes.color;
-  for (let j = 0; j < d.n; j++) { const s = d.path[Math.min(j, d.path.length - 1)], fade = s.k * 0.6 * (1 - j / d.n); p.setXYZ(j * 2, ...s.a); p.setXYZ(j * 2 + 1, ...s.b); for (const e of [0, 1]) c.setXYZW(j * 2 + e, lerp(0.25, 1, s.true), lerp(0.12, 1, s.true), lerp(0.08, 1, s.true), e ? fade : 0); }
-  p.needsUpdate = c.needsUpdate = true;
-}
+const M = new T.Matrix4(), O = new T.Vector3(), figures = [new Figure(scene, 0), new Figure(scene, 1)]; let marks = [], bloody = [0, 0];
 
 // --- Blood and sparks --------------------------------------------------------------------------------------------
-const gore = flat(BLOOD), deepRed = flat(0x5c050b);
+const gore = flat(BLOOD), deepRed = flat(0x5c050b), Skin = { upper: 1.24, fore: 1.12, hand: 0.8, thigh: 1.1, shin: 1.16, neck: 0.92, chest: 1.04, belly: 1.06, head: 1, foot: 1 }; // how much thicker the clothes are than the rules' limbs
 /** A wound, on the part it's in. */
 function mark(w) {
-  let m = marks.find(m => m.w === w); if (m) for (const c of m.g.children) c.geometry.dispose(); else { m = { w, g: new T.Group() }; marks.push(m); figures[w.on].parts[w.n].add(m.g); } m.g.clear();
-  const l = duel.fighters[w.on].parts[w.n].l, to = x => new T.Vector3(x[2], x[0] - l / 2, -x[1]);
+  let m = marks.find(m => m.w === w); if (m) for (const c of m.g.children) c.geometry.dispose(); else { m = { w, g: new T.Group() }; marks.push(m); figures[w.on].rig[w.n].add(m.g); } m.g.clear();
+  const l = duel.fighters[w.on].parts[w.n].full, k = Skin[Body[w.n].kind], to = x => new T.Vector3(x[2] * Body[w.n].wide * k, x[0] - l / 2, -x[1] * k); if (w.off) return;
   if (w.hole) { put(new T.SphereGeometry(0.017, 12, 10), gore, 0, 0, 0, m.g).position.copy(to(w.hole)); put(new T.SphereGeometry(0.011, 10, 8), deepRed, 0, 0, 0, m.g).position.copy(to(w.hole).multiplyScalar(1.03)); return; }
   const pts = w.trace.map(t => to(t.x)); if (!pts.length) return; if (pts.length < 2) pts.push(pts[0].clone().add(new T.Vector3(0.01, 0.004, 0)));
   put(new T.TubeGeometry(new T.CatmullRomCurve3(pts), Math.max(4, pts.length * 3), clamp(w.depth * 0.45, 0.004, 0.014), 7), gore, 0, 0, 0, m.g);
@@ -290,12 +249,13 @@ function pool(x, r) { M.makeRotationX(-Math.PI / 2).scale(new T.Vector3(r, r, r)
 const red = new T.Color(BLOOD), white = new T.Color(0xfffbe0);
 function fly(dt) {
   drip -= dt; if (drip < 0) { drip = 0.07; for (const f of duel.fighters) if (f.wounds.length && f.blood > 0.3) { const w = f.wounds.reduce((a, b) => a.depth > b.depth ? a : b); if (Math.random() < f.bleed * 14) spray(spot(w), 1 + Math.min(4, f.bleed * 25), 0.4); } }
+  duel.fighters.forEach((f, i) => { figures[i].fly(dt, x => { if (Math.random() < 0.4) spray(x, 1, 0.3); }); if (f.blood > 0.35 && !f.down) for (const s of figures[i].stumps(f)) if (Math.random() < 0.55) bits.push({ x: s.x, v: V.add(V.mul(s.way, 1.1 + Math.sin(now * 9)), [rnd(0.7), rnd(0.7), rnd(0.7)]), r: 0.006 + Math.random() * 0.01, red: true, t: 3 }); });
   while (bits.length > Max) bits.shift(); let n = 0;
   for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i]; b.t -= dt; b.v = [b.v[0], b.v[1] - 9.8 * dt, b.v[2]]; b.x = V.mad(b.x, b.v, dt); if (b.t < 0 || b.x[1] < 0.01) { if (b.red) pool(b.x, b.r * 2.4); bits.splice(i, 1); } }
   for (const b of bits) { M.makeScale(b.r, b.r, b.r); M.setPosition(...b.x); dots.setMatrixAt(n, M); dots.setColorAt(n++, b.red ? red : white); }
   dots.count = n; dots.instanceMatrix.needsUpdate = true; dots.instanceColor.needsUpdate = true;
 }
-function clearScene() { for (const m of marks) { m.g.removeFromParent(); for (const c of m.g.children) c.geometry.dispose(); } marks = []; bloody = [0, 0]; bits.length = 0; pools.count = poolAt = 0; for (const d of figures) d.path = []; fallen = 0; }
+function clearScene() { for (const m of marks) { m.g.removeFromParent(); for (const c of m.g.children) c.geometry.dispose(); } marks = []; bloody = [0, 0]; bits.length = 0; pools.count = poolAt = 0; for (const d of figures) d.reset(); fallen = 0; }
 
 // --- Looking -----------------------------------------------------------------------------------------------------
 let fallen = 0, W = 1, H = 1; const eyeAt = new T.Vector3(), eyeTo = new T.Vector3();
@@ -317,7 +277,7 @@ const onScreen = x => { O.set(...x).project(cam); return [(O.x + 1) / 2 * W, (1 
 /** What the cursor is on, and whether the point could get there from here. */
 function under() {
   const [a, b] = duel.fighters, v = a.view(), ray = V.unit(V.add(V.mad(v.look, v.right, cursor.x), V.mul(v.up, cursor.y))), end = V.mad(v.at, ray, 8); let best = null;
-  Body.forEach((s, n) => { const q = b.parts[n], c = V.nearest(v.at, end, q.a, q.b), side = Math.abs(V.dot(V.unit(c.x), q.s)); if (c.d < s.r * lerp(1, s.wide, side) && (!best || c.s < best.s)) best = { s: c.s, name: s.label, x: V.mad(v.at, ray, c.s * 8 - s.r) }; });
+  Body.forEach((s, n) => { if (!b.cut[n]) return; const q = b.parts[n], c = V.nearest(v.at, end, q.a, q.b), side = Math.abs(V.dot(V.unit(c.x), q.s)); if (c.d < s.r * lerp(1, s.wide, side) && (!best || c.s < best.s)) best = { s: c.s, name: s.label, x: V.mad(v.at, ray, c.s * 8 - s.r) }; });
   return best && { name: best.name, near: V.len(V.sub(best.x, a.p[SHOULDER[a.arm]])) < Rules.blade + Rules.reach - 0.02 };
 }
 const Bars = [['Blood', f => clamp((f.blood - Rules.faint) / (1 - Rules.faint), 0, 1)], ['Breath', f => f.breath], ['Sword', f => clamp(f.armPower(f.arm), 0, 1)], ['Legs', f => clamp(f.legs[0] * 0.5 + f.legs[1] * 0.5, 0, 1)]];
@@ -325,7 +285,7 @@ $('hud').innerHTML = ['You', 'Them'].map(n => `<div class="side"><b>${n}</b>${Ba
 const sides = [...$('hud').children].map(s => ({ bars: [...s.querySelectorAll('.bar')], list: s.querySelector('ul'), said: '' }));
 function hud() {
   duel.fighters.forEach((f, i) => { const s = sides[i]; Bars.forEach(([, get], n) => { const v = get(f); s.bars[n].style.setProperty('--v', v.toFixed(3)); s.bars[n].classList.toggle('low', v < 0.35 || (n === 0 && f.bleed > 0.02)); });
-    const says = [...new Set([...f.wounds.flatMap(w => [...w.found, ...(w.broken ? [w.part + ' bone cut'] : [])]), ...[...f.broken].map(b => b + ' broken')])].slice(-5), all = says.join('|'); if (all !== s.said) { s.said = all; s.list.replaceChildren(...says.map(t => Object.assign(document.createElement('li'), { textContent: Cap(t) }))); } });
+    const says = [...new Set([...f.wounds.flatMap(w => [...w.found, ...(w.off ? [lost(w.n)] : w.broken ? [w.part + ' bone cut'] : [])]), ...[...f.broken].map(b => b + ' broken')])].slice(-5), all = says.join('|'); if (all !== s.said) { s.said = all; s.list.replaceChildren(...says.map(t => Object.assign(document.createElement('li'), { textContent: Cap(t) }))); } });
   const a = duel.fighters[0], live = playing && !ended && !paused; $('aim').hidden = !live;
   if (live) {
     const k = perPixel(), u = under(); $('aim').style.transform = `translate(${W / 2 + cursor.x / k}px,${H / 2 - cursor.y / k}px)`; $('aim').classList.toggle('near', !!u?.near); $('under').textContent = u ? u.name : '';
@@ -346,10 +306,10 @@ function hud() {
 let before = 0;
 function frame(t) {
   requestAnimationFrame(frame); const dt = clamp((t - before) / 1000, 0, 0.1); before = t; if (!paused) { now += dt; advance(dt); fly(dt * pace / 100 * slow); }
-  look(dt); duel.fighters.forEach((f, i) => draw(f, figures[i])); hud(); gl.render(scene, cam);
+  look(dt); duel.fighters.forEach((f, i) => figures[i].draw(f, { play: playing, bloody: bloody[i], frozen: paused })); hud(); gl.render(scene, cam);
 }
 begin(null); requestAnimationFrame(frame);
-self.game = { get duel() { return duel; }, get cursor() { return cursor; }, begin, bots: () => bots, setBots: b => { bots = b; }, keys, advance, still: v => { paused = v; } }; // for trying things out from the console
+self.game = { figures, get duel() { return duel; }, get cursor() { return cursor; }, begin, bots: () => bots, setBots: b => { bots = b; }, keys, advance, still: v => { paused = v; } }; // for trying things out from the console
 }
 </script>
 </body>

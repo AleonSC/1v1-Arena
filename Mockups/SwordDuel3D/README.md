@@ -4,12 +4,15 @@ The 3D sister of `Mockups/SwordDuel`: the same rules of steel, flesh and joints,
 
 - `sim.js`: the rules, with no drawing. Numbers to tune are in `Rules`, the anatomy is in `Kinds`, the bots are in `Levels` and `Attacks`.
 - `index.html`: the picture, sound and controls. Bodies are drawn exactly where the rules test them.
+- `figure.js`: the fighters' bodies, clothes, sword and shield, skinned over the skeleton the rules move, and the limbs that come off.
 - `test.js`: `node test.js` checks the rules, `node test.js shield` only the checks with that word. Strikes in it go through the cursor, like a player's.
 
 How the sword is steered:
 
 - **Point**: goes under the cursor, on a dome as far out as the arm reaches. The blade follows the path the cursor drew, not the shortest way there.
-- **Reach** (left click): stretches the arm. The point travels straight at what's under the cursor, so this is how to thrust, and how to cut from further away.
+- **Reach** (left click): stretches the arm. The point travels straight at what's under the cursor, so this is how to thrust. In a fast swing (`whip`) the arm goes out by itself.
 - **Edge**: the wrist turns the edge towards where the blade is headed, but only so fast (`roll`). A straight swing cuts. A last-moment change of line lands with the flat, which only knocks. The two dashes by the cursor show the edge's line.
 - **Stuck blade**: with the arm drawn in, flicking the mouse towards you wrenches it out. With the arm out, flicking any way levers the limb.
 - **Distance**: the ring by the cursor fills red when the part it names can be reached from where you stand.
+- **Limbs**: a cut that breaks the bone, or goes `lop` deep, takes the limb off (`sever`). The rest of the fight goes on without it.
+- **Bots** raise the shield on the side your blade is drawn back to (`wary`, `ward`), and meet a blow on its way with shield or sword (`shields`, `parry`).
