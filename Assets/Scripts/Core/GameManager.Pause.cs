@@ -31,6 +31,7 @@ public partial class GameManager
     /// <summary>Called from Update during a round.</summary>
     void PauseKeys()
     {
+        if (NetSession.Watching) { WatchKeys(); return; }
         if (Controls.PausePressed())
         {
             if (menuOpen && menuSettings) ShowPauseSettings(false);
@@ -73,7 +74,8 @@ public partial class GameManager
                 resumeIn = Mathf.Max(0f, resumeIn - Time.unscaledDeltaTime);
             }
         }
-        Controls.Freeze(Paused);
+        if (NetSession.Watching) Controls.Idle();
+        else Controls.Freeze(Paused);
     }
 
     static int ResumeCount(float left) => Mathf.CeilToInt(left / ResumeSeconds * ResumeCounts);
@@ -96,7 +98,7 @@ public partial class GameManager
             return;
         }
 
-        var bar = DrawGameCard(IsHost && !NetSession.Instance.PeerConnected ? "Player 2 is disconnected"
+        var bar = DrawGameCard(stranded ? Make.PlayerName(1) + " is disconnected"
                              : OtherPaused ? "Your rival has paused too"
                              : IsHost || IsClient ? "Your rival is waiting" : "Esc to resume");
         bool resume = UI.Button(Split(bar, 0, 3), "RESUME", UI.Accent, false, 36, true);
@@ -109,7 +111,7 @@ public partial class GameManager
     }
 
     /// <summary>Someone else's pause menu is open.</summary>
-    bool OtherPaused => (pausedBy & ~(IsClient ? 2 : 1)) != 0;
+    bool OtherPaused => (pausedBy & ~(NetSession.Watching ? 0 : IsClient ? 2 : 1)) != 0;
 
     /// <summary>Standing still, with no menu on this machine: the other player's pause, or the countdown after one.</summary>
     void DrawPaused(float w, float h)
@@ -118,8 +120,8 @@ public partial class GameManager
         if (OtherPaused)
         {
             DrawScoreboard(w);
-            var bar = DrawGameCard("Esc for the menu");
-            UI.Text(new Rect(bar.x, bar.y + 4, bar.width, 46), $"{Make.PlayerName(IsClient ? 0 : 1).ToUpper()} PAUSED THE GAME", 32, UI.Accent, TextAnchor.MiddleCenter, true, 0);
+            var bar = DrawGameCard(NetSession.Watching ? "Esc to get up" : "Esc for the menu");
+            UI.Text(new Rect(bar.x, bar.y + 4, bar.width, 46), $"{Make.PlayerName(NetSession.Watching ? (pausedBy & 1) != 0 ? 0 : 1 : IsClient ? 0 : 1).ToUpper()} PAUSED THE GAME", 32, UI.Accent, TextAnchor.MiddleCenter, true, 0);
             UI.Text(new Rect(bar.x, bar.y + 50, bar.width, 34), "It goes on when they come back", 22, UI.Muted, TextAnchor.MiddleCenter, false, 0);
             UI.Fit(1f); // back to full size
         }

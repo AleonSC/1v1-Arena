@@ -19,8 +19,10 @@ public class Mirror
 
     // ------------------------------------------------------------- host side
 
-    public static void Write(BinaryWriter w, Transform root)
+    /// <summary>all: also what only Player 1 gets to see, for spectators who look through their eyes.</summary>
+    public static void Write(BinaryWriter w, Transform root, bool all)
     {
+        everything = all;
         w.Flush();
         long countPos = w.BaseStream.Position;
         w.Write(0);
@@ -35,6 +37,12 @@ public class Mirror
         w.Flush();
         w.BaseStream.Position = end;
     }
+
+    static bool everything;
+
+    /// <summary>Who gets to see a thing: 0 everybody, 1 only Player 1, 2 only Player 2.</summary>
+    static byte Only(GameObject go) => go.layer == Make.PrivateLayer(0) ? (byte)1 : go.layer == Make.PrivateLayer(1) ? (byte)2 : (byte)0;
+    static bool Kept(GameObject go) => !everything && go.layer == Make.PrivateLayer(0); // for the host's eyes only
 
     // Stable per-object ids for the wire (GetInstanceID is obsolete in newer Unity). 0 = "none".
     static readonly System.Collections.Generic.Dictionary<Component, int> ids = new System.Collections.Generic.Dictionary<Component, int>(new RefEq());
@@ -87,12 +95,12 @@ public class Mirror
         var art = c as ArtModel;
         if (art != null)
         {
-            if (!art.Renderer.enabled || art.gameObject.layer == Make.PrivateLayer(0)) return false;
+            if (!art.Renderer.enabled || Kept(art.gameObject)) return false;
             kind = Kind.Art; color = art.Tint;
         }
         else if (sculpted != null)
         {
-            if (!sculpted.Renderer.enabled || sculpted.gameObject.layer == Make.PrivateLayer(0)) return false;
+            if (!sculpted.Renderer.enabled || Kept(sculpted.gameObject)) return false;
             kind = Kind.Sculpted; color = sculpted.Tint;
         }
         else if (mf != null)
@@ -101,7 +109,7 @@ public class Mirror
             if (mr == null || !mr.enabled || mf.sharedMesh == null) return false;
             if (NightModels.TryId(mf.sharedMesh, out model)) kind = Kind.Model;
             else if (!TryMeshKind(mf.sharedMesh.name, out kind)) return false;
-            if (mf.gameObject.layer == Make.PrivateLayer(0)) return false; // for the host's eyes only
+            if (Kept(mf.gameObject)) return false;
             color = mr.sharedMaterial != null ? mr.sharedMaterial.color : Color.white;
         }
         else if (sr != null)
@@ -134,6 +142,7 @@ public class Mirror
         var t = c.transform;
         w.Write(Id(c));
         w.Write((byte)kind);
+        w.Write(Only(c.gameObject));
         WriteColor(w, color);
         WriteV3(w, t.position);
         WriteQ(w, t.rotation);
@@ -248,6 +257,7 @@ public class Mirror
         public Vector3 pos;
         public Quaternion rot;
         public int seen;
+        public bool hidden; // the other player's business
         public int attachedTo, viewer = 255;
         public float lookScale = 1f;
         public Vector3 localPos;
@@ -273,6 +283,7 @@ public class Mirror
         {
             int id = r.ReadInt32();
             var kind = (Kind)r.ReadByte();
+            byte only = r.ReadByte();
             var color = ReadColor(r);
             var pos = ReadV3(r);
             var rot = ReadQ(r);
@@ -294,6 +305,7 @@ public class Mirror
                 e.go.transform.SetPositionAndRotation(pos, rot); // teleport, don't glide
             }
             e.seen = frame;
+            e.hidden = only != 0 && only - 1 != NetSession.Eyes;
             e.attachedTo = attachedTo;
             e.localPos = localPos;
             e.localRot = localRot;
@@ -410,9 +422,22 @@ public class Mirror
             }
         }
 
+        foreach (var e in entities.Values)
+        {
+            var shown = e.art ? e.art.Renderer : e.sculpted ? e.sculpted.Renderer : e.rend;
+            if (shown && shown.enabled == e.hidden) shown.enabled = !e.hidden;
+        }
+
         stale.Clear();
         foreach (var kv in entities) if (kv.Value.seen != frame) stale.Add(kv.Key);
         foreach (var id in stale) { Dispose(entities[id]); entities.Remove(id); }
+    }
+
+    /// <summary>Takes everything down.</summary>
+    public void Clear()
+    {
+        foreach (var e in entities.Values) Dispose(e);
+        entities.Clear();
     }
 
     static void Dispose(Entity e)

@@ -13,6 +13,7 @@ namespace Den.Tests
         {
             for (float t = 0f; t < seconds; t += Frame60)
             {
+                p.Share();
                 foreach (var g in p.Guests) if (g.Here) g.Step(Frame60, stick != null ? stick(g) : Vector2.zero, p);
                 p.StepDoor(Frame60);
             }
@@ -47,7 +48,6 @@ namespace Den.Tests
                     Run(p, 9f);
                     Assert.AreEqual(Doing.Linked, g.Now, $"seat {seat} from {from}: at {g.At}");
                     Assert.Less((g.At - Floor.Seats[seat].At).magnitude, 0.01f);
-                    Assert.IsTrue(p.AllLinked);
                     g.StandUp();
                     Run(p, 2f);
                     Assert.AreEqual(Doing.Free, g.Now);
@@ -90,9 +90,141 @@ namespace Den.Tests
                 var p = new Party();
                 p.Guests[0].Resume(taken);
                 p.Guests[1].Arrive();
-                for (float t = 0f; t < 14f; t += Frame60) { p.Lead(p.Guests[1]); p.Guests[1].Step(Frame60, Vector2.zero, p); p.StepDoor(Frame60); }
-                Assert.IsTrue(p.AllLinked, $"with seat {taken} taken it got to {p.Guests[1].At} and is {p.Guests[1].Now}");
+                Lead(p, 14f);
+                Assert.IsTrue(p.Guests[1].Linked, $"with seat {taken} taken it got to {p.Guests[1].At} and is {p.Guests[1].Now}");
+                Assert.AreEqual(p.Guests[0].Tv, p.Guests[1].Tv, "it plays where you do");
             }
+            var moved = new Party();
+            moved.Guests[0].Resume(0); moved.Guests[1].Resume(1);
+            Run(moved, 0.1f);
+            moved.Guests[0].Resume(7);
+            Lead(moved, 10f);
+            Assert.IsTrue(moved.Guests[1].Linked && moved.Guests[1].Tv == 1, "and comes along to the other TV");
+        }
+
+        static void Lead(Party p, float seconds)
+        {
+            for (float t = 0f; t < seconds; t += Frame60) { p.Lead(p.Guests[1]); Run(p, Frame60 * 0.5f); }
+        }
+
+        /// <summary>Puts them all in seats, one after the other, and gives them time to plug in.</summary>
+        static Party Seated(params int[] seats)
+        {
+            var p = new Party();
+            for (int i = 0; i < seats.Length; i++)
+            {
+                if (seats[i] < 0) continue;
+                p.Guests[i].Resume(seats[i]);
+                p.Guests[i].Set(Doing.Seated);
+                Run(p, 0.1f);
+            }
+            Run(p, 4f);
+            return p;
+        }
+
+        [Test]
+        public void FourCanPlayAtOnceAndTheRestWatch()
+        {
+            var p = Seated(0, 7, 1, 8);
+            CollectionAssert.AreEqual(new[] { 0, 2, 1, 3 }, p.Ports);
+            foreach (var g in p.Guests) Assert.AreEqual(Doing.Linked, g.Now);
+
+            p = Seated(4, 5, 0, 1);
+            CollectionAssert.AreEqual(new[] { 0, 1, -1, -1 }, p.Ports, "two controllers per TV");
+            Assert.AreEqual(Doing.Seated, p.Guests[2].Now);
+            Assert.AreEqual(Doing.Seated, p.Guests[3].Now);
+            p.Guests[0].StandUp();
+            Run(p, 4f);
+            CollectionAssert.AreEqual(new[] { 1, 2, -1, -1 }, p.Ports, "whoever has waited longest is next, and the lower number is red");
+            Assert.AreEqual(Doing.Linked, p.Guests[2].Now);
+            Assert.AreEqual(Doing.Seated, p.Guests[3].Now);
+        }
+
+        [Test]
+        public void APlaceInAMatchIsKept()
+        {
+            var p = Seated(0, 1, 2);
+            p.Guests[0].Match = 7; p.Guests[0].Against = 1;
+            p.Guests[1].Vanish(); // their line has gone
+            Run(p, 3f);
+            CollectionAssert.AreEqual(new[] { 0, -1, -1, -1 }, p.Ports, "nobody takes it while the match waits");
+            p.Guests[1].Resume(3);
+            Run(p, 3f);
+            Assert.AreEqual(1, p.Ports[1]);
+            Assert.AreEqual(Doing.Linked, p.Guests[1].Now);
+            p.Guests[0].Match = 0;
+            p.Guests[1].StandUp();
+            Run(p, 3f);
+            CollectionAssert.AreEqual(new[] { 0, 2, -1, -1 }, p.Ports, "after it, it's whoever's turn it is");
+        }
+
+        [Test]
+        public void EverybodyIsCalledToTheRightMatch()
+        {
+            var p = Seated(0, 7, 1, 2);
+            int Called(int who, out bool plays, int left = -1, int number = 0) => p.Calls(who, left, number, out plays);
+            Assert.AreEqual(-1, Called(1, out _), "nobody plays");
+            p.Guests[0].Match = 3; p.Guests[0].Against = 2;
+            Assert.AreEqual(0, Called(2, out bool plays)); Assert.IsTrue(plays);
+            Assert.AreEqual(0, Called(3, out plays)); Assert.IsFalse(plays, "looks on");
+            Assert.AreEqual(-1, Called(1, out _), "sits at the other TV");
+            Assert.AreEqual(-1, Called(0, out _), "runs it");
+            Assert.AreEqual(-1, Called(3, out _, 0, 3), "has walked out of that one");
+            Assert.AreEqual(0, Called(3, out _, 0, 2));
+            Assert.AreEqual(0, p.Playing(0)); Assert.AreEqual(-1, p.Playing(1));
+            p.Guests[3].StandUp();
+            Run(p, 2f);
+            Assert.AreEqual(-1, Called(3, out _), "stands about");
+        }
+
+        [Test]
+        public void GuestsKeepOutOfEachOthersWay()
+        {
+            var p = new Party();
+            for (int i = 0; i < 4; i++) { p.Guests[i].At = new Vector2(-1.2f + 0.5f * i, -1.6f); p.Guests[i].Set(Doing.Free); }
+            var r = new System.Random(3);
+            var way = new Vector2[4];
+            for (int i = 0; i < 6000; i++)
+            {
+                if (i % 50 == 0) for (int k = 0; k < 4; k++) { float a = (float)r.NextDouble() * 6.28f; way[k] = new Vector2(Mathf.Cos(a), Mathf.Sin(a)); }
+                Run(p, Frame60 * 0.5f, g => way[p.Number(g)]);
+                for (int a = 0; a < 4; a++)
+                    for (int b = 0; b < a; b++) Assert.Greater((p.Guests[a].At - p.Guests[b].At).magnitude, Floor.Body, $"{a + 1} and {b + 1} stand in each other");
+            }
+        }
+
+        [Test]
+        public void TheDoorNeverGoesThroughAnyone()
+        {
+            // One stands right behind the door and never touches a key; the others come and go, some at the same moment.
+            var p = new Party();
+            var idle = p.Guests[0];
+            idle.At = new Vector2(-2.15f, 2.1f);
+            idle.Set(Doing.Free);
+            p.Guests[1].Arrive();
+            const float dt = 1f / 60f;
+            int left = 0;
+            bool opened = false;
+            for (int i = 0; i < 60 * 40; i++)
+            {
+                if (i == 40) p.Guests[2].Arrive();
+                for (int g = 1; g < 3; g++)
+                {
+                    var o = p.Guests[g];
+                    if (o.Now == Doing.Free && o.Clock > 0.5f * g) o.Go(Use.Door);
+                    bool here = o.Here;
+                    o.Step(dt, Vector2.zero, p);
+                    if (here && !o.Here) left++;
+                }
+                idle.Step(dt, i > 600 && i < 700 ? new Vector2(-0.3f, 1f) : Vector2.zero, p); // and once it walks right into it
+                p.StepDoor(dt);
+                opened |= p.Door >= 1f;
+                foreach (var g in p.Guests) if (g.Here) Assert.That(Floor.FromDoor(g.At, p.Door), Is.GreaterThan(0.19f), $"{g.Now} at {g.At}, door {p.Door:0.00}, frame {i}");
+            }
+            Assert.That(opened, "it opened");
+            Assert.That(left, Is.EqualTo(2), "both got out again");
+            Assert.That(p.Door, Is.EqualTo(0f), "and it's shut");
+            Assert.That(idle.Now, Is.EqualTo(Doing.Free));
         }
 
         [Test]
@@ -121,7 +253,7 @@ namespace Den.Tests
             {
                 for (float t = 0f; t < 8f; t += 0.21f)
                 {
-                    pose.Take(g, t, 0.7f, Floor.Screen);
+                    pose.Take(g, t, 0.7f, Floor.Tvs[Floor.Seats[g.Seat].Tv].Screen);
                     Joint(Limb.ArmL, Limb.ForeL, Frame.Arm); Joint(Limb.ArmR, Limb.ForeR, Frame.Arm); Joint(Limb.ForeL, Limb.HandL, Frame.Fore); Joint(Limb.ForeR, Limb.HandR, Frame.Fore);
                     Joint(Limb.ThighL, Limb.ShinL, Frame.Thigh); Joint(Limb.ThighR, Limb.ShinR, Frame.Thigh); Joint(Limb.ShinL, Limb.FootL, Frame.Shin); Joint(Limb.ShinR, Limb.FootR, Frame.Shin);
                     for (int i = 0; i < Frame.Limbs; i++)
@@ -150,7 +282,7 @@ namespace Den.Tests
         [Test]
         public void AMatchNeedsTheSameGamesFromBoth()
         {
-            var b = new Ballot { Games = 27, Two = true };
+            var b = new Ballot { Games = 27, Red = 0, Blue = 1 };
             Assert.IsFalse(b.Agreed, "nothing picked");
             b.Flip(0, 3); b.Flip(0, 26);
             Assert.IsFalse(b.Agreed);
@@ -164,7 +296,12 @@ namespace Den.Tests
             Assert.IsFalse(b.Agreed);
             b.Copy(1);
             Assert.IsTrue(b.Agreed);
-            b.Flip(1, 5); b.Two = false;
+            b.Set(3, b.Picks[0] ^ 6ul); b.Blue = 3;
+            Assert.IsFalse(b.Agreed, "it's between those two now");
+            Assert.AreEqual(2, Ballot.Count(b.Apart));
+            b.Copy(3);
+            Assert.IsTrue(b.Agreed);
+            b.Flip(1, 5); b.Blue = -1;
             Assert.IsTrue(b.Agreed, "a bot has no say");
             foreach (ulong v in new[] { 0ul, 1ul, 0x7FFFFFFul, 0x5A5A5A5A5A5A5A5Aul, 1ul << 63, ulong.MaxValue })
                 Assert.AreEqual(v, Ballot.Join(Ballot.Part(v, 0), Ballot.Part(v, 1), Ballot.Part(v, 2)));
@@ -200,7 +337,7 @@ namespace Den.Tests
         }
 
         [Test]
-        public void WhoeverTouchedTheLightsLastHasItTheirWayOnBothMachines()
+        public void WhoeverTouchedTheLightsLastHasItTheirWayOnEveryMachine()
         {
             Dimmer host = new Dimmer(), guest = new Dimmer();
             host.Load(0.3f); guest.Load(1f);
@@ -220,7 +357,7 @@ namespace Den.Tests
             Hold(guest, 1, 0.1f); Talk();
             float left = host.Light;
             Assert.Greater(left, 0f);
-            host.Keep();
+            host.Leave(1);
             Assert.AreEqual(left, host.Light, 1e-4f, "it stays that way when the guest goes home");
             host.Hear(1, float.MaxValue, -50f);
             Assert.AreEqual(0f, host.Light);
@@ -267,10 +404,11 @@ namespace Den.Tests
         public void EverybodyStartsWithThingsTheyOwn()
         {
             var none = new Record();
-            for (int player = 0; player < 2; player++)
+            for (int player = 0; player < 4; player++)
             {
                 var o = Locker.First(player);
                 for (int w = 0; w < Outfit.Parts; w++) Assert.IsTrue(none.Has(Locker.Of(o, (Wear)w)), $"player {player + 1}'s {(Wear)w}");
+                for (int other = 0; other < player; other++) Assert.IsFalse(o.Same(Locker.First(other)), "twins");
             }
             for (int w = 0; w < Outfit.Parts; w++) Assert.AreEqual(Need.Free, Locker.All((Wear)w)[0].Need);
             for (int skill = 0; skill < 3; skill++)

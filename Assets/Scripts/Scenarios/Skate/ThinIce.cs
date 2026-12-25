@@ -55,7 +55,7 @@ public class ThinIce : Scenario
 
     public override void BuildWorld()
     {
-        if (NetSession.Mode == NetSession.Role.Client) run = guest = new Guest();
+        if (NetSession.Mode == NetSession.Role.Client) run = guest = new Guest(NetSession.Watching);
         else
         {
             int seed = Random.Range(1, 1000000);

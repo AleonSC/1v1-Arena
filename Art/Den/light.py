@@ -11,9 +11,10 @@
 Four pictures come out, all as sqrt(8 * light / 6):
   Lamps.png   the two lamps, in colour, on everything that never moves
   Night.png   what's always there: fairy lights, lava lamp, arcade, the street outside
-  Extra.png   the TV's glow in red, what the porch lets in through the open door in green
+  Extra.png   the TV's glow in red, what the porch lets in through the open door in green, the small TV's glow in blue
   Around.png  what the room looks like all round, for reflections
 """
+import math
 import time
 from base import *
 import bake, look, room  # bake is Heist's: ../Heist/bake.py
@@ -36,7 +37,7 @@ def sizes(v, f):
     np.minimum.at(lo, which, v); np.maximum.at(hi, which, v)
     d = hi - lo; big, thick = d.max(1), np.sort(d, 1)[:, 1]
     k = np.full(count, 1.0)
-    k[big < 0.3] = 0.6; k[big < 0.06] = 0.35; k[lo[:, 2] > TALL - 0.1] = 0.4; k[hi[:, 1] < -DEEP - 0.1] = 0.35; k[lo[:, 1] > DEEP - 0.05] = 0.12
+    k[big < 0.3] = 0.6; k[big < 0.06] = 0.35; k[lo[:, 2] > TALL - 0.1] = 0.4; k[hi[:, 1] < -DEEP - 0.1] = 0.35; k[lo[:, 1] > DEEP - 0.05] = 0.6; k[lo[:, 1] > DEEP + 0.05] = 0.4
     k[(hi[:, 2] < 0.02) & (thick > 1)] = 1.5
     return k[which][:, None].astype(np.float32)
 
@@ -79,10 +80,9 @@ def build():
         if 'Light' not in o.data.uv_layers: o.data.uv_layers.new(name='Light')
         o.data.uv_layers['UVMap'].active_render = True
     bpy.ops.wm.save_as_mainfile(filepath=BLEND, compress=True)
-    out = [o for o in made if not o.name.startswith('Near')]  # nobody ever sees the wall behind the camera
     root = bpy.data.objects.new('Room', None); bpy.context.scene.collection.objects.link(root)
-    for o in out: o.parent = root
-    kit.export('Room', [root] + out)
+    for o in made: o.parent = root
+    kit.export('Room', [root] + made)
     print('Room.fbx', os.path.getsize(os.path.join(OUT, 'Room.fbx')) >> 10, f'KB, {time.time() - t:.0f}s')
 
 
@@ -105,8 +105,14 @@ def lamp(kind, at_, power, size, col, to=None, spread=None):
     return o
 
 
+def small_tv():
+    """Right in front of its glass, and which way it looks."""
+    (x, y, z), turn = PLAN['screen2'][:3], math.radians(PLAN['things']['Crate'][2]); u, v = math.sin(turn), math.cos(turn)
+    return (x + 0.03 * u, y, z + 0.03 * v), (u, 0, v)
+
+
 def shine(sets):
-    """What gives light in these sets, and only that. In 'extra' the two are told apart by colour, on grey surfaces."""
+    """What gives light in these sets, and only that. In 'extra' the three are told apart by colour, on grey surfaces."""
     for o in bpy.data.objects:
         if o.name.endswith('_Glow'): o.visible_shadow = False  # the lamps are inside
     if 'pano' not in sets:
@@ -140,6 +146,7 @@ def shine(sets):
         lamp('POINT', spot(T['Shelf'][0] - 0.45, T['Shelf'][1] - 0.13, 1.05), 2.2, 0.06, (0.85, 0.22, 1.0)); lamp('POINT', spot(T['Arcade'][0] - 0.42, T['Arcade'][1], 1.36), 5, 0.12, (0.25, 0.75, 1.0))
     if 'extra' in sets:
         lamp('AREA', spot(x, z - 0.04, y), 20, 0.48, (1, 0, 0), spot(x, z - 1, y)); lamp('POINT', spot(room.DOOR_X, DEEP + 0.75, 2.2), 60, 0.07, (0, 1, 0))
+        (a, b, c), (u, _, v) = small_tv(); lamp('AREA', spot(a, c, b), 5, 0.13, (0, 0, 1), spot(a + u, c + v, b))
     if 'pano' in sets: lamp('AREA', spot(x, z - 0.04, y), 6, 0.48, (0.5, 0.7, 1), spot(x, z - 1, y))
 
 
@@ -194,7 +201,6 @@ def pack():
     for which in ('lamps', 'night', 'extra'):
         d = np.load(os.path.join(WORK, which + '.npz'))['light']; raw, cover = d[..., :3].astype(np.float32) * GAIN, d[..., 3] > 0.5
         lit = np.stack([bake.denoise(quiet(raw[..., i], cover), cover) for i in range(3)], -1)
-        if which == 'extra': lit[..., 2] = 0
         print(which, 'cover', cover.mean().round(2), 'mean light', raw[cover].mean(0) / GAIN, '99%', np.percentile(raw[cover], 99, 0) / GAIN); save(which.title(), bake.spread(code(lit / GAIN), cover))
     im = bpy.data.images.load(os.path.join(WORK, 'around.exr')); im.colorspace_settings.name = 'Non-Color'; a = bake.pixels(im)[:, :, :3].copy()
     save('Around', code(np.roll(a, PANO[0] // 2, 1)))  # turned so that its middle looks along +z, and u runs clockwise from above
@@ -239,9 +245,11 @@ def air():
     for n, v in zip(('NIGHT_LOW', 'NIGHT_HIGH', 'ARCADE', 'LAVA'), a): add(n, v)
     e = seen('Extra'); d = P - np.array(screen); cos = np.clip(-d[:, 2] / np.linalg.norm(d, axis=1) + 0.1, 0, 1)
     a = fit(e[:, :1], [term(screen, 0.15) * cos, np.ones(len(P))])[:, 0]; out += [f'#define SCREEN {a[0]:.3f}', f'#define SCREEN_AIR {a[1]:.3f}']
+    small, ahead = small_tv(); d = P - np.array(small); cos = np.clip(d @ np.array(ahead) / np.linalg.norm(d, axis=1) + 0.1, 0, 1)
+    out.append(f'#define SMALL {fit(e[:, 2:], [term(small, 0.05) * cos])[0, 0]:.3f}')
     way = np.array(porch) - P; gap = P + way * ((DEEP - P[:, 2]) / way[:, 2])[:, None]; through = (np.abs(gap[:, 0] - room.DOOR_X) < 0.45) & (gap[:, 1] < 2.0)
     a = fit(e[through][:, 1:2], [term(porch, 0.1)[through]])[:, 0]; out.append(f'#define PORCH_LAMP {a[0]:.3f}')
-    for n, v in (('FLOOR_LAMP_AT', lampz[0]), ('TABLE_LAMP_AT', lampz[1]), ('ARCADE_AT', arcade), ('LAVA_AT', lava), ('SCREEN_AT', screen), ('PORCH_AT', porch), ('DOOR', (room.DOOR_X, 0, DEEP))): add(n, v)
+    for n, v in (('FLOOR_LAMP_AT', lampz[0]), ('TABLE_LAMP_AT', lampz[1]), ('ARCADE_AT', arcade), ('LAVA_AT', lava), ('SCREEN_AT', screen), ('SMALL_AT', small), ('SMALL_WAY', ahead), ('PORCH_AT', porch), ('DOOR', (room.DOOR_X, 0, DEEP))): add(n, v)
     out.append('#define PORCH half3(1.0, 0.72, 0.42)')
     open(os.path.join(OUT, 'DenAir.cginc'), 'w').write('\n'.join(out) + '\n'); print('\n'.join(out))
 

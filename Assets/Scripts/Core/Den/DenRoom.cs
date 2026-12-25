@@ -1,10 +1,11 @@
+using System.Collections.Generic;
 using Den.Sim;
 using UnityEngine;
 
 namespace Den
 {
     /// <summary>
-    /// The living room as you see it: the models, the light, the camera, and both guests in it. It does what it's told and
+    /// The living room as you see it: the models, the light, the camera, and everyone in it. It does what it's told and
     /// decides nothing: see GameManager.Den.cs for that.
     /// </summary>
     public sealed class DenRoom
@@ -13,33 +14,61 @@ namespace Den
 
         readonly GameObject root;
         readonly Transform door;
-        readonly Material tv;
+        readonly List<Renderer> behind = new List<Renderer>(); // the wall that the camera looks through
+        readonly Material[] tvs = new Material[2]; // the big one's glass and the small one's
         readonly DenModel[] cups = new DenModel[Locker.Cups.Length];
         readonly bool[] stands = new bool[Locker.Cups.Length];
-        readonly DenCable[] cables = new DenCable[2];
-        readonly Vector4[] balls = new Vector4[20];
+        readonly DenCable[] cables = new DenCable[Party.Most];
+        readonly Vector3[] plugs = new Vector3[Party.Most], outs = new Vector3[Party.Most]; // where each one is plugged in
+        readonly Vector4[] balls = new Vector4[DenLook.Balls];
         readonly Camera cam;
         readonly PostFx fx;
-        public readonly DenKid[] Kids = new DenKid[2];
+        public readonly DenKid[] Kids = new DenKid[Party.Most];
 
         Vector3 at, look, atSpeed, lookSpeed;
-        float lamps = 1f, menu, noise, fov = 40f;
+        float lamps = 1f, fov = 40f;
+        readonly float[] menu = new float[2], noise = new float[2];
         bool placed;
+        int facing; // the TV that the camera is in front of, for that shot
 
-        /// <summary>How close the camera is to where it wants to be, in metres.</summary>
-        public float Off { get; private set; }
+        /// <summary>How far the room has been turned, in degrees: 0 is the picture from where the wall is missing. And how much higher the camera is than there.</summary>
+        public float Yaw { get; private set; }
+        float rise, turning;
+
+        /// <summary>Turns the room for whoever looks at it. x, y: see Controls.LocalSwing.</summary>
+        public void Swing(Vector2 by)
+        {
+            if (by == Vector2.zero) return;
+            Yaw = Mathf.Repeat(Yaw + by.x + 180f, 360f) - 180f;
+            rise = Mathf.Clamp(rise + by.y * 0.022f, -1.1f, 0.38f);
+            turning = 0.5f;
+        }
+
+        /// <summary>A way on the screen, up being away from the camera, as a way on the floor.</summary>
+        public Vector2 Across(Vector2 v)
+        {
+            float a = Yaw * Mathf.Deg2Rad, s = Mathf.Sin(a), c = Mathf.Cos(a);
+            return new Vector2(v.x * c + v.y * s, v.y * c - v.x * s);
+        }
+
+        /// <summary>The camera is where it wants to be, or nearly.</summary>
+        public bool Arrived { get; private set; }
 
         public DenRoom()
         {
             DenLook.Prepare();
             root = new GameObject("Living room");
             var room = DenLook.Add("Room", root.transform, true);
-            tv = DenLook.Screen();
-            foreach (var (part, _, r) in room.All) if (part == "Screen") r.sharedMaterial = tv;
+            for (int i = 0; i < 2; i++)
+            {
+                tvs[i] = DenLook.Screen();
+                foreach (var (part, _, r) in room.All) if (part == (i == 0 ? "Screen" : "Screen2")) r.sharedMaterial = tvs[i];
+            }
+            foreach (var (part, _, r) in room.All) if (part == "Near") behind.Add(r);
             var leaf = DenLook.Add("Door", root.transform);
             door = leaf.Root;
-            door.localPosition = new Vector3(Floor.DoorX - Floor.DoorWide / 2f + 0.015f, 0f, Floor.Deep + 0.04f);
-            for (int p = 0; p < 2; p++)
+            door.localPosition = new Vector3(Floor.Hinge.x, 0f, Floor.Hinge.y);
+            for (int p = 0; p < Kids.Length; p++)
             {
                 Kids[p] = new DenKid(root.transform, "Guest " + (p + 1));
                 cables[p] = new DenCable(root.transform, p);
@@ -82,51 +111,71 @@ namespace Den
             }
         }
 
-        /// <summary>One frame. whom: the guest at the wardrobe, for that shot. light: how bright the lamps are. menuOn: the TV shows the menu instead of the game that plays by itself.</summary>
-        public void Step(Party party, Shot shot, int whom, float light, bool menuOn, float dt)
+        /// <summary>One frame. tv: which one, and whom: the guest at the wardrobe, for those shots. light: how bright the lamps are.</summary>
+        public void Step(Party party, Shot shot, int tv, int whom, float light, float dt)
         {
             float t = Time.unscaledTime;
             if (!Shown) return;
-            Aim(party, shot, whom, dt);
+            Aim(party, shot, tv, whom, dt);
 
-            for (int p = 0; p < 2; p++)
+            int bodies = 0;
+            for (int p = 0; p < Kids.Length; p++)
             {
                 var g = party.Guests[p];
                 Kids[p].Show(g, t + p * 3.3f, dt, Looks(party, p));
-                cables[p].Show(g.Here && (g.Plug > 0f || Kids[p].Stance.PadShown), Kids[p].CableEnd, Kids[p].CableWay, Floor.Port(p), g.Plug, p == 0 ? -1f : 1f, Kids[p].Held, g.Seat);
-                if (g.Here) Kids[p].Balls(balls, p * DenKid.BallCount);
-                else for (int i = 0; i < DenKid.BallCount; i++) balls[p * DenKid.BallCount + i] = new Vector4(0f, -50f, 0f, 0.001f);
+                int port = party.Port(g);
+                if (port >= 0)
+                {
+                    var set = Floor.Tvs[g.Tv];
+                    bool there = g.Plug > 0.9f && outs[p] == set.Out;
+                    plugs[p] = Vector3.Lerp(plugs[p], set.Port(port), there ? 1f - Mathf.Exp(-dt * 12f) : 1f); // moved over for somebody with a lower number
+                    outs[p] = set.Out;
+                }
+                cables[p].Show(g.Here && (g.Plug > 0f || Kids[p].Stance.PadShown), Kids[p].CableEnd, Kids[p].CableWay, plugs[p], outs[p], g.Plug, p % 2 == 0 ? -1f : 1f, Kids[p].Held, g.Seat);
+                if (g.Here) Kids[p].Balls(balls, bodies++ * DenKid.BallCount);
             }
-            for (int i = DenKid.BallCount * 2; i < balls.Length; i++) balls[i] = new Vector4(0f, -50f, 0f, 0.001f);
-            DenLook.Balls(balls);
+            DenLook.Shade(balls, bodies * DenKid.BallCount);
 
             float open = Q.Ease(party.Door);
-            door.localRotation = Quaternion.Euler(0f, 98f * open, 0f);
+            door.localRotation = Quaternion.Euler(0f, Floor.DoorTurn * open, 0f);
 
             lamps = Mathf.MoveTowards(lamps, light, dt * 5f);
-            float was = menu;
-            menu = Mathf.MoveTowards(menu, menuOn ? 1f : 0f, dt * 4f);
-            if (menu != was) noise = 1f; // snow while the channel changes
-            noise = Mathf.MoveTowards(noise, 0f, dt * 2.5f);
-            tv.SetFloat("_Show", menu);
-            tv.SetVector("_On", new Vector4(1f, noise, 0f, 0f));
+            Vector3 big = Glow(party, 0, t, dt), small = Glow(party, 1, t, dt);
+            DenLook.Light(lamps, big, small, Mathf.Clamp01(party.Door * 1.4f));
+        }
+
+        /// <summary>What's on a TV: the menu once somebody has plugged in, otherwise a game. Returns the light it gives.</summary>
+        Vector3 Glow(Party party, int tv, float t, float dt)
+        {
+            bool menuOn = false;
+            foreach (var g in party.Guests) menuOn |= g.Here && g.Linked && g.Tv == tv;
+            menuOn &= party.Playing(tv) < 0;
+            float was = menu[tv];
+            menu[tv] = Mathf.MoveTowards(was, menuOn ? 1f : 0f, dt * 4f);
+            if (menu[tv] != was) noise[tv] = 1f; // snow while the channel changes
+            noise[tv] = Mathf.MoveTowards(noise[tv], 0f, dt * 2.5f);
+            tvs[tv].SetFloat("_Show", menu[tv]);
+            tvs[tv].SetVector("_On", new Vector4(1f, noise[tv], 31f * tv, 0f));
+            t += 17f * tv;
             float flicker = 0.86f + 0.10f * Mathf.PerlinNoise(t * 6f, 0f) + 0.10f * Mathf.PerlinNoise(t * 1.3f, 9f);
             Color race = Color.Lerp(new Color(1f, 0.80f, 0.74f), new Color(0.72f, 0.86f, 0.92f), Mathf.PerlinNoise(t * 0.7f, 4f));
-            DenLook.Light(lamps, Mathf.Lerp(0.75f, 0.9f, menu) * flicker, Mathf.Clamp01(party.Door * 1.4f), Color.Lerp(race, new Color(0.45f, 0.55f, 1f), menu));
+            Color c = Color.Lerp(race, new Color(0.45f, 0.55f, 1f), menu[tv]).linear;
+            return new Vector3(c.r, c.g, c.b) * (Mathf.Lerp(0.75f, 0.9f, menu[tv]) * flicker);
         }
 
         /// <summary>What a guest has their eyes on.</summary>
         Vector3 Looks(Party party, int p)
         {
-            Guest g = party.Guests[p], other = party.Guests[1 - p];
-            bool friend = other.Here;
-            Vector3 face = friend ? Kids[1 - p].Face : Floor.Screen;
-            if (friend && (other.Now == Doing.Entering && party.Door > 0.5f || other.Now == Doing.Greeting)) return face; // hello!
+            Guest g = party.Guests[p], other = party.Next(g);
+            foreach (var o in party.Guests)
+                if (o != g && (o.Now == Doing.Entering && party.Door > 0.5f || o.Now == Doing.Greeting)) return Kids[party.Number(o)].Face; // hello!
+            bool friend = other != null;
+            Vector3 screen = Floor.Tvs[Mathf.Max(0, g.Tv)].Screen, face = friend ? Kids[party.Number(other)].Face : screen;
             switch (g.Now)
             {
                 case Doing.Seated: case Doing.Unpacking: case Doing.Linked: case Doing.Sitting:
                     // A look at each other now and then.
-                    return friend && other.Down && Mathf.Repeat(Time.unscaledTime * 0.13f + p * 0.37f, 1f) > 0.9f ? face : Floor.Screen;
+                    return friend && other.Down && Mathf.Repeat(Time.unscaledTime * 0.13f + p * 0.37f, 1f) > 0.9f ? face : screen;
                 case Doing.Greeting: return friend ? face : cam.transform.position;
                 case Doing.Dressing: return cam.transform.position;
                 default:
@@ -137,18 +186,20 @@ namespace Den
 
         // ---------------------------------------------------------------- camera
 
-        void Aim(Party party, Shot shot, int whom, float dt)
+        void Aim(Party party, Shot shot, int tv, int whom, float dt)
         {
             float aspect = Mathf.Max(0.5f, cam.aspect);
             Vector3 toAt, toLook;
-            float toFov = 40f;
+            float toFov = 40f, near = 0.06f;
             if (shot == Shot.Tv)
             {
                 // Straight in front of the glass, which fills the picture but for a bit of the set.
                 float half = Mathf.Tan(toFov * 0.5f * Mathf.Deg2Rad);
-                float back = Mathf.Max(Floor.ScreenTall / 2f / (TvFill * half), Floor.ScreenWide / 2f / (0.96f * half * aspect));
-                toAt = Floor.Screen + Vector3.back * back;
-                toLook = Floor.Screen;
+                var set = Floor.Tvs[facing = tv];
+                float back = Mathf.Max(set.Tall / 2f / (TvFill * half), set.Wide / 2f / (0.96f * half * aspect));
+                toAt = set.Screen + set.Out * back;
+                toLook = set.Screen;
+                near = back * 0.09f;
             }
             else if (shot == Shot.Wardrobe)
             {
@@ -170,16 +221,34 @@ namespace Den
                 // The same picture as Art/Den/look.py room.
                 toAt = new Vector3(0.15f + mid.x * 0.22f, 2.05f, -5.0f + mid.y * 0.10f);
                 toLook = new Vector3(0.05f + mid.x * 0.30f, 0.92f, 0.6f + mid.y * 0.10f);
+                if (Yaw != 0f || rise != 0f) Orbit(ref toAt, ref toLook, ref toFov, mid);
             }
             if (!placed) { placed = true; at = toAt; look = toLook; fov = toFov; atSpeed = lookSpeed = Vector3.zero; }
-            float time = shot == Shot.Room ? 0.42f : 0.34f;
+            float time = shot == Shot.Room ? Mathf.Lerp(0.42f, 0.07f, Mathf.Clamp01(turning * 4f)) : 0.34f;
+            turning = Mathf.Max(0f, turning - dt);
             at = Vector3.SmoothDamp(at, toAt, ref atSpeed, time, 50f, Mathf.Max(dt, 1e-4f));
             look = Vector3.SmoothDamp(look, toLook, ref lookSpeed, time * 0.8f, 50f, Mathf.Max(dt, 1e-4f));
             fov = Mathf.Lerp(fov, toFov, 1f - Mathf.Exp(-dt * 5f));
-            Off = (at - toAt).magnitude;
+            Arrived = (at - toAt).magnitude < near;
             cam.transform.position = at;
             cam.transform.rotation = Quaternion.LookRotation(look - at);
             cam.fieldOfView = fov;
+            bool inside = at.z > -Floor.Deep + 0.05f;
+            foreach (var r in behind) if (r.enabled != inside) r.enabled = inside;
+        }
+
+        /// <summary>Round the room: outside it in front, where a wall is missing, and along the other walls on the inside.</summary>
+        void Orbit(ref Vector3 toAt, ref Vector3 toLook, ref float toFov, Vector2 mid)
+        {
+            float round = Q.Ease(20f, 85f, Mathf.Abs(Yaw));
+            Vector3 away = toAt - toLook, hub = Vector3.Lerp(toLook, new Vector3(mid.x * 0.5f, 0.80f, mid.y * 0.5f), round);
+            Vector2 to = Across(new Vector2(away.x, away.z));
+            float k = 1f;
+            if (to.x != 0f) k = Mathf.Min(k, ((to.x > 0f ? 2.6f : -2.6f) - hub.x) / to.x);
+            if (to.y != 0f) k = Mathf.Min(k, ((to.y > 0f ? 1.75f : -5.2f) - hub.z) / to.y);
+            toLook = hub;
+            toAt = new Vector3(hub.x + to.x * k, Mathf.Clamp(toAt.y + rise, Mathf.Lerp(0.9f, 1.85f, round), 2.4f), hub.z + to.y * k);
+            toFov = Mathf.Lerp(toFov, Mathf.Min(68f, toFov * 1.42f), round);
         }
 
         const float TvFill = 0.88f;
@@ -189,7 +258,8 @@ namespace Den
         {
             get
             {
-                Vector3 a = cam.WorldToScreenPoint(Floor.Screen + new Vector3(-Floor.ScreenWide / 2f, Floor.ScreenTall / 2f, 0f)), b = cam.WorldToScreenPoint(Floor.Screen + new Vector3(Floor.ScreenWide / 2f, -Floor.ScreenTall / 2f, 0f));
+                var set = Floor.Tvs[facing];
+                Vector3 corner = set.Right * (set.Wide / 2f) + Vector3.down * (set.Tall / 2f), a = cam.WorldToScreenPoint(set.Screen - corner), b = cam.WorldToScreenPoint(set.Screen + corner);
                 return Rect.MinMaxRect(a.x, Screen.height - a.y, b.x, Screen.height - b.y);
             }
         }
@@ -202,15 +272,21 @@ namespace Den
             return s.z > 0.1f;
         }
 
-        /// <summary>Where a click lands on the floor. pixel: from the bottom left. tv: it was the TV.</summary>
-        public bool Click(Vector2 pixel, out Vector2 floor, out bool tv)
+        /// <summary>Where a click lands on the floor. pixel: from the bottom left. tv: it was this TV, or -1.</summary>
+        public bool Click(Vector2 pixel, out Vector2 floor, out int tv)
         {
             floor = Vector2.zero;
             Ray ray = cam.ScreenPointToRay(pixel);
-            float wall = (Floor.Screen.z - ray.origin.z) / Mathf.Max(ray.direction.z, 1e-4f);
-            Vector3 on = ray.GetPoint(wall) - Floor.Screen;
-            tv = Mathf.Abs(on.x) < 0.42f && Mathf.Abs(on.y) < 0.36f;
-            if (ray.direction.y > -0.01f) return tv;
+            tv = -1;
+            for (int i = 0; i < Floor.Tvs.Length; i++)
+            {
+                var set = Floor.Tvs[i];
+                float into = -Vector3.Dot(ray.direction, set.Out);
+                if (into < 1e-3f) continue;
+                Vector3 on = ray.GetPoint(Vector3.Dot(ray.origin - set.Screen, set.Out) / into) - set.Screen;
+                if (Mathf.Abs(Vector3.Dot(on, set.Right)) < set.Wide * 0.5f + 0.13f && Mathf.Abs(on.y) < set.Tall * 0.5f + 0.13f) tv = i;
+            }
+            if (ray.direction.y > -0.01f) return tv >= 0;
             Vector3 p = ray.GetPoint(ray.origin.y / -ray.direction.y);
             floor = new Vector2(p.x, p.z);
             return true;

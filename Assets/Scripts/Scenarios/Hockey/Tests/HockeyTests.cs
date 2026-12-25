@@ -378,6 +378,35 @@ namespace Hockey.Tests
             Assert.AreEqual(host.Score(1), guest.Score(1));
         }
 
+        /// <summary>Someone who only watches sees both play, right behind the host, and everything that either does exactly once.</summary>
+        [Test]
+        public void SpectatorsSeeItAll([Values(0, 6)] int lag)
+        {
+            var host = new Host(4, null, true);
+            Guest guest = new Guest(), watcher = new Guest(true);
+            Brain one = new Brain(0, 0.6f, 1), two = new Brain(1, 0.6f, 2);
+            var down = new System.Collections.Generic.Queue<float[]>();
+            int[] did = new int[2], seen = new int[2];
+            float far = 0f;
+            for (int frame = 0; frame < 60 * 60; frame++)
+            {
+                host.Run(1f / 60f, one.Think(host.Rink), default);
+                foreach (var e in host.Happened) if (e.Kind == Happening.Strike) did[e.Who]++;
+                host.Happened.Clear();
+                down.Enqueue(frame % 2 == 0 ? (float[])host.Write(null, true).Clone() : null);
+                if (down.Count > lag) { var d = down.Dequeue(); if (d != null) { guest.Receive(d); watcher.Receive(d); } }
+                guest.Run(1f / 60f, two.Think(guest.Rink));
+                host.Receive(guest.Write(null));
+                watcher.Run(1f / 60f, default);
+                foreach (var e in watcher.Happened) if (e.Kind == Happening.Strike) seen[e.Who]++;
+                watcher.Happened.Clear(); guest.Happened.Clear();
+                if (frame > 60) for (int i = 0; i < 2; i++) far = Mathf.Max(far, (watcher.MalletAt(i) - host.MalletAt(i)).magnitude);
+            }
+            Assert.Greater(did[1], 20);
+            for (int i = 0; i < 2; i++) Assert.That(seen[i], Is.InRange(did[i] - 2, did[i]), "strikes by player " + (i + 1)); // the last ones are still on their way
+            Assert.Less(far, 0.2f + lag * 0.1f, "mallets are where the host has them");
+        }
+
         [Test]
         public void AnotherRoundsPacketsAreLeftAlone()
         {

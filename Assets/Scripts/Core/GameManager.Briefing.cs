@@ -148,7 +148,7 @@ public partial class GameManager
     /// </summary>
     void DrawDare(Rect r, Briefing info)
     {
-        int me = LocalPlayer;
+        int me = NetSession.Watching ? 2 : LocalPlayer; // 2: neither
         bool on = HardChosen;
         for (int p = 0; p < 2; p++)
         {
@@ -174,6 +174,7 @@ public partial class GameManager
         var line = new Rect(x, r.yMax - 48f, width, 36f);
         bool solo = Bot.Active;
         if (on) { UI.Text(line, solo ? "It's on" : "You both agreed", 22, Color.white, TextAnchor.MiddleLeft, true, 0); return; }
+        if (me == 2) { UI.Text(line, dares[0] || dares[1] ? $"{Make.PlayerName(dares[0] ? 0 : 1)} wants it" : "It takes both of them", 21, UI.Muted, TextAnchor.MiddleLeft, false, 0); return; }
         if (me >= 0 && dares[me]) { UI.Text(line, $"Waiting for {Make.PlayerName(1 - me)}" + Dots(), 21, Color.white, TextAnchor.MiddleLeft, false, 0); return; }
         // Whoever hasn't agreed yet is told how to.
         int asked = me >= 0 ? me : dares[0] ? 1 : dares[1] ? 0 : -1;
@@ -221,7 +222,7 @@ public partial class GameManager
         for (int c = 0; c < columns; c++)
         {
             bool pad = c == players;
-            string title = pad ? (me < 0 && pads == 1 ? "P2 GAMEPAD" : "GAMEPAD") : me >= 0 ? "YOU" : "PLAYER " + (c + 1);
+            string title = pad ? (me < 0 && pads == 1 ? "P2 GAMEPAD" : "GAMEPAD") : me >= 0 ? NetSession.Watching ? "KEYS" : "YOU" : "PLAYER " + (c + 1);
             UI.Text(new Rect(r.x + actionWidth + c * width, y, width, 30f), title, 18, pad ? UI.Muted : Tint(me >= 0 ? me : c), TextAnchor.MiddleLeft, true, 0);
         }
         y += 42f;
@@ -240,7 +241,7 @@ public partial class GameManager
             y += row;
             UI.Fill(new Rect(r.x, y - 1f, r.width, 1f), LineColor);
         }
-        string note = me >= 0 ? "Player 2's keys (arrows, Enter and so on) work too." : pads == 0 ? "Player 2 can also plug in a gamepad." : "";
+        string note = NetSession.Watching ? "" : me >= 0 ? "Player 2's keys (arrows, Enter and so on) work too." : pads == 0 ? "Player 2 can also plug in a gamepad." : "";
         UI.Text(new Rect(r.x, y + 10f, r.width, 28f), note, 18, UI.Alpha(UI.Muted, 0.75f), TextAnchor.MiddleLeft, false, 0);
     }
 
@@ -279,7 +280,7 @@ public partial class GameManager
     /// <summary>Lights up in the player's colour once they're ready. Works with their Action button, or a click if it's yours to press.</summary>
     void ReadyButton(Rect r, int p)
     {
-        int me = LocalPlayer;
+        int me = NetSession.Watching ? 2 : LocalPlayer; // 2: neither
         bool mine = me < 0 || me == p, hot = false;
         if (mine && !Paused && UI.Hit(r, out hot)) // not through the pause menu
         {

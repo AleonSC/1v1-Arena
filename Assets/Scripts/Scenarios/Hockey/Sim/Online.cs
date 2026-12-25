@@ -39,7 +39,7 @@ namespace Hockey.Sim
     {
         /// <summary>Two steps share a move, and this many moves are in every packet, so that lost ones don't matter.</summary>
         public const int StepsPerMove = 2, MovesSent = 24, MoveSize = 3;
-        public const int LogKept = 16, LogSize = 5, Head = 8;
+        public const int LogKept = 20, LogSize = 5, Head = 12;
         public static readonly int StateSize = Head + LogKept * LogSize + Rink.Size;
 
         readonly Pad[] moves = new Pad[256];
@@ -47,7 +47,7 @@ namespace Hockey.Sim
         readonly Moment[] log = new Moment[LogKept];
         readonly Brain brain;
         readonly bool online;
-        Pad last, one;
+        Pad last, one, two;
         int logged;
         float spare = 4f;
 
@@ -69,12 +69,13 @@ namespace Hockey.Sim
             {
                 Remember();
                 one = first;
-                Rink.Step(first, brain != null ? brain.Think(Rink) : online ? Move(Rink.Tick + 1) : second);
+                two = brain != null ? brain.Think(Rink) : online ? Move(Rink.Tick + 1) : second;
+                Rink.Step(first, two);
                 stepped = true;
                 foreach (var e in Rink.Events)
                 {
                     Happened.Add(e);
-                    if (online && Guest.WaitsFor(e)) log[logged++ % LogKept] = e;
+                    if (online && (Guest.WaitsFor(e) || Guest.Own(e))) log[logged++ % LogKept] = e;
                 }
             }
             return stepped;
@@ -108,8 +109,9 @@ namespace Hockey.Sim
         {
             if (d == null || d.Length != StateSize) d = new float[StateSize];
             var t = new Tape(d).Start(true);
-            float on = running ? 1f : soon ? 0.25f : 0f, use = one.Use ? 1f : 0f;
+            float on = running ? 1f : soon ? 0.25f : 0f, use = one.Use ? 1f : 0f, use2 = two.Use ? 1f : 0f;
             t.Do(ref on); t.Do(ref spare); t.Do(ref one.Aim); t.Do(ref one.Direct); t.Do(ref use); t.Do(ref logged); t.Do(ref round);
+            t.Do(ref two.Aim); t.Do(ref two.Direct); t.Do(ref use2); // for spectators: the Guest itself knows
             t.At = Head;
             for (int i = 0; i < LogKept; i++) Guest.Log(t, ref log[i]);
             Rink.Sync(t);
@@ -123,6 +125,8 @@ namespace Hockey.Sim
     /// replaces its game, which is then run ahead again with the moves the host hasn't seen; whatever turns out different (nearly
     /// always because the other player did something new) is slid into place rather than jumped to.
     /// Goals and the like count only when the host says so.
+    ///
+    /// A spectator has a Guest too, with no moves of its own. It doesn't run ahead, and takes Player 2's from the host like Player 1's.
     /// </summary>
     public sealed class Guest : Runner
     {
@@ -131,12 +135,13 @@ namespace Hockey.Sim
         readonly Vector2[] puckOff = new Vector2[Rink.Pucks], malletOff = new Vector2[2];
         readonly int[] score = new int[2];
         float[] news;
-        Pad rival;
+        Pad rival, watched;
+        readonly bool watch;
         int heard = -1;
         bool running;
         float spare = 3f;
 
-        public Guest() : base(1) { }
+        public Guest(bool watch = false) : base(1) { this.watch = watch; }
 
         /// <summary>The host has said something at all.</summary>
         public bool Ready { get; private set; }
@@ -156,6 +161,9 @@ namespace Hockey.Sim
             Happening.Strike => e.Who == 0, Happening.FireShot => e.Who == 0, Happening.FireStop => e.Who == 0,
             _ => true,
         };
+
+        /// <summary>What Player 2 does and has already seen, but nobody else.</summary>
+        internal static bool Own(Moment e) => e.Who == 1 && (e.Kind == Happening.Strike || e.Kind == Happening.FireShot || e.Kind == Happening.FireStop);
 
         internal static void Log(Tape t, ref Moment e) { t.Do(ref e.Kind); t.Do(ref e.At); t.Do(ref e.Who); t.Do(ref e.What); }
 
@@ -205,7 +213,7 @@ namespace Hockey.Sim
                 Remember();
                 Step(now);
                 stepped = true;
-                foreach (var e in Rink.Events) if (!WaitsFor(e)) Happened.Add(e);
+                foreach (var e in Rink.Events) if (!WaitsFor(e) && !(watch && Own(e))) Happened.Add(e);
             }
             return stepped;
         }
@@ -214,7 +222,7 @@ namespace Hockey.Sim
         {
             int step = Rink.Tick + 1, move = step / Host.StepsPerMove & 255;
             if (now.HasValue && step % Host.StepsPerMove == 0) mine[move] = now.Value;
-            Rink.Step(rival, mine[move]);
+            Rink.Step(rival, watch ? watched : mine[move]);
             Ahead++;
         }
 
@@ -222,17 +230,18 @@ namespace Hockey.Sim
         {
             fresh = false;
             var t = new Tape(news).Start(false);
-            float on = 0f, use = 0f;
+            float on = 0f, use = 0f, use2 = 0f;
             int logged = 0;
             t.Do(ref on); t.Do(ref spare); t.Do(ref rival.Aim); t.Do(ref rival.Direct); t.Do(ref use); t.Do(ref logged); t.Do(ref round);
-            rival.Use = use > 0.5f;
+            t.Do(ref watched.Aim); t.Do(ref watched.Direct); t.Do(ref use2);
+            rival.Use = use > 0.5f; watched.Use = use2 > 0.5f;
             if (heard < 0) heard = logged; // joined just now: that's all old
             for (int i = Mathf.Max(heard, logged - Host.LogKept); i < logged; i++)
             {
                 Moment e = default;
                 t.At = Host.Head + i % Host.LogKept * Host.LogSize;
                 Log(t, ref e);
-                Happened.Add(e);
+                if (watch || !Own(e)) Happened.Add(e);
             }
             heard = logged;
 
@@ -247,8 +256,10 @@ namespace Hockey.Sim
             Rink.Sync(t);
             score[0] = Rink.Score[0]; score[1] = Rink.Score[1];
             running = on > 0.5f; Soon = on > 0.1f; Ready = true; Ahead = 0;
+            int gap = until - Rink.Tick;
+            if (watch) spare = 3f + Mathf.Clamp(gap - 2, -6, 6); // just enough for packets that come a little late
             if (!running) until = Rink.Tick;
-            else if (!was || until - Rink.Tick > MostAhead || until < Rink.Tick) { until = Rink.Tick + 12; spare = 3f; }
+            else if (!was || gap > (watch ? 14 : MostAhead) || gap < 0) { until = Rink.Tick + (watch ? 0 : 12); if (!watch) spare = 3f; }
             Remember();
             while (Rink.Tick < until) { Remember(); Step(null); }
 
