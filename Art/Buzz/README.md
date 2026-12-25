@@ -11,7 +11,7 @@ pip install bpy==5.3.1 numpy scipy pillow xatlas
 | A drone, the train, the paw, a hoop, whatever moves (`pieces.py`) | `python3 export.py`, or with one name | seconds |
 | Wood, cloth, wrapping paper, labels (`textures.py`) | `python3 textures.py`, or with one name | seconds each |
 | Anything in the house, or the way through it (`Course.cs`) | the steps below | about half an hour on 4 cores |
-| The menu's picture (`menu.py`) | `python3 menu.py` | a few minutes |
+| The menu's picture (`menu.py`) | `python3 menu.py` | ten minutes |
 | A model from AleonSC/Model-Storage (`stored.py`) | `MODEL_STORAGE=<its folder> python3 stored.py`, then the house | a minute |
 
 ```
