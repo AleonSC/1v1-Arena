@@ -53,6 +53,8 @@ public partial class GameManager : MonoBehaviour
         typeof(Monologue),
         typeof(LastTrain),
         typeof(Taken),
+        typeof(Hush),
+        typeof(Moonshadow),
     };
 
     /// <summary>What this match is played to. The joiner gets it from the host.</summary>

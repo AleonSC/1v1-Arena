@@ -35,8 +35,8 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord and Taken the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Taken and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Taken, Hush and Moonshadow the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Taken, Hush, Moonshadow and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - In Ripcord the joiner's pull is judged on their own screen, so ping doesn't spoil the timing.
 - If Player 2 drops mid-match, the host pauses until they rejoin.
@@ -168,6 +168,31 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 - **Bucket:** let go of the wheel or the gun, and stand in the water in the middle of the ship. It keeps up with about three holes, but nobody is steering or shooting meanwhile.
 - Hitting rocks or each other at speed also makes holes. A shot through the sail slows a ship down, and one close by knocks its sailor over.
 - For the last 40 seconds a squall floods both ships. Time-out: whoever has less water wins.
+
+**Moonshadow (third person):** two ninja in a dark village. First to win two rounds. Before each round you pick a weapon, an ability and two tools; your rival can't see which.
+
+| | Player 1 | P2 | Gamepad |
+|---|---|---|---|
+| Move, look | W A S D, mouse | Arrows, I J K L | Sticks |
+| Light, heavy attack | Click, Right click | Enter, O | RB, RT |
+| Block, parry | Q | U | LT |
+| Ability | E | H | LB |
+| Tools | R, F (or 1, 2) | Y, P | X, Y |
+| Lantern, door | X (or middle click) | N | Right stick press |
+| Jump, climb | Space | Right Shift | A |
+| Dash | Left Shift | `.` | Left stick press |
+| Sneak, slide, drop | C (or Left Ctrl) | `,` | B |
+
+- **Assassinate:** get behind them, or above them, unseen. When the prompt shows, a light attack kills at once.
+- **Combo:** each light hit that lands makes your next heavy faster and harder, up to three.
+- **Block** breaks after three seconds, sooner under blows. Block just as a blow lands and you parry: they're stunned.
+- **Weapons:** the katana cuts fast and its heavy is a long stab. The bo reaches furthest and its heavy spins all the way round. The sai are quickest and shortest; their heavy catches a blade that comes at them, then stabs with both.
+- **Abilities:** blink (hold for a ghost where you'll end up, let go to be there), smoke bomb (blinds your rival, not you), shadow (nothing can touch you, but your shadow can be seen).
+- **Tools:** kunai, caltrops, firecrackers, grappling hook (up onto a roof, or it pulls your rival to you), blowpipe (slows), double (a straw you; whoever hits it is stunned).
+- **Parkour:** hold jump at a wall to run up it, or along it when you come at a slant. Jump again to kick off. You vault low things, hang from edges, and walk lines, poles and beams. Sneak while dashing to slide, and as you land from high up to roll.
+- **Lanterns** throw your shadow on the paper walls. Put them out, or light them behind your rival. Paper can be cut and jumped through.
+- Running can be heard, sneaking can't. White arcs show where a sound came from.
+- A round lasts 3 minutes. For the last 45 seconds you see each other through walls. Time-out: most health.
 
 **Air Hockey:** first to 7 goals, or most after 2½ minutes. Level? Golden goal, and the goals keep growing.
 Vs bot / online, the mouse moves your mallet and Click uses a power-up (W A S D + Space work too). With two at one screen: the usual keys, seen from the side.
@@ -312,6 +337,25 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 - **If you're held:** grab back and punch, or keep your banana, keep moving and punch the arm that holds you. A few of those and they lose their grip.
 - **Incinerator:** a banana in the tray counts for whoever presses, so guard yours. The peel comes back out, and is slippery.
 - In the last minute every banana is marked. Time-out: whoever has burnt more wins.
+
+**Hush (over the shoulder, split screen locally):** a packed station, a silenced pistol under your coat, and your rival somewhere in the crowd. Hit them three times, or get them noticed. If you're both still standing when the last train comes, you both board it, and it's knives until the next stop.
+
+| | Player 1 | P2 | Gamepad |
+|---|---|---|---|
+| Move | W A S D | Arrows | Left stick |
+| Look | Mouse | I J K L | Right stick |
+| Shoot / slash, hold to stab | Click (or F) | Enter | RT |
+| Steady the pistol / guard | Hold Right-click (or E) | Hold O | Hold LT |
+| Hurry / dodge | Left Shift or Space | Right Shift | A |
+| Press on a wound | Hold R | Hold U | Hold X |
+
+- **Attention:** shooting, running, aiming or bleeding where people can see it fills your bar. Full, and the police have you. It empties while you blend in.
+- **Trains:** while one roars through (about 3 seconds), nobody notices a shot. The boards count down to it.
+- **The crowd:** good cover, but hitting one of them fills almost half your bar.
+- **Turning heads:** shoot a lamp or a window near your rival, and everybody around looks at them.
+- **Wounds:** a hit leaves a trail of blood until you stand still and press on it for 2 seconds, which also mends some of it. After each hit your coat's lining stops further shots for a moment.
+- **Knives:** a guard stops a slash, a stab goes through a guard, a slash is quicker than a stab. Guard at the last moment to parry. Two stabs at once lock the knives: hammer the button. The lights go out in tunnels.
+- Time-out: whoever has more health at the next stop wins.
 
 **Ace High (3D dogfight, split screen locally):** Player 1 flies the red plane, Player 2 the blue one. Shoot your rival down three times.
 
@@ -472,13 +516,15 @@ At half its spin a blade wakes its beast, which floats above it and uses its pow
 | Last Train | Over the shoulder while you pick, from the side while it plays out (split screen locally) | Three hits (2 minutes; time-out: most hearts, then the next hit) |
 | Ripcord | Stadium camera | Out-spin the other blade, or knock it out of the dish (75 seconds; time-out: most spin) |
 | Taken | Third person, then first person (split screen locally) | Alien: drag the farmer to your ship. Farmer: last until morning, or steal the ship (3 minutes) |
+| Hush | Over the shoulder (split screen locally) | Put your rival down, or get them noticed (100 seconds, the second half with knives; time-out: most health) |
+| Moonshadow | Third person (split screen locally) | Kill the other ninja, first to two rounds (3 minutes each; time-out: most health) |
 
 ## Add a scenario
 1. Create a class in `Assets/Scripts/Scenarios/` that inherits `Scenario`.
 2. Build the world in `BuildWorld()`, parenting everything under `transform` (auto-cleaned after the round).
    Make objects with `Make.Prim` and materials with `Make.Lit`. `GameObject.CreatePrimitive` on its own is pink in builds: Unity leaves out its material.
 3. Gate player input on `IsPlaying`. Use `Controls.Horizontal/Vertical/ActionPressed(playerIndex)`, or `Controls.Pointer(playerIndex, ...)`
-   for the mouse (vs bot / online only, so offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand(who)` for a cursor that also works with keys and a gamepad. `Controls.LocalStaff(who)` is Tightrope's.
+   for the mouse (vs bot / online only, so offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand(who)` for a cursor that also works with keys and a gamepad. `Controls.LocalStaff(who)` is Tightrope's, `Controls.LocalNinja(who)` Moonshadow's.
 4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs.
 5. Add the type to `ScenarioTypes` in `GameManager.cs`.
 6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds and the pause menu.
@@ -492,9 +538,9 @@ Online works automatically: the host mirrors every primitive mesh (lit, or unlit
 sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` and build it with `ModelBuilder`. For anything else custom, extend
 `Core/Net/Mirror.cs` to recognise it. Both online players need the same version of the game.
 
-Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs` and `Taken.cs`
+Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs` and `Moonshadow.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
-`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs` sends the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`.
+`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs` and `Moonshadow.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs` sends the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`.
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`).
 
 Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
@@ -600,6 +646,12 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Scenarios/Taken/` — Taken. `Sim/` is the game itself (no scene objects, 60 steps a second): `Farm.cs` (houses, roofs, hideouts, fields, finding the way), `TakenSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
   `TakenState.cs` is one moment of it, from the simulation or the network; `TakenView.cs` (cameras, what happens), `TakenNight.cs` (moon, lamps, beam, torch), `TakenFields.cs` (corn, grass), `TakenLook.cs` (models), `TakenBody.cs`, `TakenPose.cs` and `TakenEye.cs` (alien, farmer, their eyes), `TakenHud.cs`, `TakenAudio.cs` and `TakenSounds.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Taken/` + `Resources/Taken/` — its farm, ship, alien, farmer, cows and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Taken/README.md)
+- `Scenarios/Hush/` — Hush. `Sim/` is the game itself (no scene objects, 60 steps a second): `HushSim.cs` (the platform: pistols, attention, trains), `HushSim.Train.cs` (the knife fight), `Crowd.cs` (fifty people with somewhere to go, and what they notice), `Station.cs` (the floor plan), `Rules.cs` (every number to tune), `Brain.cs` (bot).
+  `HushState.cs` is one moment of it, from the simulation or the network, and says what has to be sent. `HushView.cs` (what happens), `HushEye.cs` (cameras), `HushStage.cs` (station, trains, light), `HushPeople.cs` and `HushPose.cs` (everybody), `HushLook.cs` (models, materials), `HushFx.cs` (smoke, sparks, blood), `HushHud.cs`, `HushAudio.cs` and `HushSounds.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Hush/` + `Resources/Hush/` — its station, train, people and baked light, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Hush/README.md)
+- `Scenarios/Moonshadow/` — Moonshadow. `Sim/` is the game itself (no scene objects, 60 steps a second): `MoonSim.cs` (rounds, being seen and heard), `Ninja.cs`, `Moves.cs` (parkour), `Fight.cs`, `Tools.cs` (abilities and what is thrown), `Village.cs` (every house, lantern and prop), `World.cs` (what can be stood on, seen and cut through), `Nav.cs` and `Brain.cs` (bot; it only goes by what it can see and hear), `Rules.cs` (every number to tune).
+  `MoonState.cs` is one moment of it, from the simulation or the network. `MoonView.cs` (cameras, effects), `MoonVillage.cs`, `MoonLight.cs` (lanterns, and the shadows they throw), `MoonNinja.cs`, `MoonPose.cs` and `MoonBody.cs` (how a ninja moves, down to the bones), `MoonLook.cs` (models, materials), `MoonHud.cs`, `Armoury.cs` (the cards before a round), `MoonSounds.cs` and `MoonAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Moonshadow/` + `Resources/Moonshadow/` — its village, ninja, weapons, icons and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Moonshadow/README.md)
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
 
 ## Tune the spin-outs
@@ -775,3 +827,27 @@ All in `Scenarios/Taken/Sim/Rules.cs`:
 - `LooseFirst`, `LooseMore` — how hard it is to break loose; `WireTime` — how long stealing the ship takes
 
 The buildings, hideouts and fences are in `Farm.cs`. After changing them the farm has to be made again: see `Art/Taken/README.md`. In `Brains.cs`, the `By(easy, hard)` pairs set how well the bots play.
+
+## Tune Hush
+All in `Scenarios/Hush/Sim/Rules.cs`:
+- `StationSeconds`, `TrainSeconds` — how long the platform and the knife fight last
+- `People`, `Police` — how packed it is, and how many of them count for more
+- `ReadyStill` to `MostStray` — how far shots stray, from standing and steady to running
+- `Bullet`, `Lining`, `PressTime`, `Mend` — what a hit costs, how long the next one doesn't count, and what pressing on a wound does
+- `SeenShot` to `BumpCost`, `Forget` — what people notice, and how fast they forget it
+- `FirstTrain`, `TrainEvery`, `LoudFrom`, `LoudTo` — when trains come, and how long they hide the noise
+- `SlashHurt`, `StabHurt`, `ParryWindow`, `StaggerTime` and the costs in breath — the knife fight
+
+In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot plays.
+
+## Tune Moonshadow
+All in `Scenarios/Moonshadow/Sim/Rules.cs`:
+- `katana`, `bo`, `sai`, `heavies` — how fast each blow comes, how far it reaches, what it does, and how long it stuns
+- `GuardFor`, `Parry`, `ParryStun` — how long a block lasts, how exact a parry has to be, and what it's worth
+- `FlowFor`, `FlowWind`, `HeavyPerFlow` — how long a combo stays alive, and what it adds to a heavy
+- `Run`, `Dash`, `Breath`, `Jump`, `RunUp`, `WallRunFor` — how fast and how far ninja get about
+- `Unseen`, `Calm`, `KillReach`, `KillAngle` — how easy it is to assassinate
+- `Recharge`, `Carried`, `Refill` — how often abilities are ready, how many tools you carry, and how soon they come back
+- `PickTime`, `Reveal` — seconds to choose, and how long before the end both are shown through walls
+
+Houses, lanterns and props are in `Village.cs`. After moving any, see [Art/Moonshadow](Art/Moonshadow/README.md).
