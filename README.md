@@ -27,8 +27,8 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High and Dumpster Dive the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive and Hush the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Hush and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
@@ -305,6 +305,25 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 - **Incinerator:** a banana in the tray counts for whoever presses, so guard yours. The peel comes back out, and is slippery.
 - In the last minute every banana is marked. Time-out: whoever has burnt more wins.
 
+**Hush (over the shoulder, split screen locally):** a packed station, a silenced pistol under your coat, and your rival somewhere in the crowd. Hit them three times, or get them noticed. If you're both still standing when the last train comes, you both board it, and it's knives until the next stop.
+
+| | Player 1 | P2 | Gamepad |
+|---|---|---|---|
+| Move | W A S D | Arrows | Left stick |
+| Look | Mouse | I J K L | Right stick |
+| Shoot / slash, hold to stab | Click (or F) | Enter | RT |
+| Steady the pistol / guard | Hold Right-click (or E) | Hold O | Hold LT |
+| Hurry / dodge | Left Shift or Space | Right Shift | A |
+| Press on a wound | Hold R | Hold U | Hold X |
+
+- **Attention:** shooting, running, aiming or bleeding where people can see it fills your bar. Full, and the police have you. It empties while you blend in.
+- **Trains:** while one roars through (about 3 seconds), nobody notices a shot. The boards count down to it.
+- **The crowd:** good cover, but hitting one of them fills almost half your bar.
+- **Turning heads:** shoot a lamp or a window near your rival, and everybody around looks at them.
+- **Wounds:** a hit leaves a trail of blood until you stand still and press on it for 2 seconds, which also mends some of it. After each hit your coat's lining stops further shots for a moment.
+- **Knives:** a guard stops a slash, a stab goes through a guard, a slash is quicker than a stab. Guard at the last moment to parry. Two stabs at once lock the knives: hammer the button. The lights go out in tunnels.
+- Time-out: whoever has more health at the next stop wins.
+
 **Ace High (3D dogfight, split screen locally):** Player 1 flies the red plane, Player 2 the blue one. Shoot your rival down three times.
 
 | | Fly (up is up) | Guns | Rocket | Boost (hold) | Brake (hold) | Barrel roll | Flares |
@@ -358,6 +377,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 | Thin Ice | Behind your skater (split screen locally) | First over the line (2½ minutes; time-out: furthest ahead) |
 | Ace High | Behind your plane (split screen locally) | First to three shoot-downs (3 minutes; time-out: most shoot-downs, then most health) |
 | Dumpster Dive | First person (split screen locally) | First to burn three bananas (4 minutes; time-out: most bananas) |
+| Hush | Over the shoulder (split screen locally) | Put your rival down, or get them noticed (100 seconds, the second half with knives; time-out: most health) |
 
 ## Add a scenario
 1. Create a class in `Assets/Scripts/Scenarios/` that inherits `Scenario`.
@@ -464,6 +484,9 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Scenarios/Dump/` — Dumpster Dive. `Sim/` is the game itself (no scene objects, 60 steps a second): `DumpSim.cs` (grabbing, throwing, punching, holding on, the incinerator), `Diver.cs` (a player), `Heap.cs` (over a thousand loose pieces of rubbish), `Junk.cs` (what there is, and how heavy), `Pit.cs` (walls, ground, heaps), `Rules.cs` (every number to tune), `Brain.cs` and `Trails.cs` (bot).
   `DumpState.cs` is one moment of it, from the simulation or the network, and says what has to be sent. `DumpView.cs` (cameras, what happens), `DumpAir.cs` (pit, light, incinerator), `DumpLook.cs` (models, drawing the rubbish), `DumpBody.cs` and `DumpPose.cs` (divers), `DumpFx.cs` (dust, flies, aim line), `DumpHud.cs`, `DumpAudio.cs` and `DumpSounds.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Dump/` + `Resources/Dump/` — its pit, rubbish, divers and incinerator, made in Blender by script, and their shaders. [How to change them](Art/Dump/README.md)
+- `Scenarios/Hush/` — Hush. `Sim/` is the game itself (no scene objects, 60 steps a second): `HushSim.cs` (the platform: pistols, attention, trains), `HushSim.Train.cs` (the knife fight), `Crowd.cs` (fifty people with somewhere to go, and what they notice), `Station.cs` (the floor plan), `Rules.cs` (every number to tune), `Brain.cs` (bot).
+  `HushState.cs` is one moment of it, from the simulation or the network, and says what has to be sent. `HushView.cs` (what happens), `HushEye.cs` (cameras), `HushStage.cs` (station, trains, light), `HushPeople.cs` and `HushPose.cs` (everybody), `HushLook.cs` (models, materials), `HushFx.cs` (smoke, sparks, blood), `HushHud.cs`, `HushAudio.cs` and `HushSounds.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Hush/` + `Resources/Hush/` — its station, train, people and baked light, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Hush/README.md)
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
 
 ## Tune the spin-outs
@@ -575,3 +598,15 @@ All in `Scenarios/Dump/Sim/Rules.cs`:
 - `HeldSlow`, `GripPunched`, `GripFights`, `GripTires` — how much being held slows you, and what makes a grip give way
 
 How heavy each thing is stands in `Junk.cs`. In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot plays.
+
+## Tune Hush
+All in `Scenarios/Hush/Sim/Rules.cs`:
+- `StationSeconds`, `TrainSeconds` — how long the platform and the knife fight last
+- `People`, `Police` — how packed it is, and how many of them count for more
+- `ReadyStill` to `MostStray` — how far shots stray, from standing and steady to running
+- `Bullet`, `Lining`, `PressTime`, `Mend` — what a hit costs, how long the next one doesn't count, and what pressing on a wound does
+- `SeenShot` to `BumpCost`, `Forget` — what people notice, and how fast they forget it
+- `FirstTrain`, `TrainEvery`, `LoudFrom`, `LoudTo` — when trains come, and how long they hide the noise
+- `SlashHurt`, `StabHurt`, `ParryWindow`, `StaggerTime` and the costs in breath — the knife fight
+
+In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot plays.
