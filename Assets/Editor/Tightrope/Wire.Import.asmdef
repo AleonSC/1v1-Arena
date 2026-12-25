@@ -1,0 +1,7 @@
+{
+    "name": "Wire.Import",
+    "rootNamespace": "",
+    "references": [],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

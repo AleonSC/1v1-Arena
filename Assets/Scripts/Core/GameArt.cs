@@ -6,8 +6,9 @@ using UnityEngine;
 
 /// <summary>
 /// The menu's picture and one-line summary for each game. A picture is a small clay scene (see MenuArt/Scenes) whose layers
-/// are moved around here, with a few live sparks on top; there are no art files, but for
-/// Masquerade's (Art/Masquerade/textures.py) and Thin Ice's (Art/Skate/menu.py).
+/// are moved around here, with a few live sparks on top; there are no art files, but for Masquerade's (Art/Masquerade/textures.py),
+/// Rainbow's End's (Art/Rainbow/menu.py), Tightrope's (Art/Tightrope/look.py), Broadside's (Art/Broadside/menu.py) and
+/// Thin Ice's (Art/Skate/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture.
 ///
@@ -51,7 +52,10 @@ public static class GameArt
         { typeof(CrashTest), new Entry { Tagline = "Knives out, dummies watching", Scene = new Exhibit(Scenes.Crash), Draw = Stabs, Start = 0.62f } },
         { typeof(Skysunder), new Entry { Tagline = "Five forms. One sky", Scene = new Exhibit(Scenes.Sunder), Draw = Rivals, Start = 1.1f } },
         { typeof(Masquerade), new Entry { Tagline = "Which guest is your rival?", Draw = Masks, Start = 1.05f } }, // made in Blender, not of clay
-        { typeof(ThinIce), new Entry { Tagline = "Left, right, left, right", Draw = Skaters, Start = 0.5f } }, // this too
+        { typeof(RainbowsEnd), new Entry { Tagline = "Carry the gold. Don't spill it.", Draw = Spill, Start = 0.7f } }, // so is this
+        { typeof(Tightrope), new Entry { Tagline = "Keep your balance, take theirs", Draw = Walkers, Start = 0.3f } }, // and this
+        { typeof(Broadside), new Entry { Tagline = "One ship, one pair of hands", Draw = Volley, Start = 0.8f } }, // and this
+        { typeof(ThinIce), new Entry { Tagline = "Left, right, left, right", Draw = Skaters, Start = 0.5f } }, // and this
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -166,6 +170,7 @@ public static class GameArt
         // x, y = the middle of the shape
         public void Box(float x, float y, float w, float h, Color c) => UI.Fill(At(x, y, w, h), c);
         public void Dot(float x, float y, float radius, Color c) => UI.Circle(At(x, y, radius * 2f, radius * 2f), c);
+        public void Oval(float x, float y, float w, float h, Color c) => UI.Circle(At(x, y, w, h), c);
         public void Glow(float x, float y, float radius, Color c) => UI.Glow(At(x, y, 0, 0).center, radius * k, c);
         public void Glow(Vector2 at, float radius, Color c) => Glow(at.x, at.y, radius, c);
 
@@ -705,6 +710,93 @@ public static class GameArt
             c.Glow(eye, 6f, UI.Alpha(Color.Lerp(red ? Red : Blue, Color.white, 0.6f), 0.9f * glint));
         }
     }
+
+    static readonly Texture2D[] walkers = new Texture2D[3];
+
+    /// <summary>The gorge, the rope with blue on it, and red. The rope sways, and they lean into each other.</summary>
+    static void Walkers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.42f, 0.55f, 0.66f));
+        float bob = 2.2f * Sin(t * 2.1f), jab = Mathf.Pow(Mathf.Max(0f, Sin(t * 2.1f + 0.9f)), 6f);
+        for (int i = 0; i < walkers.Length; i++)
+        {
+            if (walkers[i] == null) walkers[i] = Resources.Load<Texture2D>("Tightrope/Menu" + i);
+            if (walkers[i] == null) continue;
+            c.Image(walkers[i], i == 0 ? new Shift(-2f * Sin(t * 0.45f), -6f, 1.03f) : new Shift(2f * Sin(t * 0.45f) + (i == 2 ? 3f * jab : 1.2f * jab), bob - 6f, 1.03f));
+        }
+    }
+
+    static readonly Texture2D[] rainbow = new Texture2D[3];
+
+    /// <summary>Two carriers on their way to the pot at the end of the rainbow, losing some of it as they go.</summary>
+    static void Spill(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.45f, 0.67f, 0.9f));
+        float sway = Sin(t * 0.4f);
+        for (int i = 0; i < rainbow.Length; i++)
+        {
+            if (rainbow[i] == null) rainbow[i] = Resources.Load<Texture2D>("Rainbow/Menu" + i);
+            if (rainbow[i] == null) continue;
+            var move = i == 0 ? new Shift(-2f * sway, 0f, 1.03f) : i == 1 ? new Shift(1f * sway, 1.6f * Sin(t * 1.1f + 1.4f), 1.03f) : new Shift(3.5f * sway, 2f * Sin(t * 0.9f), 1.02f);
+            c.Image(rainbow[i], move);
+            if (i == 0) // the gold in the pot
+                for (int k = 0; k < 3; k++) c.Spark(move.Of(82f + 21f * k, -66f + 5f * (k % 2)), 9f * Mathf.Clamp01(Sin(t * 1.7f + k * 2.3f) * 3f - 2f), new Color(1f, 0.95f, 0.7f, 0.9f));
+            else Coins(c, move.Of(i == 1 ? -83f : -6f, i == 1 ? -101f : -84f), i == 1 ? 0.5f : 1f, t + i * 0.37f);
+        }
+    }
+
+    /// <summary>Coins that jump out of a sack, turning as they fall. `at` is its mouth, as menu.py found it.</summary>
+    static void Coins(Canvas c, Vector2 at, float size, float t)
+    {
+        const int many = 6;
+        const float each = 1.5f; // seconds in the air
+        for (int i = 0; i < many; i++)
+        {
+            float turns = t / each + i / (float)many, s = (turns - Mathf.Floor(turns)) * each, luck = Mathf.Repeat(Mathf.Floor(turns) * 0.618f + i * 0.37f, 1f);
+            float x = at.x + size * (4f + (20f + 34f * luck) * s), y = at.y + size * (-(46f + 26f * luck) * s + 108f * s * s);
+            float spin = s * (7f + 5f * luck) + i, wide = 0.25f + 0.75f * Mathf.Abs(Mathf.Cos(spin)), r = 9.5f * size, seen = Mathf.Clamp01(s * 9f) * Mathf.Clamp01((each - s) * 5f);
+            c.Oval(x, y, r * wide + 1.6f * size, r + 1.6f * size, UI.Alpha(new Color(0.62f, 0.36f, 0.05f), seen));
+            c.Oval(x, y, r * wide, r, UI.Alpha(new Color(1f, 0.79f, 0.22f), seen));
+            c.Oval(x - 0.6f * size, y - 0.8f * size, r * wide * 0.62f, r * 0.62f, UI.Alpha(new Color(1f, 0.92f, 0.55f), seen * (0.35f + 0.65f * wide)));
+        }
+    }
+
+    static readonly Texture2D[] sea = new Texture2D[3];
+    /// <summary>Where the guns' mouths are, as Art/Broadside/menu.py found them, and when they go off.</summary>
+    static readonly Vector3[] muzzles = { new Vector3(-57f, 73f, 0.35f), new Vector3(-15f, 64f, 0.62f), new Vector3(96f, 51f, 2.5f), new Vector3(122f, 51f, 2.8f) };
+
+    /// <summary>Two ships at sunset, riding the swell by themselves and trading shots.</summary>
+    static void Volley(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.35f, 0.33f, 0.4f));
+        float beat = t % 4.4f;
+        var far = new Shift(1.5f * Sin(t * 0.35f), 1.3f * Sin(t * 0.9f + 1f), 1.03f, 95f, 50f);
+        var near = new Shift(-2.2f * Sin(t * 0.35f) - 2f * Fade(beat - 0.35f, 5f), 2.4f * Sin(t * 0.8f), 1.04f, -90f, 90f);
+        for (int i = 0; i < sea.Length; i++)
+        {
+            if (sea[i] == null) sea[i] = Resources.Load<Texture2D>("Broadside/Menu" + i);
+            if (sea[i] != null) c.Image(sea[i], i == 0 ? new Shift(0f, 0f, 1.03f) : i == 1 ? far : near);
+            if (i == 0) continue;
+            for (int n = i == 1 ? 2 : 0; n < (i == 1 ? 4 : 2); n++)
+            {
+                float age = beat - muzzles[n].z, big = i == 1 ? 0.42f : 1f;
+                if (age < 0f || age > 2.2f) continue;
+                var at = (i == 1 ? far : near).Of(muzzles[n].x, muzzles[n].y);
+                var way = i == 1 ? new Vector2(-0.35f, 0.25f) : new Vector2(0.8f, 0.12f);
+                for (int k = 0; k < 6; k++) // smoke, going off ahead of the gun and then up
+                {
+                    float out_ = (1f - Mathf.Exp(-age * (2.4f + k * 0.5f))) * (8f + 6f * k) * big;
+                    var puff = at + way * out_ + new Vector2(Sin(k * 2.4f + n) * 3f, -age * (3f + k)) * big;
+                    c.Glow(puff, (9f + 2.5f * k + age * 16f) * big, new Color(0.95f, 0.87f, 0.82f, 0.95f * Fade(age, 1.3f)));
+                }
+                c.Glow(at, 60f * big, UI.Alpha(new Color(1f, 0.66f, 0.3f), Fade(age, 9f)));
+                c.Glow(at, 22f * big, UI.Alpha(new Color(1f, 0.95f, 0.8f), Fade(age, 12f)));
+            }
+        }
+    }
+
+    /// <summary>1 as something starts, dying away after it; 0 before.</summary>
+    static float Fade(float age, float quick) => age < 0f ? 0f : Mathf.Exp(-age * quick);
 
     static readonly Texture2D[] canal = new Texture2D[3];
     /// <summary>Thin Ice: two racers coming out from under a bridge, now one ahead and now the other, in falling snow. From menu.py.</summary>
