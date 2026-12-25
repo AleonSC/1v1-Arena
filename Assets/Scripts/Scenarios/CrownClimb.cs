@@ -524,6 +524,15 @@ public class CrownClimb : Scenario
         HideOffscreen();
     }
 
+    /// <summary>The bubble waves, once both players have moved. Both are looked at before either is caught, so two that touch at the same moment both count.</summary>
+    void LateUpdate()
+    {
+        if (!IsPlaying) return;
+        bool caught1 = players[0].SpreadWave(Time.deltaTime), caught0 = players[1].SpreadWave(Time.deltaTime);
+        if (caught0) players[0].Bubble();
+        if (caught1) players[1].Bubble();
+    }
+
     protected override void Tick()
     {
         int leader = !players[1].InPlay || (players[0].InPlay && players[0].transform.position.y >= players[1].transform.position.y) ? 0 : 1;
@@ -1052,7 +1061,6 @@ public class PlatformerPlayer : MonoBehaviour
 
                 if (attack && attackCooldown <= 0f) Attack();
             }
-            SpreadWave(dt);
 
             v.y = Mathf.Max(v.y, -MaxFall);
             rb.SetVel(v);
@@ -1190,9 +1198,10 @@ public class PlatformerPlayer : MonoBehaviour
 
     float WaveRadius => PullRange * Mathf.Clamp01((WaveTime - wave) / WaveGrow);
 
-    void SpreadWave(float dt)
+    /// <summary>Whether it touches the rival, who is then to be told: see CrownClimb.LateUpdate.</summary>
+    public bool SpreadWave(float dt)
     {
-        if (wave <= 0f) return;
+        if (wave <= 0f) return false;
         bool growing = WaveTime - wave < WaveGrow;
         wave -= dt;
         var d = (Vector2)(Rival.transform.position - transform.position);
@@ -1202,8 +1211,7 @@ public class PlatformerPlayer : MonoBehaviour
             if (d.x != 0f) facing = Mathf.Sign(d.x);
             for (int i = 1; i <= 14; i++) // a string of little bubbles over to them
                 Fx.Burst2D(scenario.transform, (Vector2)transform.position + d * (i / 14f), UI.Alpha(BubbleColor, 0.85f), 1, 0.8f, 0.2f + i * 0.02f, 0.4f, 0f, CrownClimb.OrderFx);
-            Rival.Bubble();
-            return;
+            return true;
         }
         if (growing && WaveTime - wave >= WaveGrow) // full size: bubbles all round the rim show how far it got
             for (int i = 0; i < 28; i++)
@@ -1213,12 +1221,13 @@ public class PlatformerPlayer : MonoBehaviour
             }
         if (Helpless) wave = 0f; // got hit first
         if (wave <= 0f) attackCooldown = AttackCooldown * 0.5f - WaveTime; // missing costs less
+        return false;
     }
 
     public bool Vulnerable => !Helpless && immune <= 0f;
 
     /// <summary>Caught by the rival's bubble: dragged toward them for a moment, then free to move again.</summary>
-    void Bubble()
+    public void Bubble()
     {
         pull = PullTime;
         immune = PullTime + HitImmunity;

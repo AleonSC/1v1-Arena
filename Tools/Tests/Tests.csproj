@@ -16,9 +16,10 @@
   <ItemGroup>
     <Compile Include="*.cs" />
     <Compile Include="$(Scripts)/**/Sim/**/*.cs;$(Scripts)/**/Tests/**/*.cs" />
-    <!-- What OnlineTests.cs and SaberTests.cs are about. -->
+    <!-- What the tests in this folder are about. -->
     <Compile Include="$(Scripts)/Core/Net/Link.cs" />
     <Compile Include="$(Scripts)/Scenarios/Saber/SaberSim.cs;$(Scripts)/Scenarios/Saber/SaberBot.cs;$(Scripts)/Scenarios/Saber/SaberMoves.cs;$(Scripts)/Scenarios/Fighting/Moves.cs;$(Scripts)/Scenarios/Fighting/Sim.cs" />
+    <Compile Include="$(Scripts)/Scenarios/Wizard/WizardSim.cs;$(Scripts)/Scenarios/Wizard/Spells.cs" />
   </ItemGroup>
 
   <ItemGroup>
