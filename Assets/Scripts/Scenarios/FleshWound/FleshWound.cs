@@ -31,7 +31,7 @@ public class FleshWound : Scenario
         {
             new Briefing.Binding("Point the sword", "[Mouse]", "[I] [J] [K] [L]", "[Right stick]"),
             new Briefing.Binding("Step", "[A] [D]", "[Left] [Right]", "[Left stick]"),
-            new Briefing.Binding("Hand high, low", "[W] [S]", "[Up] [Down]", "[Left stick]"),
+            new Briefing.Binding("Hand up, hand down", "[W] [S]", "[Up] [Down]", "[Left stick]"),
             new Briefing.Binding("Shield up", "Hold [Right click]", "Hold [O]", "Hold [LT]"),
             new Briefing.Binding("Lunge, spring back", "[Click]", "[Enter]", "[RT]"),
         },
