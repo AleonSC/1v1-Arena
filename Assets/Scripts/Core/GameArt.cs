@@ -6,7 +6,7 @@ using UnityEngine;
 
 /// <summary>
 /// The menu's picture and one-line summary for each game. A picture is a small clay scene (see MenuArt/Scenes) whose layers
-/// are moved around here, with a few live sparks on top; there are no art files.
+/// are moved around here, with a few live sparks on top; there are no art files, but for Masquerade's (Art/Masquerade/textures.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture.
 ///
@@ -49,7 +49,7 @@ public static class GameArt
         { typeof(CastleSiege), new Entry { Tagline = "Build a fort, wreck theirs", Scene = new Exhibit(Scenes.Siege), Draw = Besiegers, Start = 0.55f } },
         { typeof(CrashTest), new Entry { Tagline = "Knives out, dummies watching", Scene = new Exhibit(Scenes.Crash), Draw = Stabs, Start = 0.62f } },
         { typeof(Skysunder), new Entry { Tagline = "Five forms. One sky", Scene = new Exhibit(Scenes.Sunder), Draw = Rivals, Start = 1.1f } },
-        { typeof(Masquerade), new Entry { Tagline = "Which guest is your rival?", Draw = Masks, Start = 1f } }, // no clay scene yet
+        { typeof(Masquerade), new Entry { Tagline = "Which guest is your rival?", Draw = Masks, Start = 1.05f } }, // made in Blender, not of clay
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -149,6 +149,13 @@ public static class GameArt
             var a = print.Area;
             var at = s.Of(a.center.x, a.center.y);
             UI.Image(At(at.x, at.y, a.width * s.Scale, a.height * s.Scale), print.Texture, alpha);
+        }
+
+        /// <summary>A picture as big as a scene.</summary>
+        public void Image(Texture picture, Shift s, float alpha = 1f)
+        {
+            var at = s.Of(0f, 0f);
+            UI.Image(At(at.x, at.y, Scene.Size * s.Scale, Scene.Size * s.Scale), picture, alpha);
         }
 
         /// <summary>Where a spot that the scene marked is now.</summary>
@@ -673,33 +680,28 @@ public static class GameArt
         UI.Image(new Rect(r.center.x - size.x / 2f, r.center.y - size.y / 2f, size.x, size.y), print.Texture, alpha);
     }
 
-    /// <summary>A crowd in the same masks. Now and then, a red glint and a blue one.</summary>
+    static readonly Texture2D[] ball = new Texture2D[3];
+
+    /// <summary>A ball: the room, three guests, and two in front. Now and then there is a red glint behind one mask, and a blue one behind the other.</summary>
     static void Masks(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.17f, 0.07f, 0.1f));
-        c.Glow(0f, -40f, 210f, new Color(1f, 0.7f, 0.35f, 0.3f));
-        for (int row = 0; row < 3; row++)
-            for (int i = -4; i <= 4; i++)
-            {
-                int n = (i + 4) + row * 9;
-                float size = 0.72f + 0.2f * row, x = (i + (row % 2 == 0 ? 0f : 0.5f)) * 62f * size + 5f * Sin(t * 0.9f + n * 2.1f), y = -46f + row * 62f + 2f * Mathf.Abs(Sin(t * 2.3f + n));
-                float lit = 0.5f + 0.25f * row;
-                Color Dim(float r, float g, float b) => new Color(r * lit, g * lit, b * lit);
-                var coat = n % 4 == 0 ? Dim(0.5f, 0.28f, 0.56f) : n % 4 == 1 ? Dim(0.2f, 0.48f, 0.38f) : n % 4 == 2 ? Dim(0.82f, 0.56f, 0.22f) : Dim(0.42f, 0.44f, 0.52f);
-                c.Dot(x, y + 52f * size, 27f * size, coat);
-                c.Box(x, y + 90f * size, 54f * size, 76f * size, coat);
-                c.Dot(x, y + 14f * size, 16f * size, Dim(0.88f, 0.7f, 0.57f));
-                c.Box(x, y + 11f * size, 30f * size, 13f * size, Dim(1f, 0.98f, 0.94f));
-                bool red = n == 12, blue = n == 23;
-                float glint = red ? Mathf.Clamp01(Sin(t * 1.4f) * 4f - 2.6f) : blue ? Mathf.Clamp01(Sin(t * 1.4f + 2.4f) * 4f - 2.6f) : 0f;
-                for (int e = -1; e <= 1; e += 2)
-                {
-                    c.Dot(x + e * 7f * size, y + 11f * size, 3.4f * size, Color.Lerp(new Color(0.05f, 0.04f, 0.06f), red ? Red : Blue, glint));
-                    if (glint > 0f) c.Glow(x + e * 7f * size, y + 11f * size, 15f * size, UI.Alpha(red ? Red : Blue, 0.8f * glint));
-                }
-                c.Box(x, y - 1f * size, 46f * size, 4f * size, Dim(0.12f, 0.1f, 0.13f));
-                c.Box(x, y - 11f * size, 27f * size, 20f * size, Dim(0.12f, 0.1f, 0.13f));
-            }
+        var near = new Shift(4.5f * Sin(t * 0.45f), 0.8f * Sin(t * 1.3f), 1.02f, 0f, 165f);
+        for (int i = 0; i < ball.Length; i++)
+        {
+            if (ball[i] == null) ball[i] = Resources.Load<Texture2D>("Masquerade/Menu" + i);
+            if (ball[i] == null) continue;
+            c.Image(ball[i], i == 2 ? near : new Shift((i == 1 ? 1f : -2f) * Sin(t * 0.45f), i == 1 ? 1.2f * Sin(t * 1.1f + 1f) : 0f, 1.03f));
+        }
+        for (int i = 0; i < 4; i++) // their eyes, as textures.py found them
+        {
+            bool red = i < 2;
+            float glint = Mathf.Clamp01(Sin(t * 1.5f + (red ? 0f : 3.1f)) * 4f - 2.6f);
+            if (glint <= 0f) continue;
+            var eye = near.Of(red ? -87f + 19.5f * i : 70f + 24f * (i - 2), red ? -30.5f : -28.7f);
+            c.Glow(eye, 17f, UI.Alpha(red ? Red : Blue, 0.75f * glint));
+            c.Glow(eye, 6f, UI.Alpha(Color.Lerp(red ? Red : Blue, Color.white, 0.6f), 0.9f * glint));
+        }
     }
 
     /// <summary>For games without a picture of their own.</summary>

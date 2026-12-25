@@ -6,7 +6,7 @@ using UnityEngine;
 /// Seen from above: a masked ball. Both players are somebody in the crowd, and nobody is told who. Run three errands without
 /// being noticed, or work out who your rival is and shoot them. Shooting anybody else loses.
 ///
-/// A prototype, in plain shapes. The game itself is in Masquerade/Sim (no scene objects, 60 steps a second); BallView and
+/// The game itself is in Masquerade/Sim (no scene objects, 60 steps a second); BallView and
 /// BallHud draw it. Between them goes a BallState, which is also what online play sends, so the joiner draws the ball itself.
 /// </summary>
 public class Masquerade : Scenario
