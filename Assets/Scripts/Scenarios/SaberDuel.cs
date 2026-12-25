@@ -22,10 +22,10 @@ public class SaberDuel : Scenario
         {
             ("Slash", "Tap it up to three times. From further off, it's a lunge."),
             ("Heavy", "Slow, but it breaks a guard down. From further off, it's a leap."),
-            ("Low sweep", "Trips your rival, even behind a guard. Dodge it or parry it."),
+            ("Low sweep", "Trips your rival. Of the guards, only a low one stops it."),
+            ("Guard height", "While guarding, hold up for high or down for low. High is best against heavies. Low stops sweeps, but not heavies."),
             ("Parry and dodge", "Raise your guard just before a blow, or dodge the way you hold."),
-            ("The Force", "Hold it, then a direction: toward pushes, away pulls, up throws them in the air, down slams them. Costs half the purple bar."),
-            ("Saber throw", "Hold guard and press the Force. Costs the same. A guard stops it."),
+            ("The Force", "Toward pushes, away pulls, up throws them in the air, down slams them. Costs half the purple bar, and so does throwing your saber."),
             ("Saber Storm", "Hits fill the gold bar. When it's full, press slash and heavy together."),
         },
         Controls = new[]
@@ -34,11 +34,22 @@ public class SaberDuel : Scenario
             new Briefing.Binding("Slash", "[F]", "[Comma]", "[X]"),
             new Briefing.Binding("Heavy", "[G]", "[Period]", "[Y]"),
             new Briefing.Binding("Low sweep", "[T]", "[Semicolon]", "[A]"),
-            new Briefing.Binding("The Force", "Hold [H]", "Hold [/]", "Hold [RT]"),
+            new Briefing.Binding("The Force", "[H] + direction", "[/] + direction", "[Right stick]"),
             new Briefing.Binding("Guard", "Hold [Q]", "Hold [Right Ctrl]", "Hold [LT]"),
             new Briefing.Binding("Dodge", "[Left Shift]", "[Right Shift]", "[B]"),
             new Briefing.Binding("Saber throw", "[Q] + [H]", "[Right Ctrl] + [/]", "[LT] + [RT]"),
             new Briefing.Binding("Saber Storm", "[F] + [G]", "[Comma] + [Period]", "[X] + [Y]"),
+        },
+        HardMode = "Cuts take arms and legs, and stumps bleed.",
+        HardRules = new[]
+        {
+            ("Losing a limb", "Under 60% health, a cut that catches you attacking or staggered takes one off. The next goes under 30%."),
+            ("Which one", "First slash: left arm. Others and heavies: right arm. Sweep: a leg."),
+            ("Left arm", "No Force, no saber throw, and your guard wears down faster."),
+            ("Right arm", "The saber changes hands: slower swings, less damage."),
+            ("Both arms", "You lose."),
+            ("A leg", "Down on one knee: you crawl, and can't dodge, lunge or leap."),
+            ("Bleeding", "A stump drains health for six seconds. It can't kill you."),
         },
     };
     public override float TimeLimit => 90f;
@@ -77,7 +88,7 @@ public class SaberDuel : Scenario
     void OnDestroy()
     {
         view?.Destroy();
-        Controls.TriggerSpecial = false;
+        Controls.TriggerSpecial = Controls.ForceStick = false;
     }
 
     public override void StartRound()
@@ -98,7 +109,8 @@ public class SaberDuel : Scenario
     protected override void Update()
     {
         if (view == null) return;
-        Controls.TriggerSpecial = true; // every frame: the round before this one switches it off as it goes
+        Controls.TriggerSpecial = Controls.ForceStick = true; // every frame: the round before this one switches them off as it goes
+        if (!joiner && !open) sim.Maims = Hard; // they agree on it before the countdown
         if (!joiner && open) for (int p = 0; p < 2; p++) input[p].Read(p);
         base.Update();
 
@@ -217,24 +229,30 @@ public class SaberDuel : Scenario
             var c = Make.PlayerColors[p];
             float ache = view.Ache(p), x = (p == 0 ? w / 2f - 340f - wide : w / 2f + 340f) + 14f * ache * Mathf.Sin(Time.time * 85f);
             // Everything empties towards the middle of the screen.
-            Rect Part(float y, float high, float t, float of = 1f) { float all = wide * of, on = all * Mathf.Clamp01(t); return new Rect(p == 0 ? x + wide - on : x, y, on, high); }
+            Rect Bar(float y, float high, float t, float of = 1f) { float all = wide * of, on = all * Mathf.Clamp01(t); return new Rect(p == 0 ? x + wide - on : x, y, on, high); }
             UI.Panel(new Rect(x - 6f, 20f, wide + 12f, 60f), Color.Lerp(UI.Dark, UI.Danger, ache));
-            UI.Fill(Part(26f, 28f, 1f), new Color(0f, 0f, 0f, 0.55f));
-            UI.Fill(Part(26f, 28f, shown[p] / Sim.Full), Color.Lerp(Color.white, UI.Accent, view.Ached[p] * 2.5f)); // what the last blows took: gold, as one of the bars is red
-            UI.Fill(Part(26f, 28f, f.Hp / Sim.Full), f.Hp <= 25f ? Color.Lerp(c, Color.white, 0.45f * UI.Pulse(9f)) : c);
-            UI.Fill(Part(26f, 9f, f.Hp / Sim.Full), new Color(1f, 1f, 1f, 0.16f));
+            UI.Fill(Bar(26f, 28f, 1f), new Color(0f, 0f, 0f, 0.55f));
+            UI.Fill(Bar(26f, 28f, shown[p] / Sim.Full), Color.Lerp(Color.white, UI.Accent, view.Ached[p] * 2.5f)); // what the last blows took: gold, as one of the bars is red
+            UI.Fill(Bar(26f, 28f, f.Hp / Sim.Full), f.Hp <= 25f ? Color.Lerp(c, Color.white, 0.45f * UI.Pulse(9f)) : c);
+            if (f.Bleed > 0 && !sim.Over) // what a stump still takes
+            {
+                float left = Mathf.Max(1f, f.Hp - f.Bleed * Sim.BleedRate / 60f), from = wide * left / Sim.Full, on = wide * f.Hp / Sim.Full - from;
+                if (on > 0f) UI.Fill(new Rect(p == 0 ? x + wide - from - on : x + from, 26f, on, 28f), Color.Lerp(new Color(0.3f, 0f, 0.02f), new Color(0.75f, 0.04f, 0.05f), UI.Pulse(7f)));
+            }
+            UI.Fill(Bar(26f, 9f, f.Hp / Sim.Full), new Color(1f, 1f, 1f, 0.16f));
 
             bool tired = view.Call == Ev.Tired && view.Caller == p && view.Called < 0.4f;
-            UI.Fill(Part(60f, 6f, 1f), new Color(0f, 0f, 0f, 0.55f));
-            UI.Fill(Part(60f, 6f, f.Guard / Sim.Full), f.Guard < 30f ? Color.Lerp(UI.Danger, Color.white, 0.5f * UI.Pulse(12f)) : new Color(0.92f, 0.94f, 1f));
+            UI.Fill(Bar(60f, 6f, 1f), new Color(0f, 0f, 0f, 0.55f));
+            UI.Fill(Bar(60f, 6f, f.Guard / Sim.Full), f.Guard < 30f ? Color.Lerp(UI.Danger, Color.white, 0.5f * UI.Pulse(12f)) : new Color(0.92f, 0.94f, 1f));
             // Force: one half for each push.
             for (int k = 0; k < 2; k++)
             {
                 float half = wide * 0.5f - 2f, on = half * Mathf.Clamp01(f.Force / Sim.PushCost - k), from = k * (wide * 0.5f + 2f);
                 Rect Half(float width) => new Rect(p == 0 ? x + wide - from - width : x + from, 69f, width, 6f);
                 UI.Fill(Half(half), tired ? UI.Alpha(UI.Danger, 0.7f) : new Color(0f, 0f, 0f, 0.55f));
-                UI.Fill(Half(on), on >= half ? new Color(0.65f, 0.5f, 1f) : new Color(0.42f, 0.34f, 0.62f));
+                UI.Fill(Half(on), f.NoOffArm ? new Color(0.24f, 0.23f, 0.28f) : on >= half ? new Color(0.65f, 0.5f, 1f) : new Color(0.42f, 0.34f, 0.62f));
             }
+            if (sim.Maims && stage <= 0f) DrawBody(p == 0 ? x : x + wide, p);
             if (f.St == St.Reach) // which way does what
             {
                 var hint = new Rect(x + wide / 2f - 170f, 118f, 340f, 44f);
@@ -276,6 +294,35 @@ public class SaberDuel : Scenario
         var at = view.Over(p);
         var r = new Rect(at.x * w - 150f, Mathf.Max(170f, (1f - at.y) * 1080f - 100f - 36f * t), 300f, 100f);
         UI.Text(r, "-" + Mathf.Max(1, Mathf.RoundToInt(view.Lost[p])), Mathf.RoundToInt(size * pop), UI.Alpha(Color.Lerp(Color.white, UI.Danger, t * 7f), Mathf.Clamp01((1f - t) * 4f)), TextAnchor.MiddleCenter, true, 4);
+    }
+
+    /// <summary>Hard mode: what is left of them, seen from behind, and what that means. edge: the outer end of their health bar.</summary>
+    void DrawBody(float edge, int p)
+    {
+        const float wide = 48f, y = 96f;
+        var f = sim.P[p];
+        float x = p == 0 ? edge : edge - wide;
+        var whole = Color.Lerp(Make.PlayerColors[p], Color.white, 0.3f);
+        var gone = new Color(0.45f, 0.03f, 0.05f, 0.55f + 0.45f * UI.Pulse(6f) * Mathf.Clamp01(f.Bleed));
+        Color Of(int part) => (f.Lost & part) != 0 ? gone : whole;
+        UI.Panel(new Rect(x - 8f, y - 8f, wide + 16f, 112f), UI.Dark);
+        UI.Circle(new Vector2(x + 24f, y + 9f), 9f, Of(Saber.Part.Head));
+        UI.Fill(new Rect(x + 13f, y + 21f, 22f, 32f), whole);
+        UI.Fill(new Rect(x + 3f, y + 21f, 8f, 34f), Of(Saber.Part.LeftArm));
+        UI.Fill(new Rect(x + 37f, y + 21f, 8f, 34f), Of(Saber.Part.RightArm));
+        UI.Fill(new Rect(x + 13f, y + 55f, 10f, 40f), Of(Saber.Part.LeftLeg));
+        UI.Fill(new Rect(x + 25f, y + 55f, 10f, 40f), Of(Saber.Part.RightLeg));
+
+        float line = y - 6f;
+        void Say(string what, Color c)
+        {
+            UI.Text(new Rect(p == 0 ? x + wide + 18f : x - 278f, line, 260f, 28f), what, 22, c, p == 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, true, 2);
+            line += 27f;
+        }
+        if (f.Bleed > 0 && !sim.Over) Say("Bleeding", Color.Lerp(UI.Danger, Color.white, 0.4f * UI.Pulse(6f)));
+        if (f.NoOffArm) Say("No Force", Color.white);
+        if (f.NoSwordArm) Say("Weak swings", Color.white);
+        if (f.Lame) Say("No dodging", Color.white);
     }
 
     /// <summary>The special move's own bar, in the bottom corner.</summary>
@@ -335,13 +382,13 @@ public class SaberDuel : Scenario
 
     void DrawCall(float w)
     {
-        string s = view.Call == Ev.Parry ? "PARRY" : view.Call == Ev.Break ? "GUARD BROKEN" : view.Call == Ev.Unlock ? "OVERPOWERED" : null;
+        string s = view.Call == Ev.Parry ? "PARRY" : view.Call == Ev.Break ? "GUARD BROKEN" : view.Call == Ev.Unlock ? "OVERPOWERED" : view.Call == Ev.Sever ? (view.Took & Saber.Part.Legs) != 0 ? "LEG OFF" : "ARM OFF" : null;
         float t = view.Called / 0.9f;
         if (s == null || t >= 1f || sim.Over) return;
         float pop = 1f + 0.5f * Mathf.Exp(-t * 22f), a = Mathf.Clamp01((1f - t) * 3f);
         // On the side of whoever pulled it off.
-        int side = view.Call == Ev.Break ? 1 - view.Caller : view.Caller;
-        var r = new Rect(w / 2f + (side == 0 ? -780f : 180f), 150f, 600f, 90f);
+        int side = view.Call == Ev.Break || view.Call == Ev.Sever ? 1 - view.Caller : view.Caller;
+        var r = new Rect(w / 2f + (side == 0 ? -780f : 180f), sim.Maims ? 200f : 150f, 600f, 90f);
         UI.Text(r, s, Mathf.RoundToInt(58f * pop), UI.Alpha(Color.Lerp(Make.PlayerColors[side], Color.white, 0.35f), a), TextAnchor.MiddleCenter, true, 4);
     }
 }

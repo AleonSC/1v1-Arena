@@ -13,11 +13,14 @@ public partial class GameManager
     const float CountdownSeconds = 3f;
 
     readonly bool[] ready = new bool[2];
+    /// <summary>Hard mode, for games that have one: each player lights their half of a skull, and it takes both. Asked anew before every round.</summary>
+    readonly bool[] dares = new bool[2];
+    bool HardChosen => dares[0] && dares[1] && hudScenario != null && hudScenario.Briefing.HardMode != "";
 
     void OpenBriefing()
     {
-        ready[0] = false;
-        ready[1] = Bot.Active;
+        ready[0] = dares[0] = false;
+        ready[1] = dares[1] = Bot.Active; // it's up for anything
         phase = Phase.Briefing;
         phaseTimer = OpenSeconds;
     }
@@ -26,11 +29,15 @@ public partial class GameManager
     {
         phaseTimer = Mathf.Max(0f, phaseTimer - Time.deltaTime);
         for (int p = 0; p < 2; p++)
+        {
+            if (Controls.UpPressed(p)) ToggleDare(p);
             if (Controls.ActionPressed(p)) ToggleReady(p);
+        }
         if (!ready[0] || !ready[1]) return;
 
         phase = Phase.Countdown;
         phaseTimer = CountdownSeconds;
+        current.Hard = HardChosen;
         current.CountingDown = true;
         Sfx.Play(Sound.Beep);
     }
@@ -43,11 +50,20 @@ public partial class GameManager
         Sfx.Play(ready[p] ? Sound.Pickup : Sound.Click, 0.6f);
     }
 
+    /// <summary>Yes to hard mode, or never mind.</summary>
+    void ToggleDare(int p)
+    {
+        if (phase != Phase.Briefing || phaseTimer > 0f || current.Briefing.HardMode == "" || Bot.Active && p == 1) return;
+        dares[p] = !dares[p];
+        if (HardChosen) Sfx.Play(Sound.Growl, 0.8f, 0.7f);
+        else Sfx.Play(dares[p] ? Sound.Snap : Sound.Click, 0.6f);
+    }
+
     bool MatchPoint => Mathf.Max(Scores[0], Scores[1]) == RoundsToWin - 1;
 
     // ------------------------------------------------------------------ the window
 
-    static readonly Color CardColor = new Color(0.075f, 0.085f, 0.12f, 0.97f), LineColor = new Color(1f, 1f, 1f, 0.09f), KeyColor = new Color(0.27f, 0.3f, 0.39f);
+    static readonly Color CardColor = new Color(0.075f, 0.085f, 0.12f, 0.97f), LineColor = new Color(1f, 1f, 1f, 0.09f), KeyColor = new Color(0.27f, 0.3f, 0.39f), HardColor = new Color(1f, 0.24f, 0.2f);
 
     void DrawBriefing()
     {
@@ -103,46 +119,91 @@ public partial class GameManager
         int limit = Mathf.RoundToInt(hudScenario.TimeLimit);
         Chip(ref chip, card.y + 206f, hudScenario.Endless ? "No time limit" : $"Time limit {limit / 60}:{limit % 60:00}");
         if (!hudScenario.Endless) Chip(ref chip, card.y + 206f, "Time up: " + info.TimeUp);
+        if (paused != null && hudScenario.Hard) Chip(ref chip, card.y + 206f, "HARD MODE", true);
+        if (paused == null && info.HardMode != "") DrawDare(new Rect(card.xMax - pad - 500f, card.y + 30f, 500f, 162f), info);
 
         // Rules on the left, controls on the right, and the ready buttons along the bottom.
         float y = card.y + header, bodyHeight = card.height - header - footer - 40f, ruleWidth = 690f;
         UI.Fill(new Rect(x, y, inner, 2f), LineColor);
         UI.Fill(new Rect(x + ruleWidth + 30f, y + 22f, 2f, bodyHeight - 30f), LineColor);
-        DrawRules(new Rect(x, y + 18f, ruleWidth, bodyHeight - 18f), info);
+        bool grim = info.HardMode != "" && (paused != null ? hudScenario.Hard : dares[0] || dares[1] && !Bot.Active);
+        DrawRules(new Rect(x, y + 18f, ruleWidth, bodyHeight - 18f), grim ? info.HardRules : info.Rules, grim);
         float left = x + ruleWidth + 62f;
         DrawControls(new Rect(left, y + 18f, card.xMax - pad - left, bodyHeight - 18f), info);
         return bar;
     }
 
-    static void Chip(ref float x, float y, string text)
+    static void Chip(ref float x, float y, string text, bool red = false)
     {
         const int size = 20;
         float width = UI.Measure(text, size, true) + 28f;
-        UI.Panel(new Rect(x, y, width, 38f), UI.Mid);
-        UI.Text(new Rect(x, y, width, 38f), text, size, UI.Muted, TextAnchor.MiddleCenter, true, 0);
+        UI.Panel(new Rect(x, y, width, 38f), red ? Make.Shade(HardColor, 0.6f) : UI.Mid);
+        UI.Text(new Rect(x, y, width, 38f), text, size, red ? Color.white : UI.Muted, TextAnchor.MiddleCenter, true, 0);
         x += width + 10f;
     }
 
-    static void Heading(Rect r, string text) => UI.Text(new Rect(r.x, r.y, r.width, 30f), text, 20, UI.Accent, TextAnchor.MiddleLeft, true, 0);
-
-    static void DrawRules(Rect r, Briefing info)
+    /// <summary>
+    /// The skull that switches hard mode on. Its left half is Player 1's and its right half Player 2's: each lights their own,
+    /// with their Up button or a click.
+    /// </summary>
+    void DrawDare(Rect r, Briefing info)
     {
-        Heading(r, "HOW IT WORKS");
+        int me = NetSession.Watching ? 2 : LocalPlayer; // 2: neither
+        bool on = HardChosen;
+        for (int p = 0; p < 2; p++)
+        {
+            if (Paused || me >= 0 && p != me) continue; // not through the pause menu
+            var mine = me >= 0 ? r : new Rect(r.x + p * r.width / 2f, r.y, r.width / 2f, r.height);
+            if (UI.Hit(mine, out bool hot))
+            {
+                if (IsClient) NetSession.Press(Controls.Up); // the host keeps track
+                else ToggleDare(p);
+            }
+            if (hot) UI.Panel(new Rect(mine.x - 4f, mine.y - 4f, mine.width + 8f, mine.height + 8f), UI.Alpha(Make.PlayerColors[p], 0.9f));
+        }
+        UI.Panel(r, on ? new Color(0.3f, 0.035f, 0.04f) : UI.Mid);
+
+        var skull = new Rect(r.x + 14f, r.y + 13f, 136f, 136f);
+        if (on) UI.Glow(skull.center, 110f, UI.Alpha(HardColor, 0.35f + 0.25f * UI.Pulse(3f)));
+        Color Half(int p) => dares[p] ? on ? Color.white : Make.PlayerColors[p] : new Color(0.36f, 0.39f, 0.48f);
+        UI.Skull(skull, Half(0), Half(1));
+
+        float x = skull.xMax + 18f, width = r.xMax - x - 16f;
+        UI.Title(new Rect(x, r.y + 14f, width, 38f), "HARD MODE", 28, on ? HardColor : Color.white, TextAnchor.MiddleLeft);
+        UI.Text(new Rect(x, r.y + 56f, width, 54f), info.HardMode, 19, on ? Color.white : UI.Muted, TextAnchor.UpperLeft, false, 0);
+        var line = new Rect(x, r.yMax - 48f, width, 36f);
+        bool solo = Bot.Active;
+        if (on) { UI.Text(line, solo ? "It's on" : "You both agreed", 22, Color.white, TextAnchor.MiddleLeft, true, 0); return; }
+        if (me == 2) { UI.Text(line, dares[0] || dares[1] ? $"{Make.PlayerName(dares[0] ? 0 : 1)} wants it" : "It takes both of them", 21, UI.Muted, TextAnchor.MiddleLeft, false, 0); return; }
+        if (me >= 0 && dares[me]) { UI.Text(line, $"Waiting for {Make.PlayerName(1 - me)}" + Dots(), 21, Color.white, TextAnchor.MiddleLeft, false, 0); return; }
+        // Whoever hasn't agreed yet is told how to.
+        int asked = me >= 0 ? me : dares[0] ? 1 : dares[1] ? 0 : -1;
+        if (asked < 0) { DrawKeys(line, "Both press: [W] and [Up]", 20); return; }
+        string who = me < 0 ? Make.PlayerName(asked) + ", press" : solo || !dares[1 - me] ? "Press" : "Your rival wants it. Press";
+        DrawKeys(line, $"{who} [{(me < 0 && asked == 1 ? "Up" : "W")}] or click", 20);
+    }
+
+    static void Heading(Rect r, string text, Color c) => UI.Text(new Rect(r.x, r.y, r.width, 30f), text, 20, c, TextAnchor.MiddleLeft, true, 0);
+
+    static void DrawRules(Rect r, (string Name, string Text)[] rules, bool hard)
+    {
+        var c = hard ? HardColor : UI.Accent;
+        Heading(r, hard ? "WHAT HARD MODE ADDS" : "HOW IT WORKS", c);
         const float indent = 24f, name = 28f, closest = 4f;
         int size = 21;
         float width = r.width - indent, y = r.y + 42f;
         float Total(int at)
         {
             float sum = 0f;
-            foreach (var rule in info.Rules) sum += name + UI.TextHeight(rule.Text, width, at, false);
+            foreach (var rule in rules) sum += name + UI.TextHeight(rule.Text, width, at, false);
             return sum;
         }
-        while (size > 16 && Total(size) + closest * (info.Rules.Length - 1) > r.yMax - y) size--; // a wordy game, rather than running into the buttons
+        while (size > 16 && Total(size) + closest * (rules.Length - 1) > r.yMax - y) size--; // a wordy game, rather than running into the buttons
         // Spread out to fill the column, but not so far that it falls apart.
-        float gap = Mathf.Clamp((r.yMax - y - Total(size)) / Mathf.Max(1, info.Rules.Length), closest, 20f);
-        foreach (var rule in info.Rules)
+        float gap = Mathf.Clamp((r.yMax - y - Total(size)) / Mathf.Max(1, rules.Length), closest, 20f);
+        foreach (var rule in rules)
         {
-            UI.Circle(new Vector2(r.x + 6f, y + name / 2f), 5f, UI.Accent);
+            UI.Circle(new Vector2(r.x + 6f, y + name / 2f), 5f, c);
             UI.Text(new Rect(r.x + indent, y, width, name), rule.Name, 22, Color.white, TextAnchor.MiddleLeft, true, 0);
             y += name;
             float height = UI.TextHeight(rule.Text, width, size, false);
@@ -154,7 +215,7 @@ public partial class GameManager
     /// <summary>A row per control. Columns: one per player on this machine, then the gamepad if there is one.</summary>
     static void DrawControls(Rect r, Briefing info)
     {
-        Heading(r, "CONTROLS");
+        Heading(r, "CONTROLS", UI.Accent);
         int me = LocalPlayer, pads = Controls.Pads, players = me < 0 ? 2 : 1, columns = players + (pads > 0 ? 1 : 0);
         const float actionWidth = 208f, row = 48f;
         float width = (r.width - actionWidth) / columns, y = r.y;
@@ -223,7 +284,7 @@ public partial class GameManager
         bool mine = me < 0 || me == p, hot = false;
         if (mine && !Paused && UI.Hit(r, out hot)) // not through the pause menu
         {
-            if (IsClient) NetSession.PressAction(); // the host keeps track
+            if (IsClient) NetSession.Press(Controls.Action); // the host keeps track
             else ToggleReady(p);
         }
         var c = Make.PlayerColors[p];
@@ -257,6 +318,10 @@ public partial class GameManager
         UI.Circle(centre, size / 2f + 8f, new Color(0, 0, 0, 0.5f));
         UI.Circle(centre, size / 2f, UI.Accent);
         UI.Text(new Rect(centre.x - 200f, centre.y - 100f, 400f, 200f), n.ToString(), Mathf.RoundToInt(size * 0.55f), Color.black, TextAnchor.MiddleCenter, true, 0);
-        if (hudScenario != null) UI.Text(new Rect(0, h / 2f - 260f, w, 90f), hudScenario.Title.ToUpper(), 60, Color.white, TextAnchor.MiddleCenter, true, 3);
+        if (hudScenario == null) return;
+        UI.Text(new Rect(0, h / 2f - 260f, w, 90f), hudScenario.Title.ToUpper(), 60, Color.white, TextAnchor.MiddleCenter, true, 3);
+        if (!HardChosen) return;
+        UI.Text(new Rect(0, h / 2f + 170f, w, 60f), "HARD MODE", 44, HardColor, TextAnchor.MiddleCenter, true, 3);
+        UI.Skull(new Rect(w / 2f - 60f, h / 2f + 236f, 120f, 120f), Color.white, Color.white);
     }
 }

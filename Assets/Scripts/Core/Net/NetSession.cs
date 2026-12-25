@@ -524,11 +524,11 @@ public class NetSession : MonoBehaviour
     /// </summary>
     public Vector2 LookOffset => haveAck && eyes == 1 ? new Vector2(Mathf.DeltaAngle(ackYaw, localYaw), Mathf.DeltaAngle(ackPitch, localPitch)) : Vector2.zero;
 
-    /// <summary>Joiner: tell the host that Action was pressed, for on-screen buttons clicked with the mouse.</summary>
-    public static void PressAction()
+    /// <summary>Joiner: tell the host that a button was pressed (Controls.Action and so on), for the ones on the screen clicked with the mouse.</summary>
+    public static void Press(int button)
     {
         if (Instance == null) return;
-        Instance.localCounters[Controls.Action]++;
+        Instance.localCounters[button]++;
         Instance.inputDirty = true;
     }
 

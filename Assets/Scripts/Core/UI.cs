@@ -26,7 +26,7 @@ public static class UI
     public static float W => Screen.width / Scale;
     public const float H = 1080f;
 
-    static Texture2D roundBig, roundSmall, circle, vignette, spatter, scope, glow, slant, triangle, fang, tick, heart, gash, splat, cartridge, cartridgeTip, cartridgeShape;
+    static Texture2D roundBig, roundSmall, circle, vignette, spatter, scope, glow, slant, triangle, fang, tick, heart, gash, splat, skull, cartridge, cartridgeTip, cartridgeShape;
     static Font titleFont, noteFont;
     static GUIStyle panelBig, panelSmall, cornerStyle, fieldStyle;
     static readonly Dictionary<int, GUIStyle> textStyles = new Dictionary<int, GUIStyle>();
@@ -104,6 +104,17 @@ public static class UI
             float sum = 0f;
             foreach (var d in drops) sum += d.z * d.z / Mathf.Max((x - d.x) * (x - d.x) + (y - d.y) * (y - d.y), 1e-5f);
             return (sum - 1f) * 6f;
+        });
+        skull = Mask(256, 256, (x, y) =>
+        {
+            float px = Mathf.Abs(x - 0.5f);
+            float Oval(float cx, float cy, float rx, float ry) => (new Vector2((px - cx) / rx, (y - cy) / ry).magnitude - 1f) * Mathf.Min(rx, ry);
+            float Box(float cy, float hx, float hy, float round) { float dx = Mathf.Max(px - hx + round, 0f), dy = Mathf.Max(Mathf.Abs(y - cy) - hy + round, 0f); return Mathf.Sqrt(dx * dx + dy * dy) - round; }
+            float dome = Oval(0f, 0.61f, 0.4f, 0.35f), cheek = Oval(0.2f, 0.36f, 0.15f, 0.13f), jaw = Box(0.2f, 0.2f, 0.16f, 0.07f);
+            float bone = Mathf.Min(dome, Mathf.Min(cheek, jaw)); // three pieces, and what is missing from them
+            float eye = Oval(0.175f, 0.52f + (px - 0.175f) * 0.25f, 0.115f, 0.1f), nose = Mathf.Max(Mathf.Abs(px - 0.028f) - 0.034f + (y - 0.36f) * 0.3f, Mathf.Abs(y - 0.37f) - 0.055f);
+            float gap = Mathf.Min(Mathf.Abs(px), Mathf.Abs(px - 0.095f)) - 0.011f, teeth = Mathf.Max(gap, y - 0.2f);
+            return -Mathf.Max(bone, -Mathf.Min(eye, Mathf.Min(nose, teeth))) * 256f + 0.5f;
         });
         panelBig = new GUIStyle { border = new RectOffset(20, 20, 20, 20) };
         panelBig.normal.background = roundBig;
@@ -219,6 +230,17 @@ public static class UI
         if (seen.width <= 0f || seen.height <= 0f) return;
         var old = GUI.color; GUI.color = c;
         GUI.DrawTextureWithTexCoords(seen, splat, new Rect((seen.x - r.x) / r.width, (r.yMax - seen.yMax) / r.height, seen.width / r.width, seen.height / r.height));
+        GUI.color = old;
+    }
+    /// <summary>A skull, each half in its own colour.</summary>
+    public static void Skull(Rect r, Color left, Color right)
+    {
+        var old = GUI.color;
+        for (int i = 0; i < 2; i++)
+        {
+            GUI.color = i == 0 ? left : right;
+            GUI.DrawTextureWithTexCoords(new Rect(r.x + i * r.width / 2f, r.y, r.width / 2f, r.height), skull, new Rect(i * 0.5f, 0f, 0.5f, 1f));
+        }
         GUI.color = old;
     }
     /// <summary>One upright cut of a claw. Best four times as tall as it's wide.</summary>
