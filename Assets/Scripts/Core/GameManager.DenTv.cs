@@ -5,19 +5,19 @@ using UnityEngine;
 
 /// <summary>
 /// The menu on the TV: who plays, to how many, and which games. Both players choose at the same time, each with a frame in
-/// their own colour, and every game shows a red 1 and a blue 2 for who has picked it. Gold means both have. START only works
-/// once they've picked exactly the same games. Against the bot there's nobody to agree with.
+/// their own colour, and every game shows who has picked it: a red 1 and a blue 2, or whichever two of the four sit at this TV.
+/// Gold means both have. START only works once they've picked exactly the same games. Against the bot there's nobody to agree with.
 ///
 /// It is drawn on the glass, wherever that is on the screen, on a picture of 1440 by 1080.
 /// </summary>
 public partial class GameManager
 {
     const float TvWide = 1440f, TvHigh = 1080f;
-    const int Everyone = 3;
+    const int Everyone = (1 << Party.Most) - 1;
 
     readonly List<(Rect r, int who)> tvSpots = new List<(Rect, int)>();
-    readonly Rect[] tvOn = new Rect[2];         // what each player's frame is round
-    readonly float[] tvHold = new float[2];     // until a held key moves it again
+    readonly Rect[] tvOn = new Rect[Party.Most];         // what each player's frame is round
+    readonly float[] tvHold = new float[Party.Most];     // until a held key moves it again
     readonly float[] pictureTime = new float[ScenarioTypes.Length];
     int tvPress;                                // players who pressed Action since the last drawing
     float tvShow, diceTime;
@@ -27,10 +27,10 @@ public partial class GameManager
     /// <summary>Called every frame in the room.</summary>
     void TvStep(float dt)
     {
-        bool on = shot == DenRoom.Shot.Tv && den.Off < 0.06f;
+        bool on = shot == DenRoom.Shot.Tv && den.Arrived;
         tvShow = Mathf.MoveTowards(tvShow, on ? 1f : 0f, dt * (on ? 4f : 30f));
         if (tvShow < 0.7f || over != Over.None) { tvPress = 0; return; }
-        for (int p = 0; p < 2; p++)
+        for (int p = 0; p < Party.Most; p++)
         {
             if (!Mine(p)) continue;
             int who = Devices(p);
@@ -78,7 +78,7 @@ public partial class GameManager
             tvSpots.Add((r, who));
             if (over_ && (who >> Me & 1) != 0 && (e.mousePosition - tvMouse).sqrMagnitude > 4f) tvOn[Me] = r;
         }
-        for (int p = 0; p < 2; p++)
+        for (int p = 0; p < Party.Most; p++)
         {
             if ((who >> p & 1) == 0 || !Mine(p)) continue;
             if (tvOn[p] == r) on |= 1 << p;
@@ -99,11 +99,11 @@ public partial class GameManager
     void Frames(Rect r, int on)
     {
         float beat = 2f * UI.Pulse(7f);
-        for (int k = 0, out_ = on == 3 ? 12 : 7; k < 2; k++)
+        for (int k = 0, out_ = on == 3 ? 12 : 7; k < Party.Most; k++)
         {
             if ((on >> k & 1) == 0) continue;
             float b = out_ + beat;
-            UI.Panel(new Rect(r.x - b, r.y - b, r.width + b * 2, r.height + b * 2), Color.Lerp(Make.PlayerColors[k], Color.white, 0.25f));
+            UI.Panel(new Rect(r.x - b, r.y - b, r.width + b * 2, r.height + b * 2), Color.Lerp(Make.GuestColors[k], Color.white, 0.25f));
             out_ -= 6;
         }
         if (on != 0) UI.Panel(new Rect(r.x - 2, r.y - 2, r.width + 4, r.height + 4), TvInk);
@@ -128,7 +128,7 @@ public partial class GameManager
         }
         UI.Circle(at, size + 3f, new Color(0f, 0f, 0f, 0.75f));
         UI.Circle(at, size, Color.white);
-        UI.Circle(at, size - 3f, Make.PlayerColors[p]);
+        UI.Circle(at, size - 3f, Make.GuestColors[p]);
         UI.Text(new Rect(at.x - size, at.y - size, size * 2, size * 2), (p + 1).ToString(), Mathf.RoundToInt(size * 1.25f), Color.white, TextAnchor.MiddleCenter, true, 0);
     }
 
@@ -155,7 +155,7 @@ public partial class GameManager
         if (!repaint) return;
         tvPress = 0;
         tvMouse = Event.current.mousePosition;
-        for (int p = 0; p < 2; p++) // a frame that has lost what it was round goes to the first game
+        for (int p = 0; p < Party.Most; p++) // a frame that has lost what it was round goes to the first game
         {
             bool there = false;
             foreach (var (r, who) in tvSpots) there |= r == tvOn[p] && (who >> p & 1) != 0;
@@ -183,22 +183,22 @@ public partial class GameManager
         string versus = $"{UI.Colored("1", Tint(0))}v{UI.Colored("1", Tint(1))} ARENA";
         UI.Text(new Rect(r.x, r.y, 420, r.height), versus, 60, Color.white, TextAnchor.MiddleLeft, true, 3);
         float x = r.x + 430f, wide = (r.width - 430f - 36f) / 4f;
-        bool Tab(string label, bool on, int who)
+        bool Tab(string label, bool on, bool works = true)
         {
-            bool hit = TvButton(new Rect(x, r.y + 8, wide, r.height - 16), label, 28, on, who) != 0;
+            bool hit = TvButton(new Rect(x, r.y + 8, wide, r.height - 16), label, 28, on, works ? Everyone : 0, works) != 0;
             x += wide + 12f;
             return hit;
         }
-        bool online = rival == Rival.Online;
-        if (Tab("2 PLAYERS", rival == Rival.Friend, visiting ? 0 : Everyone)) Choose(Rival.Friend);
-        if (Tab("VS BOT", rival == Rival.Bot, visiting ? 0 : Everyone)) Choose(Rival.Bot);
-        if (Tab("ONLINE", online, Everyone)) Show(Over.Phone);
-        if (Tab("SETTINGS", false, Everyone)) Show(Over.Settings);
+        bool guests = rival == Rival.Online && party.Count > 1; // nobody hangs up on them by accident
+        if (Tab("2 PLAYERS", rival == Rival.Friend, !guests)) Choose(Rival.Friend);
+        if (Tab("VS BOT", rival == Rival.Bot, !guests)) Choose(Rival.Bot);
+        if (Tab("ONLINE", rival == Rival.Online)) Show(Over.Phone);
+        if (Tab("SETTINGS", false)) Show(Over.Settings);
     }
 
     void Choose(Rival who)
     {
-        if (IsHost) ReturnToMenu("");
+        if (Hosting) ReturnToMenu("");
         firstSeen = true;
         Invite(who);
     }
@@ -207,15 +207,16 @@ public partial class GameManager
     void TvPlayers(Rect r)
     {
         float half = (r.width - 20f) / 2f;
-        for (int p = 0; p < 2; p++)
+        for (int k = 0; k < 2; k++)
         {
-            var side = new Rect(r.x + p * (half + 20f), r.y, half, r.height);
-            bool empty = p == 1 && !ballot.Two;
-            UI.Panel(side, UI.Alpha(empty ? TvCard : Make.Shade(Make.PlayerColors[p], 0.42f), 0.85f));
+            int p = k == 0 ? ballot.Red : ballot.Blue;
+            var side = new Rect(r.x + k * (half + 20f), r.y, half, r.height);
+            bool empty = p < 0;
+            UI.Panel(side, UI.Alpha(empty ? TvCard : Make.Shade(Make.GuestColors[p], 0.42f), 0.85f));
             if (empty)
             {
                 bool bot = rival == Rival.Bot;
-                if (!bot) { UI.Text(side, "Nobody else here yet", 24, TvDim, TextAnchor.MiddleCenter, true, 0); continue; }
+                if (!bot) { UI.Text(side, rival == Rival.Online && party.Count > 1 ? "Free controller" : "Nobody else here yet", 24, TvDim, TextAnchor.MiddleCenter, true, 0); continue; }
                 UI.Text(new Rect(side.x + 20, side.y, 120, side.height), "THE BOT", 24, Color.white, TextAnchor.MiddleLeft, true, 0);
                 for (int i = 0; i < Difficulties.Length; i++)
                 {
@@ -228,9 +229,8 @@ public partial class GameManager
             }
             Disc(new Vector2(side.x + 40, side.center.y), 24, p, true);
             int n = Ballot.Count(ballot.Picks[p]);
-            bool away = p != Me && rival == Rival.Online && !party.Guests[p].Here;
-            string who = rival == Rival.Online || rival == Rival.None ? p == Me ? "YOU" : "FRIEND" : "PLAYER " + (p + 1);
-            UI.Text(new Rect(side.x + 76, side.y, 280, side.height), away ? "Not here yet" : $"{who}  {UI.Colored(n.ToString(), UI.Accent)}", 27, Color.white, TextAnchor.MiddleLeft, true, 0);
+            string who = p == Me && rival != Rival.Friend ? "YOU" : "PLAYER " + (p + 1);
+            UI.Text(new Rect(side.x + 76, side.y, 280, side.height), $"{who}  {UI.Colored(n.ToString(), UI.Accent)}", 27, Color.white, TextAnchor.MiddleLeft, true, 0);
             if (!Mine(p)) continue;
             int only = 1 << p;
             float x = side.xMax - 12f;
@@ -241,7 +241,7 @@ public partial class GameManager
                 x -= 10f;
                 return hit;
             }
-            if (ballot.Two && !away && Small(p == 0 ? "SAME AS 2" : "SAME AS 1", 158f)) { ballot.Copy(p); SavePicks(p); }
+            if (ballot.Two && Small("SAME AS " + (ballot.Other(p) + 1), 158f)) { ballot.Copy(p); SavePicks(p); }
             if (Small("NONE", 92f)) { ballot.Set(p, 0ul); SavePicks(p); }
             if (Small("ALL", 76f)) { ballot.Set(p, ballot.All); SavePicks(p); }
         }
@@ -257,12 +257,12 @@ public partial class GameManager
         Rect Cell(int i) => new Rect(r.x + i % columns * (wide + gap), r.y + i / columns * (high + gap), wide, high);
         bool repaint = Event.current.type == EventType.Repaint;
         int mine = 0;
-        for (int p = 0; p < 2; p++) if (Mine(p) && (p == 0 || ballot.Two)) mine |= 1 << p;
+        for (int p = 0; p < Party.Most; p++) if (Mine(p) && (p == ballot.Red || p == ballot.Blue)) mine |= 1 << p;
 
         var first = Cell(0);
         tvFirst = first;
         int hit = TvHit(first, mine, out int on);
-        for (int p = 0; p < 2; p++)
+        for (int p = 0; p < Party.Most; p++)
             if ((hit >> p & 1) != 0) { ballot.Set(p, ballot.Picks[p] == ballot.All ? 0ul : ballot.All); SavePicks(p); }
         Frames(first, on);
         UI.Panel(first, TvCard);
@@ -278,12 +278,12 @@ public partial class GameManager
             var type = ScenarioTypes[i];
             var tile = Cell(i + 1);
             hit = TvHit(tile, mine, out on);
-            for (int p = 0; p < 2; p++) if ((hit >> p & 1) != 0) { ballot.Flip(p, i); SavePicks(p); }
+            for (int p = 0; p < Party.Most; p++) if ((hit >> p & 1) != 0) { ballot.Flip(p, i); SavePicks(p); }
             if (!repaint) continue;
-            bool one = ballot.Has(0, i), two = ballot.Two && ballot.Has(1, i), both = one && (two || !ballot.Two), any = one || two;
+            bool one = ballot.Has(ballot.Red, i), two = ballot.Has(ballot.Blue, i), both = one && (two || !ballot.Two), any = one || two;
             Frames(tile, on);
             // Gold: it's on. One colour, blinking: the other player hasn't said yes.
-            var edge = both ? UI.Accent : any ? UI.Alpha(Make.PlayerColors[one ? 0 : 1], 0.45f + 0.55f * UI.Pulse(5f)) : TvCard;
+            var edge = both ? UI.Accent : any ? UI.Alpha(Make.GuestColors[one ? ballot.Red : ballot.Blue], 0.45f + 0.55f * UI.Pulse(5f)) : TvCard;
             UI.Panel(tile, TvInk);
             UI.Panel(tile, edge);
             var picture = new Rect(tile.x + 5, tile.y + 5, tile.width - 10, tile.height - 10);
@@ -294,8 +294,8 @@ public partial class GameManager
             UI.Fill(strip, new Color(0.02f, 0.02f, 0.06f, 0.82f));
             string name = GameName(type);
             UI.Text(strip, name, Mathf.Min(20, Mathf.FloorToInt(20f * (strip.width - 4f) / UI.Measure(name, 20, true))), any ? Color.white : TvDim, TextAnchor.MiddleCenter, true, 0);
-            Disc(new Vector2(picture.x + 25, picture.y + 25), 19, 0, one);
-            if (ballot.Two) Disc(new Vector2(picture.xMax - 25, picture.y + 25), 19, 1, two);
+            Disc(new Vector2(picture.x + 25, picture.y + 25), 19, ballot.Red, one);
+            if (ballot.Two) Disc(new Vector2(picture.xMax - 25, picture.y + 25), 19, ballot.Blue, two);
         }
     }
 
@@ -303,14 +303,15 @@ public partial class GameManager
     {
         // First to how many.
         UI.Text(new Rect(r.x, r.y, 130, 62), "First to", 27, Color.white, TextAnchor.MiddleLeft, true, 0);
-        int host = visiting ? 0 : Everyone, wins = winScore;
-        if (TvButton(new Rect(r.x + 134, r.y, 58, 62), "−", 34, false, host, !visiting) != 0) wins--;
-        UI.Text(new Rect(r.x + 192, r.y, 74, 62), winScore.ToString(), 36, UI.Accent, TextAnchor.MiddleCenter, true, 0);
-        if (TvButton(new Rect(r.x + 266, r.y, 58, 62), "+", 34, false, host, !visiting) != 0) wins++;
+        bool ours = Mine(ballot.Red); // it's up to the first player
+        int first = ours ? Everyone : 0, wins = winScore, to = FirstTo(ballot.Red);
+        if (TvButton(new Rect(r.x + 134, r.y, 58, 62), "−", 34, false, first, ours) != 0) wins--;
+        UI.Text(new Rect(r.x + 192, r.y, 74, 62), to.ToString(), 36, UI.Accent, TextAnchor.MiddleCenter, true, 0);
+        if (TvButton(new Rect(r.x + 266, r.y, 58, 62), "+", 34, false, first, ours) != 0) wins++;
         wins = Mathf.Clamp(wins, 1, MaxWinScore);
         if (wins != winScore) { winScore = wins; SaveSettings(); }
         int up = TvButton(new Rect(r.x, r.y + 76, 324, 58), "GET UP", 25);
-        for (int p = 0; p < 2; p++) if ((up >> p & 1) != 0) party.Guests[p].StandUp();
+        for (int p = 0; p < Party.Most; p++) if ((up >> p & 1) != 0) party.Guests[p].StandUp();
 
         // Do they agree?
         string why = WhyNot();
@@ -321,7 +322,7 @@ public partial class GameManager
         {
             string games = n == ScenarioTypes.Length ? "All games" : n == 1 ? OnlyGame() : n + " games";
             UI.Text(new Rect(says_.x, says_.y + 18, says_.width, 54), ballot.Two ? "You both agree!" : "Ready!", 38, Color.white, TextAnchor.MiddleCenter, true, 0);
-            UI.Text(new Rect(says_.x, says_.y + 74, says_.width, 40), $"{UI.Colored(games, UI.Accent)}, first to {winScore}", 26, Color.white, TextAnchor.MiddleCenter, true, 0);
+            UI.Text(new Rect(says_.x, says_.y + 74, says_.width, 40), $"{UI.Colored(games, UI.Accent)}, first to {to}", 26, Color.white, TextAnchor.MiddleCenter, true, 0);
         }
         else
         {

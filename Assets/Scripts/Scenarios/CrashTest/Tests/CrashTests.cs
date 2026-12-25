@@ -2,6 +2,7 @@ using System.Linq;
 using Crash.Sim;
 using NUnit.Framework;
 using UnityEngine;
+using Pose = Crash.Sim.Pose;
 
 namespace Crash.Tests
 {

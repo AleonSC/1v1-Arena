@@ -10,39 +10,66 @@ using Siege.Sim;
 using UnityEngine;
 
 /// <summary>
-/// Online play over Tailscale (or any LAN/VPN): direct TCP between two machines.
+/// Online play over Tailscale (or any LAN/VPN): direct TCP to whoever's living room it is. Up to four people, each at a machine
+/// of their own; the room's owner has a line to every one of them, and passes on what isn't meant for them alone.
 ///
-/// Host-authoritative: the host runs the real game (Player 1 = host keyboard, Player 2 = remote input)
-/// and streams snapshots of the screen's contents at 30 Hz. The client sends only its buttons
-/// and renders what the host sends (see Mirror). No accounts, relays or packages required —
-/// the client just connects to the host's Tailscale IP or MagicDNS name on port 7777.
+/// Three kinds of message travel (see Mail): what everybody is up to in the room (GameManager.Lobby.cs), and for every match its
+/// snapshots and its second player's buttons. Two matches can run at once, one per console. Each is run by the machine of its
+/// first player, whoever that is: it plays the real game (Player 1 = its own keyboard, Player 2 = remote input) and streams
+/// snapshots of the screen's contents at 30 Hz. Player 2's machine sends only its buttons and renders what it gets (see
+/// Mirror). So does the machine of anybody who watches, except that it has no buttons to send.
+///
+/// No accounts, relays or packages required: friends just connect to the owner's Tailscale IP or MagicDNS name on port 7777.
 /// </summary>
 [DefaultExecutionOrder(-1000)]
 public class NetSession : MonoBehaviour
 {
     public enum Role { Offline, Host, Client }
-    public const int Port = 7777;
-    const byte SnapshotMagic = 0xCF, InputMagic = 0xDF; // bump both when the format changes
+    public const int Port = 7777, Most = Den.Sim.Party.Most, Nobody = 255;
     const float SnapshotInterval = 1f / 30f, InputHeartbeat = 0.1f;
 
     public static NetSession Instance { get; private set; }
-    public static Role Mode => Instance != null ? Instance.role : Role.Offline;
 
-    Role role;
+    /// <summary>Who runs the game: Host if it's us, Client if we play or watch on somebody else's machine. In the living room, whose room it is.</summary>
+    public static Role Mode => Instance != null ? Instance.mode : Role.Offline;
+    /// <summary>Whose living room it is: Host if it's ours, Client if we're visiting.</summary>
+    public static Role Line => Instance != null ? Instance.line : Role.Offline;
+    /// <summary>We're looking on: Mode is Client, but neither player is us.</summary>
+    public static bool Watching => Instance != null && Instance.watching;
+    /// <summary>Whose eyes this machine sees through: a client's own player, or the one a spectator has chosen.</summary>
+    public static int Eyes => Instance != null ? Instance.eyes : 0;
+
+    Role line, mode;
+    bool watching;
+    int eyes;
     TcpListener listener;
-    Link link;
+    /// <summary>Host: a line to each visitor, by their number in the room. Client: links[0] is the one to the host.</summary>
+    readonly Link[] links = new Link[Most];
     readonly object linkGate = new object();
-    Link CurrentLink { get { lock (linkGate) return link; } }
+    Link To(int who) { lock (linkGate) return links[who]; }
+
+    /// <summary>Our own number in the room: 0 for its owner, and until the owner has told us.</summary>
+    public int Me;
+    /// <summary>Host: whose match each of us is in or watches, by number, or -1. It decides where their messages go.</summary>
+    public readonly int[] Views = { -1, -1, -1, -1 };
+    int other = -1; // Host of a match: who plays against us. Client: whose machine runs it
+    byte match;     // the number of that match, so that nothing left over from the last one gets in
 
     public string Status { get; private set; } = "";
     volatile string threadStatus;
     volatile bool clientFailed;
 
-    /// <summary>Host: a client is connected. Client: connected to the host.</summary>
-    public bool PeerConnected { get { var l = CurrentLink; return l != null && l.IsOpen; } }
-    /// <summary>Client: the connection attempt failed.</summary>
+    /// <summary>Whether someone is on the line. Client: 0 is the host.</summary>
+    public bool Open(int who) { var l = To(who); return l != null && l.IsOpen; }
+    /// <summary>Client: the connection attempt failed, or we weren't let in.</summary>
     public bool ConnectFailed => clientFailed;
-    /// <summary>Client: at least one snapshot has arrived.</summary>
+    /// <summary>Client: we got through, but the line has gone since.</summary>
+    public bool Lost { get { var l = line == Role.Client ? To(0) : null; return l != null && !l.IsOpen; } }
+    /// <summary>Host: the number of a player whose match is waiting for them. The next one through the door gets it. 0: nobody's.</summary>
+    public volatile int Missing;
+    /// <summary>Host of a match: Player 2 is there. Without them it stands still.</summary>
+    public bool PeerConnected;
+    /// <summary>Client: a snapshot of this match has arrived.</summary>
     public bool ReceivedSnapshot { get; private set; }
 
     // ------------------------------------------------------------- lifecycle
@@ -75,7 +102,7 @@ public class NetSession : MonoBehaviour
         Stop();
         var go = new GameObject("NetSession");
         var s = go.AddComponent<NetSession>();
-        s.role = r;
+        s.line = s.mode = r;
         Instance = s;
         return s;
     }
@@ -84,7 +111,7 @@ public class NetSession : MonoBehaviour
     {
         try { listener?.Stop(); } catch { }
         listener = null;
-        lock (linkGate) { link?.Close(); link = null; }
+        lock (linkGate) for (int i = 0; i < Most; i++) { links[i]?.Close(); links[i] = null; }
     }
 
     void OnDestroy()
@@ -120,19 +147,119 @@ public class NetSession : MonoBehaviour
             TcpClient client;
             try { client = listener.AcceptTcpClient(); }
             catch { return; } // listener stopped
+            int free = 0;
             lock (linkGate)
             {
-                if (link != null && link.IsOpen) { client.Close(); continue; } // already have a Player 2
-                link = new Link(client);
+                int first = Missing;
+                if (first > 0 && (links[first] == null || !links[first].IsOpen)) free = first;
+                for (int i = 1; i < Most && free == 0; i++) if (links[i] == null || !links[i].IsOpen) free = i;
+                if (free != 0) links[free] = new Link(client, letter => PassOn(free, letter));
             }
+            if (free == 0) Link.TurnAway(client, new Letter { Kind = Mail.Room, From = Nobody, Body = new byte[0] }); // the room is full
         }
     }
+
+    /// <summary>Host, on a reader's thread: a match between two visitors, or one they watch, goes through us.</summary>
+    void PassOn(int from, Letter letter)
+    {
+        if (letter.Kind == Mail.Room || letter.From != from) return;
+        for (int to = 1; to < Most; to++)
+        {
+            // Snapshots go to whoever is in the sender's match, buttons to whose match the sender is in.
+            if (to == from || (letter.Kind == Mail.Snapshot ? Views[to] != from : Views[from] != to)) continue;
+            var l = To(to);
+            if (l != null && l.IsOpen) l.Send(letter);
+        }
+    }
+
+    // ------------------------------------------------------------- the room
+
+    /// <summary>Tells someone how things stand. The host tells each visitor, a visitor only the host (0).</summary>
+    public void SendRoom(int to, byte[] body)
+    {
+        var l = To(to);
+        if (l != null && l.IsOpen) l.Send(new Letter { Kind = Mail.Room, From = (byte)Me, Match = (byte)to, Body = body });
+    }
+
+    /// <summary>What someone last said about the room, if it's new. Client: only 0 says anything, and to: who they think we are.</summary>
+    public bool HearRoom(int from, out byte[] body, out int to)
+    {
+        body = null;
+        to = 0;
+        var l = To(from);
+        if (l == null) return false;
+        if (l.Strange) { Fail("The other machine is running a different version of the game."); return false; }
+        if (!l.TryTake(Mail.Room, out var letter)) return false;
+        if (letter.From == Nobody) { Fail($"That room is full: {Most} is the most it takes."); return false; }
+        body = letter.Body;
+        to = letter.Match;
+        return true;
+    }
+
+    void Fail(string why)
+    {
+        if (line != Role.Client) return; // a host doesn't mind strangers
+        Status = why;
+        clientFailed = true;
+    }
+
+    // ------------------------------------------------------------- a match
+
+    /// <summary>We run a match against someone.</summary>
+    public void Run(int against, byte number)
+    {
+        mode = Role.Host;
+        other = against;
+        match = number;
+        watching = false;
+        eyes = 0;
+        snapshotTimer = 0f;
+        ResetRemote();
+        Sfx.Forget();
+    }
+
+    /// <summary>We play in a match on someone's machine, or watch it.</summary>
+    public void Follow(int host, byte number, bool watch)
+    {
+        mode = Role.Client;
+        other = host;
+        match = number;
+        watching = watch;
+        eyes = 1;
+        haveAck = ReceivedSnapshot = false;
+        lastPacket = null;
+        inputDirty = true;
+        orderCount = 0; // the host counts from there
+        mirror?.Clear();
+        if (mirror == null) mirror = new Mirror(transform);
+    }
+
+    /// <summary>Back in the living room.</summary>
+    public void Rest()
+    {
+        mode = line;
+        other = -1;
+        watching = PeerConnected = Watched = false;
+        eyes = line == Role.Client ? 1 : 0;
+        mirror?.Clear();
+        ResetRemote();
+    }
+
+    /// <summary>Spectators: through the other player's eyes. The picture is made anew with the next snapshot.</summary>
+    public void SwapEyes()
+    {
+        if (!watching) return;
+        eyes = 1 - eyes;
+        haveAck = false;
+        mirror?.Clear();
+    }
+
+    // ------------------------------------------------------------- the other player's buttons
 
     // Remote (Player 2) input, as seen by the host.
     byte remoteMask;
     readonly byte[] lastCounters = new byte[Controls.ButtonCount];
     readonly bool[] remotePressed = new bool[Controls.ButtonCount];
-    Link inputLink;
     bool haveCounters;
 
     public static bool RemoteHeld(int button) => Instance != null && (Instance.remoteMask & (1 << button)) != 0;
@@ -152,12 +279,12 @@ public class NetSession : MonoBehaviour
     };
 
     // The joiner's pause menu is open.
-    const int FlagsAt = 2 + Controls.ButtonCount + 16, PausedFlag = 32;
+    const int FlagsAt = 1 + Controls.ButtonCount + 16, PausedFlag = 32;
     bool remotePaused;
     public static bool RemotePaused => Instance != null && Instance.remotePaused;
 
     // Remote mouse. The last few clicks are repeated in every packet, so a skipped packet loses none.
-    const int PointerAt = 2 + Controls.ButtonCount + 18, ClicksKept = 8;
+    const int PointerAt = 1 + Controls.ButtonCount + 18, ClicksKept = 8;
     readonly List<PointerEvent> remoteClicks = new List<PointerEvent>();
     Vector2 remotePointer;
     byte remoteClickCount;
@@ -290,17 +417,17 @@ public class NetSession : MonoBehaviour
 
     void ReadInput(byte[] d)
     {
-        if (d.Length < 2 + Controls.ButtonCount || d[0] != InputMagic) return;
-        remoteMask = d[1];
+        if (d.Length < 1 + Controls.ButtonCount) return;
+        remoteMask = d[0];
         for (int b = 0; b < Controls.ButtonCount; b++)
         {
-            byte c = d[2 + b];
+            byte c = d[1 + b];
             if (haveCounters && c != lastCounters[b]) remotePressed[b] = true;
             lastCounters[b] = c;
         }
         haveCounters = true;
 
-        const int f = 2 + Controls.ButtonCount;
+        const int f = 1 + Controls.ButtonCount;
         if (d.Length < f + 18) return;
         remoteMove = Vector2.ClampMagnitude(new Vector2(BitConverter.ToSingle(d, f), BitConverter.ToSingle(d, f + 4)), 1f);
         float yaw = BitConverter.ToSingle(d, f + 8), pitch = BitConverter.ToSingle(d, f + 12);
@@ -334,12 +461,23 @@ public class NetSession : MonoBehaviour
 
     float snapshotTimer;
 
+    /// <summary>Host of a match: somebody watches it who may look through our own eyes.</summary>
+    public bool Watched;
+
+    /// <summary>To whoever is in our match. A visitor's goes to the host, who passes it on.</summary>
+    void SendSnapshot(byte[] body)
+    {
+        var letter = new Letter { Kind = Mail.Snapshot, From = (byte)Me, Match = match, Body = body };
+        if (line == Role.Client) { To(0)?.Send(letter); return; }
+        for (int i = 1; i < Most; i++) if (Views[i] == Me) To(i)?.Send(letter);
+    }
+
     byte[] BuildSnapshot()
     {
         var ms = new MemoryStream(65536);
         var w = new BinaryWriter(ms);
         GameManager.Instance.WriteState(w);
-        Mirror.Write(w, GameManager.Instance.ScenarioRoot);
+        Mirror.Write(w, GameManager.Instance.ScenarioRoot, Watched);
         Sfx.WriteEvents(w);
         w.Write(remoteYaw);   // tells the joiner how much of its mouse movement has been applied
         w.Write(remotePitch);
@@ -347,7 +485,6 @@ public class NetSession : MonoBehaviour
 
         // Most of a snapshot is repetitive (static props, unit scales), so it packs down several times over.
         var packed = new MemoryStream(16384);
-        packed.WriteByte(SnapshotMagic);
         using (var zip = new DeflateStream(packed, System.IO.Compression.CompressionLevel.Fastest, true)) zip.Write(ms.GetBuffer(), 0, (int)ms.Length);
         return packed.ToArray();
     }
@@ -376,13 +513,16 @@ public class NetSession : MonoBehaviour
     /// <summary>Joiner: tells the host what to do for Player 2.</summary>
     public static void Send(Order order)
     {
-        if (Instance == null) return;
+        if (Instance == null || Instance.watching) return;
         Instance.orderLog[Instance.orderCount++ % OrdersKept] = order;
         Instance.inputDirty = true;
     }
 
-    /// <summary>Joiner: mouse/stick look not yet reflected in the host's snapshots, applied locally so aiming feels instant.</summary>
-    public Vector2 LookOffset => haveAck ? new Vector2(Mathf.DeltaAngle(ackYaw, localYaw), Mathf.DeltaAngle(ackPitch, localPitch)) : Vector2.zero;
+    /// <summary>
+    /// Joiner: mouse/stick look not yet reflected in the host's snapshots, applied locally so aiming feels instant.
+    /// Spectators have no mouse in it: theirs smooths out the steps in which they hear where Player 2 looks.
+    /// </summary>
+    public Vector2 LookOffset => haveAck && eyes == 1 ? new Vector2(Mathf.DeltaAngle(ackYaw, localYaw), Mathf.DeltaAngle(ackPitch, localPitch)) : Vector2.zero;
 
     /// <summary>Joiner: tell the host that a button was pressed (Controls.Action and so on), for the ones on the screen clicked with the mouse.</summary>
     public static void Press(int button)
@@ -395,7 +535,6 @@ public class NetSession : MonoBehaviour
     void BeginClient(string address)
     {
         Status = "Connecting to " + address + "...";
-        mirror = new Mirror(transform);
         new Thread(() =>
         {
             try
@@ -405,7 +544,7 @@ public class NetSession : MonoBehaviour
                 var ip = Array.Find(addresses, a => a.AddressFamily == AddressFamily.InterNetwork) ?? addresses[0];
                 var client = new TcpClient(ip.AddressFamily);
                 if (!client.ConnectAsync(ip, Port).Wait(5000)) { client.Close(); throw new TimeoutException("timed out"); }
-                lock (linkGate) link = new Link(client);
+                lock (linkGate) links[0] = new Link(client);
                 threadStatus = "Connected to " + address;
             }
             catch (Exception e)
@@ -427,7 +566,7 @@ public class NetSession : MonoBehaviour
         inputTimer = InputHeartbeat;
         lastPacket = (byte[])lastPacket.Clone(); // the old one may still be on its way out
         lastPacket[FlagsAt] = flags;
-        l.Send(lastPacket);
+        l.Send(Buttons(lastPacket));
     }
 
     void SendInput(Link l)
@@ -480,12 +619,11 @@ public class NetSession : MonoBehaviour
         lastSentSpells = (byte)fps.Spells;
         lastSentPointer = pointer;
         lastSentDrive = drive;
-        const int f = 2 + Controls.ButtonCount;
+        const int f = 1 + Controls.ButtonCount;
         var packet = new byte[InputSize + (more != null ? more.Length * 4 : 0)];
         if (more != null) Buffer.BlockCopy(more, 0, packet, InputSize, more.Length * 4);
-        packet[0] = InputMagic;
-        packet[1] = mask;
-        Array.Copy(localCounters, 0, packet, 2, Controls.ButtonCount);
+        packet[0] = mask;
+        Array.Copy(localCounters, 0, packet, 1, Controls.ButtonCount);
         Array.Copy(BitConverter.GetBytes(fps.Move.x), 0, packet, f, 4);
         Array.Copy(BitConverter.GetBytes(fps.Move.y), 0, packet, f + 4, 4);
         Array.Copy(BitConverter.GetBytes(localYaw), 0, packet, f + 8, 4);
@@ -513,19 +651,15 @@ public class NetSession : MonoBehaviour
             Buffer.BlockCopy(new[] { o.A, o.B, o.C, o.D, o.E }, 0, packet, at + 1, 5 * 4);
         }
         lastPacket = packet;
-        l.Send(packet);
+        l.Send(Buttons(packet));
     }
+
+    Letter Buttons(byte[] body) => new Letter { Kind = Mail.Input, From = (byte)Me, Match = match, Body = body };
 
     void ApplySnapshot(byte[] d)
     {
-        if (d.Length == 0 || d[0] != SnapshotMagic)
-        {
-            threadStatus = "The host is running a different version of the game.";
-            clientFailed = true;
-            return;
-        }
         var raw = new MemoryStream(65536);
-        using (var zip = new DeflateStream(new MemoryStream(d, 1, d.Length - 1), CompressionMode.Decompress)) zip.CopyTo(raw);
+        using (var zip = new DeflateStream(new MemoryStream(d), CompressionMode.Decompress)) zip.CopyTo(raw);
         raw.Position = 0;
         var r = new BinaryReader(raw);
         GameManager.Instance.ReadState(r);
@@ -533,6 +667,7 @@ public class NetSession : MonoBehaviour
         Sfx.ReadEvents(r);
         ackYaw = r.ReadSingle();
         ackPitch = r.ReadSingle();
+        if (watching && !haveAck) { localYaw = ackYaw; localPitch = ackPitch; }
         haveAck = true;
         ReceivedSnapshot = true;
     }
@@ -543,9 +678,10 @@ public class NetSession : MonoBehaviour
     {
         var ts = threadStatus;
         if (ts != null) { Status = ts; threadStatus = null; }
-        var l = CurrentLink;
+        // Player 2's buttons come from their own line, or through the room's owner. In the room nobody's do anything.
+        var l = other < 0 ? null : To(line == Role.Client ? 0 : other);
 
-        if (role == Role.Host)
+        if (mode == Role.Host)
         {
             Array.Clear(remotePressed, 0, remotePressed.Length);
             remoteLook = Vector2.zero;
@@ -554,27 +690,31 @@ public class NetSession : MonoBehaviour
             remoteClicks.Clear();
             remoteFight.Clear();
             remoteOrders.Clear();
-            if (l != inputLink) { inputLink = l; ResetRemote(); }
-            if (l == null || !l.IsOpen) ResetRemote();
-            else if (l.TryTake(out var input)) ReadInput(input);
+            if (l == null) return;
+            if (!PeerConnected) ResetRemote();
+            else if (l.TryTake(Mail.Input, out var input) && input.From == other && input.Match == match) ReadInput(input.Body);
         }
-        else if (role == Role.Client)
+        else if (mode == Role.Client && l != null)
         {
-            if (l != null && l.TryTake(out var snapshot)) ApplySnapshot(snapshot);
+            if (l.TryTake(Mail.Snapshot, out var snapshot) && snapshot.From == other && snapshot.Match == match) ApplySnapshot(snapshot.Body);
+            if (watching)
+            {
+                float k = 1f - Mathf.Exp(-25f * Time.unscaledDeltaTime);
+                localYaw = Mathf.LerpAngle(localYaw, ackYaw, k);
+                localPitch = Mathf.LerpAngle(localPitch, ackPitch, k);
+            }
             mirror.Smooth(Time.unscaledDeltaTime, LookOffset);
-            SendInput(l);
+            if (!watching) SendInput(l);
         }
     }
 
     void LateUpdate()
     {
-        if (role != Role.Host || GameManager.Instance == null) return;
-        var l = CurrentLink;
-        if (l == null || !l.IsOpen) return;
+        if (mode != Role.Host || other < 0 || GameManager.Instance == null) return;
         snapshotTimer -= Time.unscaledDeltaTime;
         if (snapshotTimer > 0f) return;
         snapshotTimer = SnapshotInterval;
-        l.Send(BuildSnapshot());
+        SendSnapshot(BuildSnapshot());
     }
 
     // ------------------------------------------------------------- helpers

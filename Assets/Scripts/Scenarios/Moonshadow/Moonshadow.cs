@@ -103,7 +103,7 @@ public class Moonshadow : Scenario
         {
             Press();
             if (!stream.Sample(now, dt)) return;
-            now.Ninjas[1].Kit = now.Stage == Stage.Pick ? view.Hud.Picks[1].Kit : now.Ninjas[1].Kit; // tried on at once
+            now.Ninjas[1].Kit = now.Stage == Stage.Pick && !NetSession.Watching ? view.Hud.Picks[1].Kit : now.Ninjas[1].Kit; // tried on at once
         }
         view.Update(now, dt, stream?.Newest);
         base.Update();

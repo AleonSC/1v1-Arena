@@ -4,7 +4,7 @@ namespace Den.Sim
 {
     /// <summary>
     /// The light switch. A tap turns the lamps on or off, holding it slides them down, and the next time up again.
-    /// Each player has their own latest setting, with a number that says whose is newer: whoever touched it last has it their way, on both machines.
+    /// Each player has their own latest setting, with a number that says whose is newer: whoever touched it last has it their way, on every machine.
     /// </summary>
     public sealed class Dimmer
     {
@@ -13,12 +13,22 @@ namespace Den.Sim
         const int Most = 1 << 20;
 
         struct Setting { public int Touch; public float Level; public bool On; }
-        readonly Setting[] of = { new Setting { Level = Cosy, On = true }, new Setting { Level = Cosy, On = true } };
-        readonly float[] held = { -1f, -1f }; // for how long, or -1
-        readonly float[] way = new float[2];  // which way it slides, or 0
+        readonly Setting[] of = new Setting[Party.Most];
+        readonly float[] held = new float[Party.Most]; // for how long, or -1
+        readonly float[] way = new float[Party.Most];  // which way it slides, or 0
         bool rise;
 
-        Setting Now => of[1].Touch > of[0].Touch ? of[1] : of[0];
+        public Dimmer() { for (int p = 0; p < of.Length; p++) Forget(p); }
+
+        Setting Now
+        {
+            get
+            {
+                var now = of[0];
+                foreach (var s in of) if (s.Touch > now.Touch) now = s;
+                return now;
+            }
+        }
         public float Level => Now.Level;
         public bool On => Now.On;
         /// <summary>How bright the lamps are: 0 to 1.</summary>
@@ -58,14 +68,14 @@ namespace Den.Sim
         /// <summary>A new evening at home, with the lamps the way they were left.</summary>
         public void Load(float level)
         {
-            of[0] = new Setting { Level = level >= Least && level <= 1f ? level : Cosy, On = true };
-            Leave(1);
+            for (int p = 0; p < of.Length; p++) Forget(p);
+            of[0].Level = level >= Least && level <= 1f ? level : Cosy;
         }
 
-        /// <summary>Whoever goes, the light stays as it is.</summary>
-        public void Keep() { of[0] = Now; Leave(1); }
+        /// <summary>Someone has gone, but the light stays as it is: from now on it's how Player 1 has it.</summary>
+        public void Leave(int p) { of[0] = Now; Forget(p); }
 
-        void Leave(int p) { of[p] = new Setting { Level = Cosy, On = true }; held[p] = -1f; way[p] = 0f; }
+        void Forget(int p) { of[p] = new Setting { Level = Cosy, On = true }; held[p] = -1f; way[p] = 0f; }
 
         /// <summary>A player's own setting in two numbers for the other machine: below zero is off.</summary>
         public void Tell(int p, out float touch, out float level) { touch = of[p].Touch; level = of[p].On ? of[p].Level : -of[p].Level; }

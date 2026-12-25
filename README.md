@@ -1,6 +1,6 @@
 # 1v1 Arena
 
-Local 2-player (shared keyboard) Unity game. Each round is a different mini-game ("scenario") in any
+2-player Unity game, on one keyboard or online, with room for four friends in an online lobby. Each round is a different mini-game ("scenario") in any
 perspective or theme. The round winner gets a point, then the game switches to a new scenario.
 First to 3 wins, or whatever score you pick.
 
@@ -9,12 +9,20 @@ First to 3 wins, or whatever score you pick.
 2. Open any scene (the empty default is fine) and press **Play**. The game boots itself — no setup.
 
 ## The living room
-There is no main menu: you come home through the front door into a 90s living room, and a friend comes in after you.
+There is no main menu: you come home through the front door into a 90s living room, and your friends come in after you: one at the same machine, or up to three online.
 - **Walk** with W A S D or the arrows (or a gamepad), **use** things with Space / Enter, or just click on them. **Player 2** presses Enter (or A on a second gamepad) to come in.
+- **Look around:** Q and E, a drag with the right mouse button or the right stick turn the room. Walking goes by what you see.
 - **Sit down** on the floor, the bean bag or the couch. You pull out a controller and plug it in, and once everybody's plugged in the TV shows the match setup.
 - **Pick games:** each player ticks the games they want. A red 1 and a blue 2 on every picture show who picked it. **START only works when you both picked the same ones**; *Same as 1 / 2* takes over the other's list. Set **First to** from 1 to 10.
 - **Wardrobe** (the dresser by the mirror): hats, faces, hair, clothes, things for your back and controllers, some with absurdly long cords. About half has to be won: rounds, matches, streaks, or a certain game. Trophies turn up on the shelf over the couch.
-- Also: the boombox changes the music, the switch by the door the lights (tap for on or off, hold to dim), and the phone calls a friend online.
+- Also: the boombox changes the music, the switch by the door the lights (tap for on or off, hold to dim), and the phone calls friends online.
+
+### Three or four of you
+This needs everybody at a machine of their own (see *Play online* below).
+- **Two TVs, two matches at once.** The big one is for the first two who sit down at it. A really small one with its own console stands on a milk crate by the arcade.
+- **Watch:** sit down where both controllers are taken, and you see the match they play. **Space** (A) switches between the two players' views, **Esc** gets you up again.
+- Everybody has a number and a colour in the room. In a match it's always red against blue.
+- If somebody's line drops, their match waits, and joining again brings them straight back into it.
 
 ## Play solo vs a bot
 Sit down, choose **VS BOT** on the TV and pick Easy, Medium or Hard. The bot comes over from next door.
@@ -24,18 +32,18 @@ You are Player 1 (either key set works); the bot is Player 2 (blue).
 1. Install [Tailscale](https://tailscale.com/download) on both PCs and sign in to the same tailnet
    (or share the host machine with your friend's tailnet).
 2. Both players run the game (a build from **File → Build Profiles**, or the editor).
-3. **Host:** pick up the phone next to the couch (or **ONLINE** on the TV, or **MENU → PLAY ONLINE**), then **Invite a friend to your room**. It lists your Tailscale IP (`100.x.y.z`).
-4. **Friend:** pick up your own phone, type that IP (or the host's MagicDNS name) and **Join**. You walk in through the host's front door, in your own outfit.
-5. Sit down, both of you, and agree on the games on the TV. Either of you can press START. Host = Player 1 (red), joiner = Player 2 (blue).
+3. **Host:** pick up the phone next to the couch (or **ONLINE** on the TV, or **MENU → PLAY ONLINE**), then **Invite friends to your room**. It lists your Tailscale IP (`100.x.y.z`).
+4. **Friends (up to three):** pick up your own phone, type that IP (or the host's MagicDNS name) and **Join**. You walk in through the host's front door, in your own outfit.
+5. Two of you sit down at the same TV and agree on the games. Either can press START. The lower number plays red.
    Online, each player can use **either** key set. Either player can pause; it goes on once both are back.
 
 Notes
 - Both players need the **same version** of the game; a mismatch is reported when joining.
 - Uses TCP port **7777** on the host. If it can't connect, allow the game (or Unity Editor) through the
   host's firewall — Windows usually asks the first time you host.
-- The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
+- The red player's machine runs the match; the blue player's and the spectators' stream the picture (~30 updates/sec). Everything goes through the host's machine, so the best connection should host.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Taken, Hush and Moonshadow the joiner's machine draws the game itself too, from the state the host sends.
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Taken, Hush, Moonshadow and Flesh Wound the joiner's machine draws the game itself too, from the state the host sends.
 - The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Taken, Hush, Moonshadow and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - In Ripcord the joiner's pull is judged on their own screen, so ping doesn't spoil the timing.
@@ -196,6 +204,22 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 - Running can be heard, sneaking can't. White arcs show where a sound came from.
 - A round lasts 3 minutes. For the last 45 seconds you see each other through walls. Time-out: most health.
 
+**Flesh Wound (from the side):** a sword fight without an attack button or hit points. Two falls win it.
+
+| | Player 1 | P2 | Gamepad |
+|---|---|---|---|
+| Point the sword | Mouse | I J K L | Right stick |
+| Step | A D | Left, Right | Left stick |
+| Hand high, low | W S | Up, Down | Left stick |
+| Shield up (hold) | Right click | O | LT |
+| Lunge (or spring back) | Click | Enter | RT |
+
+- **Cut** by swinging through them, **stab** by pushing the point at them. Speed makes it go deep; a blade laid on somebody does nothing.
+- Whatever the steel reaches stops working: tendons weaken the arm, muscles the legs, arteries bleed. Lose the sword arm and the sword changes hands, without the shield.
+- **Block** with blade or shield. Only what really meets them is stopped, so hold them where the blow comes.
+- **Stuck:** a deep blade, or one in bone, won't come out by pulling. Flick the mouse (or stick) hard, over and over.
+- A knee or elbow forced the wrong way hard enough breaks.
+
 **Air Hockey:** first to 7 goals, or most after 2½ minutes. Level? Golden goal, and the goals keep growing.
 Vs bot / online, the mouse moves your mallet and Click uses a power-up (W A S D + Space work too). With two at one screen: the usual keys, seen from the side.
 - **Power-ups:** shoot the puck over a coin. It goes to whoever hit the puck last: fireball, ghost puck, shield, giant mallet, freeze or three pucks.
@@ -255,18 +279,26 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 
 **Saber Duel (3D, one shared screen):** Player 1 is red, Player 2 is blue.
 
-| | Move | Slash | Heavy | Low sweep | The Force (hold) | Guard (hold) | Dodge |
+| | Move | Slash | Heavy | Low sweep | The Force | Guard (hold) | Dodge |
 |---|---|---|---|---|---|---|---|
-| Player 1 | W A S D | F | G | T | H | Q | Left Shift or Space |
-| Player 2 | Arrows | `,` | `.` | `;` | `/` | Right Ctrl | Right Shift |
-| Gamepad | Stick or d-pad | X | Y | A | Right trigger | Left trigger | B |
+| Player 1 | W A S D | F | G | T | Hold H + direction | Q | Left Shift or Space |
+| Player 2 | Arrows | `,` | `.` | `;` | Hold `/` + direction | Right Ctrl | Right Shift |
+| Gamepad | Left stick or d-pad | X | Y | A | Right stick | Left trigger | B |
 
 - Tap slash up to three times for a string of cuts. From further off, slash lunges and heavy leaps.
-- The low sweep cuts the legs from under your rival, even behind a guard. Dodge it, leap over it or parry it. It also works after two slashes.
-- Hold the Force button, then press a direction. Toward your rival pushes them away, away from them pulls them in for a slash, up throws them into the air (catch them with a heavy as they fall) and down slams them into the floor. It costs half the purple bar, wears down a guard, and takes a leap out of the air.
-- **Saber throw:** hold guard, then press the Force button. The blade spins out across most of the ring and flies back to your hand. It costs half the purple bar. Block it, parry it, dodge it or leap over it. Until the blade is back you can't guard or strike, so a miss leaves you open. Two blades thrown at once knock each other away. While you hold guard the Force button always throws, so let go of guard to push, pull, lift or slam.
+- **Guard height:** while guarding, hold up for a high guard or down for a low one; let go for mid. You can still walk toward and away from your rival.
+
+| Guard | Slashes, lunges, saber throw | Heavies | Low sweep |
+|---|---|---|---|
+| High | Stops them, but wears down 1.5x as fast | Stops them at half the wear | Trips you |
+| Mid | Stops them | Stops them | Trips you |
+| Low | Stops them, but wears down 1.5x as fast | Come down over it | Stops it |
+
+- The low sweep cuts the legs from under your rival. Guard low, dodge it, leap over it or parry it. It also works after two slashes.
+- **The Force:** on a gamepad just flick the right stick, even while guarding. On the keys, hold the Force button, then press a direction. Toward your rival pushes them away, away from them pulls them in for a slash, up throws them into the air (catch them with a heavy as they fall) and down slams them into the floor. It costs half the purple bar, wears down a guard, and takes a leap out of the air.
+- **Saber throw:** hold guard, then press the Force button (right trigger on a gamepad). The blade spins out across most of the ring and flies back to your hand. It costs half the purple bar. Block it, parry it, dodge it or leap over it. Until the blade is back you can't guard or strike, so a miss leaves you open. Two blades thrown at once knock each other away. On the keys, the Force button always throws while you hold guard, so let go of guard to push, pull, lift or slam.
 - **Saber Storm:** hits you deal and take fill the gold bar at the bottom. When it's full, press slash and heavy together. If the dash lands, a cutscene plays out eight hits, ending with your rival driven into the floor. Straight after a slash that landed it can't be avoided. Otherwise dodge it, parry it, or hold a guard that is more than half full.
-- Raise your guard just before a blow lands to parry it. Heavies wear a guard down until it breaks.
+- Raise your guard just before a blow lands to parry it, at any height. Heavies wear a guard down until it breaks.
 - When two heavies meet, or two cuts clash twice in a row, the blades lock: hammer slash to win.
 - Whoever loses health flares up, their blade gutters, and the number over their head adds up over a string of hits. Your edge of the screen goes red when it's you (all of it when you have the screen to yourself). A blocked hit does none of this.
 - **Hard mode:** under 60% health, a cut that catches you attacking or staggered takes a limb off (the next goes under 30%). First slash: left arm. Later slashes and heavies: right arm. Low sweep: a leg.
@@ -523,13 +555,14 @@ At half its spin a blade wakes its beast, which floats above it and uses its pow
 | Taken | Third person, then first person (split screen locally) | Alien: drag the farmer to your ship. Farmer: last until morning, or steal the ship (3 minutes) |
 | Hush | Over the shoulder (split screen locally) | Put your rival down, or get them noticed (100 seconds, the second half with knives; time-out: most health) |
 | Moonshadow | Third person (split screen locally) | Kill the other ninja, first to two rounds (3 minutes each; time-out: most health) |
+| Flesh Wound | From the side | Put your rival down with a sword, twice (90 seconds a bout; time-out: least blood lost) |
 
 ## Add a scenario
 1. Create a class in `Assets/Scripts/Scenarios/` that inherits `Scenario`.
 2. Build the world in `BuildWorld()`, parenting everything under `transform` (auto-cleaned after the round).
    Make objects with `Make.Prim` and materials with `Make.Lit`. `GameObject.CreatePrimitive` on its own is pink in builds: Unity leaves out its material.
 3. Gate player input on `IsPlaying`. Use `Controls.Horizontal/Vertical/ActionPressed(playerIndex)`, or `Controls.Pointer(playerIndex, ...)`
-   for the mouse (vs bot / online only, so offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand(who)` for a cursor that also works with keys and a gamepad. `Controls.LocalStaff(who)` is Tightrope's, `Controls.LocalNinja(who)` Moonshadow's.
+   for the mouse (vs bot / online only, so offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand(who)` for a cursor that also works with keys and a gamepad. `Controls.LocalStaff(who)` is Tightrope's, `Controls.LocalNinja(who)` Moonshadow's, `Controls.LocalSword(who)` Flesh Wound's.
 4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs.
 5. Add the type to `ScenarioTypes` in `GameManager.cs`.
 6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds and the pause menu. For a hard mode, fill in `HardMode` and `HardRules` there (the skull then appears by itself) and check `Hard` once the round starts.
@@ -543,17 +576,19 @@ Online works automatically: the host mirrors every primitive mesh (lit, or unlit
 sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` and build it with `ModelBuilder`. For anything else custom, extend
 `Core/Net/Mirror.cs` to recognise it. Both online players need the same version of the game.
 
-Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs` and `Moonshadow.cs`
+Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `Moonshadow.cs` and `FleshWound.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
-`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs` and `Moonshadow.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs` sends the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`.
+`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs` sends the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`.
+**Spectators** get what Player 2's machine gets, and run the same code: `NetSession.Watching` is true there, and they send nothing. So a joiner that plays ahead or shows its own choices at once mustn't do that while watching (see `Hockey/Sim/Online.cs`, `Moonshadow.cs`), and `Make.PlayerName(p)` gives the right names.
+
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`).
 
 Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 
 ## Structure
 - `Core/GameManager.cs` — round loop, scoring, scenario rotation, HUD
-- `Core/GameManager.Den.cs` — the living room: who's in it, joining and leaving, what's unlocked, and what of it goes online. `GameManager.DenHud.cs` draws its prompts, wardrobe and phone, `GameManager.DenTv.cs` the match setup on the TV
-- `Core/Den/Sim/` — the room without Unity: floor plan and walking (`Floor.cs`, `Guest.cs`), poses (`Stance.cs`), everything to wear and how it's won (`Locker.cs`), and who picked which games (`Ballot.cs`). Tested in `Core/Den/Tests/`
+- `Core/GameManager.Den.cs` — the living room: who's in it, joining and leaving, and what's unlocked. `GameManager.Lobby.cs` keeps it the same for everybody online: who's where, who plays whom, who watches. `GameManager.DenHud.cs` draws its prompts, wardrobe and phone, `GameManager.DenTv.cs` the match setup on the TV
+- `Core/Den/Sim/` — the room without Unity: floor plan and walking (`Floor.cs`, `Guest.cs`), who's here, the front door and the controllers (`Party.cs`), poses (`Stance.cs`), everything to wear and how it's won (`Locker.cs`), and who picked which games (`Ballot.cs`). Tested in `Core/Den/Tests/`
 - `Core/Den/` + `Resources/Den/` — the room on screen: `DenRoom.cs`, `DenKid.cs` (characters and cords), `DenLook.cs` (materials), `DenTune.cs` (the boombox), `Profile.cs` (what each player owns and wears)
 - `Art/Den/` — its models, pictures and baked light, made in Blender by script. [How to change them](Art/Den/README.md)
 - `Core/GameManager.Menu.cs` — settings, and the backdrop between rounds
@@ -563,7 +598,7 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
   and `Gallery.cs` has that done in the background when the game starts (blurry for a moment, then sharp)
 - `Core/Scenario.cs` — base class for all scenarios
 - `Core/Controls.cs` — 2-player input (new Input System or legacy)
-- `Core/Net/NetSession.cs` — host/join over TCP, remote input, snapshot send/receive
+- `Core/Net/NetSession.cs` — host/join over TCP (four at most, the host in the middle), remote input, snapshot send/receive, watching
 - `Core/Net/Mirror.cs` — replicates the scenario's visuals to the joiner
 - `Core/Net/Link.cs` — framed TCP connection with background threads
 - `Core/PostFx.cs` + `Resources/ArenaPost.shader` — bloom, colour grade, vignette, film grain, colour fringes and light shafts on every camera, plus soft shade in corners where a scenario asks for it
@@ -658,6 +693,9 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Scenarios/Moonshadow/` — Moonshadow. `Sim/` is the game itself (no scene objects, 60 steps a second): `MoonSim.cs` (rounds, being seen and heard), `Ninja.cs`, `Moves.cs` (parkour), `Fight.cs`, `Tools.cs` (abilities and what is thrown), `Village.cs` (every house, lantern and prop), `World.cs` (what can be stood on, seen and cut through), `Nav.cs` and `Brain.cs` (bot; it only goes by what it can see and hear), `Rules.cs` (every number to tune).
   `MoonState.cs` is one moment of it, from the simulation or the network. `MoonView.cs` (cameras, effects), `MoonVillage.cs`, `MoonLight.cs` (lanterns, and the shadows they throw), `MoonNinja.cs`, `MoonPose.cs` and `MoonBody.cs` (how a ninja moves, down to the bones), `MoonLook.cs` (models, materials), `MoonHud.cs`, `Armoury.cs` (the cards before a round), `MoonSounds.cs` and `MoonAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Moonshadow/` + `Resources/Moonshadow/` — its village, ninja, weapons, icons and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Moonshadow/README.md)
+- `Scenarios/FleshWound/` — Flesh Wound. `Sim/` is the game itself (no scene objects, 600 steps a second): `Match.cs` (bouts, clock), `Duel.cs` (steel against steel, shields and bodies), `Fighter.cs` (limbs, joints, wounds), `Brain.cs` (bot; it plays through the same inputs as a person), `Geo.cs`, `Rules.cs` (every number to tune, and where everything in a body is).
+  `FleshState.cs` is one moment of it, from the simulation or the network. `FleshView.cs` (camera, labels), `FleshArt.cs` (the picture, drawn exactly where the rules test), `Pen.cs` (smooth flat shapes in one mesh), `FleshHud.cs` and `FleshSounds.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Mockups/SwordDuel/` — the same rules in a browser page, to try ideas quickly. `Art/FleshWound/menu.js` has it draw the menu picture.
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
 
 ## Tune the spin-outs
@@ -857,3 +895,19 @@ All in `Scenarios/Moonshadow/Sim/Rules.cs`:
 - `PickTime`, `Reveal` — seconds to choose, and how long before the end both are shown through walls
 
 Houses, lanterns and props are in `Village.cs`. After moving any, see [Art/Moonshadow](Art/Moonshadow/README.md).
+
+## Tune Flesh Wound
+All in `Scenarios/FleshWound/Sim/Rules.cs`:
+- `Pace` — how fast the fight runs next to real time
+- `Falls`, `MostBouts`, `Seconds` — how long a match lasts
+- `Blade`, `Weight`, `Swing`, `Push`, `Twist` — the sword, and how strongly arms swing it
+- `Cut...`, `Thrust...` — how hard skin, flesh and bone are to get through
+- `Walk`, `Back`, `LungeSpeed`, `LungeTime`, `LungeWait` — footwork
+- `Breath`, `BreathBack`, `LungeCost` — how soon somebody tires
+- `Grip...`, `Flick...` — how hard a stuck blade is held, and what a flick of the mouse does
+- `Shield...` — how big it is, what it costs to hold up
+- `Knee`, `Elbow` — what it takes to break them
+- `Part.All` — every bone, organ, tendon and artery: where it is, how big, and what losing it does
+- `Bones.Bends` — how far each joint goes
+
+In `Brain.cs`, `Level.All` sets how well the easy, medium and hard bots play. Hands on a mouse: `PerDegree` in `FleshWound.cs`.

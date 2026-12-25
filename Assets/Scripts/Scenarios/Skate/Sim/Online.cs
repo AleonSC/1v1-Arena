@@ -34,7 +34,7 @@ namespace Skate.Sim
     {
         /// <summary>Two steps share a move, and this many moves are in every packet, so that lost ones don't matter.</summary>
         public const int StepsPerMove = 2, MovesSent = 24, MoveSize = 2;
-        public const int LogKept = 12, LogSize = 6, Head = 6;
+        public const int LogKept = 20, LogSize = 6, Head = 6;
         public static readonly int StateSize = Head + LogKept * LogSize + Race.Size;
 
         readonly Pad[] moves = new Pad[256];
@@ -81,7 +81,7 @@ namespace Skate.Sim
         void Tell(Moment e)
         {
             Happened.Add(e);
-            if (online && Guest.WaitsFor(e)) log[logged++ % LogKept] = e;
+            if (online) log[logged++ % LogKept] = e;
         }
 
         Pad Move(int step)
@@ -133,6 +133,8 @@ namespace Skate.Sim
     /// The online joiner's side. It runs the same race a little ahead of the host, by just enough that its pushes get there in time
     /// for the step they were made in. Every packet from the host replaces its race, which is then run ahead again with the moves
     /// the host hasn't seen; whatever turns out different is slid into place.
+    ///
+    /// A spectator has a Guest too, with no moves of its own: it doesn't run ahead, and hears of Player 2's pushes from the host.
     /// </summary>
     public sealed class Guest : Runner
     {
@@ -148,7 +150,8 @@ namespace Skate.Sim
         float spare = 3f, round;
         int heard = -1, ahead;
 
-        public Guest() : base(1) { }
+        readonly bool watch;
+        public Guest(bool watch = false) : base(1) { this.watch = watch; }
 
         /// <summary>The host has said something at all.</summary>
         public bool Ready { get; private set; }
@@ -203,7 +206,7 @@ namespace Skate.Sim
                 if (ahead >= MostAhead) { Leftover = 0f; break; } // the host has gone quiet
                 Remember();
                 used |= Step(used ? new Pad { Steer = now.Steer } : now);
-                foreach (var e in Race.Events) if (!WaitsFor(e)) Happened.Add(e);
+                if (!watch) foreach (var e in Race.Events) if (!WaitsFor(e)) Happened.Add(e);
             }
             return used;
         }
@@ -216,6 +219,7 @@ namespace Skate.Sim
             if (now.HasValue && first) mine[move] = now.Value;
             var pad = mine[move];
             if (!first) pad.Left = pad.Right = false;
+            if (watch) pad = new Pad { Steer = Race.S[1].Steer };
             Race.Step(new Pad { Steer = Race.S[0].Steer }, pad);
             ahead++;
             return first;
@@ -234,7 +238,7 @@ namespace Skate.Sim
                 Moment e = default;
                 t.At = Host.Head + i % Host.LogKept * Host.LogSize;
                 Log(t, ref e);
-                Happened.Add(e);
+                if (watch || WaitsFor(e)) Happened.Add(e);
             }
             heard = logged;
 
@@ -244,15 +248,17 @@ namespace Skate.Sim
             t.At = Host.Head + Host.LogKept * Host.LogSize;
             Race.Sync(t);
             running = on > 0.5f; Soon = on > 0.1f; Ready = true; ahead = 0;
+            int gap = until - Race.Tick;
+            if (watch) spare = 3f + Mathf.Clamp(gap - 2, -6, 6); // just enough for packets that come a little late
             if (!running) until = Race.Tick;
-            else if (!was || until - Race.Tick > MostAhead || until < Race.Tick)
+            else if (!was || gap > (watch ? 14 : MostAhead) || gap < 0)
             {
                 if (!was) System.Array.Clear(mine, 0, mine.Length);
-                until = Race.Tick + 12; spare = 3f;
+                until = Race.Tick + (watch ? 0 : 12); if (!watch) spare = 3f;
             }
             Remember();
             // Pushes that were still on their way when the host sent this. It will count them for when they were made: so must we.
-            if (running && was)
+            if (running && was && !watch)
                 for (int m = Mathf.Max(seen + 1, Race.Tick / Host.StepsPerMove - Host.MovesSent); m * Host.StepsPerMove <= Race.Tick; m++)
                 {
                     if (m < 0) continue;

@@ -7,7 +7,7 @@ namespace Saber
     /// <summary>The computer's duelist. It only presses buttons, and sees what the other one does a moment late.</summary>
     public class Bot
     {
-        struct Look { public St St; public int Cut, F, Since; public bool Open; }
+        struct Look { public St St; public int Cut, F, Since, Level; public bool Open; }
 
         readonly int late, idle, mash;
         readonly double block, parry, nimble, punish, combo;
@@ -36,7 +36,7 @@ namespace Saber
         void Hold(int mask, int frames) { for (int i = 0; i < frames; i++) plan.Enqueue(mask); }
         void Tap(int button, int with = 0) { Hold(with | button, 2); Hold(with, 1); }
         /// <summary>Hand up, then a direction: towards the other one pushes, away pulls, up lifts, down slams.</summary>
-        void Force(int way) { Hold(Pad.Special, 2); Hold(Pad.Special | way, 3); }
+        void Force(int way) { Hold(Pad.Special, 2); Hold(Pad.Special | way << Pad.AimBy, 3); }
         /// <summary>Pull them in, and most likely cut.</summary>
         void Pull(int back) { Force(back); if (Yes(punish)) { Hold(0, Sim.PushTotal - 9); Tap(Pad.Light); } }
         /// <summary>Up into the air, and most likely a heavy that gets there as they come down.</summary>
@@ -49,6 +49,10 @@ namespace Saber
         void Storm() => Tap(Pad.Light | Pad.Heavy);
         /// <summary>Guard up, then the Force: the blade is thrown.</summary>
         void Toss() { Hold(Pad.Weave, 3); Hold(Pad.Weave | Pad.Special, 3); }
+        /// <summary>A guard before there is anything to hold off: mostly mid.</summary>
+        int Stance() { double r = luck.NextDouble(); return Pad.Weave | (r < 0.2 ? Pad.U : r < 0.4 ? Pad.D : 0); }
+        /// <summary>The guard that suits a cut, if it thinks of it.</summary>
+        int Against(int cut) => Pad.Weave | (cut == (int)Cut.Sweep ? Pad.D : Move.All[cut].Heavy && Yes(block * 0.6) ? Pad.U : 0);
         /// <summary>Frames a thrown blade is in the air before it gets there.</summary>
         static int Flight(float gap)
         {
@@ -62,7 +66,7 @@ namespace Saber
         public int Think(Sim s, int i)
         {
             Fighter me = s.P[i], o = s.P[1 - i];
-            seen.Enqueue(new Look { St = o.St, Cut = o.Cut, F = o.F, Since = s.Tick - o.F, Open = o.St == St.Stagger && o.Dur - o.F > 12 });
+            seen.Enqueue(new Look { St = o.St, Cut = o.Cut, F = o.F, Since = s.Tick - o.F, Level = o.Guarding ? o.Level : 0, Open = o.St == St.Stagger && o.Dur - o.F > 12 });
             if (seen.Count > late) seen.Dequeue();
             if (s.Finisher >= 0 || me.St == St.Unleash) { plan.Clear(); return 0; }
             if (s.Over || s.Stop > 0) return s.Over ? 0 : plan.Count > 0 ? plan.Peek() : 0;
@@ -133,9 +137,8 @@ namespace Saber
                 int left = (push ? Sim.PushAt : Move.All[v.Cut].Startup) - v.F - late; // frames until it lands
                 if (left > 3 && Yes(parry)) { Hold(0, Math.Max(0, left - 5)); Hold(Pad.Weave, 14); }
                 else if ((straight || push) && left > 1 && Yes(sidestep)) { Hold(0, Math.Max(0, left - 8)); Tap(Pad.Dash, Yes(0.5) ? Pad.U : Pad.D); Hold(0, 12); if (Yes(punish)) Tap(Pad.Light); }
-                else if (low && left > 1 && !me.Lame && Yes(sidestep + 0.2)) { Hold(0, Math.Max(0, left - 8)); Tap(Pad.Dash, back); Hold(0, 12); if (Yes(punish)) Tap(Pad.Light); } // a guard is no use
-                else if (low && Yes(block * 0.5)) Hold(back, Math.Max(4, left) + 8);
-                else if (Yes(push ? block * 0.3 : block)) Hold(Pad.Weave, Math.Max(4, left) + 16);
+                else if (low && left > 1 && !me.Lame && Yes(sidestep + 0.2)) { Hold(0, Math.Max(0, left - 8)); Tap(Pad.Dash, back); Hold(0, 12); if (Yes(punish)) Tap(Pad.Light); }
+                else if (Yes(push ? block * 0.3 : low ? block * 0.5 : block)) Hold(push ? Pad.Weave : Against(v.Cut), Math.Max(4, left) + 16);
                 else Hold(0, 8);
                 return Next();
             }
@@ -187,17 +190,17 @@ namespace Saber
                 else if (r < 0.93) Hold(back, 12);
                 else Hold(Pad.Weave, 16);
             }
-            else if (v.St == St.Guard && r < 0.28) Tap(Pad.Throw);
+            else if (v.St == St.Guard && r < 0.28) Tap(v.Level < 0 ? Pad.Heavy : Pad.Throw); // over it, or under it
             else if (o.Guarding && force && r < 0.38) Force(toward);
             else if (r < 0.46) Tap(Pad.Light);
             else if (r < 0.57) Tap(Pad.Heavy);
             else if (r < 0.65) Tap(Pad.Throw);
-            else if (r < 0.8) Hold(Pad.Weave, 26);
+            else if (r < 0.8) Hold(Stance(), 26);
             else if (r < 0.88) Hold(circle, 14);
             else if (r < 0.93 && !me.Lame) Tap(Pad.Dash, Yes(0.5) ? back : circle);
             else Hold(back, 12);
             if (Yes(0.25)) circle ^= Pad.U | Pad.D;
-            Hold((Yes(0.5) ? circle : 0) | (gap < 3f && Yes(block * 0.8) ? Pad.Weave : 0), luck.Next(idle + 1));
+            Hold(gap < 3f && Yes(block * 0.8) ? Stance() : Yes(0.5) ? circle : 0, luck.Next(idle + 1));
             return Next();
         }
     }
