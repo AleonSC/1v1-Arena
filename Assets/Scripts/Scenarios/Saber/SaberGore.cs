@@ -77,6 +77,8 @@ namespace Saber
         readonly Drop[] drops = new Drop[1800];
         readonly Puff[] puffs = new Puff[240];
         readonly Transform root;
+        /// <summary>Everything made here that nobody else would throw away.</summary>
+        readonly List<UnityEngine.Object> made = new List<UnityEngine.Object>();
         readonly Mesh air, stains;
         readonly Material pressing;
         readonly RenderTexture floor;
@@ -98,20 +100,24 @@ namespace Saber
             for (int i = 0; i < 2; i++) Dress(i);
 
             air = Dynamic("Saber drops");
-            Show("Drops", air, new Material(Resources.Load<Shader>("SaberDrops")));
+            Show("Drops", air, Fresh("SaberDrops"));
             stains = Dynamic("Saber stains");
-            pressing = new Material(Resources.Load<Shader>("SaberStain"));
+            pressing = Fresh("SaberStain");
             var format = SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.R8) ? RenderTextureFormat.R8 : RenderTextureFormat.ARGB32;
             floor = new RenderTexture(1024, 1024, 0, format, RenderTextureReadWrite.Linear) { name = "Saber floor", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, useMipMap = false };
-            var wet = new Material(Resources.Load<Shader>("SaberPool"));
+            var wet = Fresh("SaberPool");
             wet.SetTexture("_Stains", floor);
             wet.SetFloat("_Map", Map);
             Show("Floor", Disc(Floor + 0.02f, 0.006f), wet);
+            made.Add(floor);
         }
 
-        static Mesh Dynamic(string name)
+        T Keep<T>(T thing) where T : UnityEngine.Object { made.Add(thing); return thing; }
+        Material Fresh(string shader) => Keep(new Material(Resources.Load<Shader>(shader)));
+
+        Mesh Dynamic(string name)
         {
-            var mesh = new Mesh { name = name, indexFormat = IndexFormat.UInt32, hideFlags = HideFlags.DontSave };
+            var mesh = Keep(new Mesh { name = name, indexFormat = IndexFormat.UInt32, hideFlags = HideFlags.DontSave });
             mesh.MarkDynamic();
             return mesh;
         }
@@ -128,7 +134,7 @@ namespace Saber
             return go;
         }
 
-        static Mesh Disc(float radius, float high)
+        Mesh Disc(float radius, float high)
         {
             const int n = 48;
             var p = new Vector3[n + 1];
@@ -140,7 +146,7 @@ namespace Saber
                 p[i] = new Vector3(Mathf.Cos(a) * radius, high, Mathf.Sin(a) * radius);
                 t[i * 3] = n; t[i * 3 + 1] = (i + 1) % n; t[i * 3 + 2] = i;
             }
-            return new Mesh { name = "Saber floor", vertices = p, triangles = t, hideFlags = HideFlags.DontSave };
+            return Keep(new Mesh { name = "Saber floor", vertices = p, triangles = t, hideFlags = HideFlags.DontSave });
         }
 
         /// <summary>Puts everything back the way it was.</summary>
@@ -149,19 +155,13 @@ namespace Saber
             Reset(null);
             foreach (var list in skins)
                 foreach (var s in list)
-                {
                     if (s.On != null) { Wear(s.On, s.Was); s.On.sharedMaterials = s.Wore; }
-                    UnityEngine.Object.Destroy(s.Now);
-                }
             foreach (var side in cuts)
                 foreach (var c in side)
-                    if (c != null && c.Stump != null) { UnityEngine.Object.Destroy(c.Stump.GetComponent<MeshFilter>().sharedMesh); UnityEngine.Object.Destroy(c.Stump); }
-            foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true)) { UnityEngine.Object.Destroy(r.GetComponent<MeshFilter>().sharedMesh); UnityEngine.Object.Destroy(r.sharedMaterial); }
+                    if (c != null && c.Stump != null) UnityEngine.Object.Destroy(c.Stump);
             UnityEngine.Object.Destroy(root.gameObject);
-            UnityEngine.Object.Destroy(stains);
-            UnityEngine.Object.Destroy(pressing);
             floor.Release();
-            UnityEngine.Object.Destroy(floor);
+            foreach (var thing in made) UnityEngine.Object.Destroy(thing);
             press.Release();
         }
 
@@ -221,7 +221,7 @@ namespace Saber
                 var s = new Skin { On = r, Was = r is SkinnedMeshRenderer k ? k.sharedMesh : r.GetComponent<MeshFilter>()?.sharedMesh, Wore = r.sharedMaterials };
                 if (s.Was == null) continue;
                 if (!s.Was.isReadable) { Debug.LogWarning($"Saber Duel: {s.Was.name} can't be read, so limbs stay on. Reimport Assets/Resources/Saber."); return; }
-                s.Now = UnityEngine.Object.Instantiate(s.Was);
+                s.Now = Keep(UnityEngine.Object.Instantiate(s.Was));
                 s.Now.name = s.Was.name + " (hard mode)";
                 s.Now.hideFlags = HideFlags.DontSave;
                 s.Bones = r is SkinnedMeshRenderer skinned ? skinned.bones : new[] { r.transform };
@@ -278,10 +278,10 @@ namespace Saber
             c.Way = c.ToBone.MultiplyVector(c.Out).normalized;
             cuts[i][limb] = c;
 
-            var mesh = new Mesh { name = "Saber stump", hideFlags = HideFlags.DontSave };
-            var made = new Shape();
-            made.End(c, limb, 1f, c.ToBone);
-            made.Into(mesh, 0);
+            var mesh = Keep(new Mesh { name = "Saber stump", hideFlags = HideFlags.DontSave });
+            var shape = new Shape();
+            shape.End(c, limb, 1f, c.ToBone);
+            shape.Into(mesh);
             c.Stump = Show("Stump", mesh, Rig.Named("Leather", "SaberGore"));
             c.Stump.transform.SetParent(c.On, false);
             c.Stump.SetActive(false);
@@ -366,7 +366,7 @@ namespace Saber
                     }
             }
 
-            public void Into(Mesh mesh, int flags)
+            public void Into(Mesh mesh)
             {
                 mesh.Clear();
                 if (Points.Count > 65000) mesh.indexFormat = IndexFormat.UInt32;
@@ -383,7 +383,7 @@ namespace Saber
         Shape Copy(int i, int limb, Vector3 middle)
         {
             var c = cuts[i][limb];
-            var made = new Shape();
+            var copy = new Shape();
             foreach (var s in skins[i])
             {
                 if (!s.On.gameObject.activeInHierarchy || Array.IndexOf(s.Limb, limb) < 0) continue;
@@ -413,15 +413,15 @@ namespace Saber
                     if (weights == null) Add(0, 1f);
                     else { var w = weights[v]; Add(w.boneIndex0, w.weight0); Add(w.boneIndex1, w.weight1); Add(w.boneIndex2, w.weight2); Add(w.boneIndex3, w.weight3); }
                     tangent = tangent.normalized;
-                    made.Points.Add(point); made.Normals.Add(normal.normalized); made.Tangents.Add(new Vector4(tangent.x, tangent.y, tangent.z, flat.w));
-                    made.Uvs.Add(uv.Length > v ? uv[v] : Vector2.zero); made.Colors.Add(colors.Length > v ? colors[v] : Color.white);
-                    made.Rest.Add(where[v]); made.Still.Add(still[v]);
-                    return index[v] = made.Points.Count - 1;
+                    copy.Points.Add(point); copy.Normals.Add(normal.normalized); copy.Tangents.Add(new Vector4(tangent.x, tangent.y, tangent.z, flat.w));
+                    copy.Uvs.Add(uv.Length > v ? uv[v] : Vector2.zero); copy.Colors.Add(colors.Length > v ? colors[v] : Color.white);
+                    copy.Rest.Add(where[v]); copy.Still.Add(still[v]);
+                    return index[v] = copy.Points.Count - 1;
                 }
                 for (int k = 0; k < s.Now.subMeshCount; k++)
                 {
                     var from = s.Now.GetTriangles(k);
-                    var to = made.Of(s.Wears[Mathf.Min(k, s.Wears.Length - 1)]);
+                    var to = copy.Of(s.Wears[Mathf.Min(k, s.Wears.Length - 1)]);
                     for (int f = 0; f < from.Length; f += 3)
                     {
                         int x = from[f], y = from[f + 1], z = from[f + 2];
@@ -432,8 +432,8 @@ namespace Saber
                 }
             }
             bool Before(Vector4 rest) => Vector3.Dot((Vector3)rest - c.At, c.Out) < -0.02f;
-            made.End(c, limb, -1f, Matrix4x4.Translate(-middle) * c.On.localToWorldMatrix * c.ToBone);
-            return made;
+            copy.End(c, limb, -1f, Matrix4x4.Translate(-middle) * c.On.localToWorldMatrix * c.ToBone);
+            return copy;
         }
 
         // ---------------------------------------------------------------- what happens
@@ -496,7 +496,7 @@ namespace Saber
             var middle = (at + far) * 0.5f;
             var shape = Copy(i, limb, middle);
             var mesh = new Mesh { name = "Saber limb", hideFlags = HideFlags.DontSave };
-            shape.Into(mesh, 0);
+            shape.Into(mesh);
             var body = Show("Limb", mesh, shape.Materials.ToArray());
             body.transform.position = middle;
             var numbers = new MaterialPropertyBlock();

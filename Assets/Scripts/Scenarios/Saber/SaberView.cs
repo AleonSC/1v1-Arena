@@ -222,7 +222,7 @@ namespace Saber
                     int part = f.Lost & ~who.Lost;
                     if (part == 0) break;
                     who.Draw(1f);
-                    gore.Sever(e.Who, part, away, Swing(1 - e.Who));
+                    for (int bit = 1; bit <= part; bit <<= 1) if ((part & bit) != 0) gore.Sever(e.Who, bit, away, Swing(1 - e.Who));
                     Took = part;
                     Play(Sound.Sever, 1f, e.Who == 0 ? 0.94f : 1.04f);
                     Fx.Shake(cam, 0.8f);

@@ -43,7 +43,8 @@ public class SaberDuel : Scenario
         HardMode = "Cuts take arms and legs, and stumps bleed.",
         HardRules = new[]
         {
-            ("Losing a limb", "Under 60% health, a cut that catches you attacking or staggered takes one off. The second goes under 30%."),
+            ("Losing a limb", "Under 60% health, a cut that catches you attacking or staggered takes one off. The next goes under 30%."),
+            ("Which one", "First slash: left arm. Others and heavies: right arm. Sweep: a leg."),
             ("Left arm", "No Force, no saber throw, and your guard wears down faster."),
             ("Right arm", "The saber changes hands: slower swings, less damage."),
             ("Both arms", "You lose."),
@@ -387,7 +388,7 @@ public class SaberDuel : Scenario
         float pop = 1f + 0.5f * Mathf.Exp(-t * 22f), a = Mathf.Clamp01((1f - t) * 3f);
         // On the side of whoever pulled it off.
         int side = view.Call == Ev.Break || view.Call == Ev.Sever ? 1 - view.Caller : view.Caller;
-        var r = new Rect(w / 2f + (side == 0 ? -780f : 180f), 150f, 600f, 90f);
+        var r = new Rect(w / 2f + (side == 0 ? -780f : 180f), sim.Maims ? 200f : 150f, 600f, 90f);
         UI.Text(r, s, Mathf.RoundToInt(58f * pop), UI.Alpha(Color.Lerp(Make.PlayerColors[side], Color.white, 0.35f), a), TextAnchor.MiddleCenter, true, 4);
     }
 }
