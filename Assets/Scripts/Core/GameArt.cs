@@ -10,7 +10,7 @@ using UnityEngine;
 /// Rainbow's End's (Art/Rainbow/menu.py), Tightrope's (Art/Tightrope/look.py), Broadside's (Art/Broadside/menu.py),
 /// Thin Ice's (Art/Skate/menu.py), Ace High's (Art/Aces/menu.py), Dumpster Dive's (Art/Dump/menu.py),
 /// Dead Air's (Art/DeadAir/menu.py), Blockfall's (Art/Blockfall/menu.py), Last Train's (Art/Train/look.py),
-/// Ripcord's (Art/Ripcord/menu.py) and Taken's (Art/Taken/menu.py).
+/// Ripcord's (Art/Ripcord/menu.py), Taken's (Art/Taken/menu.py) and Hush's (Art/Hush/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture.
 ///
@@ -66,6 +66,7 @@ public static class GameArt
         { typeof(Monologue), new Entry { Tagline = "Finish the speech. Or stop it.", Draw = Showdown, Start = 1.2f } }, // and this
         { typeof(LastTrain), new Entry { Tagline = "Three moves, both at once", Draw = Robbers, Start = 0.62f } }, // and this
         { typeof(Taken), new Entry { Tagline = "First it flies. Then it lands.", Draw = Abductee, Start = 0.9f } }, // and this
+        { typeof(Hush), new Entry { Tagline = "Not a sound. Not a glance", Draw = Strollers, Start = 0.55f } }, // and this
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -1055,6 +1056,31 @@ public static class GameArt
         }
         c.Glow(muzzle, 46f, UI.Alpha(new Color(1f, 0.66f, 0.3f), Fade(since, 9f)));
         c.Glow(muzzle, 15f, UI.Alpha(new Color(1f, 0.95f, 0.8f), Fade(since, 12f)));
+    }
+
+    static readonly Texture2D[] hush = new Texture2D[3];
+
+    /// <summary>Two people in the crowd, side by side. Now and then a coat coughs.</summary>
+    static void Strollers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.11f, 0.12f, 0.10f));
+        for (int i = 0; i < hush.Length; i++) if (hush[i] == null) hush[i] = Resources.Load<Texture2D>("Hush/Menu" + i);
+        if (hush[0] == null || hush[1] == null || hush[2] == null) return;
+        // They walk towards whoever is looking.
+        float near = 1.03f + 0.02f * Sin(t * 0.5f);
+        c.Image(hush[0], new Shift(0f, 0f, near));
+        var blue = new Shift(1.2f * Sin(t * 1.5f + 0.6f), 1.6f * Mathf.Abs(Sin(t * 3f + 0.8f)), near + 0.01f);
+        var red = new Shift(-1.2f * Sin(t * 1.5f), 1.8f * Mathf.Abs(Sin(t * 3f)), near + 0.015f);
+        c.Image(hush[1], blue); Cough(c, blue, new Vector2(-13f, 27f), -1f, Mathf.Repeat(t, 3.2f) - 2.1f);
+        c.Image(hush[2], red); Cough(c, red, new Vector2(-49f, 12f), 1f, Mathf.Repeat(t, 3.2f) - 0.5f);
+    }
+
+    /// <summary>A silenced shot: a wink of light and a breath of smoke. menu.py found where the muzzles are.</summary>
+    static void Cough(Canvas c, Shift who, Vector2 at, float way, float age)
+    {
+        if (age < 0f || age > 1f) return;
+        if (age < 0.09f) c.Glow(who.Of(at.x, at.y), 15f * (1f - age / 0.09f), new Color(1f, 0.82f, 0.5f, 0.9f));
+        for (int i = 0; i < 4; i++) c.Glow(who.Of(at.x + way * (3f + (9f + 5f * i) * age), at.y - (4f + 3f * i) * age), 4f + 10f * age, new Color(0.8f, 0.8f, 0.82f, 0.16f * (1f - age)));
     }
 
     /// <summary>For games without a picture of their own.</summary>

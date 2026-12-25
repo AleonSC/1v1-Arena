@@ -1,0 +1,404 @@
+using System.Collections.Generic;
+using System.Linq;
+using Hushed.Sim;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Hushed.Tests
+{
+    /// <summary>The rules of Hush, without a scene. See README "Tests".</summary>
+    public class HushTests
+    {
+        const float Dt = 1f / 60f;
+
+        static void Run(HushSim sim, float seconds, Pad a = default, Pad b = default) { for (int n = Mathf.RoundToInt(seconds * 60f); n > 0; n--) sim.Step(a, b, Dt); }
+        static bool Told(HushSim sim, Happening what) => sim.Moments.Take(Mathf.Min(sim.MomentCount, HushSim.Kept)).Any(m => m.Kind == what);
+
+        /// <summary>An empty platform, with the two of them in the open and looking at each other.</summary>
+        static HushSim Alone(float gap = 6f)
+        {
+            var sim = new HushSim(3);
+            foreach (var p in sim.Crowd.All) { p.Gone = true; p.Sits = false; }
+            Empty(sim);
+            sim.Seats[0].At = new Vector2(-5f, -gap / 2f); sim.Seats[1].At = new Vector2(-5f, gap / 2f);
+            sim.Seats[0].Yaw = 0f; sim.Seats[1].Yaw = 180f;
+            return sim;
+        }
+
+        static void Empty(HushSim sim) { foreach (var p in sim.Crowd.All) if (p.Gone) p.At = new Vector2(6f, 21f); sim.Crowd.Close(); }
+
+        /// <summary>Somebody who stands there and looks one way.</summary>
+        static Person Stand(HushSim sim, int i, Vector2 at, float gaze)
+        {
+            var p = sim.Crowd.All[i];
+            p.Gone = false; p.Up = 0f; p.Sits = true; p.At = at; p.Yaw = p.Gaze = gaze; p.Mood = Mood.Calm;
+            return p;
+        }
+
+        static void Aim(HushSim sim, int i, Vector3 at)
+        {
+            var s = sim.Seats[i];
+            for (int n = 0; n < 4; n++) { var d = at - Sight.Pivot(s.At, s.Yaw); s.Yaw = Geo.YawOf(Geo.Flat(d)); s.Pitch = Mathf.Asin(d.normalized.y) * Mathf.Rad2Deg; }
+        }
+
+        static HushSim Ride(float gap = 1.2f)
+        {
+            var sim = new HushSim(3) { Phase = Phase.Boarding, Clock = Rules.TrainSeconds };
+            Run(sim, HushSim.DrawTime + 0.1f);
+            sim.Seats[0].At = new Vector2(0f, -gap / 2f); sim.Seats[1].At = new Vector2(0f, gap / 2f);
+            return sim;
+        }
+
+        static readonly Pad Ready = new Pad { Ready = true }, Fire = new Pad { Fire = true }, Shot = new Pad { Ready = true, Fire = true };
+
+        // ---------------------------------------------------------------- the platform
+
+        [Test]
+        public void EverybodyStandsOnThePlatform([Values(1, 2, 3, 4)] int seed)
+        {
+            var sim = new HushSim(seed);
+            for (int n = 0; n < 40 * 60; n++)
+            {
+                sim.Step(default, default, Dt);
+                foreach (var p in sim.Crowd.All) if (!p.Away && !p.Sits) Assert.That(Station.Open(p.At, Rules.Body - 0.05f), $"{p.At} at {sim.Time}");
+                foreach (var s in sim.Seats) Assert.That(Station.Open(s.At, Rules.Body - 0.05f), $"{s.At}");
+            }
+        }
+
+        [Test]
+        public void TheCrowdIsDifferentEveryTimeButTheSameForTheSameSeed()
+        {
+            HushSim a = new HushSim(7), b = new HushSim(7), c = new HushSim(8);
+            Run(a, 10f); Run(b, 10f); Run(c, 10f);
+            Assert.That(a.Crowd.All.Zip(b.Crowd.All, (p, q) => p.At == q.At).All(x => x));
+            Assert.That(a.Crowd.All.Zip(c.Crowd.All, (p, q) => p.At == q.At).Any(x => !x));
+        }
+
+        [Test]
+        public void PathsGoRoundWhatStandsThere()
+        {
+            var way = new List<Vector2>();
+            var from = new Vector2(0f, 18f);
+            Station.Path(from, new Vector2(0f, 3f), way);
+            Assert.That(way.Count, Is.GreaterThan(1));
+            foreach (var p in way) { Assert.That(Station.Walkable(from, p, 0.2f), $"{from} to {p}"); from = p; }
+            Assert.That((from - new Vector2(0f, 3f)).magnitude, Is.LessThan(0.01f));
+        }
+
+        [Test]
+        public void ThreeHitsAreEnough()
+        {
+            var sim = Alone(4f);
+            for (int hit = 0; hit < 3; hit++)
+            {
+                Aim(sim, 0, Geo.Up(sim.Seats[1].At, 1.2f));
+                Run(sim, 1f, Ready);
+                sim.Step(Shot, default, Dt);
+                Run(sim, Rules.Lining + 0.1f, Ready);
+            }
+            Assert.That(sim.Seats[1].Health, Is.Zero);
+            Assert.That(sim.Outcome, Is.EqualTo(1));
+            Assert.That(sim.How, Is.EqualTo(How.Shot));
+        }
+
+        [Test]
+        public void TheLiningTakesTheNextShot()
+        {
+            var sim = Alone(3f);
+            Aim(sim, 0, Geo.Up(sim.Seats[1].At, 1.2f));
+            Run(sim, 1f, Ready);
+            sim.Step(Shot, default, Dt); Run(sim, Rules.Again + 0.05f, Ready); sim.Step(Shot, default, Dt);
+            Assert.That(sim.Seats[0].Ammo, Is.EqualTo(Rules.Magazine - 2));
+            Assert.That(sim.Seats[1].Health, Is.EqualTo(100f - Rules.Bullet));
+        }
+
+        [Test]
+        public void HoldingTheButtonFiresOnce()
+        {
+            var sim = Alone();
+            Run(sim, 2f, Shot);
+            Assert.That(sim.Seats[0].Ammo, Is.EqualTo(Rules.Magazine - 1));
+        }
+
+        [Test]
+        public void AnEmptyGunReloadsByItself()
+        {
+            var sim = Alone();
+            sim.Seats[0].Ammo = 1;
+            sim.Step(Fire, default, Dt); sim.Step(default, default, Dt);
+            Assert.That(sim.Seats[0].Reload, Is.GreaterThan(0f));
+            Run(sim, Rules.ReloadTime + 0.1f);
+            Assert.That(sim.Seats[0].Ammo, Is.EqualTo(Rules.Magazine));
+        }
+
+        [Test]
+        public void StandingStillShootsStraighter()
+        {
+            var sim = Alone();
+            Run(sim, 1.5f, Ready, new Pad { Move = Vector2.up, Hurry = true });
+            Assert.That(sim.Seats[0].Stray, Is.LessThan(sim.Seats[1].Stray * 0.4f));
+        }
+
+        [Test]
+        public void PillarsStopShots()
+        {
+            var sim = Alone();
+            sim.Seats[0].At = new Vector2(Station.PillarX, 3f); sim.Seats[1].At = new Vector2(Station.PillarX, 7.4f);
+            Assert.That(Station.Sight(sim.Seats[0].At, sim.Seats[1].At), Is.False);
+            sim.Seats[0].Yaw = 0f;
+            for (int n = 0; n < 5; n++) { sim.Step(Shot, default, Dt); Run(sim, 0.8f, Ready); }
+            Assert.That(sim.Seats[1].Health, Is.EqualTo(100f));
+        }
+
+        [Test]
+        public void AShotInFrontOfAWitnessIsNoticed()
+        {
+            HushSim alone = Alone(), seen = Alone();
+            Aim(alone, 0, new Vector3(-9f, 1f, 4f)); Aim(seen, 0, new Vector3(-9f, 1f, 4f));
+            Stand(seen, 1, new Vector2(-1.8f, -3f), -90f);
+            Run(alone, 0.1f); Run(seen, 0.1f);
+            Assert.That(seen.Seats[0].Watchers, Is.EqualTo(1));
+            alone.Step(Fire, default, Dt); seen.Step(Fire, default, Dt);
+            Assert.That(alone.Seats[0].Heat, Is.EqualTo(Rules.ShotAlone).Within(0.002f));
+            Assert.That(seen.Seats[0].Heat, Is.GreaterThan(alone.Seats[0].Heat + 0.04f));
+        }
+
+        [Test]
+        public void NobodySeesThroughPillarsOrOtherPeople()
+        {
+            var sim = Alone();
+            sim.Seats[0].At = new Vector2(Station.PillarX, 7f);
+            var p = Stand(sim, 1, new Vector2(Station.PillarX, 3f), 0f);
+            Run(sim, 0.1f);
+            Assert.That(p.Sighted(0), Is.False);
+            sim.Seats[0].At = new Vector2(-5f, 0f); sim.Seats[1].At = new Vector2(5f, 18f);
+            p.At = new Vector2(-5f, 4f); p.Gaze = p.Yaw = 180f;
+            Run(sim, 0.1f);
+            Assert.That(p.Sighted(0), Is.True);
+            var between = Stand(sim, 3, new Vector2(-5f, 2f), 0f);
+            between.Sits = false; // somebody on a bench is too low to hide anybody
+            Run(sim, 0.05f);
+            Assert.That(p.Sighted(0), Is.False);
+        }
+
+        [Test]
+        public void ATrainDrownsTheShot()
+        {
+            var sim = Alone();
+            Run(sim, sim.Passing[0] + 1.5f);
+            Assert.That(sim.Loud);
+            Stand(sim, 0, new Vector2(-1.8f, -3f), -90f);
+            sim.Step(Fire, default, Dt);
+            Assert.That(sim.Seats[0].Ammo, Is.EqualTo(Rules.Magazine - 1));
+            Assert.That(sim.Seats[0].Heat, Is.Zero);
+        }
+
+        [Test]
+        public void HittingABystanderCostsAlmostHalf()
+        {
+            var sim = Alone();
+            var p = Stand(sim, 0, new Vector2(-5f, -0.5f), 0f);
+            Aim(sim, 0, Geo.Up(p.At, 1.0f));
+            Run(sim, 1f, Ready);
+            sim.Step(Shot, default, Dt);
+            Assert.That(Told(sim, Happening.HitInnocent));
+            Assert.That(p.Mood, Is.EqualTo(Mood.Hurt));
+            Assert.That(sim.Seats[0].Heat, Is.GreaterThanOrEqualTo(Rules.InnocentHit));
+            Assert.That(sim.Seats[1].Health, Is.EqualTo(100f));
+        }
+
+        [Test]
+        public void ABrokenLampTurnsHeadsToTheRival()
+        {
+            var sim = Alone();
+            int lamp = System.Array.FindIndex(Station.Fixtures, f => f.x < 0f && f.z > 2f);
+            sim.Seats[0].At = new Vector2(-4.9f, -5f); sim.Seats[1].At = Geo.Flat(Station.Fixtures[lamp]) + new Vector2(0f, 0.5f);
+            var p = Stand(sim, 0, new Vector2(-4.9f, 9f), 90f);
+            p.Yaw = 180f; p.Gaze = 90f;
+            Aim(sim, 0, Station.Fixtures[lamp]);
+            Assert.That(sim.Under(0, out _, out int which), Is.EqualTo(3));
+            Assert.That(which, Is.EqualTo(lamp));
+            for (int n = 0; n < 6 && !Told(sim, Happening.Smash); n++) { Aim(sim, 0, Station.Fixtures[lamp]); Run(sim, 1.2f, Ready); sim.Step(Shot, default, Dt); }
+            Assert.That(sim.Broken >> lamp & 1, Is.EqualTo(1));
+            Assert.That(p.Mood, Is.EqualTo(Mood.Curious));
+            Assert.That(sim.Seats[1].Heat, Is.GreaterThan(sim.Seats[0].Heat));
+        }
+
+        [Test]
+        public void AFullBarMeansCaught()
+        {
+            var sim = Alone();
+            sim.Seats[0].Heat = 0.99f;
+            sim.Step(Fire, default, Dt);
+            Assert.That(sim.Outcome, Is.EqualTo(2));
+            Assert.That(sim.How, Is.EqualTo(How.Caught));
+            Assert.That(Told(sim, Happening.Caught));
+        }
+
+        [Test]
+        public void AttentionFadesWhenNothingHappens()
+        {
+            var sim = Alone();
+            sim.Seats[0].Heat = 0.5f;
+            Run(sim, 6f, new Pad { Move = Vector2.up });
+            Assert.That(sim.Seats[0].Heat, Is.LessThan(0.35f));
+        }
+
+        [Test]
+        public void PressingAWoundMendsPartOfIt()
+        {
+            var sim = Alone();
+            sim.Seats[0].Health = 66f; sim.Seats[0].Bleeding = true;
+            Run(sim, Rules.PressTime + 0.1f, new Pad { Press = true, Move = Vector2.up });
+            Assert.That(sim.Seats[0].Bleeding, Is.False);
+            Assert.That(sim.Seats[0].Health, Is.EqualTo(66f + Rules.Mend));
+            Assert.That(sim.Seats[0].At.y, Is.EqualTo(-3f).Within(0.3f));
+        }
+
+        [Test]
+        public void EverybodyGetsOnTheTrain()
+        {
+            var sim = new HushSim(3);
+            sim.Seats[0].Health = 20f;
+            Run(sim, Rules.StationSeconds + Rules.BoardingSeconds + 0.1f);
+            Assert.That(sim.Outcome, Is.Zero);
+            Assert.That(sim.Phase, Is.EqualTo(Phase.Train));
+            Assert.That(sim.Seats[0].Health, Is.EqualTo(Rules.AtLeast));
+            Assert.That(sim.Seats[1].Health, Is.EqualTo(100f));
+        }
+
+        // ---------------------------------------------------------------- the train
+
+        static readonly Pad Slash = new Pad { Fire = true }, Guard = new Pad { Ready = true };
+
+        [Test]
+        public void ATapIsASlash()
+        {
+            var sim = Ride();
+            Run(sim, 0.1f, Slash); Run(sim, 0.4f);
+            Assert.That(sim.Seats[1].Health, Is.EqualTo(100f - Rules.SlashHurt));
+        }
+
+        [Test]
+        public void HoldingIsAStab()
+        {
+            var sim = Ride();
+            Run(sim, 0.5f, Slash);
+            Assert.That(sim.Seats[0].Act, Is.EqualTo(Act.Stab));
+            Run(sim, 0.3f, Slash);
+            Assert.That(sim.Seats[1].Health, Is.EqualTo(100f - Rules.StabHurt));
+        }
+
+        [Test]
+        public void AGuardStopsASlashButNotAStab()
+        {
+            var sim = Ride();
+            Run(sim, 0.6f, default, Guard);
+            Run(sim, 0.1f, Slash, Guard); Run(sim, 0.4f, default, Guard);
+            Assert.That(sim.Seats[1].Health, Is.EqualTo(100f));
+            Assert.That(Told(sim, Happening.Blocked));
+            sim.Seats[0].At = new Vector2(0f, -0.6f); sim.Seats[1].At = new Vector2(0f, 0.6f);
+            Run(sim, 1.1f, Slash, Guard);
+            Assert.That(sim.Seats[1].Health, Is.EqualTo(100f - Rules.StabHurt * Rules.ThroughGuard).Within(0.01f));
+        }
+
+        [Test]
+        public void AGuardAtTheLastMomentIsAParry()
+        {
+            var sim = Ride();
+            Run(sim, 0.1f, Slash); Run(sim, 0.1f); Run(sim, 0.15f, default, Guard);
+            Assert.That(Told(sim, Happening.Parried));
+            Assert.That(sim.Seats[0].Act, Is.EqualTo(Act.Stagger));
+            Assert.That(sim.Seats[1].Health, Is.EqualTo(100f));
+        }
+
+        [Test]
+        public void ASlashBeatsAStab()
+        {
+            var sim = Ride();
+            Run(sim, 0.2f, Slash);
+            Run(sim, 0.1f, Slash, Slash); Run(sim, 0.4f, Slash);
+            Assert.That(sim.Seats[0].Health, Is.EqualTo(100f - Rules.SlashHurt));
+            Assert.That(sim.Seats[1].Health, Is.EqualTo(100f));
+        }
+
+        [Test]
+        public void ADodgeEscapesAStab()
+        {
+            var sim = Ride();
+            Run(sim, 0.5f, Slash);
+            Run(sim, 0.4f, Slash, new Pad { Hurry = true, Move = Vector2.down });
+            Assert.That(sim.Seats[1].Health, Is.EqualTo(100f));
+        }
+
+        [Test]
+        public void TwoStabsLockAndTheFasterHandWins()
+        {
+            var sim = Ride();
+            Run(sim, 0.7f, Slash, Slash);
+            Assert.That(sim.Seats[0].Act, Is.EqualTo(Act.Lock));
+            for (int n = 0; n < 150 && sim.Seats[0].Act == Act.Lock; n++) sim.Step(n % 8 < 4 ? Slash : default, n % 30 < 15 ? Slash : default, Dt);
+            Assert.That(Told(sim, Happening.LockWon));
+            Assert.That(sim.Seats[1].Health, Is.EqualTo(100f - Rules.LockHurt));
+            Assert.That(sim.Seats[0].Health, Is.EqualTo(100f));
+        }
+
+        [Test]
+        public void TheyStayInTheCarriageAndApart()
+        {
+            var sim = Ride();
+            var dice = new System.Random(4);
+            Pad a = default, b = default;
+            for (int n = 0; n < 30 * 60; n++)
+            {
+                if (n % 12 == 0) { a = Wild(dice); b = Wild(dice); }
+                sim.Seats[0].Health = sim.Seats[1].Health = 100f;
+                sim.Step(a, b, Dt);
+                foreach (var s in sim.Seats) Assert.That(Mathf.Abs(s.At.x) <= Carriage.Room(s.At.y) + 1e-3f && Mathf.Abs(s.At.y) <= Carriage.FightHalf + 1e-3f, $"{s.At}");
+                Assert.That((sim.Seats[0].At - sim.Seats[1].At).magnitude, Is.GreaterThan(Rules.Apart - 0.12f));
+            }
+        }
+
+        static Pad Wild(System.Random dice) => new Pad { Move = new Vector2((float)dice.NextDouble() * 2f - 1f, (float)dice.NextDouble() * 2f - 1f), Fire = dice.Next(3) == 0, Ready = dice.Next(4) == 0, Hurry = dice.Next(4) == 0 };
+
+        [Test]
+        public void TheNextStopEndsIt()
+        {
+            var sim = Ride(4f);
+            sim.Seats[1].Health = 60f;
+            Run(sim, Rules.TrainSeconds);
+            Assert.That(sim.Outcome, Is.EqualTo(1));
+            Assert.That(sim.How, Is.EqualTo(How.NextStop));
+        }
+
+        // ---------------------------------------------------------------- bots
+
+        [Test]
+        public void BotsFinishWhatTheyStart([Values(0f, 0.5f, 1f)] float skill)
+        {
+            int trains = 0;
+            for (int g = 0; g < 6; g++)
+            {
+                var sim = new HushSim(g);
+                Brain a = new Brain(sim, 0, skill, g), b = new Brain(sim, 1, skill, g + 50);
+                while (sim.Outcome == 0) { sim.Step(a.Think(Dt), b.Think(Dt), Dt); Assert.That(sim.Time, Is.LessThan(Rules.Seconds + 1f)); }
+                if (sim.Phase == Phase.Train) trains++;
+            }
+            Assert.That(trains, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void AGoodBotBeatsABadOne()
+        {
+            int won = 0;
+            for (int g = 0; g < 14; g++)
+            {
+                var sim = new HushSim(g);
+                Brain a = new Brain(sim, 0, 1f, g), b = new Brain(sim, 1, 0f, g + 50);
+                while (sim.Outcome == 0) sim.Step(a.Think(Dt), b.Think(Dt), Dt);
+                if (sim.Outcome == 1) won++;
+            }
+            Assert.That(won, Is.GreaterThanOrEqualTo(9));
+        }
+    }
+}

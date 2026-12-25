@@ -1,0 +1,13 @@
+{
+    "name": "Hush.Tests",
+    "rootNamespace": "Hushed.Tests",
+    "references": ["Hush.Sim"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "HUSH_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.test-framework", "expression": "1.0.0", "define": "HUSH_TESTS" }
+    ]
+}
