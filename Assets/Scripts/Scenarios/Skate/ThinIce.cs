@@ -129,7 +129,7 @@ public class ThinIce : Scenario
         if (guest == null || data == null) return;
         if (guest.IsForAnother(data))
         {
-            // Two races in a row: the joiner's copy of the last one is still here.
+            // Still the copy from another round. GameManager makes a new one for each, so this is only to be safe.
             view.Destroy();
             foreach (Transform child in transform) Destroy(child.gameObject);
             BuildWorld();

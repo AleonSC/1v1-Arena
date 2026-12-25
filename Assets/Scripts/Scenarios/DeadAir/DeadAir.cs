@@ -33,12 +33,11 @@ public class DeadAir : Scenario
     public override bool UsesMouse => true;
     public override float TimeLimit => Rules.Seconds;
     public override bool BuiltByJoiner => true;
+    public override float ShadowDistance => 20f;
 
     const float Dt = 1f / 60f;
 
     static int lastIntruder = -1; // so the roles swap every time
-    static DeadAir current;       // owns the render settings below
-    static float oldShadowDistance;
 
     int intruder = -1; // which player it is; the online joiner's copy learns it from the state
     ShipSim sim;       // null for the joiner
@@ -82,9 +81,6 @@ public class DeadAir : Scenario
 
     public override void BuildWorld()
     {
-        if (current == null) oldShadowDistance = QualitySettings.shadowDistance;
-        current = this;
-        QualitySettings.shadowDistance = 20f;
         view = new DeadAirView(transform);
         if (NetSession.Mode == NetSession.Role.Client) { stream = new DeadAirStream(); return; }
 
@@ -97,13 +93,7 @@ public class DeadAir : Scenario
         view.Update(now, 0f);
     }
 
-    void OnDestroy()
-    {
-        if (current != this) return; // the next one has already been set up
-        current = null;
-        QualitySettings.shadowDistance = oldShadowDistance;
-        Resources.UnloadUnusedAssets();
-    }
+    void OnDestroy() => Resources.UnloadUnusedAssets();
 
     protected override void Update()
     {

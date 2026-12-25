@@ -566,7 +566,7 @@ public class SumoRing : Scenario
             var outward = foe.sqrMagnitude > 0.01f ? foe.normalized : toFoe.normalized;
             bool lined = Vector3.Dot(toFoe.normalized, outward) > 0.6f;
             move = lined ? toFoe : (foe - outward * 1.8f) - me;
-            if (lined && toFoe.magnitude < 4f && Random.value < Bot.BySkill(0.02f, 0.15f)) m |= Bot.Tap(Controls.Action);
+            if (lined && toFoe.magnitude < 4f && Bot.Chance(Bot.BySkill(0.02f, 0.15f))) m |= Bot.Tap(Controls.Action);
         }
         if (!rival.Planted) botSide = 0f;
         move = Quaternion.Euler(0, botWobble, 0) * move;

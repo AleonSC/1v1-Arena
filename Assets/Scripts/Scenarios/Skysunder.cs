@@ -174,7 +174,7 @@ public class Skysunder : Scenario
     {
         if (d == null || d.Length < packet.Length || view == null) return;
         joiner = true;
-        bool fresh = !met || id != (int)d[0]; // this copy lives on when the same game is played twice in a row
+        bool fresh = !met || id != (int)d[0]; // the first we hear of it
         met = true;
         if (fresh) { id = (int)d[0]; happened = (int)d[3]; view.Reset(); hud.Reset(); }
         open = d[1] != 0f;

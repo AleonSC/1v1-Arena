@@ -32,12 +32,11 @@ public class Heist : Scenario
     public override bool UsesMouse => true;
     public override float TimeLimit => Rules.StealSeconds;
     public override bool BuiltByJoiner => true;
+    public override float ShadowDistance => 30f;
 
     const float Dt = 1f / 60f;
 
     static int lastThief = -1; // so the roles swap every time
-    static Heist current;      // owns the render settings below
-    static float oldShadowDistance;
 
     int thief = -1; // which player it is; the online joiner's copy learns it from the state
     HeistSim sim;   // null for the joiner
@@ -83,9 +82,6 @@ public class Heist : Scenario
 
     public override void BuildWorld()
     {
-        if (current == null) oldShadowDistance = QualitySettings.shadowDistance;
-        current = this;
-        QualitySettings.shadowDistance = 30f;
         view = new HeistView(transform);
         if (NetSession.Mode == NetSession.Role.Client) { stream = new HeistStream(); return; }
 
@@ -98,13 +94,7 @@ public class Heist : Scenario
         view.Update(now, 0f);
     }
 
-    void OnDestroy()
-    {
-        if (current != this) return; // the next one has already been set up
-        current = null;
-        QualitySettings.shadowDistance = oldShadowDistance;
-        Resources.UnloadUnusedAssets();
-    }
+    void OnDestroy() => Resources.UnloadUnusedAssets();
 
     protected override void Update()
     {

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Runs every game's Tests/ without Unity, on any computer with the .NET 8 SDK: dotnet test Tools/Tests
+       New games are picked up by themselves, as long as they keep to a Sim/ and a Tests/ folder. -->
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DefineConstants>$(DefineConstants);UNITY_INCLUDE_TESTS;UNITY_EDITOR;UNITY_6000_0_OR_NEWER</DefineConstants>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);CS0169;CS0649</NoWarn>
+    <Scripts>$(MSBuildThisFileDirectory)../../Assets/Scripts</Scripts>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <Compile Include="$(Scripts)/**/Sim/**/*.cs;$(Scripts)/**/Tests/**/*.cs" />
+    <!-- What OnlineTests.cs and SaberTests.cs are about. -->
+    <Compile Include="$(Scripts)/Core/Net/Link.cs" />
+    <Compile Include="$(Scripts)/Scenarios/Saber/SaberSim.cs;$(Scripts)/Scenarios/Saber/SaberBot.cs;$(Scripts)/Scenarios/Saber/SaberMoves.cs;$(Scripts)/Scenarios/Fighting/Moves.cs;$(Scripts)/Scenarios/Fighting/Sim.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+
+</Project>

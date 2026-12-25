@@ -579,7 +579,7 @@ namespace Saber
                 // Closer, unless the loser was struck down from afar: then back, with room for them to fall.
                 float afar = Mathf.InverseLerp(2.2f, 3.4f, sim.Gap);
                 far = Mathf.Lerp(3.9f, Mathf.Max(3.9f, far * (sim.Gap + 3.4f) / wide), afar);
-                mid += (sim.P[sim.Winner].Pos - sim.P[1 - sim.Winner].Pos) * Mathf.Lerp(0.1f, -0.12f, afar);
+                if (sim.Winner != Sim.Draw) mid += (sim.P[sim.Winner].Pos - sim.P[1 - sim.Winner].Pos) * Mathf.Lerp(0.1f, -0.12f, afar);
                 swing = -14f;
             }
             float angle = Mathf.Atan2(sim.Axis.y, sim.Axis.x) * Mathf.Rad2Deg;

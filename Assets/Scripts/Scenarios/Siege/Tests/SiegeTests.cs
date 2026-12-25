@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Siege.Tests
 {
-    /// <summary>Compiled only once the Test Framework package is installed (Window → Package Manager).</summary>
+    /// <summary>How to run these: README, "Tests".</summary>
     public class SiegeTests
     {
         static void Run(Battle b, float seconds) { for (float t = 0f; t < seconds; t += Battle.Step) b.Tick(); }

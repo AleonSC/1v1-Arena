@@ -178,7 +178,7 @@ public class WizardDuel : Scenario
     {
         if (d == null || d.Length < packet.Length || view == null) return;
         joiner = true;
-        bool fresh = !met || id != (int)d[0]; // this copy lives on when the same game is played twice in a row
+        bool fresh = !met || id != (int)d[0]; // the first we hear of it
         met = true;
         if (fresh)
         {
