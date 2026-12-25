@@ -570,7 +570,7 @@ At half its spin a blade wakes its beast, which floats above it and uses its pow
 7. HUD: return its numbers from `HudData()` and draw them in `DrawHud(data)` (so the online client sees it too).
 8. Bot: override `BotThink(player)` (or `BotFps(player)` for first-person) and return the buttons the bot holds this frame
    (`Bot.Dir`, `Bot.Bit`, `Bot.Tap`; scale with `Bot.Skill`/`Bot.BySkill`). Without it the bot stands still.
-9. Picture, for the menu and the window between rounds: build a small scene in `Core/MenuArt/Scenes.*.cs`, then add its tagline and movement in `GameArt.cs`. Without it the tile shows a plain red-vs-blue picture.
+9. Picture, for the menu and the window between rounds: build a small scene in `Core/MenuArt/Scenes.*.cs`, then add its tagline and movement in `GameArt.cs`. Without it the tile shows a plain red-vs-blue picture. Then run `python3 Art/Den/tv.py covers`, which makes the pixel version for the TV's menu and the window between rounds; until then they show the smooth one.
 
 Online works automatically: the host mirrors every primitive mesh (lit, or unlit via `Make.Glow`), sprite
 (`Make.Square/Circle/Triangle`), sculpted model (`Model` or `ArtModel`), voxel world (`VoxelView`), camera, and directional/point/spot light under the scenario, plus fog/ambient and
@@ -597,7 +597,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 ## Structure
 - `Core/GameManager.cs` — round loop, scoring, scenario rotation, HUD
 - `Core/GameManager.Den.cs` — the living room: who's in it, joining and leaving, and what's unlocked. `GameManager.Lobby.cs` keeps it the same for everybody online: who's where, who plays whom, who watches. `GameManager.DenHud.cs` draws its prompts, wardrobe and phone, `GameManager.DenTv.cs` the match setup on the TV
-- `Core/GameManager.FaceOff.cs` — the VS screen that opens a match. `Core/Den/Sim/FaceOff.cs` has its timing and camera (move the numbers at the top to make it longer or shorter), `Stance.FaceOff.cs` the poses, `Core/Den/DenStage.cs` + `Resources/Den/DenStage.shader` the stage, `Core/Den/FaceOffHud.cs` the lettering
+- `Core/GameManager.FaceOff.cs` — the VS screen that opens a match. `Core/Den/Sim/FaceOff.cs` has its timing and camera (move the numbers at the top to make it longer or shorter), `Stance.FaceOff.cs` the poses, `Core/Den/DenStage.cs` + `Resources/Den/DenStage.shader` the stage, `Core/Den/FaceOffHud.cs` the names and the VS
 - `Core/Den/Sim/` — the room without Unity: floor plan and walking (`Floor.cs`, `Guest.cs`), who's here, the front door and the controllers (`Party.cs`), poses (`Stance.cs`), everything to wear and how it's won (`Locker.cs`), and who picked which games (`Ballot.cs`). Tested in `Core/Den/Tests/`
 - `Core/Den/` + `Resources/Den/` — the room on screen: `DenRoom.cs`, `DenKid.cs` (characters and cords), `DenLook.cs` (materials), `DenTune.cs` (the boombox), `Profile.cs` (what each player owns and wears)
 - `Art/Den/` — its models, pictures and baked light, made in Blender by script. [How to change them](Art/Den/README.md)
@@ -621,7 +621,8 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Core/Art/` + `Resources/Arena*.shader` — the look of both duels: `Sculptor.cs` builds meshes, `Skins.cs` paints their materials, `ArtModel.cs` shows one (sent online as a number),
   `Backdrop.cs` sets sun, sky and haze, and `SniperArt.cs`, `ArcheryArt.cs`, `FigureArt*.cs` (people, dressed on the body shapes of `Form.cs`) and `EffectArt.cs` hold the models. They're only looks: colliders are in the scenarios (`Make.Solid`), so keep the two in step
 - `Core/Voxels.cs` — block grid (raycast, collision, who painted what) and its mesh
-- `Core/UI.cs` — rounded panels, outlined text, slanted buttons and bars for the HUD/menus, plus keyboard/gamepad focus
+- `Core/Pixel.cs` — the look of a 16-bit cartridge, which every menu, window and score has: its colours, windows, buttons and titles. What a game draws during a round is up to that game
+- `Core/UI.cs` — rounded panels, outlined text, slanted slabs and bars for the games' HUDs, plus keyboard/gamepad focus
 - `Scenarios/Zombies/` — Zombie Survival's street, zombies, survivors and effects (rules and players are in `ZombieSurvival.cs`)
 - `Scenarios/Board/` — shared by the board games: `BoardRules.cs` (rules, no Unity code), `BoardBot.cs` (bot), `SpeedBoard.cs` (board, input, HUD)
 - `Scenarios/Spray/` — Spray Rush: `SprayMap.cs` (random rooftops), `SprayRunner.cs` (parkour movement), `SprayPlayer.cs` (view, spray can), `SprayNav.cs` + `SprayBot.cs` (bot)

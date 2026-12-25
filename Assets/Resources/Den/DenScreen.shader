@@ -4,7 +4,8 @@ Shader "Arena/DenScreen"
 {
     Properties
     {
-        _Show ("What's on: 0 karts, 1 the menu's blue, 2 the arcade's stars", Float) = 0
+        _Show ("What's on: 0 karts, 1 the menu's sunset, 2 the arcade's stars", Float) = 0
+        [NoScaleOffset] _Menu ("The menu's sunset", 2D) = "black" {}
         _On ("How bright, how disturbed, how long ago its game began", Vector) = (1, 0, 0, 0)
     }
     SubShader
@@ -19,6 +20,7 @@ Shader "Arena/DenScreen"
             #include "Den.cginc"
 
             float _Show;
+            sampler2D _Menu;
             float4 _On;
 
             struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float3 world : TEXCOORD1; float3 normal : TEXCOORD2; };
@@ -117,8 +119,7 @@ Shader "Arena/DenScreen"
                 half3 c = half3(0, 0, 0);
                 if (_Show > 1.5) c = Stars(uv, t);
                 else if (abs(dots.y - 59.5) >= 1) c = Race(float2(dots.x, dots.y - (who ? 0 : 60)), who, t);
-                half3 blue = lerp(half3(0.03, 0.03, 0.16), half3(0.06, 0.05, 0.30), uv.y);
-                return lerp(c, blue, _Show > 1.5 ? 0 : saturate(_Show));
+                return c;
             }
 
             half4 frag (v2f i) : SV_Target
@@ -127,14 +128,15 @@ Shader "Arena/DenScreen"
                 uv = 0.5 + off * (1 + dot(off, off) * 0.09) * 1.02; // the picture bulges too
                 float t = _Time.y + _On.z, row = floor(uv.y * 240);
                 uv.x += _On.y * (Noise(float2(row, floor(t * 22))) - 0.5) * 0.12;
-                half inside = step(0, uv.x) * step(uv.x, 1) * step(0, uv.y) * step(uv.y, 1);
-                half3 c = Lin(Picture(uv, t));
+                half inside = step(0, uv.x) * step(uv.x, 1) * step(0, uv.y) * step(uv.y, 1), menu = _Show > 1.5 ? 0 : saturate(_Show);
+                half3 c = Lin(Picture(uv, t)), sunset = Lin(tex2D(_Menu, 0.5 + (uv - 0.5) * 0.94).rgb) * 0.62; // no brighter than it was painted
+                c = lerp(c * inside, sunset, menu); // it fills the glass to the edge
                 half3 snow = Noise(floor(uv * float2(320, 240)) + frac(t * 13.7) * 91);
                 c = lerp(c, snow * 0.7, saturate(_On.y));
-                // Lines, and three colours side by side: only from close up.
+                // Lines, only from close up. The menu brings its own (GameManager.DenTv.cs), and two sets would clash.
                 float wide = fwidth(uv.y * 240);
-                c *= lerp(1, 0.72 + 0.42 * sin(uv.y * 240 * 6.2831853) * 0.5 + 0.21, saturate(1.4 - wide * 2));
-                c *= (1.25 - dot(off, off) * 0.9) * (0.98 + 0.02 * sin(t * 97)) * _On.x * inside;
+                c *= lerp(1, 0.72 + 0.42 * sin(uv.y * 240 * 6.2831853) * 0.5 + 0.21, saturate(1.4 - wide * 2) * (1 - menu));
+                c *= (1.25 - dot(off, off) * 0.9) * (0.98 + 0.02 * sin(t * 97)) * _On.x;
 
                 half3 view = normalize(_WorldSpaceCameraPos - i.world), n = normalize(i.normal);
                 half3 mirror = Around(i.world, reflect(-view, n), 1.5);

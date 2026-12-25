@@ -13,7 +13,7 @@ using UnityEngine;
 /// Ripcord's (Art/Ripcord/menu.py), Taken's (Art/Taken/menu.py), Hush's (Art/Hush/menu.py),
 /// Moonshadow's (Art/Moonshadow/menu.py) and Flesh Wound's (Art/FleshWound/menu.js).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
-/// a plain red-vs-blue picture.
+/// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
 /// Pictures are laid out on a 300 x 240 canvas with (0, 0) in the middle and y pointing down. The canvas always
 /// fits inside the tile, but the tile may show more around it, so let skies and floors run past the edges.

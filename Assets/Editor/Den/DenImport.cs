@@ -15,7 +15,7 @@ public class DenImport : AssetPostprocessor
     bool Ours => assetPath.StartsWith(Folder);
 
     // Raise this after changing anything below: Unity then imports the files again.
-    public override uint GetVersion() => 1;
+    public override uint GetVersion() => 2;
 
     void OnPreprocessModel()
     {
@@ -45,7 +45,17 @@ public class DenImport : AssetPostprocessor
         t.npotScale = TextureImporterNPOTScale.None;
         t.alphaIsTransparency = name == "Prints"; // elsewhere it's smoothness
         t.filterMode = FilterMode.Bilinear;
-        if (baked)
+        if (assetPath.StartsWith(Folder + "Tv/"))
+        {
+            // Pixel art: every dot stays a sharp square of the colour it is.
+            t.sRGBTexture = true;
+            t.filterMode = FilterMode.Point;
+            t.wrapMode = TextureWrapMode.Clamp;
+            t.mipmapEnabled = name == "Sky"; // also seen from across the room
+            t.anisoLevel = 0;
+            t.textureCompression = TextureImporterCompression.Uncompressed;
+        }
+        else if (baked)
         {
             // Numbers rather than colours. Only the panorama is ever wanted blurred.
             t.sRGBTexture = false;
