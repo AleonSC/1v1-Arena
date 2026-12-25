@@ -47,6 +47,7 @@ public partial class GameManager : MonoBehaviour
         typeof(DumpsterDive),
         typeof(DeadAir),
         typeof(Blockfall),
+        typeof(Monologue),
     };
 
     /// <summary>What this match is played to. The joiner gets it from the host.</summary>
