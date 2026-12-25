@@ -55,6 +55,10 @@ namespace Moon.Sim
 
         /// <summary>Everything that happened in the last step.</summary>
         public readonly List<Cue> Cues = new List<Cue>();
+        /// <summary>The latest of them all: number n is at [n % Kept].</summary>
+        public const int Kept = 24;
+        public readonly Cue[] Latest = new Cue[Kept];
+        public int CueCount;
         readonly int[] torn;
         readonly float[] stride = new float[2];
         int steps;
@@ -73,8 +77,12 @@ namespace Moon.Sim
 
         // ------------------------------------------------------------------ what the rest of the game tells everybody
 
-        internal void Cue(CueKind kind, int who, Vector3 at, float size = 0f, Vector3 dir = default, int index = 0) =>
-            Cues.Add(new Cue { Kind = kind, Who = who, At = at, Size = size, Dir = dir, Index = index });
+        internal void Cue(CueKind kind, int who, Vector3 at, float size = 0f, Vector3 dir = default, int index = 0)
+        {
+            var c = new Cue { Kind = kind, Who = who, At = at, Size = size, Dir = dir, Index = index };
+            Cues.Add(c);
+            Latest[CueCount++ % Kept] = c;
+        }
 
         /// <summary>A noise, and how far it carries. Whoever hears it without seeing who made it gets to know where it was.</summary>
         internal void Noise(int who, Vector3 at, float reach)

@@ -17,6 +17,8 @@ namespace Moon.Sim
         public bool Safe => safe > 0f;
         public Blow Blow => Act == Act.Heavy ? Rules.Heavy(Kit.Weapon, heavyFlow) : Rules.Light(Kit.Weapon, Step);
         int heavyFlow;
+        /// <summary>How many hits led up to the heavy that is going on.</summary>
+        public int HeavyFlow => heavyFlow;
         /// <summary>How far it has come down since the highest point of this jump or fall.</summary>
         public float Fell => Mode == Mode.Air ? Mathf.Max(0f, peak - Pos.y) : 0f;
 
