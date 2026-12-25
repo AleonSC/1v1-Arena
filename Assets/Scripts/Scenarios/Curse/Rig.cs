@@ -180,6 +180,12 @@ namespace Cursed
             c.Bar(new Vector3(0f, 0.186f, 0f), new Vector3(0.001f, 0.204f, 0f), 0.0011f, 5);
         }
 
+        /// <summary>
+        /// 0 at both ends, 1 in the middle. Never below 0: Sin(PI) is, by a hair, and Pow makes that NaN. One such point in a
+        /// room's mesh spoils its bounds, and Unity stops drawing the whole room.
+        /// </summary>
+        internal static float Bulge(float t) => Mathf.Max(0f, Mathf.Sin(Mathf.PI * t));
+
         /// <summary>The flame on it, standing at the origin.</summary>
         public static Carpenter Flame(int which)
         {
@@ -187,7 +193,7 @@ namespace Cursed
             c.Use(Stuff.Flame, Color.white, 0f, which);
             c.Skin(12, 14, true, (u, v) =>
             {
-                float a = u * Mathf.PI * 2f, wide = 0.0105f * Mathf.Pow(Mathf.Sin(Mathf.PI * Mathf.Pow(v, 0.56f)), 0.85f);
+                float a = u * Mathf.PI * 2f, wide = 0.0105f * Mathf.Pow(Bulge(Mathf.Pow(v, 0.56f)), 0.85f);
                 return new Vector3(Mathf.Cos(a) * wide, v * 0.062f - 0.004f, Mathf.Sin(a) * wide);
             });
             return c;
