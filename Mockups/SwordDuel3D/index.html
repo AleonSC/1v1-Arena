@@ -54,7 +54,7 @@ dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 14px;mar
 dt{font-weight:700}dd{margin:0}
 label{display:grid;grid-template-columns:80px minmax(0,1fr) 48px;align-items:center;gap:10px;margin-top:8px}
 input[type=range]{accent-color:var(--ink);height:28px;width:100%}
-.pad{display:none;grid-template-columns:repeat(4,minmax(0,1fr));position:absolute;left:0;right:0;bottom:0;padding:8px 10px max(10px,env(safe-area-inset-bottom));gap:6px}
+.pad{display:none;grid-template-columns:repeat(5,minmax(0,1fr));position:absolute;left:0;right:0;bottom:0;padding:8px 10px max(10px,env(safe-area-inset-bottom));gap:6px}
 .pad button{padding:0 4px;min-height:50px;font-size:14px;touch-action:none}
 @media(pointer:coarse){.play .pad{display:grid}.keys,.hint{display:none}#stuck{bottom:30%}}
 @media(pointer:fine){.touch{display:none}}
@@ -69,12 +69,12 @@ input[type=range]{accent-color:var(--ink);height:28px;width:100%}
 <p id="stuck" hidden></p>
 <div class="hud" id="hud"></div>
 <p class="hint">R restart, M sound, Esc menu</p>
-<div class="pad" id="pad"><button data-k="reach">Reach</button><button data-k="fwd">Forward</button><button data-k="lunge">Lunge</button><button data-k="shield">Shield</button><button data-k="left">Left</button><button data-k="back">Back</button><button data-k="right">Right</button><button data-k="menu">Menu</button></div>
+<div class="pad" id="pad"><button data-k="reach">Reach</button><button data-k="fwd">Forward</button><button data-k="lunge">Lunge</button><button data-k="shield">Shield</button><button data-k="crouch">Crouch</button><button data-k="left">Left</button><button data-k="back">Back</button><button data-k="right">Right</button><button data-k="menu">Menu</button></div>
 
 <section class="card" id="menu">
   <h1>Sword duel 3D</h1>
-  <p>The point of your sword goes under the cursor. There is no attack button: flick through them to cut, reach out to thrust. A full straight swing takes a limb off.</p>
-  <dl class="keys"><dt>Mouse</dt><dd>Move the blade</dd><dt>Left click</dt><dd>Hold to thrust</dd><dt>Right click</dt><dd>Hold up your shield, towards the cursor</dd><dt>W A S D</dt><dd>Step and circle</dd><dt>Space</dt><dd>Lunge the way you’re stepping</dd><dt>Stuck?</dt><dd>Flick the mouse towards you. Or hold left click and flick any way to bend the limb</dd></dl>
+  <p>The point of your sword goes under the cursor. There is no attack button: flick through them to cut, reach out to thrust. Only a full, clean swing takes a limb off.</p>
+  <dl class="keys"><dt>Mouse</dt><dd>Move the blade</dd><dt>Left click</dt><dd>Hold to thrust</dd><dt>Right click</dt><dd>Hold up your shield, towards the cursor</dd><dt>W A S D</dt><dd>Step and circle</dd><dt>C</dt><dd>Hold to crouch: under high swings, and low enough for legs</dd><dt>Space</dt><dd>Lunge the way you’re stepping</dd><dt>Stuck?</dt><dd>Flick the mouse towards you. Or hold left click and flick any way to bend the limb</dd></dl>
   <p class="touch">Drag to move the blade. Hold Reach to thrust. If the blade gets stuck, flick down hard.</p>
   <div class="row"><button class="main" id="resume" hidden>Resume</button><button data-go="-1">Practice dummy</button><button data-go="0">Easy</button><button data-go="1">Medium</button><button data-go="2">Hard</button></div>
   <label for="pace">Speed <input id="pace" type="range" min="20" max="100" step="5"><output id="paceOut"></output></label>
@@ -115,7 +115,7 @@ function begin(as) {
 function steer() {
   const f = duel.fighters[0], i = f.input;
   i.aim = [cursor.x, cursor.y]; i.move = [(keys.fwd ? 1 : 0) - (keys.back ? 1 : 0), (keys.right ? 1 : 0) - (keys.left ? 1 : 0)];
-  i.reach = !!keys.reach; i.shield = !!keys.shield; i.time = slow * pace / 60; if (keys.lunge) { i.lunge = true; keys.lunge = false; }
+  i.reach = !!keys.reach; i.shield = !!keys.shield; i.crouch = !!keys.crouch; i.time = slow * pace / 60; if (keys.lunge) { i.lunge = true; keys.lunge = false; }
 }
 function advance(dt) {
   if (slowLeft > 0) { slowLeft -= dt; if (slowLeft <= 0) slow = 1; }
@@ -154,7 +154,7 @@ function finish() {
 }
 
 // --- Controls ----------------------------------------------------------------------------------------------------
-const Keys = { KeyW: 'fwd', ArrowUp: 'fwd', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'lunge', ShiftLeft: 'shield', KeyF: 'reach' };
+const Keys = { KeyW: 'fwd', ArrowUp: 'fwd', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'lunge', ShiftLeft: 'shield', KeyF: 'reach', KeyC: 'crouch' };
 const locked = () => document.pointerLockElement === view;
 let grabbed = 0;
 function grab() { if (touch || !playing) return; grabbed = performance.now(); try { view.requestPointerLock?.()?.catch?.(() => {}); } catch {} }

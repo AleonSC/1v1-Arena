@@ -50,7 +50,7 @@ if (require.main === module) {
     const ds = r.map(deep); assert(ds[0] > ds[1] && ds[1] > ds[2], ds.join(' ')); assert(ds[2] < 0.001, 'the flat cut ' + ds[2]);
     return ds.map(d => (d * 100).toFixed(1) + ' cm').join(' > ');
   });
-  test('a straight swing brings its own edge, a late change of line does not', () => {
+  test('a straight line brings its own edge, a late change of line does not', () => {
     // Cursor drops from above, and is then thrown sideways only just before it lands.
     const keen = f => { let k = 1, d = new Duel(8), a = d.fighters[0]; for (let i = 0; i < 700; i++) { a.input.aim = f(i / 600); d.step(); const v = a.speed(0.8); if (i > 306 && V.len(v) > 6) k = Math.min(k, a.keen(v)); } return k; };
     const straight = keen(t => t < 0.5 ? [0.7, 0.2] : [-0.7, 0.2]), late = keen(t => t < 0.5 ? [0, 0.8] : t < 0.62 ? [0, -0.4] : [-0.9, -0.1]);
@@ -107,12 +107,19 @@ if (require.main === module) {
     const play = () => { const d = new Duel(), b = [new Bot(d, 0, 1, 5), new Bot(d, 1, 1, 9)]; for (let i = 0; i < 600; i++) { b.forEach(x => x.think(1 / 60)); for (let j = 0; j < 10; j++) d.step(); } return JSON.stringify(d.fighters.map(f => [f.pos, f.h, f.d, f.blood])); };
     assert.strictEqual(play(), play());
   });
-  test('limbs come off to a full swing, and stay off', () => {
-    const got = [['left forearm', 1], ['right upper arm', 1], ['left thigh', 1], ['right thigh', 1]].map(([n, x]) => { const z = strike(1, ...cut(n, x, 0.3, 0.1), { reach: false }); return [z, z.events.filter(e => e.type === 'sever')[0]]; });
-    const off = got.filter(g => g[1]); assert(off.length >= 3, `only ${off.length} of 4`);
-    for (const [z, e] of off) { assert(z.b.cut[e.n] < 1); for (const n of require('./sim.js').Sword3D.Beyond[e.n]) assert(z.b.cut[n] === 0, 'the rest of the limb is still there'); }
-    const weak = strike(1.1, ...cut('left forearm', -1, 0.3, 1.5), { reach: false, time: 1.5 }); assert(!weak.events.some(e => e.type === 'sever'), 'a slow one took a limb off');
-    return off.map(g => g[1].part).join(', ');
+  test('limbs come off, but only to a full clean swing in the right place', () => {
+    const all = power => { let off = 0, hit = 0; for (const n of ['neck', 'left upper arm', 'left forearm', 'right thigh', 'left thigh', 'left shin']) for (const [x, y] of [[1, 0.3], [-1, 0.3], [0.2, 1]]) for (const g of [1, 1.2]) {
+      const z = strike(g, ...cut(n, x, y, 0.1), { reach: false, setup: a => { a.build = power; } }), e = z.events.filter(e => e.type === 'sever'); if (z.wounds.length) hit++; if (e.length) off++;
+      for (const { n } of e) { assert(z.b.cut[n] < 1); for (const m of require('./sim.js').Sword3D.Beyond[n]) assert(z.b.cut[m] === 0, 'the rest of the limb is still there'); } } return [off, hit]; };
+    const [off, hit] = all(1), [weak] = all(0.5); assert(off >= 2 && off <= hit * 0.25, `${off} of ${hit}`); assert(weak === 0, `${weak} came off to half strength`); return `${off} of ${hit} full swings that landed, none at half strength`;
+  });
+  test('crouching goes under a high swing, and slows the feet', () => {
+    const go = cut('head', 1, 0.05, 0.1), at = { reach: false }, up = strike(1.15, ...go, at);
+    const lowAim = f => (a, b, t) => { const x = [b.pos[0], 1.6, b.pos[2]], c = a.cover(x), k = f(t); return [c[0] + k, c[1] + 0.05 * k]; }, swing = [lowAim(() => 0.6), lowAim(t => 0.6 - 1.2 * Math.min(1, t / 0.1))];
+    const stood = strike(1.15, ...swing, at), down = strike(1.15, ...swing, { ...at, foe: b => { b.input.crouch = true; } });
+    assert(deep(stood) > 0.005, 'the swing misses anyway'); assert(deep(down) === 0, 'it still hit: ' + say(best(down)));
+    const far = crouch => { const d = new Duel(6), a = d.fighters[0]; for (let i = 0; i < 600; i++) { a.input.move = [1, 0]; a.input.crouch = crouch; d.step(); } return a.pos[2] + 3; };
+    assert(far(true) < far(false) * 0.7); return `head from ${up.b.p[HEAD][1].toFixed(2)} to ${down.b.p[HEAD][1].toFixed(2)} m, ${far(false).toFixed(1)} against ${far(true).toFixed(1)} m a second`;
   });
   test('a bot gets its guard up against a swing', () => {
     // The first swing at a bot that has seen it drawn back, from either side.
