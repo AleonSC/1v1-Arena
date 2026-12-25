@@ -39,6 +39,7 @@ public partial class GameManager : MonoBehaviour
         typeof(CrashTest),
         typeof(Skysunder),
         typeof(Masquerade),
+        typeof(RainbowsEnd),
         typeof(Tightrope),
     };
 
