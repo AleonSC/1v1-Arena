@@ -1,0 +1,35 @@
+name: Tests
+
+# The rules of the games, without Unity: see "Tests" in README.md.
+on:
+  push:
+    paths: ['Assets/Scripts/**', 'Assets/Resources/Dump/**', 'Assets/Resources/Buzz/*.bytes', 'Art/**.json', 'Tools/Tests/**', '.github/workflows/tests.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Only what the tests read, not the models and sounds.
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Assets/Scripts/
+            /Assets/Resources/Dump/*.bytes
+            /Assets/Resources/Buzz/*.bytes
+            /Art/**/*.json
+            /Tools/
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet test Tools/Tests -c Release

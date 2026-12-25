@@ -1,0 +1,7 @@
+{
+    "name": "Cats.Import",
+    "rootNamespace": "",
+    "references": ["Cats.Sim"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

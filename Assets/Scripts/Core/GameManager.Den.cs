@@ -20,7 +20,7 @@ public partial class GameManager
     static readonly Party party = new Party();
     static readonly Ballot ballot = new Ballot();
     static readonly Profile[] profiles = new Profile[2];
-    readonly Outfit[] worn = new Outfit[Party.Most];
+    static readonly Outfit[] worn = new Outfit[Party.Most];
     DenRoom den;
     DenTune music;
 
@@ -129,6 +129,9 @@ public partial class GameManager
         else if (rival == Rival.Bot) { NewBot(); party.Guests[1].Arrive(); }
     }
 
+    /// <summary>What a player of this match has on, for games that show them as they are in the living room.</summary>
+    public static Outfit Dressed(int player) => worn[Make.Seats[player]];
+
     void NewBot() => worn[1] = Locker.Bot(difficulty, (int)(Time.unscaledTime * 10f) + 5);
 
     /// <summary>The first moment in somebody else's room, where we're number `me`.</summary>
@@ -177,16 +180,31 @@ public partial class GameManager
         phase = Phase.Lobby;
     }
 
-    void Join(string address)
+    /// <summary>name: of a room we've found on this network. Without one it's an address they've typed, which is kept for next time.</summary>
+    void Join(string address, string name = null)
     {
-        PlayerPrefs.SetString("joinAddress", address.Trim());
+        if (name == null) PlayerPrefs.SetString("joinAddress", address.Trim());
         menuMessage = "";
         UI.StopTyping();
         if (rival != Rival.None) GoHome();
-        NetSession.StartClient(address);
+        NetSession.StartClient(address, name);
         over = Over.None;
         phase = Phase.Connecting;
     }
+
+    RoomFinder finder;
+    List<OpenRoom> nearby = new List<OpenRoom>(); // open rooms on this network
+
+    /// <summary>Whoever picks up the phone sees which rooms are open on their network. Nobody looks for any the rest of the time.</summary>
+    void LookAround()
+    {
+        bool looking = InDen && over == Over.Phone && !Online;
+        if (looking && finder == null) finder = new RoomFinder(NetSession.Port);
+        if (!looking && finder != null) { finder.Close(); finder = null; nearby.Clear(); }
+        if (finder != null) nearby = finder.Rooms();
+    }
+
+    void OnDestroy() => finder?.Close();
 
     // ------------------------------------------------------------------ every frame
 
@@ -370,7 +388,7 @@ public partial class GameManager
                 tapes[p]++;
                 if (!visiting) PlayerPrefs.SetInt("denTape", Tape);
                 Sfx.PlayLocal(Sound.Bolt, 0.4f, 1.5f);
-                Toast(DenTune.Names[Tape], Tape < DenTune.Count ? "On the boombox" : "The boombox", UI.Accent);
+                Toast(DenTune.Names[Tape], Tape < DenTune.Count ? "On the boombox" : "The boombox", Pixel.Gold);
                 break;
             case Use.Phone: Show(Over.Phone); break;
             case Use.Door:
@@ -584,7 +602,7 @@ public partial class GameManager
         if (phase == Phase.MatchOver || InDen)
         {
             foreach (var (wear, i) in Locker.New(of.Before, of.Record)) Toast(Locker.All(wear)[i].Name, "New in the wardrobe: " + Locker.Titles[(int)wear].ToLower(), Tint(p));
-            foreach (var cup in Locker.Cups) if (of.Record.Has(cup) && !of.Before.Has(cup)) Toast(cup.Name, "A cup for the shelf", UI.Accent);
+            foreach (var cup in Locker.Cups) if (of.Record.Has(cup) && !of.Before.Has(cup)) Toast(cup.Name, "A cup for the shelf", Pixel.Gold);
             of.Before = Record.Load(of.Record.Save());
         }
         of.SaveRecord();

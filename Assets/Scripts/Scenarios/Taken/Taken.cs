@@ -33,12 +33,11 @@ public class Taken : Scenario
     public override bool UsesMouse => true;
     public override float TimeLimit => Rules.Seconds;
     public override bool BuiltByJoiner => true;
+    public override float ShadowDistance => 60f; // the pilot looks down from far up
 
     const float Dt = 1f / 60f;
 
     static int lastPilot = -1; // so the roles swap every time
-    static Taken current;      // owns the render settings below
-    static float oldShadowDistance;
 
     int pilot = -1; // which player is the alien; the online joiner's copy learns it from the state
     TakenSim sim;   // null for the joiner
@@ -67,21 +66,6 @@ public class Taken : Scenario
         var music = new Briefing.Binding("Music on/off", "[M]", "[M]", "");
         if (pilot < 0) return new[] { Briefing.Look, Briefing.Move, music };
         int farmer = 1 - pilot;
-        if (GameManager.LocalPlayer < 0)
-        {
-            // Both at one screen: too many for a row each, but they use the same buttons.
-            string Both(string a, string b) => UI.Colored(a, Make.PlayerColors[pilot]) + " / " + UI.Colored(b, Make.PlayerColors[farmer]);
-            return new[]
-            {
-                Briefing.Look, Briefing.Move,
-                new Briefing.Binding(Both("Beam; ray, grab, search", "hide, use, break loose"), "[Click]", "[Enter]", "[RT]"),
-                new Briefing.Binding(Both("Heat view; heat pulse", "torch in its eyes"), "[Right click]", "[O]", "[LT]"),
-                new Briefing.Binding(Both("Land; leap", "hold to sprint"), "[Space]", "[Right Shift]", "[A]"),
-                new Briefing.Binding(UI.Colored("Shotgun, once found", Make.PlayerColors[farmer]), "[R]", "[U]", "[X]") { Only = farmer },
-                new Briefing.Binding(UI.Colored("Crouch: no noise", Make.PlayerColors[farmer]), "Hold [C]", "Hold [H]", "Hold [B]") { Only = farmer },
-                music,
-            };
-        }
         return new[]
         {
             Briefing.Look, Briefing.Move,
@@ -99,9 +83,6 @@ public class Taken : Scenario
 
     public override void BuildWorld()
     {
-        if (current == null) oldShadowDistance = QualitySettings.shadowDistance;
-        current = this;
-        QualitySettings.shadowDistance = 60f; // the pilot looks down from far up
         if (NetSession.Mode == NetSession.Role.Client) { stream = new TakenStream(); return; } // built once it's known who is who
 
         pilot = lastPilot < 0 ? Random.Range(0, 2) : 1 - lastPilot;
@@ -114,13 +95,7 @@ public class Taken : Scenario
         view.Update(now, 0f);
     }
 
-    void OnDestroy()
-    {
-        if (current != this) return; // the next one has already been set up
-        current = null;
-        QualitySettings.shadowDistance = oldShadowDistance;
-        Resources.UnloadUnusedAssets();
-    }
+    void OnDestroy() => Resources.UnloadUnusedAssets();
 
     protected override void Update()
     {

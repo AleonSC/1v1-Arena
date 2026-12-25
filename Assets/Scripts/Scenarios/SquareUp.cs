@@ -204,7 +204,7 @@ public class SquareUp : Scenario
         if (d == null || d.Length < Header) return;
         joiner = true;
         if (stage == null) stage = new Stage();
-        if (id != (int)d[0]) // another fight: this copy lives on when the same game is played twice in a row
+        if (id != (int)d[0]) // the first we hear of it
         {
             id = (int)d[0];
             sim = null;

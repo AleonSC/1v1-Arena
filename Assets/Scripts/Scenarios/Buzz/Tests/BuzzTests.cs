@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using Buzz.Sim;
 using NUnit.Framework;
 using UnityEngine;
@@ -11,7 +13,8 @@ namespace Buzz.Tests
     public class BuzzTests
     {
         static Solid house;
-        static Solid House => house ??= new Solid(Resources.Load<TextAsset>("Buzz/Solid").bytes);
+        static Solid House => house ??= new Solid(File.ReadAllBytes(Path.GetFullPath(Path.Combine(Here(), "../../../../Resources/Buzz/Solid.bytes"))));
+        static string Here([CallerFilePath] string file = "") => Path.GetDirectoryName(file);
 
         /// <summary>Player 1 at s on the course, already flying along it; Player 2 far behind, unless told otherwise.</summary>
         static Race At(float s, float other = float.NaN, bool empty = true)

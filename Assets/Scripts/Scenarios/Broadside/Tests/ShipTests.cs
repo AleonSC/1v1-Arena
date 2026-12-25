@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Ships.Tests
 {
-    /// <summary>Compiled only once the Test Framework package is installed (Window → Package Manager).</summary>
+    /// <summary>How to run these: README, "Tests".</summary>
     public class ShipTests
     {
         const float Dt = 1f / 60f;

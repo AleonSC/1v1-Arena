@@ -8,11 +8,12 @@ using UnityEngine;
 /// then moves on to a different scenario until someone reaches RoundsToWin.
 /// Created automatically when you press Play (see Bootstrap below) — no scene setup needed.
 ///
-/// Between matches everyone is in the living room (GameManager.Den.cs), where the match is set up on the TV.
+/// Between matches everyone is in the living room (GameManager.Den.cs), where the match is set up on the TV. It begins with
+/// both players facing off (GameManager.FaceOff.cs).
 ///
 /// Modes, for as long as a match runs:
 ///   Local  — both players on one keyboard, or one against the bot.
-///   Host   — this machine runs the game as Player 1; Player 2 sits at another one (e.g. over Tailscale).
+///   Host   — this machine runs the game as Player 1; Player 2 sits at another one (on the same network, or over Tailscale).
 ///   Client — this machine is Player 2, or only watches; it shows whatever the host streams (see NetSession / Mirror).
 /// Online, up to four people share a living room, and two of these matches can run at once: see GameManager.Lobby.cs.
 /// </summary>
@@ -43,6 +44,7 @@ public partial class GameManager : MonoBehaviour
         typeof(Skysunder),
         typeof(Masquerade),
         typeof(Ripcord),
+        typeof(CubeRage),
         typeof(RainbowsEnd),
         typeof(Tightrope),
         typeof(Broadside),
@@ -57,8 +59,12 @@ public partial class GameManager : MonoBehaviour
         typeof(Hush),
         typeof(Moonshadow),
         typeof(FleshWound),
+        typeof(Redline),
+        typeof(YoureWelcome),
         typeof(BuzzOff),
     };
+    /// <summary>All of them by name, in order: online, both machines have to have the same ones (see NetSession.Fingerprint).</summary>
+    public static string Games => string.Join("/", Array.ConvertAll(ScenarioTypes, t => t.FullName));
 
     /// <summary>What this match is played to. The joiner gets it from the host.</summary>
     public int RoundsToWin { get; private set; } = 3;
@@ -70,7 +76,7 @@ public partial class GameManager : MonoBehaviour
     public Transform ScenarioRoot => current != null && !current.BuiltByJoiner ? current.transform : null;
 
     /// <summary>Lobby: the living room with the line open, on both machines. Connecting: our own, while we're calling.</summary>
-    enum Phase : byte { Menu, Lobby, Connecting, /* the living room up to here */ Briefing, Countdown, Playing, Result, MatchOver }
+    enum Phase : byte { Menu, Lobby, Connecting, /* the living room up to here */ FaceOff, Briefing, Countdown, Playing, Result, MatchOver }
     Phase phase = Phase.Menu;
     float phaseTimer;
     int round;
@@ -87,6 +93,7 @@ public partial class GameManager : MonoBehaviour
     // What the HUD shows. Host/local: taken from `current`. Client: received from the host.
     Scenario hudScenario;
     string hudTypeName = "";
+    int hudRound; // client: which round our copy of the scenario was made for
     float hudTimeLeft;
     float[] hudData;
 
@@ -148,9 +155,15 @@ public partial class GameManager : MonoBehaviour
         QualitySettings.antiAliasing = 4;
         QualitySettings.shadows = ShadowQuality.All;
         QualitySettings.shadowResolution = ShadowResolution.VeryHigh;
-        QualitySettings.shadowDistance = 60f;
         QualitySettings.pixelLightCount = 12; // per object; any more are dropped, which shows as seams between ground tiles
         QualitySettings.vSyncCount = 1;
+    }
+
+    /// <summary>As far as the scenario on screen wants them. Every frame: one that is on its way out can't leave its own behind.</summary>
+    void SetShadows()
+    {
+        float far = Backdrop.ShadowDistance > 0f ? Backdrop.ShadowDistance : hudScenario != null ? hudScenario.ShadowDistance : 60f;
+        if (QualitySettings.shadowDistance != far) QualitySettings.shadowDistance = far;
     }
 
     // ------------------------------------------------------------------ settings
@@ -189,9 +202,11 @@ public partial class GameManager : MonoBehaviour
         float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
         if (InDen || NetSession.Line != NetSession.Role.Offline) StepPeople(dt);
         if (InDen) StepDen(dt);
+        LookAround();
         if (!InDen && den != null && den.Shown) CloseDen();
+        if (phase != Phase.FaceOff) CloseFaceOff();
         Tally();
-        if (phase <= Phase.Briefing) GameArt.Prepare(); // hanging a picture takes a moment, so not while playing
+        if (phase <= Phase.Briefing && phase != Phase.FaceOff) GameArt.Prepare(); // hanging a picture takes a moment, so not while playing
 
         // Host: the match also waits while Player 2 is disconnected.
         bool waitingForPeer = IsHost && !InDen && !NetSession.Instance.PeerConnected;
@@ -202,6 +217,8 @@ public partial class GameManager : MonoBehaviour
             if (phase == Phase.Briefing) dares[1] = false;
         }
         if (!IsClient) stranded = waitingForPeer && Stranded;
+        if (phase == Phase.FaceOff) StepFaceOff(dt);
+        SetShadows();
 
         if (Bot.Active && !Paused)
         {
@@ -214,7 +231,7 @@ public partial class GameManager : MonoBehaviour
         bool lockCursor = hudScenario != null && hudScenario.UsesMouse && InRound && phase != Phase.Briefing && (!Paused || Resuming)
                           && !waitingForPeer && !NetSession.Watching;
         Cursor.lockState = lockCursor ? CursorLockMode.Locked : CursorLockMode.None;
-        Cursor.visible = !lockCursor;
+        Cursor.visible = !lockCursor && (phase != Phase.FaceOff || menuOpen);
 
         if (IsClient)
         {
@@ -235,6 +252,10 @@ public partial class GameManager : MonoBehaviour
     {
         switch (phase)
         {
+            case Phase.FaceOff:
+                TickFaceOff();
+                break;
+
             case Phase.Briefing:
                 TickBriefing();
                 break;
@@ -283,7 +304,7 @@ public partial class GameManager : MonoBehaviour
         Scores[0] = Scores[1] = 0;
         round = 0;
         RoundsToWin = winScore;
-        NextRound();
+        OpenFaceOff(); // and then the first round
     }
 
     void NextRound()
@@ -409,11 +430,17 @@ public partial class GameManager : MonoBehaviour
         float fogDensity = r.ReadSingle();
         Make.Atmosphere(sky, equator, ground, fogColor, fog ? fogDensity : 0f);
 
-        if (typeName != hudTypeName)
+        if (typeName != hudTypeName || round != hudRound)
         {
             // A local copy of the scenario: world-less and used only for its text and DrawHud, unless it's BuiltByJoiner.
+            // A new one every round, also when the same game comes up again: roles change, and so does the world.
             hudTypeName = typeName;
-            if (hudScenario != null) Destroy(hudScenario.gameObject);
+            hudRound = round;
+            if (hudScenario != null)
+            {
+                Destroy(hudScenario.gameObject);
+                Resources.UnloadUnusedAssets(); // materials made for the round
+            }
             hudScenario = null;
             var type = string.IsNullOrEmpty(typeName) ? null : Type.GetType(typeName);
             if (type != null && typeof(Scenario).IsAssignableFrom(type))
@@ -437,11 +464,12 @@ public partial class GameManager : MonoBehaviour
         if (InDen) { DrawDen(w, h); return; }
 
         if (hudScenario != null && phase != Phase.Briefing && phase != Phase.MatchOver) hudScenario.DrawHud(hudData);
-        if (phase == Phase.Briefing) UI.Fill(new Rect(0, 0, w, h), new Color(0.02f, 0.025f, 0.04f, 0.72f));
-        if (phase != Phase.MatchOver) DrawScoreboard(w);
+        if (phase == Phase.Briefing) Pixel.Dim(w, h, 0.75f);
+        if (phase != Phase.MatchOver && phase != Phase.FaceOff) DrawScoreboard(w);
 
         switch (phase)
         {
+            case Phase.FaceOff: DrawFaceOff(w, h); break;
             case Phase.Briefing: DrawBriefing(); break;
             case Phase.Countdown: DrawCountdown(w, h); break;
             case Phase.Playing: DrawGo(w, h); break;
@@ -457,18 +485,18 @@ public partial class GameManager : MonoBehaviour
         if (menuOpen) DrawPauseMenu(w, h);
         else if (stranded)
         {
-            UI.Fill(new Rect(0, 0, w, h), new Color(0, 0, 0, 0.6f));
+            Pixel.Dim(w, h, 0.65f);
             var r = new Rect(w / 2 - 520, h / 2 - 90, 1040, 180);
-            UI.Panel(r, UI.Dark);
-            UI.Text(new Rect(r.x, r.y + 20, r.width, 80), Make.PlayerName(1).ToUpper() + " DISCONNECTED", 44, UI.Accent);
-            UI.Text(new Rect(r.x, r.y + 95, r.width, 50), "Paused until they rejoin  ·  Esc to leave", 26, UI.Muted, TextAnchor.MiddleCenter, false, 1);
+            Pixel.Window(r);
+            Pixel.Title(new Rect(r.x, r.y + 30, r.width, 60), Make.PlayerName(1).ToUpper() + " DISCONNECTED", 40);
+            UI.Pixels(new Rect(r.x, r.y + 104, r.width, 50), "Paused until they rejoin  ·  Esc to leave", 37, Pixel.Mist);
         }
         else if (Paused) DrawPaused(w, h);
         if (NetSession.Watching) DrawWatching(h);
-        else if (IsClient || IsHost)
+        else if ((IsClient || IsHost) && phase != Phase.Briefing && !menuOpen && !OtherPaused) // it would be in the way of the window, which says YOU
         {
             int me = IsClient ? 1 : 0;
-            UI.Text(new Rect(20, h - 46, 600, 36), $"ONLINE  ·  you are {UI.Colored(IsClient ? "BLUE" : "RED", Make.PlayerColors[me])}", 22, UI.Muted, TextAnchor.MiddleLeft, true, 1);
+            Pixel.Say(new Rect(20, h - 46, 600, 36), $"ONLINE  ·  you are {UI.Colored(IsClient ? "BLUE" : "RED", Pixel.TeamInk[me])}", 28, Pixel.Mist, TextAnchor.MiddleLeft);
         }
     }
 
@@ -480,33 +508,33 @@ public partial class GameManager : MonoBehaviour
         bool pips = RoundsToWin <= maxPips;
         float pip = 22, gap = 8, side = Mathf.Min(RoundsToWin, maxPips) * (pip + gap) + 70;
         var r = new Rect(w / 2 - side - 90, 18, (side + 90) * 2, 64);
-        UI.Panel(r, UI.Dark);
+        Pixel.Box(r);
 
         for (int p = 0; p < 2; p++)
         {
-            var c = Make.PlayerColors[p];
             float labelX = p == 0 ? r.x + 16 : r.xMax - 76;
-            UI.Text(new Rect(labelX, r.y, 60, r.height), PlayerLabel(p), 26, c);
+            UI.Pixels(new Rect(labelX, r.y, 60, r.height), PlayerLabel(p), 37, Pixel.TeamInk[p]);
             if (!pips)
             {
                 float x = p == 0 ? labelX + 70 : labelX - 164;
-                UI.Text(new Rect(x, r.y, 72, r.height), Scores[p].ToString(), 40, Color.white, TextAnchor.MiddleRight);
-                UI.Text(new Rect(x + 80, r.y + 4, 70, r.height), "/ " + RoundsToWin, 24, UI.Muted, TextAnchor.MiddleLeft);
+                UI.Blocks(new Rect(x, r.y, 72, r.height), Scores[p].ToString(), 32, Color.white, TextAnchor.MiddleRight);
+                UI.Pixels(new Rect(x + 82, r.y + 4, 70, r.height), "/ " + RoundsToWin, 32, Pixel.Mist, TextAnchor.MiddleLeft);
             }
             for (int i = 0; pips && i < RoundsToWin; i++)
             {
                 float x = p == 0 ? labelX + 70 + i * (pip + gap) : labelX - 14 - (i + 1) * (pip + gap) + gap;
                 var pr = new Rect(x, r.y + (r.height - pip) / 2, pip, pip);
-                UI.Circle(pr, new Color(0, 0, 0, 0.6f));
-                if (i >= Scores[p]) continue;
-                // The newest point pops while the result is on screen.
-                float pop = phase == Phase.Result && p == lastResult && i == Scores[p] - 1 ? 4f + 5f * UI.Pulse(9) : 0f;
-                if (pop > 0f) UI.Circle(new Rect(pr.x - pop, pr.y - pop, pip + pop * 2, pip + pop * 2), UI.Alpha(c, 0.35f));
-                UI.Circle(new Rect(pr.x + 3, pr.y + 3, pip - 6, pip - 6), c);
+                UI.Fill(pr, Pixel.Ink);
+                if (i >= Scores[p]) { UI.Fill(Pixel.Grow(pr, -3), Pixel.Plum); continue; }
+                // The newest point blinks while the result is on screen.
+                bool fresh = phase == Phase.Result && p == lastResult && i == Scores[p] - 1;
+                if (fresh && Pixel.Tick(0.4f)) Pixel.Ring(pr, 0f, 4f, Color.white);
+                UI.Fill(Pixel.Grow(pr, -3), Pixel.Team[p]);
+                UI.Fill(new Rect(pr.x + 3, pr.y + 3, pip - 6, 5), Pixel.TeamInk[p]);
             }
         }
-        UI.Text(new Rect(w / 2 - 90, r.y + 2, 180, 30), "ROUND", 16, UI.Muted, TextAnchor.MiddleCenter, true, 0);
-        UI.Text(new Rect(w / 2 - 90, r.y + 22, 180, 40), round.ToString(), 30, Color.white);
+        UI.Pixels(new Rect(w / 2 - 90, r.y + 7, 180, 22), "ROUND", 24, Pixel.Mist);
+        UI.Blocks(new Rect(w / 2 - 90, r.y + 28, 180, 30), round.ToString(), 24, Pixel.Gold);
 
         if (phase == Phase.Playing && !menuOpen && !OtherPaused) // the pause window needs the room
         {
@@ -514,9 +542,10 @@ public partial class GameManager : MonoBehaviour
             int secs = endless ? Mathf.FloorToInt(hudScenario.TimeLimit - hudTimeLeft) : Mathf.CeilToInt(hudTimeLeft);
             bool low = !endless && secs <= 10;
             var tr = new Rect(w / 2 - 70, r.yMax + 8, 140, 50);
-            UI.Panel(tr, low ? Color.Lerp(UI.Dark, new Color(0.7f, 0.1f, 0.1f, 0.95f), UI.Pulse(10)) : UI.Dark);
-            UI.Text(tr, $"{secs / 60}:{secs % 60:00}", 30, low ? Color.white : UI.Accent);
-            if (hudScenario != null && hudScenario.Hard) UI.Skull(new Rect(tr.xMax + 8, tr.y + 3, 44, 44), HardColor, HardColor);
+            if (low && Pixel.Tick(0.5f)) Pixel.Box(tr, Pixel.Red, Color.white);
+            else Pixel.Box(tr);
+            UI.Blocks(tr, $"{secs / 60}:{secs % 60:00}", 22, low ? Color.white : Pixel.Gold);
+            if (hudScenario != null && hudScenario.Hard) Pixel.Skull(new Rect(tr.xMax + 8, tr.y + 1, 48, 48), Pixel.Red, Pixel.Red);
         }
     }
 
@@ -525,9 +554,8 @@ public partial class GameManager : MonoBehaviour
         if (hudScenario == null) return;
         float t = hudScenario.TimeLimit - hudTimeLeft;
         if (t > 0.8f) return;
-        float a = 1f - t / 0.8f;
-        int size = Mathf.RoundToInt(140 + 120 * t);
-        UI.Text(new Rect(0, h / 2 - 150, w, 300), "GO!", size, UI.Alpha(UI.Accent, a), TextAnchor.MiddleCenter, true, 4);
+        if (t > 0.5f && Pixel.Tick(0.1f)) return; // it flickers out
+        Pixel.Title(new Rect(0, h / 2 - 150, w, 300), "GO!", 150 + 24 * Mathf.FloorToInt(t * 5f));
     }
 
     void DrawResult(float w, float h)
@@ -535,35 +563,41 @@ public partial class GameManager : MonoBehaviour
         float t = Mathf.Clamp01((ResultSeconds - phaseTimer - 0.2f) / 0.25f); // slide-in, once the slow motion is over
         if (t <= 0f) return;
         var band = new Rect(0, h / 2 - 110 * t, w, 220 * t);
-        var c = lastResult >= 0 ? Make.PlayerColors[lastResult] : UI.Mid;
-        UI.Fill(new Rect(0, 0, w, h), new Color(0, 0, 0, 0.35f * t));
-        UI.Fill(band, UI.Alpha(Make.Shade(c, 0.55f), 0.95f));
-        UI.Fill(new Rect(0, band.y, w, 6), c);
-        UI.Fill(new Rect(0, band.yMax - 6, w, 6), c);
+        var c = lastResult >= 0 ? Pixel.Team[lastResult] : Pixel.Plum;
+        Pixel.Dim(w, h, 0.35f * t);
+        Pixel.Band(band, c);
         if (t < 1f) return;
         string who = lastResult < 0 ? "DRAW" : $"{Make.PlayerName(lastResult).ToUpper()} WINS";
-        UI.Text(new Rect(0, band.y + 20, w, 130), who, 96, Color.white, TextAnchor.MiddleCenter, true, 4);
-        UI.Text(new Rect(0, band.y + 145, w, 50), lastResult < 0 ? "No point this round" : "+1 point", 30, UI.Alpha(Color.white, 0.85f), TextAnchor.MiddleCenter, false, 2);
+        Pixel.Title(new Rect(0, band.y + 30, w, 100), who, 80);
+        UI.Pixels(new Rect(0, band.y + 146, w, 50), lastResult < 0 ? "No point this round" : "+1 point", 47, Color.white);
     }
 
     void DrawMatchOver(float w, float h)
     {
         int champ = Scores[0] > Scores[1] ? 0 : 1;
-        var c = Make.PlayerColors[champ];
-        DrawBackdrop(w, h, champ == 0 ? w * 0.88f : w * 0.12f); // the winner's colour takes over
+        var c = Pixel.Team[champ];
+        DrawBackdrop(w, h, c);
         for (int i = 0; i < 70; i++) // confetti
         {
             float seed = i * 0.6180339f % 1f, fall = 0.10f + 0.12f * (i * 0.3247f % 1f), at = (Time.unscaledTime * fall + i * 0.7549f) % 1f;
-            float size = 8f + 10f * (i * 0.5698f % 1f), flip = Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4f + i));
-            var bit = i % 3 == 0 ? UI.Accent : i % 3 == 1 ? c : Color.Lerp(c, Color.white, 0.5f);
-            UI.Fill(new Rect(seed * w + 40f * Mathf.Sin(Time.unscaledTime * 1.3f + i), at * (h + 40f) - 20f, size, size * (0.2f + flip)), UI.Alpha(bit, 0.8f));
+            float size = 8f + 4f * (i % 3), flip = Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4f + i));
+            var bit = i % 3 == 0 ? Pixel.Gold : i % 3 == 1 ? Pixel.TeamInk[champ] : Color.white;
+            float x = seed * w + 40f * Mathf.Sin(Time.unscaledTime * 1.3f + i), y = at * (h + 40f) - 20f;
+            UI.Fill(new Rect(Mathf.Round(x / 4f) * 4f, Mathf.Round(y / 4f) * 4f, size, flip > 0.5f ? size : 4f), bit); // it moves in steps
         }
-        UI.Circle(new Vector2(w / 2, h * 0.38f), 300 + 20 * UI.Pulse(2), UI.Alpha(c, 0.12f));
-        UI.Text(new Rect(0, h * 0.2f, w, 60), "CHAMPION", 36, UI.Accent);
-        UI.Text(new Rect(0, h * 0.27f, w, 160), Make.PlayerName(champ).ToUpper(), 130, c, TextAnchor.MiddleCenter, true, 5);
-        UI.Text(new Rect(0, h * 0.45f, w, 90), $"{UI.Colored(Scores[0].ToString(), Make.PlayerColors[0])}  —  {UI.Colored(Scores[1].ToString(), Make.PlayerColors[1])}", 72, Color.white);
-        if (phaseTimer <= 0f)
-            UI.Text(new Rect(0, h * 0.66f, w, 50), NetSession.Watching ? "They may want a rematch  ·  Esc to get up" : "Press Space or Enter for a rematch  ·  Esc for the living room", 30, UI.Alpha(Color.white, 0.5f + 0.5f * UI.Pulse(3)), TextAnchor.MiddleCenter, true, 2);
+        string name = Make.PlayerName(champ).ToUpper();
+        Pixel.Title(new Rect(0, h * 0.18f, w, 60), "CHAMPION", 46, Color.white, c);
+        Pixel.Title(new Rect(0, h * 0.27f, w, 150), name, Pixel.Fitting(name, w - 160f, 128), champ);
+        var board = new Rect(w / 2 - 230, h * 0.47f, 460, 110);
+        Pixel.Window(board);
+        for (int p = 0; p < 2; p++)
+        {
+            Pixel.Badge(new Rect(p == 0 ? board.x : board.xMax - 24, board.y, 24, board.height), "", Pixel.Team[p], 20);
+            UI.Blocks(new Rect(board.x + 40 + p * 210, board.y, 170, board.height), Scores[p].ToString(), 64, Pixel.TeamInk[p]);
+        }
+        UI.Blocks(board, "-", 40, Pixel.Mist);
+        if (phaseTimer <= 0f && Pixel.Tick(1.2f))
+            Pixel.Say(new Rect(0, h * 0.66f, w, 50), NetSession.Watching ? "They may want a rematch  ·  Esc to get up" : "Press Space or Enter for a rematch  ·  Esc for the living room", 47, Color.white);
     }
 
     static string Dots() => new string('.', 1 + (int)(Time.unscaledTime * 2f) % 3);

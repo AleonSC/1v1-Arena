@@ -43,13 +43,11 @@ public class Broadside : Scenario
     public override bool UsesMouse => true;
     public override float TimeLimit => Rules.Seconds;
     public override bool BuiltByJoiner => true;
+    public override float ShadowDistance => 70f;
 
     const float Dt = 1f / 60f;
     /// <summary>How long everyone watches a ship go down before the round is called.</summary>
     const float Watch = 2.4f;
-
-    static Broadside current; // owns the render settings below
-    static float oldShadowDistance;
 
     ShipSim sim; // null for the joiner
     Brain brain;
@@ -63,9 +61,6 @@ public class Broadside : Scenario
 
     public override void BuildWorld()
     {
-        if (current == null) oldShadowDistance = QualitySettings.shadowDistance;
-        current = this;
-        QualitySettings.shadowDistance = 70f;
         view = new ShipView(transform);
         if (NetSession.Mode == NetSession.Role.Client) { stream = new ShipStream(); return; }
 
@@ -78,13 +73,7 @@ public class Broadside : Scenario
         view.Update(now, 0f);
     }
 
-    void OnDestroy()
-    {
-        if (current != this) return; // the next one has already been set up
-        current = null;
-        QualitySettings.shadowDistance = oldShadowDistance;
-        Resources.UnloadUnusedAssets();
-    }
+    void OnDestroy() => Resources.UnloadUnusedAssets();
 
     protected override void Update()
     {

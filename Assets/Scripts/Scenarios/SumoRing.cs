@@ -27,7 +27,7 @@ public class SumoRing : Scenario
             new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
             new Briefing.Binding("Dash", "Move + [Space]", "Move + [Enter]", "Move + [A]"),
             new Briefing.Binding("Plant", "Hold [Space]", "Hold [Enter]", "Hold [A]"),
-            new Briefing.Binding("Grapple: push", "Move toward them", "Move toward them", "Toward them"),
+            new Briefing.Binding("Grapple: push", "[W] [A] [S] [D] toward them", "[Arrows] toward them", "[Left stick] toward them"),
             new Briefing.Binding("Grapple: brace", "Let go", "Let go", "Let go"),
             new Briefing.Binding("Grapple: yank", "Tap [Space]", "Tap [Enter]", "Tap [A]"),
         },
@@ -566,7 +566,7 @@ public class SumoRing : Scenario
             var outward = foe.sqrMagnitude > 0.01f ? foe.normalized : toFoe.normalized;
             bool lined = Vector3.Dot(toFoe.normalized, outward) > 0.6f;
             move = lined ? toFoe : (foe - outward * 1.8f) - me;
-            if (lined && toFoe.magnitude < 4f && Random.value < Bot.BySkill(0.02f, 0.15f)) m |= Bot.Tap(Controls.Action);
+            if (lined && toFoe.magnitude < 4f && Bot.Chance(Bot.BySkill(0.02f, 0.15f))) m |= Bot.Tap(Controls.Action);
         }
         if (!rival.Planted) botSide = 0f;
         move = Quaternion.Euler(0, botWobble, 0) * move;

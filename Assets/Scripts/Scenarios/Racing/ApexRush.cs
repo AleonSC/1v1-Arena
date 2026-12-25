@@ -27,7 +27,7 @@ public class ApexRush : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Drive", "[W] [A] [S] [D]", "[Arrows]", "[Stick] [RT] [LT]"),
+            new Briefing.Binding("Steer, gas, brake", "[W] [A] [S] [D]", "[Arrows]", "[Stick] [RT] [LT]"),
             new Briefing.Binding("Drift", "Hold [Space]", "Hold [Enter]", "Hold [RB]"),
             new Briefing.Binding("Boost", "[Left Shift]", "[Right Shift]", "[A]"),
             new Briefing.Binding("Power-up", "[E]", "[Right Ctrl]", "[X]"),
@@ -38,10 +38,10 @@ public class ApexRush : Scenario
     };
     public override float TimeLimit => 240f;
     public override bool BuiltByJoiner => true;
+    public override float ShadowDistance => 180f;
 
     static Track track;      // the same every time, so only worked out once
-    static ApexRush current; // owns the render settings below
-    static float oldShadowDistance;
+    static ApexRush current; // whose sky it is
 
     Race race; // null for the joiner
     RaceStream stream;
@@ -54,9 +54,7 @@ public class ApexRush : Scenario
     public override void BuildWorld()
     {
         if (track == null) track = new Track();
-        if (current == null) oldShadowDistance = QualitySettings.shadowDistance;
         current = this;
-        QualitySettings.shadowDistance = 180f;
 
         view = new RaceView(transform, track);
         if (NetSession.Mode == NetSession.Role.Client) { stream = new RaceStream(track); return; }
@@ -70,7 +68,6 @@ public class ApexRush : Scenario
     {
         if (current != this) return; // the next race has already been set up
         current = null;
-        QualitySettings.shadowDistance = oldShadowDistance;
         RenderSettings.skybox = null;
         Resources.UnloadUnusedAssets();
     }

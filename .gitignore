@@ -7,6 +7,8 @@
 [Uu]ser[Ss]ettings/
 [Mm]emoryCaptures/
 *.csproj
+!Tools/**/*.csproj
+Tools/**/[Bb]in/
 *.sln
 *.suo
 *.user
@@ -41,4 +43,7 @@ Art/Train/work/
 Art/Ripcord/work/
 Art/Taken/work/
 Art/Moonshadow/work/
+Art/CubeRage/work/
+Art/Strip/work/
+Art/Cats/work/
 Art/Buzz/work/

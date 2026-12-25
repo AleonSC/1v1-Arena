@@ -69,6 +69,7 @@ public class Tightrope : Scenario
             stream = new WireStream();
             now.Take(new WireSim(1), 0f); // something to look at until the host is heard
             view.Update(now, 0f);
+            view.Forget();
             return;
         }
 

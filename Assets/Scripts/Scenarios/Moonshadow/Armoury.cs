@@ -46,6 +46,8 @@ namespace Moon
         readonly MoonAudio audio;
         public Kit Kit;
         public bool Ready { get; private set; }
+        /// <summary>The round they are ready for, or -1.</summary>
+        public int ReadyFor => Ready ? round : -1;
         int row, col, round;
         bool older; // which of the two tools goes next
 

@@ -25,8 +25,8 @@ public partial class GameManager
     /// <summary>Every menu is closed and the round is about to go on.</summary>
     bool Resuming => !menuOpen && pausedBy == 0 && resumeIn > 0f;
 
-    /// <summary>There is a round on screen, which is what can be paused.</summary>
-    bool InRound => phase == Phase.Briefing || phase == Phase.Countdown || phase == Phase.Playing || phase == Phase.Result;
+    /// <summary>There is a round on screen, or what comes before the first: that's what can be paused.</summary>
+    bool InRound => phase == Phase.FaceOff || phase == Phase.Briefing || phase == Phase.Countdown || phase == Phase.Playing || phase == Phase.Result;
 
     /// <summary>Called from Update during a round.</summary>
     void PauseKeys()
@@ -84,26 +84,22 @@ public partial class GameManager
 
     void DrawPauseMenu(float w, float h)
     {
-        UI.Fill(new Rect(0, 0, w, h), new Color(0.02f, 0.02f, 0.05f, 0.72f));
+        Pixel.Dim(w, h, 0.75f);
         DrawScoreboard(w); // again, on top of the shade
         if (menuSettings)
         {
-            var card = new Rect(w / 2 - 320, h / 2 - 350, 640, 700);
-            UI.Panel(card, UI.Dark);
-            UI.Panel(new Rect(card.x, card.y, card.width, 8), UI.Accent);
-            UI.Text(new Rect(card.x, card.y + 34, card.width, 90), "SETTINGS", 72, Color.white, TextAnchor.MiddleCenter, true, 3);
-            var r = new Rect(card.x + 50, card.y + 150, card.width - 100, card.height - 190);
+            var r = Card(w, h, 640f, 700f, "SETTINGS");
             DrawSettings(r);
-            if (UI.Button(new Rect(r.x, r.yMax - 60, r.width, 60), "BACK", UI.Accent, false, 24, true)) ShowPauseSettings(false);
+            if (Pixel.Button(new Rect(r.x, r.yMax - 60, r.width, 60), "BACK")) ShowPauseSettings(false);
             return;
         }
 
         var bar = DrawGameCard(stranded ? Make.PlayerName(1) + " is disconnected"
                              : OtherPaused ? "Your rival has paused too"
                              : IsHost || IsClient ? "Your rival is waiting" : "Esc to resume");
-        bool resume = UI.Button(Split(bar, 0, 3), "RESUME", UI.Accent, false, 36, true);
-        bool settings = UI.Button(Split(bar, 1, 3), "SETTINGS", UI.Accent, false, 36, true);
-        bool quit = UI.Button(Split(bar, 2, 3), "LEAVE MATCH", UI.Danger, false, 36, true);
+        bool resume = Pixel.Button(Split(bar, 0, 3), "RESUME", 56);
+        bool settings = Pixel.Button(Split(bar, 1, 3), "SETTINGS", 56);
+        bool quit = Pixel.Button(Split(bar, 2, 3), "LEAVE MATCH", 56, danger: true);
         UI.Fit(1f); // back to full size
         if (resume) SetPauseMenu(false);
         else if (settings) ShowPauseSettings(true);
@@ -116,19 +112,27 @@ public partial class GameManager
     /// <summary>Standing still, with no menu on this machine: the other player's pause, or the countdown after one.</summary>
     void DrawPaused(float w, float h)
     {
-        UI.Fill(new Rect(0, 0, w, h), new Color(0, 0, 0, OtherPaused ? 0.6f : 0.35f));
+        Pixel.Dim(w, h, OtherPaused ? 0.65f : 0.4f);
         if (OtherPaused)
         {
             DrawScoreboard(w);
             var bar = DrawGameCard(NetSession.Watching ? "Esc to get up" : "Esc for the menu");
-            UI.Text(new Rect(bar.x, bar.y + 4, bar.width, 46), $"{Make.PlayerName(NetSession.Watching ? (pausedBy & 1) != 0 ? 0 : 1 : IsClient ? 0 : 1).ToUpper()} PAUSED THE GAME", 32, UI.Accent, TextAnchor.MiddleCenter, true, 0);
-            UI.Text(new Rect(bar.x, bar.y + 50, bar.width, 34), "It goes on when they come back", 22, UI.Muted, TextAnchor.MiddleCenter, false, 0);
+            string who = Make.PlayerName(NetSession.Watching ? (pausedBy & 1) != 0 ? 0 : 1 : IsClient ? 0 : 1).ToUpper();
+            Pixel.Title(new Rect(bar.x, bar.y, bar.width, 46), $"{who} PAUSED THE GAME", 32);
+            UI.Pixels(new Rect(bar.x, bar.y + 52, bar.width, 40), "It goes on when they come back", 37, Pixel.Mist);
             UI.Fit(1f); // back to full size
         }
         else if (Resuming)
         {
-            float t = resumeIn / ResumeSeconds * ResumeCounts, beat = t - Mathf.Floor(t);
-            UI.Text(new Rect(0, h / 2 - 200, w, 400), ResumeCount(resumeIn).ToString(), Mathf.RoundToInt(180 + 60 * beat * beat), UI.Accent, TextAnchor.MiddleCenter, true, 5);
+            float t = resumeIn / ResumeSeconds * ResumeCounts;
+            Pixel.Title(new Rect(0, h / 2 - 200, w, 400), ResumeCount(resumeIn).ToString(), Popping(t, 180));
         }
+    }
+
+    /// <summary>How large the number of a countdown is: it starts out larger every second, and shrinks a step at a time.</summary>
+    static int Popping(float left, int size)
+    {
+        float beat = left - Mathf.Floor(left);
+        return size + 24 * Mathf.RoundToInt(3f * beat * beat);
     }
 }

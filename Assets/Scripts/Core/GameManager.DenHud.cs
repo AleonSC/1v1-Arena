@@ -22,7 +22,7 @@ public partial class GameManager
         UI.FocusFirst();
     }
 
-    static Rect MenuButton => new Rect(UI.W - 196f, 26f, 170f, 52f);
+    static Rect MenuButton => new Rect(UI.W - 196f, 26f, 160f, 50f);
 
     void DrawDen(float w, float h)
     {
@@ -36,15 +36,15 @@ public partial class GameManager
         DrawToasts(w, h);
         if (phase == Phase.Connecting)
         {
-            UI.Fill(new Rect(0, 0, w, h), new Color(0.02f, 0.02f, 0.05f, 0.6f));
+            Pixel.Dim(w, h, 0.6f);
             var card = new Rect(w / 2 - 420, h / 2 - 140, 840, 280);
-            UI.Panel(card, UI.Dark);
-            UI.Text(new Rect(card.x, card.y + 30, card.width, 120), (NetSession.Instance != null ? NetSession.Instance.Status : "") + Dots(), 34);
-            if (UI.Button(new Rect(w / 2 - 120, card.yMax - 90, 240, 60), "CANCEL", UI.Accent, raised: true)) ReturnToMenu("");
+            Pixel.Window(card);
+            UI.PixelText(new Rect(card.x + 40, card.y + 30, card.width - 80, 120), (NetSession.Instance != null ? NetSession.Instance.Status : "") + Dots(), 47, Color.white, TextAnchor.MiddleCenter);
+            if (Pixel.Button(new Rect(w / 2 - 130, card.yMax - 94, 260, 60), "CANCEL")) ReturnToMenu("");
             return;
         }
         if (over == Over.None) return;
-        UI.Fill(new Rect(0, 0, w, h), new Color(0.02f, 0.02f, 0.05f, 0.66f));
+        Pixel.Dim(w, h, 0.66f);
         switch (over)
         {
             case Over.Menu: DrawRoomMenu(w, h); break;
@@ -70,22 +70,24 @@ public partial class GameManager
         return who == 1 ? "ENTER" : "SPACE";
     }
 
-    static float KeyCap(float x, float y, string key, Color c)
+    /// <summary>A key and what it does, centred on x.</summary>
+    static void Prompt(float x, float y, string key, string what, int player)
     {
-        float wide = Mathf.Max(38f, UI.Measure(key, 20, true) + 22f);
-        UI.Panel(new Rect(x, y, wide, 38f), new Color(0f, 0f, 0f, 0.7f));
-        UI.Panel(new Rect(x + 2f, y + 1f, wide - 4f, 32f), c);
-        UI.Text(new Rect(x, y, wide, 34f), key, 20, UI.Ink, TextAnchor.MiddleCenter, true, 0);
-        return wide;
+        const int size = 28;
+        float cap = Pixel.KeyWidth(key, size), text = UI.MeasurePixels(what, size), all = cap + text + 38f;
+        var r = new Rect(x - all / 2f, y, all, 52f);
+        Pixel.Box(r);
+        Pixel.Key(new Rect(r.x + 11f, r.y + 8f, cap, 37f), key, size, Pixel.Team[player], Color.white);
+        UI.Pixels(new Rect(r.x + cap + 23f, r.y, text + 10f, r.height), what, size, Color.white, TextAnchor.MiddleLeft);
     }
 
-    /// <summary>A key and what it does, centred on x.</summary>
-    static void Prompt(float x, float y, string key, string what, Color c)
+    /// <summary>A line in a small window of its own size, below or above a point.</summary>
+    static void Note(float x, float y, string text)
     {
-        float cap = Mathf.Max(38f, UI.Measure(key, 20, true) + 22f), text = UI.Measure(what, 24, true), all = cap + 10f + text + 28f;
-        UI.Panel(new Rect(x - all / 2f, y, all, 50f), UI.Dark);
-        KeyCap(x - all / 2f + 7f, y + 7f, key, c);
-        UI.Text(new Rect(x - all / 2f + cap + 17f, y, text + 10f, 50f), what, 24, Color.white, TextAnchor.MiddleLeft, true, 0);
+        float wide = UI.MeasurePixels(text, 28) + 34f;
+        var r = new Rect(x - wide / 2f, y, wide, 46f);
+        Pixel.Box(r);
+        UI.Pixels(r, text, 28, Color.white);
     }
 
     static string Doable(Use what, int seat, int p)
@@ -104,26 +106,25 @@ public partial class GameManager
 
     void DrawRoom(float w, float h)
     {
-        string versus = $"{UI.Colored("1", Make.PlayerColors[0])}v{UI.Colored("1", Make.PlayerColors[1])} ARENA";
-        UI.Text(new Rect(32, 14, 600, 80), versus, 58, Color.white, TextAnchor.MiddleLeft, true, 4);
+        Pixel.Title(new Rect(34, 28, 600, 50), "1v1 ARENA", 45, TextAnchor.MiddleLeft);
 
         for (int p = 0; p < Party.Most; p++)
         {
             var g = party.Guests[p];
             if (!g.Here || !Spot(den.Kids[p].Face + Vector3.up * 0.34f, out var head)) continue;
-            var c = Tint(p);
             string tag = rival == Rival.Bot && p == 1 ? "BOT" : rival == Rival.Friend || p != Me ? "P" + (p + 1) : "YOU";
-            float wide = UI.Measure(tag, 20, true) + 22f, up = head.y - 34f;
-            UI.Panel(new Rect(head.x - wide / 2f, up, wide, 30f), UI.Alpha(Make.Shade(Make.GuestColors[p], 0.55f), 0.9f));
-            UI.Text(new Rect(head.x - wide / 2f, up, wide, 30f), tag, 20, Color.white, TextAnchor.MiddleCenter, true, 0);
+            float wide = UI.MeasurePixels(tag, 28) + 26f, up = head.y - 38f;
+            var name = new Rect(head.x - wide / 2f, up, wide, 36f);
+            Pixel.Box(name, Pixel.Team[p], Color.white);
+            UI.Pixels(name, tag, 28, Color.white);
             if (Time.unscaledTime < sayUntil[p] && Time.unscaledTime > sayFrom[p]) Bubble(new Vector2(head.x, up - 14f), says[p]);
             else if (over == Over.None && Mine(p) && !homeward[p])
             {
-                if (g.Linked || LooksOn(g)) Prompt(head.x, up - 58f, KeyName(p), "Get up", c);
+                if (g.Linked || LooksOn(g)) Prompt(head.x, up - 60f, KeyName(p), "Get up", p);
                 else
                 {
                     var use = g.Near(party, out int seat);
-                    if (use != Use.None) Prompt(head.x, up - 58f, KeyName(p), Doable(use, seat, p), c);
+                    if (use != Use.None) Prompt(head.x, up - 60f, KeyName(p), Doable(use, seat, p), p);
                 }
             }
         }
@@ -137,23 +138,24 @@ public partial class GameManager
 
         if (pointed != Use.None && over == Over.None && !(pointed == Use.Lights && dimShown > 0f) && Spot(Handle(pointed, pointedSeat), out var on))
         {
-            string what = Doable(pointed, pointedSeat, Me);
-            float wide = UI.Measure(what, 22, true) + 30f;
-            UI.Circle(on, 11f + 3f * UI.Pulse(6f), UI.Alpha(Color.white, 0.35f));
-            UI.Circle(on, 7f, UI.Accent);
-            UI.Panel(new Rect(on.x - wide / 2f, on.y + 18f, wide, 40f), UI.Dark);
-            UI.Text(new Rect(on.x - wide / 2f, on.y + 18f, wide, 40f), what, 22, Color.white, TextAnchor.MiddleCenter, true, 0);
+            float reach = Pixel.Tick(0.6f) ? 9f : 13f;
+            for (int k = 0; k < 4; k++) Pixel.Arrow(on + new Vector2(k == 1 ? -reach : k == 3 ? reach : 0f, k == 0 ? reach : k == 2 ? -reach : 0f), 14f, k, k % 2 == 0 ? Color.white : Pixel.Gold); // four arrows that point at it
+            Note(on.x, on.y + 28f, Doable(pointed, pointedSeat, Me));
         }
 
         if (dimShown > 0f && Spot(Handle(Use.Lights, -1), out var lit))
         {
-            var r = new Rect(lit.x + 34f, lit.y - 31f, 210f, 62f);
-            UI.Panel(r, UI.Alpha(UI.Dark, Mathf.Min(0.92f, dimShown * 4f)));
-            UI.Text(new Rect(r.x, r.y + 3f, r.width, 32f), dimmer.On ? $"Lights {Mathf.RoundToInt(dimmer.Level * 100f)}%" : "Lights off", 22, Color.white, TextAnchor.MiddleCenter, true, 0);
-            UI.Bar(new Rect(r.x + 14f, r.y + 38f, r.width - 28f, 12f), dimmer.Light, UI.Accent);
+            var r = new Rect(lit.x + 34f, lit.y - 35f, 220f, 70f);
+            Pixel.Box(r, Mathf.Min(1f, dimShown * 4f));
+            UI.Pixels(new Rect(r.x, r.y + 7f, r.width, 34f), dimmer.On ? $"Lights {Mathf.RoundToInt(dimmer.Level * 100f)}%" : "Lights off", 28, Color.white);
+            Pixel.Bar(new Rect(r.x + 18f, r.y + 40f, r.width - 36f, 17f), dimmer.Light, Pixel.Gold);
         }
 
-        if (UI.Button(MenuButton, "MENU", UI.Accent, false, 22)) Show(Over.Menu);
+        if (over == Over.None && phase != Phase.Connecting) // or the first button to be focused in a menu would be this one, behind it
+        {
+            if (Pixel.Button(MenuButton, "MENU")) Show(Over.Menu);
+            Pixel.Edge(MenuButton);
+        }
 
         // What to do next, in one line.
         bool padded = Controls.WalksOnPad(Devices(Me));
@@ -161,14 +163,14 @@ public partial class GameManager
         string walk = padded ? "Stick to walk, A to use" : rival == Rival.Friend ? $"{UI.Colored("WASD + Space", Tint(0))}   {UI.Colored("Arrows + Enter", Tint(1))}" : "WASD + Space, or click";
         var self = party.Guests[Me];
         string next = LocalLinked ? WhyNot() ?? "Ready" : LooksOn(self) ? party.Playing(self.Tv) >= 0 ? "Tuning in" + Dots() : "Both controllers are taken: stay to watch, or try the other TV" : "Sit down to play";
-        UI.Text(new Rect(32, h - 58, w - 64, 40), $"{next}  ·  {walk}  ·  {turn}", 24, Color.white, TextAnchor.MiddleLeft, true, 2);
-        if (rival == Rival.None && firstSeen && over == Over.None) UI.Text(new Rect(32, h - 58, w - 64, 40), $"{UI.Colored("Player 2", Tint(1))}: press {(Controls.Pads > 0 ? "A or Enter" : "Enter")} to come in", 24, UI.Alpha(Color.white, 0.7f + 0.3f * UI.Pulse(3)), TextAnchor.MiddleRight, true, 2);
+        Pixel.Say(new Rect(34, h - 60, w - 68, 40), $"{UI.Colored(next, Pixel.Gold)}  ·  {walk}  ·  {turn}", 34, Color.white, TextAnchor.MiddleLeft);
+        if (rival == Rival.None && firstSeen && over == Over.None) Pixel.Say(new Rect(34, h - 60, w - 68, 40), $"{UI.Colored("Player 2", Tint(1))}: press {(Controls.Pads > 0 ? "A or Enter" : "Enter")} to come in", 34, Pixel.Tick(1.2f) ? Color.white : Pixel.Mist, TextAnchor.MiddleRight);
         if (Hosting && party.Count < Party.Most)
         {
-            var r = new Rect(w / 2 - 330, 24, 660, 56);
-            string at = UI.Colored(hostAddresses.Count > 0 ? hostAddresses[0] : "?", UI.Accent);
-            UI.Panel(r, UI.Dark);
-            UI.Text(r, party.Count < 2 ? $"Waiting for friends at {at}{Dots()}" : $"{party.Count} of {Party.Most} here  ·  {at}", 24);
+            var r = new Rect(Mathf.Max(w / 2 - 330, 460), 24, 660, 56); // next to the title if there is little room
+            string at = UI.Colored(hostAddresses.Count > 0 ? hostAddresses[0] : "?", Pixel.Gold);
+            Pixel.Box(r);
+            UI.Pixels(r, party.Count < 2 ? $"Waiting for friends at {at}{Dots()}" : $"{party.Count} of {Party.Most} here  ·  {at}", 34, Color.white);
         }
     }
 
@@ -177,11 +179,11 @@ public partial class GameManager
     {
         string score = $"{UI.Colored("P" + (host + 1), Tint(host))}  {g.Red} : {g.Blue}  {UI.Colored("P" + (g.Against + 1), Tint(g.Against))}";
         string what = (g.Game >= 0 ? GameName(ScenarioTypes[g.Game]) + "  ·  " : "") + "sit down to watch";
-        float wide = Mathf.Max(UI.Measure($"P1  {g.Red} : {g.Blue}  P2", 26, true), UI.Measure(what, 18, false)) + 36f;
-        var r = new Rect(at.x - wide / 2f, at.y - 66f, wide, 64f);
-        UI.Panel(r, UI.Dark);
-        UI.Text(new Rect(r.x, r.y + 3f, r.width, 36f), score, 26, Color.white, TextAnchor.MiddleCenter, true, 0);
-        UI.Text(new Rect(r.x, r.y + 36f, r.width, 24f), what, 18, UI.Muted, TextAnchor.MiddleCenter, false, 0);
+        float wide = Mathf.Max(UI.MeasurePixels($"P1  {g.Red} : {g.Blue}  P2", 37), UI.MeasurePixels(what, 28)) + 40f;
+        var r = new Rect(at.x - wide / 2f, at.y - 78f, wide, 78f);
+        Pixel.Box(r);
+        UI.Pixels(new Rect(r.x, r.y + 5f, r.width, 38f), score, 37, Color.white);
+        UI.Pixels(new Rect(r.x, r.y + 40f, r.width, 28f), what, 28, Pixel.Mist);
     }
 
     readonly string[] says = new string[Party.Most];
@@ -207,13 +209,16 @@ public partial class GameManager
 
     static void Bubble(Vector2 tip, string text)
     {
-        float wide = UI.Measure(text, 26, true) + 40f;
-        var r = new Rect(tip.x - wide / 2f, tip.y - 66f, wide, 54f);
-        UI.Panel(new Rect(r.x - 3, r.y - 3, r.width + 6, r.height + 6), UI.Ink);
-        UI.Fang(new Rect(tip.x - 13, r.yMax - 3, 26, 21), UI.Ink);
-        UI.Panel(r, Color.white);
-        UI.Fang(new Rect(tip.x - 9, r.yMax - 5, 18, 16), Color.white);
-        UI.Text(r, text, 26, UI.Ink, TextAnchor.MiddleCenter, true, 0);
+        float wide = UI.MeasurePixels(text, 37) + 44f;
+        var r = new Rect(tip.x - wide / 2f, tip.y - 74f, wide, 58f);
+        Pixel.Box(r, Color.white, Color.white);
+        for (int i = 0; i < 4; i++) // the tail, a step at a time
+        {
+            float half = 14f - i * 4f, y = r.yMax - 3f + i * 4f;
+            UI.Fill(new Rect(tip.x - half - 3f, y, half * 2f + 6f, i < 3 ? 4f : 6f), Pixel.Ink);
+            UI.Fill(new Rect(tip.x - half, y, half * 2f, 4f), Color.white);
+        }
+        UI.Pixels(r, text, 37, Pixel.Ink);
     }
 
     // ------------------------------------------------------------------ what's new
@@ -231,11 +236,11 @@ public partial class GameManager
         {
             var t = toasts[i];
             float slide = Mathf.Clamp01((4.5f - t.left) * 5f) * Mathf.Clamp01(t.left * 4f);
-            var r = new Rect(w - 440f * slide, 100f + i * 92f, 420f, 80f);
-            UI.Panel(r, UI.Dark);
-            UI.Panel(new Rect(r.x, r.y, 10f, r.height), t.color);
-            UI.Text(new Rect(r.x + 26, r.y + 6, r.width - 36, 40), t.title, 28, Color.white, TextAnchor.MiddleLeft, true, 0);
-            UI.Text(new Rect(r.x + 26, r.y + 44, r.width - 36, 28), t.note, 19, UI.Muted, TextAnchor.MiddleLeft, false, 0);
+            var r = new Rect(w - 470f * slide, 100f + i * 96f, 450f, 84f);
+            Pixel.Box(r);
+            UI.Fill(new Rect(r.x + 6f, r.y + 6f, 12f, r.height - 12f), t.color);
+            UI.Pixels(new Rect(r.x + 32, r.y + 8, r.width - 44, 38), t.title, 37, Color.white, TextAnchor.MiddleLeft);
+            UI.Pixels(new Rect(r.x + 32, r.y + 44, r.width - 44, 30), t.note, 28, Pixel.Mist, TextAnchor.MiddleLeft);
             if (Event.current.type == EventType.Repaint) { t.left -= Time.unscaledDeltaTime; toasts[i] = t; }
         }
         if (Event.current.type == EventType.Repaint) toasts.RemoveAll(t => t.left <= 0f);
@@ -303,12 +308,12 @@ public partial class GameManager
         const float rowHeight = 62f;
         var of = profiles[Slot(dresser)];
         var r = new Rect(56, h / 2 - 440, 700, 880);
-        UI.Panel(r, UI.Dark);
-        UI.Panel(new Rect(r.x, r.y, r.width, 8), Make.GuestColors[dresser]);
-        UI.Text(new Rect(r.x + 32, r.y + 22, 400, 60), "WARDROBE", 46, Color.white, TextAnchor.MiddleLeft, true, 0);
+        Pixel.Window(r);
+        Pixel.Badge(new Rect(r.x + 24, r.y + 24, 50, 50), dresser, 24);
+        Pixel.Title(new Rect(r.x + 94, r.y + 24, 420, 50), "WARDROBE", 37, TextAnchor.MiddleLeft);
         int has = 0, all = 0;
         for (int i = 0; i < Outfit.Parts; i++) foreach (var item in Locker.All((Wear)i)) { all++; if (of.Record.Has(item)) has++; }
-        UI.Text(new Rect(r.x + 32, r.y + 22, r.width - 64, 60), $"{UI.Colored(has.ToString(), UI.Accent)} of {all}", 26, UI.Muted, TextAnchor.MiddleRight, true, 0);
+        UI.Pixels(new Rect(r.x + 32, r.y + 24, r.width - 60, 50), $"{UI.Colored(has.ToString(), Pixel.Gold)} of {all}", 37, Pixel.Mist, TextAnchor.MiddleRight);
 
         for (int i = 0; i < Outfit.Parts; i++)
         {
@@ -316,41 +321,42 @@ public partial class GameManager
             var row = new Rect(r.x + 20, r.y + 96 + i * rowHeight, r.width - 40, rowHeight - 6);
             bool on = i == wearRow;
             if (UI.Hit(new Rect(row.x, row.y, 210, row.height), out _) && !on) WearRow(i);
-            if (on) UI.Panel(row, UI.Alpha(UI.Raised, 0.95f));
-            UI.Text(new Rect(row.x + 14, row.y, 200, row.height), Locker.Titles[i], 23, on ? Color.white : UI.Muted, TextAnchor.MiddleLeft, true, 0);
+            if (on) Pixel.Plate(new Rect(row.x, row.y, row.width, row.height - 4), Pixel.Night, false);
+            UI.Pixels(new Rect(row.x + 14, row.y, 200, row.height), Locker.Titles[i], 37, on ? Pixel.Gold : Pixel.Mist, TextAnchor.MiddleLeft);
             var item = Locker.Of(trying, wear);
             bool mine = of.Record.Has(item);
             if (UI.Hit(new Rect(row.x + 215, row.y, 52, row.height), out _)) { if (!on) WearRow(i); Try(-1); }
             if (UI.Hit(new Rect(row.xMax - 56, row.y, 52, row.height), out _)) { if (!on) WearRow(i); Try(1); }
-            UI.Text(new Rect(row.x + 215, row.y, 52, row.height), "‹", 40, on ? UI.Accent : UI.Muted, TextAnchor.MiddleCenter, true, 0);
-            UI.Text(new Rect(row.xMax - 56, row.y, 52, row.height), "›", 40, on ? UI.Accent : UI.Muted, TextAnchor.MiddleCenter, true, 0);
-            UI.Text(new Rect(row.x + 268, row.y, row.width - 326, row.height), item.Name, 25, mine ? Color.white : UI.Danger, TextAnchor.MiddleCenter, true, 0);
+            float nudge = on && Pixel.Tick(0.7f) ? 3f : 0f;
+            Pixel.Arrow(new Vector2(row.x + 241 - nudge, row.center.y - 2), 22, 3, on ? Pixel.Gold : Pixel.Mist);
+            Pixel.Arrow(new Vector2(row.xMax - 30 + nudge, row.center.y - 2), 22, 1, on ? Pixel.Gold : Pixel.Mist);
+            UI.Pixels(new Rect(row.x + 268, row.y, row.width - 326, row.height), item.Name, 37, mine ? Color.white : Pixel.Rose);
         }
 
         // What it takes to get what they're trying on.
-        var foot = new Rect(r.x + 20, r.y + 96 + Outfit.Parts * rowHeight + 6, r.width - 40, 84);
+        var foot = new Rect(r.x + 20, r.y + 96 + Outfit.Parts * rowHeight + 2, r.width - 40, 76);
         var chosen = Locker.Of(trying, (Wear)wearRow);
-        UI.Panel(foot, new Color(0f, 0f, 0f, 0.4f));
+        UI.Fill(foot, UI.Alpha(Pixel.Ink, 0.45f));
         if (of.Record.Has(chosen))
-            UI.Text(foot, chosen.Need == Need.Free ? "Everybody has this one" : "Won: " + Locker.Ask(chosen, GameByName), 24, UI.Muted, TextAnchor.MiddleCenter, true, 0);
+            UI.Pixels(foot, chosen.Need == Need.Free ? "Everybody has this one" : "Won: " + Locker.Ask(chosen, GameByName), 34, Pixel.Mist);
         else
         {
             int done = Mathf.Min(of.Record.Of(chosen.Need, chosen.Game), chosen.Count);
-            UI.Text(new Rect(foot.x, foot.y + 6, foot.width, 40), Locker.Ask(chosen, GameByName), 25, Color.white, TextAnchor.MiddleCenter, true, 0);
-            UI.Bar(new Rect(foot.x + 90, foot.y + 50, foot.width - 250, 22), done / (float)chosen.Count, UI.Accent);
-            UI.Text(new Rect(foot.xMax - 150, foot.y + 46, 110, 30), $"{done} / {chosen.Count}", 21, UI.Muted, TextAnchor.MiddleLeft, true, 0);
+            UI.Pixels(new Rect(foot.x, foot.y + 4, foot.width, 40), Locker.Ask(chosen, GameByName), 34, Color.white);
+            Pixel.Bar(new Rect(foot.x + 90, foot.y + 46, foot.width - 250, 20), done / (float)chosen.Count, Pixel.Gold);
+            UI.Pixels(new Rect(foot.xMax - 144, foot.y + 41, 110, 30), $"{done} / {chosen.Count}", 28, Pixel.Mist, TextAnchor.MiddleLeft);
         }
-        if (UI.Button(new Rect(r.x + 20, r.yMax - 66, r.width - 40, 50), "DONE", UI.Accent, false, 24, true)) CloseWardrobe(dresser);
+        if (Pixel.Button(new Rect(r.x + 20, r.yMax - 74, r.width - 40, 50), "DONE")) CloseWardrobe(dresser);
     }
 
     // ------------------------------------------------------------------ over it all
 
+    /// <summary>A window in the middle of the screen. Returns what's inside of it, under its title.</summary>
     static Rect Card(float w, float h, float wide, float high, string title)
     {
         var card = new Rect(w / 2 - wide / 2, h / 2 - high / 2, wide, high);
-        UI.Panel(card, UI.Dark);
-        UI.Panel(new Rect(card.x, card.y, card.width, 8), UI.Accent);
-        UI.Text(new Rect(card.x, card.y + 28, card.width, 80), title, 60, Color.white, TextAnchor.MiddleCenter, true, 3);
+        Pixel.Window(card);
+        Pixel.Title(new Rect(card.x, card.y + 38, card.width, 60), title, 46);
         return new Rect(card.x + 50, card.y + 130, card.width - 100, card.height - 160);
     }
 
@@ -359,69 +365,99 @@ public partial class GameManager
         string send = visiting ? "GO BACK HOME" : Hosting ? "HANG UP" : rival == Rival.Friend ? "SEND PLAYER 2 HOME" : rival == Rival.Bot ? "SEND THE BOT HOME" : null;
         var r = Card(w, h, 620f, send != null ? 570f : 490f, "LIVING ROOM");
         float y = r.y;
-        bool Row(string label, Color c)
+        bool Row(string label, bool danger = false)
         {
-            bool hit = UI.Button(new Rect(r.x, y, r.width, 66), label, c, false, 28, true);
+            bool hit = Pixel.Button(new Rect(r.x, y, r.width, 62), label, 47, danger);
             y += 80f;
             return hit;
         }
-        if (Row("KEEP PLAYING", UI.Accent)) Show(Over.None);
-        if (Row("PLAY ONLINE", UI.Accent)) Show(Over.Phone);
-        if (Row("SETTINGS", UI.Accent)) Show(Over.Settings);
-        if (send != null && Row(send, UI.Danger))
+        if (Row("KEEP PLAYING")) Show(Over.None);
+        if (Row("PLAY ONLINE")) Show(Over.Phone);
+        if (Row("SETTINGS")) Show(Over.Settings);
+        if (send != null && Row(send, true))
         {
             Show(Over.None);
             if (Online) ReturnToMenu("");
             else Invite(Rival.None);
         }
-        if (Row("QUIT GAME", UI.Danger)) Quit();
+        if (Row("QUIT GAME", true)) Quit();
     }
 
     void DrawRoomSettings(float w, float h)
     {
         var r = Card(w, h, 640f, 700f, "SETTINGS");
         DrawSettings(r);
-        if (UI.Button(new Rect(r.x, r.yMax - 60, r.width, 60), "BACK", UI.Accent, false, 24, true)) Show(settingsFrom == Over.Menu ? Over.Menu : Over.None);
+        if (Pixel.Button(new Rect(r.x, r.yMax - 60, r.width, 60), "BACK")) Show(settingsFrom == Over.Menu ? Over.Menu : Over.None);
     }
 
     /// <summary>The phone: ask a friend over, or go round to theirs.</summary>
     void DrawPhone(float w, float h)
     {
-        var r = Card(w, h, 900f, 660f, "PLAY ONLINE");
+        var r = Card(w, h, 900f, Online ? 700f : 880f, "PLAY ONLINE");
         float y = r.y;
-        if (visiting) UI.Text(new Rect(r.x, y, r.width, 60), $"You're at a friend's place. {party.Count} of {Party.Most} here.", 28);
+        if (visiting) UI.Pixels(new Rect(r.x, y, r.width, 60), $"You're at a friend's place. {party.Count} of {Party.Most} here.", 37, Color.white);
         else if (!Hosting)
         {
-            if (UI.Button(new Rect(r.x, y, r.width, 76), "INVITE FRIENDS TO YOUR ROOM", UI.Accent, false, 30, true)) StartHosting();
-            y += 110f;
-            UI.Text(new Rect(r.x, y, r.width, 34), "OR GO ROUND TO THEIRS", 22, UI.Muted, TextAnchor.MiddleLeft, true, 0);
-            y += 40f;
+            if (Pixel.Button(new Rect(r.x, y, r.width, 76), "INVITE FRIENDS TO YOUR ROOM", 47)) StartHosting();
+            // The field comes before the rooms: rooms come and go, and it would lose its cursor.
+            var typed = new Rect(r.x, r.y + 450f, r.width, 70f);
             // Enter joins, unless it's the same key press that opened the field.
             var e = Event.current;
             bool join = UI.Typing && e.type == EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter);
-            joinAddress = UI.TextField(new Rect(r.x, y, r.width - 188, 70), joinAddress, "Their Tailscale IP or PC name");
-            join |= UI.Button(new Rect(r.xMax - 176, y, 176, 70), "JOIN", Make.PlayerColors[1], false, 28, true);
-            y += 84f;
-            if (!string.IsNullOrEmpty(menuMessage)) UI.Text(new Rect(r.x, y, r.width, 80), menuMessage, 22, new Color(1f, 0.62f, 0.56f), TextAnchor.UpperLeft, true, 0);
+            UI.Pixels(new Rect(r.x, typed.y - 42f, r.width, 34), "SOMEWHERE ELSE", 34, Pixel.Gold, TextAnchor.MiddleLeft);
+            joinAddress = UI.TextField(new Rect(r.x, typed.y, r.width - 188, 70), joinAddress, "Their IP address or PC name");
+            join |= Pixel.Button(new Rect(r.xMax - 166, typed.y, 166, 70), "JOIN", 47);
+            if (!string.IsNullOrEmpty(menuMessage)) UI.PixelText(new Rect(r.x, typed.yMax + 14f, r.width, 80), menuMessage, 32, Pixel.Rose);
+            if (DrawNearby(new Rect(r.x, y + 100f, r.width, 290f))) return;
             if (join && joinAddress.Trim().Length > 0) { Join(joinAddress); return; }
         }
-        else if (party.Count == Party.Most) UI.Text(new Rect(r.x, y, r.width, 60), "Everybody is here: that's a full house.", 28);
+        else if (party.Count == Party.Most) UI.Pixels(new Rect(r.x, y, r.width, 60), "Everybody is here: that's a full house.", 37, Color.white);
         else
         {
-            string open = party.Count < 2 ? "Up to three friends can join" : $"{party.Count} of {Party.Most} are here. Others can join";
-            UI.Text(new Rect(r.x, y, r.width, 40), $"{open} one of these (port {NetSession.Port}):", 25, UI.Muted, TextAnchor.MiddleCenter, false, 0);
-            y += 56f;
+            if (party.Count > 1) UI.Pixels(new Rect(r.x, y, r.width, 40), $"{party.Count} of {Party.Most} are here. There's room for more.", 34, Color.white);
+            else UI.Pixels(new Rect(r.x, y, r.width, 40), "Up to three friends can come.", 34, Color.white);
+            y += 42f;
+            if (NetSession.Instance.Findable) { UI.Pixels(new Rect(r.x, y, r.width, 40), "On your network: they pick up the phone, and your room is there.", 34, Pixel.Gold); y += 42f; }
+            UI.Pixels(new Rect(r.x, y, r.width, 40), $"{(NetSession.Instance.Findable ? "Anywhere else: they" : "They")} type one of these (port {NetSession.Port}):", 34, Pixel.Mist);
+            y += 52f;
             for (int i = 0; i < Mathf.Min(3, hostAddresses.Count); i++)
             {
                 bool ts = hostAddresses[i].Contains("Tailscale");
                 var row = new Rect(r.x + 90, y, r.width - 180, 62);
-                UI.Panel(row, ts ? UI.Alpha(Make.Shade(Make.PlayerColors[1], 0.5f), 0.95f) : UI.Mid);
-                UI.Text(row, hostAddresses[i], 30, ts ? Color.white : UI.Muted);
-                y += 74f;
+                Pixel.Box(row, ts ? Pixel.Team[1] : Pixel.Night, ts ? Color.white : Pixel.Mist);
+                UI.Pixels(row, hostAddresses[i], 40, ts ? Color.white : Pixel.Mist);
+                y += 70f;
             }
-            if (hostAddresses.Count == 0) UI.Text(new Rect(r.x, y, r.width, 60), "No network addresses found. Is Tailscale running?", 26, new Color(1f, 0.55f, 0.5f));
+            if (hostAddresses.Count == 0) UI.Pixels(new Rect(r.x, y, r.width, 60), "No network addresses found. Are you connected?", 37, Pixel.Rose);
         }
-        if (Online && UI.Button(new Rect(r.x, r.yMax - 136, r.width, 60), visiting ? "GO BACK HOME" : "HANG UP", UI.Danger, false, 24, true)) { Show(Over.None); ReturnToMenu(""); return; }
-        if (UI.Button(new Rect(r.x, r.yMax - 60, r.width, 60), "BACK", UI.Accent, false, 24, true)) Show(Over.None);
+        if (Online && Pixel.Button(new Rect(r.x, r.yMax - 136, r.width, 60), visiting ? "GO BACK HOME" : "HANG UP", danger: true)) { Show(Over.None); ReturnToMenu(""); return; }
+        if (Pixel.Button(new Rect(r.x, r.yMax - 60, r.width, 60), "BACK")) Show(Over.None);
+    }
+
+    /// <summary>The rooms that are open on this network, four at most: a click and you're there. True if that's what they did.</summary>
+    bool DrawNearby(Rect r)
+    {
+        const float step = 62f;
+        UI.Pixels(new Rect(r.x, r.y, r.width, 34), "OPEN ROOMS ON YOUR NETWORK", 34, Pixel.Gold, TextAnchor.MiddleLeft);
+        r.yMin += 42f;
+        if (nearby.Count == 0)
+        {
+            var none = new Rect(r.x, r.y, r.width, step - 10f);
+            UI.Fill(none, UI.Alpha(Pixel.Ink, 0.45f));
+            UI.Pixels(none, "None yet. Looking" + Dots(), 34, Pixel.Mist);
+        }
+        for (int i = 0; i < Mathf.Min(4, nearby.Count); i++)
+        {
+            var room = nearby[i];
+            var row = new Rect(r.x, r.y + i * step, r.width, step - 10f);
+            string not = room.Version != NetSession.Version ? "another version of the game" : room.Here >= room.Most ? "full" : null;
+            if (not != null)
+            {
+                UI.Fill(row, UI.Alpha(Pixel.Ink, 0.45f));
+                UI.Pixels(row, $"{room.Name}  ·  {not}", 37, Pixel.Mist);
+            }
+            else if (Pixel.Button(row, $"{room.Name}  ·  {room.Here} of {room.Most} here")) { Join(room.Address, room.Name); return true; }
+        }
+        return false;
     }
 }

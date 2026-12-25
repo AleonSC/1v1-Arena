@@ -35,20 +35,18 @@ public class DumpsterDive : Scenario
             new Briefing.Binding("Aim, let go to throw", "Hold [Click]", "Hold [Enter]", "Hold [RT]"),
             new Briefing.Binding("Punch, press the button", "[Click]", "[Enter]", "[RT]"),
             new Briefing.Binding("Jump", "[Space]", "[Right Shift]", "[A]"),
-            new Briefing.Binding("Run", "Hold [Left Shift]", "Keep holding [Right Shift]", "Keep holding [A]"),
+            new Briefing.Binding("Run", "Hold [Left Shift]", "Hold [Right Shift]", "Hold [A]"),
             new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
         },
     };
     public override bool UsesMouse => true;
     public override float TimeLimit => Rules.Seconds;
     public override bool BuiltByJoiner => true;
+    public override float ShadowDistance => 42f;
 
     const float Dt = 1f / 60f;
     /// <summary>How long everyone watches the last banana burn before the round is called.</summary>
     const float Watch = 2.2f;
-
-    static DumpsterDive current; // owns the render settings below
-    static float oldShadowDistance;
 
     DumpSim sim; // null for the joiner
     Brain brain;
@@ -63,9 +61,6 @@ public class DumpsterDive : Scenario
 
     public override void BuildWorld()
     {
-        if (current == null) oldShadowDistance = QualitySettings.shadowDistance;
-        current = this;
-        QualitySettings.shadowDistance = 42f;
         view = new DumpView(transform);
         if (NetSession.Mode == NetSession.Role.Client) { stream = new DumpStream(DumpLook.Piles); return; }
 
@@ -78,13 +73,7 @@ public class DumpsterDive : Scenario
         view.Update(now, 0f);
     }
 
-    void OnDestroy()
-    {
-        if (current != this) return; // the next one has already been set up
-        current = null;
-        QualitySettings.shadowDistance = oldShadowDistance;
-        Resources.UnloadUnusedAssets();
-    }
+    void OnDestroy() => Resources.UnloadUnusedAssets();
 
     protected override void Update()
     {

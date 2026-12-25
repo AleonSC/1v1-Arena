@@ -31,7 +31,7 @@ public class AirHockey : Scenario
             ? new[] { Briefing.Move, new Briefing.Binding("Use power-up", "[Space]", "[Enter]", "[A]"), new Briefing.Binding("Music on/off", "[M]", "[M]", "") }
             : new[]
             {
-                new Briefing.Binding("Move", "[Mouse]", "[Mouse]", "[Left stick]"), new Briefing.Binding("Or", "[W] [A] [S] [D]", "[Arrows]", ""),
+                new Briefing.Binding("Move", "[Mouse]", "[Mouse]", "[Left stick]"), new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Arrows]", ""),
                 new Briefing.Binding("Use power-up", "[Click]", "[Click]", "[A]"), new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
             },
     };
@@ -155,7 +155,7 @@ public class AirHockey : Scenario
         if (guest == null || data == null) return;
         if (guest.IsForAnother(data))
         {
-            // Air hockey twice in a row: the joiner's copy of the last one is still here.
+            // Still the copy from another round. GameManager makes a new one for each, so this is only to be safe.
             view.Destroy();
             foreach (Transform child in transform) Destroy(child.gameObject);
             BuildWorld();

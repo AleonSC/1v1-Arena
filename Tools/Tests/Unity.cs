@@ -1,0 +1,283 @@
+// The few things the simulations use from Unity, so that their tests run without it. Only for Tools/Tests: the game has the real ones.
+using System;
+using System.IO;
+using System.Runtime.CompilerServices;
+using NUnit.Framework;
+
+[assembly: Parallelizable(ParallelScope.Fixtures)] // the games know nothing of each other
+
+/// <summary>Unity runs them from the project's folder too.</summary>
+[SetUpFixture]
+public class ProjectFolder
+{
+    [OneTimeSetUp]
+    public void GoThere() => Directory.SetCurrentDirectory(Path.GetDirectoryName(UnityEngine.Application.dataPath));
+}
+
+namespace UnityEngine
+{
+    public static class Application
+    {
+        public static string dataPath => Path.GetFullPath(Path.Combine(Here(), "..", "..", "Assets"));
+        static string Here([CallerFilePath] string file = "") => Path.GetDirectoryName(file);
+    }
+
+    public static class Debug
+    {
+        public static void Log(object what) => TestContext.Progress.WriteLine(what);
+    }
+
+    public static class Mathf
+    {
+        public const float PI = (float)Math.PI, Deg2Rad = PI * 2f / 360f, Rad2Deg = 1f / Deg2Rad;
+
+        public static float Sin(float v) => (float)Math.Sin(v);
+        public static float Cos(float v) => (float)Math.Cos(v);
+        public static float Tan(float v) => (float)Math.Tan(v);
+        public static float Asin(float v) => (float)Math.Asin(v);
+        public static float Acos(float v) => (float)Math.Acos(v);
+        public static float Atan(float v) => (float)Math.Atan(v);
+        public static float Atan2(float y, float x) => (float)Math.Atan2(y, x);
+        public static float Sqrt(float v) => (float)Math.Sqrt(v);
+        public static float Pow(float v, float to) => (float)Math.Pow(v, to);
+        public static float Exp(float v) => (float)Math.Exp(v);
+        public static float Log(float v) => (float)Math.Log(v);
+        public static float Log(float v, float by) => (float)Math.Log(v, by);
+        public static float Floor(float v) => (float)Math.Floor(v);
+        public static float Ceil(float v) => (float)Math.Ceiling(v);
+        public static float Round(float v) => (float)Math.Round(v);
+        public static int FloorToInt(float v) => (int)Math.Floor(v);
+        public static int CeilToInt(float v) => (int)Math.Ceiling(v);
+        public static int RoundToInt(float v) => (int)Math.Round(v);
+        public static float Sign(float v) => v >= 0f ? 1f : -1f;
+
+        public static float Abs(float v) => Math.Abs(v);
+        public static int Abs(int v) => Math.Abs(v);
+        public static float Min(float a, float b) => a < b ? a : b;
+        public static float Max(float a, float b) => a > b ? a : b;
+        public static int Min(int a, int b) => a < b ? a : b;
+        public static int Max(int a, int b) => a > b ? a : b;
+        public static float Min(params float[] all) { float least = all.Length > 0 ? all[0] : 0f; foreach (float v in all) least = Min(least, v); return least; }
+        public static float Max(params float[] all) { float most = all.Length > 0 ? all[0] : 0f; foreach (float v in all) most = Max(most, v); return most; }
+        public static int Min(params int[] all) { int least = all.Length > 0 ? all[0] : 0; foreach (int v in all) least = Min(least, v); return least; }
+        public static int Max(params int[] all) { int most = all.Length > 0 ? all[0] : 0; foreach (int v in all) most = Max(most, v); return most; }
+        public static float Clamp(float v, float low, float high) => v < low ? low : v > high ? high : v;
+        public static int Clamp(int v, int low, int high) => v < low ? low : v > high ? high : v;
+        public static float Clamp01(float v) => Clamp(v, 0f, 1f);
+
+        public static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t);
+        public static float LerpUnclamped(float a, float b, float t) => a + (b - a) * t;
+        public static float InverseLerp(float a, float b, float v) => a != b ? Clamp01((v - a) / (b - a)) : 0f;
+        public static float SmoothStep(float a, float b, float t) { t = Clamp01(t); t = t * t * (3f - 2f * t); return b * t + a * (1f - t); }
+        public static float MoveTowards(float from, float to, float step) => Abs(to - from) <= step ? to : from + Sign(to - from) * step;
+        public static float Repeat(float v, float length) => Clamp(v - Floor(v / length) * length, 0f, length);
+        public static float PingPong(float v, float length) => length - Abs(Repeat(v, length * 2f) - length);
+        public static float DeltaAngle(float from, float to) { float d = Repeat(to - from, 360f); return d > 180f ? d - 360f : d; }
+        public static float LerpAngle(float a, float b, float t) => a + DeltaAngle(a, b) * Clamp01(t);
+        public static float MoveTowardsAngle(float from, float to, float step)
+        {
+            float d = DeltaAngle(from, to);
+            return -step < d && d < step ? to : MoveTowards(from, from + d, step);
+        }
+        public static bool Approximately(float a, float b) => Abs(b - a) < Max(0.000001f * Max(Abs(a), Abs(b)), float.Epsilon * 8f);
+    }
+
+    public struct Vector2 : IEquatable<Vector2>
+    {
+        public float x, y;
+        public Vector2(float x, float y) { this.x = x; this.y = y; }
+
+        public float this[int i]
+        {
+            get => i == 0 ? x : i == 1 ? y : throw new IndexOutOfRangeException();
+            set { if (i == 0) x = value; else if (i == 1) y = value; else throw new IndexOutOfRangeException(); }
+        }
+        public static Vector2 zero => new Vector2(0f, 0f);
+        public static Vector2 one => new Vector2(1f, 1f);
+        public static Vector2 up => new Vector2(0f, 1f);
+        public static Vector2 down => new Vector2(0f, -1f);
+        public static Vector2 left => new Vector2(-1f, 0f);
+        public static Vector2 right => new Vector2(1f, 0f);
+
+        public float sqrMagnitude => x * x + y * y;
+        public float magnitude => Mathf.Sqrt(sqrMagnitude);
+        public Vector2 normalized { get { float m = magnitude; return m > 0.00001f ? this / m : zero; } }
+        public void Normalize() => this = normalized;
+        public void Set(float x, float y) { this.x = x; this.y = y; }
+
+        public static Vector2 operator +(Vector2 a, Vector2 b) => new Vector2(a.x + b.x, a.y + b.y);
+        public static Vector2 operator -(Vector2 a, Vector2 b) => new Vector2(a.x - b.x, a.y - b.y);
+        public static Vector2 operator -(Vector2 a) => new Vector2(-a.x, -a.y);
+        public static Vector2 operator *(Vector2 a, Vector2 b) => new Vector2(a.x * b.x, a.y * b.y);
+        public static Vector2 operator *(Vector2 a, float by) => new Vector2(a.x * by, a.y * by);
+        public static Vector2 operator *(float by, Vector2 a) => a * by;
+        public static Vector2 operator /(Vector2 a, float by) => new Vector2(a.x / by, a.y / by);
+        public static bool operator ==(Vector2 a, Vector2 b) => (a - b).sqrMagnitude < 1e-10f;
+        public static bool operator !=(Vector2 a, Vector2 b) => !(a == b);
+        public static implicit operator Vector2(Vector3 v) => new Vector2(v.x, v.y);
+        public static implicit operator Vector3(Vector2 v) => new Vector3(v.x, v.y, 0f);
+
+        public static float Dot(Vector2 a, Vector2 b) => a.x * b.x + a.y * b.y;
+        public static float Distance(Vector2 a, Vector2 b) => (a - b).magnitude;
+        public static float Angle(Vector2 a, Vector2 b) => Vector3.Angle(a, b);
+        public static float SignedAngle(Vector2 a, Vector2 b) => Angle(a, b) * Mathf.Sign(a.x * b.y - a.y * b.x);
+        public static Vector2 Perpendicular(Vector2 a) => new Vector2(-a.y, a.x);
+        public static Vector2 Lerp(Vector2 a, Vector2 b, float t) => a + (b - a) * Mathf.Clamp01(t);
+        public static Vector2 LerpUnclamped(Vector2 a, Vector2 b, float t) => a + (b - a) * t;
+        public static Vector2 MoveTowards(Vector2 from, Vector2 to, float step) => Vector3.MoveTowards(from, to, step);
+        public static Vector2 ClampMagnitude(Vector2 a, float most) => Vector3.ClampMagnitude(a, most);
+
+        public bool Equals(Vector2 o) => x == o.x && y == o.y;
+        public override bool Equals(object o) => o is Vector2 v && Equals(v);
+        public override int GetHashCode() => HashCode.Combine(x, y);
+        public override string ToString() => $"({x:F2}, {y:F2})";
+    }
+
+    public struct Vector3 : IEquatable<Vector3>
+    {
+        public float x, y, z;
+        public Vector3(float x, float y, float z) { this.x = x; this.y = y; this.z = z; }
+        public Vector3(float x, float y) : this(x, y, 0f) { }
+
+        public static Vector3 zero => new Vector3(0f, 0f, 0f);
+        public static Vector3 one => new Vector3(1f, 1f, 1f);
+        public static Vector3 up => new Vector3(0f, 1f, 0f);
+        public static Vector3 down => new Vector3(0f, -1f, 0f);
+        public static Vector3 left => new Vector3(-1f, 0f, 0f);
+        public static Vector3 right => new Vector3(1f, 0f, 0f);
+        public static Vector3 forward => new Vector3(0f, 0f, 1f);
+        public static Vector3 back => new Vector3(0f, 0f, -1f);
+
+        public float this[int i]
+        {
+            get => i == 0 ? x : i == 1 ? y : i == 2 ? z : throw new IndexOutOfRangeException();
+            set { if (i == 0) x = value; else if (i == 1) y = value; else if (i == 2) z = value; else throw new IndexOutOfRangeException(); }
+        }
+        public float sqrMagnitude => x * x + y * y + z * z;
+        public float magnitude => Mathf.Sqrt(sqrMagnitude);
+        public Vector3 normalized { get { float m = magnitude; return m > 0.00001f ? this / m : zero; } }
+        public void Normalize() => this = normalized;
+        public void Set(float x, float y, float z) { this.x = x; this.y = y; this.z = z; }
+
+        public static Vector3 operator +(Vector3 a, Vector3 b) => new Vector3(a.x + b.x, a.y + b.y, a.z + b.z);
+        public static Vector3 operator -(Vector3 a, Vector3 b) => new Vector3(a.x - b.x, a.y - b.y, a.z - b.z);
+        public static Vector3 operator -(Vector3 a) => new Vector3(-a.x, -a.y, -a.z);
+        public static Vector3 operator *(Vector3 a, float by) => new Vector3(a.x * by, a.y * by, a.z * by);
+        public static Vector3 operator *(float by, Vector3 a) => a * by;
+        public static Vector3 operator /(Vector3 a, float by) => new Vector3(a.x / by, a.y / by, a.z / by);
+        public static bool operator ==(Vector3 a, Vector3 b) => (a - b).sqrMagnitude < 1e-10f;
+        public static bool operator !=(Vector3 a, Vector3 b) => !(a == b);
+
+        public static float Dot(Vector3 a, Vector3 b) => a.x * b.x + a.y * b.y + a.z * b.z;
+        public static Vector3 Cross(Vector3 a, Vector3 b) => new Vector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+        public static Vector3 Scale(Vector3 a, Vector3 b) => new Vector3(a.x * b.x, a.y * b.y, a.z * b.z);
+        public static Vector3 Min(Vector3 a, Vector3 b) => new Vector3(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Min(a.z, b.z));
+        public static Vector3 Max(Vector3 a, Vector3 b) => new Vector3(Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y), Mathf.Max(a.z, b.z));
+        public static Vector3 Normalize(Vector3 a) => a.normalized;
+        public static float Distance(Vector3 a, Vector3 b) => (a - b).magnitude;
+        public static float Angle(Vector3 a, Vector3 b)
+        {
+            float lengths = Mathf.Sqrt(a.sqrMagnitude * b.sqrMagnitude);
+            return lengths < 1e-15f ? 0f : Mathf.Acos(Mathf.Clamp(Dot(a, b) / lengths, -1f, 1f)) * Mathf.Rad2Deg;
+        }
+        public static Vector3 Reflect(Vector3 a, Vector3 off) => a - 2f * Dot(a, off) * off;
+        public static Vector3 Project(Vector3 a, Vector3 on) { float l = Dot(on, on); return l < float.Epsilon ? zero : on * (Dot(a, on) / l); }
+        public static Vector3 ProjectOnPlane(Vector3 a, Vector3 off) => a - Project(a, off);
+        public static Vector3 Lerp(Vector3 a, Vector3 b, float t) => a + (b - a) * Mathf.Clamp01(t);
+        public static Vector3 LerpUnclamped(Vector3 a, Vector3 b, float t) => a + (b - a) * t;
+        /// <summary>Round the corner from one to the other, instead of straight across.</summary>
+        public static Vector3 Slerp(Vector3 a, Vector3 b, float t)
+        {
+            t = Mathf.Clamp01(t);
+            float apart = Angle(a, b) * Mathf.Deg2Rad;
+            return apart < 0.0001f || a.magnitude < 0.00001f || b.magnitude < 0.00001f ? Lerp(a, b, t)
+                : RotateTowards(a.normalized, b.normalized, apart * t, 0f) * Mathf.Lerp(a.magnitude, b.magnitude, t);
+        }
+        public static Vector3 MoveTowards(Vector3 from, Vector3 to, float step)
+        {
+            var way = to - from;
+            float far = way.magnitude;
+            return far == 0f || step >= 0f && far <= step ? to : from + way / far * step;
+        }
+        public static Vector3 ClampMagnitude(Vector3 a, float most) => a.sqrMagnitude > most * most ? a / a.magnitude * most : a;
+        public static Vector3 RotateTowards(Vector3 from, Vector3 to, float turn, float grow)
+        {
+            float a = from.magnitude, b = to.magnitude;
+            if (a < 0.00001f || b < 0.00001f) return MoveTowards(from, to, grow);
+            Vector3 one = from / a, two = to / b;
+            float apart = Mathf.Acos(Mathf.Clamp(Dot(one, two), -1f, 1f)), length = Mathf.MoveTowards(a, b, grow);
+            if (apart <= turn) return two * length;
+            var round = Cross(one, two);
+            if (round.sqrMagnitude < 1e-10f) round = Cross(one, Mathf.Abs(one.x) < 0.9f ? right : up); // straight behind: any way round will do
+            return Quaternion.AngleAxis(turn * Mathf.Rad2Deg, round) * one * length;
+        }
+
+        public bool Equals(Vector3 o) => x == o.x && y == o.y && z == o.z;
+        public override bool Equals(object o) => o is Vector3 v && Equals(v);
+        public override int GetHashCode() => HashCode.Combine(x, y, z);
+        public override string ToString() => $"({x:F2}, {y:F2}, {z:F2})";
+    }
+
+    public struct Vector4
+    {
+        public float x, y, z, w;
+        public Vector4(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; }
+        public float this[int i]
+        {
+            get => i == 0 ? x : i == 1 ? y : i == 2 ? z : i == 3 ? w : throw new IndexOutOfRangeException();
+            set { if (i == 0) x = value; else if (i == 1) y = value; else if (i == 2) z = value; else if (i == 3) w = value; else throw new IndexOutOfRangeException(); }
+        }
+        public static implicit operator Vector3(Vector4 v) => new Vector3(v.x, v.y, v.z);
+    }
+
+    public struct Vector3Int
+    {
+        public int x, y, z;
+        public Vector3Int(int x, int y, int z) { this.x = x; this.y = y; this.z = z; }
+    }
+
+    public struct Rect
+    {
+        public float x, y, width, height;
+        public Rect(float x, float y, float width, float height) { this.x = x; this.y = y; this.width = width; this.height = height; }
+        public float xMin => x;
+        public float yMin => y;
+        public float xMax => x + width;
+        public float yMax => y + height;
+        public Vector2 center => new Vector2(x + width / 2f, y + height / 2f);
+        public bool Contains(Vector2 at) => at.x >= xMin && at.x < xMax && at.y >= yMin && at.y < yMax;
+    }
+
+    public struct Quaternion
+    {
+        public float x, y, z, w;
+        public Quaternion(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; }
+
+        public float this[int i] => i == 0 ? x : i == 1 ? y : i == 2 ? z : i == 3 ? w : throw new IndexOutOfRangeException();
+
+        public static Quaternion identity => new Quaternion(0f, 0f, 0f, 1f);
+        public static Quaternion AngleAxis(float degrees, Vector3 round)
+        {
+            round = round.normalized;
+            if (round == Vector3.zero) return identity;
+            float half = degrees * Mathf.Deg2Rad / 2f, s = Mathf.Sin(half);
+            return new Quaternion(round.x * s, round.y * s, round.z * s, Mathf.Cos(half));
+        }
+        /// <summary>Round z first, then x, then y.</summary>
+        public static Quaternion Euler(float x, float y, float z) => AngleAxis(y, Vector3.up) * AngleAxis(x, Vector3.right) * AngleAxis(z, Vector3.forward);
+        public static Quaternion Euler(Vector3 v) => Euler(v.x, v.y, v.z);
+        public static Quaternion Inverse(Quaternion q) => new Quaternion(-q.x, -q.y, -q.z, q.w);
+
+        public static Quaternion operator *(Quaternion a, Quaternion b) => new Quaternion(
+            a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+            a.w * b.y + a.y * b.w + a.z * b.x - a.x * b.z,
+            a.w * b.z + a.z * b.w + a.x * b.y - a.y * b.x,
+            a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z);
+        public static Vector3 operator *(Quaternion q, Vector3 v)
+        {
+            var u = new Vector3(q.x, q.y, q.z);
+            var t = 2f * Vector3.Cross(u, v);
+            return v + q.w * t + Vector3.Cross(u, t);
+        }
+    }
+}
