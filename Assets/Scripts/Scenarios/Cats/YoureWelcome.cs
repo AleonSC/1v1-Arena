@@ -54,7 +54,7 @@ public class YoureWelcome : Scenario
     CatsView view;
     readonly CatsState now = new CatsState();
     readonly Pad[] pads = new Pad[2], held = new Pad[2];
-    float leftover, after;
+    float leftover;
     float[] sent;
     bool ended;
 
@@ -87,9 +87,8 @@ public class YoureWelcome : Scenario
         float dt = Mathf.Min(Time.deltaTime, 0.1f);
         if (sim != null)
         {
-            if (IsPlaying) Run(dt);
+            if (IsPlaying || HasResult) Run(dt); // once it's over the evening just goes on
             now.Take(sim, IsPlaying || HasResult ? Time.timeScale : 0f);
-            if (HasResult) now.Time = sim.Time + (after += dt); // the evening goes on
         }
         else if (stream == null || !stream.Sample(now, dt)) return;
         view.Update(now, dt, stream?.Newest);
@@ -109,7 +108,7 @@ public class YoureWelcome : Scenario
             p.Fire |= pads[i].Fire; p.Swat |= pads[i].Swat; p.Meow |= pads[i].Meow;
             pads[i] = p;
         }
-        for (leftover += dt; leftover >= Dt && !sim.Over; leftover -= Dt)
+        for (leftover += dt; leftover >= Dt; leftover -= Dt)
         {
             if (brain != null) pads[1] = brain.Think(Dt);
             sim.Step(Dt, pads[0], pads[1]);

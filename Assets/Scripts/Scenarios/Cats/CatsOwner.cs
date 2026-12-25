@@ -49,7 +49,7 @@ namespace Cats
         static Shape Still() => new Shape { Left = new Vector3(0.20f, -0.93f, 0.10f), Right = new Vector3(0.20f, -0.93f, 0.10f), Swing = 1f };
 
         /// <summary>What she's doing with herself this very moment.</summary>
-        static Shape What(Owner o, float t, bool over)
+        static Shape What(Owner o, float t)
         {
             var s = Still();
             float w = Mathf.Sin(t * 1.7f);
@@ -76,15 +76,15 @@ namespace Cats
             return s;
         }
 
-        public void Update(CatsState s, float over, float dt)
+        public void Update(CatsState s, float dt)
         {
             var o = s.Owner;
-            float t = s.Time + over;
+            float t = s.Time;
             if (!started) { started = true; high = o.High; mood = o.Mood; }
             if (o.Mood != mood || o.Since < since) { mood = o.Mood; before = shape; blend = 0f; }
             since = o.Since;
             blend = Mathf.MoveTowards(blend, 1f, dt * 3.6f);
-            var now = What(o, t, s.Over);
+            var now = What(o, t);
             shape = Shape.Mix(before, now, Ease(blend));
             speed = Follow(speed, o.Going.magnitude, 9f, dt); high = Follow(high, o.High, 10f, dt);
 

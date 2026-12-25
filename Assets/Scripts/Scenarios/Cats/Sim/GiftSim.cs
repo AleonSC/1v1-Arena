@@ -56,7 +56,7 @@ namespace Cats.Sim
 
         public void Step(float dt, Pad one, Pad two)
         {
-            if (Over) return;
+            if (Over) { Linger(dt); return; }
             Time += dt; Clock -= dt;
             // Neither cat is always first.
             bool swap = (int)(Time * 60f + 0.5f) % 2 == 1;
@@ -75,7 +75,32 @@ namespace Cats.Sim
             else End(Cats[0].Gifts == Cats[1].Gifts ? -1 : Cats[0].Gifts > Cats[1].Gifts ? 0 : 1);
         }
 
-        void End(int winner) { Over = true; Winner = winner; Clock = Mathf.Max(0f, Clock); Tell(Happening.Over, Vector2.zero, 0f, winner); }
+        void End(int winner)
+        {
+            Over = true; Winner = winner; Clock = Mathf.Max(0f, Clock);
+            Tell(Happening.Over, Vector2.zero, 0f, winner);
+            foreach (var c in Cats) { c.Aim = -1; if (c.Doing == Doing.Wind) Do(c, Doing.Free); }
+            // She goes to see the better of the two, or whoever is nearer.
+            caller = winner >= 0 ? winner : (Cats[0].At - Owner.At).sqrMagnitude < (Cats[1].At - Owner.At).sqrMagnitude ? 0 : 1;
+            Owner.Cat = caller; Owner.Left = 999f; Owner.Measured = 0f;
+            if (Owner.Mood != Mood.Listen) Feel(Mood.Called);
+        }
+
+        /// <summary>The time is up, but the evening goes on: the cats come to a stop and nothing counts any more.</summary>
+        void Linger(float dt)
+        {
+            Time += dt;
+            for (int i = 0; i < 2; i++)
+            {
+                StepCat(i, default, dt);
+                var c = Cats[i];
+                var to = Owner.At - c.At;
+                if (i == caller && c.Doing == Doing.Free && c.Going.sqrMagnitude < 0.04f && to.sqrMagnitude < 16f) c.Yaw = Mathf.MoveTowardsAngle(c.Yaw, Garden.Bearing(to), 150f * dt);
+            }
+            Apart();
+            foreach (var p in Prey) StepPrey(p, dt);
+            StepOwner(dt);
+        }
 
         // ------------------------------------------------------------------ a cat
 

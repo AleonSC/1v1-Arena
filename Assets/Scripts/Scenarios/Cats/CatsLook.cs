@@ -7,7 +7,7 @@ namespace Cats
     /// <summary>Brings in what was made in Blender (see Art/Cats). One material does for nearly all of it: the models say what they are made of.</summary>
     public static class CatsLook
     {
-        /// <summary>A model out of a file, with the spot it turns round and how it is turned in there (Blender's z is up).</summary>
+        /// <summary>A model out of a file, with the spot it turns round and how it is turned in there.</summary>
         public sealed class Shape { public Mesh Mesh; public Vector3 Pivot, Scale; public Quaternion Rest; }
 
         static readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();

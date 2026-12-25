@@ -82,7 +82,7 @@ namespace Cats.Sim
                     break;
                 case Mood.Listen:
                     face = Garden.Bearing(Cats[Mathf.Max(0, o.Cat)].At - o.At);
-                    if (o.Since > 3.2f) { caller = -1; NextChore(); }
+                    if (o.Since > 3.2f && !Over) { caller = -1; NextChore(); }
                     break;
                 case Mood.Admire:
                     face = Garden.Bearing(Cats[Mathf.Max(0, o.Cat)].At - o.At);

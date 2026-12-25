@@ -71,6 +71,8 @@ namespace Cats
             foreach (var b in bits)
             {
                 float t = b.Age / b.Life, fade = b.What == Mark.Heart || b.What == Mark.Petal || b.What == Mark.Feather ? Mathf.Clamp01((1f - t) * 4f) : (1f - t) * Mathf.Clamp01(t * 12f + 0.3f);
+                fade *= Mathf.Clamp01(((b.At - cam.transform.position).magnitude - 0.35f) * 2.2f); // not right in front of the lens
+                if (fade <= 0f) continue;
                 block.SetVector(colorId, new Vector4(b.Color.r, b.Color.g, b.Color.b, b.Color.a * fade));
                 block.SetVector(shapeId, new Vector4((int)b.What, 0f, 0f, t));
                 Graphics.DrawMesh(quad, Matrix4x4.TRS(b.At, turn * Quaternion.Euler(0f, 0f, b.Turn), Vector3.one * b.Size), material, 0, cam, 0, block, ShadowCastingMode.Off, false, null, LightProbeUsage.Off);
@@ -80,7 +82,7 @@ namespace Cats
         /// <summary>Where a pounce would come down. wind: how far it is wound up; hits: whether something is there.</summary>
         public void Ring(Camera cam, Vector3 at, Color color, float size, float wind, bool hits)
         {
-            block.SetVector(colorId, new Vector4(color.r, color.g, color.b, 0.85f));
+            block.SetVector(colorId, new Vector4(color.r, color.g, color.b, 0.95f));
             block.SetVector(shapeId, new Vector4(0f, wind, hits ? 1f : 0f, 0f));
             Graphics.DrawMesh(quad, Matrix4x4.TRS(at, Quaternion.Euler(90f, 0f, 0f), Vector3.one * size), material, 0, cam, 0, block, ShadowCastingMode.Off, false, null, LightProbeUsage.Off);
         }

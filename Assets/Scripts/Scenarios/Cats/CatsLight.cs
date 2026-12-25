@@ -25,13 +25,13 @@ namespace Cats
         /// <summary>Something touched the water.</summary>
         public void Ring(Vector2 at, float strength) => rings[nextRing++ % rings.Length] = new Vector4(at.x, at.y, 0f, strength);
 
-        public void Update(CatsState s, float over, float dt)
+        public void Update(CatsState s, float dt)
         {
             float late = Mathf.SmoothStep(0f, 1f, s.Late), high = Mathf.Lerp(33f, 17f, late), way = Mathf.Lerp(245f, 252f, late); // degrees; from the south-west
             var turn = Quaternion.Euler(high, way + 180f, 0f);
             From = turn * Vector3.back;
             sun.transform.rotation = turn;
-            Shader.SetGlobalVector(sunId, new Vector4(From.x, From.y, From.z, s.Time + over));
+            Shader.SetGlobalVector(sunId, new Vector4(From.x, From.y, From.z, s.Time));
             var look = Vector3.Lerp(new Vector3(3.10f, 2.36f, 1.52f), new Vector3(3.15f, 1.82f, 0.86f), late);
             Shader.SetGlobalVector(lookId, new Vector4(look.x, look.y, look.z, late));
 

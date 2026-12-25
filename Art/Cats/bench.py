@@ -45,7 +45,7 @@ def leaf(p, mat, col, at, way, up, long, wide, both=False, sway=1.0, **k):
     p.mesh(vs, fs + ([(3, 2, 1, 0)] if both else []), mat, col, smooth=0, **k)
 
 
-def leaves(p, lumps, count, cols, size=0.16, seed=0, inside=0.5, mat='Leaf', under=0.35):
+def leaves(p, lumps, count, cols, size=0.16, seed=0, inside=0.5, mat='Leaf', under=0.35, deep=0.42):
     """Leaves all over a few lumps, (middle, radii) in the game's axes, and something dark inside to look at between them. Their normals
     are those of the lumps, so that the light falls on them as on one soft thing."""
     rnd = np.random.RandomState(seed + 17)
@@ -53,7 +53,7 @@ def leaves(p, lumps, count, cols, size=0.16, seed=0, inside=0.5, mat='Leaf', und
     area = [r[0] * r[1] + r[1] * r[2] + r[0] * r[2] for _, r in lumps]
     for (c, r), a in zip(lumps, area):
         if inside:
-            p.ball(G(*c), (r[0] * inside * 1.55, r[2] * inside * 1.55, r[1] * inside * 1.55), mat, kit.shade(cols[0], 0.42), seg=9)
+            p.ball(G(*c), (r[0] * inside * 1.55, r[2] * inside * 1.55, r[1] * inside * 1.55), mat, kit.shade(cols[0], deep), seg=9)
         n = int(count * a / sum(area))
         for _ in range(n):
             d = rnd.normal(size=3); d /= np.linalg.norm(d)
@@ -142,7 +142,7 @@ yard.Piece = Piece  # stored() makes these too
 
 def send(name, *models):
     """Everything in one file, a mesh for each part."""
-    root = bpy.data.objects.new(name, None)
+    root = bpy.data.objects.new('All of ' + name, None)  # with a name of its own: a part called the same would be renamed
     bpy.context.scene.collection.objects.link(root)
     obs = [root]
     for p in models:

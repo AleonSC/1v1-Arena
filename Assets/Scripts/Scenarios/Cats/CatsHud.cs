@@ -186,7 +186,7 @@ namespace Cats
             if (me.Carry < 0) return;
             var kind = s.Prey[me.Carry].Kind;
             int worth = Rules.Worth[(int)kind];
-            Point(p, v, above + Vector3.up * 0.1f, "OWNER", me.At, Gold, 99f);
+            if ((s.Owner.At - me.At).magnitude > 3.5f || !find(p, above, out var seen) || seen.x < 0f || seen.x > 1f) Point(p, v, above + Vector3.up * 0.1f, "OWNER", me.At, Gold, 99f);
             float y = UI.H - 208f;
             UI.Text(new Rect(v.x, y, v.width, 42f), names[(int)kind] + "  " + UI.Colored("+" + worth, Gold), 30, Color.white, TextAnchor.MiddleCenter, true, 2);
             bool called = s.Owner.Mood == Mood.Called && s.Owner.Cat == p;
@@ -229,7 +229,7 @@ namespace Cats
             int n = Mathf.Max(0, o.Thanked);
             if (s.Over) what = s.Winner < 0 ? "You're BOTH my favourite!" : "Who's my best kitty?";
             else if (o.Mood == Mood.Admire) { var of = thanks[(int)o.Last]; what = of[n % of.Length]; }
-            else if (o.Mood == Mood.Called && o.Since < 2.4f) what = calls[n % calls.Length];
+            else if (o.Mood == Mood.Called && o.Since < 1.8f) what = calls[n % calls.Length];
             else if (o.Mood == Mood.Listen) what = waits[n % waits.Length];
             if (what == null || (o.At - s.Cats[p].At).magnitude > 13f || !find(p, above, out var at) || at.x < 0f || at.x > 1f || at.y > 1f) return;
             int size = 22;

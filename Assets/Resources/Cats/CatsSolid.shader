@@ -59,7 +59,7 @@ Shader "Cats/Solid"
         o.world = World(v.vertex, v.uv, v.made.x);
         o.pos = mul(UNITY_MATRIX_VP, float4(o.world, 1.0));
         o.normal = mul((float3x3)unity_ObjectToWorld, v.normal);
-        o.at = float3(v.vertex.x, v.vertex.z, -v.vertex.y) * length(unity_ObjectToWorld._m00_m10_m20); // the files have z up
+        o.at = v.vertex.xyz * length(unity_ObjectToWorld._m00_m10_m20);
         o.uv = float4(v.uv, v.made);
         o.color = v.color;
         UNITY_TRANSFER_SHADOW(o, float2(0, 0));

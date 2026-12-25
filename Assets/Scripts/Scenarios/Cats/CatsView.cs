@@ -110,10 +110,10 @@ namespace Cats
             }
             heard = s.MomentCount;
 
-            for (int i = 0; i < 2; i++) cats[i].Update(s.Cats[i], s, s.Winner == i || s.Winner < 0, over, going);
-            owner.Update(s, over, going);
+            for (int i = 0; i < 2; i++) cats[i].Update(s.Cats[i], s, s.Winner == i || s.Winner < 0, going);
+            owner.Update(s, going);
             wild.Update(s, cats, going);
-            light.Update(s, over, going);
+            light.Update(s, going);
             Little(s, going);
             marks.Update(going);
             for (int i = 0; i < 2; i++) Follow(s, i, newest, dt);
@@ -126,7 +126,7 @@ namespace Cats
                 marks.Draw(cam);
                 var c = s.Cats[i];
                 if (c.Doing == Doing.Wind && !s.Over) // only for whoever is about to leap
-                    marks.Ring(cam, V(c.LandAt, Garden.Ground(c.LandAt, c.High, 0.6f) + 0.06f), c.Aim >= 0 ? gold : Make.PlayerColors[i], 0.20f + 0.10f * c.Wind, c.Wind, c.Aim >= 0);
+                    marks.Ring(cam, V(c.LandAt, Garden.Ground(c.LandAt, c.High, 0.6f) + 0.07f), c.Aim >= 0 ? gold : Color.white, 0.24f + 0.08f * c.Wind, c.Wind, c.Aim >= 0);
             }
             audio.Update(s, cams, owner, over, dt);
         }
@@ -141,14 +141,15 @@ namespace Cats
             var from = (newest ?? s).Cats[i];
             var look = Mine(i, newest);
             float yaw = from.View + look.x, pitch = Mathf.Clamp(from.Pitch + look.y, -50f, 32f), speed = c.Going.magnitude;
-            float want = c.Doing == Doing.Wind ? Mathf.Lerp(1.35f, 1.15f, c.Wind) : c.Sneaking ? 1.30f : Mathf.Lerp(1.55f, 1.85f, Mathf.InverseLerp(2f, 6f, speed)), wide = c.Doing == Doing.Wind ? 60f - 7f * c.Wind : 60f + 6f * Mathf.InverseLerp(4f, 6.5f, speed);
+            float want = c.Doing == Doing.Wind ? Mathf.Lerp(1.35f, 1.15f, c.Wind) : c.Sneaking ? 1.30f : Mathf.Lerp(1.50f, 1.70f, Mathf.InverseLerp(2f, 6f, speed)), wide = c.Doing == Doing.Wind ? 60f - 7f * c.Wind : 60f + 5f * Mathf.InverseLerp(4f, 6.5f, speed);
             var at = V(c.At, c.High + (c.Sneaking ? 0.36f : 0.44f));
             if (s.Over)
             {
-                // Round whoever won, with the owner in the back.
+                // Whoever won, and the owner on her way to them, from the side.
                 var star = s.Cats[s.Winner >= 0 ? s.Winner : i];
-                at = V(star.At, star.High + 0.30f);
-                yaw = star.Yaw + 180f + (i == 0 ? 24f : -24f) + 13f * over; pitch = -7f; want = 1.15f; wide = 46f;
+                var her = s.Owner.At - star.At;
+                at = V(star.At + Vector2.ClampMagnitude(her, 1.6f) * 0.35f, star.High + 0.40f);
+                yaw = Garden.Bearing(her) + (i == 0 ? 56f : -56f) + 3f * over; pitch = 5f; want = 2.1f; wide = 54f;
             }
             float ease = placed ? 1f - Mathf.Exp(-(s.Over ? 3f : 24f) * dt) : 1f, slow = placed ? 1f - Mathf.Exp(-6f * dt) : 1f;
             pivot[i] = new Vector3(Mathf.Lerp(pivot[i].x, at.x, ease), Mathf.Lerp(pivot[i].y, at.y, placed ? 1f - Mathf.Exp(-(s.Over ? 3f : 13f) * dt) : 1f), Mathf.Lerp(pivot[i].z, at.z, ease));

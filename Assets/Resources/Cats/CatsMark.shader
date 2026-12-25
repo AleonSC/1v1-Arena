@@ -30,6 +30,13 @@ Shader "Cats/Mark"
                 v2f o;
                 o.world = mul(unity_ObjectToWorld, float4(vertex.xyz, 1.0)).xyz;
                 o.pos = mul(UNITY_MATRIX_VP, float4(o.world, 1.0));
+                if (_Shape.x < 0.5)
+                {
+                    // The ring counts as nearer than it is, or long grass would hide it. The cat is nearer still.
+                    float3 way = _WorldSpaceCameraPos - o.world;
+                    float4 near = mul(UNITY_MATRIX_VP, float4(o.world + way * min(0.9 / max(length(way), 1e-3), 0.45), 1.0));
+                    o.pos.z = near.z / near.w * o.pos.w;
+                }
                 o.uv = uv * 2.0 - 1.0;
                 return o;
             }

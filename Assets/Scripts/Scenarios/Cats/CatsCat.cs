@@ -66,10 +66,10 @@ namespace Cats
         /// <summary>Something hit it: every hair on end.</summary>
         public void Puff() => puff = 1f;
 
-        /// <summary>over: seconds since the end. won: whether this one did.</summary>
-        public void Update(Cat c, CatsState s, bool won, float over, float dt)
+        /// <summary>won: whether this one did, once it's over.</summary>
+        public void Update(Cat c, CatsState s, bool won, float dt)
         {
-            float t = s.Time + over;
+            float t = s.Time;
             if (!started) { started = true; lastYaw = c.Yaw; high = c.High; headYaw = 0f; }
             mew += dt; shake += dt; puff = Mathf.MoveTowards(puff, 0f, dt * 0.8f);
             if (dt > 0f)
