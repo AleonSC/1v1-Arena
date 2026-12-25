@@ -1,0 +1,159 @@
+// Everything solid in the living room, and everyone in it. No Unity lights: its light comes from pictures baked in Blender (see Den.cginc).
+//   colour.rgb = paint. colour.a, on what moves: 1 takes _Tint, 0.5 takes _Trim, 0 neither.
+//   On lamps that belong to the room it says what feeds them: 0 = always on, 0.25 = the light switch, 0.5 = the porch
+Shader "Arena/Den"
+{
+    Properties
+    {
+        _Main ("Texture, smoothness in alpha", 2D) = "gray" {}
+        _Bumps ("Bumps", 2D) = "bump" {}
+        _Look ("Smoothness, metal, texture (0 painted round grey, 1 a picture, 2 where the trim goes), kind (0 solid, 1 shines, 2 lamp shade, 3 cut out, 4 lit by itself)", Vector) = (0.5, 0, 0, 0)
+        _Still ("Part of the room", Float) = 0
+        _Tint ("Tint", Color) = (1, 1, 1, 1)
+        _Trim ("Second tint", Color) = (1, 1, 1, 1)
+        _Glow ("Extra glow, and how strong lamps are", Color) = (0, 0, 0, 1)
+        _Cell ("Texture size and place", Vector) = (1, 1, 0, 0)
+    }
+    SubShader
+    {
+        Tags { "RenderType" = "Opaque" "Queue" = "Geometry" }
+
+        Pass
+        {
+            CGPROGRAM
+            #pragma target 3.0
+            #pragma vertex vert
+            #pragma fragment frag
+            #include "Den.cginc"
+
+            sampler2D _Main, _Bumps;
+            half4 _Look, _Tint, _Trim, _Glow;
+            float4 _Cell;
+            float _Still;
+
+            struct appdata
+            {
+                float4 vertex : POSITION;
+                float3 normal : NORMAL;
+                half4 color : COLOR;
+                float2 uv : TEXCOORD0;
+                float2 uv1 : TEXCOORD1;
+            };
+
+            struct v2f
+            {
+                float4 pos : SV_POSITION;
+                float4 uv : TEXCOORD0;
+                float3 world : TEXCOORD1;
+                half3 normal : TEXCOORD2;
+                half4 color : COLOR;
+            };
+
+            v2f vert (appdata v)
+            {
+                v2f o;
+                UNITY_INITIALIZE_OUTPUT(v2f, o);
+                o.world = mul(unity_ObjectToWorld, v.vertex).xyz;
+                o.pos = UnityObjectToClipPos(v.vertex);
+                o.normal = UnityObjectToWorldNormal(v.normal);
+                o.uv = float4(v.uv * _Cell.xy + _Cell.zw, v.uv1);
+                o.color = half4(Pick(v.color.rgb), v.color.a);
+                return o;
+            }
+
+            // The bumps' own axes, worked out from how the texture runs across the screen.
+            half3 Bumped(float3 p, half3 n, float2 uv)
+            {
+                half3 b = UnpackNormal(tex2D(_Bumps, uv));
+                float3 dx = ddx(p), dy = ddy(p);
+                float2 ux = ddx(uv), uy = ddy(uv);
+                float3 a = cross(dy, n), c = cross(n, dx);
+                float3 t = a * ux.x + c * uy.x, s = a * ux.y + c * uy.y;
+                float k = max(dot(t, t), dot(s, s));
+                if (k < 1e-12) return n;
+                k = rsqrt(k) * (dot(dx, a) < 0 ? -1 : 1); // some machines count the screen's rows from the bottom
+                return normalize(t * k * b.x + s * k * b.y + n * b.z);
+            }
+
+            half4 frag (v2f i) : SV_Target
+            {
+                half4 tex = tex2D(_Main, i.uv.xy);
+                half a = i.color.a;
+                half3 tint = a > 0.75 ? Lin(_Tint.rgb) : a > 0.25 ? Lin(_Trim.rgb) : 1;
+                if (_Look.w > 0.5)
+                {
+                    if (_Look.w < 1.5) // it shines by itself
+                    {
+                        half feed = _Still < 0.5 ? 1 : a > 0.4 ? _DenPower.w : a > 0.15 ? _DenMood.z * 1.6 : 1;
+                        return Out(i.color.rgb * (_Still < 0.5 ? tint : 1) * (feed * _Glow.a) + i.color.rgb * 0.05 + Lin(_Glow.rgb), 1);
+                    }
+                    if (_Look.w < 2.5) return Out(lerp(1, Lin(tex.rgb) * 4.6, 0.3) * i.color.rgb * (half3(1.4, 0.88, 0.80) * _DenMood.z + Baked(i.uv.zw, i.world, i.normal) * 0.1 + 0.03), 1); // the bulb shows through
+                    if (_Look.w > 3.5) return Out(Lin(tex.rgb) * _Glow.a, 1);
+                    clip(tex.a - 0.5);
+                }
+                // The textures are painted round mid grey, so that colours come out as they were picked.
+                half3 paint;
+                if (_Look.z > 1.5) paint = a > 0.75 ? lerp(Lin(_Tint.rgb), Lin(_Trim.rgb), tex.r) : tint * i.color.rgb;
+                else
+                {
+                    paint = Lin(tex.rgb) * (_Look.z > 0.5 ? 1 : 4.6) * i.color.rgb;
+                    if (_Still < 0.5) paint *= tint;
+                }
+                paint = min(paint, 0.92);
+                half metal = _Look.y, smooth = saturate(_Look.x * (_Look.z > 0.5 ? 1 : 0.55 + 0.9 * tex.a));
+                half3 spec = lerp(half3(0.04, 0.04, 0.04), paint, metal), diff = paint * (0.96 - 0.96 * metal);
+                half3 plain = normalize(i.normal), n = Bumped(i.world, plain, i.uv.xy), view = normalize(_WorldSpaceCameraPos - i.world);
+                half3 light = _Still > 0.5 ? Baked(i.uv.zw, i.world, plain) : AirLight(i.world, n);
+                if (_Still < 0.5) light += half3(0.085, 0.07, 0.06) * _DenMood.x; // nobody gets lost in the dark
+                // The baked light has no direction: pretend it comes from the middle of the ceiling, just for the bumps.
+                if (_Still > 0.5) light *= clamp(1 + dot(n - plain, normalize(float3(0, 2.4, 0) - i.world)) * 1.4, 0.2, 2);
+                // Something thin and round shows a sliver of everything: blurring what it mirrors keeps it from glittering.
+                half3 bend = fwidth(plain);
+                smooth *= saturate(1.1 - dot(bend, bend) * 2);
+                half rough = 1 - smooth, facing = saturate(dot(n, view));
+                half3 mirror = Around(i.world, reflect(-view, n), 1 + rough * 5.5);
+                half3 shine = lerp(spec, saturate(smooth + metal), pow(1 - facing, 5)) / (1 + rough * rough * 3);
+                half3 c = diff * light + mirror * shine;
+                // The lamps and the TV, small and bright in whatever is smooth.
+                float3 bulb[3] = { FLOOR_LAMP_AT, TABLE_LAMP_AT, SCREEN_AT };
+                half3 burn[3] = { half3(1, 0.7, 0.4) * _DenMood.z * 1.6, half3(1, 0.7, 0.4) * _DenMood.z, _DenTv.rgb * _DenPower.z * 0.5 };
+                for (int k = 0; k < 3; k++)
+                {
+                    float3 to = bulb[k] - i.world;
+                    float far = length(to);
+                    to /= far;
+                    half s = saturate(dot(n, normalize(to + view)));
+                    c += spec * pow(s, 8 + 700 * smooth * smooth * smooth) * (0.15 + 4 * smooth * smooth) * saturate(dot(plain, to) * 4) * burn[k] * 2 / (0.5 + far);
+                }
+                // Guests stand out a little from what's behind them.
+                if (_Still < 0.5) c += diff * light * pow(1 - facing, 3) * 0.55;
+                return Out(Calm(c) + Lin(_Glow.rgb), 1);
+            }
+            ENDCG
+        }
+
+        Pass
+        {
+            Tags { "LightMode" = "ShadowCaster" }
+            CGPROGRAM
+            #pragma target 3.0
+            #pragma vertex vertShadow
+            #pragma fragment fragShadow
+            #pragma multi_compile_shadowcaster
+            #include "UnityCG.cginc"
+
+            struct v2s { V2F_SHADOW_CASTER; };
+
+            v2s vertShadow (appdata_base v)
+            {
+                v2s o;
+                TRANSFER_SHADOW_CASTER_NORMALOFFSET(o)
+                return o;
+            }
+
+            half4 fragShadow (v2s i) : SV_Target { SHADOW_CASTER_FRAGMENT(i) }
+            ENDCG
+        }
+    }
+    Fallback "Diffuse"
+}

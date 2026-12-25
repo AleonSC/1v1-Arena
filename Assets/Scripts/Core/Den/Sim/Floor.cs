@@ -1,0 +1,163 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+using UnityEngine;
+
+namespace Den.Sim
+{
+    /// <summary>A model in the room. Turn: degrees clockwise from facing the TV's wall (+z). Half: what of it you bump into, before it's turned; none if zero.</summary>
+    public struct Placed
+    {
+        public string Name;
+        public Vector2 At, Half;
+        public float Turn;
+        public bool Round;
+    }
+
+    public enum Rest { Couch, Beanbag, Floor }
+
+    /// <summary>Somewhere to sit. At: under the hips. From: where you stand before you do.</summary>
+    public struct Seat
+    {
+        public Rest Kind;
+        public Vector2 At, From;
+        public float Turn;
+        /// <summary>Which way of sitting on the floor: 0 cross-legged, 1 knees up, 2 legs out.</summary>
+        public int Style;
+    }
+
+    public enum Use { None, Seat, Wardrobe, Phone, Boombox, Lights, Door }
+
+    /// <summary>Something to press a button at. At: where it is, From: where you stand for it.</summary>
+    public struct Spot
+    {
+        public Use What;
+        public Vector2 At, From;
+        public float Reach;
+    }
+
+    /// <summary>
+    /// The living room's floor plan, in metres: x to the right, z towards the wall with the TV, (0, 0) in the middle.
+    /// Art/Den builds the room from the same numbers (layout.json, written by Tools > 1v1 Arena > Write Den Layout For Blender).
+    /// </summary>
+    public static class Floor
+    {
+        public const float Wide = 3.1f, Deep = 2.5f, Tall = 2.6f; // half, half, full
+        public const float DoorX = -2.3f, DoorWide = 0.95f, DoorTall = 2.05f;
+        public const float CouchHeight = 0.44f, BeanHeight = 0.36f;
+        public const float Mirrored = 226f; // which way you stand when you dress: towards the camera
+        public const float Body = 0.2f; // how much room a guest takes up
+
+        public static readonly Vector2 Porch = new Vector2(DoorX, 3.5f), Mat = new Vector2(DoorX, 1.62f);
+
+        /// <summary>The middle of the TV's glass, how large it is, and where controllers plug in.</summary>
+        public static readonly Vector3 Screen = new Vector3(0.75f, 0.86f, 1.93f);
+        public const float ScreenWide = 0.56f, ScreenTall = 0.42f;
+        public static readonly Vector3 Console = new Vector3(0.75f, 0.03f, 1.42f);
+        public static Vector3 Port(int player) => Console + new Vector3(player == 0 ? -0.045f : 0.015f, 0.022f, -0.115f);
+
+        static Placed Put(string name, float x, float z, float turn, float halfX = 0f, float halfZ = 0f, bool round = false) =>
+            new Placed { Name = name, At = new Vector2(x, z), Turn = turn, Half = new Vector2(halfX, halfZ), Round = round };
+
+        public static readonly Placed[] Things =
+        {
+            Put("Couch", -2.5f, -0.85f, 90f, 1.09f, 0.45f), Put("SideTable", -2.72f, 0.66f, 90f, 0.24f, 0.24f, true), Put("Beanbag", 2.15f, 0.32f, -62f, 0.40f, 0.40f, true),
+            Put("Shelf", -1.02f, 2.32f, 180f, 0.55f, 0.18f), Put("TvStand", 0.75f, 2.17f, 180f, 0.78f, 0.27f), Put("Console", 0.75f, 1.42f, 180f, 0.16f, 0.14f),
+            Put("FloorLamp", 1.82f, 2.18f, 180f, 0.16f, 0.16f, true), Put("Dresser", 2.55f, 2.24f, 180f, 0.46f, 0.24f), Put("Arcade", 2.62f, -1.62f, 270f, 0.37f, 0.42f),
+            Put("Plant", -2.72f, -2.2f, 0f, 0.24f, 0.24f, true), Put("Radiator", 2.99f, 0.62f, 270f, 0.5f, 0.09f), Put("Guitar", 2.82f, -0.72f, 292f, 0.17f, 0.17f, true),
+            Put("Records", -0.25f, 2.3f, 180f, 0.2f, 0.17f), Put("Rug", 0.62f, 0.35f, 0f), Put("Pizza", -0.42f, 0.98f, 24f), Put("Snacks", 1.12f, 0.92f, 0f),
+        };
+
+        public static Placed Thing(string name)
+        {
+            foreach (var t in Things) if (t.Name == name) return t;
+            return default;
+        }
+
+        static Seat Sit(Rest kind, float x, float z, float turn, float fromX, float fromZ, int style = 0) =>
+            new Seat { Kind = kind, At = new Vector2(x, z), Turn = turn, From = new Vector2(fromX, fromZ), Style = style };
+
+        public static readonly Seat[] Seats =
+        {
+            Sit(Rest.Floor, 0.10f, 0.42f, 21f, 0.0f, 0.02f, 0), Sit(Rest.Floor, 0.78f, 0.22f, 0f, 0.78f, -0.18f, 1), Sit(Rest.Floor, 1.46f, 0.46f, -24f, 1.5f, 0.04f, 2),
+            Sit(Rest.Beanbag, 1.99f, 0.40f, -62f, 1.62f, 0.86f),
+            Sit(Rest.Couch, -2.28f, -0.32f, 90f, -1.78f, -0.32f), Sit(Rest.Couch, -2.28f, -0.88f, 90f, -1.78f, -0.88f), Sit(Rest.Couch, -2.28f, -1.44f, 90f, -1.78f, -1.44f),
+        };
+
+        /// <summary>Next to every seat, where the rest of a very long controller cord ends up.</summary>
+        public static readonly Vector2[] Slack =
+        {
+            new Vector2(-0.52f, 0.28f), new Vector2(0.42f, -0.34f), new Vector2(1.16f, -0.16f), new Vector2(1.62f, -0.30f),
+            new Vector2(-1.42f, -0.22f), new Vector2(-1.42f, -0.84f), new Vector2(-1.42f, -1.46f),
+        };
+
+        public static readonly Spot[] Spots =
+        {
+            new Spot { What = Use.Wardrobe, At = new Vector2(2.55f, 2.1f), From = new Vector2(2.5f, 1.5f), Reach = 0.75f },
+            new Spot { What = Use.Phone, At = new Vector2(-2.6f, 0.66f), From = new Vector2(-2.2f, 0.72f), Reach = 0.7f },
+            new Spot { What = Use.Boombox, At = new Vector2(-1.02f, 2.2f), From = new Vector2(-1.02f, 1.82f), Reach = 0.6f },
+            new Spot { What = Use.Lights, At = new Vector2(-1.68f, 2.45f), From = new Vector2(-1.72f, 1.95f), Reach = 0.45f },
+            new Spot { What = Use.Door, At = new Vector2(DoorX, 2.4f), From = Mat, Reach = 0.8f },
+        };
+
+        static Vector2 Turned(Vector2 v, float degrees)
+        {
+            float a = degrees * Mathf.Deg2Rad, s = Mathf.Sin(a), c = Mathf.Cos(a);
+            return new Vector2(v.x * c + v.y * s, v.y * c - v.x * s); // clockwise from above
+        }
+
+        /// <summary>Moves p out of the walls and everything that stands around. Outdoors: may stand in the doorway.</summary>
+        public static Vector2 Clear(Vector2 p, float body = Body, bool outdoors = false)
+        {
+            for (int round = 0; round < 2; round++)
+                foreach (var t in Things)
+                {
+                    if (t.Half == Vector2.zero) continue;
+                    if (t.Round)
+                    {
+                        Vector2 off = p - t.At;
+                        float far = off.magnitude, need = t.Half.x + body;
+                        if (far < need) p = t.At + (far > 1e-4f ? off / far : Vector2.down) * need;
+                        continue;
+                    }
+                    Vector2 q = Turned(p - t.At, -t.Turn), near = new Vector2(Mathf.Clamp(q.x, -t.Half.x, t.Half.x), Mathf.Clamp(q.y, -t.Half.y, t.Half.y)), away = q - near;
+                    float d = away.magnitude;
+                    if (d >= body) continue;
+                    if (d > 1e-4f) q = near + away / d * body;
+                    else // right inside it: out by the shortest way
+                    {
+                        float sx = t.Half.x - Mathf.Abs(q.x), sz = t.Half.y - Mathf.Abs(q.y);
+                        if (sx < sz) q.x = Mathf.Sign(q.x) * (t.Half.x + body); else q.y = Mathf.Sign(q.y) * (t.Half.y + body);
+                    }
+                    p = t.At + Turned(q, t.Turn);
+                }
+            p.x = Mathf.Clamp(p.x, -Wide + body, Wide - body);
+            bool inDoor = outdoors && Mathf.Abs(p.x - DoorX) < DoorWide * 0.5f - body + 0.1f;
+            p.y = Mathf.Clamp(p.y, -Deep + body, inDoor ? Porch.y : Deep - body);
+            return p;
+        }
+
+        public static bool Blocked(Vector2 p, float body = Body) => (Clear(p, body) - p).sqrMagnitude > 1e-5f;
+
+        /// <summary>For Art/Den.</summary>
+        public static string Json()
+        {
+            var s = new StringBuilder();
+            string N(float v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+            s.Append("{\n \"wide\": ").Append(N(Wide)).Append(", \"deep\": ").Append(N(Deep)).Append(", \"tall\": ").Append(N(Tall));
+            s.Append(",\n \"door\": [").Append(N(DoorX)).Append(", ").Append(N(DoorWide)).Append(", ").Append(N(DoorTall)).Append(']');
+            s.Append(",\n \"screen\": [").Append(string.Join(", ", N(Screen.x), N(Screen.y), N(Screen.z), N(ScreenWide), N(ScreenTall))).Append(']');
+            s.Append(",\n \"things\": {");
+            for (int i = 0; i < Things.Length; i++)
+                s.Append(i > 0 ? "," : "").Append("\n  \"").Append(Things[i].Name).Append("\": [").Append(string.Join(", ", N(Things[i].At.x), N(Things[i].At.y), N(Things[i].Turn))).Append(']');
+            s.Append("\n },\n \"seats\": [");
+            for (int i = 0; i < Seats.Length; i++)
+                s.Append(i > 0 ? "," : "").Append("\n  [\"").Append(Seats[i].Kind).Append("\", ").Append(string.Join(", ", N(Seats[i].At.x), N(Seats[i].At.y), N(Seats[i].Turn))).Append(']');
+            s.Append("\n ],\n \"body\": {");
+            var sizes = new List<string>();
+            foreach (var (name, size) in Frame.Sizes()) sizes.Add("\"" + name + "\": " + N(size));
+            s.Append(string.Join(", ", sizes)).Append("}\n}\n");
+            return s.ToString();
+        }
+    }
+}

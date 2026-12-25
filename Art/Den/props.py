@@ -1,0 +1,389 @@
+"""What stands and lies around in the living room, each facing -y with its foot at height 0. The rest comes from stored.py."""
+from base import *
+import random
+from stored import stored
+
+
+def tape(m, i, c, rot=(0, 0, 0), out=0.0):
+    """A video tape standing up, its spine to the front."""
+    w, h, d = 0.027, 0.187, 0.104
+    t = at(c, rot)
+    keep, m.place = m.place, m.place @ t
+    m.box((0, d / 2 - out, h / 2), (w, d, h), 'Plastic', ['#26242a', '#1c1b20', '#e6dfcc', '#33303a'][i % 4])
+    u0, v0, u1, v1 = cell('Spine%d' % (i % 40))
+    y = -out - 0.0008
+    bm = bmesh.new(); lay = bm.loops.layers.uv.new('uv')  # the words run upwards
+    f = bm.faces.new([bm.verts.new(p) for p in ((-w / 2, y, 0.002), (w / 2, y, 0.002), (w / 2, y, h - 0.002), (-w / 2, y, h - 0.002))])
+    for l, q in zip(f.loops, ((u0, v1), (u0, v0), (u1, v0), (u1, v1))): l[lay].uv = q
+    m.add(bm, 'Decal', (1, 1, 1), smooth=1, uv='own')
+    m.place = keep
+
+
+def gamebox(m, i, c, rot=(0, 0, 0), size=1.0):
+    """Its cover to the front."""
+    w, h, d = 0.128 * size, 0.192 * size, 0.024 * size
+    t = at(c, rot); keep, m.place = m.place, m.place @ t
+    m.box((0, d / 2, h / 2), (w, d, h), 'Gloss', '#1c1a22', bevel=0.002, seg=1)
+    picture(m, 'Box%d' % (i % 8), (0, -0.0008, h / 2), w - 0.004, h - 0.004)
+    m.place = keep
+
+
+def cartridge(m, c, rot=(0, 0, 0), col='#8d8a86'):
+    keep, m.place = m.place, m.place @ at(c, rot)
+    m.box((0, 0, 0.034), (0.092, 0.016, 0.068), 'Plastic', col, bevel=0.003, seg=1); m.box((0, 0, 0.004), (0.074, 0.013, 0.012), 'Plastic', INK)
+    picture(m, 'Cart', (0, -0.0086, 0.038), 0.076, 0.044)
+    m.place = keep
+
+
+def Shelf():
+    m = Model('Shelf'); r = random.Random(5)
+    W, D, H = 1.1, 0.32, 1.92
+    wood = '#7d4f2c'
+    for x in (-1, 1): m.box((x * (W / 2 - 0.012), 0, H / 2), (0.024, D, H), 'Wood', wood, bevel=0.003, seg=1)
+    m.box((0, D / 2 - 0.004, H / 2), (W - 0.03, 0.008, H - 0.02), 'Wood', '#5d3a20')
+    levels = [0.08, 0.44, 0.82, 1.24, 1.57, 1.90]
+    for z in levels: m.box((0, 0, z), (W - 0.048, D - 0.006, 0.022), 'Wood', wood, bevel=0.003, seg=1)
+    m.box((0, -D / 2 + 0.03, 0.035), (W - 0.05, 0.02, 0.07), 'Wood', '#5d3a20'); m.box((0, 0, H + 0.012), (W + 0.04, D + 0.03, 0.024), 'Wood', wood, bevel=0.005)
+    front = -D / 2 + 0.035
+    def tapes(z, x0, x1, start, lean_at=()):
+        x, i = x0, start
+        while x < x1 - 0.027:
+            lean = 0
+            if i % 11 in lean_at: lean = -9; x += 0.03
+            tape(m, i * 7 + 3 if i % 3 else i, (x + 0.0135, front + r.uniform(-0.004, 0.012), z + 0.011), (0, lean, 0)); x += 0.0278 + (0.004 if lean else 0); i += 1
+            if r.random() < 0.045: x += 0.05
+        return i
+    n = tapes(levels[4], -0.51, 0.15, 0, (7,)); n = tapes(levels[3], -0.51, 0.51, n, (5,)); tapes(levels[2] + 0.0, -0.51, -0.36, n)
+    for k in range(3): tape(m, 30 + k * 3, (0.27 - 0.095, front + 0.01, levels[4] + 0.011 + 0.0275 * (k + 1)), (0, 90, r.uniform(-7, 7)))  # lying in a pile
+    for k in range(2): tape(m, 21 + k * 5, (-0.2, front + 0.012, levels[3] + 0.011 + 0.187 + 0.0275 * (k + 1)), (0, 90, r.uniform(-5, 5)))
+    m.merge(stored('ToyRobot'), move(0.42, -0.02, levels[4] + 0.011) @ turn(z=14) @ scale(0.86))
+    m.merge(stored('Boombox'), move(0.07, -0.05, levels[2] + 0.011) @ scale(1.0))
+    m.merge(stored('LavaLamp'), move(0.45, 0.0, levels[2] + 0.011) @ scale(0.9))
+    # Books and albums, then games.
+    x = -0.51
+    tones = ['#7a2f2a', '#28507a', '#3d6b43', '#c99a3a', '#5a3f7a', '#d9d0b8', '#2b2b33', '#a8552e', '#4a8a8a']
+    while x < 0.12:
+        w, h = r.uniform(0.018, 0.05), r.uniform(0.22, 0.315); c = r.choice(tones)
+        m.box((x + w / 2, front + 0.085 + r.uniform(0, .012), levels[1] + 0.011 + h / 2), (w - 0.0015, 0.17, h), 'Leather', c, bevel=0.003, seg=1)
+        if w > 0.026:
+            for q in (0.2, 0.8): m.box((x + w / 2, front + r.uniform(0, .002) - 0.0005, levels[1] + 0.011 + h * q), (w - 0.006, 0.004, 0.006), 'Steel', BRASS)
+        x += w
+    m.merge(stored('Books'), move(0.33, 0.0, levels[1] + 0.011) @ turn(z=-8) @ scale(1.05))
+    for k in range(4): gamebox(m, k, (-0.43 + k * 0.142, front + 0.02 + 0.01 * (k % 2), levels[0] + 0.011), (-7, 0, r.uniform(-3, 3)), 1.05)
+    for k in range(5): m.box((0.33 + r.uniform(-.012, .012), 0.0, levels[0] + 0.011 + 0.027 + k * 0.054), (0.36 - k * 0.012, 0.25, 0.052), 'Cloth', ['#b8352c', '#24508a', '#e0a93a', '#2f6b4f', '#5a3f7a'][k], bevel=0.003, seg=1)  # board games
+    for k, t in enumerate(('CROWN', 'CHECKERS', 'SUMO', 'BROADSIDE', 'HEIST')): m.text(t, (0.33, -0.127, levels[0] + 0.011 + 0.027 + k * 0.054), 0.032, 'Paint', CREAM, deep=0.0008, fine=1)
+    m.merge(stored('Teddy'), move(-0.33, 0.0, H + 0.024) @ turn(z=16) @ scale(0.62))
+    m.box((0.02, 0.02, H + 0.07), (0.30, 0.22, 0.09), 'Cloth', '#c8b48a', bevel=0.004, seg=1); m.box((0.02, 0.02, H + 0.115), (0.315, 0.235, 0.022), 'Cloth', '#b8a276', bevel=0.004, seg=1)
+    m.ball((0.36, 0.0, H + 0.024 + 0.095), 0.095, 'Rubber', '#d9782e', seg=20)  # the basketball
+    for a in (0, 90): m.ring((0.36, 0.0, H + 0.119), 0.0952, 0.0016, 'Rubber', INK, seg=24, sides=4, rot=(90, 0, a))
+    m.ring((0.36, 0.0, H + 0.119), 0.0952, 0.0016, 'Rubber', INK, seg=24, sides=4)
+    return m
+
+
+def screen(m, w, h, part='Screen', bulge=0.014, corner=0.05, n=20):
+    """The tube's glass: its middle at the origin, bulging towards -y."""
+    bm = bmesh.new(); lay = bm.loops.layers.uv.new('uv'); grid = []
+    for j in range(n + 1):
+        row = []
+        for i in range(n + 1):
+            u, v = i / n * 2 - 1, j / n * 2 - 1
+            # A square whose corners are drawn in.
+            x, y = u * w / 2, v * h / 2
+            ex, ey = max(0, abs(x) - (w / 2 - corner)), max(0, abs(y) - (h / 2 - corner)); d = math.hypot(ex, ey)
+            if d > corner: x -= math.copysign(ex * (1 - corner / d), x); y -= math.copysign(ey * (1 - corner / d), y)
+            row.append((bm.verts.new((x, -bulge * (1 - 0.55 * u * u - 0.45 * v * v), y)), (0.5 + x / w, 0.5 + y / h)))
+        grid.append(row)
+    for j in range(n):
+        for i in range(n):
+            q = [grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]]
+            f = bm.faces.new([v for v, _ in q])
+            for l, (_, uv) in zip(f.loops, q): l[lay].uv = uv
+    m.add(bm, 'Screen', INK, smooth=80, uv='own', part=part)
+
+
+def rounded(w, h, r, n=6):
+    pts = []
+    for cx, cy, a0 in ((w / 2 - r, h / 2 - r, 0), (-w / 2 + r, h / 2 - r, 90), (-w / 2 + r, -h / 2 + r, 180), (w / 2 - r, -h / 2 + r, 270)):
+        pts += [(cx + r * math.cos(math.radians(a0 + 90 * i / n)), cy + r * math.sin(math.radians(a0 + 90 * i / n))) for i in range(n + 1)]
+    return pts
+
+
+def loft(m, rings, mat, col, caps=(False, False), smooth=40, **k):
+    """Skins loops of points that all have the same number, from first to last."""
+    bm = bmesh.new(); vs = [[bm.verts.new(p) for p in r] for r in rings]; n = len(vs[0])
+    for a, b in zip(vs, vs[1:]):
+        for i in range(n): bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
+    if caps[0]: bm.faces.new(list(reversed(vs[0])))
+    if caps[1]: bm.faces.new(vs[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces) if caps[0] or caps[1] else None
+    m.add(bm, mat, col, smooth=smooth, **k)
+
+
+def Tv():
+    """The middle of its glass is at the origin."""
+    m = Model('Tv'); SW, SH = PLAN['screen'][3], PLAN['screen'][4]
+    W, top, low = SW + 0.17, SH / 2 + 0.05, SH / 2 + 0.125
+    H, mid = top + low, (top - low) / 2
+    shell, dark = '#232326', '#161618'
+    def loop(w, h, r, y, dz=0.0): return [(x, y, z + dz) for x, z in rounded(w, h, r)]
+    # The front, from the glass outwards, over the edge and back along the case, narrowing round the tube.
+    loft(m, [loop(SW - 0.012, SH - 0.012, 0.045, 0.004), loop(SW, SH, 0.05, -0.008), loop(SW + 0.03, SH + 0.03, 0.055, -0.03), loop(SW + 0.045, SH + 0.045, 0.06, -0.032)][::-1], 'Plastic', dark, smooth=50)
+    loft(m, [loop(SW + 0.045, SH + 0.045, 0.06, -0.032), loop(W - 0.03, H - 0.03, 0.03, -0.032, mid), loop(W - 0.008, H - 0.008, 0.032, -0.024, mid), loop(W, H, 0.034, -0.008, mid), loop(W, H, 0.034, 0.10, mid), loop(W - 0.02, H - 0.02, 0.034, 0.115, mid),
+             loop(W - 0.10, H - 0.07, 0.05, 0.27, mid - 0.012), loop(W - 0.30, H - 0.20, 0.06, 0.40, mid - 0.03), loop(W - 0.36, H - 0.26, 0.06, 0.47, mid - 0.03)], 'Plastic', shell, caps=(False, True), smooth=35)
+    z = -SH / 2 - 0.082
+    m.box((0, -0.034, z), (W - 0.06, 0.008, 0.062), 'Plastic', dark, bevel=0.003, seg=1)
+    for s in (-1, 1):
+        for k in range(17): m.box((s * (0.155 + k * 0.0098), -0.0385, z), (0.0045, 0.003, 0.044), 'Plastic', '#050506')
+    picture(m, 'Dial', (0, -0.0385, z + 0.008), 0.13, 0.05 * 0.8)
+    for k in range(5): m.cyl((-0.052 + k * 0.026, -0.039, z - 0.02), 0.0055, 0.006, 'Plastic', '#3a3a40', seg=12, rot=(90, 0, 0))
+    m.cyl((0.105, -0.0385, z), 0.0032, 0.004, 'Glow', '#ff3020', seg=10, rot=(90, 0, 0), alpha=0.0)
+    for x in (-1, 1): m.box((x * 0.24, 0.12, -low - 0.006), (0.1, 0.2, 0.016), 'Rubber', INK)
+    for k in range(9): m.box((-0.2 + k * 0.05, 0.19, top - 0.002), (0.03, 0.09, 0.004), 'Plastic', '#0a0a0b')
+    # Rabbit ears, with foil on one.
+    m.lathe([(0.055, 0), (0.058, 0.012), (0.04, 0.03), (0.015, 0.038), (0, 0.04)], 'Plastic', BLACK, c=(-0.06, 0.1, top), seg=24)
+    for a, l in ((-34, 0.42), (28, 0.36)):
+        d = Vector((math.sin(math.radians(a)), 0.05, math.cos(math.radians(a)))); p = Vector((-0.06, 0.1, top + 0.03))
+        m.tube([p, p + d * l * 0.5], 0.0032, 'Steel', STEEL, seg=8); m.tube([p + d * l * 0.5, p + d * l], 0.002, 'Steel', STEEL, seg=8); m.ball(p + d * l, 0.0055, 'Steel', STEEL, seg=10)
+    p = Vector((-0.06, 0.1, top + 0.03)) + Vector((math.sin(math.radians(28)), 0.05, math.cos(math.radians(28)))) * 0.33
+    m.blob([(tuple(p), (0.021, 0.017, 0.032), (0, 28, 0))], 'Steel', '#c9ced2', voxel=0.006, smooth=1, rough=0.02, faces=300)
+    screen(m, SW, SH)
+    return m
+
+
+def Vcr():
+    m = Model('Vcr')
+    m.box((0, 0, 0.052), (0.43, 0.30, 0.088), 'Plastic', '#1a1a1d', bevel=0.005); m.box((0, -0.151, 0.052), (0.42, 0.006, 0.078), 'Plastic', '#101012', bevel=0.002, seg=1)
+    m.box((-0.09, -0.1545, 0.072), (0.20, 0.003, 0.028), 'Gloss', '#050506', bevel=0.001, seg=1); picture(m, 'Label', (0.12, -0.1562, 0.068), 0.075, 0.034)
+    for k in range(6): m.box((0.055 + k * 0.026, -0.156, 0.028), (0.02, 0.004, 0.011), 'Plastic', '#4c4c54', bevel=0.001, seg=1)
+    m.box((-0.15, -0.155, 0.028), (0.09, 0.003, 0.003), 'Steel', STEEL)
+    for x in (-1, 1):
+        for y in (-1, 1): m.cyl((x * 0.18, y * 0.11, 0.004), 0.014, 0.008, 'Rubber', INK, seg=12)
+    return m
+
+
+def TvStand():
+    m = Model('TvStand'); r = random.Random(8); W, D, H = 1.5, 0.5, 0.5; wood = '#6b4326'
+    m.box((0, 0, H - 0.015), (W, D, 0.03), 'Wood', wood, bevel=0.005); m.box((0, 0, 0.06), (W - 0.04, D - 0.03, 0.024), 'Wood', wood)
+    for x in (-W / 2 + 0.03, -0.26, 0.26, W / 2 - 0.03): m.box((x, 0.0, H / 2), (0.024, D - 0.03, H - 0.03), 'Wood', wood, bevel=0.002, seg=1)
+    m.box((0, D / 2 - 0.02, H / 2), (W - 0.06, 0.008, H - 0.04), 'Wood', '#4a2d18'); m.box((0, -D / 2 + 0.05, 0.03), (W - 0.08, 0.02, 0.06), 'Wood', '#4a2d18')
+    m.box((0, 0, 0.275), (0.50, D - 0.05, 0.016), 'Wood', wood)
+    m.merge(Vcr(), move(0, -0.05, 0.283))
+    for k in range(9): cartridge(m, (-0.20 + k * 0.038, -0.13, 0.072), (0, 0, 90 + r.uniform(-4, 4)), ['#8d8a86', '#3a3a42', '#8d8a86', '#b8352c', '#8d8a86'][k % 5])
+    gamebox(m, 5, (0.17, -0.14, 0.072), (-6, 0, -8), 0.98)
+    # Doors to both sides: woven speaker cloth.
+    for s in (-1, 1):
+        x = s * 0.495
+        m.box((x, -D / 2 + 0.012, 0.27), (0.44, 0.02, 0.40), 'Wood', wood, bevel=0.004, seg=1); m.box((x, -D / 2 + 0.0005, 0.27), (0.36, 0.006, 0.32), 'Cloth', '#4a3a2a')
+        for z in (0.36, 0.20): m.ring((x, -D / 2 - 0.002, z), 0.062, 0.004, 'Plastic', INK, rot=(90, 0, 0), seg=24, sides=6)
+        m.ball((x - s * 0.195, -D / 2 - 0.008, 0.28), 0.012, 'Steel', BRASS, seg=12)
+    return m
+
+
+def Clutter():
+    """On top of the stand, beside the TV and on it."""
+    m = Model('Clutter')
+    for k in range(4): tape(m, k * 6 + 1, (-0.54 - 0.09, -0.13, 0.0 + 0.0275 * (k + 1)), (0, 90, (-5, 8, -2, 11)[k]))
+    m.lathe([(0.032, 0), (0.034, 0.004), (0.036, 0.085), (0.034, 0.088), (0.031, 0.086), (0.029, 0.01), (0, 0.01)], 'Gloss', '#e6dfcc', c=(0.52, -0.08, 0), seg=24); m.ring((0.52 + 0.036, -0.08, 0.045), 0.022, 0.005, 'Gloss', '#e6dfcc', rot=(90, 0, 0), arc=360, seg=18)
+    for k, (dx, c) in enumerate(((-0.012, '#e0a93a'), (0.008, '#c0392f'), (0.0, '#2f5d8a'))): m.cyl((0.52 + dx, -0.08 + 0.008 * (k - 1), 0.09), 0.0036, 0.15, 'Wood', c, seg=6, rot=(8 * (k - 1), 9 * (k - 1), 0))
+    m.box((0.62, 0.02, 0.075), (0.012, 0.115, 0.15), 'Wood', '#c99b62', bevel=0.003, seg=1, rot=(0, 0, 78)); picture(m, 'Arcade', (0.6205, 0.0125, 0.075), 0.10, 0.125, rot=(0, 0, -12))
+    return m
+
+
+def Console():
+    """DUO-16. Its two ports look towards -y."""
+    m = Model('Console'); grey, purple = '#b5b2ab', '#6a4fb0'
+    m.box((0, 0, 0.026), (0.25, 0.20, 0.036), 'Plastic', grey, bevel=0.009, seg=3); m.box((0, 0.005, 0.048), (0.235, 0.17, 0.018), 'Plastic', '#c6c3bc', bevel=0.007, seg=2)
+    m.box((0, 0.028, 0.0565), (0.115, 0.034, 0.006), 'Plastic', '#7a7772', bevel=0.002, seg=1); cartridge(m, (0, 0.028, 0.035), (0, 0, 0))
+    for x in (-0.08, 0.08): m.box((x, -0.032, 0.0595), (0.026, 0.042, 0.010), 'Plastic', purple, bevel=0.003); m.box((x, -0.026, 0.0655), (0.02, 0.012, 0.005), 'Plastic', '#8a72cc', bevel=0.002, seg=1)
+    m.box((0, -0.04, 0.0585), (0.05, 0.02, 0.006), 'Plastic', purple, bevel=0.002, seg=1); picture(m, 'Buttons', (0, -0.071, 0.0573), 0.07, 0.024, rot=(-90, 0, 0))
+    for k, x in enumerate((-0.045, 0.015)):  # as Unity counts, Player 1's is on the left: this model is turned to face the room
+        m.box((-x, -0.1, 0.024), (0.046, 0.006, 0.022), 'Plastic', '#55534f', bevel=0.004, seg=2); m.box((-x, -0.103, 0.024), (0.034, 0.003, 0.012), 'Plastic', INK, bevel=0.003, seg=1)
+    m.box((-0.095, -0.1, 0.030), (0.010, 0.004, 0.004), 'Glow', '#ff3a20', alpha=0.0)
+    for x in (-1, 1):
+        for k in range(5): m.box((x * 0.122, -0.04 + k * 0.022, 0.03), (0.006, 0.010, 0.022), 'Plastic', '#8f8c86')
+    return m
+
+
+def Dresser():
+    m = Model('Dresser'); W, D, H = 0.92, 0.44, 0.84; wood = '#8d5a33'
+    m.box((0, 0.004, H / 2 + 0.03), (W - 0.02, D - 0.02, H - 0.08), 'Wood', wood, bevel=0.006); m.box((0, 0, H - 0.012), (W + 0.02, D + 0.02, 0.026), 'Wood', wood, bevel=0.007)
+    for x in (-1, 1):
+        for y in (-1, 1): m.lathe([(0.018, 0), (0.026, 0.02), (0.03, 0.05), (0.03, 0.075)], 'Wood', '#6b4326', c=(x * (W / 2 - 0.05), y * (D / 2 - 0.05), 0), seg=14)
+    for k in range(3):
+        z, out = 0.19 + k * 0.232, 0.10 if k == 2 else 0.0
+        if out: m.box((0, -D / 2 - out / 2, z), (W - 0.12, out + 0.02, 0.17), 'Wood', '#6b4326')
+        m.box((0, -D / 2 - 0.002 - out, z), (W - 0.07, 0.022, 0.212), 'Wood', wood, bevel=0.006)
+        for x in (-0.25, 0.25): m.lathe([(0.008, 0), (0.007, 0.012), (0.017, 0.02), (0.015, 0.03), (0, 0.033)], 'Steel', BRASS, c=(x, -D / 2 - 0.012 - out, z), rot=(90, 0, 0), seg=14)
+    # Things hang out of the open drawer.
+    for x, c, w in ((-0.2, '#c0392f', 0.17), (0.05, '#e0a93a', 0.14), (0.24, '#1f8a86', 0.16)):
+        m.blob([((x, -D / 2 - 0.055, 0.75), (w / 2, 0.045, 0.03)), ((x + 0.02, -D / 2 - 0.115, 0.70), (w / 2 - 0.02, 0.016, 0.07))], 'Cloth', c, voxel=0.012, smooth=3, faces=420, rough=0.02)
+    # On top: a cap, cassettes, hair gel, a comb in a glass.
+    keep, m.place = m.place, move(0.27, -0.03, H) @ turn(z=-28)
+    m.lathe([(0.088, 0), (0.089, 0.02), (0.08, 0.06), (0.055, 0.088), (0.02, 0.1), (0, 0.101)], 'Cloth', '#2f5d8a', seg=24); m.ball((0, 0, 0.101), 0.007, 'Cloth', '#e0a93a', seg=10)
+    m.slab([(0.075 * math.cos(math.radians(a)) * 1.02, -0.045 - 0.115 * math.sin(math.radians(a))) for a in range(180, -1, -15)], 0.006, 'Cloth', '#e0a93a', m=move(0, 0, 0.004)); m.place = keep
+    for k in range(3): m.box((-0.33 + 0.004 * k, -0.06, H + 0.008 + k * 0.0165), (0.108, 0.068, 0.015), 'Gloss', ['#2b2b33', '#c9c4b8', '#7a2f2a'][k], bevel=0.002, seg=1, rot=(0, 0, (9, -6, 14)[k]))
+    m.lathe([(0.028, 0), (0.03, 0.004), (0.03, 0.055), (0.031, 0.058), (0.031, 0.074), (0, 0.075)], 'Gloss', '#3fae9a', c=(-0.12, 0.04, H), seg=20); m.lathe([(0.02, 0), (0.021, 0.15), (0.012, 0.165), (0.011, 0.18), (0, 0.181)], 'Steel', '#d65a9a', c=(-0.05, 0.08, H), seg=18)
+    # The mirror over it, with snapshots stuck in its frame.
+    z = H + 0.46
+    m.box((0, D / 2 - 0.004, z), (0.60, 0.022, 0.76), 'Wood', '#6b4326', bevel=0.006); m.box((0, D / 2 - 0.0165, z), (0.52, 0.004, 0.68), 'Mirror', '#dfe6ea')
+    for x, y, a in ((-0.235, 0.30, 7), (-0.24, 0.17, -5), (0.235, -0.27, 4)):
+        m.box((x, D / 2 - 0.0195, z + y), (0.075, 0.002, 0.09), 'Plastic', WHITE, rot=(0, a, 0)); picture(m, 'Mag%d' % (abs(int(y * 100)) % 4), (x, D / 2 - 0.0208, z + y + 0.008), 0.064, 0.064, rot=(0, a, 0))
+    return m
+
+
+def Radiator():
+    m = Model('Radiator')
+    for k in range(12):
+        x = -0.44 + k * 0.08
+        m.box((x, 0, 0.36), (0.066, 0.10, 0.52), 'Gloss', '#e4dcc8', bevel=0.022, seg=3)
+        if k: m.cyl((x - 0.04, 0, 0.18), 0.018, 0.04, 'Gloss', '#e4dcc8', rot=(0, 90, 0), seg=12); m.cyl((x - 0.04, 0, 0.54), 0.018, 0.04, 'Gloss', '#e4dcc8', rot=(0, 90, 0), seg=12)
+    for x in (-0.36, 0.36): m.box((x, 0, 0.05), (0.03, 0.08, 0.1), 'Gloss', '#d8cfb8', bevel=0.008)
+    m.tube([(0.47, 0, 0.18), (0.54, 0, 0.18), (0.54, 0, 0.0)], 0.013, 'Steel', '#b9b3a4', seg=10); m.lathe([(0.02, 0), (0.024, 0.01), (0.022, 0.04), (0, 0.045)], 'Plastic', INK, c=(0.54, 0, 0.2), seg=14)
+    return m
+
+
+def Records():
+    """A milk crate of records with the player on top."""
+    m = Model('Records'); r = random.Random(3); W, D, H, c = 0.38, 0.32, 0.28, '#d9743a'
+    for x in (-1, 1):
+        for z in (0.02, 0.1, 0.18, 0.265): m.box((x * W / 2, 0, z), (0.012, D, 0.026), 'Plastic', c, bevel=0.003, seg=1)
+        for y in (-1, 1): m.box((x * W / 2, y * D / 2, H / 2), (0.022, 0.022, H), 'Plastic', c, bevel=0.004, seg=1)
+    for y in (-1, 1):
+        for z in (0.02, 0.1, 0.18, 0.265): m.box((0, y * D / 2, z), (W, 0.012, 0.026), 'Plastic', c, bevel=0.003, seg=1)
+        for k in range(5): m.box((-0.13 + k * 0.065, y * D / 2, H / 2), (0.012, 0.01, H - 0.02), 'Plastic', c)
+    m.box((0, 0, 0.012), (W, D, 0.01), 'Plastic', c)
+    for k in range(16): m.box((-0.165 + k * 0.022, 0.0, 0.165), (0.009, 0.29, 0.29), 'Cloth', r.choice(['#7a2f2a', '#28507a', '#d9d0b8', '#2b2b33', '#c99a3a', '#5a3f7a', '#1f8a86']), rot=(0, r.uniform(-3, 5), 0))
+    m.box((0, 0, 0.318), (0.46, 0.36, 0.014), 'Wood', '#a06a3c', bevel=0.003, seg=1)
+    m.merge(stored('RecordPlayer'), move(0, 0, 0.325) @ scale(0.92))
+    return m
+
+
+def Phone():
+    m = Model('Phone'); m.merge(stored('Telephone'), scale(0.86))
+    m.tube([(0.08, 0.05, 0.02), (0.13, 0.02, 0.006), (0.10, -0.07, 0.006), (0.16, -0.10, 0.004)], 0.0035, 'Plastic', INK, seg=6, smooth_path=6)
+    return m
+
+
+def PizzaBox():
+    m = Model('PizzaBox'); card, inside = '#c9b48c', '#d8c6a0'
+    m.box((0, 0, 0.004), (0.40, 0.40, 0.006), 'Cloth', inside)
+    for x in (-1, 1): m.box((x * 0.2, 0, 0.021), (0.005, 0.40, 0.04), 'Cloth', card)
+    for y in (-1, 1): m.box((0, y * 0.2, 0.021), (0.40, 0.005, 0.04), 'Cloth', card)
+    pie = stored('PizzaPie')
+    m.merge(pie, move(0, 0, 0.009) @ turn(z=20) @ scale(0.9))
+    # Leaning open.
+    keep, m.place = m.place, m.place @ move(0, 0.203, 0.04) @ turn(x=24)
+    m.box((0, 0, 0.2), (0.40, 0.005, 0.40), 'Cloth', card); picture(m, 'Pizza', (0, 0.0032, 0.2), 0.39, 0.39, rot=(0, 0, 180)); m.box((0, -0.0032, 0.2), (0.39, 0.002, 0.39), 'Cloth', inside)
+    for x in (-1, 1): m.box((x * 0.2, -0.018, 0.2), (0.005, 0.036, 0.40), 'Cloth', card)
+    m.place = keep
+    m.cyl((0, 0, 0.0092), 0.182, 0.0012, 'Cloth', '#b59a68', seg=32)
+    return m
+
+
+def can(m, which, c, rot=(0, 0, 0)):
+    keep, m.place = m.place, m.place @ at(c, rot)
+    m.lathe([(0.02, 0.004), (0.026, 0), (0.0325, 0.009), (0.0325, 0.01)], 'Steel', STEEL, seg=24, caps=True); wrap(m, which, (0, 0, 0.0585), 0.0325, 0.097, seg=24)
+    m.lathe([(0.0325, 0.107), (0.027, 0.119), (0.0265, 0.122), (0.0245, 0.122), (0.024, 0.117), (0, 0.117)], 'Steel', STEEL, seg=24, caps=False); m.box((0, -0.006, 0.1185), (0.012, 0.02, 0.0015), 'Steel', STEEL, bevel=0.0005, seg=1)
+    m.place = keep
+
+
+def Chips(m, c, rot):
+    """A bag lying on its back, open at one end."""
+    keep, m.place = m.place, m.place @ at(c, rot)
+    n, W, L = 10, 0.20, 0.29
+    for side, name in ((1, 'Chips0'), (-1, 'Chips1')):
+        u0, v0, u1, v1 = cell(name)
+        bm = bmesh.new(); lay = bm.loops.layers.uv.new('uv'); g = []
+        for j in range(n + 1):
+            for i in range(n + 1):
+                u, v = i / n, j / n; puff = (1 - (2 * u - 1) ** 4) * (1 - (2 * v - 1) ** 6)
+                z = 0.036 + side * 0.033 * puff + 0.004 * math.sin(i * 2.7 + j * 1.9) * puff
+                g.append((bm.verts.new(((u - 0.5) * W * (1 - 0.05 * puff), (v - 0.5) * L, max(z, 0.002) if j not in (0, n) else 0.03)), (u0 + (u1 - u0) * u, v0 + (v1 - v0) * v)))
+        for j in range(n):
+            for i in range(n):
+                q = [g[j * (n + 1) + i], g[j * (n + 1) + i + 1], g[(j + 1) * (n + 1) + i + 1], g[(j + 1) * (n + 1) + i]]
+                if side < 0: q.reverse()
+                f = bm.faces.new([v for v, _ in q])
+                for l, (_, uv) in zip(f.loops, q): l[lay].uv = uv
+        m.add(bm, 'Decal', (1, 1, 1), smooth=80, uv='own')
+    r = random.Random(2)
+    for k in range(9): a, d = r.uniform(-0.9, 0.9), r.uniform(0.02, 0.13); m.slab([(0.022, 0), (-0.012, 0.019), (-0.012, -0.019)], 0.0025, 'Plastic', '#eea83a', m=at((math.sin(a) * d, L / 2 + math.cos(a) * d, 0.001 + 0.003 * (k % 3)), (r.uniform(-9, 9), r.uniform(-9, 9), r.uniform(0, 360))))
+    m.place = keep
+
+
+def Snacks():
+    """On the rug, between everybody. (0, 0) is a little to the right of the rug's middle; in Blender's axes, so x runs to the room's left."""
+    m = Model('Snacks')
+    can(m, 'Cola', (0.0, 0.0, 0), (0, 0, 60)); can(m, 'Lime', (0.085, 0.045, 0), (0, 0, 200)); can(m, 'Cola', (-0.42, 0.20, 0.0325), (90, 0, 70)); can(m, 'Lime', (0.72, -0.12, 0), (0, 0, 20))
+    Chips(m, (-0.21, 0.02, 0), (0, 0, 152)); m.merge(stored('Popcorn'), move(0.30, 0.02, 0) @ turn(z=20))
+    for g, x, y, a in ((0, 0.52, -0.28, 24), (1, 0.62, -0.36, -14), (2, -0.55, -0.30, 160)):
+        m.box((x, y, 0.004 + 0.007 * (g == 1)), (0.21, 0.28, 0.006), 'Gloss', WHITE, rot=(0, 0, a)); picture(m, 'Mag%d' % g, (x, y, 0.0075 + 0.007 * (g == 1)), 0.208, 0.278, rot=(-90, 0, a))
+    for x, y, a, c in ((-0.30, -0.34, 30, '#8d8a86'), (-0.20, -0.42, -50, '#3a3a42')): cartridge(m, (x, y, 0.009), (-90, 0, a), c)
+    for k in range(3): tape(m, 9 + k * 4, (1.02 + 0.09, -0.20, 0.0275 * (k + 1)), (0, 90, (12, -6, 25)[k]))
+    return m
+
+
+def Sneakers(m, c, a, col, trim):
+    for s, da in ((-1, -6), (1, 9)):
+        keep, m.place = m.place, m.place @ at(c, (0, 0, a)) @ move(s * 0.055, 0.03 * s, 0) @ turn(z=da)
+        m.slab(rounded(0.082, 0.21, 0.04, 5), 0.022, 'Rubber', WHITE, bevel=0.004); m.blob([((0, 0.035, 0.05), (0.036, 0.062, 0.05)), ((0, -0.04, 0.036), (0.036, 0.06, 0.03))], 'Cloth', col, voxel=0.009, smooth=3, faces=500)
+        m.ring((0, 0.042, 0.09), 0.026, 0.007, 'Cloth', trim, seg=16, sides=6)
+        for k in range(3): m.box((0, -0.012 - k * 0.017, 0.073 - k * 0.006), (0.045, 0.005, 0.004), 'Cloth', WHITE, rot=(20, 0, 0))
+        m.place = keep
+
+
+def cushion(m, c, rot, col, trim, s=0.36):
+    keep, m.place = m.place, m.place @ at(c, rot); n = 12; bm = bmesh.new(); sides = []
+    for side in (1, -1):
+        g = []
+        for j in range(n + 1):
+            for i in range(n + 1):
+                u, v = i / n * 2 - 1, j / n * 2 - 1; p = (1 - u ** 4) * (1 - v ** 4)
+                g.append(bm.verts.new((u * s / 2 * (1 - 0.09 * (1 - v * v)), v * s / 2 * (1 - 0.09 * (1 - u * u)), side * 0.075 * p ** 0.6)))
+        for j in range(n):
+            for i in range(n): q = [g[j * (n + 1) + i], g[j * (n + 1) + i + 1], g[(j + 1) * (n + 1) + i + 1], g[(j + 1) * (n + 1) + i]]; bm.faces.new(q if side > 0 else q[::-1])
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+    m.add(bm, 'Cloth', col, smooth=80)
+    e = [(-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1)]
+    for (x0, y0), (x1, y1) in zip(e, e[1:]):
+        pts = [(x0 + (x1 - x0) * t / 6, y0 + (y1 - y0) * t / 6) for t in range(7)]; m.tube([(u * s / 2 * (1 - 0.09 * (1 - v * v)), v * s / 2 * (1 - 0.09 * (1 - u * u)), 0) for u, v in pts], 0.005, 'Cloth', trim, seg=6)
+    m.place = keep
+
+
+def Couch():
+    """From storage, with a quilt over its back and cushions."""
+    m = Model('Couch'); m.merge(stored('Sofa'), Matrix.Identity(4))
+    n, k, W = 26, 12, 1.12
+    path = [Vector((0, y, z)) for y, z in ((0.125, 0.60), (0.155, 0.72), (0.185, 0.86), (0.215, 0.965), (0.27, 1.045), (0.36, 1.05), (0.45, 1.035), (0.505, 0.96), (0.515, 0.80), (0.517, 0.62), (0.517, 0.46))]
+    way, _ = kit.spline(path, [1] * len(path), 3); length = [0]
+    for a, b in zip(way, way[1:]): length.append(length[-1] + (b - a).length)
+    bm = bmesh.new(); lay = bm.loops.layers.uv.new('uv'); rows = []
+    for j, p in enumerate(way):
+        t = length[j] / length[-1]; d = (way[min(j + 1, len(way) - 1)] - way[max(0, j - 1)]).normalized(); nrm = Vector((0, -d.z, d.y))
+        if nrm.dot(Vector((0, -0.2, 1))) < 0 and j < 12: nrm = -nrm
+        row = []
+        for i in range(n + 1):
+            u = i / n; fold = 0.007 * math.sin(u * 23 + t * 2) * (abs(t - 0.5) * 2) + 0.004 * math.sin(u * 51)
+            q = p + nrm * (0.012 + fold); row.append((bm.verts.new((0.32 + (u - 0.5) * W + 0.02 * math.sin(t * 9), q.y, q.z + (0.02 * math.sin(u * 7) if j in (0, len(way) - 1) else 0))), (u * 1.0, t * 0.92)))
+        rows.append(row)
+    for a, b in zip(rows, rows[1:]):
+        for i in range(n):
+            q = [a[i], a[i + 1], b[i + 1], b[i]]; f = bm.faces.new([v for v, _ in q])
+            for l, (_, uv) in zip(f.loops, q): l[lay].uv = uv
+    m.add(bm, 'Quilt', (1, 1, 1), smooth=80, uv='own')
+    cushion(m, (-0.74, 0.08, 0.64), (-72, 0, 14), '#1f7f7a', '#e0a93a'); cushion(m, (0.80, 0.06, 0.63), (-70, 0, -22), '#c98f2c', '#7a2f2a', 0.33)
+    return m
+
+
+def Beanbag():
+    m = Model('Beanbag'); m.merge(stored('BeanBag', {'Cloth': ('Cloth', None)}), Matrix.Identity(4))
+    return m
+
+
+def Trophies():
+    """The board over the couch. What stands on it is won: see Locker.Cups."""
+    m = Model('TrophyShelf'); W = 1.72
+    m.box((0, 0.075, 0), (W, 0.17, 0.026), 'Wood', '#8d5a33', bevel=0.005)
+    for x in (-0.62, 0.62): m.tube([(x, 0.15, -0.13), (x, 0.13, -0.05), (x, 0.03, -0.018)], 0.009, 'Steel', BRASS, seg=8, smooth_path=5); m.box((x, 0.157, -0.07), (0.022, 0.006, 0.14), 'Steel', BRASS, bevel=0.002, seg=1)
+    for k in range(8): m.box((-0.735 + k * 0.21, -0.0115, 0), (0.075, 0.003, 0.015), 'Steel', BRASS)
+    return m

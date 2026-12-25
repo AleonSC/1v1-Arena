@@ -32,13 +32,21 @@ namespace Saber
     }
 
     /// <summary>Something to be seen and heard.</summary>
-    public enum Ev { Swing, HeavySwing, Leap, Land, Hit, HeavyHit, Block, HeavyBlock, Parry, Break, Clash, Lock, Strain, Unlock, Push, Pushed, Wall, Dodge, Tired, Ko, Trip, Thud, Pull, Lift, Slam, Crash, Charged, Unleash, Rush, Toss, Catch }
+    public enum Ev { Swing, HeavySwing, Leap, Land, Hit, HeavyHit, Block, HeavyBlock, Parry, Break, Clash, Lock, Strain, Unlock, Push, Pushed, Wall, Dodge, Tired, Ko, Trip, Thud, Pull, Lift, Slam, Crash, Charged, Unleash, Rush, Toss, Catch, Sever }
 
     public struct Event
     {
         public Ev Kind;
-        /// <summary>Who did it. For Hit, Block, Pushed and Trip: who it was done to.</summary>
+        /// <summary>Who did it. For Hit, Block, Pushed, Trip and Sever: who it was done to.</summary>
         public int Who;
+    }
+
+    /// <summary>What a blade can take off somebody in hard mode, a bit each. They hold the saber in the right hand.</summary>
+    public static class Part
+    {
+        public const int LeftArm = 1, RightArm = 2, LeftLeg = 4, RightLeg = 8, Head = 16, Arms = LeftArm | RightArm, Legs = LeftLeg | RightLeg;
+        /// <summary>How many different ones there are: bits 0 to 4.</summary>
+        public const int Count = 5;
     }
 
     public class Fighter
@@ -66,6 +74,8 @@ namespace Saber
         /// <summary>Where their blade is: 0 = in their hands, 1 = thrown and on its way out, 2 = coming back. For how long it has been, its middle over the floor, and which way it was thrown.</summary>
         public int Aloft, Flown;
         public Vector2 Blade, Line;
+        /// <summary>Hard mode: what they have lost (see Part), frames they go on bleeding, and where a one-armed swing is between two frames: every fifth is skipped.</summary>
+        public int Lost, Bleed, Slow;
 
         public Move Move => Move.All[Cut];
         public bool Holds(int bit) => (Held & bit) != 0;
@@ -80,6 +90,11 @@ namespace Saber
         public bool Floored => St == St.Down || St == St.Tripped;
         /// <summary>This attack stays low: it goes under a guard and under other blades.</summary>
         public bool Sweeping => St == St.Attack && Cut == (int)Saber.Cut.Sweep;
+        /// <summary>A leg short: down on one knee.</summary>
+        public bool Lame => (Lost & Part.Legs) != 0;
+        /// <summary>Without the off arm there is no hand left for the Force, and only one on the hilt to guard with. Without the sword arm the saber is in the other hand: slower and weaker.</summary>
+        public bool NoOffArm => (Lost & Part.LeftArm) != 0;
+        public bool NoSwordArm => (Lost & Part.RightArm) != 0;
         public bool Guarding => St == St.Guard || St == St.Blocked && Holds(Pad.Weave);
     }
 
@@ -92,6 +107,7 @@ namespace Saber
     /// A thrown blade can be blocked, parried or dodged. Whoever threw it can do nothing at all until it is back.
     /// A guard raised at the last moment parries anything, and leaves the attacker open.
     /// The special move can be dodged, parried or, by a guard that is nearly full, blocked. After a cut that landed there's no time for any of that.
+    /// Hard mode adds one thing: a cut that lands on someone who is wide open, and hurt already, takes off a limb (see Severs).
     /// </summary>
     public class Sim
     {
@@ -102,6 +118,16 @@ namespace Saber
         /// <summary>How far ahead of its middle a thrown blade cuts: it spins like a wheel.</summary>
         public const float TossReach = 0.9f;
         const int WishTime = 11, SlideTime = 16;
+
+        /// <summary>Hard mode: how low their health has to be for a cut to take the first limb, and the ones after it.</summary>
+        public const float FirstLimb = 60f, NextLimb = 30f;
+        /// <summary>What a stump bleeds, in health a second, and for how many frames. It never kills by itself.</summary>
+        public const float BleedRate = 1f;
+        public const int BleedTime = 360;
+        /// <summary>One hand on the hilt: what a guard wears more. The wrong hand: what is left of the damage. On one knee: of walking, and of the step in an attack.</summary>
+        const float LooseGuard = 1.5f, WrongHand = 0.75f, Hobble = 0.4f, Lurch = 0.3f;
+        /// <summary>How long the picture freezes when something comes off.</summary>
+        const int SeverStop = 18;
 
         /// <summary>The special move: how long the other one is frozen, when the dash is over, and all of it if it doesn't land.</summary>
         public const int FlashTime = 36, RushTo = 58, UnleashTime = 96;
@@ -118,6 +144,8 @@ namespace Saber
         static readonly (int At, float Gap)[] spacing = { (0, 1.5f), (19, 1.45f), (56, 1.45f), (62, 1.5f), (78, 2.3f), (UpAt, 2.3f), (134, 1.3f), (166, 1.25f), (DownAt, 1.75f) };
 
         public readonly Fighter[] P = { new Fighter(), new Fighter() };
+        /// <summary>Hard mode.</summary>
+        public bool Maims;
         public int Tick, Stop, Winner = -1;
         /// <summary>Blade lock: frames it has run, who is winning (1 = Player 1 has it, -1 = Player 2), and frames since blades last met.</summary>
         public int LockT, SinceClash = 999;
@@ -219,6 +247,7 @@ namespace Saber
         void Act(int i)
         {
             var f = P[i];
+            if (f.St == St.Attack && f.NoSwordArm && ++f.Slow >= 5) { f.Slow = 0; return; }
             f.F++;
             switch (f.St)
             {
@@ -298,7 +327,7 @@ namespace Saber
             {
                 if (f.Cool > 0) return false;
                 f.Wish = 0;
-                if (f.Guard < DodgeCost) { Say(Ev.Tired, i); return false; }
+                if (f.Guard < DodgeCost || f.Lame) { Say(Ev.Tired, i); return false; }
                 f.Guard -= DodgeCost; f.Rest = 0;
                 var way = Stick(f);
                 f.Way = way == Vector2.zero ? -ToRival(i) : way;
@@ -309,7 +338,7 @@ namespace Saber
             if (Storm(i)) return true;
             f.Wish = 0;
             if ((wish & Pad.Throw) != 0) Attack(i, Cut.Sweep);
-            else Attack(i, (wish & Pad.Heavy) != 0 ? gap > LeapFrom ? Cut.Leap : Cut.Chop : gap > LungeFrom && gap < LungeTo ? Cut.Lunge : Cut.Slash);
+            else Attack(i, (wish & Pad.Heavy) != 0 ? gap > LeapFrom && !f.Lame ? Cut.Leap : Cut.Chop : gap > LungeFrom && gap < LungeTo && !f.Lame ? Cut.Lunge : Cut.Slash);
             return true;
         }
 
@@ -318,7 +347,7 @@ namespace Saber
         {
             var f = P[i];
             if (!f.Holds(Pad.Special) || f.Spent != 0 || Over || f.Aloft != 0) return false;
-            if (f.Force < PushCost) { f.Spent = 1; Say(Ev.Tired, i); return false; }
+            if (f.Force < PushCost || f.NoOffArm) { f.Spent = 1; Say(Ev.Tired, i); return false; }
             if (f.Holds(Pad.Weave))
             {
                 f.Force -= PushCost;
@@ -356,6 +385,7 @@ namespace Saber
             f.Cut = (int)cut;
             f.Met = 0;
             f.Wish = 0;
+            f.Slow = 0;
             if (cut == Cut.Leap) f.Way = ToRival(i) * Mathf.Clamp(Gap - 1.45f, 0f, 3.2f) / ((f.Move.Startup - LiftOff) * Dt);
         }
 
@@ -376,7 +406,7 @@ namespace Saber
             else
             {
                 int from = m.Startup / 3, frames = m.Startup + 1 - from;
-                if (f.F > from && f.F <= m.Startup + 1) f.Vel = Gap > 1.15f ? f.Face * (m.Step / (frames * Dt)) : Vector2.zero;
+                if (f.F > from && f.F <= m.Startup + 1) f.Vel = Gap > 1.15f ? f.Face * (m.Step * (f.Lame ? Lurch : 1f) / (frames * Dt)) : Vector2.zero;
             }
             if (Over && f.F > m.Startup + m.Active + 6) { Enter(f, St.Ready); return; }
 
@@ -394,6 +424,7 @@ namespace Saber
         {
             var f = P[i];
             var way = Stick(f);
+            if (f.Lame) speed *= Hobble;
             float ahead = Vector2.Dot(way, ToRival(i));
             f.Vel = Vector2.MoveTowards(f.Vel, way * speed * (ahead > 0f ? Mathf.Lerp(2.9f, 3.4f, ahead) : Mathf.Lerp(2.9f, 2.4f, -ahead)), 0.55f);
         }
@@ -506,7 +537,7 @@ namespace Saber
                     return;
                 }
                 o.Cut = cut;
-                o.Guard -= m.Wear;
+                o.Guard -= m.Wear * (o.NoOffArm ? LooseGuard : 1f);
                 o.Rest = 0;
                 o.Force = Mathf.Min(Full, o.Force + 3f);
                 o.Vel = away * m.Knock * 0.7f;
@@ -528,13 +559,42 @@ namespace Saber
             f.Met = 1;
             f.Force = Mathf.Min(Full, f.Force + 8f);
             bool caught = o.St == St.Attack && o.F <= o.Move.Startup, falling = o.St == St.Lofted; // caught winding up, or out of the air
-            Hurt(1 - i, m.Damage * (caught ? 1.2f : 1f));
+            bool open = o.St == St.Attack || o.St == St.Stagger;
+            float damage = m.Damage * (caught ? 1.2f : 1f) * (f.NoSwordArm ? WrongHand : 1f);
+            int off = Maims ? Severs(o, (Cut)cut, open, o.Hp - damage) : 0;
+            Hurt(1 - i, damage);
             o.Cut = cut;
             o.Vel = away * m.Knock;
             Stop = m.Stop;
             Say(sweep ? Ev.Trip : m.Damage > 10f ? Ev.HeavyHit : Ev.Hit, 1 - i);
+            if (off != 0) Sever(1 - i, off);
             if (Over) return;
             if (falling) Drop(o); else Enter(o, sweep ? St.Tripped : St.Hurt, m.Stun);
+        }
+
+        /// <summary>
+        /// Hard mode: what this cut takes off them, or 0. left: the health they will have after it. The move picks the limb. The head only
+        /// goes with the last blow, and only to a blade that comes from the side.
+        /// </summary>
+        static int Severs(Fighter o, Cut cut, bool open, float left)
+        {
+            if (left <= 0f && (cut == Cut.Slash || cut == Cut.Backhand || cut == Cut.Spin || cut == Cut.Throw)) return Part.Head;
+            if (cut == Cut.Lunge) return 0; // goes in and out again
+            if (left > 0f && (!open || left >= (o.Lost == 0 ? FirstLimb : NextLimb))) return 0;
+            int first = cut == Cut.Sweep ? Part.RightLeg : cut == Cut.Slash || cut == Cut.Throw ? Part.LeftArm : Part.RightArm; // their left is where a slash comes from
+            int other = (cut == Cut.Sweep ? Part.Legs : Part.Arms) ^ first;
+            return (o.Lost & first) == 0 ? first : (o.Lost & other) == 0 ? other : 0;
+        }
+
+        /// <summary>Off it comes. Without any arms there is nothing left to fight with.</summary>
+        void Sever(int i, int part)
+        {
+            var f = P[i];
+            f.Lost |= part;
+            f.Bleed = BleedTime;
+            Stop = SeverStop;
+            Say(Ev.Sever, i);
+            if (!Over && (f.Lost & Part.Arms) == Part.Arms) Hurt(i, f.Hp);
         }
 
         void Hurt(int i, float damage)
@@ -845,6 +905,9 @@ namespace Saber
             if (f.Cool > 0) f.Cool--;
             if (++f.Rest > 45 && f.St != St.Blocked) f.Guard = Mathf.Min(Full, f.Guard + (f.St == St.Guard ? 0.2f : 0.55f));
             f.Force = Mathf.Min(Full, f.Force + 0.09f);
+            if (f.Bleed <= 0 || Over) return;
+            f.Bleed--;
+            f.Hp = Mathf.Max(Mathf.Min(f.Hp, 1f), f.Hp - BleedRate * Dt);
         }
 
         /// <summary>Anticlockwise seen from above, in degrees.</summary>
@@ -857,7 +920,7 @@ namespace Saber
         // ---------------------------------------------------------------- as numbers
 
         /// <summary>How many numbers Save writes.</summary>
-        public const int Size = 8 + 2 * 33;
+        public const int Size = 9 + 2 * 36;
 
         class Row
         {
@@ -875,6 +938,9 @@ namespace Saber
         void Go(float[] d, int at, bool loading)
         {
             row.D = d; row.At = at; row.Loading = loading;
+            int maims = Maims ? 1 : 0;
+            row.Do(ref maims);
+            Maims = maims != 0;
             row.Do(ref Tick); row.Do(ref Stop); row.Do(ref Winner); row.Do(ref LockT); row.Do(ref SinceClash); row.Do(ref LockV); row.Do(ref Axis);
             foreach (var f in P)
             {
@@ -884,6 +950,7 @@ namespace Saber
                 row.Do(ref f.Hp); row.Do(ref f.Guard); row.Do(ref f.Force);
                 row.Do(ref f.Held); row.Do(ref f.Wish); row.Do(ref f.WishAge); row.Do(ref f.Rest); row.Do(ref f.Cool); row.Do(ref f.Unguarded); row.Do(ref f.Window); row.Do(ref f.Spent); row.Do(ref f.Hard); row.Do(ref f.Near); row.Do(ref f.Meter);
                 row.Do(ref f.Aloft); row.Do(ref f.Flown); row.Do(ref f.Blade); row.Do(ref f.Line);
+                row.Do(ref f.Lost); row.Do(ref f.Bleed); row.Do(ref f.Slow);
                 f.St = (St)st;
             }
         }

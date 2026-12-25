@@ -15,6 +15,10 @@ public sealed class Briefing
     /// <summary>What a newcomer has to know, most important first.</summary>
     public (string Name, string Text)[] Rules = Array.Empty<(string, string)>();
     public Binding[] Controls = Array.Empty<Binding>();
+    /// <summary>What hard mode does to this game, in one line. Leave it out if the game has none. With it comes a skull that both players have to light.</summary>
+    public string HardMode = "";
+    /// <summary>The rules it adds. They take the place of the others as soon as someone lights their half of the skull.</summary>
+    public (string Name, string Text)[] HardRules = Array.Empty<(string, string)>();
 
     /// <summary>One row of the controls. Keys go in brackets, which draws them as keys: "Hold [Space]".</summary>
     public sealed class Binding

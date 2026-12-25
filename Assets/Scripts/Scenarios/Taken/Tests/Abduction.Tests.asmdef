@@ -1,0 +1,13 @@
+{
+    "name": "Abduction.Tests",
+    "rootNamespace": "Abduction.Tests",
+    "references": ["Abduction.Sim"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "ABDUCTION_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.test-framework", "expression": "1.0.0", "define": "ABDUCTION_TESTS" }
+    ]
+}
