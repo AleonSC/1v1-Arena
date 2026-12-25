@@ -39,7 +39,7 @@ public class Updraft : Scenario
             : new[]
             {
                 new Briefing.Binding("Choose a setting", "[W] [S]", "[Up] [Down]", "[Left stick]"), new Briefing.Binding("Change it", "[A] [D]", "[Left] [Right]", "[Left stick]"),
-                new Briefing.Binding("Done folding", "[Space]", "[Enter]", "[A]"), new Briefing.Binding("Aim", "[W] [A] [S] [D]", "[Arrow keys]", "[Left stick]"),
+                new Briefing.Binding("Done folding", "[Space]", "[Enter]", "[A]"), new Briefing.Binding("Aim", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
                 new Briefing.Binding("Throw: hold, let go", "[Space]", "[Enter]", "[A]"), new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
             },
     };
