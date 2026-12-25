@@ -807,14 +807,19 @@ public static class GameArt
             if (quizzed[i] == null) quizzed[i] = Resources.Load<Texture2D>("Quiz/Menu" + i);
             if (quizzed[i] == null) continue;
             if (i == 0) c.Image(quizzed[i], new Shift(0f, 0f, 1f));
-            else if (i == 1) { if (down < 210f) c.Image(quizzed[i], new Shift(1.6f * Sin(t * 27f), down, 1f)); }
-            else c.Image(quizzed[i], new Shift(3f * Sin(t * 0.9f), 3f * Sin(t * 1.4f) - wave, 1.04f));
+            else if (i == 1) { if (down < 210f) c.Image(quizzed[i], new Shift(1.6f * Sin(t * 27f), down - 14f, 1f)); }
+            else
+            {
+                float lift = 3f * Sin(t * 1.4f) - wave - 30f;
+                c.Image(quizzed[i], new Shift(3f * Sin(t * 0.9f), lift, 1.04f));
+                c.Box(0f, 320f + lift, 900f, 300f, new Color(0.67f, 0.98f, 0.43f)); // and on it goes, below the picture
+            }
         }
         // What flies up when they land.
         for (int i = 0; i < 16 && since > 0f && since < 0.9f; i++)
         {
             float way = (Odd(i, 1f) - 0.5f) * 1.9f, fast = 150f + 130f * Odd(i, 2f);
-            c.Dot(-68f + Mathf.Sin(way) * fast * since, 104f - Mathf.Cos(way) * fast * since + 230f * since * since, (3f + 4f * Odd(i, 3f)) * (1f - since / 0.9f), new Color(0.50f, 0.92f, 0.20f));
+            c.Dot(-68f + Mathf.Sin(way) * fast * since, 76f - Mathf.Cos(way) * fast * since + 230f * since * since, (3f + 4f * Odd(i, 3f)) * (1f - since / 0.9f), new Color(0.50f, 0.92f, 0.20f));
         }
     }
 
