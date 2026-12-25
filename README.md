@@ -246,7 +246,8 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 - **Five forms each:** fighting fills the gold bar, and holding Power fills it faster. When it's full, hold Power and press Smash to go up a form, all the way to **White Heat** (shrugs off light blows, and its fists burn) or **The Deep** (turns a blast away every few seconds).
 - **Or your finale:** with a full gold bar, hold Power and press Blast. Eruption follows your rival and goes off under them; Maelstrom drags them in. It empties the bar.
 - **Chase:** land a Smash, then press Dash to appear in your rival's way and hit again. Hold a direction to choose where they fly. **Slip away:** press Guard just as the chaser appears, and you're behind them.
-- **Dash:** toward your rival and held, it flies fast. In any other direction it's a quick step that can't be hit.
+- **Dash:** toward your rival and held, it flies fast, and goes on after a blow for as long as you hold it. In any other direction it's a quick step that can't be hit.
+- **Gamepad:** the further you push the stick, the faster you fly.
 - **Guard** just before a blow or a bolt lands to throw it back. A fully wound-up Smash breaks a guard.
 - **Beams** that meet head on lock: hammer Strike, Smash or Blast to push yours through.
 - Smash someone into a basalt column and they go through it. M turns the music off.
@@ -424,7 +425,7 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
   `AirHockey.cs` ties it to the match; `HockeyView.cs`, `HockeyFx.cs`, `HockeyBoard.cs`, `HockeyHud.cs`, `HockeySounds.cs` and `HockeyAudio.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Hockey/` + `Resources/Hockey/` — its arcade, table and pieces, made in Blender by script. [How to change them](Art/Hockey/README.md)
 - `Scenarios/Sunder/` — Skysunder. `Sim/` is the fight itself (no scene objects, 60 steps a second): `Duel.cs` (moving, the chase), `Duel.Blows.cs` (fists, bolts, beams, forms, finales), `Fighter.cs`, `Basin.cs` (the columns), `Rules.cs` (every number to tune), `Brain.cs` (bot).
-  `Skysunder.cs` ties it to the match; `SunderView.cs` (effects, sounds), `SunderGlow.cs` (light, fire, rings, beams), `SunderFighter.cs` and `SunderPose.cs` (the figures and how each move looks), `SunderLook.cs` (paints of every form, light), `SunderCamera.cs`, `SunderHud.cs` and `SunderMusic.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+  `Skysunder.cs` ties it to the match; `SunderView.cs` (effects, sounds), `SunderGlow.cs` (light, fire, rings, beams), `SunderFighter.cs` and `SunderPose.cs` (the figures and how each move looks), `SunderSpring.cs` (what makes figures and cameras move smoothly), `SunderLook.cs` (paints of every form, light), `SunderCamera.cs`, `SunderHud.cs` and `SunderMusic.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Sunder/` + `Resources/Sunder/` — its fighters and arena, made in Blender by script, and their shaders. [How to change them](Art/Sunder/README.md)
 - `Scenarios/Masquerade/` — Masquerade. `Sim/` is the game itself (no scene objects, 60 steps a second): `BallSim.cs` (rules), `Mingler.cs` (how a guest moves; this is the disguise), `Ballroom.cs` (floor and errands), `Rules.cs` (every number to tune), `Brain.cs` (bot; it only goes by what can be seen and heard).
   `BallState.cs` is one moment of it, from the simulation or the network, and leaves out who the players are; `BallView.cs` (camera, marks, effects), `BallGuest.cs` (how a guest moves), `BallLook.cs` (models, materials) and `BallHud.cs` draw it. `Tests/` compiles once the Test Framework package is installed.
@@ -477,6 +478,8 @@ All in `Scenarios/Siege/Sim/Rules.cs`:
 All in `Scenarios/Sunder/Sim/Rules.cs`. Times are in frames, 60 a second:
 - `Health`, `Natures` — how much they take, and what sets the two apart (`Hurts`, `Speed`, bolts)
 - `FormHurts`, `FormSpeed` — how much stronger and faster each form is
+- `FlyPush`, `FlyStop` — how soon they get going, and how soon they stop; less = more of a glide
+- `Early` — how long a button pressed too early still counts
 - `SurgeRegen`, `SurgeGather`, `SurgeDealt`, `SurgeTaken` — how fast the gold bar fills; more = forms come sooner
 - `ParryWindow`, `CounterFrom` — how exact a parry or a slip away has to be
 - `EruptDamage`, `SwirlDamage`, `SwirlBurst`, `ClashDamage` — finales and beam locks

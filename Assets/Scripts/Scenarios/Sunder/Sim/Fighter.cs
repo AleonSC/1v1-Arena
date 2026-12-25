@@ -18,7 +18,7 @@ namespace Sunder.Sim
 
     public struct Event { public Ev Kind; public int Who; public Vector3 At; }
 
-    /// <summary>One of the two. Everything here is sent online, see Pass.</summary>
+    /// <summary>One of the two. Everything here is sent online, see Pass (and Duel.Pass for the stick).</summary>
     public sealed class Fighter
     {
         public Vector3 Pos, Vel, Face = Vector3.forward, Way = Vector3.forward;
@@ -27,6 +27,8 @@ namespace Sunder.Sim
         public int F, Dur;
         public float Hp = Rules.Health, Shown = Rules.Health, Energy = 60f, Surge;
         public int Form, Combo, Held, Before, Next, NextLeft;
+        /// <summary>How far a stick is pushed to the right and ahead. Nought: the buttons say where to.</summary>
+        public Vector2 Stick;
         /// <summary>0 to 1: how far a smash or beam was wound up. Beam: how long it has grown.</summary>
         public float Charge, Beam;
         public bool Met, Quick;

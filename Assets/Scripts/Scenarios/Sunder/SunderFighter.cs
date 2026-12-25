@@ -4,7 +4,11 @@ using UnityEngine;
 
 namespace Sunder
 {
-    /// <summary>One of the two as seen: its joints with the parts of the model on them, its paints, and the way from one pose to the next.</summary>
+    /// <summary>
+    /// One of the two as seen: its joints with the parts of the model on them, its paints, and the way from one pose to the next.
+    /// Every joint is on a spring, and so is the body as a whole: moves run into each other and take their speed along, the
+    /// hips lead, and hands and feet follow.
+    /// </summary>
     public sealed class SunderFighter
     {
         /// <summary>Where the joints are, in metres, the same as at the top of Art/Sunder/kiln.py and tarn.py.</summary>
@@ -24,9 +28,12 @@ namespace Sunder
         readonly List<Part> parts = new List<Part>();
         readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
 
-        readonly float[] was = new float[SunderPose.Count], now = new float[SunderPose.Count], want = new float[SunderPose.Count], drawn = new float[SunderPose.Count];
+        readonly float[] was = new float[SunderPose.Count], now = new float[SunderPose.Count], want = new float[SunderPose.Count], drawn = new float[SunderPose.Count], speed = new float[SunderPose.Count];
         Quaternion turnWas = Quaternion.identity, turnNow = Quaternion.identity;
-        Vector3 posWas, posNow;
+        Vector3 posWas, posNow, turning;
+        /// <summary>Where the rules have it, how far off that it is drawn, and how fast it goes: all for each step. drift: how fast it went a moment ago.</summary>
+        Vector3 ruled, off, pace, drift;
+        float clock, shiver, shiverWas;
         bool fresh = true;
         int form = -1;
         float paint; // which form's paints it wears, with halves on the way up
@@ -40,6 +47,8 @@ namespace Sunder
         public Vector3 ChestAt => chest.TransformPoint(new Vector3(0f, 0.17f, 0.2f));
         public Vector3 Up => chest.up;
         public Vector3 Front => root.forward;
+        /// <summary>How fast it is seen to move, in metres a second.</summary>
+        public Vector3 Pace => drift * 60f;
         /// <summary>0 right, 1 left.</summary>
         public Vector3 Hand(int side) => fore[side].TransformPoint(new Vector3(0f, -b.Fore, 0f));
         public Vector3 Foot(int side) => foot[side].TransformPoint(new Vector3(0f, -0.04f, 0.08f));
@@ -108,26 +117,53 @@ namespace Sunder
         {
             var f = d.P[who];
             System.Array.Copy(now, was, now.Length);
-            turnWas = turnNow; posWas = posNow;
-            posNow = f.Pos;
-            // Nobody but the one with the stage moves while it is taken; a blow stops both for a moment.
-            bool held = d.Stop > 0 || d.Star >= 0 && d.Star != who;
-            if (held && !fresh)
+            turnWas = turnNow; posWas = posNow; shiverWas = shiver;
+            // Nobody but the one with the stage moves while it is taken. A blow stops both for a moment, but not quite: a picture that stands still looks stuck.
+            bool stopped = d.Stop > 0, waits = d.Star >= 0 && d.Star != who, jump = fresh || f.Hidden || f.St == St.Chase && f.F == Rules.ChaseHide || (f.Pos - ruled).sqrMagnitude > 9f;
+            if (jump) { ruled = f.Pos; off = pace = drift = Vector3.zero; }
+            else if (!waits && !(stopped && f.Pos == ruled)) Follow(f.Pos);
+            posNow = ruled + off;
+            if (stopped && f.Helpless) { float shake = 0.045f * Mathf.Min(1f, d.Stop / 6f) * (d.Tick % 2 == 0 ? 1f : -1f); posNow += turnNow * new Vector3(shake, 0f, shake * 0.5f); }
+
+            float step = jump ? 1f : waits ? 0f : stopped ? 0.12f : 1f;
+            clock += step * Rules.Frame;
+            if (step > 0f)
             {
-                if (d.Stop > 0 && f.Helpless) { float shake = 0.05f * (d.Tick % 2 == 0 ? 1f : -1f); posNow += turnNow * new Vector3(shake, 0f, shake * 0.5f); }
+                var feel = SunderPose.Of(d, who, clock, want, out var turn);
+                if (feel.Sway > 0f) SunderPose.Sway(want, Quaternion.Inverse(turn) * (pace - drift) * 60f, feel.Sway);
+                if (jump) { System.Array.Copy(want, now, now.Length); System.Array.Clear(speed, 0, speed.Length); turnNow = turn; turning = Vector3.zero; }
+                else Reach(feel, turn, step);
+                shiver = Mathf.Lerp(shiver, feel.Shiver, 0.3f);
             }
-            else
-            {
-                float snap = SunderPose.Of(d, who, want, out var turn);
-                bool jump = fresh || f.St == St.Chase && f.F <= Rules.ChaseHide + 1;
-                for (int k = 0; k < now.Length; k++) now[k] = jump ? want[k] : Mathf.Lerp(now[k], want[k], snap);
-                turnNow = jump ? turn : Quaternion.Slerp(turnNow, turn, Mathf.Min(1f, snap * 1.15f));
-            }
-            if (fresh || (posNow - posWas).sqrMagnitude > 9f) { posWas = posNow; System.Array.Copy(now, was, now.Length); turnWas = turnNow; }
+            if (jump) { posWas = posNow; System.Array.Copy(now, was, now.Length); turnWas = turnNow; shiverWas = shiver; }
             fresh = false;
             flash = Mathf.Max(0f, flash - 0.07f);
             // The new paint runs over it as it throws itself open.
             paint = f.Form < paint ? f.Form : Mathf.MoveTowards(paint, f.Form, 0.045f);
+        }
+
+        /// <summary>The body after where the rules have it. It keeps up at any speed, but takes a moment to change its own.</summary>
+        void Follow(Vector3 to)
+        {
+            Vector3 way = to - ruled, slip = pace - way;
+            new Spring(0.55f, 0.95f, 1f).Step(ref off, ref slip, Vector3.zero);
+            ruled = to; pace = way + slip;
+            if (ruled.y + off.y < 0f) { off.y = -ruled.y; pace.y = Mathf.Max(0f, pace.y); } // not into the ground
+            drift = Vector3.Lerp(drift, pace, 0.13f);
+        }
+
+        /// <summary>Some of the way to the pose it wants, from the hips outwards.</summary>
+        void Reach(SunderPose.Feel feel, Quaternion turn, float step)
+        {
+            float legs = feel.Legs;
+            Spring Part(float quick) => new Spring(feel.Quick * quick, feel.Damp, step);
+            Spring body = Part(1f), trunk = Part(0.94f), arm = Part(0.97f), elbow = Part(0.88f), thigh = Part(legs), knee = Part(legs * 0.9f);
+            for (int k = 0; k < now.Length; k++)
+            {
+                var on = k < SunderPose.Chest ? body : k < SunderPose.ArmR ? trunk : k < SunderPose.LegR ? (k - SunderPose.ArmR) % 4 == 3 ? elbow : arm : k < SunderPose.Toe && (k - SunderPose.LegR) % 4 != 3 ? thigh : knee;
+                on.Step(ref now[k], ref speed[k], want[k]);
+            }
+            body.Step(ref turnNow, ref turning, turn);
         }
 
         // ---------------------------------------------------------------- every picture
@@ -144,6 +180,7 @@ namespace Sunder
                 foreach (var p in parts) p.Renderer.enabled = p.Forms == null || p.Forms.IndexOf(c) >= 0;
             }
             for (int k = 0; k < drawn.Length; k++) drawn[k] = Mathf.Lerp(was[k], now[k], t);
+            SunderPose.Shiver(drawn, time, Mathf.Lerp(shiverWas, shiver, t));
             Apply(drawn, Vector3.Lerp(posWas, posNow, t), Quaternion.Slerp(turnWas, turnNow, t));
             orbit.localRotation = Quaternion.AngleAxis(time * (who == 0 ? 46f : -34f), Vector3.up) * Quaternion.AngleAxis(7f * Mathf.Sin(time * 0.9f), Vector3.right);
             orbit.localPosition = new Vector3(0f, 0.1f + 0.05f * Mathf.Sin(time * 1.6f), 0f);

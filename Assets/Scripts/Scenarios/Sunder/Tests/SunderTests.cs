@@ -93,6 +93,61 @@ namespace Sunder.Tests
             Assert.AreEqual(St.Stagger, d.P[1].St);
         }
 
+        // ------------------------------------------------------------------ the buttons
+
+        [Test]
+        public void ADashPressedWhileTheBlowHoldsEverythingStillIsNotLost([Range(1, 12)] int after)
+        {
+            var d = Apart(2f);
+            Until(d, Ev.BigHit, Btn.Smash, 0, 80);
+            Assert.Greater(d.Stop, 8, "a full smash holds them for a while");
+            Run(d, after - 1);
+            Until(d, Ev.Vanish, Btn.Dash, 0, 15);
+        }
+
+        [Test]
+        public void AStickPushedHalfWayFliesHalfAsFast()
+        {
+            float Speed(Vector2 stick, int held)
+            {
+                var d = Apart(30f);
+                d.P[0].Stick = stick;
+                Run(d, 60, held);
+                return d.P[0].Vel.magnitude;
+            }
+            float full = Speed(Vector2.zero, Btn.U);
+            Assert.AreEqual(full, Speed(new Vector2(0f, 1f), Btn.U), 0.01f, "all the way is the same as the button");
+            Assert.AreEqual(full / 2f, Speed(new Vector2(0f, 0.5f), 0), 0.1f);
+        }
+
+        [Test]
+        public void GoingRoundThemDoesNotDriftFarOff()
+        {
+            var d = Apart(6f);
+            Run(d, 120, Btn.R);
+            Assert.Less(d.Gap, 8f);
+        }
+
+        [Test]
+        public void ADashPullsUpInFrontOfThem()
+        {
+            var d = Apart(20f);
+            var before = d.P[1].Pos;
+            Run(d, 90, Btn.U | Btn.Dash);
+            Assert.Less(d.Gap, Rules.Reach);
+            Assert.Less((d.P[1].Pos - before).magnitude, 0.05f, "without running into them");
+        }
+
+        [Test]
+        public void ADashStillHeldGoesOnAfterABlow()
+        {
+            var d = Apart(20f);
+            Run(d, 5, Btn.U | Btn.Dash | Btn.Guard);
+            Assert.AreEqual(St.Guard, d.P[0].St);
+            Run(d, 3, Btn.U | Btn.Dash);
+            Assert.AreEqual(St.Dash, d.P[0].St);
+        }
+
         // ------------------------------------------------------------------ blasts
 
         [Test]
