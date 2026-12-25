@@ -62,6 +62,7 @@ public partial class GameManager : MonoBehaviour
         typeof(Redline),
         typeof(YoureWelcome),
         typeof(Updraft),
+        typeof(BuzzOff),
     };
     /// <summary>All of them by name, in order: online, both machines have to have the same ones (see NetSession.Fingerprint).</summary>
     public static string Games => string.Join("/", Array.ConvertAll(ScenarioTypes, t => t.FullName));
