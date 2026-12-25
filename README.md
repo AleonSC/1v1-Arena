@@ -231,6 +231,7 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 - **Saber Storm:** hits you deal and take fill the gold bar at the bottom. When it's full, press slash and heavy together. If the dash lands, a cutscene plays out eight hits, ending with your rival driven into the floor. Straight after a slash that landed it can't be avoided. Otherwise dodge it, parry it, or hold a guard that is more than half full.
 - Raise your guard just before a blow lands to parry it. Heavies wear a guard down until it breaks.
 - When two heavies meet, or two cuts clash twice in a row, the blades lock: hammer slash to win.
+- Whoever loses health flares up, their blade gutters, and the number over their head adds up over a string of hits. Your edge of the screen goes red when it's you (all of it when you have the screen to yourself). A blocked hit does none of this.
 
 **Skysunder (3D arena fighter, split screen locally):** Player 1 is Kiln, a walking furnace. Player 2 is Tarn, a knight of ice and deep water. Both fly, and always face each other.
 

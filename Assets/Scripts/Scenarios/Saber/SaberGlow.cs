@@ -204,6 +204,17 @@ namespace Saber
             }
         }
 
+        /// <summary>A line of light that runs out thin at both ends: where a blade went through someone.</summary>
+        public void Slit(Vector3 at, Vector3 way, float size, Color c, float light)
+        {
+            at += (eye - at).normalized * 0.25f;
+            for (int k = -1; k < 2; k += 2)
+            {
+                Beam(at, at + way * (size * k), 0.08f, 0.008f, Kind.Soft, c, light, 0f, false);
+                Beam(at, at + way * (size * 0.8f * k), 0.016f, 0.003f, Kind.Core, Color.Lerp(c, Color.white, 0.75f), light, 0f, false);
+            }
+        }
+
         /// <summary>A thin ring lying on the floor.</summary>
         public void FloorRing(Vector3 at, float radius, Color c, float light)
         {

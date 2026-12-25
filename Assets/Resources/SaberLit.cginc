@@ -9,6 +9,8 @@ sampler2D _MapB;                // rg: slopes, b: dirt in the hollows
 float4 _Skin;                   // x: tiles per metre, y: how strong the bumps are, z: metal, w: how much light passes through
 float4 _Look;                   // x: kind (1 lamp), y: roughness added, z: patchiness
 
+float4 _Burn;                   // rgb: what a duelist flares up in when struck, w: how strongly (Duelist.Flare)
+
 float4 _SaberLow[2];            // xyz: where each blade starts
 float4 _SaberHigh[2];           // xyz: and ends
 float4 _SaberLight[2];          // rgb: the light of one metre of it
@@ -123,6 +125,7 @@ float3 SaberSurface(float3 p, float3 eye, float3 normal, float4 along, float2 uv
     float d2 = dot(to, to);
     to *= rsqrt(max(d2, 0.0001));
     light += _SaberFlashLight.rgb / (d2 + 0.2) * (body * saturate(dot(m.normal, to) * 0.8 + 0.2) * m.ao + f0 * saturate(dot(m.normal, to)) * ArtGloss(m.normal, v, to, max(m.rough, 0.3)));
+    light += ArtLinear(_Burn.rgb) * _Burn.w * (0.3 + 1.7 * (1.0 - nv) * (1.0 - nv)) * m.ao;
     // The inside of a robe seen edge-on, or its outline would sparkle.
     return front > 0.0 ? light : light * smoothstep(0.05, 0.4, dot(n, v));
 }

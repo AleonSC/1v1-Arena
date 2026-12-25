@@ -11,6 +11,7 @@ Shader "Arena/Saber Lit"
         _Skin ("Tiling, bumps, metal, thinness", Vector) = (1, 1, 0, 0)
         _Look ("Kind (1: lamp), roughness, patchiness", Vector) = (0, 0, 0, 0)
         _Cull ("Cull", Float) = 2
+        _Burn ("Just struck: colour, strength", Vector) = (0, 0, 0, 0)
     }
 
     SubShader
