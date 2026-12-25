@@ -6,7 +6,7 @@ using UnityEngine;
 
 /// <summary>
 /// The menu's picture and one-line summary for each game. A picture is a small clay scene (see MenuArt/Scenes) whose layers
-/// are moved around here, with a few live sparks on top; there are no art files.
+/// are moved around here, with a few live sparks on top; there are no art files, but for Masquerade's (Art/Masquerade/textures.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture.
 ///
@@ -49,6 +49,7 @@ public static class GameArt
         { typeof(CastleSiege), new Entry { Tagline = "Build a fort, wreck theirs", Scene = new Exhibit(Scenes.Siege), Draw = Besiegers, Start = 0.55f } },
         { typeof(CrashTest), new Entry { Tagline = "Knives out, dummies watching", Scene = new Exhibit(Scenes.Crash), Draw = Stabs, Start = 0.62f } },
         { typeof(Skysunder), new Entry { Tagline = "Five forms. One sky", Scene = new Exhibit(Scenes.Sunder), Draw = Rivals, Start = 1.1f } },
+        { typeof(Masquerade), new Entry { Tagline = "Which guest is your rival?", Draw = Masks, Start = 1.05f } }, // made in Blender, not of clay
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -62,7 +63,7 @@ public static class GameArt
     /// <summary>Call every frame that the menu is up: has the pictures made, and takes in what is ready.</summary>
     public static void Prepare()
     {
-        if (!opened) Gallery.Open(new[] { dice }.Concat(All.Values.Select(e => e.Scene)).Concat(new[] { siegeTools }));
+        if (!opened) Gallery.Open(new[] { dice }.Concat(All.Values.Select(e => e.Scene).Where(s => s != null)).Concat(new[] { siegeTools }));
         opened = true;
         Gallery.Collect();
     }
@@ -148,6 +149,13 @@ public static class GameArt
             var a = print.Area;
             var at = s.Of(a.center.x, a.center.y);
             UI.Image(At(at.x, at.y, a.width * s.Scale, a.height * s.Scale), print.Texture, alpha);
+        }
+
+        /// <summary>A picture as big as a scene.</summary>
+        public void Image(Texture picture, Shift s, float alpha = 1f)
+        {
+            var at = s.Of(0f, 0f);
+            UI.Image(At(at.x, at.y, Scene.Size * s.Scale, Scene.Size * s.Scale), picture, alpha);
         }
 
         /// <summary>Where a spot that the scene marked is now.</summary>
@@ -670,6 +678,30 @@ public static class GameArt
         float k = Mathf.Min(r.width / print.Area.width, r.height / print.Area.height);
         var size = new Vector2(print.Area.width, print.Area.height) * k;
         UI.Image(new Rect(r.center.x - size.x / 2f, r.center.y - size.y / 2f, size.x, size.y), print.Texture, alpha);
+    }
+
+    static readonly Texture2D[] ball = new Texture2D[3];
+
+    /// <summary>A ball: the room, three guests, and two in front. Now and then there is a red glint behind one mask, and a blue one behind the other.</summary>
+    static void Masks(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.17f, 0.07f, 0.1f));
+        var near = new Shift(4.5f * Sin(t * 0.45f), 0.8f * Sin(t * 1.3f), 1.02f, 0f, 165f);
+        for (int i = 0; i < ball.Length; i++)
+        {
+            if (ball[i] == null) ball[i] = Resources.Load<Texture2D>("Masquerade/Menu" + i);
+            if (ball[i] == null) continue;
+            c.Image(ball[i], i == 2 ? near : new Shift((i == 1 ? 1f : -2f) * Sin(t * 0.45f), i == 1 ? 1.2f * Sin(t * 1.1f + 1f) : 0f, 1.03f));
+        }
+        for (int i = 0; i < 4; i++) // their eyes, as textures.py found them
+        {
+            bool red = i < 2;
+            float glint = Mathf.Clamp01(Sin(t * 1.5f + (red ? 0f : 3.1f)) * 4f - 2.6f);
+            if (glint <= 0f) continue;
+            var eye = near.Of(red ? -87f + 19.5f * i : 70f + 24f * (i - 2), red ? -30.5f : -28.7f);
+            c.Glow(eye, 17f, UI.Alpha(red ? Red : Blue, 0.75f * glint));
+            c.Glow(eye, 6f, UI.Alpha(Color.Lerp(red ? Red : Blue, Color.white, 0.6f), 0.9f * glint));
+        }
     }
 
     /// <summary>For games without a picture of their own.</summary>

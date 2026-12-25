@@ -27,7 +27,7 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush and Castle Siege the joiner's machine draws the game itself too, from the state the host sends.
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege and Masquerade the joiner's machine draws the game itself too, from the state the host sends.
 - The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey the joiner's machine plays a little ahead of the host, so their own mallet answers at once. Goals count when the host says so.
 - If Player 2 drops mid-match, the host pauses until they rejoin.
@@ -215,6 +215,12 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 - **Beams** that meet head on lock: hammer Strike, Smash or Blast to push yours through.
 - Smash someone into a basalt column and they go through it. M turns the music off.
 
+**Masquerade (seen from above):** a masked ball with thirty guests. Two of them are you and your rival, and nobody is marked, not even you.
+- **Find yourself:** move a little and see which guest does the same. Then stroll, linger and bow like the others do.
+- **Errands:** tap Action in the three golden circles. A chime follows one to three seconds later, so your rival looks for whoever was just there. After a chime, your next errand doesn't count for 14 seconds.
+- **Pistol:** hold Action. Drawing takes a second, everybody sees it and the crowd runs. A direction picks who to aim at; let go to shoot whoever is circled, or before it's ready to put it away. Shoot anybody but your rival and you lose.
+- Guests go home as midnight nears, so there are fewer and fewer to hide behind. The clock on the wall shows how long is left.
+
 Vs bot / online you can use any of these, and J, K, L, I to attack.
 - **Block:** hold away. Add down for lows; stand for jumps and overheads. The fist or foot about to hit glows: white, block either way; green, crouch; orange, stand; purple, can't be blocked.
 - **Combo:** light, heavy, special, pressing each as the last one connects. Uppercut (away + heavy) launches: hold up as it hits to jump after them.
@@ -246,6 +252,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 | Saber Duel | 3D, side on, in the dark | Knock out (time-out: most health) |
 | Wizard Duel | Over the shoulder, in a candlelit hall (split screen locally) | Knock out (time-out after 2 minutes: most health) |
 | Skysunder | Behind your fighter, in the air (split screen locally) | Knock out (3 minutes; time-out: most health) |
+| Masquerade | Top-down 3D | Run three errands, or shoot your rival (90 seconds; time-out: most errands) |
 
 ## Add a scenario
 1. Create a class in `Assets/Scripts/Scenarios/` that inherits `Scenario`.
@@ -331,6 +338,9 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Scenarios/Sunder/` — Skysunder. `Sim/` is the fight itself (no scene objects, 60 steps a second): `Duel.cs` (moving, the chase), `Duel.Blows.cs` (fists, bolts, beams, forms, finales), `Fighter.cs`, `Basin.cs` (the columns), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `Skysunder.cs` ties it to the match; `SunderView.cs` (effects, sounds), `SunderGlow.cs` (light, fire, rings, beams), `SunderFighter.cs` and `SunderPose.cs` (the figures and how each move looks), `SunderLook.cs` (paints of every form, light), `SunderCamera.cs`, `SunderHud.cs` and `SunderMusic.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Sunder/` + `Resources/Sunder/` — its fighters and arena, made in Blender by script, and their shaders. [How to change them](Art/Sunder/README.md)
+- `Scenarios/Masquerade/` — Masquerade. `Sim/` is the game itself (no scene objects, 60 steps a second): `BallSim.cs` (rules), `Mingler.cs` (how a guest moves; this is the disguise), `Ballroom.cs` (floor and errands), `Rules.cs` (every number to tune), `Brain.cs` (bot; it only goes by what can be seen and heard).
+  `BallState.cs` is one moment of it, from the simulation or the network, and leaves out who the players are; `BallView.cs` (camera, marks, effects), `BallGuest.cs` (how a guest moves), `BallLook.cs` (models, materials) and `BallHud.cs` draw it. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Masquerade/` + `Resources/Masquerade/` — its ballroom, guests and baked light, made in Blender by script, and their shaders. [How to change them](Art/Masquerade/README.md)
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
 
 ## Tune the spin-outs
@@ -370,3 +380,12 @@ All in `Scenarios/Sunder/Sim/Rules.cs`. Times are in frames, 60 a second:
 - `SurgeRegen`, `SurgeGather`, `SurgeDealt`, `SurgeTaken` — how fast the gold bar fills; more = forms come sooner
 - `ParryWindow`, `CounterFrom` — how exact a parry or a slip away has to be
 - `EruptDamage`, `SwirlDamage`, `SwirlBurst`, `ClashDamage` — finales and beam locks
+
+## Tune Masquerade
+In `Scenarios/Masquerade/Sim/Rules.cs`:
+- `Guests`, `StayToTheEnd`, `FirstLeaves` — how big the crowd is, how small it gets, and when it starts to shrink
+- `LieLow` — seconds between errands; less = rushing pays off more
+- `ChimeSoon`, `ChimeLate` — how long after an errand the chime comes; later = harder to tell who it was
+- `DrawTime`, `Range` — how much warning a pistol gives, and how far it reaches
+
+In `Mingler.cs`, `Wander` sets where guests go and how long they stay, `Steer` how they walk. In `Brain.cs`, the `By(easy, hard)` pairs set how much the bot notices and how sure it wants to be.
