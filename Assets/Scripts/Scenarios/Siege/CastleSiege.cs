@@ -51,15 +51,16 @@ public class CastleSiege : Scenario
         bool shared = GameManager.LocalPlayer < 0;
         var list = new List<Briefing.Binding>
         {
-            new Briefing.Binding("Build, aim, fire", "[Mouse]", "[Arrows] + [Enter]", "[Left stick] + [A]"),
+            new Briefing.Binding("Aim", "[Mouse]", "[Arrows]", "[Left stick]"),
+            new Briefing.Binding("Build and fire", "[Click]", "[Enter]", "[A]"),
             new Briefing.Binding("Put down, cancel", "[Right click]", "[Right Shift]", "[B]"),
-            new Briefing.Binding("Next tool", "[Q] [E]", "[,] [.]", "[LB] [RB]"),
+            new Briefing.Binding("Last tool, next tool", "[Q] [E]", "[,] [.]", "[LB] [RB]"),
             new Briefing.Binding("Next weapon", "[F]", "[/]", "[X]"),
         };
         if (shared) return list.ToArray();
-        list.Insert(3, new Briefing.Binding("Pick a tool", "[1] to [0]", "", ""));
+        list.Insert(4, new Briefing.Binding("Pick a tool", "[1] to [0]", "", ""));
         list.Add(new Briefing.Binding("Move the view", "[W] [A] [S] [D]", "", "[Right stick]"));
-        list.Add(new Briefing.Binding("Closer, further", "[Wheel]", "", "[LT] [RT]"));
+        list.Add(new Briefing.Binding("Further, closer", "[Wheel]", "", "[LT] [RT]"));
         list.Add(new Briefing.Binding("Castle or field", "[Space]", "", "[Y]"));
         return list.ToArray();
     }

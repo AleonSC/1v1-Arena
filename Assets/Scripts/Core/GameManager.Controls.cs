@@ -1,0 +1,678 @@
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+using UnityEngine;
+
+/// <summary>
+/// The controls in the window between rounds and in the pause menu: a picture of the keyboard, the mouse and a gamepad, with
+/// lines from the keys to labels around it that say what they do. It is all worked out from Briefing.Controls, so a game only
+/// has to name its keys there. An action has the same colour everywhere.
+/// </summary>
+public partial class GameManager
+{
+    /// <summary>One for every action, in the order they come up. Dark lettering has to stay readable on them, and none is a player's red or blue.</summary>
+    static readonly Color[] ActionColors =
+    {
+        new Color(1f, 0.79f, 0.27f), new Color(0.4f, 0.87f, 0.55f), new Color(0.76f, 0.63f, 1f), new Color(1f, 0.6f, 0.3f), new Color(0.38f, 0.87f, 0.9f),
+        new Color(1f, 0.62f, 0.83f), new Color(0.8f, 0.93f, 0.4f), new Color(0.94f, 0.92f, 0.87f), new Color(0.82f, 0.66f, 0.48f), new Color(0.62f, 0.72f, 0.72f),
+        new Color(0.28f, 0.68f, 0.6f), new Color(0.74f, 0.7f, 0.36f),
+    };
+    static readonly Color RestColor = new Color(0.17f, 0.19f, 0.26f), DeviceColor = new Color(0.115f, 0.13f, 0.18f), RestInk = new Color(0.72f, 0.75f, 0.82f, 0.42f);
+
+    /// <summary>
+    /// The keys on the board, a row at a time: name, what's printed on it if that's something else, and width in keys.
+    /// The first row is only drawn for games that use the numbers.
+    /// </summary>
+    static readonly (string Name, string Print, float Width)[][] Board =
+    {
+        new[] { ("`", "", 1f), ("1", "", 1f), ("2", "", 1f), ("3", "", 1f), ("4", "", 1f), ("5", "", 1f), ("6", "", 1f), ("7", "", 1f), ("8", "", 1f), ("9", "", 1f), ("0", "", 1f), ("-", "", 1f), ("=", "", 1f), ("Backspace", "Back", 2f) },
+        new[] { ("Tab", "", 1.5f), ("Q", "", 1f), ("W", "", 1f), ("E", "", 1f), ("R", "", 1f), ("T", "", 1f), ("Y", "", 1f), ("U", "", 1f), ("I", "", 1f), ("O", "", 1f), ("P", "", 1f), ("[", "", 1f), ("]", "", 1f), ("\\", "", 1.5f) },
+        new[] { ("Caps", "", 1.75f), ("A", "", 1f), ("S", "", 1f), ("D", "", 1f), ("F", "", 1f), ("G", "", 1f), ("H", "", 1f), ("J", "", 1f), ("K", "", 1f), ("L", "", 1f), (";", "", 1f), ("'", "", 1f), ("Enter", "", 2.25f) },
+        new[] { ("Left Shift", "Shift", 2.25f), ("Z", "", 1f), ("X", "", 1f), ("C", "", 1f), ("V", "", 1f), ("B", "", 1f), ("N", "", 1f), ("M", "", 1f), (",", "", 1f), (".", "", 1f), ("/", "", 1f), ("Right Shift", "Shift", 2.75f) },
+        new[] { ("Left Ctrl", "Ctrl", 1.5f), ("Win", " ", 1.25f), ("Left Alt", "Alt", 1.25f), ("Space", "", 6.25f), ("Right Alt", "Alt", 1.25f), ("Menu", " ", 1.25f), ("Right Ctrl", "Ctrl", 2.25f) },
+    };
+    const float BoardWidth = 15f, ArrowsLeft = 15.3f, ArrowsRight = 18.3f, MouseLeft = 18.8f, MouseWidth = 2.7f; // in keys
+    const float SmallestKey = 26f, CaseEdge = 7f; // the case, around the keys
+
+    /// <summary>The colour of every key that does something, by its name on the board. A gamepad's start with "pad ".</summary>
+    static readonly Dictionary<string, Color> lit = new Dictionary<string, Color>();
+    /// <summary>Whose key it is, with two players at one keyboard: 0, 1, or 2 for both.</summary>
+    static readonly Dictionary<string, int> owners = new Dictionary<string, int>();
+    static readonly Dictionary<string, Color> actionColors = new Dictionary<string, Color>();
+    static readonly List<Callout> onBoard = new List<Callout>(), onPad = new List<Callout>();
+
+    // ------------------------------------------------------------------ from the briefing to labels
+
+    /// <summary>What a key in a Briefing is called on the board.</summary>
+    static string KeyName(string key, bool pad)
+    {
+        if (pad) return "pad " + (key == "Stick" ? "Left stick" : key);
+        switch (key)
+        {
+            case "Comma": return ",";
+            case "Period": return ".";
+            case "Slash": return "/";
+            case "Semicolon": return ";";
+            case "Quote": return "'";
+            case "Shift": return "Left Shift";
+            case "Ctrl": return "Left Ctrl";
+            case "Left click": return "Click";
+            case "Right-click": return "Right click";
+            // Several at once, which go by their first.
+            case "WASD": return "W";
+            case "IJKL": return "I";
+            case "Arrows": return "Up";
+            default: return key;
+        }
+    }
+
+    static readonly string[] WasdKeys = { "W", "A", "S", "D" }, LookKeys = { "I", "J", "K", "L" }, ArrowKeys = { "Up", "Left", "Down", "Right" };
+    static readonly Regex NameParts = new Regex(@"\s*[,/·]\s*");
+
+    /// <summary>
+    /// Turns "Hold [Q]" into a label for Q. Keys next to each other share one, unless the action has as many names as there are
+    /// keys: "Barrier, Freeze" with "[Q] [E]" makes two. So do keys with "or" between them. last: where text without a key goes,
+    /// like "Let go".
+    /// </summary>
+    static void AddCallouts(string action, string keys, bool pad, int owner, Color ink, ref Callout last)
+    {
+        var names = new List<string>();
+        string before = "", after = "", between = "";
+        bool or = false, plus = false, range = false;
+        foreach (Match m in KeyParts.Matches(keys))
+        {
+            if (m.Groups["key"].Success)
+            {
+                string key = m.Groups["key"].Value;
+                if (names.Count > 0) { or |= between == "or"; plus |= between == "+"; range |= between == "to"; }
+                if (key == "Arrows" && !pad) names.AddRange(ArrowKeys);
+                else names.Add(KeyName(key, pad));
+                after = between = "";
+            }
+            else if (names.Count == 0) before = m.Value.Trim().ToLower();
+            else after = between = m.Value.Trim().ToLower();
+        }
+        if (names.Count == 0)
+        {
+            if (last != null && before != "") last.Lines.Add((before, action, "", ink));
+            return;
+        }
+        if (plus)
+        {
+            // Two at once: it goes with the second one.
+            string with = names[0].StartsWith("pad ") ? names[0].Substring(4) : names[0].Replace("Right ", "").Replace("Left ", "");
+            last = Label(names.GetRange(names.Count - 1, 1), pad, owner, with + " +", action, "", ink);
+            return;
+        }
+        if (range) for (int n = 2; n <= 9; n++) names.Insert(names.Count - 1, n.ToString()); // "[1] to [0]"
+        bool cluster = range || !pad && names.Count == 4 && (Same(names, WasdKeys) || Same(names, LookKeys) || Same(names, ArrowKeys));
+        var each = NameParts.Split(action);
+        bool named = names.Count > 1 && !cluster && !or && each.Length == names.Count;
+        if (named || or || pad && names.Count > 1)
+        {
+            // "[Mouse] or [W] [A] [S] [D]": the ones after "or" may still belong together.
+            if (or && names.Count > 2)
+            {
+                foreach (string part in Regex.Split(keys, @"\s+or\s+")) AddCallouts(action, part, pad, owner, ink, ref last);
+                return;
+            }
+            for (int i = 0; i < names.Count; i++)
+                last = Label(names.GetRange(i, 1), pad, owner, before, named ? char.ToUpper(each[i][0]) + each[i].Substring(1) : action, or ? "" : after, ink);
+        }
+        else last = Label(names, pad, owner, before, action, after, ink);
+    }
+
+    static bool Same(List<string> a, string[] b)
+    {
+        foreach (string key in b) if (!a.Contains(key)) return false;
+        return a.Count == b.Length;
+    }
+
+    /// <summary>The label for these keys, with another line on it. Two players share one if they use a key for the same thing.</summary>
+    static Callout Label(List<string> keys, bool pad, int owner, string before, string name, string after, Color ink)
+    {
+        if (!actionColors.TryGetValue(name, out var c)) actionColors[name] = c = ActionColors[actionColors.Count % ActionColors.Length];
+        foreach (string key in keys)
+        {
+            if (!lit.ContainsKey(key)) lit[key] = c;
+            owners[key] = owners.TryGetValue(key, out int had) && had != owner ? 2 : owner;
+        }
+        // A long name takes two lines.
+        int split = name.Length < (pad ? 25 : 33) ? name.Length : Middle(name);
+        var line = (before, name.Substring(0, split), split < name.Length ? "" : after, ink);
+        var rest = ("", name.Substring(split).Trim(), after, ink);
+        void Add(Callout to) { to.Lines.Add(line); if (split < name.Length) to.Lines.Add(rest); }
+        foreach (var other in pad ? onPad : onBoard)
+        {
+            if (!Same(keys, other.Keys)) continue;
+            bool told = other.Lines.Contains(line);
+            if (other.Owner != owner && !told) continue;
+            if (other.Owner != owner) other.Owner = 2;
+            if (!told) Add(other);
+            return other;
+        }
+        var label = new Callout { Keys = keys.ToArray(), Pad = pad, Owner = owner, Color = lit[keys[0]] };
+        Add(label);
+        (pad ? onPad : onBoard).Add(label);
+        return label;
+    }
+
+    /// <summary>Where to break a name in two: near its middle, and rather after a comma.</summary>
+    static int Middle(string name)
+    {
+        int best = name.Length;
+        float least = float.MaxValue;
+        for (int i = 1; i < name.Length - 1; i++)
+        {
+            float cost = Mathf.Abs(i - name.Length / 2f) - (",;:".IndexOf(name[i - 1]) >= 0 ? 6f : 0f);
+            if (name[i] == ' ' && cost < least) { least = cost; best = i; }
+        }
+        return best;
+    }
+
+    // ------------------------------------------------------------------ the whole thing
+
+    static string laidOut = ""; // what the labels were last placed for
+    static float keySize, boardTop;
+    static bool showMouse, showNumbers;
+    static Rect padArea;
+
+    static void DrawControls(Rect r, Briefing info)
+    {
+        if (Event.current.type != EventType.Repaint) return; // there's nothing to click
+        int me = LocalPlayer, pads = Controls.Pads;
+        bool shared = me < 0; // two players at this keyboard
+
+        // Finding places for the labels takes a moment, so only when something has changed.
+        string now = $"{r} {me} {pads}";
+        foreach (var b in info.Controls) now += $"|{b.Action}|{b.P1}|{b.P2}|{b.Pad}|{b.Only}";
+        if (now != laidOut)
+        {
+            laidOut = now;
+            ReadControls(info, me, pads);
+            PlaceLabels(r);
+        }
+
+        Heading(r, "CONTROLS", UI.Accent);
+        if (shared)
+            for (int p = 0; p < 2; p++)
+            {
+                var at = new Rect(r.xMax - 230f + p * 120f, r.y, 110f, 30f);
+                UI.Circle(new Vector2(at.x + 7f, at.center.y), 6f, Tint(p));
+                UI.Text(new Rect(at.x + 20f, at.y, 90f, 30f), "PLAYER " + (p + 1), 16, Tint(p), TextAnchor.MiddleLeft, true, 0);
+            }
+        else if (!NetSession.Watching) UI.Text(new Rect(r.x, r.y, r.width, 30f), "Player 2's keys (arrows, Enter and so on) work too", 17, UI.Alpha(UI.Muted, 0.75f), TextAnchor.MiddleRight, false, 0);
+
+        DrawKeyboard(r, shared);
+        DrawPad(padArea, shared);
+        string note = pads == 0 ? shared ? "Player 2 can also plug in a gamepad" : "No gamepad plugged in" : shared && pads == 1 ? "Player 2's gamepad" : "";
+        UI.Text(new Rect(padArea.x, padArea.yMax - 24f, 300f, 24f), note, 16, UI.Alpha(UI.Muted, 0.75f), TextAnchor.LowerLeft, false, 0);
+    }
+
+    static void ReadControls(Briefing info, int me, int pads)
+    {
+        bool shared = me < 0;
+        lit.Clear();
+        owners.Clear();
+        actionColors.Clear();
+        onBoard.Clear();
+        onPad.Clear();
+        Callout last1 = null, last2 = null, lastPad = null;
+        foreach (var b in info.Controls)
+        {
+            if (!shared && b.Only >= 0 && b.Only != me) continue;
+            // Alone on a machine you can use every key; Player 1's (with the mouse) are the ones to learn.
+            if (!shared || b.Only != 1) AddCallouts(b.Action, b.P1, false, 0, Color.white, ref last1);
+            if (shared && b.Only != 0) AddCallouts(b.Action, b.P2, false, 1, Color.white, ref last2);
+            // A single gamepad is Player 2's. Without one, that's who could use one.
+            if (!shared || pads > 1 || b.Only != 0) AddCallouts(b.Action, b.Pad, true, 2, shared && pads > 1 && b.Only >= 0 ? Tint(b.Only) : Color.white, ref lastPad);
+        }
+    }
+
+    // ------------------------------------------------------------------ labels
+
+    const int LabelText = 15;
+    const float LabelLine = 18f, FirstLabel = 11f, LabelGap = 5f; // how far from the picture, and from row to row
+
+    static void Measure(Callout label)
+    {
+        float wide = 0f;
+        foreach (var line in label.Lines) wide = Mathf.Max(wide, LineWidth(line));
+        label.Size = new Vector2(wide + 18f, label.Lines.Count * LabelLine + 7f);
+    }
+
+    static float LineWidth((string Before, string Name, string After, Color) line) =>
+        Quiet(line.Before) + UI.Measure(line.Name, LabelText, true) + Quiet(line.After);
+    static float Quiet(string text) => text == "" ? 0f : UI.Measure(text, LabelText - 1, false) + 5f;
+
+    static void DrawLabel(Callout label, bool shared)
+    {
+        var box = label.Box;
+        if (shared && label.Owner < 2) UI.Panel(new Rect(box.x, box.y + 3f, box.width, box.height), Tint(label.Owner), true);
+        UI.Panel(box, label.Color, true);
+        UI.Panel(new Rect(box.x + 2f, box.y + 2f, box.width - 4f, box.height - 4f), DeviceColor, true);
+        float y = box.y + (box.height - label.Lines.Count * LabelLine) / 2f;
+        foreach (var line in label.Lines)
+        {
+            float x = box.center.x - LineWidth(line) / 2f;
+            void Say(string text, bool loud)
+            {
+                if (text == "") return;
+                float wide = loud ? UI.Measure(text, LabelText, true) : Quiet(text) - 5f;
+                UI.Text(new Rect(x, y, wide + 20f, LabelLine), text, loud ? LabelText : LabelText - 1, loud ? line.Color : UI.Muted, TextAnchor.MiddleLeft, loud, 0);
+                x += wide + 5f;
+            }
+            Say(line.Before, false);
+            Say(line.Name, true);
+            Say(line.After, false);
+            y += LabelLine;
+        }
+    }
+
+    /// <summary>A line straight across or straight down.</summary>
+    static void Lead(Vector2 a, Vector2 b, Color c)
+    {
+        const float thick = 2f;
+        UI.Fill(new Rect(Mathf.Min(a.x, b.x) - thick / 2f, Mathf.Min(a.y, b.y) - thick / 2f, Mathf.Abs(a.x - b.x) + thick, Mathf.Abs(a.y - b.y) + thick), c);
+    }
+
+    /// <summary>The keyboard gets as big as it can while its labels, and the gamepad under it, still fit.</summary>
+    static void PlaceLabels(Rect r)
+    {
+        showNumbers = lit.ContainsKey("1");
+        showMouse = lit.ContainsKey("Mouse") || lit.ContainsKey("Click") || lit.ContainsKey("Right click") || lit.ContainsKey("Wheel");
+        foreach (var label in onBoard) Measure(label);
+        foreach (var label in onPad) Measure(label);
+        float left = 0f, right = 0f; // how tall the labels next to the gamepad are, together
+        foreach (var label in onPad) if (OnLeft(label.Keys[0])) left += label.Size.y + 5f; else right += label.Size.y + 5f;
+        float padHigh = Mathf.Max(176f, Mathf.Max(left, right)), top = r.y + 34f, bottom = r.yMax - padHigh - 14f;
+        float across = showMouse ? MouseLeft + MouseWidth : ArrowsRight, rows = showNumbers ? 5f : 4f;
+        for (keySize = Mathf.Min(40f, (r.width - CaseEdge * 2f) / across); ; )
+        {
+            float board = rows * keySize + CaseEdge * 2f - 2f;
+            boardTop = 0f; // for now: the lines move along once it's known
+            foreach (var label in onBoard) { label.Size.x = 0f; Measure(label); FindRoutes(label, r); }
+            Callouts.Place(onBoard, r.x, r.xMax);
+            float above = Settle(true), below = Settle(false);
+            float over = above + board + below - (bottom - top);
+            if (over > 0f && keySize > SmallestKey) { keySize = Mathf.Max(SmallestKey, keySize - Mathf.Clamp(over / rows, 1f, 4f)); continue; }
+            // What's left over goes in between.
+            float spare = Mathf.Max(0f, bottom - top - above - board - below);
+            boardTop = top + above + Mathf.Min(spare * 0.3f, 16f);
+            foreach (var label in onBoard)
+            {
+                float y = label.Way.Up ? boardTop - label.Away - label.Size.y : boardTop + board + label.Away;
+                label.Box = new Rect(label.Left, y, label.Size.x, label.Size.y);
+                foreach (var line in label.Way.Lines) for (int i = 0; i < line.Length; i++) line[i].y += boardTop;
+            }
+            float end = boardTop + board + below + 14f + Mathf.Min(spare * 0.3f, 16f);
+            padArea = new Rect(r.x, end, r.width, r.yMax - end);
+            break;
+        }
+        PlacePadLabels();
+    }
+
+    /// <summary>
+    /// Moves the labels on one side as close to the keyboard as they go, past the ones in rows before theirs. Returns how far
+    /// the last one reaches.
+    /// </summary>
+    static float Settle(bool up)
+    {
+        float reach = 0f;
+        for (int row = 0; row < Callouts.Rows; row++)
+            foreach (var label in onBoard)
+            {
+                if (label.Way.Up != up || label.Row != row) continue;
+                label.Away = FirstLabel;
+                foreach (var other in onBoard)
+                    if (other.Way.Up == up && other.Row < row && other.Left < label.Left + label.Size.x + 6f && label.Left < other.Left + other.Size.x + 6f)
+                        label.Away = Mathf.Max(label.Away, other.Away + other.Size.y + LabelGap);
+                reach = Mathf.Max(reach, label.Away + label.Size.y);
+            }
+        return reach;
+    }
+
+    // ------------------------------------------------------------------ lines out of the keyboard
+
+    static float BoardLeft(Rect r) => r.center.x - (showMouse ? MouseLeft + MouseWidth : ArrowsRight) * keySize / 2f;
+
+    /// <summary>Where a key is, in keys from the top left: its row on the board (see Board), its left side and its width.</summary>
+    static bool FindKey(string name, out int row, out float x, out float width)
+    {
+        for (row = 0; row < Board.Length; row++)
+        {
+            x = 0f;
+            foreach (var key in Board[row])
+            {
+                width = key.Width;
+                if (key.Name == name) return true;
+                x += width;
+            }
+        }
+        row = name == "Up" ? 3 : 4;
+        width = 1f;
+        x = ArrowsLeft + (name == "Left" ? 0f : name == "Right" ? 2f : 1f);
+        return System.Array.IndexOf(Compass, name) >= 0;
+    }
+
+    /// <summary>All the ways lines can go from a label's keys. Between the keys, never across one.</summary>
+    static void FindRoutes(Callout label, Rect r)
+    {
+        label.Routes.Clear();
+        var keys = label.Keys;
+        void Single(string key, float cost)
+        {
+            foreach (var (up, line, extra) in Ways(key, r))
+            {
+                var way = new Route { Up = up, Cost = cost + extra };
+                way.Lines.Add(line);
+                label.Routes.Add(way);
+            }
+        }
+        if (keys.Length == 2)
+        {
+            // A line from both, if there's a label wide enough to catch them.
+            var second = Ways(keys[1], r);
+            foreach (var (up, line, extra) in Ways(keys[0], r))
+                foreach (var (up2, line2, extra2) in second)
+                {
+                    if (up != up2 || Mathf.Abs(line[line.Length - 1].x - line2[line2.Length - 1].x) > keySize * 3.2f) continue;
+                    var way = new Route { Up = up, Cost = (extra + extra2) / 2f };
+                    way.Lines.Add(line);
+                    way.Lines.Add(line2);
+                    label.Routes.Add(way);
+                }
+            foreach (string key in keys) Single(key, 1.5f);
+        }
+        else if (keys.Length == 4) { Single(keys[0], 0f); Single(keys[2], 0.3f); } // the top and the bottom one
+        else if (keys.Length > 4) { Single(keys[2], 0.2f); Single(keys[4], 0f); Single(keys[6], 0.2f); }
+        else Single(keys[0], 0f);
+        label.Routes.Sort((a, b) => a.Cost.CompareTo(b.Cost));
+        int ups = 0, downs = 0;
+        label.Routes.RemoveAll(way => (way.Up ? ++ups : ++downs) > 8); // the best few are plenty
+    }
+
+    static List<(bool Up, Vector2[] Line, float Cost)> Ways(string key, Rect r)
+    {
+        var ways = new List<(bool, Vector2[], float)>();
+        float u = keySize, x0 = BoardLeft(r) - 1.5f, y0 = boardTop + CaseEdge;
+        int first = showNumbers ? 0 : 1;
+        float above = boardTop, below = boardTop + (Board.Length - first) * u + CaseEdge * 2f - 2f;
+        if (key == "Mouse" || key == "Click" || key == "Right click" || key == "Wheel")
+        {
+            var mouse = MouseRect(r);
+            void Out(float at, bool up) => ways.Add((up, new[] { new Vector2(mouse.x + mouse.width * at, up ? mouse.y + 20f : mouse.yMax - 20f), new Vector2(mouse.x + mouse.width * at, up ? above : below) }, 0f));
+            if (key == "Mouse") { Out(0.5f, false); Out(0.35f, false); Out(0.65f, false); }
+            else if (key == "Wheel") Out(0.5f, true);
+            else { float side = key == "Click" ? 0f : 0.5f; Out(side + 0.25f, true); Out(side + 0.17f, true); Out(side + 0.33f, true); }
+            return ways;
+        }
+        if (!FindKey(key, out int row, out float left, out float width)) return ways;
+        for (int side = 0; side < 2; side++)
+        {
+            bool up = side == 0;
+            int edge = up ? first : Board.Length - 1, step = up ? -1 : 1;
+            float Lane(int after) => y0 + (after - first + (up ? 0f : 1f)) * u - 1.5f; // the gap past a row
+            float middle = left + width / 2f, startY = Lane(row) + (up ? 8f : -8f);
+            if (row == edge)
+            {
+                // Straight out of it, somewhere along its width.
+                int spots = width > 4f ? 5 : 3;
+                for (int i = 0; i < spots; i++)
+                {
+                    float t = (i + 1f) / (spots + 1f), at = left + width * t;
+                    ways.Add((up, new[] { new Vector2(x0 + at * u, startY), new Vector2(x0 + at * u, up ? above : below) }, Mathf.Abs(t - 0.5f)));
+                }
+                continue;
+            }
+            // Through the gaps of the rows in the way. There's a choice of two at every one of them.
+            void Go(int next, float at, List<Vector2> line, float cost)
+            {
+                if (next == edge + step)
+                {
+                    line.Add(new Vector2(x0 + at * u, up ? above : below));
+                    ways.Add((up, line.ToArray(), cost));
+                    return;
+                }
+                foreach (float gap in Gaps(next, at))
+                {
+                    var more = new List<Vector2>(line);
+                    bool start = more.Count == 0;
+                    if (start && gap > left + 0.1f && gap < left + width - 0.1f) more.Add(new Vector2(x0 + gap * u, startY)); // right out of the key
+                    else
+                    {
+                        if (start) more.Add(new Vector2(x0 + at * u, startY));
+                        if (gap != at) { more.Add(new Vector2(x0 + at * u, Lane(next - step))); more.Add(new Vector2(x0 + gap * u, Lane(next - step))); }
+                    }
+                    Go(next + step, gap, more, cost + Mathf.Abs(gap - at) * (start ? 0.4f : 1.2f) + 0.7f);
+                }
+            }
+            Go(row + step, middle, new List<Vector2>(), 0f);
+        }
+        return ways;
+    }
+
+    /// <summary>The two gaps between keys that are nearest to x, in a row. Over the arrows it's all clear.</summary>
+    static IEnumerable<float> Gaps(int row, float x)
+    {
+        if (x > ArrowsLeft && row < 4 && (row < 3 || Mathf.Abs(x - ArrowsLeft - 1.5f) > 0.6f)) { yield return x; yield break; }
+        float at = 0f, best = 0f, second = -99f;
+        foreach (var key in Board[row])
+        {
+            at += key.Width;
+            if (Mathf.Abs(at - x) < Mathf.Abs(best - x)) { second = best; best = at; }
+            else if (Mathf.Abs(at - x) < Mathf.Abs(second - x)) second = at;
+        }
+        yield return best;
+        yield return second;
+    }
+
+    // ------------------------------------------------------------------ keyboard and mouse
+
+    static Rect MouseRect(Rect r)
+    {
+        float board = (showNumbers ? 5f : 4f) * keySize + CaseEdge * 2f - 2f, wide = MouseWidth * keySize, high = Mathf.Min(board, wide * 1.55f);
+        return new Rect(BoardLeft(r) + MouseLeft * keySize, boardTop + board - high, wide, high);
+    }
+
+    static void DrawKeyboard(Rect r, bool shared)
+    {
+        int first = showNumbers ? 0 : 1, rows = Board.Length - first;
+        float u = keySize, x = BoardLeft(r), y = boardTop + CaseEdge, bottom = y + rows * u;
+        UI.Panel(new Rect(x - CaseEdge, boardTop, ArrowsRight * u + CaseEdge * 2f - 2f, rows * u + CaseEdge * 2f - 2f), DeviceColor);
+        foreach (var label in onBoard)
+            foreach (var line in label.Way.Lines)
+            {
+                for (int i = 1; i < line.Length; i++) Lead(line[i - 1], line[i], label.Color);
+                var exit = line[line.Length - 1];
+                Lead(exit, new Vector2(exit.x, label.Way.Up ? label.Box.yMax : label.Box.y), label.Color);
+            }
+        for (int i = first; i < Board.Length; i++)
+        {
+            float at = 0f;
+            foreach (var (name, print, width) in Board[i])
+            {
+                DrawKey(new Rect(x + at * u, y + (i - first) * u, width * u, u), name, print == "" ? name : print, shared);
+                at += width;
+            }
+        }
+        float ax = x + ArrowsLeft * u;
+        DrawKey(new Rect(ax + u, bottom - u * 2f, u, u), "Up", "", shared);
+        DrawKey(new Rect(ax, bottom - u, u, u), "Left", "", shared);
+        DrawKey(new Rect(ax + u, bottom - u, u, u), "Down", "", shared);
+        DrawKey(new Rect(ax + u * 2f, bottom - u, u, u), "Right", "", shared);
+        if (showMouse) DrawMouse(MouseRect(r));
+        foreach (var label in onBoard) DrawLabel(label, shared);
+    }
+
+    /// <summary>One key. With two players at the keyboard, its edge shows whose it is.</summary>
+    static void DrawKey(Rect cell, string name, string print, bool shared)
+    {
+        bool on = lit.TryGetValue(name, out var c);
+        float lip = on ? 4f : 2f;
+        var key = new Rect(cell.x, cell.y, cell.width - 3f, cell.height - 3f);
+        var edge = !on ? Make.Shade(RestColor, 0.6f) : shared && owners[name] < 2 ? Tint(owners[name]) : Make.Shade(c, 0.5f);
+        UI.Panel(key, edge);
+        key.height -= lip;
+        UI.Panel(key, on ? c : RestColor);
+        var ink = on ? UI.Ink : RestInk;
+        int turn = System.Array.IndexOf(Compass, name);
+        if (turn >= 0) Arrow(key.center, cell.height * 0.3f, turn, ink);
+        else UI.Text(key, print, Mathf.RoundToInt(cell.height * (print.Length > 1 ? 0.37f : 0.47f)), ink, TextAnchor.MiddleCenter, true, 0);
+    }
+
+    /// <summary>Clockwise from the top.</summary>
+    static readonly string[] Compass = { "Up", "Right", "Down", "Left" };
+
+    /// <summary>turn: in quarters, clockwise from pointing up.</summary>
+    static void Arrow(Vector2 centre, float size, int turn, Color c)
+    {
+        var was = GUI.matrix;
+        GUI.matrix = was * Matrix4x4.TRS(centre, Quaternion.Euler(0f, 0f, turn * 90f), Vector3.one) * Matrix4x4.Translate(-centre);
+        UI.Triangle(new Rect(centre.x - size / 2f, centre.y - size * 0.42f, size, size * 0.84f), c);
+        GUI.matrix = was;
+    }
+
+    /// <summary>Arrows out from the middle: this is something you move.</summary>
+    static void Arrows(Vector2 centre, float reach, float size, Color c)
+    {
+        for (int k = 0; k < 4; k++) Arrow(centre + new Vector2(k == 1 ? reach : k == 3 ? -reach : 0f, k == 0 ? -reach : k == 2 ? reach : 0f), size, k, c);
+    }
+
+    static void DrawMouse(Rect r)
+    {
+        Color Of(string name) => lit.TryGetValue(name, out var c) ? c : RestColor;
+        const float gap = 3f, rim = 4f;
+        float split = r.height * 0.42f, half = r.width / 2f;
+        Pill(r, new Rect(0f, 0f, r.width, r.height), DeviceColor);
+        // Its two buttons and its back are one shape, cut in three.
+        var inside = new Rect(r.x + rim, r.y + rim, r.width - rim * 2f, r.height - rim * 2f);
+        Pill(inside, new Rect(0f, 0f, half - rim - gap / 2f, split - rim), Of("Click"));
+        Pill(inside, new Rect(half - rim + gap / 2f, 0f, half - rim, split - rim), Of("Right click"));
+        Pill(inside, new Rect(0f, split - rim + gap, inside.width, inside.height), Of("Mouse"));
+        var wheel = new Rect(r.center.x - 6f, r.y + split * 0.32f, 12f, split * 0.5f);
+        UI.Panel(new Rect(wheel.x - 3f, wheel.y - 3f, wheel.width + 6f, wheel.height + 6f), DeviceColor);
+        UI.Panel(wheel, lit.ContainsKey("Wheel") ? Of("Wheel") : KeyColor);
+        if (lit.ContainsKey("Mouse")) Arrows(new Vector2(r.center.x, r.y + split + (r.height - split) * 0.46f), r.width * 0.2f, r.width * 0.14f, UI.Ink);
+    }
+
+    /// <summary>The part of an upright pill that shows through a window, given from the pill's corner.</summary>
+    static void Pill(Rect r, Rect window, Color c)
+    {
+        GUI.BeginClip(new Rect(r.x + window.x, r.y + window.y, window.width, window.height));
+        float radius = r.width / 2f;
+        var middle = new Vector2(radius - window.x, radius - window.y);
+        UI.Circle(middle, radius, c);
+        UI.Circle(middle + new Vector2(0f, r.height - r.width), radius, c);
+        UI.Fill(new Rect(-window.x, middle.y, r.width, r.height - r.width), c);
+        GUI.EndClip();
+    }
+
+    // ------------------------------------------------------------------ gamepad
+
+    const float PadTriggers = 0.23f; // how far those stick out over the gamepad, for a width of 1
+    static Rect padBody;
+
+    static Vector2 OnPadBody(float x, float y) => new Vector2(padBody.x + x * padBody.width / 100f, padBody.y + y * padBody.width / 100f); // in hundredths of its width, from the top left
+
+    static bool OnLeft(string key) => key == "pad LT" || key == "pad LB" || key == "pad X" || key == "pad Left stick";
+
+    /// <summary>Where the line to a button starts, in hundredths of the gamepad's width. The lines of one side are all at another height.</summary>
+    static Vector2 PadAnchor(string key)
+    {
+        switch (key)
+        {
+            case "pad LT": return new Vector2(18f, -16.5f);
+            case "pad LB": return new Vector2(16f, -4f);
+            case "pad X": return new Vector2(68.2f, 7.4f); // over the top of the left stick
+            case "pad Left stick": return new Vector2(18f, 19f);
+            case "pad RT": return new Vector2(82f, -16.5f);
+            case "pad RB": return new Vector2(84f, -4f);
+            case "pad Y": return new Vector2(78f, 10.7f);
+            case "pad B": return new Vector2(86f, 19f);
+            case "pad A": return new Vector2(78f, 27.3f);
+            default: return new Vector2(66f, 34.5f); // the right stick
+        }
+    }
+
+    static void PlacePadLabels()
+    {
+        const float tall = UI.PadHeight + PadTriggers;
+        float wide = Mathf.Min(250f, padArea.height / tall);
+        padBody = new Rect(padArea.center.x - wide / 2f, padArea.y + (padArea.height - wide * tall) / 2f + wide * PadTriggers, wide, wide * UI.PadHeight);
+        onPad.Sort((a, b) => PadAnchor(a.Keys[0]).y.CompareTo(PadAnchor(b.Keys[0]).y));
+        for (int side = 0; side < 2; side++)
+        {
+            var labels = onPad.FindAll(l => OnLeft(l.Keys[0]) == (side == 0));
+            float[] wanted = new float[labels.Count], heights = new float[labels.Count];
+            for (int i = 0; i < labels.Count; i++) { wanted[i] = OnPadBody(0f, PadAnchor(labels[i].Keys[0]).y).y; heights[i] = labels[i].Size.y; }
+            var middles = Callouts.Stack(wanted, heights, padArea.y, padArea.yMax);
+            for (int i = 0; i < labels.Count; i++)
+            {
+                var size = labels[i].Size;
+                const float away = 40f;
+                labels[i].Box = new Rect(side == 0 ? padBody.x - away - size.x : padBody.xMax + away, middles[i] - size.y / 2f, size.x, size.y);
+                // The line bends on its way, each at its own distance so that none cross.
+                bool rises = middles[i] < wanted[i];
+                int turn = 0;
+                for (int k = 0; k < labels.Count; k++) if (middles[k] < wanted[k] == rises && (rises ? k < i : k > i)) turn++;
+                labels[i].Left = side == 0 ? padBody.x - 8f - turn * 6f : padBody.xMax + 8f + turn * 6f;
+            }
+        }
+    }
+
+    static void DrawPad(Rect r, bool shared)
+    {
+        float s = padBody.width / 100f;
+        // Behind it, the triggers over the bumpers.
+        for (int side = 0; side < 2; side++)
+        {
+            string hand = side == 0 ? "L" : "R";
+            float x = side == 0 ? 13f : 63f;
+            Shoulder(new Rect(OnPadBody(x + 2.5f, -22f), new Vector2(19f, 11f) * s), hand + "T");
+            Shoulder(new Rect(OnPadBody(x, -9.8f), new Vector2(24f, 16f) * s), hand + "B");
+        }
+        UI.PadBody(padBody, Make.Shade(KeyColor, 0.72f));
+        foreach (var label in onPad)
+        {
+            var anchor = PadAnchor(label.Keys[0]);
+            Vector2 from = OnPadBody(anchor.x, anchor.y), turn = new Vector2(label.Left, from.y), level = new Vector2(label.Left, label.Box.center.y);
+            if (Mathf.Abs(level.y - turn.y) < label.Box.height / 2f - 7f) level.y = turn.y; // it gets there without a bend
+            if (label.Keys[0] == "pad X") Lead(OnPadBody(68.2f, 16f), from, label.Color);
+            Lead(from, turn, label.Color);
+            Lead(turn, level, label.Color);
+            Lead(level, new Vector2(OnLeft(label.Keys[0]) ? label.Box.xMax : label.Box.x, level.y), label.Color);
+        }
+
+        Stick(OnPadBody(23.5f, 19f), 8.6f * s, "Left stick");
+        Stick(OnPadBody(62.5f, 34f), 8.6f * s, "Right stick");
+        Vector2 cross = OnPadBody(37.5f, 34f), face = OnPadBody(76.5f, 19f);
+        float arm = 6.8f * s, thick = 4.6f * s;
+        UI.Panel(new Rect(cross.x - arm, cross.y - thick / 2f, arm * 2f, thick), DeviceColor);
+        UI.Panel(new Rect(cross.x - thick / 2f, cross.y - arm, thick, arm * 2f), DeviceColor);
+        UI.Circle(OnPadBody(43f, 18f), 1.9f * s, DeviceColor);
+        UI.Circle(OnPadBody(57f, 18f), 1.9f * s, DeviceColor);
+        for (int k = 0; k < 4; k++)
+        {
+            string name = k == 0 ? "Y" : k == 1 ? "B" : k == 2 ? "A" : "X";
+            var at = face + new Vector2(k == 1 ? 1f : k == 3 ? -1f : 0f, k == 0 ? -1f : k == 2 ? 1f : 0f) * 8.3f * s;
+            bool on = lit.TryGetValue("pad " + name, out var c);
+            UI.Circle(at, 5.2f * s, on ? c : DeviceColor);
+            UI.Text(new Rect(at.x - 20f, at.y - 20f, 40f, 40f), name, Mathf.RoundToInt(6.2f * s), on ? UI.Ink : RestInk, TextAnchor.MiddleCenter, true, 0);
+        }
+        foreach (var label in onPad) DrawLabel(label, false);
+
+        void Shoulder(Rect at, string name)
+        {
+            bool on = lit.TryGetValue("pad " + name, out var c);
+            UI.Panel(at, on ? c : RestColor);
+            UI.Text(new Rect(at.x, at.y, at.width, 10.5f * s), name, Mathf.RoundToInt(6f * s), on ? UI.Ink : RestInk, TextAnchor.MiddleCenter, true, 0);
+        }
+        void Stick(Vector2 at, float radius, string name)
+        {
+            bool on = lit.TryGetValue("pad " + name, out var c);
+            UI.Circle(at, radius, DeviceColor);
+            UI.Circle(at, radius * 0.82f, on ? c : RestColor);
+            if (on) Arrows(at, radius * 0.5f, radius * 0.36f, UI.Ink);
+        }
+    }
+}

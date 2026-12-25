@@ -26,7 +26,7 @@ public static class UI
     public static float W => Screen.width / Scale;
     public const float H = 1080f;
 
-    static Texture2D roundBig, roundSmall, circle, vignette, spatter, scope, glow, slant, triangle, fang, tick, heart, gash, splat, skull, cartridge, cartridgeTip, cartridgeShape;
+    static Texture2D roundBig, roundSmall, circle, vignette, spatter, scope, glow, slant, triangle, fang, tick, heart, gash, splat, skull, padBody, cartridge, cartridgeTip, cartridgeShape;
     static Font titleFont, noteFont, pixelFont, blockFont;
     static GUIStyle panelBig, panelSmall, cornerStyle, fieldStyle;
     static readonly Dictionary<int, GUIStyle> textStyles = new Dictionary<int, GUIStyle>();
@@ -118,6 +118,17 @@ public static class UI
             float gap = Mathf.Min(Mathf.Abs(px), Mathf.Abs(px - 0.095f)) - 0.011f, teeth = Mathf.Max(gap, y - 0.2f);
             return -Mathf.Max(bone, -Mathf.Min(eye, Mathf.Min(nose, teeth))) * 256f + 0.5f;
         });
+        padBody = Mask(512, Mathf.RoundToInt(512 * PadHeight), (x, y) =>
+        {
+            float px = Mathf.Abs(x - 0.5f), py = y * PadHeight;
+            // Half of it: the middle, a round shoulder, and a grip that gets thinner towards its end. They melt into each other.
+            float Blend(float a, float b, float soft) { float t = Mathf.Clamp01(0.5f + 0.5f * (b - a) / soft); return Mathf.Lerp(b, a, t) - soft * t * (1f - t); }
+            Vector2 at = new Vector2(px, py), from = new Vector2(0.3f, 0.42f), along = new Vector2(0.105f, -0.325f);
+            float middle = new Vector2(Mathf.Max(px - 0.2f, 0f), Mathf.Max(Mathf.Abs(py - 0.435f) - 0.085f, 0f)).magnitude - 0.13f;
+            float shoulder = (at - new Vector2(0.27f, 0.47f)).magnitude - 0.19f, down = Mathf.Clamp01(Vector2.Dot(at - from, along) / along.sqrMagnitude);
+            float grip = (at - from - along * down).magnitude - Mathf.Lerp(0.18f, 0.078f, down);
+            return -Blend(Blend(middle, shoulder, 0.06f), grip, 0.05f) * 512f + 0.5f;
+        });
         panelBig = new GUIStyle { border = new RectOffset(20, 20, 20, 20) };
         panelBig.normal.background = roundBig;
         panelSmall = new GUIStyle { border = new RectOffset(10, 10, 10, 10) };
@@ -186,11 +197,12 @@ public static class UI
 
     // ---------------------------------------------------------------- drawing
 
-    public static void Panel(Rect r, Color c)
+    /// <summary>tight: with the corners of a small one, however big it is.</summary>
+    public static void Panel(Rect r, Color c, bool tight = false)
     {
         if (Event.current.type != EventType.Repaint) return;
         var old = GUI.color; GUI.color = c;
-        (r.height < 44f || r.width < 44f ? panelSmall : panelBig).Draw(r, false, false, false, false);
+        (tight || r.height < 44f || r.width < 44f ? panelSmall : panelBig).Draw(r, false, false, false, false);
         GUI.color = old;
     }
 
@@ -245,6 +257,10 @@ public static class UI
         }
         GUI.color = old;
     }
+    /// <summary>A gamepad's height, for a width of 1.</summary>
+    public const float PadHeight = 0.68f;
+    /// <summary>The outline of a gamepad, filled in.</summary>
+    public static void PadBody(Rect r, Color c) => Tex(r, padBody, c);
     /// <summary>One upright cut of a claw. Best four times as tall as it's wide.</summary>
     public static void Gash(Rect r, Color c) => Tex(r, gash, c);
 

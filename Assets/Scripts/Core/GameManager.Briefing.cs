@@ -92,7 +92,7 @@ public partial class GameManager
         float w = size.x, h = size.y, top = 98f * h / UI.H; // below the scoreboard, which doesn't shrink
 
         const float pad = 40f, header = 262f, footer = 92f;
-        var card = new Rect(w / 2f - 780f, 0f, 1560f, 912f);
+        var card = new Rect(w / 2f - 780f, 0f, 1560f, 964f);
         card.y = top + Mathf.Max(0f, (h - top - card.height) * 0.4f);
         UI.Panel(card, CardColor);
         float x = card.x + pad, inner = card.width - pad * 2f;
@@ -123,7 +123,7 @@ public partial class GameManager
         if (paused == null && info.HardMode != "") DrawDare(new Rect(card.xMax - pad - 500f, card.y + 30f, 500f, 162f), info);
 
         // Rules on the left, controls on the right, and the ready buttons along the bottom.
-        float y = card.y + header, bodyHeight = card.height - header - footer - 40f, ruleWidth = 690f;
+        float y = card.y + header, bodyHeight = card.height - header - footer - 40f, ruleWidth = 600f;
         UI.Fill(new Rect(x, y, inner, 2f), LineColor);
         UI.Fill(new Rect(x + ruleWidth + 30f, y + 22f, 2f, bodyHeight - 30f), LineColor);
         bool grim = info.HardMode != "" && (paused != null ? hudScenario.Hard : dares[0] || dares[1] && !Bot.Active);
@@ -210,39 +210,6 @@ public partial class GameManager
             UI.Text(new Rect(r.x + indent, y, width, height), rule.Text, size, UI.Muted, TextAnchor.UpperLeft, false, 0);
             y += height + gap;
         }
-    }
-
-    /// <summary>A row per control. Columns: one per player on this machine, then the gamepad if there is one.</summary>
-    static void DrawControls(Rect r, Briefing info)
-    {
-        Heading(r, "CONTROLS", UI.Accent);
-        int me = LocalPlayer, pads = Controls.Pads, players = me < 0 ? 2 : 1, columns = players + (pads > 0 ? 1 : 0);
-        const float actionWidth = 208f, row = 48f;
-        float width = (r.width - actionWidth) / columns, y = r.y;
-        for (int c = 0; c < columns; c++)
-        {
-            bool pad = c == players;
-            string title = pad ? (me < 0 && pads == 1 ? "P2 GAMEPAD" : "GAMEPAD") : me >= 0 ? NetSession.Watching ? "KEYS" : "YOU" : "PLAYER " + (c + 1);
-            UI.Text(new Rect(r.x + actionWidth + c * width, y, width, 30f), title, 18, pad ? UI.Muted : Tint(me >= 0 ? me : c), TextAnchor.MiddleLeft, true, 0);
-        }
-        y += 42f;
-        foreach (var b in info.Controls)
-        {
-            if (b.Only >= 0 && me >= 0 && b.Only != me) continue;
-            if (b.P1 == "" && pads == 0) continue; // only on a gamepad
-            UI.Text(new Rect(r.x, y, actionWidth, row), b.Action, 21, Color.white, TextAnchor.MiddleLeft, true, 0);
-            for (int c = 0; c < columns; c++)
-            {
-                bool pad = c == players;
-                if (!pad && me < 0 && b.Only >= 0 && b.Only != c) continue;
-                // Alone on a machine you can use every key; Player 1's (with the mouse) are the ones to learn.
-                DrawKeys(new Rect(r.x + actionWidth + c * width, y, width - 12f, row), pad ? b.Pad : me < 0 && c == 1 ? b.P2 : b.P1, 19);
-            }
-            y += row;
-            UI.Fill(new Rect(r.x, y - 1f, r.width, 1f), LineColor);
-        }
-        string note = NetSession.Watching ? "" : me >= 0 ? "Player 2's keys (arrows, Enter and so on) work too." : pads == 0 ? "Player 2 can also plug in a gamepad." : "";
-        UI.Text(new Rect(r.x, y + 10f, r.width, 28f), note, 18, UI.Alpha(UI.Muted, 0.75f), TextAnchor.MiddleLeft, false, 0);
     }
 
     static readonly Regex KeyParts = new Regex(@"\[(?<key>[^\]]+)\]|(?<text>[^\[\]]*[^\[\]\s][^\[\]]*)");

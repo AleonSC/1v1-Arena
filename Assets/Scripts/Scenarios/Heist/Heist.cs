@@ -65,23 +65,6 @@ public class Heist : Scenario
     {
         var music = new Briefing.Binding("Music on/off", "[M]", "[M]", "");
         if (thief < 0) return new[] { Briefing.Look, Briefing.Move, music };
-        if (GameManager.LocalPlayer < 0)
-        {
-            // Both at one screen: too many for a row each, but they use the same buttons.
-            string Both(string a, string b) => UI.Colored(a, Make.PlayerColors[thief]) + " / " + UI.Colored(b, Make.PlayerColors[1 - thief]);
-            string Held(int p) => p == thief ? "Hold " : "";
-            string Aimed(int p) => p == thief ? "" : "Hold ";
-            return new[]
-            {
-                Briefing.Look, Briefing.Move,
-                new Briefing.Binding(Both("Cut", "grab, dart"), Held(0) + "[Click]", Held(1) + "[Enter]", "[RT]"),
-                new Briefing.Binding(Both("Slide", "lunge"), "[Space]", "[Right Shift]", "[A]"),
-                new Briefing.Binding(Both("Smoke", "grilles"), "[R]", "[U]", "[X]"),
-                new Briefing.Binding(Both("Power", "cameras"), Aimed(0) + "[Right click]", Aimed(1) + "[O]", "[LT]"),
-                new Briefing.Binding(UI.Colored("Sneak", Make.PlayerColors[thief]), "Hold [C]", "Hold [H]", "Hold [B]") { Only = thief },
-                music,
-            };
-        }
         return new[]
         {
             Briefing.Look, Briefing.Move,
