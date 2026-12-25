@@ -27,8 +27,8 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High and Last Train the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Last Train and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall and Last Train the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, Last Train and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
@@ -287,6 +287,24 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 - **Slipstream:** there's less wind right behind your rival. You can also shove them aside.
 - **Thin ice:** red lanterns mark it. Steer round, or it breaks under you and costs you almost half your speed. The snow along the banks slows you too.
 
+**Dumpster Dive (first-person, split screen locally):** you're both thrown into a pit full of rubbish. Five bananas are buried in it. Dig one out, carry it to the incinerator and press the button. First to burn three wins.
+
+| | Player 1 | P2 | Gamepad |
+|---|---|---|---|
+| Move, run | W A S D, hold Left Shift | Arrows, hold Right Shift | Left stick, hold A |
+| Look | Mouse | I J K L | Right stick |
+| Grab, and keep hold | Hold Right-click (or E) | Hold O | Hold LT |
+| Throw: hold to aim, let go | Click (or F) | Enter | RT |
+| Punch, press the button | Click (or F) | Enter | RT |
+| Jump | Space | Right Shift | A |
+
+- **Digging:** pull things off the heaps and throw them behind you. Flies buzz over every buried banana: look and listen.
+- **Throwing:** dots show the way it will go, and turn red when it would hit. Heavy things don't fly as far, but knock people over.
+- **Holding on:** up close, right-click grabs your rival and slows them down. Punch their arms and they drop things, their legs and they stumble.
+- **If you're held:** grab back and punch, or keep your banana, keep moving and punch the arm that holds you. A few of those and they lose their grip.
+- **Incinerator:** a banana in the tray counts for whoever presses, so guard yours. The peel comes back out, and is slippery.
+- In the last minute every banana is marked. Time-out: whoever has burnt more wins.
+
 **Ace High (3D dogfight, split screen locally):** Player 1 flies the red plane, Player 2 the blue one. Shoot your rival down three times.
 
 | | Fly (up is up) | Guns | Rocket | Boost (hold) | Brake (hold) | Barrel roll | Flares |
@@ -301,6 +319,40 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 - **Flares** blow up every rocket locked on to you, however far away, and any more in the next second and a half. They take 25 seconds to come back, so keep them for when you can't roll.
 - **Brake** to turn tighter and get behind them, **boost** to get away. Both use the same energy.
 - **Clouds** hide you: nothing can lock on to you inside one. **Balloons** carry repairs, rockets or red-hot guns: fly through one or shoot it.
+
+**Dead Air (first-person):** one of you is loose on a spaceship; the other watches a dot on an old monitor and kills them with the ship. Roles swap every time.
+
+| | Intruder | Operator | P2 | Gamepad |
+|---|---|---|---|---|
+| Mouse | Look (W A S D to run) | Move the cursor | Arrows or I J K L | Sticks |
+| Click (or F) | Hold: crank a hatch, force a door or vent, patch up at a locker | Throw what's under the cursor | Enter | RT |
+| Space | Hold: lock your boots to the deck | | Right Shift | A |
+| R | Drop a beacon (2): the dot shows that, not you | Sweep now | U | X |
+| Right-click (or E) | | Lights out in the room under the cursor | O | LT |
+| C (or Left Ctrl) | Crawl, through vents too | | H | B |
+
+- **The dot** is only where the intruder was at the last sweep. There is one every 3 seconds.
+- **Intruder:** the operator sits in one of six control rooms. Cranking a hatch takes 6 seconds; in a wrong one the terminal says how far away the right one is. You have 3 minutes.
+- **Operator:** four rooms have airlocks, which pull everyone out, and out of the next room if its door is open. The others have steam. Shut a door on them, or shut them in where the air is gone.
+- **Power:** everything costs some, and every shut door keeps costing. At zero they all fly open and your screen goes dark.
+
+**Blockfall (first-person parkour, split screen locally):** you're both at the bottom of a shaft that fills up with giant blocks. They come faster every 12 seconds. Last one not under one wins.
+
+| | Player 1 | P2 | Gamepad |
+|---|---|---|---|
+| Move | W A S D | Arrows | Left stick |
+| Look | Mouse | I J K L | Right stick |
+| Jump, climb, kick off a wall | Space | Right Shift | A |
+| Dash | C (or Q) | H (or P) | B (or Y) |
+| Shove, kick a block | Click (or F) | Enter | RT |
+| Aim your piece, let go to drop it | Hold Right-click (or E) | Hold O | Hold LT |
+
+- **Where they land:** an outline shows it, and a square closes in as the block gets near. The map shows the whole pit.
+- **Climbing:** jump at an edge one block up and hold on. For more, kick off the wall and grab from there. Along a wall you can run.
+- **Shove** your rival under a block, or off a ledge.
+- **Rows:** eight in a row flash, then vanish, and all that was on them comes down.
+- **No hiding:** a roof over your head gives way after 3½ seconds. Walled in? Kick a block three times and it breaks.
+- **Gold block:** gives you one piece to drop wherever you aim. Your rival is told, so watch for theirs.
 
 **Last Train (gunfight on a train roof, in turns):** You both pick three moves in secret, then all of them play out at the same time. Three hits win.
 
@@ -355,6 +407,9 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 | Broadside | First person (split screen locally) | Sink the other ship while you keep yours afloat (3 minutes; time-out: less water) |
 | Thin Ice | Behind your skater (split screen locally) | First over the line (2½ minutes; time-out: furthest ahead) |
 | Ace High | Behind your plane (split screen locally) | First to three shoot-downs (3 minutes; time-out: most shoot-downs, then most health) |
+| Dumpster Dive | First person (split screen locally) | First to burn three bananas (4 minutes; time-out: most bananas) |
+| Dead Air | First person (split screen locally) | Intruder: find the control room the operator is in. Operator: kill them with the ship, or hold out (3 minutes) |
+| Blockfall | First person (split screen locally) | Last one standing (no time limit) |
 | Last Train | Over the shoulder while you pick, from the side while it plays out (split screen locally) | Three hits (2 minutes; time-out: most hearts, then the next hit) |
 
 ## Add a scenario
@@ -376,7 +431,7 @@ Online works automatically: the host mirrors every primitive mesh (lit, or unlit
 sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` and build it with `ModelBuilder`. For anything else custom, extend
 `Core/Net/Mirror.cs` to recognise it. Both online players need the same version of the game.
 
-Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs` and `Tightrope.cs`
+Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs` and `Blockfall.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
 `AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`. See `Hockey/Sim/Online.cs`. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`.
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`).
@@ -459,6 +514,15 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Scenarios/Aces/` — Ace High. `Sim/` is the dogfight itself (no scene objects, 60 steps a second): `Battle.cs` (guns, rockets, supplies, shoot-downs), `Plane.cs` (flying), `World.cs` (cliffs, clouds, airship), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `AceHigh.cs` ties it to the match and `Yoke.cs` turns mouse, keys and sticks into flying; `AcesView.cs` (world, effects), `AcesPlane.cs`, `AcesClouds.cs`, `AcesGlow.cs` (tracers, fire, smoke), `AcesLook.cs` (models, materials, light), `AcesCamera.cs`, `AcesHud.cs`, `AcesAudio.cs` (engines, wind) and `AcesMusic.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Aces/` + `Resources/Aces/` — its planes, islands, clouds and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Aces/README.md)
+- `Scenarios/Dump/` — Dumpster Dive. `Sim/` is the game itself (no scene objects, 60 steps a second): `DumpSim.cs` (grabbing, throwing, punching, holding on, the incinerator), `Diver.cs` (a player), `Heap.cs` (over a thousand loose pieces of rubbish), `Junk.cs` (what there is, and how heavy), `Pit.cs` (walls, ground, heaps), `Rules.cs` (every number to tune), `Brain.cs` and `Trails.cs` (bot).
+  `DumpState.cs` is one moment of it, from the simulation or the network, and says what has to be sent. `DumpView.cs` (cameras, what happens), `DumpAir.cs` (pit, light, incinerator), `DumpLook.cs` (models, drawing the rubbish), `DumpBody.cs` and `DumpPose.cs` (divers), `DumpFx.cs` (dust, flies, aim line), `DumpHud.cs`, `DumpAudio.cs` and `DumpSounds.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Dump/` + `Resources/Dump/` — its pit, rubbish, divers and incinerator, made in Blender by script, and their shaders. [How to change them](Art/Dump/README.md)
+- `Scenarios/DeadAir/` — Dead Air. `Sim/` is the game itself (no scene objects, 60 steps a second): `Ship.cs` (deck plan, doors, finding the way), `ShipSim.cs` (rules, air and wind), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
+  `DeadAirState.cs` is one moment of it, from the simulation or the network; `CrtPicture.cs` draws the monitor dot by dot; `DeadAirView.cs`, `DeadAirPeople.cs`, `DeadAirHud.cs`, `DeadAirSounds.cs` and `DeadAirAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/DeadAir/` + `Resources/DeadAir/` — its ship, crew, monitor and baked light, made in Blender by script, and their shaders. [How to change them](Art/DeadAir/README.md)
+- `Scenarios/Blockfall/` — Blockfall. `Sim/` is the game itself (no scene objects, 60 steps a second): `FallSim.cs` (what falls, rows, shoving, the gold block), `Pit.cs` (what lies there), `Runner.cs` (running, climbing, being hit), `Rules.cs` (every number to tune, the seven pieces), `Brain.cs` (the bot).
+  `FallState.cs` is one moment of it, from the simulation or the network. `FallScene.cs` (what there is to draw), `FallPose.cs` (bodies, hands, eyes), `FallFx.cs` and `FallReact.cs` (dust, sparks), `FallLook.cs` (models, drawing), `FallView.cs` (cameras), `FallHud.cs`, `FallSounds.cs` and `FallAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Blockfall/` + `Resources/Blockfall/` — its shaft, blocks and runners, made in Blender by script, and their shaders. [How to change them](Art/Blockfall/README.md)
 - `Scenarios/LastTrain/` — Last Train. `Sim/` is the game itself (no scene objects, 60 steps a second): `Board.cs` (which move beats which, who is hit), `TrainSim.cs` (turns, clock, carriages), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `LastTrain.cs` ties it to the match and `TrainState.cs` is what the joiner is sent (never the host's picks before both are done); `TrainView.cs` (train, effects), `TrainLand.cs` (desert), `TrainLine.cs` (where everyone stands), `TrainPose.cs` (every bone), `TrainPerson.cs`, `TrainCoat.cs`, `TrainEye.cs` (cameras), `TrainLook.cs` (materials), `TrainHud.cs`, `TrainSounds.cs` and `TrainAudio.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Train/` + `Resources/Train/` — its train, gunmen, desert, cards and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Train/README.md)
@@ -562,6 +626,39 @@ All in `Scenarios/Aces/Sim/Rules.cs`:
 - `SupplyEvery`, `Repair`, `HotFor` — balloons
 
 In `Brain.cs`, the bot's skill sets how well it aims, how soon it rolls and how often it fires.
+
+## Tune Dumpster Dive
+All in `Scenarios/Dump/Sim/Rules.cs`:
+- `Bananas`, `ToWin`, `Seconds`, `Hints` — how many there are, how many win, how long a match lasts and when every banana is marked
+- `Walk`, `Run`, `LoadSlow`, `WeightSlow` — how fast divers are, and how much rubbish round the legs or in the hands slows them
+- `ThrowSpeed`, `ThrowWeight`, `ChargeTime` — how far things fly, and how long aiming takes
+- `HitPer`, `HitMost`, `BalanceBack`, `FloorTime` — how easily people fall over, and how long they stay down
+- `PunchArm`, `PunchLeg`, `HoldArm` — how many punches it takes to make somebody drop something or stumble
+- `HeldSlow`, `GripPunched`, `GripFights`, `GripTires` — how much being held slows you, and what makes a grip give way
+
+How heavy each thing is stands in `Junk.cs`. In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot plays.
+
+## Tune Dead Air
+All in `Scenarios/DeadAir/Sim/Rules.cs`:
+- `SweepSeconds` — how old the dot gets: longer helps the intruder
+- `HatchTime`, `DoorTime`, `VentTime` — how long cranking and forcing take
+- `PowerGain`, `ShutDrain` and the `...Cost`s — what the operator can afford
+- `KlaxonTime`, `BlowTime`, `Pull`, `GripTime` — how much warning an airlock gives, how hard it pulls, how long the boots hold
+- `SteamHurt`, `CrushHurt`, `ChokeHurt`, `Health` — how deadly the ship is
+
+The rooms, doors and airlocks are in `Ship.cs`. After changing them the ship has to be made again: see `Art/DeadAir/README.md`.
+
+## Tune Blockfall
+All in `Scenarios/Blockfall/Sim/Rules.cs`:
+- `LevelTime`, `Quickest`, `Beat` — how often it gets faster, and how fast the blocks fall at each level
+- `Every`, `EveryLess`, `EveryLeast` — how many pieces come
+- `Hunters`, `Builders`, `Commit` — how many go for the players, how many fill rows, and how early they make up their minds
+- `Run`, `Jump`, `Reach`, `KickUp`, `DashSpeed`, `DashEvery` — how people move
+- `ShoveOut`, `ShoveUp`, `ShoveReach`, `ShoveEvery` — how hard and how often people shove
+- `Nudge` — how much of somebody a block has to catch to flatten them
+- `Hide`, `Kicks`, `GoldEvery` — how long a roof holds, how many kicks break a block, how often a gold block turns up
+
+In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot plays.
 
 ## Tune Last Train
 All in `Scenarios/LastTrain/Sim/Rules.cs`:
