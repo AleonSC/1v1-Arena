@@ -10,7 +10,7 @@ pip install bpy==5.3.1 numpy scipy pillow xatlas
 |---|---|---|
 | A skater or the onlookers (`skater.py`), the mills' sails, the lanterns, the broken ice (`pieces.py`) | `python3 export.py` | seconds |
 | Snow, brick, paving, roofs, windows, ice, the sky (`textures.py`) | `python3 textures.py`, or with one name; after the sky also the light | seconds each |
-| The canal, its banks or the town (`canal.py`), or the light | the five steps below | six minutes on 4 cores |
+| The canal, its banks or the town (`canal.py`), or the light | the five steps below | twenty-five minutes on 4 cores |
 | The menu's picture (`menu.py`) | `python3 menu.py` | five minutes |
 
 ```

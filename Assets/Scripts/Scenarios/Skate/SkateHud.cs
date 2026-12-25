@@ -106,7 +106,7 @@ namespace Skate
                 UI.Circle(at, reach + 5f, next ? now ? Gold : UI.Alpha(White, 0.92f) : UI.Alpha(White, 0.28f));
                 UI.Circle(at, reach, now ? Color.Lerp(Gold, White, 0.45f) : next ? new Color(0.05f, 0.13f, 0.22f, 1f) : new Color(0.05f, 0.07f, 0.11f, 0.92f));
                 UI.Text(new Rect(at.x - 60f, at.y - 40f, 120f, 80f), f == 0 ? "L" : "R", Mathf.RoundToInt(reach * 0.98f), now ? UI.Ink : UI.Alpha(White, next ? 1f : 0.35f), TextAnchor.MiddleCenter, true, now ? 0 : 2);
-                UI.Text(new Rect(at.x - 110f, at.y + 58f, 220f, 30f), Key(p, f), 19, UI.Alpha(next ? White : UI.Muted, next ? 1f : 0.6f), TextAnchor.MiddleCenter, true, 1);
+                UI.Text(new Rect(at.x - 110f, at.y + Mathf.Max(58f, reach + 12f), 220f, 30f), Key(p, f), 19, UI.Alpha(next ? White : UI.Muted, next ? 1f : 0.6f), TextAnchor.MiddleCenter, true, 1);
             }
 
             // The light, on its way to the other foot. Past the circle it fades: too late.
@@ -147,7 +147,8 @@ namespace Skate
 
         static void Speed(in Skater s, Rect r)
         {
-            var at = new Rect(r.xMax - 226f, UI.H - 118f, 190f, 80f);
+            bool half = GameManager.LocalPlayer < 0; // it only just fits beside the circles then
+            var at = new Rect(r.xMax - (half ? 196f : 226f), UI.H - 118f, 190f, 80f);
             UI.Panel(at, Ink);
             UI.Text(new Rect(at.x + 8f, at.y + 2f, 96f, 74f), Mathf.RoundToInt(s.V * 3.6f).ToString(), 52, White, TextAnchor.MiddleRight, true, 2);
             UI.Text(new Rect(at.x + 112f, at.y + 22f, 76f, 44f), "km/h", 24, UI.Muted, TextAnchor.MiddleLeft, true, 1);

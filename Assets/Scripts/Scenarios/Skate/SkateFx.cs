@@ -217,12 +217,12 @@ namespace Skate
                 ref var a = ref arcs[i];
                 if (a.Age > 0.7f) continue;
                 a.Age += dt;
-                // A crescent that opens up away from the foot.
-                float k = Mathf.Clamp01(a.Age / 0.7f), far = 0.25f + 0.75f * (1f - (1f - k) * (1f - k)), bright = (1f - k) * (1f - k) * 1.6f;
+                // A thin crescent that opens up away from the foot.
+                float k = Mathf.Clamp01(a.Age / 0.7f), far = 0.25f + 0.75f * (1f - (1f - k) * (1f - k)), bright = (1f - k) * (1f - k) * 1.1f;
                 Vector3 out_ = Vector3.Cross(Vector3.up, a.Way) * a.Side, back = default, front = default;
                 for (int q = 0; q <= 12; q++)
                 {
-                    float t = q / 12f * 2f - 1f, turn = t * 1.25f, thick = 0.10f * (1f - t * t) * (1f - 0.5f * k) + 0.002f;
+                    float t = q / 12f * 2f - 1f, turn = t * 1.25f, thick = 0.035f * (1f - t * t) * (1f - 0.5f * k) + 0.002f;
                     Vector3 ray = out_ * Mathf.Cos(turn) + a.Way * Mathf.Sin(turn);
                     Vector3 p = a.At + Vector3.up * 0.012f + ray * (far - thick) - out_ * 0.2f, r = a.At + Vector3.up * 0.012f + ray * (far + thick) - out_ * 0.2f;
                     if (q > 0) flat.Band(back, front, r, p, Light(a.Color, bright), Light(a.Color, bright));

@@ -322,7 +322,13 @@ def pack():
     for n in ('fields', 'town'):
         if not os.path.exists(os.path.join(WORK, n + '.npz')): continue
         raw = read(n); cover = raw[..., 3] > 0.5; raw = raw[..., :3]
-        lit = np.stack([bake.denoise(bake.quiet(raw[..., i], cover), cover) for i in range(3)], -1)
+        # How bright and what colour apart: cleaned one colour at a time, the snow round the lamps would come out in rainbow patches.
+        bright = raw @ np.array((0.30, 0.55, 0.15), np.float32)
+        calm = bake.quiet(bright, cover)
+        raw *= (calm / np.maximum(bright, 1e-5))[..., None]
+        blur = lambda a: ndimage.gaussian_filter(np.where(cover, a, 0), 4.5)
+        tint = np.stack([blur(raw[..., i]) for i in range(3)], -1) / np.maximum(blur(calm), 1e-5)[..., None]
+        lit = bake.denoise(calm, cover)[..., None] * tint
         print('cover', cover.mean().round(2), 'mean light', raw[cover].mean(0).round(3), '99%', np.percentile(raw[cover], 99, 0).round(2))
         save(n.capitalize(), bake.spread(code(lit), cover))
     a = read('air')[..., :3]

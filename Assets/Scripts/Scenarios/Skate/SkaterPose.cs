@@ -167,7 +167,7 @@ namespace Skate
             {
                 Hip = new Vector3(0f, 0.93f + 0.03f * bounce, 0f), Pelvis = new Vector3(-3f, 0f, 0f), Chest = new Vector3(-9f, 7f * Mathf.Sin(time * 2.1f), 0f), Head = new Vector3(-9f, 0f, 5f * Mathf.Sin(time * 2.1f)),
                 FootL = new Vector3(-0.15f, 0f, 0.08f), FootR = new Vector3(0.15f, 0f, -0.06f), SoleL = new Vector3(0f, -6f, 0f), SoleR = new Vector3(0f, 7f, 0f),
-                ArmL = new Vector3(168f + 6f * wave, 26f, 14f + 10f * bounce), ArmR = new Vector3(168f - 6f * wave, 26f, 14f + 10f * bounce),
+                ArmL = new Vector3(138f + 6f * wave, 30f, 24f + 14f * bounce), ArmR = new Vector3(138f - 6f * wave, 30f, 24f + 14f * bounce),
             };
         }
 
