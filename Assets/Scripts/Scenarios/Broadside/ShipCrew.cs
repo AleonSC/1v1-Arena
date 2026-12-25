@@ -15,7 +15,7 @@ namespace Ships
         const float ShoulderX = 0.205f, ShoulderY = 1.43f, NeckY = 1.485f, HipX = 0.1f, HipY = 0.94f, Upper = 0.29f, Fore = 0.27f, Thigh = 0.44f, Shin = 0.46f, Sole = 0.04f;
 
         /// <summary>What a sailor is busy with fades from one thing into the next.</summary>
-        struct Busy { public float Wheel, Gun, Deck, Load, Floored; }
+        struct Busy { public float Wheel, Gun, Deck, Pail, Load, Floored; }
 
         readonly Transform body;
         readonly Transform torso, head;
@@ -76,11 +76,12 @@ namespace Ships
         public void Update(Ship s, Berth lie, float dt)
         {
             bool wheel = s.Post == Post.Wheel, gun = Hull.IsGun(s.Post), loading = gun && s.Manned.Load < 1f && s.Manned.Kick < 0.35f;
-            float want = wheel ? 0f : gun ? Hull.Abeam(s.Post - Post.PortAft) + s.Manned.Swing : s.LookYaw;
+            float want = wheel ? 0f : gun ? Hull.Abeam(s.Post - Post.PortAft) + s.Manned.Swing : s.Bound != Post.Deck && s.Going.sqrMagnitude > 1f ? Geo.YawOf(s.Going) : s.LookYaw;
             if (!started) { started = true; facing = want; lastYaw = s.LookYaw; lastPitch = s.LookPitch; dt = 0f; }
             busy.Wheel = Ease(busy.Wheel, wheel ? 1f : 0f, 11f, dt);
             busy.Gun = Ease(busy.Gun, gun ? 1f : 0f, 11f, dt);
             busy.Deck = Ease(busy.Deck, s.Post == Post.Deck ? 1f : 0f, 11f, dt);
+            busy.Pail = Ease(busy.Pail, s.Post == Post.Deck && s.Bound == Post.Deck ? 1f : 0f, 11f, dt); // no bucket while they run to something else
             busy.Load = Ease(busy.Load, loading ? 1f : 0f, 8f, dt);
             busy.Floored = Down(s);
             facing = dt <= 0f ? want : Mathf.LerpAngle(facing, want, 1f - Mathf.Exp(-12f * dt));
@@ -154,7 +155,7 @@ namespace Ships
             }
 
             Vector3 left = Palm(hands[0]), right = Palm(hands[1]);
-            bucket.Shown = busy.Deck > 0.5f && down < 0.5f;
+            bucket.Shown = busy.Pail > 0.5f && down < 0.5f;
             if (bucket.Shown)
             {
                 var tip = Quaternion.AngleAxis(105f * swing, Vector3.Cross(Vector3.up, out_)) * Quaternion.Euler(60f * dip * (1f - s.Dip), 90f, 0f);
@@ -220,7 +221,7 @@ namespace Ships
                 }
 
             // Everything else is held in front of the eyes.
-            float gun = busy.Gun * (1f - hide), stick = gun * (1f - busy.Load), ram = gun * busy.Load, pail = busy.Deck * (1f - hide);
+            float gun = busy.Gun * (1f - hide), stick = gun * (1f - busy.Load), ram = gun * busy.Load, pail = busy.Pail * (1f - hide);
             ownLinstock.Shown = stick > 0.03f;
             ownRammer.Shown = ram > 0.03f;
             ownBucket.Shown = pail > 0.03f;

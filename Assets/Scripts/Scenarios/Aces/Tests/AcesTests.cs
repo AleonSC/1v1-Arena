@@ -43,7 +43,7 @@ namespace Aces.Tests
         }
 
         static Stick Fly(float x, float y) => new Stick { Fly = new Vector2(x, y) };
-        static readonly Stick Guns = new Stick { Guns = true }, Launch = new Stick { Rocket = true }, Roll = new Stick { Roll = true };
+        static readonly Stick Guns = new Stick { Guns = true }, Launch = new Stick { Rocket = true }, Roll = new Stick { Roll = true }, Flares = new Stick { Flares = true };
 
         // ------------------------------------------------------------------ flying
 
@@ -181,6 +181,47 @@ namespace Aces.Tests
             Until(b, Ev.Shaken, default, Roll, 5);
             Run(b, 400);
             Assert.AreEqual(Rules.Health, b.P[1].Hp);
+        }
+
+        [Test]
+        public void FlaresBlowUpEveryRocketLockedOnToYou()
+        {
+            var b = Tail(300f);
+            for (int n = 0; n < 2; n++) { Until(b, Ev.Locked); b.Step(Launch, default); Run(b, 1); }
+            Assert.AreEqual(2, b.Shots.Count(r => r.Left > 0f && r.Homing));
+            b.Events.Clear();
+            b.Step(default, Flares);
+            Assert.AreEqual(2, b.Events.Count(e => e.Kind == Ev.Lured && e.Who == 1));
+            Assert.IsFalse(b.Shots.Any(r => r.Left > 0f));
+            Run(b, 400);
+            Assert.AreEqual(Rules.Health, b.P[1].Hp);
+        }
+
+        [Test]
+        public void FlaresDontStopARocketWithoutALock()
+        {
+            var b = Tail(100f);
+            b.Step(Launch, Flares);
+            Assert.IsFalse(b.Shots[0].Homing);
+            Until(b, Ev.RocketHit);
+        }
+
+        [Test]
+        public void FlaresTakeLongToComeBack()
+        {
+            var b = Tail(300f);
+            b.Step(default, Flares);
+            Assert.IsTrue(b.P[1].Flaring);
+            b.Step(default, default);
+            b.Events.Clear();
+            b.Step(default, Flares); // too soon
+            Assert.IsFalse(b.Events.Any(e => e.Kind == Ev.Flares));
+            Run(b, (int)(Rules.FlareFor * 60f));
+            Assert.IsFalse(b.P[1].Flaring);
+            Assert.Greater(b.P[1].FlareIn, Rules.RocketEvery);
+            Put(b.P[0], Open + Vector3.left * 300f, Vector3.forward);
+            Assert.AreEqual((Rules.FlareEvery - Rules.FlareFor) * 60f, Until(b, Ev.FlaresBack, Fly(1f, 0f), Fly(1f, 0f), 60 * 30), 5f);
+            Until(b, Ev.Flares, default, Flares, 1);
         }
 
         [Test]

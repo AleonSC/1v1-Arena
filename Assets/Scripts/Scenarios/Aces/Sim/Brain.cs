@@ -31,7 +31,7 @@ namespace Aces.Sim
             hands = By(0.7f, 1f);       // how far it dares to push the stick
             cone = By(9f, 5f);          // how nearly lined up it wants to be before it shoots
             nerve = By(0.25f, 0.8f);    // whether it breaks away in time when somebody is behind it
-            wits = By(0.25f, 0.88f);    // whether it rolls out of the way of a rocket
+            wits = By(0.25f, 0.88f);    // whether it rolls out of the way of a rocket, or drops flares
             greed = By(0.35f, 0.9f);    // whether it goes for balloons
         }
 
@@ -134,12 +134,12 @@ namespace Aces.Sim
             }
             if (me.Lock >= 1f && rocketIn <= 0f && old.Flying) { rocketIn = Any(2.2f, 6f); s.Rocket = gap > 90f; }
 
-            // A rocket is coming: roll when it is near, if it has its wits about it
+            // A rocket is coming: roll when it is near, if it has its wits about it. Flares are for when it can't, or when the rocket would be the end of it
             int shot = b.Coming(i, out float far2);
             if (shot >= 0 && far2 < 125f && answered != shot * 1000 + (int)(b.Shots[shot].Left / 20f))
             {
                 answered = shot * 1000 + (int)(b.Shots[shot].Left / 20f);
-                if (Yes(wits)) s.Roll = true;
+                if (Yes(wits)) { if (me.FlareIn <= 0f && (me.RollIn > 0f || me.Hp <= Rules.RocketDamage)) s.Flares = true; else s.Roll = true; }
             }
             if (shot < 0) answered = -1;
 

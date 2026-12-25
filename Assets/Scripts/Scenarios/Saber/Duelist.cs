@@ -85,6 +85,9 @@ namespace Saber
         const float Centre = 0.45f, SpinRate = 24f;
 
         readonly Rig rig;
+        readonly Renderer[] skins;
+        readonly MaterialPropertyBlock paint = new MaterialPropertyBlock();
+        bool flaring;
         readonly Bone hipsBone, spineBone, chestBone, neckBone, faceBone, hiltBone, openBone;
         readonly Bone[] thighBones = new Bone[2], shinBones = new Bone[2], footBones = new Bone[2], upperBones = new Bone[2], foreBones = new Bone[2], gripBones = new Bone[2];
         readonly Cloth skirt, front, back, cape;
@@ -110,7 +113,9 @@ namespace Saber
             }
             torso = Add("Torso"); head = Add("Head"); hilt = Add("Hilt");
 
-            rig = new Rig(parent, player == 0 ? "Dark" : "Light");
+            var model = Rig.Load(parent, player == 0 ? "Dark" : "Light");
+            skins = model.GetComponentsInChildren<Renderer>(true);
+            rig = new Rig(parent, model);
             Bone Upright(string name) => rig.Tie(name, Quaternion.identity);
             Bone Hanging(string name, string end, string way = null) => rig.Tie(name, Figure.Hang(rig.Rest(end) - rig.Rest(way ?? name), Vector3.forward));
             hipsBone = Upright("Hips"); spineBone = Upright("Spine"); chestBone = Upright("Chest"); neckBone = Upright("Head"); faceBone = Upright("Face"); hiltBone = Upright("Hilt");
@@ -161,7 +166,7 @@ namespace Saber
             now.Look = Fresh ? look : Vector3.Lerp(now.Look, look, 0.3f);
             now.Power = Mathf.MoveTowards(now.Power, Lit ? 1f : 0f, Lit ? 0.075f : 0.05f);
             if (frozen && (f.St == St.Hurt || f.St == St.Blocked || f.St == St.Shoved || f.St == St.Pulled || f.St == St.Lofted || f.Floored) && f.F == 0 || sim.Stop > 0 && f.St == St.Caught) // shaken by the blow
-                now.Root += Ground(sim.Axis) * ((sim.Tick & 2) - 1) * 0.004f * sim.Stop;
+                now.Root += Ground(sim.Axis) * ((sim.Tick & 2) - 1) * (f.St == St.Blocked ? 0.004f : 0.006f) * sim.Stop;
 
             // Parried: the one who did it stays in their guard, so it only shows on the other.
             if (f.St == St.Guard && f.F <= f.Window && o.St == St.Stagger && o.F == 0 && sim.Stop > 0) beat = 0;
@@ -352,7 +357,12 @@ namespace Saber
                     p.Blade.w += 5f * back - 9f * give; p.Trunk.y += 0.03f * back - 0.06f * give; p.Trunk.x += 0.055f * give;
                     break;
                 case St.Recoil: p = Poses.Recoil.At(f.F * Poses.Recoil.Length / (float)f.Dur); break;
-                case St.Hurt: var hurt = Poses.Hurt[Mathf.Min(f.Cut, 2)]; p = hurt.At(f.F * hurt.Length / (float)f.Dur); break;
+                case St.Hurt:
+                    var hurt = Poses.Hurt[Mathf.Min(f.Cut, 2)];
+                    p = hurt.At(f.F * hurt.Length / (float)f.Dur);
+                    float reel = Jolt(f.F / 4f); // knocked back at first
+                    p.Blade.w -= 7f * reel; p.Trunk.y -= 0.04f * reel; p.Trunk.x += 0.03f * reel; p.Hilt.w += (f.Cut == (int)Cut.Backhand ? -8f : 8f) * reel;
+                    break;
                 case St.Stagger: p = Poses.Stagger.At(f.F * Poses.Stagger.Length / (float)f.Dur); break;
                 case St.Dodge:
                     p = Poses.Dodge.At(f.F);
@@ -797,6 +807,16 @@ namespace Saber
 
             var edge = Blade(s, b);
             Low = edge.Low; High = edge.High; Power = s.Power;
+        }
+
+        /// <summary>Lights up the whole figure, most of all its outline: for whoever was just struck. strength: 0 is off.</summary>
+        public void Flare(Color c, float strength)
+        {
+            bool on = strength > 0.01f;
+            if (!on && !flaring) return;
+            flaring = on;
+            paint.SetVector("_Burn", new Vector4(c.r, c.g, c.b, on ? strength : 0f));
+            foreach (var r in skins) r.SetPropertyBlock(paint);
         }
 
         Vector3 Chest() => torso.position + body.rotation * leaning * new Vector3(0f, 0.31f, 0f);

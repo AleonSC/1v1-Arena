@@ -29,7 +29,7 @@ namespace Aces
             // Keys take over from it
             mouse *= Mathf.Exp(-dt * (f.Move.sqrMagnitude > 0.04f ? 9f : Rest));
             move = f.Move;
-            held = (f.Fire ? 1 : 0) | (f.Aim ? 2 : 0) | (f.Sprint || f.JumpHeld ? 4 : 0) | (f.Crouch ? 8 : 0) | (f.Reload ? 16 : 0);
+            held = (f.Fire ? 1 : 0) | (f.Aim ? 2 : 0) | (f.Sprint || f.JumpHeld ? 4 : 0) | (f.Crouch ? 8 : 0) | (f.Reload ? 16 : 0) | (f.Extra ? 32 : 0);
             pressed |= held;
         }
 

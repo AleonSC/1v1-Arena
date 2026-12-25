@@ -68,7 +68,7 @@ public class SaberDuel : Scenario
         id = ++rounds;
         sim = new Sim();
         view = new View(transform);
-        view.Reset();
+        view.Reset(sim);
         joiner = NetSession.Mode == NetSession.Role.Client;
         if (global::Bot.Active) bot = new Saber.Bot(global::Bot.Skill, Random.Range(1, 1000000));
         Show(1f);
@@ -143,7 +143,7 @@ public class SaberDuel : Scenario
     {
         view.Draw(sim, Mathf.Clamp01(acc / Frame), dt);
         stage = Mathf.MoveTowards(stage, view.Staged ? 1f : 0f, dt * 6f);
-        for (int p = 0; p < 2; p++) shown[p] = sim.P[p].St == St.Hurt && shown[p] > sim.P[p].Hp ? shown[p] : Mathf.MoveTowards(shown[p], sim.P[p].Hp, dt * 45f);
+        for (int p = 0; p < 2; p++) if (view.Ached[p] > 0.45f || shown[p] < sim.P[p].Hp) shown[p] = Mathf.MoveTowards(shown[p], sim.P[p].Hp, dt * 45f);
     }
 
     protected override int DecideOnTimeout()
@@ -183,11 +183,11 @@ public class SaberDuel : Scenario
             happened = (int)d[3];
             open = false;
             foreach (var one in view.D) one.Lit = false;
-            view.Reset();
         }
         scale = d[2];
         int before = sim.Tick;
         sim.Load(d, Header);
+        if (fresh) view.Reset(sim);
         hostTick = sim.Tick;
         if (d[1] != 0f && !open) Open();
         if (fresh) { shown[0] = sim.P[0].Hp; shown[1] = sim.P[1].Hp; }
@@ -210,16 +210,17 @@ public class SaberDuel : Scenario
     {
         if (view == null || UnityEngine.Event.current.type != EventType.Repaint) return;
         float w = UI.W, wide = Mathf.Min(560f, w / 2f - 370f);
+        DrawSting(w);
         for (int p = 0; p < 2; p++)
         {
             var f = sim.P[p];
             var c = Make.PlayerColors[p];
-            float x = p == 0 ? w / 2f - 340f - wide : w / 2f + 340f;
+            float ache = view.Ache(p), x = (p == 0 ? w / 2f - 340f - wide : w / 2f + 340f) + 14f * ache * Mathf.Sin(Time.time * 85f);
             // Everything empties towards the middle of the screen.
             Rect Part(float y, float high, float t, float of = 1f) { float all = wide * of, on = all * Mathf.Clamp01(t); return new Rect(p == 0 ? x + wide - on : x, y, on, high); }
-            UI.Panel(new Rect(x - 6f, 20f, wide + 12f, 60f), UI.Dark);
+            UI.Panel(new Rect(x - 6f, 20f, wide + 12f, 60f), Color.Lerp(UI.Dark, UI.Danger, ache));
             UI.Fill(Part(26f, 28f, 1f), new Color(0f, 0f, 0f, 0.55f));
-            UI.Fill(Part(26f, 28f, shown[p] / Sim.Full), new Color(1f, 1f, 1f, 0.75f));
+            UI.Fill(Part(26f, 28f, shown[p] / Sim.Full), Color.Lerp(Color.white, UI.Accent, view.Ached[p] * 2.5f)); // what the last blows took: gold, as one of the bars is red
             UI.Fill(Part(26f, 28f, f.Hp / Sim.Full), f.Hp <= 25f ? Color.Lerp(c, Color.white, 0.45f * UI.Pulse(9f)) : c);
             UI.Fill(Part(26f, 9f, f.Hp / Sim.Full), new Color(1f, 1f, 1f, 0.16f));
 
@@ -246,10 +247,35 @@ public class SaberDuel : Scenario
             }
         }
         if (!open) return;
+        for (int p = 0; p < 2; p++) DrawLost(w, p);
         if (stage <= 0f) for (int p = 0; p < 2; p++) DrawMeter(w, p);
         if (stage > 0f) DrawStage(w);
         if (sim.Locked) DrawLock(w);
         else DrawCall(w);
+    }
+
+    /// <summary>The edge of the screen goes red for whoever is hit: all round for a player who has it to themselves, on their own side where two share it.</summary>
+    void DrawSting(float w)
+    {
+        int me = GameManager.LocalPlayer;
+        for (int p = 0; p < 2; p++)
+        {
+            float ache = view.Ache(p);
+            if (ache < 0.02f || me >= 0 && me != p) continue;
+            if (me == p) UI.Vignette(new Rect(0f, 0f, w, 1080f), UI.Alpha(UI.Danger, 0.5f * ache));
+            else UI.Glow(new Rect(p == 0 ? -0.2f * w : 0.8f * w, -270f, 0.4f * w, 1620f), UI.Alpha(UI.Danger, 0.7f * ache));
+        }
+    }
+
+    /// <summary>The health they just lost, over their head. A string of blows adds up.</summary>
+    void DrawLost(float w, int p)
+    {
+        float t = view.Ached[p];
+        if (t >= 1f || view.Staged) return;
+        float size = 44f + 34f * Mathf.Clamp01(view.Lost[p] / 30f), pop = 1f + 0.7f * Mathf.Exp(-t * 16f);
+        var at = view.Over(p);
+        var r = new Rect(at.x * w - 150f, Mathf.Max(170f, (1f - at.y) * 1080f - 100f - 36f * t), 300f, 100f);
+        UI.Text(r, "-" + Mathf.Max(1, Mathf.RoundToInt(view.Lost[p])), Mathf.RoundToInt(size * pop), UI.Alpha(Color.Lerp(Color.white, UI.Danger, t * 7f), Mathf.Clamp01((1f - t) * 4f)), TextAnchor.MiddleCenter, true, 4);
     }
 
     /// <summary>The special move's own bar, in the bottom corner.</summary>
