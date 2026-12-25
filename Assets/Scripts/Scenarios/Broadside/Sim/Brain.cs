@@ -3,8 +3,8 @@ using UnityEngine;
 namespace Ships.Sim
 {
     /// <summary>
-    /// The bot. It has the same one pair of hands: it walks between the wheel, the guns and the water, and has to decide which of
-    /// them can wait. It only uses what a player could see from its deck.
+    /// The bot. It has the same one pair of hands and the same buttons: it runs between the wheel and the guns, walks to the water,
+    /// and has to decide which of them can wait. It only uses what a player could see from its deck.
     /// </summary>
     public sealed class Brain
     {
@@ -161,6 +161,16 @@ namespace Ships.Sim
             if (pad.Use) wait = By(0.3f, 0.12f);
         }
 
+        /// <summary>Runs to the wheel or to the guns: whichever of the two the button doesn't mean now takes a second press.</summary>
+        void Swap(bool guns)
+        {
+            var to = Mine.Bound != Post.Deck ? Mine.Bound : Mine.Post;
+            if (to != Post.Deck && Hull.IsGun(to) == guns) { pressed = false; return; }
+            pad.Swap = !pressed && wait <= 0f;
+            pressed = pad.Swap;
+            if (pad.Swap) wait = By(0.3f, 0.12f);
+        }
+
         /// <summary>Walks to a spot on deck. True once it's there.</summary>
         bool WalkTo(Vector2 goal, float close, float dt)
         {
@@ -207,7 +217,7 @@ namespace Ships.Sim
         void Steer(float dt)
         {
             var s = Mine;
-            if (s.Post != Post.Wheel) { if (WalkTo(Hull.WheelStand, 0.6f, dt)) Press(Post.Wheel); return; }
+            if (s.Post != Post.Wheel) { Swap(false); return; }
 
             float yaw = course, far = (Foe.At - s.At).magnitude, off = Geo.Wrap(Geo.YawOf(Foe.At - s.At) - s.Yaw);
             float turn = Geo.Wrap(yaw - s.Yaw), rudder = Mathf.Clamp((turn - s.Spin * 0.9f) / 26f, -1f, 1f);
@@ -292,10 +302,11 @@ namespace Ships.Sim
         void Shoot(float dt)
         {
             var s = Mine;
+            if (Hull.IsGun(s.Bound)) gun = s.Bound;
             if (s.Post != gun)
             {
-                if (s.Post != Post.Deck) { Press(Post.Deck); return; }
-                if (WalkTo(Hull.Stand(gun), 0.35f, dt)) { if (Hull.Near(s.Spot) == gun) Press(gun); else pad.Move = Vector2.up; }
+                if (Hull.IsGun(s.Post)) Press(Post.Deck); // the wrong one: from the deck, the button goes to the best
+                else Swap(true);
                 return;
             }
             pressed = false;

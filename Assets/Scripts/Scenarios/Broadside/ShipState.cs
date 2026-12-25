@@ -152,14 +152,13 @@ namespace Ships
             Pass(ref s.RipCount);
             for (int i = 0; i < s.Rips.Length; i++) { var r = i < s.RipCount ? s.Rips[i] : default; Pass(ref r); if (!writing) s.Rips[i] = r; }
             foreach (var g in s.Guns) { Pass(ref g.Load); Pass(ref g.Swing); Pass(ref g.Up); Pass(ref g.Kick); }
-            int post = (int)s.Post;
-            Pass(ref post);
-            s.Post = (Post)post;
+            Pass(ref s.Post); Pass(ref s.Bound); Pass(ref s.Last);
             Pass(ref s.Spot); Pass(ref s.Going); Pass(ref s.LookYaw); Pass(ref s.LookPitch); Pass(ref s.Dip); Pass(ref s.Toss); Pass(ref s.Floored); Pass(ref s.Stride);
         }
 
         void Pass(ref float v) { if (writing) data[at++] = v; else v = data[at++]; }
         void Pass(ref int v) { float f = v; Pass(ref f); v = Mathf.RoundToInt(f); }
+        void Pass(ref Post v) { float f = (int)v; Pass(ref f); v = (Post)Mathf.RoundToInt(f); }
         void Pass(ref bool v) { float f = v ? 1f : 0f; Pass(ref f); v = f > 0.5f; }
         void Pass(ref Vector2 v) { Pass(ref v.x); Pass(ref v.y); }
         void Pass(ref Vector3 v) { Pass(ref v.x); Pass(ref v.y); Pass(ref v.z); }

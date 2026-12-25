@@ -164,8 +164,8 @@ namespace Ships.Sim
         {
             var s = Ships[who];
             if (Outcome != 0) pad = default;
-            bool use = pad.Use && !s.UseWas, fire = pad.Fire && !s.FireWas;
-            s.UseWas = pad.Use; s.FireWas = pad.Fire;
+            bool use = pad.Use && !s.UseWas, fire = pad.Fire && !s.FireWas, swap = pad.Swap && !s.SwapWas;
+            s.UseWas = pad.Use; s.FireWas = pad.Fire; s.SwapWas = pad.Swap;
             s.Toss = Mathf.Max(0f, s.Toss - dt);
 
             s.LookYaw = Geo.Wrap(s.LookYaw + pad.Look.x);
@@ -177,19 +177,25 @@ namespace Ships.Sim
                 return;
             }
 
+            if (swap)
+            {
+                var to = s.GunsNext ? GunFor(s, Ships[1 - who]) : Post.Wheel;
+                LetGo(who, s);
+                s.Bound = to;
+                s.Turning = true;
+                s.Dip = 0f;
+                Hull.Route(s.Spot, Hull.Stand(to), s.Route);
+            }
             if (use)
             {
                 var near = Hull.Near(s.Spot);
-                if (s.Post != Post.Deck) { s.Post = Post.Deck; Tell(Happening.LetGo, who, Lie(who).Out(s.Eye)); }
-                else if (near != Post.Deck && s.Dip <= 0f)
-                {
-                    s.Post = near;
-                    s.Detent = 0f;
-                    Tell(Happening.Took, who, Lie(who).Out(s.Eye), default, (int)near);
-                }
+                if (s.Bound != Post.Deck) s.Bound = Post.Deck; // stops where they are
+                else if (s.Post != Post.Deck) LetGo(who, s);
+                else if (near != Post.Deck && s.Dip <= 0f) TakeHold(who, s, near);
             }
 
-            if (s.Post == Post.Deck) OnDeck(who, s, pad, dt);
+            if (s.Bound != Post.Deck) Run(who, s, dt);
+            else if (s.Post == Post.Deck) OnDeck(who, s, pad, dt);
             else
             {
                 s.Going = Vector2.zero;
@@ -198,6 +204,57 @@ namespace Ships.Sim
                 if (s.Post == Post.Wheel) Steer(s, pad.Move, dt);
                 else AtGun(who, s, fire, dt);
             }
+        }
+
+        void LetGo(int who, Ship s)
+        {
+            if (s.Post == Post.Deck) return;
+            s.Post = Post.Deck;
+            Tell(Happening.LetGo, who, Lie(who).Out(s.Eye));
+        }
+
+        void TakeHold(int who, Ship s, Post what)
+        {
+            s.Post = s.Last = what;
+            s.Bound = Post.Deck;
+            s.Detent = 0f;
+            Tell(Happening.Took, who, Lie(who).Out(s.Eye), default, (int)what);
+        }
+
+        /// <summary>
+        /// The gun to run to: on the side the other ship will be on by the time they stand there, and the one that is loaded
+        /// furthest. If they're equal, the nearer one.
+        /// </summary>
+        public static Post GunFor(Ship me, Ship foe)
+        {
+            const float soon = 1.5f;
+            var to = foe.At + foe.Going2 * soon - me.At - me.Going2 * soon;
+            int aft = Geo.Wrap(Geo.YawOf(to) - me.Yaw - me.Spin * soon) < 0f ? 0 : 2;
+            return Hull.GunPost(me.Guns[aft + 1].Load > me.Guns[aft].Load ? aft + 1 : aft);
+        }
+
+        /// <summary>From the wheel to a gun or back, all by themselves. Nobody steers, shoots or bails meanwhile.</summary>
+        void Run(int who, Ship s, float dt)
+        {
+            const float corner = 0.35f, reach = 0.5f;
+            while (s.Route.Count > 1 && (s.Route[0] - s.Spot).magnitude < corner) s.Route.RemoveAt(0);
+            float wading = Mathf.Clamp01(s.Wading / Hull.FullDepth);
+            Move(s, (s.Route[0] - s.Spot).normalized * (Rules.Run * (1f - Rules.WadeSlow * wading)), Rules.RunQuickness, dt);
+
+            // They turn to the bow, or to the other ship as far as the gun can. Once they've done that, they look where they like.
+            if (s.Turning)
+            {
+                float want = 0f;
+                if (Hull.IsGun(s.Bound))
+                {
+                    float abeam = Hull.Abeam(s.Bound - Post.PortAft);
+                    want = abeam + Mathf.Clamp(Geo.Wrap(Geo.YawOf(Ships[1 - who].At - s.At) - s.Yaw - abeam), -Rules.GunSwing, Rules.GunSwing);
+                }
+                float off = Geo.Wrap(want - s.LookYaw), turn = Rules.RunTurn * dt;
+                s.LookYaw = Geo.Wrap(s.LookYaw + Mathf.Clamp(off, -turn, turn));
+                s.Turning = Mathf.Abs(off) > turn;
+            }
+            if (s.Route.Count == 1 && (s.Route[0] - s.Spot).magnitude < reach) TakeHold(who, s, s.Bound);
         }
 
         static void Steer(Ship s, Vector2 move, float dt)
@@ -255,14 +312,7 @@ namespace Ships.Sim
             float wading = Mathf.Clamp01(s.Wading / Hull.FullDepth), pace = Rules.Walk * (1f - Rules.WadeSlow * wading);
             if (s.Dip > 0f) pace *= Rules.DipSlow;
             var ahead = Geo.Heading(s.LookYaw);
-            var want = (new Vector2(ahead.y, -ahead.x) * pad.Move.x + ahead * pad.Move.y) * pace;
-            s.Going = Vector2.Lerp(s.Going, want, 1f - Mathf.Exp(-Rules.Quickness * dt));
-            var step = s.Going * dt;
-            if (Hull.Room(s.Spot + step)) s.Spot += step;
-            else if (Hull.Room(s.Spot + new Vector2(step.x, 0f))) { s.Spot.x += step.x; s.Going.y = 0f; }
-            else if (Hull.Room(s.Spot + new Vector2(0f, step.y))) { s.Spot.y += step.y; s.Going.x = 0f; }
-            else s.Going = Vector2.zero;
-            s.Stride += s.Going.magnitude * dt * 3.4f;
+            Move(s, (new Vector2(ahead.y, -ahead.x) * pad.Move.x + ahead * pad.Move.y) * pace, Rules.Quickness, dt);
 
             // The bucket: hold to fill it, let go to throw.
             if (s.Toss > 0f) return;
@@ -279,6 +329,18 @@ namespace Ships.Sim
                 Tell(Happening.Thrown, who, Lie(who).Out(s.Eye), Lie(who).OutWay(new Vector3(s.Spot.x >= 0f ? 1f : -1f, 0.4f, 0f)), Mathf.RoundToInt(s.Dip * 100f));
                 s.Dip = 0f;
             }
+        }
+
+        /// <summary>Over the deck, sliding along whatever is in the way.</summary>
+        static void Move(Ship s, Vector2 want, float quickness, float dt)
+        {
+            s.Going = Vector2.Lerp(s.Going, want, 1f - Mathf.Exp(-quickness * dt));
+            var step = s.Going * dt;
+            if (Hull.Room(s.Spot + step)) s.Spot += step;
+            else if (Hull.Room(s.Spot + new Vector2(step.x, 0f))) { s.Spot.x += step.x; s.Going.y = 0f; }
+            else if (Hull.Room(s.Spot + new Vector2(0f, step.y))) { s.Spot.y += step.y; s.Going.x = 0f; }
+            else s.Going = Vector2.zero;
+            s.Stride += Mathf.Min(s.Going.magnitude, Rules.Walk * 1.6f) * dt * 3.4f; // running takes longer steps
         }
 
         // ---------------------------------------------------------------- shots
@@ -326,7 +388,7 @@ namespace Ships.Sim
             var s = Ships[who];
             if (!s.Afloat) return;
             s.Floored = Rules.FlooredTime;
-            s.Post = Post.Deck;
+            s.Post = s.Bound = Post.Deck;
             s.Dip = 0f;
             Tell(Happening.Floored, who, Lie(who).Out(s.Eye));
         }
@@ -404,7 +466,7 @@ namespace Ships.Sim
             {
                 if (Ships[i].Flood < 1f || !Ships[i].Afloat) continue;
                 Ships[i].Sinking = 0.001f;
-                Ships[i].Post = Post.Deck;
+                Ships[i].Post = Ships[i].Bound = Post.Deck;
                 Tell(Happening.Sunk, i, Lie(i).At);
             }
         }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Ships.Sim
@@ -32,6 +33,8 @@ namespace Ships.Sim
 
         // ---- the sailor
         public Post Post = Post.Wheel;
+        /// <summary>Bound: where they are running to by themselves, or Deck. Last: what they held last, which is where they go back to from the deck.</summary>
+        public Post Bound = Post.Deck, Last = Post.Wheel;
         /// <summary>On deck: x across, y along. Look: yaw from the bow, pitch from the horizon.</summary>
         public Vector2 Spot = Hull.WheelStand, Going;
         public float LookYaw, LookPitch;
@@ -40,7 +43,18 @@ namespace Ships.Sim
 
         // ---- for the rules only
         internal float Detent, RamWait;
-        internal bool FireWas, UseWas;
+        internal bool FireWas, UseWas, SwapWas, Turning;
+        internal readonly List<Vector2> Route = new List<Vector2>();
+
+        /// <summary>Whether the swap button takes them to the guns now, rather than to the wheel.</summary>
+        public bool GunsNext
+        {
+            get
+            {
+                var now = Bound != Post.Deck ? Bound : Post;
+                return now == Post.Deck ? Hull.IsGun(Last) : now == Post.Wheel;
+            }
+        }
 
         public Gun Manned => Hull.IsGun(Post) ? Guns[Post - Post.PortAft] : null;
         public Vector2 Ahead => Geo.Heading(Yaw);

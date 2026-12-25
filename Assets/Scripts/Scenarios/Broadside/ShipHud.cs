@@ -149,17 +149,23 @@ namespace Ships
 
         void Prompt(ShipState s, Rect v, int p, Ship me)
         {
-            if (me.Floored > 0f) return;
+            if (me.Floored > 0f || me.Bound != Post.Deck) return;
             bool first = p == 0 || Controls.SoloMachine;
-            string use = first ? "[Space]" : "[Right Shift]", fire = first ? "[Click]" : "[Enter]", what = "";
+            string use = first ? "[Space]" : "[Right Shift]", fire = first ? "[Click]" : "[Enter]", swap = (first ? "[E]" : "[O]") + " wheel", what;
+            if (me.GunsNext)
+            {
+                int to = ShipSim.GunFor(me, s.Ships[1 - p]) - Post.PortAft;
+                swap = (first ? "[E]" : "[O]") + (to < 2 ? " left guns" : " right guns") + (me.Guns[to].Ready || me.Post == Post.Deck ? "" : " (not loaded)"); // on deck the line is long enough
+            }
             var near = me.Post == Post.Deck ? Hull.Near(me.Spot) : Post.Deck;
             bool wet = me.Post == Post.Deck && me.Wading > 0.01f;
-            if (me.Post == Post.Wheel) what = (first ? "[A] [D] steer   [W] [S] sail   " : "[Left] [Right] steer   [Up] [Down] sail   ") + use + " let go";
-            else if (Hull.IsGun(me.Post)) what = me.Manned.Ready ? fire + " fire   " + use + " let go" : use + " let go";
-            else if (near == Post.Wheel) what = use + " take the wheel";
-            else if (near != Post.Deck) what = use + " man this gun" + (me.Guns[near - Post.PortAft].Ready ? "" : "  (not loaded)");
-            if (wet) what = (what == "" ? "" : what + "   ") + (me.Dip > 0f ? "let go to throw" : "hold " + fire + " to bail");
-            if (what != "") UI.Text(new Rect(v.x, UI.H - 212f, v.width, 34f), what, 21, Color.white, TextAnchor.MiddleCenter, true, 1);
+            if (me.Post == Post.Wheel) what = (first ? "[A] [D] steer   [W] [S] sail   " : "[Arrows] steer, sail   ") + swap + "   " + use + " let go";
+            else if (Hull.IsGun(me.Post)) what = (me.Manned.Ready ? fire + " fire   " : "") + swap + "   " + use + " let go";
+            else if (near == Post.Wheel) what = use + " take the wheel   " + swap;
+            else if (near != Post.Deck) what = use + " man this gun" + (me.Guns[near - Post.PortAft].Ready ? "" : " (not loaded)") + "   " + swap;
+            else what = swap;
+            if (wet) what = (me.Dip > 0f ? "let go to throw" : "hold " + fire + " to bail") + "   " + what;
+            UI.Text(new Rect(v.x, UI.H - 212f, v.width, 34f), what, 21, Color.white, TextAnchor.MiddleCenter, true, 1);
             if (me.Dip <= 0f && !(me.Toss > 0f)) return;
             var r = new Rect(v.center.x - 70f, UI.H - 238f, 140f, 12f);
             UI.Bar(r, me.Dip, Water);
