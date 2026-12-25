@@ -19,7 +19,7 @@ public static class Pixel
     /// <summary>How wide the lines round things are.</summary>
     public const float Line = 5f;
 
-    static Texture2D shade, skull, pad;
+    static Texture2D shade, skull, snake, pad;
 
     static void Pictures()
     {
@@ -28,7 +28,10 @@ public static class Pixel
         for (int i = 0; i < shades.Length; i++) shades[i] = Color.Lerp(Navy, Blue, i / (shades.Length - 1f));
         shade = Dots(1, shades.Length, (x, y) => shades[y]);
         skull = Dots(Skulls[0].Length, Skulls.Length, (x, y) => Skulls[Skulls.Length - 1 - y][x] switch { '#' => Color.white, 'o' => Ink, _ => Color.clear });
+        snake = Dots(Snakes[0].Length, Snakes.Length, (x, y) => Snakes[Snakes.Length - 1 - y][x] switch { '#' => Slime, '+' => Lime, 'o' => Ink, 'r' => Red, _ => Color.clear });
     }
+
+    static readonly Color Slime = Hue(0x4fbf3a), Lime = Hue(0xb6f05a);
 
     /// <summary>A picture that stays sharp however large it's shown.</summary>
     static Texture2D Dots(int width, int height, System.Func<int, int, Color> at)
@@ -284,6 +287,31 @@ public static class Pixel
         "...##o#oo#o##...",
         "....#o#oo#o#....",
     };
+
+    static readonly string[] Snakes =
+    {
+        "....oooo........",
+        "...o####o.......",
+        "..o#o##o#o......",
+        "..o######o......",
+        "...o####o.......",
+        "r.r.o##o........",
+        ".rrro##o........",
+        "....o##+o.......",
+        ".....o##+oo.....",
+        "......o###+oo.o.",
+        "...oooooo###+o#o",
+        "..o####+oo###o#o",
+        "..o###########o.",
+        "...oooooooooo...",
+    };
+
+    /// <summary>For somebody who can't be trusted.</summary>
+    public static void Snake(Rect r)
+    {
+        Pictures();
+        UI.Image(r, snake);
+    }
 
     /// <summary>A skull, each half in its own colour.</summary>
     public static void Skull(Rect r, Color left, Color right)

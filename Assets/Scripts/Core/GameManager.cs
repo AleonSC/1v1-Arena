@@ -61,8 +61,12 @@ public partial class GameManager : MonoBehaviour
         typeof(FleshWound),
         typeof(Redline),
     };
+    /// <summary>What turns up between two of them now and then. It isn't on the TV.</summary>
+    static readonly Type wildcard = typeof(Handoff);
     /// <summary>All of them by name, in order: online, both machines have to have the same ones (see NetSession.Fingerprint).</summary>
-    public static string Games => string.Join("/", Array.ConvertAll(ScenarioTypes, t => t.FullName));
+    public static string Games => string.Join("/", Array.ConvertAll(ScenarioTypes, t => t.FullName)) + "/" + wildcard.FullName;
+    /// <summary>The next round is the wildcard, whatever the score. For trying it out: see the menu Tools → 1v1 Arena.</summary>
+    public static bool WildcardNext;
 
     /// <summary>What this match is played to. The joiner gets it from the host.</summary>
     public int RoundsToWin { get; private set; } = 3;
@@ -79,6 +83,8 @@ public partial class GameManager : MonoBehaviour
     float phaseTimer;
     int round;
     int lastResult, lastSecond;
+    readonly int[] gains = new int[2]; // points in the last round: down to -1 in a wildcard
+    int sinceWildcard; // normal rounds since the last one
     Scenario current;
     Type lastType;
     readonly List<Type> deck = new List<Type>();
@@ -273,8 +279,13 @@ public partial class GameManager : MonoBehaviour
                 {
                     SlowMo.Play(0.25f, 0.8f); // let the finishing blow land
                     lastResult = current.Result;
-                    if (lastResult >= 0) Scores[lastResult]++;
-                    Sfx.Play(lastResult >= 0 ? Sound.Win : Sound.Bump);
+                    for (int p = 0; p < 2; p++)
+                    {
+                        int had = Scores[p];
+                        Scores[p] = Bridge.Sim.Rules.Settle(had, current.Points(p));
+                        gains[p] = Scores[p] - had;
+                    }
+                    Sfx.Play(gains[0] > 0 || gains[1] > 0 ? Sound.Win : Sound.Bump);
                     phase = Phase.Result;
                     phaseTimer = ResultSeconds;
                 }
@@ -301,15 +312,18 @@ public partial class GameManager : MonoBehaviour
     {
         Scores[0] = Scores[1] = 0;
         round = 0;
+        sinceWildcard = 99;
         RoundsToWin = winScore;
         OpenFaceOff(); // and then the first round
     }
 
     void NextRound()
     {
-        round++;
-        var type = DrawScenario();
-        lastType = type;
+        // A wildcard has no number of its own. Two in a row would look like the same round to the joiner.
+        bool wild = WildcardNext && sinceWildcard > 0 || Bridge.Sim.Rules.Due(round, sinceWildcard, Scores[0], Scores[1], RoundsToWin, UnityEngine.Random.value);
+        if (wild) { sinceWildcard = 0; WildcardNext = false; }
+        else { sinceWildcard++; round++; }
+        var type = wild ? wildcard : lastType = DrawScenario();
         var go = new GameObject("Scenario: " + type.Name);
         current = (Scenario)go.AddComponent(type);
         current.BuildWorld();
@@ -390,6 +404,8 @@ public partial class GameManager : MonoBehaviour
         w.Write((byte)Scores[1]);
         w.Write(round);
         w.Write((sbyte)lastResult);
+        w.Write((sbyte)gains[0]);
+        w.Write((sbyte)gains[1]);
         w.Write(RoundsToWin);
         w.Write(hudTypeName);
         w.Write(hudTimeLeft);
@@ -416,6 +432,8 @@ public partial class GameManager : MonoBehaviour
         Scores[1] = r.ReadByte();
         round = r.ReadInt32();
         lastResult = r.ReadSByte();
+        gains[0] = r.ReadSByte();
+        gains[1] = r.ReadSByte();
         RoundsToWin = r.ReadInt32();
         string typeName = r.ReadString();
         hudTimeLeft = r.ReadSingle();
@@ -471,7 +489,7 @@ public partial class GameManager : MonoBehaviour
             case Phase.Briefing: DrawBriefing(); break;
             case Phase.Countdown: DrawCountdown(w, h); break;
             case Phase.Playing: DrawGo(w, h); break;
-            case Phase.Result: DrawResult(w, h); break;
+            case Phase.Result: DrawResult(w, h); if (Wild) DrawToasts(w, h); break;
             case Phase.MatchOver: DrawMatchOver(w, h); DrawToasts(w, h); break;
         }
 
@@ -498,6 +516,9 @@ public partial class GameManager : MonoBehaviour
         }
     }
 
+    /// <summary>This round is a wildcard.</summary>
+    bool Wild => hudScenario != null && hudScenario.Wildcard;
+
     static string PlayerLabel(int p) => Bot.Active ? p == 0 ? "YOU" : "BOT" : "P" + (Make.Seats[p] + 1);
 
     void DrawScoreboard(float w)
@@ -523,18 +544,24 @@ public partial class GameManager : MonoBehaviour
                 float x = p == 0 ? labelX + 70 + i * (pip + gap) : labelX - 14 - (i + 1) * (pip + gap) + gap;
                 var pr = new Rect(x, r.y + (r.height - pip) / 2, pip, pip);
                 UI.Fill(pr, Pixel.Ink);
-                if (i >= Scores[p]) { UI.Fill(Pixel.Grow(pr, -3), Pixel.Plum); continue; }
+                if (i >= Scores[p])
+                {
+                    bool lost = phase == Phase.Result && gains[p] < 0 && i == Scores[p]; // and so does one that's gone
+                    if (lost && Pixel.Tick(0.4f)) Pixel.Ring(pr, 0f, 4f, Pixel.Rose);
+                    UI.Fill(Pixel.Grow(pr, -3), Pixel.Plum);
+                    continue;
+                }
                 // The newest point blinks while the result is on screen.
-                bool fresh = phase == Phase.Result && p == lastResult && i == Scores[p] - 1;
+                bool fresh = phase == Phase.Result && gains[p] > 0 && i == Scores[p] - 1;
                 if (fresh && Pixel.Tick(0.4f)) Pixel.Ring(pr, 0f, 4f, Color.white);
                 UI.Fill(Pixel.Grow(pr, -3), Pixel.Team[p]);
                 UI.Fill(new Rect(pr.x + 3, pr.y + 3, pip - 6, 5), Pixel.TeamInk[p]);
             }
         }
-        UI.Pixels(new Rect(w / 2 - 90, r.y + 7, 180, 22), "ROUND", 24, Pixel.Mist);
-        UI.Blocks(new Rect(w / 2 - 90, r.y + 28, 180, 30), round.ToString(), 24, Pixel.Gold);
+        UI.Pixels(new Rect(w / 2 - 90, r.y + 7, 180, 22), Wild ? "WILDCARD" : "ROUND", 24, Pixel.Mist);
+        UI.Blocks(new Rect(w / 2 - 90, r.y + 28, 180, 30), Wild ? "?" : round.ToString(), 24, Pixel.Gold);
 
-        if (phase == Phase.Playing && !menuOpen && !OtherPaused) // the pause window needs the room
+        if (phase == Phase.Playing && !menuOpen && !OtherPaused && hudTimeLeft > (Wild ? 0.05f : -1e9f)) // the pause window needs the room
         {
             bool endless = hudScenario != null && hudScenario.Endless;
             int secs = endless ? Mathf.FloorToInt(hudScenario.TimeLimit - hudTimeLeft) : Mathf.CeilToInt(hudTimeLeft);
@@ -549,7 +576,7 @@ public partial class GameManager : MonoBehaviour
 
     void DrawGo(float w, float h)
     {
-        if (hudScenario == null) return;
+        if (hudScenario == null || Wild) return; // nobody goes anywhere yet
         float t = hudScenario.TimeLimit - hudTimeLeft;
         if (t > 0.8f) return;
         if (t > 0.5f && Pixel.Tick(0.1f)) return; // it flickers out
@@ -561,13 +588,19 @@ public partial class GameManager : MonoBehaviour
         float t = Mathf.Clamp01((ResultSeconds - phaseTimer - 0.2f) / 0.25f); // slide-in, once the slow motion is over
         if (t <= 0f) return;
         var band = new Rect(0, h / 2 - 110 * t, w, 220 * t);
-        var c = lastResult >= 0 ? Pixel.Team[lastResult] : Pixel.Plum;
+        var c = lastResult >= 0 ? Pixel.Team[lastResult] : gains[0] > 0 ? Pixel.Green : Pixel.Plum;
         Pixel.Dim(w, h, 0.35f * t);
         Pixel.Band(band, c);
         if (t < 1f) return;
-        string who = lastResult < 0 ? "DRAW" : $"{Make.PlayerName(lastResult).ToUpper()} WINS";
-        Pixel.Title(new Rect(0, band.y + 30, w, 100), who, 80);
-        UI.Pixels(new Rect(0, band.y + 146, w, 50), lastResult < 0 ? "No point this round" : "+1 point", 47, Color.white);
+        string who = hudScenario != null && hudScenario.Verdict != null ? hudScenario.Verdict : lastResult < 0 ? "DRAW" : $"{Make.PlayerName(lastResult).ToUpper()} WINS";
+        Pixel.Title(new Rect(0, band.y + 30, w, 100), who, Pixel.Fitting(who, w - 120f, 80));
+        string worth = lastResult < 0 ? "No point this round" : "+1 point";
+        if (Wild)
+        {
+            string Side(int p) => $"{UI.Colored(PlayerLabel(p), Pixel.TeamInk[p])} {(gains[p] > 0 ? "+" : "")}{gains[p]}";
+            worth = gains[0] > 0 && gains[1] > 0 ? "+1 point each" : gains[0] == 0 && gains[1] == 0 ? "No points for anyone" : $"{Side(0)}      {Side(1)}";
+        }
+        UI.Pixels(new Rect(0, band.y + 146, w, 50), worth, 47, Color.white);
     }
 
     void DrawMatchOver(float w, float h)

@@ -40,6 +40,17 @@ public abstract class Scenario : MonoBehaviour
     /// <summary>0 = Player 1, 1 = Player 2, -1 = draw.</summary>
     public int Result { get; private set; } = -1;
 
+    /// <summary>What the round was worth to a player, once it has a result. It may be less than nothing, but nobody's score goes below 0.</summary>
+    public virtual int Points(int player) => Result == player ? 1 : 0;
+
+    /// <summary>
+    /// Not one of the mini-games: it isn't on the TV, turns up between them now and then (see GameManager.NextRound) and doesn't
+    /// count as a round won or lost.
+    /// </summary>
+    public virtual bool Wildcard => false;
+    /// <summary>What the result says instead of who has won. Null: that. For both machines, so only from what HudData() brings.</summary>
+    public virtual string Verdict => null;
+
     /// <summary>Create the scenario's world. Called once, before the briefing: play may start much later.</summary>
     public abstract void BuildWorld();
 

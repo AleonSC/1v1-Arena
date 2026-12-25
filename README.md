@@ -2,7 +2,7 @@
 
 2-player Unity game, on one keyboard, over LAN or online, with room for four friends in an online lobby. Each round is a different mini-game ("scenario") in any
 perspective or theme. The round winner gets a point, then the game switches to a new scenario.
-First to 3 wins, or whatever score you pick.
+First to 3 wins, or whatever score you pick. Now and then a wildcard turns up in between: *The Handoff*.
 
 ## Run it
 1. Unity Hub → **Add project from disk** → select this folder (Unity 6 LTS).
@@ -14,7 +14,8 @@ There is no main menu: you come home through the front door into a 90s living ro
 - **Look around:** Q and E, a drag with the right mouse button or the right stick turn the room. Walking goes by what you see.
 - **Sit down** on the floor, the bean bag or the couch. You pull out a controller and plug it in, and once everybody's plugged in the TV shows the match setup.
 - **Pick games:** each player ticks the games they want. A red 1 and a blue 2 on every picture show who picked it. **START only works when you both picked the same ones**; *Same as 1 / 2* takes over the other's list. Set **First to** from 1 to 10.
-- **Wardrobe** (the dresser by the mirror): hats, faces, hair, clothes, things for your back and controllers, some with absurdly long cords. About half has to be won: rounds, matches, streaks, or a certain game. Trophies turn up on the shelf over the couch.
+- **Wardrobe** (the dresser by the mirror): hats, faces, hair, clothes, things for your back and controllers, some with absurdly long cords. About half has to be won: rounds, matches, streaks, a certain game, or by trusting each other in *The Handoff*. Trophies turn up on the shelf over the couch.
+- **Grudges:** whoever sold somebody out last in *The Handoff* walks around with a snake next to their name.
 - Also: the boombox changes the music, the switch by the door the lights (tap for on or off, hold to dim), and the phone calls friends online.
 
 ### Three or four of you
@@ -55,11 +56,12 @@ For friends who are somewhere else.
   host's firewall — Windows usually asks the first time you host.
 - The red player's machine runs the match; the blue player's and the spectators' stream the picture (~30 updates/sec). Everything goes through the host's machine, so the best connection should host.
   Expect the joiner to feel the ping: next to nothing over LAN, typically 5–40 ms over a direct Tailscale connection.
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Taken, Hush, Moonshadow, Flesh Wound and Redline the joiner's machine draws the game itself too, from the state the host sends.
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Taken, Hush, Moonshadow, Flesh Wound, Redline and The Handoff the joiner's machine draws the game itself too, from the state the host sends.
 - The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Taken, Hush, Moonshadow, Redline and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - In Ripcord the joiner's pull is judged on their own screen, so ping doesn't spoil the timing. In Redline the joiner's whole car runs on their own machine, for the same reason.
 - In Cube Rage the joiner's pieces move at once; the host is told after.
+- In The Handoff the host's pick only goes out once the cases are open.
 - If Player 2 drops mid-match, or nothing is heard from them for a few seconds, the host pauses until they're back.
 
 ## Controls (the same 5 buttons in most scenarios)
@@ -246,6 +248,26 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 - **The start:** hold the gas so that the needle sits in the green, and go into 1st when the light turns green. Too early and your engine dies for a moment. Too few revs and it bogs down, too many and the tyres spin.
 - **Shift** while the needle is in the green. Perfect goes in quicker and pulls harder for a moment. Early or late costs speed.
 - **Wrong gear:** far too low hurts the engine for the rest of the run, too high and it hardly pulls.
+
+**The Handoff (wildcard):** not on the TV. It turns up by itself between two rounds. You meet on a foggy bridge to swap briefcases, and yours is full of gold or empty.
+
+| What you hand over | Points |
+|---|---|
+| Both full | +1 each, and it counts towards clothes you can't get any other way |
+| One empty | +1 for whoever sold out, -1 for the other (never below 0) |
+| Both empty | Nothing |
+
+| | Player 1 | P2 | Gamepad |
+|---|---|---|---|
+| Full, empty | A, D | Left, Right | Left stick |
+| Promise, doubt | W, S | Up, Down | Left stick |
+| Ready | Space | Enter | A |
+
+- You have 20 seconds to talk, promise and lie. Both ready? Then it's over in three.
+- Nobody sees what you pick, only that you did. You can change it until time runs out. Pick nothing, and your case is full.
+- At one keyboard your pick isn't shown to you either. Changing it a few times throws them off.
+- It never comes at match point, or when it could win the match, and there are at least three normal rounds between two of them.
+- The bot remembers what you did last time.
 
 **Air Hockey:** first to 7 goals, or most after 2½ minutes. Level? Golden goal, and the goals keep growing.
 Vs bot / online, the mouse moves your mallet and Click uses a power-up (W A S D + Space work too). With two at one screen: the usual keys, seen from the side.
@@ -600,6 +622,7 @@ Vs bot / online the arrows turn the cube too.
 | Moonshadow | Third person (split screen locally) | Kill the other ninja, first to two rounds (3 minutes each; time-out: most health) |
 | Flesh Wound | From the side | Put your rival down with a sword, twice (90 seconds a bout; time-out: least blood lost) |
 | Redline | Behind your car (split screen locally) | First over the line, twice |
+| The Handoff (wildcard) | From the side | Nobody has to lose: see above |
 
 ## Add a scenario
 1. Create a class in `Assets/Scripts/Scenarios/` that inherits `Scenario`.
@@ -608,7 +631,7 @@ Vs bot / online the arrows turn the cube too.
 3. Gate player input on `IsPlaying`. Use `Controls.Horizontal/Vertical/ActionPressed(playerIndex)`, or `Controls.Pointer(playerIndex, ...)`
    for the mouse (vs bot / online only, so offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand(who)` for a cursor that also works with keys and a gamepad. `Controls.LocalStaff(who)` is Tightrope's, `Controls.LocalNinja(who)` Moonshadow's, `Controls.LocalSword(who)` Flesh Wound's, `Controls.Gears(who)` Redline's gear lever.
 4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs.
-5. Add the type to `ScenarioTypes` in `GameManager.cs`.
+5. Add the type to `ScenarioTypes` in `GameManager.cs`. (A wildcard, which turns up between two rounds, goes in `wildcard` there. It can override `Points` and `Verdict`.)
 6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds and the pause menu. For a hard mode, fill in `HardMode` and `HardRules` there (the skull then appears by itself) and check `Hard` once the round starts.
 7. HUD: return its numbers from `HudData()` and draw them in `DrawHud(data)` (so the online client sees it too).
 8. Bot: override `BotThink(player)` (or `BotFps(player)` for first-person) and return the buttons the bot holds this frame
@@ -622,7 +645,7 @@ sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` a
 
 Whenever what is sent changes (a new number in `HudData()`, another order), or the rules of Square Up, which both machines play out, add one to `Format` in `Core/Net/NetSession.cs`: that's how two versions of the game know not to play each other. A new game needs nothing, the list of games counts by itself.
 
-Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `Moonshadow.cs`, `FleshWound.cs` and `Redline.cs`
+Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs` and `Handoff.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
 `AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs` sends the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`.
 **Spectators** get what Player 2's machine gets, and run the same code: `NetSession.Watching` is true there, and they send nothing. So a joiner that plays ahead or shows its own choices at once mustn't do that while watching (see `Hockey/Sim/Online.cs`, `Moonshadow.cs`), and `Make.PlayerName(p)` gives the right names.
@@ -758,6 +781,10 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Strip/` — Redline. `Sim/` is the race itself (no scene objects, 120 steps a second): `Car.cs` (engine, clutch, gearbox, tyres), `Meet.cs` (start lights, runs, time slips), `Rules.cs` (every number to tune), `Brain.cs` (bot; it works the same pedal and lever), `Online.cs`.
   `Redline.cs` ties it to the match; `StripView.cs` (strip, start lights, cameras), `StripRacer.cs` (a car), `StripFolk.cs` (onlookers), `StripFx.cs` (smoke, fire, confetti), `StripLook.cs` (models, materials), `StripHud.cs` (rev counter, gate, time slip), `StripSounds.cs` and `StripAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Strip/` + `Resources/Strip/` — its cars, strip, crowd, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Strip/README.md)
+- `Scenarios/Handoff/` — The Handoff. `Sim/` is the game itself (no scene objects): `Rules.cs` (points, times, how often it comes, what they can say), `Deal.cs` (what both of them do), `Brain.cs` (bot, and what it remembers), `Scene.cs` (who stands where, the cases, the camera), `Online.cs`.
+  `Handoff.cs` ties it to the match; `BridgeView.cs` (what happens), `BridgeLook.cs` (models, materials, fog), `BridgeHud.cs`, `BridgeSounds.cs` and `BridgeAudio.cs` turn it into picture and sound. The players are the kids of the living room, in their own clothes: `Core/Den/Sim/Stance.Bridge.cs` has their poses. Tested in `Tests/`.
+- `Art/Handoff/` + `Resources/Handoff/` — its bridge, briefcase, moth and pictures, made in Blender by script, and their shaders. [How to change them](Art/Handoff/README.md)
+- `Tools/HandoffPoses/` — writes the players' poses down for those pictures
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
 
 ## Tune the spin-outs
@@ -997,3 +1024,12 @@ All in `Scenarios/Strip/Sim/Rules.cs`:
 - `TooFast`, `Bite`, `Dead`, `Hurt` — what a gear that is far too low does
 
 In `Brain.cs`, every `By(easy, hard)` is something that makes a bot worse or better. What stands along the strip is in `Art/Strip/world.py`.
+
+## Tune The Handoff
+To try it at once: **Tools → 1v1 Arena → Next Round Is The Handoff** in Unity. Then all in `Scenarios/Handoff/Sim/Rules.cs`:
+- `Chance`, `Apart` — how often it turns up, and how many normal rounds lie between two. A `Chance` of 0 turns it off
+- `Gain` — what everything is worth
+- `TalkTime`, `LastCall` — how long you can talk, and what's left once both are ready
+- `SayEvery`, `SayTime`, `Promises`, `Doubts` — what they can say, and how often
+
+What the bot thinks of you is in `Brain.cs`. What trust unlocks is in `Core/Den/Sim/Locker.cs`: everything with `Need.Trust`.

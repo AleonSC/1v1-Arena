@@ -1,0 +1,6 @@
+{
+    "name": "Bridge.Sim",
+    "rootNamespace": "Bridge.Sim",
+    "references": ["Den.Sim"],
+    "autoReferenced": true
+}

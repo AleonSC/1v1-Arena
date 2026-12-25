@@ -132,7 +132,12 @@ public partial class GameManager
     /// <summary>What a player of this match has on, for games that show them as they are in the living room.</summary>
     public static Outfit Dressed(int player) => worn[Make.Seats[player]];
 
-    void NewBot() => worn[1] = Locker.Bot(difficulty, (int)(Time.unscaledTime * 10f) + 5);
+    void NewBot()
+    {
+        worn[1] = Locker.Bot(difficulty, (int)(Time.unscaledTime * 10f) + 5);
+        party.Guests[1].Sold = false;
+        Handoff.Forget(); // it's somebody else, who doesn't know you yet
+    }
 
     /// <summary>The first moment in somebody else's room, where we're number `me`.</summary>
     void Visit(int me)
@@ -577,7 +582,16 @@ public partial class GameManager
         tallied = phase;
         // Red and blue, by their numbers in the room. Whoever only watches has nothing to win.
         bool Plays(int side) => !Online ? side == 0 || !Bot.Active : !NetSession.Watching && Make.Seats[side] == Me;
-        if (phase == Phase.Result && lastResult >= 0 && hudScenario != null)
+        if (phase == Phase.Result && hudScenario is Handoff handoff)
+        {
+            var deal = handoff.Deal;
+            for (int side = 0; side < 2; side++)
+            {
+                if (!deal.Trusted) party.Guests[Make.Seats[side]].Sold = !deal.Sides[side].Full;
+                else if (Plays(side)) profiles[Slot(Make.Seats[side])].Record.Trusts++;
+            }
+        }
+        else if (phase == Phase.Result && lastResult >= 0 && hudScenario != null)
         {
             string game = hudScenario.GetType().Name;
             for (int side = 0; side < 2; side++) if (Plays(side)) profiles[Slot(Make.Seats[side])].Record.Round(game, side == lastResult);
@@ -599,7 +613,7 @@ public partial class GameManager
     void Unlocked(int p, Profile of)
     {
         if (of.Record.Save() == of.Before.Save()) return;
-        if (phase == Phase.MatchOver || InDen)
+        if (phase == Phase.MatchOver || InDen || Wild)
         {
             foreach (var (wear, i) in Locker.New(of.Before, of.Record)) Toast(Locker.All(wear)[i].Name, "New in the wardrobe: " + Locker.Titles[(int)wear].ToLower(), Tint(p));
             foreach (var cup in Locker.Cups) if (of.Record.Has(cup) && !of.Before.Has(cup)) Toast(cup.Name, "A cup for the shelf", Pixel.Gold);

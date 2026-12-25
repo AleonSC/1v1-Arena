@@ -221,9 +221,10 @@ namespace Den
             }
         }
 
-        /// <summary>Which picture of a sheet of 4 x 2 a print shows.</summary>
+        /// <summary>Which picture of a sheet of 4 x 2 a print shows. No print is 0, so the first one is number 8.</summary>
         public void Cell(Renderer r, int n)
         {
+            n %= 8;
             r.GetPropertyBlock(block);
             block.SetVector(cell, new Vector4(0.25f, 0.5f, n % 4 * 0.25f, 0.5f - 0.5f * (n / 4)));
             r.SetPropertyBlock(block);

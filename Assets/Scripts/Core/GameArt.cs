@@ -11,7 +11,7 @@ using UnityEngine;
 /// Thin Ice's (Art/Skate/menu.py), Ace High's (Art/Aces/menu.py), Dumpster Dive's (Art/Dump/menu.py),
 /// Dead Air's (Art/DeadAir/menu.py), Blockfall's (Art/Blockfall/menu.py), Last Train's (Art/Train/look.py),
 /// Ripcord's (Art/Ripcord/menu.py), Cube Rage's (Art/CubeRage/menu.py), Taken's (Art/Taken/menu.py), Hush's (Art/Hush/menu.py),
-/// Moonshadow's (Art/Moonshadow/menu.py), Flesh Wound's (Art/FleshWound/menu.js) and Redline's (Art/Strip/menu.py).
+/// Moonshadow's (Art/Moonshadow/menu.py), Flesh Wound's (Art/FleshWound/menu.js), Redline's (Art/Strip/menu.py) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -72,6 +72,7 @@ public static class GameArt
         { typeof(Moonshadow), new Entry { Tagline = "Two ninja, one lantern too many", Draw = Stalkers, Start = 0.6f } }, // and this
         { typeof(FleshWound), new Entry { Tagline = "No hit points. Just anatomy", Draw = Swordsmen, Start = 0.4f } }, // its own mockup drew this
         { typeof(Redline), new Entry { Tagline = "Six gears. No brakes", Draw = Dragsters, Start = 1.75f } }, // made in Blender
+        { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -784,6 +785,31 @@ public static class GameArt
         {
             c.Glow(44f * side, 23f, 34f + 50f * hit, new Color(1f, 0.92f, 0.7f, 0.9f * hit));
             if (since > away) c.Glow(44f * side, 23f, 30f, new Color(1f, 0.9f, 0.6f, 0.5f * Mathf.Exp(-(since - away) * 9f)));
+        }
+    }
+
+    static readonly Texture2D[] dealers = new Texture2D[2];
+
+    /// <summary>Two cases, shut. And then they aren't: gold in one, a moth in the other.</summary>
+    static void Dealers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.13f, 0.15f, 0.18f));
+        const float again = 3.4f, open = 1.5f;
+        float now = Mathf.Repeat(t, again), since = now - open;
+        for (int i = 0; i < dealers.Length; i++) if (dealers[i] == null) dealers[i] = Resources.Load<Texture2D>("Handoff/Menu" + i);
+        // It creeps closer while nobody dares to look, and jumps back when they do.
+        float close = since < 0f ? 0.05f * Mathf.Pow(now / open, 2f) : 0.05f * Mathf.Exp(-since * 14f), shake = since < 0f ? 0.5f * Mathf.Max(0f, now - 0.8f) * Sin(t * 50f) : 0f;
+        var picture = dealers[since < 0f ? 0 : 1];
+        var at = new Shift(shake - 0.8f * Sin(t * 0.7f), 0f, 1.03f + close, 0f, 20f);
+        if (picture != null) c.Image(picture, at);
+        if (since < 0f) return;
+        float flash = Mathf.Exp(-since * 7f);
+        var gold = at.Of(Scene.Size * 0.215f, Scene.Size * 0.10f);
+        c.Glow(gold, 52f + 60f * flash, new Color(1f, 0.80f, 0.36f, 0.22f + 0.05f * Sin(t * 9f) + 0.7f * flash));
+        for (int k = 0; k < 9; k++) // it glitters
+        {
+            float life = Mathf.Repeat(since * (0.7f + 0.4f * Odd(k, 1f)) + Odd(k, 2f), 1f);
+            c.Spark(gold + new Vector2(-46f * Odd(k, 3f) * life + 26f * (Odd(k, 4f) - 0.5f), -10f - 78f * life), 6f * Sin(life * Mathf.PI) * (0.5f + 0.5f * Odd(k, 5f)), new Color(1f, 0.93f, 0.68f, 0.9f));
         }
     }
 
