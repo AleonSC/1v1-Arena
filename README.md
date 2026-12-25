@@ -27,8 +27,8 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train and Ripcord the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord and Taken the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Taken and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - In Ripcord the joiner's pull is judged on their own screen, so ping doesn't spoil the timing.
 - If Player 2 drops mid-match, the host pauses until they rejoin.
@@ -415,6 +415,21 @@ At half its spin a blade wakes its beast, which floats above it and uses its pow
 | Mammoth | Quake: shakes spin out of them |
 | Octopus | Whirlpool: drags them in and drinks their spin |
 
+**Taken (third person in the air, then first person):** one of you flies a UFO over a farm at night; the other is the farmer. When the battery is empty the alien has to land and search on foot. Roles swap every time.
+
+| | Alien, flying | Alien, on foot | Farmer | P2 | Gamepad |
+|---|---|---|---|---|---|
+| W A S D, mouse | Fly, look | Run, look | Run, look | Arrows, I J K L | Sticks |
+| Click (or F) | Hold: beam | Grab; hold: search a hideout; from afar: stun ray | Hold: hide, use, hot-wire. Hammer it when caught | Enter | RT |
+| Right-click (or E) | Heat view | Heat pulse | Hold: torch | O | LT |
+| Space | Land | Leap | Hold: sprint (or Left Shift) | Right Shift | A |
+| R | | | Shotgun, once found (2 shells) | U | X |
+| C (or Left Ctrl) | | | Crouch: no noise | H | B |
+
+- **From the air:** the beam tears off roofs and takes haystacks, crates and cows. A cow charges the battery. Hold it on the farmer and a tracker sticks, which gives them away five times later on.
+- **On foot:** a heat pulse shows the farmer through walls, but not in a hideout until they've warmed it up. Drag them to your ship to win. You have until morning (3 minutes).
+- **Farmer:** hideouts, radio, tractor and TV (switch one on to draw it away), a torch to dazzle it, a shotgun somewhere on the farm. Or hot-wire its ship and fly off: that wins too, but it can hear you.
+
 ## Scenarios
 | Scenario | Perspective | Win condition |
 |---|---|---|
@@ -449,6 +464,7 @@ At half its spin a blade wakes its beast, which floats above it and uses its pow
 | The Monologue | The hero from the side, the villain in close-up (split screen locally) | Hero: hit the big red button. Villain: finish the speech (2 minutes; time-out: hero) |
 | Last Train | Over the shoulder while you pick, from the side while it plays out (split screen locally) | Three hits (2 minutes; time-out: most hearts, then the next hit) |
 | Ripcord | Stadium camera | Out-spin the other blade, or knock it out of the dish (75 seconds; time-out: most spin) |
+| Taken | Third person, then first person (split screen locally) | Alien: drag the farmer to your ship. Farmer: last until morning, or steal the ship (3 minutes) |
 
 ## Add a scenario
 1. Create a class in `Assets/Scripts/Scenarios/` that inherits `Scenario`.
@@ -469,7 +485,7 @@ Online works automatically: the host mirrors every primitive mesh (lit, or unlit
 sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` and build it with `ModelBuilder`. For anything else custom, extend
 `Core/Net/Mirror.cs` to recognise it. Both online players need the same version of the game.
 
-Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs` and `Blockfall.cs`
+Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs` and `Taken.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
 `AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs` sends the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`.
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`).
@@ -570,6 +586,9 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Scenarios/Ripcord/` — Ripcord. `Sim/` is the game itself (no scene objects, 240 steps a second): `Rules.cs` (every card and number to tune), `Arena.cs` (choosing, pulling, who wins), `Arena.Fight.cs` (physics and beasts), `Dish.cs` (the floor and its gaps), `Brain.cs` (the bot), `Online.cs` (the joiner), `Tape.cs` (what is sent).
   `RipView.cs` (camera, what happens), `RipBlade.cs`, `RipBeast.cs`, `RipGlow.cs` (sparks, smoke, light), `RipLook.cs` (materials and colours), `RipHud.cs`, `RipSounds.cs` and `RipAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Ripcord/` + `Resources/Ripcord/` — its blades, launcher, stadium and beasts, made in Blender by script, and their shaders. [How to change them](Art/Ripcord/README.md)
+- `Scenarios/Taken/` — Taken. `Sim/` is the game itself (no scene objects, 60 steps a second): `Farm.cs` (houses, roofs, hideouts, fields, finding the way), `TakenSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
+  `TakenState.cs` is one moment of it, from the simulation or the network; `TakenView.cs` (cameras, what happens), `TakenNight.cs` (moon, lamps, beam, torch), `TakenFields.cs` (corn, grass), `TakenLook.cs` (models), `TakenBody.cs`, `TakenPose.cs` and `TakenEye.cs` (alien, farmer, their eyes), `TakenHud.cs`, `TakenAudio.cs` and `TakenSounds.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Taken/` + `Resources/Taken/` — its farm, ship, alien, farmer, cows and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Taken/README.md)
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
 
 ## Tune the spin-outs
@@ -734,3 +753,14 @@ All in `Scenarios/Ripcord/Sim/Rules.cs`:
 - `WakeAt` — when beasts wake; `Every` and the lines under it — how often they use their power, and how strong it is
 
 The order of the cards is the order of the pictures in `Cards.png`: after adding one, see `Art/Ripcord/README.md`.
+
+## Tune Taken
+All in `Scenarios/Taken/Sim/Rules.cs`:
+- `FlyDrain`, `BeamDrain`, `HeatDrain`, `CowGain` — how long the alien stays in the air
+- `RoofTime`, `HideoutTime`, `TagTime`, `TrackerTimes` — how fast the beam works, and what a tracker is worth
+- `WarmTime`, `WarmShows` — how long a hideout hides
+- `AlienSpeed`, `SprintSpeed`, `SprintTime`, `DragSpeed` — who outruns whom
+- `RayWait`, `PulseWait`, `LeapWait` — how often the alien can use what it has
+- `LooseFirst`, `LooseMore` — how hard it is to break loose; `WireTime` — how long stealing the ship takes
+
+The buildings, hideouts and fences are in `Farm.cs`. After changing them the farm has to be made again: see `Art/Taken/README.md`. In `Brains.cs`, the `By(easy, hard)` pairs set how well the bots play.
