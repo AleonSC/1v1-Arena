@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Sword duel 3D mockup</title>
-<meta name="claude:search" content="A playable one-on-one sword fighting mockup in 3D, seen over the fighter's shoulder. The point of the sword goes under the cursor and there is no attack button: speed, place and how the edge lines up decide which muscle, tendon, artery or bone is cut. Swords and a round shield block where they really are, stuck blades are wrenched out, joints can break. Practice dummy and three bot levels. Limbs can be cut off. Cartoon fighters with ink outlines in a mustard yellow yard, like Bushido Blade.">
+<meta name="claude:search" content="A playable one-on-one sword fighting mockup in 3D, seen over the fighter's shoulder. The mouse moves the sword hand, marked by a ring, and there is no attack button: speed, place and how the edge lines up decide which muscle, tendon, artery or bone is cut. Swords and a round shield block where they really are, stuck blades are wrenched out, joints can break. Practice dummy and three bot levels. Limbs can be cut off. Cartoon fighters with ink outlines in a mustard yellow yard, like Bushido Blade.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
 <style>
@@ -17,7 +17,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 h1{font:400 clamp(30px,6vw,46px)/1.05 "Dela Gothic One",system-ui,sans-serif;margin:0 0 10px}
 p{margin:0 0 12px}
 .hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:24px;padding:14px max(16px,2.5vw);pointer-events:none}
-body:not(.play) .hud,body:not(.play) #aim,body:not(.play) .hint{display:none}
+body:not(.play) .hud,body:not(.play) #aim,body:not(.play) #dot,body:not(.play) .hint{display:none}
 .side{width:min(230px,44%);background:#fffaf0d9;padding:6px 10px 8px}
 .side b{font:400 20px/1.2 "Dela Gothic One",system-ui,sans-serif}
 .side:last-child b{color:var(--blue)}
@@ -26,15 +26,16 @@ body:not(.play) .hud,body:not(.play) #aim,body:not(.play) .hint{display:none}
 .bar i::after{content:"";position:absolute;inset:0;width:calc(var(--v)*100%);background:var(--ink)}
 .bar.low i::after{background:var(--blood)}
 .side ul{list-style:none;margin:6px 0 0;padding:0;font-size:14px;line-height:1.3;color:#8d0b15;font-weight:700}
-#aim{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
-#aim svg{position:absolute;left:-22px;top:-22px;width:44px;height:44px;overflow:visible}
-#aim circle{fill:none;stroke:var(--ink);stroke-width:2}
-#aim.near circle{fill:var(--blood);stroke:var(--paper)}
+#aim,#dot{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
+#aim svg{position:absolute;left:-40px;top:-40px;width:80px;height:80px;overflow:visible}
+#aim circle{fill:none;stroke:var(--ink);stroke-width:2.5}
 #aim line{stroke:var(--ink);stroke-width:3;stroke-linecap:round}
-#aim line.pale{stroke:var(--paper);stroke-width:6}
-#aim span{position:absolute;left:26px;top:-30px;white-space:nowrap;font-size:14px;font-weight:700;background:var(--paper);padding:1px 7px}
-#aim span:empty{display:none}
-#aim.near span{background:var(--blood);color:var(--paper)}
+#aim .pale{stroke:var(--paper);stroke-width:6}
+#dot i{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--ink);border:2px solid var(--paper)}
+#dot.near i{left:-7px;top:-7px;width:14px;height:14px;background:var(--blood)}
+#dot span{position:absolute;left:14px;top:-30px;white-space:nowrap;font-size:14px;font-weight:700;background:var(--paper);padding:1px 7px}
+#dot span:empty{display:none}
+#dot.near span{background:var(--blood);color:var(--paper)}
 #stuck{position:absolute;left:50%;bottom:17%;transform:translateX(-50%);background:var(--blood);color:var(--paper);font-weight:700;padding:6px 14px;margin:0;text-align:center;pointer-events:none}
 #notes div{position:absolute;left:0;top:0;pointer-events:none;background:var(--paper);border-left:5px solid var(--ink);padding:3px 9px;font-size:14px;line-height:1.25;max-width:250px;font-weight:700}
 #notes div.bad{border-color:var(--blood)}
@@ -65,7 +66,8 @@ input[type=range]{accent-color:var(--ink);height:28px;width:100%}
 <body>
 <canvas id="view" aria-label="Two fighters with swords in a yard, seen over your fighter's shoulder"></canvas>
 <div id="notes"></div>
-<div id="aim"><svg viewBox="-22 -22 44 44"><g id="edge"><line class="pale" x1="-19" x2="-9"/><line class="pale" x1="9" x2="19"/><line x1="-19" x2="-9"/><line x1="9" x2="19"/></g><circle r="5"/></svg><span id="under"></span></div>
+<div id="aim"><svg viewBox="-40 -40 80 80"><circle class="pale" r="24"/><circle r="24"/><g id="edge"><line class="pale" x1="-37" x2="-26"/><line class="pale" x1="26" x2="37"/><line x1="-37" x2="-26"/><line x1="26" x2="37"/></g></svg></div>
+<div id="dot"><i></i><span id="under"></span></div>
 <p id="stuck" hidden></p>
 <div class="hud" id="hud"></div>
 <p class="hint">R restart, M sound, Esc menu</p>
@@ -73,9 +75,9 @@ input[type=range]{accent-color:var(--ink);height:28px;width:100%}
 
 <section class="card" id="menu">
   <h1>Sword duel 3D</h1>
-  <p>The point of your sword goes under the cursor. There is no attack button: flick through them to cut, reach out to thrust. Only a full, clean swing takes a limb off.</p>
-  <dl class="keys"><dt>Mouse</dt><dd>Move the blade</dd><dt>Left click</dt><dd>Hold to thrust</dd><dt>Right click</dt><dd>Hold up your shield, towards the cursor</dd><dt>W A S D</dt><dd>Step and circle</dd><dt>C</dt><dd>Hold to crouch: under high swings, and low enough for legs</dd><dt>Space</dt><dd>Lunge the way you’re stepping</dd><dt>Stuck?</dt><dd>Flick the mouse towards you. Or hold left click and flick any way to bend the limb</dd></dl>
-  <p class="touch">Drag to move the blade. Hold Reach to thrust. If the blade gets stuck, flick down hard.</p>
+  <p>The mouse moves your sword hand, marked by the ring. The dot shows where the point is going. There is no attack button: flick through them to cut, reach out to thrust. Only a full, clean swing takes a limb off.</p>
+  <dl class="keys"><dt>Mouse</dt><dd>Move your hand. The blade swings with it</dd><dt>Left click</dt><dd>Hold to thrust</dd><dt>Right click</dt><dd>Hold up your shield, towards the dot</dd><dt>W A S D</dt><dd>Step and circle</dd><dt>C</dt><dd>Hold to crouch: under high swings, and low enough for legs</dd><dt>Space</dt><dd>Lunge the way you’re stepping</dd><dt>Stuck?</dt><dd>Flick the mouse towards you. Or hold left click and flick any way to bend the limb</dd></dl>
+  <p class="touch">Drag to move your sword hand. Hold Reach to thrust. If the blade gets stuck, flick down hard.</p>
   <div class="row"><button class="main" id="resume" hidden>Resume</button><button data-go="-1">Practice dummy</button><button data-go="0">Easy</button><button data-go="1">Medium</button><button data-go="2">Hard</button></div>
   <label for="pace">Speed <input id="pace" type="range" min="20" max="100" step="5"><output id="paceOut"></output></label>
   <label for="sens">Mouse <input id="sens" type="range" min="40" max="250" step="10"><output id="sensOut"></output></label>
@@ -286,10 +288,10 @@ const sides = [...$('hud').children].map(s => ({ bars: [...s.querySelectorAll('.
 function hud() {
   duel.fighters.forEach((f, i) => { const s = sides[i]; Bars.forEach(([, get], n) => { const v = get(f); s.bars[n].style.setProperty('--v', v.toFixed(3)); s.bars[n].classList.toggle('low', v < 0.35 || (n === 0 && f.bleed > 0.02)); });
     const says = [...new Set([...f.wounds.flatMap(w => [...w.found, ...(w.off ? [lost(w.n)] : w.broken ? [w.part + ' bone cut'] : [])]), ...[...f.broken].map(b => b + ' broken')])].slice(-5), all = says.join('|'); if (all !== s.said) { s.said = all; s.list.replaceChildren(...says.map(t => Object.assign(document.createElement('li'), { textContent: Cap(t) }))); } });
-  const a = duel.fighters[0], live = playing && !ended && !paused; $('aim').hidden = !live;
+  const a = duel.fighters[0], live = playing && !ended && !paused; $('aim').hidden = $('dot').hidden = !live;
   if (live) {
-    const k = perPixel(), u = under(); $('aim').style.transform = `translate(${W / 2 + cursor.x / k}px,${H / 2 - cursor.y / k}px)`; $('aim').classList.toggle('near', !!u?.near); $('under').textContent = u ? u.name : '';
-    const p = onScreen(a.tip()), q = onScreen(V.mad(a.tip(), a.e, 0.05)); $('edge').setAttribute('transform', `rotate(${Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI})`);
+    const k = perPixel(), u = under(); $('dot').style.transform = `translate(${W / 2 + cursor.x / k}px,${H / 2 - cursor.y / k}px)`; $('dot').classList.toggle('near', !!u?.near); $('under').textContent = u ? u.name : '';
+    const hand = onScreen(V.mad(a.h, a.d, -0.03)), p = onScreen(a.tip()), q = onScreen(V.mad(a.tip(), a.e, 0.05)); $('aim').style.transform = `translate(${hand[0]}px,${hand[1]}px)`; $('edge').setAttribute('transform', `rotate(${Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI})`);
   }
   const caught = live && a.stuck?.t.wedged; $('stuck').hidden = !caught; if (caught) $('stuck').textContent = touch ? 'Stuck! Flick down hard' : keys.reach ? 'Stuck! Flick any way to bend the limb. To pull out, let go of left click first' : 'Stuck! Flick the mouse towards you';
   // What just happened, next to where it did.

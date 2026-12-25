@@ -9,11 +9,12 @@ The 3D sister of `Mockups/SwordDuel`: the same rules of steel, flesh and joints,
 
 How the sword is steered:
 
-- **Point**: goes under the cursor, on a dome as far out as the arm reaches. The blade follows the path the cursor drew, not the shortest way there.
+- **Hand**: the mouse steers, and the ring on screen stays on the sword hand. The dot is the rules' cursor, below.
+- **Point**: goes under that cursor, on a dome as far out as the arm reaches. The blade follows the path the cursor drew, not the shortest way there.
 - **Reach** (left click): stretches the arm. The point travels straight at what's under the cursor, so this is how to thrust. In a fast swing (`whip`) the arm goes out by itself.
-- **Edge**: the wrist turns the edge towards where the blade is headed, but only so fast (`roll`). A straight swing cuts. A last-moment change of line lands with the flat, which only knocks. The two dashes by the cursor show the edge's line.
+- **Edge**: the wrist turns the edge towards where the blade is headed, but only so fast (`roll`). A straight swing cuts. A last-moment change of line lands with the flat, which only knocks. The two dashes on the ring show the edge's line.
 - **Stuck blade**: with the arm drawn in, flicking the mouse towards you wrenches it out. With the arm out, flicking any way levers the limb.
-- **Distance**: the ring by the cursor fills red when the part it names can be reached from where you stand.
+- **Distance**: the dot turns red when the part it names can be reached from where you stand.
 - **Limbs**: a cut that breaks the bone, or goes `sever.deep` deep, from a fast blow with a true edge, takes the limb off (`sever`). The rest of the fight goes on without it.
 - **Bots** raise the shield on the side your blade is drawn back to (`wary`, `ward`), and meet a blow on its way with shield or sword (`shields`, `parry`).
 - **Crouch** (C): under high swings and near enough to the ground for legs, at half the pace. Bots duck too (`duck`).
