@@ -142,16 +142,6 @@ def Linstock():
     return m
 
 
-def Rammer():
-    """Pushes the next shot home. The head is ahead (-y)."""
-    m = Model('Rammer', 32)
-    m.part = 'Stick'
-    m.tube([(0, 0.35, 0), (0, -1.0, 0)], 0.014, 'Oak', '#a47a4c', seg=8)
-    m.lathe([(0.02, 0), (0.05, 0.02), (0.05, 0.13), (0.03, 0.15), (0, 0.152)], 'Oak', '#7c5734', (0, -0.96, 0), rot=(90, 0, 0), seg=16)
-    m.ring((0, -1.04, 0), 0.05, 0.007, 'Rope', ROPE, rot=(90, 0, 0), seg=18, sides=5)
-    return m
-
-
 def Bucket():
     """The origin is the middle of its rim. Water: a disc at the rim, which the game lowers and hides."""
     m = Model('Bucket', 33)
@@ -171,5 +161,5 @@ def Bucket():
     return m
 
 
-MOVING = [Torso, Head, UpperArm, ForeArm, Thigh, Shin, GripL, GripR, PoleL, PoleR, Linstock, Rammer, Bucket]
-HANDS = [GripL, GripR, PoleR, Bucket, Linstock, Rammer]
+MOVING = [Torso, Head, UpperArm, ForeArm, Thigh, Shin, GripL, GripR, PoleL, PoleR, Linstock, Bucket]
+HANDS = [GripL, GripR, PoleR, Bucket, Linstock]

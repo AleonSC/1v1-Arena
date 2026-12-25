@@ -135,6 +135,22 @@ namespace Ships.Tests
         }
 
         [Test]
+        public void AGunStaysInItsPortHoweverItSwings([Values(0, 1, 2, 3)] int gun)
+        {
+            const float thick = 0.12f;
+            var s = new ShipSim(1).Ships[0];
+            s.Yaw = 0f;
+            for (float swing = -Rules.GunSwing; swing <= Rules.GunSwing; swing += 2f)
+            {
+                s.Guns[gun].Swing = swing;
+                ShipSim.Bore(s, gun, new Berth { Right = Vector3.right, Up = Vector3.up, Ahead = Vector3.forward }, out var muzzle, out var way);
+                float side = Mathf.Sign(Hull.Guns[gun].x), out_ = muzzle.x * side;
+                Assert.Greater(out_, Hull.Half(muzzle.z, muzzle.y) - Hull.Skin, "looks out of the side at " + swing);
+                Assert.Less(Mathf.Abs(muzzle.z - Hull.Guns[gun].z) + thick, Hull.PortHalf, "clear of the port's posts at " + swing);
+            }
+        }
+
+        [Test]
         public void OneButtonGoesFromTheWheelToAGunAndBack([Values(0, 1, 2, 3)] int gun)
         {
             var sim = Alongside();

@@ -293,7 +293,7 @@ namespace Ships.Sim
         public static void Bore(Ship s, int n, Berth lie, out Vector3 muzzle, out Vector3 way)
         {
             way = Geo.Way(s.Yaw + Hull.Abeam(n) + s.Guns[n].Swing, s.Guns[n].Up);
-            muzzle = lie.Out(Hull.Guns[n]) + way * Hull.Muzzle;
+            muzzle = lie.Out(Hull.GunAt(n, s.Guns[n].Swing)) + way * Hull.Muzzle;
         }
 
         void Shoot(int who, Ship s, int n, Gun g)
