@@ -4,7 +4,7 @@ using System.Net.Sockets;
 using System.Threading;
 
 /// <summary>What a message is about. The first byte of each: change them all whenever the format does, and other versions of the game are told apart.</summary>
-public enum Mail : byte { Room = 0xE4, Snapshot = 0xE5, Input = 0xE6 }
+public enum Mail : byte { Room = 0xE7, Snapshot = 0xE8, Input = 0xE9 }
 // 0xD0 and 0xE0 were the last ones that weren't sorted like this.
 
 /// <summary>One message. From: whose it is, by their number in the room. Match: which of their matches it belongs to.</summary>

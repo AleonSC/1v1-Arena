@@ -1,0 +1,13 @@
+{
+    "name": "Flesh.Tests",
+    "rootNamespace": "Flesh.Tests",
+    "references": ["Flesh.Sim"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "FLESH_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.test-framework", "expression": "1.0.0", "define": "FLESH_TESTS" }
+    ]
+}

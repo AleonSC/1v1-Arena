@@ -10,8 +10,8 @@ using UnityEngine;
 /// Rainbow's End's (Art/Rainbow/menu.py), Tightrope's (Art/Tightrope/look.py), Broadside's (Art/Broadside/menu.py),
 /// Thin Ice's (Art/Skate/menu.py), Ace High's (Art/Aces/menu.py), Dumpster Dive's (Art/Dump/menu.py),
 /// Dead Air's (Art/DeadAir/menu.py), Blockfall's (Art/Blockfall/menu.py), Last Train's (Art/Train/look.py),
-/// Ripcord's (Art/Ripcord/menu.py), Taken's (Art/Taken/menu.py), Hush's (Art/Hush/menu.py)
-/// and Moonshadow's (Art/Moonshadow/menu.py).
+/// Ripcord's (Art/Ripcord/menu.py), Taken's (Art/Taken/menu.py), Hush's (Art/Hush/menu.py),
+/// Moonshadow's (Art/Moonshadow/menu.py) and Flesh Wound's (Art/FleshWound/menu.js).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture.
 ///
@@ -69,6 +69,7 @@ public static class GameArt
         { typeof(Taken), new Entry { Tagline = "First it flies. Then it lands.", Draw = Abductee, Start = 0.9f } }, // and this
         { typeof(Hush), new Entry { Tagline = "Not a sound. Not a glance", Draw = Strollers, Start = 0.55f } }, // and this
         { typeof(Moonshadow), new Entry { Tagline = "Two ninja, one lantern too many", Draw = Stalkers, Start = 0.6f } }, // and this
+        { typeof(FleshWound), new Entry { Tagline = "No hit points. Just anatomy", Draw = Swordsmen, Start = 0.4f } }, // its own mockup drew this
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -938,6 +939,35 @@ public static class GameArt
             float y = Mathf.Repeat(i * 0.569840f * 320f + t * (11f + 9f * Mathf.Repeat(i * 0.381966f, 1f)), 320f) - 160f, x = Mathf.Repeat(i * 0.618034f + t * 0.012f, 1f) * 380f - 190f + 12f * Sin(t * 0.9f + i * 2f);
             c.Oval(x, y, 1.6f + 1.8f * Mathf.Abs(Sin(t * 2f + i)), 2.3f, new Color(0.95f, 0.78f, 0.88f, 0.85f));
         }
+    }
+
+    static readonly Texture2D[] duellists = new Texture2D[3];
+
+    /// <summary>Flesh Wound: red's sword is in blue's leg, blue's comes over the shield. Art/FleshWound/menu.js drew them and says where the wound is.</summary>
+    static void Swordsmen(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.95f, 0.71f, 0.12f));
+        for (int i = 0; i < duellists.Length; i++) if (duellists[i] == null) duellists[i] = Resources.Load<Texture2D>("FleshWound/Menu" + i);
+        if (duellists[0] == null || duellists[1] == null || duellists[2] == null) return;
+        // Red pulls and pushes; the point stays where it is, in the leg.
+        float wrench = Sin(t * 2.6f) * Mathf.Max(0f, Sin(t * 0.9f));
+        var blue = new Shift(0.9f * wrench, 0.6f * Sin(t * 1.4f), 1.03f, 40f, 100f);
+        var tip = blue.Of(40f, 36f);
+        c.Image(duellists[0], new Shift(0f, 0f, 1.03f, 40f, 100f));
+        c.Image(duellists[1], blue);
+        c.Image(duellists[2], new Shift(tip.x - 40f, tip.y - 36f, 1.03f + 0.012f * wrench, 40f, 36f));
+
+        var blood = new Color(0.70f, 0.06f, 0.11f);
+        for (int i = 0; i < 5; i++)
+        {
+            float age = Mathf.Repeat(t * 0.9f + i * 0.618f, 1.6f), y = 46f + 95f * age * age;
+            if (y < 101f) c.Oval(blue.Of(33f, 45f).x - 3f * age, y, 2.6f, 3.4f, blood);
+            c.Oval(26f + 13f * Mathf.Repeat(i * 0.381966f, 1f), 101f + 3f * Mathf.Repeat(i * 0.618f, 1f), 7f + 2f * i % 5, 2.4f, new Color(0.43f, 0.04f, 0.07f));
+        }
+        // Steel on the rim of the shield
+        float hit = Mathf.Repeat(t, 2.4f);
+        for (int i = 0; i < 7 && hit < 0.35f; i++)
+            c.Oval(-18f + (i - 3f) * 70f * hit, -72f - (30f + 11f * (i * 3 % 7)) * hit + 160f * hit * hit, 2.6f, 2.6f, new Color(1f, 0.98f, 0.94f, 1f - hit / 0.35f));
     }
 
     static readonly Texture2D[] sky = new Texture2D[3];
