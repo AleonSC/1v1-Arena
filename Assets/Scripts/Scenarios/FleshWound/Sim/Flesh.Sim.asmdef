@@ -1,0 +1,7 @@
+{
+    "name": "Flesh.Sim",
+    "rootNamespace": "Flesh.Sim",
+    "references": [],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

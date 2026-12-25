@@ -93,6 +93,21 @@ public struct NinjaInput
     public bool JumpHeld, Guard, Dash, Sneak, AbilityHeld;
 }
 
+/// <summary>Someone with a sword: where they point it, how they step, and the shield. See Controls.LocalSword.</summary>
+public struct SwordInput
+{
+    /// <summary>How far to move the point this frame, in degrees as if looking around: x = right, y = up.</summary>
+    public Vector2 Point;
+    /// <summary>The right stick: which way to point it instead. Length ≤ 1, zero when let go.</summary>
+    public Vector2 Stick;
+    /// <summary>x = step right, y = hold the hand high. Each -1 to 1.</summary>
+    public Vector2 Move;
+    /// <summary>Held.</summary>
+    public bool Shield;
+    /// <summary>Pressed this frame.</summary>
+    public bool Lunge;
+}
+
 /// <summary>The left mouse button going down or up, and where the mouse was (same units as Controls.Pointer).</summary>
 public struct PointerEvent
 {
@@ -151,6 +166,13 @@ public struct PointerEvent
 ///             Right Shift jump, period dash, comma sneak
 ///   Gamepad:  sticks, RB light, RT heavy, LT block, LB ability, X and Y tools, right stick press (or d-pad up) use, A jump,
 ///             left stick press dash (until the stick is let go), B sneak
+///
+/// Flesh Wound uses Controls.LocalSword(who):
+///   Player 1: the mouse moves the point, A D step, W S hand high or low, right click (or E, Left Shift) shield,
+///             left click (or Space, F) lunge
+///   Player 2: I J K L (or numpad 8 4 5 6) move the point, faster the longer they're held, Arrows, O (or numpad +) shield,
+///             Enter (or Right Ctrl) lunge
+///   Gamepad:  right stick points, left stick steps and raises the hand, LT (or LB) shield, RT (or RB, A) lunge
 ///
 /// The fighting game uses Controls.Fight(player):
 ///   Player 1: W A S D, F light, G heavy, H special, T throw, Left Shift (or Space) dash, Q weave
@@ -607,6 +629,42 @@ public static class Controls
         input.Sneak |= FpsKeyHeld(set == 0 ? FpsCrouch0 : NinjaSneak1);
     }
 
+    // ================================================================ sword API
+
+    static float pointing; // how long the keys that move the point have been held
+
+    /// <summary>who: 0 / 1 = that local player's devices, -1 = everything on this machine. Nothing while the game is paused. Call once a frame.</summary>
+    public static SwordInput LocalSword(int who)
+    {
+        var input = new SwordInput();
+        if (frozen) return input;
+        if (who != 1)
+        {
+            input.Move += KeyAxis(0);
+            input.Point += MouseDelta() * MouseSensitivity;
+            input.Shield |= AimMouseHeld() || FpsKeyHeld(FpsAim0) || FpsKeyHeld(FpsSprint0);
+            input.Lunge |= SwingMousePressed() || FpsKeyPressed(FpsJump0) || FpsKeyPressed(FpsFire0);
+        }
+        if (who != 0)
+        {
+            input.Move += KeyAxis(1);
+            // A tap is exact, and a quarter of a second is as quick as a hand with a mouse.
+            var keys = LookKeys();
+            pointing = keys == Vector2.zero ? 0f : pointing + Time.unscaledDeltaTime;
+            input.Point += keys * Mathf.Lerp(35f, 250f, pointing * 4f) * Time.unscaledDeltaTime;
+            input.Shield |= FpsKeyHeld(FpsAim1);
+            input.Lunge |= FpsKeyPressed(FpsFire1);
+        }
+        bool byHand = input.Move != Vector2.zero || input.Point != Vector2.zero;
+        input.Move += PadMove(who);
+        input.Stick = Vector2.ClampMagnitude(PadLook(who), 1f);
+        PadSword(who, ref input);
+        if (byHand) onPad[who + 1] = false;
+        else if (input.Move.sqrMagnitude > 0.1f || input.Stick.sqrMagnitude > 0.1f) onPad[who + 1] = true;
+        input.Move = new Vector2(Mathf.Clamp(input.Move.x, -1f, 1f), Mathf.Clamp(input.Move.y, -1f, 1f));
+        return input;
+    }
+
     // ================================================================ fighting game API
 
     /// <summary>
@@ -995,6 +1053,14 @@ public static class Controls
         input.Duck |= p.buttonEast.wasPressedThisFrame;
         input.Sneak |= p.buttonEast.isPressed;
     }
+
+    static void PadSword(int who, ref SwordInput input)
+    {
+        var p = Pad(who);
+        if (p == null) return;
+        input.Shield |= p.leftTrigger.isPressed || p.leftShoulder.isPressed;
+        input.Lunge |= p.rightTrigger.wasPressedThisFrame || p.rightShoulder.wasPressedThisFrame || p.buttonSouth.wasPressedThisFrame;
+    }
 #else
     static readonly KeyCode[,] Keys =
     {
@@ -1135,6 +1201,7 @@ public static class Controls
     static void PadHand(int who, ref HandInput input) { }
     static void PadStaff(int who, ref StaffInput input) { }
     static void PadNinja(int who, ref NinjaInput input) { }
+    static void PadSword(int who, ref SwordInput input) { }
 #endif
 }
 
