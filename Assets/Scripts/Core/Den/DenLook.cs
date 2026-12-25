@@ -135,7 +135,9 @@ namespace Den
         public static Material Screen()
         {
             Shaders();
-            return new Material(screen) { name = "TV", hideFlags = HideFlags.DontUnloadUnusedAsset };
+            var m = new Material(screen) { name = "TV", hideFlags = HideFlags.DontUnloadUnusedAsset };
+            Picture(m, "_Menu", "Den/Tv/Sky");
+            return m;
         }
 
         public static Color Rgb(uint hex) => new Color((hex >> 16 & 255) / 255f, (hex >> 8 & 255) / 255f, (hex & 255) / 255f);

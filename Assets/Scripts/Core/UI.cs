@@ -27,7 +27,7 @@ public static class UI
     public const float H = 1080f;
 
     static Texture2D roundBig, roundSmall, circle, vignette, spatter, scope, glow, slant, triangle, fang, tick, heart, gash, splat, skull, cartridge, cartridgeTip, cartridgeShape;
-    static Font titleFont, noteFont;
+    static Font titleFont, noteFont, pixelFont, blockFont;
     static GUIStyle panelBig, panelSmall, cornerStyle, fieldStyle;
     static readonly Dictionary<int, GUIStyle> textStyles = new Dictionary<int, GUIStyle>();
 
@@ -51,6 +51,8 @@ public static class UI
         if (roundBig != null) return;
         titleFont = Resources.Load<Font>("Fonts/DelaGothicOne-Regular");
         noteFont = Resources.Load<Font>("Fonts/Outfit-SemiBold");
+        pixelFont = Resources.Load<Font>("Fonts/Jersey10-Regular");
+        blockFont = Resources.Load<Font>("Fonts/PressStart2P-Regular");
         roundBig = Rounded(64, 18);
         roundSmall = Rounded(24, 8);
         circle = Rounded(256, 128, true);
@@ -428,6 +430,17 @@ public static class UI
     /// <summary>One line of the plainer lettering that goes under it.</summary>
     public static void Note(Rect r, string text, int size, Color color, TextAnchor align = TextAnchor.MiddleLeft) => Line(r, text, Style(size, align, Lettering.Note), color);
 
+    /// <summary>One line of the TV menu's pixel lettering.</summary>
+    public static void Pixels(Rect r, string text, int size, Color color, TextAnchor align = TextAnchor.MiddleCenter) => Line(r, text, Style(size, align, Lettering.Pixels), color);
+    public static float MeasurePixels(string text, int size) => Style(size, TextAnchor.UpperLeft, Lettering.Pixels).CalcSize(new GUIContent(text)).x;
+
+    /// <summary>The heavier kind, for its titles and numbers: every letter is as wide as it's tall.</summary>
+    public static void Blocks(Rect r, string text, int size, Color color, TextAnchor align = TextAnchor.MiddleCenter)
+    {
+        r.y += size * 0.06f; // its capitals sit above the middle of its line
+        Line(r, text, Style(size, align, Lettering.Blocks), color);
+    }
+
     static void Line(Rect r, string text, GUIStyle style, Color color)
     {
         var old = GUI.color; GUI.color = color;
@@ -435,11 +448,11 @@ public static class UI
         GUI.color = old;
     }
 
-    enum Lettering { Regular, Bold, Title, Note }
+    enum Lettering { Regular, Bold, Title, Note, Pixels, Blocks }
 
     static GUIStyle Style(int size, TextAnchor align, Lettering lettering)
     {
-        int key = size * 64 + (int)align * 4 + (int)lettering;
+        int key = size * 128 + (int)align * 8 + (int)lettering;
         if (!textStyles.TryGetValue(key, out var st))
         {
             st = new GUIStyle(GUI.skin.label)
@@ -447,7 +460,8 @@ public static class UI
                 fontSize = size, alignment = align, richText = true, wordWrap = lettering < Lettering.Title, clipping = TextClipping.Overflow,
                 fontStyle = lettering == Lettering.Bold ? FontStyle.Bold : lettering == Lettering.Title ? FontStyle.Italic : FontStyle.Normal,
             };
-            if (lettering >= Lettering.Title) st.font = lettering == Lettering.Title ? titleFont : noteFont;
+            if (lettering >= Lettering.Title)
+                st.font = lettering switch { Lettering.Title => titleFont, Lettering.Note => noteFont, Lettering.Pixels => pixelFont, _ => blockFont };
             st.normal.textColor = Color.white;
             textStyles[key] = st;
         }
