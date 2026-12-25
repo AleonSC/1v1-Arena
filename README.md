@@ -27,8 +27,8 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice and Ace High the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High and Last Train the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Last Train and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
@@ -302,6 +302,22 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 - **Brake** to turn tighter and get behind them, **boost** to get away. Both use the same energy.
 - **Clouds** hide you: nothing can lock on to you inside one. **Balloons** carry repairs, rockets or red-hot guns: fly through one or shoot it.
 
+**Last Train (gunfight on a train roof, in turns):** You both pick three moves in secret, then all of them play out at the same time. Three hits win.
+
+| | Shoot | Duck and load | Step in and kick | Switch side |
+|---|---|---|---|---|
+| Player 1 | Space | S | W | A or D |
+| Player 2 | Enter | Down | Up | Left or Right |
+| Gamepad | A | Left stick down | Left stick up | Left stick sideways |
+
+- **Shoot beats kick, kick beats duck, duck beats shoot.**
+- **One bullet:** ducking loads the gun again. You both see who is loaded.
+- **Switching** dodges a shot and a kick, but only once a turn.
+- **A kick** takes you a step closer, and only hits from close by.
+- **Tunnel:** the marked move is in a low tunnel. Duck or kick, or it hits you.
+- On one keyboard your cards lie face down: your rival only sees how many you have picked.
+- Every three turns the last carriage is let go, and you both run on to the next. After two minutes, more hearts win. Level? Both guns are loaded every turn, and the next hit wins.
+
 Vs bot / online you can use any of these, and J, K, L, I to attack.
 - **Block:** hold away. Add down for lows; stand for jumps and overheads. The fist or foot about to hit glows: white, block either way; green, crouch; orange, stand; purple, can't be blocked.
 - **Combo:** light, heavy, special, pressing each as the last one connects. Uppercut (away + heavy) launches: hold up as it hits to jump after them.
@@ -339,6 +355,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 | Broadside | First person (split screen locally) | Sink the other ship while you keep yours afloat (3 minutes; time-out: less water) |
 | Thin Ice | Behind your skater (split screen locally) | First over the line (2½ minutes; time-out: furthest ahead) |
 | Ace High | Behind your plane (split screen locally) | First to three shoot-downs (3 minutes; time-out: most shoot-downs, then most health) |
+| Last Train | Over the shoulder while you pick, from the side while it plays out (split screen locally) | Three hits (2 minutes; time-out: most hearts, then the next hit) |
 
 ## Add a scenario
 1. Create a class in `Assets/Scripts/Scenarios/` that inherits `Scenario`.
@@ -442,6 +459,9 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Scenarios/Aces/` — Ace High. `Sim/` is the dogfight itself (no scene objects, 60 steps a second): `Battle.cs` (guns, rockets, supplies, shoot-downs), `Plane.cs` (flying), `World.cs` (cliffs, clouds, airship), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `AceHigh.cs` ties it to the match and `Yoke.cs` turns mouse, keys and sticks into flying; `AcesView.cs` (world, effects), `AcesPlane.cs`, `AcesClouds.cs`, `AcesGlow.cs` (tracers, fire, smoke), `AcesLook.cs` (models, materials, light), `AcesCamera.cs`, `AcesHud.cs`, `AcesAudio.cs` (engines, wind) and `AcesMusic.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Aces/` + `Resources/Aces/` — its planes, islands, clouds and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Aces/README.md)
+- `Scenarios/LastTrain/` — Last Train. `Sim/` is the game itself (no scene objects, 60 steps a second): `Board.cs` (which move beats which, who is hit), `TrainSim.cs` (turns, clock, carriages), `Rules.cs` (every number to tune), `Brain.cs` (bot).
+  `LastTrain.cs` ties it to the match and `TrainState.cs` is what the joiner is sent (never the host's picks before both are done); `TrainView.cs` (train, effects), `TrainLand.cs` (desert), `TrainLine.cs` (where everyone stands), `TrainPose.cs` (every bone), `TrainPerson.cs`, `TrainCoat.cs`, `TrainEye.cs` (cameras), `TrainLook.cs` (materials), `TrainHud.cs`, `TrainSounds.cs` and `TrainAudio.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Train/` + `Resources/Train/` — its train, gunmen, desert, cards and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Train/README.md)
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
 
 ## Tune the spin-outs
@@ -542,3 +562,13 @@ All in `Scenarios/Aces/Sim/Rules.cs`:
 - `SupplyEvery`, `Repair`, `HotFor` — balloons
 
 In `Brain.cs`, the bot's skill sets how well it aims, how soon it rolls and how often it fires.
+
+## Tune Last Train
+All in `Scenarios/LastTrain/Sim/Rules.cs`:
+- `Hearts`, `Seconds` — how long a match lasts
+- `PlanTime`, `FirstPlanTime` — how long you have to pick
+- `Beat`, `ShotAt`, `KickAt`, `TunnelAt` — how slowly it plays out, and when in a move each thing happens
+- `TurnsEach`, `Carriages` — how soon a carriage is let go, and how many there are
+- `Room`, `Knock` — how far apart you start, and how far a kick sends you
+
+In `Brain.cs`, the bot's skill sets how often it picks at random and how often it reads you.
