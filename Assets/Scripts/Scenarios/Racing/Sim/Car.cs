@@ -8,6 +8,8 @@ namespace Racing.Sim
         public bool drift, boost;
         /// <summary>Held to use the item, or to phase out. Only the press counts.</summary>
         public bool use, phase;
+        /// <summary>Held to get to the next item slot (1) or the one before (-1). Only the press counts.</summary>
+        public int scroll;
     }
 
     /// <summary>The part of a car that is interpolated between simulation steps for drawing.</summary>
@@ -99,9 +101,29 @@ namespace Racing.Sim
         public float lapStart, lastLap, bestLap;
         public int lapsDone, place;
         // Power-ups (see Items).
-        public Item item, lastUsed;
-        /// <summary>Seconds until the item that came out of a box can be used.</summary>
-        public float roulette;
+        public readonly Slot[] slots = new Slot[Items.Slots];
+        /// <summary>The slot that is used next.</summary>
+        public int chosen;
+        public Item lastUsed;
+        /// <summary>What is in the chosen slot.</summary>
+        public Item Held
+        {
+            get => slots[chosen].item;
+            set => slots[chosen] = new Slot { item = value };
+        }
+        /// <summary>Where the next item goes: the first empty slot from the chosen one on, or -1 when they are all full.</summary>
+        public int FreeSlot
+        {
+            get
+            {
+                for (int i = 0; i < slots.Length; i++)
+                {
+                    int slot = (chosen + i) % slots.Length;
+                    if (slots[slot].item == Item.None) return slot;
+                }
+                return -1;
+            }
+        }
         /// <summary>Seconds left of each: item boost, shield, dead engine, being blown head over heels.</summary>
         public float turbo, shield, stall, tumble;
         /// <summary>How close a rocket is to hitting it: 0 when there is none, 1 when it is about to.</summary>

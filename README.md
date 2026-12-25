@@ -27,8 +27,8 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Skysunder, Heist, Apex Rush and Castle Siege the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, Skysunder, Air Hockey, Castle Siege and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush and Castle Siege the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey the joiner's machine plays a little ahead of the host, so their own mallet answers at once. Goals count when the host says so.
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
@@ -90,6 +90,43 @@ The gate goes up and down by itself. Squires in steel helmets are decoys. For th
 - **Guard:** the first two catches only cost you a flashbang and the thief a piece of loot. The third one sticks. Loot on the floor is yours if you walk over it.
 - Cameras, lasers, cut glass and running feet all give the thief away. No power means no cameras, lasers or grilles for seven seconds.
 
+**The Curse (first-person):** something walks towards whoever is cursed. It never stops, and only they can see it. Don't let it catch you, and don't be the cursed one at midnight (2 minutes).
+P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement keys as Zombie Survival, Enter lunge, Right Shift slam. Gamepad: RT lunge, A slam. M: music on/off.
+- **Cursed:** touch your rival to pass it on. They can't give it back for 4 seconds. You run faster, and your candle leans towards them.
+- **The lamps** die down when it comes near, whoever it's after. Lightning shows it to both of you.
+- **Doors:** slam one behind you. Your rival has to break through; it just opens them.
+- The longer you keep the curse, the faster it walks.
+
+**Wizard Duel (over the shoulder):** mouse look, W A S D move. P2: Arrows move, I J K L look. Every spell has its own cooldown.
+
+| Spell | Player 1 | P2 | Gamepad | What it does |
+|---|---|---|---|---|
+| Spark | Click (hold) | Enter | RT | Small and quick, always ready |
+| Fireball | Right-click | O | LT | Flies slower, explodes and burns |
+| Freeze | E | U | RB | Locks your rival in ice; the next hit shatters it for extra damage |
+| Barrier | Q | H | LB | Stops spells from ahead. Raised just in time, it sends them back |
+| Lightning | R | P | X | Slow to cast, hits at once |
+| Levitation | F | Y | Y | A circle on the floor where you aim: whoever steps in hangs in the air, can't dodge, and drops |
+| Vortex | C | N | B | Drags your rival in, swallows spells, then bursts |
+| Blink | Space | Right Shift | A | A short jump through space, also out of a vortex |
+
+- Your own circle lifts you too. A fireball into your own vortex sets it off early.
+- Frozen? Hammer any spell to break out. Both cast lightning at once? The wands lock: hammer spark to win.
+
+**Crash Test (first-person):** a knife fight in a crash-test lab, among the dummies. Two minutes.
+
+| | Player 1 | P2 | Gamepad |
+|---|---|---|---|
+| Jab where you point | Click (or F) | Enter | RT |
+| Shield up, and aim it | Hold Right-click (or E) | Hold O | Hold LT |
+| Crouch | Hold C (or Left Ctrl) | Hold H | Hold B |
+| Sprint: slightly faster, for a moment | Hold Left Shift | Hold Right Shift | Hold A or press the left stick |
+
+- The ring is where the knife goes. It turns red and names the body part when it's in reach. Shins are only in reach when you crouch.
+- **Arms** get slower and less steady with every hit. Lose the knife arm and the knife goes to the other hand, without a shield. Lose both and you lose.
+- **Legs** limp. Lose one and you can't sprint, lose both and you can only kneel.
+- **Block** with the shield, which costs breath, or stab at your rival's knife to knock it aside.
+
 **Air Hockey:** first to 7 goals, or most after 2½ minutes. Level? Golden goal, and the goals keep growing.
 Vs bot / online, the mouse moves your mallet and Click uses a power-up (W A S D + Space work too). With two at one screen: the usual keys, seen from the side.
 - **Power-ups:** shoot the puck over a coin. It goes to whoever hit the puck last: fireball, ghost puck, shield, giant mallet, freeze or three pucks.
@@ -114,8 +151,8 @@ Vs bot / online: 1 to 0 and Z X C V B pick a tool, W A S D and the wheel move th
 - Hit the king, or knock his castle out from under him. For the last 90 seconds gold comes in twice as fast and weapons reload quicker.
 
 **Apex Rush:** three laps, first of you two over the line wins. The other six cars are traffic.
-P1: W A S D drive, Space drift, Left Shift boost, E (or Q) power-up, F phase. P2: Arrows, Enter drift, Right Shift boost, Right Ctrl (or /) power-up, Period (or numpad 1) phase. Gamepad: stick, RT / LT pedals, RB or B drift, A or LB boost, X power-up, Y phase. M: music on/off.
-- **Power-ups:** drive through a box. Whoever is behind gets more turbos, rockets and wormholes, whoever is ahead more shields and mines.
+P1: W A S D drive, Space drift, Left Shift boost, E power-up, Q (or the mouse wheel) next power-up, F phase. P2: Arrows, Enter drift, Right Shift boost, Right Ctrl (or /) power-up, Comma (or numpad 2) next power-up, Period (or numpad 1) phase. Gamepad: stick, RT / LT pedals, RB or B drift, A or LB boost, X power-up, right stick left / right to scroll through them, Y phase. M: music on/off.
+- **Power-ups:** drive through a box. You can store three, and scroll to the one you want to use. With all three full, a box tops up your boost instead. Whoever is behind gets more turbos, rockets and wormholes, whoever is ahead more shields and mines.
   Wormhole: a portal opens in front of you, you shoot down a tunnel at 1200 km/h, and come out of another just ahead of your rival, or of the next car if your rival is behind.
   Turbo: two seconds flat out. Shield: seven seconds, stops one hit and wins every shove. Rocket: chases your rival, or the next car. Mine: dropped behind you. Pulse: kills the engine of everyone near, and sets off rockets and mines.
 - **Phase glitch:** glitch out of existence for a second and a half. Rockets, mines, pulses and cars go straight through you, but so do the boxes, and walls still count. You always have it; it takes 15 seconds to recharge.
@@ -196,6 +233,8 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 | Archery Duel | First person (split screen locally) | Rival dies or runs out of arrows (time-out: most health, then most arrows) |
 | Until Sunrise | First person (split screen locally) | Monster: kill the survivor. Survivor: last until sunrise (2 minutes) |
 | Heist | First person (split screen locally) | Thief: steal $4M and get out. Guard: catch them, or hold out until the police come (3 minutes) |
+| The Curse | First person (split screen locally) | It catches your rival, or they're the cursed one at midnight (2 minutes) |
+| Crash Test | First person (split screen locally) | Put your rival down, or take out both their arms (2 minutes; time-out: least hurt) |
 | Air Hockey | From your end (from the side locally) | First to 7 goals (time-out: more goals, then golden goal) |
 | Castle Siege | 2.5D, side on | Kill the other king (5 minutes; time-out: healthiest king, then the biggest castle) |
 | Apex Rush | Chase camera (split screen locally) | First over the line after 3 laps (time-out: furthest ahead) |
@@ -205,6 +244,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 | Speed Checkers | Board, from your own side (split screen locally) | Take every piece (time-out: bigger army, kings count double) |
 | Square Up | 2D, side on | Knock out (time-out: most health) |
 | Saber Duel | 3D, side on, in the dark | Knock out (time-out: most health) |
+| Wizard Duel | Over the shoulder, in a candlelit hall (split screen locally) | Knock out (time-out after 2 minutes: most health) |
 | Skysunder | Behind your fighter, in the air (split screen locally) | Knock out (3 minutes; time-out: most health) |
 
 ## Add a scenario
@@ -226,8 +266,8 @@ Online works automatically: the host mirrors every primitive mesh (lit, or unlit
 sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` and build it with `ModelBuilder`. For anything else custom, extend
 `Core/Net/Mirror.cs` to recognise it. Both online players need the same version of the game.
 
-Seven games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs` and `CastleSiege.cs`
-send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
+Ten games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs` and `CrashTest.cs`
+send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
 `AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`. See `Hockey/Sim/Online.cs`.
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`).
 
@@ -269,12 +309,22 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
   `SaberRig.cs` (moves the Blender models), `SaberCloth.cs` (robes), `SaberLight.cs` + `Resources/SaberLit.*` (the blades light everything; bodies cast shadows), `SaberGlow.cs` (blades, streaks, sparks), `SaberView.cs` (camera, effects, hum)
 - `Art/Blender/` — the models of Saber Duel, outside `Assets` so Unity leaves the `.blend` files alone. To change one by hand, edit `saber_dark.blend`, `saber_light.blend` or `saber_ring.blend`, then run
   `blender -b Art/Blender/saber_dark.blend -P Art/Blender/export.py`, which writes the FBX in `Assets/Resources/Saber/`. Keep the bone names. `build.py` makes all three from scratch and overwrites the `.blend` files.
+- `Scenarios/Wizard/` — Wizard Duel: `Spells.cs` (cooldowns, damage and every other number, and the hall's walls), `WizardSim.cs` (rules, no scene objects, 60 steps a second), `WizardBot.cs`, `CasterPose.cs` and `Caster.cs` (how a wizard moves),
+  `SpellLight.cs` + `Resources/WizardLit.*` (spells light up the hall), `SpellGlow.cs` (bolts, fire, sparks), `WizardView.cs` (cameras, effects, sound), `WizardHud.cs` (spell bar). Robes and bones come from `Scenarios/Saber/`
+- `Art/Wizard/` — its models, made in Blender: `ember.blend`, `frost.blend` (the wizards), `props.blend` (barrier, ice, spell pictures), `hall.blend`. To change one by hand, edit it, then run
+  `blender -b Art/Wizard/ember.blend -P Art/Wizard/export.py`, which writes the FBX in `Assets/Resources/Wizard/`. `build.py` makes them from scratch, and says at the top how to bake the hall's light again.
 - `Scenarios/UntilSunrise.cs` — the night hunt, with `Graveyard.cs` (map, sunrise, bot navigation), `NightActors.cs` (survivor, monster), `NightTrap.cs`, `NightModels.cs` (every sculpted model; sent online as a number) and `NightScenery.cs` (everything you see of the graveyard; grown from a seed, so only the seed is sent)
 - `Scenarios/Heist/` — Heist. `Sim/` is the game itself (no scene objects, 60 steps a second): `Museum.cs` (floor plan, walls, finding the way), `HeistSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
   `HeistState.cs` is one moment of it, from the simulation or the network; `HeistView.cs`, `HeistPeople.cs`, `HeistHud.cs`, `HeistSounds.cs` and `HeistAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
 - `Scenarios/Siege/` — Castle Siege. `Sim/` is the game itself (no scene objects, 60 steps a second): `Truss.cs` (what holds and what breaks), `Castle.cs`, `Battle*.cs` (rules, shots, troops), `Plot.cs` (what may be built, and whether it will hold), `Field.cs` (the four battlefields), `Rules.cs` (every number to tune), `Commander.cs` (bot).
   `SiegeState.cs` is one moment of it, from the simulation or the network; `SiegeView.cs`, `SiegeEngines.cs`, `SiegeFx.cs`, `SiegeGhosts.cs` and `SiegeHud.cs` draw it, and `SiegeHand.cs` turns a cursor into orders. The models are in `Core/Art/SiegeArt*.cs`. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Heist/` + `Resources/Heist/` — Heist's models, textures and baked light, made in Blender by script. [How to change them](Art/Heist/README.md)
+- `Scenarios/Curse/` — The Curse. `Sim/` is the game itself (no scene objects, 60 steps a second): `House.cs` (floor plan, furniture, finding the way), `CurseSim.cs` (rules), `Rules.cs` (every number to tune), `Brain.cs` (bot).
+  `CurseState.cs` is one moment of it, from the simulation or the network; `CurseView.cs`, `CurseHud.cs` and `CurseAudio.cs` turn that into picture and sound. Everything is made from code when the game starts: `Rooms.cs` builds the house, `Figure.cs`, `Visitor.cs` and `Rig.cs`
+  what walks, the players and their hands, `Shade.cs` the baked shadows, `CurseSounds.cs` the sounds. `Mood.cs` + `Resources/CurseLit.*` are the light. `Tests/` compiles once the Test Framework package is installed.
+- `Scenarios/CrashTest/` — Crash Test. `Sim/` is the fight itself (no scene objects, 60 steps a second): `CrashSim.cs` (rules), `Fighter.cs` (every bone of a fighter; the knife is tested against those, and the picture is made from them), `Rules.cs` (every number to tune), `Lab.cs` (floor and dummies), `Brain.cs` (bot).
+  `CrashState.cs` is one moment of it, from the simulation or the network; `CrashView.cs`, `CrashPeople.cs`, `CrashLook.cs`, `CrashHud.cs`, `CrashSounds.cs` and `CrashAudio.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/CrashTest/` + `Resources/CrashTest/` — its lab, fighters and dummies, made in Blender by script. [How to change them](Art/CrashTest/README.md)
 - `Scenarios/Hockey/` — Air Hockey. `Sim/` is the game itself (no scene objects, 120 steps a second): `Rink.cs` (puck, mallets, power-ups, twists), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (host, and the joiner that runs ahead), `Tape.cs` (the game as numbers).
   `AirHockey.cs` ties it to the match; `HockeyView.cs`, `HockeyFx.cs`, `HockeyBoard.cs`, `HockeyHud.cs`, `HockeySounds.cs` and `HockeyAudio.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Hockey/` + `Resources/Hockey/` — its arcade, table and pieces, made in Blender by script. [How to change them](Art/Hockey/README.md)
@@ -301,7 +351,7 @@ All in `Scenarios/Racing/Sim/Drift.cs`, near the top:
 
 ## Tune the power-ups and side lanes
 All in `Scenarios/Racing/Sim/`:
-- `Items.cs` — how long each one lasts (top of `Items`), where the boxes are (`Layout`), the odds (`Draw`), what a hit costs (`Blast`, `Pulse`)
+- `Items.cs` — how many you can store (`Slots`; the display is laid out for three), how long each one lasts (top of `Items`), where the boxes are (`Layout`), the odds (`Draw`), what a hit costs (`Blast`, `Pulse`)
 - `Wormholes.cs` — how long the tunnel takes (`InsideTime`), how far ahead of the car in front it comes out (`Ahead`), and how fast (`LeaveSpeed`)
 - `Track.cs` — the side lanes: where each leaves and rejoins, how far it swings out, how high it climbs, its jump
 

@@ -22,7 +22,7 @@ public class NetSession : MonoBehaviour
 {
     public enum Role { Offline, Host, Client }
     public const int Port = 7777;
-    const byte SnapshotMagic = 0xBA, InputMagic = 0xCA; // bump both when the format changes
+    const byte SnapshotMagic = 0xBE, InputMagic = 0xCE; // bump both when the format changes
     const float SnapshotInterval = 1f / 30f, InputHeartbeat = 0.1f;
 
     public static NetSession Instance { get; private set; }
@@ -141,13 +141,14 @@ public class NetSession : MonoBehaviour
     // Remote first-person input. Look arrives as running yaw/pitch totals so a dropped packet loses nothing.
     Vector2 remoteMove, remoteLook;
     float remoteYaw, remotePitch;
-    bool remoteFire, remoteJump, remoteJumpHeld, remoteReload, remoteAim, remoteCrouch, haveLook;
+    bool remoteFire, remoteJump, remoteJumpHeld, remoteReload, remoteAim, remoteCrouch, remoteSprint, haveLook;
     byte remoteJumpCount;
 
     public static FpsInput RemoteFps() => Instance == null ? default(FpsInput) : new FpsInput
     {
         Move = Instance.remoteMove, Look = Instance.remoteLook, Fire = Instance.remoteFire, Jump = Instance.remoteJump,
-        JumpHeld = Instance.remoteJumpHeld, Reload = Instance.remoteReload, Aim = Instance.remoteAim, Crouch = Instance.remoteCrouch,
+        JumpHeld = Instance.remoteJumpHeld, Reload = Instance.remoteReload, Aim = Instance.remoteAim, Crouch = Instance.remoteCrouch, Sprint = Instance.remoteSprint,
+        Spells = Instance.remoteSpells, Cast = Instance.remoteCast,
     };
 
     // The joiner's pause menu is open.
@@ -180,17 +181,18 @@ public class NetSession : MonoBehaviour
         d[DriveAt] = (byte)(sbyte)Mathf.RoundToInt(Mathf.Clamp(drive.Steer, -1f, 1f) * 127f);
         d[DriveAt + 1] = (byte)Mathf.RoundToInt(Mathf.Clamp01(drive.Gas) * 255f);
         d[DriveAt + 2] = (byte)Mathf.RoundToInt(Mathf.Clamp01(drive.Brake) * 255f);
-        d[DriveAt + 3] = (byte)((drive.Drift ? 1 : 0) | (drive.Boost ? 2 : 0) | (drive.Item ? 4 : 0) | (drive.Phase ? 8 : 0));
+        d[DriveAt + 3] = (byte)((drive.Drift ? 1 : 0) | (drive.Boost ? 2 : 0) | (drive.Item ? 4 : 0) | (drive.Phase ? 8 : 0) | (drive.Scroll > 0 ? 16 : 0) | (drive.Scroll < 0 ? 32 : 0));
     }
 
     static DriveInput ReadDrive(byte[] d) => new DriveInput
     {
         Steer = Mathf.Max(-1f, (sbyte)d[DriveAt] / 127f), Gas = d[DriveAt + 1] / 255f, Brake = d[DriveAt + 2] / 255f,
         Drift = (d[DriveAt + 3] & 1) != 0, Boost = (d[DriveAt + 3] & 2) != 0, Item = (d[DriveAt + 3] & 4) != 0, Phase = (d[DriveAt + 3] & 8) != 0,
+        Scroll = (d[DriveAt + 3] & 16) != 0 ? 1 : (d[DriveAt + 3] & 32) != 0 ? -1 : 0,
     };
 
     // Remote fighting buttons. The last few changes are repeated in every packet, like the clicks: their order matters.
-    const int FightAt = PointerAt + 9 + ClicksKept * 9, FightKept = 16, DriveAt = FightAt + 1 + FightKept * 2, OrdersAt = DriveAt + 4;
+    const int FightAt = PointerAt + 9 + ClicksKept * 9, FightKept = 16, DriveAt = FightAt + 1 + FightKept * 2, SpellsAt = DriveAt + 4, SpellCount = 8, OrdersAt = SpellsAt + 1 + SpellCount;
     readonly List<int> remoteFight = new List<int>();
     int remoteFightMask;
     byte remoteFightCount;
@@ -213,6 +215,23 @@ public class NetSession : MonoBehaviour
         }
         remoteFightCount = count;
         haveFight = true;
+    }
+
+    // Remote spells: those held, then how often each was pressed, like the buttons.
+    int remoteSpells, remoteCast;
+    readonly byte[] lastCasts = new byte[SpellCount];
+    bool haveCasts;
+
+    void ReadSpells(byte[] d)
+    {
+        remoteSpells = d[SpellsAt];
+        for (int s = 0; s < SpellCount; s++)
+        {
+            byte c = d[SpellsAt + 1 + s];
+            if (haveCasts && c != lastCasts[s]) remoteCast |= 1 << s;
+            lastCasts[s] = c;
+        }
+        haveCasts = true;
     }
 
     // Remote orders, for games where the joiner's own machine works out what a click means. Repeated like the clicks.
@@ -262,8 +281,8 @@ public class NetSession : MonoBehaviour
 
     void ResetRemote()
     {
-        haveCounters = false; haveLook = false; havePointer = false; haveFight = false;
-        remoteMask = 0; remoteFightMask = 0; remoteMove = Vector2.zero; remoteFire = remoteJumpHeld = remoteReload = remoteAim = remoteCrouch = false;
+        haveCounters = false; haveLook = false; havePointer = false; haveFight = false; haveCasts = false;
+        remoteMask = 0; remoteFightMask = 0; remoteSpells = 0; remoteMove = Vector2.zero; remoteFire = remoteJumpHeld = remoteReload = remoteAim = remoteCrouch = remoteSprint = false;
         remoteDrive = default;
         remotePaused = false;
         remoteOrderCount = 0;
@@ -289,7 +308,8 @@ public class NetSession : MonoBehaviour
         remoteJumpHeld = (d[f + 16] & 2) != 0;
         remoteReload = (d[f + 16] & 4) != 0;
         remoteAim = (d[f + 16] & 8) != 0;
-        remoteCrouch = (d[f + 16] & 16) != 0;
+        remoteCrouch = (d[f + 16] & 16) != 0; // 32 is PausedFlag
+        remoteSprint = (d[f + 16] & 64) != 0;
         remotePaused = (d[FlagsAt] & PausedFlag) != 0;
         byte jumps = d[f + 17];
         if (haveLook)
@@ -303,6 +323,7 @@ public class NetSession : MonoBehaviour
         ReadPointer(d);
         ReadFight(d);
         remoteDrive = ReadDrive(d);
+        ReadSpells(d);
         ReadOrders(d);
         if (d.Length < InputSize + 4) return;
         var more = new float[(d.Length - InputSize) / 4]; // what the scenario itself sends: see Scenario.JoinerData
@@ -334,7 +355,8 @@ public class NetSession : MonoBehaviour
 
     Mirror mirror;
     readonly byte[] localCounters = new byte[Controls.ButtonCount];
-    byte lastSentMask, lastSentFlags, jumpCount;
+    readonly byte[] castCounters = new byte[SpellCount];
+    byte lastSentMask, lastSentFlags, lastSentSpells, jumpCount;
     bool inputDirty, haveAck;
     float inputTimer, localYaw, localPitch, ackYaw, ackPitch;
     Vector2 lastSentMove, lastSentPointer;
@@ -427,7 +449,9 @@ public class NetSession : MonoBehaviour
             inputDirty = true;
         }
         if (fps.Jump) { jumpCount++; inputDirty = true; }
-        byte flags = (byte)((fps.Fire ? 1 : 0) | (fps.JumpHeld ? 2 : 0) | (fps.Reload ? 4 : 0) | (fps.Aim ? 8 : 0) | (fps.Crouch ? 16 : 0));
+        for (int s = 0; s < SpellCount; s++) if ((fps.Cast & 1 << s) != 0) { castCounters[s]++; inputDirty = true; }
+        if (fps.Spells != lastSentSpells) inputDirty = true;
+        byte flags = (byte)((fps.Fire ? 1 : 0) | (fps.JumpHeld ? 2 : 0) | (fps.Reload ? 4 : 0) | (fps.Aim ? 8 : 0) | (fps.Crouch ? 16 : 0) | (fps.Sprint ? 64 : 0));
         if (fps.Move != lastSentMove || flags != lastSentFlags) inputDirty = true;
         Controls.LocalPointer(out var pointer, localClicks);
         foreach (var click in localClicks) { clickLog[clickCount % ClicksKept] = click; clickCount++; }
@@ -452,6 +476,7 @@ public class NetSession : MonoBehaviour
         lastSentMask = mask;
         lastSentMove = fps.Move;
         lastSentFlags = flags;
+        lastSentSpells = (byte)fps.Spells;
         lastSentPointer = pointer;
         lastSentDrive = drive;
         const int f = 2 + Controls.ButtonCount;
@@ -474,6 +499,8 @@ public class NetSession : MonoBehaviour
             packet[PointerAt + 9 + i * 9 + 8] = (byte)(clickLog[i].Down ? 1 : 0);
         }
         WriteDrive(packet, drive);
+        packet[SpellsAt] = (byte)fps.Spells;
+        castCounters.CopyTo(packet, SpellsAt + 1);
         packet[FightAt] = fightCount;
         Buffer.BlockCopy(fightLog, 0, packet, FightAt + 1, FightKept * 2);
         packet[OrdersAt] = orderCount;
@@ -522,6 +549,7 @@ public class NetSession : MonoBehaviour
             Array.Clear(remotePressed, 0, remotePressed.Length);
             remoteLook = Vector2.zero;
             remoteJump = false;
+            remoteCast = 0;
             remoteClicks.Clear();
             remoteFight.Clear();
             remoteOrders.Clear();

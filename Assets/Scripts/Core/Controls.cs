@@ -23,6 +23,10 @@ public struct FpsInput
     public bool Aim;
     /// <summary>Held: duck.</summary>
     public bool Crouch;
+    /// <summary>Held: run. Shares its keys with the second player's jump, so a game can use only one of the two.</summary>
+    public bool Sprint;
+    /// <summary>Wizard Duel: spells held, and pressed this frame. A bit each, in the order of Wizardry.Spell.</summary>
+    public int Spells, Cast;
 }
 
 /// <summary>Analog input for driving scenarios.</summary>
@@ -34,6 +38,8 @@ public struct DriveInput
     public float Gas, Brake;
     /// <summary>Held.</summary>
     public bool Drift, Boost, Item, Phase;
+    /// <summary>Held: 1 for the next item slot, -1 for the one before.</summary>
+    public int Scroll;
 }
 
 /// <summary>A hand on the table, for games played by pointing: a mouse, or a cursor moved with a stick or keys.</summary>
@@ -69,15 +75,23 @@ public struct PointerEvent
 ///
 /// First-person scenarios use Controls.Fps(player):
 ///   Player 1: mouse look, W A S D move, Space jump, left click (or F) shoot, R reload,
-///             right click (or E) aim, C (or Left Ctrl) crouch — or a gamepad
-///   Player 2: a gamepad (right stick look, RT shoot, A jump, X reload, LT aim, B crouch), or keyboard fallback:
-///             Arrows move, I J K L (or numpad 8 4 5 6) look, Enter shoot, Right Shift jump, U reload,
+///             right click (or E) aim, C (or Left Ctrl) crouch, Left Shift sprint — or a gamepad
+///   Player 2: a gamepad (right stick look, RT shoot, A jump, X reload, LT aim, B crouch, A or left stick press
+///             sprint), or keyboard fallback:
+///             Arrows move, I J K L (or numpad 8 4 5 6) look, Enter shoot, Right Shift jump or sprint, U reload,
 ///             O (or numpad +) aim, H (or numpad 1) crouch
+///   They move and look the same way in Wizard Duel, but have a button for each spell:
+///   Player 1: left click spark, right click fireball, E freeze, Q barrier, R lightning, F levitation, C vortex,
+///             Space (or Left Shift) blink
+///   Player 2: Enter (or Right Ctrl) spark, O fireball, U freeze, H barrier, P lightning, Y levitation, N vortex,
+///             Right Shift blink
+///   Gamepad:  RT spark, LT fireball, RB freeze, LB barrier, X lightning, Y levitation, B vortex, A blink
 ///
 /// Driving scenarios use Controls.Drive(player):
-///   Player 1: W A S D, Space drift, Left Shift boost, E (or Q) power-up, F phase
-///   Player 2: Arrows, Enter drift, Right Shift boost, Right Ctrl (or slash, numpad .) power-up, period (or numpad 1) phase
-///   Gamepad: left stick, RT / LT pedals, RB or B drift, A or LB boost, X power-up, Y phase
+///   Player 1: W A S D, Space drift, Left Shift boost, E power-up, Q (or the wheel) next power-up, F phase
+///   Player 2: Arrows, Enter drift, Right Shift boost, Right Ctrl (or slash, numpad .) power-up,
+///             comma (or numpad 2) next power-up, period (or numpad 1) phase
+///   Gamepad: left stick, RT / LT pedals, RB or B drift, A or LB boost, X power-up, right stick next power-up, Y phase
 ///
 /// Point-and-click scenarios use Controls.Pointer(player), which works when each human has their own mouse.
 ///
@@ -155,6 +169,7 @@ public static class Controls
             for (int b = 0; b < ButtonCount; b++) if (Held(p, b)) h.Buttons |= 1 << b;
             h.Fps.Look = Vector2.zero;
             h.Fps.Jump = false;
+            h.Fps.Cast = 0;
             h.HasPointer = Pointer(p, out h.Pointer, unused);
             Fight(p, unusedMasks);
             h.Fight = unusedMasks[unusedMasks.Count - 1];
@@ -227,6 +242,7 @@ public static class Controls
             input.Reload |= FpsKeyHeld(FpsReload0);
             input.Aim |= AimMouseHeld() || FpsKeyHeld(FpsAim0);
             input.Crouch |= FpsKeyHeld(FpsCrouch0);
+            input.Sprint |= FpsKeyHeld(FpsSprint0);
         }
         if (set1)
         {
@@ -238,8 +254,11 @@ public static class Controls
             input.Reload |= FpsKeyHeld(FpsReload1);
             input.Aim |= FpsKeyHeld(FpsAim1);
             input.Crouch |= FpsKeyHeld(FpsCrouch1);
+            input.Sprint |= FpsKeyHeld(FpsJump1);
         }
-        input.Move += PadMove(who);
+        bool byHand = input.Move != Vector2.zero || input.Look != Vector2.zero;
+        var walk = PadMove(who);
+        input.Move += walk;
         var stick = PadLook(who);
         input.Look += stick * stick.magnitude * StickLookSpeed * dt; // squared response: precise near centre
         input.Fire |= PadFire(who);
@@ -248,9 +267,21 @@ public static class Controls
         input.Reload |= PadReload(who);
         input.Aim |= PadAim(who);
         input.Crouch |= PadCrouch(who);
+        input.Sprint |= PadHeld(who, Action) || PadSprint(who);
+        if (set0) { SpellKeys(Spells0, ref input.Spells, ref input.Cast); SpellMouse(ref input.Spells, ref input.Cast); }
+        if (set1) SpellKeys(Spells1, ref input.Spells, ref input.Cast);
+        byHand |= input.Spells != 0;
+        int others = input.Spells;
+        SpellButtons(who, ref input.Spells, ref input.Cast);
+        if (byHand) onPad[who + 1] = false;
+        else if (walk.sqrMagnitude > 0.1f || stick.sqrMagnitude > 0.1f || input.Spells != others) onPad[who + 1] = true;
         input.Move = Vector2.ClampMagnitude(input.Move, 1f);
         return input;
     }
+
+    static readonly bool[] onPad = new bool[3];
+    /// <summary>Whether a player last moved, looked or cast with a gamepad, for the names of buttons on the screen.</summary>
+    public static bool OnPad(int player) => onPad[SoloMachine ? 0 : player + 1];
 
     static Vector2 KeyAxis(int set) => new Vector2(
         (KeyHeld(set, Right) ? 1f : 0f) - (KeyHeld(set, Left) ? 1f : 0f),
@@ -281,8 +312,31 @@ public static class Controls
             input.Boost |= FpsKeyHeld(set == 0 ? DriveBoost0 : DriveBoost1);
             input.Item |= FpsKeyHeld(set == 0 ? DriveItem0 : DriveItem1);
             input.Phase |= FpsKeyHeld(set == 0 ? DrivePhase0 : DrivePhase1);
+            if (FpsKeyHeld(set == 0 ? DriveScroll0 : DriveScroll1)) input.Scroll = 1;
         }
+        if (who != 1 && input.Scroll == 0) input.Scroll = WheelHeld();
         return input;
+    }
+
+    static float notchAt = -1f;
+    static int notch;
+
+    /// <summary>
+    /// The wheel as a button: a notch holds it down for a moment, so that it isn't missed between two steps of the game or on
+    /// its way to the host, and then lets go. A trackpad that keeps rolling gives a steady few a second.
+    /// </summary>
+    static int WheelHeld()
+    {
+        const float held = 0.06f, apart = 0.12f;
+        float wheel = Wheel(), since = Time.unscaledTime - notchAt;
+        if (since < 0f) since = apart; // the clock started again
+        if (wheel != 0f && since >= apart)
+        {
+            notchAt = Time.unscaledTime;
+            notch = wheel > 0f ? -1 : 1;
+            since = 0f;
+        }
+        return since < held ? notch : 0;
     }
 
     public static bool MusicPressed() => FpsKeyPressed(Music);
@@ -402,8 +456,10 @@ public static class Controls
     static readonly Key[] FpsReload0 = { Key.R }, FpsReload1 = { Key.U, Key.NumpadPeriod };
     static readonly Key[] FpsAim0 = { Key.E }, FpsAim1 = { Key.O, Key.NumpadPlus };
     static readonly Key[] FpsCrouch0 = { Key.C, Key.LeftCtrl }, FpsCrouch1 = { Key.H, Key.Numpad1 };
+    static readonly Key[] FpsSprint0 = { Key.LeftShift };
     static readonly Key[] DriveBoost0 = { Key.LeftShift }, DriveBoost1 = { Key.RightShift, Key.Numpad0 }, Music = { Key.M };
-    static readonly Key[] DriveItem0 = { Key.E, Key.Q }, DriveItem1 = { Key.RightCtrl, Key.Slash, Key.NumpadPeriod };
+    static readonly Key[] DriveItem0 = { Key.E }, DriveItem1 = { Key.RightCtrl, Key.Slash, Key.NumpadPeriod };
+    static readonly Key[] DriveScroll0 = { Key.Q }, DriveScroll1 = { Key.Comma, Key.Numpad2 };
     static readonly Key[] DrivePhase0 = { Key.F }, DrivePhase1 = { Key.Period, Key.Numpad1 };
     static readonly Key[] HandBack0 = { Key.Q }, HandNext0 = { Key.E }, HandWeapon0 = { Key.F, Key.Tab };
     static readonly Key[] HandHold1 = { Key.Enter, Key.NumpadEnter, Key.RightCtrl }, HandCancel1 = { Key.RightShift, Key.Numpad0 };
@@ -427,6 +483,15 @@ public static class Controls
         (Key.Numpad1, FightPad.Light), (Key.Numpad2, FightPad.Heavy), (Key.Numpad3, FightPad.Special), (Key.Numpad5, FightPad.Throw),
         (Key.RightShift, FightPad.Dash), (Key.Numpad0, FightPad.Dash), (Key.RightCtrl, FightPad.Weave), (Key.Numpad4, FightPad.Weave),
     };
+    static readonly (Key key, int spell)[] Spells0 =
+    {
+        (Key.E, 2), (Key.Q, 3), (Key.R, 4), (Key.F, 5), (Key.C, 6), (Key.Space, 7), (Key.LeftShift, 7),
+    };
+    static readonly (Key key, int spell)[] Spells1 =
+    {
+        (Key.Enter, 0), (Key.NumpadEnter, 0), (Key.RightCtrl, 0), (Key.O, 1), (Key.U, 2), (Key.H, 3), (Key.P, 4), (Key.Y, 5), (Key.N, 6),
+        (Key.RightShift, 7), (Key.Numpad0, 7),
+    };
     static readonly (Key key, int bit)[] Fly0 = { (Key.Space, FightPad.Rise), (Key.C, FightPad.Sink), (Key.LeftCtrl, FightPad.Sink) };
     static readonly (Key key, int bit)[] Fly1 = { (Key.Enter, FightPad.Rise), (Key.Quote, FightPad.Sink), (Key.Numpad9, FightPad.Rise), (Key.Numpad6, FightPad.Sink) };
     static readonly (Key key, int bit)[] FightSolo =
@@ -440,6 +505,35 @@ public static class Controls
         if (kb == null) return;
         foreach (var (key, bit) in map)
             if (!(Flying && (key == Key.Space && bit == FightPad.Dash || key == Key.Enter && bit == FightPad.Light))) FightButton(kb[key], bit, ref held, ref pressed);
+    }
+
+    static void SpellKeys((Key key, int spell)[] map, ref int held, ref int pressed)
+    {
+        var kb = Keyboard.current;
+        if (kb == null) return;
+        foreach (var (key, spell) in map) FightButton(kb[key], 1 << spell, ref held, ref pressed);
+    }
+
+    static void SpellMouse(ref int held, ref int pressed)
+    {
+        var m = Mouse.current;
+        if (m == null) return;
+        FightButton(m.leftButton, 1, ref held, ref pressed);
+        FightButton(m.rightButton, 2, ref held, ref pressed);
+    }
+
+    static void SpellButtons(int who, ref int held, ref int pressed)
+    {
+        var pad = Pad(who);
+        if (pad == null) return;
+        FightButton(pad.rightTrigger, 1, ref held, ref pressed);
+        FightButton(pad.leftTrigger, 1 << 1, ref held, ref pressed);
+        FightButton(pad.rightShoulder, 1 << 2, ref held, ref pressed);
+        FightButton(pad.leftShoulder, 1 << 3, ref held, ref pressed);
+        FightButton(pad.buttonWest, 1 << 4, ref held, ref pressed);
+        FightButton(pad.buttonNorth, 1 << 5, ref held, ref pressed);
+        FightButton(pad.buttonEast, 1 << 6, ref held, ref pressed);
+        FightButton(pad.buttonSouth, 1 << 7, ref held, ref pressed);
     }
 
     static void FightButton(ButtonControl b, int bit, ref int held, ref int pressed)
@@ -585,12 +679,13 @@ public static class Controls
     static bool PadReload(int who) { var p = Pad(who); return p != null && p.buttonWest.isPressed; }
     static bool PadAim(int who) { var p = Pad(who); return p != null && (p.leftTrigger.isPressed || p.leftShoulder.isPressed); }
     static bool PadCrouch(int who) { var p = Pad(who); return p != null && p.buttonEast.isPressed; }
+    static bool PadSprint(int who) { var p = Pad(who); return p != null && p.leftStickButton.isPressed; }
 
     static DriveInput PadDrive(int who)
     {
         var p = Pad(who);
         if (p == null) return default;
-        float x = Mathf.Clamp(p.leftStick.ReadValue().x + p.dpad.ReadValue().x, -1f, 1f);
+        float x = Mathf.Clamp(p.leftStick.ReadValue().x + p.dpad.ReadValue().x, -1f, 1f), flick = p.rightStick.ReadValue().x;
         return new DriveInput
         {
             Steer = Mathf.Sign(x) * Mathf.Pow(Mathf.Abs(x), 1.5f), // softer near the centre
@@ -600,6 +695,7 @@ public static class Controls
             Boost = p.buttonSouth.isPressed || p.leftShoulder.isPressed,
             Item = p.buttonWest.isPressed,
             Phase = p.buttonNorth.isPressed,
+            Scroll = flick > 0.5f ? 1 : flick < -0.5f ? -1 : 0,
         };
     }
 
@@ -628,8 +724,10 @@ public static class Controls
     static readonly KeyCode[] FpsReload0 = { KeyCode.R }, FpsReload1 = { KeyCode.U, KeyCode.KeypadPeriod };
     static readonly KeyCode[] FpsAim0 = { KeyCode.E }, FpsAim1 = { KeyCode.O, KeyCode.KeypadPlus };
     static readonly KeyCode[] FpsCrouch0 = { KeyCode.C, KeyCode.LeftControl }, FpsCrouch1 = { KeyCode.H, KeyCode.Keypad1 };
+    static readonly KeyCode[] FpsSprint0 = { KeyCode.LeftShift };
     static readonly KeyCode[] DriveBoost0 = { KeyCode.LeftShift }, DriveBoost1 = { KeyCode.RightShift, KeyCode.Keypad0 }, Music = { KeyCode.M };
-    static readonly KeyCode[] DriveItem0 = { KeyCode.E, KeyCode.Q }, DriveItem1 = { KeyCode.RightControl, KeyCode.Slash, KeyCode.KeypadPeriod };
+    static readonly KeyCode[] DriveItem0 = { KeyCode.E }, DriveItem1 = { KeyCode.RightControl, KeyCode.Slash, KeyCode.KeypadPeriod };
+    static readonly KeyCode[] DriveScroll0 = { KeyCode.Q }, DriveScroll1 = { KeyCode.Comma, KeyCode.Keypad2 };
     static readonly KeyCode[] DrivePhase0 = { KeyCode.F }, DrivePhase1 = { KeyCode.Period, KeyCode.Keypad1 };
     static readonly KeyCode[] HandBack0 = { KeyCode.Q }, HandNext0 = { KeyCode.E }, HandWeapon0 = { KeyCode.F, KeyCode.Tab };
     static readonly KeyCode[] HandHold1 = { KeyCode.Return, KeyCode.KeypadEnter, KeyCode.RightControl }, HandCancel1 = { KeyCode.RightShift, KeyCode.Keypad0 };
@@ -653,6 +751,15 @@ public static class Controls
         (KeyCode.Keypad1, FightPad.Light), (KeyCode.Keypad2, FightPad.Heavy), (KeyCode.Keypad3, FightPad.Special), (KeyCode.Keypad5, FightPad.Throw),
         (KeyCode.RightShift, FightPad.Dash), (KeyCode.Keypad0, FightPad.Dash), (KeyCode.RightControl, FightPad.Weave), (KeyCode.Keypad4, FightPad.Weave),
     };
+    static readonly (KeyCode key, int spell)[] Spells0 =
+    {
+        (KeyCode.E, 2), (KeyCode.Q, 3), (KeyCode.R, 4), (KeyCode.F, 5), (KeyCode.C, 6), (KeyCode.Space, 7), (KeyCode.LeftShift, 7),
+    };
+    static readonly (KeyCode key, int spell)[] Spells1 =
+    {
+        (KeyCode.Return, 0), (KeyCode.KeypadEnter, 0), (KeyCode.RightControl, 0), (KeyCode.O, 1), (KeyCode.U, 2), (KeyCode.H, 3), (KeyCode.P, 4), (KeyCode.Y, 5), (KeyCode.N, 6),
+        (KeyCode.RightShift, 7), (KeyCode.Keypad0, 7),
+    };
     static readonly (KeyCode key, int bit)[] Fly0 = { (KeyCode.Space, FightPad.Rise), (KeyCode.C, FightPad.Sink), (KeyCode.LeftControl, FightPad.Sink) };
     static readonly (KeyCode key, int bit)[] Fly1 = { (KeyCode.Return, FightPad.Rise), (KeyCode.Quote, FightPad.Sink), (KeyCode.Keypad9, FightPad.Rise), (KeyCode.Keypad6, FightPad.Sink) };
     static readonly (KeyCode key, int bit)[] FightSolo =
@@ -671,6 +778,26 @@ public static class Controls
     }
 
     static void FightButtons(int who, ref int held, ref int pressed) { }
+
+    static void SpellKeys((KeyCode key, int spell)[] map, ref int held, ref int pressed)
+    {
+        foreach (var (key, spell) in map)
+        {
+            if (Input.GetKey(key)) held |= 1 << spell;
+            if (Input.GetKeyDown(key)) pressed |= 1 << spell;
+        }
+    }
+
+    static void SpellMouse(ref int held, ref int pressed)
+    {
+        for (int b = 0; b < 2; b++)
+        {
+            if (Input.GetMouseButton(b)) held |= 1 << b;
+            if (Input.GetMouseButtonDown(b)) pressed |= 1 << b;
+        }
+    }
+
+    static void SpellButtons(int who, ref int held, ref int pressed) { }
 
     public static bool KeyHeld(int keySet, int button) => Input.GetKey(Keys[keySet, button]);
     public static bool KeyPressed(int keySet, int button) => Input.GetKeyDown(Keys[keySet, button]);
@@ -712,6 +839,7 @@ public static class Controls
     static bool PadReload(int who) => false;
     static bool PadAim(int who) => false;
     static bool PadCrouch(int who) => false;
+    static bool PadSprint(int who) => false;
     static DriveInput PadDrive(int who) => default;
     static void PadHand(int who, ref HandInput input) { }
 #endif

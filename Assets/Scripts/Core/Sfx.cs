@@ -16,6 +16,8 @@ public enum Sound : byte
     Shade,
     SaberOn, SaberOff, SaberSwing, SaberHeavy, SaberClash, SaberParry, SaberBurn, ForcePush, SaberGrind, ForcePull, SaberStorm,
     WarHorn, Hammer, Mallet, Ballista, Catapult, Cannon, StoneHit, Collapse, Creak, Ignite, Swords, Coins,
+    SpellCharge, SpellSpark, SpellFire, SpellBurst, SpellFrost, FreezeHit, IceCrack, IceShatter, WardUp, WardHit, WardBreak, WardReflect,
+    RuneDraw, LiftOff, HoleOpen, HoleSwallow, HoleBurst, Thunder, Blink,
     SunderPunch, SunderSmash, SunderBlink, SunderChime, SunderEmber, SunderShard, SunderFurnace, SunderLance, SunderGather, SunderRise, SunderBurst, SunderReady, SunderSwirl,
 }
 
@@ -183,6 +185,26 @@ public static class Sfx
         clips[(int)Sound.Swords] = Synth("Swords", 0.5f, 58, (t, n) => n.Low(0.95f) * Env(t, 60) * 0.5f + (Sine(2210, t) + 0.7f * Sine(3370, t) + 0.5f * Sine(5120, t)) * Env(t, 11) * 0.2f + Sine(740, t) * Env(t, 30) * 0.2f);
         clips[(int)Sound.Coins] = Synth("Coins", 0.4f, 59, (t, n) => { float s = 0f; for (int i = 0; i < 4; i++) { float u = t - i * 0.055f; if (u > 0f) s += (Sine(3100 + i * 430, u) + 0.6f * Sine(4700 + i * 610, u)) * Env(u, 30); } return s * 0.2f; });
         clips[(int)Sound.SaberGrind] = Synth("SaberGrind", 0.26f, 46, (t, n) => (Crackle(t, n) * 0.75f + Buzz(150f + 24f * Mathf.Sin(t * 60f) / 60f, t) * 0.4f) * Mathf.Sin(Mathf.PI * t / 0.26f));
+        // Magic: bells a little out of tune, over fire, ice and thunder made of noise.
+        clips[(int)Sound.SpellCharge] = Synth("SpellCharge", 0.6f, 48, (t, n) => (Chime(Sweep(330, 990, t, 0.6f), t) * 0.4f + n.Low(0.5f) * 0.12f) * Mathf.Pow(t / 0.6f, 1.5f) * Mathf.Clamp01((0.6f - t) * 12f));
+        clips[(int)Sound.SpellSpark] = Synth("SpellSpark", 0.24f, 49, (t, n) => Sine(Sweep(2100, 420, t, 0.24f), t) * Env(t, 15) * 0.4f + Chime(1320, t) * Env(t, 20) * 0.22f + n.Low(0.8f) * Env(t, 38) * 0.45f);
+        clips[(int)Sound.SpellFire] = Synth("SpellFire", 0.8f, 50, (t, n) => n.Low(Mathf.Lerp(0.4f, 0.05f, Mathf.Clamp01(t * 1.7f))) * Mathf.Clamp01(t * 22f) * Env(t, 4) * (0.8f + 0.2f * Mathf.Sin(t * 83f)) * 1.1f + Sine(Sweep(170, 52, t, 0.8f), t) * Env(t, 7) * 0.7f);
+        clips[(int)Sound.SpellBurst] = Synth("SpellBurst", 1.3f, 51, (t, n) => Sine(Sweep(120, 28, t, 1.3f), t) * Env(t, 4.5f) * 0.95f + n.Low(Mathf.Lerp(0.55f, 0.025f, Mathf.Clamp01(t * 3.2f))) * Env(t, 3.6f) * 1.2f + Crackle(t, n) * Env(t, 3.2f) * Mathf.Clamp01(t * 9f) * 0.22f);
+        clips[(int)Sound.SpellFrost] = Synth("SpellFrost", 0.7f, 52, (t, n) => n.Low(0.95f) * Mathf.Clamp01(t * 30f) * Env(t, 8) * 0.4f + (Chime(1568, t) + 0.7f * Chime(2349, t)) * Env(t, 7) * (0.7f + 0.3f * Sine(27, t)) * 0.26f);
+        clips[(int)Sound.FreezeHit] = Synth("FreezeHit", 1f, 53, (t, n) => n.Low(0.95f) * Env(t, 20) * 0.7f + Snaps(t, n, 26f) * Env(t, 3.4f) * 0.8f + (Sine(1976, t) + Sine(2960, t) * 0.7f + Sine(4186, t) * 0.4f) * Env(t, 5) * 0.12f + Sine(Sweep(200, 62, t, 1f), t) * Env(t, 9) * 0.6f);
+        clips[(int)Sound.IceCrack] = Synth("IceCrack", 0.26f, 54, (t, n) => n.Low(0.95f) * Env(t, 42) * 0.8f + Snaps(t, n, 60f) * Env(t, 14) * 0.7f + Sine(2489, t) * Env(t, 32) * 0.18f);
+        clips[(int)Sound.IceShatter] = Synth("IceShatter", 1f, 55, (t, n) => n.Low(0.95f) * Env(t, 15) * 0.8f + Snaps(t, n, 34f) * Env(t, 4) * 0.7f + (Sine(2637, t) + Sine(3729, t) * 0.8f + Sine(5274, t) * 0.5f) * Env(t, 7) * (0.5f + 0.5f * Mathf.Abs(Mathf.Sin(t * 73f))) * 0.15f + Sine(Sweep(150, 60, t, 1f), t) * Env(t, 14) * 0.5f);
+        clips[(int)Sound.WardUp] = Synth("WardUp", 0.9f, 56, (t, n) => (Chime(392, t) + Chime(588, t) * 0.8f + Chime(784, t) * 0.6f) * Mathf.Clamp01(t * 16f) * Env(t, 4) * 0.28f + n.Low(0.25f) * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t * 3f)) * 0.35f);
+        clips[(int)Sound.WardHit] = Synth("WardHit", 0.5f, 57, (t, n) => (Chime(294, t) + Chime(441, t) * 0.7f) * Env(t, 9) * 0.38f + Sine(Sweep(150, 70, t, 0.5f), t) * Env(t, 16) * 0.6f + n.Low(0.6f) * Env(t, 40) * 0.5f);
+        clips[(int)Sound.WardBreak] = Synth("WardBreak", 1f, 58, (t, n) => (Chime(Sweep(620, 190, t, 1f), t) + Chime(Sweep(880, 260, t, 1f), t) * 0.7f) * Env(t, 4.5f) * 0.3f + Snaps(t, n, 30f) * Env(t, 4) * 0.7f + n.Low(0.9f) * Env(t, 18) * 0.7f);
+        clips[(int)Sound.WardReflect] = Synth("WardReflect", 0.8f, 59, (t, n) => (Chime(1175, t) + Chime(1762, t) * 0.7f) * Env(t, 5) * 0.32f + Sine(Sweep(400, 1600, t, 0.8f), t) * Env(t, 12) * 0.3f + n.Low(0.95f) * Env(t, 40) * 0.5f);
+        clips[(int)Sound.RuneDraw] = Synth("RuneDraw", 0.9f, 60, (t, n) => Arp(t, 0.09f, 330, 440, 554, 659, 880) * 0.26f + n.Low(0.85f) * Mathf.Pow(Mathf.Abs(Mathf.Sin(t * 41f)), 3f) * Env(t, 4) * 0.22f);
+        clips[(int)Sound.LiftOff] = Synth("LiftOff", 1.1f, 61, (t, n) => Chime(Sweep(196, 784, t, 1.1f) + 3f * Mathf.Sin(t * 38f) / Mathf.Max(t, 0.05f) * 0.2f, t) * Mathf.Sin(Mathf.PI * Mathf.Pow(t / 1.1f, 0.6f)) * 0.42f + n.Low(Mathf.Lerp(0.04f, 0.4f, t / 1.1f)) * Mathf.Sin(Mathf.PI * t / 1.1f) * 0.4f);
+        clips[(int)Sound.HoleOpen] = Synth("HoleOpen", 1.1f, 62, (t, n) => Buzz(Sweep(240, 36, t, 1.1f), t) * Env(t, 3) * 0.6f + Sine(Sweep(90, 30, t, 1.1f), t) * Env(t, 2.4f) * 0.8f + n.Low(0.12f) * Mathf.Clamp01(t * 5f) * Env(t, 3) * 0.6f);
+        clips[(int)Sound.HoleSwallow] = Synth("HoleSwallow", 0.4f, 63, (t, n) => Sine(Sweep(880, 70, t, 0.4f), t) * Env(t, 6) * 0.6f + n.Low(0.3f) * Mathf.Sin(Mathf.PI * t / 0.4f) * 0.5f);
+        clips[(int)Sound.HoleBurst] = Synth("HoleBurst", 1.3f, 64, (t, n) => t < 0.14f ? n.Low(0.4f) * t / 0.14f * 0.6f : Sine(Sweep(170, 26, t - 0.14f, 1.16f), t - 0.14f) * Env(t - 0.14f, 4) + n.Low(0.3f) * Env(t - 0.14f, 9) * 0.9f + Chime(233, t) * Env(t - 0.14f, 4) * 0.3f);
+        clips[(int)Sound.Thunder] = Synth("Thunder", 1.7f, 65, (t, n) => n.Low(0.98f) * Env(t, 24) * 1.1f + Crackle(t, n) * Env(t, 8) * 0.9f + Buzz(Sweep(260, 70, t, 1.7f), t) * Env(t, 9) * 0.4f + n.Low(0.05f) * Mathf.Clamp01(t * 10f) * Env(t, 2.4f) * (0.7f + 0.3f * Mathf.Sin(t * 21f)) * 1.2f);
+        clips[(int)Sound.Blink] = Synth("Blink", 0.45f, 66, (t, n) => n.Low(Mathf.Lerp(0.08f, 0.8f, t / 0.2f)) * Mathf.Pow(Mathf.Clamp01(t / 0.16f), 2f) * (t < 0.16f ? 1f : Env(t - 0.16f, 26)) * 0.8f + Chime(Sweep(520, 1560, t, 0.45f), t) * Mathf.Sin(Mathf.PI * t / 0.45f) * 0.3f);
         // Skysunder: stone fists, a furnace against a lake.
         clips[(int)Sound.SunderPunch] = Synth("SunderPunch", 0.26f, 60, (t, n) => Sine(Sweep(210, 52, t, 0.26f), t) * Env(t, 19) * 1.1f + n.Low(0.5f) * Env(t, 52) * 0.9f + n.Low(0.16f) * Env(t, 20) * 0.5f);
         clips[(int)Sound.SunderSmash] = Synth("SunderSmash", 0.95f, 61, (t, n) => Mathf.Clamp(Sine(Sweep(170, 30, t, 0.95f), t) * Env(t, 5.5f) * 1.6f, -0.9f, 0.9f) + n.Low(0.6f) * Env(t, 34) + n.Low(0.07f) * Env(t, 4.5f) * 0.9f);
@@ -204,6 +226,15 @@ public static class Sfx
     static float Buzz(float hz, float t) => (Saw(hz, t) + Saw(hz * 1.013f, t) + 0.6f * Saw(hz * 2.007f, t)) * 0.38f;
     /// <summary>Electric spitting: noise that comes in ragged bursts.</summary>
     static float Crackle(float t, Noise n) => n.Low(0.9f) * (Mathf.Sin(t * 211f + 3f * Mathf.Sin(t * 67f)) * Mathf.Sin(t * 137f) > 0.12f ? 1f : 0.12f);
+
+    /// <summary>A bell that never quite settles on its note.</summary>
+    static float Chime(float hz, float t) => (Sine(hz, t) + 0.6f * Sine(hz * 1.006f, t) + 0.3f * Sine(hz * 2.76f, t) * Env(t, 6)) * 0.55f;
+    /// <summary>Ice giving way: a dozen or two of small cracks a second, at odd moments.</summary>
+    static float Snaps(float t, Noise n, float often)
+    {
+        float at = t * often + 0.45f * Mathf.Sin(t * often * 1.7f), since = (at - Mathf.Floor(at)) / often;
+        return n.Low(0.95f) * Env(since, 160f) * (0.4f + 0.6f * Mathf.Abs(Mathf.Sin(Mathf.Floor(at) * 12.9f)));
+    }
 
     /// <summary>A sound that goes on and on, for whoever wants to loop it: the hum of a lit blade.</summary>
     public static AudioClip Hum()

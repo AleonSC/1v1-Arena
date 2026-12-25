@@ -18,7 +18,10 @@ namespace Saber
             low[player] = from; high[player] = to; light[player] = perMetre;
         }
 
-        public static void Body(int player, Limb[] limbs)
+        public static void Body(int player, Limb[] limbs) => Pack(player, limbs, limbA, limbB, body);
+
+        /// <summary>The limbs of one of them as the shaders want them, with a ball round each half.</summary>
+        public static void Pack(int player, Limb[] limbs, Vector4[] limbA, Vector4[] limbB, Vector4[] body)
         {
             for (int half = 0; half < 2; half++)
             {
@@ -75,6 +78,18 @@ namespace Saber
             var off = p - (A + d * t);
             float far = off.magnitude;
             return far >= r || far < 1e-5f ? p : p + off * ((r - far) / far);
+        }
+
+        /// <summary>The same for cloth that lies on this limb: whatever is in or behind it, seen along `way`, comes out on that side.</summary>
+        public Vector3 Over(Vector3 p, Vector3 way, float skin, float deepest)
+        {
+            var d = B - A;
+            Vector3 flat = Vector3.ProjectOnPlane(d, way), off = Vector3.ProjectOnPlane(p - A, way);
+            float t = Mathf.Clamp01(Vector3.Dot(off, flat) / Mathf.Max(flat.sqrMagnitude, 1e-6f)), r = Mathf.Lerp(Ra, Rb, t) + skin;
+            float aside = (off - flat * t).sqrMagnitude;
+            if (aside >= r * r) return p;
+            float deep = Vector3.Dot(A + d * t - p, way) + Mathf.Sqrt(r * r - aside);
+            return deep > 0f && deep < deepest ? p + way * deep : p;
         }
     }
 }

@@ -30,10 +30,13 @@ public partial class GameManager : MonoBehaviour
         typeof(ApexRush),
         typeof(SquareUp),
         typeof(SaberDuel),
+        typeof(WizardDuel),
         typeof(UntilSunrise),
         typeof(Heist),
+        typeof(TheCurse),
         typeof(AirHockey),
         typeof(CastleSiege),
+        typeof(CrashTest),
         typeof(Skysunder),
     };
 

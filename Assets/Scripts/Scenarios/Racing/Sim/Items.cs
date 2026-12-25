@@ -9,6 +9,15 @@ namespace Racing.Sim
     /// <summary>Something the picture and the sound should make a fuss about.</summary>
     public enum Happening { None, Box, Launch, Drop, Pulse, Bang, Block, PhaseOut, PhaseIn, Portal, WarpIn, WarpOut }
 
+    /// <summary>One of the places a player can keep an item.</summary>
+    public struct Slot
+    {
+        public Item item;
+        /// <summary>Seconds until the item that came out of a box can be used.</summary>
+        public float roulette;
+        public bool Ready => item != Item.None && roulette <= 0;
+    }
+
     public struct Box
     {
         public int lane;
@@ -46,7 +55,9 @@ namespace Racing.Sim
     /// </summary>
     public sealed class Items
     {
-        public const int MaxMines = 8, MaxSeekers = 4, Kept = 8;
+        /// <summary>How many items each player can keep.</summary>
+        public const int Slots = 3;
+        public const int MaxMines = 8, MaxSeekers = Race.Players * Slots, Kept = 8;
         const float BoxBack = 3f, Roulette = 0.9f;
         const float TurboTime = 2.2f, ShieldTime = 7f, SeekerLife = 9f, MineLife = 45f, PulseReach = 45f, PulseStall = 1.6f;
         public const float TumbleTime = 0.8f;
@@ -65,6 +76,7 @@ namespace Racing.Sim
         readonly Track track;
         readonly System.Random random;
         readonly bool[] pressed = new bool[Race.Players], phasing = new bool[Race.Players];
+        readonly int[] scrolled = new int[Race.Players];
 
         public Items(Race race, int seed)
         {
@@ -117,13 +129,28 @@ namespace Racing.Sim
                 Car car = race.Cars[i];
                 bool use = inputs[i].use && car.finishTime < 0, tapped = use && !pressed[i];
                 pressed[i] = use;
-                car.roulette = Mathf.Max(0, car.roulette - dt);
+                int scroll = inputs[i].scroll;
+                if (scroll != 0 && scroll != scrolled[i]) Scroll(car, scroll);
+                scrolled[i] = scroll;
+                for (int k = 0; k < Slots; k++) car.slots[k].roulette = Mathf.Max(0, car.slots[k].roulette - dt);
                 Phase(i, car, inputs[i].phase, dt);
                 PickUp(car);
-                if (tapped && car.item != Item.None && car.roulette <= 0 && !car.Inside) Use(i, car);
+                if (tapped && car.slots[car.chosen].Ready && !car.Inside) Use(i, car);
             }
             StepMines(dt);
             StepSeekers(dt);
+        }
+
+        /// <summary>To the next slot with something in it, or with -1 the one before. Stays where it is if the others are empty.</summary>
+        static void Scroll(Car car, int way)
+        {
+            for (int i = 1; i < Slots; i++)
+            {
+                int slot = (car.chosen + i * way + Slots) % Slots;
+                if (car.slots[slot].item == Item.None) continue;
+                car.chosen = slot;
+                return;
+            }
         }
 
         void Phase(int player, Car car, bool press, float dt)
@@ -150,9 +177,9 @@ namespace Racing.Sim
                 box.away = BoxBack;
                 Happen(Happening.Box, box.lane, box.s, box.x, 1.2f);
                 car.boxes++;
-                if (car.item != Item.None) { car.meter = Mathf.Min(1, car.meter + 0.2f); continue; }
-                car.item = Draw(car);
-                car.roulette = Roulette;
+                int free = car.FreeSlot;
+                if (free < 0) car.meter = Mathf.Min(1, car.meter + 0.2f);
+                else car.slots[free] = new Slot { item = Draw(car), roulette = Roulette };
             }
         }
 
@@ -172,7 +199,7 @@ namespace Racing.Sim
 
         void Use(int player, Car car)
         {
-            switch (car.item)
+            switch (car.Held)
             {
                 case Item.Turbo:
                     car.turbo = TurboTime;
@@ -207,9 +234,10 @@ namespace Racing.Sim
                     if (!Wormholes.Open(player)) return;
                     break;
             }
-            car.lastUsed = car.item;
+            car.lastUsed = car.Held;
             car.uses++;
-            car.item = Item.None;
+            car.Held = Item.None;
+            Scroll(car, 1);
         }
 
         /// <summary>The rival if they are ahead, otherwise the next car up the road.</summary>

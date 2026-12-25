@@ -41,10 +41,13 @@ public static class GameArt
         { typeof(ApexRush), new Entry { Tagline = "Neon, rockets, no manners", Scene = new Exhibit(Scenes.Race), Draw = Racers, Start = 0.4f } },
         { typeof(SquareUp), new Entry { Tagline = "One round to a knockout", Scene = new Exhibit(Scenes.Fight), Draw = Fighters, Start = 0.08f } },
         { typeof(SaberDuel), new Entry { Tagline = "Cut, block, lock blades", Scene = new Exhibit(Scenes.Sabers), Draw = Sabers, Start = 0.55f } },
+        { typeof(WizardDuel), new Entry { Tagline = "Eight spells, one winner", Scene = new Exhibit(Scenes.Wizards), Draw = Wizards, Start = 1.1f } },
         { typeof(UntilSunrise), new Entry { Tagline = "Hide from the monster", Scene = new Exhibit(Scenes.Night), Draw = Night, Start = 1.2f } },
         { typeof(Heist), new Entry { Tagline = "Rob the museum, or guard it", Scene = new Exhibit(Scenes.Museum), Draw = Robbery, Start = 0.6f } },
+        { typeof(TheCurse), new Entry { Tagline = "Pass it on before it gets you", Scene = new Exhibit(Scenes.Haunting), Draw = Curse, Start = 1.05f } },
         { typeof(AirHockey), new Entry { Tagline = "The table fights back", Scene = new Exhibit(Scenes.Hockey), Draw = Pucks, Start = 0.32f } },
         { typeof(CastleSiege), new Entry { Tagline = "Build a fort, wreck theirs", Scene = new Exhibit(Scenes.Siege), Draw = Besiegers, Start = 0.55f } },
+        { typeof(CrashTest), new Entry { Tagline = "Knives out, dummies watching", Scene = new Exhibit(Scenes.Crash), Draw = Stabs, Start = 0.62f } },
         { typeof(Skysunder), new Entry { Tagline = "Five forms. One sky", Scene = new Exhibit(Scenes.Sunder), Draw = Rivals, Start = 1.1f } },
     };
 
@@ -426,6 +429,42 @@ public static class GameArt
         }
     }
 
+    /// <summary>Two streams of magic push against each other.</summary>
+    static void Wizards(Canvas c, float t)
+    {
+        Color fire = new Color(1f, 0.42f, 0.10f), ice = new Color(0.2f, 0.6f, 1f);
+        float strain = Sin(t * 1.7f) + 0.4f * Sin(t * 4.1f), beat = 1f + 0.12f * Sin(t * 47f);
+        c.Layer(0, new Shift(1.2f * Sin(t * 61f), 1.2f * Sin(t * 53f), 1.03f));
+        var blue = new Shift(2.5f * strain + 0.6f * Sin(t * 57f), 1.2f * Sin(t * 2.3f));
+        var red = new Shift(2.5f * strain + 0.6f * Sin(t * 49f), 1.2f * Sin(t * 2.1f + 1f));
+        c.Layer(1, blue);
+        c.Layer(2, red);
+        Vector2 a = c.Mark(0, red), b = c.Mark(1, blue), x = Vector2.Lerp(a, b, 0.5f + 0.16f * strain);
+        c.Glow(x, 105f * beat, new Color(0.75f, 0.6f, 1f, 0.4f));
+        for (int side = 0; side < 2; side++)
+        {
+            var from = side == 0 ? a : b;
+            var color = side == 0 ? fire : ice;
+            c.Glow(from, 26f, new Color(color.r, color.g, color.b, 0.6f));
+            for (int strand = 0; strand < 3; strand++)
+                for (int i = 0; i <= 22; i++) // a stream that wriggles, thickest in the middle
+                {
+                    float k = i / 22f, wave = Mathf.Sin(k * Mathf.PI) * 7f * Sin(k * 9f + strand * 2.1f - t * (13f + 3f * strand));
+                    var at = Vector2.Lerp(from, x, k) + new Vector2(0f, wave);
+                    c.Glow(at, 11f, new Color(color.r, color.g, color.b, 0.34f));
+                    c.Dot(at.x, at.y, 1.5f, new Color(0.6f + 0.4f * color.r, 0.6f + 0.4f * color.g, 0.6f + 0.4f * color.b, 0.9f));
+                }
+        }
+        c.Glow(x, 34f * beat, new Color(1f, 0.95f, 1f, 0.8f));
+        c.Spark(x, 27f * beat, new Color(1f, 0.97f, 1f, 0.95f));
+        for (int i = 0; i < 16; i++) // sparks
+        {
+            float life = Mathf.Repeat(t * (1.2f + Odd(i, 1f)) + Odd(i, 2f), 1f), way = Odd(i + 16 * (int)(t * 2f), 3f) * 2f * Mathf.PI, far = 74f * life;
+            var color = i % 2 == 0 ? fire : ice;
+            c.Dot(x.x + far * Mathf.Cos(way), x.y + far * Sin(way) * 0.8f + 40f * life * life, 2.1f * (1f - life), new Color(0.3f + 0.7f * color.r, 0.3f + 0.7f * color.g, 0.3f + 0.7f * color.b, 1f - life));
+        }
+    }
+
     /// <summary>Fire and ice meet in the middle; now one gains, now the other.</summary>
     static void Rivals(Canvas c, float t)
     {
@@ -510,6 +549,30 @@ public static class GameArt
         c.Layer(3, new Shift(0f, 0f), 0.85f + 0.15f * Sin(t * 31f));
     }
 
+    /// <summary>It comes down the passage a jerk at a time, while the candle gutters and lightning shows the walls.</summary>
+    static void Curse(Canvas c, float t)
+    {
+        // Two flashes, one right after the other, every few seconds.
+        float storm = Mathf.Repeat(t, 5.2f), bolt = Mathf.Max(Mathf.Exp(-storm * 9f), storm > 0.22f ? 0.8f * Mathf.Exp(-(storm - 0.22f) * 7f) : 0f), lit = 0.86f + 0.09f * Sin(t * 11f) * Sin(t * 4.3f);
+        c.Layer(0, new Shift(2f * Sin(t * 0.6f), 0f, 1.03f));
+        c.Box(0f, 0f, 700f, 700f, new Color(0f, 0f, 0f, 0.35f * (1f - bolt)));
+        c.Glow(0f, -60f, 200f, new Color(0.6f, 0.8f, 1f, 0.55f * bolt));
+        // Steps closer, then starts again from the dark at the next flash.
+        float near = Mathf.Clamp01(storm / 4.6f), jerk = Mathf.Floor(near * 9f) / 9f + Mathf.Pow(Mathf.Repeat(near * 9f, 1f), 4f) / 9f, shake = 0.4f + 1.6f * Mathf.Clamp01((near - 0.85f) * 8f);
+        var it = new Shift(shake * Sin(t * 37f) + 2f * Sin(t * 1.7f), shake * Sin(t * 31f), 0.86f + 0.24f * jerk, 8f, 60f);
+        c.Shade(8f, 112f, 170f, 40f, 0.7f);
+        c.Layer(1, it);
+        for (int i = 0; i < 2; i++) c.Glow(c.Mark(i, it), 13f, new Color(0.7f, 1f, 0.85f, 0.55f + 0.2f * Sin(t * 17f)));
+        // The hands breathe, and the free one shakes.
+        float breath = Sin(t * 1.9f);
+        Shift candle = new Shift(1.5f * breath, 3f * breath), hand = new Shift(-1.5f * breath + 0.7f * Sin(t * 29f), 4f * Sin(t * 1.9f + 0.6f));
+        var flame = c.Mark(2, candle);
+        c.Glow(flame, 120f * lit, new Color(0.45f, 1f, 0.6f, 0.30f * lit));
+        c.Layer(2, candle);
+        c.Glow(flame, 26f * lit, new Color(0.8f, 1f, 0.8f, 0.85f * lit));
+        c.Layer(3, hand);
+    }
+
     /// <summary>A burning puck goes back and forth, and each hit lights up that side.</summary>
     static void Pucks(Canvas c, float t)
     {
@@ -542,6 +605,33 @@ public static class GameArt
         c.Layer(1, left);
         c.Spark(c.Mark(0, Spot(0f)) + new Vector2(-14f, 0f), 34f * red, new Color(1f, 0.9f, 0.7f, red));
         c.Spark(c.Mark(0, Spot(1f)) + new Vector2(14f, 0f), 34f * blue, new Color(0.8f, 0.95f, 1f, blue));
+    }
+
+    /// <summary>Red and blue take turns to jab, the other knocks it aside, and the dummy between them shakes.</summary>
+    static void Stabs(Canvas c, float t)
+    {
+        const float beat = 1.25f, meet = 0.55f;
+        float p = Mathf.Repeat(t, beat), far = p - meet, hit = far < 0f ? 0f : Mathf.Exp(-far * 6f);
+        // Drawn back, thrown forward, and thrown off again.
+        float lunge = p < meet ? Mathf.Pow(p / meet, 4f) : Mathf.Exp(-far * 5f), off = far < 0f ? 0f : 13f * Sin(Mathf.Min(1f, far * 3.2f) * Mathf.PI);
+        bool red = Mathf.Repeat(t, beat * 2f) < beat;
+        c.Layer(0, new Shift(2f * Sin(t * 0.8f), 0f, 1.03f));
+        c.Shade(0f, 112f, 170f, 50f, 0.5f);
+        c.Layer(1, new Shift(5f * hit * Sin(far * 26f) * (red ? 1f : -1f), 1.5f * hit, 1.02f, 0f, 120f));
+        Shift Fist(float way, bool jabs) => jabs
+            ? new Shift(way * (-16f + 16f * lunge) - way * off * 0.4f, 11f - 11f * lunge + off, 1f + 0.02f * lunge)
+            : new Shift(way * (-7f + 7f * lunge), 5f - 5f * lunge + 2f * Sin(t * 3f), 1f);
+        Shift left = Fist(1f, red), right = Fist(-1f, !red);
+        c.Layer(2, right);
+        c.Layer(3, left);
+        var at = (c.Mark(0, right) + c.Mark(1, left)) / 2f + new Vector2(0f, -25f);
+        c.Glow(at, 95f * hit, new Color(1f, 0.85f, 0.55f, 0.5f * hit));
+        c.Spark(at, 34f * hit, new Color(1f, 0.95f, 0.8f, hit));
+        for (int i = 0; i < 9 && far > 0f && far < 0.45f; i++)
+        {
+            float a = Odd(i, 3f) * Mathf.PI * 2f, d = far * (150f + 190f * Odd(i, 7f));
+            c.Glow(at + new Vector2(Mathf.Cos(a) * d, Mathf.Sin(a) * d + 260f * far * far), 5f * (1f - far / 0.45f), new Color(1f, 0.8f, 0.4f, 1f));
+        }
     }
 
     static void Besiegers(Canvas c, float t)

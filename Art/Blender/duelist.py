@@ -280,7 +280,7 @@ def belt(c, dark):
 
 def skirt(c, dark):
     """Open at the front, gathered at the belt."""
-    hem = 0.2 if dark else 0.4
+    hem = c.get("hem", 0.2 if dark else 0.4)
     rows, cols = int(44 / DRAFT), int(150 / DRAFT)
     grid = np.empty((rows, cols, 3))
     open_ = 9.0 if dark else 13.0

@@ -18,7 +18,7 @@ public class ApexRush : Scenario
         TimeUp = "Furthest ahead wins",
         Rules = new[]
         {
-            ("Power-ups", "Drive through a box. If you're behind you get more rockets, turbos and wormholes, if you're ahead more shields and mines."),
+            ("Power-ups", "Drive through a box. You can store three and scroll between them. If you're behind you get more rockets, turbos and wormholes, if you're ahead more shields and mines."),
             ("Drifting", "Steer and hold drift. The longer you slide, the bigger the slingshot when you let go."),
             ("Boost", "Drifting and driving close behind others fill the bar."),
             ("Phase", "For a second and a half, rockets, mines and cars go straight through you. Recharges in 15 seconds."),
@@ -31,6 +31,7 @@ public class ApexRush : Scenario
             new Briefing.Binding("Drift", "Hold [Space]", "Hold [Enter]", "Hold [RB]"),
             new Briefing.Binding("Boost", "[Left Shift]", "[Right Shift]", "[A]"),
             new Briefing.Binding("Power-up", "[E]", "[Right Ctrl]", "[X]"),
+            new Briefing.Binding("Next power-up", "[Q] or [Wheel]", "[Comma]", "[Right stick]"),
             new Briefing.Binding("Phase", "[F]", "[Period]", "[Y]"),
             new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
         },
@@ -95,7 +96,7 @@ public class ApexRush : Scenario
         for (int i = 0; i < inputs.Length; i++)
         {
             var d = Controls.Drive(i);
-            inputs[i] = new CarInput { steer = d.Steer, throttle = d.Gas, brake = d.Brake, drift = d.Drift, boost = d.Boost, use = d.Item, phase = d.Phase };
+            inputs[i] = new CarInput { steer = d.Steer, throttle = d.Gas, brake = d.Brake, drift = d.Drift, boost = d.Boost, use = d.Item, scroll = d.Scroll, phase = d.Phase };
         }
         for (leftover += dt; leftover >= Race.Dt; leftover -= Race.Dt)
         {
