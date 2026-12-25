@@ -11,7 +11,8 @@ using UnityEngine;
 /// Thin Ice's (Art/Skate/menu.py), Ace High's (Art/Aces/menu.py), Dumpster Dive's (Art/Dump/menu.py),
 /// Dead Air's (Art/DeadAir/menu.py), Blockfall's (Art/Blockfall/menu.py), Last Train's (Art/Train/look.py),
 /// Ripcord's (Art/Ripcord/menu.py), Cube Rage's (Art/CubeRage/menu.py), Taken's (Art/Taken/menu.py), Hush's (Art/Hush/menu.py),
-/// Moonshadow's (Art/Moonshadow/menu.py), Flesh Wound's (Art/FleshWound/menu.js) and Redline's (Art/Strip/menu.py).
+/// Moonshadow's (Art/Moonshadow/menu.py), Flesh Wound's (Art/FleshWound/menu.js), Redline's (Art/Strip/menu.py)
+/// and Claim Jumpers' (Art/Claim/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -72,6 +73,7 @@ public static class GameArt
         { typeof(Moonshadow), new Entry { Tagline = "Two ninja, one lantern too many", Draw = Stalkers, Start = 0.6f } }, // and this
         { typeof(FleshWound), new Entry { Tagline = "No hit points. Just anatomy", Draw = Swordsmen, Start = 0.4f } }, // its own mockup drew this
         { typeof(Redline), new Entry { Tagline = "Six gears. No brakes", Draw = Dragsters, Start = 1.75f } }, // made in Blender
+        { typeof(ClaimJumpers), new Entry { Tagline = "Dig it up, or cut it loose", Draw = Prospectors, Start = 0.75f } }, // and this
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -996,6 +998,42 @@ public static class GameArt
         float hit = Mathf.Repeat(t, 2.4f);
         for (int i = 0; i < 7 && hit < 0.35f; i++)
             c.Oval(-18f + (i - 3f) * 70f * hit, -72f - (30f + 11f * (i * 3 % 7)) * hit + 160f * hit * hit, 2.6f, 2.6f, new Color(1f, 0.98f, 0.94f, 1f - hit / 0.35f));
+    }
+
+    static readonly Texture2D[] claim = new Texture2D[3];
+
+    /// <summary>Claim Jumpers: red tows gold home, and blue burns through the line. Art/Claim/menu.py drew them; the numbers are where it put the cutter and the line.</summary>
+    static void Prospectors(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.19f, 0.15f, 0.27f));
+        for (int i = 0; i < claim.Length; i++) if (claim[i] == null) claim[i] = Resources.Load<Texture2D>("Claim/Menu" + i);
+        if (claim[0] == null || claim[1] == null || claim[2] == null) return;
+        const float round = 3.6f, turn = Mathf.PI * 2f / round;
+        var them = new Shift(-3f + 2.5f * Sin(t * turn + 0.8f), 5f + 2.5f * Sin(t * turn + 2f), 1f);
+        var me = new Shift(1f + 1.5f * Sin(t * turn), 3f * Sin(t * turn + 1f), 1f);
+        c.Image(claim[0], new Shift(-2f * Sin(t * turn), 0f, 1.04f));
+        c.Image(claim[2], me);
+        c.Image(claim[1], them);
+
+        float now = Mathf.Repeat(t, round);
+        if (now > 2.2f) return;
+        Vector2 from = them.Of(79f, 1f), to = me.Of(78f, 80f);
+        var blue = new Color(0.35f, 0.68f, 1f);
+        float shake = 0.88f + 0.12f * Sin(t * 61f), on = Mathf.Clamp01(now * 12f) * Mathf.Clamp01((2.2f - now) * 12f);
+        for (int k = 0; k <= 26; k++) // drops of light, near enough to run into one another
+        {
+            var at = Vector2.Lerp(from, to, k / 26f);
+            c.Glow(at, 11f * shake, UI.Alpha(blue, 0.55f * on));
+            c.Glow(at, 5f * shake, new Color(0.9f, 0.97f, 1f, on));
+        }
+        c.Glow(from, 22f * shake, UI.Alpha(blue, 0.8f * on));
+        c.Glow(to, 40f * shake, new Color(1f, 0.55f, 0.2f, 0.8f * on));
+        c.Spark(to, 19f * shake, new Color(1f, 0.93f, 0.75f, on));
+        for (int i = 0; i < 9; i++) // and what flies off
+        {
+            float f = Mathf.Repeat(t * 2.2f + i * 0.37f, 1f), way = i * 2.4f + Mathf.Floor(t * 2.2f + i * 0.37f) * 1.3f;
+            c.Glow(to + new Vector2(Mathf.Cos(way) * 34f * f, Mathf.Sin(way) * 26f * f + 12f * f * f), 6f * (1f - f), new Color(1f, 0.8f, 0.4f, on));
+        }
     }
 
     static readonly Texture2D[] strip = new Texture2D[3];

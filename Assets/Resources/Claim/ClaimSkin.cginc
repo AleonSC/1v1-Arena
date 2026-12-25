@@ -7,7 +7,7 @@
 sampler2D _MainTex;
 float4 _Team;   // whose it is
 float4 _State;  // a flash; how hot (the suit, the hatch, or ore that is coming loose); how bright its lamps are; jammed
-float4 _More;   // how full the silo is
+float4 _More;   // how full the silo is; whether it thins out close to the camera
 
 #ifdef BENT
 float4x4 _Bones[17];
@@ -37,6 +37,10 @@ v2f vert(appdata v)
 
 half4 frag(v2f i) : SV_Target
 {
+    #if !defined(HULL) && !defined(BENT)
+    if (_More.y > 0) // in a fine grain of holes, so that nothing has to be drawn in order
+        clip(lerp(0.14, 1.01, smoothstep(2.6, 5.4, distance(_WorldSpaceCameraPos, i.world))) - 0.004 - 0.99 * frac(52.9829189 * frac(dot(i.pos.xy, float2(0.06711056, 0.00583715)))));
+    #endif
     float slot = floor(i.uv.x * 16), t = _ClaimSun.w;
     float3 n = normalize(i.normal), eye = normalize(_WorldSpaceCameraPos - i.world);
     half3 paint = Pick(i.color.rgb), team = Pick(_Team.rgb), glow = 0;

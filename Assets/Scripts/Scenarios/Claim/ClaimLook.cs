@@ -80,12 +80,13 @@ namespace Claim
             Shader.SetGlobalTexture(haze, Picture("Nebula"));
         }
 
-        /// <summary>For one thing: whose it is; a flash of white, how hot it is, how brightly its lamps shine, whether it is jammed; how full its silo is.</summary>
-        public static void Dress(MaterialPropertyBlock b, Color whose, float flash = 0f, float heat = 0f, float lampsOn = 1f, float jammed = 0f, float full = 0f)
+        /// <summary>For one thing: whose it is; a flash of white, how hot it is, how brightly its lamps shine, whether it is jammed; how full its silo is;
+        /// whether you see through it when it is close to the camera.</summary>
+        public static void Dress(MaterialPropertyBlock b, Color whose, float flash = 0f, float heat = 0f, float lampsOn = 1f, float jammed = 0f, float full = 0f, bool thin = false)
         {
             b.SetVector(team, whose);
             b.SetVector(state, new Vector4(flash, heat, lampsOn, jammed));
-            b.SetVector(more, new Vector4(full, 0f, 0f, 0f));
+            b.SetVector(more, new Vector4(full, thin ? 1f : 0f, 0f, 0f));
         }
 
         public static void Bend(MaterialPropertyBlock b, Matrix4x4[] with) => b.SetMatrixArray(bones, with);

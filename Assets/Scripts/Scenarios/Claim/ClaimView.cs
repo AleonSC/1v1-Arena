@@ -200,7 +200,7 @@ namespace Claim
                 holder.SetPositionAndRotation(at, oreTurn[k]);
                 holder.localScale = Vector3.one * size;
                 bool ripe = p.Fuse > 0f;
-                ClaimLook.Dress(block, Color.white, away * 0.5f, ripe ? 1f : 0f);
+                ClaimLook.Dress(block, Color.white, away * 0.5f, ripe ? 1f : 0f, thin: true); // what you tow hangs between you and the camera
                 r.SetPropertyBlock(block);
                 var c = ClaimLook.Ores[(int)p.Kind];
                 if (p.Kind == Sim.Ore.Nugget)
@@ -271,7 +271,7 @@ namespace Claim
                 Vector3 to = Dig.Unit(from - oreAt[n], Vector3.up), end = oreAt[n] + to * (size * 0.78f + 0.2f);
                 claw.transform.parent.SetPositionAndRotation(oreAt[n] + to * size * 0.42f, Quaternion.FromToRotation(Vector3.up, to));
                 claw.transform.parent.localScale = Vector3.one * (kind == Sim.Ore.Nugget ? 2.4f : 1.05f);
-                ClaimLook.Dress(block, c);
+                ClaimLook.Dress(block, c, thin: true);
                 claw.SetPropertyBlock(block);
                 // It hangs through where it isn't taut
                 float far = (end - from).magnitude, slack = Mathf.Clamp01(1f - far / (Rules.Gap - 0.4f));
