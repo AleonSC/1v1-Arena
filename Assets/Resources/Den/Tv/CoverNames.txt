@@ -20,6 +20,7 @@ CrashTest
 Skysunder
 Masquerade
 Ripcord
+CubeRage
 RainbowsEnd
 Tightrope
 Broadside

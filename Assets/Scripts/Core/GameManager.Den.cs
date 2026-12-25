@@ -20,7 +20,7 @@ public partial class GameManager
     static readonly Party party = new Party();
     static readonly Ballot ballot = new Ballot();
     static readonly Profile[] profiles = new Profile[2];
-    readonly Outfit[] worn = new Outfit[Party.Most];
+    static readonly Outfit[] worn = new Outfit[Party.Most];
     DenRoom den;
     DenTune music;
 
@@ -128,6 +128,9 @@ public partial class GameManager
         if (rival == Rival.Friend) { ballot.Set(1, profiles[1].Picks); party.Guests[1].Arrive(); }
         else if (rival == Rival.Bot) { NewBot(); party.Guests[1].Arrive(); }
     }
+
+    /// <summary>What a player of this match has on, for games that show them as they are in the living room.</summary>
+    public static Outfit Dressed(int player) => worn[Make.Seats[player]];
 
     void NewBot() => worn[1] = Locker.Bot(difficulty, (int)(Time.unscaledTime * 10f) + 5);
 
