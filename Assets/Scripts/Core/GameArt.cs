@@ -11,8 +11,8 @@ using UnityEngine;
 /// Thin Ice's (Art/Skate/menu.py), Ace High's (Art/Aces/menu.py), Dumpster Dive's (Art/Dump/menu.py),
 /// Dead Air's (Art/DeadAir/menu.py), Blockfall's (Art/Blockfall/menu.py), Last Train's (Art/Train/look.py),
 /// Ripcord's (Art/Ripcord/menu.py), Cube Rage's (Art/CubeRage/menu.py), Taken's (Art/Taken/menu.py), Hush's (Art/Hush/menu.py),
-/// Moonshadow's (Art/Moonshadow/menu.py), Flesh Wound's (Art/FleshWound/menu.js), Redline's (Art/Strip/menu.py)
-/// and Updraft's (Art/Updraft/menu.py).
+/// Moonshadow's (Art/Moonshadow/menu.py), Flesh Wound's (Art/FleshWound/menu.js),
+/// Redline's (Art/Strip/menu.py), You're Welcome's (Art/Cats/menu.py) and Updraft's (Art/Updraft/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -74,6 +74,7 @@ public static class GameArt
         { typeof(Updraft), new Entry { Tagline = "One sheet of paper, a long way down", Draw = Gliders, Start = 0.8f } }, // and this
         { typeof(FleshWound), new Entry { Tagline = "No hit points. Just anatomy", Draw = Swordsmen, Start = 0.4f } }, // its own mockup drew this
         { typeof(Redline), new Entry { Tagline = "Six gears. No brakes", Draw = Dragsters, Start = 1.75f } }, // made in Blender
+        { typeof(YoureWelcome), new Entry { Tagline = "Two cats, one proud owner", Draw = Givers, Start = 0.9f } }, // and this
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -191,6 +192,8 @@ public static class GameArt
         public void Oval(float x, float y, float w, float h, Color c) => UI.Circle(At(x, y, w, h), c);
         public void Glow(float x, float y, float radius, Color c) => UI.Glow(At(x, y, 0, 0).center, radius * k, c);
         public void Glow(Vector2 at, float radius, Color c) => Glow(at.x, at.y, radius, c);
+
+        public void Heart(float x, float y, float size, Color c) => UI.Heart(At(x, y, 0, 0).center, size * k, c);
 
         /// <summary>A soft shadow on the ground.</summary>
         public void Shade(float x, float y, float w, float h, float dark) => UI.Glow(At(x, y, w, h), new Color(0, 0, 0, dark));
@@ -989,6 +992,28 @@ public static class GameArt
         {
             float y = Mathf.Repeat(i * 0.569840f * 320f + t * (11f + 9f * Mathf.Repeat(i * 0.381966f, 1f)), 320f) - 160f, x = Mathf.Repeat(i * 0.618034f + t * 0.012f, 1f) * 380f - 190f + 12f * Sin(t * 0.9f + i * 2f);
             c.Oval(x, y, 1.6f + 1.8f * Mathf.Abs(Sin(t * 2f + i)), 2.3f, new Color(0.95f, 0.78f, 0.88f, 0.85f));
+        }
+    }
+
+    static readonly Texture2D[] garden = new Texture2D[3];
+
+    /// <summary>You're Welcome: one cat sits by its gift, the other one comes flying for it, and the owner is overjoyed. Art/Cats/menu.py drew them and says where they are.</summary>
+    static void Givers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.60f, 0.68f, 0.76f));
+        for (int i = 0; i < garden.Length; i++) if (garden[i] == null) garden[i] = Resources.Load<Texture2D>("Cats/Menu" + i);
+        if (garden[0] == null || garden[1] == null || garden[2] == null) return;
+        // Off it goes, hangs there for a bit and falls back, over and over.
+        float leap = Mathf.Repeat(t * 0.55f, 1f), far = Mathf.SmoothStep(0f, 1f, Mathf.Min(1f, leap * 1.7f)) - Mathf.SmoothStep(0f, 1f, (leap - 0.62f) / 0.38f);
+        c.Image(garden[0], new Shift(1.2f * Sin(t * 0.4f), 9f, 1.03f));
+        c.Oval(96f - 16f * far, 62f, 52f - 8f * far, 6f, new Color(0.05f, 0.10f, 0.02f, 0.28f - 0.08f * far));
+        c.Image(garden[1], new Shift(17f - 21f * far, 22f - 22f * Sin(leap * Mathf.PI), 1.03f, 84f, 0f));
+        c.Image(garden[2], new Shift(0f, 9f, 1.03f + 0.006f * Sin(t * 2.1f), -66f, 90f));
+        // What the owner thinks of it.
+        for (int i = 0; i < 4; i++)
+        {
+            float age = Mathf.Repeat(t * 0.42f + i * 0.25f, 1f);
+            c.Heart(-2f + 26f * Sin(i * 2.4f) + 4f * Sin(t * 2f + i), -58f - 52f * age, 11f * Mathf.Min(1f, age * 6f), new Color(0.96f, 0.30f, 0.42f, 1f - age * age));
         }
     }
 

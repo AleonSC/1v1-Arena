@@ -9,7 +9,7 @@ pip install bpy==5.3.1 numpy
 | Changed | Run | Takes |
 |---|---|---|
 | What stands on the balcony and the roofs (`export.py`) | `python3 export.py Tank Plant` (without names: all of them) | seconds |
-| The menu picture (`menu.py`) | `python3 menu.py` (`quick` = a rough one in `work/`) | 4 minutes |
+| The menu picture (`menu.py`) | `python3 menu.py` (`quick` = a rough one in `work/`), then `python3 ../Den/tv.py covers` | 4 minutes |
 
 - `export.py` makes everything from models in [Model-Storage](https://github.com/AleonSC/Model-Storage). Put it next to this project, or set `MODEL_STORAGE` to where it is. `menu.py` doesn't need it.
 - `work/` (not in git) keeps what is half done. Set `UPDRAFT_WORK` to put it elsewhere.
