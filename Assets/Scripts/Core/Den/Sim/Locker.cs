@@ -245,6 +245,8 @@ namespace Den.Sim
         {
             var o = new Outfit();
             if (player == 0) { o[Wear.Hat] = 1; o[Wear.Dye] = 0; o[Wear.Top] = 1; o[Wear.Skin] = 1; }
+            else if (player == 2) { o[Wear.Hair] = 1; o[Wear.Dye] = 2; o[Wear.Top] = 3; o[Wear.Legs] = 1; o[Wear.Skin] = 4; }
+            else if (player == 3) { o[Wear.Hair] = 2; o[Wear.Dye] = 1; o[Wear.Top] = 4; o[Wear.Legs] = 2; o[Wear.Shoes] = 1; o[Wear.Skin] = 0; }
             else { o[Wear.Hair] = 3; o[Wear.Dye] = 4; o[Wear.Top] = 2; o[Wear.Legs] = 4; o[Wear.Shoes] = 1; o[Wear.Pad] = 1; o[Wear.Skin] = 3; }
             return o;
         }

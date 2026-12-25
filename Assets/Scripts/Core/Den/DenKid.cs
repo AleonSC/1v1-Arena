@@ -11,7 +11,7 @@ namespace Den
         public readonly Stance Stance = new Stance();
         readonly Transform[] limbs = new Transform[Frame.Limbs];
         readonly DenModel body, wear, pad;
-        readonly Transform eyes, blades;
+        readonly Transform eyes, blades, cape, load;
         readonly Dictionary<string, List<Renderer>> mouths = new Dictionary<string, List<Renderer>>();
         readonly Dictionary<string, (Limb limb, Color main, Color second)> want = new Dictionary<string, (Limb, Color, Color)>();
         readonly List<Renderer> controller = new List<Renderer>();
@@ -41,6 +41,10 @@ namespace Den
             eyes.localPosition = new Vector3(0f, 0.178f, 0f);
             blades = wear.Joint("Blades", Vector3.zero, limbs[(int)Limb.Head]);
             blades.localPosition = new Vector3(0f, 0.408f, -0.006f);
+            cape = new GameObject("Cape").transform;
+            cape.SetParent(limbs[(int)Limb.Chest], false);
+            load = new GameObject("Load").transform;
+            load.SetParent(limbs[(int)Limb.Chest], false);
             foreach (var (part, _, r) in body.All)
             {
                 if (part == "Smile" || part == "Grin" || part == "Oh")
@@ -79,6 +83,7 @@ namespace Den
             Put("Hair" + style, Limb.Head, hair, hair);
             if (hat.Model != null) Put(hat.Model, Limb.Head, Main(hat), Second(hat));
             if (face.Model != null) Put(face.Model, Limb.Head, face.Model == "Mustache" ? hair : Main(face), Second(face));
+            Stance.Laden = back.Model != null;
             if (back.Model != null) Put(back.Model, Limb.Chest, Main(back), Second(back));
 
             bool tee = top.Model == "Tee", longLegs = legs.Model == "Long";
@@ -129,7 +134,7 @@ namespace Den
                 r.gameObject.SetActive(on);
                 if (!on) continue;
                 // Every limb's meshes are modelled with its joint at the origin, so while it hangs straight they can be moved as they are.
-                Transform limb = limbs[(int)w.limb], at = r.transform;
+                Transform limb = part == "Cape" ? cape : part == "Axe" || part == "Board" ? load : limbs[(int)w.limb], at = r.transform;
                 if (at.parent != limb)
                 {
                     Vector3 where = Root.InverseTransformPoint(at.position), size = at.lossyScale;
@@ -159,6 +164,13 @@ namespace Den
             for (int i = 0; i < limbs.Length; i++) { limbs[i].localPosition = Stance.At[i]; limbs[i].localRotation = Stance.Turn[i]; }
             eyes.localScale = new Vector3(1f, Mathf.Max(0.05f, Stance.Eyes), 1f);
             blades.localRotation = Quaternion.Euler(0f, t * (140f + 500f * g.Pace) % 360f, 0f);
+            // A cape is as long as they are: it gathers behind whoever sits down.
+            float down = g.Now == Doing.Sitting ? Guest.Seated(g.Clock) : g.Now == Doing.Rising ? 1f - Q.Ease(g.Clock / Guest.RiseTime) : g.Down ? 1f : 0f, high = 1f - 0.29f * down;
+            bool bag = g.Seat >= 0 && Floor.Seats[g.Seat].Kind == Rest.Beanbag;
+            if (bag) high = 1f - 0.45f * down;
+            cape.localScale = new Vector3(1f, high, 1f);
+            cape.localPosition = new Vector3(0f, 0.32f * (1f - high), 0f);
+            load.localPosition = new Vector3(0f, (bag ? 0.13f : 0.03f) * down, 0f); // and what's stiff rides up
             foreach (var r in controller) if (r.enabled != Stance.PadShown) r.enabled = Stance.PadShown;
             if (Stance.Mouth != mouth)
             {
@@ -259,8 +271,8 @@ namespace Den
             mesh.uv = new Vector2[points.Length];
         }
 
-        /// <summary>out_: how far the plug has got on its way, 0 to 1. side: which way the slack lies. seat: where the rest of a very long cord goes.</summary>
-        public void Show(bool on, Vector3 from, Vector3 way, Vector3 port, float out_, float side, Item pad, int seat)
+        /// <summary>port, face: where it goes in, and which way that looks. out_: how far the plug has got on its way, 0 to 1. side: which way the slack lies. seat: where the rest of a very long cord goes.</summary>
+        public void Show(bool on, Vector3 from, Vector3 way, Vector3 port, Vector3 face, float out_, float side, Item pad, int seat)
         {
             if (root.activeSelf != on) root.SetActive(on);
             if (!on) return;
@@ -269,7 +281,7 @@ namespace Den
             Vector3 hand = from + way * 0.03f + Vector3.down * 0.05f, end = Vector3.Lerp(hand, port, k) + Vector3.up * (0.55f * Mathf.Sin(k * Mathf.PI));
             // Hangs down from the hands, lies on the carpet in an idle curve, and comes up to the plug.
             Vector3 level = new Vector3(way.x, 0f, way.z).normalized, across = new Vector3(level.z, 0f, -level.x) * side;
-            Vector3 b = from + way * (0.10f * k + 0.02f) + Vector3.down * 0.02f, mid = Vector3.Lerp(from, end, 0.42f), last = end + new Vector3(0f, 0f, -0.12f * k);
+            Vector3 b = from + way * (0.10f * k + 0.02f) + Vector3.down * 0.02f, mid = Vector3.Lerp(from, end, 0.42f), last = end + face * (0.12f * k);
             Vector3 lie1 = new Vector3(Mathf.Lerp(from.x, end.x, 0.25f), Mathf.Lerp(from.y - 0.05f, 0.006f, k), Mathf.Lerp(from.z, end.z, 0.25f)) + across * (0.16f * k);
             Vector3 lie2 = new Vector3(mid.x, Mathf.Lerp(from.y - 0.05f, 0.006f, k), mid.z) - across * (0.20f * k);
             Vector3 lie3 = new Vector3(Mathf.Lerp(from.x, end.x, 0.75f), Mathf.Lerp(from.y - 0.02f, 0.006f, k * k), Mathf.Lerp(from.z, end.z, 0.75f)) + across * (0.10f * k);
@@ -315,7 +327,7 @@ namespace Den
             mesh.vertices = points;
             mesh.normals = normals;
             mesh.bounds = new Bounds(Vector3.up, new Vector3(20f, 6f, 20f));
-            Vector3 go = k > 0.98f ? Vector3.forward : (line[rings] - line[rings - 2]).normalized;
+            Vector3 go = k > 0.98f ? -face : (line[rings] - line[rings - 2]).normalized;
             plug.Root.localPosition = end;
             plug.Root.localRotation = Quaternion.LookRotation(go.sqrMagnitude > 0.01f ? -go : Vector3.back); // its metal end is behind it
         }

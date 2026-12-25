@@ -6,14 +6,15 @@
 
 sampler2D _DenLamps;  // the two lamps, on everything that never moves, by its second texture coordinates
 sampler2D _DenNight;  // the same for what's always on: fairy lights, lava lamp, arcade, the street
-sampler2D _DenExtra;  // red: the TV; green: the porch, through the open door
+sampler2D _DenExtra;  // red: the big TV; green: the porch, through the open door; blue: the small TV
 sampler2D _DenAround; // all round, from a bit over the rug: 1024 x 512
 
-half4 _DenPower;      // lamps, night, TV, porch
-half4 _DenTv;         // the colour of what's on
+half4 _DenPower;      // lamps, night, TVs, porch
+half4 _DenTv, _DenTv2; // what light the big and the small TV give, by what's on
 half4 _DenMood;       // dimmed lamps: how much faster their light falls off, and how much brighter it is where it's bright; how strong the bulbs look; how much mirrors show
 half4 _DenWarm;       // the lamps' colour: turned down, a bulb gets redder
-float4 _DenBalls[20]; // heads, bodies and feet: middle and size. They keep the light off what's under them
+float _DenCount;      // how many of these there are
+float4 _DenBalls[28]; // heads, bodies and feet: middle and size. They keep the light off what's under them
 #include "DenAir.cginc"
 
 static const float TOP = 6; // the brightest light the pictures hold
@@ -46,7 +47,7 @@ half4 Out(half3 c, half a)
 half Shade(float3 p, half3 n)
 {
     half open = 1;
-    for (int i = 0; i < 20; i++)
+    for (int i = 0; i < (int)_DenCount; i++)
     {
         float3 to = _DenBalls[i].xyz - p;
         float far = dot(to, to), size = _DenBalls[i].w * _DenBalls[i].w;
@@ -67,9 +68,9 @@ half3 Eye(half3 c)
 half3 Baked(float2 uv, float3 p, half3 n)
 {
     half3 lamps = tex2D(_DenLamps, uv).rgb, night = tex2D(_DenNight, uv).rgb;
-    half2 extra = tex2D(_DenExtra, uv).rg;
+    half3 extra = tex2D(_DenExtra, uv).rgb;
     lamps *= lamps * TOP; night *= night * TOP; extra *= extra * TOP;
-    half3 c = lamps * _DenPower.x * _DenWarm.rgb + night * _DenPower.y + extra.r * _DenPower.z * _DenTv.rgb + extra.g * _DenPower.w * PORCH;
+    half3 c = lamps * _DenPower.x * _DenWarm.rgb + night * _DenPower.y + (extra.r * _DenTv.rgb + extra.b * _DenTv2.rgb) * _DenPower.z + extra.g * _DenPower.w * PORCH;
     return Eye(c) * Shade(p, n);
 }
 
@@ -88,6 +89,8 @@ half3 AirLight(float3 p, half3 n)
             + _DenPower.y * (lerp(NIGHT_LOW, NIGHT_HIGH, up) + ARCADE * From(ARCADE_AT, p, n, 0.1) + LAVA * From(LAVA_AT, p, n, 0.1));
     float3 to = p - SCREEN_AT;
     c += _DenPower.z * _DenTv.rgb * (SCREEN * From(SCREEN_AT, p, n, 0.15) * saturate(-to.z * rsqrt(dot(to, to)) + 0.1) + SCREEN_AIR);
+    to = p - SMALL_AT;
+    c += _DenPower.z * _DenTv2.rgb * SMALL * From(SMALL_AT, p, n, 0.05) * saturate(dot(to, SMALL_WAY) * rsqrt(dot(to, to)) + 0.1);
     // The porch only reaches in through the doorway.
     float3 way = PORCH_AT - p;
     float2 gap = p.z < DOOR.z ? (p + way * ((DOOR.z - p.z) / way.z)).xy : DOOR.xy;

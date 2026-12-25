@@ -5,7 +5,7 @@ Shader "Arena/DenScreen"
     Properties
     {
         _Show ("What's on: 0 karts, 1 the menu's blue, 2 the arcade's stars", Float) = 0
-        _On ("How bright, how disturbed", Vector) = (1, 0, 0, 0)
+        _On ("How bright, how disturbed, how long ago its game began", Vector) = (1, 0, 0, 0)
     }
     SubShader
     {
@@ -125,7 +125,7 @@ Shader "Arena/DenScreen"
             {
                 float2 uv = i.uv, off = uv - 0.5;
                 uv = 0.5 + off * (1 + dot(off, off) * 0.09) * 1.02; // the picture bulges too
-                float t = _Time.y, row = floor(uv.y * 240);
+                float t = _Time.y + _On.z, row = floor(uv.y * 240);
                 uv.x += _On.y * (Noise(float2(row, floor(t * 22))) - 0.5) * 0.12;
                 half inside = step(0, uv.x) * step(uv.x, 1) * step(0, uv.y) * step(uv.y, 1);
                 half3 c = Lin(Picture(uv, t));

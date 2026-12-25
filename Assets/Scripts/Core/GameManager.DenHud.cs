@@ -107,25 +107,32 @@ public partial class GameManager
         string versus = $"{UI.Colored("1", Make.PlayerColors[0])}v{UI.Colored("1", Make.PlayerColors[1])} ARENA";
         UI.Text(new Rect(32, 14, 600, 80), versus, 58, Color.white, TextAnchor.MiddleLeft, true, 4);
 
-        for (int p = 0; p < 2; p++)
+        for (int p = 0; p < Party.Most; p++)
         {
             var g = party.Guests[p];
             if (!g.Here || !Spot(den.Kids[p].Face + Vector3.up * 0.34f, out var head)) continue;
             var c = Tint(p);
-            string tag = rival == Rival.Bot && p == 1 ? "BOT" : rival == Rival.Friend || rival == Rival.Online && p != Me ? "P" + (p + 1) : "YOU";
+            string tag = rival == Rival.Bot && p == 1 ? "BOT" : rival == Rival.Friend || p != Me ? "P" + (p + 1) : "YOU";
             float wide = UI.Measure(tag, 20, true) + 22f, up = head.y - 34f;
-            UI.Panel(new Rect(head.x - wide / 2f, up, wide, 30f), UI.Alpha(Make.Shade(Make.PlayerColors[p], 0.55f), 0.9f));
+            UI.Panel(new Rect(head.x - wide / 2f, up, wide, 30f), UI.Alpha(Make.Shade(Make.GuestColors[p], 0.55f), 0.9f));
             UI.Text(new Rect(head.x - wide / 2f, up, wide, 30f), tag, 20, Color.white, TextAnchor.MiddleCenter, true, 0);
             if (Time.unscaledTime < sayUntil[p] && Time.unscaledTime > sayFrom[p]) Bubble(new Vector2(head.x, up - 14f), says[p]);
-            else if (over == Over.None && Mine(p) && !(p == 1 && homeward))
+            else if (over == Over.None && Mine(p) && !homeward[p])
             {
-                if (g.Linked) Prompt(head.x, up - 58f, KeyName(p), "Get up", c);
+                if (g.Linked || LooksOn(g)) Prompt(head.x, up - 58f, KeyName(p), "Get up", c);
                 else
                 {
                     var use = g.Near(party, out int seat);
                     if (use != Use.None) Prompt(head.x, up - 58f, KeyName(p), Doable(use, seat, p), c);
                 }
             }
+        }
+
+        for (int tv = 0; tv < Floor.Tvs.Length; tv++)
+        {
+            int host = party.Playing(tv);
+            var set = Floor.Tvs[tv];
+            if (host >= 0 && party.Guests[host].Against >= 0 && Spot(set.Screen + Vector3.up * (set.Tall * 0.5f + 0.16f), out var over_)) DrawMatchOn(party.Guests[host], host, over_);
         }
 
         if (pointed != Use.None && over == Over.None && !(pointed == Use.Lights && dimShown > 0f) && Spot(Handle(pointed, pointedSeat), out var on))
@@ -149,20 +156,36 @@ public partial class GameManager
         if (UI.Button(MenuButton, "MENU", UI.Accent, false, 22)) Show(Over.Menu);
 
         // What to do next, in one line.
-        string walk = Controls.WalksOnPad(Devices(Me)) ? "Stick to walk, A to use" : rival == Rival.Friend ? $"{UI.Colored("WASD + Space", Tint(0))}   {UI.Colored("Arrows + Enter", Tint(1))}" : "WASD + Space, or click";
-        string next = LocalLinked ? WhyNot() ?? "Ready" : "Sit down to play";
-        UI.Text(new Rect(32, h - 58, w - 64, 40), $"{next}  ·  {walk}", 24, Color.white, TextAnchor.MiddleLeft, true, 2);
+        bool padded = Controls.WalksOnPad(Devices(Me));
+        string turn = padded ? "Right stick turns the room" : "Q and E or right-drag turn the room";
+        string walk = padded ? "Stick to walk, A to use" : rival == Rival.Friend ? $"{UI.Colored("WASD + Space", Tint(0))}   {UI.Colored("Arrows + Enter", Tint(1))}" : "WASD + Space, or click";
+        var self = party.Guests[Me];
+        string next = LocalLinked ? WhyNot() ?? "Ready" : LooksOn(self) ? party.Playing(self.Tv) >= 0 ? "Tuning in" + Dots() : "Both controllers are taken: stay to watch, or try the other TV" : "Sit down to play";
+        UI.Text(new Rect(32, h - 58, w - 64, 40), $"{next}  ·  {walk}  ·  {turn}", 24, Color.white, TextAnchor.MiddleLeft, true, 2);
         if (rival == Rival.None && firstSeen && over == Over.None) UI.Text(new Rect(32, h - 58, w - 64, 40), $"{UI.Colored("Player 2", Tint(1))}: press {(Controls.Pads > 0 ? "A or Enter" : "Enter")} to come in", 24, UI.Alpha(Color.white, 0.7f + 0.3f * UI.Pulse(3)), TextAnchor.MiddleRight, true, 2);
-        if (IsHost && !NetSession.Instance.PeerConnected)
+        if (Hosting && party.Count < Party.Most)
         {
             var r = new Rect(w / 2 - 330, 24, 660, 56);
+            string at = UI.Colored(hostAddresses.Count > 0 ? hostAddresses[0] : "?", UI.Accent);
             UI.Panel(r, UI.Dark);
-            UI.Text(r, $"Waiting for a friend at {UI.Colored(hostAddresses.Count > 0 ? hostAddresses[0] : "?", UI.Accent)}{Dots()}", 24);
+            UI.Text(r, party.Count < 2 ? $"Waiting for friends at {at}{Dots()}" : $"{party.Count} of {Party.Most} here  ·  {at}", 24);
         }
     }
 
-    readonly string[] says = { "", "" };
-    readonly float[] sayFrom = new float[2], sayUntil = new float[2];
+    /// <summary>What's being played on a TV, for whoever isn't in it.</summary>
+    void DrawMatchOn(Guest g, int host, Vector2 at)
+    {
+        string score = $"{UI.Colored("P" + (host + 1), Tint(host))}  {g.Red} : {g.Blue}  {UI.Colored("P" + (g.Against + 1), Tint(g.Against))}";
+        string what = (g.Game >= 0 ? GameName(ScenarioTypes[g.Game]) + "  ·  " : "") + "sit down to watch";
+        float wide = Mathf.Max(UI.Measure($"P1  {g.Red} : {g.Blue}  P2", 26, true), UI.Measure(what, 18, false)) + 36f;
+        var r = new Rect(at.x - wide / 2f, at.y - 66f, wide, 64f);
+        UI.Panel(r, UI.Dark);
+        UI.Text(new Rect(r.x, r.y + 3f, r.width, 36f), score, 26, Color.white, TextAnchor.MiddleCenter, true, 0);
+        UI.Text(new Rect(r.x, r.y + 36f, r.width, 24f), what, 18, UI.Muted, TextAnchor.MiddleCenter, false, 0);
+    }
+
+    readonly string[] says = new string[Party.Most];
+    readonly float[] sayFrom = new float[Party.Most], sayUntil = new float[Party.Most];
     static readonly string[] Hellos = { "Hey!", "What's up?", "Yo!", "I brought snacks!", "Got next!", "Who's winning?" }, Replies = { "Come on in!", "You made it!", "Grab a controller!", "Finally!", "Ready to lose?" };
 
     /// <summary>Whoever has just come in says hello, and whoever was there answers.</summary>
@@ -174,9 +197,11 @@ public partial class GameManager
             sayFrom[who] = Time.unscaledTime + wait;
             sayUntil[who] = Time.unscaledTime + wait + 1.7f;
         }
-        bool alone = !party.Guests[1 - p].Here;
+        int host = -1; // one of those who were there
+        for (int q = 0; q < Party.Most && host < 0; q++) if (q != p && party.Guests[q].Here && !ComingIn(party.Guests[q])) host = q;
+        bool alone = host < 0;
         Say(p, alone ? "Home sweet home." : Hellos[Random.Range(0, Hellos.Length)], 0.1f);
-        if (!alone) Say(1 - p, Replies[Random.Range(0, Replies.Length)], 0.9f);
+        if (!alone) Say(host, Replies[Random.Range(0, Replies.Length)], 0.9f);
         Sfx.PlayLocal(Sound.Pickup, 0.3f, p == 0 ? 1f : 1.2f);
     }
 
@@ -279,7 +304,7 @@ public partial class GameManager
         var of = profiles[Slot(dresser)];
         var r = new Rect(56, h / 2 - 440, 700, 880);
         UI.Panel(r, UI.Dark);
-        UI.Panel(new Rect(r.x, r.y, r.width, 8), Make.PlayerColors[dresser]);
+        UI.Panel(new Rect(r.x, r.y, r.width, 8), Make.GuestColors[dresser]);
         UI.Text(new Rect(r.x + 32, r.y + 22, 400, 60), "WARDROBE", 46, Color.white, TextAnchor.MiddleLeft, true, 0);
         int has = 0, all = 0;
         for (int i = 0; i < Outfit.Parts; i++) foreach (var item in Locker.All((Wear)i)) { all++; if (of.Record.Has(item)) has++; }
@@ -331,7 +356,7 @@ public partial class GameManager
 
     void DrawRoomMenu(float w, float h)
     {
-        string send = visiting ? "GO BACK HOME" : IsHost ? "HANG UP" : rival == Rival.Friend ? "SEND PLAYER 2 HOME" : rival == Rival.Bot ? "SEND THE BOT HOME" : null;
+        string send = visiting ? "GO BACK HOME" : Hosting ? "HANG UP" : rival == Rival.Friend ? "SEND PLAYER 2 HOME" : rival == Rival.Bot ? "SEND THE BOT HOME" : null;
         var r = Card(w, h, 620f, send != null ? 570f : 490f, "LIVING ROOM");
         float y = r.y;
         bool Row(string label, Color c)
@@ -346,7 +371,7 @@ public partial class GameManager
         if (send != null && Row(send, UI.Danger))
         {
             Show(Over.None);
-            if (IsHost || IsClient) ReturnToMenu("");
+            if (Online) ReturnToMenu("");
             else Invite(Rival.None);
         }
         if (Row("QUIT GAME", UI.Danger)) Quit();
@@ -364,10 +389,10 @@ public partial class GameManager
     {
         var r = Card(w, h, 900f, 660f, "PLAY ONLINE");
         float y = r.y;
-        if (visiting) UI.Text(new Rect(r.x, y, r.width, 60), "You're at your friend's place.", 28);
-        else if (!IsHost)
+        if (visiting) UI.Text(new Rect(r.x, y, r.width, 60), $"You're at a friend's place. {party.Count} of {Party.Most} here.", 28);
+        else if (!Hosting)
         {
-            if (UI.Button(new Rect(r.x, y, r.width, 76), "INVITE A FRIEND TO YOUR ROOM", UI.Accent, false, 30, true)) StartHosting();
+            if (UI.Button(new Rect(r.x, y, r.width, 76), "INVITE FRIENDS TO YOUR ROOM", UI.Accent, false, 30, true)) StartHosting();
             y += 110f;
             UI.Text(new Rect(r.x, y, r.width, 34), "OR GO ROUND TO THEIRS", 22, UI.Muted, TextAnchor.MiddleLeft, true, 0);
             y += 40f;
@@ -380,10 +405,11 @@ public partial class GameManager
             if (!string.IsNullOrEmpty(menuMessage)) UI.Text(new Rect(r.x, y, r.width, 80), menuMessage, 22, new Color(1f, 0.62f, 0.56f), TextAnchor.UpperLeft, true, 0);
             if (join && joinAddress.Trim().Length > 0) { Join(joinAddress); return; }
         }
-        else if (NetSession.Instance.PeerConnected) UI.Text(new Rect(r.x, y, r.width, 60), "Your friend is here.", 28);
+        else if (party.Count == Party.Most) UI.Text(new Rect(r.x, y, r.width, 60), "Everybody is here: that's a full house.", 28);
         else
         {
-            UI.Text(new Rect(r.x, y, r.width, 40), $"The door is open. Your friend joins one of these (port {NetSession.Port}):", 25, UI.Muted, TextAnchor.MiddleCenter, false, 0);
+            string open = party.Count < 2 ? "Up to three friends can join" : $"{party.Count} of {Party.Most} are here. Others can join";
+            UI.Text(new Rect(r.x, y, r.width, 40), $"{open} one of these (port {NetSession.Port}):", 25, UI.Muted, TextAnchor.MiddleCenter, false, 0);
             y += 56f;
             for (int i = 0; i < Mathf.Min(3, hostAddresses.Count); i++)
             {
@@ -395,7 +421,7 @@ public partial class GameManager
             }
             if (hostAddresses.Count == 0) UI.Text(new Rect(r.x, y, r.width, 60), "No network addresses found. Is Tailscale running?", 26, new Color(1f, 0.55f, 0.5f));
         }
-        if ((IsHost || visiting) && UI.Button(new Rect(r.x, r.yMax - 136, r.width, 60), visiting ? "GO BACK HOME" : "HANG UP", UI.Danger, false, 24, true)) { Show(Over.None); ReturnToMenu(""); return; }
+        if (Online && UI.Button(new Rect(r.x, r.yMax - 136, r.width, 60), visiting ? "GO BACK HOME" : "HANG UP", UI.Danger, false, 24, true)) { Show(Over.None); ReturnToMenu(""); return; }
         if (UI.Button(new Rect(r.x, r.yMax - 60, r.width, 60), "BACK", UI.Accent, false, 24, true)) Show(Over.None);
     }
 }

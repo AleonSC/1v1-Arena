@@ -61,6 +61,7 @@ namespace Moon
         public void Tick(MoonState s, float dt)
         {
             if (round != s.Round) { round = s.Round; Ready = false; }
+            if (NetSession.Watching) { Kit = s.Ninjas[who].Kit; return; }
             if (s.Stage != Stage.Pick || !Mine || Ready || Time.timeScale <= 0f) return;
             int on = Controls.SoloMachine ? -1 : who, was = row;
             if (Controls.LocalPressed(on, Controls.Up)) row = Mathf.Max(0, row - 1);
@@ -101,7 +102,7 @@ namespace Moon
             if (!narrow)
             {
                 UI.Title(new Rect(x, 120f, wide, 74f), "ROUND " + s.Round, 60, Color.white, TextAnchor.MiddleLeft);
-                UI.Note(new Rect(x, 186f, wide, 34f), "Pick what you take along. Your rival can't see it.", 24, UI.Muted);
+                UI.Note(new Rect(x, 186f, wide, 34f), NetSession.Watching ? "What they take along. Their rival can't see it." : "Pick what you take along. Your rival can't see it.", 24, UI.Muted);
             }
             if (Ready)
             {
@@ -137,7 +138,7 @@ namespace Moon
         }
 
         /// <summary>A click counts wherever it lands: there is only one mouse, and each has their own half.</summary>
-        static bool Alone => Time.timeScale > 0f;
+        static bool Alone => Time.timeScale > 0f && !NetSession.Watching;
 
         bool Card(Rect r, int line, int c, out bool over)
         {

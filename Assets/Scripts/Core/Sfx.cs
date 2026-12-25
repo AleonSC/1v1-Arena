@@ -77,6 +77,9 @@ public static class Sfx
     }
 
     // ---- network ----
+    /// <summary>A new match: nobody has to hear the end of the last one.</summary>
+    public static void Forget() => pending.Clear();
+
     public static void WriteEvents(BinaryWriter w)
     {
         w.Write((byte)pending.Count);

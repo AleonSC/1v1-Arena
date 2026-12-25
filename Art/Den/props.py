@@ -242,9 +242,41 @@ def Radiator():
     return m
 
 
-def Records():
-    """A milk crate of records with the player on top."""
-    m = Model('Records'); r = random.Random(3); W, D, H, c = 0.38, 0.32, 0.28, '#d9743a'
+def TinyTv():
+    """The really small one: a red portable with its knobs beside the glass, whose middle is at the origin."""
+    m = Model('TinyTv'); SW, SH = PLAN['screen2'][3], PLAN['screen2'][4]; W, H, D = 0.285, 0.205, 0.17; ox, oz = 0.043, -0.004; red, cream, dark = '#c8322a', '#ece2c6', '#17171a'
+    def loop(w, h, r, y, x=0.0, z=0.0): return [(px + x, y, pz + z) for px, pz in rounded(w, h, r)]
+    loft(m, [loop(SW - 0.005, SH - 0.005, 0.017, 0.003), loop(SW, SH, 0.018, -0.003), loop(SW + 0.012, SH + 0.012, 0.022, -0.012), loop(SW + 0.018, SH + 0.018, 0.024, -0.013)][::-1], 'Plastic', dark, smooth=50)
+    loft(m, [loop(SW + 0.018, SH + 0.018, 0.024, -0.013), loop(W - 0.016, H - 0.016, 0.026, -0.013, ox, oz), loop(W - 0.004, H - 0.004, 0.028, -0.009, ox, oz)], 'Plastic', cream, smooth=35)
+    loft(m, [loop(W - 0.004, H - 0.004, 0.028, -0.009, ox, oz), loop(W, H, 0.030, -0.002, ox, oz), loop(W, H, 0.030, D * 0.7, ox, oz), loop(W - 0.02, H - 0.02, 0.03, D * 0.8, ox, oz), loop(W - 0.10, H - 0.07, 0.03, D, ox, oz)], 'Plastic', red, caps=(False, True), smooth=35)
+    x = SW / 2 + 0.044
+    for z, r in ((0.052, 0.018), (0.008, 0.018)):
+        m.cyl((x, -0.017, z), r, 0.010, 'Plastic', dark, seg=24, rot=(90, 0, 0)); m.cyl((x, -0.025, z), r * 0.66, 0.012, 'Steel', '#c9ced2', seg=20, rot=(90, 0, 0)); m.box((x, -0.0325, z + r * 0.3), (0.0025, 0.003, r * 0.55), 'Plastic', dark, rot=(0, 20 if z > 0.03 else -65, 0))
+    for k in range(6): m.box((x, -0.0145, -0.028 - k * 0.0075), (0.040, 0.003, 0.0036), 'Plastic', dark)
+    m.cyl((x + 0.014, -0.0155, 0.078), 0.0028, 0.004, 'Glow', '#ff3020', seg=10, rot=(90, 0, 0), alpha=0.0)
+    top = H / 2 + oz
+    # A handle to carry it by, and one long aerial, bent.
+    m.tube([(ox - 0.09, 0.06, top - 0.004), (ox - 0.085, 0.06, top + 0.026), (ox - 0.06, 0.06, top + 0.036), (ox + 0.06, 0.06, top + 0.036), (ox + 0.085, 0.06, top + 0.026), (ox + 0.09, 0.06, top - 0.004)], 0.0065, 'Plastic', cream, seg=10)
+    p = Vector((ox + 0.115, 0.10, top - 0.004)); m.cyl(p, 0.008, 0.012, 'Plastic', dark, seg=12); q = p + Vector((0.05, 0.02, 0.16)); m.tube([p, q], 0.0024, 'Steel', STEEL, seg=8); m.tube([q, q + Vector((0.085, 0.015, 0.13))], 0.0015, 'Steel', STEEL, seg=8); m.ball(q + Vector((0.085, 0.015, 0.13)), 0.0042, 'Steel', STEEL, seg=10)
+    for sx in (-1, 1): m.box((ox + sx * 0.1, 0.07, oz - H / 2 - 0.003), (0.03, 0.10, 0.010), 'Rubber', INK)
+    screen(m, SW, SH, 'Screen2', 0.005, 0.018, 12)
+    return m
+
+
+def Console2():
+    """The one from before: ribbed black plastic, a strip of wood and four switches. Its ports look towards -y too."""
+    m = Model('Console2'); black, wood = '#1d1c1e', '#7a4a26'
+    m.box((0, 0.010, 0.020), (0.29, 0.19, 0.030), 'Plastic', black, bevel=0.005, seg=2); m.box((0, 0.045, 0.045), (0.28, 0.11, 0.022), 'Plastic', black, bevel=0.004, seg=2)
+    for k in range(13): m.box((0, -0.076 + k * 0.0058, 0.0365), (0.272, 0.0028, 0.004), 'Plastic', '#2b2a2d')
+    m.box((0, -0.086, 0.020), (0.284, 0.006, 0.024), 'Wood', wood, bevel=0.002, seg=1)
+    for x in (-0.105, -0.075, 0.075, 0.105): m.box((x, 0.045, 0.058), (0.010, 0.026, 0.004), 'Plastic', '#0b0b0c'); m.box((x, 0.050 if x < 0 else 0.040, 0.066), (0.006, 0.006, 0.016), 'Steel', '#d2d6d8', bevel=0.0015, seg=1)
+    m.box((0, 0.050, 0.075), (0.082, 0.024, 0.046), 'Plastic', '#26262a', bevel=0.003, seg=1); m.box((0, 0.0372, 0.082), (0.066, 0.002, 0.024), 'Plastic', '#e8a23a', bevel=0.001, seg=1)
+    for x in (0.045, -0.015): m.box((x, -0.0895, 0.022), (0.036, 0.004, 0.016), 'Plastic', '#55534f', bevel=0.002, seg=1); m.box((x, -0.0918, 0.022), (0.026, 0.002, 0.009), 'Plastic', INK)
+    m.box((0.128, -0.0895, 0.022), (0.006, 0.003, 0.004), 'Glow', '#ff3a20', alpha=0.0)
+    return m
+
+
+def crate(m, W, D, H, c):
     for x in (-1, 1):
         for z in (0.02, 0.1, 0.18, 0.265): m.box((x * W / 2, 0, z), (0.012, D, 0.026), 'Plastic', c, bevel=0.003, seg=1)
         for y in (-1, 1): m.box((x * W / 2, y * D / 2, H / 2), (0.022, 0.022, H), 'Plastic', c, bevel=0.004, seg=1)
@@ -252,6 +284,21 @@ def Records():
         for z in (0.02, 0.1, 0.18, 0.265): m.box((0, y * D / 2, z), (W, 0.012, 0.026), 'Plastic', c, bevel=0.003, seg=1)
         for k in range(5): m.box((-0.13 + k * 0.065, y * D / 2, H / 2), (0.012, 0.01, H - 0.02), 'Plastic', c)
     m.box((0, 0, 0.012), (W, D, 0.01), 'Plastic', c)
+
+
+def Crate():
+    """What the small TV stands on: comics and a few cartridges inside, a board on top."""
+    m = Model('Crate'); r = random.Random(12); crate(m, 0.38, 0.32, 0.28, '#2f6fb5')
+    z = 0.02
+    for k in range(9): m.box((r.uniform(-0.05, 0.02), r.uniform(-0.03, 0.02), z + 0.005), (0.20, 0.27, 0.009), 'Cloth', r.choice(['#d8483a', '#e8b33a', '#3a7ac8', '#efe8d4', '#4aa36a', '#7a4aa8']), rot=(0, 0, r.uniform(-9, 9))); z += 0.0098
+    for k in range(4): cartridge(m, (0.125, -0.10 + k * 0.045, 0.06), (0, 0, 90 + r.uniform(-8, 8)), r.choice(['#3a3a3e', '#26262a', '#7a2f2a']))
+    m.box((0, 0, 0.318), (0.42, 0.34, 0.014), 'Wood', '#8a5a34', bevel=0.003, seg=1)
+    return m
+
+
+def Records():
+    """A milk crate of records with the player on top."""
+    m = Model('Records'); r = random.Random(3); W, D, H, c = 0.38, 0.32, 0.28, '#d9743a'; crate(m, W, D, H, c)
     for k in range(16): m.box((-0.165 + k * 0.022, 0.0, 0.165), (0.009, 0.29, 0.29), 'Cloth', r.choice(['#7a2f2a', '#28507a', '#d9d0b8', '#2b2b33', '#c99a3a', '#5a3f7a', '#1f8a86']), rot=(0, r.uniform(-3, 5), 0))
     m.box((0, 0, 0.318), (0.46, 0.36, 0.014), 'Wood', '#a06a3c', bevel=0.003, seg=1)
     m.merge(stored('RecordPlayer'), move(0, 0, 0.325) @ scale(0.92))
