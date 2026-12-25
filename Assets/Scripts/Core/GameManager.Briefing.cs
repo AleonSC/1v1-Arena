@@ -92,7 +92,7 @@ public partial class GameManager
         float w = size.x, h = size.y, top = 98f * h / UI.H; // below the scoreboard, which doesn't shrink
 
         const float pad = 40f, header = 262f, footer = 92f;
-        var card = new Rect(w / 2f - 780f, 0f, 1560f, 912f);
+        var card = new Rect(w / 2f - 780f, 0f, 1560f, 964f);
         card.y = top + Mathf.Max(0f, (h - top - card.height) * 0.4f);
         UI.Panel(card, CardColor);
         float x = card.x + pad, inner = card.width - pad * 2f;
@@ -123,7 +123,7 @@ public partial class GameManager
         if (paused == null && info.HardMode != "") DrawDare(new Rect(card.xMax - pad - 500f, card.y + 30f, 500f, 162f), info);
 
         // Rules on the left, controls on the right, and the ready buttons along the bottom.
-        float y = card.y + header, bodyHeight = card.height - header - footer - 40f, ruleWidth = 690f;
+        float y = card.y + header, bodyHeight = card.height - header - footer - 40f, ruleWidth = 600f;
         UI.Fill(new Rect(x, y, inner, 2f), LineColor);
         UI.Fill(new Rect(x + ruleWidth + 30f, y + 22f, 2f, bodyHeight - 30f), LineColor);
         bool grim = info.HardMode != "" && (paused != null ? hudScenario.Hard : dares[0] || dares[1] && !Bot.Active);
@@ -214,11 +214,8 @@ public partial class GameManager
 
     static readonly Regex KeyParts = new Regex(@"\[(?<key>[^\]]+)\]|(?<text>[^\[\]]*[^\[\]\s][^\[\]]*)");
 
-    /// <summary>
-    /// "Hold [Space]": what's in brackets looks like a key. Shrinks if it doesn't fit. Returns how wide it came out.
-    /// tint: the colour of a key, if it has one of its own.
-    /// </summary>
-    static float DrawKeys(Rect r, string keys, int size, bool onAccent = false, System.Func<string, Color?> tint = null)
+    /// <summary>"Hold [Space]": what's in brackets looks like a key. Shrinks if it doesn't fit. Returns how wide it came out.</summary>
+    static float DrawKeys(Rect r, string keys, int size, bool onAccent = false)
     {
         var parts = KeyParts.Matches(keys);
         const float space = 6f;
@@ -229,7 +226,7 @@ public partial class GameManager
             foreach (Match m in parts) sum += Width(m, at) + space;
             return sum;
         }
-        while (size > 10 && Total(size) > r.width) size--;
+        while (size > 12 && Total(size) > r.width) size--;
 
         float x = r.x, height = size * 1.75f;
         foreach (Match m in parts)
@@ -237,10 +234,9 @@ public partial class GameManager
             var box = new Rect(x, r.center.y - height / 2f, Width(m, size), height);
             if (m.Groups["key"].Success)
             {
-                var own = tint?.Invoke(m.Groups["key"].Value);
-                UI.Panel(new Rect(box.x, box.y + 3f, box.width, box.height), Make.Shade(own ?? KeyColor, 0.45f));
-                UI.Panel(box, own ?? KeyColor);
-                UI.Text(box, m.Groups["key"].Value, size, own != null ? UI.Ink : Color.white, TextAnchor.MiddleCenter, true, 0);
+                UI.Panel(new Rect(box.x, box.y + 3f, box.width, box.height), Make.Shade(KeyColor, 0.45f));
+                UI.Panel(box, KeyColor);
+                UI.Text(box, m.Groups["key"].Value, size, Color.white, TextAnchor.MiddleCenter, true, 0);
             }
             else UI.Text(new Rect(box.x, box.y, box.width + 20f, box.height), m.Value.Trim(), size, onAccent ? UI.Ink : UI.Muted, TextAnchor.MiddleLeft, false, 0);
             x += box.width + space;

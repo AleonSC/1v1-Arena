@@ -57,7 +57,7 @@ Notes
 
 Esc (or Start on a gamepad) pauses and shows the game's goal, rules and controls again: resume, settings or leave the match, back to the living room.
 **Settings** (under **MENU** in the living room, on the TV and when paused): master, effects and music volume, mute everything, mouse speed, glow on/off.
-**Between rounds** a window explains the next game and shows its controls on a picture of the keyboard, mouse and gamepad: every action has its own colour, and with two of you at one keyboard the edge of a key shows whose it is. It waits until both players press Action or click their button; vs the bot, just you.
+**Between rounds** a window explains the next game and shows its controls on a picture of the keyboard, mouse and gamepad, with lines from the keys to labels that say what they do. With two of you at one keyboard, the edge of a key or a label shows whose it is. It waits until both players press Action or click their button; vs the bot, just you.
 Menus also work with W A S D / arrows + Space / Enter, or a gamepad (stick or d-pad + A).
 
 **Hard mode** (Saber Duel so far): the window shows a skull. Each player lights their half with Up (W / up arrow / stick up) or a click. It's only on if both do; the bot always agrees. It is asked again every round.

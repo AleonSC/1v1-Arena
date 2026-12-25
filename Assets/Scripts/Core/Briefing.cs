@@ -2,7 +2,7 @@ using System;
 
 /// <summary>
 /// What the window between rounds, and the pause menu, say about a game (see GameManager.Briefing.cs). Keep every text to a
-/// sentence or two: people read it with a round waiting. Six rules and eight controls fit.
+/// sentence or two: people read it with a round waiting. Six rules and ten controls fit.
 /// </summary>
 public sealed class Briefing
 {
@@ -21,8 +21,12 @@ public sealed class Briefing
     public (string Name, string Text)[] HardRules = Array.Empty<(string, string)>();
 
     /// <summary>
-    /// One row of the controls. Keys go in brackets, which draws them as keys and lights them up on the picture of the
-    /// keyboard or the gamepad: "Hold [Space]". For that they need a name it knows (see GameManager.Controls.cs).
+    /// Something a player can do. Keys go in brackets, and need a name the picture of the keyboard or the gamepad knows (see
+    /// GameManager.Controls.cs). There the action becomes a label with a line to its key:
+    /// "Hold [Space]": one label, that also says "hold".
+    /// "[Q] [E]": one for both keys. But with an action like "Barrier, Freeze", one each. So does "[Q] or [E]".
+    /// "[Q] + [H]": goes on H's label, as "Q + ...".
+    /// "Let go", without a key: goes on the label of the action before it.
     /// </summary>
     public sealed class Binding
     {

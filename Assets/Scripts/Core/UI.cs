@@ -195,11 +195,12 @@ public static class UI
 
     // ---------------------------------------------------------------- drawing
 
-    public static void Panel(Rect r, Color c)
+    /// <summary>tight: with the corners of a small one, however big it is.</summary>
+    public static void Panel(Rect r, Color c, bool tight = false)
     {
         if (Event.current.type != EventType.Repaint) return;
         var old = GUI.color; GUI.color = c;
-        (r.height < 44f || r.width < 44f ? panelSmall : panelBig).Draw(r, false, false, false, false);
+        (tight || r.height < 44f || r.width < 44f ? panelSmall : panelBig).Draw(r, false, false, false, false);
         GUI.color = old;
     }
 
