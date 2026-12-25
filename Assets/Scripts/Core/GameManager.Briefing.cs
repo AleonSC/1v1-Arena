@@ -212,43 +212,13 @@ public partial class GameManager
         }
     }
 
-    /// <summary>A row per control. Columns: one per player on this machine, then the gamepad if there is one.</summary>
-    static void DrawControls(Rect r, Briefing info)
-    {
-        Heading(r, "CONTROLS", UI.Accent);
-        int me = LocalPlayer, pads = Controls.Pads, players = me < 0 ? 2 : 1, columns = players + (pads > 0 ? 1 : 0);
-        const float actionWidth = 208f, row = 48f;
-        float width = (r.width - actionWidth) / columns, y = r.y;
-        for (int c = 0; c < columns; c++)
-        {
-            bool pad = c == players;
-            string title = pad ? (me < 0 && pads == 1 ? "P2 GAMEPAD" : "GAMEPAD") : me >= 0 ? NetSession.Watching ? "KEYS" : "YOU" : "PLAYER " + (c + 1);
-            UI.Text(new Rect(r.x + actionWidth + c * width, y, width, 30f), title, 18, pad ? UI.Muted : Tint(me >= 0 ? me : c), TextAnchor.MiddleLeft, true, 0);
-        }
-        y += 42f;
-        foreach (var b in info.Controls)
-        {
-            if (b.Only >= 0 && me >= 0 && b.Only != me) continue;
-            if (b.P1 == "" && pads == 0) continue; // only on a gamepad
-            UI.Text(new Rect(r.x, y, actionWidth, row), b.Action, 21, Color.white, TextAnchor.MiddleLeft, true, 0);
-            for (int c = 0; c < columns; c++)
-            {
-                bool pad = c == players;
-                if (!pad && me < 0 && b.Only >= 0 && b.Only != c) continue;
-                // Alone on a machine you can use every key; Player 1's (with the mouse) are the ones to learn.
-                DrawKeys(new Rect(r.x + actionWidth + c * width, y, width - 12f, row), pad ? b.Pad : me < 0 && c == 1 ? b.P2 : b.P1, 19);
-            }
-            y += row;
-            UI.Fill(new Rect(r.x, y - 1f, r.width, 1f), LineColor);
-        }
-        string note = NetSession.Watching ? "" : me >= 0 ? "Player 2's keys (arrows, Enter and so on) work too." : pads == 0 ? "Player 2 can also plug in a gamepad." : "";
-        UI.Text(new Rect(r.x, y + 10f, r.width, 28f), note, 18, UI.Alpha(UI.Muted, 0.75f), TextAnchor.MiddleLeft, false, 0);
-    }
-
     static readonly Regex KeyParts = new Regex(@"\[(?<key>[^\]]+)\]|(?<text>[^\[\]]*[^\[\]\s][^\[\]]*)");
 
-    /// <summary>"Hold [Space]": what's in brackets looks like a key. Shrinks if it doesn't fit. Returns how wide it came out.</summary>
-    static float DrawKeys(Rect r, string keys, int size, bool onAccent = false)
+    /// <summary>
+    /// "Hold [Space]": what's in brackets looks like a key. Shrinks if it doesn't fit. Returns how wide it came out.
+    /// tint: the colour of a key, if it has one of its own.
+    /// </summary>
+    static float DrawKeys(Rect r, string keys, int size, bool onAccent = false, System.Func<string, Color?> tint = null)
     {
         var parts = KeyParts.Matches(keys);
         const float space = 6f;
@@ -259,7 +229,7 @@ public partial class GameManager
             foreach (Match m in parts) sum += Width(m, at) + space;
             return sum;
         }
-        while (size > 12 && Total(size) > r.width) size--;
+        while (size > 10 && Total(size) > r.width) size--;
 
         float x = r.x, height = size * 1.75f;
         foreach (Match m in parts)
@@ -267,9 +237,10 @@ public partial class GameManager
             var box = new Rect(x, r.center.y - height / 2f, Width(m, size), height);
             if (m.Groups["key"].Success)
             {
-                UI.Panel(new Rect(box.x, box.y + 3f, box.width, box.height), Make.Shade(KeyColor, 0.45f));
-                UI.Panel(box, KeyColor);
-                UI.Text(box, m.Groups["key"].Value, size, Color.white, TextAnchor.MiddleCenter, true, 0);
+                var own = tint?.Invoke(m.Groups["key"].Value);
+                UI.Panel(new Rect(box.x, box.y + 3f, box.width, box.height), Make.Shade(own ?? KeyColor, 0.45f));
+                UI.Panel(box, own ?? KeyColor);
+                UI.Text(box, m.Groups["key"].Value, size, own != null ? UI.Ink : Color.white, TextAnchor.MiddleCenter, true, 0);
             }
             else UI.Text(new Rect(box.x, box.y, box.width + 20f, box.height), m.Value.Trim(), size, onAccent ? UI.Ink : UI.Muted, TextAnchor.MiddleLeft, false, 0);
             x += box.width + space;

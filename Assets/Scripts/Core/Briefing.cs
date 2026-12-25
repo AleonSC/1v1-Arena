@@ -20,7 +20,10 @@ public sealed class Briefing
     /// <summary>The rules it adds. They take the place of the others as soon as someone lights their half of the skull.</summary>
     public (string Name, string Text)[] HardRules = Array.Empty<(string, string)>();
 
-    /// <summary>One row of the controls. Keys go in brackets, which draws them as keys: "Hold [Space]".</summary>
+    /// <summary>
+    /// One row of the controls. Keys go in brackets, which draws them as keys and lights them up on the picture of the
+    /// keyboard or the gamepad: "Hold [Space]". For that they need a name it knows (see GameManager.Controls.cs).
+    /// </summary>
     public sealed class Binding
     {
         public readonly string Action, P1, P2, Pad;
