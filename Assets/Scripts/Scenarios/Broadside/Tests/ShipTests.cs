@@ -8,7 +8,7 @@ namespace Ships.Tests
     public class ShipTests
     {
         const float Dt = 1f / 60f;
-        static readonly Pad Hold = new Pad { Fire = true }, Take = new Pad { Use = true };
+        static readonly Pad Hold = new Pad { Fire = true }, Take = new Pad { Use = true }, Switch = new Pad { Swap = true };
 
         static void Run(ShipSim sim, float seconds, Pad a = default, Pad b = default)
         {
@@ -116,6 +116,105 @@ namespace Ships.Tests
             Run(sim, Dt, Take);
             Assert.AreEqual(post, s.Post, "stands at " + s.Spot);
             Assert.Less(took, 4.5f);
+        }
+
+        // ---------------------------------------------------------------- switching between the wheel and the guns
+
+        /// <summary>Presses the button once and waits until they hold something.</summary>
+        static float Swap(ShipSim sim)
+        {
+            var s = sim.Ships[0];
+            Run(sim, Dt); Run(sim, Dt, Switch);
+            float took = Dt;
+            for (; s.Post == Post.Deck && took < 5f; took += Dt)
+            {
+                Assert.IsTrue(Hull.Room(s.Spot), "inside something at " + s.Spot);
+                Run(sim, Dt);
+            }
+            return took;
+        }
+
+        [Test]
+        public void OneButtonGoesFromTheWheelToAGunAndBack([Values(0, 1, 2, 3)] int gun)
+        {
+            var sim = Alongside();
+            var s = sim.Ships[0];
+            if (gun < 2) s.Yaw = 180f; // the other ship is to port now
+            foreach (var g in s.Guns) g.Load = 0.5f;
+            s.Guns[gun].Load = 1f;
+            Assert.Less(Swap(sim), 1.4f);
+            Assert.AreEqual(Hull.GunPost(gun), s.Post, "the loaded one, on the side they are on");
+            Run(sim, 0.5f);
+            Assert.Less((s.Spot - Hull.Stand(s.Post)).magnitude, 0.01f);
+            Assert.AreEqual(0f, s.Rudder);
+            Assert.Less(Swap(sim), 1.4f);
+            Assert.AreEqual(Post.Wheel, s.Post);
+        }
+
+        [Test]
+        public void NobodyShootsSteersOrBailsOnTheRun()
+        {
+            var sim = Alongside();
+            var s = sim.Ships[0];
+            s.Flood = 0.4f;
+            Run(sim, Dt, Switch);
+            Run(sim, 0.4f, new Pad { Move = Vector2.one, Fire = true });
+            Assert.AreEqual(Post.Deck, s.Post);
+            Assert.AreEqual(0f, s.Rudder);
+            Assert.AreEqual(0f, s.SailWant);
+            Assert.AreEqual(0f, s.Dip);
+            Assert.AreEqual(0, Told(sim, Happening.Shot));
+        }
+
+        [Test]
+        public void OnTheRunTheyTurnBackOrStop()
+        {
+            var sim = Alongside();
+            var s = sim.Ships[0];
+            Run(sim, Dt, Switch); Run(sim, 0.3f);
+            Assert.IsTrue(Hull.IsGun(s.Bound));
+            Swap(sim);
+            Assert.AreEqual(Post.Wheel, s.Post);
+
+            Run(sim, Dt, Switch); Run(sim, 0.3f); Run(sim, Dt, Take);
+            Run(sim, 2f);
+            Assert.AreEqual(Post.Deck, s.Post);
+            Assert.AreEqual(Post.Deck, s.Bound);
+        }
+
+        [Test]
+        public void EitherIsLeftForTheBucketAndGoneBackToAfterwards([Values(Post.Wheel, Post.StarboardAft)] Post post)
+        {
+            var sim = Alongside();
+            var s = sim.Ships[0];
+            if (post != Post.Wheel) Swap(sim);
+            Assert.AreEqual(post, s.Post);
+            Run(sim, Dt); Run(sim, Dt, Take);
+            Assert.AreEqual(Post.Deck, s.Post);
+            s.Spot = new Vector2(0.4f, -1.7f); s.Flood = 0.4f;
+            Run(sim, 0.6f, Hold); Run(sim, 0.6f);
+            Assert.Less(s.Flood, 0.4f);
+            Swap(sim);
+            Assert.AreEqual(post, s.Post);
+        }
+
+        [Test]
+        public void FromAnywhereOnDeckTheyGetThere()
+        {
+            for (float x = -2.2f; x <= 2.2f; x += 0.1f)
+                for (float y = -6.4f; y <= 3.1f; y += 0.1f)
+                    for (int i = 0; i < 3; i++)
+                    {
+                        var spot = new Vector2(x, y);
+                        if (!Hull.Room(spot)) continue;
+                        var sim = Alongside();
+                        var s = sim.Ships[0];
+                        if (i == 1) s.Yaw = 180f;
+                        s.Guns[1].Load = s.Guns[3].Load = 1f; s.Guns[0].Load = s.Guns[2].Load = 0.5f;
+                        s.Post = Post.Deck; s.Spot = spot; s.Last = i == 2 ? Post.Wheel : Post.PortFore;
+                        Assert.Less(Swap(sim), 2f, "from " + spot);
+                        Assert.AreEqual(i == 0 ? Post.StarboardFore : i == 1 ? Post.PortFore : Post.Wheel, s.Post);
+                    }
         }
 
         // ---------------------------------------------------------------- shots, holes and water

@@ -6,7 +6,8 @@ namespace Ships.Sim
     public struct Pad
     {
         public Vector2 Move, Look;
-        public bool Fire, Use;
+        /// <summary>Use: take hold of what is near, or let go. Swap: run from the wheel to the guns, or back.</summary>
+        public bool Fire, Use, Swap;
     }
 
     /// <summary>Where a sailor's hands are. One pair of hands, one job: this is the whole game.</summary>
@@ -32,6 +33,8 @@ namespace Ships.Sim
         // On deck.
         public const float Walk = 3.3f, WadeSlow = 0.4f, DipSlow = 0.55f, Reach = 1.25f, Quickness = 11f, Eye = 1.62f, Body = 0.24f;
         public const float LookUp = 60f, LookDown = 70f;
+        /// <summary>Running between the wheel and the guns by itself: how fast, and how fast the head turns to where it's going.</summary>
+        public const float Run = 8f, RunQuickness = 18f, RunTurn = 330f;
         /// <summary>How long a near miss leaves a sailor on their back.</summary>
         public const float FlooredTime = 1.4f, FlooredBy = 1.5f;
 

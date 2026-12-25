@@ -20,7 +20,7 @@ public class Broadside : Scenario
         TimeUp = "Whoever has less water in their ship wins",
         Rules = new[]
         {
-            ("Wheel", "Rudder and sail stay how you leave them, so set a course before you walk off."),
+            ("Wheel", "Rudder and sail stay how you leave them, so set a course before you run to the guns."),
             ("Guns", "Two on each side, all loaded. Reloading takes a moment, and only while you stand there."),
             ("Aiming", "Shots drop. Put the mark with their distance on their hull, a little ahead of them."),
             ("Holes", "They never close. The lower the hole, the faster it leaks."),
@@ -32,9 +32,9 @@ public class Broadside : Scenario
         {
             Briefing.Look,
             new Briefing.Binding("Walk", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Take hold / let go", "[Space]", "[Right Shift]", "[A]"),
-            new Briefing.Binding("At the wheel: steer", "[A] [D]", "[Left] [Right]", "[Left stick]"),
-            new Briefing.Binding("At the wheel: sail", "[W] [S]", "[Up] [Down]", "[Left stick]"),
+            new Briefing.Binding("Switch wheel / guns", "[Right click] or [E]", "[O]", "[LT]"),
+            new Briefing.Binding("Let go / take hold", "[Space]", "[Right Shift]", "[A]"),
+            new Briefing.Binding("At the wheel: steer, sail", "[A] [D], [W] [S]", "[Arrows]", "[Left stick]"),
             new Briefing.Binding("Shoot", "[Click]", "[Enter]", "[RT]"),
             new Briefing.Binding("Scoop, let go to throw", "Hold [Click]", "Hold [Enter]", "Hold [RT]"),
             new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
@@ -109,11 +109,12 @@ public class Broadside : Scenario
         {
             if (sim.Outcome != 0) { pads[i] = held[i] = default; continue; }
             var f = Controls.Fps(i);
-            held[i] = new Pad { Move = f.Move, Fire = f.Fire, Use = f.JumpHeld };
+            held[i] = new Pad { Move = f.Move, Fire = f.Fire, Use = f.JumpHeld, Swap = f.Aim };
             var p = held[i];
             // Whatever was tapped or turned since the last step still counts.
             p.Look = pads[i].Look + f.Look;
             p.Fire |= pads[i].Fire;
+            p.Swap |= pads[i].Swap;
             p.Use |= f.Jump || pads[i].Use;
             pads[i] = p;
         }
