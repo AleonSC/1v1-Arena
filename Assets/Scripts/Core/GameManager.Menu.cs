@@ -89,7 +89,7 @@ public partial class GameManager
 
     static bool CanPlay => rotation.Count > 0;
 
-    /// <summary>"All games · first to 3".</summary>
+    /// <summary>"All games · first to 10".</summary>
     static string MatchSummary()
     {
         string games = $"{rotation.Count} of {ScenarioTypes.Length} games";

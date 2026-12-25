@@ -49,7 +49,7 @@ public partial class GameManager : MonoBehaviour
     };
 
     /// <summary>What this match is played to. The joiner gets it from the host.</summary>
-    public int RoundsToWin { get; private set; } = 3;
+    public int RoundsToWin { get; private set; } = winScore;
     public float ResultSeconds = 3f;
 
     public static GameManager Instance { get; private set; }
@@ -68,7 +68,7 @@ public partial class GameManager : MonoBehaviour
 
     // Picked on the menu. Online, the host's count.
     const int MaxWinScore = 10;
-    static int winScore = 3;
+    static int winScore = 10;
     static readonly HashSet<Type> rotation = new HashSet<Type>(ScenarioTypes);
 
     // What the HUD shows. Host/local: taken from `current`. Client: received from the host.
@@ -151,7 +151,8 @@ public partial class GameManager : MonoBehaviour
         Sfx.Muted = PlayerPrefs.GetInt("muted", 0) != 0;
         PostFx.On = PlayerPrefs.GetInt("postFx", 1) != 0;
         difficulty = Mathf.Clamp(PlayerPrefs.GetInt("difficulty", difficulty), 0, Difficulties.Length - 1);
-        winScore = Mathf.Clamp(PlayerPrefs.GetInt("winScore", winScore), 1, MaxWinScore);
+        // Not "winScore": that was saved along with every other setting while the default was 3, so it would hide the new one.
+        winScore = Mathf.Clamp(PlayerPrefs.GetInt("firstTo", winScore), 1, MaxWinScore);
         // The games left out are what's saved, so a new game starts in the rotation.
         var left = PlayerPrefs.GetString("gamesLeftOut", "").Split(',');
         rotation.Clear();
@@ -167,7 +168,7 @@ public partial class GameManager : MonoBehaviour
         PlayerPrefs.SetInt("muted", Sfx.Muted ? 1 : 0);
         PlayerPrefs.SetInt("postFx", PostFx.On ? 1 : 0);
         PlayerPrefs.SetInt("difficulty", difficulty);
-        PlayerPrefs.SetInt("winScore", winScore);
+        PlayerPrefs.SetInt("firstTo", winScore);
         PlayerPrefs.SetString("gamesLeftOut", string.Join(",", Array.ConvertAll(Array.FindAll(ScenarioTypes, t => !rotation.Contains(t)), t => t.Name)));
     }
 

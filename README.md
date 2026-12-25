@@ -2,7 +2,7 @@
 
 Local 2-player (shared keyboard) Unity game. Each round is a different mini-game ("scenario") in any
 perspective or theme. The round winner gets a point, then the game switches to a new scenario.
-First to 3 wins, or whatever score you pick.
+First to 10 wins, or whatever score you pick.
 
 ## Run it
 1. Unity Hub → **Add project from disk** → select this folder (Unity 6 LTS).
