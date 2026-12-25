@@ -38,7 +38,7 @@ namespace Ships
         readonly Loop[] pour = new Loop[2];
         readonly AudioSource[] shots = new AudioSource[20];
         readonly Ear[] ears = new Ear[2];
-        readonly float[] creak = { 1.5f, 2.8f }, stroke = new float[2], step = new float[2], spoke = new float[2];
+        readonly float[] creak = { 1.5f, 2.8f }, hauled = new float[2], step = new float[2], spoke = new float[2];
         readonly int[] passed = new int[ShipSim.MostBalls];
         int earCount, nextShot, turn;
         bool musicOn;
@@ -167,13 +167,13 @@ namespace Ships
                 int feet = Mathf.FloorToInt(ship.Stride / Mathf.PI);
                 if (feet != Mathf.FloorToInt(step[i] / Mathf.PI) && ship.Post == Post.Deck) Own(i, ship.Wading > 0.05f ? Any(ShipNoise.Wade1, 2) : Any(ShipNoise.Step1, 3), ship.Wading > 0.05f ? 0.4f : 0.34f);
                 step[i] = ship.Stride;
-                // Spokes going by, and the rammer.
+                // Spokes going by, and a gun being hauled out.
                 float turned = ship.Rudder * ShipBody.WheelTurn / 22.5f;
                 if (Mathf.FloorToInt(turned) != Mathf.FloorToInt(spoke[i])) Own(i, ShipNoise.Spoke, 0.28f);
                 spoke[i] = turned;
-                bool loading = ship.Manned != null && !ship.Manned.Ready && ship.Manned.Kick <= 0f;
-                if (loading && (stroke[i] -= dt) <= 0f) { stroke[i] = 1.013f; Own(i, ShipNoise.Ram, 0.42f); }
-                if (!loading) stroke[i] = 0.3f;
+                float pulls = ship.Manned != null && !ship.Manned.Ready ? ship.Manned.Load * ShipBody.Hauls + 0.7f : 0f; // see ShipBody.Pull
+                if (pulls >= 1f && Mathf.FloorToInt(pulls) != Mathf.FloorToInt(hauled[i])) Own(i, ShipNoise.Haul, 0.5f);
+                hauled[i] = pulls;
                 // The more water in it, the more a ship complains.
                 if ((creak[i] -= dt * (1f + 1.6f * ship.Flood + bad)) <= 0f) { creak[i] = Random.Range(2.2f, 5.5f); Own(i, Any(ShipNoise.Creak1, 3), 0.16f + 0.25f * ship.Flood + 0.1f * bad, Random.Range(0.8f, 1.1f)); }
             }

@@ -312,7 +312,7 @@ namespace Ships.Sim
             pressed = false;
             int n = gun - Post.PortAft;
             var lie = sim.Lie(me);
-            var from = lie.Out(Hull.Guns[n]);
+            var from = lie.Out(Hull.GunAt(n, s.Guns[n].Swing));
             // Where they'll be when the ball gets there.
             Vector2 flat = Geo.Flat(from), aim = Foe.At;
             float t = 1f;
