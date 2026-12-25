@@ -168,7 +168,7 @@ namespace Pursuit
         }
 
         /// <summary>One of them has just been hit by something going this way.</summary>
-        public void Knock(int prop, Vector2 going, float now)
+        public void Knock(int prop, Vector2 by, Vector2 going, float now)
         {
             if (prop < 0 || prop >= City.Props.Length) return;
             var p = City.Props[prop];
@@ -176,12 +176,14 @@ namespace Pursuit
             float speed = Mathf.Max(6f, going.magnitude), side = Random.Range(-1f, 1f);
             Vector2 way = going.sqrMagnitude > 1f ? going.normalized : Vector2.up;
             bool tall = p.What == Thing.Lamp || p.What == Thing.Signal, light = p.What == Thing.Cone || p.What == Thing.Bin || p.What == Thing.Table;
+            // What's tall falls away to the side it was hit on, or it would come down right in front of the camera behind the car.
+            if (tall) side = (Vector2.Dot(p.At - by, new Vector2(way.y, -way.x)) < 0f ? -1f : 1f) * Random.Range(2.2f, 3f);
             o.At = new Vector3(p.At.x, City.Kerb(p.At) + 0.05f, p.At.y);
             o.Turn = Quaternion.Euler(0f, p.Yaw, 0f);
-            o.Going = new Vector3(way.x, 0f, way.y) * (speed * (tall ? 0.45f : light ? 0.95f : 0.7f)) + new Vector3(way.y, 0f, -way.x) * (side * 3.5f) + Vector3.up * (tall ? 3.2f : Random.Range(3.5f, 6f) + speed * 0.07f);
-            var over = new Vector3(way.y, 0f, -way.x);
-            o.Spin = over * (tall ? 95f : Random.Range(240f, 560f)) + new Vector3(Random.Range(-60f, 60f), Random.Range(-160f, 160f), Random.Range(-60f, 60f)) * (tall ? 0.3f : 1f);
-            o.Left = 3.2f; o.Low = tall ? 0.15f : 0.3f;
+            o.Going = new Vector3(way.x, 0f, way.y) * (speed * (tall ? 0.6f : light ? 0.95f : 0.7f)) + new Vector3(way.y, 0f, -way.x) * (side * 3.5f) + Vector3.up * (tall ? 2.4f : Random.Range(3.5f, 6f) + speed * 0.07f);
+            var over = tall ? new Vector3(way.x, 0f, way.y) * -Mathf.Sign(side) + new Vector3(way.y, 0f, -way.x) * 0.35f : new Vector3(way.y, 0f, -way.x);
+            o.Spin = over * (tall ? 130f : Random.Range(240f, 560f)) + new Vector3(Random.Range(-60f, 60f), Random.Range(-160f, 160f), Random.Range(-60f, 60f)) * (tall ? 0.3f : 1f);
+            o.Left = tall ? 1.7f : 3.2f; o.Low = tall ? 0.15f : 0.3f;
             GetawayLook.Become(o.Shown, "Props", p.What.ToString());
             o.Joint.localScale = Vector3.one;
             o.Joint.gameObject.SetActive(true);

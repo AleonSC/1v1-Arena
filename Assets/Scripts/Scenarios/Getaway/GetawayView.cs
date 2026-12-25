@@ -525,7 +525,9 @@ namespace Pursuit
                 case Happening.Smash:
                 {
                     int i = Mathf.RoundToInt(m.What);
-                    city.Knock(i, m.Who >= 0 && m.Who < 2 ? going : m.Who >= 2 && m.Who - 2 < s.Others.Length ? Car.Nose(s.Others[m.Who - 2].Yaw) * s.Others[m.Who - 2].Speed : Vector2.up * 8f, clock);
+                    bool other = m.Who >= 2 && m.Who - 2 < s.Others.Length;
+                    var by = other ? s.Others[m.Who - 2].At : m.Who >= 0 && m.Who < 2 ? s.Rides[m.Who].At : m.At;
+                    city.Knock(i, by, other ? Car.Nose(s.Others[m.Who - 2].Yaw) * s.Others[m.Who - 2].Speed : m.Who >= 0 && m.Who < 2 ? going : Vector2.up * 8f, clock);
                     var what = i >= 0 && i < City.Props.Length ? City.Props[i].What : Thing.Cone;
                     if (what == Thing.Lamp || what == Thing.Signal) { bits.Sparks(at + Vector3.up * 0.4f, V(going).normalized, 12f, 22); Flash(at + Vector3.up * 2f, new Color(0.7f, 0.85f, 1f), 3f); }
                     else if (what == Thing.Fruit) { for (int k = 0; k < 26; k++) bits.Coins(at); }
