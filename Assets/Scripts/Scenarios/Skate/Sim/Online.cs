@@ -143,6 +143,8 @@ namespace Skate.Sim
         readonly Vector2[] off = new Vector2[2];
         float[] news;
         bool fresh, running;
+        /// <summary>The race is on.</summary>
+        public bool Running => running;
         float spare = 3f, round;
         int heard = -1, ahead;
 
