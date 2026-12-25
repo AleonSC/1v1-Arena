@@ -60,6 +60,8 @@ namespace Saber
         Shot before, now;
         St st = St.Won;
         int variant = -9, since, lastF, metAt;
+        /// <summary>How high they hold their guard, see Fighter.Level. 0 when there is none.</summary>
+        int level;
         /// <summary>Ticks since they parried something, or -1.</summary>
         int beat = -1;
         float clock, lead = 1f;
@@ -174,15 +176,16 @@ namespace Saber
 
             // Into another move, from however they were standing.
             int kind = f.St == St.Attack || f.St == St.Hurt ? f.Cut : f.St == St.Guard ? Threat(sim, f, o) : f.St == St.Blocked && !o.Forcing ? f.Cut : -1;
-            if (f.St == St.Blocked && st == St.Blocked && f.F > 0) kind = variant;
-            bool same = f.St == st && kind == variant || f.St == St.Blocked && st == St.Guard && kind == variant;
+            int height = f.St == St.Guard || f.St == St.Blocked ? f.Level : 0;
+            if (f.St == St.Blocked && st == St.Blocked && f.F > 0) { kind = variant; height = level; }
+            bool same = (f.St == st || f.St == St.Blocked && st == St.Guard) && kind == variant && height == level;
             bool another = !same || f.F < lastF && !Loops(f.St);
             if (another)
             {
                 since = 0; metAt = 0;
                 if (Mathf.Abs(now.Pose.Stance) > 0.15f) lead = Mathf.Sign(now.Pose.Stance);
             }
-            st = f.St; variant = kind; lastF = f.F;
+            st = f.St; variant = kind; level = height; lastF = f.F;
             goal = Target(sim, f, o, kind);
             if (another) Carry(rate, rateBlade);
 
@@ -301,8 +304,8 @@ namespace Saber
 
         static bool Loops(St s) => s == St.Ready || s == St.Guard || s == St.Lock;
 
-        /// <summary>Which cut to hold the guard against, or -1. A sweep is only met by a guard that comes just in time.</summary>
-        static int Threat(Sim sim, Fighter f, Fighter o) => o.St == St.Toss && o.Aloft != 2 && o.F > 7 && o.F < Sim.TossAt + Sim.TossTime ? (int)Cut.Throw : o.St == St.Attack && (!o.Sweeping || f.F <= f.Window) && o.F <= o.Move.Startup + o.Move.Active && sim.Gap < 3.4f ? o.Cut : -1;
+        /// <summary>Which cut to hold the guard against, or -1. One that gets past it is only met by a guard that comes just in time.</summary>
+        static int Threat(Sim sim, Fighter f, Fighter o) => o.St == St.Toss && o.Aloft != 2 && o.F > 7 && o.F < Sim.TossAt + Sim.TossTime ? (int)Cut.Throw : o.St == St.Attack && (Sim.Covers(f.Level, o.Cut) || f.F <= f.Window) && o.F <= o.Move.Startup + o.Move.Active && sim.Gap < 3.4f ? o.Cut : -1;
 
         const int BeatTime = 32;
         /// <summary>Once blades have met they press on each other this long, then come apart.</summary>
@@ -420,7 +423,7 @@ namespace Saber
         /// <summary>A guard, with whichever foot in front already is, leaning along as they move.</summary>
         Pose Braced(int against)
         {
-            var p = Poses.Guard(against);
+            var p = Poses.Guard(against, level);
             p.Legs.x *= lead;
             p.Blade.w += sway.y * 1.2f; p.Trunk.z += sway.x * 1.4f;
             return p;
@@ -466,9 +469,9 @@ namespace Saber
             if (f.Aloft != 0) { bind = 0f; return; } // see Soar
             if (f.St == St.Attack && f.Met == 0)
             {
-                // Will they be ready for it? A sweep only stops at a guard that is just in time.
+                // Will they be ready for it? Held at the wrong height, a guard only stops it if it is just in time.
                 int left = m.Startup + 1 - f.F;
-                bool ready = f.Sweeping ? o.St == St.Guard && o.F + left <= o.Window : o.Guarding;
+                bool ready = o.Guarding && (Sim.Covers(o.Level, cut) || o.St == St.Guard && o.F + left <= o.Window);
                 if (ready && left >= 0 && sim.Gap < m.Reach + 0.1f && Vector2.Angle(o.Face, f.Pos - o.Pos) < 85f) want = Ease((7f - left) / 7f);
             }
             else if (f.Met == 2 && (f.St == St.Attack || f.St == St.Unleash) && (o.St == St.Blocked || o.St == St.Stagger && o.F == 0))
@@ -484,7 +487,7 @@ namespace Saber
             Vector3 from = Flat(now.Root), way = Flat(rival.now.Root) - from;
             float gap = way.magnitude;
             way = gap > 0.01f ? way / gap : Quaternion.Euler(0f, now.Yaw, 0f) * Vector3.forward;
-            var spot = Poses.Spot(cut);
+            var spot = Poses.Spot(cut, rival.level);
             var x = from + way * Mathf.Max(0.55f, gap - 0.62f) + Vector3.Cross(Vector3.up, way) * spot.x + Vector3.up * spot.y;
             if (f.Met != 2 || now_) Lean(Poses.Struck(cut), bind);
             Aim(x, bind);
@@ -509,7 +512,7 @@ namespace Saber
             Fighter f = sim.P[Player], o = sim.P[1 - Player];
             bool frozen = sim.Still(Player), blocked = o.St == St.Blocked && o.Cut == (int)Cut.Throw;
             // Whoever blocked it gives a little.
-            Vector3 room = Room(sim), way = Flat(rival.now.Root - now.Root).normalized, meet = Flat(rival.now.Root) - way * 0.62f + Vector3.up * Poses.Spot((int)Cut.Throw).y;
+            Vector3 room = Room(sim), way = Flat(rival.now.Root - now.Root).normalized, meet = Flat(rival.now.Root) - way * 0.62f + Vector3.up * Poses.Spot((int)Cut.Throw, rival.level).y;
             float want = blocked ? 1f - Ease((o.F - 1f) / 7f) : 0f;
             press = blocked && o.F == 0 ? 1f : Mathf.MoveTowards(press, want, 0.2f);
             if (press > 0f && f.Aloft != 1) rival.Aim(meet, press);

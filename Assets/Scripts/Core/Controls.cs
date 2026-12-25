@@ -158,6 +158,7 @@ public struct PointerEvent
 ///             Right Ctrl weave (or numpad 1 2 3 5, 0, 4)
 ///   Alone on this machine: J K L I also attack
 ///   Gamepad: X light, Y (or RB) heavy, B special, A (or LB) throw, RT dash, LT weave
+///   In Saber Duel RT is special and B dash, and the right stick uses the Force: see TriggerSpecial and ForceStick
 ///
 /// While the game is paused every player's input stands still: see Freeze.
 ///
@@ -611,6 +612,11 @@ public static class Controls
 
     /// <summary>Gamepad: the right trigger is Special and B is Dash, instead of the other way round. For games where Special is held.</summary>
     public static bool TriggerSpecial;
+    /// <summary>
+    /// The Force has directions of its own (FightPad.Aim). On a gamepad they are the right stick, which needs no other button, and the
+    /// left one only walks. On the keys they are those of walking, while Special is down.
+    /// </summary>
+    public static bool ForceStick;
     /// <summary>Space and Enter rise instead of what they do in other fights, C and quote sink; on a gamepad the shoulder buttons do. For games fought in the air.</summary>
     public static bool Flying;
 
@@ -624,10 +630,14 @@ public static class Controls
         if (Flying && who != 1) FightKeys(Fly0, ref held, ref pressed);
         if (Flying && who != 0) FightKeys(Fly1, ref held, ref pressed);
         if (who == -1) FightKeys(FightSolo, ref held, ref pressed);
+        int keys = held | pressed;
+        held |= Aimed(held); pressed |= Aimed(keys); // before the gamepad's: its left stick doesn't aim
         FightButtons(who, ref held, ref pressed);
         if ((pressed & ~held) != 0) masks.Add(held | pressed); // pressed and let go within one frame
         masks.Add(held);
     }
+
+    static int Aimed(int keys) => ForceStick && (keys & FightPad.Special) != 0 ? (keys & FightPad.Ways) << FightPad.AimBy : 0;
 
     // ================================================================ devices
 
@@ -747,13 +757,23 @@ public static class Controls
         FightButton(pad.buttonEast, TriggerSpecial ? FightPad.Dash : FightPad.Special, ref held, ref pressed);
         FightButton(pad.buttonSouth, FightPad.Throw, ref held, ref pressed);
         FightButton(pad.leftShoulder, Flying ? FightPad.Sink : FightPad.Throw, ref held, ref pressed);
-        FightButton(pad.rightTrigger, TriggerSpecial ? FightPad.Special : FightPad.Dash, ref held, ref pressed);
+        int flick = ForceStick ? Flick(pad.rightStick.ReadValue()) : 0;
+        held |= flick;
+        if (flick == 0) FightButton(pad.rightTrigger, TriggerSpecial ? FightPad.Special : FightPad.Dash, ref held, ref pressed); // a flick is the same with or without it
         FightButton(pad.leftTrigger, FightPad.Weave, ref held, ref pressed);
         var s = pad.leftStick.ReadValue();
         if (s.x < -0.45f) held |= FightPad.L;
         if (s.x > 0.45f) held |= FightPad.R;
         if (s.y > 0.5f) held |= FightPad.U;
         if (s.y < -0.5f) held |= FightPad.D;
+    }
+
+    /// <summary>The one way the right stick is pushed furthest, if it's far enough.</summary>
+    static int Flick(Vector2 s)
+    {
+        float x = Mathf.Abs(s.x), y = Mathf.Abs(s.y);
+        if (Mathf.Max(x, y) < 0.55f) return 0;
+        return (x > y ? s.x > 0f ? FightPad.R : FightPad.L : s.y > 0f ? FightPad.U : FightPad.D) << FightPad.AimBy;
     }
 
     public static bool KeyHeld(int keySet, int button)

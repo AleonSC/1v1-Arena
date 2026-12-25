@@ -253,18 +253,26 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 
 **Saber Duel (3D, one shared screen):** Player 1 is red, Player 2 is blue.
 
-| | Move | Slash | Heavy | Low sweep | The Force (hold) | Guard (hold) | Dodge |
+| | Move | Slash | Heavy | Low sweep | The Force | Guard (hold) | Dodge |
 |---|---|---|---|---|---|---|---|
-| Player 1 | W A S D | F | G | T | H | Q | Left Shift or Space |
-| Player 2 | Arrows | `,` | `.` | `;` | `/` | Right Ctrl | Right Shift |
-| Gamepad | Stick or d-pad | X | Y | A | Right trigger | Left trigger | B |
+| Player 1 | W A S D | F | G | T | Hold H + direction | Q | Left Shift or Space |
+| Player 2 | Arrows | `,` | `.` | `;` | Hold `/` + direction | Right Ctrl | Right Shift |
+| Gamepad | Left stick or d-pad | X | Y | A | Right stick | Left trigger | B |
 
 - Tap slash up to three times for a string of cuts. From further off, slash lunges and heavy leaps.
-- The low sweep cuts the legs from under your rival, even behind a guard. Dodge it, leap over it or parry it. It also works after two slashes.
-- Hold the Force button, then press a direction. Toward your rival pushes them away, away from them pulls them in for a slash, up throws them into the air (catch them with a heavy as they fall) and down slams them into the floor. It costs half the purple bar, wears down a guard, and takes a leap out of the air.
-- **Saber throw:** hold guard, then press the Force button. The blade spins out across most of the ring and flies back to your hand. It costs half the purple bar. Block it, parry it, dodge it or leap over it. Until the blade is back you can't guard or strike, so a miss leaves you open. Two blades thrown at once knock each other away. While you hold guard the Force button always throws, so let go of guard to push, pull, lift or slam.
+- **Guard height:** while guarding, hold up for a high guard or down for a low one; let go for mid. You can still walk toward and away from your rival.
+
+| Guard | Slashes, lunges, saber throw | Heavies | Low sweep |
+|---|---|---|---|
+| High | Stops them, but wears down 1.5x as fast | Stops them at half the wear | Trips you |
+| Mid | Stops them | Stops them | Trips you |
+| Low | Stops them, but wears down 1.5x as fast | Come down over it | Stops it |
+
+- The low sweep cuts the legs from under your rival. Guard low, dodge it, leap over it or parry it. It also works after two slashes.
+- **The Force:** on a gamepad just flick the right stick, even while guarding. On the keys, hold the Force button, then press a direction. Toward your rival pushes them away, away from them pulls them in for a slash, up throws them into the air (catch them with a heavy as they fall) and down slams them into the floor. It costs half the purple bar, wears down a guard, and takes a leap out of the air.
+- **Saber throw:** hold guard, then press the Force button (right trigger on a gamepad). The blade spins out across most of the ring and flies back to your hand. It costs half the purple bar. Block it, parry it, dodge it or leap over it. Until the blade is back you can't guard or strike, so a miss leaves you open. Two blades thrown at once knock each other away. On the keys, the Force button always throws while you hold guard, so let go of guard to push, pull, lift or slam.
 - **Saber Storm:** hits you deal and take fill the gold bar at the bottom. When it's full, press slash and heavy together. If the dash lands, a cutscene plays out eight hits, ending with your rival driven into the floor. Straight after a slash that landed it can't be avoided. Otherwise dodge it, parry it, or hold a guard that is more than half full.
-- Raise your guard just before a blow lands to parry it. Heavies wear a guard down until it breaks.
+- Raise your guard just before a blow lands to parry it, at any height. Heavies wear a guard down until it breaks.
 - When two heavies meet, or two cuts clash twice in a row, the blades lock: hammer slash to win.
 - Whoever loses health flares up, their blade gutters, and the number over their head adds up over a string of hits. Your edge of the screen goes red when it's you (all of it when you have the screen to yourself). A blocked hit does none of this.
 

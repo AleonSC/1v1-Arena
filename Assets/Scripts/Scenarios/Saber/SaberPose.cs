@@ -246,7 +246,8 @@ namespace Saber
         /// <summary>Where the blades cross then: how far to the attacker's right, and how high. They do so an arm's length in front of the guard.</summary>
         static readonly Vector2[] spots = { new Vector2(0.1f, 1.62f), new Vector2(-0.12f, 1.4f), new Vector2(-0.12f, 1.12f), new Vector2(0.02f, 1.5f), new Vector2(0f, 1.84f), new Vector2(0f, 1.82f), new Vector2(0.1f, 0.42f), new Vector2(0f, 1.46f) };
 
-        public static Vector2 Spot(int cut) => spots[cut];
+        /// <summary>level: how high the guard is held that they cross on.</summary>
+        public static Vector2 Spot(int cut, int level) { level = Fit(cut, level); return level > 0 ? highSpots[cut] : level < 0 ? lowSpots[cut] : spots[cut]; }
 
         /// <summary>The guard that meets each cut, and one for waiting behind: down on bent knees, both arms out, the blade upright between them and the other one.</summary>
         static readonly Pose[] guards =
@@ -262,7 +263,44 @@ namespace Saber
         };
         static readonly Pose waiting = P(0.06f, 1.16f, 0.45f, -0.3f, 0.94f, 0.12f, -8f, 4f, 0.17f, -0.04f, stance: 0.76f);
 
-        public static Pose Guard(int cut) => cut < 0 ? waiting : guards[cut];
+        /// <summary>The same with the guard held high: standing tall, hands over the brow, and the blade a roof over the head. Whatever comes in is met up there.</summary>
+        static readonly Pose[] highGuards =
+        {
+            P(0.18f, 1.56f, 0.4f, -0.55f, 0.72f, 0.4f, 6f, -3f, 0.07f, -0.04f, stance: 0.62f),
+            P(-0.06f, 1.54f, 0.4f, 0.45f, 0.8f, 0.36f, -16f, -3f, 0.07f, -0.04f, stance: 0.62f),
+            P(-0.04f, 1.5f, 0.4f, 0.4f, 0.8f, 0.38f, -12f, -2f, 0.09f, -0.05f, stance: 0.68f),
+            P(0.18f, 1.54f, 0.4f, -0.5f, 0.75f, 0.4f, 6f, -3f, 0.09f, -0.06f, stance: 0.68f),
+            P(0.28f, 1.62f, 0.4f, -0.68f, 0.6f, 0.42f, 12f, -5f, 0.1f, -0.05f, stance: 0.72f),
+            P(0.28f, 1.62f, 0.4f, -0.68f, 0.6f, 0.42f, 12f, -6f, 0.14f, -0.06f, stance: 0.76f),
+            default, // a sweep goes under it
+            P(0.18f, 1.54f, 0.4f, -0.5f, 0.75f, 0.4f, 6f, -3f, 0.09f, -0.05f, stance: 0.68f),
+        };
+        static readonly Pose waitingHigh = P(0.2f, 1.7f, 0.14f, -0.5f, 0.26f, 0.78f, 18f, -5f, 0.03f, -0.06f, stance: 0.56f);
+        static readonly Vector2[] highSpots = { new Vector2(0.08f, 1.84f), new Vector2(-0.12f, 1.82f), new Vector2(-0.12f, 1.76f), new Vector2(0.02f, 1.8f), new Vector2(0f, 1.9f), new Vector2(0f, 1.9f), default, new Vector2(0f, 1.8f) };
+
+        /// <summary>And held low: down on deep knees, hands at the hip, the point just off the floor. It comes up for whatever is higher, but not as far as over the head.</summary>
+        static readonly Pose[] lowGuards =
+        {
+            P(-0.02f, 0.86f, 0.42f, -0.2f, 0.9f, 0.3f, -14f, 12f, 0.34f, -0.04f, stance: 0.94f),
+            P(0.18f, 0.82f, 0.42f, 0.22f, 0.92f, 0.28f, 12f, 12f, 0.35f, -0.04f, stance: 0.94f),
+            P(0.14f, 0.76f, 0.42f, 0.2f, 0.85f, 0.35f, 10f, 14f, 0.36f, -0.05f, stance: 0.96f),
+            P(0.12f, 0.84f, 0.42f, -0.15f, 0.9f, 0.35f, 4f, 11f, 0.35f, -0.06f, stance: 0.96f),
+            default, default, // these come down over it
+            P(0.3f, 0.7f, 0.34f, -0.75f, -0.36f, 0.5f, 20f, 18f, 0.4f, -0.03f, stance: 0.98f),
+            P(0.1f, 0.84f, 0.43f, -0.2f, 0.9f, 0.3f, -2f, 12f, 0.35f, -0.05f, stance: 0.96f),
+        };
+        static readonly Pose waitingLow = P(0.24f, 0.8f, 0.3f, -0.62f, -0.46f, 0.58f, 18f, 13f, 0.33f, -0.03f, stance: 0.96f);
+        static readonly Vector2[] lowSpots = { new Vector2(0.08f, 1.42f), new Vector2(-0.12f, 1.28f), new Vector2(-0.12f, 1.26f), new Vector2(0.02f, 1.32f), default, default, new Vector2(0.04f, 0.42f), new Vector2(0f, 1.3f) };
+
+        /// <summary>A guard that is held at the wrong height for a cut, and stops it all the same because it came just in time, does so as one held in the middle.</summary>
+        static int Fit(int cut, int level) => Sim.Covers(level, cut) ? level : 0;
+
+        public static Pose Guard(int cut, int level)
+        {
+            if (cut < 0) return level > 0 ? waitingHigh : level < 0 ? waitingLow : waiting;
+            level = Fit(cut, level);
+            return level > 0 ? highGuards[cut] : level < 0 ? lowGuards[cut] : guards[cut];
+        }
 
         /// <summary>A parry: the other blade is beaten aside, and the point comes to rest in their face. For cuts from the left, and from the right.</summary>
         static readonly Track[] beats =

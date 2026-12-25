@@ -22,10 +22,10 @@ public class SaberDuel : Scenario
         {
             ("Slash", "Tap it up to three times. From further off, it's a lunge."),
             ("Heavy", "Slow, but it breaks a guard down. From further off, it's a leap."),
-            ("Low sweep", "Trips your rival, even behind a guard. Dodge it or parry it."),
+            ("Low sweep", "Trips your rival. Of the guards, only a low one stops it."),
+            ("Guard height", "While guarding, hold up for high or down for low. High is best against heavies. Low stops sweeps, but not heavies."),
             ("Parry and dodge", "Raise your guard just before a blow, or dodge the way you hold."),
-            ("The Force", "Hold it, then a direction: toward pushes, away pulls, up throws them in the air, down slams them. Costs half the purple bar."),
-            ("Saber throw", "Hold guard and press the Force. Costs the same. A guard stops it."),
+            ("The Force", "Toward pushes, away pulls, up throws them in the air, down slams them. Costs half the purple bar, and so does throwing your saber."),
             ("Saber Storm", "Hits fill the gold bar. When it's full, press slash and heavy together."),
         },
         Controls = new[]
@@ -34,7 +34,7 @@ public class SaberDuel : Scenario
             new Briefing.Binding("Slash", "[F]", "[Comma]", "[X]"),
             new Briefing.Binding("Heavy", "[G]", "[Period]", "[Y]"),
             new Briefing.Binding("Low sweep", "[T]", "[Semicolon]", "[A]"),
-            new Briefing.Binding("The Force", "Hold [H]", "Hold [/]", "Hold [RT]"),
+            new Briefing.Binding("The Force", "[H] + direction", "[/] + direction", "[Right stick]"),
             new Briefing.Binding("Guard", "Hold [Q]", "Hold [Right Ctrl]", "Hold [LT]"),
             new Briefing.Binding("Dodge", "[Left Shift]", "[Right Shift]", "[B]"),
             new Briefing.Binding("Saber throw", "[Q] + [H]", "[Right Ctrl] + [/]", "[LT] + [RT]"),
@@ -77,7 +77,7 @@ public class SaberDuel : Scenario
     void OnDestroy()
     {
         view?.Destroy();
-        Controls.TriggerSpecial = false;
+        Controls.TriggerSpecial = Controls.ForceStick = false;
     }
 
     public override void StartRound()
@@ -98,7 +98,7 @@ public class SaberDuel : Scenario
     protected override void Update()
     {
         if (view == null) return;
-        Controls.TriggerSpecial = true; // every frame: the round before this one switches it off as it goes
+        Controls.TriggerSpecial = Controls.ForceStick = true; // every frame: the round before this one switches them off as it goes
         if (!joiner && open) for (int p = 0; p < 2; p++) input[p].Read(p);
         base.Update();
 
