@@ -36,6 +36,7 @@ namespace Sunder
         readonly Stone[] stones = new Stone[36];
         readonly Rest[] rests = new Rest[2];
         readonly List<Fall> falls = new List<Fall>();
+        readonly Material solid, falling;
         int nextSpark, nextPuff, nextWave, nextStone, standing = -1;
         readonly List<Mark>[] hands = { new List<Mark>(), new List<Mark>(), new List<Mark>(), new List<Mark>() }, kicks = { new List<Mark>(), new List<Mark>(), new List<Mark>(), new List<Mark>() }, paths = { new List<Mark>(), new List<Mark>() };
         readonly float[] aura = new float[2], hitsFor = new float[2];
@@ -76,18 +77,19 @@ namespace Sunder
                 if (columns[i] != null) columns[i].transform.SetParent(feet[i], true);
             }
             var rocks = new List<Renderer>();
-            var rubble = SunderLook.Put("Rubble", root, SunderLook.Rock(), (r, part, forms) => rocks.Add(r));
+            var rubble = SunderLook.Put("Rubble", root, SunderLook.Rubble(), (r, part, forms) => rocks.Add(r));
             for (int i = 0; i < stones.Length && rocks.Count > 0; i++)
             {
                 var t = new GameObject("Stone").transform;
                 t.SetParent(root, false);
                 var copy = i < rocks.Count ? rocks[i] : Object.Instantiate(rocks[i % rocks.Count].gameObject, t, false).GetComponent<Renderer>();
                 if (i < rocks.Count) SunderLook.Hang(copy, rubble, t);
-                SunderLook.Plain(copy, SunderLook.Rock());
+                SunderLook.Plain(copy, SunderLook.Rubble());
                 stones[i] = new Stone { At = t, Look = copy, Life = 0f };
                 copy.enabled = false;
             }
             glow = new SunderGlow(root);
+            solid = SunderLook.Rock(); falling = SunderLook.Falling();
         }
 
         public void Destroy()
@@ -526,6 +528,8 @@ namespace Sunder
                 int k = falls.FindIndex(l => l.Column == i);
                 bool up = (standing & 1 << i) != 0;
                 if (columns[i].enabled != (up || k >= 0)) columns[i].enabled = up || k >= 0;
+                var stone = k >= 0 ? falling : solid;
+                if (columns[i].sharedMaterial != stone) columns[i].sharedMaterial = stone;
                 if (k < 0) { if (feet[i].localRotation != Quaternion.identity) { feet[i].localRotation = Quaternion.identity; feet[i].position = new Vector3(Basin.Columns[i].X, 0f, Basin.Columns[i].Z); } continue; }
                 // It leans, goes over faster and faster, and sinks.
                 float a = falls[k].Age, down = 88f * Mathf.Pow(Mathf.Clamp01(a / 1.25f), 2.4f);

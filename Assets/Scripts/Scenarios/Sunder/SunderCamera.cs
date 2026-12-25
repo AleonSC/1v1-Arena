@@ -14,7 +14,7 @@ namespace Sunder
         readonly int player;
         readonly PostFx post;
         Vector3 focus, way, at, look;
-        float open, rush, far, flank = 1f, swap;
+        float open, rush, far, flank = 1f, swap, lift;
         int shoulder = 1;
         Shot shot = Shot.End;
         bool placed;
@@ -42,7 +42,7 @@ namespace Sunder
             float aspect = Mathf.Max(0.3f, Camera.aspect);
             bool narrow = aspect < 1.25f;
             var next = d.Star >= 0 ? Shot.Stage : d.Over ? Shot.End : d.Locked ? Shot.Clash : Shot.Chase;
-            bool cut = !placed || next != shot && (next == Shot.Stage || shot == Shot.Stage);
+            bool cut = !placed || next != shot && (next == Shot.Stage || shot == Shot.Stage || next == Shot.End && (figures[1 - d.Winner].Heart - at).sqrMagnitude > 121f); // too far to fly there
             shot = next;
             float want = 52f, fast = 0f;
             Vector3 toAt, toLook;
@@ -98,7 +98,7 @@ namespace Sunder
             // Straight above or below, "ahead" would mean nothing: it never looks up or down by more than so much.
             var aim = flat.sqrMagnitude > 0.05f ? flat.normalized : me.Face;
             float steep = Mathf.Clamp(to.y / Mathf.Max(1f, flat.magnitude), -1.1f, 1.1f) * 0.8f;
-            if (cut) { focus = mine; way = (aim + Vector3.up * steep).normalized; far = 5f; shoulder = 1; flank = 1f; swap = 0f; }
+            if (cut) { focus = mine; way = (aim + Vector3.up * steep).normalized; far = 5f; shoulder = 1; flank = 1f; swap = lift = 0f; }
             focus = Vector3.Lerp(focus, mine, 1f - Mathf.Exp(-dt * 16f));
             // Toe to toe it looks at them from the side, whichever is nearer, or its own fighter would hide the other one.
             // It only follows once they have turned too far, so that slipping past each other doesn't spin the world round.
@@ -121,7 +121,12 @@ namespace Sunder
             if (swap <= 0f && Blocked(shoulder) && !Blocked(-shoulder)) { shoulder = -shoulder; swap = 0.6f; }
             else if (swap <= -1.5f && shoulder < 0 && !Blocked(1)) { shoulder = 1; swap = 0.6f; }
             flank = Mathf.MoveTowards(flank, shoulder, dt * 5f);
-            at = Clear(d, focus, focus - way * far + right * (home * flank) + Vector3.up * over);
+            // Its back against the stone: up, and look down past its own head.
+            Vector3 eye = focus - way * far + right * (home * flank) + Vector3.up * over, room = eye - focus;
+            bool tight = Basin.Along(d.Standing, focus, room.normalized, room.magnitude, 0.45f, out _) < 3.4f;
+            lift = Mathf.MoveTowards(lift, tight ? 1f : 0f, dt * (tight ? 5f : 1.4f));
+            float up = Mathf.SmoothStep(0f, 1f, lift);
+            at = Clear(d, focus, eye + way * (far * 0.62f * up) + Vector3.up * (far * 0.72f * up));
             look = focus + way * Mathf.Min(gap * 0.5f, 10f) + Vector3.up * 0.15f;
             // The other one has to stay in the picture, whatever the camera is busy with.
             var there = Vector3.Lerp(look, theirs, Mathf.Clamp01((Vector3.Angle(theirs - at, look - at) - (narrow ? 12f : 19f)) / 40f));
@@ -166,8 +171,8 @@ namespace Sunder
             float wide = narrow ? 1.35f : 1f;
             if (lost.F < 78)
             {
-                Vector3 there = figures[1 - d.Winner].Heart, dir = lost.Way.sqrMagnitude > 0.01f ? lost.Way : won.Face;
-                dir.y = 0f;
+                Vector3 there = figures[1 - d.Winner].Heart, dir = new Vector3(lost.Way.x, 0f, lost.Way.z);
+                if (dir.sqrMagnitude < 0.05f) dir = won.Face; // straight up
                 var side = Vector3.Cross(Vector3.up, dir.normalized);
                 Go(Clear(d, there, there - dir.normalized * 3.6f * wide + side * 4.4f * wide + Vector3.up * 1.5f), there, cut, dt, 5f);
                 return;

@@ -1,6 +1,10 @@
 // The columns, the cliffs and the rubble. colour.rgb = the stone, colour.a = how wet it is.
 Shader "Arena/Sunder Rock"
 {
+    Properties
+    {
+        _Thin ("Gone nearer than x to the eye, whole beyond y. For falling stone, which mustn't hide the fight", Vector) = (0, 0, 0, 0)
+    }
     SubShader
     {
         Tags { "RenderType" = "Opaque" "Queue" = "Geometry" }
@@ -12,6 +16,8 @@ Shader "Arena/Sunder Rock"
             #pragma vertex vert
             #pragma fragment frag
             #include "Sunder.cginc"
+
+            float4 _Thin;
 
             struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; half4 color : COLOR; };
             struct v2f { float4 pos : SV_POSITION; float3 world : TEXCOORD0; half3 normal : TEXCOORD1; half4 color : COLOR; };
@@ -28,6 +34,8 @@ Shader "Arena/Sunder Rock"
 
             half4 frag(v2f i) : SV_Target
             {
+                if (_Thin.y > 0) // in a fine grain of holes, so that nothing has to be drawn in order
+                    clip(smoothstep(_Thin.x, _Thin.y, distance(_WorldSpaceCameraPos, i.world)) - 0.004 - 0.99 * frac(52.9829189 * frac(dot(i.pos.xy, float2(0.06711056, 0.00583715)))));
                 half3 n = normalize(i.normal), view = normalize(_WorldSpaceCameraPos - i.world);
                 float2 across = abs(n.y) > 0.6 ? i.world.xz : float2(dot(i.world.xz, float2(-n.z, n.x)), i.world.y);
                 half grain = Clouds(across * float2(2.1, 0.55)) * 0.7 + Noise(across * 9) * 0.3;

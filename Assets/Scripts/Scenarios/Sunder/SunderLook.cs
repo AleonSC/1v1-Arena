@@ -77,6 +77,9 @@ namespace Sunder
 
         public static Material Body() => New("Sunder body", ref body, "SunderBody");
         public static Material Rock() => New("Sunder rock", ref rock, "SunderRock");
+        /// <summary>The same stone as it falls: it thins out right in front of an eye.</summary>
+        public static Material Falling() { var m = New("Sunder falling", ref rock, "SunderRock"); m.SetVector("_Thin", new Vector4(6.5f, 11f, 0f, 0f)); return m; }
+        public static Material Rubble() { var m = New("Sunder rubble", ref rock, "SunderRock"); m.SetVector("_Thin", new Vector4(2f, 3.6f, 0f, 0f)); return m; }
         public static Material Sky() => New("Sunder sky", ref sky, "SunderSky");
         public static Material Water() => New("Sunder water", ref water, "SunderWater");
         public static Material Glow() => New("Sunder glow", ref glow, "SunderGlow");
