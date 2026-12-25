@@ -13,7 +13,7 @@ pip install bpy==5.3.1 numpy scipy pillow xatlas
 | The islands far away | `python3 export.py Far` | seconds |
 | How a cloud looks (`clouds.py`) | `python3 clouds.py puffs` | minutes |
 | The clouds along the horizon | `python3 clouds.py horizon` | minutes |
-| The menu's picture (`menu.py`) | `python3 menu.py` (`quick` for a small one in `work/`) | ten minutes or more on 4 cores |
+| The menu's picture (`menu.py`) | `python3 menu.py` (`quick` for a small one in `work/`) | three minutes on 4 cores |
 
 - `work/` (not in git) keeps a `.blend` of every model, to open in Blender. Set `ACES_WORK` to put it elsewhere.
 - **The islands are what you fly into.** `islands.py` reads `Rocks` from `Sim/World.cs`, so move a rock there and run it again. Never move one here.
