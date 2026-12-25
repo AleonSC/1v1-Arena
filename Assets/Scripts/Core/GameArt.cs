@@ -57,6 +57,7 @@ public static class GameArt
         { typeof(Broadside), new Entry { Tagline = "One ship, one pair of hands", Draw = Volley, Start = 0.8f } }, // and this
         { typeof(ThinIce), new Entry { Tagline = "Left, right, left, right", Draw = Skaters, Start = 0.5f } }, // and this
         { typeof(AceHigh), new Entry { Tagline = "Two planes, one sky", Draw = Dogfight, Start = 0.9f } }, // and this
+        { typeof(DeadAir), new Entry { Tagline = "One dot, and it's late", Draw = Blip, Start = 0.5f } }, // and this
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -818,6 +819,36 @@ public static class GameArt
             float size = 0.7f + 1.1f * Mathf.Repeat(i * 0.754878f, 1f), y = Mathf.Repeat(i * 0.569840f * 300f + t * (14f + 16f * size), 300f) - 150f, x = Mathf.Repeat(i * 0.618034f, 1f) * 380f - 190f + 9f * Sin(t * 0.8f + i);
             c.Glow(new Vector2(x, y), size * 2.1f, new Color(0.92f, 0.95f, 1f, 0.75f));
         }
+    }
+
+    static readonly Texture2D[] deck = new Texture2D[3];
+
+    /// <summary>A dot on an old monitor, and who it stands for coming up behind it. Art/DeadAir/menu.py drew them and says where the glass is.</summary>
+    static void Blip(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.02f, 0.02f, 0.03f));
+        for (int i = 0; i < deck.Length; i++) if (deck[i] == null) deck[i] = Resources.Load<Texture2D>("DeadAir/Menu" + i);
+        if (deck[0] == null || deck[1] == null || deck[2] == null) return;
+        float beat = Mathf.Repeat(t, 1.5f) / 1.5f, alarm = Mathf.Exp(-beat * 2.6f) * Mathf.Clamp01(beat * 14f), sway = Sin(t * 0.8f);
+        c.Image(deck[0], new Shift(-1.5f * Sin(t * 0.4f), 0f, 1.03f));
+        c.Glow(-86f, -84f, 70f, new Color(1f, 0.12f, 0.05f, 0.75f * alarm));
+        c.Image(deck[1], new Shift(2.2f * sway, 1.4f * Sin(t * 1.6f), 1.02f + 0.02f * Sin(t * 0.5f), 0f, 40f));
+        var desk = new Shift(3f * Sin(t * 0.4f), 0.8f * Sin(t * 0.6f), 1.03f, 0f, 80f);
+        c.Image(deck[2], desk);
+
+        // The beam comes by and finds them: a ring, a dot, and then only what is left of it.
+        const float sweep = 2.6f;
+        float since = Mathf.Repeat(t, sweep);
+        int n = Mathf.FloorToInt(t / sweep) % 5;
+        Vector2 Glass(float x, float y) => desk.Of(1f + 121f * (x - 0.5f), 58f + 86f * (y - 0.5f));
+        var at = Glass(0.30f + 0.09f * n, n % 2 == 0 ? 0.49f : 0.37f);
+        float left = Mathf.Exp(-since * 0.9f), line = Mathf.Repeat(t, sweep) / sweep;
+        var green = new Color(0.45f, 1f, 0.6f);
+        for (int k = 0; k < 5; k++) { var top = Glass(line - k * 0.008f, 0.5f); c.Box(top.x, top.y, 1.2f, 78f, UI.Alpha(green, 0.12f * (1f - k / 5f))); }
+        c.Glow(at, 11f, UI.Alpha(green, 0.9f * left));
+        c.Dot(at.x, at.y, 2.6f, UI.Alpha(new Color(0.85f, 1f, 0.9f), 0.25f + 0.75f * left));
+        if (since < 0.6f) c.Glow(at, 10f + 40f * since, UI.Alpha(green, 0.55f * (1f - since / 0.6f)));
+        c.Glow(1f, 58f, 105f, new Color(0.2f, 1f, 0.45f, 0.10f + 0.03f * Sin(t * 31f)));
     }
 
     static readonly Texture2D[] sky = new Texture2D[3];
