@@ -27,8 +27,8 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice and Ace High the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High and Dumpster Dive the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
@@ -287,6 +287,24 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 - **Slipstream:** there's less wind right behind your rival. You can also shove them aside.
 - **Thin ice:** red lanterns mark it. Steer round, or it breaks under you and costs you almost half your speed. The snow along the banks slows you too.
 
+**Dumpster Dive (first-person, split screen locally):** you're both thrown into a pit full of rubbish. Five bananas are buried in it. Dig one out, carry it to the incinerator and press the button. First to burn three wins.
+
+| | Player 1 | P2 | Gamepad |
+|---|---|---|---|
+| Move, run | W A S D, hold Left Shift | Arrows, hold Right Shift | Left stick, hold A |
+| Look | Mouse | I J K L | Right stick |
+| Grab, and keep hold | Hold Right-click (or E) | Hold O | Hold LT |
+| Throw: hold to aim, let go | Click (or F) | Enter | RT |
+| Punch, press the button | Click (or F) | Enter | RT |
+| Jump | Space | Right Shift | A |
+
+- **Digging:** pull things off the heaps and throw them behind you. Flies buzz over every buried banana: look and listen.
+- **Throwing:** dots show the way it will go, and turn red when it would hit. Heavy things don't fly as far, but knock people over.
+- **Holding on:** up close, right-click grabs your rival and slows them down. Punch their arms and they drop things, their legs and they stumble.
+- **If you're held:** grab back and punch, or keep your banana, keep moving and punch the arm that holds you. A few of those and they lose their grip.
+- **Incinerator:** a banana in the tray counts for whoever presses, so guard yours. The peel comes back out, and is slippery.
+- In the last minute every banana is marked. Time-out: whoever has burnt more wins.
+
 **Ace High (3D dogfight, split screen locally):** Player 1 flies the red plane, Player 2 the blue one. Shoot your rival down three times.
 
 | | Fly (up is up) | Guns | Rocket | Boost (hold) | Brake (hold) | Barrel roll | Flares |
@@ -339,6 +357,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 | Broadside | First person (split screen locally) | Sink the other ship while you keep yours afloat (3 minutes; time-out: less water) |
 | Thin Ice | Behind your skater (split screen locally) | First over the line (2½ minutes; time-out: furthest ahead) |
 | Ace High | Behind your plane (split screen locally) | First to three shoot-downs (3 minutes; time-out: most shoot-downs, then most health) |
+| Dumpster Dive | First person (split screen locally) | First to burn three bananas (4 minutes; time-out: most bananas) |
 
 ## Add a scenario
 1. Create a class in `Assets/Scripts/Scenarios/` that inherits `Scenario`.
@@ -442,6 +461,9 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Scenarios/Aces/` — Ace High. `Sim/` is the dogfight itself (no scene objects, 60 steps a second): `Battle.cs` (guns, rockets, supplies, shoot-downs), `Plane.cs` (flying), `World.cs` (cliffs, clouds, airship), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `AceHigh.cs` ties it to the match and `Yoke.cs` turns mouse, keys and sticks into flying; `AcesView.cs` (world, effects), `AcesPlane.cs`, `AcesClouds.cs`, `AcesGlow.cs` (tracers, fire, smoke), `AcesLook.cs` (models, materials, light), `AcesCamera.cs`, `AcesHud.cs`, `AcesAudio.cs` (engines, wind) and `AcesMusic.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Aces/` + `Resources/Aces/` — its planes, islands, clouds and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Aces/README.md)
+- `Scenarios/Dump/` — Dumpster Dive. `Sim/` is the game itself (no scene objects, 60 steps a second): `DumpSim.cs` (grabbing, throwing, punching, holding on, the incinerator), `Diver.cs` (a player), `Heap.cs` (over a thousand loose pieces of rubbish), `Junk.cs` (what there is, and how heavy), `Pit.cs` (walls, ground, heaps), `Rules.cs` (every number to tune), `Brain.cs` and `Trails.cs` (bot).
+  `DumpState.cs` is one moment of it, from the simulation or the network, and says what has to be sent. `DumpView.cs` (cameras, what happens), `DumpAir.cs` (pit, light, incinerator), `DumpLook.cs` (models, drawing the rubbish), `DumpBody.cs` and `DumpPose.cs` (divers), `DumpFx.cs` (dust, flies, aim line), `DumpHud.cs`, `DumpAudio.cs` and `DumpSounds.cs` turn that into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Dump/` + `Resources/Dump/` — its pit, rubbish, divers and incinerator, made in Blender by script, and their shaders. [How to change them](Art/Dump/README.md)
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
 
 ## Tune the spin-outs
@@ -542,3 +564,14 @@ All in `Scenarios/Aces/Sim/Rules.cs`:
 - `SupplyEvery`, `Repair`, `HotFor` — balloons
 
 In `Brain.cs`, the bot's skill sets how well it aims, how soon it rolls and how often it fires.
+
+## Tune Dumpster Dive
+All in `Scenarios/Dump/Sim/Rules.cs`:
+- `Bananas`, `ToWin`, `Seconds`, `Hints` — how many there are, how many win, how long a match lasts and when every banana is marked
+- `Walk`, `Run`, `LoadSlow`, `WeightSlow` — how fast divers are, and how much rubbish round the legs or in the hands slows them
+- `ThrowSpeed`, `ThrowWeight`, `ChargeTime` — how far things fly, and how long aiming takes
+- `HitPer`, `HitMost`, `BalanceBack`, `FloorTime` — how easily people fall over, and how long they stay down
+- `PunchArm`, `PunchLeg`, `HoldArm` — how many punches it takes to make somebody drop something or stumble
+- `HeldSlow`, `GripPunched`, `GripFights`, `GripTires` — how much being held slows you, and what makes a grip give way
+
+How heavy each thing is stands in `Junk.cs`. In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot plays.
