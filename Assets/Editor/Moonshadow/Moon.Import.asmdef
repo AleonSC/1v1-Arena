@@ -1,0 +1,7 @@
+{
+    "name": "Moon.Import",
+    "rootNamespace": "",
+    "references": ["Moon.Sim"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}
