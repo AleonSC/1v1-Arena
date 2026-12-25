@@ -11,7 +11,7 @@ using UnityEngine;
 /// Thin Ice's (Art/Skate/menu.py), Ace High's (Art/Aces/menu.py), Dumpster Dive's (Art/Dump/menu.py),
 /// Dead Air's (Art/DeadAir/menu.py), Blockfall's (Art/Blockfall/menu.py), Last Train's (Art/Train/look.py),
 /// Ripcord's (Art/Ripcord/menu.py), Taken's (Art/Taken/menu.py), Hush's (Art/Hush/menu.py),
-/// Moonshadow's (Art/Moonshadow/menu.py) and Flesh Wound's (Art/FleshWound/menu.js).
+/// Moonshadow's (Art/Moonshadow/menu.py), Flesh Wound's (Art/FleshWound/menu.js) and The Floor Is Lava's (Art/Lava/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -70,6 +70,7 @@ public static class GameArt
         { typeof(Hush), new Entry { Tagline = "Not a sound. Not a glance", Draw = Strollers, Start = 0.55f } }, // and this
         { typeof(Moonshadow), new Entry { Tagline = "Two ninja, one lantern too many", Draw = Stalkers, Start = 0.6f } }, // and this
         { typeof(FleshWound), new Entry { Tagline = "No hit points. Just anatomy", Draw = Swordsmen, Start = 0.4f } }, // its own mockup drew this
+        { typeof(TheFloorIsLava), new Entry { Tagline = "Bed to couch, no floor", Draw = Climbers, Start = 0.5f } }, // and Blender this
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -968,6 +969,36 @@ public static class GameArt
         float hit = Mathf.Repeat(t, 2.4f);
         for (int i = 0; i < 7 && hit < 0.35f; i++)
             c.Oval(-18f + (i - 3f) * 70f * hit, -72f - (30f + 11f * (i * 3 % 7)) * hit + 160f * hit * hit, 2.6f, 2.6f, new Color(1f, 0.98f, 0.94f, 1f - hit / 0.35f));
+    }
+
+    static readonly Texture2D[] house = new Texture2D[3];
+
+    /// <summary>The Floor Is Lava: blue swings on the chandelier, red is in the air, and embers go up all over the living room. From menu.py.</summary>
+    static void Climbers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.10f, 0.03f, 0.02f));
+        for (int i = 0; i < house.Length; i++) if (house[i] == null) house[i] = Resources.Load<Texture2D>("Lava/Menu" + i);
+        if (house[0] == null || house[1] == null || house[2] == null) return;
+        var room = new Shift(-1.5f * Sin(t * 0.5f), 0f, 1.03f);
+        c.Image(house[0], room);
+        // It breathes, and bursts here and there.
+        c.Glow(-70f, 128f, 120f, new Color(1f, 0.42f, 0.08f, 0.20f + 0.10f * Sin(t * 1.7f)));
+        c.Glow(80f, 118f, 110f, new Color(1f, 0.42f, 0.08f, 0.20f + 0.10f * Sin(t * 1.3f + 2f)));
+        for (int i = 0; i < 3; i++)
+        {
+            float age = Mathf.Repeat(t * 0.55f + i * 0.37f, 1f), turn = Mathf.Floor(t * 0.55f + i * 0.37f);
+            float x = -125f + 250f * Mathf.Repeat(turn * 0.618f + i * 0.31f, 1f), y = 82f + 38f * Mathf.Repeat(turn * 0.382f + i * 0.17f, 1f), pop = Mathf.Clamp01((age - 0.7f) / 0.3f);
+            c.Oval(x, y, (3f + 11f * age) * (1f + 0.5f * pop), (2f + 7f * age) * (1f + 0.3f * pop), new Color(1f, 0.72f, 0.25f, 0.85f * Mathf.Min(1f, age * 4f) * (1f - pop)));
+        }
+        c.Image(house[1], new Shift(4.5f * Sin(t * 1.9f), 1.2f * Mathf.Abs(Sin(t * 1.9f)), 1.03f, 98f, -150f));
+        float hop = Mathf.Repeat(t * 0.8f, 1f);
+        c.Image(house[2], new Shift(-3f + 6f * hop - 6f * Mathf.SmoothStep(0f, 1f, (hop - 0.9f) * 10f), 10f - 34f * hop * (1f - hop), 1.03f, -95f, 30f));
+        for (int i = 0; i < 26; i++)
+        {
+            float age = Mathf.Repeat(t * (0.22f + 0.14f * Mathf.Repeat(i * 0.382f, 1f)) + i * 0.618f, 1f);
+            float x = -165f + 330f * Mathf.Repeat(i * 0.7549f, 1f) + 9f * Sin(t * 1.6f + i * 2.1f) * age, y = 135f - 215f * age;
+            c.Spark(new Vector2(x, y), (1.6f + 1.6f * Mathf.Repeat(i * 0.271f, 1f)) * (1f - age * 0.6f), Color.Lerp(new Color(1f, 0.85f, 0.45f, 1f), new Color(1f, 0.32f, 0.06f, 0f), age));
+        }
     }
 
     static readonly Texture2D[] sky = new Texture2D[3];

@@ -21,6 +21,8 @@ public partial class GameManager
     static readonly Ballot ballot = new Ballot();
     static readonly Profile[] profiles = new Profile[2];
     readonly Outfit[] worn = new Outfit[Party.Most];
+    /// <summary>What a player has on, for games that they walk about in as themselves.</summary>
+    public static Outfit WornBy(int player) => Instance != null ? Instance.worn[Make.Seats[player]] : default;
     DenRoom den;
     DenTune music;
 
