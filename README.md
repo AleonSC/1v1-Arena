@@ -55,10 +55,10 @@ For friends who are somewhere else.
   host's firewall — Windows usually asks the first time you host.
 - The red player's machine runs the match; the blue player's and the spectators' stream the picture (~30 updates/sec). Everything goes through the host's machine, so the best connection should host.
   Expect the joiner to feel the ping: next to nothing over LAN, typically 5–40 ms over a direct Tailscale connection.
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Taken, Hush, Moonshadow and Flesh Wound the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Taken, Hush, Moonshadow and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Taken, Hush, Moonshadow, Flesh Wound and Redline the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Taken, Hush, Moonshadow, Redline and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
-- In Ripcord the joiner's pull is judged on their own screen, so ping doesn't spoil the timing.
+- In Ripcord the joiner's pull is judged on their own screen, so ping doesn't spoil the timing. In Redline the joiner's whole car runs on their own machine, for the same reason.
 - If Player 2 drops mid-match, or nothing is heard from them for a few seconds, the host pauses until they're back.
 
 ## Controls (the same 5 buttons in most scenarios)
@@ -232,6 +232,19 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 - **Block** with blade or shield. Only what really meets them is stopped, so hold them where the blow comes.
 - **Stuck:** a deep blade, or one in bone, won't come out by pulling. Flick the mouse (or stick) hard, over and over.
 - A knee or elbow forced the wrong way hard enough breaks.
+
+**Redline (behind your car):** a drag race over a quarter of a mile. No steering: all you do is hold the gas and shift through an H-gate. First to two runs wins.
+
+| | Player 1 | P2 | Gamepad |
+|---|---|---|---|
+| Gas (hold) | Space | Enter | RT |
+| Lever left, right (hold) | A D | Left, Right | Left stick |
+| Into gear | W S | Up, Down | Left stick |
+
+- **The gate:** 1, 3 and 5 are up, 2, 4 and 6 down. Hold left for 1 and 2, right for 5 and 6, nothing for 3 and 4. So 1st is left + up, 2nd left + down, 3rd up, 4th down.
+- **The start:** hold the gas so that the needle sits in the green, and go into 1st when the light turns green. Too early and your engine dies for a moment. Too few revs and it bogs down, too many and the tyres spin.
+- **Shift** while the needle is in the green. Perfect goes in quicker and pulls harder for a moment. Early or late costs speed.
+- **Wrong gear:** far too low hurts the engine for the rest of the run, too high and it hardly pulls.
 
 **Air Hockey:** first to 7 goals, or most after 2½ minutes. Level? Golden goal, and the goals keep growing.
 Vs bot / online, the mouse moves your mallet and Click uses a power-up (W A S D + Space work too). With two at one screen: the usual keys, seen from the side.
@@ -569,13 +582,14 @@ At half its spin a blade wakes its beast, which floats above it and uses its pow
 | Hush | Over the shoulder (split screen locally) | Put your rival down, or get them noticed (100 seconds, the second half with knives; time-out: most health) |
 | Moonshadow | Third person (split screen locally) | Kill the other ninja, first to two rounds (3 minutes each; time-out: most health) |
 | Flesh Wound | From the side | Put your rival down with a sword, twice (90 seconds a bout; time-out: least blood lost) |
+| Redline | Behind your car (split screen locally) | First over the line, twice |
 
 ## Add a scenario
 1. Create a class in `Assets/Scripts/Scenarios/` that inherits `Scenario`.
 2. Build the world in `BuildWorld()`, parenting everything under `transform` (auto-cleaned after the round).
    Make objects with `Make.Prim` and materials with `Make.Lit`. `GameObject.CreatePrimitive` on its own is pink in builds: Unity leaves out its material.
 3. Gate player input on `IsPlaying`. Use `Controls.Horizontal/Vertical/ActionPressed(playerIndex)`, or `Controls.Pointer(playerIndex, ...)`
-   for the mouse (vs bot / online only, so offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand(who)` for a cursor that also works with keys and a gamepad. `Controls.LocalStaff(who)` is Tightrope's, `Controls.LocalNinja(who)` Moonshadow's, `Controls.LocalSword(who)` Flesh Wound's.
+   for the mouse (vs bot / online only, so offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand(who)` for a cursor that also works with keys and a gamepad. `Controls.LocalStaff(who)` is Tightrope's, `Controls.LocalNinja(who)` Moonshadow's, `Controls.LocalSword(who)` Flesh Wound's, `Controls.Gears(who)` Redline's gear lever.
 4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs.
 5. Add the type to `ScenarioTypes` in `GameManager.cs`.
 6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds and the pause menu. For a hard mode, fill in `HardMode` and `HardRules` there (the skull then appears by itself) and check `Hard` once the round starts.
@@ -591,9 +605,9 @@ sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` a
 
 Whenever what is sent changes (a new number in `HudData()`, another order), or the rules of Square Up, which both machines play out, add one to `Format` in `Core/Net/NetSession.cs`: that's how two versions of the game know not to play each other. A new game needs nothing, the list of games counts by itself.
 
-Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `Moonshadow.cs` and `FleshWound.cs`
+Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `Moonshadow.cs`, `FleshWound.cs` and `Redline.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
-`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs` sends the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`.
+`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs` sends the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`.
 **Spectators** get what Player 2's machine gets, and run the same code: `NetSession.Watching` is true there, and they send nothing. So a joiner that plays ahead or shows its own choices at once mustn't do that while watching (see `Hockey/Sim/Online.cs`, `Moonshadow.cs`), and `Make.PlayerName(p)` gives the right names.
 
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`).
@@ -720,6 +734,9 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/FleshWound/` — Flesh Wound. `Sim/` is the game itself (no scene objects, 600 steps a second): `Match.cs` (bouts, clock), `Duel.cs` (steel against steel, shields and bodies), `Fighter.cs` (limbs, joints, wounds), `Brain.cs` (bot; it plays through the same inputs as a person), `Geo.cs`, `Rules.cs` (every number to tune, and where everything in a body is).
   `FleshState.cs` is one moment of it, from the simulation or the network. `FleshView.cs` (camera, labels), `FleshArt.cs` (the picture, drawn exactly where the rules test), `Pen.cs` (smooth flat shapes in one mesh), `FleshHud.cs` and `FleshSounds.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Mockups/SwordDuel/` — the same rules in a browser page, to try ideas quickly. `Art/FleshWound/menu.js` has it draw the menu picture.
+- `Scenarios/Strip/` — Redline. `Sim/` is the race itself (no scene objects, 120 steps a second): `Car.cs` (engine, clutch, gearbox, tyres), `Meet.cs` (start lights, runs, time slips), `Rules.cs` (every number to tune), `Brain.cs` (bot; it works the same pedal and lever), `Online.cs`.
+  `Redline.cs` ties it to the match; `StripView.cs` (strip, start lights, cameras), `StripRacer.cs` (a car), `StripFolk.cs` (onlookers), `StripFx.cs` (smoke, fire, confetti), `StripLook.cs` (models, materials), `StripHud.cs` (rev counter, gate, time slip), `StripSounds.cs` and `StripAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+- `Art/Strip/` + `Resources/Strip/` — its cars, strip, crowd, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Strip/README.md)
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
 
 ## Tune the spin-outs
@@ -935,3 +952,16 @@ All in `Scenarios/FleshWound/Sim/Rules.cs`:
 - `Bones.Bends` — how far each joint goes
 
 In `Brain.cs`, `Level.All` sets how well the easy, medium and hard bots play. Hands on a mouse: `PerDegree` in `FleshWound.cs`.
+
+## Tune Redline
+All in `Scenarios/Strip/Sim/Rules.cs`:
+- `ToWin`, `MostRuns`, `Length` — how many runs win a match, how many there can be, and how long the strip is
+- `Top`, `Pull`, `Torque`, `Limit` — how fast each gear goes, and how hard the engine pulls
+- `Green`, `Nearly` — where on the rev counter to change up, and what is still all right
+- `LaunchLow`, `BestLow`, `BestHigh`, `LaunchHigh` — revs for leaving the line
+- `HoldMin`, `HoldMax`, `AmberGap`, `Penalty` — the start lights, and what a red light costs
+- `Gate`, `Throw`, `Across`, `Quick` — how long the lever takes
+- `Boost`, `BoostTime` — what a perfect shift is worth
+- `TooFast`, `Bite`, `Dead`, `Hurt` — what a gear that is far too low does
+
+In `Brain.cs`, every `By(easy, hard)` is something that makes a bot worse or better. What stands along the strip is in `Art/Strip/world.py`.

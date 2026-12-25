@@ -34,3 +34,4 @@ Taken
 Hush
 Moonshadow
 FleshWound
+Redline
