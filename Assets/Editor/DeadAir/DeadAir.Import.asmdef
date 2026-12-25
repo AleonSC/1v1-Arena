@@ -1,0 +1,7 @@
+{
+    "name": "DeadAir.Import",
+    "rootNamespace": "",
+    "references": ["Derelict.Sim"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}
