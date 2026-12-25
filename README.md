@@ -285,15 +285,16 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 
 **Ace High (3D dogfight, split screen locally):** Player 1 flies the red plane, Player 2 the blue one. Shoot your rival down three times.
 
-| | Fly (up is up) | Guns | Rocket | Boost (hold) | Brake (hold) | Barrel roll |
-|---|---|---|---|---|---|---|
-| Player 1 | Mouse or W A S D | Click or F | Right click or E | Space | C | R |
-| Player 2 | Arrows or I J K L | Enter | O | Right Shift | H | U |
-| Gamepad | Left stick | Right trigger | Left trigger | A | B | X |
+| | Fly (up is up) | Guns | Rocket | Boost (hold) | Brake (hold) | Barrel roll | Flares |
+|---|---|---|---|---|---|---|---|
+| Player 1 | Mouse or W A S D | Click or F | Right click or E | Space | C | R | Q |
+| Player 2 | Arrows or I J K L | Enter | O | Right Shift | H | U | P |
+| Gamepad | Left stick | Right trigger | Left trigger | A | B | X | Y |
 
 - **Guns:** aim at the small ring ahead of your rival, where they will be when the bullets get there. Hold too long and the guns jam.
 - **Rockets:** keep your rival in front of you until the lock closes, then fire. You carry two, and get one back every 11 seconds.
 - **Barrel roll** when it says ROLL to shake a rocket off. Bullets bounce off a rolling plane too.
+- **Flares** blow up every rocket locked on to you, however far away, and any more in the next second and a half. They take 25 seconds to come back, so keep them for when you can't roll.
 - **Brake** to turn tighter and get behind them, **boost** to get away. Both use the same energy.
 - **Clouds** hide you: nothing can lock on to you inside one. **Balloons** carry repairs, rockets or red-hot guns: fly through one or shoot it.
 
@@ -530,6 +531,7 @@ All in `Scenarios/Aces/Sim/Rules.cs`:
 - `Magnet`, `MagnetPull`, `GunDamage`, `HeatUp` — how much bullets help you aim, what they do, and how soon the guns jam
 - `RocketDamage`, `RocketTurn`, `LockTime`, `RocketEvery` — how dangerous rockets are, and how many you get
 - `RollTime`, `RollEvery` — how long a barrel roll protects you, and how often
+- `FlareEvery`, `FlareFor` — how long flares take to come back, and how long they burn
 - `SupplyEvery`, `Repair`, `HotFor` — balloons
 
 In `Brain.cs`, the bot's skill sets how well it aims, how soon it rolls and how often it fires.
