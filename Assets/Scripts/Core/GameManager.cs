@@ -46,6 +46,7 @@ public partial class GameManager : MonoBehaviour
         typeof(Ripcord),
         typeof(CubeRage),
         typeof(GoldenParachute),
+        typeof(DropQuiz),
         typeof(RainbowsEnd),
         typeof(Tightrope),
         typeof(Broadside),

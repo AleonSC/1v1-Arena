@@ -10,7 +10,7 @@ using UnityEngine;
 /// Rainbow's End's (Art/Rainbow/menu.py), Tightrope's (Art/Tightrope/look.py), Broadside's (Art/Broadside/menu.py),
 /// Thin Ice's (Art/Skate/menu.py), Ace High's (Art/Aces/menu.py), Dumpster Dive's (Art/Dump/menu.py),
 /// Dead Air's (Art/DeadAir/menu.py), Blockfall's (Art/Blockfall/menu.py), Last Train's (Art/Train/look.py),
-/// Ripcord's (Art/Ripcord/menu.py), Cube Rage's (Art/CubeRage/menu.py), Golden Parachute's (Art/Chute/menu.py), Taken's (Art/Taken/menu.py), Hush's (Art/Hush/menu.py),
+/// Ripcord's (Art/Ripcord/menu.py), Cube Rage's (Art/CubeRage/menu.py), Golden Parachute's (Art/Chute/menu.py), Drop Quiz's (Art/Quiz/menu.py), Taken's (Art/Taken/menu.py), Hush's (Art/Hush/menu.py),
 /// Moonshadow's (Art/Moonshadow/menu.py), Flesh Wound's (Art/FleshWound/menu.js) and Redline's (Art/Strip/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
@@ -58,6 +58,7 @@ public static class GameArt
         { typeof(Ripcord), new Entry { Tagline = "One pull, then hope", Draw = Spinners, Start = 0.35f } }, // and this
         { typeof(CubeRage), new Entry { Tagline = "Smash it. Now fix it.", Draw = Smashers, Start = 0.75f } }, // and this
         { typeof(GoldenParachute), new Entry { Tagline = "Two divers, one parachute", Draw = Plungers, Start = 0.5f } }, // and this
+        { typeof(DropQuiz), new Entry { Tagline = "Wrong answer? Down you go", Draw = Dunces, Start = 0.6f } }, // and this
         { typeof(RainbowsEnd), new Entry { Tagline = "Carry the gold. Don't spill it.", Draw = Spill, Start = 0.7f } }, // so is this
         { typeof(Tightrope), new Entry { Tagline = "Keep your balance, take theirs", Draw = Walkers, Start = 0.3f } }, // and this
         { typeof(Broadside), new Entry { Tagline = "One ship, one pair of hands", Draw = Volley, Start = 0.8f } }, // and this
@@ -788,6 +789,33 @@ public static class GameArt
             else c.Image(plunge[i], new Shift(3f * Sin(t * 0.9f), 5f * Sin(t * 1.3f + 0.6f), 1.02f));
         }
         c.Spark(new Vector2(6f + 4f * Sin(t * 5.2f), 60f), 13f * Mathf.Pow(Mathf.Max(0f, Sin(t * 2.1f + 0.4f)), 6f), new Color(1f, 0.95f, 0.7f, 0.95f));
+    }
+
+    static readonly Texture2D[] quizzed = new Texture2D[3];
+
+    /// <summary>A quiz show with a trapdoor: they hang there, down they go, and the slime throws them back up.</summary>
+    static void Dunces(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.22f, 0.15f, 0.42f));
+        const float again = 3.4f, drop = 1.4f, wet = 1.75f, back = 2.6f;
+        float now = Mathf.Repeat(t, again), since = now - wet;
+        // How far down they are: 215 is right under.
+        float down = now < drop ? 5f * Sin(t * 3.1f) : now < wet ? 215f * Mathf.Pow((now - drop) / (wet - drop), 2f) : now < back ? 215f : 215f * Mathf.Pow(1f - Mathf.Clamp01((now - back) / 0.45f), 2f);
+        float wave = since < 0f ? 0f : 7f * Mathf.Exp(-since * 2.5f) * Sin(since * 14f);
+        for (int i = 0; i < quizzed.Length; i++)
+        {
+            if (quizzed[i] == null) quizzed[i] = Resources.Load<Texture2D>("Quiz/Menu" + i);
+            if (quizzed[i] == null) continue;
+            if (i == 0) c.Image(quizzed[i], new Shift(0f, 0f, 1f));
+            else if (i == 1) { if (down < 210f) c.Image(quizzed[i], new Shift(1.6f * Sin(t * 27f), down, 1f)); }
+            else c.Image(quizzed[i], new Shift(3f * Sin(t * 0.9f), 3f * Sin(t * 1.4f) - wave, 1.04f));
+        }
+        // What flies up when they land.
+        for (int i = 0; i < 16 && since > 0f && since < 0.9f; i++)
+        {
+            float way = (Odd(i, 1f) - 0.5f) * 1.9f, fast = 150f + 130f * Odd(i, 2f);
+            c.Dot(-68f + Mathf.Sin(way) * fast * since, 104f - Mathf.Cos(way) * fast * since + 230f * since * since, (3f + 4f * Odd(i, 3f)) * (1f - since / 0.9f), new Color(0.50f, 0.92f, 0.20f));
+        }
     }
 
     static readonly Texture2D[] club = new Texture2D[3];

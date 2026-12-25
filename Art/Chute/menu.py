@@ -83,7 +83,7 @@ def path(i, size):
 def both(size, samples):
     """One end each, and neither lets go."""
     kit.clear(); stock.clear(); P = poses(); sky((0.62, 0.78, 1.0), 0.55)
-    P['tug']['mouth'], P['tug2']['mouth'] = 'MouthGrit', 'MouthOh'; P['tug']['angry'] = True
+    P['tug']['mouth'], P['tug2']['mouth'] = 'Grit', 'Oh'; P['tug']['angry'] = True
     a, la = kid(0, P['tug'], move(-0.60, 0, 0) @ turn(0, 0, 78)); b, lb = kid(1, P['tug2'], move(0.60, 0, 0) @ turn(0, 0, -78))
     hold = sum((l[h].to_translation() for l in (la, lb) for h in ('HandL', 'HandR')), Vector()) / 4
     print('hands', [tuple(round(q, 2) for q in l[h].to_translation()) for l in (la, lb) for h in ('HandL', 'HandR')])
