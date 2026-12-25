@@ -369,10 +369,29 @@ def wheel(m):
         m.lathe(prof, 'Oak', '#b07a44' if i else '#e8dcc0', rot=(0, a, 0), seg=10, part='Wheel')  # the pale one is up when the rudder is straight
 
 
+def tackle(m):
+    """What the guns' ropes run through: a block on an eye in the post at each side of a port. ShipBody.Sheave has the same spots."""
+    for side in (-1, 1):
+        for g in GUN_Z:
+            for e in (-1, 1):
+                z = g + e * 0.65
+                y = -S(-side * 0.8, -0.35, -e * 0.18).normalized()
+                x = y.cross(Vector((0, 0, 1))).normalized()
+                m.place = Matrix((x, y, x.cross(y))).transposed().to_4x4()
+                m.place.translation = S(side * (half(z, 0.9) - 0.27), 0.86, z)
+                # From here the eye is the origin, and the block hangs ahead (-y).
+                m.cyl((0, 0.012, 0), 0.045, 0.02, 'Iron', IRON, rot=(90, 0, 0), seg=10); m.ring((0, -0.03, 0), 0.03, 0.009, 'Iron', IRON, rot=(0, 90, 0), seg=12, sides=4)
+                m.ring((0, -0.075, 0), 0.022, 0.008, 'Iron', IRON, seg=12, sides=4)
+                for s in (-1, 1): m.lathe([(0.0, -0.012), (0.052, -0.012), (0.056, -0.004), (0.056, 0.006), (0.046, 0.013), (0.0, 0.014)], 'Oak', '#94693e', (s * 0.02, -0.155, 0), rot=(0, 90 * s, 0), size=(0.95, 1.35, 1), seg=14)
+                m.cyl((0, -0.155, 0), 0.036, 0.03, 'Oak', '#4a3323', rot=(0, 90, 0), seg=12); m.cyl((0, -0.155, 0), 0.012, 0.075, 'Iron', IRON, rot=(0, 90, 0), seg=10)
+                m.tube([(0, -0.155 - 0.078 * math.cos(a), 0.058 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 15)], 0.009, 'Rope', ROPE, seg=5)
+    m.place = Matrix.Identity(4)
+
+
 def Ship():
     m = Model('Ship', 4)
     m.part = 'Deck'
-    hull(m); stern(m); decks(m); mast(m); fittings(m)
+    hull(m); stern(m); decks(m); mast(m); fittings(m); tackle(m)
     return m
 
 
@@ -407,6 +426,16 @@ def Cannon():
     for y, r in ((-0.3, 0.13), (0.42, 0.12)): m.beam((-0.33, y, h + r), (0.33, y, h + r), 0.1, 0.1, '#5d4029')
     m.beam((-0.18, -0.36, h + 0.36), (0.18, -0.36, h + 0.36), 0.08, 0.3, '#6b4a2d'); m.beam((0, 0.5, h + 0.33), (0, 0.18, h + 0.42), 0.2, 0.06, '#8a6440')
     m.box((0, 0.36, h + 0.5), (0.13, 0.2, 0.09), 'Oak', '#a47c52', 0.01, rot=(10, 0, 0))
+    return m
+
+
+def Line():
+    """One metre of rope, laid from three strands, straight ahead (-y) from the origin. The game stretches it to where it has to go."""
+    m = Model('Line', 10)
+    m.part = 'Line'
+    for k in range(3):
+        a = np.linspace(0, 2 * math.pi * 8, 41) + k * 2 * math.pi / 3
+        m.tube([(0.0068 * math.cos(q), -i / 40, 0.0068 * math.sin(q)) for i, q in enumerate(a)], 0.0078, 'Rope', m.jitter(ROPE, 0.06), seg=5)
     return m
 
 
@@ -448,4 +477,4 @@ def Flag():
     return m
 
 
-MOVING = [Wheel, Cannon, Sail, Flag]
+MOVING = [Wheel, Cannon, Line, Sail, Flag]

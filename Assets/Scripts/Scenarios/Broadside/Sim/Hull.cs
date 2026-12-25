@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Ships.Sim
@@ -24,6 +25,8 @@ namespace Ships.Sim
         /// <summary>Port aft, port fore, starboard aft, starboard fore: as in Post.</summary>
         public static readonly Vector3[] Guns = { new Vector3(-1.62f, 0.72f, -0.75f), new Vector3(-1.62f, 0.72f, 2.35f), new Vector3(1.62f, 0.72f, -0.75f), new Vector3(1.62f, 0.72f, 2.35f) };
         public const float Muzzle = 0.95f, GunStand = 0.62f;
+        /// <summary>How far ahead of its middle a gun turns: there, in its port, the barrel stays where it is.</summary>
+        public const float GunPivot = 0.35f;
         /// <summary>The gaps in the rail that the guns look out of: half their width, and how high their sill is.</summary>
         public const float PortHalf = 0.62f, PortSill = 0.42f;
 
@@ -87,6 +90,31 @@ namespace Ships.Sim
             var g = Guns[post - Post.PortAft];
             return new Vector2(Mathf.Sign(g.x) * GunStand, g.z);
         }
+
+        /// <summary>The middle of a gun that has swung: its muzzle stays in the port, and the rest goes round behind it.</summary>
+        public static Vector3 GunAt(int gun, float swing) => Guns[gun] + (Geo.Way(Abeam(gun), 0f) - Geo.Way(Abeam(gun) + swing, 0f)) * GunPivot;
+
+        /// <summary>The corners on the way from one spot on deck to another: round the wheel, over the stairs and past the mast.</summary>
+        public static void Route(Vector2 from, Vector2 to, List<Vector2> into)
+        {
+            into.Clear();
+            var at = from;
+            bool ahead = to.y > from.y;
+            for (int i = 0; i < corners.Length; i++)
+            {
+                var c = corners[ahead ? i : corners.Length - 1 - i];
+                if (ahead ? c.y <= from.y || c.y >= to.y : c.y >= from.y || c.y <= to.y) continue;
+                // Keeps to the side it's on, or to the side it's going to if it's in the middle.
+                c.x *= Mathf.Abs(at.x) > 0.05f ? Mathf.Sign(at.x) : to.x < 0f ? -1f : 1f;
+                into.Add(at = c);
+            }
+            into.Add(to);
+        }
+        static readonly Vector2[] corners =
+        {
+            new Vector2(1f, WheelZ - 0.55f), new Vector2(1f, WheelZ + 0.5f), new Vector2(0.42f, StairTop - 0.1f), new Vector2(0.42f, StairFoot + 0.05f),
+            new Vector2(0.58f, MastZ - 0.5f), new Vector2(0.58f, MastZ + 0.5f),
+        };
 
         /// <summary>What a sailor could take hold of from where they stand. Post.Deck: nothing.</summary>
         public static Post Near(Vector2 spot)

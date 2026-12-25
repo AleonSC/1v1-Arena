@@ -15,23 +15,26 @@ namespace Ships
         const float ShoulderX = 0.205f, ShoulderY = 1.43f, NeckY = 1.485f, HipX = 0.1f, HipY = 0.94f, Upper = 0.29f, Fore = 0.27f, Thigh = 0.44f, Shin = 0.46f, Sole = 0.04f;
 
         /// <summary>What a sailor is busy with fades from one thing into the next.</summary>
-        struct Busy { public float Wheel, Gun, Deck, Load, Floored; }
+        struct Busy { public float Wheel, Gun, Deck, Pail, Load, Floored; }
 
         readonly Transform body;
         readonly Transform torso, head;
         readonly Transform[] arms = new Transform[2], hands = new Transform[2], legs = new Transform[2], feet = new Transform[2]; // left, right
-        readonly ShipModel bucket, linstock, rammer;
-        readonly ShipModel gripL, gripR, poleL, poleR, ownBucket, ownLinstock, ownRammer;
+        readonly ShipBody ship;
+        readonly ShipModel bucket, linstock, fall, slack; // fall: the rope from their hands to the block, slack: what hangs down behind them
+        readonly ShipModel gripL, gripR, poleL, poleR, ownBucket, ownLinstock, ownFall, ownSlack;
         readonly Transform own;
         readonly List<Renderer> whole = new List<Renderer>(), mine = new List<Renderer>();
         readonly List<ShadowCastingMode> casts = new List<ShadowCastingMode>();
         Busy busy;
-        float facing, sway, swayUp, lastYaw, lastPitch, poke;
+        float facing, sway, swayUp, lastYaw, lastPitch, poke, aside, pull;
+        Vector3 round, vent, sheave; // at the gun: how far they stand from their spot, its touch hole, and the block on their right
         bool started;
 
         public ShipCrew(int player, Transform root, ShipBody ship)
         {
             Color color = Make.PlayerColors[player];
+            this.ship = ship;
             body = new GameObject("Sailor").transform;
             body.SetParent(ship.Root, false);
             ShipModel Piece(string name) { var m = ShipLook.Add(name, body).Tint(color); whole.AddRange(m.Renderers); return m; }
@@ -43,14 +46,14 @@ namespace Ships
                 legs[i] = Piece("Thigh").Root; feet[i] = Piece("Shin").Root;
             }
             hands[0].localScale = new Vector3(-1f, 1f, 1f); // there is only a right one
-            bucket = Piece("Bucket"); linstock = Piece("Linstock"); rammer = Piece("Rammer");
+            bucket = Piece("Bucket"); linstock = Piece("Linstock"); fall = Piece("Line"); slack = Piece("Line");
             foreach (var r in whole) casts.Add(r.shadowCastingMode);
 
             own = new GameObject("Hands").transform;
             own.SetParent(root, false);
             ShipModel Held(string name) { var m = ShipLook.Add(name, own).Tint(color); mine.AddRange(m.Renderers); foreach (var r in m.Renderers) r.shadowCastingMode = ShadowCastingMode.Off; return m; }
             gripL = Held("GripL"); gripR = Held("GripR"); poleL = Held("PoleL"); poleR = Held("PoleR");
-            ownBucket = Held("Bucket"); ownLinstock = Held("Linstock"); ownRammer = Held("Rammer");
+            ownBucket = Held("Bucket"); ownLinstock = Held("Linstock"); ownFall = Held("Line"); ownSlack = Held("Line");
         }
 
         /// <summary>Called before a camera draws. inside: it looks out of this sailor's own head, and sees their hands rather than their body.</summary>
@@ -76,14 +79,26 @@ namespace Ships
         public void Update(Ship s, Berth lie, float dt)
         {
             bool wheel = s.Post == Post.Wheel, gun = Hull.IsGun(s.Post), loading = gun && s.Manned.Load < 1f && s.Manned.Kick < 0.35f;
-            float want = wheel ? 0f : gun ? Hull.Abeam(s.Post - Post.PortAft) + s.Manned.Swing : s.LookYaw;
+            float want = wheel ? 0f : gun ? Hull.Abeam(s.Post - Post.PortAft) + s.Manned.Swing : s.Bound != Post.Deck && s.Going.sqrMagnitude > 1f ? Geo.YawOf(s.Going) : s.LookYaw;
             if (!started) { started = true; facing = want; lastYaw = s.LookYaw; lastPitch = s.LookPitch; dt = 0f; }
             busy.Wheel = Ease(busy.Wheel, wheel ? 1f : 0f, 11f, dt);
             busy.Gun = Ease(busy.Gun, gun ? 1f : 0f, 11f, dt);
             busy.Deck = Ease(busy.Deck, s.Post == Post.Deck ? 1f : 0f, 11f, dt);
+            busy.Pail = Ease(busy.Pail, s.Post == Post.Deck && s.Bound == Post.Deck ? 1f : 0f, 11f, dt); // no bucket while they run to something else
             busy.Load = Ease(busy.Load, loading ? 1f : 0f, 8f, dt);
             busy.Floored = Down(s);
             facing = dt <= 0f ? want : Mathf.LerpAngle(facing, want, 1f - Mathf.Exp(-12f * dt));
+            // They stand behind the breech wherever it swings, and out of its way while it's back.
+            aside = Ease(aside, gun ? Mathf.Clamp01(ShipBody.Back(s.Manned) * 1.6f) : 0f, 14f, dt);
+            if (gun)
+            {
+                int n = s.Post - Post.PortAft;
+                var at = Hull.GunAt(n, s.Manned.Swing) + Quaternion.Euler(0f, want, 0f) * new Vector3(0.5f * aside, 0f, -1f - 0.08f * aside);
+                round = new Vector3(at.x - s.Spot.x, 0f, at.z - s.Spot.y);
+                vent = ship.Vent(n, s.Manned.Swing);
+                sheave = ShipBody.Sheave(n, 1f);
+                pull = ShipBody.Pull(s.Manned);
+            }
             Whole(s, lie);
         }
 
@@ -114,17 +129,17 @@ namespace Ships
         void Whole(Ship s, Berth lie)
         {
             float floor = Hull.Floor(s.Spot), down = busy.Floored;
-            body.localPosition = new Vector3(s.Spot.x, floor + 0.12f * down, s.Spot.y);
+            body.localPosition = new Vector3(s.Spot.x, floor + 0.12f * down, s.Spot.y) + round * (busy.Gun * (1f - down));
             body.localRotation = Quaternion.Euler(0f, facing, 0f) * Quaternion.Euler(-84f * down, 0f, 0f);
             Vector3 Mine(Vector3 ship) => Quaternion.Inverse(body.localRotation) * (ship - body.localPosition);
 
             float dip = busy.Deck * (s.Dip > 0f ? Mathf.Sin(Mathf.PI * Mathf.Clamp01(s.Dip * 0.8f + 0.1f)) : 0f), throw_ = s.Toss > 0f ? 1f - s.Toss / Rules.TossTime : 0f, swing = Mathf.Sin(Mathf.PI * throw_);
             float moving = Mathf.Clamp01(s.Going.magnitude / Rules.Walk), stride = Mathf.Sin(s.Stride), bob = Mathf.Abs(Mathf.Cos(s.Stride)) * 0.03f * moving;
-            float drop = 0.03f + 0.2f * dip + 0.16f * busy.Gun * (1f - 0.5f * busy.Load) + bob, lean = 5f + 42f * dip + 13f * busy.Gun + 6f * busy.Wheel + 7f * moving - 9f * swing;
-            float push = Mathf.Sin(Time.time * 6.2f) * busy.Load;
+            float haul = pull * busy.Load;
+            float drop = 0.03f + 0.2f * dip + 0.16f * busy.Gun * (1f - 0.5f * busy.Load) + bob, lean = 5f + 42f * dip + 13f * busy.Gun + 6f * busy.Wheel + 7f * moving - 9f * swing - 22f * haul;
 
-            var pelvis = new Vector3(0f, HipY - drop, -0.12f * dip - 0.04f * busy.Gun + 0.05f * push);
-            var trunk = Quaternion.Euler(lean, 10f * busy.Load + 14f * push * 0.5f + stride * 6f * moving, 0f);
+            var pelvis = new Vector3(0f, HipY - drop, -0.12f * dip - 0.04f * busy.Gun - 0.1f * haul);
+            var trunk = Quaternion.Euler(lean, stride * 6f * moving, 0f);
             torso.localPosition = pelvis;
             torso.localRotation = trunk;
             var look = Quaternion.Euler(-Mathf.Clamp(s.LookPitch, -45f, 40f) + 14f * dip, Mathf.Clamp(Mathf.DeltaAngle(facing, s.LookYaw), -75f, 75f), 0f);
@@ -133,6 +148,8 @@ namespace Ships
 
             var out_ = Mine(body.localPosition + Overboard(s));
             var hold = ShipBody.WheelAt;
+            // One hand behind the other on the rope to the block beside the port.
+            Vector3 onRope = new Vector3(0.16f, 1.06f, 0.52f - 0.26f * pull), rope = Mine(sheave) - onRope;
             for (int i = 0; i < 2; i++)
             {
                 float side = i == 0 ? -1f : 1f, step = side * stride * moving;
@@ -147,14 +164,14 @@ namespace Ships
                 var deck = Vector3.Lerp(Vector3.Lerp(hang, scoop, dip), fling, swing);
                 float turn = Spoke(s.Rudder, side, out float lift);
                 var wheel = Mine(hold + new Vector3(Mathf.Sin(turn), Mathf.Cos(turn), 0f) * (Rim + lift));
-                var gun = i == 1 ? Vector3.Lerp(new Vector3(0.27f, 1.0f + 0.14f * poke, 0.36f), new Vector3(0.17f, 0.98f, 0.42f + 0.17f * push), busy.Load) : Vector3.Lerp(new Vector3(-0.3f, 0.93f, 0.14f), new Vector3(-0.06f, 1.02f, 0.62f + 0.17f * push), busy.Load);
+                var gun = i == 1 ? Vector3.Lerp(Vector3.Lerp(new Vector3(0.27f, 1.0f, 0.36f), new Vector3(0.3f, 1.1f, 0.26f), poke), onRope, busy.Load) : Vector3.Lerp(new Vector3(-0.3f, 0.93f, 0.14f), onRope + rope.normalized * 0.25f, busy.Load);
                 var fall = new Vector3(side * 0.62f, 1.35f, 0.12f);
                 var to = Vector3.Lerp(deck * busy.Deck + wheel * busy.Wheel + gun * busy.Gun, fall, down) / Mathf.Max(0.001f, Mathf.Lerp(busy.Deck + busy.Wheel + busy.Gun, 1f, down));
                 Reach(arms[i], hands[i], pelvis + trunk * new Vector3(side * ShoulderX, ShoulderY - HipY, 0f), to, Upper, Fore + 0.05f, new Vector3(side * 0.7f, -0.8f, -0.55f), Vector3.forward);
             }
 
-            Vector3 left = Palm(hands[0]), right = Palm(hands[1]);
-            bucket.Shown = busy.Deck > 0.5f && down < 0.5f;
+            var right = Palm(hands[1]);
+            bucket.Shown = busy.Pail > 0.5f && down < 0.5f;
             if (bucket.Shown)
             {
                 var tip = Quaternion.AngleAxis(105f * swing, Vector3.Cross(Vector3.up, out_)) * Quaternion.Euler(60f * dip * (1f - s.Dip), 90f, 0f);
@@ -163,9 +180,9 @@ namespace Ships
                 bucket.Show("Water", s.Dip > 0.45f || s.Toss > Rules.TossTime * 0.6f);
             }
             linstock.Shown = busy.Gun > 0.5f && busy.Load < 0.5f;
-            if (linstock.Shown) { linstock.Root.localPosition = right; linstock.Root.localRotation = Quaternion.Euler(-16f + 30f * poke, -24f, 0f); }
-            rammer.Shown = busy.Gun > 0.5f && busy.Load >= 0.5f;
-            if (rammer.Shown) { rammer.Root.localPosition = right; rammer.Root.localRotation = Quaternion.LookRotation(left - right); }
+            if (linstock.Shown) { linstock.Root.localPosition = right; linstock.Root.localRotation = Quaternion.Slerp(Quaternion.Euler(-16f, -24f, 0f), Quaternion.LookRotation(Mine(vent) - right), poke); }
+            fall.Shown = slack.Shown = busy.Gun > 0.5f && busy.Load >= 0.5f;
+            if (fall.Shown) { ShipBody.Stretch(fall, right, Mine(sheave)); ShipBody.Stretch(slack, right, new Vector3(0.3f, 0.01f, 0.25f)); }
         }
 
         static Vector3 Palm(Transform hand) => hand.localPosition + hand.localRotation * new Vector3(0f, -Fore - 0.05f, 0.03f);
@@ -191,7 +208,7 @@ namespace Ships
         // ---------------------------------------------------------------- what they see of themselves
 
         /// <summary>Poses the hands in front of the sailor's own eyes. Call it once the camera is where it will be.</summary>
-        public void Hands(Ship s, ShipBody ship, Transform eye, float dt)
+        public void Hands(Ship s, Transform eye, float dt)
         {
             if (dt > 0f)
             {
@@ -201,7 +218,7 @@ namespace Ships
             }
             own.SetPositionAndRotation(eye.position, eye.rotation);
             float kick = s.Manned != null ? s.Manned.Kick : 0f;
-            poke = Ease(poke, kick > 0.78f ? 1f : 0f, 22f, dt);
+            poke = kick > 0.86f ? Ease(poke, 1f, 50f, dt) : Ease(poke, 0f, 14f, dt);
             float hide = Mathf.Max(busy.Floored, s.Sinking > 0f ? 1f : 0f), walk = Mathf.Clamp01(s.Going.magnitude / Rules.Walk);
             var idle = new Vector3(Mathf.Cos(s.Stride * 0.5f) * 0.014f * walk - sway * 0.05f, Mathf.Abs(Mathf.Sin(s.Stride * 0.5f)) * 0.018f * walk + 0.006f * Mathf.Sin(Time.time * 1.5f) - swayUp * 0.04f, 0f);
 
@@ -220,9 +237,9 @@ namespace Ships
                 }
 
             // Everything else is held in front of the eyes.
-            float gun = busy.Gun * (1f - hide), stick = gun * (1f - busy.Load), ram = gun * busy.Load, pail = busy.Deck * (1f - hide);
+            float gun = busy.Gun * (1f - hide), stick = gun * (1f - busy.Load), haul = gun * busy.Load, pail = busy.Pail * (1f - hide);
             ownLinstock.Shown = stick > 0.03f;
-            ownRammer.Shown = ram > 0.03f;
+            ownFall.Shown = ownSlack.Shown = haul > 0.03f;
             ownBucket.Shown = pail > 0.03f;
             bool two = false;
             Vector3 atR = default, atL = default;
@@ -231,19 +248,24 @@ namespace Ships
             if (ownLinstock.Shown)
             {
                 // Down onto the touch hole as it fires, then back up out of the way.
-                atR = Vector3.Lerp(new Vector3(0.30f, -0.29f, 0.52f), new Vector3(0.17f, -0.33f, 0.60f), poke) + idle + new Vector3(0.05f, -0.6f, -0.1f) * (1f - stick);
-                turnR = Quaternion.Euler(Mathf.Lerp(-24f, 13f, poke), Mathf.Lerp(-20f, -27f, poke), 0f);
+                var hole = eye.InverseTransformPoint(ship.Root.TransformPoint(vent));
+                var onto = Quaternion.LookRotation(hole - new Vector3(0.24f, -0.16f, 0.5f));
+                atR = Vector3.Lerp(new Vector3(0.33f, -0.28f, 0.6f) + idle, hole - onto * new Vector3(0f, 0.022f, 0.51f), poke) + new Vector3(0.05f, -0.6f, -0.1f) * (1f - stick);
+                turnR = Quaternion.Slerp(Quaternion.LookRotation(new Vector3(-0.12f, 0.045f, 0.5f)), onto, poke);
                 Put(ownLinstock, atR, turnR);
             }
-            if (ownRammer.Shown)
+            if (ownFall.Shown)
             {
-                float push = Mathf.Sin(Time.time * 6.2f);
-                atR = new Vector3(0.22f, -0.31f, 0.40f + 0.12f * push) + idle + new Vector3(0.1f, -0.6f, -0.1f) * (1f - ram);
-                turnR = Quaternion.LookRotation(new Vector3(0.02f, -0.16f, 1.75f) - new Vector3(0.22f, -0.31f, 0.40f));
-                atL = atR + turnR * new Vector3(0f, 0f, 0.36f);
-                turnL = turnR;
+                // Hauling the gun back out, by the rope through the block on the right of its port.
+                var block = eye.InverseTransformPoint(ship.Root.TransformPoint(sheave));
+                atR = new Vector3(0.22f, -0.32f, 0.72f - 0.24f * pull) + idle + new Vector3(0.1f, -0.6f, -0.1f) * (1f - haul);
+                turnR = turnL = Quaternion.LookRotation(block - atR);
+                atL = atR + turnR * new Vector3(0f, 0f, 0.25f);
                 two = true;
-                Put(ownRammer, atR, turnR);
+                var foot = ship.Root.InverseTransformPoint(eye.TransformPoint(atR + new Vector3(0.12f, 0f, -0.1f)));
+                foot.y = 0.01f;
+                ShipBody.Stretch(ownFall, atR, block);
+                ShipBody.Stretch(ownSlack, atR, eye.InverseTransformPoint(ship.Root.TransformPoint(foot)));
             }
             if (ownBucket.Shown)
             {
@@ -251,20 +273,20 @@ namespace Ships
                 float low = d > 0f ? Bump(0f, 0.3f, d) * (1f - Bump(0.55f, 1f, d)) : 0f, full = d > 0f ? Bump(0f, 0.35f, d) : 1f - Bump(0.3f, 0.6f, tossed);
                 if (s.Toss <= 0f && d <= 0f) full = 0f;
                 var rim = Vector3.Lerp(new Vector3(0.36f, -0.44f, 0.74f), new Vector3(0.06f, -0.40f, 0.78f), full);
-                rim = Vector3.Lerp(rim, new Vector3(0.02f, -0.66f, 0.92f), low);
+                rim = Vector3.Lerp(rim, new Vector3(0.02f, -0.54f, 0.92f), low);
                 // Thrown towards the nearer side, as they see it from where they stand.
                 var out_ = Quaternion.Inverse(eye.rotation) * ship.Root.TransformDirection(Overboard(s));
                 out_.y = 0f; out_ = out_.sqrMagnitude > 0.01f ? out_.normalized : Vector3.forward;
-                rim += (new Vector3(out_.x * 0.34f, 0.26f, 0.12f + out_.z * 0.18f)) * swing;
+                rim += new Vector3(out_.x * 0.34f, 0.17f, 0.04f + out_.z * 0.18f) * swing;
                 rim += idle * 1.6f + new Vector3(0.06f, -0.6f, -0.1f) * (1f - pail);
                 var tip = Quaternion.AngleAxis(112f * swing, Vector3.Cross(Vector3.up, out_)) * Quaternion.Euler(66f * low, 0f, 0f);
                 Put(ownBucket, rim, tip * Quaternion.Euler(0f, 82f, 0f));
                 ownBucket.Show("Water", d > 0.4f || s.Toss > Rules.TossTime * 0.62f);
                 atR = rim + tip * new Vector3(0f, 0.155f, 0f);
-                turnR = Quaternion.Slerp(Quaternion.identity, Arm(atR, new Vector3(0.36f, -0.62f, 0.12f), 8f), Mathf.Max(low, full, swing));
-                if (full > 0.25f || low > 0.2f) { two = true; atL = rim + tip * new Vector3(-0.15f, -0.1f, -0.02f); turnL = Arm(atL, new Vector3(-0.36f, -0.62f, 0.12f), -20f); }
+                turnR = Quaternion.Slerp(Quaternion.identity, Arm(atR, Vector3.Lerp(new Vector3(0.36f, -0.62f, 0.12f), new Vector3(0.3f, -1.2f, 0.5f), swing), 8f), Mathf.Max(low, full, swing));
+                if (full > 0.25f || low > 0.2f || swing > 0.2f) { two = true; atL = rim + tip * new Vector3(-0.15f, -0.1f, -0.02f); turnL = Arm(atL, Vector3.Lerp(new Vector3(-0.36f, -0.62f, 0.12f), new Vector3(-0.3f, -1.2f, 0.5f), swing), -20f); }
             }
-            bool one = ownLinstock.Shown || ownRammer.Shown || ownBucket.Shown;
+            bool one = ownLinstock.Shown || ownFall.Shown || ownBucket.Shown;
             poleR.Shown = one;
             poleL.Shown = two;
             if (one) Put(poleR, atR, turnR);

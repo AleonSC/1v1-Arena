@@ -9,6 +9,8 @@ namespace Ships
     {
         /// <summary>How far the wheel turns from straight to hard over, how far a gun jumps back, and how big one ball's hole is.</summary>
         public const float WheelTurn = 250f, Recoil = 0.46f, HoleSize = 0.23f;
+        /// <summary>In how many pulls a gun is hauled back to its port.</summary>
+        public const int Hauls = 4;
         /// <summary>The middle of the wheel.</summary>
         public static readonly Vector3 WheelAt = new Vector3(0f, Hull.QuarterDeck + 0.88f, Hull.WheelZ - 0.2f);
         /// <summary>The grating that water wells up through.</summary>
@@ -20,6 +22,7 @@ namespace Ships
         public readonly Transform Wheel;
         readonly ShipModel hull, sail, flag;
         readonly Cannon[] guns = new Cannon[4];
+        readonly ShipModel[] ropes = new ShipModel[8]; // two to a gun: left and right of whoever stands behind it
         readonly ShipModel[] splinters = new ShipModel[Rules.MostHoles];
         readonly float[] opened = new float[Rules.MostHoles];
         readonly MeshRenderer water, jets;
@@ -49,6 +52,7 @@ namespace Ships
                 var gun = ShipLook.Add("Cannon", Root, Hull.Guns[i]);
                 guns[i] = new Cannon { Carriage = gun.Joint("Carriage"), Barrel = gun.Joint("Barrel") };
             }
+            for (int i = 0; i < ropes.Length; i++) ropes[i] = ShipLook.Add("Line", Root);
             // Where these two hang is worked out by their shader, from the ship's own metres.
             sail = ShipLook.Add("Sail", Root).Tint(color);
             flag = ShipLook.Add("Flag", Root).Tint(color);
@@ -65,8 +69,40 @@ namespace Ships
 
         static float Smooth(float a, float b, float v) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(a, b, v));
 
-        /// <summary>How far a gun stands back from its port, 0 to 1: it jumps as it fires, and is run out again once it's loaded.</summary>
-        public static float Back(Gun g) => Mathf.Clamp01((1f - g.Kick) * 14f) * (1f - Smooth(0.8f, 1f, g.Load));
+        /// <summary>How far a gun stands back from its port, 0 to 1: it jumps as it fires, and is hauled out again while it loads.</summary>
+        public static float Back(Gun g)
+        {
+            if (g.Ready) return 0f;
+            float at = g.Load * Hauls, done = Mathf.Floor(at);
+            return Mathf.Clamp01((0.96f - g.Kick) * 14f) * (1f - (done + Smooth(0.3f, 0.95f, at - done)) / Hauls);
+        }
+
+        /// <summary>How far the hands on the rope have pulled, 0 to 1: they reach forward, then haul.</summary>
+        public static float Pull(Gun g)
+        {
+            float at = Mathf.Repeat(g.Load * Hauls, 1f);
+            return at < 0.3f ? 1f - Smooth(0f, 0.25f, at) : Smooth(0.3f, 0.95f, at);
+        }
+
+        /// <summary>Where a rope runs through the block beside a gun's port. hand: -1 left, 1 right of whoever stands behind the gun. Art/Broadside/ship.py hangs the blocks there.</summary>
+        public static Vector3 Sheave(int gun, float hand)
+        {
+            float side = Mathf.Sign(Hull.Guns[gun].x), z = Hull.Guns[gun].z - side * hand * 0.65f;
+            return new Vector3(side * (Hull.Half(z, 0.9f) - 0.27f), 0.86f, z) + new Vector3(-side * 0.8f, -0.35f, side * hand * 0.18f).normalized * 0.155f;
+        }
+
+        /// <summary>The touch hole of a gun that is run out, in the ship's own metres.</summary>
+        public Vector3 Vent(int gun, float swing) => Hull.GunAt(gun, swing) + Quaternion.Inverse(Root.rotation) * (guns[gun].Barrel.rotation * new Vector3(0f, 0.15f, -0.36f));
+
+        /// <summary>Lays a rope, which is a metre long as it was made, from one spot to another.</summary>
+        public static void Stretch(ShipModel rope, Vector3 from, Vector3 to)
+        {
+            var way = to - from;
+            if (way.sqrMagnitude < 1e-6f) return;
+            rope.Root.localPosition = from;
+            rope.Root.localRotation = Quaternion.LookRotation(way);
+            rope.Root.localScale = new Vector3(1f, 1f, way.magnitude);
+        }
 
         public void Update(Ship s, Berth lie, float dt)
         {
@@ -79,12 +115,14 @@ namespace Ships
                 var g = s.Guns[i];
                 float yaw = Hull.Abeam(i) + g.Swing;
                 var turn = Quaternion.Euler(0f, yaw, 0f);
-                var back = turn * new Vector3(0f, 0f, -Recoil * Back(g));
+                var hung = Hull.GunAt(i, g.Swing) + turn * new Vector3(0f, 0f, -Recoil * Back(g));
+                var back = hung - Hull.Guns[i];
                 guns[i].Carriage.localPosition = back;
                 guns[i].Carriage.localRotation = turn;
                 guns[i].Barrel.localPosition = back;
                 // The barrel holds its aim against the horizon while the ship rolls under it.
                 guns[i].Barrel.rotation = Quaternion.LookRotation(Geo.Way(s.Yaw + yaw, g.Up), lie.Up);
+                for (int k = 0; k < 2; k++) Stretch(ropes[i * 2 + k], hung + turn * new Vector3(k == 0 ? -0.25f : 0.25f, -0.45f, -0.3f), Sheave(i, k == 0 ? -1f : 1f));
             }
 
             for (int i = 0; i < splinters.Length; i++)

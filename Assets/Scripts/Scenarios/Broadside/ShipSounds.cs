@@ -12,7 +12,7 @@ namespace Ships
     {
         Shanty, Battle, // the music
         Waves, Wind, Rain, Pour, // loops
-        Cannon1, Cannon2, Hit1, Hit2, Stone, Splash, Rip, Whistle, Crunch, Scoop, Throw, Step1, Step2, Step3, Wade1, Wade2, Hold, LetGo, Ram, Loaded,
+        Cannon1, Cannon2, Hit1, Hit2, Stone, Splash, Rip, Whistle, Crunch, Scoop, Throw, Step1, Step2, Step3, Wade1, Wade2, Hold, LetGo, Haul, Loaded,
         Creak1, Creak2, Creak3, Spoke, Thunder, Bell, Gull1, Gull2, Gasp, Groan, Tick,
         Count
     }
@@ -154,17 +154,18 @@ namespace Ships
                 case ShipNoise.Whistle: // a ball going by
                     a = new Filter(1500, 9);
                     return HeistSynth.One(0.75f, 0.7f, t => { float k = t / 0.75f; a.Tune(1900 - 1250 * k, 7f); a.Run(hiss.Next()); return a.Band * (float)Math.Pow(Math.Sin(Math.PI * k), 3); });
-                case ShipNoise.Ram: // the rammer going home
-                    a = new Filter(420, 1.6f);
-                    return HeistSynth.One(0.32f, 0.6f, t => { a.Run(hiss.Next()); return Sin(130 * t) * Exp(-t * 34) + a.Band * Exp(-t * 26) * 1.2f; });
-                case ShipNoise.Loaded: // run out: rumble of small wheels, and a stop
-                    a = new Filter(180, 1.2f); b = new Filter(900, 1.5f);
-                    return HeistSynth.One(0.75f, 0.85f, t =>
+                case ShipNoise.Haul: // small wheels over planks, and a dry block
+                    a = new Filter(190, 1.2f); b = new Filter(1500, 7f);
+                    return HeistSynth.One(0.72f, 0.7f, t =>
                     {
-                        float w = hiss.Next(), k = Math.Max(0, t - 0.4f);
+                        float w = hiss.Next(), k = Clamp01(t * 7) * Clamp01((0.7f - t) * 6);
                         a.Run(w); b.Run(w);
-                        return a.Low * (t < 0.4f ? 1.3f * Clamp01(t * 9) * (0.7f + 0.3f * Sin(17 * t)) : 0) + (t > 0.4f ? Drive(Sin(84 * k) * Exp(-k * 20) * 2 + b.Band * Exp(-k * 45) * 1.5f) : 0);
+                        p += (300 + 140 * t + 30 * Sin(9 * t)) / Synth.Rate;
+                        return (a.Low * 1.3f * (0.65f + 0.35f * Sin(19 * t)) + b.Band * 0.25f * Math.Max(0, Sin(13 * t)) + 0.05f * HeistSynth.Saw(p) * Clamp01(Sin(6.5f * t) * 2)) * k;
                     });
+                case ShipNoise.Loaded: // the gun comes up against the ship's side
+                    b = new Filter(900, 1.5f); c = new Filter(300, 1.2f);
+                    return HeistSynth.One(0.4f, 0.85f, t => { float w = hiss.Next(); b.Run(w); c.Run(w); return Drive(Sin(84 * t) * Exp(-t * 20) * 2 + b.Band * Exp(-t * 45) * 1.5f + c.Band * Exp(-t * 18)); });
 
                 // ---- What shots do
                 case ShipNoise.Hit1: case ShipNoise.Hit2: // oak giving way

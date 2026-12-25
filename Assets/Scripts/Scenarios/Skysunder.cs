@@ -119,6 +119,7 @@ public class Skysunder : Scenario
             {
                 int a = input[0].Take(), b = brain != null ? brain.Think(sim, 1) : input[1].Take();
                 bool live = IsPlaying; // time may have run out with both still standing
+                for (int p = 0; p < 2; p++) sim.P[p].Stick = live ? Controls.FightStick(p) : Vector2.zero;
                 sim.Step(live ? a : 0, live ? b : 0);
             }
         }

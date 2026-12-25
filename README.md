@@ -38,7 +38,7 @@ Notes
 | Player 1 | W A S D | Space |
 | Player 2 | Arrow keys | Enter |
 
-Esc (or Start on a gamepad) pauses: resume, settings or quit to the menu.
+Esc (or Start on a gamepad) pauses and shows the game's goal, rules and controls again: resume, settings or quit to the menu.
 **Settings** (on the start menu and when paused): master, effects and music volume, mute everything, mouse speed, glow on/off.
 **Rotation and score:** on the right of the menu, click games to put them in the rotation or leave them out (**All Games** adds or clears the lot), and set **First to** anywhere from 1 to 10. Online, the host's choices count.
 **Between rounds** a window explains the next game and its controls. It waits until both players press Action or click their button; vs the bot, just you.
@@ -147,15 +147,17 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 | | Player 1 | P2 | Gamepad |
 |---|---|---|---|
 | Walk the deck | W A S D | Arrows | Left stick |
-| Take hold of the wheel or a gun, and let go | Space | Right Shift | A |
+| Switch between the wheel and the guns | Right click (or E) | O (or numpad +) | LT |
+| Let go of the wheel or a gun, or take hold of the one next to you | Space | Right Shift | A |
 | At the wheel: rudder, sail | A D, W S | Left Right, Up Down | Left stick |
 | Shoot | Click (or F) | Enter | RT |
 | Bail: scoop, let go to throw | Hold Click (or F) | Hold Enter | Hold RT |
 
-- **Wheel:** rudder and sail stay how you leave them. Set a course, then run to the guns.
+- **Switching:** your sailor runs there by themselves, in about a second, to the side your rival is on and the gun that is loaded furthest. Press again to turn back, or let go to stop. From the deck it takes you back to what you held last.
+- **Wheel:** rudder and sail stay how you leave them. Set a course, then switch to the guns.
 - **Guns:** two on each side. Reloading takes about four seconds, and only happens while you stand there. Shots drop: put the mark with their distance on the hull.
 - **Holes** never close. The lower they are, the faster they leak. A full ship is slow, turns badly and sinks.
-- **Bucket:** stand in the water in the middle of the ship. It keeps up with about three holes, but nobody is steering or shooting meanwhile.
+- **Bucket:** let go of the wheel or the gun, and stand in the water in the middle of the ship. It keeps up with about three holes, but nobody is steering or shooting meanwhile.
 - Hitting rocks or each other at speed also makes holes. A shot through the sail slows a ship down, and one close by knocks its sailor over.
 - For the last 40 seconds a squall floods both ships. Time-out: whoever has less water wins.
 
@@ -231,6 +233,7 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 - **Saber Storm:** hits you deal and take fill the gold bar at the bottom. When it's full, press slash and heavy together. If the dash lands, a cutscene plays out eight hits, ending with your rival driven into the floor. Straight after a slash that landed it can't be avoided. Otherwise dodge it, parry it, or hold a guard that is more than half full.
 - Raise your guard just before a blow lands to parry it. Heavies wear a guard down until it breaks.
 - When two heavies meet, or two cuts clash twice in a row, the blades lock: hammer slash to win.
+- Whoever loses health flares up, their blade gutters, and the number over their head adds up over a string of hits. Your edge of the screen goes red when it's you (all of it when you have the screen to yourself). A blocked hit does none of this.
 
 **Skysunder (3D arena fighter, split screen locally):** Player 1 is Kiln, a walking furnace. Player 2 is Tarn, a knight of ice and deep water. Both fly, and always face each other.
 
@@ -243,7 +246,8 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 - **Five forms each:** fighting fills the gold bar, and holding Power fills it faster. When it's full, hold Power and press Smash to go up a form, all the way to **White Heat** (shrugs off light blows, and its fists burn) or **The Deep** (turns a blast away every few seconds).
 - **Or your finale:** with a full gold bar, hold Power and press Blast. Eruption follows your rival and goes off under them; Maelstrom drags them in. It empties the bar.
 - **Chase:** land a Smash, then press Dash to appear in your rival's way and hit again. Hold a direction to choose where they fly. **Slip away:** press Guard just as the chaser appears, and you're behind them.
-- **Dash:** toward your rival and held, it flies fast. In any other direction it's a quick step that can't be hit.
+- **Dash:** toward your rival and held, it flies fast, and goes on after a blow for as long as you hold it. In any other direction it's a quick step that can't be hit.
+- **Gamepad:** the further you push the stick, the faster you fly.
 - **Guard** just before a blow or a bolt lands to throw it back. A fully wound-up Smash breaks a guard.
 - **Beams** that meet head on lock: hammer Strike, Smash or Blast to push yours through.
 - Smash someone into a basalt column and they go through it. M turns the music off.
@@ -303,15 +307,16 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 
 **Ace High (3D dogfight, split screen locally):** Player 1 flies the red plane, Player 2 the blue one. Shoot your rival down three times.
 
-| | Fly (up is up) | Guns | Rocket | Boost (hold) | Brake (hold) | Barrel roll |
-|---|---|---|---|---|---|---|
-| Player 1 | Mouse or W A S D | Click or F | Right click or E | Space | C | R |
-| Player 2 | Arrows or I J K L | Enter | O | Right Shift | H | U |
-| Gamepad | Left stick | Right trigger | Left trigger | A | B | X |
+| | Fly (up is up) | Guns | Rocket | Boost (hold) | Brake (hold) | Barrel roll | Flares |
+|---|---|---|---|---|---|---|---|
+| Player 1 | Mouse or W A S D | Click or F | Right click or E | Space | C | R | Q |
+| Player 2 | Arrows or I J K L | Enter | O | Right Shift | H | U | P |
+| Gamepad | Left stick | Right trigger | Left trigger | A | B | X | Y |
 
 - **Guns:** aim at the small ring ahead of your rival, where they will be when the bullets get there. Hold too long and the guns jam.
 - **Rockets:** keep your rival in front of you until the lock closes, then fire. You carry two, and get one back every 11 seconds.
 - **Barrel roll** when it says ROLL to shake a rocket off. Bullets bounce off a rolling plane too.
+- **Flares** blow up every rocket locked on to you, however far away, and any more in the next second and a half. They take 25 seconds to come back, so keep them for when you can't roll.
 - **Brake** to turn tighter and get behind them, **boost** to get away. Both use the same energy.
 - **Clouds** hide you: nothing can lock on to you inside one. **Balloons** carry repairs, rockets or red-hot guns: fly through one or shoot it.
 
@@ -362,7 +367,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
    for the mouse (vs bot / online only, so offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand(who)` for a cursor that also works with keys and a gamepad. `Controls.LocalStaff(who)` is Tightrope's.
 4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs.
 5. Add the type to `ScenarioTypes` in `GameManager.cs`.
-6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds.
+6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds and the pause menu.
 7. HUD: return its numbers from `HudData()` and draw them in `DrawHud(data)` (so the online client sees it too).
 8. Bot: override `BotThink(player)` (or `BotFps(player)` for first-person) and return the buttons the bot holds this frame
    (`Bot.Dir`, `Bot.Bit`, `Bot.Tap`; scale with `Bot.Skill`/`Bot.BySkill`). Without it the bot stands still.
@@ -383,7 +388,7 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 ## Structure
 - `Core/GameManager.cs` — round loop, scoring, scenario rotation, HUD
 - `Core/GameManager.Menu.cs` — start menu (play modes, online, settings, game tiles) and its backdrop
-- `Core/GameManager.Pause.cs` — pausing (on one machine or online) and the pause menu
+- `Core/GameManager.Pause.cs` — pausing (on one machine or online) and the pause menu, which explains the game again
 - `Core/GameArt.cs` — the menu's animated picture and tagline for each game
 - `Core/MenuArt/` — what those pictures are made of: `Scenes.*.cs` builds a clay scene per game, `Clay.cs` and `Scene.cs` are the shapes, `Render.cs` draws them on the processor,
   and `Gallery.cs` has that done in the background when the game starts (blurry for a moment, then sharp)
@@ -439,7 +444,7 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
   `AirHockey.cs` ties it to the match; `HockeyView.cs`, `HockeyFx.cs`, `HockeyBoard.cs`, `HockeyHud.cs`, `HockeySounds.cs` and `HockeyAudio.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Hockey/` + `Resources/Hockey/` — its arcade, table and pieces, made in Blender by script. [How to change them](Art/Hockey/README.md)
 - `Scenarios/Sunder/` — Skysunder. `Sim/` is the fight itself (no scene objects, 60 steps a second): `Duel.cs` (moving, the chase), `Duel.Blows.cs` (fists, bolts, beams, forms, finales), `Fighter.cs`, `Basin.cs` (the columns), `Rules.cs` (every number to tune), `Brain.cs` (bot).
-  `Skysunder.cs` ties it to the match; `SunderView.cs` (effects, sounds), `SunderGlow.cs` (light, fire, rings, beams), `SunderFighter.cs` and `SunderPose.cs` (the figures and how each move looks), `SunderLook.cs` (paints of every form, light), `SunderCamera.cs`, `SunderHud.cs` and `SunderMusic.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+  `Skysunder.cs` ties it to the match; `SunderView.cs` (effects, sounds), `SunderGlow.cs` (light, fire, rings, beams), `SunderFighter.cs` and `SunderPose.cs` (the figures and how each move looks), `SunderSpring.cs` (what makes figures and cameras move smoothly), `SunderLook.cs` (paints of every form, light), `SunderCamera.cs`, `SunderHud.cs` and `SunderMusic.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Sunder/` + `Resources/Sunder/` — its fighters and arena, made in Blender by script, and their shaders. [How to change them](Art/Sunder/README.md)
 - `Scenarios/Masquerade/` — Masquerade. `Sim/` is the game itself (no scene objects, 60 steps a second): `BallSim.cs` (rules), `Mingler.cs` (how a guest moves; this is the disguise), `Ballroom.cs` (floor and errands), `Rules.cs` (every number to tune), `Brain.cs` (bot; it only goes by what can be seen and heard).
   `BallState.cs` is one moment of it, from the simulation or the network, and leaves out who the players are; `BallView.cs` (camera, marks, effects), `BallGuest.cs` (how a guest moves), `BallLook.cs` (models, materials) and `BallHud.cs` draw it. `Tests/` compiles once the Test Framework package is installed.
@@ -495,6 +500,8 @@ All in `Scenarios/Siege/Sim/Rules.cs`:
 All in `Scenarios/Sunder/Sim/Rules.cs`. Times are in frames, 60 a second:
 - `Health`, `Natures` — how much they take, and what sets the two apart (`Hurts`, `Speed`, bolts)
 - `FormHurts`, `FormSpeed` — how much stronger and faster each form is
+- `FlyPush`, `FlyStop` — how soon they get going, and how soon they stop; less = more of a glide
+- `Early` — how long a button pressed too early still counts
 - `SurgeRegen`, `SurgeGather`, `SurgeDealt`, `SurgeTaken` — how fast the gold bar fills; more = forms come sooner
 - `ParryWindow`, `CounterFrom` — how exact a parry or a slip away has to be
 - `EruptDamage`, `SwirlDamage`, `SwirlBurst`, `ClashDamage` — finales and beam locks
@@ -531,6 +538,7 @@ All in `Scenarios/Tightrope/Sim/Rules.cs`:
 In `Scenarios/Broadside/Sim/Rules.cs`:
 - `Leak`, `Bucket`, `DipTime` — how fast a hole floods a ship, and how much a sailor can throw out
 - `ReloadTime`, `ShotSpeed`, `Gravity` — how often you can shoot, and how far shots drop
+- `Run` — how fast a sailor switches between the wheel and the guns
 - `TopSpeed`, `TurnRate`, `FloodDrag` — how a ship sails, and how much water slows it
 - `SquallAt`, `SquallLeak`, `SquallSlop` — when the squall comes and how hard
 
@@ -552,6 +560,7 @@ All in `Scenarios/Aces/Sim/Rules.cs`:
 - `Magnet`, `MagnetPull`, `GunDamage`, `HeatUp` — how much bullets help you aim, what they do, and how soon the guns jam
 - `RocketDamage`, `RocketTurn`, `LockTime`, `RocketEvery` — how dangerous rockets are, and how many you get
 - `RollTime`, `RollEvery` — how long a barrel roll protects you, and how often
+- `FlareEvery`, `FlareFor` — how long flares take to come back, and how long they burn
 - `SupplyEvery`, `Repair`, `HotFor` — balloons
 
 In `Brain.cs`, the bot's skill sets how well it aims, how soon it rolls and how often it fires.

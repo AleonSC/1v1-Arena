@@ -52,6 +52,10 @@ namespace Aces.Sim
         public const float RocketTurn = 82f;
         public const float LockAngle = 13f, LockRange = 480f, LockTime = 1.1f, LockLost = 0.7f;
 
+        // Flares: while they burn, every rocket locked on to the plane goes for them instead and blows up, however far away it is
+        public const float FlareEvery = 25f;        // from dropping them to having them again
+        public const float FlareFor = 1.5f;
+
         // Supplies
         public const float SupplyEvery = 16f, SupplySize = 11f;
         public const float Repair = 45f, HotFor = 9f;

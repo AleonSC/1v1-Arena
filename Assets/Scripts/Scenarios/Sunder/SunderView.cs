@@ -515,7 +515,7 @@ namespace Sunder
         {
             time += seconds; Called += seconds;
             for (int i = 0; i < 2; i++) Figures[i].Draw(d, t, time);
-            foreach (var e in eyes) e.Draw(d, Figures, seconds);
+            foreach (var e in eyes) e.Draw(d, Figures, t, seconds);
 
             if (standing != d.Standing) // told by the state itself, so that nothing depends on having seen the event
             {
@@ -604,7 +604,7 @@ namespace Sunder
             float a = aura[i];
             if (a < 0.02f || f.Hidden) return;
             var c = SunderLook.Aura(i, f.Form);
-            Vector3 heart = Figures[i].Heart, up = (Vector3.up * 14f - f.Vel).normalized; // it streams out behind
+            Vector3 heart = Figures[i].Heart, up = (Vector3.up * 14f - Figures[i].Pace).normalized; // it streams out behind
             if (f.St == St.Ascend || f.St == St.Unleash) up = Vector3.up;
             float grow = 1f + 0.35f * Mathf.Max(0f, a - 0.6f);
             glow.Dot(heart, 1.9f * grow, c, 0.16f * a);

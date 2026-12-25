@@ -17,7 +17,7 @@ namespace Ships
     public sealed class ShipView
     {
         /// <summary>One player's camera and what it has been through.</summary>
-        sealed class Eye { public Camera Cam; public PostFx Post; public float Gun, Helm, Dip, Down, Kick, KickRoll; }
+        sealed class Eye { public Camera Cam; public PostFx Post; public float Gun, Helm, Dip, Down, Kick, KickRoll; public Vector3 Behind; }
 
         const float Fov = 64f;
 
@@ -115,7 +115,7 @@ namespace Ships
             for (int i = 0; i < 2; i++)
             {
                 Look(s, i, started ? dt : 0f);
-                crew[i].Hands(s.Ships[i], ships[i], eyes[i].Cam.transform, started ? dt : 0f);
+                crew[i].Hands(s.Ships[i], eyes[i].Cam.transform, started ? dt : 0f);
             }
             audio.Update(s, air, dt);
             started = true;
@@ -135,12 +135,19 @@ namespace Ships
             e.Kick = Mathf.Lerp(e.Kick, 0f, dt <= 0f ? 0f : quick(6.5f));
             e.KickRoll = Mathf.Lerp(e.KickRoll, 0f, dt <= 0f ? 0f : quick(5f));
 
-            // Behind a gun they crouch, so that they can look along it.
             var at = ship.Eye;
             float moving = Mathf.Clamp01(ship.Going.magnitude / Rules.Walk);
-            at.y += -0.30f * e.Gun - 0.34f * e.Dip - 1.15f * e.Down + 0.035f * moving * Mathf.Abs(Mathf.Sin(ship.Stride * 0.5f)) - 0.02f;
-            if (gun || e.Gun > 0.01f) at.x += Mathf.Sign(ship.Spot.x) * 0.10f * e.Gun;
+            at.y += -0.34f * e.Dip - 1.15f * e.Down + 0.035f * moving * Mathf.Abs(Mathf.Sin(ship.Stride * 0.5f)) - 0.02f;
             at += new Vector3(0f, -0.05f, -0.28f) * e.Helm; // at the wheel they lean back, and see their hands
+            if (gun)
+            {
+                // Behind a gun they look along it, and go round with it: it keeps its place in the picture, whatever the deck does.
+                // Aiming up they crouch, so that the barrel isn't lost from sight.
+                int n = ship.Post - Post.PortAft;
+                float abeam = Hull.Abeam(n), yaw = abeam + Mathf.Clamp(Geo.Wrap(ship.LookYaw - abeam), -Rules.GunSwing, Rules.GunSwing), rise = Mathf.Clamp(ship.LookPitch, -Rules.GunDown, Rules.GunUp);
+                e.Behind = lie.In(lie.Out(Hull.GunAt(n, ship.Manned.Swing)) - Geo.Way(ship.Yaw + yaw, 0f) * 1.4f + Vector3.up * (0.7f - 0.7f * Mathf.Sin(rise * Mathf.Deg2Rad)));
+            }
+            at = Vector3.Lerp(at, e.Behind, e.Gun * (1f - e.Down));
             var p = lie.Out(at);
 
             // The head stays nearly level, whatever the deck does; along a gun it is quite level.
