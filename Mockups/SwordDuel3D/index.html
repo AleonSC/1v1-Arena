@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sword duel 3D mockup</title>
+<meta name="claude:search" content="A playable one-on-one sword fighting mockup in 3D, seen over the fighter's shoulder. The point of the sword goes under the cursor and there is no attack button: speed, place and how the edge lines up decide which muscle, tendon, artery or bone is cut. Swords and a round shield block where they really are, stuck blades are wrenched out with flicks of the mouse, joints can break. Practice dummy and three bot levels. Cream mannequins with ink outlines in a mustard yellow yard, like Bushido Blade.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light;--wall:#f2b51f;--ink:#1d130c;--paper:#fffaf0;--blood:#b3101c;--blue:#1c4fd6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--wall);color:var(--ink);font:500 16px/1.4 "Zen Kaku Gothic New",system-ui,sans-serif;overflow:hidden;position:relative;-webkit-user-select:none;user-select:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.play:not(.done) canvas{cursor:none}
+[hidden]{display:none!important}
+h1{font:400 clamp(30px,6vw,46px)/1.05 "Dela Gothic One",system-ui,sans-serif;margin:0 0 10px}
+p{margin:0 0 12px}
+.hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:24px;padding:14px max(16px,2.5vw);pointer-events:none}
+body:not(.play) .hud,body:not(.play) #aim,body:not(.play) .hint{display:none}
+.side{width:min(230px,44%);background:#fffaf0d9;padding:6px 10px 8px}
+.side b{font:400 20px/1.2 "Dela Gothic One",system-ui,sans-serif}
+.side:last-child b{color:var(--blue)}
+.bar{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;align-items:center;font-size:14px;line-height:1.35}
+.bar i{display:block;height:8px;background:#c98a0c;position:relative}
+.bar i::after{content:"";position:absolute;inset:0;width:calc(var(--v)*100%);background:var(--ink)}
+.bar.low i::after{background:var(--blood)}
+.side ul{list-style:none;margin:6px 0 0;padding:0;font-size:14px;line-height:1.3;color:#8d0b15;font-weight:700}
+#aim{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
+#aim svg{position:absolute;left:-22px;top:-22px;width:44px;height:44px;overflow:visible}
+#aim circle{fill:none;stroke:var(--ink);stroke-width:2}
+#aim.near circle{fill:var(--blood);stroke:var(--paper)}
+#aim line{stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+#aim line.pale{stroke:var(--paper);stroke-width:6}
+#aim span{position:absolute;left:26px;top:-30px;white-space:nowrap;font-size:14px;font-weight:700;background:var(--paper);padding:1px 7px}
+#aim span:empty{display:none}
+#aim.near span{background:var(--blood);color:var(--paper)}
+#stuck{position:absolute;left:50%;bottom:17%;transform:translateX(-50%);background:var(--blood);color:var(--paper);font-weight:700;padding:6px 14px;margin:0;text-align:center;pointer-events:none}
+#notes div{position:absolute;left:0;top:0;pointer-events:none;background:var(--paper);border-left:5px solid var(--ink);padding:3px 9px;font-size:14px;line-height:1.25;max-width:250px;font-weight:700}
+#notes div.bad{border-color:var(--blood)}
+#notes small{display:block;font-size:13px;font-weight:500}
+.card{position:absolute;background:var(--paper);padding:clamp(16px,3vw,28px);border:3px solid var(--ink);overflow:auto;max-height:calc(100% - 32px)}
+#menu{left:max(16px,4vw);top:50%;transform:translateY(-50%);width:min(480px,calc(100% - 32px))}
+#end{left:50%;top:16px;transform:translateX(-50%);width:min(400px,calc(100% - 32px));padding:14px 20px}
+#end h1{font-size:30px}
+.hint{position:absolute;left:0;right:0;bottom:10px;margin:0;text-align:center;font-size:14px;pointer-events:none}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:700 16px/1 "Zen Kaku Gothic New",system-ui,sans-serif;min-height:44px;padding:0 16px;border:3px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer;touch-action:manipulation}
+button:hover{background:#ffe08a}
+button.main{background:var(--ink);color:var(--paper)}
+button.main:hover{background:#4a3324}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 14px;margin:0 0 14px}
+dt{font-weight:700}dd{margin:0}
+label{display:grid;grid-template-columns:80px minmax(0,1fr) 48px;align-items:center;gap:10px;margin-top:8px}
+input[type=range]{accent-color:var(--ink);height:28px;width:100%}
+.pad{display:none;grid-template-columns:repeat(4,minmax(0,1fr));position:absolute;left:0;right:0;bottom:0;padding:8px 10px max(10px,env(safe-area-inset-bottom));gap:6px}
+.pad button{padding:0 4px;min-height:50px;font-size:14px;touch-action:none}
+@media(pointer:coarse){.play .pad{display:grid}.keys,.hint{display:none}#stuck{bottom:30%}}
+@media(pointer:fine){.touch{display:none}}
+@media(max-width:900px){#menu{top:auto;bottom:16px;transform:none;left:16px;width:calc(100% - 32px);max-height:66%}}
+@media(max-width:560px){.side ul{display:none}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Two fighters with swords in a yard, seen over your fighter's shoulder"></canvas>
+<div id="notes"></div>
+<div id="aim"><svg viewBox="-22 -22 44 44"><g id="edge"><line class="pale" x1="-19" x2="-9"/><line class="pale" x1="9" x2="19"/><line x1="-19" x2="-9"/><line x1="9" x2="19"/></g><circle r="5"/></svg><span id="under"></span></div>
+<p id="stuck" hidden></p>
+<div class="hud" id="hud"></div>
+<p class="hint">R restart, M sound, Esc menu</p>
+<div class="pad" id="pad"><button data-k="reach">Reach</button><button data-k="fwd">Forward</button><button data-k="lunge">Lunge</button><button data-k="shield">Shield</button><button data-k="left">Left</button><button data-k="back">Back</button><button data-k="right">Right</button><button data-k="menu">Menu</button></div>
+
+<section class="card" id="menu">
+  <h1>Sword duel 3D</h1>
+  <p>The point of your sword goes under the cursor. There is no attack button: flick through them to cut, reach out to thrust. A straight swing cuts, a crooked one lands with the flat.</p>
+  <dl class="keys"><dt>Mouse</dt><dd>Move the blade</dd><dt>Left click</dt><dd>Hold to reach out: thrust, or cut further away</dd><dt>Right click</dt><dd>Hold up your shield, towards the cursor</dd><dt>W A S D</dt><dd>Step and circle</dd><dt>Space</dt><dd>Lunge the way you’re stepping</dd><dt>Stuck?</dt><dd>Flick the mouse towards you. Or hold left click and flick any way to bend the limb</dd></dl>
+  <p class="touch">Drag to move the blade. Hold Reach to thrust or cut further away. If the blade gets stuck, flick down hard.</p>
+  <div class="row"><button class="main" id="resume" hidden>Resume</button><button data-go="-1">Practice dummy</button><button data-go="0">Easy</button><button data-go="1">Medium</button><button data-go="2">Hard</button></div>
+  <label for="pace">Speed <input id="pace" type="range" min="20" max="100" step="5"><output id="paceOut"></output></label>
+  <label for="sens">Mouse <input id="sens" type="range" min="40" max="250" step="10"><output id="sensOut"></output></label>
+  <p id="wait" hidden>The 3D picture couldn’t load. Check the connection and reload.</p>
+</section>
+<section class="card" id="end" hidden aria-live="polite"><h1 id="endTitle"></h1><p id="endText"></p><div class="row"><button class="main" id="again">Fight again</button><button id="toMenu">Menu</button></div></section>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>self.THREE || document.write('<script src="https://unpkg.com/three@0.160.0/build/three.min.js"><\/script>')</script>
+<script src="sim.js"></script>
+<script>
+if (!self.THREE) document.getElementById('wait').hidden = false; else {
+'use strict';
+const { Rules, Body, Duel, Bot, V, clamp, lerp, SHOULDER, WRIST } = Sword3D, T = THREE;
+const $ = id => document.getElementById(id), view = $('view');
+const INK = 0x1d130c, PAPER = 0xfff3dc, BLOOD = 0xa30d18, TRIM = [0x1d130c, 0x1c4fd6], WALL = 0xf2b51f;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches;
+const saved = (() => { try { return JSON.parse(localStorage.swordDuel3D || '{}'); } catch { return {}; } })();
+let pace = saved.pace || 60, sens = saved.sens || 100, sound = saved.sound ?? true;
+const save = () => { try { localStorage.swordDuel3D = JSON.stringify({ pace, sens, sound }); } catch {} };
+
+// --- The match ---------------------------------------------------------------------------------------------------
+let duel, bots, playing = false, paused = false, level = -1, score = [0, 0], tick = 0, late = 0, slow = 1, slowLeft = 0, ended = false, seed = 1 + Date.now() % 100000, now = 0;
+let notes = [];
+const keys = {}, cursor = { x: 0.05, y: 0.02 }; // as slopes from the middle of the view, the same measure the rules use
+/** Stands there and lets you work. */
+const Dummy = f => ({ think() { f.input.aim = [1.1, -0.1]; } });
+
+function begin(as) {
+  seed = (seed * 48271 + 11) % 2147483647; duel = new Duel(); playing = as !== null; paused = false; if (playing) level = as;
+  bots = playing ? [null, level < 0 ? Dummy(duel.fighters[1]) : new Bot(duel, 1, level, seed)] : [new Bot(duel, 0, 1, seed), new Bot(duel, 1, 1, seed + 99)];
+  notes = []; $('notes').textContent = ''; tick = 0; slow = 1; slowLeft = 0; ended = false; late = 0; cursor.x = 0.05; cursor.y = 0.02; clearScene();
+  $('menu').hidden = playing; $('end').hidden = true; $('resume').hidden = true; document.body.classList.toggle('play', playing); document.body.classList.remove('done');
+  if (playing) document.activeElement?.blur();
+}
+function steer() {
+  const f = duel.fighters[0], i = f.input;
+  i.aim = [cursor.x, cursor.y]; i.move = [(keys.fwd ? 1 : 0) - (keys.back ? 1 : 0), (keys.right ? 1 : 0) - (keys.left ? 1 : 0)];
+  i.reach = !!keys.reach; i.shield = !!keys.shield; i.time = slow * pace / 60; if (keys.lunge) { i.lunge = true; keys.lunge = false; }
+}
+function advance(dt) {
+  if (slowLeft > 0) { slowLeft -= dt; if (slowLeft <= 0) slow = 1; }
+  tick += Math.min(dt, 0.05) * pace / 100 * slow; if (playing) steer();
+  while (tick >= Rules.step) { tick -= Rules.step; if (++late % 10 === 1) for (const b of bots) b?.think(Rules.step * 10); duel.step(); }
+  for (const e of duel.events.splice(0)) happen(e);
+  if (duel.over && !ended) { ended = true; if (playing) finish(); else setTimeout(() => { if (!playing) begin(null); }, 1800); }
+}
+function linger(k, secs) { if (!calm && k <= slow) { slow = k; slowLeft = secs; } }
+const Cap = s => s[0].toUpperCase() + s.slice(1);
+const spot = w => { const f = duel.fighters[w.on], x = w.hole || w.trace[w.trace.length >> 1]?.x; return x ? f.world(w.n, x) : f.parts[w.n].a; };
+function note(n) { notes.push({ born: now, lasts: 1.8, ...n, el: $('notes').appendChild(document.createElement('div')) }); while (notes.length > 4) notes.shift().el.remove(); }
+function happen(e) {
+  if (e.type === 'wound') {
+    const w = e.wound, big = w.found.length || w.broken || w.depth > 0.012; noise(w.depth); mark(w); bloody[w.by] = Math.min(1, bloody[w.by] + 0.35);
+    spray(spot(w), Math.min(26, 5 + w.depth * 300));
+    if (big) {
+      const old = notes.find(n => n.wound === w); if (old) old.born = now; else note({ wound: w });
+      if (e.first || w.found.length) linger(0.14, w.found.length ? 0.45 : 0.22);
+    }
+  } else if (e.type === 'clash') {
+    if (e.shield) thud(e.speed); else clang(e.speed);
+    spark(e.x, Math.min(16, e.speed)); if (e.speed > 6) note({ x: e.x, lasts: 0.8, say: e.shield ? 'Shield' : 'Blocked' });
+  } else if (e.type === 'snap') { note({ x: e.x, bad: true, lasts: 2.4, say: `${Cap(e.name)} broken: bent the wrong way` }); snap(); linger(0.14, 0.5); }
+  else if (e.type === 'tap') { thud(e.speed * 0.5); if (e.flat && e.speed > 6) note({ x: e.x, lasts: 1.2, say: 'Hit with the flat', small: 'Swing in a straight line' }); }
+  else if (e.type === 'swap') note({ x: duel.fighters[e.on].h, lasts: 2, bad: true, say: 'Sword arm gone: other hand' });
+  else if (e.type === 'down') linger(0.2, 0.9);
+}
+function finish() {
+  const { winner } = duel.over, [me, foe] = duel.fighters; if (winner >= 0) score[winner]++;
+  $('endTitle').textContent = winner < 0 ? 'Both fall' : winner === 0 ? 'You win' : 'You lose';
+  $('endText').textContent = (winner < 0 ? `You: ${me.cause}. Them: ${foe.cause}.` : Cap((winner ? me : foe).cause) + '.') + ` Score ${score[0]} to ${score[1]}.`;
+  $('end').hidden = false; document.body.classList.add('done'); document.exitPointerLock?.(); $('again').focus();
+}
+
+// --- Controls ----------------------------------------------------------------------------------------------------
+const Keys = { KeyW: 'fwd', ArrowUp: 'fwd', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'lunge', ShiftLeft: 'shield', KeyF: 'reach' };
+const locked = () => document.pointerLockElement === view;
+let grabbed = 0;
+function grab() { if (touch || !playing) return; grabbed = performance.now(); try { view.requestPointerLock?.()?.catch?.(() => {}); } catch {} }
+function start(as) { wake(); score = [0, 0]; begin(as); grab(); }
+let pausedAt = 0;
+function pause(on) { if (!playing || ended) return; paused = on; pausedAt = performance.now(); $('menu').hidden = !on; $('resume').hidden = !on; for (const k in keys) keys[k] = false; if (!on) grab(); else document.exitPointerLock?.(); }
+function toMenu() { document.exitPointerLock?.(); begin(null); }
+addEventListener('keydown', e => {
+  if (e.target.matches?.('input')) return; const k = Keys[e.code];
+  if (e.code === 'Escape' && playing) return ended ? toMenu() : performance.now() - pausedAt > 300 && pause(!paused); // leaving the mouse lock has already paused it
+  if (!playing || paused) return;
+  if (k) { if (!e.repeat && !(ended && k === 'lunge')) keys[k] = true; if (!ended) e.preventDefault(); }
+  else if (e.code === 'KeyR') { begin(level); grab(); } else if (e.code === 'KeyM') { sound = !sound; save(); }
+});
+addEventListener('keyup', e => { const k = Keys[e.code]; if (k && k !== 'lunge') keys[k] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+document.addEventListener('pointerlockchange', () => { if (!locked() && playing && !ended && !paused) pause(true); });
+const perPixel = () => 2 * Math.tan(cam.fov * Math.PI / 360) / view.clientHeight;
+function moved(dx, dy) { const k = perPixel() * sens / 100, w = Math.tan(cam.fov * Math.PI / 360) * 0.97; cursor.x = clamp(cursor.x + dx * k, -w * cam.aspect, w * cam.aspect); cursor.y = clamp(cursor.y - dy * k, -w, w); }
+let finger = null;
+view.addEventListener('pointermove', e => {
+  if (playing && !paused && !ended && e.pointerType === 'mouse') setButtons(e.buttons); // a second button going down or up only shows here
+  if (!playing || paused || ended) return;
+  if (e.pointerType === 'touch') { if (finger?.id === e.pointerId) { moved((e.clientX - finger.x) * 1.6, (e.clientY - finger.y) * 1.6); finger.x = e.clientX; finger.y = e.clientY; } return; }
+  if (locked()) moved(e.movementX, e.movementY);
+  else if (performance.now() - grabbed > 500) { const k = perPixel(); cursor.x = (e.clientX - view.clientWidth / 2) * k; cursor.y = -(e.clientY - view.clientHeight / 2) * k; }
+});
+view.addEventListener('pointerdown', e => {
+  wake(); if (!playing || paused || ended) return; if (e.pointerType === 'touch') { finger ??= { id: e.pointerId, x: e.clientX, y: e.clientY }; return; }
+  if (!locked()) grab(); setButtons(e.buttons);
+});
+let held = 0; const setButtons = b => { if (b === held) return; held = b; keys.reach = !!(b & 1); keys.shield = !!(b & 2); }; // only changes count, so that F and Shift work too
+addEventListener('mousedown', e => { if (playing && !paused && !ended && e.target === view) setButtons(e.buttons); });
+addEventListener('mouseup', e => { if (playing) setButtons(e.buttons); });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerType === 'mouse' && playing) setButtons(e.buttons); if (finger?.id === e.pointerId) finger = null; });
+addEventListener('contextmenu', e => { if (playing) e.preventDefault(); });
+for (const b of $('pad').children) { const k = b.dataset.k; b.onpointerdown = e => { e.preventDefault(); if (k === 'menu') toMenu(); else keys[k] = true; }; b.onpointerup = b.onpointercancel = b.onpointerleave = () => { if (k !== 'lunge') keys[k] = false; }; }
+for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => start(+b.dataset.go);
+$('resume').onclick = () => pause(false); $('again').onclick = () => { begin(level); grab(); }; $('toMenu').onclick = toMenu;
+const slider = (id, get, set) => { const s = $(id), show = () => { $(id + 'Out').textContent = get() + '%'; }; s.value = get(); show(); s.oninput = () => { set(+s.value); show(); save(); }; };
+slider('pace', () => pace, v => { pace = v; }); slider('sens', () => sens, v => { sens = v; });
+
+// --- Sound -------------------------------------------------------------------------------------------------------
+let audio;
+function wake() { if (!audio && sound) try { audio = new (window.AudioContext || webkitAudioContext)(); } catch {} audio?.resume?.().catch(() => {}); }
+const heard = () => audio && sound && playing;
+function out(vol, secs) { const v = audio.createGain(), t = audio.currentTime; v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.0001, t + secs); v.connect(audio.destination); return v; }
+function hiss(vol, secs, freq, type) { const n = audio.createBufferSource(), b = audio.createBuffer(1, audio.sampleRate * secs, audio.sampleRate), d = b.getChannelData(0), f = audio.createBiquadFilter(); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; n.buffer = b; f.type = type; f.frequency.value = freq; n.connect(f).connect(out(vol, secs)); n.start(); }
+function clang(v) { if (!heard()) return; const loud = clamp(v / 40, 0.03, 0.3), base = 1500 + Math.random() * 500; for (const [m, k] of [[1, 1], [1.52, 0.7], [2.76, 0.5], [4.1, 0.3]]) { const o = audio.createOscillator(); o.frequency.value = base * m; o.connect(out(loud * k * 0.4, 0.16 + 0.5 * k * loud * 3)); o.start(); o.stop(audio.currentTime + 0.8); } hiss(loud * 0.5, 0.04, 3000, 'highpass'); }
+function thud(v) { if (heard()) { const l = clamp(v / 25, 0.1, 0.5); hiss(l, 0.1, 320, 'lowpass'); hiss(l * 0.4, 0.03, 1400, 'bandpass'); } }
+function snap() { if (heard()) { hiss(0.5, 0.05, 1900, 'bandpass'); hiss(0.4, 0.12, 500, 'lowpass'); } }
+function noise(depth) { if (heard()) hiss(clamp(0.1 + depth * 4, 0.1, 0.5), 0.13, 700, 'lowpass'); }
+
+// --- The yard ----------------------------------------------------------------------------------------------------
+const gl = new T.WebGLRenderer({ canvas: view, antialias: true, stencil: true }); gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap;
+const scene = new T.Scene(); scene.background = new T.Color(WALL); scene.fog = new T.Fog(WALL, 9, 26);
+const cam = new T.PerspectiveCamera(58, 1, 0.05, 60);
+scene.add(new T.HemisphereLight(0xfff6e0, 0xd9a040, 1.7));
+const sun = new T.DirectionalLight(0xffffff, 2); sun.position.set(3.5, 7, -2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -5.5, right: 5.5, top: 5.5, bottom: -5.5 }); sun.shadow.bias = -0.0008; scene.add(sun);
+const steps = new T.DataTexture(new Uint8Array([150, 205, 255].flatMap(v => [v, v, v, 255])), 3, 1); steps.needsUpdate = true;
+const toon = (color, more) => new T.MeshToonMaterial({ color, gradientMap: steps, ...more }), flat = (color, more) => new T.MeshBasicMaterial({ color, ...more });
+const put = (geo, mat, x = 0, y = 0, z = 0, on = scene) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); on.add(m); return m; };
+{
+  const ground = put(new T.CircleGeometry(40, 48), flat(0xdf9d12)); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.012;
+  const sand = put(new T.CircleGeometry(4.75, 72), toon(0xf6dfa9)); sand.rotation.x = -Math.PI / 2; sand.receiveShadow = true;
+  for (const [r, w] of [[4.75, 0.05], [3.6, 0.012], [2.4, 0.012], [1.2, 0.012]]) { const c = put(new T.RingGeometry(r - w, r, 90), flat(r > 4 ? INK : 0xc9a45c), 0, 0.004); c.rotation.x = -Math.PI / 2; } // rings to judge distance by
+  const wood = toon(0x7a2a16), post = new T.CylinderGeometry(0.07, 0.09, 1.1, 10), rope = toon(PAPER);
+  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, b = (i + 1) / 16 * Math.PI * 2, r = 5.4; const p = put(post, wood, Math.sin(a) * r, 0.55, Math.cos(a) * r); p.castShadow = true;
+    const curve = new T.QuadraticBezierCurve3(new T.Vector3(Math.sin(a) * r, 0.95, Math.cos(a) * r), new T.Vector3(Math.sin((a + b) / 2) * r, 0.6, Math.cos((a + b) / 2) * r), new T.Vector3(Math.sin(b) * r, 0.95, Math.cos(b) * r)); put(new T.TubeGeometry(curve, 10, 0.022, 6), rope); }
+  for (const s of [1, -1]) { const g = new T.Group(); g.position.z = 8.5 * s; scene.add(g); for (const x of [-1.9, 1.9]) put(new T.CylinderGeometry(0.17, 0.22, 4.4, 14), toon(0xb8321a), x, 2.2, 0, g); put(new T.BoxGeometry(5.6, 0.3, 0.4), toon(INK), 0, 4.45, 0, g); put(new T.BoxGeometry(4.4, 0.24, 0.28), toon(0xb8321a), 0, 3.6, 0, g); }
+  for (const [a, r, h] of [[0.5, 9, 5], [1.1, 10, 7], [2.1, 9, 5.5], [2.7, 8, 4], [3.7, 9, 6], [4.4, 11, 7.5], [5.2, 8, 5], [5.8, 9, 4]]) put(new T.ConeGeometry(r, h, 5), flat(0xd98a10, { fog: false }), Math.sin(a) * 27, h / 2 - 0.5, Math.cos(a) * 27);
+}
+
+// --- The fighters, drawn exactly where the rules test them ----------------------------------------------------------
+const outline = flat(INK, { side: T.BackSide }), ghost = flat(INK, { transparent: true, opacity: 0.17, depthWrite: false, depthTest: false, stencilWrite: true, stencilRef: 1, stencilFunc: T.NotEqualStencilFunc, stencilZPass: T.ReplaceStencilOp }), M = new T.Matrix4(), X = new T.Vector3(), Y = new T.Vector3(), Z = new T.Vector3(), O = new T.Vector3();
+const place = (o, c, x, y, z, w = 1) => { M.makeBasis(X.set(...x).multiplyScalar(w), Y.set(...y), Z.set(...z)); M.setPosition(O.set(...c)); o.matrix.copy(M); o.matrixWorldNeedsUpdate = true; };
+const neg = v => V.mul(v, -1);
+function bladeShape() {
+  const w = 0.026, t = 0.0055, L = Rules.blade, at = [], col = [], tri = (a, b, c, k) => { at.push(...a, ...b, ...c); for (const q of [a, b, c]) { const e = Math.abs(q[0]) > w * 0.5 ? 1 : k; col.push(e, e, e * 1.02); } };
+  for (const s of [1, -1]) for (const z of [1, -1]) { const e0 = [w * s, 0.03, 0], e1 = [w * s * 0.8, L - 0.07, 0], m0 = [0, 0.03, t * z], m1 = [0, L - 0.07, t * z], p = [0, L, 0], k = 0.42; if (s * z > 0) { tri(e0, e1, m0, k); tri(m0, e1, m1, k); tri(e1, p, m1, k); } else { tri(e0, m0, e1, k); tri(m0, m1, e1, k); tri(e1, m1, p, k); } }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(at, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
+}
+const Blade = bladeShape();
+function figure(who) {
+  const g = new T.Group(); scene.add(g); const skin = toon(PAPER), trim = toon(TRIM[who]), own = m => { m.matrixAutoUpdate = false; g.add(m); return m; };
+  const parts = Body.map(b => { const m = own(new T.Mesh(new T.CapsuleGeometry(b.r, 1, 8, 20), b.kind === 'hand' || b.kind === 'foot' ? trim : skin)); m.castShadow = true; m.userData.l = 0; m.add(m.userData.line = new T.Mesh(m.geometry, outline)); return m; });
+  const eye = new T.SphereGeometry(0.013, 8, 8); for (const x of [-0.032, 0.032]) put(eye, flat(INK), x, 0.01, -0.083, parts[0]);
+  const band = put(new T.TorusGeometry(0.089, 0.013, 8, 28), trim, 0, 0.045, 0, parts[0]); band.rotation.x = Math.PI / 2; const sash = put(new T.CylinderGeometry(0.111, 0.111, 0.07, 28), trim, 0, 0.01, 0, parts[3]);
+  const sword = own(new T.Group()), steel = new T.MeshToonMaterial({ vertexColors: true, gradientMap: steps, side: T.DoubleSide }), b = put(Blade, steel, 0, 0, 0, sword); b.castShadow = true;
+  put(new T.CylinderGeometry(0.075, 0.075, 0.012, 20), trim, 0, 0.045, 0, sword).scale.x = 0.9; put(new T.CylinderGeometry(0.014, 0.014, 0.2, 10), toon(0x6b2412), 0, -0.05, 0, sword);
+  const board = own(new T.Group()), see = who ? {} : { transparent: true, opacity: 0.32, depthWrite: false }, face = put(new T.CylinderGeometry(Rules.shield.r, Rules.shield.r, 0.024, 36), toon(who ? 0x1c4fd6 : 0x8a3a1c, see), 0, 0, 0, board); face.castShadow = true;
+  const rim = put(new T.TorusGeometry(Rules.shield.r, 0.014, 8, 40), toon(INK), 0, 0, 0, board); rim.rotation.x = Math.PI / 2; put(new T.SphereGeometry(0.06, 16, 12), toon(PAPER, see), 0, 0.012, 0, board).scale.y = 0.5;
+  // The way the blade has just come.
+  const n = 16, ribbon = new T.BufferGeometry(), idx = []; ribbon.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 6), 3)); ribbon.setAttribute('color', new T.BufferAttribute(new Float32Array(n * 8), 4)); for (let i = 0; i < n - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } ribbon.setIndex(idx);
+  const trail = put(ribbon, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, side: T.DoubleSide, depthWrite: false })); trail.frustumCulled = false;
+  // Your own body is only a shadow on the picture while you play, so that it never hides them. The sword arm stays.
+  if (!who) for (const m of parts) { const twin = new T.Mesh(m.geometry, ghost); twin.renderOrder = 5; m.userData.twin = twin; m.add(twin); }
+  return { g, parts, sword, steel, board, trail, path: [], n, skin, trim };
+}
+const clear = flat(0, { colorWrite: false, depthWrite: false });
+function seen(d, f) { // which parts of you are solid
+  d.parts.forEach((m, n) => { const solid = !playing || f.down || ((n === 5 || n === 6 || n === 8 || n === 9) && Body[n].limb === f.arm), u = m.userData; if (u.solid === solid) return; u.solid = solid; m.material = solid ? (['hand', 'foot'].includes(Body[n].kind) ? d.trim : d.skin) : clear; for (const c of m.children) c.visible = c === u.twin ? !solid : solid; });
+}
+const figures = [figure(0), figure(1)]; let marks = [], bloody = [0, 0];
+function draw(f, d) {
+  if (!f.who) seen(d, f);
+  for (let n = 0; n < Body.length; n++) {
+    const q = f.parts[n], m = d.parts[n], u = m.userData;
+    if (Math.abs(u.l - q.l) > 0.002) { u.l = q.l; m.geometry.dispose(); m.geometry = new T.CapsuleGeometry(Body[n].r, q.l, 8, 20); u.line.geometry = new T.CapsuleGeometry(Body[n].r + 0.006, q.l, 6, 16); if (u.twin) u.twin.geometry = m.geometry; }
+    place(m, V.mix(q.a, q.b, 0.5), q.s, q.u, neg(q.f), Body[n].wide);
+  }
+  place(d.sword, f.h, f.e, f.d, V.cross(f.e, f.d)); const i = f.who; d.steel.color.setRGB(1, 1 - 0.55 * bloody[i], 1 - 0.55 * bloody[i]);
+  d.board.visible = !f.shieldLost; const bn = f.board.n, bx = V.unit(V.off([0.1, 1, 0.2], bn)); place(d.board, f.board.c, bx, bn, V.cross(bx, bn));
+  const v = f.speed(0.8); if (!paused) { d.path.unshift({ a: f.tip(0.4), b: f.tip(), k: clamp((V.len(v) - 5) / 12, 0, 1), true: f.keen(v) }); d.path.length = Math.min(d.path.length, d.n); }
+  const p = d.trail.geometry.attributes.position, c = d.trail.geometry.attributes.color;
+  for (let j = 0; j < d.n; j++) { const s = d.path[Math.min(j, d.path.length - 1)], fade = s.k * 0.6 * (1 - j / d.n); p.setXYZ(j * 2, ...s.a); p.setXYZ(j * 2 + 1, ...s.b); for (const e of [0, 1]) c.setXYZW(j * 2 + e, lerp(0.25, 1, s.true), lerp(0.12, 1, s.true), lerp(0.08, 1, s.true), e ? fade : 0); }
+  p.needsUpdate = c.needsUpdate = true;
+}
+
+// --- Blood and sparks --------------------------------------------------------------------------------------------
+const gore = flat(BLOOD), deepRed = flat(0x5c050b);
+/** A wound, on the part it's in. */
+function mark(w) {
+  let m = marks.find(m => m.w === w); if (m) for (const c of m.g.children) c.geometry.dispose(); else { m = { w, g: new T.Group() }; marks.push(m); figures[w.on].parts[w.n].add(m.g); } m.g.clear();
+  const l = duel.fighters[w.on].parts[w.n].l, to = x => new T.Vector3(x[2], x[0] - l / 2, -x[1]);
+  if (w.hole) { put(new T.SphereGeometry(0.017, 12, 10), gore, 0, 0, 0, m.g).position.copy(to(w.hole)); put(new T.SphereGeometry(0.011, 10, 8), deepRed, 0, 0, 0, m.g).position.copy(to(w.hole).multiplyScalar(1.03)); return; }
+  const pts = w.trace.map(t => to(t.x)); if (!pts.length) return; if (pts.length < 2) pts.push(pts[0].clone().add(new T.Vector3(0.01, 0.004, 0)));
+  put(new T.TubeGeometry(new T.CatmullRomCurve3(pts), Math.max(4, pts.length * 3), clamp(w.depth * 0.45, 0.004, 0.014), 7), gore, 0, 0, 0, m.g);
+}
+const Max = 260, bits = [], dots = new T.InstancedMesh(new T.SphereGeometry(1, 7, 6), flat(0xffffff), Max), pools = new T.InstancedMesh(new T.CircleGeometry(1, 12), gore, 300); let poolAt = 0, drip = 0;
+dots.frustumCulled = pools.frustumCulled = false; dots.count = pools.count = 0; dots.setColorAt(0, new T.Color(1, 1, 1)); scene.add(dots, pools);
+const rnd = k => (Math.random() - 0.5) * k;
+function spray(x, n, k = 1) { for (let i = 0; i < n; i++) bits.push({ x, v: [rnd(2.6 * k), Math.random() * 2 * k, rnd(2.6 * k)], r: 0.005 + Math.random() * 0.009, red: true, t: 3 }); }
+function spark(x, n) { for (let i = 0; i < n; i++) bits.push({ x, v: [rnd(6), Math.random() * 4, rnd(6)], r: 0.008, t: 0.25 }); }
+function pool(x, r) { M.makeRotationX(-Math.PI / 2).scale(new T.Vector3(r, r, r)); M.setPosition(x[0], 0.006 + Math.random() * 0.003, x[2]); pools.setMatrixAt(poolAt, M); poolAt = (poolAt + 1) % 300; pools.count = Math.max(pools.count, poolAt); pools.instanceMatrix.needsUpdate = true; }
+const red = new T.Color(BLOOD), white = new T.Color(0xfffbe0);
+function fly(dt) {
+  drip -= dt; if (drip < 0) { drip = 0.07; for (const f of duel.fighters) if (f.wounds.length && f.blood > 0.3) { const w = f.wounds.reduce((a, b) => a.depth > b.depth ? a : b); if (Math.random() < f.bleed * 14) spray(spot(w), 1 + Math.min(4, f.bleed * 25), 0.4); } }
+  while (bits.length > Max) bits.shift(); let n = 0;
+  for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i]; b.t -= dt; b.v = [b.v[0], b.v[1] - 9.8 * dt, b.v[2]]; b.x = V.mad(b.x, b.v, dt); if (b.t < 0 || b.x[1] < 0.01) { if (b.red) pool(b.x, b.r * 2.4); bits.splice(i, 1); } }
+  for (const b of bits) { M.makeScale(b.r, b.r, b.r); M.setPosition(...b.x); dots.setMatrixAt(n, M); dots.setColorAt(n++, b.red ? red : white); }
+  dots.count = n; dots.instanceMatrix.needsUpdate = true; dots.instanceColor.needsUpdate = true;
+}
+function clearScene() { for (const m of marks) { m.g.removeFromParent(); for (const c of m.g.children) c.geometry.dispose(); } marks = []; bloody = [0, 0]; bits.length = 0; pools.count = poolAt = 0; for (const d of figures) d.path = []; fallen = 0; }
+
+// --- Looking -----------------------------------------------------------------------------------------------------
+let fallen = 0, W = 1, H = 1; const eyeAt = new T.Vector3(), eyeTo = new T.Vector3();
+function size() { W = view.clientWidth; H = view.clientHeight; gl.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); gl.setSize(W, H, false); cam.aspect = W / H; cam.fov = Math.min(95, Math.max(58, 2 * Math.atan(0.6 / cam.aspect) * 180 / Math.PI)); cam.updateProjectionMatrix(); }
+addEventListener('resize', size); size();
+function look(dt) {
+  const [a, b] = duel.fighters; cam.clearViewOffset();
+  if (playing) {
+    // The same eye the rules aim from. Once you've fallen it backs off.
+    const v = a.view(); fallen = clamp(fallen + (a.down ? dt : 0) * 0.8, 0, 1); const k = fallen * fallen * (3 - 2 * fallen);
+    eyeAt.set(...V.add(V.mad(v.at, v.look, -k * 1.1), [0, k * 0.5, 0])); eyeTo.set(...V.add(V.add(v.at, v.look), [0, -k * 0.15, 0])); cam.up.set(0, 1, 0);
+  } else {
+    const m = V.mix(a.pos, b.pos, 0.5), t = now * (calm ? 0 : 0.12) + 1.2, wide = W > 900; eyeAt.set(m[0] + Math.sin(t) * 3.4, 1.7, m[2] + Math.cos(t) * 3.4); eyeTo.set(m[0], 0.95, m[2]);
+    if (wide) cam.setViewOffset(W, H, -W * 0.17, 0, W, H); else cam.setViewOffset(W, H, 0, H * 0.3, W, H);
+  }
+  cam.position.copy(eyeAt); cam.lookAt(eyeTo); cam.updateMatrixWorld();
+}
+const onScreen = x => { O.set(...x).project(cam); return [(O.x + 1) / 2 * W, (1 - O.y) / 2 * H, O.z < 1]; };
+/** What the cursor is on, and whether the point could get there from here. */
+function under() {
+  const [a, b] = duel.fighters, v = a.view(), ray = V.unit(V.add(V.mad(v.look, v.right, cursor.x), V.mul(v.up, cursor.y))), end = V.mad(v.at, ray, 8); let best = null;
+  Body.forEach((s, n) => { const q = b.parts[n], c = V.nearest(v.at, end, q.a, q.b), side = Math.abs(V.dot(V.unit(c.x), q.s)); if (c.d < s.r * lerp(1, s.wide, side) && (!best || c.s < best.s)) best = { s: c.s, name: s.label, x: V.mad(v.at, ray, c.s * 8 - s.r) }; });
+  return best && { name: best.name, near: V.len(V.sub(best.x, a.p[SHOULDER[a.arm]])) < Rules.blade + Rules.reach - 0.02 };
+}
+const Bars = [['Blood', f => clamp((f.blood - Rules.faint) / (1 - Rules.faint), 0, 1)], ['Breath', f => f.breath], ['Sword', f => clamp(f.armPower(f.arm), 0, 1)], ['Legs', f => clamp(f.legs[0] * 0.5 + f.legs[1] * 0.5, 0, 1)]];
+$('hud').innerHTML = ['You', 'Them'].map(n => `<div class="side"><b>${n}</b>${Bars.map(b => `<div class="bar"><span>${b[0]}</span><i></i></div>`).join('')}<ul></ul></div>`).join('');
+const sides = [...$('hud').children].map(s => ({ bars: [...s.querySelectorAll('.bar')], list: s.querySelector('ul'), said: '' }));
+function hud() {
+  duel.fighters.forEach((f, i) => { const s = sides[i]; Bars.forEach(([, get], n) => { const v = get(f); s.bars[n].style.setProperty('--v', v.toFixed(3)); s.bars[n].classList.toggle('low', v < 0.35 || (n === 0 && f.bleed > 0.02)); });
+    const says = [...new Set([...f.wounds.flatMap(w => [...w.found, ...(w.broken ? [w.part + ' bone cut'] : [])]), ...[...f.broken].map(b => b + ' broken')])].slice(-5), all = says.join('|'); if (all !== s.said) { s.said = all; s.list.replaceChildren(...says.map(t => Object.assign(document.createElement('li'), { textContent: Cap(t) }))); } });
+  const a = duel.fighters[0], live = playing && !ended && !paused; $('aim').hidden = !live;
+  if (live) {
+    const k = perPixel(), u = under(); $('aim').style.transform = `translate(${W / 2 + cursor.x / k}px,${H / 2 - cursor.y / k}px)`; $('aim').classList.toggle('near', !!u?.near); $('under').textContent = u ? u.name : '';
+    const p = onScreen(a.tip()), q = onScreen(V.mad(a.tip(), a.e, 0.05)); $('edge').setAttribute('transform', `rotate(${Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI})`);
+  }
+  const caught = live && a.stuck?.t.wedged; $('stuck').hidden = !caught; if (caught) $('stuck').textContent = touch ? 'Stuck! Flick down hard' : keys.reach ? 'Stuck! Flick any way to bend the limb. To pull out, let go of left click first' : 'Stuck! Flick the mouse towards you';
+  // What just happened, next to where it did.
+  notes = notes.filter(n => { if (now - n.born < n.lasts + (n.wound ? 0.8 : 0)) return true; n.el.remove(); return false; });
+  const used = [];
+  for (const n of notes) {
+    const w = n.wound, [x, y, front] = onScreen(w ? spot(w) : n.x), say = w ? `${Cap(w.part)}, ${w.hole && w.depth > Body[w.n].r * 2.1 ? 'right through' : (w.depth * 100).toFixed(1) + ' cm'}` : n.say, small = w ? [...w.found, ...(w.broken ? ['bone cut'] : [])].join('. ') : n.small || '';
+    if (n.said !== say + small) { n.said = say + small; n.el.textContent = say; if (small) n.el.append(Object.assign(document.createElement('small'), { textContent: Cap(small) })); n.el.className = w || n.bad ? 'bad' : ''; n.box = [n.el.offsetWidth, n.el.offsetHeight]; }
+    let px = clamp(x + 34, 8, W - n.box[0] - 8), py = clamp(y - 40, 150, H - n.box[1] - 60); for (const u of used) if (Math.abs(px - u[0]) < 250 && py < u[1] + u[2] + 4 && py + n.box[1] + 4 > u[1]) py = u[1] + u[2] + 4; used.push([px, py, n.box[1]]);
+    n.el.style.transform = `translate(${px}px,${py}px)`; n.el.style.visibility = front ? '' : 'hidden';
+  }
+}
+
+let before = 0;
+function frame(t) {
+  requestAnimationFrame(frame); const dt = clamp((t - before) / 1000, 0, 0.1); before = t; if (!paused) { now += dt; advance(dt); fly(dt * pace / 100 * slow); }
+  look(dt); duel.fighters.forEach((f, i) => draw(f, figures[i])); hud(); gl.render(scene, cam);
+}
+begin(null); requestAnimationFrame(frame);
+self.game = { get duel() { return duel; }, get cursor() { return cursor; }, begin, bots: () => bots, setBots: b => { bots = b; }, keys, advance, still: v => { paused = v; } }; // for trying things out from the console
+}
+</script>
+</body>
+</html>
