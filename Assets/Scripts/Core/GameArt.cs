@@ -11,7 +11,7 @@ using UnityEngine;
 /// Thin Ice's (Art/Skate/menu.py), Ace High's (Art/Aces/menu.py), Dumpster Dive's (Art/Dump/menu.py),
 /// Dead Air's (Art/DeadAir/menu.py), Blockfall's (Art/Blockfall/menu.py), Last Train's (Art/Train/look.py),
 /// Ripcord's (Art/Ripcord/menu.py), Taken's (Art/Taken/menu.py), Hush's (Art/Hush/menu.py),
-/// Moonshadow's (Art/Moonshadow/menu.py) and Flesh Wound's (Art/FleshWound/menu.js).
+/// Moonshadow's (Art/Moonshadow/menu.py), Flesh Wound's (Art/FleshWound/menu.js) and Buzz Off's (Art/Buzz/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture.
 ///
@@ -70,6 +70,7 @@ public static class GameArt
         { typeof(Hush), new Entry { Tagline = "Not a sound. Not a glance", Draw = Strollers, Start = 0.55f } }, // and this
         { typeof(Moonshadow), new Entry { Tagline = "Two ninja, one lantern too many", Draw = Stalkers, Start = 0.6f } }, // and this
         { typeof(FleshWound), new Entry { Tagline = "No hit points. Just anatomy", Draw = Swordsmen, Start = 0.4f } }, // its own mockup drew this
+        { typeof(BuzzOff), new Entry { Tagline = "Two tiny drones, one big house", Draw = Buzzing, Start = 0.7f } }, // Blender made this
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -968,6 +969,30 @@ public static class GameArt
         float hit = Mathf.Repeat(t, 2.4f);
         for (int i = 0; i < 7 && hit < 0.35f; i++)
             c.Oval(-18f + (i - 3f) * 70f * hit, -72f - (30f + 11f * (i * 3 % 7)) * hit + 160f * hit * hit, 2.6f, 2.6f, new Color(1f, 0.98f, 0.94f, 1f - hit / 0.35f));
+    }
+
+    static readonly Texture2D[] buzzing = new Texture2D[3];
+
+    /// <summary>Buzz Off: the two of them between the presents, off into the tunnel. Art/Buzz/menu.py drew them and says where their lights are.</summary>
+    static void Buzzing(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.09f, 0.05f, 0.04f));
+        for (int i = 0; i < buzzing.Length; i++) if (buzzing[i] == null) buzzing[i] = Resources.Load<Texture2D>("Buzz/Menu" + i);
+        if (buzzing[0] == null || buzzing[1] == null || buzzing[2] == null) return;
+        // They never hang still: a slow swing, and a little shiver on top.
+        var blue = new Shift(6f * Sin(t * 0.9f) + 0.5f * Sin(t * 23f), 4f * Sin(t * 1.5f + 1f), 1f + 0.04f * Sin(t * 0.6f), 73f, -49f);
+        var red = new Shift(5f * Sin(t * 0.8f + 2f) + 0.6f * Sin(t * 21f), 5f * Sin(t * 1.3f), 1f + 0.03f * Sin(t * 0.7f + 1f), -42f, 32f);
+        c.Image(buzzing[0], new Shift(-2f * Sin(t * 0.8f + 2f), 0f, 1.05f));
+        c.Glow(blue.Of(73f, -49f), 46f, new Color(0.25f, 0.55f, 1f, 0.22f + 0.05f * Sin(t * 9f)));
+        c.Image(buzzing[1], blue);
+        c.Glow(red.Of(-42f, 32f), 74f, new Color(1f, 0.25f, 0.18f, 0.20f + 0.05f * Sin(t * 8f)));
+        c.Image(buzzing[2], red);
+        // Dust in the light of the lamps
+        for (int i = 0; i < 16; i++)
+        {
+            float age = Mathf.Repeat(t * 0.35f + i * 0.618f, 1f), reach = 20f + 190f * age * age;
+            c.Glow(reach * Mathf.Cos(i * 2.4f), reach * Mathf.Sin(i * 2.4f) - 20f, 1.2f + 2.4f * age, new Color(1f, 0.92f, 0.78f, 0.75f * Sin(age * Mathf.PI)));
+        }
     }
 
     static readonly Texture2D[] sky = new Texture2D[3];

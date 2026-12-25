@@ -57,6 +57,7 @@ public partial class GameManager : MonoBehaviour
         typeof(Hush),
         typeof(Moonshadow),
         typeof(FleshWound),
+        typeof(BuzzOff),
     };
 
     /// <summary>What this match is played to. The joiner gets it from the host.</summary>
