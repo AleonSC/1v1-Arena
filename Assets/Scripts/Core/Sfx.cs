@@ -18,6 +18,7 @@ public enum Sound : byte
     WarHorn, Hammer, Mallet, Ballista, Catapult, Cannon, StoneHit, Collapse, Creak, Ignite, Swords, Coins,
     SpellCharge, SpellSpark, SpellFire, SpellBurst, SpellFrost, FreezeHit, IceCrack, IceShatter, WardUp, WardHit, WardBreak, WardReflect,
     RuneDraw, LiftOff, HoleOpen, HoleSwallow, HoleBurst, Thunder, Blink,
+    SunderPunch, SunderSmash, SunderBlink, SunderChime, SunderEmber, SunderShard, SunderFurnace, SunderLance, SunderGather, SunderRise, SunderBurst, SunderReady, SunderSwirl,
 }
 
 /// <summary>
@@ -204,6 +205,22 @@ public static class Sfx
         clips[(int)Sound.HoleBurst] = Synth("HoleBurst", 1.3f, 64, (t, n) => t < 0.14f ? n.Low(0.4f) * t / 0.14f * 0.6f : Sine(Sweep(170, 26, t - 0.14f, 1.16f), t - 0.14f) * Env(t - 0.14f, 4) + n.Low(0.3f) * Env(t - 0.14f, 9) * 0.9f + Chime(233, t) * Env(t - 0.14f, 4) * 0.3f);
         clips[(int)Sound.Thunder] = Synth("Thunder", 1.7f, 65, (t, n) => n.Low(0.98f) * Env(t, 24) * 1.1f + Crackle(t, n) * Env(t, 8) * 0.9f + Buzz(Sweep(260, 70, t, 1.7f), t) * Env(t, 9) * 0.4f + n.Low(0.05f) * Mathf.Clamp01(t * 10f) * Env(t, 2.4f) * (0.7f + 0.3f * Mathf.Sin(t * 21f)) * 1.2f);
         clips[(int)Sound.Blink] = Synth("Blink", 0.45f, 66, (t, n) => n.Low(Mathf.Lerp(0.08f, 0.8f, t / 0.2f)) * Mathf.Pow(Mathf.Clamp01(t / 0.16f), 2f) * (t < 0.16f ? 1f : Env(t - 0.16f, 26)) * 0.8f + Chime(Sweep(520, 1560, t, 0.45f), t) * Mathf.Sin(Mathf.PI * t / 0.45f) * 0.3f);
+        // Skysunder: stone fists, a furnace against a lake.
+        clips[(int)Sound.SunderPunch] = Synth("SunderPunch", 0.26f, 60, (t, n) => Sine(Sweep(210, 52, t, 0.26f), t) * Env(t, 19) * 1.1f + n.Low(0.5f) * Env(t, 52) * 0.9f + n.Low(0.16f) * Env(t, 20) * 0.5f);
+        clips[(int)Sound.SunderSmash] = Synth("SunderSmash", 0.95f, 61, (t, n) => Mathf.Clamp(Sine(Sweep(170, 30, t, 0.95f), t) * Env(t, 5.5f) * 1.6f, -0.9f, 0.9f) + n.Low(0.6f) * Env(t, 34) + n.Low(0.07f) * Env(t, 4.5f) * 0.9f);
+        // There one moment: a breath sucked in, and a click.
+        clips[(int)Sound.SunderBlink] = Synth("SunderBlink", 0.3f, 62, (t, n) => { float up = Mathf.Clamp01(t / 0.11f); return t < 0.11f ? (n.Low(0.05f + 0.6f * up) * 0.6f + Sine(Sweep(380, 2600, t, 0.11f), t) * 0.25f) * up * up : (Sine(Sweep(1900, 260, t - 0.11f, 0.19f), t - 0.11f) * 0.4f + n.Low(0.8f) * 0.5f) * Env(t - 0.11f, 30); });
+        clips[(int)Sound.SunderChime] = Synth("SunderChime", 1.1f, 63, (t, n) => (Sine(1175, t) + 0.7f * Sine(1762, t) + 0.5f * Sine(2637, t) * Env(t, 6) + 0.35f * Sine(3951, t) * Env(t, 10)) * Env(t, 4.2f) * 0.22f + n.Low(0.9f) * Env(t, 70) * 0.6f + Sine(196, t) * Env(t, 16) * 0.5f);
+        clips[(int)Sound.SunderEmber] = Synth("SunderEmber", 0.42f, 64, (t, n) => n.Low(Mathf.Lerp(0.4f, 0.06f, t / 0.42f)) * Env(t, 9) * 1.1f + Sine(Sweep(300, 80, t, 0.42f), t) * Env(t, 14) * 0.6f);
+        clips[(int)Sound.SunderShard] = Synth("SunderShard", 0.5f, 65, (t, n) => (Sine(Sweep(3100, 1450, t, 0.5f), t) + 0.6f * Sine(Sweep(4650, 2170, t, 0.5f), t)) * Env(t, 13) * 0.22f + n.Low(0.95f) * Env(t, 24) * 0.45f + (t > 0.05f ? Sine(2350, t) * Env(t - 0.05f, 11) * 0.1f : 0f));
+        clips[(int)Sound.SunderFurnace] = Synth("SunderFurnace", 1.7f, 66, (t, n) => { float on = Mathf.Clamp01(t * 22f) * Mathf.Clamp01((1.7f - t) * 1.6f); return Mathf.Clamp((Saw(58, t + 0.002f * Mathf.Sin(t * 41f)) * 0.5f + Saw(87.4f, t) * 0.3f + n.Low(0.22f + 0.1f * Mathf.Sin(t * 57f)) * 1.1f) * on, -0.85f, 0.85f) + Sine(Sweep(150, 34, Mathf.Min(t, 0.6f), 0.6f), Mathf.Min(t, 0.6f)) * Env(t, 7); });
+        clips[(int)Sound.SunderLance] = Synth("SunderLance", 1.7f, 67, (t, n) => { float on = Mathf.Clamp01(t * 30f) * Mathf.Clamp01((1.7f - t) * 1.6f), wave = 0.65f + 0.35f * Mathf.Sin(t * 73f); return ((Sine(784, t + 0.0009f * Mathf.Sin(t * 33f)) + 0.7f * Sine(1181, t) + 0.35f * Saw(196, t)) * 0.24f * wave + n.Low(0.85f) * 0.3f * wave) * on + Sine(Sweep(190, 48, Mathf.Min(t, 0.5f), 0.5f), Mathf.Min(t, 0.5f)) * Env(t, 9) * 0.8f; });
+        clips[(int)Sound.SunderGather] = Synth("SunderGather", 1.2f, 68, (t, n) => (Saw(Sweep(62, 98, t, 1.2f), t) * 0.22f + Sine(Sweep(186, 294, t, 1.2f), t) * 0.2f * (0.7f + 0.3f * Mathf.Sin(t * 60f)) + n.Low(0.1f + 0.15f * t) * 0.55f) * Mathf.Sin(Mathf.PI * Mathf.Pow(t / 1.2f, 0.8f)));
+        // As long as the wait before a new form breaks open: 48 frames.
+        clips[(int)Sound.SunderRise] = Synth("SunderRise", 0.86f, 69, (t, n) => { float u = t / 0.86f, up = u * u * Mathf.Clamp01((0.86f - t) * 30f); return (Saw(Sweep(49, 294, t, 0.86f), t) * 0.3f + Saw(Sweep(73.5f, 441, t, 0.86f), t) * 0.22f + Sine(Sweep(392, 2352, t, 0.86f), t) * 0.16f + n.Low(0.04f + 0.5f * u) * 0.6f) * up * (0.8f + 0.2f * Mathf.Sin(t * t * 160f)); });
+        clips[(int)Sound.SunderBurst] = Synth("SunderBurst", 2.2f, 70, (t, n) => Mathf.Clamp(Sine(Sweep(120, 26, t, 2.2f), t) * Env(t, 2.6f) * 1.5f + n.Low(Mathf.Lerp(0.6f, 0.04f, Mathf.Clamp01(t * 2.6f))) * Env(t, 3.4f) * 1.1f, -0.9f, 0.9f) + (Sine(294, t) + 0.8f * Sine(440, t) + 0.6f * Sine(587, t) + 0.3f * Sine(1175, t)) * Mathf.Clamp01(t * 14f) * Env(t, 1.9f) * 0.13f);
+        clips[(int)Sound.SunderReady] = Synth("SunderReady", 0.7f, 71, (t, n) => (Arp(t, 0.07f, 587, 880, 1175) + Sine(294, t) * Env(t, 6) * 0.6f) * 0.34f);
+        clips[(int)Sound.SunderSwirl] = Synth("SunderSwirl", 2.1f, 72, (t, n) => { float turn = 0.55f + 0.45f * Mathf.Sin(t * Mathf.Lerp(9f, 34f, t / 2.1f)); return (n.Low(0.10f + 0.28f * turn) * 1.1f + Sine(Sweep(70, 130, t, 2.1f), t) * 0.35f) * (0.45f + 0.55f * turn) * Mathf.Clamp01(t * 5f) * Mathf.Clamp01((2.1f - t) * 4f); });
     }
 
     static float Buzz(float hz, float t) => (Saw(hz, t) + Saw(hz * 1.013f, t) + 0.6f * Saw(hz * 2.007f, t)) * 0.38f;

@@ -425,6 +425,8 @@ public static class Controls
 
     /// <summary>Gamepad: the right trigger is Special and B is Dash, instead of the other way round. For games where Special is held.</summary>
     public static bool TriggerSpecial;
+    /// <summary>Space and Enter rise instead of what they do in other fights, C and quote sink; on a gamepad the shoulder buttons do. For games fought in the air.</summary>
+    public static bool Flying;
 
     /// <summary>who: 0 / 1 = that local player's devices, -1 = everything on this machine.</summary>
     public static void LocalFight(int who, List<int> masks)
@@ -433,6 +435,8 @@ public static class Controls
         int held = 0, pressed = 0;
         if (who != 1) FightKeys(Fight0, ref held, ref pressed);
         if (who != 0) FightKeys(Fight1, ref held, ref pressed);
+        if (Flying && who != 1) FightKeys(Fly0, ref held, ref pressed);
+        if (Flying && who != 0) FightKeys(Fly1, ref held, ref pressed);
         if (who == -1) FightKeys(FightSolo, ref held, ref pressed);
         FightButtons(who, ref held, ref pressed);
         if ((pressed & ~held) != 0) masks.Add(held | pressed); // pressed and let go within one frame
@@ -488,6 +492,8 @@ public static class Controls
         (Key.Enter, 0), (Key.NumpadEnter, 0), (Key.RightCtrl, 0), (Key.O, 1), (Key.U, 2), (Key.H, 3), (Key.P, 4), (Key.Y, 5), (Key.N, 6),
         (Key.RightShift, 7), (Key.Numpad0, 7),
     };
+    static readonly (Key key, int bit)[] Fly0 = { (Key.Space, FightPad.Rise), (Key.C, FightPad.Sink), (Key.LeftCtrl, FightPad.Sink) };
+    static readonly (Key key, int bit)[] Fly1 = { (Key.Enter, FightPad.Rise), (Key.Quote, FightPad.Sink), (Key.Numpad9, FightPad.Rise), (Key.Numpad6, FightPad.Sink) };
     static readonly (Key key, int bit)[] FightSolo =
     {
         (Key.J, FightPad.Light), (Key.K, FightPad.Heavy), (Key.L, FightPad.Special), (Key.I, FightPad.Throw),
@@ -497,7 +503,8 @@ public static class Controls
     {
         var kb = Keyboard.current;
         if (kb == null) return;
-        foreach (var (key, bit) in map) FightButton(kb[key], bit, ref held, ref pressed);
+        foreach (var (key, bit) in map)
+            if (!(Flying && (key == Key.Space && bit == FightPad.Dash || key == Key.Enter && bit == FightPad.Light))) FightButton(kb[key], bit, ref held, ref pressed);
     }
 
     static void SpellKeys((Key key, int spell)[] map, ref int held, ref int pressed)
@@ -545,10 +552,10 @@ public static class Controls
         FightButton(pad.dpad.right, FightPad.R, ref held, ref pressed);
         FightButton(pad.buttonWest, FightPad.Light, ref held, ref pressed);
         FightButton(pad.buttonNorth, FightPad.Heavy, ref held, ref pressed);
-        FightButton(pad.rightShoulder, FightPad.Heavy, ref held, ref pressed);
+        FightButton(pad.rightShoulder, Flying ? FightPad.Rise : FightPad.Heavy, ref held, ref pressed);
         FightButton(pad.buttonEast, TriggerSpecial ? FightPad.Dash : FightPad.Special, ref held, ref pressed);
         FightButton(pad.buttonSouth, FightPad.Throw, ref held, ref pressed);
-        FightButton(pad.leftShoulder, FightPad.Throw, ref held, ref pressed);
+        FightButton(pad.leftShoulder, Flying ? FightPad.Sink : FightPad.Throw, ref held, ref pressed);
         FightButton(pad.rightTrigger, TriggerSpecial ? FightPad.Special : FightPad.Dash, ref held, ref pressed);
         FightButton(pad.leftTrigger, FightPad.Weave, ref held, ref pressed);
         var s = pad.leftStick.ReadValue();
@@ -753,6 +760,8 @@ public static class Controls
         (KeyCode.Return, 0), (KeyCode.KeypadEnter, 0), (KeyCode.RightControl, 0), (KeyCode.O, 1), (KeyCode.U, 2), (KeyCode.H, 3), (KeyCode.P, 4), (KeyCode.Y, 5), (KeyCode.N, 6),
         (KeyCode.RightShift, 7), (KeyCode.Keypad0, 7),
     };
+    static readonly (KeyCode key, int bit)[] Fly0 = { (KeyCode.Space, FightPad.Rise), (KeyCode.C, FightPad.Sink), (KeyCode.LeftControl, FightPad.Sink) };
+    static readonly (KeyCode key, int bit)[] Fly1 = { (KeyCode.Return, FightPad.Rise), (KeyCode.Quote, FightPad.Sink), (KeyCode.Keypad9, FightPad.Rise), (KeyCode.Keypad6, FightPad.Sink) };
     static readonly (KeyCode key, int bit)[] FightSolo =
     {
         (KeyCode.J, FightPad.Light), (KeyCode.K, FightPad.Heavy), (KeyCode.L, FightPad.Special), (KeyCode.I, FightPad.Throw),
@@ -762,6 +771,7 @@ public static class Controls
     {
         foreach (var (key, bit) in map)
         {
+            if (Flying && (key == KeyCode.Space && bit == FightPad.Dash || key == KeyCode.Return && bit == FightPad.Light)) continue;
             if (Input.GetKey(key)) held |= bit;
             if (Input.GetKeyDown(key)) pressed |= bit;
         }

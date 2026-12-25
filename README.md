@@ -27,8 +27,8 @@ Notes
   host's firewall — Windows usually asks the first time you host.
 - The host runs the whole game; the joiner streams the picture (~30 updates/sec) and sends key presses.
   Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Heist, The Curse, Crash Test, Apex Rush and Castle Siege the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Crash Test and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush and Castle Siege the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey the joiner's machine plays a little ahead of the host, so their own mallet answers at once. Goals count when the host says so.
 - If Player 2 drops mid-match, the host pauses until they rejoin.
 
@@ -199,6 +199,22 @@ Vs bot / online: click a piece then a square, or drag it. Sharing a keyboard: mo
 - Raise your guard just before a blow lands to parry it. Heavies wear a guard down until it breaks.
 - When two heavies meet, or two cuts clash twice in a row, the blades lock: hammer slash to win.
 
+**Skysunder (3D arena fighter, split screen locally):** Player 1 is Kiln, a walking furnace. Player 2 is Tarn, a knight of ice and deep water. Both fly, and always face each other.
+
+| | Move | Up / down | Strike | Smash (hold: harder) | Blast (hold: beam) | Power (hold) | Dash | Guard (hold) |
+|---|---|---|---|---|---|---|---|---|
+| Player 1 | W A S D | Space / C | F | G | H | T | Left Shift | Q |
+| Player 2 | Arrows | Enter / Quote | `,` | `.` | `/` | `;` | Right Shift | Right Ctrl |
+| Gamepad | Left stick | RB / LB | X | Y | Right trigger | A | B | Left trigger |
+
+- **Five forms each:** fighting fills the gold bar, and holding Power fills it faster. When it's full, hold Power and press Smash to go up a form, all the way to **White Heat** (shrugs off light blows, and its fists burn) or **The Deep** (turns a blast away every few seconds).
+- **Or your finale:** with a full gold bar, hold Power and press Blast. Eruption follows your rival and goes off under them; Maelstrom drags them in. It empties the bar.
+- **Chase:** land a Smash, then press Dash to appear in your rival's way and hit again. Hold a direction to choose where they fly. **Slip away:** press Guard just as the chaser appears, and you're behind them.
+- **Dash:** toward your rival and held, it flies fast. In any other direction it's a quick step that can't be hit.
+- **Guard** just before a blow or a bolt lands to throw it back. A fully wound-up Smash breaks a guard.
+- **Beams** that meet head on lock: hammer Strike, Smash or Blast to push yours through.
+- Smash someone into a basalt column and they go through it. M turns the music off.
+
 Vs bot / online you can use any of these, and J, K, L, I to attack.
 - **Block:** hold away. Add down for lows; stand for jumps and overheads. The fist or foot about to hit glows: white, block either way; green, crouch; orange, stand; purple, can't be blocked.
 - **Combo:** light, heavy, special, pressing each as the last one connects. Uppercut (away + heavy) launches: hold up as it hits to jump after them.
@@ -229,6 +245,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 | Square Up | 2D, side on | Knock out (time-out: most health) |
 | Saber Duel | 3D, side on, in the dark | Knock out (time-out: most health) |
 | Wizard Duel | Over the shoulder, in a candlelit hall (split screen locally) | Knock out (time-out after 2 minutes: most health) |
+| Skysunder | Behind your fighter, in the air (split screen locally) | Knock out (3 minutes; time-out: most health) |
 
 ## Add a scenario
 1. Create a class in `Assets/Scripts/Scenarios/` that inherits `Scenario`.
@@ -249,8 +266,8 @@ Online works automatically: the host mirrors every primitive mesh (lit, or unlit
 sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` and build it with `ModelBuilder`. For anything else custom, extend
 `Core/Net/Mirror.cs` to recognise it. Both online players need the same version of the game.
 
-Nine games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs` and `CrashTest.cs`
-send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs` and `WizardDuel.cs` send the state of the fight, and the joiner plays on from it until the next one.
+Ten games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs` and `CrashTest.cs`
+send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
 `AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`. See `Hockey/Sim/Online.cs`.
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`).
 
@@ -311,6 +328,9 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 - `Scenarios/Hockey/` — Air Hockey. `Sim/` is the game itself (no scene objects, 120 steps a second): `Rink.cs` (puck, mallets, power-ups, twists), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (host, and the joiner that runs ahead), `Tape.cs` (the game as numbers).
   `AirHockey.cs` ties it to the match; `HockeyView.cs`, `HockeyFx.cs`, `HockeyBoard.cs`, `HockeyHud.cs`, `HockeySounds.cs` and `HockeyAudio.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
 - `Art/Hockey/` + `Resources/Hockey/` — its arcade, table and pieces, made in Blender by script. [How to change them](Art/Hockey/README.md)
+- `Scenarios/Sunder/` — Skysunder. `Sim/` is the fight itself (no scene objects, 60 steps a second): `Duel.cs` (moving, the chase), `Duel.Blows.cs` (fists, bolts, beams, forms, finales), `Fighter.cs`, `Basin.cs` (the columns), `Rules.cs` (every number to tune), `Brain.cs` (bot).
+  `Skysunder.cs` ties it to the match; `SunderView.cs` (effects, sounds), `SunderGlow.cs` (light, fire, rings, beams), `SunderFighter.cs` and `SunderPose.cs` (the figures and how each move looks), `SunderLook.cs` (paints of every form, light), `SunderCamera.cs`, `SunderHud.cs` and `SunderMusic.cs` turn it into picture and sound. `Tests/` compiles once the Test Framework package is installed.
+- `Art/Sunder/` + `Resources/Sunder/` — its fighters and arena, made in Blender by script, and their shaders. [How to change them](Art/Sunder/README.md)
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
 
 ## Tune the spin-outs
@@ -342,3 +362,11 @@ All in `Scenarios/Siege/Sim/Rules.cs`:
 - `Timber`, `Stone` — price, weight, health, and how much pulling, pushing and bending each one takes before it breaks
 - `specs`, `shots`, `troops` — price, health, reload time and damage of everything else
 - `KingHealth`, `KingFall` — how much he takes, and what a fall costs him
+
+## Tune Skysunder
+All in `Scenarios/Sunder/Sim/Rules.cs`. Times are in frames, 60 a second:
+- `Health`, `Natures` — how much they take, and what sets the two apart (`Hurts`, `Speed`, bolts)
+- `FormHurts`, `FormSpeed` — how much stronger and faster each form is
+- `SurgeRegen`, `SurgeGather`, `SurgeDealt`, `SurgeTaken` — how fast the gold bar fills; more = forms come sooner
+- `ParryWindow`, `CounterFrom` — how exact a parry or a slip away has to be
+- `EruptDamage`, `SwirlDamage`, `SwirlBurst`, `ClashDamage` — finales and beam locks

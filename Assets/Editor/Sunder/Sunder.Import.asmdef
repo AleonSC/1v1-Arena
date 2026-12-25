@@ -1,0 +1,7 @@
+{
+    "name": "Sunder.Import",
+    "rootNamespace": "",
+    "references": [],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}
