@@ -23,7 +23,7 @@ namespace FloorIsLava
         {
             this.who = who; this.parent = parent;
             body = new DenKid(parent, "Kid " + (who + 1));
-            body.Dress(GameManager.WornBy(who));
+            body.Dress(GameManager.Dressed(who));
         }
 
         public void Update(Racer r, LavaState s, House plan, float dt)

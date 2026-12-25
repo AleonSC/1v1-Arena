@@ -13,7 +13,7 @@ using UnityEngine;
 ///
 /// Modes, for as long as a match runs:
 ///   Local  — both players on one keyboard, or one against the bot.
-///   Host   — this machine runs the game as Player 1; Player 2 sits at another one (e.g. over Tailscale).
+///   Host   — this machine runs the game as Player 1; Player 2 sits at another one (on the same network, or over Tailscale).
 ///   Client — this machine is Player 2, or only watches; it shows whatever the host streams (see NetSession / Mirror).
 /// Online, up to four people share a living room, and two of these matches can run at once: see GameManager.Lobby.cs.
 /// </summary>
@@ -44,6 +44,7 @@ public partial class GameManager : MonoBehaviour
         typeof(Skysunder),
         typeof(Masquerade),
         typeof(Ripcord),
+        typeof(CubeRage),
         typeof(RainbowsEnd),
         typeof(Tightrope),
         typeof(Broadside),
@@ -58,6 +59,8 @@ public partial class GameManager : MonoBehaviour
         typeof(Hush),
         typeof(Moonshadow),
         typeof(FleshWound),
+        typeof(Redline),
+        typeof(YoureWelcome),
         typeof(TheFloorIsLava),
     };
     /// <summary>All of them by name, in order: online, both machines have to have the same ones (see NetSession.Fingerprint).</summary>
@@ -199,6 +202,7 @@ public partial class GameManager : MonoBehaviour
         float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
         if (InDen || NetSession.Line != NetSession.Role.Offline) StepPeople(dt);
         if (InDen) StepDen(dt);
+        LookAround();
         if (!InDen && den != null && den.Shown) CloseDen();
         if (phase != Phase.FaceOff) CloseFaceOff();
         Tally();

@@ -379,8 +379,8 @@ namespace Den.Sim
             Vector3 waist = a.Hips + a.HipsTurn * new Vector3(0f, Frame.Waist, 0f);
             Set(Limb.Chest, waist, a.ChestTurn);
             Set(Limb.Head, waist + a.ChestTurn * new Vector3(0f, Frame.Neck, 0f), a.HeadTurn);
-            Reach(waist + a.ChestTurn * new Vector3(-Frame.ShoulderOut, Frame.Shoulder, 0f), a.HandL, a.ElbowL, Frame.Arm, Frame.Fore, -1f, Limb.ArmL, Limb.ForeL, Limb.HandL, a.HandTurnL);
-            Reach(waist + a.ChestTurn * new Vector3(Frame.ShoulderOut, Frame.Shoulder, 0f), a.HandR, a.ElbowR, Frame.Arm, Frame.Fore, -1f, Limb.ArmR, Limb.ForeR, Limb.HandR, a.HandTurnR);
+            Reach(waist + a.ChestTurn * new Vector3(-Frame.ShoulderOut, Frame.Shoulder, 0f), a.HandL, a.ElbowL, Frame.Arm * LongL, Frame.Fore * LongL, -1f, Limb.ArmL, Limb.ForeL, Limb.HandL, a.HandTurnL);
+            Reach(waist + a.ChestTurn * new Vector3(Frame.ShoulderOut, Frame.Shoulder, 0f), a.HandR, a.ElbowR, Frame.Arm * LongR, Frame.Fore * LongR, -1f, Limb.ArmR, Limb.ForeR, Limb.HandR, a.HandTurnR);
             Reach(a.Hips + a.HipsTurn * new Vector3(-Frame.HipOut, -Frame.HipDown, 0f), a.FootL, a.KneeL, Frame.Thigh, Frame.Shin, 1f, Limb.ThighL, Limb.ShinL, Limb.FootL, a.FootTurnL);
             Reach(a.Hips + a.HipsTurn * new Vector3(Frame.HipOut, -Frame.HipDown, 0f), a.FootR, a.KneeR, Frame.Thigh, Frame.Shin, 1f, Limb.ThighR, Limb.ShinR, Limb.FootR, a.FootTurnR);
             Set(Limb.Pad, a.Pad, a.PadTurn);

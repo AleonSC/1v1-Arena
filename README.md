@@ -1,6 +1,6 @@
 # 1v1 Arena
 
-2-player Unity game, on one keyboard or online, with room for four friends in an online lobby. Each round is a different mini-game ("scenario") in any
+2-player Unity game, on one keyboard, over LAN or online, with room for four friends in an online lobby. Each round is a different mini-game ("scenario") in any
 perspective or theme. The round winner gets a point, then the game switches to a new scenario.
 First to 3 wins, or whatever score you pick.
 
@@ -18,7 +18,7 @@ There is no main menu: you come home through the front door into a 90s living ro
 - Also: the boombox changes the music, the switch by the door the lights (tap for on or off, hold to dim), and the phone calls friends online.
 
 ### Three or four of you
-This needs everybody at a machine of their own (see *Play online* below).
+This needs everybody at a machine of their own (see *Play over LAN* and *Play online* below).
 - **Two TVs, two matches at once.** The big one is for the first two who sit down at it. A really small one with its own console stands on a milk crate by the arcade.
 - **Watch:** sit down where both controllers are taken, and you see the match they play. **Space** (A) switches between the two players' views, **Esc** gets you up again.
 - Everybody has a number and a colour in the room. In a match it's always red against blue.
@@ -28,25 +28,38 @@ This needs everybody at a machine of their own (see *Play online* below).
 Sit down, choose **VS BOT** on the TV and pick Easy, Medium or Hard. The bot comes over from next door.
 You are Player 1 (either key set works); the bot is Player 2 (blue).
 
+## Play over LAN
+Everybody on the same network (Wi-Fi or cable), each at their own PC, no accounts or extra software:
+1. **Host:** pick up the phone next to the couch (or **ONLINE** on the TV, or **MENU → PLAY ONLINE**), then **Invite friends to your room**.
+2. **Friends (up to three):** pick up your own phone. The host's room is listed under **Open rooms on your network**, by the name of their PC. Click it, and you walk in.
+
+Room not on the list?
+- Allow the game (or Unity Editor) through the **host's** firewall, on the kind of network you're on (Windows: *Private* or *Public*). Port **7777**, TCP and UDP.
+- On a Mac, allow it to find devices on the local network when asked.
+- Guest Wi-Fi often keeps devices apart: use the normal one.
+- Or type the address marked *(LAN)* on the host's phone and press **Join**.
+
 ## Play online over Tailscale
+For friends who are somewhere else.
 1. Install [Tailscale](https://tailscale.com/download) on both PCs and sign in to the same tailnet
    (or share the host machine with your friend's tailnet).
 2. Both players run the game (a build from **File → Build Profiles**, or the editor).
-3. **Host:** pick up the phone next to the couch (or **ONLINE** on the TV, or **MENU → PLAY ONLINE**), then **Invite friends to your room**. It lists your Tailscale IP (`100.x.y.z`).
+3. **Host:** pick up the phone, then **Invite friends to your room**. It lists your Tailscale IP (`100.x.y.z`).
 4. **Friends (up to three):** pick up your own phone, type that IP (or the host's MagicDNS name) and **Join**. You walk in through the host's front door, in your own outfit.
-5. Two of you sit down at the same TV and agree on the games. Either can press START. The lower number plays red.
-   Online, each player can use **either** key set. Either player can pause; it goes on once both are back.
 
-Notes
+### Once you're all in the room (LAN or Tailscale)
+- Two of you sit down at the same TV and agree on the games. Either can press START. The lower number plays red.
+  Online, each player can use **either** key set. Either player can pause; it goes on once both are back.
 - Both players need the **same version** of the game. The two check when they connect, and say so if it differs.
 - Uses TCP port **7777** on the host. If it can't connect, allow the game (or Unity Editor) through the
   host's firewall — Windows usually asks the first time you host.
 - The red player's machine runs the match; the blue player's and the spectators' stream the picture (~30 updates/sec). Everything goes through the host's machine, so the best connection should host.
-  Expect the joiner to feel their tailnet ping (direct connections are typically 5–40 ms).
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Taken, Hush, Moonshadow, Flesh Wound and The Floor Is Lava the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Taken, Hush, Moonshadow, The Floor Is Lava and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+  Expect the joiner to feel the ping: next to nothing over LAN, typically 5–40 ms over a direct Tailscale connection.
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Taken, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome and The Floor Is Lava the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Taken, Hush, Moonshadow, Redline, You're Welcome, The Floor Is Lava and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
-- In Ripcord the joiner's pull is judged on their own screen, so ping doesn't spoil the timing.
+- In Ripcord the joiner's pull is judged on their own screen, so ping doesn't spoil the timing. In Redline the joiner's whole car runs on their own machine, for the same reason.
+- In Cube Rage the joiner's pieces move at once; the host is told after.
 - If Player 2 drops mid-match, or nothing is heard from them for a few seconds, the host pauses until they're back.
 
 ## Controls (the same 5 buttons in most scenarios)
@@ -220,6 +233,37 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 - **Block** with blade or shield. Only what really meets them is stopped, so hold them where the blow comes.
 - **Stuck:** a deep blade, or one in bone, won't come out by pulling. Flick the mouse (or stick) hard, over and over.
 - A knee or elbow forced the wrong way hard enough breaks.
+
+**Redline (behind your car):** a drag race over a quarter of a mile. No steering: all you do is hold the gas and shift through an H-gate. First to two runs wins.
+
+| | Player 1 | P2 | Gamepad |
+|---|---|---|---|
+| Gas (hold) | Space | Enter | RT |
+| Lever left, right (hold) | A D | Left, Right | Left stick |
+| Into gear | W S | Up, Down | Left stick |
+
+- **The gate:** 1, 3 and 5 are up, 2, 4 and 6 down. Hold left for 1 and 2, right for 5 and 6, nothing for 3 and 4. So 1st is left + up, 2nd left + down, 3rd up, 4th down.
+- **The start:** hold the gas so that the needle sits in the green, and go into 1st when the light turns green. Too early and your engine dies for a moment. Too few revs and it bogs down, too many and the tyres spin.
+- **Shift** while the needle is in the green. Perfect goes in quicker and pulls harder for a moment. Early or late costs speed.
+- **Wrong gear:** far too low hurts the engine for the rest of the run, too high and it hardly pulls.
+
+**You're Welcome (third person):** you're both cats. Catch things in the garden and lay them at your owner's feet. The cat that has given her the most after 2½ minutes wins.
+
+| | Player 1 | P2 | Gamepad |
+|---|---|---|---|
+| Move, look | W A S D, mouse | Arrows, I J K L | Sticks |
+| Pounce | Hold Click, let go | Hold Enter, let go | RT |
+| Swat | Right click | O | LT |
+| Jump (hold for higher) | Space | Right Shift | A |
+| Sneak (hold) | C | H | B |
+| Meow | R | U | X |
+
+- **Worth:** mouse 1, butterfly 2, sparrow 2, goldfish 2, rat 3. They only count once she has them.
+- **Sneak up:** prey hears you run and sees you come. Go slowly, from behind, or through the long grass. The ring shows where a pounce would land; it turns gold when it would catch something.
+- **Thieves:** swat or pounce on the other cat and they drop what they carry. It's anyone's until it gets away.
+- **Rats bite,** unless you get them from behind. **Water** makes you slow: swat fish out from the edge.
+- **Meow** and your owner comes to you. After a gift you have the zoomies for a moment.
+- For the last 30 seconds every mouse comes out. Level at the end? The next gift wins.
 
 **The Floor Is Lava (third person):** a race through the house, from your bed to the couch, without touching the floor. First on the couch wins.
 
@@ -518,6 +562,21 @@ At half its spin a blade wakes its beast, which floats above it and uses its pow
 | Mammoth | Quake: shakes spin out of them |
 | Octopus | Whirlpool: drags them in and drinks their spin |
 
+**Cube Rage (first person, in a classroom):** you both sit down to solve a cube, and both slam it on the table instead. Twenty pieces each. First to rebuild theirs wins.
+
+| | Move hand | Take / place | Spin the piece | Turn the cube | Thump / hold on |
+|---|---|---|---|---|---|
+| Player 1 | Mouse | Click, or drag | Right click, Q, E | W A S D, or drag beside the cube | Space |
+| Player 2 | Arrows | Enter | Comma, Period | I J K L | Right Shift |
+| Gamepad | Left stick | A | LB, RB | Right stick | Y |
+
+- **Where a piece goes:** the six middles never come off. Those with the colours of the piece in your hand light up: it goes where they meet, with its colours matching.
+- **Right** snaps in for good. **Wrong** stays loose; click it to take it out again.
+- **Thump the table** when it's charged: wrong pieces, the one in their hand and the last one they fitted all jump out.
+- **Hold on:** their fist goes up first. Press the same button before it lands and you lose nothing.
+
+Vs bot / online the arrows turn the cube too.
+
 **Taken (third person in the air, then first person):** one of you flies a UFO over a farm at night; the other is the farmer. When the battery is empty the alien has to land and search on foot. Roles swap every time.
 
 | | Alien, flying | Alien, on foot | Farmer | P2 | Gamepad |
@@ -567,10 +626,13 @@ At half its spin a blade wakes its beast, which floats above it and uses its pow
 | The Monologue | The hero from the side, the villain in close-up (split screen locally) | Hero: hit the big red button. Villain: finish the speech (2 minutes; time-out: hero) |
 | Last Train | Over the shoulder while you pick, from the side while it plays out (split screen locally) | Three hits (2 minutes; time-out: most hearts, then the next hit) |
 | Ripcord | Stadium camera | Out-spin the other blade, or knock it out of the dish (75 seconds; time-out: most spin) |
+| Cube Rage | First person (split screen locally) | Rebuild your smashed cube first (3½ minutes; time-out: most pieces in place) |
 | Taken | Third person, then first person (split screen locally) | Alien: drag the farmer to your ship. Farmer: last until morning, or steal the ship (3 minutes) |
 | Hush | Over the shoulder (split screen locally) | Put your rival down, or get them noticed (100 seconds, the second half with knives; time-out: most health) |
 | Moonshadow | Third person (split screen locally) | Kill the other ninja, first to two rounds (3 minutes each; time-out: most health) |
 | Flesh Wound | From the side | Put your rival down with a sword, twice (90 seconds a bout; time-out: least blood lost) |
+| Redline | Behind your car (split screen locally) | First over the line, twice |
+| You're Welcome | Third person (split screen locally) | Give your owner the most (2½ minutes; level: the next gift) |
 | The Floor Is Lava | Third person (split screen locally) | First on the couch (3 minutes; time-out: whoever got further) |
 
 ## Add a scenario
@@ -578,7 +640,7 @@ At half its spin a blade wakes its beast, which floats above it and uses its pow
 2. Build the world in `BuildWorld()`, parenting everything under `transform` (auto-cleaned after the round).
    Make objects with `Make.Prim` and materials with `Make.Lit`. `GameObject.CreatePrimitive` on its own is pink in builds: Unity leaves out its material.
 3. Gate player input on `IsPlaying`. Use `Controls.Horizontal/Vertical/ActionPressed(playerIndex)`, or `Controls.Pointer(playerIndex, ...)`
-   for the mouse (vs bot / online only, so offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand(who)` for a cursor that also works with keys and a gamepad. `Controls.LocalStaff(who)` is Tightrope's, `Controls.LocalNinja(who)` Moonshadow's, `Controls.LocalSword(who)` Flesh Wound's.
+   for the mouse (vs bot / online only, so offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand(who)` for a cursor that also works with keys and a gamepad. `Controls.LocalStaff(who)` is Tightrope's, `Controls.LocalNinja(who)` Moonshadow's, `Controls.LocalSword(who)` Flesh Wound's, `Controls.Gears(who)` Redline's gear lever.
 4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs.
 5. Add the type to `ScenarioTypes` in `GameManager.cs`.
 6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds and the pause menu. For a hard mode, fill in `HardMode` and `HardRules` there (the skull then appears by itself) and check `Hard` once the round starts.
@@ -592,11 +654,11 @@ Online works automatically: the host mirrors every primitive mesh (lit, or unlit
 sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` and build it with `ModelBuilder`. For anything else custom, extend
 `Core/Net/Mirror.cs` to recognise it.
 
-Whenever what is sent changes (a new number in `HudData()`, another order), add one to `Format` in `Core/Net/NetSession.cs`: that's how two versions of the game know not to play each other. A new game needs nothing, the list of games counts by itself.
+Whenever what is sent changes (a new number in `HudData()`, another order), or the rules of Square Up, which both machines play out, add one to `Format` in `Core/Net/NetSession.cs`: that's how two versions of the game know not to play each other. A new game needs nothing, the list of games counts by itself.
 
-Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `Moonshadow.cs`, `FleshWound.cs` and `TheFloorIsLava.cs`
+Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs` and `TheFloorIsLava.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
-`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs` sends the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`.
+`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs` sends the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`.
 **Spectators** get what Player 2's machine gets, and run the same code: `NetSession.Watching` is true there, and they send nothing. So a joiner that plays ahead or shows its own choices at once mustn't do that while watching (see `Hockey/Sim/Online.cs`, `Moonshadow.cs`), and `Make.PlayerName(p)` gives the right names.
 
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`).
@@ -626,6 +688,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Core/Net/NetSession.cs` — host/join over TCP (four at most, the host in the middle), remote input, snapshot send/receive, watching
 - `Core/Net/Mirror.cs` — replicates the scenario's visuals to the joiner
 - `Core/Net/Link.cs` — framed TCP connection with background threads
+- `Core/Net/Nearby.cs` — finds open rooms on the local network (UDP broadcast)
 - `Core/PostFx.cs` + `Resources/ArenaPost.shader` — bloom, colour grade, vignette, film grain, colour fringes and light shafts on every camera, plus soft shade in corners where a scenario asks for it
 - `Core/Looks.cs` — materials beyond plain lit and glowing (soft light, smoke, mist, beams, stone, hide), each with its shader in `Resources/`; the Mirror sends which one a thing has
 - `Core/Sculpt.cs` — builds meshes from tubes, spikes, blobs and plates, for shapes the primitives can't do
@@ -710,6 +773,10 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Ripcord/` — Ripcord. `Sim/` is the game itself (no scene objects, 240 steps a second): `Rules.cs` (every card and number to tune), `Arena.cs` (choosing, pulling, who wins), `Arena.Fight.cs` (physics and beasts), `Dish.cs` (the floor and its gaps), `Brain.cs` (the bot), `Online.cs` (the joiner), `Tape.cs` (what is sent).
   `RipView.cs` (camera, what happens), `RipBlade.cs`, `RipBeast.cs`, `RipGlow.cs` (sparks, smoke, light), `RipLook.cs` (materials and colours), `RipHud.cs`, `RipSounds.cs` and `RipAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Ripcord/` + `Resources/Ripcord/` — its blades, launcher, stadium and beasts, made in Blender by script, and their shaders. [How to change them](Art/Ripcord/README.md)
+- `Scenarios/CubeRage/` — Cube Rage. `Sim/` is the game itself (no scene objects): `Table.cs` (both sides, orders, thumps, how pieces fly), `Puzzle.cs` (which piece goes where, and how it can be turned), `Pointer.cs` (the cursor: what it is on, and what a click does), `Body.cs` (hands, heads and eyes), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (what is sent, and the joiner's own copy).
+  `CubeView.cs` (what happens), `CubeDesk.cs` (one player's side, their cube and camera), `CubeLook.cs` (models, materials), `CubeHud.cs`, `CubeSounds.cs` and `CubeAudio.cs` turn that into picture and sound. The players are the kids of the living room, in their own clothes: `Core/Den/Sim/Stance.Cube.cs` has their poses. Tested in `Tests/`.
+- `Art/CubeRage/` + `Resources/CubeRage/` — its classroom (from the Model-Storage repository), baked daylight, cubes and menu picture, made in Blender by script, and their shaders. [How to change them](Art/CubeRage/README.md)
+- `Tools/CubePoses/` — writes the players' poses down for those pictures
 - `Scenarios/Taken/` — Taken. `Sim/` is the game itself (no scene objects, 60 steps a second): `Farm.cs` (houses, roofs, hideouts, fields, finding the way), `TakenSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
   `TakenState.cs` is one moment of it, from the simulation or the network; `TakenView.cs` (cameras, what happens), `TakenNight.cs` (moon, lamps, beam, torch), `TakenFields.cs` (corn, grass), `TakenLook.cs` (models), `TakenBody.cs`, `TakenPose.cs` and `TakenEye.cs` (alien, farmer, their eyes), `TakenHud.cs`, `TakenAudio.cs` and `TakenSounds.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Taken/` + `Resources/Taken/` — its farm, ship, alien, farmer, cows and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Taken/README.md)
@@ -721,10 +788,16 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Art/Moonshadow/` + `Resources/Moonshadow/` — its village, ninja, weapons, icons and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Moonshadow/README.md)
 - `Scenarios/FleshWound/` — Flesh Wound. `Sim/` is the game itself (no scene objects, 600 steps a second): `Match.cs` (bouts, clock), `Duel.cs` (steel against steel, shields and bodies), `Fighter.cs` (limbs, joints, wounds), `Brain.cs` (bot; it plays through the same inputs as a person), `Geo.cs`, `Rules.cs` (every number to tune, and where everything in a body is).
   `FleshState.cs` is one moment of it, from the simulation or the network. `FleshView.cs` (camera, labels), `FleshArt.cs` (the picture, drawn exactly where the rules test), `Pen.cs` (smooth flat shapes in one mesh), `FleshHud.cs` and `FleshSounds.cs` turn that into picture and sound. Tested in `Tests/`.
+- `Mockups/SwordDuel/` — the same rules in a browser page, to try ideas quickly. `Art/FleshWound/menu.js` has it draw the menu picture.
+- `Scenarios/Strip/` — Redline. `Sim/` is the race itself (no scene objects, 120 steps a second): `Car.cs` (engine, clutch, gearbox, tyres), `Meet.cs` (start lights, runs, time slips), `Rules.cs` (every number to tune), `Brain.cs` (bot; it works the same pedal and lever), `Online.cs`.
+  `Redline.cs` ties it to the match; `StripView.cs` (strip, start lights, cameras), `StripRacer.cs` (a car), `StripFolk.cs` (onlookers), `StripFx.cs` (smoke, fire, confetti), `StripLook.cs` (models, materials), `StripHud.cs` (rev counter, gate, time slip), `StripSounds.cs` and `StripAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+- `Art/Strip/` + `Resources/Strip/` — its cars, strip, crowd, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Strip/README.md)
+- `Scenarios/Cats/` — You're Welcome. `Sim/` is the game itself (no scene objects, 60 steps a second): `GiftSim.cs` (cats, clock), `Wild.cs` (mice, butterflies, sparrows, fish, the rat), `People.cs` (the owner), `Garden.cs` (where everything stands), `Bodies.cs`, `Paths.cs` (finding the way), `Rules.cs` (every number to tune), `Brain.cs` (bot; it plays through the same buttons as a person), `Layout.cs` (the garden's plan for Blender).
+  `YoureWelcome.cs` ties it to the match and `CatsState.cs` is what the joiner is sent; `CatsView.cs` (cameras, what happens), `CatsCat.cs`, `CatsOwner.cs` and `CatsWild.cs` (how everybody moves), `CatsBones.cs`, `CatsGrass.cs` (the lawn), `CatsLight.cs`, `CatsMarks.cs` (ring, hearts, feathers), `CatsLook.cs` (models, materials), `CatsHud.cs`, `CatsSounds.cs` and `CatsAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+- `Art/Cats/` + `Resources/Cats/` — its garden, cats, owner, prey and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Cats/README.md)
 - `Scenarios/Lava/` — The Floor Is Lava. `Sim/` is the game itself (no scene objects, 60 steps a second): `LavaSim.cs` (the race, shoving, cushions, burning), `Kid.cs` (running, climbing, hanging, sliding), `House.cs` (rooms, furniture, everything that moves), `Solid.cs` (what can be bumped into and stood on), `Rules.cs` (every number to tune), `Brain.cs` (the bot), `Layout.cs` (the plan, for Blender).
   `TheFloorIsLava.cs` ties it to the match. `LavaState.cs` is one moment of it, from the simulation or the network. `LavaView.cs` (what moves, cameras, effects, sounds), `LavaKid.cs` (the living room's characters: how they run and hang is in `Core/Den/Sim/Stance.Run.cs`), `LavaLook.cs` (models, materials, which rooms are drawn) and `LavaHud.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Lava/` + `Resources/Lava/` — its house, furniture, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Lava/README.md)
-- `Mockups/SwordDuel/` — the same rules in a browser page, to try ideas quickly. `Art/FleshWound/menu.js` has it draw the menu picture.
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
 
 ## Tune the spin-outs
@@ -890,6 +963,17 @@ All in `Scenarios/Ripcord/Sim/Rules.cs`:
 
 The order of the cards is the order of the pictures in `Cards.png`: after adding one, see `Art/Ripcord/README.md`.
 
+## Tune Cube Rage
+All in `Scenarios/CubeRage/Sim/Rules.cs`:
+- `Seconds` — the time limit
+- `Lift`, `Impact`, `Free` — when the cubes are up, when they hit the table, and when you can start
+- `FirstCharge`, `Charge` — seconds until the first thump, and until each one after it
+- `WindUp` — how long a fist is up: the time to hold on
+- `Recover`, `Shaken` — how long hands are of no use after a thump
+- `Near`, `Far`, `Narrow`, `Wide`, `Apart` — where pieces land
+
+How well the bot plays is in `Brain.cs`. Colours are in `CubeLook.cs` and `Art/CubeRage/base.py`.
+
 ## Tune Taken
 All in `Scenarios/Taken/Sim/Rules.cs`:
 - `FlyDrain`, `BeamDrain`, `HeatDrain`, `CowGain` — how long the alien stays in the air
@@ -925,18 +1009,6 @@ All in `Scenarios/Moonshadow/Sim/Rules.cs`:
 
 Houses, lanterns and props are in `Village.cs`. After moving any, see [Art/Moonshadow](Art/Moonshadow/README.md).
 
-## Tune The Floor Is Lava
-All in `Scenarios/Lava/Sim/Rules.cs`:
-- `Run`, `Jump`, `Gravity`, `AirAccel` — how fast and how far kids get; the longest gaps are made for these, so the tests check that the course can still be finished
-- `Coyote`, `JumpBuffer`, `Reach` — how forgiving jumps and ledges are
-- `BurnTime`, `Ghost` — what the lava costs, and how long nothing can hurt you afterwards
-- `CatchUp`, `Behind` — how much faster whoever is far behind runs
-- `SinkTime`, `CushionLasts` — how long things that float carry you
-- `Geyser...`, `Burner...` — how often geysers and hotplates go off
-- `Shove...`, `Throw`, `Cushion...` — what hands do to a rival
-
-The rooms and furniture are in `House.cs`. After moving any, the house has to be made again: see [Art/Lava](Art/Lava/README.md). In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot plays.
-
 ## Tune Flesh Wound
 All in `Scenarios/FleshWound/Sim/Rules.cs`:
 - `Pace` — how fast the fight runs next to real time
@@ -952,3 +1024,40 @@ All in `Scenarios/FleshWound/Sim/Rules.cs`:
 - `Bones.Bends` — how far each joint goes
 
 In `Brain.cs`, `Level.All` sets how well the easy, medium and hard bots play. Hands on a mouse: `PerDegree` in `FleshWound.cs`.
+
+## Tune Redline
+All in `Scenarios/Strip/Sim/Rules.cs`:
+- `ToWin`, `MostRuns`, `Length` — how many runs win a match, how many there can be, and how long the strip is
+- `Top`, `Pull`, `Torque`, `Limit` — how fast each gear goes, and how hard the engine pulls
+- `Green`, `Nearly` — where on the rev counter to change up, and what is still all right
+- `LaunchLow`, `BestLow`, `BestHigh`, `LaunchHigh` — revs for leaving the line
+- `HoldMin`, `HoldMax`, `AmberGap`, `Penalty` — the start lights, and what a red light costs
+- `Gate`, `Throw`, `Across`, `Quick` — how long the lever takes
+- `Boost`, `BoostTime` — what a perfect shift is worth
+- `TooFast`, `Bite`, `Dead`, `Hurt` — what a gear that is far too low does
+
+In `Brain.cs`, every `By(easy, hard)` is something that makes a bot worse or better. What stands along the strip is in `Art/Strip/world.py`.
+
+## Tune You're Welcome
+All in `Scenarios/Cats/Sim/Rules.cs`:
+- `Seconds`, `RushAt`, `RushMice`, `OvertimeSeconds` — how long it lasts, and the rush at the end
+- `Worth`, `Many`, `Back` — what everything is worth, how many there are, and how soon another one turns up
+- `RunSpeed`, `SneakSpeed`, `Burden`, `ZoomTime`, `WetTime` — how fast a cat is, also with something in its mouth
+- `WindTime`, `PounceLow`, `PounceFar`, `Assist`, `Grab` — how far a pounce goes, and how forgiving it is
+- `Swat...`, `Tackle...`, `Dazed` — how easy it is to steal, and how long what was dropped lies there
+- `Loud...`, `Ears`, `Nerves`, `GrassQuiet` — how easily prey is scared
+- `GiveReach`, `CallTime`, `MeowWait`, `ChoreTime` — the owner
+
+The garden is in `Garden.cs`. After moving something in it, see [Art/Cats](Art/Cats/README.md). In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot plays.
+
+## Tune The Floor Is Lava
+All in `Scenarios/Lava/Sim/Rules.cs`:
+- `Run`, `Jump`, `Gravity`, `AirAccel` — how fast and how far kids get; the longest gaps are made for these, so the tests check that the course can still be finished
+- `Coyote`, `JumpBuffer`, `Reach` — how forgiving jumps and ledges are
+- `BurnTime`, `Ghost` — what the lava costs, and how long nothing can hurt you afterwards
+- `CatchUp`, `Behind` — how much faster whoever is far behind runs
+- `SinkTime`, `CushionLasts` — how long things that float carry you
+- `Geyser...`, `Burner...` — how often geysers and hotplates go off
+- `Shove...`, `Throw`, `Cushion...` — what hands do to a rival
+
+The rooms and furniture are in `House.cs`. After moving any, the house has to be made again: see [Art/Lava](Art/Lava/README.md). In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot plays.

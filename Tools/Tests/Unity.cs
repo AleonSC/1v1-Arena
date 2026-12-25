@@ -185,6 +185,14 @@ namespace UnityEngine
         public static Vector3 ProjectOnPlane(Vector3 a, Vector3 off) => a - Project(a, off);
         public static Vector3 Lerp(Vector3 a, Vector3 b, float t) => a + (b - a) * Mathf.Clamp01(t);
         public static Vector3 LerpUnclamped(Vector3 a, Vector3 b, float t) => a + (b - a) * t;
+        /// <summary>Round the corner from one to the other, instead of straight across.</summary>
+        public static Vector3 Slerp(Vector3 a, Vector3 b, float t)
+        {
+            t = Mathf.Clamp01(t);
+            float apart = Angle(a, b) * Mathf.Deg2Rad;
+            return apart < 0.0001f || a.magnitude < 0.00001f || b.magnitude < 0.00001f ? Lerp(a, b, t)
+                : RotateTowards(a.normalized, b.normalized, apart * t, 0f) * Mathf.Lerp(a.magnitude, b.magnitude, t);
+        }
         public static Vector3 MoveTowards(Vector3 from, Vector3 to, float step)
         {
             var way = to - from;
