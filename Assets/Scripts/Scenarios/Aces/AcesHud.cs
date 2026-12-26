@@ -110,13 +110,13 @@ namespace Aces
             DrawCount(b, view, w);
         }
 
-        /// <summary>The planes shot down, on either side of the round.</summary>
+        /// <summary>The planes shot down, on either side of the scoreboard: it reaches up to 310 from the middle.</summary>
         void DrawCount(Battle b, AcesView view, float w)
         {
             for (int p = 0; p < 2; p++)
             {
                 const float gap = 46f;
-                float side = p == 0 ? -1f : 1f, wide = Rules.Goal * gap + 14f, from = w / 2f + side * 262f;
+                float side = p == 0 ? -1f : 1f, wide = Rules.Goal * gap + 14f, from = w / 2f + side * 340f;
                 var r = new Rect(p == 0 ? from - wide : from, 18f, wide, 64f);
                 UI.Panel(r, UI.Dark);
                 float fresh = Mathf.Clamp01(1f - view.SinceKill[p] / 0.6f);
