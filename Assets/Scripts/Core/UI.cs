@@ -406,8 +406,13 @@ public static class UI
         Line(r, text, Style(size, align, Lettering.Title), color);
     }
 
+    public static float MeasureTitle(string text, int size) => Style(size, TextAnchor.UpperLeft, Lettering.Title).CalcSize(new GUIContent(text)).x;
+
     /// <summary>One line of the plainer lettering that goes under it.</summary>
     public static void Note(Rect r, string text, int size, Color color, TextAnchor align = TextAnchor.MiddleLeft) => Line(r, text, Style(size, align, Lettering.Note), color);
+
+    /// <summary>The same for more than a line: it's wrapped to the width of `r`.</summary>
+    public static void NoteText(Rect r, string text, int size, Color color, TextAnchor align = TextAnchor.UpperLeft) => Line(r, text, Style(size, align, Lettering.NoteText), color);
 
     /// <summary>One line of the menus' pixel lettering. Capitals are about half as tall as `size`, and it looks its best at 19, 28, 37 and 56.</summary>
     public static void Pixels(Rect r, string text, int size, Color color, TextAnchor align = TextAnchor.MiddleCenter) => Line(r, text, Style(size, align, Lettering.Pixels), color);
@@ -431,7 +436,7 @@ public static class UI
         GUI.color = old;
     }
 
-    enum Lettering { Regular, Bold, Title, Note, Pixels, PixelText, Blocks }
+    enum Lettering { Regular, Bold, Title, Note, Pixels, PixelText, Blocks, NoteText }
 
     static GUIStyle Style(int size, TextAnchor align, Lettering lettering)
     {
@@ -440,11 +445,11 @@ public static class UI
         {
             st = new GUIStyle(GUI.skin.label)
             {
-                fontSize = size, alignment = align, richText = true, wordWrap = lettering < Lettering.Title || lettering == Lettering.PixelText, clipping = TextClipping.Overflow,
+                fontSize = size, alignment = align, richText = true, wordWrap = lettering < Lettering.Title || lettering == Lettering.PixelText || lettering == Lettering.NoteText, clipping = TextClipping.Overflow,
                 fontStyle = lettering == Lettering.Bold ? FontStyle.Bold : lettering == Lettering.Title ? FontStyle.Italic : FontStyle.Normal,
             };
             if (lettering >= Lettering.Title)
-                st.font = lettering switch { Lettering.Title => titleFont, Lettering.Note => noteFont, Lettering.Blocks => blockFont, _ => pixelFont };
+                st.font = lettering switch { Lettering.Title => titleFont, Lettering.Note => noteFont, Lettering.NoteText => noteFont, Lettering.Blocks => blockFont, _ => pixelFont };
             st.normal.textColor = Color.white;
             textStyles[key] = st;
         }

@@ -26,7 +26,7 @@ namespace Den
         float busy, wantBusy, nextBusy;
 
         /// <summary>Hats that have no room for hair under them, and what hair that stands up or out becomes there.</summary>
-        static readonly HashSet<string> Covers = new HashSet<string> { "Cap", "Beanie", "Bucket", "Propeller", "ChefHat", "SpaceHelmet", "PirateHat", "WizardHat", "Viking", "TopHat", "Fedora" };
+        static readonly HashSet<string> Covers = new HashSet<string> { "Cap", "Beanie", "Bucket", "Propeller", "ChefHat", "SpaceHelmet", "PirateHat", "WizardHat", "Viking", "TopHat", "Fedora", "Cowboy" };
         static readonly Dictionary<string, string> Under = new Dictionary<string, string> { ["Curtains"] = "Bowl", ["Spikes"] = "Buzz", ["Afro"] = "Buzz", ["HiTop"] = "Buzz", ["Buns"] = "Long", ["Ponytail"] = "Long" };
 
         public DenKid(Transform parent, string name)
@@ -109,7 +109,7 @@ namespace Den
                 Put(back.Model + "Strap", Limb.Chest, Main(back), Second(back)); // what bends of it
             }
 
-            bool tee = top.Model == "Tee", longLegs = legs.Model == "Long", stub = hidden.Contains(Limb.ArmL);
+            bool tee = top.Model == "Tee", longLegs = legs.Model != "Short", stub = hidden.Contains(Limb.ArmL);
             Color sleeve = top.Cloth == "Varsity" ? DenLook.Rgb(0xF2EEE4) : Main(top);
             Put("Chest" + top.Model, Limb.Chest, Main(top), Second(top));
             if (top.Print > 0) Put("Print" + top.Model, Limb.Chest, Color.white, Color.white);

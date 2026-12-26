@@ -9,7 +9,7 @@ using UnityEngine;
 
 /// <summary>
 /// Writes down where every limb of a player is, in poses out of the living room, the face-off and every game that uses the same bodies:
-/// Art/Den/work/poses.json, and what there is to wear in items.json. Art/Den/people.py makes pictures of them, and clips.py looks for
+/// Art/Den/work/poses.json, what there is to wear in items.json, and what of it is for sale in shop.json. Art/Den/people.py makes pictures of them, and clips.py looks for
 /// limbs that go through each other. A name like walk.3 is the fourth moment of the same thing.
 /// </summary>
 static class Poses
@@ -64,6 +64,12 @@ static class Poses
         Doing_("dress", 1, 1f, 1f, (g, v) => { g.Now = Doing.Dressing; g.Clock = v; });
         Doing_("cheer", 2, 0f, 0.2f, (g, v) => { g.Now = Doing.Free; g.Mood = 1f; });
         Doing_("sulk", 1, 0f, 0f, (g, v) => { g.Now = Doing.Free; g.Mood = -1f; });
+        // With the catalogue, at the mail slot, and with a parcel.
+        Doing_("read", 5, 0.1f, Guest.LieTime + 0.6f, (g, v) => { g.Now = Doing.Reading; g.Clock = v; });
+        Doing_("shut", 4, 0.1f, Guest.CloseTime - 0.05f, (g, v) => { g.Now = Doing.Closing; g.Clock = v; });
+        Doing_("mail", 5, 0.2f, Guest.MailTime - 0.2f, (g, v) => { g.Now = Doing.Mailing; g.At = Floor.MailStand; g.Clock = v; });
+        Doing_("fetch", 6, 0.15f, Guest.LiftTime + 0.2f, (g, v) => { g.Now = Doing.Fetching; g.At = Floor.LiftStand; g.Clock = v; g.Pace = v > Guest.LiftTime ? 1.5f : 0f; g.Steps = v; });
+        Doing_("unbox", 9, 0.1f, Guest.UnboxTime - 0.3f, (g, v) => { g.Now = Doing.Unboxing; g.Clock = v; });
         // At the arcade: the stick at rest and pushed all round.
         foreach (bool own in new[] { false, true })
             Many(own ? "own-arcade" : "arcade", 9, 0f, 8f, (s, v) =>
@@ -192,6 +198,13 @@ static class Poses
         return "{" + string.Join(",\n", Enum.GetValues(typeof(Wear)).Cast<Wear>().Select(w => "\"" + w + "\":[" + string.Join(",\n  ", Locker.All(w).Select(One)) + "]")) + "}";
     }
 
+    /// <summary>What's in the catalogue, in its order: what kind, which one, its name and what it costs.</summary>
+    static string ForSale(int place)
+    {
+        Catalogue.Find(Catalogue.Name(place), out Wear kind, out int number);
+        return "[\"" + kind + "\"," + number + ",\"" + Catalogue.Name(place) + "\"," + Locker.All(kind)[number].Price + "]";
+    }
+
     /// <summary>layout: also what the Blender scripts read, as Unity's menu writes it.</summary>
     static void Main(string[] args)
     {
@@ -200,6 +213,7 @@ static class Poses
         Directory.CreateDirectory(work);
         File.WriteAllText(Path.Combine(work, "poses.json"), "{" + string.Join(",\n", all.Select(s => "\"" + s.Key + "\":" + s.Value)) + "}");
         File.WriteAllText(Path.Combine(work, "items.json"), Items());
+        File.WriteAllText(Path.Combine(work, "shop.json"), "[" + string.Join(",\n", Enumerable.Range(0, Catalogue.Count).Select(ForSale)) + "]");
         File.WriteAllText(Path.Combine(work, "rest.json"), "[" + string.Join(",", Enumerable.Range(0, Rig.Count).Select(i => Spot(Rig.RestAt[i], Rig.RestTurn[i]))) + "]");
         if (args.Contains("layout")) File.WriteAllText(Path.Combine(work, "..", "layout.json"), Floor.Json()); // what Unity's menu does
         Console.WriteLine(string.Join(" ", all.Keys));
