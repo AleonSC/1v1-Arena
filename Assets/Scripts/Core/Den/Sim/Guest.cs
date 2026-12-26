@@ -10,7 +10,11 @@ namespace Den.Sim
     /// </summary>
     public sealed class Guest
     {
-        public const float Speed = 1.9f, GreetTime = 1.9f, SitTime = 0.85f, SettleTime = 0.3f, UnpackTime = 2.1f, PackTime = 0.5f, RiseTime = 0.55f;
+        public const float Speed = 1.9f, GreetTime = 1.9f, SitTime = 0.85f, SettleTime = 0.3f, UnpackTime = 2.1f, PackTime = 0.72f, RiseTime = 0.55f;
+        /// <summary>While they unpack: when the controller comes out from behind them, when the plug leaves their hand and when it's in. While they pack: how long the plug takes to come back, and when the controller is out of sight.</summary>
+        public const float Draws = 0.42f, Throws = 1.22f, Lands = 1.76f, Pulls = 0.46f, Stows = 0.54f;
+        /// <summary>When the cord begins to sink to the floor, and how long it takes.</summary>
+        const float Sinks = 1.5f, SinkTime = 0.75f;
 
         public Doing Now = Doing.Away;
         /// <summary>Seconds in that state.</summary>
@@ -50,15 +54,23 @@ namespace Den.Sim
         /// <summary>Their side of the table with the rack: 0, 1, or -1 if they aren't there.</summary>
         public int Side => Down && Seat >= 0 && Floor.Seats[Seat].Kind == Rest.Stool ? Floor.Seats[Seat].Style : -1;
         /// <summary>Holds the controller where it can be seen.</summary>
-        public bool Holding => Now == Doing.Linked || Now == Doing.Unpacking && Clock > 0.55f || Now == Doing.Packing && Clock < 0.35f;
+        public bool Holding => Now == Doing.Linked || Now == Doing.Unpacking && Clock > Draws || Now == Doing.Packing && Clock < Stows;
         /// <summary>How far the plug has flown on its way to the console, 0 to 1.</summary>
-        public float Plug => Now == Doing.Linked ? 1f : Now == Doing.Unpacking ? Mathf.Clamp01((Clock - 1.15f) / 0.6f) : Now == Doing.Packing ? 1f - Mathf.Clamp01(Clock / 0.3f) : 0f;
+        public float Plug => Now == Doing.Linked ? 1f : Now == Doing.Unpacking ? Mathf.Clamp01((Clock - Throws) / (Lands - Throws)) : Now == Doing.Packing ? Out * (1f - Mathf.Clamp01(Clock / Pulls)) : 0f;
+        /// <summary>How far it had got when they began to pack.</summary>
+        float Out = 1f;
+        /// <summary>How far the cord has sunk to the floor behind it, 0 to 1.</summary>
+        public float Slack => Now == Doing.Linked ? Mathf.Clamp01((UnpackTime + Clock - Sinks) / SinkTime) : Now == Doing.Unpacking ? Mathf.Clamp01((Clock - Sinks) / SinkTime) : 0f;
         /// <summary>Stands in the doorway, or is about to.</summary>
         public bool WantsDoor => Now == Doing.Entering || Now == Doing.Leaving || Now == Doing.Greeting && Clock < 0.5f;
         /// <summary>How far they've got from standing in front of a seat to sitting in it, 0 to 1.</summary>
         public static float Seated(float clock) => Q.Ease(0.2f, 0.92f, clock / SitTime);
 
-        public void Set(Doing next) { Now = next; Clock = 0f; }
+        public void Set(Doing next)
+        {
+            if (next == Doing.Packing && Now != next) Out = Now == Doing.Unpacking ? Plug : 1f; // it comes back from wherever it is
+            Now = next; Clock = 0f;
+        }
 
         public void Arrive()
         {
@@ -108,7 +120,7 @@ namespace Den.Sim
 
         public void StandUp()
         {
-            if (Now == Doing.Linked || Now == Doing.Unpacking && Clock > 0.55f) Set(Doing.Packing);
+            if (Now == Doing.Linked || Now == Doing.Unpacking && Clock > Draws) Set(Doing.Packing);
             else if (Now == Doing.Sitting || Now == Doing.Seated || Now == Doing.Unpacking) Set(Doing.Rising);
         }
 

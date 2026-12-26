@@ -101,7 +101,8 @@ static class Poses
                         }
                 continue;
             }
-            Doing_("unpack-" + name, 7, 0.2f, 2f, (g, v) => { Sit(g); g.Now = Doing.Unpacking; g.Clock = v; }, ground: null);
+            Doing_("unpack-" + name, 15, 0f, Guest.UnpackTime, (g, v) => { Sit(g); g.Now = Doing.Unpacking; g.Clock = v; }, ground: null);
+            Doing_("pack-" + name, 6, 0f, Guest.PackTime, (g, v) => { Sit(g); g.Now = Doing.Packing; g.Clock = v; }, ground: null);
             Doing_("play-" + name, 3, 0f, 0.5f, (g, v) => { Sit(g); g.Now = Doing.Linked; }, ground: null);
             if (seat.Kind == Rest.Beanbag) Doing_("play-" + name + "-laden", 1, 0f, 0f, (g, v) => { Sit(g); g.Now = Doing.Linked; }, true, ground: null);
             Doing_("won-" + name, 1, 0f, 0f, (g, v) => { Sit(g); g.Now = Doing.Linked; g.Mood = 1f; }, ground: null);
