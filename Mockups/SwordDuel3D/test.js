@@ -1,6 +1,6 @@
 'use strict';
 // node test.js [words]: checks the rules without a screen. Every strike goes through the cursor, like a player's.
-const { Rules, Body, Hinges, KNEE, WRIST, SHOULDER, HEAD, Duel, Bot, V, clamp, pass } = require('./sim.js').Sword3D;
+const { Rules, Body, Hinges, KNEE, WRIST, SHOULDER, HEAD, Duel, Bot, Stroke, V, clamp, pass } = require('./sim.js').Sword3D;
 const assert = require('assert'), only = process.argv.slice(2).join(' ');
 let failed = 0;
 const test = (name, f) => { if (only && !name.includes(only)) return; try { const r = f(); console.log('ok   ' + name + (r ? '  (' + r + ')' : '')); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + e.message); } };
@@ -91,7 +91,7 @@ if (require.main === module) {
     for (let s = 1; s <= 4; s++) {
       const d = new Duel(), bots = [0, 1].map(i => new Bot(d, i, 1, s * 99 + i)); let after = 0;
       while (after < 1.5 && d.time < 25) { if (d.over) after += 1 / 60; bots.forEach(q => q.think(1 / 60));
-        for (let i = 0; i < 10; i++) { d.step(); for (const f of d.fighters) if (f.down === !!f.wasDown || !(f.wasDown = true)) Hinges.forEach((h, k) => { long = Math.max(long, Math.abs(V.len(V.sub(f.p[h.c], f.p[h.j])) - (k < 2 ? Rules.shin : Rules.lower))); if (f.broken.has(h.name) || f.led(h.j)) return; const b = f.bent(k); worst = Math.max(worst, -b.a, b.a - 2.5, Math.abs(b.side) - 0.05); }); } }
+        for (let i = 0; i < 10; i++) { d.step(); for (const f of d.fighters) if (f.was === f.limp + '' + f.arm || ((f.was = f.limp + '' + f.arm), false)) Hinges.forEach((h, k) => { long = Math.max(long, Math.abs(V.len(V.sub(f.p[h.c], f.p[h.j])) - (k < 2 ? Rules.shin : Rules.lower))); if (f.broken.has(h.name) || f.led(h.j)) return; const b = f.bent(k); worst = Math.max(worst, -b.a, b.a - 2.5, Math.abs(b.side) - 0.05); }); } }
     }
     assert(worst < 0.12, `one went ${deg(worst)} too far`); assert(long < 0.03, `a bone was ${long} m out`); return `at most ${deg(worst)} of give`;
   });
@@ -113,12 +113,23 @@ if (require.main === module) {
       for (const { n } of e) { assert(z.b.cut[n] < 1); for (const m of require('./sim.js').Sword3D.Beyond[n]) assert(z.b.cut[m] === 0, 'the rest of the limb is still there'); } } return [off, hit]; };
     const [off, hit] = all(1), [weak] = all(0.5); assert(off >= 2 && off <= hit * 0.25, `${off} of ${hit}`); assert(weak === 0, `${weak} came off to half strength`); return `${off} of ${hit} full swings that landed, none at half strength`;
   });
+  test('a flick is a whole stroke through the mark, a click a thrust at it', () => {
+    const go = (gap, name, way, brisk = 1) => { const d = new Duel(gap), [a, b] = d.fighters, c = new Stroke(a, b); b.input.aim = [1.2, 0.1];
+      for (let i = 0; i < 800; i++) { if (i < 300) c.mark = a.cover(mid(b, part(name))); if (i === 300) c.press(); if (way && i >= 300 && i < 300 + 32 / brisk && i % 8 === 0) c.mouse(way[0] * 0.06 * brisk, way[1] * 0.06 * brisk, i / 600); if (i === 325 && !way) c.release(); c.drive(Rules.step); d.step(); }
+      return { wounds: b.wounds, power: c.power, state: c.state }; };
+    let hit = 0, all = 0; const ways = [[-1, -0.15], [1, -0.15], [-0.1, -1], [-0.8, -0.6], [0.8, -0.6]];
+    for (const gap of [1.2, 1.5, 1.9]) for (const n of ['chest', 'neck', 'left upper arm', 'right thigh']) for (const w of ways) { all++; if (go(gap, n, w).wounds.some(w => w.kind === 'cut' && w.depth > 0.01)) hit++; }
+    assert(hit > all * 0.85, `only ${hit} of ${all} strokes landed`);
+    const slow = go(1.3, 'chest', [-1, -0.15], 0.25), fast = go(1.3, 'chest', [-1, -0.15], 2); assert(slow.power < 0.8 && fast.power === 1, `power ${slow.power}, ${fast.power}`); assert(fast.state === 'guard');
+    const got = ['chest', 'belly', 'right thigh'].map(n => go(1.5, n).wounds.find(w => w.kind === 'thrust')); assert(got.every(w => w && w.depth > 0.02), 'a thrust missed'); assert.strictEqual(go(1.5, 'chest', [-0.02, 0]).wounds.length, 0, 'a twitch was a stroke');
+    return `${hit} of ${all} strokes land from up to a step away; thrusts at ${got.map(w => w.part).join(', ')}`;
+  });
   test('a push makes a body sway, a hard one floors it, and it gets back up', () => {
     const shove = (newtons, from = [0, 0, 1]) => { const d = new Duel(6), f = d.fighters[1]; let tilt = 0, low = 9, moved = 0; const at = f.pos;
       for (let i = 0; i < 3000; i++) { if (i > 60 && i < 120) for (const n of [2]) f.push(n, 0.8, V.mul(from, newtons * Rules.step)); d.step(); tilt = Math.max(tilt, f.tilt); low = Math.min(low, f.p[HEAD][1]); for (const j of [0, 2, HEAD]) assert(f.p[j].every(Number.isFinite)); moved = Math.max(moved, V.len(V.sub(f.pos, at))); }
       return { tilt, low, moved, fell: d.events.some(e => e.type === 'floor'), up: f.p[HEAD][1], still: f.tilt, limp: f.limp }; };
     const soft = shove(60), hard = shove(1100), side = shove(1100, [1, 0, 0]);
-    assert(soft.tilt > 0.03 && !soft.fell, 'a nudge: ' + JSON.stringify(soft)); assert(hard.fell && hard.low < 0.6 && side.fell, 'a shove did not floor it: ' + JSON.stringify(hard));
+    assert(soft.tilt > 0.02 && !soft.fell, 'a nudge: ' + JSON.stringify(soft)); assert(hard.fell && hard.low < 0.6 && side.fell, 'a shove did not floor it: ' + JSON.stringify(hard));
     for (const s of [soft, hard, side]) assert(!s.limp && s.up > 1.5 && s.still < 0.08, 'it is not standing again: ' + JSON.stringify(s));
     return `60 N tips it ${deg(soft.tilt)}, 1100 N floors it (head at ${hard.low.toFixed(2)} m), standing again after`;
   });

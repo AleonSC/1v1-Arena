@@ -25,6 +25,9 @@ const Rules = {
   crouch: { low: 1.15, slow: 0.5, quick: 13 }, // how far down (1 is on one knee), how much slower the feet are, how fast it goes
   walk: 1.6, back: 1.35, side: 1.35, lungeSpeed: 3.3, lungeTime: 0.26, lungeWait: 0.9, room: 4.2, apart: 0.75, turn: 5,
   breath: 1500, rest: 190, lungeCost: 55, // joules of swinging
+  // A player's stroke: how far to each side of the target it goes (screen slopes), how long the wind-up may take, the cut itself, its end, and the return to guard (seconds).
+  // flick: how far the mouse has to go to call for one. brisk: the mouse speed that puts full strength in it. weak: what a slow one still has. step: walks in from this far, with this stride, and waits for up to `wait` to be within `reach`.
+  stroke: { wide: 0.68, wind: 0.3, wait: 0.44, cut: 0.1, end: 0.2, back: 0.16, flick: 0.075, brisk: 1.6, weak: 0.7, step: 2.15, near: 1.15, reach: 1.4, stride: 1.8 },
   // What it takes to go one metre further in, by what's in the way (newtons).
   cut: { skin: 1500, flesh: 1500, limb: 580, bone: 4200, slowest: 3 }, // limb: the flesh of arms, legs and neck
   // A limb only comes off to a blow that lands this fast (m/s), with the edge this true (0 to 1), and either gets through the bone or goes this deep against half the limb's thickness.
@@ -32,13 +35,13 @@ const Rules = {
   thrust: { skin: 160, flesh: 130, bone: 6500, slowest: 0.5, creep: 0.4 }, // creep: how fast a point goes in when it's only leant on (m/s)
   slice: 1.3,
   // A wound holds on to the blade (newtons per metre of blade in it, plus a bitten bone). A flick of the mouse faster than `from` (m/s) wrenches it.
-  grip: { thrust: 3000, cut: 1500, bone: 900, bite: 9, stuck: 90, arm: 260, pry: 0.45 },
+  grip: { thrust: 3000, cut: 1200, bone: 900, bite: 9, stuck: 90, arm: 260, pry: 0.45 },
   flick: { from: 4, per: 170, most: 1000, over: 0.06, loosen: 45, cost: 0.55, tear: 0.0011, away: 3 }, // away: metres from the eye to the point, to turn cursor speed into m/s
   shield: { r: 0.31, out: 0.4, weight: 3, hold: 330, raise: 0.16, cost: 150, slow: 0.45, block: 2, hinder: 0.4, winded: 0.12 },
   // The body as a weight on two legs. A blow, a shove, a stuck blade or your own swing tips the trunk, turns the shoulders and snaps the head;
   // the muscles pull it back, only so hard (radians a second squared), and less with hurt legs, little blood or a dazed head.
   // stagger: past this much tilt (radians) the feet chase the body. fall: past this much it goes down. floor, rise: seconds lying and getting up.
-  balance: { quick: 8, damp: 0.4, most: 56, sway: 5.5, twist: 0.45, neck: 1.3, topple: 9, stagger: 0.16, chase: 20, fall: 0.7, recoil: 0.2, floor: 0.9, rise: 0.95 },
+  balance: { quick: 9.5, damp: 0.8, most: 70, sway: 5.5, twist: 0.7, neck: 1.9, topple: 7, stagger: 0.14, chase: 24, fall: 0.62, recoil: 0.12, floor: 0.9, rise: 0.95 },
   thigh: 0.44, shin: 0.43, ground: 180, legs: 650, armRest: 130, knee: 55, elbow: 75, felt: 12, body: 45, stiff: 1500,
   skin: 0.002, faint: 0.5, uselessArm: 0.22, uselessLeg: 0.3, swapTime: 0.9,
 };
@@ -143,7 +146,7 @@ const Sockets = { knee: [-0.5, 2.1, 0.35, 0.9], elbow: [-1.1, 3.1, 0.8, 1.5] };
 
 /* What a player holds. aim: where the cursor is, as sideways and upwards slope from the middle of the view. reach: arm out.
    time: how fast this world runs for whoever holds the mouse, so that slow motion doesn't turn every move into a flick. */
-const Idle = () => ({ aim: [0.05, 0.02], move: [0, 0], reach: false, lunge: false, shield: false, crouch: false, time: 1 });
+const Idle = () => ({ aim: [0.05, 0.02], move: [0, 0], reach: false, lunge: false, shield: false, crouch: false, effort: 1, stride: 1, tuck: 0, time: 1 });
 
 class Fighter {
   constructor(who, pos, yaw) {
@@ -184,7 +187,7 @@ class Fighter {
   dome() { return add(mad(mad(this.pos, this.F, 0.08), this.R, this.arm ? -0.13 : 0.13), [0, 1.14 - (this.rising > 0 ? Math.max(0.3 * this.low, 0.8 * (0.9 - this.hipY)) : 0.3 * this.low), 0]); }
   /** Where the hand goes and how the blade lies, to put the point there. */
   pose(aim, out) {
-    const S = this.p[SHOULDER[this.arm]], A = mad(add(S, [0, -0.17, 0]), this.F, 0.08); let P, hand, short = 0.15 * this.raised * (1 - (out ?? this.out)); // behind a shield the sword arm is tucked in
+    const S = this.p[SHOULDER[this.arm]], A = mad(add(S, [0, -0.17, 0]), this.F, 0.08); let P, hand, short = (0.15 * this.raised + 0.16 * this.input.tuck) * (1 - (out ?? this.out)); // behind a shield the sword arm is tucked in
     // If the arm is too short for the dome, a nearer place under the cursor will have to do.
     for (let i = 0; i < 3; i++) {
       P = this.aimPoint(aim, out, short); const d = sub(P, A), l = len(d); hand = mad(A, d, clamp(l - Rules.blade, 0.12, 0.6) / l);
@@ -223,7 +226,7 @@ class Fighter {
   get strength() {
     if (this.limp) return 0;
     const tired = 0.45 + 0.55 * Math.min(1, this.breath / 0.35), pale = clamp((this.blood - 0.45) / 0.35, 0.35, 1);
-    return this.build * (1 - Rules.shield.hinder * this.raised) * this.armPower(this.arm) * (this.arm ? 0.8 : 1) * tired * pale * (this.daze > 0 ? 0.35 : 1) * (this.swap > 0 ? 0.12 : 1);
+    return this.build * this.input.effort * (1 - Rules.shield.hinder * this.raised) * this.armPower(this.arm) * (this.arm ? 0.8 : 1) * tired * pale * (this.daze > 0 ? 0.35 : 1) * (this.swap > 0 ? 0.12 : 1);
   }
   /** Lying there: dead, or knocked down for now. */
   get limp() { return this.down || this.floored > 0; }
@@ -248,7 +251,7 @@ class Fighter {
     this.spinning += (clamp(want * 9, -can, can) - this.spinning) * (1 - Math.exp(-dt * 20)); this.yaw = turn(this.yaw + this.spinning * dt); this.frame();
     // Walking.
     let [f, s] = i.move; const l = Math.hypot(f, s); if (l > 1) { f /= l; s /= l; }
-    let go = mad(mul(this.F, f * (f > 0 ? Rules.walk : Rules.back)), this.R, s * Rules.side); go = mul(go, this.pace * (1 - Rules.shield.slow * this.raised) * (this.kneeling ? 1 : 1 - Rules.crouch.slow * Math.min(1, this.low)) * (1 - 0.8 * Math.min(1, this.rising * 2)) * (1 - clamp((this.tilt - Rules.balance.stagger) * 2.5, 0, 0.8)));
+    let go = mad(mul(this.F, f * (f > 0 ? Rules.walk : Rules.back)), this.R, s * Rules.side); go = mul(go, i.stride * this.pace * (1 - Rules.shield.slow * this.raised) * (this.kneeling ? 1 : 1 - Rules.crouch.slow * Math.min(1, this.low)) * (1 - 0.8 * Math.min(1, this.rising * 2)) * (1 - clamp((this.tilt - Rules.balance.stagger) * 2.5, 0, 0.8)));
     if (i.lunge && this.lungeWait <= 0 && !this.rising && this.tilt < 0.35 && !this.kneeling && this.breath > 0.1) {
       this.lunge = Rules.lungeTime; this.lungeWait = Rules.lungeWait; this.lungeWay = l > 0.2 ? unit(mad(mul(this.F, f), this.R, s)) : this.F; this.breath -= Rules.lungeCost / Rules.breath;
     }
@@ -388,9 +391,9 @@ class Fighter {
       this.om = mad(this.om, most(sub(mul(unit(cross(this.up, up), ZERO), this.tilt * k), mul(this.om, c)), (rise ? 90 : B.most) * hold), dt);
       if (!rise) this.om = mad(this.om, unit(cross(up, this.up), ZERO), Math.sin(this.tilt) * B.topple * dt); // its own weight, once it leans
       this.om = most(off(this.om, this.up), 9); this.up = unit(rotate(this.up, mul(this.om, dt)));
-      this.twV += ((this.twist - this.tw) * 196 - this.twV * 17) * dt; this.tw = clamp(this.tw + this.twV * dt, -1.3, 1.3);
+      this.twV += ((this.twist - this.tw) * 230 - this.twV * 27) * dt; this.tw = clamp(this.tw + this.twV * dt, -1.3, 1.3);
       const hq = rise ? 6 : 15; this.hipV += ((hipTo - this.hipY) * hq * hq * (rise ? 1 : hold) - this.hipV * hq * 1.3) * dt; this.hipY = Math.max(0.2, this.hipY + this.hipV * dt);
-      const face = unit(add(this.up, UP), this.up); this.hdom = mad(this.hdom, sub(mul(cross(this.hd, face), 260), mul(this.hdom, 17)), dt); this.hdom = most(off(this.hdom, this.hd), 16); this.hd = unit(rotate(this.hd, mul(this.hdom, dt)));
+      const face = unit(add(this.up, UP), this.up); this.hdom = mad(this.hdom, sub(mul(cross(this.hd, face), 260), mul(this.hdom, 26)), dt); this.hdom = most(off(this.hdom, this.hd), 16); this.hd = unit(rotate(this.hd, mul(this.hdom, dt)));
       const a = between(this.up, this.hd); if (a > 0.75) this.hd = rotate(this.up, mul(unit(cross(this.up, this.hd)), 0.75));
       const over = lifted >= 0 ? mul(sub(this.feet[1 - lifted].at, this.pos), 0.16) : ZERO; this.weightOver = mix(this.weightOver, over, 1 - Math.exp(-dt * 9)); // weight goes over the foot that's down
     }
@@ -453,7 +456,7 @@ class Fighter {
         const shield = j === WRIST[1] && this.raised > 0, i = (j - 1) % 2;
         const can = (j >= 9 ? (j >= 11 ? Rules.ground : Rules.legs) * (0.4 + 0.6 * this.legs[i]) : shield ? Rules.shield.hold * Math.sqrt(this.armPower(1)) * (0.4 + 0.6 * Math.min(1, this.breath / 0.3)) : Rules.armRest) / this.weight(j);
         const easy = (j === ELBOW[1 - this.arm] || j === WRIST[1 - this.arm]) && this.raised < 0.05; // an arm with nothing to do swings along
-        this.pv[j] = mad(this.pv[j], add(most(add(mul(sub(t.x, p[j]), easy ? 420 : 4900), mul(sub(t.v, this.pv[j]), easy ? 19 : 140)), can), mul(t.a, easy ? 0.4 : 1)), dt);
+        this.pv[j] = mad(this.pv[j], add(most(add(mul(sub(t.x, p[j]), easy ? 900 : 4900), mul(sub(t.v, this.pv[j]), easy ? 46 : 140)), can), mul(t.a, easy ? 0.4 : 1)), dt);
       }
       p[j] = mad(p[j], this.pv[j], dt);
     }
@@ -751,7 +754,7 @@ class Duel {
   wedge(a, b, t, c, s, o, dt) {
     const G = Rules.grip, F = Rules.flick, thrust = t.kind === 'thrust', q = b.parts[t.n], u = thrust ? clamp(t.hole[0] / q.full, 0, 1) : c.t;
     if (thrust) s = clamp(Rules.blade - t.now, 0.05, Rules.blade);
-    const hold = ((thrust ? G.thrust : G.cut) * Math.min(t.now, 0.16) + G.bone * Math.min(1, t.bone / G.bite) * Math.min(1, t.now / t.depth)) / (1 + t.loose);
+    const hold = ((thrust ? G.thrust : G.cut) * Math.min(t.now, 0.16) + G.bone * (thrust ? 1 : 0.4) * Math.min(1, t.bone / G.bite) * Math.min(1, t.now / t.depth)) / (1 + t.loose);
     // The wrench, by the hand on the hilt. It tears the wound and works the blade loose, along it most of all.
     if (a.burst > 0 && a.held?.t === t) {
       const j = a.burst * dt; a.hv = mad(a.hv, a.burstWay, j / Rules.weight);
@@ -828,6 +831,53 @@ class Duel {
   drop(f, cause) {
     if (f.down) return; f.down = true; f.cause = cause; f.raised = 0; f.lying = 0; f.floored = 0; f.rising = 0;
     const way = dot(f.v, f.F) > 0.9 ? 1 : -1; for (const j of [2, 3, HEAD]) f.pv[j] = mad(f.pv[j], f.F, way * (j === HEAD ? 1.5 : 1.1)); this.tell({ type: 'down', on: f.who, cause });
+  }
+}
+
+/** Turns a mouse into swordplay, through the same inputs a bot has. The mouse moves a mark to where you want to hit, and the sword waits in a guard.
+    With the button held, a flick is one whole stroke through the mark, that way: wind-up, step in, cut, follow through. Letting go without a flick is a thrust at it. */
+class Stroke {
+  constructor(me, foe) { Object.assign(this, { me, foe, mark: [0, 0.02], at: me.input.aim, state: 'guard', t: 0, held: false, flick: [0, 0], since: 0, used: false, next: null, way: [1, 0], power: 1, pull: [0, 0], move: [0, 0], shield: false }); }
+  /** The mouse moved by this much (screen slopes), at this moment (real seconds). */
+  mouse(dx, dy, now) {
+    if (this.stuck) { this.pull = [this.pull[0] + dx, this.pull[1] + dy]; return; }
+    if (!this.held) { this.mark = [clamp(this.mark[0] + dx, -0.62, 0.62), clamp(this.mark[1] + dy, -0.55, 0.5)]; return; }
+    if (now - this.last > 0.09 || this.last === undefined) { this.flick = [0, 0]; this.since = now - 0.016; } this.last = now;
+    this.flick = [this.flick[0] + dx, this.flick[1] + dy]; const far = Math.hypot(...this.flick);
+    if (far < Rules.stroke.flick) return;
+    const S = Rules.stroke, stroke = { way: this.flick.map(x => x / far), power: clamp(far / Math.max(0.016, now - this.since) / S.brisk, S.weak, 1) }; this.used = true;
+    if (this.state === 'guard' || this.state === 'back') this.begin(stroke);
+    else if (this.state === 'wind' && this.t < 0.05 && stroke.way[0] * this.way[0] + stroke.way[1] * this.way[1] > 0.3) { this.way = stroke.way; this.power = Math.max(this.power, stroke.power); } // the flick is still going on
+    else if (this.state === 'cut' && stroke.way[0] * this.way[0] + stroke.way[1] * this.way[1] < 0.6) this.next = stroke; // the next one, already asked for
+    if (this.state === 'cut') this.flick = [0, 0];
+  }
+  press() { this.held = true; this.used = false; this.flick = [0, 0]; this.last = undefined; }
+  release() { if (this.held && !this.used && !this.stuck && (this.state === 'guard' || this.state === 'back')) { this.state = 'draw'; this.t = 0; this.power = 1; } this.held = false; }
+  get stuck() { return this.me.stuck?.t.wedged && this.state !== 'cut' && this.state !== 'thrust'; }
+  begin(s) { this.way = s.way; this.power = s.power; this.state = 'wind'; this.t = 0; this.next = null; this.from = this.at; }
+  side(k) { return [0, 1].map(n => this.mark[n] + this.way[n] * k * Rules.stroke.wide); }
+  /** Where the sword waits: pointing at them, a little to the side the mark is on. */
+  get rest() { return this.shield ? this.mark : [0.1 + 0.4 * this.mark[0], 0.1 + 0.4 * this.mark[1]]; }
+  ease(to, dt, rate) { const k = 1 - Math.exp(-dt * rate); this.at = [0, 1].map(n => this.at[n] + (to[n] - this.at[n]) * k); }
+  drive(dt) {
+    const m = this.me, i = m.input, S = Rules.stroke, gap = len(sub(this.foe.pos, m.pos)); this.t += dt; i.effort = 1; i.reach = false; i.stride = 1; i.tuck = 0; i.move = [this.move[0], this.move[1]]; let step = 0;
+    if (m.limp || m.rising > 0.2) { this.state = 'guard'; this.next = null; }
+    if (this.stuck) {
+      const p = this.pull; if (p[0] || p[1]) this.levering = this.held && !(p[1] < 0 && -p[1] > Math.abs(p[0]));
+      this.at = [this.at[0] + p[0], this.at[1] + p[1]]; this.pull = [0, 0]; i.reach = !!this.levering; if (this.state !== 'guard') this.state = 'guard';
+    } else if (this.state === 'guard') { this.levering = false; this.ease(this.rest, dt, this.shield ? 26 : 12); }
+    else if (this.state === 'wind') {
+      // Back over the top, or round the outside, never through them.
+      const to = this.side(-1), a = this.from, dx = to[0] - a[0], dy = to[1] - a[1], u = Math.min(1, this.t / 0.13), b = Math.sin(u * Math.PI) * 0.45; step = 1; i.tuck = 1;
+      this.at = [a[0] + dx * u + (dy < -0.2 ? b * Math.min(1, -dy) : 0), a[1] + dy * u + (dx < -0.2 ? b * Math.min(1, -dx * 1.3) : 0)];
+      if (u === 1 && (this.t > S.wait || ((gap < S.reach || gap > S.step + 0.1 || this.move[0] < 0) && (this.t > S.wind || between(m.d, m.pose(to).dir) < 0.4)))) { this.state = 'cut'; this.t = 0; }
+    } else if (this.state === 'cut') {
+      this.at = this.side(-1 + 2 * smooth(Math.min(1, this.t / S.cut))); i.effort = this.power; step = 1;
+      if (this.t > S.cut + S.end) { if (this.next) this.begin(this.next); else { this.state = 'back'; this.t = 0; } }
+    } else if (this.state === 'draw') { this.ease(this.mark, dt, 30); i.tuck = 1.7; if (gap < 1.35 && this.move[0] <= 0) i.move[0] = -1; if (this.t > (gap < 1.35 ? 0.17 : 0.09)) { this.state = 'thrust'; this.t = 0; if (gap > 1.55 && gap < 2.5) i.lunge = true; } }
+    else if (this.state === 'thrust') { this.ease(this.mark, dt, 40); i.reach = true; step = 1; if (this.t > 0.3) { this.state = 'back'; this.t = 0; } }
+    else { this.ease(this.rest, dt, 9); if (this.t > S.back) this.state = 'guard'; }
+    i.aim = this.at; if (this.state !== 'draw') i.move = [this.move[0], this.move[1]]; if (step && this.move[0] >= 0 && gap > S.near && gap < S.step) { i.move[0] = 1; i.stride = S.stride; } // a stroke is a step in as well
   }
 }
 
@@ -950,5 +1000,5 @@ class Bot {
   }
 }
 
-root.Sword3D = { Rules, Body, Beyond, Hinges, HIP, SHOULDER, HEAD, ELBOW, WRIST, KNEE, ANKLE, Fighter, Duel, Bot, Levels, V: { add, sub, mul, mad, dot, cross, len, unit, mix, off, rotate, between, nearest }, clamp, lerp, pass };
+root.Sword3D = { Rules, Body, Beyond, Hinges, HIP, SHOULDER, HEAD, ELBOW, WRIST, KNEE, ANKLE, Fighter, Duel, Bot, Stroke, Levels, V: { add, sub, mul, mad, dot, cross, len, unit, mix, off, rotate, between, nearest }, clamp, lerp, pass };
 })(typeof module !== 'undefined' ? module.exports : window);
