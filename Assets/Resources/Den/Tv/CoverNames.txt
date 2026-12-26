@@ -34,6 +34,7 @@ Blockfall
 Monologue
 LastTrain
 Taken
+SmallTown
 Hush
 Moonshadow
 Updraft
