@@ -765,7 +765,7 @@ Vs bot / online the arrows turn the cube too.
 | C (or Left Ctrl) | Hold: sneak, crawl under cars | | H | B |
 
 - **Tiny one:** stand by a gem for a second to work it loose. The eye on your screen shows how close you are to being spotted: running in the open fills it fast, sneaking slowly. Cracks in the table are too narrow for a hand, houses have mouse holes, cars and trees take one slap for you, and next to a figure you pass for one if you hold still.
-- **Giant:** look for whatever moves. You can hold one roof up at a time, but can't walk while you do. A thump gives away anyone who isn't crouching. When the 3 minutes are up you win.
+- **Giant:** look for whatever moves. Whenever a gem is taken, a ring on the table shows you roughly where for 5 seconds. You can hold one roof up at a time, but can't walk while you do. A thump gives away anyone who isn't crouching. When the 3 minutes are up you win.
 
 **Buzz Off (3D drone race, split screen locally):** two four-centimetre drones, twice round a house on Christmas night. First home wins.
 

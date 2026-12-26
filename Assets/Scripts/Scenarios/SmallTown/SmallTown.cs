@@ -21,7 +21,7 @@ public class SmallTown : Scenario
         TimeUp = "The giant wins",
         Rules = new[]
         {
-            ("Gems", $"{Rules.Gems} are scattered about, half of them indoors and one on the train. Stand by one for a second to work it loose. {Rules.Needed} win."),
+            ("Gems", $"{Rules.Gems} are scattered about, half of them indoors and one on the train. Stand by one for a second to work it loose. {Rules.Needed} win. Every one you take shows the giant roughly where you were."),
             ("Out of sight", "Cracks in the table are too narrow for a hand. Cars, trees, benches and tables hide you, and take one slap for you."),
             ("Noticed", "The longer you're in the open, and the faster you go, the sooner you're spotted. Next to a figure, hold still: nobody can tell."),
             ("Roofs", "The giant can lift one roof at a time to look inside, but is stuck on the spot for as long as they hold it."),

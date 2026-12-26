@@ -42,6 +42,8 @@ namespace Tiny.Sim
         public const float CrackHalf = 0.5f, CrackDeep = 1.15f, DropTime = 0.16f, ClimbTime = 0.24f;
         /// <summary>A gem is as big as their head: it takes a moment to work one loose.</summary>
         public const float GemReach = 1f, GemTime = 1f;
+        /// <summary>A gem that's gone tells the giant roughly where: somewhere in a ring this wide, from its middle to its edge, for so many seconds.</summary>
+        public const float HintWide = 7.5f, HintTime = 5f;
         public const int Decoys = 2;
         public const float DecoySpeed = 4.6f, DecoyTime = 7f;
 

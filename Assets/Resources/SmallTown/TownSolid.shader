@@ -8,7 +8,7 @@ Shader "SmallTown/Solid"
         _Trim ("Painted over cyan", Vector) = (1, 1, 1, 1)
         _Room ("The house it's in: low x and z, high x and z", Vector) = (0, 0, 0, 0)
         _Lamp ("That house's lamp, and how bright it is", Vector) = (0, 0, 0, 0)
-        _More ("How bright its lamps are, a rim of light, how much it has been squashed", Vector) = (1, 0, 0, 0)
+        _More ("How bright its lamps are, a rim of light, how much it has been squashed, 1 for a sleeve that bends", Vector) = (1, 0, 0, 0)
     }
 
     CGINCLUDE
@@ -70,7 +70,8 @@ Shader "SmallTown/Solid"
 
     Stuff Matter(v2f i)
     {
-        float3 n = normalize(i.normal), p = i.at, paint = i.color.rgb, v = normalize(_WorldSpaceCameraPos - i.world);
+        // On something that bends, the grain goes by how far round and along it a spot is.
+        float3 n = normalize(i.normal), p = _More.w > 0.5 ? float3(i.uv.xy, 0.5) : i.at, paint = i.color.rgb, v = normalize(_WorldSpaceCameraPos - i.world);
         float2 span = fwidth(i.uv.xy);
         float kind = floor(i.uv.z + 0.5), pixel = length(fwidth(p)), high = 0.0, rim = pow(1.0 - saturate(dot(n, v)), 3.0);
         bool one = paint.r > 0.95 && paint.g < 0.05 && paint.b > 0.95, two = paint.r < 0.05 && paint.g > 0.95 && paint.b > 0.95;

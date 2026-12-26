@@ -388,6 +388,31 @@ namespace Tiny.Tests
             }
             Assert.AreEqual(2, sim.Outcome);
         }
+
+        [Test]
+        public void AGemGivesTheGiantOnlyAGeneralIdea()
+        {
+            float nearest = 99f, furthest = 0f;
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                var sim = At(Open, new Vector2(20f, 0f), seed);
+                Assert.AreEqual(0f, sim.Hint.Left);
+                int g = seed % (Rules.Gems - 1); // any but the one on the train
+                sim.Got[g] = false;
+                sim.Runner.At = sim.GemAt(g);
+                Run(sim, Rules.GemTime + 0.1f);
+                Assert.IsTrue(sim.Got[g]);
+                Assert.Greater(sim.Hint.Left, Rules.HintTime - 0.2f);
+                float off = (sim.Hint.At - sim.Runner.At).magnitude;
+                Assert.Less(off, Rules.HintWide, "outside the ring");
+                Assert.IsTrue(Mathf.Abs(sim.Hint.At.x) <= Town.East && Mathf.Abs(sim.Hint.At.y) <= Town.North, "off the table");
+                nearest = Mathf.Min(nearest, off); furthest = Mathf.Max(furthest, off);
+                Run(sim, Rules.HintTime);
+                Assert.AreEqual(0f, sim.Hint.Left);
+            }
+            Assert.Greater(furthest - nearest, 3f, "always as far off");
+        }
+
         readonly System.Collections.Generic.HashSet<int> taken = new System.Collections.Generic.HashSet<int>();
         bool Taken(TownSim sim, int spot) => taken.Contains(spot);
         [SetUp] public void Clean() => taken.Clear();
