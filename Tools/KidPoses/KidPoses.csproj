@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Writes down the players' poses out of the living room and every game they're in, for Art/Den/people.py. In this folder: dotnet run -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Root>$(MSBuildThisFileDirectory)../../</Root>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="*.cs;$(Root)Tools/Tests/Unity.cs" />
+    <Compile Include="$(Root)Assets/Scripts/Core/Den/Sim/**/*.cs;$(Root)Assets/Scripts/Scenarios/Handoff/Sim/**/*.cs;$(Root)Assets/Scripts/Scenarios/CubeRage/Sim/**/*.cs" />
+    <!-- Unity.cs uses it. -->
+    <PackageReference Include="NUnit" Version="3.14.0" />
+  </ItemGroup>
+
+</Project>

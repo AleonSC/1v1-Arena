@@ -35,10 +35,12 @@ def heads_up():
     """They look at each other, not at the table: one has to see how angry they are. And a little to the front, too."""
     path = os.path.join(WORK, 'scenes.json')
     S = json.load(open(path))
+    if S.get('up'): return S  # once is enough
+    S['up'] = True
     for p, side in enumerate(S['menu']['sides']):
         v = side['limbs'][LIMBS.index('Head')]
         q = Quaternion((v[6], *v[3:6]))
-        side['limbs'][LIMBS.index('Head')][3:] = (lambda n: [n.x, n.y, n.z, n.w])(Quaternion((0, 1, 0), math.radians(38 if p == 0 else -38)) @ Quaternion((1, 0, 0), math.radians(4)) @ Quaternion((1, 0, 0), -q.to_euler('YXZ').x) @ q)
+        side['limbs'][LIMBS.index('Head')][3:] = (lambda n: [n.x, n.y, n.z, n.w])(Quaternion((0, 1, 0), math.radians(76 if p == 0 else -76)) @ Quaternion((1, 0, 0), math.radians(4)) @ Quaternion((1, 0, 0), -q.to_euler('YXZ').x) @ q)
         side['angry'], side['mouth'] = True, S['lift']['sides'][p]['mouth']
     json.dump(S, open(path, 'w'))
     return S

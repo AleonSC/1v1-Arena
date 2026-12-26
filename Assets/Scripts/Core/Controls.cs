@@ -236,7 +236,9 @@ public static class Controls
     public static float KeyLookSpeed = 140f;     // degrees per second for look keys
 
     /// <summary>True when this machine has a single human player (vs bot, hosting or joining).</summary>
-    public static bool SoloMachine => Bot.Active || NetSession.Mode != NetSession.Role.Offline;
+    public static bool SoloMachine => Alone || Bot.Active || NetSession.Mode != NetSession.Role.Offline;
+    /// <summary>On while the living room's TV explains a game to somebody who will have the machine to themselves in the match (see GameManager.DrawInfo).</summary>
+    public static bool Alone;
 
     /// <summary>How many gamepads are plugged in.</summary>
     public static int Pads
@@ -486,6 +488,9 @@ public static class Controls
 
     /// <summary>Q, or Y (triangle) on any gamepad: another game for the table in the nook.</summary>
     public static bool SwapPressed() => FpsKeyPressed(HandBack0) || PadSwapPressed();
+
+    /// <summary>What a game on the TV is about: Q, player 2's right Shift, or Y (triangle) on a gamepad. who: as in LocalHeld.</summary>
+    public static bool InfoPressed(int who) => who != 1 && FpsKeyPressed(HandBack0) || who != 0 && FpsKeyPressed(HandCancel1) || PadInfoPressed(who);
 
     // ================================================================ skating API
 
@@ -1014,6 +1019,7 @@ public static class Controls
         foreach (var pad in Gamepad.all) if (pad.rightStickButton.wasPressedThisFrame) return true;
         return false;
     }
+    static bool PadInfoPressed(int who) { var pad = Pad(who); return pad != null && pad.buttonNorth.wasPressedThisFrame; }
 
     /// <summary>Esc, or Start on any gamepad.</summary>
     public static bool PausePressed()
@@ -1327,6 +1333,7 @@ public static class Controls
     public static bool PausePressed() => EscapePressed();
     static bool PadSwapPressed() => false;
     static bool PadViewPressed() => false;
+    static bool PadInfoPressed(int who) => false;
 
     static bool FpsKeyHeld(KeyCode[] keys) { foreach (var k in keys) if (Input.GetKey(k)) return true; return false; }
     static bool FpsKeyPressed(KeyCode[] keys) { foreach (var k in keys) if (Input.GetKeyDown(k)) return true; return false; }

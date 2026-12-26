@@ -15,7 +15,7 @@ public class DenImport : AssetPostprocessor
     bool Ours => assetPath.StartsWith(Folder);
 
     // Raise this after changing anything below: Unity then imports the files again.
-    public override uint GetVersion() => 2;
+    public override uint GetVersion() => 3;
 
     void OnPreprocessModel()
     {
@@ -28,7 +28,8 @@ public class DenImport : AssetPostprocessor
         m.importTangents = ModelImporterTangents.None; // the shader works them out
         m.generateSecondaryUV = false; // the room brings its own light map coordinates
         m.meshCompression = ModelImporterMeshCompression.Off;
-        m.isReadable = false;
+        string model = Path.GetFileNameWithoutExtension(assetPath);
+        m.isReadable = model == "Kid" || model == "Wear"; // DenSkin.cs makes them bend
         m.importBlendShapes = m.importCameras = m.importLights = m.importVisibility = m.importAnimation = false;
         m.animationType = ModelImporterAnimationType.None;
         m.materialImportMode = ModelImporterMaterialImportMode.None; // see DenLook

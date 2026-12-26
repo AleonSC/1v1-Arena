@@ -245,6 +245,15 @@ public static class Pixel
         for (int i = 0; i < 7; i++) UI.Fill(new Rect(x + i * dot, y + (i < 3 ? i + 2f : 6f - i) * dot, dot + 0.5f, dot * 2f), c);
     }
 
+    /// <summary>An exclamation mark, 9 squares high: the font's own sits to one side.</summary>
+    public static void Bang(Vector2 centre, float height, Color c)
+    {
+        float dot = height / 9f, x = centre.x - dot * 1.5f, y = centre.y - height / 2f;
+        UI.Fill(new Rect(x, y, dot * 3f, dot * 4f), c);
+        UI.Fill(new Rect(x + dot * 0.5f, y + dot * 4f, dot * 2f, dot * 2f), c);
+        UI.Fill(new Rect(x, y + dot * 7f, dot * 3f, dot * 2f), c);
+    }
+
     /// <summary>A gamepad's height, for a width of 1.</summary>
     public const float PadHeight = 0.68f;
 

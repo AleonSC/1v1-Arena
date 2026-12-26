@@ -9,6 +9,8 @@ UNITY_CG: the folder with UnityCG.cginc (Editor/Data/CGIncludes). Also needed: g
 import json, re, struct, subprocess, tempfile
 from base import *
 from kit import Quaternion
+sys.path.append(os.path.join(HERE, '..', 'Den'))
+import bend
 import moderngl
 from PIL import Image
 
@@ -40,6 +42,10 @@ def translate(path, number=0):
             # Textures the old way, which glslang has forgotten.
             samplers = set(re.findall(r'\bsampler2D(?:_float|_half)?\s+([\w\s,]+);', code)); samplers = {n.strip() for s in samplers for n in s.split(',')}
             code = re.sub(r'\bsampler2D(?:_float|_half)?\s+([\w\s,]+);', lambda m: ' '.join(f'Texture2D<float4> {n.strip()}; SamplerState sampler{n.strip()};' for n in m[1].split(',')), code)
+            for f_, n in re.findall(r'(\w+)\s*\(\s*sampler2D\s+(\w+)\s*,', code):  # one handed to a function is two things now, too
+                code = re.sub(r'\b%s\s*\(\s*sampler2D\s+%s\s*,' % (f_, n), f'{f_}(Texture2D<float4> {n}, SamplerState sampler{n},', code)
+                for g in samplers: code = re.sub(r'\b%s\s*\(\s*%s\s*,' % (f_, g), f'{f_}({g}, sampler{g},', code)
+                samplers = samplers | {n}
             for n in samplers:
                 code = re.sub(r'\btex2D\s*\(\s*%s\s*,' % n, f'{n}.Sample(sampler{n},', code)
                 code = re.sub(r'\btex2Dlod\s*\(\s*%s\s*,' % n, f'Lod({n}, sampler{n},', code)
@@ -124,17 +130,17 @@ def moment(S, wear=({}, {})):
     things, balls, gold = [], [], []
     for p, side in enumerate(S['sides']):
         root = placed(side['root']); top, trim, legs, hair = WEAR[p]; skin = SKIN[p]; flush = '#%02x%02x%02x' % tuple(int(255 * a * b) for a, b in zip(rgb(skin), (1, 0.8, 0.76)))
-        want = {'Head': ('Head', skin, flush), 'Eyes': ('Head', skin, flush), ('Scowl' if side['angry'] else 'Brows'): ('Head', hair, skin if side['angry'] else hair), 'ChestHoodie': ('Chest', top, trim), 'Hips': ('Hips', legs, legs), 'Belt': ('Hips', '#ffffff', '#ffffff'), side['mouth']: ('Head', '#ffffff', '#ffffff')}
+        want = {'Head': ('Head', skin, flush), 'Eyes': ('Head', skin, flush), ('Scowl' if side['angry'] else 'Brows'): ('Head', hair, skin if side['angry'] else hair), 'ChestHoodie': ('Chest', top, trim), 'LegsLong': ('Hips', legs, legs), side['mouth']: ('Head', '#ffffff', '#ffffff')}
         want['HairSpikes' if p else 'HairCurtains'] = ('Head', hair, hair)
-        for s in 'LR': want.update({'ArmLong' + s: ('Arm' + s, top, trim), 'ForeLong' + s: ('Fore' + s, top, trim), 'Hand' + s: ('Hand' + s, skin, skin), 'ThighLong' + s: ('Thigh' + s, legs, legs), 'ShinLong' + s: ('Shin' + s, legs, legs), 'Foot' + s: ('Foot' + s, trim, trim)})
+        for s in 'LR': want.update({'ArmHoodie' + s: ('Arm' + s, top, trim), 'Hand' + s: ('Hand' + s, skin, skin), 'Foot' + s: ('Foot' + s, trim, trim)})
         if any(w[0] == 'Head' and not n.startswith('Glass') and n not in ('Shades', 'Mustache') for n, w in wear[p].items()): want.pop('HairSpikes', None)
         if wear[p]: want.update(wear[p])
-        limb = {n: root @ placed(v) for n, v in zip(LIMBS, side['limbs'])}
+        limb = {n: root @ placed(v) for n, v in zip(LIMBS, side['limbs'])}; bones = bend.matrices(side['limbs'], side['long'])
         for part, me, own in fetch('Den/Kid.fbx') + (fetch('Den/Wear.fbx') if wear[p] else []):
             part, mat = part.rsplit('_', 1)
             if part not in want: continue
             on, main, second = want[part]; m = limb[on]
-            if on[:3] in ('Arm', 'For'): m = m @ scale(1, 1, side['long'][on[-1] == 'R'])
+            if bend.bends(me): me, m, own = bend.bent(me, own, bones), root, Matrix.Identity(4)
             if part == 'Eyes': m = m @ move(0, 0, 0.178) @ scale(1, 1, max(0.05, side['eyes'][0]))
             things.append((part, mat, main, second, flat(me, m @ own)))
         for n, up, r in BALLS: q = limb[n] @ Vector((0, 0, up)); balls.append((-q.x, q.z, -q.y, r))
