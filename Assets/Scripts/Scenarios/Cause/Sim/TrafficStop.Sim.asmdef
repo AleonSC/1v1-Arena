@@ -1,0 +1,6 @@
+{
+    "name": "TrafficStop.Sim",
+    "rootNamespace": "TrafficStop.Sim",
+    "references": [],
+    "autoReferenced": true
+}

@@ -1,12 +1,14 @@
 // The paper planes: see FoldPlane.cs for the mesh. Light shines through the paper.
 //   uv = across the wing (-1..1), along the sheet in centimetres
 //   color.r = how many sheets lie on top of each other here, g = how near a fold, b = 1 where the player's stripes go
+//   color.a = which part: 0 the keel, 0.25 a fin, 0.5 the folds in the nose, 0.75 a wing, 1 a flap
 Shader "Arena/Updraft Paper"
 {
     Properties
     {
         _Tint ("The player's colour", Color) = (1, 0.3, 0.3, 1)
         _Kind ("0 tissue, 1 out of a notebook, 2 card; how crumpled; how much of the sun gets here; glow", Vector) = (1, 0, 1, 0)
+        _Part ("The parts that are lit: from, to; how strongly", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {
@@ -21,7 +23,7 @@ Shader "Arena/Updraft Paper"
             #include "Fold.cginc"
 
             half4 _Tint;
-            float4 _Kind;
+            float4 _Kind, _Part;
 
             struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; half4 color : COLOR; float2 uv : TEXCOORD0; };
             struct v2f { float4 pos : SV_POSITION; float3 world : TEXCOORD0; half3 normal : TEXCOORD1; float2 uv : TEXCOORD2; half4 color : COLOR; };
@@ -74,6 +76,9 @@ Shader "Arena/Updraft Paper"
                 half away = 1 - saturate(dot(m, view));
                 c += SUNLIGHT * (sun * pow(away, 5) * 0.10);
                 c += ink * _Kind.w;
+                // What is being changed.
+                half lit = _Part.z * step(_Part.x, i.color.a) * step(i.color.a, _Part.y);
+                c = c * (1 + 5 * lit) + half3(1.0, 0.80, 0.42) * (0.22 * lit);
                 return Out(Haze(c, i.world), 1);
             }
             ENDCG

@@ -1,0 +1,7 @@
+{
+    "name": "Cause.Import",
+    "rootNamespace": "",
+    "references": ["TrafficStop.Sim"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}
