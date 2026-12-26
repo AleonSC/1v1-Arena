@@ -17,7 +17,7 @@ Four pictures come out, all as sqrt(8 * light / 6):
 import math
 import time
 from base import *
-import bake, look, room  # bake is Heist's: ../Heist/bake.py
+import bake, four, look, room  # bake is Heist's: ../Heist/bake.py
 
 SIZE, HALF = 2048, 1024
 PANO, EYE = (1024, 512), (0.2, 1.1, 0.2)  # DenLook.cs knows where it was taken from
@@ -79,7 +79,10 @@ def build():
     for o in made:
         if 'Light' not in o.data.uv_layers: o.data.uv_layers.new(name='Light')
         o.data.uv_layers['UVMap'].active_render = True
+    # The rack on the table moves, but always stands there: it's in the picture for its shadow, and not in the file.
+    x, z, a = PLAN['things']['FourTable']; rack = Model('Rack'); rack.merge(four.Rack(), standing(x, z, four.TOP, a + 90)); cast = [kit.build(f'Cast{part}_{mat}', b, mat) for (part, mat), b in rack.bins.items()]
     bpy.ops.wm.save_as_mainfile(filepath=BLEND, compress=True)
+    for o in cast: bpy.data.objects.remove(o)
     root = bpy.data.objects.new('Room', None); bpy.context.scene.collection.objects.link(root)
     for o in made: o.parent = root
     kit.export('Room', [root] + made)
@@ -164,7 +167,7 @@ def one(which, samples):
     im = bpy.data.images.new('bake', size, size, float_buffer=True, alpha=True); im.colorspace_settings.name = 'Non-Color'
     for m in bpy.data.materials:
         if m.use_nodes: n = m.node_tree.nodes.new('ShaderNodeTexImage'); n.image = im; m.node_tree.nodes.active = n
-    lit = [o for o in bpy.data.objects if o.type == 'MESH' and o.name.split('_')[-1] not in DARK and not o.name.startswith('Sky')]
+    lit = [o for o in bpy.data.objects if o.type == 'MESH' and o.name.split('_')[-1] not in DARK and not o.name.startswith(('Sky', 'Cast'))]
     bpy.ops.object.select_all(action='DESELECT')
     for o in lit: o.select_set(True); o.data.uv_layers.active = o.data.uv_layers['Light']
     bpy.context.view_layer.objects.active = lit[0]
@@ -212,7 +215,7 @@ def air():
     bpy.ops.wm.open_mainfile(filepath=BLEND)
     P, N, U, dice = [], [], [], np.random.default_rng(4)
     for o in bpy.data.objects:  # 150 places on every square metre
-        if o.type != 'MESH' or o.name.split('_')[-1] in DARK or o.name.split('_')[0] in ('Sky', 'Near', 'Porch'): continue
+        if o.type != 'MESH' or o.name.split('_')[-1] in DARK or o.name.startswith(('Sky', 'Near', 'Porch', 'Cast')): continue
         me = o.data; me.calc_loop_triangles(); uv = me.uv_layers['Light'].data
         for t in me.loop_triangles:
             for _ in range(dice.poisson(t.area * 150)):

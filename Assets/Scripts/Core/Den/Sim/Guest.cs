@@ -29,6 +29,9 @@ namespace Den.Sim
         /// <summary>They were the last one to sell somebody out in a handoff. It stays on them until somebody else does.</summary>
         public bool Sold;
 
+        /// <summary>At the table: the column that their hand is over, and the last disc they've dropped. See FourTable.</summary>
+        public int Hover = 3, Put;
+
         /// <summary>The match that their machine runs, and against whom: its number, or 0 for none.</summary>
         public int Match, Against = -1;
         /// <summary>Who runs the match they play in or watch: themselves, somebody else, or -1 if they see the room.</summary>
@@ -41,6 +44,8 @@ namespace Den.Sim
         public bool Linked => Now == Doing.Linked;
         /// <summary>The TV they sit at, or -1.</summary>
         public int Tv => Down && Seat >= 0 ? Floor.Seats[Seat].Tv : -1;
+        /// <summary>Their side of the table with the rack: 0, 1, or -1 if they aren't there.</summary>
+        public int Side => Down && Seat >= 0 && Floor.Seats[Seat].Kind == Rest.Stool ? Floor.Seats[Seat].Style : -1;
         /// <summary>Holds the controller where it can be seen.</summary>
         public bool Holding => Now == Doing.Linked || Now == Doing.Unpacking && Clock > 0.55f || Now == Doing.Packing && Clock < 0.35f;
         /// <summary>How far the plug has flown on its way to the console, 0 to 1.</summary>
@@ -54,17 +59,17 @@ namespace Den.Sim
 
         public void Arrive()
         {
-            At = Floor.Porch; Turn = 180f; Pace = 0f; Seat = -1; Goal = Use.None; Mood = 0f; Sold = false;
+            At = Floor.Porch; Turn = 180f; Pace = 0f; Seat = -1; Goal = Use.None; Mood = 0f; Sold = false; Hover = 3; Put = 0;
             Set(Doing.Entering);
         }
 
-        public void Vanish() { Set(Doing.Away); Seat = -1; Pace = 0f; Mood = 0f; Match = 0; Against = View = -1; }
+        public void Vanish() { Set(Doing.Away); Seat = -1; Pace = 0f; Mood = 0f; Match = 0; Against = View = -1; Put = 0; }
 
-        /// <summary>Puts them into a seat with the controller plugged in: they've just come back from a match.</summary>
+        /// <summary>Puts them into a seat, with the controller plugged in if it's at a TV: they've just come back from a match.</summary>
         public void Resume(int seat)
         {
             Seat = seat; At = Floor.Seats[seat].At; Turn = Floor.Seats[seat].Turn; Pace = 0f;
-            Set(Doing.Linked);
+            Set(Floor.Seats[seat].Tv >= 0 ? Doing.Linked : Doing.Seated);
         }
 
         /// <summary>Whatever they could use from where they stand, and which seat if it's one. The nearest wins; a seat has to be free.</summary>

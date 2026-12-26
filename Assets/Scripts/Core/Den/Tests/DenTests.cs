@@ -46,7 +46,7 @@ namespace Den.Tests
                     g.At = Floor.Clear(from); g.Set(Doing.Free);
                     g.Go(Use.Seat, seat);
                     Run(p, 9f);
-                    Assert.AreEqual(Doing.Linked, g.Now, $"seat {seat} from {from}: at {g.At}");
+                    Assert.AreEqual(Floor.Seats[seat].Tv >= 0 ? Doing.Linked : Doing.Seated, g.Now, $"seat {seat} from {from}: at {g.At}");
                     Assert.Less((g.At - Floor.Seats[seat].At).magnitude, 0.01f);
                     g.StandUp();
                     Run(p, 2f);
@@ -91,6 +91,7 @@ namespace Den.Tests
                 p.Guests[0].Resume(taken);
                 p.Guests[1].Arrive();
                 Lead(p, 14f);
+                if (Floor.Seats[taken].Tv < 0) { Assert.GreaterOrEqual(p.Guests[1].Side, 0, "across the table"); continue; }
                 Assert.IsTrue(p.Guests[1].Linked, $"with seat {taken} taken it got to {p.Guests[1].At} and is {p.Guests[1].Now}");
                 Assert.AreEqual(p.Guests[0].Tv, p.Guests[1].Tv, "it plays where you do");
             }
@@ -253,7 +254,7 @@ namespace Den.Tests
             {
                 for (float t = 0f; t < 8f; t += 0.21f)
                 {
-                    pose.Take(g, t, 0.7f, Floor.Tvs[Floor.Seats[g.Seat].Tv].Screen);
+                    pose.Take(g, t, 0.7f, Floor.Tvs[Mathf.Max(0, Floor.Seats[g.Seat].Tv)].Screen);
                     Joint(Limb.ArmL, Limb.ForeL, Frame.Arm); Joint(Limb.ArmR, Limb.ForeR, Frame.Arm); Joint(Limb.ForeL, Limb.HandL, Frame.Fore); Joint(Limb.ForeR, Limb.HandR, Frame.Fore);
                     Joint(Limb.ThighL, Limb.ShinL, Frame.Thigh); Joint(Limb.ThighR, Limb.ShinR, Frame.Thigh); Joint(Limb.ShinL, Limb.FootL, Frame.Shin); Joint(Limb.ShinR, Limb.FootR, Frame.Shin);
                     for (int i = 0; i < Frame.Limbs; i++)

@@ -58,7 +58,7 @@ namespace Toys
             var room = DenLook.Add("Room", root, true);
             foreach (var (part, _, r) in room.All)
             {
-                if (part == "Near") r.enabled = false; // the wall behind the camera
+                if (part == "Near" || part == "Four") r.enabled = false; // the wall behind the camera, and the table against it
                 if (part != "Screen" && part != "Screen2") continue;
                 var off = DenLook.Screen();
                 off.SetFloat("_Show", 0f);

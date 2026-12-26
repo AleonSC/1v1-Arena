@@ -14,7 +14,7 @@ namespace Den.Sim
         public bool Round;
     }
 
-    public enum Rest { Couch, Beanbag, Floor }
+    public enum Rest { Couch, Beanbag, Floor, Stool }
 
     /// <summary>Somewhere to sit. At: under the hips. From: where you stand before you do.</summary>
     public struct Seat
@@ -22,9 +22,9 @@ namespace Den.Sim
         public Rest Kind;
         public Vector2 At, From;
         public float Turn;
-        /// <summary>Which way of sitting on the floor: 0 cross-legged, 1 knees up, 2 legs out.</summary>
+        /// <summary>Which way of sitting on the floor: 0 cross-legged, 1 knees up, 2 legs out. On a stool: which side of the table, 0 (red) or 1 (yellow).</summary>
         public int Style;
-        /// <summary>Which of the TVs it's at.</summary>
+        /// <summary>Which of the TVs it's at. -1: none, it's at the table.</summary>
         public int Tv;
     }
 
@@ -67,7 +67,7 @@ namespace Den.Sim
     {
         public const float Wide = 3.1f, Deep = 2.5f, Tall = 2.6f; // half, half, full
         public const float DoorX = -2.3f, DoorWide = 0.95f, DoorTall = 2.05f;
-        public const float CouchHeight = 0.57f, BeanHeight = 0.37f; // of what you sit on: the cushions, and the dent in the bag
+        public const float CouchHeight = 0.57f, BeanHeight = 0.37f, StoolHeight = 0.36f; // of what you sit on: the cushions, the dent in the bag, the wood
         public const float Mirrored = 226f; // which way you stand when you dress: towards the camera
         public const float Body = 0.2f; // how much room a guest takes up
 
@@ -102,6 +102,7 @@ namespace Den.Sim
             Put("Plant", -2.72f, -2.2f, 0f, 0.24f, 0.24f, true), Put("Radiator", 2.99f, 0.62f, 270f, 0.5f, 0.09f), Put("Guitar", -2.88f, 1.20f, 112f, 0.17f, 0.17f, true),
             Put("Crate", 2.79f, -0.49f, 245f, 0.20f, 0.17f), Put("Console2", 2.40f, -0.64f, 245f, 0.13f, 0.11f),
             Put("Records", -0.25f, 2.3f, 180f, 0.2f, 0.17f), Put("Rug", 0.62f, 0.35f, 0f), Put("Pizza", -0.42f, 0.98f, 24f), Put("Snacks", 1.12f, 0.92f, 0f),
+            Put("FourTable", 0.28f, -2.19f, 0f, 0.34f, 0.28f), Put("StoolRed", -0.22f, -2.19f, 90f, 0.15f, 0.15f, true), Put("StoolYellow", 0.78f, -2.19f, 270f, 0.15f, 0.15f, true),
         };
 
         public static Placed Thing(string name)
@@ -121,9 +122,11 @@ namespace Den.Sim
             // On the carpet by the small one: two to play, and room for two to look over their shoulders.
             Sit(Rest.Floor, 1.88f, -0.57f, 85f, 1.53f, -0.63f, 0, 1), Sit(Rest.Floor, 2.10f, -1.06f, 45f, 1.81f, -1.27f, 1, 1),
             Sit(Rest.Floor, 1.25f, -0.83f, 77f, 0.88f, -0.89f, 2, 1), Sit(Rest.Floor, 1.50f, -1.37f, 53f, 1.24f, -1.62f, 0, 1),
+            // At the table against the near wall, across from each other, for two who wait.
+            Sit(Rest.Stool, -0.22f, -2.19f, 90f, -0.30f, -1.72f, 0, -1), Sit(Rest.Stool, 0.78f, -2.19f, 270f, 0.86f, -1.72f, 1, -1),
         };
 
-        /// <summary>Next to every seat, where the rest of a very long controller cord ends up.</summary>
+        /// <summary>Next to every seat at a TV, where the rest of a very long controller cord ends up.</summary>
         public static readonly Vector2[] Slack =
         {
             new Vector2(-0.52f, 0.28f), new Vector2(0.42f, -0.34f), new Vector2(1.16f, -0.16f), new Vector2(1.62f, -0.30f),
@@ -139,6 +142,31 @@ namespace Den.Sim
             new Spot { What = Use.Lights, At = new Vector2(-1.68f, 2.45f), From = new Vector2(-1.72f, 1.95f), Reach = 0.45f },
             new Spot { What = Use.Door, At = new Vector2(DoorX, 2.4f), From = Mat, Reach = 0.8f },
         };
+
+        // ------------------------------------------------------------------ the rack on the table
+
+        /// <summary>How high the table is, how high above it the rack's holes begin, from one hole to the next, and how big a disc is.</summary>
+        public const float TableTop = 0.54f, RackFoot = 0.034f, RackStep = 0.043f, DiscRound = 0.0195f, DiscThick = 0.0115f;
+
+        /// <summary>A place in the rack. It stands across the table, its columns from the wall into the room.</summary>
+        public static Vector3 Hole(int column, float row)
+        {
+            var at = Thing("FourTable").At;
+            return new Vector3(at.x, TableTop + RackFoot + (row + 0.5f) * RackStep, at.y + (column - (Four.Wide - 1) * 0.5f) * RackStep);
+        }
+
+        /// <summary>From a side of the table: straight ahead, and to the right of whoever sits there.</summary>
+        public static Vector3 Ahead(int side) => side == 0 ? Vector3.right : Vector3.left;
+        public static Vector3 Right(int side) => side == 0 ? Vector3.back : Vector3.forward;
+
+        /// <summary>Where a disc of theirs lies until it's needed, in three piles by their right hand. n: how many they've used before it.</summary>
+        public static Vector3 Pile(int side, int n)
+        {
+            var at = Thing("FourTable").At;
+            const int high = Four.Most / 2 / 3;
+            int pile = n / high, level = high - 1 - n % high;
+            return new Vector3(at.x, TableTop + (level + 0.5f) * DiscThick, at.y) + Ahead(side) * -0.215f + Right(side) * (0.10f + 0.046f * pile);
+        }
 
         static Vector2 Turned(Vector2 v, float degrees)
         {
@@ -186,6 +214,7 @@ namespace Den.Sim
         {
             var s = new StringBuilder();
             string N(float v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+            string Fine(float v) => v.ToString("0.#####", CultureInfo.InvariantCulture);
             s.Append("{\n \"wide\": ").Append(N(Wide)).Append(", \"deep\": ").Append(N(Deep)).Append(", \"tall\": ").Append(N(Tall));
             s.Append(",\n \"door\": [").Append(N(DoorX)).Append(", ").Append(N(DoorWide)).Append(", ").Append(N(DoorTall)).Append(']');
             foreach (var tv in Tvs)
@@ -196,7 +225,7 @@ namespace Den.Sim
             s.Append("\n },\n \"seats\": [");
             for (int i = 0; i < Seats.Length; i++)
                 s.Append(i > 0 ? "," : "").Append("\n  [\"").Append(Seats[i].Kind).Append("\", ").Append(string.Join(", ", N(Seats[i].At.x), N(Seats[i].At.y), N(Seats[i].Turn))).Append(']');
-            s.Append("\n ],\n \"body\": {");
+            s.Append("\n ],\n \"four\": [").Append(string.Join(", ", Fine(StoolHeight), Fine(TableTop), Fine(RackFoot), Fine(RackStep), Fine(DiscRound), Fine(DiscThick))).Append("],\n \"body\": {");
             var sizes = new List<string>();
             foreach (var (name, size) in Frame.Sizes()) sizes.Add("\"" + name + "\": " + N(size));
             s.Append(string.Join(", ", sizes)).Append("}\n}\n");

@@ -104,6 +104,13 @@ namespace Den.Sim
         public Mouth Mouth;
         /// <summary>Brows down.</summary>
         public bool Angry;
+        /// <summary>At the table: how far the right hand is off it, 0 to 1, and where the disc in its fingers is, in their own space.</summary>
+        public float Lift;
+        public Vector3 Disc;
+        /// <summary>The camera looks through their eyes: that arm goes over the top of the rack, longer and thinner than it is, rather than right across it.</summary>
+        public bool Own;
+        public float Slim = 1f;
+        Vector3 shrug; // where the right shoulder goes for that
 
         // ---- things to do
 
@@ -204,6 +211,15 @@ namespace Den.Sim
                     a.HipsTurn = Q.Euler(-6f, 0f, 0f); a.ChestTurn = Q.Euler(10f + breath, 0f, 0f); a.HeadTurn = Quaternion.identity;
                     a.HandL.z = a.HandR.z = 0.15f;
                     break;
+                case Rest.Stool: // at the table, their forearms on it
+                    a.Hips = new Vector3(0f, Floor.StoolHeight + 0.085f, 0.01f); a.HipsTurn = Q.Euler(3f, 0f, 0f); a.ChestTurn = Q.Euler(11f + breath, 0f, 0f);
+                    a.FootL = new Vector3(-0.115f, Frame.Ankle, 0.225f); a.FootR = new Vector3(0.11f, Frame.Ankle, 0.185f);
+                    a.FootTurnL = Q.Euler(0f, -10f, 0f); a.FootTurnR = Q.Euler(0f, 12f, 0f);
+                    a.KneeL = new Vector3(-0.15f, 0.6f, 1f); a.KneeR = new Vector3(0.15f, 0.6f, 1f);
+                    a.HandL = new Vector3(-0.115f, Floor.TableTop + 0.030f, 0.265f); a.HandR = new Vector3(0.125f, Floor.TableTop + 0.030f, 0.255f);
+                    a.HandTurnL = Palm(new Vector3(0.62f, -0.10f, 0.80f), Vector3.down, false); a.HandTurnR = Palm(new Vector3(-0.55f, -0.10f, 0.84f), Vector3.down, true);
+                    a.ElbowL = new Vector3(-1f, -0.55f, -0.25f); a.ElbowR = new Vector3(1f, -0.55f, -0.25f);
+                    return a;
                 default:
                     a.Hips = new Vector3(0f, 0.105f, 0f); a.ChestTurn = Q.Euler(9f + breath, 0f, 0f);
                     a.HandL = new Vector3(-0.2f, 0.22f, 0.13f); a.HandR = new Vector3(0.2f, 0.22f, 0.13f);
@@ -278,6 +294,20 @@ namespace Den.Sim
             return Aim.Mix(cast, play, Q.Ease(1.45f, 1.85f, clock));
         }
 
+        /// <summary>The right hand with a disc between its fingers, coming from above, and the rest of them leaning after it.</summary>
+        static Aim Offer(in Aim from, Vector3 disc, float k)
+        {
+            var a = from;
+            float far = Mathf.Clamp01((disc.z - 0.25f) / 0.25f);
+            a.HipsTurn = Q.Euler(3f + 4f * far, 0f, 0f);
+            a.ChestTurn = from.ChestTurn * Q.Euler(4f * far, -16f * far + disc.x * 20f, 0f);
+            Vector3 fingers = new Vector3(-0.22f, -0.62f, 0.75f).normalized;
+            a.HandR = disc - fingers * (Finger - 0.006f) + new Vector3(0.004f, 0.022f, 0f);
+            a.HandTurnR = Palm(fingers, new Vector3(-0.75f, -0.45f, -0.35f), true);
+            a.ElbowR = Vector3.Lerp(new Vector3(1f, -0.6f, -0.2f), new Vector3(1f, 0.75f, -0.35f), far); // up and out, so that their own arm isn't between them and the rack
+            return Aim.Mix(from, a, k);
+        }
+
         static Aim Cheer(in Aim from, float t, float k)
         {
             var a = from;
@@ -318,6 +348,9 @@ namespace Den.Sim
             Aim a;
             PadShown = Angry = false;
             Mouth = Mouth.Smile;
+            LongL = LongR = 1f;
+            shrug = Vector3.zero;
+            Slim = 1f;
             var seat = g.Seat >= 0 ? Floor.Seats[g.Seat] : default;
             if (Laden && seat.Kind == Rest.Beanbag) seat.Style = Up;
             float glance = 1f;
@@ -332,6 +365,7 @@ namespace Den.Sim
                 {
                     float k = Guest.Seated(g.Clock);
                     a = Aim.Mix(Stand(t), Sit(seat.Kind, seat.Style, t), k);
+                    if (seat.Kind == Rest.Stool) Hop(ref a, k, 0.07f, 0f);
                     if (seat.Kind == Rest.Couch) Hop(ref a, k, 0.13f, 0.05f * Mathf.Sin(Mathf.Clamp01(g.Clock / (Guest.SitTime * 0.32f)) * Mathf.PI));
                     a.HipsTurn = a.HipsTurn * Q.Euler(18f * Mathf.Sin(k * Mathf.PI), 0f, 0f); a.ChestTurn = a.ChestTurn * Q.Euler(22f * Mathf.Sin(k * Mathf.PI), 0f, 0f);
                     break;
@@ -340,11 +374,14 @@ namespace Den.Sim
                 {
                     float k = Q.Ease(g.Clock / Guest.RiseTime);
                     a = Aim.Mix(Sit(seat.Kind, seat.Style, t), Stand(t), k);
-                    if (seat.Kind == Rest.Couch) Hop(ref a, k, 0.07f, 0f);
+                    if (seat.Kind == Rest.Couch || seat.Kind == Rest.Stool) Hop(ref a, k, 0.07f, 0f);
                     a.ChestTurn = a.ChestTurn * Q.Euler(24f * Mathf.Sin(k * Mathf.PI), 0f, 0f);
                     break;
                 }
-                case Doing.Seated: a = Sit(seat.Kind, seat.Style, t); break;
+                case Doing.Seated:
+                    a = Sit(seat.Kind, seat.Style, t);
+                    if (seat.Kind == Rest.Stool && Lift > 0f) a = Offer(a, Disc, Q.Ease(Lift));
+                    break;
                 case Doing.Unpacking: a = Unpack(seat.Kind, seat.Style, t, g.Clock, out PadShown); glance = Q.Ease(1.5f, 1.9f, g.Clock); break;
                 case Doing.Linked: a = Play(seat.Kind, seat.Style, t, busy); PadShown = true; break;
                 case Doing.Packing:
@@ -366,6 +403,17 @@ namespace Den.Sim
             a.ChestTurn = Q.Axis(yaw * 0.24f, 0f, 1f, 0f) * a.ChestTurn;
             a.HeadTurn = Q.Axis(yaw, 0f, 1f, 0f) * Q.Axis(pitch, 1f, 0f, 0f) * a.HeadTurn;
 
+            if (g.Side >= 0 && g.Now == Doing.Seated) // short arms get to the far columns too
+            {
+                Vector3 shoulder = a.Hips + a.HipsTurn * new Vector3(0f, Frame.Waist, 0f) + a.ChestTurn * new Vector3(Frame.ShoulderOut, Frame.Shoulder, 0f);
+                float over = Own && g.Mood == 0f ? Q.Ease(Lift) * Q.Ease(Floor.TableTop + 0.06f, Floor.TableTop + 0.3f, Disc.y) : 0f;
+                shrug = new Vector3(0.09f, 0.13f, 0.02f) * over;
+                a.ElbowR = Vector3.Lerp(a.ElbowR, new Vector3(0.75f, 0.8f, 0.1f), over);
+                Stretch(shoulder + shrug, a.HandR, out LongR);
+                LongR *= 1f + 0.07f * over;
+                Slim = 1f - 0.3f * over;
+            }
+
             float blink = Mathf.Repeat(t * 0.31f, 1f) * 3.2f;
             if (Mathf.Repeat(Mathf.Floor(t * 0.31f) * 0.618f, 1f) > 0.6f && blink > 0.3f) blink -= 0.26f;
             Eyes = blink < 0.13f ? 0.12f + 0.88f * Mathf.Abs(blink / 0.065f - 1f) : 1f;
@@ -380,7 +428,7 @@ namespace Den.Sim
             Set(Limb.Chest, waist, a.ChestTurn);
             Set(Limb.Head, waist + a.ChestTurn * new Vector3(0f, Frame.Neck, 0f), a.HeadTurn);
             Reach(waist + a.ChestTurn * new Vector3(-Frame.ShoulderOut, Frame.Shoulder, 0f), a.HandL, a.ElbowL, Frame.Arm * LongL, Frame.Fore * LongL, -1f, Limb.ArmL, Limb.ForeL, Limb.HandL, a.HandTurnL);
-            Reach(waist + a.ChestTurn * new Vector3(Frame.ShoulderOut, Frame.Shoulder, 0f), a.HandR, a.ElbowR, Frame.Arm * LongR, Frame.Fore * LongR, -1f, Limb.ArmR, Limb.ForeR, Limb.HandR, a.HandTurnR);
+            Reach(waist + a.ChestTurn * new Vector3(Frame.ShoulderOut, Frame.Shoulder, 0f) + shrug, a.HandR, a.ElbowR, Frame.Arm * LongR, Frame.Fore * LongR, -1f, Limb.ArmR, Limb.ForeR, Limb.HandR, a.HandTurnR);
             Reach(a.Hips + a.HipsTurn * new Vector3(-Frame.HipOut, -Frame.HipDown, 0f), a.FootL, a.KneeL, Frame.Thigh, Frame.Shin, 1f, Limb.ThighL, Limb.ShinL, Limb.FootL, a.FootTurnL);
             Reach(a.Hips + a.HipsTurn * new Vector3(Frame.HipOut, -Frame.HipDown, 0f), a.FootR, a.KneeR, Frame.Thigh, Frame.Shin, 1f, Limb.ThighR, Limb.ShinR, Limb.FootR, a.FootTurnR);
             Set(Limb.Pad, a.Pad, a.PadTurn);
