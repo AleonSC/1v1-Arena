@@ -352,3 +352,6 @@ namespace UnityEngine
 
 public enum Sound { Click }
 public static class Sfx { public static void PlayLocal(Sound s, float volume = 1, float pitch = 1) { } }
+
+/// <summary>Pixel.cs also draws snacks (Core/Den/Sim), which aren't in any of these pictures.</summary>
+namespace Den.Sim { public enum Food { None } }

@@ -13,7 +13,7 @@ namespace Den
         static readonly Dictionary<string, (string texture, float smooth, float metal, float sort)> Table = new Dictionary<string, (string, float, float, float)>
         {
             ["Carpet"] = ("Den/Carpet", 0.04f, 0f, 0f), ["Wallpaper"] = ("Den/Wallpaper", 0.16f, 0f, 0f), ["Plaid"] = ("Den/Plaid", 0.06f, 0f, 0f),
-            ["Rug"] = ("Den/Rug", 0.05f, 0f, 1f), ["Quilt"] = ("Den/Quilt", 0.06f, 0f, 1f), ["Decal"] = ("Den/Decals", 0.45f, 0f, 1f), ["Paper"] = ("Den/Posters", 0.3f, 0f, 1f), ["Print"] = ("Den/Prints", 0.1f, 0f, 1f), ["Card"] = ("Den/Cards", 0.35f, 0f, 1f),
+            ["Rug"] = ("Den/Rug", 0.05f, 0f, 1f), ["Quilt"] = ("Den/Quilt", 0.06f, 0f, 1f), ["Decal"] = ("Den/Decals", 0.45f, 0f, 1f), ["Paper"] = ("Den/Posters", 0.3f, 0f, 1f), ["Print"] = ("Den/Prints", 0.1f, 0f, 1f), ["Card"] = ("Den/Cards", 0.35f, 0f, 1f), ["Page"] = ("Den/Shop", 0.5f, 0f, 1f),
             ["Panel"] = ("Heist/Wood", 0.42f, 0f, 0f), ["Wood"] = ("Heist/Wood", 0.55f, 0f, 0f), ["Steel"] = ("Heist/Metal", 0.6f, 0.85f, 0f), ["Leather"] = ("Heist/Leather", 0.45f, 0f, 0f),
             ["Plastic"] = ("Heist/Smooth", 0.55f, 0f, 0f), ["Gloss"] = ("Heist/Smooth", 0.9f, 0f, 0f), ["Rubber"] = ("Heist/Smooth", 0.3f, 0f, 0f), ["Paint"] = ("Heist/Smooth", 0.6f, 0f, 0f),
             ["Cloth"] = ("Heist/Fabric", 0.06f, 0f, 0f), ["Hair"] = ("Den/Hair", 0.42f, 0f, 0f), ["Skin"] = ("Heist/Plaster", 0.4f, 0f, 0f), ["Plaster"] = ("Heist/Plaster", 0.18f, 0f, 0f),
@@ -25,11 +25,13 @@ namespace Den
         {
             ["Stripes"] = ("Den/Stripes", 1f, 0.06f, 0f, 2f), ["Plaid"] = ("Den/Plaid", 0.444f, 0.06f, 0f, 1f), ["Denim"] = ("Den/Denim", 1.6f, 0.08f, 0f, 0f),
             ["Jazz"] = ("Den/Jazz", 0.3f, 0.35f, 0f, 1f), ["Shiny"] = ("Heist/Metal", 0.4f, 0.75f, 0.9f, 0f),
+            ["TieDye"] = ("Den/TieDye", 0.36f, 0.08f, 0f, 1f), ["Camo"] = ("Den/Camo", 0.42f, 0.06f, 0f, 1f), ["Leopard"] = ("Den/Leopard", 0.45f, 0.12f, 0f, 1f), ["Knit"] = ("Den/Knit", 0.5f, 0.05f, 0f, 1f),
+            ["Checker"] = ("Den/Checker", 1.45f, 0.2f, 0f, 2f), ["Slips"] = ("Den/Checker", 2.9f, 0.2f, 0f, 2f), ["Tartan"] = ("Den/Tartan", 0.8f, 0.05f, 0f, 2f), ["Cow"] = ("Den/Cow", 9f, 0.55f, 0f, 2f),
         };
 
         static readonly Dictionary<string, Material> still = new Dictionary<string, Material>(), moving = new Dictionary<string, Material>();
         static Shader solid, screen;
-        static readonly int power = Shader.PropertyToID("_DenPower"), tv = Shader.PropertyToID("_DenTv"), tv2 = Shader.PropertyToID("_DenTv2"), count = Shader.PropertyToID("_DenCount"), balls = Shader.PropertyToID("_DenBalls"), moods = Shader.PropertyToID("_DenMood"), warm = Shader.PropertyToID("_DenWarm");
+        static readonly int power = Shader.PropertyToID("_DenPower"), tv = Shader.PropertyToID("_DenTv"), tv2 = Shader.PropertyToID("_DenTv2"), count = Shader.PropertyToID("_DenCount"), balls = Shader.PropertyToID("_DenBalls"), moods = Shader.PropertyToID("_DenMood"), boxes = Shader.PropertyToID("_DenBox"), warm = Shader.PropertyToID("_DenWarm");
 
         static Shader Load(string name)
         {
@@ -86,6 +88,9 @@ namespace Den
             Shader.SetGlobalVector(tv, big);
             Shader.SetGlobalVector(tv2, small);
         }
+
+        /// <summary>The light that falls out of the fridge and out of the microwave, 0 to 1.</summary>
+        public static void Boxes(float fridge, float micro) => Shader.SetGlobalVector(boxes, new Vector4(fridge, micro));
 
         /// <summary>What keeps light off the floor: this many balls at most (see Den.cginc).</summary>
         public const int Balls = 28;
@@ -226,6 +231,14 @@ namespace Den
                 block.SetColor(glow, new Color(0f, 0f, 0f, strength));
                 r.SetPropertyBlock(block);
             }
+        }
+
+        /// <summary>Light that something solid gives off by itself, on top of what falls on it.</summary>
+        public void Shine(Renderer r, Color c)
+        {
+            r.GetPropertyBlock(block);
+            block.SetColor(glow, new Color(c.r, c.g, c.b, 1f));
+            r.SetPropertyBlock(block);
         }
 
         /// <summary>Which part of its picture it shows: how large, and where from.</summary>

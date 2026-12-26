@@ -16,22 +16,24 @@ namespace Den.Sim
         public float Yaw, Pitch;
         float still;
 
-        /// <summary>They see the room. Whoever comes in or goes out is still behind the door, and whoever dresses looks at themselves.</summary>
-        public static bool Open(Guest g) => g.Here && g.Now != Doing.Entering && g.Now != Doing.Leaving && g.Now != Doing.Dressing && g.Now != Doing.Linked;
+        /// <summary>They see the room. Whoever comes in or goes out is still behind the door, and whoever dresses or opens a parcel looks at themselves.</summary>
+        public static bool Open(Guest g) => g.Here && g.Now != Doing.Entering && g.Now != Doing.Leaving && g.Now != Doing.Dressing && g.Now != Doing.Unboxing && g.Now != Doing.Linked;
 
-        public Vector3 Way
+        public Vector3 Way => To(Yaw, Pitch);
+
+        /// <summary>The way that somebody looks who faces yaw, and pitch down.</summary>
+        public static Vector3 To(float yaw, float pitch)
         {
-            get
-            {
-                float a = Yaw * Mathf.Deg2Rad, b = Pitch * Mathf.Deg2Rad, level = Mathf.Cos(b);
-                return new Vector3(Mathf.Sin(a) * level, -Mathf.Sin(b), Mathf.Cos(a) * level);
-            }
+            float a = yaw * Mathf.Deg2Rad, b = pitch * Mathf.Deg2Rad, level = Mathf.Cos(b);
+            return new Vector3(Mathf.Sin(a) * level, -Mathf.Sin(b), Mathf.Cos(a) * level);
         }
 
         /// <summary>Where the eyes are, with the neck there.</summary>
-        public Vector3 Eye(Vector3 neck)
+        public Vector3 Eye(Vector3 neck) => From(neck, Yaw);
+
+        public static Vector3 From(Vector3 neck, float yaw)
         {
-            float a = Yaw * Mathf.Deg2Rad;
+            float a = yaw * Mathf.Deg2Rad;
             return neck + new Vector3(Mathf.Sin(a) * Ahead, Above, Mathf.Cos(a) * Ahead);
         }
 
@@ -41,10 +43,11 @@ namespace Den.Sim
         /// <summary>One frame. turn: what their player does, in degrees to the right and down.</summary>
         public void Step(Guest g, Vector2 turn, Vector3 eye, float dt)
         {
-            if (g.Now == Doing.Arcade) turn = Vector2.zero; // what they press is for the game
+            if (g.Now == Doing.Arcade || g.Now == Doing.Reading) turn = Vector2.zero; // what they press is for the game, or turns pages
             still = turn == Vector2.zero ? still + dt : 0f;
             Yaw = Wrap(Yaw + turn.x);
-            Pitch = Mathf.Clamp(Pitch + turn.y, -Steepest, Steepest);
+            float most = g.Lens == Lens.None ? Steepest : Snap.Steepest;
+            Pitch = Mathf.Clamp(Pitch + turn.y, -most, most);
             if (still >= Patience && Led(g, eye, out float yaw, out float pitch))
             {
                 float k = 1f - Mathf.Exp(-dt * 6f);
@@ -67,8 +70,16 @@ namespace Den.Sim
                     var seat = Floor.Seats[g.Seat];
                     Vector3 to = (seat.Tv >= 0 ? Floor.Tvs[seat.Tv].Screen : new Vector3(Floor.NookX, Floor.TableTop + 0.1f, Floor.NookZ)) - eye;
                     Toward(to, out yaw, out pitch);
-                    if (g.Now == Doing.Unpacking && g.Clock > 0.4f && g.Clock < 1.25f) { yaw = g.Turn; pitch = 42f; } // a look at the controller before it's plugged in
+                    if (g.Now == Doing.Unpacking && g.Clock > 0.4f && g.Clock < 1.1f) { yaw = g.Turn; pitch = 42f; } // a look at the controller before it's plugged in
                     return true;
+                case Doing.Snacking:
+                    if (g.Clock < Kitchen.ShutAt) Toward(Floor.OnShelf(g.Snack) - eye, out yaw, out pitch);
+                    else if (g.Clock < Kitchen.EatsAt(g.Snack)) Toward(Floor.InMicro - eye, out yaw, out pitch);
+                    else { yaw = 0f; pitch = 14f; }
+                    return true;
+                case Doing.Reading: case Doing.Closing: var book = Floor.Thing("Catalogue").At; Toward(new Vector3(book.x, 0f, book.y) - eye, out yaw, out pitch); return true;
+                case Doing.Mailing: Toward(Floor.MailSlot - eye, out yaw, out pitch); return true;
+                case Doing.Fetching: if (g.Clock < Guest.LiftTime && g.At.y > Floor.Deep) pitch = 40f; return true;
                 case Doing.Arcade: Toward(Floor.ArcadeGlass - eye, out yaw, out pitch); return true;
                 default: return false;
             }

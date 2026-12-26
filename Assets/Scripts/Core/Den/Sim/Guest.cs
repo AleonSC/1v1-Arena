@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Den.Sim
 {
-    public enum Doing : byte { Away, Entering, Greeting, Free, Walking, Sitting, Seated, Unpacking, Linked, Packing, Rising, Dressing, Arcade, Leaving }
+    public enum Doing : byte { Away, Entering, Greeting, Free, Walking, Sitting, Seated, Unpacking, Linked, Packing, Rising, Dressing, Arcade, Snacking, Reading, Closing, Mailing, Fetching, Unboxing, Leaving }
 
     /// <summary>
     /// One kid in the room. Whoever plays them steps them; other machines only show what they're told. Everything their body
@@ -10,7 +10,14 @@ namespace Den.Sim
     /// </summary>
     public sealed class Guest
     {
-        public const float Speed = 1.9f, GreetTime = 1.9f, SitTime = 0.85f, SettleTime = 0.3f, UnpackTime = 2.1f, PackTime = 0.5f, RiseTime = 0.55f;
+        public const float Speed = 1.9f, GreetTime = 1.9f, SitTime = 0.85f, SettleTime = 0.3f, UnpackTime = 2.1f, PackTime = 0.72f, RiseTime = 0.55f;
+        /// <summary>While they unpack: when the controller comes out from behind them, when the plug leaves their hand and when it's in. While they pack: how long the plug takes to come back, and when the controller is out of sight.</summary>
+        public const float Draws = 0.42f, Throws = 1.22f, Lands = 1.76f, Pulls = 0.46f, Stows = 0.54f;
+        /// <summary>When the cord begins to sink to the floor, and how long it takes.</summary>
+        const float Sinks = 1.5f, SinkTime = 0.75f;
+        public const float LieTime = 0.85f, CloseTime = 0.6f, MailTime = 1.75f, LiftTime = 1.05f, UnboxTime = 3.6f;
+        /// <summary>When the envelope is through the slot, when the parcel is off the floor, and when what was in it is on them.</summary>
+        public const float MailedAt = 1.2f, LiftedAt = 0.55f, OpenedAt = 1.9f;
 
         public Doing Now = Doing.Away;
         /// <summary>Seconds in that state.</summary>
@@ -35,6 +42,17 @@ namespace Den.Sim
         public int Pick;
         public float PickFor;
 
+        /// <summary>What they're getting out of the fridge and eating, and what they've eaten that hasn't been in a match yet. See Kitchen.cs.</summary>
+        public Food Snack, Fed;
+        /// <summary>They have an envelope with an order in it, and how many parcels are at the door for them. See Savings.</summary>
+        public bool Letter;
+        public int Parcels;
+
+        /// <summary>What they do with the instant camera, which way they point it (clockwise from the TV's wall, and down), how many pictures they've taken, and how long ago the last one was. See Snap.</summary>
+        public Lens Lens;
+        public float Yaw, Pitch, Since = 99f;
+        public int Shots;
+
         /// <summary>The match that their machine runs, and against whom: its number, or 0 for none.</summary>
         public int Match, Against = -1;
         /// <summary>Who runs the match they play in or watch: themselves, somebody else, or -1 if they see the room.</summary>
@@ -50,23 +68,36 @@ namespace Den.Sim
         /// <summary>Their side of the table with the rack: 0, 1, or -1 if they aren't there.</summary>
         public int Side => Down && Seat >= 0 && Floor.Seats[Seat].Kind == Rest.Stool ? Floor.Seats[Seat].Style : -1;
         /// <summary>Holds the controller where it can be seen.</summary>
-        public bool Holding => Now == Doing.Linked || Now == Doing.Unpacking && Clock > 0.55f || Now == Doing.Packing && Clock < 0.35f;
+        public bool Holding => Now == Doing.Linked || Now == Doing.Unpacking && Clock > Draws || Now == Doing.Packing && Clock < Stows;
         /// <summary>How far the plug has flown on its way to the console, 0 to 1.</summary>
-        public float Plug => Now == Doing.Linked ? 1f : Now == Doing.Unpacking ? Mathf.Clamp01((Clock - 1.15f) / 0.6f) : Now == Doing.Packing ? 1f - Mathf.Clamp01(Clock / 0.3f) : 0f;
+        public float Plug => Now == Doing.Linked ? 1f : Now == Doing.Unpacking ? Mathf.Clamp01((Clock - Throws) / (Lands - Throws)) : Now == Doing.Packing ? Out * (1f - Mathf.Clamp01(Clock / Pulls)) : 0f;
+        /// <summary>How far it had got when they began to pack.</summary>
+        float Out = 1f;
+        /// <summary>How far the cord has sunk to the floor behind it, 0 to 1.</summary>
+        public float Slack => Now == Doing.Linked ? Mathf.Clamp01((UnpackTime + Clock - Sinks) / SinkTime) : Now == Doing.Unpacking ? Mathf.Clamp01((Clock - Sinks) / SinkTime) : 0f;
+        /// <summary>Has a parcel in their arms, or on the floor in front of them.</summary>
+        public bool Boxed => Now == Doing.Fetching && Clock > LiftedAt || Now == Doing.Unboxing;
         /// <summary>Stands in the doorway, or is about to.</summary>
-        public bool WantsDoor => Now == Doing.Entering || Now == Doing.Leaving || Now == Doing.Greeting && Clock < 0.5f;
+        public bool WantsDoor => Now == Doing.Entering || Now == Doing.Leaving || Now == Doing.Greeting && Clock < 0.5f || Now == Doing.Fetching && (Clock < LiftTime || At.y > Floor.Deep - 0.3f);
+        /// <summary>Walks about, or can: with a free hand for the envelope.</summary>
+        public bool Up => Now == Doing.Greeting || Now == Doing.Free || Now == Doing.Walking;
         /// <summary>How far they've got from standing in front of a seat to sitting in it, 0 to 1.</summary>
         public static float Seated(float clock) => Q.Ease(0.2f, 0.92f, clock / SitTime);
 
-        public void Set(Doing next) { Now = next; Clock = 0f; }
+        public void Set(Doing next)
+        {
+            if (next == Doing.Packing && Now != next) Out = Now == Doing.Unpacking ? Plug : 1f; // it comes back from wherever it is
+            Now = next; Clock = 0f; there = false;
+            if (next != Doing.Free) Lens = Lens.None; // back on its ledge
+        }
 
         public void Arrive()
         {
-            At = Floor.Porch; Turn = 180f; Pace = 0f; Seat = -1; Goal = Use.None; Mood = 0f; Sold = false; Hover = 3; Put = Pick = 0;
+            At = Floor.Porch; Turn = 180f; Pace = 0f; Seat = -1; Goal = Use.None; Mood = 0f; Sold = false; Hover = 3; Put = Pick = 0; waited = 0f;
             Set(Doing.Entering);
         }
 
-        public void Vanish() { Set(Doing.Away); Seat = -1; Pace = 0f; Mood = 0f; Match = 0; Against = View = -1; Put = Pick = 0; }
+        public void Vanish() { Set(Doing.Away); Seat = -1; Pace = 0f; Mood = 0f; Match = 0; Against = View = -1; Put = Pick = 0; Snack = Fed = Food.None; }
 
         /// <summary>Puts them into a seat, with the controller plugged in if it's at a TV: they've just come back from a match.</summary>
         public void Resume(int seat)
@@ -91,24 +122,33 @@ namespace Den.Sim
             }
             foreach (var s in Floor.Spots)
             {
-                if (s.What == Use.Wardrobe && all.Dressing(this) || s.What == Use.Arcade && all.AtArcade(this)) continue; // there's one mirror, and one player at a time
+                if (s.What == Use.Wardrobe && all.Dressing(this) || s.What == Use.Arcade && all.AtArcade(this) || s.What == Use.Fridge && all.AtFridge(this) || s.What == Use.Catalogue && all.Reading(this) || s.What == Use.Camera && all.Snapping(this)) continue; // there's one mirror, and one player at a time
                 float d = s.Far(At) / s.Reach;
                 if (d < least) { least = d; best = s.What; seat = -1; }
             }
             return best;
         }
 
-        /// <summary>Off to a seat, the wardrobe, the arcade or the door.</summary>
+        /// <summary>Off to a seat, the wardrobe, the arcade, the catalogue or the door.</summary>
         public void Go(Use what, int seat = -1)
         {
             Goal = what;
+            waited = 0f;
             Seat = what == Use.Seat ? seat : -1;
-            Set(Doing.Walking);
+            Set(what == Use.Mail ? Doing.Mailing : what == Use.Parcel ? Doing.Fetching : Doing.Walking);
+        }
+
+        /// <summary>Out of the fridge, through the microwave if it's better hot, and down it goes. Nothing stops them.</summary>
+        public void Eat(Food food)
+        {
+            Goal = Use.None; Seat = -1; Snack = food;
+            Set(Doing.Snacking);
         }
 
         public void StandUp()
         {
-            if (Now == Doing.Linked || Now == Doing.Unpacking && Clock > 0.55f) Set(Doing.Packing);
+            if (Now == Doing.Reading) Set(Doing.Closing);
+            else if (Now == Doing.Linked || Now == Doing.Unpacking && Clock > Draws) Set(Doing.Packing);
             else if (Now == Doing.Sitting || Now == Doing.Seated || Now == Doing.Unpacking) Set(Doing.Rising);
         }
 
@@ -142,6 +182,7 @@ namespace Den.Sim
         public void Step(float dt, Vector2 stick, Party all, float? face = null)
         {
             Clock += dt;
+            Since += dt;
             Mood = Mathf.MoveTowards(Mood, 0f, dt);
             if (Pick != 0 && (PickFor -= dt) <= 0f) Pick = 0;
             switch (Now)
@@ -160,7 +201,7 @@ namespace Den.Sim
                     if (Clock > GreetTime || Clock > 0.7f && stick.sqrMagnitude > 0.1f) Set(Doing.Free);
                     break;
                 case Doing.Free:
-                    float push = Mathf.Min(1f, stick.magnitude);
+                    float push = Mathf.Min(1f, stick.magnitude) * (Lens == Lens.None ? 1f : Snap.Pace);
                     if (face.HasValue) Turn = Toward(Turn, face.Value, 720f * dt);
                     if (push > 0.15f)
                     {
@@ -214,6 +255,57 @@ namespace Den.Sim
                     At = Vector2.Lerp(At, Floor.ArcadeStand, 1f - Mathf.Exp(-dt * 12f));
                     Turn = Toward(Turn, 90f, 420f * dt);
                     break;
+                case Doing.Snacking:
+                {
+                    Vector2 next = Vector2.Lerp(At, Floor.Snacks(Snack, Clock), 1f - Mathf.Exp(-dt * 7f));
+                    float far = (next - At).magnitude;
+                    Steps += far; Pace = Mathf.MoveTowards(Pace, dt > 0f ? Mathf.Min(Speed, far / dt) : 0f, dt * 9f);
+                    At = next;
+                    Turn = Toward(Turn, Clock < Kitchen.EatsAt(Snack) ? 180f : 0f, 460f * dt);
+                    if (Clock >= Kitchen.EatenAt(Snack)) Fed = Snack;
+                    if (Clock > Kitchen.MealTime(Snack)) { Snack = Food.None; Pace = 0f; Set(Doing.Free); }
+                    break;
+                }
+                case Doing.Reading:
+                    Pace = 0f;
+                    At = Vector2.Lerp(At, Floor.Reads, Clock < LieTime ? 1f - Mathf.Exp(-dt * 7f) : 1f);
+                    Turn = Toward(Turn, Floor.ReadTurn, 420f * dt);
+                    break;
+                case Doing.Closing: // up, and out of the way of whoever reads next
+                    Pace = 0f;
+                    if (Clock > CloseTime) Set(Doing.Free);
+                    break;
+                case Doing.Mailing: // the clock only runs once they're there
+                    if (!there)
+                    {
+                        Clock = 0f;
+                        if (Off(stick, dt)) break;
+                        if (all.Door > 0f || all.Entering) { Wait(Floor.MailStand, all, dt); break; }
+                        if (!Walk(Floor.MailStand, dt, false)) break;
+                        Turn = Toward(Turn, 0f, 420f * dt);
+                        there = Mathf.Abs(Mathf.DeltaAngle(Turn, 0f)) < 4f;
+                        break;
+                    }
+                    Pace = 0f;
+                    if (Clock > MailTime) Set(Doing.Free);
+                    break;
+                case Doing.Fetching: // the same: out onto the doorstep, down for the parcel, and back in with it
+                    if (!there)
+                    {
+                        Clock = 0f;
+                        if (At.y < Floor.Deep && Off(stick, dt)) break;
+                        if (At.y < Floor.Deep && (all.Door < 0.95f || all.Entering)) { Wait(Floor.LiftStand, all, dt); break; }
+                        there = Walk(Floor.LiftStand, dt, true);
+                        break;
+                    }
+                    if (Clock < LiftTime) { Pace = 0f; Turn = Toward(Turn, 0f, 420f * dt); }
+                    else if (Walk(Floor.UnboxStand, dt, true, 1.5f) || Clock > 7f) Set(Doing.Unboxing);
+                    break;
+                case Doing.Unboxing:
+                    Pace = 0f;
+                    Turn = Toward(Turn, Floor.UnboxTurn, 300f * dt);
+                    if (Clock > UnboxTime) Set(Doing.Free);
+                    break;
                 case Doing.Leaving:
                     if (At.y < Floor.Deep && (all.Door < 0.95f || all.Entering)) { Pace = 0f; Turn = Toward(Turn, Facing(Floor.Porch - At), 420f * dt); break; } // it opens towards them, and whoever comes in goes first
                     if (Walk(Floor.Porch, dt, true)) Vanish();
@@ -224,6 +316,29 @@ namespace Den.Sim
 
         /// <summary>How far they've been turned round at the wardrobe.</summary>
         public float Spin;
+        float waited;
+        /// <summary>They've got to the mail slot, or to the parcel.</summary>
+        bool there;
+
+        /// <summary>For the front door, and out of its way.</summary>
+        void Wait(Vector2 to, Party all, float dt)
+        {
+            Vector2 next = all.Aside(At, dt);
+            Pace = Mathf.MoveTowards(Pace, next == At ? 0f : 1f, dt * 9f);
+            Steps += (next - At).magnitude;
+            At = next;
+            Turn = Toward(Turn, Facing(to - At), 420f * dt);
+        }
+
+        /// <summary>On their way to the mail they can still change their mind.</summary>
+        bool Off(Vector2 stick, float dt)
+        {
+            waited += dt;
+            if (waited < 0.3f || stick.sqrMagnitude < 0.25f) return false;
+            Goal = Use.None;
+            Set(Doing.Free);
+            return true;
+        }
 
         void Going(float dt, Party all)
         {
@@ -242,6 +357,7 @@ namespace Den.Sim
                 if (!(Walk(Way(p.From), dt, false) && (At - p.From).magnitude < 0.12f) && Clock < 5f) return;
                 if (Goal == Use.Wardrobe) { Spin = 0f; Set(Doing.Dressing); }
                 else if (Goal == Use.Arcade) Set(all.AtArcade(this) ? Doing.Free : Doing.Arcade); // or someone was quicker
+                else if (Goal == Use.Catalogue) Set(all.Reading(this) ? Doing.Free : Doing.Reading);
                 else if (Goal == Use.Door) Set(Doing.Leaving);
                 else Set(Doing.Free);
                 return;

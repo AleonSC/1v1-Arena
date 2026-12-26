@@ -9,7 +9,7 @@ using UnityEngine;
 
 /// <summary>
 /// Writes down where every limb of a player is, in poses out of the living room, the face-off and every game that uses the same bodies:
-/// Art/Den/work/poses.json, and what there is to wear in items.json. Art/Den/people.py makes pictures of them, and clips.py looks for
+/// Art/Den/work/poses.json, what there is to wear in items.json, and what of it is for sale in shop.json. Art/Den/people.py makes pictures of them, and clips.py looks for
 /// limbs that go through each other. A name like walk.3 is the fourth moment of the same thing.
 /// </summary>
 static class Poses
@@ -33,7 +33,7 @@ static class Poses
     /// <summary>ground: how high the floor is under them, where there is one.</summary>
     static void Put(string name, Stance s, float? ground = 0f) =>
         all[name] = "{\"limbs\":{" + string.Join(",", Enumerable.Range(0, Frame.Limbs).Select(i => "\"" + (Limb)i + "\":" + Spot(s.At[i], s.Turn[i]))) + "},\"bones\":[" + Bones(s) + "],\"long\":" + List(s.LongL, s.LongR) + ",\"slim\":" + N(s.Slim) + ",\"eyes\":" + N(s.Eyes)
-            + ",\"mouth\":\"" + s.Mouth + "\",\"angry\":" + Yes(s.Angry) + ",\"pad\":" + Yes(s.PadShown) + ",\"at\":[0,0,0],\"ground\":" + (ground.HasValue ? N(ground.Value) : "null") + "}";
+            + ",\"mouth\":\"" + s.Mouth + "\",\"angry\":" + Yes(s.Angry) + ",\"pad\":" + Yes(s.PadShown) + ",\"at\":[0,0,0],\"ground\":" + (ground.HasValue ? N(ground.Value) : "null") + (s.Treat == Food.None ? "" : ",\"" + s.Treat + "\":" + Spot(s.TreatAt, s.TreatTurn)) + (s.Spoon ? ",\"Spoon\":" + Spot(s.SpoonAt, s.SpoonTurn) : "") + (s.CamShown ? ",\"Cam\":" + Spot(s.Cam, s.CamTurn) : "") + "}";
 
     /// <summary>A few moments of the same thing.</summary>
     static void Many(string name, int count, float from, float to, Action<Stance, float> take, float? ground = 0f)
@@ -64,6 +64,30 @@ static class Poses
         Doing_("dress", 1, 1f, 1f, (g, v) => { g.Now = Doing.Dressing; g.Clock = v; });
         Doing_("cheer", 2, 0f, 0.2f, (g, v) => { g.Now = Doing.Free; g.Mood = 1f; });
         Doing_("sulk", 1, 0f, 0f, (g, v) => { g.Now = Doing.Free; g.Mood = -1f; });
+        // With the instant camera: straight ahead, up and down, and as far round as their body lags behind.
+        void Films(string name, Lens lens, float yaw, float pitch, float since = 9f) => Many(name, 1, 0f, 0f, (s, v) =>
+        {
+            var g = new Guest { At = Vector2.zero, Turn = 0f, Now = Doing.Free, Lens = lens, Yaw = yaw, Pitch = pitch, Since = since };
+            s.Take(g, 2f, 0.6f, new Vector3(0f, 1.05f, 0f) + Gaze.To(yaw, lens == Lens.Selfie ? -pitch : pitch) * 3f);
+        });
+        Films("film", Lens.Eye, 0f, 0f); Films("film-up", Lens.Eye, 0f, -45f); Films("film-down", Lens.Eye, 0f, 45f); Films("film-round", Lens.Eye, 30f, 5f);
+        Films("selfie", Lens.Selfie, 0f, 0f); Films("selfie-up", Lens.Selfie, 0f, 40f); Films("selfie-down", Lens.Selfie, 0f, -40f); Films("selfie-round", Lens.Selfie, -25f, 15f);
+        // In the kitchen: out of the fridge, through the microwave, and eaten.
+        foreach (var dish in Kitchen.Menu)
+            Doing_("eat-" + dish.Name.ToLower().Replace(" & ", "-").Replace(' ', '-'), 16, 0.1f, Kitchen.MealTime(dish.Food), (g, v) =>
+            {
+                g.Now = Doing.Snacking; g.Snack = dish.Food; g.Clock = v;
+                g.At = Floor.Snacks(dish.Food, v); g.Turn = v < Kitchen.EatsAt(dish.Food) + 0.2f ? 180f : 0f;
+            });
+        // And after that.
+        foreach (var dish in Kitchen.Menu) Doing_("fed-" + dish.Food.ToString().ToLower(), 4, 0.8f, 2.6f, (g, v) => { g.Now = Doing.Free; g.Fed = dish.Food; });
+        Many("smell", 2, 0.5f, 1f, (s, v) => { s.Stench = v; var g = new Guest { Now = Doing.Free }; s.Take(g, 2f, 0.6f, Ahead(g)); });
+        // With the catalogue, at the mail slot, and with a parcel.
+        Doing_("read", 5, 0.1f, Guest.LieTime + 0.6f, (g, v) => { g.Now = Doing.Reading; g.Clock = v; });
+        Doing_("shut", 4, 0.1f, Guest.CloseTime - 0.05f, (g, v) => { g.Now = Doing.Closing; g.Clock = v; });
+        Doing_("mail", 5, 0.2f, Guest.MailTime - 0.2f, (g, v) => { g.Now = Doing.Mailing; g.At = Floor.MailStand; g.Clock = v; });
+        Doing_("fetch", 6, 0.15f, Guest.LiftTime + 0.2f, (g, v) => { g.Now = Doing.Fetching; g.At = Floor.LiftStand; g.Clock = v; g.Pace = v > Guest.LiftTime ? 1.5f : 0f; g.Steps = v; });
+        Doing_("unbox", 9, 0.1f, Guest.UnboxTime - 0.3f, (g, v) => { g.Now = Doing.Unboxing; g.Clock = v; });
         // At the arcade: the stick at rest and pushed all round.
         foreach (bool own in new[] { false, true })
             Many(own ? "own-arcade" : "arcade", 9, 0f, 8f, (s, v) =>
@@ -101,7 +125,8 @@ static class Poses
                         }
                 continue;
             }
-            Doing_("unpack-" + name, 7, 0.2f, 2f, (g, v) => { Sit(g); g.Now = Doing.Unpacking; g.Clock = v; }, ground: null);
+            Doing_("unpack-" + name, 15, 0f, Guest.UnpackTime, (g, v) => { Sit(g); g.Now = Doing.Unpacking; g.Clock = v; }, ground: null);
+            Doing_("pack-" + name, 6, 0f, Guest.PackTime, (g, v) => { Sit(g); g.Now = Doing.Packing; g.Clock = v; }, ground: null);
             Doing_("play-" + name, 3, 0f, 0.5f, (g, v) => { Sit(g); g.Now = Doing.Linked; }, ground: null);
             if (seat.Kind == Rest.Beanbag) Doing_("play-" + name + "-laden", 1, 0f, 0f, (g, v) => { Sit(g); g.Now = Doing.Linked; }, true, ground: null);
             Doing_("won-" + name, 1, 0f, 0f, (g, v) => { Sit(g); g.Now = Doing.Linked; g.Mood = 1f; }, ground: null);
@@ -201,6 +226,13 @@ static class Poses
         return "{" + string.Join(",\n", Enum.GetValues(typeof(Wear)).Cast<Wear>().Select(w => "\"" + w + "\":[" + string.Join(",\n  ", Locker.All(w).Select(One)) + "]")) + "}";
     }
 
+    /// <summary>What there is to wear in the catalogue, in its order: what kind, which one, its name and what it costs.</summary>
+    static string ForSale(int place)
+    {
+        Catalogue.Find(Catalogue.Name(place), out Wear kind, out int number);
+        return "[\"" + kind + "\"," + number + ",\"" + Catalogue.Name(place) + "\"," + Locker.All(kind)[number].Price + "]";
+    }
+
     /// <summary>layout: also what the Blender scripts read, as Unity's menu writes it.</summary>
     static void Main(string[] args)
     {
@@ -209,6 +241,7 @@ static class Poses
         Directory.CreateDirectory(work);
         File.WriteAllText(Path.Combine(work, "poses.json"), "{" + string.Join(",\n", all.Select(s => "\"" + s.Key + "\":" + s.Value)) + "}");
         File.WriteAllText(Path.Combine(work, "items.json"), Items());
+        File.WriteAllText(Path.Combine(work, "shop.json"), "[" + string.Join(",\n", Enumerable.Range(0, Catalogue.Count).Where(i => Catalogue.Snack(Catalogue.Name(i)) == Food.None).Select(ForSale)) + "]");
         File.WriteAllText(Path.Combine(work, "rest.json"), "[" + string.Join(",", Enumerable.Range(0, Rig.Count).Select(i => Spot(Rig.RestAt[i], Rig.RestTurn[i]))) + "]");
         if (args.Contains("layout")) File.WriteAllText(Path.Combine(work, "..", "layout.json"), Floor.Json()); // what Unity's menu does
         Console.WriteLine(string.Join(" ", all.Keys));

@@ -442,15 +442,15 @@ def Chips(m, c, rot):
                 for l, (_, uv) in zip(f.loops, q): l[lay].uv = uv
         m.add(bm, 'Decal', (1, 1, 1), smooth=80, uv='own')
     r = random.Random(2)
-    for k in range(9): a, d = r.uniform(-0.9, 0.9), r.uniform(0.02, 0.13); m.slab([(0.022, 0), (-0.012, 0.019), (-0.012, -0.019)], 0.0025, 'Plastic', '#eea83a', m=at((math.sin(a) * d, L / 2 + math.cos(a) * d, 0.001 + 0.003 * (k % 3)), (r.uniform(-9, 9), r.uniform(-9, 9), r.uniform(0, 360))))
+    for k in range(9): a, d = r.uniform(-0.9, 0.9), r.uniform(0.02, 0.13); m.slab([(0.022, 0), (-0.012, 0.019), (-0.012, -0.019)], 0.0025, 'Plastic', '#eea83a', m=at((math.sin(a) * d, L / 2 + math.cos(a) * d, 0.005 + 0.003 * (k % 3)), (r.uniform(-9, 9), r.uniform(-9, 9), r.uniform(0, 360))))
     m.place = keep
 
 
 popped = {}
 
 
-def kernel(m, c, r, seed, old=0.0, faces=220):
-    """One popped piece: a few puffs grown out of each other, brown where they meet. old: how far it's gone yellow."""
+def kernel(m, c, r, seed, old=0.0, faces=220, lies=False):
+    """One popped piece: a few puffs grown out of each other, brown where they meet. old: how far it's gone yellow. lies: on the floor, wherever c is."""
     kind = seed % 9
     if (kind, faces) not in popped:
         q = random.Random(kind + 40); puffs = []
@@ -468,7 +468,9 @@ def kernel(m, c, r, seed, old=0.0, faces=220):
         popped[kind, faces] = [tuple(v.co) for v in me.vertices], [tuple(f.vertices) for f in me.polygons]; bpy.data.meshes.remove(me)
     vs, fs = popped[kind, faces]; q = random.Random(seed); bm = bmesh.new(); vs = [bm.verts.new(v) for v in vs]
     for f in fs: bm.faces.new([vs[i] for i in f])
-    since = count(m, 'Rubber'); m.add(bm, 'Rubber', WHITE, at(c, [q.uniform(0, 360) for _ in range(3)], r), smooth=80); c = m.place @ Vector(c); husk = Vector([q.gauss(0, 1) for _ in range(3)]).normalized()
+    rot = [q.uniform(0, 360) for _ in range(3)]
+    if lies: turned = at((0, 0, 0), rot, r); c = (c[0], c[1], -min((turned @ v.co).z for v in bm.verts))
+    since = count(m, 'Rubber'); m.add(bm, 'Rubber', WHITE, at(c, rot, r), smooth=80); c = m.place @ Vector(c); husk = Vector([q.gauss(0, 1) for _ in range(3)]).normalized()
     white, butter, brown = (Vector(rgb(x)) for x in ('#fbf1d6', '#efbf55', '#96571f'))
     def paint(p, mid, _):
         d = p - c; t = min(1, max(0, (d.length / r - 0.55) / 0.40)); col = butter.lerp(white, t * (2 - t) * (1 - old)); return tuple(col.lerp(brown, max(0, 0.8 - t * 1.5) if d.normalized().dot(husk) > 0.3 else 0))
@@ -502,22 +504,25 @@ def Popcorn():
         if all((p - o).length > (size + s) * 0.55 for o, s in put): put.append((p, size))
     for p, size in ((Vector((0.012, -0.006, 0.226)), 0.0185), (Vector((-0.017, 0.012, 0.223)), 0.017), (Vector((0.066, 0.022, 0.189)), 0.016), (Vector((-0.024, -0.066, 0.190)), 0.0165)): put.append((p, size))  # on top, and about to fall
     for i, (p, size) in enumerate(put): kernel(m, p, size, 100 + i, r.choice((0, 0, 0.15, 0.45)))
-    for i, (x, y) in enumerate(((0.112, -0.052), (0.135, -0.020), (0.094, -0.105), (0.050, -0.128), (0.168, -0.082), (0.020, -0.100), (-0.055, -0.118), (0.122, 0.060), (0.190, -0.012))): kernel(m, (x, y, 0.0255), 0.0145 + 0.0012 * (i % 3), 300 + i, (i % 3) * 0.15)
+    for i, (x, y) in enumerate(((0.071, -0.159), (-0.134, -0.051), (0.141, -0.001), (-0.116, 0.052), (0.150, -0.064), (0.115, -0.112), (0.095, 0.107), (0.013, -0.153), (0.158, 0.060))): kernel(m, (x, y, 0), 0.0145 + 0.0012 * (i % 3), 300 + i, (i % 3) * 0.15, lies=True)
     return m
 
 
-POPCORN = (0.30, 0.02, 0)  # with the cup that came with it, among the snacks
-
-
-def Snacks():
-    """On the rug, between everybody. (0, 0) is a little to the right of the rug's middle; in Blender's axes, so x runs to the room's left."""
-    m = Model('Snacks')
-    can(m, 'Cola', (0.0, 0.0, 0), (0, 0, 60)); can(m, 'Lime', (0.085, 0.045, 0), (0, 0, 200)); can(m, 'Cola', (-0.42, 0.20, 0.0325), (90, 0, 70)); can(m, 'Lime', (0.72, -0.12, 0), (0, 0, 20))
-    Chips(m, (-0.21, 0.02, 0), (0, 0, 152)); m.merge(stored('Popcorn', only=lambda p: p[0] < -0.02), move(*POPCORN) @ turn(z=20)); m.merge(Popcorn(), move(*POPCORN) @ turn(z=20) @ move(0.074, 0, 0))
-    for g, x, y, a in ((0, 0.52, -0.28, 24), (1, 0.62, -0.36, -14), (2, -0.55, -0.30, 160)):
-        m.box((x, y, 0.004 + 0.007 * (g == 1)), (0.21, 0.28, 0.006), 'Gloss', WHITE, rot=(0, 0, a)); picture(m, 'Mag%d' % g, (x, y, 0.0075 + 0.007 * (g == 1)), 0.208, 0.278, rot=(-90, 0, a))
-    for x, y, a, c in ((-0.30, -0.34, 30, '#8d8a86'), (-0.20, -0.42, -50, '#3a3a42')): cartridge(m, (x, y, 0.009), (-90, 0, a), c)
-    for k in range(3): tape(m, 9 + k * 4, (1.02 + 0.09, -0.20, 0.0275 * (k + 1)), (0, 90, (12, -6, 25)[k]))
+def litter(name):
+    """What lies about on the rug and around it: (0, 0, 0) is the middle of it, on whatever it lies on. Where each goes is in Floor.cs."""
+    if name == 'Pizza': return PizzaBox()
+    if name == 'Popcorn': return Popcorn()
+    m = Model(name)
+    if name == 'Cup': m.merge(stored('Popcorn', only=lambda p: p[0] < -0.02), move(0.096, 0, 0))  # it came with a popcorn of its own
+    elif name in ('Cola', 'Lime'): can(m, name, (0, 0, 0))
+    elif name == 'Empty': can(m, 'Cola', (0, 0.061, 0.0325), (90, 0, 0))
+    elif name == 'Chips': Chips(m, (0, -0.061, 0), (0, 0, 0))
+    elif name == 'Tapes':
+        for k in range(3): m.place = turn(z=(4, -6, 14)[k]) @ move(-0.0935, -0.052, 0.0142 + 0.0278 * k); tape(m, 9 + k * 4, (0, 0, 0), (0, 90, 0))
+    elif name in ('Mag', 'Mags'):
+        for k, (g, x, y, a) in enumerate(((2, 0, 0, 0),) if name == 'Mag' else ((0, 0.05, -0.01, 24), (1, -0.05, 0.005, -14))):
+            m.box((x, y, 0.004 + 0.007 * k), (0.21, 0.28, 0.006), 'Gloss', WHITE, rot=(0, 0, a)); picture(m, 'Mag%d' % g, (x, y, 0.0075 + 0.007 * k), 0.208, 0.278, rot=(-90, 0, a))
+    else: cartridge(m, (0, -0.033, 0.009), (-90, 0, 0), {'CartGrey': '#8d8a86', 'CartBlack': '#3a3a42'}[name])
     return m
 
 

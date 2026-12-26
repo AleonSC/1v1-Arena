@@ -13,29 +13,31 @@ namespace Den.Tests
         const int Red = 11, Yellow = 12; // the seats at the table
 
         static readonly Toy[] Toys = (Toy[])Enum.GetValues(typeof(Toy));
+        static readonly Toy[] Turns = Array.FindAll(Toys, k => k != Toy.FastChess && k != Toy.FastDraughts); // for the other two: MenTests.cs
 
-        static TableGame New(Toy kind, int first = 0, int seed = 5)
+        internal static TableGame New(Toy kind, int first = 0, int seed = 5)
         {
             TableGame r = kind switch
             {
-                Toy.Four => new Four(), Toy.Flip => new Flip(), Toy.Draughts => new Draughts(), Toy.Pairs => new Pairs(), Toy.Blackjack => new Blackjack(),
+                Toy.Four => new Four(), Toy.Flip => new Flip(), Toy.Chess => new Chess(), Toy.FastChess => new Fast(true), Toy.FastDraughts => new Fast(false), Toy.Draughts => new Draughts(), Toy.Pairs => new Pairs(), Toy.Blackjack => new Blackjack(),
                 Toy.Poker => new Poker(), Toy.War => new War(), Toy.Fish => new Fish(), Toy.Eights => new Eights(), _ => throw new ArgumentException(kind.ToString()),
             };
             r.Clear(first, seed);
             return r;
         }
 
-        static int Any(TableGame b, System.Random dice)
+        static int Any(TableGame b, System.Random dice) => Any(b, dice, b.Turn);
+        internal static int Any(TableGame b, System.Random dice, int side)
         {
             int pick = -1, n = 0;
-            for (int m = 0; m < TableGame.Choices; m++) if (b.Fits(m) && dice.Next(++n) == 0) pick = m;
+            for (int m = 0; m < b.Range; m++) if (b.Fits(side, m) && dice.Next(++n) == 0) pick = m;
             return pick;
         }
 
         // ------------------------------------------------------------------ the rules
 
         [Test]
-        public void EveryGameEndsAndFitsIntoItsBytes([Values] Toy kind)
+        public void EveryGameEndsAndFitsIntoItsBytes([ValueSource(nameof(Turns))] Toy kind)
         {
             var dice = new System.Random(3);
             int[] won = new int[3];
@@ -55,13 +57,14 @@ namespace Den.Tests
                     b.Save(bytes);
                     copy.Load(bytes);
                     Assert.AreEqual(b.Turn, copy.Turn); Assert.AreEqual(b.Over, copy.Over); Assert.AreEqual(b.Winner, copy.Winner); Assert.AreEqual(b.Count & 255, copy.Count & 255); Assert.AreEqual(b.First, copy.First);
-                    for (int k = 0; k < TableGame.Choices; k++) Assert.AreEqual(b.Fits(k), copy.Fits(k), $"move {k} of a copy");
+                    for (int k = 0; k < b.Range; k++) if (b.Fits(k) != copy.Fits(k)) Assert.Fail($"move {k} of a copy");
                     for (int side = 0; side < 2; side++) Assert.AreEqual(b.Points(side), copy.Points(side));
                 }
-                for (int k = 0; k < TableGame.Choices; k++) Assert.IsFalse(b.Fits(k), "it's over");
+                for (int k = 0; k < b.Range; k++) Assert.IsFalse(b.Fits(k), "it's over");
                 won[b.Winner + 1]++;
             }
-            Assert.Greater(won[1], 20); Assert.Greater(won[2], 20);
+            int often = kind == Toy.Chess ? 3 : 20; // nobody mates by accident very often
+            Assert.Greater(won[1], often); Assert.Greater(won[2], often);
         }
 
         [Test]
@@ -136,7 +139,7 @@ namespace Den.Tests
             var b = (Draughts)New(Toy.Draughts);
             Assert.AreEqual(12, b.Left(0)); Assert.AreEqual(12, b.Left(1));
             int n = 0;
-            for (int m = 0; m < TableGame.Choices; m++) if (b.Fits(m)) n++;
+            for (int m = 0; m < b.Range; m++) if (b.Fits(m)) n++;
             Assert.AreEqual(7, n);
             for (int s = 0; s < 32; s++) { Assert.AreEqual(s, Draughts.Square(Draughts.Cell(s))); Assert.AreEqual(0, (Draughts.Cell(s) / 8 + Draughts.Cell(s) % 8) % 2); }
             Assert.AreEqual(-1, Draughts.Square(1), "a light one");
@@ -328,7 +331,7 @@ namespace Den.Tests
         }
 
         [Test]
-        public void OnlineYourOwnMoveCountsAtOnceAndBothTablesEndUpTheSame([Values] Toy kind)
+        public void OnlineYourOwnMoveCountsAtOnceAndBothTablesEndUpTheSame([ValueSource(nameof(Turns))] Toy kind)
         {
             var dice = new System.Random(8);
             Party host = AtTheTable(kind, 5), guest = AtTheTable(kind, 6); // shuffled differently: the guest has to hear of the host's
@@ -404,13 +407,13 @@ namespace Den.Tests
                 dice.NextBytes(junk);
                 if (i % 3 == 0) { junk[1] = 0; junk[2] = 1; junk[5] = (byte)((junk[5] & 1) | i / 3 % Toys.Length << 1); }
                 p.Table.Read(new BinaryReader(new MemoryStream(junk)));
-                p.Guests[1].Put = dice.Next(3) == 0 ? junk[0] * 256 * TableGame.Choices + (p.Table.Board.Count & 255) * TableGame.Choices + dice.Next(TableGame.Choices) + 1 : dice.Next();
+                p.Guests[1].Put = dice.Next(3) == 0 ? ((junk[0] & 63) * 64 + (p.Table.Board.Moved(1) & 63)) * TableGame.Choices + dice.Next(p.Table.Board.Range) + 1 : dice.Next();
                 p.Guests[0].Put = -dice.Next();
                 p.Guests[1].Pick = dice.Next(); p.Guests[1].Hover = dice.Next(p.Table.Board.Far + 1);
                 Run(p, Frame60 * 1.5f, i % 2 == 0);
                 for (int side = 0; side < 2; side++) hands[side].Step(p.Table, p, side, Frame60);
                 var board = p.Table.Board;
-                Assert.IsTrue(board.Over || Any(board, dice) >= 0, "nothing left to do, and it isn't over");
+                Assert.IsTrue(board.Over || board.Turnless || Any(board, dice) >= 0, "nothing left to do, and it isn't over");
                 if (board is CardGame cards) { cards.Arrange((float)dice.NextDouble() * 5f, lies); for (int side = 0; side < 2; side++) cards.Settle(side, p.Guests[1].Hover, false); }
                 if (!board.Over) board.Play(board.Think(dice.Next(3) / 2, dice));
             }
@@ -433,7 +436,7 @@ namespace Den.Tests
         }
 
         [Test]
-        public void ABetterBotWinsMoreOften([Values(Toy.Four, Toy.Flip, Toy.Draughts, Toy.Pairs)] Toy kind) // for the rest it takes more games to see it: CardTests.cs
+        public void ABetterBotWinsMoreOften([Values(Toy.Four, Toy.Flip, Toy.Chess, Toy.FastChess, Toy.Draughts, Toy.FastDraughts, Toy.Pairs)] Toy kind) // for the rest it takes more games to see it: CardTests.cs
         {
             int hard = 0, easy = 0;
             for (int i = 0; i < 12; i++)
@@ -458,6 +461,7 @@ namespace Den.Tests
                     int m = b.Think(2, dice);
                     sum += clock.Elapsed.TotalMilliseconds; n++;
                     b.Play(dice.Next(3) == 0 ? Any(b, dice) : m);
+                    if (b.Turnless) for (int f = 0; f < 60; f++) b.Tick(Frame60, true);
                 }
             Assert.Less(sum / n, 25.0, "milliseconds a move");
         }
@@ -506,7 +510,7 @@ namespace Den.Tests
         }
 
         [Test]
-        public void NobodyWalksThroughTheNooksWalls()
+        public void NobodyWalksThroughTheNooksWallsOrTheKitchens()
         {
             var dice = new System.Random(4);
             for (int i = 0; i < 20000; i++)
@@ -514,10 +518,11 @@ namespace Den.Tests
                 var p = new Vector2((float)dice.NextDouble() * 6.4f - 3.2f, -1.8f - (float)dice.NextDouble() * 2.6f);
                 var q = Floor.Clear(p);
                 bool room = q.y >= -Floor.Deep + Floor.Body - 1e-3f, nook = q.x > Floor.NookLeft + Floor.Body - 1e-3f && q.x < Floor.NookRight - Floor.Body + 1e-3f && q.y > -Floor.Deep - Floor.NookDeep + Floor.Body - 1e-3f;
-                Assert.IsTrue(room || nook, $"{p} ends up at {q}");
+                bool kitchen = q.x > Floor.KitchenLeft + Floor.Body - 1e-3f && q.x < Floor.KitchenRight - Floor.Body + 1e-3f && q.y > -Floor.Deep - Floor.KitchenDeep + Floor.Body - 1e-3f;
+                Assert.IsTrue(room || nook || kitchen, $"{p} ends up at {q}");
             }
             // Straight at the wall on either side of it, nobody gets in; through the middle they do.
-            foreach (var (x, inside) in new[] { (-0.62f, false), (2.0f, false), (0.67f, true), (-0.2f, true), (1.5f, true) })
+            foreach (var (x, inside) in new[] { (-0.62f, false), (2.0f, false), (0.67f, true), (-0.2f, true), (1.5f, true), (-1.6f, true), (-0.9f, true), (-2.2f, true) })
             {
                 var at = new Vector2(x, -2.1f);
                 for (int i = 0; i < 60; i++) at = Floor.Clear(at + Vector2.down * 0.02f);
@@ -538,7 +543,7 @@ namespace Den.Tests
             for (int turns = 0; turns < 60; turns++)
             {
                 var board = p.Table.Board;
-                int side = board.Turn, move = Any(board, dice);
+                int side = board.Turnless ? turns & 1 : board.Turn, move = Any(board, dice, side);
                 if (board.Over || p.Table.Pouring) { Run(p, 1f); continue; }
                 var g = p.Guests[side];
                 g.Hover = board.Hint(move, 0.5f, dice);
@@ -562,7 +567,8 @@ namespace Den.Tests
                 }
                 Assert.Less((hands[side].At - TableHand.Target(board, kind, side, g.Hover)).magnitude, 0.006f);
                 while (p.Table.Clock <= board.Pause) Run(p, 0.1f);
-                Assert.IsTrue(p.Table.Play(p, g, move));
+                Assert.IsTrue(p.Table.Play(p, g, move) || board.Turnless && board.Over);
+                if (board.Turnless) Run(p, 0.8f);
             }
         }
 
@@ -593,6 +599,14 @@ namespace Den.Tests
                     Fits(at, Floor.ManRound, Floor.ManRound, $"man {n}");
                     Assert.Greater(Mathf.Abs(at.x - table.At.x), 4f * Floor.ManStep + Floor.ManRound + 0.008f, "on the board");
                     Assert.Less(TableHand.Own(side, at).x, -0.05f, "by their left hand");
+                }
+                for (int n = 0; n < 15; n++)
+                {
+                    var at = Floor.Won(Toy.Chess, side, n);
+                    Fits(at, Floor.ChessRound, Floor.ChessRound, $"chessman {n}");
+                    Assert.Greater(Mathf.Abs(at.x - table.At.x), 4f * Floor.ManStep + Floor.ChessRound + 0.008f, "on the board");
+                    Assert.Less(TableHand.Own(side, at).x, -0.05f, "by their left hand");
+                    for (int i = 0; i < n; i++) Assert.Greater((at - Floor.Won(Toy.Chess, side, i)).magnitude, Floor.ChessRound * 2f);
                 }
                 for (int n = 0; n < Pairs.Cards; n++)
                 {

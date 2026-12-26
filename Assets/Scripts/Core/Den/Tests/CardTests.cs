@@ -22,7 +22,7 @@ namespace Den.Tests
         static int Any(TableGame b, System.Random dice)
         {
             int pick = -1, n = 0;
-            for (int m = 0; m < TableGame.Choices; m++) if (b.Fits(m) && dice.Next(++n) == 0) pick = m;
+            for (int m = 0; m < b.Range; m++) if (b.Fits(m) && dice.Next(++n) == 0) pick = m;
             return pick;
         }
 
@@ -298,7 +298,7 @@ namespace Den.Tests
                 {
                     int side = b.Turn;
                     var can = new HashSet<int>();
-                    for (int m = 0; m < TableGame.Choices; m++) if (b.Fits(m)) can.Add(m);
+                    for (int m = 0; m < b.Range; m++) if (b.Fits(m)) can.Add(m);
                     // From where their hand starts, and from anywhere it may have been before.
                     var seen = new HashSet<int>();
                     var next = new Queue<int>();

@@ -26,8 +26,8 @@ def Walls(m, wall, block):
     m.quad([spot(LEFT, -DEEP, HIGH), spot(LEFT, -z, HIGH), spot(RIGHT, -z, HIGH), spot(RIGHT, -DEEP, HIGH)][::-1], 'Plaster', '#e6dfce')
     for q in (-DEEP - 0.55, -DEEP - 1.12): block(m, LEFT - 0.02, RIGHT + 0.02, HIGH - 0.085, HIGH + 0.01, q - 0.045, q + 0.045, 'Panel', '#6b4326', bevel=0.006)
     # Round the opening: a frame, its corners rounded off, and the back of the wall over it.
-    for x in (LEFT - 0.042, RIGHT + 0.042): block(m, x - 0.048, x + 0.048, 0, TOP + 0.09, -DEEP - 0.045, -DEEP + 0.03, 'Paint', FRAME, bevel=0.008)  # over the ends of the walls on both sides
-    block(m, LEFT - 0.1, RIGHT + 0.1, TOP, TOP + 0.1, -DEEP - 0.03, -DEEP + 0.034, 'Paint', FRAME, bevel=0.008); block(m, LEFT, RIGHT, TOP + 0.05, HIGH, -DEEP - 0.03, -DEEP - 0.012, 'Plaster', TEAL)
+    for x in (LEFT - 0.042, RIGHT + 0.042): block(m, x - 0.048, x + 0.048, 0, TOP + 0.09, -DEEP - 0.045, -DEEP + 0.036, 'Paint', FRAME, bevel=0.008)  # over the ends of the walls on both sides
+    block(m, LEFT - 0.1, RIGHT + 0.1, TOP, TOP + 0.1, -DEEP - 0.03, -DEEP + 0.040, 'Paint', FRAME, bevel=0.008); block(m, LEFT, RIGHT, TOP + 0.05, HIGH, -DEEP - 0.03, -DEEP - 0.012, 'Plaster', TEAL)
     r = 0.30
     for x, s in ((LEFT, 1), (RIGHT, -1)):
         q = [(0, 0)] + [(r - r * math.sin(a), -r + r * math.cos(a)) for a in (math.radians(90 * k / 8) for k in range(9))][::-1]

@@ -8,7 +8,7 @@ using UnityEngine;
 /// </summary>
 public static class Pixel
 {
-    static Color Hue(uint hex) => new Color((hex >> 16 & 255) / 255f, (hex >> 8 & 255) / 255f, (hex & 255) / 255f);
+    public static Color Hue(uint hex) => new Color((hex >> 16 & 255) / 255f, (hex >> 8 & 255) / 255f, (hex & 255) / 255f);
     public static readonly Color Ink = Hue(0x0b0a24), Navy = Hue(0x141a63), Blue = Hue(0x2b3fb8), Night = Hue(0x17123f), Plum = Hue(0x3a2a66),
         Mist = Hue(0xb7a6e6), Pale = Hue(0xdcd6f7), Gold = Hue(0xffd84a), Rust = Hue(0xe8542f), Red = Hue(0xd8322c), Rose = Hue(0xff9d8c), Green = Hue(0x1e8a45);
     /// <summary>Everybody's colour, deep enough for white numbers. The first two are also those of the two players in a match.</summary>
@@ -340,6 +340,136 @@ public static class Pixel
     {
         Pictures();
         UI.Image(r, snake);
+    }
+
+    /// <summary>What there is to eat in the kitchen, in the order of the menu.</summary>
+    static readonly string[][] Snacks =
+    {
+        new[]
+        {
+            "................",
+            "..oooooooooooo..",
+            ".occcccccccccco.",
+            "occCcccccCccccco",
+            ".oyyyyyyyyyyyyo.",
+            ".oyrryyyyyyyyyo.",
+            "..orrryyyyrryo..",
+            "..oyrryyyrrrro..",
+            "...oyyyyyrrro...",
+            "...oyyyyyyyyo...",
+            "....oyyrryyo....",
+            "....oyrrrryo....",
+            ".....oyrryo.....",
+            ".....oyyyYo.....",
+            "......oyyo......",
+            ".......oo.......",
+        },
+        new[]
+        {
+            "................",
+            "..........ooo...",
+            ".........owwwo..",
+            ".........owwwwo.",
+            "........oowwwwo.",
+            ".......owwwoooo.",
+            "...ooooowwo.....",
+            "..orrrRroo......",
+            ".orRRrrrro......",
+            "orRYRrrrrro.....",
+            "orRRrrrrrro.....",
+            "orrrrrrCrro.....",
+            "orrrCrrrro......",
+            ".orrrrrro.......",
+            "..oooooo........",
+            "................",
+        },
+        new[]
+        {
+            "................",
+            "................",
+            ".....oooooo.....",
+            "...oocYccccoo...",
+            "..ocYYcccccCco..",
+            ".ocYccccccccCco.",
+            ".occcccooccccCo.",
+            "occcccoowoccccCo",
+            "occccowowwoccCCo",
+            "occCCo.owrwoCCCo",
+            ".oCCo..owwrwoCo.",
+            "..oo....owwrwoo.",
+            ".........owwrwo.",
+            "..........owwwo.",
+            "...........ooo..",
+            "................",
+        },
+        new[]
+        {
+            ".....oooooo.....",
+            "....owwwwwwo....",
+            "...ommmoommmo...",
+            "...oPPPPPPPPo...",
+            "...opppppppPo...",
+            "...opPpppppPo...",
+            "...oppppPppPo...",
+            "...owwwwwwwwo...",
+            "...owpwwpwpwo...",
+            "...owwwwwwwwo...",
+            "...opppppppPo...",
+            "...opppPpppPo...",
+            "...opPpppppPo...",
+            "...oppppppppo...",
+            "....owwwwwwo....",
+            ".....oooooo.....",
+        },
+        new[]
+        {
+            "................",
+            ".....oooooo.....",
+            "...ooyyYyyyoo...",
+            "..oyYyyyyYyyyo..",
+            ".oyyyCyyyyyCyyo.",
+            ".oyCyyyYyCyyyyo.",
+            "oyyyyyCyyyyyYyyo",
+            "oooooooooooooooo",
+            "obBBbbbbbbbbbbbo",
+            ".obBbbbbbbbbbbo.",
+            ".obBbbwwwwbbbbo.",
+            "..obBbbbbbbbbo..",
+            "..obbbbbbbbbbo..",
+            "...obbbbbbbbo...",
+            "....oooooooo....",
+            "................",
+        },
+        new[]
+        {
+            "................",
+            "...........ooo..",
+            ".........oocYco.",
+            ".......oocYYYco.",
+            ".....oocYyyYcCo.",
+            "....ocYygyYYcCo.",
+            "...ocYyyYyycCo..",
+            "..ocYyyYygycCo..",
+            "..ocYgyyYycCo...",
+            ".ocYyyYyyycCo...",
+            ".ocYyygyycCo....",
+            ".ocYYyyycCo.....",
+            ".occYcccCo......",
+            "..oCCCCoo.......",
+            "...oooo.........",
+            "................",
+        },
+    };
+
+    static readonly Texture2D[] snacks = new Texture2D[Snacks.Length];
+
+    /// <summary>Something to eat. there: 1, or less for one that's gone.</summary>
+    public static void Snack(Rect r, Den.Sim.Food food, float there = 1f)
+    {
+        int i = (int)food - 1;
+        if (i < 0 || i >= Snacks.Length) return;
+        if (snacks[i] == null) snacks[i] = Dots(16, 16, (x, y) => Snacks[i][15 - y][x] switch { 'o' => Ink, 'c' => Hue(0xe0a04a), 'C' => Hue(0xb06a2a), 'y' => Gold, 'Y' => Hue(0xffef9a), 'r' => Red, 'R' => Hue(0xff7a5c), 'w' => Color.white, 'p' => Team[3], 'P' => TeamInk[3], 'g' => Green, 'b' => Team[1], 'B' => TeamInk[1], 'm' => Mist, _ => Color.clear });
+        UI.Image(r, snacks[i], there);
     }
 
     /// <summary>A skull, each half in its own colour.</summary>
