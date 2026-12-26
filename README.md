@@ -794,7 +794,7 @@ Vs bot / online the arrows turn the cube too.
 | C (or Left Ctrl) | Hold: sneak, crawl under cars | | H | B |
 
 - **Tiny one:** stand by a gem for a second to work it loose. The eye on your screen shows how close you are to being spotted: running in the open fills it fast, sneaking slowly. Cracks in the table are too narrow for a hand, houses have mouse holes, cars and trees take one slap for you, and next to a figure you pass for one if you hold still.
-- **Giant:** look for whatever moves. You can hold one roof up at a time, but can't walk while you do. A thump gives away anyone who isn't crouching. When the 3 minutes are up you win.
+- **Giant:** look for whatever moves. Whenever a gem is taken, a ring on the table shows you roughly where for 5 seconds. You can hold one roof up at a time, but can't walk while you do. A thump gives away anyone who isn't crouching. When the 3 minutes are up you win.
 
 **Buzz Off (3D drone race, split screen locally):** two four-centimetre drones, twice round a house on Christmas night. First home wins.
 
@@ -1285,6 +1285,7 @@ All in `Scenarios/SmallTown/Sim/Rules.cs`:
 - `Gems`, `Needed`, `Indoors`, `GemTime` — how many there are, how many win, and how long one takes to work loose
 - `RunSpeed`, `SneakSpeed`, `CrackSpeed`, `DiveWait` — how quick the tiny one is
 - `NoticeRun`, `NoticeSneak`, `NoticeStill`, `SpottedHold` — seconds in the open before they're spotted, and how long the giant then sees where they are
+- `HintWide`, `HintTime` — how rough an idea the giant gets of where a gem was taken, and for how long
 - `PalmTime`, `FingerTime`, `FistTime` — how much warning the hand gives; `PalmWide`, `PalmLong` — how much it covers; `FistWait` — how often it can thump
 - `LiftTime` — how fast a roof comes off; `WalkSpeed` — how fast the giant gets round the table
 

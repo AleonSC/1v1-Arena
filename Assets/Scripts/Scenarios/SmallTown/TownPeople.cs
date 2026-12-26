@@ -16,6 +16,8 @@ namespace Tiny
         /// <summary>How high the hand waits, and how far back towards the giant and to the right, so that it isn't in the way of their eyes.</summary>
         const float Hover = 9f, Back = 11f, Aside = 8f;
         const float WagonFloor = 1.3f, WagonFront = 0.8f;
+        /// <summary>How far a hand in the air is turned inwards, the way the arm comes, in degrees.</summary>
+        const float Turned = 20f;
 
         public readonly DenKid Big, Small;
         public readonly TownHand Right, Left;
@@ -46,11 +48,12 @@ namespace Tiny
             Small.Dress(other);
             Big.Hide(Limb.ArmL, Limb.ArmR, Limb.ForeL, Limb.ForeR, Limb.HandL, Limb.HandR, Limb.Pad);
 
-            Right = new TownHand("Right hand", root, false);
-            Left = new TownHand("Left hand", root, true);
             Item top = Locker.Of(theirs, Wear.Top);
+            bool bare = top.Model == "Tee";
+            Right = new TownHand("Right hand", root, false, bare);
+            Left = new TownHand("Left hand", root, true, bare);
             Color skin = DenLook.Rgb(Locker.Of(theirs, Wear.Skin).Paint), sleeve = top.Cloth == "Varsity" ? DenLook.Rgb(0xF2EEE4) : DenLook.Rgb(top.Paint);
-            foreach (var h in new[] { Right, Left }) h.Paint(skin, sleeve, DenLook.Rgb(top.Trim), top.Model == "Tee");
+            foreach (var h in new[] { Right, Left }) h.Paint(skin, sleeve, DenLook.Rgb(top.Trim));
             spot = TownLook.Flat("Shadow", root);
         }
 
@@ -148,7 +151,7 @@ namespace Tiny
             Vector2 home = aim - ahead * (Back + 4f * away) + new Vector2(ahead.y, -ahead.x) * (Aside + 4f * away);
 
             Vector3 at = V(home, Hover + 0.35f * Mathf.Sin(t * 1.7f));
-            var turn = facing * Quaternion.Euler(14f + 2f * Mathf.Sin(t * 1.3f), 4f * Mathf.Sin(t * 0.8f), 0f);
+            var turn = facing * Quaternion.Euler(14f + 2f * Mathf.Sin(t * 1.3f), 4f * Mathf.Sin(t * 0.8f) - Turned, 0f);
             var grip = TownGrip.Loose;
             float quick = 9f;
             int now = 0;
@@ -178,7 +181,7 @@ namespace Tiny
                 now = g.T < 0f ? 1 + (int)g.Doing : 4 + (int)g.Doing;
                 Quaternion hit;
                 Vector3 shift = Vector3.zero;
-                if (g.Doing == Strike.Palm) { hit = facing * Quaternion.Euler(-22f * (1f - fall), 0f, 0f); grip = fall > 0.2f ? TownGrip.Flat : TownGrip.Raised; }
+                if (g.Doing == Strike.Palm) { hit = facing * Quaternion.Euler(-22f * (1f - fall), -Turned * (1f - fall), 0f); grip = fall > 0.2f ? TownGrip.Flat : TownGrip.Raised; }
                 else if (g.Doing == Strike.Finger) { hit = facing * Quaternion.Euler(Mathf.Lerp(40f, 63f, fall), 0f, 0f); shift = -(hit * TownHand.Tip); grip = TownGrip.Point; HandHalf = Vector2.one * Rules.FingerWide; }
                 else { hit = facing * Quaternion.Euler(-10f * (1f - fall), 0f, -90f); shift = Vector3.up * 2.35f - hit * new Vector3(0f, 0.9f, 0f); grip = TownGrip.Fist; HandHalf = Vector2.one * Rules.FistWide; }
                 float high = g.Doing == Strike.Fist ? 19f : g.Doing == Strike.Palm ? 14f : 11f;
@@ -195,7 +198,7 @@ namespace Tiny
             handAt = at + off;
             handTurn = turnOff * turn;
             Right.Grip.Towards(grip, 1f - Mathf.Exp(-quick * dt));
-            Right.Pose(handAt, handTurn, Big.Of(Limb.ArmR).position);
+            Right.Pose(handAt, handTurn, Big.Of(Limb.ArmR).position, Big.Root.rotation * Vector3.right, dt);
             HandAt = g.Doing == Strike.Finger ? handAt + handTurn * TownHand.Tip : handAt;
             HandWay = ahead;
         }
@@ -214,7 +217,7 @@ namespace Tiny
             leftAt = at + offLeft;
             leftTurn = Quaternion.Slerp(leftTurn, turn, 1f - Mathf.Exp(-9f * dt));
             Left.Grip.Towards(Holding ? TownGrip.Pinch : TownGrip.Flat, 1f - Mathf.Exp(-9f * dt));
-            Left.Pose(leftAt, leftTurn, Big.Of(Limb.ArmL).position);
+            Left.Pose(leftAt, leftTurn, Big.Of(Limb.ArmL).position, Big.Root.rotation * Vector3.left, dt);
         }
     }
 }

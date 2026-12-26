@@ -21,7 +21,7 @@ public class SmallTown : Scenario
         TimeUp = "The giant wins",
         Rules = new[]
         {
-            ("Gems", "Stand by one for a second. Half are indoors, one is on the train."),
+            ("Gems", "Half are indoors. Stand by one for a second; the giant then sees roughly where."),
             ("Hiding", "Hands don't fit in cracks. Cars, trees and tables take one slap for you."),
             ("Being seen", "Running in the open gives you away. Next to a figure, hold still."),
             ("Roofs", "The giant can lift one to look inside, but can't move meanwhile."),

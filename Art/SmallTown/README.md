@@ -17,6 +17,6 @@ pip install bpy==5.3.1 numpy scipy pillow
 - `python3 look.py street` draws a quick preview into `work/`; the views are listed in it.
 - There are no textures: a vertex carries its colour, how much light gets there, and what it is made of (`KINDS` in `bench.py`). `Town.cginc` draws the bricks, tiles, grass and wood, and has the same list.
 - The game finds parts by name: every house has its walls and a `Roof` part that the giant lifts off.
-- The hand is one skin. `TownHand.cs` bends it, and has the same joints as `JOINTS` in `hand.py`.
+- The hand and its arm are one skin, up to the shoulder; the sleeves, long and short, are parts of their own. `TownHand.cs` bends them all, and has the same joints as `JOINTS`, `WRIST`, `ELBOW` and `SHOULDER` in `hand.py`: change both.
 - `kids.json` is only for the menu picture: two poses and outfits of the kids from the living room.
 - `work/` (not in git) is for previews. Set `TOWN_WORK` to put it elsewhere.
