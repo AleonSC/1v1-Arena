@@ -79,6 +79,7 @@ public partial class GameManager : MonoBehaviour
         typeof(Pushover),
         typeof(Again),
         typeof(PostHaste),
+        typeof(PopEm),
     };
     /// <summary>What turns up between two of them now and then. It isn't on the TV.</summary>
     static readonly Type wildcard = typeof(Handoff);
