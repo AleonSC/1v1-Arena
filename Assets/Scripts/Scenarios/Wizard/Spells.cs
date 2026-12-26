@@ -53,8 +53,10 @@ namespace Wizardry
 
         public const float BoltHurt = 12f, BoltWidth = 0.42f, BoltReach = 30f;
         /// <summary>Two bolts of lightning lock when they go off within so many ticks of each other.</summary>
-        public const int LockWindow = 15, LockLasts = 270;
-        public const float LockHurt = 18f, LockPush = 0.085f;
+        public const int LockWindow = 15, LockLasts = 315;
+        /// <summary>Hammering counts from this tick on: first both have to see what's going on.</summary>
+        public const int LockReady = 45;
+        public const float LockHurt = 18f, LockPush = 0.07f;
 
         public const float WardRadius = 1.45f, WardBend = 62f, WardHeight = 2.5f, WardHealth = 45f;
         public const int WardLife = 270, WardPerfect = 22;

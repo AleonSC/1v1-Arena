@@ -345,7 +345,7 @@ namespace Sunder.Sim
                 Fighter f = P[i], o = P[1 - i];
                 f.Way = Unit(o.Heart - f.Heart, f.Way);
                 f.Beam = (Meeting - Mouth(i)).magnitude;
-                if (!Press(f, Btn.Strike | Btn.Blast | Btn.Sense)) continue;
+                if (LockT <= Rules.ClashReady || !Press(f, Btn.Strike | Btn.Blast | Btn.Sense)) continue;
                 LockV += Rules.ClashPush * Rules.FormHurts[f.Form] / Rules.FormHurts[o.Form] * (i == 0 ? 1f : -1f);
                 Say(Ev.ClashPush, i, Meeting);
             }

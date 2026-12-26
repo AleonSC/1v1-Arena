@@ -39,8 +39,8 @@ namespace Chute.Sim
         public const float Fasten = 4.6f;         // each
 
         // Both have hold of it.
-        public const float TugTime = 2.6f;
-        public const float Pull = 0.07f, PullEvery = 0.07f; // what one tug is worth, and how quick they count
+        public const float TugTime = 3.8f, TugReady = 0.8f; // all of it, and how much of that is to see what is going on: tugs don't count yet
+        public const float Pull = 0.06f, PullEvery = 0.07f; // what one tug is worth, and how quick they count
         public const float Surprise = 0.2f, PerBuckle = 0.2f; // where it starts: the one who grabs is ahead, every buckle takes that back
         public const float TugFall = 56f, TugGlide = 11f, TugArm = 0.62f, TugSpin = 210f;
         public const float Kicked = 0.9f;         // the loser of it is out this long

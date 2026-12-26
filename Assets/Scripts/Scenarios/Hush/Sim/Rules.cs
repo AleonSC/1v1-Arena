@@ -83,8 +83,8 @@ namespace Hushed.Sim
         public const float DodgeTime = 0.36f, DodgeSpeed = 4.6f, SafeFrom = 0.02f, SafeTo = 0.27f;
         // Breath: 1 is full. Out of it, everything takes longer.
         public const float SlashCost = 0.11f, StabCost = 0.2f, BlockCost = 0.2f, DodgeCost = 0.3f, GuardDrain = 0.1f, Breathe = 0.34f, BreatheWait = 0.45f, Winded = 1.4f;
-        // Both stab at once: the knives lock, and whoever hammers the button faster wins.
-        public const float LockTime = 2.4f, LockPush = 0.13f, LockHurt = 20f;
+        // Both stab at once: the knives lock, and whoever hammers the button faster wins. Presses count from LockReady on: first both have to see what's going on.
+        public const float LockTime = 3.6f, LockReady = 0.75f, LockPush = 0.09f, LockHurt = 20f;
         // Tunnels without lights.
         public const float DarkFirst = 9f, DarkEvery = 10f, DarkFor = 1.7f;
     }

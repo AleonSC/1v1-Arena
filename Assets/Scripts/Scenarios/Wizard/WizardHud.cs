@@ -168,7 +168,8 @@ namespace Wizardry
             UI.Fill(new Rect(mid + at, y, wide / 2f - at, high), Make.PlayerColors[1]);
             UI.Glow(new Vector2(mid + at, y + high / 2f + shake), 46f, new Color(0.85f, 0.85f, 1f, 0.9f));
             UI.Fill(new Rect(mid + at - 3f, y - 10f, 6f, high + 20f), Color.white);
-            UI.Text(new Rect(r.x, y + 42f, r.width, 44f), "Hammer spark!", 32, UI.Alpha(UI.Accent, 0.6f + 0.4f * UI.Pulse(16f)), TextAnchor.MiddleCenter, true, 2);
+            bool ready = sim.LockT >= Rules.LockReady;
+            UI.Text(new Rect(r.x, y + 42f, r.width, 44f), ready ? "Hammer spark!" : "Get ready to hammer spark", 32, ready ? UI.Alpha(UI.Accent, 0.6f + 0.4f * UI.Pulse(16f)) : UI.Muted, TextAnchor.MiddleCenter, true, 2);
         }
     }
 }

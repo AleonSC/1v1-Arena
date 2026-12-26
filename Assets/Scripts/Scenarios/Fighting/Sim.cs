@@ -220,7 +220,7 @@ namespace Fighting
         public const int FlipFrom = 24, FlipTotal = 12;   // frames falling before you can recover, length of the flip
         public const int MaxJuggle = 6; // hits on a falling opponent before they can't be hit until they land
         public const int RiseWindow = 10, RiseTotal = 18; // frames on the floor in which a press gets you straight up
-        public const int ClashLeeway = 3, ClashMin = 6, ClashTotal = 16, ClashSwing = 4;
+        public const int ClashLeeway = 3, ClashMin = 6, ClashTotal = 45, ClashSwing = 4; // frames. ClashTotal: how long they have to press something
         public const int Stock = 720, MaxCounters = 3, MeterHit = 100, MeterBlock = 100; // one counter every 12 s, sooner for hitting and blocking
         public const int TeleWindow = 12, TeleLock = 30, TeleTotal = 12, TeleAppear = 8;
         public const int ParryWindow = 6, ParryLock = 20; // a tap parries for 6 frames, and mashing won't open another for 20
