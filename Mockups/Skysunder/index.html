@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skysunder clean look</title>
+<meta name="claude:search" content="Interactive before and after of the two Skysunder fighters, Kiln and Tarn: the game's current look on the left of a slider, a clean cel-shaded redesign on the right. Drag to turn the camera, pick a fighter and one of five forms, and switch the aura off. A 3D character art mockup, anime fighting game style.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+:root{color-scheme:dark;--mine:#ff8a3c;--ink:#fff4e6;--deep:#241529}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--ink);font:500 17px/1.3 "Saira Condensed","Arial Narrow",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+main{position:relative;flex:1;overflow:hidden;touch-action:none;cursor:grab}
+main:active{cursor:grabbing}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:9px 16px 11px}
+h1{margin:0;font-size:clamp(24px,5vw,34px);line-height:1.05;font-weight:700}
+#name{margin:0;font-size:20px;font-weight:700;color:var(--mine);text-align:right}
+#cut{position:absolute;inset-block:0;left:50%;width:44px;margin-left:-22px;padding:0;border:0;background:none;cursor:ew-resize;touch-action:none}
+#cut::before{content:"";position:absolute;inset-block:0;left:20.5px;width:3px;background:var(--ink);box-shadow:0 0 0 1px #0007}
+#cut::after{content:"";position:absolute;left:0;top:calc(72% - 22px);width:44px;height:44px;border-radius:50%;box-shadow:0 0 0 2px #0007;
+ background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Cpath d='M17 14l-8 8 8 8M27 14l8 8-8 8' fill='none' stroke='%23241529' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100%}
+#cut span{position:absolute;bottom:14px;padding:3px 11px 4px;border-radius:5px;background:var(--deep);color:var(--ink);font:700 18px/1.2 "Saira Condensed","Arial Narrow",system-ui,sans-serif;white-space:nowrap}
+#cut span:first-child{right:34px}#cut span:last-child{left:34px;background:var(--mine);color:var(--deep)}
+footer{display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:center;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:var(--deep)}
+fieldset{display:flex;gap:4px;margin:0;padding:0;border:0}
+legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+footer button{min-width:44px;min-height:44px;padding:0 13px;border:0;border-radius:6px;background:#432a4a;color:var(--ink);font:inherit;font-size:18px;cursor:pointer}
+footer button[aria-pressed=true]{background:var(--mine);color:var(--deep);font-weight:700}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#wait{position:absolute;inset:0;display:grid;place-content:center;gap:12px;text-align:center;font-size:20px;padding:24px;background:var(--deep)}
+#wait progress{width:min(260px,70vw);height:8px;accent-color:var(--mine)}
+</style>
+</head>
+<body>
+<header><h1>Skysunder, clean look</h1><p id="name"></p></header>
+<main>
+  <canvas aria-label="The two fighters hovering over the water, seen from behind one of them"></canvas>
+  <button id="cut" role="slider" aria-label="Compare the current look with the clean one" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span>Now</span><span>Clean</span></button>
+  <div id="wait"><span>Loading the fighters</span><progress max="5" value="0"></progress></div>
+</main>
+<footer>
+  <fieldset id="who"><legend>Fighter</legend><button>Kiln</button><button>Tarn</button></fieldset>
+  <fieldset id="form"><legend>Form</legend><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button></fieldset>
+  <fieldset><legend>View</legend><button id="round">Turn round</button><button id="aura" aria-pressed="true">Aura</button></fieldset>
+</footer>
+<script src="shaders.js"></script>
+<script src="view.js"></script>
+<script>
+{
+  const $ = q => document.querySelector(q), main = $('main'), cv = $('canvas'), cut = $('#cut'), wait = $('#wait'), still = matchMedia('(prefers-reduced-motion: reduce)');
+  const st = { front: 'Kiln', form: 0, cut: .5, yaw: 0, pitch: 0, zoom: 1, time: 3, aura: .75 };
+  let toYaw = 0, toPitch = 0, lit = true, sharp = Math.min(devicePixelRatio || 1, 2), slow = 0, last = 0, quiet = false, moved = false;
+  const NAMES = { Kiln: ['Clay', 'Ember', 'Forge', 'Obsidian', 'White Heat'], Tarn: ['Shallows', 'Current', 'Frost', 'Storm', 'The Deep'] };
+
+  const mark = () => {
+    for (const b of $('#who').querySelectorAll('button')) b.setAttribute('aria-pressed', b.textContent === st.front);
+    [...$('#form').querySelectorAll('button')].forEach((b, i) => b.setAttribute('aria-pressed', i === st.form));
+    $('#name').textContent = st.front + ', ' + NAMES[st.front][st.form];
+    $('#aura').setAttribute('aria-pressed', lit);
+    document.documentElement.style.setProperty('--mine', st.front === 'Kiln' ? '#ff8a3c' : '#3fd6cd');
+  };
+  const slide = x => { st.cut = Math.min(1, Math.max(0, x)); cut.style.left = st.cut * 100 + '%'; cut.setAttribute('aria-valuenow', Math.round(st.cut * 100)); };
+  $('#who').onclick = e => { if (e.target.localName === 'button') { st.front = e.target.textContent; mark(); } };
+  $('#form').onclick = e => { if (e.target.localName === 'button') { st.form = +e.target.textContent - 1; mark(); } };
+  $('#aura').onclick = () => { lit = !lit; mark(); };
+  $('#round').onclick = () => { toYaw = Math.abs(toYaw) > 1.5 ? 0 : 2.75; toPitch = 0; };
+  cut.onpointerdown = e => { moved = true; cut.setPointerCapture(e.pointerId); e.stopPropagation(); };
+  cut.onpointermove = e => { if (cut.hasPointerCapture(e.pointerId)) { const r = main.getBoundingClientRect(); slide((e.clientX - r.left) / r.width); } };
+  cut.onkeydown = e => { const d = { ArrowLeft: -.05, ArrowRight: .05 }[e.key]; if (d) { moved = true; slide(st.cut + d); e.preventDefault(); } };
+  let from = null;
+  main.onpointerdown = e => { from = [e.clientX, e.clientY]; main.setPointerCapture(e.pointerId); };
+  main.onpointermove = e => { if (!from) return; toYaw += (e.clientX - from[0]) * .008; toPitch = Math.min(.9, Math.max(-.35, toPitch + (e.clientY - from[1]) * .005)); from = [e.clientX, e.clientY]; };
+  main.onpointerup = main.onpointercancel = () => { from = null; };
+  main.addEventListener('wheel', e => { st.zoom = Math.min(1.8, Math.max(.45, st.zoom * Math.exp(e.deltaY * .001))); e.preventDefault(); }, { passive: false });
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (quiet) return;
+    const gone = now - last, dt = Math.min(.05, gone / 1000); last = now;
+    // Fewer pixels for a machine that can't keep up.
+    if (gone < 1000) slow = slow * .95 + gone * .05;
+    if (slow > 45 && sharp > .75) { sharp = Math.max(.75, sharp * .8); slow = 20; }
+    const w = Math.round(main.clientWidth * sharp), h = Math.round(main.clientHeight * sharp);
+    if (!w || !h) return;
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const ease = still.matches ? 1 : 1 - Math.exp(-dt * 9);
+    st.yaw += (toYaw - st.yaw) * ease; st.pitch += (toPitch - st.pitch) * ease; st.aura += ((lit ? .75 : 0) - st.aura) * ease;
+    if (!still.matches) st.time += dt;
+    const near = View.draw(st);
+    if (!moved) slide(near); // until it is moved, the cut runs through the near fighter
+  }
+  const bring = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(Error('A model did not load. Reload the page to try again.')); document.body.append(s); });
+  mark();
+  let got = 0;
+  Promise.all(['Basin', 'Kiln', 'Tarn', 'KilnClean', 'TarnClean'].map(n => bring('models/' + n + '.js').then(() => { $('progress').value = ++got; })))
+    .then(() => View.start(cv)).then(() => { wait.remove(); window.READY = true; quiet = location.hash === '#still'; requestAnimationFrame(frame); }, e => { wait.textContent = e.message; });
+}
+</script>
+</body>
+</html>
