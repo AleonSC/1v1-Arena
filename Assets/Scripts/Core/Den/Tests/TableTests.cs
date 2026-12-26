@@ -16,7 +16,11 @@ namespace Den.Tests
 
         static TableGame New(Toy kind, int first = 0, int seed = 5)
         {
-            TableGame r = kind == Toy.Four ? new Four() : kind == Toy.Flip ? new Flip() : kind == Toy.Draughts ? new Draughts() : (TableGame)new Pairs();
+            TableGame r = kind switch
+            {
+                Toy.Four => new Four(), Toy.Flip => new Flip(), Toy.Draughts => new Draughts(), Toy.Pairs => new Pairs(), Toy.Blackjack => new Blackjack(),
+                Toy.Poker => new Poker(), Toy.War => new War(), Toy.Fish => new Fish(), Toy.Eights => new Eights(), _ => throw new ArgumentException(kind.ToString()),
+            };
             r.Clear(first, seed);
             return r;
         }
@@ -297,7 +301,7 @@ namespace Den.Tests
             Play(p, "33");
             Assert.IsFalse(t.Ask(p, p.Guests[2], Toy.Pairs), "somebody who only looks on");
             Assert.IsFalse(t.Ask(p, p.Guests[0], Toy.Pairs), "nor one of the two");
-            p.Guests[2].Pick = t.Number * 8 + (int)Toy.Pairs + 1; p.Guests[2].PickFor = 9f; // whatever their machine says
+            p.Guests[2].Pick = t.Number * (GameTable.Picks / 256) + (int)Toy.Pairs + 1; p.Guests[2].PickFor = 9f; // whatever their machine says
             Run(p, 0.3f);
             Assert.AreEqual(Toy.Four, t.Kind); Assert.AreEqual(2, t.Board.Count);
             p.Guests[2].Pick = 0;
@@ -393,11 +397,12 @@ namespace Den.Tests
             var dice = new System.Random(2);
             var p = AtTheTable();
             var hands = new[] { new TableHand(), new TableHand() };
+            var lies = new Lie[CardGame.Cards];
             var junk = new byte[GameTable.Size];
             for (int i = 0; i < 6000; i++)
             {
                 dice.NextBytes(junk);
-                if (i % 3 == 0) { junk[1] = 0; junk[2] = 1; junk[5] &= 7; }
+                if (i % 3 == 0) { junk[1] = 0; junk[2] = 1; junk[5] = (byte)((junk[5] & 1) | i / 3 % Toys.Length << 1); }
                 p.Table.Read(new BinaryReader(new MemoryStream(junk)));
                 p.Guests[1].Put = dice.Next(3) == 0 ? junk[0] * 256 * TableGame.Choices + (p.Table.Board.Count & 255) * TableGame.Choices + dice.Next(TableGame.Choices) + 1 : dice.Next();
                 p.Guests[0].Put = -dice.Next();
@@ -406,6 +411,7 @@ namespace Den.Tests
                 for (int side = 0; side < 2; side++) hands[side].Step(p.Table, p, side, Frame60);
                 var board = p.Table.Board;
                 Assert.IsTrue(board.Over || Any(board, dice) >= 0, "nothing left to do, and it isn't over");
+                if (board is CardGame cards) { cards.Arrange((float)dice.NextDouble() * 5f, lies); for (int side = 0; side < 2; side++) cards.Settle(side, p.Guests[1].Hover, false); }
                 if (!board.Over) board.Play(board.Think(dice.Next(3) / 2, dice));
             }
         }
@@ -427,7 +433,7 @@ namespace Den.Tests
         }
 
         [Test]
-        public void ABetterBotWinsMoreOften([Values] Toy kind)
+        public void ABetterBotWinsMoreOften([Values(Toy.Four, Toy.Flip, Toy.Draughts, Toy.Pairs)] Toy kind) // for the rest it takes more games to see it: CardTests.cs
         {
             int hard = 0, easy = 0;
             for (int i = 0; i < 12; i++)
@@ -554,7 +560,8 @@ namespace Den.Tests
                         Assert.Less(pose.LongR, 1.3f, $"a very long arm, for {pose.Disc}");
                     }
                 }
-                Assert.Less((hands[side].At - TableHand.Target(kind, g.Hover)).magnitude, 0.006f);
+                Assert.Less((hands[side].At - TableHand.Target(board, kind, side, g.Hover)).magnitude, 0.006f);
+                while (p.Table.Clock <= board.Pause) Run(p, 0.1f);
                 Assert.IsTrue(p.Table.Play(p, g, move));
             }
         }
