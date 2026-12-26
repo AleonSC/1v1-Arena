@@ -29,7 +29,6 @@ LIST = {
     'Bat': ('Custom Story Maker/Baseball bat', 0, 1.0, {'Fabric': ('Rubber', None), '': ('Wood', '#c99b62')}),
     # Things to wear. They were made for a head one unit wide.
     'TopHat': ('PixelClicker/Top Hat', 0, 1.0, {'': ('Cloth', None)}),
-    'WizardHat': ('PixelClicker/Wizard Hat', 0, 1.0, {'': ('Cloth', None)}),
     'ChefHat': ('PixelClicker/Chef Hat', 0, 1.0, {'': ('Cloth', None)}),
     'PartyHat': ('PixelClicker/Party Hat', 0, 1.0, {'': ('Gloss', None)}),
     'SantaHat': ('PixelClicker/Santa Hat', 0, 1.0, {'': ('Cloth', None)}),

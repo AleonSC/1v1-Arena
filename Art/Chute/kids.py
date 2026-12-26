@@ -6,6 +6,8 @@
 import json
 from base import *
 from kit import Quaternion
+sys.path.append(os.path.join(HERE, '..', 'Den'))
+import bend
 
 LIMBS = 'Hips Chest Head ArmL ArmR ForeL ForeR HandL HandR ThighL ThighR ShinL ShinR FootL FootR Pad'.split()
 SKIN, WEAR = ('#e3ab7d', '#f2c9a4'), (('#d8433a', '#f2eee4', '#33415c', '#5a3a22'), ('#2f6fd0', '#f0b429', '#4a4f5a', '#1f1a18'))
@@ -51,16 +53,17 @@ def kid(who, pose, root):
     made, parts = [], fetch(os.path.join(RESOURCES, 'Den', 'Kid.fbx'), 'kid')
     top, trim, legs, hair = WEAR[who]; skin = SKIN[who]; flush = tuple(a * b for a, b in zip(rgb(skin), (1, 0.8, 0.76))); angry = pose['angry']
     want = {'Head': ('Head', skin, flush), 'Eyes': ('Head', skin, flush), ('Scowl' if angry else 'Brows'): ('Head', hair, skin if angry else hair), ('HairSpikes' if who else 'HairCurtains'): ('Head', hair, hair),
-            'ChestHoodie': ('Chest', top, trim), 'Hips': ('Hips', legs, legs), 'Belt': ('Hips', '#ffffff', '#ffffff'), pose['mouth']: ('Head', '#ffffff', '#ffffff')}
+            'ChestHoodie': ('Chest', top, trim), 'LegsLong': ('Hips', legs, legs), pose['mouth']: ('Head', '#ffffff', '#ffffff')}
     for s in 'LR':
-        want.update({'ArmLong' + s: ('Arm' + s, top, trim), 'ForeLong' + s: ('Fore' + s, top, trim), 'Hand' + s: ('Hand' + s, skin, skin), 'ThighLong' + s: ('Thigh' + s, legs, legs), 'ShinLong' + s: ('Shin' + s, legs, legs), 'Foot' + s: ('Foot' + s, '#f2eee4', top)})
-    limbs = {n: root @ placed(v) for n, v in zip(LIMBS, pose['limbs'])}
+        want.update({'ArmHoodie' + s: ('Arm' + s, top, trim), 'Hand' + s: ('Hand' + s, skin, skin), 'Foot' + s: ('Foot' + s, '#f2eee4', top)})
+    limbs = {n: root @ placed(v) for n, v in zip(LIMBS, pose['limbs'])}; bones = bend.matrices(pose['limbs'], pose.get('long') or (1, 1))
     for part, me, own in parts:
         part = part[:part.rindex('_')]
         if part not in want: continue
         limb, main, second = want[part]
         m = limbs[limb]
         if part == 'Eyes': m = m @ move(0, 0, 0.178) @ scale(1, 1, max(0.05, pose['eyes']))
+        if bend.bends(me): me, m, own = bend.bent(me, own, bones), root, Matrix.Identity(4)
         made.append(show('kid', me, m @ own, [(0.25, 0.75, second), (0.75, 1.1, main)]))
     return made, limbs
 

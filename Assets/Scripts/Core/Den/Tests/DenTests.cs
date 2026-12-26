@@ -300,6 +300,51 @@ namespace Den.Tests
         }
 
         [Test]
+        public void TheSkinBendsHalfwayBetweenTheLimbs()
+        {
+            var pose = new Stance();
+            var at = new Vector3[Rig.Count]; var size = new Vector3[Rig.Count]; var turn = new Quaternion[Rig.Count];
+
+            // Standing as the meshes were made, no bone has gone anywhere.
+            for (int i = 0; i < Frame.Limbs; i++) { pose.At[i] = Rig.RestAt[i]; pose.Turn[i] = Rig.RestTurn[i]; }
+            Rig.Solve(pose, at, turn, size);
+            for (int i = 0; i < Rig.Count; i++)
+            {
+                Assert.Less((at[i] - Rig.RestAt[i]).magnitude, 1e-5f, $"{Name(i)} isn't where the mesh has it");
+                Assert.Less(Quaternion.Angle(turn[i], Rig.RestTurn[i]), 0.1f, $"{Name(i)} is turned");
+                if (i < Frame.Limbs) Assert.AreEqual(1f, size[i].y, $"{(Limb)i}");
+            }
+
+            foreach (Taunt taunt in System.Enum.GetValues(typeof(Taunt)))
+                for (int side = 0; side < 2; side++)
+                    for (float t = 0f; t < FaceOff.Total; t += 1f / 15f)
+                    {
+                        pose.Take(side, t, taunt, new Vector3(0.4f, -0.5f, 1.7f));
+                        Rig.Solve(pose, at, turn, size);
+                        string when = $"{taunt}, side {side}, {t:0.00}s";
+                        for (int i = 0; i < Rig.Count; i++)
+                        {
+                            Assert.IsFalse(float.IsNaN(at[i].x + at[i].y + at[i].z + turn[i].x + turn[i].y + turn[i].z + turn[i].w), $"{Name(i)} is nowhere: {when}");
+                            Assert.AreEqual(1f, turn[i].x * turn[i].x + turn[i].y * turn[i].y + turn[i].z * turn[i].z + turn[i].w * turn[i].w, 1e-3f, $"{Name(i)}: {when}");
+                        }
+                        Halfway(Limb.Hips, Rig.Bone.Waist, Limb.Chest); Halfway(Limb.Chest, Rig.Bone.Neck, Limb.Head);
+                        Halfway(Limb.ArmL, Rig.Bone.ElbowL, Limb.ForeL); Halfway(Limb.ArmR, Rig.Bone.ElbowR, Limb.ForeR); Halfway(Limb.ForeL, Rig.Bone.WristL, Limb.HandL); Halfway(Limb.ForeR, Rig.Bone.WristR, Limb.HandR);
+                        Halfway(Limb.ThighL, Rig.Bone.KneeL, Limb.ShinL); Halfway(Limb.ThighR, Rig.Bone.KneeR, Limb.ShinR); Halfway(Limb.ShinL, Rig.Bone.AnkleL, Limb.FootL); Halfway(Limb.ShinR, Rig.Bone.AnkleR, Limb.FootR);
+
+                        void Halfway(Limb a, Rig.Bone bone, Limb b)
+                        {
+                            Quaternion one = Off((int)a), half = Off((int)bone), two = Off((int)b);
+                            Assert.AreEqual(Quaternion.Angle(one, half), Quaternion.Angle(half, two), 0.5f, $"{bone} leans to one side: {when}");
+                            Assert.AreEqual(at[(int)b], at[(int)bone], $"{bone} isn't in the joint: {when}");
+                        }
+                    }
+
+            // How far a bone has turned since the mesh was made.
+            Quaternion Off(int i) { var r = Rig.RestTurn[i]; return turn[i] * new Quaternion(-r.x, -r.y, -r.z, r.w); }
+            string Name(int i) => i < Frame.Limbs ? ((Limb)i).ToString() : ((Rig.Bone)i).ToString();
+        }
+
+        [Test]
         public void TheyEndUpNoseToNoseWhateverTheyWear()
         {
             var pose = new Stance();

@@ -1,4 +1,4 @@
-"""Pictures of the guests in the poses that Stance.cs gives, into work/: python3 people.py line|hats|tops|hair|poses. Needs work/poses.json and work/items.json."""
+"""Pictures of the guests in the poses that Stance.cs gives, into work/: python3 people.py line|hats|tops|hair|poses. Tools/KidPoses writes the poses."""
 from soft import *
 import kid, wear, look
 from props import Console
@@ -44,12 +44,12 @@ from kit import Quaternion
 BODY = GOODS = PADS = None
 
 
-def guest(o, pose, at_=None):
-    """One guest as a Model in a pose; at_: a spot and turn of their own."""
+def guest(o, pose, at_=None, without=()):
+    """One guest as a Model in a pose; at_: a spot and turn of their own. without: parts to leave out."""
     global BODY, GOODS, PADS
     if BODY is None: BODY, GOODS, PADS = kid.Kid(), wear.Wear(), kid.Pad()
     P = POSES[pose] if isinstance(pose, str) else pose; want, it = parts(o); out = Skin('Guest'); out.stiff.add('Body'); x, z, a = at_ or P['at']; root = standing(x, z, 0, a); M = matrices(P['limbs'], P.get('long') or (1, 1))
-    want[P['mouth']] = ('Head', 'ffffff', 'ffffff')
+    want[P['mouth']] = ('Head', 'ffffff', 'ffffff'); want = {part: v for part, v in want.items() if part not in without}
     if P.get('angry'): want['Scowl'] = want.pop('Brows')[:2] + (want['Head'][1],)
     for src in (BODY, GOODS, PADS):
         for (part, mat), b in src.bins.items():
@@ -93,8 +93,8 @@ def row(n, gap): return [((i - (n - 1) / 2) * gap, 0, 0) for i in range(n)]
 LOOKS = [dict(Hat=1, Top=1, Skin=1), dict(Hair=3, Dye=4, Top=2, Legs=4, Shoes=1, Skin=3), dict(Hair=5, Dye=1, Top=8, Legs=6, Shoes=4, Skin=5, Face=2), dict(Hair=4, Dye=3, Top=4, Legs=1, Skin=0, Face=1), dict(Hair=8, Dye=1, Top=11, Legs=0, Shoes=5, Skin=4, Face=4)]
 if __name__ == '__main__':
     for what in sys.argv[1:]:
-        if what == 'line': show(what, [guest(o, p, a) for o, p, a in zip(LOOKS, ('wave', 'stand', 'dress', 'walk1', 'stand'), row(5, 0.75))], (1400, 700), (0, 1.15, 4.6), (0, 0.72, 0), 21)
-        if what == 'back': show(what, [guest(dict(o, Back=i + 2), p, a) for i, (o, p, a) in enumerate(zip(LOOKS, ('stand', 'stand', 'walk2', 'walk0', 'stand'), row(5, 0.75)))], (1400, 700), (0.6, 1.25, -4.6), (0, 0.72, 0), 21)
+        if what == 'line': show(what, [guest(o, p, a) for o, p, a in zip(LOOKS, ('wave.2', 'stand', 'dress', 'walk.1', 'stand'), row(5, 0.75))], (1400, 700), (0, 1.15, 4.6), (0, 0.72, 0), 21)
+        if what == 'back': show(what, [guest(dict(o, Back=i + 2), p, a) for i, (o, p, a) in enumerate(zip(LOOKS, ('stand', 'stand', 'walk.2', 'walk.0', 'stand'), row(5, 0.75)))], (1400, 700), (0.6, 1.25, -4.6), (0, 0.72, 0), 21)
         if what == 'hats': show(what, [guest(dict(Hat=i, Hair=[0, 3, 4, 1][i % 4], Dye=i % 5, Skin=i % 6, Top=i % 5), 'stand', ((i % 6 - 2.5) * 0.62, 0 - (i // 6) * 1.5, 0)) for i in range(1, 17)], (1400, 900), (0, 3.4, 5.2), (0, 0.75, -1.2), 27)
         if what == 'hair': show(what, [guest(dict(Hair=i % 9, Dye=i % 9, Skin=i % 6, Top=i % 5, Face=i % 7), 'stand', ((i % 9 - 4) * 0.5, 0, 0 if i < 9 else 180)) for i in range(9)], (1500, 520), (0, 1.35, 5.0), (0, 1.08, 0), 11.5)
-        if what == 'poses': show(what, [guest(LOOKS[i % 5], p, a) for i, (p, a) in enumerate(zip(('seat0', 'seat1', 'seat2', 'reach', 'cast', 'cheer', 'sulk'), row(7, 0.85)))], (1500, 600), (1.5, 1.6, 5.4), (0, 0.42, 0), 19)
+        if what == 'poses': show(what, [guest(LOOKS[i % 5], p, a) for i, (p, a) in enumerate(zip(('sit-floor0.0', 'play-floor1.1', 'sit-beanbag.0', 'unpack-floor2.3', 'play-couch.1', 'cheer.0', 'sulk'), row(7, 0.85)))], (1500, 600), (1.5, 1.6, 5.4), (0, 0.42, 0), 19)

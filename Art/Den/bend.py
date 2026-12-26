@@ -6,6 +6,7 @@
 It needs nothing but Blender: other games' pictures use it too.
 """
 import json, math, os
+import bpy  # mathutils comes with it
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
