@@ -46,6 +46,7 @@ namespace Moon
                     break;
                 case CueKind.Parry: News(who, "PERFECT PARRY", Gold); News(1 - who, "PARRIED", Blood); break;
                 case CueKind.Catch: News(who, "BLADE CAUGHT", Gold); News(1 - who, "CAUGHT", Blood); break;
+                case CueKind.Clash: News(0, "CLASH", Steel, 0.7f); News(1, "CLASH", Steel, 0.7f); break;
                 case CueKind.Break: News(who, "GUARD BROKEN", Blood, 1.6f); News(1 - who, "GUARD BROKEN", Gold); break;
                 case CueKind.DoublePop: News(1 - who, "ONLY A LOG", UI.Muted); break;
                 case CueKind.Begin: silent = false; break;

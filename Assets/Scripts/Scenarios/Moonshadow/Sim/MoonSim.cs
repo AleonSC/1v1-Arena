@@ -15,6 +15,7 @@ namespace Moon.Sim
         Blink, BlinkIn, Smoke, ShadowIn, ShadowOut,
         LampOn, LampOff, Door, Rip, Burst,
         Kill, Die, Heard, Count, Begin, Marked, End,
+        Clash, Dodge, Feint,
     }
 
     public struct Cue
@@ -208,7 +209,7 @@ namespace Moon.Sim
             var b = Ninjas[1];
             if (!a.Alive || !b.Alive || a.IsShadow || b.IsShadow || a.Act == Act.Kill || b.Act == Act.Kill) return;
             Vector3 off = b.Pos - a.Pos;
-            float d = Flat(off), most = Rules.Radius * 2f + 0.05f;
+            float d = Flat(off), most = Rules.Radius * 2f + 0.15f;
             if (d >= most || Mathf.Abs(off.y) > 1.5f) return;
             Vector3 way = d > 0.01f ? World.Flat(off) : Vector3.right;
             foreach (var n in new[] { a, b })

@@ -21,7 +21,8 @@ pip install bpy==5.3.1 numpy scipy pillow
 - Every mesh is named `Part_Material`. `base.py` and `MoonLook.cs` have the same table of materials. Doors, lanterns and tools are put in their places by `MoonVillage.cs`, not here.
 - Colour is in the vertices, and their alpha is how open a spot is to the sky. Textures lie round mid grey, so that colours come out as they were picked.
 - Lanterns are not baked: `Moon.cginc` works out their light and every shadow in it while you play. A room's walls have to be straight and stand on whole metres.
-- The ninja has sixteen bones and no armature. The joints are in `ninja.py` and in `MoonBody.cs`; change both.
+- The ninja has 24 bones and no armature: sixteen, and one between two of them at each shoulder, elbow, hip and knee. The joints are in `ninja.py` and in `MoonBody.cs`; change both.
+- To see how it moves without Unity: `dotnet run` in `Tools/MoonPoses` plays bits of the game, then `python3 poses.py LightKatana Dodge` draws them in `work/`, a picture every few hundredths of a second.
 - `poses.json` has a few poses out of the game, for the menu's picture and the icons.
 - Faces must point outwards: Blender shows both sides, the game only one.
 - `python3 look.py Dojo+Earth 2 1.7 8  9 1.5 11  out.png day` draws a quick preview: from where, towards where.

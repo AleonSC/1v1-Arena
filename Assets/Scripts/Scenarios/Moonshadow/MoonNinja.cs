@@ -22,6 +22,8 @@ namespace Moon
         public readonly int Who;
         readonly MeshRenderer skin;
         readonly MoonModel katana, saya, bo, saiR, saiL, kunai, pipe, cracker, bomb, spike, hook;
+        /// <summary>What it throws, or blows through, with its left hand.</summary>
+        readonly MoonModel[] small;
         readonly Scarf scarf;
         readonly Trail right, left;
         readonly LineRenderer rope;
@@ -36,8 +38,8 @@ namespace Moon
         public Vector3 ChestAt => Body.At[MoonBody.Chest];
         public Vector3 Fist => Body.GripR;
         public Vector3 Foot(bool leftOne) => Body.At[leftOne ? MoonBody.FootL : MoonBody.FootR] + Vector3.down * 0.07f;
-        /// <summary>The middle of its blade.</summary>
-        public Vector3 Blade => Body.GripR + Body.HoldR * Vector3.forward * 0.5f;
+        /// <summary>Somewhere along its weapon, metres from the hand.</summary>
+        public Vector3 Blade(float at) => Body.GripR + Body.HoldR * Vector3.forward * at;
 
         public MoonNinja(Transform parent, int who)
         {
@@ -48,6 +50,7 @@ namespace Moon
             skin = Skin(t, MoonLook.Get("Ninja"), true);
             katana = MoonLook.Put("Katana", t); saya = MoonLook.Put("Saya", t); bo = MoonLook.Put("Bo", t); saiR = MoonLook.Put("Sai", t); saiL = MoonLook.Put("Sai", t);
             kunai = MoonLook.Put("Kunai", t); pipe = MoonLook.Put("Pipe", t); cracker = MoonLook.Put("Cracker", t); bomb = MoonLook.Put("Bomb", t); spike = MoonLook.Put("Spike", t); hook = MoonLook.Put("Hook", t);
+            small = new[] { kunai, spike, cracker, bomb, pipe };
             scarf = new Scarf(t, Color.Lerp(Make.PlayerColors[who], Color.black, 0.12f));
             right = new Trail(t); left = new Trail(t);
             rope = Rope(t);
@@ -150,37 +153,26 @@ namespace Moon
             saiR.Shown = saiL.Shown = here && w == Weapon.Sai;
             stow = Mathf.MoveTowards(stow, Pose.Now.Stow > 0.5f ? 1f : 0f, dt * 8f);
             float s = Mathf.SmoothStep(0f, 1f, stow);
-            Vector3 hips = Body.At[MoonBody.Hips], chest = Body.At[MoonBody.Chest];
-            Quaternion low = Body.Turn[MoonBody.Hips], high = Body.Turn[MoonBody.Chest];
-            if (!here) { }
-            else if (w == Weapon.Katana)
+            // Nothing it carries goes into the ground, as long as there is any under it.
+            bool stands = !f.Alive || f.Mode == Mode.Ground || f.Mode == Mode.Slide || f.Mode == Mode.Roll;
+            if (here)
             {
-                Quaternion rests = low * Quaternion.LookRotation(new Vector3(-0.16f, -0.34f, -0.92f), Vector3.up);
-                Vector3 mouth = hips + low * new Vector3(-0.17f, 0.1f, 0.13f);
-                Place(saya, mouth, rests);
-                Place(katana, Vector3.Lerp(Body.GripR, mouth - rests * Vector3.forward * 0.15f, s), Quaternion.Slerp(Body.HoldR, rests, s));
-            }
-            else if (w == Weapon.Bo)
-            {
-                Quaternion rests = high * Quaternion.LookRotation(new Vector3(0.62f, 0.78f, 0.05f), Vector3.back);
-                Place(bo, Vector3.Lerp(Body.GripR, chest + high * new Vector3(0f, 0f, -0.17f), s), Quaternion.Slerp(Body.HoldR, rests, s));
-            }
-            else
-            {
-                Place(saiR, Vector3.Lerp(Body.GripR, hips + low * new Vector3(0.15f, 0.13f, -0.09f), s), Quaternion.Slerp(Body.HoldR, low * Quaternion.LookRotation(new Vector3(0.1f, -1f, -0.18f), Vector3.back), s));
-                Place(saiL, Vector3.Lerp(Body.GripL, hips + low * new Vector3(-0.15f, 0.13f, -0.09f), s), Quaternion.Slerp(Body.HoldL, low * Quaternion.LookRotation(new Vector3(-0.1f, -1f, -0.18f), Vector3.back), s));
+                Body.Carry(w, s, stands ? f.Pos.y : -99f);
+                var one = w == Weapon.Katana ? katana : w == Weapon.Bo ? bo : saiR;
+                Place(one, Body.OneAt, Body.OneTurn);
+                if (w != Weapon.Bo) Place(w == Weapon.Katana ? saya : saiL, Body.TwoAt, Body.TwoTurn);
             }
 
             // What the left hand is about to throw. The sai goes into the belt for that long.
             bool throws = here && f.Act == Act.Throw, before = throws && f.ActFor < Rules.ThrowAt;
             thrown = Mathf.MoveTowards(thrown, throws || f.Act == Act.Cast || f.Aiming ? 1f : 0f, dt * 12f);
-            if (w == Weapon.Sai && thrown > 0f && here) Place(saiL, Vector3.Lerp(saiL.Root.position, hips + low * new Vector3(-0.15f, 0.13f, -0.09f), thrown), Quaternion.Slerp(saiL.Root.rotation, low * Quaternion.LookRotation(new Vector3(-0.1f, -1f, -0.18f), Vector3.back), thrown));
+            if (w == Weapon.Sai && thrown > 0f && here) { Body.Second(Mathf.Max(s, thrown)); Place(saiL, Body.TwoAt, Body.TwoTurn); }
             kunai.Shown = before && f.Throws == Tool.Kunai;
             spike.Shown = before && f.Throws == Tool.Caltrops;
             cracker.Shown = before && f.Throws == Tool.Firecrackers;
             bomb.Shown = before && f.Throws == Tool.Double || here && f.Act == Act.Cast && f.ActFor < 0.14f;
             pipe.Shown = throws && f.Throws == Tool.Blowpipe;
-            foreach (var m in new[] { kunai, spike, cracker, bomb, pipe }) if (m.Shown) Place(m, Body.GripL, Body.HoldL);
+            foreach (var m in small) if (m.Shown) Place(m, Body.GripL, Body.HoldL);
 
             bool flies = here && hookFor < 0.35f && f.Mode != Mode.Hook, pulls = here && f.Mode == Mode.Hook;
             bool mine = throws && f.Throws == Tool.Hook && before;
@@ -363,7 +355,7 @@ namespace Moon
         sealed class Trail
         {
             const int Most = 34, Between = 4;
-            const float For = 0.13f;
+            const float For = 0.16f;
             readonly Vector3[] near = new Vector3[Most], tip = new Vector3[Most];
             readonly float[] age = new float[Most];
             int count;

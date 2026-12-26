@@ -209,12 +209,15 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 | Tools | R, F (or 1, 2) | Y, P | X, Y |
 | Lantern, door | X (or middle click) | N | Right stick press |
 | Jump, climb | Space | Right Shift | A |
-| Dash | Left Shift | `.` | Left stick press |
+| Dash, dodge | Left Shift | `.` | Left stick press |
 | Sneak, slide, drop | C (or Left Ctrl) | `,` | B |
 
 - **Assassinate:** get behind them, or above them, unseen. When the prompt shows, a light attack kills at once.
 - **Combo:** each light hit that lands makes your next heavy faster and harder, up to three.
 - **Block** breaks after three seconds, sooner under blows. Block just as a blow lands and you parry: they're stunned.
+- **Dodge:** tap dash while you block. You roll the way you're moving (or back), and nothing hits you for a quarter of a second. It costs about a third of your breath.
+- **Clash:** two light or two heavy blows that meet stop each other, and throw you both back. A heavy goes right through a light.
+- **Feint:** block early in your own heavy to call it off. Once the weapon glints, it's coming.
 - **Weapons:** the katana cuts fast and its heavy is a long stab. The bo reaches furthest and its heavy spins all the way round. The sai are quickest and shortest; their heavy catches a blade that comes at them, then stabs with both.
 - **Abilities:** blink (hold for a ghost where you'll end up, let go to be there), smoke bomb (blinds your rival, not you), shadow (nothing can touch you, but your shadow can be seen).
 - **Tools:** kunai, caltrops, firecrackers, grappling hook (up onto a roof, or it pulls your rival to you), blowpipe (slows), double (a straw you; whoever hits it is stunned).
@@ -1025,6 +1028,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Moonshadow/` — Moonshadow. `Sim/` is the game itself (no scene objects, 60 steps a second): `MoonSim.cs` (rounds, being seen and heard), `Ninja.cs`, `Moves.cs` (parkour), `Fight.cs`, `Tools.cs` (abilities and what is thrown), `Village.cs` (every house, lantern and prop), `World.cs` (what can be stood on, seen and cut through), `Nav.cs` and `Brain.cs` (bot; it only goes by what it can see and hear), `Rules.cs` (every number to tune).
   `MoonState.cs` is one moment of it, from the simulation or the network. `MoonView.cs` (cameras, effects), `MoonVillage.cs`, `MoonLight.cs` (lanterns, and the shadows they throw), `MoonNinja.cs`, `MoonPose.cs` and `MoonBody.cs` (how a ninja moves, down to the bones), `MoonLook.cs` (models, materials), `MoonHud.cs`, `Armoury.cs` (the cards before a round), `MoonSounds.cs` and `MoonAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Moonshadow/` + `Resources/Moonshadow/` — its village, ninja, weapons, icons and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Moonshadow/README.md)
+- `Tools/MoonPoses/` — writes its ninja's moves down, to look at them without Unity
 - `Scenarios/FleshWound/` — Flesh Wound. `Sim/` is the game itself (no scene objects, 600 steps a second): `Match.cs` (bouts, clock), `Duel.cs` (steel against steel, shields and bodies), `Fighter.cs` (limbs, joints, wounds), `Brain.cs` (bot; it plays through the same inputs as a person), `Geo.cs`, `Rules.cs` (every number to tune, and where everything in a body is).
   `FleshState.cs` is one moment of it, from the simulation or the network. `FleshView.cs` (camera, labels), `FleshArt.cs` (the picture, drawn exactly where the rules test), `Pen.cs` (smooth flat shapes in one mesh), `FleshHud.cs` and `FleshSounds.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Mockups/SwordDuel/` — the same rules in a browser page, to try ideas quickly. `Art/FleshWound/menu.js` has it draw the menu picture.
@@ -1302,6 +1306,8 @@ In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot plays.
 All in `Scenarios/Moonshadow/Sim/Rules.cs`:
 - `katana`, `bo`, `sai`, `heavies` — how fast each blow comes, how far it reaches, what it does, and how long it stuns
 - `GuardFor`, `Parry`, `ParryStun` — how long a block lasts, how exact a parry has to be, and what it's worth
+- `DodgeSafe`, `DodgeSpeed`, `DodgeCost` — how long nothing hits a dodge, how far it goes, and what it costs
+- `ClashEarly`, `ClashStun`, `Feint` — how easily blows meet, what that does to both, and until when a heavy can be called off
 - `FlowFor`, `FlowWind`, `HeavyPerFlow` — how long a combo stays alive, and what it adds to a heavy
 - `Run`, `Dash`, `Breath`, `Jump`, `RunUp`, `WallRunFor` — how fast and how far ninja get about
 - `Unseen`, `Calm`, `KillReach`, `KillAngle` — how easy it is to assassinate
