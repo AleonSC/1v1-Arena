@@ -55,6 +55,13 @@ namespace Den.Sim
             return false;
         }
 
+        /// <summary>Somebody else gets something out of the fridge, or still eats in front of it.</summary>
+        public bool AtFridge(Guest but)
+        {
+            foreach (var g in Guests) if (g != but && g.Now == Doing.Snacking) return true;
+            return false;
+        }
+
         /// <summary>Somebody else lies in front of the catalogue.</summary>
         public bool Reading(Guest but)
         {

@@ -261,19 +261,35 @@ namespace Den
         }
 
         int unseen; // the layer that some of them is on, or 0
+        bool armless; // and their arms too
+        /// <summary>The layer that at least their head is on, while a camera looks out of it, or 0.</summary>
+        public int Unseen => unseen;
+
+        Color shineHead, shineBody;
+
+        /// <summary>Light they give off, all of them and their face: see DenTreats.cs.</summary>
+        public void Shine(Color head, Color all)
+        {
+            if (head == shineHead && all == shineBody) return;
+            shineHead = head; shineBody = all;
+            foreach (var model in new[] { body, wear })
+                foreach (var (part, made, r) in model.All)
+                    if (made != "Glow") model.Shine(r, part == "Head" ? head : all);
+        }
 
         /// <summary>
         /// For as long as a camera of the living room looks through their eyes: what it leaves out goes on this layer. That's all but their
-        /// arms, or, with a body, no more than the head and what's on it. 0: everybody sees all of them again.
+        /// arms, or, with a body, no more than the head and what's on it. 0: everybody sees all of them again. arms: those too, since they're only in the way.
         /// </summary>
-        public void Behind(int layer, bool body = false)
+        public void Behind(int layer, bool body = false, bool arms = false)
         {
-            if (unseen == layer && Stance.Own == (layer != 0 && !body)) return;
+            if (unseen == layer && armless == arms && Stance.Own == (layer != 0 && !body)) return;
             unseen = layer;
+            armless = arms;
             Stance.Own = layer != 0 && !body;
             foreach (var model in new[] { this.body, wear })
                 foreach (var (part, _, r) in model.All)
-                    if (!OfArm(part)) r.gameObject.layer = body && !OnHead(part) ? 0 : layer;
+                    r.gameObject.layer = OfArm(part) ? arms ? layer : 0 : body && !OnHead(part) ? 0 : layer;
             Line(layer != 0 && body);
         }
 

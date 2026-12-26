@@ -1,8 +1,9 @@
 """The mail-order catalogue: what lies on the carpet, what goes in the mail, and the pictures on its pages.
 
     python3 export.py Shop Mail     the models
-    python3 shop.py photos [0 7 23] everything that's for sale, as Tools/KidPoses wrote it down, into work/photos/
+    python3 shop.py photos [0 7 23] everything to wear that's for sale, as Tools/KidPoses wrote it down, into work/photos/
     python3 shop.py sheet           those, the money and the paper, into Shop.png
+    python3 shop.py snacks          the food from kitchen.py, photographed, into Snacks.png
 """
 from base import *
 
@@ -138,7 +139,46 @@ def photos(which):
     bpy.context.scene.render.film_transparent = False
 
 
+def snacks():
+    """The food, into Snacks.png: three in a row, in the order of the menu (Den/Sim/Kitchen.cs)."""
+    from PIL import Image
+    import kitchen, look
+    os.makedirs(os.path.join(WORK, 'photos'), exist_ok=True); im = Image.new('RGB', (1020, 680))
+    # What's on it: the parts, and where each lies on a table (across, towards you, up) and how it's turned; then how far the middle is up, and how much of it (degrees).
+    on = lambda part, x, y, up, *r: (part, move(x, y, up) @ turn(*r))
+    dishes = (
+        ('Pizza', [on('Plate', 0, 0, 0), on('Pizza0', 0.0, 0.050, 0.022, 0, 0, 196)], 0.015, 8.4),
+        ('Wings', [on('Plate', 0, 0, 0), on('Wings0', -0.034, 0.010, 0.030, 0, 0, 40), on('Wings0', 0.034, 0.014, 0.030, 0, 0, -50), on('Wings0', 0.004, -0.020, 0.052, 0, 10, 100)], 0.028, 8.4),
+        ('Cookie', [on('Plate', 0, 0, 0), on('Cookie0', -0.024, 0.026, 0.030, 35, 0, -24), on('Cookie0', 0.024, -0.020, 0.030, 35, 0, 16)], 0.018, 7.0),
+        ('Soda', [on('Soda0', 0, 0, 0.052, 0, 0, 12)], 0.050, 6.6),
+        ('Mac', [on('Mac0', 0, 0, 0.036, 0, 0, 0)], 0.040, 6.6),
+        ('Garlic', [on('Plate', 0, 0, 0), on('Garlic0', -0.018, 0.016, 0.022, 0, 0, 150), on('Garlic0', 0.024, -0.020, 0.036, 0, -8, 120)], 0.020, 8.4))
+    for i, (name, parts, up, fov) in enumerate(dishes):
+        kit.clear(); m = Model(name)
+        for part, where in parts: m.merge(kitchen.only(kitchen.Kitchen(), part), where)
+        m.objects(parent=False); sc = bpy.context.scene; sc.render.film_transparent = True
+        for p_, e, s, c in (((-0.7, 0.9, 0.8), 7.5, 0.5, (1, 0.96, 0.9)), ((0.9, 0.5, 0.6), 3, 0.6, (0.85, 0.92, 1)), ((0.2, 0.8, -0.9), 5, 0.4, (1, 1, 1))):
+            l = bpy.data.lights.new('L', 'AREA'); l.energy, l.size, l.color = e, s, c; ob = bpy.data.objects.new('L', l); ob.location = spot(p_[0], p_[2], p_[1]); sc.collection.objects.link(ob); ob.rotation_euler = (Vector((0, 0, up)) - ob.location).to_track_quat('-Z', 'Y').to_euler()
+        path = os.path.join(WORK, 'photos', name + '.png'); high = 0.48 if name in ('Soda', 'Mac') else 0.86
+        kit.render(path, look.camera((0, up + 1.3 * math.sin(high), 1.3 * math.cos(high)), (0, up, 0), fov, (510, 510)), (510, 510), 32, (0.55, 0.56, 0.6), -0.05)
+        im.paste(before(24 + (i + 3) % 6, path).convert('RGB'), (i % 3 * 340, i // 3 * 340))
+    bpy.context.scene.render.film_transparent = False
+    im.save(os.path.join(OUT, 'Snacks.png'), optimize=True)
+
+
 # ---------------------------------------------------------------- what's printed
+
+def before(i, path):
+    """A photo in front of a colour of its own, with a burst or a gradient as they had them."""
+    from PIL import Image, ImageFilter
+    from textures import hexed
+    backs = ['#f2c53a', '#3fb8c4', '#ef6a8e', '#9ccf4e', '#f39a4a', '#8f7be0']
+    n = 680; c = np.array(hexed(backs[(i * 5 + i // 6) % 6]), float); x, y = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, n)); far, a = np.hypot(x, y - 0.25), np.arctan2(y - 0.25, x); burst = (np.sin(a * 14) > 0) * 0.10 if i % 3 == 0 else ((np.hypot((x * 17) % 1 - 0.5, (y * 17) % 1 - 0.5) < 0.42 * np.clip(0.2 + y * 0.6, 0, 0.9)) * 0.13 if i % 3 == 1 else 0 * x)
+    k = np.clip(1.22 - 0.36 * far + burst, 0, 1.5)[..., None]; bg = Image.fromarray(np.clip(c * k + 34 * (k - 0.6), 0, 255).astype(np.uint8)).convert('RGBA')
+    if os.path.exists(path):
+        p = Image.open(path).convert('RGBA').resize((n, n), Image.LANCZOS); shadow = Image.new('RGBA', (n, n)); shadow.putalpha(p.getchannel('A').filter(ImageFilter.GaussianBlur(14)).point(lambda v: int(v * 0.35))); bg.alpha_composite(shadow, (14, 16)); bg.alpha_composite(p)
+    return bg.resize((340, 340), Image.LANCZOS)
+
 
 def sheet():
     from PIL import Image, ImageDraw, ImageFilter
@@ -147,15 +187,7 @@ def sheet():
     r = random.Random(5); im = Image.new('RGBA', (SHEET, SHEET), hexed('#efe6d0') + (255,)); photo = {}
     ink, green, pale = (34, 46, 38), (46, 92, 62), (222, 232, 208)
     def put(name, made): _, x, y, w, h = CELL[name]; im.paste(made.resize((w, h), Image.LANCZOS) if made.size != (w, h) else made, (x, y))
-    # The photos, each before a colour of its own, with a burst or a gradient as they had them.
-    backs = ['#f2c53a', '#3fb8c4', '#ef6a8e', '#9ccf4e', '#f39a4a', '#8f7be0']
-    for i, (slot, number, name) in enumerate(PLACES):
-        n = 680; c = np.array(hexed(backs[(i * 5 + i // 6) % 6]), float); x, y = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, n)); far, a = np.hypot(x, y - 0.25), np.arctan2(y - 0.25, x); burst = (np.sin(a * 14) > 0) * 0.10 if i % 3 == 0 else ((np.hypot((x * 17) % 1 - 0.5, (y * 17) % 1 - 0.5) < 0.42 * np.clip(0.2 + y * 0.6, 0, 0.9)) * 0.13 if i % 3 == 1 else 0 * x)
-        k = np.clip(1.22 - 0.36 * far + burst, 0, 1.5)[..., None]; bg = Image.fromarray(np.clip(c * k + 34 * (k - 0.6), 0, 255).astype(np.uint8)).convert('RGBA')
-        path = os.path.join(WORK, 'photos', '%d.png' % i)
-        if os.path.exists(path):
-            p = Image.open(path).convert('RGBA').resize((n, n), Image.LANCZOS); shadow = Image.new('RGBA', (n, n)); shadow.putalpha(p.getchannel('A').filter(ImageFilter.GaussianBlur(14)).point(lambda v: int(v * 0.35))); bg.alpha_composite(shadow, (14, 16)); bg.alpha_composite(p)
-        photo[i] = bg.resize((340, 340), Image.LANCZOS); put('Photo%d' % i, photo[i])
+    for i in range(len(PLACES)): photo[i] = before(i, os.path.join(WORK, 'photos', '%d.png' % i)); put('Photo%d' % i, photo[i])
     # Bills: a kid's idea of them, but a good one.
     def engraved(w, h, seed):
         """Fine wavy lines, as on real ones."""
@@ -238,3 +270,4 @@ PLACES = [p[:3] for p in PLACES]
 if __name__ == '__main__':
     if sys.argv[1:2] == ['photos']: photos([int(a) for a in sys.argv[2:]])
     if sys.argv[1:2] == ['sheet']: sheet()
+    if sys.argv[1:2] == ['snacks']: snacks()

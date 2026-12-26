@@ -12,6 +12,8 @@ namespace Den
         public Record Before;
         public Savings Savings;
         public ulong Picks;
+        /// <summary>What's theirs in the kitchen, and what they've had since their last match.</summary>
+        public Fridge Fridge;
         readonly int slot;
 
         Profile(int slot) => this.slot = slot;
@@ -24,11 +26,13 @@ namespace Den
             p.Outfit = Outfit.Parse(PlayerPrefs.GetString(p.Key("Outfit"), ""), Locker.First(slot));
             p.Record = Record.Load(PlayerPrefs.GetString(p.Key("Record"), ""));
             p.Before = Record.Load(p.Record.Save());
+            p.Fridge = Fridge.Load(PlayerPrefs.GetString(p.Key("Fridge"), ""));
             p.Savings = Savings.Load(PlayerPrefs.GetString(p.Key("Savings"), ""));
             return p;
         }
 
         public void SaveOutfit() => PlayerPrefs.SetString(Key("Outfit"), Outfit.ToString());
+        public void SaveFridge() { PlayerPrefs.SetString(Key("Fridge"), Fridge.Save()); PlayerPrefs.Save(); }
         public void SaveSavings() { PlayerPrefs.SetString(Key("Savings"), Savings.Save()); PlayerPrefs.Save(); }
         public void SaveRecord() { PlayerPrefs.SetString(Key("Record"), Record.Save()); PlayerPrefs.Save(); }
     }

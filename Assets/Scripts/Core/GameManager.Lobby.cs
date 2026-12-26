@@ -139,7 +139,7 @@ public partial class GameManager
         HearArcade(body, least, -1);
     }
 
-    public const int PersonSize = 30 + Outfit.Floats;
+    public const int PersonSize = 32 + Outfit.Floats;
 
     /// <summary>Everything about a guest that the other machines have to know.</summary>
     float[] Person(int p)
@@ -154,6 +154,7 @@ public partial class GameManager
         for (int i = 0; i < Ballot.Parts; i++) told.Add(Ballot.Part(ballot.Picks[p], i));
         told.Add(g.Match); told.Add(g.Against); told.Add(g.View); told.Add(g.Red); told.Add(g.Blue); told.Add(g.Game);
         told.Add(g.Hover); told.Add(g.Put); told.Add(g.Pick);
+        told.Add((float)g.Snack); told.Add((float)g.Fed);
         told.Add(g.Parcels * 2 + (g.Letter ? 1 : 0));
         (Mine(p) ? Wears(p) : worn[p]).Write(told);
         return told.ToArray();
@@ -182,6 +183,7 @@ public partial class GameManager
         g.Match = Whole(0, 255); g.Against = Whole(-1, Party.Most - 1); g.View = Whole(-1, Party.Most - 1);
         g.Red = Whole(0, 99); g.Blue = Whole(0, 99); g.Game = Whole(-1, ScenarioTypes.Length - 1);
         g.Hover = Whole(0, GameTable.Far); g.Put = Whole(0, GameTable.Tokens); g.Pick = Whole(0, GameTable.Picks); // what they mean is up to the game: see GameTable
+        g.Snack = (Food)Whole(0, Kitchen.Menu.Length); g.Fed = (Food)Whole(0, Kitchen.Menu.Length);
         int mail = Whole(0, 2 * Catalogue.Count + 1);
         g.Letter = (mail & 1) != 0; g.Parcels = mail >> 1;
         worn[p] = Outfit.Read(d, ref at);
@@ -284,6 +286,7 @@ public partial class GameManager
             int seat = party.Pick(me, Mathf.Max(0, first.Tv)); // they've come back for it, and have hardly got through the door
             if (seat >= 0) me.Resume(seat);
         }
+        if (plays) Spend(Me); // the other machine has seen what we had
         me.View = host;
         entered = first.Match;
         Show(Over.None);
