@@ -15,7 +15,7 @@ public class DenImport : AssetPostprocessor
     bool Ours => assetPath.StartsWith(Folder);
 
     // Raise this after changing anything below: Unity then imports the files again.
-    public override uint GetVersion() => 2;
+    public override uint GetVersion() => 3;
 
     void OnPreprocessModel()
     {
@@ -41,7 +41,7 @@ public class DenImport : AssetPostprocessor
         string name = Path.GetFileNameWithoutExtension(assetPath);
         bool baked = System.Array.IndexOf(Baked, name) >= 0, bumps = name.EndsWith("Bumps");
         t.textureType = bumps ? TextureImporterType.NormalMap : TextureImporterType.Default;
-        t.maxTextureSize = 2048;
+        t.maxTextureSize = name == "Outside" ? 4096 : 2048;
         t.npotScale = TextureImporterNPOTScale.None;
         t.alphaIsTransparency = name == "Prints"; // elsewhere it's smoothness
         t.filterMode = FilterMode.Bilinear;
@@ -68,7 +68,7 @@ public class DenImport : AssetPostprocessor
         else
         {
             if (!bumps) t.sRGBTexture = true;
-            t.wrapMode = TextureWrapMode.Repeat;
+            t.wrapMode = name == "Outside" ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
             t.mipmapEnabled = true;
             t.anisoLevel = 8;
             t.textureCompression = TextureImporterCompression.CompressedHQ;

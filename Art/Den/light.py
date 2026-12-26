@@ -8,6 +8,8 @@
     python3 light.py pack       -> Lamps.png, Night.png, Extra.png, Around.png
     python3 light.py air        how strong it is for whoever walks through it -> DenAir.cginc
 
+    python3 light.py sky        after a change to Sky() in room.py and nothing else: puts only that into Room.fbx, so the light can stay as it is
+
 Four pictures come out, all as sqrt(8 * light / 6):
   Lamps.png   the two lamps, in colour, on everything that never moves
   Night.png   what's always there: fairy lights, lava lamp, arcade, the street outside
@@ -87,6 +89,15 @@ def build():
     for o in made: o.parent = root
     kit.export('Room', [root] + made)
     print('Room.fbx', os.path.getsize(os.path.join(OUT, 'Room.fbx')) >> 10, f'KB, {time.time() - t:.0f}s')
+
+
+def sky():
+    kit.clear(); old = os.path.join(OUT, 'Room.fbx'); bpy.ops.import_scene.fbx(filepath=old); root = bpy.data.objects['Room']; made = [o for o in root.children if not o.name.startswith('Sky')]
+    for o in [o for o in root.children if o.name.startswith('Sky')]: bpy.data.objects.remove(o)
+    _, new = room.Sky().objects(False)
+    for o in new:
+        o.data.uv_layers.new(name='Light'); o.data.uv_layers['UVMap'].active_render = True; o.parent = root
+    kit.export('Room', [root] + sorted(made + new, key=lambda o: o.name)); print('Room.fbx', os.path.getsize(old) >> 10, 'KB')
 
 
 def among(nt, socket, lo, hi):
@@ -180,6 +191,7 @@ def around(samples):
     bpy.ops.wm.open_mainfile(filepath=BLEND)
     for im in bpy.data.images: im.alpha_mode = 'CHANNEL_PACKED'
     shine(('lamps', 'night', 'pano')); sc = bake.cycles(samples)
+    for i in range(3): bpy.data.materials['Pane'].node_tree.nodes['Eye'].inputs[i].default_value = EYE[i]
     cam = bpy.data.objects.new('eye', bpy.data.cameras.new('eye')); sc.collection.objects.link(cam)
     cam.data.type, cam.data.panorama_type = 'PANO', 'EQUIRECTANGULAR'; cam.location, cam.rotation_euler = spot(EYE[0], EYE[2], EYE[1]), (math.radians(90), 0, 0)
     sc.camera = cam; sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = *PANO, 100
@@ -264,4 +276,4 @@ def air():
 
 if __name__ == '__main__':
     what = sys.argv[1]; n = int(sys.argv[2]) if len(sys.argv) > 2 else 64
-    build() if what == 'build' else pack() if what == 'pack' else air() if what == 'air' else around(n) if what == 'around' else one(what, n)
+    build() if what == 'build' else sky() if what == 'sky' else pack() if what == 'pack' else air() if what == 'air' else around(n) if what == 'around' else one(what, n)

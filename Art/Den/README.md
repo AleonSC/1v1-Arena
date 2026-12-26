@@ -11,6 +11,7 @@ pip install bpy==5.3.1 numpy scipy pillow xatlas
 | The characters, controller, door, clothes, trophies, the rack and discs of Connect Four or the nook's other games and their boxes (`kid.py`, `wear.py`, `four.py`, `games.py`) | `python3 export.py Kid Wear` (no names = all) | seconds |
 | A picture or pattern (`textures.py`) | `python3 textures.py Rug Posters` | seconds |
 | The menu on the TV: its sunset, or a game's pixel picture (`tv.py`) | `python3 tv.py sky`, `python3 tv.py covers` (needs the .NET SDK, not Blender) | seconds |
+| What you see through the window and the front door (`outside.py`) | `python3 outside.py` (a quick try into `work/`: `python3 outside.py 4 24`) | 10 minutes on 4 cores |
 | The room, its lamps or what stands in it (`room.py`, `nook.py`, `props.py`) | the steps below | 15 minutes on 4 cores |
 | The floor plan, seats or poses (`Den/Sim/Floor.cs`, `Stance.cs`) | in Unity: **Tools → 1v1 Arena → Write Den Layout For Blender**, then the steps | |
 
@@ -26,6 +27,9 @@ python3 light.py air       # the light on whoever walks about
 
 - `work/` (not in git) keeps `den.blend`, to open in Blender. Set `DEN_WORK` to put it elsewhere.
 - Every mesh is named `Part_Material`, and the game finds parts by that. `base.py` and `DenLook.cs` hold the same table of materials.
+- **Outside** is one picture, `Outside.png`: the street in front and the town below the window, modelled in `outside.py`. It surrounds the room, and `Den.cginc` (`Yonder`) looks up in it which way you look, so it moves like something far away. Its alpha is how much stays still: neighbours' TVs, stars and fireflies flicker where it's low.
+  - The glass and the opening behind the porch are `Sky()` in `room.py`. After a change to only that, `python3 light.py sky` puts it into `Room.fbx` and the light can stay as it is.
+  - `python3 look.py door open` or `python3 look.py window` shows it from the room.
 - **The wall behind the camera** (`near()` in `room.py`, parts named `Near_*`) is only shown once the room has been turned: `DenRoom.cs` hides it while the camera stands outside.
 - **The game nook** (`nook.py`) is behind that wall, and shown with it. Only its floor, the table and the stools (part `Nook`) can always be seen. `python3 look.py nook` and `look.py games` are what the game shows of it.
 - **The games:** Connect Four's rack and discs are in `four.py`, the boxes on the shelf, the boards, men, discs and cards in `games.py`, the cards' faces in `textures.py`. How big a square, a disc or a card is comes from `Floor.cs`, by way of `layout.json`.
