@@ -76,6 +76,7 @@ public partial class GameManager : MonoBehaviour
         typeof(SmallGods),
         typeof(EyeSpy),
         typeof(SoldSeparately),
+        typeof(Pushover),
         typeof(Again),
     };
     /// <summary>What turns up between two of them now and then. It isn't on the TV.</summary>
