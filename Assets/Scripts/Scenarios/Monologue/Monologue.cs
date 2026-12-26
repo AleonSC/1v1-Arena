@@ -18,6 +18,7 @@ public class Monologue : Scenario
     {
         View = "Side view",
         Goal = Roles(),
+        RolesToCome = hero < 0,
         TimeUp = "The hero wins",
         Rules = new[]
         {

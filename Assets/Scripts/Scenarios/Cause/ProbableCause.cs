@@ -19,6 +19,7 @@ public class ProbableCause : Scenario
     {
         View = "First person",
         Goal = Roles(),
+        RolesToCome = cop < 0,
         TimeUp = "The driver wins",
         Rules = new[]
         {
