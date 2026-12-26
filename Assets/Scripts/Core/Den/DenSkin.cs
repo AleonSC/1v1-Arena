@@ -10,7 +10,7 @@ namespace Den
     /// </summary>
     public static class DenSkin
     {
-        static readonly Dictionary<Mesh, Mesh> made = new Dictionary<Mesh, Mesh>();
+        static readonly Dictionary<Mesh, Mesh> made = new Dictionary<Mesh, Mesh>(), linings = new Dictionary<Mesh, Mesh>();
 
         /// <summary>Puts something that bends in the place of r, or gives r back if it's stiff. root: what the bones are under, straight and at size 1 in there.</summary>
         public static Renderer Bend(Renderer r, Transform root, Transform[] bones)
@@ -37,6 +37,31 @@ namespace Den
             skin.receiveShadows = r.receiveShadows;
             r.gameObject.SetActive(false);
             Object.Destroy(r.gameObject);
+            return skin;
+        }
+
+        /// <summary>The inside of something that bends, bending along: clothes have only an outside, and whoever looks down their own collar would see the floor.</summary>
+        public static SkinnedMeshRenderer Line(SkinnedMeshRenderer of)
+        {
+            if (!linings.TryGetValue(of.sharedMesh, out var inside) || inside == null)
+            {
+                inside = Object.Instantiate(of.sharedMesh);
+                inside.name = of.sharedMesh.name + " inside";
+                inside.hideFlags = HideFlags.DontUnloadUnusedAsset;
+                var normals = inside.normals;
+                for (int i = 0; i < normals.Length; i++) normals[i] = -normals[i];
+                inside.normals = normals;
+                for (int part = 0; part < inside.subMeshCount; part++)
+                {
+                    var corners = inside.GetTriangles(part);
+                    System.Array.Reverse(corners);
+                    inside.SetTriangles(corners, part);
+                }
+                linings[of.sharedMesh] = inside;
+            }
+            var skin = Object.Instantiate(of, of.transform.parent);
+            skin.name = of.name + " inside";
+            skin.sharedMesh = inside;
             return skin;
         }
 

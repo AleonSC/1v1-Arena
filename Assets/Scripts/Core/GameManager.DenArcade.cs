@@ -177,10 +177,10 @@ public partial class GameManager
         return shot == DenRoom.Shot.Arcade ? $"WASD move  ·  Mouse aims and fires, or hold Space  ·  Right click for the Mag Dump  ·  Esc {away}" : $"WASD move  ·  Hold Space to fire  ·  E for the Mag Dump  ·  Esc {away}";
     }
 
-    /// <summary>The game in a corner, for one who plays while somebody else at this machine is up and about.</summary>
+    /// <summary>The game in a corner, for one who plays while somebody else at this machine is up and about. Through their own eyes they have it in front of them.</summary>
     void DrawSmallArcade(float w)
     {
-        if (ArcadePlayer < 0) return;
+        if (ArcadePlayer < 0 || den.ViewOf(ArcadePlayer) >= 0) return;
         const float wide = 640f, high = wide * VectorSector.ViewTall / VectorSector.ViewWide, edge = 10f;
         var r = new Rect(w - 34f - wide - edge * 2f, 100f, wide + edge * 2f, high + edge * 2f);
         Pixel.Box(r);

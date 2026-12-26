@@ -18,7 +18,7 @@ namespace Den.Sim
         public Vector2 At = Floor.Porch;
         /// <summary>Which way they face, in degrees clockwise from the TV's wall.</summary>
         public float Turn = 180f;
-        /// <summary>How fast they walk just now, and how far they've ever walked: that moves the legs.</summary>
+        /// <summary>How fast they walk just now, and how far they've ever walked, less what they went backwards: that moves the legs.</summary>
         public float Pace, Steps;
         /// <summary>The seat they're in or on their way to, or -1.</summary>
         public int Seat = -1;
@@ -138,8 +138,8 @@ namespace Den.Sim
             return false;
         }
 
-        /// <summary>One frame. stick: where their player wants them to go.</summary>
-        public void Step(float dt, Vector2 stick, Party all)
+        /// <summary>One frame. stick: where their player wants them to go. face: which way that player looks, if it's through their eyes: they walk sideways and backwards then.</summary>
+        public void Step(float dt, Vector2 stick, Party all, float? face = null)
         {
             Clock += dt;
             Mood = Mathf.MoveTowards(Mood, 0f, dt);
@@ -161,13 +161,15 @@ namespace Den.Sim
                     break;
                 case Doing.Free:
                     float push = Mathf.Min(1f, stick.magnitude);
+                    if (face.HasValue) Turn = Toward(Turn, face.Value, 720f * dt);
                     if (push > 0.15f)
                     {
-                        Turn = Toward(Turn, Facing(stick), 720f * dt);
+                        if (!face.HasValue) Turn = Toward(Turn, Facing(stick), 720f * dt);
+                        bool back = face.HasValue && Mathf.Abs(Mathf.DeltaAngle(face.Value, Facing(stick))) > 100f;
                         Pace = Mathf.MoveTowards(Pace, Speed * push, dt * 11f);
                         Vector2 next = Floor.Clear(At + stick / stick.magnitude * (Pace * dt));
                         next = all.Aside(all.Apart(this, next), dt);
-                        Steps += Mathf.Max((next - At).magnitude, Pace * dt * 0.25f);
+                        Steps += Mathf.Max((next - At).magnitude, Pace * dt * 0.25f) * (back ? -1f : 1f);
                         At = next;
                     }
                     else

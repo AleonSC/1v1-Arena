@@ -40,6 +40,7 @@ public partial class GameManager
     Vector2 clickTo;        // where player 1 clicked on the floor
     float clickFor;         // seconds left to get there
     Use pointed; int pointedSeat; // what the mouse is on
+    bool ownEyes;                 // the room is seen through the guests' own eyes, not from outside
     int tvAt;                     // the TV that our own guest sits at, or did last
 
     /// <summary>The guests whose players are at this machine.</summary>
@@ -90,6 +91,7 @@ public partial class GameManager
             music = new DenTune(gameObject);
             tapes[0] = PlayerPrefs.GetInt("denTape", 0);
             dimmer.Load(PlayerPrefs.GetFloat("denLamps", Dimmer.Cosy));
+            ownEyes = PlayerPrefs.GetInt("denEyes", 0) != 0;
             NewArcade();
         }
         den.Shown = true;
@@ -236,7 +238,7 @@ public partial class GameManager
                 if (homeward[p]) Leave(g);
                 else if (p == 1 && rival == Rival.Bot) party.Lead(g);
                 float mood = g.Mood;
-                g.Step(dt, stick, party);
+                g.Step(dt, stick, party, InDen && den != null ? den.Facing(p) : null);
                 if (!InDen) g.Mood = mood; // the cheering can wait until they're back
             }
             if (Mine(p) && InDen) Dim(p, g, dt);
@@ -308,12 +310,15 @@ public partial class GameManager
 
         Dimmed(dt);
         shot = Shoot();
-        if (shot == DenRoom.Shot.Room && !den.AtNook && ArcadePlayer < 0 && over == Over.None && phase != Phase.Connecting) den.Swing(Controls.LocalSwing());
+        int eyes = Eyes();
+        bool free = over == Over.None && phase != Phase.Connecting;
+        if (shot == DenRoom.Shot.Room && eyes == 0 && !den.AtNook && ArcadePlayer < 0 && free) den.Swing(Controls.LocalSwing());
+        for (int p = 0; p < Party.Most; p++) if (free && den.ViewOf(p) >= 0) den.Look(p, Controls.LocalGlance(Devices(p)));
         den.Ours = 0;
         for (int p = 0; p < Party.Most; p++) if (Mine(p)) den.Ours |= 1 << p;
         ShowGames();
         den.Trophies(profiles[0].Record);
-        den.Step(party, shot, tvAt, shot == DenRoom.Shot.Table ? TableEyes : shot == DenRoom.Shot.Shelf ? chooser : shot == DenRoom.Shot.Arcade ? party.Player : dresser, dimmer.Light, dt);
+        den.Step(party, shot, tvAt, shot == DenRoom.Shot.Table ? TableEyes : shot == DenRoom.Shot.Shelf ? chooser : shot == DenRoom.Shot.Arcade ? party.Player : dresser, eyes, dimmer.Light, dt);
         TableHeard();
         if (Controls.MusicPressed() && !UI.Typing) Sfx.MusicOff = !Sfx.MusicOff;
         music.Play(Tape < DenTune.Count ? Tape : -1, shot == DenRoom.Shot.Tv || shot == DenRoom.Shot.Arcade ? 0.55f : 1f, dt);
@@ -348,6 +353,34 @@ public partial class GameManager
         return DenRoom.Shot.Tv;
     }
 
+    /// <summary>
+    /// Whose own eyes the room is seen through, a bit each. Two at this machine get half the screen each. Whoever is plugged in and only
+    /// waits for others sees the room from outside, unless somebody next to them is still walking about.
+    /// </summary>
+    int Eyes()
+    {
+        if (!ownEyes || shot != DenRoom.Shot.Room) return 0;
+        int open = 0, linked = 0;
+        for (int p = 0; p < Party.Most; p++)
+        {
+            if (!Mine(p) || homeward[p]) continue;
+            if (Gaze.Open(party.Guests[p])) open |= 1 << p;
+            else if (party.Guests[p].Linked) linked |= 1 << p;
+        }
+        return open != 0 ? open | linked : 0;
+    }
+
+    void SwapView()
+    {
+        ownEyes = !ownEyes;
+        clickFor = 0f;
+        PlayerPrefs.SetInt("denEyes", ownEyes ? 1 : 0);
+        Sfx.PlayLocal(Sound.Click, 0.5f, ownEyes ? 1.2f : 1f);
+    }
+
+    /// <summary>The mouse turns our guest's head, so there's no cursor.</summary>
+    bool LooksRound => InDen && over == Over.None && phase != Phase.Connecting && den != null && den.ViewOf(Me) >= 0;
+
     /// <summary>On the way out: up, to the door, and gone.</summary>
     static void Leave(Guest g)
     {
@@ -363,6 +396,7 @@ public partial class GameManager
         if (Controls.EscapePressed()) { EscapeInDen(); return; }
         if (over == Over.Shelf) { ShelfKeys(Time.unscaledDeltaTime); return; }
         if (over != Over.None) { if (!UI.Typing) FocusKeys(); return; }
+        if (shot == DenRoom.Shot.Room && Controls.ViewPressed()) SwapView();
 
         // Player 2 joins with their own button, once it's clear which keys aren't player 1's.
         if (rival == Rival.None && !homeward[1] && shot == DenRoom.Shot.Room && Controls.LocalPressed(1, Controls.Action) && (firstSeen || !Controls.LocalPressed(-1, Controls.Action))) { firstSeen = true; Invite(Rival.Friend); return; }
@@ -452,20 +486,27 @@ public partial class GameManager
         dimWas = now;
     }
 
-    /// <summary>The mouse, for player 1: click on something to go and use it, on the floor to go there, on the TV to play.</summary>
+    /// <summary>The mouse, for player 1: click on something to go and use it, on the floor to go there, on the TV to play. Through their own eyes it's what they look at that counts, and the floor doesn't.</summary>
     void Pointing()
     {
         pointed = Use.None;
         if (shot != DenRoom.Shot.Room || !Controls.LocalPointer(out var pos, clicks)) return;
         var g = party.Guests[Me];
-        var pixel = new Vector2(pos.x * Screen.height + Screen.width * 0.5f, (pos.y + 0.5f) * Screen.height);
+        bool own = den.ViewOf(Me) >= 0;
+        if (own && (g.Down || g.Now == Doing.Arcade)) return; // they're looking round, and Action gets them up, or the arcade has all their attention
+        var pixel = own ? den.Pane(0).center : new Vector2(pos.x * Screen.height + Screen.width * 0.5f, (pos.y + 0.5f) * Screen.height);
         var top = new Vector2(pixel.x, Screen.height - pixel.y);
-        if (MenuButton.Contains(top / UI.Scale) || nookButton.Contains(top / UI.Scale)) return;
-        float least = 62f * UI.Scale;
-        for (int i = 0; i < Floor.Seats.Length; i++)
-            if (!party.Taken(i, g) && den.Find(Handle(Use.Seat, i), out var at) && (at - top).magnitude < least) { least = (at - top).magnitude; pointed = Use.Seat; pointedSeat = i; }
-        foreach (var s in Floor.Spots)
-            if (!(s.What == Use.Arcade && party.AtArcade(g)) && den.Find(Handle(s.What, -1), out var at) && (at - top).magnitude < least) { least = (at - top).magnitude; pointed = s.What; pointedSeat = -1; }
+        if (!own && (MenuButton.Contains(top / UI.Scale) || ViewButton.Contains(top / UI.Scale) || nookButton.Contains(top / UI.Scale))) return;
+        float least = (own ? 110f : 62f) * UI.Scale;
+        bool Nearer(Use what, int seat)
+        {
+            Vector3 handle = Handle(what, seat);
+            if (!den.Find(handle, out var at) || (at - top).magnitude >= least || own && !den.Sees(handle)) return false;
+            least = (at - top).magnitude;
+            return true;
+        }
+        for (int i = 0; i < Floor.Seats.Length; i++) if (!party.Taken(i, g) && Nearer(Use.Seat, i)) { pointed = Use.Seat; pointedSeat = i; }
+        foreach (var s in Floor.Spots) if (!(s.What == Use.Arcade && party.AtArcade(g)) && Nearer(s.What, -1)) { pointed = s.What; pointedSeat = -1; }
 
         bool click = false;
         foreach (var e in clicks) click |= e.Down;
@@ -475,6 +516,7 @@ public partial class GameManager
         if (g.Now != Doing.Free && g.Now != Doing.Walking && g.Now != Doing.Greeting) return;
         if (!den.Click(pixel, out var floor, out int tv) && pointed == Use.None) return;
         if (tv >= 0 && pointed == Use.None) { pointed = Use.Seat; pointedSeat = party.Pick(g, tv); if (pointedSeat < 0) return; }
+        if (pointed == Use.None && own) return;
         if (pointed == Use.None) { g.Set(Doing.Free); g.Seat = -1; clickTo = Floor.Clear(floor); clickFor = 4f; return; }
         // Whatever isn't walked to by itself is reached on foot first.
         if (pointed == Use.Seat || pointed == Use.Wardrobe || pointed == Use.Arcade) { g.Set(Doing.Free); Do(Me, pointed, pointedSeat); return; }
