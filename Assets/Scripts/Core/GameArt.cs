@@ -13,7 +13,7 @@ using UnityEngine;
 /// Ripcord's (Art/Ripcord/menu.py), Cube Rage's (Art/CubeRage/menu.py), Taken's (Art/Taken/menu.py), Hush's (Art/Hush/menu.py),
 /// Moonshadow's (Art/Moonshadow/menu.py), Flesh Wound's (Art/FleshWound/menu.js),
 /// Redline's (Art/Strip/menu.py), You're Welcome's (Art/Cats/menu.py), Updraft's (Art/Updraft/menu.py),
-/// Buzz Off's (Art/Buzz/menu.py) and Floor War's (Art/FloorWar/menu.py).
+/// Buzz Off's (Art/Buzz/menu.py), Stopgap's (Art/Stopgap/menu.py) and Floor War's (Art/FloorWar/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -77,6 +77,7 @@ public static class GameArt
         { typeof(Redline), new Entry { Tagline = "Six gears. No brakes", Draw = Dragsters, Start = 1.75f } }, // made in Blender
         { typeof(YoureWelcome), new Entry { Tagline = "Two cats, one proud owner", Draw = Givers, Start = 0.9f } }, // and this
         { typeof(BuzzOff), new Entry { Tagline = "Two tiny drones, one big house", Draw = Buzzing, Start = 0.7f } }, // Blender made this
+        { typeof(Stopgap), new Entry { Tagline = "You really have to go", Draw = Tourists, Start = 0.4f } }, // and this
         { typeof(FloorWar), new Entry { Tagline = "Freeze when Mom comes in", Draw = Troops, Start = 1.02f } }, // and this
     };
 
@@ -1240,6 +1241,24 @@ public static class GameArt
         c.Image(dump[1], new Shift(1.5f * Sin(t * 0.4f) + 1.8f * Sin(t * 2.1f), 2.4f * Mathf.Abs(Sin(t * 2.1f)) - 1.2f, 1.02f));
         var near = new Shift(3f * Sin(t * 0.4f) + 1.5f * Sin(t * 3.1f + 1f), 3.6f * Mathf.Abs(Sin(t * 3.1f)) - 2f, 1.03f);
         c.Image(dump[2], near);
+    }
+
+    static readonly Texture2D[] gap = new Texture2D[3];
+
+    /// <summary>One hurries over a plank under a surfboard; the other's ladder has begun to give. The outhouse waits.</summary>
+    static void Tourists(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.62f, 0.33f, 0.2f));
+        for (int i = 0; i < gap.Length; i++) if (gap[i] == null) gap[i] = Resources.Load<Texture2D>("Stopgap/Menu" + i);
+        if (gap[0] == null || gap[1] == null || gap[2] == null) return;
+        var far = new Shift(-1.2f * Sin(t * 0.5f), 0f, 1.03f);
+        c.Image(gap[0], far);
+        // It all but calls out to them.
+        c.Glow(far.Of(117f, -53f), 74f, new Color(1f, 0.93f, 0.62f, 0.20f + 0.10f * Sin(t * 3f)));
+        // The ladder sags with a jolt, twice, and springs back.
+        float jolt = Mathf.Abs(Sin(t * 2.6f));
+        c.Image(gap[1], new Shift(0.8f * Sin(t * 0.5f) + 0.9f * Sin(t * 15f) * (1f - jolt), 2.2f * (1f - jolt), 1.03f));
+        c.Image(gap[2], new Shift(2.4f * Sin(t * 0.5f) + 1.2f * Sin(t * 4.2f), 1.7f * Mathf.Abs(Sin(t * 4.2f)), 1.05f));
     }
 
     static readonly Texture2D[] fall = new Texture2D[4];
