@@ -239,7 +239,7 @@ def Everything():
 
 def Door():
     """The leaf: its hinge is at the origin, and it reaches to the room's right (-x here). Its inside looks along +y."""
-    m = Model('Door'); W, H, D = DOOR_W - 0.03, DOOR_H - 0.03, 0.044; c = '#a8362a'
+    m = Model('Door'); W, H, D = DOOR_W - 0.03, DOOR_H - 0.025, 0.044; c = '#a8362a'
     m.box((-W / 2, 0, H / 2 + 0.012), (W, D, H), 'Paint', c, bevel=0.004)
     for s in (-1, 1):
         for x0, x1, z0, z1 in ((0.12, 0.44, 0.16, 0.86), (0.49, 0.81, 0.16, 0.86), (0.12, 0.44, 1.0, 1.42), (0.49, 0.81, 1.0, 1.42)):
