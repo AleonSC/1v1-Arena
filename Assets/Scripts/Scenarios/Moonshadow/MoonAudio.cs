@@ -167,6 +167,9 @@ namespace Moon
                 }
                 case CueKind.Block: At(wood ? Any(MoonNoise.Knock1, 2) : Any(MoonNoise.Steel1, 2), c.At, 0.5f + 0.4f * c.Size, 13f); break;
                 case CueKind.Parry: At(MoonNoise.Parry, c.At, 1f, 18f); if (wood) At(MoonNoise.Knock1, c.At, 0.8f, 13f); duck = 0.9f; break;
+                case CueKind.Clash: At(wood ? Any(MoonNoise.Knock1, 2) : Any(MoonNoise.Steel1, 2), c.At, 1f, 16f, 1.12f); At(MoonNoise.Parry, c.At, 0.3f + 0.35f * c.Size, 16f, 0.86f); duck = Mathf.Max(duck, 0.6f); break;
+                case CueKind.Dodge: At(MoonNoise.Cloth, c.At, 0.7f); At(MoonNoise.Dash, c.At, 0.4f, 8f, 1.2f); break;
+                case CueKind.Feint: At(MoonNoise.Cloth, c.At, 0.45f, 6f, 1.25f); break;
                 case CueKind.Break: At(MoonNoise.Broken, c.At, 1f, 16f); duck = 0.7f; break;
                 case CueKind.Catch: At(MoonNoise.Catch, c.At, 1f, 14f); duck = 0.7f; break;
                 case CueKind.Raise: At(w == Weapon.Bo ? MoonNoise.Cloth : MoonNoise.Draw, c.At, 0.3f, 5f); break;

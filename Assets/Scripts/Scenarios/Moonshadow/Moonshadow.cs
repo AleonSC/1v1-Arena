@@ -22,7 +22,8 @@ public class Moonshadow : Scenario
         {
             ("Assassinate", "Get right behind them, or above them, without having been seen: one stab is enough."),
             ("Combo", "Every light hit makes your next heavy faster and harder, up to three."),
-            ("Block", "Your guard breaks if you hold it too long. Block just as a blow lands: a perfect parry, and they're stunned."),
+            ("Block", "Block just as a blow lands: a perfect parry, and they're stunned. Hold it too long and it breaks."),
+            ("Dodge, feint", "Tap dash while you block to roll clear. Block early in your own heavy to call it off."),
             ("Lanterns", "Behind paper, a lantern shows where you are. Put it out."),
             ("Noise", "Running is heard, sneaking isn't. White arcs show what you hear."),
             ("Climb", "Run at a wall and hold jump. Lines, poles and beams can be walked on."),
@@ -34,7 +35,7 @@ public class Moonshadow : Scenario
             new Briefing.Binding("Ability", "[E]", "[H]", "[LB]"),
             new Briefing.Binding("Tools", "[R] [F]", "[Y] [P]", "[X] [Y]"),
             new Briefing.Binding("Jump, climb", "[Space]", "[Right Shift]", "[A]"),
-            new Briefing.Binding("Dash", "Hold [Shift]", "Hold [Period]", "[Left stick]"),
+            new Briefing.Binding("Dash, dodge", "Hold [Shift]", "Hold [Period]", "[Left stick]"),
             new Briefing.Binding("Sneak, slide, drop", "[C]", "[Comma]", "[B]"),
             new Briefing.Binding("Lantern, door", "[X]", "[N]", "[Right stick]"),
         },
@@ -143,7 +144,9 @@ public class Moonshadow : Scenario
             foreach (var c in sim.Cues)
                 switch (c.Kind)
                 {
-                    case CueKind.HeavyHit: SlowMo.Play(0.15f, 0.06f); break; // it lands
+                    case CueKind.Hit: SlowMo.Play(0.12f, 0.035f); break; // it lands
+                    case CueKind.HeavyHit: SlowMo.Play(0.07f, 0.085f); break;
+                    case CueKind.Clash: SlowMo.Play(0.1f, 0.06f + 0.06f * c.Size); break;
                     case CueKind.Parry: case CueKind.Catch: SlowMo.Play(0.2f, 0.16f); break;
                     case CueKind.Break: SlowMo.Play(0.25f, 0.14f); break;
                     case CueKind.Kill: SlowMo.Play(0.55f, 0.7f); break;

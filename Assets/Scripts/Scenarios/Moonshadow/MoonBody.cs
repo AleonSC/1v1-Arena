@@ -39,16 +39,23 @@ namespace Moon
         public void Set(Pose from) => Mix(from, from, 1f);
     }
 
-    /// <summary>The bones: works out where all sixteen are for a pose, and what the shader needs to bend the mesh. The joints are the same as in Art/Moonshadow/ninja.py.</summary>
+    /// <summary>
+    /// The bones: works out where all of them are for a pose, and what the shader needs to bend the mesh. The joints are the same as in
+    /// Art/Moonshadow/ninja.py. Shoulders, elbows, hips and knees have a bone of their own, turned half as far as the limb: a knee
+    /// bent double stays round.
+    /// </summary>
     public sealed class MoonBody
     {
-        public const int Hips = 0, Spine = 1, Chest = 2, Head = 3, UpperL = 4, ForeL = 5, HandL = 6, UpperR = 7, ForeR = 8, HandR = 9, ThighL = 10, ShinL = 11, FootL = 12, ThighR = 13, ShinR = 14, FootR = 15, Count = 16;
+        public const int Hips = 0, Spine = 1, Chest = 2, Head = 3, UpperL = 4, ForeL = 5, HandL = 6, UpperR = 7, ForeR = 8, HandR = 9, ThighL = 10, ShinL = 11, FootL = 12, ThighR = 13, ShinR = 14, FootR = 15, Halves = 16, Count = 24;
+        /// <summary>Between which two the halves are, from 16 on: shoulders, elbows, hips, knees, the left one first.</summary>
+        static readonly int[,] between = { { Chest, UpperL }, { Chest, UpperR }, { UpperL, ForeL }, { UpperR, ForeR }, { Hips, ThighL }, { Hips, ThighR }, { ThighL, ShinL }, { ThighR, ShinR } };
 
         const float S = 0.70710678f, UpperArm = 0.27f, Fist = 0.068f;
         static readonly Vector3 shoulder = new Vector3(0.175f, 1.4f, -0.005f), elbow = shoulder + new Vector3(0.27f * S, -0.27f * S, 0f), wrist = new Vector3(0.175f + 0.52f * S, 1.4f - 0.52f * S, 0.01f);
         static readonly Vector3 hip = new Vector3(0.092f, 0.91f, 0f), knee = new Vector3(0.098f, 0.5f, 0.012f), ankle = new Vector3(0.1f, 0.085f, -0.012f);
         static readonly Vector3 hips = new Vector3(0f, 0.95f, 0f), spine = new Vector3(0f, 1.08f, 0f), chest = new Vector3(0f, 1.24f, -0.005f), head = new Vector3(0f, 1.5f, 0.005f);
         static readonly float ForeArm = (wrist - elbow).magnitude, Thigh = (knee - hip).magnitude, Shin = (ankle - knee).magnitude;
+        static readonly Quaternion[] unturn = new Quaternion[Count];
         static readonly Matrix4x4[] rest = Rest();
 
         /// <summary>Where each bone begins and how it's turned, in the world.</summary>
@@ -60,13 +67,18 @@ namespace Moon
         public Vector3 GripL, GripR;
         public Quaternion HoldL, HoldR;
 
+        /// <summary>Where its weapon is: the katana and its sheath, the staff, or the right and the left sai. See Carry.</summary>
+        public Vector3 OneAt, TwoAt;
+        public Quaternion OneTurn = Quaternion.identity, TwoTurn = Quaternion.identity;
+
         static Vector3 Left(Vector3 v) => new Vector3(-v.x, v.y, v.z);
         static Quaternion Aim(Vector3 way, Vector3 up) => way.sqrMagnitude < 1e-8f ? Quaternion.identity : Quaternion.LookRotation(way, up);
 
         static Matrix4x4[] Rest()
         {
             var m = new Matrix4x4[Count];
-            void Bone(int i, Vector3 at, Quaternion turn) => m[i] = Matrix4x4.TRS(at, turn, Vector3.one).inverse;
+            var from = new Vector3[Count];
+            void Bone(int i, Vector3 at, Quaternion turn) { m[i] = Matrix4x4.TRS(at, turn, Vector3.one).inverse; unturn[i] = Quaternion.Inverse(turn); from[i] = at; }
             Bone(Hips, hips, Quaternion.identity); Bone(Spine, spine, Quaternion.identity); Bone(Chest, chest, Quaternion.identity); Bone(Head, head, Quaternion.identity);
             foreach (int s in new[] { -1, 1 })
             {
@@ -79,6 +91,7 @@ namespace Moon
                 Bone(leg + 1, M(knee), Aim(M(ankle) - M(knee), Vector3.forward));
                 Bone(leg + 2, M(ankle), Quaternion.identity);
             }
+            for (int i = Halves; i < Count; i++) Bone(i, from[between[i - Halves, 1]], Quaternion.identity);
             return m;
         }
 
@@ -102,9 +115,9 @@ namespace Moon
             Vector3 middle = new Vector3(0f, 0.95f, 0f), from = pos + root * (middle + p.Shift) - all * middle;
             Vector3 Out(Vector3 v) => from + all * v;
 
-            Quaternion between = Quaternion.Slerp(p.HipsTurn, p.Chest, 0.45f);
-            Vector3 low = p.Hips, mid = low + p.HipsTurn * (spine - hips), top = mid + between * (chest - spine), neck = top + p.Chest * (head - chest);
-            Put(Hips, Out(low), all * p.HipsTurn); Put(Spine, Out(mid), all * between); Put(Chest, Out(top), all * p.Chest); Put(Head, Out(neck), all * p.Head);
+            Quaternion waist = Quaternion.Slerp(p.HipsTurn, p.Chest, 0.45f);
+            Vector3 low = p.Hips, mid = low + p.HipsTurn * (spine - hips), top = mid + waist * (chest - spine), neck = top + p.Chest * (head - chest);
+            Put(Hips, Out(low), all * p.HipsTurn); Put(Spine, Out(mid), all * waist); Put(Chest, Out(top), all * p.Chest); Put(Head, Out(neck), all * p.Head);
 
             Vector3 fistR = top + p.Chest * p.FistR, fistL = top + p.Chest * p.FistL;
             Quaternion holdR = p.Chest * p.HoldR, holdL = p.Chest * p.HoldL;
@@ -120,6 +133,11 @@ namespace Moon
             HoldR = all * holdR; HoldL = all * holdL;
             Leg(ThighR, 1f, p, low, p.FootR, p.TurnR, p.KneeR, all, Out);
             Leg(ThighL, -1f, p, low, p.FootL, p.TurnL, p.KneeL, all, Out);
+            for (int i = Halves; i < Count; i++)
+            {
+                int a = between[i - Halves, 0], b = between[i - Halves, 1];
+                Put(i, At[b], Quaternion.Slerp(Turn[a] * unturn[a], Turn[b] * unturn[b], 0.5f));
+            }
 
             var press = Matrix4x4.identity;
             if (flat < 1f)
@@ -128,6 +146,51 @@ namespace Moon
                 press = Matrix4x4.TRS(pos + up * 0.03f, lie, new Vector3(1f, Mathf.Max(flat, 0.012f), 1f)) * Matrix4x4.TRS(pos, Quaternion.identity, Vector3.one).inverse;
             }
             for (int i = 0; i < Count; i++) Bones[i] = press * Matrix4x4.TRS(At[i], Turn[i], Vector3.one) * rest[i] * model;
+        }
+
+        /// <summary>Lays the weapon in its hands, or stow (0 to 1) where it's kept. ground: how high that is, so that nothing long goes into it.</summary>
+        public void Carry(Moon.Sim.Weapon w, float stow, float ground)
+        {
+            Vector3 low = At[Hips], back = At[Chest];
+            Quaternion hips_ = Turn[Hips], chest_ = Turn[Chest];
+            if (w == Moon.Sim.Weapon.Katana)
+            {
+                TwoAt = low + hips_ * new Vector3(-0.17f, 0.1f, 0.13f);
+                TwoTurn = Above(TwoAt, hips_ * Quaternion.LookRotation(new Vector3(-0.16f, -0.34f, -0.92f), Vector3.up), 0f, 0.74f, ground);
+                One(TwoAt - TwoTurn * Vector3.forward * 0.15f, TwoTurn, stow);
+                OneTurn = Above(OneAt, OneTurn, 0f, 0.88f, ground);
+            }
+            else if (w == Moon.Sim.Weapon.Bo)
+            {
+                One(back + chest_ * new Vector3(0f, 0f, -0.18f), chest_ * Quaternion.LookRotation(new Vector3(0.62f, 0.78f, 0.05f), Vector3.back), stow);
+                OneTurn = Above(OneAt, OneTurn, -0.92f, 0.92f, ground);
+            }
+            else
+            {
+                One(low + hips_ * new Vector3(0.17f, 0.13f, -0.1f), hips_ * Quaternion.LookRotation(new Vector3(0.1f, -1f, -0.18f), Vector3.back), stow);
+                Second(stow);
+                OneTurn = Above(OneAt, OneTurn, 0f, 0.46f, ground); TwoTurn = Above(TwoAt, TwoTurn, 0f, 0.46f, ground);
+            }
+        }
+
+        void One(Vector3 kept, Quaternion lies, float stow) { OneAt = Vector3.Lerp(GripR, kept, stow); OneTurn = Quaternion.Slerp(HoldR, lies, stow); }
+
+        /// <summary>The left sai, in the hand or in the belt.</summary>
+        public void Second(float stow)
+        {
+            TwoAt = Vector3.Lerp(GripL, At[Hips] + Turn[Hips] * new Vector3(-0.17f, 0.13f, -0.1f), stow);
+            TwoTurn = Quaternion.Slerp(HoldL, Turn[Hips] * Quaternion.LookRotation(new Vector3(-0.1f, -1f, -0.18f), Vector3.back), stow);
+        }
+
+        /// <summary>Turns something long, held at `at`, until neither end is under the ground. from, upTo: where its ends are along it.</summary>
+        static Quaternion Above(Vector3 at, Quaternion turn, float from, float upTo, float ground)
+        {
+            Vector3 way = turn * Vector3.forward;
+            float room = at.y - ground - 0.02f, least = upTo > 0f ? -room / upTo : -1f, most = from < 0f ? room / -from : 1f, y = Mathf.Clamp(way.y, Mathf.Clamp(least, -1f, 0.95f), Mathf.Clamp(most, -0.95f, 1f));
+            if (Mathf.Abs(y - way.y) < 1e-4f) return turn;
+            float flat = new Vector2(way.x, way.z).magnitude;
+            Vector3 along = flat > 1e-3f ? new Vector3(way.x, 0f, way.z) / flat : Vector3.forward;
+            return Quaternion.FromToRotation(way, along * Mathf.Sqrt(1f - y * y) + Vector3.up * y) * turn;
         }
 
         void Put(int i, Vector3 at, Quaternion turn) { At[i] = at; Turn[i] = turn; }

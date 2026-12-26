@@ -1,4 +1,4 @@
-// A ninja that isn't there: where a blink would end, and the rival through the walls once time is running out.
+// A ninja that isn't there: where a blink would end, where one was before a dodge, and the rival through the walls once time is running out.
 Shader "Moonshadow/Ghost"
 {
     Properties

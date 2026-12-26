@@ -67,6 +67,8 @@ namespace Moon.Sim
         public const float WallRunFor = 1.15f, WallRunMin = 4.5f, KickOut = 5.6f, KickUp = 6.6f;
         public const float Line = 5.2f, SlideFor = 0.75f, RollFor = 0.45f, RollFrom = 9.5f, HardFrom = 14.5f;
         public const float HookReach = 24f, HookSpeed = 19f;
+        /// <summary>A dodge: a dash out of a guard. How quick, how long nothing can touch it, how soon it can strike again, and what it takes out of the breath.</summary>
+        public const float DodgeSpeed = 7.4f, DodgeSafe = 0.24f, DodgeStrike = 0.26f, DodgeCost = 0.3f;
 
         // ---- fighting
         /// <summary>How long a guard lasts when nothing hits it, how soon it starts to come back, and how quickly.</summary>
@@ -74,6 +76,10 @@ namespace Moon.Sim
         /// <summary>A block is a perfect parry this soon after the button went down, but not when it is hammered.</summary>
         public const float Parry = 0.17f, ParryAgain = 0.45f;
         public const float ParryStun = 1.25f, BreakStun = 1.3f, CatchStun = 0.95f, Downed = 0.95f, Safe = 0.5f;
+        /// <summary>Two of the same kind of blow that meet stop each other. Early: how long before it would land one already counts.</summary>
+        public const float ClashEarly = 0.07f, ClashStun = 0.3f, ClashPush = 4.2f;
+        /// <summary>A heavy can be broken off with the guard until this much of the wind-up is over.</summary>
+        public const float Feint = 0.6f;
         /// <summary>Hits that land one after the other: each makes the next heavy quicker and harder, up to three.</summary>
         public const int Flow = 3;
         public const float FlowFor = 1.1f, FlowWind = 0.2f;
@@ -108,12 +114,15 @@ namespace Moon.Sim
             // Bo: all the way round, three times.
             new Blow { Wind = 0.34f, Live = 0.54f, Rest = 0.38f, Reach = 2.9f, Arc = 180f, Damage = 8f, Stun = 0.36f, Push = 1.2f, Guard = 0.19f, Lunge = 1.1f, Hits = 3 },
             // Sai: caught between the prongs, then both of them home. See CatchFrom.
-            new Blow { Wind = 0.32f, Live = 0.1f, Rest = 0.46f, Reach = 1.8f, Arc = 38f, Damage = 10f, Stun = 0.5f, Push = 4f, Guard = 0.34f, Lunge = 1.6f, Hits = 1 },
+            new Blow { Wind = 0.32f, Live = 0.1f, Rest = 0.46f, Reach = 1.8f, Arc = 38f, Damage = 9f, Stun = 0.5f, Push = 4f, Guard = 0.34f, Lunge = 1.6f, Hits = 1 },
         };
 
         /// <summary>While the sai's heavy is being wound up, from here on, it catches any blade that comes at it.</summary>
         public const float CatchFrom = 0.08f;
         public const float HeavyPerFlow = 3f, DashDamage = 3f, DashLunge = 1.6f;
+
+        /// <summary>How close a blow takes its owner to somebody: no closer than the weapon needs.</summary>
+        public static float Near(Weapon w) => w == Weapon.Katana ? 1.3f : w == Weapon.Bo ? 1.55f : 1.05f;
 
         public static int Chain(Weapon w) => w == Weapon.Katana ? katana.Length : w == Weapon.Bo ? bo.Length : sai.Length;
 
