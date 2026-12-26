@@ -78,6 +78,14 @@ For friends who are somewhere else.
 - In The Handoff the host's pick only goes out once the cases are open.
 - If Player 2 drops mid-match, or nothing is heard from them for a few seconds, the host pauses until they're back.
 
+## Friend's Pass
+Only one of you needs the full game. Friends join with the Friend's Pass, a free build of their own.
+- **In a friend's room** it's the whole game: every mini-game, both TVs, watching, the nook and the wardrobe. One full copy is enough for everybody in the room.
+- **At home** there's the living room, the wardrobe, the arcade and the nook. Opening your own room and starting a match, vs the bot or on one keyboard, take the full game.
+- What you win and wear is kept, and still there on the same PC once you get the full game.
+
+To make it: **Tools → 1v1 Arena → Build Friend's Pass**. It builds for the platform chosen in Build Profiles, into `Builds/Friend Pass/`. Make both builds from the same version of the project, or they won't connect. **Play As Friend's Pass** in the same menu tries it out in the editor.
+
 ## Controls (the same 5 buttons in most scenarios)
 | | Move | Action |
 |---|---|---|
@@ -1008,6 +1016,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 ## Structure
 - `Core/GameManager.cs` — round loop, scoring, scenario rotation, HUD
 - `Core/GameManager.Den.cs` — the living room: who's in it, joining and leaving, and what's unlocked. `GameManager.Lobby.cs` keeps it the same for everybody online: who's where, who plays whom, who watches. `GameManager.DenHud.cs` draws its prompts, wardrobe and phone, `GameManager.DenTv.cs` the match setup on the TV, `GameManager.DenTable.cs` is how you pick a game in the nook and play it, `GameManager.DenCards.cs` the buttons and words for the card games, `GameManager.DenArcade.cs` the same for the arcade cabinet
+- `Core/Edition.cs` — the full game or the Friend's Pass. `Editor/FriendPassMenu.cs` builds the second one
 - `Core/GameManager.FaceOff.cs` — the VS screen that opens a match. `Core/Den/Sim/FaceOff.cs` has its timing and camera (move the numbers at the top to make it longer or shorter), `Stance.FaceOff.cs` the poses, `Core/Den/DenStage.cs` + `Resources/Den/DenStage.shader` the stage, `Core/Den/FaceOffHud.cs` the names and the VS. The entrances to pick from: `Entrances.cs` (when, where, the camera and the light), `Stance.Entrance.cs` (the poses) and `Resources/Den/DenActs.cginc` (what's around them)
 - `Core/Den/Sim/` — the room without Unity: floor plan and walking (`Floor.cs`, `Guest.cs`), where you look in first person (`Gaze.cs`), who's here, the front door and the controllers (`Party.cs`), the games in the nook (`GameTable.cs`: the table and its bot, `TableGame.cs`: what every game has to be able to do and how a bot looks ahead, `Four.cs`, `Flip.cs`: Reversi, `Draughts.cs`: checkers, `Pairs.cs`, `Cards.cs`: what every card game shares, `Blackjack.cs`, `Poker.cs`, `War.cs`, `Fish.cs`, `Eights.cs`, `TableHand.cs`: the hand with the piece in it), the arcade (`VectorSector.cs`: the game, `VectorPicture.cs`: what it looks like, in triangles), poses (`Stance.cs`), everything to wear and how it's won (`Locker.cs`), and who picked which games (`Ballot.cs`). Tested in `Core/Den/Tests/`
 - `Core/Den/` + `Resources/Den/` — the room on screen: `DenRoom.cs`, `DenKid.cs` (characters and cords), `DenSkin.cs` (what makes them bend; `Den/Sim/Rig.cs` says where), `DenGames.cs` (the nook's shelf and what's on its table), `DenFour.cs`, `DenBoards.cs` and `DenCards.cs` (the pieces of each game), `DenArcade.cs` (what's on the arcade's glass, its bulbs and its stick), `DenLook.cs` (materials), `DenTune.cs` (the boombox), `Profile.cs` (what each player owns and wears)

@@ -119,6 +119,7 @@ public partial class GameManager
     void DrawRoom(float w, float h)
     {
         Pixel.Title(new Rect(34, 28, 600, 50), "1v1 ARENA", 45, TextAnchor.MiddleLeft);
+        if (Edition.Pass) Pixel.Say(new Rect(36, 80, 400, 36), "FRIEND'S PASS", 37, Color.white, TextAnchor.MiddleLeft);
 
         bool own = den.Views > 0;
         for (int v = 0; v < Mathf.Max(1, den.Views); v++) DrawSeen(v, h);
@@ -160,7 +161,7 @@ public partial class GameManager
         string turn = own ? padded ? "Press the right stick to see the room" : (den.Views > 1 ? "Mouse, I J K L: look  ·  " : "") + "V: see the room  ·  Esc: menu" : den.AtNook ? "Walk towards you to go back" : padded ? "Right stick turns the room" : "Q and E or right-drag turn the room";
         string walk = padded ? "Stick to walk, A to use" : rival == Rival.Friend ? $"{UI.Colored("WASD + Space", Tint(0))}   {UI.Colored("Arrows + Enter", Tint(1))}" : "WASD + Space, or click";
         var self = party.Guests[Me];
-        string next = self.Side >= 0 ? InGame(self) ? HowTo(padded) : "Waiting for somebody to sit down across from you" : LocalLinked ? WhyNot() ?? "Ready" : LooksOn(self) ? party.Playing(self.Tv) >= 0 ? "Tuning in" + Dots() : "Both controllers are taken: stay to watch, or try the other TV" : den.AtNook ? "Pick a game off the shelf, then sit down at the table" : "Sit down to play";
+        string next = self.Side >= 0 ? InGame(self) ? HowTo(padded) : "Waiting for somebody to sit down across from you" : LocalLinked ? WhyNot() ?? "Ready" : LooksOn(self) ? party.Playing(self.Tv) >= 0 ? "Tuning in" + Dots() : "Both controllers are taken: stay to watch, or try the other TV" : den.AtNook ? "Pick a game off the shelf, then sit down at the table" : PassAtHome ? "Pick up the phone to join a friend" : "Sit down to play";
         int gunner = ArcadePlayer;
         Pixel.Say(new Rect(34, h - 60, w - 68, 40), gunner >= 0 ? $"{UI.Colored("P" + (gunner + 1), Tint(gunner))}  ·  {HowToShoot(gunner)}" : $"{UI.Colored(next, Pixel.Gold)}  ·  {walk}  ·  {turn}", 34, Color.white, TextAnchor.MiddleLeft);
         if (rival == Rival.None && firstSeen && over == Over.None) Pixel.Say(new Rect(34, h - 60, w - 68, 40), $"{UI.Colored("Player 2", Tint(1))}: press {(Controls.Pads > 0 ? "A or Enter" : "Enter")} to come in", 34, Pixel.Tick(1.2f) ? Color.white : Pixel.Mist, TextAnchor.MiddleRight);
@@ -459,7 +460,13 @@ public partial class GameManager
         if (visiting) UI.Pixels(new Rect(r.x, y, r.width, 60), $"You're at a friend's place. {party.Count} of {Party.Most} here.", 37, Color.white);
         else if (!Hosting)
         {
-            if (Pixel.Button(new Rect(r.x, y, r.width, 76), "INVITE FRIENDS TO YOUR ROOM", 47)) StartHosting();
+            var invite = new Rect(r.x, y, r.width, 76);
+            if (Edition.Pass)
+            {
+                UI.Fill(invite, UI.Alpha(Pixel.Ink, 0.45f));
+                UI.Pixels(invite, "Friend's Pass: join anybody who has the full game", 37, Color.white);
+            }
+            else if (Pixel.Button(invite, "INVITE FRIENDS TO YOUR ROOM", 47)) StartHosting();
             // The field comes before the rooms: rooms come and go, and it would lose its cursor.
             var typed = new Rect(r.x, r.y + 450f, r.width, 70f);
             // Enter joins, unless it's the same key press that opened the field.
@@ -476,7 +483,7 @@ public partial class GameManager
         else
         {
             if (party.Count > 1) UI.Pixels(new Rect(r.x, y, r.width, 40), $"{party.Count} of {Party.Most} are here. There's room for more.", 34, Color.white);
-            else UI.Pixels(new Rect(r.x, y, r.width, 40), "Up to three friends can come.", 34, Color.white);
+            else UI.Pixels(new Rect(r.x, y, r.width, 40), "Up to three friends can come: the free Friend's Pass will do.", 34, Color.white);
             y += 42f;
             if (NetSession.Instance.Findable) { UI.Pixels(new Rect(r.x, y, r.width, 40), "On your network: they pick up the phone, and your room is there.", 34, Pixel.Gold); y += 42f; }
             UI.Pixels(new Rect(r.x, y, r.width, 40), $"{(NetSession.Instance.Findable ? "Anywhere else: they" : "They")} type one of these (port {NetSession.Port}):", 34, Pixel.Mist);

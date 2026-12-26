@@ -236,8 +236,8 @@ public partial class GameManager
             return hit;
         }
         bool guests = rival == Rival.Online && party.Count > 1; // nobody hangs up on them by accident
-        if (Tab("2 PLAYERS", rival == Rival.Friend, !guests)) Choose(Rival.Friend);
-        if (Tab("VS BOT", rival == Rival.Bot, !guests)) Choose(Rival.Bot);
+        if (Tab("2 PLAYERS", rival == Rival.Friend, !guests && !Edition.Pass)) Choose(Rival.Friend);
+        if (Tab("VS BOT", rival == Rival.Bot, !guests && !Edition.Pass)) Choose(Rival.Bot);
         if (Tab("ONLINE", rival == Rival.Online)) Show(Over.Phone);
         if (Tab("SETTINGS", false)) Show(Over.Settings);
     }

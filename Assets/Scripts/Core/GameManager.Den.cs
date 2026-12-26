@@ -191,7 +191,7 @@ public partial class GameManager
 
     void StartHosting()
     {
-        if (Hosting) return;
+        if (Hosting || Edition.Pass) return;
         if (rival != Rival.None) { party.Guests[1].Vanish(); homeward[1] = false; Gone(1); }
         var net = NetSession.StartHost();
         if (!net.Status.StartsWith("Hosting")) { ReturnToMenu(net.Status); over = Over.Phone; return; }
@@ -606,9 +606,13 @@ public partial class GameManager
 
     // ------------------------------------------------------------------ the match
 
+    /// <summary>On the Friend's Pass, and not in somebody's room: matches have to wait until we are.</summary>
+    static bool PassAtHome => Edition.Pass && !Online;
+
     /// <summary>Why a match can't start yet, or null. Two players have to have picked the very same games.</summary>
     string WhyNot()
     {
+        if (PassAtHome) return "Join a friend who has the full game";
         Guest one = party.Guests[0], two = party.Guests[1];
         switch (rival)
         {
