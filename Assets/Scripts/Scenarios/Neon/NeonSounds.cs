@@ -7,7 +7,7 @@ namespace Neon
     /// <summary>What Ricochet can sound like. The first two go on and on.</summary>
     public enum Noise { Crowd, Burn, Throw, Glass1, Glass2, Glass3, Fizz, Pick, Catch, Bat, Hit, Out, Dodge, Plant, Close, Drop, Lost, Rush, Come, Slow, Roar, Count }
 
-    /// <summary>All its sounds, worked out from nothing on another thread the first time it is played: hollow, electric, with a lot of room round them.</summary>
+    /// <summary>All its sounds, worked out from nothing on another thread the first time it is played: hollow, electric, with a lot of room round them. Post Haste borrows the tools (PostsSounds.cs).</summary>
     public static class NeonSounds
     {
         const int Rate = 32000;
@@ -56,7 +56,7 @@ namespace Neon
         }
 
         /// <summary>So many seconds, from a sum that knows the time. room: how much echo, long: for how long.</summary>
-        static float[] Of(float seconds, Func<float, float> at, float room, float lasts, float loud, float bright = 0.8f)
+        internal static float[] Of(float seconds, Func<float, float> at, float room, float lasts, float loud, float bright = 0.8f)
         {
             int n = (int)(Rate * seconds), tail = room > 0f ? (int)(Rate * lasts) : 0;
             var dry = new float[n + tail];
@@ -86,13 +86,13 @@ namespace Neon
         }
 
         /// <summary>Takes the edge off, twice. bright: 1 leaves it alone.</summary>
-        static void Dull(float[] v, float bright)
+        internal static void Dull(float[] v, float bright)
         {
             float a = 0f, b = 0f;
             for (int i = 0; i < v.Length; i++) { a += (v[i] - a) * bright; b += (a - b) * bright; v[i] = b; }
         }
 
-        static float[] Level(float[] v, float to)
+        internal static float[] Level(float[] v, float to)
         {
             float peak = 1e-4f;
             for (int i = 0; i < v.Length; i++) { v[i] = (float)Math.Tanh(v[i]); peak = Math.Max(peak, Math.Abs(v[i])); }
@@ -101,7 +101,7 @@ namespace Neon
         }
 
         /// <summary>Makes a loop of it: the piece past the end fades into the beginning.</summary>
-        static float[] Closed(float[] raw, int n)
+        internal static float[] Closed(float[] raw, int n)
         {
             int over = raw.Length - n;
             var o = new float[n];
