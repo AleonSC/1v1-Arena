@@ -60,7 +60,8 @@ namespace Den.Sim
         }
     }
 
-    public enum Use { None, Seat, Wardrobe, Phone, Boombox, Lights, Door, Shelf, Arcade }
+    /// <summary>Mail and Parcel are at the front door too: what it's for depends on what they have in their hand, or outside.</summary>
+    public enum Use { None, Seat, Wardrobe, Phone, Boombox, Lights, Door, Shelf, Arcade, Catalogue, Mail, Parcel }
 
     /// <summary>Something to press a button at. At: where it is, From: where you stand for it.</summary>
     public struct Spot
@@ -122,6 +123,7 @@ namespace Den.Sim
             Put("Records", -0.25f, 2.3f, 180f, 0.2f, 0.17f), Put("Rug", 0.62f, 0.35f, 0f),
             Put("GameTable", NookX, NookZ, 0f, 0.34f, 0.28f), Put("StoolRed", NookX - 0.5f, NookZ, 90f, 0.15f, 0.15f, true), Put("StoolYellow", NookX + 0.5f, NookZ, 270f, 0.15f, 0.15f, true),
             Put("GameShelf", NookX, -Deep - NookDeep + 0.13f, 0f, 1.16f, 0.13f),
+            Put("Catalogue", -0.80f, -0.62f, 270f), Put("Stash", -0.86f, -1.06f, 262f),
         };
 
         static Placed Lie(string name, float x, float z, float turn, float halfX, float halfZ, float high, bool round = false) =>
@@ -178,7 +180,20 @@ namespace Den.Sim
             new Spot { What = Use.Door, At = new Vector2(DoorX, 2.4f), From = Mat, Reach = 0.8f },
             new Spot { What = Use.Shelf, At = new Vector2(NookX, -Deep - NookDeep + 0.13f), From = new Vector2(NookX, ShelfWalk), Reach = 0.34f, Along = 0.95f },
             new Spot { What = Use.Arcade, At = new Vector2(ArcadeX - 0.25f, ArcadeZ), From = new Vector2(1.90f, ArcadeZ + 0.19f), Reach = 0.55f },
+            new Spot { What = Use.Catalogue, At = new Vector2(-0.80f, -0.62f), From = new Vector2(-0.30f, -0.62f), Reach = 0.6f },
         };
+
+        // ------------------------------------------------------------------ the catalogue, and the mail
+
+        /// <summary>Where the hips of whoever reads the catalogue are, flat on their stomach, and which way they face.</summary>
+        public static Vector2 Reads => Thing("Catalogue").At + new Vector2(0.72f, 0f);
+        public const float ReadTurn = 270f;
+        /// <summary>Where the slot in the front door is while that's shut, and where you stand to put something through it.</summary>
+        public static readonly Vector3 MailSlot = new Vector3(DoorX, 0.942f, Deep + 0.015f);
+        public static readonly Vector2 MailStand = new Vector2(DoorX, 2.06f);
+        /// <summary>Where parcels are left, where you stand to pick one up, and where you open it.</summary>
+        public static readonly Vector2 Doorstep = new Vector2(DoorX + 0.12f, 3.02f), LiftStand = new Vector2(DoorX + 0.12f, 2.62f), UnboxStand = new Vector2(-1.62f, 0.96f);
+        public const float UnboxTurn = 168f;
 
         // ------------------------------------------------------------------ the arcade
 

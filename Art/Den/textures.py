@@ -201,6 +201,72 @@ def Jazz():
     store('Jazz', im)
 
 
+def TieDye():
+    """Two swirls, in every colour the bucket had."""
+    n = 512; x, y = np.meshgrid(np.arange(n) / n, np.arange(n) / n); wob = noise(n, n, 71, 64) - 0.5; fine = noise(n, n, 72, 16) - 0.5
+    near = lambda a, c: (a - c + 0.5) % 1.0 - 0.5
+    r1, a1 = np.hypot(near(x, 0.25), near(y, 0.30)), np.arctan2(near(y, 0.30), near(x, 0.25)); r2, a2 = np.hypot(near(x, 0.75), near(y, 0.80)), np.arctan2(near(y, 0.80), near(x, 0.75))
+    one = r1 < r2; r, a = np.where(one, r1, r2), np.where(one, a1, -a2); t = (a / (2 * math.pi) * 2 + r * 4.2 + wob * 0.5 + fine * 0.12) % 1.0
+    tones = np.array([hexed(c) for c in ('#f7d23a', '#f0862c', '#e23a6a', '#8a3ab8', '#2a6fd8', '#2ab8a8', '#7ac83a', '#f7d23a')], np.float32); at = t * 7; i = at.astype(int) % 7; k = (at - np.floor(at))[..., None]; k = np.clip((k - 0.25) * 2, 0, 1)
+    c = tones[i] * (1 - k) + tones[i + 1] * k; seam = np.exp(-((r1 - r2) / 0.03) ** 2)
+    streak = np.clip(np.abs(np.sin(a * 9 + wob * 9 + r * 20)) ** 14 + seam * 0.35, 0, 1)[..., None] * 0.55
+    store('TieDye', c * (1 - streak) + 246 * streak)
+
+
+def Camo():
+    n = 512; out = np.full((n, n, 3), hexed('#7d8450'), np.float32)
+    for seed, c, much in ((81, '#4d5a32', 0.52), (82, '#5e4630', 0.60), (83, '#262b1e', 0.66)): out[noise(n, n, seed, 64) * 0.72 + noise(n, n, seed + 10, 32) * 0.28 > much] = hexed(c)
+    im = Image.fromarray(out.astype(np.uint8)).filter(ImageFilter.ModeFilter(9)); store('Camo', np.asarray(im, np.float32) * (0.90 + 0.18 * noise(n, n, 84, 2))[..., None])
+
+
+def Leopard():
+    """Fake."""
+    n = 512; r = random.Random(12); spots = []
+    while len(spots) < 62:  # not on top of each other
+        p = (r.random(), r.random())
+        if all(math.hypot((p[0] - q[0] + 0.5) % 1 - 0.5, (p[1] - q[1] + 0.5) % 1 - 0.5) > 0.098 for q in spots): spots.append(p)
+    shapes = [[(r.uniform(0, 360), r.uniform(60, 110)) for _ in range(3)] + [r.uniform(0.8, 1.15)] for _ in spots]
+    im = Image.new('RGB', (n * 3, n * 3), hexed('#d49a52')); d = ImageDraw.Draw(im)
+    for (x, y), (*arcs, size) in zip(spots, shapes):
+        for ox in (-1, 0, 1):
+            for oy in (-1, 0, 1):
+                cx, cy, q = (x + ox) * n * 3, (y + oy) * n * 3, 74 * size
+                d.ellipse((cx - q * 0.72, cy - q * 0.62, cx + q * 0.72, cy + q * 0.62), fill=hexed('#a4622a'))
+                for a, w in arcs: d.arc((cx - q, cy - q * 0.9, cx + q, cy + q * 0.9), a, a + w, fill=hexed('#26170f'), width=int(30 * size))
+    im = im.resize((n, n), Image.LANCZOS); store('Leopard', np.asarray(im, np.float32) * (0.86 + 0.26 * noise(n, n, 91, 2))[..., None]); bumps('Leopard', noise(n, n, 91, 2) * 0.6 + noise(n, n, 92, 4) * 0.4, 1.8)
+
+
+def Checker():
+    """How much of the second colour."""
+    n = 256; x, y = np.meshgrid(np.arange(n), np.arange(n)); store('Checker', np.repeat((((x // 64 + y // 64) % 2) * 255.0)[..., None], 3, 2))
+
+
+def Tartan():
+    n = 256; line = np.zeros(n); line[40:104] = 0.55; line[116:124] = 0.9; line[168:176] = 0.55; line[184:192] = 0.55
+    x, y = np.meshgrid(np.arange(n), np.arange(n)); a = np.clip(line[None] * 0.62 + line[:, None] * 0.62, 0, 1) * (0.88 + 0.12 * ((x + y) // 2 % 2)); store('Tartan', np.repeat((a * 255.0)[..., None], 3, 2))
+
+
+def Cow():
+    n = 512; a = noise(n, n, 97, 128) * 0.8 + noise(n, n, 98, 32) * 0.2; im = Image.fromarray(((a > 0.56) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(5)).point(lambda v: 255 if v > 127 else 0).filter(ImageFilter.GaussianBlur(0.8))
+    store('Cow', np.repeat(np.asarray(im, np.float32)[..., None], 3, 2))
+
+
+KNIT = [  # one row of stitches after the other: r red, g green, w white, y yellow, b blue
+    'rrrrrrrrrrrrrrrr', 'wwrrwwrrwwrrwwrr', 'rwwrrwwrrwwrrwwr', 'rrwwrrwwrrwwrrww', 'rrrrrrrrrrrrrrrr', 'gggggggggggggggg', 'wwwwwwwwwwwwwwww', 'wwwgwwwwwwwgwwww', 'wwgggwwwwwgggwww', 'wwgggwwwwwgggwww', 'wgggggwwwgggggww',
+    'wwgggwwwwwgggwww', 'wgggggwwwgggggww', 'gggggggwgggggggw', 'wwwrwwwwwwwrwwww', 'wwwrwwwwwwwrwwww', 'wwwwwwwwwwwwwwww', 'gggggggggggggggg', 'bbbbbbbbbbbbbbbb', 'bbbybbbbbbbwbbbb', 'bybybybbbwbwbwbb', 'bbyyybbbbbwwwbbb', 'byyyyybbbwwwwwbb',
+    'bbyyybbbbbwwwbbb', 'bybybybbbwbwbwbb', 'bbbybbbbbbbwbbbb', 'bbbbbbbbbbbbbbbb', 'rrrrrrrrrrrrrrrr', 'yryryryryryryryr', 'ryryryryryryryry', 'rrrrrrrrrrrrrrrr', 'gwgwgwgwgwgwgwgw']
+
+
+def Knit():
+    """Trees, stars and good intentions, stitch by stitch."""
+    k = 32; n = 16 * k; tones = dict(r='#b02a2a', g='#1f6b45', w='#f0e8d4', y='#f0b429', b='#22427a'); im = Image.new('RGB', (n * 2, n * 2)); d = ImageDraw.Draw(im); up = np.zeros((n, n), np.float32)
+    for j, row in enumerate(KNIT):
+        for i, c in enumerate(row):
+            x, y, w, h = i * 2 * k, j * k, 2 * k, k; tone = np.array(hexed(tones[c])); d.rectangle((x, y, x + w, y + h), fill=tuple((tone * 0.72).astype(int)))
+            for s in (-1, 1): m_ = x + w / 2; d.polygon([(m_ + s * 1, y + h * 0.42), (m_ + s * w * 0.46, y - h * 0.10), (m_ + s * w * 0.46, y + h * 0.62), (m_ + s * 1, y + h * 1.12)], fill=tuple((tone * (1.0 if s > 0 else 0.93)).astype(int)))
+    im = im.resize((n, n), Image.LANCZOS); store('Knit', np.asarray(im, np.float32)); g = np.asarray(im.convert('L'), np.float32) / 255; x, y = np.meshgrid(np.arange(n), np.arange(n)); bumps('Knit', np.abs(np.sin(x * math.pi / k)) * 0.7 + 0.3 * np.abs(np.sin(y * math.pi * 2 / k)), 1.8)
+
+
 def Denim():
     n = 512
     x, y = np.meshgrid(np.arange(n), np.arange(n))
@@ -543,7 +609,7 @@ def Cards():
     store('Cards', im, Image.new('L', im.size, 128))
 
 
-ALL = [Carpet, Wallpaper, Rug, Plaid, Quilt, Stripes, Jazz, Denim, Hair, Posters, Decals, Prints, Cards]
+ALL = [Carpet, Wallpaper, Rug, Plaid, Quilt, Stripes, Jazz, Denim, TieDye, Camo, Leopard, Checker, Tartan, Cow, Knit, Hair, Posters, Decals, Prints, Cards]
 if __name__ == '__main__':
     for f in ALL:
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f()

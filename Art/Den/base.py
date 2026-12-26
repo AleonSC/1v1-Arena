@@ -24,11 +24,11 @@ WIDE, DEEP, TALL = PLAN['wide'], PLAN['deep'], PLAN['tall']  # half, half, full
 kit.MATERIALS.update({
     'Carpet': ('Carpet', 1.2, 0.04, 0.0), 'Wallpaper': ('Wallpaper', 1.0, 0.16, 0.0), 'Rug': ('Rug', 0.0, 0.05, 0.0), 'Plaid': ('Plaid', 0.55, 0.06, 0.0),
     'Quilt': ('Quilt', 0.0, 0.06, 0.0), 'Decal': ('Decals', 0.0, 0.45, 0.0), 'Paper': ('Posters', 0.0, 0.3, 0.0), 'Print': ('Prints', 0.0, 0.1, 0.0), 'Card': ('Cards', 0.0, 0.35, 0.0),
-    'Panel': ('Wood', 0.9, 0.42, 0.0), 'Steel': ('Metal', 0.8, 0.6, 0.85), 'Plastic': ('Smooth', 1.0, 0.55, 0.0), 'Gloss': ('Smooth', 1.0, 0.9, 0.0),
+    'Page': ('Shop', 0.0, 0.5, 0.0), 'Panel': ('Wood', 0.9, 0.42, 0.0), 'Steel': ('Metal', 0.8, 0.6, 0.85), 'Plastic': ('Smooth', 1.0, 0.55, 0.0), 'Gloss': ('Smooth', 1.0, 0.9, 0.0),
     'Rubber': ('Smooth', 1.0, 0.3, 0.0), 'Cloth': ('Fabric', 0.16, 0.06, 0.0), 'Denim': ('Fabric', 0.1, 0.08, 0.0), 'Hair': ('Hair', 0.25, 0.42, 0.0),
     'Screen': ('Smooth', 1.0, 0.9, 0.0), 'Pane': ('Outside', 0.0, 0.9, 0.0), 'Mirror': ('Smooth', 1.0, 1.0, 1.0), 'Shade': ('Fabric', 0.2, 0.05, 0.0),
 })
-PICTURES = ('Decal', 'Paper', 'Print', 'Card', 'Rug', 'Quilt')
+PICTURES = ('Page', 'Decal', 'Paper', 'Print', 'Card', 'Rug', 'Quilt')
 
 NEUTRAL = '#808080'  # what the pictures that repeat are painted for
 BLACK, INK, GREY, PUTTY, CREAM, WHITE = '#1b1b1e', '#0e0e10', '#6d6e73', '#b9b1a0', '#e8dfc8', '#f2eee4'
@@ -64,6 +64,19 @@ cells('Decal', ['Clock'], 1536, 1536, 192, 192, 1)
 cells('Decal', ['Switch'], 1728, 1536, 96, 192, 1)
 cells('Decal', ['Tag'], 1824, 1536, 224, 192, 1)
 cells('Card', ['Card%d' % i for i in range(52)] + ['CardBack'], 0, 0, 227, 317, 9)  # rank * 4 + suit, the odd ones black, as in Cards.cs
+
+
+# Shop.png, which DenShop.cs and GameManager.DenShop.cs know by heart: a photo of everything in the catalogue, in its order, then the money and the paper.
+cells('Page', ['Photo%d' % i for i in range(24)], 0, 0, 340, 340, 6)
+cells('Page', ['Bill20', 'Bill10', 'Bill5', 'Bill1'], 0, 1360, 512, 218, 4)
+cells('Page', ['Coin25', 'Coin10', 'Coin5', 'Coin1'], 0, 1578, 128, 128, 4)
+cells('Page', ['Spread'], 512, 1578, 640, 440, 1)
+cells('Page', ['Savings'], 1152, 1578, 512, 192, 1)
+cells('Page', ['Label'], 1664, 1578, 384, 240, 1)
+cells('Page', ['Envelope'], 1152, 1770, 448, 256, 1)
+cells('Page', ['Cover'], 0, 1706, 250, 340, 1)
+cells('Page', ['Stamp'], 250, 1706, 256, 256, 1)
+cells('Page', ['Mark'], 1664, 1818, 384, 230, 1)
 
 
 def cell(name, inset=2, flip=False):

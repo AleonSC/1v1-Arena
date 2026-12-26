@@ -8,8 +8,8 @@ namespace Strip.Sim
     /// Runs a Meet in real time and says where to draw the cars. The view can't tell a Host (also for two on one machine, or a
     /// bot) from a Guest.
     ///
-    /// The cars never touch each other. So online each player's machine drives its own car, against lights that both work out from
-    /// the same seed, and tells the other how it is doing. Nobody ever waits for the network, and a run is decided by each car's
+    /// The cars never touch each other. So online each player's machine drives its own car, to music
+    /// that both have, and tells the other how it is doing. Nobody ever waits for the network, and a run is decided by each car's
     /// own clock from green to the line.
     /// </summary>
     public abstract class Runner
@@ -25,7 +25,7 @@ namespace Strip.Sim
         /// <summary>This machine's own steps into the run.</summary>
         protected int Steps;
 
-        protected Runner(int seed) { Meet = new Meet(seed); }
+        protected Runner() { Meet = new Meet(); }
 
         /// <summary>Seconds into this run, as this machine sees it.</summary>
         public float Clock => Steps * Rules.Dt + Leftover;
@@ -79,7 +79,7 @@ namespace Strip.Sim
         /// <summary>Seconds between the joiner's clock and this one when their last message arrived.</summary>
         float lag;
 
-        public Host(int seed, Brain brain = null, bool online = false) : base(seed) { this.brain = brain; this.online = online; id = seed; }
+        public Host(int id, Brain brain = null, bool online = false) { this.brain = brain; this.online = online; this.id = id; }
 
         public override bool Running => running;
         public override bool Away(int car) => online && car == 1;
@@ -94,9 +94,9 @@ namespace Strip.Sim
             {
                 stepped = true;
                 Remember();
-                float green = Meet.Green;
-                Meet.Cars[0].Step(one, green);
-                if (!online) Meet.Cars[1].Step(brain != null ? brain.Think(Meet.Cars[1], green, Meet.Run) : two, green);
+                var chart = Meet.Chart;
+                Meet.Cars[0].Step(one, chart);
+                if (!online) Meet.Cars[1].Step(brain != null ? brain.Think(Meet.Cars[1], chart) : two, chart);
                 Steps++;
                 if (Meet.Judge(online)) { Steps = 0; Remember(); }
                 Look();
@@ -140,7 +140,7 @@ namespace Strip.Sim
         bool fresh, running;
         float id, lag, delay = 0.03f;
 
-        public Guest(bool watch = false) : base(1) { this.watch = watch; word = new Meet(1); }
+        public Guest(bool watch = false) { this.watch = watch; word = new Meet(); }
 
         /// <summary>The host has said something at all.</summary>
         public bool Ready { get; private set; }
@@ -175,7 +175,7 @@ namespace Strip.Sim
             if (running)
             {
                 // Until the lights start, a touch faster or slower than real time brings this clock level with the host's.
-                bool calm = Now < -Rules.Ambers * Rules.AmberGap - 0.1f || watch;
+                bool calm = Now < -Rules.Ambers * Meet.Chart.Beat - 0.15f || watch;
                 float off = watch ? word.Clock + heard - Clock : (lag - (Clock - word.Clock - heard)) * 0.5f;
                 Leftover += dt * (calm ? 1f + Mathf.Clamp(off * 0.8f, -0.1f, 0.1f) : 1f);
                 heard += dt;
@@ -183,7 +183,7 @@ namespace Strip.Sim
                 {
                     stepped = true;
                     Remember();
-                    if (!watch) Meet.Cars[1].Step(mine, Meet.Green);
+                    if (!watch) Meet.Cars[1].Step(mine, Meet.Chart);
                     Steps++;
                 }
             }
@@ -205,7 +205,7 @@ namespace Strip.Sim
 
             bool first = !Ready, next = word.Run != Meet.Run;
             Ready = true; running = on > 0.5f;
-            Meet.Seed = word.Seed; Meet.Run = word.Run; Meet.Tick = word.Tick; Meet.Since = word.Since; Meet.Shown = word.Shown;
+            Meet.Run = word.Run; Meet.Tick = word.Tick; Meet.Since = word.Since; Meet.Shown = word.Shown;
             Meet.Winner = word.Winner; Meet.Champion = word.Champion;
             for (int i = 0; i < 2; i++) { Meet.Wins[i] = word.Wins[i]; Meet.Slips[i] = word.Slips[i]; }
             // This car's own story ends here, whatever the host still has to hear about it.

@@ -68,11 +68,12 @@ namespace Aces
 
         static void Put(Texture t, Vector2 at, float size, Color c) => UI.Image(new Rect(at.x - size, at.y - size, size * 2f, size * 2f), t, c);
 
-        /// <summary>The same, turned clockwise by so many degrees.</summary>
-        static void Put(Texture t, Vector2 at, float size, Color c, float turn)
+        /// <summary>The same, turned clockwise by so many degrees. `left` is where the group it is drawn in starts: GUI.matrix counts from the edge of the screen.</summary>
+        static void Put(Texture t, Vector2 at, float size, Color c, float turn, float left)
         {
             var was = GUI.matrix;
-            GUI.matrix = was * Matrix4x4.TRS(at, Quaternion.Euler(0f, 0f, turn), Vector3.one) * Matrix4x4.Translate(-at);
+            var pivot = new Vector2(at.x + left, at.y);
+            GUI.matrix = was * Matrix4x4.TRS(pivot, Quaternion.Euler(0f, 0f, turn), Vector3.one) * Matrix4x4.Translate(-pivot);
             Put(t, at, size, c);
             GUI.matrix = was;
         }
@@ -126,7 +127,7 @@ namespace Aces
                     bool got = k < b.P[p].Kills;
                     // Each one is a plane of the rival's, going down
                     float big = got && k == b.P[p].Kills - 1 ? 1f + fresh * 0.8f : 1f;
-                    Put(planeShape, at, 19f * big, got ? AcesLook.Of(1 - p) : new Color(1f, 1f, 1f, 0.16f), got ? 180f : 0f);
+                    Put(planeShape, at, 19f * big, got ? AcesLook.Of(1 - p) : new Color(1f, 1f, 1f, 0.16f), got ? 180f : 0f, 0f);
                 }
             }
         }
@@ -163,7 +164,7 @@ namespace Aces
                 float t = view.SinceGift[p];
                 UI.Text(new Rect(r.x, 262f, r.width, 70f), gift == 0 ? "REPAIRED" : gift == 1 ? "ROCKETS" : "HOT GUNS", Mathf.RoundToInt(48f * (1f + 0.4f * Mathf.Exp(-t * 14f))), UI.Alpha(Color.Lerp(AcesLook.Gifts[gift], Color.white, 0.25f), Mathf.Clamp01((1.6f - t) * 3f)), TextAnchor.MiddleCenter, true, 3);
             }
-            Dials(b, view, p, r, narrow);
+            Dials(b, view, p, r, left, narrow);
         }
 
         /// <summary>Where the guns point, how hot they are, and where the mouse has put the stick.</summary>
@@ -223,8 +224,8 @@ namespace Aces
                 way.Normalize();
                 float reach = Mathf.Min(r.width * 0.5f - 80f, 330f);
                 var mid = new Vector2(r.center.x, 500f) + way * reach;
-                Put(arrow, mid, 25f, new Color(0f, 0f, 0f, 0.45f), Mathf.Atan2(way.x, -way.y) * Mathf.Rad2Deg);
-                Put(arrow, mid, 21f, c, Mathf.Atan2(way.x, -way.y) * Mathf.Rad2Deg);
+                Put(arrow, mid, 25f, new Color(0f, 0f, 0f, 0.45f), Mathf.Atan2(way.x, -way.y) * Mathf.Rad2Deg, left);
+                Put(arrow, mid, 21f, c, Mathf.Atan2(way.x, -way.y) * Mathf.Rad2Deg, left);
                 var text = mid - way * 48f;
                 UI.Text(new Rect(text.x - 80f, text.y - 15f, 160f, 30f), says, 22, c, TextAnchor.MiddleCenter, true, 2);
                 return;
@@ -304,7 +305,7 @@ namespace Aces
                 Vector3 own = eye.transform.InverseTransformPoint(b.Shots[which].Pos);
                 var way = new Vector2(own.x, -own.y).normalized;
                 var at = new Vector2(r.center.x, 500f) + way * Mathf.Min(r.width * 0.5f - 60f, 250f);
-                Put(rocketShape, at, 22f, Color.Lerp(UI.Danger, Color.white, UI.Pulse(24f)), Mathf.Atan2(-way.x, way.y) * Mathf.Rad2Deg);
+                Put(rocketShape, at, 22f, Color.Lerp(UI.Danger, Color.white, UI.Pulse(24f)), Mathf.Atan2(-way.x, way.y) * Mathf.Rad2Deg, left);
                 bool flares = me.FlareIn <= 0f;
                 if (far < Battle.ShakeRange && me.RollIn <= 0f) { Shout(r, line, "ROLL!  (" + Key(p, "R", "U", "X") + ")", UI.Danger, 58, 28f); return; }
                 string drop = "FLARES!  (" + Key(p, "Q", "P", "Y") + ")";
@@ -325,7 +326,7 @@ namespace Aces
         }
 
         /// <summary>Health and energy on the left; rockets, flares and the roll on the right.</summary>
-        void Dials(Battle b, AcesView view, int p, Rect r, bool narrow)
+        void Dials(Battle b, AcesView view, int p, Rect r, float left, bool narrow)
         {
             var me = b.P[p];
             float wide = narrow ? 300f : 380f, y = 974f, x = r.x + 30f;
@@ -364,9 +365,9 @@ namespace Aces
             if (!lit && me.Flying) UI.Text(new Rect(flare.x - 30f, flare.y - 16f, 60f, 32f), Mathf.CeilToInt(me.FlareIn).ToString(), 22, Color.white, TextAnchor.MiddleCenter, true, 2);
             var roll = new Vector2(right - box * 0.5f, y + 28f);
             bool ready = me.Flying && me.RollIn <= 0f;
-            float left = Mathf.Clamp01(me.RollIn / Rules.RollEvery);
+            float wait = Mathf.Clamp01(me.RollIn / Rules.RollEvery);
             UI.Circle(roll, 25f, Back);
-            Put(planeShape, roll, 22f, ready ? Sky : new Color(1f, 1f, 1f, 0.22f + 0.4f * (1f - left)), me.Rolling ? Time.unscaledTime * 900f : 0f);
+            Put(planeShape, roll, 22f, ready ? Sky : new Color(1f, 1f, 1f, 0.22f + 0.4f * (1f - wait)), me.Rolling ? Time.unscaledTime * 900f : 0f, left);
             Put(ring, roll, 26f, ready ? UI.Alpha(Sky, 0.9f) : new Color(1f, 1f, 1f, 0.15f));
             if (me.Hot > 0f)
             {
