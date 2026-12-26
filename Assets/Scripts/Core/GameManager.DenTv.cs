@@ -7,6 +7,7 @@ using UnityEngine;
 /// The menu on the TV: who plays, to how many, and which games. Both players choose at the same time, each with a frame in
 /// their own colour, and every game shows who has picked it: a red 1 and a blue 2, or whichever two of the four sit at this TV.
 /// Gold means both have. START only works once they've picked exactly the same games. Against the bot there's nobody to agree with.
+/// The ! on a game explains it, in the window that comes before its rounds.
 ///
 /// It is drawn on the glass, wherever that is on the screen, on a picture of 1440 by 1080. It looks like a 16-bit cartridge:
 /// the glass itself shows the sunset (DenScreen.shader), and over it go blue windows and pixel lettering (Pixel), and the
@@ -21,6 +22,7 @@ public partial class GameManager
     readonly Rect[] tvOn = new Rect[Party.Most];         // what each player's frame is round
     readonly float[] tvHold = new float[Party.Most];     // until a held key moves it again
     readonly float[] pictureTime = new float[ScenarioTypes.Length];
+    readonly Rect[] tvTiles = new Rect[ScenarioTypes.Length]; // where each game is
     int tvPress;                                // players who pressed Action since the last drawing
     float tvShow, diceTime;
     Vector2 tvMouse;
@@ -34,12 +36,19 @@ public partial class GameManager
     {
         bool on = shot == DenRoom.Shot.Tv && den.Arrived;
         tvShow = Mathf.MoveTowards(tvShow, on ? 1f : 0f, dt * (on ? 4f : 30f));
-        if (tvShow < 0.7f || over != Over.None) { tvPress = 0; return; }
+        if (tvShow < 0.7f || over != Over.None)
+        {
+            tvPress = 0;
+            if (over == Over.Info && Controls.InfoPressed(-1)) Show(Over.None);
+            return;
+        }
         for (int p = 0; p < Party.Most; p++)
         {
             if (!Mine(p)) continue;
             int who = Devices(p);
             if (Controls.LocalPressed(who, Controls.Action)) tvPress |= 1 << p;
+            int game = Controls.InfoPressed(who) ? System.Array.IndexOf(tvTiles, tvOn[p]) : -1;
+            if (game >= 0) { Explain(game); return; }
             for (int way = Controls.Up; way <= Controls.Right; way++)
             {
                 if (Controls.LocalPressed(who, way)) { tvHold[p] = 0.36f; TvMove(p, way); }
@@ -189,6 +198,7 @@ public partial class GameManager
         TvTop(new Rect(44, 39, TvWide - 91, 57));
         TvPlayers(new Rect(38, 131, TvWide - 76, 54));
         TvGames(new Rect(29, 218, TvWide - 58, 640));
+        TvHint(new Rect(29, 864, TvWide - 58, 30));
         TvBottom(new Rect(52, 906, TvWide - 104, 132));
 
         if (!repaint) return;
@@ -329,19 +339,26 @@ public partial class GameManager
         {
             var type = ScenarioTypes[i];
             var tile = Cell(i + 1);
+            var picture = Picture(tile);
+            var bang = new Rect(picture.xMax - 32f, picture.yMax - 32f, 28f, 28f);
+            bool ask = TvAsk(Pixel.Grow(bang, 4f), out bool lit_); // before the tile, which is under it
+            if (ask) Explain(i);
             hit = TvHit(tile, mine, out on);
             for (int p = 0; p < Party.Most; p++) if ((hit >> p & 1) != 0) { ballot.Flip(p, i); SavePicks(p); }
             if (!repaint) continue;
+            tvTiles[i] = tile;
             bool one = ballot.Has(ballot.Red, i), two = ballot.Has(ballot.Blue, i), both = one && (two || !ballot.Two), any = one || two;
             if (on != 0) tvFrames.Add((tile, on, true));
             // Gold: it's on. Blue, with a number that blinks: the other player hasn't said yes.
             UI.Fill(new Rect(tile.x, tile.y + 6f, tile.width, tile.height), Pixel.Ink);
             UI.Fill(tile, both ? Pixel.Gold : any ? Pixel.Blue : Pixel.Night);
-            var picture = Picture(tile);
             if (on != 0 || both) pictureTime[i] += Time.unscaledDeltaTime * (on != 0 ? 1f : 0.35f);
             Cover(picture, type, pictureTime[i]);
             if (!any && on == 0) UI.Fill(picture, new Color(0.06f, 0.04f, 0.20f, 0.25f));
             UI.Pixels(Under(tile), GameName(type), tvNameSize, both ? Pixel.Ink : Color.white);
+            Pixel.Ring(bang, 0f, 3f, lit_ ? Color.white : Pixel.Ink);
+            UI.Fill(bang, lit_ ? Pixel.Gold : Pixel.Navy);
+            Pixel.Bang(bang.center, 20f, lit_ ? Pixel.Ink : Pixel.Gold);
             if (!both && !Pixel.Tick(0.8f)) continue;
             const float size = 32f, off = 8f;
             void Vote(float x, int p)
@@ -354,6 +371,61 @@ public partial class GameManager
             if (two) Vote(tile.xMax - off - size, ballot.Blue);
         }
     }
+
+    // ------------------------------------------------------------------ what a game is about
+
+    Scenario explained; // only for its words: it is never switched on, so it has no world and does nothing
+
+    /// <summary>The ! on a game. Only for the mouse: keys have a button of their own, or there would be twice as much to walk past.</summary>
+    bool TvAsk(Rect r, out bool lit)
+    {
+        var e = Event.current;
+        lit = over == Over.None && r.Contains(e.mousePosition);
+        if (!lit || e.type != EventType.MouseDown || e.button > 1 || tvShow < 0.7f) return false;
+        e.Use();
+        Sfx.PlayLocal(Sound.Click);
+        return true;
+    }
+
+    void TvHint(Rect r)
+    {
+        string Key(int p) => Controls.WalksOnPad(Devices(p)) ? "Y" : Devices(p) == 1 ? "Right Shift" : "Q";
+        string keys = rival == Rival.Friend ? $"{UI.Colored(Key(0), Tint(0))} / {UI.Colored(Key(1), Tint(1))}" : UI.Colored(Key(Me), Pixel.Gold);
+        Pixel.Say(r, $"Click {UI.Colored("!", Pixel.Gold)} or press {keys} to see how a game works", 28, Color.white);
+    }
+
+    void Explain(int game)
+    {
+        if (explained != null) Destroy(explained.gameObject);
+        var type = ScenarioTypes[game];
+        var go = new GameObject("Info: " + type.Name);
+        go.SetActive(false);
+        explained = (Scenario)go.AddComponent(type);
+        Show(Over.Info);
+    }
+
+    /// <summary>Called every frame: however the window was closed, what it was about goes too.</summary>
+    void ForgetInfo()
+    {
+        if (explained == null || InDen && over == Over.Info) return;
+        Destroy(explained.gameObject);
+        explained = null;
+    }
+
+    void DrawInfo()
+    {
+        if (explained == null) return;
+        Controls.Alone = rival != Rival.Friend; // the keys it shows are those for the match they're setting up
+        try
+        {
+            var bar = DrawGameCard(about: explained);
+            if (Pixel.Button(bar, "BACK", 56)) Show(Over.None);
+        }
+        finally { Controls.Alone = false; }
+        UI.Fit(1f); // back to full size
+    }
+
+    // ------------------------------------------------------------------ the match
 
     void TvBottom(Rect r)
     {

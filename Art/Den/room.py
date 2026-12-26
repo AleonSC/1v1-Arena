@@ -3,7 +3,7 @@
 What feeds something that glows is in its alpha: 0 always on, 0.25 the lamps, 0.5 the porch.
 """
 from base import *
-import four, nook, props, random
+import cabinet, four, nook, props, random
 from stored import plant, stored
 
 
@@ -181,7 +181,7 @@ def Furniture():
     x, y, z = PLAN['screen'][:3]
     m.merge(props.Tv(), standing(x, z, y, 180))
     put(props.Console(), 'Console'); put(props.Dresser(), 'Dresser'); put(props.Radiator(), 'Radiator'); put(props.Records(), 'Records'); put(Rug(), 'Rug'); put(props.PizzaBox(), 'Pizza'); put(props.Snacks(), 'Snacks')
-    put(stored('FloorLamp', alpha=0.25), 'FloorLamp'); put(stored('TableLamp', alpha=0.25), 'SideTable'); put(plant(), 'Plant'); put(stored('Arcade'), 'Arcade'); put(stored('Guitar'), 'Guitar')
+    put(stored('FloorLamp', alpha=0.25), 'FloorLamp'); put(stored('TableLamp', alpha=0.25), 'SideTable'); put(plant(), 'Plant'); put(cabinet.Cabinet(), 'Arcade'); put(stored('Guitar'), 'Guitar')
     x, z, a = T['SideTable']; m.merge(props.Phone(), standing(x + 0.13, z - 0.07, 0.57, 70))
     # The board over the couch.
     m.merge(props.Trophies(), standing(-WIDE + 0.17, T['Couch'][1], 1.52, 90))

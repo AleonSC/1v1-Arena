@@ -67,6 +67,7 @@ namespace Toys
             }
             door = DenLook.Add("Door", root).Root;
             door.localPosition = new Vector3(Den.Sim.Floor.Hinge.x, 0f, Den.Sim.Floor.Hinge.y);
+            DenLook.Add("Stick", root).Root.localPosition = Den.Sim.Floor.StickFoot; // the arcade's
 
             mom = ToyLook.Add("Mom", root, "Head", "ArmR", "Lens", "ArmL", "FootR", "FootL");
             mom.Paint(Color.white);

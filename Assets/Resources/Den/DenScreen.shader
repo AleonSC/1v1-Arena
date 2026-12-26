@@ -1,11 +1,11 @@
-// The glass of the TV, and of the arcade in the corner. Until someone picks a game it shows one playing by itself: two karts on
-// a split screen. Everything on it is drawn here.
+// The glass of the TV, and of the arcade in the corner. Until someone picks a game the TV shows one playing by itself: two karts on
+// a split screen, drawn here. What's on the arcade comes from Den/DenArcade.cs.
 Shader "Arena/DenScreen"
 {
     Properties
     {
-        _Show ("What's on: 0 karts, 1 the menu's sunset, 2 the arcade's stars", Float) = 0
-        [NoScaleOffset] _Menu ("The menu's sunset", 2D) = "black" {}
+        _Show ("What's on: 0 karts, 1 the menu's sunset, 2 the arcade", Float) = 0
+        [NoScaleOffset] _Menu ("The menu's sunset, or the arcade's picture", 2D) = "black" {}
         _On ("How bright, how disturbed, how long ago its game began", Vector) = (1, 0, 0, 0)
     }
     SubShader
@@ -95,30 +95,12 @@ Shader "Arena/DenScreen"
                 return c;
             }
 
-            half3 Stars(float2 uv, float t)
-            {
-                half3 c = half3(0.01, 0.01, 0.05);
-                for (int k = 0; k < 3; k++)
-                {
-                    float2 p = floor(float2(uv.x * 96, uv.y * 128 + t * (10 + k * 14)));
-                    if (Noise(p + k * 17) > 0.992) c += half3(0.5, 0.7, 1) * (0.4 + 0.3 * k);
-                }
-                float2 at = floor(uv * float2(96, 128)) - float2(48 + 26 * sin(t * 0.9), 20);
-                if (abs(at.x) < 5 - max(at.y, 0) && at.y > -4 && at.y < 6) c = half3(0.2, 1, 0.8);
-                float2 foes = floor(uv * float2(96, 128)) - float2(6 * sin(t * 1.7), 84);
-                float2 cell = fmod(foes + float2(96, 0), float2(16, 14));
-                if (foes.y > 0 && foes.y < 40 && cell.x > 3 && cell.x < 12 && cell.y < 8 && Noise(float2(abs(cell.x - 7.5), cell.y) + 3) > 0.35) c = half3(1, 0.25, 0.6);
-                if (abs(at.x) < 1 && fmod(at.y + t * 60, 50) < 5 && at.y > 6) c = half3(1, 1, 0.5);
-                return c;
-            }
-
             half3 Picture(float2 uv, float t)
             {
                 float2 dots = floor(uv * float2(160, 120));
                 int who = dots.y < 60 ? 1 : 0;
                 half3 c = half3(0, 0, 0);
-                if (_Show > 1.5) c = Stars(uv, t);
-                else if (abs(dots.y - 59.5) >= 1) c = Race(float2(dots.x, dots.y - (who ? 0 : 60)), who, t);
+                if (abs(dots.y - 59.5) >= 1) c = Race(float2(dots.x, dots.y - (who ? 0 : 60)), who, t);
                 return c;
             }
 
@@ -128,19 +110,19 @@ Shader "Arena/DenScreen"
                 uv = 0.5 + off * (1 + dot(off, off) * 0.09) * 1.02; // the picture bulges too
                 float t = _Time.y + _On.z, row = floor(uv.y * 240);
                 uv.x += _On.y * (Noise(float2(row, floor(t * 22))) - 0.5) * 0.12;
-                half inside = step(0, uv.x) * step(uv.x, 1) * step(0, uv.y) * step(uv.y, 1), menu = _Show > 1.5 ? 0 : saturate(_Show);
-                half3 c = Lin(Picture(uv, t)), sunset = Lin(tex2D(_Menu, 0.5 + (uv - 0.5) * 0.94).rgb) * 0.62; // no brighter than it was painted
+                half arcade = step(1.5, _Show), inside = step(0, uv.x) * step(uv.x, 1) * step(0, uv.y) * step(uv.y, 1), menu = saturate(_Show) * (1 - arcade);
+                half3 c = lerp(Lin(Picture(uv, t)), Lin(tex2D(_Menu, uv).rgb), arcade), sunset = Lin(tex2D(_Menu, 0.5 + (uv - 0.5) * 0.94).rgb) * 0.62; // no brighter than it was painted
                 c = lerp(c * inside, sunset, menu); // it fills the glass to the edge
                 half3 snow = Noise(floor(uv * float2(320, 240)) + frac(t * 13.7) * 91);
                 c = lerp(c, snow * 0.7, saturate(_On.y));
                 // Lines, only from close up. The menu brings its own (GameManager.DenTv.cs), and two sets would clash.
                 float wide = fwidth(uv.y * 240);
-                c *= lerp(1, 0.72 + 0.42 * sin(uv.y * 240 * 6.2831853) * 0.5 + 0.21, saturate(1.4 - wide * 2) * (1 - menu));
+                c *= lerp(1, 0.72 + 0.42 * sin(uv.y * 240 * 6.2831853) * 0.5 + 0.21, saturate(1.4 - wide * 2) * (1 - menu) * (1 - arcade * 0.55));
                 c *= (1.25 - dot(off, off) * 0.9) * (0.98 + 0.02 * sin(t * 97)) * _On.x;
 
                 half3 view = normalize(_WorldSpaceCameraPos - i.world), n = normalize(i.normal);
                 half3 mirror = Around(i.world, reflect(-view, n), 1.5);
-                c += mirror * ((0.03 + 0.5 * pow(1 - saturate(dot(n, view)), 5)) * (_Show > 0.5 && _Show < 1.5 ? 0.35 : 1)) + half3(0.002, 0.003, 0.003);
+                c += mirror * ((0.03 + 0.5 * pow(1 - saturate(dot(n, view)), 5)) * (_Show > 0.5 ? 0.35 : 1)) + half3(0.002, 0.003, 0.003);
                 return Out(c * 1.7, 1);
             }
             ENDCG

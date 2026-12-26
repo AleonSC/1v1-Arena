@@ -18,6 +18,7 @@ public class DeadAir : Scenario
     {
         View = "First person",
         Goal = Roles(),
+        RolesToCome = intruder < 0,
         TimeUp = "The operator wins",
         Rules = new[]
         {
