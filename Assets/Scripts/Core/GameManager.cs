@@ -69,6 +69,7 @@ public partial class GameManager : MonoBehaviour
         typeof(Stopgap),
         typeof(FloorWar),
         typeof(TheFloorIsLava),
+        typeof(Getaway),
         typeof(ClaimJumpers),
     };
     /// <summary>All of them by name, in order: online, both machines have to have the same ones (see NetSession.Fingerprint).</summary>
