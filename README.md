@@ -66,8 +66,8 @@ For friends who are somewhere else.
   host's firewall — Windows usually asks the first time you host.
 - The red player's machine runs the match; the blue player's and the spectators' stream the picture (~30 updates/sec). Everything goes through the host's machine, so the best connection should host.
   Expect the joiner to feel the ping: next to nothing over LAN, typically 5–40 ms over a direct Tailscale connection.
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Golden Parachute, Drop Quiz, Taken, Small Town, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends, Ricochet, Small Gods, Eye Spy and The Handoff the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Golden Parachute, Taken, Small Town, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends (until the inspection), Ricochet, Small Gods (until a rocket leaves), Eye Spy and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Golden Parachute, Drop Quiz, Taken, Small Town, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends, Ricochet, Small Gods, Eye Spy, Pop 'Em and The Handoff the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Golden Parachute, Taken, Small Town, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends (until the inspection), Ricochet, Small Gods (until a rocket leaves), Eye Spy, Pop 'Em (in hard mode, after the balloons) and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - In Ripcord the joiner's pull is judged on their own screen, so ping doesn't spoil the timing. In Redline the joiner's whole car runs on their own machine, for the same reason.
 - In Cube Rage the joiner's pieces move at once; the host is told after.
@@ -75,6 +75,7 @@ For friends who are somewhere else.
 - In Drop Quiz a buzz counts from when it was pressed on the joiner's own screen, so ping doesn't decide who was first.
 - In Claim Jumpers the joiner flies at once; their charges, and ore changing hands, wait for the host.
 - In Ricochet the joiner's own player moves and dodges at once; throws, catches and hits count when the host says so.
+- In Pop 'Em the joiner's own player aims, moves and fires at once; what was hit, the host decides.
 - In The Handoff the host's pick only goes out once the cases are open.
 - If Player 2 drops mid-match, or nothing is heard from them for a few seconds, the host pauses until they're back.
 
@@ -90,7 +91,7 @@ Esc (or Start on a gamepad) pauses and shows the game's goal, rules and controls
 **Between rounds** a window explains the next game and shows its controls on a picture of the keyboard, mouse and gamepad, with lines from the keys to labels that say what they do. With two of you at one keyboard, the edge of a key or a label shows whose it is. It waits until both players press Action or click their button; vs the bot, just you.
 Menus also work with W A S D / arrows + Space / Enter, or a gamepad (stick or d-pad + A).
 
-**Hard mode** (Saber Duel so far): the window shows a skull. Each player lights their half with Up (W / up arrow / stick up) or a click. It's only on if both do; the bot always agrees. It is asked again every round.
+**Hard mode** (Saber Duel and Pop 'Em so far): the window shows a skull. Each player lights their half with Up (W / up arrow / stick up) or a click. It's only on if both do; the bot always agrees. It is asked again every round.
 
 **Sumo Ring:** tap Action while moving to dash. Hold it to plant your feet for up to 2.5 seconds: you can't move, only turn slowly. Afterwards planting takes 3 seconds to come back. Grab the rice ball to turn giant.
 - A dash into the front of a planted player starts a grapple. From the side or behind it hits in full.
@@ -487,6 +488,31 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 - **The wrong thing** puts a blot on your view, and you can't pick for a second and a half. Empty paper costs nothing.
 - **Nobody finds anything** for 24 seconds: a ring shows both of you where one of them is, and closes in.
 - **After 3 minutes** whoever has found the most wins. If you're level, the next find does.
+
+**Pop 'Em (one shared booth; hard mode: over the shoulder, split screen locally):** the "pop balloons with darts" stall at a carnival, in an old black-and-white cartoon. You both brought guns. A minute to outscore your rival.
+
+| | Player 1 | P2 | Gamepad |
+|---|---|---|---|
+| Aim | Mouse | I J K L | Right stick |
+| Shoot | Click or F | Enter | RT |
+| Reload (six shots) | R | U | X |
+| Shove your rival | Right click or E | O | LT |
+| Hard mode: move | W A S D | Arrows | Left stick |
+| Hard mode: jump | Space | Right Shift | A |
+
+- **Points:** a balloon is 10, one in your own color 30, its ghost another 10, and the booth man's hat 50. In the last 15 seconds everything counts double. If you're level, the next points win.
+- **Hard mode** is the whole carnival. Everybody panics, and you're on foot. Only bullets score, you can't shoot your rival, and whoever gets to a stop first shoots first:
+
+| Stop | What to shoot | How you get there |
+|---|---|---|
+| Balloons | The same as above, but shorter | |
+| Cups | Stacks of them. Shoot low | Over the counter and through the crowd. Jump off people's heads |
+| Water guns | A clown fills up with every hit in its open mouth, and whoever bursts it gets 50 | Roof to roof. Hold jump to bounce higher |
+| Ski ball | The holes: 10 to 50, before the lids close | It's flooded. Red surfs a broken sign, Blue rides a rubber duck |
+| The hoop | Straight down through the net, at a target that won't stand still | Up the wall of teddy bears |
+| The hammer | One shot each. You'll both get the maximum | Jump |
+
+- Whoever leads after the hoop has won.
 
 **The Handoff (wildcard):** not on the TV. It turns up by itself between two rounds. You meet on a foggy bridge to swap briefcases, and yours is full of gold or empty.
 
@@ -967,6 +993,7 @@ Vs bot / online the arrows turn the cube too.
 | Ricochet | Over the shoulder (split screen locally) | Hit your rival five times, or catch what they throw (90 seconds; time-out: most lights, level: next hit) |
 | Small Gods | First person (split screen locally) | First to launch a rocket off your planet (4 minutes; time-out: whoever's people got further) |
 | Eye Spy | A tiny island each player turns round (split screen locally) | First to spot 5 of the 9 things on the shared list, or most after 3 minutes |
+| Pop 'Em | One shared booth (hard mode: over the shoulder, split screen locally) | Most points after a minute (hard mode: after six stops; level: next points) |
 | The Handoff (wildcard) | From the side | Nobody has to lose: see above |
 
 ## Add a scenario
@@ -990,9 +1017,9 @@ sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` a
 
 Whenever what is sent changes (a new number in `HudData()`, another order), or the rules of Square Up, which both machines play out, add one to `Format` in `Core/Net/NetSession.cs`: that's how two versions of the game know not to play each other. A new game needs nothing, the list of games counts by itself.
 
-Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `SmallTown.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs`, `Stopgap.cs`, `FloorWar.cs`, `TheFloorIsLava.cs`, `Getaway.cs`, `ClaimJumpers.cs`, `ExpressLane.cs`, `ProbableCause.cs`, `LooseEnds.cs`, `Ricochet.cs`, `SmallGods.cs`, `EyeSpy.cs` and `Handoff.cs`
+Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `SmallTown.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs`, `Stopgap.cs`, `FloorWar.cs`, `TheFloorIsLava.cs`, `Getaway.cs`, `ClaimJumpers.cs`, `ExpressLane.cs`, `ProbableCause.cs`, `LooseEnds.cs`, `Ricochet.cs`, `SmallGods.cs`, `EyeSpy.cs`, `PopEm.cs` and `Handoff.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
-`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `DropQuiz.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs`, `Updraft.cs` and `BuzzOff.cs` send the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`. `ClaimJumpers.cs`, `LooseEnds.cs`, `Ricochet.cs` and `SmallGods.cs` send the whole game with what has just happened, and the joiner plays up to five frames ahead of it.
+`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `DropQuiz.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs`, `Updraft.cs` and `BuzzOff.cs` send the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`. `ClaimJumpers.cs`, `LooseEnds.cs`, `Ricochet.cs`, `SmallGods.cs` and `PopEm.cs` send the whole game with what has just happened, and the joiner plays up to five frames ahead of it.
 **Spectators** get what Player 2's machine gets, and run the same code: `NetSession.Watching` is true there, and they send nothing. So a joiner that plays ahead or shows its own choices at once mustn't do that while watching (see `Hockey/Sim/Online.cs`, `Moonshadow.cs`), and `Make.PlayerName(p)` gives the right names.
 
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`). Floor War's go the same way.
@@ -1182,6 +1209,10 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Spy/` — Eye Spy. `Sim/` is the game itself (no scene objects): `Hunt.cs` (what lies where, the list, who found what), `Isle.cs` (reads the island), `Lens.cs` (a player's view and glass), `Finger.cs` (what is under it), `Sun.cs` (shadows), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `EyeSpy.cs` ties it to the match. `SpyView.cs` (draws the island and prints it), `SpyLook.cs` (inks, pictures, meshes), `SpyHud.cs`, `SpySounds.cs` and `SpyAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Spy/` + `Resources/Spy/` — its island, what's hidden on it and its menu picture, put together by script from the Model-Storage repository, and the shaders that print it. [How to change them](Art/Spy/README.md)
+- `Scenarios/Fair/` — Pop 'Em. `Sim/` is the game itself (no scene objects, 60 steps a second): `Game.cs` (stops, balloons, clocks, who won), `Game.Shots.cs` (what a bullet hits), `Game.Moves.cs` (running, bouncing, surfing, climbing, shoving), `Track.cs` (where everything is), `Parts.cs`, `Rules.cs` (every number to tune), `Brain.cs` (bot).
+  `PopEm.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into aim. `FairShow.cs` (what there is to see), `FairFolk.cs` (the two of them, the crowd, the booth man), `FairPose.cs` (how they move), `FairLook.cs` (where the eye is), `FairStage.cs` (shapes and materials), `FairEye.cs` (cameras, ink and film), `FairHud.cs`, `FairSounds.cs`, `FairMusic.cs` and `FairAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+- `Art/Fair/` + `Resources/Fair/` — its carnival, its people and its menu picture, made by script, and the shaders that ink them. [How to change them](Art/Fair/README.md)
+- `Tools/FairPress/` — plays it with two bots and writes down what's drawn, to look at it without Unity
 - `Scenarios/Handoff/` — The Handoff. `Sim/` is the game itself (no scene objects): `Rules.cs` (points, times, how often it comes, what they can say), `Deal.cs` (what both of them do), `Brain.cs` (bot, and what it remembers), `Scene.cs` (who stands where, the cases, the camera), `Online.cs`.
   `Handoff.cs` ties it to the match; `BridgeView.cs` (what happens), `BridgeLook.cs` (models, materials, fog), `BridgeHud.cs`, `BridgeSounds.cs` and `BridgeAudio.cs` turn it into picture and sound. The players are the kids of the living room, in their own clothes: `Core/Den/Sim/Stance.Bridge.cs` has their poses. Tested in `Tests/`.
 - `Art/Handoff/` + `Resources/Handoff/` — its bridge, briefcase, moth and pictures, made in Blender by script, and their shaders. [How to change them](Art/Handoff/README.md)
@@ -1656,6 +1687,20 @@ All in `Scenarios/Spy/Sim/Rules.cs`:
 - `Spin`, `Tip`, `Near`, `Slack` — turning, tilting, looking closely, and how far beside a thing still counts
 
 How long the bot takes is in `Brain.cs`. What there is to find is in `Art/Spy/things.py`, and the island in `Art/Spy/island.py`.
+
+## Tune Pop 'Em
+All in `Scenarios/Fair/Sim/Rules.cs`:
+- `Seconds`, `Hurry`, `Overtime`, `HardSeconds` — how long a round lasts, when everything counts double, how long a tie can go on, and the most hard mode can take
+- `Shots`, `Between`, `Reload` — the guns
+- `Plain`, `Own`, `Ghost`, `Hat`, `Stray`, `Cup`, `Clown`, `Burst`, `Holes`, `Bull`, `Full` — what everything is worth, and how many hits a clown takes
+- `Balloons`, `Round`, `Swell` — how many there are, how big, and how fast a new one is blown up
+- `Reach`, `ShoveRest`, `BoothRest`, `Knock`, `Kick` — shoving
+- `Run`, `Leap`, `HeadUp`, `HeadOn` — on foot, and off people's heads
+- `Bounce`, `Bound`, `Fly` — on the roofs
+- `Float`, `Steer`, `Hop`, `Wash`, `Boost` — on the water
+- `Climb`, `Along`, `Lunge` — on the bears
+
+How long each stop lasts is at the top of `Track.cs`, with where everything is. How much a stick or keys are helped to aim is in `Hands.cs`, and how well the bot shoots in `Brain.cs`.
 
 ## Tune The Handoff
 To try it at once: **Tools → 1v1 Arena → Next Round Is The Handoff** in Unity. Then all in `Scenarios/Handoff/Sim/Rules.cs`:
