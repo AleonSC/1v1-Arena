@@ -75,7 +75,7 @@ namespace Gods.Sim
     /// <summary>Where everything is in the room. The two gods look at each other across a table, 0 towards +z.</summary>
     public static class Table
     {
-        public const float Radius = 0.20f, High = 0.98f, Out = 0.52f, EyeHigh = 1.46f, EyeOut = 1.16f;
+        public const float Radius = 0.20f, High = 0.98f, Out = 0.46f, EyeHigh = 1.46f, EyeOut = 1.00f;
 
         /// <summary>-1 or 1: on which side of the table they sit.</summary>
         public static float Side(int who) => who == 0 ? -1f : 1f;
