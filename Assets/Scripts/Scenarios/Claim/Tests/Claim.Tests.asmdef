@@ -1,0 +1,13 @@
+{
+    "name": "Claim.Tests",
+    "rootNamespace": "Claim.Tests",
+    "references": ["Claim.Sim"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "CLAIM_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.test-framework", "expression": "1.0.0", "define": "CLAIM_TESTS" }
+    ]
+}

@@ -1,0 +1,7 @@
+{
+    "name": "Claim.Import",
+    "rootNamespace": "",
+    "references": [],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}
