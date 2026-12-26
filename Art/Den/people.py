@@ -7,9 +7,9 @@ from props import Console
 POSES = json.load(open(os.path.join(WORK, 'poses.json')))
 ITEMS = json.load(open(os.path.join(WORK, 'items.json')))
 SLOTS = 'Hat Face Hair Dye Top Legs Shoes Back Pad Skin'.split()
-COVER = ('Cap', 'Beanie', 'Bucket', 'Propeller', 'ChefHat', 'SpaceHelmet', 'PirateHat', 'WizardHat', 'Viking', 'TopHat', 'Fedora')
+COVER = ('Cap', 'Beanie', 'Bucket', 'Propeller', 'ChefHat', 'SpaceHelmet', 'PirateHat', 'WizardHat', 'Viking', 'TopHat', 'Fedora', 'Cowboy')
 UNDER = {'Curtains': 'Bowl', 'Spikes': 'Buzz', 'Afro': 'Buzz', 'HiTop': 'Buzz', 'Buns': 'Long', 'Ponytail': 'Long'}
-STRAPS = ('Backpack', 'Board', 'Axe', 'Briefcase', 'Cub', 'Cape')  # these have a part more, which bends
+STRAPS = ('Backpack', 'Board', 'Axe', 'Briefcase', 'Cub', 'Cape', 'Rocket')  # these have a part more, which bends
 
 
 def parts(o):
@@ -26,7 +26,7 @@ def parts(o):
     back = it['Back']['model']
     if back: out[back] = ('Chest', it['Back']['paint'], it['Back']['trim'])
     if back in STRAPS: out[back + 'Strap'] = out[back]
-    top, legs = it['Top'], it['Legs']; long = legs['model'] == 'Long'; out['Chest' + top['model']] = ('Chest', top['paint'], top['trim']); out['Legs' + legs['model']] = ('Hips', legs['paint'], legs['trim'])
+    top, legs = it['Top'], it['Legs']; long = legs['model'] != 'Short'; out['Chest' + top['model']] = ('Chest', top['paint'], top['trim']); out['Legs' + legs['model']] = ('Hips', legs['paint'], legs['trim'])
     if top['print']: out['Print' + top['model']] = ('Chest', 'ffffff', 'ffffff')
     for side in 'LR':
         out['Arm' + top['model'] + side] = ('Arm' + side, 'f2eee4' if top['cloth'] == 'Varsity' else top['paint'], top['trim'])
@@ -34,6 +34,37 @@ def parts(o):
         if not long: out['LegSkin' + side] = out['Sock' + side] = ('Shin' + side, skin_, skin_)
         if it['Shoes']['bright']: out['FootLights' + side] = ('Foot' + side, it['Shoes']['trim'], it['Shoes']['trim'])
     return out, it
+
+
+# What clothes are made of: picture, how often it repeats, smoothness, metalness, sort (0 painted round grey, 1 a picture, 2 how much of the second colour). DenLook.cs has the same.
+CLOTHS = {
+    'Stripes': ('Stripes', 1.0, 0.06, 0.0, 2), 'Plaid': ('Plaid', 0.444, 0.06, 0.0, 1), 'Denim': ('Denim', 1.6, 0.08, 0.0, 0), 'Jazz': ('Jazz', 0.3, 0.35, 0.0, 1), 'Shiny': ('Metal', 0.4, 0.75, 0.9, 0),
+    'TieDye': ('TieDye', 0.36, 0.08, 0.0, 1), 'Camo': ('Camo', 0.42, 0.06, 0.0, 1), 'Leopard': ('Leopard', 0.45, 0.12, 0.0, 1), 'Knit': ('Knit', 0.5, 0.05, 0.0, 1),
+    'Checker': ('Checker', 1.45, 0.20, 0.0, 2), 'Slips': ('Checker', 2.9, 0.20, 0.0, 2), 'Tartan': ('Tartan', 0.8, 0.05, 0.0, 2), 'Cow': ('Cow', 9.0, 0.55, 0.0, 2),
+}
+
+
+def some(b, test):
+    """The faces of a bin whose first corner's alpha passes, and whether there are any."""
+    out, i = dict(b, f=[], uv=[], c=[], s=[]), 0
+    for f, flat in zip(b['f'], b['s']):
+        n = len(f)
+        if test(b['c'][i][3]): out['f'].append(f); out['uv'] += b['uv'][i:i + n]; out['c'] += b['c'][i:i + n]; out['s'].append(flat)
+        i += n
+    return out
+
+
+def cut_from(cloth, main, trim):
+    """The material for a piece of clothing. One that takes two colours gets a picture of its own, in work/."""
+    tex, _, smooth, metal, sort = CLOTHS[cloth]; name = cloth + 'Cloth'
+    if sort == 2:
+        name = '%s%02x%02x%02x%02x%02x%02x' % (tex, *(round(v * 255) for v in (*main, *trim))); path = os.path.join(WORK, name + '.png')
+        if not os.path.exists(path):
+            from PIL import Image
+            lin = lambda c: np.where(np.array(c) <= 0.04045, np.array(c) / 12.92, ((np.array(c) + 0.055) / 1.055) ** 2.4); k = lin(np.asarray(Image.open(os.path.join(OUT, tex + '.png')).convert('L'), float) / 255)[..., None]
+            v = lin(main) * (1 - k) + lin(trim) * k; v = np.where(v <= 0.0031308, v * 12.92, 1.055 * v ** (1 / 2.4) - 0.055); Image.fromarray((v * 255).round().astype(np.uint8)).save(path)
+        tex = name
+    kit.MATERIALS[name] = (tex, 0.16, smooth, metal); return name
 
 
 def placed(v):
@@ -62,16 +93,22 @@ def guest(o, pose, at_=None, without=()):
             m = placed(P['limbs'][limb]); bends = src is not PADS and part not in src.stiff
             if part == 'Eyes': m = m @ move(0, 0, kid.EYES) @ scale(1, 1, P['eyes'])
             if part == 'Blades': m = m @ move(0, 0.006, 0.408)
-            cloth = it['Top']['cloth'] if part[:-1] in ('ArmTee', 'ArmHoodie', 'ArmJacket') or part in ('ChestTee', 'ChestHoodie', 'ChestJacket') else it['Legs']['cloth'] if part in ('LegsLong', 'LegsShort') else ''
-            made = 'Plaid' if cloth == 'Plaid' and mat == 'Cloth' else mat
+            cloth = it['Pad' if src is PADS else 'Top' if part.startswith(('Arm', 'Chest')) else 'Legs' if part.startswith('Legs') else 'Shoes' if part.startswith('Foot') else 'Skin']['cloth'] if mat == ('Plastic' if src is PADS else 'Cloth') else None
             main, trim = (rgb(c) if isinstance(c, str) else c for c in (main, trim))
             col = lambda c: tuple(p * q for p, q in zip(c[:3], main if c[3] > 0.75 else trim if c[3] > 0.25 else (1, 1, 1))) + (1.0,)
-            t = Skin('t'); uv = b['uv']; v = b['v']; nor = getattr(src, 'normals', {}).get((part, mat), {})
+            uv = b['uv']; v = b['v']; nor = getattr(src, 'normals', {}).get((part, mat), {})
             if bends:
                 V = np.array(v); each = np.zeros((len(V), 3)); each[list(nor)] = list(nor.values()) if nor else each[[]]; V, each = moved(V, weights(V, src.calm.get(part, 0.0)), M, each); v = V.tolist(); nor = {i: each[i].tolist() for i in nor}
             if mat == 'Print': n = it['Top']['print']; uv = [((n % 4 + u) / 4, 1 - (n // 4 + 1 - v) / 2) for u, v in uv]
-            if made == 'Plaid': uv = [(u * 0.16 / 0.36, v * 0.16 / 0.36) for u, v in uv]
-            t.bins[('Body', made)] = dict(b, v=v, c=[col(c) if made != 'Plaid' or c[3] < 0.75 else rgb(NEUTRAL) + (1.0,) for c in b['c']], uv=uv, e=set(b['e'])); t.normals[('Body', made)] = nor; out.merge(t, root if bends else root @ m)
+            b = dict(b, v=v, uv=uv, e=set(b['e'])); lots = [(mat, b, 1.0)]
+            if cloth in CLOTHS:
+                times, sort = CLOTHS[cloth][1], CLOTHS[cloth][4]; made = cut_from(cloth, main, trim); b['uv'] = [(u * times, v * times) for u, v in uv]; grey = rgb(NEUTRAL)[0]
+                if sort == 2: lots = [(made, dict(some(b, lambda a: a > 0.75), plain=True), grey), (mat, some(b, lambda a: a <= 0.75), 1.0)]
+                else: lots = [(made, b, 1.0 if sort == 0 else grey)]
+            for made, b, k in lots:
+                if not b['f']: continue
+                c = [(k * p[0], k * p[1], k * p[2], 1.0) if b.get('plain') else tuple(k * q for q in col(p)[:3]) + (1.0,) for p in b['c']]
+                t = Skin('t'); t.bins[('Body', made)] = {**{q: w for q, w in b.items() if q != 'plain'}, 'c': c}; t.normals[('Body', made)] = nor; out.merge(t, root if bends else root @ m)
     return out
 
 
@@ -91,6 +128,7 @@ def show(name, them, size, at_, to, fov, samples=20):
 def row(n, gap): return [((i - (n - 1) / 2) * gap, 0, 0) for i in range(n)]
 
 
+BUYS = [dict(Legs=8, Top=2, Hat=18, Skin=1), dict(Top=17, Legs=13, Face=9, Hair=8, Skin=3), dict(Top=18, Legs=9, Hat=19, Skin=0, Dye=1), dict(Top=19, Legs=10, Shoes=7, Hair=5, Dye=1, Skin=5), dict(Top=20, Legs=11, Face=8, Hair=3, Dye=9, Skin=2), dict(Top=21, Legs=12, Hair=4, Dye=10, Skin=4), dict(Top=22, Legs=1, Hat=19, Hair=5, Dye=2, Shoes=6, Skin=3), dict(Legs=8, Top=0, Hat=18, Hair=4, Face=9, Skin=0)]
 LOOKS = [dict(Hat=1, Top=1, Skin=1), dict(Hair=3, Dye=4, Top=2, Legs=4, Shoes=1, Skin=3), dict(Hair=5, Dye=1, Top=8, Legs=6, Shoes=4, Skin=5, Face=2), dict(Hair=4, Dye=3, Top=4, Legs=1, Skin=0, Face=1), dict(Hair=8, Dye=1, Top=11, Legs=0, Shoes=5, Skin=4, Face=4)]
 if __name__ == '__main__':
     for what in sys.argv[1:]:
@@ -98,4 +136,7 @@ if __name__ == '__main__':
         if what == 'back': show(what, [guest(dict(o, Back=i + 2), p, a) for i, (o, p, a) in enumerate(zip(LOOKS, ('stand', 'stand', 'walk.2', 'walk.0', 'stand'), row(5, 0.75)))], (1400, 700), (0.6, 1.25, -4.6), (0, 0.72, 0), 21)
         if what == 'hats': show(what, [guest(dict(Hat=i, Hair=[0, 3, 4, 1][i % 4], Dye=i % 5, Skin=i % 6, Top=i % 5), 'stand', ((i % 6 - 2.5) * 0.62, 0 - (i // 6) * 1.5, 0)) for i in range(1, 17)], (1400, 900), (0, 3.4, 5.2), (0, 0.75, -1.2), 27)
         if what == 'hair': show(what, [guest(dict(Hair=i % 9, Dye=i % 9, Skin=i % 6, Top=i % 5, Face=i % 7), 'stand', ((i % 9 - 4) * 0.5, 0, 0 if i < 9 else 180)) for i in range(9)], (1500, 520), (0, 1.35, 5.0), (0, 1.08, 0), 11.5)
+        if what == 'shop': show(what, [guest(o, p, a) for i, (o, p, a) in enumerate(zip(BUYS, ('stand', 'wave.2', 'stand', 'walk.1', 'stand', 'dress', 'stand', 'walk.3'), row(8, 0.62)))], (1900, 760), (0.6, 1.25, 5.6), (0, 0.72, 0), 17)
+        if what == 'shopback': show(what, [guest(dict(o, Back=b), 'stand', a) for o, b, a in zip(BUYS, (8, 9, 10, 8), row(4, 0.7))], (1300, 760), (0.9, 1.35, -4.6), (0, 0.72, 0), 17)
+        if what == 'mail': show(what, [guest(LOOKS[i % 5], p, a) for i, (p, a) in enumerate(zip(('read.1', 'read.2', 'read.4', 'mail.1', 'mail.3', 'fetch.2', 'fetch.4', 'unbox.1', 'unbox.4', 'unbox.6'), row(10, 0.72)))], (2000, 560), (3.0, 1.9, 7.4), (0, 0.42, 0), 15)
         if what == 'poses': show(what, [guest(LOOKS[i % 5], p, a) for i, (p, a) in enumerate(zip(('sit-floor0.0', 'play-floor1.1', 'sit-beanbag.0', 'unpack-floor2.3', 'play-couch.1', 'cheer.0', 'sulk'), row(7, 0.85)))], (1500, 600), (1.5, 1.6, 5.4), (0, 0.42, 0), 19)

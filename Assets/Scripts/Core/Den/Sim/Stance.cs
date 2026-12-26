@@ -116,6 +116,11 @@ namespace Den.Sim
         public Vector2 Stick;
         public bool Fires;
         Vector3 shrug; // where the right shoulder goes for that
+        /// <summary>The parcel, if it's in their arms or in front of them: the middle of its underside, its turn, and how far its flaps are open, 0 to 1.</summary>
+        public bool BoxShown;
+        public Vector3 Box;
+        public Quaternion BoxTurn;
+        public float Lid;
 
         // ---- things to do
 
@@ -396,7 +401,7 @@ namespace Den.Sim
         public void Take(Guest g, float t, float busy, Vector3 eyes)
         {
             Aim a;
-            PadShown = Angry = false;
+            PadShown = Angry = BoxShown = false;
             Mouth = Mouth.Smile;
             LongL = LongR = 1f;
             shrug = Vector3.zero;
@@ -442,6 +447,11 @@ namespace Den.Sim
                     break;
                 case Doing.Dressing: a = OnHips(t, g.Clock); glance = 0.35f; break;
                 case Doing.Arcade: a = Arcade(t, g.Clock, Stick, Fires); break;
+                case Doing.Reading: a = Down(Walk(t, g.Steps, g.Pace), t, g.Clock); break;
+                case Doing.Closing: a = Down(Stand(t), t, (1f - g.Clock / Guest.CloseTime) * Guest.LieTime); break;
+                case Doing.Mailing: a = Mail(Walk(t, g.Steps, g.Pace), t, g.Clock); glance = 1f - Q.Ease(0f, 0.3f, g.Clock); break;
+                case Doing.Fetching: a = Fetch(t, g); glance = g.Clock > 0f ? 0.3f : 1f; break;
+                case Doing.Unboxing: a = Unbox(t, g.Clock); glance = Q.Ease(Guest.OpenedAt, Guest.OpenedAt + 0.4f, g.Clock); if (g.Clock > Guest.OpenedAt - 0.5f) Mouth = g.Clock > Guest.OpenedAt ? Mouth.Grin : Mouth.Oh; break;
                 default: a = Walk(t, g.Steps, g.Pace); break;
             }
             if (g.Mood > 0f) { a = Cheer(a, t, Q.Ease(Mathf.Min(1f, g.Mood * 3f))); Mouth = Mouth.Grin; }
