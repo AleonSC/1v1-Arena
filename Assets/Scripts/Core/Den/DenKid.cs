@@ -238,18 +238,23 @@ namespace Den
                 }
         }
 
-        /// <summary>For as long as the living room's camera looks through their eyes, that camera leaves out all but their arms.</summary>
-        public void Behind(bool eyes)
+        int hidden; // the layer that some of them is on, or 0
+
+        /// <summary>
+        /// For as long as a camera of the living room looks through their eyes: what it leaves out goes on this layer. That's all but their
+        /// arms, or, with a body, no more than the head and what's on it. 0: everybody sees all of them again.
+        /// </summary>
+        public void Behind(int layer, bool body = false)
         {
-            if (Stance.Own == eyes) return;
-            Stance.Own = eyes;
-            int layer = eyes ? Make.PrivateLayer(0) : 0;
-            foreach (var model in new[] { body, wear })
+            if (hidden == layer && Stance.Own == (layer != 0 && !body)) return;
+            hidden = layer;
+            Stance.Own = layer != 0 && !body;
+            foreach (var model in new[] { this.body, wear })
                 foreach (var (_, _, r) in model.All)
                 {
-                    bool arm = false;
-                    for (int i = (int)Limb.ArmL; i <= (int)Limb.HandR; i++) arm |= r.transform.IsChildOf(limbs[i]);
-                    if (!arm) r.gameObject.layer = layer;
+                    bool shown = body && !r.transform.IsChildOf(limbs[(int)Limb.Head]);
+                    for (int i = (int)Limb.ArmL; i <= (int)Limb.HandR; i++) shown |= r.transform.IsChildOf(limbs[i]);
+                    r.gameObject.layer = shown ? 0 : layer;
                 }
         }
 
@@ -389,6 +394,8 @@ namespace Den
                 }
         }
 
+        /// <summary>What the head sits on, in the room.</summary>
+        public Vector3 Neck => limbs[(int)Limb.Head].position;
         /// <summary>The middle of the head, in the room.</summary>
         public Vector3 Face => limbs[(int)Limb.Head].TransformPoint(new Vector3(0f, 0.19f, 0f));
         /// <summary>The controller they own.</summary>

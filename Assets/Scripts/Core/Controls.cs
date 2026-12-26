@@ -577,6 +577,22 @@ public static class Controls
         return turn;
     }
 
+    /// <summary>
+    /// Looking round the living room through your own eyes, in degrees since the last frame: the mouse (or Q and E) for player 1,
+    /// I J K L (or numpad 8 4 5 6) for player 2, or the right stick. who: as in LocalHeld. x: to the right, y: down.
+    /// </summary>
+    public static Vector2 LocalGlance(int who)
+    {
+        float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+        Vector2 stick = PadLook(who), turn = stick * (stick.magnitude * StickLookSpeed * dt);
+        if (who != 1) turn += MouseDelta() * MouseSensitivity + new Vector2((FpsKeyHeld(HandNext0) ? 1f : 0f) - (FpsKeyHeld(HandBack0) ? 1f : 0f), 0f) * (KeyLookSpeed * dt);
+        if (who != 0) turn += LookKeys() * (KeyLookSpeed * dt);
+        return new Vector2(turn.x, -turn.y);
+    }
+
+    /// <summary>V, or a press on the right stick of any gamepad: the living room through your own eyes, or from outside.</summary>
+    public static bool ViewPressed() => FpsKeyPressed(DenView) || PadViewPressed();
+
     // ================================================================ hand API
 
     /// <summary>who: 0 / 1 = that local player's devices, -1 = everything on this machine. Nothing while the game is paused.</summary>
@@ -844,7 +860,7 @@ public static class Controls
     static readonly Key[] FpsAim0 = { Key.E }, FpsAim1 = { Key.O, Key.NumpadPlus };
     static readonly Key[] FpsCrouch0 = { Key.C, Key.LeftCtrl }, FpsCrouch1 = { Key.H, Key.Numpad1 };
     static readonly Key[] FpsSprint0 = { Key.LeftShift }, FpsExtra0 = { Key.Q }, FpsExtra1 = { Key.P, Key.NumpadMinus };
-    static readonly Key[] DriveBoost0 = { Key.LeftShift }, DriveBoost1 = { Key.RightShift, Key.Numpad0 }, Music = { Key.M };
+    static readonly Key[] DriveBoost0 = { Key.LeftShift }, DriveBoost1 = { Key.RightShift, Key.Numpad0 }, Music = { Key.M }, DenView = { Key.V };
     static readonly Key[] DriveItem0 = { Key.E }, DriveItem1 = { Key.RightCtrl, Key.Slash, Key.NumpadPeriod };
     static readonly Key[] DriveScroll0 = { Key.Q }, DriveScroll1 = { Key.Comma, Key.Numpad2 };
     static readonly Key[] DrivePhase0 = { Key.F }, DrivePhase1 = { Key.Period, Key.Numpad1 };
@@ -990,6 +1006,12 @@ public static class Controls
     static bool PadSwapPressed()
     {
         foreach (var pad in Gamepad.all) if (pad.buttonNorth.wasPressedThisFrame) return true;
+        return false;
+    }
+
+    static bool PadViewPressed()
+    {
+        foreach (var pad in Gamepad.all) if (pad.rightStickButton.wasPressedThisFrame) return true;
         return false;
     }
 
@@ -1218,7 +1240,7 @@ public static class Controls
     static readonly KeyCode[] FpsAim0 = { KeyCode.E }, FpsAim1 = { KeyCode.O, KeyCode.KeypadPlus };
     static readonly KeyCode[] FpsCrouch0 = { KeyCode.C, KeyCode.LeftControl }, FpsCrouch1 = { KeyCode.H, KeyCode.Keypad1 };
     static readonly KeyCode[] FpsSprint0 = { KeyCode.LeftShift }, FpsExtra0 = { KeyCode.Q }, FpsExtra1 = { KeyCode.P, KeyCode.KeypadMinus };
-    static readonly KeyCode[] DriveBoost0 = { KeyCode.LeftShift }, DriveBoost1 = { KeyCode.RightShift, KeyCode.Keypad0 }, Music = { KeyCode.M };
+    static readonly KeyCode[] DriveBoost0 = { KeyCode.LeftShift }, DriveBoost1 = { KeyCode.RightShift, KeyCode.Keypad0 }, Music = { KeyCode.M }, DenView = { KeyCode.V };
     static readonly KeyCode[] DriveItem0 = { KeyCode.E }, DriveItem1 = { KeyCode.RightControl, KeyCode.Slash, KeyCode.KeypadPeriod };
     static readonly KeyCode[] DriveScroll0 = { KeyCode.Q }, DriveScroll1 = { KeyCode.Comma, KeyCode.Keypad2 };
     static readonly KeyCode[] DrivePhase0 = { KeyCode.F }, DrivePhase1 = { KeyCode.Period, KeyCode.Keypad1 };
@@ -1304,6 +1326,7 @@ public static class Controls
     public static bool EscapePressed() => Input.GetKeyDown(KeyCode.Escape);
     public static bool PausePressed() => EscapePressed();
     static bool PadSwapPressed() => false;
+    static bool PadViewPressed() => false;
 
     static bool FpsKeyHeld(KeyCode[] keys) { foreach (var k in keys) if (Input.GetKey(k)) return true; return false; }
     static bool FpsKeyPressed(KeyCode[] keys) { foreach (var k in keys) if (Input.GetKeyDown(k)) return true; return false; }

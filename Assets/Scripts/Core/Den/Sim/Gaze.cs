@@ -1,0 +1,78 @@
+using UnityEngine;
+
+namespace Den.Sim
+{
+    /// <summary>
+    /// Where somebody looks who sees the room through their own eyes. Their player turns it. While they walk to a seat, sit down and
+    /// plug in, it comes along by itself, for as long as their player leaves it alone.
+    /// </summary>
+    public sealed class Gaze
+    {
+        /// <summary>How far up and down they can look, how far round while they sit, and where the eyes are from the neck: above it, and ahead.</summary>
+        public const float Steepest = 75f, Round = 115f, Above = 0.178f, Ahead = 0.06f;
+        const float Patience = 0.35f; // seconds after their player's last move before it comes along again
+
+        /// <summary>In degrees: clockwise from the TV's wall, and down.</summary>
+        public float Yaw, Pitch;
+        float still;
+
+        /// <summary>They see the room. Whoever comes in or goes out is still behind the door, and whoever dresses looks at themselves.</summary>
+        public static bool Open(Guest g) => g.Here && g.Now != Doing.Entering && g.Now != Doing.Leaving && g.Now != Doing.Dressing && g.Now != Doing.Linked;
+
+        public Vector3 Way
+        {
+            get
+            {
+                float a = Yaw * Mathf.Deg2Rad, b = Pitch * Mathf.Deg2Rad, level = Mathf.Cos(b);
+                return new Vector3(Mathf.Sin(a) * level, -Mathf.Sin(b), Mathf.Cos(a) * level);
+            }
+        }
+
+        /// <summary>Where the eyes are, with the neck there.</summary>
+        public Vector3 Eye(Vector3 neck)
+        {
+            float a = Yaw * Mathf.Deg2Rad;
+            return neck + new Vector3(Mathf.Sin(a) * Ahead, Above, Mathf.Cos(a) * Ahead);
+        }
+
+        /// <summary>Straight ahead, for somebody who faces that way.</summary>
+        public void Face(float turn) { Yaw = Wrap(turn); Pitch = 6f; still = Patience; }
+
+        /// <summary>One frame. turn: what their player does, in degrees to the right and down.</summary>
+        public void Step(Guest g, Vector2 turn, Vector3 eye, float dt)
+        {
+            still = turn == Vector2.zero ? still + dt : 0f;
+            Yaw = Wrap(Yaw + turn.x);
+            Pitch = Mathf.Clamp(Pitch + turn.y, -Steepest, Steepest);
+            if (still >= Patience && Led(g, eye, out float yaw, out float pitch))
+            {
+                float k = 1f - Mathf.Exp(-dt * 6f);
+                Yaw = Wrap(Yaw + Mathf.DeltaAngle(Yaw, yaw) * k);
+                Pitch = Mathf.Lerp(Pitch, pitch, k);
+            }
+            if (!g.Down) return;
+            float off = Mathf.DeltaAngle(g.Turn, Yaw), over = Mathf.Abs(off) - Round;
+            if (over > 0f) Yaw = Wrap(Yaw - Mathf.Sign(off) * Mathf.Min(over, 600f * dt));
+        }
+
+        /// <summary>What they look at by themselves, if anything.</summary>
+        static bool Led(Guest g, Vector3 eye, out float yaw, out float pitch)
+        {
+            yaw = g.Turn; pitch = 6f;
+            switch (g.Now)
+            {
+                case Doing.Greeting: case Doing.Walking: return true;
+                case Doing.Sitting: case Doing.Unpacking:
+                    var seat = Floor.Seats[g.Seat];
+                    Vector3 to = (seat.Tv >= 0 ? Floor.Tvs[seat.Tv].Screen : new Vector3(Floor.NookX, Floor.TableTop + 0.1f, Floor.NookZ)) - eye;
+                    yaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
+                    pitch = -Mathf.Atan2(to.y, new Vector2(to.x, to.z).magnitude) * Mathf.Rad2Deg;
+                    if (g.Now == Doing.Unpacking && g.Clock > 0.4f && g.Clock < 1.25f) { yaw = g.Turn; pitch = 42f; } // a look at the controller before it's plugged in
+                    return true;
+                default: return false;
+            }
+        }
+
+        static float Wrap(float a) => Mathf.Repeat(a + 180f, 360f) - 180f;
+    }
+}

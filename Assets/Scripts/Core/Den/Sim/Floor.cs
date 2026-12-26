@@ -159,6 +159,14 @@ namespace Den.Sim
 
         public static bool InNook(Vector2 p, float more = 0f) => p.y < -Deep - more && p.x > NookLeft && p.x < NookRight;
 
+        /// <summary>From one of the two spots you can see the other: nothing but the wall round the nook counts.</summary>
+        public static bool Sees(Vector3 from, Vector3 to)
+        {
+            if (from.z < -Deep == to.z < -Deep) return true;
+            Vector3 there = Vector3.Lerp(from, to, (from.z + Deep) / (from.z - to.z));
+            return there.x > NookLeft && there.x < NookRight && there.y < NookTall;
+        }
+
         /// <summary>In the nook the table is in the way: round it, by the side that's nearer. False if it isn't between them and where they go.</summary>
         public static bool Round(Vector2 at, Vector2 to, out Vector2 by)
         {

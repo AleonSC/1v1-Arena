@@ -228,6 +228,106 @@ namespace Den.Tests
             Assert.That(idle.Now, Is.EqualTo(Doing.Free));
         }
 
+        /// <summary>Where the eyes of somebody are who sees through them, as DenRoom does it.</summary>
+        static Vector3 Eye(Guest g, Gaze gaze, Stance body, float t)
+        {
+            body.Take(g, t, 0f, new Vector3(g.At.x, 1.1f, g.At.y) + gaze.Way * 3f);
+            return gaze.Eye(new Vector3(g.At.x, 0f, g.At.y) + Q.Axis(g.Turn, 0f, 1f, 0f) * body.At[(int)Limb.Head]);
+        }
+
+        static Vector2 Ahead(float yaw) => new Vector2(Mathf.Sin(yaw * Mathf.Deg2Rad), Mathf.Cos(yaw * Mathf.Deg2Rad));
+
+        [Test]
+        public void ThroughYourOwnEyesYouEndUpLookingAtTheTv()
+        {
+            for (int seat = 0; seat < Floor.Seats.Length; seat++)
+            {
+                var p = new Party();
+                var g = p.Guests[0];
+                var gaze = new Gaze();
+                var body = new Stance();
+                g.At = Floor.Clear(new Vector2(-1.5f, -1.9f)); g.Set(Doing.Free);
+                g.Go(Use.Seat, seat);
+                gaze.Face(180f);
+                Vector3 eye = Vector3.zero;
+                bool pad = false;
+                for (float t = 0f; t < 12f && g.Now != Doing.Linked && !(g.Now == Doing.Seated && g.Clock > 1f); t += Frame60)
+                {
+                    p.Share();
+                    g.Step(Frame60, Vector2.zero, p, gaze.Yaw);
+                    eye = Eye(g, gaze, body, t);
+                    gaze.Step(g, Vector2.zero, eye, Frame60);
+                    pad |= g.Now == Doing.Unpacking && gaze.Pitch > 35f;
+                }
+                int tv = Floor.Seats[seat].Tv;
+                Vector3 to = tv >= 0 ? Floor.Tvs[tv].Screen : new Vector3(Floor.NookX, Floor.TableTop + 0.1f, Floor.NookZ);
+                Assert.Greater(Vector3.Dot(gaze.Way, (to - eye).normalized), 0.985f, $"seat {seat}: from {eye} {gaze.Yaw} {gaze.Pitch}");
+                Assert.AreEqual(tv >= 0, pad, "a look at the controller, if there is one");
+            }
+        }
+
+        [Test]
+        public void WhoeverSitsCanLookRoundButNotRightBehind()
+        {
+            var p = new Party();
+            var g = p.Guests[0];
+            g.Resume(5); g.Set(Doing.Seated); g.Clock = 5f;
+            var gaze = new Gaze();
+            gaze.Face(g.Turn);
+            for (int i = 0; i < 300; i++) gaze.Step(g, new Vector2(2f, -1f), new Vector3(g.At.x, 1.2f, g.At.y), Frame60);
+            Assert.AreEqual(Gaze.Round, Mathf.DeltaAngle(g.Turn, gaze.Yaw), 3f);
+            Assert.AreEqual(-Gaze.Steepest, gaze.Pitch, 0.01f);
+            for (int i = 0; i < 120; i++) gaze.Step(g, Vector2.zero, new Vector3(g.At.x, 1.2f, g.At.y), Frame60);
+            Assert.AreEqual(Gaze.Round, Mathf.DeltaAngle(g.Turn, gaze.Yaw), 3f, "and stays that way");
+        }
+
+        [Test]
+        public void WhoeverWalksBackwardsStillFacesWhereTheyLook()
+        {
+            var p = new Party();
+            var g = p.Guests[0];
+            g.At = new Vector2(-1f, 0f); g.Turn = 0f; g.Set(Doing.Free);
+            for (int i = 0; i < 30; i++) g.Step(Frame60, Ahead(90f), p, 90f);
+            float x = g.At.x, steps = g.Steps;
+            Assert.Greater(x, -0.6f);
+            Assert.AreEqual(90f, g.Turn, 0.1f);
+            for (int i = 0; i < 30; i++) g.Step(Frame60, -Ahead(90f), p, 90f);
+            Assert.Less(g.At.x, x);
+            Assert.AreEqual(90f, g.Turn, 0.1f);
+            Assert.Less(g.Steps, steps, "their legs go the other way round");
+        }
+
+        [Test]
+        public void NobodysEyesEndUpInAWall()
+        {
+            var p = new Party();
+            var g = p.Guests[0];
+            var gaze = new Gaze();
+            var body = new Stance();
+            for (float yaw = 0f; yaw < 360f; yaw += 30f)
+                foreach (var from in new[] { new Vector2(-1f, -0.4f), new Vector2(1.7f, 1f), new Vector2(-1.9f, 1.4f), new Vector2(-1.5f, -2f), new Vector2(1.2f, -2f), new Vector2(-0.24f, -3.1f), new Vector2(0.7f, -3.65f) })
+                {
+                    g.At = Floor.Clear(from); g.Turn = yaw; g.Set(Doing.Free);
+                    gaze.Face(yaw);
+                    for (int i = 0; i < 150; i++)
+                    {
+                        g.Step(Frame60, Ahead(yaw), p, yaw);
+                        Vector3 eye = Eye(g, gaze, body, i * Frame60);
+                        Assert.IsFalse(Floor.Blocked(new Vector2(eye.x, eye.z), 0.04f), $"{eye} from {from} going {yaw}");
+                    }
+                }
+        }
+
+        [Test]
+        public void TheNookIsOnlySeenThroughItsOpening()
+        {
+            Vector3 table = new Vector3(Floor.NookX, 0.6f, Floor.NookZ);
+            Assert.IsTrue(Floor.Sees(new Vector3(Floor.NookX, 1.1f, 0f), table));
+            Assert.IsTrue(Floor.Sees(table, new Vector3(Floor.NookX, 1.1f, 0f)));
+            Assert.IsFalse(Floor.Sees(new Vector3(-2.8f, 1.1f, -2.2f), table));
+            Assert.IsTrue(Floor.Sees(new Vector3(-2.8f, 1.1f, -2.2f), Floor.Tvs[0].Screen));
+        }
+
         [Test]
         public void WallsAndFurnitureHold()
         {
