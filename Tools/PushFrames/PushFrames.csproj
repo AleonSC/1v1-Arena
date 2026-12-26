@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Plays Pushover, bot against bot, and writes down where everything is, for the pictures that Art/Push makes: see Frames.cs -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Root>$(MSBuildThisFileDirectory)../../</Root>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="*.cs;$(Root)Tools/Tests/Unity.cs" />
+    <Compile Include="$(Root)Assets/Scripts/Scenarios/Push/Sim/*.cs" />
+    <!-- Unity.cs uses it. -->
+    <PackageReference Include="NUnit" Version="3.14.0" />
+  </ItemGroup>
+
+</Project>

@@ -3,7 +3,7 @@
 #ifndef DEN_STAGE_INCLUDED
 #define DEN_STAGE_INCLUDED
 
-half4 _DenStage; // 1 while it's on (instead, 2: in The Floor Is Lava's house, see LavaLight.cginc; 3: in Express Lane's shop, see InShop; 4: in Loose Ends' space station, see InStation), how bright the sparks are, a white flash, how wide the picture is next to its height
+half4 _DenStage; // 1 while it's on (instead, 2: in The Floor Is Lava's house, see LavaLight.cginc; 3: in Express Lane's shop, see InShop; 4: in Loose Ends' space station, see InStation; 5: in Sold Separately's yard, see InYard), how bright the sparks are, a white flash, how wide the picture is next to its height
 half4 _DenShow;  // its clock, where the blue half begins (-1 to 1, from side to side), how fast it all rushes by, how much bursts out of the middle
 half4 _DenKey;   // the light in front
 half4 _DenLeft, _DenRight; // the ones behind: red's corner and blue's
@@ -66,5 +66,17 @@ half3 InStation(float3 p, half3 n, half3 view, half3 diff, half3 spec, half smoo
     half3 o = diff * light * (1.12 + 0.55 * pow(1 - facing, 3));
     o += spec * light * pow(s, 6 + 260 * smooth * smooth * smooth) * (0.15 + 3 * smooth * smooth);
     return o + lerp(spec, saturate(smooth + spec), pow(1 - facing, 5)) * light * (0.12 + 0.5 * smooth);
+}
+
+// Out in the backyard on a summer afternoon. The same sums as FoamSolid.shader's; nobody's shadow falls on them, so they stand out.
+half3 InYard(half3 n, half3 view, half3 diff, half3 spec, half smooth)
+{
+    half3 sun = half3(0.76, 0.60, -0.25), sunny = half3(1.72, 1.50, 1.14), r = reflect(-view, n);
+    half facing = saturate(dot(n, view)), lit = saturate(dot(n, sun) * 0.92 + 0.08);
+    half3 light = sunny * lit + lerp(half3(0.22, 0.24, 0.12), half3(0.42, 0.54, 0.72), n.y * 0.5 + 0.5) * 0.95;
+    half3 c = diff * light * (1 + 0.45 * pow(1 - facing, 3));
+    c += spec * sunny * (pow(saturate(dot(r, sun)), 5 + 300 * smooth * smooth * smooth) * smooth * (1 + 9 * smooth * smooth)) * saturate(dot(n, sun) * 6);
+    half3 around = lerp(half3(0.09, 0.20, 0.03), half3(0.34, 0.56, 0.90), smoothstep(-0.15, 0.25, r.y));
+    return c + lerp(spec, saturate(smooth + spec), pow(1 - facing, 5)) * around * (smooth * (0.25 + 0.75 * smooth));
 }
 #endif

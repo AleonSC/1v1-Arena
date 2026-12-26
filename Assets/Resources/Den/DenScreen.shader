@@ -1,12 +1,14 @@
-// The glass of the TV, and of the arcade in the corner. Until someone picks a game the TV shows one playing by itself: two karts on
-// a split screen, drawn here. What's on the arcade comes from Den/DenArcade.cs.
+// The glass of the TV, and of the arcade in the corner. Until someone plugs in, the TV shows a round of one of the games,
+// which GameManager.DenTv.cs picks. What's on the arcade comes from Den/DenArcade.cs.
 Shader "Arena/DenScreen"
 {
     Properties
     {
-        _Show ("What's on: 0 karts, 1 the menu's sunset, 2 the arcade", Float) = 0
+        _Show ("What's on: 0 a game, 1 the menu's sunset, 2 the arcade", Float) = 0
         [NoScaleOffset] _Menu ("The menu's sunset, or the arcade's picture", 2D) = "black" {}
-        _On ("How bright, how disturbed, how long ago its game began", Vector) = (1, 0, 0, 0)
+        [NoScaleOffset] _Game ("A game's highlights, or the games' pixel pictures: all on one sheet", 2D) = "black" {}
+        _Tile ("Where on it the one that's on is: left, bottom, width, height", Vector) = (0, 0, 1, 1)
+        _On ("How bright, how disturbed, how far its clock is ahead", Vector) = (1, 0, 0, 0)
     }
     SubShader
     {
@@ -20,8 +22,8 @@ Shader "Arena/DenScreen"
             #include "Den.cginc"
 
             float _Show;
-            sampler2D _Menu;
-            float4 _On;
+            sampler2D _Menu, _Game;
+            float4 _On, _Tile;
 
             struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float3 world : TEXCOORD1; float3 normal : TEXCOORD2; };
 
@@ -36,73 +38,8 @@ Shader "Arena/DenScreen"
             }
 
             float Noise(float2 p) { return frac(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453); }
-            half Box(float2 p, float2 lo, float2 hi) { return step(lo.x, p.x) * step(p.x, hi.x) * step(lo.y, p.y) * step(p.y, hi.y); }
 
-            // A kart from behind, 16 by 14 dots, its wheels on y = 0.
-            half4 Kart(float2 p, half3 paint, float lean)
-            {
-                p.x += p.y * lean;
-                half4 c = 0;
-                half3 ink = half3(0.03, 0.03, 0.04);
-                if (Box(float2(abs(p.x), p.y), float2(5, 0), float2(8, 5))) c = half4(ink, 1);
-                if (Box(float2(abs(p.x), p.y), float2(0, 1), float2(5, 6))) c = half4(paint * (p.y > 4 ? 1.2 : 0.8), 1);
-                if (Box(float2(abs(p.x), p.y), float2(0, 2), float2(3, 3))) c = half4(0.8, 0.75, 0.6, 1);
-                if (length((p - float2(0, 9)) * float2(1, 1)) < 3.7) c = half4(p.y > 9 ? paint * 1.25 : p.y > 7.6 ? half3(0.9, 0.9, 0.85) : paint * 0.7, 1);
-                return c;
-            }
-
-            // One half of the screen: 160 x 60 dots from the bottom left.
-            half3 Race(float2 dots, int who, float t)
-            {
-                half3 red = half3(0.95, 0.10, 0.07), blue = half3(0.08, 0.28, 1);
-                float drive = t * (7.0 + 0.3 * who) + who * 40;
-                float bend = sin(drive * 0.09) + 0.6 * sin(drive * 0.053 + 1.3);
-                const float horizon = 36;
-                half3 c;
-                if (dots.y >= horizon)
-                {
-                    float up = (dots.y - horizon) / (60 - horizon), way = dots.x + bend * 26 + drive * bend * 0.05;
-                    c = lerp(half3(0.98, 0.52, 0.42), half3(0.22, 0.16, 0.55), up);
-                    float sun = length(float2(dots.x - 80 + bend * 22, dots.y - horizon - 9));
-                    if (sun < 9 && frac(dots.y * 0.25) > 0.25 * (1 - up * 2)) c = half3(1, 0.85, 0.35);
-                    float hill = 4 + 3.5 * sin(way * 0.06) + 2 * sin(way * 0.17 + 2);
-                    if (dots.y - horizon < floor(hill)) c = half3(0.18, 0.10, 0.36);
-                }
-                else
-                {
-                    float deep = 30 / (horizon - dots.y + 0.5), at = drive + deep * 3.2;
-                    float mid = 80 + bend * deep * deep * 0.55, half_ = 92 / deep * 0.55;
-                    float off = (dots.x - mid) / half_, band = step(0.5, frac(at * 0.25));
-                    c = band ? half3(0.13, 0.55, 0.16) : half3(0.10, 0.44, 0.13);
-                    if (abs(off) < 1.14) c = band ? half3(0.95, 0.94, 0.9) : half3(0.85, 0.12, 0.1);
-                    if (abs(off) < 1) c = band ? half3(0.34, 0.33, 0.38) : half3(0.30, 0.29, 0.34);
-                    if (abs(off) < 0.03 && band) c = half3(0.95, 0.9, 0.6);
-                }
-                // The other one, ahead or right behind; then your own.
-                float lead = 2.2 + 1.5 * sin(t * 0.37), deep = 1.5 + lead;
-                half4 k;
-                if (who == (sin(t * 0.21) > 0 ? 1 : 0))
-                {
-                    k = Kart((dots - float2(80 + bend * deep * deep * 0.55 + sin(t * 0.9) * 40 / deep, horizon - 30 / deep)) * deep * 0.72, who ? red : blue, 0);
-                    c = lerp(c, k.rgb, k.a);
-                }
-                float steer = sin(t * 0.8 + who * 2);
-                k = Kart((dots - float2(80 + steer * 14, 5 + step(0.5, frac(t * 9)) )) * 0.72, who ? blue : red, cos(t * 0.8 + who * 2) * 0.16);
-                c = lerp(c, k.rgb, k.a);
-                // Laps, and how much boost is left.
-                for (int i = 0; i < 3; i++) if (Box(dots, float2(6 + i * 7, 51), float2(11 + i * 7, 56))) c = i <= (int)fmod(drive / 90, 3) ? half3(1, 0.85, 0.2) : half3(0.12, 0.1, 0.2);
-                if (Box(dots, float2(120, 51), float2(154, 55))) c = dots.x < 121 + 32 * frac(t * 0.23 + who * 0.4) ? (who ? blue : red) * 1.2 : half3(0.12, 0.1, 0.2);
-                return c;
-            }
-
-            half3 Picture(float2 uv, float t)
-            {
-                float2 dots = floor(uv * float2(160, 120));
-                int who = dots.y < 60 ? 1 : 0;
-                half3 c = half3(0, 0, 0);
-                if (abs(dots.y - 59.5) >= 1) c = Race(float2(dots.x, dots.y - (who ? 0 : 60)), who, t);
-                return c;
-            }
+            half3 Shown(float2 uv) { return Lin(tex2D(_Game, _Tile.xy + saturate(uv) * _Tile.zw).rgb); }
 
             half4 frag (v2f i) : SV_Target
             {
@@ -111,7 +48,9 @@ Shader "Arena/DenScreen"
                 float t = _Time.y + _On.z, row = floor(uv.y * 240);
                 uv.x += _On.y * (Noise(float2(row, floor(t * 22))) - 0.5) * 0.12;
                 half arcade = step(1.5, _Show), inside = step(0, uv.x) * step(uv.x, 1) * step(0, uv.y) * step(uv.y, 1), menu = saturate(_Show) * (1 - arcade);
-                half3 c = lerp(Lin(Picture(uv, t)), Lin(tex2D(_Menu, uv).rgb), arcade), sunset = Lin(tex2D(_Menu, 0.5 + (uv - 0.5) * 0.94).rgb) * 0.62; // no brighter than it was painted
+                float2 apart = fwidth(uv) * 0.25; // four looks at every spot, or it would flicker on the small TV
+                half3 game = (Shown(uv + apart) + Shown(uv - apart) + Shown(uv + float2(apart.x, -apart.y)) + Shown(uv - float2(apart.x, -apart.y))) * 0.175;
+                half3 c = lerp(game, Lin(tex2D(_Menu, uv).rgb), arcade), sunset = Lin(tex2D(_Menu, 0.5 + (uv - 0.5) * 0.94).rgb) * 0.62; // no brighter than it was painted
                 c = lerp(c * inside, sunset, menu); // it fills the glass to the edge
                 half3 snow = Noise(floor(uv * float2(320, 240)) + frac(t * 13.7) * 91);
                 c = lerp(c, snow * 0.7, saturate(_On.y));

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What Post Haste draws at any moment of a fight, in numbers, for Art/Posts/print.mjs, which runs it. Each moment is written as
+       hookl-right:0:1.778:52 (what red does, what blue does : whose eyes, or menu : width by height : steps since the start). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>CS0169;CS0649</NoWarn>
+    <P>..\..\Assets\Scripts\Scenarios\Posts\</P>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="*.cs;$(P)Sim\*.cs;$(P)PostsNoise.cs;$(P)PostsShapes.cs;$(P)PostsBody.cs;$(P)PostsEye.cs;$(P)PostsMarks.cs" />
+    <Compile Include="..\Tests\Unity.cs" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+  </ItemGroup>
+
+</Project>

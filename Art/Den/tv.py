@@ -19,7 +19,7 @@ WORK = os.environ.get('DEN_WORK', os.path.join(HERE, 'work'))
 
 # ---------------------------------------------------------------- the games
 
-FRAMES, W, H = 12, 60, 45  # as in Cover() in GameManager.DenTv.cs
+FRAMES, W, H = 12, 60, 45  # as in CoverAt() in GameManager.DenTv.cs
 STEP, STEPS = 0.1, 37      # what's drawn to choose from: seconds apart, and how many
 
 

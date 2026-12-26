@@ -1,0 +1,83 @@
+using Posts.Sim;
+using UnityEngine;
+
+namespace Posts
+{
+    /// <summary>What you hear. Each machine works it out for itself from what happens in the game. In slow motion everything sinks.</summary>
+    public sealed class PostsAudio
+    {
+        readonly AudioSource[] once = new AudioSource[14];
+        readonly float[] pitches = new float[14];
+        readonly AudioSource lake;
+        readonly PostsMusic music;
+        int next;
+        float up, speed = 1f;
+        bool came;
+
+        public PostsAudio(GameObject host)
+        {
+            AudioSource New(bool loop) { var s = host.AddComponent<AudioSource>(); s.loop = loop; s.playOnAwake = false; s.spatialBlend = 0f; if (loop) s.volume = 0f; return s; }
+            for (int i = 0; i < once.Length; i++) once[i] = New(false);
+            lake = New(true);
+            music = new PostsMusic(host);
+            PostsSounds.Prepare();
+        }
+
+        void Say(Noise what, float volume, float pitch = 1f, float side = 0f)
+        {
+            var clip = PostsSounds.Get(what);
+            if (clip == null || volume * Sfx.Volume < 0.01f) return;
+            var s = once[next];
+            pitches[next] = pitch * Random.Range(0.96f, 1.04f);
+            s.Stop();
+            s.clip = clip; s.volume = Mathf.Clamp01(volume) * Sfx.Volume; s.pitch = pitches[next] * Mathf.Lerp(0.6f, 1f, speed); s.panStereo = side;
+            s.Play();
+            next = (next + 1) % once.Length;
+        }
+
+        /// <summary>Whoever looks over their own shoulder has themselves on the left, and the other one on the right.</summary>
+        static float Side(int who) => GameManager.ViewportFor(0).HasValue && GameManager.ViewportFor(1).HasValue ? who == 0 ? -0.3f : 0.3f : GameManager.ViewportFor(who).HasValue ? -0.15f : 0.25f;
+
+        public void Happen(Game g, Sim.Event e)
+        {
+            var kind = Game.Kind(e.N);
+            float side = Side(e.Who), other = Side(1 - e.Who), own = e.Who == 0 ? 0.97f : 1.05f;
+            switch (e.Kind)
+            {
+                case Ev.Load: Say(Noise.Load, 0.5f, e.N == 1 ? 1.15f : 0.85f, side); break;
+                case Ev.Throw: Say(kind == Blow.Jab ? Noise.Jab : kind == Blow.Hook ? Noise.Hook : Noise.Kick, kind == Blow.Jab ? 0.5f : 0.7f, own, side); break;
+                case Ev.Hit:
+                    Say(kind == Blow.Jab ? Noise.Smack : kind == Blow.Hook ? Noise.Crack : Noise.Thump, 0.95f, e.M == 1 ? 0.88f : 1f, side);
+                    if (e.M == 1) Say(Noise.Crack, 0.6f, 0.75f, side);
+                    break;
+                case Ev.Block:
+                    if (e.M == (int)Went.Aimed) { Say(Noise.Bowl, 0.7f, own, side); Say(Noise.Wood, 0.6f, 1.2f, side); }
+                    else Say(e.M == (int)Went.Wrong ? Noise.Late : Noise.Wood, e.M == (int)Went.Wrong ? 0.85f : 0.65f, kind == Blow.Kick ? 0.8f : 1f, side);
+                    break;
+                case Ev.Miss: Say(Noise.By, e.M == 1 ? 0.95f : 0.5f, kind == Blow.Jab ? 1.15f : 0.85f, other); if (e.M == 1) Say(Noise.Slow, 0.45f); break;
+                case Ev.Dodge: Say(Noise.Sway, 0.4f, own, side); break;
+                case Ev.Hop: Say(Noise.Hop, 0.6f, own, side); break;
+                case Ev.Wobble: Say(Noise.Creak, 0.95f, own, side); break;
+                case Ev.Out: Say(Noise.Gong, 0.95f, 0.8f); Say(Noise.Creak, 0.7f, 0.8f, side); break;
+                case Ev.Splash: Say(Noise.Splash, 1f, 1f, side); break;
+                case Ev.Sudden: Say(Noise.Gong, 0.85f, 1.12f); break;
+                case Ev.Won: Say(Noise.Roll, 0.6f); break;
+            }
+        }
+
+        public void Draw(Game g, bool started, float dt, float real)
+        {
+            if (!came && started && PostsSounds.Get(Noise.Gong) != null) { came = true; if (g.Tick < 60) Say(Noise.Gong, 0.7f); }
+            // How fast time goes, as heard. The joiner's own clock never slows down, so it goes by what it is shown
+            if (real > 0f) speed = Mathf.MoveTowards(speed, Mathf.Clamp01(dt / Mathf.Max(real, 0.001f)), real * 6f);
+            float least = Mathf.Min(g.F[0].Health, g.F[1].Health);
+            music.Draw(g.Sudden || least <= 25f ? 1f : Mathf.InverseLerp(70f, 25f, least) * 0.8f, !started || g.Over, speed, Mathf.Min(0.1f, Time.unscaledDeltaTime));
+            for (int i = 0; i < once.Length; i++) if (once[i].isPlaying) once[i].pitch = pitches[i] * Mathf.Lerp(0.6f, 1f, speed);
+
+            up = Mathf.MoveTowards(up, Time.timeScale <= 0f ? 0.3f : 1f, Time.unscaledDeltaTime * 2f);
+            if (lake.clip == null) { lake.clip = PostsSounds.Get(Noise.Lake); if (lake.clip != null) lake.Play(); }
+            lake.volume = up * Sfx.Volume * 0.30f;
+            lake.pitch = Mathf.Lerp(0.7f, 1f, speed);
+        }
+    }
+}

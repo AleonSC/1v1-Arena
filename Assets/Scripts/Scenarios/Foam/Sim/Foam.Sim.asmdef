@@ -1,0 +1,6 @@
+{
+    "name": "Foam.Sim",
+    "rootNamespace": "Foam.Sim",
+    "references": ["Den.Sim"],
+    "autoReferenced": true
+}
