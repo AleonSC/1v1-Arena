@@ -419,6 +419,25 @@ namespace Den
             Pose();
         }
 
+        /// <summary>The same out in the open, where a cape and a propeller feel the wind. t: any clock.</summary>
+        public void Show(Vector3 at, Quaternion turn, float t, float wind)
+        {
+            Show(at, turn, Vector3.one);
+            Blow(t, wind);
+        }
+
+        void Blow(float t, float wind)
+        {
+            blades.localRotation = Quaternion.Euler(0f, t * (200f + 160f * wind) % 360f, 0f);
+            Vector3 neck = new Vector3(0f, 0.29f, -0.06f);
+            Quaternion blown = Quaternion.Euler(3f + 3f * wind + (1f + wind) * Mathf.Sin(t * 5.7f), 0f, 2.5f * Mathf.Sin(t * 3.7f));
+            cape.localScale = Vector3.one;
+            cape.localRotation = blown;
+            cape.localPosition = neck - blown * neck;
+            load.localPosition = Vector3.zero;
+            for (int foot = 0; bright && foot < 2; foot++) body.Glow(foot == 0 ? "FootLightsL" : "FootLightsR", 1.6f + 1.2f * Mathf.Sin(t * 2f + foot * 3f));
+        }
+
         /// <summary>Of an arm that's hidden the sleeve stays: see Rig.Unarm.</summary>
         bool Gone(Limb limb) => hidden.Contains(limb) && limb != Limb.ArmL && limb != Limb.ArmR;
 
@@ -478,14 +497,7 @@ namespace Den
             Root.localRotation = Quaternion.Euler(0f, turn, 0f);
             Stance.Take(t, b);
             Pose();
-            blades.localRotation = Quaternion.Euler(0f, t * (200f + 160f * wind) % 360f, 0f);
-            Vector3 neck = new Vector3(0f, 0.29f, -0.06f);
-            Quaternion blown = Quaternion.Euler(3f + 3f * wind + (1f + wind) * Mathf.Sin(t * 5.7f), 0f, 2.5f * Mathf.Sin(t * 3.7f));
-            cape.localScale = Vector3.one;
-            cape.localRotation = blown;
-            cape.localPosition = neck - blown * neck;
-            load.localPosition = Vector3.zero;
-            for (int foot = 0; bright && foot < 2; foot++) body.Glow(foot == 0 ? "FootLightsL" : "FootLightsR", 1.6f + 1.2f * Mathf.Sin(t * 2f + foot * 3f));
+            Blow(t, wind);
         }
 
         /// <summary>The middle of their right hand, and of the space between both.</summary>

@@ -105,6 +105,7 @@ public partial class GameManager
             NewArcade();
         }
         den.Shown = true;
+        SwitchTvsOn();
         over = Over.None;
         clickFor = 0f;
         if (Online) return; // they've been there all along
@@ -333,6 +334,7 @@ public partial class GameManager
         ShowKitchen();
         den.Trophies(profiles[0].Record);
         den.Shop.Savings(profiles[0].Savings.Cents);
+        TuneTvs(dt);
         den.Step(party, shot, tvAt, shot == DenRoom.Shot.Table ? TableEyes : shot == DenRoom.Shot.Shelf ? chooser : shot == DenRoom.Shot.Fridge ? cook : shot == DenRoom.Shot.Arcade ? party.Player : dresser, eyes, dimmer.Light, dt);
         StepRehearsal(dt);
         TableHeard();
