@@ -15,6 +15,8 @@ namespace Sunder
         float stage;
         int star, starForm;
         bool unleash;
+        /// <summary>Players who don't want to be told what they can press.</summary>
+        public readonly bool[] Quiet = new bool[2];
 
         public void Reset() { shown[0] = shown[1] = Rules.Health; stage = 0f; }
 
@@ -103,19 +105,25 @@ namespace Sunder
             // What can be pressed right now.
             var low = new Rect(r.x, 900f, r.width, 60f);
             if (d.Locked) DrawLock(d, r);
-            else if (me.St == St.Flung && other.St == St.Chase && me.Fumble == 0) Prompt(low, "GUARD!", UI.Danger, 54);
-            else if (other.St == St.Flung && me.Energy >= Rules.ChaseCost && me.Met && (me.St == St.Smash && me.F <= Rules.SmashAt + Rules.ChaseWindow || me.St == St.Chase && me.F > Rules.ChaseHit)) Prompt(low, "DASH TO CHASE!", Gold, 46);
+            else if (Quiet[p]) { }
+            else if (me.St == St.Flung && other.St == St.Chase && me.Fumble == 0) Prompt(low, Name(p, 0) + " NOW!", UI.Danger, 54);
+            else if (other.St == St.Flung && me.Energy >= Rules.HomingCost && me.Met && (me.St == St.Smash && me.F <= Rules.SmashAt + Rules.ChaseWindow || me.St == St.Strike && me.Combo == Rules.Combo - 1 || me.St == St.Chase && me.F > Rules.ChaseHit))
+                Prompt(low, Name(p, 1) + " VANISH   " + Name(p, 2) + " SLAM   " + Name(p, 3) + " FOLLOW", Gold, narrow ? 32 : 42);
+            else if (me.St == St.Stagger && me.Chain >= 2 && me.Dur < Rules.BreakStun && me.Energy >= Rules.RevengeCost) Prompt(low, Name(p, 6) + " REVENGE", UI.Danger, narrow ? 32 : 42);
             else if (me.Surge >= Rules.Full)
             {
-                string keys = Controls.SoloMachine || p == 0 ? "T" : ";", smash = Controls.SoloMachine || p == 0 ? "G" : ".", blast = Controls.SoloMachine || p == 0 ? "H" : "/";
-                bool holding = me.St == St.Gather;
                 var first = new Rect(r.x, 930f, r.width, 44f);
-                if (me.Form < Rules.Top) UI.Text(first, (holding ? "Now SMASH (" + smash + "): " : "Hold POWER (" + keys + ") + SMASH (" + smash + "): ") + Rules.Natures[p].Forms[me.Form + 1], narrow ? 26 : 32, Color.Lerp(Gold, Color.white, 0.5f * UI.Pulse(7f)), TextAnchor.MiddleCenter, true, 2);
+                if (me.Form < Rules.Top) UI.Text(first, Name(p, 4) + ": " + Rules.Natures[p].Forms[me.Form + 1], narrow ? 26 : 32, Color.Lerp(Gold, Color.white, 0.5f * UI.Pulse(7f)), TextAnchor.MiddleCenter, true, 2);
                 first.y += narrow ? 36f : 42f;
-                UI.Text(first, (holding ? "or BLAST (" + blast + "): " : (me.Form < Rules.Top ? "or" : "Hold POWER (" + keys + ")") + " + BLAST (" + blast + "): ") + Title(Rules.Natures[p].Finale), narrow ? 22 : 26, UI.Alpha(Color.white, 0.8f), TextAnchor.MiddleCenter, true, 2);
+                UI.Text(first, (me.Form < Rules.Top ? "or " : "") + Name(p, 5) + ": " + Title(Rules.Natures[p].Finale), narrow ? 22 : 26, UI.Alpha(Color.white, 0.8f), TextAnchor.MiddleCenter, true, 2);
             }
             DrawCall(view, p, r);
         }
+
+        // Guard, blast, sense, dash, change, finale, revenge.
+        static readonly string[] OnPad = { "RB", "Y", "B", "A", "D-PAD UP", "RT + B", "RIGHT STICK" }, First = { "E", "RIGHT CLICK", "Q", "F", "Z", "5", "R" }, Second = { "RIGHT CTRL", ".", "/", "RIGHT SHIFT", "O", "; + /", "P" };
+        /// <summary>What a button is called on whatever this player last used.</summary>
+        static string Name(int p, int which) => (Controls.OnPad(p) ? OnPad : Controls.SoloMachine || p == 0 ? First : Second)[which];
 
         static string Title(string s) => s.Substring(0, 1) + s.Substring(1).ToLowerInvariant();
 
@@ -157,7 +165,7 @@ namespace Sunder
 
         void DrawCall(SunderView view, int p, Rect r)
         {
-            string s = view.Call == Ev.Parry ? "TURNED ASIDE" : view.Call == Ev.Break ? "GUARD BROKEN" : view.Call == Ev.Counter ? "SLIPPED AWAY" : view.Call == Ev.ClashWon ? "OVERPOWERED" : null;
+            string s = view.Call == Ev.Parry ? "TURNED ASIDE" : view.Call == Ev.Break ? "GUARD BROKEN" : view.Call == Ev.Counter ? "SLIPPED AWAY" : view.Call == Ev.Revenge ? "REVENGE" : view.Call == Ev.ClashWon ? "OVERPOWERED" : null;
             float t = view.Called / 0.9f;
             // Whoever pulled it off sees it; a broken guard is the breaker's doing.
             if (s == null || t >= 1f || p != (view.Call == Ev.Break ? 1 - view.Caller : view.Caller)) return;

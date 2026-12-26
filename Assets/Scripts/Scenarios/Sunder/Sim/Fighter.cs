@@ -6,14 +6,14 @@ namespace Sunder.Sim
     public enum St
     {
         Fly, Dash, Rush, Strike, Smash, Guard, Step, Aim, Cast, Beam, Gather, Ascend, Unleash,
-        Stagger, Flung, Down, Chase, Clash, Ko,
+        Stagger, Flung, Down, Chase, Clash, Ko, Sense,
     }
 
     /// <summary>What just happened, for the eyes and ears. Sent online as a number: only add to the end.</summary>
     public enum Ev
     {
         Swing, Hit, BigHit, Block, Parry, Break, Rush, Dash, Step, Vanish, Appear, Counter, Bolt, BoltHit, Return, BeamStart, BeamHit, BeamEnd,
-        Clash, ClashPush, ClashWon, Gather, Ready, Ascend, Ascended, Unleash, Erupt, Swirl, Burst, Crash, Splash, Column, Shell, Mirror, Tired, Ko, Smash, Recover,
+        Clash, ClashPush, ClashWon, Gather, Ready, Ascend, Ascended, Unleash, Erupt, Swirl, Burst, Crash, Splash, Column, Shell, Mirror, Tired, Ko, Smash, Recover, Revenge,
     }
 
     public struct Event { public Ev Kind; public int Who; public Vector3 At; }
@@ -31,11 +31,12 @@ namespace Sunder.Sim
         public Vector2 Stick;
         /// <summary>0 to 1: how far a smash or beam was wound up. Beam: how long it has grown.</summary>
         public float Charge, Beam;
+        /// <summary>Met: the blow has landed. Quick: a smash that needs no winding up, or a blast that will be a beam. Combo: which light blow, which hand, or which Route.</summary>
         public bool Met, Quick;
-        /// <summary>Hits taken in a row, for less and less damage; frames that nothing can touch it; frames that it can't counter.</summary>
+        /// <summary>Hits taken in a row, for less and less damage; frames that nothing can touch it; frames that it can't counter again.</summary>
         public int Chain, Safe, Fumble, Burning, Shell = Rules.Shell, ShellIn, MirrorIn, MirrorOn, Rest;
 
-        public bool Free => St == St.Fly || St == St.Dash || St == St.Guard || St == St.Gather;
+        public bool Free => St == St.Fly || St == St.Dash || St == St.Guard || St == St.Gather || St == St.Sense;
         public bool Helpless => St == St.Stagger || St == St.Flung || St == St.Down || St == St.Ko;
         /// <summary>Gone from sight for a moment.</summary>
         public bool Hidden => St == St.Chase && F < Rules.ChaseHide;
@@ -55,7 +56,11 @@ namespace Sunder.Sim
         }
     }
 
-    public struct Bolt { public Vector3 Pos, Vel; public int Owner, Left; public float Damage; public bool On => Left > 0; }
+    /// <summary>Big: how much wider it is than a light one, which has nought.</summary>
+    public struct Bolt { public Vector3 Pos, Vel; public int Owner, Left; public float Damage, Big; public bool On => Left > 0; }
+
+    /// <summary>The ways of going after someone, see Duel.Hunt: into their way, over their head to knock them down, or behind their back.</summary>
+    public static class Route { public const int Ahead = 0, Above = 1, Behind = 2; }
 
     /// <summary>The state of a fight as a row of numbers, there and back.</summary>
     public sealed class Tape

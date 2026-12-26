@@ -81,11 +81,14 @@ namespace Sunder.Sim
         {
             f.Before = f.Held; f.Held = held;
             int fresh = held & ~f.Before & ~Btn.Move;
+            const int both = Btn.Strike | Btn.Dash;
+            if ((fresh & both) != 0 && f.NextLeft > Rules.Early - Rules.Together) fresh |= f.Next & both;
             if (fresh != 0) { f.Next = fresh; f.NextLeft = Rules.Early; }
             else if (!still && f.NextLeft > 0 && --f.NextLeft == 0) f.Next = 0;
         }
 
         static bool Down(Fighter f, int button) => (f.Held & button) != 0;
+        /// <summary>Any of these buttons.</summary>
         static bool Press(Fighter f, int button)
         {
             if ((f.Next & button) == 0) return false;
@@ -140,8 +143,12 @@ namespace Sunder.Sim
             return Vector3.ClampMagnitude(right * tilt.x + ahead * tilt.y + Vector3.up * y, 1f);
         }
 
-        /// <summary>Straight at the other one, and nowhere else.</summary>
-        static bool Ahead(Fighter f) => (f.Held & Btn.Move) == Btn.U || f.Stick.y > 1.2f * Mathf.Abs(f.Stick.x) && (f.Held & (Btn.U | Btn.Rise | Btn.Sink)) == Btn.U;
+        /// <summary>At the other one, or nowhere in particular.</summary>
+        static bool Ahead(Fighter f) => (f.Held & Btn.Move) == Btn.U || (f.Held & Btn.Move) == 0 && f.Stick.sqrMagnitude < 0.09f || f.Stick.y > 1.2f * Mathf.Abs(f.Stick.x) && (f.Held & (Btn.U | Btn.Rise | Btn.Sink)) == Btn.U;
+
+        /// <summary>Whether a heavy blow goes up or down: with the buttons for that, or the stick pushed ahead or back.</summary>
+        public static bool High(Fighter f) => Down(f, Btn.Rise) || Down(f, Btn.U) && !Low(f);
+        public static bool Low(Fighter f) => Down(f, Btn.Sink) || Down(f, Btn.D) && !Down(f, Btn.Rise);
 
         /// <summary>Turned to the right by so many degrees.</summary>
         static Vector3 Turned(Vector3 v, float by)
@@ -168,13 +175,13 @@ namespace Sunder.Sim
             return Mathf.SmoothStep(0f, 1f, (f.F - from) / (float)(to - from));
         }
 
-        /// <summary>Where a smash or a chase sends someone: down or up if held, or else away.</summary>
+        /// <summary>Where a smash or a chase sends someone: down, up or aside if held, or else away.</summary>
         Vector3 Aimed(int i, Vector3 away)
         {
             var f = P[i];
             Vector3 flat = Unit(Flat(away), f.Face), side = new Vector3(f.Face.z, 0f, -f.Face.x);
-            if (Down(f, Btn.Rise)) return (Vector3.up * 1f + flat * 0.25f).normalized;
-            if (Down(f, Btn.Sink)) return (Vector3.down * 1f + flat * 0.45f).normalized;
+            if (High(f)) return (Vector3.up * 1f + flat * 0.25f).normalized;
+            if (Low(f)) return (Vector3.down * 1f + flat * 0.45f).normalized;
             if (Down(f, Btn.L)) return (flat * 0.5f - side + Vector3.up * 0.08f).normalized;
             if (Down(f, Btn.R)) return (flat * 0.5f + side + Vector3.up * 0.08f).normalized;
             return (flat + Vector3.up * 0.1f).normalized;
@@ -202,34 +209,40 @@ namespace Sunder.Sim
             if (!f.Helpless && !f.Hidden && f.St != St.Beam && f.St != St.Clash && flat.sqrMagnitude > 0.2f) Look(i, flat);
             switch (f.St)
             {
-                case St.Fly: case St.Dash: case St.Guard: case St.Gather: Choose(i); break;
+                case St.Fly: case St.Dash: case St.Guard: case St.Gather: case St.Sense: Choose(i); break;
                 case St.Rush:
-                    if (to.magnitude <= Rules.Reach * 0.8f) { Strike(i, 0); break; }
+                    bool fleeing = o.St == St.Flung && Vector3.Dot(o.Vel, to.normalized) > Rules.HomingSlow; // a blow would only hit thin air
+                    if (to.magnitude <= Rules.Reach * 0.8f && !fleeing) { Strike(i, 0); break; }
                     if (f.F >= Rules.RushTime) { f.Go(St.Fly); break; }
                     if (Press(f, Btn.Guard)) f.Go(St.Guard);
                     break;
                 case St.Strike:
                     int n = f.Combo;
-                    if (f.Met && Press(f, Btn.Smash)) { Smash(i, true); break; }
-                    if (f.F >= Rules.StrikeNext[n] && n + 1 < Rules.Combo && Press(f, Btn.Strike)) { Strike(i, n + 1); break; }
+                    if (f.Met && n == Rules.Combo - 1 && o.St == St.Flung) { if (After(i)) break; }
+                    else if (f.Met && Press(f, Btn.Blast)) { Smash(i); break; } // straight on into a smash
+                    if (f.F >= Rules.StrikeNext[n] && n + 1 < Rules.Combo && Press(f, Btn.Strike)) { Wind(i, n + 1); break; }
                     if (f.F >= Rules.StrikeNext[n] && Press(f, Btn.Dash)) { Leave(i); break; }
                     if (f.F >= Rules.StrikeEnd[n]) f.Go(St.Fly);
                     break;
                 case St.Smash:
                     if (f.Dur == 0) // winding up
                     {
-                        f.Charge = Mathf.Clamp01(f.F / (float)Rules.SmashHold);
-                        if (Press(f, Btn.Dash)) { Leave(i); break; }
-                        if (!Down(f, Btn.Smash) || f.F >= Rules.SmashHold || f.Quick) { f.Dur = 1; f.F = 0; Say(Ev.Smash, i, f.Heart); }
+                        f.Charge = Mathf.Clamp01((f.F - Rules.Tap) / (float)Rules.SmashHold);
+                        if (Press(f, Btn.Dash)) { if (f.F > Rules.Together || !Assault(i)) Leave(i); break; }
+                        if (!f.Quick && f.F < Rules.Tap) { if (!Down(f, Btn.Strike)) Light(i, f.Combo, f.F); break; }
+                        if (!Down(f, Btn.Strike) || f.Charge >= 1f || f.Quick) { f.Dur = 1; f.F = 0; Say(Ev.Smash, i, f.Heart); }
                         break;
                     }
-                    if (f.Met && f.F <= Rules.SmashAt + Rules.ChaseWindow && o.St == St.Flung && Press(f, Btn.Dash)) { Volley = 0; Chase(i); break; }
+                    if (f.Met && f.F <= Rules.SmashAt + Rules.ChaseWindow && o.St == St.Flung && After(i)) break;
                     if (f.F >= Rules.SmashEnd) f.Go(St.Fly);
                     break;
-                case St.Step: if (f.F >= Rules.StepTime) f.Go(Down(f, Btn.Dash) && Down(f, Btn.Move) ? St.Dash : St.Fly); break;
+                case St.Step:
+                    if (f.F <= Rules.Together && (f.Next & Btn.Strike) != 0 && Assault(i)) break;
+                    if (f.F >= Rules.StepTime) f.Go(St.Fly);
+                    break;
                 case St.Aim: Aim(i); break;
                 case St.Cast:
-                    if (f.F >= Rules.CastNext && Press(f, Btn.Blast)) { f.Go(St.Aim); break; }
+                    if (f.F >= Rules.CastNext && !Down(f, Btn.Power) && Press(f, Btn.Blast)) { Draw(i, false); break; }
                     if (f.F >= Rules.CastTime) f.Go(St.Fly);
                     break;
                 case St.Beam:
@@ -241,11 +254,8 @@ namespace Sunder.Sim
                     break;
                 case St.Chase: Hunt(i); break;
                 case St.Stagger:
-                    if (f.F >= 4 && f.Dur < Rules.BreakStun && f.Energy >= Rules.BreakCost && Press(f, Btn.Dash)) // tears itself away
-                    {
-                        Spend(i, Rules.BreakCost); Leave(i); f.Safe = Rules.StepSafe + 6;
-                        break;
-                    }
+                    if (f.F >= 4 && f.Dur < Rules.BreakStun && Press(f, Btn.Revenge)) { if (Spend(i, Rules.RevengeCost)) { Revenge(i); break; } }
+                    if (Down(f, Btn.U) && Press(f, Btn.Strike) && f.Fumble == 0) f.Fumble = Rules.SuperLock; // it counts if the next blow lands right now, see Supers
                     if (f.F >= f.Dur) f.Go(St.Fly);
                     break;
                 case St.Flung:
@@ -266,32 +276,69 @@ namespace Sunder.Sim
         {
             Fighter f = P[i], o = P[1 - i];
             if (Over) { f.St = St.Fly; return; }
-            if (f.St == St.Gather)
+            bool full = f.Surge >= Rules.Full, power = Down(f, Btn.Power);
+            if (Press(f, Btn.Change))
             {
-                if (f.Surge >= Rules.Full && f.Form < Rules.Top && Press(f, Btn.Smash)) { Star = i; f.Go(St.Ascend, f.Form + 1 == Rules.Top ? Rules.AscendLast : Rules.AscendTime); f.Vel = Vector3.zero; Say(Ev.Ascend, i, f.Heart); return; }
-                if (f.Surge >= Rules.Full && Zone < 0 && Press(f, Btn.Blast)) { f.Surge = 0f; Star = i; f.Go(St.Unleash, i == 0 ? Rules.EruptEnd : 108); f.Vel = Vector3.zero; Say(Ev.Unleash, i, f.Heart); return; }
-                if ((f.Next & (Btn.Smash | Btn.Blast)) != 0 && f.Surge < Rules.Full) { f.Next = 0; Say(Ev.Tired, i, f.Heart); }
+                if (!full || f.Form >= Rules.Top) { Say(Ev.Tired, i, f.Heart); return; }
+                Star = i; f.Go(St.Ascend, f.Form + 1 == Rules.Top ? Rules.AscendLast : Rules.AscendTime); f.Vel = Vector3.zero; Say(Ev.Ascend, i, f.Heart);
+                return;
             }
-            if (f.St != St.Gather || f.F > 2)
+            // With Power held the buttons are the big moves.
+            if (power && Press(f, Btn.Sense))
             {
-                if (Press(f, Btn.Strike)) { if ((o.Pos - f.Pos).magnitude <= Rules.Reach && !o.Hidden) Strike(i, 0); else if (Spend(i, Rules.RushCost)) { f.Go(St.Rush); Say(Ev.Rush, i, f.Heart); } return; }
-                if (!Down(f, Btn.Power) && Press(f, Btn.Smash)) { Smash(i, false); return; }
-                if (!Down(f, Btn.Power) && Press(f, Btn.Blast)) { f.Go(St.Aim); f.Charge = 0f; return; }
+                if (!full || Zone >= 0) { Say(Ev.Tired, i, f.Heart); return; }
+                f.Surge = 0f; Star = i; f.Go(St.Unleash, i == 0 ? Rules.EruptEnd : 108); f.Vel = Vector3.zero; Say(Ev.Unleash, i, f.Heart);
+                return;
             }
+            if (power && Press(f, Btn.Strike | Btn.Blast)) { if (f.Energy >= Rules.BeamCost) Draw(i, true); else Say(Ev.Tired, i, f.Heart); return; }
+            if ((f.Next & (Btn.Strike | Btn.Dash)) == (Btn.Strike | Btn.Dash) && Assault(i)) return;
+            if (Press(f, Btn.Strike)) { Wind(i, 0); return; }
+            if (Press(f, Btn.Blast)) { Draw(i, false); return; }
             if (Down(f, Btn.Guard)) { if (f.St != St.Guard) f.Go(St.Guard); return; }
-            if (Down(f, Btn.Power)) { if (f.St != St.Gather) f.Go(St.Gather); Gather(i); return; }
+            if (!power && Down(f, Btn.Sense) && f.Energy > (f.St == St.Sense ? Rules.SenseDrain : Rules.SenseFrom))
+            {
+                if (f.St != St.Sense) f.Go(St.Sense);
+                f.Energy -= Rules.SenseDrain; f.Rest = 12;
+                return;
+            }
             if (Press(f, Btn.Dash))
             {
-                if (!Ahead(f)) { if (Spend(i, Rules.StepCost)) Leave(i); return; } // aside, back, up or down: a quick step that can't be hit
-                if (f.Energy > 1f) { f.Go(St.Dash); Say(Ev.Dash, i, f.Heart); return; }
+                if (f.St == St.Dash && Ahead(f)) { f.Go(St.Fly); return; } // enough of that
+                if (power && f.St != St.Dash) { if (f.Energy > 1f) { f.Go(St.Dash); Say(Ev.Dash, i, f.Heart); } else Say(Ev.Tired, i, f.Heart); return; }
+                if (Spend(i, Rules.StepCost)) Leave(i);
+                return;
             }
-            if (f.St == St.Dash)
+            if (f.St == St.Dash) // goes on by itself until it is there, or out of energy
             {
-                if (Down(f, Btn.Dash) && Down(f, Btn.Move) && f.Energy > Rules.DashCost) { f.Energy -= Rules.DashCost; f.Rest = 12; return; }
-                f.Go(St.Fly);
+                if (f.Energy > Rules.DashCost && !(Ahead(f) && Gap < Rules.DashThere)) { f.Energy -= Rules.DashCost; f.Rest = 12; return; }
+                f.Go(St.Fly); f.Vel *= 0.4f;
             }
-            else if (f.St != St.Fly) f.Go(St.Fly);
-            else if (Down(f, Btn.Dash) && Ahead(f) && f.Energy > Rules.DashAgain) { f.Go(St.Dash); Say(Ev.Dash, i, f.Heart); } // still held from before
+            if (power) { if (f.St != St.Gather) f.Go(St.Gather); Gather(i); return; }
+            if (f.St != St.Fly) f.Go(St.Fly);
+        }
+
+        /// <summary>Strike is down: a light blow if it is let go of soon, or else a smash.</summary>
+        void Wind(int i, int n)
+        {
+            var f = P[i];
+            if (!Down(f, Btn.Strike)) { Light(i, n, 0); return; }
+            f.Go(St.Smash); f.Charge = 0f; f.Quick = false; f.Combo = n;
+        }
+
+        /// <summary>A light blow, or a rush at them if they are out of reach. The time the button was down for counts as drawing back.</summary>
+        void Light(int i, int n, int drawn)
+        {
+            Fighter f = P[i], o = P[1 - i];
+            if (n > 0 || (o.Pos - f.Pos).magnitude <= Rules.Reach && !o.Hidden) { Strike(i, n); f.F = Mathf.Min(drawn, Rules.StrikeAt[n] - 2); }
+            else if (Spend(i, Rules.RushCost)) { f.Go(St.Rush); Say(Ev.Rush, i, f.Heart); }
+            else f.Go(St.Fly);
+        }
+
+        /// <summary>Winds up a blast: a beam, or else bolts.</summary>
+        void Draw(int i, bool beam)
+        {
+            var f = P[i];
+            f.Go(St.Aim); f.Charge = 0f; f.Quick = beam;
         }
 
         void Gather(int i)
@@ -303,12 +350,13 @@ namespace Sunder.Sim
             Fill(i, Rules.SurgeGather);
         }
 
-        /// <summary>A quick step out of the way.</summary>
+        /// <summary>A quick step: at them, or out of the way, where it can't be hit.</summary>
         void Leave(int i)
         {
-            var f = P[i];
-            f.Way = Unit(Wish(i), -f.Face);
-            f.Go(St.Step); f.Safe = Rules.StepSafe;
+            Fighter f = P[i], o = P[1 - i];
+            Vector3 to = Unit(o.Pos - f.Pos, f.Face);
+            f.Way = Ahead(f) ? to : Unit(Wish(i), to);
+            f.Go(St.Step); f.Safe = Vector3.Dot(f.Way, to) < 0.7f ? Rules.StepSafe : 0;
             f.Vel = f.Way * Rules.StepSpeed * Quick(i, f);
             Say(Ev.Step, i, f.Heart);
         }
@@ -320,35 +368,61 @@ namespace Sunder.Sim
             Say(Ev.Swing, i, f.Heart);
         }
 
-        void Smash(int i, bool quick)
+        /// <summary>A smash out of a combo, without winding up.</summary>
+        void Smash(int i)
         {
             var f = P[i];
-            f.Go(St.Smash); f.Charge = 0f; f.Quick = quick;
+            f.Go(St.Smash); f.Charge = 0f; f.Quick = true;
         }
 
         // ---------------------------------------------------------------- the chase
 
-        void Chase(int i)
+        /// <summary>They have just been sent flying, and there is a choice of ways to go after them. Whether one was taken.</summary>
+        bool After(int i)
         {
-            var f = P[i];
-            if (!Spend(i, Rules.ChaseCost)) return;
-            f.Go(St.Chase); f.Safe = Rules.ChaseHide + 2;
-            Say(Ev.Vanish, i, f.Heart);
+            Fighter f = P[i], o = P[1 - i];
+            if (Press(f, Btn.Blast)) return Chase(i, Route.Ahead);
+            if (Press(f, Btn.Sense)) return Chase(i, Route.Above);
+            if (!Press(f, Btn.Dash)) return false;
+            if (o.Chain > Rules.HomingMost) { Say(Ev.Tired, i, f.Heart); return false; }
+            if (!Spend(i, Rules.HomingCost)) return false;
+            f.Go(St.Rush); Say(Ev.Rush, i, f.Heart);
+            return true;
         }
 
-        /// <summary>Where someone turns up who goes after this one: in the way.</summary>
-        public static Vector3 Ambush(Fighter o) => Inside(o.Pos + Unit(o.Vel, -o.Face) * 2.6f);
+        bool Chase(int i, int how)
+        {
+            var f = P[i];
+            if (!Spend(i, how == Route.Behind ? Rules.AssaultCost : Rules.ChaseCost)) return false;
+            Volley = f.St == St.Chase ? Volley + 1 : 0;
+            f.Go(St.Chase); f.Combo = how; f.Safe = Rules.ChaseHide + 2;
+            Say(Ev.Vanish, i, f.Heart);
+            return true;
+        }
 
-        /// <summary>Gone, then in the way of whoever is flying, then a blow.</summary>
+        /// <summary>Gone, and behind their back with a blow, whatever they were doing. Whether it could.</summary>
+        bool Assault(int i)
+        {
+            Fighter f = P[i], o = P[1 - i];
+            if (Gap > Rules.AssaultReach || o.Hidden || o.St == St.Down || f.Energy < Rules.AssaultCost) return false;
+            f.Next = f.NextLeft = 0;
+            return Chase(i, Route.Behind);
+        }
+
+        /// <summary>Where f turns up, who goes after o: in the way, over their head or behind their back.</summary>
+        public static Vector3 Ambush(Fighter f, Fighter o) => f.Combo == Route.Behind ? Back(o) : Inside(o.Pos + (f.Combo == Route.Above ? o.Vel * 0.05f + Vector3.up * 2.4f : Unit(o.Vel, -o.Face) * 2.6f));
+
+        /// <summary>Gone, then in the way of whoever is flying (or behind whoever isn't), then a blow.</summary>
         void Hunt(int i)
         {
             Fighter f = P[i], o = P[1 - i];
             if (f.F == Rules.ChaseHide)
             {
-                f.Pos = Ambush(o);
+                f.Pos = Ambush(f, o);
                 f.Vel = Vector3.zero;
                 f.Face = Unit(Flat(o.Pos - f.Pos), f.Face);
                 Say(Ev.Appear, i, f.Heart);
+                if (f.Combo == Route.Behind) { Strike(i, 0); return; }
             }
             if (f.F > Rules.ChaseHide && f.F < Rules.ChaseHit) // keeps ahead of it, and slows it down
             {
@@ -360,13 +434,13 @@ namespace Sunder.Sim
                 if (o.St == St.Flung || o.St == St.Stagger)
                 {
                     Hurt(1 - i, Rules.ChaseDamage * Hurts(i, f), i);
-                    Fling(1 - i, Aimed(i, o.Pos - f.Pos), Rules.FlingSpeed + 8f);
+                    Fling(1 - i, f.Combo == Route.Above ? (Vector3.down + f.Face * 0.2f).normalized : Aimed(i, o.Pos - f.Pos), Rules.FlingSpeed + 8f);
                     f.Met = true; Stop = 6;
                     Say(Ev.BigHit, 1 - i, o.Heart);
                 }
                 else f.Go(St.Fly);
             }
-            if (f.Met && f.F > Rules.ChaseHit && o.St == St.Flung && Press(f, Btn.Dash)) { Volley++; Chase(i); return; }
+            if (f.Met && f.F > Rules.ChaseHit && o.St == St.Flung && After(i)) return;
             if (f.F >= Rules.ChaseEnd) f.Go(St.Fly);
         }
 
@@ -380,10 +454,42 @@ namespace Sunder.Sim
             var way = Unit(o.Pos - f.Pos, f.Face);
             o.Vel = Unit(f.Pos - o.Pos, o.Face) * 9f;
             o.Go(St.Flung); o.Way = o.Vel.normalized; o.Fumble = 0;
-            f.Go(St.Chase); f.F = Rules.ChaseHide - 3; f.Safe = 8;
+            f.Go(St.Chase); f.F = Rules.ChaseHide - 3; f.Combo = Route.Ahead; f.Safe = 8;
             f.Pos = Inside(o.Pos + way * 2f);
             f.Vel = Vector3.zero;
             f.Next = 0;
+        }
+
+        static Vector3 Back(Fighter o) => Inside(o.Pos - o.Face * Rules.Close);
+
+        /// <summary>A guard raised at the last moment: the blow goes through thin air, and whoever it was meant for is behind them.</summary>
+        bool Slip(int i)
+        {
+            Fighter f = P[i], o = P[1 - i];
+            if (f.Energy < Rules.SlipCost) return false;
+            Spend(i, Rules.SlipCost);
+            Say(Ev.Counter, i, f.Heart);
+            f.Pos = Back(o);
+            f.Vel = Vector3.zero;
+            f.Face = Unit(Flat(o.Pos - f.Pos), f.Face);
+            f.Go(St.Fly); f.Safe = 10;
+            Stun(1 - i, Rules.SlipStun, o.Vel * 0.3f);
+            Stop = 5;
+            return true;
+        }
+
+        /// <summary>Tears itself out of a beating, and throws back whoever is close.</summary>
+        void Revenge(int i)
+        {
+            Fighter f = P[i], o = P[1 - i];
+            f.Go(St.Fly); f.Vel = Vector3.zero; f.Safe = 18;
+            Say(Ev.Revenge, i, f.Heart);
+            if (Gap > Rules.RevengeReach || Safe(1 - i)) return;
+            Drop(1 - i);
+            Hurt(1 - i, Rules.RevengeDamage * Hurts(i, f), i);
+            Fling(1 - i, (Unit(o.Pos - f.Pos, f.Face) + Vector3.up * 0.15f).normalized, 30f);
+            Stop = 9;
+            Say(Ev.BigHit, 1 - i, o.Heart);
         }
 
         // ---------------------------------------------------------------- moving about
@@ -407,25 +513,34 @@ namespace Sunder.Sim
                     var go = Wish(i);
                     Push(f, go * Rules.FlySpeed * quick, go.sqrMagnitude > 0.01f ? Rules.FlyPush : Rules.FlyStop);
                     break;
-                case St.Guard: Push(f, Wish(i) * Rules.FlySpeed * 0.4f, Rules.FlyPush); break;
+                case St.Guard: case St.Sense: Push(f, Wish(i) * Rules.FlySpeed * 0.4f, Rules.FlyPush); break;
                 case St.Dash:
                     var tilt = Tilt(f);
                     var wish = Wish(i);
                     if (tilt.y > 0f) wish += (to - f.Face) * (tilt.y / Mathf.Max(1f, tilt.magnitude)); // straight at the other one, whatever the height
-                    wish = wish.normalized;
+                    wish = Unit(wish, to);
                     float fast = Rules.DashSpeed * quick;
                     if (Vector3.Dot(wish, to) > 0.7f) fast = Mathf.Clamp(((o.Pos - f.Pos).magnitude - Rules.DashStop) * 11f + Vector3.Dot(o.Vel, to), 0f, fast); // pulls up in front of them
                     Push(f, wish * fast, fast < f.Vel.magnitude ? Rules.DashPush * 1.8f : Rules.DashPush);
                     if (f.Vel.sqrMagnitude > 1f) f.Way = f.Vel.normalized;
                     break;
-                case St.Rush: f.Way = to; Push(f, to * Rules.RushSpeed * quick, 0.3f); break;
+                case St.Rush:
+                    f.Way = to;
+                    float after = Rules.RushSpeed * quick;
+                    if (o.St == St.Flung) after = Mathf.Clamp((Gap - Rules.DashStop) * 11f + Vector3.Dot(o.Vel, to), 0f, after); // stays with them until they slow down
+                    Push(f, to * after, 0.3f);
+                    break;
                 case St.Strike: case St.Smash:
-                    if (f.St == St.Smash && f.Dur == 0) { Push(f, Wish(i) * Rules.FlySpeed * 0.3f, 0.12f); break; }
+                    if (f.St == St.Smash && f.Dur == 0) { if (f.F >= Rules.Tap) Push(f, Wish(i) * Rules.FlySpeed * 0.3f, 0.12f); break; }
                     float gap = (o.Pos - f.Pos).magnitude, lunge = f.St == St.Smash ? Rules.SmashLunge : 16f;
                     bool still = f.F <= (f.St == St.Smash ? Rules.SmashAt : Rules.StrikeAt[f.Combo]) && !o.Hidden && gap < (f.St == St.Smash ? 14f : 6f);
                     Push(f, still ? gap > Rules.Close ? to * Mathf.Min(lunge * quick, (gap - Rules.Close) * 24f) : Vector3.zero : Wish(i) * (Rules.FlySpeed * quick * Loose(f)), still ? 0.6f : 0.25f);
                     break;
-                case St.Step: Push(f, f.Way * Rules.StepSpeed * quick * Mathf.SmoothStep(1f, 0.35f, (f.F - 5) / (float)(Rules.StepTime - 5)), 0.5f); break; // runs out into flying
+                case St.Step:
+                    float run = Rules.StepSpeed * quick * Mathf.SmoothStep(1f, 0.35f, (f.F - 5) / (float)(Rules.StepTime - 5)); // runs out into flying
+                    if (Vector3.Dot(f.Way, to) > 0.7f) run = Mathf.Clamp((Gap - Rules.DashStop) * 11f, 0f, run);
+                    Push(f, f.Way * run, 0.5f);
+                    break;
                 case St.Aim: case St.Cast: Push(f, Wish(i) * Rules.FlySpeed * (f.F > Rules.TapTime ? 0.3f : 0.7f), Rules.FlyPush); break;
                 case St.Stagger: f.Vel *= 0.86f; break;
                 case St.Flung: f.Vel *= f.F < 14 ? 0.985f : 0.95f; f.Vel.y -= 0.16f; break;
@@ -523,7 +638,7 @@ namespace Sunder.Sim
         void Pass(Tape t)
         {
             foreach (var f in P) f.Pass(t);
-            for (int i = 0; i < Bolts; i++) { t.Do(ref Bolt[i].Pos); t.Do(ref Bolt[i].Vel); t.Do(ref Bolt[i].Owner); t.Do(ref Bolt[i].Left); t.Do(ref Bolt[i].Damage); }
+            for (int i = 0; i < Bolts; i++) { t.Do(ref Bolt[i].Pos); t.Do(ref Bolt[i].Vel); t.Do(ref Bolt[i].Owner); t.Do(ref Bolt[i].Left); t.Do(ref Bolt[i].Damage); t.Do(ref Bolt[i].Big); }
             for (int i = 0; i < Worn.Length; i++) t.Do(ref Worn[i]);
             t.Do(ref Standing); t.Do(ref Tick); t.Do(ref Star); t.Do(ref Locked); t.Do(ref LockT); t.Do(ref LockV);
             t.Do(ref Zone); t.Do(ref ZoneT); t.Do(ref ZoneAt); t.Do(ref Winner); t.Do(ref Stop); t.Do(ref Volley);

@@ -69,7 +69,7 @@ namespace Sunder.Sim
             if (me.St == St.Stagger)
             {
                 plan.Clear();
-                return me.Dur < Rules.BreakStun && me.Chain >= 3 && me.Energy > 60f && me.F % 6 == 4 && Yes(dodge * 0.35f) ? Btn.Dash : 0;
+                return me.Dur < Rules.BreakStun && me.Chain >= 3 && me.Energy > Rules.RevengeCost + 8f && me.F % 6 == 4 && Yes(dodge * 0.35f) ? Btn.Revenge : 0;
             }
             if (me.Helpless) { plan.Clear(); return 0; }
 
@@ -79,15 +79,21 @@ namespace Sunder.Sim
                 bool guarded = o.St == St.Guard;
                 if (me.F == Rules.StrikeAt[me.Combo] + 3)
                 {
-                    if (!guarded && me.Combo >= 2 && Yes(chase * 0.6f)) { int way = Aim(me.Pos.y); Hold(Btn.Smash | way, 4); Hold(way, 9); }
+                    if (!guarded && me.Combo >= 2 && Yes(chase * 0.6f)) { int way = Aim(me.Pos.y); Hold(Btn.Blast | way, 4); Hold(way, 9); }
                     else if (guarded && Yes(0.25f)) Hold(Btn.D, 8);
                     else if (Yes(0.55f + chase * 0.4f)) Tap(Btn.Strike);
                 }
             }
-            if ((me.St == St.Smash || me.St == St.Chase) && me.Met && plan.Count == 0)
+            if ((me.St == St.Smash || me.St == St.Chase || me.St == St.Strike && me.Combo == Rules.Combo - 1) && me.Met && plan.Count == 0)
             {
-                int at = me.St == St.Smash ? Rules.SmashAt : Rules.ChaseHit;
-                if (me.F == at + 5 && o.St == St.Flung && me.Energy > Rules.ChaseCost + 5f && Yes(me.St == St.Smash ? chase : chase * 0.5f)) { Tap(Btn.Dash); Hold(Aim(me.Pos.y), 20); }
+                int at = me.St == St.Smash ? Rules.SmashAt : me.St == St.Strike ? Rules.StrikeAt[me.Combo] : Rules.ChaseHit;
+                if (me.F == at + 5 && o.St == St.Flung && me.Energy > Rules.ChaseCost + 5f && Yes(me.St == St.Smash ? chase : chase * 0.5f))
+                {
+                    double how = luck.NextDouble();
+                    if (how < 0.2 && o.Chain <= Rules.HomingMost) Tap(Btn.Dash); // flies after them
+                    else if (how < 0.4 && o.Pos.y > 5f) Tap(Btn.Sense); // and down
+                    else { Tap(Btn.Blast); Hold(Aim(me.Pos.y), 20); }
+                }
             }
             if (plan.Count > 0) return plan.Dequeue();
 
@@ -98,22 +104,22 @@ namespace Sunder.Sim
             if (me.Free && blow && answered != id)
             {
                 answered = id;
-                if (Yes(parry)) { Hold(0, 2); Hold(Btn.Guard, 14); return 0; }
-                if (Yes(block)) { Hold(v.St == St.Smash && v.Charge > 0.9f ? Btn.Dash | Side() : Btn.Guard, 26); return plan.Dequeue(); }
+                if (Yes(parry)) { Hold(0, 2); Hold(Yes(0.5f) ? Btn.Guard : Btn.Sense, 14); return 0; }
+                if (Yes(block)) { if (v.St == St.Smash && v.Charge > 0.9f) Tap(Btn.Dash, Side()); else Hold(Btn.Guard, 26); return plan.Dequeue(); }
                 if (Yes(dodge * 0.4f)) { Tap(Btn.Dash, Side()); return plan.Dequeue(); }
             }
             if (me.Free && beam && answered != id)
             {
                 answered = id;
                 if (v.St == St.Beam && Yes(dodge)) { Tap(Btn.Dash, Yes(0.5f) ? Side() : Btn.Rise); Tap(Btn.Dash, Side()); return plan.Dequeue(); }
-                if (v.St == St.Aim && me.Energy > 42f && Yes(0.65f)) { Hold(Btn.Blast, 34 + luck.Next(16)); return plan.Dequeue(); }
+                if (v.St == St.Aim && me.Energy > 42f && Yes(0.65f)) { Hold(Btn.Power | Btn.Blast, 34 + luck.Next(16)); return plan.Dequeue(); }
                 if (Yes(block)) { Hold(Btn.Guard, 50); return plan.Dequeue(); }
             }
             // Out of a finale.
             if (d.Zone == 1 - i && me.Free)
             {
                 var from = me.Pos - d.ZoneAt; from.y *= i == 1 ? 0f : 1f;
-                if (from.magnitude < (i == 1 ? Rules.EruptRadius + 2f : Rules.SwirlRadius) && (i == 0 || d.ZoneT > Rules.EruptFollow - 8 + late / 2) && Yes(0.05f + dodge * 0.2f)) { Hold(Btn.Dash | drift, 3); Hold(Btn.Dash | drift, 26); return plan.Dequeue(); }
+                if (from.magnitude < (i == 1 ? Rules.EruptRadius + 2f : Rules.SwirlRadius) && (i == 0 || d.ZoneT > Rules.EruptFollow - 8 + late / 2) && Yes(0.05f + dodge * 0.2f)) { Hold(Btn.Power | Btn.Dash | drift, 3); Hold(drift, 26); return plan.Dequeue(); }
             }
 
             if (wait > 0) { wait--; return Roam(d, me, gap); }
@@ -125,22 +131,23 @@ namespace Sunder.Sim
             if (me.Surge >= Rules.Full && d.Zone < 0)
             {
                 bool end = me.Form >= Rules.Top || Yes(finale);
-                if (room || Yes(0.35f)) { Hold(Btn.Power, 6); Hold(Btn.Power | (end ? Btn.Blast : Btn.Smash), 3); return plan.Dequeue(); }
+                if (room || Yes(0.35f)) { Hold(Btn.Power, 6); if (end) Hold(Btn.Power | Btn.Sense, 3); else Hold(Btn.Change, 3); return plan.Dequeue(); }
                 Tap(Btn.Dash, Btn.D); return plan.Dequeue();
             }
             if (me.Energy < 22f && gap > 7f || room && me.Energy < 75f && Yes(greed)) { Hold(Btn.Power, 34 + luck.Next(50)); return plan.Dequeue(); }
 
             if (gap < Rules.Reach + 0.6f)
             {
-                if (o.St == St.Guard && Yes(0.35f)) { Hold(Btn.Smash, Rules.SmashHold + 2); return plan.Dequeue(); }
-                if (Yes(0.75f)) Tap(Btn.Strike); else Hold(Btn.Smash, 4 + luck.Next(20));
+                if ((o.St == St.Guard || o.St == St.Sense) && Yes(0.35f)) { Hold(Btn.Strike, Rules.Tap + Rules.SmashHold + 2); return plan.Dequeue(); }
+                if (Yes(0.75f)) Tap(Btn.Strike); else Hold(Btn.Strike, Rules.Tap + 1 + luck.Next(20));
                 return plan.Dequeue();
             }
             double pick = luck.NextDouble();
-            if (pick < 0.34) Tap(Btn.Strike);
+            if (pick < 0.07 && gap < Rules.AssaultReach && me.Energy > 40f) { Hold(Btn.Strike | Btn.Dash, 3); Hold(0, Rules.ChaseHide); }
+            else if (pick < 0.34) Tap(Btn.Strike);
             else if (pick < 0.52) { int shots = 1 + luck.Next(4); for (int k = 0; k < shots; k++) { Hold(Btn.Blast | drift, 4); Hold(drift, 9); } }
-            else if (pick < 0.68 && me.Energy > 45f) { Hold(Btn.Blast, 22 + luck.Next(40)); Hold(0, 4); }
-            else if (pick < 0.9) { Hold(Btn.U | Btn.Dash, 8 + luck.Next(24)); if (Yes(0.6f)) Tap(Btn.Strike); else Hold(Btn.Smash, 12); }
+            else if (pick < 0.68 && me.Energy > 45f) { Hold(Yes(0.7f) ? Btn.Power | Btn.Blast : Btn.Blast, 22 + luck.Next(40)); Hold(0, 4); }
+            else if (pick < 0.9) { Hold(Btn.Power | Btn.Dash, 3); Hold(0, 5 + luck.Next(24)); if (Yes(0.6f)) Tap(Btn.Strike); else Hold(Btn.Strike, Rules.Tap + 8); }
             else Hold(Btn.D | Btn.Rise, 14);
             return plan.Dequeue();
         }

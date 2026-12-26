@@ -13,6 +13,8 @@ namespace Den
         /// <summary>How many pieces have come down since the last frame, how many discs or cards have turned over, and whether they've begun to tidy up.</summary>
         public int Landed { get; protected set; }
         public int Turned { get; protected set; }
+        /// <summary>And how many chips have changed hands.</summary>
+        public int Paid { get; protected set; }
         public bool Poured { get; private set; }
         /// <summary>Show whoever sits on this side what they can do, or -1.</summary>
         public int Helps = -1;
@@ -34,7 +36,7 @@ namespace Den
 
         public void Step(Party party, TableHand[] hands, float t, float dt)
         {
-            Landed = Turned = 0;
+            Landed = Turned = Paid = 0;
             Poured = party.Table.Pouring && !pouring;
             pouring = party.Table.Pouring;
             Move(party, party.Table, hands, t, dt);
@@ -416,6 +418,8 @@ namespace Den
     {
         const float Over = 0.24f, Deal = 0.022f, Fly = 0.28f;
 
+        /// <summary>One of them, for DenCards to copy.</summary>
+        public readonly Transform Card;
         readonly DenModel games;
         readonly Transform[] cards;
         readonly Renderer[] faces;
@@ -431,6 +435,7 @@ namespace Den
             this.games = games;
             var one = Part(games, "CardFace");
             Part(games, "CardBack").SetParent(one, false);
+            Card = one;
             cards = Copies(one, Pairs.Cards);
             faces = new Renderer[cards.Length];
             for (int c = 0; c < cards.Length; c++)
@@ -455,7 +460,7 @@ namespace Den
             var board = (Pairs)table.Of(Toy.Pairs);
             for (int c = 0; c < cards.Length; c++)
             {
-                int card = board.Rank(c) * 2 + (board.Black(c) ? 1 : 0);
+                int card = board.Rank(c) * CardGame.Suits + (board.Black(c) ? 1 : 0);
                 if (card == shows[c] || faces[c] == null) continue;
                 shows[c] = card;
                 games.Place(faces[c], DenLook.CardAt(card));
