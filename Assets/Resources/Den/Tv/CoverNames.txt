@@ -46,3 +46,4 @@ Stopgap
 FloorWar
 TheFloorIsLava
 Getaway
+ClaimJumpers
