@@ -606,9 +606,9 @@ Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it f
 | Water guns | A clown fills up with every hit in its open mouth, and whoever bursts it gets 50 | Roof to roof. Hold jump to bounce higher |
 | Ski ball | The holes: 10 to 50, before the lids close | It's flooded. Red surfs a broken sign, Blue rides a rubber duck |
 | The hoop | Straight down through the net, at a target that won't stand still | Up the wall of teddy bears |
-| The hammer | One shot each. You'll both get the maximum | Jump |
+| The hammer | The pad at the bottom. Whoever hits it first gets 100, and it's over | Jump |
 
-- Whoever leads after the hoop has won.
+- Most points after the hammer wins. If you're level, whoever hit the hammer does.
 
 **The Handoff (wildcard):** not on the TV. It turns up by itself between two rounds. You meet on a foggy bridge to swap briefcases, and yours is full of gold or empty.
 
@@ -1850,7 +1850,7 @@ In `Brain.cs`, the bot's skill sets how soon it sees a blow, how often it finds 
 All in `Scenarios/Fair/Sim/Rules.cs`:
 - `Seconds`, `Hurry`, `Overtime`, `HardSeconds` — how long a round lasts, when everything counts double, how long a tie can go on, and the most hard mode can take
 - `Shots`, `Between`, `Reload` — the guns
-- `Plain`, `Own`, `Ghost`, `Hat`, `Stray`, `Cup`, `Clown`, `Burst`, `Holes`, `Bull`, `Full` — what everything is worth, and how many hits a clown takes
+- `Plain`, `Own`, `Ghost`, `Hat`, `Stray`, `Cup`, `Clown`, `Burst`, `Holes`, `Bull`, `Bonus`, `Full` — what everything is worth, and how many hits a clown takes
 - `Balloons`, `Round`, `Swell` — how many there are, how big, and how fast a new one is blown up
 - `Reach`, `ShoveRest`, `BoothRest`, `Knock`, `Kick` — shoving
 - `Run`, `Leap`, `HeadUp`, `HeadOn` — on foot, and off people's heads

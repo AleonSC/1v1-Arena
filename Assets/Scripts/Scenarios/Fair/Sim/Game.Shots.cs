@@ -191,7 +191,9 @@ namespace Fair.Sim
             if (p.Act == Act.Perch) return Track.HoopEye(p.Who);
             var turn = Quaternion.Euler(0f, p.Yaw, 0f);
             float up = p.Act == Act.Climb ? 1.25f : p.Act == Act.Ride ? 1.75f : 1.45f;
-            var at = p.Pos + Vector3.up * up + turn * Vector3.right * 0.62f - Quaternion.Euler(-p.Pitch * 0.8f, p.Yaw, 0f) * Vector3.forward * p.Back;
+            // Over the right shoulder. At the hammer it's blue's left one, so that neither has further to turn
+            float side = Stop == Stop.Hammer && p.Who == 1 ? -0.62f : 0.62f;
+            var at = p.Pos + Vector3.up * up + turn * Vector3.right * side - Quaternion.Euler(-p.Pitch * 0.8f, p.Yaw, 0f) * Vector3.forward * p.Back;
             at.y = Mathf.Max(at.y, p.Pos.z > Track.StageFrom && p.Pos.z < Track.StageTo && At <= 2 ? Track.Stage + 0.4f : 0.4f);
             return at;
         }
@@ -227,7 +229,7 @@ namespace Fair.Sim
         {
             p.Cool = Mathf.Max(0f, p.Cool - dt);
             if (p.Loading > 0f && (p.Loading -= dt) <= 0f) { p.Loading = 0f; p.Ammo = Rules.Shots; Tell(Ev.Loaded, p.Who, p.Pos); }
-            if (Over || p.Rang) return;
+            if (Over || Struck > 0f) return;
             bool pressed = s.Fire && !p.Held.Fire;
             if (p.Loaded && (s.Reload && !p.Held.Reload && p.Ammo < Rules.Shots || p.Ammo <= 0)) { p.Loading = Rules.Reload; Tell(Ev.Reload, p.Who, p.Pos); return; }
             if (!s.Fire || p.Cool > 0f || !Armed(p)) return;
@@ -241,13 +243,13 @@ namespace Fair.Sim
         {
             Vector3 eye = Eye(p), way = Way(p);
             float near = p.Act == Act.Booth || p.Act == Act.Perch ? 0.1f : p.Back * 0.8f, best = Rules.Range;
-            int kind = 0, what = -1; // 1: main, 2: stray, 3: ghost, 4: hat
+            int kind = 0, what = -1; // 1: main, 2: stray, 3: ghost, 4: hat, 5: the hammer
             void Try(Vector3 at, float size, int k, int i) { if (Meets(eye, way, at, size, out float far) && far > near && far < best) { best = far; kind = k; what = i; } }
             if (Faces(p) && Stop != Stop.Hoop && Stop != Stop.Hammer) for (int i = 0; i < Most; i++) if (Spot(i, out var at, out float size)) Try(at, size, 1, i);
             for (int i = 0; i < Strays.Length; i++) if (Strays[i].State == 1) Try(Track.Stray(At, i, Since), Track.StraySize(At), 2, i);
             for (int i = 0; i < Souls; i++) if (Ghosts[i].On && Ghosts[i].T > Ghost.Safe) Try(Ghosts[i].At, Ghost.Radius, 3, i);
             if (Peek.State == 2) Try(HatAt + Vector3.up * 0.13f, 0.27f, 4, 0);
-            if (Stop == Stop.Hammer && Faces(p)) { Tell(Ev.Shot, p.Who, Track.Pad, 1); Ring(p); return; }
+            if (Stop == Stop.Hammer && Faces(p)) Try(Track.Pad, Track.PadSize, 5, 0);
             if (p.Act == Act.Perch) { Through(p, eye, way); return; }
             var end = eye + way * best;
             if (kind == 0) end = Miss(p, eye, way);
@@ -260,6 +262,7 @@ namespace Fair.Sim
                 Count(p, Rules.Stray, Ev.Stray, Track.Stray(At, what, Since), what);
             }
             else if (kind == 3) { Ghosts[what].On = false; Count(p, Rules.Ghost, Ev.Ghost, Ghosts[what].At, what); }
+            else if (kind == 5) Ring(p);
             else { Peek.State = 3; Peek.T = 0f; Peek.Who = p.Who; Count(p, Rules.Hat, Ev.Hat, HatAt + Vector3.up * 0.2f, 0); }
         }
 
@@ -316,13 +319,13 @@ namespace Fair.Sim
             if (circle < 9 && Judge) { Main[0].State = 2; Main[0].T = 0f; Main[0].Who = p.Who; Count(p, Rules.Bull[circle], Ev.Swish, ground, circle); }
         }
 
-        /// <summary>The hammer's pad. Everybody wins the big prize here.</summary>
+        /// <summary>The hammer's pad. Only the first one to hit it gets the bonus; should they both in the very same step, both do.</summary>
         void Ring(Toon p)
         {
-            if (p.Rang || !Judge) return;
-            p.Rang = true;
             if (Struck < 0f) { Struck = 0f; First = p.Who; Tell(Ev.Ding, p.Who, Track.Pad); }
-            Tell(Ev.Pad, p.Who, Track.Pad, 0);
+            else First = -1;
+            p.Rang = true;
+            Count(p, Rules.Bonus, Ev.Pad, Track.Pad, 0);
         }
 
         static bool Meets(Vector3 eye, Vector3 way, Vector3 at, float size, out float far)

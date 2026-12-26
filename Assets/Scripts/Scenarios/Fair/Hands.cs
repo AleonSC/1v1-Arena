@@ -82,6 +82,7 @@ namespace Fair
                 if (m < least) { least = m; best = to; big = a; }
             }
             if (g.Faces(p) && g.Stop != Stop.Hammer) for (int i = 0; i < Game.Most; i++) if (g.Main[i].State != 0 && g.Open(i) && g.Spot(i, out var at, out float r)) Try(at, p.Act == Act.Perch ? r * 0.4f : r);
+            if (g.Faces(p) && g.Stop == Stop.Hammer) Try(Track.Pad, Track.PadSize);
             for (int i = 0; i < Track.Strays; i++) if (g.Strays[i].State == 1) Try(Track.Stray(g.At, i, g.Since), Track.StraySize(g.At));
             for (int i = 0; i < Game.Souls; i++) if (g.Ghosts[i].On && g.Ghosts[i].T > Ghost.Safe) Try(g.Ghosts[i].At, Ghost.Radius);
             if (g.Peek.State == 2) Try(g.HatAt + Vector3.up * 0.13f, 0.27f);

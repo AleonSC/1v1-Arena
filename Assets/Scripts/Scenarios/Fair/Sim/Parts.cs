@@ -90,7 +90,7 @@ namespace Fair.Sim
         /// <summary>How far behind them the eye is.</summary>
         public float Back = 2.5f;
         public bool Jumped;
-        /// <summary>Hit the pad.</summary>
+        /// <summary>Shot the hammer first, and got the bonus for it.</summary>
         public bool Rang;
         public Stick Held;
 
