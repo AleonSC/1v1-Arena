@@ -13,7 +13,8 @@ using UnityEngine;
 /// Ripcord's (Art/Ripcord/menu.py), Cube Rage's (Art/CubeRage/menu.py), Taken's (Art/Taken/menu.py), Hush's (Art/Hush/menu.py),
 /// Moonshadow's (Art/Moonshadow/menu.py), Flesh Wound's (Art/FleshWound/menu.js),
 /// Redline's (Art/Strip/menu.py), You're Welcome's (Art/Cats/menu.py), Updraft's (Art/Updraft/menu.py),
-/// Buzz Off's (Art/Buzz/menu.py), Stopgap's (Art/Stopgap/menu.py) and The Floor Is Lava's (Art/Lava/menu.py).
+/// Buzz Off's (Art/Buzz/menu.py), Stopgap's (Art/Stopgap/menu.py), Floor War's (Art/FloorWar/menu.py)
+/// and The Floor Is Lava's (Art/Lava/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -78,6 +79,7 @@ public static class GameArt
         { typeof(YoureWelcome), new Entry { Tagline = "Two cats, one proud owner", Draw = Givers, Start = 0.9f } }, // and this
         { typeof(BuzzOff), new Entry { Tagline = "Two tiny drones, one big house", Draw = Buzzing, Start = 0.7f } }, // Blender made this
         { typeof(Stopgap), new Entry { Tagline = "You really have to go", Draw = Tourists, Start = 0.4f } }, // and this
+        { typeof(FloorWar), new Entry { Tagline = "Freeze when Mom comes in", Draw = Troops, Start = 1.02f } }, // and this
         { typeof(TheFloorIsLava), new Entry { Tagline = "Bed to couch, no floor", Draw = Climbers, Start = 0.5f } }, // and this
     };
 
@@ -1115,6 +1117,74 @@ public static class GameArt
             c.Glow(reach * Mathf.Cos(i * 2.4f), reach * Mathf.Sin(i * 2.4f) - 20f, 1.2f + 2.4f * age, new Color(1f, 0.92f, 0.78f, 0.75f * Sin(age * Mathf.PI)));
         }
     }
+
+    static readonly Texture2D[] floor = new Texture2D[3];
+
+    /// <summary>Floor War: rifles crack, and a rocket goes across the carpet. Art/FloorWar/menu.py drew them; the numbers are where it put their muzzles.</summary>
+    static void Troops(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.24f, 0.16f, 0.10f));
+        for (int i = 0; i < floor.Length; i++) if (floor[i] == null) floor[i] = Resources.Load<Texture2D>("FloorWar/Menu" + i);
+        if (floor[0] == null || floor[1] == null || floor[2] == null) return;
+        const float round = 3.6f, fires = 0.8f, flies = 0.42f;
+        float now = Mathf.Repeat(t, round), since = now - fires, hit = since - flies, sway = Sin(t * Mathf.PI * 2f / round);
+        float shake = hit > 0f ? Mathf.Exp(-hit * 6f) * Sin(hit * 60f) : 0f, kick = since > 0f ? Mathf.Exp(-since * 7f) : 0f;
+        var back = new Shift(-1.5f * sway + shake, 0.5f * shake, 1.03f);
+        var blue = new Shift(1.2f * sway + 1.6f * shake, 1.5f * shake, 1.03f, 90f, 90f);
+        var red = new Shift(1.8f * sway - 3f * kick, 0.6f * shake, 1.03f, -90f, 90f);
+        c.Image(floor[0], back);
+        c.Glow(back.Of(-11f, -106f), 44f, new Color(1f, 0.82f, 0.5f, 0.34f + 0.03f * Sin(t * 23f)));
+        c.Image(floor[1], blue);
+        Vector2 muzzle = red.Of(-58f, 35f), target = new Vector2(47f, 62f);
+        // It lands just short of them.
+        if (hit > 0f && hit < 1.5f)
+        {
+            for (int i = 0; i < 9; i++)
+            {
+                float age = Mathf.Clamp01(hit / (0.9f + 0.6f * Odd(i, 1f))), way = (Odd(i, 2f) - 0.5f) * 2.6f;
+                float grey = 0.20f + 0.16f * Odd(i, 3f);
+                c.Glow(target.x + Sin(way) * 34f * age, target.y - 8f - (16f + 34f * Odd(i, 4f)) * age, 13f + 22f * age, new Color(grey, grey * 0.94f, grey * 0.88f, 0.75f * (1f - age)));
+            }
+            float flash = Mathf.Clamp01(1f - hit / 0.30f);
+            c.Glow(target.x, target.y - 6f, 66f, new Color(1f, 0.62f, 0.22f, 0.9f * flash));
+            c.Glow(target.x, target.y - 6f, 30f, new Color(1f, 0.93f, 0.7f, flash));
+            for (int i = 0; i < 12; i++)
+            {
+                float way = (Odd(i, 5f) - 0.5f) * 2.8f, speed = 50f + 60f * Odd(i, 6f), left = 1f - hit / 0.7f;
+                if (left > 0f) c.Dot(target.x + Sin(way) * speed * hit, target.y - Mathf.Cos(way) * speed * 1.3f * hit + 150f * hit * hit, 1.3f * left, new Color(1f, 0.75f, 0.3f));
+            }
+        }
+        c.Image(floor[2], red);
+        if (since > 0f)
+        {
+            float gone = Mathf.Clamp01(since / flies);
+            for (int i = 0; i < 12; i++)
+            {
+                float at = i / 11f, age = since - at * flies;
+                if (age < 0f) continue;
+                var p = Vector2.Lerp(muzzle, target, at);
+                c.Glow(p.x, p.y - 7f * age, 4f + 9f * age, new Color(0.86f, 0.83f, 0.78f, 0.55f * Mathf.Clamp01(1f - age / 1.1f)));
+            }
+            if (gone < 1f) { var p = Vector2.Lerp(muzzle, target, gone); c.Dot(p.x, p.y, 2.2f, new Color(0.9f, 0.25f, 0.2f)); c.Glow(p, 13f, new Color(1f, 0.75f, 0.35f, 0.95f)); }
+            c.Glow(muzzle, 34f, new Color(1f, 0.8f, 0.45f, kick));
+        }
+        // The rifles, each in his own time.
+        for (int i = 0; i < TroopShots.Length; i++)
+        {
+            var (at, from, to, fromBlue) = TroopShots[i];
+            float age = now - at;
+            if (age < 0f || age > 0.13f) continue;
+            var a = (fromBlue ? blue : red).Of(from.x, from.y);
+            float seen = 1f - age / 0.13f;
+            for (int k = 0; k < 7; k++) { var p = Vector2.Lerp(a, to, Mathf.Clamp01(age / 0.10f) * (0.55f + 0.45f * k / 6f)); c.Glow(p, 2.6f, new Color(1f, 0.9f, 0.6f, 0.8f * seen)); }
+            c.Spark(a, 11f, new Color(1f, 0.85f, 0.5f, seen));
+        }
+    }
+    static readonly (float at, Vector2 from, Vector2 to, bool blue)[] TroopShots =
+    {
+        (0.15f, new Vector2(62f, 43.5f), new Vector2(-40f, 54f), true), (0.45f, new Vector2(-18.6f, 61.8f), new Vector2(60f, 58f), false), (1.85f, new Vector2(53f, 10.5f), new Vector2(-70f, 22f), true),
+        (2.20f, new Vector2(-18.6f, 61.8f), new Vector2(66f, 30f), false), (2.50f, new Vector2(62f, 43.5f), new Vector2(-34f, 66f), true), (3.05f, new Vector2(53f, 10.5f), new Vector2(-60f, 30f), true),
+    };
 
     static readonly Texture2D[] house = new Texture2D[3];
 
