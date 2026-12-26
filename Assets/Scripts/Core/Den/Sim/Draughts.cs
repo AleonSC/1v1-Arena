@@ -7,9 +7,9 @@ namespace Den.Sim
     /// can. Whoever can jump has to. On the far side a man becomes a king, who goes backwards too. Whoever can't move has lost.
     /// The 32 dark squares are numbered row by row from side 0. A move is square * 4 + way; every jump of a row of them is one.
     /// </summary>
-    public sealed class Draughts : TableGame
+    public sealed class Draughts : Pieces
     {
-        public const int Side = 8, Squares = 32, Men = 12;
+        public const int Squares = 32, Men = 12;
         /// <summary>This many moves without a man moved or anything taken, and it's a draw.</summary>
         public const int Patience = 50;
 
@@ -27,8 +27,6 @@ namespace Den.Sim
         public override int Turn => turn;
         public override bool Over => !any || quiet >= Patience;
         public override float Pause => 0.4f;
-        /// <summary>A square of 64, and 64 times the one they've picked a piece up from, plus one.</summary>
-        public override int Far => Side * Side * (Side * Side + 1) - 1;
 
         // Squares by their number, and by their place on the whole board (row * 8 + column).
         public static int Cell(int square) => square / 4 * Side + square % 4 * 2 + (square / 4 & 1);
@@ -121,17 +119,17 @@ namespace Den.Sim
 
         // ------------------------------------------------------------------ pointing
 
-        /// <summary>What they point at: a square of 64, and the one they've picked a piece up from, or -1.</summary>
-        public static int Pointed(int hover) => hover % (Side * Side);
-        public static int Picked(int hover) => hover / (Side * Side) - 1;
-        public static int Point(int cell, int picked) => cell + Side * Side * (picked + 1);
-
+        public override bool Dark => true;
+        public override int Whose(int cell) { int s = Square(cell); return s < 0 ? -1 : Who(s); }
+        public override PieceKind Kind(int cell) => King(Square(cell)) ? PieceKind.Crowned : PieceKind.Man;
+        public override int Held => Chain >= 0 ? Cell(Chain) : -1;
+        public override bool Moves(int side, int cell) => side == turn && Moves(Square(cell));
         public override int Start(int side) => side == 0 ? Cell(9) : Cell(22);
 
-        public override int Aim(int hover)
+        public override int Between(int side, int from, int to)
         {
-            int from = Square(Picked(hover)), to = Square(Pointed(hover));
-            for (int way = 0; from >= 0 && way < 4; way++) if (Fits(from * 4 + way) && End(from * 4 + way) == to) return from * 4 + way;
+            int s = side == turn ? Square(from) : -1, end = Square(to);
+            for (int way = 0; s >= 0 && way < 4; way++) if (Fits(s * 4 + way) && End(s * 4 + way) == end) return s * 4 + way;
             return -1;
         }
 

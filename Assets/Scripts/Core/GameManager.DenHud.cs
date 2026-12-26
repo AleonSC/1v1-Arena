@@ -363,6 +363,7 @@ public partial class GameManager
 
     static string GameByName(string type)
     {
+        if (type == Record.Chess) return "Chess, in the nook";
         foreach (var t in ScenarioTypes) if (t.Name == type) return GameName(t);
         return type;
     }

@@ -284,8 +284,9 @@ namespace Den
             Vector3 face = Kids[across].Face;
             if (!table.On(party) || table.Pouring) return turn < 0.5f ? face : game;
             if (table.Board.Over) return face;
-            var hand = Games.Hands[table.Board.Turn];
-            return turn > (table.Board.Turn == side ? 0.93f : 0.72f) ? face : hand.Lift > 0.5f ? Vector3.Lerp(game, hand.At, 0.6f) : game;
+            bool all = table.Board.Turnless; // then there's no time to look up
+            var hand = Games.Hands[all ? 1 - side : table.Board.Turn];
+            return turn > (all || table.Board.Turn == side ? 0.93f : 0.72f) ? face : hand.Lift > 0.5f ? Vector3.Lerp(game, hand.At, 0.6f) : game;
         }
 
         // ---------------------------------------------------------------- camera
@@ -541,8 +542,9 @@ namespace Den
         public bool Sees(Vector3 p) => Floor.Sees(cam.transform.position, p);
 
         /// <summary>What's under this pixel, from the bottom left, of the game on the table: a column of the rack, a square, a card. -1: nothing.</summary>
-        public int Cell(Vector2 pixel, Toy kind)
+        public int Cell(Vector2 pixel, GameTable table)
         {
+            var kind = table.Kind;
             Ray ray = cam.ScreenPointToRay(pixel);
             if (kind > Toy.Pairs) return Games.Cards.Under(ray);
             if (kind == Toy.Four)
@@ -561,6 +563,15 @@ namespace Den
             int wide = kind == Toy.Pairs ? Pairs.Columns : 8, long_ = kind == Toy.Pairs ? Pairs.Rows : 8;
             Vector3 next = Floor.Place(kind, wide + 1) - first; // one further along and across
             int row = Mathf.RoundToInt(on.x / next.x), col = Mathf.RoundToInt(on.z / next.z);
+            if (kind == Toy.Chess || kind == Toy.FastChess)
+                for (float up = 0.066f; up > 0f; up -= 0.003f) // chessmen are tall: whichever the pointer is on comes first
+                {
+                    Vector3 off = ray.GetPoint((first.y + up - ray.origin.y) / ray.direction.y) - first;
+                    int r = Mathf.RoundToInt(off.x / next.x), c = Mathf.RoundToInt(off.z / next.z);
+                    if (r < 0 || r > 7 || c < 0 || c > 7) continue;
+                    var men = (Pieces)table.Board;
+                    if (men.Whose(r * 8 + c) >= 0 && Floor.High(men.Kind(r * 8 + c)) >= up && new Vector2(off.x - r * next.x, off.z - c * next.z).magnitude < Floor.ChessRound * 0.8f) return r * 8 + c;
+                }
             return row < 0 || row >= long_ || col < 0 || col >= wide ? -1 : row * wide + col;
         }
 

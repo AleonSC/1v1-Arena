@@ -2,15 +2,28 @@ using UnityEngine;
 
 namespace Den.Sim
 {
-    /// <summary>What's on the shelf in the nook, from left to right. From Pairs on it's all played with the deck of cards: see ToyBox.</summary>
-    public enum Toy : byte { Four, Flip, Draughts, Pairs, Blackjack, Poker, War, Fish, Eights }
+    /// <summary>What's on the shelf in the nook, from left to right, box by box: see ToyBox. The fast ones are chess and checkers without turns.</summary>
+    public enum Toy : byte { Four, Flip, Chess, FastChess, Draughts, FastDraughts, Pairs, Blackjack, Poker, War, Fish, Eights }
 
     public static class ToyBox
     {
-        /// <summary>How many games there are, how many boxes they're in, and how many of them are played with the cards.</summary>
-        public const int Count = (int)Toy.Eights + 1, Boxes = (int)Toy.Pairs + 1, Decks = Count - Boxes + 1;
+        /// <summary>How many games there are, and how many boxes they're in.</summary>
+        public const int Count = (int)Toy.Eights + 1, Boxes = 4;
+        /// <summary>The box with chess and checkers in it, and the one with the cards. They ask which game it's going to be.</summary>
+        public const int Men = 2, Deck = 3;
+
+        /// <summary>The first game of each box. The others in it come right after.</summary>
+        static readonly Toy[] first = { Toy.Four, Toy.Flip, Toy.Chess, Toy.Pairs };
+        public static Toy First(int box) => first[box];
+        /// <summary>How many games are played with what's in a box.</summary>
+        public static int Games(int box) => (box + 1 < Boxes ? (int)first[box + 1] : Count) - (int)first[box];
         /// <summary>The box on the shelf that a game is in.</summary>
-        public static int Of(Toy kind) => Mathf.Min((int)kind, Boxes - 1);
+        public static int Of(Toy kind)
+        {
+            int box = Boxes - 1;
+            while (kind < first[box]) box--;
+            return box;
+        }
         public static bool Carded(Toy kind) => kind >= Toy.Pairs;
     }
 
@@ -22,7 +35,9 @@ namespace Den.Sim
     public abstract class TableGame
     {
         /// <summary>How many different moves a game may have at most, and how many bytes it may take.</summary>
-        public const int Choices = 128, Size = 24;
+        public const int Choices = 4096, Size = 52;
+        /// <summary>How many this one has: they're numbered from 0.</summary>
+        public virtual int Range => 128;
 
         /// <summary>How many moves there have been.</summary>
         public int Count { get; protected set; }
@@ -40,6 +55,21 @@ namespace Den.Sim
         public abstract bool Fits(int move);
         /// <summary>False if they can't.</summary>
         public abstract bool Play(int move);
+
+        // Most games go by turns. In those that don't, both sides move whenever they like.
+
+        /// <summary>There are no turns: Turn says nothing then, and time counts (Tick).</summary>
+        public virtual bool Turnless => false;
+        /// <summary>This side doesn't have to wait for the other one.</summary>
+        public virtual bool Active(int side) => !Over && Turn == side;
+        /// <summary>How many moves the next one of this side comes after: those of both, or only its own if there are no turns.</summary>
+        public virtual int Moved(int side) => Count;
+        public virtual bool Fits(int side, int move) => Active(side) && Fits(move);
+        public virtual bool Play(int side, int move) => Active(side) && Play(move);
+        /// <summary>Only without turns: this side's next move came too late to be made.</summary>
+        public virtual void Refuse(int side) { }
+        /// <summary>One frame. ours: it's our table, so what happens here is what has happened.</summary>
+        public virtual void Tick(float dt, bool ours) { }
 
         /// <summary>Seconds until the last move is out of the way.</summary>
         public virtual float Pause => 0.3f;
@@ -59,6 +89,8 @@ namespace Den.Sim
         public abstract int Start(int side);
         /// <summary>The move that this points at, or -1.</summary>
         public virtual int Aim(int hover) => Fits(hover) ? hover : -1;
+        /// <summary>The same for one of the sides.</summary>
+        public virtual int Aim(int side, int hover) => Active(side) ? Aim(hover) : -1;
         /// <summary>Where a bot points that is about to do this in so many seconds.</summary>
         public abstract int Hint(int move, float left, System.Random dice);
 
@@ -99,7 +131,7 @@ namespace Den.Sim
         {
             if (Over) return Winner < 0 ? 0 : Winner == Turn ? 10000 - level : level - 10000;
             if (depth <= 0 && !Restless || level >= Deepest) return Judge();
-            for (int i = 0; i < Choices; i++)
+            for (int i = 0; i < Range; i++)
             {
                 int move = Try(i);
                 if (!Fits(move)) continue;
@@ -116,7 +148,7 @@ namespace Den.Sim
         {
             int best = -1;
             float top = float.MinValue;
-            for (int i = 0; i < Choices; i++)
+            for (int i = 0; i < Range; i++)
             {
                 int move = Try(i);
                 if (!Fits(move)) continue;
