@@ -26,6 +26,8 @@ namespace Den.Sim
         public Use Goal;
         /// <summary>Seconds of cheering (or, below 0, of sulking) left after a match.</summary>
         public float Mood;
+        /// <summary>They were the last one to sell somebody out in a handoff. It stays on them until somebody else does.</summary>
+        public bool Sold;
 
         /// <summary>The match that their machine runs, and against whom: its number, or 0 for none.</summary>
         public int Match, Against = -1;
@@ -52,7 +54,7 @@ namespace Den.Sim
 
         public void Arrive()
         {
-            At = Floor.Porch; Turn = 180f; Pace = 0f; Seat = -1; Goal = Use.None; Mood = 0f;
+            At = Floor.Porch; Turn = 180f; Pace = 0f; Seat = -1; Goal = Use.None; Mood = 0f; Sold = false;
             Set(Doing.Entering);
         }
 

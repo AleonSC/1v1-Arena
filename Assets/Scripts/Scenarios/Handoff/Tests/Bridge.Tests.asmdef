@@ -1,0 +1,13 @@
+{
+    "name": "Bridge.Tests",
+    "rootNamespace": "Bridge.Tests",
+    "references": ["Bridge.Sim", "Den.Sim"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "BRIDGE_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.test-framework", "expression": "1.0.0", "define": "BRIDGE_TESTS" }
+    ]
+}

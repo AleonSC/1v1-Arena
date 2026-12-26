@@ -111,7 +111,7 @@ public partial class GameManager
         bool dare = paused == null && info.HardMode != "";
         if (dare) room = 520f;
         float tx = picture.xMax + 36f, tw = card.xMax - pad - tx;
-        string progress = $"ROUND {round}  ·  FIRST TO {RoundsToWin}{(MatchPoint ? "  ·  MATCH POINT" : "")}", title = hudScenario.Title.ToUpper();
+        string progress = Wild ? "WILDCARD  ·  between two rounds" : $"ROUND {round}  ·  FIRST TO {RoundsToWin}{(MatchPoint ? "  ·  MATCH POINT" : "")}", title = hudScenario.Title.ToUpper();
         UI.Pixels(new Rect(tx, card.y + 28f, tw, 30f), progress, 28, Pixel.Mist, TextAnchor.MiddleLeft);
         Pixel.Title(new Rect(tx, card.y + 64f, tw, 56f), title, Pixel.Fitting(title, tw - room, 46), TextAnchor.MiddleLeft);
         var goal = new Rect(tx, card.y + 126f, dare ? tw - room : tw, 78f);

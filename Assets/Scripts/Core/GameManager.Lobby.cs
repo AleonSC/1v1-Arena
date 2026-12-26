@@ -124,7 +124,7 @@ public partial class GameManager
         }
     }
 
-    public const int PersonSize = 25 + Outfit.Floats;
+    public const int PersonSize = 26 + Outfit.Floats;
 
     /// <summary>Everything about a guest that the other machines have to know.</summary>
     float[] Person(int p)
@@ -132,7 +132,7 @@ public partial class GameManager
         var g = party.Guests[p];
         told.Clear();
         told.Add((float)g.Now); told.Add(g.Clock); told.Add(g.At.x); told.Add(g.At.y); told.Add(g.Turn); told.Add(g.Pace); told.Add(g.Steps);
-        told.Add(g.Seat); told.Add((float)g.Goal); told.Add(g.Mood); told.Add(g.Spin);
+        told.Add(g.Seat); told.Add((float)g.Goal); told.Add(g.Mood); told.Add(g.Spin); told.Add(g.Sold ? 1f : 0f);
         dimmer.Tell(p, out float touch, out float level);
         told.Add(touch); told.Add(level); told.Add(tapes[p]);
         told.Add(FirstTo(p)); told.Add(startAsks[p]);
@@ -157,7 +157,7 @@ public partial class GameManager
         farAt[p] = new Vector2(Mathf.Clamp(Next(), -4f, 4f), Mathf.Clamp(Next(), -4f, 4f)); farTurn[p] = Next(); g.Pace = Mathf.Clamp(Next(), 0f, 5f); farSteps[p] = Next();
         g.Seat = Whole(-1, Floor.Seats.Length - 1);
         if (g.Seat < 0 && (g.Down || g.Now == Doing.Rising)) g.Seat = 0;
-        g.Goal = (Use)Whole(0, (int)Use.Door); g.Mood = Next(); g.Spin = Next();
+        g.Goal = (Use)Whole(0, (int)Use.Door); g.Mood = Next(); g.Spin = Next(); g.Sold = Next() != 0f;
         if (!here) { g.At = farAt[p]; g.Turn = farTurn[p]; g.Steps = farSteps[p]; }
         dimmer.Hear(p, Next(), Next()); tapes[p] = Whole(0, 1 << 20);
         firstTo[p] = Whole(1, MaxWinScore); startAsks[p] = Whole(0, 1 << 20);

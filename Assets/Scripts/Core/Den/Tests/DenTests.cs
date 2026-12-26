@@ -478,6 +478,29 @@ namespace Den.Tests
         }
 
         [Test]
+        public void TrustUnlocksWhatNothingElseDoes()
+        {
+            var had = new Record();
+            // Somebody who has done everything but trust.
+            foreach (string game in new[] { "Heist", "Broadside", "SpeedChess" }) had.Wins[game] = 99;
+            had.Rounds = had.Matches = had.Played = had.Streak = had.BestStreak = had.Hard = had.Online = 999;
+            var won = new List<string>();
+            var has = Record.Load(had.Save());
+            Assert.AreEqual(0, has.Trusts);
+            for (int i = 1; i <= 6; i++)
+            {
+                var before = Record.Load(has.Save());
+                has.Trusts++;
+                var fresh = Locker.New(before, has);
+                Assert.AreEqual(1, fresh.Count, "one new thing each time");
+                won.Add(Locker.All(fresh[0].Item1)[fresh[0].Item2].Name);
+            }
+            CollectionAssert.AreEqual(new[] { "Fedora", "Best Friends Tee", "Spy Shades", "Briefcase", "Detective Jacket", "Pinky Promise" }, won);
+            var again = Record.Load(has.Save());
+            Assert.AreEqual(6, again.Trusts); Assert.AreEqual(has.Wins.Count, again.Wins.Count, "it isn't one of the games");
+        }
+
+        [Test]
         public void EverybodyStartsWithThingsTheyOwn()
         {
             var none = new Record();

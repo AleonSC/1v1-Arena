@@ -104,6 +104,9 @@ public partial class GameManager
         }
     }
 
+    /// <summary>Next to the name of whoever did that last in a handoff: nobody forgets.</summary>
+    const string SoldOut = "sold out last";
+
     void DrawRoom(float w, float h)
     {
         Pixel.Title(new Rect(34, 28, 600, 50), "1v1 ARENA", 45, TextAnchor.MiddleLeft);
@@ -113,10 +116,16 @@ public partial class GameManager
             var g = party.Guests[p];
             if (!g.Here || !Spot(den.Kids[p].Face + Vector3.up * 0.34f, out var head)) continue;
             string tag = rival == Rival.Bot && p == 1 ? "BOT" : rival == Rival.Friend || p != Me ? "P" + (p + 1) : "YOU";
-            float wide = UI.MeasurePixels(tag, 28) + 26f, up = head.y - 38f;
+            float label = UI.MeasurePixels(tag, 28), wide = label + 26f, up = head.y - 38f;
+            if (g.Sold) wide += 44f + UI.MeasurePixels(SoldOut, 28);
             var name = new Rect(head.x - wide / 2f, up, wide, 36f);
             Pixel.Box(name, Pixel.Team[p], Color.white);
-            UI.Pixels(name, tag, 28, Color.white);
+            UI.Pixels(new Rect(name.x + 13f, name.y, label + 10f, name.height), tag, 28, Color.white, TextAnchor.MiddleLeft);
+            if (g.Sold)
+            {
+                Pixel.Snake(new Rect(name.x + label + 20f, name.y + 4f, 32f, 28f));
+                UI.Pixels(new Rect(name.x + label + 57f, name.y, wide - label - 57f, name.height), SoldOut, 28, Pixel.Pale, TextAnchor.MiddleLeft);
+            }
             if (Time.unscaledTime < sayUntil[p] && Time.unscaledTime > sayFrom[p]) Bubble(new Vector2(head.x, up - 14f), says[p]);
             else if (over == Over.None && Mine(p) && !homeward[p])
             {

@@ -21,7 +21,7 @@ namespace Den
         float busy, wantBusy, nextBusy;
 
         /// <summary>Hats that have no room for hair under them, and what hair that stands up becomes there.</summary>
-        static readonly HashSet<string> Covers = new HashSet<string> { "Cap", "Beanie", "Bucket", "Propeller", "ChefHat", "SpaceHelmet", "PirateHat", "WizardHat", "Viking", "TopHat" };
+        static readonly HashSet<string> Covers = new HashSet<string> { "Cap", "Beanie", "Bucket", "Propeller", "ChefHat", "SpaceHelmet", "PirateHat", "WizardHat", "Viking", "TopHat", "Fedora" };
         static readonly Dictionary<string, string> Under = new Dictionary<string, string> { ["Spikes"] = "Buzz", ["Afro"] = "Buzz", ["HiTop"] = "Buzz", ["Buns"] = "Ponytail" };
 
         public DenKid(Transform parent, string name)
@@ -212,6 +212,15 @@ namespace Den
 
         /// <summary>One of their limbs, to put something on.</summary>
         public Transform On(Limb limb) => limbs[(int)limb];
+
+        /// <summary>Somebody with a briefcase in the Handoff, standing where Root is.</summary>
+        public void Show(in Carrier c)
+        {
+            Stance.Take(c);
+            Pose();
+            blades.localRotation = Quaternion.Euler(0f, c.T * (140f + 500f * c.Pace) % 360f, 0f);
+            for (int side = 0; bright && side < 2; side++) body.Glow(side == 0 ? "FootLightsL" : "FootLightsR", c.Pace > 0.2f ? (Mathf.Repeat(c.Steps / 1.02f + side * 0.5f, 1f) < 0.2f ? 4f : 0.5f) : 0.8f + 0.4f * Mathf.Sin(c.T * 2f + side * 3f));
+        }
 
         /// <summary>
         /// For somebody whose own eyes the camera looks through: everything but their arms goes on this layer, which that camera leaves

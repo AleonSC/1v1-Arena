@@ -7,6 +7,7 @@ half4 _DenStage; // 1 while it's on, how bright the sparks are, a white flash, h
 half4 _DenShow;  // its clock, where the blue half begins (-1 to 1, from side to side), how fast it all rushes by, how much bursts out of the middle
 half4 _DenKey;   // the light in front
 half4 _DenLeft, _DenRight; // the ones behind: red's corner and blue's
+float4 _DenFire[2]; // gold that lights them from below: where, and how strongly. Only on the bridge (see BridgeLook.cs)
 
 #define SPARKS_AT float3(0, 1.0, -0.06)
 
@@ -22,6 +23,12 @@ half3 OnStage(float3 p, half3 n, half3 view, half3 diff, half3 spec, half smooth
     half3 sparks = half3(1, 0.86, 0.62) * _DenStage.y;
     light += sparks * saturate(dot(n, to) * rsqrt(far + 1e-4) * 0.8 + 0.2) * 0.008 / (far + 0.012);
     light += _DenStage.z * 0.8;
+    for (int i = 0; i < 2; i++)
+    {
+        float3 gold = _DenFire[i].xyz - p;
+        float apart = dot(gold, gold);
+        light += half3(1, 0.56, 0.12) * (_DenFire[i].w * saturate(dot(n, gold) * rsqrt(apart + 1e-4) * 0.75 + 0.25) / (apart + 0.16));
+    }
     half3 c = diff * light;
     // An edge of light all along their backs, whatever they wear.
     c += (diff * 1.6 + 0.10) * rim * (_DenLeft.rgb * saturate(dot(n, left) + 0.25) + _DenRight.rgb * saturate(dot(n, right) + 0.25)) * 1.5;

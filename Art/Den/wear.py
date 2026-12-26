@@ -38,6 +38,19 @@ def Hats(m):
     ring = lambda r, z: oval(r, r * 0.975, z, 32, 2.0, 0.006)
     skin(m, [ring(0.170, 0.226), ring(0.236, 0.196), ring(0.240, 0.202), ring(0.184, 0.246), ring(0.176, 0.300), ring(0.158, 0.352), ring(0.148, 0.360)], 'Cloth', MAIN, caps=(False, True), smooth=40)
     skin(m, [ring(0.1845, 0.240), ring(0.1865, 0.244), ring(0.1825, 0.272), ring(0.1795, 0.272)], 'Cloth', TRIM, caps=(False, False))
+    m.part = 'Fedora'  # pulled down at the front, pinched above it
+    def round_(r, z, front=0.0, side=0.0, back=0.0, pinch=0.0, dent=0.0, n=56):
+        out = []
+        for i in range(n):
+            a = i * 2 * math.pi / n; c, s_ = math.cos(a), math.sin(a); fore, aft = max(0, -s_), max(0, s_)
+            x, y = c * r * (0.94 - pinch * fore ** 2), s_ * r * 1.06 + 0.006
+            out.append((x, y, z + front * fore ** 2 + side * abs(c) ** 3 + back * aft ** 2 - dent * math.exp(-(x / 0.036) ** 2)))
+        return out
+    brim = lambda r, up, k: round_(r, 0.232 + up, -0.034 * k, 0.026 * k * k, 0.022 * k)
+    skin(m, [brim(0.168, -0.004, 0.0), brim(0.212, -0.004, 0.45), brim(0.262, -0.003, 1.0), brim(0.266, 0.001, 1.02), brim(0.262, 0.005, 1.0), brim(0.212, 0.005, 0.45), brim(0.180, 0.006, 0.05)], 'Cloth', MAIN, caps=(False, False), smooth=60)
+    skin(m, [round_(0.1800, 0.234), round_(0.1795, 0.282), round_(0.1750, 0.330, 0.004, pinch=0.10), round_(0.1640, 0.372, 0.016, pinch=0.22), round_(0.1480, 0.392, 0.022, pinch=0.30, dent=0.012), round_(0.1220, 0.396, 0.022, pinch=0.32, dent=0.030), round_(0.0700, 0.390, 0.014, pinch=0.25, dent=0.038), round_(0.0200, 0.386, 0.004, dent=0.040)], 'Cloth', MAIN, caps=(False, True), smooth=60)
+    skin(m, [round_(0.1812, 0.238), round_(0.1836, 0.241), round_(0.1830, 0.278), round_(0.1806, 0.281)], 'Cloth', TRIM, caps=(False, False), smooth=40)
+    m.box((0.1745, 0.020, 0.260), (0.012, 0.052, 0.034), 'Cloth', W, bevel=0.005, alpha=TRIM); m.box((0.1790, 0.020, 0.260), (0.012, 0.013, 0.038), 'Cloth', W, bevel=0.004, alpha=TRIM)
     m.part = 'Propeller'
     for k in range(6):
         c = ('#d8352a', '#f0b429', '#3a7fe0', '#3fae4a', '#e4528f', '#f2eee4')[k]; bm = bmesh.new(); g = []
@@ -130,6 +143,15 @@ def Backs(m):
         axe.bins[key] = keep
     m.merge(axe, move(0.09, 0.165, -0.13) @ turn(y=24) @ turn(z=180) @ scale(0.62), part='Axe')
     m.tube([(0.13, 0.11, 0.26), (0.06, -0.06, 0.29), (-0.06, -0.115, 0.16), (-0.145, -0.03, 0.02), (-0.11, 0.12, -0.04)], 0.011, 'Cloth', '#7a2f2a', seg=8, flat=0.5, smooth_path=5, alpha=0.0)
+    m.part = 'Briefcase'  # on a strap, so that both hands are free to shake
+    keep = m.place; m.place = move(0.012, 0.158, 0.075) @ turn(y=-9)
+    m.box((0, 0, 0), (0.300, 0.078, 0.212), 'Leather', W, bevel=0.018, seg=3, alpha=MAIN); m.box((0, 0.002, 0), (0.306, 0.0045, 0.218), 'Steel', BRASS, bevel=0.002, seg=1, alpha=0.0)
+    for x in (-1, 1):
+        for z in (-1, 1): m.box((x * 0.134, 0, z * 0.090), (0.040, 0.086, 0.040), 'Steel', W, bevel=0.009, alpha=TRIM)
+        m.box((x * 0.080, 0, 0), (0.022, 0.085, 0.219), 'Leather', '#8a8a8a', bevel=0.004, alpha=MAIN); m.box((x * 0.080, 0.043, 0.030), (0.030, 0.006, 0.024), 'Steel', W, bevel=0.002, seg=1, alpha=TRIM)
+    m.tube([(-0.050, 0, 0.104), (-0.046, 0, 0.130), (-0.026, 0, 0.138), (0.026, 0, 0.138), (0.046, 0, 0.130), (0.050, 0, 0.104)], 0.0085, 'Leather', '#8a8a8a', seg=10, smooth_path=4, alpha=MAIN)
+    for x in (-1, 1): m.ball((x * 0.050, 0, 0.106), (0.013, 0.013, 0.007), 'Steel', W, seg=12, alpha=TRIM)
+    m.place = keep; m.tube([(-0.118, 0.150, 0.168), (-0.118, 0.118, 0.235), (-0.110, 0.05, 0.288), (-0.06, -0.06, 0.29), (0.06, -0.115, 0.16), (0.145, -0.03, 0.02), (0.13, 0.12, -0.02)], 0.011, 'Leather', '#8a8a8a', seg=8, flat=0.5, smooth_path=5, alpha=MAIN)
     m.part = 'Wings'
     for s in (-1, 1):
         for row, (count, long, wide, back) in enumerate(((7, 0.30, 0.052, 0.0), (6, 0.19, 0.046, 0.013), (4, 0.10, 0.040, 0.026))):
