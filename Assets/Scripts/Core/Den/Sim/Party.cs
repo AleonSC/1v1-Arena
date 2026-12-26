@@ -16,7 +16,10 @@ namespace Den.Sim
         public readonly int[] Ports = { -1, -1, -1, -1 };
 
         /// <summary>The game on the table in the nook, for whoever waits.</summary>
-        public readonly GameTable Table = new GameTable();
+        public readonly GameTable Table;
+
+        /// <summary>seed: how the games on the table are shuffled, for a test. Without one it's different each time.</summary>
+        public Party(int? seed = null) => Table = new GameTable(seed);
 
         public int Number(Guest g) => System.Array.IndexOf(Guests, g);
         public int Count { get { int n = 0; foreach (var g in Guests) if (g.Here) n++; return n; } }
