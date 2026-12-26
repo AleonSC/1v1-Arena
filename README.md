@@ -70,8 +70,8 @@ For friends who are somewhere else.
   host's firewall — Windows usually asks the first time you host.
 - The red player's machine runs the match; the blue player's and the spectators' stream the picture (~30 updates/sec). Everything goes through the host's machine, so the best connection should host.
   Expect the joiner to feel the ping: next to nothing over LAN, typically 5–40 ms over a direct Tailscale connection.
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Golden Parachute, Drop Quiz, Taken, Small Town, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends, Ricochet, Small Gods, Eye Spy, Sold Separately, Post Haste and The Handoff the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Golden Parachute, Taken, Small Town, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends (until the inspection), Ricochet, Small Gods (until a rocket leaves), Eye Spy, Sold Separately and Post Haste, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Golden Parachute, Drop Quiz, Taken, Small Town, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends, Ricochet, Small Gods, Eye Spy, Sold Separately, Pushover, Post Haste and The Handoff the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Golden Parachute, Taken, Small Town, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends (until the inspection), Ricochet, Small Gods (until a rocket leaves), Eye Spy, Sold Separately, Pushover and Post Haste, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - In Ripcord the joiner's pull is judged on their own screen, so ping doesn't spoil the timing. In Redline the joiner's whole car runs on their own machine, for the same reason.
 - In Cube Rage the joiner's pieces move at once; the host is told after.
@@ -81,6 +81,7 @@ For friends who are somewhere else.
 - In Ricochet the joiner's own player moves and dodges at once; throws, catches and hits count when the host says so.
 - Sold Separately works the same way: you dodge at once, and shots and hits count when the host says so.
 - So does Post Haste: you punch, block and dodge at once, and what lands is up to the host.
+- In Pushover the joiner's own chute moves at once; coins, rams and gates come from the host.
 - In The Handoff the host's pick only goes out once the cases are open.
 - If Player 2 drops mid-match, or nothing is heard from them for a few seconds, the host pauses until they're back.
 
@@ -509,6 +510,26 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 - **Duck** (hold) under what's coming. It works while you lean or walk, too.
 - **Level at the end:** one more turn each with three darts, up to three times.
 - Without a mouse the aim stays near your rival; looking around moves it off them.
+
+**Pushover (from your end of the machine, split screen locally):** a coin pusher for two. Each of you has a pile of coins in front of you, and a golden monkey sits in the middle. Shove it off their edge before they shove it off yours.
+
+| | Player 1 | P2 | Gamepad |
+|---|---|---|---|
+| Aim | Mouse or A D | Arrows | Left stick |
+| Shoot coins (hold) | Click or F | Enter | RT |
+| Ram | Space | Right Shift | A |
+| Gate | Right click | O | LT |
+| Magnet | E | U | RB |
+| Tilt | Q | H | LB |
+| Big coin | R | P | X |
+
+- **Every coin is real:** whatever you shoot in shoves what lies there. What falls off your own edge lands in your tray, to be shot again.
+- **Ram:** shoves the whole lane in front of your chute, statue and all. Feed the lane with coins first.
+- **Gate:** comes up behind the statue for two seconds and stops a ram dead. A big coin smashes it.
+- **Tilt:** for a moment everything slides their way. **Magnet:** holds your half where it is, and pulls big coins over.
+- **Big coin:** costs ten from your tray. It hits hard, and is worth ten to whoever's tray it ends up in.
+- When there is an answer to what they're doing, its button lights up.
+- **60 seconds left:** the table is waxed. Everything slides further and recharges faster. **After 2.5 minutes** whoever's half the statue stands on loses.
 
 **Post Haste (over the shoulder, split screen locally):** two old masters on wooden posts in a lake, in ink on paper. They stand face to face, and nobody can take a step. Knock the other one into the water.
 
@@ -998,6 +1019,7 @@ Vs bot / online the arrows turn the cube too.
 | Small Gods | First person (split screen locally) | First to launch a rocket off your planet (4 minutes; time-out: whoever's people got further) |
 | Eye Spy | A tiny island each player turns round (split screen locally) | First to spot 5 of the 9 things on the shared list, or most after 3 minutes |
 | Sold Separately | Over the shoulder (split screen locally) | Most hits after five turns each, ten darts a turn (about 2 minutes; level: up to three short turns more) |
+| Pushover | From your end of the machine (split screen locally) | Shove the statue off their edge (2.5 minutes; time-out: whoever's half it stands on loses) |
 | Post Haste | Over the shoulder (split screen locally) | Knock your rival off their posts (90 seconds; time-out: most health, level: next blow) |
 | The Handoff (wildcard) | From the side | Nobody has to lose: see above |
 
@@ -1022,9 +1044,9 @@ sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` a
 
 Whenever what is sent changes (a new number in `HudData()`, another order), or the rules of Square Up, which both machines play out, add one to `Format` in `Core/Net/NetSession.cs`: that's how two versions of the game know not to play each other. A new game needs nothing, the list of games counts by itself.
 
-Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `SmallTown.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs`, `Stopgap.cs`, `FloorWar.cs`, `TheFloorIsLava.cs`, `Getaway.cs`, `ClaimJumpers.cs`, `ExpressLane.cs`, `ProbableCause.cs`, `LooseEnds.cs`, `Ricochet.cs`, `SmallGods.cs`, `EyeSpy.cs`, `SoldSeparately.cs`, `PostHaste.cs` and `Handoff.cs`
+Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `SmallTown.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs`, `Stopgap.cs`, `FloorWar.cs`, `TheFloorIsLava.cs`, `Getaway.cs`, `ClaimJumpers.cs`, `ExpressLane.cs`, `ProbableCause.cs`, `LooseEnds.cs`, `Ricochet.cs`, `SmallGods.cs`, `EyeSpy.cs`, `SoldSeparately.cs`, `Pushover.cs`, `PostHaste.cs` and `Handoff.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
-`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `DropQuiz.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs`, `Updraft.cs` and `BuzzOff.cs` send the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`. `ClaimJumpers.cs`, `LooseEnds.cs`, `Ricochet.cs`, `SmallGods.cs` and `SoldSeparately.cs` send the whole game with what has just happened, and the joiner plays up to five frames ahead of it. `PostHaste.cs` does too, but the joiner's own master is ahead by exactly what the host hasn't heard of yet: `Posts/Sim/Hands.cs`.
+`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `DropQuiz.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs`, `Updraft.cs` and `BuzzOff.cs` send the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`. `ClaimJumpers.cs`, `LooseEnds.cs`, `Ricochet.cs`, `SmallGods.cs` and `SoldSeparately.cs` send the whole game with what has just happened, and the joiner plays up to five frames ahead of it. `PostHaste.cs` does too, but the joiner's own master is ahead by exactly what the host hasn't heard of yet: `Posts/Sim/Hands.cs`. `Pushover.cs` has too many coins for that: it sends a third of them each time, those that move first, and the joiner sees it all a moment later (`Push/Sim/Scene.cs`).
 **Spectators** get what Player 2's machine gets, and run the same code: `NetSession.Watching` is true there, and they send nothing. So a joiner that plays ahead or shows its own choices at once mustn't do that while watching (see `Hockey/Sim/Online.cs`, `Moonshadow.cs`), and `Make.PlayerName(p)` gives the right names.
 
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`). Floor War's go the same way.
@@ -1217,6 +1239,10 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `SoldSeparately.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into aim. `FoamView.cs` (yard, blaster, darts), `FoamView.Effects.cs` (smoke, hits, the mark), `FoamKid.cs` (the players: the kids of the living room, see `Core/Den/Sim/Stance.Yard.cs`), `FoamInk.cs` (what is drawn into the air), `FoamLook.cs` (colours, materials, grass, videotape), `FoamCamera.cs`, `FoamHud.cs`, `FoamSounds.cs`, `FoamMusic.cs` and `FoamAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Foam/` + `Resources/Foam/` — its yard, blaster, darts and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Foam/README.md)
 - `Tools/FoamPoses/` — writes the players' poses down for that picture
+- `Scenarios/Push/` — Pushover. `Sim/` is the game itself (no scene objects, 60 steps a second): `Pile.cs` (the physics: 400 coins and a statue), `Game.cs` (chutes, rams, gates, magnets, tilting, trays), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Scene.cs` (one moment of it to draw, and how that gets to the joiner).
+  `Pushover.cs` ties it to the match, `PushRun.cs` plays the game on a thread of its own and `PushHands.cs` turns mouse, keys and sticks into moves. `PushView.cs` (what happens), `PushFx.cs` (sparks, dust, stars), `PushLook.cs` (materials, models, light), `PushCamera.cs`, `PushHud.cs`, `PushSounds.cs`, `PushMusic.cs` and `PushAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+- `Art/Push/` + `Resources/Push/` — its machine, statue, coin, paintings and menu picture, made by script, and their shaders. [How to change them](Art/Push/README.md)
+- `Tools/PushFrames/` — plays a match and writes down where every coin is, to draw it without Unity
 - `Scenarios/Posts/` — Post Haste. `Sim/` is the game itself (no scene objects, 60 steps a second): `Game.cs` (blows, blocks, dodges, balance), `Fighter.cs` (one of the two), `Stance.cs` (every pose, worked out: there are no animations), `Hands.cs` (what somebody pressed, and its way to the host), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `PostHaste.cs` ties it to the match. `PostsView.cs` (the steps of the painting), `PostsBody.cs` (cloth, belts and beards), `PostsMarks.cs` (brush strokes, blots), `PostsShapes.cs` (models), `PostsNoise.cs` (the paper's grain), `PostsEye.cs` (camera and light), `PostsLook.cs` (colours, materials), `PostsHud.cs`, `PostsSounds.cs`, `PostsMusic.cs` and `PostsAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Posts/` + `Resources/Posts/` — its two masters and its menu picture, made by script, and the shaders that paint it. [How to change them](Art/Posts/README.md)
@@ -1710,6 +1736,19 @@ All in `Scenarios/Foam/Sim/Rules.cs`:
 - `SlowEvery`, `Close` — how often time slows down for a near miss, and how near that is
 
 In `Brain.cs`, the bot's skill sets how well it aims, how soon it sees a dart coming and how often it leans the wrong way.
+
+## Tune Pushover
+All in `Scenarios/Push/Sim/Rules.cs`:
+- `Seconds`, `RushLeft`, `RushCharge`, `RushRough` — how long a round lasts, when the table is waxed, and what that does
+- `OnTable`, `InTray`, `Poor`, `Alms` — how many coins there are, and when you're given some
+- `CoinRub`, `TableRub`, `Bounce`, `Gravity` — how coins slide. More rub keeps a push from going far
+- `StatueMass`, `StatueRub`, `StatueDrag` — how hard the statue is to move, and to keep moving
+- `ShotEvery`, `ShotSpeed` — your stream of coins
+- `Ram…` — how wide, far and fast it goes. `RamGentle` and `RamShove` are what it does to the statue itself, `RamLoad` how much a pile slows it down
+- `GateStay`, `MagnetPull`, `MagnetStay`, `TiltPull`, `TiltStay`, `BigMass`, `BigSpeed`, `BigCost` — the other tools
+- `Charge` — how long each takes to be ready again
+
+If you change the size of the table, the ram, the gate or the statue, the models have to be made again: see `Art/Push/README.md`. In `Brain.cs`, the `By(easy, hard)` pairs set how good the bot is.
 
 ## Tune Post Haste
 All in `Scenarios/Posts/Sim/Rules.cs`; where there are three numbers, they are for jab, hook and kick:
