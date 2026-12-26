@@ -16,16 +16,15 @@ public class CrashTest : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "First person",
-        Goal = "Put your rival down with a combat knife, or take both their arms out of action.",
-        TimeUp = "Whoever took less damage wins",
+        Goal = "Win the knife fight, or take out both their arms.",
+        TimeUp = "Least damage taken wins",
         Rules = new[]
         {
-            ("Jabs", "The knife goes exactly where you point it. The ring turns red and names the body part when it's in reach."),
-            ("Arms", "Every hit makes an arm slower and less steady. Finish the knife arm and they have to switch hands."),
-            ("Legs", "Punctured legs limp. Lose one and you can't sprint. Lose both and you can only kneel."),
-            ("Shield", "It's small: hold it up and aim it at the knife that's coming. Blocking costs breath."),
-            ("Parry", "Stab at the other knife to knock it aside."),
-            ("Sprint", "Only a little faster, and only for a moment."),
+            ("Jab", "It goes where you point. The ring turns red in reach."),
+            ("Arms", "Hits slow them. Lose the knife arm and you switch hands."),
+            ("Legs", "Lose one: no sprinting. Lose both: you kneel."),
+            ("Shield", "It's small. Aim it at the knife. Blocking costs breath."),
+            ("Parry", "Stab at their knife to knock it aside."),
         },
         Controls = new[]
         {
@@ -34,7 +33,7 @@ public class CrashTest : Scenario
             new Briefing.Binding("Shield up", "Hold [Right click]", "Hold [O]", "Hold [LT]"),
             new Briefing.Binding("Crouch", "Hold [C]", "Hold [H]", "Hold [B]"),
             new Briefing.Binding("Sprint", "Hold [Left Shift]", "Hold [Right Shift]", "Hold [A]"),
-            new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
+            new Briefing.Binding("Music", "[M]", "[M]", ""),
         },
     };
     public override bool UsesMouse => true;

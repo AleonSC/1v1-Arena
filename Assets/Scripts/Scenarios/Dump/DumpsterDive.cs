@@ -16,27 +16,26 @@ public class DumpsterDive : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "First person",
-        Goal = "Five bananas are buried in the rubbish. Dig one out, carry it to the incinerator and press the button. First to burn three wins.",
-        TimeUp = "Whoever has burnt more bananas wins",
+        Goal = "Dig up bananas and burn them. First to burn three wins.",
+        TimeUp = "Most burnt wins",
         Rules = new[]
         {
-            ("Bananas", "Deep in the heaps. Flies buzz over them: look and listen."),
-            ("Grabbing", "Things stay in your hand only while you hold the button."),
-            ("Throwing", "The longer you aim, the farther it flies. Heavy things knock people over."),
-            ("Up close", "Grab your rival to slow them down. Punch arms to make them drop things, legs to make them stumble."),
-            ("Held?", "Punch the arm that holds you a few times, or grab them back."),
-            ("Incinerator", "Whoever presses gets what's in it, so guard yours. It spits out the peel."),
+            ("Find them", "Deep in the heaps, where flies buzz."),
+            ("Burn them", "Carry one to the incinerator. Whoever presses the button gets it."),
+            ("Grab", "You hold on only while you hold the button."),
+            ("Throw", "Aim longer to throw farther. Heavy things knock people over."),
+            ("Fight", "Grab to slow them. Punch arms to make them let go."),
         },
         Controls = new[]
         {
             Briefing.Look,
             new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Grab and keep hold", "Hold [Right click]", "Hold [O]", "Hold [LT]"),
-            new Briefing.Binding("Aim, let go to throw", "Hold [Click]", "Hold [Enter]", "Hold [RT]"),
-            new Briefing.Binding("Punch, press the button", "[Click]", "[Enter]", "[RT]"),
+            new Briefing.Binding("Grab", "Hold [Right click]", "Hold [O]", "Hold [LT]"),
+            new Briefing.Binding("Aim, throw", "Hold [Click]", "Hold [Enter]", "Hold [RT]"),
+            new Briefing.Binding("Punch, press button", "[Click]", "[Enter]", "[RT]"),
             new Briefing.Binding("Jump", "[Space]", "[Right Shift]", "[A]"),
             new Briefing.Binding("Run", "Hold [Left Shift]", "Hold [Right Shift]", "Hold [A]"),
-            new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
+            new Briefing.Binding("Music", "[M]", "[M]", ""),
         },
     };
     public override bool UsesMouse => true;

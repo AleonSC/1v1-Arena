@@ -17,15 +17,14 @@ public class Handoff : Scenario
     {
         View = "Wildcard",
         Goal = "Swap briefcases on the bridge. Hand over a full one, or sell them out.",
-        TimeUp = "The cases change hands. Your last pick counts",
+        TimeUp = "Your last pick counts",
         Rules = new[]
         {
-            ("Both full", "One point each, and trust: it unlocks clothes you can't get any other way."),
-            ("One empty", "Whoever sold out gets a point. The other one loses one."),
+            ("Both full", "A point each, and trust, which unlocks clothes."),
+            ("One empty", "Whoever sold out gets a point. The other loses one."),
             ("Both empty", "Nobody gets anything."),
-            ("Talk", "You have 20 seconds. Promise what you like: nobody has to keep it."),
-            ("In secret", "They only see that you've picked. Change it as often as you want."),
-            ("Pick nothing", "Then your case is full."),
+            ("Talk", "You have 20 seconds. Nobody has to keep a promise."),
+            ("In secret", "They only see that you've picked. No pick means full."),
         },
         Controls = new[]
         {
@@ -34,7 +33,7 @@ public class Handoff : Scenario
             new Briefing.Binding("Make a promise", "[W]", "[Up]", "[Left stick]"),
             new Briefing.Binding("Doubt them", "[S]", "[Down]", "[Left stick]"),
             new Briefing.Binding("Ready", "[Space]", "[Enter]", "[A]"),
-            new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
+            new Briefing.Binding("Music", "[M]", "[M]", ""),
         },
     };
     public override float TimeLimit => Rules.TalkTime;

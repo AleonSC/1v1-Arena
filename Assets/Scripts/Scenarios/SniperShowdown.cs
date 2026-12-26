@@ -12,16 +12,15 @@ public class SniperShowdown : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "First person",
-        Goal = "Shoot your rival in the tower across the gap before they shoot you.",
-        TimeUp = "Most health wins, then most bullets",
+        Goal = "Shoot your rival in the tower across the gap.",
+        TimeUp = "Most health, then most bullets",
         Rules = new[]
         {
-            ($"{Sniper.Rounds} bullets each", "Run out and you lose."),
-            ("Damage", "One shot to the head kills. It takes two to the body or three to the legs."),
-            ("Window shades", "Pull one down to hide. Bullets still go through, and send it back up."),
-            ("Decoys", "The robots aren't your rival. A glint is: it means their scope is on you."),
-            ("Elevator", "Inside it, jump rides up and crouch rides down."),
-            ($"Last {RevealTime:0} seconds", "You can both see where the other is, and the shades stay up."),
+            ($"{Sniper.Rounds} bullets", "Run out and you lose."),
+            ("Damage", "A head shot kills. Body takes two, legs three."),
+            ("Window shades", "Pull one down to hide. A bullet goes through and sends it up."),
+            ("Decoys", "Ignore the robots. A glint means their scope is on you."),
+            ("Elevator", "Jump rides up, crouch rides down."),
         },
         Controls = new[]
         {

@@ -10,15 +10,14 @@ public class SpeedChess : SpeedBoard
     public override Briefing Briefing => new Briefing
     {
         View = "Board",
-        Goal = "Take your rival's king. There are no turns, no check and no mate.",
+        Goal = "Take your rival's king. No turns, no check, no mate.",
         TimeUp = "Bigger army wins",
         Rules = new[]
         {
-            ("No turns", "Move whenever you like, one piece at a time. The pieces move as in normal chess."),
-            ("Dodging", "Moves take time, and longer ones take longer. Step away before an attacker lands and it misses."),
+            ("No turns", "Move whenever you like, one piece at a time. You can pick the next early."),
+            ("Dodge", "Long moves take longer. Step away before one lands and it misses."),
             ("In the air", "A moving piece can't be taken."),
-            ("Blocking", "Step into the path of a rook, bishop or queen and it takes that piece instead."),
-            ("Next move", "Choose it early and it starts as soon as your last piece lands."),
+            ("Block", "Step in front of a rook, bishop or queen and it takes that piece instead."),
             ("Pawns", "They become queens on the far side."),
         },
         Controls = PieceControls,

@@ -16,15 +16,14 @@ public class Blockfall : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "First person",
-        Goal = "Giant blocks fall into the pit, faster every level. Climb what has landed, stay out from under the rest, and outlive your rival.",
+        Goal = "Climb the falling blocks, don't get crushed, and outlive your rival.",
         Rules = new[]
         {
-            ("Marks", "A square closes in where a block will land. When it's full, the block is there."),
-            ("Parkour", "Jump at an edge to climb it. Run along walls and kick off them."),
+            ("Marks", "A square fills up where a block will land. Full means now."),
+            ("Parkour", "Jump at an edge to climb. Run along walls and kick off."),
             ("Shove", "Push your rival under a block, or off a ledge."),
-            ("Rows", "A full row vanishes, and everything above it drops."),
-            ("Hiding", "Roofs give way after a few seconds. Walled in? Kick a block three times."),
-            ("Gold block", "Grab it to drop a piece of your own wherever you aim."),
+            ("No hiding", "Roofs give way. Walled in? Kick a block three times."),
+            ("Gold block", "Grab it to drop a piece where you aim."),
         },
         Controls = new[]
         {
@@ -33,8 +32,8 @@ public class Blockfall : Scenario
             new Briefing.Binding("Jump, climb, wall kick", "[Space]", "[Right Shift]", "[A]"),
             new Briefing.Binding("Dash", "[C] or [Q]", "[H] or [P]", "[B]"),
             new Briefing.Binding("Shove, kick a block", "[Click]", "[Enter]", "[RT]"),
-            new Briefing.Binding("Aim your piece, let go to drop", "Hold [Right click]", "Hold [O]", "Hold [LT]"),
-            new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
+            new Briefing.Binding("Aim and drop your piece", "Hold [Right click]", "Hold [O]", "Hold [LT]"),
+            new Briefing.Binding("Music", "[M]", "[M]", ""),
         },
     };
     public override bool UsesMouse => true;

@@ -14,12 +14,11 @@ public class SpeedCheckers : SpeedBoard
         TimeUp = "Bigger army wins, kings count double",
         Rules = new[]
         {
-            ("No turns", "Move whenever you like, one piece at a time."),
-            ("Jumping", "Jump over a piece to take it. You never have to, and you can jump again right after."),
-            ("Dodging", "Moves take time. Step away before an attacker lands and it misses."),
+            ("No turns", "Move whenever you like, one piece at a time. You can pick the next early."),
+            ("Jump", "Jump over a piece to take it. You never have to."),
+            ("Dodge", "Step away before an attacker lands and it misses."),
             ("In the air", "A moving piece can't be taken."),
-            ("Kings", "Reach the far side and your piece can move backwards too."),
-            ("Next move", "Choose it early and it starts as soon as your last piece lands."),
+            ("Kings", "Reach the far side to move backwards too."),
         },
         Controls = PieceControls,
     };

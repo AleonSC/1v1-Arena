@@ -16,23 +16,22 @@ public class RainbowsEnd : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "Third person",
-        Goal = "Carry your sack of gold to the pot at the end of the rainbow. Most gold in the pot wins.",
-        TimeUp = "Whoever got further wins",
+        Goal = "Carry your gold to the pot at the rainbow's end. Most gold in the pot wins.",
+        TimeUp = "Furthest along wins",
         Rules = new[]
         {
-            ("Spilling", "The sack swings, and coins fly out. Turn, start and stop gently."),
-            ("Holding tight", "Closes the sack for landings, knocks and wind. You go slower and can't jump."),
-            ("Climbing", "Walk into ivy or the beanstalk. Jump lunges over bare rock."),
+            ("Spilling", "Turn, start and stop gently, or coins fly out."),
+            ("Hold tight", "Saves coins in landings, knocks and wind. You're slow and can't jump."),
+            ("Climb", "Walk into ivy or the beanstalk. Jump lunges over bare rock."),
             ("Falling", $"Costs {Rules.FallToll} coins and takes you back to your last flag."),
-            ("Coins on the ground", "Walk over them to pick them up."),
-            ("First at the pot", $"+{Rules.FirstBonus} coins. The other one has {Rules.LastCall:0} seconds left."),
+            ("First at the pot", $"+{Rules.FirstBonus} coins. The other has {Rules.LastCall:0} seconds left."),
         },
         Controls = new[]
         {
             Briefing.Look, Briefing.Move,
             new Briefing.Binding("Jump, lunge", "[Space]", "[Right Shift]", "[A]"),
             new Briefing.Binding("Hold tight", "Hold [Click]", "Hold [Enter]", "Hold [RT]"),
-            new Briefing.Binding("Watch your rival", "Hold [Right click]", "Hold [O]", "Hold [LT]"),
+            new Briefing.Binding("Watch rival", "Hold [Right click]", "Hold [O]", "Hold [LT]"),
         },
     };
     public override bool UsesMouse => true;

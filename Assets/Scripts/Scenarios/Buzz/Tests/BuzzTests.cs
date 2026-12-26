@@ -105,8 +105,9 @@ namespace Buzz.Tests
             Run(a, 90, Boost); Run(b, 90);
             Assert.Greater(a.D[0].S, b.D[0].S + 0.8f);
             Assert.Less(a.D[0].Charge, b.D[0].Charge - 0.2f);
-            Run(a, 240, Boost);
-            Assert.Less(a.D[0].Charge, 0.05f);
+            float least = 1f;
+            for (int n = 0; n < 240; n++) { a.Step(Boost, default); least = Mathf.Min(least, a.D[0].Charge); } // there's a hoop on the way after that
+            Assert.Less(least, 0.05f);
         }
 
         [Test]
@@ -116,6 +117,61 @@ namespace Buzz.Tests
             Run(a, 30, new Stick { Fly = Vector2.right, Brake = true }); Run(b, 30, Fly(1f, 0f));
             Assert.Less(a.D[0].Speed, b.D[0].Speed);
             Assert.Greater(Mathf.Abs(Race.Apart(At(200f).D[0].Yaw, a.D[0].Yaw)), Mathf.Abs(Race.Apart(At(200f).D[0].Yaw, b.D[0].Yaw)));
+        }
+
+        /// <summary>Degrees between its nose and the course.</summary>
+        static float Astray(in Drone d) => Vector3.Angle(d.Nose, Course.Way(d.S));
+
+        [Test]
+        public void HeldAllTheWayOverItStillFliesOnwards([Values(-1f, 0f, 1f)] float x, [Values(-1f, 0f, 1f)] float y)
+        {
+            for (float s = 0f; s < Course.Length; s += 23f)
+            {
+                var race = At(s);
+                for (int n = 0; n < 180; n++)
+                {
+                    race.D[0].Safe = 1f; // nothing that moves counts
+                    race.Step(Fly(x, y), default);
+                    Assert.Less(Astray(race.D[0]), 85f, $"from {s}, step {n}");
+                }
+                Assert.Greater(race.D[0].Best, s + 5f, "from " + s);
+            }
+        }
+
+        [Test]
+        public void ATapIsASmallStepAside()
+        {
+            var race = At(205f); var calm = At(205f);
+            Run(race, 12, Fly(1f, 0f)); Run(calm, 12);
+            Run(race, 48); Run(calm, 48);
+            float aside = (race.D[0].Pos - calm.D[0].Pos).magnitude;
+            Assert.Greater(aside, 0.15f);
+            Assert.Less(aside, 0.7f);
+            Assert.Less(Mathf.Abs(Race.Apart(calm.D[0].Yaw, race.D[0].Yaw)), 6f); // and flies straight on from there
+        }
+
+        [Test]
+        public void HandsOffItHitsNothingThatStandsStill()
+        {
+            var race = At(0f, empty: false);
+            for (int n = 0; n < 120 * 70 && race.D[0].Best < Course.Length; n++)
+            {
+                race.D[0].Safe = 1f; // nothing that moves counts
+                race.Step(default, default);
+                Assert.AreEqual(0, race.D[0].Crashes, "at " + race.D[0].S);
+            }
+            Assert.GreaterOrEqual(race.D[0].Best, Course.Length);
+        }
+
+        [Test]
+        public void TheBotsStickMeansWhatItWants()
+        {
+            var race = At(205f);
+            ref var d = ref race.D[0];
+            Course.Across(205f, out var right, out var up);
+            var to = (Course.Way(205f) + right * 0.3f - up * 0.2f).normalized;
+            for (int n = 0; n < 30; n++) race.Step(new Stick { Fly = Race.Steer(d, to, false, false) }, default);
+            Assert.Less(Vector3.Angle(d.Nose, to), 5f);
         }
 
         // ---------------------------------------------------------------- what happens on the way

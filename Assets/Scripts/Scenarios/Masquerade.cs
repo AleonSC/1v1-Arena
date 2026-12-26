@@ -15,16 +15,15 @@ public class Masquerade : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "Top-down",
-        Goal = "Run three errands without being noticed, or find your rival in the crowd and shoot them",
+        Goal = "Run three errands unnoticed, or find your rival and shoot them.",
         TimeUp = "Most errands wins",
         Rules = new[]
         {
-            ("Find yourself", "Nobody is marked, not even you. Move a little and see which guest does the same."),
-            ("Blend in", "Everybody else is just a guest. They stroll, linger and bow. So should you."),
-            ("Errands", "Bow at the three golden circles. A chime tells everybody, a moment later: who was standing there?"),
-            ("Lie low", $"After a chime, your next errand doesn't count for {Rules.LieLow:0} seconds."),
-            ("Pistol", "Drawing takes a second and everybody sees it. Let go to shoot whoever is circled: anybody but your rival, and you lose."),
-            ("It's getting late", "Guests go home as midnight nears. There are fewer and fewer to hide behind."),
+            ("Find yourself", "Nobody is marked. Move a little and see who does the same."),
+            ("Blend in", "Stroll, linger and bow like the other guests."),
+            ("Errands", $"Bow at the gold circles. Then a chime sounds, and the next won't count for {Rules.LieLow:0} seconds."),
+            ("Pistol", "Everybody sees you draw. Shoot the wrong guest and you lose."),
+            ("Midnight", "Guests go home, so there are fewer to hide behind."),
         },
         Controls = new[]
         {

@@ -18,15 +18,14 @@ public class AceHigh : Scenario
     {
         View = "3D dogfight",
         Goal = "Shoot your rival down " + Rules.Goal + " times.",
-        TimeUp = "Most shoot-downs wins, then most health",
+        TimeUp = "Most shoot-downs, then most health",
         Rules = new[]
         {
-            ("Guns", "Aim at the small ring ahead of them: that's where they will be. Hold too long and the guns jam."),
+            ("Guns", "Aim at the ring ahead of them. Hold too long and they jam."),
             ("Rockets", "Keep them in front of you until the lock closes, then fire."),
-            ("Rocket on you?", "Barrel roll when it says ROLL (bullets bounce off too), or drop flares: they blow up every rocket locked on to you, but take " + Rules.FlareEvery + " seconds to come back."),
-            ("Get behind them", "Brake to turn tighter, boost to get away. Both use the same energy."),
-            ("Hide", "Nothing can lock on to you inside a cloud."),
-            ("Balloons", "Fly through or shoot one: repairs, rockets, or red-hot guns."),
+            ("Rocket on you?", "Roll when it says ROLL, or drop flares."),
+            ("Energy", "Brake to turn tighter, boost to get away. Both use it up."),
+            ("Sky", "Clouds stop locks. Balloons give repairs, rockets or hot guns."),
         },
         Controls = new[]
         {

@@ -60,6 +60,7 @@ namespace Cats
         public void Blend(CatsState a, CatsState b, float t)
         {
             Copy(b);
+            b.Gifts.CopyTo(Gifts, 0); // to the millimetre, if b has them like that
             if (a == b || t >= 1f) return;
             Time = Mathf.Lerp(a.Time, b.Time, t); Clock = b.Clock > a.Clock ? b.Clock : Mathf.Lerp(a.Clock, b.Clock, t);
             for (int i = 0; i < 2; i++)

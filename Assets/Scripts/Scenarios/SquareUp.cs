@@ -19,13 +19,12 @@ public class SquareUp : Scenario
         TimeUp = "Most health wins",
         Rules = new[]
         {
-            ("Blocking", "Hold away from your rival. Add down against low attacks, but stand up against jumps and overheads."),
+            ("Block", "Hold away from your rival. Add down to crouch."),
             ("Read the glow", $"{UI.Colored("White", Color.white)}: block either way. {UI.Colored("Green", new Color(0.45f, 0.9f, 0.45f))}: crouch. "
                 + $"{UI.Colored("Orange", new Color(1f, 0.65f, 0.25f))}: stand. {UI.Colored("Purple", new Color(0.8f, 0.55f, 1f))}: can't be blocked."),
-            ("Combo", "Light, heavy, special. Press each as the last one connects."),
-            ("Throws", "They can't be blocked. Press throw yourself to escape."),
+            ("Combo", "Light, heavy, special, each as the last one connects."),
+            ("Throw", "Can't be blocked. Press throw yourself to escape."),
             ("Parry", "Tap toward your rival just before a hit lands."),
-            ("Weave", "Hold it, then down to duck or up to hop over lows and throws."),
         },
         Controls = new[]
         {
@@ -35,7 +34,7 @@ public class SquareUp : Scenario
             new Briefing.Binding("Special", "[H]", "[Slash]", "[B]"),
             new Briefing.Binding("Throw", "[T]", "[Semicolon]", "[A]"),
             new Briefing.Binding("Dash", "[Left Shift]", "[Right Shift]", "[RT]"),
-            new Briefing.Binding("Weave", "[Q]", "[Right Ctrl]", "[LT]"),
+            new Briefing.Binding("Weave (down or up)", "[Q]", "[Right Ctrl]", "[LT]"),
         },
     };
     public override float TimeLimit => Sim.RoundFrames / 60f;
