@@ -17,7 +17,7 @@ using UnityEngine;
 /// Buzz Off's (Art/Buzz/menu.py), Stopgap's (Art/Stopgap/menu.py), Floor War's (Art/FloorWar/menu.py),
 /// The Floor Is Lava's (Art/Lava/menu.py), Getaway's (Art/Getaway/menu.py),
 /// Claim Jumpers' (Art/Claim/menu.py), Express Lane's (Art/Mart/menu.py), Probable Cause's (Art/Cause/menu.py),
-/// Loose Ends' (Art/Ends/menu.py) and the Handoff's (Art/Handoff/menu.py).
+/// Loose Ends' (Art/Ends/menu.py), Ricochet's (Art/Neon/menu.py) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -92,6 +92,7 @@ public static class GameArt
         { typeof(ExpressLane), new Entry { Tagline = "Ten things. One of you pays first", Draw = Shoppers, Start = 0.4f } }, // and this
         { typeof(ProbableCause), new Entry { Tagline = "Hide it. Then look innocent", Draw = PulledOver, Start = 0.55f } }, // and this
         { typeof(LooseEnds), new Entry { Tagline = "Tidy up in space. Nobody says you're wrong", Draw = Astronauts, Start = 0.4f } }, // and this
+        { typeof(Ricochet), new Entry { Tagline = "Bend, or break", Draw = Dodgers, Start = 1.0f } }, // and this
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -1466,6 +1467,55 @@ public static class GameArt
         c.Image(ends[1], new Shift(2f * Sin(t * turn), 5f * Sin(t * turn + 2.2f), 1.02f + 0.012f * Sin(t * turn + 1f)));
         c.Image(ends[2], new Shift(-2.5f * Sin(t * turn + 0.7f), 5f * Sin(t * turn), 1.02f + 0.012f * Sin(t * turn + 3f)));
     }
+
+    static readonly Texture2D[] neon = new Texture2D[3];
+
+    /// <summary>Where a spot in Ricochet's court is in its picture (x, y), and how far away (z). The eye is that of Art/Neon/menu.py.</summary>
+    static Vector3 InCourt(Vector3 p)
+    {
+        Vector3 eye = new Vector3(2.30f, 0.58f, -4.05f), look = (new Vector3(-0.80f, 1.13f, -1.05f) - eye).normalized, right = Vector3.Cross(Vector3.up, look).normalized, up = Vector3.Cross(look, right);
+        float far = Mathf.Max(0.05f, Vector3.Dot(p - eye, look)), k = 165f / 0.4663f / far; // 50 degrees
+        return new Vector3(Vector3.Dot(p - eye, right) * k, -Vector3.Dot(p - eye, up) * k, far);
+    }
+
+    /// <summary>Ricochet: blue's ball comes off the wall, and red bends over backwards to let it by. Art/Neon/menu.py drew them.</summary>
+    static void Dodgers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.05f, 0.07f, 0.11f));
+        for (int i = 0; i < neon.Length; i++) if (neon[i] == null) neon[i] = Resources.Load<Texture2D>("Neon/Menu" + i);
+        if (neon[0] == null || neon[1] == null || neon[2] == null) return;
+        const float round = 2.6f, turn = Mathf.PI * 2f / round;
+        var court = new Shift(0f, 0f, 1.02f);
+        var me = new Shift(1.5f * Sin(t * turn), 1.5f * Sin(t * turn + 1.2f), 1.02f);
+        Vector3 hand = new Vector3(-0.95f, 1.45f, 0.62f), wall = new Vector3(-4.2f, 2.55f, 1.35f), over = new Vector3(0.05f, 1.22f, -2.55f);
+        // Quickly to the wall, slowly past red, and gone
+        Vector3 Ball(float at) => at < 0.5f ? Vector3.Lerp(hand, wall, at / 0.5f) : wall + (over - wall) * Along((at - 0.5f) / 0.9f);
+        float now = Mathf.Repeat(t, round), hit = now - 0.5f;
+        var blue = new Color(0.12f, 0.71f, 1f);
+
+        c.Image(neon[0], court);
+        if (hit > 0f)
+        {
+            Vector2 at = court.Of(InCourt(wall).x, InCourt(wall).y);
+            c.Glow(at, 62f + 50f * hit, UI.Alpha(blue, 0.75f * Mathf.Exp(-hit * 2.2f)));
+            c.Spark(at, 26f * Mathf.Exp(-hit * 5f), Color.white);
+        }
+        c.Image(neon[1], new Shift(-1f * Sin(t * turn + 0.6f), 1f * Sin(t * turn + 2f), 1.02f));
+        c.Image(neon[2], me);
+        for (int k = 34; k >= 0; k--) // the ball, and what it leaves in the air
+        {
+            float at = now - k * (now < 0.6f ? 0.012f : 0.02f);
+            if (at < 0f || at > 2.1f) continue;
+            var p = InCourt(Ball(at));
+            if (p.z < 0.3f) continue;
+            float left = 1f - k / 35f, size = 0.17f * 354f / p.z;
+            c.Glow(court.Of(p.x, p.y), size * (k == 0 ? 2.6f : 0.4f + 0.9f * left), UI.Alpha(blue, k == 0 ? 0.8f : 0.45f * left * left));
+            if (k < 5) c.Glow(court.Of(p.x, p.y), size * (1.35f - 0.2f * k), new Color(0.88f, 0.97f, 1f, 1f - 0.2f * k));
+        }
+    }
+
+    /// <summary>From 0 to 1, where it nearly stands still, and then off again.</summary>
+    static float Along(float u) => 1f + 0.12f * (u - 1f) + (u < 1f ? -0.88f * (u - 1f) * (u - 1f) : 3f * (u - 1f) * (u - 1f) * (u - 1f));
 
     static readonly Texture2D[] sky = new Texture2D[3];
 
