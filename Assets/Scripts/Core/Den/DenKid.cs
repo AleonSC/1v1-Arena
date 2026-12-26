@@ -16,7 +16,9 @@ namespace Den
         readonly Dictionary<Renderer, SkinnedMeshRenderer> linings = new Dictionary<Renderer, SkinnedMeshRenderer>(); // see Line
         readonly HashSet<Limb> hidden = new HashSet<Limb>();
         readonly DenModel body, wear, pad;
-        readonly Transform eyes, blades, cape, load;
+        readonly Transform eyes, blades, cape, load, held;
+        readonly List<Renderer> stowed = new List<Renderer>(); // what's in their hands instead of on their back
+        Prop carried;
         readonly Dictionary<string, List<Renderer>> mouths = new Dictionary<string, List<Renderer>>();
         readonly Dictionary<string, (Limb limb, Color main, Color second)> want = new Dictionary<string, (Limb, Color, Color)>();
         readonly List<Renderer> controller = new List<Renderer>(), calm = new List<Renderer>(), cross = new List<Renderer>(); // the last two: their brows
@@ -59,6 +61,8 @@ namespace Den
             cape.SetParent(limbs[(int)Limb.Chest], false);
             load = new GameObject("Load").transform;
             load.SetParent(limbs[(int)Limb.Chest], false);
+            held = new GameObject("Held").transform;
+            held.SetParent(Root, false);
             foreach (var (part, _, r) in body.All)
             {
                 if (part == "Brows") calm.Add(r);
@@ -84,6 +88,7 @@ namespace Den
         {
             if (dressed && worn.Same(o)) return;
             Behind(0); // what's on their head is something else now
+            Carry(Prop.None);
             dressed = true;
             worn = o;
             want.Clear();
@@ -95,7 +100,7 @@ namespace Den
             Put("Head", Limb.Head, skin, flush);
             Put("Brows", Limb.Head, hair, hair);
             Put("Scowl", Limb.Head, hair, skin);
-            Item hat = Locker.Of(o, Wear.Hat), face = Locker.Of(o, Wear.Face), back = Locker.Of(o, Wear.Back), top = Locker.Of(o, Wear.Top), legs = Locker.Of(o, Wear.Legs), shoes = Locker.Of(o, Wear.Shoes), held = Locker.Of(o, Wear.Pad);
+            Item hat = Locker.Of(o, Wear.Hat), face = Locker.Of(o, Wear.Face), back = Locker.Of(o, Wear.Back), top = Locker.Of(o, Wear.Top), legs = Locker.Of(o, Wear.Legs), shoes = Locker.Of(o, Wear.Shoes), wired = Locker.Of(o, Wear.Pad);
             string style = Locker.Of(o, Wear.Hair).Model;
             if (hat.Model != null && Covers.Contains(hat.Model) && Under.TryGetValue(style, out string less)) style = less;
             if (hat.Model == "SpaceHelmet") style = "Buzz";
@@ -135,9 +140,9 @@ namespace Den
             foreach (var (part, made, r) in pad.All)
             {
                 if (part == "Plug") continue;
-                if (part == "PadLights") { r.gameObject.SetActive(held.Bright); pad.Paint(r, Main(held), Second(held)); continue; }
-                pad.Paint(r, Main(held), Second(held));
-                if (made == "Plastic") r.sharedMaterial = held.Cloth != null ? DenLook.Cloth(held.Cloth) : DenLook.Get("Plastic", false);
+                if (part == "PadLights") { r.gameObject.SetActive(wired.Bright); pad.Paint(r, Main(wired), Second(wired)); continue; }
+                pad.Paint(r, Main(wired), Second(wired));
+                if (made == "Plastic") r.sharedMaterial = wired.Cloth != null ? DenLook.Cloth(wired.Cloth) : DenLook.Get("Plastic", false);
             }
             blades.gameObject.SetActive(hat.Model == "Propeller");
             Measure();
@@ -317,14 +322,71 @@ namespace Den
         public void Show(int side, float t, Taunt taunt, Vector3 from)
         {
             FaceOff.Place(side, t, FaceOff.Front(front), out Vector3 at, out float turn);
+            Carry(Prop.None);
             Root.localPosition = at;
             Root.localRotation = Quaternion.Euler(0f, turn, 0f);
             Stance.Take(side, t, taunt, Quaternion.Euler(0f, -turn, 0f) * (from - at - new Vector3(0f, 1.1f, 0f)));
             Pose();
+            OnStage(side, t, 1f);
+        }
+
+        /// <summary>The same, for whoever comes on in a way of their own: see Entrances.cs. clock: seconds since they did.</summary>
+        public void Show(int side, Entrance e, float clock, in Act act)
+        {
+            Carry(act.Prop);
+            Root.localPosition = act.At;
+            Root.localRotation = act.Turn;
+            Stance.Take(e, side, clock, Quaternion.Inverse(act.Turn) * (act.Eye - act.At - act.Turn * new Vector3(0f, 1.1f, 0f)));
+            Pose();
+            held.localPosition = act.PropAt;
+            held.localRotation = act.PropTurn;
+            OnStage(side, clock, act.Wind);
+        }
+
+        /// <summary>Puts something in their hands, for as long as an entrance takes. Theirs, if it's what they have on their back anyway.</summary>
+        void Carry(Prop prop)
+        {
+            if (prop == carried) return;
+            carried = prop;
+            foreach (var r in stowed) r.enabled = true;
+            stowed.Clear();
+            for (int i = held.childCount - 1; i >= 0; i--) { held.GetChild(i).gameObject.SetActive(false); Object.Destroy(held.GetChild(i).gameObject); }
+            string model = Entrances.Model(prop);
+            if (model == null) return;
+
+            Item own = Locker.Of(worn, Wear.Back), it = own.Model == model ? own : System.Array.Find(Locker.All(Wear.Back), i => i.Model == model);
+            Entrances.Held(prop, out Vector3 at, out Quaternion turn);
+            var grip = new GameObject("Grip").transform;
+            grip.SetParent(held, false);
+            grip.localPosition = at;
+            grip.localRotation = turn;
+            var block = new MaterialPropertyBlock();
+            foreach (var (part, _, r) in wear.All)
+            {
+                if (own == it && (part == model || part == model + "Strap")) { r.enabled = false; stowed.Add(r); }
+                if (part != model) continue;
+                // It was made in the place where it hangs, like everything that's stiff: see Wearing.
+                Transform node = r.transform, copy = Object.Instantiate(r.gameObject, grip, false).transform;
+                bool hung = node.parent == load;
+                copy.localPosition = hung ? node.localPosition : Root.InverseTransformPoint(node.position);
+                copy.localRotation = hung ? node.localRotation : Quaternion.Inverse(Root.rotation) * node.rotation;
+                copy.localScale = hung ? node.localScale : node.lossyScale / Root.lossyScale.x;
+                var shown = copy.GetComponent<Renderer>();
+                r.GetPropertyBlock(block);
+                shown.SetPropertyBlock(block);
+                wear.Paint(shown, DenLook.Rgb(it.Paint), DenLook.Rgb(it.Trim));
+                shown.enabled = true;
+                copy.gameObject.SetActive(true);
+            }
+        }
+
+        /// <summary>There's a draught on the stage of the face-off, or a good deal more than that. t: any clock.</summary>
+        void OnStage(int side, float t, float wind)
+        {
             blades.localRotation = Quaternion.Euler(0f, t * 640f % 360f, 0f);
-            // There's a draught on this stage: a cape blows about, round where it's tied.
+            // A cape blows about, round where it's tied.
             Vector3 neck = new Vector3(0f, 0.29f, -0.06f);
-            Quaternion blown = Quaternion.Euler(5f + 2.5f * Mathf.Sin(t * 6.3f + side) + 1.5f * Mathf.Sin(t * 10.7f), 0f, 2.5f * Mathf.Sin(t * 4.1f + side * 2f));
+            Quaternion blown = Quaternion.Euler((5f + 2.5f * Mathf.Sin(t * 6.3f + side) + 1.5f * Mathf.Sin(t * 10.7f)) * wind, 0f, 2.5f * Mathf.Sin(t * 4.1f + side * 2f));
             cape.localScale = Vector3.one;
             cape.localRotation = blown;
             cape.localPosition = neck - blown * neck;
