@@ -36,5 +36,6 @@
   ["Floor", 1.25, -0.83, 77],
   ["Floor", 1.5, -1.37, 53]
  ],
- "body": {"ankle": 0.07, "shin": 0.26, "thigh": 0.26, "hipout": 0.082, "hipdown": 0.02, "waist": 0.08, "shoulder": 0.262, "shoulderout": 0.152, "neck": 0.315, "arm": 0.185, "fore": 0.175}
+ "body": {"ankle": 0.07, "shin": 0.26, "thigh": 0.26, "hipout": 0.082, "hipdown": 0.02, "waist": 0.08, "shoulder": 0.262, "shoulderout": 0.152, "neck": 0.315, "arm": 0.185, "fore": 0.175, "armout": 45, "legout": 6},
+ "bones": ["Hips", "Chest", "Head", "ArmL", "ArmR", "ForeL", "ForeR", "HandL", "HandR", "ThighL", "ThighR", "ShinL", "ShinR", "FootL", "FootR", "Pad", "Waist", "Neck", "ShoulderL", "ShoulderR", "UpperL", "UpperR", "TwistL", "TwistR", "ElbowL", "ElbowR", "WristL", "WristR", "GroinL", "GroinR", "LegL", "LegR", "RollL", "RollR", "KneeL", "KneeR", "AnkleL", "AnkleR"]
 }

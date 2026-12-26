@@ -199,7 +199,9 @@ namespace Den.Sim
             s.Append("\n ],\n \"body\": {");
             var sizes = new List<string>();
             foreach (var (name, size) in Frame.Sizes()) sizes.Add("\"" + name + "\": " + N(size));
-            s.Append(string.Join(", ", sizes)).Append("}\n}\n");
+            s.Append(string.Join(", ", sizes)).Append("},\n \"bones\": [");
+            for (int i = 0; i < Rig.Count; i++) s.Append(i > 0 ? ", \"" : "\"").Append(i < Frame.Limbs ? ((Limb)i).ToString() : ((Rig.Bone)i).ToString()).Append('"');
+            s.Append("]\n}\n");
             return s.ToString();
         }
     }

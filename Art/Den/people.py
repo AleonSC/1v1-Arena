@@ -1,5 +1,5 @@
 """Pictures of the guests in the poses that Stance.cs gives, into work/: python3 people.py line|hats|tops|hair|poses. Needs work/poses.json and work/items.json."""
-from base import *
+from soft import *
 import kid, wear, look
 from props import Console
 
@@ -7,8 +7,8 @@ POSES = json.load(open(os.path.join(WORK, 'poses.json')))
 ITEMS = json.load(open(os.path.join(WORK, 'items.json')))
 SLOTS = 'Hat Face Hair Dye Top Legs Shoes Back Pad Skin'.split()
 COVER = ('Cap', 'Beanie', 'Bucket', 'Propeller', 'ChefHat', 'SpaceHelmet', 'PirateHat', 'WizardHat', 'Viking', 'TopHat', 'Fedora')
-UNDER = {'Spikes': 'Buzz', 'Afro': 'Buzz', 'HiTop': 'Buzz', 'Buns': 'Ponytail'}
-SHAPE = {'Tee': ('ChestTee', 'ArmTee', 'ForeSkin'), 'Hoodie': ('ChestHoodie', 'ArmLong', 'ForeLong'), 'Jacket': ('ChestJacket', 'ArmLong', 'ForeLong')}
+UNDER = {'Spikes': 'Buzz', 'Afro': 'Buzz', 'HiTop': 'Buzz', 'Buns': 'Long', 'Ponytail': 'Long'}
+STRAPS = ('Backpack', 'Board', 'Axe', 'Briefcase', 'Cub', 'Cape')  # these have a part more, which bends
 
 
 def parts(o):
@@ -17,22 +17,20 @@ def parts(o):
     skin_, hair = it['Skin']['paint'], it['Dye']['paint']; flush = tuple(a * b for a, b in zip(rgb(skin_), (1.0, 0.80, 0.76)))
     for p in ('Head', 'Eyes', 'Brows'): out[p] = ('Head', skin_ if p == 'Head' else hair, flush)
     style, hat = it['Hair']['model'], it['Hat']['model']
-    if hat in COVER: style = UNDER.get(style, style)
+    if hat in COVER: style = 'Buzz' if hat == 'SpaceHelmet' else UNDER.get(style, style)
     out['Hair' + style] = ('Head', hair, hair)
     for s in ('Hat', 'Face'):
         if it[s]['model']: out[it[s]['model']] = ('Head', hair if it[s]['model'] == 'Mustache' else it[s]['paint'], it[s]['trim'])
     if hat == 'Propeller': out['Blades'] = ('Head', 'ffffff', 'ffffff')
-    if it['Back']['model']: out[it['Back']['model']] = ('Chest', it['Back']['paint'], it['Back']['trim'])
-    top = it['Top']; chest, arm, fore = SHAPE[top['model']]; out[chest] = ('Chest', top['paint'], top['trim'])
+    back = it['Back']['model']
+    if back: out[back] = ('Chest', it['Back']['paint'], it['Back']['trim'])
+    if back in STRAPS: out[back + 'Strap'] = out[back]
+    top, legs = it['Top'], it['Legs']; long = legs['model'] == 'Long'; out['Chest' + top['model']] = ('Chest', top['paint'], top['trim']); out['Legs' + legs['model']] = ('Hips', legs['paint'], legs['trim'])
     if top['print']: out['Print' + top['model']] = ('Chest', 'ffffff', 'ffffff')
-    legs = it['Legs']; long = legs['model'] == 'Long'; out['Hips'] = ('Hips', legs['paint'], legs['trim']); out['Belt'] = ('Hips', 'ffffff', 'ffffff')
     for side in 'LR':
-        out[arm + side] = ('Arm' + side, top['paint'], top['trim']); out[fore + side] = ('Fore' + side, skin_ if fore == 'ForeSkin' else top['paint'], top['trim'])
-        if arm == 'ArmTee': out['ArmSkin' + side] = ('Arm' + side, skin_, skin_)
-        out['Hand' + side] = ('Hand' + side, skin_, skin_); out['Foot' + side] = ('Foot' + side, it['Shoes']['paint'], it['Shoes']['trim'])
-        out[('ThighLong' if long else 'ThighShort') + side] = ('Thigh' + side, legs['paint'], legs['trim'])
-        if long: out['ShinLong' + side] = ('Shin' + side, legs['paint'], legs['trim'])
-        else: out['ShinSkin' + side] = ('Shin' + side, skin_, skin_); out['Sock' + side] = ('Shin' + side, skin_, skin_); out['ThighSkin' + side] = ('Thigh' + side, skin_, skin_)
+        out['Arm' + top['model'] + side] = ('Arm' + side, 'f2eee4' if top['cloth'] == 'Varsity' else top['paint'], top['trim'])
+        out[('ArmSkin' if top['model'] == 'Tee' else 'Hand') + side] = ('Hand' + side, skin_, skin_); out['Foot' + side] = ('Foot' + side, it['Shoes']['paint'], it['Shoes']['trim'])
+        if not long: out['LegSkin' + side] = out['Sock' + side] = ('Shin' + side, skin_, skin_)
         if it['Shoes']['bright']: out['FootLights' + side] = ('Foot' + side, it['Shoes']['trim'], it['Shoes']['trim'])
     return out, it
 
@@ -50,9 +48,9 @@ def guest(o, pose, at_=None):
     """One guest as a Model in a pose; at_: a spot and turn of their own."""
     global BODY, GOODS, PADS
     if BODY is None: BODY, GOODS, PADS = kid.Kid(), wear.Wear(), kid.Pad()
-    P = POSES[pose]; want, it = parts(o); out = Model('Guest'); x, z, a = at_ or P['at']; root = standing(x, z, 0, a)
+    P = POSES[pose] if isinstance(pose, str) else pose; want, it = parts(o); out = Skin('Guest'); out.stiff.add('Body'); x, z, a = at_ or P['at']; root = standing(x, z, 0, a); M = matrices(P['limbs'], P.get('long') or (1, 1))
     want[P['mouth']] = ('Head', 'ffffff', 'ffffff')
-    pat = {'Top': it['Top'], 'Legs': it['Legs']}
+    if P.get('angry'): want['Scowl'] = want.pop('Brows')[:2] + (want['Head'][1],)
     for src in (BODY, GOODS, PADS):
         for (part, mat), b in src.bins.items():
             if src is PADS:
@@ -60,18 +58,19 @@ def guest(o, pose, at_=None):
                 limb, main, trim = 'Pad', it['Pad']['paint'], it['Pad']['trim']
             elif part in want: limb, main, trim = want[part]
             else: continue
-            m = placed(P['limbs'][limb])
+            m = placed(P['limbs'][limb]); bends = src is not PADS and part not in src.stiff
             if part == 'Eyes': m = m @ move(0, 0, kid.EYES) @ scale(1, 1, P['eyes'])
             if part == 'Blades': m = m @ move(0, 0.006, 0.408)
-            cloth = it['Top']['cloth'] if limb in ('Chest', 'ArmL', 'ArmR', 'ForeL', 'ForeR') and part in ('ChestTee', 'ChestHoodie', 'ChestJacket') + tuple(q + s for q in ('ArmTee', 'ArmLong', 'ForeLong') for s in 'LR') else it['Legs']['cloth'] if limb[:4] in ('Hips', 'Thig', 'Shin') and 'Skin' not in part and part[:4] not in ('Belt', 'Sock') else ''
+            cloth = it['Top']['cloth'] if part[:-1] in ('ArmTee', 'ArmHoodie', 'ArmJacket') or part in ('ChestTee', 'ChestHoodie', 'ChestJacket') else it['Legs']['cloth'] if part in ('LegsLong', 'LegsShort') else ''
             made = 'Plaid' if cloth == 'Plaid' and mat == 'Cloth' else mat
             main, trim = (rgb(c) if isinstance(c, str) else c for c in (main, trim))
-            if cloth == 'Varsity' and limb[:3] in ('Arm', 'For'): main = rgb('f2eee4')
             col = lambda c: tuple(p * q for p, q in zip(c[:3], main if c[3] > 0.75 else trim if c[3] > 0.25 else (1, 1, 1))) + (1.0,)
-            t = Model('t'); uv = b['uv']
+            t = Skin('t'); uv = b['uv']; v = b['v']; nor = getattr(src, 'normals', {}).get((part, mat), {})
+            if bends:
+                V = np.array(v); each = np.zeros((len(V), 3)); each[list(nor)] = list(nor.values()) if nor else each[[]]; V, each = moved(V, weights(V, src.calm.get(part, 0.0)), M, each); v = V.tolist(); nor = {i: each[i].tolist() for i in nor}
             if mat == 'Print': n = it['Top']['print']; uv = [((n % 4 + u) / 4, 1 - (n // 4 + 1 - v) / 2) for u, v in uv]
             if made == 'Plaid': uv = [(u * 0.16 / 0.36, v * 0.16 / 0.36) for u, v in uv]
-            t.bins[('Body', made)] = dict(b, c=[col(c) if made != 'Plaid' or c[3] < 0.75 else rgb(NEUTRAL) + (1.0,) for c in b['c']], uv=uv, e=set(b['e'])); out.merge(t, root @ m)
+            t.bins[('Body', made)] = dict(b, v=v, c=[col(c) if made != 'Plaid' or c[3] < 0.75 else rgb(NEUTRAL) + (1.0,) for c in b['c']], uv=uv, e=set(b['e'])); t.normals[('Body', made)] = nor; out.merge(t, root if bends else root @ m)
     return out
 
 
