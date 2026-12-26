@@ -42,6 +42,7 @@ CELL = {}
 
 def cells(kind, names, x, y, w, h, columns):
     for i, n in enumerate(names):
+        assert n not in CELL, 'two pictures are called ' + n
         CELL[n] = (kind, x + i % columns * w, y + i // columns * h, w, h)
 
 
@@ -72,7 +73,7 @@ cells('Page', ['Bill20', 'Bill10', 'Bill5', 'Bill1'], 0, 1360, 512, 218, 4)
 cells('Page', ['Coin25', 'Coin10', 'Coin5', 'Coin1'], 0, 1578, 128, 128, 4)
 cells('Page', ['Spread'], 512, 1578, 640, 440, 1)
 cells('Page', ['Savings'], 1152, 1578, 512, 192, 1)
-cells('Page', ['Label'], 1664, 1578, 384, 240, 1)
+cells('Page', ['Address'], 1664, 1578, 384, 240, 1)
 cells('Page', ['Envelope'], 1152, 1770, 448, 256, 1)
 cells('Page', ['Cover'], 0, 1706, 250, 340, 1)
 cells('Page', ['Stamp'], 250, 1706, 256, 256, 1)

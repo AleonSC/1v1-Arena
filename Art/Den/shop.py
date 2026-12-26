@@ -87,7 +87,7 @@ def Mail():
         m.box((s * (w / 2 - t - 0.0006), 0, h / 2), (0.001, d - 2 * t, h - 0.002), 'Paint', shade(KRAFT, 0.62), alpha=0.0); m.box((0, s * (d / 2 - t - 0.0006), h / 2), (w - 2 * t, 0.001, h - 0.002), 'Paint', shade(KRAFT, 0.62), alpha=0.0)
         m.box((s * (w / 2 + 0.0006), 0, h - 0.028), (0.0012, 0.046, 0.056), 'Gloss', TAPE, alpha=0.0)
     m.box((0, 0, t / 2), (w - 2 * t, d - 2 * t, t), 'Paint', shade(KRAFT, 0.7), alpha=0.0)
-    picture(m, 'Label', (0.035, -d / 2 - 0.0008, h * 0.48), 0.200, 0.125, alpha=0.0); picture(m, 'Label', (-0.02, d / 2 + 0.0008, h * 0.50), 0.200, 0.125, rot=(0, 0, 180), alpha=0.0)
+    picture(m, 'Address', (0.035, -d / 2 - 0.0008, h * 0.48), 0.200, 0.125, alpha=0.0); picture(m, 'Address', (-0.02, d / 2 + 0.0008, h * 0.50), 0.200, 0.125, rot=(0, 0, 180), alpha=0.0)
     r = np.random.default_rng(3)
     for i in range(46):  # what it's packed in
         x, y = r.uniform(-w / 2 + 0.025, w / 2 - 0.025), r.uniform(-d / 2 + 0.025, d / 2 - 0.025); m.ball((x, y, h * 0.70 + r.uniform(-0.012, 0.014)), (0.016, 0.0095, 0.0095), 'Rubber', ('#f4f0e4', '#e8ead8', '#f6d8e2')[i % 3], seg=8, rot=tuple(r.uniform(0, 180, 3)), alpha=0.0)
@@ -243,7 +243,7 @@ def sheet():
     s = Image.new('RGBA', (768, 480), (250, 247, 238, 255)); d = ImageDraw.Draw(s); d.rectangle((0, 0, 768, 104), fill=red); d.text((384, 52), 'MAIL-O-RAMA', font=BIG(74), fill=(255, 240, 200), anchor='mm')
     d.text((40, 134), 'TO:', font=PLAIN(40), fill=(60, 60, 66)); d.text((128, 126), 'THE KID ON', font=BIG(52), fill=(28, 28, 34)); d.text((128, 192), 'THE CARPET', font=BIG(52), fill=(28, 28, 34)); x = 44
     while x < 440: w = r.choice((3, 5, 8, 11)); d.rectangle((x, 300, x + w, 412), fill=(24, 24, 28)); x += w + r.choice((4, 6, 9))
-    d.text((44, 424), '1996  0451  2000', font=PLAIN(32), fill=(24, 24, 28)); st = Image.new('RGBA', (300, 130)); q = ImageDraw.Draw(st); q.rounded_rectangle((6, 6, 294, 124), 14, outline=red + (255,), width=9); q.text((150, 64), 'WOW\nINSIDE', font=BIG(42), fill=red + (255,), anchor='mm', align='center', spacing=2); st = st.rotate(12, expand=True, resample=Image.BICUBIC); s.alpha_composite(st, (446, 280)); put('Label', s)
+    d.text((44, 424), '1996  0451  2000', font=PLAIN(32), fill=(24, 24, 28)); st = Image.new('RGBA', (300, 130)); q = ImageDraw.Draw(st); q.rounded_rectangle((6, 6, 294, 124), 14, outline=red + (255,), width=9); q.text((150, 64), 'WOW\nINSIDE', font=BIG(42), fill=red + (255,), anchor='mm', align='center', spacing=2); st = st.rotate(12, expand=True, resample=Image.BICUBIC); s.alpha_composite(st, (446, 280)); put('Address', s)
     # The envelope, addressed by hand.
     s = Image.new('RGBA', (896, 512), hexed('#f6efdc') + (255,)); d = ImageDraw.Draw(s)
     for k in range(-2, 30):  # airmail, for no reason
