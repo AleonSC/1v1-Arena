@@ -26,9 +26,9 @@ const Rules = {
   walk: 1.6, back: 1.35, side: 1.35, lungeSpeed: 3.3, lungeTime: 0.26, lungeWait: 0.9, room: 4.2, apart: 0.75, turn: 5,
   breath: 1500, rest: 190, lungeCost: 55, // joules of swinging
   // What it takes to go one metre further in, by what's in the way (newtons).
-  cut: { skin: 1500, flesh: 1500, limb: 500, bone: 4200, slowest: 3 }, // limb: the flesh of arms, legs and neck
+  cut: { skin: 1500, flesh: 1500, limb: 580, bone: 4200, slowest: 3 }, // limb: the flesh of arms, legs and neck
   // A limb only comes off to a blow that lands this fast (m/s), with the edge this true (0 to 1), and either gets through the bone or goes this deep against half the limb's thickness.
-  sever: { speed: 17, keen: 0.85, deep: 1.5 },
+  sever: { speed: 18, keen: 0.9, deep: 1.6 },
   thrust: { skin: 160, flesh: 130, bone: 6500, slowest: 0.5, creep: 0.4 }, // creep: how fast a point goes in when it's only leant on (m/s)
   slice: 1.3,
   // A wound holds on to the blade (newtons per metre of blade in it, plus a bitten bone). A flick of the mouse faster than `from` (m/s) wrenches it.
