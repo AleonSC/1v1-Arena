@@ -8,7 +8,7 @@ pip install bpy==5.3.1 numpy scipy pillow xatlas
 
 | Changed | Run | Takes |
 |---|---|---|
-| The characters, controller, door, clothes, trophies, the rack and discs of Connect Four, the nook's other games and their boxes, or the arcade's moving stick (`kid.py`, `wear.py`, `four.py`, `games.py`, `cabinet.py`) | `python3 export.py Kid Wear` (no names = all) | seconds |
+| The characters, controller, door, clothes, trophies, the rack and discs of Connect Four, the nook's other games and their boxes, or the arcade's moving stick (`kid.py`, `wear.py`, `hats.py`, `four.py`, `games.py`, `cabinet.py`) | `python3 export.py Kid Wear` (no names = all) | seconds |
 | A picture or pattern (`textures.py`) | `python3 textures.py Rug Posters` | seconds |
 | The menu on the TV: its sunset, or a game's pixel picture (`tv.py`) | `python3 tv.py sky`, `python3 tv.py covers` (needs the .NET SDK, not Blender) | seconds |
 | What you see through the window and the front door (`outside.py`) | `python3 outside.py` (a quick try into `work/`: `python3 outside.py 4 24`) | 10 minutes on 4 cores |
@@ -39,6 +39,7 @@ python3 light.py air       # the light on whoever walks about
 - **Another card game** needs less: a `CardGame` (`Den/Sim/Cards.cs`) that says where every card lies, a name at the end of `Toy`, its line in `ToyNames` and `ToyRules`, and its words in `GameManager.DenCards.cs`. The cards, chips and racks are there already (`DenCards.cs`).
 - **Angry faces:** `Scowl` (brows and lids) and `Grit` (teeth) in `kid.py` are only shown in the face-off before a match. Anything new on the head is measured by the game, so noses still meet: `DenKid.cs`, `Measure`.
 - **A new thing to wear:** model it in `wear.py` under a name of its own, export, then add a line to `Den/Sim/Locker.cs` that says what it's called and how it's won.
+- **Hats:** those that go over the hair are in `wear.py`, and in `COVER` (`people.py`) and `Covers` (`DenKid.cs`): hair that stands up lies down under them. What sits on the hair (ears, crown, headphones, party hat, halo) is in `hats.py`, which measures the hair and makes it to fit, once more for every style that stands up (`CatEarsAfro`). After changing a hairstyle: `python3 export.py Kid Wear`. After adding one that stands up, give it a line in `FIT` there.
 - `python3 look.py room` or `python3 look.py Tv` draws a quick preview into `work/`.
 
 ## The characters
@@ -62,6 +63,6 @@ python3 people.py line poses                     # pictures, into work/
 `stored.py` brings these in and dresses them in the room's materials. What it read is kept in `stored.npz`, so the repository is only needed (`MODEL_STORAGE=<folder>`) to add more.
 
 - **Room:** sofa, bean bag, floor lamp, side table with lamp, boombox, lava lamp, record player, guitar, telephone, toy robot, teddy bear, books, popcorn, pizza, potted plant, baseball bat
-- **To wear:** top, chef's, party and pirate hats, crown, viking and space helmets, halo, bunny and cat ears, headphones, sunglasses, monocle, mustache, wings, backpack, cape
+- **To wear:** top and chef's hats, viking and space helmets, mustache, guitar, teddy bear
 
 Everything else is made by the scripts here. The posters, tapes and brands are the arena's own.

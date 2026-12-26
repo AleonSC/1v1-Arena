@@ -25,9 +25,9 @@ namespace Den
         Mouth mouth = (Mouth)99;
         float busy, wantBusy, nextBusy;
 
-        /// <summary>Hats that have no room for hair under them, and what hair that stands up becomes there.</summary>
+        /// <summary>Hats that have no room for hair under them, and what hair that stands up or out becomes there.</summary>
         static readonly HashSet<string> Covers = new HashSet<string> { "Cap", "Beanie", "Bucket", "Propeller", "ChefHat", "SpaceHelmet", "PirateHat", "WizardHat", "Viking", "TopHat", "Fedora" };
-        static readonly Dictionary<string, string> Under = new Dictionary<string, string> { ["Spikes"] = "Buzz", ["Afro"] = "Buzz", ["HiTop"] = "Buzz", ["Buns"] = "Long", ["Ponytail"] = "Long" };
+        static readonly Dictionary<string, string> Under = new Dictionary<string, string> { ["Curtains"] = "Bowl", ["Spikes"] = "Buzz", ["Afro"] = "Buzz", ["HiTop"] = "Buzz", ["Buns"] = "Long", ["Ponytail"] = "Long" };
 
         public DenKid(Transform parent, string name)
         {
@@ -100,7 +100,7 @@ namespace Den
             if (hat.Model != null && Covers.Contains(hat.Model) && Under.TryGetValue(style, out string less)) style = less;
             if (hat.Model == "SpaceHelmet") style = "Buzz";
             Put("Hair" + style, Limb.Head, hair, hair);
-            if (hat.Model != null) Put(hat.Model, Limb.Head, Main(hat), Second(hat));
+            if (hat.Model != null) Put(Fitted(hat.Model, style), Limb.Head, Main(hat), Second(hat));
             if (face.Model != null) Put(face.Model, Limb.Head, face.Model == "Mustache" ? hair : Main(face), Second(face));
             Stance.Laden = back.Model != null;
             if (back.Model != null)
@@ -142,6 +142,9 @@ namespace Den
             blades.gameObject.SetActive(hat.Model == "Propeller");
             Measure();
         }
+
+        /// <summary>What sits on top of hair is there once more for every style that stands up, called after both: see Art/Den/hats.py.</summary>
+        string Fitted(string hat, string hair) => wear.All.Exists(p => p.part == hat + hair) ? hat + hair : hat;
 
         void Wearing(DenModel model, Item top, Item legs, Item shoes)
         {
