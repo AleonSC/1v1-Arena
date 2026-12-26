@@ -3,11 +3,10 @@ using UnityEngine;
 
 namespace Moon
 {
-    /// <summary>What each of the two sees over their own view: how they're doing, what they have left, and what they hear.</summary>
+    /// <summary>What each of the two sees over their own view: how they're doing, what they have left, and what they hear. All of it is square: see MoonInk.</summary>
     public sealed class MoonHud
     {
-        static readonly Color Ink = new Color(0.035f, 0.045f, 0.075f, 0.72f), Moonlit = new Color(0.72f, 0.82f, 1f), Gold = new Color(1f, 0.78f, 0.4f), Blood = new Color(0.93f, 0.2f, 0.17f),
-            Sick = new Color(0.55f, 0.8f, 0.25f), Steel = new Color(0.86f, 0.9f, 0.96f), Faint = new Color(1f, 1f, 1f, 0.2f);
+        static readonly Color Moonlit = MoonInk.Moonlit, Gold = MoonInk.Gold, Blood = MoonInk.Blood, Sick = MoonInk.Sick, Steel = MoonInk.Steel;
 
         const int Most = 5;
         struct Arc { public Vector3 At; public float Left, Loud; }
@@ -95,7 +94,7 @@ namespace Moon
                 if (s.Stage == Stage.Pick) Picks[p].Draw(v, s);
                 else Draw(s, view, v, p);
             }
-            if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3f, 0f, 6f, UI.H), new Color(0.01f, 0.012f, 0.02f, 1f));
+            if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 5f, 0f, 10f, UI.H), new Color(0.01f, 0.012f, 0.02f, 1f));
         }
 
         void Draw(MoonState s, MoonView view, Rect v, int p)
@@ -103,9 +102,9 @@ namespace Moon
             Figure me = s.Ninjas[p], foe = s.Ninjas[1 - p];
             var o = own[p];
             float fog = view.Fog(p);
-            if (fog > 0f) { UI.Fill(v, new Color(0.13f, 0.14f, 0.17f, 0.96f * fog)); UI.Glow(new Rect(v.x - 200f, v.y - 200f, v.width + 400f, v.height + 400f), new Color(0.3f, 0.32f, 0.37f, 0.25f * fog)); }
-            if (o.Hurt > 0f) UI.Vignette(v, new Color(0.55f, 0.02f, 0.02f, 0.6f * o.Hurt));
-            if (me.Poison > 0f) UI.Vignette(v, new Color(0.16f, 0.3f, 0.03f, 0.35f + 0.15f * UI.Pulse(5f)));
+            if (fog > 0f) UI.Fill(v, new Color(0.17f, 0.18f, 0.22f, 0.96f * fog));
+            if (me.Poison > 0f) MoonInk.Edges(v, new Color(0.22f, 0.42f, 0.04f, 0.4f + 0.15f * UI.Pulse(5f)));
+            if (o.Hurt > 0f) MoonInk.Edges(v, new Color(0.72f, 0.03f, 0.03f, 0.55f * o.Hurt));
 
             Rounds(s, v);
             if (s.Stage == Stage.Count) { Begins(s, v); return; }
@@ -114,10 +113,10 @@ namespace Moon
             Vector2 mid = v.center;
             Ears(view.Camera(p), o, me, mid);
             if (o.Hurt > 0f && o.HurtWay.sqrMagnitude > 0.01f)
-                UI.HurtArc(mid, Mathf.DeltaAngle(me.Yaw, Mathf.Atan2(-o.HurtWay.x, -o.HurtWay.z) * Mathf.Rad2Deg), o.Hurt);
+                MoonInk.Bow(mid, 150f, Mathf.DeltaAngle(me.Yaw, Mathf.Atan2(-o.HurtWay.x, -o.HurtWay.z) * Mathf.Rad2Deg), 24f, 2, UI.Alpha(UI.Danger, 0.8f * Mathf.Clamp01(o.Hurt)));
             Sight(me, o, mid);
             Rival(view, foe, o, v, p);
-            if (o.NewsLeft > 0f) UI.Title(new Rect(v.x, 250f, v.width, 56f), o.News, 42, UI.Alpha(o.Color, Mathf.Clamp01(o.NewsLeft * 3f)));
+            if (o.NewsLeft > 0f) MoonInk.Shout(new Rect(v.x, 245f, v.width, 60f), o.News, 48, o.Color);
             Life(me, o, v, p);
             Belt(me, v, p);
             Prompt(s, me, v, p);
@@ -130,19 +129,19 @@ namespace Moon
             for (int p = 0; p < 2; p++)
                 for (int i = 0; i < MoonSim.Needed; i++)
                 {
-                    var at = new Vector2(v.center.x + (p == 0 ? -1f : 1f) * (22f + i * 28f), y);
+                    var at = new Vector2(v.center.x + (p == 0 ? -1f : 1f) * (30f + i * 45f), y);
                     bool won = i < s.Ninjas[p].Wins;
-                    UI.Circle(at, 11f, new Color(0f, 0f, 0f, 0.55f));
-                    UI.Circle(at, 8.5f, won ? Make.PlayerColors[p] : UI.Alpha(Color.Lerp(Make.PlayerColors[p], Color.black, 0.6f), 0.7f));
-                    if (won) UI.Glow(at, 20f, UI.Alpha(Make.PlayerColors[p], 0.4f));
+                    Pixel.Disc(at, 17.5f, Pixel.Ink, MoonInk.Dot);
+                    Pixel.Disc(at, 12.5f, won ? Make.PlayerColors[p] : Color.Lerp(Make.PlayerColors[p], Pixel.Ink, 0.78f), MoonInk.Dot);
+                    if (won) UI.Fill(new Rect(at.x - 7.5f, at.y - 7.5f, 5f, 5f), new Color(1f, 1f, 1f, 0.8f));
                 }
         }
 
         static void Begins(MoonState s, Rect v)
         {
             float k = s.Clock - Mathf.Floor(s.Clock);
-            UI.Text(new Rect(v.x, 300f, v.width, 40f), "ROUND " + s.Round, 26, UI.Alpha(Color.white, 0.85f));
-            UI.Text(new Rect(v.x, 330f, v.width, 170f), Mathf.CeilToInt(s.Clock).ToString(), Mathf.RoundToInt(96 + 34 * k), UI.Alpha(Color.white, Mathf.Clamp01(k * 3f)), TextAnchor.MiddleCenter, true, 4);
+            MoonInk.Write(new Rect(v.x, 290f, v.width, 50f), "ROUND " + s.Round, 40, Color.white);
+            Pixel.Title(new Rect(v.x, 350f, v.width, 170f), Mathf.CeilToInt(s.Clock).ToString(), 120 + 16 * Mathf.FloorToInt(k * 4f));
         }
 
         void Ends(MoonState s, Rect v, int p)
@@ -151,13 +150,19 @@ namespace Moon
             if (t <= 0f) return;
             bool draw = s.RoundWinner < 0, won = s.RoundWinner == p;
             string head = draw ? "DRAW" : won ? "YOU WIN THE ROUND" : Make.PlayerName(1 - p).ToUpperInvariant() + " WINS THE ROUND";
-            var band = new Rect(v.x, 770f, v.width, 132f);
-            UI.Fill(band, new Color(0.01f, 0.015f, 0.03f, 0.72f * t));
-            UI.Title(new Rect(band.x, band.y + 18f, band.width, 60f), head, v.width < 1000f ? 42 : 52, UI.Alpha(draw ? Color.white : Make.PlayerColors[s.RoundWinner], t));
-            UI.Text(new Rect(band.x, band.y + 80f, band.width, 34f), silent ? "ASSASSINATED" : s.Ninjas[0].Wins + "  :  " + s.Ninjas[1].Wins, 24, UI.Alpha(UI.Muted, t), TextAnchor.MiddleCenter, true, 1);
+            // It opens from its middle, a step at a time.
+            float high = MoonInk.Snap(150f * Mathf.Ceil(t * 5f) / 5f);
+            var band = new Rect(v.x, 840f - high / 2f, v.width, high);
+            UI.Fill(band, MoonInk.Back);
+            UI.Fill(new Rect(band.x, band.y, band.width, 5f), MoonInk.Line); UI.Fill(new Rect(band.x, band.yMax - 5f, band.width, 5f), MoonInk.Line);
+            if (t < 1f) return;
+            var line = new Rect(band.x, band.y + 22f, band.width, 60f);
+            int size = Pixel.Fitting(head, band.width - 60f, 48);
+            if (draw) Pixel.Title(line, head, size, Color.white, Pixel.Blue); else Pixel.Title(line, head, size, s.RoundWinner);
+            UI.Pixels(new Rect(band.x, band.y + 92f, band.width, 40f), silent ? "ASSASSINATED" : s.Ninjas[0].Wins + "  :  " + s.Ninjas[1].Wins, 37, MoonInk.Moonlit);
         }
 
-        /// <summary>What it hears but doesn't see: arcs round the middle, thicker the louder.</summary>
+        /// <summary>What it hears but doesn't see: bows round the middle, more of them the louder.</summary>
         static void Ears(Camera cam, Own o, Figure me, Vector2 mid)
         {
             foreach (var a in o.Heard)
@@ -168,12 +173,7 @@ namespace Moon
                 for (int ring = 0; ring < 3; ring++)
                 {
                     if (ring > 0 && a.Loud < ring * 0.33f) break;
-                    int half = 6 - ring;
-                    for (int k = -half; k <= half; k++)
-                    {
-                        float r = (to + k * 2.1f) * Mathf.Deg2Rad;
-                        UI.Circle(mid + new Vector2(Mathf.Sin(r), -Mathf.Cos(r)) * (far + ring * 13f), 3.4f - Mathf.Abs(k) * 0.25f, UI.Alpha(Moonlit, seen * (1f - ring * 0.25f)));
-                    }
+                    MoonInk.Bow(mid, far + ring * 15f, to, 13f - ring * 2f, 1, UI.Alpha(Moonlit, seen * (1f - ring * 0.25f)));
                 }
             }
         }
@@ -181,22 +181,24 @@ namespace Moon
         static void Sight(Figure me, Own o, Vector2 mid)
         {
             if (!me.Alive) return;
-            if (!me.IsShadow) { UI.Circle(mid, 3.6f, new Color(0f, 0f, 0f, 0.5f)); UI.Circle(mid, 2.3f, new Color(1f, 1f, 1f, 0.85f)); }
-            UI.HitMarker(mid, o.Hit, o.Marks);
+            if (!me.IsShadow) { UI.Fill(new Rect(mid.x - 5f, mid.y - 5f, 10f, 10f), new Color(0f, 0f, 0f, 0.5f)); UI.Fill(new Rect(mid.x - 2.5f, mid.y - 2.5f, 5f, 5f), Color.white); }
+            if (o.Hit > 0f)
+                for (int k = 0; k < 4; k++)
+                    for (int i = 3; i < (o.Marks > 0f ? 7 : 6); i++) MoonInk.Spot(mid + new Vector2(k % 2 == 0 ? i : -i, k < 2 ? i : -i) * 5f, 1, o.Marks > 0f ? Gold : Color.white);
             // Three cuts in a row, and the heavy is at its best.
             for (int i = 0; i < me.Flow; i++)
             {
-                var at = mid + new Vector2((i - (me.Flow - 1) * 0.5f) * 22f, 46f);
+                var at = mid + new Vector2((i - (me.Flow - 1) * 0.5f) * 25f, 50f);
                 bool full = me.Flow >= Rules.Flow;
-                if (full) UI.Glow(at, 18f + 6f * UI.Pulse(9f), UI.Alpha(Gold, 0.55f));
-                UI.Circle(at, 7f, new Color(0f, 0f, 0f, 0.6f));
-                UI.Circle(at, 5f, full ? Gold : Steel);
+                UI.Fill(new Rect(at.x - 10f, at.y - 10f, 20f, 20f), Pixel.Ink);
+                UI.Fill(new Rect(at.x - 5f, at.y - 5f, 10f, 10f), !full ? Steel : Pixel.Tick(0.2f) ? Color.white : Gold);
             }
             if (me.Held && me.Stun > 0f)
             {
-                var r = new Rect(mid.x - 70f, mid.y + 74f, 140f, 12f);
-                UI.Bar(r, me.Stun / Rules.BreakStun, Blood);
-                UI.Text(new Rect(r.x - 60f, r.y + 12f, r.width + 120f, 30f), me.Act == Act.Downed ? "DOWN" : "STUNNED", 20, Blood, TextAnchor.MiddleCenter, true, 1);
+                var r = new Rect(mid.x - 75f, mid.y + 75f, 150f, 15f);
+                Pixel.Ring(r, 0f, 5f, Pixel.Ink);
+                MoonInk.Bar(r, me.Stun / Rules.BreakStun, Blood);
+                Pixel.Say(new Rect(r.x - 60f, r.y + 20f, r.width + 120f, 36f), me.Act == Act.Downed ? "DOWN" : "STUNNED", 37, Blood);
             }
         }
 
@@ -211,42 +213,34 @@ namespace Moon
         static void Rival(MoonView view, Figure foe, Own o, Rect v, int p)
         {
             if (o.Big <= 0f || !foe.Seen || !foe.Alive || !On(view.Camera(p), v, view.HeadOf(1 - p) + Vector3.up * 0.42f, out var at)) return;
-            float a = Mathf.Clamp01(o.Big * 2f);
-            var r = new Rect(at.x - 52f, at.y - 7f, 104f, 9f);
-            UI.Fill(new Rect(r.x - 2f, r.y - 2f, r.width + 4f, r.height + 4f), new Color(0f, 0f, 0f, 0.6f * a));
-            UI.Fill(new Rect(r.x, r.y, r.width * Mathf.Clamp01(foe.Health / Rules.Health), r.height), UI.Alpha(Make.PlayerColors[1 - p], a));
-            if (foe.Guard < 0.98f) UI.Fill(new Rect(r.x, r.yMax + 3f, r.width * Mathf.Clamp01(foe.Guard), 4f), UI.Alpha(Steel, a));
+            var r = new Rect(MoonInk.Snap(at.x - 50f), MoonInk.Snap(at.y - 10f), 100f, 10f);
+            bool guards = foe.Guard < 0.98f;
+            UI.Fill(new Rect(r.x - 5f, r.y - 5f, r.width + 10f, guards ? 30f : 20f), Pixel.Ink);
+            MoonInk.Bar(r, foe.Health / Rules.Health, Make.PlayerColors[1 - p]);
+            if (guards) MoonInk.Bar(new Rect(r.x, r.yMax + 5f, r.width, 5f), foe.Guard, Steel);
         }
 
         static void Life(Figure me, Own o, Rect v, int p)
         {
-            var r = new Rect(v.x + 34f, UI.H - 92f, 330f, 24f);
+            var box = new Rect(v.x + 35f, UI.H - 180f, v.width < 1000f ? 390f : 460f, 145f);
+            var r = new Rect(box.x + 20f, box.y + 65f, box.width - 40f, 30f);
             float k = Mathf.Clamp01(me.Health / Rules.Health);
-            UI.Panel(new Rect(r.x - 12f, r.y - 42f, r.width + 24f, 104f), Ink);
+            MoonInk.Box(box, MoonInk.Back, MoonInk.Line);
             bool hid = !me.Seen;
-            UI.Text(new Rect(r.x, r.y - 36f, r.width, 30f), hid ? "UNSEEN" : "SEEN", 18, hid ? Moonlit : Blood, TextAnchor.MiddleLeft, true, 1);
-            UI.Text(new Rect(r.x, r.y - 36f, r.width, 30f), Mathf.CeilToInt(Mathf.Max(0f, me.Health)).ToString(), 24, Color.white, TextAnchor.MiddleRight, true, 1);
-            UI.Fill(r, new Color(0f, 0f, 0f, 0.55f));
-            UI.Fill(new Rect(r.x, r.y, r.width * o.Lost, r.height), new Color(0.95f, 0.85f, 0.75f, 0.75f));
-            var c = me.Poison > 0f ? Sick : k < 0.3f ? Color.Lerp(Blood, Color.white, 0.25f * UI.Pulse(8f)) : Make.PlayerColors[p];
-            UI.Fill(new Rect(r.x, r.y, r.width * k, r.height), c);
-            UI.Fill(new Rect(r.x, r.y, r.width * k, r.height * 0.4f), new Color(1f, 1f, 1f, 0.16f));
-            Thin(new Rect(r.x, r.yMax + 8f, r.width, 9f), me.Guard, me.Act == Act.Broken ? Blood : me.Guard < 0.3f ? Color.Lerp(Blood, Steel, UI.Pulse(10f)) : Steel);
-            Thin(new Rect(r.x, r.yMax + 22f, r.width, 6f), me.Breath, Gold);
-        }
-
-        static void Thin(Rect r, float t, Color c)
-        {
-            UI.Fill(r, new Color(0f, 0f, 0f, 0.5f));
-            UI.Fill(new Rect(r.x, r.y, r.width * Mathf.Clamp01(t), r.height), UI.Alpha(c, 0.92f));
+            var line = new Rect(r.x, box.y + 15f, r.width, 45f);
+            UI.Blocks(line, hid ? "UNSEEN" : "SEEN", 32, hid ? Moonlit : Blood, TextAnchor.MiddleLeft);
+            UI.Blocks(line, Mathf.CeilToInt(Mathf.Max(0f, me.Health)).ToString(), 32, Color.white, TextAnchor.MiddleRight);
+            MoonInk.Bar(r, k, me.Poison > 0f ? Sick : k < 0.3f && Pixel.Tick(0.4f) ? Color.Lerp(Blood, Color.white, 0.4f) : Make.PlayerColors[p], o.Lost);
+            MoonInk.Bar(new Rect(r.x, r.yMax + 10f, r.width, 10f), me.Guard, me.Act == Act.Broken ? Blood : me.Guard < 0.3f && Pixel.Tick(0.3f) ? Blood : Steel);
+            MoonInk.Bar(new Rect(r.x, r.yMax + 25f, r.width, 5f), me.Breath, Gold);
         }
 
         // ---------------------------------------------------------------- what is on the belt
 
         static void Belt(Figure me, Rect v, int p)
         {
-            const float size = 92f, gap = 14f;
-            float x = v.xMax - 34f - size * 3f - gap * 2f, y = UI.H - 134f;
+            const float size = 110f, gap = 15f;
+            float x = v.xMax - 35f - size * 3f - gap * 2f, y = UI.H - 180f;
             float whole = Rules.Recharge(me.Kit.Ability);
             Slot(new Rect(x, y, size, size), Armoury.Icon(me.Kit.Ability), Keys.Of(p, Key.Ability), me.Cool <= 0f, me.Cool > 0f ? me.Cool / whole : 0f, me.Cool > 0f ? Mathf.CeilToInt(me.Cool).ToString() : "", me.IsShadow || me.Aiming);
             for (int i = 0; i < 2; i++)
@@ -261,17 +255,11 @@ namespace Moon
 
         static void Slot(Rect r, Texture2D icon, string key, bool ready, float wait, string count, bool on)
         {
-            if (on) UI.Glow(r.center, r.width * 0.95f, UI.Alpha(Moonlit, 0.5f));
-            UI.Panel(r, on ? new Color(0.16f, 0.22f, 0.36f, 0.9f) : Ink);
-            if (icon != null) UI.Image(new Rect(r.x + 8f, r.y + 6f, r.width - 16f, r.height - 16f), icon, new Color(1f, 1f, 1f, ready ? 1f : 0.32f));
-            if (wait > 0f)
-            {
-                var bar = new Rect(r.x + 10f, r.yMax - 12f, r.width - 20f, 5f);
-                UI.Fill(bar, new Color(0f, 0f, 0f, 0.5f));
-                UI.Fill(new Rect(bar.x, bar.y, bar.width * (1f - wait), 5f), Moonlit);
-            }
-            if (count.Length > 0) UI.Text(new Rect(r.x, r.y + 2f, r.width - 8f, 28f), count, 22, ready ? Color.white : UI.Muted, TextAnchor.MiddleRight, true, 1);
-            UI.Text(new Rect(r.x - 10f, r.yMax + 2f, r.width + 20f, 26f), key, 17, UI.Muted, TextAnchor.MiddleCenter, true, 1);
+            MoonInk.Box(r, on ? new Color(0.2f, 0.27f, 0.5f, 0.95f) : MoonInk.Back, on ? Color.white : MoonInk.Line);
+            if (icon != null) UI.Image(Pixel.Grow(r, -7f), icon, new Color(1f, 1f, 1f, ready ? 1f : 0.3f));
+            if (wait > 0f) MoonInk.Bar(new Rect(r.x + 10f, r.yMax - 20f, r.width - 20f, 10f), 1f - wait, Moonlit);
+            if (count.Length > 0) MoonInk.Write(new Rect(r.x, r.y + 8f, r.width - 8f, 32f), count, 32, ready ? Color.white : MoonInk.Dim, TextAnchor.MiddleRight);
+            Pixel.Say(new Rect(r.x - 20f, r.yMax + 2f, r.width + 40f, 32f), key, 28, MoonInk.Moonlit);
         }
 
         static void Prompt(MoonState s, Figure me, Rect v, int p)
@@ -280,16 +268,15 @@ namespace Moon
             var r = new Rect(v.x, UI.H * 0.62f, v.width, 44f);
             if (me.CanKill)
             {
-                UI.Glow(new Rect(r.center.x - 280f, r.y - 26f, 560f, 96f), UI.Alpha(Blood, 0.3f + 0.2f * UI.Pulse(7f)));
-                UI.Title(r, Keys.Of(p, Key.Light) + "  ASSASSINATE", 38, Color.Lerp(Blood, Color.white, 0.25f + 0.25f * UI.Pulse(7f)));
+                MoonInk.Shout(r, Keys.Of(p, Key.Light) + " ASSASSINATE", 40, Pixel.Tick(0.3f) ? Color.white : Blood);
                 return;
             }
-            if (me.Aiming) { UI.Text(r, me.SpotGood ? "let go to blink" : "no room there", 21, me.SpotGood ? Moonlit : Blood, TextAnchor.MiddleCenter, true, 1); return; }
-            if (me.IsShadow) { UI.Bar(new Rect(r.center.x - 90f, r.y + 14f, 180f, 12f), me.Shadow / Rules.ShadowFor, new Color(0.6f, 0.45f, 1f)); return; }
+            if (me.Aiming) { Pixel.Say(r, me.SpotGood ? "let go to blink" : "no room there", 37, me.SpotGood ? Moonlit : Blood); return; }
+            if (me.IsShadow) { var left = new Rect(r.center.x - 90f, r.y + 15f, 180f, 15f); Pixel.Ring(left, 0f, 5f, Pixel.Ink); MoonInk.Bar(left, me.Shadow / Rules.ShadowFor, new Color(0.6f, 0.45f, 1f)); return; }
             if (me.AtHand < 0) return;
             bool lamp = me.AtHand < 100;
             string what = lamp ? s.Lit[me.AtHand] ? "put out" : "light" : s.Open[me.AtHand - 100] > 0.5f ? "shut" : "open";
-            UI.Text(r, Keys.Of(p, Key.Use) + " " + what, 21, UI.Alpha(Color.white, 0.8f), TextAnchor.MiddleCenter, true, 1);
+            Pixel.Say(r, Keys.Of(p, Key.Use) + " " + what, 37, Color.white);
         }
     }
 

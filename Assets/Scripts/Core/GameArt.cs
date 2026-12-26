@@ -1116,7 +1116,7 @@ public static class GameArt
         for (int i = 0; i < 16; i++)
         {
             float y = Mathf.Repeat(i * 0.569840f * 320f + t * (11f + 9f * Mathf.Repeat(i * 0.381966f, 1f)), 320f) - 160f, x = Mathf.Repeat(i * 0.618034f + t * 0.012f, 1f) * 380f - 190f + 12f * Sin(t * 0.9f + i * 2f);
-            c.Oval(x, y, 1.6f + 1.8f * Mathf.Abs(Sin(t * 2f + i)), 2.3f, new Color(0.95f, 0.78f, 0.88f, 0.85f));
+            c.Box(x, y, 3f + 3f * Mathf.Round(Mathf.Abs(Sin(t * 2f + i))), 3f, new Color(0.95f, 0.78f, 0.88f));
         }
     }
 

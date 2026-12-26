@@ -34,7 +34,7 @@ Shader "Moonshadow/Ghost"
                 MoonBend(v);
                 o.world = v.vertex.xyz;
                 o.normal = v.normal;
-                o.pos = mul(UNITY_MATRIX_VP, v.vertex);
+                o.pos = MoonSnap(mul(UNITY_MATRIX_VP, v.vertex));
                 return o;
             }
 
@@ -42,7 +42,7 @@ Shader "Moonshadow/Ghost"
             {
                 float3 v = normalize(_WorldSpaceCameraPos - i.world);
                 float rim = pow(1.0 - saturate(dot(normalize(i.normal), v)), 2.2);
-                float bands = 0.75 + 0.25 * sin(i.world.y * 42.0 - _MoonWay.w * 7.0);
+                float bands = sin(i.world.y * 42.0 - _MoonWay.w * 7.0) > 0.0 ? 1.0 : 0.55;
                 return float4(_Color.rgb, saturate((_Body + rim) * bands * _Color.a));
             }
             ENDCG

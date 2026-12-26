@@ -1,5 +1,6 @@
 // Light on nothing at all, on sheets the game puts up: the ring of light round a lantern (0), the trail of a blade (1: along
 // its u, the edge at v = 1), rings on the ground (2), a glint of steel (3) and the ring that goes out from a hard blow (4).
+// Each is painted in thirty-two dots across, and in few shades.
 Shader "Moonshadow/Glow"
 {
     Properties { _Color ("Colour", Vector) = (1, 1, 1, 1) _Shape ("Shape", Float) = 0 }
@@ -51,7 +52,7 @@ Shader "Moonshadow/Glow"
             {
                 UNITY_SETUP_INSTANCE_ID(i);
                 float4 c = UNITY_ACCESS_INSTANCED_PROP(Props, _Color);
-                float2 q = i.uv * 2.0 - 1.0;
+                float2 q = (_Shape > 0.5 && _Shape < 1.5 ? i.uv : (floor(i.uv * 32.0) + 0.5) / 32.0) * 2.0 - 1.0;
                 float r = length(q), a;
                 if (_Shape < 0.5) { float k = saturate(1.0 - r); a = k * k * (0.35 + 0.65 * k * k); }
                 else if (_Shape < 1.5)
@@ -68,9 +69,10 @@ Shader "Moonshadow/Glow"
                     // Four points, the ones to the sides longer
                     float2 s = abs(q);
                     float k = saturate(1.0 - r);
-                    a = k * k * k * k * 1.5 + smoothstep(0.05, 0.0, s.y) * pow(saturate(1.0 - s.x), 3.0) + 0.7 * smoothstep(0.05, 0.0, s.x) * pow(saturate(1.0 - s.y * 1.6), 3.0);
+                    a = k * k * k * k * 1.5 + step(s.y, 0.05) * pow(saturate(1.0 - s.x), 2.0) + 0.7 * step(s.x, 0.05) * pow(saturate(1.0 - s.y * 1.6), 2.0);
                 }
                 else a = smoothstep(0.12, 0.0, abs(r - 0.82)) + 0.10 * smoothstep(0.82, 0.5, r);
+                a = floor(a * 12.0 + 0.5) / 12.0;
                 return float4(c.rgb * (a * c.a), 1.0);
             }
             ENDCG

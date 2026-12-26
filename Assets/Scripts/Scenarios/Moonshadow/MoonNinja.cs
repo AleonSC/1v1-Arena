@@ -61,8 +61,8 @@ namespace Moon
             var go = new GameObject("Rope");
             go.transform.SetParent(parent, false);
             var line = go.AddComponent<LineRenderer>();
-            line.sharedMaterial = Make.Unlit(new Color(0.2f, 0.19f, 0.2f));
-            line.startWidth = line.endWidth = 0.018f;
+            line.sharedMaterial = Make.Unlit(new Color(0.42f, 0.38f, 0.32f));
+            line.startWidth = line.endWidth = 0.03f;
             line.shadowCastingMode = ShadowCastingMode.Off;
             line.positionCount = 9;
             line.enabled = false;
