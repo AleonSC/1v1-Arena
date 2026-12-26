@@ -1,0 +1,164 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#888}canvas{display:block}</style><canvas id="c"></canvas>
+<script type="module">
+// The same print as Resources/Spy/Spy.shader and SpyPrint.shader make in the game, for previews, the menu's picture and the cards. See print.mjs.
+const canvas = document.getElementById('c'), gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: true, antialias: false });
+gl.getExtension('EXT_color_buffer_float');
+const program = (v, f) => {
+  const p = gl.createProgram();
+  for (const [kind, text] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) {
+    const s = gl.createShader(kind); gl.shaderSource(s, '#version 300 es\nprecision highp float;precision highp sampler2D;\n' + text); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) + text);
+    gl.attachShader(p, s);
+  }
+  gl.linkProgram(p); return p;
+};
+const VERT = `layout(location=0) in vec3 at; layout(location=1) in vec3 n; layout(location=2) in vec4 ink; uniform mat4 view, proj, own, sun; out vec3 N, W, V; out vec4 I; out float Z;
+void main(){ vec4 w = own*vec4(at,1.); W=w.xyz; N=mat3(own)*n; I=ink; vec4 v=view*w; V=mat3(view)*N; Z=-v.z; gl_Position=proj*v; }`;
+const INK = program(VERT, `in vec3 N, W, V; in vec4 I; in float Z; uniform sampler2D shadow; uniform mat4 sun; uniform vec3 light; uniform float lit; uniform vec4 stamp; layout(location=0) out vec4 ink; layout(location=1) out vec4 shape;
+float open(vec3 p){ vec3 s=(sun*vec4(p,1.)).xyz*.5+.5; float o=0.; for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++) o+=step(s.z-.0022, texture(shadow, s.xy+vec2(x,y)/1536.).r); return o/9.; }
+void main(){ vec3 n=normalize(N); float l=dot(n,light); float s = l<=0. ? 1. : 1.-smoothstep(.05,.42,l)*(lit>.5?open(W+n*.03):1.);
+  s = s*.85 + .15*smoothstep(.3,-.6,n.y);
+  ink = vec4(I.r, I.g, I.b+(1.-I.b)*s*.26, min(.85, I.a+(1.-I.a)*s*.30));
+  if(stamp.a>0.) ink = vec4(stamp.rgb*(1.-.35*s), stamp.a);
+  shape = vec4(normalize(V), Z); }`);
+const DEPTH = program(VERT, `in float Z; void main(){}`);
+const QUAD = `out vec2 uv; void main(){ uv=vec2(gl_VertexID%2, gl_VertexID/2)*2.; gl_Position=vec4(uv*2.-1.,0.,1.); }`;
+const PRINT = program(QUAD, `in vec2 uv; uniform sampler2D ink, shape; uniform vec2 size; uniform float unit, clear, pen; out vec4 colour;
+const vec3 PAPER=vec3(.973,.941,.871); const vec3 Y=vec3(1.,.80,.16), P=vec3(1.,.47,.56), B=vec3(.18,.60,.86), K=vec3(.19,.15,.33);
+float hash(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
+float dots(float a, vec2 p, vec2 turn, float cell){ p=vec2(p.x*turn.x+p.y*turn.y, p.y*turn.x-p.x*turn.y)*6.2832/cell; float h=(cos(p.x)+cos(p.y))*.25+.5; float w=1.9/cell; return a<=.01?0.:a>=.97?1.:smoothstep(1.-a-w,1.-a+w,h); }
+float edge(vec2 at, vec2 px, vec4 c){
+  float far=0., fold=0.;
+  for(int i=0;i<4;i++){ vec2 d = i==0?vec2(1,0):i==1?vec2(0,1):i==2?vec2(.7,.7):vec2(.7,-.7);
+    vec4 a=texture(shape,at+d*px), b=texture(shape,at-d*px);
+    far=max(far, abs(a.w+b.w-2.*c.w)); fold=max(fold, 1.-min(dot(a.xyz,c.xyz),dot(b.xyz,c.xyz))); }
+  return max(smoothstep(.10,.30,far), .75*smoothstep(.35,.75,fold)); }
+void main(){ vec2 at=uv*size, px=1./size;
+  float u=unit, cell=5.2*u;
+  // Every ink a little off from where it should be. Above .94 of the dark one isn't ink: it is the colour of whoever found it.
+  vec4 y4=texture(ink,uv+vec2(-1.1,.7)*u*px), p4=texture(ink,uv+vec2(1.2,-.5)*u*px), b4=texture(ink,uv+vec2(.5,1.1)*u*px), k4=texture(ink,uv);
+  float mark=smoothstep(.90,.95,k4.a);
+  vec4 plates=vec4(y4.a>.9?0.:y4.r, p4.a>.9?0.:p4.g, b4.a>.9?0.:b4.b, k4.a*(1.-mark));
+  float halo=0.; for(int i=0;i<12;i++){ float a=float(i)*.5236; halo+=step(.9,texture(ink,uv+vec2(sin(a),cos(a))*(i%2==0?4.6:2.6)*u*px).a); }
+  halo=smoothstep(.5,2.,halo)*(1.-mark);
+  vec4 here=texture(shape,uv);
+  float line=max(edge(uv,px*u*pen,here), .6*edge(uv,px*u*pen*.55,here));
+  float flat_=.45;
+  float y=mix(dots(plates.r,at,vec2(1.,0.),cell),plates.r,flat_), p=mix(dots(plates.g,at,vec2(.966,.259),cell),plates.g,flat_), b=mix(dots(plates.b,at,vec2(.259,.966),cell),plates.b,flat_), k=mix(dots(plates.a,at,vec2(.707,.707),cell),plates.a,flat_);
+  float worn=clear>.5?.94:.90+.10*noise(at/u*.9)-.06*noise(at/u*.045+7.), speck=1.-.5*smoothstep(.80,.86,noise(at/u*.55+31.)); 
+  vec3 c=PAPER*(clear>.5?1.:1.-.035*noise(at/u*.7+3.));
+  c*=1.-y*worn*(1.-Y); c*=1.-p*worn*(1.-P); c*=1.-b*worn*(1.-B); c*=1.-k*worn*(1.-K); c=mix(c,k4.rgb*(.93+.07*worn),mark); c=mix(c,vec3(1.,.985,.95),halo); line*=1.-halo; c*=1.-line*(.93*speck+.07)*(1.-K);
+  float any=max(line, here.w<85.?1.:0.);
+  colour=vec4(c, clear>.5?any:1.); }`);
+
+// ---------------------------------------------------------------- the world
+const raw = new DataView(await (await fetch('World.bytes')).arrayBuffer()); let o = 4;
+const table = new Uint8Array(raw.buffer, 4, 1024); o += 1024;
+const u8 = () => raw.getUint8(o++), u16 = () => (o += 2, raw.getUint16(o - 2, true)), u32 = () => (o += 4, raw.getUint32(o - 4, true)), f32 = () => (o += 4, raw.getFloat32(o - 4, true));
+const text = () => { const n = u8(); o += n; return new TextDecoder().decode(new Uint8Array(raw.buffer, o - n, n)); };
+const meshes = Array.from({ length: u16() }, () => {
+  const n = u32(), k = f32(), at = o, slots = o + n * 18; o += n * 19;
+  const f = new Float32Array(n * 18), c = new Uint8Array(f.buffer.slice(0)); const data = new ArrayBuffer(n * 3 * 28), F = new Float32Array(data), C = new Uint8Array(data); let r = 0;
+  for (let i = 0; i < n; i++) {
+    const v = []; for (let j = 0; j < 9; j++) v.push(raw.getInt16(at + i * 18 + j * 2, true) * k);
+    const a = [v[3] - v[0], v[4] - v[1], v[5] - v[2]], b = [v[6] - v[0], v[7] - v[1], v[8] - v[2]];
+    const q = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], l = Math.hypot(...q) || 1; r = Math.max(r, ...v.map(Math.abs));
+    for (let j = 0; j < 3; j++) { const w = (i * 3 + j) * 7; F.set([v[j * 3], v[j * 3 + 1], v[j * 3 + 2], q[0] / l, q[1] / l, q[2] / l], w); C.set(table.subarray(raw.getUint8(slots + i) * 4, raw.getUint8(slots + i) * 4 + 4), w * 4 + 24); }
+  }
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  for (const [i, s, t, norm, off] of [[0, 3, gl.FLOAT, false, 0], [1, 3, gl.FLOAT, false, 12], [2, 4, gl.UNSIGNED_BYTE, true, 24]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, s, t, norm, 28, off); }
+  return { vao, n: n * 3, r, at: F };
+});
+const props = Array.from({ length: u16() }, () => ({ m: u16(), x: f32(), y: f32(), z: f32(), yaw: f32(), k: f32() }));
+const things = Array.from({ length: u16() }, () => ({ label: text(), m: u16() }));
+const spots = Array.from({ length: u16() }, () => ({ x: f32(), y: f32(), z: f32(), sides: u32() }));
+
+// ---------------------------------------------------------------- drawing
+const mul = (a, b) => { const r = new Float32Array(16); for (let c = 0; c < 4; c++) for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) r[c * 4 + i] += a[j * 4 + i] * b[c * 4 + j]; return r; };
+const place = ({ x = 0, y = 0, z = 0, yaw = 0, k = 1 }) => { const a = yaw * Math.PI / 180, c = Math.cos(a) * k, s = Math.sin(a) * k; return new Float32Array([c, 0, -s, 0, 0, k, 0, 0, s, 0, c, 0, x, y, z, 1]); };
+const dotp = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const look = (eye, yaw, pitch) => { // towards -z of the view
+  const y = yaw * Math.PI / 180, p = pitch * Math.PI / 180, f = [-Math.sin(y) * Math.cos(p), -Math.sin(p), -Math.cos(y) * Math.cos(p)], r = [Math.cos(y), 0, -Math.sin(y)];
+  const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+  return new Float32Array([r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, -dotp(r, eye), -dotp(u, eye), dotp(f, eye), 1]); };
+const SUN = (() => { const v = [0.46, 0.80, 0.39], l = Math.hypot(...v); return v.map(c => c / l); })();
+const target = (w, h, formats, filter = gl.LINEAR) => {
+  const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); const maps = [];
+  formats.forEach((q, i) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, q, w, h); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, filter], [gl.TEXTURE_MAG_FILTER, filter], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, q === gl.DEPTH_COMPONENT32F ? gl.DEPTH_ATTACHMENT : gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0); maps.push(t); });
+  gl.drawBuffers(formats.filter(q => q !== gl.DEPTH_COMPONENT32F).map((_, i) => gl.COLOR_ATTACHMENT0 + i)); return { f, maps }; };
+const set = (p, values) => { gl.useProgram(p); for (const [n, v] of Object.entries(values)) { const l = gl.getUniformLocation(p, n); if (!l) continue; if (typeof v === 'number') gl.uniform1f(l, v); else if (v.length === 16) gl.uniformMatrix4fv(l, false, v); else gl['uniform' + v.length + 'fv'](l, v); } };
+const draw = (p, list) => { for (const q of list) { set(p, { own: place(q), stamp: q.stamp || [0, 0, 0, 0] }); gl.bindVertexArray(meshes[q.m].vao); gl.drawArrays(gl.TRIANGLES, 0, meshes[q.m].n); } };
+const bind = (p, maps) => Object.entries(maps).forEach(([n, t], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.useProgram(p); gl.uniform1i(gl.getUniformLocation(p, n), i); });
+const sunView = (() => { const yaw = Math.atan2(SUN[0], SUN[2]) * 180 / Math.PI, pitch = Math.asin(SUN[1]) * 180 / Math.PI, v = look(SUN.map(c => c * 20), yaw, pitch), r = 9.4; return mul(new Float32Array([1 / r, 0, 0, 0, 0, 1 / r, 0, 0, 0, 0, -2 / 30, 0, 0, 0, -1 - 2 * 5 / 30, 1]), v); })();
+const shadow = target(1536, 1536, [gl.DEPTH_COMPONENT32F], gl.NEAREST);
+
+/** list: what to draw. eye: {yaw, pitch, far, at, fov, up, zoom, cx, cy}. unit: the size of a dot, 1 at 1080 high. */
+function print(w, h, list, e, unit, clear = false, lit = true) {
+  gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+  if (lit) { gl.bindFramebuffer(gl.FRAMEBUFFER, shadow.f); gl.viewport(0, 0, 1536, 1536); gl.clear(gl.DEPTH_BUFFER_BIT); set(DEPTH, { view: sunView, proj: place({}) }); draw(DEPTH, list); }
+  const t = target(w * 2, h * 2, [gl.RGBA16F, gl.RGBA16F, gl.DEPTH_COMPONENT32F], gl.LINEAR); gl.bindFramebuffer(gl.FRAMEBUFFER, t.f); gl.viewport(0, 0, w * 2, h * 2); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.clearBufferfv(gl.COLOR, 1, [0, 0, 1, 90]);
+  const y = e.yaw * Math.PI / 180, p = e.pitch * Math.PI / 180, at = e.at || [0, 0, 0], eye = [at[0] + Math.sin(y) * Math.cos(p) * e.far, at[1] + Math.sin(p) * e.far, at[2] + Math.cos(y) * Math.cos(p) * e.far];
+  const f = 1 / Math.tan((e.fov || 24) * Math.PI / 360), z = e.zoom || 1, n = Math.max(0.5, e.far - 16), m = e.far + 16;
+  const ox = (e.cx || 0) * (1 - z), oy = (e.cy || 0) * (1 - z) + (e.up || 0) * z;
+  const proj = new Float32Array([f * h / w * z, 0, 0, 0, 0, f * z, 0, 0, -ox, -oy, -(m + n) / (m - n), -1, 0, 0, -2 * m * n / (m - n), 0]);
+  set(INK, { view: look(eye, e.yaw, e.pitch), proj, sun: sunView, light: SUN, lit: lit ? 1 : 0 }); bind(INK, { shadow: shadow.maps[0] }); draw(INK, list);
+  canvas.width = w; canvas.height = h; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.disable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  set(PRINT, { size: [w, h], unit, pen: e.pen || 1.25, clear: clear ? 1 : 0 }); bind(PRINT, { ink: t.maps[0], shape: t.maps[1] }); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  for (const x of t.maps) gl.deleteTexture(x); gl.deleteFramebuffer(t.f);
+}
+const COLOURS = [[0.88, 0.22, 0.20], [0.13, 0.36, 0.78]];
+function deal(seed, n, stamps = 0) {
+  let s = seed >>> 0 || 1; const roll = k => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s % k; };
+  const mix = k => { const a = [...Array(k).keys()]; for (let i = k - 1; i > 0; i--) { const j = roll(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const t = mix(things.length), p = mix(spots.length); return t.slice(0, n).map((m, i) => ({ ...spots[p[i]], m: things[m].m, yaw: roll(360), k: 1, label: things[m].label, stamp: i < stamps ? [...COLOURS[i % 2], 1] : undefined }));
+}
+/** The game's own view of it. */
+function scene({ w = 960, h = 1080, yaw = 20, pitch = 34, zoom = 1, cx = 0, cy = 0, seed = 5, n = 96, stamps = 0, unit } = {}) {
+  const aspect = w / h, far = Math.max(17.6 / (0.4251 * aspect), 17.8 / 0.4251);
+  print(w, h, [...props, ...deal(seed, n, stamps)], { yaw, pitch, far, at: [0, 0.6, 0], up: 0.10, zoom, cx, cy, pen: 0.85 + 0.25 * Math.min(2, zoom - 1) }, unit || h / 1080);
+}
+/** Every thing for its card. */
+function icons(cols, s) {
+  const all = document.createElement('canvas'), g = all.getContext('2d'); all.width = cols * s; all.height = Math.ceil(things.length / cols) * s;
+  things.forEach((t, i) => {
+    // Just big enough to fill it
+    const b = meshes[t.m], v = look([0, 0, 0], 28, 16), lo = [9, 9], hi = [-9, -9];
+    for (let j = 0; j < b.n; j++) for (const a of [0, 1]) { const p = v[a] * b.at[j * 7] + v[4 + a] * b.at[j * 7 + 1] + v[8 + a] * b.at[j * 7 + 2]; lo[a] = Math.min(lo[a], p); hi[a] = Math.max(hi[a], p); }
+    const x = (lo[0] + hi[0]) / 2, y = (lo[1] + hi[1]) / 2, wide = Math.max(hi[0] - lo[0], hi[1] - lo[1]) * 0.56;
+    print(s * 2, s * 2, [{ m: t.m }], { yaw: 28, pitch: 16, far: 12, at: [v[0] * x + v[1] * y, v[4] * x + v[5] * y, v[8] * x + v[9] * y], fov: 2 * Math.atan(wide / 12) * 180 / Math.PI, pen: 1.7 }, 1.2, true, false);
+    g.drawImage(canvas, i % cols * s, Math.floor(i / cols) * s, s, s);
+  });
+  return all.toDataURL('image/png');
+}
+/** The menu's picture, in three layers that the game moves: a sunny page, the island, and a glass with a duck under it. */
+function menu(part) {
+  const S = 1024, out = document.createElement('canvas'), g = out.getContext('2d'); out.width = out.height = S;
+  const INK = '#312654', PINK = '#ff788f', YELLOW = '#ffcc29', BLUE = '#2e99db', PAPER = '#f8f0de';
+  const what = name => things.find(t => t.label === name).m;
+  const lot = deal(21, 96);
+  if (part === 0) {
+    g.fillStyle = PAPER; g.fillRect(0, 0, S, S); g.fillStyle = YELLOW; g.beginPath(); g.arc(S / 2, S * .52, S * .47, 0, 7); g.fill();
+    // Dots that get bigger towards the corners
+    g.fillStyle = PINK; g.globalCompositeOperation = 'multiply';
+    for (let y = -20; y < 60; y++) for (let x = -20; x < 60; x++) { const a = (x * .966 - y * .259) * 21, b = (x * .259 + y * .966) * 21, d = Math.hypot(a - S / 2, b - S * .52) / S, r = 12 * Math.min(1, Math.max(0, (d - .30) * 2.6)); if (r > .8) { g.beginPath(); g.arc(a, b, r, 0, 7); g.fill(); } }
+  }
+  if (part === 1) { print(S, S, [...props, ...lot], { yaw: 16, pitch: 31, far: 46, at: [0, 0.9, 0], fov: 22.6, pen: 1.15 }, 1, true); g.drawImage(canvas, 0, 0); }
+  if (part === 2) {
+    const cx = 700, cy = 650, r = 165;
+    print(S, S, [...props, ...lot.filter(t => Math.hypot(t.x - DUCK.x, t.z - DUCK.z) > 1), { m: what('Rubber duck'), ...DUCK, k: 1.25 }], { yaw: 24, pitch: 27, far: 46, at: [DUCK.x, DUCK.y + .34, DUCK.z], fov: 3.7, pen: 1.7 }, 1.7);
+    g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.clip(); g.drawImage(canvas, cx - S / 2, cy - S / 2); g.restore();
+    const line = (w, c) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; };
+    const a = Math.PI * .27, hx = cx + Math.cos(a) * (r + 62), hy = cy + Math.sin(a) * (r + 62), tx = cx + Math.cos(a) * (r + 300), ty = cy + Math.sin(a) * (r + 300);
+    const stick = () => { g.beginPath(); g.moveTo(hx, hy); g.lineTo(tx, ty); g.stroke(); }, neck = () => { g.beginPath(); g.moveTo(cx + Math.cos(a) * (r + 20), cy + Math.sin(a) * (r + 20)); g.lineTo(hx, hy); g.stroke(); }, hoop = () => { g.beginPath(); g.arc(cx, cy, r + 14, 0, 7); g.stroke(); };
+    line(60, INK); neck(); line(44, YELLOW); neck(); line(98, INK); stick(); line(80, '#e03833'); stick(); line(14, '#ff8a80'); g.beginPath(); g.moveTo(hx + 24, hy - 4); g.lineTo(tx + 24, ty - 4); g.stroke();
+    line(60, INK); hoop(); line(42, '#e03833'); hoop(); line(8, '#ff8a80'); g.beginPath(); g.arc(cx, cy, r + 22, 3.4, 5.2); g.stroke();
+    line(16, 'rgba(255,252,242,.9)'); g.beginPath(); g.arc(cx, cy, r - 34, 3.5, 4.3); g.stroke(); g.beginPath(); g.arc(cx, cy, r - 34, 4.5, 4.62); g.stroke();
+  }
+  return out.toDataURL('image/png');
+}
+const DUCK = { x: 0.62, y: 0.75, z: 2.62, yaw: 50 };
+Object.assign(window, { menu, icons,  print, scene, deal, meshes, props, things, spots, canvas, ready: true });
+</script>
