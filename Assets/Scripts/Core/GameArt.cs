@@ -14,7 +14,8 @@ using UnityEngine;
 /// Drop Quiz's (Art/Quiz/menu.py), Taken's (Art/Taken/menu.py), Hush's (Art/Hush/menu.py),
 /// Moonshadow's (Art/Moonshadow/menu.py), Flesh Wound's (Art/FleshWound/menu.js),
 /// Redline's (Art/Strip/menu.py), You're Welcome's (Art/Cats/menu.py), Updraft's (Art/Updraft/menu.py),
-/// Buzz Off's (Art/Buzz/menu.py), Stopgap's (Art/Stopgap/menu.py), Floor War's (Art/FloorWar/menu.py) and the Handoff's (Art/Handoff/menu.py).
+/// Buzz Off's (Art/Buzz/menu.py), Stopgap's (Art/Stopgap/menu.py), Floor War's (Art/FloorWar/menu.py),
+/// The Floor Is Lava's (Art/Lava/menu.py) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -82,6 +83,7 @@ public static class GameArt
         { typeof(BuzzOff), new Entry { Tagline = "Two tiny drones, one big house", Draw = Buzzing, Start = 0.7f } }, // Blender made this
         { typeof(Stopgap), new Entry { Tagline = "You really have to go", Draw = Tourists, Start = 0.4f } }, // and this
         { typeof(FloorWar), new Entry { Tagline = "Freeze when Mom comes in", Draw = Troops, Start = 1.02f } }, // and this
+        { typeof(TheFloorIsLava), new Entry { Tagline = "Bed to couch, no floor", Draw = Climbers, Start = 0.5f } }, // and this
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -1272,6 +1274,36 @@ public static class GameArt
         (0.15f, new Vector2(62f, 43.5f), new Vector2(-40f, 54f), true), (0.45f, new Vector2(-18.6f, 61.8f), new Vector2(60f, 58f), false), (1.85f, new Vector2(53f, 10.5f), new Vector2(-70f, 22f), true),
         (2.20f, new Vector2(-18.6f, 61.8f), new Vector2(66f, 30f), false), (2.50f, new Vector2(62f, 43.5f), new Vector2(-34f, 66f), true), (3.05f, new Vector2(53f, 10.5f), new Vector2(-60f, 30f), true),
     };
+
+    static readonly Texture2D[] house = new Texture2D[3];
+
+    /// <summary>The Floor Is Lava: blue swings on the chandelier, red is in the air, and embers go up all over the living room. From menu.py.</summary>
+    static void Climbers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.10f, 0.03f, 0.02f));
+        for (int i = 0; i < house.Length; i++) if (house[i] == null) house[i] = Resources.Load<Texture2D>("Lava/Menu" + i);
+        if (house[0] == null || house[1] == null || house[2] == null) return;
+        var room = new Shift(-1.5f * Sin(t * 0.5f), -10f, 1.03f);
+        c.Image(house[0], room);
+        // It breathes, and bursts here and there.
+        c.Glow(-70f, 128f, 120f, new Color(1f, 0.42f, 0.08f, 0.20f + 0.10f * Sin(t * 1.7f)));
+        c.Glow(80f, 118f, 110f, new Color(1f, 0.42f, 0.08f, 0.20f + 0.10f * Sin(t * 1.3f + 2f)));
+        for (int i = 0; i < 3; i++)
+        {
+            float age = Mathf.Repeat(t * 0.55f + i * 0.37f, 1f), turn = Mathf.Floor(t * 0.55f + i * 0.37f);
+            float x = -125f + 250f * Mathf.Repeat(turn * 0.618f + i * 0.31f, 1f), y = 74f + 40f * Mathf.Repeat(turn * 0.382f + i * 0.17f, 1f), pop = Mathf.Clamp01((age - 0.7f) / 0.3f);
+            c.Oval(x, y, (3f + 11f * age) * (1f + 0.5f * pop), (2f + 7f * age) * (1f + 0.3f * pop), new Color(1f, 0.72f, 0.25f, 0.85f * Mathf.Min(1f, age * 4f) * (1f - pop)));
+        }
+        c.Image(house[1], new Shift(4.5f * Sin(t * 1.9f), 1.2f * Mathf.Abs(Sin(t * 1.9f)) - 6f, 1.03f, 98f, -150f));
+        float hop = Mathf.Repeat(t * 0.8f, 1f);
+        c.Image(house[2], new Shift(-3f + 6f * hop - 6f * Mathf.SmoothStep(0f, 1f, (hop - 0.9f) * 10f), 1f - 34f * hop * (1f - hop), 1.03f, -95f, 30f));
+        for (int i = 0; i < 26; i++)
+        {
+            float age = Mathf.Repeat(t * (0.22f + 0.14f * Mathf.Repeat(i * 0.382f, 1f)) + i * 0.618f, 1f);
+            float x = -165f + 330f * Mathf.Repeat(i * 0.7549f, 1f) + 9f * Sin(t * 1.6f + i * 2.1f) * age, y = 135f - 215f * age;
+            c.Spark(new Vector2(x, y), (1.6f + 1.6f * Mathf.Repeat(i * 0.271f, 1f)) * (1f - age * 0.6f), Color.Lerp(new Color(1f, 0.85f, 0.45f, 1f), new Color(1f, 0.32f, 0.06f, 0f), age));
+        }
+    }
 
     static readonly Texture2D[] sky = new Texture2D[3];
 
