@@ -201,10 +201,11 @@ namespace Den.Tests
 
         // ------------------------------------------------------------------ at the table
 
-        static Party AtTheTable(Toy kind = Toy.Four)
+        /// <summary>seed: how the games are shuffled, so that a test goes the same way every time.</summary>
+        static Party AtTheTable(Toy kind = Toy.Four, int seed = 5)
         {
             Assert.AreEqual(0, Floor.Seats[Red].Style); Assert.AreEqual(1, Floor.Seats[Yellow].Style);
-            var p = new Party();
+            var p = new Party(seed);
             p.Guests[0].Resume(Red); p.Guests[1].Resume(Yellow);
             Run(p, 0.5f);
             if (kind != Toy.Four) { Assert.IsTrue(p.Table.Ask(p, p.Guests[0], kind)); Run(p, 0.6f); }
@@ -326,12 +327,12 @@ namespace Den.Tests
         public void OnlineYourOwnMoveCountsAtOnceAndBothTablesEndUpTheSame([Values] Toy kind)
         {
             var dice = new System.Random(8);
-            Party host = AtTheTable(kind), guest = AtTheTable(kind);
+            Party host = AtTheTable(kind, 5), guest = AtTheTable(kind, 6); // shuffled differently: the guest has to hear of the host's
             var late = new Queue<(int at, byte[] table, int put)>();
             var back = new Queue<(int at, int put, int pick)>();
             byte[] a = new byte[TableGame.Size], b = new byte[TableGame.Size];
             int games = 0, before = host.Table.Number, moves = 0, same = 0;
-            for (int f = 0; f < 60 * 400 || games == 0 && f < 60 * 4000; f++) // cards are dealt anew every time, and by chance a game of Pairs can take long
+            for (int f = 0; f < 60 * 400 || games == 0 && f < 60 * 4000; f++) // a game of Pairs can take long
             {
                 if (f % 2 == 0)
                 {
@@ -415,7 +416,7 @@ namespace Den.Tests
         {
             var bots = new[] { new TableBot(seed), new TableBot(seed + 100) };
             var skill = new[] { red, yellow };
-            var p = AtTheTable(kind);
+            var p = AtTheTable(kind, seed);
             for (int f = 0; f < 60 * 900 && !p.Table.Board.Over; f++)
             {
                 for (int s = 0; s < 2; s++) { bots[s].Step(p.Table, p, p.Guests[s], skill[s], Frame60); Assert.IsTrue(p.Guests[s].Hover >= 0 && p.Guests[s].Hover <= p.Table.Board.Far); }
