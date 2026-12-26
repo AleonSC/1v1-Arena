@@ -752,7 +752,7 @@ Vs bot / online the arrows turn the cube too.
 - **Nobody buzzes?** Then you both answer in secret, and everyone who's wrong loses a bolt.
 - **Numbers:** you both turn a dial, and the nearest wins. Exactly right also gives you a bolt back.
 **Updraft (balcony, then behind your own plane):** two players at the top of a skyscraper, one sheet of paper each. Fold a plane, throw it, and the air does the rest.
-1. **Fold (60 seconds):** six settings. Every change is flown at once in still air, and the chart says what's wrong with it. Up/down to choose, left/right to change, Action when done. Or the mouse vs the bot and online.
+1. **Fold (60 seconds):** six settings. Every change is flown at once in still air, and the chart says what's wrong with it. The plane in your hands turns to show the part you're changing, which lights up. Up/down to choose, left/right to change, Action when done. Or the mouse vs the bot and online.
 2. **Throw:** aim, hold Action (or click) to wind up, let go. Hold too long and your hand shakes. The dots show how it will set off; gusts can still change that.
 3. **Fly:** nothing left to do but watch. Vs the bot and online, Action shows your rival's plane.
 
@@ -1367,6 +1367,8 @@ All in `Scenarios/Updraft/Sim/Rules.cs`:
 - `Big`, `Pace` — how much larger and faster than real paper everything is
 
 What each step of a setting means is in `Design.cs`. In `Brain.cs`, the skill sets how well the bot folds and aims.
+
+Only for the eye, not for how it flies: `FlapMore`, `TiltMore`, `FinMore` in `FoldPlane.cs` (how much stronger a setting is drawn than it is), and in `FoldView.cs` `Larger` (the size of the planes) and `Shows` (how one is held for each setting).
 
 ## Tune Buzz Off
 All in `Scenarios/Buzz/Sim/Rules.cs`:
