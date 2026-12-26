@@ -1,6 +1,8 @@
 # Moonshadow: the village, ninja and weapons, made in Blender
 
-Scripts for Blender's own Python. They write straight into `Assets/Resources/Moonshadow/`; Unity reads the files as set in `Assets/Editor/Moonshadow/MoonImport.cs`. They share `kit.py` with `Art/Heist` and timber with `Art/Broadside`.
+Scripts for Blender's own Python. They write straight into `Assets/Resources/Moonshadow/`; Unity reads the files as set in `Assets/Editor/Moonshadow/MoonImport.cs`. They build on `kit.py` in `Art/Heist` and `base.py` in `Art/Broadside`.
+
+It is meant to look like a PlayStation game: few triangles, small textures, big dots.
 
 ```
 pip install bpy==5.3.1 numpy scipy pillow
@@ -12,14 +14,18 @@ pip install bpy==5.3.1 numpy scipy pillow
 | A door, lantern, weapon or tool (`things.py`) | `python3 export.py Katana` (its name) | seconds |
 | The ninja (`ninja.py`) | `python3 export.py Ninja` | seconds |
 | Where something stands (`Village.cs`) | in Unity: **Tools → 1v1 Arena → Write Moonshadow Village For Blender**, then `python3 export.py` | a minute |
-| Roof tiles, tatami, thatch, earth (`textures.py`) | `python3 textures.py Kawara` (its name) | seconds |
-| The icons (`menu.py`) | `python3 menu.py icons`, or with one name behind it | a minute |
-| The menu's picture (`menu.py`) | `python3 menu.py`, or `python3 menu.py draft` for a quick look in `work/` | minutes |
+| A texture (`textures.py`) | `python3 textures.py Kawara` (its name) | seconds |
+| The icons (`menu.py`) | `python3 menu.py icons`, or with one name behind it | seconds |
+| The menu's picture (`menu.py`) | `python3 menu.py`, or `python3 menu.py draft` for a quick look in `work/` | seconds |
 
 - `work/` (not in git) keeps a `.blend` of every model, to open in Blender. `look.py` and `menu.py` need them, so run `export.py` first. Set `MOON_WORK` to put it elsewhere.
 - **What is seen is built round what is stood on.** `village.json` is written from `Village.cs`; never move a house by hand.
 - Every mesh is named `Part_Material`. `base.py` and `MoonLook.cs` have the same table of materials. Doors, lanterns and tools are put in their places by `MoonVillage.cs`, not here.
 - Colour is in the vertices, and their alpha is how open a spot is to the sky. Textures lie round mid grey, so that colours come out as they were picked.
+- **Textures** are 64 x 64 dots in 16 colours; how many metres each covers is in `base.py`. Never smooth them. Leaves, railings and paper have holes: alpha is all or nothing. `Leaf.png` holds four kinds: pine, cherry, bamboo, grass.
+- **Few corners:** `base.py` leaves out bevels and gives round things few sides. Trees and bamboo are flat cards.
+- **The ninja** is first made in detail, then `shrink` (`ninja.py`) puts a skin of 1000 triangles round it and paints `Skin.png` with what lay underneath. Alpha there means: in the player's colour.
+- **The screen:** `MoonScreen.cs` tells the shaders how large a dot is; `Moon.cginc` moves corners onto whole dots (`MoonSnap`) and bends textures a little (`MoonFlat`); `MoonScreen.shader` makes 32 shades of each colour out of the picture.
 - Lanterns are not baked: `Moon.cginc` works out their light and every shadow in it while you play. A room's walls have to be straight and stand on whole metres.
 - The ninja has 24 bones and no armature: sixteen, and one between two of them at each shoulder, elbow, hip and knee. The joints are in `ninja.py` and in `MoonBody.cs`; change both.
 - To see how it moves without Unity: `dotnet run` in `Tools/MoonPoses` plays bits of the game, then `python3 poses.py LightKatana Dodge` draws them in `work/`, a picture every few hundredths of a second.

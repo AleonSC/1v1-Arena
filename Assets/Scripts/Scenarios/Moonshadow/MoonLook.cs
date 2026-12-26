@@ -6,17 +6,16 @@ namespace Moon
 {
     /// <summary>
     /// Brings in the models made in Blender (see Art/Moonshadow) and gives them their materials. Every mesh in them is named
-    /// Part_Material, and that is all the game goes by. Plain textures are shared with Heist and Broadside.
+    /// Part_Material, and that is all the game goes by.
     /// </summary>
     public static class MoonLook
     {
-        /// <summary>Texture, smoothness, metalness, and what MoonSolid.shader does with it. base.py has the same table, with how large the textures lie.</summary>
-        static readonly Dictionary<string, (string texture, float smooth, float metal, float kind)> Table = new Dictionary<string, (string, float, float, float)>
+        /// <summary>Texture (all of them 64 dots wide), shine, and what MoonSolid.shader does with it. base.py has the same table, with how large the textures lie.</summary>
+        static readonly Dictionary<string, (string texture, float shine, float kind)> Table = new Dictionary<string, (string, float, float)>
         {
-            ["Wood"] = ("Broadside/Grain", 0.32f, 0f, 0f), ["Floor"] = ("Broadside/Grain", 0.62f, 0f, 0f), ["Plaster"] = ("Heist/Plaster", 0.12f, 0f, 0f), ["Tile"] = ("Moonshadow/Kawara", 0.55f, 0f, 0f),
-            ["Tatami"] = ("Moonshadow/Tatami", 0.2f, 0f, 0f), ["Straw"] = ("Moonshadow/Thatch", 0.1f, 0f, 0f), ["Earth"] = ("Moonshadow/Earth", 0.2f, 0f, 4f), ["Stone"] = ("Heist/Stone", 0.25f, 0f, 0f),
-            ["Iron"] = ("Heist/Metal", 0.45f, 0.85f, 0f), ["Steel"] = ("Heist/Metal", 0.82f, 1f, 0f), ["Cloth"] = ("Heist/Fabric", 0.1f, 0f, 0f), ["Leaf"] = ("Heist/Smooth", 0.25f, 0f, 1f),
-            ["Paint"] = ("Heist/Smooth", 0.45f, 0f, 0f), ["Lamp"] = ("Heist/Smooth", 0.1f, 0f, 2f), ["Far"] = ("Heist/Smooth", 0f, 0f, 3f),
+            ["Wood"] = ("Timber", 0f, 0f), ["Boards"] = ("Boards", 0f, 0f), ["Floor"] = ("Planks", 0f, 0f), ["Plaster"] = ("Plaster", 0f, 0f), ["Tile"] = ("Kawara", 0f, 0f), ["Tatami"] = ("Tatami", 0f, 0f),
+            ["Straw"] = ("Thatch", 0f, 0f), ["Earth"] = ("Earth", 0f, 0f), ["Stone"] = ("Stone", 0f, 0f), ["Slate"] = ("Slate", 0f, 0f), ["Iron"] = ("Metal", 0.4f, 0f), ["Steel"] = ("Metal", 1f, 0f), ["Cloth"] = ("Cloth", 0f, 0f),
+            ["Leaf"] = ("Leaf", 0f, 1f), ["Bars"] = ("Lattice", 0f, 6f), ["Paint"] = ("Dirt", 0f, 0f), ["Lamp"] = ("Dirt", 0f, 2f), ["Far"] = ("Dirt", 0f, 3f),
         };
 
         static readonly Dictionary<string, Material> made = new Dictionary<string, Material>();
@@ -31,10 +30,10 @@ namespace Moon
             return shaders[name] = s;
         }
 
-        static Texture2D Picture(string path)
+        static Texture2D Picture(string name)
         {
-            var t = Resources.Load<Texture2D>(path);
-            if (t == null) Debug.LogError("Missing picture: Resources/" + path);
+            var t = Resources.Load<Texture2D>("Moonshadow/" + name);
+            if (t == null) Debug.LogError("Missing picture: Resources/Moonshadow/" + name);
             return t;
         }
 
@@ -50,15 +49,13 @@ namespace Moon
         {
             string key = of + (loose ? " loose" : "");
             if (made.TryGetValue(key, out var m) && m != null) return m;
-            if (of == "Paper") return New(key, "MoonPaper");
-            if (of == "Ninja") { m = New(key, "MoonNinja"); m.SetTexture("_Main", Picture("Heist/Fabric")); m.SetTexture("_Bumps", Picture("Heist/FabricBumps")); return m; }
+            if (of == "Paper" || of == "Ninja") { m = New(key, "Moon" + of); m.SetTexture("_Main", Picture(of == "Paper" ? "Shoji" : "Skin")); return m; }
             if (!Table.TryGetValue(of, out var row)) row = Table["Paint"];
             m = New(key, "MoonSolid");
             m.enableInstancing = true;
             m.SetTexture("_Main", Picture(row.texture));
-            m.SetTexture("_Bumps", Picture(row.texture + "Bumps"));
-            m.SetVector("_Look", new Vector4(row.smooth, row.metal, row.kind == 0f && loose ? 5f : row.kind, 0f));
-            m.SetFloat("_Cull", (float)(row.kind == 1f || of == "Cloth" || of == "Lamp" ? CullMode.Off : CullMode.Back));
+            m.SetVector("_Look", new Vector4(row.shine, 0f, row.kind == 0f && loose ? 5f : row.kind, 0f));
+            m.SetFloat("_Cull", (float)(row.kind == 1f || row.kind == 6f || of == "Cloth" || of == "Lamp" ? CullMode.Off : CullMode.Back));
             return m;
         }
 

@@ -1,4 +1,5 @@
-// The stream. It runs east, over stones, and gives back the sky, the moon and the lamps on its banks.
+// The stream, in tiles of an eighth of a metre. It runs east, over stones, and gives back the sky, the moon and the lamps on its
+// banks.
 Shader "Moonshadow/Water"
 {
     SubShader
@@ -37,7 +38,8 @@ Shader "Moonshadow/Water"
 
             float4 frag(v2f i) : SV_Target
             {
-                float2 p = i.world.xz;
+                float2 p = (floor(i.world.xz * 8.0) + 0.5) / 8.0;
+                i.world.xz = p;
                 float far = length(_WorldSpaceCameraPos - i.world), e = 0.03 + far * 0.004;
                 float h = Waves(p);
                 float3 n = normalize(float3(h - Waves(p + float2(e, 0.0)), e * 7.0, h - Waves(p + float2(0.0, e))));
