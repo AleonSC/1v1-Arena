@@ -1,0 +1,7 @@
+{
+    "name": "Lava.Import",
+    "rootNamespace": "",
+    "references": ["Lava.Sim"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}
