@@ -19,7 +19,7 @@ using UnityEngine;
 /// Claim Jumpers' (Art/Claim/menu.py), Express Lane's (Art/Mart/menu.py), Probable Cause's (Art/Cause/menu.py),
 /// Loose Ends' (Art/Ends/menu.py), Ricochet's (Art/Neon/menu.py),
 /// Small Gods' (see Art/Gods/README.md),
-/// Eye Spy's (Art/Spy/print.html) and the Handoff's (Art/Handoff/menu.py).
+/// Eye Spy's (Art/Spy/print.html), Pushover's (Art/Push/menu.py) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -97,6 +97,7 @@ public static class GameArt
         { typeof(Ricochet), new Entry { Tagline = "Bend, or break", Draw = Dodgers, Start = 1.0f } }, // and this
         { typeof(SmallGods), new Entry { Tagline = "Raise a planet. Flick sugar at theirs", Draw = Tea, Start = 0.4f } }, // drawn by its own shaders
         { typeof(EyeSpy), new Entry { Tagline = "Same list, two pairs of eyes", Draw = Searchers, Start = 0.5f } }, // printed by the game's own press
+        { typeof(Pushover), new Entry { Tagline = "Coins do the shoving", Draw = Teetering, Start = 0.35f } }, // drawn by its own shaders
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -1520,6 +1521,30 @@ public static class GameArt
 
     /// <summary>From 0 to 1, where it nearly stands still, and then off again.</summary>
     static float Along(float u) => 1f + 0.12f * (u - 1f) + (u < 1f ? -0.88f * (u - 1f) * (u - 1f) : 3f * (u - 1f) * (u - 1f) * (u - 1f));
+
+    static readonly Texture2D[] push = new Texture2D[3];
+
+    /// <summary>Pushover: the statue rocks on red's edge, and coins drop past the glass. Art/Push/menu.py drew them; the numbers are where its rubies and bulbs are.</summary>
+    static void Teetering(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.09f, 0.03f, 0.17f));
+        for (int i = 0; i < push.Length; i++) if (push[i] == null) push[i] = Resources.Load<Texture2D>("Push/Menu" + i);
+        if (push[0] == null || push[1] == null || push[2] == null) return;
+        const float round = 2.4f, turn = Mathf.PI * 2f / round;
+        // A shove, then it rocks until the next one
+        float since = Mathf.Repeat(t, round), rock = Mathf.Exp(-since * 1.5f) * Sin(since * turn * 3f);
+        var room = new Shift(-0.6f * rock, 5f, 1.03f);
+        var statue = new Shift(-5f * rock, 6f + 1.6f * Mathf.Abs(rock), 1.03f + 0.012f * rock, -40f, 150f);
+
+        c.Image(push[0], room);
+        c.Glow(room.Of(94f, -84f), 105f, new Color(1f, 0.72f, 0.25f, 0.10f + 0.07f * Sin(t * turn * 2f))); // the sign
+        c.Image(push[1], statue);
+        float gleam = Mathf.Max(0f, Sin(t * turn + 0.6f));
+        c.Glow(statue.Of(-63f, 50f), 26f, new Color(1f, 0.08f, 0.12f, 0.35f + 0.25f * gleam));
+        c.Spark(statue.Of(-70f, 43f), 12f * gleam, new Color(1f, 0.92f, 0.86f, gleam));
+        c.Spark(statue.Of(-49f, -98f), 13f * Mathf.Max(0f, Sin(t * turn + 3.4f)), new Color(1f, 0.95f, 0.75f));
+        c.Image(push[2], new Shift(1.5f * Sin(t * turn + 1f), 5f * Sin(t * turn), 1.05f + 0.02f * Sin(t * turn + 2f)));
+    }
 
     static readonly Texture2D[] gods = new Texture2D[3];
 
