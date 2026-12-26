@@ -52,7 +52,7 @@ public class YoureWelcome : Scenario
     Brain brain;
     CatsStream stream;
     CatsView view;
-    readonly CatsState now = new CatsState();
+    readonly CatsState now = new CatsState(), before = new CatsState(), after = new CatsState(); // what is shown, and the last two steps it's between
     readonly Pad[] pads = new Pad[2], held = new Pad[2];
     float leftover;
     float[] sent;
@@ -69,6 +69,8 @@ public class YoureWelcome : Scenario
         int seed = Random.Range(1, 1000000);
         sim = new GiftSim(seed);
         if (Bot.Active) brain = new Brain(sim, 1, Bot.Skill, seed + 1);
+        before.Take(sim, 0f);
+        after.Take(sim, 0f);
         now.Take(sim, 0f);
         view.Update(now, 0f);
     }
@@ -88,7 +90,8 @@ public class YoureWelcome : Scenario
         if (sim != null)
         {
             if (IsPlaying || HasResult) Run(dt); // once it's over the evening just goes on
-            now.Take(sim, IsPlaying || HasResult ? Time.timeScale : 0f);
+            after.Pace = IsPlaying || HasResult ? Time.timeScale : 0f;
+            Between();
         }
         else if (stream == null || !stream.Sample(now, dt)) return;
         view.Update(now, dt, stream?.Newest);
@@ -111,9 +114,21 @@ public class YoureWelcome : Scenario
         for (leftover += dt; leftover >= Dt; leftover -= Dt)
         {
             if (brain != null) pads[1] = brain.Think(Dt);
+            before.Take(sim, Time.timeScale);
             sim.Step(Dt, pads[0], pads[1]);
+            after.Take(sim, Time.timeScale);
             held.CopyTo(pads, 0);
         }
+    }
+
+    /// <summary>Screens are often quicker than the rules: shows the moment in between the last two steps.</summary>
+    void Between()
+    {
+        now.Blend(before, after, leftover / Dt);
+        if (sim.Over) return;
+        // Looking about doesn't wait for that.
+        for (int i = 0; i < 2; i++)
+            if (i == 0 || brain == null) CatsView.Turn(now.Cats[i], after.Cats[i], pads[i].Look);
     }
 
     protected override void Tick()
@@ -126,7 +141,7 @@ public class YoureWelcome : Scenario
         DeclareWinner(sim.Winner);
     }
 
-    public override float[] HudData() => sent = now.Write(sent);
+    public override float[] HudData() => sent = (sim != null ? after : now).Write(sent);
     public override void Mirrored(float[] data) => stream?.Add(data);
 
     public override void DrawHud(float[] data) => view?.DrawHud(now);

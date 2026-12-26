@@ -37,6 +37,7 @@ namespace Cats
         readonly Vector3[] pivot = new Vector3[2];
         readonly float[] behind = new float[2], fov = { 60f, 60f }, shaken = new float[2];
         bool placed;
+        float was = -1f;
         int heard = -1;
         float over, mote, spray, crumb, trail;
 
@@ -96,7 +97,9 @@ namespace Cats
         /// <summary>newest: online, for the joiner, the last that came in; they turn their own head from that.</summary>
         public void Update(CatsState s, float dt, CatsState newest = null)
         {
-            float going = dt * Mathf.Min(1f, s.Pace <= 0f ? 0f : s.Pace);
+            // How far the game has got since the last picture: whatever moves has gone just as far, also in slow motion.
+            float going = was < 0f ? 0f : Mathf.Clamp(s.Time - was, 0f, 0.1f);
+            was = s.Time;
             if (s.Over) over += going;
 
             if (heard < 0 || s.MomentCount < heard) heard = s.MomentCount;
@@ -132,6 +135,13 @@ namespace Cats
         }
 
         public void DrawHud(CatsState s) => hud.Draw(s, owner.Above, cats, over);
+
+        /// <summary>Which way a cat's player looks: as it was said last, and as far as they have turned since.</summary>
+        public static void Turn(Cat c, Cat said, Vector2 since)
+        {
+            c.View = Mathf.Repeat(said.View + since.x, 360f);
+            c.Pitch = Mathf.Clamp(said.Pitch + since.y, -50f, 32f);
+        }
 
         static Vector2 Mine(int player, CatsState newest) => newest != null && player == 1 && NetSession.Instance != null ? NetSession.Instance.LookOffset : Vector2.zero;
 
