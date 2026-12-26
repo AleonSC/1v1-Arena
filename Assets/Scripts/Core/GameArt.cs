@@ -46,8 +46,6 @@ public static class GameArt
         { typeof(ZombieSurvival), new Entry { Tagline = "Outlive your rival", Scene = new Exhibit(Scenes.Zombies), Draw = Zombies, Start = 1f } },
         { typeof(CrownClimb), new Entry { Tagline = "Grab the crown and hold it", Scene = new Exhibit(Scenes.Crown), Draw = Climb, Start = 0.2f } },
         { typeof(SumoRing), new Entry { Tagline = "Shove them off the ring", Scene = new Exhibit(Scenes.Sumo), Draw = Sumo, Start = 0.03f } },
-        { typeof(SpeedChess), new Entry { Tagline = "No turns. Take the king", Scene = new Exhibit(Scenes.Chess), Draw = Chess, Start = 0.35f } },
-        { typeof(SpeedCheckers), new Entry { Tagline = "No turns. Take every piece", Scene = new Exhibit(Scenes.Checkers), Draw = Checkers, Start = 0f } },
         { typeof(SniperShowdown), new Entry { Tagline = "Ten bullets each", Scene = new Exhibit(Scenes.Sniper), Draw = Snipers, Start = 2.45f } },
         { typeof(SprayRush), new Entry { Tagline = "Paint over everything", Scene = new Exhibit(Scenes.Spray), Draw = Sprayers, Start = 3f } },
         { typeof(ArcheryDuel), new Entry { Tagline = "Draw, aim high, let go", Scene = new Exhibit(Scenes.Archery), Draw = Archers, Start = 0.5f } },
@@ -322,31 +320,6 @@ public static class GameArt
             float fall = Mathf.Repeat(t * (0.1f + 0.05f * Odd(i, 1f)) + Odd(i, 2f), 1f);
             c.Dot(-190f + 330f * Odd(i, 3f) + 70f * fall + 9f * Sin(t * 1.6f + i), -145f + 290f * fall, 2.6f + 1.2f * Odd(i, 4f), new Color(1f, 0.68f, 0.78f, 0.9f));
         }
-    }
-
-    /// <summary>The knight leaps at the king.</summary>
-    static void Chess(Canvas c, float t)
-    {
-        c.Layer(0, new Shift(3f * Sin(t * 0.5f), 0f, 1.03f));
-        for (int i = 0; i < 5; i++) c.Glow(-140f + i * 70f, 4f + 10f * Odd(i, 1f), 42f, new Color(1f, 0.55f, 0.2f, 0.16f + 0.05f * Sin(t * (5f + i) + i * 2f)));
-        float hop = Mathf.Abs(Sin(t * 2.2f)), scare = Mathf.Max(0f, Sin(t * 2.2f)) * 2f;
-        c.Layer(1, new Shift(Sin(t * 31f) * 0.7f * scare - 2f * hop, 0f));
-        c.Glow(77f - 10f * hop, 104f, 64f, new Color(0, 0, 0, 0.45f - 0.2f * hop));
-        c.Layer(2, new Shift(-10f * hop, 6f - 20f * hop));
-        for (int i = 0; i < 9; i++) // dust in the candle light
-            c.Dot(-160f + Mathf.Repeat(320f * Odd(i, 2f) + t * (4f + 5f * Odd(i, 3f)), 320f), -80f + 130f * Odd(i, 4f) + 7f * Sin(t * 0.8f + i), 1.3f, new Color(1f, 0.85f, 0.6f, 0.35f + 0.3f * Sin(t * 1.5f + i * 2f)));
-    }
-
-    /// <summary>One disc hangs in the air over the other.</summary>
-    static void Checkers(Canvas c, float t)
-    {
-        c.Layer(0, new Shift(2f * Sin(t * 0.6f), 0f, 1.03f));
-        float up = Mathf.Abs(Sin(t * 1.8f + 0.9f));
-        c.Layer(1, new Shift(0f, 0f));
-        c.Glow(-20f, 62f, 70f, new Color(0, 0, 0, 0.22f * (1f - up)));
-        var leap = new Shift(10f * (1f - up), 26f * (1f - up), 0.98f + 0.07f * up, -57f, -33f);
-        c.Layer(2, leap);
-        c.Spark(leap.Of(-14f, -72f), 15f * Mathf.Max(0f, Sin(t * 1.8f)), new Color(1f, 0.97f, 0.8f, 0.9f));
     }
 
     /// <summary>The scope sways over a rival, whose own scope catches the sun.</summary>
