@@ -20,12 +20,11 @@ public class Redline : Scenario
         TimeUp = "",
         Rules = new[]
         {
-            ("The start", "Hold the gas so the needle sits in the green. On the green light, throw it into 1st."),
+            ("Start", "Hold the needle in the green. On the green light, shift into 1st."),
             ("Too soon", "Leave before green and your engine dies for a second."),
-            ("Changing up", "Shift while the needle is in the green. Early or late costs you speed."),
-            ("The gate", "1 3 5 are up, 2 4 6 are down. Hold left for 1 and 2, right for 5 and 6, nothing for 3 and 4."),
-            ("Wrong gear", "Go far too low and you hurt the engine. Too high and it bogs down."),
-            ("Perfect", "A perfect shift goes in quicker and pulls harder for a moment."),
+            ("Shift up", "When the needle is in the green. Perfect shifts pull harder."),
+            ("Gears", "1 3 5 are up, 2 4 6 down. Hold left for 1-2, nothing for 3-4, right for 5-6."),
+            ("Wrong gear", "Too low hurts the engine. Too high bogs it down."),
         },
         Controls = GameManager.LocalPlayer < 0
             ? new[]

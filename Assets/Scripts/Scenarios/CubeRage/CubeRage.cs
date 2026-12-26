@@ -17,29 +17,28 @@ public class CubeRage : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "First person",
-        Goal = "You both smash your cube. Be the first to put it back together.",
+        Goal = "You both smash your cube. Rebuild yours first.",
         TimeUp = "More pieces in place wins",
         Rules = new[]
         {
-            ("Rebuild it", "Twenty pieces came off. The six middles never do: they tell you which side gets which colour."),
-            ("Where it goes", "Pick up a piece and the middles with its colours light up. It goes where those sides meet."),
-            ("Which way round", "Spin the piece until its colours match. Right ones snap in, wrong ones stay loose."),
-            ("The back", "Turn the whole cube to get at its other sides."),
-            ("Thump", "When it's charged, thump the table: their pieces jump, and the last one they fitted falls out."),
-            ("Hold on", "Their fist goes up first. Press the same button in time and you lose nothing."),
+            ("Middles", "They never come off, and show which side gets which colour."),
+            ("Where it goes", "Pick up a piece and its sides light up. It goes where they meet."),
+            ("Which way round", "Spin it until the colours match. Right ones snap in."),
+            ("Thump", "Once charged, it knocks out the last piece they fitted."),
+            ("Hold on", "Their fist goes up? Press the same button in time."),
         },
         Controls = Controls.SoloMachine
             ? new[]
             {
                 new Briefing.Binding("Take or place a piece", "[Click]", "[Click]", "[A]"), new Briefing.Binding("Spin the piece", "[Right click] or [Q] [E]", "[Right click] or [Q] [E]", "[LB] [RB]"),
-                new Briefing.Binding("Turn the cube", "[W] [A] [S] [D]", "[W] [A] [S] [D]", "[Right stick]"), new Briefing.Binding("Thump, or hold on", "[Space]", "[Space]", "[Y]"),
-                new Briefing.Binding("Move the hand", "[Mouse]", "[Mouse]", "[Left stick]"), new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
+                new Briefing.Binding("Turn the cube", "[W] [A] [S] [D]", "[W] [A] [S] [D]", "[Right stick]"), new Briefing.Binding("Thump, hold on", "[Space]", "[Space]", "[Y]"),
+                new Briefing.Binding("Move the hand", "[Mouse]", "[Mouse]", "[Left stick]"), new Briefing.Binding("Music", "[M]", "[M]", ""),
             }
             : new[]
             {
                 new Briefing.Binding("Move the hand", "[Mouse]", "[Arrows]", "[Left stick]"), new Briefing.Binding("Take or place a piece", "[Click]", "[Enter]", "[A]"),
                 new Briefing.Binding("Spin the piece", "[Right click] or [Q] [E]", "[Comma] [Period]", "[LB] [RB]"), new Briefing.Binding("Turn the cube", "[W] [A] [S] [D]", "[I] [J] [K] [L]", "[Right stick]"),
-                new Briefing.Binding("Thump, or hold on", "[Space]", "[Right Shift]", "[Y]"), new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
+                new Briefing.Binding("Thump, hold on", "[Space]", "[Right Shift]", "[Y]"), new Briefing.Binding("Music", "[M]", "[M]", ""),
             },
     };
 

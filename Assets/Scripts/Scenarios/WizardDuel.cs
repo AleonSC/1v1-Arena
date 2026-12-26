@@ -20,12 +20,11 @@ public class WizardDuel : Scenario
         TimeUp = "Most health wins",
         Rules = new[]
         {
-            ("Cooldowns", "A spell needs a while before you can cast it again. Sparks are always ready: hold the button."),
-            ("Barrier", "Stops what comes from ahead. Raise it just before a spell lands, and the spell flies back."),
-            ("Freeze", "Ice holds your rival, and the next hit hurts more. Frozen yourself? Hammer any spell."),
-            ("Levitation", "Draws a circle where you aim. Whoever steps into it floats, you too, and can't dodge."),
-            ("Vortex", "Drags your rival in and swallows spells, then bursts. Your fireball sets it off early."),
-            ("Lightning", "Slow to cast, but nothing outruns it. Cast it both at once and the wands lock: hammer spark."),
+            ("Barrier", "Stops spells from ahead. Just in time, it sends them back."),
+            ("Freeze", "The next hit hurts more. Frozen yourself? Hammer any spell."),
+            ("Levitate", "Whoever steps in the circle floats and can't dodge. You too."),
+            ("Vortex", "Drags your rival in and swallows spells. Your fireball sets it off."),
+            ("Lightning", "Slow, but can't be outrun. Both cast it? Hammer spark."),
         },
         Controls = new[]
         {

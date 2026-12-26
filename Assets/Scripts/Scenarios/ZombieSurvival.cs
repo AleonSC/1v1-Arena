@@ -12,15 +12,14 @@ public class ZombieSurvival : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "First person",
-        Goal = "Outlive your rival. The last one standing wins.",
+        Goal = "Outlive your rival.",
         Rules = new[]
         {
-            ("The horde", "It never ends. The longer you last, the more there are and the tougher they get."),
+            ("The horde", "It never ends, and keeps getting tougher."),
             ("Head shots", "They do triple damage."),
-            ("Glowing barrels", "Shoot one to blow up every zombie near it."),
-            ("Medkits", $"Some zombies drop one. It heals {Medkit.Amount:0} health, but doesn't lie there for long."),
-            ("Ammo", $"You never run out, but you have to reload every {FpsPlayer.Magazine} shots."),
-            ("No friendly fire", "You can't hurt each other. Let the zombies do it."),
+            ("Glowing barrels", "Shoot one to blow up the zombies near it."),
+            ("Medkits", $"Some zombies drop one: +{Medkit.Amount:0} health. Be quick."),
+            ("Reload", $"Every {FpsPlayer.Magazine} shots. You never run out."),
         },
         Controls = new[]
         {

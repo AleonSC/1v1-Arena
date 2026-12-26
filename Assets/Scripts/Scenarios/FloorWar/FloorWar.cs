@@ -17,16 +17,15 @@ public class FloorWar : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "From above",
-        Goal = $"Hold two of the three spots until you have {Rules.ToWin:0} points, or leave them nobody to fight with",
-        TimeUp = "More points win",
+        Goal = $"Hold two of the three spots to reach {Rules.ToWin:0} points, or wipe them out.",
+        TimeUp = "Most points wins",
         Rules = new[]
         {
-            ("Squads", "Click where one should go. It takes cover there and shoots by itself."),
-            ("Who's who", "Rifles do everything, bazookas break blocks, crawlers stay hidden until they shoot or somebody gets close."),
-            ("Spots", "Pizza, lamp and comics. Two of them bring points, all three bring them twice as fast."),
-            ("Mom", "Hear her coming? Freeze. Any squad that still moves ends up in the toy box."),
-            ("The house", "The vacuum cleaner takes the red lanes, the dog steals whoever moves, and the lamp melts whoever stays under it."),
-            ("Reserves", $"{Rules.Reserve} more in your shoebox. A squad fills up again when it's close to it."),
+            ("Squads", "Send one: it fights by itself, and refills near your shoebox."),
+            ("Who's who", "Rifles do everything, bazookas break blocks, crawlers hide."),
+            ("Spots", "Pizza, lamp, comics. Two earn points, three earn double."),
+            ("Mom", "Hear her? Freeze, or your squads go in the toy box."),
+            ("Dangers", "The vacuum in the red lanes, the dog, and the hot lamp."),
         },
         Controls = Keys(),
     };
@@ -52,10 +51,10 @@ public class FloorWar : Scenario
         var list = new List<Briefing.Binding>
         {
             new Briefing.Binding("Aim", "[Mouse]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Pick a squad, send it", "[Click]", "[Enter]", "[A]"),
+            new Briefing.Binding("Pick or send a squad", "[Click]", "[Enter]", "[A]"),
             new Briefing.Binding("Last squad, next squad", "[Q] [E]", "[,] [.]", "[LB] [RB]"),
-            new Briefing.Binding("Special: grenades, barrage, mine", "[F]", "[/]", "[X]"),
-            new Briefing.Binding("Freeze, unfreeze", "[Right click]", "[Right Shift]", "[B]"),
+            new Briefing.Binding("Special attack", "[F]", "[/]", "[X]"),
+            new Briefing.Binding("Freeze", "[Right click]", "[Right Shift]", "[B]"),
         };
         if (GameManager.LocalPlayer < 0) list.Add(new Briefing.Binding("Move the view", "To the edge", "To the edge", "[Right stick]"));
         else
@@ -64,7 +63,7 @@ public class FloorWar : Scenario
             list.Add(new Briefing.Binding("Move the view", "[W] [A] [S] [D]", "", "[Right stick]"));
         }
         list.Add(new Briefing.Binding("Further, closer", "[Wheel]", "", "[LT] [RT]"));
-        list.Add(new Briefing.Binding("Music on/off", "[M]", "[M]", ""));
+        list.Add(new Briefing.Binding("Music", "[M]", "[M]", ""));
         return list.ToArray();
     }
 

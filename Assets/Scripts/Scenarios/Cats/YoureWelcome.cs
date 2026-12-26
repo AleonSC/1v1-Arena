@@ -15,28 +15,26 @@ public class YoureWelcome : Scenario
     public override string Title => "You're Welcome";
     public override Briefing Briefing => new Briefing
     {
-        View = "Third person, you're the cat",
-        Goal = "Catch things and lay them at your owner's feet. The cat that has given her the most when the time is up wins.",
-        TimeUp = "Most gifts wins. If you're even, the next one does",
+        View = "Third person",
+        Goal = "You're a cat. Catch things and lay them at your owner's feet.",
+        TimeUp = "Most points wins. Tied? Next gift",
         Rules = new[]
         {
-            ("Worth", $"Mouse {Rules.Worth[(int)Kind.Mouse]}, butterfly {Rules.Worth[(int)Kind.Butterfly]}, sparrow {Rules.Worth[(int)Kind.Sparrow]}, goldfish {Rules.Worth[(int)Kind.Fish]}, rat {Rules.Worth[(int)Kind.Rat]}."),
-            ("Sneak up", "They hear you run and see you come. Go slowly, from behind, or through the long grass."),
-            ("Pounce", "Hold to wind up, let go to leap. The ring shows where you'd land."),
-            ("Thieves", "Swat or pounce on the other cat and they drop what they carry. It's anyone's then."),
-            ("Rats bite", "Unless you get them from behind."),
-            ("Water", "Cats hate it. Swat fish out of the pond from its edge."),
-            ("Meow", "Your owner comes to see what you've got."),
+            ("Points", $"Mouse {Rules.Worth[(int)Kind.Mouse]}, butterfly {Rules.Worth[(int)Kind.Butterfly]}, sparrow {Rules.Worth[(int)Kind.Sparrow]}, goldfish {Rules.Worth[(int)Kind.Fish]}, rat {Rules.Worth[(int)Kind.Rat]}."),
+            ("Sneak up", "Go slowly, from behind or through long grass."),
+            ("Pounce", "Hold, then let go to leap. The ring shows where you'd land."),
+            ("Steal", "Swat or pounce on the other cat: they drop their catch."),
+            ("Tricky ones", "Rats bite, except from behind. Swat fish from the pond's edge."),
         },
         Controls = new[]
         {
             Briefing.Look, Briefing.Move,
-            new Briefing.Binding("Pounce: hold, let go", "[Click]", "[Enter]", "[RT]"),
+            new Briefing.Binding("Pounce (hold, let go)", "[Click]", "[Enter]", "[RT]"),
             new Briefing.Binding("Swat", "[Right click]", "[O]", "[LT]"),
-            new Briefing.Binding("Jump: hold for higher", "[Space]", "[Right Shift]", "[A]"),
+            new Briefing.Binding("Jump (hold: higher)", "[Space]", "[Right Shift]", "[A]"),
             new Briefing.Binding("Sneak", "Hold [C]", "Hold [H]", "Hold [B]"),
-            new Briefing.Binding("Meow", "[R]", "[U]", "[X]"),
-            new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
+            new Briefing.Binding("Meow: call your owner", "[R]", "[U]", "[X]"),
+            new Briefing.Binding("Music", "[M]", "[M]", ""),
         },
     };
     public override bool UsesMouse => true;

@@ -17,16 +17,15 @@ public class TheFloorIsLava : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "Third person",
-        Goal = "Get from your bed to the couch without touching the floor. First on the couch wins.",
-        TimeUp = "Whoever got further wins",
+        Goal = "Get from bed to couch without touching the floor. First one there wins.",
+        TimeUp = "Furthest along wins",
         Rules = new[]
         {
-            ("The floor", $"Burns. You lose {Rules.BurnTime + 0.6f:0} seconds and go back to where you last stood."),
-            ("Ledges", "Jump against one and you climb up."),
-            ("Lamps, plane, fan", "Jump at them to hang on. Jump again to let go."),
-            ("Cushions", "Walk over one to pick it up. Thrown on lava it floats a while. Thrown at your rival it knocks them over."),
-            ("Shoving", "Without a cushion, throw shoves whoever is in front of you."),
-            ("Things that help", "Beds and the couch bounce, banisters slide, the train takes you along."),
+            ("Lava", $"Costs {Rules.BurnTime + 0.6f:0} seconds and puts you back where you last stood."),
+            ("Climb", "Jump at ledges. Hang on to lamps, plane and fan; jump to let go."),
+            ("Cushions", "Walk over one to take it. Throw it on lava to float, or at your rival."),
+            ("Shove", "Throw with empty hands."),
+            ("Shortcuts", "Beds bounce, banisters slide, the train carries you."),
         },
         Controls = new[]
         {

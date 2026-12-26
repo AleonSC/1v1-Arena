@@ -18,24 +18,23 @@ public class ClaimJumpers : Scenario
     {
         View = "3D space mining",
         Goal = "First to fill their silo with " + Rules.Goal + " ore.",
-        TimeUp = "Most ore in the silo wins, then most on the line",
+        TimeUp = "Most ore in the silo, then on the line",
         Rules = new[]
         {
-            ("Mine", "Cut ore out of the asteroids: iron is worth 1, gold 3, crystal 5. It hooks onto your line by itself."),
-            ("Bring it home", "Fly to the glowing mouth of your ship. The more you tow, the slower you turn and stop."),
-            ("Cut their line", "Aim the cutter at it, and what they were towing is anybody's. On their suit it knocks them out."),
-            ("Rob their silo", "Burn the striped hatch at the back of their ship, and " + Rules.Spill + " ore pours out. They get an alarm."),
-            ("Charges", "Stick one to rock as a trap, to their back, or to their ship's mouth to jam it. Hidden on loose ore, it goes off inside their ship."),
-            ("Careful", "Crystals blow up when they are hit or shot. In the last minute a nugget worth 10 comes down in the middle."),
+            ("Mine", "Cut ore loose: iron 1, gold 3, crystal 5. Crystals blow up if hit."),
+            ("Bring it home", "Fly into your ship's glowing mouth. Heavy loads steer badly."),
+            ("Steal", "Cut their line, or burn the striped hatch on their ship."),
+            ("Charges", "Stick one to rock, their back, or their ship's mouth."),
+            ("Last minute", "A nugget worth 10 lands in the middle."),
         },
         Controls = new[]
         {
             new Briefing.Binding("Fly where you look", "[Mouse] + [W] [A] [S] [D]", "[I] [J] [K] [L] + [Arrows]", "[Sticks]"),
             new Briefing.Binding("Cutter", "Hold [Click] or [F]", "Hold [Enter]", "Hold [RT]"),
-            new Briefing.Binding("Draw loose ore in", "Hold [Right click] or [E]", "Hold [O]", "Hold [LT]"),
+            new Briefing.Binding("Pull ore in", "Hold [Right click] or [E]", "Hold [O]", "Hold [LT]"),
             new Briefing.Binding("Boost", "Hold [Space]", "Hold [Right Shift]", "Hold [A]"),
-            new Briefing.Binding("Throw a charge", "[R]", "[U]", "[X]"),
-            new Briefing.Binding("Fling your ore away", "[Q]", "[P]", "[Y]"),
+            new Briefing.Binding("Throw charge", "[R]", "[U]", "[X]"),
+            new Briefing.Binding("Fling your ore", "[Q]", "[P]", "[Y]"),
         },
     };
     public override float TimeLimit => Rules.Seconds;

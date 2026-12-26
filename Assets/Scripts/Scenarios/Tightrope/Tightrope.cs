@@ -16,24 +16,23 @@ public class Tightrope : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "Third person",
-        Goal = "Knock your rival off the rope with your stick, and stay on it yourself.",
-        TimeUp = "Whoever came further along the rope wins",
+        Goal = "Knock your rival off the rope, and stay on it yourself.",
+        TimeUp = "Furthest along the rope wins",
         Rules = new[]
         {
-            ("Balance", "Leaning left? Press right, and the other way round. Let go before you tip over to the other side."),
-            ("Swing", "Left click hits the side that is on your left, right click the one on your right."),
+            ("Balance", "Leaning left? Press right. Let go before you tip the other way."),
             ("Tip them", "Hit them the way they already lean."),
-            ("Clash", "Swing at the same side as they do and the sticks stop each other."),
-            ("Unsteady", "Every step and swing rocks you a little. Leaning far, you can't walk."),
-            ("Wind", "After a while it gets up, and it pushes both of you."),
+            ("Clash", "Swing at the same side as they do to stop their stick."),
+            ("Unsteady", "Every step and swing rocks you. Leaning far, you can't walk."),
+            ("Wind", "Later on, it pushes both of you."),
         },
         Controls = new[]
         {
             new Briefing.Binding("Walk", "[W] [S]", "[Up] [Down]", "[Left stick]"),
             new Briefing.Binding("Lean", "[A] [D]", "[Left] [Right]", "[Left stick]"),
-            new Briefing.Binding("Swing left", "[Click]", "[Comma]", "[LT]"),
-            new Briefing.Binding("Swing right", "[Right click]", "[Period]", "[RT]"),
-            new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
+            new Briefing.Binding("Hit the side on your left", "[Click]", "[Comma]", "[LT]"),
+            new Briefing.Binding("Hit the side on your right", "[Right click]", "[Period]", "[RT]"),
+            new Briefing.Binding("Music", "[M]", "[M]", ""),
         },
     };
     public override bool UsesMouse => true;
