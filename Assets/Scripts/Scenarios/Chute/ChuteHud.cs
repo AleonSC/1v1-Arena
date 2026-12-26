@@ -111,7 +111,7 @@ namespace Chute
             bool front = find(p, at + Vector3.up * 0.9f, out var q);
             var spot = new Vector2(v.x + q.x * v.width, q.y * UI.H);
             var box = new Rect(v.x + 100f, 330f, v.width - 200f, UI.H - 330f - 190f);
-            bool inside = front && spot.x > v.x + 40f && spot.x < v.xMax - 40f && spot.y > 180f && spot.y < UI.H - 60f;
+            bool inside = front && spot.x > v.x + 40f && spot.x < v.xMax - 40f && spot.y > 224f && spot.y < UI.H - 60f;
             string where = Mathf.RoundToInt(far) + " m";
             if (inside)
             {
@@ -164,7 +164,7 @@ namespace Chute
 
         void Straps(ChuteState s, Rect v, int p)
         {
-            var r = new Rect(v.center.x - 158f, 104f, 316f, 78f);
+            var r = new Rect(v.center.x - 158f, 148f, 316f, 78f); // below the round's clock
             bool mine = s.Holder == p, loose = s.Holder < 0;
             var c = loose ? Gold : Make.PlayerColors[s.Holder];
             UI.Panel(r, Color.Lerp(Ink, UI.Alpha(c, 0.8f), loose ? 0.12f : 0.30f + 0.4f * buckled));
