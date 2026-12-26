@@ -547,6 +547,124 @@ namespace Den.Tests
             Assert.AreEqual(12, seen.Count, "every pair comes up some time");
         }
 
+        static readonly Entrance[] own = System.Array.FindAll((Entrance[])System.Enum.GetValues(typeof(Entrance)), e => e != Entrance.Classic);
+
+        /// <summary>One frame of somebody's own entrance: where the camera, the body and everything on it are.</summary>
+        static Act On(Entrance e, int side, float t, Stance pose, float aspect = 1.7778f, float tall = 0f)
+        {
+            Act a = Entrances.Show(e, side, t, aspect, tall);
+            pose.Take(e, side, t, Quaternion.Inverse(a.Turn) * (a.Eye - a.At - a.Turn * new Vector3(0f, 1.1f, 0f)));
+            return a;
+        }
+
+        [Test]
+        public void NobodyFallsApartWhileComingOnInTheirOwnWay()
+        {
+            var pose = new Stance();
+            var at = new Vector3[Rig.Count]; var size = new Vector3[Rig.Count]; var turn = new Quaternion[Rig.Count];
+            foreach (Entrance e in own)
+                for (int side = 0; side < 2; side++)
+                    for (float t = 0f; t <= Entrances.Long(e); t += 1f / 45f)
+                    {
+                        Act a = On(e, side, t, pose);
+                        string when = $"{e}, side {side}, {t:0.00}s";
+                        for (Limb l = Limb.ArmL; l <= Limb.ShinR; l++)
+                        {
+                            if (l >= Limb.HandL && l < Limb.ThighL) continue;
+                            float length = l < Limb.ForeL ? Frame.Arm : l < Limb.HandL ? Frame.Fore : l < Limb.ShinL ? Frame.Thigh : Frame.Shin;
+                            Vector3 end = pose.At[(int)l] + pose.Turn[(int)l] * new Vector3(0f, -length, 0f);
+                            Assert.Less((end - pose.At[(int)l + 2]).magnitude, 0.004f, $"{l + 2} came off: {when}");
+                        }
+                        if (a.Here) for (int i = 0; i < Frame.Limbs; i++) Assert.Greater((a.At + a.Turn * pose.At[i]).y, 0.03f, $"{(Limb)i} is in the floor: {when}");
+                        Rig.Solve(pose, at, turn, size);
+                        for (int i = 0; i < Rig.Count; i++) Assert.AreEqual(1f, turn[i].x * turn[i].x + turn[i].y * turn[i].y + turn[i].z * turn[i].z + turn[i].w * turn[i].w, 1e-3f, $"{Name(i)}: {when}");
+                    }
+        }
+
+        [Test]
+        public void TheirOwnEntrancesAreSmooth()
+        {
+            const float dt = 1f / 240f;
+            foreach (Entrance e in own)
+            {
+                Stance pose = new Stance();
+                var was = new Vector3[Frame.Limbs]; Vector3 eye = default; bool there = false;
+                for (float t = 0f; t <= Entrances.Long(e); t += dt)
+                {
+                    Act a = On(e, 0, t, pose);
+                    Assert.Less((a.Eye - eye).magnitude / dt, t == 0f ? float.MaxValue : 12f, $"the camera jumps: {e}, {t:0.000}s");
+                    eye = a.Eye;
+                    for (int i = 0; i < Frame.Limbs; i++)
+                    {
+                        Vector3 now = a.At + a.Turn * pose.At[i];
+                        if (there && a.Here) Assert.Less((now - was[i]).magnitude / dt, 22f, $"{(Limb)i} jumps: {e}, {t:0.000}s");
+                        was[i] = now;
+                    }
+                    there = a.Here;
+                }
+            }
+        }
+
+        [Test]
+        public void TheirOwnEntrancesStayInThePicture()
+        {
+            var pose = new Stance();
+            foreach (Entrance e in own)
+                foreach (float aspect in new[] { 1.25f, 1.78f, 2.4f, 3.6f })
+                    for (float t = 0f, gone = 0f; t <= Entrances.Long(e); t += 0.02f)
+                    {
+                        Act a = On(e, 0, t, pose, aspect), other = Entrances.Show(e, 1, t, aspect, 0f);
+                        string when = $"{e}, {t:0.00}s, {aspect} wide";
+                        Assert.Less((new Vector3(-a.Eye.x, a.Eye.y, a.Eye.z) - other.Eye).magnitude, 1e-4f, "the other side has it the other way round: " + when);
+                        Assert.Less((new Vector3(-a.At.x, a.At.y, a.At.z) - other.At).magnitude, 1e-4f, when);
+                        Assert.AreEqual(a.Here, other.Here, when);
+                        if (!a.Here) continue;
+                        Vector3 ahead = (a.Look - a.Eye).normalized, across = Vector3.Cross(Vector3.up, ahead).normalized, up = Vector3.Cross(ahead, across);
+                        Vector3 head = a.At + a.Turn * (pose.At[(int)Limb.Head] + pose.Turn[(int)Limb.Head] * new Vector3(0f, 0.16f, 0f)) - a.Eye;
+                        float half = Mathf.Tan(a.Fov * 0.5f * Mathf.Deg2Rad) * Vector3.Dot(head, ahead);
+                        float high = (Mathf.Abs(Vector3.Dot(head, up)) + 0.16f) / half, wide = (Mathf.Abs(Vector3.Dot(head, across)) + 0.16f) / half / aspect;
+                        if (high > 0.93f || wide > 1f) gone += 0.02f; // turning over in the air, say
+                        Assert.Less(gone, 0.15f, "their head isn't in the picture: " + when);
+                    }
+        }
+
+        [Test]
+        public void EverybodyGetsTheTimeTheirEntranceTakes()
+        {
+            Assert.AreEqual(FaceOff.Total, FaceOff.Whole(Entrance.Classic, Entrance.Classic));
+            for (float t = 0f; t < FaceOff.Total; t += 0.01f) Assert.AreEqual(t, FaceOff.When(t, Entrance.Classic, Entrance.Classic).T, 1e-5f, "it's as it always was");
+            foreach (Entrance red in System.Enum.GetValues(typeof(Entrance)))
+                foreach (Entrance blue in System.Enum.GetValues(typeof(Entrance)))
+                {
+                    float whole = FaceOff.Whole(red, blue), last = -1f; var seen = new float[2]; bool met = false;
+                    Assert.Less(whole, 11f, "that's long, before every match");
+                    const float dt = 0.005f;
+                    for (float t = 0f; t < whole; t += dt)
+                    {
+                        var now = FaceOff.When(t, red, blue);
+                        Assert.GreaterOrEqual(now.T, last - 1e-5f, "goes back in time"); last = now.T;
+                        int alone = FaceOff.Alone(now.T);
+                        if (alone < 0) { met = true; Assert.AreEqual(Entrance.Classic, now.Does); continue; }
+                        Assert.IsFalse(met, "one after the other, and then both");
+                        Assert.AreEqual(alone == 0 ? red : blue, now.Does);
+                        if (now.Clock >= 0f) { Assert.AreEqual(seen[alone], now.Clock, 0.011f); seen[alone] += dt; }
+                        Assert.LessOrEqual(now.Clock, Entrances.Long(now.Does) + 1e-3f);
+                    }
+                    Assert.AreEqual(Entrances.Long(red), seen[0], 0.02f); Assert.AreEqual(Entrances.Long(blue), seen[1], 0.02f);
+                    Assert.AreEqual(FaceOff.Total, last, 0.01f);
+                }
+            Assert.AreEqual(Locker.All(Wear.Entrance).Length, System.Enum.GetValues(typeof(Entrance)).Length, "one in the wardrobe for each");
+            foreach (Entrance e in System.Enum.GetValues(typeof(Entrance))) { Assert.IsNotEmpty(Entrances.About(e)); Assert.Less(Entrances.Named(e), Entrances.Long(e) - 0.8f, "no time to read their name"); }
+        }
+
+        [Test]
+        public void ATrackGoesThroughItsKeysAndNoFurther()
+        {
+            var track = new Track(1, 0f, 0f, 0.2f, 1f, 0.3f, 1f, 0.9f, -0.5f, 1f, 0f);
+            foreach (var (t, v) in new[] { (-1f, 0f), (0f, 0f), (0.2f, 1f), (0.25f, 1f), (0.3f, 1f), (0.9f, -0.5f), (1f, 0f), (5f, 0f) }) Assert.AreEqual(v, track.At(t), 1e-5f, $"at {t}");
+            for (float t = 0f; t < 1f; t += 0.001f) { Assert.LessOrEqual(track.At(t), 1f + 1e-5f); Assert.GreaterOrEqual(track.At(t), -0.5f - 1e-5f); }
+        }
+
         [Test]
         public void AMatchNeedsTheSameGamesFromBoth()
         {
@@ -646,6 +764,9 @@ namespace Den.Tests
             Assert.AreEqual(Outfit.Floats, at);
             Assert.IsTrue(Outfit.Parse("rubbish", Locker.First(0)).Same(Locker.First(0)));
             Assert.AreEqual(0, Outfit.Parse("250,0,0,0,0,0,0,0,0,0", default)[Wear.Hat], "an unknown hat comes off");
+            // Saved before there were entrances to pick from.
+            var old = Outfit.Parse("3,2,4,1,5,2,1,2,1,4", default);
+            Assert.AreEqual(3, old[Wear.Hat]); Assert.AreEqual(4, old[Wear.Skin]); Assert.AreEqual(Entrance.Classic, old.Comes);
         }
 
         [Test]

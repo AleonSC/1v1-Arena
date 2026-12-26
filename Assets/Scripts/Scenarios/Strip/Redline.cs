@@ -3,12 +3,12 @@ using Strip.Sim;
 using UnityEngine;
 
 /// <summary>
-/// A drag race down a quarter of a mile of desert road, first to two runs. There's nothing to steer: it's all in the start and in
-/// the gears, which go in with a lever in an H-shaped gate. Change up in the green, and into the right slot.
+/// A drag race in a comic, driven to a song: tap the gas on the beat to feed the engine, and change gear when the beat drops. First to
+/// two runs, each quicker than the one before.
 ///
-/// The race itself is in Sim/ (no scene objects, 120 steps a second); everything on screen is in StripView. Online, each machine
-/// drives its own car against lights that both know beforehand: see Sim/Online.cs. The models and the light on them are made in
-/// Blender: see Art/Strip.
+/// The race itself is in Sim/ (no scene objects, 120 steps a second), and what there is to play in Sim/Chart.cs, which the song is
+/// made from as well (StripMusic). Everything on screen is in StripView, inked by StripPage, with StripHud on top. Online, each
+/// machine drives its own car against lights that both know beforehand: see Sim/Online.cs. The models are made in Blender: Art/Strip.
 /// </summary>
 public class Redline : Scenario
 {
@@ -16,27 +16,18 @@ public class Redline : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "Behind your car",
-        Goal = $"Win the quarter mile. First to {Rules.ToWin} runs.",
+        Goal = $"Drive to the beat and cross the line first. First to {Rules.ToWin} runs.",
         TimeUp = "",
         Rules = new[]
         {
-            ("Start", "Hold the needle in the green. On the green light, shift into 1st."),
-            ("Too soon", "Leave before green and your engine dies for a second."),
-            ("Shift up", "When the needle is in the green. Perfect shifts pull harder."),
-            ("Gears", "1 3 5 are up, 2 4 6 down. Hold left for 1-2, nothing for 3-4, right for 5-6."),
-            ("Wrong gear", "Too low hurts the engine. Too high bogs it down."),
+            ("Tap the gas", "When a note reaches the ring. On the beat, your engine gets more power."),
+            ("Shift", "When the big arrow reaches the ring: up, then down, then up again. A new gear needs it, or you run out of revs."),
+            ("Start", "Tap with the three yellow lights, then shift up on green. Not before!"),
+            ("Miss or mash", "And you lose power."),
         },
         Controls = GameManager.LocalPlayer < 0
-            ? new[]
-            {
-                new Briefing.Binding("Gas", "[Space]", "[Enter]", "[RT]"), new Briefing.Binding("Shift up, shift down", "[W] [S]", "[Up] [Down]", "[Left stick]"),
-                new Briefing.Binding("Lever left, lever right", "[A] [D]", "[Left] [Right]", "[Left stick]"),
-            }
-            : new[]
-            {
-                new Briefing.Binding("Gas", "[Space]", "[Space]", "[RT]"), new Briefing.Binding("Shift up, shift down", "[W] [S]", "[W] [S]", "[Left stick]"),
-                new Briefing.Binding("Lever left, lever right", "[A] [D]", "[A] [D]", "[Left stick]"),
-            },
+            ? new[] { new Briefing.Binding("Gas", "[Space]", "[Enter]", "[RT]"), new Briefing.Binding("Shift up, shift down", "[W] [S]", "[Up] [Down]", "[Left stick]") }
+            : new[] { new Briefing.Binding("Gas", "[Space]", "[Space]", "[RT]"), new Briefing.Binding("Shift up, shift down", "[W] [S]", "[W] [S]", "[Left stick]") },
     };
 
     /// <summary>Only there so that the clock has something to count from: the match ends by itself, see Rules.MostRuns.</summary>
@@ -63,7 +54,7 @@ public class Redline : Scenario
         else
         {
             int seed = Random.Range(1, 1000000);
-            run = host = new Host(seed, Bot.Active ? new Brain(Bot.Skill, seed + 1) : null, NetSession.Mode == NetSession.Role.Host);
+            run = host = new Host(seed, Bot.Active ? new Brain(Bot.Skill, seed) : null, NetSession.Mode == NetSession.Role.Host);
         }
         view = new StripView(transform);
         hud = new StripHud();
@@ -113,9 +104,8 @@ public class Redline : Scenario
     {
         var now = Controls.Gears(player);
         ref var pad = ref pads[player];
-        pad.Gas = now.Gas;
         if (!racing) { pad = default; return pad; }
-        pad.Left |= now.Left; pad.Right |= now.Right; pad.Up |= now.Up; pad.Down |= now.Down;
+        pad.Gas |= now.Gas; pad.Up |= now.Up; pad.Down |= now.Down;
         return pad;
     }
 

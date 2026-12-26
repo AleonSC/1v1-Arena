@@ -9,42 +9,44 @@ namespace TrafficStop.Sim
         public bool Fire, Jump, Reload, Aim, Crouch;
     }
 
-    /// <summary>Rig: at home, choosing hiding spots. Stop: at the side of the road. Search: the officer leans in at the windows.</summary>
-    public enum Phase : byte { Rig, Stop, Search }
+    /// <summary>Hide: the cruiser is on its way, and it's all over the car. Stop: on the bridge, with questions. Look: after a lie the officer gets to open something.</summary>
+    public enum Phase : byte { Hide, Stop, Look }
 
-    /// <summary>What the officer brings along: a nose, one more look in the search, or a way to deal with calls and the siren quickly.</summary>
+    /// <summary>What the officer brings along: a nose, a second look after every lie, or a way to deal with calls and the siren quickly.</summary>
     public enum Tool : byte { Dog, Crowbar, Headset }
 
     /// <summary>What keeps the officer from their work, whether they like it or not.</summary>
-    public enum Nuisance : byte { None, Radio, Truck, Hat, Siren }
+    public enum Nuisance : byte { None, Radio, Car, Truck, Hat, Siren }
 
-    /// <summary>How far the officer has got: Ask, wait for the Answer, Write it down, run the Papers at the cruiser, or Done and free to search.</summary>
-    public enum Step : byte { Ask, Answer, Write, Papers, Done }
+    /// <summary>How far the officer has got: Ask, wait for the Answer, Write it down, or run the Papers at the cruiser.</summary>
+    public enum Step : byte { Ask, Answer, Write, Papers }
 
     /// <summary>What the driver's hands are at.</summary>
-    public enum Job : byte { None, Take, Stash, Back }
+    public enum Job : byte { None, Take, Stash, Throw }
 
-    public enum Ending : byte { None, RedHanded, PlainSight, Found, ShiftOver, NothingFound, TooSlow }
+    /// <summary>The officer wins with the first four, the driver with the last two.</summary>
+    public enum Ending : byte { None, RedHanded, PlainSight, Found, Impounded, AllGone, ShiftOver }
 
     public enum Happening : byte
     {
-        None,
-        /// <summary>What: the spot. The driver rigged it, or changed their mind.</summary>
-        Rigged, Unrigged, Ready, PulledOver,
-        /// <summary>What the driver's hands do. What: the spot, but for the first three.</summary>
-        Took, PutBack, Fumbled, Opened, Stashed,
+        None, Ready, PulledOver,
+        /// <summary>What the driver's hands do. What: what it was, as in Driver.Aim.</summary>
+        Took, Fumbled, Opened, Stashed, Thrown,
+        /// <summary>One lands in the river. What: 1 if the officer could hear it.</summary>
+        Splash,
         /// <summary>Something could be heard. What: the spot. The horn is louder than the rest.</summary>
         Noise, Honk,
         /// <summary>What: which question of the stop.</summary>
         Asked, Stalled, Right, Wrong, Silent, WroteDown, LookThere,
-        Slap, PapersDone,
-        /// <summary>What: the Nuisance.</summary>
-        Trouble, TroubleOver,
+        /// <summary>The officer's tricks. Slap, what: the seconds it took off the clock.</summary>
+        Slap, Pressed, PapersDone,
+        /// <summary>What: the Nuisance. The warning comes a moment before.</summary>
+        Warning, Trouble, TroubleOver,
         /// <summary>One arrow of the call, right or wrong.</summary>
         CodeRight, CodeWrong,
-        HatHop, TruckPasses, Spotted,
-        /// <summary>What: 1 if it was suspicion that did it, 0 if the officer asked for it.</summary>
-        SearchBegins, Searching, Empty, Found,
+        HatHop, CarPasses, Spotted,
+        /// <summary>What: 1 if it was suspicion that did it, 0 if it was a lie.</summary>
+        LookBegins, Searching, Empty, Found, LookOver,
         /// <summary>What: the zone it is, as in Spot.Zone.</summary>
         Sniff,
         Beat, Missed, Flinch, Step, Over,
@@ -56,51 +58,65 @@ namespace TrafficStop.Sim
     public static class Rules
     {
         // ---- the clock
-        public const float RigSeconds = 25f, StopSeconds = 120f, SearchSeconds = 45f, Seconds = RigSeconds + StopSeconds + SearchSeconds;
-        /// <summary>Until the officer is out of the cruiser; until the windows are down.</summary>
+        public const float HideSeconds = 28f, StopSeconds = 150f, Seconds = HideSeconds + StopSeconds;
+        /// <summary>Until the officer is out of the cruiser; until all the windows are down.</summary>
         public const float GetOut = 3.2f, WindowsDown = 1.6f;
 
         // ---- the goods
-        public const int Packages = 4, Rigs = 5;
-        public const float TakeTime = 0.6f, BackTime = 0.35f;
-        /// <summary>How plain it is to see: in the bag up to the elbows, holding a package, holding it down in their lap, putting it away.</summary>
-        public const float SeenTaking = 0.8f, SeenHolding = 1f, SeenCovered = 0.16f, SeenStashing = 1f;
+        public const int Pieces = 10;
+        /// <summary>To pick one up that lies about; to get one out of a spot, next to how long it took to put it there; to throw it.</summary>
+        public const float TakeTime = 0.4f, OutAgain = 1.3f, ThrowTime = 0.6f;
+        /// <summary>From the window down to the river, and how long a press waits for something to be pressed on.</summary>
+        public const float FallTime = 2.1f, PressLasts = 0.4f;
+        /// <summary>How plain it is to see: lying about, holding a piece, holding it down in their lap, putting it away or getting it out, throwing it.</summary>
+        public const float SeenLoose = 0.36f, SeenHolding = 1f, SeenCovered = 0.16f, SeenStashing = 1f, SeenThrowing = 1.2f;
 
         // ---- the officer's eyes
         public const float Cone = 24f, SightRange = 4.6f, SureTime = 1.35f, SureFades = 0.20f;
         /// <summary>What a whole eyeful is worth in suspicion, if it comes to nothing.</summary>
-        public const float GlimpseWorth = 0.24f;
+        public const float GlimpseWorth = 0.35f;
         public const float EyeHigh = 1.66f, EyeLow = 1.20f, DriverEye = 1.26f;
-        public const float WalkSpeed = 2.2f, LowSpeed = 1.1f, Radius = 0.28f;
+        public const float WalkSpeed = 2.6f, LowSpeed = 1.1f, Radius = 0.28f;
 
         // ---- talk
-        public const int Questions = 4;
+        /// <summary>When all of these are answered the officer has enough to keep the car.</summary>
+        public const int Questions = 5;
         /// <summary>After this many answers it's time for the papers.</summary>
         public const int PapersAfter = 2;
-        public const float AskTime = 1.3f, AnswerTime = 9f, StallTime = 5.5f, WriteTime = 1.5f, TalkReach = 1.75f, PapersTime = 4.5f, CruiserReach = 1.1f;
-        public const float StartSuspicion = 0.08f, WrongWorth = 0.15f, SilentWorth = 0.13f, StallWorth = 0.025f, LookWorth = 0.05f, NoiseWorth = 0.035f, HonkWorth = 0.10f;
+        public const float AskTime = 1.3f, AnswerTime = 8f, StallTime = 4.5f, WriteTime = 1.5f, TalkReach = 1.75f, PapersTime = 3.6f, CruiserReach = 1.1f;
+        public const float StartSuspicion = 0.08f, StallWorth = 0.04f, LookWorth = 0.06f, NoiseWorth = 0.10f, HonkWorth = 0.25f, SplashWorth = 0.10f;
 
         // ---- tricks
         public const int LookTheres = 2;
         public const float LookAwayTime = 1.7f, LookWait = 14f;
-        public const float SlapWait = 13f, SlapReach = 0.62f, StartleTime = 0.9f;
+        /// <summary>A hand on the roof takes so many seconds off an answer, but always leaves them the last.</summary>
+        public const float SlapWait = 13f, SlapReach = 0.62f, SlapShaves = 3f, SlapLeaves = 1.2f, StartleTime = 0.9f;
+        /// <summary>Asking again moves the answers about, and that's the end of stalling.</summary>
+        public const float PressWait = 22f, PressTime = 0.45f;
 
         // ---- nuisances
-        public const float FirstTrouble = 9f, TroubleLeast = 9f, TroubleMost = 13.5f;
-        public const int CallLength = 6, CallLengthHeadset = 3;
-        public const float CallGivesUp = 9f, HornTime = 1.8f, BlindTime = 2.6f, HatReach = 0.95f, SwitchTime = 0.8f;
+        public const float FirstTrouble = 9f, TroubleLeast = 11f, TroubleMost = 15f;
+        public const int CallLength = 6, CallLengthHeadset = 4;
+        /// <summary>A car or a truck blinds from so long before it goes by, for so long.</summary>
+        public const float PassesAt = 1.1f, CarBlinds = 1.8f, TruckBlinds = 3.2f;
+        public const float CallGivesUp = 9f, HatReach = 0.95f, SwitchTime = 0.8f;
 
-        // ---- the search
-        /// <summary>What a search may cost in all: 2, and one more for each of these two marks that suspicion has passed. Looking into easy spots costs 1; what's built in has to be taken apart, for 2.</summary>
-        public const int Budget = 2;
-        public const float Wary = 0.33f, Certain = 0.66f;
-        public const float SearchEasy = 1.1f, SearchHard = 2.0f, SearchReach = 1.15f, SearchAim = 0.24f, LeanReach = 0.62f;
+        /// <summary>How long before it happens there are signs of it: static, lights far off, wind, a click from the cruiser.</summary>
+        public static float Warning(Nuisance what) => what == Nuisance.Car || what == Nuisance.Truck ? 4.5f : what == Nuisance.None ? 0f : 1.3f;
+
+        // ---- a look, after a lie
+        public const float LookSeconds = 11f;
+        /// <summary>What it leaves of the officer's suspicion when nothing came of it.</summary>
+        public const float AfterLook = 0.15f;
+        public const float SearchEasy = 1.1f, SearchHard = 2.4f, SearchReach = 1.15f, SearchAim = 0.24f, LeanReach = 0.62f;
+        /// <summary>How likely a lid is to sit askew once somebody has been at it, and how many do anyway: the car is old.</summary>
+        public const float Askew = 0.7f;
         public const int Decoys = 4;
 
         // ---- the driver's nerves
-        public const float BeatSlow = 1.15f, BeatFast = 0.62f, BeatWindow = 0.17f, NerveHit = 0.09f, NerveMiss = 0.27f, FlinchTime = 1.6f;
+        public const float BeatSlow = 1.15f, BeatFast = 0.62f, BeatWindow = 0.17f, NerveHit = 0.09f, NerveMiss = 0.34f, FlinchTime = 1.6f;
 
-        public static int BudgetFor(float suspicion) => Budget + (suspicion >= Wary ? 1 : 0) + (suspicion >= Certain ? 1 : 0);
+        public static int LooksWith(Tool tool) => tool == Tool.Crowbar ? 2 : 1;
     }
 
     /// <summary>What the officer may ask, and what could be answered. Which answers are true changes from game to game.</summary>

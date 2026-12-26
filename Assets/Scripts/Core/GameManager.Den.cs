@@ -52,7 +52,17 @@ public partial class GameManager
     /// <summary>The guest with the mouse, and with whatever has just one owner: our own number in the room.</summary>
     int Me => visiting && NetSession.Instance != null ? NetSession.Instance.Me : 0;
     /// <summary>What a guest of ours has on. Whoever has never changed looks like everybody else who hasn't: not when they meet.</summary>
-    Outfit Wears(int p) { var o = profiles[Slot(p)].Outfit; return p > 0 && Online && o.Same(Locker.First(0)) ? Locker.First(p) : o; }
+    Outfit Wears(int p)
+    {
+        var o = profiles[Slot(p)].Outfit;
+        if (p == 0 || !Online) return o;
+        var bare = o;
+        bare[Wear.Entrance] = 0;
+        if (!bare.Same(Locker.First(0))) return o;
+        bare = Locker.First(p);
+        bare[Wear.Entrance] = o[Wear.Entrance];
+        return bare;
+    }
 
     // ------------------------------------------------------------------ settings
 
@@ -319,6 +329,7 @@ public partial class GameManager
         ShowGames();
         den.Trophies(profiles[0].Record);
         den.Step(party, shot, tvAt, shot == DenRoom.Shot.Table ? TableEyes : shot == DenRoom.Shot.Shelf ? chooser : shot == DenRoom.Shot.Arcade ? party.Player : dresser, eyes, dimmer.Light, dt);
+        StepRehearsal(dt);
         TableHeard();
         if (Controls.MusicPressed() && !UI.Typing) Sfx.MusicOff = !Sfx.MusicOff;
         music.Play(Tape < DenTune.Count ? Tape : -1, shot == DenRoom.Shot.Tv || shot == DenRoom.Shot.Arcade ? 0.55f : 1f, dt);
