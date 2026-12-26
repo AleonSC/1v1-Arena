@@ -50,11 +50,15 @@ namespace Ends
 
         // ---------------------------------------------------------------- small helpers
 
-        static void Put(Texture t, Vector2 at, float size, Color c, float turn = 0f)
+        static void Put(Texture t, Vector2 at, float size, Color c) => UI.Image(new Rect(at.x - size, at.y - size, size * 2f, size * 2f), t, c);
+
+        /// <summary>The same, turned clockwise by so many degrees. `left` is where the group it is drawn in starts: GUI.matrix counts from the edge of the screen.</summary>
+        static void Put(Texture t, Vector2 at, float size, Color c, float turn, float left)
         {
             var was = GUI.matrix;
-            if (turn != 0f) UI.Turn(at, turn);
-            UI.Image(new Rect(at.x - size, at.y - size, size * 2f, size * 2f), t, c);
+            var pivot = new Vector2(at.x + left, at.y);
+            GUI.matrix = was * Matrix4x4.TRS(pivot, Quaternion.Euler(0f, 0f, turn), Vector3.one) * Matrix4x4.Translate(-pivot);
+            Put(t, at, size, c);
             GUI.matrix = was;
         }
 
@@ -112,9 +116,9 @@ namespace Ends
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
                 var r = new Rect(part.Value.x * w, 0f, part.Value.width * w, UI.H);
-                UI.BeginGroup(r); // so that nothing of one player's reaches into the other's half
+                GUI.BeginGroup(r); // so that nothing of one player's reaches into the other's half
                 if (open) Own(c, view, p, new Rect(0f, 0f, r.width, r.height), r.x);
-                UI.EndGroup();
+                GUI.EndGroup();
                 if (part.Value.x > 0f) UI.Fill(new Rect(r.x - 2f, 0f, 4f, UI.H), Color.black);
             }
         }
@@ -134,8 +138,8 @@ namespace Ends
             Marks(c, view, p, r, left);
             if (me.Awake) Aim(c, view, p, r, left); else UI.Text(new Rect(r.x, r.center.y + 40f, r.width, 50f), "OOF!", 40, UI.Danger, TextAnchor.MiddleCenter, true, 3);
             Jobs(c, p, r);
-            Hand(c, view, p, r);
-            Warn(c, view, p, r);
+            Hand(c, view, p, r, left);
+            Warn(c, view, p, r, left);
             if (told < 16f) Hints(p, r, Mathf.Clamp01(16f - told));
         }
 
@@ -189,8 +193,8 @@ namespace Ends
                 for (int k = 0; k < 4; k++)
                 {
                     Vector2 off = new Vector2(k == 1 || k == 2 ? 1f : -1f, k >= 2 ? 1f : -1f) * size;
-                    Put(corner, at + off + new Vector2(1.5f, 1.5f), 11f, new Color(0f, 0f, 0f, 0.5f), k * 90f);
-                    Put(corner, at + off, 11f, tone, k * 90f);
+                    Put(corner, at + off + new Vector2(1.5f, 1.5f), 11f, new Color(0f, 0f, 0f, 0.5f), k * 90f, left);
+                    Put(corner, at + off, 11f, tone, k * 90f, left);
                 }
             UI.Circle(mid, 5f, new Color(0f, 0f, 0f, 0.45f));
             UI.Circle(mid, 3f, Color.white);
@@ -208,7 +212,7 @@ namespace Ends
             if (Spot(eye, there, left, out var at, out _) && at.x > 60f && at.x < r.width - 60f && at.y > 240f && at.y < r.height - 220f) { Put(cross, at, 20f, tone); return; }
             float turn = Bearing(eye, there - c.C[p].Pos);
             Vector2 way = Quaternion.Euler(0f, 0f, turn) * Vector2.down;
-            Put(arrow, r.center + new Vector2(way.x * Mathf.Min(r.width * 0.36f, 420f), way.y * 270f), 26f, tone, turn);
+            Put(arrow, r.center + new Vector2(way.x * Mathf.Min(r.width * 0.36f, 420f), way.y * 270f), 26f, tone, turn, left);
         }
 
         void Jobs(Cleanup c, int p, Rect r)
@@ -226,7 +230,7 @@ namespace Ends
         }
 
         /// <summary>What's in hand, and which way its room is.</summary>
-        void Hand(Cleanup c, EndsView view, int p, Rect r)
+        void Hand(Cleanup c, EndsView view, int p, Rect r, float left)
         {
             var me = c.C[p];
             if (me.Hand < 0) return;
@@ -241,11 +245,11 @@ namespace Ends
             var line = new Rect(card.x, card.yMax + 6f, wide, 34f);
             if (here) { UI.Text(line, t.Kind == Kind.Plug ? "Find its port" : "Find its place", 21, Color.white, TextAnchor.MiddleCenter, true, 0); return; }
             UI.Text(new Rect(line.x + 34f, line.y, wide - 34f, 34f), "To the " + rooms[(int)room].ToLower(), 21, Color.Lerp(tones[(int)room], Color.white, 0.35f), TextAnchor.MiddleCenter, true, 0);
-            Put(arrow, new Vector2(line.x + 20f, line.center.y), 14f, Color.white, Bearing(view.Eye(p), Station.Next(me.Pos, Station.Middle(room)) - me.Pos));
+            Put(arrow, new Vector2(line.x + 20f, line.center.y), 14f, Color.white, Bearing(view.Eye(p), Station.Next(me.Pos, Station.Middle(room)) - me.Pos), left);
         }
 
         /// <summary>What needs doing right now; only the most urgent of it.</summary>
-        void Warn(Cleanup c, EndsView view, int p, Rect r)
+        void Warn(Cleanup c, EndsView view, int p, Rect r, float left)
         {
             bool narrow = r.width < 1200f;
             float y = 258f, warn = c.Warning;
@@ -257,7 +261,7 @@ namespace Ends
                 UI.Text(new Rect(r.center.x - 300f, y + 8f, 600f, 62f), warn > 0f ? "ENGINES IN " + Mathf.CeilToInt(warn) : "HOLD ON!", 50, blink ? Color.white : Amber, TextAnchor.MiddleCenter, true, 3);
                 UI.Text(new Rect(r.center.x - 240f, y + 72f, 480f, 38f), "Everything loose flies to the " + (lab ? "lab" : "galley"), narrow ? 24 : 26, Color.white, TextAnchor.MiddleCenter, true, 1);
                 float turn = Bearing(view.Eye(p), c.Falls(c.Next));
-                Put(arrow, new Vector2(r.center.x - 262f, y + 60f), 26f, Color.white, turn); Put(arrow, new Vector2(r.center.x + 262f, y + 60f), 26f, Color.white, turn);
+                Put(arrow, new Vector2(r.center.x - 262f, y + 60f), 26f, Color.white, turn, left); Put(arrow, new Vector2(r.center.x + 262f, y + 60f), 26f, Color.white, turn, left);
                 y += 134f;
             }
             void Line(string text, float since, float life, Color tone)

@@ -36,11 +36,15 @@ namespace Spy
         public static void Icon(Rect r, int what, float alpha = 1f) => Part(r, Icons, new Rect(what % Across / (float)Across, 1f - (what / Across + 1f) / Down, 1f / Across, 1f / Down), new Color(1f, 1f, 1f, alpha));
         public static void Put(Rect r, Mark m, Color c) => Part(r, Marks, new Rect((int)m % 4 * 0.25f, 1f - ((int)m / 4 + 1f) / 3f, 0.25f, 1f / 3f), c);
 
-        public static void Put(Vector2 at, float size, Mark m, Color c, float turn = 0f)
+        public static void Put(Vector2 at, float size, Mark m, Color c) => Put(new Rect(at.x - size, at.y - size, size * 2f, size * 2f), m, c);
+
+        /// <summary>The same, turned clockwise by so many degrees. `left` is where the group it is drawn in starts: GUI.matrix counts from the edge of the screen.</summary>
+        public static void Put(Vector2 at, float size, Mark m, Color c, float turn, float left)
         {
             var was = GUI.matrix;
-            if (turn != 0f) UI.Turn(at, turn);
-            Put(new Rect(at.x - size, at.y - size, size * 2f, size * 2f), m, c);
+            var pivot = new Vector2(at.x + left, at.y);
+            GUI.matrix = was * Matrix4x4.TRS(pivot, Quaternion.Euler(0f, 0f, turn), Vector3.one) * Matrix4x4.Translate(-pivot);
+            Put(at, size, m, c);
             GUI.matrix = was;
         }
 

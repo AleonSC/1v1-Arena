@@ -160,17 +160,14 @@ namespace UnityEngine
         public static float PerlinNoise(float x, float y) => 0.5f + 0.25f * (Sin(x * 2.1f + y) + Sin(y * 2.7f - x * 1.3f)); // near enough
     }
 
-    /// <summary>Only what turns a flat picture.</summary>
-    public struct Quaternion { internal float z; public static Quaternion identity => default; public static Quaternion Euler(float x, float y, float z) => new() { z = z }; }
-    /// <summary>Only what moves, turns and scales a flat picture.</summary>
+    public struct Quaternion { public static Quaternion identity => default; }
+    /// <summary>Only what moves and scales a flat picture.</summary>
     public struct Matrix4x4
     {
-        internal SKMatrix Sk;
+        internal float x, y, sx, sy;
         public static Matrix4x4 identity => Scale(Vector3.one);
         public static Matrix4x4 Scale(Vector3 s) => TRS(Vector3.zero, Quaternion.identity, s);
-        public static Matrix4x4 Translate(Vector3 at) => TRS(at, Quaternion.identity, Vector3.one);
-        public static Matrix4x4 TRS(Vector3 at, Quaternion turn, Vector3 s) => new() { Sk = SKMatrix.CreateScale(s.x, s.y).PostConcat(SKMatrix.CreateRotationDegrees(turn.z)).PostConcat(SKMatrix.CreateTranslation(at.x, at.y)) };
-        public static Matrix4x4 operator *(Matrix4x4 a, Matrix4x4 b) => new() { Sk = b.Sk.PostConcat(a.Sk) };
+        public static Matrix4x4 TRS(Vector3 at, Quaternion turn, Vector3 s) => new() { x = at.x, y = at.y, sx = s.x, sy = s.y };
     }
 
     [Flags] public enum HideFlags { None, HideAndDontSave = 61, DontUnloadUnusedAsset = 32 }
@@ -307,9 +304,7 @@ namespace UnityEngine
         public static Color color = Color.white;
         public static GUISkin skin = new();
         static Matrix4x4 at = Matrix4x4.identity;
-        public static Matrix4x4 matrix { get => at; set { at = value; Canvas.SetMatrix(at.Sk); } }
-        public static void BeginGroup(Rect r) => throw new NotSupportedException(); // no picture on the menu has one
-        public static void EndGroup() => throw new NotSupportedException();
+        public static Matrix4x4 matrix { get => at; set { at = value; Canvas.SetMatrix(SKMatrix.CreateScaleTranslation(at.sx, at.sy, at.x, at.y)); } }
 
         internal static void Put(Texture t, SKRect from, SKRect to)
         {

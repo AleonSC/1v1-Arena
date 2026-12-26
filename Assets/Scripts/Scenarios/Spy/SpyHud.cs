@@ -51,9 +51,9 @@ namespace Spy
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
                 var r = new Rect(part.Value.x * w, 0f, part.Value.width * w, h);
-                UI.BeginGroup(new Rect(r.x, 0f, r.width, h - High)); // so that nothing of one player's reaches into the other's half
-                if (open) Own(hunt, lenses[p], p, r.width, h);
-                UI.EndGroup();
+                GUI.BeginGroup(new Rect(r.x, 0f, r.width, h - High)); // so that nothing of one player's reaches into the other's half
+                if (open) Own(hunt, lenses[p], p, r.width, h, r.x);
+                GUI.EndGroup();
             }
             if (shared) { UI.Fill(new Rect(w / 2f - 7f, 0f, 14f, h), Card); UI.Fill(new Rect(w / 2f - 3f, 0f, 6f, h), Ink); }
             Strip(hunt, w, h);
@@ -62,7 +62,7 @@ namespace Spy
         static Vector2 On(Vector2 at, float w, float h) => new Vector2((at.x + 1f) * 0.5f * w, (1f - at.y) * 0.5f * h);
 
         /// <summary>One player's part of the screen, w wide.</summary>
-        void Own(Hunt hunt, Lens lens, int p, float w, float h)
+        void Own(Hunt hunt, Lens lens, int p, float w, float h, float left)
         {
             // Somewhere in there
             if (hunt.Hinted >= 0)
@@ -94,7 +94,7 @@ namespace Spy
             }
 
             var b = blots[p];
-            if (b.Age < Rules.Wait) Put(On(b.At, w, h), 105f * Mathf.Min(1f, 0.6f + b.Age * 7f), Mark.Blot, UI.Alpha(Ink, 0.92f * Mathf.Clamp01((Rules.Wait - b.Age) * 3f)), b.Turn);
+            if (b.Age < Rules.Wait) Put(On(b.At, w, h), 105f * Mathf.Min(1f, 0.6f + b.Age * 7f), Mark.Blot, UI.Alpha(Ink, 0.92f * Mathf.Clamp01((Rules.Wait - b.Age) * 3f)), b.Turn, left);
 
             // The glass
             Vector2 glass = On(lens.Ring, w, h);
@@ -184,7 +184,7 @@ namespace Spy
                 if (owner >= 0)
                 {
                     float k = Mathf.Clamp01(stamped[i] / 0.14f);
-                    Put(new Vector2(mid.x, r.y + 8f + pic / 2f), pic * 0.56f * Mathf.Lerp(2.2f, 1f, k * k), Mark.Stamp, UI.Alpha(Players[owner], k), -12f + i * 5 % 9 - 4f);
+                    Put(new Vector2(mid.x, r.y + 8f + pic / 2f), pic * 0.56f * Mathf.Lerp(2.2f, 1f, k * k), Mark.Stamp, UI.Alpha(Players[owner], k), -12f + i * 5 % 9 - 4f, 0f);
                 }
             }
             GUI.matrix = was;
