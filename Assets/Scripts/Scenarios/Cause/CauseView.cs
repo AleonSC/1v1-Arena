@@ -208,6 +208,9 @@ namespace TrafficStop
             officer.Arms.OfficerArms(s, mood, eyes[cop].At, eyes[cop].Turn, dt);
             driver.Place(true);
             officer.Place(s.Phase != Phase.Rig && !(s.Phase == Phase.Stop && s.Since < 1.7f));
+            // Onto the roof with it, ahead of the rack.
+            float left = s.Officer.At.x < 0f ? -1f : 1f;
+            officer.Doff(new Vector3(0.45f * left, 1.398f, -0.02f), Quaternion.Euler(0f, 90f * left + 12f, 0f), Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.2f, 0.7f, officer.Body.Leaning)));
 
             bool on = s.Outcome == 0;
             float glare = on && s.Trouble == Nuisance.Truck && s.TroubleFor > Rules.HornTime ? Mathf.Clamp01((Rules.HornTime + Rules.BlindTime - s.TroubleFor) * 1.2f) : 0f;

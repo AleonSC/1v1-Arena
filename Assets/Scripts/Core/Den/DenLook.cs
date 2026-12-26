@@ -150,11 +150,11 @@ namespace Den
             return m;
         }
 
-        /// <summary>Where a card's face is on Cards.png: rank * 2, plus 1 for a black one. base.py has the same: eight in a row, 256 x 358 each.</summary>
+        /// <summary>Where a card's face is on Cards.png: its number as in CardGame, and after those the back. base.py has the same: nine in a row, 227 x 317 each.</summary>
         public static Vector4 CardAt(int card)
         {
-            const float sheet = 2048f, wide = 256f, tall = 358f, inset = 3f;
-            return new Vector4((wide - inset * 2f) / sheet, (tall - inset * 2f) / sheet, (card % 8 * wide + inset) / sheet, 1f - ((card / 8 + 1) * tall - inset) / sheet);
+            const float sheet = 2048f, wide = 227f, tall = 317f, inset = 3f;
+            return new Vector4((wide - inset * 2f) / sheet, (tall - inset * 2f) / sheet, (card % 9 * wide + inset) / sheet, 1f - ((card / 9 + 1) * tall - inset) / sheet);
         }
 
         public static Color Rgb(uint hex) => new Color((hex >> 16 & 255) / 255f, (hex >> 8 & 255) / 255f, (hex & 255) / 255f);

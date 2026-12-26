@@ -24,6 +24,8 @@ namespace Sunder
         /// <summary>Coming back from another shot: how far off that one was, and how much of it is left.</summary>
         Vector3 fromAt, fromLook, aside, asideSpeed;
         float left;
+        /// <summary>How far its player looks round, to the right and up, -1 to 1.</summary>
+        Vector2 round;
         Shot shot = Shot.End;
         bool placed;
 
@@ -119,7 +121,7 @@ namespace Sunder
         static Vector3 Spot(Duel d, SunderFighter[] figures, int i)
         {
             Fighter f = d.P[i], o = d.P[1 - i];
-            return f.Hidden ? Duel.Ambush(o) + Vector3.up * Rules.Middle : figures[i].Heart;
+            return f.Hidden ? Duel.Ambush(f, o) + Vector3.up * Rules.Middle : figures[i].Heart;
         }
 
         /// <summary>Keeps an eye on one of them. The further it falls behind the harder it tries, but it glides after one who has vanished.</summary>
@@ -185,6 +187,13 @@ namespace Sunder
             // The other one has to stay in the picture, whatever the camera is busy with.
             var there = Vector3.Lerp(look, rival, Mathf.Clamp01((Vector3.Angle(rival - at, look - at) - (narrow ? 12f : 19f)) / 40f));
             look = Vector3.Lerp(look, there, 0.85f);
+            // Unless its player looks round. It comes back by itself.
+            round = cut ? Vector2.zero : Vector2.Lerp(round, Controls.FightLook(player), 1f - Mathf.Exp(-dt * 7f));
+            if (round.sqrMagnitude < 1e-4f) return;
+            var by = Quaternion.AngleAxis(round.x * 110f, Vector3.up) * Quaternion.AngleAxis(-round.y * 32f, right);
+            at = Clear(d, focus, focus + by * (at - focus));
+            at.y = Mathf.Max(at.y, 0.35f);
+            look = focus + by * (look - focus);
         }
 
         /// <summary>Close on whoever has the stage, from low in front; then away from it as it bursts.</summary>

@@ -10,6 +10,8 @@ Shader "Cause/Glass"
         Pass
         {
             CGPROGRAM
+            // Or the Editor draws it plain light blue until it has been compiled.
+            #pragma editor_sync_compilation
             #pragma target 3.5
             #pragma vertex vert
             #pragma fragment frag
