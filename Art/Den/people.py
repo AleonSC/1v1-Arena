@@ -144,6 +144,12 @@ if __name__ == '__main__':
                     if f in POSES[p]: held.merge(kitchen.only(kitchen.Kitchen(), f if f == 'Spoon' else f + '0'), standing(x, 0, 0, a) @ placed(POSES[p][f]))
                 them.append(held)
             show(what, them, (1700, 560), (0, 1.35, 5.4), (0, 0.72, 0), 19)
+        if what == 'film':  # with the instant camera, and what it looks like from behind
+            import polaroid
+            them = []
+            for i, (p, a) in enumerate((('film', 20), ('film-up', 40), ('film-down', -30), ('film-round', 160), ('selfie', 25), ('selfie-up', -25), ('selfie-down', 50), ('selfie-round', 170))):
+                x = (i - 3.5) * 0.66; them.append(guest(LOOKS[i % 5], p, (x, 0, a))); held = Model('held'); keep = held.place; polaroid.Camera(held); cam = Model('cam'); cam.merge(held, standing(x, 0, 0, a) @ placed(POSES[p]['Cam'])); them.append(cam)
+            show(what, them, (1800, 640), (0, 1.35, 5.4), (0, 0.75, 0), 20.5)
         if what == 'shop': show(what, [guest(o, p, a) for i, (o, p, a) in enumerate(zip(BUYS, ('stand', 'wave.2', 'stand', 'walk.1', 'stand', 'dress', 'stand', 'walk.3'), row(8, 0.62)))], (1900, 760), (0.6, 1.25, 5.6), (0, 0.72, 0), 17)
         if what == 'shopback': show(what, [guest(dict(o, Back=b), 'stand', a) for o, b, a in zip(BUYS, (8, 9, 10, 8), row(4, 0.7))], (1300, 760), (0.9, 1.35, -4.6), (0, 0.72, 0), 17)
         if what == 'mail': show(what, [guest(LOOKS[i % 5], p, a) for i, (p, a) in enumerate(zip(('read.1', 'read.2', 'read.4', 'mail.1', 'mail.3', 'fetch.2', 'fetch.4', 'unbox.1', 'unbox.4', 'unbox.6'), row(10, 0.72)))], (2000, 560), (3.0, 1.9, 7.4), (0, 0.42, 0), 15)

@@ -61,7 +61,7 @@ namespace Den.Sim
     }
 
     /// <summary>Mail and Parcel are at the front door too: what it's for depends on what they have in their hand, or outside.</summary>
-    public enum Use { None, Seat, Wardrobe, Phone, Boombox, Lights, Door, Shelf, Arcade, Fridge, Catalogue, Mail, Parcel }
+    public enum Use { None, Seat, Wardrobe, Phone, Boombox, Lights, Door, Shelf, Arcade, Fridge, Catalogue, Camera, Album, Mail, Parcel }
 
     /// <summary>Something to press a button at. At: where it is, From: where you stand for it.</summary>
     public struct Spot
@@ -174,6 +174,9 @@ namespace Den.Sim
             new Vector2(1.72f, -0.94f), new Vector2(2.46f, -1.26f), new Vector2(1.05f, -1.25f), new Vector2(1.41f, -1.88f),
         };
 
+        /// <summary>A little ledge on the wall between the bookshelf and the TV: the instant camera's place on it, and the album's.</summary>
+        public static readonly Vector3 Ledge = new Vector3(-0.10f, 1.20f, Deep), LedgeCam = new Vector3(-0.27f, 1.20f, Deep - 0.085f), LedgeBook = new Vector3(0.06f, 1.20f, Deep - 0.075f);
+
         public static readonly Spot[] Spots =
         {
             new Spot { What = Use.Wardrobe, At = new Vector2(2.55f, 2.1f), From = new Vector2(2.5f, 1.5f), Reach = 0.75f },
@@ -185,6 +188,8 @@ namespace Den.Sim
             new Spot { What = Use.Arcade, At = new Vector2(ArcadeX - 0.25f, ArcadeZ), From = new Vector2(1.90f, ArcadeZ + 0.19f), Reach = 0.55f },
             new Spot { What = Use.Fridge, At = new Vector2(FridgeX, FridgeFront), From = FridgeStand, Reach = 0.6f },
             new Spot { What = Use.Catalogue, At = new Vector2(-0.80f, -0.62f), From = new Vector2(-0.30f, -0.62f), Reach = 0.6f },
+            new Spot { What = Use.Camera, At = new Vector2(LedgeCam.x, 2.0f), From = new Vector2(-0.36f, 1.80f), Reach = 0.45f },
+            new Spot { What = Use.Album, At = new Vector2(LedgeBook.x, 1.85f), From = new Vector2(0.10f, 1.66f), Reach = 0.45f },
         };
 
         // ------------------------------------------------------------------ the catalogue, and the mail

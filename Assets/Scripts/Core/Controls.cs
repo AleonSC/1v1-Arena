@@ -619,6 +619,9 @@ public static class Controls
         return new Vector2(turn.x, -turn.y);
     }
 
+    /// <summary>The instant camera, the other way round: V, player 2's right Shift, or Y (triangle) on a gamepad. who: as in LocalHeld.</summary>
+    public static bool TurnPressed(int who) => who != 1 && FpsKeyPressed(DenView) || who != 0 && FpsKeyPressed(HandCancel1) || PadInfoPressed(who);
+
     /// <summary>V, or a press on the right stick of any gamepad: the living room through your own eyes, or from outside.</summary>
     public static bool ViewPressed() => FpsKeyPressed(DenView) || PadViewPressed();
 

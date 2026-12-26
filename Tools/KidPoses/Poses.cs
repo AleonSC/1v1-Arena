@@ -33,7 +33,7 @@ static class Poses
     /// <summary>ground: how high the floor is under them, where there is one.</summary>
     static void Put(string name, Stance s, float? ground = 0f) =>
         all[name] = "{\"limbs\":{" + string.Join(",", Enumerable.Range(0, Frame.Limbs).Select(i => "\"" + (Limb)i + "\":" + Spot(s.At[i], s.Turn[i]))) + "},\"bones\":[" + Bones(s) + "],\"long\":" + List(s.LongL, s.LongR) + ",\"slim\":" + N(s.Slim) + ",\"eyes\":" + N(s.Eyes)
-            + ",\"mouth\":\"" + s.Mouth + "\",\"angry\":" + Yes(s.Angry) + ",\"pad\":" + Yes(s.PadShown) + ",\"at\":[0,0,0],\"ground\":" + (ground.HasValue ? N(ground.Value) : "null") + (s.Treat == Food.None ? "" : ",\"" + s.Treat + "\":" + Spot(s.TreatAt, s.TreatTurn)) + (s.Spoon ? ",\"Spoon\":" + Spot(s.SpoonAt, s.SpoonTurn) : "") + "}";
+            + ",\"mouth\":\"" + s.Mouth + "\",\"angry\":" + Yes(s.Angry) + ",\"pad\":" + Yes(s.PadShown) + ",\"at\":[0,0,0],\"ground\":" + (ground.HasValue ? N(ground.Value) : "null") + (s.Treat == Food.None ? "" : ",\"" + s.Treat + "\":" + Spot(s.TreatAt, s.TreatTurn)) + (s.Spoon ? ",\"Spoon\":" + Spot(s.SpoonAt, s.SpoonTurn) : "") + (s.CamShown ? ",\"Cam\":" + Spot(s.Cam, s.CamTurn) : "") + "}";
 
     /// <summary>A few moments of the same thing.</summary>
     static void Many(string name, int count, float from, float to, Action<Stance, float> take, float? ground = 0f)
@@ -64,6 +64,14 @@ static class Poses
         Doing_("dress", 1, 1f, 1f, (g, v) => { g.Now = Doing.Dressing; g.Clock = v; });
         Doing_("cheer", 2, 0f, 0.2f, (g, v) => { g.Now = Doing.Free; g.Mood = 1f; });
         Doing_("sulk", 1, 0f, 0f, (g, v) => { g.Now = Doing.Free; g.Mood = -1f; });
+        // With the instant camera: straight ahead, up and down, and as far round as their body lags behind.
+        void Films(string name, Lens lens, float yaw, float pitch, float since = 9f) => Many(name, 1, 0f, 0f, (s, v) =>
+        {
+            var g = new Guest { At = Vector2.zero, Turn = 0f, Now = Doing.Free, Lens = lens, Yaw = yaw, Pitch = pitch, Since = since };
+            s.Take(g, 2f, 0.6f, new Vector3(0f, 1.05f, 0f) + Gaze.To(yaw, lens == Lens.Selfie ? -pitch : pitch) * 3f);
+        });
+        Films("film", Lens.Eye, 0f, 0f); Films("film-up", Lens.Eye, 0f, -45f); Films("film-down", Lens.Eye, 0f, 45f); Films("film-round", Lens.Eye, 30f, 5f);
+        Films("selfie", Lens.Selfie, 0f, 0f); Films("selfie-up", Lens.Selfie, 0f, 40f); Films("selfie-down", Lens.Selfie, 0f, -40f); Films("selfie-round", Lens.Selfie, -25f, 15f);
         // In the kitchen: out of the fridge, through the microwave, and eaten.
         foreach (var dish in Kitchen.Menu)
             Doing_("eat-" + dish.Name.ToLower().Replace(" & ", "-").Replace(' ', '-'), 16, 0.1f, Kitchen.MealTime(dish.Food), (g, v) =>

@@ -23,6 +23,7 @@ public enum Sound : byte
     Sever,
     FaceWhoosh, FaceBoom, FaceStep, FaceKick, FaceHat, FaceBass, FaceSpark, FaceWheels, FaceTock, FaceCharge, FacePuff, FaceLick, FaceChord,
     MicroHum, Munch, Gulp, Burp,
+    Shutter, Whirr, Clack, // the instant camera, and a magnet on the fridge
 }
 
 /// <summary>
@@ -273,6 +274,18 @@ public static class Sfx
         });
         clips[(int)Sound.Gulp] = Synth("Gulp", 0.3f, 112, (t, n) => (Sine(Sweep(170, 330, t, 0.12f), Mathf.Min(t, 0.12f)) * Env(t, 16) + (t > 0.13f ? Sine(Sweep(260, 90, t - 0.13f, 0.16f), t - 0.13f) * Env(t - 0.13f, 14) : 0f)) * 0.7f + n.Low(0.15f) * Env(t, 30) * 0.2f);
         clips[(int)Sound.Burp] = Synth("Burp", 0.55f, 113, (t, n) => (Saw(Sweep(96, 68, t, 0.55f), t) * 0.5f + n.Low(0.12f) * 0.5f) * (0.55f + 0.45f * Mathf.Abs(Mathf.Sin(t * 88f))) * Mathf.Clamp01(t * 30f) * Mathf.Clamp01((0.55f - t) * 6f) * 0.75f);
+        // The instant camera: the mirror goes up and down and the flash charges again, the rollers push the print out, and a magnet lands on tin.
+        clips[(int)Sound.Shutter] = Synth("Shutter", 0.5f, 120, (t, n) =>
+        {
+            float s = n.Low(0.7f), tap = t < 0.07f ? Env(t, 90) : Env(t - 0.07f, 60) * 0.8f;
+            return s * tap * 0.9f + Sine(t < 0.07f ? 420f : 260f, t) * tap * 0.35f + Sine(Sweep(3200f, 5200f, t, 0.5f), t) * 0.03f * Mathf.Clamp01((t - 0.1f) * 12f) * Mathf.Clamp01((0.5f - t) * 5f);
+        });
+        clips[(int)Sound.Whirr] = Synth("Whirr", 0.68f, 121, (t, n) =>
+        {
+            float on = Mathf.Clamp01(t * 30f) * Mathf.Clamp01((0.68f - t) * 22f), hz = 148f + 10f * Mathf.Sin(t * 9f);
+            return (Saw(hz, t) * 0.22f + Square(hz * 2.02f, t) * 0.07f + n.Low(0.35f) * 0.35f * (0.6f + 0.4f * Mathf.Sin(t * 180f))) * on * 0.8f + n.Low(0.6f) * Env(Mathf.Max(0f, t - 0.62f), 70f) * (t > 0.62f ? 0.6f : 0f);
+        });
+        clips[(int)Sound.Clack] = Synth("Clack", 0.22f, 122, (t, n) => (n.Low(0.75f) * Env(t, 110f) * 0.7f + (Sine(910f, t) + 0.5f * Sine(1470f, t)) * Env(t, 42f) * 0.22f + Sine(190f, t) * Env(t, 34f) * 0.5f) * Mathf.Clamp01(t * 900f));
         clips[(int)Sound.FaceChord] = Synth("FaceChord", 1.9f, 102, (t, n) =>
         {
             float s = 0f;

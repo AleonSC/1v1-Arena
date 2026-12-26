@@ -225,15 +225,15 @@ def FridgeDoor(m):
     m.tube([(-0.525, -0.062, 0.80), (-0.525, -0.092, 0.83), (-0.525, -0.092, 1.13), (-0.525, -0.062, 1.16)], 0.011, 'Steel', '#dfe3e6', seg=14, smooth_path=4)
     for z in (lo + 0.13, lo + 0.155): m.box((mid, -0.0625, z), (w - 0.06, 0.004, 0.008), 'Steel', '#dfe3e6', bevel=0.0015, seg=1)
     m.text('Polar', (-0.445, -0.0632, hi - 0.075), 0.055, 'Steel', '#dfe3e6', deep=0.003, fine=4)
-    # What's stuck on it.
+    # What's stuck on it. The middle is for the players' own pictures: see polaroid.py.
     for k, (ch, col, tw) in enumerate((('1', '#e8b820', -8), ('V', '#2a8f96', 6), ('1', '#4fae5a', 10))): m.text(ch, (-0.30 + k * 0.052, -0.0645, 1.275 + 0.008 * (k % 2)), 0.075, 'Plastic', col, deep=0.004, rot=(90, tw, 0), fine=4)
-    keep, m.place = m.place, m.place @ at((-0.135, -0.0632, 1.02), (0, 5, 0)); m.box((0, 0, 0), (0.155, 0.0012, 0.195), 'Paint', '#f6f1e2', smooth=1)  # drawn by somebody who lives here
+    keep, m.place = m.place, m.place @ at((-0.150, -0.0632, 0.505), (0, 5, 0)); m.box((0, 0, 0), (0.155, 0.0012, 0.195), 'Paint', '#f6f1e2', smooth=1)  # drawn by somebody who lives here
     line = lambda pts, col, w_=0.0022: m.tube([(x, -0.0014, z) for x, z in pts], w_, 'Paint', col, seg=5, flat=0.4)
     m.box((0, -0.0010, -0.075), (0.150, 0.0008, 0.036), 'Paint', '#7fb867', smooth=1); m.cyl((0.048, -0.0012, 0.066), 0.017, 0.0010, 'Paint', '#f2c14a', rot=(90, 0, 0), seg=20)
     for s, col in ((-1, '#c0392f'), (1, '#2a6fb0')):
         c = s * 0.030; m.ring((c, -0.0014, 0.022), 0.0125, 0.0016, 'Paint', col, rot=(90, 0, 0), seg=18, sides=5); line([(c, 0.009), (c, -0.028)], col); line([(c - 0.012, -0.062), (c, -0.028), (c + 0.012, -0.062)], col); line([(c - 0.018, 0.004 + s * 0.006), (c, -0.004), (c + 0.018, 0.004 - s * 0.006)], col)
-    m.place = keep; m.cyl((-0.143, -0.0665, 1.108), 0.011, 0.007, 'Plastic', '#e4528f', rot=(90, 0, 0), seg=18, bevel=0.002)
-    keep, m.place = m.place, m.place @ at((-0.36, -0.0632, 0.985), (0, -4, 0)); picture(m, 'Pizza', (0, 0, 0), 0.12, 0.12); m.box((0.0, -0.003, 0.055), (0.030, 0.006, 0.012), 'Plastic', '#2f6b4f', bevel=0.002); m.place = keep
+    m.place = keep; m.cyl((-0.158, -0.0665, 0.593), 0.011, 0.007, 'Plastic', '#e4528f', rot=(90, 0, 0), seg=18, bevel=0.002)
+    keep, m.place = m.place, m.place @ at((-0.365, -0.0632, 0.495), (0, -4, 0)); picture(m, 'Pizza', (0, 0, 0), 0.12, 0.12); m.box((0.0, -0.003, 0.055), (0.030, 0.006, 0.012), 'Plastic', '#2f6b4f', bevel=0.002); m.place = keep
     # In the door: eggs' neighbours.
     for z, high in ((lo + 0.14, 0.085), (lo + 0.60, 0.070), (lo + 1.00, 0.060)):
         m.box((mid, 0.062, z), (w - 0.110, 0.110, 0.008), 'Gloss', '#e4eae8', bevel=0.002, seg=1); m.box((mid, 0.115, z + high / 2), (w - 0.110, 0.006, high), 'Gloss', '#cfe4e2', bevel=0.002, seg=1)

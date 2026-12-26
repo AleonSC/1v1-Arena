@@ -69,6 +69,15 @@ namespace Den.Sim
             return false;
         }
 
+        /// <summary>Whoever has the instant camera, or -1. The lower number has it here too.</summary>
+        public int Holder { get { for (int i = 0; i < Most; i++) if (Guests[i].Here && Guests[i].Lens != Lens.None) return i; return -1; } }
+        /// <summary>Somebody else has it.</summary>
+        public bool Snapping(Guest but)
+        {
+            foreach (var g in Guests) if (g != but && g.Here && g.Lens != Lens.None) return true;
+            return false;
+        }
+
         /// <summary>Whoever plays at the arcade cabinet, or -1. If two got there at the same moment, the lower number has it.</summary>
         public int Player { get { for (int i = 0; i < Most; i++) if (Guests[i].Now == Doing.Arcade) return i; return -1; } }
 

@@ -11,7 +11,7 @@ using UnityEngine;
 ///
 /// There are two TVs, each with a console for two. Offline one match runs at a time. Online there can be four people in the room,
 /// with one match at each TV and the rest looking on, or in the nook with the board games: see GameManager.Lobby.cs and
-/// GameManager.DenTable.cs. The arcade cabinet is in GameManager.DenArcade.cs, and the kitchen in GameManager.DenKitchen.cs.
+/// GameManager.DenTable.cs. The arcade cabinet is in GameManager.DenArcade.cs, the kitchen in GameManager.DenKitchen.cs, and the instant camera in GameManager.DenPolaroid.cs.
 /// </summary>
 public partial class GameManager
 {
@@ -103,6 +103,7 @@ public partial class GameManager
             dimmer.Load(PlayerPrefs.GetFloat("denLamps", Dimmer.Cosy));
             ownEyes = PlayerPrefs.GetInt("denEyes", 0) != 0;
             NewArcade();
+            LoadAlbum();
         }
         den.Shown = true;
         SwitchTvsOn();
@@ -125,6 +126,7 @@ public partial class GameManager
         if (music != null) music.Play(-1, 0f, 10f);
         UI.StopTyping();
         over = Over.None;
+        fresh = opened = hanging = null;
     }
 
     /// <summary>Someone else in the other seat. Whoever is there goes home first.</summary>
@@ -256,6 +258,7 @@ public partial class GameManager
             if (ours) Digest(p, g);
             if (Mine(p) && InDen) Dim(p, g, dt);
             Heard(p, g);
+            HeardCamera(p, g);
             if (ours) worn[p] = g.Now == Doing.Dressing && p == dresser ? trying : Wears(p);
         }
 
@@ -267,6 +270,8 @@ public partial class GameManager
             if (me.Now == Doing.Walking) me.Set(Doing.Free);
             else me.StandUp();
         }
+        // And for the camera it's the same.
+        if (me.Lens != Lens.None) for (int p = 0; p < Me; p++) if (party.Guests[p].Here && party.Guests[p].Lens != Lens.None) me.Lens = Lens.None;
         for (int p = 1; !visiting && p < Party.Most; p++)
         {
             bool here = party.Guests[p].Here;
@@ -336,6 +341,7 @@ public partial class GameManager
         den.Shop.Savings(profiles[0].Savings.Cents);
         TuneTvs(dt);
         den.Step(party, shot, tvAt, shot == DenRoom.Shot.Table ? TableEyes : shot == DenRoom.Shot.Shelf ? chooser : shot == DenRoom.Shot.Fridge ? cook : shot == DenRoom.Shot.Arcade ? party.Player : dresser, eyes, dimmer.Light, dt);
+        StepCamera(dt);
         StepRehearsal(dt);
         TableHeard();
         if (Controls.MusicPressed() && !UI.Typing) Sfx.MusicOff = !Sfx.MusicOff;
@@ -366,6 +372,7 @@ public partial class GameManager
         for (int p = 0; p < Party.Most; p++) if (Mine(p) && party.Guests[p].Now == Doing.Unboxing) { dresser = p; return DenRoom.Shot.Parcel; }
         if (over == Over.Shelf) return DenRoom.Shot.Shelf;
         if (over == Over.Fridge) return DenRoom.Shot.Fridge;
+        if (over == Over.Door) return DenRoom.Shot.Door;
         if (LocalAtTable && phase != Phase.Connecting) return DenRoom.Shot.Table;
         if (LocalAtArcade && phase != Phase.Connecting) return DenRoom.Shot.Arcade;
         if (!LocalLinked || phase == Phase.Connecting || rival != Rival.Online && homeward[1]) return DenRoom.Shot.Room;
@@ -375,11 +382,12 @@ public partial class GameManager
 
     /// <summary>
     /// Whose own eyes the room is seen through, a bit each. Two at this machine get half the screen each. Whoever is plugged in and only
-    /// waits for others sees the room from outside, unless somebody next to them is still walking about.
+    /// waits for others sees the room from outside, unless somebody next to them is still walking about. With the instant camera in their hand
+    /// it's always like that.
     /// </summary>
     int Eyes()
     {
-        if (!ownEyes || shot != DenRoom.Shot.Room) return 0;
+        if (!ownEyes && Filming < 0 || shot != DenRoom.Shot.Room) return 0;
         int open = 0, linked = 0;
         for (int p = 0; p < Party.Most; p++)
         {
@@ -418,8 +426,10 @@ public partial class GameManager
         if (over == Over.Shelf) { ShelfKeys(Time.unscaledDeltaTime); return; }
         if (over == Over.Fridge) { FridgeKeys(Time.unscaledDeltaTime); return; }
         if (over == Over.Catalogue) { CatalogueKeys(Time.unscaledDeltaTime); return; }
+        if (over == Over.Album) { AlbumKeys(Time.unscaledDeltaTime); return; }
+        if (over == Over.Door) { DoorKeys(Time.unscaledDeltaTime); return; }
         if (over != Over.None) { if (!UI.Typing) FocusKeys(); return; }
-        if (shot == DenRoom.Shot.Room && Controls.ViewPressed()) SwapView();
+        if (shot == DenRoom.Shot.Room && Filming < 0 && Controls.ViewPressed()) SwapView(); // see CameraKeys
 
         // Player 2 joins with their own button, once it's clear which keys aren't player 1's.
         if (rival == Rival.None && !homeward[1] && shot == DenRoom.Shot.Room && Controls.LocalPressed(1, Controls.Action) && (firstSeen || !Controls.LocalPressed(-1, Controls.Action))) { firstSeen = true; Invite(Rival.Friend); return; }
@@ -429,6 +439,8 @@ public partial class GameManager
             var g = party.Guests[p];
             if (!Mine(p) || !g.Here || homeward[p]) continue;
             if (g.Now == Doing.Dressing) { WardrobeKeys(p); continue; }
+            if (g.Lens != Lens.None) { CameraKeys(p, g); continue; }
+            if (Pictured(p, g) && Controls.InfoPressed(Devices(p))) { OpenDoor(p); return; }
             if (g.Now == Doing.Reading) { if (g.Clock > 0.3f && Controls.LocalPressed(Devices(p), Controls.Action)) g.StandUp(); continue; } // not yet, or not any more
             if (g.Now == Doing.Arcade) { if (Controls.LocalAway(Devices(p))) g.Set(Doing.Free); continue; } // see StepArcade
             if (shot == DenRoom.Shot.Tv) continue; // see TvStep
@@ -449,6 +461,9 @@ public partial class GameManager
         TablePointing();
     }
 
+    /// <summary>They stand at the fridge, and there's something on it.</summary>
+    bool Pictured(int p, Guest g) => album.Door.Count > 0 && shot == DenRoom.Shot.Room && g.Now == Doing.Free && g.Near(party, out _) == Use.Fridge;
+
     /// <summary>Alone in our own room, with a seat for a bot.</summary>
     bool MayCallBot => rival == Rival.None && !Online && !homeward[1];
 
@@ -457,9 +472,12 @@ public partial class GameManager
         if (UI.Typing) { UI.StopTyping(); return; }
         if (over == Over.Shelf && dealing >= 0) { CloseList(); return; }
         if (over == Over.Catalogue) { if (sealedFor < 0f) CloseCatalogue(); return; }
+        if (over == Over.Album) { if (opened != null) CloseUp(); else CloseAlbum(); return; }
+        if (over == Over.Door) { LeaveDoor(); return; }
         if (over != Over.None) { Show(over == Over.Settings && settingsFrom == Over.Menu ? Over.Menu : Over.None); return; }
         for (int p = 0; p < Party.Most; p++) if (Mine(p) && party.Guests[p].Now == Doing.Dressing) { CloseWardrobe(p); return; }
         if (ArcadePlayer >= 0) { party.Guests[ArcadePlayer].Set(Doing.Free); return; }
+        if (Filming >= 0) { party.Guests[Filming].Lens = Lens.None; return; }
         if (shot == DenRoom.Shot.Tv || shot == DenRoom.Shot.Table) { party.Guests[Me].StandUp(); return; }
         Show(Over.Menu);
     }
@@ -478,6 +496,8 @@ public partial class GameManager
             case Use.Mail: case Use.Parcel: g.Go(what); break;
             case Use.Shelf: OpenShelf(p); break;
             case Use.Fridge: OpenFridge(p); break;
+            case Use.Camera: TakeCamera(p); break;
+            case Use.Album: OpenAlbum(p); break;
             case Use.Lights: dimmer.Press(p); break; // see Dim
             case Use.Boombox:
                 tapes[p]++;
@@ -521,6 +541,7 @@ public partial class GameManager
         pointed = Use.None;
         if (shot != DenRoom.Shot.Room || !Controls.LocalPointer(out var pos, clicks)) return;
         var g = party.Guests[Me];
+        if (g.Lens != Lens.None) return; // see CameraKeys
         bool own = den.ViewOf(Me) >= 0;
         if (own && (g.Down || g.Now == Doing.Arcade)) return; // they're looking round, and Action gets them up, or the arcade has all their attention
         var pixel = own ? den.Pane(0).center : new Vector2(pos.x * Screen.height + Screen.width * 0.5f, (pos.y + 0.5f) * Screen.height);
@@ -535,7 +556,7 @@ public partial class GameManager
             return true;
         }
         for (int i = 0; i < Floor.Seats.Length; i++) if (!party.Taken(i, g) && Nearer(Use.Seat, i)) { pointed = Use.Seat; pointedSeat = i; }
-        foreach (var s in Floor.Spots) if (!(s.What == Use.Arcade && party.AtArcade(g) || s.What == Use.Fridge && party.AtFridge(g) || s.What == Use.Catalogue && party.Reading(g)) && Nearer(s.What, -1)) { pointed = Really(s.What, Me); pointedSeat = -1; }
+        foreach (var s in Floor.Spots) if (!(s.What == Use.Arcade && party.AtArcade(g) || s.What == Use.Fridge && party.AtFridge(g) || s.What == Use.Catalogue && party.Reading(g) || s.What == Use.Camera && party.Snapping(g)) && Nearer(s.What, -1)) { pointed = Really(s.What, Me); pointedSeat = -1; }
 
         bool click = false;
         foreach (var e in clicks) click |= e.Down;
@@ -592,6 +613,8 @@ public partial class GameManager
             case Use.Shelf: return new Vector3(Floor.NookX, 1.22f, Floor.BoxOut);
             case Use.Fridge: return new Vector3(Floor.FridgeX, 1.20f, Floor.FridgeFront);
             case Use.Lights: return new Vector3(-1.68f, 1.2f, 2.5f);
+            case Use.Camera: return Floor.LedgeCam + new Vector3(0f, 0.10f, 0f);
+            case Use.Album: return Floor.LedgeBook + new Vector3(0f, 0.10f, 0f);
             case Use.Arcade: return Floor.ArcadeGlass;
             case Use.Catalogue: return new Vector3(Floor.Thing("Catalogue").At.x, 0.06f, Floor.Thing("Catalogue").At.y);
             case Use.Mail: return Floor.MailSlot;

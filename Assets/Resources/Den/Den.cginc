@@ -13,6 +13,7 @@ half4 _DenPower;      // lamps, night, TVs, porch
 half4 _DenTv, _DenTv2; // what light the big and the small TV give, by what's on
 half4 _DenMood;       // dimmed lamps: how much faster their light falls off, and how much brighter it is where it's bright; how strong the bulbs look; how much mirrors show
 half4 _DenWarm;       // the lamps' colour: turned down, a bulb gets redder
+float4 _DenFlash;     // the instant camera's flash: where, and how bright
 half4 _DenBox;        // the light that falls out of the fridge, and the microwave's
 float _DenCount;      // how many of these there are
 float4 _DenBalls[28]; // heads, bodies and feet: middle and size. They keep the light off what's under them
@@ -106,6 +107,13 @@ half3 Boxes(float3 p, half3 n, half still)
          + half3(0.22, 0.14, 0.055) * Boxed(MICRO_AT, p, n, MICRO_HOLE, 1) * _DenBox.y;
 }
 
+// The flash, for as long as it's there. Nobody's eyes have the time to get used to it, so it comes on top of everything.
+half3 Flash(float3 p, half3 n)
+{
+    if (_DenFlash.w <= 0) return 0;
+    return half3(1, 0.98, 0.93) * (_DenFlash.w * From(_DenFlash.xyz, p, n, 1.5) * Nook(_DenFlash.xyz, p));
+}
+
 // The light on something that never moves.
 half3 Baked(float2 uv, float3 p, half3 n)
 {
@@ -113,7 +121,7 @@ half3 Baked(float2 uv, float3 p, half3 n)
     half3 extra = tex2D(_DenExtra, uv).rgb;
     lamps *= lamps * TOP; night *= night * TOP; extra *= extra * TOP;
     half3 c = lamps * _DenPower.x * _DenWarm.rgb + night * _DenPower.y + (extra.r * _DenTv.rgb + extra.b * _DenTv2.rgb) * _DenPower.z + extra.g * _DenPower.w * PORCH + Boxes(p, n, 1);
-    return Eye(c) * Shade(p, n);
+    return Eye(c) * Shade(p, n) + Flash(p, n);
 }
 
 // What a shade leaves of a lamp's light: all of it goes down.
@@ -140,7 +148,7 @@ half3 AirLight(float3 p, half3 n)
     float2 gap = p.z < DOOR.z ? (p + way * ((DOOR.z - p.z) / way.z)).xy : DOOR.xy;
     half through = smoothstep(0.62, 0.36, abs(gap.x - DOOR.x)) * smoothstep(2.2, 1.9, gap.y);
     c += _DenPower.w * PORCH * PORCH_LAMP * From(PORCH_AT, p, n, 0.1) * through;
-    return Eye(c);
+    return Eye(c) + Flash(p, n);
 }
 
 // What a mirror at p shows in direction r, blurrier the higher lod is.

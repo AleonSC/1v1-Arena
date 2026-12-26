@@ -10,7 +10,7 @@ namespace Den
     /// </summary>
     public sealed class DenRoom
     {
-        public enum Shot { Room, Tv, Wardrobe, Table, Shelf, Arcade, Fridge, Parcel }
+        public enum Shot { Room, Tv, Wardrobe, Table, Shelf, Arcade, Fridge, Parcel, Door }
 
         /// <summary>Something else is in front of the whole picture, so there's no need to draw the room.</summary>
         public bool Covered { set { if (cam.enabled == value) cam.enabled = !value; } }
@@ -37,6 +37,9 @@ namespace Den
         public readonly DenArcade Arcade;
         /// <summary>The catalogue, the shoebox, and what's in the mail.</summary>
         public readonly DenShop Shop;
+        /// <summary>The instant camera, the album, and the favourites on the fridge.</summary>
+        public readonly DenPolaroid Polaroid;
+        readonly Camera shutter; // it only looks when somebody takes a picture
         /// <summary>Which guests are played at this machine, a bit each.</summary>
         public int Ours = 1;
 
@@ -89,6 +92,10 @@ namespace Den
         public int ViewOf(int p) { for (int v = 0; v < Views; v++) if (seers[v] == p) return v; return -1; }
         /// <summary>Which way a guest looks who sees through their own eyes, for Guest.Step.</summary>
         public float? Facing(int p) => ViewOf(p) >= 0 ? gazes[p].Yaw : (float?)null;
+        /// <summary>That and how far down, for whoever points the instant camera. False if they don't see the room.</summary>
+        public bool Aims(int p, out float yaw, out float pitch) { yaw = gazes[p].Yaw; pitch = gazes[p].Pitch; return ViewOf(p) >= 0; }
+        readonly bool[] selfies = new bool[Party.Most], posing = new bool[Party.Most]; // it looks back at them, and somebody else's looks at them
+        readonly float[] raised = new float[Party.Most];                               // how far they've got it up to their eye, 0 to 1
         /// <summary>Turns their gaze, in degrees to the right and down.</summary>
         public void Look(int p, Vector2 by) => turns[p] += by;
         /// <summary>Where one of the pictures is on the screen, in pixels from the top left. They're side by side, so it doesn't matter where from.</summary>
@@ -100,7 +107,7 @@ namespace Den
         /// </summary>
         public Vector2 Across(int p, Vector2 stick)
         {
-            if (ViewOf(p) >= 0) return Turned(stick, ahead[p] = gazes[p].Yaw);
+            if (ViewOf(p) >= 0) return Turned(stick, ahead[p] = gazes[p].Yaw + (selfies[p] ? 180f : 0f));
             float now = AtNook ? 180f : Yaw;
             if (stick.sqrMagnitude < 0.02f || Mathf.Abs(Mathf.DeltaAngle(now, ahead[p])) < 60f) ahead[p] = now;
             return Turned(stick, ahead[p]);
@@ -127,6 +134,7 @@ namespace Den
             treats = new DenTreats(root.transform);
             Arcade = new DenArcade(root.transform, room);
             Shop = new DenShop(root.transform);
+            Polaroid = new DenPolaroid(root.transform, Kitchen.Fridge);
             var leaf = DenLook.Add("Door", root.transform);
             door = leaf.Root;
             door.localPosition = new Vector3(Floor.Hinge.x, 0f, Floor.Hinge.y);
@@ -151,6 +159,12 @@ namespace Den
             cam = Eye(0);
             second = Eye(1);
             second.enabled = false;
+            shutter = Eye(1);
+            shutter.name = "Instant camera";
+            shutter.enabled = false;
+            shutter.cullingMask |= 1 << Make.PrivateLayer(1); // nobody's head is missing in a picture
+            shutter.nearClipPlane = 0.05f;
+            shutter.aspect = 1f;
         }
 
         Camera Eye(int view)
@@ -191,6 +205,7 @@ namespace Den
             Watch(party);
             Open(party, shot == Shot.Room ? eyes : 0);
             if (Views == 0) Aim(party, shot, tv, whom, dt);
+            Pose(party);
             Games.Step(party, t, dt);
             Arcade.Step(party, party.Player >= 0 && (Ours >> party.Player & 1) != 0, dt);
 
@@ -205,7 +220,9 @@ namespace Den
                 Kids[p].Stance.Fires = p == party.Player && party.Arcade.Firing;
                 if (sits) Kids[p].Stance.Disc = TableHand.Own(g.Side, Games.Hands[g.Side].At);
                 // The camera has got to where their head is, or they stand between it and the shelf.
-                if (shot == Shot.Fridge && cooks[p] && g.Now != Doing.Snacking) Kids[p].Behind(Make.PrivateLayer(0), false, true); // they'd be all you see
+                if ((shot == Shot.Fridge || shot == Shot.Door) && cooks[p] && g.Now != Doing.Snacking) Kids[p].Behind(Make.PrivateLayer(0), false, true); // they'd be all you see
+                else if (ViewOf(p) >= 0 && selfies[p]) Kids[p].Behind(0);
+                else if (ViewOf(p) >= 0 && g.Lens == Lens.Eye && into >= 1f) Kids[p].Behind(Make.PrivateLayer(ViewOf(p)), false, true); // through the finder you see none of yourself
                 else if (ViewOf(p) >= 0) Kids[p].Behind(into >= 1f || ViewOf(p) > 0 || (cam.transform.position - Kids[p].Face).magnitude < 0.5f ? Make.PrivateLayer(ViewOf(p)) : 0, closer[p] < 0.5f);
                 else Kids[p].Behind(sits && shot == Shot.Table && p == whom && (at - Eyes(g, party.Table.Kind)).magnitude < 0.36f || shot == Shot.Arcade && p == whom && (at - ArcadeEyes).magnitude < 0.6f || shot == Shot.Shelf && !g.Down && inside[p] && Mathf.Abs(g.At.x - Floor.NookX) < 0.95f ? Make.PrivateLayer(0) : 0);
                 Kids[p].Show(g, t + p * 3.3f, dt, Looks(party, p));
@@ -221,6 +238,7 @@ namespace Den
                 if (g.Here) Kids[p].Balls(balls, bodies++ * DenKid.BallCount);
             }
             Shop.Step(party, Kids, dt);
+            Polaroid.Step(party, Kids, party.Holder >= 0 ? ViewOf(party.Holder) : -1, dt);
             DenLook.Shade(balls, bodies * DenKid.BallCount);
             Kitchen.Step(party, Kids, t, dt);
             treats.Step(party, Kids, t, dt);
@@ -267,9 +285,11 @@ namespace Den
         Vector3 Looks(Party party, int p)
         {
             Guest g = party.Guests[p], other = party.Next(g);
+            if (g.Lens != Lens.None) return Kids[p].Face + Gaze.To(g.Yaw, selfies[p] ? -g.Pitch : g.Pitch) * 3f;
             if (ViewOf(p) >= 0) return new Vector3(g.At.x, Kids[p].Face.y, g.At.y) + gazes[p].Way * 3f;
             foreach (var o in party.Guests)
                 if (o != g && (o.Now == Doing.Entering && party.Door > 0.5f || o.Now == Doing.Greeting)) return Kids[party.Number(o)].Face; // hello!
+            if (posing[p]) return Kids[party.Holder].Face; // say cheese
             bool friend = other != null;
             Vector3 screen = Floor.Tvs[Mathf.Max(0, g.Tv)].Screen, face = friend ? Kids[party.Number(other)].Face : screen;
             if (g.Side >= 0) return AtTable(party, p, g.Side);
@@ -292,6 +312,71 @@ namespace Den
                     Vector3 ahead = Quaternion.Euler(0f, g.Turn, 0f) * Vector3.forward;
                     return friend && (face - new Vector3(g.At.x, face.y, g.At.y)).magnitude < 1.6f ? face : new Vector3(g.At.x, 1.05f, g.At.y) + ahead * 3f;
             }
+        }
+
+        /// <summary>Whose picture is about to be taken: they look into the camera and grin, if they've nothing better to do.</summary>
+        void Pose(Party party)
+        {
+            int holder = party.Holder, who = holder >= 0 ? Framed(party, holder) : 0;
+            for (int p = 0; p < Kids.Length; p++)
+            {
+                var g = party.Guests[p];
+                selfies[p] = g.Lens == Lens.Selfie;
+                posing[p] = p != holder && (who >> p & 1) != 0 && g.Side < 0 && (g.Now == Doing.Free || g.Now == Doing.Seated || g.Now == Doing.Linked);
+                Kids[p].Stance.Cheese = posing[p];
+            }
+        }
+
+        /// <summary>Who's in the picture that this guest would take right now, a bit each.</summary>
+        public int Framed(Party party, int p)
+        {
+            var g = party.Guests[p];
+            Vector3 from = Snap.From(g.Lens, Kids[p].Neck, g.Yaw, g.Pitch), way = Snap.Way(g.Lens, g.Yaw, g.Pitch);
+            int who = 0;
+            for (int q = 0; q < Kids.Length; q++)
+                if (party.Guests[q].Here && (q != p || g.Lens == Lens.Selfie) && Snap.Shows(from, way, Snap.Open(g.Lens), Kids[q].Face)) who |= 1 << q;
+            return who;
+        }
+
+        /// <summary>Takes it: what their camera sees at this moment, by the light of its flash, the way it comes out on film.</summary>
+        public Texture2D Shoot(Party party, int p)
+        {
+            var g = party.Guests[p];
+            Vector3 from = Snap.From(g.Lens, Kids[p].Neck, g.Yaw, g.Pitch), way = Snap.Way(g.Lens, g.Yaw, g.Pitch);
+            bool outside = !walled;
+            Walls(true);
+            if (g.Lens == Lens.Eye) Kids[p].Shown = false; // it looks out of their head
+            Polaroid.Taking(true, from);
+            shutter.transform.SetPositionAndRotation(from, Quaternion.LookRotation(way));
+            shutter.fieldOfView = Snap.Open(g.Lens);
+            // Twice as large as it has to be, which makes for clean edges.
+            RenderTexture large = RenderTexture.GetTemporary(Film.Size * 2, Film.Size * 2, 24, RenderTextureFormat.ARGB32), small = RenderTexture.GetTemporary(Film.Size, Film.Size, 0, RenderTextureFormat.ARGB32), before = RenderTexture.active;
+            shutter.targetTexture = large;
+            shutter.Render();
+            shutter.targetTexture = null;
+            Graphics.Blit(large, small);
+            RenderTexture.active = small;
+            var picture = DenPolaroid.Empty();
+            picture.ReadPixels(new Rect(0, 0, Film.Size, Film.Size), 0, 0, false);
+            RenderTexture.active = before;
+            RenderTexture.ReleaseTemporary(large);
+            RenderTexture.ReleaseTemporary(small);
+            byte[] pixels = picture.GetPixelData<byte>(0).ToArray();
+            Film.Develop(pixels, Film.Size);
+            picture.SetPixelData(pixels, 0);
+            picture.Apply(true);
+            Polaroid.Taking(false, from);
+            Kids[p].Shown = true;
+            if (outside) Walls(false);
+            return picture;
+        }
+
+        /// <summary>Where the picture's frame is for whoever aims in this view, in pixels from the top left.</summary>
+        public Rect Frame(int view)
+        {
+            var pane = Pane(view);
+            float side = Snap.Side(pane.width / Mathf.Max(1f, pane.height)) * pane.height;
+            return new Rect(pane.center.x - side / 2f, pane.center.y - side / 2f, side, side);
         }
 
         /// <summary>At the table: what somebody's hand is up to, each other, and, for whoever sits there alone, the way in.</summary>
@@ -379,6 +464,15 @@ namespace Den
             Vector3 eye = gaze.Eye(neck);
             Quaternion turn = Quaternion.LookRotation(gaze.Way);
             float open = c.aspect < 1.1f ? 78f : 70f;
+            var lens = party.Guests[p].Lens;
+            raised[p] = Mathf.MoveTowards(raised[p], lens != Lens.None ? 1f : 0f, dt / 0.22f);
+            open = Mathf.Lerp(open, Snap.Wide(lens, c.aspect), Q.Ease(raised[p]));
+            if (lens == Lens.Selfie)
+            {
+                eye = Snap.From(lens, neck, gaze.Yaw, gaze.Pitch);
+                turn = Quaternion.LookRotation(Snap.Way(lens, gaze.Yaw, gaze.Pitch));
+                open = Snap.Wide(lens, c.aspect);
+            }
             closer[p] = Mathf.MoveTowards(closer[p], p == party.Player ? 1f : 0f, dt / 0.45f);
             if (closer[p] > 0f)
             {
@@ -463,6 +557,13 @@ namespace Den
                 toLook = new Vector3(-2.18f, 0.93f, -3.80f);
                 toFov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(25f * Mathf.Deg2Rad) * Mathf.Max(1f, 1.1f / aspect)) * Mathf.Rad2Deg, 50f, 84f);
             }
+            else if (shot == Shot.Door)
+            {
+                // In front of the fridge, with its door shut: what's on it is what this is about.
+                toAt = new Vector3(Floor.FridgeX + 0.10f, 0.98f, Floor.FridgeFront + 1.25f);
+                toLook = new Vector3(Floor.FridgeX, 0.88f, Floor.FridgeFront);
+                toFov = 54f;
+            }
             else if (AtNook)
             {
                 // From the middle of the room. The same pictures as Art/Den/look.py nook and kitchen.
@@ -502,7 +603,7 @@ namespace Den
                 if (Yaw != 0f || rise != 0f) Orbit(ref toAt, ref toLook, ref toFov, mid, front);
             }
             // Into the picture of the nook or of the kitchen and out of it there's a cut: on the way round everybody would get dizzy.
-            View there = shot == Shot.Table || shot == Shot.Shelf ? View.Nook : shot == Shot.Fridge ? View.Kitchen : shot == Shot.Room && AtNook ? view : View.Room;
+            View there = shot == Shot.Table || shot == Shot.Shelf ? View.Nook : shot == Shot.Fridge || shot == Shot.Door ? View.Kitchen : shot == Shot.Room && AtNook ? view : View.Room;
             if (there != side) { side = there; placed = false; }
             int whose = shot == Shot.Table ? whom : -1;
             if (whose >= 0 && through >= 0 && whose != through) placed = false; // two who take turns to look at their cards
@@ -520,12 +621,15 @@ namespace Den
             Walls(Within(at));
         }
 
+        bool walled;
+
         static bool Within(Vector3 at) => at.z > -Floor.Deep + 0.05f || at.z > -Floor.Deep - Floor.NookDeep && at.y < Floor.NookTall && at.x > Floor.NookLeft && at.x < Floor.NookRight
             || at.z > -Floor.Deep - Floor.KitchenDeep && at.y < Floor.KitchenTall && at.x > Floor.KitchenLeft && at.x < Floor.KitchenRight;
 
         /// <summary>The near wall is only there for whoever is on this side of it.</summary>
         void Walls(bool within)
         {
+            walled = within;
             foreach (var r in behind) if (r.enabled != within) r.enabled = within;
             Games.Shelved = within;
             // From outside the kitchen would be in the way, unless there's somebody in it.
@@ -643,6 +747,17 @@ namespace Den
                 if (s.z > 0f && far < least) { least = far; nearest = d.Food; }
             }
             return nearest;
+        }
+
+        /// <summary>Where on the fridge's door this pixel is, from the bottom left: along it from its hinge, and up. It's shut.</summary>
+        public bool OnDoor(Vector2 pixel, out Vector2 at)
+        {
+            Ray ray = cam.ScreenPointToRay(pixel);
+            at = Vector2.zero;
+            if (ray.direction.z > -1e-3f) return false;
+            Vector3 p = ray.GetPoint((DenPolaroid.On(Vector2.zero).z - ray.origin.z) / ray.direction.z) - DenPolaroid.On(Vector2.zero);
+            at = new Vector2(p.x, p.y);
+            return true;
         }
 
         /// <summary>Where a click lands on the floor. pixel: from the bottom left. tv: it was this TV, or -1.</summary>

@@ -48,6 +48,11 @@ namespace Den.Sim
         public bool Letter;
         public int Parcels;
 
+        /// <summary>What they do with the instant camera, which way they point it (clockwise from the TV's wall, and down), how many pictures they've taken, and how long ago the last one was. See Snap.</summary>
+        public Lens Lens;
+        public float Yaw, Pitch, Since = 99f;
+        public int Shots;
+
         /// <summary>The match that their machine runs, and against whom: its number, or 0 for none.</summary>
         public int Match, Against = -1;
         /// <summary>Who runs the match they play in or watch: themselves, somebody else, or -1 if they see the room.</summary>
@@ -83,6 +88,7 @@ namespace Den.Sim
         {
             if (next == Doing.Packing && Now != next) Out = Now == Doing.Unpacking ? Plug : 1f; // it comes back from wherever it is
             Now = next; Clock = 0f; there = false;
+            if (next != Doing.Free) Lens = Lens.None; // back on its ledge
         }
 
         public void Arrive()
@@ -116,7 +122,7 @@ namespace Den.Sim
             }
             foreach (var s in Floor.Spots)
             {
-                if (s.What == Use.Wardrobe && all.Dressing(this) || s.What == Use.Arcade && all.AtArcade(this) || s.What == Use.Fridge && all.AtFridge(this) || s.What == Use.Catalogue && all.Reading(this)) continue; // there's one mirror, and one player at a time
+                if (s.What == Use.Wardrobe && all.Dressing(this) || s.What == Use.Arcade && all.AtArcade(this) || s.What == Use.Fridge && all.AtFridge(this) || s.What == Use.Catalogue && all.Reading(this) || s.What == Use.Camera && all.Snapping(this)) continue; // there's one mirror, and one player at a time
                 float d = s.Far(At) / s.Reach;
                 if (d < least) { least = d; best = s.What; seat = -1; }
             }
@@ -176,6 +182,7 @@ namespace Den.Sim
         public void Step(float dt, Vector2 stick, Party all, float? face = null)
         {
             Clock += dt;
+            Since += dt;
             Mood = Mathf.MoveTowards(Mood, 0f, dt);
             if (Pick != 0 && (PickFor -= dt) <= 0f) Pick = 0;
             switch (Now)
@@ -194,7 +201,7 @@ namespace Den.Sim
                     if (Clock > GreetTime || Clock > 0.7f && stick.sqrMagnitude > 0.1f) Set(Doing.Free);
                     break;
                 case Doing.Free:
-                    float push = Mathf.Min(1f, stick.magnitude);
+                    float push = Mathf.Min(1f, stick.magnitude) * (Lens == Lens.None ? 1f : Snap.Pace);
                     if (face.HasValue) Turn = Toward(Turn, face.Value, 720f * dt);
                     if (push > 0.15f)
                     {

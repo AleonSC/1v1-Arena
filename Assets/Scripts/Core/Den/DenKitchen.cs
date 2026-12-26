@@ -32,6 +32,8 @@ namespace Den
         readonly float[] out_ = new float[Kitchen.Menu.Length + 1]; // forward on the shelf
         readonly Serving[] servings = new Serving[Party.Most];
         readonly DenModel things;
+        /// <summary>The fridge's door, for whatever is stuck on it.</summary>
+        public Transform Fridge => fridge;
         float held, light, round;
 
         public DenKitchen(Transform room)

@@ -5,11 +5,11 @@ using UnityEngine;
 
 /// <summary>
 /// What's drawn over the living room: who's who, what they can use from where they stand, what they say, the wardrobe, the phone
-/// (which is how you play online), the Esc menu, and what's new since the last match. For the games in the nook see GameManager.DenTable.cs, for the kitchen GameManager.DenKitchen.cs.
+/// (which is how you play online), the Esc menu, and what's new since the last match. For the games in the nook see GameManager.DenTable.cs, for the kitchen GameManager.DenKitchen.cs, for the camera and the album GameManager.DenPolaroid.cs.
 /// </summary>
 public partial class GameManager
 {
-    enum Over { None, Menu, Settings, Phone, Shelf, Fridge, Info, Catalogue }
+    enum Over { None, Menu, Settings, Phone, Shelf, Fridge, Info, Catalogue, Album, Door }
     Over over, settingsFrom;
 
     void Show(Over next)
@@ -38,8 +38,10 @@ public partial class GameManager
             case DenRoom.Shot.Arcade: DrawArcade(w, h); break;
             case DenRoom.Shot.Fridge: DrawFridge(w, h); break;
             case DenRoom.Shot.Parcel: DrawUnpacking(w, h); break;
+            case DenRoom.Shot.Door: DrawDoor(w, h); break;
             default: DrawRoom(w, h); break;
         }
+        DrawFresh(w, h);
         DrawToasts(w, h);
         if (phase == Phase.Connecting)
         {
@@ -50,7 +52,7 @@ public partial class GameManager
             if (Pixel.Button(new Rect(w / 2 - 130, card.yMax - 94, 260, 60), "CANCEL")) ReturnToMenu("");
             return;
         }
-        if (over == Over.None || over == Over.Shelf || over == Over.Fridge) return;
+        if (over == Over.None || over == Over.Shelf || over == Over.Fridge || over == Over.Door) return;
         Pixel.Dim(w, h, 0.66f);
         switch (over)
         {
@@ -59,6 +61,7 @@ public partial class GameManager
             case Over.Phone: DrawPhone(w, h); break;
             case Over.Info: DrawInfo(); break;
             case Over.Catalogue: DrawCatalogue(); break;
+            case Over.Album: DrawAlbum(); break;
         }
     }
 
@@ -112,6 +115,8 @@ public partial class GameManager
             case Use.Phone: return "Phone a friend: play online";
             case Use.Boombox: return "Turn the tape over";
             case Use.Lights: return "Lights: hold to dim";
+            case Use.Camera: return "Take a picture";
+            case Use.Album: return album.Photos.Count > 0 ? "Look through the album" : "Open the album";
             case Use.Catalogue: return "Shop by mail";
             case Use.Mail: return "Mail your order";
             case Use.Parcel: return "Get your package";
@@ -131,7 +136,7 @@ public partial class GameManager
         for (int v = 0; v < Mathf.Max(1, den.Views); v++) DrawSeen(v, h);
         if (den.Views > 1) UI.Fill(new Rect(w / 2f - 3f, 0f, 6f, h), Pixel.Ink);
 
-        if (LooksRound && party.Guests[Me].Now != Doing.Arcade)
+        if (LooksRound && party.Guests[Me].Now != Doing.Arcade && !Films(Me))
         {
             Vector2 mid = den.Pane(0).center / UI.Scale;
             UI.Fill(new Rect(mid.x - 5f, mid.y - 5f, 10f, 10f), UI.Alpha(Pixel.Ink, 0.7f));
@@ -168,9 +173,9 @@ public partial class GameManager
         string walk = padded ? "Stick to walk, A to use" : rival == Rival.Friend ? $"{UI.Colored("WASD + Space", Tint(0))}   {UI.Colored("Arrows + Enter", Tint(1))}" : "WASD + Space, or click";
         var self = party.Guests[Me];
         string next = self.Side >= 0 ? InGame(self) ? HowTo(padded) : "Waiting for somebody to sit down across from you" : LocalLinked ? WhyNot() ?? "Ready" : LooksOn(self) ? party.Playing(self.Tv) >= 0 ? "Tuning in" + Dots() : "Both controllers are taken: stay to watch, or try the other TV" : Floor.InKitchen(self.At) ? self.Now == Doing.Snacking ? "Enjoy your meal" : self.Fed != Food.None ? $"{Kitchen.Of(self.Fed).Name}: {Kitchen.Of(self.Fed).Short.ToLower()} in your next match" : "Get something out of the fridge: it helps in your next match" : den.AtNook ? "Pick a game off the shelf, then sit down at the table" : "Sit down to play";
-        int gunner = ArcadePlayer;
-        Pixel.Say(new Rect(34, h - 60, w - 68, 40), gunner >= 0 ? $"{UI.Colored("P" + (gunner + 1), Tint(gunner))}  ·  {HowToShoot(gunner)}" : $"{UI.Colored(next, Pixel.Gold)}  ·  {walk}  ·  {turn}", 34, Color.white, TextAnchor.MiddleLeft);
-        if (rival == Rival.None && firstSeen && over == Over.None) Pixel.Say(new Rect(34, h - 60, w - 68, 40), $"{UI.Colored("Player 2", Tint(1))}: press {(Controls.Pads > 0 ? "A or Enter" : "Enter")} to come in", 34, Pixel.Tick(1.2f) ? Color.white : Pixel.Mist, TextAnchor.MiddleRight);
+        int gunner = ArcadePlayer, films = Filming;
+        Pixel.Say(new Rect(34, h - 60, w - 68, 40), films >= 0 ? $"{(rival == Rival.Friend ? UI.Colored("P" + (films + 1), Tint(films)) + "  ·  " : "")}{HowToFilm(films, party.Guests[films].Lens == Lens.Selfie)}" : gunner >= 0 ? $"{UI.Colored("P" + (gunner + 1), Tint(gunner))}  ·  {HowToShoot(gunner)}" : $"{UI.Colored(next, Pixel.Gold)}  ·  {walk}  ·  {turn}", 34, Color.white, TextAnchor.MiddleLeft);
+        if (rival == Rival.None && firstSeen && over == Over.None && films < 0) Pixel.Say(new Rect(34, h - 60, w - 68, 40), $"{UI.Colored("Player 2", Tint(1))}: press {(Controls.Pads > 0 ? "A or Enter" : "Enter")} to come in", 34, Pixel.Tick(1.2f) ? Color.white : Pixel.Mist, TextAnchor.MiddleRight);
         if (Hosting && party.Count < Party.Most)
         {
             var r = new Rect(Mathf.Max(w / 2 - 330, 460), 24, 660, 56); // next to the title if there is little room
@@ -183,6 +188,7 @@ public partial class GameManager
     /// <summary>What's written over what's in the room, in the picture from outside or in one of those through somebody's own eyes.</summary>
     void DrawSeen(int view, float h)
     {
+        for (int p = 0; p < Party.Most; p++) if (Films(p) && den.ViewOf(p) == view) { DrawFinder(view, p); return; }
         for (int p = 0; p < Party.Most; p++)
         {
             var g = party.Guests[p];
@@ -222,6 +228,7 @@ public partial class GameManager
             {
                 var use = g.Near(party, out int seat);
                 if (use != Use.None) Prompt(x, up - 60f, KeyName(p), Doable(Really(use, p), seat, p), p);
+                if (Pictured(p, g)) Prompt(x, up - 120f, onPad ? "Y" : Devices(p) == 1 ? "R SHIFT" : "Q", "Look at the pictures", p);
             }
         }
 

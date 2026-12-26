@@ -1,6 +1,6 @@
 """Pictures for whoever works on the room, into work/: python3 look.py room|window|door|NAME [open] [samples]    open: the front door is"""
 from base import *
-import cabinet, games, kitchen, nook, props, room
+import cabinet, games, kitchen, nook, polaroid, props, room
 
 # Where from and where to (x, y, z as in Unity), and how wide.
 VIEWS = {
@@ -69,4 +69,4 @@ if __name__ == '__main__':
             kit.render(os.path.join(WORK, w + '.png'), camera(a, b, f, size), size, samples, (0.012, 0.013, 0.02), exposure=0.6)
     else:
         for w in what:
-            kit.clear(); _, o = (getattr(props, w, None) or getattr(nook, w, None) or getattr(kitchen, w, None) or getattr(cabinet, w, None) or getattr(room, w, None) or (lambda: games.only(*w.split('+'))))().objects(); kit.picture(os.path.join(WORK, w + '.png'), o, (900, 700), samples=samples)
+            kit.clear(); _, o = (getattr(props, w, None) or getattr(nook, w, None) or getattr(kitchen, w, None) or getattr(cabinet, w, None) or getattr(polaroid, w, None) or getattr(room, w, None) or (lambda: games.only(*w.split('+'))))().objects(); kit.picture(os.path.join(WORK, w + '.png'), o, (900, 700), samples=samples)
