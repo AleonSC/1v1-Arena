@@ -22,27 +22,33 @@ public class Skysunder : Scenario
         TimeUp = "Most health wins",
         Rules = new[]
         {
-            ("Climb your forms", "Fighting fills the gold bar. When it's full, hold Power and press Smash: five forms, each stronger."),
-            ("Or let it all out", "Hold Power and press Blast instead for your finale. It empties the gold bar."),
-            ("Chase", "Land a Smash, then press Dash to appear in your rival's way and hit again."),
-            ("Slip away", "Being chased? Press Guard just as they appear."),
-            ("Blast", "Tap for bolts, hold for a beam. When beams meet, hammer your attack buttons."),
-            ("Guard", "Raised at the last moment it throws blows and bolts back. A fully wound-up Smash breaks it."),
+            ("Transform", "Fighting and charging fill the gold bar. When it's full, go up a form: five, each stronger. Or spend it on your finale."),
+            ("Combo", "Tap Rush a few times, then Ki Blast to send them flying. Holding Rush does it too, and breaks a guard."),
+            ("Follow up", "They're flying? Ki Blast appears in their way, Perception slams them down, Dash flies after them."),
+            ("Guard", "Raised at the last moment it puts you behind them. So does pressing it just as a chaser appears."),
+            ("Perception", "Turns blows, bolts and beams aside while your energy lasts. A full Smash goes through it."),
+            ("Beams", "When two meet, hammer your attack buttons."),
         },
         Controls = new[]
         {
             new Briefing.Binding("Fly", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Up / down", "[Space] / [C]", "[Enter] / [Quote]", "[RB] / [LB]"),
-            new Briefing.Binding("Strike", "[F]", "[Comma]", "[X]"),
-            new Briefing.Binding("Smash (hold: harder)", "[G]", "[Period]", "[Y]"),
-            new Briefing.Binding("Blast (hold: beam)", "[H]", "[/]", "[RT]"),
-            new Briefing.Binding("Power", "Hold [T]", "Hold [Semicolon]", "Hold [A]"),
-            new Briefing.Binding("Dash", "[Left Shift]", "[Right Shift]", "[B]"),
-            new Briefing.Binding("Guard", "Hold [Q]", "Hold [Right Ctrl]", "Hold [LT]"),
+            new Briefing.Binding("Up / down", "[Space] / [Ctrl]", "[Enter] / [Quote]", "[LB] / [LT]"),
+            new Briefing.Binding("Rush (hold: Smash)", "[Click]", "[Comma]", "[X]"),
+            new Briefing.Binding("Ki Blast (hold: heavy)", "[Right click]", "[Period]", "[Y]"),
+            new Briefing.Binding("Perception", "Hold [Q]", "Hold [/]", "Hold [B]"),
+            new Briefing.Binding("Guard", "Hold [E]", "Hold [Right Ctrl]", "Hold [RB]"),
+            new Briefing.Binding("Dash", "[F]", "[Right Shift]", "[A]"),
+            new Briefing.Binding("Charge", "Hold [Shift]", "Hold [Semicolon]", "Hold [RT]"),
+            new Briefing.Binding("Dragon Dash", "[Shift] + [F]", "[Semicolon] + [Right Shift]", "[RT] + [A]"),
+            new Briefing.Binding("Beam", "[Shift] + [Right click]", "[Semicolon] + [Period]", "[RT] + [Y]"),
+            new Briefing.Binding("Finale", "[Shift] + [Q]", "[Semicolon] + [/]", "[RT] + [B]"),
+            new Briefing.Binding("Transform", "[Z]", "[O]", "[D-pad up]"),
+            new Briefing.Binding("Revenge, when hit", "[R]", "[P]", "[Right stick]"),
         },
     };
     public override float TimeLimit => 180f;
     public override bool BuiltByJoiner => true;
+    public override bool UsesMouse => true;
 
     const float Frame = Rules.Frame;
     const int Kept = 12, Each = 5, Header = 4 + Kept * Each; // events sent along each time, in case a snapshot gets lost
@@ -81,7 +87,7 @@ public class Skysunder : Scenario
     void OnDestroy()
     {
         view?.Destroy();
-        Controls.TriggerSpecial = Controls.Flying = false;
+        Controls.Flying = false;
     }
 
     public override void StartRound()
@@ -94,8 +100,9 @@ public class Skysunder : Scenario
     protected override void Update()
     {
         if (view == null) return;
-        Controls.TriggerSpecial = Controls.Flying = true; // every frame: the round before this one switches them off as it goes
+        Controls.Flying = true; // every frame: the round before this one switches them off as it goes
         if (!joiner && open) for (int p = 0; p < 2; p++) input[p].Read(p);
+        for (int p = 0; p < 2; p++) if (Controls.FightQuiet(p)) hud.Quiet[p] = !hud.Quiet[p];
         base.Update();
 
         float dt = Mathf.Min(0.1f, Time.deltaTime) * (joiner ? scale : 1f);

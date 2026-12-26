@@ -168,10 +168,11 @@ namespace Sunder
                     turn = Facing(look, to, 0.8f);
                     break;
                 case St.Smash:
-                    var land = (f.Held & Btn.Rise) != 0 ? s.HeavyUp : (f.Held & Btn.Sink) != 0 ? s.HeavyDown : s.Heavy;
+                    var land = Duel.High(f) ? s.HeavyUp : Duel.Low(f) ? s.HeavyDown : s.Heavy;
                     var wound = land == s.HeavyDown ? s.Hunt : s.Wound;
                     turn = Facing(look, to, 0.8f);
-                    if (f.Dur == 0)
+                    if (f.Dur == 0 && f.F < Rules.Tap && !f.Quick) { Copy(s.Back[f.Combo], p); feel.Quick = 0.8f; feel.Damp = 0.85f; feel.Legs = 1f; } // it may still be a light blow
+                    else if (f.Dur == 0)
                     {
                         Copy(wound, p);
                         p[Turn] += 14f * f.Charge; p[Chest + 1] += 10f * f.Charge;
@@ -180,6 +181,11 @@ namespace Sunder
                     else Blow(p, wound, land, s.Idle, f.F, Rules.SmashAt, Rules.SmashEnd, ref feel);
                     break;
                 case St.Guard: Copy(s.Guard, p); turn = Facing(look, to, 0.6f); feel.Quick = 0.85f; feel.Damp = 0.8f; feel.Sway = 0.6f; break;
+                case St.Sense: // loose, one hand out, and nothing gets past it
+                    Mix(s.CastL, s.Gather, 0.35f, p);
+                    p[Lift] += 0.03f * Mathf.Sin(now * 4f);
+                    turn = Facing(look, to, 0.6f); feel.Quick = 0.7f; feel.Sway = 0.8f;
+                    break;
                 case St.Step:
                     // Thrown into it, and upright again by the time it runs out.
                     float over = Ease((f.F - 7) / 9f);
