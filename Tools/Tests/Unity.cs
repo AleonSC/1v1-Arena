@@ -73,6 +73,15 @@ namespace UnityEngine
         public static float Repeat(float v, float length) => Clamp(v - Floor(v / length) * length, 0f, length);
         public static float PingPong(float v, float length) => length - Abs(Repeat(v, length * 2f) - length);
         public static float DeltaAngle(float from, float to) { float d = Repeat(to - from, 360f); return d > 180f ? d - 360f : d; }
+        /// <summary>Not Unity's own numbers, but as smooth, and in the same range.</summary>
+        public static float PerlinNoise(float x, float y)
+        {
+            float Corner(float cx, float cy, float dx, float dy) { double a = Math.Sin(cx * 127.1 + cy * 311.7) * 43758.5453; a = (a - Math.Floor(a)) * Math.PI * 2; return (float)(Math.Cos(a) * dx + Math.Sin(a) * dy); }
+            float Fade(float t) => t * t * t * (t * (t * 6f - 15f) + 10f);
+            float fx = Floor(x), fy = Floor(y), u = x - fx, v = y - fy, a = Fade(u), b = Fade(v);
+            float low = Lerp(Corner(fx, fy, u, v), Corner(fx + 1f, fy, u - 1f, v), a), high = Lerp(Corner(fx, fy + 1f, u, v - 1f), Corner(fx + 1f, fy + 1f, u - 1f, v - 1f), a);
+            return Clamp01(0.5f + 0.7f * Lerp(low, high, b));
+        }
         public static float LerpAngle(float a, float b, float t) => a + DeltaAngle(a, b) * Clamp01(t);
         public static float MoveTowardsAngle(float from, float to, float step)
         {
