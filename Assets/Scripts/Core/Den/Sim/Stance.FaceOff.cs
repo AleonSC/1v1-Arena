@@ -83,9 +83,9 @@ namespace Den.Sim
             a.HipsTurn = Q.Euler(-6f, 0f, 0f); a.ChestTurn = Q.Euler(-7f, 0f, 0f);
             a.HeadTurn = Q.Euler(-5f + 13f * nod, 0f, 5f);
             a.FootL = new Vector3(-0.135f, Frame.Ankle, 0f); a.FootR = new Vector3(0.140f, Frame.Ankle, 0.05f); a.FootTurnL = Q.Euler(0f, -18f, 0f); a.FootTurnR = Q.Euler(-14f * tap, 20f, 0f);
-            a.HandL = Vector3.Lerp(a.HandL, new Vector3(0.085f, 0.800f, 0.150f), fold); a.HandR = Vector3.Lerp(a.HandR, new Vector3(-0.080f, 0.835f, 0.195f), fold);
+            a.HandL = Vector3.Lerp(a.HandL, new Vector3(0.065f, 0.787f, 0.150f), fold); a.HandR = Vector3.Lerp(a.HandR, new Vector3(-0.100f, 0.850f, 0.225f), fold);
             a.HandTurnL = Q.Mix(a.HandTurnL, Q.Euler(0f, -10f, 84f) * Q.Euler(0f, 90f, 0f), fold); a.HandTurnR = Q.Mix(a.HandTurnR, Q.Euler(0f, 10f, -78f) * Q.Euler(0f, -90f, 0f), fold); // palms to the chest
-            a.ElbowL = new Vector3(-1f, -0.35f, 0.25f); a.ElbowR = new Vector3(1f, -0.35f, 0.25f);
+            a.ElbowL = new Vector3(-1f, -0.35f, 0.25f); a.ElbowR = new Vector3(1f, -0.35f, 0.4f);
             return a;
         }
 
@@ -99,7 +99,7 @@ namespace Den.Sim
             a.HandR = Vector3.Lerp(a.HandR, Vector3.Lerp(new Vector3(0.15f, 0.86f, 0.36f), new Vector3(0.17f, 0.99f, 0.25f), curl), up);
             a.HandTurnR = Q.Mix(a.HandTurnR, Q.Euler(Mathf.Lerp(-95f, -165f, curl), 0f, 0f) * Q.Euler(0f, 90f, 0f), up);
             a.ElbowR = new Vector3(0.6f, -1f, -0.1f);
-            a.HandL = Vector3.Lerp(a.HandL, new Vector3(-0.142f, 0.665f, 0.015f), up); a.HandTurnL = Q.Mix(a.HandTurnL, Q.Euler(0f, 30f, 62f), up); a.ElbowL = new Vector3(-1f, 0.1f, -0.35f);
+            OnHip(ref a, false, up);
             return a;
         }
 
