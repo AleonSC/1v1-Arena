@@ -1,0 +1,7 @@
+{
+    "name": "Neon.Import",
+    "rootNamespace": "",
+    "references": [],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}
