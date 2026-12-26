@@ -55,6 +55,13 @@ namespace Den.Sim
             return false;
         }
 
+        /// <summary>Somebody else gets something out of the fridge, or still eats in front of it.</summary>
+        public bool AtFridge(Guest but)
+        {
+            foreach (var g in Guests) if (g != but && g.Now == Doing.Snacking) return true;
+            return false;
+        }
+
         /// <summary>Whoever plays at the arcade cabinet, or -1. If two got there at the same moment, the lower number has it.</summary>
         public int Player { get { for (int i = 0; i < Most; i++) if (Guests[i].Now == Doing.Arcade) return i; return -1; } }
 

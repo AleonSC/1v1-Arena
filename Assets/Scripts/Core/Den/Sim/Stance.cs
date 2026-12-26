@@ -396,7 +396,8 @@ namespace Den.Sim
         public void Take(Guest g, float t, float busy, Vector3 eyes)
         {
             Aim a;
-            PadShown = Angry = false;
+            PadShown = Angry = Spoon = false;
+            Treat = Food.None;
             Mouth = Mouth.Smile;
             LongL = LongR = 1f;
             shrug = Vector3.zero;
@@ -442,8 +443,10 @@ namespace Den.Sim
                     break;
                 case Doing.Dressing: a = OnHips(t, g.Clock); glance = 0.35f; break;
                 case Doing.Arcade: a = Arcade(t, g.Clock, Stick, Fires); break;
+                case Doing.Snacking: a = Eat(g, t, out glance); break;
                 default: a = Walk(t, g.Steps, g.Pace); break;
             }
+            After(ref a, g, t);
             if (g.Mood > 0f) { a = Cheer(a, t, Q.Ease(Mathf.Min(1f, g.Mood * 3f))); Mouth = Mouth.Grin; }
             else if (g.Mood < 0f) { a = Sulk(a, t, Q.Ease(Mathf.Min(1f, -g.Mood * 2f))); Mouth = Mouth.Oh; }
 

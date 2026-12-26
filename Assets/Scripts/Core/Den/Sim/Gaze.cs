@@ -69,6 +69,11 @@ namespace Den.Sim
                     Toward(to, out yaw, out pitch);
                     if (g.Now == Doing.Unpacking && g.Clock > 0.4f && g.Clock < 1.25f) { yaw = g.Turn; pitch = 42f; } // a look at the controller before it's plugged in
                     return true;
+                case Doing.Snacking:
+                    if (g.Clock < Kitchen.ShutAt) Toward(Floor.OnShelf(g.Snack) - eye, out yaw, out pitch);
+                    else if (g.Clock < Kitchen.EatsAt(g.Snack)) Toward(Floor.InMicro - eye, out yaw, out pitch);
+                    else { yaw = 0f; pitch = 14f; }
+                    return true;
                 case Doing.Arcade: Toward(Floor.ArcadeGlass - eye, out yaw, out pitch); return true;
                 default: return false;
             }
