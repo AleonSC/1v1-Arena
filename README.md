@@ -65,8 +65,8 @@ For friends who are somewhere else.
   host's firewall — Windows usually asks the first time you host.
 - The red player's machine runs the match; the blue player's and the spectators' stream the picture (~30 updates/sec). Everything goes through the host's machine, so the best connection should host.
   Expect the joiner to feel the ping: next to nothing over LAN, typically 5–40 ms over a direct Tailscale connection.
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Golden Parachute, Drop Quiz, Taken, Small Town, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends, Ricochet and The Handoff the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Golden Parachute, Taken, Small Town, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends (until the inspection), Ricochet and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Golden Parachute, Drop Quiz, Taken, Small Town, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends, Ricochet, Sold Separately and The Handoff the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Golden Parachute, Taken, Small Town, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends (until the inspection), Ricochet, Sold Separately and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - In Ripcord the joiner's pull is judged on their own screen, so ping doesn't spoil the timing. In Redline the joiner's whole car runs on their own machine, for the same reason.
 - In Cube Rage the joiner's pieces move at once; the host is told after.
@@ -74,6 +74,7 @@ For friends who are somewhere else.
 - In Drop Quiz a buzz counts from when it was pressed on the joiner's own screen, so ping doesn't decide who was first.
 - In Claim Jumpers the joiner flies at once; their charges, and ore changing hands, wait for the host.
 - In Ricochet the joiner's own player moves and dodges at once; throws, catches and hits count when the host says so.
+- Sold Separately works the same way: you dodge at once, and shots and hits count when the host says so.
 - In The Handoff the host's pick only goes out once the cases are open.
 - If Player 2 drops mid-match, or nothing is heard from them for a few seconds, the host pauses until they're back.
 
@@ -454,6 +455,22 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 - With a ball in your hand, a well-timed press knocks theirs back.
 - **35 seconds left:** more balls, and all of them faster. **Level at the end:** one light each, next hit wins.
 - Without a mouse the aim stays on your rival; looking around moves it off them.
+
+**Sold Separately (over the shoulder, split screen locally):** a toy commercial from 1994. Two kids, one backyard, one foam blaster. Ten darts, then it goes over to the other one, five turns each. Whoever has hit more has won.
+
+| | Move and lean | Aim | Shoot (one dart a click) | Dodge | Duck |
+|---|---|---|---|---|---|
+| Player 1 | W A S D | Mouse | Click or F | Space or right click | C or Left Ctrl |
+| Player 2 | Arrows | I J K L | Enter | Right Shift or O | H |
+| Gamepad | Left stick | Right stick | Right trigger | A or left trigger | B |
+
+- **Shooting:** click over and over to rapid-fire. Every dart kicks, so a long burst goes wide. A turn lasts 12 seconds at most, and what's left in the drum by then is lost.
+- **Watch the blaster:** its barrel, a glint and the mark on or beside you show where it points. The mark goes red just before a dart leaves.
+- **Dodge standing still** (hold): your feet lock and your body leans whichever way you push, for as long as your balance lasts. Forwards is a jump.
+- **Dodge on the move:** sideways is a dive, forwards a slide, backwards a flip.
+- **Duck** (hold) under what's coming. It works while you lean or walk, too.
+- **Level at the end:** one more turn each with three darts, up to three times.
+- Without a mouse the aim stays near your rival; looking around moves it off them.
 
 **The Handoff (wildcard):** not on the TV. It turns up by itself between two rounds. You meet on a foggy bridge to swap briefcases, and yours is full of gold or empty.
 
@@ -932,6 +949,7 @@ Vs bot / online the arrows turn the cube too.
 | Probable Cause | First person (split screen locally) | Driver: hide 4 packages and get through the search. Officer: catch them at it, or find one (about 3 minutes) |
 | Loose Ends | First person (split screen locally) | Most jobs done right when Mission Control inspects, minus the wrong ones (3 minutes) |
 | Ricochet | Over the shoulder (split screen locally) | Hit your rival five times, or catch what they throw (90 seconds; time-out: most lights, level: next hit) |
+| Sold Separately | Over the shoulder (split screen locally) | Most hits after five turns each, ten darts a turn (about 2 minutes; level: up to three short turns more) |
 | The Handoff (wildcard) | From the side | Nobody has to lose: see above |
 
 ## Add a scenario
@@ -955,9 +973,9 @@ sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` a
 
 Whenever what is sent changes (a new number in `HudData()`, another order), or the rules of Square Up, which both machines play out, add one to `Format` in `Core/Net/NetSession.cs`: that's how two versions of the game know not to play each other. A new game needs nothing, the list of games counts by itself.
 
-Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `SmallTown.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs`, `Stopgap.cs`, `FloorWar.cs`, `TheFloorIsLava.cs`, `Getaway.cs`, `ClaimJumpers.cs`, `ExpressLane.cs`, `ProbableCause.cs`, `LooseEnds.cs`, `Ricochet.cs` and `Handoff.cs`
+Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `SmallTown.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs`, `Stopgap.cs`, `FloorWar.cs`, `TheFloorIsLava.cs`, `Getaway.cs`, `ClaimJumpers.cs`, `ExpressLane.cs`, `ProbableCause.cs`, `LooseEnds.cs`, `Ricochet.cs`, `SoldSeparately.cs` and `Handoff.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
-`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `DropQuiz.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs`, `Updraft.cs` and `BuzzOff.cs` send the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`. `ClaimJumpers.cs`, `LooseEnds.cs` and `Ricochet.cs` send the whole game with what has just happened, and the joiner plays up to five frames ahead of it.
+`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `DropQuiz.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs`, `Updraft.cs` and `BuzzOff.cs` send the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`. `ClaimJumpers.cs`, `LooseEnds.cs`, `Ricochet.cs` and `SoldSeparately.cs` send the whole game with what has just happened, and the joiner plays up to five frames ahead of it.
 **Spectators** get what Player 2's machine gets, and run the same code: `NetSession.Watching` is true there, and they send nothing. So a joiner that plays ahead or shows its own choices at once mustn't do that while watching (see `Hockey/Sim/Online.cs`, `Moonshadow.cs`), and `Make.PlayerName(p)` gives the right names.
 
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`). Floor War's go the same way.
@@ -1141,6 +1159,10 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `Ricochet.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into aim. `NeonView.cs` (court, balls, the line), `NeonView.Effects.cs` (sparks, waves), `NeonBody.cs` (a player: suit, echoes, falling to pieces), `NeonGlow.cs` (light), `NeonLook.cs` (colours, materials, meshes), `NeonCamera.cs`, `NeonHud.cs`, `NeonSounds.cs`, `NeonMusic.cs` and `NeonAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Neon/` + `Resources/Neon/` — its suit and menu picture, made by script, and their shaders. [How to change them](Art/Neon/README.md)
 - `Tools/NeonPoses/` — writes the players' poses down for that picture
+- `Scenarios/Foam/` — Sold Separately. `Sim/` is the game itself (no scene objects, 60 steps a second): `Game.cs` (turns, darts, hits, tiebreakers), `Runner.cs` (a player, with or without the blaster), `Body.cs` (what of them a dart can hit), `Rules.cs` (every number to tune), `Brain.cs` (bot).
+  `SoldSeparately.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into aim. `FoamView.cs` (yard, blaster, darts), `FoamView.Effects.cs` (smoke, hits, the mark), `FoamKid.cs` (the players: the kids of the living room, see `Core/Den/Sim/Stance.Yard.cs`), `FoamInk.cs` (what is drawn into the air), `FoamLook.cs` (colours, materials, grass, videotape), `FoamCamera.cs`, `FoamHud.cs`, `FoamSounds.cs`, `FoamMusic.cs` and `FoamAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+- `Art/Foam/` + `Resources/Foam/` — its yard, blaster, darts and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Foam/README.md)
+- `Tools/FoamPoses/` — writes the players' poses down for that picture
 - `Scenarios/Handoff/` — The Handoff. `Sim/` is the game itself (no scene objects): `Rules.cs` (points, times, how often it comes, what they can say), `Deal.cs` (what both of them do), `Brain.cs` (bot, and what it remembers), `Scene.cs` (who stands where, the cases, the camera), `Online.cs`.
   `Handoff.cs` ties it to the match; `BridgeView.cs` (what happens), `BridgeLook.cs` (models, materials, fog), `BridgeHud.cs`, `BridgeSounds.cs` and `BridgeAudio.cs` turn it into picture and sound. The players are the kids of the living room, in their own clothes: `Core/Den/Sim/Stance.Bridge.cs` has their poses. Tested in `Tests/`.
 - `Art/Handoff/` + `Resources/Handoff/` — its bridge, briefcase, moth and pictures, made in Blender by script, and their shaders. [How to change them](Art/Handoff/README.md)
@@ -1588,6 +1610,21 @@ All in `Scenarios/Neon/Sim/Rules.cs`:
 - `Help`, `HelpNear` — how much a near miss is bent towards your rival
 
 In `Brain.cs`, the bot's skill sets how well it aims, how soon it sees a ball coming and how often it dares to catch.
+
+## Tune Sold Separately
+All in `Scenarios/Foam/Sim/Rules.cs`:
+- `Turns`, `Darts`, `TurnFor` — turns each, darts in a turn, and how long a turn lasts at most
+- `TieTurns`, `TieDarts` — how many short turns there are when it's level, and with how many darts
+- `HandFor`, `TossAt`, `TossFor`, `LoadAt`, `LoadEach` — the break between two turns, while the blaster flies over and is loaded
+- `Speed`, `Gap` — how fast a dart is, and how fast you can click
+- `Squeeze`, `Quick`, `Rest` — how long before a dart leaves the mark goes red: for the first one, and within a burst
+- `KickUp`, `KickAside`, `KickBack`, `Swing` — how far a burst goes wide, and how fast the blaster follows the mouse
+- `Run`, `Waddle`, `DownFor`, `UpFor` — how fast they walk, walk ducking, get down and get up again
+- `Balance`, `Knees`, `Recover`, `LeanSpring` — how long you can lean and duck, how fast that comes back, and how quickly you lean
+- `DiveFar`, `SlideFar`, `FlipFar` (and the `…For`) — how far the moving dodges go, and how long they take
+- `SlowEvery`, `Close` — how often time slows down for a near miss, and how near that is
+
+In `Brain.cs`, the bot's skill sets how well it aims, how soon it sees a dart coming and how often it leans the wrong way.
 
 ## Tune The Handoff
 To try it at once: **Tools → 1v1 Arena → Next Round Is The Handoff** in Unity. Then all in `Scenarios/Handoff/Sim/Rules.cs`:

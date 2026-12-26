@@ -82,7 +82,7 @@ def eye(p, to, fov, size):
 
 def shoot(path, samples, clear):
     sc = bpy.context.scene; sc.render.engine, sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.max_bounces = 'CYCLES', samples, True, 5
-    sc.view_settings.view_transform, sc.view_settings.look, sc.view_settings.exposure = 'AgX', 'AgX - Medium High Contrast', .35
+    sc.view_settings.view_transform, sc.view_settings.look, sc.view_settings.exposure = 'Standard', 'None', -.12
     sc.render.threads_mode, sc.render.threads = 'FIXED', int(os.environ.get('CORES', os.cpu_count())); sc.render.film_transparent = clear
     sc.render.filepath, sc.render.image_settings.file_format, sc.render.image_settings.color_mode = path, 'PNG', 'RGBA' if clear else 'RGB'; bpy.ops.render.render(write_still=True)
 
@@ -103,8 +103,8 @@ def look(which=('shooter', 'dodger')):
 
 def everything(size, samples):
     P = poses('Foam'); at_ = lambda i: os.path.join(OUT if size == MENU else WORK, f'Menu{i}.png'); back = scene(420000 if size == MENU else 160000, (.6, -.6))
-    one = player(0, P['shoot'], -.42, 1.25, 182, True, drum=5); two = player(1, P['bend'], .10, -1.05, 4)
-    eye((3.05, .74, -.62), (-.6, .72, .10), 39, (size, size)); every = one + two
+    one = player(0, P['shoot'], -.30, 1.02, 178, True, drum=5); two = player(1, P['bend'], .06, -.62, 4)
+    eye((3.10, .78, -.42), (-.6, .72, -.06), 44, (size, size)); every = one + two
     for i, k in enumerate((None, one, two)):
         for o in bpy.context.scene.objects:
             if o.type == 'MESH': o.visible_camera = (o not in every) if k is None else o in k

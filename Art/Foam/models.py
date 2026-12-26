@@ -79,7 +79,6 @@ def tree(m, x, z, tall, wide, rnd, n=1500, col=('#3f7d25', '#6fae35', '#2f6a22')
     m.tube([p0, p0.lerp(hub, .45) + Vector((.05, .04, 0)), hub], [.15, .10, .06], 'Wood', '#6d4a30', seg=9, smooth_path=3)
     lumps = [(hub, wide * .72)] + [(hub + Vector((math.cos(a) * wide * .62, math.sin(a) * wide * .62, wide * (.05 + .38 * math.sin(k * 2.4)))), wide * rnd.uniform(.44, .58)) for k, a in enumerate(np.linspace(0, math.tau, 7)[:-1] + rnd.uniform(0, 1))] + [(hub + Vector((0, 0, wide * .62)), wide * .5)]
     for c, r in lumps: m.ball(c, (r * .82, r * .82, r * .74), 'Leaf', '#2f6a22', seg=14, alpha=0.0)
-    bm = bmesh.new(); bins = {}
     total = sum(r * r for _, r in lumps); key = ('Body', 'Leaf'); out = m.bins.setdefault(key, dict(v=[], f=[], uv=[], c=[], s=[], e=set(), g=[])); normals = m.__dict__.setdefault('leaves', {})
     for c, r in lumps:
         for _ in range(int(n * r * r / total)):
@@ -90,7 +89,6 @@ def tree(m, x, z, tall, wide, rnd, n=1500, col=('#3f7d25', '#6fae35', '#2f6a22')
             out['c'] += [(*shade(hue, k), rnd.uniform(.3, 1.0))] * 4; out['uv'] += [(0, 0)] * 4; out['s'].append(False)
             for e in ((0, 1), (1, 2), (2, 3), (0, 3)): out['e'].add((base + e[0], base + e[1]))
             for k in range(4): normals[base + k] = d.normalized()
-    bm.free()
 
 
 def fence(m, rnd, a, b, front):
@@ -116,7 +114,7 @@ def house(m, rnd):
         x = wide[0]
         for a, b in sorted(holes) + [(wide[1], None)]:
             n = max(1, round((a - x) / 1.2))
-            for i in range(n): m.box(at_(x + (a - x) * (i + .5) / n, y, -.045), ((a - x) / n - .003, .09, .163), 'Flat', shade('#f2d98f', rnd.uniform(.965, 1.02)), rot=(4.5, 0, 0), smooth=1)
+            for i in range(n): m.box(at_(x + (a - x) * (i + .5) / n, y, -.045), ((a - x) / n - .003, .09, .163), 'Flat', shade('#fff0c4', rnd.uniform(.965, 1.0)), rot=(4.5, 0, 0), smooth=1)
             x = b
     m.box(at_(0, LAWN + .02, -.03), (W, .16, .12), 'Flat', '#9a938a'); m.box(at_(0, 1.45, -.20), (W, .05, 2.9), 'Flat', '#6b5d42')
     for x in wide: m.box(at_(x, 1.40, -.02), (.12, .14, 2.86), 'Flat', WHITE, bevel=.004)
@@ -278,6 +276,8 @@ ALL = {'Yard': yard, 'Blaster': blaster, 'Dart': dart, 'Mat': mat}
 def made(name):
     """As a Model, with how open to the sky it is in its vertex alpha."""
     m = Model(name); ALL[name](m)
+    for (_, mat), b in m.bins.items():
+        if name == 'Dart' or mat == 'Pane': b['c'] = [(*c[:3], 1.0) for c in b['c']]
     if name != 'Dart': openness([m], rays=40 if name == 'Yard' else 64, far=1.6 if name == 'Yard' else .10)
     return m
 
