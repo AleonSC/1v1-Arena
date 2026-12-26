@@ -74,6 +74,7 @@ public partial class GameManager : MonoBehaviour
         typeof(ExpressLane),
         typeof(ProbableCause),
         typeof(LooseEnds),
+        typeof(Ricochet),
         typeof(EyeSpy),
     };
     /// <summary>What turns up between two of them now and then. It isn't on the TV.</summary>

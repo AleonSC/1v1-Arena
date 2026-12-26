@@ -1,5 +1,8 @@
 """Moonshadow's workbench: Broadside's (../Broadside/base.py), which is Heist's kit with timber, and quick ways to put up walls.
 
+Everything is made as if for the first PlayStation: round things have a handful of sides, nothing is bevelled, and what is small
+(boards, tiles, laths, leaves) is painted on by textures.py rather than built.
+
 Everything here is given in Unity's metres (x east, y up, z north), as in Village.cs; U() turns a spot into Blender's axes.
 """
 import importlib.util, json, os, sys
@@ -18,13 +21,11 @@ SHIPS, HEIST = shipbase.OUT, shipbase.HEIST
 kit.OUT = OUT = os.path.join(os.path.dirname(HEIST), 'Moonshadow')
 os.makedirs(OUT, exist_ok=True)
 
-# Texture, metres per tile, smoothness, metalness. MoonLook.cs has the same table.
-kit.MATERIALS.update({
-    'Wood': ('Grain', 1.0, 0.32, 0.0), 'Floor': ('Grain', 1.0, 0.62, 0.0), 'Plaster': ('Plaster', 2.5, 0.12, 0.0), 'Tile': ('Kawara', 1.2, 0.55, 0.0),
-    'Tatami': ('Tatami', 0.5, 0.2, 0.0), 'Straw': ('Thatch', 1.0, 0.1, 0.0), 'Earth': ('Earth', 2.0, 0.2, 0.0), 'Stone': ('Stone', 1.6, 0.25, 0.0),
-    'Iron': ('Metal', 0.8, 0.45, 0.85), 'Steel': ('Metal', 0.8, 0.82, 1.0), 'Cloth': ('Fabric', 0.2, 0.1, 0.0), 'Leaf': ('Smooth', 1.0, 0.25, 0.0),
-    'Paint': ('Smooth', 1.0, 0.45, 0.0), 'Paper': ('Smooth', 1.0, 0.1, 0.0), 'Lamp': ('Smooth', 1.0, 0.1, 0.0), 'Far': ('Smooth', 1.0, 0.0, 0.0),
-})
+# Texture and metres per tile. MoonLook.cs has the same table, with what the shader does with each.
+kit.MATERIALS.update({k: (t, m, 0.0, 0.0) for k, (t, m) in {
+    'Wood': ('Timber', 1.0), 'Boards': ('Boards', 1.6), 'Floor': ('Planks', 1.6), 'Plaster': ('Plaster', 2.0), 'Tile': ('Kawara', 1.2), 'Tatami': ('Tatami', 2.0),
+    'Straw': ('Thatch', 1.0), 'Earth': ('Earth', 2.0), 'Stone': ('Stone', 1.2), 'Slate': ('Slate', 0.92), 'Iron': ('Metal', 0.5), 'Steel': ('Metal', 0.5), 'Cloth': ('Cloth', 0.4),
+    'Leaf': ('Leaf', 1.0), 'Bars': ('Lattice', 1.0), 'Paint': ('Dirt', 1.0), 'Paper': ('Shoji', 1.0), 'Lamp': ('Dirt', 1.0), 'Far': ('Dirt', 0.0)}.items()})
 
 DARK, TIMBER, BOARD, FLOOR = '#4b3627', '#6a4c34', '#8a6746', '#96714a'
 PLASTER, OCHRE, WHITE, SLATE = '#d9ceb4', '#c4a673', '#e6e2d6', '#5d646f'
@@ -38,6 +39,13 @@ def U(x, y=None, z=None): return Vector((-x[0], -x[2], x[1])) if y is None else 
 
 class Model(shipbase.Model):
     """raw() is the way in for everything flat: no bmesh, so that a village takes seconds. What it adds has its shade baked by bake()."""
+
+    # The kit's own shapes, with as few corners as will do
+    def box(self, c, s, mat, col, bevel=0.0, seg=1, **k): super().box(c, s, mat, col, bevel=0.0, **k)
+    def ball(self, c, r, mat, col, seg=6, **k): self.lathe([(math.sin(a) , -math.cos(a)) for a in (0, .95, 1.75, math.pi)], mat, col, c, 6, k.pop('rot', (0, 0, 0)), r, **{'smooth': 80, **k})
+    def lathe(self, profile, mat, col, c=(0, 0, 0), seg=8, rot=(0, 0, 0), size=1, **k): super().lathe(profile, mat, col, c, seg=min(seg, 8), rot=rot, size=size, **k)
+    def tube(self, points, radius, mat, col, seg=3, smooth_path=0, **k): super().tube(points, radius, mat, col, seg=min(seg, 4), **k)
+    def ring(self, c, r, thick, mat, col, seg=8, sides=3, **k): super().ring(c, r, thick, mat, col, seg=min(seg, 10), sides=3, **k)
 
     def stand(self, spot=(0, 0, 0), yaw=0.0):
         """What follows is given from a spot, x to its right and z ahead of it."""
@@ -55,7 +63,7 @@ class Model(shipbase.Model):
             out['f'].append([i + base for i in f]); out['s'].append(smooth); out['c'].extend([c] * len(f))
         out['uv'].extend(uvs)
 
-    def face(self, a, b, c, d, mat, col, out=None, cut=1.1, along=None, shift=None, alpha=1.0):
+    def face(self, a, b, c, d, mat, col, out=None, cut=2.05, along=None, shift=None, alpha=1.0):
         """Four corners in order. out: the way it faces. along: the way its texture's v runs; else its longer side."""
         p = [U(*q) for q in (a, b, c, d)]
         n = (p[1] - p[0]).cross(p[2] - p[0]) + (p[2] - p[0]).cross(p[3] - p[0])
@@ -77,7 +85,7 @@ class Model(shipbase.Model):
                 fs.append(q); uv += [(pts[k].dot(u) / tile + shift[0], pts[k].dot(v) / tile + shift[1]) for k in q]
         self.raw(pts, fs, uv, mat, col, alpha=alpha)
 
-    def block(self, lo, hi, mat, col, skip='', cut=1.1, much=0.0):
+    def block(self, lo, hi, mat, col, skip='', cut=2.4, much=0.0):
         """A box square to the axes. skip: sides nobody sees, of 'wensbt' (west, east, north, south, bottom, top)."""
         if much: col = self.jitter(col, much)
         (x0, y0, z0), (x1, y1, z1) = lo, hi
@@ -93,7 +101,7 @@ class Model(shipbase.Model):
             own = way if n[k] == 0 else None
             self.face(*q, mat, col, n, cut, own, shift)
 
-    def bar(self, a, b, wide, thick, mat='Wood', col=TIMBER, up=(0, 1, 0), cut=1.6, much=0.08, ends=True):
+    def bar(self, a, b, wide, thick, mat='Wood', col=TIMBER, up=(0, 1, 0), cut=2.6, much=0.08, ends=True):
         """A squared timber from a to b. thick: along `up`."""
         A, B, V = U(*a), U(*b), U(*up)
         n = (B - A).normalized()
@@ -121,8 +129,9 @@ class Model(shipbase.Model):
             uv = [c for i in range(0, len(uv), 4) for c in uv[i:i + 4][::-1]]
         self.raw(pts, fs, uv, mat, self.jitter(col, much))
 
-    def pole(self, a, b, r, r2=None, seg=8, mat='Wood', col=TIMBER, much=0.06, cut=1.2, bend=(0, 0, 0), caps=True, smooth=True):
-        """Round, from a to b, bending out by `bend` in the middle."""
+    def pole(self, a, b, r, r2=None, seg=6, mat='Wood', col=TIMBER, much=0.06, cut=2.4, bend=(0, 0, 0), caps=True, smooth=True):
+        """Round, more or less, from a to b, bending out by `bend` in the middle."""
+        seg = min(seg, 8)
         A, B, W = U(*a), U(*b), U(*bend)
         k = max(1, math.ceil((B - A).length / cut))
         r2 = r if r2 is None else r2
@@ -142,9 +151,25 @@ class Model(shipbase.Model):
                 uv += [(g0, l0), (g1, l0), (g1, l1), (g0, l1)]
         col = self.jitter(col, much)
         if caps:  # they keep vertices of their own, or the ends would be shaded round
-            self.raw([pts[j] for j in range(seg - 1, -1, -1)], [list(range(seg))], [(p.dot(s) / tile, p.dot(t) / tile) for p in pts[:seg]], mat, col)
+            self.raw([pts[j] for j in range(seg - 1, -1, -1)], [list(range(seg))], [(p.dot(s) / tile, p.dot(t) / tile) for p in pts[:seg]][::-1], mat, col)
             self.raw(pts[-seg:], [list(range(seg))], [(p.dot(s) / tile, p.dot(t) / tile) for p in pts[:seg]], mat, col)
         self.raw(pts, fs, uv, mat, col, smooth)
+
+    def flag(self, spot, size, mat='Stone', col=STONE, turn=0.0, high=0.02, seg=6):
+        """A flat stone to step on: its top and nothing else."""
+        x, y, z = spot
+        ways = [(turn + i * 2 * math.pi / seg, size * self.dice.uniform(.85, 1.1)) for i in range(seg)]
+        pts = [U(x + math.cos(a) * r, y + high, z + math.sin(a) * r) for a, r in ways]
+        self.raw(pts, [list(range(seg))[::1 if (pts[1] - pts[0]).cross(pts[2] - pts[0]).z > 0 else -1]], [(p.x / 1.2, p.y / 1.2) for p in pts], mat, self.jitter(col, .15))
+
+    def card(self, foot, wide, high, yaw, sort, col, lean=(0, 0, 0), alpha=1.0, below=0.0):
+        """Leaves on a sheet that is seen from both sides. sort: 0 pine, 1 cherry, 2 bamboo, 3 grass (see textures.py)."""
+        c, s = math.cos(yaw) * wide / 2, math.sin(yaw) * wide / 2
+        x, y, z = foot; y -= below
+        top = (x + lean[0], y + high + lean[1], z + lean[2])
+        pts = [U(x - c, y, z - s), U(x + c, y, z + s), U(top[0] + c, top[1], top[2] + s), U(top[0] - c, top[1], top[2] - s)]
+        u, v = (sort % 2) * .5, .5 - (sort // 2) * .5
+        self.raw(pts, [[0, 1, 2, 3]], [(u, v), (u + .5, v), (u + .5, v + .5), (u, v + .5)], 'Leaf', col, alpha=alpha)
 
     def rock(self, spot, size, mat='Stone', col=STONE, seed=None, squash=0.6, fine=1):
         r = np.random.default_rng(self.dice.integers(1 << 30) if seed is None else seed)
@@ -154,9 +179,9 @@ class Model(shipbase.Model):
         for v in bm.verts:
             k = 1 + sum(0.13 * math.sin(3 * Vector(w).dot(v.co) + w[0] * 9) for w in ways)
             v.co = Vector((v.co.x * k, v.co.y * k * r.uniform(.93, 1.07), v.co.z * k * squash))
-        self.add(bm, mat, self.jitter(col, .15), Matrix.Translation(U(*spot)) @ Matrix.Rotation(r.uniform(0, 6.28), 4, 'Z') @ Matrix.Scale(size, 4), smooth=38, alpha=1.0)
+        self.add(bm, mat, self.jitter(col, .15), Matrix.Translation(U(*spot)) @ Matrix.Rotation(r.uniform(0, 6.28), 4, 'Z') @ Matrix.Scale(size, 4), smooth=0, alpha=1.0)
 
-    def bake(self, reach=2.2, rays=20, dark=0.0, skip=('Leaf', 'Far', 'Lamp'), ground=False):
+    def bake(self, reach=2.2, rays=20, dark=0.0, skip=('Leaf', 'Far', 'Lamp', 'Bars'), ground=False):
         """How open the sky is over every corner, kept in the vertices' alpha: the shaders dim everything but direct light by it."""
         vs, fs = [], []
         for (_, mat), b in self.bins.items():
@@ -213,14 +238,24 @@ def image(name, color=True):
 
 
 def material(name):
+    """The texture, dot by dot, times the vertex colours; the holes in it are holes."""
     m = bpy.data.materials.get(name)
     if m: return m
-    m = shipbase.ballbase.plain(name)
-    n, l = m.node_tree.nodes, m.node_tree.links
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    t = m.node_tree; n, l = t.nodes, t.links
     b = [x for x in n if x.type == 'BSDF_PRINCIPLED'][0]
-    col = [x for x in n if x.type == 'VERTEX_COLOR'][0]
-    if name in ('Lamp', 'Far'):
-        l.new(col.outputs['Color'], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 6 if name == 'Lamp' else 1
+    b.inputs['Roughness'].default_value = .9; b.inputs['Specular IOR Level'].default_value = .1
+    col = n.new('ShaderNodeVertexColor'); col.layer_name = 'Col'
+    im = n.new('ShaderNodeTexImage'); im.image = image(kit.MATERIALS[name][0]); im.interpolation = 'Closest'
+    # The textures lie round mid grey, which is 0.214 as light.
+    mul, up = n.new('ShaderNodeVectorMath'), n.new('ShaderNodeVectorMath')
+    mul.operation, up.operation = 'MULTIPLY', 'SCALE'; up.inputs['Scale'].default_value = 1.6 if name in ('Paper', 'Lamp') else 4.6
+    l.new(col.outputs['Color'], mul.inputs[0]); l.new(im.outputs['Color'], mul.inputs[1]); l.new(mul.outputs[0], up.inputs[0])
+    paint = col.outputs['Color'] if name == 'Far' else up.outputs[0]
+    l.new(paint, b.inputs['Base Color'])
+    if name in ('Leaf', 'Bars'): l.new(im.outputs['Alpha'], b.inputs['Alpha'])
+    if name in ('Iron', 'Steel'): b.inputs['Metallic'].default_value = .6; b.inputs['Roughness'].default_value = .5
+    if name in ('Lamp', 'Far'): l.new(paint, b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 6 if name == 'Lamp' else 1
     return m
 
 

@@ -65,14 +65,15 @@ For friends who are somewhere else.
   host's firewall — Windows usually asks the first time you host.
 - The red player's machine runs the match; the blue player's and the spectators' stream the picture (~30 updates/sec). Everything goes through the host's machine, so the best connection should host.
   Expect the joiner to feel the ping: next to nothing over LAN, typically 5–40 ms over a direct Tailscale connection.
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Golden Parachute, Drop Quiz, Taken, Small Town, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends, Eye Spy and The Handoff the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Golden Parachute, Taken, Small Town, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends (until the inspection), Eye Spy and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Golden Parachute, Drop Quiz, Taken, Small Town, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends, Ricochet, Eye Spy and The Handoff the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Golden Parachute, Taken, Small Town, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends (until the inspection), Ricochet, Eye Spy and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - In Ripcord the joiner's pull is judged on their own screen, so ping doesn't spoil the timing. In Redline the joiner's whole car runs on their own machine, for the same reason.
 - In Cube Rage the joiner's pieces move at once; the host is told after.
 - In Updraft the joiner's plane leaves at the moment they let go on their own screen.
 - In Drop Quiz a buzz counts from when it was pressed on the joiner's own screen, so ping doesn't decide who was first.
 - In Claim Jumpers the joiner flies at once; their charges, and ore changing hands, wait for the host.
+- In Ricochet the joiner's own player moves and dodges at once; throws, catches and hits count when the host says so.
 - In The Handoff the host's pick only goes out once the cases are open.
 - If Player 2 drops mid-match, or nothing is heard from them for a few seconds, the host pauses until they're back.
 
@@ -209,7 +210,7 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 - Hitting rocks or each other at speed also makes holes. A shot through the sail slows a ship down, and one close by knocks its sailor over.
 - For the last 40 seconds a squall floods both ships. Time-out: whoever has less water wins.
 
-**Moonshadow (third person):** two ninja in a dark village. First to win two rounds. Before each round you pick a weapon, an ability and two tools; your rival can't see which.
+**Moonshadow (third person):** two ninja in a dark village, drawn like a PlayStation game. First to win two rounds. Before each round you pick a weapon, an ability and two tools; your rival can't see which.
 
 | | Player 1 | P2 | Gamepad |
 |---|---|---|---|
@@ -436,6 +437,23 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 - **The engines** fire after 45, 90 and 135 seconds, six seconds after the warning. Whatever isn't strapped down flies to one end of the station. So do you, unless you hold on.
 - **Throwing** something shoves you backwards, and hitting your rival with it knocks them off their work.
 - **After 3 minutes** Mission Control goes through every job: right is +1, wrong is -1. A tie goes to whoever has fewer wrong, then to whoever has more strapped down.
+
+**Ricochet (over the shoulder, split screen locally):** dodgeball in a glass box, in suits of light. Every hit puts out a part of the suit: five, and they fall to pieces. Balls bounce off every wall, the floor and the ceiling.
+
+| | Move | Aim | Throw (hold for more power) | Dodge and catch |
+|---|---|---|---|---|
+| Player 1 | W A S D | Mouse | Click or F | Space, right click or E |
+| Player 2 | Arrows | I J K L | Enter | Right Shift or O |
+| Gamepad | Left stick | Right stick | Right trigger | A or left trigger |
+
+- **Dodge standing still** (hold): your feet lock, and your body bends whichever way you push. Backwards goes right down, limbo style, and forwards is a jump. It lasts as long as your balance does.
+- **Dodge on the move:** sideways is a dive, forwards a slide, backwards a flip.
+- **Catch:** press dodge just before the ball reaches you. It costs *them* a light, and for a moment you throw it back at full power. Too early, and your hands need a moment.
+- **Bank shots:** the dashed line shows where your throw goes, off the walls as well. A wound-up ball takes more of them.
+- **White balls** are harmless: run up to one to take it. Keep one too long and it goes to the other side.
+- With a ball in your hand, a well-timed press knocks theirs back.
+- **35 seconds left:** more balls, and all of them faster. **Level at the end:** one light each, next hit wins.
+- Without a mouse the aim stays on your rival; looking around moves it off them.
 
 **Eye Spy (an island to turn round, split screen locally):** a tiny island full of things, printed like an old picture book, and one list of nine. You both look for the same things, and each belongs to whoever picks it first. First to five wins.
 
@@ -928,6 +946,7 @@ Vs bot / online the arrows turn the cube too.
 | Express Lane | Third person (split screen locally) | Get everything on your list, then through a register (3 minutes; time-out: most things in the cart) |
 | Probable Cause | First person (split screen locally) | Driver: hide 4 packages and get through the search. Officer: catch them at it, or find one (about 3 minutes) |
 | Loose Ends | First person (split screen locally) | Most jobs done right when Mission Control inspects, minus the wrong ones (3 minutes) |
+| Ricochet | Over the shoulder (split screen locally) | Hit your rival five times, or catch what they throw (90 seconds; time-out: most lights, level: next hit) |
 | Eye Spy | A tiny island each player turns round (split screen locally) | First to spot 5 of the 9 things on the shared list, or most after 3 minutes |
 | The Handoff (wildcard) | From the side | Nobody has to lose: see above |
 
@@ -952,9 +971,9 @@ sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` a
 
 Whenever what is sent changes (a new number in `HudData()`, another order), or the rules of Square Up, which both machines play out, add one to `Format` in `Core/Net/NetSession.cs`: that's how two versions of the game know not to play each other. A new game needs nothing, the list of games counts by itself.
 
-Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `SmallTown.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs`, `Stopgap.cs`, `FloorWar.cs`, `TheFloorIsLava.cs`, `Getaway.cs`, `ClaimJumpers.cs`, `ExpressLane.cs`, `ProbableCause.cs`, `LooseEnds.cs`, `EyeSpy.cs` and `Handoff.cs`
+Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `SmallTown.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs`, `Stopgap.cs`, `FloorWar.cs`, `TheFloorIsLava.cs`, `Getaway.cs`, `ClaimJumpers.cs`, `ExpressLane.cs`, `ProbableCause.cs`, `LooseEnds.cs`, `Ricochet.cs`, `EyeSpy.cs` and `Handoff.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
-`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `DropQuiz.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs`, `Updraft.cs` and `BuzzOff.cs` send the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`. `ClaimJumpers.cs` and `LooseEnds.cs` send the whole game with what has just happened, and the joiner plays up to five frames ahead of it.
+`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `DropQuiz.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs`, `Updraft.cs` and `BuzzOff.cs` send the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`. `ClaimJumpers.cs`, `LooseEnds.cs` and `Ricochet.cs` send the whole game with what has just happened, and the joiner plays up to five frames ahead of it.
 **Spectators** get what Player 2's machine gets, and run the same code: `NetSession.Watching` is true there, and they send nothing. So a joiner that plays ahead or shows its own choices at once mustn't do that while watching (see `Hockey/Sim/Online.cs`, `Moonshadow.cs`), and `Make.PlayerName(p)` gives the right names.
 
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`). Floor War's go the same way.
@@ -1091,7 +1110,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `HushState.cs` is one moment of it, from the simulation or the network, and says what has to be sent. `HushView.cs` (what happens), `HushEye.cs` (cameras), `HushStage.cs` (station, trains, light), `HushPeople.cs` and `HushPose.cs` (everybody), `HushLook.cs` (models, materials), `HushFx.cs` (smoke, sparks, blood), `HushHud.cs`, `HushAudio.cs` and `HushSounds.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Hush/` + `Resources/Hush/` — its station, train, people and baked light, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Hush/README.md)
 - `Scenarios/Moonshadow/` — Moonshadow. `Sim/` is the game itself (no scene objects, 60 steps a second): `MoonSim.cs` (rounds, being seen and heard), `Ninja.cs`, `Moves.cs` (parkour), `Fight.cs`, `Tools.cs` (abilities and what is thrown), `Village.cs` (every house, lantern and prop), `World.cs` (what can be stood on, seen and cut through), `Nav.cs` and `Brain.cs` (bot; it only goes by what it can see and hear), `Rules.cs` (every number to tune).
-  `MoonState.cs` is one moment of it, from the simulation or the network. `MoonView.cs` (cameras, effects), `MoonVillage.cs`, `MoonLight.cs` (lanterns, and the shadows they throw), `MoonNinja.cs`, `MoonPose.cs` and `MoonBody.cs` (how a ninja moves, down to the bones), `MoonLook.cs` (models, materials), `MoonHud.cs`, `Armoury.cs` (the cards before a round), `MoonSounds.cs` and `MoonAudio.cs` turn that into picture and sound. Tested in `Tests/`.
+  `MoonState.cs` is one moment of it, from the simulation or the network. `MoonView.cs` (cameras, effects), `MoonVillage.cs`, `MoonLight.cs` (lanterns, and the shadows they throw), `MoonNinja.cs`, `MoonPose.cs` and `MoonBody.cs` (how a ninja moves, down to the bones), `MoonLook.cs` (models, materials), `MoonScreen.cs` (216 lines and few colours), `MoonHud.cs`, `Armoury.cs` (the cards before a round), `MoonInk.cs` (what both are drawn with), `MoonSounds.cs` and `MoonAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Moonshadow/` + `Resources/Moonshadow/` — its village, ninja, weapons, icons and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Moonshadow/README.md)
 - `Tools/MoonPoses/` — writes its ninja's moves down, to look at them without Unity
 - `Scenarios/FleshWound/` — Flesh Wound. `Sim/` is the game itself (no scene objects, 600 steps a second): `Match.cs` (bouts, clock), `Duel.cs` (steel against steel, shields and bodies), `Fighter.cs` (limbs, joints, wounds), `Brain.cs` (bot; it plays through the same inputs as a person), `Geo.cs`, `Rules.cs` (every number to tune, and where everything in a body is).
@@ -1134,6 +1153,10 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Ends/` — Loose Ends. `Sim/` is the game itself (no scene objects, 60 steps a second): `Cleanup.cs` (jobs, straps, engines), `Crew.cs` (a player, floating), `Station.cs` (the rooms, and where everything goes), `Labels.cs` (the words, and who gets which), `Report.cs` (the inspection), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `LooseEnds.cs` ties it to the match and `Grip.cs` turns mouse, keys and sticks into floating. `EndsView.cs` (what happens), `EndsCrew.cs` (the players: the same people as in the living room, see `Core/Den/Sim/Stance.Floating.cs`), `EndsCable.cs`, `EndsEye.cs` (their cameras, and the inspector's), `EndsLook.cs` (models, materials, light), `EndsHud.cs`, `EndsSounds.cs` and `EndsAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Ends/` + `Resources/Ends/` — its station, things, labels, Earth, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Ends/README.md)
+- `Scenarios/Neon/` — Ricochet. `Sim/` is the game itself (no scene objects, 60 steps a second): `Game.cs` (throwing, catching, hits, overtime), `Runner.cs` (a player, a ball), `Court.cs` (walls, and where a ball goes), `Stance.cs` (how they stand, run, bend, dive and flip: it's also what a ball hits), `Rules.cs` (every number to tune), `Brain.cs` (bot).
+  `Ricochet.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into aim. `NeonView.cs` (court, balls, the line), `NeonView.Effects.cs` (sparks, waves), `NeonBody.cs` (a player: suit, echoes, falling to pieces), `NeonGlow.cs` (light), `NeonLook.cs` (colours, materials, meshes), `NeonCamera.cs`, `NeonHud.cs`, `NeonSounds.cs`, `NeonMusic.cs` and `NeonAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+- `Art/Neon/` + `Resources/Neon/` — its suit and menu picture, made by script, and their shaders. [How to change them](Art/Neon/README.md)
+- `Tools/NeonPoses/` — writes the players' poses down for that picture
 - `Scenarios/Spy/` — Eye Spy. `Sim/` is the game itself (no scene objects): `Hunt.cs` (what lies where, the list, who found what), `Isle.cs` (reads the island), `Lens.cs` (a player's view and glass), `Finger.cs` (what is under it), `Sun.cs` (shadows), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `EyeSpy.cs` ties it to the match. `SpyView.cs` (draws the island and prints it), `SpyLook.cs` (inks, pictures, meshes), `SpyHud.cs`, `SpySounds.cs` and `SpyAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Spy/` + `Resources/Spy/` — its island, what's hidden on it and its menu picture, put together by script from the Model-Storage repository, and the shaders that print it. [How to change them](Art/Spy/README.md)
@@ -1568,6 +1591,22 @@ All in `Scenarios/Ends/Sim/Rules.cs`:
 - `Room`, `All`, `Last` — how long the inspection takes
 
 The words are in `Labels.cs` and `Art/Ends/labels.py`, in the same order: each two in a row are easily mixed up. How often the bot misreads one goes by its skill, in `Brain.cs`.
+
+## Tune Ricochet
+All in `Scenarios/Neon/Sim/Rules.cs`:
+- `Lights`, `Seconds`, `Overtime` — how many hits it takes, how long a round lasts, and how long the next-hit-wins part does
+- `RushLeft`, `RushSpeed`, `Balls`, `MostBalls` — when it speeds up, by how much, and how many balls there are before and after
+- `Slow`, `Fast`, `Fastest`, `WindUp` — how fast a throw is, and how long until it's at full power
+- `Bounces`, `MoreBounces`, `Livelier` — how many walls a ball takes, and how much faster each makes it
+- `Keep`, `Lie` — how long you can keep a ball from your rival
+- `Balance`, `LeanSpring` — how long you can bend, and how quickly
+- `DiveFar`, `SlideFar`, `FlipFar`, `HopHigh` (and the `…For`) — how far the moving dodges go, and how long they take
+- `Catch`, `Reach`, `Rest` — the moment for a catch, how near the ball has to be, and the wait after a miss
+- `Hot` — how long a caught ball flies at full power
+- `DownFor`, `SafeFor` — how long a hit puts you down, and how long you're safe afterwards
+- `Help`, `HelpNear` — how much a near miss is bent towards your rival
+
+In `Brain.cs`, the bot's skill sets how well it aims, how soon it sees a ball coming and how often it dares to catch.
 
 ## Tune Eye Spy
 All in `Scenarios/Spy/Sim/Rules.cs`:

@@ -1,0 +1,6 @@
+{
+    "name": "Neon.Sim",
+    "rootNamespace": "Neon.Sim",
+    "references": [],
+    "autoReferenced": true
+}
