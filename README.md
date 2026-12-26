@@ -62,7 +62,7 @@ For friends who are somewhere else.
 - In Cube Rage the joiner's pieces move at once; the host is told after.
 - If Player 2 drops mid-match, or nothing is heard from them for a few seconds, the host pauses until they're back.
 
-## Controls (the same 5 buttons in most scenarios)
+## Basic controls (menus and the simpler games)
 | | Move | Action |
 |---|---|---|
 | Player 1 | W A S D | Space |
