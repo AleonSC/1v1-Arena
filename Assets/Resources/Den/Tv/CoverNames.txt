@@ -51,4 +51,5 @@ LooseEnds
 Ricochet
 SmallGods
 EyeSpy
+SoldSeparately
 Handoff

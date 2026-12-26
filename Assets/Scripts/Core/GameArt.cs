@@ -19,7 +19,7 @@ using UnityEngine;
 /// Claim Jumpers' (Art/Claim/menu.py), Express Lane's (Art/Mart/menu.py), Probable Cause's (Art/Cause/menu.py),
 /// Loose Ends' (Art/Ends/menu.py), Ricochet's (Art/Neon/menu.py),
 /// Small Gods' (see Art/Gods/README.md),
-/// Eye Spy's (Art/Spy/print.html) and the Handoff's (Art/Handoff/menu.py).
+/// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -95,6 +95,7 @@ public static class GameArt
         { typeof(Ricochet), new Entry { Tagline = "Bend, or break", Draw = Dodgers, Start = 1.0f } }, // and this
         { typeof(SmallGods), new Entry { Tagline = "Raise a planet. Flick sugar at theirs", Draw = Tea, Start = 0.4f } }, // drawn by its own shaders
         { typeof(EyeSpy), new Entry { Tagline = "Same list, two pairs of eyes", Draw = Searchers, Start = 0.5f } }, // printed by the game's own press
+        { typeof(SoldSeparately), new Entry { Tagline = "Ten darts each. No batteries", Draw = Shootout, Start = 0.55f } }, // and this
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -1492,6 +1493,42 @@ public static class GameArt
             float left = 1f - k / 35f, size = 0.17f * 354f / p.z;
             c.Glow(court.Of(p.x, p.y), size * (k == 0 ? 2.6f : 0.4f + 0.9f * left), UI.Alpha(blue, k == 0 ? 0.8f : 0.45f * left * left));
             if (k < 5) c.Glow(court.Of(p.x, p.y), size * (1.35f - 0.2f * k), new Color(0.88f, 0.97f, 1f, 1f - 0.2f * k));
+        }
+    }
+
+    static readonly Texture2D[] foam = new Texture2D[3];
+
+    /// <summary>Sold Separately: red empties the drum, and blue bends over backwards under the darts. Art/Foam/menu.py drew them; the numbers are where it put the muzzle.</summary>
+    static void Shootout(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.42f, 0.62f, 0.85f));
+        for (int i = 0; i < foam.Length; i++) if (foam[i] == null) foam[i] = Resources.Load<Texture2D>("Foam/Menu" + i);
+        if (foam[0] == null || foam[1] == null || foam[2] == null) return;
+        const float round = 2.4f, turn = Mathf.PI * 2f / round, first = 0.2f, apart = 0.2f, speed = 380f;
+        const int shots = 7;
+        float now = Mathf.Repeat(t, round), kick = 0f;
+        for (int i = 0; i < shots; i++) if (now >= first + i * apart) kick = Mathf.Exp(-(now - first - i * apart) * 13f);
+        var yard = new Shift(1.2f * Sin(t * turn), 0f, 1.03f);
+        var red = new Shift(1.2f * Sin(t * turn) + 3f * kick, -1.2f * kick, 1.02f);
+        var blue = new Shift(1.5f * Sin(t * turn + 2.4f), 1.6f * Sin(t * turn * 2f), 1.02f);
+        Vector2 muzzle = red.Of(32f, -33f);
+
+        c.Image(foam[0], yard);
+        c.Image(foam[2], blue);
+        for (int i = 0; i < shots; i++)
+        {
+            float gone = (now - first - i * apart) * speed;
+            if (gone < 0f || gone > 270f) continue;
+            float x = 32f - gone, y = -34f - 5f * Odd(i, 3f) + gone * 0.004f * (Odd(i, 7f) - 0.7f);
+            for (int k = 0; k < 6; k++) c.Box(x + 16f + k * 6f, y, 6f, 4f - 0.5f * k, new Color(1f, 1f, 1f, 0.72f - 0.11f * k)); // what it leaves in the air
+            c.Box(x + 5.5f, y, 15f, 5.6f, new Color(0.10f, 0.36f, 0.92f));
+            c.Dot(x - 3f, y, 3.7f, new Color(1f, 0.30f, 0.06f));
+        }
+        c.Image(foam[1], red);
+        if (kick > 0.02f)
+        {
+            c.Glow(muzzle, 26f * kick, new Color(1f, 1f, 1f, 0.9f * kick));
+            c.Spark(muzzle, 13f * kick, new Color(1f, 0.93f, 0.6f, 1f));
         }
     }
 
