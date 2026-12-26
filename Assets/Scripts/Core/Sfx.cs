@@ -21,6 +21,7 @@ public enum Sound : byte
     SunderPunch, SunderSmash, SunderBlink, SunderChime, SunderEmber, SunderShard, SunderFurnace, SunderLance, SunderGather, SunderRise, SunderBurst, SunderReady, SunderSwirl,
     AceGun, AceClang, AceRocket, AceBlast, AceScrape, AceRoll, AceLock, AcePop, AceJam, AceFlare,
     Sever,
+    FaceWhoosh, FaceBoom, FaceStep, FaceKick, FaceHat, FaceBass, FaceSpark, FaceWheels, FaceTock, FaceCharge, FacePuff, FaceLick, FaceChord,
 }
 
 /// <summary>
@@ -239,11 +240,48 @@ public static class Sfx
         clips[(int)Sound.AceJam] = Synth("AceJam", 0.8f, 88, (t, n) => (Square(92, t) * 0.4f + n.Low(0.4f) * 0.6f) * (t < 0.24f && (int)(t * 25f) % 2 == 0 ? 1f : 0f) * 0.8f + n.Low(0.9f) * Mathf.Clamp01((t - 0.22f) * 20f) * Env(Mathf.Max(0f, t - 0.22f), 6) * 0.45f);
         // Four pops as they leave the plane, and the hiss of them burning
         clips[(int)Sound.AceFlare] = Synth("AceFlare", 1.5f, 89, (t, n) => { float p = t < 0.6f ? t % 0.15f : t - 0.45f; return n.Low(0.75f) * (Env(p, 55) * 0.65f + Mathf.Clamp01(t * 6f) * Env(t, 1.3f) * Fade(t, 1.5f) * 0.55f) + Sine(Sweep(340, 110, p, 0.6f), p) * Env(p, 38) * 0.5f; });
+        // Before a match: round and soft, with nothing sharp at the start of them. See GameManager.FaceOff.cs for how loud.
+        clips[(int)Sound.FaceWhoosh] = Synth("FaceWhoosh", 0.7f, 90, (t, n) => { float up = Mathf.Sin(Mathf.PI * Mathf.Pow(t / 0.7f, 0.6f)); return n.Low(0.02f + 0.16f * up) * up * up * 0.9f; });
+        clips[(int)Sound.FaceBoom] = Synth("FaceBoom", 1.4f, 91, (t, n) => (Sine(Sweep(92, 38, t, 1.4f), t) * Env(t, 4.2f) * 0.78f + n.Low(Mathf.Lerp(0.12f, 0.015f, Mathf.Clamp01(t * 4f))) * Env(t, 5f) * 0.42f) * Mathf.Clamp01(t * 160f));
+        clips[(int)Sound.FaceStep] = Synth("FaceStep", 0.26f, 92, (t, n) => (Sine(Sweep(120, 58, t, 0.26f), t) * Env(t, 17) * 0.8f + n.Low(0.14f) * Env(t, 26) * 0.6f) * Mathf.Clamp01(t * 250f));
+        clips[(int)Sound.FaceKick] = Synth("FaceKick", 0.3f, 93, (t, n) => Sine(Sweep(150, 46, t, 0.3f), t) * Env(t, 12) * Mathf.Clamp01(t * 300f) * 0.95f);
+        clips[(int)Sound.FaceHat] = Synth("FaceHat", 0.09f, 94, (t, n) => (n.White() - n.Low(0.5f)) * Env(t, 55) * Mathf.Clamp01(t * 500f) * 0.5f);
+        clips[(int)Sound.FaceBass] = Synth("FaceBass", 0.3f, 95, (t, n) => (Sine(87.3f, t) + 0.45f * Sine(174.6f, t) * Env(t, 9) + 0.2f * Sine(261.9f, t) * Env(t, 16)) * Mathf.Clamp01(t * 90f) * Mathf.Clamp01((0.3f - t) * 9f) * Env(t, 3) * 0.7f);
+        clips[(int)Sound.FaceSpark] = Synth("FaceSpark", 1f, 96, (t, n) => { float s = 0f; for (int i = 0; i < 4; i++) { float u = t - i * 0.05f; if (u > 0f) s += Sine(1047f * Mathf.Pow(2f, i * 5f / 12f), u) * Env(u, 6.5f) * Mathf.Clamp01(u * 200f); } return s * 0.22f; });
+        // Four small wheels over something rough.
+        clips[(int)Sound.FaceWheels] = Synth("FaceWheels", 0.8f, 97, (t, n) => n.Low(0.10f) * (0.7f + 0.3f * Mathf.Sin(t * 61f) * Mathf.Sin(t * 23f)) * Mathf.Clamp01(t * 8f) * Mathf.Clamp01((0.8f - t) * 12f) * 0.8f);
+        clips[(int)Sound.FaceTock] = Synth("FaceTock", 0.16f, 98, (t, n) => (Sine(Sweep(520, 330, t, 0.16f), t) * Env(t, 38) * 0.6f + Sine(150, t) * Env(t, 30) * 0.5f + n.Low(0.45f) * Env(t, 70) * 0.4f) * Mathf.Clamp01(t * 500f));
+        // As long as they take to gather it: see Entrances.Burst.
+        clips[(int)Sound.FaceCharge] = Synth("FaceCharge", 1.4f, 99, (t, n) => { float u = t / 1.4f, up = u * u; return ((Sine(Sweep(110, 330, t, 1.4f), t) + 0.5f * Sine(Sweep(165.5f, 496, t, 1.4f), t)) * (0.75f + 0.25f * Mathf.Sin(t * Mathf.Lerp(30f, 90f, u))) * 0.45f + n.Low(0.05f + 0.25f * u) * 0.35f) * (0.12f + 0.88f * up) * Mathf.Clamp01(t * 10f) * Mathf.Clamp01((1.4f - t) * 25f); });
+        clips[(int)Sound.FacePuff] = Synth("FacePuff", 0.8f, 100, (t, n) => (n.Low(Mathf.Lerp(0.3f, 0.03f, Mathf.Clamp01(t * 2.4f))) * Env(t, 6) * 0.75f + Sine(Sweep(150, 60, t, 0.8f), t) * Env(t, 16) * 0.5f) * Mathf.Clamp01(t * 90f));
+        // An electric guitar: a short run up the neck, and a chord that rings.
+        clips[(int)Sound.FaceLick] = Synth("FaceLick", 1.3f, 101, (t, n) =>
+        {
+            float[] notes = { 220f, 261.6f, 293.7f, 329.6f, 392f, 440f };
+            int i = Mathf.Min((int)(t / 0.14f), notes.Length - 1);
+            float u = t - i * 0.14f, bend = i == notes.Length - 1 ? 0.0009f * Mathf.Sin(u * 36f) * Mathf.Clamp01(u * 4f) : 0f;
+            return Guitar(notes[i], u + bend, i == notes.Length - 1 ? 3.2f : 5f) * Mathf.Clamp01(u * 220f) * (i == notes.Length - 1 ? 1f : Mathf.Clamp01((0.14f - u) * 120f)) * 0.55f;
+        });
+        clips[(int)Sound.FaceChord] = Synth("FaceChord", 1.9f, 102, (t, n) =>
+        {
+            float s = 0f;
+            for (int i = 0; i < 4; i++) { float u = t - i * 0.012f; if (u > 0f) s += Guitar(i == 0 ? 110f : i == 1 ? 164.8f : i == 2 ? 220f : 277.2f, u * (1f + 0.0012f * (i - 1.5f)), 1.7f) * Mathf.Clamp01(u * 180f); }
+            return s * 0.27f * Mathf.Clamp01((1.9f - t) * 3f);
+        });
     }
 
     static float Buzz(float hz, float t) => (Saw(hz, t) + Saw(hz * 1.013f, t) + 0.6f * Saw(hz * 2.007f, t)) * 0.38f;
     /// <summary>Electric spitting: noise that comes in ragged bursts.</summary>
     static float Crackle(float t, Noise n) => n.Low(0.9f) * (Mathf.Sin(t * 211f + 3f * Mathf.Sin(t * 67f)) * Mathf.Sin(t * 137f) > 0.12f ? 1f : 0.12f);
+
+    /// <summary>A string through a warm amplifier: eight overtones, the high ones gone first.</summary>
+    static float Guitar(float hz, float t, float decay)
+    {
+        float s = 0f;
+        for (int i = 1; i <= 8; i++) s += Sine(hz * i, t) * Mathf.Sin(i * 0.42f) / i * Env(t, i * 1.1f);
+        s *= 2.4f * Env(t, decay * 0.5f);
+        return s / (1f + Mathf.Abs(s)) * Env(t, decay * 0.5f);
+    }
 
     /// <summary>A bell that never quite settles on its note.</summary>
     static float Chime(float hz, float t) => (Sine(hz, t) + 0.6f * Sine(hz * 1.006f, t) + 0.3f * Sine(hz * 2.76f, t) * Env(t, 6)) * 0.55f;

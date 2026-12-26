@@ -90,6 +90,9 @@ namespace Ends
             }
             var r = Object.Instantiate(it.gameObject, holder, false).GetComponent<Renderer>();
             r.name = name;
+            // The file's own turn (Blender's z is up) is on the node above this one, which stays behind.
+            r.transform.localRotation = it.rotation;
+            r.transform.localScale = it.lossyScale;
             Plain(r, Get(Made(r), 0));
             return r;
         }
