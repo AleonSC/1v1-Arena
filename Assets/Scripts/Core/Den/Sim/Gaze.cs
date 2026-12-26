@@ -67,7 +67,7 @@ namespace Den.Sim
                     var seat = Floor.Seats[g.Seat];
                     Vector3 to = (seat.Tv >= 0 ? Floor.Tvs[seat.Tv].Screen : new Vector3(Floor.NookX, Floor.TableTop + 0.1f, Floor.NookZ)) - eye;
                     Toward(to, out yaw, out pitch);
-                    if (g.Now == Doing.Unpacking && g.Clock > 0.4f && g.Clock < 1.25f) { yaw = g.Turn; pitch = 42f; } // a look at the controller before it's plugged in
+                    if (g.Now == Doing.Unpacking && g.Clock > 0.4f && g.Clock < 1.1f) { yaw = g.Turn; pitch = 42f; } // a look at the controller before it's plugged in
                     return true;
                 case Doing.Reading: case Doing.Closing: var book = Floor.Thing("Catalogue").At; Toward(new Vector3(book.x, 0f, book.y) - eye, out yaw, out pitch); return true;
                 case Doing.Mailing: Toward(Floor.MailSlot - eye, out yaw, out pitch); return true;
