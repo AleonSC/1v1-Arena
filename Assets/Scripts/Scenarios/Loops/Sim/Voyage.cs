@@ -153,6 +153,8 @@ namespace Loops.Sim
                 Phase = Phase.Over; Since = 0f; Escaped = true;
                 Winner = one && two ? (Live[0].At.y == Live[1].At.y ? Tick & 1 : Live[0].At.y > Live[1].At.y ? 0 : 1) : one ? 0 : 1;
                 Say(Ev.Escape, Winner, Loop, Live[Winner].At);
+                // There's only room for one
+                if (one && two) { var late = Live[1 - Winner]; late.Do(Act.Run); late.At.y = Deck.WheelZ; late.Speed = Vector2.zero; }
             }
             else if (T >= Rules.Ticks)
             {
