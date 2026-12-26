@@ -1,0 +1,6 @@
+{
+    "name": "Buzz.Sim",
+    "rootNamespace": "Buzz.Sim",
+    "references": ["Hockey.Sim"],
+    "autoReferenced": true
+}

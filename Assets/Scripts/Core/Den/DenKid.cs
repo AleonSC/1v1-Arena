@@ -141,7 +141,7 @@ namespace Den
                 Transform limb = part == "Cape" ? cape : part == "Axe" || part == "Board" ? load : limbs[(int)w.limb], at = r.transform;
                 if (at.parent != limb)
                 {
-                    Vector3 where = Root.InverseTransformPoint(at.position), size = at.lossyScale;
+                    Vector3 where = Root.InverseTransformPoint(at.position), size = at.lossyScale / Root.lossyScale.x;
                     Quaternion turn = Quaternion.Inverse(Root.rotation) * at.rotation;
                     at.SetParent(limb, false);
                     at.localPosition = where; at.localRotation = turn; at.localScale = size;
@@ -244,6 +244,27 @@ namespace Den
             load.localPosition = Vector3.zero;
             for (int foot = 0; bright && foot < 2; foot++) body.Glow(foot == 0 ? "FootLightsL" : "FootLightsR", 1.5f + 2.5f * Mathf.Max(0f, Mathf.Sin(t * 9f + foot * Mathf.PI)));
         }
+
+        /// <summary>Up on the balcony in Updraft: where they stand, which way (degrees), and what they do.</summary>
+        public void Show(Vector3 at, float turn, float t, float wind, in Balcony b)
+        {
+            Root.localPosition = at;
+            Root.localRotation = Quaternion.Euler(0f, turn, 0f);
+            Stance.Take(t, b);
+            Pose();
+            blades.localRotation = Quaternion.Euler(0f, t * (200f + 160f * wind) % 360f, 0f);
+            Vector3 neck = new Vector3(0f, 0.29f, -0.06f);
+            Quaternion blown = Quaternion.Euler(3f + 3f * wind + (1f + wind) * Mathf.Sin(t * 5.7f), 0f, 2.5f * Mathf.Sin(t * 3.7f));
+            cape.localScale = Vector3.one;
+            cape.localRotation = blown;
+            cape.localPosition = neck - blown * neck;
+            load.localPosition = Vector3.zero;
+            for (int foot = 0; bright && foot < 2; foot++) body.Glow(foot == 0 ? "FootLightsL" : "FootLightsR", 1.6f + 1.2f * Mathf.Sin(t * 2f + foot * 3f));
+        }
+
+        /// <summary>The middle of their right hand, and of the space between both.</summary>
+        public Vector3 HandR => limbs[(int)Limb.HandR].TransformPoint(new Vector3(0f, -0.05f, 0f));
+        public Vector3 Hands => (limbs[(int)Limb.HandL].TransformPoint(new Vector3(0f, -0.05f, 0f)) + HandR) * 0.5f;
 
         /// <summary>Somebody on the run: feet at `at`, turned like `turn`, in whatever the root hangs from.</summary>
         public void Show(in Moves m, Vector3 at, Quaternion turn)
