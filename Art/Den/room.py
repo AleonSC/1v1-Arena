@@ -3,7 +3,7 @@
 What feeds something that glows is in its alpha: 0 always on, 0.25 the lamps, 0.5 the porch.
 """
 from base import *
-import cabinet, four, nook, props, random
+import cabinet, four, kitchen, nook, props, random
 from stored import plant, stored
 
 
@@ -17,7 +17,7 @@ WINDOW = (0.62, 1.16, 1.0, 2.08)  # middle z, width, from, to
 RAIL = 0.92
 
 
-def wall(m, frame, length, holes, paper=('Wallpaper', NEUTRAL), tall=TALL):
+def wall(m, frame, length, holes, paper=('Wallpaper', NEUTRAL), tall=TALL, planks=('Panel', '#8f5f38'), rail='#6b4326'):
     """One wall, seen from the front (-y), from x = 0 to length: planks below, paper above. holes: (x0, x1, z0, z1)."""
     keep, m.place = m.place, m.place @ frame
     xs = sorted({0, length} | {h[0] for h in holes} | {h[1] for h in holes})
@@ -27,10 +27,10 @@ def wall(m, frame, length, holes, paper=('Wallpaper', NEUTRAL), tall=TALL):
         for lo, hi in gaps + [(tall, tall)]:
             if lo > z: m.quad([(a, 0, z), (b, 0, z), (b, 0, lo), (a, 0, lo)], *paper)
             z = max(z, hi)
-        if not gaps or gaps[0][0] > 0.05:
+        if (not gaps or gaps[0][0] > 0.05) and b - a > 0.2:  # what's narrower is all frame
             n = max(1, round((b - a) / 0.118)); w = (b - a) / n
-            for i in range(n): m.box((a + (i + 0.5) * w, 0.004, RAIL / 2), (w - 0.003, 0.024, RAIL), 'Panel', shade('#8f5f38', 0.9 + 0.2 * ((i * 7 + int(a * 10)) % 5) / 4), bevel=0.004, seg=1)
-            m.box(((a + b) / 2, -0.010, 0.05), (b - a, 0.022, 0.10), 'Panel', '#6b4326', bevel=0.004, seg=1); m.box(((a + b) / 2, -0.014, RAIL), (b - a, 0.036, 0.045), 'Panel', '#6b4326', bevel=0.008)
+            for i in range(n): m.box((a + (i + 0.5) * w, 0.004, RAIL / 2), (w - 0.003, 0.024, RAIL), planks[0], shade(planks[1], 0.9 + 0.2 * ((i * 7 + int(a * 10)) % 5) / 4), bevel=0.004, seg=1)
+            m.box(((a + b) / 2, -0.010, 0.05), (b - a, 0.022, 0.10), planks[0], rail, bevel=0.004, seg=1); m.box(((a + b) / 2, -0.014, RAIL), (b - a, 0.036, 0.045), planks[0], rail, bevel=0.008)
     m.box((length / 2, -0.03, tall - 0.035), (length, 0.06, 0.07), 'Paint', '#e9e0c9', bevel=0.02, seg=3)
     m.place = keep
 
@@ -64,24 +64,10 @@ def curtain(m, z0, z1, top, low, col, seed):
 
 
 def near(m):
-    """The wall behind the camera, with the way to the rest of the house and the nook with the games. The game only shows it once you've turned round: see DenRoom.cs."""
-    keep, m.part = m.part, 'Near'; x0, x1, top, back = -1.9, -0.9, 2.05, 1.5
-    wall(m, move(-WIDE, DEEP, 0), 2 * WIDE, [(WIDE - x1, WIDE - x0, 0, top), (WIDE - nook.RIGHT, WIDE - nook.LEFT, 0, nook.TOP)])
-    for x in (x0 - 0.045, x1 + 0.045): block(m, x - 0.045, x + 0.045, 0, top + 0.09, -DEEP - 0.02, -DEEP + 0.03, 'Paint', '#efe7d2', bevel=0.008)
-    block(m, x0 - 0.1, x1 + 0.1, top, top + 0.1, -DEEP - 0.02, -DEEP + 0.034, 'Paint', '#efe7d2', bevel=0.008)
-    # The hallway: carpet, two walls, and a bedroom door at its end.
-    m.quad([spot(x0, -DEEP, 0), spot(x0, -DEEP - back, 0), spot(x1, -DEEP - back, 0), spot(x1, -DEEP, 0)], 'Carpet', NEUTRAL)
-    m.quad([spot(x0, -DEEP, 2.3), spot(x0, -DEEP - back, 2.3), spot(x1, -DEEP - back, 2.3), spot(x1, -DEEP, 2.3)][::-1], 'Plaster', '#e6dfce')
-    wall(m, move(-x0, DEEP, 0) @ turn(z=-90) @ move(-back, 0, 0), back, []); wall(m, move(-x1, DEEP, 0) @ turn(z=90), back, [])
-    wall(m, move(-x1, DEEP + back, 0), x1 - x0, [])
-    mid = (x0 + x1) / 2; z = -DEEP - back
-    block(m, mid - 0.42, mid + 0.42, 0, 2.02, z - 0.01, z + 0.035, 'Paint', '#efe7d2', bevel=0.008); block(m, mid - 0.36, mid + 0.36, 0.01, 1.96, z, z + 0.045, 'Paint', '#dcd2ba', bevel=0.004)
-    for a, b in ((0.16, 0.84), (0.98, 1.80)):
-        for s in (-1, 1): block(m, mid + s * 0.165 - 0.12, mid + s * 0.165 + 0.12, a, b, z + 0.04, z + 0.052, 'Paint', '#e8dfc8', bevel=0.006)
-    m.ball(spot(mid + 0.29, z + 0.085, 0.94), 0.028, 'Steel', BRASS, seg=16); m.cyl(spot(mid + 0.29, z + 0.055, 0.94), 0.012, 0.05, 'Steel', BRASS, rot=(90, 0, 0), seg=12)
-    picture(m, 'PosterZombies', spot(mid - 0.02, z + 0.054, 1.40), 0.36, 0.54, rot=(0, 3, 0))
-    m.box(tuple(spot(-0.70, -DEEP + 0.006, 1.18)), (0.075, 0.012, 0.118), 'Gloss', '#efe7d2', bevel=0.003)
-    nook.Walls(m, wall, block)
+    """The wall behind the camera, with the kitchen and the nook with the games. The game only shows it once you've turned round: see DenRoom.cs."""
+    keep, m.part = m.part, 'Near'
+    wall(m, move(-WIDE, DEEP, 0), 2 * WIDE, [(WIDE - a.RIGHT, WIDE - a.LEFT, 0, a.TOP) for a in (kitchen, nook)])
+    kitchen.Walls(m, wall, block); nook.Walls(m, wall, block)
     m.part = keep
 
 
@@ -237,8 +223,8 @@ def lamps():
     T = PLAN['things']; out = []
     warm = (1.0, 0.66, 0.36)
     out += [('lamps', 'POINT', spot(T['FloorLamp'][0], T['FloorLamp'][1], 1.52), 46, 0.06, warm), ('lamps', 'POINT', spot(T['SideTable'][0], T['SideTable'][1], 0.90), 24, 0.05, warm)]
-    out += [('lamps', 'AREA', Vector((0, 0, TALL - 0.03)), 16, 3.2, (1.0, 0.74, 0.48))]  # what a lit kitchen behind the camera would add
-    return out + nook.lights()[0]
+    out += [('lamps', 'AREA', Vector((0, 0, TALL - 0.03)), 16, 3.2, (1.0, 0.74, 0.48))]  # what comes back from the wall behind the camera
+    return out + nook.lights()[0] + kitchen.lights()[0]
 
 
 def Everything():

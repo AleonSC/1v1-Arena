@@ -510,7 +510,7 @@ namespace Den.Tests
         }
 
         [Test]
-        public void NobodyWalksThroughTheNooksWalls()
+        public void NobodyWalksThroughTheNooksWallsOrTheKitchens()
         {
             var dice = new System.Random(4);
             for (int i = 0; i < 20000; i++)
@@ -518,10 +518,11 @@ namespace Den.Tests
                 var p = new Vector2((float)dice.NextDouble() * 6.4f - 3.2f, -1.8f - (float)dice.NextDouble() * 2.6f);
                 var q = Floor.Clear(p);
                 bool room = q.y >= -Floor.Deep + Floor.Body - 1e-3f, nook = q.x > Floor.NookLeft + Floor.Body - 1e-3f && q.x < Floor.NookRight - Floor.Body + 1e-3f && q.y > -Floor.Deep - Floor.NookDeep + Floor.Body - 1e-3f;
-                Assert.IsTrue(room || nook, $"{p} ends up at {q}");
+                bool kitchen = q.x > Floor.KitchenLeft + Floor.Body - 1e-3f && q.x < Floor.KitchenRight - Floor.Body + 1e-3f && q.y > -Floor.Deep - Floor.KitchenDeep + Floor.Body - 1e-3f;
+                Assert.IsTrue(room || nook || kitchen, $"{p} ends up at {q}");
             }
             // Straight at the wall on either side of it, nobody gets in; through the middle they do.
-            foreach (var (x, inside) in new[] { (-0.62f, false), (2.0f, false), (0.67f, true), (-0.2f, true), (1.5f, true) })
+            foreach (var (x, inside) in new[] { (-0.62f, false), (2.0f, false), (0.67f, true), (-0.2f, true), (1.5f, true), (-1.6f, true), (-0.9f, true), (-2.2f, true) })
             {
                 var at = new Vector2(x, -2.1f);
                 for (int i = 0; i < 60; i++) at = Floor.Clear(at + Vector2.down * 0.02f);

@@ -45,7 +45,15 @@ namespace Den.Tests
                     Assert.That(i.Weeks, Is.InRange(1, 6), i.Name);
                     Assert.AreEqual(-1, i.Name.IndexOfAny(new[] { '|', ';', '=' }), i.Name + " can't be saved");
                 }
+            foreach (var d in Kitchen.Menu)
+            {
+                sold.Add(d.Name);
+                Assert.IsFalse(Catalogue.Find(d.Name, out _, out _), d.Name + " isn't something to wear");
+                Assert.AreEqual(d.Price, Catalogue.Of(d.Name).Price); Assert.AreEqual(d.Weeks, Catalogue.Of(d.Name).Weeks); Assert.IsNotEmpty(Catalogue.Of(d.Name).Blurb);
+                Assert.AreEqual(-1, d.Name.IndexOfAny(new[] { '|', ';', '=' }), d.Name + " can't be saved");
+            }
             CollectionAssert.AreEquivalent(sold, shown);
+            for (int i = 0; i < Kitchen.Menu.Length; i++) Assert.AreEqual(Kitchen.Menu[i].Name, Catalogue.Name(Catalogue.Count - Kitchen.Menu.Length + i), "the food comes last, or the photos are wrong");
             Assert.AreEqual(2000, Catalogue.Of(Pants).Price, "a pair of pants for 20 bucks");
             Assert.LessOrEqual(Catalogue.Of(Pants).Price, Savings.Start, "which they can buy right away");
         }
@@ -83,6 +91,32 @@ namespace Den.Tests
             Assert.AreEqual(Pants, s.Open(has));
             Assert.IsTrue(has.Has(Catalogue.Of(Pants))); Assert.AreEqual(0, s.Waiting);
             Assert.IsFalse(s.Tick(Pants, has), "they have it");
+        }
+
+        [Test]
+        public void FoodGoesInTheFridgeAndCanBeOrderedAgain()
+        {
+            var s = new Savings(); var has = new Record(); var fridge = new Fridge();
+            for (int time = 1; time <= 2; time++)
+            {
+                foreach (string name in new[] { "Pizza Slice", "X-Ray Specs", "Fortune Cookie" }) Assert.AreEqual(time == 1 || name != "X-Ray Specs", s.Tick(name, has), name);
+                s.Seal(); s.Mail();
+                s = Savings.Load(s.Save());
+                Assert.IsFalse(s.Tick("Pizza Slice", has), "it's in the mail");
+                for (int week = 0; week < 6; week++) s.Week();
+                if (time == 1)
+                {
+                    Assert.AreEqual(3, s.Waiting); Assert.AreEqual("Pizza Slice", s.Next);
+                    Assert.IsNull(s.Open(has), "nobody wears a pizza");
+                }
+                var bag = s.Groceries();
+                CollectionAssert.AreEquivalent(new[] { Food.Pizza, Food.Cookie }, bag, "all of it at once");
+                foreach (var food in bag) Assert.IsTrue(fridge.Put(food));
+                Assert.AreEqual(time == 1 ? "X-Ray Specs" : null, s.Open(has), "the rest waits for its turn");
+                Assert.AreEqual(0, s.Waiting); Assert.IsEmpty(s.Groceries());
+            }
+            Assert.AreEqual(2, fridge.Of(Food.Pizza)); Assert.AreEqual(2, fridge.Of(Food.Cookie));
+            CollectionAssert.AreEquivalent(new[] { "X-Ray Specs" }, has.Bought, "food isn't something they own");
         }
 
         [Test]

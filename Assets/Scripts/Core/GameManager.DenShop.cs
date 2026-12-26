@@ -71,7 +71,7 @@ public partial class GameManager
                 foreach (string n in s.Order) weeks = Mathf.Max(weeks, Catalogue.Of(n).Weeks);
                 s.Mail();
                 profiles[Slot(p)].SaveSavings();
-                Toast("It's in the mail!", $"Allow {weeks} rounds for delivery", Tint(p));
+                Toast("It's in the mail!", $"Allow {Rounds(weeks)} for delivery", Tint(p));
             }
         }
         if (passed(Doing.Fetching, Guest.LiftedAt)) Sfx.PlayLocal(Sound.Pickup, 0.4f, 0.8f);
@@ -85,10 +85,21 @@ public partial class GameManager
         }
     }
 
-    /// <summary>It's theirs, and it's on them before anyone has seen them change.</summary>
+    /// <summary>It's theirs, and it's on them before anyone has seen them change. Food goes in the fridge, all that has come at once.</summary>
     void OpenParcel(int p)
     {
         var of = profiles[Slot(p)];
+        groceries.Clear();
+        if (Catalogue.Snack(of.Savings.Next ?? "") != Food.None)
+        {
+            groceries.AddRange(of.Savings.Groceries());
+            foreach (var food in groceries) of.Fridge.Put(food);
+            unpacked = groceries.Count == 1 ? Kitchen.Of(groceries[0]).Name : "Midnight snacks";
+            of.SaveSavings();
+            of.SaveFridge();
+            Sfx.PlayLocal(Sound.Win, 0.5f, 1.25f);
+            return;
+        }
         unpacked = of.Savings.Open(of.Record);
         if (unpacked == null) return;
         if (Catalogue.Find(unpacked, out Wear kind, out int number)) { of.Outfit[kind] = number; of.SaveOutfit(); }
@@ -97,6 +108,7 @@ public partial class GameManager
         Unlocked(p, of);
     }
     string unpacked;
+    readonly List<Food> groceries = new List<Food>(); // what was in the last parcel, if that was food
 
     /// <summary>What it says under whoever has a parcel open.</summary>
     void DrawUnpacking(float w, float h)
@@ -105,7 +117,8 @@ public partial class GameManager
         if (g.Clock < Guest.OpenedAt || unpacked == null) return;
         string name = unpacked.ToUpper() + "!";
         Pixel.Title(new Rect(0f, h - 210f, w, 100f), name, Pixel.Fitting(name, w - 200f, 74));
-        Pixel.Say(new Rect(0f, h - 106f, w, 40f), "Only slightly bigger than it looked in the picture", 34, Color.white);
+        for (int i = 0; i < groceries.Count; i++) Pixel.Snack(new Rect(w / 2f - groceries.Count * 60f + i * 120f + 12f, h - 316f, 96f, 96f), groceries[i]);
+        Pixel.Say(new Rect(0f, h - 106f, w, 40f), groceries.Count > 0 ? "Off to the fridge with it. Only slightly older than it looked in the picture" : "Only slightly bigger than it looked in the picture", 34, Color.white);
     }
 
     // ------------------------------------------------------------------ money
@@ -221,6 +234,7 @@ public partial class GameManager
         string name = Catalogue.Name(spread * Catalogue.PerSpread + at);
         var item = Catalogue.Of(name);
         bool off = s.Order.Contains(name);
+        if (!off && Snacks(name) >= Fridge.Most) { ShopSay("The fridge is full of those."); Sfx.PlayLocal(Sound.Bump, 0.5f); return; }
         if (s.Tick(name, profiles[Slot(reader)].Record))
         {
             ShopSay(off ? "Crossed out. Who needs it anyway." : $"On the order! {Catalogue.Money(s.Left)} left.");
@@ -231,6 +245,11 @@ public partial class GameManager
         ShopSay(profiles[Slot(reader)].Record.Has(item) ? "You have it already. It's in the wardrobe." : weeks == 0 ? "It's outside the front door!" : weeks > 0 ? "It's in the mail." : $"You're {Catalogue.Money(item.Price - s.Left)} short.");
         Sfx.PlayLocal(Sound.Bump, 0.5f);
     }
+
+    static string Rounds(int weeks) => weeks == 1 ? "1 round" : weeks + " rounds";
+
+    /// <summary>How many of it are in the reader's fridge.</summary>
+    int Snacks(string name) => profiles[Slot(reader)].Fridge.Of(Catalogue.Snack(name));
 
     void SealIt()
     {
@@ -244,7 +263,7 @@ public partial class GameManager
 
     // ---- what it looks like
 
-    static Texture2D shopSheet;
+    static Texture2D shopSheet, snackSheet;
     static readonly Color Newsprint = Pixel.Hue(0xf6efde), Newsink = Pixel.Hue(0x2a2320), Faded = Pixel.Hue(0x7b7060), Marker = Pixel.Hue(0xd02a22), Header = Pixel.Hue(0x24508c);
 
     /// <summary>Part of Shop.png, in its pixels from the top left. base.py has the same places.</summary>
@@ -256,6 +275,16 @@ public partial class GameManager
         GUI.color = new Color(1f, 1f, 1f, alpha * old.a);
         GUI.DrawTextureWithTexCoords(r, shopSheet, new Rect((x + 1.5f) / 2048f, 1f - (y + high - 1.5f) / 2048f, (wide - 3f) / 2048f, (high - 3f) / 2048f));
         GUI.color = old;
+    }
+
+    /// <summary>The photo of something in the catalogue: 340 pixels, six in a row, or three for food.</summary>
+    static void Photo(Rect r, int number, Food food, float alpha)
+    {
+        if (food == Food.None) { Print(r, number % 6 * 340f, number / 6 * 340f, 340f, 340f, alpha); return; }
+        if (snackSheet == null) snackSheet = Resources.Load<Texture2D>("Den/Snacks");
+        if (snackSheet == null) return;
+        int i = (int)food - 1;
+        GUI.DrawTextureWithTexCoords(r, snackSheet, new Rect((i % 3 * 340f + 1.5f) / 1020f, 1f - (i / 3 * 340f + 338.5f) / 680f, 337f / 1020f, 337f / 680f));
     }
 
     static void PrintTurned(Rect r, float turn, float x, float y, float wide, float high)
@@ -382,7 +411,7 @@ public partial class GameManager
 
             var photo = new Rect(slot.x + 10f, slot.y + 10f, 220f, 220f);
             UI.Fill(Pixel.Grow(photo, 3f), Newsink);
-            Print(photo, number % 6 * 340f, number / 6 * 340f, 340f, 340f, has ? 0.55f : 1f);
+            Photo(photo, number, Catalogue.Snack(name), has ? 0.55f : 1f);
             if (has) PrintTurned(new Rect(photo.x + 25f, photo.y + 25f, 170f, 170f), -16f, 250f, 1706f, 256f, 256f);
             else if (weeks >= 0)
             {
@@ -396,7 +425,7 @@ public partial class GameManager
             UI.NoteText(new Rect(words.x, words.y + 44f, words.width, 92f), item.Blurb, 20, Newsink);
             var price = new Rect(words.x, words.yMax - 90f, words.width, 50f);
             Headline(price, Catalogue.Money(item.Price), 42, has || weeks >= 0 ? Faded : Marker);
-            UI.Note(new Rect(words.x, words.yMax - 28f, words.width, 26f), has ? "In your wardrobe" : weeks == 0 ? "Go and get it!" : weeks > 0 ? $"{weeks} more round{(weeks == 1 ? "" : "s")}" : $"Allow {item.Weeks} rounds for delivery", 18, Faded);
+            UI.Note(new Rect(words.x, words.yMax - 28f, words.width, 26f), has ? "In your wardrobe" : weeks == 0 ? "Go and get it!" : weeks > 0 ? weeks == 1 ? "1 more round" : $"{weeks} more rounds" : $"Allow {Rounds(item.Weeks)} for delivery" + (Snacks(name) > 0 ? $", {Snacks(name)} in the fridge" : ""), 18, Faded);
             if (ordered) PrintTurned(new Rect(price.x - 34f, price.y - 21f, Mathf.Min(words.width + 40f, UI.MeasureTitle(Catalogue.Money(item.Price), 42) + 68f), 90f), -2f, 1664f, 1818f, 384f, 230f);
         }
     }

@@ -190,5 +190,13 @@ namespace Den.Tests
             }
             Assert.AreEqual(Doing.Free, g.Now);
         }
+
+        [Test]
+        public void NobodyStopsToDoSomethingOnWhatLiesAbout()
+        {
+            foreach (var spot in Floor.Spots)
+                foreach (var thing in Floor.Litter)
+                    Assert.Greater(thing.Off(spot.From), 0.17f, $"the {thing.Name} is underfoot at the {spot.What}");
+        }
     }
 }

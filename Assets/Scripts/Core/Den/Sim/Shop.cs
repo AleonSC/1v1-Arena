@@ -5,24 +5,34 @@ using System.Text;
 
 namespace Den.Sim
 {
-    /// <summary>The mail-order catalogue on the carpet: which things are on which pages. What they cost is in Locker.</summary>
+    /// <summary>The mail-order catalogue on the carpet: which things are on which pages. What they cost is in Locker, and for food in Kitchen.</summary>
     public static class Catalogue
     {
         public const int Pages = 2, Rows = 3, PerSpread = Pages * Rows;
 
-        /// <summary>Six to a spread, by name: three down the left page, then three down the right one. The pictures in Shop.png are in the same order.</summary>
+        /// <summary>Six to a spread, by name: three down the left page, then three down the right one. The pictures in Shop.png are in the same order. The food comes last, since it has a sheet of its own: Snacks.png.</summary>
         public static readonly (string Title, string[] Names)[] Spreads =
         {
             ("Pants! Pants! Pants!", new[] { "Wide-Leg Jeans", "Pajama Pants", "Parachute Pants", "Camo Pants", "Leopard Pants", "Tie-Dye Shorts" }),
             ("Tops they'll talk about", new[] { "Tie-Dye Tee", "Ugly Sweater", "Pit Crew Jacket", "Camo Hoodie", "Satin Jacket", "Fake Fur Coat" }),
             ("Head to toe", new[] { "X-Ray Specs", "Googly Glasses", "Arrow Through the Head", "Cowboy Hat", "Checkerboard Slip-Ons", "Pink Light-Ups" }),
             ("Amazing! Astounding!", new[] { "Rocket Pack", "Vampire Cape", "Cow Controller", "Grape Hair Goo", "Cherry Hair Goo", "Neon Backpack" }),
+            ("Midnight snacks!", Array.ConvertAll(Kitchen.Menu, d => d.Name)),
         };
+        static readonly Item[] food = Array.ConvertAll(Kitchen.Menu, d => new Item { Name = d.Name, Need = Need.Buy, Price = d.Price, Weeks = d.Weeks, Blurb = d.Does });
 
         public static int Count => Spreads.Length * PerSpread;
         /// <summary>What's in a place, counted from the first spread's top left.</summary>
         public static string Name(int place) => Spreads[place / PerSpread].Names[place % PerSpread];
 
+        /// <summary>What it is for the fridge, or None if it's something to wear.</summary>
+        public static Food Snack(string name)
+        {
+            foreach (var d in Kitchen.Menu) if (d.Name == name) return d.Food;
+            return Food.None;
+        }
+
+        /// <summary>Which piece of clothing it is. False for food.</summary>
         public static bool Find(string name, out Wear kind, out int number)
         {
             for (kind = 0; (int)kind < Outfit.Parts; kind++)
@@ -34,7 +44,7 @@ namespace Den.Sim
             return false;
         }
 
-        public static Item Of(string name) => Find(name, out Wear kind, out int number) ? Locker.All(kind)[number] : null;
+        public static Item Of(string name) => Snack(name) is var snack && snack != Food.None ? food[(int)snack - 1] : Find(name, out Wear kind, out int number) ? Locker.All(kind)[number] : null;
 
         public static string Money(int cents) => "$" + (cents / 100).ToString(CultureInfo.InvariantCulture) + "." + (cents % 100).ToString("00", CultureInfo.InvariantCulture);
 
@@ -139,11 +149,20 @@ namespace Den.Sim
         /// <summary>What's in the first parcel at the door, or null.</summary>
         public string Next { get { foreach (var p in Post) if (p.Weeks <= 0) return p.Name; return null; } }
 
-        /// <summary>Opens that one: it's theirs now. Null if there's none.</summary>
+        /// <summary>Everything to eat that's at the door, out of its boxes. They can order it again.</summary>
+        public List<Food> Groceries()
+        {
+            var bag = new List<Food>();
+            foreach (var p in Post) if (p.Weeks <= 0 && Catalogue.Snack(p.Name) != Food.None) bag.Add(Catalogue.Snack(p.Name));
+            Post.RemoveAll(p => p.Weeks <= 0 && Catalogue.Snack(p.Name) != Food.None);
+            return bag;
+        }
+
+        /// <summary>Opens that one, if it's something to wear: it's theirs now. Null if there's none.</summary>
         public string Open(Record has)
         {
             string name = Next;
-            if (name == null) return null;
+            if (name == null || Catalogue.Snack(name) != Food.None) return null;
             for (int i = 0; i < Post.Count; i++) if (Post[i].Name == name) { Post.RemoveAt(i); break; }
             has.Bought.Add(name);
             return name;
