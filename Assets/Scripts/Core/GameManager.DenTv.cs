@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using Den;
 using Den.Sim;
@@ -11,7 +12,7 @@ using UnityEngine;
 ///
 /// It is drawn on the glass, wherever that is on the screen, on a picture of 1440 by 1080. It looks like a 16-bit cartridge:
 /// the glass itself shows the sunset (DenScreen.shader), and over it go blue windows and pixel lettering (Pixel), and the
-/// games' pixel pictures, which Art/Den/tv.py makes.
+/// games' pixel pictures, which Art/Den/tv.py makes. Until somebody plugs in, the glass shows a round of one of the games: see TuneTvs and Highlights.
 /// </summary>
 public partial class GameManager
 {
@@ -30,6 +31,98 @@ public partial class GameManager
     int tvNameSize;                             // the largest that every game's name fits its tile in
     static Texture2D tvLines, tvCovers;
     static string[] tvCoverNames;
+    const int CoverFrames = 12;
+    const float CoverRate = 8f;                 // frames a second
+    readonly int[] tvGame = { -1, -1 };         // what each TV shows while its menu isn't on
+    readonly int[] tvTheirs = { -1, -1 };       // what's being played at it
+    readonly Texture2D[] tvTape = new Texture2D[2]; // the highlights of that game, or null: its pixel picture
+    readonly float[] tvFrom = new float[2], tvStay = new float[2]; // since when, and for how much longer
+    readonly Highlights film = new Highlights();
+
+    // ------------------------------------------------------------------ before anybody plugs in
+
+    /// <summary>Films every round for the TVs, for as long as the game runs.</summary>
+    IEnumerator Film()
+    {
+        var late = new WaitForEndOfFrame(); // by then all of it is on the screen, with what's written over it
+        string game = null;
+        while (true)
+        {
+            yield return late;
+            if (phase == Phase.Playing && hudScenario != null && !Wild)
+            {
+                game = hudScenario.GetType().Name;
+                if (Time.timeScale > 0f) film.Shoot();
+            }
+            else if (phase != Phase.Result && game != null)
+            {
+                // The window before the next round opens from black: nobody sees that this takes a moment. A round they walked out of doesn't count.
+                if (phase == Phase.Briefing || phase == Phase.MatchOver) film.Keep(game); else film.Drop();
+                game = null;
+            }
+        }
+    }
+
+    /// <summary>A TV without its menu shows the game that's being played at it, or else a random one, and then another.</summary>
+    void TuneTvs(float dt)
+    {
+        TvPictures();
+        for (int tv = 0; tv < tvGame.Length; tv++)
+        {
+            int host = party.Playing(tv), game = host >= 0 ? party.Guests[host].Game : -1;
+            bool theirs = game >= 0 && game != tvTheirs[tv];
+            tvTheirs[tv] = game;
+            if (theirs || game < 0 && (tvStay[tv] -= dt) <= 0f) TurnTo(tv, game);
+            if (tvGame[tv] < 0) continue; // there's nothing to show
+            float t = Time.unscaledTime - tvFrom[tv];
+            if (tvTape[tv] != null) den.Tune(tv, tvTape[tv], Highlights.At(tvTape[tv], t));
+            else den.Tune(tv, tvCovers, CoverAt(CoverOf(ScenarioTypes[tvGame[tv]]), (int)(t * CoverRate) % CoverFrames));
+        }
+    }
+
+    /// <summary>Back in the room: there may be new highlights, also of what was on.</summary>
+    void SwitchTvsOn()
+    {
+        for (int tv = 0; tv < tvGame.Length; tv++)
+        {
+            if (tvTape[tv] != null) Destroy(tvTape[tv]);
+            tvTape[tv] = null;
+            tvGame[tv] = tvTheirs[tv] = -1;
+            tvStay[tv] = 0f;
+        }
+    }
+
+    /// <summary>Changes the channel. -1: to a random game that there are highlights of. Until there are any, its pixel picture has to do.</summary>
+    void TurnTo(int tv, int game)
+    {
+        int was = tvGame[tv];
+        Texture2D tape = game >= 0 ? Highlights.Load(ScenarioTypes[game].Name) : null;
+        if (game < 0)
+        {
+            var all = new List<int>();
+            for (int i = 0; i < ScenarioTypes.Length; i++) if (System.Array.IndexOf(tvGame, i) < 0) all.Add(i); // not what's on already
+            int picture = -1;
+            while (all.Count > 0 && tape == null)
+            {
+                int k = Random.Range(0, all.Count);
+                game = all[k];
+                all.RemoveAt(k);
+                tape = Highlights.Load(ScenarioTypes[game].Name);
+                if (picture < 0 && CoverOf(ScenarioTypes[game]) >= 0) picture = game;
+            }
+            if (tape == null) game = tvTape[tv] != null ? was : picture; // the only ones there are: once more
+        }
+        if (tape == null && game == was) tape = tvTape[tv];
+        if (tape == null && (game < 0 || CoverOf(ScenarioTypes[game]) < 0)) { tvStay[tv] = 5f; return; }
+        if (tvTape[tv] != null && tvTape[tv] != tape) Destroy(tvTape[tv]);
+        tvTape[tv] = tape;
+        tvGame[tv] = game;
+        tvFrom[tv] = Time.unscaledTime;
+        tvStay[tv] = tape == null ? Random.Range(12f, 18f) : Highlights.Long(tape) * Mathf.Ceil(8f / Highlights.Long(tape)); // to the end, and short ones again
+        if (was >= 0) den.Snow(tv);
+    }
+
+    // ------------------------------------------------------------------ the menu
 
     /// <summary>Called every frame in the room.</summary>
     void TvStep(float dt)
@@ -152,19 +245,27 @@ public partial class GameManager
     static void Cover(Rect r, System.Type game, float t)
     {
         TvPictures();
-        const int Frames = 12;
-        const float W = 60f, H = 45f, Rate = 8f, In = 0.05f; // In: so that nothing of the next one shows
-        int n = tvCovers == null || tvCoverNames == null ? -1 : System.Array.IndexOf(tvCoverNames, game == null ? "Dice" : game.Name);
+        int n = CoverOf(game);
         if (n < 0)
         {
             if (game == null) GameArt.Dice(r, (int)(t / 3f), t % 3f);
             else GameArt.Draw(game, r, t);
             return;
         }
-        int frame = (int)(t * Rate) % (game == null ? Frames * 2 : Frames);
-        if (frame >= Frames) frame = 0; // the dice lie still for a while
-        float x = (n % 2 * Frames + frame) * W, y = tvCovers.height - (n / 2 + 1) * H;
-        GUI.DrawTextureWithTexCoords(r, tvCovers, new Rect((x + In) / tvCovers.width, (y + In) / tvCovers.height, (W - In * 2f) / tvCovers.width, (H - In * 2f) / tvCovers.height));
+        int frame = (int)(t * CoverRate) % (game == null ? CoverFrames * 2 : CoverFrames);
+        if (frame >= CoverFrames) frame = 0; // the dice lie still for a while
+        GUI.DrawTextureWithTexCoords(r, tvCovers, CoverAt(n, frame));
+    }
+
+    /// <summary>Which of the pixel pictures is this game's, or -1. Null: the dice.</summary>
+    static int CoverOf(System.Type game) => tvCovers == null || tvCoverNames == null ? -1 : System.Array.IndexOf(tvCoverNames, game == null ? "Dice" : game.Name);
+
+    /// <summary>Where one frame of it is in tvCovers.</summary>
+    static Rect CoverAt(int n, int frame)
+    {
+        const float W = 60f, H = 45f, In = 0.05f; // In: so that nothing of the next one shows
+        float x = (n % 2 * CoverFrames + frame) * W, y = tvCovers.height - (n / 2 + 1) * H;
+        return new Rect((x + In) / tvCovers.width, (y + In) / tvCovers.height, (W - In * 2f) / tvCovers.width, (H - In * 2f) / tvCovers.height);
     }
 
     static void TvPictures()

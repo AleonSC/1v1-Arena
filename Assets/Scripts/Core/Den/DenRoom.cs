@@ -224,7 +224,17 @@ namespace Den
             DenLook.Light(lamps, big, small, Mathf.Clamp01(party.Door * 1.4f));
         }
 
-        /// <summary>What's on a TV: the menu once somebody has plugged in, otherwise a game. Returns the light it gives.</summary>
+        /// <summary>What a TV shows whenever its menu isn't on: one of the pictures on this sheet.</summary>
+        public void Tune(int tv, Texture sheet, Rect tile)
+        {
+            tvs[tv].SetTexture("_Game", sheet);
+            tvs[tv].SetVector("_Tile", new Vector4(tile.x, tile.y, tile.width, tile.height));
+        }
+
+        /// <summary>The channel changes, unless the menu is on.</summary>
+        public void Snow(int tv) { if (menu[tv] <= 0f) noise[tv] = 1f; }
+
+        /// <summary>What's on a TV: the menu once somebody has plugged in, otherwise a game (see Tune). Returns the light it gives.</summary>
         Vector3 Glow(Party party, int tv, float t, float dt)
         {
             bool menuOn = false;
@@ -238,8 +248,8 @@ namespace Den
             tvs[tv].SetVector("_On", new Vector4(1f, noise[tv], 31f * tv, 0f));
             t += 17f * tv;
             float flicker = 0.86f + 0.10f * Mathf.PerlinNoise(t * 6f, 0f) + 0.10f * Mathf.PerlinNoise(t * 1.3f, 9f);
-            Color race = Color.Lerp(new Color(1f, 0.80f, 0.74f), new Color(0.72f, 0.86f, 0.92f), Mathf.PerlinNoise(t * 0.7f, 4f));
-            Color c = Color.Lerp(race, new Color(1f, 0.765f, 0.88f), menu[tv]).linear; // the menu's sunset is pink
+            Color game = Color.Lerp(new Color(1f, 0.80f, 0.74f), new Color(0.72f, 0.86f, 0.92f), Mathf.PerlinNoise(t * 0.7f, 4f));
+            Color c = Color.Lerp(game, new Color(1f, 0.765f, 0.88f), menu[tv]).linear; // the menu's sunset is pink
             return new Vector3(c.r, c.g, c.b) * (Mathf.Lerp(0.75f, 0.7f, menu[tv]) * flicker);
         }
 
