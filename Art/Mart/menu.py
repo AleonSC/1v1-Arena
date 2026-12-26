@@ -4,11 +4,14 @@ After light.py build:
     python3 menu.py            Menu0.png (the shop), Menu1.png (blue), Menu2.png (red)
     python3 menu.py quick      smaller and rougher, into work/
 
-riders.json says where every part of them is: written down from the game (MartCart.cs, DenKid.cs), with each part's colours.
+riders.json says where every part of them is: written down from the game (MartCart.cs, DenKid.cs), with each part's colours. What bends
+goes by the limbs in the row before it instead: ../Den/bend.py.
 """
 import json, sys
 from base import *
 import light, shop
+sys.path.append(os.path.join(HERE, '..', 'Den'))
+import bend
 
 SIZE = 1024  # a square, 330 x 330 on the canvas of GameArt.cs, with (0, 0) in its middle
 EYE, AIM, LENS = (0.10, 2.45, 1.34), (0.05, 5.2, 0.62), 27
@@ -63,15 +66,17 @@ def riders():
         at_ = stand(x, z, 0) @ FROM.inverted() @ (Matrix.Rotation(math.radians(face), 4, 'Y') @ Matrix.Rotation(math.radians(lean), 4, 'Z')) @ Matrix.Diagonal((1, 1, 1, 1))
         parts = []
         for r in who:
-            src = files[r['file']][r['part']]; p = r['place']
+            if 'limbs' in r: bones, size = bend.matrices(r['limbs']), Matrix.Scale(r['size'], 4); continue
+            src = files[r['file']][r['part']]; p = r.get('place')
             o = bpy.data.objects.new(r['part'], src.data.copy()); bpy.context.scene.collection.objects.link(o); parts.append(o)
-            o.matrix_world = at_ @ Matrix(((p[0], p[3], p[6], p[9]), (p[1], p[4], p[7], p[10]), (p[2], p[5], p[8], p[11]), (0, 0, 0, 1))) @ FROM @ src.matrix_world
+            if bend.bends(src.data): o.data = bend.bent(src.data, src.matrix_world, bones); o.matrix_world = at_ @ size @ FROM
+            else: o.matrix_world = at_ @ Matrix(((p[0], p[3], p[6], p[9]), (p[1], p[4], p[7], p[10]), (p[2], p[5], p[8], p[11]), (0, 0, 0, 1))) @ FROM @ src.matrix_world
             o.data.materials.clear(); o.data.materials.append(material('Goods') if r['file'].startswith('Mart') and not r['tint'] else paint(r, o.data.color_attributes[0].name))
             for a in o.data.color_attributes: a.name = 'Col' if a == o.data.color_attributes[0] else a.name
             for s in o.data.materials[0].node_tree.nodes:
                 if s.type == 'VERTEX_COLOR': s.layer_name = 'Col'
         # Leaning, a cart would be in the floor on one side: up it goes, onto two wheels.
-        low = min((o.matrix_world @ v.co).z for o, r in zip(parts, who) if r['file'] == 'Mart_Cart' for v in o.data.vertices)
+        low = min((o.matrix_world @ v.co).z for o in parts if o.name.startswith(('Frame', 'Tint')) for v in o.data.vertices)
         for o in parts: o.matrix_world.translation.z += 0.004 - low
         made.append(parts)
     for parts in files.values():

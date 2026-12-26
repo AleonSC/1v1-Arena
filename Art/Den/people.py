@@ -1,14 +1,15 @@
-"""Pictures of the guests in the poses that Stance.cs gives, into work/: python3 people.py line|hats|tops|hair|poses. Needs work/poses.json and work/items.json."""
-from base import *
+"""Pictures of the guests in the poses that Stance.cs gives, into work/: python3 people.py line|hats|tops|hair|poses. Tools/KidPoses writes the poses."""
+from soft import *
 import kid, wear, look
+from hats import PERCHED, TALL
 from props import Console
 
 POSES = json.load(open(os.path.join(WORK, 'poses.json')))
 ITEMS = json.load(open(os.path.join(WORK, 'items.json')))
 SLOTS = 'Hat Face Hair Dye Top Legs Shoes Back Pad Skin'.split()
 COVER = ('Cap', 'Beanie', 'Bucket', 'Propeller', 'ChefHat', 'SpaceHelmet', 'PirateHat', 'WizardHat', 'Viking', 'TopHat', 'Fedora')
-UNDER = {'Spikes': 'Buzz', 'Afro': 'Buzz', 'HiTop': 'Buzz', 'Buns': 'Ponytail'}
-SHAPE = {'Tee': ('ChestTee', 'ArmTee', 'ForeSkin'), 'Hoodie': ('ChestHoodie', 'ArmLong', 'ForeLong'), 'Jacket': ('ChestJacket', 'ArmLong', 'ForeLong')}
+UNDER = {'Curtains': 'Bowl', 'Spikes': 'Buzz', 'Afro': 'Buzz', 'HiTop': 'Buzz', 'Buns': 'Long', 'Ponytail': 'Long'}
+STRAPS = ('Backpack', 'Board', 'Axe', 'Briefcase', 'Cub', 'Cape')  # these have a part more, which bends
 
 
 def parts(o):
@@ -17,22 +18,20 @@ def parts(o):
     skin_, hair = it['Skin']['paint'], it['Dye']['paint']; flush = tuple(a * b for a, b in zip(rgb(skin_), (1.0, 0.80, 0.76)))
     for p in ('Head', 'Eyes', 'Brows'): out[p] = ('Head', skin_ if p == 'Head' else hair, flush)
     style, hat = it['Hair']['model'], it['Hat']['model']
-    if hat in COVER: style = UNDER.get(style, style)
+    if hat in COVER: style = 'Buzz' if hat == 'SpaceHelmet' else UNDER.get(style, style)
     out['Hair' + style] = ('Head', hair, hair)
     for s in ('Hat', 'Face'):
-        if it[s]['model']: out[it[s]['model']] = ('Head', hair if it[s]['model'] == 'Mustache' else it[s]['paint'], it[s]['trim'])
+        if it[s]['model']: out[it[s]['model'] + (style if it[s]['model'] in PERCHED and style in TALL else '')] = ('Head', hair if it[s]['model'] == 'Mustache' else it[s]['paint'], it[s]['trim'])
     if hat == 'Propeller': out['Blades'] = ('Head', 'ffffff', 'ffffff')
-    if it['Back']['model']: out[it['Back']['model']] = ('Chest', it['Back']['paint'], it['Back']['trim'])
-    top = it['Top']; chest, arm, fore = SHAPE[top['model']]; out[chest] = ('Chest', top['paint'], top['trim'])
+    back = it['Back']['model']
+    if back: out[back] = ('Chest', it['Back']['paint'], it['Back']['trim'])
+    if back in STRAPS: out[back + 'Strap'] = out[back]
+    top, legs = it['Top'], it['Legs']; long = legs['model'] == 'Long'; out['Chest' + top['model']] = ('Chest', top['paint'], top['trim']); out['Legs' + legs['model']] = ('Hips', legs['paint'], legs['trim'])
     if top['print']: out['Print' + top['model']] = ('Chest', 'ffffff', 'ffffff')
-    legs = it['Legs']; long = legs['model'] == 'Long'; out['Hips'] = ('Hips', legs['paint'], legs['trim']); out['Belt'] = ('Hips', 'ffffff', 'ffffff')
     for side in 'LR':
-        out[arm + side] = ('Arm' + side, top['paint'], top['trim']); out[fore + side] = ('Fore' + side, skin_ if fore == 'ForeSkin' else top['paint'], top['trim'])
-        if arm == 'ArmTee': out['ArmSkin' + side] = ('Arm' + side, skin_, skin_)
-        out['Hand' + side] = ('Hand' + side, skin_, skin_); out['Foot' + side] = ('Foot' + side, it['Shoes']['paint'], it['Shoes']['trim'])
-        out[('ThighLong' if long else 'ThighShort') + side] = ('Thigh' + side, legs['paint'], legs['trim'])
-        if long: out['ShinLong' + side] = ('Shin' + side, legs['paint'], legs['trim'])
-        else: out['ShinSkin' + side] = ('Shin' + side, skin_, skin_); out['Sock' + side] = ('Shin' + side, skin_, skin_); out['ThighSkin' + side] = ('Thigh' + side, skin_, skin_)
+        out['Arm' + top['model'] + side] = ('Arm' + side, 'f2eee4' if top['cloth'] == 'Varsity' else top['paint'], top['trim'])
+        out[('ArmSkin' if top['model'] == 'Tee' else 'Hand') + side] = ('Hand' + side, skin_, skin_); out['Foot' + side] = ('Foot' + side, it['Shoes']['paint'], it['Shoes']['trim'])
+        if not long: out['LegSkin' + side] = out['Sock' + side] = ('Shin' + side, skin_, skin_)
         if it['Shoes']['bright']: out['FootLights' + side] = ('Foot' + side, it['Shoes']['trim'], it['Shoes']['trim'])
     return out, it
 
@@ -46,13 +45,13 @@ from kit import Quaternion
 BODY = GOODS = PADS = None
 
 
-def guest(o, pose, at_=None):
-    """One guest as a Model in a pose; at_: a spot and turn of their own."""
+def guest(o, pose, at_=None, without=()):
+    """One guest as a Model in a pose; at_: a spot and turn of their own. without: parts to leave out."""
     global BODY, GOODS, PADS
     if BODY is None: BODY, GOODS, PADS = kid.Kid(), wear.Wear(), kid.Pad()
-    P = POSES[pose]; want, it = parts(o); out = Model('Guest'); x, z, a = at_ or P['at']; root = standing(x, z, 0, a)
-    want[P['mouth']] = ('Head', 'ffffff', 'ffffff')
-    pat = {'Top': it['Top'], 'Legs': it['Legs']}
+    P = POSES[pose] if isinstance(pose, str) else pose; want, it = parts(o); out = Skin('Guest'); out.stiff.add('Body'); x, z, a = at_ or P['at']; root = standing(x, z, 0, a); M = matrices(P['limbs'], P.get('long') or (1, 1), P.get('slim', 1))
+    want[P['mouth']] = ('Head', 'ffffff', 'ffffff'); want = {part: v for part, v in want.items() if part not in without}
+    if P.get('angry'): want['Scowl'] = want.pop('Brows')[:2] + (want['Head'][1],)
     for src in (BODY, GOODS, PADS):
         for (part, mat), b in src.bins.items():
             if src is PADS:
@@ -60,18 +59,19 @@ def guest(o, pose, at_=None):
                 limb, main, trim = 'Pad', it['Pad']['paint'], it['Pad']['trim']
             elif part in want: limb, main, trim = want[part]
             else: continue
-            m = placed(P['limbs'][limb])
+            m = placed(P['limbs'][limb]); bends = src is not PADS and part not in src.stiff
             if part == 'Eyes': m = m @ move(0, 0, kid.EYES) @ scale(1, 1, P['eyes'])
             if part == 'Blades': m = m @ move(0, 0.006, 0.408)
-            cloth = it['Top']['cloth'] if limb in ('Chest', 'ArmL', 'ArmR', 'ForeL', 'ForeR') and part in ('ChestTee', 'ChestHoodie', 'ChestJacket') + tuple(q + s for q in ('ArmTee', 'ArmLong', 'ForeLong') for s in 'LR') else it['Legs']['cloth'] if limb[:4] in ('Hips', 'Thig', 'Shin') and 'Skin' not in part and part[:4] not in ('Belt', 'Sock') else ''
+            cloth = it['Top']['cloth'] if part[:-1] in ('ArmTee', 'ArmHoodie', 'ArmJacket') or part in ('ChestTee', 'ChestHoodie', 'ChestJacket') else it['Legs']['cloth'] if part in ('LegsLong', 'LegsShort') else ''
             made = 'Plaid' if cloth == 'Plaid' and mat == 'Cloth' else mat
             main, trim = (rgb(c) if isinstance(c, str) else c for c in (main, trim))
-            if cloth == 'Varsity' and limb[:3] in ('Arm', 'For'): main = rgb('f2eee4')
             col = lambda c: tuple(p * q for p, q in zip(c[:3], main if c[3] > 0.75 else trim if c[3] > 0.25 else (1, 1, 1))) + (1.0,)
-            t = Model('t'); uv = b['uv']
+            t = Skin('t'); uv = b['uv']; v = b['v']; nor = getattr(src, 'normals', {}).get((part, mat), {})
+            if bends:
+                V = np.array(v); each = np.zeros((len(V), 3)); each[list(nor)] = list(nor.values()) if nor else each[[]]; V, each = moved(V, weights(V, src.calm.get(part, 0.0)), M, each); v = V.tolist(); nor = {i: each[i].tolist() for i in nor}
             if mat == 'Print': n = it['Top']['print']; uv = [((n % 4 + u) / 4, 1 - (n // 4 + 1 - v) / 2) for u, v in uv]
             if made == 'Plaid': uv = [(u * 0.16 / 0.36, v * 0.16 / 0.36) for u, v in uv]
-            t.bins[('Body', made)] = dict(b, c=[col(c) if made != 'Plaid' or c[3] < 0.75 else rgb(NEUTRAL) + (1.0,) for c in b['c']], uv=uv, e=set(b['e'])); out.merge(t, root @ m)
+            t.bins[('Body', made)] = dict(b, v=v, c=[col(c) if made != 'Plaid' or c[3] < 0.75 else rgb(NEUTRAL) + (1.0,) for c in b['c']], uv=uv, e=set(b['e'])); t.normals[('Body', made)] = nor; out.merge(t, root if bends else root @ m)
     return out
 
 
@@ -94,8 +94,8 @@ def row(n, gap): return [((i - (n - 1) / 2) * gap, 0, 0) for i in range(n)]
 LOOKS = [dict(Hat=1, Top=1, Skin=1), dict(Hair=3, Dye=4, Top=2, Legs=4, Shoes=1, Skin=3), dict(Hair=5, Dye=1, Top=8, Legs=6, Shoes=4, Skin=5, Face=2), dict(Hair=4, Dye=3, Top=4, Legs=1, Skin=0, Face=1), dict(Hair=8, Dye=1, Top=11, Legs=0, Shoes=5, Skin=4, Face=4)]
 if __name__ == '__main__':
     for what in sys.argv[1:]:
-        if what == 'line': show(what, [guest(o, p, a) for o, p, a in zip(LOOKS, ('wave', 'stand', 'dress', 'walk1', 'stand'), row(5, 0.75))], (1400, 700), (0, 1.15, 4.6), (0, 0.72, 0), 21)
-        if what == 'back': show(what, [guest(dict(o, Back=i + 2), p, a) for i, (o, p, a) in enumerate(zip(LOOKS, ('stand', 'stand', 'walk2', 'walk0', 'stand'), row(5, 0.75)))], (1400, 700), (0.6, 1.25, -4.6), (0, 0.72, 0), 21)
+        if what == 'line': show(what, [guest(o, p, a) for o, p, a in zip(LOOKS, ('wave.2', 'stand', 'dress', 'walk.1', 'stand'), row(5, 0.75))], (1400, 700), (0, 1.15, 4.6), (0, 0.72, 0), 21)
+        if what == 'back': show(what, [guest(dict(o, Back=i + 2), p, a) for i, (o, p, a) in enumerate(zip(LOOKS, ('stand', 'stand', 'walk.2', 'walk.0', 'stand'), row(5, 0.75)))], (1400, 700), (0.6, 1.25, -4.6), (0, 0.72, 0), 21)
         if what == 'hats': show(what, [guest(dict(Hat=i, Hair=[0, 3, 4, 1][i % 4], Dye=i % 5, Skin=i % 6, Top=i % 5), 'stand', ((i % 6 - 2.5) * 0.62, 0 - (i // 6) * 1.5, 0)) for i in range(1, 17)], (1400, 900), (0, 3.4, 5.2), (0, 0.75, -1.2), 27)
         if what == 'hair': show(what, [guest(dict(Hair=i % 9, Dye=i % 9, Skin=i % 6, Top=i % 5, Face=i % 7), 'stand', ((i % 9 - 4) * 0.5, 0, 0 if i < 9 else 180)) for i in range(9)], (1500, 520), (0, 1.35, 5.0), (0, 1.08, 0), 11.5)
-        if what == 'poses': show(what, [guest(LOOKS[i % 5], p, a) for i, (p, a) in enumerate(zip(('seat0', 'seat1', 'seat2', 'reach', 'cast', 'cheer', 'sulk'), row(7, 0.85)))], (1500, 600), (1.5, 1.6, 5.4), (0, 0.42, 0), 19)
+        if what == 'poses': show(what, [guest(LOOKS[i % 5], p, a) for i, (p, a) in enumerate(zip(('sit-floor0.0', 'play-floor1.1', 'sit-beanbag.0', 'unpack-floor2.3', 'play-couch.1', 'cheer.0', 'sulk'), row(7, 0.85)))], (1500, 600), (1.5, 1.6, 5.4), (0, 0.42, 0), 19)

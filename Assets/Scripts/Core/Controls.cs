@@ -62,6 +62,24 @@ public struct GearInput
     public bool Left, Right, Up, Down;
 }
 
+/// <summary>The arcade cabinet in the living room: walk and shoot, seen from above.</summary>
+public struct BlasterInput
+{
+    /// <summary>Length ≤ 1.</summary>
+    public Vector2 Move;
+    /// <summary>Which way the right stick points, or nothing.</summary>
+    public Vector2 Aim;
+    /// <summary>Held: fire without the mouse, and the mouse's own button.</summary>
+    public bool Fire, Hold;
+    /// <summary>Held: the gun's one trick.</summary>
+    public bool Dump;
+    /// <summary>Pressed this frame: START, and the mouse's button.</summary>
+    public bool Start, Click;
+    /// <summary>Where the mouse is (same units as Controls.Pointer), if it's theirs.</summary>
+    public bool HasMouse;
+    public Vector2 Mouse;
+}
+
 /// <summary>A hand on the table, for games played by pointing: a mouse, or a cursor moved with a stick or keys.</summary>
 public struct HandInput
 {
@@ -220,6 +238,11 @@ public struct PointerEvent
 ///   Gamepad: X light, Y (or RB) heavy, B special, A (or LB) throw, RT dash, LT weave
 ///   In Saber Duel RT is special and B dash, and the right stick uses the Force: see TriggerSpecial and ForceStick
 ///
+/// The arcade in the living room uses Controls.LocalBlaster(who):
+///   Player 1: W A S D move, the mouse aims, left click fires, Space fires and aims by itself, right click (or E) Mag Dump
+///   Player 2: Arrows, Enter fires, Right Shift (or numpad 0) Mag Dump
+///   Gamepad:  left stick, right stick aims, RT (or RB) fires, A fires and aims by itself, LT (or LB) Mag Dump, B steps away
+///
 /// While the game is paused every player's input stands still: see Freeze.
 ///
 /// When there is only one human on this machine (vs bot, or online) they can use every key set,
@@ -236,7 +259,9 @@ public static class Controls
     public static float KeyLookSpeed = 140f;     // degrees per second for look keys
 
     /// <summary>True when this machine has a single human player (vs bot, hosting or joining).</summary>
-    public static bool SoloMachine => Bot.Active || NetSession.Mode != NetSession.Role.Offline;
+    public static bool SoloMachine => Alone || Bot.Active || NetSession.Mode != NetSession.Role.Offline;
+    /// <summary>On while the living room's TV explains a game to somebody who will have the machine to themselves in the match (see GameManager.DrawInfo).</summary>
+    public static bool Alone;
 
     /// <summary>How many gamepads are plugged in.</summary>
     public static int Pads
@@ -487,6 +512,9 @@ public static class Controls
     /// <summary>Q, or Y (triangle) on any gamepad: another game for the table in the nook.</summary>
     public static bool SwapPressed() => FpsKeyPressed(HandBack0) || PadSwapPressed();
 
+    /// <summary>What a game on the TV is about: Q, player 2's right Shift, or Y (triangle) on a gamepad. who: as in LocalHeld.</summary>
+    public static bool InfoPressed(int who) => who != 1 && FpsKeyPressed(HandBack0) || who != 0 && FpsKeyPressed(HandCancel1) || PadInfoPressed(who);
+
     // ================================================================ skating API
 
     /// <summary>
@@ -576,6 +604,48 @@ public static class Controls
         swungFrom = pixel;
         return turn;
     }
+
+    /// <summary>
+    /// Looking round the living room through your own eyes, in degrees since the last frame: the mouse (or Q and E) for player 1,
+    /// I J K L (or numpad 8 4 5 6) for player 2, or the right stick. who: as in LocalHeld. x: to the right, y: down.
+    /// </summary>
+    public static Vector2 LocalGlance(int who)
+    {
+        float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+        Vector2 stick = PadLook(who), turn = stick * (stick.magnitude * StickLookSpeed * dt);
+        if (who != 1) turn += MouseDelta() * MouseSensitivity + new Vector2((FpsKeyHeld(HandNext0) ? 1f : 0f) - (FpsKeyHeld(HandBack0) ? 1f : 0f), 0f) * (KeyLookSpeed * dt);
+        if (who != 0) turn += LookKeys() * (KeyLookSpeed * dt);
+        return new Vector2(turn.x, -turn.y);
+    }
+
+    /// <summary>V, or a press on the right stick of any gamepad: the living room through your own eyes, or from outside.</summary>
+    public static bool ViewPressed() => FpsKeyPressed(DenView) || PadViewPressed();
+
+    // ================================================================ arcade API
+
+    /// <summary>who: 0 / 1 = that local player's devices, -1 = everything on this machine.</summary>
+    public static BlasterInput LocalBlaster(int who)
+    {
+        var input = new BlasterInput { Move = LocalWalk(who), Fire = LocalHeld(who, Action), Start = LocalPressed(who, Action) };
+        var stick = PadLook(who);
+        if (stick.sqrMagnitude > 0.09f) input.Aim = stick.normalized;
+        input.Fire |= PadFire(who);
+        input.Dump = PadAim(who);
+        if (input.Aim != Vector2.zero || PadFire(who) || input.Dump) onPad[who + 1] = true;
+        if (who != 1)
+        {
+            input.HasMouse = LocalPointer(out input.Mouse, unused);
+            foreach (var e in unused) input.Click |= e.Down;
+            input.Hold = MouseHeld();
+            input.Dump |= AimMouseHeld() || FpsKeyHeld(HandNext0);
+            if (input.Hold) onPad[who + 1] = false;
+        }
+        if (who != 0) input.Dump |= FpsKeyHeld(FpsJump1);
+        return input;
+    }
+
+    /// <summary>The gamepad's button for going back is down. On keys it's Esc, for everybody.</summary>
+    public static bool LocalAway(int who) => PadCrouch(who);
 
     // ================================================================ hand API
 
@@ -844,7 +914,7 @@ public static class Controls
     static readonly Key[] FpsAim0 = { Key.E }, FpsAim1 = { Key.O, Key.NumpadPlus };
     static readonly Key[] FpsCrouch0 = { Key.C, Key.LeftCtrl }, FpsCrouch1 = { Key.H, Key.Numpad1 };
     static readonly Key[] FpsSprint0 = { Key.LeftShift }, FpsExtra0 = { Key.Q }, FpsExtra1 = { Key.P, Key.NumpadMinus };
-    static readonly Key[] DriveBoost0 = { Key.LeftShift }, DriveBoost1 = { Key.RightShift, Key.Numpad0 }, Music = { Key.M };
+    static readonly Key[] DriveBoost0 = { Key.LeftShift }, DriveBoost1 = { Key.RightShift, Key.Numpad0 }, Music = { Key.M }, DenView = { Key.V };
     static readonly Key[] DriveItem0 = { Key.E }, DriveItem1 = { Key.RightCtrl, Key.Slash, Key.NumpadPeriod };
     static readonly Key[] DriveScroll0 = { Key.Q }, DriveScroll1 = { Key.Comma, Key.Numpad2 };
     static readonly Key[] DrivePhase0 = { Key.F }, DrivePhase1 = { Key.Period, Key.Numpad1 };
@@ -992,6 +1062,13 @@ public static class Controls
         foreach (var pad in Gamepad.all) if (pad.buttonNorth.wasPressedThisFrame) return true;
         return false;
     }
+
+    static bool PadViewPressed()
+    {
+        foreach (var pad in Gamepad.all) if (pad.rightStickButton.wasPressedThisFrame) return true;
+        return false;
+    }
+    static bool PadInfoPressed(int who) { var pad = Pad(who); return pad != null && pad.buttonNorth.wasPressedThisFrame; }
 
     /// <summary>Esc, or Start on any gamepad.</summary>
     public static bool PausePressed()
@@ -1218,7 +1295,7 @@ public static class Controls
     static readonly KeyCode[] FpsAim0 = { KeyCode.E }, FpsAim1 = { KeyCode.O, KeyCode.KeypadPlus };
     static readonly KeyCode[] FpsCrouch0 = { KeyCode.C, KeyCode.LeftControl }, FpsCrouch1 = { KeyCode.H, KeyCode.Keypad1 };
     static readonly KeyCode[] FpsSprint0 = { KeyCode.LeftShift }, FpsExtra0 = { KeyCode.Q }, FpsExtra1 = { KeyCode.P, KeyCode.KeypadMinus };
-    static readonly KeyCode[] DriveBoost0 = { KeyCode.LeftShift }, DriveBoost1 = { KeyCode.RightShift, KeyCode.Keypad0 }, Music = { KeyCode.M };
+    static readonly KeyCode[] DriveBoost0 = { KeyCode.LeftShift }, DriveBoost1 = { KeyCode.RightShift, KeyCode.Keypad0 }, Music = { KeyCode.M }, DenView = { KeyCode.V };
     static readonly KeyCode[] DriveItem0 = { KeyCode.E }, DriveItem1 = { KeyCode.RightControl, KeyCode.Slash, KeyCode.KeypadPeriod };
     static readonly KeyCode[] DriveScroll0 = { KeyCode.Q }, DriveScroll1 = { KeyCode.Comma, KeyCode.Keypad2 };
     static readonly KeyCode[] DrivePhase0 = { KeyCode.F }, DrivePhase1 = { KeyCode.Period, KeyCode.Keypad1 };
@@ -1304,6 +1381,8 @@ public static class Controls
     public static bool EscapePressed() => Input.GetKeyDown(KeyCode.Escape);
     public static bool PausePressed() => EscapePressed();
     static bool PadSwapPressed() => false;
+    static bool PadViewPressed() => false;
+    static bool PadInfoPressed(int who) => false;
 
     static bool FpsKeyHeld(KeyCode[] keys) { foreach (var k in keys) if (Input.GetKey(k)) return true; return false; }
     static bool FpsKeyPressed(KeyCode[] keys) { foreach (var k in keys) if (Input.GetKeyDown(k)) return true; return false; }

@@ -14,6 +14,7 @@ public class UntilSunrise : Scenario
     {
         View = "First person",
         Goal = Roles(),
+        RolesToCome = monster < 0,
         TimeUp = "The survivor wins",
         Rules = new[]
         {

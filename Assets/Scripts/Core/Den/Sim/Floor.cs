@@ -49,7 +49,7 @@ namespace Den.Sim
         }
     }
 
-    public enum Use { None, Seat, Wardrobe, Phone, Boombox, Lights, Door, Shelf }
+    public enum Use { None, Seat, Wardrobe, Phone, Boombox, Lights, Door, Shelf, Arcade }
 
     /// <summary>Something to press a button at. At: where it is, From: where you stand for it.</summary>
     public struct Spot
@@ -105,7 +105,7 @@ namespace Den.Sim
         {
             Put("Couch", -2.5f, -0.85f, 90f, 1.09f, 0.45f), Put("SideTable", -2.72f, 0.66f, 90f, 0.24f, 0.24f, true), Put("Beanbag", 2.15f, 0.32f, -62f, 0.40f, 0.40f, true),
             Put("Shelf", -1.02f, 2.32f, 180f, 0.55f, 0.18f), Put("TvStand", 0.75f, 2.17f, 180f, 0.78f, 0.27f), Put("Console", 0.75f, 1.42f, 180f, 0.16f, 0.14f),
-            Put("FloorLamp", 1.82f, 2.18f, 180f, 0.16f, 0.16f, true), Put("Dresser", 2.55f, 2.24f, 180f, 0.46f, 0.24f), Put("Arcade", 2.67f, -1.80f, 270f, 0.37f, 0.42f),
+            Put("FloorLamp", 1.82f, 2.18f, 180f, 0.16f, 0.16f, true), Put("Dresser", 2.55f, 2.24f, 180f, 0.46f, 0.24f), Put("Arcade", ArcadeX, ArcadeZ, 270f, 0.525f * ArcadeSize, 0.565f * ArcadeSize),
             Put("Plant", -2.72f, -2.2f, 0f, 0.24f, 0.24f, true), Put("Radiator", 2.99f, 0.62f, 270f, 0.5f, 0.09f), Put("Guitar", -2.88f, 1.20f, 112f, 0.17f, 0.17f, true),
             Put("Crate", 2.79f, -0.49f, 245f, 0.20f, 0.17f), Put("Console2", 2.40f, -0.64f, 245f, 0.13f, 0.11f),
             Put("Records", -0.25f, 2.3f, 180f, 0.2f, 0.17f), Put("Rug", 0.62f, 0.35f, 0f), Put("Pizza", -0.42f, 0.98f, 24f), Put("Snacks", 1.12f, 0.92f, 0f),
@@ -150,7 +150,23 @@ namespace Den.Sim
             new Spot { What = Use.Lights, At = new Vector2(-1.68f, 2.45f), From = new Vector2(-1.72f, 1.95f), Reach = 0.45f },
             new Spot { What = Use.Door, At = new Vector2(DoorX, 2.4f), From = Mat, Reach = 0.8f },
             new Spot { What = Use.Shelf, At = new Vector2(NookX, -Deep - NookDeep + 0.13f), From = new Vector2(NookX, ShelfWalk), Reach = 0.34f, Along = 0.95f },
+            new Spot { What = Use.Arcade, At = new Vector2(ArcadeX - 0.25f, ArcadeZ), From = new Vector2(1.90f, ArcadeZ + 0.19f), Reach = 0.55f },
         };
+
+        // ------------------------------------------------------------------ the arcade
+
+        /// <summary>Where the arcade cabinet stands, how large it is next to the one in Pixel Clicker's intro, and where its middle is on that one, from front to back.</summary>
+        public const float ArcadeX = 2.60f, ArcadeZ = -2.02f, ArcadeSize = 0.82f, ArcadeMid = 0.086f;
+        /// <summary>Where you stand to play it: at the first player's stick and buttons, and closer than you would walk.</summary>
+        public static Vector2 ArcadeStand => new Vector2(1.965f, ArcadeZ + 0.19f);
+        /// <summary>Its glass.</summary>
+        public const float ArcadeWide = 0.80f * ArcadeSize, ArcadeTall = 0.45f * ArcadeSize;
+        public static readonly Vector3 ArcadeGlass = OnArcade(0f, 1.30f, -0.172f);
+        /// <summary>What the first player's stick turns on, the ball on top of it, and the middle of their three buttons.</summary>
+        public static readonly Vector3 StickFoot = OnArcade(-0.38f, 1.0f, -0.31f), StickBall = OnArcade(-0.38f, 1.09f, -0.31f), ArcadeButtons = OnArcade(-0.19f, 1.016f, -0.31f);
+
+        /// <summary>A place on the cabinet by the numbers of Pixel Clicker's PixelStudioIntro.cs: to the right of whoever plays, up, and away from them.</summary>
+        public static Vector3 OnArcade(float right, float up, float back) => new Vector3(ArcadeX + (back - ArcadeMid) * ArcadeSize, up * ArcadeSize, ArcadeZ - right * ArcadeSize);
 
         // ------------------------------------------------------------------ the nook
 
@@ -158,6 +174,14 @@ namespace Den.Sim
         const float ShelfWalk = NookZ - 0.535f, PastLeft = NookLeft + 0.26f, PastRight = NookRight - 0.26f, TableFront = NookZ + 0.47f;
 
         public static bool InNook(Vector2 p, float more = 0f) => p.y < -Deep - more && p.x > NookLeft && p.x < NookRight;
+
+        /// <summary>From one of the two spots you can see the other: nothing but the wall round the nook counts.</summary>
+        public static bool Sees(Vector3 from, Vector3 to)
+        {
+            if (from.z < -Deep == to.z < -Deep) return true;
+            Vector3 there = Vector3.Lerp(from, to, (from.z + Deep) / (from.z - to.z));
+            return there.x > NookLeft && there.x < NookRight && there.y < NookTall;
+        }
 
         /// <summary>In the nook the table is in the way: round it, by the side that's nearer. False if it isn't between them and where they go.</summary>
         public static bool Round(Vector2 at, Vector2 to, out Vector2 by)
@@ -287,10 +311,13 @@ namespace Den.Sim
                 s.Append(i > 0 ? "," : "").Append("\n  [\"").Append(Seats[i].Kind).Append("\", ").Append(string.Join(", ", N(Seats[i].At.x), N(Seats[i].At.y), N(Seats[i].Turn))).Append(']');
             s.Append("\n ],\n \"four\": [").Append(string.Join(", ", Fine(StoolHeight), Fine(TableTop), Fine(RackFoot), Fine(RackStep), Fine(DiscRound), Fine(DiscThick)));
             s.Append("],\n \"boards\": [").Append(string.Join(", ", Fine(BoardThick), Fine(FlipStep), Fine(FlipRound), Fine(FlipThick), Fine(ManStep), Fine(ManRound), Fine(ManThick), Fine(CardLong), Fine(CardWide)));
+            s.Append("],\n \"arcade\": [").Append(string.Join(", ", Fine(ArcadeSize), Fine(ArcadeMid)));
             s.Append("],\n \"boxes\": [").Append(string.Join(", ", Fine(BoxStep), Fine(BoxUp), Fine(BoxOut))).Append("],\n \"body\": {");
             var sizes = new List<string>();
             foreach (var (name, size) in Frame.Sizes()) sizes.Add("\"" + name + "\": " + N(size));
-            s.Append(string.Join(", ", sizes)).Append("}\n}\n");
+            s.Append(string.Join(", ", sizes)).Append("},\n \"bones\": [");
+            for (int i = 0; i < Rig.Count; i++) s.Append(i > 0 ? ", \"" : "\"").Append(i < Frame.Limbs ? ((Limb)i).ToString() : ((Rig.Bone)i).ToString()).Append('"');
+            s.Append("]\n}\n");
             return s.ToString();
         }
     }

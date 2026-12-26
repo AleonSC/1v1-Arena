@@ -228,6 +228,121 @@ namespace Den.Tests
             Assert.That(idle.Now, Is.EqualTo(Doing.Free));
         }
 
+        /// <summary>Where the eyes of somebody are who sees through them, as DenRoom does it.</summary>
+        static Vector3 Eye(Guest g, Gaze gaze, Stance body, float t)
+        {
+            body.Take(g, t, 0f, new Vector3(g.At.x, 1.1f, g.At.y) + gaze.Way * 3f);
+            return gaze.Eye(new Vector3(g.At.x, 0f, g.At.y) + Q.Axis(g.Turn, 0f, 1f, 0f) * body.At[(int)Limb.Head]);
+        }
+
+        static Vector2 Ahead(float yaw) => new Vector2(Mathf.Sin(yaw * Mathf.Deg2Rad), Mathf.Cos(yaw * Mathf.Deg2Rad));
+
+        [Test]
+        public void ThroughYourOwnEyesYouEndUpLookingAtTheTv()
+        {
+            for (int seat = 0; seat < Floor.Seats.Length; seat++)
+            {
+                var p = new Party();
+                var g = p.Guests[0];
+                var gaze = new Gaze();
+                var body = new Stance();
+                g.At = Floor.Clear(new Vector2(-1.5f, -1.9f)); g.Set(Doing.Free);
+                g.Go(Use.Seat, seat);
+                gaze.Face(180f);
+                Vector3 eye = Vector3.zero;
+                bool pad = false;
+                for (float t = 0f; t < 12f && g.Now != Doing.Linked && !(g.Now == Doing.Seated && g.Clock > 1f); t += Frame60)
+                {
+                    p.Share();
+                    g.Step(Frame60, Vector2.zero, p, gaze.Yaw);
+                    eye = Eye(g, gaze, body, t);
+                    gaze.Step(g, Vector2.zero, eye, Frame60);
+                    pad |= g.Now == Doing.Unpacking && gaze.Pitch > 35f;
+                }
+                int tv = Floor.Seats[seat].Tv;
+                Vector3 to = tv >= 0 ? Floor.Tvs[tv].Screen : new Vector3(Floor.NookX, Floor.TableTop + 0.1f, Floor.NookZ);
+                Assert.Greater(Vector3.Dot(gaze.Way, (to - eye).normalized), 0.985f, $"seat {seat}: from {eye} {gaze.Yaw} {gaze.Pitch}");
+                Assert.AreEqual(tv >= 0, pad, "a look at the controller, if there is one");
+            }
+        }
+
+        [Test]
+        public void WhoeverSitsCanLookRoundButNotRightBehind()
+        {
+            var p = new Party();
+            var g = p.Guests[0];
+            g.Resume(5); g.Set(Doing.Seated); g.Clock = 5f;
+            var gaze = new Gaze();
+            gaze.Face(g.Turn);
+            for (int i = 0; i < 300; i++) gaze.Step(g, new Vector2(2f, -1f), new Vector3(g.At.x, 1.2f, g.At.y), Frame60);
+            Assert.AreEqual(Gaze.Round, Mathf.DeltaAngle(g.Turn, gaze.Yaw), 3f);
+            Assert.AreEqual(-Gaze.Steepest, gaze.Pitch, 0.01f);
+            for (int i = 0; i < 120; i++) gaze.Step(g, Vector2.zero, new Vector3(g.At.x, 1.2f, g.At.y), Frame60);
+            Assert.AreEqual(Gaze.Round, Mathf.DeltaAngle(g.Turn, gaze.Yaw), 3f, "and stays that way");
+        }
+
+        [Test]
+        public void AtTheArcadeTheyOnlyHaveEyesForTheGlass()
+        {
+            var p = new Party();
+            var g = p.Guests[0];
+            g.At = Floor.ArcadeStand; g.Turn = 90f; g.Set(Doing.Arcade);
+            Assert.IsTrue(Gaze.Open(g));
+            var gaze = new Gaze();
+            gaze.Face(-120f);
+            Vector3 neck = new Vector3(g.At.x, 0.95f, g.At.y);
+            for (int i = 0; i < 90; i++) { g.Step(Frame60, Vector2.zero, p, gaze.Yaw); gaze.Step(g, new Vector2(-3f, 2f), gaze.Eye(neck), Frame60); }
+            Assert.AreEqual(90f, g.Turn, 1f, "the body stays at the panel");
+            Assert.Greater(Vector3.Dot(gaze.Way, (Floor.ArcadeGlass - gaze.Eye(neck)).normalized), 0.99f, "what they press is for the game");
+        }
+
+        [Test]
+        public void WhoeverWalksBackwardsStillFacesWhereTheyLook()
+        {
+            var p = new Party();
+            var g = p.Guests[0];
+            g.At = new Vector2(-1f, 0f); g.Turn = 0f; g.Set(Doing.Free);
+            for (int i = 0; i < 30; i++) g.Step(Frame60, Ahead(90f), p, 90f);
+            float x = g.At.x, steps = g.Steps;
+            Assert.Greater(x, -0.6f);
+            Assert.AreEqual(90f, g.Turn, 0.1f);
+            for (int i = 0; i < 30; i++) g.Step(Frame60, -Ahead(90f), p, 90f);
+            Assert.Less(g.At.x, x);
+            Assert.AreEqual(90f, g.Turn, 0.1f);
+            Assert.Less(g.Steps, steps, "their legs go the other way round");
+        }
+
+        [Test]
+        public void NobodysEyesEndUpInAWall()
+        {
+            var p = new Party();
+            var g = p.Guests[0];
+            var gaze = new Gaze();
+            var body = new Stance();
+            for (float yaw = 0f; yaw < 360f; yaw += 30f)
+                foreach (var from in new[] { new Vector2(-1f, -0.4f), new Vector2(1.7f, 1f), new Vector2(-1.9f, 1.4f), new Vector2(-1.5f, -2f), new Vector2(1.2f, -2f), new Vector2(-0.24f, -3.1f), new Vector2(0.7f, -3.65f) })
+                {
+                    g.At = Floor.Clear(from); g.Turn = yaw; g.Set(Doing.Free);
+                    gaze.Face(yaw);
+                    for (int i = 0; i < 150; i++)
+                    {
+                        g.Step(Frame60, Ahead(yaw), p, yaw);
+                        Vector3 eye = Eye(g, gaze, body, i * Frame60);
+                        Assert.IsFalse(Floor.Blocked(new Vector2(eye.x, eye.z), 0.04f), $"{eye} from {from} going {yaw}");
+                    }
+                }
+        }
+
+        [Test]
+        public void TheNookIsOnlySeenThroughItsOpening()
+        {
+            Vector3 table = new Vector3(Floor.NookX, 0.6f, Floor.NookZ);
+            Assert.IsTrue(Floor.Sees(new Vector3(Floor.NookX, 1.1f, 0f), table));
+            Assert.IsTrue(Floor.Sees(table, new Vector3(Floor.NookX, 1.1f, 0f)));
+            Assert.IsFalse(Floor.Sees(new Vector3(-2.8f, 1.1f, -2.2f), table));
+            Assert.IsTrue(Floor.Sees(new Vector3(-2.8f, 1.1f, -2.2f), Floor.Tvs[0].Screen));
+        }
+
         [Test]
         public void WallsAndFurnitureHold()
         {
@@ -298,6 +413,81 @@ namespace Den.Tests
                         }
                         for (int i = 0; i < Frame.Limbs; i++) Assert.Greater(pose.At[i].y, 0.03f, $"{(Limb)i} is in the floor: {taunt}, side {side}, {t:0.00}s");
                     }
+        }
+
+        static string Name(int i) => i < Frame.Limbs ? ((Limb)i).ToString() : ((Rig.Bone)i).ToString();
+
+        [Test]
+        public void ArmsGetThinnerOrGoAwayInOnePiece()
+        {
+            var pose = new Stance();
+            var at = new Vector3[Rig.Count]; var size = new Vector3[Rig.Count]; var turn = new Quaternion[Rig.Count];
+            pose.Loom(1.3f, 0.2f, 0f, new Vector3(0f, -0.4f, 1f), true, false);
+            pose.Slim = 0.7f;
+            Rig.Solve(pose, at, turn, size);
+            for (int i = 0; i < Rig.Count; i++)
+            {
+                bool arm = i == (int)Limb.ArmR || i == (int)Limb.ForeR || i == (int)Limb.HandR || i >= (int)Rig.Bone.ShoulderL && i <= (int)Rig.Bone.WristR && (i - (int)Rig.Bone.ShoulderL) % 2 == 1;
+                Assert.AreEqual(arm, size[i].x < 0.99f, $"{Name(i)} is {size[i].x} wide");
+                Assert.GreaterOrEqual(size[i].x, 0.7f - 1e-5f, Name(i));
+            }
+
+            Rig.Unarm(at, turn, size);
+            for (int side = 0; side < 2; side++)
+            {
+                Vector3 seam = at[(int)Limb.ArmL + side];
+                Assert.Less((seam - pose.At[(int)Limb.ArmL + side]).magnitude, 0.09f, "that's not where the sleeve is sewn on");
+                foreach (int i in new[] { (int)Limb.ArmL, (int)Limb.ForeL, (int)Limb.HandL, (int)Rig.Bone.UpperL, (int)Rig.Bone.TwistL, (int)Rig.Bone.ElbowL, (int)Rig.Bone.WristL })
+                {
+                    Assert.AreEqual(0f, size[i + side].magnitude, 1e-6f, $"{Name(i + side)} is left over");
+                    Assert.AreEqual(0f, (at[i + side] - seam).magnitude, 1e-6f, $"{Name(i + side)} is somewhere else");
+                }
+                Assert.Greater(size[(int)Rig.Bone.ShoulderL + side].magnitude, 1f, "the shirt's own side of the seam has to stay");
+            }
+        }
+
+        [Test]
+        public void TheSkinBendsHalfwayBetweenTheLimbs()
+        {
+            var pose = new Stance();
+            var at = new Vector3[Rig.Count]; var size = new Vector3[Rig.Count]; var turn = new Quaternion[Rig.Count];
+
+            // Standing as the meshes were made, no bone has gone anywhere.
+            for (int i = 0; i < Frame.Limbs; i++) { pose.At[i] = Rig.RestAt[i]; pose.Turn[i] = Rig.RestTurn[i]; }
+            Rig.Solve(pose, at, turn, size);
+            for (int i = 0; i < Rig.Count; i++)
+            {
+                Assert.Less((at[i] - Rig.RestAt[i]).magnitude, 1e-5f, $"{Name(i)} isn't where the mesh has it");
+                Assert.Less(Quaternion.Angle(turn[i], Rig.RestTurn[i]), 0.1f, $"{Name(i)} is turned");
+                if (i < Frame.Limbs) Assert.AreEqual(1f, size[i].y, $"{(Limb)i}");
+            }
+
+            foreach (Taunt taunt in System.Enum.GetValues(typeof(Taunt)))
+                for (int side = 0; side < 2; side++)
+                    for (float t = 0f; t < FaceOff.Total; t += 1f / 15f)
+                    {
+                        pose.Take(side, t, taunt, new Vector3(0.4f, -0.5f, 1.7f));
+                        Rig.Solve(pose, at, turn, size);
+                        string when = $"{taunt}, side {side}, {t:0.00}s";
+                        for (int i = 0; i < Rig.Count; i++)
+                        {
+                            Assert.IsFalse(float.IsNaN(at[i].x + at[i].y + at[i].z + turn[i].x + turn[i].y + turn[i].z + turn[i].w), $"{Name(i)} is nowhere: {when}");
+                            Assert.AreEqual(1f, turn[i].x * turn[i].x + turn[i].y * turn[i].y + turn[i].z * turn[i].z + turn[i].w * turn[i].w, 1e-3f, $"{Name(i)}: {when}");
+                        }
+                        Halfway(Limb.Hips, Rig.Bone.Waist, Limb.Chest); Halfway(Limb.Chest, Rig.Bone.Neck, Limb.Head);
+                        Halfway(Limb.ArmL, Rig.Bone.ElbowL, Limb.ForeL); Halfway(Limb.ArmR, Rig.Bone.ElbowR, Limb.ForeR); Halfway(Limb.ForeL, Rig.Bone.WristL, Limb.HandL); Halfway(Limb.ForeR, Rig.Bone.WristR, Limb.HandR);
+                        Halfway(Limb.ThighL, Rig.Bone.KneeL, Limb.ShinL); Halfway(Limb.ThighR, Rig.Bone.KneeR, Limb.ShinR); Halfway(Limb.ShinL, Rig.Bone.AnkleL, Limb.FootL); Halfway(Limb.ShinR, Rig.Bone.AnkleR, Limb.FootR);
+
+                        void Halfway(Limb a, Rig.Bone bone, Limb b)
+                        {
+                            Quaternion one = Off((int)a), half = Off((int)bone), two = Off((int)b);
+                            Assert.AreEqual(Quaternion.Angle(one, half), Quaternion.Angle(half, two), 0.5f, $"{bone} leans to one side: {when}");
+                            Assert.AreEqual(at[(int)b], at[(int)bone], $"{bone} isn't in the joint: {when}");
+                        }
+                    }
+
+            // How far a bone has turned since the mesh was made.
+            Quaternion Off(int i) { var r = Rig.RestTurn[i]; return turn[i] * new Quaternion(-r.x, -r.y, -r.z, r.w); }
         }
 
         [Test]

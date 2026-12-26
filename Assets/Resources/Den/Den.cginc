@@ -126,4 +126,41 @@ half3 Around(float3 p, float3 r, float lod)
     half3 c = tex2Dlod(_DenAround, float4(uv, 0, lod)).rgb;
     return c * c * TOP * (0.25 * _DenPower.y + 0.75 * _DenPower.x) * _DenMood.w;
 }
+
+// ---- What's outside: Outside.png, the street and the town all the way round, from the left of the front door to behind the window (Art/Den/outside.py)
+
+static const float4 ROUND = float4(-85, 170, -24, 32); // from which direction to which, clockwise from +z, and from how far down to how far up, in degrees
+static const float3 PANE_AT = float3(3.1, 1.35, 0.62), DOORWAY_AT = float3(-2.3, 1.15, 2.5); // y: how high your eyes are for each
+
+// Which way you look out through p, in degrees. You stand halfway between the camera and the window or the door, and no taller than you are:
+// from up where the camera hangs, all you'd get to see is lawn. Art/Den/look.py does the same sum.
+float2 Yonder(float3 p)
+{
+    float3 eye = _WorldSpaceCameraPos, ray = p - eye;
+    bool side = p.x > 3;
+    float3 gap = side ? PANE_AT : DOORWAY_AT;
+    float3 at = eye + ray * (side ? (gap.x - eye.x) / max(ray.x, 1e-3) : (gap.z - eye.z) / max(ray.z, 1e-3));
+    float3 from = lerp(gap, eye, 0.5);
+    from.y = gap.y + (eye.y - 2.05) * 0.3;
+    float3 d = normalize(at - from);
+    return float2(atan2(d.x, d.z), asin(d.y)) * 57.29578;
+}
+
+// tint.a: 1 behind glass, 0 in the open air. tint.rgb: what the door's panes look like once it's open and there's a wall behind them.
+half3 Outside(sampler2D picture, float3 p, half3 n, half4 tint)
+{
+    float2 way = Yonder(p);
+    half4 tex = tex2D(picture, (way - ROUND.xz) / (ROUND.yw - ROUND.xz));
+    // Alpha is how much of it stays as it is. Fireflies, the yellow ones, come and go; stars twinkle; televisions flicker.
+    float t = _Time.y;
+    half fly = saturate(sin(t * 1.3 + way.x * 0.9 + way.y * 2.1) * 1.6), star = 0.65 + 0.35 * sin(t * 3.1 + way.x * 9 + way.y * 7);
+    half tv = 0.74 + 0.26 * sin(t * 6.1 + way.x * 0.3 + 2.4 * sin(t * 2.3 + way.x * 0.2));
+    half life = lerp(way.y > 5 ? star : tv, fly, saturate((tex.g - max(tex.b, tex.r * 0.75)) * 4));
+    half3 c = Lin(tex.rgb) * lerp(life, 1, tex.a);
+    if (tint.a < 0.5) return c;
+    half3 view = normalize(_WorldSpaceCameraPos - p);
+    if (p.x < 3) c = lerp(tint.rgb * 0.05, c, saturate(abs(n.z) * 8 - 7));
+    half away = 1 - saturate(dot(n, view));
+    return c * 0.92 + Around(p, reflect(-view, n), 1.5) * (0.04 + 0.6 * away * away * away * away * away); // the room, in the glass
+}
 #endif
