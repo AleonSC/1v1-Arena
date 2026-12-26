@@ -20,7 +20,8 @@ using UnityEngine;
 /// Loose Ends' (Art/Ends/menu.py), Ricochet's (Art/Neon/menu.py),
 /// Small Gods' (see Art/Gods/README.md), Again's (see Art/Loops/README.md),
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
-/// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py) and the Handoff's (Art/Handoff/menu.py).
+/// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py)
+/// and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -100,6 +101,7 @@ public static class GameArt
         { typeof(Pushover), new Entry { Tagline = "Coins do the shoving", Draw = Teetering, Start = 0.35f } }, // drawn by its own shaders
         { typeof(Again), new Entry { Tagline = "Twenty seconds. Nine tries. All of you", Draw = Selves, Start = 0.5f } }, // drawn by its own shaders
         { typeof(PostHaste), new Entry { Tagline = "Two old masters, four wet posts", Draw = Masters, Start = 1.35f } }, // painted by its own shaders
+        { typeof(PopEm), new Entry { Tagline = "You brought guns to a dart game", Draw = Poppers, Start = 0.6f } }, // drawn with its own shaders
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -1627,6 +1629,27 @@ public static class GameArt
         c.Image(selves[1], new Shift(5f * jump * Sin(t * 70f), 3f - 5f * Mathf.Abs(Sin(t * step / 2f + 0.9f)), 1.03f + 0.09f * k, 20f, -10f), 1f - 0.5f * jump);
         c.Image(selves[2], new Shift(-6f * k + 4f * jump * Sin(t * 80f), 5f - 8f * Mathf.Abs(Sin(t * step / 2f)), 1.0f + 0.16f * k, -30f, -40f));
         if (jump > 0f) for (int i = 0; i < 3; i++) c.Box(0f, -90f + 80f * i + 30f * Sin(t * 40f + i * 2f), 900f, 1.6f, new Color(1f, 0.96f, 0.85f, 0.35f * jump));
+    }
+
+    static readonly Texture2D[] fair = new Texture2D[5];
+
+    /// <summary>Pop 'Em: a balloon looks from one barrel to the other, then it goes off, and what's left of it goes up. Art/Fair/press.py drew them.</summary>
+    static void Poppers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.55f, 0.52f, 0.46f));
+        for (int i = 0; i < fair.Length; i++) if (fair[i] == null) fair[i] = Resources.Load<Texture2D>("Fair/Menu" + i);
+        foreach (var f in fair) if (f == null) return;
+        const float round = 3f, turn = Mathf.PI * 2f / round, bang = 1.55f;
+        float now = Mathf.Repeat(t, round), since = now - bang, kick = since > 0f ? Mathf.Exp(-since * 9f) : 0f;
+        // An old film: twelve pictures a second
+        float beat = Mathf.Floor(now * 12f) / 12f;
+        c.Image(fair[0], new Shift(3f * Sin(t * turn), 1.5f * Mathf.Abs(Sin(beat * turn * 4f)), 1.04f));
+        c.Image(fair[1], new Shift(0f, 1.6f * Sin(beat * turn * 2f) - 5f * kick, 1.02f + 0.03f * kick, 0f, 120f));
+        // It shakes more and more
+        float fear = Mathf.Clamp01(now / bang);
+        if (since < 0f && now > 0.12f) c.Image(fair[2], new Shift(2.6f * fear * Sin(beat * 71f), 1.4f * fear * Sin(beat * 53f), (0.98f + 0.06f * fear) * Mathf.Min(1f, now * 3f), 0f, 60f));
+        if (since > 0f) c.Image(fair[4], new Shift(7f * Sin(since * 7f), -120f * since, 0.8f + 0.1f * Sin(since * 14f), 0f, 30f));
+        if (since > 0f && since < 0.5f) c.Image(fair[3], new Shift(0f, 0f, Mathf.Min(1f, 0.55f + since * 7f), 0f, 30f));
     }
 
     static readonly Texture2D[] sky = new Texture2D[3];

@@ -1,0 +1,7 @@
+{
+    "name": "Fair.Import",
+    "rootNamespace": "",
+    "references": [],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}
