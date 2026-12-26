@@ -15,8 +15,8 @@ OUT = os.path.join(HERE, '..', '..', 'Assets', 'Resources', 'Gods')
 THINGS = dict(size=(256, 256),
               Window=(0, 0, 64, 128), Space=(64, 0, 64, 128), Door=(128, 0, 64, 128), Rug=(192, 0, 64, 64), Cloth=(192, 64, 64, 64),
               Sitter=(0, 128, 48, 64), Goose=(48, 128, 48, 64), Eye=(96, 128, 48, 64), Ship=(144, 128, 64, 48), Clock=(208, 128, 48, 48),
-              China=(0, 192, 32, 32), Brass=(32, 192, 32, 32), Black=(64, 192, 32, 32), White=(96, 192, 32, 32), Shade=(128, 192, 32, 32), Dial=(160, 192, 32, 32), Ash=(192, 192, 32, 32), Feather=(224, 192, 32, 32),
-              Dark=(0, 224, 32, 32), Paper=(32, 224, 32, 32), Iron=(64, 224, 32, 32), Beak=(96, 224, 32, 32), Cloud=(128, 224, 32, 32), Frame=(160, 224, 32, 32))
+              China=(0, 192, 32, 32), Brass=(32, 192, 32, 32), Black=(64, 192, 32, 32), White=(96, 192, 32, 32), Shade=(128, 192, 32, 32), Dial=(160, 192, 32, 32), Sugar=(192, 192, 32, 32), Feather=(224, 192, 32, 32),
+              Dark=(0, 224, 32, 32), Iron=(64, 224, 32, 32), Beak=(96, 224, 32, 32), Cloud=(128, 224, 32, 32), Frame=(160, 224, 32, 32))
 SKIN = dict(size=(256, 256), Face0=(0, 0, 64, 64), Face1=(0, 64, 64, 64), Hair0=(0, 128, 64, 64), Hair1=(64, 128, 64, 64), Knit0=(128, 128, 64, 64), Knit1=(192, 128, 64, 64),
             Hand0=(0, 192, 32, 32), Hand1=(32, 192, 32, 32), Neck0=(64, 192, 32, 32), Neck1=(96, 192, 32, 32), Shirt0=(128, 192, 32, 32), Shirt1=(160, 192, 32, 32), Skirt0=(192, 192, 32, 32), Skirt1=(224, 192, 32, 32))
 WORLD = dict(size=(128, 128), Grass=(0, 0, 32, 32), Dust=(32, 0, 32, 32), Swamp=(64, 0, 32, 32), Sea=(96, 0, 32, 32), Ice=(0, 32, 32, 32), Crater=(32, 32, 32, 32), Cliff=(64, 32, 32, 32), Field=(96, 32, 32, 32),
@@ -50,7 +50,7 @@ def image(a): return Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8))
 
 
 def wall(n=128):
-    """Old wallpaper: gold and brown, blotched and streaked by a hundred years of smoke."""
+    """Old wallpaper: gold and brown, blotched and streaked by a hundred years of tea."""
     streak, blot, fine, bits = grain(n, n, 5, 42), grain(n, n, 18, 26), grain(n, n, 2, 7), grain(n, n, 4, 5, False)
     v = 0.52 + 0.55 * streak + 0.42 * blot + 0.55 * fine + 0.16 * bits
     out = paint((0.20, 0.135, 0.05), (1.0, (0.66, 0.48, 0.17), np.clip((v - 0.28) * 1.5, 0, 1)), (0.8, (0.86, 0.68, 0.30), np.clip((v - 0.80) * 3, 0, 1)), (0.55, (0.36, 0.13, 0.05), np.clip(-streak - fine * 0.7 - 0.12, 0, 1) * 2.2),
@@ -131,12 +131,11 @@ def things():
     # Plain stuff, 32 by 32
     def plain(name, c, k=0.3, cw=5, ch=5): put(name, image(np.array(c) * (1 + k * (grain(32, 32, cw, ch) + 0.6 * grain(32, 32, 2, 2)))[..., None]))
     im, d = draw(32, 32, (206, 200, 178)); d.rectangle((0, 0, 31, 3), fill=(58, 82, 128)); d.line((0, 6, 31, 6), fill=(120, 134, 158)); [d.ellipse((x0, 13, x0 + 5, 18), fill=(80, 100, 142)) for x0 in (2, 13, 24)]; put('China', dirty(im, 0.15))
-    plain('Brass', (0.62, 0.46, 0.18), 0.7); plain('Black', (0.075, 0.065, 0.06), 0.8); plain('White', (0.92, 0.90, 0.84), 0.10); plain('Iron', (0.17, 0.16, 0.145), 0.9); plain('Ash', (0.36, 0.34, 0.32), 1.2, 2, 2)
+    plain('Brass', (0.62, 0.46, 0.18), 0.7); plain('Black', (0.075, 0.065, 0.06), 0.8); plain('White', (0.92, 0.90, 0.84), 0.10); plain('Iron', (0.17, 0.16, 0.145), 0.9); plain('Sugar', (0.95, 0.93, 0.86), 0.35, 2, 2)
     im, d = draw(32, 32, (188, 122, 54)); [d.line((x0, 0, x0, 31), fill=(150, 88, 36)) for x0 in range(0, 32, 4)]; d.rectangle((0, 27, 31, 31), fill=(112, 40, 26)); [d.point((x0, 31), (190, 120, 50)) for x0 in range(0, 32, 2)]; put('Shade', dirty(im, 0.3))
     im, d = draw(32, 32, (16, 14, 13)); d.ellipse((2, 2, 29, 29), fill=(170, 160, 134)); d.ellipse((11, 11, 20, 20), fill=(24, 20, 18)); [d.ellipse((15.5 + 10 * math.cos(k * 0.6) - 1.6, 15.5 + 10 * math.sin(k * 0.6) - 1.6, 15.5 + 10 * math.cos(k * 0.6) + 1.6, 15.5 + 10 * math.sin(k * 0.6) + 1.6), fill=(22, 18, 16)) for k in range(9)]; put('Dial', im)
     f = np.array((0.80, 0.77, 0.68)) * (1 + 0.5 * grain(32, 32, 9, 4) + 0.35 * grain(32, 32, 3, 2))[..., None]; put('Feather', image(f))
     plain('Dark', (0.012, 0.010, 0.008), 0.5); plain('Beak', (0.80, 0.42, 0.10), 0.4); plain('Frame', (0.44, 0.31, 0.13), 0.7, 3, 9)
-    im, d = draw(32, 32, (218, 210, 190)); d.rectangle((0, 0, 8, 31), fill=(190, 128, 62)); d.line((9, 0, 9, 31), fill=(160, 120, 60)); d.rectangle((28, 0, 31, 31), fill=(120, 112, 104)); put('Paper', dirty(im, 0.15))
     plain('Cloud', (0.66, 0.68, 0.70), 0.5, 7, 7)
     return s
 

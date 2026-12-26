@@ -226,7 +226,7 @@ namespace Gods
                 worlds[p].Draw(c, turned[p], dt);
                 eyes[p].Draw(c, yaw, pitch, clock, started, 0f, dt);
             }
-            air.Draw(c, bodies[0].Tip, bodies[1].Tip, t, dt);
+            air.Draw(c, t, dt);
             tour.Draw(c, rocket[Mathf.Max(0, c.Winner)], clock, dt);
             audio.Draw(c, this, started, dt);
         }

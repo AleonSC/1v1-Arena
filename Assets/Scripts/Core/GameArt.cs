@@ -17,7 +17,7 @@ using UnityEngine;
 /// Buzz Off's (Art/Buzz/menu.py), Stopgap's (Art/Stopgap/menu.py), Floor War's (Art/FloorWar/menu.py),
 /// The Floor Is Lava's (Art/Lava/menu.py), Getaway's (Art/Getaway/menu.py),
 /// Claim Jumpers' (Art/Claim/menu.py), Express Lane's (Art/Mart/menu.py), Probable Cause's (Art/Cause/menu.py),
-/// Loose Ends' (Art/Ends/menu.py) and the Handoff's (Art/Handoff/menu.py).
+/// Loose Ends' (Art/Ends/menu.py), Small Gods' (see Art/Gods/README.md) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -92,6 +92,7 @@ public static class GameArt
         { typeof(ExpressLane), new Entry { Tagline = "Ten things. One of you pays first", Draw = Shoppers, Start = 0.4f } }, // and this
         { typeof(ProbableCause), new Entry { Tagline = "Hide it. Then look innocent", Draw = PulledOver, Start = 0.55f } }, // and this
         { typeof(LooseEnds), new Entry { Tagline = "Tidy up in space. Nobody says you're wrong", Draw = Astronauts, Start = 0.4f } }, // and this
+        { typeof(SmallGods), new Entry { Tagline = "Raise a planet. Flick sugar at theirs", Draw = Tea, Start = 0.4f } }, // drawn by its own shaders
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -1465,6 +1466,26 @@ public static class GameArt
         for (int s = -1; s <= 1; s += 2) c.Glow(room.Of(s * 51.5f, -105.5f), 22f, new Color(1f, 0.55f, 0.12f, 0.9f * on));
         c.Image(ends[1], new Shift(2f * Sin(t * turn), 5f * Sin(t * turn + 2.2f), 1.02f + 0.012f * Sin(t * turn + 1f)));
         c.Image(ends[2], new Shift(-2.5f * Sin(t * turn + 0.7f), 5f * Sin(t * turn), 1.02f + 0.012f * Sin(t * turn + 3f)));
+    }
+
+    static readonly Texture2D[] gods = new Texture2D[3];
+
+    /// <summary>Small Gods: tea at the end of a hallway, and somebody's rocket is about to leave. The pictures are the game's own; the numbers are where its rocket and lamp are.</summary>
+    static void Tea(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.10f, 0.08f, 0.04f));
+        for (int i = 0; i < gods.Length; i++) if (gods[i] == null) gods[i] = Resources.Load<Texture2D>("Gods/Menu" + i);
+        if (gods[0] == null || gods[1] == null || gods[2] == null) return;
+        const float round = 3.6f, turn = Mathf.PI * 2f / round;
+        var room = new Shift(1.2f * Sin(t * turn), 1f * Sin(t * turn + 1f), 1.04f);
+        c.Image(gods[0], room);
+        c.Glow(room.Of(-59f, -115f), 26f, new Color(1f, 0.62f, 0.24f, 0.22f + 0.05f * Sin(t * turn * 5f)));
+        // The planet hangs over its saucer. Its rocket is warming up
+        float hot = 0.5f + 0.5f * Sin(t * turn * 2f);
+        var planet = new Shift(1.5f * Sin(t * turn + 2f), 3.5f * Sin(t * turn), 1.03f, 0f, 60f);
+        c.Image(gods[1], planet);
+        for (int s = -1; s <= 1; s++) c.Glow(planet.Of(3f + s * 6f, 64f - 2f * Mathf.Abs(s)), 9f + 5f * hot + 2f * Sin(t * turn * 9f + s), new Color(1f, 0.55f + 0.2f * hot, 0.18f, 0.35f + 0.5f * hot));
+        c.Image(gods[2], new Shift(3f * Sin(t * turn + 0.6f), 3f * Sin(t * turn + 2.4f), 1.04f, 100f, 100f));
     }
 
     static readonly Texture2D[] sky = new Texture2D[3];

@@ -18,7 +18,7 @@ namespace Gods.Sim
 
     public struct Event { public Ev Kind; public int Who, N; public Vector3 At; public float Power; }
 
-    /// <summary>A bit of ash on its way to somebody's planet.</summary>
+    /// <summary>A lump of sugar on its way to somebody's planet. It has caught fire.</summary>
     public struct Rock
     {
         public int From;
@@ -35,7 +35,7 @@ namespace Gods.Sim
         public Vector3 At => Along(From, Way, Age / Flight);
         public static Vector3 Along(int from, Vector3 way, float t)
         {
-            Vector3 a = Table.Ash(from), b = Table.Planet(1 - from) + way * Table.Radius, top = (a + b) * 0.5f + Vector3.up * 0.62f + Table.Right(from) * 0.12f;
+            Vector3 a = Table.Spoon(from), b = Table.Planet(1 - from) + way * Table.Radius, top = (a + b) * 0.5f + Vector3.up * 0.62f + Table.Right(from) * 0.12f;
             float u = 1f - t;
             return a * (u * u) + top * (2f * u * t) + b * (t * t);
         }
@@ -322,7 +322,7 @@ namespace Gods.Sim
             g.Faith -= MeteorCost(who);
             R[free] = new Rock { From = who, Age = 0f, Again = g.Ember, Way = (g.On.At - Table.Planet(1 - who)).normalized };
             g.Ember = 0; g.Wait = Rules.Rest; g.Act = Act.None; g.Done = 0f;
-            Say(Ev.Throw, who, free, Table.Ash(who));
+            Say(Ev.Throw, who, free, Table.Spoon(who));
         }
 
         void Fall(int k)

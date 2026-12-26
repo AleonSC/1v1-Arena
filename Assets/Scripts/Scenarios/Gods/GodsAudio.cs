@@ -35,7 +35,7 @@ namespace Gods
         readonly AudioSource[] shots = new AudioSource[20];
         readonly bool[] here = new bool[2];
         int nextShot;
-        bool shared, dark, looked;
+        bool shared, dark, looked, sung;
         float lastCount = 99f, lastLeft = 999f;
 
         static float Master => Time.timeScale > 0f ? Sfx.Volume : 0f;
@@ -157,6 +157,10 @@ namespace Gods
             bool eye = c.Over && c.Since > GodsTour.Third;
             if (eye && !looked) Shot(GodsNoise.Look, 0.95f, 0f, 1f, 0f);
             looked = eye;
+
+            bool song = c.Over && c.Since > 1.6f;
+            if (song && !sung && c.Winner >= 0) Shot(here[c.Winner] ? GodsNoise.Won : GodsNoise.Lost, 0.55f, 0f, 1f, 0f);
+            sung = song;
 
             hall.Set(0.22f * Master, 1f);
             float level = c.Over ? Mathf.Clamp01(1f - c.Since / 4f) : count > 0f ? 0.45f : 1f, tape = 1f;

@@ -1,4 +1,4 @@
-// What one can see through: smoke, breath, rain, sparks, whispers.
+// What one can see through: steam, breath, rain, sparks, whispers.
 Shader "Arena/GodsGlow"
 {
     Properties

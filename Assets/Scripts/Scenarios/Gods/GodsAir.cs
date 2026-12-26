@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Gods
 {
     /// <summary>
-    /// What is in the air: smoke, breath, rain, sparks, whispers, and the ash on its way. Two meshes, made anew for every picture:
+    /// What is in the air: steam, breath, rain, sparks, whispers, and the burning sugar on its way. Two meshes, made anew for every picture:
     /// one that can be seen through and one that can't. Whatever is flat faces whoever sits at one of the ends of the table.
     /// </summary>
     public sealed class GodsAir
@@ -13,17 +13,13 @@ namespace Gods
 
         struct Bit { public Kind Kind; public Vector3 At, Way; public float Age, Life, Size, Grow, Pull, Drag, Turn; public Color Colour; }
 
-        const int Most = 420, Links = 16;
-        const float Pace = 0.17f; // seconds from one link of the smoke to the next
+        const int Most = 420;
 
         readonly Bit[] bits = new Bit[Most];
         readonly Brush clear = new Brush("Gods air", true, Wide), solid = new Brush("Gods bits", false, Wide);
         static readonly Bounds Wide = new Bounds(new Vector3(0f, 1.3f, 0f), Vector3.one * 60f);
-        readonly Vector3[][] smoke = { new Vector3[Links], new Vector3[Links] };
-        readonly float[] since = new float[2];
-        readonly Vector3[] tips = new Vector3[2];
         readonly Renderer seen, hard;
-        int next, links;
+        int next;
         float clock;
 
         public GodsAir(Transform parent)
@@ -34,7 +30,7 @@ namespace Gods
         }
 
         public void Free() { clear.Free(); solid.Free(); }
-        public void Jump() { for (int i = 0; i < Most; i++) bits[i].Life = 0f; links = 0; }
+        public void Jump() { for (int i = 0; i < Most; i++) bits[i].Life = 0f; }
 
         static float Any(float a, float b) => Random.Range(a, b);
         static Vector3 Out(float by) => Random.insideUnitSphere * by;
@@ -138,7 +134,7 @@ namespace Gods
 
         // ---------------------------------------------------------------- one picture
 
-        public void Draw(Creation c, Vector3 tip0, Vector3 tip1, float t, float dt)
+        public void Draw(Creation c, float t, float dt)
         {
             clock += dt;
             clear.Clear(); solid.Clear();
@@ -191,8 +187,7 @@ namespace Gods
                 }
             }
             for (int k = 0; k < Creation.Rocks; k++) if (!c.R[k].Free) Stone(c.R[k], t);
-            tips[0] = tip0; tips[1] = tip1;
-            for (int p = 0; p < 2; p++) Smoke(p, dt);
+            for (int p = 0; p < 2; p++) Tea(p);
             clear.Done(); solid.Done();
         }
 
@@ -208,7 +203,7 @@ namespace Gods
             }
         }
 
-        /// <summary>A bit of glowing ash. The more often it has been thrown back, the bigger and brighter it is.</summary>
+        /// <summary>A lump of sugar on fire. The more often it has been thrown back, the bigger and brighter it is.</summary>
         void Stone(Rock r, float t)
         {
             float age = Mathf.Min(r.Age + t * Rules.Frame, r.Flight), k = age / r.Flight, big = 0.011f + 0.0045f * Mathf.Min(4, r.Again) + 0.006f * k;
@@ -233,31 +228,27 @@ namespace Gods
             if (Random.value < 0.25f) Puff(at, Out(0.02f), big * 0.8f, 0.05f, 1.1f, new Color(0.40f, 0.35f, 0.29f, 0.45f));
         }
 
-        /// <summary>The broad, slow ribbon that rises from a cigarette.</summary>
-        void Smoke(int p, float dt)
+        /// <summary>Steam from the two teacups. It must have been poured just now, and always has been.</summary>
+        void Tea(int p)
         {
-            var at = smoke[p];
-            if (links < 2 * Links) { for (int i = 0; i < Links; i++) at[i] = tips[p]; links += Links; }
-            since[p] += dt;
-            if (since[p] >= Pace) { since[p] %= Pace; for (int i = Links - 1; i > 0; i--) at[i] = at[i - 1]; at[0] = tips[p]; }
-            float into = since[p] / Pace;
+            const int links = 9;
+            Vector3 cup = new Vector3(-0.35f, 0.795f, 0.36f * Table.Side(p));
+            if (p == 1) cup.x = -cup.x;
             Vector3 Where(int i)
             {
-                if (i == 0) return tips[p];
-                float age = (i - 1 + into) * Pace, rise = 0.17f * age + 0.035f * age * age;
-                float sway = 0.030f * age * Mathf.Sin(clock * 0.9f - age * 2.1f + p * 2f) + 0.012f * age * Mathf.Sin(clock * 2.3f - age * 4.3f);
-                return at[i - 1] + new Vector3(sway, rise, 0.4f * sway);
+                float k = i + Mathf.Repeat(clock * 0.8f, 1f) * (i > 0 ? 1f : 0f), sway = 0.0038f * k * Mathf.Sin(clock * 1.1f - k * 0.7f + p * 2f);
+                return cup + new Vector3(sway, 0.021f * k, 0.5f * sway);
             }
-            float Wide(int i) => 0.0022f + 0.0052f * i + 0.0024f * i * Mathf.Sin(clock * 0.8f - i * 0.7f + p);
-            float Thick(int i) => i == 0 ? 0.55f : 0.40f * (1f - i / (float)Links);
-            for (int i = 0; i + 1 < Links; i++)
+            float Wide(int i) => 0.010f + 0.0024f * i + 0.004f * Mathf.Sin(clock * 1.3f - i * 0.9f + p);
+            Color Tone(int i) => new Color(0.86f, 0.86f, 0.80f, 0.24f * Mathf.Sin(Mathf.PI * (i + 0.6f) / (links + 0.6f)));
+            for (int i = 0; i < links; i++)
             {
                 Vector3 a = Where(i), b = Where(i + 1), wa = Vector3.right * Wide(i), wb = Vector3.right * Wide(i + 1);
-                Color ca = new Color(0.78f, 0.74f, 0.62f, Thick(i)), cb = new Color(0.78f, 0.74f, 0.62f, Thick(i + 1)), ra = ca, rb = cb;
-                ra.a = 0f; rb.a = 0f;
-                Vector2 m0 = GodsLook.On(Tile.Smoke, 0.5f, i % 4 * 0.25f), m1 = GodsLook.On(Tile.Smoke, 0.5f, i % 4 * 0.25f + 0.25f), l0 = GodsLook.On(Tile.Smoke, 0f, i % 4 * 0.25f), l1 = GodsLook.On(Tile.Smoke, 0f, i % 4 * 0.25f + 0.25f), r0 = GodsLook.On(Tile.Smoke, 1f, i % 4 * 0.25f), r1 = GodsLook.On(Tile.Smoke, 1f, i % 4 * 0.25f + 0.25f);
-                clear.Tri(a, a - wa, b - wb, m0, l0, l1, ca, ra, rb, 0.7f); clear.Tri(a, b - wb, b, m0, l1, m1, ca, rb, cb, 0.7f);
-                clear.Tri(a, b, b + wb, m0, m1, r1, ca, cb, rb, 0.7f); clear.Tri(a, b + wb, a + wa, m0, r1, r0, ca, rb, ra, 0.7f);
+                Color ca = Tone(i), cb = i + 1 < links ? Tone(i + 1) : UI.Alpha(ca, 0f), ra = UI.Alpha(ca, 0f), rb = UI.Alpha(cb, 0f);
+                float v0 = i % 4 * 0.25f, v1 = v0 + 0.25f;
+                Vector2 m0 = GodsLook.On(Tile.Smoke, 0.5f, v0), m1 = GodsLook.On(Tile.Smoke, 0.5f, v1), l0 = GodsLook.On(Tile.Smoke, 0f, v0), l1 = GodsLook.On(Tile.Smoke, 0f, v1), r0 = GodsLook.On(Tile.Smoke, 1f, v0), r1 = GodsLook.On(Tile.Smoke, 1f, v1);
+                clear.Tri(a, a - wa, b - wb, m0, l0, l1, ca, ra, rb, 0.6f); clear.Tri(a, b - wb, b, m0, l1, m1, ca, rb, cb, 0.6f);
+                clear.Tri(a, b, b + wb, m0, m1, r1, ca, cb, rb, 0.6f); clear.Tri(a, b + wb, a + wa, m0, r1, r0, ca, rb, ra, 0.6f);
             }
         }
     }

@@ -65,8 +65,8 @@ For friends who are somewhere else.
   host's firewall — Windows usually asks the first time you host.
 - The red player's machine runs the match; the blue player's and the spectators' stream the picture (~30 updates/sec). Everything goes through the host's machine, so the best connection should host.
   Expect the joiner to feel the ping: next to nothing over LAN, typically 5–40 ms over a direct Tailscale connection.
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Golden Parachute, Drop Quiz, Taken, Small Town, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends and The Handoff the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Golden Parachute, Taken, Small Town, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends (until the inspection) and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Golden Parachute, Drop Quiz, Taken, Small Town, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends, Small Gods and The Handoff the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Golden Parachute, Taken, Small Town, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends (until the inspection), Small Gods (until a rocket leaves) and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - In Ripcord the joiner's pull is judged on their own screen, so ping doesn't spoil the timing. In Redline the joiner's whole car runs on their own machine, for the same reason.
 - In Cube Rage the joiner's pieces move at once; the host is told after.
@@ -436,6 +436,24 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 - **The engines** fire after 45, 90 and 135 seconds, six seconds after the warning. Whatever isn't strapped down flies to one end of the station. So do you, unless you hold on.
 - **Throwing** something shoves you backwards, and hitting your rival with it knocks them off their work.
 - **After 3 minutes** Mission Control goes through every job: right is +1, wrong is -1. A tie goes to whoever has fewer wrong, then to whoever has more strapped down.
+
+**Small Gods (first person, split screen locally):** you sit across a table from each other, in a hallway that goes on for too long. Each of you has a tiny planet full of tiny people. Get yours to launch a rocket before theirs do.
+
+| | Player 1 | P2 | Gamepad |
+|---|---|---|---|
+| Look | Mouse | I J K L | Right stick |
+| Turn your planet | W A S D | Arrows | Left stick |
+| Sun (hold); on theirs: a meteor | Click or F | Enter | RT |
+| Rain (hold); on theirs: an ice age (hold) | Right click or E | O | LT |
+| A good idea (hold); on theirs: a bad one (hold) | Space | Right Shift | A |
+
+- **Keep it green.** Dry land needs rain, wet land needs sun, and every spot drifts its own way. People spread over green land by themselves, and the more of them there are, the faster they get from huts to houses, chimneys and a rocket.
+- **Faith** comes from your people too. It pays for a meteor (14), an ice age (24), a good idea (30) and a bad one (32). Sun and rain are free.
+- **Meteors** are lumps of sugar, off your teaspoon. Look at one that's coming for you and click to catch it: throwing it back is free, and it's faster each time.
+- **An ice age** freezes their land. The sun melts it fast, waiting takes long. **A bad idea** ("everyone is a king") keeps them busy and spreads.
+- **Lift-off** takes 7 seconds, and both of you can see it coming. One hit on the rocket stops it.
+- **After 4 minutes** whoever's people have got further wins.
+- The lights go out now and then. The goose is nothing to worry about.
 
 **The Handoff (wildcard):** not on the TV. It turns up by itself between two rounds. You meet on a foggy bridge to swap briefcases, and yours is full of gold or empty.
 
@@ -913,6 +931,7 @@ Vs bot / online the arrows turn the cube too.
 | Express Lane | Third person (split screen locally) | Get everything on your list, then through a register (3 minutes; time-out: most things in the cart) |
 | Probable Cause | First person (split screen locally) | Driver: hide 4 packages and get through the search. Officer: catch them at it, or find one (about 3 minutes) |
 | Loose Ends | First person (split screen locally) | Most jobs done right when Mission Control inspects, minus the wrong ones (3 minutes) |
+| Small Gods | First person (split screen locally) | First to launch a rocket off your planet (4 minutes; time-out: whoever's people got further) |
 | The Handoff (wildcard) | From the side | Nobody has to lose: see above |
 
 ## Add a scenario
@@ -936,9 +955,9 @@ sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` a
 
 Whenever what is sent changes (a new number in `HudData()`, another order), or the rules of Square Up, which both machines play out, add one to `Format` in `Core/Net/NetSession.cs`: that's how two versions of the game know not to play each other. A new game needs nothing, the list of games counts by itself.
 
-Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `SmallTown.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs`, `Stopgap.cs`, `FloorWar.cs`, `TheFloorIsLava.cs`, `Getaway.cs`, `ClaimJumpers.cs`, `ExpressLane.cs`, `ProbableCause.cs`, `LooseEnds.cs` and `Handoff.cs`
+Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `SmallTown.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs`, `Stopgap.cs`, `FloorWar.cs`, `TheFloorIsLava.cs`, `Getaway.cs`, `ClaimJumpers.cs`, `ExpressLane.cs`, `ProbableCause.cs`, `LooseEnds.cs`, `SmallGods.cs` and `Handoff.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
-`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `DropQuiz.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs`, `Updraft.cs` and `BuzzOff.cs` send the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`. `ClaimJumpers.cs` and `LooseEnds.cs` send the whole game with what has just happened, and the joiner plays up to five frames ahead of it.
+`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `DropQuiz.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs`, `Updraft.cs` and `BuzzOff.cs` send the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`. `ClaimJumpers.cs`, `LooseEnds.cs` and `SmallGods.cs` send the whole game with what has just happened, and the joiner plays up to five frames ahead of it.
 **Spectators** get what Player 2's machine gets, and run the same code: `NetSession.Watching` is true there, and they send nothing. So a joiner that plays ahead or shows its own choices at once mustn't do that while watching (see `Hockey/Sim/Online.cs`, `Moonshadow.cs`), and `Make.PlayerName(p)` gives the right names.
 
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`). Floor War's go the same way.
@@ -1118,6 +1137,9 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Ends/` — Loose Ends. `Sim/` is the game itself (no scene objects, 60 steps a second): `Cleanup.cs` (jobs, straps, engines), `Crew.cs` (a player, floating), `Station.cs` (the rooms, and where everything goes), `Labels.cs` (the words, and who gets which), `Report.cs` (the inspection), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `LooseEnds.cs` ties it to the match and `Grip.cs` turns mouse, keys and sticks into floating. `EndsView.cs` (what happens), `EndsCrew.cs` (the players: the same people as in the living room, see `Core/Den/Sim/Stance.Floating.cs`), `EndsCable.cs`, `EndsEye.cs` (their cameras, and the inspector's), `EndsLook.cs` (models, materials, light), `EndsHud.cs`, `EndsSounds.cs` and `EndsAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Ends/` + `Resources/Ends/` — its station, things, labels, Earth, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Ends/README.md)
+- `Scenarios/Gods/` — Small Gods. `Sim/` is the game itself (no scene objects, 60 steps a second): `Creation.cs` (weather, people, miracles, meteors, rockets), `God.cs` (a player and their planet), `Globe.cs` (its 20 lots and 12 seas, and where everything is at the table), `Rules.cs` (every number to tune), `Words.cs` (planets and bad ideas), `Brain.cs` (bot).
+  `SmallGods.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into gestures. `GodsView.cs` (what happens, and what the tiny people say about it), `GodsWorld.cs` (a planet and all who live on it), `GodsBody.cs` (the two at the table), `GodsAir.cs` (rain, breath, steam, meteors), `GodsEye.cs` (cameras, and the last three shots), `GodsFilm.cs` (big pixels, few colours, worn tape), `GodsLook.cs` (models, materials, light), `GodsHud.cs`, `GodsSounds.cs` and `GodsAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+- `Art/Gods/` + `Resources/Gods/` — its hallway, gods, goose, blocky textures and menu picture, made in Blender and Python by script, and their shaders. [How to change them](Art/Gods/README.md)
 - `Scenarios/Handoff/` — The Handoff. `Sim/` is the game itself (no scene objects): `Rules.cs` (points, times, how often it comes, what they can say), `Deal.cs` (what both of them do), `Brain.cs` (bot, and what it remembers), `Scene.cs` (who stands where, the cases, the camera), `Online.cs`.
   `Handoff.cs` ties it to the match; `BridgeView.cs` (what happens), `BridgeLook.cs` (models, materials, fog), `BridgeHud.cs`, `BridgeSounds.cs` and `BridgeAudio.cs` turn it into picture and sound. The players are the kids of the living room, in their own clothes: `Core/Den/Sim/Stance.Bridge.cs` has their poses. Tested in `Tests/`.
 - `Art/Handoff/` + `Resources/Handoff/` — its bridge, briefcase, moth and pictures, made in Blender by script, and their shaders. [How to change them](Art/Handoff/README.md)
@@ -1549,6 +1571,20 @@ All in `Scenarios/Ends/Sim/Rules.cs`:
 - `Room`, `All`, `Last` — how long the inspection takes
 
 The words are in `Labels.cs` and `Art/Ends/labels.py`, in the same order: each two in a row are easily mixed up. How often the bot misreads one goes by its skill, in `Brain.cs`.
+
+## Tune Small Gods
+All in `Scenarios/Gods/Sim/Rules.cs`:
+- `Seconds`, `Finale` — how long a round lasts, and what you see after it
+- `Green`, `Harsh`, `Drift`, `Sun`, `Rain`, `Wide` — the weather: what people like, how fast land goes off by itself, and how fast and how far round you change it
+- `Room`, `Birth`, `Death`, `Pioneers`, `Again` — people
+- `Toil`, `Ages` — how fast they get to a rocket, and when their houses change
+- `Pray`, `Alone`, `Start` — faith
+- `MeteorCosts`, `IceCosts`, `BadCosts`, `GoodCosts`, `Breath`, `Whisper`, `Rest` — miracles, and how long you hold one
+- `Flight`, `Return`, `Catch` — meteors, and how well you have to aim to catch one
+- `Smash`, `Loss`, `Topple`, `Ice`, `Bad`, `Immune`, `Good` — what miracles do
+- `Count`, `Aborted`, `Despair` — the rocket
+
+The bad ideas and the planets' names are in `Words.cs`; what the tiny people say is at the bottom of `GodsView.cs`. How big the pixels are and how worn the tape is: `GodsFilm.cs`.
 
 ## Tune The Handoff
 To try it at once: **Tools → 1v1 Arena → Next Round Is The Handoff** in Unity. Then all in `Scenarios/Handoff/Sim/Rules.cs`:

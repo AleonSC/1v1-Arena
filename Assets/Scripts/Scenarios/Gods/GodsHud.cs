@@ -10,6 +10,9 @@ namespace Gods
     public sealed class GodsHud
     {
         static readonly Color Bad = new Color(1f, 0.42f, 0.34f), Fine = new Color(0.52f, 0.92f, 0.46f), Dry = new Color(1f, 0.78f, 0.34f), Wet = new Color(0.50f, 0.74f, 1f), Icy = new Color(0.80f, 0.94f, 1f), Folly = new Color(0.78f, 0.96f, 0.36f), Paper = new Color(0.94f, 0.90f, 0.76f);
+        // The windows are as brown and worn as the hallway
+        static readonly Color Back = new Color(0.085f, 0.066f, 0.032f, 0.86f), Rim = new Color(0.62f, 0.52f, 0.30f), Dull = new Color(0.72f, 0.64f, 0.44f), Hole = new Color(0.03f, 0.022f, 0.01f), Part = new Color(0.23f, 0.18f, 0.10f), Gold = new Color(1f, 0.80f, 0.34f), Busy = new Color(0.36f, 0.25f, 0.08f, 0.92f);
+        static readonly Color[] Whose = { new Color(0.98f, 0.52f, 0.42f), new Color(0.50f, 0.75f, 0.92f) };
         static readonly string[] ages = { "HUTS", "HOUSES", "CHIMNEYS", "A ROCKET" };
 
         readonly float[] work = new float[2], faith = new float[2], full = new float[2];
@@ -54,6 +57,13 @@ namespace Gods
             UI.Pixels(new Rect(x - wide / 2f, y, wide, high), text, size, c);
         }
 
+        /// <summary>A brown window with a thin line round it.</summary>
+        static void Window(Rect r, Color back, Color line)
+        {
+            UI.Fill(r, back);
+            Pixel.Ring(Pixel.Grow(r, -6f), 0f, 3f, line);
+        }
+
         static void Bracket(Vector2 at, float size, float thick, Color c)
         {
             float arm = size * 0.55f;
@@ -94,7 +104,7 @@ namespace Gods
             Planet(c, view, p, 1 - p, new Rect(w - 324f, 150f, 300f, 0f));
             Do(c, view, p, w);
             Loud(c, view, p, w);
-            if (view.SinceSaid[p] < 3.2f && view.Said[p].Length > 0) Say(w / 2f, UI.H - 196f, view.Said[p], 28, UI.Alpha(Paper, Mathf.Clamp01((3.2f - view.SinceSaid[p]) * 3f)), 0.6f);
+            if (view.SinceSaid[p] < 3.2f && view.Said[p].Length > 0) Say(w / 2f, UI.H - 200f, view.Said[p], 28, UI.Alpha(Paper, Mathf.Clamp01((3.2f - view.SinceSaid[p]) * 3f)), 0.6f);
         }
 
         /// <summary>How far one of the planets is, and for one's own how much faith there is to spend.</summary>
@@ -102,33 +112,33 @@ namespace Gods
         {
             var g = c.G[planet];
             bool own = p == planet;
-            r.height = own ? 118f : 78f;
-            Pixel.Box(r, 0.9f);
-            var tone = Pixel.TeamInk[planet];
-            UI.Pixels(new Rect(r.x + 14f, r.y + 6f, r.width - 28f, 28f), names[planet], 28, tone, TextAnchor.MiddleLeft);
+            r.height = own ? 130f : 94f;
+            Window(r, Back, Rim);
+            var tone = Whose[planet];
+            UI.Pixels(new Rect(r.x + 14f, r.y + 7f, r.width - 28f, 28f), names[planet], 28, tone, TextAnchor.MiddleLeft);
             // Quarters for the ages: how far it is from one to the next is their people's business
             var bar = new Rect(r.x + 14f, r.y + 38f, r.width - 28f, 14f);
-            UI.Fill(bar, Pixel.Ink);
+            UI.Fill(bar, Hole);
             for (int a = 0; a < 4; a++)
             {
                 float from = Rules.Ages[a], to = a < 3 ? Rules.Ages[a + 1] : 100f, wide = (bar.width - 9f) / 4f;
                 var part = new Rect(bar.x + a * (wide + 3f), bar.y, wide, bar.height);
-                UI.Fill(part, Pixel.Plum);
+                UI.Fill(part, Part);
                 float k = Mathf.InverseLerp(from, to, work[planet]);
-                if (k > 0f) UI.Fill(new Rect(part.x, part.y, Mathf.Ceil(part.width * k / 3f) * 3f, part.height), a == 3 ? Pixel.Gold : tone);
+                if (k > 0f) UI.Fill(new Rect(part.x, part.y, Mathf.Ceil(part.width * k / 3f) * 3f, part.height), a == 3 ? Gold : tone);
             }
-            string says = g.Count > 0f ? "LIFT-OFF IN " + Mathf.CeilToInt(g.Count) : g.Folk <= 0f ? "NOBODY LIVES THERE" : ages[g.Age] + (g.Age < 3 ? "" : "  " + Mathf.FloorToInt(Mathf.InverseLerp(Rules.Ages[3], 100f, g.Work) * 100f) + "%");
+            string says = g.Count > 0f ? "LIFT-OFF IN " + Mathf.CeilToInt(g.Count) : g.Folk <= 0f ? "NOBODY LEFT" : ages[g.Age] + (g.Age < 3 ? "" : "  " + Mathf.FloorToInt(Mathf.InverseLerp(Rules.Ages[3], 100f, g.Work) * 100f) + "%");
             bool alarm = g.Count > 0f && Pixel.Tick(0.4f) || view.SinceAge[planet] < 2f && Pixel.Tick(0.25f);
-            UI.Pixels(new Rect(r.x + 14f, r.y + 53f, r.width - 28f, 20f), says, 19, alarm ? Color.white : g.Count > 0f ? Pixel.Gold : Pixel.Mist, TextAnchor.MiddleLeft);
-            UI.Pixels(new Rect(r.x + 14f, r.y + 53f, r.width - 28f, 20f), Mathf.RoundToInt(g.Folk * 10f) + " SOULS", 19, g.Folk < 1.5f ? Bad : Pixel.Mist, TextAnchor.MiddleRight);
+            UI.Pixels(new Rect(r.x + 14f, r.y + 57f, r.width - 28f, 28f), says, 28, alarm ? Color.white : g.Count > 0f ? Gold : Dull, TextAnchor.MiddleLeft);
+            UI.Pixels(new Rect(r.x + 14f, r.y + 57f, r.width - 28f, 28f), Mathf.RoundToInt(g.Folk * 10f) + (g.Age < 3 && g.Count <= 0f ? " SOULS" : ""), 28, g.Folk < 1.5f ? Bad : Dull, TextAnchor.MiddleRight);
             if (!own) return;
             bool poor = view.SinceDeny[p] < 0.6f && Pixel.Tick(0.15f);
-            var line = new Rect(r.x + 14f, r.y + 84f, r.width - 28f, 20f);
-            UI.Pixels(new Rect(line.x, line.y, 80f, line.height), "FAITH", 19, poor ? Bad : Paper, TextAnchor.MiddleLeft);
-            var pot = new Rect(line.x + 74f, line.y + 3f, line.width - 124f, 14f);
-            UI.Fill(pot, poor ? Bad : Pixel.Ink);
-            UI.Fill(new Rect(pot.x, pot.y, Mathf.Ceil(pot.width * Mathf.Clamp01(faith[p] / 100f) / 3f) * 3f, pot.height), Pixel.Gold);
-            UI.Pixels(new Rect(line.xMax - 46f, line.y, 46f, line.height), Mathf.FloorToInt(c.G[p].Faith).ToString(), 19, poor ? Bad : Paper, TextAnchor.MiddleRight);
+            var line = new Rect(r.x + 14f, r.y + 92f, r.width - 28f, 28f);
+            UI.Pixels(new Rect(line.x, line.y, 80f, line.height), "FAITH", 28, poor ? Bad : Paper, TextAnchor.MiddleLeft);
+            var pot = new Rect(line.x + 72f, line.y + 7f, line.width - 124f, 14f);
+            UI.Fill(pot, poor ? Bad : Hole);
+            UI.Fill(new Rect(pot.x, pot.y, Mathf.Ceil(pot.width * Mathf.Clamp01(faith[p] / 100f) / 3f) * 3f, pot.height), Gold);
+            UI.Pixels(new Rect(line.xMax - 46f, line.y, 46f, line.height), Mathf.FloorToInt(c.G[p].Faith).ToString(), 28, poor ? Bad : Paper, TextAnchor.MiddleRight);
         }
 
         /// <summary>What they look at, and what it lacks.</summary>
@@ -141,7 +151,7 @@ namespace Gods
             {
                 float beat = Pixel.Tick(0.16f) ? 46f : 38f;
                 Bracket(mid, beat, 6f, Color.white);
-                Say(mid.x, mid.y + 60f, "[" + Use(p) + "] CATCH IT", 37, Pixel.Tick(0.2f) ? Color.white : Pixel.Gold, 0.8f);
+                Say(mid.x, mid.y + 60f, "[" + Use(p) + "] CATCH IT", 37, Pixel.Tick(0.2f) ? Color.white : Gold, 0.8f);
                 return;
             }
             UI.Fill(new Rect(mid.x - 5f, mid.y - 5f, 10f, 10f), new Color(0f, 0f, 0f, 0.55f));
@@ -152,8 +162,8 @@ namespace Gods
             {
                 float k = Mathf.Clamp01(g.Done / (g.Act == Act.Ice ? Rules.Breath : Rules.Whisper));
                 var bar = new Rect(mid.x - 90f, mid.y + 44f, 180f, 15f);
-                UI.Fill(Pixel.Grow(bar, 3f), Pixel.Ink);
-                UI.Fill(new Rect(bar.x, bar.y, Mathf.Ceil(bar.width * k / 6f) * 6f, bar.height), g.Act == Act.Ice ? Icy : g.Act == Act.Good ? Pixel.Gold : Folly);
+                UI.Fill(Pixel.Grow(bar, 3f), Hole);
+                UI.Fill(new Rect(bar.x, bar.y, Mathf.Ceil(bar.width * k / 6f) * 6f, bar.height), g.Act == Act.Ice ? Icy : g.Act == Act.Good ? Gold : Folly);
                 return;
             }
             if (g.On.Lot >= Globe.Lots) return;
@@ -172,7 +182,7 @@ namespace Gods
             const int parts = 15;
             for (int i = 0; i < parts; i++) UI.Fill(new Rect(gauge.x + i * 12f, gauge.y, 12f, gauge.height), GodsWorld.Tone(-1f + (i + 0.5f) * 2f / parts));
             float at = gauge.x + Mathf.Round((l.Wet + 1f) * 0.5f * gauge.width / 3f) * 3f;
-            UI.Fill(new Rect(at - 5f, gauge.y - 7f, 10f, gauge.height + 14f), Pixel.Ink);
+            UI.Fill(new Rect(at - 5f, gauge.y - 7f, 10f, gauge.height + 14f), Hole);
             UI.Fill(new Rect(at - 2f, gauge.y - 4f, 4f, gauge.height + 8f), Color.white);
         }
 
@@ -181,24 +191,24 @@ namespace Gods
         {
             var g = c.G[p];
             bool own = g.On.Planet == p, theirs = g.On.Planet == 1 - p;
-            float y = UI.H - 128f;
+            float y = UI.H - 142f;
             if (own || theirs)
             {
                 float wide = (Mathf.Min(w, 1100f) - 48f - 24f) / 3f, x = w / 2f - (wide * 3f + 24f) / 2f;
                 void One(int n, string key, string what, float costs, Act act, bool slow)
                 {
-                    var r = new Rect(x + n * (wide + 12f), y, wide, 62f);
+                    var r = new Rect(x + n * (wide + 12f), y, wide, 74f);
                     bool can = g.Faith >= costs, now = g.Act == act && act != Act.None, no = view.SinceDeny[p] < 0.5f && view.Denied[p] == (act == Act.None ? 0 : (int)act) && Pixel.Tick(0.15f);
-                    Pixel.Box(r, no ? Pixel.Red : now ? Pixel.Blue : new Color(Pixel.Night.r, Pixel.Night.g, Pixel.Night.b, 0.88f), can ? Pixel.Mist : Pixel.Plum);
-                    UI.Pixels(new Rect(r.x + 14f, r.y + 5f, r.width - 28f, 32f), what, 28, can ? Color.white : UI.Muted, TextAnchor.MiddleLeft);
-                    if (costs > 0f) UI.Pixels(new Rect(r.x + 14f, r.y + 5f, r.width - 28f, 32f), costs.ToString("0"), 28, can ? Pixel.Gold : Bad, TextAnchor.MiddleRight);
-                    UI.Pixels(new Rect(r.x + 14f, r.y + 35f, r.width - 28f, 20f), (slow ? "HOLD " : "") + key, 19, Pixel.Mist, TextAnchor.MiddleLeft);
+                    Window(r, no ? new Color(0.45f, 0.08f, 0.04f, 0.92f) : now ? Busy : Back, now ? Gold : can ? Rim : Part);
+                    UI.Pixels(new Rect(r.x + 14f, r.y + 5f, r.width - 28f, 32f), what, 28, can ? Paper : Dull, TextAnchor.MiddleLeft);
+                    if (costs > 0f) UI.Pixels(new Rect(r.x + 14f, r.y + 5f, r.width - 28f, 32f), costs.ToString("0"), 28, can ? Gold : Bad, TextAnchor.MiddleRight);
+                    UI.Pixels(new Rect(r.x + 14f, r.y + 38f, r.width - 28f, 28f), (slow ? "HOLD " : "") + key, 28, Dull, TextAnchor.MiddleLeft);
                 }
                 if (own) { One(0, Use(p), "SUN", 0f, Act.Sun, true); One(1, Cool(p), "RAIN", 0f, Act.Rain, true); One(2, Speak(p), "GOOD IDEA", Rules.GoodCosts, Act.Good, true); }
                 else { One(0, Use(p), g.Ember > 0 ? "THROW IT BACK" : "METEOR", c.MeteorCost(p), Act.None, false); One(1, Cool(p), "ICE AGE", Rules.IceCosts, Act.Ice, true); One(2, Speak(p), "BAD IDEA", Rules.BadCosts, Act.Bad, true); }
             }
-            string hint = told < 9f ? "[" + Spin(p) + "] TURN YOUR PLANET" : told < 18f ? "KEEP IT GREEN: SUN AND RAIN" : told < 27f ? "LOOK UP TO GET AT THEIRS" : null;
-            if (hint != null) Say(w / 2f, UI.H - 236f, hint, 28, Pixel.Gold, 0.6f);
+            string hint = told < 9f ? "[" + Spin(p) + "] TURN YOUR PLANET" : told < 18f ? "KEEP IT GREEN: SUN AND RAIN" : told < 27f && !theirs ? "LOOK UP TO GET AT THEIRS" : null;
+            if (hint != null) Say(w / 2f, UI.H - 244f, hint, 28, Gold, 0.6f);
         }
 
         /// <summary>What nobody should miss.</summary>
@@ -211,9 +221,9 @@ namespace Gods
                 Say(w / 2f, 262f, stuck ? "THEIR ROCKET IS STUCK" : "THEY LEAVE IN " + Mathf.CeilToInt(other), 56, Pixel.Tick(0.4f) ? Color.white : Bad, 0.8f);
                 Say(w / 2f, 332f, c.G[p].Faith < c.MeteorCost(p) ? "NOT ENOUGH FAITH FOR A METEOR" : seen ? "HIT IT" : "LOOK UP, AND HIT IT", 28, Paper, 0.8f);
             }
-            else if (mine > 0f) Say(w / 2f, 262f, c.G[p].Stuck ? "YOUR ROCKET IS STUCK" : "YOU LEAVE IN " + Mathf.CeilToInt(mine), 56, c.G[p].Stuck ? Bad : Pixel.Tick(0.4f) ? Color.white : Pixel.Gold, 0.8f);
-            else if (view.SinceAge[p] < 2.6f && c.G[p].Age > 0) Say(w / 2f, 262f, c.G[p].Age == 3 ? "THEY BUILD A ROCKET" : "THEY HAVE " + ages[c.G[p].Age], 37, UI.Alpha(Pixel.Gold, Mathf.Clamp01((2.6f - view.SinceAge[p]) * 3f)), 0.7f);
-            if (c.G[p].Ember > 0 && !(mine > 0f || other > 0f)) Say(w / 2f, 262f, "CAUGHT IT! THROW IT BACK", 37, Pixel.Tick(0.3f) ? Color.white : Pixel.Gold, 0.8f);
+            else if (mine > 0f) Say(w / 2f, 262f, c.G[p].Stuck ? "YOUR ROCKET IS STUCK" : "YOU LEAVE IN " + Mathf.CeilToInt(mine), 56, c.G[p].Stuck ? Bad : Pixel.Tick(0.4f) ? Color.white : Gold, 0.8f);
+            else if (view.SinceAge[p] < 2.6f && c.G[p].Age > 0) Say(w / 2f, 262f, c.G[p].Age == 3 ? "THEY BUILD A ROCKET" : "THEY HAVE " + ages[c.G[p].Age], 37, UI.Alpha(Gold, Mathf.Clamp01((2.6f - view.SinceAge[p]) * 3f)), 0.7f);
+            if (c.G[p].Ember > 0 && !(mine > 0f || other > 0f)) Say(w / 2f, 262f, "CAUGHT IT! THROW IT BACK", 37, Pixel.Tick(0.3f) ? Color.white : Gold, 0.8f);
         }
 
         /// <summary>Meteors on their way here: a frame round each, or an arrow if it can't be seen.</summary>
@@ -247,7 +257,7 @@ namespace Gods
                 if (!g.Lots[i].Silly || g.Lots[i].Folk <= 0f) continue;
                 Vector3 way = view.Turn(planet) * Globe.At[i], at = Table.Planet(planet) + way * (Table.Radius * 1.17f);
                 if (Vector3.Dot(way, (eye - at).normalized) < 0.25f || !Spot(view.Eye(p), at, left, out var s) || s.x < 60f || s.x > w - 60f || s.y < 240f || s.y > UI.H - 220f) continue;
-                Say(s.x, s.y - 16f, Words.Ideas[Mathf.Clamp(g.Lots[i].Which, 0, Words.Ideas.Length - 1)], 19, Folly, 0.72f);
+                Say(s.x, s.y - 16f, Words.Ideas[Mathf.Clamp(g.Lots[i].Which, 0, Words.Ideas.Length - 1)], 28, Folly, 0.72f);
                 shown++;
             }
         }
@@ -265,7 +275,7 @@ namespace Gods
                 first = "TIME IS UP";
                 if (t > 1.0f) second = names[0] + " " + Mathf.FloorToInt(c.G[0].Work) + "%   " + names[1] + " " + Mathf.FloorToInt(c.G[1].Work) + "%";
             }
-            var tone = c.Winner < 0 ? Paper : Pixel.TeamInk[c.Winner];
+            var tone = c.Winner < 0 ? Paper : Whose[c.Winner];
             Say(w / 2f, 852f, first, 56, tone, 0.75f);
             if (second != null) Say(w / 2f, 928f, second, 37, Paper, 0.75f);
         }

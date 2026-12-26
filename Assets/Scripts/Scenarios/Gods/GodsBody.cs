@@ -11,7 +11,7 @@ namespace Gods
     public sealed class GodsBody
     {
         const float Upper = 0.30f, Fore = 0.275f, High = Table.High, Own = Table.EyeOut - Table.Out, Far = Table.EyeOut + Table.Out;
-        static readonly Vector3 Eyes = new Vector3(0f, Table.EyeHigh, 0f), Neck = new Vector3(0f, 1.30f, 0f), Planet = new Vector3(0f, High, Own);
+        static readonly Vector3 Eyes = new Vector3(0f, Table.EyeHigh, 0f), Neck = new Vector3(0f, 1.30f, 0f), Planet = new Vector3(0f, High, Own), Sugar = new Vector3(0.33f, 0.782f, Table.EyeOut - 0.42f);
         static readonly string[] Poses = { "Flat", "Hold", "Grip", "Cup", "Point" };
         enum Pose { Flat, Hold, Grip, Cup, Point }
         public enum Face { Calm, Shut, Oh, Upset }
@@ -24,6 +24,8 @@ namespace Gods
             readonly float side;
             public Vector3 At; public Quaternion Turn;
             public Pose Pose;
+            /// <summary>How far the elbow is out to the side.</summary>
+            public float Wing = 0.55f;
 
             public Arm(Transform root, int who, int hand)
             {
@@ -43,9 +45,9 @@ namespace Gods
                 float far = Mathf.Clamp(to.magnitude, 0.08f, GodsBody.Upper + GodsBody.Fore - 0.004f);
                 Vector3 way = to.normalized;
                 At = from + way * far;
-                // The elbow hangs down and a little out
+                // The elbow hangs down and out
                 float along = (far * far + GodsBody.Upper * GodsBody.Upper - GodsBody.Fore * GodsBody.Fore) / (2f * far), off = Mathf.Sqrt(Mathf.Max(0f, GodsBody.Upper * GodsBody.Upper - along * along));
-                Vector3 hang = new Vector3(side * 0.55f, -1f, -0.15f);
+                Vector3 hang = new Vector3(side * Wing, -1f, -0.15f);
                 hang = (hang - way * Vector3.Dot(hang, way)).normalized;
                 Vector3 elbow = from + way * along + hang * off;
                 Upper.localPosition = from; Upper.localRotation = Quaternion.LookRotation(elbow - from, hang);
@@ -58,15 +60,14 @@ namespace Gods
         readonly int who;
         readonly Transform root, torso, head;
         readonly Arm[] arms = new Arm[2];
-        readonly Renderer face, hair, lit;
-        readonly Transform cigarette, bulb, cloud;
+        readonly Renderer face, hair, lit, lump;
+        readonly Transform spoon, bulb, cloud;
         readonly float side;
         float thrown = 9f, caught = 9f, struck = 9f, startled = 9f, blink = 2f, swipe, wet, sun, pull;
-        Vector3 at, ashAt, caughtAt;
+        Vector3 at, caughtAt;
         bool placed;
 
-        /// <summary>The end of the cigarette, the mouth, and the bulb or cloud, in the room.</summary>
-        public Vector3 Tip { get; private set; }
+        /// <summary>The mouth, and the bulb or cloud, in the room.</summary>
         public Vector3 Mouth => root.TransformPoint(Eyes + new Vector3(0f, -0.06f, 0.11f));
         public Vector3 Held { get; private set; }
 
@@ -83,8 +84,8 @@ namespace Gods
             // Nobody sees their own head
             foreach (var r in new[] { face, hair }) if (r != null) r.gameObject.layer = Make.PrivateLayer(1 - who);
             for (int i = 0; i < 2; i++) arms[i] = new Arm(root, who, i);
-            cigarette = New("Cigarette", root);
-            GodsLook.Part("Cig_Things", cigarette); GodsLook.Part("Tip_Things", cigarette);
+            spoon = New("Teaspoon", root);
+            GodsLook.Paint(GodsLook.Part("Spoon_Things", spoon), 0.05f); lump = GodsLook.Part("Lump_Things", spoon);
             bulb = New("Bulb", root);
             GodsLook.Part("Bulb_Things", bulb); lit = GodsLook.Part("Lit_Things", bulb);
             cloud = New("Cloud", root);
@@ -128,21 +129,23 @@ namespace Gods
             placed = true;
             foreach (var arm in arms) arm.Reach(body);
 
-            // The cigarette is between the first two fingers, and stands on the back of the hand
+            // The teaspoon is between thumb and finger, or stands in the sugar for as long as the hand is needed
             var right = arms[1];
-            bool smokes = right.Pose == Pose.Hold;
-            if (smokes)
+            bool holds = right.Pose == Pose.Hold;
+            if (holds)
             {
-                cigarette.localPosition = right.At + right.Turn * new Vector3(-0.0185f, 0.006f, 0.122f);
-                cigarette.localRotation = right.Turn * Quaternion.Euler(-68f, -14f, 0f);
+                spoon.localRotation = right.Turn * Quaternion.Euler(-16f, -6f, 0f);
+                spoon.localPosition = right.At + right.Turn * new Vector3(-0.030f, 0.004f, 0.112f);
             }
             else
             {
-                // In the corner of their mouth, for as long as the hand is needed
-                cigarette.localPosition = head.localPosition + head.localRotation * new Vector3(0.022f, 0.098f, 0.112f);
-                cigarette.localRotation = head.localRotation * Quaternion.Euler(14f, 20f, 0f);
+                spoon.localRotation = Quaternion.Euler(56f, 28f, 0f);
+                spoon.localPosition = Sugar - spoon.localRotation * new Vector3(0f, 0f, 0.075f);
             }
-            Tip = cigarette.TransformPoint(new Vector3(0f, 0f, 0.066f));
+            GodsLook.Show(lump, holds && (thrown < 0.10f || thrown > 0.60f));
+            // One that was caught still burns
+            bool burns = g.Ember > 0;
+            GodsLook.Paint(lump, burns ? 0.95f + 0.05f * Mathf.Sin(clock * 21f) : 0.12f, 1f, false, 0f, burns ? new Color(1f, 0.52f, 0.16f) : Color.white);
 
             int cell = (int)Face.Calm;
             if (mood > 0f) cell = (int)Face.Calm;
@@ -164,11 +167,11 @@ namespace Gods
                 Vector3 on = g.On.Planet == who ? Local(g.On.At) : Planet - look * Table.Radius;
                 at = Vector3.Lerp(at, on, placed && sun + wet > 0.3f ? 1f - Mathf.Exp(-dt * 16f) : 1f);
             }
-            Vector3 lamp = at + gaze * new Vector3(-0.075f, 0.066f, -0.085f), puff = at + gaze * new Vector3(-0.012f, 0.118f, -0.070f);
+            Vector3 lamp = at + gaze * new Vector3(-0.075f, 0.066f, -0.085f), puff = at + gaze * new Vector3(-0.030f, 0.122f, -0.055f);
             bulb.localPosition = lamp; bulb.localRotation = Quaternion.Euler(4f * Mathf.Sin(clock * 3.1f), 0f, 5f * Mathf.Sin(clock * 2.3f));
             cloud.localPosition = puff; cloud.localRotation = Quaternion.Euler(0f, 20f * Mathf.Sin(clock * 0.7f), 0f);
             float squeeze = 0.10f * Mathf.Sin(clock * 9f);
-            cloud.localScale = new Vector3(1.05f - squeeze, 0.95f + squeeze, 1.05f - squeeze) * Mathf.Max(0.01f, wet);
+            cloud.localScale = new Vector3(1.05f - squeeze, 0.95f + squeeze, 1.05f - squeeze) * Mathf.Max(0.01f, 0.85f * wet);
             bulb.localScale = Vector3.one * Mathf.Max(0.01f, sun);
             if (bulb.gameObject.activeSelf != sun > 0.02f) bulb.gameObject.SetActive(sun > 0.02f);
             if (cloud.gameObject.activeSelf != wet > 0.02f) cloud.gameObject.SetActive(wet > 0.02f);
@@ -191,6 +194,7 @@ namespace Gods
         void Left(God g, Vector3 look, Quaternion gaze, float mood, float clock, float dt)
         {
             var arm = arms[0];
+            arm.Wing = Mathf.Lerp(arm.Wing, wet > 0.02f ? 2.4f : sun > 0.02f ? 1.3f : 0.55f, placed ? 1f - Mathf.Exp(-dt * 14f) : 1f);
             if (sun > 0.02f && g.Act != Act.Rain)
             {
                 Vector3 hold = bulb.localPosition + bulb.localRotation * new Vector3(0f, 0.062f, 0f), way = (hold - new Vector3(-0.19f, 1.02f, 0.06f)).normalized;
@@ -199,8 +203,8 @@ namespace Gods
             }
             else if (wet > 0.02f)
             {
-                Vector3 way = new Vector3(0.18f, -0.10f, 1f).normalized;
-                var turn = Quaternion.LookRotation(way, new Vector3(-0.15f, 1f, 0.1f));
+                Vector3 way = new Vector3(1f, -0.12f, 0.45f).normalized; // from the side: their own arm must not be in the way
+                var turn = Quaternion.LookRotation(way, new Vector3(0.1f, 1f, 0f));
                 Go(arm, Pose.Cup, cloud.localPosition + new Vector3(0f, 0.045f, 0f) - turn * new Vector3(0f, 0f, 0.085f), turn, 26f, dt);
             }
             else if (mood > 0f) Go(arm, Pose.Flat, new Vector3(-0.30f, 1.50f + 0.03f * Mathf.Sin(clock * 6f), 0.12f), Quaternion.LookRotation(new Vector3(-0.1f, 1f, 0.1f), new Vector3(0f, 0.1f, -1f)), 8f, dt);
@@ -212,6 +216,7 @@ namespace Gods
         {
             var arm = arms[1];
             float spin = g.Spin.magnitude;
+            arm.Wing = Mathf.Lerp(arm.Wing, spin > 14f ? 2f : 0.55f, placed ? 1f - Mathf.Exp(-dt * 14f) : 1f);
             if (mood > 0f) { Go(arm, Pose.Hold, new Vector3(0.30f, 1.47f + 0.03f * Mathf.Sin(clock * 6f + 1f), 0.14f), Quaternion.LookRotation(new Vector3(0.1f, 1f, 0.2f), new Vector3(0f, 0.2f, -1f)), 8f, dt); return; }
             if (caught < 0.34f) { Go(arm, Pose.Grip, Vector3.Lerp(caughtAt, Eyes + look * 0.40f, Mathf.Clamp01(caught / 0.34f)) - look * 0.10f, Quaternion.LookRotation(look, gaze * new Vector3(-0.4f, 1f, 0f)), 40f, dt); return; }
             if (g.Act == Act.Good || g.Act == Act.Bad)
@@ -224,7 +229,7 @@ namespace Gods
             if (g.Act == Act.Ice) { Go(arm, Pose.Flat, Eyes + gaze * new Vector3(0.10f, -0.165f, 0.10f), gaze * Quaternion.LookRotation(new Vector3(-0.35f, 0.20f, 0.95f), new Vector3(0f, -1f, 0.15f)), 16f, dt); return; }
             if (thrown < 0.42f)
             {
-                // Tapping it: back, and forward
+                // A flick: back, and forward
                 float k = thrown / 0.42f, snap = k < 0.25f ? -k / 0.25f : Mathf.Lerp(1.3f, 0f, (k - 0.25f) / 0.75f);
                 Go(arm, Pose.Hold, Eyes + gaze * new Vector3(0.115f, -0.120f + 0.02f * snap, 0.300f + 0.07f * snap), gaze * Quaternion.Euler(-32f + 34f * snap, -16f, 14f), 38f, dt);
                 return;

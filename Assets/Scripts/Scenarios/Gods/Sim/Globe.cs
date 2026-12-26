@@ -83,8 +83,8 @@ namespace Gods.Sim
         public static Vector3 Eye(int who) => new Vector3(0f, EyeHigh, Side(who) * EyeOut);
         public static Vector3 Ahead(int who) => new Vector3(0f, 0f, -Side(who));
         public static Vector3 Right(int who) => new Vector3(-Side(who), 0f, 0f);
-        /// <summary>The hand with the cigarette, before the ash leaves it.</summary>
-        public static Vector3 Ash(int who) => Eye(who) + Right(who) * 0.34f + Vector3.down * 0.16f + Ahead(who) * 0.30f;
+        /// <summary>Their teaspoon, before the lump of sugar leaves it.</summary>
+        public static Vector3 Spoon(int who) => Eye(who) + Right(who) * 0.34f + Vector3.down * 0.16f + Ahead(who) * 0.30f;
 
         /// <summary>How they are turned. Yaw 0 is straight across the table, pitch goes up.</summary>
         public static Quaternion Facing(int who, float yaw, float pitch) => Quaternion.AngleAxis(yaw + (who == 0 ? 0f : 180f), Vector3.up) * Quaternion.AngleAxis(-pitch, Vector3.right);
