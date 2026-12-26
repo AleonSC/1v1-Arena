@@ -109,6 +109,8 @@ namespace Den.Sim
         public Vector3 Disc;
         /// <summary>The camera looks through their eyes: that arm goes over the top of the rack, longer and thinner than it is, rather than right across it.</summary>
         public bool Own;
+        /// <summary>What's on the table lies flat, so nothing is in that arm's way, but some of it is further off than the rack.</summary>
+        public bool Low;
         public float Slim = 1f;
         Vector3 shrug; // where the right shoulder goes for that
 
@@ -295,12 +297,12 @@ namespace Den.Sim
         }
 
         /// <summary>The right hand with a disc between its fingers, coming from above, and the rest of them leaning after it.</summary>
-        static Aim Offer(in Aim from, Vector3 disc, float k)
+        static Aim Offer(in Aim from, Vector3 disc, float k, bool low)
         {
             var a = from;
-            float far = Mathf.Clamp01((disc.z - 0.25f) / 0.25f);
-            a.HipsTurn = Q.Euler(3f + 4f * far, 0f, 0f);
-            a.ChestTurn = from.ChestTurn * Q.Euler(4f * far, -16f * far + disc.x * 20f, 0f);
+            float far = Mathf.Clamp01((disc.z - 0.25f) / 0.25f), lean = low ? Q.Ease(0.42f, 0.66f, disc.z) : 0f;
+            a.HipsTurn = Q.Euler(3f + 4f * far + 9f * lean, 0f, 0f);
+            a.ChestTurn = from.ChestTurn * Q.Euler(4f * far + 14f * lean, -16f * far + disc.x * 20f, 0f);
             Vector3 fingers = new Vector3(-0.22f, -0.62f, 0.75f).normalized;
             a.HandR = disc - fingers * (Finger - 0.006f) + new Vector3(0.004f, 0.022f, 0f);
             a.HandTurnR = Palm(fingers, new Vector3(-0.75f, -0.45f, -0.35f), true);
@@ -380,7 +382,8 @@ namespace Den.Sim
                 }
                 case Doing.Seated:
                     a = Sit(seat.Kind, seat.Style, t);
-                    if (seat.Kind == Rest.Stool && Lift > 0f) a = Offer(a, Disc, Q.Ease(Lift));
+                    if (seat.Kind == Rest.Stool && Low) { a.HandL += new Vector3(-0.062f, 0f, -0.035f); a.HandR += new Vector3(0.062f, 0f, -0.035f); } // clear of the board
+                    if (seat.Kind == Rest.Stool && Lift > 0f) a = Offer(a, Disc, Q.Ease(Lift), Low);
                     break;
                 case Doing.Unpacking: a = Unpack(seat.Kind, seat.Style, t, g.Clock, out PadShown); glance = Q.Ease(1.5f, 1.9f, g.Clock); break;
                 case Doing.Linked: a = Play(seat.Kind, seat.Style, t, busy); PadShown = true; break;

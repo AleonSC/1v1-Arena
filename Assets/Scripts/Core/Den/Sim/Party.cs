@@ -15,8 +15,8 @@ namespace Den.Sim
         /// <summary>Who has the first and the second port of the big TV's console, then of the small one's. -1: nobody.</summary>
         public readonly int[] Ports = { -1, -1, -1, -1 };
 
-        /// <summary>The game on the table, for whoever waits.</summary>
-        public readonly FourTable Table = new FourTable();
+        /// <summary>The game on the table in the nook, for whoever waits.</summary>
+        public readonly GameTable Table = new GameTable();
 
         public int Number(Guest g) => System.Array.IndexOf(Guests, g);
         public int Count { get { int n = 0; foreach (var g in Guests) if (g.Here) n++; return n; } }

@@ -29,8 +29,11 @@ namespace Den.Sim
         /// <summary>They were the last one to sell somebody out in a handoff. It stays on them until somebody else does.</summary>
         public bool Sold;
 
-        /// <summary>At the table: the column that their hand is over, and the last disc they've dropped. See FourTable.</summary>
+        /// <summary>At the table: what their hand is over, and the last move they've made. See GameTable.</summary>
         public int Hover = 3, Put;
+        /// <summary>The game they want on the table, and for how many more seconds they say so. See GameTable.Ask.</summary>
+        public int Pick;
+        public float PickFor;
 
         /// <summary>The match that their machine runs, and against whom: its number, or 0 for none.</summary>
         public int Match, Against = -1;
@@ -59,11 +62,11 @@ namespace Den.Sim
 
         public void Arrive()
         {
-            At = Floor.Porch; Turn = 180f; Pace = 0f; Seat = -1; Goal = Use.None; Mood = 0f; Sold = false; Hover = 3; Put = 0;
+            At = Floor.Porch; Turn = 180f; Pace = 0f; Seat = -1; Goal = Use.None; Mood = 0f; Sold = false; Hover = 3; Put = Pick = 0;
             Set(Doing.Entering);
         }
 
-        public void Vanish() { Set(Doing.Away); Seat = -1; Pace = 0f; Mood = 0f; Match = 0; Against = View = -1; Put = 0; }
+        public void Vanish() { Set(Doing.Away); Seat = -1; Pace = 0f; Mood = 0f; Match = 0; Against = View = -1; Put = Pick = 0; }
 
         /// <summary>Puts them into a seat, with the controller plugged in if it's at a TV: they've just come back from a match.</summary>
         public void Resume(int seat)
@@ -89,7 +92,7 @@ namespace Den.Sim
             foreach (var s in Floor.Spots)
             {
                 if (s.What == Use.Wardrobe && all.Dressing(this)) continue; // there's one mirror
-                float d = Mathf.Min((At - s.At).magnitude, (At - s.From).magnitude) / s.Reach;
+                float d = s.Far(At) / s.Reach;
                 if (d < least) { least = d; best = s.What; seat = -1; }
             }
             return best;
@@ -140,6 +143,7 @@ namespace Den.Sim
         {
             Clock += dt;
             Mood = Mathf.MoveTowards(Mood, 0f, dt);
+            if (Pick != 0 && (PickFor -= dt) <= 0f) Pick = 0;
             switch (Now)
             {
                 case Doing.Entering:
@@ -175,7 +179,7 @@ namespace Den.Sim
                     }
                     break;
                 case Doing.Walking:
-                    if (Clock > 0.3f && stick.sqrMagnitude > 0.25f) { Seat = -1; Set(Doing.Free); } // changed their mind
+                    if (Clock > 0.3f && stick.sqrMagnitude > 0.25f) { Seat = -1; Goal = Use.None; Set(Doing.Free); } // changed their mind
                     else Going(dt, all);
                     break;
                 case Doing.Sitting:
@@ -240,13 +244,14 @@ namespace Den.Sim
         /// <summary>From one side of the room to the other there's one way that nothing ever stands in: along behind the rug or in front of the TV.</summary>
         Vector2 Way(Vector2 to)
         {
+            if (Floor.Round(At, to, out Vector2 by)) { if (Floor.InNook(At)) return by; to = by; }
             Vector2 straight = to - At;
             float far = straight.magnitude;
             for (float d = 0.15f; d < far - 0.1f; d += 0.15f)
                 if (Floor.Blocked(At + straight / far * d, Floor.Body - 0.08f))
                 {
                     Vector2 hub = to.y < 0.25f ? new Vector2(-1.35f, -0.4f) : new Vector2(-1.3f, 0.95f);
-                    if (At.x > 0.4f && to.x > 0.4f) hub = new Vector2(1.72f, 1.0f);
+                    if (At.x > 0.4f && to.x > 0.4f) hub = Floor.InNook(to) || At.y < 0.2f ? new Vector2(1.25f, 0.3f) : new Vector2(1.72f, 1.0f); // past the bean bag, one side or the other
                     return (At - hub).magnitude > 0.3f ? hub : to;
                 }
             return to;

@@ -134,6 +134,27 @@ def stored(name, look=None, part=None, smooth=45, alpha=None):
     return m
 
 
+def plant():
+    """Its leaves are as thin as paper and lie either way up: this turns them all the same way, and gives them another side."""
+    m = stored('Plant'); b = m.bins[('Body', 'Plastic')]; n = len(b['v'])
+    bm = bmesh.new(); vs = [bm.verts.new(v) for v in b['v']]; fs = [bm.faces.new([vs[i] for i in f]) for f in b['f']]; bm.normal_update()
+    was = [f.normal.copy() for f in fs]; bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.normal_update()
+    i = 0
+    for f, face, old in zip(b['f'], fs, was):
+        k = len(f)
+        if face.normal.dot(old) < 0:
+            f.reverse()
+            for key in ('uv', 'c'): b[key][i:i + k] = b[key][i:i + k][::-1]
+        i += k
+    back = [tuple(v.co - v.normal * 0.0015) for v in vs]; i = 0
+    for f in b['f'][:]:
+        k = len(f); b['f'].append([v + n for v in reversed(f)])
+        for key in ('uv', 'c'): b[key].extend(b[key][i:i + k][::-1])
+        i += k
+    b['v'].extend(back); b['e'].update([(p + n, q + n) for p, q in b['e']]); b['s'].extend(b['s'][:]); bm.free()
+    return m
+
+
 if __name__ == '__main__':
     all_ = {}
     for n in LIST: all_.update(read(n))

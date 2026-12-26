@@ -7,18 +7,12 @@ namespace Den
     /// The rack on the table with its 42 discs (Art/Den/four.py): on their piles, in somebody's fingers, falling down a column, and
     /// pouring out at the end. Where each of them is follows from the table's list of moves, so a rack looks the same on every machine.
     /// </summary>
-    public sealed class DenFour
+    public sealed class DenFour : DenBoard
     {
         const float Fall = 6.5f, Bounce = 0.24f; // it's all a little slower than it really is, to be seen
         const int Each = Four.Most / 2;
 
         static readonly Color[] Paints = { DenLook.Rgb(0xD5302A), DenLook.Rgb(0xF2B51D) };
-
-        /// <summary>The right hands of whoever sits there.</summary>
-        public readonly FourHand[] Hands = { new FourHand(), new FourHand() };
-        /// <summary>How many discs have hit the bottom of their column since the last frame, and whether it's all come pouring out.</summary>
-        public int Landed { get; private set; }
-        public bool Poured { get; private set; }
 
         readonly DenModel model;
         readonly Transform bar;
@@ -31,30 +25,29 @@ namespace Den
         readonly bool[] lit = new bool[Four.Most];
         readonly int[] high = new int[Four.Wide];
         int seen, first, number = -1;
-        bool pouring;
 
-        public DenFour(Transform room)
+        public DenFour(Transform room) : base(room, "Connect Four")
         {
-            model = DenLook.Add("Four", room);
-            var at = Floor.Thing("FourTable").At;
+            model = DenLook.Add("Four", Root);
+            var at = Floor.Thing("GameTable").At;
             model.Root.localPosition = new Vector3(at.x, Floor.TableTop, at.y);
             model.Root.localRotation = Quaternion.Euler(0f, 90f, 0f);
             bar = model.Joint("Bar", Vector3.zero);
-            shut = bar.position;
+            shut = bar.localPosition;
             var disc = model.Joint("Disc", Vector3.zero);
-            disc.SetParent(room, false);
+            disc.SetParent(Root, false);
             disc.localPosition = Vector3.zero;
             disc.localRotation = Quaternion.identity;
             for (int i = 0; i < discs.Length; i++)
             {
-                discs[i] = i == 0 ? disc : Object.Instantiate(disc.gameObject, room).transform;
+                discs[i] = i == 0 ? disc : Object.Instantiate(disc.gameObject, Root).transform;
                 discs[i].name = "Disc " + (i + 1);
                 faces[i] = discs[i].GetComponentInChildren<Renderer>(true);
                 lit[i] = true;
             }
         }
 
-        static float Chance(int i, int salt) => Mathf.Repeat(Mathf.Sin(i * 12.9898f + salt * 78.233f) * 43758.5453f, 1f);
+        protected override void Forget() => number = -1;
 
         void Put(int i, Vector3 at, float onEdge)
         {
@@ -71,15 +64,9 @@ namespace Den
             model.Paint(faces[i], c, c);
         }
 
-        /// <summary>One frame: the hands first, since the discs in them go where they go.</summary>
-        public void Step(Party party, float t, float dt)
+        protected override void Move(Party party, GameTable table, TableHand[] hands, float t, float dt)
         {
-            var table = party.Table;
-            var board = table.Board;
-            Landed = 0;
-            Poured = table.Pouring && !pouring;
-            pouring = table.Pouring;
-            for (int side = 0; side < 2; side++) Hands[side].Step(table, party, side, dt);
+            var board = (Four)table.Of(Toy.Four);
 
             // What's new since the last frame. A rack that was already full when we came in hasn't got to fall all over again.
             if (table.Number != number || board.First != first) { number = table.Number; first = board.First; seen = 0; }
@@ -95,10 +82,10 @@ namespace Den
             }
 
             for (int side = 0; side < 2; side++)
-                for (int n = FourHand.Used(board, side); n < Each; n++)
+                for (int n = TableHand.Used(board, side); n < Each; n++)
                 {
-                    bool held = Hands[side].Holding && n == FourHand.Used(board, side);
-                    Put(side * Each + n, held ? Hands[side].At : Floor.Pile(side, n), held ? Hands[side].Tilt : 0f);
+                    bool held = hands[side].Holding && n == TableHand.Used(board, side);
+                    Put(side * Each + n, held ? hands[side].At : Floor.Pile(Toy.Four, side, n), held ? hands[side].Tilt : 0f);
                     Paint(side * Each + n, false, t);
                 }
 
@@ -114,7 +101,7 @@ namespace Den
             }
 
             float open = table.Pouring ? Q.Ease(0f, 0.14f, table.Clock) * (1f - Q.Ease(1.05f, 1.35f, table.Clock)) : 0f;
-            bar.position = shut + Vector3.forward * (0.05f * open);
+            bar.localPosition = shut + Vector3.left * (0.05f * open); // it's turned, so this is into the room
         }
 
         /// <summary>Out of the hand and into the slot, down the column, and a small bounce.</summary>
@@ -144,7 +131,7 @@ namespace Den
         /// <summary>Through the bottom, all over the table, and back onto the pile it came from.</summary>
         void Pour(int disc, int side, int n, int column, int row, float now)
         {
-            Vector3 start = Floor.Hole(column, row), pile = Floor.Pile(side, n);
+            Vector3 start = Floor.Hole(column, row), pile = Floor.Pile(Toy.Four, side, n);
             float wait = 0.1f + 0.02f * row + 0.05f * Chance(disc, 1), floor = Floor.TableTop + Floor.DiscThick * (0.5f + Mathf.Floor(Chance(disc, 2) * 2f));
             float fall = Mathf.Sqrt(2f * (start.y - floor) / Fall), t = now - wait;
             if (t <= 0f) { Put(disc, start, 1f); return; }

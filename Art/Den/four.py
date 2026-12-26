@@ -1,4 +1,4 @@
-"""Connect Four: the table against the near wall with its two stools (baked with the room), and the rack and its discs, which move."""
+"""The table in the nook with its two stools (baked with the room), and Connect Four: the rack and its discs, which move. For the other games see games.py."""
 from base import *
 from props import rounded, loft
 
@@ -9,7 +9,7 @@ BLUE, SUN, CHERRY = '#2156c9', '#f2b51d', '#d5302a'
 
 def Stool(col):
     """A round wooden seat on four legs. The seat and a band round each foot are painted."""
-    m = Model('Stool'); m.part = 'Four'; H = STOOL
+    m = Model('Stool'); m.part = 'Nook'; H = STOOL
     m.lathe([(0.0, H - 0.030), (0.128, H - 0.030), (0.140, H - 0.022), (0.142, H - 0.010), (0.134, H - 0.002), (0.10, H - 0.003), (0.0, H - 0.008)], 'Paint', col, seg=32, caps=False)
     for k in range(4):
         a = math.radians(45 + 90 * k); d = Vector((math.cos(a), math.sin(a), 0)); up, down = d * 0.088 + Vector((0, 0, H - 0.028)), d * 0.128
@@ -28,34 +28,19 @@ def disc(m, c, col, rot=(0, 0, 0), size=1.0, alpha=None, seg=36):
     m.lathe([(a, -b) for a, b in half] + half[::-1], 'Plastic', col, c=c, seg=seg, rot=rot, size=size, caps=False, alpha=alpha)
 
 
-def Lid():
-    """The box it came in, on its long side against the wall: the front looks along -y. It's hidden with that wall, or the rack would be behind it."""
-    m = Model('Lid'); m.part = 'Near'; W, D, H = 0.40, 0.050, 0.27
-    m.box((0, 0, H / 2), (W, D, H), 'Paint', '#1d3f9e', bevel=0.003); m.box((0, 0.0, H / 2), (W + 0.004, D * 0.55, H + 0.004), 'Paint', '#f2ecdc', bevel=0.002, seg=1)
-    m.box((0, -D / 2 - 0.0006, H * 0.79), (W - 0.02, 0.002, 0.075), 'Paint', '#f6d23a', bevel=0.0006, seg=1)
-    m.text('4 IN A ROW', (0, -D / 2 - 0.0022, H * 0.785), 0.066, 'Paint', '#c92a24', deep=0.0012, fine=5)
-    # Nearly won: on a rack that reaches over the edge of the picture.
-    want = ['.r..y..', '.yrryr.', 'ryyrryy']
-    for r, row in enumerate(want):
-        for k, c in enumerate(row):
-            m.cyl(((k - 3) * 0.0525, -D / 2 - 0.0008, 0.135 - r * 0.0525), 0.0215, 0.003, 'Paint', {'.': '#122a6b', 'r': CHERRY, 'y': SUN}[c], rot=(90, 0, 0), seg=20)
-    return m
-
-
 def Table():
     """Square and low, for children, with the room's side along -y. The rack isn't here: see Rack."""
-    m = Model('Table'); m.part = 'Four'; W, D = (2 * v for v in HALF)
+    m = Model('Table'); m.part = 'Nook'; W, D = (2 * v for v in HALF)
     m.slab(rounded(W, D, 0.045, 7), 0.026, 'Panel', OAK, m=move(0, 0, TOP - 0.026), bevel=0.006)
     for x, y, w, d in ((0, -D / 2 + 0.052, W - 0.15, 0.018), (0, D / 2 - 0.052, W - 0.15, 0.018), (-W / 2 + 0.052, 0, 0.018, D - 0.15), (W / 2 - 0.052, 0, 0.018, D - 0.15)): m.box((x, y, TOP - 0.048), (w, d, 0.046), 'Panel', shade(OAK, 0.86), bevel=0.003, seg=1)
     for x in (-1, 1):
         for y in (-1, 1):
             a, b = x * (W / 2 - 0.052), y * (D / 2 - 0.052)
             m.lathe([(0.0125, 0), (0.0145, 0.004), (0.0205, TOP - 0.09)], 'Panel', shade(OAK, 0.92), c=(a, b, 0), seg=14); m.box((a, b, TOP - 0.058), (0.046, 0.046, 0.066), 'Panel', shade(OAK, 0.92), bevel=0.004, seg=1)
-    m.merge(Lid(), move(0.0, D / 2 - 0.034, TOP) @ turn(x=-4))
     return m
 
 
-HALF = (0.34, 0.28)  # FourTable's in Floor.cs
+HALF = (0.34, 0.28)  # GameTable's in Floor.cs
 
 
 # ---------------------------------------------------------------- what moves

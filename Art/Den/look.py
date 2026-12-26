@@ -1,10 +1,11 @@
 """Pictures for whoever works on the room, into work/: python3 look.py room|close|seat|door|NAME [samples]"""
 from base import *
-import props, room
+import games, nook, props, room
 
 # Where from and where to (x, y, z as in Unity), and how wide.
 VIEWS = {
     'near': ((0.3, 2.05, 1.7), (-0.1, 0.95, -2.2), 58),     'room': ((0.15, 2.05, -5.0), (0.05, 0.92, 0.6), 40), 'left': ((0.4, 1.7, -1.2), (-2.6, 0.9, 0.9), 62), 'right': ((-0.9, 1.7, -1.6), (2.6, 0.9, 0.6), 60),
+    'nook': ((0.67, 1.70, 0.1), (0.67, 1.05, -3.5), 56), 'games': ((0.67, 1.35, -2.62), (0.67, 1.02, -3.95), 44),
     'tv': ((0.75, 1.05, 0.2), (0.75, 0.75, 2.2), 52), 'shelf': ((-0.9, 1.3, 0.35), (-1.0, 1.05, 2.4), 56), 'floor': ((0.5, 1.5, -1.2), (0.5, 0.0, 0.8), 56), 'small': ((0.9, 0.95, -0.72), (2.6, 0.35, -0.72), 46), 'corner': ((0.2, 1.7, -1.9), (2.6, 0.4, -0.6), 48), 'dresser': ((1.9, 1.5, 0.2), (2.6, 1.0, 2.4), 50),
 }
 
@@ -32,7 +33,8 @@ def light(sets=('lamps', 'tv', 'moon')):
 
 
 def scene(near=False):
-    kit.clear(); m = room.Everything()
+    kit.clear(); m = room.Everything(); (x, z, a), (step, y, front) = PLAN['things']['GameShelf'], PLAN['boxes']
+    for k, b in enumerate(games.BOXES): m.merge(games.only(b), standing(x + (1.5 - k) * step, front, y, a), part='Near')  # as they stand there with none on the table
     if not near:
         for k in [k for k in m.bins if k[0] == 'Near']: del m.bins[k]
     _, made = m.objects()
@@ -49,10 +51,10 @@ if __name__ == '__main__':
     what = sys.argv[1:] or ['room']; samples = 24
     if what[-1].isdigit(): samples = int(what.pop())
     if what[0] in VIEWS:
-        scene('near' in what); light()
+        scene(any(w in ('near', 'nook', 'games') for w in what)); light()
         for w in what:
             a, b, f = VIEWS[w]; size = (1280, 720) if len(what) == 1 else (800, 450)
             kit.render(os.path.join(WORK, w + '.png'), camera(a, b, f, size), size, samples, (0.012, 0.013, 0.02), exposure=0.6)
     else:
         for w in what:
-            kit.clear(); _, o = (getattr(props, w, None) or getattr(room, w))().objects(); kit.picture(os.path.join(WORK, w + '.png'), o, (900, 700), samples=samples)
+            kit.clear(); _, o = (getattr(props, w, None) or getattr(nook, w, None) or getattr(room, w, None) or (lambda: games.only(*w.split('+'))))().objects(); kit.picture(os.path.join(WORK, w + '.png'), o, (900, 700), samples=samples)

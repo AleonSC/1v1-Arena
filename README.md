@@ -14,7 +14,9 @@ There is no main menu: you come home through the front door into a 90s living ro
 - **Look around:** Q and E, a drag with the right mouse button or the right stick turn the room. Walking goes by what you see.
 - **Sit down** on the floor, the bean bag or the couch. You pull out a controller and plug it in, and once everybody's plugged in the TV shows the match setup.
 - **Pick games:** each player ticks the games they want. A red 1 and a blue 2 on every picture show who picked it. **START only works when you both picked the same ones**; *Same as 1 / 2* takes over the other's list. Set **First to** from 1 to 10.
-- **Connect Four** while you wait: sit down at the table under the magazines (turn the room round to see it), and it starts once somebody sits across from you. A and D (or left and right) choose a column, Space (Enter, A) drops the disc, or click. Hold down or press Esc to get up. Whoever loses begins the next one. Nobody there? **W** (up) calls a bot over, as good as the difficulty you've set.
+- **The game nook**, for two who wait: an alcove in the wall behind you. Press **GAME NOOK** at the bottom of the screen or turn the room and walk in. Take **Connect Four, Reversi, Checkers** or a deck of cards for **Pairs** off the shelf and sit down at the table: it starts once somebody sits across from you.
+  - W A S D (or the arrows, or a stick) choose a place, Space (Enter, A) does it, or click. In checkers the first press picks a man up and the second puts it down. **Q** (Y) takes another game off the shelf. Hold down or press Esc to get up.
+  - Whoever loses begins the next one. Nobody there? **W** (up) calls a bot over, as good as the difficulty you've set.
 - **Wardrobe** (the dresser by the mirror): hats, faces, hair, clothes, things for your back and controllers, some with absurdly long cords. About half has to be won: rounds, matches, streaks, a certain game, or by trusting each other in *The Handoff*. Trophies turn up on the shelf over the couch.
 - **Grudges:** whoever sold somebody out last in *The Handoff* walks around with a snake next to their name.
 - Also: the boombox changes the music, the switch by the door the lights (tap for on or off, hold to dim), and the phone calls friends online.
@@ -23,7 +25,7 @@ There is no main menu: you come home through the front door into a 90s living ro
 This needs everybody at a machine of their own (see *Play over LAN* and *Play online* below).
 - **Two TVs, two matches at once.** The big one is for the first two who sit down at it. A really small one with its own console stands on a milk crate by the arcade.
 - **Watch:** sit down where both controllers are taken, and you see the match they play. **Space** (A) switches between the two players' views, **Esc** gets you up again.
-- **Or play Connect Four** with whoever else is waiting. The score on each TV is on your screen too, and it tells you when one is free.
+- **Or play a board game** in the nook with whoever else is waiting. The score on each TV is on your screen too, and it tells you when one is free.
 - Everybody has a number and a colour in the room. In a match it's always red against blue.
 - If somebody's line drops, their match waits, and joining again brings them straight back into it.
 
@@ -906,10 +908,10 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 
 ## Structure
 - `Core/GameManager.cs` — round loop, scoring, scenario rotation, HUD
-- `Core/GameManager.Den.cs` — the living room: who's in it, joining and leaving, and what's unlocked. `GameManager.Lobby.cs` keeps it the same for everybody online: who's where, who plays whom, who watches. `GameManager.DenHud.cs` draws its prompts, wardrobe and phone, `GameManager.DenTv.cs` the match setup on the TV, `GameManager.DenTable.cs` is how you play Connect Four
+- `Core/GameManager.Den.cs` — the living room: who's in it, joining and leaving, and what's unlocked. `GameManager.Lobby.cs` keeps it the same for everybody online: who's where, who plays whom, who watches. `GameManager.DenHud.cs` draws its prompts, wardrobe and phone, `GameManager.DenTv.cs` the match setup on the TV, `GameManager.DenTable.cs` is how you pick a game in the nook and play it
 - `Core/GameManager.FaceOff.cs` — the VS screen that opens a match. `Core/Den/Sim/FaceOff.cs` has its timing and camera (move the numbers at the top to make it longer or shorter), `Stance.FaceOff.cs` the poses, `Core/Den/DenStage.cs` + `Resources/Den/DenStage.shader` the stage, `Core/Den/FaceOffHud.cs` the names and the VS
-- `Core/Den/Sim/` — the room without Unity: floor plan and walking (`Floor.cs`, `Guest.cs`), who's here, the front door and the controllers (`Party.cs`), Connect Four (`Four.cs`: rules, table and bot, `FourHand.cs`: the hand with the disc), poses (`Stance.cs`), everything to wear and how it's won (`Locker.cs`), and who picked which games (`Ballot.cs`). Tested in `Core/Den/Tests/`
-- `Core/Den/` + `Resources/Den/` — the room on screen: `DenRoom.cs`, `DenKid.cs` (characters and cords), `DenFour.cs` (Connect Four), `DenLook.cs` (materials), `DenTune.cs` (the boombox), `Profile.cs` (what each player owns and wears)
+- `Core/Den/Sim/` — the room without Unity: floor plan and walking (`Floor.cs`, `Guest.cs`), who's here, the front door and the controllers (`Party.cs`), the games in the nook (`GameTable.cs`: the table and its bot, `TableGame.cs`: what every game has to be able to do and how a bot looks ahead, `Four.cs`, `Flip.cs`: Reversi, `Draughts.cs`: checkers, `Pairs.cs`, `TableHand.cs`: the hand with the piece in it), poses (`Stance.cs`), everything to wear and how it's won (`Locker.cs`), and who picked which games (`Ballot.cs`). Tested in `Core/Den/Tests/`
+- `Core/Den/` + `Resources/Den/` — the room on screen: `DenRoom.cs`, `DenKid.cs` (characters and cords), `DenGames.cs` (the nook's shelf and what's on its table), `DenFour.cs` and `DenBoards.cs` (the pieces of each game), `DenLook.cs` (materials), `DenTune.cs` (the boombox), `Profile.cs` (what each player owns and wears)
 - `Art/Den/` — its models, pictures and baked light, made in Blender by script. [How to change them](Art/Den/README.md)
 - `Core/GameManager.Menu.cs` — settings, and the backdrop between rounds
 - `Core/GameManager.Pause.cs` — pausing (on one machine or online) and the pause menu, which explains the game again

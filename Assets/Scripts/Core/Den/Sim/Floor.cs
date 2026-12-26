@@ -49,7 +49,7 @@ namespace Den.Sim
         }
     }
 
-    public enum Use { None, Seat, Wardrobe, Phone, Boombox, Lights, Door }
+    public enum Use { None, Seat, Wardrobe, Phone, Boombox, Lights, Door, Shelf }
 
     /// <summary>Something to press a button at. At: where it is, From: where you stand for it.</summary>
     public struct Spot
@@ -57,6 +57,11 @@ namespace Den.Sim
         public Use What;
         public Vector2 At, From;
         public float Reach;
+        /// <summary>For something long, such as a shelf: how far it goes to the left and to the right of there.</summary>
+        public float Along;
+
+        public float Far(Vector2 p) => Mathf.Min(Off(p - At), Off(p - From));
+        float Off(Vector2 d) => new Vector2(Mathf.Max(0f, Mathf.Abs(d.x) - Along), d.y).magnitude;
     }
 
     /// <summary>
@@ -70,6 +75,8 @@ namespace Den.Sim
         public const float CouchHeight = 0.57f, BeanHeight = 0.37f, StoolHeight = 0.36f; // of what you sit on: the cushions, the dent in the bag, the wood
         public const float Mirrored = 226f; // which way you stand when you dress: towards the camera
         public const float Body = 0.2f; // how much room a guest takes up
+        /// <summary>The nook behind the near wall, for games at a table: from where to where, how far it goes back and how high it is.</summary>
+        public const float NookLeft = -0.5f, NookRight = 1.84f, NookDeep = 1.65f, NookTall = 2.2f, NookX = (NookLeft + NookRight) / 2f, NookZ = -3.10f;
 
         public static readonly Vector2 Porch = new Vector2(DoorX, 3.5f), Mat = new Vector2(DoorX, 1.38f);
         /// <summary>What the front door turns on, how long it is, how far it opens in degrees, and how far from it people have to be.</summary>
@@ -102,7 +109,8 @@ namespace Den.Sim
             Put("Plant", -2.72f, -2.2f, 0f, 0.24f, 0.24f, true), Put("Radiator", 2.99f, 0.62f, 270f, 0.5f, 0.09f), Put("Guitar", -2.88f, 1.20f, 112f, 0.17f, 0.17f, true),
             Put("Crate", 2.79f, -0.49f, 245f, 0.20f, 0.17f), Put("Console2", 2.40f, -0.64f, 245f, 0.13f, 0.11f),
             Put("Records", -0.25f, 2.3f, 180f, 0.2f, 0.17f), Put("Rug", 0.62f, 0.35f, 0f), Put("Pizza", -0.42f, 0.98f, 24f), Put("Snacks", 1.12f, 0.92f, 0f),
-            Put("FourTable", 0.28f, -2.19f, 0f, 0.34f, 0.28f), Put("StoolRed", -0.22f, -2.19f, 90f, 0.15f, 0.15f, true), Put("StoolYellow", 0.78f, -2.19f, 270f, 0.15f, 0.15f, true),
+            Put("GameTable", NookX, NookZ, 0f, 0.34f, 0.28f), Put("StoolRed", NookX - 0.5f, NookZ, 90f, 0.15f, 0.15f, true), Put("StoolYellow", NookX + 0.5f, NookZ, 270f, 0.15f, 0.15f, true),
+            Put("GameShelf", NookX, -Deep - NookDeep + 0.13f, 0f, 1.16f, 0.13f),
         };
 
         public static Placed Thing(string name)
@@ -122,8 +130,8 @@ namespace Den.Sim
             // On the carpet by the small one: two to play, and room for two to look over their shoulders.
             Sit(Rest.Floor, 1.88f, -0.57f, 85f, 1.53f, -0.63f, 0, 1), Sit(Rest.Floor, 2.10f, -1.06f, 45f, 1.81f, -1.27f, 1, 1),
             Sit(Rest.Floor, 1.25f, -0.83f, 77f, 0.88f, -0.89f, 2, 1), Sit(Rest.Floor, 1.50f, -1.37f, 53f, 1.24f, -1.62f, 0, 1),
-            // At the table against the near wall, across from each other, for two who wait.
-            Sit(Rest.Stool, -0.22f, -2.19f, 90f, -0.30f, -1.72f, 0, -1), Sit(Rest.Stool, 0.78f, -2.19f, 270f, 0.86f, -1.72f, 1, -1),
+            // At the table in the nook, across from each other, for two who wait.
+            Sit(Rest.Stool, NookX - 0.5f, NookZ, 90f, NookX - 0.58f, NookZ + 0.47f, 0, -1), Sit(Rest.Stool, NookX + 0.5f, NookZ, 270f, NookX + 0.58f, NookZ + 0.47f, 1, -1),
         };
 
         /// <summary>Next to every seat at a TV, where the rest of a very long controller cord ends up.</summary>
@@ -141,18 +149,54 @@ namespace Den.Sim
             new Spot { What = Use.Boombox, At = new Vector2(-1.02f, 2.2f), From = new Vector2(-1.02f, 1.82f), Reach = 0.6f },
             new Spot { What = Use.Lights, At = new Vector2(-1.68f, 2.45f), From = new Vector2(-1.72f, 1.95f), Reach = 0.45f },
             new Spot { What = Use.Door, At = new Vector2(DoorX, 2.4f), From = Mat, Reach = 0.8f },
+            new Spot { What = Use.Shelf, At = new Vector2(NookX, -Deep - NookDeep + 0.13f), From = new Vector2(NookX, ShelfWalk), Reach = 0.34f, Along = 0.95f },
         };
 
-        // ------------------------------------------------------------------ the rack on the table
+        // ------------------------------------------------------------------ the nook
+
+        /// <summary>Along here you get by between the table and the shelf, and past the stools: nearest to a wall.</summary>
+        const float ShelfWalk = NookZ - 0.535f, PastLeft = NookLeft + 0.26f, PastRight = NookRight - 0.26f, TableFront = NookZ + 0.47f;
+
+        public static bool InNook(Vector2 p, float more = 0f) => p.y < -Deep - more && p.x > NookLeft && p.x < NookRight;
+
+        /// <summary>In the nook the table is in the way: round it, by the side that's nearer. False if it isn't between them and where they go.</summary>
+        public static bool Round(Vector2 at, Vector2 to, out Vector2 by)
+        {
+            by = to;
+            bool Behind(Vector2 p) => InNook(p) && p.y < NookZ - 0.4f;
+            bool here = Behind(at), there = Behind(to);
+            if (here == there) return false;
+            float x = Mathf.Abs(at.x - PastLeft) < Mathf.Abs(at.x - PastRight) ? PastLeft : PastRight;
+            bool lane = Mathf.Abs(at.x - x) < 0.08f;
+            by = new Vector2(x, here == lane ? TableFront : ShelfWalk);
+            return true;
+        }
+
+        // ------------------------------------------------------------------ the games on the table
 
         /// <summary>How high the table is, how high above it the rack's holes begin, from one hole to the next, and how big a disc is.</summary>
         public const float TableTop = 0.54f, RackFoot = 0.034f, RackStep = 0.043f, DiscRound = 0.0195f, DiscThick = 0.0115f;
 
         /// <summary>A place in the rack. It stands across the table, its columns from the wall into the room.</summary>
-        public static Vector3 Hole(int column, float row)
+        public static Vector3 Hole(int column, float row) => new Vector3(NookX, TableTop + RackFoot + (row + 0.5f) * RackStep, NookZ + (column - (Four.Wide - 1) * 0.5f) * RackStep);
+
+        /// <summary>The four games to pick from stand side by side on the third board of the shelf: how far apart, how high up, where, and how large their boxes are.</summary>
+        public const float BoxStep = 0.44f, BoxUp = 0.8245f, BoxOut = -3.99f, BoxWide = 0.38f, BoxTall = 0.27f;
+
+        /// <summary>Where a game stands on the shelf: the middle of its underside. The first one is on the left for whoever looks at it.</summary>
+        public static Vector3 Box(int toy) => new Vector3(NookX + (1.5f - toy) * BoxStep, BoxUp, BoxOut);
+
+        /// <summary>How thick the two boards are, how big their squares, their discs and the checkers' men; and how big a card is, and the gap between two.</summary>
+        public const float BoardThick = 0.014f, FlipStep = 0.043f, FlipRound = 0.0185f, FlipThick = 0.0065f, ManStep = 0.044f, ManRound = 0.0178f, ManThick = 0.0105f;
+        public const float CardLong = 0.067f, CardWide = 0.048f, CardGap = 0.009f;
+
+        /// <summary>Where something lies on a board, or a card on the table: right on top of it. For the numbers, see each game's rules; checkers' are of the whole board.</summary>
+        public static Vector3 Place(Toy kind, int cell)
         {
-            var at = Thing("FourTable").At;
-            return new Vector3(at.x, TableTop + RackFoot + (row + 0.5f) * RackStep, at.y + (column - (Four.Wide - 1) * 0.5f) * RackStep);
+            if (kind == Toy.Four) return Hole(cell, Four.Tall);
+            if (kind == Toy.Pairs) return new Vector3(NookX + (cell / Pairs.Columns - (Pairs.Rows - 1) * 0.5f) * (CardLong + CardGap), TableTop, NookZ + (cell % Pairs.Columns - (Pairs.Columns - 1) * 0.5f) * (CardWide + CardGap));
+            float step = kind == Toy.Flip ? FlipStep : ManStep;
+            return new Vector3(NookX + (cell / 8 - 3.5f) * step, TableTop + BoardThick, NookZ + (cell % 8 - 3.5f) * step);
         }
 
         /// <summary>From a side of the table: straight ahead, and to the right of whoever sits there.</summary>
@@ -160,12 +204,21 @@ namespace Den.Sim
         public static Vector3 Right(int side) => side == 0 ? Vector3.back : Vector3.forward;
 
         /// <summary>Where a disc of theirs lies until it's needed, in three piles by their right hand. n: how many they've used before it.</summary>
-        public static Vector3 Pile(int side, int n)
+        public static Vector3 Pile(Toy kind, int side, int n)
         {
-            var at = Thing("FourTable").At;
-            const int high = Four.Most / 2 / 3;
+            bool flip = kind == Toy.Flip;
+            int high = flip ? 10 : Four.Most / 2 / 3;
+            n = Mathf.Clamp(n, 0, high * 3 - 1);
             int pile = n / high, level = high - 1 - n % high;
-            return new Vector3(at.x, TableTop + (level + 0.5f) * DiscThick, at.y) + Ahead(side) * -0.215f + Right(side) * (0.10f + 0.046f * pile);
+            return new Vector3(NookX, TableTop + (level + 0.5f) * (flip ? FlipThick : DiscThick), NookZ) + Ahead(side) * (flip ? -0.265f : -0.215f) + Right(side) * (0.10f + 0.046f * pile);
+        }
+
+        /// <summary>Where the men and the cards go that somebody has taken: by their left hand. n: how many they had before it.</summary>
+        public static Vector3 Won(Toy kind, int side, int n)
+        {
+            Vector3 at = new Vector3(NookX, TableTop, NookZ);
+            if (kind == Toy.Pairs) return at + Ahead(side) * -0.235f + Right(side) * -0.16f + Vector3.up * (0.001f + 0.0011f * n) + Ahead(side) * (0.0035f * (n % 3));
+            return at + Ahead(side) * (-0.215f - 0.042f * (n / 3 % 2)) + Right(side) * (-0.10f - 0.040f * (n % 3)) + Vector3.up * (ManThick * (n / 6));
         }
 
         static Vector2 Turned(Vector2 v, float degrees)
@@ -200,9 +253,15 @@ namespace Den.Sim
                     }
                     p = t.At + Turned(q, t.Turn);
                 }
+                if (p.y < -Deep + body) // in the nook, or in the wall next to it
+                {
+                    Vector2 nook = new Vector2(Mathf.Clamp(p.x, NookLeft + body, NookRight - body), Mathf.Max(p.y, -Deep - NookDeep + body)), room = new Vector2(Mathf.Clamp(p.x, -Wide + body, Wide - body), -Deep + body);
+                    p = (nook - p).sqrMagnitude < (room - p).sqrMagnitude ? nook : room;
+                    continue;
+                }
                 p.x = Mathf.Clamp(p.x, -Wide + body, Wide - body);
                 bool inDoor = outdoors && Mathf.Abs(p.x - DoorX) < DoorWide * 0.5f - body + 0.1f;
-                p.y = Mathf.Clamp(p.y, -Deep + body, inDoor ? Porch.y : Deep - body);
+                p.y = Mathf.Min(p.y, inDoor ? Porch.y : Deep - body);
             }
             return p;
         }
@@ -217,6 +276,7 @@ namespace Den.Sim
             string Fine(float v) => v.ToString("0.#####", CultureInfo.InvariantCulture);
             s.Append("{\n \"wide\": ").Append(N(Wide)).Append(", \"deep\": ").Append(N(Deep)).Append(", \"tall\": ").Append(N(Tall));
             s.Append(",\n \"door\": [").Append(N(DoorX)).Append(", ").Append(N(DoorWide)).Append(", ").Append(N(DoorTall)).Append(']');
+            s.Append(",\n \"nook\": [").Append(string.Join(", ", N(NookLeft), N(NookRight), N(NookDeep), N(NookTall))).Append(']');
             foreach (var tv in Tvs)
                 s.Append(tv.Turn == 180f ? ",\n \"screen\": [" : ",\n \"screen2\": [").Append(string.Join(", ", N(tv.Screen.x), N(tv.Screen.y), N(tv.Screen.z), N(tv.Wide), N(tv.Tall))).Append(']');
             s.Append(",\n \"things\": {");
@@ -225,7 +285,9 @@ namespace Den.Sim
             s.Append("\n },\n \"seats\": [");
             for (int i = 0; i < Seats.Length; i++)
                 s.Append(i > 0 ? "," : "").Append("\n  [\"").Append(Seats[i].Kind).Append("\", ").Append(string.Join(", ", N(Seats[i].At.x), N(Seats[i].At.y), N(Seats[i].Turn))).Append(']');
-            s.Append("\n ],\n \"four\": [").Append(string.Join(", ", Fine(StoolHeight), Fine(TableTop), Fine(RackFoot), Fine(RackStep), Fine(DiscRound), Fine(DiscThick))).Append("],\n \"body\": {");
+            s.Append("\n ],\n \"four\": [").Append(string.Join(", ", Fine(StoolHeight), Fine(TableTop), Fine(RackFoot), Fine(RackStep), Fine(DiscRound), Fine(DiscThick)));
+            s.Append("],\n \"boards\": [").Append(string.Join(", ", Fine(BoardThick), Fine(FlipStep), Fine(FlipRound), Fine(FlipThick), Fine(ManStep), Fine(ManRound), Fine(ManThick), Fine(CardLong), Fine(CardWide)));
+            s.Append("],\n \"boxes\": [").Append(string.Join(", ", Fine(BoxStep), Fine(BoxUp), Fine(BoxOut))).Append("],\n \"body\": {");
             var sizes = new List<string>();
             foreach (var (name, size) in Frame.Sizes()) sizes.Add("\"" + name + "\": " + N(size));
             s.Append(string.Join(", ", sizes)).Append("}\n}\n");

@@ -484,6 +484,9 @@ public static class Controls
 
     public static bool MusicPressed() => FpsKeyPressed(Music);
 
+    /// <summary>Q, or Y (triangle) on any gamepad: another game for the table in the nook.</summary>
+    public static bool SwapPressed() => FpsKeyPressed(HandBack0) || PadSwapPressed();
+
     // ================================================================ skating API
 
     /// <summary>
@@ -984,6 +987,12 @@ public static class Controls
         return kb != null && kb.escapeKey.wasPressedThisFrame;
     }
 
+    static bool PadSwapPressed()
+    {
+        foreach (var pad in Gamepad.all) if (pad.buttonNorth.wasPressedThisFrame) return true;
+        return false;
+    }
+
     /// <summary>Esc, or Start on any gamepad.</summary>
     public static bool PausePressed()
     {
@@ -1294,6 +1303,7 @@ public static class Controls
     public static bool KeyPressed(int keySet, int button) => Input.GetKeyDown(Keys[keySet, button]);
     public static bool EscapePressed() => Input.GetKeyDown(KeyCode.Escape);
     public static bool PausePressed() => EscapePressed();
+    static bool PadSwapPressed() => false;
 
     static bool FpsKeyHeld(KeyCode[] keys) { foreach (var k in keys) if (Input.GetKey(k)) return true; return false; }
     static bool FpsKeyPressed(KeyCode[] keys) { foreach (var k in keys) if (Input.GetKeyDown(k)) return true; return false; }
