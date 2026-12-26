@@ -77,12 +77,18 @@ static class Poses
             if (seat.Kind == Rest.Stool) // no television there
             {
                 foreach (int mood in new[] { 1, -1 }) Doing_((mood > 0 ? "won-" : "lost-") + name, 1, 0f, 0f, (g, v) => { Sit(g); g.Now = Doing.Seated; g.Mood = mood; }, ground: null);
-                foreach (var (kind, spots) in new[] { (Toy.Four, new[] { 0, 3, 6 }), (Toy.Flip, new[] { 0, 7, 27, 56, 63 }), (Toy.Pairs, new[] { 0, 9, Pairs.Cards - 1 }) })
+                foreach (var (kind, board, spots) in new (Toy, TableGame, int[])[]
+                {
+                    (Toy.Four, new Four(), new[] { 0, 3, 6 }), (Toy.Flip, new Flip(), new[] { 0, 7, 27, 56, 63 }), (Toy.Pairs, new Pairs(), new[] { 0, 9, Pairs.Cards - 1 }),
+                    (Toy.Blackjack, new Blackjack(), new[] { 0 }), (Toy.War, new War(), new[] { 0 }), (Toy.Fish, new Fish(), new[] { 0 }), (Toy.Eights, new Eights(), new[] { Eights.Draw }),
+                })
                     foreach (int spot in spots)
                         foreach (bool own in new[] { false, true }) // own: as their own camera has it
                         {
-                            var s = new Stance { Lift = 1f, Low = kind != Toy.Four, Own = own, Disc = TableHand.Own(seat.Style, TableHand.Target(kind, spot)) };
-                            s.Take(new Guest { Seat = n, Now = Doing.Seated, At = seat.At, Turn = seat.Turn }, 2f, 0.6f, TableHand.Target(kind, spot));
+                            board.Clear(0, 1);
+                            Vector3 at = TableHand.Target(board, kind, seat.Style, spot);
+                            var s = new Stance { Lift = 1f, Low = kind != Toy.Four, Own = own, Disc = TableHand.Own(seat.Style, at) };
+                            s.Take(new Guest { Seat = n, Now = Doing.Seated, At = seat.At, Turn = seat.Turn }, 2f, 0.6f, at);
                             Put((own ? "own-" : "table-") + kind.ToString().ToLowerInvariant() + spot, s, null);
                         }
                 continue;

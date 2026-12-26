@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Den
 {
     /// <summary>
-    /// The games of the nook (Art/Den/games.py): the four boxes on its shelf, the one that's on the table, and the right hands of whoever
+    /// The games of the nook (Art/Den/games.py): the four boxes on its shelf (all the card games come out of the last one), the one that's on the table, and the right hands of whoever
     /// sits there. The box of what's being played lies under the table for as long.
     /// </summary>
     public sealed class DenGames
@@ -19,13 +19,17 @@ namespace Den
         public int Helps = -1;
         /// <summary>The shelf can be seen. If not, neither can what stands on it.</summary>
         public bool Shelved = true;
+        /// <summary>The side whose cards our own player may see, or -1: see CardGame.Secret.</summary>
+        public int Eyes = -1;
         /// <summary>Another game has just been put on the table.</summary>
         public bool Swapped { get; private set; }
-        public DenBoard Board => boards[(int)kind];
+        public DenBoard Board => boards[On(kind)];
+        /// <summary>The one with the whole deck.</summary>
+        public readonly DenCards Cards;
 
         readonly DenBoard[] boards;
-        readonly Transform[] boxes = new Transform[4];
-        readonly float[] away = new float[4], pulled = new float[4]; // under the table; forward on the shelf
+        readonly Transform[] boxes = new Transform[ToyBox.Boxes];
+        readonly float[] away = new float[ToyBox.Boxes], pulled = new float[ToyBox.Boxes]; // under the table; forward on the shelf
         readonly DenMark mark;
         Toy kind;
         float since;
@@ -34,30 +38,37 @@ namespace Den
         public DenGames(Transform room)
         {
             var games = DenLook.Add("Games", room);
-            string[] names = { "BoxFour", "BoxFlip", "BoxDraughts", "BoxPairs" };
+            string[] names = { "BoxFour", "BoxFlip", "BoxDraughts", "BoxCards" };
             for (int i = 0; i < boxes.Length; i++) boxes[i] = games.Joint(names[i], Vector3.zero);
-            boards = new DenBoard[] { new DenFour(room), new DenFlip(room, games), new DenDraughts(room, games), new DenPairs(room, games) };
+            var pairs = new DenPairs(room, games);
+            Cards = new DenCards(room, games, pairs.Card);
+            boards = new DenBoard[] { new DenFour(room), new DenFlip(room, games), new DenDraughts(room, games), pairs, Cards };
             mark = new DenMark(room);
         }
+
+        /// <summary>Which of the boards that's played on.</summary>
+        static int On(Toy kind) => Mathf.Min((int)kind, (int)Toy.Pairs + 1);
 
         /// <summary>One frame: the hands first, since what's in them goes where they go.</summary>
         public void Step(Party party, float t, float dt)
         {
             var table = party.Table;
             Swapped = begun && table.Kind != kind;
-            since = !begun ? 9f : Swapped ? 0f : since + dt;
+            since = !begun ? 9f : On(table.Kind) != On(kind) ? 0f : since + dt; // from one card game to the next the cards stay on the table
             kind = table.Kind;
+            Cards.Eyes = Eyes;
             for (int side = 0; side < 2; side++) Hands[side].Step(table, party, side, dt);
             for (int i = 0; i < boards.Length; i++)
             {
-                bool on = i == (int)kind;
+                bool on = i == On(kind);
                 boards[i].Show(on, since);
                 boards[i].Helps = Helps;
                 if (on) boards[i].Step(party, Hands, t, dt);
             }
             for (int i = 0; i < boxes.Length; i++)
             {
-                away[i] = !begun ? (i == (int)kind ? 1f : 0f) : Mathf.MoveTowards(away[i], i == (int)kind ? 1f : 0f, dt / Fetch);
+                float out_of = i == ToyBox.Of(kind) ? 1f : 0f;
+                away[i] = !begun ? out_of : Mathf.MoveTowards(away[i], out_of, dt / Fetch);
                 pulled[i] = Mathf.MoveTowards(pulled[i], i == Chosen && away[i] == 0f ? 1f : 0f, dt * 6f);
                 float k = Q.Ease(away[i]), out_ = Q.Ease(pulled[i]);
                 bool flat = i != (int)Toy.Pairs; // the cards stay in their tray
@@ -78,7 +89,14 @@ namespace Den
         {
             var board = table.Board;
             if (Helps < 0 || kind == Toy.Four || !table.On(party) || table.Pouring || board.Over || board.Turn != Helps || table.Clock < board.Pause) { mark.Hide(); return; }
-            int hover = party.Guests[table.Who[Helps]].Hover, cell = kind == Toy.Draughts ? Draughts.Pointed(hover) : hover;
+            int hover = party.Guests[table.Who[Helps]].Hover;
+            if (board is CardGame cards)
+            {
+                if (cards.Marked(hover, out var at)) mark.Show(at + Vector3.up * 0.002f, new Vector2(Floor.CardLong + 0.009f, Floor.CardWide + 0.009f), board.Aim(hover) >= 0 ? DenLook.Rgb(0xFFD34A) : DenLook.Rgb(0x9A9AA8), t);
+                else mark.Hide();
+                return;
+            }
+            int cell = kind == Toy.Draughts ? Draughts.Pointed(hover) : hover;
             bool fits = kind == Toy.Draughts ? board.Aim(hover) >= 0 || Draughts.Picked(hover) < 0 && ((Draughts)board).Moves(Draughts.Square(cell)) : board.Fits(cell);
             Vector2 size = kind == Toy.Pairs ? new Vector2(Floor.CardLong + 0.007f, Floor.CardWide + 0.007f) : Vector2.one * (kind == Toy.Flip ? Floor.FlipStep : Floor.ManStep);
             mark.Show(Floor.Place(kind, cell) + Vector3.up * 0.002f, size, fits ? DenLook.Rgb(0xFFD34A) : DenLook.Rgb(0x9A9AA8), t);

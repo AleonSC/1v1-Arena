@@ -238,6 +238,26 @@ public static class Pixel
         UI.Image(new Rect(centre.x - radius, centre.y - radius, radius * 2f, radius * 2f), t, c);
     }
 
+    static readonly string[] suitArt =
+    {
+        ".##...##.|####.####|#########|#########|#########|.#######.|..#####..|...###...|....#....",
+        "....#....|...###...|..#####..|.#######.|#########|#########|####.####|.##.#.##.|...###...",
+        "....#....|...###...|..#####..|.#######.|#########|.#######.|..#####..|...###...|....#....",
+        "...###...|..#####..|..#####..|.##.#.##.|####.####|#########|####.####|.##.#.##.|...###...",
+    };
+    static readonly Texture2D[] suits = new Texture2D[4];
+
+    /// <summary>What's on a card: a heart, a spade, a diamond or a club, 9 squares wide and high.</summary>
+    public static void Suit(Vector2 centre, float size, int suit, Color c)
+    {
+        if (suits[suit] == null)
+        {
+            var rows = suitArt[suit].Split('|');
+            suits[suit] = Dots(9, 9, (x, y) => rows[8 - y][x] == '#' ? Color.white : Color.clear);
+        }
+        UI.Image(new Rect(centre.x - size / 2f, centre.y - size / 2f, size, size), suits[suit], c);
+    }
+
     /// <summary>A check mark, 7 squares wide and 5 high.</summary>
     public static void Check(Vector2 centre, float size, Color c)
     {

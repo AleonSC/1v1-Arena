@@ -13,8 +13,7 @@ namespace Den.Sim
         /// <summary>How long you can look at a finished game, and how long it takes to tidy up.</summary>
         public const float Rest = 4.5f, Tidy = 1.5f;
 
-        static readonly int Kinds = System.Enum.GetValues(typeof(Toy)).Length;
-        readonly TableGame[] all = { new Four(), new Flip(), new Draughts(), new Pairs() };
+        readonly TableGame[] all = { new Four(), new Flip(), new Draughts(), new Pairs(), new Blackjack(), new Poker(), new War(), new Fish(), new Eights() };
         readonly System.Random dice = new System.Random();
         readonly byte[] bytes = new byte[TableGame.Size];
 
@@ -84,11 +83,12 @@ namespace Den.Sim
         public bool Ask(Party party, Guest g, Toy kind)
         {
             if (kind == Kind || !MaySwap(party, g)) return false;
-            g.Pick = Number * 8 + (int)kind + 1;
+            g.Pick = Number * Slots + (int)kind + 1;
             g.PickFor = 1.5f;
             return true;
         }
-        public const int Picks = 256 * 8;
+        const int Slots = 16; // more than there are games
+        public const int Picks = 256 * Slots;
         /// <summary>The biggest thing anybody can point at, whichever game it is: see Draughts.Far.</summary>
         public const int Far = 64 * 65 - 1;
 
@@ -105,15 +105,15 @@ namespace Den.Sim
 
             foreach (var g in party.Guests)
             {
-                int kind = g.Here ? g.Pick - Number * 8 - 1 : -1;
-                if (kind < 0 || kind >= Kinds || kind == (int)Kind || !MaySwap(party, g)) continue;
+                int kind = g.Here ? g.Pick - Number * Slots - 1 : -1;
+                if (kind < 0 || kind >= ToyBox.Count || kind == (int)Kind || !MaySwap(party, g)) continue;
                 Kind = (Toy)kind;
                 Begin(g.Side >= 0 ? 1 - g.Side : 1 - Board.First); // you pick, they begin
                 return;
             }
 
             if (Pouring) { if (Clock > Tidy) Begin(next); return; }
-            if (Board.Over && Clock > Rest) { Empty(Board.Winner >= 0 ? 1 - Board.Winner : 1 - Board.First); return; } // whoever lost begins
+            if (Board.Over && Clock > Mathf.Max(Rest, Board.Suspense + 3f)) { Empty(Board.Winner >= 0 ? 1 - Board.Winner : 1 - Board.First); return; } // whoever lost begins
             int one = Sitting(party, 0), two = Sitting(party, 1);
             // Whoever has gone home doesn't come back to their game.
             for (int side = 0; side < 2; side++) if (Who[side] >= 0 && !party.Guests[Who[side]].Here) { Forget(0); return; }
@@ -173,7 +173,7 @@ namespace Den.Sim
             Wins[0] = r.ReadByte(); Wins[1] = r.ReadByte();
             int how = r.ReadByte();
             Pouring = (how & 1) != 0;
-            Kind = (Toy)Mathf.Min(how >> 1, Kinds - 1);
+            Kind = (Toy)Mathf.Min(how >> 1, ToyBox.Count - 1);
             r.Read(bytes, 0, bytes.Length);
             Board.Load(bytes);
             told = Board.Count & 255;
@@ -200,7 +200,7 @@ namespace Den.Sim
                 bool again = at == now - 1; // it was theirs just before
                 at = now;
                 plan = board.Think(Mathf.Clamp(skill, 0, 2), dice);
-                wait = (again ? 0.5f : 0.8f) + (float)dice.NextDouble() * (again ? 0.4f : 1.1f);
+                wait = table.Kind == Toy.War ? 0.35f : (again ? 0.5f : 0.8f) + (float)dice.NextDouble() * (again ? 0.4f : 1.1f) + board.Linger; // in War there's nothing to think about
                 look = 0.35f;
             }
             wait -= dt; look -= dt;

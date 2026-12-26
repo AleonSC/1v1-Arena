@@ -63,7 +63,7 @@ cells('Decal', ['Street'], 1152, 1728, 896, 320, 1)
 cells('Decal', ['Clock'], 1536, 1536, 192, 192, 1)
 cells('Decal', ['Switch'], 1728, 1536, 96, 192, 1)
 cells('Decal', ['Tag'], 1824, 1536, 224, 192, 1)
-cells('Card', ['Card%d' % i for i in range(24)] + ['CardBack'], 0, 0, 256, 358, 8)  # rank * 2, plus 1 for a black one, as in Pairs.cs
+cells('Card', ['Card%d' % i for i in range(52)] + ['CardBack'], 0, 0, 227, 317, 9)  # rank * 4 + suit, the odd ones black, as in Cards.cs
 
 
 def cell(name, inset=2, flip=False):

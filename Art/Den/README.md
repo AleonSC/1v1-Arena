@@ -29,8 +29,9 @@ python3 light.py air       # the light on whoever walks about
 - Every mesh is named `Part_Material`, and the game finds parts by that. `base.py` and `DenLook.cs` hold the same table of materials.
 - **The wall behind the camera** (`near()` in `room.py`, parts named `Near_*`) is only shown once the room has been turned: `DenRoom.cs` hides it while the camera stands outside.
 - **The game nook** (`nook.py`) is behind that wall, and shown with it. Only its floor, the table and the stools (part `Nook`) can always be seen. `python3 look.py nook` and `look.py games` are what the game shows of it.
-- **The games:** Connect Four's rack and discs are in `four.py`, the boxes on the shelf, the boards, men, discs and cards in `games.py`, the cards' faces in `textures.py`. How big a square, a disc or a card is comes from `Floor.cs`, by way of `layout.json`.
+- **The games:** Connect Four's rack and discs are in `four.py`, the boxes on the shelf, the boards, men, discs, cards, racks and chips in `games.py`, the cards' faces in `textures.py`. How big a square, a disc or a card is comes from `Floor.cs`, by way of `layout.json`.
 - **Another game** needs its rules (`Den/Sim/TableGame.cs`) and a name in `Toy`, its pieces (`DenBoards.cs`), a box and a place on the shelf, and its line in `ToyNames` and `ToyRules` (`GameManager.DenTable.cs`).
+- **Another card game** needs less: a `CardGame` (`Den/Sim/Cards.cs`) that says where every card lies, a name at the end of `Toy`, its line in `ToyNames` and `ToyRules`, and its words in `GameManager.DenCards.cs`. The cards, chips and racks are there already (`DenCards.cs`).
 - **Angry faces:** `Scowl` (brows and lids) and `Grit` (teeth) in `kid.py` are only shown in the face-off before a match. Anything new on the head is measured by the game, so noses still meet: `DenKid.cs`, `Measure`.
 - **A new thing to wear:** model it in `wear.py` under a name of its own, export, then add a line to `Den/Sim/Locker.cs` that says what it's called and how it's won.
 - `python3 look.py room` or `python3 look.py Tv` draws a quick preview into `work/`.

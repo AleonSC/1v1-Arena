@@ -36,6 +36,7 @@ namespace Den
         readonly float[] menu = new float[2], noise = new float[2];
         bool placed;
         int facing; // the TV that the camera is in front of, for that shot
+        int through = -1; // whose eyes it looks through at the table
 
         /// <summary>How far the room has been turned, in degrees: 0 is the picture from where the wall is missing. And how much higher the camera is than there.</summary>
         public float Yaw { get; private set; }
@@ -328,6 +329,9 @@ namespace Den
             // Into the nook's picture and out of it there's a cut: on the way round everybody would get dizzy.
             bool there = shot == Shot.Table || shot == Shot.Shelf || shot == Shot.Room && view == View.Nook;
             if (there != nookside) { nookside = there; placed = false; }
+            int whose = shot == Shot.Table ? whom : -1;
+            if (whose >= 0 && through >= 0 && whose != through) placed = false; // two who take turns to look at their cards
+            through = whose;
             if (!placed) { placed = true; at = toAt; look = toLook; fov = toFov; atSpeed = lookSpeed = Vector3.zero; }
             float time = shot == Shot.Room ? Mathf.Lerp(0.42f, 0.07f, Mathf.Clamp01(turning * 4f)) : 0.34f;
             turning = Mathf.Max(0f, turning - dt);
@@ -382,6 +386,7 @@ namespace Den
         public int Cell(Vector2 pixel, Toy kind)
         {
             Ray ray = cam.ScreenPointToRay(pixel);
+            if (kind > Toy.Pairs) return Games.Cards.Under(ray);
             if (kind == Toy.Four)
             {
                 Vector3 low = Floor.Hole(0, -0.5f);
@@ -407,7 +412,7 @@ namespace Den
             Ray ray = cam.ScreenPointToRay(pixel);
             if (ray.direction.z > -1e-3f) return -1;
             Vector3 p = ray.GetPoint((Floor.BoxOut + 0.03f - ray.origin.z) / ray.direction.z);
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < ToyBox.Boxes; i++)
             {
                 Vector3 off = p - Floor.Box(i);
                 if (Mathf.Abs(off.x) < Floor.BoxStep * 0.5f && off.y > -0.04f && off.y < Floor.BoxTall + 0.06f) return i;

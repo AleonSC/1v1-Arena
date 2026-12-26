@@ -473,34 +473,83 @@ def Prints():
     Image.fromarray(a).resize((1024, 512), Image.LANCZOS).save(os.path.join(OUT, 'Prints.png'), optimize=True); print('Prints')
 
 
-def suit(size, black, tone):
-    """A heart, or a spade: the same upside down, with a foot."""
-    k = 4; im = Image.new('L', (size * k, size * k)); d = ImageDraw.Draw(im); c, r = size * k / 2, size * k / 34; way = -1 if black else 1
-    d.polygon([(c + 15.5 * r * math.sin(v) ** 3, c - r * (-1 if not black else 2) - way * r * (12.4 * math.cos(v) - 4.8 * math.cos(2 * v) - 2 * math.cos(3 * v) - math.cos(4 * v)) * 0.94) for v in np.linspace(0, 2 * math.pi, 160)], fill=255)
-    if black: d.polygon([(c, c + 2 * r), (c + 2 * r, c + 9 * r), (c + 7 * r, c + 15 * r), (c - 7 * r, c + 15 * r), (c - 2 * r, c + 9 * r)], fill=255)
-    out = Image.new('RGBA', (size, size), hexed(tone) + (0,)); out.putalpha(im.resize((size, size), Image.LANCZOS)); return out
+SUITS = ('#c8202c', '#1c1c22', '#d8352a', '#1c1c22')
+
+
+def suit(size, which, tone=None):
+    """A heart, a spade (the same upside down, with a foot), a diamond or a club."""
+    k = 4; im = Image.new('L', (size * k, size * k)); d = ImageDraw.Draw(im); c, r = size * k / 2, size * k / 34; way = -1 if which == 1 else 1
+    if which < 2: d.polygon([(c + 15.5 * r * math.sin(v) ** 3, c - r * (-1 if which == 0 else 2) - way * r * (12.4 * math.cos(v) - 4.8 * math.cos(2 * v) - 2 * math.cos(3 * v) - math.cos(4 * v)) * 0.94) for v in np.linspace(0, 2 * math.pi, 160)], fill=255)
+    elif which == 2:  # its sides bend in a little
+        q = [(0, -16), (12.6, 0), (0, 16), (-12.6, 0)]; edge = []
+        for (x0, y0), (x1, y1) in zip(q, q[1:] + q[:1]):
+            for t in np.linspace(0, 1, 12, endpoint=False): b = 1 - 0.14 * math.sin(t * math.pi); edge.append((c + r * b * (x0 + (x1 - x0) * t), c + r * b * (y0 + (y1 - y0) * t)))
+        d.polygon(edge, fill=255)
+    else:
+        for x, y in ((0, -7.6), (-7.9, 2.6), (7.9, 2.6)): d.ellipse((c + (x - 7.4) * r, c + (y - 7.4) * r, c + (x + 7.4) * r, c + (y + 7.4) * r), fill=255)
+        d.polygon([(c - 3 * r, c - 3 * r), (c + 3 * r, c - 3 * r), (c + 3 * r, c + 6 * r), (c - 3 * r, c + 6 * r)], fill=255)
+    if which in (1, 3): d.polygon([(c, c + 1 * r), (c + 2 * r, c + 9 * r), (c + 7 * r, c + 15 * r), (c - 7 * r, c + 15 * r), (c - 2 * r, c + 9 * r)], fill=255)
+    out = Image.new('RGBA', (size, size), hexed(tone or SUITS[which]) + (0,)); out.putalpha(im.resize((size, size), Image.LANCZOS)); return out
+
+
+def court(rank, which, w, h):
+    """Half a jack, queen or king, down to the middle of the card: a head with what belongs on it, over a coat in the colours of their suit."""
+    k = 3; im = Image.new('RGB', (w * k, h * k), hexed('#f3e6c4')); d = ImageDraw.Draw(im); c = w * k / 2; ink = hexed('#1c1c22'); gold = hexed('#e2a92e')
+    main, other = [('#c8202c', '#2a4f9e'), ('#2b3a78', '#c0392f'), ('#d8652a', '#1f7a6c'), ('#23614a', '#c0392f')][which]; main, other = hexed(main), hexed(other)
+    skin, hair = hexed('#f1c9a0'), hexed(('#8a4a22', '#2a2226', '#c98a2c', '#5a3420')[which])
+    P = lambda *q: [(c + x * k, y * k) for x, y in q]
+    E = lambda x, y, a, b, **f: d.ellipse((c + (x - a) * k, (y - b) * k, c + (x + a) * k, (y + b) * k), **f)
+    d.polygon(P((-58, h + 2), (-52, 92), (-26, 76), (26, 76), (52, 92), (58, h + 2)), fill=main, outline=ink, width=2 * k)
+    d.polygon(P((-17, 74), (17, 74), (0, h + 8)), fill=hexed('#f7f0de'), outline=ink, width=2 * k)
+    for x in (-1, 1):
+        d.polygon(P((x * 17, 74), (x * 34, 80), (x * 20, h + 6), (x * 4, h + 6)), fill=other, outline=ink, width=2 * k)
+        for y in range(94, h, 16): E(x * 42, y, 3.6, 3.6, fill=gold)
+    if rank == 'Q': E(0, 56, 29, 32, fill=hair, outline=ink, width=2 * k)
+    else: d.rounded_rectangle((c - 24 * k, 30 * k, c + 24 * k, 72 * k), 9 * k, fill=hair, outline=ink, width=2 * k)
+    d.rounded_rectangle((c - 18 * k, 30 * k, c + 18 * k, 78 * k), 17 * k, fill=skin, outline=ink, width=2 * k)
+    if rank == 'K':
+        d.pieslice((c - 19 * k, 40 * k, c + 19 * k, 88 * k), 0, 180, fill=hair, outline=ink, width=2 * k); d.rounded_rectangle((c - 11 * k, 58 * k, c + 11 * k, 64 * k), 3 * k, fill=hair); d.line(P((-5, 69), (5, 69)), fill=skin, width=3 * k)
+    else: d.arc((c - 6 * k, 58 * k, c + 6 * k, 68 * k), 15, 165, fill=hexed('#b03a30'), width=(4 if rank == 'Q' else 3) * k)
+    for x in (-7.5, 7.5): E(x, 48, 2.6, 3.2, fill=ink); d.line(P((x - 4, 42), (x + 4, 42)), fill=ink, width=2 * k)
+    d.line(P((0, 49), (-2, 57), (2, 57)), fill=hexed('#c98a62'), width=2 * k)
+    if rank == 'K':
+        d.polygon(P((-27, 35), (-31, 6), (-16, 20), (0, 2), (16, 20), (31, 6), (27, 35)), fill=gold, outline=ink, width=2 * k); d.rectangle((c - 27 * k, 29 * k, c + 27 * k, 36 * k), fill=main, outline=ink, width=k)
+        for x, y in ((-31, 6), (0, 3), (31, 6)): E(x, y, 4, 4, fill=other, outline=ink, width=k)
+    elif rank == 'Q':
+        d.polygon(P((-23, 34), (-25, 17), (-12, 25), (0, 10), (12, 25), (25, 17), (23, 34)), fill=gold, outline=ink, width=2 * k)
+        for x, y in ((-25, 16), (0, 9), (25, 16)): E(x, y, 3.6, 3.6, fill=hexed('#f7f0de'), outline=ink, width=k)
+    else:
+        d.polygon(P((-28, 34), (-24, 16), (10, 9), (28, 22), (27, 35)), fill=other, outline=ink, width=2 * k); d.rectangle((c - 28 * k, 28 * k, c + 27 * k, 35 * k), fill=gold, outline=ink, width=k)
+        d.line([(c + (20 + 17 * math.sin(t * 1.5)) * k, (24 - 20 * t) * k) for t in np.linspace(0, 1, 14)], fill=hexed('#f7f0de'), width=6 * k, joint='curve')
+    return im.resize((w, h), Image.LANCZOS)
 
 
 def Cards():
-    """The deck on the shelf in the nook: twelve ranks in red, the same in black, and the back. Large signs: they're read from across a table."""
+    """The deck on the shelf in the nook. Large signs, read from across a table; the rank and the suit are along the left, where a card shows that lies under others."""
     im = Image.new('RGB', (SHEET, SHEET), (246, 242, 232))
     for name, (kind, x, y, w, h) in cells().items():
         if kind != 'Card': continue
         n = name[4:]; card = Image.new('RGB', (w, h), (250, 247, 238)); d = ImageDraw.Draw(card)
         if n == 'Back':
-            d.rounded_rectangle((12, 12, w - 13, h - 13), 16, fill=hexed('#2a4f9e')); d.rounded_rectangle((22, 22, w - 23, h - 23), 10, outline=hexed('#e8dfc8'), width=4)
+            d.rounded_rectangle((11, 11, w - 12, h - 12), 14, fill=hexed('#2a4f9e')); d.rounded_rectangle((20, 20, w - 21, h - 21), 9, outline=hexed('#e8dfc8'), width=4)
             net = Image.new('L', (w, h)); e = ImageDraw.Draw(net)
-            for k in range(-h, w + h, 22): e.line((k, 0, k + h, h), fill=70, width=3); e.line((k, h, k + h, 0), fill=70, width=3)
-            hole = Image.new('L', (w, h)); ImageDraw.Draw(hole).rounded_rectangle((30, 30, w - 31, h - 31), 6, fill=255)
+            for k in range(-h, w + h, 20): e.line((k, 0, k + h, h), fill=70, width=3); e.line((k, h, k + h, 0), fill=70, width=3)
+            hole = Image.new('L', (w, h)); ImageDraw.Draw(hole).rounded_rectangle((27, 27, w - 28, h - 28), 6, fill=255)
             card.paste(Image.new('RGB', (w, h), hexed('#e8dfc8')), (0, 0), ImageChops.multiply(net, hole))
-            d.ellipse((w / 2 - 66, h / 2 - 66, w / 2 + 66, h / 2 + 66), fill=hexed('#c0392f'), outline=hexed('#e8dfc8'), width=6); d.text((w / 2, h / 2 - 3), '1v1', font=BIG(62), fill=hexed('#f6e7b8'), anchor='mm')
+            d.ellipse((w / 2 - 58, h / 2 - 58, w / 2 + 58, h / 2 + 58), fill=hexed('#c0392f'), outline=hexed('#e8dfc8'), width=6); d.text((w / 2, h / 2 - 3), '1v1', font=BIG(54), fill=hexed('#f6e7b8'), anchor='mm')
         else:
-            i = int(n); rank, black = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q'][i >> 1], i & 1; tone = '#1c1c22' if black else '#c8202c'
-            half = Image.new('RGBA', (w, h // 2)); e = ImageDraw.Draw(half)
-            e.text((86 if rank != '10' else 88, h // 4 + 6), rank, font=BIG(118 if rank not in ('10', 'Q') else 82 if rank == '10' else 104), fill=hexed(tone) + (255,), anchor='mm'); s = suit(84, black, tone); half.alpha_composite(s, (w - 98, h // 4 - 38))
-            card.paste(half, (0, 0), half); half = half.rotate(180); card.paste(half, (0, h - h // 2), half); d.line((26, h // 2, w - 27, h // 2), fill=hexed('#d8d0bc'), width=3)
+            i = int(n); rank, which = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'][i >> 2], i & 3; tone = hexed(SUITS[which])
+            if rank in 'JQK':  # both halves of the picture, each the right way up for one of them
+                box = (62, 26, w - 62, h - 26); a = court(rank, which, box[2] - box[0], (box[3] - box[1]) // 2 + 1)
+                card.paste(a.rotate(180), (box[0], h // 2)); card.paste(a, (box[0], box[1])); d.rectangle(box, outline=tone, width=3); d.line((box[0], h // 2, box[2], h // 2), fill=tone, width=3)
+            else: s = suit(150 if rank == 'A' else 112, which); card.paste(s, ((w - s.width) // 2, (h - s.height) // 2), s)
+            corner = Image.new('RGBA', (w, h))
+            size = d.textbbox((0, 0), rank, font=BIG(74)); wide = min(50, size[2] - size[0])  # a wide one is squeezed: there's not much room before the next card
+            sign = Image.new('RGBA', (size[2] - size[0] + 2, size[3] - size[1] + 2)); ImageDraw.Draw(sign).text((1 - size[0], 1 - size[1]), rank, font=BIG(74), fill=tone + (255,))
+            corner.alpha_composite(sign.resize((wide, sign.height), Image.LANCZOS), (35 - wide // 2, 47 - sign.height // 2))
+            corner.alpha_composite(suit(48, which), (11, 88)); card.paste(corner, (0, 0), corner); corner = corner.rotate(180); card.paste(corner, (0, 0), corner)
         im.paste(card, (x, y))
-    store('Cards', im.resize((1024, 1024), Image.LANCZOS), Image.new('L', (1024, 1024), 128))
+    store('Cards', im, Image.new('L', im.size, 128))
 
 
 ALL = [Carpet, Wallpaper, Rug, Plaid, Quilt, Stripes, Jazz, Denim, Hair, Posters, Decals, Prints, Cards]
