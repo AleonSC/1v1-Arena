@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Den.Sim
 {
-    public enum Doing : byte { Away, Entering, Greeting, Free, Walking, Sitting, Seated, Unpacking, Linked, Packing, Rising, Dressing, Leaving }
+    public enum Doing : byte { Away, Entering, Greeting, Free, Walking, Sitting, Seated, Unpacking, Linked, Packing, Rising, Dressing, Arcade, Leaving }
 
     /// <summary>
     /// One kid in the room. Whoever plays them steps them; other machines only show what they're told. Everything their body
@@ -91,14 +91,14 @@ namespace Den.Sim
             }
             foreach (var s in Floor.Spots)
             {
-                if (s.What == Use.Wardrobe && all.Dressing(this)) continue; // there's one mirror
+                if (s.What == Use.Wardrobe && all.Dressing(this) || s.What == Use.Arcade && all.AtArcade(this)) continue; // there's one mirror, and one player at a time
                 float d = s.Far(At) / s.Reach;
                 if (d < least) { least = d; best = s.What; seat = -1; }
             }
             return best;
         }
 
-        /// <summary>Off to a seat, the wardrobe or the door.</summary>
+        /// <summary>Off to a seat, the wardrobe, the arcade or the door.</summary>
         public void Go(Use what, int seat = -1)
         {
             Goal = what;
@@ -207,6 +207,11 @@ namespace Den.Sim
                     Pace = 0f;
                     Turn = Toward(Turn, Floor.Mirrored + Spin, 360f * dt);
                     break;
+                case Doing.Arcade:
+                    Pace = 0f;
+                    At = Vector2.Lerp(At, Floor.ArcadeStand, 1f - Mathf.Exp(-dt * 12f));
+                    Turn = Toward(Turn, 90f, 420f * dt);
+                    break;
                 case Doing.Leaving:
                     if (At.y < Floor.Deep && (all.Door < 0.95f || all.Entering)) { Pace = 0f; Turn = Toward(Turn, Facing(Floor.Porch - At), 420f * dt); break; } // it opens towards them, and whoever comes in goes first
                     if (Walk(Floor.Porch, dt, true)) Vanish();
@@ -234,6 +239,7 @@ namespace Den.Sim
                 if (p.What != Goal) continue;
                 if (!(Walk(Way(p.From), dt, false) && (At - p.From).magnitude < 0.12f) && Clock < 5f) return;
                 if (Goal == Use.Wardrobe) { Spin = 0f; Set(Doing.Dressing); }
+                else if (Goal == Use.Arcade) Set(all.AtArcade(this) ? Doing.Free : Doing.Arcade); // or someone was quicker
                 else if (Goal == Use.Door) Set(Doing.Leaving);
                 else Set(Doing.Free);
                 return;

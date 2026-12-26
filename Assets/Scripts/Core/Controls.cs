@@ -62,6 +62,24 @@ public struct GearInput
     public bool Left, Right, Up, Down;
 }
 
+/// <summary>The arcade cabinet in the living room: walk and shoot, seen from above.</summary>
+public struct BlasterInput
+{
+    /// <summary>Length ≤ 1.</summary>
+    public Vector2 Move;
+    /// <summary>Which way the right stick points, or nothing.</summary>
+    public Vector2 Aim;
+    /// <summary>Held: fire without the mouse, and the mouse's own button.</summary>
+    public bool Fire, Hold;
+    /// <summary>Held: the gun's one trick.</summary>
+    public bool Dump;
+    /// <summary>Pressed this frame: START, and the mouse's button.</summary>
+    public bool Start, Click;
+    /// <summary>Where the mouse is (same units as Controls.Pointer), if it's theirs.</summary>
+    public bool HasMouse;
+    public Vector2 Mouse;
+}
+
 /// <summary>A hand on the table, for games played by pointing: a mouse, or a cursor moved with a stick or keys.</summary>
 public struct HandInput
 {
@@ -219,6 +237,11 @@ public struct PointerEvent
 ///   Alone on this machine: J K L I also attack
 ///   Gamepad: X light, Y (or RB) heavy, B special, A (or LB) throw, RT dash, LT weave
 ///   In Saber Duel RT is special and B dash, and the right stick uses the Force: see TriggerSpecial and ForceStick
+///
+/// The arcade in the living room uses Controls.LocalBlaster(who):
+///   Player 1: W A S D move, the mouse aims, left click fires, Space fires and aims by itself, right click (or E) Mag Dump
+///   Player 2: Arrows, Enter fires, Right Shift (or numpad 0) Mag Dump
+///   Gamepad:  left stick, right stick aims, RT (or RB) fires, A fires and aims by itself, LT (or LB) Mag Dump, B steps away
 ///
 /// While the game is paused every player's input stands still: see Freeze.
 ///
@@ -581,6 +604,32 @@ public static class Controls
         swungFrom = pixel;
         return turn;
     }
+
+    // ================================================================ arcade API
+
+    /// <summary>who: 0 / 1 = that local player's devices, -1 = everything on this machine.</summary>
+    public static BlasterInput LocalBlaster(int who)
+    {
+        var input = new BlasterInput { Move = LocalWalk(who), Fire = LocalHeld(who, Action), Start = LocalPressed(who, Action) };
+        var stick = PadLook(who);
+        if (stick.sqrMagnitude > 0.09f) input.Aim = stick.normalized;
+        input.Fire |= PadFire(who);
+        input.Dump = PadAim(who);
+        if (input.Aim != Vector2.zero || PadFire(who) || input.Dump) onPad[who + 1] = true;
+        if (who != 1)
+        {
+            input.HasMouse = LocalPointer(out input.Mouse, unused);
+            foreach (var e in unused) input.Click |= e.Down;
+            input.Hold = MouseHeld();
+            input.Dump |= AimMouseHeld() || FpsKeyHeld(HandNext0);
+            if (input.Hold) onPad[who + 1] = false;
+        }
+        if (who != 0) input.Dump |= FpsKeyHeld(FpsJump1);
+        return input;
+    }
+
+    /// <summary>The gamepad's button for going back is down. On keys it's Esc, for everybody.</summary>
+    public static bool LocalAway(int who) => PadCrouch(who);
 
     // ================================================================ hand API
 

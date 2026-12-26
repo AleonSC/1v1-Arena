@@ -64,6 +64,14 @@ static class Poses
         Doing_("dress", 1, 1f, 1f, (g, v) => { g.Now = Doing.Dressing; g.Clock = v; });
         Doing_("cheer", 2, 0f, 0.2f, (g, v) => { g.Now = Doing.Free; g.Mood = 1f; });
         Doing_("sulk", 1, 0f, 0f, (g, v) => { g.Now = Doing.Free; g.Mood = -1f; });
+        // At the arcade: the stick at rest and pushed all round.
+        foreach (bool own in new[] { false, true })
+            Many(own ? "own-arcade" : "arcade", 9, 0f, 8f, (s, v) =>
+            {
+                s.Own = own; s.Fires = v > 0f;
+                s.Stick = v > 0f ? VectorSector.Way(v * Mathf.PI / 4f) : Vector2.zero;
+                s.Take(new Guest { Now = Doing.Arcade, Clock = 1f, At = Floor.ArcadeStand, Turn = 90f }, 2f + v, 0.6f, Floor.ArcadeGlass);
+            }, own ? null : (float?)0f);
         var seen = new HashSet<(Rest, int)>();
         for (int i = 0; i < Floor.Seats.Length; i++)
         {
