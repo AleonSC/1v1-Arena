@@ -56,12 +56,13 @@ For friends who are somewhere else.
   host's firewall — Windows usually asks the first time you host.
 - The red player's machine runs the match; the blue player's and the spectators' stream the picture (~30 updates/sec). Everything goes through the host's machine, so the best connection should host.
   Expect the joiner to feel the ping: next to nothing over LAN, typically 5–40 ms over a direct Tailscale connection.
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Taken, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War and The Handoff the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Taken, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Golden Parachute, Drop Quiz, Taken, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War and The Handoff the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Golden Parachute, Taken, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - In Ripcord the joiner's pull is judged on their own screen, so ping doesn't spoil the timing. In Redline the joiner's whole car runs on their own machine, for the same reason.
 - In Cube Rage the joiner's pieces move at once; the host is told after.
 - In Updraft the joiner's plane leaves at the moment they let go on their own screen.
+- In Drop Quiz a buzz counts from when it was pressed on the joiner's own screen, so ping doesn't decide who was first.
 - In The Handoff the host's pick only goes out once the cases are open.
 - If Player 2 drops mid-match, or nothing is heard from them for a few seconds, the host pauses until they're back.
 
@@ -625,6 +626,32 @@ At half its spin a blade wakes its beast, which floats above it and uses its pow
 
 Vs bot / online the arrows turn the cube too.
 
+**Golden Parachute (behind you, split screen locally):** you both jump out of a plane, with one parachute between you. Have it on your back when it opens.
+
+| | Steer | Dive (let go: brake) | Lunge / roll away / tug |
+|---|---|---|---|
+| Player 1 | W A S D | Hold Space | Click or F |
+| Player 2 | Arrows | Hold Right Shift | Enter |
+| Gamepad | Left stick | Hold A | RT |
+
+- **Catch it:** it was thrown out first, so dive after it.
+- **Buckles:** four, and each takes a few seconds. The fourth opens the parachute and wins. At 420 m it opens by itself, for whoever has it.
+- **Lunge** at whoever has it and you both have hold of it: hammer the button. Every buckle helps to hold on.
+- **Roll** away from a lunge when you have it on.
+- **Geese, cows and falling pianos** cost you a buckle or the parachute. Balloons and blimps bounce you back up.
+
+**Drop Quiz (shared screen):** a quiz show. You each stand on a trapdoor held by four bolts, over a tank of slime.
+
+| | Buzz, then dare | Answer (the one on that side) | Turn the dial |
+|---|---|---|---|
+| Player 1 | Space | W A S D | A D, faster W S |
+| Player 2 | Enter | Arrows | ← →, faster ↑ ↓ |
+| Gamepad | A | Left stick | Left stick |
+
+- **First to buzz answers.** Right: your rival loses a bolt. Wrong, or too slow: you do.
+- **Dare them:** press the button again and your rival has to answer instead. Three times a match. If they know it, you lose the bolt.
+- **Nobody buzzes?** Then you both answer in secret, and everyone who's wrong loses a bolt.
+- **Numbers:** you both turn a dial, and the nearest wins. Exactly right also gives you a bolt back.
 **Updraft (balcony, then behind your own plane):** two players at the top of a skyscraper, one sheet of paper each. Fold a plane, throw it, and the air does the rest.
 1. **Fold (60 seconds):** six settings. Every change is flown at once in still air, and the chart says what's wrong with it. Up/down to choose, left/right to change, Action when done. Or the mouse vs the bot and online.
 2. **Throw:** aim, hold Action (or click) to wind up, let go. Hold too long and your hand shakes. The dots show how it will set off; gusts can still change that.
@@ -707,6 +734,8 @@ Vs bot / online the arrows turn the cube too.
 | Last Train | Over the shoulder while you pick, from the side while it plays out (split screen locally) | Three hits (2 minutes; time-out: most hearts, then the next hit) |
 | Ripcord | Stadium camera | Out-spin the other blade, or knock it out of the dish (75 seconds; time-out: most spin) |
 | Cube Rage | First person (split screen locally) | Rebuild your smashed cube first (3½ minutes; time-out: most pieces in place) |
+| Golden Parachute | Behind you (split screen locally) | Wear the only parachute when it opens (at 420 m at the latest) |
+| Drop Quiz | One screen for both | Your rival's four bolts come out first, and down they go (no time limit) |
 | Taken | Third person, then first person (split screen locally) | Alien: drag the farmer to your ship. Farmer: last until morning, or steal the ship (3 minutes) |
 | Hush | Over the shoulder (split screen locally) | Put your rival down, or get them noticed (100 seconds, the second half with knives; time-out: most health) |
 | Moonshadow | Third person (split screen locally) | Kill the other ninja, first to two rounds (3 minutes each; time-out: most health) |
@@ -742,7 +771,7 @@ Whenever what is sent changes (a new number in `HudData()`, another order), or t
 
 Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs`, `Stopgap.cs`, `FloorWar.cs` and `Handoff.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
-`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs`, `Updraft.cs` and `BuzzOff.cs` send the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`.
+`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `DropQuiz.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs`, `Updraft.cs` and `BuzzOff.cs` send the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`.
 **Spectators** get what Player 2's machine gets, and run the same code: `NetSession.Watching` is true there, and they send nothing. So a joiner that plays ahead or shows its own choices at once mustn't do that while watching (see `Hockey/Sim/Online.cs`, `Moonshadow.cs`), and `Make.PlayerName(p)` gives the right names.
 
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`). Floor War's go the same way.
@@ -861,6 +890,14 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `CubeView.cs` (what happens), `CubeDesk.cs` (one player's side, their cube and camera), `CubeLook.cs` (models, materials), `CubeHud.cs`, `CubeSounds.cs` and `CubeAudio.cs` turn that into picture and sound. The players are the kids of the living room, in their own clothes: `Core/Den/Sim/Stance.Cube.cs` has their poses. Tested in `Tests/`.
 - `Art/CubeRage/` + `Resources/CubeRage/` — its classroom (from the Model-Storage repository), baked daylight, cubes and menu picture, made in Blender by script, and their shaders. [How to change them](Art/CubeRage/README.md)
 - `Tools/CubePoses/` — writes the players' poses down for those pictures
+- `Scenarios/Chute/` — Golden Parachute. `Sim/` is the game itself (no scene objects): `ChuteSim.cs` (falling, lunging, tugging, buckles), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (what is sent, and the joiner's own copy).
+  `ChuteView.cs` (what happens), `ChuteAir.cs` (sky, clouds, wind), `ChuteProps.cs` (what floats about), `ChuteLook.cs` (models, materials), `ChuteHud.cs`, `ChuteSounds.cs` and `ChuteAudio.cs` turn that into picture and sound. The divers are the kids of the living room: `Core/Den/Sim/Stance.Fall.cs` has their poses. Tested in `Tests/`.
+- `Art/Chute/` + `Resources/Chute/` — its models, land and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Chute/README.md)
+- `Scenarios/Quiz/` — Drop Quiz. `Sim/` is the game itself (no scene objects): `QuizSim.cs` (buzzing, daring, bolts), `Question.cs` (reads the list and picks the next one), `Maker.cs` (sums, series and other questions made on the spot), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (what is sent, and the joiner's own copy).
+  `QuizView.cs` (what happens, and the camera), `QuizLook.cs` (models, materials), `QuizHud.cs`, `QuizSounds.cs` and `QuizAudio.cs` turn that into picture and sound. The players are the kids of the living room: `Core/Den/Sim/Stance.Quiz.cs` has their poses. Tested in `Tests/`.
+- `Resources/Quiz/Questions.txt` — the questions. The top of the file says how to add one; a test reads them all
+- `Art/Quiz/` + `Resources/Quiz/` — its studio with baked light, trapdoors, host and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Quiz/README.md)
+- `Tools/DropPoses/` — writes the players' poses down for both games' menu pictures
 - `Scenarios/Taken/` — Taken. `Sim/` is the game itself (no scene objects, 60 steps a second): `Farm.cs` (houses, roofs, hideouts, fields, finding the way), `TakenSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
   `TakenState.cs` is one moment of it, from the simulation or the network; `TakenView.cs` (cameras, what happens), `TakenNight.cs` (moon, lamps, beam, torch), `TakenFields.cs` (corn, grass), `TakenLook.cs` (models), `TakenBody.cs`, `TakenPose.cs` and `TakenEye.cs` (alien, farmer, their eyes), `TakenHud.cs`, `TakenAudio.cs` and `TakenSounds.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Taken/` + `Resources/Taken/` — its farm, ship, alien, farmer, cows and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Taken/README.md)
@@ -1071,6 +1108,29 @@ All in `Scenarios/CubeRage/Sim/Rules.cs`:
 - `Near`, `Far`, `Narrow`, `Wide`, `Apart` — where pieces land
 
 How well the bot plays is in `Brain.cs`. Colours are in `CubeLook.cs` and `Art/CubeRage/base.py`.
+
+## Tune Golden Parachute
+All in `Scenarios/Chute/Sim/Rules.cs`:
+- `Top`, `Line`, `TooLow` — how high they jump, and where the parachute opens by itself
+- `HeadStart` — how far below them the parachute is at first
+- `Slow`, `Fast`, `SlowLaden`, `FastLaden`, `Glide` — how fast they fall and steer, without it and with it on
+- `Catching`, `CatchingMost` — how much quicker whoever is behind falls
+- `LungeSpeed`, `LungeEvery`, `RollTime`, `RollEvery` — lunging, and rolling away from it
+- `Fasten` — seconds for each buckle
+- `TugTime`, `Pull`, `Surprise`, `PerBuckle` — the tug of war: how long, what a press is worth, and where it starts
+- `LayerEvery`, `Spread` — how much there is in the way
+
+How well the bot plays is in `Brain.cs`. Colours are in `ChuteLook.cs`, `ChuteAir.cs` and `Art/Chute/models.py`.
+
+## Tune Drop Quiz
+More questions go in `Resources/Quiz/Questions.txt`. The rest is in `Scenarios/Quiz/Sim/Rules.cs`:
+- `Bolts`, `Dares` — how many each of you has
+- `Letters`, `EachAnswer` — how fast a question is read out
+- `Nobody`, `Answer`, `Dared`, `Everyone`, `Dial` — seconds for each part
+- `Numbers`, `Truths`, `Quick` — how often each sort of question comes up, out of 100
+- `FirstStep`, `Slowly`, `Sweep` — how the dial turns
+
+How much the bot knows is in `Brain.cs`. Colours are in `QuizLook.cs` and `Art/Quiz/base.py`.
 
 ## Tune Taken
 All in `Scenarios/Taken/Sim/Rules.cs`:

@@ -191,6 +191,28 @@ namespace Den
             blades.localRotation = Quaternion.Euler(0f, c.T * 140f % 360f, 0f);
         }
 
+        /// <summary>Somebody in the air in Golden Parachute. at: the middle of them, heading: where they're going, in degrees.</summary>
+        public void Show(in Faller f, Vector3 at, float heading)
+        {
+            Quaternion turn = Quaternion.Euler(0f, heading, 0f) * f.Turn();
+            Root.localPosition = f.Now == Faller.Way.Stand ? at : at + Faller.Root(turn);
+            Root.localRotation = turn;
+            Stance.Take(f);
+            Pose();
+            blades.localRotation = Quaternion.Euler(0f, f.T * 900f % 360f, 0f);
+        }
+
+        /// <summary>Somebody at a desk in Drop Quiz, standing where Root is.</summary>
+        public void Show(in Quizzer q)
+        {
+            Stance.Take(q);
+            Pose();
+            blades.localRotation = Quaternion.Euler(0f, q.T * 140f % 360f, 0f);
+        }
+
+        /// <summary>One of their limbs, to put something on.</summary>
+        public Transform On(Limb limb) => limbs[(int)limb];
+
         /// <summary>Somebody with a briefcase in the Handoff, standing where Root is.</summary>
         public void Show(in Carrier c)
         {
