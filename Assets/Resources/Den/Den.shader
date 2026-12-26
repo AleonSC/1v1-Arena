@@ -120,8 +120,8 @@ Shader "Arena/Den"
                 half3 shine = lerp(spec, saturate(smooth + metal), pow(1 - facing, 5)) / (1 + rough * rough * 3);
                 half3 c = diff * light + mirror * shine;
                 // The lamps and the TV, small and bright in whatever is smooth.
-                half deep = i.world.z < NOOK.w; // in the nook you see its own lamp, and none of the others
-                float3 bulb[4] = { FLOOR_LAMP_AT, TABLE_LAMP_AT, SCREEN_AT, NOOK_LAMP_AT };
+                half deep = i.world.z < NOOK.w; // in the nook you see its own lamp, and none of the others, and so it is in the kitchen
+                float3 bulb[4] = { FLOOR_LAMP_AT, TABLE_LAMP_AT, SCREEN_AT, i.world.x < SPLIT ? KITCHEN_LAMP_AT : NOOK_LAMP_AT };
                 half3 burn[4] = { half3(1, 0.7, 0.4) * _DenMood.z * 1.6 * (1 - deep), half3(1, 0.7, 0.4) * _DenMood.z * (1 - deep), _DenTv.rgb * _DenPower.z * 0.5 * (1 - deep), half3(1, 0.7, 0.4) * _DenMood.z * 1.2 * deep };
                 for (int k = 0; k < 4; k++)
                 {

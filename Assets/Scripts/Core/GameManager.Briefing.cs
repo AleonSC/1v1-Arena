@@ -32,6 +32,7 @@ public partial class GameManager
         {
             if (Controls.UpPressed(p)) ToggleDare(p);
             if (Controls.ActionPressed(p)) ToggleReady(p);
+            if (Controls.Pressed(p, Controls.Down) && MaySwap(p)) { SwapGame(p); return; }
         }
         if (!ready[0] || !ready[1]) return;
 

@@ -55,10 +55,26 @@ namespace Den.Sim
             return false;
         }
 
+        /// <summary>Somebody else gets something out of the fridge, or still eats in front of it.</summary>
+        public bool AtFridge(Guest but)
+        {
+            foreach (var g in Guests) if (g != but && g.Now == Doing.Snacking) return true;
+            return false;
+        }
+
         /// <summary>Somebody else lies in front of the catalogue.</summary>
         public bool Reading(Guest but)
         {
             foreach (var g in Guests) if (g != but && (g.Now == Doing.Reading || g.Now == Doing.Closing)) return true;
+            return false;
+        }
+
+        /// <summary>Whoever has the instant camera, or -1. The lower number has it here too.</summary>
+        public int Holder { get { for (int i = 0; i < Most; i++) if (Guests[i].Here && Guests[i].Lens != Lens.None) return i; return -1; } }
+        /// <summary>Somebody else has it.</summary>
+        public bool Snapping(Guest but)
+        {
+            foreach (var g in Guests) if (g != but && g.Here && g.Lens != Lens.None) return true;
             return false;
         }
 

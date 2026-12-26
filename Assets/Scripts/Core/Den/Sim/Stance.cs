@@ -397,7 +397,8 @@ namespace Den.Sim
         public void Take(Guest g, float t, float busy, Vector3 eyes)
         {
             Aim a;
-            PadShown = Angry = BoxShown = false;
+            PadShown = Angry = Spoon = BoxShown = false;
+            Treat = Food.None;
             Mouth = Mouth.Smile;
             LongL = LongR = 1f;
             shrug = Vector3.zero;
@@ -439,6 +440,7 @@ namespace Den.Sim
                 case Doing.Packing: a = Pack(seat.Kind, seat.Style, t, g.Clock); PadShown = g.Holding; break;
                 case Doing.Dressing: a = OnHips(t, g.Clock); glance = 0.35f; break;
                 case Doing.Arcade: a = Arcade(t, g.Clock, Stick, Fires); break;
+                case Doing.Snacking: a = Eat(g, t, out glance); break;
                 case Doing.Reading: a = Down(Walk(t, g.Steps, g.Pace), t, g.Clock); break;
                 case Doing.Closing: a = Down(Stand(t), t, (1f - g.Clock / Guest.CloseTime) * Guest.LieTime); break;
                 case Doing.Mailing: a = Mail(Walk(t, g.Steps, g.Pace), t, g.Clock); glance = 1f - Q.Ease(0f, 0.3f, g.Clock); break;
@@ -446,6 +448,8 @@ namespace Den.Sim
                 case Doing.Unboxing: a = Unbox(t, g.Clock); glance = Q.Ease(Guest.OpenedAt, Guest.OpenedAt + 0.4f, g.Clock); if (g.Clock > Guest.OpenedAt - 0.5f) Mouth = g.Clock > Guest.OpenedAt ? Mouth.Grin : Mouth.Oh; break;
                 default: a = Walk(t, g.Steps, g.Pace); break;
             }
+            After(ref a, g, t);
+            Shoot(ref a, g, t);
             if (g.Mood > 0f) { a = Cheer(a, t, Q.Ease(Mathf.Min(1f, g.Mood * 3f))); Mouth = Mouth.Grin; }
             else if (g.Mood < 0f) { a = Sulk(a, t, Q.Ease(Mathf.Min(1f, -g.Mood * 2f))); Mouth = Mouth.Oh; }
 

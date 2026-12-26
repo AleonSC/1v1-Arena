@@ -31,7 +31,7 @@ namespace Den
 
         static readonly Dictionary<string, Material> still = new Dictionary<string, Material>(), moving = new Dictionary<string, Material>();
         static Shader solid, screen;
-        static readonly int power = Shader.PropertyToID("_DenPower"), tv = Shader.PropertyToID("_DenTv"), tv2 = Shader.PropertyToID("_DenTv2"), count = Shader.PropertyToID("_DenCount"), balls = Shader.PropertyToID("_DenBalls"), moods = Shader.PropertyToID("_DenMood"), warm = Shader.PropertyToID("_DenWarm");
+        static readonly int power = Shader.PropertyToID("_DenPower"), tv = Shader.PropertyToID("_DenTv"), tv2 = Shader.PropertyToID("_DenTv2"), count = Shader.PropertyToID("_DenCount"), balls = Shader.PropertyToID("_DenBalls"), moods = Shader.PropertyToID("_DenMood"), boxes = Shader.PropertyToID("_DenBox"), warm = Shader.PropertyToID("_DenWarm");
 
         static Shader Load(string name)
         {
@@ -88,6 +88,9 @@ namespace Den
             Shader.SetGlobalVector(tv, big);
             Shader.SetGlobalVector(tv2, small);
         }
+
+        /// <summary>The light that falls out of the fridge and out of the microwave, 0 to 1.</summary>
+        public static void Boxes(float fridge, float micro) => Shader.SetGlobalVector(boxes, new Vector4(fridge, micro));
 
         /// <summary>What keeps light off the floor: this many balls at most (see Den.cginc).</summary>
         public const int Balls = 28;
@@ -228,6 +231,14 @@ namespace Den
                 block.SetColor(glow, new Color(0f, 0f, 0f, strength));
                 r.SetPropertyBlock(block);
             }
+        }
+
+        /// <summary>Light that something solid gives off by itself, on top of what falls on it.</summary>
+        public void Shine(Renderer r, Color c)
+        {
+            r.GetPropertyBlock(block);
+            block.SetColor(glow, new Color(c.r, c.g, c.b, 1f));
+            r.SetPropertyBlock(block);
         }
 
         /// <summary>Which part of its picture it shows: how large, and where from.</summary>
