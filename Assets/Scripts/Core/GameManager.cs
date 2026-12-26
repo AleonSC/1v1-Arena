@@ -75,6 +75,9 @@ public partial class GameManager : MonoBehaviour
         typeof(Ricochet),
         typeof(SmallGods),
         typeof(EyeSpy),
+        typeof(SoldSeparately),
+        typeof(Pushover),
+        typeof(Again),
     };
     /// <summary>What turns up between two of them now and then. It isn't on the TV.</summary>
     static readonly Type wildcard = typeof(Handoff);
@@ -167,6 +170,7 @@ public partial class GameManager : MonoBehaviour
         backdrop.cullingMask = 0;
         backdrop.depth = -100;
         gameObject.AddComponent<AudioListener>();
+        StartCoroutine(Film());
     }
 
     /// <summary>Smooth edges, crisp shadows and enough per-pixel lights for the lamp-lit scenes.</summary>

@@ -1,0 +1,13 @@
+{
+    "name": "Loops.Tests",
+    "rootNamespace": "Loops.Tests",
+    "references": ["Loops.Sim"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "LOOPS_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.test-framework", "expression": "1.0.0", "define": "LOOPS_TESTS" }
+    ]
+}

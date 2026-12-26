@@ -18,8 +18,9 @@ using UnityEngine;
 /// The Floor Is Lava's (Art/Lava/menu.py), Getaway's (Art/Getaway/menu.py),
 /// Claim Jumpers' (Art/Claim/menu.py), Express Lane's (Art/Mart/menu.py), Probable Cause's (Art/Cause/menu.py),
 /// Loose Ends' (Art/Ends/menu.py), Ricochet's (Art/Neon/menu.py),
-/// Small Gods' (see Art/Gods/README.md),
-/// Eye Spy's (Art/Spy/print.html) and the Handoff's (Art/Handoff/menu.py).
+/// Small Gods' (see Art/Gods/README.md), Again's (see Art/Loops/README.md),
+/// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
+/// Pushover's (Art/Push/menu.py) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -95,6 +96,9 @@ public static class GameArt
         { typeof(Ricochet), new Entry { Tagline = "Bend, or break", Draw = Dodgers, Start = 1.0f } }, // and this
         { typeof(SmallGods), new Entry { Tagline = "Raise a planet. Flick sugar at theirs", Draw = Tea, Start = 0.4f } }, // drawn by its own shaders
         { typeof(EyeSpy), new Entry { Tagline = "Same list, two pairs of eyes", Draw = Searchers, Start = 0.5f } }, // printed by the game's own press
+        { typeof(SoldSeparately), new Entry { Tagline = "Ten darts each. No batteries", Draw = Shootout, Start = 0.55f } }, // and this
+        { typeof(Pushover), new Entry { Tagline = "Coins do the shoving", Draw = Teetering, Start = 0.35f } }, // drawn by its own shaders
+        { typeof(Again), new Entry { Tagline = "Twenty seconds. Nine tries. All of you", Draw = Selves, Start = 0.5f } }, // drawn by its own shaders
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -1495,8 +1499,68 @@ public static class GameArt
         }
     }
 
+    static readonly Texture2D[] foam = new Texture2D[3];
+
+    /// <summary>Sold Separately: red empties the drum, and blue bends over backwards under the darts. Art/Foam/menu.py drew them; the numbers are where it put the muzzle.</summary>
+    static void Shootout(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.42f, 0.62f, 0.85f));
+        for (int i = 0; i < foam.Length; i++) if (foam[i] == null) foam[i] = Resources.Load<Texture2D>("Foam/Menu" + i);
+        if (foam[0] == null || foam[1] == null || foam[2] == null) return;
+        const float round = 2.4f, turn = Mathf.PI * 2f / round, first = 0.2f, apart = 0.2f, speed = 380f;
+        const int shots = 7;
+        float now = Mathf.Repeat(t, round), kick = 0f;
+        for (int i = 0; i < shots; i++) if (now >= first + i * apart) kick = Mathf.Exp(-(now - first - i * apart) * 13f);
+        var yard = new Shift(1.2f * Sin(t * turn), 0f, 1.03f);
+        var red = new Shift(1.2f * Sin(t * turn) + 3f * kick, -1.2f * kick, 1.02f);
+        var blue = new Shift(1.5f * Sin(t * turn + 2.4f), 1.6f * Sin(t * turn * 2f), 1.02f);
+        Vector2 muzzle = red.Of(32f, -33f);
+
+        c.Image(foam[0], yard);
+        c.Image(foam[2], blue);
+        for (int i = 0; i < shots; i++)
+        {
+            float gone = (now - first - i * apart) * speed;
+            if (gone < 0f || gone > 270f) continue;
+            float x = 32f - gone, y = -34f - 5f * Odd(i, 3f) + gone * 0.004f * (Odd(i, 7f) - 0.7f);
+            for (int k = 0; k < 6; k++) c.Box(x + 16f + k * 6f, y, 6f, 4f - 0.5f * k, new Color(1f, 1f, 1f, 0.72f - 0.11f * k)); // what it leaves in the air
+            c.Box(x + 5.5f, y, 15f, 5.6f, new Color(0.10f, 0.36f, 0.92f));
+            c.Dot(x - 3f, y, 3.7f, new Color(1f, 0.30f, 0.06f));
+        }
+        c.Image(foam[1], red);
+        if (kick > 0.02f)
+        {
+            c.Glow(muzzle, 26f * kick, new Color(1f, 1f, 1f, 0.9f * kick));
+            c.Spark(muzzle, 13f * kick, new Color(1f, 0.93f, 0.6f, 1f));
+        }
+    }
+
     /// <summary>From 0 to 1, where it nearly stands still, and then off again.</summary>
     static float Along(float u) => 1f + 0.12f * (u - 1f) + (u < 1f ? -0.88f * (u - 1f) * (u - 1f) : 3f * (u - 1f) * (u - 1f) * (u - 1f));
+
+    static readonly Texture2D[] push = new Texture2D[3];
+
+    /// <summary>Pushover: the statue rocks on red's edge, and coins drop past the glass. Art/Push/menu.py drew them; the numbers are where its rubies and bulbs are.</summary>
+    static void Teetering(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.09f, 0.03f, 0.17f));
+        for (int i = 0; i < push.Length; i++) if (push[i] == null) push[i] = Resources.Load<Texture2D>("Push/Menu" + i);
+        if (push[0] == null || push[1] == null || push[2] == null) return;
+        const float round = 2.4f, turn = Mathf.PI * 2f / round;
+        // A shove, then it rocks until the next one
+        float since = Mathf.Repeat(t, round), rock = Mathf.Exp(-since * 1.5f) * Sin(since * turn * 3f);
+        var room = new Shift(-0.6f * rock, 5f, 1.03f);
+        var statue = new Shift(-5f * rock, 6f + 1.6f * Mathf.Abs(rock), 1.03f + 0.012f * rock, -40f, 150f);
+
+        c.Image(push[0], room);
+        c.Glow(room.Of(94f, -84f), 105f, new Color(1f, 0.72f, 0.25f, 0.10f + 0.07f * Sin(t * turn * 2f))); // the sign
+        c.Image(push[1], statue);
+        float gleam = Mathf.Max(0f, Sin(t * turn + 0.6f));
+        c.Glow(statue.Of(-63f, 50f), 26f, new Color(1f, 0.08f, 0.12f, 0.35f + 0.25f * gleam));
+        c.Spark(statue.Of(-70f, 43f), 12f * gleam, new Color(1f, 0.92f, 0.86f, gleam));
+        c.Spark(statue.Of(-49f, -98f), 13f * Mathf.Max(0f, Sin(t * turn + 3.4f)), new Color(1f, 0.95f, 0.75f));
+        c.Image(push[2], new Shift(1.5f * Sin(t * turn + 1f), 5f * Sin(t * turn), 1.05f + 0.02f * Sin(t * turn + 2f)));
+    }
 
     static readonly Texture2D[] gods = new Texture2D[3];
 
@@ -1530,6 +1594,23 @@ public static class GameArt
         c.Image(spy[0], new Shift(0f, 0f, 1.06f + 0.02f * Sin(t * turn)));
         c.Image(spy[1], new Shift(-1.5f * Sin(t * turn), 2f + 2f * Sin(t * turn + 1.4f)));
         c.Image(spy[2], new Shift(-9f + 13f * Sin(t * turn + 0.6f), -4f + 8f * Sin(t * turn * 2f)));
+    }
+
+    static readonly Texture2D[] selves = new Texture2D[3];
+
+    /// <summary>Again: somebody runs, and so does everybody they were in the loops before. Every now and then the film jumps back a bit.</summary>
+    static void Selves(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.11f, 0.08f, 0.13f));
+        for (int i = 0; i < selves.Length; i++) if (selves[i] == null) selves[i] = Resources.Load<Texture2D>("Loops/Menu" + i);
+        if (selves[0] == null || selves[1] == null || selves[2] == null) return;
+        const float round = 3.6f, step = Mathf.PI * 2f / 0.6f;
+        // Run for a while, then back to where it started in no time
+        float u = Mathf.Repeat(t, round) / round, k = u < 0.88f ? u / 0.88f : 1f - Mathf.SmoothStep(0f, 1f, (u - 0.88f) / 0.12f), jump = u < 0.88f ? 0f : Sin((u - 0.88f) / 0.12f * Mathf.PI);
+        c.Image(selves[0], new Shift(3f * jump * Sin(t * 90f), 0f, 1.08f + 0.05f * k, 0f, -10f));
+        c.Image(selves[1], new Shift(5f * jump * Sin(t * 70f), 3f - 5f * Mathf.Abs(Sin(t * step / 2f + 0.9f)), 1.03f + 0.09f * k, 20f, -10f), 1f - 0.5f * jump);
+        c.Image(selves[2], new Shift(-6f * k + 4f * jump * Sin(t * 80f), 5f - 8f * Mathf.Abs(Sin(t * step / 2f)), 1.0f + 0.16f * k, -30f, -40f));
+        if (jump > 0f) for (int i = 0; i < 3; i++) c.Box(0f, -90f + 80f * i + 30f * Sin(t * 40f + i * 2f), 900f, 1.6f, new Color(1f, 0.96f, 0.85f, 0.35f * jump));
     }
 
     static readonly Texture2D[] sky = new Texture2D[3];
