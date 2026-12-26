@@ -335,7 +335,7 @@ def TinyTv():
     m = Model('TinyTv'); SW, SH = PLAN['screen2'][3], PLAN['screen2'][4]; W, H, D = 0.285, 0.205, 0.17; ox, oz = 0.043, -0.004; red, cream, dark = '#c8322a', '#ece2c6', '#17171a'
     def loop(w, h, r, y, x=0.0, z=0.0): return [(px + x, y, pz + z) for px, pz in rounded(w, h, r)]
     loft(m, [loop(SW - 0.005, SH - 0.005, 0.017, 0.003), loop(SW, SH, 0.018, -0.003), loop(SW + 0.012, SH + 0.012, 0.022, -0.012), loop(SW + 0.018, SH + 0.018, 0.024, -0.013)][::-1], 'Plastic', dark, smooth=50)
-    loft(m, [loop(SW + 0.018, SH + 0.018, 0.024, -0.013), loop(W - 0.016, H - 0.016, 0.026, -0.013, ox, oz), loop(W - 0.004, H - 0.004, 0.028, -0.009, ox, oz)], 'Plastic', cream, smooth=35)
+    loft(m, [loop(SW + 0.018, SH + 0.018, 0.024, -0.013), loop(W - 0.016, H - 0.016, 0.026, -0.013, ox, oz), loop(W - 0.004, H - 0.004, 0.028, -0.009, ox, oz)][::-1], 'Plastic', cream, smooth=35)
     loft(m, [loop(W - 0.004, H - 0.004, 0.028, -0.009, ox, oz), loop(W, H, 0.030, -0.002, ox, oz), loop(W, H, 0.030, D * 0.7, ox, oz), loop(W - 0.02, H - 0.02, 0.03, D * 0.8, ox, oz), loop(W - 0.10, H - 0.07, 0.03, D, ox, oz)], 'Plastic', red, caps=(False, True), smooth=35)
     x = SW / 2 + 0.044
     for z, r in ((0.052, 0.018), (0.008, 0.018)):

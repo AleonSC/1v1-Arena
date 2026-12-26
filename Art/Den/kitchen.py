@@ -103,7 +103,7 @@ def Lino(m):
 def Lamp(m):
     """A globe under the ceiling. The switch by the door is for this one too."""
     x, y, z = BULB; c = spot(x, z, 0); low = y + 0.10
-    m.lathe([(0.075, 0), (0.075, 0.010), (0.030, 0.026), (0, 0.026)][::-1], 'Steel', BRASS, c=c + Vector((0, 0, TALL)), rot=(180, 0, 0), seg=28); m.cyl(c + Vector((0, 0, (low + TALL - 0.01) / 2)), 0.012, TALL - 0.01 - low, 'Steel', BRASS, seg=12)
+    m.lathe([(0.075, 0), (0.075, 0.010), (0.030, 0.026), (0, 0.026)], 'Steel', BRASS, c=c + Vector((0, 0, TALL)), rot=(180, 0, 0), seg=28); m.cyl(c + Vector((0, 0, (low + TALL - 0.01) / 2)), 0.012, TALL - 0.01 - low, 'Steel', BRASS, seg=12)
     m.lathe([(0.056, 0), (0.060, 0.030), (0.040, 0.044), (0, 0.044)], 'Steel', BRASS, c=c + Vector((0, 0, y + 0.078)), seg=28)
     m.lathe([(0, -0.098), (0.045, -0.092), (0.085, -0.066), (0.108, -0.022), (0.110, 0.022), (0.092, 0.060), (0.056, 0.084)], 'Glow', '#ffe0ae', c=c + Vector((0, 0, y)), seg=36, caps=False, alpha=0.25)
 
