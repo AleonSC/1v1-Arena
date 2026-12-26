@@ -1,0 +1,24 @@
+"""The shop's floor plan, in metres: Sim/Shop.cs has the same numbers, and a test compares them."""
+WIDE = 10.4         # from the middle to either side
+DEEP = 23.4
+HIGH = 4.4
+ROW_HALF = 0.5      # half as deep as a row of shelves
+SHELF_HIGH = 1.72
+FRONT_FROM = 7.0
+FRONT_TO = 11.8
+BACK_FROM = 15.0
+BACK_TO = 19.8
+SIDE = 1.05         # how deep the fruit stands and the fridges along the sides are
+REAR = 1.1          # and what stands along the back
+COUNTER_HALF = 0.48
+COUNTER_FROM = 1.7
+COUNTER_TO = 4.32
+CORNER_FROM = 6.33
+LANE_HALF = 1.35
+PAY_FROM = 1.75
+PAY_TO = 4.25
+BAY = 2.4
+ROWS = (-5.85, -1.95, 1.95, 5.85)
+AISLES = (-7.8, -3.9, 0.0, 3.9, 7.8)
+LANES = (-3.9, 0.0, 3.9)
+HALVES = (FRONT_FROM, BACK_FROM)

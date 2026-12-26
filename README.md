@@ -56,8 +56,8 @@ For friends who are somewhere else.
   host's firewall — Windows usually asks the first time you host.
 - The red player's machine runs the match; the blue player's and the spectators' stream the picture (~30 updates/sec). Everything goes through the host's machine, so the best connection should host.
   Expect the joiner to feel the ping: next to nothing over LAN, typically 5–40 ms over a direct Tailscale connection.
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Golden Parachute, Drop Quiz, Taken, Small Town, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers and The Handoff the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Golden Parachute, Taken, Small Town, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Golden Parachute, Drop Quiz, Taken, Small Town, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane and The Handoff the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Golden Parachute, Taken, Small Town, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - In Ripcord the joiner's pull is judged on their own screen, so ping doesn't spoil the timing. In Redline the joiner's whole car runs on their own machine, for the same reason.
 - In Cube Rage the joiner's pieces move at once; the host is told after.
@@ -358,6 +358,22 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 - **Charges** (two, one back every 15 seconds): stuck to rock it waits for your rival, stuck to their back or ship it goes off by itself. In the mouth of their ship it jams the intake. On loose ore it goes off once they have hauled it home.
 - **Crystals** blow up when shot, or when they hit something hard. So don't take corners too fast with them.
 - With a minute left, a nugget worth 10 comes down in the middle.
+
+**Express Lane (third person, split screen locally):** a supermarket, two carts, two shopping lists. Put all ten things on yours in your cart and get them scanned at a register before your rival does.
+
+| | Player 1 | P2 | Gamepad |
+|---|---|---|---|
+| Push, back up, turn | W A S D | Arrows | Left stick, RT, LT |
+| Take | E or Space | Right Ctrl or Enter | X |
+| Ride the cart (hold) | Left Shift | Right Shift | A |
+
+- **The list** is new every round, and so is what stands where. The number behind each thing is its aisle; BACK is the wall at the back. Your rival needs ten other things.
+- **Taking:** drive up to the shelf. A sign over it shows what you need there, once you're in the aisle.
+- **The register:** any of the three lanes does. Everything has to be in the cart, and you have to stay until the last beep. Leave, or lose something, and it starts again.
+- **Riding** is fast but hard to steer, and takes your breath. Only pushing gives it back.
+- **Crashing:** ride into your rival or a shelf at speed and things fly out. Pick up your own again before they're swept away.
+- Towers of tins fall over, and slow down whoever does it.
+- Time-out after 3 minutes: most things in the cart wins.
 
 **The Handoff (wildcard):** not on the TV. It turns up by itself between two rounds. You meet on a foggy bridge to swap briefcases, and yours is full of gold or empty.
 
@@ -814,6 +830,7 @@ Vs bot / online the arrows turn the cube too.
 | The Floor Is Lava | Third person (split screen locally) | First on the couch (3 minutes; time-out: whoever got further) |
 | Getaway | Behind your car (split screen locally) | Robber: grab 4 bags and get out of the city. Cop: wreck or arrest them first (3 minutes) |
 | Claim Jumpers | Third person (split screen locally) | First to 50 ore in the silo (3 minutes; time-out: most ore, then most on the line) |
+| Express Lane | Third person (split screen locally) | Get everything on your list, then through a register (3 minutes; time-out: most things in the cart) |
 | The Handoff (wildcard) | From the side | Nobody has to lose: see above |
 
 ## Add a scenario
@@ -837,7 +854,7 @@ sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` a
 
 Whenever what is sent changes (a new number in `HudData()`, another order), or the rules of Square Up, which both machines play out, add one to `Format` in `Core/Net/NetSession.cs`: that's how two versions of the game know not to play each other. A new game needs nothing, the list of games counts by itself.
 
-Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `SmallTown.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs`, `Stopgap.cs`, `FloorWar.cs`, `TheFloorIsLava.cs`, `Getaway.cs`, `ClaimJumpers.cs` and `Handoff.cs`
+Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `SmallTown.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs`, `Stopgap.cs`, `FloorWar.cs`, `TheFloorIsLava.cs`, `Getaway.cs`, `ClaimJumpers.cs`, `ExpressLane.cs` and `Handoff.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
 `AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `DropQuiz.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs`, `Updraft.cs` and `BuzzOff.cs` send the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`. `ClaimJumpers.cs` sends the whole game with what has just happened, and the joiner plays up to five frames ahead of it.
 **Spectators** get what Player 2's machine gets, and run the same code: `NetSession.Watching` is true there, and they send nothing. So a joiner that plays ahead or shows its own choices at once mustn't do that while watching (see `Hockey/Sim/Online.cs`, `Moonshadow.cs`), and `Make.PlayerName(p)` gives the right names.
@@ -1009,6 +1026,9 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Claim/` — Claim Jumpers. `Sim/` is the game itself (no scene objects, 60 steps a second): `Dig.cs` (flying, towing, silos), `Dig.Tools.cs` (cutter, charges, blasts), `Field.cs` (asteroids and veins), `Miner.cs` (a player), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `ClaimJumpers.cs` ties it to the match and `Grip.cs` turns mouse, keys and sticks into flying; `ClaimView.cs` (ships, ore, lines), `ClaimView.Effects.cs` (beams, blasts, jets), `ClaimMiner.cs` (an astronaut's every bone), `ClaimRocks.cs`, `ClaimGlow.cs`, `ClaimLook.cs` (models, materials, light), `ClaimCamera.cs`, `ClaimHud.cs`, `ClaimAudio.cs` and `ClaimMusic.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Claim/` + `Resources/Claim/` — its astronauts, ships, ore, planet and menu picture, made in Blender by script, largely from the Model-Storage and Space Game repositories, and their shaders. [How to change them](Art/Claim/README.md)
+- `Scenarios/Mart/` — Express Lane. `Sim/` is the game itself (no scene objects, 60 steps a second): `MartSim.cs` (carts, crashes, what falls out, the registers), `Shopper.cs` (one of the two), `Shop.cs` (the floor plan, what stands where, finding the way), `Goods.cs` (the 48 things for sale), `Rules.cs` (every number to tune), `Brain.cs` (bot).
+  `ExpressLane.cs` ties it to the match and `MartState.cs` is one moment of it, from the simulation or the network. `MartView.cs` (cameras, shelves, what happens), `MartCart.cs` (a cart and whoever pushes it: the same people as in the living room, see `Core/Den/Sim/Stance.Shopping.cs`), `MartTower.cs` (tins), `MartLook.cs` (models, materials, signs), `MartHud.cs`, `MartSounds.cs` and `MartAudio.cs` turn that into picture and sound. Tested in `Tests/`.
+- `Art/Mart/` + `Resources/Mart/` — its shop, goods, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Mart/README.md)
 - `Scenarios/Handoff/` — The Handoff. `Sim/` is the game itself (no scene objects): `Rules.cs` (points, times, how often it comes, what they can say), `Deal.cs` (what both of them do), `Brain.cs` (bot, and what it remembers), `Scene.cs` (who stands where, the cases, the camera), `Online.cs`.
   `Handoff.cs` ties it to the match; `BridgeView.cs` (what happens), `BridgeLook.cs` (models, materials, fog), `BridgeHud.cs`, `BridgeSounds.cs` and `BridgeAudio.cs` turn it into picture and sound. The players are the kids of the living room, in their own clothes: `Core/Den/Sim/Stance.Bridge.cs` has their poses. Tested in `Tests/`.
 - `Art/Handoff/` + `Resources/Handoff/` — its bridge, briefcase, moth and pictures, made in Blender by script, and their shaders. [How to change them](Art/Handoff/README.md)
@@ -1384,6 +1404,19 @@ All in `Scenarios/Claim/Sim/Rules.cs`:
 - `Spill`, `HatchEvery` — how much a burnt silo loses, and how often it can be robbed
 
 Where the asteroids are and how they turn is in `Field.cs`. In `Brain.cs`, the bot's skill sets how well it aims and how much mischief it gets up to.
+
+## Tune Express Lane
+All in `Scenarios/Mart/Sim/Rules.cs`:
+- `Seconds`, `Items` — how long a round lasts, and how long the lists are (12 at most: one from each department)
+- `Reach`, `Toss` — how near a shelf you have to be, and how long each thing takes
+- `Scan` — seconds a beep at the register
+- `Push`, `Turn`, `Grip` — the cart; `Ride`, `RideTurn`, `RideGrip` — with you on it
+- `Tiring`, `Resting`, `Breath` — how long you can ride, and how soon again
+- `Ram`, `Shelf`, `RamMore`, `MostSpilled` — how hard a crash has to be, and what it costs
+- `Silly`, `Safe` — how long it knocks you out, and how long nothing more falls out
+- `SweptAfter` — how long things stay on the floor
+
+In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot shops. Goods and departments are in `Goods.cs` and `Art/Mart/goods.py`, in the same order.
 
 ## Tune The Handoff
 To try it at once: **Tools → 1v1 Arena → Next Round Is The Handoff** in Unity. Then all in `Scenarios/Handoff/Sim/Rules.cs`:

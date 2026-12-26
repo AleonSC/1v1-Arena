@@ -287,6 +287,23 @@ namespace Den
         public void Hide(params Limb[] all) { foreach (var l in all) limbs[(int)l].gameObject.SetActive(false); }
         public Transform Of(Limb limb) => limbs[(int)limb];
 
+        /// <summary>With a shopping cart (see Express Lane): whoever calls puts Root where they are.</summary>
+        public void Show(in Errand e, float t)
+        {
+            Stance.Take(e, t);
+            Pose();
+            blades.localRotation = Quaternion.Euler(0f, t * (140f + 260f * Mathf.Abs(e.Speed)) % 360f, 0f);
+            // A cape flies out behind, round where it's tied: the faster, the further.
+            Vector3 neck = new Vector3(0f, 0.29f, -0.06f);
+            float fast = Mathf.Clamp01(Mathf.Abs(e.Speed) / 5f);
+            Quaternion blown = Quaternion.Euler(4f + 46f * fast + (2f + 4f * fast) * Mathf.Sin(t * (4f + 9f * fast)), 0f, 6f * e.Turn * fast);
+            cape.localScale = Vector3.one;
+            cape.localRotation = blown;
+            cape.localPosition = neck - blown * neck;
+            load.localPosition = Vector3.zero;
+            for (int foot = 0; bright && foot < 2; foot++) body.Glow(foot == 0 ? "FootLightsL" : "FootLightsR", Mathf.Repeat(e.Step + foot * 0.5f, 1f) < 0.2f && Mathf.Abs(e.Speed) > 0.2f ? 4f : 0.5f);
+        }
+
         /// <summary>Up on the balcony in Updraft: where they stand, which way (degrees), and what they do.</summary>
         public void Show(Vector3 at, float turn, float t, float wind, in Balcony b)
         {

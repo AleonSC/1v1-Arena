@@ -71,6 +71,7 @@ public partial class GameManager : MonoBehaviour
         typeof(TheFloorIsLava),
         typeof(Getaway),
         typeof(ClaimJumpers),
+        typeof(ExpressLane),
     };
     /// <summary>What turns up between two of them now and then. It isn't on the TV.</summary>
     static readonly Type wildcard = typeof(Handoff);

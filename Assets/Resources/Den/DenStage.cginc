@@ -3,11 +3,13 @@
 #ifndef DEN_STAGE_INCLUDED
 #define DEN_STAGE_INCLUDED
 
-half4 _DenStage; // 1 while it's on, how bright the sparks are, a white flash, how wide the picture is next to its height
+half4 _DenStage; // 1 while it's on (instead, 2: in The Floor Is Lava's house, see LavaLight.cginc; 3: in Express Lane's shop, see InShop), how bright the sparks are, a white flash, how wide the picture is next to its height
 half4 _DenShow;  // its clock, where the blue half begins (-1 to 1, from side to side), how fast it all rushes by, how much bursts out of the middle
 half4 _DenKey;   // the light in front
 half4 _DenLeft, _DenRight; // the ones behind: red's corner and blue's
 float4 _DenFire[2]; // gold that lights them from below: where, and how strongly. Only on the bridge (see BridgeLook.cs)
+
+sampler2D _MartAir; // the shop's own light at chest height: see Mart.cginc
 
 #define SPARKS_AT float3(0, 1.0, -0.06)
 
@@ -39,5 +41,17 @@ half3 OnStage(float3 p, half3 n, half3 view, half3 diff, half3 spec, half smooth
     half3 around = lerp(_DenLeft.rgb, _DenRight.rgb, smoothstep(-0.5, 0.5, r.x)) * (0.10 + 0.25 * saturate(r.z + 0.3)) + _DenKey.rgb * 0.35 * saturate(r.y) * saturate(0.3 - r.z);
     c += lerp(spec, saturate(smooth + spec), pow(1 - facing, 5)) * around * (0.25 + 0.75 * smooth);
     return c;
+}
+
+// Out shopping: lamps along the ceiling, and a pale floor. The same sums as Mart.cginc's.
+half3 InShop(float3 p, half3 n, half3 view, half3 diff, half3 spec, half smooth)
+{
+    half3 c = tex2Dlod(_MartAir, float4(p.x / 20.8 + 0.5, p.z / 23.4, 0, 0)).rgb;
+    c *= c * 6;
+    half facing = saturate(dot(n, view)), s = saturate(dot(n, normalize(half3(view.x, view.y + 1, view.z))));
+    half3 light = c * (0.62 + 0.50 * n.y + 0.16 * n.y * n.y) + c * half3(0.20, 0.19, 0.16) * saturate(0.5 - n.y * 0.5);
+    half3 o = diff * light * (1.12 + 0.5 * pow(1 - facing, 3));
+    o += spec * light * pow(s, 6 + 260 * smooth * smooth * smooth) * (0.15 + 3 * smooth * smooth);
+    return o + lerp(spec, saturate(smooth + spec), pow(1 - facing, 5)) * c * (0.12 + 0.5 * smooth) * saturate(0.6 + 0.4 * reflect(-view, n).y);
 }
 #endif

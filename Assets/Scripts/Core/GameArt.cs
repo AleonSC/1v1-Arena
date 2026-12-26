@@ -16,7 +16,7 @@ using UnityEngine;
 /// Redline's (Art/Strip/menu.py), You're Welcome's (Art/Cats/menu.py), Updraft's (Art/Updraft/menu.py),
 /// Buzz Off's (Art/Buzz/menu.py), Stopgap's (Art/Stopgap/menu.py), Floor War's (Art/FloorWar/menu.py),
 /// The Floor Is Lava's (Art/Lava/menu.py), Getaway's (Art/Getaway/menu.py),
-/// Claim Jumpers' (Art/Claim/menu.py) and the Handoff's (Art/Handoff/menu.py).
+/// Claim Jumpers' (Art/Claim/menu.py), Express Lane's (Art/Mart/menu.py) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -88,6 +88,7 @@ public static class GameArt
         { typeof(TheFloorIsLava), new Entry { Tagline = "Bed to couch, no floor", Draw = Climbers, Start = 0.5f } }, // and this
         { typeof(Getaway), new Entry { Tagline = "Cop or robber. Drive like it.", Draw = Chased, Start = 0.55f } }, // and this
         { typeof(ClaimJumpers), new Entry { Tagline = "Dig it up, or cut it loose", Draw = Prospectors, Start = 0.75f } }, // and this
+        { typeof(ExpressLane), new Entry { Tagline = "Ten things. One of you pays first", Draw = Shoppers, Start = 0.4f } }, // and this
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -1394,6 +1395,24 @@ public static class GameArt
         {
             float near = Mathf.Repeat(i * 0.754878f, 1f), y = Mathf.Repeat(i * 0.569840f * 340f + t * (300f + 330f * near), 340f) - 170f, x = Mathf.Repeat(i * 0.618034f + t * 0.03f, 1f) * 420f - 210f;
             c.Box(x, y, 0.7f + 0.5f * near, 9f + 15f * near, new Color(0.75f, 0.82f, 1f, 0.12f + 0.16f * near));
+        }
+    }
+
+    static readonly Texture2D[] mart = new Texture2D[3];
+
+    /// <summary>Express Lane: two full carts come down the shop, wobbling. Art/Mart/menu.py drew them.</summary>
+    static void Shoppers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.85f, 0.80f, 0.68f));
+        for (int i = 0; i < mart.Length; i++) if (mart[i] == null) mart[i] = Resources.Load<Texture2D>("Mart/Menu" + i);
+        if (mart[0] == null || mart[1] == null || mart[2] == null) return;
+        // The shop comes past, and they take turns to be ahead.
+        c.Image(mart[0], new Shift(1.5f * Sin(t * 0.8f), 0f, 1.05f + 0.02f * Sin(t * 0.5f), 0f, -10f));
+        float ahead = Sin(t * 0.9f);
+        for (int p = 1; p >= 0; p--)
+        {
+            float side = p == 0 ? 1f : -1f, rattle = 0.5f * Mathf.Abs(Sin(t * (p == 0 ? 13f : 14.5f)));
+            c.Image(mart[p == 0 ? 2 : 1], new Shift(2.5f * Sin(t * 1.7f + p * 2f), side * ahead * 2f - rattle, 1.03f + 0.03f * side * ahead, side * -76f, 40f));
         }
     }
 
