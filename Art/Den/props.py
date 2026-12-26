@@ -204,19 +204,107 @@ def Console():
     return m
 
 
+OPEN = 0.13  # how far the dresser's top drawer is out
+
+
+def repaint(m, mat, since, paint):
+    """New colours for the faces added to this part after the first ones, `since` of them. paint(corner, the face's middle, its colour) -> colour."""
+    b = m.bins[(m.part, mat)]; fs = b['f'][since:]; i = len(b['c']) - sum(map(len, fs))
+    for f in fs:
+        q = [Vector(b['v'][v]) for v in f]; mid = sum(q, Vector()) / len(q)
+        for p in q: b['c'][i] = (*paint(p, mid, b['c'][i][:3]), b['c'][i][3]); i += 1
+
+
+def count(m, mat): return len(m.bins.get((m.part, mat), dict(f=()))['f'])
+
+
+def folded(m, c, w, d, col, layers=2, thick=0.013, rot=0.0, seed=0, sag=None):
+    """Something folded flat, its folds to the front (-y); c is the middle of its top. sag(x, y): how much lower it lies there."""
+    r = random.Random(seed); n = 8
+    for k in range(layers):
+        bm = bmesh.new(); t = at((c[0] + r.uniform(-0.003, 0.003), c[1] + r.uniform(-0.004, 0.004), 0), (0, 0, rot + r.uniform(-1.5, 1.5))); a = r.uniform(0, 6); z = c[2] - thick * (k + 0.5)
+        for side in (1, -1):
+            g = []
+            for j in range(n + 1):
+                for i in range(n + 1):
+                    u, v = (math.sin((q / n - 0.5) * math.pi) for q in (i, j)); puff = max(0, (1 - u ** 8) * (1 - v ** 8)) ** 0.5
+                    p = t @ Vector((u * w / 2, v * d / 2, 0)); wave = 0.0016 * math.sin(p.x * 61 + a) * math.sin(p.y * 47 + a * 2) + 0.0010 * math.sin(p.x * 140 + p.y * 90 + a)
+                    g.append(bm.verts.new((p.x, p.y, z + side * thick * 0.54 * puff + wave - (sag(p.x, p.y) if sag else 0))))
+            for j in range(n):
+                for i in range(n): q = [g[j * (n + 1) + i], g[j * (n + 1) + i + 1], g[(j + 1) * (n + 1) + i + 1], g[(j + 1) * (n + 1) + i]]; bm.faces.new(q if side > 0 else q[::-1])
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); m.add(bm, 'Cloth', col, smooth=80)
+
+
+def draped(m, x, path, wide, col, paint=None, seed=0, n=16, hem=lambda u: 0):
+    """A piece of cloth over an edge, along path: (y, z) from its hidden end to the hem. wide(t): how wide it is there. paint(t, u): a colour, or None for its own. hem(u): how much higher it ends there."""
+    way, _ = kit.spline([Vector((0, y, z)) for y, z in path], [1] * len(path), 4); bm = bmesh.new(); rows, backs, places = [], [], []; last = len(way) - 1
+    for j, p in enumerate(way):
+        t = j / last; d = (way[min(j + 1, last)] - way[max(0, j - 1)]).normalized(); nrm = Vector((0, d.z, -d.y)); row, back = [], []
+        for i in range(n + 1):
+            u = i / n; fold = (0.0045 * math.sin(u * 15 + seed + t * 1.5) + 0.002 * math.sin(u * 34 + seed * 3)) * (0.35 + t); q = p + nrm * max(fold, -0.003)
+            at_ = Vector((x + (u - 0.5) * wide(t) + 0.004 * math.sin(t * 5 + seed), q.y, q.z + hem(u) * max(0, t * 5 - 4)))
+            row.append(bm.verts.new(at_)); back.append(bm.verts.new(at_ - nrm * 0.0035))
+        rows.append(row); backs.append(back)
+    for j, (a, b, e, f) in enumerate(zip(rows, rows[1:], backs, backs[1:])):
+        t = (j + 0.5) / last
+        for i in range(n): bm.faces.new((a[i], b[i], b[i + 1], a[i + 1])); bm.faces.new((e[i], e[i + 1], f[i + 1], f[i])); places += [(t, (i + 0.5) / n)] * 2
+        bm.faces.new((a[0], e[0], f[0], b[0])); bm.faces.new((a[n], b[n], f[n], e[n])); places += [(t, 0), (t, 1)]
+    for i in range(n): bm.faces.new((rows[-1][i], backs[-1][i], backs[-1][i + 1], rows[-1][i + 1])); places.append((1, (i + 0.5) / n))
+    since = count(m, 'Cloth'); m.add(bm, 'Cloth', col, smooth=80)
+    if paint: each = iter([p for p in places for _ in range(4)]); repaint(m, 'Cloth', since, lambda p, mid, c: paint(*next(each)) or c)
+
+
+def sock(m, pts, r, col, trim):
+    """Dangles, toe last: stripes round it, heel and toe in the second colour."""
+    since = count(m, 'Cloth'); way, _ = kit.spline([Vector(p) for p in pts], [1] * len(pts), 5); n = len(way) - 1
+    m.tube(way, [r * (0.35 if i == n else 0.8 if i == n - 1 else 1 + 0.05 * math.sin(i * 1.9)) for i in range(n + 1)], 'Cloth', col, seg=12, flat=0.5, smooth=80)
+    def paint(p, mid, c):
+        k = min(range(n), key=lambda i: ((way[i] + way[i + 1]) / 2 - mid).length)
+        return rgb(trim) if k >= n - 4 or k % 4 == 1 else c
+    repaint(m, 'Cloth', since, paint)
+
+
+def rolled(m, c, r, col, trim, rot):
+    """A pair of socks, rolled into each other."""
+    keep, m.place = m.place, m.place @ at(c, rot); since = count(m, 'Cloth')
+    m.lathe([(0.0, -0.80), (0.55, -0.74), (0.88, -0.45), (1.0, 0.0), (0.92, 0.40), (0.74, 0.62), (0.56, 0.66), (0.46, 0.52), (0.36, 0.60), (0.18, 0.62), (0.0, 0.56)], 'Cloth', col, seg=20, size=r, smooth=80, wave=lambda a, t: 1 + 0.03 * math.sin(a * 5 + t * 6)); inv = m.place.inverted()
+    repaint(m, 'Cloth', since, lambda p, mid, c: rgb(trim) if abs((inv @ mid).z / r - 0.2) < 0.22 or (inv @ mid).xy.length < 0.45 * r else c); m.place = keep
+
+
+def Clothes(m, front, rim):
+    """What's in the dresser's open drawer, and hangs out of it. front: the outside of the drawer, rim: how high it is."""
+    rail = -0.205  # behind here they lie flat enough to go in, in front of it they swell up
+    def sag(x, y): t = min(1, max(0, (y - rail + 0.055) / 0.05)); return 0.026 * t * t * (3 - 2 * t)
+    mid = (front + 0.024 + 0.10) / 2; d = 0.10 - front - 0.024
+    for x, w, tops, a in ((-0.315, 0.150, ('#2f5d8a', '#e8dfc8', '#7a2f2a'), 1.5), (-0.145, 0.165, ('#e0a93a', '#3b7d4f', '#24324f'), -2), (0.035, 0.160, ('#e9e4d6', '#c0392f', '#4d4a57'), 1), (0.205, 0.155, ('#6a3fa0', '#e0a93a', '#2f5d8a'), -1.5)):
+        for k, col in enumerate(tops): folded(m, (x, mid + 0.002 * k, rim + 0.026 - 0.028 * k), w, d, col, rot=a * (1 - k * 0.7), seed=int(x * 100) + k * 7 + 90, sag=sag)
+    folded(m, (0.335, mid, rim - 0.020), 0.10, d, '#3a4f7a', seed=5, sag=sag)
+    rolled(m, (0.330, front + 0.062, rim + 0.012), 0.031, '#efe9da', '#c0392f', (62, 12, 20)); rolled(m, (0.352, front + 0.118, rim + 0.006), 0.029, '#24324f', '#e0a93a', (20, -50, 0))
+    # Over the front: a striped shirt, its neck down, a sock, and the sleeve of a jumper.
+    over = lambda low, up=0.030: [(front + 0.105, rim + up), (front + 0.060, rim + up + 0.007), (front + 0.022, rim + up * 0.8), (front - 0.006, rim + 0.010), (front - 0.012, rim - 0.022), (front - 0.013, (rim + low) / 2), (front - 0.012, low)]
+    draped(m, -0.118, over(rim - 0.172, 0.034), lambda t: float(np.interp(t, (0, 0.76, 0.80, 0.90, 1), (0.150, 0.146, 0.216, 0.196, 0.092))), '#c0392f', lambda t, u: rgb('#8f241c') if t > 0.95 else rgb('#f2eee4') if 0.50 < t < 0.54 or 0.58 < t < 0.62 else None, seed=2, hem=lambda u: 0.026 * (1 - (2 * u - 1) ** 2))
+    sock(m, [(0.085, front + 0.09, rim + 0.036), (0.087, front + 0.03, rim + 0.036), (0.090, front - 0.010, rim + 0.008), (0.092, front - 0.017, rim - 0.050), (0.094, front - 0.017, rim - 0.105), (0.104, front - 0.018, rim - 0.135), (0.140, front - 0.018, rim - 0.150)], 0.024, '#efe9da', '#1f8a86')
+    since = [(0.355, front + 0.06, rim + 0.030), (0.352, front + 0.022, rim + 0.030), (0.348, front - 0.010, rim + 0.006), (0.345, front - 0.018, rim - 0.050), (0.350, front - 0.018, rim - 0.110), (0.352, front - 0.017, rim - 0.128)]
+    m.tube(since, [0.040, 0.040, 0.041, 0.037, 0.036, 0.029], 'Cloth', '#1f8a86', seg=14, flat=0.36, smooth_path=5, smooth=80); m.tube([(0.352, front - 0.017, rim - 0.124), (0.353, front - 0.017, rim - 0.140), (0.354, front - 0.017, rim - 0.156)], [0.031, 0.032, 0.030], 'Cloth', '#e0a93a', seg=14, flat=0.42, smooth=70)
+
+
 def Dresser():
     m = Model('Dresser'); W, D, H = 0.92, 0.44, 0.84; wood = '#8d5a33'
-    m.box((0, 0.004, H / 2 + 0.03), (W - 0.02, D - 0.02, H - 0.08), 'Wood', wood, bevel=0.006); m.box((0, 0, H - 0.012), (W + 0.02, D + 0.02, 0.026), 'Wood', wood, bevel=0.007)
+    m.box((0, 0, H - 0.012), (W + 0.02, D + 0.02, 0.026), 'Wood', wood, bevel=0.007)
+    low, back = 0.54, D / 2 - 0.006  # closed up to there; above it the top drawer has a hollow to come out of
+    m.box((0, 0.004, (low + 0.07) / 2), (W - 0.02, D - 0.02, low - 0.07), 'Wood', wood, bevel=0.006); m.box((0, back - 0.01, 0.68), (W - 0.04, 0.02, 0.29), 'Wood', '#4a2d18')
+    for x in (-1, 1): m.box((x * (W / 2 - 0.021), 0.004, 0.682), (0.022, D - 0.02, 0.296), 'Wood', wood, bevel=0.004)
+    m.box((0, -D / 2 + 0.025, 0.796), (W - 0.05, 0.022, 0.04), 'Wood', wood, bevel=0.003)
     for x in (-1, 1):
         for y in (-1, 1): m.lathe([(0.018, 0), (0.026, 0.02), (0.03, 0.05), (0.03, 0.075)], 'Wood', '#6b4326', c=(x * (W / 2 - 0.05), y * (D / 2 - 0.05), 0), seg=14)
     for k in range(3):
-        z, out = 0.19 + k * 0.232, 0.10 if k == 2 else 0.0
-        if out: m.box((0, -D / 2 - out / 2, z), (W - 0.12, out + 0.02, 0.17), 'Wood', '#6b4326')
+        z, out = 0.19 + k * 0.232, OPEN if k == 2 else 0.0
         m.box((0, -D / 2 - 0.002 - out, z), (W - 0.07, 0.022, 0.212), 'Wood', wood, bevel=0.006)
         for x in (-0.25, 0.25): m.lathe([(0.008, 0), (0.007, 0.012), (0.017, 0.02), (0.015, 0.03), (0, 0.033)], 'Steel', BRASS, c=(x, -D / 2 - 0.012 - out, z), rot=(90, 0, 0), seg=14)
-    # Things hang out of the open drawer.
-    for x, c, w in ((-0.2, '#c0392f', 0.17), (0.05, '#e0a93a', 0.14), (0.24, '#1f8a86', 0.16)):
-        m.blob([((x, -D / 2 - 0.055, 0.75), (w / 2, 0.045, 0.03)), ((x + 0.02, -D / 2 - 0.115, 0.70), (w / 2 - 0.02, 0.016, 0.07))], 'Cloth', c, voxel=0.012, smooth=3, faces=420, rough=0.02)
+    front = -D / 2 - 0.013 - OPEN  # the outside of the open drawer
+    for x in (-1, 1): m.box((x * (W / 2 - 0.046), (front + 0.012 + back - 0.03) / 2, 0.652), (0.014, back - 0.042 - front, 0.176), 'Wood', PINE, bevel=0.002, seg=1)
+    m.box((0, (front + 0.012 + back - 0.03) / 2, 0.572), (W - 0.09, back - 0.042 - front, 0.010), 'Wood', PINE)
+    Clothes(m, front, 0.76)
     # On top: a cap, cassettes, hair gel, a comb in a glass.
     keep, m.place = m.place, move(0.27, -0.03, H) @ turn(z=-28)
     m.lathe([(0.088, 0), (0.089, 0.02), (0.08, 0.06), (0.055, 0.088), (0.02, 0.1), (0, 0.101)], 'Cloth', '#2f5d8a', seg=24); m.ball((0, 0, 0.101), 0.007, 'Cloth', '#e0a93a', seg=10)
@@ -358,11 +446,74 @@ def Chips(m, c, rot):
     m.place = keep
 
 
+popped = {}
+
+
+def kernel(m, c, r, seed, old=0.0, faces=220):
+    """One popped piece: a few puffs grown out of each other, brown where they meet. old: how far it's gone yellow."""
+    kind = seed % 9
+    if (kind, faces) not in popped:
+        q = random.Random(kind + 40); puffs = []
+        while len(puffs) < 6:  # well apart
+            d = Vector([q.gauss(0, 1) for _ in range(3)]).normalized()
+            if all(d.dot(e) < 0.45 for e, _, _ in puffs): puffs.append((d, q.uniform(0.44, 0.64), q.uniform(0.42, 0.56)))
+        bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=4, radius=1)
+        for v in bm.verts:
+            d = v.co.normalized(); far = 0.40
+            for e, out, size in puffs:  # how far that way the puff reaches
+                b = d.dot(e) * out; under = size * size - out * out + b * b
+                if under > 0 and b > 0: far = max(far, b + math.sqrt(under))
+            v.co = d * far
+        me = bpy.data.meshes.new('kernel'); bm.to_mesh(me); bm.free(); o = kit.temp(me); few = o.modifiers.new('few', 'DECIMATE'); few.ratio = faces / len(me.polygons); me = kit.evaluated(o)
+        popped[kind, faces] = [tuple(v.co) for v in me.vertices], [tuple(f.vertices) for f in me.polygons]; bpy.data.meshes.remove(me)
+    vs, fs = popped[kind, faces]; q = random.Random(seed); bm = bmesh.new(); vs = [bm.verts.new(v) for v in vs]
+    for f in fs: bm.faces.new([vs[i] for i in f])
+    since = count(m, 'Rubber'); m.add(bm, 'Rubber', WHITE, at(c, [q.uniform(0, 360) for _ in range(3)], r), smooth=80); c = m.place @ Vector(c); husk = Vector([q.gauss(0, 1) for _ in range(3)]).normalized()
+    white, butter, brown = (Vector(rgb(x)) for x in ('#fbf1d6', '#efbf55', '#96571f'))
+    def paint(p, mid, _):
+        d = p - c; t = min(1, max(0, (d.length / r - 0.55) / 0.40)); col = butter.lerp(white, t * (2 - t) * (1 - old)); return tuple(col.lerp(brown, max(0, 0.8 - t * 1.5) if d.normalized().dot(husk) > 0.3 else 0))
+    repaint(m, 'Rubber', since, paint)
+
+
+def Popcorn():
+    """A striped carton, heaped, and what fell out of it."""
+    m = Model('Popcorn'); r = random.Random(12); low, up, H, n = 0.049, 0.071, 0.165, 7; slant = math.hypot(up - low, H); lean = math.degrees(math.atan2(up - low, H))
+    for s in range(4):
+        keep, m.place = m.place, m.place @ turn(z=90 * s) @ move(0, -low, 0) @ turn(x=90 + lean)  # its own x along the side, y up it, z out of it
+        for k in range(n):
+            a, b = 2 * k / n - 1, 2 * (k + 1) / n - 1; mid, half = (a + b) / 2 * up, up / n
+            top = [(mid + half * math.cos(q), slant + 0.011 * math.sin(q)) for q in (i * math.pi / 8 for i in range(9))]
+            m.slab([(a * low, 0), (b * low, 0)] + top, 0.0014, 'Rubber', '#c8281e' if k % 2 == 0 else '#f6efdd', m=move(0, 0, -0.0014))
+        if s % 2 == 0:
+            bm = bmesh.new(); lay = bm.loops.layers.uv.new('uv'); u0, v0, u1, v1 = cell('Popcorn'); e = 32; f = bm.faces.new([bm.verts.new((math.cos(i * 2 * math.pi / e) * 0.050, 0.088 + math.sin(i * 2 * math.pi / e) * 0.027, 0.0012)) for i in range(e)])
+            for l in f.loops: l[lay].uv = (u0 + (u1 - u0) * (0.5 + l.vert.co.x / 0.105), v0 + (v1 - v0) * (0.5 + (l.vert.co.y - 0.088) / 0.0565))
+            m.add(bm, 'Decal', (1, 1, 1), smooth=1, uv='own')
+        m.place = keep
+    m.box((0, 0, 0.002), (low * 2, low * 2, 0.003), 'Rubber', '#f6efdd')
+    # The heap: what's underneath only has to close the gaps.
+    dome = lambda x, y: H - 0.006 + 0.052 * max(0, 1 - (abs(x) / 0.074) ** 2.4) * max(0, 1 - (abs(y) / 0.074) ** 2.4)
+    g = 10; bm = bmesh.new(); v = [[bm.verts.new((x, y, dome(x, y) - 0.019 + 0.003 * math.sin(i * 2.3 + j * 3.1))) for i, x in enumerate(np.linspace(-0.066, 0.066, g + 1))] for j, y in enumerate(np.linspace(-0.066, 0.066, g + 1))]
+    for j in range(g):
+        for i in range(g): bm.faces.new((v[j][i], v[j][i + 1], v[j + 1][i + 1], v[j + 1][i]))
+    m.add(bm, 'Rubber', '#c4924a', smooth=80)
+    put = []
+    for _ in range(4000):
+        x, y, size = r.uniform(-0.059, 0.059), r.uniform(-0.059, 0.059), r.uniform(0.0150, 0.0185); p = Vector((x, y, dome(x, y) + r.uniform(-0.002, 0.004)))
+        if all((p - o).length > (size + s) * 0.55 for o, s in put): put.append((p, size))
+    for p, size in ((Vector((0.012, -0.006, 0.226)), 0.0185), (Vector((-0.017, 0.012, 0.223)), 0.017), (Vector((0.066, 0.022, 0.189)), 0.016), (Vector((-0.024, -0.066, 0.190)), 0.0165)): put.append((p, size))  # on top, and about to fall
+    for i, (p, size) in enumerate(put): kernel(m, p, size, 100 + i, r.choice((0, 0, 0.15, 0.45)))
+    for i, (x, y) in enumerate(((0.112, -0.052), (0.135, -0.020), (0.094, -0.105), (0.050, -0.128), (0.168, -0.082), (0.020, -0.100), (-0.055, -0.118), (0.122, 0.060), (0.190, -0.012))): kernel(m, (x, y, 0.0255), 0.0145 + 0.0012 * (i % 3), 300 + i, (i % 3) * 0.15)
+    return m
+
+
+POPCORN = (0.30, 0.02, 0)  # with the cup that came with it, among the snacks
+
+
 def Snacks():
     """On the rug, between everybody. (0, 0) is a little to the right of the rug's middle; in Blender's axes, so x runs to the room's left."""
     m = Model('Snacks')
     can(m, 'Cola', (0.0, 0.0, 0), (0, 0, 60)); can(m, 'Lime', (0.085, 0.045, 0), (0, 0, 200)); can(m, 'Cola', (-0.42, 0.20, 0.0325), (90, 0, 70)); can(m, 'Lime', (0.72, -0.12, 0), (0, 0, 20))
-    Chips(m, (-0.21, 0.02, 0), (0, 0, 152)); m.merge(stored('Popcorn'), move(0.30, 0.02, 0) @ turn(z=20))
+    Chips(m, (-0.21, 0.02, 0), (0, 0, 152)); m.merge(stored('Popcorn', only=lambda p: p[0] < -0.02), move(*POPCORN) @ turn(z=20)); m.merge(Popcorn(), move(*POPCORN) @ turn(z=20) @ move(0.074, 0, 0))
     for g, x, y, a in ((0, 0.52, -0.28, 24), (1, 0.62, -0.36, -14), (2, -0.55, -0.30, 160)):
         m.box((x, y, 0.004 + 0.007 * (g == 1)), (0.21, 0.28, 0.006), 'Gloss', WHITE, rot=(0, 0, a)); picture(m, 'Mag%d' % g, (x, y, 0.0075 + 0.007 * (g == 1)), 0.208, 0.278, rot=(-90, 0, a))
     for x, y, a, c in ((-0.30, -0.34, 30, '#8d8a86'), (-0.20, -0.42, -50, '#3a3a42')): cartridge(m, (x, y, 0.009), (-90, 0, a), c)

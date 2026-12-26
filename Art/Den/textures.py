@@ -397,6 +397,14 @@ def mat(name, w, h):
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
+def popcorn(name, w, h):
+    """The badge on the carton: cut out round by props.py."""
+    im = Image.new('RGB', (w, h), hexed('#f6c33a')); d = ImageDraw.Draw(im)
+    d.ellipse((7, 6, w - 8, h - 7), fill=hexed('#f8efda'), outline=hexed('#24408a'), width=5)
+    d.text((w / 2, h * .47), 'POPCORN', font=fit(BIG, 'POPCORN', w - 50, 60), fill=hexed('#c4281f'), anchor='mm', stroke_width=1, stroke_fill=hexed('#7a120e')); d.text((w / 2, h * .74), 'HOT & BUTTERY', font=PLAIN(16), fill=hexed('#24408a'), anchor='mm')
+    return im
+
+
 def clock(name, w, h):
     im = Image.new('RGB', (w, h), (244, 238, 222)); d = ImageDraw.Draw(im); c = w / 2
     for i in range(12):
@@ -414,7 +422,7 @@ def arcade(name, w, h):
 
 
 def Decals():
-    im, shine = sheet('Decal', (('Spine', spine), ('Box', gamebox), ('Pizza', pizza), ('Chips', chips), ('Cola', can), ('Lime', can), ('Cart', bits), ('Label', bits), ('Buttons', bits), ('Dial', bits), ('Mat', mat), ('Marquee', arcade), ('Arcade', arcade), ('Clock', clock), ('Switch', blank), ('Tag', blank)))
+    im, shine = sheet('Decal', (('Spine', spine), ('Box', gamebox), ('Pizza', pizza), ('Chips', chips), ('Cola', can), ('Lime', can), ('Cart', bits), ('Label', bits), ('Buttons', bits), ('Dial', bits), ('Mat', mat), ('Popcorn', popcorn), ('Marquee', arcade), ('Arcade', arcade), ('Clock', clock), ('Switch', blank), ('Tag', blank)))
     store('Decals', im, shine)
 
 

@@ -62,7 +62,7 @@ python3 people.py line poses                     # pictures, into work/
 
 `stored.py` brings these in and dresses them in the room's materials. What it read is kept in `stored.npz`, so the repository is only needed (`MODEL_STORAGE=<folder>`) to add more.
 
-- **Room:** sofa, bean bag, floor lamp, side table with lamp, boombox, lava lamp, record player, guitar, telephone, toy robot, teddy bear, books, popcorn, pizza, potted plant, baseball bat
+- **Room:** sofa, bean bag, floor lamp, side table with lamp, boombox, lava lamp, record player, guitar, telephone, toy robot, teddy bear, books, the soda next to the popcorn, pizza, potted plant, baseball bat
 - **To wear:** top and chef's hats, viking and space helmets, mustache, guitar, teddy bear
 
 Everything else is made by the scripts here. The posters, tapes and brands are the arena's own.

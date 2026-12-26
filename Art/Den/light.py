@@ -19,7 +19,7 @@ Four pictures come out, all as sqrt(8 * light / 6):
 import math
 import time
 from base import *
-import bake, look, nook, room  # bake is Heist's: ../Heist/bake.py
+import bake, look, nook, props, room  # bake is Heist's: ../Heist/bake.py
 
 SIZE, HALF = 2048, 1024
 PANO, EYE = (1024, 512), (0.2, 1.1, 0.2)  # DenLook.cs knows where it was taken from
@@ -45,6 +45,9 @@ def sizes(v, f):
     k[(lo[:, 1] > DEEP + 0.05) & (big < 0.3)] = 0.5
     k[(hi[:, 2] < 0.02) & (thick > 1)] = 1.5
     k[(lo[:, 1] > DEEP + 0.05) & (d[:, 1] < 0.01) & (thick > 1) & (hi[:, 0] < 0.2 - nook.LEFT)] = 1.3  # the back of its shelf, where the shadow of every board shows
+    mid = (lo + hi) / 2; T = PLAN['things']; near = lambda at_, far: np.linalg.norm(mid[:, :2] - np.array(at_)[:2], axis=1) < far
+    k[near(standing(*T['Snacks'][:2]) @ Vector(props.POPCORN), 0.3) & (big < 0.05)] = 2.0  # popcorn: each piece with its own light and dark
+    k[near(spot(T['Dresser'][0], T['Dresser'][1] - 0.2), 0.45) & (big < 0.36) & (lo[:, 2] > 0.55) & (hi[:, 2] < 0.82)] = 1.2  # what's in the open drawer
     return k[which][:, None].astype(np.float32)
 
 
@@ -57,7 +60,10 @@ def build():
     dg = bpy.context.evaluated_depsgraph_get()
     for o in made:
         me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), depsgraph=dg); me.name = o.name; o.modifiers.clear(); o.data = me
-    gone = bake.seen([o for o in made if not o.name.startswith('Sky')])
+    eyes = [spot(x, z, y) for x in (-2.4, -1.2, 0, 1.2, 2.4) for z in (-2.2, -1, 0.2, 1.4) for y in (0.5, 1.2, 2.1)] + [spot(x, -2.9, y) for x in (-0.1, 1.4) for y in (0.9, 1.5)]
+    whole = {o: o.data.copy() for o in made if o.name.startswith('Curtain')}  # so many folds behind folds that slits would show
+    gone = bake.seen([o for o in made if not o.name.startswith('Sky')], eyes)
+    for o, me in whole.items(): o.data = me; me.name = o.name
     print(f'{gone} hidden triangles taken out, {sum(len(o.data.polygons) for o in made)} left in {len(made)} meshes, {time.time() - t:.0f}s', flush=True)
     lit = [o for o in made if o.name.split('_')[-1] not in DARK and not o.name.startswith('Sky')]
     atlas = xatlas.Atlas()

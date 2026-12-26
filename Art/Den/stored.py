@@ -14,7 +14,7 @@ LIST = {
     'Boombox': ('Space Game/Boombox', 0, 0.8, {'Glass': ('Gloss', None), 'Fabric': ('Cloth', None), '': ('Plastic', None)}),
     'LavaLamp': ('Space Game/Lava lamp', 0, 1.0, {'Lava': ('Glow', '#ff4a9a'), 'Glass': ('Glow', '#8a2be2'), '': ('Steel', None)}),
     'PizzaPie': ('Space Game/Pizza', 0, 0.86, {'': ('Plastic', None)}),
-    'Popcorn': ('Space Game/Popcorn', 0, 1.0, {'': ('Plastic', None)}),
+    'Popcorn': ('Space Game/Popcorn', 0, 1.0, {'': ('Plastic', None)}),  # only the soda that came with it stands in the room
     'Books': ('Space Game/Books', 0, 1.0, {'Brass': ('Steel', None), '': ('Leather', None)}),
     'RecordPlayer': ('Space Game/Record player', 0, 1.0, {'Wood': ('Wood', '#7a4a28'), 'Brass': ('Steel', None), 'Trim': ('Steel', None), 'Glow': ('Glow', None), '': ('Plastic', None)}),
     'Guitar': ('Space Game/Guitar', 0, 1.0, {'Wood': ('Wood', '#c07a35'), 'Brass': ('Steel', None), 'Trim': ('Steel', None), '': ('Gloss', None)}),
@@ -110,13 +110,14 @@ def read(name):
 kept = None
 
 
-def stored(name, look=None, part=None, smooth=45, alpha=None):
-    """look: {material: (material, colour)} to dress it differently."""
+def stored(name, look=None, part=None, smooth=45, alpha=None, only=None):
+    """look: {material: (material, colour)} to dress it differently. only: which triangles, by their middle."""
     global kept
     if kept is None: kept = np.load(FILE)
     m = Model(name)
     for key in [k for k in kept.files if k.startswith(name + '/') and k.endswith('/v')]:
         mat = key.split('/')[1]; v, c = kept[key], kept[key[:-1] + 'c']
+        if only: some = [only(p) for p in v.mean(1)]; v, c = v[some], c[some]
         to, fixed = (look or {}).get(mat, (mat, None))
         for col in {tuple(x) for x in c.tolist()}:
             bm = bmesh.new(); at_ = {}
