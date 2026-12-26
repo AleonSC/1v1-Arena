@@ -1,14 +1,19 @@
 """The ninja: one mesh that MoonNinja.cs bends. Unity's axes, its right hand at +x, looking along +z, arms held out and down.
 
-Every corner carries what the shader needs to move it: the second set of texture coordinates holds two bones, the third how much it
-follows the second of them, and how much of the player's colour it takes. Its paint's alpha says how shiny it is.
+It's modelled finely first, and then brought down to TRIANGLES (see shrink): their colours go into one small texture, Skin.png, whose
+alpha is how much of the player's colour goes there. Every corner carries what the shader needs to move it: the second set of texture
+coordinates holds two bones, the third how much it follows the second of them.
 
 Everything lies on a few surfaces (Round): the trunk, the head, an arm, a leg. A spot on one is how far along it (0 to 1) and at
 which angle (degrees, 0 in front, 90 on the outside); cloth, bands and plates are laid over that, each a little further out.
 """
 from base import *
+from PIL import Image
+from mathutils.kdtree import KDTree
 
-kit.MATERIALS['Ninja'] = ('Fabric', 0.2, 0.2, 0.0)
+kit.MATERIALS['Ninja'] = ('Skin', 1.0, 0.0, 0.0)
+GAIN = 1.9
+TRIANGLES, WIDE, CELL = 1000, 256, 8  # the last two: dots across the texture, and across the square that two triangles share
 
 # The joints. MoonBody.cs has the same numbers.
 S = math.sqrt(.5)
@@ -238,6 +243,66 @@ class Ninja(Model):
         bpy.ops.object.join()
         meshes[0].name = 'Body_Ninja'
         del meshes[1:]
+        self.shrink(meshes[0])
+
+    def shrink(self, ob):
+        """Puts a skin of few triangles round it, and paints that with what lies under every dot."""
+        me = ob.data
+        one, two = me.uv_layers['Bones'].data, me.uv_layers['Weights'].data
+        cols = np.empty(len(me.loops) * 4, np.float32); me.color_attributes['Col'].data.foreach_get('color_srgb', cols); cols = cols.reshape(-1, 4)
+        moves, spots = {}, KDTree(len(me.vertices))
+        for l in me.loops: moves[l.vertex_index] = (*one[l.index].uv, two[l.index].uv[0])
+        for v in me.vertices: spots.insert(v.co, v.index)
+        spots.balance()
+        paint = [(*cols[list(f.loop_indices)][:, :3].mean(0), np.mean([two[i].uv[1] for i in f.loop_indices])) for f in me.polygons]
+        tree = BVHTree.FromPolygons([v.co for v in me.vertices], [list(f.vertices) for f in me.polygons])
+
+        def reduced(o, *how):
+            for kind, sets in how:
+                m = o.modifiers.new(kind, kind)
+                for k, v in sets.items(): setattr(m, k, v)
+            bpy.context.view_layer.update()
+            deps = bpy.context.evaluated_depsgraph_get()
+            got = bpy.data.meshes.new_from_object(o.evaluated_get(deps))
+            o.modifiers.clear()
+            return got
+        # One skin first: of many loose parts each would keep a few corners
+        skin = reduced(ob, ('REMESH', dict(mode='VOXEL', voxel_size=.011)), ('DECIMATE', dict(ratio=.5)))
+        half = bpy.data.objects.new('half', skin); bpy.context.scene.collection.objects.link(half)
+        few = reduced(half, ('DECIMATE', dict(ratio=TRIANGLES / sum(len(f.vertices) - 2 for f in skin.polygons), use_collapse_triangulate=True)))
+        bpy.data.objects.remove(half)
+        few.calc_loop_triangles()
+        P = [v.co.copy() for v in few.vertices]; T = [tuple(t.vertices) for t in few.loop_triangles]
+        across = WIDE // CELL; high = -(-((len(T) + 1) // 2) // across) * CELL
+        img = np.zeros((high, WIDE, 4), np.float32); uv = np.zeros((len(T), 3, 2)); e = CELL - 1
+        for i, t in enumerate(T):
+            a, b, c = (P[k] for k in t)
+            x0, y0, up = i // 2 % across * CELL, i // 2 // across * CELL, i % 2
+            uv[i] = np.array(((e + .98, e + .98), (1.98, e + .98), (e + .98, 1.98)) if up else ((.02, .02), (e - 1, .02), (.02, e - 1))) + (x0, y0)
+            for y in range(CELL):
+                for x in range(CELL):
+                    if (x + y <= e) == bool(up): continue
+                    u, w = ((e - x) / (e - 1), (e - y) / (e - 1)) if up else (x / (e - 1), y / (e - 1))
+                    g = max(1, u + w)
+                    img[y0 + y, x0 + x] = paint[tree.find_nearest(a + (b - a) * (u / g) + (c - a) * (w / g))[2]]
+        # Lighter than it was picked: those colours were for steel and cloth that shine. Few of them, and either dyed or not.
+        rgb8 = (np.clip(img[..., :3] * GAIN, 0, 1) * 255 + .5).astype(np.uint8)
+        dyed = img[..., 3] > .4
+        grey = np.clip(img[..., :3].mean(-1) / .37 * .5, 0, 1)  # under the player's colour only its folds count
+        rgb8[dyed] = (grey[dyed][:, None] * 255).astype(np.uint8)
+        rgb8 = np.asarray(Image.fromarray(rgb8).quantize(48, dither=Image.Dither.NONE).convert('RGB'))
+        Image.fromarray(np.dstack([rgb8, np.where(dyed, 255, 0).astype(np.uint8)])[::-1]).save(os.path.join(OUT, 'Skin.png'), optimize=True)
+        new = bpy.data.meshes.new('Body_Ninja')
+        new.from_pydata(P, [], T); new.shade_smooth()
+        for n in ('UVMap', 'Bones', 'Weights'): new.uv_layers.new(name=n)
+        lays = list(new.uv_layers)
+        for f in new.polygons:
+            for k, l in enumerate(f.loop_indices):
+                x, y, w = moves[spots.find(P[new.loops[l].vertex_index])[1]]
+                lays[0].data[l].uv = (uv[f.index][k][0] / WIDE, uv[f.index][k][1] / high); lays[1].data[l].uv = (x, y); lays[2].data[l].uv = (w, 0)
+        new.materials.append(kit.material('Ninja'))
+        ob.data = new
+        self.faces = lambda: len(T)
 
 
 def steps(a, b, n): return [a + (b - a) * i / (n - 1) for i in range(n)]

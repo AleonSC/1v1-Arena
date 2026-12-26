@@ -99,24 +99,25 @@ namespace Moon
             bool narrow = v.width < 1000f;
             float wide = Mathf.Min(v.width - 56f, 900f), x = narrow ? v.center.x - wide / 2f : v.x + 70f, tall = narrow ? 108f : 138f;
             float whole = 3f * (tall + 40f) + 150f, y = UI.H - whole - (narrow ? 26f : 96f);
-            if (!narrow) UI.Fill(new Rect(v.x, 0f, x + wide + 40f - v.x, UI.H), new Color(0.01f, 0.015f, 0.03f, 0.45f));
-            else UI.Fill(new Rect(v.x, y - 14f, v.width, UI.H - y + 14f), new Color(0.01f, 0.015f, 0.03f, 0.55f));
+            var under = narrow ? new Rect(v.x, y - 15f, v.width, UI.H - y + 15f) : new Rect(v.x, 0f, x + wide + 40f - v.x, UI.H);
+            UI.Fill(under, UI.Alpha(MoonInk.Back, 0.6f));
+            UI.Fill(narrow ? new Rect(under.x, under.y, under.width, MoonInk.Dot) : new Rect(under.xMax, 0f, MoonInk.Dot, UI.H), MoonInk.Line);
             if (!narrow)
             {
-                UI.Title(new Rect(x, 120f, wide, 74f), "ROUND " + s.Round, 60, Color.white, TextAnchor.MiddleLeft);
-                UI.Note(new Rect(x, 186f, wide, 34f), NetSession.Watching ? "What they take along. Their rival can't see it." : "Pick what you take along. Your rival can't see it.", 24, UI.Muted);
+                Pixel.Title(new Rect(x, 115f, wide, 74f), "ROUND " + s.Round, 56, Color.white, Pixel.Blue, TextAnchor.MiddleLeft);
+                UI.Pixels(new Rect(x, 192f, wide, 40f), NetSession.Watching ? "What they take along. Their rival can't see it." : "Pick what you take along. Your rival can't see it.", 37, MoonInk.Moonlit, TextAnchor.MiddleLeft);
             }
             if (Ready)
             {
                 var wait = new Rect(x, UI.H - 150f, wide, 74f);
-                UI.Panel(wait, new Color(0.035f, 0.045f, 0.075f, 0.8f));
-                UI.Text(wait, "READY  ·  waiting for " + Make.PlayerName(1 - who), 26, Make.PlayerColors[who]);
+                MoonInk.Box(wait, MoonInk.Back, Pixel.TeamInk[who]);
+                UI.Pixels(wait, "READY  ·  waiting for " + Make.PlayerName(1 - who), 37, Pixel.TeamInk[who]);
                 return;
             }
             int hotRow = row, hotCol = col;
             for (int r = 0; r < 3; r++)
             {
-                UI.Text(new Rect(x, y, wide, 32f), r == Weapon ? "WEAPON" : r == Ability ? "ABILITY" : "TWO TOOLS", 19, UI.Muted, TextAnchor.MiddleLeft, true, 1);
+                UI.Pixels(new Rect(x, y, wide, 32f), r == Weapon ? "WEAPON" : r == Ability ? "ABILITY" : "TWO TOOLS", 28, MoonInk.Moonlit, TextAnchor.MiddleLeft);
                 y += 32f;
                 int n = Count(r);
                 float gap = 10f, w = (wide - gap * (n - 1)) / n;
@@ -129,13 +130,12 @@ namespace Moon
                 y += tall + 8f;
             }
             string text = hotRow == Weapon ? weaponText[hotCol] : hotRow == Ability ? abilityText[hotCol] : hotRow == Tools ? toolText[hotCol] : "";
-            UI.Text(new Rect(x, y, wide, 48f), text, narrow ? 21 : 24, Color.white, TextAnchor.MiddleLeft, false, 1);
+            UI.Pixels(new Rect(x, y, wide, 48f), text, narrow ? 28 : 37, Color.white, TextAnchor.MiddleLeft);
             var go = new Rect(x, y + 54f, wide, 66f);
             bool clicked = UI.Hit(go, out bool hot) && Alone;
             bool on = row == Ready_ || hot;
-            if (on) UI.Glow(new Rect(go.x - 40f, go.y - 26f, go.width + 80f, go.height + 52f), UI.Alpha(Make.PlayerColors[who], 0.3f));
-            UI.Panel(go, on ? Make.PlayerColors[who] : new Color(0.12f, 0.15f, 0.22f, 0.92f));
-            UI.Title(go, "READY", 34, Color.white);
+            MoonInk.Box(go, on ? Pixel.Team[who] : MoonInk.Back, on ? Color.white : MoonInk.Line);
+            UI.Blocks(go, "READY", 40, Color.white);
             if (clicked) Take(Ready_, 0);
         }
 
@@ -145,15 +145,14 @@ namespace Moon
         bool Card(Rect r, int line, int c, out bool over)
         {
             bool clicked = UI.Hit(r, out over) && Alone, has = Has(line, c), at = row == line && col == c;
-            var mine = Make.PlayerColors[who];
-            if (at || over) UI.Panel(new Rect(r.x - 4f, r.y - 4f, r.width + 8f, r.height + 8f), Color.white);
-            UI.Panel(r, has ? Color.Lerp(mine, new Color(0.05f, 0.06f, 0.1f), 0.45f) : new Color(0.06f, 0.075f, 0.12f, 0.96f));
+            bool lit = at || over;
+            MoonInk.Box(r, has ? Color.Lerp(Pixel.Team[who], Pixel.Ink, 0.35f) : UI.Alpha(MoonInk.Back, 0.96f), lit ? Color.white : has ? Pixel.TeamInk[who] : UI.Alpha(MoonInk.Line, 0.7f));
             var icon = Icon(line * 3 + c);
-            float s = r.height - 34f;
-            if (icon != null) UI.Image(new Rect(r.center.x - s / 2f, r.y + 4f, s, s), icon, new Color(1f, 1f, 1f, has || at || over ? 1f : 0.75f));
+            float s = r.height > 130f ? 96f : 64f; // they are 32 dots wide
+            if (icon != null) UI.Image(new Rect(r.center.x - s / 2f, r.y + 8f, s, s), icon, new Color(1f, 1f, 1f, has || lit ? 1f : 0.75f));
             string name = line == Weapon ? weapons[c] : line == Ability ? abilities[c] : tools[c];
-            UI.Text(new Rect(r.x, r.yMax - 32f, r.width, 28f), name, 18, has ? Color.white : UI.Muted, TextAnchor.MiddleCenter, true, 1);
-            if (has) { UI.Circle(new Vector2(r.xMax - 18f, r.y + 18f), 11f, mine); UI.Tick(new Vector2(r.xMax - 18f, r.y + 18f), 15f, Color.white); }
+            UI.Pixels(new Rect(r.x, r.yMax - 36f, r.width, 28f), name, 28, has || lit ? Color.white : MoonInk.Dim);
+            if (has) Pixel.Check(new Vector2(r.xMax - 26f, r.y + 24f), 28f, Pixel.Gold);
             return clicked;
         }
     }
