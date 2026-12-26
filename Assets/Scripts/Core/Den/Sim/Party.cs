@@ -16,7 +16,13 @@ namespace Den.Sim
         public readonly int[] Ports = { -1, -1, -1, -1 };
 
         /// <summary>The game on the table in the nook, for whoever waits.</summary>
-        public readonly GameTable Table = new GameTable();
+        public readonly GameTable Table;
+
+        /// <summary>seed: how the games on the table are shuffled, for a test. Without one it's different each time.</summary>
+        public Party(int? seed = null) => Table = new GameTable(seed);
+
+        /// <summary>What's on in the arcade cabinet.</summary>
+        public readonly VectorSector Arcade = new VectorSector();
 
         public int Number(Guest g) => System.Array.IndexOf(Guests, g);
         public int Count { get { int n = 0; foreach (var g in Guests) if (g.Here) n++; return n; } }
@@ -41,6 +47,16 @@ namespace Den.Sim
             foreach (var g in Guests) if (g != but && (g.Now == Doing.Dressing || g.Now == Doing.Walking && g.Goal == Use.Wardrobe)) return true;
             return false;
         }
+
+        /// <summary>Somebody else is at the arcade cabinet.</summary>
+        public bool AtArcade(Guest but)
+        {
+            foreach (var g in Guests) if (g != but && g.Now == Doing.Arcade) return true;
+            return false;
+        }
+
+        /// <summary>Whoever plays at the arcade cabinet, or -1. If two got there at the same moment, the lower number has it.</summary>
+        public int Player { get { for (int i = 0; i < Most; i++) if (Guests[i].Now == Doing.Arcade) return i; return -1; } }
 
         /// <summary>The free seat for a guest who can't decide: at this TV, or at the one where somebody else sits, and near them.</summary>
         public int Pick(Guest forWhom, int tv = -1)

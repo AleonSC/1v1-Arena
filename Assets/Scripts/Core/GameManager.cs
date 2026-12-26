@@ -246,8 +246,10 @@ public partial class GameManager : MonoBehaviour
         }
 
         // Mouse-look scenarios capture the cursor while a round is on screen. Not before: the ready button can be clicked.
+        // So does the living room for whoever sees it through their own eyes.
         bool lockCursor = hudScenario != null && hudScenario.UsesMouse && InRound && phase != Phase.Briefing && (!Paused || Resuming)
-                          && !waitingForPeer && !NetSession.Watching;
+                          && !waitingForPeer && !NetSession.Watching
+                          || LooksRound;
         Cursor.lockState = lockCursor ? CursorLockMode.Locked : CursorLockMode.None;
         Cursor.visible = !lockCursor && (phase != Phase.FaceOff || menuOpen);
 
