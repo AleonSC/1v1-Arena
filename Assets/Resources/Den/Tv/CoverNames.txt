@@ -2,8 +2,6 @@ Dice
 ZombieSurvival
 CrownClimb
 SumoRing
-SpeedChess
-SpeedCheckers
 SniperShowdown
 SprayRush
 ArcheryDuel
@@ -53,5 +51,6 @@ LooseEnds
 Ricochet
 SmallGods
 EyeSpy
+SoldSeparately
 Pushover
 Handoff

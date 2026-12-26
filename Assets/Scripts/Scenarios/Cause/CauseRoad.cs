@@ -7,8 +7,9 @@ using UnityEngine.Rendering;
 namespace TrafficStop
 {
     /// <summary>
-    /// The side of the road: the ground, whatever grows and stands there (Plants.txt, which Blender wrote), and who drives by. The
-    /// traffic only depends on the time, so it's the same on both machines.
+    /// The bridge, the river below it, whatever grows on the banks (Plants.txt, which Blender wrote), and who drives by. Before the
+    /// stop that only depends on the time. After it nobody comes but who the simulation sends, so that lights far off always mean
+    /// something.
     /// </summary>
     public sealed class CauseRoad
     {
@@ -18,9 +19,11 @@ namespace TrafficStop
         readonly List<Mesh> made = new List<Mesh>();
         readonly Transform[] passing = new Transform[2];
         readonly MeshRenderer[] looks = new MeshRenderer[2];
-        readonly Transform truck;
-        float truckFor = -1f;
-        int slot = -1;
+        readonly Transform truck, river;
+        /// <summary>Who the simulation sent, and for how long they have been on their way.</summary>
+        Nuisance sent;
+        float sentFor;
+        int slot = -1, count;
         bool near;
 
         /// <summary>Whoever is nearest on the road: where its lamps are, which way it goes, how big it is (0: nobody).</summary>
@@ -28,14 +31,14 @@ namespace TrafficStop
         public float ByWay { get; private set; }
         public float BySize { get; private set; }
         /// <summary>Where the truck is, while there is one.</summary>
-        public bool TruckComes => truckFor >= 0f;
+        public bool TruckComes => sent == Nuisance.Truck;
         public Vector3 TruckAt => truck.position;
 
         public CauseRoad(Transform root)
         {
-            var ground = CauseLook.Part("Road", "Road", root);
-            ground.shadowCastingMode = ShadowCastingMode.Off;
-            foreach (string far in new[] { "Treeline", "Wires" }) { var r = CauseLook.Part("Road", far, root); r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; }
+            CauseLook.Part("Bridge", "Bridge", root);
+            river = CauseLook.Joint("River", root);
+            foreach (var far in new[] { CauseLook.Part("Bridge", "Banks", root), CauseLook.Part("Bridge", "River", river), CauseLook.Part("Road", "Treeline", root) }) { far.shadowCastingMode = ShadowCastingMode.Off; far.receiveShadows = false; }
             Plant(root);
             for (int i = 0; i < 2; i++)
             {
@@ -80,35 +83,48 @@ namespace TrafficStop
 
         static float Chance(int n) { float v = Mathf.Sin(n * 12.9898f + 4.1f) * 43758.547f; return v - Mathf.Floor(v); }
 
+        /// <summary>How much of what the officer sees is headlights, 0 to 1.</summary>
+        public static float Glare(CauseState s)
+        {
+            if (s.Trouble != Nuisance.Car && s.Trouble != Nuisance.Truck) return 0f;
+            return Mathf.Clamp01(s.TroubleFor * 5f) * Mathf.Clamp01(((s.Trouble == Nuisance.Car ? Rules.CarBlinds : Rules.TruckBlinds) - s.TroubleFor) * 2.5f);
+        }
+
         public void Update(CauseState s, float dt)
         {
             float t = s.Time;
+            // The river never lies quite still, and the moon in it doesn't either.
+            river.localPosition = new Vector3(0.7f * Mathf.Sin(t * 0.31f), 0.05f * Mathf.Sin(t * 0.8f), 0.9f * Mathf.Sin(t * 0.23f + 1f));
+
+            // Whoever was sent is seen from afar, and then drives on for as long as they can be seen.
+            var comes = s.Coming == Nuisance.Car || s.Coming == Nuisance.Truck ? s.Coming : Nuisance.None;
+            if (comes != Nuisance.None) { if (sent != comes || sentFor > Rules.Warning(comes)) count++; sent = comes; sentFor = Rules.Warning(comes) - s.ComingIn; }
+            else if (s.Trouble == Nuisance.Car || s.Trouble == Nuisance.Truck) { sent = s.Trouble; sentFor = Rules.Warning(sent) + s.TroubleFor; }
+            else if (sent != Nuisance.None && (sentFor += dt) > 12f) sent = Nuisance.None;
+
+            // Before that it's whoever happens to pass. In the near lane only while nobody stands beside it.
             int n = Mathf.FloorToInt(t / Every);
-            // In the near lane only while nobody stands beside it.
-            if (n != slot) { slot = n; near = s.Phase == Phase.Rig && s.Clock > 12f && Chance(n + 90) < 0.6f; }
-            float way = near ? 1f : -1f, z = way * (t - n * Every - 5.2f) * Speed;
-            int kind = Chance(n + 31) < 0.7f ? 0 : 1;
-            bool comes = Chance(n + 7) < 0.8f && Mathf.Abs(z) < 140f;
+            if (n != slot) { slot = n; near = s.Phase == Phase.Hide && s.Clock > 12f && Chance(n + 90) < 0.6f; }
+            bool big = sent == Nuisance.Truck, ours = sent == Nuisance.Car;
+            float way = near && !ours ? 1f : -1f, z = ours ? (Rules.Warning(sent) + Rules.PassesAt - sentFor) * Speed : way * (t - n * Every - 5.2f) * Speed;
+            int look = ours ? count * 3 : n, kind = Chance(look + 31) < 0.7f ? 0 : 1;
+            bool by = ours ? z > -160f : sent == Nuisance.None && Chance(n + 7) < 0.8f && Mathf.Abs(z) < 140f && (s.Phase == Phase.Hide || s.Outcome != 0);
             for (int i = 0; i < 2; i++)
             {
-                bool on = comes && kind == i;
+                bool on = by && kind == i;
                 if (passing[i].gameObject.activeSelf != on) passing[i].gameObject.SetActive(on);
                 if (!on) continue;
-                passing[i].SetPositionAndRotation(new Vector3(near ? NearLane : FarLane, 0f, z), Quaternion.Euler(0f, near ? 0f : 180f, 0f));
-                CauseLook.Paint(looks[i], paints[(int)(Chance(n + 55) * paints.Length) % paints.Length]);
+                passing[i].SetPositionAndRotation(new Vector3(way > 0f ? NearLane : FarLane, 0f, z), Quaternion.Euler(0f, way > 0f ? 0f : 180f, 0f));
+                CauseLook.Paint(looks[i], paints[(int)(Chance(look + 55) * paints.Length) % paints.Length]);
             }
-            BySize = comes ? 1f : 0f; ByWay = way;
-            By = new Vector3(near ? NearLane : FarLane, 0.7f, z + way * 2.2f);
+            BySize = by ? 1f : 0f; ByWay = way;
+            By = new Vector3(way > 0f ? NearLane : FarLane, 0.7f, z + way * 2.2f);
 
-            // The truck comes when it's told to, and then goes on for as long as it can be seen.
-            if (s.Trouble == Nuisance.Truck) truckFor = s.TroubleFor;
-            else if (truckFor >= 0f) { truckFor += dt; if (truckFor > 9f) truckFor = -1f; }
-            bool big = truckFor >= 0f;
             if (truck.gameObject.activeSelf != big) truck.gameObject.SetActive(big);
             if (!big) return;
-            z = (truckFor - Rules.HornTime) * 30f;
-            truck.SetPositionAndRotation(new Vector3(NearLane, 0.012f * Mathf.Sin(t * 31f), z), Quaternion.Euler(0f, 0.3f * Mathf.Sin(t * 3f), 0f));
-            BySize = 2f; ByWay = 1f; By = new Vector3(NearLane, 1.2f, z + 6.5f);
+            z = (Rules.Warning(sent) + Rules.PassesAt - sentFor) * Speed;
+            truck.SetPositionAndRotation(new Vector3(FarLane, 0.012f * Mathf.Sin(t * 31f), z), Quaternion.Euler(0f, 180f + 0.3f * Mathf.Sin(t * 3f), 0f));
+            BySize = 2f; ByWay = -1f; By = new Vector3(FarLane, 1.2f, z - 6.5f);
         }
     }
 }

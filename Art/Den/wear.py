@@ -99,6 +99,19 @@ def Hats(m):
     skin(m, [round_(0.1800, 0.234), round_(0.1795, 0.282), round_(0.1750, 0.330, 0.004, pinch=0.10), round_(0.1640, 0.372, 0.016, pinch=0.22), round_(0.1480, 0.392, 0.022, pinch=0.30, dent=0.012), round_(0.1220, 0.396, 0.022, pinch=0.32, dent=0.030), round_(0.0700, 0.390, 0.014, pinch=0.25, dent=0.038), round_(0.0200, 0.386, 0.004, dent=0.040)], 'Cloth', MAIN, caps=(False, True), smooth=60)
     skin(m, [round_(0.1812, 0.238), round_(0.1836, 0.241), round_(0.1830, 0.278), round_(0.1806, 0.281)], 'Cloth', TRIM, caps=(False, False), smooth=40)
     m.box((0.1745, 0.020, 0.260), (0.012, 0.052, 0.034), 'Cloth', W, bevel=0.005, alpha=TRIM); m.box((0.1790, 0.020, 0.260), (0.012, 0.013, 0.038), 'Cloth', W, bevel=0.004, alpha=TRIM)
+    m.part = 'Cowboy'  # rolled up at the sides, dented on top
+    skin(m, [round_(0.138, 0.236), round_(0.176, 0.232, 0.000, 0.004, 0.000), round_(0.222, 0.226, -0.020, 0.030, -0.010), round_(0.262, 0.222, -0.040, 0.082, -0.024), round_(0.276, 0.224, -0.044, 0.112, -0.028), round_(0.272, 0.230, -0.044, 0.112, -0.028), round_(0.256, 0.231, -0.038, 0.084, -0.022), round_(0.218, 0.236, -0.018, 0.032, -0.008), round_(0.184, 0.244, 0.0, 0.006, 0.0)], 'Cloth', MAIN, caps=(False, False), smooth=60)
+    skin(m, [round_(0.1800, 0.238), round_(0.1790, 0.290), round_(0.1740, 0.345, 0.006, pinch=0.08), round_(0.1640, 0.396, 0.018, back=0.012, pinch=0.18), round_(0.1460, 0.420, 0.024, back=0.018, pinch=0.24, dent=0.016), round_(0.1180, 0.424, 0.022, back=0.018, pinch=0.26, dent=0.042), round_(0.0680, 0.416, 0.012, back=0.010, pinch=0.20, dent=0.052), round_(0.0200, 0.410, 0.004, dent=0.054)], 'Cloth', MAIN, caps=(False, True), smooth=60)
+    skin(m, [round_(0.1812, 0.243), round_(0.1840, 0.246), round_(0.1828, 0.272), round_(0.1802, 0.275)], 'Cloth', TRIM, caps=(False, False), smooth=40)
+    for i in range(18):  # studs all round, and a star in front
+        a = (i + 0.5) * math.pi / 9; m.ball((0.183 * 0.94 * math.cos(a), 0.183 * 1.06 * math.sin(a) + 0.006, 0.259), 0.0052, 'Steel', '#d8b04a', seg=8, alpha=0.0)
+    m.slab([((0.026 if i % 2 == 0 else 0.0115) * math.sin(i * math.pi / 5), (0.026 if i % 2 == 0 else 0.0115) * math.cos(i * math.pi / 5)) for i in range(10)][::-1], 0.007, 'Steel', '#e8c860', m=Matrix(((1, 0, 0, 0), (0, 0, -1, -0.187), (0, 1, 0, 0.262), (0, 0, 0, 1))), bevel=0.002, alpha=0.0)
+    m.part = 'Arrow'  # in at one side and out at the other, whatever their hair is
+    z = 0.232; m.cyl((0, -0.010, z), 0.0075, 0.70, 'Wood', '#d9b070', rot=(0, 90, 0), seg=12, alpha=0.0)
+    m.slab([(0, 0.075), (0.036, -0.012), (0.012, -0.002), (0, -0.004), (-0.012, -0.002), (-0.036, -0.012)][::-1], 0.010, 'Steel', '#c9ced4', m=move(0.335, -0.010, z) @ turn(y=90) @ Matrix(((1, 0, 0, 0), (0, 0, -1, 0.005), (0, 1, 0, 0), (0, 0, 0, 1))), bevel=0.003, alpha=0.0)
+    for k in range(3):
+        a = 90 + k * 120
+        for i, c in enumerate(('#d8261c', '#f2eee4', '#d8261c')): m.slab([(0.0, -0.016), (0.040, -0.028), (0.040, 0.004), (0.0, 0.016)], 0.0035, 'Cloth', c, m=move(-0.262 - i * 0.031, -0.010, z) @ turn(x=a) @ Matrix(((0, -1, 0, 0), (1, 0, 0, 0), (0, 0, 1, -0.00175), (0, 0, 0, 1))), bevel=0.001, alpha=0.0)
     m.part = 'WizardHat'  # its tip hangs over
     def hoop(r, z, x=0.0, back=0.0, wave=0.0, n=44): a = np.arange(n) * 2 * math.pi / n; return [(x + r * math.cos(t), 0.006 + back + r * 0.985 * math.sin(t), z + wave * math.cos(2 * t)) for t in a]
     skin(m, [hoop(0.132, 0.272), hoop(0.158, 0.270, wave=0.004), hoop(0.205, 0.262, wave=0.008), hoop(0.250, 0.262, wave=0.014), hoop(0.255, 0.266, wave=0.014), hoop(0.250, 0.271, wave=0.014), hoop(0.205, 0.274, wave=0.008), hoop(0.170, 0.281), hoop(0.163, 0.300),
@@ -122,7 +135,7 @@ def Hats(m):
     for s in (0, 180): m.slab([(0.0, -0.008), (0.04, -0.020), (0.088, -0.018), (0.098, 0), (0.088, 0.012), (0.04, 0.010), (0, 0.008)], 0.004, 'Gloss', '#f0b429' if s else '#d8352a', m=turn(z=s) @ turn(x=16), bevel=0.0015, alpha=0.0)
     m.ball((0, 0, 0.004), 0.010, 'Gloss', '#3a7fe0', seg=12, alpha=0.0)
     # Any hair has to fit under them.
-    for name, wider, up in (('Cap', 1.02, 0), ('Beanie', 1.02, 0), ('Propeller', 1.03, 0), ('Bucket', 1.0, 0.004), ('Fedora', 1.0, 0.012)):
+    for name, wider, up in (('Cap', 1.02, 0), ('Beanie', 1.02, 0), ('Propeller', 1.03, 0), ('Bucket', 1.0, 0.004), ('Fedora', 1.0, 0.012), ('Cowboy', 1.0, 0.012)):
         for (part, _), b in m.bins.items():
             if part == name: b['v'] = [(x * wider, 0.006 + (y - 0.006) * wider, z + up) for x, y, z in b['v']]
 
@@ -142,6 +155,22 @@ def Faces(m):
             bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1); m.add(bm, 'Paint', card, t @ move(x, 0, z) @ scale(w, 0.005, h), smooth=1, alpha=0.0)
         bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1); m.add(bm, 'Gloss', '#d8261c' if s < 0 else '#1a6ae0', t @ scale(0.080, 0.003, 0.060), smooth=1, alpha=0.0)
         m.box((s * 0.143, -0.080, 0.186), (0.004, 0.192, 0.018), 'Paint', card, rot=(0, 0, -s * 20), alpha=0.0)  # back to the ears
+    m.part = 'XRay'  # one spiral for each eye: that's how it works, says the box
+    for s in (-1, 1):
+        keep = m.place; m.place = keep @ move(s * 0.057, y(0.057) - 0.010, 0.180) @ turn(z=s * 9)
+        m.ring((0, 0, 0), 0.044, 0.0072, 'Gloss', '#d8261c', rot=(90, 0, 0), seg=32, sides=10, alpha=0.0); m.cyl((0, 0.001, 0), 0.043, 0.005, 'Gloss', '#fbf8ee', rot=(90, 0, 0), seg=32, alpha=0.0)
+        m.tube([((0.004 + 0.034 * t) * math.cos(s * t * 5.2 * math.pi), -0.0022, (0.004 + 0.034 * t) * math.sin(s * t * 5.2 * math.pi)) for t in np.linspace(0, 1, 64)], [0.0018 + 0.0026 * t for t in np.linspace(0, 1, 64)], 'Gloss', '#17171b', seg=6, alpha=0.0)
+        m.place = keep
+    m.box((0, y(0) - 0.008, 0.186), (0.026, 0.008, 0.012), 'Gloss', '#d8261c', bevel=0.003, alpha=0.0); temples(0.0056, 0.186, 'Gloss', '#d8261c', 0.0, 0.102)
+    m.part = 'Googly'  # on springs
+    for s in (-1, 1):
+        m.ring((s * 0.057, y(0.057) - 0.006, 0.180), 0.043, 0.0058, 'Gloss', W, rot=(90, 0, s * 9), seg=30, sides=8, alpha=MAIN); m.cyl((s * 0.057, y(0.057) - 0.005, 0.180), 0.042, 0.003, 'Gloss', W, rot=(90, 0, s * 9), seg=30, alpha=MAIN)
+        root, tip, sag = np.array((s * 0.057, y(0.057) - 0.008, 0.180)), np.array((s * 0.066, y(0.057) - 0.098, 0.180 - (0.050 if s < 0 else 0.012))), 0.018; way = tip - root; way = way / np.linalg.norm(way); u = np.cross(way, (0, 0, 1)); u = u / np.linalg.norm(u); v = np.cross(u, way)
+        m.tube([tuple(root + (tip - root) * t + np.array((0, 0, sag * math.sin(math.pi * t))) + (u * math.cos(t * 12 * math.pi) + v * math.sin(t * 12 * math.pi)) * 0.0105) for t in np.linspace(0, 1, 90)], 0.0019, 'Steel', '#c9ced4', seg=5, alpha=0.0)
+        ball = tip + way * 0.026; look = Vector(((-0.35 if s < 0 else 0.25), -1.0, (-0.45 if s < 0 else 0.35))).normalized()
+        m.ball(tuple(ball), 0.034, 'Gloss', '#fbf8f0', seg=22, alpha=0.0); q = look.to_track_quat('Z', 'Y').to_matrix().to_4x4(); keep = m.place; m.place = keep @ move(*ball) @ q
+        m.lathe([(0.0205, 0.0268), (0.0195, 0.0290), (0.0120, 0.0338), (0, 0.0352)], 'Gloss', '#141418', seg=20, alpha=0.0); m.ball((0.006, 0.006, 0.0338), (0.0046, 0.0046, 0.002), 'Gloss', '#ffffff', seg=8, alpha=0.0); m.place = keep
+    m.tube([(-0.018, y(0) + 0.001, 0.187), (0, y(0) - 0.004, 0.192), (0.018, y(0) + 0.001, 0.187)], 0.0046, 'Gloss', W, seg=6, smooth_path=4, alpha=MAIN); temples(0.0044, 0.186, 'Gloss', W, MAIN)
     m.part = 'Shades'
     for s in (-1, 1):
         t = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
@@ -178,6 +207,20 @@ def Backs(m):
     m.ring((0, 0.030, 0.265), 0.024, 0.006, 'Cloth', '#2a2a30', rot=(0, 90, 90), arc=180, seg=18, sides=6, alpha=0.0)
     m.place = keep
     for s in (-1, 1): strap(m, 'Backpack', [(s * 0.078, 0.116, 0.225), (s * 0.086, 0.062, 0.275), (s * 0.090, -0.010, 0.290), (s * 0.092, -0.070, 0.255), (s * 0.096, -0.105, 0.195), (s * 0.108, -0.100, 0.115), (s * 0.140, -0.030, 0.050), (s * 0.120, 0.070, 0.025), (s * 0.090, 0.112, 0.020)], 0.030, 0.0055, 'Cloth', W, TRIM)
+    m.part = 'Rocket'  # two tanks, a gauge, and a warning
+    for s in (-1, 1):
+        c = (s * 0.066, 0.176, 0)
+        m.lathe([(0, -0.050), (0.030, -0.050), (0.052, -0.030), (0.058, -0.005), (0.058, 0.185), (0.050, 0.196)], 'Steel', W, c=c, seg=28, caps=False, alpha=MAIN)
+        m.lathe([(0.0588, 0.190), (0.054, 0.222), (0.040, 0.256), (0.020, 0.280), (0, 0.288)], 'Gloss', W, c=c, seg=28, caps=False, alpha=TRIM)
+        for z in (0.015, 0.165): m.lathe([(0.0575, z - 0.009), (0.0612, z - 0.007), (0.0612, z + 0.007), (0.0575, z + 0.009)], 'Gloss', W, c=c, seg=28, caps=False, alpha=TRIM)
+        m.lathe([(0.012, -0.048), (0.022, -0.062), (0.036, -0.096), (0.041, -0.104), (0.037, -0.104), (0.020, -0.066), (0, -0.060)], 'Steel', '#6d6e73', c=c, seg=24, caps=False, alpha=0.0)
+        m.lathe([(0.030, -0.098), (0.018, -0.090), (0, -0.088)], 'Gloss', '#ff9a2e', c=c, seg=20, caps=False, alpha=0.0)
+        m.slab([(0.0, 0.055), (0.062, -0.030), (0.062, -0.060), (0.0, -0.020)][::s], 0.007, 'Gloss', W, m=move(s * 0.120, 0.176, 0.0) @ Matrix(((s, 0, 0, 0), (0, 0, -1, 0.0035), (0, 1, 0, 0), (0, 0, 0, 1))), bevel=0.002, alpha=TRIM)
+    m.box((0, 0.150, 0.090), (0.090, 0.060, 0.190), 'Plastic', '#2a2a30', bevel=0.012, seg=3, alpha=0.0)
+    m.cyl((0, 0.186, 0.130), 0.027, 0.016, 'Steel', '#c9ced4', rot=(90, 0, 0), seg=24, bevel=0.003, alpha=0.0); m.cyl((0, 0.1945, 0.130), 0.022, 0.003, 'Gloss', '#f8f4e6', rot=(90, 0, 0), seg=24, alpha=0.0); m.box((0.005, 0.1965, 0.137), (0.003, 0.002, 0.020), 'Gloss', '#d8261c', rot=(0, 34, 0), alpha=0.0)
+    for x, c in ((-0.018, '#3fae4a'), (0, '#f0b429'), (0.018, '#d8352a')): m.ball((x, 0.182, 0.080), 0.0072, 'Gloss', c, seg=12, alpha=0.0)
+    for s in (-1, 1): m.tube([(s * 0.030, 0.178, 0.020), (s * 0.034, 0.196, -0.012), (s * 0.050, 0.196, -0.034), (s * 0.062, 0.180, -0.050)], 0.0052, 'Rubber', '#2a2a30', seg=8, smooth_path=5, alpha=0.0)
+    for s in (-1, 1): strap(m, 'Rocket', [(s * 0.078, 0.116, 0.225), (s * 0.086, 0.062, 0.275), (s * 0.090, -0.010, 0.290), (s * 0.092, -0.070, 0.255), (s * 0.096, -0.105, 0.195), (s * 0.108, -0.100, 0.115), (s * 0.140, -0.030, 0.050), (s * 0.120, 0.070, 0.025), (s * 0.090, 0.112, 0.020)], 0.028, 0.0060, 'Leather', '#4a3226', 0.0)
     m.part = 'Cape'
     n, k = 26, 12; bm = bmesh.new(); g = []
     for j in range(k + 1):

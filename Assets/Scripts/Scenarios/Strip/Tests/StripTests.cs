@@ -8,181 +8,180 @@ namespace Strip.Tests
 {
     public class StripTests
     {
-        const float Green = 5f;
+        static readonly Chart First = Chart.Of(0);
 
-        /// <summary>A driver made of rules: revs to leave the line at, and how far past the start of the green to change up. The lever moves through the gate like a hand's would.</summary>
+        /// <summary>A driver made of rules: how far off the beat they are, and what they leave out.</summary>
         sealed class Driver
         {
-            public float Launch = 5750f, Past = 60f, React;
-            /// <summary>For one gear: the lane it pushes to instead of the right one.</summary>
-            public int WrongFrom = -1, WrongLane;
-            bool easing;
+            /// <summary>Seconds after the beat, for the pedal, for the lever and for the start.</summary>
+            public float Tap, Shift, React;
+            /// <summary>Every so many taps they leave one out, or put one in where none belongs.</summary>
+            public int Skip = 9999, Extra = 9999;
+            /// <summary>The gear they never change out of.</summary>
+            public int Stay = -1;
 
-            public Pad Drive(in Car c, float green)
+            public Pad Drive(in Car c, Chart chart)
             {
-                var p = new Pad { Gas = 1f };
-                if (!c.Moving)
-                {
-                    easing = c.Revs > Launch + (easing ? -60f : 40f);
-                    p.Gas = easing ? 0f : 1f;
-                    if (c.Fouls > 0 && c.Dead > 0f) return p;
-                    if (c.Clock - green > React - 0.1f) Push(ref p, 1);
-                    return p;
-                }
-                if (c.Shifting && c.From > 0) Push(ref p, c.From + 1, c.From);
-                else if (c.Gear > 0 && c.Gear < 6 && c.Revs >= Rules.Green[c.Gear - 1] + Past) Push(ref p, c.Gear + 1, c.Gear);
+                // The step to come is the one that counts.
+                float now = c.Clock + Rules.Dt - chart.Green;
+                var p = new Pad();
+                if (c.Note < chart.Taps.Length) { float at = chart.Taps[c.Note] + Tap; p.Gas = c.Note % Skip != Skip - 1 && now >= at && now < at + 0.05f; }
+                if (c.Note % Extra == Extra - 1 && c.Note > 3) { float wrong = chart.Taps[c.Note] - 0.17f; p.Gas |= now >= wrong && now < wrong + 0.03f; }
+                float push = chart.Due(c.Gear) + (c.Gear == 0 ? React : Shift);
+                if (c.Gear < Rules.Gears && c.Gear != Stay && now >= push && c.Tick % 10 < 5) { if (Rules.Row(c.Gear + 1) > 0) p.Up = true; else p.Down = true; }
                 return p;
-            }
-
-            void Push(ref Pad p, int to, int from = 0)
-            {
-                int lane = from > 0 && from == WrongFrom ? WrongLane : Rules.Lane(to);
-                p.Left = lane < 0; p.Right = lane > 0; p.Up = Rules.Row(to) > 0; p.Down = !p.Up;
             }
         }
 
-        static Car Finish(Driver d)
+        static Car Finish(Driver d, int run = 0)
         {
-            var c = Car.Fresh();
-            for (int i = 0; i < 6000 && !c.Done; i++) c.Step(d.Drive(c, Green), Green);
+            var c = Car.Fresh(); var chart = Chart.Of(run);
+            for (int i = 0; i < 9000 && !c.Done; i++) c.Step(d.Drive(c, chart), chart);
             return c;
         }
 
-        /// <summary>A car doing this speed in this gear.</summary>
-        static Car Rolling(int gear, float revs) => new Car { S = 50f, Gear = gear, Revs = revs, V = revs / Rules.Limit * Rules.Top[gear - 1], Gone = 0.1f, AtSixty = -1f, Finish = -1f, Tick = 960 };
-
-        static Car Hold(Car c, float seconds, Pad pad) { for (int i = 0; i < seconds / Rules.Dt; i++) c.Step(pad, Green); return c; }
-
-        [Test]
-        public void AGoodRunTakesAboutTenSecondsAndEveryGear()
+        static Car Hold(Car c, float seconds, Pad pad, Chart chart = null)
         {
-            var c = Finish(new Driver());
-            Assert.That(c.Elapsed, Is.InRange(9.2f, 10.2f));
-            Assert.AreEqual(Start.Perfect, c.Launch);
-            Assert.AreEqual(5, c.Shifts); Assert.AreEqual(5, c.Perfects);
-            Assert.That(c.Trap * 3.6f, Is.InRange(210f, 260f));
-            Assert.That(c.AtSixty - c.Gone, Is.InRange(1.4f, 1.9f));
+            for (int i = 0; i < Mathf.RoundToInt(seconds / Rules.Dt); i++) c.Step(pad, chart ?? First);
+            return c;
+        }
+
+        /// <summary>A car that did everything right, this many seconds after green.</summary>
+        static Car Until(float now, Driver d = null, Chart chart = null)
+        {
+            var c = Car.Fresh(); chart ??= First; d ??= new Driver();
+            while (c.Clock - chart.Green < now) c.Step(d.Drive(c, chart), chart);
+            return c;
         }
 
         [Test]
-        public void EveryMistakeCostsTime()
+        public void APerfectRunHitsEveryBeat()
         {
-            float best = Finish(new Driver()).Finish;
-            float early = Finish(new Driver { Past = -500f }).Finish, earlier = Finish(new Driver { Past = -1800f }).Finish;
-            float bog = Finish(new Driver { Launch = 2500f }).Finish, spin = Finish(new Driver { Launch = 8300f }).Finish;
-            float skip = Finish(new Driver { WrongFrom = 1, WrongLane = 0 }).Finish, blow = Finish(new Driver { WrongFrom = 2, WrongLane = -1 }).Finish;
-            Assert.Greater(early, best + 0.2f); Assert.Greater(earlier, early + 0.4f);
-            Assert.Greater(bog, best + 0.3f); Assert.Greater(spin, best + 0.3f);
-            Assert.Greater(skip, best + 0.3f); Assert.Greater(blow, best + 1f);
+            for (int run = 0; run < Rules.MostRuns; run++)
+            {
+                var c = Finish(new Driver(), run);
+                Assert.That(c.Finish, Is.InRange(17f, 21f), "run " + run);
+                Assert.That(c.Trap * 3.6f, Is.InRange(170f, 260f));
+                Assert.AreEqual(Rules.Gears, c.Gear); Assert.AreEqual(Rules.Gears, c.Perfects); Assert.AreEqual(0, c.Fouls + c.Ground);
+                Assert.AreEqual(c.Chances, c.Hits); Assert.AreEqual(c.Hits, c.Best); Assert.AreEqual(1f, c.Groove);
+            }
         }
 
         [Test]
-        public void TheLeverGoesWhereItIsPushed()
+        public void KeepingTimeIsWhatWins()
         {
-            for (int lane = -1; lane <= 1; lane++)
-                for (int row = -1; row <= 1; row += 2)
+            float best = Finish(new Driver()).Finish, good = Finish(new Driver { Tap = 0.075f, Shift = 0.1f, React = 0.1f }).Finish;
+            float some = Finish(new Driver { Skip = 4 }).Finish, none = Finish(new Driver { Skip = 1 }).Finish, wild = Finish(new Driver { Extra = 3 }).Finish;
+            Assert.Greater(good, best + 0.2f); Assert.Greater(some, best + 0.15f); Assert.Greater(none, some + 0.8f); Assert.Greater(wild, best + 0.02f);
+            // Every gear counts, and not changing at all counts most.
+            Assert.Greater(Finish(new Driver { Shift = 0.4f }).Finish, best + 0.8f);
+            for (int gear = 1; gear < Rules.Gears; gear++) Assert.Greater(Finish(new Driver { Stay = gear }).Finish, best + (gear == Rules.Gears - 1 ? 0.45f : 1.5f), "gear " + gear);
+            // Leaving late.
+            Assert.Greater(Finish(new Driver { React = 0.5f }).Finish, best + 0.4f);
+        }
+
+        [Test]
+        public void HammeringThePedalDoesNotHelp()
+        {
+            var c = Car.Fresh(); var d = new Driver { Skip = 1 };
+            while (!c.Done) { var p = d.Drive(c, First); p.Gas = c.Tick % 14 < 7; c.Step(p, First); }
+            Assert.Greater(c.Finish, Finish(new Driver { Tap = 0.075f, Shift = 0.1f }).Finish + 0.5f);
+            Assert.Less(c.Best, 12);
+        }
+
+        [Test]
+        public void ChartsCanBePlayed()
+        {
+            for (int run = 0; run < Rules.MostRuns; run++)
+            {
+                var chart = Chart.Of(run);
+                Assert.AreEqual(Rules.Gears, chart.Shifts.Length); Assert.AreEqual(0f, chart.Shifts[0]);
+                Assert.Greater(chart.Green - Rules.Ambers * chart.Beat, Rules.RollTime + 0.2f);
+                if (run > 0) Assert.Greater(chart.Tempo, Chart.Of(run - 1).Tempo);
+                for (int bar = 0; bar < Chart.Bars; bar++) Assert.AreEqual(8, chart.Bar(bar).Length);
+                // One press never counts for two, and there's a moment to breathe before the lever.
+                for (int i = 1; i < chart.Taps.Length; i++) Assert.GreaterOrEqual(chart.Taps[i] - chart.Taps[i - 1], 0.17f);
+                foreach (float s in chart.Shifts) if (s > 0f) foreach (float t in chart.Taps) Assert.That(Mathf.Abs(t - s), Is.GreaterThan(chart.Beat * 0.9f).Or.GreaterThan(Rules.Good + Rules.ShiftGood));
+                foreach (float s in chart.Shifts) Assert.AreEqual(0f, Mathf.Abs(s / chart.Beat - Mathf.Round(s / chart.Beat / 4f) * 4f), 1e-3f);
+            }
+        }
+
+        [Test]
+        public void TapsAreGradedByTheBeat()
+        {
+            Grade At(float off) { var c = Until(First.Taps[4] + off - Rules.Dt * 0.5f, new Driver { Skip = 5 }); int was = c.Tapped; c = Hold(c, Rules.Dt, new Pad { Gas = true }); Assert.AreEqual(was + 1, c.Tapped); return c.LastTap; }
+            Assert.AreEqual(Grade.Perfect, At(0f)); Assert.AreEqual(Grade.Perfect, At(-0.04f)); Assert.AreEqual(Grade.Perfect, At(0.04f));
+            Assert.AreEqual(Grade.Good, At(-0.08f)); Assert.AreEqual(Grade.Good, At(0.08f)); Assert.AreEqual(Grade.Stray, At(-0.2f));
+            var late = Until(First.Taps[4] + 0.12f, new Driver { Skip = 5 });
+            Assert.AreEqual(Grade.Missed, late.LastTap); Assert.AreEqual(0, late.Streak);
+        }
+
+        [Test]
+        public void ShiftsAreGradedByTheBeat()
+        {
+            for (int gear = 1; gear < Rules.Gears; gear++)
+            {
+                Car At(float off) { var c = Until(First.Due(gear) + off - Rules.Dt * 0.5f, new Driver { Stay = gear }); Assert.AreEqual(gear, c.Gear); bool to = Rules.Row(gear + 1) > 0; return Hold(c, Rules.Dt, new Pad { Up = to, Down = !to }); }
+                Assert.AreEqual(Grade.Perfect, At(0f).LastShift); Assert.AreEqual(Grade.Good, At(-0.1f).LastShift); Assert.AreEqual(Grade.Good, At(0.1f).LastShift);
+                Assert.AreEqual(Grade.Late, At(0.3f).LastShift); Assert.AreEqual(gear + 1, At(0.3f).Gear);
+                var early = At(-0.4f);
+                Assert.AreEqual(Grade.Early, early.LastShift); Assert.AreEqual(gear, early.Gear); Assert.AreEqual(1, early.Ground);
+            }
+        }
+
+        [Test]
+        public void TheNeedleIsInTheGreenWhenTheBeatComes()
+        {
+            for (int run = 0; run < 3; run++)
+                for (int gear = 1; gear < Rules.Gears; gear++)
                 {
-                    int gear = Rules.GearAt(lane, row);
-                    Assert.AreEqual(lane, Rules.Lane(gear)); Assert.AreEqual(row, Rules.Row(gear));
-                    var c = Rolling(row > 0 ? 6 : 5, 1500f); // slow enough for anything
-                    if (c.Gear == gear) continue;
-                    c = Hold(c, 0.35f, new Pad { Left = lane < 0, Right = lane > 0, Up = row > 0, Down = row < 0 });
-                    Assert.AreEqual(gear, c.Gear);
+                    var chart = Chart.Of(run); var d = new Driver { Stay = gear };
+                    Assert.Less(Until(chart.Due(gear) - 0.45f, d, chart).Revs, Rules.GreenLow, $"run {run}, gear {gear}");
+                    Assert.That(Until(chart.Due(gear), d, chart).Revs, Is.InRange(Rules.GreenLow, Rules.GreenHigh));
+                    var over = Until(chart.Due(gear) + 0.4f, d, chart);
+                    Assert.IsTrue(over.Over(chart)); Assert.Greater(over.Revs, Rules.GreenHigh - 500f);
+                    Assert.Less(Hold(over, 0.3f, default, chart).V, over.V); // and it goes no faster there
                 }
         }
 
         [Test]
-        public void SidewaysMayComeABitLate()
+        public void TheLeverOnlyGoesWhereTheNextGearIs()
         {
-            // Down first, and right a moment later: that's sixth, not fourth.
-            var c = Hold(Rolling(5, 8000f), 0.04f, new Pad { Gas = 1f, Down = true });
-            c = Hold(c, 0.3f, new Pad { Gas = 1f, Down = true, Right = true });
-            Assert.AreEqual(6, c.Gear);
-            // Letting go of left just after pushing up is still third.
-            c = Hold(Rolling(2, 8000f), 0.05f, new Pad { Gas = 1f, Up = true, Left = true });
-            c = Hold(c, 0.3f, new Pad { Gas = 1f, Up = true });
-            Assert.AreEqual(3, c.Gear); Assert.AreEqual(Grade.Perfect, c.Last);
-            // But holding it isn't.
-            c = Hold(Rolling(2, 8000f), 0.3f, new Pad { Gas = 1f, Up = true, Left = true });
-            Assert.AreEqual(Grade.Blown, c.Last); Assert.AreEqual(0, c.Gear); Assert.Greater(c.Damage, 0f);
-        }
-
-        [Test]
-        public void HoldingTheLeverChangesGearOnce()
-        {
-            var c = Hold(Rolling(3, 8000f), 1f, new Pad { Gas = 1f, Down = true });
-            Assert.AreEqual(4, c.Gear); Assert.AreEqual(1, c.Shifts);
-            c = Hold(c, 1f, new Pad { Gas = 1f }); // it stays in when let go of
-            Assert.AreEqual(4, c.Gear); Assert.AreEqual(1, c.Shifts);
-        }
-
-        [Test]
-        public void ShiftsAreGradedByTheRevs()
-        {
-            for (int gear = 1; gear < 6; gear++)
-            {
-                float green = Rules.Green[gear - 1];
-                Assert.AreEqual(Grade.Perfect, Next(gear, green + 50f)); Assert.AreEqual(Grade.Perfect, Next(gear, Rules.Limit - 250f));
-                Assert.AreEqual(Grade.Good, Next(gear, green - 200f)); Assert.AreEqual(Grade.Early, Next(gear, green - Rules.Nearly - 200f));
-                var c = Hold(Rolling(gear, Rules.Limit - 20f), 0.5f, new Pad { Gas = 1f }); // too long at full revs
-                Assert.AreEqual(Grade.Late, Shift(c, gear).Last);
-            }
-        }
-        static Grade Next(int gear, float revs) => Shift(Rolling(gear, revs), gear).Last;
-        static Car Shift(Car c, int gear) { int to = gear + 1; return Hold(c, 0.4f, new Pad { Gas = 1f, Left = Rules.Lane(to) < 0, Right = Rules.Lane(to) > 0, Up = Rules.Row(to) > 0, Down = Rules.Row(to) < 0 }); }
-
-        [Test]
-        public void TheGreenLastsLongEnoughToHit()
-        {
-            for (int gear = 1; gear < 6; gear++)
-            {
-                var c = Rolling(gear, Rules.Green[gear - 1]);
-                int steps = 0;
-                while (c.Cut <= 0f && steps < 1000) { c.Step(new Pad { Gas = 1f }, Green); steps++; }
-                Assert.Greater(steps * Rules.Dt, 0.16f, "gear " + gear);
-            }
-        }
-
-        [Test]
-        public void TheRevsCanBeHeldForTheLaunch()
-        {
-            // On and off the pedal, five times a second: a thumb can do that.
-            var c = Car.Fresh();
-            float low = 99999f, high = 0f; bool on = true;
-            for (int i = 0; i < 480; i++)
-            {
-                if (i % 12 == 0) on = c.Revs < 5750f;
-                c.Step(new Pad { Gas = on ? 1f : 0f }, 60f);
-                if (i > 200) { low = Mathf.Min(low, c.Revs); high = Mathf.Max(high, c.Revs); }
-            }
-            Assert.Greater(low, Rules.LaunchLow); Assert.Less(high, Rules.LaunchHigh);
+            // Pushing on the way it already points does nothing, whenever that is.
+            var c = Until(First.Due(1) - Rules.Dt, new Driver { Stay = 1 });
+            c = Hold(c, 0.05f, new Pad { Up = true });
+            Assert.AreEqual(1, c.Gear); Assert.AreEqual(0, c.Ground);
+            // Held, it changes gear once.
+            c = Hold(c, 1f, new Pad { Down = true });
+            Assert.AreEqual(2, c.Gear); Assert.AreEqual(2, c.Shifted);
+            for (int gear = 1; gear <= Rules.Gears; gear++) { Assert.AreEqual(gear % 2 == 1 ? 1 : -1, Rules.Row(gear)); Assert.AreEqual((gear + 1) / 2 - 2, Rules.Lane(gear)); }
         }
 
         [Test]
         public void ARedLightKillsTheEngineForAWhile()
         {
-            var c = Finish(new Driver { React = -0.3f });
-            Assert.AreEqual(1, c.Fouls);
-            Assert.Greater(c.Gone, Rules.Penalty);
-            Assert.Greater(c.Finish, Finish(new Driver()).Finish + 1f);
+            var c = Finish(new Driver { React = -0.5f });
+            Assert.GreaterOrEqual(c.Fouls, 1);
+            Assert.GreaterOrEqual(c.Gone, Rules.Penalty * First.Beat - 0.01f);
+            Assert.Greater(c.Finish, Finish(new Driver()).Finish + 0.8f);
         }
 
         [Test]
         public void NobodyMovesBeforeGreenAndEverybodyIsAtTheLine()
         {
-            var c = Hold(Car.Fresh(), Rules.RollTime + 0.5f, new Pad { Gas = 1f });
+            var c = Hold(Car.Fresh(), Rules.RollTime + 0.3f, new Pad { Gas = true });
             Assert.AreEqual(0f, c.S, 1e-3f); Assert.AreEqual(0f, c.V, 1e-3f);
-            for (int seed = 1; seed < 500; seed++)
-                for (int run = 0; run < 3; run++) Assert.That(Rules.GreenAt(seed, run) - Rules.Ambers * Rules.AmberGap, Is.InRange(Rules.RollTime + 0.5f, Rules.HoldMax));
+            // A touch early is still a start, but nobody moves before it's green.
+            c = Until(-0.05f, new Driver { React = -0.09f });
+            Assert.AreEqual(1, c.Gear); Assert.AreEqual(0f, c.S, 1e-3f); Assert.AreEqual(0, c.Fouls);
+            Assert.AreEqual(0f, c.Gone);
         }
 
         [Test]
         public void ACarStopsAfterTheLine()
         {
-            var c = Finish(new Driver());
-            Hold(c, 12f, default);
-            c = Hold(c, 12f, default);
-            Assert.Less(c.V, 1f); Assert.Less(c.S, 720f);
+            var c = Hold(Finish(new Driver()), 24f, default);
+            Assert.Less(c.V, 1f); Assert.Less(c.S, 960f);
         }
 
         [Test]
@@ -190,21 +189,21 @@ namespace Strip.Tests
         {
             var host = new Host(5);
             var d = new Driver();
-            for (int i = 0; i < 60 * 80 && host.Meet.Champion < 0; i++) host.Run(1f / 60f, default, d.Drive(host.Meet.Cars[1], host.Meet.Green), true);
+            for (int i = 0; i < 60 * 150 && host.Meet.Champion < 0; i++) host.Run(1f / 60f, default, d.Drive(host.Meet.Cars[1], host.Meet.Chart), true);
             Assert.AreEqual(1, host.Meet.Champion); Assert.AreEqual(2, host.Meet.Wins[1]); Assert.AreEqual(0, host.Meet.Wins[0]);
-            Assert.AreEqual(0f, host.Meet.Slips[0].Elapsed); Assert.Greater(host.Meet.Slips[1].Elapsed, 9f);
+            Assert.AreEqual(0f, host.Meet.Slips[0].Time); Assert.Greater(host.Meet.Slips[1].Time, 14f);
         }
 
         [Test]
         public void ARunEndsEvenIfNobodyMoves()
         {
             var host = new Host(5);
-            for (int i = 0; i < 60 * 250 && host.Meet.Champion < 0; i++) host.Run(1f / 60f, default, default, true);
+            for (int i = 0; i < 60 * 400 && host.Meet.Champion < 0; i++) host.Run(1f / 60f, default, default, true);
             Assert.AreEqual(Meet.Nobody, host.Meet.Champion); Assert.AreEqual(0, host.Meet.Wins[0] + host.Meet.Wins[1]);
             // One who gets there late still beats one who never left.
             host = new Host(5);
-            var slow = new Driver { React = 9f };
-            for (int i = 0; i < 60 * 200 && host.Meet.Champion < 0; i++) host.Run(1f / 60f, default, slow.Drive(host.Meet.Cars[1], host.Meet.Green), true);
+            var slow = new Driver { React = 5f };
+            for (int i = 0; i < 60 * 400 && host.Meet.Champion < 0; i++) host.Run(1f / 60f, default, slow.Drive(host.Meet.Cars[1], host.Meet.Chart), true);
             Assert.AreEqual(1, host.Meet.Champion);
         }
 
@@ -212,48 +211,48 @@ namespace Strip.Tests
         public void TheEventsTellTheStory()
         {
             var host = new Host(9);
-            Driver a = new Driver(), b = new Driver { WrongFrom = 2, WrongLane = -1 };
-            for (int i = 0; i < 60 * 120 && host.Meet.Champion < 0; i++) host.Run(1f / 60f, a.Drive(host.Meet.Cars[0], host.Meet.Green), b.Drive(host.Meet.Cars[1], host.Meet.Green), true);
+            Driver a = new Driver(), b = new Driver { Shift = 0.3f, React = 0.2f };
+            for (int i = 0; i < 60 * 150 && host.Meet.Champion < 0; i++) host.Run(1f / 60f, a.Drive(host.Meet.Cars[0], host.Meet.Chart), b.Drive(host.Meet.Cars[1], host.Meet.Chart), true);
             int Count(Happening kind, int who = 0) { int n = 0; foreach (var m in host.Happened) if (m.Kind == kind && m.Who == who) n++; return n; }
             Assert.AreEqual(2, Count(Happening.Run)); Assert.AreEqual(6, Count(Happening.Amber)); Assert.AreEqual(2, Count(Happening.Green));
             Assert.AreEqual(2, Count(Happening.Launch)); Assert.AreEqual(2, Count(Happening.Launch, 1)); Assert.AreEqual(10, Count(Happening.Shift));
+            Assert.Greater(Count(Happening.Tap), 60); Assert.AreEqual(Count(Happening.Tap), Count(Happening.Tap, 1), 14);
             Assert.AreEqual(2, Count(Happening.Finish)); Assert.AreEqual(1, Count(Happening.Won)); Assert.AreEqual(1, Count(Happening.Match));
-            Assert.IsTrue(host.Happened.Exists(m => m.Kind == Happening.Shift && m.Who == 1 && m.What == (int)Grade.Blown));
+            Assert.IsTrue(host.Happened.Exists(m => m.Kind == Happening.Shift && m.Who == 1 && m.What == (int)Grade.Late));
         }
 
-        [TestCase(0f)] [TestCase(0.5f)] [TestCase(1f)]
-        public void BotsFinish(float skill)
+        static float Drive(float skill, int seed, int run, out Car c)
         {
-            float sum = 0f; int n = 60;
-            for (int i = 0; i < n; i++)
-            {
-                var brain = new Brain(skill, i * 7 + 1);
-                var c = Car.Fresh();
-                while (!c.Done) c.Step(brain.Think(c, Green, 0), Green);
-                Assert.Less(c.Finish, 20f, "seed " + i);
-                sum += c.Finish;
-            }
-            Assert.That(sum / n, Is.InRange(9.6f, 11.6f));
+            var brain = new Brain(skill, seed); var chart = Chart.Of(run);
+            c = Car.Fresh();
+            while (!c.Done) c.Step(brain.Think(c, chart), chart);
+            return c.Finish;
         }
 
         [Test]
         public void BetterBotsAreFaster()
         {
-            float Mean(float skill) { float sum = 0f; for (int i = 0; i < 80; i++) { var b = new Brain(skill, i + 1); var c = Car.Fresh(); while (!c.Done) c.Step(b.Think(c, Green, 0), Green); sum += c.Finish; } return sum / 80f; }
-            float easy = Mean(0f), medium = Mean(0.5f), hard = Mean(1f);
-            Assert.Greater(easy, medium + 0.15f); Assert.Greater(medium, hard + 0.15f);
+            float Mean(float skill)
+            {
+                float sum = 0f, hits = 0f;
+                for (int i = 0; i < 90; i++) { float t = Drive(skill, i * 7 + 1, i % 3, out var c); Assert.Less(t, 29f, "seed " + i); sum += t; hits += (float)c.Hits / c.Chances; }
+                Debug.Log($"Redline's bot at {skill}: {sum / 90f:0.00} s, {hits / 0.9f:0} % of the beats");
+                return sum / 90f;
+            }
+            float easy = Mean(0f), medium = Mean(0.5f), hard = Mean(1f), best = Finish(new Driver()).Finish;
+            Assert.Greater(easy, medium + 0.3f); Assert.Greater(medium, hard + 0.3f); Assert.Greater(hard, best - 0.5f);
         }
 
         [Test]
         public void ACarSurvivesTheTape()
         {
-            var c = Hold(Rolling(2, 8000f), 0.05f, new Pad { Gas = 1f, Up = true, Left = true });
+            var c = Hold(Until(6.1f), 0.05f, new Pad { Gas = true, Up = true });
             var data = new float[Car.Size];
             var t = new Hockey.Sim.Tape(data).Start(true); c.Sync(t);
             Assert.AreEqual(Car.Size, t.At);
             var d = default(Car); d.Sync(t.Start(false));
             Assert.AreEqual(c, d);
-            var m = new Meet(1); t = new Hockey.Sim.Tape(new float[Meet.Size]).Start(true); m.Sync(t);
+            var m = new Meet(); t = new Hockey.Sim.Tape(new float[Meet.Size]).Start(true); m.Sync(t);
             Assert.AreEqual(Meet.Size, t.At);
         }
 
@@ -284,11 +283,11 @@ namespace Strip.Tests
         public void OnlineBothSidesAgree(float delay, float jitter)
         {
             var net = new Net(21, delay, jitter);
-            Driver a = new Driver { Past = -300f }, b = new Driver();
+            Driver a = new Driver { Tap = 0.07f, Shift = 0.09f }, b = new Driver();
             float worst = 0f;
-            for (int i = 0; i < 60 * 100 && net.Host.Meet.Champion < 0; i++)
+            for (int i = 0; i < 60 * 150 && net.Host.Meet.Champion < 0; i++)
             {
-                net.Frame(1f / 60f, a.Drive(net.Host.Meet.Cars[0], net.Host.Meet.Green), b.Drive(net.Guest.Meet.Cars[1], net.Guest.Meet.Green));
+                net.Frame(1f / 60f, a.Drive(net.Host.Meet.Cars[0], net.Host.Meet.Chart), b.Drive(net.Guest.Meet.Cars[1], net.Guest.Meet.Chart));
                 // Each side sees the other's car about where it is.
                 if (net.Host.Meet.Run == net.Guest.Meet.Run && net.Host.Now > 0f && net.Host.Meet.Winner < 0 && net.Guest.Ready)
                 {
@@ -298,8 +297,8 @@ namespace Strip.Tests
             }
             for (int i = 0; i < 60; i++) net.Frame(1f / 60f, default, default);
             Assert.AreEqual(1, net.Host.Meet.Champion); Assert.AreEqual(1, net.Guest.Meet.Champion);
-            Assert.AreEqual(net.Host.Meet.Slips[1].Elapsed, net.Guest.Meet.Slips[1].Elapsed, 1e-3f);
-            Assert.AreEqual(net.Host.Meet.Slips[0].Elapsed, net.Guest.Meet.Slips[0].Elapsed, 1e-3f);
+            Assert.AreEqual(net.Host.Meet.Slips[1].Time, net.Guest.Meet.Slips[1].Time, 1e-3f);
+            Assert.AreEqual(net.Host.Meet.Slips[0].Time, net.Guest.Meet.Slips[0].Time, 1e-3f);
             Assert.Less(worst, 5f + jitter * 60f);
         }
 
@@ -308,8 +307,8 @@ namespace Strip.Tests
         {
             // The joiner is a hair faster, and the host hears of it a fifth of a second late.
             var net = new Net(4, 0.2f, 0.05f);
-            Driver a = new Driver { React = 0.05f }, b = new Driver();
-            for (int i = 0; i < 60 * 100 && net.Host.Meet.Champion < 0; i++) net.Frame(1f / 60f, a.Drive(net.Host.Meet.Cars[0], net.Host.Meet.Green), b.Drive(net.Guest.Meet.Cars[1], net.Guest.Meet.Green));
+            Driver a = new Driver { React = 0.08f }, b = new Driver();
+            for (int i = 0; i < 60 * 150 && net.Host.Meet.Champion < 0; i++) net.Frame(1f / 60f, a.Drive(net.Host.Meet.Cars[0], net.Host.Meet.Chart), b.Drive(net.Guest.Meet.Cars[1], net.Guest.Meet.Chart));
             Assert.AreEqual(1, net.Host.Meet.Champion); Assert.AreEqual(2, net.Host.Meet.Wins[1]);
         }
 
@@ -318,10 +317,10 @@ namespace Strip.Tests
         {
             var net = new Net(4, 0.03f, 0f);
             Driver a = new Driver(), b = new Driver();
-            for (int i = 0; i < 60 * 40 && net.Host.Meet.Winner < 0; i++)
+            for (int i = 0; i < 60 * 60 && net.Host.Meet.Winner < 0; i++)
             {
                 if (net.Host.Now > 4f) net.Cut = true;
-                net.Frame(1f / 60f, a.Drive(net.Host.Meet.Cars[0], net.Host.Meet.Green), b.Drive(net.Guest.Meet.Cars[1], net.Guest.Meet.Green));
+                net.Frame(1f / 60f, a.Drive(net.Host.Meet.Cars[0], net.Host.Meet.Chart), b.Drive(net.Guest.Meet.Cars[1], net.Guest.Meet.Chart));
             }
             Assert.AreEqual(0, net.Host.Meet.Winner);
         }
@@ -332,14 +331,14 @@ namespace Strip.Tests
             var net = new Net(4, 0.03f, 0f);
             Driver a = new Driver(), b = new Driver();
             bool back = false;
-            for (int i = 0; i < 60 * 40 && net.Host.Meet.Shown < 0.5f; i++)
+            for (int i = 0; i < 60 * 60 && net.Host.Meet.Shown < 0.5f; i++)
             {
                 if (!back && net.Host.Now > 4f) { back = true; net.Guest = new Guest(); }
-                net.Frame(1f / 60f, a.Drive(net.Host.Meet.Cars[0], net.Host.Meet.Green), b.Drive(net.Guest.Meet.Cars[1], net.Guest.Meet.Green));
+                net.Frame(1f / 60f, a.Drive(net.Host.Meet.Cars[0], net.Host.Meet.Chart), b.Drive(net.Guest.Meet.Cars[1], net.Guest.Meet.Chart));
                 if (back && net.Guest.Ready) Assert.Greater(net.Guest.Meet.Cars[1].S, 40f);
             }
             Assert.IsTrue(back); Assert.GreaterOrEqual(net.Host.Meet.Winner, 0);
-            Assert.That(net.Host.Meet.Cars[1].Finish, Is.InRange(9f, 11.5f));
+            Assert.That(net.Host.Meet.Cars[1].Finish, Is.InRange(17f, 21f));
         }
 
         [Test]
@@ -349,9 +348,9 @@ namespace Strip.Tests
             var guest = new Guest(true);
             var a = new Driver();
             int launches = 0, shifts = 0;
-            for (int i = 0; i < 60 * 100 && host.Meet.Champion < 0; i++)
+            for (int i = 0; i < 60 * 150 && host.Meet.Champion < 0; i++)
             {
-                host.Run(1f / 60f, a.Drive(host.Meet.Cars[0], host.Meet.Green), default, true);
+                host.Run(1f / 60f, a.Drive(host.Meet.Cars[0], host.Meet.Chart), default, true);
                 if (i % 2 == 0) guest.Receive(host.Write(null));
                 guest.Run(1f / 60f, default);
                 Assert.IsNull(guest.Write(null));
@@ -366,7 +365,7 @@ namespace Strip.Tests
         public void NothingHappensBeforeTheRoundIsOn()
         {
             var net = new Net(3, 0.02f, 0f) { On = false };
-            for (int i = 0; i < 120; i++) net.Frame(1f / 60f, new Pad { Gas = 1f }, new Pad { Gas = 1f });
+            for (int i = 0; i < 120; i++) net.Frame(1f / 60f, new Pad { Gas = true }, new Pad { Gas = true });
             Assert.AreEqual(0, net.Host.Meet.Tick); Assert.IsTrue(net.Guest.Ready); Assert.IsFalse(net.Guest.Running); Assert.AreEqual(Rules.RollFrom, net.Guest.At(1));
         }
     }

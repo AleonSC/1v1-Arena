@@ -19,7 +19,7 @@ namespace TrafficStop
     }
 
     /// <summary>
-    /// Everything on screen but the HUD, drawn from a CauseState: the two cars at the side of the road, and the two people. The
+    /// Everything on screen but the HUD, drawn from a CauseState: the two cars on the bridge, and the two people. The
     /// light is CauseNight's, the driver's car CauseWagon's, bodies are CauseBody's.
     /// </summary>
     public sealed class CauseView
@@ -43,6 +43,7 @@ namespace TrafficStop
         readonly Transform cruiser, dog, hat, notebook, ownNotebook;
         readonly MeshRenderer cruiserLook, screen;
         readonly MeshRenderer[] around, dogLook, hatLook, notes, ownNotes;
+        readonly Transform[] flying = new Transform[Rules.Pieces];
 
         CauseState now = new CauseState();
         int heard = -1;
@@ -78,6 +79,8 @@ namespace TrafficStop
             officer = new CauseBody("Officer", root, colors[cop]);
             notebook = Notes(out notes); ownNotebook = Notes(out ownNotes);
             foreach (var r in ownNotes) r.shadowCastingMode = ShadowCastingMode.Off;
+
+            for (int i = 0; i < flying.Length; i++) { flying[i] = CauseLook.Joint("Out of the window", root); CauseLook.Part("Props", "Package", flying[i]); flying[i].gameObject.SetActive(false); }
 
             for (int i = 0; i < 2; i++)
             {
@@ -125,7 +128,7 @@ namespace TrafficStop
             now = s;
             float going = dt * Mathf.Min(1f, s.Pace <= 0f ? 0f : s.Pace);
             if (s.Outcome != 0) over += going;
-            mood.Shrug += going; mood.Points += going; mood.Touch += going; mood.Over = over; bark += going;
+            mood.Shrug += going; mood.Points += going; mood.Over = over; bark += going;
 
             if (heard < 0 || s.MomentCount < heard) heard = s.MomentCount;
             for (int n = Mathf.Max(heard, s.MomentCount - StopSim.Kept); n < s.MomentCount; n++)
@@ -145,18 +148,18 @@ namespace TrafficStop
             road.Update(s, going);
 
             Minds(s, going);
-            driver.Package = s.Driver.Holding || s.Driver.Doing == Job.Stash;
+            driver.Package = s.Driver.Holding;
             officer.Package = s.Outcome == 1; // what's this, then?
             officer.Hat = !s.Officer.HatOff;
-            officer.Bar = s.Tool == Tool.Crowbar && s.Phase == Phase.Search && s.Outcome == 0;
-            officer.Torch = s.Phase == Phase.Search || mood.Note < 0.5f && mood.Types < 0.5f;
+            officer.Bar = s.Tool == Tool.Crowbar && s.Phase == Phase.Look && s.Outcome == 0;
+            officer.Torch = s.Phase == Phase.Look || mood.Note < 0.5f && mood.Types < 0.5f;
             driver.Body.DriverBody(s, mood, going);
             officer.Body.OfficerBody(s, mood, going);
             Look(s, going, newest);
 
             bool own = eyes[cop].Inside && cams[cop].enabled && GameManager.ViewportFor(cop).HasValue && !GameManager.ViewportFor(1 - cop).HasValue;
             var held = officer.Tip(own, Quaternion.Euler(-s.Officer.Pitch, s.Officer.Yaw, 0f), s.Officer.Eye, out var way);
-            bool lit = s.Phase != Phase.Rig && !(s.Phase == Phase.Stop && s.Since < 2.4f);
+            bool lit = s.Phase != Phase.Hide && !(s.Phase == Phase.Stop && s.Since < 2.4f);
             night.Update(s, wagon, road, cruiser.localPosition, held, way, lit, over, going);
             Things(s, going);
             audio.Update(s, eyes, road, over, dt);
@@ -169,7 +172,7 @@ namespace TrafficStop
         {
             mood.Car = wagon.At; mood.CarTurn = wagon.Turn;
             mood.Cruiser = cruiser.localPosition;
-            bool talks = s.Phase == Phase.Stop && s.Outcome == 0 && s.Step != Step.Papers && s.Step != Step.Done && s.Since > Rules.GetOut && !s.Interrupted && s.Officer.LookAway <= 0f
+            bool talks = s.Phase == Phase.Stop && s.Outcome == 0 && s.Step != Step.Papers && s.Since > Rules.GetOut && !s.Interrupted && s.Officer.LookAway <= 0f
                 && (s.Step != Step.Ask || s.Reach == Reach.Ask) && s.Officer.SlapAgo > 0.6f;
             bool types = s.Outcome == 0 && s.Reach == Reach.Papers && s.Officer.Going.sqrMagnitude < 0.3f;
             mood.Note = Mathf.MoveTowards(mood.Note, talks ? 1f : 0f, dt * 4f);
@@ -178,7 +181,7 @@ namespace TrafficStop
             if (s.Outcome != 2) return;
             float away = Mathf.SmoothStep(0f, 1f, over / 0.8f), side = s.Officer.At.x < 0f ? -1f : 1f;
             bool ahead = s.Officer.At.y > 1.5f;
-            float free = ahead ? 2.6f : 1.75f;
+            float free = ahead ? 2.3f : 1.75f;
             mood.Aside = new Vector2(side * Mathf.Max(0f, free - Mathf.Abs(s.Officer.At.x)) * away, 0f);
         }
 
@@ -207,21 +210,21 @@ namespace TrafficStop
             driver.Arms.DriverArms(s, mood, eyes[d].At, eyes[d].Turn, dt);
             officer.Arms.OfficerArms(s, mood, eyes[cop].At, eyes[cop].Turn, dt);
             driver.Place(true);
-            officer.Place(s.Phase != Phase.Rig && !(s.Phase == Phase.Stop && s.Since < 1.7f));
+            officer.Place(s.Phase != Phase.Hide && !(s.Phase == Phase.Stop && s.Since < 1.7f));
             // Onto the roof with it, ahead of the rack.
             float left = s.Officer.At.x < 0f ? -1f : 1f;
             officer.Doff(new Vector3(0.45f * left, 1.398f, -0.02f), Quaternion.Euler(0f, 90f * left + 12f, 0f), Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.2f, 0.7f, officer.Body.Leaning)));
 
             bool on = s.Outcome == 0;
-            float glare = on && s.Trouble == Nuisance.Truck && s.TroubleFor > Rules.HornTime ? Mathf.Clamp01((Rules.HornTime + Rules.BlindTime - s.TroubleFor) * 1.2f) : 0f;
+            float glare = on ? CauseRoad.Glare(s) : 0f;
             blind = Mathf.MoveTowards(blind, glare, dt * (glare > blind ? 9f : 1.5f));
-            dark = Mathf.MoveTowards(dark, s.Phase == Phase.Rig ? 0.35f : 0.9f, dt);
+            dark = Mathf.MoveTowards(dark, s.Phase == Phase.Hide ? 0.35f : 0.9f, dt);
             for (int i = 0; i < 2; i++)
             {
                 cams[i].transform.SetPositionAndRotation(eyes[i].At, eyes[i].Turn);
                 cams[i].fieldOfView = eyes[i].Fov;
                 bool mine = i == cop;
-                float fear = !on || mine ? 0f : s.Phase == Phase.Search ? 1f - s.Driver.Nerve : Mathf.Clamp01(s.Sure * 1.4f);
+                float fear = !on || mine ? 0f : s.Phase == Phase.Look ? 1f - s.Driver.Nerve : Mathf.Clamp01(s.Sure * 1.4f);
                 posts[i].Fringe = mine ? 0.7f * blind : 0.5f * fear + (on && s.Driver.Startled > 0f ? 0.5f : 0f);
                 posts[i].Vignette = 0.32f + 0.16f * fear + (mine && on && s.Trouble == Nuisance.Radio ? 0.14f : 0f);
                 posts[i].Bloom = (Linear ? 0.60f : 0.42f) + (mine ? 0.7f * blind : 0f);
@@ -233,7 +236,7 @@ namespace TrafficStop
         void Seen(int player)
         {
             var s = now;
-            bool cops = player == cop, inside = eyes[player].Inside, parked = s.Phase == Phase.Rig;
+            bool cops = player == cop, inside = eyes[player].Inside, parked = s.Phase == Phase.Hide;
             driver.Seen(!cops && inside);
             officer.Seen(cops && inside);
             if (cops && !inside && s.Outcome == 0) officer.Hide(); // still halfway out of the cruiser
@@ -274,7 +277,7 @@ namespace TrafficStop
             Held(notebook, notes[1], officer.Body);
             Held(ownNotebook, ownNotes[1], officer.Arms);
 
-            CauseLook.Paint(cruiserLook, colors[cop], s.Phase == Phase.Rig ? 0f : 1f);
+            CauseLook.Paint(cruiserLook, colors[cop], s.Phase == Phase.Hide ? 0f : 1f);
             CauseLook.Paint(screen, colors[cop], (s.Step == Step.Papers ? 1.1f : 0.6f) + 0.06f * Mathf.Sin(t * 40f), s.Phase == Phase.Stop && s.Step == Step.Papers && s.Outcome == 0 ? 0.35f + 0.25f * Mathf.Sin(t * 5f) : 0f);
 
             // The dog follows the officer with its nose, and says so when it's sure.
@@ -295,16 +298,35 @@ namespace TrafficStop
             }
             else hatWas = Vector3.zero;
 
+            Falling(s);
             if (dt <= 0f) return;
             puff -= dt;
             if (puff > 0f) return;
             puff = 0.09f;
             // Cold air: a breath now and then, and what comes out of the two exhausts.
             bool leaves = s.Outcome == 2 && over > 0.9f;
-            if (s.Phase != Phase.Rig || leaves) Fx.Smoke(root, wagon.At + wagon.Turn * new Vector3(0.45f, 0.30f, -2.50f), UI.Alpha(smoke, leaves ? 0.34f : 0.13f), 0.08f, leaves ? 0.9f : 0.45f, leaves ? 1.6f : 1.1f, new Vector3(Random.Range(-0.1f, 0.2f), 0.25f, -0.5f), 1.2f);
+            if (s.Phase != Phase.Hide || leaves) Fx.Smoke(root, wagon.At + wagon.Turn * new Vector3(0.45f, 0.30f, -2.50f), UI.Alpha(smoke, leaves ? 0.34f : 0.13f), 0.08f, leaves ? 0.9f : 0.45f, leaves ? 1.6f : 1.1f, new Vector3(Random.Range(-0.1f, 0.2f), 0.25f, -0.5f), 1.2f);
             if (leaves && wagon.Speed < 9f) { float side = Random.value < 0.5f ? -0.8f : 0.8f; Fx.Smoke(root, wagon.At + wagon.Turn * new Vector3(side, 0.08f, -1.7f), dust, 0.25f, 1.7f, 1.3f, new Vector3(side * 0.5f, 0.5f, -1.6f), 1.3f); }
             if (s.Phase == Phase.Stop && s.Since < 1.9f) { float side = Random.value < 0.5f ? -0.8f : 0.8f; Fx.Smoke(root, cruiser.localPosition + new Vector3(side, 0.08f, -1.5f), dust, 0.25f, 1.6f, 1.3f, new Vector3(side * 0.6f, 0.4f, 0.6f), 1.4f); }
-            if (road.TruckComes && Mathf.Abs(road.TruckAt.z) < 22f) for (int i = 0; i < 2; i++) Fx.Smoke(root, new Vector3(-2.9f, 0.1f, road.TruckAt.z - 5f + 3f * i), UI.Alpha(dust, 0.2f), 0.4f, 2.4f, 1.3f, new Vector3(1.6f, 0.5f, 7f), 1.6f);
+            if (road.TruckComes && Mathf.Abs(road.TruckAt.z) < 22f) for (int i = 0; i < 2; i++) Fx.Smoke(root, new Vector3(-6.2f, 0.1f, road.TruckAt.z + 5f - 3f * i), UI.Alpha(dust, 0.2f), 0.4f, 2.4f, 1.3f, new Vector3(1.6f, 0.5f, -7f), 1.6f);
+            // There's wind before there's no hat.
+            if (s.Coming == Nuisance.Hat) for (int i = 0; i < 3; i++) Fx.Mote(root, s.Officer.Eye + new Vector3(Random.Range(-2.5f, -0.5f), Random.Range(-0.6f, 0.4f), Random.Range(-1f, 1f)), new Color(0.40f, 0.36f, 0.22f), new Vector3(0.03f, 0.004f, 0.02f), new Vector3(4.5f, 0.6f, 1.5f), 0.7f, 500f);
+        }
+
+        /// <summary>Over the railing and down into the river, end over end.</summary>
+        void Falling(CauseState s)
+        {
+            for (int i = 0; i < flying.Length; i++)
+            {
+                bool on = i < s.Gone && s.Falls[i] > 0f;
+                if (flying[i].gameObject.activeSelf != on) flying[i].gameObject.SetActive(on);
+                if (!on) continue;
+                Vector3 from = Car.FarWindow, to = Car.River + new Vector3(0f, 0f, 0.8f * (i % 3 - 1));
+                float t = Rules.FallTime - s.Falls[i], up = (to.y - from.y) / Rules.FallTime + 4.905f * Rules.FallTime;
+                var at = Vector3.Lerp(from, to, t / Rules.FallTime);
+                at.y = from.y + up * t - 4.905f * t * t;
+                flying[i].SetPositionAndRotation(at, Quaternion.Euler(300f * t + 40f * i, 20f * i, 410f * t));
+            }
         }
 
         void Paper(Vector3 at, int count)
@@ -317,11 +339,14 @@ namespace TrafficStop
             int n = Mathf.RoundToInt(m.What), d = 1 - cop;
             switch (m.Kind)
             {
-                case Happening.Rigged: case Happening.Unrigged: wagon.Touch(n); mood.Touched = n; mood.Touch = 0f; Paper(m.At, 5); break;
                 case Happening.PulledOver: Fx.Shake(cams[d], 0.15f); break;
                 case Happening.Took: Paper(m.At, 3); break;
                 case Happening.Stashed: Paper(m.At, 4); break;
-                case Happening.Fumbled: eyes[d].Kick -= 5f; break;
+                case Happening.Fumbled: eyes[d].Kick -= 5f; Paper(m.At, 4); break;
+                case Happening.Thrown: eyes[d].Roll -= 2f; wagon.Jolt(0.1f, 0.5f); break;
+                case Happening.Splash: for (int i = 0; i < 14; i++) Fx.Mote(root, m.At, new Color(0.55f, 0.65f, 0.78f), Vector3.one * Random.Range(0.05f, 0.12f), new Vector3(Random.Range(-1.6f, 1.6f), Random.Range(3f, 6.5f), Random.Range(-1.6f, 1.6f)), 1.2f, 200f); break;
+                case Happening.Warning: if (n == (int)Nuisance.Hat) wagon.Jolt(0.15f, 1.6f); break;
+                case Happening.Pressed: eyes[d].Kick += 1.5f; break;
                 case Happening.Honk: Fx.Shake(cams[d], 0.35f); Fx.Shake(cams[cop], 0.3f); wagon.Jolt(0.3f); break;
                 case Happening.Stalled: mood.Shrug = 0f; break;
                 case Happening.LookThere: mood.Points = 0f; break;
@@ -331,9 +356,13 @@ namespace TrafficStop
                     eyes[d].Kick += 6f; eyes[d].Roll += Random.Range(-4f, 4f);
                     for (int i = 0; i < 5; i++) Fx.Smoke(root, m.At + new Vector3(Random.Range(-0.2f, 0.2f), 0.03f, Random.Range(-0.2f, 0.2f)), UI.Alpha(dust, 0.16f), 0.08f, 0.5f, 0.7f, new Vector3(Random.Range(-0.5f, 0.5f), 0.3f, Random.Range(-0.5f, 0.5f)), 2f);
                     break;
-                case Happening.TruckPasses: wagon.Jolt(1.2f, 2.4f); Fx.Shake(cams[d], 0.6f); Fx.Shake(cams[cop], 1f); break;
+                case Happening.CarPasses:
+                    // The whole bridge hums with it.
+                    float big = n == (int)Nuisance.Truck ? 1f : 0.3f;
+                    wagon.Jolt(1.2f * big, 2.4f * big); Fx.Shake(cams[d], 0.6f * big); Fx.Shake(cams[cop], big);
+                    break;
                 case Happening.CodeWrong: Fx.Shake(cams[cop], 0.2f); break;
-                case Happening.SearchBegins: Fx.Shake(cams[d], 0.35f); break;
+                case Happening.LookBegins: Fx.Shake(cams[d], 0.35f); break;
                 case Happening.Searching: wagon.Touch(n); break;
                 case Happening.Empty: Paper(m.At, 9); wagon.Jolt(0.25f); break;
                 case Happening.Found: Paper(m.At, 16); Fx.Shake(cams[d], 0.6f); Fx.Shake(cams[cop], 0.3f); break;

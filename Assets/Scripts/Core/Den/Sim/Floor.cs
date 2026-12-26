@@ -12,6 +12,17 @@ namespace Den.Sim
         public Vector2 At, Half;
         public float Turn;
         public bool Round;
+        /// <summary>How high it is, if it only lies about.</summary>
+        public float High;
+
+        /// <summary>How far it is from a place to what it covers, seen from above. 0: right on it.</summary>
+        public float Off(Vector2 at)
+        {
+            Vector2 d = at - At;
+            if (Round) return Mathf.Max(0f, d.magnitude - Half.x);
+            float a = Turn * Mathf.Deg2Rad, s = Mathf.Sin(a), c = Mathf.Cos(a);
+            return new Vector2(Mathf.Max(0f, Mathf.Abs(d.x * c - d.y * s) - Half.x), Mathf.Max(0f, Mathf.Abs(d.x * s + d.y * c) - Half.y)).magnitude;
+        }
     }
 
     public enum Rest { Couch, Beanbag, Floor, Stool }
@@ -49,7 +60,8 @@ namespace Den.Sim
         }
     }
 
-    public enum Use { None, Seat, Wardrobe, Phone, Boombox, Lights, Door, Shelf, Arcade }
+    /// <summary>Mail and Parcel are at the front door too: what it's for depends on what they have in their hand, or outside.</summary>
+    public enum Use { None, Seat, Wardrobe, Phone, Boombox, Lights, Door, Shelf, Arcade, Catalogue, Mail, Parcel }
 
     /// <summary>Something to press a button at. At: where it is, From: where you stand for it.</summary>
     public struct Spot
@@ -108,9 +120,26 @@ namespace Den.Sim
             Put("FloorLamp", 1.82f, 2.18f, 180f, 0.16f, 0.16f, true), Put("Dresser", 2.55f, 2.24f, 180f, 0.46f, 0.24f), Put("Arcade", ArcadeX, ArcadeZ, 270f, 0.525f * ArcadeSize, 0.565f * ArcadeSize),
             Put("Plant", -2.72f, -2.2f, 0f, 0.24f, 0.24f, true), Put("Radiator", 2.99f, 0.62f, 270f, 0.72f, 0.09f), Put("Guitar", -2.88f, 1.20f, 112f, 0.17f, 0.17f, true), // the radiator as wide as the curtains over it
             Put("Crate", 2.79f, -0.49f, 245f, 0.20f, 0.17f), Put("Console2", 2.40f, -0.64f, 245f, 0.13f, 0.11f),
-            Put("Records", -0.25f, 2.3f, 180f, 0.2f, 0.17f), Put("Rug", 0.62f, 0.35f, 0f), Put("Pizza", -0.42f, 0.98f, 24f), Put("Snacks", 1.12f, 0.92f, 0f),
+            Put("Records", -0.25f, 2.3f, 180f, 0.2f, 0.17f), Put("Rug", 0.62f, 0.35f, 0f),
             Put("GameTable", NookX, NookZ, 0f, 0.34f, 0.28f), Put("StoolRed", NookX - 0.5f, NookZ, 90f, 0.15f, 0.15f, true), Put("StoolYellow", NookX + 0.5f, NookZ, 270f, 0.15f, 0.15f, true),
             Put("GameShelf", NookX, -Deep - NookDeep + 0.13f, 0f, 1.16f, 0.13f),
+            Put("Catalogue", -0.80f, -0.62f, 270f), Put("Stash", -0.86f, -1.06f, 262f),
+        };
+
+        static Placed Lie(string name, float x, float z, float turn, float halfX, float halfZ, float high, bool round = false) =>
+            new Placed { Name = name, At = new Vector2(x, z), Turn = turn, Half = new Vector2(halfX, halfZ), High = high, Round = round };
+
+        /// <summary>
+        /// What lies about on the rug, or next to it. You can walk through that, but nobody who sits there has a foot in it, and no cord
+        /// goes through it: a test sees to that. Each lies on the rug or off it, never across its edge.
+        /// </summary>
+        public static readonly Placed[] Litter =
+        {
+            Lie("Pizza", -0.39f, 1.01f, 5f, 0.205f, 0.205f, 0.045f), Lie("Popcorn", 0.37f, 0.03f, 11f, 0.085f, 0.085f, 0.24f, true), Lie("Cup", 0.50f, 0.62f, 0f, 0.048f, 0.048f, 0.26f, true),
+            Lie("Cola", 0.55f, 0.76f, 60f, 0.033f, 0.033f, 0.122f, true), Lie("Lime", 0.46f, 0.20f, 200f, 0.033f, 0.033f, 0.122f, true), Lie("Lime", -0.07f, 0.99f, 20f, 0.033f, 0.033f, 0.122f, true),
+            Lie("Empty", 1.36f, 1.44f, 110f, 0.033f, 0.062f, 0.065f), Lie("Chips", 1.59f, 1.52f, 136f, 0.11f, 0.21f, 0.075f), Lie("Tapes", 0.04f, 1.16f, 0f, 0.105f, 0.075f, 0.083f),
+            Lie("Mags", -0.15f, -0.37f, 0f, 0.20f, 0.17f, 0.015f), Lie("Mag", -0.30f, 1.46f, 160f, 0.105f, 0.14f, 0.008f),
+            Lie("CartGrey", 1.16f, 1.40f, 30f, 0.047f, 0.036f, 0.018f), Lie("CartBlack", 1.23f, 1.54f, -42f, 0.047f, 0.036f, 0.018f),
         };
 
         public static Placed Thing(string name)
@@ -139,7 +168,7 @@ namespace Den.Sim
         {
             new Vector2(-0.52f, 0.28f), new Vector2(0.42f, -0.34f), new Vector2(1.16f, -0.16f), new Vector2(1.62f, -0.30f),
             new Vector2(-1.42f, -0.22f), new Vector2(-1.42f, -0.84f), new Vector2(-1.42f, -1.46f),
-            new Vector2(1.72f, -0.94f), new Vector2(1.99f, -1.43f), new Vector2(1.05f, -1.25f), new Vector2(1.41f, -1.88f),
+            new Vector2(1.72f, -0.94f), new Vector2(2.46f, -1.26f), new Vector2(1.05f, -1.25f), new Vector2(1.41f, -1.88f),
         };
 
         public static readonly Spot[] Spots =
@@ -151,7 +180,20 @@ namespace Den.Sim
             new Spot { What = Use.Door, At = new Vector2(DoorX, 2.4f), From = Mat, Reach = 0.8f },
             new Spot { What = Use.Shelf, At = new Vector2(NookX, -Deep - NookDeep + 0.13f), From = new Vector2(NookX, ShelfWalk), Reach = 0.34f, Along = 0.95f },
             new Spot { What = Use.Arcade, At = new Vector2(ArcadeX - 0.25f, ArcadeZ), From = new Vector2(1.90f, ArcadeZ + 0.19f), Reach = 0.55f },
+            new Spot { What = Use.Catalogue, At = new Vector2(-0.80f, -0.62f), From = new Vector2(-0.30f, -0.62f), Reach = 0.6f },
         };
+
+        // ------------------------------------------------------------------ the catalogue, and the mail
+
+        /// <summary>Where the hips of whoever reads the catalogue are, flat on their stomach, and which way they face.</summary>
+        public static Vector2 Reads => Thing("Catalogue").At + new Vector2(0.72f, 0f);
+        public const float ReadTurn = 270f;
+        /// <summary>Where the slot in the front door is while that's shut, and where you stand to put something through it.</summary>
+        public static readonly Vector3 MailSlot = new Vector3(DoorX, 0.942f, Deep + 0.015f);
+        public static readonly Vector2 MailStand = new Vector2(DoorX, 2.06f);
+        /// <summary>Where parcels are left, where you stand to pick one up, and where you open it.</summary>
+        public static readonly Vector2 Doorstep = new Vector2(DoorX + 0.12f, 3.02f), LiftStand = new Vector2(DoorX + 0.12f, 2.62f), UnboxStand = new Vector2(-1.62f, 0.96f);
+        public const float UnboxTurn = 168f;
 
         // ------------------------------------------------------------------ the arcade
 
@@ -211,7 +253,10 @@ namespace Den.Sim
         public static Vector3 Box(int toy) => new Vector3(NookX + (1.5f - toy) * BoxStep, BoxUp, BoxOut);
 
         /// <summary>How thick the two boards are, how big their squares, their discs and the checkers' men; and how big a card is, and the gap between two.</summary>
-        public const float BoardThick = 0.014f, FlipStep = 0.043f, FlipRound = 0.0185f, FlipThick = 0.0065f, ManStep = 0.044f, ManRound = 0.0178f, ManThick = 0.0105f;
+        public const float BoardThick = 0.014f, FlipStep = 0.043f, FlipRound = 0.0185f, FlipThick = 0.0065f, ManStep = 0.044f, ManRound = 0.0178f, ManThick = 0.0105f, ChessRound = 0.0165f;
+        static readonly float[] high = { 0.034f, 0.045f, 0.049f, 0.040f, 0.058f, 0.065f, ManThick, ManThick * 2.1f };
+        /// <summary>How high a piece is.</summary>
+        public static float High(PieceKind kind) => high[(int)kind];
         public const float CardLong = 0.067f, CardWide = 0.048f, CardGap = 0.009f;
 
         /// <summary>Where something lies on a board, or a card on the table: right on top of it. For the numbers, see each game's rules; checkers' are of the whole board.</summary>
@@ -242,7 +287,19 @@ namespace Den.Sim
         {
             Vector3 at = new Vector3(NookX, TableTop, NookZ);
             if (kind == Toy.Pairs) return at + Ahead(side) * -0.235f + Right(side) * -0.16f + Vector3.up * (0.001f + 0.0011f * n) + Ahead(side) * (0.0035f * (n % 3));
+            if (kind == Toy.Chess || kind == Toy.FastChess) return at + Ahead(side) * (-0.207f - 0.036f * (n / 4 % 4)) + Right(side) * (-0.155f - 0.036f * (n % 4));
             return at + Ahead(side) * (-0.215f - 0.042f * (n / 3 % 2)) + Right(side) * (-0.10f - 0.040f * (n % 3)) + Vector3.up * (ManThick * (n / 6));
+        }
+
+        /// <summary>How high the rug is, and half of how wide and deep.</summary>
+        public const float RugTop = 0.0150f, RugWide = 1.30f, RugDeep = 0.90f;
+        static readonly Vector2 rug = Thing("Rug").At;
+
+        /// <summary>How high the floor is at a place: the rug lies on the carpet. edge: how far from it that begins to rise, for something large.</summary>
+        public static float Ground(float x, float z, float edge = 0.02f)
+        {
+            float inside = Mathf.Min(RugWide - Mathf.Abs(x - rug.x), RugDeep - Mathf.Abs(z - rug.y));
+            return RugTop * Mathf.Clamp01(inside / edge + 1f);
         }
 
         static Vector2 Turned(Vector2 v, float degrees)
@@ -306,11 +363,16 @@ namespace Den.Sim
             s.Append(",\n \"things\": {");
             for (int i = 0; i < Things.Length; i++)
                 s.Append(i > 0 ? "," : "").Append("\n  \"").Append(Things[i].Name).Append("\": [").Append(string.Join(", ", N(Things[i].At.x), N(Things[i].At.y), N(Things[i].Turn))).Append(']');
-            s.Append("\n },\n \"seats\": [");
+            s.Append("\n },\n \"rug\": [").Append(string.Join(", ", N(RugTop), N(RugWide), N(RugDeep))).Append("],\n \"litter\": [");
+            for (int i = 0; i < Litter.Length; i++)
+                s.Append(i > 0 ? "," : "").Append("\n  [\"").Append(Litter[i].Name).Append("\", ").Append(string.Join(", ", N(Litter[i].At.x), N(Litter[i].At.y), N(Litter[i].Turn))).Append(']');
+            s.Append("\n ],\n \"seats\": [");
             for (int i = 0; i < Seats.Length; i++)
                 s.Append(i > 0 ? "," : "").Append("\n  [\"").Append(Seats[i].Kind).Append("\", ").Append(string.Join(", ", N(Seats[i].At.x), N(Seats[i].At.y), N(Seats[i].Turn))).Append(']');
             s.Append("\n ],\n \"four\": [").Append(string.Join(", ", Fine(StoolHeight), Fine(TableTop), Fine(RackFoot), Fine(RackStep), Fine(DiscRound), Fine(DiscThick)));
             s.Append("],\n \"boards\": [").Append(string.Join(", ", Fine(BoardThick), Fine(FlipStep), Fine(FlipRound), Fine(FlipThick), Fine(ManStep), Fine(ManRound), Fine(ManThick), Fine(CardLong), Fine(CardWide)));
+            s.Append("],\n \"chess\": [").Append(Fine(ChessRound));
+            for (var k = PieceKind.Pawn; k <= PieceKind.King; k++) s.Append(", ").Append(Fine(High(k)));
             s.Append("],\n \"arcade\": [").Append(string.Join(", ", Fine(ArcadeSize), Fine(ArcadeMid)));
             s.Append("],\n \"boxes\": [").Append(string.Join(", ", Fine(BoxStep), Fine(BoxUp), Fine(BoxOut))).Append("],\n \"body\": {");
             var sizes = new List<string>();

@@ -5,7 +5,7 @@ namespace Den.Sim
     /// <summary>
     /// What the right hand of somebody at the table does: takes a disc off their pile and holds it over the place they've chosen, picks up
     /// a man, or points at a card, and goes back to the table. Every machine works that out for itself, for both sides, from whose turn it
-    /// is and Guest.Hover.
+    /// is and Guest.Hover. Without turns both are at it all the time, and go along with whatever they've moved.
     /// </summary>
     public sealed class TableHand
     {
@@ -39,16 +39,42 @@ namespace Den.Sim
             {
                 case Toy.Four: return Over(hover);
                 case Toy.Flip: return Floor.Place(kind, Mathf.Clamp(hover, 0, Flip.Cells - 1)) + Vector3.up * 0.05f;
-                case Toy.Draughts: return Floor.Place(kind, Draughts.Pointed(hover)) + Vector3.up * (Draughts.Picked(hover) >= 0 ? 0.055f : 0.035f);
+                case Toy.Chess: case Toy.FastChess: case Toy.Draughts: case Toy.FastDraughts: return Over((Pieces)board, kind, side, hover);
                 default: return Floor.Place(kind, Mathf.Clamp(hover, 0, Pairs.Cards - 1)) + Vector3.up * 0.035f;
             }
+        }
+
+        /// <summary>How far above a piece's foot they hold it.</summary>
+        public static float Grip(PieceKind kind) => kind >= PieceKind.Man ? Floor.ManThick * 0.5f : Floor.High(kind) * 0.72f;
+
+        static Vector3 Over(Pieces board, Toy kind, int side, int hover)
+        {
+            int cell = Pieces.Pointed(hover), picked = Pieces.Picked(hover);
+            if (board is Fast fast)
+            {
+                var f = fast.Flying(side);
+                if (f != null) return Way(kind, f) + Vector3.up * (Grip(f.Piece.Kind) + 0.012f);
+                if (picked >= 0 && board.Whose(picked) == side) return Floor.Place(kind, picked) + Vector3.up * (Grip(board.Kind(picked)) + 0.014f);
+            }
+            else if (picked >= 0 && board.Whose(picked) == side) // in their hand: above all the others, but for its own square
+                return Floor.Place(kind, cell) + Vector3.up * (Grip(board.Kind(picked)) + (board.Dark ? 0.050f : cell == picked ? 0.022f : 0.070f));
+            return Floor.Place(kind, cell) + Vector3.up * (0.025f + (board.Whose(cell) >= 0 ? Floor.High(board.Kind(cell)) : 0.010f));
+        }
+
+        /// <summary>Where a piece is that has been moved without waiting for a turn: over the others, or along the board.</summary>
+        public static Vector3 Way(Toy kind, Flight f, bool rook = false)
+        {
+            float k = f.Along;
+            Vector3 from = Floor.Place(kind, rook ? f.Move.RookFrom : f.From), to = Floor.Place(kind, rook ? f.Move.RookTo : f.Move.To);
+            bool over = f.Move.Hop && !(f.Rook != null && !rook); // of the two that castle it's the rook that goes over
+            return Vector3.Lerp(from, to, k) + Vector3.up * (over ? 4f * k * (1f - k) * (kind == Toy.FastChess ? 0.075f : 0.035f) : 0.004f);
         }
 
         public void Step(GameTable table, Party party, int side, float dt)
         {
             var board = table.Board;
             var kind = table.Kind;
-            bool turn = table.On(party) && !table.Pouring && !board.Over && board.Turn == side;
+            bool turn = table.On(party) && !table.Pouring && board.Active(side);
             bool own = kind == Toy.Four || kind == Toy.Flip; // they've discs of their own
             Vector3 pile = own ? Floor.Pile(kind, side, Used(board, side)) : Floor.Pile(Toy.Four, side, 0);
             if (!turn)
@@ -63,7 +89,7 @@ namespace Den.Sim
             clock += dt;
             Lift = Mathf.MoveTowards(Lift, 1f, dt * 5f);
             if (own) { if (!Holding && (At - pile).magnitude < 0.02f && Lift >= 0.8f || clock > 0.7f) Holding = true; }
-            else Holding = kind == Toy.Draughts && Draughts.Picked(hover) >= 0;
+            else Holding = board is Pieces men && !board.Turnless && Pieces.Picked(hover) >= 0 && men.Whose(Pieces.Picked(hover)) == side;
 
             Vector3 to = own && !Holding ? pile : Target(board, kind, side, hover);
             if (kind == Toy.Four)
@@ -73,7 +99,7 @@ namespace Den.Sim
                 if (Holding) to.x = Mathf.Lerp(pile.x, to.x, high * high);
             }
             else to.y += Mathf.Min(0.05f, new Vector2(to.x - At.x, to.z - At.z).magnitude * 0.4f); // over what lies there
-            float along = 1f - Mathf.Exp(-dt * 13f), up = 1f - Mathf.Exp(-dt * (Holding ? 15f : 11f));
+            float along = 1f - Mathf.Exp(-dt * (board is Fast fast && fast.Flying(side) != null ? 26f : 13f)), up = 1f - Mathf.Exp(-dt * (Holding ? 15f : 11f));
             At = new Vector3(Mathf.Lerp(At.x, to.x, along), Mathf.Lerp(At.y, to.y, up), Mathf.Lerp(At.z, to.z, along));
             Tilt = Holding && kind == Toy.Four ? Mathf.Clamp01((At.y - Floor.TableTop) / 0.16f - 0.4f) : 0f;
         }

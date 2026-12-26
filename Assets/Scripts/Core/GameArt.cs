@@ -19,7 +19,8 @@ using UnityEngine;
 /// Claim Jumpers' (Art/Claim/menu.py), Express Lane's (Art/Mart/menu.py), Probable Cause's (Art/Cause/menu.py),
 /// Loose Ends' (Art/Ends/menu.py), Ricochet's (Art/Neon/menu.py),
 /// Small Gods' (see Art/Gods/README.md),
-/// Eye Spy's (Art/Spy/print.html), Pushover's (Art/Push/menu.py) and the Handoff's (Art/Handoff/menu.py).
+/// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
+/// Pushover's (Art/Push/menu.py) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -46,8 +47,6 @@ public static class GameArt
         { typeof(ZombieSurvival), new Entry { Tagline = "Outlive your rival", Scene = new Exhibit(Scenes.Zombies), Draw = Zombies, Start = 1f } },
         { typeof(CrownClimb), new Entry { Tagline = "Grab the crown and hold it", Scene = new Exhibit(Scenes.Crown), Draw = Climb, Start = 0.2f } },
         { typeof(SumoRing), new Entry { Tagline = "Shove them off the ring", Scene = new Exhibit(Scenes.Sumo), Draw = Sumo, Start = 0.03f } },
-        { typeof(SpeedChess), new Entry { Tagline = "No turns. Take the king", Scene = new Exhibit(Scenes.Chess), Draw = Chess, Start = 0.35f } },
-        { typeof(SpeedCheckers), new Entry { Tagline = "No turns. Take every piece", Scene = new Exhibit(Scenes.Checkers), Draw = Checkers, Start = 0f } },
         { typeof(SniperShowdown), new Entry { Tagline = "Ten bullets each", Scene = new Exhibit(Scenes.Sniper), Draw = Snipers, Start = 2.45f } },
         { typeof(SprayRush), new Entry { Tagline = "Paint over everything", Scene = new Exhibit(Scenes.Spray), Draw = Sprayers, Start = 3f } },
         { typeof(ArcheryDuel), new Entry { Tagline = "Draw, aim high, let go", Scene = new Exhibit(Scenes.Archery), Draw = Archers, Start = 0.5f } },
@@ -83,7 +82,7 @@ public static class GameArt
         { typeof(Moonshadow), new Entry { Tagline = "Two ninja, one lantern too many", Draw = Stalkers, Start = 0.6f } }, // and this
         { typeof(Updraft), new Entry { Tagline = "One sheet of paper, a long way down", Draw = Gliders, Start = 0.8f } }, // and this
         { typeof(FleshWound), new Entry { Tagline = "No hit points. Just anatomy", Draw = Swordsmen, Start = 0.4f } }, // its own mockup drew this
-        { typeof(Redline), new Entry { Tagline = "Six gears. No brakes", Draw = Dragsters, Start = 1.75f } }, // made in Blender
+        { typeof(Redline), new Entry { Tagline = "Shift when the beat drops", Draw = Dragsters, Start = 1.9f } }, // drawn with its own shaders
         { typeof(YoureWelcome), new Entry { Tagline = "Two cats, one proud owner", Draw = Givers, Start = 0.9f } }, // and this
         { typeof(BuzzOff), new Entry { Tagline = "Two tiny drones, one big house", Draw = Buzzing, Start = 0.7f } }, // Blender made this
         { typeof(Stopgap), new Entry { Tagline = "You really have to go", Draw = Tourists, Start = 0.4f } }, // and this
@@ -92,11 +91,12 @@ public static class GameArt
         { typeof(Getaway), new Entry { Tagline = "Cop or robber. Drive like it.", Draw = Chased, Start = 0.55f } }, // and this
         { typeof(ClaimJumpers), new Entry { Tagline = "Dig it up, or cut it loose", Draw = Prospectors, Start = 0.75f } }, // and this
         { typeof(ExpressLane), new Entry { Tagline = "Ten things. One of you pays first", Draw = Shoppers, Start = 0.4f } }, // and this
-        { typeof(ProbableCause), new Entry { Tagline = "Hide it. Then look innocent", Draw = PulledOver, Start = 0.55f } }, // and this
+        { typeof(ProbableCause), new Entry { Tagline = "Get it off the bridge. Look innocent", Draw = PulledOver, Start = 0.55f } }, // and this
         { typeof(LooseEnds), new Entry { Tagline = "Tidy up in space. Nobody says you're wrong", Draw = Astronauts, Start = 0.4f } }, // and this
         { typeof(Ricochet), new Entry { Tagline = "Bend, or break", Draw = Dodgers, Start = 1.0f } }, // and this
         { typeof(SmallGods), new Entry { Tagline = "Raise a planet. Flick sugar at theirs", Draw = Tea, Start = 0.4f } }, // drawn by its own shaders
         { typeof(EyeSpy), new Entry { Tagline = "Same list, two pairs of eyes", Draw = Searchers, Start = 0.5f } }, // printed by the game's own press
+        { typeof(SoldSeparately), new Entry { Tagline = "Ten darts each. No batteries", Draw = Shootout, Start = 0.55f } }, // and this
         { typeof(Pushover), new Entry { Tagline = "Coins do the shoving", Draw = Teetering, Start = 0.35f } }, // drawn by its own shaders
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
@@ -323,31 +323,6 @@ public static class GameArt
             float fall = Mathf.Repeat(t * (0.1f + 0.05f * Odd(i, 1f)) + Odd(i, 2f), 1f);
             c.Dot(-190f + 330f * Odd(i, 3f) + 70f * fall + 9f * Sin(t * 1.6f + i), -145f + 290f * fall, 2.6f + 1.2f * Odd(i, 4f), new Color(1f, 0.68f, 0.78f, 0.9f));
         }
-    }
-
-    /// <summary>The knight leaps at the king.</summary>
-    static void Chess(Canvas c, float t)
-    {
-        c.Layer(0, new Shift(3f * Sin(t * 0.5f), 0f, 1.03f));
-        for (int i = 0; i < 5; i++) c.Glow(-140f + i * 70f, 4f + 10f * Odd(i, 1f), 42f, new Color(1f, 0.55f, 0.2f, 0.16f + 0.05f * Sin(t * (5f + i) + i * 2f)));
-        float hop = Mathf.Abs(Sin(t * 2.2f)), scare = Mathf.Max(0f, Sin(t * 2.2f)) * 2f;
-        c.Layer(1, new Shift(Sin(t * 31f) * 0.7f * scare - 2f * hop, 0f));
-        c.Glow(77f - 10f * hop, 104f, 64f, new Color(0, 0, 0, 0.45f - 0.2f * hop));
-        c.Layer(2, new Shift(-10f * hop, 6f - 20f * hop));
-        for (int i = 0; i < 9; i++) // dust in the candle light
-            c.Dot(-160f + Mathf.Repeat(320f * Odd(i, 2f) + t * (4f + 5f * Odd(i, 3f)), 320f), -80f + 130f * Odd(i, 4f) + 7f * Sin(t * 0.8f + i), 1.3f, new Color(1f, 0.85f, 0.6f, 0.35f + 0.3f * Sin(t * 1.5f + i * 2f)));
-    }
-
-    /// <summary>One disc hangs in the air over the other.</summary>
-    static void Checkers(Canvas c, float t)
-    {
-        c.Layer(0, new Shift(2f * Sin(t * 0.6f), 0f, 1.03f));
-        float up = Mathf.Abs(Sin(t * 1.8f + 0.9f));
-        c.Layer(1, new Shift(0f, 0f));
-        c.Glow(-20f, 62f, 70f, new Color(0, 0, 0, 0.22f * (1f - up)));
-        var leap = new Shift(10f * (1f - up), 26f * (1f - up), 0.98f + 0.07f * up, -57f, -33f);
-        c.Layer(2, leap);
-        c.Spark(leap.Of(-14f, -72f), 15f * Mathf.Max(0f, Sin(t * 1.8f)), new Color(1f, 0.97f, 0.8f, 0.9f));
     }
 
     /// <summary>The scope sways over a rival, whose own scope catches the sun.</summary>
@@ -1212,14 +1187,14 @@ public static class GameArt
         }
     }
 
-    static readonly Texture2D[] strip = new Texture2D[3];
+    static readonly Texture2D[] strip = new Texture2D[4];
 
     /// <summary>Redline: two cars shiver under the start lights, and jump when they turn green. Art/Strip/menu.py drew them; the numbers are where it put their lamps.</summary>
     static void Dragsters(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.27f, 0.17f, 0.35f));
         for (int i = 0; i < strip.Length; i++) if (strip[i] == null) strip[i] = Resources.Load<Texture2D>("Strip/Menu" + i);
-        if (strip[0] == null || strip[1] == null || strip[2] == null) return;
+        if (strip[0] == null || strip[1] == null || strip[2] == null || strip[3] == null) return;
         const float round = 3.6f, green = 1.5f;
         float now = Mathf.Repeat(t, round), go = now - green, jump = go < 0f ? 0f : Mathf.SmoothStep(0f, 1f, go / 0.45f) * Mathf.SmoothStep(1f, 0f, (go - 0.8f) / 1.1f);
         var back = new Shift(-1.2f * Sin(t * Mathf.PI * 2f / round), 0f, 1.03f + 0.02f * jump, 0f, -5f);
@@ -1234,22 +1209,26 @@ public static class GameArt
                 if (!on) continue;
                 var light = k == 3 ? new Color(0.25f, 1f, 0.5f) : new Color(1f, 0.72f, 0.2f);
                 if (k < 3) c.Dot(at.x, at.y, 3.8f, light);
-                c.Glow(at, k == 3 ? 26f : 17f, UI.Alpha(light, 0.75f));
+                c.Glow(at, k == 3 ? 20f : 13f, UI.Alpha(light, 0.6f));
             }
         for (int p = 1; p >= 0; p--)
         {
             float shiver = (1f - jump) * 0.35f * Sin(t * (p == 0 ? 47f : 53f)), side = p == 0 ? -1f : 1f;
-            // What's left of the tyres
-            for (int i = 0; i < 6 && go > 0f; i++)
-            {
-                float age = Mathf.Clamp01((go - 0.05f * i) / 1.5f), x = p == 0 ? -26f : 30f;
-                c.Glow(x - side * (6f + 13f * age + 3f * i), 28f - 22f * age - 2f * i, 12f + 24f * age, new Color(0.85f, 0.72f, 0.78f, 0.34f * (1f - age) * Mathf.Clamp01(age * 8f)));
-            }
+            // What's left of the tyres: puffs with one line of ink around all of them.
+            for (int line = 1; line >= 0; line--)
+                for (int i = 0; i < 6 && go > 0f; i++)
+                {
+                    float age = Mathf.Clamp01((go - 0.05f * i) / 1.3f), x = p == 0 ? -26f : 30f, size = (5f + 6f * (i % 3) * 0.5f) * Mathf.Sin(Mathf.Sqrt(age) * Mathf.PI);
+                    if (size > 0.4f) c.Dot(x - side * (4f + 11f * age + 4f * i), 27f - 20f * age - 1.5f * i, size + 1.1f * line, line == 1 ? new Color(0.055f, 0.03f, 0.12f) : new Color(1f, 0.93f, 0.86f));
+                }
             var car = new Shift(side * 5f * jump, 0.4f * shiver + 5f * jump, 1.02f + 0.09f * jump, p == 0 ? -40f : 45f, 20f);
             c.Image(strip[p == 0 ? 2 : 1], car);
-            var lamp = new Color(1f, 0.93f, 0.8f, 0.42f + 0.10f * shiver + 0.35f * jump);
-            foreach (float x in p == 0 ? RedLamps : BlueLamps) c.Glow(car.Of(x, 21f), 25f + 14f * jump, lamp);
+            var lamp = new Color(1f, 0.93f, 0.8f, 0.16f + 0.06f * shiver + 0.25f * jump);
+            foreach (float x in p == 0 ? RedLamps : BlueLamps) c.Glow(car.Of(x, 21f), 20f + 12f * jump, lamp);
         }
+        // And what that sounds like.
+        float pop = Mathf.Clamp01(go / 0.12f) * Mathf.Clamp01((1.5f - go) / 0.1f);
+        if (pop > 0f) c.Image(strip[3], new Shift(0f, 0f, pop * (1f + 0.12f * Sin(Mathf.Clamp01(go / 0.3f) * Mathf.PI)), 0f, -52f), Mathf.Clamp01(pop * 2f));
     }
     static readonly float[] RedLamps = { -101f, -147f }, BlueLamps = { 79f, 138f };
 
@@ -1516,6 +1495,42 @@ public static class GameArt
             float left = 1f - k / 35f, size = 0.17f * 354f / p.z;
             c.Glow(court.Of(p.x, p.y), size * (k == 0 ? 2.6f : 0.4f + 0.9f * left), UI.Alpha(blue, k == 0 ? 0.8f : 0.45f * left * left));
             if (k < 5) c.Glow(court.Of(p.x, p.y), size * (1.35f - 0.2f * k), new Color(0.88f, 0.97f, 1f, 1f - 0.2f * k));
+        }
+    }
+
+    static readonly Texture2D[] foam = new Texture2D[3];
+
+    /// <summary>Sold Separately: red empties the drum, and blue bends over backwards under the darts. Art/Foam/menu.py drew them; the numbers are where it put the muzzle.</summary>
+    static void Shootout(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.42f, 0.62f, 0.85f));
+        for (int i = 0; i < foam.Length; i++) if (foam[i] == null) foam[i] = Resources.Load<Texture2D>("Foam/Menu" + i);
+        if (foam[0] == null || foam[1] == null || foam[2] == null) return;
+        const float round = 2.4f, turn = Mathf.PI * 2f / round, first = 0.2f, apart = 0.2f, speed = 380f;
+        const int shots = 7;
+        float now = Mathf.Repeat(t, round), kick = 0f;
+        for (int i = 0; i < shots; i++) if (now >= first + i * apart) kick = Mathf.Exp(-(now - first - i * apart) * 13f);
+        var yard = new Shift(1.2f * Sin(t * turn), 0f, 1.03f);
+        var red = new Shift(1.2f * Sin(t * turn) + 3f * kick, -1.2f * kick, 1.02f);
+        var blue = new Shift(1.5f * Sin(t * turn + 2.4f), 1.6f * Sin(t * turn * 2f), 1.02f);
+        Vector2 muzzle = red.Of(32f, -33f);
+
+        c.Image(foam[0], yard);
+        c.Image(foam[2], blue);
+        for (int i = 0; i < shots; i++)
+        {
+            float gone = (now - first - i * apart) * speed;
+            if (gone < 0f || gone > 270f) continue;
+            float x = 32f - gone, y = -34f - 5f * Odd(i, 3f) + gone * 0.004f * (Odd(i, 7f) - 0.7f);
+            for (int k = 0; k < 6; k++) c.Box(x + 16f + k * 6f, y, 6f, 4f - 0.5f * k, new Color(1f, 1f, 1f, 0.72f - 0.11f * k)); // what it leaves in the air
+            c.Box(x + 5.5f, y, 15f, 5.6f, new Color(0.10f, 0.36f, 0.92f));
+            c.Dot(x - 3f, y, 3.7f, new Color(1f, 0.30f, 0.06f));
+        }
+        c.Image(foam[1], red);
+        if (kick > 0.02f)
+        {
+            c.Glow(muzzle, 26f * kick, new Color(1f, 1f, 1f, 0.9f * kick));
+            c.Spark(muzzle, 13f * kick, new Color(1f, 0.93f, 0.6f, 1f));
         }
     }
 

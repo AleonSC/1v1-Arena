@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Strip
 {
-    /// <summary>Everybody behind the fences: ten people from Blender, drawn hundreds of times. Only those near a viewer are drawn at all, and the shader makes them jump and wave.</summary>
+    /// <summary>Everybody behind the fences: ten people from Blender, drawn hundreds of times. Only those near a viewer are drawn at all, and the shader makes them jump and wave to the beat.</summary>
     public sealed class StripFolk
     {
         const int Kinds = 10, Most = 200;
@@ -54,13 +54,19 @@ namespace Strip
                 var words = line.Trim().Split(' ');
                 if (words.Length < 5 || words[0] != "folk") continue;
                 float n(int i) => float.Parse(words[i], CultureInfo.InvariantCulture);
-                int kind = Mathf.Min(Kinds - 1, (int)(dice.Next() * Kinds));
                 var at = new Vector3(n(1), n(3), n(2));
-                kinds[kind].All.Add(new Person
+                float turn = n(4);
+                if (at.z <= StripLook.Seam) Stand(at);
+                if (at.z > StripLook.Seam - StripLook.Again) Stand(at + Vector3.forward * StripLook.Again);
+                void Stand(Vector3 here)
                 {
-                    Z = at.z, Eager = dice.Range(0.55f, 1.1f), At = Matrix4x4.TRS(at, Quaternion.Euler(0f, n(4), 0f) * turns[kind], sizes[kind] * dice.Range(0.94f, 1.05f)),
-                    Shirt = shirts[(int)(dice.Next() * (shirts.Length - 0.001f))], Origin = new Vector4(at.x, at.y, at.z, 1f),
-                });
+                    int kind = Mathf.Min(Kinds - 1, (int)(dice.Next() * Kinds));
+                    kinds[kind].All.Add(new Person
+                    {
+                        Z = here.z, Eager = dice.Range(0.55f, 1.1f), At = Matrix4x4.TRS(here, Quaternion.Euler(0f, turn, 0f) * turns[kind], sizes[kind] * dice.Range(0.94f, 1.05f)),
+                        Shirt = shirts[(int)(dice.Next() * (shirts.Length - 0.001f))], Origin = new Vector4(here.x, here.y, here.z, 1f),
+                    });
+                }
             }
         }
 

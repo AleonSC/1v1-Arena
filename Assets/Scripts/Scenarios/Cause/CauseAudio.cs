@@ -4,7 +4,7 @@ using UnityEngine;
 namespace TrafficStop
 {
     /// <summary>
-    /// The sound of a night beside the road. Each machine makes its own from the state. Split screen has two pairs of ears and one
+    /// The sound of a night on a bridge. Each machine makes its own from the state. Split screen has two pairs of ears and one
     /// pair of speakers, so how far away and from which side a thing is heard is worked out here.
     /// </summary>
     public sealed class CauseAudio
@@ -34,11 +34,11 @@ namespace TrafficStop
 
         const float MusicPaused = 0.4f; // it plays on, quieter, while the game is paused
 
-        readonly Loop cool, sweat, crickets, idle, siren, chatter, passing, rummage, truck;
+        readonly Loop cool, sweat, crickets, river, idle, siren, chatter, passing, rummage, truck;
         readonly AudioSource[] shots = new AudioSource[18];
         readonly Ear[] ears = new Ear[2];
         int earCount, nextShot, foot, talk;
-        bool musicOn, wound;
+        bool musicOn, wound, both;
         float hot, duck, lastTick = 99f, rev;
 
         static float Master => Time.timeScale > 0f ? Sfx.Volume : 0f;
@@ -53,7 +53,7 @@ namespace TrafficStop
         public CauseAudio(GameObject host)
         {
             CauseSounds.Prepare();
-            cool = new Loop(host, StopNoise.Cool); sweat = new Loop(host, StopNoise.Sweat); crickets = new Loop(host, StopNoise.Crickets); idle = new Loop(host, StopNoise.Idle);
+            cool = new Loop(host, StopNoise.Cool); sweat = new Loop(host, StopNoise.Sweat); crickets = new Loop(host, StopNoise.Crickets); river = new Loop(host, StopNoise.River); idle = new Loop(host, StopNoise.Idle);
             siren = new Loop(host, StopNoise.Siren); chatter = new Loop(host, StopNoise.Chatter); passing = new Loop(host, StopNoise.Passing); rummage = new Loop(host, StopNoise.Rummage); truck = new Loop(host, StopNoise.Truck);
             for (int i = 0; i < shots.Length; i++) shots[i] = Source(host, false);
         }
@@ -117,17 +117,17 @@ namespace TrafficStop
             var cop = s.Officer.Eye;
             switch (m.Kind)
             {
-                // Nobody but the driver may hear which spots those were.
-                case Happening.Rigged: Own(true, Lid(n), 0.8f); Own(true, StopNoise.Chosen, 0.35f); break;
-                case Happening.Unrigged: Own(true, Lid(n), 0.6f, 0.85f); break;
                 case Happening.Ready: Own(n == 0, StopNoise.Chosen, 0.6f, 1.2f); break;
                 case Happening.PulledOver: Shot(StopNoise.Whoop, 0.85f); duck = 0.8f; break;
 
-                case Happening.Took: Own(true, StopNoise.Paper, 0.7f); break;
-                case Happening.PutBack: Own(true, StopNoise.Paper, 0.6f, 0.8f); break;
+                // Nobody but the driver may hear where their hands are.
+                case Happening.Took: Own(true, StopNoise.Paper, 0.7f); if (n < StopSim.LooseAim) Own(true, StopNoise.Thud, 0.5f, 1.1f); break;
                 case Happening.Fumbled: Own(true, StopNoise.Paper, 0.9f, 1.3f); break;
                 case Happening.Opened: Own(true, Lid(n), 0.8f); break;
                 case Happening.Stashed: Own(true, StopNoise.Thud, 0.8f); Own(true, StopNoise.Chosen, 0.3f, 1.5f); break;
+                case Happening.Thrown: Own(true, StopNoise.Toss, 0.8f); break;
+                // The officer hears it if it counts; the driver would like to know in any case.
+                case Happening.Splash: if (n == 1) Shot(StopNoise.Splash, 0.55f, 0.3f); else Own(true, StopNoise.Splash, 0.4f); Own(true, StopNoise.Chosen, 0.3f, 1.3f); break;
                 case Happening.Noise: At(StopNoise.Creak, m.At, 0.9f, 3.5f); break;
                 case Happening.Honk: At(StopNoise.Honk, m.At, 1f, 12f); duck = 0.6f; break;
 
@@ -139,8 +139,18 @@ namespace TrafficStop
                 case Happening.WroteDown: At(StopNoise.Pen, m.At, 0.6f, 3f); break;
                 case Happening.LookThere: At(StopNoise.Gasp, m.At, 0.85f, 5f, 1.1f); break;
                 case Happening.Slap: At(StopNoise.Slap, m.At, 1f, 7f); duck = 0.7f; break;
+                case Happening.Pressed: At(StopNoise.Cop1 + talk++ % 2, m.At, 0.95f, 5f, 0.88f); duck = 0.4f; break;
                 case Happening.PapersDone: At(StopNoise.Beep, m.At, 0.6f, 4f); break;
 
+                // A moment of warning, for whoever is listening. Lights far off don't make a sound.
+                case Happening.Warning:
+                    switch ((Nuisance)n)
+                    {
+                        case Nuisance.Radio: At(StopNoise.Static, cop, 0.9f, 7f); break;
+                        case Nuisance.Hat: At(StopNoise.Gust, cop, 0.55f, 10f, 0.75f); break;
+                        case Nuisance.Siren: At(StopNoise.Beep, m.At, 0.6f, 14f, 0.8f); break;
+                    }
+                    break;
                 case Happening.Trouble:
                     switch ((Nuisance)n)
                     {
@@ -154,13 +164,14 @@ namespace TrafficStop
                 case Happening.CodeRight: Own(false, StopNoise.Chosen, 0.5f, 0.9f + 0.07f * n); break;
                 case Happening.CodeWrong: Own(false, StopNoise.No, 0.6f); break;
                 case Happening.HatHop: At(StopNoise.Gust, m.At, 0.6f, 6f, 1.3f); break;
-                case Happening.TruckPasses: Shot(StopNoise.Whoosh, 1f); duck = 0.9f; break;
+                case Happening.CarPasses: if ((Nuisance)n == Nuisance.Truck) { Shot(StopNoise.Whoosh, 1f); duck = 0.9f; } else At(StopNoise.Gust, m.At, 0.7f, 9f, 1.5f); break;
                 case Happening.Spotted: Shot(StopNoise.Sting, 0.6f); break;
 
-                case Happening.SearchBegins: Shot(StopNoise.Windows, 0.7f); Shot(StopNoise.Sting, 0.55f, 0f, 0.8f); At(StopNoise.Cop1, cop, 0.7f, 5f, 0.95f); break;
+                case Happening.LookBegins: Shot(StopNoise.Windows, 0.7f); Shot(StopNoise.Sting, 0.55f, 0f, 0.8f); At(StopNoise.Cop1, cop, 0.7f, 5f, 0.95f); break;
                 case Happening.Searching: At(Lid(n), m.At, 0.7f, 3f, 0.9f); break;
                 case Happening.Empty: At(StopNoise.Thud, m.At, 0.7f, 4f, 0.8f); Own(false, StopNoise.Hm, 0.5f, 0.9f); break;
                 case Happening.Found: Shot(StopNoise.Found, 1f); duck = 1f; break;
+                case Happening.LookOver: At(StopNoise.Hm, m.At, 0.6f, 4f, 0.95f); Own(true, StopNoise.Chosen, 0.5f, 0.8f); break;
                 case Happening.Sniff: At(StopNoise.Bark, m.At, 1f, 14f); break;
                 case Happening.Beat: Own(true, StopNoise.Heart, 0.45f + 0.45f * s.Warm, 0.94f + 0.14f * s.Warm); break;
                 case Happening.Missed: Own(true, StopNoise.No, 0.35f, 0.8f); break;
@@ -194,8 +205,12 @@ namespace TrafficStop
             bool winds = s.Phase == Phase.Stop && s.Since > 1.2f;
             if (winds && !wound) At(StopNoise.Windows, Car.Window, 0.4f, 3f, 1.15f);
             wound = winds;
+            // The far one with the first question.
+            if (s.WindowsDown && !both) At(StopNoise.Windows, Car.FarWindow, 0.45f, 3f);
+            both = s.WindowsDown;
 
-            crickets.Set((Drowned(s) ? 0.06f : 0.26f) * sounds);
+            crickets.Set((Drowned(s) ? 0.03f : 0.12f) * sounds);
+            river.Set((Drowned(s) ? 0.10f : 0.34f) * sounds, 1f, 0.2f);
             // It idles, more or less, and in the end it goes.
             bool leaves = s.Outcome == 2 && over > 0.7f;
             rev = Mathf.MoveTowards(rev, leaves ? 1f : 0f, dt * 0.7f);
@@ -210,7 +225,7 @@ namespace TrafficStop
             passing.Set(0.65f * heard * sounds, 1f + 0.07f * Mathf.Clamp(-road.By.z * road.ByWay * 0.08f, -1f, 1f), pan);
             heard = road.TruckComes ? Hear(road.TruckAt + Vector3.up, 16f, out pan) : 0f;
             truck.Set(heard * sounds, 1f + 0.08f * Mathf.Clamp(-road.TruckAt.z * 0.06f, -1f, 1f), pan);
-            bool digs = s.Phase == Phase.Search && s.Officer.Aim >= 0 && s.Officer.Aim < Car.Spots.Length && s.Officer.Progress > 0f, puts = s.Driver.Doing == Job.Stash;
+            bool digs = s.Phase == Phase.Look && s.Officer.Aim >= 0 && s.Officer.Aim < Car.Spots.Length && s.Officer.Progress > 0f, puts = s.Driver.Doing != Job.None && s.Driver.Which < StopSim.LooseAim;
             if (digs) heard = Hear(Car.Spots[s.Officer.Aim].At, 2.5f, out pan);
             else { heard = 0f; for (int i = 0; i < earCount; i++) if (puts && ears[i].Driver) { heard = 0.7f; pan = ears[i].Side; } }
             rummage.Set(0.6f * heard * master, digs ? 1f : 1.2f, pan);
@@ -231,12 +246,12 @@ namespace TrafficStop
                 cool.StartAt(when); sweat.StartAt(when);
             }
             if (!musicOn) return;
-            float bad = s.Phase == Phase.Search ? 0.55f + 0.45f * s.Warm : s.Phase == Phase.Stop ? Mathf.Clamp01(Mathf.Max(s.Sure * 2f, s.Interrupted && s.Left > 0 ? 0.85f : s.Driver.Holding ? 0.55f : 0.55f * s.Suspicion)) : 0f;
+            float bad = s.Phase == Phase.Look ? 0.55f + 0.45f * s.Warm : s.Phase == Phase.Stop ? Mathf.Clamp01(Mathf.Max(s.Sure * 2f, s.Interrupted && s.Left > 0 ? 0.85f : s.Driver.Holding ? 0.55f : 0.55f * s.Suspicion)) : 0f;
             float want = s.Outcome != 0 || s.Pace <= 0f && s.Time > 0f ? 0f : s.Phase == Phase.Stop && s.Clock < 20f ? Mathf.Max(0.75f, bad) : bad;
             hot = Mathf.MoveTowards(hot, want, dt * (want > hot ? 2f : 0.4f));
             duck = Mathf.MoveTowards(duck, 0f, dt * 0.5f);
             float v = 0.40f * (1f - 0.8f * duck) * (s.Outcome != 0 ? 0.3f : 1f) * (Drowned(s) ? 0.6f : 1f) * Sfx.MusicVolume * (Time.timeScale > 0f ? 1f : MusicPaused);
-            cool.Volume(v * Mathf.Lerp(0.95f, 0.55f, hot) * (s.Phase == Phase.Search ? 0.7f : 1f));
+            cool.Volume(v * Mathf.Lerp(0.95f, 0.55f, hot) * (s.Phase == Phase.Look ? 0.7f : 1f));
             sweat.Volume(v * hot);
         }
     }

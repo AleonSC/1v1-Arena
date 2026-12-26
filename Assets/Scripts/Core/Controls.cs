@@ -53,14 +53,8 @@ public struct SkateInput
     public bool Left, Right;
 }
 
-/// <summary>Drag racing: a pedal, and a lever that goes wherever the keys or the stick point.</summary>
-public struct GearInput
-{
-    /// <summary>0 to 1.</summary>
-    public float Gas;
-    /// <summary>Held, or pressed this frame.</summary>
-    public bool Left, Right, Up, Down;
-}
+/// <summary>Drag racing: a pedal to tap, and a lever that goes up and down. Each is held, or was pressed this frame.</summary>
+public struct GearInput { public bool Gas, Up, Down; }
 
 /// <summary>The arcade cabinet in the living room: walk and shoot, seen from above.</summary>
 public struct BlasterInput
@@ -190,8 +184,8 @@ public struct PointerEvent
 ///   Gamepad:  LT and RT (or LB and RB) push, left stick steers
 ///
 /// Redline uses Controls.Gears(player):
-///   Player 1: Space or left click gas, W A S D the lever
-///   Player 2: Enter (or Right Ctrl, numpad 0) gas, Arrows the lever
+///   Player 1: Space or left click gas, W / S the lever
+///   Player 2: Enter (or Right Ctrl, numpad 0) gas, Up / Down the lever
 ///   Gamepad:  RT (or A) gas, left stick the lever
 ///
 /// Point-and-click scenarios use Controls.Pointer(player), which works when each human has their own mouse.
@@ -555,11 +549,11 @@ public static class Controls
         for (int set = 0; set < 2; set++)
         {
             if (who == 1 - set) continue;
-            input.Left |= KeyHeld(set, Left) || KeyPressed(set, Left); input.Right |= KeyHeld(set, Right) || KeyPressed(set, Right);
+            var pedal = set == 0 ? GearsGas0 : GearsGas1;
             input.Up |= KeyHeld(set, Up) || KeyPressed(set, Up); input.Down |= KeyHeld(set, Down) || KeyPressed(set, Down);
-            if (FpsKeyHeld(set == 0 ? GearsGas0 : GearsGas1)) input.Gas = 1f;
+            input.Gas |= FpsKeyHeld(pedal) || FpsKeyPressed(pedal);
         }
-        if (who != 1 && MouseHeld()) input.Gas = 1f;
+        if (who != 1) input.Gas |= MouseHeld() || SwingMousePressed();
         return input;
     }
 
@@ -1272,13 +1266,8 @@ public static class Controls
     {
         var p = Pad(who);
         if (p == null) return default;
-        // The corners of the gate are easier to hit than the middle, so sideways takes a bit more.
-        Vector2 stick = p.leftStick.ReadValue(), pad = p.dpad.ReadValue();
-        return new GearInput
-        {
-            Gas = Mathf.Max(p.rightTrigger.ReadValue(), p.buttonSouth.isPressed ? 1f : 0f),
-            Left = stick.x < -0.42f || pad.x < -0.3f, Right = stick.x > 0.42f || pad.x > 0.3f, Up = stick.y > 0.45f || pad.y > 0.3f, Down = stick.y < -0.45f || pad.y < -0.3f,
-        };
+        float lever = p.leftStick.ReadValue().y + p.dpad.ReadValue().y;
+        return new GearInput { Gas = p.rightTrigger.ReadValue() > 0.35f || p.buttonSouth.isPressed || p.buttonSouth.wasPressedThisFrame, Up = lever > 0.45f, Down = lever < -0.45f };
     }
 
     static void PadHand(int who, ref HandInput input)

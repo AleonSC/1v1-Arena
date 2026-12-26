@@ -13,7 +13,7 @@ namespace Den.Sim
         /// <summary>How long you can look at a finished game, and how long it takes to tidy up.</summary>
         public const float Rest = 4.5f, Tidy = 1.5f;
 
-        readonly TableGame[] all = { new Four(), new Flip(), new Draughts(), new Pairs(), new Blackjack(), new Poker(), new War(), new Fish(), new Eights() };
+        readonly TableGame[] all = { new Four(), new Flip(), new Chess(), new Fast(true), new Draughts(), new Fast(false), new Pairs(), new Blackjack(), new Poker(), new War(), new Fish(), new Eights() };
         readonly System.Random dice;
         readonly byte[] bytes = new byte[TableGame.Size];
 
@@ -30,7 +30,10 @@ namespace Den.Sim
         public float Clock;
         /// <summary>One of the two is a bot, who doesn't mind when you've had enough of a game.</summary>
         public bool Patient;
-        int next, seen, told = -1;
+        /// <summary>Who begins the next game, once this one is being tidied up.</summary>
+        public int Next { get; private set; }
+        int seen;
+        readonly int[] told = { -1, -1 }; // how many moves of each side the room's owner has made, or -1 if that's us
 
         /// <summary>seed: for a test that wants the same games every time. Without one they're shuffled differently each time.</summary>
         public GameTable(int? seed = null)
@@ -52,30 +55,34 @@ namespace Den.Sim
         /// <summary>Both are there and a game is on, or has just ended.</summary>
         public bool On(Party party) => Who[0] >= 0 && Sitting(party, 0) == Who[0] && Sitting(party, 1) == Who[1];
 
-        /// <summary>It's this guest's turn, and the last move is out of the way. Somewhere else than at the owner's machine it has to have got there first.</summary>
-        public bool May(Party party, Guest g) => g.Side >= 0 && On(party) && !Pouring && !Board.Over && Board.Turn == g.Side && Clock > Board.Pause && (told < 0 || told == (Board.Count & 255));
+        /// <summary>It's this guest's turn, if there are any, and the last move is out of the way. Somewhere else than at the owner's machine it has to have got there first.</summary>
+        public bool May(Party party, Guest g) => g.Side >= 0 && On(party) && !Pouring && Board.Active(g.Side) && (Board.Turnless || Clock > Board.Pause) && (told[g.Side] < 0 || told[g.Side] == (Board.Moved(g.Side) & 255));
 
         /// <summary>A guest makes a move. False if they can't.</summary>
         public bool Play(Party party, Guest g, int move)
         {
-            if (!May(party, g) || !Board.Fits(move)) return false;
-            g.Put = Token(move);
+            if (!May(party, g) || !Board.Fits(g.Side, move)) return false;
+            g.Put = Token(g.Side, move);
             Hear(party);
             Clock = 0f;
             return true;
         }
 
-        /// <summary>Which game, how far it is and which move, in one number that never comes twice. A float holds it exactly.</summary>
-        int Token(int move) => (Number * 256 + (Board.Count & 255)) * TableGame.Choices + move + 1;
-        public const int Tokens = 256 * 256 * TableGame.Choices;
+        /// <summary>Which game, how far it is and which move, in one number that doesn't come again for a long time. A float holds it exactly.</summary>
+        int Token(int side, int move) => ((Number & 63) * 64 + (Board.Moved(side) & 63)) * TableGame.Choices + move + 1;
+        public const int Tokens = 64 * 64 * TableGame.Choices;
 
         /// <summary>Makes whatever moves the two say they've made.</summary>
-        void Hear(Party party)
+        void Hear(Party party, bool ours = false)
         {
-            for (int more = 0; more < 2 && On(party) && !Pouring && !Board.Over; more++)
+            if (!On(party) || Pouring) return;
+            int first = Board.Turn;
+            for (int i = 0; i < 2; i++)
             {
-                int move = party.Guests[Who[Board.Turn]].Put - Token(0);
-                if (move < 0 || move >= TableGame.Choices || !Board.Play(move)) return;
+                int side = first ^ i;
+                if (!Board.Active(side)) continue;
+                int move = party.Guests[Who[side]].Put - Token(side, 0);
+                if (move >= 0 && move < TableGame.Choices && !Board.Play(side, move) && ours) Board.Refuse(side);
             }
         }
 
@@ -94,17 +101,18 @@ namespace Den.Sim
         }
         const int Slots = 16; // more than there are games
         public const int Picks = 256 * Slots;
-        /// <summary>The biggest thing anybody can point at, whichever game it is: see Draughts.Far.</summary>
+        /// <summary>The biggest thing anybody can point at, whichever game it is: see Pieces.Far.</summary>
         public const int Far = 64 * 65 - 1;
 
         /// <summary>One frame, on every machine. ours: it's our room, so what we say goes.</summary>
         public void Step(Party party, bool ours, float dt)
         {
-            Hear(party);
+            Hear(party, ours);
+            if (On(party) && !Pouring) Board.Tick(dt, ours);
             int now = (Number * 256 + (Board.Count & 255)) * 2 + (Pouring ? 1 : 0);
             Clock = now == seen ? Clock + dt : 0f;
             if (!ours) { seen = now; return; }
-            told = -1;
+            told[0] = told[1] = -1;
             if (now != seen && Board.Winner >= 0 && !Pouring) Wins[Board.Winner]++;
             seen = now;
 
@@ -117,7 +125,7 @@ namespace Den.Sim
                 return;
             }
 
-            if (Pouring) { if (Clock > Tidy) Begin(next); return; }
+            if (Pouring) { if (Clock > Tidy) Begin(Next); return; }
             if (Board.Over && Clock > Mathf.Max(Rest, Board.Suspense + 3f)) { Empty(Board.Winner >= 0 ? 1 - Board.Winner : 1 - Board.First); return; } // whoever lost begins
             int one = Sitting(party, 0), two = Sitting(party, 1);
             // Whoever has gone home doesn't come back to their game.
@@ -134,7 +142,7 @@ namespace Den.Sim
             if (Board.Count > 0) Empty(first); else Begin(first);
         }
 
-        void Empty(int first) { next = first; Pouring = true; Clock = 0f; }
+        void Empty(int first) { Next = first; Pouring = true; Clock = 0f; }
 
         void Begin(int first)
         {
@@ -150,7 +158,7 @@ namespace Den.Sim
             Who[0] = Who[1] = -1;
             Wins[0] = Wins[1] = 0;
             Number = 0;
-            told = -1;
+            told[0] = told[1] = -1;
             Kind = Toy.Four;
             Begin(0);
         }
@@ -163,7 +171,7 @@ namespace Den.Sim
         {
             w.Write((byte)Number); w.Write((sbyte)Who[0]); w.Write((sbyte)Who[1]);
             w.Write((byte)Mathf.Min(Wins[0], 255)); w.Write((byte)Mathf.Min(Wins[1], 255));
-            w.Write((byte)((Pouring ? 1 : 0) | (int)Kind << 1));
+            w.Write((byte)((Pouring ? 1 : 0) | (int)Kind << 1 | Next << 6));
             System.Array.Clear(bytes, 0, bytes.Length);
             Board.Save(bytes);
             w.Write(bytes);
@@ -178,10 +186,11 @@ namespace Den.Sim
             Wins[0] = r.ReadByte(); Wins[1] = r.ReadByte();
             int how = r.ReadByte();
             Pouring = (how & 1) != 0;
-            Kind = (Toy)Mathf.Min(how >> 1, ToyBox.Count - 1);
+            Kind = (Toy)Mathf.Min(how >> 1 & 31, ToyBox.Count - 1);
+            Next = how >> 6 & 1;
             r.Read(bytes, 0, bytes.Length);
             Board.Load(bytes);
-            told = Board.Count & 255;
+            for (int side = 0; side < 2; side++) told[side] = Board.Moved(side) & 255;
         }
     }
 
@@ -190,15 +199,17 @@ namespace Den.Sim
     {
         readonly System.Random dice;
         int plan = -1, at = -1;
-        float wait, look;
+        float wait, look, idle;
+        Flight noticed;
 
         public TableBot(int seed) => dice = new System.Random(seed);
 
         /// <summary>skill: 0 to 2.</summary>
         public void Step(GameTable table, Party party, Guest g, int skill, float dt)
         {
-            if (!table.May(party, g)) { plan = -1; return; }
             var board = table.Board;
+            if (board is Fast fast) { Hurry(table, fast, party, g, Mathf.Clamp(skill, 0, 2), dt); return; }
+            if (!table.May(party, g)) { plan = -1; return; }
             int now = table.Number * 256 + (board.Count & 255);
             if (plan < 0 || now != at)
             {
@@ -212,9 +223,44 @@ namespace Den.Sim
             if (look <= 0f || wait < 0.65f)
             {
                 look = 0.35f + (float)dice.NextDouble() * 0.3f;
-                g.Hover = wait < 0.65f && wait >= 0.35f && table.Kind != Toy.Draughts ? g.Hover : board.Hint(plan, wait, dice);
+                g.Hover = wait < 0.65f && wait >= 0.35f && !(board is Pieces) ? g.Hover : board.Hint(plan, wait, dice);
             }
             if (wait <= 0f) table.Play(party, g, plan);
+        }
+
+        float Chance(float from, float to) => from + (to - from) * (float)dice.NextDouble();
+
+        /// <summary>Without turns: they look out for what's coming at them, and are never quicker than a hand could be.</summary>
+        void Hurry(GameTable table, Fast board, Party party, Guest g, int skill, float dt)
+        {
+            float sharp = skill * 0.5f;
+            if (!table.May(party, g)) { plan = -1; idle = 0f; wait = 1f; return; }
+            // Whoever sits across from them may begin, if they don't take for ever.
+            if (board.Count == 0 && (idle += dt) < 5f) { plan = -1; wait = Chance(0.3f, 0.9f); return; }
+            wait -= dt;
+            var coming = board.Flying(1 - g.Side);
+            if (coming != noticed)
+            {
+                noticed = coming;
+                look = coming != null && coming.Move.Capture ? Chance(0.8f, 1.2f) * Mathf.Lerp(0.6f, 0.14f, sharp) : -1f;
+            }
+            if (look > 0f && (look -= dt) <= 0f) { plan = -1; wait = 0f; }
+            if (board.Flying(g.Side) != null) return;
+            if (plan >= 0 && !board.Fits(g.Side, plan)) { plan = -1; wait = Mathf.Max(wait, 0.1f); }
+            float pace = Mathf.Lerp(0.4f, 0.12f, sharp); // for each of the two ways of their hand
+            if (plan < 0)
+            {
+                if (wait > 0f) return;
+                plan = board.Think(g.Side, skill, dice);
+                wait = plan < 0 ? 0.3f : pace * 2f;
+                if (plan < 0) return;
+            }
+            g.Hover = board.Hint(plan, wait > pace ? 1f : wait > pace * 0.5f ? 0.1f : 0f, dice);
+            if (wait > 0f) return;
+            table.Play(party, g, plan);
+            g.Hover = Pieces.Point(Pieces.Pointed(g.Hover), -1);
+            plan = -1;
+            wait = Chance(0.7f, 1.3f) * Mathf.Lerp(1.5f, 0.3f, sharp);
         }
     }
 }

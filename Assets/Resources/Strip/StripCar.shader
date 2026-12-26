@@ -29,7 +29,7 @@ Shader "Arena/StripCar"
                 o.world = mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1)).xyz;
                 o.pos = mul(UNITY_MATRIX_VP, float4(o.world, 1));
                 o.normal = UnityObjectToWorldNormal(v.normal);
-                o.color = half4(Pick(v.color.rgb), v.color.a);
+                o.color = v.color;
                 o.slot = v.uv;
                 return o;
             }
@@ -39,40 +39,47 @@ Shader "Arena/StripCar"
                 float3 view = normalize(_WorldSpaceCameraPos - i.world);
                 half3 n = normalize(i.normal);
                 if (dot(n, view) < -0.1) n = -n;
+                float2 at = i.pos.xy;
                 int slot = (int)i.slot.x;
                 half metal = step(0.5, i.color.a), smooth = saturate((i.color.a - 0.51 * metal) / 0.48);
-                half3 own = i.color.rgb, team = Pick(_Team.rgb), shine = 0;
-                float2 off = i.world.xz - _Origin.xz; off.x -= off.y * _Origin.w;
-                half coat = 0;
+                half3 own = i.color.rgb, team = _Team.rgb;
+                // Light from behind the viewer's left shoulder, whatever the lamps do: a hero is always lit well.
+                half light = 0.44 + 0.46 * dot(n, half3(-0.38, 0.72, -0.58)) + 0.10 * LitAt(i.world.xz, 3), coat = 0, flat = 0;
+                light *= lerp(0.35, 1, saturate(i.world.y * 1.9 + n.y * 0.4 + 0.1)); // it is dark underneath
                 if (slot == 1)
                 {
-                    own *= team; coat = 1; // corners are already darker
+                    half worn = Grey(own); light *= 0.45 + 0.55 * worn; coat = 1; own = team; // corners are already darker
                     // Two stripes from nose to tail, on whatever looks up.
+                    float2 off = i.world.xz - _Origin.xz; off.x -= off.y * _Origin.w;
                     half px = max(fwidth(off.x), 1e-4), a = abs(off.x);
-                    half stripe = saturate((a - 0.10) / px + 0.5) * saturate((0.33 - a) / px + 0.5) * smoothstep(0.15, 0.35, n.y);
-                    own = lerp(own, half3(0.78, 0.76, 0.70) * i.color.rgb, stripe);
+                    half stripe = saturate((a - 0.10) / px + 0.5) * saturate((0.33 - a) / px + 0.5) * step(0.25, n.y);
+                    own = lerp(own, half3(1.0, 0.96, 0.86), stripe);
                 }
-                else if (slot == 9) own *= team;
-                else if (slot == 3) { shine = half3(1.0, 0.035, 0.018) * (0.25 + 5.5 * _State.x); own = half3(0.35, 0.01, 0.008); }
-                else if (slot == 4) { shine = half3(1.0, 0.86, 0.66) * 5 * _State.y; }
-                else if (slot == 5) { shine = (team * 0.9 + 0.05) * 5 * _State.z; }
-                else if (slot == 7) { own = lerp(own, own * 0.55, _State.w); smooth *= 1 - 0.4 * _State.w; }
-
-                half3 air = LitAt(i.world.xz, 3);
-                air = air / (1 + max(air.r, max(air.g, air.b)) * 0.35);
-                // Light from the lamps above, off the road, out of the sky, and from where the sun went.
-                half3 light = air * (0.60 + 0.45 * n.y) + half3(0.085, 0.075, 0.150) * (0.75 + 0.25 * n.y) + half3(0.62, 0.17, 0.12) * saturate(n.z * 0.7 + 0.15);
-                light += Moving(i.world, n) * 0.5;
-                light *= lerp(0.30, 1, saturate(i.world.y * 1.7 + n.y * 0.4 + 0.1)); // it is dark underneath
-                half facing = saturate(dot(n, view)), rough = 1 - smooth;
-                half3 spec = lerp(half3(0.045, 0.045, 0.045), own, metal);
-                half3 c = own * (1 - metal) * light;
-                half edge = pow(1 - facing, 5);
-                c += Mirrored(i.world, reflect(-view, n), smooth, air) * lerp(spec, saturate(smooth + metal), edge * (0.35 + 0.65 * smooth)) * (0.25 + 0.75 * smooth);
-                // Metal flakes in the paint.
-                c += own * coat * pow(facing, 3) * light * 0.35;
-                c += shine;
-                return Out(Calm(Air(c, i.world)), 1);
+                else if (slot == 9) own = own * team;
+                else own = saturate(Loud(own, 1.2) * 1.15 + 0.02);
+                if (slot == 7) light = lerp(light, 0.3, _State.w * 0.7);
+                half3 c = Cel(own, light, at);
+                float3 r = reflect(-view, n);
+                if (metal > 0.5 && smooth > 0.3)
+                {
+                    // Chrome, the way it has always been drawn: sky, a black horizon, and sand.
+                    half y = r.y + 0.10 * r.x, px = max(fwidth(y), 1e-3);
+                    half3 up = lerp(half3(0.98, 0.98, 1.0), half3(0.50, 0.66, 0.96), saturate((y - 0.50) / px + 0.5)), down = lerp(half3(0.16, 0.10, 0.26), half3(0.95, 0.66, 0.40), saturate((-0.35 - y) / px + 0.5));
+                    c = lerp(down, up, saturate((y - 0.05) / px + 0.5)) * lerp(0.7, 1, saturate(own * 1.4));
+                }
+                else if (smooth > 0.25)
+                {
+                    // One hard white patch of shine, and the evening along the far edges.
+                    half gleam = dot(r, normalize(half3(-0.46, 0.70, 0.30))), px = max(fwidth(gleam), 1e-3);
+                    c = lerp(c, half3(1, 1, 1), saturate((gleam - 0.955) / px + 0.5) * (0.35 + 0.65 * coat));
+                    half rim = 1 - saturate(dot(n, view)); px = max(fwidth(rim), 1e-3);
+                    c = lerp(c, half3(1.0, 0.66, 0.24), saturate((rim - 0.80) / px + 0.5) * saturate(n.y * 3 + 0.4) * lerp(0.75, 0.30, n.y));
+                }
+                c = Throw(c, own, Moving(i.world, n) * half4(1, 1, 1, 0.55), at);
+                if (slot == 3) c = lerp(half3(0.62, 0.05, 0.09), half3(1.0, 0.30, 0.22), saturate(_State.x * 1.4 - 0.2)) + saturate(_State.x - 0.6) * saturate(dot(n, view) * 2 - 1.2) * half3(0, 0.8, 0.7);
+                else if (slot == 4) c = lerp(half3(0.5, 0.5, 0.55), half3(1.0, 0.95, 0.62), _State.y);
+                else if (slot == 5) c = saturate(team * 1.1 + 0.18) * lerp(0.4, 1, _State.z);
+                return Print(c, Key(i.world, n) + (slot > 1 ? 0.075 : 0.05)); // so that every part of it has its own line round it
             }
             ENDCG
         }

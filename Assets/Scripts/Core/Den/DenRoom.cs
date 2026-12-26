@@ -10,7 +10,7 @@ namespace Den
     /// </summary>
     public sealed class DenRoom
     {
-        public enum Shot { Room, Tv, Wardrobe, Table, Shelf, Arcade }
+        public enum Shot { Room, Tv, Wardrobe, Table, Shelf, Arcade, Parcel }
 
         /// <summary>Something else is in front of the whole picture, so there's no need to draw the room.</summary>
         public bool Covered { set { if (cam.enabled == value) cam.enabled = !value; } }
@@ -32,6 +32,8 @@ namespace Den
         public readonly DenGames Games;
         /// <summary>The cabinet in the corner.</summary>
         public readonly DenArcade Arcade;
+        /// <summary>The catalogue, the shoebox, and what's in the mail.</summary>
+        public readonly DenShop Shop;
         /// <summary>Which guests are played at this machine, a bit each.</summary>
         public int Ours = 1;
 
@@ -117,6 +119,7 @@ namespace Den
             foreach (var (part, _, r) in room.All) if (part == "Near") behind.Add(r);
             Games = new DenGames(root.transform);
             Arcade = new DenArcade(root.transform, room);
+            Shop = new DenShop(root.transform);
             var leaf = DenLook.Add("Door", root.transform);
             door = leaf.Root;
             door.localPosition = new Vector3(Floor.Hinge.x, 0f, Floor.Hinge.y);
@@ -173,7 +176,7 @@ namespace Den
             }
         }
 
-        /// <summary>One frame. tv: which one, and whom: the guest at the wardrobe, at the table, at the shelf or at the arcade, for those shots. eyes: who sees the room through their own, a bit each. light: how bright the lamps are.</summary>
+        /// <summary>One frame. tv: which one, and whom: the guest at the wardrobe, at the table, at the shelf, at the arcade or with a parcel, for those shots. eyes: who sees the room through their own, a bit each. light: how bright the lamps are.</summary>
         public void Step(Party party, Shot shot, int tv, int whom, int eyes, float light, float dt)
         {
             float t = Time.unscaledTime;
@@ -206,9 +209,10 @@ namespace Den
                     plugs[p] = Vector3.Lerp(plugs[p], set.Port(port), there ? 1f - Mathf.Exp(-dt * 12f) : 1f); // moved over for somebody with a lower number
                     outs[p] = set.Out;
                 }
-                cables[p].Show(g.Here && (g.Plug > 0f || Kids[p].Stance.PadShown), Kids[p].CableEnd, Kids[p].CableWay, plugs[p], outs[p], g.Plug, p % 2 == 0 ? -1f : 1f, Kids[p].Held, g.Seat);
+                cables[p].Show(g.Here && Kids[p].Stance.PadShown, Kids[p], g, plugs[p], outs[p], p % 2 == 0 ? -1f : 1f, dt);
                 if (g.Here) Kids[p].Balls(balls, bodies++ * DenKid.BallCount);
             }
+            Shop.Step(party, Kids, dt);
             DenLook.Shade(balls, bodies * DenKid.BallCount);
             for (int v = 0; v < Views; v++) See(party, v, dt);
 
@@ -220,7 +224,17 @@ namespace Den
             DenLook.Light(lamps, big, small, Mathf.Clamp01(party.Door * 1.4f));
         }
 
-        /// <summary>What's on a TV: the menu once somebody has plugged in, otherwise a game. Returns the light it gives.</summary>
+        /// <summary>What a TV shows whenever its menu isn't on: one of the pictures on this sheet.</summary>
+        public void Tune(int tv, Texture sheet, Rect tile)
+        {
+            tvs[tv].SetTexture("_Game", sheet);
+            tvs[tv].SetVector("_Tile", new Vector4(tile.x, tile.y, tile.width, tile.height));
+        }
+
+        /// <summary>The channel changes, unless the menu is on.</summary>
+        public void Snow(int tv) { if (menu[tv] <= 0f) noise[tv] = 1f; }
+
+        /// <summary>What's on a TV: the menu once somebody has plugged in, otherwise a game (see Tune). Returns the light it gives.</summary>
         Vector3 Glow(Party party, int tv, float t, float dt)
         {
             bool menuOn = false;
@@ -234,8 +248,8 @@ namespace Den
             tvs[tv].SetVector("_On", new Vector4(1f, noise[tv], 31f * tv, 0f));
             t += 17f * tv;
             float flicker = 0.86f + 0.10f * Mathf.PerlinNoise(t * 6f, 0f) + 0.10f * Mathf.PerlinNoise(t * 1.3f, 9f);
-            Color race = Color.Lerp(new Color(1f, 0.80f, 0.74f), new Color(0.72f, 0.86f, 0.92f), Mathf.PerlinNoise(t * 0.7f, 4f));
-            Color c = Color.Lerp(race, new Color(1f, 0.765f, 0.88f), menu[tv]).linear; // the menu's sunset is pink
+            Color game = Color.Lerp(new Color(1f, 0.80f, 0.74f), new Color(0.72f, 0.86f, 0.92f), Mathf.PerlinNoise(t * 0.7f, 4f));
+            Color c = Color.Lerp(game, new Color(1f, 0.765f, 0.88f), menu[tv]).linear; // the menu's sunset is pink
             return new Vector3(c.r, c.g, c.b) * (Mathf.Lerp(0.75f, 0.7f, menu[tv]) * flicker);
         }
 
@@ -257,6 +271,12 @@ namespace Den
                 case Doing.Greeting: return friend ? face : cam.transform.position;
                 case Doing.Dressing: return cam.transform.position;
                 case Doing.Arcade: return Floor.ArcadeGlass;
+                case Doing.Reading: case Doing.Closing: return new Vector3(Floor.Thing("Catalogue").At.x, 0.02f, Floor.Thing("Catalogue").At.y + 0.08f * Mathf.Sin(Time.unscaledTime * 0.9f));
+                case Doing.Mailing when g.Clock > 0f: return Floor.MailSlot;
+                case Doing.Fetching when !g.Boxed && g.Clock > 0f: return new Vector3(Floor.Doorstep.x, 0.15f, Floor.Doorstep.y);
+                case Doing.Unboxing:
+                    Vector3 to = Quaternion.Euler(0f, g.Turn, 0f) * Vector3.forward;
+                    return new Vector3(g.At.x, 0f, g.At.y) + (g.Clock < Guest.OpenedAt - 0.2f ? to * 0.38f + Vector3.up * 0.15f : to * 3f + Vector3.up * 1.2f);
                 default:
                     Vector3 ahead = Quaternion.Euler(0f, g.Turn, 0f) * Vector3.forward;
                     return friend && (face - new Vector3(g.At.x, face.y, g.At.y)).magnitude < 1.6f ? face : new Vector3(g.At.x, 1.05f, g.At.y) + ahead * 3f;
@@ -274,8 +294,9 @@ namespace Den
             Vector3 face = Kids[across].Face;
             if (!table.On(party) || table.Pouring) return turn < 0.5f ? face : game;
             if (table.Board.Over) return face;
-            var hand = Games.Hands[table.Board.Turn];
-            return turn > (table.Board.Turn == side ? 0.93f : 0.72f) ? face : hand.Lift > 0.5f ? Vector3.Lerp(game, hand.At, 0.6f) : game;
+            bool all = table.Board.Turnless; // then there's no time to look up
+            var hand = Games.Hands[all ? 1 - side : table.Board.Turn];
+            return turn > (all || table.Board.Turn == side ? 0.93f : 0.72f) ? face : hand.Lift > 0.5f ? Vector3.Lerp(game, hand.At, 0.6f) : game;
         }
 
         // ---------------------------------------------------------------- camera
@@ -408,6 +429,14 @@ namespace Den
                 toAt = mid - along * 2.5f + Vector3.up * 1.40f;
                 toLook = mid + Vector3.up * 0.72f;
             }
+            else if (shot == Shot.Parcel)
+            {
+                // In front of whoever has a parcel, low enough to look into the box with them.
+                Vector2 g = party.Guests[whom].At;
+                Vector3 mid = new Vector3(g.x, 0f, g.y), ahead = Quaternion.Euler(0f, Floor.UnboxTurn, 0f) * Vector3.forward, side = new Vector3(ahead.z, 0f, -ahead.x);
+                toAt = mid + ahead * 2.35f - side * 0.35f + Vector3.up * 1.25f;
+                toLook = mid + ahead * 0.15f + Vector3.up * 0.62f;
+            }
             else if (shot == Shot.Shelf)
             {
                 // The four boxes, side by side. The same picture as Art/Den/look.py games.
@@ -523,8 +552,9 @@ namespace Den
         public bool Sees(Vector3 p) => Floor.Sees(cam.transform.position, p);
 
         /// <summary>What's under this pixel, from the bottom left, of the game on the table: a column of the rack, a square, a card. -1: nothing.</summary>
-        public int Cell(Vector2 pixel, Toy kind)
+        public int Cell(Vector2 pixel, GameTable table)
         {
+            var kind = table.Kind;
             Ray ray = cam.ScreenPointToRay(pixel);
             if (kind > Toy.Pairs) return Games.Cards.Under(ray);
             if (kind == Toy.Four)
@@ -543,6 +573,15 @@ namespace Den
             int wide = kind == Toy.Pairs ? Pairs.Columns : 8, long_ = kind == Toy.Pairs ? Pairs.Rows : 8;
             Vector3 next = Floor.Place(kind, wide + 1) - first; // one further along and across
             int row = Mathf.RoundToInt(on.x / next.x), col = Mathf.RoundToInt(on.z / next.z);
+            if (kind == Toy.Chess || kind == Toy.FastChess)
+                for (float up = 0.066f; up > 0f; up -= 0.003f) // chessmen are tall: whichever the pointer is on comes first
+                {
+                    Vector3 off = ray.GetPoint((first.y + up - ray.origin.y) / ray.direction.y) - first;
+                    int r = Mathf.RoundToInt(off.x / next.x), c = Mathf.RoundToInt(off.z / next.z);
+                    if (r < 0 || r > 7 || c < 0 || c > 7) continue;
+                    var men = (Pieces)table.Board;
+                    if (men.Whose(r * 8 + c) >= 0 && Floor.High(men.Kind(r * 8 + c)) >= up && new Vector2(off.x - r * next.x, off.z - c * next.z).magnitude < Floor.ChessRound * 0.8f) return r * 8 + c;
+                }
             return row < 0 || row >= long_ || col < 0 || col >= wide ? -1 : row * wide + col;
         }
 

@@ -16,8 +16,8 @@ namespace Den.Sim
         public float Yaw, Pitch;
         float still;
 
-        /// <summary>They see the room. Whoever comes in or goes out is still behind the door, and whoever dresses looks at themselves.</summary>
-        public static bool Open(Guest g) => g.Here && g.Now != Doing.Entering && g.Now != Doing.Leaving && g.Now != Doing.Dressing && g.Now != Doing.Linked;
+        /// <summary>They see the room. Whoever comes in or goes out is still behind the door, and whoever dresses or opens a parcel looks at themselves.</summary>
+        public static bool Open(Guest g) => g.Here && g.Now != Doing.Entering && g.Now != Doing.Leaving && g.Now != Doing.Dressing && g.Now != Doing.Unboxing && g.Now != Doing.Linked;
 
         public Vector3 Way
         {
@@ -41,7 +41,7 @@ namespace Den.Sim
         /// <summary>One frame. turn: what their player does, in degrees to the right and down.</summary>
         public void Step(Guest g, Vector2 turn, Vector3 eye, float dt)
         {
-            if (g.Now == Doing.Arcade) turn = Vector2.zero; // what they press is for the game
+            if (g.Now == Doing.Arcade || g.Now == Doing.Reading) turn = Vector2.zero; // what they press is for the game, or turns pages
             still = turn == Vector2.zero ? still + dt : 0f;
             Yaw = Wrap(Yaw + turn.x);
             Pitch = Mathf.Clamp(Pitch + turn.y, -Steepest, Steepest);
@@ -67,8 +67,11 @@ namespace Den.Sim
                     var seat = Floor.Seats[g.Seat];
                     Vector3 to = (seat.Tv >= 0 ? Floor.Tvs[seat.Tv].Screen : new Vector3(Floor.NookX, Floor.TableTop + 0.1f, Floor.NookZ)) - eye;
                     Toward(to, out yaw, out pitch);
-                    if (g.Now == Doing.Unpacking && g.Clock > 0.4f && g.Clock < 1.25f) { yaw = g.Turn; pitch = 42f; } // a look at the controller before it's plugged in
+                    if (g.Now == Doing.Unpacking && g.Clock > 0.4f && g.Clock < 1.1f) { yaw = g.Turn; pitch = 42f; } // a look at the controller before it's plugged in
                     return true;
+                case Doing.Reading: case Doing.Closing: var book = Floor.Thing("Catalogue").At; Toward(new Vector3(book.x, 0f, book.y) - eye, out yaw, out pitch); return true;
+                case Doing.Mailing: Toward(Floor.MailSlot - eye, out yaw, out pitch); return true;
+                case Doing.Fetching: if (g.Clock < Guest.LiftTime && g.At.y > Floor.Deep) pitch = 40f; return true;
                 case Doing.Arcade: Toward(Floor.ArcadeGlass - eye, out yaw, out pitch); return true;
                 default: return false;
             }
