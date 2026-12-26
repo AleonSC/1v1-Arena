@@ -1341,8 +1341,9 @@ Only for the eye, not for how it flies: `FlapMore`, `TiltMore`, `FinMore` in `Fo
 All in `Scenarios/Buzz/Sim/Rules.cs`:
 - `Laps`, `TimeLimit` — how long a race lasts
 - `Cruise`, `Boosted`, `Braked`, `SpeedUp`, `Dive` — how fast drones are
-- `Yaw`, `Pitch`, `BrakeTurn`, `BoostTurn`, `Answer`, `Grip` — how tight they turn, and how much they slide
-- `Guide` — how hard a drone steers itself while you let go
+- `Swing`, `SwingWide`, `Lift`, `BrakeTurn`, `BoostTurn` — how far the stick turns a drone away from the course, where it's tight and where there's room
+- `Follow`, `Yaw`, `Pitch`, `Answer`, `Grip` — how quickly it gets there, and how much it slides
+- `Home`, `Edge` — how hard it comes back to the line while you let go, and when it's about to get lost
 - `BoostUse`, `HoopCharge`, `ShaveCharge`, `ShaveNear` — what boost costs, and what earns it back
 - `TowSteal`, `TowSpeed`, `ChaseMost` — how much it helps to be behind
 - `CrashAt`, `ScrapeCosts`, `TumbleTime`, `HoldTime`, `SetBack` — what counts as a crash, and what it costs
