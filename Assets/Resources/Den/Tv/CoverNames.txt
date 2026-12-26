@@ -20,6 +20,7 @@ CrashTest
 Skysunder
 Masquerade
 Ripcord
+CubeRage
 RainbowsEnd
 Tightrope
 Broadside
@@ -34,4 +35,9 @@ Taken
 SmallTown
 Hush
 Moonshadow
+Updraft
 FleshWound
+Redline
+YoureWelcome
+BuzzOff
+Stopgap

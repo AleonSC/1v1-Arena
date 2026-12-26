@@ -14,9 +14,6 @@ public partial class GameManager
     DenStage stage;
     float faceOff; // the clock, as it's shown here
 
-    /// <summary>What a player of this match has on, for games in which they play themselves.</summary>
-    public static Outfit Wearing(int player) => Instance != null ? Instance.worn[Make.Seats[player]] : Locker.First(player);
-
     /// <summary>What they do on their own is different from match to match, and the same on every machine.</summary>
     int FaceSeed => Online ? party.Guests[Make.Seats[0]].Match * 7 + Make.Seats[0] : facings;
     int facings;

@@ -185,6 +185,14 @@ namespace UnityEngine
         public static Vector3 ProjectOnPlane(Vector3 a, Vector3 off) => a - Project(a, off);
         public static Vector3 Lerp(Vector3 a, Vector3 b, float t) => a + (b - a) * Mathf.Clamp01(t);
         public static Vector3 LerpUnclamped(Vector3 a, Vector3 b, float t) => a + (b - a) * t;
+        /// <summary>Round the corner from one to the other, instead of straight across.</summary>
+        public static Vector3 Slerp(Vector3 a, Vector3 b, float t)
+        {
+            t = Mathf.Clamp01(t);
+            float apart = Angle(a, b) * Mathf.Deg2Rad;
+            return apart < 0.0001f || a.magnitude < 0.00001f || b.magnitude < 0.00001f ? Lerp(a, b, t)
+                : RotateTowards(a.normalized, b.normalized, apart * t, 0f) * Mathf.Lerp(a.magnitude, b.magnitude, t);
+        }
         public static Vector3 MoveTowards(Vector3 from, Vector3 to, float step)
         {
             var way = to - from;
@@ -259,6 +267,28 @@ namespace UnityEngine
         public static Quaternion Euler(float x, float y, float z) => AngleAxis(y, Vector3.up) * AngleAxis(x, Vector3.right) * AngleAxis(z, Vector3.forward);
         public static Quaternion Euler(Vector3 v) => Euler(v.x, v.y, v.z);
         public static Quaternion Inverse(Quaternion q) => new Quaternion(-q.x, -q.y, -q.z, q.w);
+        /// <summary>Up may not point the same way as ahead.</summary>
+        public static Quaternion LookRotation(Vector3 ahead, Vector3 up)
+        {
+            ahead = ahead.normalized;
+            var flat = Euler(-Mathf.Asin(Mathf.Clamp(ahead.y, -1f, 1f)) * Mathf.Rad2Deg, Mathf.Atan2(ahead.x, ahead.z) * Mathf.Rad2Deg, 0f);
+            var over = Inverse(flat) * up; // how far it still has to roll
+            return flat * AngleAxis(Mathf.Atan2(-over.x, over.y) * Mathf.Rad2Deg, Vector3.forward);
+        }
+        public static Quaternion Slerp(Quaternion a, Quaternion b, float t)
+        {
+            t = Mathf.Clamp01(t);
+            float dot = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w, from = 1f - t, to = t;
+            if (Mathf.Abs(dot) < 0.9995f)
+            {
+                float angle = Mathf.Acos(Mathf.Abs(dot)), s = Mathf.Sin(angle);
+                from = Mathf.Sin(from * angle) / s; to = Mathf.Sin(to * angle) / s;
+            }
+            if (dot < 0f) to = -to; // the short way round
+            var q = new Quaternion(a.x * from + b.x * to, a.y * from + b.y * to, a.z * from + b.z * to, a.w * from + b.w * to);
+            float n = 1f / Mathf.Sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
+            return new Quaternion(q.x * n, q.y * n, q.z * n, q.w * n);
+        }
 
         public static Quaternion operator *(Quaternion a, Quaternion b) => new Quaternion(
             a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,

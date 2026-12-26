@@ -41,7 +41,7 @@ namespace Tiny
             DenLook.Prepare();
             Big = new DenKid(root, "Giant");
             Small = new DenKid(root, "Tiny one");
-            Outfit theirs = GameManager.Wearing(big), other = GameManager.Wearing(1 - big);
+            Outfit theirs = GameManager.Dressed(big), other = GameManager.Dressed(1 - big);
             Big.Dress(theirs);
             Small.Dress(other);
             Big.Hide(Limb.ArmL, Limb.ArmR, Limb.ForeL, Limb.ForeR, Limb.HandL, Limb.HandR, Limb.Pad);

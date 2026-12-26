@@ -141,7 +141,7 @@ namespace Den
                 Transform limb = part == "Cape" ? cape : part == "Axe" || part == "Board" ? load : limbs[(int)w.limb], at = r.transform;
                 if (at.parent != limb)
                 {
-                    Vector3 where = Root.InverseTransformPoint(at.position), size = at.lossyScale;
+                    Vector3 where = Root.InverseTransformPoint(at.position), size = at.lossyScale / Root.lossyScale.x;
                     Quaternion turn = Quaternion.Inverse(Root.rotation) * at.rotation;
                     at.SetParent(limb, false);
                     at.localPosition = where; at.localRotation = turn; at.localScale = size;
@@ -183,10 +183,36 @@ namespace Den
                 }
         }
 
+        /// <summary>Somebody at the table in Cube Rage, standing where Root is.</summary>
+        public void Show(in Cuber c)
+        {
+            Stance.Take(c);
+            Pose();
+            blades.localRotation = Quaternion.Euler(0f, c.T * 140f % 360f, 0f);
+        }
+
+        /// <summary>
+        /// For somebody whose own eyes the camera looks through: everything but their arms goes on this layer, which that camera leaves
+        /// out. After Dress. And all of them throws shadows, which nobody needs in the living room.
+        /// </summary>
+        public void Hide(int layer)
+        {
+            foreach (var model in new[] { body, wear })
+                foreach (var (_, _, r) in model.All)
+                {
+                    bool arm = false;
+                    for (int i = (int)Limb.ArmL; i <= (int)Limb.HandR; i++) arm |= r.transform.IsChildOf(limbs[i]);
+                    if (!arm) r.gameObject.layer = layer;
+                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                }
+        }
+
         /// <summary>Every limb where the stance has it, and the face that goes with it.</summary>
         void Pose()
         {
             for (int i = 0; i < limbs.Length; i++) { limbs[i].localPosition = Stance.At[i]; limbs[i].localRotation = Stance.Turn[i]; }
+            limbs[(int)Limb.ArmL].localScale = limbs[(int)Limb.ForeL].localScale = new Vector3(1f, Stance.LongL, 1f);
+            limbs[(int)Limb.ArmR].localScale = limbs[(int)Limb.ForeR].localScale = new Vector3(1f, Stance.LongR, 1f);
             eyes.localScale = new Vector3(1f, Mathf.Max(0.05f, Stance.Eyes), 1f);
             foreach (var r in controller) if (r.enabled != Stance.PadShown) r.enabled = Stance.PadShown;
             if (Stance.Mouth != mouth)
@@ -229,6 +255,27 @@ namespace Den
 
         public void Hide(params Limb[] all) { foreach (var l in all) limbs[(int)l].gameObject.SetActive(false); }
         public Transform Of(Limb limb) => limbs[(int)limb];
+
+        /// <summary>Up on the balcony in Updraft: where they stand, which way (degrees), and what they do.</summary>
+        public void Show(Vector3 at, float turn, float t, float wind, in Balcony b)
+        {
+            Root.localPosition = at;
+            Root.localRotation = Quaternion.Euler(0f, turn, 0f);
+            Stance.Take(t, b);
+            Pose();
+            blades.localRotation = Quaternion.Euler(0f, t * (200f + 160f * wind) % 360f, 0f);
+            Vector3 neck = new Vector3(0f, 0.29f, -0.06f);
+            Quaternion blown = Quaternion.Euler(3f + 3f * wind + (1f + wind) * Mathf.Sin(t * 5.7f), 0f, 2.5f * Mathf.Sin(t * 3.7f));
+            cape.localScale = Vector3.one;
+            cape.localRotation = blown;
+            cape.localPosition = neck - blown * neck;
+            load.localPosition = Vector3.zero;
+            for (int foot = 0; bright && foot < 2; foot++) body.Glow(foot == 0 ? "FootLightsL" : "FootLightsR", 1.6f + 1.2f * Mathf.Sin(t * 2f + foot * 3f));
+        }
+
+        /// <summary>The middle of their right hand, and of the space between both.</summary>
+        public Vector3 HandR => limbs[(int)Limb.HandR].TransformPoint(new Vector3(0f, -0.05f, 0f));
+        public Vector3 Hands => (limbs[(int)Limb.HandL].TransformPoint(new Vector3(0f, -0.05f, 0f)) + HandR) * 0.5f;
 
         /// <summary>How far their head reaches ahead of its joint, with whatever is on it. And how far that sticks out above an ordinary head.</summary>
         float front;
