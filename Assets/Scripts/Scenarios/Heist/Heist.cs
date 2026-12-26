@@ -17,6 +17,7 @@ public class Heist : Scenario
     {
         View = "First person",
         Goal = Roles(),
+        RolesToCome = thief < 0,
         TimeUp = "The guard wins",
         Rules = new[]
         {
