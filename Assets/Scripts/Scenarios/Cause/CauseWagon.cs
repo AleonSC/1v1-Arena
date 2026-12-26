@@ -44,19 +44,20 @@ namespace TrafficStop
             new Vector3(0f, 90f, 0f), new Vector3(0f, 0f, 90f), Vector3.zero, new Vector3(0f, -6f, 0f), new Vector3(90f, 0f, 0f), new Vector3(0f, 0f, 90f),
             new Vector3(0f, 0f, 90f), new Vector3(0f, 0f, 90f), new Vector3(0f, 12f, 0f), new Vector3(90f, 0f, 0f),
         };
+        /// <summary>How the pieces lie that nobody has put away yet, in the order of Car.Loose.</summary>
+        static readonly float[] strewn = { 20f, -15f, 10f, -20f, 70f, 30f, 5f, 8f, -25f, -8f };
         static readonly float[] sizes = { 0.95f, 0.62f, 0.95f, 1f, 0.72f, 0.80f, 1f, 1f, 1f, 1f, 1f, 0.85f, 0.62f, 1f, 1f, 0.9f };
 
         /// <summary>The mirrors are set for a driver of this height.</summary>
         static readonly Quaternion MirrorRest = Quaternion.Euler(-5f, 19.5f, 0f);
 
-        readonly Transform root, wheel, dice, hula, bag;
+        readonly Transform root, wheel, dice, hula;
         readonly Transform[] lids = new Transform[Car.Spots.Length], windows = new Transform[4], tyres = new Transform[4];
         readonly Vector3[] home = new Vector3[Car.Spots.Length];
         readonly MeshRenderer[] looks = new MeshRenderer[Car.Spots.Length];
         readonly MeshRenderer[] all;
         readonly MeshRenderer[,] packs = new MeshRenderer[Car.Spots.Length, 2];
-        readonly MeshRenderer[] left = new MeshRenderer[Rules.Packages];
-        readonly MeshRenderer bagLook;
+        readonly MeshRenderer[] loose = new MeshRenderer[Rules.Pieces];
         readonly float[] open = new float[Car.Spots.Length], touched = new float[Car.Spots.Length], down = new float[4];
         readonly Color team;
         Vector2 swing, swung; // the dice: how far, and how fast
@@ -104,14 +105,12 @@ namespace TrafficStop
                 tyres[i] = CauseLook.Joint("Wheel " + i, root, new Vector3(i % 2 == 0 ? -0.80f : 0.80f, 0.33f, i < 2 ? 1.46f : -1.44f));
                 parts.Add(CauseLook.Part("Wagon", "WagonWheel", tyres[i]));
             }
-            bag = CauseLook.Joint("Bag", root, Car.Bag);
-            bagLook = CauseLook.Part("Props", "Bag", bag);
-            parts.Add(bagLook);
-            for (int i = 0; i < left.Length; i++)
+            parts.Add(CauseLook.Part("Props", "Bag", CauseLook.Joint("Bag", root, Car.Bag)));
+            for (int i = 0; i < loose.Length; i++)
             {
-                var j = CauseLook.Joint("Package", bag, new Vector3(-0.085f + 0.17f * (i % 2), -0.112f + 0.062f * (i / 2), 0.02f - 0.03f * (i % 3)));
-                j.localRotation = Quaternion.Euler(6f * (i % 2), 100f + 23f * i, 0f);
-                left[i] = CauseLook.Part("Props", "Package", j);
+                var j = CauseLook.Joint("Package", root, Car.Loose[i]);
+                j.localRotation = Quaternion.Euler(0f, strewn[i], 0f);
+                loose[i] = CauseLook.Part("Props", "Package", j);
             }
             all = parts.ToArray();
             foreach (var p in all) if (p.sharedMaterial == CauseLook.Solid) CauseLook.Paint(p, team);
@@ -119,7 +118,7 @@ namespace TrafficStop
 
         static void Clear(MeshRenderer r) { r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; }
 
-        /// <summary>Somebody had their hands on it for a moment.</summary>
+        /// <summary>Somebody has their hands on it for a moment.</summary>
         public void Touch(int spot) => touched[spot] = 0.55f;
         /// <summary>The whole car rocks: a hand on the roof, a truck going by.</summary>
         public void Jolt(float much, float side = 0f) { jolt = Mathf.Max(jolt, much); swung += new Vector2(side, much * 2.2f); }
@@ -144,10 +143,10 @@ namespace TrafficStop
             root.SetPositionAndRotation(At + Vector3.up * (0.012f * jolt * Mathf.Sin(t * 29f)), Turn * Quaternion.Euler(0.5f * jolt * Mathf.Sin(t * 23f), 0f, 0.8f * jolt * Mathf.Sin(t * 19f)));
             for (int i = 0; i < 4; i++) tyres[i].localRotation = Quaternion.Euler(spin, 0f, 0f) * (i % 2 == 0 ? Quaternion.identity : Quaternion.Euler(0f, 180f, 0f));
 
-            // The driver's window is down for the talk, the others only when it gets serious.
+            // The driver's window is down for the talk, the other one from the first question on, and those in the back once somebody has wanted to look in.
             for (int i = 0; i < 4; i++)
             {
-                bool wound = s.Phase == Phase.Search || i == 0 && s.Phase == Phase.Stop && s.Since > 1.2f;
+                bool wound = s.Phase == Phase.Look || i == 0 && s.Phase == Phase.Stop && s.Since > 1.2f || i == 1 && s.WindowsDown || i > 1 && down[i] > 0.5f && s.Phase == Phase.Stop;
                 down[i] = dt <= 0f && t < 0.01f ? 0f : Mathf.MoveTowards(down[i], wound ? 1f : 0f, dt / (Rules.WindowsDown * (0.7f + 0.1f * i)));
                 windows[i].localPosition = CauseLook.Pivot("Wagon", "Window" + i) + Vector3.down * (0.46f * Mathf.SmoothStep(0f, 1f, down[i]));
             }
@@ -155,8 +154,8 @@ namespace TrafficStop
             for (int i = 0; i < lids.Length; i++)
             {
                 touched[i] = Mathf.Max(0f, touched[i] - dt);
-                bool stash = d.Doing == Job.Stash && d.Which == i, looks_ = s.Phase == Phase.Search && s.Officer.Aim == i && s.Officer.Progress > 0f && s.Outcome == 0;
-                bool shown = s.Ending == Ending.Found && s.Inside[i] > 0;
+                bool stash = d.Doing != Job.None && d.Which == i, looks_ = s.Phase == Phase.Look && s.Officer.Aim == i && s.Officer.Progress > 0f && s.Outcome == 0;
+                bool shown = (s.Ending == Ending.Found || s.Ending == Ending.Impounded) && s.Inside[i] > 0;
                 float want = CauseState.Has(s.Opened, i) || shown ? 1f : stash ? d.Progress < 0.80f ? 1f : 0.1f : looks_ ? 0.25f + 0.55f * s.Officer.Progress : touched[i] > 0f ? 0.6f : 0f;
                 open[i] = Mathf.Lerp(open[i], want, 1f - Mathf.Exp(-(want > open[i] ? 9f : 13f) * dt));
                 if (want <= 0f && open[i] < 0.004f) open[i] = 0f;
@@ -208,7 +207,7 @@ namespace TrafficStop
         public void Seen(CauseState s, bool shown, bool driver, bool officer)
         {
             foreach (var r in all) Show(r, shown);
-            for (int i = 0; i < left.Length; i++) Show(left[i], shown && s.Driver.Bag > i);
+            for (int i = 0; i < loose.Length; i++) Show(loose[i], shown && CauseState.Has(s.Loose, i));
             for (int i = 0; i < lids.Length; i++) for (int k = 0; k < 2; k++) Show(packs[i, k], shown && s.Inside[i] > k && open[i] > 0.06f);
             if (!shown) return;
             float beat = 0.65f + 0.35f * Mathf.Sin(s.Time * 5f);
@@ -219,13 +218,15 @@ namespace TrafficStop
                 else if (driver)
                 {
                     bool aim = s.Driver.Aim == i;
-                    if (s.Phase == Phase.Rig) light = (CauseState.Has(s.Rigged, i) ? 0.55f : 0f) + (aim ? 0.75f * beat : 0f);
-                    else if (s.Phase == Phase.Stop && s.Driver.Holding && s.Free(i)) light = (aim ? 1f : 0.45f) * beat;
+                    // With empty hands whatever has something in it, and otherwise wherever there's room. On the bridge that's not the best place for it.
+                    if (s.Phase == Phase.Look && !s.Settling) light = 0f;
+                    else if (!s.Driver.Holding) light = s.Inside[i] > 0 ? (aim ? 1f : 0.45f) * beat : 0f;
+                    else if (s.Free(i)) light = (aim ? 1f : s.Phase == Phase.Hide ? 0.45f : 0.12f) * beat;
                 }
-                else if (officer && s.Phase == Phase.Search && s.Officer.Aim == i && !CauseState.Has(s.Opened, i)) light = s.Reach == Reach.Spot ? 0.9f * beat : 0.25f;
+                else if (officer && s.Phase == Phase.Look && s.Officer.Aim == i && !CauseState.Has(s.Opened, i)) light = s.Reach == Reach.Spot ? 0.9f * beat : 0.25f;
                 CauseLook.Paint(looks[i], team, 1f, light);
             }
-            CauseLook.Paint(bagLook, team, 1f, driver && s.Outcome == 0 && s.Phase == Phase.Stop && s.Driver.Aim == StopSim.BagAim && s.Driver.Doing == Job.None && (s.Driver.Bag > 0 || s.Driver.Holding) ? 0.6f * beat : 0f);
+            for (int i = 0; i < loose.Length; i++) CauseLook.Paint(loose[i], team, 1f, driver && s.Outcome == 0 && !s.Driver.Holding ? (s.Driver.Aim == StopSim.LooseAim + i ? 0.8f : 0.3f) * beat : 0f);
         }
     }
 }

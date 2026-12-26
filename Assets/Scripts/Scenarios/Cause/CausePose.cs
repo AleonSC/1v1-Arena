@@ -11,8 +11,7 @@ namespace TrafficStop
     public sealed class CauseMood
     {
         /// <summary>Since the driver shrugged, pointed out of the window, was made to jump, had a spot in their hands that they chose; and since it was all over.</summary>
-        public float Shrug = 9f, Points = 9f, Touch = 9f, Over;
-        public int Touched = -1;
+        public float Shrug = 9f, Points = 9f, Over;
         /// <summary>The officer has their notebook out; types at the cruiser; waves something off.</summary>
         public float Note, Types;
         public Vector3 Car, Cruiser;
@@ -271,15 +270,14 @@ namespace TrafficStop
         static Want DriverHand(CauseState s, CauseMood m, int k, Vector3 shoulder)
         {
             var d = s.Driver;
-            float side = k == 0 ? -1f : 1f, t = s.Time, nerves = s.Phase == Phase.Search ? 1.2f - d.Nerve : s.Phase == Phase.Stop ? 0.25f + 0.5f * s.Suspicion : 0.05f;
+            float side = k == 0 ? -1f : 1f, t = s.Time, nerves = s.Phase == Phase.Look ? 1.2f - d.Nerve : s.Phase == Phase.Stop ? 0.25f + 0.5f * s.Suspicion : 0.05f;
             var shiver = new Vector3(Mathf.Sin(t * 43f + k), Mathf.Sin(t * 37f + k * 2f), Mathf.Sin(t * 31f)) * (0.0035f * nerves);
             // At rest: both on the wheel, innocent.
             float round = k == 0 ? -58f : 52f;
             var rim = Rim(round);
             var w = new Want(rim + fromWheel * 0.060f + new Vector3(0.02f * side, -0.050f, -0.02f) + shiver, new Vector3(-0.25f * side, 0.8f, 0.55f), fromWheel * 0.8f + Vector3.right * (0.5f * side), Grasp.Fist, 11f).On();
-            if (k == 1 && d.Low < 0.5f && !d.Holding && s.Phase != Phase.Search) { w.At = Rim(24f) + fromWheel * 0.065f + new Vector3(0.02f, -0.055f, -0.02f) + shiver; }
+            if (k == 1 && d.Low < 0.5f && !d.Holding && s.Phase != Phase.Look) { w.At = Rim(24f) + fromWheel * 0.065f + new Vector3(0.02f, -0.055f, -0.02f) + shiver; }
 
-            if (m.Touch < 0.6f && m.Touched >= 0) return Spot(k, m.Touched, shoulder, t, 1f, w, false);
             if (s.Outcome == 1)
                 return new Want(shoulder + new Vector3(0.13f * side, 0.16f + 0.015f * Mathf.Sin(t * 9f + k), 0.27f), up + Vector3.forward * 0.4f, Vector3.back, Grasp.Open, 9f); // where I can see them
             if (s.Outcome == 2)
@@ -289,9 +287,20 @@ namespace TrafficStop
             if (d.Flinching > 0f)
                 return new Want(shoulder + new Vector3(-0.12f * side, 0.13f, 0.27f) + shiver * 5f, new Vector3(-0.35f * side, 1f, 0f), Vector3.forward, Grasp.Open, 22f); // hides behind their hands
 
-            if (d.Doing == Job.Stash) return Spot(k, d.Which, shoulder, t, d.Progress, w, true);
-            if (k == 1 && (d.Doing == Job.Take || d.Doing == Job.Back))
-                return new Want(Car.Bag + new Vector3(-0.045f, 0.155f - 0.12f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(d.Progress)), -0.02f), new Vector3(0.35f, -1f, 0.25f), new Vector3(-0.3f, 0.3f, 1f), Grasp.Grip, 20f).On();
+            int spot = Busy(s);
+            if (spot >= 0) return Spot(k, spot, shoulder, t, d.Progress, w, d.Doing == Job.Stash);
+            if (d.Doing == Job.Take)
+            {
+                // The left hand gets what lies on its side of the wheel, the right one everything else.
+                var at = StopSim.Place(d.Which);
+                if (k == (at.x < -0.5f ? 0 : 1)) return new Want(at + new Vector3(0.045f * side, 0.150f - 0.09f * Mathf.Clamp01(d.Progress * 1.6f), -0.05f), new Vector3(-0.2f * side, -0.8f, 0.6f), new Vector3(0.2f * side, 0.6f, 0.8f), Grasp.Grip, 20f).On();
+            }
+            else if (d.Doing == Job.Throw && k == 1)
+            {
+                // Back a little, and out with it.
+                float swing = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 1f, d.Progress));
+                return new Want(Vector3.Lerp(new Vector3(-0.06f, 1.06f, 0.24f), Car.FarWindow + new Vector3(-0.34f, 0.05f, -0.02f), swing), new Vector3(1f, 0.5f - 0.4f * swing, 0.1f), new Vector3(-0.3f, 0.9f, -0.2f), Grasp.Grip, 22f);
+            }
             if (d.Holding || d.Low > 0.3f)
             {
                 var at = Vector3.Lerp(Car.Held, Car.Lap + new Vector3(0f, 0.19f, 0.05f), d.Low); // on top of their legs
@@ -345,17 +354,18 @@ namespace TrafficStop
         }
 
         /// <summary>The hiding spot the driver is at, or -1.</summary>
-        static int Busy(CauseState s, CauseMood m) => m.Touch < 0.6f && m.Touched >= 0 ? m.Touched : s.Driver.Doing == Job.Stash ? s.Driver.Which : -1;
+        static int Busy(CauseState s) => s.Driver.Doing != Job.None && s.Driver.Which < StopSim.LooseAim ? s.Driver.Which : -1;
 
         /// <summary>What they stretch for, or nothing.</summary>
-        static bool Reaches(CauseState s, CauseMood m, out Vector3 at)
+        static bool Reaches(CauseState s, out Vector3 at)
         {
             var d = s.Driver;
             at = Car.Held;
             if (s.Outcome != 0) return false;
-            int which = Busy(s, m);
+            int which = Busy(s);
             if (which >= 0) { at = Car.Spots[which].At - Into(which, new Vector3(-0.30f, 1.03f, 0.03f)) * (stops[which] - 0.12f); return true; }
-            if (d.Doing == Job.Take || d.Doing == Job.Back) { at = Car.Bag + up * 0.10f; return true; }
+            if (d.Doing == Job.Take) { at = StopSim.Place(d.Which) + up * 0.10f; return true; }
+            if (d.Doing == Job.Throw && d.Progress > 0.4f) { at = Car.FarWindow + new Vector3(-0.30f, 0.02f, 0f); return true; }
             return false;
         }
 
@@ -363,8 +373,8 @@ namespace TrafficStop
         {
             var d = s.Driver;
             float t = s.Time;
-            open = Busy(s, m);
-            bool reaches = Reaches(s, m, out var want);
+            open = Busy(s);
+            bool reaches = Reaches(s, out var want);
             if (reaches) goal = Vector3.Lerp(goal, want, stretch < 0.05f ? 1f : Quick(12f, dt));
             stretch = Mathf.Lerp(stretch, reaches ? 1f : 0f, Quick(reaches ? 9f : 7f, dt));
             float yaw = Mathf.Clamp(d.Yaw, -100f, 150f), look = Mathf.Sign(yaw) * Mathf.Max(0f, Mathf.Abs(yaw) - 30f) * 0.42f;
@@ -380,7 +390,7 @@ namespace TrafficStop
             hips += to.normalized * Mathf.Clamp(need - 0.40f, 0f, 0.16f) + up * (0.05f * Mathf.Clamp01((need - 0.40f) * 4f));
             twist = Mathf.Lerp(twist, Mathf.Lerp(look, Mathf.Clamp(StopSim.Bearing(new Vector2(goal.x + 0.38f, goal.z)) * 0.55f, -50f, 70f), stretch), Quick(9f, dt));
             if (d.Startled > 0f) hips += up * (0.05f * Mathf.Sin(Mathf.Clamp01(d.Startled / Rules.StartleTime) * Mathf.PI));
-            float sweat = s.Phase == Phase.Search && s.Outcome == 0 ? 1.1f - d.Nerve : 0f;
+            float sweat = s.Phase == Phase.Look && s.Outcome == 0 ? 1.1f - d.Nerve : 0f;
             if (d.Flinching > 0f && s.Outcome == 0) top = Quaternion.Euler(14f, 0f, 3f * Mathf.Sin(t * 27f)) * top;
             float face = s.Outcome != 0 ? -38f : twist + Mathf.Clamp(Mathf.DeltaAngle(twist, d.Yaw), -84f, 84f), nod = s.Outcome != 0 ? 4f : Mathf.Clamp(d.Pitch, -48f, 40f) * 0.85f;
             if (d.Flinching > 0f && s.Outcome == 0) nod = -30f;
@@ -407,11 +417,11 @@ namespace TrafficStop
         void Legs(CauseState s, Vector3 hips, Quaternion back, float dt)
         {
             // They make way for a hand that has to go under the seat.
-            bool under = s.Outcome == 0 && s.Driver.Doing == Job.Stash && s.Driver.Which == Car.UnderMine;
+            bool under = s.Outcome == 0 && Busy(s) == Car.UnderMine;
             away = Mathf.Lerp(away, under ? 1f : 0f, Quick(10f, dt));
             for (int k = 0; k < 2; k++)
             {
-                float side = k == 0 ? -1f : 1f, tap = k == 1 ? 10f * Mathf.Max(0f, Mathf.Sin(s.Time * 9f)) * (s.Phase == Phase.Rig ? 0f : 1f) : 0f;
+                float side = k == 0 ? -1f : 1f, tap = k == 1 ? 10f * Mathf.Max(0f, Mathf.Sin(s.Time * 9f)) * (s.Phase == Phase.Hide ? 0f : 1f) : 0f;
                 Leg(k, hips + back * new Vector3(Hips * side, 0f, 0f), new Vector3(-0.38f + (k == 0 ? -0.15f - 0.08f * away : 0.10f + 0.03f * away), 0.435f, 0.72f), up + Vector3.right * ((0.32f + (k == 0 ? 0.7f : 0.15f) * away) * side), Quaternion.Euler(-28f + tap, 8f * side, 0f));
             }
         }
@@ -426,7 +436,7 @@ namespace TrafficStop
         /// <summary>Their arms and lap as they see them. eye, turn: the camera, which looks wherever it likes: the shoulders only go some of the way with it.</summary>
         public void DriverArms(CauseState s, CauseMood m, Vector3 eye, Quaternion turn, float dt)
         {
-            open = Busy(s, m);
+            open = Busy(s);
             var f = turn * Vector3.forward;
             faces = Mathf.LerpAngle(faces, StopSim.Bearing(new Vector2(f.x, f.z)), Quick(12f, dt));
             twist = Mathf.Clamp((faces < -140f ? faces + 360f : faces) * 0.75f, -60f, 60f);
@@ -474,7 +484,7 @@ namespace TrafficStop
 
             if (m.Types > 0.5f)
                 return new Want(m.Cruiser + new Vector3(-1.10f, 1.165f + 0.014f * Mathf.Abs(Mathf.Sin(t * 13f + k * 1.7f)), 0.25f - 0.07f * side), new Vector3(1f, -0.25f, 0f), up, Grasp.Open, 16f).On();
-            bool search = s.Phase == Phase.Search && o.Progress > 0f && o.Aim >= 0;
+            bool search = s.Phase == Phase.Look && o.Progress > 0f && o.Aim >= 0;
             if (k == 1)
             {
                 if (o.SlapAgo < 0.42f) return new Want(new Vector3(Mathf.Clamp(o.At.x, -0.62f, 0.62f), 1.575f + 0.16f * Mathf.Clamp01((o.SlapAgo - 0.10f) * 5f), Mathf.Clamp(o.At.y, -1.9f, 0.5f)) - flat * 0.06f, flat, up, Grasp.Open, 34f).On();
@@ -492,10 +502,10 @@ namespace TrafficStop
                     // On the sill of the window, to lean on.
                     float inwards = o.At.x > 0f ? -1f : 1f;
                     var sill = new Vector3(-0.845f * inwards, 1.105f, Mathf.Clamp(o.At.y, o.At.y > -0.28f ? 0.12f : -0.88f, o.At.y > -0.28f ? 0.44f : -0.62f) - 0.27f * inwards);
-                    if (s.Phase != Phase.Search || s.Tool != Tool.Crowbar) return new Want(sill, new Vector3(inwards, -0.2f, 0f), up, Grasp.Open, 13f).On();
+                    if (s.Phase != Phase.Look || s.Tool != Tool.Crowbar) return new Want(sill, new Vector3(inwards, -0.2f, 0f), up, Grasp.Open, 13f).On();
                 }
                 if (s.Trouble == Nuisance.Radio) return new Want(L(-0.07f, -0.17f, 0.17f), -r * 0.8f + top * 0.6f, f, Grasp.Fist, 13f);
-                if (s.Trouble == Nuisance.Truck && s.TroubleFor > Rules.HornTime) return new Want(L(0.13f, 0.03f, 0.24f), -r + top * 0.25f, f, Grasp.Open, 17f);
+                if (s.Trouble == Nuisance.Car || s.Trouble == Nuisance.Truck) return new Want(L(0.13f, 0.03f, 0.24f), -r + top * 0.25f, f, Grasp.Open, 17f);
                 if (s.Trouble == Nuisance.Siren && o.Progress > 0f) return s.Tool == Tool.Headset ? new Want(L(0.11f, -0.02f, 0.02f), top - r * 0.3f, r, Grasp.Fist, 14f) : new Want(m.Cruiser + new Vector3(-1.02f, 1.24f, 0.42f), Vector3.right, up, Grasp.Fist, 14f);
                 if (s.Reach == Reach.Hat) return new Want(L(0.10f, -0.40f, 0.42f), f - top * 0.5f, up, Grasp.Open, 12f);
                 if (m.Note > 0.5f)
@@ -503,10 +513,10 @@ namespace TrafficStop
                     float writes = s.Step == Step.Write && !s.Interrupted ? 1f : 0.12f;
                     return new Want(L(0.075f + 0.022f * writes * Mathf.Sin(t * 7f), -0.215f + 0.006f * Mathf.Sin(t * 29f) * writes, 0.30f), -r * 0.7f + f * 0.7f, top - f * 0.2f + r * 0.4f, Grasp.Grip, 13f);
                 }
-                if (s.Phase == Phase.Search && s.Tool == Tool.Crowbar) return new Want(L(0.27f, -0.27f, 0.34f), Barred(f * 0.3f - r * 0.25f + top, r), r * 0.9f + f * 0.3f, Grasp.Fist, 13f);
+                if (s.Phase == Phase.Look && s.Tool == Tool.Crowbar) return new Want(L(0.27f, -0.27f, 0.34f), Barred(f * 0.3f - r * 0.25f + top, r), r * 0.9f + f * 0.3f, Grasp.Fist, 13f);
                 return rest;
             }
-            if (s.Phase == Phase.Rig) return rest;
+            if (s.Phase == Phase.Hide) return rest;
             if (m.Note > 0.5f) return new Want(L(-0.085f, -0.275f, 0.265f), f * 0.8f + r * 0.6f, -top, Grasp.Open, 13f);
             if (s.Trouble == Nuisance.Radio) return Torch(L(-0.30f, -0.42f, 0.26f), f, r, top);
             if (o.Lean.magnitude > 0.5f * Rules.LeanReach && s.Outcome == 0)
@@ -562,7 +572,7 @@ namespace TrafficStop
         public void OfficerBody(CauseState s, CauseMood m, float dt)
         {
             var o = s.Officer;
-            open = s.Phase == Phase.Search && o.Progress > 0f ? o.Aim : -1;
+            open = s.Phase == Phase.Look && o.Progress > 0f ? o.Aim : -1;
             Stride(s.Outcome == 0 ? o.Going : Vector2.zero, dt);
             float t = s.Time, side = Mathf.Sign(o.At.x), lean = s.Outcome != 0 ? 0f : Mathf.Clamp01(o.Lean.magnitude / Rules.LeanReach);
             Window(o, lean, dt, out float low, out float high);
@@ -645,7 +655,7 @@ namespace TrafficStop
         public void OfficerArms(CauseState s, CauseMood m, Vector3 eye, Quaternion turn, float dt)
         {
             var o = s.Officer;
-            open = s.Phase == Phase.Search && o.Progress > 0f ? o.Aim : -1;
+            open = s.Phase == Phase.Look && o.Progress > 0f ? o.Aim : -1;
             Stride(o.Going, dt);
             Window(o, Mathf.Clamp01(o.Lean.magnitude / Rules.LeanReach), dt, out _, out _);
             around.Clear();
