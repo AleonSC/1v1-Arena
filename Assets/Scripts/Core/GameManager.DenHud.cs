@@ -9,7 +9,7 @@ using UnityEngine;
 /// </summary>
 public partial class GameManager
 {
-    enum Over { None, Menu, Settings, Phone, Shelf }
+    enum Over { None, Menu, Settings, Phone, Shelf, Info }
     Over over, settingsFrom;
 
     void Show(Over next)
@@ -52,6 +52,7 @@ public partial class GameManager
             case Over.Menu: DrawRoomMenu(w, h); break;
             case Over.Settings: DrawRoomSettings(w, h); break;
             case Over.Phone: DrawPhone(w, h); break;
+            case Over.Info: DrawInfo(); break;
         }
     }
 

@@ -14,6 +14,7 @@ There is no main menu: you come home through the front door into a 90s living ro
 - **Look around:** Q and E, a drag with the right mouse button or the right stick turn the room. Walking goes by what you see.
 - **Sit down** on the floor, the bean bag or the couch. You pull out a controller and plug it in, and once everybody's plugged in the TV shows the match setup.
 - **Pick games:** each player ticks the games they want. A red 1 and a blue 2 on every picture show who picked it. **START only works when you both picked the same ones**; *Same as 1 / 2* takes over the other's list. Set **First to** from 1 to 10.
+- **What's this game?** Click the **!** on its picture, or press **Q** (Player 2: right Shift; gamepad: Y) while you're on it. It shows the goal, the rules and the controls. The same button, Space or Esc closes it.
 - **The game nook**, for two who wait: an alcove in the wall behind you. Press **GAME NOOK** at the bottom of the screen or turn the room and walk in. Take **Connect Four, Reversi, Checkers** or a deck of cards for **Pairs** off the shelf and sit down at the table: it starts once somebody sits across from you.
   - W A S D (or the arrows, or a stick) choose a place, Space (Enter, A) does it, or click. In checkers the first press picks a man up and the second puts it down. **Q** (Y) takes another game off the shelf. Hold down or press Esc to get up.
   - Whoever loses begins the next one. Nobody there? **W** (up) calls a bot over, as good as the difficulty you've set.

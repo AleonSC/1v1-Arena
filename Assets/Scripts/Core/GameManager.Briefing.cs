@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// The window between rounds. It explains the next game (see Briefing) and stays until everyone is ready:
 /// both players, or just the human against the bot. Then a 3-2-1 with a clear view of the world.
-/// Pausing brings the same window back, with other buttons (see GameManager.Pause.cs).
+/// Pausing brings the same window back, with other buttons (see GameManager.Pause.cs), and so does the ! of a game on the TV.
 /// </summary>
 public partial class GameManager
 {
@@ -83,11 +83,13 @@ public partial class GameManager
     /// <summary>
     /// The window itself: the game's picture, goal, rules and controls. Returns the bar along the bottom, for its buttons.
     /// It shrinks to fit, so call UI.Fit(1f) after drawing those. paused: says so in the corner, with this note above it.
+    /// about: explains this game instead of the one that's on, before there is a match (see DrawInfo).
     /// </summary>
-    Rect DrawGameCard(string paused = null)
+    Rect DrawGameCard(string paused = null, Scenario about = null)
     {
+        var game = about != null ? about : hudScenario;
         var size = UI.Fit(1640f);
-        float w = size.x, h = size.y, top = 98f * h / UI.H; // below the scoreboard, which doesn't shrink
+        float w = size.x, h = size.y, top = about != null ? 0f : 98f * h / UI.H; // below the scoreboard, which doesn't shrink
 
         const float pad = 40f, header = 262f, footer = 92f;
         var card = new Rect(w / 2f - 780f, 0f, 1560f, 964f);
@@ -101,18 +103,19 @@ public partial class GameManager
             Pixel.Title(new Rect(x, card.y + 64f, inner, 56f), "PAUSED", 46, TextAnchor.MiddleRight);
             room = 310f;
         }
-        if (hudScenario == null) return bar;
-        var info = hudScenario.Briefing;
+        if (game == null) return bar;
+        var info = game.Briefing;
 
         // The game's picture, name and goal.
         var picture = new Rect(x + 4f, card.y + 36f, 276f, 207f);
         Pixel.Edge(picture);
-        if (Event.current.type == EventType.Repaint) Cover(picture, hudScenario.GetType(), Time.unscaledTime);
-        bool dare = paused == null && info.HardMode != "";
+        if (Event.current.type == EventType.Repaint) Cover(picture, game.GetType(), Time.unscaledTime);
+        bool dare = paused == null && about == null && info.HardMode != "";
         if (dare) room = 520f;
         float tx = picture.xMax + 36f, tw = card.xMax - pad - tx;
-        string progress = Wild ? "WILDCARD  ·  between two rounds" : $"ROUND {round}  ·  FIRST TO {RoundsToWin}{(MatchPoint ? "  ·  MATCH POINT" : "")}", title = hudScenario.Title.ToUpper();
+        string progress = about != null ? "HOW TO PLAY" : Wild ? "WILDCARD  ·  between two rounds" : $"ROUND {round}  ·  FIRST TO {RoundsToWin}{(MatchPoint ? "  ·  MATCH POINT" : "")}", title = game.Title.ToUpper();
         UI.Pixels(new Rect(tx, card.y + 28f, tw, 30f), progress, 28, Pixel.Mist, TextAnchor.MiddleLeft);
+        if (about != null && info.RolesToCome) UI.Pixels(new Rect(tx, card.y + 28f, tw, 30f), "Each role has more controls: you'll see yours before the round", 28, Pixel.Gold, TextAnchor.MiddleRight);
         Pixel.Title(new Rect(tx, card.y + 64f, tw, 56f), title, Pixel.Fitting(title, tw - room, 46), TextAnchor.MiddleLeft);
         var goal = new Rect(tx, card.y + 126f, dare ? tw - room : tw, 78f);
         int large = 34;
@@ -120,10 +123,11 @@ public partial class GameManager
         UI.PixelText(goal, info.Goal, large, Color.white);
         float chip = tx;
         Chip(ref chip, card.y + 210f, info.View);
-        int limit = Mathf.RoundToInt(hudScenario.TimeLimit);
-        Chip(ref chip, card.y + 210f, hudScenario.Endless ? "No time limit" : $"Time limit {limit / 60}:{limit % 60:00}");
-        if (!hudScenario.Endless) Chip(ref chip, card.y + 210f, "Time up: " + info.TimeUp);
-        if (paused != null && hudScenario.Hard) Chip(ref chip, card.y + 210f, "HARD MODE", true);
+        int limit = Mathf.RoundToInt(game.TimeLimit);
+        Chip(ref chip, card.y + 210f, game.Endless ? "No time limit" : $"Time limit {limit / 60}:{limit % 60:00}");
+        if (!game.Endless) Chip(ref chip, card.y + 210f, "Time up: " + info.TimeUp);
+        if (paused != null && game.Hard) Chip(ref chip, card.y + 210f, "HARD MODE", true);
+        if (about != null && info.HardMode != "") Chip(ref chip, card.y + 210f, "Has a hard mode", true);
         if (dare) DrawDare(new Rect(card.xMax - pad - 500f, card.y + 36f, 494f, 160f), info);
 
         // Rules on the left, controls on the right, and the ready buttons along the bottom.
@@ -131,7 +135,7 @@ public partial class GameManager
         UI.Fill(new Rect(x - pad + 6f, y, card.width - 12f, 4f), Pixel.Ink);
         UI.Fill(new Rect(x + ruleWidth + 30f, y, 4f, bodyHeight + 4f), Pixel.Ink);
         UI.Fill(new Rect(x - pad + 6f, y + bodyHeight + 4f, card.width - 12f, 4f), Pixel.Ink);
-        bool grim = info.HardMode != "" && (paused != null ? hudScenario.Hard : dares[0] || dares[1] && !Bot.Active);
+        bool grim = about == null && info.HardMode != "" && (paused != null ? game.Hard : dares[0] || dares[1] && !Bot.Active);
         DrawRules(new Rect(x, y + 18f, ruleWidth, bodyHeight - 18f), grim ? info.HardRules : info.Rules, grim);
         float left = x + ruleWidth + 62f;
         DrawControls(new Rect(left, y + 18f, card.xMax - pad - left, bodyHeight - 18f), info);
