@@ -20,13 +20,11 @@ public class SaberDuel : Scenario
         TimeUp = "Most health wins",
         Rules = new[]
         {
-            ("Slash", "Tap it up to three times. From further off, it's a lunge."),
-            ("Heavy", "Slow, but it breaks a guard down. From further off, it's a leap."),
-            ("Low sweep", "Trips your rival. Of the guards, only a low one stops it."),
-            ("Guard height", "While guarding, hold up for high or down for low. High is best against heavies. Low stops sweeps, but not heavies."),
-            ("Parry and dodge", "Raise your guard just before a blow, or dodge the way you hold."),
-            ("The Force", "Toward pushes, away pulls, up throws them in the air, down slams them. Costs half the purple bar, and so does throwing your saber."),
-            ("Saber Storm", "Hits fill the gold bar. When it's full, press slash and heavy together."),
+            ("Slash", "Tap up to three times. From afar, it's a lunge."),
+            ("Heavy", "Slow, but breaks guards. From afar, it's a leap."),
+            ("Guard", "Hold up against heavies, down against sweeps. Just in time, it parries."),
+            ("The Force", "Toward pushes, away pulls, up throws, down slams. Costs half the purple bar."),
+            ("Saber Storm", "Gold bar full? Press slash and heavy together."),
         },
         Controls = new[]
         {
@@ -43,12 +41,10 @@ public class SaberDuel : Scenario
         HardMode = "Cuts take arms and legs, and stumps bleed.",
         HardRules = new[]
         {
-            ("Losing a limb", "Under 60% health, a cut that catches you attacking or staggered takes one off. The next goes under 30%."),
+            ("Losing a limb", "Below 60% health, a cut while you attack or stagger takes one. The next, below 30%."),
             ("Which one", "First slash: left arm. Others and heavies: right arm. Sweep: a leg."),
-            ("Left arm", "No Force, no saber throw, and your guard wears down faster."),
-            ("Right arm", "The saber changes hands: slower swings, less damage."),
-            ("Both arms", "You lose."),
-            ("A leg", "Down on one knee: you crawl, and can't dodge, lunge or leap."),
+            ("Arms", "No left: no Force or throw. No right: weaker swings. Neither: you lose."),
+            ("A leg", "You crawl, and can't dodge, lunge or leap."),
             ("Bleeding", "A stump drains health for six seconds. It can't kill you."),
         },
     };

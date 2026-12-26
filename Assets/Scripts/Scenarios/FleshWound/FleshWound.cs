@@ -17,15 +17,14 @@ public class FleshWound : Scenario
     {
         View = "From the side",
         Goal = "Put your rival down with a sword, twice.",
-        TimeUp = "Whoever has lost less blood wins the bout",
+        TimeUp = "Least blood lost wins the bout",
         Rules = new[]
         {
-            ("Blade", "There's no attack button. Swing through them to cut, push the point at them to stab. Speed makes it go deep."),
-            ("Wounds", "What the steel reaches stops working: tendons weaken the arm, muscles the legs, arteries bleed."),
-            ("Block", "Blades and shields stop only what really hits them. The half near your hilt holds best."),
-            ("Stuck", "A blade that goes deep or bites into bone sticks. Flick the mouse hard, over and over, to wrench it free."),
-            ("Joints", "A knee or elbow forced the wrong way hard enough breaks."),
-            ("Breath", "Swinging, lunging, blocking and holding the shield up all cost breath."),
+            ("Attack", "Swing through them to cut, push the point to stab. Speed goes deep."),
+            ("Wounds", "What you hit stops working: arms weaken, legs limp, arteries bleed."),
+            ("Block", "Catch their blade with your shield, or yours near the hilt."),
+            ("Stuck?", "Flick the mouse hard, over and over, to free your blade."),
+            ("Breath", "Swinging, lunging and blocking all cost it."),
         },
         Controls = new[]
         {

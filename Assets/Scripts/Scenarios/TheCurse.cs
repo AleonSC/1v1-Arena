@@ -15,23 +15,22 @@ public class TheCurse : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "First person",
-        Goal = "Don't be the one it catches, or the one who is cursed at midnight",
+        Goal = "Don't let it catch you, and don't be cursed at midnight.",
         TimeUp = "Whoever is cursed loses",
         Rules = new[]
         {
-            ("It", "Something walks towards whoever is cursed. It never stops, and only they can see it."),
-            ("Pass it on", $"Cursed? Lunge at your rival to give it to them. They can't give it back for {Rules.SafeTime:0} seconds."),
-            ("Find them", "The cursed run faster, and their candle leans towards the other player."),
-            ("Watch the lamps", "They die down when it comes near. Lightning shows it to both of you."),
-            ("Doors", "Slam one behind you: breaking through takes a moment. It just opens them."),
-            ("It hurries", "The longer you keep the curse, the faster it walks."),
+            ("It", "Walks towards whoever is cursed, faster and faster. Only they see it."),
+            ("Pass it on", $"Lunge at your rival. They can't give it back for {Rules.SafeTime:0} seconds."),
+            ("Find them", "The cursed run faster, and their candle leans towards the other."),
+            ("Lamps", "They dim when it's near. Lightning shows it to both of you."),
+            ("Doors", "Slam one to slow your rival. It just opens them."),
         },
         Controls = new[]
         {
             Briefing.Look, Briefing.Move,
             new Briefing.Binding("Pass the curse on", "[Click]", "[Enter]", "[RT]"),
             new Briefing.Binding("Slam a door", "[Space]", "[Right Shift]", "[A]"),
-            new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
+            new Briefing.Binding("Music", "[M]", "[M]", ""),
         },
     };
     public override bool UsesMouse => true;

@@ -18,7 +18,8 @@ namespace Fold
             public DenKid Kid;
             public FoldPlane Plane;
             public readonly List<Vector3> Path = new List<Vector3>();
-            public float Pop = 1f, Spin, Busy, Gone = -1f, Mood, Turn = 180f, Hang, Shake, Orbit, Since, Glow;
+            public float Pop = 1f, Busy, Gone = -1f, Mood, Turn = 180f, Hang, Shake, Orbit, Since, Glow, New, Size = Larger;
+            public int Row, Was = -1; // the setting they are at, and the last one that was changed
             public Vector3 Held, Way = Vector3.forward, Eye, Look, Shown;
             public Quaternion Pose = Quaternion.identity;
             public float Fov = 58f;
@@ -27,6 +28,8 @@ namespace Fold
 
         /// <summary>The players are this much bigger here than in the living room: the size of the balcony's things.</summary>
         const float Tall = 1.4f;
+        /// <summary>The planes too, next to what flies in Sim/: how they are made should show.</summary>
+        const float Larger = 1.5f;
 
         public readonly Camera Cam;
         public readonly Camera[] Cams = new Camera[2];
@@ -109,7 +112,7 @@ namespace Fold
             switch (m.Kind)
             {
                 case Happening.Changed:
-                    s.Pop = 0f; s.Busy = 1f; s.Spin += 22f;
+                    s.Pop = 0f; s.Busy = 1f; s.New = 1f; s.Was = (int)m.What;
                     for (int i = 0; i < 5; i++) air.Puff(s.Shown + Random.insideUnitSphere * 0.15f, Random.insideUnitSphere * 0.7f + Vector3.up * 0.4f, Random.Range(0.006f, 0.014f), 0f, Random.Range(0.5f, 1.1f), paper, 0.9f, FoldAir.Dot, 1.2f, 1.5f, true);
                     break;
                 case Happening.Done: s.Mood = 0.75f; s.Glow = 1f; break;
@@ -191,7 +194,7 @@ namespace Fold
             bool fold = game.Phase == Phase.Fold, thrown = plane.State != State.Hand, party = cheer > 0f;
             s.Pop = Mathf.MoveTowards(s.Pop, 1f, dt * 4f);
             s.Busy = Mathf.MoveTowards(s.Busy, 0f, dt * 1.4f);
-            s.Spin = Mathf.Lerp(s.Spin, 0f, Toward(3f, dt));
+            s.New = Mathf.MoveTowards(s.New, 0f, dt * 1.1f);
             s.Shake = Mathf.MoveTowards(s.Shake, 0f, dt * 1.4f);
             s.Glow = Mathf.MoveTowards(s.Glow, 0f, dt * 1.5f);
             if (!party) s.Mood = Mathf.MoveTowards(s.Mood, 0f, dt * (fold && seat.Done ? 0.45f : 1.2f));
@@ -222,23 +225,26 @@ namespace Fold
             var craft = game.Crafts[p];
             if (fold)
             {
-                float sway = Mathf.Sin(time * 0.7f + p * 2f), nod = Mathf.Sin(time * 0.53f + p);
-                var at = s.Kid.Hands + new Vector3(0f, 0.19f, -0.16f);
-                // Its top towards the camera, the nose up and to the middle.
-                var pose = Quaternion.Euler(-52f + 7f * nod, 0f, 0f) * Quaternion.Euler(0f, (p == 0 ? 24f : -24f) + 16f * sway + s.Spin, 0f) * Quaternion.Euler(0f, 0f, 9f * Mathf.Sin(time * 0.9f));
-                s.Pose = Quaternion.Slerp(s.Pose, pose, Toward(12f, dt)); s.Held = at;
-                s.Plane.Root.SetPositionAndRotation(at, s.Pose);
-                s.Plane.Pop(1f + 0.22f * Mathf.Sin(s.Pop * Mathf.PI) * (1f - s.Pop));
-                s.Plane.Dress(craft, 0f, 0.85f, 0.10f * s.Glow);
+                // A small part has to shine; if it is the whole plane, its edges are enough.
+                bool part = seat.Row == (int)Knob.Nose || seat.Row == (int)Knob.Flaps || seat.Row == (int)Knob.Fins;
+                float lit = seat.Done ? 0f : (part ? 0.10f + 0.06f * Mathf.Sin(time * 5f) : 0f) + (part ? 0.5f : 0.2f) * s.New * s.New;
+                s.Row = seat.Row;
+                s.Held = s.Kid.Hands + new Vector3(p == 0 ? 0.24f : -0.24f, 0.12f, -0.20f); // before the chest, as the camera sees it
+                s.Pose = Quaternion.Slerp(s.Pose, Shows(p, seat.Done ? -1 : seat.Row, s.Held), Toward(7f, dt));
+                s.Size = Larger * (1f + 0.12f * Mathf.Sin(s.Pop * Mathf.PI) * (1f - s.Pop));
+                s.Plane.Root.SetPositionAndRotation(s.Held, s.Pose);
+                s.Plane.Pop(s.Size);
+                s.Plane.Dress(craft, 0f, 0.85f, 0.10f * s.Glow, seat.Row, lit);
+                if (!seat.Done) Outline(p, s);
             }
             else
             {
-                s.Plane.Pop(1f);
+                s.Plane.Pop(s.Size = Larger);
                 if (!thrown)
                 {
                     var pose = Quaternion.Euler(-aim.y, aim.x, 0f);
                     s.Pose = Quaternion.Slerp(s.Pose, pose, Toward(16f, dt));
-                    s.Held = s.Kid.HandR + s.Pose * new Vector3(0f, 0.05f + craft.Keel * Rules.Big * 0.4f, 0.03f);
+                    s.Held = s.Kid.HandR + s.Pose * new Vector3(0f, 0.05f + craft.Keel * Rules.Big * s.Size * 0.4f, 0.03f);
                     s.Plane.Root.SetPositionAndRotation(s.Held, s.Pose);
                     s.Plane.Dress(craft, 0f, 1f, 0f);
                 }
@@ -253,6 +259,48 @@ namespace Fold
             s.Shown = s.Plane.Root.position;
             s.Plane.Shown = !party;
             if (thrown && !party) Trail(p, s, plane);
+        }
+
+        /// <summary>
+        /// How a plane is held while it is folded: turned to where the setting they are at shows best. row: -1 once it is done.
+        /// Wings from above, the nose from the front, the flaps and fins from the side, the tilt from right behind.
+        /// </summary>
+        Quaternion Shows(int p, int row, Vector3 at)
+        {
+            // Where the camera is, seen from the plane: how far round from its nose, and how far up.
+            var (round, up) = row switch { 0 => (152f, 58f), 1 => (180f, 76f), 2 => (30f, 34f), 3 => (56f, 27f), 4 => (180f, 10f), 5 => (146f, 24f), _ => (156f, 48f) };
+            float sway = Mathf.Sin(time * 0.8f + p * 2f), nod = Mathf.Sin(time * 0.57f + p);
+            round = ((p == 0 ? round : -round) + (row == 4 ? 7f : 13f) * sway) * Mathf.Deg2Rad; up = (up + (row == 4 ? 3f : 5f) * nod) * Mathf.Deg2Rad;
+            var from = new Vector3(Mathf.Sin(round) * Mathf.Cos(up), Mathf.Sin(up), Mathf.Cos(round) * Mathf.Cos(up));
+            return Quaternion.LookRotation(Cam.transform.position - at) * Quaternion.Inverse(Quaternion.LookRotation(from));
+        }
+
+        /// <summary>Light along the edges of what they are changing, and for a moment where those edges were before.</summary>
+        void Outline(int p, Side s)
+        {
+            var eye = Cam.transform.position;
+            Vector3 On(Vector3 v) { v = s.Held + s.Pose * (v * s.Size); return v + (eye - v).normalized * 0.012f; }
+            void Along(Vector3[] way, float wide, Color c, float full)
+            {
+                for (int i = 1; i < way.Length; i++) { Vector3 a = On(way[i - 1]), b = On(way[i]); if ((b - a).sqrMagnitude > 1e-8f) Line(a, b, b - a, b - a, wide, c, full, full); }
+            }
+            var c = Color.Lerp(new Color(1f, 0.86f, 0.50f), Color.white, 0.4f + 0.6f * s.New);
+            var edges = s.Plane.Edges[s.Row];
+            float beat = 0.72f + 0.20f * Mathf.Sin(time * 5f);
+            for (int i = 0; i < edges.Count; i++)
+            {
+                if (s.Row == (int)Knob.Tilt && i == edges.Count - 1) Dashes(On(edges[i][0]), On(edges[i][1]), Color.white, 0.75f);
+                else Along(edges[i], 0.0045f + 0.004f * s.New, c, beat + 0.25f * s.New);
+            }
+            if (s.New <= 0f || s.Was != s.Row) return;
+            var before = s.Plane.Before[s.Row];
+            for (int i = 0; i < before.Count; i++) if (s.Row != (int)Knob.Tilt || i < before.Count - 1) Along(before[i], 0.005f, Make.PlayerColors[p], 0.9f * Mathf.Clamp01(s.New * 1.6f));
+        }
+
+        void Dashes(Vector3 a, Vector3 b, Color c, float full)
+        {
+            const int dashes = 13;
+            for (int i = 0; i < dashes; i++) Line(Vector3.Lerp(a, b, (i + 0.2f) / dashes), Vector3.Lerp(a, b, (i + 0.8f) / dashes), b - a, b - a, 0.0035f, c, full, full);
         }
 
         void Trail(int p, Side s, in Fold.Sim.Plane plane)
@@ -398,15 +446,15 @@ namespace Fold
                 float speed = vel.magnitude;
                 // Behind it, on the way it goes, not the way it points: that would make anyone dizzy.
                 if (speed > 1f) { var flat = vel / speed; flat.y = Mathf.Clamp(flat.y, -0.75f, 0.6f); s.Way = Vector3.Slerp(s.Way, flat.normalized, Toward(2.6f, dt)); }
-                eye = at - s.Way * (2.7f + 0.035f * speed) + Vector3.up * 0.95f;
+                eye = at - s.Way * (2.05f + 0.035f * speed) + Vector3.up * 0.80f;
                 look = at + s.Way * 5f + Vector3.up * 0.1f;
                 fov = 60f + Mathf.Clamp(speed * 0.45f, 0f, 14f); quick = Mathf.Lerp(3f, 11f, Ease(s.Since / 0.9f));
             }
             else
             {
                 s.Orbit += dt;
-                float a = Mathf.Atan2(-s.Way.x, -s.Way.z) + s.Orbit * 0.28f, out_ = Mathf.Lerp(3f, 5.2f, Ease(s.Orbit / 2.5f));
-                eye = s.Shown + new Vector3(Mathf.Sin(a) * out_, Mathf.Lerp(1.4f, 2.7f, Ease(s.Orbit / 2.5f)), Mathf.Cos(a) * out_);
+                float a = Mathf.Atan2(-s.Way.x, -s.Way.z) + s.Orbit * 0.28f, out_ = Mathf.Lerp(2.4f, 4f, Ease(s.Orbit / 2.5f));
+                eye = s.Shown + new Vector3(Mathf.Sin(a) * out_, Mathf.Lerp(1.2f, 2.1f, Ease(s.Orbit / 2.5f)), Mathf.Cos(a) * out_);
                 look = s.Shown + Vector3.up * 0.2f;
                 fov = 55f; quick = 4f;
             }

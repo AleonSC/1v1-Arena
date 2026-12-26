@@ -128,7 +128,7 @@ namespace Buzz
             {
                 eye = at + nose * 0.10f + up * 0.07f;
                 look = turn;
-                roll = Mathf.Lerp(roll, bank * 0.75f, Ease(12f, dt));
+                roll = Mathf.Lerp(roll, bank * 0.5f, Ease(12f, dt));
                 placed = false; off = -nose * 0.6f;
                 Set(eye, look, 92f + 12f * boost, roll, narrow, dt);
                 return;
@@ -146,7 +146,8 @@ namespace Buzz
 
             float far = 1.42f + 0.34f * fast + 0.2f * boost + (narrow ? 0.12f : 0f);
             var spot = Behind(at, far, -nose) + Vector3.up * (0.40f + 0.05f * fast);
-            Vector3 aim = at + nose * 2.6f + Vector3.up * 0.10f;
+            // Partly at where the course goes: it sees round the bend, and steering moves the drone across the picture instead of swinging the house about.
+            Vector3 aim = at + Vector3.Lerp(nose, Course.Way(d.S + 2.4f), 0.4f).normalized * 2.6f + Vector3.up * 0.10f;
             wide = 68f + 10f * fast + 8f * boost;
 
             intro = stage == 2 ? Mathf.MoveTowards(intro, 1f, dt * 1.2f) : Mathf.Min(0.92f, intro + dt * 0.36f);
@@ -167,13 +168,13 @@ namespace Buzz
             }
 
             var want = Out(spot, 0.17f) - at;
-            off = placed ? Vector3.Lerp(off, want, Ease(11f, dt)) : want;
+            off = placed ? Vector3.Lerp(off, want, Ease(14f, dt)) : want;
             // Something in between: come closer, at once; and back again without any hurry.
             float clear = Mathf.Max(0.28f, Clear(at, at + off, 0.09f));
             room = !placed || clear < room ? Mathf.Lerp(room, clear, placed ? Ease(24f, dt) : 1f) : Mathf.Lerp(room, clear, Ease(3.5f, dt));
             eye = Out(at + off * room + slide, 0.10f);
             to = Quaternion.LookRotation(aim - eye);
-            look = placed ? Quaternion.Slerp(look, to, Ease(13f, dt)) : to;
+            look = placed ? Quaternion.Slerp(look, to, Ease(17f, dt)) : to;
             roll = Mathf.Lerp(roll, bank * 0.22f, Ease(6f, dt));
             placed = true;
             Set(eye, look, wide, roll, narrow, dt);

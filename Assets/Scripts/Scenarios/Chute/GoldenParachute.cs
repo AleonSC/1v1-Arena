@@ -16,22 +16,22 @@ public class GoldenParachute : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "Behind you",
-        Goal = "Two of you jump, with one parachute. Have it on your back when it opens.",
+        Goal = "Two of you, one parachute. Be wearing it when it opens.",
         Rules = new[]
         {
-            ("Catch it", "Dive to get down to it, and touch it."),
-            ("Buckles", "While you have it on, it buckles itself up. The fourth buckle opens it, and you win."),
-            ("Too low", "At 420 m it opens by itself, for whoever has it."),
-            ("Fight for it", "A lunge grabs it. Then both of you tug: hammer the button. Buckles help to hold on."),
-            ("Mind your way", "Geese and falling pianos cost you a buckle, or the parachute. Balloons just bounce."),
+            ("Catch it", "Dive down to it and touch it."),
+            ("Buckles", "They close while you wear it. The fourth one wins."),
+            ("Too low", "At 420 m it opens for whoever has it."),
+            ("Fight for it", "Lunge to grab it, then hammer the button to tug it away."),
+            ("Watch out", "Geese and pianos cost you a buckle, or the parachute."),
         },
         Controls = new[]
         {
             new Briefing.Binding("Steer", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Dive (let go to brake)", "Hold [Space]", "Hold [Right Shift]", "Hold [A]"),
-            new Briefing.Binding("Lunge, or roll away with it on", "[Click] or [F]", "[Enter]", "[RT]"),
+            new Briefing.Binding("Dive (let go: brake)", "Hold [Space]", "Hold [Right Shift]", "Hold [A]"),
+            new Briefing.Binding("Lunge (wearing it: roll)", "[Click] or [F]", "[Enter]", "[RT]"),
             new Briefing.Binding("Tug", "Hammer [Click] or [F]", "Hammer [Enter]", "Hammer [RT]"),
-            new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
+            new Briefing.Binding("Music", "[M]", "[M]", ""),
         },
     };
     public override bool UsesMouse => true;

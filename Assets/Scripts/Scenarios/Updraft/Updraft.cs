@@ -16,31 +16,30 @@ public class Updraft : Scenario
     public override string Title => "Updraft";
     public override Briefing Briefing => new Briefing
     {
-        View = "Balcony, then behind your own plane",
+        View = "Behind your plane",
         Goal = "Fold a better paper plane than your rival, and throw it.",
-        TimeUp = "More points win",
+        TimeUp = "Most points wins",
         Rules = new[]
         {
-            ("Fold", "Six settings. The air is real: weight, wings and flaps decide how it flies."),
-            ("Test glide", "Every change is flown at once in still air. Its advice says what to fix."),
-            ("Throw", "Aim, hold to wind up, let go. Holding too long makes your hand shake."),
-            ("Ride the wind", "Birds circle where warm air rises. Behind tall houses the air is rough."),
-            ("Points", $"{Rules.PerMetre:0} for each metre, {Rules.PerSecond:0} for each second in the air. Tricks and close shaves on top."),
-            ("Marked roofs", $"Land on one for {Rules.Marked[0]} to {Rules.Marked[2]} points, twice that inside the ring."),
+            ("Fold", "Six settings. A test glide shows each change, and says what to fix."),
+            ("Throw", "Aim, hold to wind up, let go. Too long and your hand shakes."),
+            ("Wind", "Birds circle where warm air rises. Behind tall houses it's rough."),
+            ("Points", $"{Rules.PerMetre:0} a metre, {Rules.PerSecond:0} a second in the air, plus tricks and close shaves."),
+            ("Marked roofs", $"Land on one for {Rules.Marked[0]} to {Rules.Marked[2]} points, double inside the ring."),
         },
         Controls = Controls.SoloMachine
             ? new[]
             {
                 new Briefing.Binding("Choose a setting", "[W] [S] or [Mouse]", "[W] [S] or [Mouse]", "[Left stick]"), new Briefing.Binding("Change it", "[A] [D] or [Click]", "[A] [D] or [Click]", "[Left stick]"),
                 new Briefing.Binding("Done folding", "[Space]", "[Space]", "[A]"), new Briefing.Binding("Aim", "[Mouse] or [W] [A] [S] [D]", "[Mouse] or [W] [A] [S] [D]", "[Left stick]"),
-                new Briefing.Binding("Throw: hold, let go", "[Click] or [Space]", "[Click] or [Space]", "[A]"), new Briefing.Binding("Watch your rival's plane", "[Space]", "[Space]", "[A]"),
-                new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
+                new Briefing.Binding("Throw (hold, let go)", "[Click] or [Space]", "[Click] or [Space]", "[A]"), new Briefing.Binding("Watch rival's plane", "[Space]", "[Space]", "[A]"),
+                new Briefing.Binding("Music", "[M]", "[M]", ""),
             }
             : new[]
             {
                 new Briefing.Binding("Choose a setting", "[W] [S]", "[Up] [Down]", "[Left stick]"), new Briefing.Binding("Change it", "[A] [D]", "[Left] [Right]", "[Left stick]"),
                 new Briefing.Binding("Done folding", "[Space]", "[Enter]", "[A]"), new Briefing.Binding("Aim", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-                new Briefing.Binding("Throw: hold, let go", "[Space]", "[Enter]", "[A]"), new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
+                new Briefing.Binding("Throw (hold, let go)", "[Space]", "[Enter]", "[A]"), new Briefing.Binding("Music", "[M]", "[M]", ""),
             },
     };
 

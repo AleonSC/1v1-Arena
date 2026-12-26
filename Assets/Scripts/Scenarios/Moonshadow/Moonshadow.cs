@@ -17,16 +17,14 @@ public class Moonshadow : Scenario
     {
         View = "Third person",
         Goal = "Kill the other ninja. First to win two rounds.",
-        TimeUp = "Whoever has more health left wins the round",
+        TimeUp = "Most health wins the round",
         Rules = new[]
         {
-            ("Assassinate", "Get right behind them, or above them, without having been seen: one stab is enough."),
-            ("Combo", "Every light hit makes your next heavy faster and harder, up to three."),
-            ("Block", "Block just as a blow lands: a perfect parry, and they're stunned. Hold it too long and it breaks."),
-            ("Dodge, feint", "Tap dash while you block to roll clear. Block early in your own heavy to call it off."),
-            ("Lanterns", "Behind paper, a lantern shows where you are. Put it out."),
-            ("Noise", "Running is heard, sneaking isn't. White arcs show what you hear."),
-            ("Climb", "Run at a wall and hold jump. Lines, poles and beams can be walked on."),
+            ("Assassinate", "Get behind or above them unseen: one stab kills."),
+            ("Combo", "Each light hit makes your next heavy stronger, up to three."),
+            ("Block", "Just as a blow lands, it stuns them. Too long and it breaks."),
+            ("Dodge, feint", "Tap dash while blocking to roll. Block early to cancel your heavy."),
+            ("Stay hidden", "Put lanterns out: they show you through paper. Running is heard."),
         },
         Controls = new[]
         {

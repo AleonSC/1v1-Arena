@@ -19,23 +19,22 @@ public class BuzzOff : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "3D drone race",
-        Goal = "Fly your tiny drone " + Rules.Laps + " times round the house before your rival does.",
-        TimeUp = "Whoever got further wins",
+        Goal = "Fly " + Rules.Laps + " laps round the house before your rival does.",
+        TimeUp = "Furthest ahead wins",
         Rules = new[]
         {
-            ("Steering", "Let go and it follows the lights by itself. Steer to cut corners and dodge things."),
-            ("Boost", "Runs on charge. Hoops give the most, but they hang where it's tight."),
-            ("Close shaves", "Fly fast right along a wall, without touching it: that charges too."),
-            ("Behind them", "Stay right on their tail and you take their charge."),
-            ("Crashes", "Scraping costs speed. Hitting something head-on costs about two seconds."),
-            ("The house", "The train, the pendulum, the toast, the fan and the cat don't stop for anybody."),
+            ("Steering", "Let go and it follows the lights. Steer to cut corners."),
+            ("Boost", "Runs on charge. Hoops give the most."),
+            ("More charge", "Skim a wall without touching, or stay on your rival's tail."),
+            ("Crashes", "Scrapes slow you. Head-on costs two seconds."),
+            ("Watch out", "Train, pendulum, toast, fan and cat won't stop for you."),
         },
         Controls = new[]
         {
             new Briefing.Binding("Fly (up is up)", "[Mouse] or [W] [A] [S] [D]", "[Arrows] or [I] [J] [K] [L]", "[Left stick]"),
             new Briefing.Binding("Boost", "Hold [Space] or [Click]", "Hold [Right Shift] or [Enter]", "Hold [A] or [RT]"),
             new Briefing.Binding("Brake, turn tighter", "Hold [C]", "Hold [H]", "Hold [B]"),
-            new Briefing.Binding("Goggles on or off", "[R]", "[U]", "[X]"),
+            new Briefing.Binding("Goggles", "[R]", "[U]", "[X]"),
         },
     };
     public override float TimeLimit => Rules.TimeLimit;

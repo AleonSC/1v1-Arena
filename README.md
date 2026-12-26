@@ -58,8 +58,8 @@ For friends who are somewhere else.
   host's firewall — Windows usually asks the first time you host.
 - The red player's machine runs the match; the blue player's and the spectators' stream the picture (~30 updates/sec). Everything goes through the host's machine, so the best connection should host.
   Expect the joiner to feel the ping: next to nothing over LAN, typically 5–40 ms over a direct Tailscale connection.
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Golden Parachute, Drop Quiz, Taken, Small Town, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane and The Handoff the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Golden Parachute, Taken, Small Town, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Golden Parachute, Drop Quiz, Taken, Small Town, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause and The Handoff the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Golden Parachute, Taken, Small Town, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause and the board games, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - In Ripcord the joiner's pull is judged on their own screen, so ping doesn't spoil the timing. In Redline the joiner's whole car runs on their own machine, for the same reason.
 - In Cube Rage the joiner's pieces move at once; the host is told after.
@@ -379,6 +379,35 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 - **Crashing:** ride into your rival or a shelf at speed and things fly out. Pick up your own again before they're swept away.
 - Towers of tins fall over, and slow down whoever does it.
 - Time-out after 3 minutes: most things in the cart wins.
+
+**Probable Cause (first person, split screen locally):** a traffic stop at night. One of you is the driver with four packages in the car, the other the officer. You swap every time. On one screen the officer can peek, so it's best online, on two computers, or against the bot.
+
+| Driver | Player 1 | P2 | Gamepad |
+|---|---|---|---|
+| Look | Mouse | I J K L | Right stick |
+| Take a package, hide it (hold) | Click | Enter | RT |
+| Answer; stall | A W D; S | Left Up Right; Down | Left stick |
+| Hold it down in your lap (hold) | C | H | B |
+| "Look over there!" (twice) | Space | Right Shift | A |
+
+| Officer | Player 1 | P2 | Gamepad |
+|---|---|---|---|
+| Look | Mouse | I J K L | Right stick |
+| Walk; answer the radio | W A S D | Arrows | Left stick |
+| Ask, use, search (hold) | Click | Enter | RT |
+| Bend down | C | H | B |
+| Slap the roof | Space | Right Shift | A |
+| Dog, in the search | R | U | X |
+
+1. **Before the stop (25 seconds):** the driver picks 5 of 16 hiding spots and learns their story. The officer brings a dog (says which part of the car smells), a crowbar (one more look) or a headset (short radio calls, siren off from anywhere).
+2. **The stop (2 minutes):** the officer asks four questions and runs the papers at their own car. The driver answers with their story, stalls, and hides the packages when nobody's looking.
+3. **The search (45 seconds):** the officer leans in at the windows and has 2 looks, 3 or 4 if they're suspicious. Spots that are built in cost 2. A package that was never hidden is found at once.
+
+- **Chances:** a radio call, a passing truck, a hat in the wind and a stuck siren each keep the officer busy for a while. So do the papers.
+- **Being seen** with a package fills the officer's eye. Full means caught red-handed. In your lap it hardly shows, unless they bend down to look.
+- **Suspicion** goes up from wrong answers, silence, noise and glimpses. Slapping the roof makes the driver jump, and drop what they're doing.
+- **Nerves:** in the search the driver presses on the heartbeat. Whoever loses their nerve flinches, and the officer sees how close they are. A lid that was closed in a hurry sits a bit crooked.
+- Nothing found, or out of time: the driver wins.
 
 **The Handoff (wildcard):** not on the TV. It turns up by itself between two rounds. You meet on a foggy bridge to swap briefcases, and yours is full of gold or empty.
 
@@ -725,7 +754,7 @@ Vs bot / online the arrows turn the cube too.
 - **Nobody buzzes?** Then you both answer in secret, and everyone who's wrong loses a bolt.
 - **Numbers:** you both turn a dial, and the nearest wins. Exactly right also gives you a bolt back.
 **Updraft (balcony, then behind your own plane):** two players at the top of a skyscraper, one sheet of paper each. Fold a plane, throw it, and the air does the rest.
-1. **Fold (60 seconds):** six settings. Every change is flown at once in still air, and the chart says what's wrong with it. Up/down to choose, left/right to change, Action when done. Or the mouse vs the bot and online.
+1. **Fold (60 seconds):** six settings. Every change is flown at once in still air, and the chart says what's wrong with it. The plane in your hands turns to show the part you're changing, which lights up. Up/down to choose, left/right to change, Action when done. Or the mouse vs the bot and online.
 2. **Throw:** aim, hold Action (or click) to wind up, let go. Hold too long and your hand shakes. The dots show how it will set off; gusts can still change that.
 3. **Fly:** nothing left to do but watch. Vs the bot and online, Action shows your rival's plane.
 
@@ -767,7 +796,7 @@ Vs bot / online the arrows turn the cube too.
 | C (or Left Ctrl) | Hold: sneak, crawl under cars | | H | B |
 
 - **Tiny one:** stand by a gem for a second to work it loose. The eye on your screen shows how close you are to being spotted: running in the open fills it fast, sneaking slowly. Cracks in the table are too narrow for a hand, houses have mouse holes, cars and trees take one slap for you, and next to a figure you pass for one if you hold still.
-- **Giant:** look for whatever moves. You can hold one roof up at a time, but can't walk while you do. A thump gives away anyone who isn't crouching. When the 3 minutes are up you win.
+- **Giant:** look for whatever moves. Whenever a gem is taken, a ring on the table shows you roughly where for 5 seconds. You can hold one roof up at a time, but can't walk while you do. A thump gives away anyone who isn't crouching. When the 3 minutes are up you win.
 
 **Buzz Off (3D drone race, split screen locally):** two four-centimetre drones, twice round a house on Christmas night. First home wins.
 
@@ -836,6 +865,7 @@ Vs bot / online the arrows turn the cube too.
 | Getaway | Behind your car (split screen locally) | Robber: grab 4 bags and get out of the city. Cop: wreck or arrest them first (3 minutes) |
 | Claim Jumpers | Third person (split screen locally) | First to 50 ore in the silo (3 minutes; time-out: most ore, then most on the line) |
 | Express Lane | Third person (split screen locally) | Get everything on your list, then through a register (3 minutes; time-out: most things in the cart) |
+| Probable Cause | First person (split screen locally) | Driver: hide 4 packages and get through the search. Officer: catch them at it, or find one (about 3 minutes) |
 | The Handoff (wildcard) | From the side | Nobody has to lose: see above |
 
 ## Add a scenario
@@ -859,7 +889,7 @@ sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` a
 
 Whenever what is sent changes (a new number in `HudData()`, another order), or the rules of Square Up, which both machines play out, add one to `Format` in `Core/Net/NetSession.cs`: that's how two versions of the game know not to play each other. A new game needs nothing, the list of games counts by itself.
 
-Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `SmallTown.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs`, `Stopgap.cs`, `FloorWar.cs`, `TheFloorIsLava.cs`, `Getaway.cs`, `ClaimJumpers.cs`, `ExpressLane.cs` and `Handoff.cs`
+Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `SmallTown.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs`, `Stopgap.cs`, `FloorWar.cs`, `TheFloorIsLava.cs`, `Getaway.cs`, `ClaimJumpers.cs`, `ExpressLane.cs`, `ProbableCause.cs` and `Handoff.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
 `AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `DropQuiz.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs`, `Updraft.cs` and `BuzzOff.cs` send the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`. `ClaimJumpers.cs` sends the whole game with what has just happened, and the joiner plays up to five frames ahead of it.
 **Spectators** get what Player 2's machine gets, and run the same code: `NetSession.Watching` is true there, and they send nothing. So a joiner that plays ahead or shows its own choices at once mustn't do that while watching (see `Hockey/Sim/Online.cs`, `Moonshadow.cs`), and `Make.PlayerName(p)` gives the right names.
@@ -1035,6 +1065,9 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Mart/` — Express Lane. `Sim/` is the game itself (no scene objects, 60 steps a second): `MartSim.cs` (carts, crashes, what falls out, the registers), `Shopper.cs` (one of the two), `Shop.cs` (the floor plan, what stands where, finding the way), `Goods.cs` (the 48 things for sale), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `ExpressLane.cs` ties it to the match and `MartState.cs` is one moment of it, from the simulation or the network. `MartView.cs` (cameras, shelves, what happens), `MartCart.cs` (a cart and whoever pushes it: the same people as in the living room, see `Core/Den/Sim/Stance.Shopping.cs`), `MartTower.cs` (tins), `MartLook.cs` (models, materials, signs), `MartHud.cs`, `MartSounds.cs` and `MartAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Mart/` + `Resources/Mart/` — its shop, goods, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Mart/README.md)
+- `Scenarios/Cause/` — Probable Cause. `Sim/` is the traffic stop itself (no scene objects, 60 steps a second): `StopSim.cs` (hands, eyes, questions, trouble, the search), `Car.cs` (the 16 hiding spots, and what can't be seen through), `Rules.cs` (every number to tune, and everything that's said), `Brains.cs` (both bots), `Layout.cs` (the car's plan for Blender).
+  `ProbableCause.cs` ties it to the match and `CauseState.cs` is one moment of it, from the simulation or the network. `CauseView.cs` (what happens), `CauseEye.cs` (cameras), `CauseWagon.cs` (the car, its lids and what swings in it), `CauseBody.cs` and `CausePose.cs` (the two people), `CauseMirrors.cs`, `CauseNight.cs` (torch, headlights, strobes), `CauseRoad.cs` (what grows and drives by there), `CauseLook.cs` (models), `CauseHud.cs`, `CauseSounds.cs` and `CauseAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+- `Art/Cause/` + `Resources/Cause/` — its car, road, people and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Cause/README.md)
 - `Scenarios/Handoff/` — The Handoff. `Sim/` is the game itself (no scene objects): `Rules.cs` (points, times, how often it comes, what they can say), `Deal.cs` (what both of them do), `Brain.cs` (bot, and what it remembers), `Scene.cs` (who stands where, the cases, the camera), `Online.cs`.
   `Handoff.cs` ties it to the match; `BridgeView.cs` (what happens), `BridgeLook.cs` (models, materials, fog), `BridgeHud.cs`, `BridgeSounds.cs` and `BridgeAudio.cs` turn it into picture and sound. The players are the kids of the living room, in their own clothes: `Core/Den/Sim/Stance.Bridge.cs` has their poses. Tested in `Tests/`.
 - `Art/Handoff/` + `Resources/Handoff/` — its bridge, briefcase, moth and pictures, made in Blender by script, and their shaders. [How to change them](Art/Handoff/README.md)
@@ -1254,6 +1287,7 @@ All in `Scenarios/SmallTown/Sim/Rules.cs`:
 - `Gems`, `Needed`, `Indoors`, `GemTime` — how many there are, how many win, and how long one takes to work loose
 - `RunSpeed`, `SneakSpeed`, `CrackSpeed`, `DiveWait` — how quick the tiny one is
 - `NoticeRun`, `NoticeSneak`, `NoticeStill`, `SpottedHold` — seconds in the open before they're spotted, and how long the giant then sees where they are
+- `HintWide`, `HintTime` — how rough an idea the giant gets of where a gem was taken, and for how long
 - `PalmTime`, `FingerTime`, `FistTime` — how much warning the hand gives; `PalmWide`, `PalmLong` — how much it covers; `FistWait` — how often it can thump
 - `LiftTime` — how fast a roof comes off; `WalkSpeed` — how fast the giant gets round the table
 
@@ -1337,12 +1371,15 @@ All in `Scenarios/Updraft/Sim/Rules.cs`:
 
 What each step of a setting means is in `Design.cs`. In `Brain.cs`, the skill sets how well the bot folds and aims.
 
+Only for the eye, not for how it flies: `FlapMore`, `TiltMore`, `FinMore` in `FoldPlane.cs` (how much stronger a setting is drawn than it is), and in `FoldView.cs` `Larger` (the size of the planes) and `Shows` (how one is held for each setting).
+
 ## Tune Buzz Off
 All in `Scenarios/Buzz/Sim/Rules.cs`:
 - `Laps`, `TimeLimit` — how long a race lasts
 - `Cruise`, `Boosted`, `Braked`, `SpeedUp`, `Dive` — how fast drones are
-- `Yaw`, `Pitch`, `BrakeTurn`, `BoostTurn`, `Answer`, `Grip` — how tight they turn, and how much they slide
-- `Guide` — how hard a drone steers itself while you let go
+- `Swing`, `SwingWide`, `Lift`, `BrakeTurn`, `BoostTurn` — how far the stick turns a drone away from the course, where it's tight and where there's room
+- `Follow`, `Yaw`, `Pitch`, `Answer`, `Grip` — how quickly it gets there, and how much it slides
+- `Home`, `Edge` — how hard it comes back to the line while you let go, and when it's about to get lost
 - `BoostUse`, `HoopCharge`, `ShaveCharge`, `ShaveNear` — what boost costs, and what earns it back
 - `TowSteal`, `TowSpeed`, `ChaseMost` — how much it helps to be behind
 - `CrashAt`, `ScrapeCosts`, `TumbleTime`, `HoldTime`, `SetBack` — what counts as a crash, and what it costs
@@ -1425,6 +1462,20 @@ All in `Scenarios/Mart/Sim/Rules.cs`:
 - `SweptAfter` — how long things stay on the floor
 
 In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot shops. Goods and departments are in `Goods.cs` and `Art/Mart/goods.py`, in the same order.
+
+## Tune Probable Cause
+All in `Scenarios/Cause/Sim/Rules.cs`:
+- `RigSeconds`, `StopSeconds`, `SearchSeconds` — how long each part lasts
+- `Packages`, `Rigs` — how much there is to hide, and in how many spots
+- `Seen…`, `SureTime`, `Cone`, `SightRange`, `GlimpseWorth` — how plain a package is to see, how long until the officer is sure, and what a glimpse is worth
+- `Questions`, `AnswerTime`, `StallTime`, `PapersAfter`, `PapersTime` — the talk
+- `WrongWorth`, `SilentWorth`, `NoiseWorth`, `HonkWorth` — what makes the officer suspicious
+- `FirstTrouble`, `TroubleLeast`, `TroubleMost`, `CallLength`, `BlindTime` — how often something comes up, and how long it takes
+- `LookTheres`, `LookAwayTime`, `SlapWait`, `StartleTime` — both players' tricks
+- `Budget`, `Wary`, `Certain`, `SearchEasy`, `SearchHard`, `Decoys` — the search
+- `BeatSlow`, `BeatFast`, `BeatWindow`, `NerveHit`, `NerveMiss` — the driver's heart
+
+Questions, answers and excuses are at the bottom of the same file. How long each spot takes, how loud it is and how much fits is in `Car.cs`; if you move one, the car has to be made again: see `Art/Cause/README.md`. In `Brains.cs`, the `By(easy, hard)` pairs set how good the bots are.
 
 ## Tune The Handoff
 To try it at once: **Tools → 1v1 Arena → Next Round Is The Handoff** in Unity. Then all in `Scenarios/Handoff/Sim/Rules.cs`:

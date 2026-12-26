@@ -34,14 +34,7 @@ namespace Buzz.Sim
             float sway = Mathf.Sin(a * 1.3f) * 0.6f + Mathf.Sin(a * 2.9f + 1f) * 0.4f;
             float dip = Mathf.Sin(a * 1.7f + 2f) * 0.6f + Mathf.Sin(a * 3.1f) * 0.4f;
             var to = Course.At(d.S + ahead) + right * (go.x + sway * lazy) + up * (go.y + dip * lazy) - d.Pos;
-            Race.Point(to.normalized, out float yaw, out float pitch);
-            float steep = 1f / Mathf.Max(0.36f, Mathf.Cos(d.Pitch * Mathf.PI / 180f));
-            var stick = new Stick
-            {
-                Fly = new Vector2(Mathf.Clamp(Race.Apart(d.Yaw, yaw) * 9f / (Rules.Yaw * steep), -1f, 1f), Mathf.Clamp((pitch - d.Pitch) * 9f / Rules.Pitch, -1f, 1f)),
-                Brake = brake > 0f,
-                Boost = boosting,
-            };
+            var stick = new Stick { Fly = Race.Steer(d, to.normalized, brake > 0f, boosting), Brake = brake > 0f, Boost = boosting };
             brake -= Rules.Dt * 2f;
             return stick;
         }

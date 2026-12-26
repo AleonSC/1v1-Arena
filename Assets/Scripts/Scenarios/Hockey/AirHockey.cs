@@ -16,23 +16,21 @@ public class AirHockey : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = GameManager.LocalPlayer < 0 ? "From the side" : "From your end",
-        Goal = $"Be the first to score {Rules.GoalsToWin} goals.",
-        TimeUp = "More goals wins",
+        Goal = $"First to {Rules.GoalsToWin} goals wins.",
+        TimeUp = "Most goals wins. Tied? Golden goal",
         Rules = new[]
         {
-            ("Power-ups", "Shoot the puck over a coin. It goes to whoever hit the puck last. You can hold one."),
-            ("What they do", "Fireball, ghost puck, shield, giant mallet, freeze, and three pucks at once."),
-            ("The table", "Watch the scoreboard: bumpers, portals, a black hole, a windmill, sliding goals and wide goals."),
-            ("Fireball", "It knocks away whoever stops it. A shield puts it out."),
-            ("Seven seconds", "Sit on the puck for longer and it's blown over to your rival."),
-            ("Golden goal", "Level when the time is up? The next goal wins, and the goals keep growing."),
+            ("Power-ups", "Shoot the puck over a coin to win one. You can hold one."),
+            ("The table", "It changes: bumpers, portals, a black hole, moving goals."),
+            ("Fireball", "Knocks away whoever stops it. A shield puts it out."),
+            ("Seven seconds", "Keep the puck longer and it's blown to your rival."),
         },
         Controls = GameManager.LocalPlayer < 0
-            ? new[] { Briefing.Move, new Briefing.Binding("Use power-up", "[Space]", "[Enter]", "[A]"), new Briefing.Binding("Music on/off", "[M]", "[M]", "") }
+            ? new[] { Briefing.Move, new Briefing.Binding("Use power-up", "[Space]", "[Enter]", "[A]"), new Briefing.Binding("Music", "[M]", "[M]", "") }
             : new[]
             {
                 new Briefing.Binding("Move", "[Mouse]", "[Mouse]", "[Left stick]"), new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Arrows]", ""),
-                new Briefing.Binding("Use power-up", "[Click]", "[Click]", "[A]"), new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
+                new Briefing.Binding("Use power-up", "[Click]", "[Click]", "[A]"), new Briefing.Binding("Music", "[M]", "[M]", ""),
             },
     };
 

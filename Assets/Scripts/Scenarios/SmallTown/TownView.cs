@@ -57,7 +57,7 @@ namespace Tiny
         readonly Stuff[] stuff = new Stuff[Town.Things.Length];
         readonly Transform[] wagons = new Transform[Rules.Wagons], gems = new Transform[Rules.Gems];
         readonly Transform decoy, key;
-        readonly MeshRenderer aim, under;
+        readonly MeshRenderer aim, under, hint, ripple;
         readonly List<Mesh> made = new List<Mesh>();
 
         TownState now = new TownState();
@@ -124,11 +124,13 @@ namespace Tiny
             people = new TownPeople(root, big);
             aim = TownLook.Flat("Aim", root);
             under = TownLook.Flat("Under the roof", root);
+            hint = TownLook.Flat("Somewhere here", root);
+            ripple = TownLook.Flat("Somewhere here, ripple", root);
 
-            // Neither sees their own body, and only the giant sees where their hand would come down.
+            // Neither sees their own body, and only the giant sees where their hand would come down and roughly where a gem has gone.
             TownLook.Layer(people.Big.Root, Make.PrivateLayer(Small));
             TownLook.Layer(people.Small.Root, Make.PrivateLayer(big));
-            aim.gameObject.layer = under.gameObject.layer = Make.PrivateLayer(big);
+            aim.gameObject.layer = under.gameObject.layer = hint.gameObject.layer = ripple.gameObject.layer = Make.PrivateLayer(big);
 
             for (int i = 0; i < 2; i++)
             {
@@ -443,10 +445,20 @@ namespace Tiny
             if (player == Small || (e.At - s.Giant.Eye).magnitude > 32f) cams[player].cullingMask = ~0; // the giant has to get out of their own head first
         }
 
-        /// <summary>Where the hand would come down, and the house whose roof they could lift.</summary>
+        /// <summary>Where the hand would come down, the house whose roof they could lift, and roughly where the last gem went.</summary>
         void Marks(TownState s)
         {
             var g = s.Giant;
+            hint.enabled = ripple.enabled = s.Outcome == 0 && s.Hint.Left > 0f;
+            if (hint.enabled)
+            {
+                // A ring, with ripples going out from its edge: nothing points at the middle, since that isn't where they are.
+                float shown = Mathf.Clamp01(s.Hint.Left / 1.2f) * Mathf.Clamp01((Rules.HintTime - s.Hint.Left) * 4f), out_ = Mathf.Repeat((Rules.HintTime - s.Hint.Left) / 1.1f, 1f);
+                hint.transform.position = ripple.transform.position = V(s.Hint.At, 0.09f);
+                float wide = Rules.HintWide, wider = wide + 2.2f * out_;
+                TownLook.Mark(hint, new Color(1f, 0.80f, 0.28f, 0.95f * shown), Vector2.one * wide, wide, 0.7f);
+                TownLook.Mark(ripple, new Color(1f, 0.80f, 0.28f, 0.6f * shown * (1f - out_)), Vector2.one * wider, wider, 0.7f);
+            }
             bool on = s.Outcome == 0 && g.Doing == Strike.None && g.Hurt <= 0f;
             aim.enabled = on;
             var own = colors[big];
