@@ -178,7 +178,7 @@ public struct PointerEvent
 ///
 /// Point-and-click scenarios use Controls.Pointer(player), which works when each human has their own mouse.
 ///
-/// Building games use Controls.LocalHand(who):
+/// Building games, and Floor War, use Controls.LocalHand(who):
 ///   Player 1: the mouse, right click cancel, Q / E tools, 1 to 0 and Z X C V B pick a tool, F next weapon
 ///   Player 2: Arrows move a cursor, Enter click, Right Shift cancel, comma / period tools, slash next weapon
 ///   Alone on this machine: W A S D or arrows (or drag with the middle button) and the wheel move the view, Space switches it

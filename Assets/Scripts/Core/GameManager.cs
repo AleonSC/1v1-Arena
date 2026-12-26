@@ -64,6 +64,7 @@ public partial class GameManager : MonoBehaviour
         typeof(Updraft),
         typeof(BuzzOff),
         typeof(Stopgap),
+        typeof(FloorWar),
     };
     /// <summary>What turns up between two of them now and then. It isn't on the TV.</summary>
     static readonly Type wildcard = typeof(Handoff);
