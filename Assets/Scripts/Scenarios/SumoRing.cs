@@ -217,7 +217,7 @@ public class SumoRing : Scenario
         zoom = Mathf.Lerp(zoom, Grappling ? 1f : 0f, 1f - Mathf.Exp(-5f * Time.deltaTime)); // lean in for a grapple
         focus = Vector3.Lerp(focus, Vector3.Lerp(Vector3.ClampMagnitude(mid, 5f) * 0.25f, mid, zoom), 1f - Mathf.Exp(-3f * Time.deltaTime)); // right on it, clear of the choices at the top
         cam.transform.localPosition = focus + Vector3.Lerp(new Vector3(0, 16, -12.5f), new Vector3(0, 10.5f, -8f), Progress) * (1f - 0.18f * zoom);
-        cam.transform.localRotation = Quaternion.LookRotation(focus + new Vector3(0, -0.5f, 0.6f) - cam.transform.localPosition);
+        cam.transform.localRotation = Quaternion.LookRotation(focus + new Vector3(0, -0.5f, 0.6f + 0.9f * zoom) - cam.transform.localPosition);
     }
 
     protected override void Tick()
@@ -493,7 +493,7 @@ public class SumoRing : Scenario
         int played = Mathf.RoundToInt(d[g + 2]), won = Mathf.RoundToInt(d[g + 5]);
         bool reveal = d[g + 6] > 0.5f;
         SumoGrapple.Move did0 = MoveIn(d[g + 3]), did1 = MoveIn(d[g + 4]);
-        var r = new Rect(UI.W / 2f - 430f, 104f, 860f, 300f);
+        var r = new Rect(UI.W / 2f - 430f, 148f, 860f, 300f); // below the round's clock
         UI.Panel(r, UI.Dark);
 
         // The names, or what they just did.

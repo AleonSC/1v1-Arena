@@ -107,7 +107,7 @@ namespace Claim
             DrawSilos(d, view, w);
         }
 
-        /// <summary>How full both silos are, on either side of the match's own score, which reaches up to 310 from the middle.</summary>
+        /// <summary>How full both silos are, on either side of the scoreboard: it reaches up to 310 from the middle.</summary>
         void DrawSilos(Dig d, ClaimView view, float w)
         {
             float near = 340f, y = 16f, room = w / 2f - near - 16f;
@@ -134,9 +134,9 @@ namespace Claim
             }
             if (view.SinceRush < 4.5f)
             {
-                float t = view.SinceRush, a = Mathf.Clamp01(t * 6f) * Mathf.Clamp01((4.5f - t) * 2f), down = under ? 60f : 0f;
-                UI.Text(new Rect(0f, 112f + down, w, 84f), "GOLD RUSH!", Mathf.RoundToInt(62f * (1f + 0.5f * Mathf.Exp(-t * 9f))), UI.Alpha(ClaimLook.Gold, a), TextAnchor.MiddleCenter, true, 4);
-                UI.Text(new Rect(0f, 186f + down, w, 40f), "A nugget worth 10 is coming down in the middle", 26, UI.Alpha(Color.white, a), TextAnchor.MiddleCenter, true, 2);
+                float t = view.SinceRush, a = Mathf.Clamp01(t * 6f) * Mathf.Clamp01((4.5f - t) * 2f), down = under ? 28f : 0f;
+                UI.Text(new Rect(0f, 144f + down, w, 84f), "GOLD RUSH!", Mathf.RoundToInt(62f * (1f + 0.5f * Mathf.Exp(-t * 9f))), UI.Alpha(ClaimLook.Gold, a), TextAnchor.MiddleCenter, true, 4);
+                UI.Text(new Rect(0f, 218f + down, w, 40f), "A nugget worth 10 is coming down in the middle", 26, UI.Alpha(Color.white, a), TextAnchor.MiddleCenter, true, 2);
             }
         }
 

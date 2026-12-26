@@ -50,4 +50,6 @@ ClaimJumpers
 ExpressLane
 ProbableCause
 LooseEnds
+Ricochet
+SmallGods
 Handoff
