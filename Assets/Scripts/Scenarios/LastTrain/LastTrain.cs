@@ -16,24 +16,23 @@ public class LastTrain : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "Third person, turns",
-        Goal = "Hit your rival three times before they hit you.",
-        TimeUp = "Whoever has more hearts wins. Level? The next hit does",
+        Goal = "Hit your rival three times.",
+        TimeUp = "Most hearts wins. Tied? Next hit",
         Rules = new[]
         {
-            ("Turns", "You both pick three moves in secret. Then they play out at the same time."),
-            ("Beats", "Shoot beats kick. Kick beats duck. Duck beats shoot."),
-            ("One bullet", "Ducking loads the gun again. You both see who is loaded."),
-            ("Switch side", "Dodges a shot and a kick, but only once a turn."),
-            ("Kick", "Takes you a step closer. It only hits from close by."),
-            ("Tunnel", "The marked move is in a low tunnel. Duck or kick, or it hits you."),
+            ("Turns", "Both pick three moves in secret. Then they play out together."),
+            ("Beats", "Shoot beats kick, kick beats duck, duck beats shoot."),
+            ("One bullet", "Duck to reload. You both see who's loaded."),
+            ("Switch side", "Dodges a shot or a kick, once a turn."),
+            ("Tunnel", "On the marked move, duck or kick, or it hits you."),
         },
         Controls = new[]
         {
             new Briefing.Binding("Shoot", "[Space]", "[Enter]", "[A]"),
             new Briefing.Binding("Duck and load", "[S]", "[Down]", "[Left stick]"),
-            new Briefing.Binding("Step in and kick", "[W]", "[Up]", "[Left stick]"),
+            new Briefing.Binding("Step in, kick (up close)", "[W]", "[Up]", "[Left stick]"),
             new Briefing.Binding("Switch side", "[A] [D]", "[Left] [Right]", "[Left stick]"),
-            new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
+            new Briefing.Binding("Music", "[M]", "[M]", ""),
         },
     };
     public override float TimeLimit => Rules.Seconds;

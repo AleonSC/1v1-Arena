@@ -100,6 +100,9 @@ namespace Tiny.Sim
 
     public sealed class Decoy { public Vector2 At; public float Yaw, Left; }
 
+    /// <summary>Roughly where the last gem was taken, and for how much longer the giant is shown.</summary>
+    public sealed class Hint { public Vector2 At; public float Left; }
+
     /// <summary>
     /// The whole game without any scene objects: Town is the place, this is what happens in it. The host runs it and
     /// TownState copies out what both machines need to draw it.
@@ -110,6 +113,7 @@ namespace Tiny.Sim
         public readonly Giant Giant = new Giant();
         public readonly Train Train = new Train();
         public readonly Decoy Decoy = new Decoy();
+        public readonly Hint Hint = new Hint();
         public readonly System.Random Luck;
 
         public float Clock = Rules.Seconds, Time;
@@ -180,6 +184,7 @@ namespace Tiny.Sim
             if (Outcome != 0) return;
             Time += dt;
             Clock -= dt;
+            Hint.Left = Mathf.Max(0f, Hint.Left - dt);
             Roll(dt);
             Loom(giant, dt);
             if (Outcome == 0) Move(tiny, dt);
@@ -580,9 +585,17 @@ namespace Tiny.Sim
             Got[near] = true;
             r.Gems++; r.Digging = -1; r.Dug = 0f;
             Say(Happening.Gem, r.At, r.Gems);
-            if (r.Gems < Rules.Needed) return;
+            if (r.Gems < Rules.Needed) { Tell(r.At); return; }
             Outcome = 2;
             Say(Happening.Enough, r.At);
+        }
+
+        /// <summary>Gives the giant a general idea: a ring with the place in it, but hardly ever in the middle of it.</summary>
+        void Tell(Vector2 at)
+        {
+            var p = at + Heading(360f * (float)Luck.NextDouble()) * (Rules.HintWide * 0.85f * Mathf.Sqrt((float)Luck.NextDouble()));
+            Hint.At = new Vector2(Mathf.Clamp(p.x, -Town.East, Town.East), Mathf.Clamp(p.y, -Town.North, Town.North));
+            Hint.Left = Rules.HintTime;
         }
 
         void Wind(float dt)

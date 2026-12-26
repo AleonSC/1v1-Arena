@@ -397,23 +397,6 @@ def mat(name, w, h):
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
-def street(name, w, h):
-    """What's outside: the neighbours', late on a summer evening."""
-    im = ramp(w, h, ((0, '#0b1030'), (0.45, '#26285e'), (0.68, '#6a3f78'), (0.8, '#a85a6a'), (1, '#1a1626'))); d = ImageDraw.Draw(im); r = random.Random(6)
-    for i in range(90): x, y = r.randrange(w), r.randrange(int(h * .5)); c = r.randrange(120, 255); d.point((x, y), fill=(c, c, min(255, c + 20)))
-    d.ellipse((w * .72, 34, w * .72 + 46, 80), fill=(250, 240, 210)); d.ellipse((w * .72 + 12, 30, w * .72 + 54, 72), fill=hexed('#1a1d48'))
-    for x in range(-20, w, 26): t = r.uniform(26, 64); d.ellipse((x, h * .76 - t, x + 46, h * .9), fill=(20, 20, 40))
-    x = -30
-    while x < w:
-        wide, tall = r.randrange(120, 180), r.randrange(62, 92); top = h * .84 - tall; c = r.choice([(34, 30, 52), (42, 34, 50), (30, 34, 56)])
-        d.rectangle((x, top, x + wide, h), fill=c); d.polygon([(x - 12, top), (x + wide / 2, top - 44), (x + wide + 12, top)], fill=tuple(v // 2 for v in c))
-        for q in range(3):
-            if r.random() < .7: a = x + 18 + q * (wide - 36) / 3; d.rectangle((a, top + 18, a + 22, top + 42), fill=r.choice([(255, 208, 120), (255, 190, 96), (120, 170, 255)])); d.line((a + 11, top + 18, a + 11, top + 42), fill=c, width=2)
-        x += wide + r.randrange(24, 60)
-    d.rectangle((0, int(h * .92), w, h), fill=(24, 26, 34))
-    return im.filter(ImageFilter.GaussianBlur(0.7))
-
-
 def clock(name, w, h):
     im = Image.new('RGB', (w, h), (244, 238, 222)); d = ImageDraw.Draw(im); c = w / 2
     for i in range(12):
@@ -431,7 +414,7 @@ def arcade(name, w, h):
 
 
 def Decals():
-    im, shine = sheet('Decal', (('Spine', spine), ('Box', gamebox), ('Pizza', pizza), ('Chips', chips), ('Cola', can), ('Lime', can), ('Cart', bits), ('Label', bits), ('Buttons', bits), ('Dial', bits), ('Mat', mat), ('Marquee', arcade), ('Arcade', arcade), ('Street', street), ('Clock', clock), ('Switch', blank), ('Tag', blank)))
+    im, shine = sheet('Decal', (('Spine', spine), ('Box', gamebox), ('Pizza', pizza), ('Chips', chips), ('Cola', can), ('Lime', can), ('Cart', bits), ('Label', bits), ('Buttons', bits), ('Dial', bits), ('Mat', mat), ('Marquee', arcade), ('Arcade', arcade), ('Clock', clock), ('Switch', blank), ('Tag', blank)))
     store('Decals', im, shine)
 
 
@@ -473,7 +456,37 @@ def Prints():
     Image.fromarray(a).resize((1024, 512), Image.LANCZOS).save(os.path.join(OUT, 'Prints.png'), optimize=True); print('Prints')
 
 
-ALL = [Carpet, Wallpaper, Rug, Plaid, Quilt, Stripes, Jazz, Denim, Hair, Posters, Decals, Prints]
+def suit(size, black, tone):
+    """A heart, or a spade: the same upside down, with a foot."""
+    k = 4; im = Image.new('L', (size * k, size * k)); d = ImageDraw.Draw(im); c, r = size * k / 2, size * k / 34; way = -1 if black else 1
+    d.polygon([(c + 15.5 * r * math.sin(v) ** 3, c - r * (-1 if not black else 2) - way * r * (12.4 * math.cos(v) - 4.8 * math.cos(2 * v) - 2 * math.cos(3 * v) - math.cos(4 * v)) * 0.94) for v in np.linspace(0, 2 * math.pi, 160)], fill=255)
+    if black: d.polygon([(c, c + 2 * r), (c + 2 * r, c + 9 * r), (c + 7 * r, c + 15 * r), (c - 7 * r, c + 15 * r), (c - 2 * r, c + 9 * r)], fill=255)
+    out = Image.new('RGBA', (size, size), hexed(tone) + (0,)); out.putalpha(im.resize((size, size), Image.LANCZOS)); return out
+
+
+def Cards():
+    """The deck on the shelf in the nook: twelve ranks in red, the same in black, and the back. Large signs: they're read from across a table."""
+    im = Image.new('RGB', (SHEET, SHEET), (246, 242, 232))
+    for name, (kind, x, y, w, h) in cells().items():
+        if kind != 'Card': continue
+        n = name[4:]; card = Image.new('RGB', (w, h), (250, 247, 238)); d = ImageDraw.Draw(card)
+        if n == 'Back':
+            d.rounded_rectangle((12, 12, w - 13, h - 13), 16, fill=hexed('#2a4f9e')); d.rounded_rectangle((22, 22, w - 23, h - 23), 10, outline=hexed('#e8dfc8'), width=4)
+            net = Image.new('L', (w, h)); e = ImageDraw.Draw(net)
+            for k in range(-h, w + h, 22): e.line((k, 0, k + h, h), fill=70, width=3); e.line((k, h, k + h, 0), fill=70, width=3)
+            hole = Image.new('L', (w, h)); ImageDraw.Draw(hole).rounded_rectangle((30, 30, w - 31, h - 31), 6, fill=255)
+            card.paste(Image.new('RGB', (w, h), hexed('#e8dfc8')), (0, 0), ImageChops.multiply(net, hole))
+            d.ellipse((w / 2 - 66, h / 2 - 66, w / 2 + 66, h / 2 + 66), fill=hexed('#c0392f'), outline=hexed('#e8dfc8'), width=6); d.text((w / 2, h / 2 - 3), '1v1', font=BIG(62), fill=hexed('#f6e7b8'), anchor='mm')
+        else:
+            i = int(n); rank, black = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q'][i >> 1], i & 1; tone = '#1c1c22' if black else '#c8202c'
+            half = Image.new('RGBA', (w, h // 2)); e = ImageDraw.Draw(half)
+            e.text((86 if rank != '10' else 88, h // 4 + 6), rank, font=BIG(118 if rank not in ('10', 'Q') else 82 if rank == '10' else 104), fill=hexed(tone) + (255,), anchor='mm'); s = suit(84, black, tone); half.alpha_composite(s, (w - 98, h // 4 - 38))
+            card.paste(half, (0, 0), half); half = half.rotate(180); card.paste(half, (0, h - h // 2), half); d.line((26, h // 2, w - 27, h // 2), fill=hexed('#d8d0bc'), width=3)
+        im.paste(card, (x, y))
+    store('Cards', im.resize((1024, 1024), Image.LANCZOS), Image.new('L', (1024, 1024), 128))
+
+
+ALL = [Carpet, Wallpaper, Rug, Plaid, Quilt, Stripes, Jazz, Denim, Hair, Posters, Decals, Prints, Cards]
 if __name__ == '__main__':
     for f in ALL:
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f()

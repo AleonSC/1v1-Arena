@@ -21,6 +21,7 @@ namespace Tiny
         public readonly Giant Giant = new Giant();
         public readonly Sim.Train Train = new Sim.Train();
         public readonly Decoy Decoy = new Decoy();
+        public readonly Hint Hint = new Hint();
         public readonly bool[] Broken = new bool[Town.Things.Length], Got = new bool[Rules.Gems];
         public readonly int[] Gems = new int[Rules.Gems];
 
@@ -56,6 +57,7 @@ namespace Tiny
             g.Hurt = h.Hurt; g.FistRest = h.FistRest; g.Roof = h.Roof; g.Lift = h.Lift;
             Train.S = s.Train.S; Train.Speed = s.Train.Speed; Train.Waiting = s.Train.Waiting; Train.Off = s.Train.Off;
             Decoy.At = s.Decoy.At; Decoy.Yaw = s.Decoy.Yaw; Decoy.Left = s.Decoy.Left;
+            Hint.At = s.Hint.At; Hint.Left = s.Hint.Left;
             s.Broken.CopyTo(Broken, 0); s.Got.CopyTo(Got, 0); s.Gems.CopyTo(Gems, 0); s.Moments.CopyTo(Moments, 0);
             MomentCount = s.MomentCount;
             Liftable = s.Outcome == 0 && g.Roof < 0 ? s.Liftable() : -1;
@@ -81,6 +83,7 @@ namespace Tiny
             float on = Mathf.Repeat(b.Train.S - a.Train.S, Town.RailLong);
             if (on < 5f) Train.S = Mathf.Repeat(a.Train.S + on * t, Town.RailLong);
             Decoy.At = Near(a.Decoy.At, b.Decoy.At, t); Decoy.Yaw = Mathf.LerpAngle(a.Decoy.Yaw, b.Decoy.Yaw, t);
+            if (a.Hint.Left > b.Hint.Left) Hint.Left = Mathf.Lerp(a.Hint.Left, b.Hint.Left, t);
         }
 
         static Vector2 Near(Vector2 a, Vector2 b, float t) => (b - a).sqrMagnitude > 9f ? b : Vector2.Lerp(a, b, t);
@@ -132,6 +135,7 @@ namespace Tiny
             Pass(ref g.T); Pass(ref g.Target); Pass(ref g.Landed); Pass(ref g.Hurt); Pass(ref g.FistRest); Pass(ref g.Roof); Pass(ref g.Lift);
             Pass(ref Train.S); Pass(ref Train.Speed); Pass(ref Train.Waiting); Pass(ref Train.Off);
             Pass(ref Decoy.At); Pass(ref Decoy.Yaw); Pass(ref Decoy.Left);
+            Pass(ref Hint.At); Pass(ref Hint.Left);
             Pass(Broken); Pass(Got);
             for (int i = 0; i < Gems.Length; i++) Pass(ref Gems[i]);
             Pass(ref Liftable); Pass(ref Boardable); Pass(ref Fits);

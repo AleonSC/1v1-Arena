@@ -18,21 +18,20 @@ public class LooseEnds : Scenario
     {
         View = "First person, no gravity",
         Goal = "Do more jobs right than your rival before Mission Control inspects.",
-        TimeUp = "Every right job is +1, every wrong one -1. Then fewest wrong, then most strapped",
+        TimeUp = "Each right job is +1, each wrong one -1",
         Rules = new[]
         {
-            ("Put it back", "Food, tools and cargo each have a labelled place. Read twice: SOAP doesn't go where SOUP goes."),
-            ("Plug it in", "Every cable fits every port. Only one is right."),
-            ("Strap it down", "It takes time, but a strapped job stays put and is hard to take over."),
-            ("Take over", "A job counts for whoever did it last. Undo your rival's straps, and it's yours."),
-            ("Hold on", "The engines fire three times. Whatever isn't strapped flies to one end, and so do you."),
-            ("The inspection", "Nobody tells you what's wrong. Mission Control counts at the end, job by job."),
+            ("Put back", "Food, tools and cargo go where their label is. SOAP isn't SOUP."),
+            ("Plug in", "Every cable fits every port. Only one is right."),
+            ("Strap down", "The engines fire 3 times and fling whatever's loose. That's you too, so hold on."),
+            ("Take over", "A job counts for whoever did it last. Undo their straps to redo it."),
+            ("Inspection", "Nobody tells you what's wrong until the end."),
         },
         Controls = new[]
         {
             new Briefing.Binding("Float where you look", "[Mouse] + [W] [A] [S] [D]", "[I] [J] [K] [L] + [Arrows]", "[Sticks]"),
             new Briefing.Binding("Take, put, plug in", "[Click] or [F]", "[Enter]", "[RT]"),
-            new Briefing.Binding("Strap down, undo", "Hold [Click] or [F]", "Hold [Enter]", "Hold [RT]"),
+            new Briefing.Binding("Strap, undo straps", "Hold [Click] or [F]", "Hold [Enter]", "Hold [RT]"),
             new Briefing.Binding("Push off a wall", "[Space]", "[Right Shift]", "[A]"),
             new Briefing.Binding("Hold on", "Hold [Space]", "Hold [Right Shift]", "Hold [A]"),
             new Briefing.Binding("Throw, or shove", "[Right click] or [E]", "[O]", "[LT]"),

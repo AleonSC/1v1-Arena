@@ -7,7 +7,7 @@ Shader "Arena/Den"
     {
         _Main ("Texture, smoothness in alpha", 2D) = "gray" {}
         _Bumps ("Bumps", 2D) = "bump" {}
-        _Look ("Smoothness, metal, texture (0 painted round grey, 1 a picture, 2 where the trim goes), kind (0 solid, 1 shines, 2 lamp shade, 3 cut out, 4 lit by itself)", Vector) = (0.5, 0, 0, 0)
+        _Look ("Smoothness, metal, texture (0 painted round grey, 1 a picture, 2 where the trim goes), kind (0 solid, 1 shines, 2 lamp shade, 3 cut out, 4 what's outside)", Vector) = (0.5, 0, 0, 0)
         _Still ("Part of the room", Float) = 0
         _Tint ("Tint", Color) = (1, 1, 1, 1)
         _Trim ("Second tint", Color) = (1, 1, 1, 1)
@@ -88,7 +88,7 @@ Shader "Arena/Den"
                         return Out(i.color.rgb * (_Still < 0.5 ? tint : 1) * (feed * _Glow.a) + i.color.rgb * 0.05 + Lin(_Glow.rgb), 1);
                     }
                     if (_Look.w < 2.5) return Out(lerp(1, Lin(tex.rgb) * 4.6, 0.3) * i.color.rgb * (half3(1.4, 0.88, 0.80) * _DenMood.z + Baked(i.uv.zw, i.world, i.normal) * 0.1 + 0.03), 1); // the bulb shows through
-                    if (_Look.w > 3.5) return Out(Lin(tex.rgb) * _Glow.a, 1);
+                    if (_Look.w > 3.5) return Out(Outside(_Main, i.world, normalize(i.normal), i.color) * _Glow.a, 1);
                     clip(tex.a - 0.5);
                 }
                 // The textures are painted round mid grey, so that colours come out as they were picked.
@@ -119,9 +119,10 @@ Shader "Arena/Den"
                 half3 shine = lerp(spec, saturate(smooth + metal), pow(1 - facing, 5)) / (1 + rough * rough * 3);
                 half3 c = diff * light + mirror * shine;
                 // The lamps and the TV, small and bright in whatever is smooth.
-                float3 bulb[3] = { FLOOR_LAMP_AT, TABLE_LAMP_AT, SCREEN_AT };
-                half3 burn[3] = { half3(1, 0.7, 0.4) * _DenMood.z * 1.6, half3(1, 0.7, 0.4) * _DenMood.z, _DenTv.rgb * _DenPower.z * 0.5 };
-                for (int k = 0; k < 3; k++)
+                half deep = i.world.z < NOOK.w; // in the nook you see its own lamp, and none of the others
+                float3 bulb[4] = { FLOOR_LAMP_AT, TABLE_LAMP_AT, SCREEN_AT, NOOK_LAMP_AT };
+                half3 burn[4] = { half3(1, 0.7, 0.4) * _DenMood.z * 1.6 * (1 - deep), half3(1, 0.7, 0.4) * _DenMood.z * (1 - deep), _DenTv.rgb * _DenPower.z * 0.5 * (1 - deep), half3(1, 0.7, 0.4) * _DenMood.z * 1.2 * deep };
+                for (int k = 0; k < 4; k++)
                 {
                     float3 to = bulb[k] - i.world;
                     float far = length(to);

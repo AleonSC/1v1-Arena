@@ -1,8 +1,9 @@
 using System;
 
 /// <summary>
-/// What the window between rounds, and the pause menu, say about a game (see GameManager.Briefing.cs). Keep every text to a
-/// sentence or two: people read it with a round waiting. Six rules and ten controls fit.
+/// What the window between rounds, the pause menu and the ! on the TV say about a game (see GameManager.Briefing.cs). People read it
+/// with a round waiting, so be brief: one sentence for the goal, at most five rules of a line or two, and ten controls. Leave out
+/// what the game itself shows or says in time. The details go in README.md.
 /// </summary>
 public sealed class Briefing
 {
@@ -15,6 +16,8 @@ public sealed class Briefing
     /// <summary>What a newcomer has to know, most important first.</summary>
     public (string Name, string Text)[] Rules = Array.Empty<(string, string)>();
     public Binding[] Controls = Array.Empty<Binding>();
+    /// <summary>Each player gets a role with controls of its own, but not yet who gets which: Controls has only what both can do.</summary>
+    public bool RolesToCome;
     /// <summary>What hard mode does to this game, in one line. Leave it out if the game has none. With it comes a skull that both players have to light.</summary>
     public string HardMode = "";
     /// <summary>The rules it adds. They take the place of the others as soon as someone lights their half of the skull.</summary>

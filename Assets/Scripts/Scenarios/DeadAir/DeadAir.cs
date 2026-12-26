@@ -18,15 +18,15 @@ public class DeadAir : Scenario
     {
         View = "First person",
         Goal = Roles(),
+        RolesToCome = intruder < 0,
         TimeUp = "The operator wins",
         Rules = new[]
         {
-            ("The monitor", $"The dot is where the intruder was at the last sweep, every {Rules.SweepSeconds:0} seconds. It doesn't move in between."),
-            ("The airlocks", "They pull everyone out of the room, and out of the next if its door is open. Get out, or lock your boots to the deck."),
-            ("Steam, dark, doors", "Steam burns, thin air chokes, and a door that shuts on you hurts. Doors and vents can be forced open."),
-            ("Power", "Everything the operator does costs some, and every shut door keeps on costing. At zero they all fly open."),
-            ("Six control rooms", $"Cranking a hatch open takes {Rules.HatchTime:0} seconds. In a wrong one, the terminal says how far away the right one is."),
-            ("Taking turns", "You swap roles every time you play this."),
+            ("Monitor", $"The dot only moves every {Rules.SweepSeconds:0} seconds, with each sweep."),
+            ("Airlocks", "They suck a room empty. Get out, or lock your boots."),
+            ("Hazards", "Steam burns, thin air chokes, doors hurt. You can force doors open."),
+            ("Power", "Every action and shut door costs the operator. At zero, all doors open."),
+            ("Control rooms", "One of six is right. A wrong one says how far away it is."),
         },
         Controls = Keys(),
     };
@@ -53,7 +53,7 @@ public class DeadAir : Scenario
     /// <summary>Who is who, and what they're after.</summary>
     string Roles()
     {
-        string find = "find the control room the operator is in, and open it", kill = "kill the intruder with the ship before they find you";
+        string find = "find the operator's control room and open it", kill = "kill the intruder with the ship";
         if (intruder < 0) return $"One of you is the intruder: {find}. The other is the operator: {kill}.";
         int me = GameManager.LocalPlayer;
         if (me >= 0) return $"You are {UI.Colored(me == intruder ? "the intruder" : "the operator", UI.Accent)}: {(me == intruder ? find : kill)}.";
@@ -63,7 +63,7 @@ public class DeadAir : Scenario
 
     Briefing.Binding[] Keys()
     {
-        var music = new Briefing.Binding("Music on/off", "[M]", "[M]", "");
+        var music = new Briefing.Binding("Music", "[M]", "[M]", "");
         if (intruder < 0) return new[] { Briefing.Look, Briefing.Move, music };
         return new[]
         {
@@ -71,10 +71,10 @@ public class DeadAir : Scenario
             new Briefing.Binding("Force, crank, patch", "Hold [Click]", "Hold [Enter]", "Hold [RT]") { Only = intruder },
             new Briefing.Binding("Lock boots", "Hold [Space]", "Hold [Right Shift]", "Hold [A]") { Only = intruder },
             new Briefing.Binding("Crawl", "Hold [C]", "Hold [H]", "Hold [B]") { Only = intruder },
-            new Briefing.Binding("Drop a decoy beacon", "[R]", "[U]", "[X]") { Only = intruder },
+            new Briefing.Binding("Decoy beacon", "[R]", "[U]", "[X]") { Only = intruder },
             new Briefing.Binding("Doors, steam, airlocks", "[Click]", "[Enter]", "[RT]") { Only = 1 - intruder },
             new Briefing.Binding("Sweep now", "[R]", "[U]", "[X]") { Only = 1 - intruder },
-            new Briefing.Binding("Lights out in a room", "[Right click]", "[O]", "[LT]") { Only = 1 - intruder },
+            new Briefing.Binding("Lights out", "[Right click]", "[O]", "[LT]") { Only = 1 - intruder },
             music,
         };
     }

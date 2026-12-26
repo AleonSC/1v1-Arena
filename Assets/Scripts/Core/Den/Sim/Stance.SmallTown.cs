@@ -79,7 +79,7 @@ namespace Den.Sim
             a.HandTurnL = a.HandTurnR = Q.Euler(-80f, 0f, 0f);
             a.ElbowL = new Vector3(-1f, 0.2f, -0.4f); a.ElbowR = new Vector3(1f, 0.2f, -0.4f);
             a.FootL = new Vector3(-0.10f, 0.08f, -0.42f - on * Mathf.Sin(p)); a.FootR = new Vector3(0.10f, 0.08f, -0.42f + on * Mathf.Sin(p));
-            a.FootTurnL = a.FootTurnR = Q.Euler(70f, 0f, 0f);
+            a.FootTurnL = a.FootTurnR = Q.Euler(145f, 0f, 0f); // on their insteps
             a.KneeL = new Vector3(-0.2f, -1f, 0.6f); a.KneeR = new Vector3(0.2f, -1f, 0.6f);
             return a;
         }
@@ -89,7 +89,7 @@ namespace Den.Sim
             var a = Crawl(0f, 0f);
             a.Hips = new Vector3(0f, 0.12f, -0.18f); a.HipsTurn = Q.Euler(86f, 0f, 0f); a.ChestTurn = Q.Euler(88f, 0f, 3f * Mathf.Sin(t * 9f)); a.HeadTurn = Q.Euler(18f, 20f, 0f);
             a.HandL = new Vector3(-0.30f, 0.05f, 0.22f); a.HandR = new Vector3(0.28f, 0.05f, 0.26f);
-            a.FootL = new Vector3(-0.14f, 0.07f, -0.68f); a.FootR = new Vector3(0.12f, 0.07f, -0.68f);
+            a.FootL = new Vector3(-0.12f, 0.09f, -0.715f); a.FootR = new Vector3(0.11f, 0.09f, -0.715f);
             return a;
         }
 

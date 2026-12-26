@@ -163,18 +163,50 @@ namespace Buzz.Sim
             if (Thick(d.Pos, d.S)) d.Speed -= d.Speed * Rules.Thicket * Dt;
 
             // Which way.
-            float sharp = stick.Brake ? Rules.BrakeTurn : boost ? Rules.BoostTurn : 1f;
-            d.Turning = Vector2.Lerp(d.Turning, new Vector2(x * Rules.Yaw, y * Rules.Pitch) * sharp, Ease(Rules.Answer));
-            Point(Course.Way(d.S + 0.4f + d.Speed * Rules.GuideAhead), out float toYaw, out float toPitch);
+            Point(Wanted(d, new Vector2(x, y), stick.Brake, boost), out float toYaw, out float toPitch);
             float steep = 1f / Mathf.Max(0.36f, Mathf.Cos(d.Pitch * Rad)); // nose up, it has to turn further to look as far aside
-            float yaw = d.Turning.x * steep + Mathf.Clamp(Apart(d.Yaw, toYaw) * Rules.Guide, -Rules.Yaw * steep, Rules.Yaw * steep) * (1f - Mathf.Abs(x));
-            float pitch = d.Turning.y + Mathf.Clamp((toPitch - d.Pitch) * Rules.Guide, -Rules.Pitch, Rules.Pitch) * (1f - Mathf.Abs(y));
-            d.Yaw = Mathf.Repeat(d.Yaw + yaw * Dt, 360f);
-            d.Pitch = Mathf.Clamp(d.Pitch + pitch * Dt, -Rules.Steepest, Rules.Steepest);
+            float most = stick.Brake ? Rules.BrakeTurn : 1f;
+            var turn = new Vector2(Mathf.Clamp(Apart(d.Yaw, toYaw) * Rules.Follow, -Rules.Yaw * steep, Rules.Yaw * steep), Mathf.Clamp((toPitch - d.Pitch) * Rules.Follow, -Rules.Pitch, Rules.Pitch)) * most;
+            d.Turning = Vector2.Lerp(d.Turning, turn, Ease(Rules.Answer));
+            d.Yaw = Mathf.Repeat(d.Yaw + d.Turning.x * Dt, 360f);
+            d.Pitch = Mathf.Clamp(d.Pitch + d.Turning.y * Dt, -Rules.Steepest, Rules.Steepest);
 
             d.Vel = Vector3.Lerp(d.Vel, d.Nose * d.Speed, Ease(Rules.Grip));
             d.Pos += d.Vel * Dt;
             Touch(i);
+        }
+
+        /// <summary>How far the stick turns it away from the course, as slopes: to the side and up.</summary>
+        static Vector2 Reach(float s, bool brake, bool boost)
+        {
+            float a = Mathf.Lerp(Rules.Swing, Rules.SwingWide, (Course.Wide(s) - 3f) / 6f) * (brake ? Rules.BrakeTurn : boost ? Rules.BoostTurn : 1f) * Rad;
+            return new Vector2(Mathf.Tan(a), Mathf.Tan(a * Rules.Lift));
+        }
+
+        static float Look(in Drone d) => d.S + 0.4f + d.Speed * Rules.Ahead;
+
+        /// <summary>Where the nose should point, for a stick held like this.</summary>
+        static Vector3 Wanted(in Drone d, Vector2 stick, bool brake, bool boost)
+        {
+            var way = Course.Way(Look(d));
+            Course.Across(way, out var right, out var up);
+            var reach = Reach(d.S, brake, boost);
+            var off = d.Pos - Course.At(d.S);
+            float far = off.magnitude, wide = Course.Wide(d.S);
+            // Back to the line: gently with nobody steering, and firmly where it's about to get lost.
+            float home = Rules.Home * (1f - Mathf.Clamp01(stick.magnitude * 2f)) + Rules.Edge * Mathf.Clamp01((far - wide * 0.6f) / (wide * 0.4f));
+            var back = Vector2.ClampMagnitude(new Vector2(Vector3.Dot(off, right), Vector3.Dot(off, up)) * -home, 1f);
+            return (way + right * (stick.x * reach.x + back.x) + up * (stick.y * reach.y + back.y)).normalized;
+        }
+
+        /// <summary>The stick that makes it fly that way, for the bot.</summary>
+        public static Vector2 Steer(in Drone d, Vector3 to, bool brake, bool boost)
+        {
+            var way = Course.Way(Look(d));
+            Course.Across(way, out var right, out var up);
+            var reach = Reach(d.S, brake, boost);
+            float along = Mathf.Max(0.2f, Vector3.Dot(to, way));
+            return new Vector2(Mathf.Clamp(Vector3.Dot(to, right) / along / reach.x, -1f, 1f), Mathf.Clamp(Vector3.Dot(to, up) / along / reach.y, -1f, 1f));
         }
 
         /// <summary>In among the branches, where nobody was meant to fly.</summary>

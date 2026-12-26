@@ -18,26 +18,25 @@ public class Ripcord : Scenario
     {
         View = "Stadium camera",
         Goal = "Out-spin the other blade, or knock it out of the dish.",
-        TimeUp = "More spin wins",
+        TimeUp = "Most spin wins",
         Rules = new[]
         {
-            ("Build", "Take four cards: a beast, a ring, a tip and a cord. Each is a small edge."),
-            ("Pull", "Pull the cord while the needle is in the gold. Only one try."),
-            ("Hold your nerve", "Each swing of the needle is faster, but a clean pull is worth more, up to the fourth."),
-            ("Hands off", "Once it flies, luck and physics decide. Spin is health: every hit costs some."),
-            ("Beasts", "At half its spin a blade wakes its beast, which uses its power again and again."),
-            ("Ring out", "Three gaps in the wall. Fly out through one and you've lost."),
+            ("Build", "Take four cards. Each is a small edge."),
+            ("Pull", "One try: pull while the needle is in the gold."),
+            ("Hold your nerve", "Each swing is faster but worth more, up to the fourth."),
+            ("Hands off", "Then luck and physics decide. Every hit costs spin."),
+            ("Beasts", "At half spin, a blade's beast wakes and uses its power."),
         },
         Controls = Controls.SoloMachine
             ? new[]
             {
                 new Briefing.Binding("Choose a card", "[Mouse] or [A] [D]", "[Mouse] or [A] [D]", "[Left stick]"), new Briefing.Binding("Take it", "[Click] or [Space]", "[Click] or [Space]", "[A]"),
-                new Briefing.Binding("Pull the cord", "[Click] or [Space]", "[Click] or [Space]", "[A]"), new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
+                new Briefing.Binding("Pull the cord", "[Click] or [Space]", "[Click] or [Space]", "[A]"), new Briefing.Binding("Music", "[M]", "[M]", ""),
             }
             : new[]
             {
                 new Briefing.Binding("Choose a card", "[A] [D]", "[Left] [Right]", "[Left stick]"), new Briefing.Binding("Take it", "[Space]", "[Enter]", "[A]"),
-                new Briefing.Binding("Pull the cord", "[Space]", "[Enter]", "[A]"), new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
+                new Briefing.Binding("Pull the cord", "[Space]", "[Enter]", "[A]"), new Briefing.Binding("Music", "[M]", "[M]", ""),
             },
     };
 

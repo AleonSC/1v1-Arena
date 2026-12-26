@@ -14,15 +14,15 @@ public class UntilSunrise : Scenario
     {
         View = "First person",
         Goal = Roles(),
+        RolesToCome = monster < 0,
         TimeUp = "The survivor wins",
         Rules = new[]
         {
-            ("Three hits", "That's what it takes to kill the survivor. The monster is a little faster."),
-            ("Traps", $"The survivor picks them up by walking over them, {Survivor.MaxTraps} at most, and sets them for the monster."),
-            ("Bear traps", "They hold the monster, then leave it limping. It can smash any it spots."),
-            ("Tar", "Slows the monster for as long as it stands in it."),
-            ("Footprints", "The monster sees fresh ones, but a sneaking survivor leaves none."),
-            ("Taking turns", "You swap roles every time you play this."),
+            ("Three hits", "That kills the survivor. The monster is a little faster."),
+            ("Traps", $"The survivor walks over them to pick them up, {Survivor.MaxTraps} at most."),
+            ("Bear traps", "Hold the monster, then make it limp. It can smash any it spots."),
+            ("Tar", "Slows the monster while it stands in it."),
+            ("Footprints", "The monster sees fresh ones. Sneak to leave none."),
         },
         Controls = monster < 0 ? new[] { Briefing.Look, Briefing.Move } : new[]
         {
@@ -39,8 +39,8 @@ public class UntilSunrise : Scenario
     /// <summary>Who is who, and what they're after.</summary>
     string Roles()
     {
-        const string hunt = "kill the survivor before the sun comes up", last = "stay alive until the sun comes up";
-        if (monster < 0) return "One of you is the monster. The other must stay alive until the sun comes up.";
+        const string hunt = "kill the survivor before sunrise", last = "stay alive until sunrise";
+        if (monster < 0) return "One of you is the monster. The other must stay alive until sunrise.";
         int me = GameManager.LocalPlayer;
         if (me >= 0) return $"You are {UI.Colored(me == monster ? "the monster" : "the survivor", UI.Accent)}: {(me == monster ? hunt : last)}.";
         return $"{UI.Colored(Make.PlayerName(monster), Make.PlayerColors[monster])} is the monster: {hunt}. "

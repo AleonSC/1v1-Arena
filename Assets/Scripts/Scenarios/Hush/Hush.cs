@@ -16,26 +16,25 @@ public class Hush : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "Over the shoulder",
-        Goal = "Your rival is somewhere on this platform. Hit them three times, or get them noticed, and don't be noticed yourself. Still standing when the last train comes? Then it's knives on board.",
-        TimeUp = "Next stop: whoever has more health",
+        Goal = "Hit your rival three times, or get them noticed. Don't get noticed yourself.",
+        TimeUp = "Most health wins",
         Rules = new[]
         {
-            ("Eyes", "Shooting, running or bleeding while people look fills your attention bar. Full: the police have you."),
-            ("Trains", "While one roars through, nobody notices a shot. The boards say when."),
-            ("The crowd", "Good cover, but hitting one of them fills half your bar."),
-            ("Turning heads", "Shoot a lamp or a window near your rival, and everybody looks at them."),
+            ("Attention", "Shooting, running or bleeding in view fills your bar. Full: you're caught."),
+            ("Trains", "While one roars through, nobody notices a shot."),
+            ("Distract", "Shoot a lamp or window near your rival: everybody looks at them."),
             ("Wounds", "You leave a trail until you stand still and press on it."),
-            ("Knives", "A guard stops a slash, a stab goes through a guard, a slash beats a stab. Guard at the last moment to parry."),
+            ("Knives", "On the last train. Guard stops slash, stab beats guard, slash beats stab."),
         },
         Controls = new[]
         {
             Briefing.Look,
             new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Shoot  ·  slash, hold to stab", "[Click]", "[Enter]", "[RT]"),
-            new Briefing.Binding("Steady the pistol  ·  guard", "Hold [Right click]", "Hold [O]", "Hold [LT]"),
-            new Briefing.Binding("Hurry  ·  dodge", "[Left Shift] / [Space]", "[Right Shift]", "[A]"),
-            new Briefing.Binding("Press on a wound", "Hold [R]", "Hold [U]", "Hold [X]"),
-            new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
+            new Briefing.Binding("Shoot · slash (hold: stab)", "[Click]", "[Enter]", "[RT]"),
+            new Briefing.Binding("Steady aim · guard", "Hold [Right click]", "Hold [O]", "Hold [LT]"),
+            new Briefing.Binding("Hurry · dodge", "[Left Shift] / [Space]", "[Right Shift]", "[A]"),
+            new Briefing.Binding("Press on wound", "Hold [R]", "Hold [U]", "Hold [X]"),
+            new Briefing.Binding("Music", "[M]", "[M]", ""),
         },
     };
     public override bool UsesMouse => true;

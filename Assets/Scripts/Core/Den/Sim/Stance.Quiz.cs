@@ -49,8 +49,8 @@ namespace Den.Sim
             float side = q.Side < 0f ? -1f : 1f, jab = 0.02f * beat;
             Vector3 there = new Vector3((0.50f + jab) * side, 0.90f, 0.13f);
             point.ChestTurn = Q.Euler(0f, 30f * side, 0f);
-            if (side < 0f) { point.HandL = there; point.HandTurnL = Q.Euler(0f, 0f, -92f); point.ElbowL = new Vector3(0f, -1f, -0.3f); point.HandR = new Vector3(0.17f, 0.665f, 0.02f); point.HandTurnR = Q.Euler(0f, -30f, -62f); point.ElbowR = new Vector3(1f, 0.1f, -0.35f); }
-            else { point.HandR = there; point.HandTurnR = Q.Euler(0f, 0f, 92f); point.ElbowR = new Vector3(0f, -1f, -0.3f); point.HandL = new Vector3(-0.17f, 0.665f, 0.02f); point.HandTurnL = Q.Euler(0f, 30f, 62f); point.ElbowL = new Vector3(-1f, 0.1f, -0.35f); }
+            if (side < 0f) { point.HandL = there; point.HandTurnL = Q.Euler(0f, 0f, -92f); point.ElbowL = new Vector3(0f, -1f, -0.3f); OnHip(ref point, true); }
+            else { point.HandR = there; point.HandTurnR = Q.Euler(0f, 0f, 92f); point.ElbowR = new Vector3(0f, -1f, -0.3f); OnHip(ref point, false); }
             a = Aim.Mix(a, point, q.Point);
 
             if (q.Sulk > 0f) a = Sulk(a, t, q.Sulk);

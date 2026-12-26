@@ -126,7 +126,7 @@ namespace Den.Sim
                     {
                         float swing = Mathf.Sin(t * 1.3f + 0.6f), wave = Q.Ease(0.9f, 1.3f, f.Since);
                         a.Hips = new Vector3(0f, 0.6f, 0f); a.HipsTurn = Q.Euler(-4f, 0f, 0f); a.ChestTurn = Q.Euler(2f, 0f, 0f);
-                        LongL = LongR = 1.3f; // up past the head
+                        LongL = LongR = Overhead;
                         a.HandL = new Vector3(-0.255f, 1.30f, 0.03f); a.HandR = new Vector3(0.255f, 1.30f, 0.03f);
                         a.HandTurnL = Q.Euler(0f, 90f, -172f); a.HandTurnR = Q.Euler(0f, -90f, 172f); a.ElbowL = new Vector3(-1f, 0f, -0.2f); a.ElbowR = new Vector3(1f, 0f, -0.2f);
                         a.FootL = new Vector3(-0.09f, 0.09f, 0.06f + 0.05f * swing); a.FootR = new Vector3(0.09f, 0.11f, 0.10f - 0.05f * swing);

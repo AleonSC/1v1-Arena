@@ -16,13 +16,12 @@ def kids():
     os.environ['DEN_WORK'] = os.path.join(WORK, 'den')
     os.makedirs(os.environ['DEN_WORK'], exist_ok=True)
     told['items']['Top'][2]['paint'] = '2f6fd0'  # the giant is blue here
-    for limb in ('ArmR', 'ForeR', 'HandR'): told['poses']['Loom']['limbs'][limb][1] -= 5  # out of the way: reach() has a better one
     for name in ('poses', 'items'): json.dump(told[name], open(os.path.join(os.environ['DEN_WORK'], name + '.json'), 'w'))
     sys.path.insert(0, DEN)
     import people
     red, blue = told['outfits']
     red['Top'] = 0
-    made = people.guest(red, 'Run'), people.guest(blue, 'Loom')
+    made = people.guest(red, 'Run'), people.guest(blue, 'Loom', without=[p + 'R' for p in ('ArmTee', 'ArmHoodie', 'ArmJacket', 'ArmSkin', 'Hand')])  # reach() has a better arm
     sys.path.remove(DEN)
     for name in [n for n, m in sys.modules.items() if os.path.dirname(os.path.abspath(getattr(m, '__file__', None) or '/')) == os.path.abspath(DEN)]: del sys.modules[name]
     return made
@@ -60,7 +59,7 @@ def dressed(guest, name, without=()):
 def reach():
     """The giant's right hand and what it hangs on."""
     q, p = Piece('q'), Piece('Reach')
-    things.painted(hand.hand(), 'Skin', SKIN, SKIN, q, Matrix.Identity(4), 'Skin')
+    things.painted(hand.hand(arm=False), 'Skin', SKIN, SKIN, q, Matrix.Identity(4), 'Skin')
     for (_, mat), b in q.bins.items():
         s = rgb(SKIN); b['c'] = [(c[0] * s[0], c[1] * s[1], c[2] * s[2], c[3]) for c in b['c']]
     m = Matrix.Translation(T(*PALM)) @ spun(68) @ kit.turn(-TILT, 0, 0)

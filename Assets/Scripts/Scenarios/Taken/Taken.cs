@@ -16,17 +16,17 @@ public class Taken : Scenario
     public override string Title => "Taken";
     public override Briefing Briefing => new Briefing
     {
-        View = "Third person in the air, then first person",
+        View = "Third, then first person",
         Goal = Roles(),
+        RolesToCome = pilot < 0,
         TimeUp = "The farmer wins",
         Rules = new[]
         {
-            ("In the air", "The beam tears off roofs and takes haystacks, crates and cows. What it takes is gone when the search starts on foot."),
-            ("The battery", $"Flying, beam and heat view all drain it. A cow puts {Rules.CowGain:0}% back. When it's empty the ship has to land, for good."),
-            ("Tagged", $"Hold the beam on the farmer and a tracker sticks: it gives them away {Rules.TrackerTimes} times once the alien is on foot."),
-            ("Hiding", "A heat pulse shows the farmer through walls, but not in a hideout, until they've warmed it up."),
-            ("Caught", "Hammer the button to break loose before you're dragged to the ship. It gets harder every time."),
-            ("Taking turns", "You swap roles every time you play this."),
+            ("In the air", "Beam away roofs, haystacks and crates: fewer places to hide later."),
+            ("Battery", "Flying, beam and heat view drain it. A cow adds a little."),
+            ("Tracker", $"Hold the beam on the farmer. It gives them away {Rules.TrackerTimes} times on foot."),
+            ("Hiding", "Heat pulses see through walls, but not into a hideout until it warms up."),
+            ("Caught", "Hammer the button to break loose."),
         },
         Controls = Keys(),
     };
@@ -53,7 +53,7 @@ public class Taken : Scenario
     /// <summary>Who is who, and what they're after.</summary>
     string Roles()
     {
-        string take = "take the farm apart from the air, then land, find the farmer and drag them to your ship", last = "stay out of its hands until morning, or hot-wire its ship and fly off in it";
+        string take = "wreck the farm from the air, then land and drag the farmer to your ship", last = "hide until morning, or steal the alien's ship";
         if (pilot < 0) return $"One of you is the alien: {take}. The other is the farmer: {last}.";
         int me = GameManager.LocalPlayer;
         if (me >= 0) return $"You are {UI.Colored(me == pilot ? "the alien" : "the farmer", UI.Accent)}: {(me == pilot ? take : last)}.";
@@ -63,20 +63,20 @@ public class Taken : Scenario
 
     Briefing.Binding[] Keys()
     {
-        var music = new Briefing.Binding("Music on/off", "[M]", "[M]", "");
+        var music = new Briefing.Binding("Music", "[M]", "[M]", "");
         if (pilot < 0) return new[] { Briefing.Look, Briefing.Move, music };
         int farmer = 1 - pilot;
         return new[]
         {
             Briefing.Look, Briefing.Move,
-            new Briefing.Binding("Beam; ray, grab, search", "[Click]", "[Enter]", "[RT]") { Only = pilot },
-            new Briefing.Binding("Heat view; heat pulse", "[Right click]", "[O]", "[LT]") { Only = pilot },
-            new Briefing.Binding("Land; leap", "[Space]", "[Right Shift]", "[A]") { Only = pilot },
+            new Briefing.Binding("Beam, grab, search", "[Click]", "[Enter]", "[RT]") { Only = pilot },
+            new Briefing.Binding("Heat view, heat pulse", "[Right click]", "[O]", "[LT]") { Only = pilot },
+            new Briefing.Binding("Land, leap", "[Space]", "[Right Shift]", "[A]") { Only = pilot },
             new Briefing.Binding("Hide, use, break loose", "[Click]", "[Enter]", "[RT]") { Only = farmer },
-            new Briefing.Binding("Torch: hold it in its eyes", "Hold [Right click]", "Hold [O]", "Hold [LT]") { Only = farmer },
+            new Briefing.Binding("Torch: dazzle it", "Hold [Right click]", "Hold [O]", "Hold [LT]") { Only = farmer },
             new Briefing.Binding("Sprint", "Hold [Shift]", "Hold [Right Shift]", "Hold [A]") { Only = farmer },
-            new Briefing.Binding("Shotgun, once found", "[R]", "[U]", "[X]") { Only = farmer },
-            new Briefing.Binding("Crouch: no noise", "Hold [C]", "Hold [H]", "Hold [B]") { Only = farmer },
+            new Briefing.Binding("Shotgun (find it)", "[R]", "[U]", "[X]") { Only = farmer },
+            new Briefing.Binding("Crouch (silent)", "Hold [C]", "Hold [H]", "Hold [B]") { Only = farmer },
             music,
         };
     }

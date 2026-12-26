@@ -16,17 +16,17 @@ public class Monologue : Scenario
     public override string Title => "The Monologue";
     public override Briefing Briefing => new Briefing
     {
-        View = "The hero from the side, the villain from his best side",
+        View = "Side view",
         Goal = Roles(),
-        TimeUp = "Help arrives, and the hero wins",
+        RolesToCome = hero < 0,
+        TimeUp = "The hero wins",
         Rules = new[]
         {
-            ("The speech", "The laser only charges while the villain talks. Letting go loses nothing: he picks up where he left off."),
-            ("The traps", "Three on every floor, but no hands free for them during the speech. Each needs a moment before it works again."),
-            ("Vanity", "While he talks, the villain sees only himself, and which floor the hero is on."),
-            ("Getting past", "Jump the trapdoors, the sharks and low beams, slide under high beams, stay out from under the press."),
-            ("Henchmen", "They can't hit anybody who keeps moving. Punch them."),
-            ("The last word", $"Get away from a trap, then press the button in time to say something cool. It costs the villain his place."),
+            ("Speech", "The laser only charges while the villain talks."),
+            ("Traps", "Three per floor. The villain can't use them while talking."),
+            ("Vanity", "While talking, the villain only sees which floor the hero is on."),
+            ("Dodging", "Jump trapdoors, sharks and low beams. Slide under high beams."),
+            ("Last word", "Escape a trap, then punch for a cool line: it interrupts the speech."),
         },
         Controls = Keys(),
     };
@@ -52,7 +52,7 @@ public class Monologue : Scenario
     /// <summary>Who is who, and what they're after.</summary>
     string Roles()
     {
-        string save = "get up to the big red button and press it", doom = "finish your evil speech before the hero gets to the big red button";
+        string save = "get to the big red button and press it", doom = "finish your evil speech first";
         if (hero < 0) return $"One of you is the hero: {save}. The other is the villain: {doom}.";
         int me = GameManager.LocalPlayer;
         if (me >= 0) return $"You are {UI.Colored(me == hero ? "the hero" : "the villain", UI.Accent)}: {(me == hero ? save : doom)}.";
@@ -62,17 +62,17 @@ public class Monologue : Scenario
 
     Briefing.Binding[] Keys()
     {
-        var music = new Briefing.Binding("Music on/off", "[M]", "[M]", "");
+        var music = new Briefing.Binding("Music", "[M]", "[M]", "");
         if (hero < 0) return new[] { new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"), new Briefing.Binding("Action", "[Space]", "[Enter]", "[A]"), music };
         int villain = 1 - hero;
         return new[]
         {
             new Briefing.Binding("Run", "[A] [D]", "[Arrows]", "[Left stick]") { Only = hero },
             new Briefing.Binding("Jump, slide", "[W], [S]", "[Arrows]", "[Left stick]") { Only = hero },
-            new Briefing.Binding("Punch, or say something cool", "[Space]", "[Enter]", "[A]") { Only = hero },
-            new Briefing.Binding("Give the speech", "Hold [Space]", "Hold [Enter]", "Hold [A]") { Only = villain },
+            new Briefing.Binding("Punch, cool line", "[Space]", "[Enter]", "[A]") { Only = hero },
+            new Briefing.Binding("Give speech", "Hold [Space]", "Hold [Enter]", "Hold [A]") { Only = villain },
             new Briefing.Binding("Pick a trap", "[A] [D]", "[Arrows]", "[Left stick]") { Only = villain },
-            new Briefing.Binding("Spring it (laser: high, low)", "[W], [S]", "[Arrows]", "[Left stick]") { Only = villain },
+            new Briefing.Binding("Trap (laser high), trap (laser low)", "[W], [S]", "[Arrows]", "[Left stick]") { Only = villain },
             music,
         };
     }

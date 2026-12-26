@@ -16,7 +16,8 @@ using UnityEngine;
 /// Redline's (Art/Strip/menu.py), You're Welcome's (Art/Cats/menu.py), Updraft's (Art/Updraft/menu.py),
 /// Buzz Off's (Art/Buzz/menu.py), Stopgap's (Art/Stopgap/menu.py), Floor War's (Art/FloorWar/menu.py),
 /// The Floor Is Lava's (Art/Lava/menu.py), Getaway's (Art/Getaway/menu.py),
-/// Claim Jumpers' (Art/Claim/menu.py), Express Lane's (Art/Mart/menu.py), Loose Ends' (Art/Ends/menu.py) and the Handoff's (Art/Handoff/menu.py).
+/// Claim Jumpers' (Art/Claim/menu.py), Express Lane's (Art/Mart/menu.py), Probable Cause's (Art/Cause/menu.py),
+/// Loose Ends' (Art/Ends/menu.py) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -89,6 +90,7 @@ public static class GameArt
         { typeof(Getaway), new Entry { Tagline = "Cop or robber. Drive like it.", Draw = Chased, Start = 0.55f } }, // and this
         { typeof(ClaimJumpers), new Entry { Tagline = "Dig it up, or cut it loose", Draw = Prospectors, Start = 0.75f } }, // and this
         { typeof(ExpressLane), new Entry { Tagline = "Ten things. One of you pays first", Draw = Shoppers, Start = 0.4f } }, // and this
+        { typeof(ProbableCause), new Entry { Tagline = "Hide it. Then look innocent", Draw = PulledOver, Start = 0.55f } }, // and this
         { typeof(LooseEnds), new Entry { Tagline = "Tidy up in space. Nobody says you're wrong", Draw = Astronauts, Start = 0.4f } }, // and this
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
@@ -1397,6 +1399,36 @@ public static class GameArt
             float near = Mathf.Repeat(i * 0.754878f, 1f), y = Mathf.Repeat(i * 0.569840f * 340f + t * (300f + 330f * near), 340f) - 170f, x = Mathf.Repeat(i * 0.618034f + t * 0.03f, 1f) * 420f - 210f;
             c.Box(x, y, 0.7f + 0.5f * near, 9f + 15f * near, new Color(0.75f, 0.82f, 1f, 0.12f + 0.16f * near));
         }
+    }
+
+    static readonly Texture2D[] stop = new Texture2D[3];
+
+    /// <summary>Probable Cause: the package goes the other way while the officer leans in for a look. Art/Cause/menu.py drew them and says where the lamps are.</summary>
+    static void PulledOver(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.10f, 0.11f, 0.18f));
+        for (int i = 0; i < stop.Length; i++) if (stop[i] == null) stop[i] = Resources.Load<Texture2D>("Cause/Menu" + i);
+        if (stop[0] == null || stop[1] == null || stop[2] == null) return;
+        float k = Mathf.Repeat(t * 1.3f, 1f);
+        float Flash(float x) => x < 0f || x > 0.5f ? 0f : Mathf.Clamp01(1f - Mathf.Repeat(x, 0.25f) / 0.25f);
+        float red = Flash(k), blue = Flash(k - 0.5f);
+        Color r = new Color(1f, 0.10f, 0.08f), b = new Color(0.15f, 0.35f, 1f), beam = new Color(1f, 0.90f, 0.66f);
+        var road = new Shift(-1.5f * Sin(t * 0.4f), 0f, 1.03f);
+        c.Image(stop[0], road);
+        // The strobes behind the car, and what they do to the sky.
+        c.Glow(road.Of(-133f, -34f), 120f, UI.Alpha(r, 0.32f * red)); c.Glow(road.Of(-150f, -34f), 120f, UI.Alpha(b, 0.34f * blue));
+        c.Glow(road.Of(-131f, -34f), 34f, UI.Alpha(r, 0.95f * red)); c.Glow(road.Of(-146f, -34f), 34f, UI.Alpha(b, 0.95f * blue));
+        // The driver can't sit still.
+        var car = new Shift(0.6f * Sin(t * 0.9f), 0.5f * Sin(t * 7f) * Mathf.Max(0f, Sin(t * 1.7f)), 1.03f, 0f, 60f);
+        c.Image(stop[1], car);
+        c.Glow(car.Of(-60f, 12f), 90f, UI.Alpha(red > blue ? r : b, 0.12f * Mathf.Max(red, blue)));
+        // The officer leans in, a little further every time.
+        float lean = 0.5f - 0.5f * Mathf.Cos(t * 1.1f);
+        var cop = new Shift(-5f * lean, 1.2f * lean, 1.03f + 0.012f * lean, 60f, 110f);
+        var tip = cop.Of(35f, 26f);
+        c.Glow(new Vector2(Mathf.Lerp(tip.x, -56f, 0.55f), 22f), 46f, UI.Alpha(beam, 0.13f + 0.02f * Sin(t * 13f)));
+        c.Image(stop[2], cop);
+        c.Glow(tip, 22f, UI.Alpha(beam, 0.75f)); c.Glow(tip, 7f, new Color(1f, 0.98f, 0.90f, 0.95f));
     }
 
     static readonly Texture2D[] mart = new Texture2D[3];

@@ -17,16 +17,15 @@ public class CastleSiege : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "From the side",
-        Goal = "Build a castle that stands, and bring down the other king",
+        Goal = "Build a castle that stands, and bring down the other king.",
         TimeUp = "The healthier king wins",
         Rules = new[]
         {
-            ("Walls", "Drag from the ground or from a wall. Floors need something under them, or they sag, glow red and break."),
-            ("Truce", $"{Rules.Truce:0} seconds to build before the horn. Then anything goes."),
-            ("Weapons", "Put them on a floor. Hold one and drag to aim, let go to fire. Mind the wind."),
+            ("Build", "Drag from the ground or a wall. Floors without support break."),
+            ("Weapons", "Put them on a floor. Drag to aim, let go to fire. Mind the wind."),
             ("Troops", "They march on the nearest wall. Archers and oil stop them."),
-            ("The king", "Hit him, or drop his castle from under him: falling hurts."),
-            ("Gold", $"Comes in by itself, faster with mints. Double for the last {Rules.Rush:0} seconds."),
+            ("The king", "Hit him, or drop his castle from under him."),
+            ("Gold", $"Comes by itself, faster with mints. Double for the last {Rules.Rush:0} seconds."),
         },
         Controls = Keys(),
     };

@@ -4,11 +4,14 @@ moves by themselves. After light.py build:
     python3 menu.py            Menu0.png (the station), Menu1.png (blue), Menu2.png (red)
     python3 menu.py quick      smaller and rougher, into work/
 
-crew.json says where every part of them is: written down from the game (DenKid.cs, Stance.Floating.cs), with each part's colours.
+crew.json says where every part of them is: written down from the game (DenKid.cs, Stance.Floating.cs), with each part's colours. What
+bends goes by the limbs in the row before it instead: ../Den/bend.py.
 """
 import json, sys
 from base import *
 import light, props
+sys.path.append(os.path.join(HERE, '..', 'Den'))
+import bend
 
 SIZE = 1024  # a square, 330 x 330 on the canvas of GameArt.cs, with (0, 0) in its middle
 EYE, AIM, LENS = (1.72, 0.0, 0.0), (-2.0, -0.04, 0.0), 33
@@ -61,16 +64,18 @@ def crew():
     """Both of them, each a list of parts."""
     with open(os.path.join(HERE, 'crew.json')) as f: rows = json.load(f)
     files = {}
-    for name in sorted({r['file'] for who in rows for r in who}):
+    for name in sorted({r['file'] for who in rows for r in who if 'file' in r}):
         old = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=os.path.join(MODELS, name.replace('_', '/') + '.fbx'))
         files[name] = {o.name.split('.')[0]: o for o in set(bpy.data.objects) - old if o.type == 'MESH'}
     made = []
     for who, (mid, yaw, roll, word) in zip(rows, (RED, BLUE)):
         at_ = stand(mid, yaw, roll) @ Matrix.Translation((0, -0.72, 0)); parts = []
         for r in who:
-            src = files[r['file']][r['part']]; p = r['place']
+            if 'limbs' in r: bones = bend.matrices(r['limbs'], r['long']); continue
+            src = files[r['file']][r['part']]; p = r.get('place')
             o = bpy.data.objects.new(r['part'], src.data.copy()); bpy.context.scene.collection.objects.link(o); parts.append(o)
-            o.matrix_world = FROM.inverted() @ at_ @ Matrix(((p[0], p[3], p[6], p[9]), (p[1], p[4], p[7], p[10]), (p[2], p[5], p[8], p[11]), (0, 0, 0, 1))) @ FROM @ src.matrix_world
+            if bend.bends(src.data): o.data = bend.bent(src.data, src.matrix_world, bones); o.matrix_world = FROM.inverted() @ at_ @ FROM
+            else: o.matrix_world = FROM.inverted() @ at_ @ Matrix(((p[0], p[3], p[6], p[9]), (p[1], p[4], p[7], p[10]), (p[2], p[5], p[8], p[11]), (0, 0, 0, 1))) @ FROM @ src.matrix_world
             o.data.materials.clear(); o.data.materials.append(paint(r, o.data.color_attributes[0].name))
         parts += thing('bag', word, at_ @ Matrix.Translation((0, 0.64, 0.32)) @ Matrix.Rotation(math.radians(180 if roll > 90 else 0), 4, 'Z') @ Matrix.Scale(SMALL, 4))
         made.append(parts)

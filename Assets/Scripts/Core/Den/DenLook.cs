@@ -13,11 +13,11 @@ namespace Den
         static readonly Dictionary<string, (string texture, float smooth, float metal, float sort)> Table = new Dictionary<string, (string, float, float, float)>
         {
             ["Carpet"] = ("Den/Carpet", 0.04f, 0f, 0f), ["Wallpaper"] = ("Den/Wallpaper", 0.16f, 0f, 0f), ["Plaid"] = ("Den/Plaid", 0.06f, 0f, 0f),
-            ["Rug"] = ("Den/Rug", 0.05f, 0f, 1f), ["Quilt"] = ("Den/Quilt", 0.06f, 0f, 1f), ["Decal"] = ("Den/Decals", 0.45f, 0f, 1f), ["Paper"] = ("Den/Posters", 0.3f, 0f, 1f), ["Print"] = ("Den/Prints", 0.1f, 0f, 1f),
+            ["Rug"] = ("Den/Rug", 0.05f, 0f, 1f), ["Quilt"] = ("Den/Quilt", 0.06f, 0f, 1f), ["Decal"] = ("Den/Decals", 0.45f, 0f, 1f), ["Paper"] = ("Den/Posters", 0.3f, 0f, 1f), ["Print"] = ("Den/Prints", 0.1f, 0f, 1f), ["Card"] = ("Den/Cards", 0.35f, 0f, 1f),
             ["Panel"] = ("Heist/Wood", 0.42f, 0f, 0f), ["Wood"] = ("Heist/Wood", 0.55f, 0f, 0f), ["Steel"] = ("Heist/Metal", 0.6f, 0.85f, 0f), ["Leather"] = ("Heist/Leather", 0.45f, 0f, 0f),
             ["Plastic"] = ("Heist/Smooth", 0.55f, 0f, 0f), ["Gloss"] = ("Heist/Smooth", 0.9f, 0f, 0f), ["Rubber"] = ("Heist/Smooth", 0.3f, 0f, 0f), ["Paint"] = ("Heist/Smooth", 0.6f, 0f, 0f),
             ["Cloth"] = ("Heist/Fabric", 0.06f, 0f, 0f), ["Hair"] = ("Den/Hair", 0.42f, 0f, 0f), ["Skin"] = ("Heist/Plaster", 0.4f, 0f, 0f), ["Plaster"] = ("Heist/Plaster", 0.18f, 0f, 0f),
-            ["Mirror"] = ("Heist/Smooth", 1f, 1f, 0f), ["Glow"] = ("Heist/Smooth", 0.5f, 0f, 0f), ["Shade"] = ("Heist/Fabric", 0.05f, 0f, 0f), ["Sky"] = ("Den/Decals", 0f, 0f, 1f),
+            ["Mirror"] = ("Heist/Smooth", 1f, 1f, 0f), ["Glow"] = ("Heist/Smooth", 0.5f, 0f, 0f), ["Shade"] = ("Heist/Fabric", 0.05f, 0f, 0f), ["Sky"] = ("Den/Outside", 0f, 0f, 1f),
         };
 
         /// <summary>What an item of clothing is made of, if it isn't plain: texture, how often it repeats, smoothness, metalness, sort. people.py has the same.</summary>
@@ -105,7 +105,7 @@ namespace Den
             if (name == "Screen")
             {
                 m = new Material(screen) { name = name, hideFlags = HideFlags.DontUnloadUnusedAsset };
-                m.SetFloat("_Show", 2f); // the arcade's; the TV gets its own
+                m.SetFloat("_Show", 2f); // the arcade's, switched off; the TVs and a cabinet that's on get their own
                 return all[name] = m;
             }
             if (!Table.TryGetValue(name, out var row)) row = ("Heist/Smooth", 0.5f, 0f, 0f);
@@ -148,6 +148,13 @@ namespace Den
             m.SetFloat("_From", (float)(part == 1 ? UnityEngine.Rendering.BlendMode.SrcAlpha : UnityEngine.Rendering.BlendMode.One));
             m.SetFloat("_To", (float)(part == 0 ? UnityEngine.Rendering.BlendMode.Zero : part == 1 ? UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha : UnityEngine.Rendering.BlendMode.One));
             return m;
+        }
+
+        /// <summary>Where a card's face is on Cards.png: rank * 2, plus 1 for a black one. base.py has the same: eight in a row, 256 x 358 each.</summary>
+        public static Vector4 CardAt(int card)
+        {
+            const float sheet = 2048f, wide = 256f, tall = 358f, inset = 3f;
+            return new Vector4((wide - inset * 2f) / sheet, (tall - inset * 2f) / sheet, (card % 8 * wide + inset) / sheet, 1f - ((card / 8 + 1) * tall - inset) / sheet);
         }
 
         public static Color Rgb(uint hex) => new Color((hex >> 16 & 255) / 255f, (hex >> 8 & 255) / 255f, (hex & 255) / 255f);
@@ -219,6 +226,14 @@ namespace Den
                 block.SetColor(glow, new Color(0f, 0f, 0f, strength));
                 r.SetPropertyBlock(block);
             }
+        }
+
+        /// <summary>Which part of its picture it shows: how large, and where from.</summary>
+        public void Place(Renderer r, Vector4 part)
+        {
+            r.GetPropertyBlock(block);
+            block.SetVector(cell, part);
+            r.SetPropertyBlock(block);
         }
 
         /// <summary>Which picture of a sheet of 4 x 2 a print shows. No print is 0, so the first one is number 8.</summary>
