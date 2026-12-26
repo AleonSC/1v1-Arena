@@ -64,11 +64,12 @@ namespace Neon
 
         static void Put(Texture t, Vector2 at, float size, Color c) => UI.Image(new Rect(at.x - size, at.y - size, size * 2f, size * 2f), t, c);
 
-        /// <summary>The same, turned clockwise by so many degrees.</summary>
-        static void Put(Texture t, Vector2 at, float size, Color c, float turn)
+        /// <summary>The same, turned clockwise by so many degrees. `left` is where the group it is drawn in starts: GUI.matrix counts from the edge of the screen.</summary>
+        static void Put(Texture t, Vector2 at, float size, Color c, float turn, float left)
         {
             var was = GUI.matrix;
-            GUI.matrix = was * Matrix4x4.TRS(at, Quaternion.Euler(0f, 0f, turn), Vector3.one) * Matrix4x4.Translate(-at);
+            var pivot = new Vector2(at.x + left, at.y);
+            GUI.matrix = was * Matrix4x4.TRS(pivot, Quaternion.Euler(0f, 0f, turn), Vector3.one) * Matrix4x4.Translate(-pivot);
             Put(t, at, size, c);
             GUI.matrix = was;
         }
@@ -186,7 +187,7 @@ namespace Neon
             for (int k = 0; k < marks; k++)
             {
                 bool on = k < Mathf.RoundToInt(full * marks);
-                Put(tick, at, size, on ? Color.Lerp(c, Color.white, full >= 1f ? 0.5f + 0.5f * UI.Pulse(18f) : 0.25f) : UI.Alpha(Color.white, 0.16f), k * 360f / marks);
+                Put(tick, at, size, on ? Color.Lerp(c, Color.white, full >= 1f ? 0.5f + 0.5f * UI.Pulse(18f) : 0.25f) : UI.Alpha(Color.white, 0.16f), k * 360f / marks, left);
             }
             if (hot) UI.Text(new Rect(at.x - 150f, at.y - 76f, 300f, 28f), "FULL POWER", 21, Color.Lerp(NeonLook.Gold, Color.white, UI.Pulse(14f)), TextAnchor.MiddleCenter, true, 2);
             float stay = Rules.Keep - g.Balls[me.Ball].Stay;
@@ -212,7 +213,7 @@ namespace Neon
                 var spot = mid + new Vector2(Mathf.Sin(turn * Mathf.Deg2Rad), -Mathf.Cos(turn * Mathf.Deg2Rad)) * far;
                 var c = NeonLook.Of(1 - p);
                 UI.Glow(spot, 60f + 40f * near, UI.Alpha(c, 0.25f + 0.45f * near));
-                Put(arrow, spot, 20f + 14f * near, Color.Lerp(c, Color.white, 0.5f * UI.Pulse(20f)), turn);
+                Put(arrow, spot, 20f + 14f * near, Color.Lerp(c, Color.white, 0.5f * UI.Pulse(20f)), turn, left);
             }
         }
 
