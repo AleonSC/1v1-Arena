@@ -1,0 +1,195 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using Den.Sim;
+using UnityEngine;
+
+/// <summary>
+/// Writes down where every limb of a player is, in poses out of the living room, the face-off and every game that uses the same bodies:
+/// Art/Den/work/poses.json, and what there is to wear in items.json. Art/Den/people.py makes pictures of them, and clips.py looks for
+/// limbs that go through each other. A name like walk.3 is the fourth moment of the same thing.
+/// </summary>
+static class Poses
+{
+    static readonly Dictionary<string, string> all = new Dictionary<string, string>();
+
+    static string N(float v) => v.ToString("R", CultureInfo.InvariantCulture);
+    static string List(params float[] v) => "[" + string.Join(",", v.Select(N)) + "]";
+    static string Spot(Vector3 p, Quaternion q) => List(p.x, p.y, p.z, q.x, q.y, q.z, q.w);
+    static string Yes(bool b) => b ? "true" : "false";
+
+    /// <summary>What bends the skin: where each bone is, how it's turned and how long it is.</summary>
+    static string Bones(Stance s)
+    {
+        Rig.Solve(s, at, turn, size);
+        return string.Join(",", Enumerable.Range(0, Rig.Count).Select(i => List(at[i].x, at[i].y, at[i].z, turn[i].x, turn[i].y, turn[i].z, turn[i].w, size[i].x, size[i].y, size[i].z)));
+    }
+    static readonly Vector3[] at = new Vector3[Rig.Count], size = new Vector3[Rig.Count];
+    static readonly Quaternion[] turn = new Quaternion[Rig.Count];
+
+    /// <summary>ground: how high the floor is under them, where there is one.</summary>
+    static void Put(string name, Stance s, float? ground = 0f) =>
+        all[name] = "{\"limbs\":{" + string.Join(",", Enumerable.Range(0, Frame.Limbs).Select(i => "\"" + (Limb)i + "\":" + Spot(s.At[i], s.Turn[i]))) + "},\"bones\":[" + Bones(s) + "],\"long\":" + List(s.LongL, s.LongR) + ",\"slim\":" + N(s.Slim) + ",\"eyes\":" + N(s.Eyes)
+            + ",\"mouth\":\"" + s.Mouth + "\",\"angry\":" + Yes(s.Angry) + ",\"pad\":" + Yes(s.PadShown) + ",\"at\":[0,0,0],\"ground\":" + (ground.HasValue ? N(ground.Value) : "null") + "}";
+
+    /// <summary>A few moments of the same thing.</summary>
+    static void Many(string name, int count, float from, float to, Action<Stance, float> take, float? ground = 0f)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            var s = new Stance();
+            take(s, count == 1 ? from : Mathf.Lerp(from, to, i / (count - 1f)));
+            Put(count == 1 ? name : name + "." + i, s, ground);
+        }
+    }
+
+    static Vector3 Ahead(Guest g) { float a = g.Turn * Mathf.Deg2Rad; return new Vector3(g.At.x + 2f * Mathf.Sin(a), 1.05f, g.At.y + 2f * Mathf.Cos(a)); }
+
+    static void Room()
+    {
+        void Doing_(string name, int count, float from, float to, Action<Guest, float> set, bool laden = false, Vector3 aside = default, float? ground = 0f) => Many(name, count, from, to, (s, v) =>
+        {
+            var g = new Guest { At = Vector2.zero, Turn = 0f };
+            set(g, v);
+            s.Laden = laden;
+            s.Take(g, 2f + v, 0.6f, Ahead(g) + aside);
+        }, ground);
+        Doing_("stand", 1, 0f, 0f, (g, v) => g.Now = Doing.Free);
+        Doing_("aside", 1, 0f, 0f, (g, v) => g.Now = Doing.Free, aside: new Vector3(4f, -0.5f, -1.5f));
+        Doing_("walk", 8, 0f, 1.02f * 7f / 8f, (g, v) => { g.Now = Doing.Walking; g.Pace = Guest.Speed; g.Steps = v; });
+        Doing_("wave", 5, 0.1f, 1.5f, (g, v) => { g.Now = Doing.Greeting; g.Clock = v; });
+        Doing_("dress", 1, 1f, 1f, (g, v) => { g.Now = Doing.Dressing; g.Clock = v; });
+        Doing_("cheer", 2, 0f, 0.2f, (g, v) => { g.Now = Doing.Free; g.Mood = 1f; });
+        Doing_("sulk", 1, 0f, 0f, (g, v) => { g.Now = Doing.Free; g.Mood = -1f; });
+        var seen = new HashSet<(Rest, int)>();
+        for (int i = 0; i < Floor.Seats.Length; i++)
+        {
+            var seat = Floor.Seats[i];
+            if (!seen.Add((seat.Kind, seat.Style))) continue;
+            int n = i;
+            string name = seat.Kind.ToString().ToLowerInvariant() + (seat.Kind == Rest.Floor ? seat.Style.ToString() : "");
+            void Sit(Guest g) => g.Seat = n;
+            Doing_("sit-" + name, 6, 0.1f, Guest.SitTime, (g, v) => { Sit(g); g.Now = Doing.Sitting; g.Clock = v; }, ground: null);
+            Doing_("idle-" + name, 1, 0f, 0f, (g, v) => { Sit(g); g.Now = Doing.Seated; }, ground: null);
+            if (seat.Kind == Rest.Stool) // no television there
+            {
+                foreach (int mood in new[] { 1, -1 }) Doing_((mood > 0 ? "won-" : "lost-") + name, 1, 0f, 0f, (g, v) => { Sit(g); g.Now = Doing.Seated; g.Mood = mood; }, ground: null);
+                foreach (var (kind, spots) in new[] { (Toy.Four, new[] { 0, 3, 6 }), (Toy.Flip, new[] { 0, 7, 27, 56, 63 }), (Toy.Pairs, new[] { 0, 9, Pairs.Cards - 1 }) })
+                    foreach (int spot in spots)
+                        foreach (bool own in new[] { false, true }) // own: as their own camera has it
+                        {
+                            var s = new Stance { Lift = 1f, Low = kind != Toy.Four, Own = own, Disc = TableHand.Own(seat.Style, TableHand.Target(kind, spot)) };
+                            s.Take(new Guest { Seat = n, Now = Doing.Seated, At = seat.At, Turn = seat.Turn }, 2f, 0.6f, TableHand.Target(kind, spot));
+                            Put((own ? "own-" : "table-") + kind.ToString().ToLowerInvariant() + spot, s, null);
+                        }
+                continue;
+            }
+            Doing_("unpack-" + name, 7, 0.2f, 2f, (g, v) => { Sit(g); g.Now = Doing.Unpacking; g.Clock = v; }, ground: null);
+            Doing_("play-" + name, 3, 0f, 0.5f, (g, v) => { Sit(g); g.Now = Doing.Linked; }, ground: null);
+            if (seat.Kind == Rest.Beanbag) Doing_("play-" + name + "-laden", 1, 0f, 0f, (g, v) => { Sit(g); g.Now = Doing.Linked; }, true, ground: null);
+            Doing_("won-" + name, 1, 0f, 0f, (g, v) => { Sit(g); g.Now = Doing.Linked; g.Mood = 1f; }, ground: null);
+            Doing_("lost-" + name, 1, 0f, 0f, (g, v) => { Sit(g); g.Now = Doing.Linked; g.Mood = -1f; }, ground: null);
+        }
+    }
+
+    static void Before()
+    {
+        foreach (Taunt taunt in Enum.GetValues(typeof(Taunt)))
+            Many(taunt.ToString().ToLowerInvariant(), 5, FaceOff.Red + 0.25f, FaceOff.Red + 1.4f, (s, t) => s.Take(0, t, taunt, new Vector3(0f, 0f, 2f)));
+        Many("stomp", 4, FaceOff.March, FaceOff.March + 0.6f, (s, t) => s.Take(0, t, Taunt.Boxer, Vector3.forward));
+        Many("glare", 1, 5f, 5f, (s, t) => s.Take(0, t, Taunt.Boxer, Vector3.forward));
+        Many("glare-blue", 1, 5f, 5f, (s, t) => s.Take(1, t, Taunt.Boxer, Vector3.forward));
+    }
+
+    static void Games()
+    {
+        Many("fold", 2, 0f, 0.4f, (s, t) => s.Take(t, new Balcony { Folds = 1f, Busy = 1f, Gone = -1f }));
+        Many("draw", 3, 0f, 1f, (s, t) => s.Take(1f, new Balcony { Aims = 1f, Back = t, Gone = -1f, Pitch = 10f }));
+        Many("let-go", 4, 0.03f, 1.2f, (s, t) => s.Take(1f, new Balcony { Aims = 1f, Back = 1f, Gone = t, Pitch = 10f }));
+
+        Many("run", 8, 0f, 7f / 8f, (s, t) => s.Take(new Moves { Now = Moves.Is.Run, Speed = 5.5f, Rounds = t, Clock = 1f, Threw = 9f, Shoved = 9f }));
+        Many("carry", 2, 0f, 0.5f, (s, t) => s.Take(new Moves { Now = Moves.Is.Run, Speed = 5.5f, Rounds = t, Clock = 1f, Threw = 9f, Shoved = 9f, Carries = true }));
+        Many("rise", 1, 4f, 4f, (s, t) => s.Take(new Moves { Now = Moves.Is.Air, Speed = 4f, Rise = t, Clock = 1f, Threw = 9f, Shoved = 9f }), null);
+        Many("fall", 2, 1f, 1.2f, (s, t) => s.Take(new Moves { Now = Moves.Is.Air, Speed = 4f, Rise = -4f, Clock = t, Threw = 9f, Shoved = 9f }), null);
+        Many("climb", 3, 0.02f, 0.3f, (s, t) => s.Take(new Moves { Now = Moves.Is.Climb, For = t, Clock = 1f, Threw = 9f, Shoved = 9f }), null);
+        Many("hang", 2, 1f, 1.3f, (s, t) => s.Take(new Moves { Now = Moves.Is.Hang, For = 1f, Clock = t, Threw = 9f, Shoved = 9f }), null);
+        Many("surf", 1, 1f, 1f, (s, t) => s.Take(new Moves { Now = Moves.Is.Surf, For = 1f, Clock = t, Threw = 9f, Shoved = 9f }), null);
+        Many("burn", 3, 1f, 1.1f, (s, t) => s.Take(new Moves { Now = Moves.Is.Burn, For = t, Clock = t, Threw = 9f, Shoved = 9f }), null);
+        Many("shove", 2, 0.07f, 0.16f, (s, t) => s.Take(new Moves { Now = Moves.Is.Run, Speed = 3f, Clock = 1f, Threw = 9f, Shoved = t }));
+        Many("throw", 3, 0f, 0.2f, (s, t) => s.Take(new Moves { Now = Moves.Is.Run, Speed = 3f, Clock = 1f, Threw = t, Shoved = 9f }));
+        Many("stunned", 1, 1f, 1f, (s, t) => s.Take(new Moves { Now = Moves.Is.Run, Clock = 1f, Threw = 9f, Shoved = 9f, Stunned = 1f }));
+
+        Many("push", 6, 0f, 5f / 6f, (s, t) => s.Take(new Errand { Speed = 2.5f, Step = t }, 1f));
+        Many("ride", 1, 1f, 1f, (s, t) => s.Take(new Errand { Speed = 4f, Ride = 1f }, t), null);
+        Many("ride-turn", 2, -1f, 1f, (s, t) => s.Take(new Errand { Speed = 4f, Ride = 1f, Turn = t }, 1f), null);
+        Many("grab", 3, -0.4f, 0.4f, (s, t) => s.Take(new Errand { Grab = 1f, Goal = new Vector3(t, 1.1f, 0.4f) }, 1f));
+        Many("silly", 2, 1f, 1.2f, (s, t) => s.Take(new Errand { Silly = 1f }, t));
+
+        Vector3 button = new Vector3(0f, 0.64f, 0.34f), out_ = new Vector3(0f, 1f, 4f);
+        void Quiz(string name, Quizzer q) => Many("quiz-" + name, 1, 0.7f, 0.7f, (s, t) => { q.T = t; q.Button = button; q.Eyes = out_; s.Take(q); });
+        Quiz("ready", new Quizzer { Hover = 1f }); Quiz("press", new Quizzer { Press = 1f }); Quiz("think", new Quizzer { Think = 1f });
+        Quiz("point", new Quizzer { Point = 1f, Side = 1f }); Quiz("point2", new Quizzer { Point = 1f, Side = -1f }); Quiz("cheer", new Quizzer { Cheer = 1f }); Quiz("panic", new Quizzer { Panic = 1f }); Quiz("sulk", new Quizzer { Sulk = 1f });
+
+        Vector3 down = new Vector3(0f, -2f, 1.5f);
+        void Fall(string name, Faller f) => Many("fly-" + name, 1, 0.9f, 0.9f, (s, t) => { f.T = t; s.Take(f); }, null);
+        Fall("spread", new Faller { Eyes = down }); Fall("dive", new Faller { Dive = 1f, Eyes = down }); Fall("lunge", new Faller { Now = Faller.Way.Lunge, Since = 0.2f, Whole = 0.5f, Eyes = Vector3.forward });
+        Fall("reach", new Faller { Reach = 1f, Eyes = Vector3.forward }); Fall("roll", new Faller { Now = Faller.Way.Roll, Since = 0.27f, Whole = 0.55f, Lean = Vector2.right, Eyes = down });
+        Fall("tumble", new Faller { Now = Faller.Way.Tumble, Since = 0.2f, Whole = 1.1f, Eyes = down }); Fall("tug", new Faller { Now = Faller.Way.Tug, Eyes = Vector3.forward }); Fall("tug2", new Faller { Now = Faller.Way.Tug, Pull = 1f, Eyes = Vector3.forward });
+        Fall("hang", new Faller { Now = Faller.Way.Hang, Since = 0.5f, Eyes = down }); Fall("wave", new Faller { Now = Faller.Way.Hang, Since = 3f, Eyes = down }); Fall("stuck", new Faller { Now = Faller.Way.Stuck, Eyes = down }); Fall("ramp", new Faller { Now = Faller.Way.Stand, Eyes = Vector3.forward });
+
+        Many("loom", 2, 0f, 1f, (s, t) => s.Loom(1f, t, 0f, new Vector3(0f, -1f, 1f), true, false));
+        Many("crawl", 4, 0f, 0.62f * 0.75f, (s, t) => s.Scurry(1f, t, 1f, 1f, 0f, 0f, 0f, false, Vector3.forward));
+        Many("flat", 1, 0f, 0f, (s, t) => s.Scurry(1f, 0f, 0f, 0f, 1f, 0f, 0f, false, Vector3.forward));
+        Many("leap", 1, 0f, 0f, (s, t) => s.Scurry(1f, 0f, 0f, 0f, 0f, 1f, 0f, false, Vector3.forward), null);
+        Many("dig", 1, 1f, 1f, (s, t) => s.Scurry(1f, 0f, 0f, 0f, 0f, 0f, 1f, false, Vector3.forward));
+
+        void Swap(string name, Bridge.Sim.Stage stage, float until, bool red = true, bool blue = true, bool talks = false)
+        {
+            var deal = new Bridge.Sim.Deal(4);
+            while (deal.Stage == Bridge.Sim.Stage.Walk && stage != Bridge.Sim.Stage.Walk) deal.Step(1f / 60f);
+            if (stage != Bridge.Sim.Stage.Walk) { deal.Do(0, red ? Bridge.Sim.Press.Full : Bridge.Sim.Press.Empty); deal.Do(1, blue ? Bridge.Sim.Press.Full : Bridge.Sim.Press.Empty); }
+            if (talks) { deal.Do(0, Bridge.Sim.Press.Promise); deal.Do(1, Bridge.Sim.Press.Doubt); }
+            while (deal.Stage != stage || deal.Since < until) deal.Step(1f / 60f);
+            for (int who = 0; who < 2; who++) { var s = new Stance(); s.Take(Bridge.Sim.Scene.Act(deal, who, deal.Since + 5f, 1f, 0f)); Put("swap-" + name + (who == 0 ? "" : "2"), s); }
+        }
+        Swap("walk", Bridge.Sim.Stage.Walk, 1.5f); Swap("talk", Bridge.Sim.Stage.Talk, 0.6f, talks: true); Swap("trade", Bridge.Sim.Stage.Swap, 1.5f); Swap("leave", Bridge.Sim.Stage.Swap, 2.4f); Swap("wait", Bridge.Sim.Stage.Swap, 4.1f);
+        Swap("trust", Bridge.Sim.Stage.Swap, 6.1f); Swap("sold", Bridge.Sim.Stage.Swap, 5.6f, true, false); Swap("sulk", Bridge.Sim.Stage.Swap, 6.9f, true, false); Swap("none", Bridge.Sim.Stage.Swap, 6.2f, false, false);
+
+        void Cube(string name, float after, Vector2 left, Vector2 right, float lefty)
+        {
+            var table = new Cubes.Sim.Table(5);
+            for (float t = 0f; t < after; t += 1f / 60f) table.Step(1f / 60f);
+            Vector3 cube = Cubes.Sim.Body.Cube(table, 0, 3.3f, Cubes.Sim.Puzzle.Held(table.Sides[0].Hand.View), 9f, out _);
+            var tip = new Vector3(right.x, Cubes.Sim.Rules.High + 0.05f, right.y);
+            var s = new Stance();
+            s.Take(Cubes.Sim.Body.Do(table, 0, 3.3f, cube, tip, new Vector3(0f, 1.12f, 2f * Cubes.Sim.Rules.Middle - 0.1f), 9f, lefty));
+            Put("cube-" + name, s);
+        }
+        Cube("start", 0f, default, new Vector2(0.1f, 0.27f), 0f); Cube("pick", 2.4f, default, new Vector2(0.1f, 0.27f), 0f); Cube("far", 2.4f, default, new Vector2(0.38f, 0.5f), 0f); Cube("left", 2.4f, default, new Vector2(-0.33f, 0.4f), 1f);
+    }
+
+    static string Items()
+    {
+        string One(Item i) => "{\"name\":\"" + i.Name + "\",\"model\":" + (i.Model == null ? "null" : "\"" + i.Model + "\"") + ",\"paint\":\"" + i.Paint.ToString("X6") + "\",\"trim\":\"" + i.Trim.ToString("X6")
+            + "\",\"cloth\":" + (i.Cloth == null ? "null" : "\"" + i.Cloth + "\"") + ",\"print\":" + i.Print + ",\"bright\":" + Yes(i.Bright) + "}";
+        return "{" + string.Join(",\n", Enum.GetValues(typeof(Wear)).Cast<Wear>().Select(w => "\"" + w + "\":[" + string.Join(",\n  ", Locker.All(w).Select(One)) + "]")) + "}";
+    }
+
+    /// <summary>layout: also what the Blender scripts read, as Unity's menu writes it.</summary>
+    static void Main(string[] args)
+    {
+        Room(); Before(); Games();
+        string work = Path.Combine(Folder(), "..", "..", "Art", "Den", "work");
+        Directory.CreateDirectory(work);
+        File.WriteAllText(Path.Combine(work, "poses.json"), "{" + string.Join(",\n", all.Select(s => "\"" + s.Key + "\":" + s.Value)) + "}");
+        File.WriteAllText(Path.Combine(work, "items.json"), Items());
+        File.WriteAllText(Path.Combine(work, "rest.json"), "[" + string.Join(",", Enumerable.Range(0, Rig.Count).Select(i => Spot(Rig.RestAt[i], Rig.RestTurn[i]))) + "]");
+        if (args.Contains("layout")) File.WriteAllText(Path.Combine(work, "..", "layout.json"), Floor.Json()); // what Unity's menu does
+        Console.WriteLine(string.Join(" ", all.Keys));
+    }
+
+    static string Folder([CallerFilePath] string here = "") => Path.GetDirectoryName(here);
+}

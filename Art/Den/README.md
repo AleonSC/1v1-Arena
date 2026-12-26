@@ -13,7 +13,8 @@ pip install bpy==5.3.1 numpy scipy pillow xatlas
 | The menu on the TV: its sunset, or a game's pixel picture (`tv.py`) | `python3 tv.py sky`, `python3 tv.py covers` (needs the .NET SDK, not Blender) | seconds |
 | What you see through the window and the front door (`outside.py`) | `python3 outside.py` (a quick try into `work/`: `python3 outside.py 4 24`) | 10 minutes on 4 cores |
 | The room, its lamps or what stands in it (`room.py`, `nook.py`, `props.py`) | the steps below | 15 minutes on 4 cores |
-| The floor plan, seats or poses (`Den/Sim/Floor.cs`, `Stance.cs`) | in Unity: **Tools → 1v1 Arena → Write Den Layout For Blender**, then the steps | |
+| The poses (`Den/Sim/Stance*.cs`) | nothing here, but see that no arm goes through anybody: [below](#the-characters) | seconds |
+| The floor plan or seats (`Den/Sim/Floor.cs`), or a character's measures (`Stance.cs`, `Rig.cs`) | in Unity: **Tools → 1v1 Arena → Write Den Layout For Blender**, or `dotnet run -- layout` in `Tools/KidPoses`; then the steps, and `python3 export.py Kid Wear` | |
 
 ```
 python3 light.py build
@@ -38,11 +39,27 @@ python3 light.py air       # the light on whoever walks about
 - **A new thing to wear:** model it in `wear.py` under a name of its own, export, then add a line to `Den/Sim/Locker.cs` that says what it's called and how it's won.
 - `python3 look.py room` or `python3 look.py Tv` draws a quick preview into `work/`.
 
+## The characters
+
+Every game that has the living room's characters in it uses these. Skin, clothes and what hangs over a shoulder are each one smooth mesh that bends.
+
+- **Shapes** (`kid.py`, `wear.py`): a function says how far a spot is from the surface, and `soft.py` makes a mesh of that. A sleeve is the arm, only thicker, so it can't lie inside it.
+- **Bending:** `weights()` in `soft.py` says what moves a spot. It only asks where the spot is, never what it belongs to, so skin and clothes bend alike and don't go through each other. The weights travel in two spare UV layers; `Den/DenSkin.cs` reads them and `Den/Sim/Rig.cs` places the bones. `bend.py` is the same in Python, for every picture made here.
+- **Poses** come from `Den/Sim/Stance*.cs`. After changing one:
+
+```
+cd ../../Tools/KidPoses && dotnet run && cd -    # writes them all down, out of every game
+python3 clips.py                                 # which limbs go through the body, the head, each other or the floor
+python3 people.py line poses                     # pictures, into work/
+```
+
+- Something new that bends gets its mesh from `skinned()`. Anything else is made with its joint at 0, and moves with one limb as it is.
+
 ## From AleonSC/Model-Storage
 
 `stored.py` brings these in and dresses them in the room's materials. What it read is kept in `stored.npz`, so the repository is only needed (`MODEL_STORAGE=<folder>`) to add more.
 
 - **Room:** sofa, bean bag, floor lamp, side table with lamp, boombox, lava lamp, record player, guitar, telephone, arcade cabinet, toy robot, teddy bear, books, popcorn, pizza, potted plant, baseball bat
-- **To wear:** top, wizard, chef's, party and pirate hats, crown, viking and space helmets, halo, bunny and cat ears, headphones, sunglasses, monocle, mustache, wings, backpack, cape
+- **To wear:** top, chef's, party and pirate hats, crown, viking and space helmets, halo, bunny and cat ears, headphones, sunglasses, monocle, mustache, wings, backpack, cape
 
 Everything else is made by the scripts here. The posters, tapes and brands are the arena's own.

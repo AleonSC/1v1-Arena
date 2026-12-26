@@ -16,13 +16,12 @@ def kids():
     os.environ['DEN_WORK'] = os.path.join(WORK, 'den')
     os.makedirs(os.environ['DEN_WORK'], exist_ok=True)
     told['items']['Top'][2]['paint'] = '2f6fd0'  # the giant is blue here
-    for limb in ('ArmR', 'ForeR', 'HandR'): told['poses']['Loom']['limbs'][limb][1] -= 5  # out of the way: reach() has a better one
     for name in ('poses', 'items'): json.dump(told[name], open(os.path.join(os.environ['DEN_WORK'], name + '.json'), 'w'))
     sys.path.insert(0, DEN)
     import people
     red, blue = told['outfits']
     red['Top'] = 0
-    made = people.guest(red, 'Run'), people.guest(blue, 'Loom')
+    made = people.guest(red, 'Run'), people.guest(blue, 'Loom', without=[p + 'R' for p in ('ArmTee', 'ArmHoodie', 'ArmJacket', 'ArmSkin', 'Hand')])  # reach() has a better arm
     sys.path.remove(DEN)
     for name in [n for n, m in sys.modules.items() if os.path.dirname(os.path.abspath(getattr(m, '__file__', None) or '/')) == os.path.abspath(DEN)]: del sys.modules[name]
     return made

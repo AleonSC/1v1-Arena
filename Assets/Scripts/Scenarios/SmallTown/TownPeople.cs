@@ -44,9 +44,9 @@ namespace Tiny
             Big = new DenKid(root, "Giant");
             Small = new DenKid(root, "Tiny one");
             Outfit theirs = GameManager.Dressed(big), other = GameManager.Dressed(1 - big);
+            Big.Hide(Limb.ArmL, Limb.ArmR, Limb.ForeL, Limb.ForeR, Limb.HandL, Limb.HandR, Limb.Pad);
             Big.Dress(theirs);
             Small.Dress(other);
-            Big.Hide(Limb.ArmL, Limb.ArmR, Limb.ForeL, Limb.ForeR, Limb.HandL, Limb.HandR, Limb.Pad);
 
             Item top = Locker.Of(theirs, Wear.Top);
             bool bare = top.Model == "Tee";
@@ -198,7 +198,7 @@ namespace Tiny
             handAt = at + off;
             handTurn = turnOff * turn;
             Right.Grip.Towards(grip, 1f - Mathf.Exp(-quick * dt));
-            Right.Pose(handAt, handTurn, Big.Of(Limb.ArmR).position, Big.Root.rotation * Vector3.right, dt);
+            Right.Pose(handAt, handTurn, Big.Shoulder(1), Big.Root.rotation * Vector3.right, dt);
             HandAt = g.Doing == Strike.Finger ? handAt + handTurn * TownHand.Tip : handAt;
             HandWay = ahead;
         }
@@ -217,7 +217,7 @@ namespace Tiny
             leftAt = at + offLeft;
             leftTurn = Quaternion.Slerp(leftTurn, turn, 1f - Mathf.Exp(-9f * dt));
             Left.Grip.Towards(Holding ? TownGrip.Pinch : TownGrip.Flat, 1f - Mathf.Exp(-9f * dt));
-            Left.Pose(leftAt, leftTurn, Big.Of(Limb.ArmL).position, Big.Root.rotation * Vector3.left, dt);
+            Left.Pose(leftAt, leftTurn, Big.Shoulder(0), Big.Root.rotation * Vector3.left, dt);
         }
     }
 }

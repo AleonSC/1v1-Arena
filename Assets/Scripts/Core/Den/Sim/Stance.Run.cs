@@ -31,18 +31,18 @@ namespace Den.Sim
         /// <summary>One foot of a run. phase 0: it comes down in front.</summary>
         static void Stride(float phase, float k, out Vector3 at, out float pitch)
         {
-            const float down = 0.4f, reach = 0.30f;
+            const float down = 0.4f, reach = 0.30f, off = 46f;
             phase -= Mathf.Floor(phase);
             if (phase < down)
             {
                 float t = phase / down;
-                at = new Vector3(0f, 0.05f * Q.Ease(0.75f, 1f, t) * k, Mathf.Lerp(reach, -reach, t) * k);
-                pitch = Mathf.Lerp(-10f, 34f, t * t) * k;
+                pitch = Roll(t, off) * k;
+                at = new Vector3(0f, Mathf.Max(0.05f * Q.Ease(0.75f, 1f, t) * k, Tipped(pitch)), Mathf.Lerp(reach, -reach, t) * k);
                 return;
             }
             float s = (phase - down) / (1f - down);
-            at = new Vector3(0f, (0.05f * (1f - s) + 0.27f * Mathf.Sin(Mathf.Pow(s, 0.75f) * Mathf.PI)) * k, Mathf.Lerp(-reach, reach, Q.Ease(s)) * k);
-            pitch = Mathf.Lerp(74f, -14f, Q.Ease(s)) * k;
+            pitch = (Mathf.Lerp(off, -12f, Q.Ease(s)) + 40f * Mathf.Sin(Mathf.Sqrt(s) * Mathf.PI) * (1f - s)) * k;
+            at = new Vector3(0f, Mathf.Max((0.05f * (1f - s) + 0.27f * Mathf.Sin(Mathf.Pow(s, 0.75f) * Mathf.PI)) * k, Tipped(pitch)), Mathf.Lerp(-reach, reach, Q.Ease(s)) * k);
         }
 
         static Aim Running(in Moves m)
@@ -112,13 +112,15 @@ namespace Den.Sim
 
         /// <summary>How high the hands are over where the soles would be: whoever hangs is drawn a little higher than they stand.</summary>
         public const float Hands = 1.5f;
+        /// <summary>How much longer arms are that go up past the head.</summary>
+        const float Overhead = 1.3f;
 
         static Aim Hanging(in Moves m)
         {
             var a = Stand(m.Clock);
             float t = m.Clock, kick = Mathf.Sin(t * 5.2f), give = Mathf.Exp(-m.For * 5f);
-            a.Hips = new Vector3(0f, 0.79f - 0.05f * give, -0.02f); a.HipsTurn = Q.Euler(-5f, 0f, 0f); a.ChestTurn = Q.Euler(-3f, 0f, 0f); a.HeadTurn = Q.Euler(-12f, 0f, 0f);
-            a.HandL = new Vector3(-0.055f, Hands - 0.005f, 0.0f); a.HandR = new Vector3(0.055f, Hands - 0.035f, 0.0f);
+            a.Hips = new Vector3(0f, 0.735f - 0.04f * give, -0.02f); a.HipsTurn = Q.Euler(-5f, 0f, 0f); a.ChestTurn = Q.Euler(-3f, 0f, 0f); a.HeadTurn = Q.Euler(-12f, 0f, 0f);
+            a.HandL = new Vector3(-0.075f, Hands - 0.005f, 0.0f); a.HandR = new Vector3(0.075f, Hands - 0.035f, 0.0f);
             a.HandTurnL = Q.Euler(0f, 60f, 176f); a.HandTurnR = Q.Euler(0f, -60f, -176f); a.ElbowL = new Vector3(-1f, 0f, 0.3f); a.ElbowR = new Vector3(1f, 0f, 0.3f);
             a.FootL = new Vector3(-0.085f, 0.315f, -0.05f + 0.10f * kick); a.FootR = new Vector3(0.085f, 0.335f, -0.05f - 0.10f * kick);
             a.FootTurnL = Q.Euler(28f - 12f * kick, -6f, 0f); a.FootTurnR = Q.Euler(28f + 12f * kick, 6f, 0f);
@@ -185,14 +187,14 @@ namespace Den.Sim
 
         Aim shown, from;
         Moves.Is doing;
-        float changed;
+        float changed, longer;
         bool started;
 
         /// <summary>One moment of it. From one thing to the next it takes a tenth of a second.</summary>
         public void Take(in Moves m)
         {
             Aim a;
-            if (started && m.Now != doing) { from = shown; changed = m.Clock; }
+            if (started && m.Now != doing) { from = shown; changed = m.Clock; longer = LongL; }
             doing = m.Now;
             PadShown = Angry = false;
             Mouth = Mouth.Smile;
@@ -230,6 +232,7 @@ namespace Den.Sim
             Eyes = blink < 0.13f ? 0.12f + 0.88f * Mathf.Abs(blink / 0.065f - 1f) : m.Now == Moves.Is.Burn ? 1.12f : 1f;
             if (started && m.Clock >= changed) a = Aim.Mix(from, a, Q.Ease(0f, 0.11f, m.Clock - changed));
             else { started = true; changed = m.Clock - 1f; }
+            LongL = LongR = Mathf.Lerp(longer, m.Now == Moves.Is.Hang ? Overhead : 1f, Q.Ease(0f, 0.11f, m.Clock - changed));
             shown = a;
             Solve(a);
         }
