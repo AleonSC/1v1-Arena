@@ -130,15 +130,15 @@ namespace Den.Sim
             new Placed { Name = name, At = new Vector2(x, z), Turn = turn, Half = new Vector2(halfX, halfZ), High = high, Round = round };
 
         /// <summary>
-        /// What lies about on the rug, or next to it. You can walk through that, but nobody who sits there has a foot in it, and no cord
-        /// goes through it: a test sees to that. Each lies on the rug or off it, never across its edge.
+        /// What lies about on the rug, or next to it. You can walk through that, but nobody who sits there or lies down with the
+        /// catalogue has a foot in it, and no cord goes through it: tests see to that. Each lies on the rug or off it, never across its edge.
         /// </summary>
         public static readonly Placed[] Litter =
         {
             Lie("Pizza", -0.39f, 1.01f, 5f, 0.205f, 0.205f, 0.045f), Lie("Popcorn", 0.37f, 0.03f, 11f, 0.085f, 0.085f, 0.24f, true), Lie("Cup", 0.50f, 0.62f, 0f, 0.048f, 0.048f, 0.26f, true),
             Lie("Cola", 0.55f, 0.76f, 60f, 0.033f, 0.033f, 0.122f, true), Lie("Lime", 0.46f, 0.20f, 200f, 0.033f, 0.033f, 0.122f, true), Lie("Lime", -0.07f, 0.99f, 20f, 0.033f, 0.033f, 0.122f, true),
             Lie("Empty", 1.36f, 1.44f, 110f, 0.033f, 0.062f, 0.065f), Lie("Chips", 1.59f, 1.52f, 136f, 0.11f, 0.21f, 0.075f), Lie("Tapes", 0.04f, 1.16f, 0f, 0.105f, 0.075f, 0.083f),
-            Lie("Mags", -0.15f, -0.37f, 0f, 0.20f, 0.17f, 0.015f), Lie("Mag", -0.30f, 1.46f, 160f, 0.105f, 0.14f, 0.008f),
+            Lie("Mags", 0.18f, 1.62f, 165f, 0.20f, 0.17f, 0.015f), Lie("Mag", -0.30f, 1.46f, 160f, 0.105f, 0.14f, 0.008f),
             Lie("CartGrey", 1.16f, 1.40f, 30f, 0.047f, 0.036f, 0.018f), Lie("CartBlack", 1.23f, 1.54f, -42f, 0.047f, 0.036f, 0.018f),
         };
 

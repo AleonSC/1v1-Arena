@@ -166,5 +166,29 @@ namespace Den.Tests
                             }
                         }
         }
+
+        [Test]
+        public void WhoeverReadsTheCatalogueLiesOnNothingElse([Values(0f, 90f, 180f, 270f)] float from)
+        {
+            var party = new Party();
+            var g = party.Guests[0];
+            var body = new Stance { Flows = true };
+            g.At = Floor.Spots.First(s => s.What == Use.Catalogue).From; g.Turn = from; g.Set(Doing.Reading);
+            for (float t = 0f; t < 3f && g.Now != Doing.Free; t += Frame60)
+            {
+                party.Share(); g.Step(Frame60, Vector2.zero, party);
+                if (g.Now == Doing.Reading && g.Clock > 1.5f) g.StandUp();
+                body.Take(g, t, 0.5f, Vector3.up);
+                Quaternion turn = Q.Euler(0f, g.Turn, 0f);
+                for (int i = 0; i < Frame.Limbs; i++)
+                {
+                    if ((Limb)i == Limb.Pad) continue;
+                    Vector3 own = turn * body.At[i], at = new Vector3(g.At.x + own.x, own.y, g.At.y + own.z);
+                    foreach (var thing in Floor.Litter)
+                        if (at.y < thing.High + 0.12f) Assert.Greater(thing.Off(new Vector2(at.x, at.z)), 0.12f, $"{(Limb)i} on the {thing.Name} at {at}, {g.Now} {g.Clock:0.00}");
+                }
+            }
+            Assert.AreEqual(Doing.Free, g.Now);
+        }
     }
 }
