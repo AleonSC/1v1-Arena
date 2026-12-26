@@ -20,16 +20,28 @@ namespace TrafficStop.Tests
         static bool Happened(StopSim sim, Happening kind) => sim.Moments.Any(m => m.Kind == kind);
         static bool Happened(StopSim sim, Happening kind, int what) => sim.Moments.Any(m => m.Kind == kind && Mathf.RoundToInt(m.What) == what);
 
-        /// <summary>At the side of the road with these spots rigged. The officer stands at the cruiser looking away, and nothing goes wrong by itself.</summary>
-        static StopSim Stopped(params int[] rigged)
+        /// <summary>On the bridge with a piece in each of these spots, and the others in the river. The officer stands at the cruiser looking away, and nothing goes wrong by itself.</summary>
+        static StopSim Stopped(params int[] full)
         {
             var sim = new StopSim(3);
-            foreach (int i in rigged) sim.Rigged[i] = true;
+            Array.Clear(sim.Loose, 0, sim.Loose.Length);
+            foreach (int i in full) sim.Inside[i]++;
+            for (sim.Gone = 0; sim.Gone < Rules.Pieces - full.Length; sim.Gone++) sim.Falls[sim.Gone] = -1f;
             sim.DriverReady = sim.OfficerReady = true;
             sim.Tick(default, default, Dt);
             Assert.AreEqual(Phase.Stop, sim.Phase);
             sim.Since = Rules.GetOut;
+            sim.WindowsDown = true;
+            sim.TroubleIn = 999f;
             sim.Officer.Yaw = 180f;
+            return sim;
+        }
+
+        /// <summary>The same with one in hand.</summary>
+        static StopSim Caught()
+        {
+            var sim = Stopped(Car.Radio);
+            sim.Inside[Car.Radio] = 0; sim.Driver.Holding = true;
             return sim;
         }
 
@@ -51,105 +63,129 @@ namespace TrafficStop.Tests
         }
         static readonly Pad Hold = new Pad { Fire = true };
 
-        static void Hide(StopSim sim, int spot)
-        {
-            Face(sim, Car.Bag); Run(sim, Rules.TakeTime + 0.1f, Hold);
-            Face(sim, Car.Spots[spot].At); Run(sim, Car.Spots[spot].Takes + 0.1f, Hold);
-            Run(sim, 0.05f);
-        }
-
-        // ---------------------------------------------------------------- before the stop
-
-        [Test]
-        public void TheDriverCanPointAtEverything()
-        {
-            for (int i = 0; i < Car.Spots.Length; i++)
-            {
-                var sim = new StopSim(1);
-                Face(sim, Car.Spots[i].At);
-                sim.Tick(Hold, default, Dt);
-                Assert.IsTrue(sim.Rigged[i], Car.Spots[i].Name);
-                Assert.AreEqual(1, sim.RiggedCount);
-            }
-        }
-
-        [Test]
-        public void NoMoreThanFiveSpotsAndAnyOfThemCanBeUndone()
-        {
-            var sim = new StopSim(1);
-            for (int i = 0; i < 7; i++) { Face(sim, Car.Spots[i].At); sim.Tick(Hold, default, Dt); sim.Tick(default, default, Dt); }
-            Assert.AreEqual(Rules.Rigs, sim.RiggedCount);
-            Face(sim, Car.Spots[0].At); sim.Tick(Hold, default, Dt);
-            Assert.IsFalse(sim.Rigged[0]);
-        }
-
-        [Test]
-        public void WhatIsNotChosenIsChosenForThem()
-        {
-            var sim = new StopSim(5);
-            Run(sim, Rules.RigSeconds + 0.1f);
-            Assert.AreEqual(Phase.Stop, sim.Phase);
-            Assert.AreEqual(Rules.Rigs, sim.RiggedCount);
-            Assert.AreEqual(Rules.Packages, sim.Driver.Bag);
-        }
-
-        [Test]
-        public void OldPartsAreCrookedToo()
-        {
-            for (int seed = 0; seed < 20; seed++)
-            {
-                var sim = new StopSim(seed);
-                Run(sim, Rules.RigSeconds + 0.1f);
-                Assert.AreEqual(Rules.Decoys, Enumerable.Range(0, Car.Spots.Length).Count(i => sim.Crooked[i] && !sim.Rigged[i]));
-            }
-        }
+        static void Take(StopSim sim, int loose) { Face(sim, Car.Loose[loose]); Run(sim, Rules.TakeTime + 0.1f, Hold); Run(sim, 0.05f); }
+        static void Put(StopSim sim, int spot) { Face(sim, Car.Spots[spot].At); Run(sim, Car.Spots[spot].Takes + 0.1f, Hold); Run(sim, 0.05f); }
+        static void Fetch(StopSim sim, int spot) { Face(sim, Car.Spots[spot].At); Run(sim, Car.Spots[spot].Takes * Rules.OutAgain + 0.1f, Hold); Run(sim, 0.05f); }
+        static void Throw(StopSim sim) { Face(sim, Car.FarWindow); Run(sim, Rules.ThrowTime + 0.1f, Hold); Run(sim, 0.05f); }
 
         // ---------------------------------------------------------------- hands
 
         [Test]
-        public void EveryRiggedSpotTakesWhatItHolds()
+        public void EverythingThatLiesAboutCanBePickedUp()
+        {
+            for (int i = 0; i < Rules.Pieces; i++)
+            {
+                var sim = new StopSim(1);
+                Take(sim, i);
+                Assert.IsTrue(sim.Driver.Holding, $"piece {i}");
+                Assert.IsFalse(sim.Loose[i], $"piece {i}");
+                Assert.AreEqual(Rules.Pieces, sim.Left);
+            }
+        }
+
+        [Test]
+        public void EverySpotTakesWhatItHolds()
         {
             for (int i = 0; i < Car.Spots.Length; i++)
             {
-                var sim = Stopped(i);
-                for (int k = 0; k < Car.Spots[i].Holds; k++) Hide(sim, i);
+                var sim = new StopSim(1);
+                for (int k = 0; k < Car.Spots[i].Holds; k++) { Take(sim, k); Put(sim, i); }
                 Assert.AreEqual(Car.Spots[i].Holds, sim.Inside[i], Car.Spots[i].Name);
-                Assert.AreEqual(Rules.Packages - Car.Spots[i].Holds, sim.Left);
-                Face(sim, Car.Bag); Run(sim, Rules.TakeTime + 0.1f, Hold);
-                Face(sim, Car.Spots[i].At); Run(sim, 3f, Hold);
+                Assert.AreEqual(Rules.Pieces - Car.Spots[i].Holds, sim.Left);
+                Take(sim, Car.Spots[i].Holds); Put(sim, i);
                 Assert.AreEqual(Car.Spots[i].Holds, sim.Inside[i], "it's full");
                 Assert.IsTrue(sim.Driver.Holding);
             }
         }
 
         [Test]
-        public void ASpotThatWasNotRiggedIsNoUse()
+        public void EverythingFitsSomewhere() => Assert.Greater(Car.Spots.Sum(s => s.Holds), Rules.Pieces);
+
+        [Test]
+        public void WhatWasHiddenComesOutAgainAndGoesOverTheRailing()
         {
-            var sim = Stopped(Car.Glovebox);
-            Hide(sim, Car.Burger);
-            Assert.AreEqual(0, sim.Hidden);
+            for (int i = 0; i < Car.Spots.Length; i++)
+            {
+                var sim = Stopped(i);
+                Fetch(sim, i);
+                Assert.IsTrue(sim.Driver.Holding, Car.Spots[i].Name);
+                Assert.AreEqual(0, sim.Hidden);
+                Throw(sim);
+                Assert.IsFalse(sim.Driver.Holding, Car.Spots[i].Name);
+                Assert.AreEqual(1, sim.Falling);
+                Assert.AreEqual(0, sim.Outcome, "not before it's in the water");
+                Run(sim, Rules.FallTime);
+                Assert.AreEqual(Ending.AllGone, sim.Ending);
+                Assert.AreEqual(2, sim.Outcome);
+            }
+        }
+
+        [Test]
+        public void TheWindowIsShutUntilTheFirstQuestion()
+        {
+            var sim = new StopSim(1) { DriverReady = true, OfficerReady = true };
+            Run(sim, Rules.GetOut + 0.1f);
+            Take(sim, 0); Throw(sim);
             Assert.IsTrue(sim.Driver.Holding);
+            Assert.AreEqual(0, sim.Gone);
+            sim.Officer.At = AtWindow;
+            sim.Tick(default, Hold, Dt); Throw(sim);
+            Assert.AreEqual(1, sim.Gone);
         }
 
         [Test]
         public void LettingGoHalfwayPutsNothingAway()
         {
-            var sim = Stopped(Car.Radio);
-            Face(sim, Car.Bag); Run(sim, Rules.TakeTime + 0.1f, Hold);
+            var sim = new StopSim(1);
+            Take(sim, 0);
             Face(sim, Car.Spots[Car.Radio].At); Run(sim, Car.Spots[Car.Radio].Takes * 0.7f, Hold);
             Run(sim, 0.1f); Run(sim, Car.Spots[Car.Radio].Takes * 0.7f, Hold);
             Assert.AreEqual(0, sim.Hidden);
         }
 
         [Test]
-        public void APackageGoesBackIntoTheBagWithAFreshPress()
+        public void OnePressIsForOneThing()
         {
-            var sim = Stopped(Car.Radio);
-            Face(sim, Car.Bag); Run(sim, 2f, Hold);
+            var sim = Stopped(Car.Radio, Car.Radio == 0 ? 1 : 0);
+            Face(sim, Car.Spots[Car.Radio].At); Run(sim, 6f, Hold);
             Assert.IsTrue(sim.Driver.Holding, "holding on doesn't put it back");
-            Run(sim, 0.1f); Run(sim, Rules.BackTime + 0.1f, Hold);
+            Face(sim, Car.FarWindow); Run(sim, 2f, Hold);
+            Assert.IsTrue(sim.Driver.Holding, "nor throw it");
+            Run(sim, 0.05f); Run(sim, Rules.ThrowTime + 0.1f, Hold);
             Assert.IsFalse(sim.Driver.Holding);
-            Assert.AreEqual(Rules.Packages, sim.Driver.Bag);
+        }
+
+        [Test]
+        public void OldLidsAreCrookedToo()
+        {
+            for (int seed = 0; seed < 20; seed++) Assert.AreEqual(Rules.Decoys, new StopSim(seed).Crooked.Count(c => c));
+        }
+
+        [Test]
+        public void TheStopBeginsByItself()
+        {
+            var sim = new StopSim(5);
+            Run(sim, Rules.HideSeconds + 0.1f);
+            Assert.AreEqual(Phase.Stop, sim.Phase);
+            Assert.AreEqual(Rules.Pieces, sim.Left);
+        }
+
+        [Test]
+        public void ASplashNearbyIsHeardUnlessItIsLoud()
+        {
+            var sim = Caught();
+            sim.Inside[Car.Visor] = 1; sim.Gone--;
+            sim.Officer.At = AtWindow;
+            Throw(sim); Run(sim, Rules.FallTime);
+            Assert.IsTrue(Happened(sim, Happening.Splash, 1));
+            Assert.AreEqual(Rules.StartSuspicion + Rules.SplashWorth, sim.Suspicion, 0.001f);
+            sim = Caught();
+            sim.Inside[Car.Visor] = 1; sim.Gone--;
+            sim.Officer.At = AtWindow;
+            sim.Start(Nuisance.Radio);
+            Throw(sim); Run(sim, Rules.FallTime);
+            Assert.IsTrue(Happened(sim, Happening.Splash, 0));
+            Assert.AreEqual(Rules.StartSuspicion, sim.Suspicion, 0.001f);
         }
 
         // ---------------------------------------------------------------- the officer's eyes
@@ -157,8 +193,7 @@ namespace TrafficStop.Tests
         [Test]
         public void HoldingItUpAtTheWindowGetsThemCaught()
         {
-            var sim = Stopped(Car.Radio);
-            sim.Driver.Holding = true; sim.Driver.Bag--;
+            var sim = Caught();
             Watch(sim, AtWindow, Car.Held);
             Run(sim, Rules.SureTime * 1.6f);
             Assert.AreEqual(Ending.RedHanded, sim.Ending);
@@ -168,8 +203,7 @@ namespace TrafficStop.Tests
         [Test]
         public void DownInTheLapItTakesFarLonger()
         {
-            var sim = Stopped(Car.Radio);
-            sim.Driver.Holding = true; sim.Driver.Bag--; sim.Driver.Low = 1f;
+            var sim = Caught(); sim.Driver.Low = 1f;
             Watch(sim, AtWindow, Car.Lap);
             Run(sim, Rules.SureTime * 2f, new Pad { Crouch = true });
             Assert.AreEqual(0, sim.Outcome);
@@ -178,7 +212,7 @@ namespace TrafficStop.Tests
         [Test]
         public void NobodySeesThroughMetal()
         {
-            Assert.IsTrue(Car.Clear(new Vector3(-1.36f, Rules.EyeHigh, 0.28f), Car.Bag), "standing at the window they see the bag");
+            Assert.IsTrue(Car.Clear(new Vector3(-1.36f, Rules.EyeHigh, 0.28f), Car.Loose[1]), "standing at the window they see the seat");
             Assert.IsTrue(Car.Clear(new Vector3(-1.36f, Rules.EyeHigh, 0.28f), Car.Lap), "and the lap");
             Assert.IsFalse(Car.Clear(new Vector3(-0.3f, Rules.EyeHigh, -6f), Car.Lap), "not from the cruiser");
             Assert.IsFalse(Car.Clear(new Vector3(-1.4f, 0.9f, 0.3f), Car.Lap), "nor through the door");
@@ -189,8 +223,7 @@ namespace TrafficStop.Tests
         [Test]
         public void LookingTheOtherWayTheySeeNothing()
         {
-            var sim = Stopped(Car.Radio);
-            sim.Driver.Holding = true; sim.Driver.Bag--;
+            var sim = Caught();
             sim.Officer.At = AtWindow; sim.Officer.Yaw = -90f;
             Run(sim, 4f);
             Assert.AreEqual(0f, sim.Sure);
@@ -199,8 +232,7 @@ namespace TrafficStop.Tests
         [Test]
         public void GlimpsesMakeThemSuspicious()
         {
-            var sim = Stopped(Car.Radio);
-            sim.Driver.Holding = true; sim.Driver.Bag--;
+            var sim = Caught();
             Watch(sim, AtWindow, Car.Held);
             Run(sim, Rules.SureTime * 0.5f);
             Assert.Greater(sim.Suspicion, Rules.StartSuspicion + 0.05f);
@@ -208,10 +240,19 @@ namespace TrafficStop.Tests
         }
 
         [Test]
-        public void ASlapOnTheRoofShakesTheDriver()
+        public void WhatLiesAboutIsSeenToo()
         {
             var sim = Stopped(Car.Radio);
-            Face(sim, Car.Bag); Run(sim, Rules.TakeTime + 0.1f, Hold);
+            sim.Inside[Car.Radio] = 0; sim.Loose[1] = true;
+            Watch(sim, AtWindow, Car.Loose[1]);
+            Run(sim, Rules.SureTime * 3f);
+            Assert.AreEqual(Ending.PlainSight, sim.Ending);
+        }
+
+        [Test]
+        public void ASlapOnTheRoofShakesTheDriver()
+        {
+            var sim = Caught();
             Face(sim, Car.Spots[Car.Radio].At); Run(sim, 1f, Hold);
             Assert.AreEqual(Job.Stash, sim.Driver.Doing);
             sim.Officer.At = AtWindow;
@@ -219,6 +260,9 @@ namespace TrafficStop.Tests
             sim.Tick(Hold, default, Dt);
             Assert.AreEqual(Job.None, sim.Driver.Doing);
             Assert.Greater(sim.Driver.Startled, 0f);
+            Assert.IsFalse(sim.Driver.Holding, "it's on the seat");
+            Assert.AreEqual(1, sim.Loose.Count(l => l));
+            Assert.AreEqual(1, sim.Left);
             Assert.IsTrue(Happened(sim, Happening.Fumbled));
             Assert.Greater(sim.Officer.SlapWait, 1f);
         }
@@ -255,14 +299,68 @@ namespace TrafficStop.Tests
         }
 
         [Test]
-        public void AWrongAnswerAndNoAnswerBothCost()
+        public void ALieGetsTheOfficerALookAndSoDoesSilence()
         {
             var sim = Asked();
             sim.Tick(Say(sim, false), default, Dt);
-            Assert.AreEqual(Rules.StartSuspicion + Rules.WrongWorth, sim.Suspicion, 0.001f);
+            Assert.AreEqual(Phase.Look, sim.Phase);
             sim = Asked();
             Run(sim, Rules.AnswerTime + 0.1f);
-            Assert.AreEqual(Rules.StartSuspicion + Rules.SilentWorth, sim.Suspicion, 0.001f);
+            Assert.AreEqual(Phase.Look, sim.Phase);
+            sim = Asked();
+            sim.Tick(Say(sim, true), default, Dt); Run(sim, 0.5f);
+            Assert.AreEqual(Phase.Stop, sim.Phase);
+        }
+
+        [Test]
+        public void ASlapShavesTimeOffAnAnswerButNeverAllOfIt()
+        {
+            var sim = Asked();
+            float left = sim.AnswerLeft;
+            sim.Tick(default, new Pad { Jump = true }, Dt);
+            Assert.AreEqual(left - Rules.SlapShaves, sim.AnswerLeft, 0.05f);
+            sim = Asked();
+            sim.AnswerLeft = 2f;
+            sim.Tick(default, new Pad { Jump = true }, Dt);
+            Assert.AreEqual(Rules.SlapLeaves, sim.AnswerLeft, 0.05f);
+            sim.Tick(default, default, Dt); left = sim.AnswerLeft;
+            sim.Tick(default, new Pad { Jump = true }, Dt);
+            Assert.AreEqual(left, sim.AnswerLeft, 0.05f, "not twice in a row");
+        }
+
+        [Test]
+        public void AskingAgainMovesEveryAnswerAndEndsTheStalling()
+        {
+            var sim = Asked();
+            var was = (int[])sim.Options.Clone();
+            sim.Tick(default, new Pad { Reload = true }, Dt);
+            CollectionAssert.AreEquivalent(was, sim.Options);
+            for (int i = 0; i < 3; i++) Assert.AreNotEqual(was[i], sim.Options[i]);
+            Run(sim, Rules.PressTime + 0.1f);
+            float left = sim.AnswerLeft;
+            sim.Tick(new Pad { Move = Vector2.down }, default, Dt);
+            Assert.Less(sim.AnswerLeft, left);
+            Assert.IsFalse(sim.CanPress);
+        }
+
+        [Test]
+        public void WhenTheFormIsFullTheCarIsTheirs()
+        {
+            var sim = Asked();
+            for (int n = 0; n < Rules.Questions && sim.Outcome == 0; n++)
+            {
+                sim.Tick(Say(sim, true), default, Dt); Run(sim, Rules.WriteTime + 0.1f);
+                if (sim.Step == Step.Papers)
+                {
+                    Assert.AreEqual(Rules.PapersAfter, sim.Answered);
+                    sim.Officer.At = Car.CruiserDoor;
+                    Run(sim, Rules.PapersTime + 0.2f, default, Hold); Run(sim, 0.05f);
+                    sim.Officer.At = AtWindow;
+                }
+                sim.Tick(default, Hold, Dt); Run(sim, Rules.AskTime + 0.05f);
+            }
+            Assert.AreEqual(Ending.Impounded, sim.Ending);
+            Assert.AreEqual(1, sim.Outcome);
         }
 
         [Test]
@@ -301,8 +399,7 @@ namespace TrafficStop.Tests
         [Test]
         public void TheRadioTakesTheirEyesUntilTheCodeIsIn()
         {
-            var sim = Stopped(Car.Radio);
-            sim.Driver.Holding = true; sim.Driver.Bag--;
+            var sim = Caught();
             Watch(sim, AtWindow, Car.Held);
             sim.Start(Nuisance.Radio);
             Assert.IsTrue(sim.Blind);
@@ -331,16 +428,46 @@ namespace TrafficStop.Tests
         }
 
         [Test]
-        public void TheTruckIsHeardBeforeItBlinds()
+        public void HeadlightsBlind()
         {
-            var sim = Stopped(Car.Radio);
-            sim.Start(Nuisance.Truck);
-            Run(sim, Rules.HornTime * 0.8f);
-            Assert.IsFalse(sim.Blind);
-            Run(sim, Rules.HornTime * 0.4f);
-            Assert.IsTrue(sim.Blind);
-            Run(sim, Rules.BlindTime);
-            Assert.AreEqual(Nuisance.None, sim.Trouble);
+            foreach (var what in new[] { Nuisance.Car, Nuisance.Truck })
+            {
+                var sim = Caught();
+                Watch(sim, AtWindow, Car.Held);
+                sim.Start(what);
+                Run(sim, Rules.CarBlinds - 0.1f);
+                Assert.IsTrue(sim.Blind);
+                Assert.AreEqual(0f, sim.Sure);
+                Run(sim, 0.2f);
+                Assert.AreEqual(what == Nuisance.Truck, sim.Blind, "a truck takes longer");
+                Assert.IsTrue(Happened(sim, Happening.CarPasses));
+            }
+        }
+
+        [Test]
+        public void ThereAreAlwaysSignsOfWhatIsComing()
+        {
+            for (int seed = 1; seed < 12; seed++)
+            {
+                var sim = new StopSim(seed) { DriverReady = true, OfficerReady = true, Tool = Tool.Headset };
+                float warned = -1f; var what = Nuisance.None; int seen = 0, read = 0;
+                for (float t = 0f; t < 100f && sim.Outcome == 0; t += Dt)
+                {
+                    sim.Suspicion = 0f;
+                    sim.Officer.At = sim.Trouble == Nuisance.Hat ? sim.HatAt : new Vector2(1.4f, 4f); sim.Officer.Yaw = 90f;
+                    sim.Tick(default, new Pad { Fire = sim.Trouble == Nuisance.Siren || sim.Trouble == Nuisance.Hat && (int)(t * 10f) % 2 == 0 }, Dt);
+                    for (; read < sim.MomentCount; read++)
+                    {
+                        var m = sim.Moments[read % StopSim.Kept];
+                        if (m.Kind == Happening.Warning) { warned = t; what = (Nuisance)Mathf.RoundToInt(m.What); }
+                        if (m.Kind != Happening.Trouble) continue;
+                        Assert.AreEqual(what, (Nuisance)Mathf.RoundToInt(m.What));
+                        Assert.AreEqual(Rules.Warning(what), t - warned, 0.1f, what.ToString());
+                        seen++;
+                    }
+                }
+                Assert.Greater(seen, 4);
+            }
         }
 
         [Test]
@@ -387,6 +514,7 @@ namespace TrafficStop.Tests
         public void SomethingAlwaysComesUpAndNeverTheSameTwice()
         {
             var sim = Stopped(Car.Radio);
+            sim.TroubleIn = Rules.FirstTrouble;
             var seen = new System.Collections.Generic.List<Nuisance>();
             var was = Nuisance.None;
             for (float t = 0f; t < 110f && sim.Outcome == 0; t += Dt)
@@ -403,8 +531,7 @@ namespace TrafficStop.Tests
         [Test]
         public void LookOverThereTurnsTheirHead()
         {
-            var sim = Stopped(Car.Radio);
-            sim.Driver.Holding = true; sim.Driver.Bag--; sim.Driver.Low = 1f;
+            var sim = Caught(); sim.Driver.Low = 1f;
             Watch(sim, AtWindow, Car.Held);
             sim.Since += 2f;
             sim.Tick(new Pad { Jump = true, Crouch = true }, default, Dt);
@@ -416,13 +543,11 @@ namespace TrafficStop.Tests
             Assert.AreEqual(Rules.LookTheres - 1, sim.Driver.LooksLeft, "not twice at once");
         }
 
-        // ---------------------------------------------------------------- the search, and the end
+        // ---------------------------------------------------------------- a look, and the end
 
-        static StopSim Searching(params int[] full)
+        static StopSim Looking(params int[] full)
         {
             var sim = Stopped(full);
-            foreach (int i in full) sim.Inside[i]++;
-            sim.Driver.Bag = 0;
             sim.Open(0f);
             Run(sim, Rules.WindowsDown + 0.05f);
             return sim;
@@ -435,71 +560,80 @@ namespace TrafficStop.Tests
             sim.Officer.At = new Vector2(side * 1.21f, z > 0f && z < 0.25f ? z + 0.2f : z);
             sim.Officer.Yaw = side * -90f;
             Run(sim, 0.8f);
+            sim.LookFor = Rules.WindowsDown + 0.1f;
             for (int k = 0; k < 4; k++) { Watch(sim, sim.Officer.At, Car.Spots[spot].At); Run(sim, 0.1f); }
             Assert.AreEqual(spot, sim.Officer.Aim, $"{Car.Spots[spot].Name} from {sim.Officer.Eye}");
-            Run(sim, 2.2f, default, Hold);
+            Run(sim, Car.Spots[spot].Hard ? Rules.SearchHard + 0.1f : Rules.SearchEasy + 0.1f, default, Hold);
         }
 
         [Test]
-        public void EverySpotCanBeSearched()
+        public void EverySpotCanBeLookedInto()
         {
             for (int i = 0; i < Car.Spots.Length; i++)
             {
-                var sim = Searching(i);
+                var sim = Looking(i);
                 LookInto(sim, i);
                 Assert.AreEqual(Ending.Found, sim.Ending, Car.Spots[i].Name);
             }
         }
 
         [Test]
-        public void OutOfLooksTheDriverGoesFree()
+        public void ALookThatFindsNothingIsSoonOver()
         {
-            var sim = Searching(Car.Horn);
-            Assert.AreEqual(3, sim.Budget, "two, and one for the crowbar");
+            var sim = Looking(Car.Horn);
+            Assert.AreEqual(2, sim.Budget, "with the crowbar");
             LookInto(sim, Car.Door);
-            Assert.AreEqual(1, sim.Budget, "what's built in costs two");
+            Assert.AreEqual(1, sim.Budget);
+            Assert.AreEqual(Phase.Look, sim.Phase);
             LookInto(sim, Car.Visor);
-            Assert.AreEqual(Ending.NothingFound, sim.Ending);
-            Assert.AreEqual(2, sim.Outcome);
+            Run(sim, 1f);
+            Assert.AreEqual(Phase.Stop, sim.Phase);
+            Assert.AreEqual(0, sim.Outcome);
+            Assert.IsTrue(sim.Crooked[Car.Door] && sim.Crooked[Car.Visor], "nobody tidies up after them");
+            sim = Looking(Car.Horn);
+            Run(sim, Rules.LookSeconds);
+            Assert.AreEqual(Phase.Stop, sim.Phase, "it doesn't take forever either");
         }
 
         [Test]
-        public void MoreSuspicionMoreLooks()
-        {
-            Assert.AreEqual(2, Rules.BudgetFor(0.1f));
-            Assert.AreEqual(3, Rules.BudgetFor(Rules.Wary));
-            Assert.AreEqual(4, Rules.BudgetFor(1f));
-        }
-
-        [Test]
-        public void WhatIsStillInTheBagIsFoundAtOnce()
+        public void WhatStillLiesAboutIsFoundAtOnce()
         {
             var sim = Stopped(Car.Radio);
+            sim.Inside[Car.Radio] = 0; sim.Loose[4] = true;
             sim.Open(0f);
             Run(sim, Rules.WindowsDown + 0.1f);
             Assert.AreEqual(Ending.PlainSight, sim.Ending);
         }
 
         [Test]
+        public void ThereIsJustTimeToThrowTheLastOne()
+        {
+            var sim = Caught();
+            Face(sim, Car.FarWindow);
+            sim.Open(0f);
+            Run(sim, Rules.WindowsDown, Hold);
+            Assert.IsFalse(sim.Driver.Holding);
+            Run(sim, Rules.FallTime);
+            Assert.AreEqual(Ending.AllGone, sim.Ending);
+        }
+
+        [Test]
         public void TheDogKnowsWhereMostOfItIs()
         {
-            var sim = Searching(Car.Bear, Car.CoolBox, Car.Visor);
-            sim.Tool = Tool.Dog;
-            sim.Tick(default, new Pad { Reload = true }, Dt);
-            Assert.IsTrue(Happened(sim, Happening.Sniff, 2));
-            sim = Searching(Car.Radio);
-            sim.Tool = Tool.Dog;
-            sim.Tick(default, new Pad { Reload = true }, Dt);
-            Assert.AreEqual(0, sim.SniffSaid);
+            StopSim Dog(params int[] full) { var s = Stopped(full); s.Tool = Tool.Dog; s.Open(0f); Run(s, Rules.WindowsDown + 0.05f); return s; }
+            Assert.IsTrue(Happened(Dog(Car.Bear, Car.CoolBox, Car.Visor), Happening.Sniff, 2));
+            Assert.AreEqual(0, Dog(Car.Radio).SniffSaid);
+            Assert.AreEqual(1, Dog(Car.Radio).Budget);
         }
 
         [Test]
         public void AFullSpotMakesTheHeartRaceAndMissedBeatsShow()
         {
-            var sim = Searching(Car.Visor);
-            sim.Officer.At = new Vector2(3f, -4f);
+            var sim = Looking(Car.Visor);
+            sim.Officer.At = new Vector2(2.2f, -4f);
             Run(sim, 2f);
             float calm = sim.Driver.BeatLasts;
+            sim.LookFor = Rules.WindowsDown + 0.1f;
             sim.Officer.At = new Vector2(-1.21f, 0.4f); sim.Officer.Yaw = 90f;
             Run(sim, 1.5f);
             Assert.Less(sim.Driver.BeatLasts, calm - 0.1f);
@@ -510,12 +644,13 @@ namespace TrafficStop.Tests
         [Test]
         public void KeepingTheBeatKeepsTheirNerve()
         {
-            var sim = Searching(Car.Visor);
-            sim.Officer.At = new Vector2(3f, -4f);
+            var sim = Looking(Car.Visor);
+            sim.Officer.At = new Vector2(2.2f, -4f);
             bool was = false;
             for (float t = 0f; t < 20f; t += Dt)
             {
                 bool now = !was && Mathf.Abs(sim.Driver.Beat - 0.5f) * sim.Driver.BeatLasts < 0.05f;
+                sim.LookFor = Rules.WindowsDown + 0.1f;
                 sim.Tick(new Pad { Fire = now }, default, Dt);
                 was = now || was && Mathf.Abs(sim.Driver.Beat - 0.5f) * sim.Driver.BeatLasts < 0.1f;
             }
@@ -527,18 +662,20 @@ namespace TrafficStop.Tests
         public void AShiftThatEndsLetsThemGo()
         {
             var sim = Stopped(Car.Radio);
-            for (int i = 0; i < 60 * 130 && sim.Outcome == 0; i++) sim.Tick(default, default, Dt);
+            for (int i = 0; i < 60 * (Rules.StopSeconds + 5) && sim.Outcome == 0; i++) sim.Tick(default, default, Dt);
             Assert.AreEqual(Ending.ShiftOver, sim.Ending);
             Assert.AreEqual(2, sim.Outcome);
         }
 
         [Test]
-        public void TooMuchSuspicionStartsTheSearchByItself()
+        public void TooMuchSuspicionGetsThemALookToo()
         {
             var sim = Stopped(Car.Radio);
             sim.Suspicion = 1f;
             sim.Tick(default, default, Dt);
-            Assert.AreEqual(Phase.Search, sim.Phase);
+            Assert.AreEqual(Phase.Look, sim.Phase);
+            Run(sim, Rules.LookSeconds + 0.1f);
+            Assert.LessOrEqual(sim.Suspicion, Rules.AfterLook, "and then they have it out of their system");
         }
 
         // ---------------------------------------------------------------- places
@@ -569,11 +706,22 @@ namespace TrafficStop.Tests
 
         // ---------------------------------------------------------------- the computer players
 
-        static StopSim Bots(int seed, float driver, float officer)
+        /// <summary>One whole game. count: how often everything happened, and last of all how many pieces still lay about when they were pulled over.</summary>
+        static StopSim Bots(int seed, float driver, float officer, int[] count = null)
         {
             var sim = new StopSim(seed);
             var a = new DriverBrain(sim, driver, seed * 7 + 1); var b = new OfficerBrain(sim, officer, seed * 13 + 5);
-            for (int i = 0; i < 60 * 260 && sim.Outcome == 0; i++) sim.Tick(a.Think(Dt), b.Think(Dt), Dt);
+            for (int i = 0; i < 60 * 400 && sim.Outcome == 0; i++)
+            {
+                int read = sim.MomentCount;
+                sim.Tick(a.Think(Dt), b.Think(Dt), Dt);
+                for (; count != null && read < sim.MomentCount; read++)
+                {
+                    var kind = sim.Moments[read % StopSim.Kept].Kind;
+                    count[(int)kind]++;
+                    if (kind == Happening.PulledOver) count[63] = sim.Left;
+                }
+            }
             return sim;
         }
 
@@ -584,8 +732,7 @@ namespace TrafficStop.Tests
             Assert.IsTrue(games.All(g => g.Outcome != 0), "unfinished");
             int driver = games.Count(g => g.Outcome == 2);
             Assert.That(driver, Is.InRange(160 * 30 / 100, 160 * 70 / 100));
-            Assert.Greater(games.Average(g => g.Hidden), 3.0);
-            Assert.IsTrue(games.Any(g => g.Ending == Ending.RedHanded) && games.Any(g => g.Ending == Ending.Found) && games.Any(g => g.Ending == Ending.NothingFound));
+            foreach (var how in new[] { Ending.RedHanded, Ending.Found, Ending.Impounded, Ending.AllGone }) Assert.IsTrue(games.Any(g => g.Ending == how), how.ToString());
         }
 
         [Test]
@@ -600,11 +747,13 @@ namespace TrafficStop.Tests
         {
             foreach (var (d, o) in new[] { (0.5f, 0.5f), (0f, 0f), (1f, 1f), (0f, 1f), (1f, 0f) })
             {
-                var games = Enumerable.Range(1, 300).AsParallel().Select(i => Bots(i, d, o)).ToArray();
-                Debug.Log($"driver {d} officer {o}: driver wins {games.Count(g => g.Outcome == 2) / 3f:0}%, "
-                    + string.Join(", ", games.GroupBy(g => g.Ending).OrderBy(g => g.Key).Select(g => $"{g.Key} {g.Count() / 3f:0}%"))
-                    + $"; {games.Average(g => g.Time):0} s, suspicion {games.Average(g => g.Suspicion):0.00}, hidden {games.Average(g => g.Hidden):0.0}, answered {games.Average(g => g.Answered):0.0}, looked into {games.Average(g => g.Opened.Count(q => q)):0.0}; "
-                    + string.Join(", ", games.GroupBy(g => g.Tool).OrderBy(g => g.Key).Select(g => $"{g.Key} {100f * g.Count(q => q.Outcome == 1) / g.Count():0}%")));
+                var games = Enumerable.Range(1, 300).AsParallel().Select(i => { var c = new int[64]; return (g: Bots(i, d, o, c), c); }).ToArray();
+                float Each(Happening kind) => (float)games.Average(q => q.c[(int)kind]);
+                Debug.Log($"driver {d} officer {o}: driver wins {games.Count(q => q.g.Outcome == 2) / 3f:0}%, "
+                    + string.Join(", ", games.GroupBy(q => q.g.Ending).OrderBy(q => q.Key).Select(q => $"{q.Key} {q.Count() / 3f:0}%"))
+                    + $"; {games.Average(q => q.g.Time) - Rules.HideSeconds:0} s, loose when pulled over {games.Average(q => q.c[63]):0.0}, thrown {Each(Happening.Thrown):0.0}, answered {games.Average(q => q.g.Answered):0.0}, "
+                    + $"looks {Each(Happening.LookBegins):0.0}, lies {Each(Happening.Wrong) + Each(Happening.Silent):0.0}, stalls {Each(Happening.Stalled):0.0}, slaps {Each(Happening.Slap):0.0}, again {Each(Happening.Pressed):0.0}, troubles {Each(Happening.Trouble):0.0}; officer "
+                    + string.Join(", ", games.GroupBy(q => q.g.Tool).OrderBy(q => q.Key).Select(q => $"{q.Key} {100f * q.Count(r => r.g.Outcome == 1) / q.Count():0}%")));
             }
         }
     }

@@ -3,10 +3,10 @@ using TrafficStop.Sim;
 using UnityEngine;
 
 /// <summary>
-/// Pulled over with four packages of something in the car. One player is the driver: before the stop they choose the hiding spots
-/// and learn their story, then they have to talk, stall, and put everything away whenever the officer isn't looking. The other is
-/// the officer, who has questions to ask, papers to run, a radio, a hat and a siren to deal with, and in the end only a few looks
-/// into things. The players swap roles every time it's played.
+/// Pulled over on a bridge with contraband all over the car. One player is the driver: they stuff it into hiding spots before the
+/// officer gets there, and then have to talk, stall, and get every piece of it out of the far window and into the river whenever
+/// the officer can't look. The other is the officer, who has questions to ask, papers to run, and a radio, headlights, a hat and
+/// a siren to deal with; a lie gets them a look into something. The players swap roles every time it's played.
 ///
 /// The game itself is in Sim/ (no scene objects, 60 steps a second); everything on screen is in CauseView. Between them goes a
 /// CauseState, which is also what online play sends, so the joiner draws the road itself. The models are made in Blender: see
@@ -23,11 +23,11 @@ public class ProbableCause : Scenario
         TimeUp = "The driver wins",
         Rules = new[]
         {
-            ("Before the stop", $"The driver rigs {Rules.Rigs} hiding spots. The officer picks a dog, a crowbar or a headset."),
-            ("Questions", "Stick to the driver's story. Wrong answers and silence look suspicious."),
-            ("Hands", "Being seen with a package fills the officer's eye. Full means caught."),
-            ("The search", $"The officer gets {Rules.Budget} looks, more if suspicious. Built-in spots cost 2."),
-            ("Nerves", "In the search, the driver presses on each heartbeat."),
+            ("Hide it", $"The driver stuffs {Rules.Pieces} pieces into hiding spots. The officer picks a dog, a crowbar or a headset."),
+            ("Throw it", "When the officer can't look, take a piece out and throw it out of the far window."),
+            ("Questions", $"Stick to the driver's story. After {Rules.Questions} answers and the papers, the officer keeps the car."),
+            ("A lie", "A wrong answer or silence lets the officer open a hiding spot."),
+            ("Distractions", "There are signs of each: headlights far off, static, a gust of wind."),
         },
         Controls = Keys(),
     };
@@ -55,7 +55,7 @@ public class ProbableCause : Scenario
     /// <summary>Who is who, and what they're after.</summary>
     string Roles()
     {
-        string hide = $"hide all {Rules.Packages} packages while nobody's looking", find = "catch them at it, or find a package in the search";
+        string hide = $"get all {Rules.Pieces} pieces of contraband into the river unseen", find = "catch them with it, or finish your questions first";
         if (cop < 0) return $"One of you is the driver: {hide}. The other is the officer: {find}.";
         int me = GameManager.LocalPlayer;
         if (me >= 0) return $"You are {UI.Colored(me == cop ? "the officer" : "the driver", UI.Accent)}: {(me == cop ? find : hide)}.";
@@ -71,15 +71,15 @@ public class ProbableCause : Scenario
         return new[]
         {
             Briefing.Look,
-            new Briefing.Binding("Pick, take, hide", "[Click]", "[Enter]", "[RT]") { Only = driver },
+            new Briefing.Binding("Take, hide, throw", "Hold [Click]", "Hold [Enter]", "Hold [RT]") { Only = driver },
             new Briefing.Binding("Answer (down: stall)", "[A] [W] [D] [S]", "[Arrows]", "[Left stick]") { Only = driver },
             new Briefing.Binding("Hide it in your lap", "Hold [C]", "Hold [H]", "Hold [B]") { Only = driver },
             new Briefing.Binding("Ready; \"Look over there!\"", "[Space]", "[Right Shift]", "[A]") { Only = driver },
             new Briefing.Binding("Walk, answer radio", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]") { Only = cop },
-            new Briefing.Binding("Ask, use, search", "[Click]", "[Enter]", "[RT]") { Only = cop },
-            new Briefing.Binding("Ready; slap the roof", "[Space]", "[Right Shift]", "[A]") { Only = cop },
+            new Briefing.Binding("Ask, use, open", "[Click]", "[Enter]", "[RT]") { Only = cop },
+            new Briefing.Binding("Ready; slam the roof", "[Space]", "[Right Shift]", "[A]") { Only = cop },
             new Briefing.Binding("Bend down", "Hold [C]", "Hold [H]", "Hold [B]") { Only = cop },
-            new Briefing.Binding("Ask the dog", "[R]", "[U]", "[X]") { Only = cop },
+            new Briefing.Binding("Ask again, harder", "[R]", "[U]", "[X]") { Only = cop },
             music,
         };
     }
