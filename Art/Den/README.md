@@ -8,7 +8,7 @@ pip install bpy==5.3.1 numpy scipy pillow xatlas
 
 | Changed | Run | Takes |
 |---|---|---|
-| The characters, controller, door, clothes or trophies (`kid.py`, `wear.py`) | `python3 export.py Kid Wear` (no names = all) | seconds |
+| The characters, controller, door, clothes, trophies or the rack and discs of Connect Four (`kid.py`, `wear.py`, `four.py`) | `python3 export.py Kid Wear` (no names = all) | seconds |
 | A picture or pattern (`textures.py`) | `python3 textures.py Rug Posters` | seconds |
 | The menu on the TV: its sunset, or a game's pixel picture (`tv.py`) | `python3 tv.py sky`, `python3 tv.py covers` (needs the .NET SDK, not Blender) | seconds |
 | The room, its lamps or what stands in it (`room.py`, `props.py`) | the steps below | 15 minutes on 4 cores |
@@ -27,6 +27,7 @@ python3 light.py air       # the light on whoever walks about
 - `work/` (not in git) keeps `den.blend`, to open in Blender. Set `DEN_WORK` to put it elsewhere.
 - Every mesh is named `Part_Material`, and the game finds parts by that. `base.py` and `DenLook.cs` hold the same table of materials.
 - **The wall behind the camera** (`near()` in `room.py`, parts named `Near_*`) is only shown once the room has been turned: `DenRoom.cs` hides it while the camera stands outside.
+- **Connect Four** (`four.py`): the table (part `Four`) and its stools are baked with the room. The rack, its bar and the discs move, so they're a model of their own; the room is only baked with the rack's shadow.
 - **Angry faces:** `Scowl` (brows and lids) and `Grit` (teeth) in `kid.py` are only shown in the face-off before a match. Anything new on the head is measured by the game, so noses still meet: `DenKid.cs`, `Measure`.
 - **A new thing to wear:** model it in `wear.py` under a name of its own, export, then add a line to `Den/Sim/Locker.cs` that says what it's called and how it's won.
 - `python3 look.py room` or `python3 look.py Tv` draws a quick preview into `work/`.

@@ -31,6 +31,7 @@ public partial class GameManager
         {
             case DenRoom.Shot.Tv: DrawTv(); UI.Begin(); break;
             case DenRoom.Shot.Wardrobe: DrawWardrobe(h); break;
+            case DenRoom.Shot.Table: DrawTable(w, h); break;
             default: DrawRoom(w, h); break;
         }
         DrawToasts(w, h);
@@ -94,6 +95,7 @@ public partial class GameManager
     {
         switch (what)
         {
+            case Use.Seat when Floor.Seats[seat].Kind == Rest.Stool: return "Play Connect Four";
             case Use.Seat: return Floor.Seats[seat].Kind == Rest.Couch ? "Sit on the couch" : Floor.Seats[seat].Kind == Rest.Beanbag ? "Flop into the bean bag" : "Sit on the floor";
             case Use.Wardrobe: return "Get changed";
             case Use.Phone: return "Phone a friend: play online";
@@ -127,8 +129,9 @@ public partial class GameManager
                 UI.Pixels(new Rect(name.x + label + 57f, name.y, wide - label - 57f, name.height), SoldOut, 28, Pixel.Pale, TextAnchor.MiddleLeft);
             }
             if (Time.unscaledTime < sayUntil[p] && Time.unscaledTime > sayFrom[p]) Bubble(new Vector2(head.x, up - 14f), says[p]);
-            else if (over == Over.None && Mine(p) && !homeward[p])
+            else if (over == Over.None && Mine(p) && !homeward[p] && !Plays4(g))
             {
+                if (g.Side >= 0 && LooksOn(g) && p == Me && MayCallBot) Prompt(head.x, up - 120f, Controls.WalksOnPad(Devices(p)) ? "UP" : "W", "Call a bot over", p);
                 if (g.Linked || LooksOn(g)) Prompt(head.x, up - 60f, KeyName(p), "Get up", p);
                 else
                 {
@@ -166,12 +169,14 @@ public partial class GameManager
             Pixel.Edge(MenuButton);
         }
 
+        DrawSmall4(w);
+
         // What to do next, in one line.
         bool padded = Controls.WalksOnPad(Devices(Me));
         string turn = padded ? "Right stick turns the room" : "Q and E or right-drag turn the room";
         string walk = padded ? "Stick to walk, A to use" : rival == Rival.Friend ? $"{UI.Colored("WASD + Space", Tint(0))}   {UI.Colored("Arrows + Enter", Tint(1))}" : "WASD + Space, or click";
         var self = party.Guests[Me];
-        string next = LocalLinked ? WhyNot() ?? "Ready" : LooksOn(self) ? party.Playing(self.Tv) >= 0 ? "Tuning in" + Dots() : "Both controllers are taken: stay to watch, or try the other TV" : "Sit down to play";
+        string next = self.Side >= 0 ? Plays4(self) ? "A and D to choose, Space to drop, hold S to get up" : "Waiting for somebody to sit down across from you" : LocalLinked ? WhyNot() ?? "Ready" : LooksOn(self) ? party.Playing(self.Tv) >= 0 ? "Tuning in" + Dots() : "Both controllers are taken: stay to watch, or try the other TV" : "Sit down to play";
         Pixel.Say(new Rect(34, h - 60, w - 68, 40), $"{UI.Colored(next, Pixel.Gold)}  ·  {walk}  ·  {turn}", 34, Color.white, TextAnchor.MiddleLeft);
         if (rival == Rival.None && firstSeen && over == Over.None) Pixel.Say(new Rect(34, h - 60, w - 68, 40), $"{UI.Colored("Player 2", Tint(1))}: press {(Controls.Pads > 0 ? "A or Enter" : "Enter")} to come in", 34, Pixel.Tick(1.2f) ? Color.white : Pixel.Mist, TextAnchor.MiddleRight);
         if (Hosting && party.Count < Party.Most)
@@ -214,6 +219,7 @@ public partial class GameManager
         Say(p, alone ? "Home sweet home." : Hellos[Random.Range(0, Hellos.Length)], 0.1f);
         if (!alone) Say(host, Replies[Random.Range(0, Replies.Length)], 0.9f);
         Sfx.PlayLocal(Sound.Pickup, 0.3f, p == 0 ? 1f : 1.2f);
+        if (shot == DenRoom.Shot.Table) Toast($"P{p + 1} has come in", $"\"{says[p]}\"", Tint(p));
     }
 
     static void Bubble(Vector2 tip, string text)

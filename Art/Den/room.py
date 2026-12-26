@@ -3,7 +3,7 @@
 What feeds something that glows is in its alpha: 0 always on, 0.25 the lamps, 0.5 the porch.
 """
 from base import *
-import props, random
+import four, props, random
 from stored import stored
 
 
@@ -195,6 +195,8 @@ def Furniture():
     def by(out, side, up=0.006): return spot(x + s * out - c * side, z + c * out + s * side, up)  # as seen from the TV: towards the room, and to the right of whoever watches
     cable(m, [by(0.23, -0.08, 0.02), by(0.10, -0.24), by(-0.12, -0.28), by(-0.30, -0.16, 0.05), by(-0.26, 0.0, 0.36)], 0.0035)
     cable(m, [by(0.23, 0.12, 0.02), by(0.08, 0.32), spot(2.92, -0.98, 0.006), spot(3.05, -1.06, 0.006), spot(3.07, -1.08, 0.2)], 0.0035); m.box(spot(3.085, -1.08, 0.24), (0.012, 0.075, 0.115), 'Plastic', '#e4dcc8', bevel=0.004, seg=1)
+    # For two who wait: the table by the near wall. What stands on it moves, so it's the game that puts it there: see four.py.
+    put(four.Table(), 'FourTable'); put(four.Stool(four.CHERRY), 'StoolRed'); put(four.Stool(four.SUN), 'StoolYellow')
     # By the door: the mat, shoes, a bat.
     picture(m, 'Mat', spot(DOOR_X, 1.98, 0.014), 0.72, 0.36, rot=(-90, 0, 180)); m.box(spot(DOOR_X, 1.98, 0.006), (0.74, 0.38, 0.012), 'Cloth', '#5a3e26')
     props.Sneakers(m, spot(-2.82, 1.52), 78, '#24324f', '#e0a93a')

@@ -238,12 +238,28 @@ namespace Den
                 }
         }
 
+        /// <summary>For as long as the living room's camera looks through their eyes, that camera leaves out all but their arms.</summary>
+        public void Behind(bool eyes)
+        {
+            if (Stance.Own == eyes) return;
+            Stance.Own = eyes;
+            int layer = eyes ? Make.PrivateLayer(0) : 0;
+            foreach (var model in new[] { body, wear })
+                foreach (var (_, _, r) in model.All)
+                {
+                    bool arm = false;
+                    for (int i = (int)Limb.ArmL; i <= (int)Limb.HandR; i++) arm |= r.transform.IsChildOf(limbs[i]);
+                    if (!arm) r.gameObject.layer = layer;
+                }
+        }
+
         /// <summary>Every limb where the stance has it, and the face that goes with it.</summary>
         void Pose()
         {
             for (int i = 0; i < limbs.Length; i++) { limbs[i].localPosition = Stance.At[i]; limbs[i].localRotation = Stance.Turn[i]; }
             limbs[(int)Limb.ArmL].localScale = limbs[(int)Limb.ForeL].localScale = new Vector3(1f, Stance.LongL, 1f);
-            limbs[(int)Limb.ArmR].localScale = limbs[(int)Limb.ForeR].localScale = new Vector3(1f, Stance.LongR, 1f);
+            limbs[(int)Limb.ArmR].localScale = limbs[(int)Limb.ForeR].localScale = new Vector3(Stance.Slim, Stance.LongR, Stance.Slim);
+            limbs[(int)Limb.HandR].localScale = Vector3.one * (0.5f + 0.5f * Stance.Slim);
             eyes.localScale = new Vector3(1f, Mathf.Max(0.05f, Stance.Eyes), 1f);
             foreach (var r in controller) if (r.enabled != Stance.PadShown) r.enabled = Stance.PadShown;
             if (Stance.Mouth != mouth)
@@ -475,7 +491,7 @@ namespace Den
             Vector3 lie3 = new Vector3(Mathf.Lerp(from.x, end.x, 0.75f), Mathf.Lerp(from.y - 0.02f, 0.006f, k * k), Mathf.Lerp(from.z, end.z, 0.75f)) + across * (0.10f * k);
             knots.Clear();
             knots.Add(from - way * 0.1f); knots.Add(from); knots.Add(b);
-            if (pad.Loops > 0 && seat >= 0)
+            if (pad.Loops > 0 && seat >= 0 && seat < Floor.Slack.Length)
             {
                 // Round and round on the floor, never quite the same way. It drops there while the plug is on its way.
                 Vector2 pile = Floor.Slack[seat];
