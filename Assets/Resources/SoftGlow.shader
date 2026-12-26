@@ -13,6 +13,8 @@ Shader "Arena/Soft Glow"
         Pass
         {
             CGPROGRAM
+            // Or the Editor draws it plain light blue until it has been compiled.
+            #pragma editor_sync_compilation
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fog
