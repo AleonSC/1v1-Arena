@@ -237,6 +237,13 @@ public struct PointerEvent
 ///   Alone on this machine: J K L I also attack
 ///   Gamepad: X light, Y (or RB) heavy, B special, A (or LB) throw, RT dash, LT weave
 ///   In Saber Duel RT is special and B dash, and the right stick uses the Force: see TriggerSpecial and ForceStick
+///   Skysunder has a layout of its own (see Flying), after the standard one of Dragon Ball: Sparking! Zero:
+///   Player 1: W A S D, Space up, Left Ctrl (or C) down, left click strike (or G), right click blast (or H), Q sense, E guard, F dash,
+///             Left Shift power, Z change, R revenge, V strike and dash, 3 or 4 power and blast, 5 power and sense
+///   Player 2: Arrows, Enter up, quote down, comma strike, period blast, slash sense, Right Ctrl guard, Right Shift dash,
+///             semicolon power, O change, P revenge (or numpad 9 6, 1 2 3, 4, 0, 5, 7, 8)
+///   Gamepad:  X strike, Y blast, B sense, RB guard, A dash, RT power, LB up, LT down, d-pad up change, right stick pressed revenge;
+///             the right stick looks round, the left one pressed hides the hints
 ///
 /// The arcade in the living room uses Controls.LocalBlaster(who):
 ///   Player 1: W A S D move, the mouse aims, left click fires, Space fires and aims by itself, right click (or E) Mag Dump
@@ -871,6 +878,12 @@ public static class Controls
         return Vector2.ClampMagnitude(PadMove(SoloMachine ? -1 : player), 1f);
     }
 
+    /// <summary>Looking round in a fight: a gamepad's right stick, which only the picture on this machine goes by.</summary>
+    public static Vector2 FightLook(int player) => frozen || Bot.Active && player == 1 ? Vector2.zero : Vector2.ClampMagnitude(PadLook(SoloMachine ? -1 : player), 1f);
+
+    /// <summary>A gamepad's left stick was pressed in: no hints on the screen, or hints again.</summary>
+    public static bool FightQuiet(int player) => !frozen && !(Bot.Active && player == 1) && PadQuiet(SoloMachine ? -1 : player);
+
     /// <summary>Gamepad: the right trigger is Special and B is Dash, instead of the other way round. For games where Special is held.</summary>
     public static bool TriggerSpecial;
     /// <summary>
@@ -878,7 +891,7 @@ public static class Controls
     /// left one only walks. On the keys they are those of walking, while Special is down.
     /// </summary>
     public static bool ForceStick;
-    /// <summary>Space and Enter rise instead of what they do in other fights, C and quote sink; on a gamepad the shoulder buttons do. For games fought in the air.</summary>
+    /// <summary>Another layout for everything (Sky0 and so on), with buttons to rise and sink. For games fought in the air.</summary>
     public static bool Flying;
 
     /// <summary>who: 0 / 1 = that local player's devices, -1 = everything on this machine.</summary>
@@ -886,14 +899,26 @@ public static class Controls
     {
         masks.Clear();
         int held = 0, pressed = 0;
-        if (who != 1) FightKeys(Fight0, ref held, ref pressed);
-        if (who != 0) FightKeys(Fight1, ref held, ref pressed);
-        if (Flying && who != 1) FightKeys(Fly0, ref held, ref pressed);
-        if (Flying && who != 0) FightKeys(Fly1, ref held, ref pressed);
-        if (who == -1) FightKeys(FightSolo, ref held, ref pressed);
-        int keys = held | pressed;
-        held |= Aimed(held); pressed |= Aimed(keys); // before the gamepad's: its left stick doesn't aim
-        FightButtons(who, ref held, ref pressed);
+        if (Flying)
+        {
+            if (who != 1) { FightKeys(Sky0, ref held, ref pressed); SkyMouse(ref held, ref pressed); }
+            if (who != 0) FightKeys(Sky1, ref held, ref pressed);
+            if (who == -1) FightKeys(SkySolo, ref held, ref pressed);
+            int byHand = held | pressed, padHeld = 0, padPressed = 0;
+            SkyButtons(who, ref padHeld, ref padPressed);
+            if (byHand != 0) onPad[who + 1] = false;
+            else if ((padHeld | padPressed) != 0) onPad[who + 1] = true;
+            held |= padHeld; pressed |= padPressed;
+        }
+        else
+        {
+            if (who != 1) FightKeys(Fight0, ref held, ref pressed);
+            if (who != 0) FightKeys(Fight1, ref held, ref pressed);
+            if (who == -1) FightKeys(FightSolo, ref held, ref pressed);
+            int keys = held | pressed;
+            held |= Aimed(held); pressed |= Aimed(keys); // before the gamepad's: its left stick doesn't aim
+            FightButtons(who, ref held, ref pressed);
+        }
         if ((pressed & ~held) != 0) masks.Add(held | pressed); // pressed and let go within one frame
         masks.Add(held);
     }
@@ -956,8 +981,20 @@ public static class Controls
         (Key.Enter, 0), (Key.NumpadEnter, 0), (Key.RightCtrl, 0), (Key.O, 1), (Key.U, 2), (Key.H, 3), (Key.P, 4), (Key.Y, 5), (Key.N, 6),
         (Key.RightShift, 7), (Key.Numpad0, 7),
     };
-    static readonly (Key key, int bit)[] Fly0 = { (Key.Space, FightPad.Rise), (Key.C, FightPad.Sink), (Key.LeftCtrl, FightPad.Sink) };
-    static readonly (Key key, int bit)[] Fly1 = { (Key.Enter, FightPad.Rise), (Key.Quote, FightPad.Sink), (Key.Numpad9, FightPad.Rise), (Key.Numpad6, FightPad.Sink) };
+    // For fights in the air, see Flying.
+    static readonly (Key key, int bit)[] Sky0 =
+    {
+        (Key.W, FightPad.U), (Key.S, FightPad.D), (Key.A, FightPad.L), (Key.D, FightPad.R), (Key.Space, FightPad.Rise), (Key.LeftCtrl, FightPad.Sink), (Key.C, FightPad.Sink),
+        (Key.G, FightPad.Light), (Key.H, FightPad.Special), (Key.Q, FightPad.Sense), (Key.E, FightPad.Weave), (Key.F, FightPad.Dash), (Key.LeftShift, FightPad.Throw), (Key.Z, FightPad.Change), (Key.R, FightPad.Revenge),
+        (Key.V, FightPad.Light | FightPad.Dash), (Key.Digit3, FightPad.Throw | FightPad.Special), (Key.Digit4, FightPad.Throw | FightPad.Special), (Key.Digit5, FightPad.Throw | FightPad.Sense),
+    };
+    static readonly (Key key, int bit)[] Sky1 =
+    {
+        (Key.UpArrow, FightPad.U), (Key.DownArrow, FightPad.D), (Key.LeftArrow, FightPad.L), (Key.RightArrow, FightPad.R), (Key.Enter, FightPad.Rise), (Key.Quote, FightPad.Sink),
+        (Key.Comma, FightPad.Light), (Key.Period, FightPad.Special), (Key.Slash, FightPad.Sense), (Key.RightCtrl, FightPad.Weave), (Key.RightShift, FightPad.Dash), (Key.Semicolon, FightPad.Throw), (Key.O, FightPad.Change), (Key.P, FightPad.Revenge),
+        (Key.Numpad9, FightPad.Rise), (Key.Numpad6, FightPad.Sink), (Key.Numpad1, FightPad.Light), (Key.Numpad2, FightPad.Special), (Key.Numpad3, FightPad.Sense), (Key.Numpad4, FightPad.Weave), (Key.Numpad0, FightPad.Dash), (Key.Numpad5, FightPad.Throw), (Key.Numpad7, FightPad.Change), (Key.Numpad8, FightPad.Revenge),
+    };
+    static readonly (Key key, int bit)[] SkySolo = { (Key.J, FightPad.Light), (Key.K, FightPad.Special), (Key.L, FightPad.Sense), (Key.I, FightPad.Throw) };
     static readonly (Key key, int bit)[] FightSolo =
     {
         (Key.J, FightPad.Light), (Key.K, FightPad.Heavy), (Key.L, FightPad.Special), (Key.I, FightPad.Throw),
@@ -967,8 +1004,41 @@ public static class Controls
     {
         var kb = Keyboard.current;
         if (kb == null) return;
-        foreach (var (key, bit) in map)
-            if (!(Flying && (key == Key.Space && bit == FightPad.Dash || key == Key.Enter && bit == FightPad.Light))) FightButton(kb[key], bit, ref held, ref pressed);
+        foreach (var (key, bit) in map) FightButton(kb[key], bit, ref held, ref pressed);
+    }
+
+    static void SkyMouse(ref int held, ref int pressed)
+    {
+        var m = Mouse.current;
+        if (m == null) return;
+        FightButton(m.leftButton, FightPad.Light, ref held, ref pressed);
+        FightButton(m.rightButton, FightPad.Special, ref held, ref pressed);
+    }
+
+    static void SkyButtons(int who, ref int held, ref int pressed)
+    {
+        var pad = Pad(who);
+        if (pad == null) return;
+        FightButton(pad.buttonWest, FightPad.Light, ref held, ref pressed);
+        FightButton(pad.buttonNorth, FightPad.Special, ref held, ref pressed);
+        FightButton(pad.buttonEast, FightPad.Sense, ref held, ref pressed);
+        FightButton(pad.buttonSouth, FightPad.Dash, ref held, ref pressed);
+        FightButton(pad.rightShoulder, FightPad.Weave, ref held, ref pressed);
+        FightButton(pad.rightTrigger, FightPad.Throw, ref held, ref pressed);
+        FightButton(pad.leftShoulder, FightPad.Rise, ref held, ref pressed);
+        FightButton(pad.leftTrigger, FightPad.Sink, ref held, ref pressed);
+        FightButton(pad.dpad.up, FightPad.Change, ref held, ref pressed);
+        FightButton(pad.rightStickButton, FightPad.Revenge, ref held, ref pressed);
+        FightStick(pad.leftStick.ReadValue(), ref held);
+    }
+
+    /// <summary>The left stick as buttons.</summary>
+    static void FightStick(Vector2 s, ref int held)
+    {
+        if (s.x < -0.45f) held |= FightPad.L;
+        if (s.x > 0.45f) held |= FightPad.R;
+        if (s.y > 0.5f) held |= FightPad.U;
+        if (s.y < -0.5f) held |= FightPad.D;
     }
 
     static void SpellKeys((Key key, int spell)[] map, ref int held, ref int pressed)
@@ -1016,19 +1086,15 @@ public static class Controls
         FightButton(pad.dpad.right, FightPad.R, ref held, ref pressed);
         FightButton(pad.buttonWest, FightPad.Light, ref held, ref pressed);
         FightButton(pad.buttonNorth, FightPad.Heavy, ref held, ref pressed);
-        FightButton(pad.rightShoulder, Flying ? FightPad.Rise : FightPad.Heavy, ref held, ref pressed);
+        FightButton(pad.rightShoulder, FightPad.Heavy, ref held, ref pressed);
         FightButton(pad.buttonEast, TriggerSpecial ? FightPad.Dash : FightPad.Special, ref held, ref pressed);
         FightButton(pad.buttonSouth, FightPad.Throw, ref held, ref pressed);
-        FightButton(pad.leftShoulder, Flying ? FightPad.Sink : FightPad.Throw, ref held, ref pressed);
+        FightButton(pad.leftShoulder, FightPad.Throw, ref held, ref pressed);
         int flick = ForceStick ? Flick(pad.rightStick.ReadValue()) : 0;
         held |= flick;
         if (flick == 0) FightButton(pad.rightTrigger, TriggerSpecial ? FightPad.Special : FightPad.Dash, ref held, ref pressed); // a flick is the same with or without it
         FightButton(pad.leftTrigger, FightPad.Weave, ref held, ref pressed);
-        var s = pad.leftStick.ReadValue();
-        if (s.x < -0.45f) held |= FightPad.L;
-        if (s.x > 0.45f) held |= FightPad.R;
-        if (s.y > 0.5f) held |= FightPad.U;
-        if (s.y < -0.5f) held |= FightPad.D;
+        FightStick(pad.leftStick.ReadValue(), ref held);
     }
 
     /// <summary>The one way the right stick is pushed furthest, if it's far enough.</summary>
@@ -1170,6 +1236,7 @@ public static class Controls
     static bool PadCrouch(int who) { var p = Pad(who); return p != null && p.buttonEast.isPressed; }
     static bool PadSprint(int who) { var p = Pad(who); return p != null && p.leftStickButton.isPressed; }
     static bool PadExtra(int who) { var p = Pad(who); return p != null && p.buttonNorth.isPressed; }
+    static bool PadQuiet(int who) { var p = Pad(who); return p != null && p.leftStickButton.wasPressedThisFrame; }
 
     static DriveInput PadDrive(int who)
     {
@@ -1337,8 +1404,20 @@ public static class Controls
         (KeyCode.Return, 0), (KeyCode.KeypadEnter, 0), (KeyCode.RightControl, 0), (KeyCode.O, 1), (KeyCode.U, 2), (KeyCode.H, 3), (KeyCode.P, 4), (KeyCode.Y, 5), (KeyCode.N, 6),
         (KeyCode.RightShift, 7), (KeyCode.Keypad0, 7),
     };
-    static readonly (KeyCode key, int bit)[] Fly0 = { (KeyCode.Space, FightPad.Rise), (KeyCode.C, FightPad.Sink), (KeyCode.LeftControl, FightPad.Sink) };
-    static readonly (KeyCode key, int bit)[] Fly1 = { (KeyCode.Return, FightPad.Rise), (KeyCode.Quote, FightPad.Sink), (KeyCode.Keypad9, FightPad.Rise), (KeyCode.Keypad6, FightPad.Sink) };
+    // For fights in the air, see Flying.
+    static readonly (KeyCode key, int bit)[] Sky0 =
+    {
+        (KeyCode.W, FightPad.U), (KeyCode.S, FightPad.D), (KeyCode.A, FightPad.L), (KeyCode.D, FightPad.R), (KeyCode.Space, FightPad.Rise), (KeyCode.LeftControl, FightPad.Sink), (KeyCode.C, FightPad.Sink),
+        (KeyCode.G, FightPad.Light), (KeyCode.H, FightPad.Special), (KeyCode.Q, FightPad.Sense), (KeyCode.E, FightPad.Weave), (KeyCode.F, FightPad.Dash), (KeyCode.LeftShift, FightPad.Throw), (KeyCode.Z, FightPad.Change), (KeyCode.R, FightPad.Revenge),
+        (KeyCode.V, FightPad.Light | FightPad.Dash), (KeyCode.Alpha3, FightPad.Throw | FightPad.Special), (KeyCode.Alpha4, FightPad.Throw | FightPad.Special), (KeyCode.Alpha5, FightPad.Throw | FightPad.Sense),
+    };
+    static readonly (KeyCode key, int bit)[] Sky1 =
+    {
+        (KeyCode.UpArrow, FightPad.U), (KeyCode.DownArrow, FightPad.D), (KeyCode.LeftArrow, FightPad.L), (KeyCode.RightArrow, FightPad.R), (KeyCode.Return, FightPad.Rise), (KeyCode.Quote, FightPad.Sink),
+        (KeyCode.Comma, FightPad.Light), (KeyCode.Period, FightPad.Special), (KeyCode.Slash, FightPad.Sense), (KeyCode.RightControl, FightPad.Weave), (KeyCode.RightShift, FightPad.Dash), (KeyCode.Semicolon, FightPad.Throw), (KeyCode.O, FightPad.Change), (KeyCode.P, FightPad.Revenge),
+        (KeyCode.Keypad9, FightPad.Rise), (KeyCode.Keypad6, FightPad.Sink), (KeyCode.Keypad1, FightPad.Light), (KeyCode.Keypad2, FightPad.Special), (KeyCode.Keypad3, FightPad.Sense), (KeyCode.Keypad4, FightPad.Weave), (KeyCode.Keypad0, FightPad.Dash), (KeyCode.Keypad5, FightPad.Throw), (KeyCode.Keypad7, FightPad.Change), (KeyCode.Keypad8, FightPad.Revenge),
+    };
+    static readonly (KeyCode key, int bit)[] SkySolo = { (KeyCode.J, FightPad.Light), (KeyCode.K, FightPad.Special), (KeyCode.L, FightPad.Sense), (KeyCode.I, FightPad.Throw) };
     static readonly (KeyCode key, int bit)[] FightSolo =
     {
         (KeyCode.J, FightPad.Light), (KeyCode.K, FightPad.Heavy), (KeyCode.L, FightPad.Special), (KeyCode.I, FightPad.Throw),
@@ -1348,13 +1427,23 @@ public static class Controls
     {
         foreach (var (key, bit) in map)
         {
-            if (Flying && (key == KeyCode.Space && bit == FightPad.Dash || key == KeyCode.Return && bit == FightPad.Light)) continue;
             if (Input.GetKey(key)) held |= bit;
             if (Input.GetKeyDown(key)) pressed |= bit;
         }
     }
 
+    static void SkyMouse(ref int held, ref int pressed)
+    {
+        for (int b = 0; b < 2; b++)
+        {
+            int bit = b == 0 ? FightPad.Light : FightPad.Special;
+            if (Input.GetMouseButton(b)) held |= bit;
+            if (Input.GetMouseButtonDown(b)) pressed |= bit;
+        }
+    }
+
     static void FightButtons(int who, ref int held, ref int pressed) { }
+    static void SkyButtons(int who, ref int held, ref int pressed) { }
 
     static void SpellKeys((KeyCode key, int spell)[] map, ref int held, ref int pressed)
     {
@@ -1423,6 +1512,7 @@ public static class Controls
     static bool PadCrouch(int who) => false;
     static bool PadSprint(int who) => false;
     static bool PadExtra(int who) => false;
+    static bool PadQuiet(int who) => false;
     static DriveInput PadDrive(int who) => default;
     static SkateInput PadSkate(int who) => default;
     static GearInput PadGears(int who) => default;

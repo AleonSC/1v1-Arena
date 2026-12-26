@@ -1,0 +1,7 @@
+{
+    "name": "Ends.Import",
+    "rootNamespace": "",
+    "references": [],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

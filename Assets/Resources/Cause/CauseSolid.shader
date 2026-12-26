@@ -265,6 +265,8 @@ Shader "Cause/Solid"
         {
             Tags { "LightMode" = "ForwardBase" }
             CGPROGRAM
+            // Or the Editor draws it plain light blue until it has been compiled.
+            #pragma editor_sync_compilation
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
@@ -286,6 +288,8 @@ Shader "Cause/Solid"
             Blend One One
             ZWrite Off
             CGPROGRAM
+            // Or the Editor draws it plain light blue until it has been compiled.
+            #pragma editor_sync_compilation
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fwdadd_fullshadows
@@ -313,6 +317,8 @@ Shader "Cause/Solid"
         {
             Tags { "LightMode" = "ShadowCaster" }
             CGPROGRAM
+            // Or the Editor draws it plain light blue until it has been compiled.
+            #pragma editor_sync_compilation
             #pragma vertex vertShadow
             #pragma fragment fragShadow
             #pragma multi_compile_shadowcaster

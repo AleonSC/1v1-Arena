@@ -1,17 +1,17 @@
 // Written by Art/Den/light.py: where the room's lamps are, and how strong they are on something in the middle of it.
-#define LAMPS_LOW float3(0.096, 0.000, 0.000)
-#define LAMPS_HIGH float3(0.276, 0.145, 0.070)
-#define FLOOR_LAMP float3(6.712, 4.323, 2.160)
-#define TABLE_LAMP float3(3.738, 2.471, 1.324)
-#define NOOK_LAMP float3(9.997, 6.747, 3.866)
-#define NIGHT_LOW float3(0.071, 0.038, 0.060)
-#define NIGHT_HIGH float3(0.069, 0.048, 0.087)
-#define ARCADE float3(1.424, 1.014, 1.203)
-#define LAVA float3(0.052, 0.000, 0.051)
-#define SCREEN 13.973
-#define SCREEN_AIR 0.069
-#define SMALL 3.379
-#define PORCH_LAMP 10.579
+#define LAMPS_LOW float3(0.099, 0.003, 0.000)
+#define LAMPS_HIGH float3(0.264, 0.147, 0.074)
+#define FLOOR_LAMP float3(6.370, 3.990, 2.004)
+#define TABLE_LAMP float3(3.981, 2.587, 1.320)
+#define NOOK_LAMP float3(9.684, 6.446, 3.668)
+#define NIGHT_LOW float3(0.066, 0.039, 0.062)
+#define NIGHT_HIGH float3(0.067, 0.048, 0.092)
+#define ARCADE float3(1.570, 1.062, 1.272)
+#define LAVA float3(0.049, 0.000, 0.043)
+#define SCREEN 14.038
+#define SCREEN_AIR 0.066
+#define SMALL 3.424
+#define PORCH_LAMP 10.535
 #define FLOOR_LAMP_AT float3(1.820, 1.520, 2.180)
 #define TABLE_LAMP_AT float3(-2.720, 0.900, 0.660)
 #define NOOK_LAMP_AT float3(0.670, 1.760, -3.100)

@@ -60,8 +60,8 @@ def lights(sets):
             o.hide_render = True
 
 
-def seen(objects):
-    """Takes out every triangle nobody can ever see: the backs of things that stand against others."""
+def seen(objects, eyes=()):
+    """Takes out every triangle nobody can ever see: the backs of things that stand against others. eyes: whatever shows from one of these places stays, even deep in a fold."""
     from mathutils.bvhtree import BVHTree
     vs, fs, base = [], [], 0
     for o in objects:
@@ -99,6 +99,8 @@ def seen(objects):
                     break
             if keep[i]:
                 break
+        else:
+            keep[i] = any(d.dot(n[i]) > 0 and cast(p, d, d.length)[0] is None for e in eyes for p in at for d in (e - p,))
     i = 0
     for o in objects:
         me = o.data

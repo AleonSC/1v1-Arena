@@ -3,13 +3,14 @@
 #ifndef DEN_STAGE_INCLUDED
 #define DEN_STAGE_INCLUDED
 
-half4 _DenStage; // 1 while it's on (instead, 2: in The Floor Is Lava's house, see LavaLight.cginc; 3: in Express Lane's shop, see InShop), how bright the sparks are, a white flash, how wide the picture is next to its height
+half4 _DenStage; // 1 while it's on (instead, 2: in The Floor Is Lava's house, see LavaLight.cginc; 3: in Express Lane's shop, see InShop; 4: in Loose Ends' space station, see InStation), how bright the sparks are, a white flash, how wide the picture is next to its height
 half4 _DenShow;  // its clock, where the blue half begins (-1 to 1, from side to side), how fast it all rushes by, how much bursts out of the middle
 half4 _DenKey;   // the light in front
 half4 _DenLeft, _DenRight; // the ones behind: red's corner and blue's
 float4 _DenFire[2]; // gold that lights them from below: where, and how strongly. Only on the bridge (see BridgeLook.cs)
 
-sampler2D _MartAir; // the shop's own light at chest height: see Mart.cginc
+sampler2D _MartAir; // the shop's own light at chest height: see Mart.cginc. Or the station's: see Ends.cginc
+half4 _EndsAlarm;   // the station: how bright its lamps are, and its alarm
 
 #define SPARKS_AT float3(0, 1.0, -0.06)
 
@@ -53,5 +54,17 @@ half3 InShop(float3 p, half3 n, half3 view, half3 diff, half3 spec, half smooth)
     half3 o = diff * light * (1.12 + 0.5 * pow(1 - facing, 3));
     o += spec * light * pow(s, 6 + 260 * smooth * smooth * smooth) * (0.15 + 3 * smooth * smooth);
     return o + lerp(spec, saturate(smooth + spec), pow(1 - facing, 5)) * c * (0.12 + 0.5 * smooth) * saturate(0.6 + 0.4 * reflect(-view, n).y);
+}
+
+// Out in space: lamps along every wall, and no up or down. The same sums as Ends.cginc's.
+half3 InStation(float3 p, half3 n, half3 view, half3 diff, half3 spec, half smooth)
+{
+    float2 at = float2(clamp((p.x + 3.5) / 12, 0.006, 0.994) * 0.5, (p.z + 8.5) / 17);
+    half4 up = tex2Dlod(_MartAir, float4(at, 0, 0)), down = tex2Dlod(_MartAir, float4(at.x + 0.5, at.y, 0, 0)), c = lerp(down * down, up * up, n.y * 0.5 + 0.5) * 6;
+    half3 light = (c.rgb * _EndsAlarm.x + half3(1.5, 0.46, 0.10) * ((c.a + c.g * 0.30) * _EndsAlarm.y)) * (1 + 0.12 * n.y);
+    half facing = saturate(dot(n, view)), s = saturate(dot(n, normalize(half3(view.x, view.y + 1, view.z))));
+    half3 o = diff * light * (1.12 + 0.55 * pow(1 - facing, 3));
+    o += spec * light * pow(s, 6 + 260 * smooth * smooth * smooth) * (0.15 + 3 * smooth * smooth);
+    return o + lerp(spec, saturate(smooth + spec), pow(1 - facing, 5)) * light * (0.12 + 0.5 * smooth);
 }
 #endif

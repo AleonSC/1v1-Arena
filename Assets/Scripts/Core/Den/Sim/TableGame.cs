@@ -2,8 +2,17 @@ using UnityEngine;
 
 namespace Den.Sim
 {
-    /// <summary>What's on the shelf in the nook, from left to right.</summary>
-    public enum Toy : byte { Four, Flip, Draughts, Pairs }
+    /// <summary>What's on the shelf in the nook, from left to right. From Pairs on it's all played with the deck of cards: see ToyBox.</summary>
+    public enum Toy : byte { Four, Flip, Draughts, Pairs, Blackjack, Poker, War, Fish, Eights }
+
+    public static class ToyBox
+    {
+        /// <summary>How many games there are, how many boxes they're in, and how many of them are played with the cards.</summary>
+        public const int Count = (int)Toy.Eights + 1, Boxes = (int)Toy.Pairs + 1, Decks = Count - Boxes + 1;
+        /// <summary>The box on the shelf that a game is in.</summary>
+        public static int Of(Toy kind) => Mathf.Min((int)kind, Boxes - 1);
+        public static bool Carded(Toy kind) => kind >= Toy.Pairs;
+    }
 
     /// <summary>
     /// A game for two on the table in the nook. A move is a number, and what somebody points at is one too (Guest.Hover): for most games
@@ -34,8 +43,14 @@ namespace Den.Sim
 
         /// <summary>Seconds until the last move is out of the way.</summary>
         public virtual float Pause => 0.3f;
+        /// <summary>Seconds after the last move until everybody can see what came of it. Until then nobody cheers.</summary>
+        public virtual float Suspense => 0f;
+        /// <summary>How much longer a bot waits, because everybody is still looking at what came of the last move.</summary>
+        public virtual float Linger => 0f;
         /// <summary>How well a side does, for games that count something.</summary>
         public virtual int Points(int side) => 0;
+        /// <summary>The same, as far as anybody can tell so many seconds after the last move.</summary>
+        public virtual int Tally(int side, float clock) => Points(side);
 
         // ------------------------------------------------------------------ pointing
 

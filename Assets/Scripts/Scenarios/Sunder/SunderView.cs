@@ -279,6 +279,7 @@ namespace Sunder
                     break;
                 case Ev.BeamHit: Play(Sound.SunderPunch, 0.4f, 0.8f); Shower(e.At, d.P[other].Way * 6f, 10, 11f, rival, 0.06f); Ripple(e.At, default, rival, 0.6f, 2.4f, 0.2f, 0.9f); figure.Flash(rival, 0.6f); Shake(e.At, 0.12f); break;
                 case Ev.BeamEnd: break;
+                case Ev.Revenge: Play(Sound.SunderChime, 0.8f, 0.7f * voice); Play(Sound.SunderSmash, 0.7f, 1.2f); Say(); Ripple(e.At, default, c, 0.4f, 4.5f, 0.35f, 1.6f, SunderGlow.Bubble); Ripple(e.At, default, Color.white, 0.3f, 3f, 0.2f, 2f, SunderGlow.Glint); Light(e.At, c, 4f, 14f); figure.Flash(Color.white, 0.8f); break;
                 case Ev.Clash: Play(Sound.SunderSmash, 1f, 0.7f); Play(Sound.SunderFurnace, 0.6f); Play(Sound.SunderLance, 0.6f); Ripple(e.At, default, Color.white, 0.5f, 8f, 0.45f, 1.5f); Ripple(e.At, default, Color.white, 0.5f, 5f, 0.25f, 2.4f, SunderGlow.Glint); Shake(e.At, 0.8f); Light(e.At, Bone, 5f, 30f); break;
                 case Ev.ClashPush: Play(Sound.SunderPunch, 0.35f, 1.1f * voice); Shower(e.At, d.P[who].Way * 9f, 9, 12f, c, 0.06f); Ripple(e.At, d.P[who].Way.sqrMagnitude > 0.1f ? d.P[who].Way : Vector3.up, c, 0.6f, 3f, 0.25f, 0.8f); Shake(e.At, 0.12f); break;
                 case Ev.ClashWon:
@@ -632,6 +633,12 @@ namespace Sunder
                 else if (f.MirrorIn == 0 || f.MirrorOn > 0) glow.Dot(heart, f.MirrorOn > 0 ? 1.7f : 1.35f, c, f.MirrorOn > 0 ? 1.1f : 0.2f, SunderGlow.Bubble);
             }
             if (f.St == St.Guard) glow.Dot(heart + Figures[i].Front * 0.45f, 0.95f, c, 0.5f * Mathf.Clamp01(f.F / 5f), SunderGlow.Bubble);
+            if (f.St == St.Sense)
+            {
+                float on = Mathf.Clamp01(f.F / (float)Rules.SenseAt), wave = Mathf.Repeat(time * 1.6f, 1f);
+                glow.Dot(heart, 1.25f, c, 0.7f * on, SunderGlow.Ring, 0f, 0.3f);
+                glow.Dot(heart, 1.25f - 0.9f * wave, Color.Lerp(c, Color.white, 0.5f), 0.6f * on * wave, SunderGlow.Ring, 0f, 0.3f);
+            }
         }
 
         // ---- ribbons behind fists, feet and whoever flies fast
@@ -643,7 +650,7 @@ namespace Sunder
             var figure = Figures[i];
             bool hitting = f.St == St.Strike && f.F >= Rules.StrikeAt[f.Combo] - 4 && f.F <= Rules.StrikeAt[f.Combo] + 5 || f.St == St.Smash && f.Dur != 0 && f.F >= Rules.SmashAt - 5 && f.F <= Rules.SmashAt + 7
                 || f.St == St.Chase && f.F >= Rules.ChaseHit - 3 && f.F <= Rules.ChaseHit + 7;
-            bool both = f.St == St.Strike && f.Combo == 4 || f.St == St.Chase || f.St == St.Smash && (f.Held & Btn.Sink) != 0, first = f.St != St.Strike || f.Combo % 2 == 0;
+            bool both = f.St == St.Strike && f.Combo == 4 || f.St == St.Chase || f.St == St.Smash && Duel.Low(f), first = f.St != St.Strike || f.Combo % 2 == 0;
             bool foot = i == 1 && (f.St != St.Strike || f.Combo >= 2);
             for (int k = 0; k < 2; k++)
             {
@@ -730,6 +737,12 @@ namespace Sunder
                 if (!b.On) continue;
                 var c = SunderLook.Aura(b.Owner, d.P[b.Owner].Form);
                 Vector3 at = b.Pos + b.Vel * (d.Stop > 0 ? 0f : t * Rules.Frame), way = b.Vel.normalized;
+                if (b.Big > 0f)
+                {
+                    float r = b.Big * (1.9f + 0.12f * Mathf.Sin(time * 40f));
+                    glow.Line(at - way * (2.5f + r * 3f), at + way * r * 0.5f, r, c, 1.1f); glow.Dot(at, r * 1.7f, c, 0.9f); glow.Dot(at, r * 0.75f, Color.Lerp(c, Color.white, 0.7f), 2.4f); glow.Dot(at, r * 1.9f, c, 0.7f, SunderGlow.Glint, time * 0.3f);
+                    continue;
+                }
                 if (b.Owner == 0) { glow.Line(at - way * 2.6f, at + way * 0.4f, 0.42f, c, 1.1f); glow.Dot(at, 0.85f, c, 0.9f); glow.Dot(at, 0.36f, Color.Lerp(c, Color.white, 0.7f), 2.4f); }
                 else { glow.Line(at - way * 1.9f, at + way * 0.7f, 0.17f, c, 1.5f); glow.Line(at - way * 0.7f, at + way * 0.8f, 0.1f, Color.white, 2f); glow.Dot(at, 0.6f, c, 0.7f, SunderGlow.Glint, 0.05f); }
             }

@@ -28,6 +28,7 @@ namespace TrafficStop
         readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
         readonly Mesh cone, sphere;
         float shining, dome = 1f, coming;
+        int early = 8; // frames in which everything is on already, too faint to see: getting it ready takes a moment, and nobody should wait for that when the cruiser pulls up
 
         /// <summary>How bright red and blue are at this moment.</summary>
         public float Red { get; private set; }
@@ -108,17 +109,20 @@ namespace TrafficStop
             torch.intensity = Strength(6.5f * shining);
             Shine(torchCone, torchAt - torchWay * 0.08f, torchWay, 0.33f, 7f, torch.color, 0.05f * shining, 0.09f);
 
-            heads.enabled = s.Phase != Phase.Rig;
+            bool rig = s.Phase == Phase.Rig, ready = rig && early > 0;
+            if (early > 0) early--;
+            heads.enabled = !rig || ready;
             var nose = cruiser + new Vector3(0f, 0.72f, 2.62f);
             heads.transform.SetPositionAndRotation(nose, Quaternion.Euler(2.2f, 0f, 0f));
-            heads.intensity = Strength(5.2f);
+            heads.intensity = rig ? 0.01f : Strength(5.2f);
             for (int i = 0; i < 2; i++)
             {
-                Shine(headCones[i], nose + new Vector3(i == 0 ? -0.62f : 0.62f, 0f, 0.02f), Quaternion.Euler(3f, i == 0 ? -1.5f : 1.5f, 0f) * Vector3.forward, 0.24f, 13f, heads.color, s.Phase == Phase.Rig ? 0f : 0.022f, 0.10f);
+                Shine(headCones[i], nose + new Vector3(i == 0 ? -0.62f : 0.62f, 0f, 0.02f), Quaternion.Euler(3f, i == 0 ? -1.5f : 1.5f, 0f) * Vector3.forward, 0.24f, 13f, heads.color, ready ? 0.0004f : rig ? 0f : 0.022f, 0.10f);
                 float on = i == 0 ? Red : Blue;
-                bool seen = on > 0.03f;
+                bool seen = on > 0.03f || ready;
                 if (flares[i].gameObject.activeSelf != seen) flares[i].gameObject.SetActive(seen);
-                if (seen) { flares[i].position = cruiser + new Vector3(i == 0 ? -0.38f : 0.38f, 1.60f, 0.05f); flares[i].localScale = Vector3.one * (0.5f + 1.7f * on); }
+                if (ready) { flares[i].position = new Vector3(0f, -3f, 10f); flares[i].localScale = Vector3.one * 0.5f; } // under the road
+                else if (seen) { flares[i].position = cruiser + new Vector3(i == 0 ? -0.38f : 0.38f, 1.60f, 0.05f); flares[i].localScale = Vector3.one * (0.5f + 1.7f * on); }
             }
         }
 

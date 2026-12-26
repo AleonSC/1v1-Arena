@@ -3,7 +3,7 @@ namespace Sunder.Sim
     /// <summary>The buttons, with the same numbers as Fighting.Pad: that is how they arrive.</summary>
     public static class Btn
     {
-        public const int L = 1, R = 2, U = 4, D = 8, Strike = 16, Smash = 32, Blast = 64, Power = 128, Dash = 256, Guard = 1024, Rise = 2048, Sink = 4096;
+        public const int L = 1, R = 2, U = 4, D = 8, Strike = 16, Blast = 64, Power = 128, Dash = 256, Guard = 1024, Rise = 2048, Sink = 4096, Sense = 8192, Change = 16384, Revenge = 32768;
         public const int Move = L | R | U | D | Rise | Sink;
     }
 
@@ -42,13 +42,15 @@ namespace Sunder.Sim
         /// <summary>FlyPush: how soon it goes where the buttons say. FlyStop: the same once they are let go, so that it glides to a halt.</summary>
         public const float FlySpeed = 14f, FlyPush = 0.19f, FlyStop = 0.12f, DashSpeed = 36f, DashPush = 0.2f, DashCost = 0.22f, RushSpeed = 50f, RushCost = 6f;
         public const int StepTime = 16, StepSafe = 11, RushTime = 42;
-        public const float StepSpeed = 40f, StepCost = 8f, BreakCost = 35f;
-        /// <summary>A dash at the other one eases off this close to them. One that is still held goes on after a move, with this much energy.</summary>
-        public const float DashStop = 1.6f, DashAgain = 10f;
+        public const float StepSpeed = 40f, StepCost = 8f;
+        /// <summary>A long dash at the other one eases off this close to them, and is over this close.</summary>
+        public const float DashStop = 1.6f, DashThere = 2.4f;
         /// <summary>How fast a fighter turns to face the other one: how much of what is left, and at most how many degrees.</summary>
         public const float Turn = 0.5f, TurnMost = 22f;
         /// <summary>How long a button pressed too early is kept for. The time that a blow holds everything still doesn't count.</summary>
         public const int Early = 12;
+        /// <summary>Two buttons pressed within so many frames of each other are pressed together.</summary>
+        public const int Together = 5;
 
         // ---- energy, and the surge that forms are bought with
         public const float Regen = 0.1f, Gather = 0.62f, SurgeRegen = 1.5f / 60f, SurgeGather = 5f / 60f, SurgeDealt = 0.085f, SurgeTaken = 0.13f;
@@ -59,16 +61,34 @@ namespace Sunder.Sim
         public const int Combo = 5;
         public static readonly int[] StrikeAt = { 6, 6, 7, 7, 10 }, StrikeNext = { 13, 13, 14, 15, 99 }, StrikeEnd = { 20, 20, 22, 23, 34 };
         public static readonly float[] StrikeDamage = { 13f, 13f, 15f, 16f, 30f };
+        /// <summary>Strike let go of within this many frames is a light blow. Held for longer it winds up a smash.</summary>
+        public const int Tap = 8;
         public const int StrikeStun = 21, SmashAt = 9, SmashEnd = 36, SmashHold = 46, ParryWindow = 8, ParryStun = 36, BreakStun = 66;
         public const float SmashDamage = 42f, SmashMore = 46f, SmashLunge = 44f, SmashReach = 3.6f, FlingSpeed = 38f, FlingMore = 16f;
 
         // ---- the chase after a smash, and the way out of it
         public const int ChaseWindow = 22, ChaseHide = 9, ChaseHit = 19, ChaseEnd = 40, CounterFrom = 8, Fumble = 16;
         public const float ChaseCost = 20f, CounterCost = 22f, ChaseDamage = 34f;
+        /// <summary>Flying after them instead: what it costs, how slow they have to be for the blow, and how many hits in a row they may have taken by then.</summary>
+        public const float HomingCost = 10f, HomingSlow = 18f;
+        public const int HomingMost = 5;
+        /// <summary>Appearing behind someone who isn't flying anywhere, from how close, and for what.</summary>
+        public const float AssaultReach = 16f, AssaultCost = 20f;
+
+        // ---- not being hit
+        /// <summary>A guard raised just in time: behind them, who stand there for so long.</summary>
+        public const float SlipCost = 10f;
+        public const int SlipStun = 22;
+        /// <summary>The stance that turns blows aside: ready after so many frames, and what it takes a frame, for a blow, for a bolt, and a frame against a beam.</summary>
+        public const int SenseAt = 4;
+        public const float SenseFrom = 12f, SenseDrain = 0.35f, SenseBlow = 10f, SenseBolt = 3f, SenseBeam = 1.2f;
+        /// <summary>Hitting back in the middle of being hit: for energy at any time, or for nothing at the very moment, with one try in so many frames.</summary>
+        public const float RevengeCost = 50f, RevengeDamage = 24f, RevengeReach = 5f;
+        public const int SuperWindow = 5, SuperLock = 26;
 
         // ---- blasts
-        public const int TapTime = 13, AimTime = 48, CastTime = 15, CastNext = 9, BoltLife = 100, BeamAt = 9, BeamTime = 52, BeamMore = 24;
-        public const float BoltSpeed = 58f, BoltCost = 4f, BoltRadius = 0.35f, BeamSpeed = 120f, BeamCost = 24f, BeamCostMore = 18f, BeamRadius = 0.8f, BeamRadiusMore = 1f, BeamDamage = 2.3f, BeamDamageMore = 1.1f, BeamTurn = 0.0065f;
+        public const int TapTime = 13, AimTime = 48, BallTime = 34, CastTime = 15, CastNext = 9, BoltLife = 100, BeamAt = 9, BeamTime = 52, BeamMore = 24;
+        public const float BoltSpeed = 58f, BoltFan = 0.1f, BoltCost = 4f, BoltRadius = 0.35f, BallCost = 9f, BallCostMore = 7f, BallDamage = 28f, BallDamageMore = 26f, BallRadius = 0.35f, BallRadiusMore = 0.45f, BeamSpeed = 120f, BeamCost = 24f, BeamCostMore = 18f, BeamRadius = 0.8f, BeamRadiusMore = 1f, BeamDamage = 2.3f, BeamDamageMore = 1.1f, BeamTurn = 0.0065f;
         public const int ClashTime = 305, ClashReady = 45; // hammering counts from ClashReady on: first both have to see what's going on
         public const float ClashPush = 0.06f, ClashDamage = 170f;
 

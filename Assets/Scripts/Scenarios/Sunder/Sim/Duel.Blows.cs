@@ -32,12 +32,28 @@ namespace Sunder.Sim
         void Stun(int i, int frames, Vector3 push)
         {
             var f = P[i];
+            if (f.St != St.Stagger) f.Fumble = 0;
             f.Go(St.Stagger, frames);
             f.Vel = push;
         }
 
         bool Safe(int i) => P[i].Safe > 0 || P[i].Hidden || P[i].St == St.Ascend || P[i].St == St.Down || P[i].St == St.Ko;
         bool Guarding(int i) => P[i].St == St.Guard;
+        bool Sensing(int i) => P[i].St == St.Sense && P[i].F >= Rules.SenseAt;
+        /// <summary>Ahead and Strike, pressed in the middle of a beating just as the next blow lands.</summary>
+        static bool Supers(Fighter f) => f.St == St.Stagger && f.Dur < Rules.BreakStun && f.Fumble > Rules.SuperLock - Rules.SuperWindow;
+
+        /// <summary>The stance turns a blow aside, and at the last moment for nothing.</summary>
+        bool Turns(int i)
+        {
+            var f = P[i];
+            if (Supers(f)) { f.Go(St.Fly); f.Fumble = 0; return true; }
+            if (!Sensing(i)) return false;
+            if (f.F <= Rules.SenseAt + Rules.ParryWindow) return true;
+            if (f.Energy < Rules.SenseBlow) return false;
+            f.Energy -= Rules.SenseBlow; f.Rest = 24;
+            return true;
+        }
 
         /// <summary>White Heat takes a few light blows without flinching.</summary>
         bool Shrugs(int i)
@@ -64,9 +80,10 @@ namespace Sunder.Sim
                 if (Safe(1 - i)) return;
                 f.Met = true;
                 bool last = n == Rules.Combo - 1;
+                if (Turns(1 - i)) { Parry(1 - i, at); return; }
                 if (Guarding(1 - i))
                 {
-                    if (o.F <= Rules.ParryWindow) { Parry(1 - i, at); return; }
+                    if (o.F <= Rules.ParryWindow && Slip(1 - i)) return;
                     Wear(1 - i, Rules.GuardStrike * (last ? 2f : 1f), Rules.StrikeDamage[n] * Hurts(i, f) * Rules.GuardLets, i, way, at);
                     return;
                 }
@@ -84,9 +101,10 @@ namespace Sunder.Sim
                 if (Safe(1 - i)) return;
                 f.Met = true;
                 float damage = (Rules.SmashDamage + Rules.SmashMore * f.Charge) * Hurts(i, f);
+                if (f.Charge < 0.98f && Turns(1 - i)) { Parry(1 - i, at); return; } // a full one goes through the stance
                 if (Guarding(1 - i))
                 {
-                    if (o.F <= Rules.ParryWindow && f.Charge < 0.98f) { Parry(1 - i, at); return; }
+                    if (o.F <= Rules.ParryWindow && Slip(1 - i)) return;
                     if (f.Charge >= 0.98f) { Shatter(1 - i, way, at); return; }
                     Wear(1 - i, Rules.GuardSmash * (1f + f.Charge), damage * Rules.GuardLets, i, way, at);
                     return;
@@ -119,7 +137,7 @@ namespace Sunder.Sim
         {
             Fighter f = P[i], o = P[1 - i];
             Stun(1 - i, Rules.ParryStun, Unit(o.Pos - f.Pos, -f.Face) * 11f);
-            f.F = Rules.ParryWindow + 1;
+            f.F = Rules.SenseAt + Rules.ParryWindow + 1;
             Fill(i, 7f);
             Stop = 8;
             Say(Ev.Parry, i, at);
@@ -150,41 +168,45 @@ namespace Sunder.Sim
         /// <summary>Where blasts leave from.</summary>
         public Vector3 Mouth(int i) => P[i].Pos + Vector3.up * 1.3f + P[i].Face * 0.9f;
 
-        /// <summary>Holding the button winds up a beam; letting go of it early is a bolt.</summary>
+        /// <summary>Holding the button winds it up. A beam comes when it is let go of; so does a heavy bolt, or light ones if that was soon.</summary>
         void Aim(int i)
         {
             Fighter f = P[i], o = P[1 - i];
-            f.Charge = Mathf.Clamp01((f.F - Rules.TapTime) / (float)Rules.AimTime);
+            f.Charge = Mathf.Clamp01((f.F - Rules.TapTime) / (float)(f.Quick ? Rules.AimTime : Rules.BallTime));
             if (Press(f, Btn.Dash)) { Leave(i); return; }
             if (Press(f, Btn.Guard)) { f.Go(St.Guard); return; }
-            if (Down(f, Btn.Blast)) return;
-            float cost = Rules.BeamCost + Rules.BeamCostMore * f.Charge;
-            if (f.F > Rules.TapTime && f.Energy >= cost)
+            if (Down(f, f.Quick ? Btn.Blast | Btn.Strike : Btn.Blast)) return;
+            if (f.Quick)
             {
-                Spend(i, cost);
+                if (f.F < Rules.TapTime) return;
+                if (f.Energy < Rules.BeamCost) { Say(Ev.Tired, i, f.Heart); f.Go(St.Fly); return; }
+                f.Charge = Mathf.Min(f.Charge, (f.Energy - Rules.BeamCost) / Rules.BeamCostMore); // as big as there is energy for
+                Spend(i, Rules.BeamCost + Rules.BeamCostMore * f.Charge);
                 f.Go(St.Beam, Rules.BeamTime + (int)(Rules.BeamMore * f.Charge));
                 f.Beam = 0f;
                 f.Way = Unit(o.Heart - Mouth(i), f.Face);
                 return;
             }
-            if (!Spend(i, Rules.BoltCost)) { f.Go(St.Fly); return; }
+            bool ball = f.F > Rules.TapTime && f.Energy >= Rules.BallCost + Rules.BallCostMore * f.Charge;
+            if (!Spend(i, ball ? Rules.BallCost + Rules.BallCostMore * f.Charge : Rules.BoltCost)) { f.Go(St.Fly); return; }
             f.Go(St.Cast);
             f.Combo = (f.Combo + 1) % 2; // the other hand each time
             var n = Rules.Natures[i];
             Vector3 to = Unit(o.Heart - Mouth(i), f.Face), side = new Vector3(f.Face.z, 0f, -f.Face.x);
-            for (int k = 0; k < n.Bolts; k++)
+            if (ball) Shoot(i, Mouth(i), to * Rules.BoltSpeed, (Rules.BallDamage + Rules.BallDamageMore * f.Charge) * Hurts(i, f), Rules.BallRadius + Rules.BallRadiusMore * f.Charge);
+            else for (int k = 0; k < n.Bolts; k++)
             {
                 float fan = n.Bolts == 1 ? 0f : k * 2f - 1f;
-                Shoot(i, Mouth(i) + side * (fan * 0.5f + (f.Combo == 0 ? 0.4f : -0.4f)), (to + side * fan * 0.22f).normalized * Rules.BoltSpeed, n.BoltDamage * Rules.FormHurts[f.Form]);
+                Shoot(i, Mouth(i) + side * (fan * 0.5f + (f.Combo == 0 ? 0.4f : -0.4f)), (to + side * fan * Rules.BoltFan).normalized * Rules.BoltSpeed, n.BoltDamage * Rules.FormHurts[f.Form]);
             }
             Say(Ev.Bolt, i, Mouth(i));
         }
 
-        void Shoot(int who, Vector3 at, Vector3 vel, float damage)
+        void Shoot(int who, Vector3 at, Vector3 vel, float damage, float big = 0f)
         {
             int slot = 0;
             for (int k = 0; k < Bolts; k++) { if (!Bolt[k].On) { slot = k; break; } if (Bolt[k].Left < Bolt[slot].Left) slot = k; }
-            Bolt[slot] = new Bolt { Pos = at, Vel = vel, Owner = who, Left = Rules.BoltLife, Damage = damage };
+            Bolt[slot] = new Bolt { Pos = at, Vel = vel, Owner = who, Left = Rules.BoltLife, Damage = damage, Big = big };
         }
 
         void Fly()
@@ -203,10 +225,12 @@ namespace Sunder.Sim
                 b.Pos += b.Vel * Rules.Frame;
                 if (b.Pos.y <= 0f) { Say(Ev.Splash, b.Owner, new Vector3(b.Pos.x, 0f, b.Pos.z)); b.Left = 0; }
                 else if (Basin.At(Standing, b.Pos, 0f) >= 0) { Say(Ev.BoltHit, b.Owner, b.Pos); b.Left = 0; }
-                else if ((o.Heart - b.Pos).magnitude < Rules.BoltRadius + 0.95f && !Safe(i))
+                else if ((o.Heart - b.Pos).magnitude < Rules.BoltRadius + b.Big + 0.95f && !Safe(i))
                 {
-                    if (Guarding(i) && o.F <= Rules.ParryWindow || Mirrors(i, false))
+                    bool senses = Sensing(i) && o.Energy >= Rules.SenseBolt;
+                    if (senses || Guarding(i) && o.F <= Rules.ParryWindow || Mirrors(i, false))
                     {
+                        if (senses) { o.Energy -= Rules.SenseBolt; o.Rest = 24; }
                         b.Owner = i; b.Left = Rules.BoltLife; b.Damage *= 1.5f;
                         b.Vel = Unit(P[1 - i].Heart - b.Pos, -way) * Rules.BoltSpeed;
                         Say(Ev.Return, i, b.Pos);
@@ -215,11 +239,12 @@ namespace Sunder.Sim
                     {
                         b.Left = 0;
                         Say(Ev.BoltHit, i, b.Pos);
-                        if (Guarding(i)) { o.Hp = Mathf.Max(1f, o.Hp - b.Damage * Rules.GuardLets); o.Energy = Mathf.Max(0f, o.Energy - 1.5f); }
+                        if (Guarding(i)) { o.Hp = Mathf.Max(1f, o.Hp - b.Damage * Rules.GuardLets); o.Energy = Mathf.Max(0f, o.Energy - (b.Big > 0f ? 9f : 1.5f)); }
                         else
                         {
                             Hurt(i, b.Damage, b.Owner);
-                            if (o.St == St.Flung) { }
+                            if (b.Big > 0f) { Drop(i); Fling(i, (way + Vector3.up * 0.12f).normalized, 26f + 12f * b.Big); Stop = Mathf.Max(Stop, 5); Say(Ev.BigHit, i, b.Pos); }
+                            else if (o.St == St.Flung) { }
                             else if (!Shrugs(i)) { Drop(i); Stun(i, 11, way * 4f); }
                         }
                     }
@@ -280,6 +305,12 @@ namespace Sunder.Sim
                 if (along < 0f || along > f.Beam + 1f || (to - f.Way * along).magnitude > wide + 0.65f || Safe(1 - i)) continue;
                 f.Beam = Mathf.Min(f.Beam, along + 0.6f); // stops at whoever it hits
                 if (Mirrors(1 - i, true)) continue;
+                if (Sensing(1 - i) && o.Energy > Rules.SenseBeam) // turned aside for as long as the energy lasts
+                {
+                    o.Energy -= Rules.SenseBeam; o.Rest = 40;
+                    if (f.F % 9 == 0) Say(Ev.Return, 1 - i, o.Heart);
+                    continue;
+                }
                 float damage = (Rules.BeamDamage + Rules.BeamDamageMore * f.Charge) * Hurts(i, f);
                 bool ends = f.F >= f.Dur - 1;
                 if (Guarding(1 - i))
@@ -314,7 +345,7 @@ namespace Sunder.Sim
                 Fighter f = P[i], o = P[1 - i];
                 f.Way = Unit(o.Heart - f.Heart, f.Way);
                 f.Beam = (Meeting - Mouth(i)).magnitude;
-                if (LockT <= Rules.ClashReady || !Press(f, Btn.Strike | Btn.Smash | Btn.Blast)) continue;
+                if (LockT <= Rules.ClashReady || !Press(f, Btn.Strike | Btn.Blast | Btn.Sense)) continue;
                 LockV += Rules.ClashPush * Rules.FormHurts[f.Form] / Rules.FormHurts[o.Form] * (i == 0 ? 1f : -1f);
                 Say(Ev.ClashPush, i, Meeting);
             }
