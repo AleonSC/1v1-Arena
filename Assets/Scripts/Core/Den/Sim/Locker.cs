@@ -100,6 +100,8 @@ namespace Den.Sim
     {
         public int Rounds, Matches, Played, Streak, BestStreak, Hard, Online, Trusts;
         const string Trusted = "~trust"; // saved like a mini-game, with a name that none can have
+        /// <summary>Chess, with turns or without, which has moved from the TV to the table in the nook. It's still saved by its old name, so that nobody loses what they've won with it.</summary>
+        public const string Chess = "SpeedChess";
         /// <summary>Rounds won of each mini-game, by its type's name.</summary>
         public readonly Dictionary<string, int> Wins = new Dictionary<string, int>();
 
@@ -108,6 +110,13 @@ namespace Den.Sim
             if (!won) { Streak = 0; return; }
             Rounds++;
             if (++Streak > BestStreak) BestStreak = Streak;
+            Wins.TryGetValue(game, out int n);
+            Wins[game] = n + 1;
+        }
+
+        /// <summary>A win at the table in the nook. It's not a round: it says nothing about how they do at the TV.</summary>
+        public void Table(string game)
+        {
             Wins.TryGetValue(game, out int n);
             Wins[game] = n + 1;
         }
@@ -189,7 +198,7 @@ namespace Den.Sim
             new[] // Face
             {
                 I("Nothing", null), I("Round Glasses", "Glasses", 0x26262A), I("3D Glasses", "Glasses3D", need: Need.Rounds, count: 2), I("Red Nose", "Nose", 0xD8352A, need: Need.Played, count: 5), I("Shades", "Shades", 0x141416, need: Need.Matches, count: 3),
-                I("Monocle", "Monocle", need: Need.Win, game: "SpeedChess"), I("Mustache", "Mustache", need: Need.Win, game: "Heist"), I("Spy Shades", "Shades", 0xC79A3A, need: Need.Trust, count: 3),
+                I("Monocle", "Monocle", need: Need.Win, game: Record.Chess), I("Mustache", "Mustache", need: Need.Win, game: "Heist"), I("Spy Shades", "Shades", 0xC79A3A, need: Need.Trust, count: 3),
             },
             new[] // Hair
             {

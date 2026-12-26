@@ -673,7 +673,7 @@ namespace Den.Tests
         {
             var had = new Record();
             // Somebody who has done everything but trust.
-            foreach (string game in new[] { "Heist", "Broadside", "SpeedChess" }) had.Wins[game] = 99;
+            foreach (string game in new[] { "Heist", "Broadside", Record.Chess }) had.Wins[game] = 99;
             had.Rounds = had.Matches = had.Played = had.Streak = had.BestStreak = had.Hard = had.Online = 999;
             var won = new List<string>();
             var has = Record.Load(had.Save());
