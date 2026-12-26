@@ -397,23 +397,6 @@ def mat(name, w, h):
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
-def street(name, w, h):
-    """What's outside: the neighbours', late on a summer evening."""
-    im = ramp(w, h, ((0, '#0b1030'), (0.45, '#26285e'), (0.68, '#6a3f78'), (0.8, '#a85a6a'), (1, '#1a1626'))); d = ImageDraw.Draw(im); r = random.Random(6)
-    for i in range(90): x, y = r.randrange(w), r.randrange(int(h * .5)); c = r.randrange(120, 255); d.point((x, y), fill=(c, c, min(255, c + 20)))
-    d.ellipse((w * .72, 34, w * .72 + 46, 80), fill=(250, 240, 210)); d.ellipse((w * .72 + 12, 30, w * .72 + 54, 72), fill=hexed('#1a1d48'))
-    for x in range(-20, w, 26): t = r.uniform(26, 64); d.ellipse((x, h * .76 - t, x + 46, h * .9), fill=(20, 20, 40))
-    x = -30
-    while x < w:
-        wide, tall = r.randrange(120, 180), r.randrange(62, 92); top = h * .84 - tall; c = r.choice([(34, 30, 52), (42, 34, 50), (30, 34, 56)])
-        d.rectangle((x, top, x + wide, h), fill=c); d.polygon([(x - 12, top), (x + wide / 2, top - 44), (x + wide + 12, top)], fill=tuple(v // 2 for v in c))
-        for q in range(3):
-            if r.random() < .7: a = x + 18 + q * (wide - 36) / 3; d.rectangle((a, top + 18, a + 22, top + 42), fill=r.choice([(255, 208, 120), (255, 190, 96), (120, 170, 255)])); d.line((a + 11, top + 18, a + 11, top + 42), fill=c, width=2)
-        x += wide + r.randrange(24, 60)
-    d.rectangle((0, int(h * .92), w, h), fill=(24, 26, 34))
-    return im.filter(ImageFilter.GaussianBlur(0.7))
-
-
 def clock(name, w, h):
     im = Image.new('RGB', (w, h), (244, 238, 222)); d = ImageDraw.Draw(im); c = w / 2
     for i in range(12):
@@ -431,7 +414,7 @@ def arcade(name, w, h):
 
 
 def Decals():
-    im, shine = sheet('Decal', (('Spine', spine), ('Box', gamebox), ('Pizza', pizza), ('Chips', chips), ('Cola', can), ('Lime', can), ('Cart', bits), ('Label', bits), ('Buttons', bits), ('Dial', bits), ('Mat', mat), ('Marquee', arcade), ('Arcade', arcade), ('Street', street), ('Clock', clock), ('Switch', blank), ('Tag', blank)))
+    im, shine = sheet('Decal', (('Spine', spine), ('Box', gamebox), ('Pizza', pizza), ('Chips', chips), ('Cola', can), ('Lime', can), ('Cart', bits), ('Label', bits), ('Buttons', bits), ('Dial', bits), ('Mat', mat), ('Marquee', arcade), ('Arcade', arcade), ('Clock', clock), ('Switch', blank), ('Tag', blank)))
     store('Decals', im, shine)
 
 

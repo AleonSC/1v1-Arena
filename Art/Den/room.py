@@ -118,11 +118,12 @@ def Shell():
 
 
 def Sky():
-    """The street, behind the window and behind the front door."""
-    m = Model('Sky')
-    wz, ww, w0, w1 = WINDOW
-    picture(m, 'Street', (-(WIDE + 0.55), -wz, (w0 + w1) / 2 + 0.1), 2.6, 1.7, rot=(0, 0, 90), part='Sky')
-    picture(m, 'Street', (-DOOR_X, -DEEP - 3.4, 1.25), 6.4, 2.9, rot=(0, 0, 180), part='Sky')
+    """Where you can see out: the window's glass, and round the porch. What's to be seen there is one picture, see outside.py. alpha: 1 is glass, 0 the open air."""
+    m = Model('Sky'); m.part = 'Sky'
+    wz, ww, w0, w1 = WINDOW; x, a, b = WIDE + 0.035, wz - ww / 2 - 0.024, wz + ww / 2 + 0.024
+    m.quad([spot(x, a, w0 - 0.024), spot(x, b, w0 - 0.024), spot(x, b, w1 + 0.024), spot(x, a, w1 + 0.024)][::-1], 'Pane', '#1c2348', alpha=1)
+    x0, x1, z0, z1, low, high = DOOR_X - 1.75, DOOR_X + 2.05, DEEP + 0.16, DEEP + 2.0, -1.3, 2.9
+    for (ax, az), (bx, bz) in (((x0, z0), (x0, z1)), ((x0, z1), (x1, z1)), ((x1, z1), (x1, z0))): m.quad([spot(ax, az, low), spot(bx, bz, low), spot(bx, bz, high), spot(ax, az, high)], 'Pane', '#1c2348', alpha=0)
     return m
 
 
@@ -238,14 +239,14 @@ def Everything():
 
 def Door():
     """The leaf: its hinge is at the origin, and it reaches to the room's right (-x here). Its inside looks along +y."""
-    m = Model('Door'); W, H, D = DOOR_W - 0.03, DOOR_H - 0.03, 0.044; c = '#a8362a'
+    m = Model('Door'); W, H, D = DOOR_W - 0.03, DOOR_H - 0.025, 0.044; c = '#a8362a'
     m.box((-W / 2, 0, H / 2 + 0.012), (W, D, H), 'Paint', c, bevel=0.004)
     for s in (-1, 1):
         for x0, x1, z0, z1 in ((0.12, 0.44, 0.16, 0.86), (0.49, 0.81, 0.16, 0.86), (0.12, 0.44, 1.0, 1.42), (0.49, 0.81, 1.0, 1.42)):
             m.box((-(x0 + x1) / 2, s * D / 2, (z0 + z1) / 2), (x1 - x0, 0.016, z1 - z0), 'Paint', shade(c, 0.9), bevel=0.008, seg=2); m.box((-(x0 + x1) / 2, s * (D / 2 + 0.004), (z0 + z1) / 2), (x1 - x0 - 0.07, 0.014, z1 - z0 - 0.07), 'Paint', c, bevel=0.006, seg=2)
         # A fan of panes at the top.
         m.box((-W / 2, s * D / 2, 1.72), (0.68, 0.012, 0.34), 'Paint', shade(c, 0.85), bevel=0.005)
-        for k in range(3): m.box((-(0.12 + 0.115 + k * 0.23), s * (D / 2 + 0.003), 1.72), (0.19, 0.012, 0.27), 'Gloss', '#1c2348', bevel=0.004, seg=1)
+        for k in range(3): x = -(0.12 + 0.115 + k * 0.23); q = [(x - 0.095, s * (D / 2 + 0.0095), 1.585), (x + 0.095, s * (D / 2 + 0.0095), 1.585), (x + 0.095, s * (D / 2 + 0.0095), 1.855), (x - 0.095, s * (D / 2 + 0.0095), 1.855)]; m.quad(q[::-s], 'Pane', '#1c2348', part='Sky', alpha=1)
         m.lathe([(0.03, 0), (0.03, 0.006), (0.012, 0.012), (0.012, 0.03), (0.027, 0.04), (0.03, 0.055), (0.02, 0.07), (0, 0.072)], 'Steel', BRASS, c=(-W + 0.07, s * D / 2, 0.98), rot=(-90 if s > 0 else 90, 0, 0), seg=22)
         m.cyl((-W + 0.07, s * (D / 2 + 0.004), 1.12), 0.024, 0.01, 'Steel', BRASS, rot=(90, 0, 0), seg=20)
     m.box((-W + 0.10, D / 2 + 0.012, 1.24), (0.12, 0.006, 0.012), 'Steel', BRASS, bevel=0.002, seg=1)  # the chain's rail
