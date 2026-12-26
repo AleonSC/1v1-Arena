@@ -10,8 +10,8 @@ namespace Strip.Sim
         Run,
         /// <summary>What: how many ambers are lit.</summary>
         Amber, Green,
-        /// <summary>By Who: left the line (What: a Start), a red light, changed gear (What: a Grade), over the line.</summary>
-        Launch, Foul, Shift, Finish,
+        /// <summary>By Who: left the line, a red light, tapped the gas or should have, changed gear or tried to (What: a Grade), over the line.</summary>
+        Launch, Foul, Tap, Shift, Finish,
         /// <summary>Who has won this run (Meet.Nobody: a dead heat), and the last one of the match.</summary>
         Won, Match,
     }
@@ -25,24 +25,15 @@ namespace Strip.Sim
     /// <summary>What is left of a run once it's over: a line on the time slip.</summary>
     public struct Slip
     {
-        /// <summary>Seconds and metres per second. Elapsed is 0 for whoever didn't make it to the end.</summary>
-        public float Reaction, Sixty, Elapsed, Trap;
-        public int Shifts, Perfects, Fouls, Blown;
-        /// <summary>Seconds from green to the finish. This is what decides the run.</summary>
-        public float Total => Reaction + Elapsed;
+        /// <summary>Seconds from green to the finish, 0 for whoever didn't make it there, and metres per second. Time is what decides the run.</summary>
+        public float Time, Trap;
+        /// <summary>Beats hit, out of how many; the most in a row; and perfect shifts.</summary>
+        public int Hits, Chances, Best, Perfects;
 
-        public static Slip Of(in Car c) => new Slip
-        {
-            Reaction = Mathf.Max(0f, c.Gone), Sixty = c.AtSixty >= 0f ? c.AtSixty - c.Gone : 0f, Elapsed = c.Made ? c.Elapsed : 0f, Trap = c.Trap,
-            Shifts = c.Shifts, Perfects = c.Perfects, Fouls = c.Fouls, Blown = c.Blown,
-        };
+        public static Slip Of(in Car c) => new Slip { Time = c.Made ? c.Finish : 0f, Trap = c.Trap, Hits = c.Hits, Chances = c.Chances, Best = c.Best, Perfects = c.Perfects };
 
-        public void Sync(Tape t)
-        {
-            t.Do(ref Reaction); t.Do(ref Sixty); t.Do(ref Elapsed); t.Do(ref Trap);
-            t.Do(ref Shifts); t.Do(ref Perfects); t.Do(ref Fouls); t.Do(ref Blown);
-        }
-        public const int Size = 8;
+        public void Sync(Tape t) { t.Do(ref Time); t.Do(ref Trap); t.Do(ref Hits); t.Do(ref Chances); t.Do(ref Best); t.Do(ref Perfects); }
+        public const int Size = 6;
     }
 
     /// <summary>
@@ -51,7 +42,7 @@ namespace Strip.Sim
     /// </summary>
     public sealed class Meet
     {
-        public int Seed, Run;
+        public int Run;
         /// <summary>Steps since this run began, by the host's clock.</summary>
         public int Tick;
         public readonly Car[] Cars = { Car.Fresh(), Car.Fresh() };
@@ -65,10 +56,10 @@ namespace Strip.Sim
 
         public const int Nobody = 2;
 
-        public Meet(int seed) { Seed = seed; }
-
+        /// <summary>What there is to play in this run.</summary>
+        public Chart Chart => Chart.Of(Run);
         /// <summary>Seconds from the start of this run until it's green.</summary>
-        public float Green => Rules.GreenAt(Seed, Run);
+        public float Green => Chart.Green;
         public float Clock => Tick * Rules.Dt;
 
         /// <summary>One step of the match itself, once the cars have made theirs. online: Player 2's car is as old as their last message. Returns true when a new run begins.</summary>
@@ -115,11 +106,11 @@ namespace Strip.Sim
         /// <summary>Everything but the cars.</summary>
         public void Sync(Tape t)
         {
-            t.Do(ref Seed); t.Do(ref Run); t.Do(ref Tick);
+            t.Do(ref Run); t.Do(ref Tick);
             t.Do(ref Wins[0]); t.Do(ref Wins[1]); t.Do(ref Winner); t.Do(ref Since); t.Do(ref Shown); t.Do(ref Champion);
             Slips[0].Sync(t); Slips[1].Sync(t);
         }
-        public const int Size = 9 + 2 * Slip.Size;
+        public const int Size = 8 + 2 * Slip.Size;
     }
 
     /// <summary>Works out what happened by comparing a car with how it was: so it's the same for a car here and one that came over the network.</summary>
@@ -131,9 +122,10 @@ namespace Strip.Sim
         public void Look(Meet m, int who, List<Moment> into)
         {
             ref var c = ref m.Cars[who]; ref var w = ref was[who];
-            if (c.Moving && !w.Moving) into.Add(new Moment { Kind = Happening.Launch, Who = who, What = (int)c.Launch });
+            if (c.Moving && !w.Moving) into.Add(new Moment { Kind = Happening.Launch, Who = who, What = (int)c.LastShift });
             if (c.Fouls > w.Fouls) into.Add(new Moment { Kind = Happening.Foul, Who = who });
-            if (c.Shifts > w.Shifts) into.Add(new Moment { Kind = Happening.Shift, Who = who, What = (int)c.Last });
+            if (c.Tapped > w.Tapped) into.Add(new Moment { Kind = Happening.Tap, Who = who, What = (int)c.LastTap });
+            if (c.Shifted > w.Shifted && c.Gear > 1 || c.Ground > w.Ground) into.Add(new Moment { Kind = Happening.Shift, Who = who, What = (int)c.LastShift });
             if (c.Done && !w.Done) into.Add(new Moment { Kind = Happening.Finish, Who = who, What = c.Made ? 1 : 0 });
             w = c;
         }
@@ -157,6 +149,6 @@ namespace Strip.Sim
         }
 
         /// <summary>0: none yet. 1 to 3: ambers. 4: green.</summary>
-        public static int Lights(Meet m, float clock) => Mathf.Clamp(Mathf.FloorToInt((clock - m.Green) / Rules.AmberGap + Rules.Ambers + 1), 0, Rules.Ambers + 1);
+        public static int Lights(Meet m, float clock) => Mathf.Clamp(Mathf.FloorToInt((clock - m.Green) / m.Chart.Beat + Rules.Ambers + 1), 0, Rules.Ambers + 1);
     }
 }
