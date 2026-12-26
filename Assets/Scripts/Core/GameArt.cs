@@ -20,7 +20,7 @@ using UnityEngine;
 /// Loose Ends' (Art/Ends/menu.py), Ricochet's (Art/Neon/menu.py),
 /// Small Gods' (see Art/Gods/README.md), Again's (see Art/Loops/README.md),
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
-/// Pushover's (Art/Push/menu.py) and the Handoff's (Art/Handoff/menu.py).
+/// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -99,6 +99,7 @@ public static class GameArt
         { typeof(SoldSeparately), new Entry { Tagline = "Ten darts each. No batteries", Draw = Shootout, Start = 0.55f } }, // and this
         { typeof(Pushover), new Entry { Tagline = "Coins do the shoving", Draw = Teetering, Start = 0.35f } }, // drawn by its own shaders
         { typeof(Again), new Entry { Tagline = "Twenty seconds. Nine tries. All of you", Draw = Selves, Start = 0.5f } }, // drawn by its own shaders
+        { typeof(PostHaste), new Entry { Tagline = "Two old masters, four wet posts", Draw = Masters, Start = 1.35f } }, // painted by its own shaders
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -1533,6 +1534,21 @@ public static class GameArt
             c.Glow(muzzle, 26f * kick, new Color(1f, 1f, 1f, 0.9f * kick));
             c.Spark(muzzle, 13f * kick, new Color(1f, 0.93f, 0.6f, 1f));
         }
+    }
+
+    static readonly Texture2D[] posts = new Texture2D[4];
+
+    /// <summary>Post Haste: they wait, red goes down, and blue's hook goes over. Art/Posts/menu.py drew each moment.</summary>
+    static void Masters(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.89f, 0.87f, 0.81f));
+        for (int i = 0; i < posts.Length; i++) if (posts[i] == null) posts[i] = Resources.Load<Texture2D>("Posts/Menu" + i);
+        foreach (var p in posts) if (p == null) return;
+        const float round = 2.4f, down = 0.95f, over = 1.15f, up = 2.2f, turn = Mathf.PI * 2f / round;
+        float now = Mathf.Repeat(t, round), swing = now >= over && now < up ? Mathf.Exp(-(now - over) * 9f) : 0f;
+        c.Image(posts[0], new Shift(1.5f * Sin(t * turn), 0f, 1.03f + 0.012f * swing));
+        int moment = now < down ? 1 : now < over || now >= up ? 2 : 3;
+        c.Image(posts[moment], new Shift(-2.5f * swing + 0.5f * Sin(t * turn + 2f), 0f, 1.03f, 0f, 165f));
     }
 
     /// <summary>From 0 to 1, where it nearly stands still, and then off again.</summary>
