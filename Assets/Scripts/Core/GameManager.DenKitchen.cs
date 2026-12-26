@@ -3,7 +3,7 @@ using Den.Sim;
 using UnityEngine;
 
 /// <summary>
-/// The kitchen, next to the nook: a fridge with what you've ordered from the catalogue in it. You open it, pick something, and eat it, and from then
+/// The kitchen, behind the bar: a fridge with what you've ordered from the catalogue in it. You open it, pick something, and eat it, and from then
 /// on everybody in the room can see what you had (Den/DenTreats.cs). It does something for you in your next match: see
 /// Den/Sim/Kitchen.cs for the menu and the rules, and here for how they get into a match. One snack a match.
 /// </summary>

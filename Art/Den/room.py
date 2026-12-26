@@ -63,11 +63,27 @@ def curtain(m, z0, z1, top, low, col, seed):
     m.tube([spot(WIDE, end - way * 0.014, h + 0.020), spot(WIDE - 0.034, end - way * 0.014, h + 0.020), spot(WIDE - 0.042, end - way * 0.014, h + 0.040)], 0.005, 'Steel', BRASS, seg=8, smooth_path=3)
 
 
+HALL = (-1.9, -0.9, 2.05, 1.5)  # the way to the rest of the house: from where to where, how high, and how far back
+
+
 def near(m):
-    """The wall behind the camera, with the kitchen and the nook with the games. The game only shows it once you've turned round: see DenRoom.cs."""
-    keep, m.part = m.part, 'Near'
-    wall(m, move(-WIDE, DEEP, 0), 2 * WIDE, [(WIDE - a.RIGHT, WIDE - a.LEFT, 0, a.TOP) for a in (kitchen, nook)])
-    kitchen.Walls(m, wall, block); nook.Walls(m, wall, block)
+    """The wall behind the camera, with the hallway and the nook with the games. The game only shows it once you've turned round: see DenRoom.cs."""
+    keep, m.part = m.part, 'Near'; x0, x1, top, back = HALL; mid, z = (x0 + x1) / 2, -DEEP - back
+    wall(m, move(-WIDE, DEEP, 0), 2 * WIDE, [(WIDE - b, WIDE - a, 0, t) for a, b, t in (HALL[:3], (nook.LEFT, nook.RIGHT, nook.TOP))])
+    for x in (x0 - 0.045, x1 + 0.045): block(m, x - 0.048, x + 0.048, 0, top + 0.09, -DEEP - 0.045, -DEEP + 0.036, 'Paint', '#efe7d2', bevel=0.008)
+    block(m, x0 - 0.1, x1 + 0.1, top, top + 0.1, -DEEP - 0.03, -DEEP + 0.040, 'Paint', '#efe7d2', bevel=0.008)
+    # Carpet, two walls, and a bedroom door at its end.
+    m.quad([spot(x0, -DEEP, 0), spot(x0, z, 0), spot(x1, z, 0), spot(x1, -DEEP, 0)], 'Carpet', NEUTRAL)
+    m.quad([spot(x0, -DEEP, 2.3), spot(x0, z, 2.3), spot(x1, z, 2.3), spot(x1, -DEEP, 2.3)][::-1], 'Plaster', '#e6dfce')
+    wall(m, move(-x0, DEEP, 0) @ turn(z=-90) @ move(-back, 0, 0), back, []); wall(m, move(-x1, DEEP, 0) @ turn(z=90), back, []); wall(m, move(-x1, -z, 0), x1 - x0, [])
+    block(m, mid - 0.42, mid + 0.42, 0, 2.02, z - 0.01, z + 0.035, 'Paint', '#efe7d2', bevel=0.008); block(m, mid - 0.36, mid + 0.36, 0.01, 1.96, z, z + 0.045, 'Paint', '#dcd2ba', bevel=0.004)
+    for a, b in ((0.16, 0.84), (0.98, 1.80)):
+        for s in (-1, 1): block(m, mid + s * 0.165 - 0.12, mid + s * 0.165 + 0.12, a, b, z + 0.04, z + 0.052, 'Paint', '#e8dfc8', bevel=0.006)
+    m.ball(spot(mid + 0.29, z + 0.085, 0.94), 0.028, 'Steel', BRASS, seg=16); picture(m, 'PosterZombies', spot(mid - 0.02, z + 0.054, 1.40), 0.36, 0.54, rot=(0, 3, 0))
+    # A switch, and what else hangs here.
+    m.box(tuple(spot(-0.70, -DEEP + 0.006, 1.18)), (0.075, 0.012, 0.118), 'Gloss', '#efe7d2', bevel=0.003); m.box(tuple(spot(-0.70, -DEEP + 0.014, 1.186)), (0.012, 0.014, 0.026), 'Gloss', '#ffffff', bevel=0.002, rot=(-22, 0, 0))
+    picture(m, 'PosterAces', spot(-2.52, -DEEP + 0.008, 1.74), 0.5, 0.75, rot=(0, 1.6, 0))
+    nook.Walls(m, wall, block)
     m.part = keep
 
 
@@ -82,8 +98,8 @@ def Shell():
     wall(m, far, 2 * WIDE, [(WIDE - dx1, WIDE - dx0, 0, DOOR_H)])
     wz, ww, w0, w1 = WINDOW
     wall(m, move(-WIDE, -DEEP, 0) @ turn(z=90), 2 * DEEP, [(DEEP - wz - ww / 2, DEEP - wz + ww / 2, w0, w1)])
-    wall(m, move(WIDE, DEEP, 0) @ turn(z=-90), 2 * DEEP, [])
-    near(m)
+    wall(m, move(WIDE, DEEP, 0) @ turn(z=-90), 2 * DEEP, [(a + DEEP, b + DEEP, y, kitchen.OPEN) for a, b, y in ((kitchen.HATCH0, kitchen.HATCH1, kitchen.BAR - 0.015), (kitchen.WAY0, kitchen.WAY1, 0))])
+    kitchen.Room(m, wall, block); near(m)
 
     # The front door's frame, the step, and the porch behind it.
     for x in (DOOR_X - DOOR_W / 2 - 0.045, DOOR_X + DOOR_W / 2 + 0.045): block(m, x - 0.045, x + 0.045, 0, DOOR_H + 0.09, DEEP - 0.03, DEEP + 0.02, 'Paint', '#efe7d2', bevel=0.008)
@@ -133,10 +149,9 @@ def Hanging():
         if tape:
             for sx, sy in ((-1, 1), (1, 1), (-1, -1), (1, -1)): m.box((sx * (w / 2 - 0.012), -0.002, sy * (h / 2 - 0.012)), (0.05, 0.001, 0.02), 'Plastic', '#e9e2c0', rot=(0, 45 * sx * sy, 0))
         m.place = keep
-    far = move(0, -DEEP, 0) @ turn(z=180); right = move(-WIDE, 0, 0) @ turn(z=90); left = move(WIDE, 0, 0) @ turn(z=-90)
-    # On the far wall x is the room's own; along the right wall it's -z, along the left one z.
+    far = move(0, -DEEP, 0) @ turn(z=180); right = move(-WIDE, 0, 0) @ turn(z=90)
+    # On the far wall x is the room's own; along the right wall it's -z.
     pin('PosterDeadAir', far, 0.06, 1.97, 0.50, 0.75, -1.2); pin('PosterApex', far, 0.72, 2.0, 0.50, 0.75, 0.8); pin('PosterZombies', far, 1.38, 1.96, 0.50, 0.75, 2.0)
-    pin('PosterSunrise', left, 1.18, 1.72, 0.5, 0.75, -1.5); pin('PosterBroadside', left, 0.34, 1.86, 0.5, 0.75, 1.0); pin('PosterAces', left, -2.12, 1.78, 0.5, 0.75, 1.6)
     pin('PosterTightrope', right, 0.55, 1.76, 0.5, 0.75, 1.4); pin('PosterMasquerade', right, 1.16, 1.84, 0.48, 0.72, -2.2); pin('Calendar', right, -1.72, 1.62, 0.27, 0.36, 0, False)
     # Clock over the shelf, switch by the door.
     p = Vector((1.02, -DEEP, 2.27)); m.lathe([(0.135, 0), (0.137, 0.016), (0.125, 0.03), (0.119, 0.03), (0.117, 0.014), (0, 0.014)], 'Plastic', '#c0392f', c=p, rot=(-90, 0, 0), seg=36)
@@ -175,33 +190,33 @@ def Furniture():
     m = Model('Furniture'); T = PLAN['things']
     def put(model, name, y=0.0, dx=0.0, dz=0.0, dturn=0.0):
         x, z, a = T[name]; m.merge(model, standing(x + dx, z + dz, y, a + dturn))
-    put(props.Couch(), 'Couch'); put(props.Beanbag(), 'Beanbag'); put(props.Shelf(), 'Shelf'); put(props.TvStand(), 'TvStand'); put(props.Clutter(), 'TvStand', 0.5)
+    put(props.Couch(), 'Couch'); put(props.Beanbag(), 'Beanbag'); put(props.Beanbag(), 'Beanbag2'); put(props.Shelf(), 'Shelf'); put(props.TvStand(), 'TvStand'); put(props.Clutter(), 'TvStand', 0.5)
     x, y, z = PLAN['screen'][:3]
     m.merge(props.Tv(), standing(x, z, y, 180))
     put(props.Console(), 'Console'); put(props.Dresser(), 'Dresser'); put(props.Radiator(), 'Radiator'); put(props.Records(), 'Records'); put(Rug(), 'Rug')
     for name, x, z, a in PLAN['litter']: m.merge(props.litter(name), standing(x, z, ground(x, z), a))
     put(stored('FloorLamp', alpha=0.25), 'FloorLamp'); put(stored('TableLamp', alpha=0.25), 'SideTable'); put(plant(), 'Plant'); put(cabinet.Cabinet(), 'Arcade'); put(stored('Guitar'), 'Guitar')
-    x, z, a = T['SideTable']; m.merge(props.Phone(), standing(x + 0.13, z - 0.07, 0.57, 70))
-    # The board over the couch.
-    m.merge(props.Trophies(), standing(-WIDE + 0.17, T['Couch'][1], 1.52, 90))
-    # The corner by the arcade: a really small TV on a milk crate, and the console from before.
-    x, y, z = PLAN['screen2'][:3]; a = T['Crate'][2]; s, c = math.sin(math.radians(a)), math.cos(math.radians(a))
-    m.merge(props.TinyTv(), standing(x, z, y, a)); put(props.Crate(), 'Crate'); put(props.Console2(), 'Console2')
-    def by(out, side, up=0.006): return spot(x + s * out - c * side, z + c * out + s * side, up)  # as seen from the TV: towards the room, and to the right of whoever watches
-    cable(m, [by(0.23, -0.08, 0.02), by(0.10, -0.24), by(-0.12, -0.28), by(-0.30, -0.16, 0.05), by(-0.26, 0.0, 0.36)], 0.0035)
-    cable(m, [by(0.23, 0.12, 0.02), by(0.08, 0.32), spot(2.92, -0.98, 0.006), spot(3.05, -1.06, 0.006), spot(3.07, -1.08, 0.2)], 0.0035); m.box(spot(3.085, -1.08, 0.24), (0.012, 0.075, 0.115), 'Plastic', '#e4dcc8', bevel=0.004, seg=1)
+    x, z, a = T['SideTable']; m.merge(props.Phone(), standing(x - 0.13, z + 0.05, 0.57, 287)); cable(m, [spot(x + 0.03, z - 0.04, 0.006), spot(x + 0.10, z - 0.15, 0.006), spot(x + 0.22, z - 0.10, 0.006), spot(x + 0.42, z - 0.02, 0.006)], 0.0035)
+    # The board over the bar.
+    x, y, z = PLAN['cups']; m.merge(props.Trophies(), standing(x + 0.17, z, y, 90))
+    # At the left end of the bar: a really small TV, and the console from before. Both plugs are in the side of the hatch.
+    x, y, z, *_, a, cx, cy, cz = PLAN['screen2']; end = kitchen.HATCH0; on = lambda x, z, up=0.005: spot(x, z, cy + up)
+    m.merge(props.TinyTv(), standing(x, z, y, a)); m.merge(props.Console2(), standing(cx, cz, cy, a))
+    cable(m, [on(x - 0.165, z - 0.02, 0.06), on(x - 0.185, z - 0.05, 0.02), on(x - 0.165, z - 0.15), on(cx - 0.125, cz + 0.13), on(cx - 0.13, cz + 0.06, 0.01), on(cx - 0.095, cz + 0.04, 0.02)], 0.0035)
+    cable(m, [on(x - 0.165, z + 0.05, 0.05), on(x - 0.19, z + 0.03, 0.01), on(x - 0.195, z - 0.14), on(x - 0.19, z - 0.34), on(-3.27, end + 0.08), on(-3.20, end + 0.040, 0.02), on(-3.185, end + 0.030, 0.10)], 0.0035)
+    cable(m, [on(cx - 0.095, cz - 0.06, 0.02), on(cx - 0.12, cz - 0.10), on(cx - 0.06, cz - 0.145), on(-3.155, end + 0.036, 0.02), on(-3.155, end + 0.030, 0.10)], 0.0035)
+    m.box(on(-3.17, end + 0.026, 0.115), (0.115, 0.012, 0.075), 'Plastic', '#e4dcc8', bevel=0.004, seg=1)
     # For two who wait: the table in the nook. What stands on it moves, so it's the game that puts it there: see four.py and games.py.
     put(four.Table(), 'GameTable'); put(nook.GameShelf(), 'GameShelf'); put(four.Stool(four.CHERRY), 'StoolRed'); put(four.Stool(four.SUN), 'StoolYellow')
     # By the door: the mat, shoes, a bat.
     picture(m, 'Mat', spot(DOOR_X, 1.98, 0.014), 0.72, 0.36, rot=(-90, 0, 180)); m.box(spot(DOOR_X, 1.98, 0.006), (0.74, 0.38, 0.012), 'Cloth', '#5a3e26')
-    props.Sneakers(m, spot(-2.82, 1.52), 78, '#24324f', '#e0a93a')
+    props.Sneakers(m, spot(-2.84, 1.55), 78, '#24324f', '#e0a93a')
     m.merge(stored('Bat'), Matrix.Translation(spot(-1.67, 2.40, 0.42)) @ turn(x=6) @ turn(y=90))
     # Cables: the console to the TV, everything to a power strip.
     c = PLAN['things']['Console']
     cable(m, [spot(c[0] + 0.06, c[1] + 0.1, 0.02), spot(c[0] + 0.13, c[1] + 0.24, 0.006), spot(c[0] + 0.02, c[1] + 0.40, 0.006), spot(c[0] + 0.10, c[1] + 0.52, 0.006), spot(c[0] + 0.12, c[1] + 0.8, 0.05)], 0.0042)
     cable(m, [spot(c[0] - 0.05, c[1] + 0.1, 0.02), spot(c[0] - 0.12, c[1] + 0.30, 0.006), spot(c[0] - 0.34, c[1] + 0.34, 0.006), spot(-0.03, 1.98, 0.006), spot(-0.02, 2.3, 0.006)], 0.0035)
     p = spot(-0.02, 2.36); m.box(p + Vector((0, 0, 0.018)), (0.05, 0.22, 0.034), 'Plastic', '#e4dcc8', bevel=0.005); m.box(p + Vector((0, 0.09, 0.037)), (0.012, 0.018, 0.006), 'Glow', '#ff5a2a', alpha=0.0)
-    cable(m, [spot(-2.72, 0.9, 0.006), spot(-3.0, 1.05, 0.006), spot(-3.06, 1.2, 0.2)], 0.0035)
     x, z, _ = T['FloorLamp']; cable(m, [spot(x + 0.05, z + 0.1, 0.006), spot(x + 0.12, z + 0.2, 0.006), spot(x + 0.02, z + 0.3, 0.12)], 0.0035)
     return m
 

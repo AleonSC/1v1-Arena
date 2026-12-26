@@ -97,7 +97,7 @@ namespace Den.Sim
         public void Resume(int seat)
         {
             Seat = seat; At = Floor.Seats[seat].At; Turn = Floor.Seats[seat].Turn; Pace = 0f;
-            Set(Floor.Seats[seat].Tv >= 0 ? Doing.Linked : Doing.Seated);
+            Set(Floor.Seats[seat].Plays ? Doing.Linked : Doing.Seated);
         }
 
         /// <summary>Whatever they could use from where they stand, and which seat if it's one. The nearest wins; a seat has to be free.</summary>
@@ -154,16 +154,23 @@ namespace Den.Sim
 
         public static float Facing(Vector2 way) => Mathf.Atan2(way.x, way.y) * Mathf.Rad2Deg;
 
-        /// <summary>One step on the way to a place. True once they're there.</summary>
-        bool Walk(Vector2 to, float dt, bool outdoors, float speed = Speed)
+        /// <summary>On to a place that isn't in sight, maybe: round what's in between. True once they're there.</summary>
+        bool Head(Vector2 to, float dt)
+        {
+            Vector2 next = Floor.Way(At, to);
+            return Walk(next, dt, false, Speed, next != to) && next == to;
+        }
+
+        /// <summary>One step on the way to a place. on: it's only a corner, and they don't slow down for it. True once they're there.</summary>
+        bool Walk(Vector2 to, float dt, bool outdoors, float speed = Speed, bool on = false)
         {
             Vector2 way = to - At;
             float far = way.magnitude;
             if (far < 0.05f) { Pace = Mathf.MoveTowards(Pace, 0f, dt * 12f); return true; }
-            Pace = Mathf.MoveTowards(Pace, Mathf.Min(speed, 0.5f + far * 5f), dt * 9f);
+            Pace = Mathf.MoveTowards(Pace, on ? speed : Mathf.Min(speed, 0.5f + far * 5f), dt * 9f);
             float step = Mathf.Min(far, Pace * dt);
             Vector2 next = At + way / far * step;
-            if (Goal != Use.Seat || far > 0.5f) next = Floor.Clear(next, Floor.Body - 0.04f, outdoors);
+            if (on || Goal != Use.Seat || far > 0.5f) next = Floor.Clear(next, Floor.Body - 0.04f, outdoors);
             Steps += (next - At).magnitude;
             // Stuck on a corner: slip round it.
             if ((next - At).magnitude < step * 0.3f) next = Floor.Clear(At + new Vector2(way.y, -way.x) / far * (step * (way.x * At.y - way.y * At.x > 0f ? 1f : -1f)), Floor.Body - 0.04f, outdoors);
@@ -254,7 +261,7 @@ namespace Den.Sim
                     float far = (next - At).magnitude;
                     Steps += far; Pace = Mathf.MoveTowards(Pace, dt > 0f ? Mathf.Min(Speed, far / dt) : 0f, dt * 9f);
                     At = next;
-                    Turn = Toward(Turn, Clock < Kitchen.EatsAt(Snack) ? 180f : 0f, 460f * dt);
+                    Turn = Toward(Turn, Clock < Kitchen.EatsAt(Snack) ? Floor.CookTurn : Floor.EatTurn, 460f * dt);
                     if (Clock >= Kitchen.EatenAt(Snack)) Fed = Snack;
                     if (Clock > Kitchen.MealTime(Snack)) { Snack = Food.None; Pace = 0f; Set(Doing.Free); }
                     break;
@@ -333,21 +340,22 @@ namespace Den.Sim
             return true;
         }
 
+        /// <summary>The longest way there is takes them five seconds. Whoever is stuck for longer than this just does it.</summary>
+        const float Patience = 9f;
+
         void Going(float dt, Party all)
         {
             if (Goal == Use.Seat)
             {
                 var s = Floor.Seats[Seat];
                 if (all.Taken(Seat, this)) { Seat = -1; Set(Doing.Free); return; } // someone was quicker
-                // Round the rug's middle rather than through whoever sits there.
-                Vector2 to = s.From;
-                if (Walk(Way(to), dt, false) && (At - to).magnitude < 0.12f || Clock > 5f) Set(Doing.Sitting);
+                if (Head(s.From, dt) || Clock > Patience) Set(Doing.Sitting);
                 return;
             }
             foreach (var p in Floor.Spots)
             {
                 if (p.What != Goal) continue;
-                if (!(Walk(Way(p.From), dt, false) && (At - p.From).magnitude < 0.12f) && Clock < 5f) return;
+                if (!Head(p.From, dt) && Clock < Patience) return;
                 if (Goal == Use.Wardrobe) { Spin = 0f; Set(Doing.Dressing); }
                 else if (Goal == Use.Arcade) Set(all.AtArcade(this) ? Doing.Free : Doing.Arcade); // or someone was quicker
                 else if (Goal == Use.Catalogue) Set(all.Reading(this) ? Doing.Free : Doing.Reading);
@@ -356,22 +364,6 @@ namespace Den.Sim
                 return;
             }
             Set(Doing.Free);
-        }
-
-        /// <summary>From one side of the room to the other there's one way that nothing ever stands in: along behind the rug or in front of the TV.</summary>
-        Vector2 Way(Vector2 to)
-        {
-            if (Floor.Round(At, to, out Vector2 by)) { if (Floor.InNook(At)) return by; to = by; }
-            Vector2 straight = to - At;
-            float far = straight.magnitude;
-            for (float d = 0.15f; d < far - 0.1f; d += 0.15f)
-                if (Floor.Blocked(At + straight / far * d, Floor.Body - 0.08f))
-                {
-                    Vector2 hub = to.y < 0.25f ? new Vector2(-1.35f, -0.4f) : new Vector2(-1.3f, 0.95f);
-                    if (At.x > 0.4f && to.x > 0.4f) hub = Floor.InNook(to) || At.y < 0.2f ? new Vector2(1.25f, 0.3f) : new Vector2(1.72f, 1.0f); // past the bean bag, one side or the other
-                    return (At - hub).magnitude > 0.3f ? hub : to;
-                }
-            return to;
         }
     }
 }

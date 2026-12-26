@@ -38,15 +38,15 @@ namespace Den.Tests
         [Test]
         public void EverySeatCanBeReachedAndLinksUp()
         {
-            foreach (var from in new[] { Floor.Mat, new Vector2(0f, -2.1f), new Vector2(2.1f, 1.5f), new Vector2(-1.5f, -1.9f), new Vector2(1.9f, -0.9f) })
+            foreach (var from in KitchenTests.Everywhere)
                 for (int seat = 0; seat < Floor.Seats.Length; seat++)
                 {
                     var p = new Party();
                     var g = p.Guests[0];
                     g.At = Floor.Clear(from); g.Set(Doing.Free);
                     g.Go(Use.Seat, seat);
-                    Run(p, 9f);
-                    Assert.AreEqual(Floor.Seats[seat].Tv >= 0 ? Doing.Linked : Doing.Seated, g.Now, $"seat {seat} from {from}: at {g.At}");
+                    Run(p, 11f);
+                    Assert.AreEqual(Floor.Seats[seat].Plays ? Doing.Linked : Doing.Seated, g.Now, $"seat {seat} from {from}: at {g.At}");
                     Assert.Less((g.At - Floor.Seats[seat].At).magnitude, 0.01f);
                     g.StandUp();
                     Run(p, 2f);
@@ -139,6 +139,50 @@ namespace Den.Tests
             CollectionAssert.AreEqual(new[] { 1, 2, -1, -1 }, p.Ports, "whoever has waited longest is next, and the lower number is red");
             Assert.AreEqual(Doing.Linked, p.Guests[2].Now);
             Assert.AreEqual(Doing.Seated, p.Guests[3].Now);
+        }
+
+        [Test]
+        public void TwoOfTheStoolsAtTheBarAreOnlyForLookingOn()
+        {
+            int[] bar = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Where(System.Linq.Enumerable.Range(0, Floor.Seats.Length), i => Floor.Seats[i].Kind == Rest.Bar));
+            Assert.AreEqual(4, bar.Length);
+            foreach (int i in bar) Assert.AreEqual(1, Floor.Seats[i].Tv, "they all look at the small one");
+            // Whoever sits there faces -x, so the first ones along z are on the far left.
+            foreach (int i in bar) Assert.AreEqual(270f, Floor.Seats[i].Turn);
+            System.Array.Sort(bar, (a, b) => Floor.Seats[a].At.y.CompareTo(Floor.Seats[b].At.y));
+            CollectionAssert.AreEqual(new[] { true, true, false, false }, System.Array.ConvertAll(bar, i => Floor.Seats[i].Plays));
+            foreach (int i in bar) Assert.Less((new Vector2(Floor.Tvs[1].Screen.x, Floor.Tvs[1].Screen.z) - Floor.Seats[i].At).magnitude, i == bar[0] || i == bar[1] ? 0.8f : 1.9f);
+
+            var p = Seated(bar[2], bar[3]);
+            CollectionAssert.AreEqual(new[] { -1, -1, -1, -1 }, p.Ports, "no controller for them, even if nobody plays");
+            p = Seated(bar[2], bar[0], bar[1], 0);
+            CollectionAssert.AreEqual(new[] { 3, -1, 1, 2 }, p.Ports);
+            p.Guests[1].Match = 4; p.Guests[1].Against = 2;
+            Assert.AreEqual(1, p.Calls(0, -1, 0, out bool plays)); Assert.IsFalse(plays, "but they see it");
+            p.Guests[1].Match = 0; p.Guests[1].StandUp();
+            Run(p, 3f);
+            CollectionAssert.AreEqual(new[] { 3, -1, 2, -1 }, p.Ports);
+            Assert.AreEqual(bar[0], p.Pick(p.Guests[1], 1), "and whoever comes next gets the one to play on");
+        }
+
+        [Test]
+        public void ThereIsAlwaysAWayWithoutWaitingItOut()
+        {
+            // From any place to any other: nobody gets stuck until the clock puts them there.
+            var dice = new System.Random(8);
+            var p = new Party();
+            var g = p.Guests[0];
+            for (int i = 0; i < 400; i++)
+            {
+                Vector2 from;
+                do from = Floor.Clear(new Vector2(-5.1f + 8.1f * (float)dice.NextDouble(), -4.1f + 6.5f * (float)dice.NextDouble())); while (Floor.Blocked(from) || !Floor.InKitchen(from) && from.x < -2.59f && from.y < 0.2f); // nobody stands in the middle of the plant, or gets in between the stools and the bar
+                int seat = dice.Next(Floor.Seats.Length);
+                g.At = from; g.Seat = -1; g.Set(Doing.Free); g.Go(Use.Seat, seat);
+                float took = 0f;
+                for (; took < 8.5f && g.Now == Doing.Walking; took += Frame60) g.Step(Frame60, Vector2.zero, p);
+                Assert.AreEqual(Doing.Sitting, g.Now, $"from {from} to seat {seat} they're stuck at {g.At}");
+                Assert.Less((g.At - Floor.Seats[seat].From).magnitude, 0.13f);
+            }
         }
 
         [Test]
@@ -262,7 +306,7 @@ namespace Den.Tests
                 int tv = Floor.Seats[seat].Tv;
                 Vector3 to = tv >= 0 ? Floor.Tvs[tv].Screen : new Vector3(Floor.NookX, Floor.TableTop + 0.1f, Floor.NookZ);
                 Assert.Greater(Vector3.Dot(gaze.Way, (to - eye).normalized), 0.985f, $"seat {seat}: from {eye} {gaze.Yaw} {gaze.Pitch}");
-                Assert.AreEqual(tv >= 0, pad, "a look at the controller, if there is one");
+                Assert.AreEqual(Floor.Seats[seat].Plays, pad, "a look at the controller, if there is one");
             }
         }
 
@@ -320,7 +364,7 @@ namespace Den.Tests
             var gaze = new Gaze();
             var body = new Stance();
             for (float yaw = 0f; yaw < 360f; yaw += 30f)
-                foreach (var from in new[] { new Vector2(-1f, -0.4f), new Vector2(1.7f, 1f), new Vector2(-1.9f, 1.4f), new Vector2(-1.5f, -2f), new Vector2(1.2f, -2f), new Vector2(-0.24f, -3.1f), new Vector2(0.7f, -3.65f) })
+                foreach (var from in new[] { new Vector2(-1f, -0.4f), new Vector2(1.7f, 1f), new Vector2(-1.9f, 1.4f), new Vector2(-1.5f, -2f), new Vector2(1.2f, -2f), new Vector2(-0.24f, -3.1f), new Vector2(0.7f, -3.65f), new Vector2(-2.6f, 1f), new Vector2(-3.6f, 1f), new Vector2(-4.2f, -1f) })
                 {
                     g.At = Floor.Clear(from); g.Turn = yaw; g.Set(Doing.Free);
                     gaze.Face(yaw);
@@ -341,6 +385,20 @@ namespace Den.Tests
             Assert.IsTrue(Floor.Sees(table, new Vector3(Floor.NookX, 1.1f, 0f)));
             Assert.IsFalse(Floor.Sees(new Vector3(-2.8f, 1.1f, -2.2f), table));
             Assert.IsTrue(Floor.Sees(new Vector3(-2.8f, 1.1f, -2.2f), Floor.Tvs[0].Screen));
+        }
+
+        [Test]
+        public void TheBarIsOnTheLivingRoomsSideAndLooksIntoTheKitchen()
+        {
+            foreach (var s in Floor.Seats)
+            {
+                if (s.Kind != Rest.Bar) continue;
+                Vector3 eye = new Vector3(s.At.x, Floor.BarHeight + 0.62f, s.At.y);
+                Assert.IsFalse(Floor.InKitchen(s.At)); Assert.IsFalse(Floor.InKitchen(s.From));
+                Assert.IsTrue(Floor.Sees(eye, Floor.MicroPlate + Vector3.up * 0.2f), $"the microwave from {eye}");
+                Assert.IsTrue(Floor.Sees(eye, Floor.Tvs[0].Screen), "and the big TV, over their shoulder");
+                Assert.IsTrue(Floor.Sees(eye, Floor.Tvs[1].Screen));
+            }
         }
 
         [Test]

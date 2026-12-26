@@ -13,14 +13,14 @@ There is no main menu: you come home through the front door into a 90s living ro
 - **Walk** with W A S D or the arrows (or a gamepad), **use** things with Space / Enter, or just click on them. **Player 2** presses Enter (or A on a second gamepad) to come in.
 - **Look around:** Q and E, a drag with the right mouse button or the right stick turn the room. Walking goes by what you see.
 - **First person:** **V**, the button at the top or a press on the right stick shows the room through your own eyes, and the same again takes you back out. Look with the mouse (or Q and E, or the right stick) and click to use what's in the middle of the screen. With two at one machine the screen splits, and player 2 looks around with I J K L. The game remembers which one you like.
-- **Sit down** on the floor, the bean bag or the couch. You pull out a controller and plug it in, and once everybody's plugged in the TV shows the match setup.
+- **Sit down** on the couch in front of the TV, the floor, a bean bag or a bar stool. You pull out a controller and plug it in, and once everybody's plugged in the TV shows the match setup.
 - **Pick games:** each player ticks the games they want. A red 1 and a blue 2 on every picture show who picked it. **START only works when you both picked the same ones**; *Same as 1 / 2* takes over the other's list. Set **First to** to 10, 15, 20 or 25. Next to it is what the winner gets paid: more games ticked, more money.
 - **What's this game?** Click the **!** on its picture, or press **Q** (Player 2: right Shift; gamepad: Y) while you're on it. It shows the goal, the rules and the controls. The same button, Space or Esc closes it.
 - **The game nook**, for two who wait: an alcove in the wall behind you. Press **GAME NOOK** at the bottom of the screen or turn the room and walk in. Take **Connect Four, Reversi, Chess & Checkers** or the **deck of cards** off the shelf and sit down at the table: it starts once somebody sits across from you. Chess & Checkers asks which: **Chess, Speed Chess, Checkers** or **Speed Checkers**. So does the deck: **Pairs, Blackjack, Poker, War, Go Fish** or **Crazy Eights**.
   - W A S D (or the arrows, or a stick) choose a place, Space (Enter, A) does it, or click. In chess and checkers the first press picks a piece up and the second puts it down. **Q** (Y) takes another game off the shelf. Hold down or press Esc to get up.
   - **Speed Chess** (2 minutes) and **Speed Checkers** (90 seconds) have no turns: both move whenever they like, one piece at a time. A move takes a moment to travel and only takes what's still there when it lands, so you can dodge. In Speed Chess there's no check: take the king. In Speed Checkers jumps aren't forced: take every man. When time's up, the bigger army wins.
   - Whoever loses begins the next one. Nobody there? **W** (up) calls a bot over, as good as the difficulty you've set.
-- **The kitchen**, next to the nook: press **KITCHEN** at the bottom of the screen or walk in, and open the fridge. Pick a snack and eat it. It helps you in your **next match**, whatever games come up, and until then everybody in the room can see what you had:
+- **The kitchen**, behind the bar on the left: press **KITCHEN** over its doorway or walk in, and open the fridge. Pick a snack and eat it. It helps you in your **next match**, whatever games come up, and until then everybody in the room can see what you had:
 
   | Snack | In your next match | In the room |
   |---|---|---|
@@ -46,7 +46,7 @@ There is no main menu: you come home through the front door into a 90s living ro
 
 ### Three or four of you
 This needs everybody at a machine of their own (see *Play over LAN* and *Play online* below).
-- **Two TVs, two matches at once.** The big one is for the first two who sit down at it. A really small one with its own console stands on a milk crate by the arcade.
+- **Two TVs, two matches at once.** The big one is for the first two who sit down at it. A really small one with its own console stands on the left end of the bar: whoever takes the two red stools plays on it. From the two yellow ones you watch.
 - **Watch:** sit down where both controllers are taken, and you see the match they play. **Space** (A) switches between the two players' views, **Esc** gets you up again.
 - **Or play a board or card game** in the nook with whoever else is waiting. The score on each TV is on your screen too, and it tells you when one is free.
 - Everybody has a number and a colour in the room. In a match it's always red against blue.

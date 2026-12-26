@@ -14,8 +14,6 @@ namespace Den
         /// <summary>Somebody at this machine stands in front of it and thinks. What they're about to take, too.</summary>
         public bool Browsed;
         public Food Chosen;
-        /// <summary>The kitchen can be seen.</summary>
-        public bool Seen { set { if (root.gameObject.activeSelf != value) root.gameObject.SetActive(value); } }
 
         /// <summary>What somebody eats: as it is, and with every bite that's out of it.</summary>
         sealed class Serving
@@ -25,6 +23,9 @@ namespace Den
             public Vector3 At;         // where it was last, in the room
             public Quaternion Turn;
         }
+
+        /// <summary>From the counter's own numbers to the room's, as Floor.ByCounter does it.</summary>
+        static readonly Quaternion facing = Quaternion.Euler(0f, Floor.CounterTurn, 0f);
 
         readonly Transform room, root, fridge, micro, table, spare;
         readonly GameObject bulb;
@@ -39,14 +40,21 @@ namespace Den
             this.room = room;
             things = DenLook.Add("Kitchen", room);
             root = things.Root;
-            fridge = things.Joint("FridgeDoor", Vector3.zero);
-            fridge.localPosition = Floor.FridgeHinge;
-            micro = things.Joint("MicroDoor", Vector3.zero);
-            micro.localPosition = Floor.MicroHinge;
-            table = things.Joint("Turntable", Vector3.zero);
-            table.localPosition = Floor.MicroPlate + Vector3.down * 0.012f;
-            var glow = things.Joint("MicroLight", Vector3.zero);
-            glow.localPosition = table.localPosition;
+            var counter = new GameObject("Counter").transform;
+            counter.SetParent(root, false);
+            counter.localPosition = Floor.ByCounter(Vector3.zero);
+            counter.localRotation = facing;
+            Transform Part(string name, Vector3 own)
+            {
+                var part = things.Joint(name, Vector3.zero);
+                part.SetParent(counter, false);
+                part.localPosition = own;
+                return part;
+            }
+            fridge = Part("FridgeDoor", Floor.FridgeHinge);
+            micro = Part("MicroDoor", Floor.MicroHinge);
+            table = Part("Turntable", Floor.OwnPlate + Vector3.down * 0.012f);
+            var glow = Part("MicroLight", table.localPosition);
             bulb = glow.gameObject;
             // The rest is only there to be copied.
             spare = new GameObject("Spare").transform;
@@ -67,7 +75,7 @@ namespace Den
         /// <summary>How high the middle of it is over whatever it stands on. What lies lies on a plate.</summary>
         static float Up(Food food) => food == Food.Soda ? 0.052f : food == Food.Mac ? 0.036f : 0.022f;
         /// <summary>Lying down, the end to bite looks out at you.</summary>
-        static Quaternion Lying(Food food) => Up(food) < Plated ? Quaternion.Euler(0f, 160f, 0f) : Quaternion.identity;
+        static Quaternion Lying(Food food) => Up(food) < Plated ? facing * Quaternion.Euler(0f, 160f, 0f) : facing;
 
         Transform Copy(string part, Transform under)
         {
@@ -124,7 +132,7 @@ namespace Den
                 int i = (int)d.Food;
                 On(shelf[i], taking == d.Food || Stock != null && Stock.Of(d.Food) > 0);
                 float k = Q.Ease(out_[i] = Mathf.MoveTowards(out_[i], Browsed && Chosen == d.Food ? 1f : 0f, dt * 6f));
-                shelf[i].localPosition = Floor.OnShelf(d.Food) + new Vector3(0f, 0.010f + 0.004f * Mathf.Sin(t * 5f), 0.050f) * k;
+                shelf[i].localPosition = Floor.OnShelf(d.Food) + facing * new Vector3(0f, 0.010f + 0.004f * Mathf.Sin(t * 5f), 0.050f) * k;
                 shelf[i].localRotation = Lying(d.Food) * Quaternion.Euler(0f, 14f * Mathf.Sin(t * 2.4f) * k, 0f);
             }
         }

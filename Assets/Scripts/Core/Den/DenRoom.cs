@@ -19,7 +19,7 @@ namespace Den
 
         readonly GameObject root;
         readonly Transform door;
-        readonly List<Renderer> behind = new List<Renderer>(), stove = new List<Renderer>(); // the wall that the camera looks through, and what stands in the kitchen behind it
+        readonly List<Renderer> behind = new List<Renderer>(); // the wall that the camera looks through
         readonly Material[] tvs = new Material[2]; // the big one's glass and the small one's
         readonly DenModel[] cups = new DenModel[Locker.Cups.Length];
         readonly bool[] stands = new bool[Locker.Cups.Length];
@@ -55,15 +55,17 @@ namespace Den
         readonly bool[] inside = new bool[Party.Most], cooks = new bool[Party.Most]; // they're in the nook or the kitchen, and in the kitchen
         readonly float[] ahead = new float[Party.Most];      // which way is up for whoever walks
 
-        /// <summary>The room's picture is of the nook or of the kitchen, where nothing turns it.</summary>
-        public bool AtNook => view == View.Nook || view == View.Kitchen;
+        /// <summary>The room's picture is of the nook, from the other side.</summary>
+        public bool AtNook => view == View.Nook;
+        /// <summary>It's of the nook or of the kitchen, where nothing turns it.</summary>
+        public bool Fixed => view == View.Nook || view == View.Kitchen;
 
         /// <summary>Turns the room for whoever looks at it. x, y: see Controls.LocalSwing.</summary>
         public void Swing(Vector2 by)
         {
             if (by == Vector2.zero) return;
             Yaw = Mathf.Repeat(Yaw + by.x + 180f, 360f) - 180f;
-            rise = Mathf.Clamp(rise + by.y * 0.022f, -1.1f, 0.38f);
+            rise = Mathf.Clamp(rise + by.y * 0.022f, -1.1f, 0.75f);
             turning = 0.5f;
         }
 
@@ -101,7 +103,7 @@ namespace Den
         public Vector2 Across(int p, Vector2 stick)
         {
             if (ViewOf(p) >= 0) return Turned(stick, ahead[p] = gazes[p].Yaw);
-            float now = AtNook ? 180f : Yaw;
+            float now = AtNook ? 180f : view == View.Kitchen ? 0f : Yaw;
             if (stick.sqrMagnitude < 0.02f || Mathf.Abs(Mathf.DeltaAngle(now, ahead[p])) < 60f) ahead[p] = now;
             return Turned(stick, ahead[p]);
         }
@@ -119,9 +121,7 @@ namespace Den
                 tvs[i] = DenLook.Screen();
                 foreach (var (part, _, r) in room.All) if (part == (i == 0 ? "Screen" : "Screen2")) r.sharedMaterial = tvs[i];
             }
-            foreach (var (part, _, r) in room.All)
-                if (part == "Near") behind.Add(r);
-                else if (part == "Kitchen") stove.Add(r);
+            foreach (var (part, _, r) in room.All) if (part == "Near") behind.Add(r);
             Games = new DenGames(root.transform);
             Kitchen = new DenKitchen(root.transform);
             treats = new DenTreats(root.transform);
@@ -138,7 +138,7 @@ namespace Den
             for (int i = 0; i < cups.Length; i++)
             {
                 cups[i] = DenLook.Add("Trophy", root.transform);
-                cups[i].Root.localPosition = new Vector3(-Floor.Wide + 0.17f - 0.075f, 1.533f, Floor.Thing("Couch").At.y - 0.735f + i * 0.21f);
+                cups[i].Root.localPosition = Floor.CupBoard + new Vector3(0.095f, 0.013f, i * 0.21f - 0.735f);
                 cups[i].Root.localRotation = Quaternion.Euler(0f, 90f, 0f);
                 foreach (var (part, _, r) in cups[i].All)
                 {
@@ -271,8 +271,8 @@ namespace Den
                 case Doing.Greeting: return friend ? face : cam.transform.position;
                 case Doing.Dressing: return cam.transform.position;
                 case Doing.Arcade: return Floor.ArcadeGlass;
-                case Doing.Snacking: return g.Clock < Den.Sim.Kitchen.ShutAt ? Floor.OnShelf(g.Snack) : g.Clock < Den.Sim.Kitchen.EatsAt(g.Snack) ? Floor.InMicro : new Vector3(g.At.x, 1.0f, g.At.y + 3f);
-                case Doing.Reading: case Doing.Closing: return new Vector3(Floor.Thing("Catalogue").At.x, 0.02f, Floor.Thing("Catalogue").At.y + 0.08f * Mathf.Sin(Time.unscaledTime * 0.9f));
+                case Doing.Snacking: return g.Clock < Den.Sim.Kitchen.ShutAt ? Floor.OnShelf(g.Snack) : g.Clock < Den.Sim.Kitchen.EatsAt(g.Snack) ? Floor.InMicro : new Vector3(g.At.x, 1.0f, g.At.y) + Quaternion.Euler(0f, Floor.EatTurn, 0f) * Vector3.forward * 3f;
+                case Doing.Reading: case Doing.Closing: return new Vector3(Floor.Thing("Catalogue").At.x + 0.08f * Mathf.Sin(Time.unscaledTime * 0.9f), 0.02f, Floor.Thing("Catalogue").At.y); // from one page to the other
                 case Doing.Mailing when g.Clock > 0f: return Floor.MailSlot;
                 case Doing.Fetching when !g.Boxed && g.Clock > 0f: return new Vector3(Floor.Doorstep.x, 0.15f, Floor.Doorstep.y);
                 case Doing.Unboxing:
@@ -318,12 +318,13 @@ namespace Den
             {
                 var g = party.Guests[p];
                 inside[p] = g.Here && g.At.y < (inside[p] ? -Floor.Deep + 0.2f : -Floor.Deep - 0.12f);
-                cooks[p] = inside[p] && g.At.x < (Floor.NookLeft + Floor.KitchenRight) / 2f;
+                cooks[p] = g.Here && g.At.x < (cooks[p] ? -Floor.Wide + 0.15f : Floor.KitchenRight - 0.05f);
                 any |= inside[p];
                 if (!g.Here || (Ours >> p & 1) == 0) continue;
                 if (cooks[p]) kitchen = true; else if (inside[p]) nook = true; else out_ = true;
             }
-            view = !any ? View.Room : out_ || nook == kitchen ? View.Both : nook ? View.Nook : View.Kitchen;
+            // Over the bar you see into the kitchen from anywhere, so it only gets a picture of its own if there's nobody else to see.
+            view = kitchen && !out_ && !nook ? View.Kitchen : !any ? View.Room : nook && !out_ && !kitchen ? View.Nook : View.Both;
         }
 
         /// <summary>Whose eyes the room is seen through from now on.</summary>
@@ -449,50 +450,53 @@ namespace Den
             else if (shot == Shot.Fridge)
             {
                 // Into the open fridge, past the microwave. The same picture as Art/Den/look.py fridge.
-                toAt = new Vector3(-2.02f, 1.30f, -2.52f);
-                toLook = new Vector3(-2.18f, 0.93f, -3.80f);
+                toAt = new Vector3(-3.53f, 1.30f, 0.63f);
+                toLook = new Vector3(-4.81f, 0.93f, 0.79f);
                 toFov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(25f * Mathf.Deg2Rad) * Mathf.Max(1f, 1.1f / aspect)) * Mathf.Rad2Deg, 50f, 84f);
             }
             else if (AtNook)
             {
-                // From the middle of the room. The same pictures as Art/Den/look.py nook and kitchen.
-                float x = view == View.Nook ? Floor.NookX : Floor.KitchenX;
-                toAt = new Vector3(x, 1.70f, 0.1f);
-                toLook = new Vector3(x, 1.05f, -3.5f);
+                // Over the couch and whoever sits on it. The same picture as Art/Den/look.py nook.
+                toAt = new Vector3(Floor.NookX, 2.25f, -0.35f);
+                toLook = new Vector3(Floor.NookX, 0.80f, -3.3f);
+                toFov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(28f * Mathf.Deg2Rad) * Mathf.Max(1f, 1.1f / aspect)) * Mathf.Rad2Deg, 56f, 84f);
+            }
+            else if (view == View.Kitchen)
+            {
+                // Along between the bar and the stove, from where its near wall is missing. The same picture as Art/Den/look.py kitchen.
+                toAt = new Vector3(-3.90f, 1.75f, -4.35f);
+                toLook = new Vector3(-4.02f, 0.92f, 0.6f);
                 // Closer to somebody who eats.
                 bool eats = false;
                 for (int p = 0; p < Kids.Length; p++) eats |= cooks[p] && (Ours >> p & 1) != 0 && party.Guests[p].Now == Doing.Snacking;
-                if (eats) { toAt = new Vector3(-1.62f, 1.46f, -0.95f); toLook = new Vector3(-1.74f, 0.98f, -3.4f); }
-                toFov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(28f * Mathf.Deg2Rad) * Mathf.Max(1f, 1.1f / aspect)) * Mathf.Rad2Deg, 56f, 84f);
+                if (eats) { toAt = new Vector3(-3.72f, 1.50f, -2.05f); toLook = new Vector3(-4.14f, 0.92f, 0.55f); }
+                toFov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(22f * Mathf.Deg2Rad) * Mathf.Max(1f, 1.5f / aspect)) * Mathf.Rad2Deg, 44f, 78f);
             }
             else
             {
                 // From where the fourth wall would be, leaning after whoever walks about.
                 Vector2 mid = Vector2.zero;
                 int n = 0;
-                foreach (var g in party.Guests) if (g.Here) { mid += new Vector2(Mathf.Clamp(g.At.x, -2.4f, 2.4f), Mathf.Clamp(g.At.y, -2f, 2f)); n++; }
+                foreach (var g in party.Guests) if (g.Here) { mid += new Vector2(Mathf.Clamp(g.At.x, -3.6f, 2.4f), Mathf.Clamp(g.At.y, -2f, 2f)); n++; }
                 if (n > 0) mid /= n;
                 float wide = Mathf.Tan(33f * Mathf.Deg2Rad); // what's to be seen from side to side stays the same on narrow windows
                 toFov = Mathf.Clamp(2f * Mathf.Atan(wide / aspect) * Mathf.Rad2Deg, 30f, 62f);
-                // The same picture as Art/Den/look.py room.
-                toAt = new Vector3(0.15f + mid.x * 0.22f, 2.05f, -5.0f + mid.y * 0.10f);
-                toLook = new Vector3(0.05f + mid.x * 0.30f, 0.92f, 0.6f + mid.y * 0.10f);
-                float front = -5.2f;
+                // The same picture as Art/Den/look.py room: high enough to see over the couch, and all of the bar.
+                toAt = new Vector3(-0.70f + mid.x * 0.14f, 2.35f, -5.75f + mid.y * 0.06f);
+                toLook = new Vector3(-0.95f + mid.x * 0.20f, 0.65f, 0.6f + mid.y * 0.06f);
+                float front = -5.95f;
                 if (view == View.Both)
                 {
-                    // Some in here and some in there: from behind the nook and the kitchen, like a doll's house.
-                    float back = 1f - Q.Ease(40f, 90f, Mathf.Abs(Yaw)), over = 0.15f;
-                    bool nook = false, kitchen = false;
-                    for (int p = 0; p < inside.Length; p++) { kitchen |= cooks[p]; nook |= inside[p] && !cooks[p]; }
-                    if (kitchen) over = nook ? -0.30f : -0.70f;
-                    toAt += new Vector3(over, 0.85f, -1.9f) * back;
-                    toLook += new Vector3(over, -0.22f, -1.5f) * back;
-                    front -= 1.9f * back;
+                    // Some in here and some in the nook: from behind that, like a doll's house.
+                    float back = 1f - Q.Ease(40f, 90f, Mathf.Abs(Yaw));
+                    toAt += new Vector3(0.30f, 0.60f, -1.30f) * back;
+                    toLook += new Vector3(0.40f, -0.05f, -1.50f) * back;
+                    front -= 1.3f * back;
                 }
                 if (Yaw != 0f || rise != 0f) Orbit(ref toAt, ref toLook, ref toFov, mid, front);
             }
-            // Into the picture of the nook or of the kitchen and out of it there's a cut: on the way round everybody would get dizzy.
-            View there = shot == Shot.Table || shot == Shot.Shelf ? View.Nook : shot == Shot.Fridge ? View.Kitchen : shot == Shot.Room && AtNook ? view : View.Room;
+            // Into the picture of the nook and out of it there's a cut: on the way round everybody would get dizzy. The kitchen's is next to the room's, unless that has been turned.
+            View there = shot == Shot.Table || shot == Shot.Shelf || shot == Shot.Room && AtNook ? View.Nook : shot == Shot.Fridge || shot == Shot.Room && view == View.Kitchen && Mathf.Abs(Yaw) > 30f ? View.Kitchen : View.Room;
             if (there != side) { side = there; placed = false; }
             int whose = shot == Shot.Table ? whom : -1;
             if (whose >= 0 && through >= 0 && whose != through) placed = false; // two who take turns to look at their cards
@@ -510,18 +514,13 @@ namespace Den
             Walls(Within(at));
         }
 
-        static bool Within(Vector3 at) => at.z > -Floor.Deep + 0.05f || at.z > -Floor.Deep - Floor.NookDeep && at.y < Floor.NookTall && at.x > Floor.NookLeft && at.x < Floor.NookRight
-            || at.z > -Floor.Deep - Floor.KitchenDeep && at.y < Floor.KitchenTall && at.x > Floor.KitchenLeft && at.x < Floor.KitchenRight;
+        static bool Within(Vector3 at) => at.z > -Floor.Deep + 0.05f || at.z > -Floor.Deep - Floor.NookDeep && at.y < Floor.NookTall && at.x > Floor.NookLeft && at.x < Floor.NookRight;
 
         /// <summary>The near wall is only there for whoever is on this side of it.</summary>
         void Walls(bool within)
         {
             foreach (var r in behind) if (r.enabled != within) r.enabled = within;
             Games.Shelved = within;
-            // From outside the kitchen would be in the way, unless there's somebody in it.
-            bool open = within || view == View.Both;
-            foreach (var r in stove) if (r.enabled != open) r.enabled = open;
-            Kitchen.Seen = open;
         }
 
         /// <summary>Round the room: outside it in front, where a wall is missing, and along the other walls on the inside.</summary>
@@ -534,7 +533,7 @@ namespace Den
             if (to.x != 0f) k = Mathf.Min(k, ((to.x > 0f ? 2.6f : -2.6f) - hub.x) / to.x);
             if (to.y != 0f) k = Mathf.Min(k, ((to.y > 0f ? 1.75f : front) - hub.z) / to.y);
             toLook = hub;
-            toAt = new Vector3(hub.x + to.x * k, Mathf.Clamp(toAt.y + rise, Mathf.Lerp(0.9f, 1.85f, round), Mathf.Lerp(Mathf.Max(2.4f, toAt.y), 2.4f, round)), hub.z + to.y * k);
+            toAt = new Vector3(hub.x + to.x * k, Mathf.Clamp(toAt.y + rise, Mathf.Lerp(0.9f, 1.85f, round), Mathf.Lerp(Mathf.Max(3.1f, toAt.y), 2.4f, round)), hub.z + to.y * k);
             toFov = Mathf.Lerp(toFov, Mathf.Min(68f, toFov * 1.42f), round);
         }
 

@@ -25,7 +25,7 @@ namespace Den.Sim
         }
     }
 
-    public enum Rest { Couch, Beanbag, Floor, Stool }
+    public enum Rest { Couch, Beanbag, Floor, Stool, Bar }
 
     /// <summary>Somewhere to sit. At: under the hips. From: where you stand before you do.</summary>
     public struct Seat
@@ -37,6 +37,10 @@ namespace Den.Sim
         public int Style;
         /// <summary>Which of the TVs it's at. -1: none, it's at the table.</summary>
         public int Tv;
+        /// <summary>There's no controller for whoever sits here: they only look on.</summary>
+        public bool Looks;
+        /// <summary>There's a port for whoever sits here, if nobody else has it.</summary>
+        public bool Plays => Tv >= 0 && !Looks;
     }
 
     /// <summary>A TV with a console of its own, for two to play on. Screen: the middle of its glass. Turn: which way that looks.</summary>
@@ -84,13 +88,17 @@ namespace Den.Sim
     {
         public const float Wide = 3.1f, Deep = 2.5f, Tall = 2.6f; // half, half, full
         public const float DoorX = -2.3f, DoorWide = 0.95f, DoorTall = 2.05f;
-        public const float CouchHeight = 0.57f, BeanHeight = 0.37f, StoolHeight = 0.36f; // of what you sit on: the cushions, the dent in the bag, the wood
+        public const float CouchHeight = 0.57f, BeanHeight = 0.37f, StoolHeight = 0.36f, BarHeight = 0.77f; // of what you sit on: the cushions, the dent in the bag, the wood of the low stools and of the high ones
         public const float Mirrored = 226f; // which way you stand when you dress: towards the camera
         public const float Body = 0.2f; // how much room a guest takes up
         /// <summary>The nook behind the near wall, for games at a table: from where to where, how far it goes back and how high it is.</summary>
         public const float NookLeft = -0.5f, NookRight = 1.84f, NookDeep = 1.65f, NookTall = 2.2f, NookX = (NookLeft + NookRight) / 2f, NookZ = -3.10f;
-        /// <summary>The kitchen next to it, the same way.</summary>
-        public const float KitchenLeft = -2.56f, KitchenRight = -0.62f, KitchenDeep = 1.65f, KitchenTall = 2.2f, KitchenX = (KitchenLeft + KitchenRight) / 2f;
+        /// <summary>The kitchen, beyond the wall on the left: from where to where. It's as high as the living room. Between the two the wall is as thick as from KitchenRight to -Wide.</summary>
+        public const float KitchenLeft = -5.16f, KitchenRight = -3.23f, KitchenNear = -Deep, KitchenFar = 2.2f;
+        /// <summary>The two openings in that wall, from where to where and how high: you walk through one, and look over the bar through the other.</summary>
+        public const float WayNear = 0.56f, WayFar = 1.42f, HatchNear = -2.10f, HatchFar = 0.32f, HatchTall = 1.98f;
+        /// <summary>The bar along the hatch: from where to where, and its top.</summary>
+        public const float BarLeft = -3.31f, BarRight = -2.80f, BarTop = 0.995f;
 
         public static readonly Vector2 Porch = new Vector2(DoorX, 3.5f), Mat = new Vector2(DoorX, 1.38f);
         /// <summary>What the front door turns on, how long it is, how far it opens in degrees, and how far from it people have to be.</summary>
@@ -105,28 +113,38 @@ namespace Den.Sim
             return (off - way * Mathf.Clamp(Vector2.Dot(off, way), 0f, Leaf)).magnitude;
         }
 
-        /// <summary>The big one, and the really small one on a milk crate next to the arcade.</summary>
+        /// <summary>The big one, and the really small one at the end of the bar.</summary>
         public static readonly Telly[] Tvs =
         {
             new Telly { Screen = new Vector3(0.75f, 0.86f, 1.93f), Wide = 0.56f, Tall = 0.42f, Turn = 180f, Best = 1.53f, Console = new Vector3(0.75f, 0.03f, 1.42f) },
-            new Telly { Screen = new Vector3(2.66f, 0.44f, -0.50f), Wide = 0.16f, Tall = 0.12f, Turn = 245f, Best = 0.9f, Console = new Vector3(2.40f, 0.015f, -0.64f) },
+            new Telly { Screen = new Vector3(-3.10f, BarTop + 0.108f, -1.50f), Wide = 0.16f, Tall = 0.12f, Turn = 97f, Best = 0.55f, Console = new Vector3(-3.14f, BarTop, -1.90f) },
         };
+
+        /// <summary>The couch looks at the TV over the heads of whoever sits on the rug.</summary>
+        const float CouchX = 0.58f, CouchZ = -1.15f;
+        /// <summary>The stools at the bar: they stand on the living room's side and look into the kitchen. The first two, on the left for whoever sits there, are at the small TV.</summary>
+        const float BarSeatX = -2.59f, BarTurn = 270f;
+        static float Bar(int stool) => -1.80f + (stool < 2 ? 0.55f : 0.56f) * stool;
 
         static Placed Put(string name, float x, float z, float turn, float halfX = 0f, float halfZ = 0f, bool round = false) =>
             new Placed { Name = name, At = new Vector2(x, z), Turn = turn, Half = new Vector2(halfX, halfZ), Round = round };
 
         public static readonly Placed[] Things =
         {
-            Put("Couch", -2.5f, -0.85f, 90f, 1.09f, 0.45f), Put("SideTable", -2.72f, 0.66f, 90f, 0.24f, 0.24f, true), Put("Beanbag", 2.15f, 0.32f, -62f, 0.40f, 0.40f, true),
+            Put("Couch", CouchX, CouchZ, 0f, 1.09f, 0.45f), Put("SideTable", -0.80f, -1.20f, 0f, 0.24f, 0.24f, true),
+            Put("Beanbag", 2.15f, 0.32f, -62f, 0.40f, 0.40f, true), Put("Beanbag2", -1.22f, 0.30f, 60f, 0.40f, 0.40f, true),
             Put("Shelf", -1.02f, 2.32f, 180f, 0.55f, 0.18f), Put("TvStand", 0.75f, 2.17f, 180f, 0.78f, 0.27f), Put("Console", 0.75f, 1.42f, 180f, 0.16f, 0.14f),
             Put("FloorLamp", 1.82f, 2.18f, 180f, 0.16f, 0.16f, true), Put("Dresser", 2.55f, 2.24f, 180f, 0.46f, 0.24f), Put("Arcade", ArcadeX, ArcadeZ, 270f, 0.525f * ArcadeSize, 0.565f * ArcadeSize),
-            Put("Plant", -2.82f, -2.14f, 0f, 0.24f, 0.24f, true), Put("Radiator", 2.99f, 0.62f, 270f, 0.72f, 0.09f), Put("Guitar", -2.88f, 1.20f, 112f, 0.17f, 0.17f, true), // the radiator as wide as the curtains over it
-            Put("Crate", 2.79f, -0.49f, 245f, 0.20f, 0.17f), Put("Console2", 2.40f, -0.64f, 245f, 0.13f, 0.11f),
+            Put("Plant", -2.86f, -2.26f, 0f, 0.24f, 0.24f, true), Put("Radiator", 2.99f, 0.62f, 270f, 0.72f, 0.09f), Put("Guitar", 2.86f, -0.92f, 248f, 0.17f, 0.17f, true), // the radiator as wide as the curtains over it
             Put("Records", -0.25f, 2.3f, 180f, 0.2f, 0.17f), Put("Rug", 0.62f, 0.35f, 0f),
             Put("GameTable", NookX, NookZ, 0f, 0.34f, 0.28f), Put("StoolRed", NookX - 0.5f, NookZ, 90f, 0.15f, 0.15f, true), Put("StoolYellow", NookX + 0.5f, NookZ, 270f, 0.15f, 0.15f, true),
             Put("GameShelf", NookX, -Deep - NookDeep + 0.13f, 0f, 1.16f, 0.13f),
-            Put("Fridge", FridgeX, FridgeFront - 0.30f, 0f, 0.30f, 0.30f), Put("Counter", -1.285f, -Deep - KitchenDeep + 0.29f, 0f, 0.655f, 0.28f),
-            Put("Catalogue", -0.80f, -0.62f, 270f), Put("Stash", -0.86f, -1.06f, 262f),
+            // In the kitchen.
+            Put("Fridge", CounterX + FridgeFront - 0.30f, CounterZ - FridgeX, CounterTurn, 0.30f, 0.30f), Put("Counter", CounterX - Deep - 1.36f, CounterZ + 1.285f, CounterTurn, 0.655f, 0.28f),
+            Put("Fern", -4.86f, -1.30f, 40f, 0.24f, 0.24f, true),
+            // And on this side of it.
+            Put("Bar1", BarSeatX, Bar(0), BarTurn, 0.15f, 0.15f, true), Put("Bar2", BarSeatX, Bar(1), BarTurn, 0.15f, 0.15f, true), Put("Bar3", BarSeatX, Bar(2), BarTurn, 0.15f, 0.15f, true), Put("Bar4", BarSeatX, Bar(3), BarTurn, 0.15f, 0.15f, true),
+            Put("Catalogue", -1.45f, -1.72f, ReadTurn), Put("Stash", -1.03f, -1.66f, 172f),
         };
 
         static Placed Lie(string name, float x, float z, float turn, float halfX, float halfZ, float high, bool round = false) =>
@@ -138,10 +156,10 @@ namespace Den.Sim
         /// </summary>
         public static readonly Placed[] Litter =
         {
-            Lie("Pizza", -0.39f, 1.01f, 5f, 0.205f, 0.205f, 0.045f), Lie("Popcorn", 0.37f, 0.03f, 11f, 0.085f, 0.085f, 0.24f, true), Lie("Cup", 0.50f, 0.62f, 0f, 0.048f, 0.048f, 0.26f, true),
-            Lie("Cola", 0.55f, 0.76f, 60f, 0.033f, 0.033f, 0.122f, true), Lie("Lime", 0.46f, 0.20f, 200f, 0.033f, 0.033f, 0.122f, true), Lie("Lime", -0.07f, 0.99f, 20f, 0.033f, 0.033f, 0.122f, true),
+            Lie("Pizza", -0.36f, 1.52f, 5f, 0.205f, 0.205f, 0.045f), Lie("Popcorn", 0.30f, 0.14f, 11f, 0.085f, 0.085f, 0.24f, true), Lie("Cup", -0.41f, 0.70f, 0f, 0.048f, 0.048f, 0.26f, true),
+            Lie("Cola", 0.52f, 0.76f, 60f, 0.033f, 0.033f, 0.122f, true), Lie("Lime", 0.42f, 0.24f, 200f, 0.033f, 0.033f, 0.122f, true), Lie("Lime", -0.07f, 0.99f, 20f, 0.033f, 0.033f, 0.122f, true),
             Lie("Empty", 1.36f, 1.44f, 110f, 0.033f, 0.062f, 0.065f), Lie("Chips", 1.59f, 1.52f, 136f, 0.11f, 0.21f, 0.075f), Lie("Tapes", 0.04f, 1.16f, 0f, 0.105f, 0.075f, 0.083f),
-            Lie("Mags", -0.15f, -0.37f, 0f, 0.20f, 0.17f, 0.015f), Lie("Mag", -0.30f, 1.46f, 160f, 0.105f, 0.14f, 0.008f),
+            Lie("Mags", -0.88f, -0.64f, 82f, 0.20f, 0.17f, 0.015f), Lie("Mag", 0.05f, 1.46f, 160f, 0.105f, 0.14f, 0.008f),
             Lie("CartGrey", 1.16f, 1.40f, 30f, 0.047f, 0.036f, 0.018f), Lie("CartBlack", 1.23f, 1.54f, -42f, 0.047f, 0.036f, 0.018f),
         };
 
@@ -153,50 +171,54 @@ namespace Den.Sim
 
         static Seat Sit(Rest kind, float x, float z, float turn, float fromX, float fromZ, int style = 0, int tv = 0) =>
             new Seat { Tv = tv, Kind = kind, At = new Vector2(x, z), Turn = turn, From = new Vector2(fromX, fromZ), Style = style };
+        static Seat OnCouch(float along) => Sit(Rest.Couch, CouchX + along, CouchZ + 0.28f, 0f, CouchX + along, CouchZ + 0.74f);
+        static Seat AtBar(int stool) => new Seat { Tv = 1, Looks = stool > 1, Kind = Rest.Bar, At = new Vector2(BarSeatX, Bar(stool)), Turn = BarTurn, From = new Vector2(BarSeatX + 0.48f, Bar(stool)) };
 
         public static readonly Seat[] Seats =
         {
             Sit(Rest.Floor, 0.10f, 0.42f, 21f, 0.0f, 0.02f, 0), Sit(Rest.Floor, 0.78f, 0.22f, 0f, 0.78f, -0.18f, 1), Sit(Rest.Floor, 1.34f, 0.44f, -21f, 1.38f, 0.02f, 2),
             Sit(Rest.Beanbag, 1.885f, 0.461f, -62f, 1.62f, 0.86f),
-            Sit(Rest.Couch, -2.22f, -0.32f, 90f, -1.76f, -0.32f), Sit(Rest.Couch, -2.22f, -0.88f, 90f, -1.76f, -0.88f), Sit(Rest.Couch, -2.22f, -1.44f, 90f, -1.76f, -1.44f),
-            // On the carpet by the small one: two to play, and room for two to look over their shoulders.
-            Sit(Rest.Floor, 1.88f, -0.57f, 85f, 1.53f, -0.63f, 0, 1), Sit(Rest.Floor, 2.10f, -1.06f, 45f, 1.81f, -1.27f, 1, 1),
-            Sit(Rest.Floor, 1.25f, -0.83f, 77f, 0.88f, -0.89f, 2, 1), Sit(Rest.Floor, 1.50f, -1.37f, 53f, 1.24f, -1.62f, 0, 1),
+            OnCouch(-0.53f), OnCouch(0.03f), OnCouch(0.59f),
+            // At the bar, with a view of the stove: two to play on the small one, and two to look over their shoulders.
+            AtBar(0), AtBar(1), AtBar(2), AtBar(3),
             // At the table in the nook, across from each other, for two who wait.
             Sit(Rest.Stool, NookX - 0.5f, NookZ, 90f, NookX - 0.58f, NookZ + 0.47f, 0, -1), Sit(Rest.Stool, NookX + 0.5f, NookZ, 270f, NookX + 0.58f, NookZ + 0.47f, 1, -1),
+            // Across the rug from the first one.
+            Sit(Rest.Beanbag, -0.955f, 0.441f, 60f, -0.69f, 0.84f),
         };
 
         /// <summary>Next to every seat at a TV, where the rest of a very long controller cord ends up.</summary>
         public static readonly Vector2[] Slack =
         {
             new Vector2(-0.52f, 0.28f), new Vector2(0.42f, -0.34f), new Vector2(1.16f, -0.16f), new Vector2(1.62f, -0.30f),
-            new Vector2(-1.42f, -0.22f), new Vector2(-1.42f, -0.84f), new Vector2(-1.42f, -1.46f),
-            new Vector2(1.72f, -0.94f), new Vector2(2.46f, -1.26f), new Vector2(1.05f, -1.25f), new Vector2(1.41f, -1.88f),
+            new Vector2(-0.24f, -0.10f), new Vector2(0.96f, -0.34f), new Vector2(1.62f, -0.26f),
+            new Vector2(-2.99f, -1.66f), new Vector2(-3.06f, -1.12f), default, default, // on the bar
+            default, default, new Vector2(-0.66f, -0.24f),
         };
 
         public static readonly Spot[] Spots =
         {
             new Spot { What = Use.Wardrobe, At = new Vector2(2.55f, 2.1f), From = new Vector2(2.5f, 1.5f), Reach = 0.75f },
-            new Spot { What = Use.Phone, At = new Vector2(-2.6f, 0.66f), From = new Vector2(-2.2f, 0.72f), Reach = 0.7f },
+            new Spot { What = Use.Phone, At = new Vector2(-0.80f, -1.20f), From = new Vector2(-1.08f, -0.74f), Reach = 0.7f },
             new Spot { What = Use.Boombox, At = new Vector2(-1.02f, 2.2f), From = new Vector2(-1.02f, 1.82f), Reach = 0.6f },
             new Spot { What = Use.Lights, At = new Vector2(-1.68f, 2.45f), From = new Vector2(-1.72f, 1.95f), Reach = 0.45f },
             new Spot { What = Use.Door, At = new Vector2(DoorX, 2.4f), From = Mat, Reach = 0.8f },
             new Spot { What = Use.Shelf, At = new Vector2(NookX, -Deep - NookDeep + 0.13f), From = new Vector2(NookX, ShelfWalk), Reach = 0.34f, Along = 0.95f },
             new Spot { What = Use.Arcade, At = new Vector2(ArcadeX - 0.25f, ArcadeZ), From = new Vector2(1.90f, ArcadeZ + 0.19f), Reach = 0.55f },
-            new Spot { What = Use.Fridge, At = new Vector2(FridgeX, FridgeFront), From = FridgeStand, Reach = 0.6f },
-            new Spot { What = Use.Catalogue, At = new Vector2(-0.80f, -0.62f), From = new Vector2(-0.30f, -0.62f), Reach = 0.6f },
+            new Spot { What = Use.Fridge, At = On(ByCounter(new Vector3(FridgeX, 0f, FridgeFront))), From = FridgeStand, Reach = 0.6f },
+            new Spot { What = Use.Catalogue, At = new Vector2(-1.45f, -1.72f), From = new Vector2(-1.45f, -1.22f), Reach = 0.6f },
         };
 
         // ------------------------------------------------------------------ the catalogue, and the mail
 
         /// <summary>Where the hips of whoever reads the catalogue are, flat on their stomach, and which way they face.</summary>
-        public static Vector2 Reads => Thing("Catalogue").At + new Vector2(0.72f, 0f);
-        public const float ReadTurn = 270f;
+        public static Vector2 Reads => Thing("Catalogue").At + new Vector2(0f, 0.72f);
+        public const float ReadTurn = 180f;
         /// <summary>Where the slot in the front door is while that's shut, and where you stand to put something through it.</summary>
         public static readonly Vector3 MailSlot = new Vector3(DoorX, 0.942f, Deep + 0.015f);
         public static readonly Vector2 MailStand = new Vector2(DoorX, 2.06f);
         /// <summary>Where parcels are left, where you stand to pick one up, and where you open it.</summary>
-        public static readonly Vector2 Doorstep = new Vector2(DoorX + 0.12f, 3.02f), LiftStand = new Vector2(DoorX + 0.12f, 2.62f), UnboxStand = new Vector2(-1.62f, 0.96f);
+        public static readonly Vector2 Doorstep = new Vector2(DoorX + 0.12f, 3.02f), LiftStand = new Vector2(DoorX + 0.12f, 2.62f), UnboxStand = new Vector2(-2.06f, 0.78f);
         public const float UnboxTurn = 168f;
 
         // ------------------------------------------------------------------ the arcade
@@ -216,77 +238,85 @@ namespace Den.Sim
 
         // ------------------------------------------------------------------ the nook
 
-        /// <summary>Along here you get by between the table and the shelf, and past the stools: nearest to a wall.</summary>
-        const float ShelfWalk = NookZ - 0.535f, PastLeft = NookLeft + 0.26f, PastRight = NookRight - 0.26f, TableFront = NookZ + 0.47f;
+        /// <summary>Along here you get by between the table and the shelf.</summary>
+        const float ShelfWalk = NookZ - 0.535f;
 
         public static bool InNook(Vector2 p, float more = 0f) => p.y < -Deep - more && p.x > NookLeft && p.x < NookRight;
-        public static bool InKitchen(Vector2 p, float more = 0f) => p.y < -Deep - more && p.x > KitchenLeft && p.x < KitchenRight;
+        public static bool InKitchen(Vector2 p, float more = 0f) => p.x < -Wide - more;
 
-        /// <summary>From one of the two spots you can see the other: nothing but the wall with the nook and the kitchen behind it counts.</summary>
+        /// <summary>From one of the two spots you can see the other: nothing counts but the wall that the nook is behind, and the one that the kitchen is behind.</summary>
         public static bool Sees(Vector3 from, Vector3 to)
         {
-            bool here = from.z < -Deep, over = to.z < -Deep, nook = (here ? from.x : to.x) > (NookLeft + KitchenRight) / 2f;
-            if (!here && !over) return true;
-            if (here && over) return nook == to.x > (NookLeft + KitchenRight) / 2f;
-            Vector3 there = Vector3.Lerp(from, to, (from.z + Deep) / (from.z - to.z));
-            return nook ? there.x > NookLeft && there.x < NookRight && there.y < NookTall : there.x > KitchenLeft && there.x < KitchenRight && there.y < KitchenTall;
-        }
-
-        /// <summary>In the nook the table is in the way: round it, by the side that's nearer. False if it isn't between them and where they go.</summary>
-        public static bool Round(Vector2 at, Vector2 to, out Vector2 by)
-        {
-            by = to;
-            bool Behind(Vector2 p) => InNook(p) && p.y < NookZ - 0.4f;
-            bool here = Behind(at), there = Behind(to);
-            if (here == there) return false;
-            float x = Mathf.Abs(at.x - PastLeft) < Mathf.Abs(at.x - PastRight) ? PastLeft : PastRight;
-            bool lane = Mathf.Abs(at.x - x) < 0.08f;
-            by = new Vector2(x, here == lane ? TableFront : ShelfWalk);
+            if (from.z < -Deep != to.z < -Deep)
+            {
+                Vector3 gap = Vector3.Lerp(from, to, (from.z + Deep) / (from.z - to.z));
+                if (gap.x < NookLeft || gap.x > NookRight || gap.y > NookTall) return false;
+            }
+            if (from.x < -Wide != to.x < -Wide)
+            {
+                Vector3 gap = Vector3.Lerp(from, to, (from.x + Wide) / (from.x - to.x));
+                if (gap.y > HatchTall || !(gap.z > WayNear && gap.z < WayFar || gap.y > BarTop && gap.z > HatchNear && gap.z < HatchFar)) return false;
+            }
             return true;
         }
 
         // ------------------------------------------------------------------ the kitchen
 
-        /// <summary>The middle of the fridge, and its door: how wide, how high it begins and ends, and how far it opens in degrees. It turns on the side by the wall.</summary>
+        /// <summary>
+        /// The fridge, the stove and what's between them stand along the far side. They have numbers of their own: x along the counter,
+        /// from right to left for whoever stands in front of it, z out from it. This is where (0, 0) of those is in the room, and which way z goes.
+        /// </summary>
+        public const float CounterX = -1.01f, CounterZ = -1.39f, CounterTurn = 90f;
+        /// <summary>From the counter's own numbers to the room's.</summary>
+        public static Vector3 ByCounter(Vector3 own) => new Vector3(CounterX + own.z, own.y, CounterZ - own.x);
+        static Vector2 On(Vector3 p) => new Vector2(p.x, p.z);
+
+        /// <summary>The middle of the fridge, and its door: how wide, how high it begins and ends, and how far it opens in degrees. It turns on the side by the end wall.</summary>
         public const float FridgeX = -2.25f, FridgeFront = -3.54f, FridgeWide = 0.60f, FridgeLow = 0.10f, FridgeTall = 1.55f, FridgeTurn = 88f;
         /// <summary>The top of the worktop, and the microwave on it: its middle, and what of its front opens.</summary>
         public const float WorkTop = 0.86f, MicroX = -1.685f, MicroFront = -3.64f, MicroWide = 0.44f, MicroTall = 0.26f, MicroLeaf = 0.31f, MicroTurn = 96f;
-        /// <summary>Where you stand to open the fridge, at the microwave, and where you eat: with your face to the living room.</summary>
-        public static Vector2 FridgeStand => new Vector2(-1.92f, -3.02f);
-        public static Vector2 MicroStand => new Vector2(-1.72f, -3.27f);
-        public static Vector2 EatStand => new Vector2(-1.60f, -2.93f);
+        /// <summary>Where you stand to open the fridge, at the microwave, and where you eat, and which way you look then, out over the bar. CookTurn: with your face to the fridge and the stove.</summary>
+        public static Vector2 FridgeStand => On(ByCounter(new Vector3(-1.92f, 0f, -3.02f)));
+        public static Vector2 MicroStand => On(ByCounter(new Vector3(-1.72f, 0f, -3.27f)));
+        public static readonly Vector2 EatStand = new Vector2(-4.02f, 0.60f);
+        public const float EatTurn = 130f, CookTurn = CounterTurn + 180f;
 
-        /// <summary>What the two doors turn on. Shut, they reach from there to the right and to the left, for whoever stands in front.</summary>
+        /// <summary>What the two doors turn on, by the counter's own numbers. Shut, they reach from there to the left and to the right, for whoever stands in front.</summary>
         public static readonly Vector3 FridgeHinge = new Vector3(FridgeX - FridgeWide / 2f + 0.012f, 0f, FridgeFront - 0.05f), MicroHinge = new Vector3(MicroX + MicroWide / 2f - 0.010f, WorkTop + 0.012f, MicroFront - 0.014f);
 
-        /// <summary>The fridge's handle, with its door that far open, 0 to 1.</summary>
+        /// <summary>The fridge's handle, with its door that far open, 0 to 1. And where you pull at the microwave's.</summary>
         public static Vector3 FridgeHandle(float open)
         {
             float a = FridgeTurn * open * Mathf.Deg2Rad, along = FridgeWide - 0.075f, out_ = 0.092f;
-            return FridgeHinge + new Vector3(Mathf.Cos(a) * along - Mathf.Sin(a) * out_, 0.98f, Mathf.Sin(a) * along + Mathf.Cos(a) * out_);
+            return ByCounter(FridgeHinge + new Vector3(Mathf.Cos(a) * along - Mathf.Sin(a) * out_, 0.98f, Mathf.Sin(a) * along + Mathf.Cos(a) * out_));
         }
+        public static readonly Vector3 MicroHandle = ByCounter(MicroHinge + new Vector3(-MicroLeaf + 0.03f, MicroTall * 0.45f, 0.03f));
 
         /// <summary>How high the fridge's three shelves are, and how far apart things stand on them.</summary>
         public static readonly float[] FridgeShelves = { 1.13f, 0.84f, 0.55f };
         public const float FridgeStep = 0.25f, FridgeZ = -3.76f;
         /// <summary>Where a dish stands in there: two on every shelf, the first one at the top, on the left for whoever looks in.</summary>
-        public static Vector3 OnShelf(Food food)
+        public static Vector3 OnShelf(Food food) => ByCounter(Shelved(food));
+        static Vector3 Shelved(Food food)
         {
             int i = Mathf.Clamp((int)food - 1, 0, 5);
             return new Vector3(FridgeX + (0.5f - i % 2) * FridgeStep, FridgeShelves[i / 2], FridgeZ);
         }
-        /// <summary>Where the hand goes for it, and where it puts something into the microwave.</summary>
-        public static Vector3 InFridge(Food food) => OnShelf(food) + new Vector3(0f, 0.07f, 0.06f);
-        public static readonly Vector3 MicroPlate = new Vector3(MicroX + 0.055f, WorkTop + 0.045f, MicroFront - 0.15f), InMicro = MicroPlate + new Vector3(0f, 0.045f, 0.05f);
+        /// <summary>Where the hand goes for it, where a plate stands in the microwave (by the counter's own numbers, and in the room), and where a hand puts something onto that.</summary>
+        public static Vector3 InFridge(Food food) => ByCounter(Shelved(food) + new Vector3(0f, 0.07f, 0.06f));
+        public static readonly Vector3 OwnPlate = new Vector3(MicroX + 0.055f, WorkTop + 0.045f, MicroFront - 0.15f), MicroPlate = ByCounter(OwnPlate), InMicro = ByCounter(OwnPlate + new Vector3(0f, 0.045f, 0.05f));
 
         /// <summary>Where they stand while they get something to eat and eat it.</summary>
         public static Vector2 Snacks(Food food, float clock)
         {
             if (clock < Kitchen.OpenAt - 0.05f) return FridgeStand;
-            if (clock < Kitchen.GrabAt + 0.05f) return new Vector2(OnShelf(food).x + 0.16f, -3.27f);
+            if (clock < Kitchen.GrabAt + 0.05f) return On(ByCounter(new Vector3(Shelved(food).x + 0.16f, 0f, -3.27f)));
             if (clock < Kitchen.ShutAt - 0.1f) return FridgeStand;
             return clock < Kitchen.EatsAt(food) - 0.1f ? MicroStand : EatStand;
         }
+
+        /// <summary>The board for the cups, over the hatch: its middle, against the wall.</summary>
+        public static readonly Vector3 CupBoard = new Vector3(-Wide, 2.13f, -0.89f);
 
         // ------------------------------------------------------------------ the games on the table
 
@@ -384,22 +414,99 @@ namespace Den.Sim
                     }
                     p = t.At + Turned(q, t.Turn);
                 }
-                if (p.y < -Deep + body) // in the nook, in the kitchen, or in the wall next to one of them
-                {
-                    Vector2 nook = new Vector2(Mathf.Clamp(p.x, NookLeft + body, NookRight - body), Mathf.Max(p.y, -Deep - NookDeep + body)), room = new Vector2(Mathf.Clamp(p.x, -Wide + body, Wide - body), -Deep + body);
-                    Vector2 kitchen = new Vector2(Mathf.Clamp(p.x, KitchenLeft + body, KitchenRight - body), Mathf.Max(p.y, -Deep - KitchenDeep + body));
-                    if ((kitchen - p).sqrMagnitude < (nook - p).sqrMagnitude) nook = kitchen;
-                    p = (nook - p).sqrMagnitude < (room - p).sqrMagnitude ? nook : room;
-                    continue;
-                }
-                p.x = Mathf.Clamp(p.x, -Wide + body, Wide - body);
-                bool inDoor = outdoors && Mathf.Abs(p.x - DoorX) < DoorWide * 0.5f - body + 0.1f;
-                p.y = Mathf.Min(p.y, inDoor ? Porch.y : Deep - body);
+                p = Inside(p, body, outdoors);
             }
             return p;
         }
 
-        public static bool Blocked(Vector2 p, float body = Body) => (Clear(p, body) - p).sqrMagnitude > 1e-5f;
+        /// <summary>The nearest place that's in one of the rooms, or on the way from one into the next. Those ways reach into both of them.</summary>
+        static Vector2 Inside(Vector2 p, float body, bool outdoors)
+        {
+            Vector2 Within(float x0, float x1, float z0, float z1) => new Vector2(Mathf.Clamp(p.x, x0 + body, x1 - body), Mathf.Clamp(p.y, z0 + body, z1 - body));
+            Vector2 best = Within(-Wide, Wide, -Deep, Deep);
+            void Or(Vector2 q) { if ((q - p).sqrMagnitude < (best - p).sqrMagnitude) best = q; }
+            Or(Within(NookLeft, NookRight, -Deep - NookDeep, -Deep + 1f));
+            Or(Within(KitchenLeft, KitchenRight, KitchenNear, KitchenFar));
+            Or(Within(KitchenRight - 0.6f, -Wide + 0.6f, WayNear, WayFar));
+            if (outdoors) Or(Within(DoorX - DoorWide / 2f - 0.1f, DoorX + DoorWide / 2f + 0.1f, Deep - 1f, Porch.y + body));
+            return best;
+        }
+
+        /// <summary>Somebody there would be in a wall or in something that stands around.</summary>
+        public static bool Blocked(Vector2 p, float body = Body)
+        {
+            if ((Inside(p, body, false) - p).sqrMagnitude > 1e-5f) return true;
+            float need = body - 0.003f;
+            foreach (var t in Things)
+            {
+                if (t.Half == Vector2.zero) continue;
+                float reach = need + (t.Round ? t.Half.x : t.Half.x + t.Half.y);
+                if (Mathf.Abs(p.x - t.At.x) < reach && Mathf.Abs(p.y - t.At.y) < reach && t.Off(p) < need) return true;
+            }
+            return false;
+        }
+
+        // ------------------------------------------------------------------ the way from one place to another
+
+        /// <summary>Corners to turn at: with these, there's a way from everywhere to everywhere that's made of straight lines.</summary>
+        static readonly Vector2[] corners =
+        {
+            // Round the couch, from its left end to its right one, and in front of it.
+            new Vector2(-1.90f, -0.55f), new Vector2(-1.90f, -1.75f), new Vector2(-0.90f, -2.13f), new Vector2(0.67f, -2.05f), new Vector2(1.90f, -1.72f), new Vector2(1.90f, -0.50f), new Vector2(-0.30f, -0.45f), new Vector2(1.35f, -0.42f),
+            // Between the rug and the TV, and past the bean bags.
+            new Vector2(-0.50f, 0.88f), new Vector2(0.30f, 0.98f), new Vector2(1.22f, 0.98f), new Vector2(1.50f, 0.25f), new Vector2(-0.55f, 0.20f), new Vector2(-1.30f, 1.10f), new Vector2(-1.98f, 0.30f), new Vector2(-2.10f, 1.00f), new Vector2(-1.30f, -0.50f),
+            // Through the doorway, and along between the bar and the stove.
+            new Vector2(-2.86f, 0.99f), new Vector2(-3.50f, 0.99f), new Vector2(-3.98f, 0.62f), new Vector2(-4.23f, 0.30f), new Vector2(-4.23f, -1.00f), new Vector2(-4.20f, -2.05f), new Vector2(-3.60f, -2.20f),
+            // Round the table in the nook.
+            new Vector2(0.67f, -2.62f), new Vector2(NookLeft + 0.26f, NookZ + 0.47f), new Vector2(NookLeft + 0.26f, ShelfWalk), new Vector2(NookX, ShelfWalk), new Vector2(NookRight - 0.26f, ShelfWalk), new Vector2(NookRight - 0.26f, NookZ + 0.47f),
+        };
+        static float[,] apart; // how far it is from one corner to another, on foot
+        static readonly Dictionary<Vector2, float[]> ends = new Dictionary<Vector2, float[]>(); // and from each of them to where somebody goes: that's nearly always one of the same few places
+
+        /// <summary>You can walk straight from a to b. What's right at either end doesn't count: they may stand up close to something, and want to.</summary>
+        static bool Open(Vector2 a, Vector2 b, float body)
+        {
+            Vector2 way = b - a;
+            float far = way.magnitude;
+            for (float d = 0.12f; d < far - 0.1f; d += 0.06f) if (Blocked(a + way / far * d, body)) return false;
+            return true;
+        }
+
+        static void Measure()
+        {
+            int n = corners.Length;
+            var all = new float[n, n];
+            for (int i = 0; i < n; i++)
+                for (int k = 0; k < i; k++) all[i, k] = all[k, i] = Open(corners[i], corners[k], Body - 0.04f) && Open(corners[k], corners[i], Body - 0.04f) ? (corners[i] - corners[k]).magnitude : 1e6f;
+            for (int by = 0; by < n; by++) for (int i = 0; i < n; i++) for (int k = 0; k < n; k++) all[i, k] = Mathf.Min(all[i, k], all[i, by] + all[by, k]);
+            apart = all;
+        }
+
+        /// <summary>Where to walk to first on the way to a place: straight there if nothing's in between, or else to the corner that makes for the shortest way.</summary>
+        public static Vector2 Way(Vector2 from, Vector2 to)
+        {
+            const float body = Body - 0.04f; // as close as they walk past something
+            if (Open(from, to, body)) return to;
+            if (!ends.TryGetValue(to, out var rest))
+            {
+                if (apart == null) Measure();
+                if (ends.Count > 60) ends.Clear();
+                rest = new float[corners.Length];
+                for (int i = 0; i < rest.Length; i++) rest[i] = 1e6f;
+                for (int k = 0; k < rest.Length; k++)
+                    if (Open(corners[k], to, body)) for (int i = 0; i < rest.Length; i++) rest[i] = Mathf.Min(rest[i], apart[i, k] + (to - corners[k]).magnitude);
+                ends[to] = rest;
+            }
+            Vector2 best = to;
+            float least = 1e5f;
+            for (int i = 0; i < corners.Length; i++)
+            {
+                float far = (corners[i] - from).magnitude;
+                if (far < 0.06f || far + rest[i] >= least || !Open(from, corners[i], body)) continue;
+                least = far + rest[i]; best = corners[i];
+            }
+            return best;
+        }
 
         /// <summary>For Art/Den.</summary>
         public static string Json()
@@ -410,11 +517,15 @@ namespace Den.Sim
             s.Append("{\n \"wide\": ").Append(N(Wide)).Append(", \"deep\": ").Append(N(Deep)).Append(", \"tall\": ").Append(N(Tall));
             s.Append(",\n \"door\": [").Append(N(DoorX)).Append(", ").Append(N(DoorWide)).Append(", ").Append(N(DoorTall)).Append(']');
             s.Append(",\n \"nook\": [").Append(string.Join(", ", N(NookLeft), N(NookRight), N(NookDeep), N(NookTall))).Append(']');
-            s.Append(",\n \"kitchen\": [").Append(string.Join(", ", N(KitchenLeft), N(KitchenRight), N(KitchenDeep), N(KitchenTall))).Append(']');
+            s.Append(",\n \"kitchen\": [").Append(string.Join(", ", N(KitchenLeft), N(KitchenRight), N(KitchenNear), N(KitchenFar))).Append(']');
+            s.Append(",\n \"hatch\": [").Append(string.Join(", ", N(HatchNear), N(HatchFar), N(HatchTall), N(WayNear), N(WayFar))).Append(']');
+            s.Append(",\n \"bar\": [").Append(string.Join(", ", N(BarLeft), N(BarRight), N(BarTop), N(BarHeight))).Append(']');
+            s.Append(",\n \"counter\": [").Append(string.Join(", ", N(CounterX), N(CounterZ), N(CounterTurn))).Append(']');
+            s.Append(",\n \"cups\": [").Append(string.Join(", ", N(CupBoard.x), N(CupBoard.y), N(CupBoard.z))).Append(']');
             s.Append(",\n \"fridge\": [").Append(string.Join(", ", N(FridgeX), N(FridgeFront), N(FridgeWide), N(FridgeLow), N(FridgeTall), N(FridgeStep), N(FridgeZ), N(FridgeShelves[0]), N(FridgeShelves[1]), N(FridgeShelves[2]))).Append(']');
-            s.Append(",\n \"micro\": [").Append(string.Join(", ", N(MicroX), N(MicroFront), N(MicroWide), N(MicroTall), N(MicroLeaf), N(WorkTop), N(MicroPlate.x), N(MicroPlate.y), N(MicroPlate.z))).Append(']');
+            s.Append(",\n \"micro\": [").Append(string.Join(", ", N(MicroX), N(MicroFront), N(MicroWide), N(MicroTall), N(MicroLeaf), N(WorkTop), N(OwnPlate.x), N(OwnPlate.y), N(OwnPlate.z))).Append(']');
             foreach (var tv in Tvs)
-                s.Append(tv.Turn == 180f ? ",\n \"screen\": [" : ",\n \"screen2\": [").Append(string.Join(", ", N(tv.Screen.x), N(tv.Screen.y), N(tv.Screen.z), N(tv.Wide), N(tv.Tall))).Append(']');
+                s.Append(tv.Turn == 180f ? ",\n \"screen\": [" : ",\n \"screen2\": [").Append(string.Join(", ", N(tv.Screen.x), N(tv.Screen.y), N(tv.Screen.z), N(tv.Wide), N(tv.Tall), N(tv.Turn), N(tv.Console.x), N(tv.Console.y), N(tv.Console.z))).Append(']');
             s.Append(",\n \"things\": {");
             for (int i = 0; i < Things.Length; i++)
                 s.Append(i > 0 ? "," : "").Append("\n  \"").Append(Things[i].Name).Append("\": [").Append(string.Join(", ", N(Things[i].At.x), N(Things[i].At.y), N(Things[i].Turn))).Append(']');

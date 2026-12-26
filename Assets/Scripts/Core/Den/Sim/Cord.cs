@@ -5,7 +5,7 @@ namespace Den.Sim
 {
     /// <summary>
     /// A controller's cord: from the hands to its plug, which is held, thrown to the console, or in it. It hangs behind the plug while
-    /// that flies, and sinks to the floor after it, where it lies in an idle curve. In the room's own metres.
+    /// that flies, and sinks to the floor after it, where it lies in an idle curve, or onto the bar. In the room's own metres.
     /// </summary>
     public sealed class Cord
     {
@@ -44,10 +44,14 @@ namespace Den.Sim
         /// <summary>It's out of sight: next time it begins anew.</summary>
         public void Stow() => shown = laid = false;
 
+        /// <summary>It belongs to somebody at the bar, and stays up there.</summary>
+        bool high;
+        float Ground(float x, float z) => high ? Floor.BarTop : Floor.Ground(x, z);
+
         /// <summary>What a cord at (x, z) comes to lie on: the floor, or a leg, which it slants up to and down from.</summary>
         float Under(float x, float z)
         {
-            float top = Floor.Ground(x, z);
+            float top = Ground(x, z);
             if (!OverLegs) return top + Thick;
             for (int i = 0; i < Legs.Length; i++)
             {
@@ -88,6 +92,7 @@ namespace Den.Sim
         /// </summary>
         public void Step(float dt, Vector3 from, Vector3 way, Vector3 home, Vector3 aims, Vector3 port, Vector3 face, float plug, float sunk, float side, int seat)
         {
+            high = seat >= 0 && Floor.Seats[seat].Kind == Rest.Bar;
             back = Mathf.MoveTowards(back, shown && plug < gone ? 1f : 0f, dt / 0.12f);
             gone = shown ? Mathf.MoveTowards(gone, plug, dt / 0.3f) : plug;
             slack = shown ? Mathf.MoveTowards(slack, sunk, dt / 0.4f) : sunk;
@@ -97,7 +102,7 @@ namespace Den.Sim
             Vector3 end = Fly(home, port, face, k, out Vector3 heads);
             Plug = end;
             heads = Vector3.Lerp(aims, heads, Mathf.Clamp01(u * 5f)).normalized;
-            Way = shown ? Vector3.Lerp(Way, heads, 1f - Mathf.Exp(-dt * 24f)).normalized : heads;
+            Way = shown ? Vector3.Lerp(Way, heads, 1f - Mathf.Exp(-dt * (high ? 15f : 24f))).normalized : heads; // up there it hasn't far to go, and turns more gently
             shown = true;
 
             if (!laid && plug > 0f) { laid = true; Choose(from, way, port, face, side, seat); }
@@ -138,18 +143,19 @@ namespace Den.Sim
                 float e = Q.Ease(t);
                 return new Vector3(Mathf.Lerp(hangs.x, lies.x, e), Mathf.Lerp(hangs.y, lies.y, t * t), Mathf.Lerp(hangs.z, lies.z, e));
             }
-            Vector3 Lies(float at, float out_) { Vector3 p = Vector3.Lerp(from, end, at) + across * (out_ * roomy); p.y = Floor.Ground(p.x, p.z) + Thick; return p; }
+            Vector3 Lies(float at, float out_) { Vector3 p = Vector3.Lerp(from, end, at) + across * (out_ * roomy); p.y = Ground(p.x, p.z) + Thick; return p; }
 
             if (loops > 0 && seat >= 0 && seat < Floor.Slack.Length)
             {
                 // Round and round on the floor, never quite the same way. One loop after the other slips out of their hands.
                 Vector2 pile = Floor.Slack[seat];
+                float small = high ? 0.42f : 1f; // there's a lot less room on the bar
                 int most = loops * PerLoop;
                 for (int i = 0; i <= most; i++)
                 {
-                    float loop = i / (float)PerLoop, turn = side * i * 2f * Mathf.PI / PerLoop + seat, wobble = Mathf.PerlinNoise(loop * 1.7f + seat, 3.1f), wide = 0.13f + 0.09f * wobble;
-                    Vector3 round = new Vector3(Mathf.Cos(turn), 0f, Mathf.Sin(turn) * 0.85f), drift = new Vector3(Mathf.PerlinNoise(loop * 0.9f, 7.7f + seat) - 0.5f, 0f, Mathf.PerlinNoise(8.3f + seat, loop * 0.9f) - 0.5f) * 0.16f;
-                    Vector3 lies = new Vector3(pile.x, Floor.Ground(pile.x, pile.y) + Thick + 0.0045f * loop * (0.7f + 0.6f * wobble), pile.y) + drift + round * wide;
+                    float loop = i / (float)PerLoop, turn = side * i * 2f * Mathf.PI / PerLoop + seat, wobble = Mathf.PerlinNoise(loop * 1.7f + seat, 3.1f), wide = (0.13f + 0.09f * wobble) * small;
+                    Vector3 round = new Vector3(Mathf.Cos(turn), 0f, Mathf.Sin(turn) * 0.85f), drift = new Vector3(Mathf.PerlinNoise(loop * 0.9f, 7.7f + seat) - 0.5f, 0f, Mathf.PerlinNoise(8.3f + seat, loop * 0.9f) - 0.5f) * (0.16f * small);
+                    Vector3 lies = new Vector3(pile.x, Ground(pile.x, pile.y) + Thick + 0.0045f * loop * (0.7f + 0.6f * wobble), pile.y) + drift + round * wide;
                     knots.Add(Sinks(b + Vector3.down * (0.05f + 0.0015f * loop) + round * 0.045f, lies, Mathf.Clamp01(sunk * 1.6f - 0.6f * i / most)));
                 }
             }
@@ -166,7 +172,7 @@ namespace Den.Sim
                 Vector3 p0 = knots[n], p1 = knots[n + 1], p2 = knots[n + 2], p3 = knots[n + 3];
                 Vector3 p = 0.5f * (2f * p1 + (p2 - p0) * t + (2f * p0 - 5f * p1 + 4f * p2 - p3) * t * t + (3f * p1 - p0 - 3f * p2 + p3) * t * t * t);
                 float under = Under(p.x, p.z);
-                if (p.y < under) { lifted += under - Mathf.Max(p.y, Floor.Ground(p.x, p.z) + Thick); p.y = under; }
+                if (p.y < under) { lifted += under - Mathf.Max(p.y, Ground(p.x, p.z) + Thick); p.y = under; }
                 Line[i] = p;
             }
             return lifted;

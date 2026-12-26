@@ -106,6 +106,7 @@ public partial class GameManager
             case Use.Seat when Floor.Seats[seat].Kind == Rest.Stool: return "Play " + ToyNames[(int)party.Table.Kind];
             case Use.Shelf: return "Pick a game";
             case Use.Fridge: return Mine(p) && FridgeOf(p).Eaten != Food.None ? "Look into the fridge" : "Get something to eat";
+            case Use.Seat when Floor.Seats[seat].Kind == Rest.Bar: return Floor.Seats[seat].Plays ? "Sit at the bar: play on the small TV" : "Sit at the bar";
             case Use.Seat: return Floor.Seats[seat].Kind == Rest.Couch ? "Sit on the couch" : Floor.Seats[seat].Kind == Rest.Beanbag ? "Flop into the bean bag" : "Sit on the floor";
             case Use.Wardrobe: return "Get changed";
             case Use.Arcade: return "Play Vector Sector";
@@ -167,7 +168,7 @@ public partial class GameManager
         string turn = own ? padded ? "Press the right stick to see the room" : (den.Views > 1 ? "Mouse, I J K L: look  ·  " : "") + "V: see the room  ·  Esc: menu" : den.AtNook ? "Walk towards you to go back" : padded ? "Right stick turns the room" : "Q and E or right-drag turn the room";
         string walk = padded ? "Stick to walk, A to use" : rival == Rival.Friend ? $"{UI.Colored("WASD + Space", Tint(0))}   {UI.Colored("Arrows + Enter", Tint(1))}" : "WASD + Space, or click";
         var self = party.Guests[Me];
-        string next = self.Side >= 0 ? InGame(self) ? HowTo(padded) : "Waiting for somebody to sit down across from you" : LocalLinked ? WhyNot() ?? "Ready" : LooksOn(self) ? party.Playing(self.Tv) >= 0 ? "Tuning in" + Dots() : "Both controllers are taken: stay to watch, or try the other TV" : Floor.InKitchen(self.At) ? self.Now == Doing.Snacking ? "Enjoy your meal" : self.Fed != Food.None ? $"{Kitchen.Of(self.Fed).Name}: {Kitchen.Of(self.Fed).Short.ToLower()} in your next match" : "Get something out of the fridge: it helps in your next match" : den.AtNook ? "Pick a game off the shelf, then sit down at the table" : "Sit down to play";
+        string next = self.Side >= 0 ? InGame(self) ? HowTo(padded) : "Waiting for somebody to sit down across from you" : LocalLinked ? WhyNot() ?? "Ready" : LooksOn(self) ? party.Playing(self.Tv) >= 0 ? "Tuning in" + Dots() : self.Seat >= 0 && Floor.Seats[self.Seat].Looks ? "From here you watch: to play on the small TV, take one of the two red stools" : "Both controllers are taken: stay to watch, or try the other TV" : Floor.InKitchen(self.At) ? self.Now == Doing.Snacking ? "Enjoy your meal" : self.Fed != Food.None ? $"{Kitchen.Of(self.Fed).Name}: {Kitchen.Of(self.Fed).Short.ToLower()} in your next match" : "Get something out of the fridge: it helps in your next match" : den.AtNook ? "Pick a game off the shelf, then sit down at the table" : "Sit down to play";
         int gunner = ArcadePlayer;
         Pixel.Say(new Rect(34, h - 60, w - 68, 40), gunner >= 0 ? $"{UI.Colored("P" + (gunner + 1), Tint(gunner))}  ·  {HowToShoot(gunner)}" : $"{UI.Colored(next, Pixel.Gold)}  ·  {walk}  ·  {turn}", 34, Color.white, TextAnchor.MiddleLeft);
         if (rival == Rival.None && firstSeen && over == Over.None) Pixel.Say(new Rect(34, h - 60, w - 68, 40), $"{UI.Colored("Player 2", Tint(1))}: press {(Controls.Pads > 0 ? "A or Enter" : "Enter")} to come in", 34, Pixel.Tick(1.2f) ? Color.white : Pixel.Mist, TextAnchor.MiddleRight);
