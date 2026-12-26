@@ -143,21 +143,21 @@ Shader "Hidden/Posts/Body"
             return Out(c, seen, kind == 5 ? 0 : _Who.x + kind * 0.02, Far(i.world));
         }
 
-        /// How dark the water is from what stands above it.
+        /// How dark the water is from one thing above it: a post or a master (x and z, how far up it goes, how thick).
+        float Mirrored(float4 k, float strong, float3 at, float3 way, float shaky)
+        {
+            float2 q = k.xy - at.xz;
+            float along = dot(q, way.xz) / max(dot(way.xz, way.xz), 1e-4);
+            float off = length(q - way.xz * along + shaky * 0.16), y = at.y + way.y * along, r = abs(k.w);
+            return along > 0 ? strong * smoothstep(r + 0.03, r - 0.03, off) * smoothstep(k.z + 0.12, k.z - 0.12, y + shaky * 0.8) : 0;
+        }
+
+        /// How dark it is from all of them. Two loops: Direct3D reads both sides of a ?:, and so past the end of an array.
         float Mirror(float3 at, float3 way, float shaky)
         {
             float s = 0;
-            float flat2 = max(dot(way.xz, way.xz), 1e-4);
-            for (int i = 0; i < 12; i++)
-            {
-                float4 k = i < 10 ? _Stakes[i] : _Men[i - 10];
-                float2 q = k.xy - at.xz;
-                float along = dot(q, way.xz) / flat2;
-                if (along <= 0) continue;
-                float off = length(q - way.xz * along + shaky * 0.16), y = at.y + way.y * along, r = abs(k.w);
-                float much = smoothstep(r + 0.03, r - 0.03, off) * smoothstep(k.z + 0.12, k.z - 0.12, y + shaky * 0.8);
-                s = max(s, much * (i < 10 ? 0.62 : k.w > 0 ? 0.50 : 0.16));
-            }
+            for (int i = 0; i < 10; i++) s = max(s, Mirrored(_Stakes[i], 0.62, at, way, shaky));
+            for (int m = 0; m < 2; m++) s = max(s, Mirrored(_Men[m], _Men[m].w > 0 ? 0.50 : 0.16, at, way, shaky));
             return s;
         }
 
