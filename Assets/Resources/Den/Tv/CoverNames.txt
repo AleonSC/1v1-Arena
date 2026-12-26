@@ -21,6 +21,8 @@ Skysunder
 Masquerade
 Ripcord
 CubeRage
+GoldenParachute
+DropQuiz
 RainbowsEnd
 Tightrope
 Broadside
