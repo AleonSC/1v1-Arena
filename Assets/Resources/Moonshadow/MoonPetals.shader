@@ -1,5 +1,5 @@
 // Cherry petals on the wind. The mesh is a few hundred sheets, each with its own number; they fall through a box that goes
-// along with the camera, and are nowhere indoors.
+// along with the camera, and are nowhere indoors. None is ever smaller than a dot of the picture.
 Shader "Moonshadow/Petals"
 {
     SubShader
@@ -15,8 +15,8 @@ Shader "Moonshadow/Petals"
             #pragma fragment frag
             #include "Moon.cginc"
 
-            struct appdata { float4 vertex : POSITION; float2 uv : TEXCOORD0; };
-            struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float3 world : TEXCOORD1; float3 normal : TEXCOORD2; };
+            struct appdata { float4 vertex : POSITION; };
+            struct v2f { float4 pos : SV_POSITION; float3 world : TEXCOORD0; float3 normal : TEXCOORD1; };
 
             v2f vert(appdata v)
             {
@@ -31,19 +31,17 @@ Shader "Moonshadow/Petals"
                 float a = t * (1.5 + 2.0 * h.x) + id, b = t * (1.0 + 1.7 * h.y) + id * 2.0;
                 float3 x = float3(cos(a), sin(a) * sin(b), sin(a) * cos(b)), y = normalize(cross(x, float3(sin(b), 0.3, cos(b))));
                 float size = 0.028 + 0.016 * h.z;
+                size = max(size, 1.1 * mul(UNITY_MATRIX_VP, float4(p, 1.0)).w * _MoonPixel / (_ScreenParams.y * 0.5 * abs(UNITY_MATRIX_P[1][1])));
                 if (p.y < 0.03 || MoonRoom(p) >= 0) size = 0.0;
                 o.world = p + (x * v.vertex.x + y * v.vertex.y) * size;
                 o.normal = cross(x, y);
-                o.uv = v.uv;
                 o.pos = mul(UNITY_MATRIX_VP, float4(o.world, 1.0));
                 return o;
             }
 
             float4 frag(v2f i) : SV_Target
             {
-                float2 q = i.uv * 2.0 - 1.0;
-                clip(1.0 - length(float2(q.x * 1.25, q.y)) - 0.25 * step(0.55, q.y) * (1.0 - abs(q.x) * 4.0));
-                float3 light = float3(0.80, 0.46, 0.55) * (MoonShineColor * (0.18 + 0.55 * abs(dot(normalize(i.normal), _MoonWay.xyz))));
+                float3 light = float3(1.0, 0.50, 0.66) * (MoonShineColor * (0.45 + 0.55 * abs(dot(normalize(i.normal), _MoonWay.xyz))));
                 return MoonEnd(light, i.world, 1.0);
             }
             ENDCG

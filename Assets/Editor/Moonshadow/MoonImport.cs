@@ -12,7 +12,7 @@ public class MoonImport : AssetPostprocessor
     bool Ours => assetPath.StartsWith("Assets/Resources/Moonshadow/");
 
     // Raise this after changing anything below: Unity then imports the files again.
-    public override uint GetVersion() => 1;
+    public override uint GetVersion() => 2;
 
     void OnPreprocessModel()
     {
@@ -38,17 +38,19 @@ public class MoonImport : AssetPostprocessor
         if (!Ours) return;
         var t = (TextureImporter)assetImporter;
         string name = Path.GetFileNameWithoutExtension(assetPath);
-        bool bumps = name.EndsWith("Bumps"), flat = name.StartsWith("Menu") || name.StartsWith("Icon");
+        bool flat = name.StartsWith("Menu") || name.StartsWith("Icon"), holes = name == "Leaf" || name == "Lattice";
         t.textureType = TextureImporterType.Default;
         t.maxTextureSize = 2048;
         t.npotScale = TextureImporterNPOTScale.None;
         t.alphaIsTransparency = flat;
-        t.sRGBTexture = !bumps; // those hold slopes rather than colours
         t.wrapMode = flat ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
-        t.filterMode = flat ? FilterMode.Bilinear : FilterMode.Trilinear;
-        t.mipmapEnabled = true;
-        t.anisoLevel = flat ? 1 : 8;
-        t.textureCompression = TextureImporterCompression.CompressedHQ;
+        // Every dot is meant to be seen, in just the colour it was given.
+        t.filterMode = FilterMode.Point;
+        t.anisoLevel = 1;
+        t.textureCompression = TextureImporterCompression.Uncompressed;
+        t.mipmapEnabled = name != "Skin"; // the dots next to each other there belong to different parts of the ninja
+        t.mipMapsPreserveCoverage = holes; // or trees and railings would thin out further away
+        t.alphaTestReferenceValue = 0.5f;
     }
 
     /// <summary>The scripts in Art/Moonshadow build round these numbers: do this after changing Village.cs, then run them again.</summary>

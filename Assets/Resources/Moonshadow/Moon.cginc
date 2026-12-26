@@ -1,4 +1,7 @@
-// Shared by Moonshadow's shaders: a village lit by the moon and by paper lanterns.
+// Shared by Moonshadow's shaders: a village lit by the moon and by paper lanterns, as the first PlayStation would have drawn it.
+//
+// The picture is made of large dots (_MoonPixel of the screen's own; MoonScreen.shader puts them together and takes away colours).
+// Corners jump from dot to dot, textures are dots too and slide about on what they are on, and the night swallows what is far off.
 //
 // The moon is Unity's own light, with its shadow map. Paper doesn't cast into that, because light does come through paper.
 // The lanterns are worked out here, spot by spot: every room is a box, and _MoonWalls says for each metre of its walls what
@@ -15,18 +18,40 @@
 
 float4 _MoonWay;                  // xyz: towards the moon, w: time
 float4 _MoonMood;                 // x: exposure, y: wind
+float _MoonPixel;                 // how many of the screen's own pixels a dot of the picture is wide
 float4 _MoonLampAt[MOON_LAMPS];   // where it hangs, w: how strongly it burns
 float4 _MoonLampIn[MOON_LAMPS];   // its room (-1: out in the open), how far it gets
 float4 _MoonRoomLo[MOON_ROOMS];   // corner, w: how much light goes round in there
-float4 _MoonRoomHi[MOON_ROOMS];   // corner
+float4 _MoonRoomHi[MOON_ROOMS];   // corner, w: 1 where the roof is the ceiling
+float4 _MoonRoof;                 // that roof: where its ridge is along z, how far it goes to either side, how high it starts, how steep it is
 float4 _MoonBody[MOON_BODIES];    // a ball round somebody; w: how big, 0 for nobody
 float4 _MoonRodA[MOON_BODIES * MOON_RODS]; // one end of a rod, w: how thick
 float4 _MoonRodB[MOON_BODIES * MOON_RODS]; // the other
 sampler2D _MoonRooms;             // per square metre: which room that is, on the ground (r) and upstairs (g)
 sampler2D _MoonWalls;             // per metre of a room's walls: r paper, g open, b where the paper begins, a lattice
 
-static const float3 MoonShineColor = float3(0.50, 0.68, 1.0) * 0.72;
-static const float3 MoonLampColor = float3(1.0, 0.50, 0.17);
+static const float3 MoonShineColor = float3(0.54, 0.68, 1.0) * 0.62;
+static const float3 MoonLampColor = float3(1.0, 0.52, 0.19);
+static const float3 MoonNight = float3(0.019, 0.021, 0.066); // what everything far off turns into
+
+// ---------------------------------------------------------------- corners and textures
+
+/// Corners only ever lie on whole dots of the picture. Not in the moon's shadow map, which nobody looks at.
+float4 MoonSnap(float4 pos)
+{
+    if (UNITY_MATRIX_P[3][3] > 0.5 || pos.w < 0.05) return pos;
+    float2 dots = _ScreenParams.xy * 0.5 / max(_MoonPixel, 1.0);
+    pos.xy = floor(pos.xy / pos.w * dots + 0.5) / dots * pos.w;
+    return pos;
+}
+
+/// Textures run nearly straight across the picture, whichever way the wall they are on goes away from it: the machine knew no
+/// better. (1 for the power would be as wrong as it really was, 0 is right.) The first half of that; the second is MoonUv.
+float3 MoonFlat(float2 uv, float4 pos) { float k = pow(max(pos.w, 0.6), 0.6); return float3(uv * k, k); }
+float2 MoonUv(float3 q) { return q.xy / q.z; }
+
+/// A texture, dot by dot, in the size that suits the dots of the picture.
+float4 MoonDots(sampler2D from, float2 uv) { float k = max(_MoonPixel, 1.0) * 0.8; return tex2Dgrad(from, uv, ddx(uv) * k, ddy(uv) * k); }
 
 // ---------------------------------------------------------------- noise
 
@@ -65,7 +90,7 @@ float3 MoonTex(float3 c)
     #endif
 }
 
-/// Light to screen colour, bright things rolled off. What is very bright goes past 1, which is what the bloom looks for.
+/// Light to screen colour, bright things rolled off.
 float3 MoonOut(float3 light)
 {
     light *= _MoonMood.x;
@@ -74,7 +99,6 @@ float3 MoonOut(float3 light)
     float top = peak * (2.51 * peak + 0.03) / (peak * (2.43 * peak + 0.59) + 0.14);
     float3 c = light * (2.51 * light + 0.03) / (light * (2.43 * light + 0.59) + 0.14);
     c = saturate(lerp(c, light * (top / max(peak, 1e-4)), 0.75));
-    c *= 1.0 + saturate((peak - 2.0) * 0.12);
     #ifdef UNITY_COLORSPACE_GAMMA
     return pow(max(c, 0.0), 0.4545);
     #else
@@ -84,28 +108,17 @@ float3 MoonOut(float3 light)
 
 // ---------------------------------------------------------------- the night
 
-/// The sky without stars and clouds; also what comes back from anything that shines.
+/// The sky without stars; also what comes back from anything that shines.
 float3 MoonSky(float3 d)
 {
     float up = saturate(d.y);
-    float3 c = lerp(float3(0.070, 0.105, 0.165), float3(0.010, 0.019, 0.048), 1.0 - pow(1.0 - up, 2.6));
-    c = lerp(c, float3(0.020, 0.028, 0.046), smoothstep(0.0, -0.3, d.y));
+    float3 c = lerp(MoonNight * 1.35, float3(0.009, 0.010, 0.038), 1.0 - pow(1.0 - up, 2.2));
     float near = saturate(dot(d, _MoonWay.xyz) * 0.5 + 0.5);
-    return c + float3(0.10, 0.15, 0.25) * (pow(near, 9.0) * 0.55 + pow(near, 90.0) * 0.9);
+    return c + float3(0.05, 0.06, 0.13) * (pow(near, 9.0) * 0.5 + pow(near, 60.0) * 0.8);
 }
 
-/// Night air over distance, and mist that lies low and drifts.
-float3 MoonAir(float3 c, float3 p)
-{
-    float3 d = p - _WorldSpaceCameraPos;
-    float far = length(d);
-    float3 sky = MoonSky(normalize(float3(d.x, max(d.y, 0.0) * 0.5 + 0.02 * far, d.z)));
-    float away = far * 0.0135;
-    c = lerp(sky * 0.85, c, exp(-away * away));
-    float2 q = p.xz * 0.16 + float2(_MoonWay.w * 0.035, _MoonWay.w * 0.02);
-    float low = saturate((1.5 - p.y) * 0.45) * (0.35 + 0.65 * MoonNoise(q) + 0.5 * saturate(1.0 - abs(p.z) * 0.22));
-    return lerp(c, float3(0.075, 0.110, 0.170), saturate(low * (1.0 - exp(-far * 0.045)) * 0.62));
-}
+/// What is far off goes into the night, evenly from one distance to another.
+float3 MoonAir(float3 c, float3 p) { return lerp(c, MoonNight, saturate((length(p - _WorldSpaceCameraPos) - 11.0) / 41.0) * 0.94); }
 
 // ---------------------------------------------------------------- rooms
 
@@ -117,6 +130,8 @@ int MoonRoom(float3 p)
     float2 t = tex2Dlod(_MoonRooms, float4(at, 0.0, 0.0)).rg;
     int r = (int)floor((p.y > 3.13 ? t.g : t.r) * 255.0 + 0.5) - 1;
     if (r < 0) return -1;
+    // A room without a ceiling ends at the roof.
+    if (_MoonRoomHi[r].w > 0.0 && p.y > _MoonRoof.z + _MoonRoof.w * (_MoonRoof.y - abs(p.z - _MoonRoof.x))) return -1;
     return p.y < _MoonRoomLo[r].y - 0.15 || p.y > _MoonRoomHi[r].y + 0.12 ? -1 : r;
 }
 
@@ -136,7 +151,7 @@ float MoonThrough(int r, float3 p, float3 way, bool moon, out float3 at)
     if (h > 1.97 || h < 0.02) return 0.0;
     float paper = wall.r * step(wall.b * 2.0, h);
     // The bars of a lattice throw their own shadow in the moon's map.
-    float bars = moon ? 1.0 : 0.25 + 0.75 * smoothstep(0.2, 0.32, abs(frac(u * 6.0) - 0.5));
+    float bars = moon ? 1.0 : 0.25 + 0.75 * smoothstep(0.2, 0.32, abs(frac(u * 8.0) - 0.5));
     float lattice = wall.a * step(0.8, h) * bars;
     return saturate(max(wall.g, max(paper, lattice)));
 }
@@ -209,7 +224,7 @@ struct MoonMatter
 {
     float3 paint; // linear
     float3 normal;
-    float smooth, metal;
+    float shine;  // steel: 1
     float ao;     // how open it is to all sides
 };
 
@@ -245,25 +260,20 @@ float3 MoonFalling(float3 p, float3 n, int room, float moon, float ao, int own)
         if (got <= 0.01) continue;
         sum += MoonLampColor * (lamp.w * MoonFall(far, about.y) * face * got * MoonShade(p, lamp.xyz, 0.075, own));
     }
-    if (room >= 0) sum += (MoonLampColor * float3(1.0, 1.15, 1.35) * _MoonRoomLo[room].w * (0.8 + 0.2 * n.y) + float3(0.010, 0.014, 0.024)) * ao;
-    else sum += lerp(float3(0.016, 0.022, 0.036), float3(0.060, 0.092, 0.170), n.y * 0.5 + 0.5) * ao;
+    if (room >= 0) sum += (MoonLampColor * float3(1.0, 1.15, 1.35) * _MoonRoomLo[room].w * (0.8 + 0.2 * n.y) + float3(0.030, 0.034, 0.062)) * ao;
+    else sum += lerp(float3(0.050, 0.055, 0.105), float3(0.120, 0.140, 0.300), n.y * 0.5 + 0.5) * ao;
     return sum;
 }
 
-/// All the light that comes back from a spot. moon: how much of the moon its shadow map lets through.
+/// All the light that comes back from a spot. moon: how much of the moon its shadow map lets through. Only steel shines.
 float3 MoonLit(MoonMatter m, float3 p, float3 v, float moon, int own)
 {
     float3 at = p + m.normal * 0.1;
     int room = MoonRoom(at);
     moon *= room >= 0 ? MoonInto(room, at) : 1.0;
-    float3 falls = MoonFalling(at, m.normal, room, moon, m.ao, own);
-    float3 shiny = lerp(float3(0.04, 0.04, 0.04), m.paint, m.metal);
-    float rough = clamp(1.0 - m.smooth, 0.12, 1.0), nv = saturate(dot(m.normal, v));
-    float3 light = m.paint * (1.0 - m.metal) * falls;
-    if (m.smooth < 0.12) return light;
-
-    // What shines back
-    float3 back = MoonShineColor * (moon * saturate(dot(m.normal, _MoonWay.xyz)) * MoonGloss(m.normal, v, _MoonWay.xyz, rough));
+    float3 light = m.paint * MoonFalling(at, m.normal, room, moon, m.ao, own);
+    if (m.shine <= 0.0) return light;
+    float3 back = MoonShineColor * (moon * MoonGloss(m.normal, v, _MoonWay.xyz, 0.4));
     for (int i = 0; i < MOON_LAMPS; i++)
     {
         float4 lamp = _MoonLampAt[i], about = _MoonLampIn[i];
@@ -271,29 +281,9 @@ float3 MoonLit(MoonMatter m, float3 p, float3 v, float moon, int own)
         float far = dot(d, d);
         if (lamp.w <= 0.0 || far > about.y * about.y * 0.5 || (int)about.x != room) continue;
         far = sqrt(far);
-        d /= far;
-        back += MoonLampColor * (lamp.w * MoonFall(far, about.y) * saturate(dot(m.normal, d)) * MoonGloss(m.normal, v, d, max(rough, 0.2)) * MoonShade(at, lamp.xyz, 0.1, own));
+        back += MoonLampColor * (lamp.w * MoonFall(far, about.y) * MoonGloss(m.normal, v, d / far, 0.4));
     }
-    float3 mirror = reflect(-v, m.normal);
-    float3 about0 = room >= 0 ? MoonLampColor * _MoonRoomLo[room].w * 0.9 : MoonSky(mirror) * (0.4 + 0.6 * moon);
-    float edge = pow(1.0 - nv, 5.0);
-    back += about0 * lerp(1.0, edge + 0.04, 1.0 - m.metal) * m.smooth * m.ao * (m.metal > 0.5 ? 1.6 : 4.0);
-    return light + back * lerp(shiny, float3(1.0, 1.0, 1.0), edge * m.smooth * 0.5);
-}
-
-/// Bumps without tangents: their axes come from how the texture runs across the screen.
-float3 MoonBumps(float3 slope, float3 p, float3 n, float2 uv, float strong)
-{
-    float3 b = slope * 2.0 - 1.0;
-    b.xy *= strong;
-    float3 dx = ddx(p), dy = ddy(p);
-    float2 ux = ddx(uv), uy = ddy(uv);
-    float3 a = cross(dy, n), c = cross(n, dx);
-    float3 t = a * ux.x + c * uy.x, s = a * ux.y + c * uy.y;
-    float k = max(dot(t, t), dot(s, s));
-    if (k < 1e-12) return n;
-    k = rsqrt(k) * (dot(dx, a) < 0.0 ? -1.0 : 1.0); // some machines count the screen's rows from the bottom
-    return normalize(t * k * b.x + s * k * b.y + n * b.z);
+    return light + back * m.paint * m.shine;
 }
 
 float4 MoonEnd(float3 light, float3 p, float a) { return float4(MoonOut(MoonAir(light, p)), a); }

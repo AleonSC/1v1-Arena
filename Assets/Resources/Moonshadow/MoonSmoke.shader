@@ -1,5 +1,5 @@
 // Smoke in soft balls, one sheet each that turns to the camera: its corners are all at the middle, and how far they go out is in
-// the normal. Lit by the moon and by whatever lamp is near.
+// the normal. Lit by the moon and by whatever lamp is near. Painted in twenty-eight dots across and six shades of thickness.
 Shader "Moonshadow/Smoke"
 {
     Properties { _Color ("Colour and thickness", Vector) = (1, 1, 1, 1) }
@@ -39,12 +39,13 @@ Shader "Moonshadow/Smoke"
 
             float4 frag(v2f i) : SV_Target
             {
-                float2 q = i.uv * 2.0 - 1.0;
+                float2 q = (floor(i.uv * 28.0) + 0.5) / 14.0 - 1.0;
                 float r = length(q), s, c;
                 sincos(i.color.b * 6.28 + _MoonWay.w * (i.color.r - 0.5) * 0.5, s, c);
                 float2 t = float2(q.x * c - q.y * s, q.x * s + q.y * c) * 1.7 + i.color.rg * 40.0;
                 float puff = MoonFbm(t);
-                float a = smoothstep(1.0, 0.35, r + (puff - 0.5) * 0.75) * i.color.a * _Color.a;
+                float a = smoothstep(1.0, 0.35, r + (puff - 0.5) * 0.75);
+                a = floor(a * 6.0 + 0.5) / 6.0 * i.color.a * _Color.a;
                 // Thinner where a sheet runs into the ground or a wall, or it would end there in a line
                 a *= saturate((LinearEyeDepth(SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, i.screen.xy / i.screen.w)) - i.screen.w) * 2.0);
                 clip(a - 0.004);

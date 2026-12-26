@@ -13,7 +13,7 @@ namespace Moon
         sealed class Eye
         {
             public Camera Cam;
-            public PostFx Post;
+            public MoonScreen Screen;
             public bool Set;
             public Vector3 Focus, Was;
             public float Far, Side, Roll, Wide, Kill, Dark, Rush, Hurt, Turn, Fog, Behind;
@@ -23,9 +23,6 @@ namespace Moon
             public readonly Figure Stands = new Figure();
         }
 
-        static bool Linear => QualitySettings.activeColorSpace == ColorSpace.Linear;
-        /// <summary>How dark it is where things meet.</summary>
-        static float Corners => Linear ? 0.8f : 0.55f;
         /// <summary>How far the camera is to the right of a ninja.</summary>
         const float Beside = 0.58f;
         static readonly int color = Shader.PropertyToID("_Color");
@@ -84,14 +81,8 @@ namespace Moon
                 cam.farClipPlane = 1200f;
                 cam.cullingMask &= ~(1 << Make.PrivateLayer(1 - p));
                 cam.gameObject.AddComponent<PlayerView>().Player = p;
-                var post = cam.GetComponent<PostFx>();
-                // In linear colour the same amounts do less to what is bright, and grain far more to what is dark.
-                if (Linear) post.Set(1.1f, 0.52f, 0.62f, 1.03f, 0.25f); else post.Set(0.85f, 0.74f, 0.4f, 1.04f, 0.2f);
-                post.Occlusion = Corners;
                 cam.depthTextureMode |= DepthTextureMode.Depth; // the smoke needs it
-                post.Grain = Linear ? 0.03f : 0.3f;
-                post.Dark = new Color(0.94f, 0.98f, 1.08f);
-                var e = eyes[p] = new Eye { Cam = cam, Post = post, Far = 3.2f, Side = 1f, Wide = 60f };
+                var e = eyes[p] = new Eye { Cam = cam, Screen = MoonScreen.On(cam), Far = 3.2f, Side = 1f, Wide = 60f };
                 var blink = MoonLook.New("Ghost blink", "MoonGhost");
                 blink.SetFloat("_Test", 4f);
                 e.Ghost = Private(MoonNinja.Skin(root, blink, false), p);
@@ -271,15 +262,9 @@ namespace Moon
             ninjas[p].HideFrom(close ? Make.PrivateLayer(1 - p) : 0);
 
             float inside = 0f;
-            bool smoke = false;
             foreach (var x in s.Things)
                 if (x.On && x.Kind == ThingKind.Smoke && x.Owner != p)
-                {
-                    smoke = true;
                     inside = Mathf.Max(inside, Mathf.Clamp01((Rules.SmokeSize * 0.95f * Mathf.Clamp01(x.Age / Rules.SmokeGrow) - Vector3.Distance(at, x.Pos + Vector3.up * 1.1f)) / 1.1f) * Mathf.Clamp01((Rules.SmokeFor - x.Age) / 1.2f));
-                }
-            // The dark in corners is put over the finished picture, smoke and all: it would give away whoever is in there.
-            e.Post.Occlusion = Ease(e.Post.Occlusion, smoke ? 0f : Corners, 9f, dt);
             e.Fog = Ease(e.Fog, inside, 12f, dt);
             Look(e, f.IsShadow ? 1f : 0f, rush * Mathf.Clamp01(fast / Rules.Dash), f.Alive ? 1f - Mathf.Clamp01(f.Health / 35f) : 0.6f, dt);
         }
@@ -290,11 +275,11 @@ namespace Moon
             e.Dark = Ease(e.Dark, dark, 6f, dt);
             e.Rush = Ease(e.Rush, rush, 5f, dt);
             e.Hurt = Ease(e.Hurt, hurt, 3f, dt);
-            e.Post.Rush = e.Rush;
-            e.Post.Saturation = Mathf.Lerp(1.04f, 0.35f, Mathf.Max(e.Dark * 0.9f, e.Hurt * 0.5f));
-            e.Post.Vignette = 0.4f + 0.35f * e.Dark + 0.2f * e.Hurt;
-            e.Post.Fringe = 0.5f * e.Dark;
-            e.Post.Dark = Color.Lerp(new Color(0.94f, 0.98f, 1.08f), new Color(0.86f, 0.78f, 1.3f), e.Dark);
+            e.Screen.Rush = e.Rush;
+            e.Screen.Saturation = Mathf.Lerp(1.12f, 0.35f, Mathf.Max(e.Dark * 0.9f, e.Hurt * 0.5f));
+            e.Screen.Vignette = 0.35f + 0.4f * e.Dark + 0.25f * e.Hurt;
+            e.Screen.Fringe = 2.4f * e.Dark;
+            e.Screen.Shadows = Color.Lerp(new Color(0.96f, 0.97f, 1.08f), new Color(0.86f, 0.78f, 1.3f), e.Dark);
         }
 
         /// <summary>Where a blink would end; and the rival through the walls, once time runs out.</summary>

@@ -15,7 +15,7 @@ namespace Moon
         const float Paper = 0.3f;
 
         static readonly int way = Shader.PropertyToID("_MoonWay"), mood = Shader.PropertyToID("_MoonMood"), lampAt = Shader.PropertyToID("_MoonLampAt"), lampIn = Shader.PropertyToID("_MoonLampIn"),
-            roomLo = Shader.PropertyToID("_MoonRoomLo"), roomHi = Shader.PropertyToID("_MoonRoomHi"), roomMap = Shader.PropertyToID("_MoonRooms"), wallMap = Shader.PropertyToID("_MoonWalls"),
+            roomLo = Shader.PropertyToID("_MoonRoomLo"), roomHi = Shader.PropertyToID("_MoonRoomHi"), roof = Shader.PropertyToID("_MoonRoof"), roomMap = Shader.PropertyToID("_MoonRooms"), wallMap = Shader.PropertyToID("_MoonWalls"),
             body = Shader.PropertyToID("_MoonBody"), rodA = Shader.PropertyToID("_MoonRodA"), rodB = Shader.PropertyToID("_MoonRodB");
 
         readonly Village place = Village.Place;
@@ -64,7 +64,15 @@ namespace Moon
                 at[i] = l.At;
                 inside[i] = new Vector4(l.Room, l.Reach * 1.15f, 0f, 0f);
             }
-            for (int i = 0; i < m; i++) { lo[i] = place.Rooms[i].Min; hi[i] = place.Rooms[i].Max; }
+            for (int i = 0; i < m; i++)
+            {
+                lo[i] = place.Rooms[i].Min; hi[i] = place.Rooms[i].Max;
+                var h = place.Houses[place.Rooms[i].House];
+                if (!h.Lofty) continue;
+                // Its roof is its ceiling, and the ridge of it runs along x. There is one such house.
+                hi[i].w = 1f;
+                Shader.SetGlobalVector(roof, new Vector4(h.Z + h.Deep * 0.5f, h.Deep * 0.5f, h.Top + 0.16f, h.Pitch));
+            }
 
             // What is in the walls for good: lattice. The rest is leaves.
             wall = new Color32[Along * m * 4];
