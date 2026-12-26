@@ -1,13 +1,14 @@
 """Pictures of the guests in the poses that Stance.cs gives, into work/: python3 people.py line|hats|tops|hair|poses. Tools/KidPoses writes the poses."""
 from soft import *
 import kid, wear, look
+from hats import PERCHED, TALL
 from props import Console
 
 POSES = json.load(open(os.path.join(WORK, 'poses.json')))
 ITEMS = json.load(open(os.path.join(WORK, 'items.json')))
 SLOTS = 'Hat Face Hair Dye Top Legs Shoes Back Pad Skin'.split()
 COVER = ('Cap', 'Beanie', 'Bucket', 'Propeller', 'ChefHat', 'SpaceHelmet', 'PirateHat', 'WizardHat', 'Viking', 'TopHat', 'Fedora')
-UNDER = {'Spikes': 'Buzz', 'Afro': 'Buzz', 'HiTop': 'Buzz', 'Buns': 'Long', 'Ponytail': 'Long'}
+UNDER = {'Curtains': 'Bowl', 'Spikes': 'Buzz', 'Afro': 'Buzz', 'HiTop': 'Buzz', 'Buns': 'Long', 'Ponytail': 'Long'}
 STRAPS = ('Backpack', 'Board', 'Axe', 'Briefcase', 'Cub', 'Cape')  # these have a part more, which bends
 
 
@@ -20,7 +21,7 @@ def parts(o):
     if hat in COVER: style = 'Buzz' if hat == 'SpaceHelmet' else UNDER.get(style, style)
     out['Hair' + style] = ('Head', hair, hair)
     for s in ('Hat', 'Face'):
-        if it[s]['model']: out[it[s]['model']] = ('Head', hair if it[s]['model'] == 'Mustache' else it[s]['paint'], it[s]['trim'])
+        if it[s]['model']: out[it[s]['model'] + (style if it[s]['model'] in PERCHED and style in TALL else '')] = ('Head', hair if it[s]['model'] == 'Mustache' else it[s]['paint'], it[s]['trim'])
     if hat == 'Propeller': out['Blades'] = ('Head', 'ffffff', 'ffffff')
     back = it['Back']['model']
     if back: out[back] = ('Chest', it['Back']['paint'], it['Back']['trim'])
