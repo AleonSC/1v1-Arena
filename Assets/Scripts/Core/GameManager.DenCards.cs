@@ -179,7 +179,7 @@ public partial class GameManager
             if (down) { if (choices[i].Can) Act(g); else Sfx.PlayLocal(Sound.Bump, 0.35f, 1.3f); }
             return;
         }
-        int card = den.Cell(pixel, party.Table.Kind), at = card < 0 ? -1 : game.Touch(g.Side, card);
+        int card = den.Cell(pixel, party.Table), at = card < 0 ? -1 : game.Touch(g.Side, card);
         if (at < 0) return;
         if (moved && game.Offers(g.Hover) == 0) Point(g, at); // with an eight in their hand they choose a suit
         if (down) { g.Hover = at; Act(g); }

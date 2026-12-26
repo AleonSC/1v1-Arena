@@ -276,7 +276,10 @@ namespace Den.Sim
         public static Vector3 Box(int toy) => new Vector3(NookX + (1.5f - toy) * BoxStep, BoxUp, BoxOut);
 
         /// <summary>How thick the two boards are, how big their squares, their discs and the checkers' men; and how big a card is, and the gap between two.</summary>
-        public const float BoardThick = 0.014f, FlipStep = 0.043f, FlipRound = 0.0185f, FlipThick = 0.0065f, ManStep = 0.044f, ManRound = 0.0178f, ManThick = 0.0105f;
+        public const float BoardThick = 0.014f, FlipStep = 0.043f, FlipRound = 0.0185f, FlipThick = 0.0065f, ManStep = 0.044f, ManRound = 0.0178f, ManThick = 0.0105f, ChessRound = 0.0165f;
+        static readonly float[] high = { 0.034f, 0.045f, 0.049f, 0.040f, 0.058f, 0.065f, ManThick, ManThick * 2.1f };
+        /// <summary>How high a piece is.</summary>
+        public static float High(PieceKind kind) => high[(int)kind];
         public const float CardLong = 0.067f, CardWide = 0.048f, CardGap = 0.009f;
 
         /// <summary>Where something lies on a board, or a card on the table: right on top of it. For the numbers, see each game's rules; checkers' are of the whole board.</summary>
@@ -307,6 +310,7 @@ namespace Den.Sim
         {
             Vector3 at = new Vector3(NookX, TableTop, NookZ);
             if (kind == Toy.Pairs) return at + Ahead(side) * -0.235f + Right(side) * -0.16f + Vector3.up * (0.001f + 0.0011f * n) + Ahead(side) * (0.0035f * (n % 3));
+            if (kind == Toy.Chess || kind == Toy.FastChess) return at + Ahead(side) * (-0.207f - 0.036f * (n / 4 % 4)) + Right(side) * (-0.155f - 0.036f * (n % 4));
             return at + Ahead(side) * (-0.215f - 0.042f * (n / 3 % 2)) + Right(side) * (-0.10f - 0.040f * (n % 3)) + Vector3.up * (ManThick * (n / 6));
         }
 
@@ -381,6 +385,8 @@ namespace Den.Sim
                 s.Append(i > 0 ? "," : "").Append("\n  [\"").Append(Seats[i].Kind).Append("\", ").Append(string.Join(", ", N(Seats[i].At.x), N(Seats[i].At.y), N(Seats[i].Turn))).Append(']');
             s.Append("\n ],\n \"four\": [").Append(string.Join(", ", Fine(StoolHeight), Fine(TableTop), Fine(RackFoot), Fine(RackStep), Fine(DiscRound), Fine(DiscThick)));
             s.Append("],\n \"boards\": [").Append(string.Join(", ", Fine(BoardThick), Fine(FlipStep), Fine(FlipRound), Fine(FlipThick), Fine(ManStep), Fine(ManRound), Fine(ManThick), Fine(CardLong), Fine(CardWide)));
+            s.Append("],\n \"chess\": [").Append(Fine(ChessRound));
+            for (var k = PieceKind.Pawn; k <= PieceKind.King; k++) s.Append(", ").Append(Fine(High(k)));
             s.Append("],\n \"arcade\": [").Append(string.Join(", ", Fine(ArcadeSize), Fine(ArcadeMid)));
             s.Append("],\n \"boxes\": [").Append(string.Join(", ", Fine(BoxStep), Fine(BoxUp), Fine(BoxOut))).Append("],\n \"body\": {");
             var sizes = new List<string>();
