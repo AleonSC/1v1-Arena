@@ -26,8 +26,6 @@ public partial class GameManager : MonoBehaviour
         typeof(ZombieSurvival),
         typeof(CrownClimb),
         typeof(SumoRing),
-        typeof(SpeedChess),
-        typeof(SpeedCheckers),
         typeof(SniperShowdown),
         typeof(SprayRush),
         typeof(ArcheryDuel),

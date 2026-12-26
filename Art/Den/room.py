@@ -168,7 +168,7 @@ def Hanging():
 
 
 def Rug():
-    m = Model('Rug'); W, D = 2.6, 1.8
+    m = Model('Rug'); W, D = (2 * q for q in PLAN['rug'][1:])
     n = 20; bm = bmesh.new(); lay = bm.loops.layers.uv.new('uv'); g = []
     for j in range(n + 1):
         for i in range(n + 1):
@@ -192,7 +192,8 @@ def Furniture():
     put(props.Couch(), 'Couch'); put(props.Beanbag(), 'Beanbag'); put(props.Shelf(), 'Shelf'); put(props.TvStand(), 'TvStand'); put(props.Clutter(), 'TvStand', 0.5)
     x, y, z = PLAN['screen'][:3]
     m.merge(props.Tv(), standing(x, z, y, 180))
-    put(props.Console(), 'Console'); put(props.Dresser(), 'Dresser'); put(props.Radiator(), 'Radiator'); put(props.Records(), 'Records'); put(Rug(), 'Rug'); put(props.PizzaBox(), 'Pizza'); put(props.Snacks(), 'Snacks')
+    put(props.Console(), 'Console'); put(props.Dresser(), 'Dresser'); put(props.Radiator(), 'Radiator'); put(props.Records(), 'Records'); put(Rug(), 'Rug')
+    for name, x, z, a in PLAN['litter']: m.merge(props.litter(name), standing(x, z, ground(x, z), a))
     put(stored('FloorLamp', alpha=0.25), 'FloorLamp'); put(stored('TableLamp', alpha=0.25), 'SideTable'); put(plant(), 'Plant'); put(cabinet.Cabinet(), 'Arcade'); put(stored('Guitar'), 'Guitar')
     x, z, a = T['SideTable']; m.merge(props.Phone(), standing(x + 0.13, z - 0.07, 0.57, 70))
     # The board over the couch.

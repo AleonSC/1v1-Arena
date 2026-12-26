@@ -6,6 +6,7 @@ from base import *
 from four import CHERRY, SUN, disc
 
 BOARD, FLIP, FLIP_R, FLIP_H, MAN, MAN_R, MAN_H, LONG, SHORT = PLAN['boards']  # Floor.cs: how thick a board is, one square of each, the discs, a card
+ROUND, *TALL = PLAN['chess']  # the foot of a chessman, and how tall they are: pawn, knight, bishop, rook, queen, king
 W, D, H = 0.38, 0.055, 0.27  # a box
 RACK, CHIP = 0.43, (0.0165, 0.0042)  # CardGame.RackLong, and DenCards.cs: how wide and how thick a chip is
 FELT, INKY, IVORY, MAPLE = '#1d7a4c', '#17181d', '#efe8d6', '#d8b483'
@@ -38,14 +39,34 @@ def BoxFlip(m):
     dot(m, 3 * 0.056 - 0.028 + 0.004, 0.117, 0.0205, IVORY, 0.006)  # it's turning over
 
 
-def BoxDraughts(m):
-    m.part = 'BoxDraughts'; box(m, '#b22a24', '#f2ecdc'); band(m, 'CHECKERS', H * 0.79, 0.072, '#f2ecdc', '#1c1a22', 0.060)
+def BoxMen(m):
+    """Chess on the left, checkers on the right, on the same squares."""
+    m.part = 'BoxMen'; box(m, '#b22a24', '#f2ecdc'); band(m, 'CHESS & CHECKERS', H * 0.79, 0.072, '#f2ecdc', '#1c1a22', 0.0385)
     n, s = 7, 0.0505
     for r in range(3):
         for k in range(n): m.box(((k - 3) * s, -D / 2 - 0.0004, 0.133 - r * s), (s, 0.0012, s), 'Paint', '#2a201c' if (r + k) % 2 else MAPLE, smooth=1)
-    for k, r, c in ((1, 0, CHERRY), (2, 1, IVORY), (4, 1, CHERRY), (5, 2, IVORY), (0, 1, IVORY)):
+    for k, r, c in ((4, 1, CHERRY), (6, 1, IVORY), (5, 2, IVORY), (5, 0, CHERRY)):
         dot(m, (k - 3) * s, 0.133 - r * s, 0.0205, c, 0.0015); dot(m, (k - 3) * s, 0.133 - r * s, 0.0125, shade(c, 0.82), 0.0025)
-    m.text('♔' if False else 'K', (s, -D / 2 - 0.0056, 0.133 - s - 0.001), 0.022, 'Paint', SUN, deep=0.0008, fine=3)
+    m.text('K', (2 * s, -D / 2 - 0.0056, 0.133 - 0.001), 0.022, 'Paint', SUN, deep=0.0008, fine=3)
+    for shape, k, tall, col, rim in ((KING, 0, 0.135, IVORY, INKY), (HORSE, 2, 0.108, INKY, IVORY)):
+        for grow, out, c in ((1.0, 0.0012, rim), (0.0, 0.0024, col)): poster(m, shape, (k - 2.5) * s, 0.012, tall, grow * 0.0032, out, c)
+
+
+# What a chessman looks like from the side, one unit tall: a king's right half, and all of a knight, which looks to the left.
+KING = [(0, 0), (.27, 0), (.27, .07), (.22, .11), (.22, .15), (.13, .22), (.10, .50), (.17, .55), (.17, .59), (.12, .61), (.19, .80), (.12, .84), (.03, .85), (.035, .90), (.09, .90), (.09, .95), (.035, .95), (.035, 1), (0, 1)]
+KING = KING[1:-1] + [(-x, y) for x, y in reversed(KING[1:-1])]
+HORSE = [(-.33, 0), (.33, 0), (.33, .08), (.27, .13), (.27, .17), (.30, .40), (.27, .62), (.17, .82), (.05, .92), (.02, 1), (-.05, .90), (-.17, .82), (-.24, .70), (-.38, .56), (-.38, .47), (-.31, .42), (-.24, .45), (-.10, .50), (-.03, .48), (-.09, .38), (-.22, .28), (-.26, .17), (-.26, .13), (-.33, .08)]
+
+
+def poster(m, shape, x, z, tall, rim, out, col):
+    """A flat shape on the front of a box. rim: how much wider than drawn."""
+    bm = bmesh.new(); pts = [Vector((a * tall, b * tall)) for a, b in shape]; n = len(pts); wide = []
+    for i in range(n):
+        a, b = (pts[i] - pts[i - 1]).normalized(), (pts[(i + 1) % n] - pts[i]).normalized(); mid = Vector((a.y + b.y, -a.x - b.x))
+        wide.append(pts[i] + (mid.normalized() * rim if mid.length > 1e-6 else mid))
+    f = bm.faces.new([bm.verts.new((x + p.x, -D / 2 - out, z + p.y)) for p in wide]); f.normal_update()
+    if f.normal.y > 0: f.normal_flip()
+    m.add(bm, 'Paint', col, smooth=1)
 
 
 def face(m, name, c, w, h, rot, part=None):
@@ -117,6 +138,49 @@ def Man(m):
     for i in range(n): a = 2 * math.pi * i / n; m.ball((math.cos(a) * r0 * 1.10, math.sin(a) * r0 * 1.10, MAN_H + 0.0132), 0.0017, 'Steel', '#f7cf5a', seg=8)
 
 
+def ChessBoard(m):
+    """The same with a light square at everybody's right hand, in wood that's red rather than black."""
+    m.part = 'ChessBoard'; s, n = MAN, 8; w = n * s
+    m.box((0, 0, BOARD / 2 - 0.0004), (w + 0.022, w + 0.022, BOARD - 0.0008), 'Panel', '#4a2a1c', bevel=0.004)
+    for r in range(n):
+        for f in range(n): m.box((-(r - 3.5) * s, -(f - 3.5) * s, BOARD - 0.0006), (s, s, 0.0012), 'Panel', '#e8cb9c' if (r + f) % 2 == 0 else '#80492c', smooth=1)
+
+
+def turned(m, part, tall, rows, wide=1.0, seg=28):
+    """A chessman off the lathe, in whoever's colour. rows: (how wide, how high), after the foot that they all have."""
+    m.part = part; r = ROUND * wide
+    foot = [(0.93, 0), (1, 0.0010), (1, 0.0036), (0.93, 0.0050), (0.80, 0.0056), (0.80, 0.0066), (0.66, 0.0084)]
+    m.lathe([(x * r, z) for x, z in foot] + [(x * ROUND, z * tall) for x, z in rows], 'Plastic', '#ffffff', seg=seg, alpha=1.0, smooth=50)
+
+
+def Chessmen(m):
+    """Their fronts look along -y, which only matters to the knight."""
+    white = dict(mat='Plastic', col='#ffffff', alpha=1.0); pawn, knight, bishop, rook, queen, king = TALL
+    round_ = lambda r, z, up=1.0, n=7, lo=-62, hi=90: [(r * math.cos(math.radians(a)), z + r * ROUND / T * up * math.sin(math.radians(a))) for a in np.linspace(lo, hi, n)]
+
+    T = pawn; turned(m, 'Pawn', T, [(.30, .42), (.26, .55), (.50, .59), (.50, .62), (.28, .655)] + round_(.50, 1 - .50 * ROUND / T, n=8), 0.86)
+    T = bishop; turned(m, 'Bishop', T, [(.36, .28), (.27, .50), (.52, .545), (.52, .57), (.32, .595), (.47, .66), (.50, .72), (.40, .82), (.20, .905), (.13, .925), (.16, .955), (.12, .99), (0, 1)], 0.95)
+    m.box((0, -ROUND * 0.36, T * 0.80), (ROUND * 0.10, ROUND * 0.42, T * 0.15), 'Rubber', '#3a3633', rot=(0, 38, 0), smooth=1)
+    T = rook; turned(m, 'Rook', T, [(.52, .30), (.47, .62), (.68, .70), (.72, .73), (.72, .86), (.50, .86), (.50, .80), (0, .80)], 1.0)
+    for k in range(6):
+        bm = bmesh.new(); ways = [math.radians(60 * k + a) for a in (-19, -6, 6, 19)]
+        rows = [[bm.verts.new((math.cos(a) * r * ROUND, math.sin(a) * r * ROUND, z * T)) for a in ways] for r, z in ((.72, .855), (.72, 1), (.50, 1), (.50, .855))]
+        for a, b in zip(rows, rows[1:]):
+            for i in range(3): bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
+        for e in (0, 3): bm.faces.new([row[e] for row in (rows if e == 0 else rows[::-1])])
+        m.add(bm, smooth=30, **white)
+    T = queen; turned(m, 'Queen', T, [(.40, .24), (.28, .56), (.56, .60), (.56, .625), (.34, .645), (.40, .76), (.60, .885), (.52, .90), (.36, .875), (.30, .92), (.14, .945)] + round_(.14, 1 - .14 * ROUND / T, n=5), 1.0)
+    for k in range(8): a = math.radians(45 * k); m.ball((math.cos(a) * .56 * ROUND, math.sin(a) * .56 * ROUND, T * .892), ROUND * .13, seg=8, **white)
+    T = king; turned(m, 'King', T, [(.42, .22), (.31, .53), (.60, .57), (.60, .595), (.36, .615), (.42, .70), (.58, .82), (.54, .84), (.30, .865), (.12, .875), (.12, .89), (0, .89)], 1.0)
+    m.box((0, 0, T * .94), (ROUND * .20, ROUND * .16, T * .13), bevel=0.0004, seg=1, **white); m.box((0, 0, T * .945), (ROUND * .60, ROUND * .13, T * .042), bevel=0.0004, seg=1, **white)
+    T = knight; turned(m, 'Knight', T, [(.66, .20), (.60, .23), (0, .24)], 1.0)
+    side = [(-x * T * .80, (y - .17) / .83 * T * .79 + T * .21) for x, y in HORSE[4:-3]]  # forward, up
+    for thick, inset in ((.56, 0), (.74, 1)):  # a narrow face, and a broader neck
+        pts = side if not inset else [(x, y) for x, y in side if x < T * .10]
+        w = thick * ROUND; m.slab(pts[::-1], w, m=Matrix(((0, 0, -1, w / 2), (-1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1))), bevel=ROUND * .10, smooth=60, **white)
+    for x in (-1, 1): m.ball((x * ROUND * .28, -T * .125, T * .795), ROUND * .085, 'Rubber', '#3a3633', seg=8)
+
+
 def Card(m):
     """Face up, its long side along x. The game says which one it is: its picture is the whole sheet here."""
     lie = turn(z=90)  # its top towards side 1
@@ -149,7 +213,7 @@ def mark(r, h):
 
 def Games():
     m = Model('Games')
-    for f in (BoxFour, BoxFlip, BoxDraughts, BoxCards, FlipBoard, FlipDisc, CheckBoard, Man, Card, CardRack, Chip): f(m)
+    for f in (BoxFour, BoxFlip, BoxMen, BoxCards, FlipBoard, FlipDisc, CheckBoard, Man, ChessBoard, Chessmen, Card, CardRack, Chip): f(m)
     return m
 
 
@@ -160,4 +224,4 @@ def only(*parts):
     return m
 
 
-BOXES = ('BoxFour', 'BoxFlip', 'BoxDraughts', 'BoxCards')
+BOXES = ('BoxFour', 'BoxFlip', 'BoxMen', 'BoxCards')
