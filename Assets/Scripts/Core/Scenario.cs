@@ -24,6 +24,8 @@ public abstract class Scenario : MonoBehaviour
     public virtual float TimeLimit => 60f;
     /// <summary>No time limit: the round runs until someone wins. The HUD timer counts up instead.</summary>
     public virtual bool Endless => false;
+    /// <summary>False while there is nothing for the HUD timer to say, such as once time is up but the points are still being counted.</summary>
+    public virtual bool ShowsClock => true;
     /// <summary>Both players agreed to hard mode, in a game that has one (see Briefing.HardMode). Set by GameManager on both machines, by the time the countdown starts: not known yet in BuildWorld().</summary>
     public bool Hard { get; set; }
 

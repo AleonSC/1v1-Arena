@@ -16,7 +16,7 @@ using UnityEngine;
 /// Redline's (Art/Strip/menu.py), You're Welcome's (Art/Cats/menu.py), Updraft's (Art/Updraft/menu.py),
 /// Buzz Off's (Art/Buzz/menu.py), Stopgap's (Art/Stopgap/menu.py), Floor War's (Art/FloorWar/menu.py),
 /// The Floor Is Lava's (Art/Lava/menu.py), Getaway's (Art/Getaway/menu.py),
-/// Claim Jumpers' (Art/Claim/menu.py), Express Lane's (Art/Mart/menu.py) and the Handoff's (Art/Handoff/menu.py).
+/// Claim Jumpers' (Art/Claim/menu.py), Express Lane's (Art/Mart/menu.py), Loose Ends' (Art/Ends/menu.py) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -89,6 +89,7 @@ public static class GameArt
         { typeof(Getaway), new Entry { Tagline = "Cop or robber. Drive like it.", Draw = Chased, Start = 0.55f } }, // and this
         { typeof(ClaimJumpers), new Entry { Tagline = "Dig it up, or cut it loose", Draw = Prospectors, Start = 0.75f } }, // and this
         { typeof(ExpressLane), new Entry { Tagline = "Ten things. One of you pays first", Draw = Shoppers, Start = 0.4f } }, // and this
+        { typeof(LooseEnds), new Entry { Tagline = "Tidy up in space. Nobody says you're wrong", Draw = Astronauts, Start = 0.4f } }, // and this
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -1414,6 +1415,24 @@ public static class GameArt
             float side = p == 0 ? 1f : -1f, rattle = 0.5f * Mathf.Abs(Sin(t * (p == 0 ? 13f : 14.5f)));
             c.Image(mart[p == 0 ? 2 : 1], new Shift(2.5f * Sin(t * 1.7f + p * 2f), side * ahead * 2f - rattle, 1.03f + 0.03f * side * ahead, side * -76f, 40f));
         }
+    }
+
+    static readonly Texture2D[] ends = new Texture2D[3];
+
+    /// <summary>Loose Ends: two of them float over the Earth, each with a bag they're sure about. Art/Ends/menu.py drew them; the numbers are where it put the warning lights.</summary>
+    static void Astronauts(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.62f, 0.62f, 0.60f));
+        for (int i = 0; i < ends.Length; i++) if (ends[i] == null) ends[i] = Resources.Load<Texture2D>("Ends/Menu" + i);
+        if (ends[0] == null || ends[1] == null || ends[2] == null) return;
+        const float round = 3.6f, turn = Mathf.PI * 2f / round;
+        var room = new Shift(1.5f * Sin(t * turn + 1f), -1.5f * Sin(t * turn), 1.05f);
+        c.Image(ends[0], room);
+        // The engines are about to fire
+        float on = Mathf.Clamp01(Sin(t * turn * 3f) * 3f);
+        for (int s = -1; s <= 1; s += 2) c.Glow(room.Of(s * 51.5f, -105.5f), 22f, new Color(1f, 0.55f, 0.12f, 0.9f * on));
+        c.Image(ends[1], new Shift(2f * Sin(t * turn), 5f * Sin(t * turn + 2.2f), 1.02f + 0.012f * Sin(t * turn + 1f)));
+        c.Image(ends[2], new Shift(-2.5f * Sin(t * turn + 0.7f), 5f * Sin(t * turn), 1.02f + 0.012f * Sin(t * turn + 3f)));
     }
 
     static readonly Texture2D[] sky = new Texture2D[3];

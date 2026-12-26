@@ -103,6 +103,7 @@ Shader "Arena/Den"
                 half metal = _Look.y, smooth = saturate(_Look.x * (_Look.z > 0.5 ? 1 : 0.55 + 0.9 * tex.a));
                 half3 spec = lerp(half3(0.04, 0.04, 0.04), paint, metal), diff = paint * (0.96 - 0.96 * metal);
                 half3 plain = normalize(i.normal), n = Bumped(i.world, plain, i.uv.xy), view = normalize(_WorldSpaceCameraPos - i.world);
+                if (_DenStage.x > 3.5) return Out(Calm(InStation(i.world, n, view, diff, spec, smooth)) + Lin(_Glow.rgb), 1); // out in space
                 if (_DenStage.x > 2.5) return Out(Calm(InShop(i.world, n, view, diff, spec, smooth)) + Lin(_Glow.rgb), 1); // out shopping
                 if (_DenStage.x > 1.5) return Out(Calm(InHouse(i.world, n, view, diff, spec, smooth)) + Lin(_Glow.rgb), 1); // out playing, where the floor is lava
                 if (_DenStage.x > 0.5) return Out(Calm(OnStage(i.world, n, view, diff, spec, smooth)) + Lin(_Glow.rgb), 1); // before a match, not in the room at all

@@ -304,6 +304,26 @@ namespace Den
             for (int foot = 0; bright && foot < 2; foot++) body.Glow(foot == 0 ? "FootLightsL" : "FootLightsR", Mathf.Repeat(e.Step + foot * 0.5f, 1f) < 0.2f && Mathf.Abs(e.Speed) > 0.2f ? 4f : 0.5f);
         }
 
+        /// <summary>Without weight, in Loose Ends: from between their feet, and turned any way, in the world.</summary>
+        public void Show(in Floater f, Vector3 at, Quaternion turn)
+        {
+            Root.SetPositionAndRotation(at, turn);
+            Stance.Take(f);
+            Pose();
+            blades.localRotation = Quaternion.Euler(0f, f.T * 140f % 360f, 0f);
+            // A cape hangs nowhere in particular.
+            Vector3 neck = new Vector3(0f, 0.29f, -0.06f);
+            Quaternion blown = Quaternion.Euler(26f + 9f * Mathf.Sin(f.T * 0.8f) - 14f * f.Trail.y, 0f, 7f * Mathf.Sin(f.T * 0.6f + 1f) + 14f * f.Trail.x);
+            cape.localScale = Vector3.one;
+            cape.localRotation = blown;
+            cape.localPosition = neck - blown * neck;
+            load.localPosition = Vector3.zero;
+            for (int foot = 0; bright && foot < 2; foot++) body.Glow(foot == 0 ? "FootLightsL" : "FootLightsR", 1.4f + 1.2f * Mathf.Sin(f.T * 2f + foot * 3f));
+        }
+
+        /// <summary>Puts all of them on one layer.</summary>
+        public void Put(int layer) { foreach (var r in Root.GetComponentsInChildren<Renderer>(true)) r.gameObject.layer = layer; }
+
         /// <summary>Up on the balcony in Updraft: where they stand, which way (degrees), and what they do.</summary>
         public void Show(Vector3 at, float turn, float t, float wind, in Balcony b)
         {

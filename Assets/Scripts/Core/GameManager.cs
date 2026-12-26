@@ -72,6 +72,7 @@ public partial class GameManager : MonoBehaviour
         typeof(Getaway),
         typeof(ClaimJumpers),
         typeof(ExpressLane),
+        typeof(LooseEnds),
     };
     /// <summary>What turns up between two of them now and then. It isn't on the TV.</summary>
     static readonly Type wildcard = typeof(Handoff);
@@ -573,7 +574,7 @@ public partial class GameManager : MonoBehaviour
         UI.Pixels(new Rect(w / 2 - 90, r.y + 7, 180, 22), Wild ? "WILDCARD" : "ROUND", 24, Pixel.Mist);
         UI.Blocks(new Rect(w / 2 - 90, r.y + 28, 180, 30), Wild ? "?" : round.ToString(), 24, Pixel.Gold);
 
-        if (phase == Phase.Playing && !menuOpen && !OtherPaused && hudTimeLeft > (Wild ? 0.05f : -1e9f)) // the pause window needs the room
+        if (phase == Phase.Playing && !menuOpen && !OtherPaused && hudTimeLeft > (Wild ? 0.05f : -1e9f) && (hudScenario == null || hudScenario.ShowsClock)) // the pause window needs the room
         {
             bool endless = hudScenario != null && hudScenario.Endless;
             int secs = endless ? Mathf.FloorToInt(hudScenario.TimeLimit - hudTimeLeft) : Mathf.CeilToInt(hudTimeLeft);
