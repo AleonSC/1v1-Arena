@@ -35,6 +35,7 @@ public partial class GameManager
             case DenRoom.Shot.Wardrobe: DrawWardrobe(h); break;
             case DenRoom.Shot.Table: DrawTable(w, h); break;
             case DenRoom.Shot.Shelf: DrawShelf(w, h); break;
+            case DenRoom.Shot.Arcade: DrawArcade(w, h); break;
             default: DrawRoom(w, h); break;
         }
         DrawToasts(w, h);
@@ -103,6 +104,7 @@ public partial class GameManager
             case Use.Shelf: return "Pick a game";
             case Use.Seat: return Floor.Seats[seat].Kind == Rest.Couch ? "Sit on the couch" : Floor.Seats[seat].Kind == Rest.Beanbag ? "Flop into the bean bag" : "Sit on the floor";
             case Use.Wardrobe: return "Get changed";
+            case Use.Arcade: return "Play Vector Sector";
             case Use.Phone: return "Phone a friend: play online";
             case Use.Boombox: return "Turn the tape over";
             case Use.Lights: return "Lights: hold to dim";
@@ -122,7 +124,7 @@ public partial class GameManager
         for (int v = 0; v < Mathf.Max(1, den.Views); v++) DrawSeen(v, h);
         if (den.Views > 1) UI.Fill(new Rect(w / 2f - 3f, 0f, 6f, h), Pixel.Ink);
 
-        if (LooksRound)
+        if (LooksRound && party.Guests[Me].Now != Doing.Arcade)
         {
             Vector2 mid = den.Pane(0).center / UI.Scale;
             UI.Fill(new Rect(mid.x - 5f, mid.y - 5f, 10f, 10f), UI.Alpha(Pixel.Ink, 0.7f));
@@ -141,7 +143,7 @@ public partial class GameManager
         {
             if (Pixel.Button(MenuButton, "MENU")) Show(Over.Menu);
             Pixel.Edge(MenuButton);
-            if (UI.W >= 1600f || TableEyes < 0) // or the board of whoever plays in the nook is there
+            if (UI.W >= 1600f || TableEyes < 0 && ArcadePlayer < 0) // or what they play in the nook or at the arcade is there
             {
                 if (Pixel.Button(ViewButton, Controls.WalksOnPad(Devices(Me)) ? "FIRST PERSON" : "V  FIRST PERSON", 34)) SwapView();
                 Pixel.Edge(ViewButton);
@@ -151,6 +153,7 @@ public partial class GameManager
         else nookButton = default;
 
         DrawSmallTable(w);
+        DrawSmallArcade(w);
 
         // What to do next, in one line.
         bool padded = Controls.WalksOnPad(Devices(Me));
@@ -158,7 +161,8 @@ public partial class GameManager
         string walk = padded ? "Stick to walk, A to use" : rival == Rival.Friend ? $"{UI.Colored("WASD + Space", Tint(0))}   {UI.Colored("Arrows + Enter", Tint(1))}" : "WASD + Space, or click";
         var self = party.Guests[Me];
         string next = self.Side >= 0 ? InGame(self) ? HowTo(padded) : "Waiting for somebody to sit down across from you" : LocalLinked ? WhyNot() ?? "Ready" : LooksOn(self) ? party.Playing(self.Tv) >= 0 ? "Tuning in" + Dots() : "Both controllers are taken: stay to watch, or try the other TV" : den.AtNook ? "Pick a game off the shelf, then sit down at the table" : "Sit down to play";
-        Pixel.Say(new Rect(34, h - 60, w - 68, 40), $"{UI.Colored(next, Pixel.Gold)}  ·  {walk}  ·  {turn}", 34, Color.white, TextAnchor.MiddleLeft);
+        int gunner = ArcadePlayer;
+        Pixel.Say(new Rect(34, h - 60, w - 68, 40), gunner >= 0 ? $"{UI.Colored("P" + (gunner + 1), Tint(gunner))}  ·  {HowToShoot(gunner)}" : $"{UI.Colored(next, Pixel.Gold)}  ·  {walk}  ·  {turn}", 34, Color.white, TextAnchor.MiddleLeft);
         if (rival == Rival.None && firstSeen && over == Over.None) Pixel.Say(new Rect(34, h - 60, w - 68, 40), $"{UI.Colored("Player 2", Tint(1))}: press {(Controls.Pads > 0 ? "A or Enter" : "Enter")} to come in", 34, Pixel.Tick(1.2f) ? Color.white : Pixel.Mist, TextAnchor.MiddleRight);
         if (Hosting && party.Count < Party.Most)
         {
@@ -200,7 +204,7 @@ public partial class GameManager
                 }
             }
             if (Time.unscaledTime < sayUntil[p] && Time.unscaledTime > sayFrom[p]) { Bubble(new Vector2(x, up - 14f), says[p]); continue; }
-            if (over != Over.None || !Mine(p) || homeward[p] || InGame(g) || den.Views > 0 && den.ViewOf(p) != view) continue;
+            if (over != Over.None || !Mine(p) || homeward[p] || InGame(g) || g.Now == Doing.Arcade || den.Views > 0 && den.ViewOf(p) != view) continue;
             bool onPad = Controls.WalksOnPad(Devices(p));
             if (g.Side >= 0 && LooksOn(g) && p == Me && MayCallBot) Prompt(x, up - 120f, onPad ? "UP" : "W", "Call a bot over", p);
             if (g.Side >= 0 && LooksOn(g) && p == Me) Prompt(x, up - (MayCallBot ? 180f : 120f), onPad ? "Y" : "Q", "Another game", p);
@@ -259,7 +263,7 @@ public partial class GameManager
         Say(p, alone ? "Home sweet home." : Hellos[Random.Range(0, Hellos.Length)], 0.1f);
         if (!alone) Say(host, Replies[Random.Range(0, Replies.Length)], 0.9f);
         Sfx.PlayLocal(Sound.Pickup, 0.3f, p == 0 ? 1f : 1.2f);
-        if (shot == DenRoom.Shot.Table) Toast($"P{p + 1} has come in", $"\"{says[p]}\"", Tint(p));
+        if (shot == DenRoom.Shot.Table || shot == DenRoom.Shot.Arcade) Toast($"P{p + 1} has come in", $"\"{says[p]}\"", Tint(p));
     }
 
     static void Bubble(Vector2 tip, string text)

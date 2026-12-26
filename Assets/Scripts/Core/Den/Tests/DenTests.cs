@@ -282,6 +282,21 @@ namespace Den.Tests
         }
 
         [Test]
+        public void AtTheArcadeTheyOnlyHaveEyesForTheGlass()
+        {
+            var p = new Party();
+            var g = p.Guests[0];
+            g.At = Floor.ArcadeStand; g.Turn = 90f; g.Set(Doing.Arcade);
+            Assert.IsTrue(Gaze.Open(g));
+            var gaze = new Gaze();
+            gaze.Face(-120f);
+            Vector3 neck = new Vector3(g.At.x, 0.95f, g.At.y);
+            for (int i = 0; i < 90; i++) { g.Step(Frame60, Vector2.zero, p, gaze.Yaw); gaze.Step(g, new Vector2(-3f, 2f), gaze.Eye(neck), Frame60); }
+            Assert.AreEqual(90f, g.Turn, 1f, "the body stays at the panel");
+            Assert.Greater(Vector3.Dot(gaze.Way, (Floor.ArcadeGlass - gaze.Eye(neck)).normalized), 0.99f, "what they press is for the game");
+        }
+
+        [Test]
         public void WhoeverWalksBackwardsStillFacesWhereTheyLook()
         {
             var p = new Party();

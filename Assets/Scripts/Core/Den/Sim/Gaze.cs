@@ -41,6 +41,7 @@ namespace Den.Sim
         /// <summary>One frame. turn: what their player does, in degrees to the right and down.</summary>
         public void Step(Guest g, Vector2 turn, Vector3 eye, float dt)
         {
+            if (g.Now == Doing.Arcade) turn = Vector2.zero; // what they press is for the game
             still = turn == Vector2.zero ? still + dt : 0f;
             Yaw = Wrap(Yaw + turn.x);
             Pitch = Mathf.Clamp(Pitch + turn.y, -Steepest, Steepest);
@@ -65,12 +66,18 @@ namespace Den.Sim
                 case Doing.Sitting: case Doing.Unpacking:
                     var seat = Floor.Seats[g.Seat];
                     Vector3 to = (seat.Tv >= 0 ? Floor.Tvs[seat.Tv].Screen : new Vector3(Floor.NookX, Floor.TableTop + 0.1f, Floor.NookZ)) - eye;
-                    yaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
-                    pitch = -Mathf.Atan2(to.y, new Vector2(to.x, to.z).magnitude) * Mathf.Rad2Deg;
+                    Toward(to, out yaw, out pitch);
                     if (g.Now == Doing.Unpacking && g.Clock > 0.4f && g.Clock < 1.25f) { yaw = g.Turn; pitch = 42f; } // a look at the controller before it's plugged in
                     return true;
+                case Doing.Arcade: Toward(Floor.ArcadeGlass - eye, out yaw, out pitch); return true;
                 default: return false;
             }
+        }
+
+        static void Toward(Vector3 to, out float yaw, out float pitch)
+        {
+            yaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
+            pitch = -Mathf.Atan2(to.y, new Vector2(to.x, to.z).magnitude) * Mathf.Rad2Deg;
         }
 
         static float Wrap(float a) => Mathf.Repeat(a + 180f, 360f) - 180f;
