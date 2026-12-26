@@ -31,11 +31,12 @@ namespace Den.Sim
         /// <summary>A foot of somebody who runs: it's on the floor for less than half of the time.</summary>
         static void Run(float phase, float s, float k, out float z, out float y, out float pitch)
         {
-            const float down = 0.4f;
+            const float down = 0.4f, off = 42f;
             phase -= Mathf.Floor(phase);
-            if (phase < down) { float g = phase / down; z = Mathf.Lerp(s, -s, g); y = 0.03f * k * Q.Ease(0.6f, 1f, g); pitch = Mathf.Lerp(-10f, 34f, Q.Ease(g)) * k; return; }
+            if (phase < down) { float g = phase / down; z = Mathf.Lerp(s, -s, g); pitch = Roll(g, off) * k; y = Mathf.Max(0.03f * k * Q.Ease(0.6f, 1f, g), Tipped(pitch)); return; }
             float q = (phase - down) / (1f - down);
-            z = Mathf.Lerp(-s, s, Q.Ease(q)) - 0.05f * Mathf.Sin(q * Mathf.PI) * k; y = Mathf.Sin(q * Mathf.PI) * 0.19f * k + 0.03f * k * (1f - q); pitch = Mathf.Lerp(70f, -14f, Q.Ease(q)) * k;
+            pitch = (Mathf.Lerp(off, -12f, Q.Ease(q)) + 40f * Mathf.Sin(Mathf.Sqrt(q) * Mathf.PI) * (1f - q)) * k;
+            z = Mathf.Lerp(-s, s, Q.Ease(q)) - 0.05f * Mathf.Sin(q * Mathf.PI) * k; y = Mathf.Max(Mathf.Sin(q * Mathf.PI) * 0.19f * k + 0.03f * k * (1f - q), Tipped(pitch));
         }
 
         static void Hold(ref Aim a, float t, float strain)
@@ -87,7 +88,7 @@ namespace Den.Sim
             a.Hips = new Vector3(0.03f * w, 0.50f, -0.13f); a.HipsTurn = Q.Euler(-16f, 0f, 5f * v); a.ChestTurn = Q.Euler(-22f, 8f * w, 7f * v); a.HeadTurn = Q.Euler(-8f, 12f * w, 14f * v);
             a.HandL = new Vector3(-0.36f, 0.92f + 0.07f * w, 0.05f + 0.06f * v); a.HandR = new Vector3(0.36f, 0.92f - 0.07f * w, 0.05f - 0.06f * v);
             a.HandTurnL = Q.Euler(0f, 0f, -120f); a.HandTurnR = Q.Euler(0f, 0f, 120f); a.ElbowL = new Vector3(-0.6f, -1f, -0.4f); a.ElbowR = new Vector3(0.6f, -1f, -0.4f);
-            a.FootL = new Vector3(-0.13f, Frame.Ankle, 0.14f); a.FootR = new Vector3(0.13f, Frame.Ankle + 0.05f, 0.04f); a.FootTurnL = Q.Euler(-24f, -14f, 0f); a.FootTurnR = Q.Euler(-8f, 14f, 0f);
+            a.FootL = new Vector3(-0.13f, Frame.Ankle + Tipped(-24f), 0.14f); a.FootR = new Vector3(0.13f, Frame.Ankle + 0.05f, 0.04f); a.FootTurnL = Q.Euler(-24f, -14f, 0f); a.FootTurnR = Q.Euler(-8f, 14f, 0f);
             return a;
         }
 

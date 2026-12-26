@@ -18,6 +18,7 @@ public class Taken : Scenario
     {
         View = "Third, then first person",
         Goal = Roles(),
+        RolesToCome = pilot < 0,
         TimeUp = "The farmer wins",
         Rules = new[]
         {

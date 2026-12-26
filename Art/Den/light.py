@@ -8,6 +8,8 @@
     python3 light.py pack       -> Lamps.png, Night.png, Extra.png, Around.png
     python3 light.py air        how strong it is for whoever walks through it -> DenAir.cginc
 
+    python3 light.py sky        after a change to Sky() in room.py and nothing else: puts only that into Room.fbx, so the light can stay as it is
+
 Four pictures come out, all as sqrt(8 * light / 6):
   Lamps.png   the two lamps, in colour, on everything that never moves
   Night.png   what's always there: fairy lights, lava lamp, arcade, the street outside
@@ -24,6 +26,7 @@ PANO, EYE = (1024, 512), (0.2, 1.1, 0.2)  # DenLook.cs knows where it was taken 
 TOP = 6.0
 GAIN = 8.0  # the lamps are as weak as real ones: brightened until the walls come out right, so that no steps show in the dark
 BLEND = os.path.join(WORK, 'den.blend')
+ARCADE = PLAN['things']['Arcade'][0] - 0.42, PLAN['things']['Arcade'][1], 1.12  # in front of its screen: x, z and how high
 DARK = ('Glow', 'Screen', 'Shade')  # they shine by themselves, or look as if
 
 
@@ -95,6 +98,15 @@ def build():
     print('Room.fbx', os.path.getsize(os.path.join(OUT, 'Room.fbx')) >> 10, f'KB, {time.time() - t:.0f}s')
 
 
+def sky():
+    kit.clear(); old = os.path.join(OUT, 'Room.fbx'); bpy.ops.import_scene.fbx(filepath=old); root = bpy.data.objects['Room']; made = [o for o in root.children if not o.name.startswith('Sky')]
+    for o in [o for o in root.children if o.name.startswith('Sky')]: bpy.data.objects.remove(o)
+    _, new = room.Sky().objects(False)
+    for o in new:
+        o.data.uv_layers.new(name='Light'); o.data.uv_layers['UVMap'].active_render = True; o.parent = root
+    kit.export('Room', [root] + sorted(made + new, key=lambda o: o.name)); print('Room.fbx', os.path.getsize(old) >> 10, 'KB')
+
+
 def among(nt, socket, lo, hi):
     """1 where a value is between two others."""
     a, b, k = (nt.nodes.new('ShaderNodeMath') for _ in range(3))
@@ -153,7 +165,7 @@ def shine(sets):
         for p, tone in nook.lights()[1]: lamp('POINT', p, 0.035, 0.012, rgb(tone))
         wz, ww, w0, w1 = room.WINDOW
         lamp('AREA', spot(WIDE + 0.5, wz, (w0 + w1) / 2 + 0.5), 26, 1.1, (0.30, 0.42, 1.0), spot(0.6, wz - 0.4, 0.2))  # the moon
-        lamp('POINT', spot(T['Shelf'][0] - 0.45, T['Shelf'][1] - 0.13, 1.05), 2.2, 0.06, (0.85, 0.22, 1.0)); lamp('POINT', spot(T['Arcade'][0] - 0.42, T['Arcade'][1], 1.36), 5, 0.12, (0.25, 0.75, 1.0))
+        lamp('POINT', spot(T['Shelf'][0] - 0.45, T['Shelf'][1] - 0.13, 1.05), 2.2, 0.06, (0.85, 0.22, 1.0)); lamp('POINT', spot(*ARCADE), 5, 0.12, (0.25, 0.75, 1.0)); lamp('POINT', spot(ARCADE[0] - 0.05, ARCADE[1], 1.72), 1.6, 0.10, (1.0, 0.62, 0.18)); lamp('AREA', spot(ARCADE[0] + 0.44, ARCADE[1] + 0.46, 0.8), 2.5, 0.7, (1.0, 0.12, 0.5), spot(ARCADE[0] + 0.44, ARCADE[1] + 2, 0.5))
     if 'extra' in sets:
         lamp('AREA', spot(x, z - 0.04, y), 20, 0.48, (1, 0, 0), spot(x, z - 1, y)); lamp('POINT', spot(room.DOOR_X, DEEP + 0.75, 2.2), 60, 0.07, (0, 1, 0))
         (a, b, c), (u, _, v) = small_tv(); lamp('AREA', spot(a, c, b), 5, 0.13, (0, 0, 1), spot(a + u, c + v, b))
@@ -186,6 +198,7 @@ def around(samples):
     bpy.ops.wm.open_mainfile(filepath=BLEND)
     for im in bpy.data.images: im.alpha_mode = 'CHANNEL_PACKED'
     shine(('lamps', 'night', 'pano')); sc = bake.cycles(samples)
+    for i in range(3): bpy.data.materials['Pane'].node_tree.nodes['Eye'].inputs[i].default_value = EYE[i]
     cam = bpy.data.objects.new('eye', bpy.data.cameras.new('eye')); sc.collection.objects.link(cam)
     cam.data.type, cam.data.panorama_type = 'PANO', 'EQUIRECTANGULAR'; cam.location, cam.rotation_euler = spot(EYE[0], EYE[2], EYE[1]), (math.radians(90), 0, 0)
     sc.camera = cam; sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = *PANO, 100
@@ -249,7 +262,7 @@ def air():
             out = np.stack([nnls(A * w[:, None], light[:, c] * w)[0] for c in range(light.shape[1])], 1); off = (light - A @ out).mean(1); w = np.where(off < 0, 0.6, 1) / np.sqrt((np.abs(off) + 0.03) * (0.3 + (A @ out).mean(1)))
         print('  off by', np.abs(A @ out - light).mean().round(3), 'of', light.mean().round(3)); return out
     x, y, z = PLAN['screen'][:3]; lampz = [(T['FloorLamp'][0], 1.52, T['FloorLamp'][1]), (T['SideTable'][0], 0.90, T['SideTable'][1])]
-    pendant = nook.BULB; arcade, lava, screen, porch = (T['Arcade'][0] - 0.42, 1.36, T['Arcade'][1]), (T['Shelf'][0] - 0.45, 1.05, T['Shelf'][1] - 0.13), (x, y, z - 0.04), (room.DOOR_X, 2.2, DEEP + 0.75)
+    pendant = nook.BULB; arcade, lava, screen, porch = (ARCADE[0], ARCADE[2], ARCADE[1]), (T['Shelf'][0] - 0.45, 1.05, T['Shelf'][1] - 0.13), (x, y, z - 0.04), (room.DOOR_X, 2.2, DEEP + 0.75)
     f3 = lambda v: 'float3(' + ', '.join('%.3f' % q for q in v) + ')'
     out = ['// Written by Art/Den/light.py: where the room\'s lamps are, and how strong they are on something in the middle of it.']
     add = lambda n, v: out.append(f'#define {n} {f3(v)}')
@@ -270,4 +283,4 @@ def air():
 
 if __name__ == '__main__':
     what = sys.argv[1]; n = int(sys.argv[2]) if len(sys.argv) > 2 else 64
-    build() if what == 'build' else pack() if what == 'pack' else air() if what == 'air' else around(n) if what == 'around' else one(what, n)
+    build() if what == 'build' else sky() if what == 'sky' else pack() if what == 'pack' else air() if what == 'air' else around(n) if what == 'around' else one(what, n)

@@ -3,6 +3,8 @@ The room looks as the shader has it: worked out from Light.png. It lights everyt
 import json
 from base import *
 from kit import Quaternion
+sys.path.append(os.path.join(HERE, '..', 'Den'))
+import bend
 
 
 def lit_material(name, light):
@@ -94,15 +96,16 @@ def scene(which, eyes):
     for p, side in enumerate(S['sides']):
         root = placed((-MIDDLE if p == 0 else MIDDLE, 0, 0, 0, math.sin(math.radians(45 if p == 0 else -45)), 0, math.cos(math.radians(45))))
         top, trim, legs, hair = WEAR[p]; skin = SKIN[p]; flush = tuple(a * b for a, b in zip(rgb(skin), (1, 0.8, 0.76)))
-        want = {'Head': ('Head', skin, flush), 'Eyes': ('Head', skin, flush), ('Scowl' if side['angry'] else 'Brows'): ('Head', hair, skin if side['angry'] else hair), ('HairSpikes' if p else 'HairCurtains'): ('Head', hair, hair), 'ChestHoodie': ('Chest', top, trim), 'Hips': ('Hips', legs, legs), 'Belt': ('Hips', '#ffffff', '#ffffff'), side['mouth']: ('Head', '#ffffff', '#ffffff')}
-        for s in 'LR': want.update({'ArmLong' + s: ('Arm' + s, top, trim), 'ForeLong' + s: ('Fore' + s, top, trim), 'Hand' + s: ('Hand' + s, skin, skin), 'ThighLong' + s: ('Thigh' + s, legs, legs), 'ShinLong' + s: ('Shin' + s, legs, legs), 'Foot' + s: ('Foot' + s, trim, trim)})
+        want = {'Head': ('Head', skin, flush), 'Eyes': ('Head', skin, flush), ('Scowl' if side['angry'] else 'Brows'): ('Head', hair, skin if side['angry'] else hair), ('HairSpikes' if p else 'HairCurtains'): ('Head', hair, hair), 'ChestHoodie': ('Chest', top, trim), 'LegsLong': ('Hips', legs, legs), side['mouth']: ('Head', '#ffffff', '#ffffff')}
+        for s in 'LR': want.update({'ArmHoodie' + s: ('Arm' + s, top, trim), 'Hand' + s: ('Hand' + s, skin, skin), 'Foot' + s: ('Foot' + s, trim, trim)})
+        bones = bend.matrices(side['limbs'], side['long'])
         for part, me, own in kid:
             part = part[:part.rindex('_')]
             if part not in want: continue
             limb, main, second = want[part]
             if eyes == p and limb in ('Head', 'Chest', 'Hips', 'ThighL', 'ThighR', 'ShinL', 'ShinR', 'FootL', 'FootR'): continue
             m = root @ placed(side['limbs'][LIMBS.index(limb)])
-            if limb[:3] in ('Arm', 'For'): m = m @ scale(1, 1, side['long'][limb[-1] == 'R'])
+            if bend.bends(me): me, m, own = bend.bent(me, own, bones), root, Matrix.Identity(4)
             if part == 'Eyes': m = m @ move(0, 0, 0.178)
             show(part, me, m @ own, [(0.25, 0.75, second), (0.75, 1.1, main)], 0.3)
         for part, me, own in cube['Core']: show('Core', me, root @ placed(side['core']) @ own, [], 0.6)
