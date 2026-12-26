@@ -38,7 +38,7 @@ python3 light.py air       # the light on whoever walks about
 
 `stored.py` brings these in and dresses them in the room's materials. What it read is kept in `stored.npz`, so the repository is only needed (`MODEL_STORAGE=<folder>`) to add more.
 
-- **Room:** sofa, bean bag, floor lamp, side table with lamp, boombox, lava lamp, record player, guitar, telephone, arcade cabinet, toy robot, teddy bear, books, popcorn, pizza, potted plant, baseball bat
+- **Room:** sofa, bean bag, floor lamp, side table with lamp, boombox, lava lamp, record player, guitar, telephone, arcade cabinet, toy robot, teddy bear, books, the soda next to the popcorn, pizza, potted plant, baseball bat
 - **To wear:** top, wizard, chef's, party and pirate hats, crown, viking and space helmets, halo, bunny and cat ears, headphones, sunglasses, monocle, mustache, wings, backpack, cape
 
 Everything else is made by the scripts here. The posters, tapes and brands are the arena's own.

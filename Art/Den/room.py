@@ -35,22 +35,32 @@ def wall(m, frame, length, holes, paper=('Wallpaper', NEUTRAL), tall=TALL):
     m.place = keep
 
 
+CURTAIN = 0.175  # how far the rod is from the wall: the folds pass in front of the sill
+
+
 def curtain(m, z0, z1, top, low, col, seed):
-    """Hangs on the right wall between two places along it."""
-    r = random.Random(seed); n, k = 46, 8; bm = bmesh.new(); rows = []
-    for j in range(k + 1):
-        t = j / k; pinch = 1 - 0.55 * math.exp(-((t - 0.62) / 0.16) ** 2); side = z0 if seed % 2 else z1; row = []
+    """Hangs from rings along the right wall, between two places along it, held to its outer side by a band."""
+    n, tied = 56, 0.62; down = (0, 0.12, 0.23, 0.33, 0.41, 0.47, 0.52, 0.56, 0.59, 0.62, 0.65, 0.68, 0.72, 0.76, 0.81, 0.87, 0.93, 1); bm = bmesh.new(); rows = []; side, way = (z0, 1) if seed % 2 else (z1, -1); W = z1 - z0; folds = 8
+    def out(u, t, held):  # how far a fold is from the wall
+        a = u * folds * 2 * math.pi + 0.5 * math.sin(t * 3 + seed) * t
+        return CURTAIN + (0.019 + 0.007 * t) * (1 - 0.4 * held) * math.cos(a) + 0.004 * math.sin(u * 31 + t * 5 + seed) * t
+    for t in down:
+        held = math.exp(-((t - tied) / (0.20 if t < tied else 0.13)) ** 2); wide = (1 - 0.68 * held) * (1 if t < tied else 0.80 + 0.20 * held); row = []
         for i in range(n + 1):
-            u = i / n; z = z0 + (z1 - z0) * u; z = side + (z - side) * pinch
-            row.append(bm.verts.new((-(WIDE - 0.095 - 0.028 * math.sin(u * 44 + seed) * (0.6 + 0.4 * t) - 0.008 * math.sin(u * 91)), -z, top + (low - top) * t)))
+            u = i / n; z = side + way * W * (0.02 * held + u * wide)
+            row.append(bm.verts.new((-(WIDE - out(u, t, held)), -z, top + (low - top) * t - 0.012 * held * math.sin(u * math.pi) + 0.004 * math.sin(u * folds * 2 * math.pi) * (t == 1))))
         rows.append(row)
     for a, b in zip(rows, rows[1:]):
         for i in range(n): bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    two = bm.copy(); bmesh.ops.reverse_faces(two, faces=two.faces)
-    m.add(bm, 'Cloth', col, smooth=80); m.add(two, 'Cloth', col, smooth=80)
-    zc = (z0 if seed % 2 else z1) + (z1 - z0) * 0.5 * (0.42 if seed % 2 else -0.42)
-    m.ring((-(WIDE - 0.095), -zc, top + (low - top) * 0.62), 0.062, 0.010, 'Cloth', '#c98f2c', rot=(0, 0, 0), seg=20, sides=6)
+    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.003); m.add(bm, 'Cloth', col, smooth=80, part='Curtain')
+    for i in range(folds + 1): m.ring(spot(WIDE - CURTAIN - (0.012 if i % 2 else 0), side + way * W * (0.008 + 0.984 * i / folds), top + 0.016), 0.017, 0.0025, 'Steel', BRASS, rot=(90, 0, 0), seg=10, sides=4)
+    # The band, and the hook that holds it.
+    h, half = top + (low - top) * tied, W * 0.32 / 2 + 0.014; mid = side + way * (W * 0.02 + half - 0.014)
+    keep, m.place = m.place, m.place @ Matrix.Translation(spot(WIDE - CURTAIN, mid, h)) @ turn(x=way * 9) @ scale(0.044 / half, 1, 2.1)
+    m.ring((0, 0, 0), half, 0.0085, 'Cloth', '#c98f2c', seg=44, sides=8); m.place = keep
+    end = side - way * 0.012; m.tube([spot(WIDE - CURTAIN, end + way * 0.006, h + 0.012), spot(WIDE - 0.09, end - way * 0.012, h + 0.022), spot(WIDE - 0.03, end - way * 0.014, h + 0.026)], 0.007, 'Cloth', '#c98f2c', seg=8, smooth_path=3)
+    m.tube([spot(WIDE, end - way * 0.014, h + 0.020), spot(WIDE - 0.034, end - way * 0.014, h + 0.020), spot(WIDE - 0.042, end - way * 0.014, h + 0.040)], 0.005, 'Steel', BRASS, seg=8, smooth_path=3)
 
 
 def near(m):
@@ -105,12 +115,13 @@ def Shell():
     m.part = keep
 
     # The window: frame, sill, curtains and rod.
-    for z in (wz - ww / 2, wz + ww / 2, wz): block(m, WIDE - 0.02, WIDE + 0.09, w0, w1, z - 0.024, z + 0.024, 'Paint', '#f0e9d6', bevel=0.006, seg=1)
+    for z in (wz - ww / 2, wz + ww / 2, wz): block(m, WIDE - 0.018, WIDE + 0.09, w0, w1, z - 0.024, z + 0.024, 'Paint', '#f0e9d6', bevel=0.006, seg=1)
     for y in (w0, (w0 + w1) / 2, w1): block(m, WIDE - 0.02, WIDE + 0.09, y - 0.024, y + 0.024, wz - ww / 2 - 0.02, wz + ww / 2 + 0.02, 'Paint', '#f0e9d6', bevel=0.006, seg=1)
     block(m, WIDE - 0.13, WIDE + 0.06, w0 - 0.05, w0 - 0.02, wz - ww / 2 - 0.08, wz + ww / 2 + 0.08, 'Paint', '#f0e9d6', bevel=0.008)
-    m.tube([spot(WIDE - 0.095, wz - ww / 2 - 0.26, w1 + 0.12), spot(WIDE - 0.095, wz + ww / 2 + 0.26, w1 + 0.12)], 0.011, 'Steel', BRASS, seg=10)
-    for z in (wz - ww / 2 - 0.27, wz + ww / 2 + 0.27): m.ball(spot(WIDE - 0.095, z, w1 + 0.12), 0.024, 'Steel', BRASS, seg=14)
-    curtain(m, wz - ww / 2 - 0.23, wz - 0.10, w1 + 0.115, 0.80, '#a8432f', 1); curtain(m, wz + 0.10, wz + ww / 2 + 0.23, w1 + 0.115, 0.80, '#a8432f', 2)
+    m.tube([spot(WIDE - CURTAIN, wz - ww / 2 - 0.26, w1 + 0.12), spot(WIDE - CURTAIN, wz + ww / 2 + 0.26, w1 + 0.12)], 0.011, 'Steel', BRASS, seg=10)
+    for z in (wz - ww / 2 - 0.27, wz + ww / 2 + 0.27): m.ball(spot(WIDE - CURTAIN, z, w1 + 0.12), 0.024, 'Steel', BRASS, seg=14)
+    for z in (wz - ww / 2 - 0.246, wz + ww / 2 + 0.246): m.tube([spot(WIDE, z, w1 + 0.085), spot(WIDE - CURTAIN * 0.6, z, w1 + 0.09), spot(WIDE - CURTAIN, z, w1 + 0.112)], 0.007, 'Steel', BRASS, seg=8, smooth_path=4); m.cyl(spot(WIDE - 0.004, z, w1 + 0.085), 0.022, 0.008, 'Steel', BRASS, rot=(0, 90, 0), seg=16)
+    curtain(m, wz - ww / 2 - 0.23, wz - 0.10, w1 + 0.09, 0.80, '#a8432f', 1); curtain(m, wz + 0.10, wz + ww / 2 + 0.23, w1 + 0.09, 0.80, '#a8432f', 2)
     for z, c in ((wz - 0.36, '#c0563a'), (wz + 0.30, '#3f7a4d')):  # cactuses
         p = spot(WIDE - 0.05, z, w0 - 0.02); m.lathe([(0.028, 0), (0.038, 0.05), (0.042, 0.052), (0.04, 0.062), (0.03, 0.058), (0, 0.055)], 'Cloth', c, c=p, seg=18)
         m.lathe([(0.018, 0.05), (0.03, 0.075), (0.028, 0.11), (0.012, 0.135), (0, 0.138)], 'Plastic', '#4f8a4a', c=p, seg=20, wave=lambda a, t: 1 + 0.12 * math.cos(a * 10)); m.ball(p + Vector((0, 0, 0.14)), 0.009, 'Cloth', '#e4528f', seg=10)
