@@ -1,8 +1,8 @@
-"""Makes the models the game loads from Resources/Cause: python export.py [wagon] [people] [props] [cars] [road].
+"""Makes the models the game loads from Resources/Cause: python export.py [wagon] [people] [props] [cars] [bridge] [road].
 The menu's pictures are menu.py's. If the car's plan changes (Car.cs), write car.json anew first: see README.md."""
 from layby import *
 
-what = [w for w in sys.argv[1:] if not w.startswith('-')] or ['wagon', 'people', 'props', 'cars', 'road']
+what = [w for w in sys.argv[1:] if not w.startswith('-')] or ['wagon', 'people', 'props', 'cars', 'bridge', 'road']
 for w in what:
     kit.clear()
     if w == 'wagon':
@@ -17,6 +17,9 @@ for w in what:
     if w == 'cars':
         import props
         send('Cars', *props.big())
+    if w == 'bridge':
+        import bridge
+        send('Bridge', *bridge.bridge())
     if w == 'road':
         import road
         send('Road', *road.road())

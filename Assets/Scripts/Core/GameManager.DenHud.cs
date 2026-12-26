@@ -9,7 +9,7 @@ using UnityEngine;
 /// </summary>
 public partial class GameManager
 {
-    enum Over { None, Menu, Settings, Phone, Shelf, Info }
+    enum Over { None, Menu, Settings, Phone, Shelf, Info, Catalogue }
     Over over, settingsFrom;
 
     void Show(Over next)
@@ -32,10 +32,11 @@ public partial class GameManager
         switch (shot)
         {
             case DenRoom.Shot.Tv: DrawTv(); UI.Begin(); break;
-            case DenRoom.Shot.Wardrobe: DrawWardrobe(h); break;
+            case DenRoom.Shot.Wardrobe: DrawWardrobe(w, h); break;
             case DenRoom.Shot.Table: DrawTable(w, h); break;
             case DenRoom.Shot.Shelf: DrawShelf(w, h); break;
             case DenRoom.Shot.Arcade: DrawArcade(w, h); break;
+            case DenRoom.Shot.Parcel: DrawUnpacking(w, h); break;
             default: DrawRoom(w, h); break;
         }
         DrawToasts(w, h);
@@ -56,6 +57,7 @@ public partial class GameManager
             case Over.Settings: DrawRoomSettings(w, h); break;
             case Over.Phone: DrawPhone(w, h); break;
             case Over.Info: DrawInfo(); break;
+            case Over.Catalogue: DrawCatalogue(); break;
         }
     }
 
@@ -108,6 +110,9 @@ public partial class GameManager
             case Use.Phone: return "Phone a friend: play online";
             case Use.Boombox: return "Turn the tape over";
             case Use.Lights: return "Lights: hold to dim";
+            case Use.Catalogue: return "Shop by mail";
+            case Use.Mail: return "Mail your order";
+            case Use.Parcel: return "Get your package";
             case Use.Door: return p == 0 ? "Leave" : "Go home";
             default: return "";
         }
@@ -212,7 +217,7 @@ public partial class GameManager
             else
             {
                 var use = g.Near(party, out int seat);
-                if (use != Use.None) Prompt(x, up - 60f, KeyName(p), Doable(use, seat, p), p);
+                if (use != Use.None) Prompt(x, up - 60f, KeyName(p), Doable(Really(use, p), seat, p), p);
             }
         }
 
@@ -362,11 +367,12 @@ public partial class GameManager
         return type;
     }
 
-    void DrawWardrobe(float h)
+    void DrawWardrobe(float w, float h)
     {
         const float rowHeight = 62f;
+        if (Rehearsing) DrawRehearsal(w, h);
         var of = profiles[Slot(dresser)];
-        var r = new Rect(56, h / 2 - 440, 700, 880);
+        var r = new Rect(56, h / 2 - 471, 700, 942);
         Pixel.Window(r);
         Pixel.Badge(new Rect(r.x + 24, r.y + 24, 50, 50), dresser, 24);
         Pixel.Title(new Rect(r.x + 94, r.y + 24, 420, 50), "WARDROBE", 37, TextAnchor.MiddleLeft);
@@ -396,8 +402,17 @@ public partial class GameManager
         var foot = new Rect(r.x + 20, r.y + 96 + Outfit.Parts * rowHeight + 2, r.width - 40, 76);
         var chosen = Locker.Of(trying, (Wear)wearRow);
         UI.Fill(foot, UI.Alpha(Pixel.Ink, 0.45f));
-        if (of.Record.Has(chosen))
-            UI.Pixels(foot, chosen.Need == Need.Free ? "Everybody has this one" : "Won: " + Locker.Ask(chosen, GameByName), 34, Pixel.Mist);
+        if ((Wear)wearRow == Wear.Entrance) UI.Pixels(foot, Entrances.About(trying.Comes), 34, Pixel.Mist);
+        else if (of.Record.Has(chosen))
+            UI.Pixels(foot, chosen.Need == Need.Free ? "Everybody has this one" : chosen.Need == Need.Buy ? "Bought: " + Catalogue.Money(chosen.Price) + " in the catalogue" : "Won: " + Locker.Ask(chosen, GameByName), 34, Pixel.Mist);
+        else if (chosen.Need == Need.Buy)
+        {
+            int weeks = of.Savings.Coming(chosen.Name), saved = of.Savings.Cents;
+            string how = weeks == 0 ? "It's outside the front door" : weeks > 0 ? $"In the mail: {weeks} more round{(weeks == 1 ? "" : "s")}" : of.Savings.Sealed && of.Savings.Order.Contains(chosen.Name) ? "Ordered: mail the envelope" : "Shop by mail: " + Catalogue.Money(chosen.Price);
+            UI.Pixels(new Rect(foot.x, foot.y + 4, foot.width, 40), how, 34, Color.white);
+            Pixel.Bar(new Rect(foot.x + 90, foot.y + 46, foot.width - 290, 20), weeks >= 0 ? 1f : Mathf.Clamp01(saved / (float)chosen.Price), Pixel.Green);
+            UI.Pixels(new Rect(foot.xMax - 184, foot.y + 41, 170, 30), Catalogue.Money(saved) + " saved", 28, Pixel.Mist, TextAnchor.MiddleLeft);
+        }
         else
         {
             int done = Mathf.Min(of.Record.Of(chosen.Need, chosen.Game), chosen.Count);

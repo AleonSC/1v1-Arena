@@ -1,10 +1,11 @@
 // What's around both players in the face-off before a match: what's behind them, the floor, and the sparks between them.
 // All three are drawn by sums, on one quad each: see DenStage.cs, which also sets the numbers in DenStage.cginc.
+// Whoever picked an entrance of their own has a place of their own for it, and two more quads for what's in the air: see DenActs.cginc.
 Shader "Arena/DenStage"
 {
     Properties
     {
-        _Part ("0 behind them, 1 the floor, 2 the sparks", Float) = 0
+        _Part ("0 behind them, 1 the floor, 2 the sparks, 3 and 4 what's in the air behind and in front of them", Float) = 0
         _From ("Blend: from", Float) = 1
         _To ("Blend: to", Float) = 0
     }
@@ -58,6 +59,8 @@ Shader "Arena/DenStage"
                 return (Wander(along * 2.3 + n * 7.1) - 0.5) + (Wander(along * 6.7 + n * 3.7) - 0.5) * 0.45 + (Wander(along * 17 + n * 1.9) - 0.5) * 0.2;
             }
 
+            #include "DenActs.cginc"
+
             // Streaks that rush past. way: 1 to the right, -1 to the left.
             float Streaks(float2 p, float rows, float speed, float way)
             {
@@ -68,24 +71,35 @@ Shader "Arena/DenStage"
                 return on * smoothstep(0, 0.75, tail) * smoothstep(1, 0.92, tail) * smoothstep(0.9, 0.3, across);
             }
 
-            half3 Behind(float2 uv)
+            half3 Behind(float2 uv, float3 world)
             {
+                float3 ray = normalize(world - _WorldSpaceCameraPos);
+                float px = fwidth(ray.y / max(ray.z, 0.05)) * 0.75;
                 float clock = _DenShow.x;
                 float2 p = uv * float2(_DenStage.w, 1);
                 float slash = p.x - _DenShow.y * (_DenStage.w + 0.4) - p.y * 0.30; // it leans as much as the lettering, nearly
                 float blue = smoothstep(-0.006, 0.006, slash);
                 half3 deep = lerp(half3(0.115, 0.004, 0.010), half3(0.004, 0.020, 0.130), blue), hot = lerp(half3(1.15, 0.09, 0.05), half3(0.05, 0.27, 1.25), blue);
 
+                // Their own place, if they have one. Alone there's nothing else.
+                float act = blue > 0.5 ? _DenAct.y : _DenAct.x;
+                half3 place = 0;
+                if (act > 0.5) place = ActBehind(act, ray, px, hot, deep, blue > 0.5 ? -1 : 1);
+                if (_DenAct.w > 0.99) return place + _DenStage.z * half3(1, 0.97, 0.92) * 1.6;
+
                 // Brightest behind their heads, dark towards the edges.
                 float2 mid = p - float2(0, 0.10);
                 float near = exp(-dot(mid * float2(0.62, 1.05), mid * float2(0.62, 1.05)) * 1.3);
                 half3 c = lerp(deep * 0.35, deep, saturate(1.1 - abs(uv.y) * 0.8)) + hot * near * (0.42 - 0.24 * saturate(_DenShow.w * 3)); // but not so bright that it eats their noses
 
+                float mine = act > 0.5 ? _DenAct.w : 0; // with both of them in the picture it's there, but it isn't what this is about
+                c = lerp(c, place + hot * near * 0.10, mine);
+
                 // Dots, as in a comic: the darker it is, the smaller they get.
                 float2 grid = float2(p.x + p.y, p.y - p.x) * 17;
                 float dot_ = length(frac(grid) - 0.5), big = 0.52 * saturate(near * 1.15 - 0.16 + 0.35 * saturate(-uv.y - 0.2));
                 float soft = fwidth(grid.x) + 0.03;
-                c += hot * 0.20 * smoothstep(big + soft, big - soft, dot_) * step(0.02, big);
+                c += hot * 0.20 * smoothstep(big + soft, big - soft, dot_) * step(0.02, big) * (1 - mine);
 
                 // It all rushes at the middle.
                 float2 lean = float2(p.x - p.y * 0.30, p.y);
@@ -120,13 +134,20 @@ Shader "Arena/DenStage"
 
             half4 Ground(float3 p)
             {
+                float2 wide = fwidth(p.xz);
+                if (_DenAct.w > 0.99)
+                {
+                    half3 own = _DenMan.w < 0 ? half3(0.05, 0.27, 1.25) : half3(1.15, 0.09, 0.05);
+                    half dim = Shade(p, half3(0, 1, 0));
+                    return half4(ActFloor(_DenAct.x, float2(p.x * _DenMan.w, p.z), wide, own, _DenAct.z, _DenCue) * (0.15 + 0.85 * dim) + _DenStage.z * 0.6, smoothstep(6.5, 4.0, length(p.xz)));
+                }
                 float far = length(p.xz), blue = smoothstep(-0.55, 0.55, p.x + _DenShow.y * -3.0);
                 half3 hot = lerp(half3(1.15, 0.09, 0.05), half3(0.05, 0.27, 1.25), blue);
                 float shade = Shade(p, half3(0, 1, 0));
                 half3 c = half3(0.012, 0.012, 0.02) + hot * (0.20 * exp(-far * far * 0.35) + 0.03);
                 // Rings round the spot where they meet.
-                float ring = abs(frac(far * 1.9) - 0.5), wide = fwidth(far * 1.9);
-                c += hot * 0.30 * smoothstep(0.035 + wide, 0.0, ring) * exp(-far * 0.55);
+                float ring = abs(frac(far * 1.9) - 0.5), thin = fwidth(far * 1.9);
+                c += hot * 0.30 * smoothstep(0.035 + thin, 0.0, ring) * exp(-far * 0.55);
                 c *= 0.25 + 0.75 * shade * shade;
                 c += half3(1, 0.86, 0.62) * _DenStage.y * 0.03 / (0.25 + far * far) * shade + _DenStage.z * 0.6;
                 return half4(c, smoothstep(5.5, 1.6, far));
@@ -158,9 +179,12 @@ Shader "Arena/DenStage"
 
             half4 frag (v2f i) : SV_Target
             {
-                if (_Part < 0.5) return Out(Behind(i.uv), 1);
+                if (_Part < 0.5) return Out(Behind(i.uv, i.world), 1);
                 if (_Part < 1.5) { half4 c = Ground(i.world); return Out(c.rgb, c.a); }
-                return Out(Sparks(i.uv), 1);
+                if (_Part < 2.5) return Out(Sparks(i.uv), 1);
+                float2 rim = smoothstep(1, 0.92, abs(i.uv));
+                half4 air = ActAir(_DenAct.x, float3(i.world.x * _DenMan.w, i.world.yz), _Part > 3.5, _DenMan.w < 0 ? half3(0.05, 0.27, 1.25) : half3(1.15, 0.09, 0.05)) * rim.x * rim.y;
+                return Out(air.rgb, saturate(air.a));
             }
             ENDCG
         }

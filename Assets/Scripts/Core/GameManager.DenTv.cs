@@ -438,12 +438,12 @@ public partial class GameManager
         int first = ours ? Everyone : 0, wins = winScore, to = FirstTo(ballot.Red);
         var sign = ours ? Color.white : UI.Alpha(Pixel.Mist, 0.45f);
         Rect less = new Rect(goal.x + 134, goal.y + 5, 50, line - 10), more = new Rect(goal.xMax - 55, goal.y + 5, 50, line - 10);
-        if (TvButton(less, "", 26, Color.clear, sign, first) != 0) wins--;
-        if (TvButton(more, "", 26, Color.clear, sign, first) != 0) wins++;
+        if (TvButton(less, "", 26, Color.clear, sign, first) != 0) wins -= WinScoreStep;
+        if (TvButton(more, "", 26, Color.clear, sign, first) != 0) wins += WinScoreStep;
         UI.Blocks(less, "-", 26, sign);
         UI.Blocks(more, "+", 26, sign);
         UI.Blocks(new Rect(less.xMax, goal.y, more.x - less.xMax, line), to.ToString(), 26, Pixel.Gold);
-        wins = Mathf.Clamp(wins, 1, MaxWinScore);
+        wins = Mathf.Clamp(wins, MinWinScore, MaxWinScore);
         if (wins != winScore) { winScore = wins; SaveSettings(); }
         var rise = new Rect(r.x, r.yMax - line, left, line);
         Pixel.Window(rise);
@@ -456,7 +456,7 @@ public partial class GameManager
         Pixel.Window(says_);
         int n = Ballot.Count(ballot.Both);
         string says = why ?? (ballot.Two ? "You both agree!" : "Ready!"), more_ = null;
-        if (why == null) more_ = $"{(n == ScenarioTypes.Length ? "All games" : n == 1 ? OnlyGame() : n + " games")}, first to {to}";
+        if (why == null) more_ = $"{(n == ScenarioTypes.Length ? "All games" : n == 1 ? OnlyGame() : n + " games")}: {Den.Sim.Catalogue.Money(Den.Sim.Savings.Prize(n, ScenarioTypes.Length))} to win";
         else if (ballot.Two && ballot.Apart != 0) more_ = "Blinking games have one vote";
         float room = says_.width - 48f;
         var line1 = new Rect(says_.x + 24, says_.y + (more_ == null ? 38 : 14), room, 56);

@@ -5,11 +5,11 @@ using System.Text;
 
 namespace Den.Sim
 {
-    /// <summary>What can be changed about a guest, in the order the wardrobe shows it.</summary>
-    public enum Wear { Hat, Face, Hair, Dye, Top, Legs, Shoes, Back, Pad, Skin }
+    /// <summary>What can be changed about a guest, in the order the wardrobe shows it. Entrance is how they come on before a match: its items are those of the enum with that name.</summary>
+    public enum Wear { Hat, Face, Hair, Dye, Top, Legs, Shoes, Back, Pad, Skin, Entrance }
 
-    /// <summary>What has to be done to get something. Win: rounds won of one mini-game. Trust: handoffs where both cases were full.</summary>
-    public enum Need { Free, Rounds, Matches, Played, Streak, Games, Hard, Online, Win, Trust }
+    /// <summary>What has to be done to get something. Win: rounds won of one mini-game. Trust: handoffs where both cases were full. Buy: it's in the mail-order catalogue, see Shop.cs.</summary>
+    public enum Need { Free, Rounds, Matches, Played, Streak, Games, Hard, Online, Win, Trust, Buy }
 
     /// <summary>Something to wear. Model: which one of Art/Den/kid.py's or wear.py's; Paint and Trim: its colours; Cloth: its pattern; Print: what's on the chest, from 1.</summary>
     public sealed class Item
@@ -23,14 +23,17 @@ namespace Den.Sim
         /// <summary>A controller's cord: how many loops of it are left over to lie about on the floor, and its colour.</summary>
         public int Loops;
         public uint Cord = 0x1A1A1C;
+        /// <summary>In the catalogue: what it costs in cents, how many weeks it takes to come, and what it says there.</summary>
+        public int Price, Weeks;
+        public string Blurb;
     }
 
     /// <summary>What somebody has on: an item for every kind of Wear.</summary>
     public struct Outfit
     {
-        public const int Parts = 10, Floats = 4;
+        public const int Parts = 11, Floats = 4;
         long low;  // eight of them
-        int high;  // the other two
+        int high;  // the other three
 
         public int this[Wear w]
         {
@@ -41,6 +44,9 @@ namespace Den.Sim
                 else { int s = ((int)w - 8) * 8; high = high & ~(0xFF << s) | (value & 0xFF) << s; }
             }
         }
+
+        /// <summary>How they come on before a match.</summary>
+        public Entrance Comes => (Entrance)this[Wear.Entrance];
 
         public bool Same(in Outfit o) => low == o.low && high == o.high;
 
@@ -84,9 +90,10 @@ namespace Den.Sim
         public static Outfit Parse(string text, Outfit fallback)
         {
             var p = (text ?? "").Split(',');
-            if (p.Length != Parts) return fallback;
+            const int before = Parts - 1; // from when nobody could pick an entrance
+            if (p.Length != Parts && p.Length != before) return fallback;
             var o = new Outfit();
-            for (int i = 0; i < Parts; i++)
+            for (int i = 0; i < p.Length; i++)
             {
                 if (!int.TryParse(p[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out int v) || v < 0 || v > 255) return fallback;
                 o[(Wear)i] = v;
@@ -99,7 +106,9 @@ namespace Den.Sim
     public sealed class Record
     {
         public int Rounds, Matches, Played, Streak, BestStreak, Hard, Online, Trusts;
-        const string Trusted = "~trust"; // saved like a mini-game, with a name that none can have
+        const string Trusted = "~trust", Own = "~own:"; // saved like a mini-game, with a name that none can have
+        /// <summary>What has come out of the catalogue, by name.</summary>
+        public readonly HashSet<string> Bought = new HashSet<string>();
         /// <summary>Rounds won of each mini-game, by its type's name.</summary>
         public readonly Dictionary<string, int> Wins = new Dictionary<string, int>();
 
@@ -134,11 +143,12 @@ namespace Den.Sim
                 case Need.Online: return Online;
                 case Need.Trust: return Trusts;
                 case Need.Win: return game != null && Wins.TryGetValue(game, out int n) ? n : 0;
+                case Need.Buy: return 0;
                 default: return int.MaxValue;
             }
         }
 
-        public bool Has(Item i) => i.Need == Need.Free || Of(i.Need, i.Game) >= i.Count;
+        public bool Has(Item i) => i.Need == Need.Free || (i.Need == Need.Buy ? Bought.Contains(i.Name) : Of(i.Need, i.Game) >= i.Count);
 
         public string Save()
         {
@@ -146,6 +156,7 @@ namespace Den.Sim
             foreach (int v in new[] { Rounds, Matches, Played, Streak, BestStreak, Hard, Online }) s.Append('|').Append(v.ToString(CultureInfo.InvariantCulture));
             foreach (var w in Wins) s.Append('|').Append(w.Key).Append('=').Append(w.Value.ToString(CultureInfo.InvariantCulture));
             if (Trusts > 0) s.Append('|').Append(Trusted).Append('=').Append(Trusts.ToString(CultureInfo.InvariantCulture));
+            foreach (string name in Bought) s.Append('|').Append(Own).Append(name).Append("=1");
             return s.ToString();
         }
 
@@ -161,7 +172,7 @@ namespace Den.Sim
                 int cut = p[i].IndexOf('=');
                 if (cut <= 0 || !(N(p[i].Substring(cut + 1)) is int n) || n <= 0) continue;
                 string of = p[i].Substring(0, cut);
-                if (of == Trusted) r.Trusts = n; else r.Wins[of] = n;
+                if (of == Trusted) r.Trusts = n; else if (of.StartsWith(Own, StringComparison.Ordinal)) r.Bought.Add(of.Substring(Own.Length)); else r.Wins[of] = n;
             }
             return r;
         }
@@ -175,6 +186,9 @@ namespace Den.Sim
 
         static Item Long(Item i, int loops, uint cord) { i.Loops = loops; i.Cord = cord; return i; }
 
+        /// <summary>Out of the catalogue: cents, weeks in the mail, and what it says about it.</summary>
+        static Item Buy(int price, int weeks, string blurb, Item i) { i.Need = Need.Buy; i.Price = price; i.Weeks = weeks; i.Blurb = blurb; return i; }
+
         static readonly Item[][] items =
         {
             new[] // Hat
@@ -185,11 +199,13 @@ namespace Den.Sim
                 I("Wizard Hat", "WizardHat", need: Need.Win, game: "WizardDuel"), I("Viking Helmet", "Viking", need: Need.Win, game: "CastleSiege"), I("Top Hat", "TopHat", need: Need.Win, game: "Masquerade"),
                 I("Bunny Ears", "BunnyEars", need: Need.Win, game: "AceHigh"), I("Halo", "Halo", need: Need.Streak, count: 5), I("Crown", "Crown", need: Need.Win, count: 3, game: "CrownClimb"),
                 I("Fedora", "Fedora", 0x4A4038, 0x1E1A1C, need: Need.Trust),
+                Buy(1295, 3, "Yee, and we cannot stress this enough, haw.", I("Cowboy Hat", "Cowboy", 0x8A5A34, 0x3A2418)), Buy(495, 2, "Goes in one ear and out the other. Completely painless!", I("Arrow Through the Head", "Arrow")),
             },
             new[] // Face
             {
                 I("Nothing", null), I("Round Glasses", "Glasses", 0x26262A), I("3D Glasses", "Glasses3D", need: Need.Rounds, count: 2), I("Red Nose", "Nose", 0xD8352A, need: Need.Played, count: 5), I("Shades", "Shades", 0x141416, need: Need.Matches, count: 3),
                 I("Monocle", "Monocle", need: Need.Win, game: "SpeedChess"), I("Mustache", "Mustache", need: Need.Win, game: "Heist"), I("Spy Shades", "Shades", 0xC79A3A, need: Need.Trust, count: 3),
+                Buy(295, 2, "See bones! See through walls! (Does not do either.)", I("X-Ray Specs", "XRay")), Buy(395, 2, "The eyes really roll. So will your mom's.", I("Googly Glasses", "Googly", 0x26262A)),
             },
             new[] // Hair
             {
@@ -199,6 +215,7 @@ namespace Den.Sim
             {
                 I("Brown", null, 0x5A3820), I("Black", null, 0x1E1A1C), I("Blond", null, 0xD9A84E), I("Ginger", null, 0xB4521E), I("Dark Brown", null, 0x35211A), I("Frosted Tips", null, 0xEAD9A6, need: Need.Rounds, count: 4),
                 I("Electric Blue", null, 0x2A6FE0, need: Need.Rounds, count: 8), I("Hot Pink", null, 0xE8459A, need: Need.Rounds, count: 14), I("Slime Green", null, 0x62C22E, need: Need.Rounds, count: 25),
+                Buy(350, 2, "One tub. One bath towel, ruined forever.", I("Grape Hair Goo", null, 0x6A2FA8)), Buy(350, 2, "Smells like cherry. Do not eat the cherry.", I("Cherry Hair Goo", null, 0xB0182E)),
             },
             new[] // Top
             {
@@ -207,22 +224,31 @@ namespace Den.Sim
                 I("Jazz Windbreaker", "Jacket", 0xFFFFFF, 0x6A3FA0, "Jazz", 0, Need.Rounds, 8), I("Slime Hoodie", "Hoodie", 0x74C63A, 0x26262A, null, 3, Need.Win, 1, "ZombieSurvival"), I("Alien Tee", "Tee", 0x3B2A66, 0x3B2A66, null, 4, Need.Win, 2, "DeadAir"),
                 I("Varsity Jacket", "Jacket", 0x24498C, 0xF0B429, "Varsity", 5, Need.Matches, 5), I("Dial-Up Tee", "Tee", 0x2C6FB0, 0xF2EEE4, null, 6, Need.Online), I("Champion Hoodie", "Hoodie", 0x1E1E22, 0xE0A82E, null, 7, Need.Hard),
                 I("Solid Gold", "Jacket", 0xE2B03A, 0xF7E6A8, "Shiny", 0, Need.Matches, 15), I("Best Friends Tee", "Tee", 0xF6C6D8, 0xE4528F, null, 8, Need.Trust, 2), I("Detective Jacket", "Jacket", 0xB99A68, 0x7A5C38, null, 0, Need.Trust, 5),
+                Buy(995, 3, "No two alike. You get whichever is on top.", I("Tie-Dye Tee", "Tee", 0xFFFFFF, 0xF2EEE4, "TieDye")), Buy(1495, 3, "Grandma-approved. That's the warning.", I("Ugly Sweater", "Hoodie", 0xFFFFFF, 0x9E2A2A, "Knit")),
+                Buy(2950, 4, "Makes you 0% faster and 100% louder.", I("Pit Crew Jacket", "Jacket", 0xF2EEE4, 0x1E1E22, "Checker")), Buy(1695, 3, "Nobody will ever find you in the laundry pile.", I("Camo Hoodie", "Hoodie", 0xFFFFFF, 0x2E3420, "Camo")),
+                Buy(2250, 4, "So shiny you can check your hair in it.", I("Satin Jacket", "Jacket", 0xE4528F, 0x1FB8A8, "Shiny")), Buy(3495, 5, "No leopards were even asked.", I("Fake Fur Coat", "Jacket", 0xFFFFFF, 0x2A1A12, "Leopard")),
             },
             new[] // Legs
             {
                 I("Blue Jeans", "Long", 0x44699E, 0x44699E, "Denim"), I("Black Jeans", "Long", 0x2B2C33, 0x2B2C33, "Denim"), I("Cargo Shorts", "Short", 0xA98F62, 0xA98F62), I("Track Pants", "Long", 0x22262F, 0xF2EEE4), I("Jean Shorts", "Short", 0x6F97C9, 0x6F97C9, "Denim"),
                 I("Acid Wash", "Long", 0xB9CFE4, 0xB9CFE4, "Denim", 0, Need.Games, 5), I("Jazz Pants", "Long", 0xFFFFFF, 0x6A3FA0, "Jazz", 0, Need.Rounds, 10), I("Gold Pants", "Long", 0xE2B03A, 0xF7E6A8, "Shiny", 0, Need.Matches, 20),
+                Buy(2000, 3, "Our best seller! Room for you and a friend in each leg.", I("Wide-Leg Jeans", "Wide", 0x3C5A8C, 0x3C5A8C, "Denim")), Buy(995, 3, "For bed. For breakfast. For the bus, if you're brave.", I("Pajama Pants", "Long", 0xB4302C, 0x22262F, "Tartan")),
+                Buy(2495, 4, "Go swish. Do not use as a parachute.", I("Parachute Pants", "Wide", 0x6A3FA0, 0xF0B429, "Shiny")), Buy(1595, 3, "Your legs? Gone. Vanished. Where are they?", I("Camo Pants", "Long", 0xFFFFFF, 0x2E3420, "Camo")),
+                Buy(1395, 3, "Fierce from the waist down.", I("Leopard Pants", "Long", 0xFFFFFF, 0x2A1A12, "Leopard")), Buy(895, 3, "Groovy to the knee.", I("Tie-Dye Shorts", "Short", 0xFFFFFF, 0xF2EEE4, "TieDye")),
             },
             new[] // Shoes
             {
                 I("White Kicks", "Shoe", 0xF2EEE4, 0x2C4A7C), I("Red High-Tops", "Shoe", 0xC23A30, 0xF2EEE4), I("Black Skates", "Shoe", 0x26262A, 0xF2EEE4), I("Neon Runners", "Shoe", 0x1FB8A8, 0xE4528F, need: Need.Games, count: 4),
                 I("Light-Ups", "Shoe", 0xF2EEE4, 0xFF3A2A, need: Need.Rounds, count: 15, bright: true), I("Gold Kicks", "Shoe", 0xE2B03A, 0xF7E6A8, "Shiny", need: Need.Streak, count: 8),
+                Buy(1600, 3, "Radical! Tubular! Other words!", I("Checkerboard Slip-Ons", "Shoe", 0xF2EEE4, 0x1E1E22, "Slips")), Buy(2495, 4, "Seen from space. Heard from the kitchen.", I("Pink Light-Ups", "Shoe", 0xFF7FB8, 0x46E0FF, bright: true)),
             },
             new[] // Back
             {
                 I("Nothing", null), I("Backpack", "Backpack", 0x6A3FA0, 0xF0B429, need: Need.Played, count: 3), I("Cape", "Cape", 0xC0392F, need: Need.Matches, count: 4), I("Skateboard", "Board", need: Need.Win, game: "ApexRush"),
                 I("Guitar", "Axe", need: Need.Rounds, count: 12), I("Wings", "Wings", need: Need.Win, game: "AirHockey"), I("Teddy", "Cub", need: Need.Games, count: 12),
                 I("Briefcase", "Briefcase", 0x5A3420, 0xD8A83C, need: Need.Trust, count: 4),
+                Buy(4500, 5, "Real* rocket pack!   *not a real rocket pack", I("Rocket Pack", "Rocket", 0xC8CCD2, 0xD8352A)), Buy(1595, 3, "Invite it in. It has to be invited.", I("Vampire Cape", "Cape", 0x1E1A22)),
+                Buy(1895, 3, "Now with a pocket for your other pocket.", I("Neon Backpack", "Backpack", 0xFF4FC0, 0xC8F03A)),
             },
             new[] // Pad
             {
@@ -230,10 +256,15 @@ namespace Den.Sim
                 I("Gold", "Pad", 0xE2B03A, 0xC0392F, "Shiny", need: Need.Matches, count: 10), I("Glowstick", "Pad", 0x34F0C0, 0xFF4FC0, need: Need.Online, count: 3, bright: true),
                 Long(I("Extension Cord", "Pad", 0x2B2C33, 0xE8792A, need: Need.Played, count: 2), 4, 0xE8691A), Long(I("The Fifty-Footer", "Pad", 0xD9CFB4, 0x8A5A34, need: Need.Rounds, count: 18), 9, 0xD9CFB4),
                 Long(I("From Next Door", "Pad", 0x2F6B4F, 0xF0B429, need: Need.Matches, count: 7), 16, 0x3FBF5A), I("Pinky Promise", "Pad", 0xFF7FB8, 0xFFE27A, need: Need.Trust, count: 6, bright: true),
+                Buy(1995, 3, "Moo. Fits all consoles in this room.", I("Cow Controller", "Pad", 0xF6F2EA, 0x1E1A1C, "Cow")),
             },
             new[] // Skin
             {
                 I("1", null, 0xF3CDB0), I("2", null, 0xE2AE86), I("3", null, 0xC68B5E), I("4", null, 0xA06A42), I("5", null, 0x7A4C2E), I("6", null, 0x54331F),
+            },
+            new[] // Entrance
+            {
+                I("Classic", null), I("Superhero", null), I("Moonwalk", null), I("Kickflip", null), I("Power Up", null), I("Ninja", null), I("Rock Star", null),
             },
         };
 
@@ -245,7 +276,7 @@ namespace Den.Sim
             return all[i < all.Length ? i : 0];
         }
 
-        public static readonly string[] Titles = { "Hat", "Face", "Hair", "Hair colour", "Top", "Legs", "Shoes", "Back", "Controller", "Skin" };
+        public static readonly string[] Titles = { "Hat", "Face", "Hair", "Hair colour", "Top", "Legs", "Shoes", "Back", "Controller", "Skin", "VS entrance" };
 
         /// <summary>What a player wears before they've ever changed.</summary>
         public static Outfit First(int player)
@@ -272,6 +303,7 @@ namespace Den.Sim
             o[Wear.Face] = skill >= 2 ? 4 : Roll(3);
             o[Wear.Back] = skill >= 1 ? Roll(4) : 0;
             o[Wear.Pad] = skill >= 2 ? 5 : 1 + Roll(2);
+            o[Wear.Entrance] = Roll(Entrances.Count);
             return o;
         }
 
@@ -290,6 +322,7 @@ namespace Den.Sim
                 case Need.Online: return i.Count == 1 ? "Win a match online" : $"Win {i.Count} matches online";
                 case Need.Trust: return i.Count == 1 ? "Both hand over a full case" : $"Both hand over a full case, {i.Count} times";
                 case Need.Win: return i.Count == 1 ? $"Win a round of {game(i.Game)}" : $"Win {i.Count} round{s} of {game(i.Game)}";
+                case Need.Buy: return $"{Catalogue.Money(i.Price)} in the catalogue";
                 default: return "";
             }
         }

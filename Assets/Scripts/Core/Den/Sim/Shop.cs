@@ -1,0 +1,178 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+
+namespace Den.Sim
+{
+    /// <summary>The mail-order catalogue on the carpet: which things are on which pages. What they cost is in Locker.</summary>
+    public static class Catalogue
+    {
+        public const int Pages = 2, Rows = 3, PerSpread = Pages * Rows;
+
+        /// <summary>Six to a spread, by name: three down the left page, then three down the right one. The pictures in Shop.png are in the same order.</summary>
+        public static readonly (string Title, string[] Names)[] Spreads =
+        {
+            ("Pants! Pants! Pants!", new[] { "Wide-Leg Jeans", "Pajama Pants", "Parachute Pants", "Camo Pants", "Leopard Pants", "Tie-Dye Shorts" }),
+            ("Tops they'll talk about", new[] { "Tie-Dye Tee", "Ugly Sweater", "Pit Crew Jacket", "Camo Hoodie", "Satin Jacket", "Fake Fur Coat" }),
+            ("Head to toe", new[] { "X-Ray Specs", "Googly Glasses", "Arrow Through the Head", "Cowboy Hat", "Checkerboard Slip-Ons", "Pink Light-Ups" }),
+            ("Amazing! Astounding!", new[] { "Rocket Pack", "Vampire Cape", "Cow Controller", "Grape Hair Goo", "Cherry Hair Goo", "Neon Backpack" }),
+        };
+
+        public static int Count => Spreads.Length * PerSpread;
+        /// <summary>What's in a place, counted from the first spread's top left.</summary>
+        public static string Name(int place) => Spreads[place / PerSpread].Names[place % PerSpread];
+
+        public static bool Find(string name, out Wear kind, out int number)
+        {
+            for (kind = 0; (int)kind < Outfit.Parts; kind++)
+            {
+                var all = Locker.All(kind);
+                for (number = 0; number < all.Length; number++) if (all[number].Need == Need.Buy && all[number].Name == name) return true;
+            }
+            kind = 0; number = 0;
+            return false;
+        }
+
+        public static Item Of(string name) => Find(name, out Wear kind, out int number) ? Locker.All(kind)[number] : null;
+
+        public static string Money(int cents) => "$" + (cents / 100).ToString(CultureInfo.InvariantCulture) + "." + (cents % 100).ToString("00", CultureInfo.InvariantCulture);
+
+        /// <summary>Bills first, then coins, in cents.</summary>
+        public static readonly int[] Kinds = { 2000, 1000, 500, 100, 25, 10, 5, 1 };
+        public const int Bills = 4;
+
+        /// <summary>That much money in as few bills and coins as it takes: how many of each of Kinds.</summary>
+        public static int[] Cash(int cents)
+        {
+            var n = new int[Kinds.Length];
+            for (int i = 0; i < n.Length; i++) { n[i] = cents / Kinds[i]; cents %= Kinds[i]; }
+            return n;
+        }
+    }
+
+    /// <summary>
+    /// Somebody's life savings, and what they've sent off for. Every round they win pays a little, whoever wins the match, and the winner of
+    /// the match gets a prize on top. Every round is also a week in the mail. An order takes three steps: things go on the form, the money goes into the envelope, and that goes through the mail slot.
+    /// </summary>
+    public sealed class Savings
+    {
+        /// <summary>In cents: what a kid starts with, what a round pays whoever wins it, and as much as fits in the shoebox.</summary>
+        public const int Start = 2135, Round = 50, Most = 99999;
+
+        /// <summary>What winning a match pays: more, the more games it was played with. With all of them on it buys a pair of $20 pants. In whole quarters.</summary>
+        public static int Prize(int on, int all) => all <= 0 ? 0 : (400 + 1600 * Math.Max(0, Math.Min(on, all)) / all + 12) / 25 * 25;
+
+        public int Cents = Start;
+        /// <summary>What's on the order form.</summary>
+        public readonly List<string> Order = new List<string>();
+        /// <summary>The form and the money are in the envelope, and it's in their hand.</summary>
+        public bool Sealed;
+        /// <summary>What's in the mail, and for how many more weeks. 0: it's at the front door.</summary>
+        public readonly List<(string Name, int Weeks)> Post = new List<(string, int)>();
+
+        public int Total { get { int sum = 0; foreach (string n in Order) sum += Catalogue.Of(n).Price; return sum; } }
+        /// <summary>What's left once the order is paid.</summary>
+        public int Left => Sealed ? Cents : Cents - Total;
+        /// <summary>Parcels at the front door.</summary>
+        public int Waiting { get { int n = 0; foreach (var p in Post) if (p.Weeks <= 0) n++; return n; } }
+
+        /// <summary>Weeks until it's here, or -1 if it isn't in the mail.</summary>
+        public int Coming(string name)
+        {
+            foreach (var p in Post) if (p.Name == name) return p.Weeks;
+            return -1;
+        }
+
+        /// <summary>Onto the order form, or off it again. False if it can't be: they have it, it's in the mail, the envelope is shut, or there isn't enough money.</summary>
+        public bool Tick(string name, Record has)
+        {
+            var item = Catalogue.Of(name);
+            if (item == null || Sealed) return false;
+            if (Order.Remove(name)) return true;
+            if (has.Has(item) || Coming(name) >= 0 || item.Price > Left) return false;
+            Order.Add(name);
+            return true;
+        }
+
+        /// <summary>The money goes into the envelope.</summary>
+        public bool Seal()
+        {
+            if (Sealed || Order.Count == 0 || Total > Cents) return false;
+            Cents -= Total;
+            return Sealed = true;
+        }
+
+        /// <summary>They've thought better of it, and get it all out again.</summary>
+        public void Unseal()
+        {
+            if (!Sealed) return;
+            Sealed = false;
+            Cents += Total;
+        }
+
+        /// <summary>Through the slot in the front door. There's no way back now.</summary>
+        public bool Mail()
+        {
+            if (!Sealed) return false;
+            foreach (string n in Order) Post.Add((n, Catalogue.Of(n).Weeks));
+            Order.Clear();
+            Sealed = false;
+            return true;
+        }
+
+        public void Earn(int cents) => Cents = Math.Min(Most, Cents + cents);
+
+        /// <summary>A round is over, and the mail moves. How many parcels came.</summary>
+        public int Week()
+        {
+            int came = 0;
+            for (int i = 0; i < Post.Count; i++)
+            {
+                if (Post[i].Weeks <= 0) continue;
+                Post[i] = (Post[i].Name, Post[i].Weeks - 1);
+                if (Post[i].Weeks == 0) came++;
+            }
+            return came;
+        }
+
+        /// <summary>What's in the first parcel at the door, or null.</summary>
+        public string Next { get { foreach (var p in Post) if (p.Weeks <= 0) return p.Name; return null; } }
+
+        /// <summary>Opens that one: it's theirs now. Null if there's none.</summary>
+        public string Open(Record has)
+        {
+            string name = Next;
+            if (name == null) return null;
+            for (int i = 0; i < Post.Count; i++) if (Post[i].Name == name) { Post.RemoveAt(i); break; }
+            has.Bought.Add(name);
+            return name;
+        }
+
+        public string Save()
+        {
+            var s = new StringBuilder("1|").Append(Cents.ToString(CultureInfo.InvariantCulture)).Append('|').Append(Sealed ? '1' : '0').Append('|').Append(string.Join(";", Order)).Append('|');
+            for (int i = 0; i < Post.Count; i++) s.Append(i > 0 ? ";" : "").Append(Post[i].Name).Append('=').Append(Post[i].Weeks.ToString(CultureInfo.InvariantCulture));
+            return s.ToString();
+        }
+
+        public static Savings Load(string text)
+        {
+            var s = new Savings();
+            var p = (text ?? "").Split('|');
+            if (p.Length != 5 || p[0] != "1" || !int.TryParse(p[1], NumberStyles.None, CultureInfo.InvariantCulture, out int cents)) return s;
+            s.Cents = Math.Min(Most, cents);
+            foreach (string n in p[3].Split(';')) if (Catalogue.Of(n) != null && !s.Order.Contains(n)) s.Order.Add(n);
+            s.Sealed = p[2] == "1" && s.Order.Count > 0;
+            if (!s.Sealed && s.Total > s.Cents) s.Order.Clear(); // prices have gone up
+            foreach (string entry in p[4].Split(';'))
+            {
+                int cut = entry.IndexOf('=');
+                if (cut <= 0 || !int.TryParse(entry.Substring(cut + 1), NumberStyles.None, CultureInfo.InvariantCulture, out int weeks)) continue;
+                string n = entry.Substring(0, cut);
+                if (Catalogue.Of(n) != null && s.Coming(n) < 0 && !s.Order.Contains(n)) s.Post.Add((n, Math.Min(weeks, 9)));
+            }
+            return s;
+        }
+    }
+}
