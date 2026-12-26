@@ -1,7 +1,7 @@
-// Lamps, neon and whatever else shines by itself. Alpha says how brightly.
+// Lamps, neon and whatever else shines by itself: one flat colour. They all blink a little with the beat.
 Shader "Arena/StripGlow"
 {
-    Properties { _On ("How brightly, on top of that", Float) = 1 }
+    Properties { _On ("How brightly", Float) = 1 }
     SubShader
     {
         Tags { "RenderType" = "Opaque" "Queue" = "Geometry" }
@@ -24,17 +24,18 @@ Shader "Arena/StripGlow"
                 o.world = mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1)).xyz;
                 o.pos = mul(UNITY_MATRIX_VP, float4(o.world, 1));
                 o.normal = UnityObjectToWorldNormal(v.normal);
-                o.color = Pick(v.color.rgb) * (v.color.a * 14);
+                half3 c = Loud(v.color.rgb, 1.35);
+                o.color = c / max(max(c.r, max(c.g, c.b)), 0.02);
                 return o;
             }
 
             half4 frag (v2f i) : SV_Target
             {
                 float3 view = normalize(_WorldSpaceCameraPos - i.world);
-                half face = abs(dot(normalize(i.normal), view));
-                // Off, there's still glass to see.
-                half3 c = i.color * _On * (0.55 + 0.45 * face) + Pick(half3(0.16, 0.16, 0.18)) * LitAt(i.world.xz, 3) * saturate(1 - _On) + Sky(reflect(-view, normalize(i.normal))) * 0.12 * saturate(1 - _On);
-                return Out(Calm(Air(c, i.world)), 1);
+                half3 n = normalize(i.normal); if (dot(n, view) < 0) n = -n;
+                half middle = Dots(i.pos.xy, saturate(dot(n, view) * 2.2 - 1.35 + 0.25 * _StripBeat.y));
+                half3 c = lerp(i.color * 0.24 + half3(0.05, 0.04, 0.10), lerp(i.color, i.color * 0.35 + 0.65, middle), _On);
+                return Print(lerp(Air(c, i.world), c, 0.6), Key(i.world, n) * step(_On, 0.4));
             }
             ENDCG
         }

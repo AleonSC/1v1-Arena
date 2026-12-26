@@ -13,7 +13,7 @@ namespace Den
         static readonly Dictionary<string, (string texture, float smooth, float metal, float sort)> Table = new Dictionary<string, (string, float, float, float)>
         {
             ["Carpet"] = ("Den/Carpet", 0.04f, 0f, 0f), ["Wallpaper"] = ("Den/Wallpaper", 0.16f, 0f, 0f), ["Plaid"] = ("Den/Plaid", 0.06f, 0f, 0f),
-            ["Rug"] = ("Den/Rug", 0.05f, 0f, 1f), ["Quilt"] = ("Den/Quilt", 0.06f, 0f, 1f), ["Decal"] = ("Den/Decals", 0.45f, 0f, 1f), ["Paper"] = ("Den/Posters", 0.3f, 0f, 1f), ["Print"] = ("Den/Prints", 0.1f, 0f, 1f), ["Card"] = ("Den/Cards", 0.35f, 0f, 1f),
+            ["Rug"] = ("Den/Rug", 0.05f, 0f, 1f), ["Quilt"] = ("Den/Quilt", 0.06f, 0f, 1f), ["Decal"] = ("Den/Decals", 0.45f, 0f, 1f), ["Paper"] = ("Den/Posters", 0.3f, 0f, 1f), ["Print"] = ("Den/Prints", 0.1f, 0f, 1f), ["Card"] = ("Den/Cards", 0.35f, 0f, 1f), ["Page"] = ("Den/Shop", 0.5f, 0f, 1f),
             ["Panel"] = ("Heist/Wood", 0.42f, 0f, 0f), ["Wood"] = ("Heist/Wood", 0.55f, 0f, 0f), ["Steel"] = ("Heist/Metal", 0.6f, 0.85f, 0f), ["Leather"] = ("Heist/Leather", 0.45f, 0f, 0f),
             ["Plastic"] = ("Heist/Smooth", 0.55f, 0f, 0f), ["Gloss"] = ("Heist/Smooth", 0.9f, 0f, 0f), ["Rubber"] = ("Heist/Smooth", 0.3f, 0f, 0f), ["Paint"] = ("Heist/Smooth", 0.6f, 0f, 0f),
             ["Cloth"] = ("Heist/Fabric", 0.06f, 0f, 0f), ["Hair"] = ("Den/Hair", 0.42f, 0f, 0f), ["Skin"] = ("Heist/Plaster", 0.4f, 0f, 0f), ["Plaster"] = ("Heist/Plaster", 0.18f, 0f, 0f),
@@ -25,6 +25,8 @@ namespace Den
         {
             ["Stripes"] = ("Den/Stripes", 1f, 0.06f, 0f, 2f), ["Plaid"] = ("Den/Plaid", 0.444f, 0.06f, 0f, 1f), ["Denim"] = ("Den/Denim", 1.6f, 0.08f, 0f, 0f),
             ["Jazz"] = ("Den/Jazz", 0.3f, 0.35f, 0f, 1f), ["Shiny"] = ("Heist/Metal", 0.4f, 0.75f, 0.9f, 0f),
+            ["TieDye"] = ("Den/TieDye", 0.36f, 0.08f, 0f, 1f), ["Camo"] = ("Den/Camo", 0.42f, 0.06f, 0f, 1f), ["Leopard"] = ("Den/Leopard", 0.45f, 0.12f, 0f, 1f), ["Knit"] = ("Den/Knit", 0.5f, 0.05f, 0f, 1f),
+            ["Checker"] = ("Den/Checker", 1.45f, 0.2f, 0f, 2f), ["Slips"] = ("Den/Checker", 2.9f, 0.2f, 0f, 2f), ["Tartan"] = ("Den/Tartan", 0.8f, 0.05f, 0f, 2f), ["Cow"] = ("Den/Cow", 9f, 0.55f, 0f, 2f),
         };
 
         static readonly Dictionary<string, Material> still = new Dictionary<string, Material>(), moving = new Dictionary<string, Material>();
@@ -143,10 +145,10 @@ namespace Den
         /// <summary>What's around the players in the face-off: see DenStage.shader for the parts.</summary>
         public static Material Stage(int part)
         {
-            var m = new Material(Load("DenStage")) { name = "Face-off " + part, hideFlags = HideFlags.DontUnloadUnusedAsset, renderQueue = part == 0 ? 1000 : part == 1 ? 1500 : 3000 };
+            var m = new Material(Load("DenStage")) { name = "Face-off " + part, hideFlags = HideFlags.DontUnloadUnusedAsset, renderQueue = part == 0 ? 1000 : part == 1 ? 1500 : part == 3 ? 2900 : 3000 };
             m.SetFloat("_Part", part);
             m.SetFloat("_From", (float)(part == 1 ? UnityEngine.Rendering.BlendMode.SrcAlpha : UnityEngine.Rendering.BlendMode.One));
-            m.SetFloat("_To", (float)(part == 0 ? UnityEngine.Rendering.BlendMode.Zero : part == 1 ? UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha : UnityEngine.Rendering.BlendMode.One));
+            m.SetFloat("_To", (float)(part == 0 ? UnityEngine.Rendering.BlendMode.Zero : part == 1 || part > 2 ? UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha : UnityEngine.Rendering.BlendMode.One));
             return m;
         }
 

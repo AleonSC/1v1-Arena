@@ -60,7 +60,6 @@ namespace Den.Sim
         const float Kid = 0.66f;
 
         static float Ramp(float from, float to, float t) => Q.Ease(from, to, t);
-        static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
         static Vector3 K(float x, float y, float z) => new Vector3(x * Kid, y * Kid, z * Kid);
 
         /// <summary>All of a pose turned round a spot, which then goes to another.</summary>
@@ -179,7 +178,7 @@ namespace Den.Sim
         }
 
         /// <summary>On one knee, the other leg in front, leaning back under it all.</summary>
-        static Aim Slide(float t)
+        static Aim Slid(float t)
         {
             var a = Stand(t);
             a.Hips = K(-0.05f, 0.37f, -0.05f); a.HipsTurn = Q.Euler(-24f, 16f, 0f); a.ChestTurn = Q.Euler(-42f, 10f, 4f); a.HeadTurn = Q.Euler(-14f, 0f, 0f);
@@ -269,7 +268,7 @@ namespace Den.Sim
                 {
                     case Dodge.Plant: a = Aim.Mix(a, Rooted(d), Ramp(0f, 0.09f, d.For)); break;
                     case Dodge.Dive: a = Aim.Mix(a, Dive(t, u, d.Way.x < 0f ? -1f : 1f), Lands(d.For, d.Lasts)); break;
-                    case Dodge.Slide: a = Aim.Mix(a, Slide(t), Ramp(0f, 0.10f, d.For) * (1f - Ramp(d.Lasts - 0.16f, d.Lasts, d.For))); break;
+                    case Dodge.Slide: a = Aim.Mix(a, Slid(t), Ramp(0f, 0.10f, d.For) * (1f - Ramp(d.Lasts - 0.16f, d.Lasts, d.For))); break;
                     case Dodge.Flip: a = Aim.Mix(a, Round(t, u, -1f, 0.52f), Lands(d.For, d.Lasts)); break;
                     case Dodge.Hop: a = Aim.Mix(a, Round(t, u, 1f, 0.78f), Lands(d.For, d.Lasts)); break;
                 }

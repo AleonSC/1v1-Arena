@@ -289,6 +289,7 @@ def Arms(m):
 
 SEAT = [(-0.105, 0.080, 0.070, 0.005), (-0.065, 0.118, 0.100, 0.007), (-0.02, 0.127, 0.104, 0.006), (0.03, 0.122, 0.099, 0.003), (0.10, 0.114, 0.092, 0)]
 def trousers(P): return join(stack(P, SEAT), limb(right(P), HIP, DOWN, [(0.0, 0.053, 0.067), (0.10, 0.0590, 0.0655), (0.26, 0.0520, 0.0550), (0.36, 0.0510, 0.0545), (0.52, 0.0570, 0.0640)]), k=0.035)
+def flares(P): return join(stack(P, SEAT), limb(right(P), HIP, DOWN, [(0.0, 0.054, 0.068), (0.10, 0.0630, 0.0700), (0.26, 0.0660, 0.0720), (0.40, 0.0790, 0.0860), (0.525, 0.0930, 0.1010)]), k=0.030)
 def shorts(P): return join(stack(P, SEAT), limb(right(P), HIP, DOWN, [(0.0, 0.054, 0.068), (0.10, 0.0620, 0.0690), (0.24, 0.0690, 0.0720)]), k=0.035)
 def leg(P): return join(limb(P, HIP, DOWN, [(0.0, 0.050, 0.056), (0.12, 0.0465, 0.0500), (0.25, 0.0385, 0.0410), (0.30, 0.0375, 0.0390), (0.42, 0.0330, 0.0340), (0.53, 0.0270, 0.0300)]), egg(P, on_leg(0.345) + np.array((0, 0.010, 0)), (0.034, 0.035, 0.062), (0, -6, 0)), k=0.03)
 
@@ -309,9 +310,14 @@ def Legs(m):
         m.part = name; e = on_leg(end); m.skinned(shape, low, high, 0.0125, 'Cloth', alpha=MAIN, uv=leg_uv, cuts=[((0, 0, 0.045), (0, 0, 1)), (e, DOWN, lambda c: c.x > 0), (e * flip, DOWN * flip, lambda c: c.x < 0)])
         pair_in(m, name, lambda t: band(t, lambda P: shape(P), HIP, DOWN, SIDE, end, hem, alpha=MAIN, tiles=3, n=44))
     pair_of('LegsLong', trousers, 0.503, [(-0.003, -0.0235), (0.0022, -0.023), (0.0028, -0.014), (0.0024, 0.0), (0.0004, 0.005), (-0.006, 0.004), (0.84, -0.006, 0.84), (0.25, -0.022, 0.25)])
+    pair_of('LegsWide', flares, 0.512, [(-0.003, -0.0235), (0.0022, -0.023), (0.0028, -0.014), (0.0024, 0.0), (0.0004, 0.005), (-0.006, 0.004), (0.86, -0.006, 0.86), (0.30, -0.022, 0.30)])
     pair_of('LegsShort', shorts, 0.222, [(-0.003, -0.0235), (0.0022, -0.023), (0.0028, -0.014), (0.0024, 0.0), (0.0004, 0.005), (-0.006, 0.004), (0.80, -0.006, 0.80), (0.30, -0.022, 0.30)])
     m.part = 'LegsLong'  # the stripe of track pants; on jeans it's their own colour
     for s in (-1, 1): strip(m, trousers, [np.array((s, 1, 1)) * (HIP + DOWN * d) for d in (0.02, 0.10, 0.18, 0.26, 0.34, 0.42, 0.490)], (-s, 0, 0), 0.017, 0.0012, 'Cloth', W, TRIM, steps=5)
+    m.part = 'LegsWide'  # big pockets, and a loop to hang a hammer from
+    for s in (-1, 1):
+        strip(m, flares, [(s * 0.055, 0.2, 0.020), (s * 0.055, 0.2, -0.020), (s * 0.055, 0.2, -0.058)], (0, 1, 0), [0.066, 0.064, 0.056], 0.0024, 'Cloth', '#e6e6e6', MAIN, steps=5)
+        strip(m, flares, [np.array((s, 1, 1)) * (HIP + DOWN * d) for d in (0.20, 0.25, 0.30)], (-s, 0, 0), 0.016, 0.0040, 'Cloth', '#d6d6d6', TRIM, steps=5)
     m.part = 'LegsShort'
     for s in (-1, 1):  # cargo pockets
         c = HIP + DOWN * 0.135; box = [(0, y, z) for y, z in soft_corners([(-0.033, -0.036), (0.033, -0.036), (0.033, 0.034), (-0.033, 0.034)], 0.010)]; lid = [(0, y, z) for y, z in soft_corners([(-0.036, 0.012), (0.036, 0.012), (0.036, 0.040), (-0.036, 0.040)], 0.007)]

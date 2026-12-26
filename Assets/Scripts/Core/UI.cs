@@ -27,7 +27,7 @@ public static class UI
     public const float H = 1080f;
 
     static Texture2D roundBig, roundSmall, circle, vignette, spatter, scope, glow, slant, triangle, fang, tick, heart, gash, splat, cartridge, cartridgeTip, cartridgeShape;
-    static Font titleFont, noteFont, pixelFont, blockFont;
+    static Font titleFont, noteFont, pixelFont, blockFont, comicFont;
     static GUIStyle panelBig, panelSmall, cornerStyle, fieldStyle;
     static readonly Dictionary<int, GUIStyle> textStyles = new Dictionary<int, GUIStyle>();
 
@@ -71,6 +71,7 @@ public static class UI
         noteFont = Resources.Load<Font>("Fonts/Outfit-SemiBold");
         pixelFont = Resources.Load<Font>("Fonts/Jersey10-Regular");
         blockFont = Resources.Load<Font>("Fonts/PressStart2P-Regular");
+        comicFont = Resources.Load<Font>("Fonts/Bangers-Regular");
         roundBig = Rounded(64, 18);
         roundSmall = Rounded(24, 8);
         circle = Rounded(256, 128, true);
@@ -424,8 +425,13 @@ public static class UI
         Line(r, text, Style(size, align, Lettering.Title), color);
     }
 
+    public static float MeasureTitle(string text, int size) => Style(size, TextAnchor.UpperLeft, Lettering.Title).CalcSize(new GUIContent(text)).x;
+
     /// <summary>One line of the plainer lettering that goes under it.</summary>
     public static void Note(Rect r, string text, int size, Color color, TextAnchor align = TextAnchor.MiddleLeft) => Line(r, text, Style(size, align, Lettering.Note), color);
+
+    /// <summary>The same for more than a line: it's wrapped to the width of `r`.</summary>
+    public static void NoteText(Rect r, string text, int size, Color color, TextAnchor align = TextAnchor.UpperLeft) => Line(r, text, Style(size, align, Lettering.NoteText), color);
 
     /// <summary>One line of the menus' pixel lettering. Capitals are about half as tall as `size`, and it looks its best at 19, 28, 37 and 56.</summary>
     public static void Pixels(Rect r, string text, int size, Color color, TextAnchor align = TextAnchor.MiddleCenter) => Line(r, text, Style(size, align, Lettering.Pixels), color);
@@ -442,6 +448,21 @@ public static class UI
         Line(r, text, Style(size, align, Lettering.Blocks), color);
     }
 
+    /// <summary>One line of a comic's lettering, capitals only, with a line of ink around it.</summary>
+    public static void Comic(Rect r, string text, int size, Color color, TextAnchor align = TextAnchor.MiddleCenter, float line = 0f)
+    {
+        r.y += size * 0.03f;
+        var style = Style(size, align, Lettering.Comic);
+        int round = line > 5f ? 12 : 8;
+        for (int i = 0; line > 0f && i < round; i++)
+        {
+            float a = i * 2f * Mathf.PI / round;
+            Line(new Rect(r.x + Mathf.Cos(a) * line, r.y + Mathf.Sin(a) * line, r.width, r.height), text, style, new Color(0.055f, 0.03f, 0.12f, color.a));
+        }
+        Line(r, text, style, color);
+    }
+    public static float MeasureComic(string text, int size) => Style(size, TextAnchor.UpperLeft, Lettering.Comic).CalcSize(new GUIContent(text)).x;
+
     static void Line(Rect r, string text, GUIStyle style, Color color)
     {
         var old = GUI.color; GUI.color = color;
@@ -449,7 +470,7 @@ public static class UI
         GUI.color = old;
     }
 
-    enum Lettering { Regular, Bold, Title, Note, Pixels, PixelText, Blocks }
+    enum Lettering { Regular, Bold, Title, Note, Pixels, PixelText, Blocks, Comic, NoteText }
 
     static GUIStyle Style(int size, TextAnchor align, Lettering lettering)
     {
@@ -458,11 +479,11 @@ public static class UI
         {
             st = new GUIStyle(GUI.skin.label)
             {
-                fontSize = size, alignment = align, richText = true, wordWrap = lettering < Lettering.Title || lettering == Lettering.PixelText, clipping = TextClipping.Overflow,
+                fontSize = size, alignment = align, richText = true, wordWrap = lettering < Lettering.Title || lettering == Lettering.PixelText || lettering == Lettering.NoteText, clipping = TextClipping.Overflow,
                 fontStyle = lettering == Lettering.Bold ? FontStyle.Bold : lettering == Lettering.Title ? FontStyle.Italic : FontStyle.Normal,
             };
             if (lettering >= Lettering.Title)
-                st.font = lettering switch { Lettering.Title => titleFont, Lettering.Note => noteFont, Lettering.Blocks => blockFont, _ => pixelFont };
+                st.font = lettering switch { Lettering.Title => titleFont, Lettering.Note => noteFont, Lettering.NoteText => noteFont, Lettering.Blocks => blockFont, Lettering.Comic => comicFont, _ => pixelFont };
             st.normal.textColor = Color.white;
             textStyles[key] = st;
         }

@@ -311,13 +311,29 @@ namespace UnityEngine
         }
     }
 
-    /// <summary>Turns, stretches and moves; the bottom row is always 0 0 0 1.</summary>
+    /// <summary>Turns, stretches and moves. Everything in here takes the bottom row for 0 0 0 1: a projection can only be written down and read.</summary>
     public struct Matrix4x4
     {
         /// <summary>What it makes of the three axes, and of the origin.</summary>
         public Vector3 X, Y, Z, At;
 
-        public static Matrix4x4 identity => new Matrix4x4 { X = Vector3.right, Y = Vector3.up, Z = Vector3.forward };
+        public float m00 { get => X.x; set => X.x = value; }
+        public float m10 { get => X.y; set => X.y = value; }
+        public float m20 { get => X.z; set => X.z = value; }
+        public float m01 { get => Y.x; set => Y.x = value; }
+        public float m11 { get => Y.y; set => Y.y = value; }
+        public float m21 { get => Y.z; set => Y.z = value; }
+        public float m02 { get => Z.x; set => Z.x = value; }
+        public float m12 { get => Z.y; set => Z.y = value; }
+        public float m22 { get => Z.z; set => Z.z = value; }
+        public float m03 { get => At.x; set => At.x = value; }
+        public float m13 { get => At.y; set => At.y = value; }
+        public float m23 { get => At.z; set => At.z = value; }
+        public float m30, m31, m32, m33;
+
+        public static Matrix4x4 zero => default;
+
+        public static Matrix4x4 identity => new Matrix4x4 { X = Vector3.right, Y = Vector3.up, Z = Vector3.forward, m33 = 1f };
         public static Matrix4x4 TRS(Vector3 at, Quaternion turn, Vector3 size) => new Matrix4x4 { X = turn * Vector3.right * size.x, Y = turn * Vector3.up * size.y, Z = turn * Vector3.forward * size.z, At = at };
 
         public Vector3 MultiplyVector(Vector3 v) => X * v.x + Y * v.y + Z * v.z;
