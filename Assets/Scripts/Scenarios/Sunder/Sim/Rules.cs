@@ -69,7 +69,7 @@ namespace Sunder.Sim
         // ---- blasts
         public const int TapTime = 13, AimTime = 48, CastTime = 15, CastNext = 9, BoltLife = 100, BeamAt = 9, BeamTime = 52, BeamMore = 24;
         public const float BoltSpeed = 58f, BoltCost = 4f, BoltRadius = 0.35f, BeamSpeed = 120f, BeamCost = 24f, BeamCostMore = 18f, BeamRadius = 0.8f, BeamRadiusMore = 1f, BeamDamage = 2.3f, BeamDamageMore = 1.1f, BeamTurn = 0.0065f;
-        public const int ClashTime = 260;
+        public const int ClashTime = 305, ClashReady = 45; // hammering counts from ClashReady on: first both have to see what's going on
         public const float ClashPush = 0.06f, ClashDamage = 170f;
 
         // ---- going up a form, and the finales

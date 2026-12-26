@@ -291,7 +291,11 @@ public class SquareUp : Scenario
         }
         if (sim.Phase == Phase.Intro) Outlined("Ready", mid, 205, 82, 7);
         else if (sim.Phase == Phase.Over) Outlined(sim.Reason, mid, 150, 82, 7); // clear of the arena's result banner
-        else if (sim.P[0].St == St.Clash || sim.P[0].Dueling) Outlined(sim.ClashCount > 1 ? "Clash x" + sim.ClashCount : "Clash", mid, 130, 46, 4);
+        else if (sim.P[0].St == St.Clash || sim.P[0].Dueling)
+        {
+            Outlined(sim.ClashCount > 1 ? "Clash x" + sim.ClashCount : "Clash", mid, 130, 46, 4);
+            if (sim.P[0].St == St.Clash) Outlined("Attack again! Special beats heavy, heavy beats light", mid, 168, 20, 2);
+        }
     }
 
     void Outlined(string s, float x, float y, float size, float thick)

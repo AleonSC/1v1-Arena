@@ -201,7 +201,8 @@ namespace Chute
             bool first = p == 0 || Controls.SoloMachine;
             string key = Controls.OnPad(p) ? "[RT]" : first ? "[Click]" : "[Enter]";
             float hop = 7f * own[p].Press;
-            UI.Text(new Rect(v.x, r.y - 78f + hop, v.width, 56f), "HAMMER  " + key + " !", 40, Color.Lerp(Color.white, Gold, own[p].Press), TextAnchor.MiddleCenter, true, 3);
+            bool ready = s.TugLeft <= Rules.TugTime - Rules.TugReady;
+            UI.Text(new Rect(v.x, r.y - 78f + hop, v.width, 56f), ready ? "HAMMER  " + key + " !" : "GET READY TO HAMMER  " + key, ready ? 40 : 32, ready ? Color.Lerp(Color.white, Gold, own[p].Press) : UI.Muted, TextAnchor.MiddleCenter, true, 3);
         }
 
         void Moves(ChuteState s, Rect r, int p)

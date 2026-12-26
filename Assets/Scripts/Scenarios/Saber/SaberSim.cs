@@ -116,7 +116,7 @@ namespace Saber
     public class Sim
     {
         public const float Full = 100f, Ring = 4.4f, PushCost = 50f, DodgeCost = 15f;
-        public const int LiftOff = 9, LockTime = 110, DodgeTime = 25, PushAt = 15, PushTotal = 38, ThudAt = 15, Rise = 12, Settled = 12, LoftTime = 64, DownTime = 62, TossAt = 16, TossTime = 33, CatchTime = 8;
+        public const int LiftOff = 9, LockTime = 190, LockReady = 45, DodgeTime = 25, PushAt = 15, PushTotal = 38, ThudAt = 15, Rise = 12, Settled = 12, LoftTime = 64, DownTime = 62, TossAt = 16, TossTime = 33, CatchTime = 8;
         public const float LoftHeight = 2.2f;
         const float Dt = 1f / 60f, Near = 0.85f, LungeFrom = 2.3f, LungeTo = 3.9f, LeapFrom = 2.35f, PushReach = 5.5f, PullTo = 1.3f, BladesUpTo = 1.25f, TossWide = 0.5f;
         /// <summary>How far ahead of its middle a thrown blade cuts: it spins like a wheel.</summary>
@@ -790,7 +790,9 @@ namespace Saber
             Say(again ? Ev.Lock : Ev.Clash, 0);
         }
 
-        /// <summary>Blades locked: whoever hammers slash fastest shoves the other off.</summary>
+        const float LockPush = 0.08f;
+
+        /// <summary>Blades locked: whoever hammers slash fastest shoves the other off. Not before LockReady, so that both see what's going on.</summary>
         void Wrestle()
         {
             LockT++;
@@ -798,7 +800,7 @@ namespace Saber
             {
                 var f = P[i];
                 f.F++;
-                if ((f.Wish & (Pad.Light | Pad.Heavy)) != 0) { LockV += i == 0 ? 0.12f : -0.12f; Say(Ev.Strain, i); }
+                if (LockT > LockReady && (f.Wish & (Pad.Light | Pad.Heavy)) != 0) { LockV += i == 0 ? LockPush : -LockPush; Say(Ev.Strain, i); }
                 f.Wish = 0;
                 // Drawn together, and leaning towards whoever is losing.
                 f.Vel = ToRival(i) * ((Gap - 1.3f) * 4f) + (P[1].Pos - P[0].Pos).normalized * LockV * 0.8f;

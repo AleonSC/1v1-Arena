@@ -83,7 +83,7 @@ namespace Hushed.Sim
             else if (s.BreathIn <= 0f) s.Breath = Mathf.Min(1f, s.Breath + Rules.Breathe * dt);
 
             if (s.Act != Act.Dodge && s.Act != Act.Stagger) s.Yaw = Geo.Towards(s.Yaw, Geo.YawOf(foe.At - s.At), 480f * dt);
-            if (s.Act == Act.Lock) { if (press) Push = Mathf.Clamp(Push + (i == 0 ? 1f : -1f) * Rules.LockPush, -1f, 1f); return; }
+            if (s.Act == Act.Lock) { if (press && LockT >= Rules.LockReady) Push = Mathf.Clamp(Push + (i == 0 ? 1f : -1f) * Rules.LockPush, -1f, 1f); return; }
 
             s.T += dt / s.Slow;
             switch (s.Act)

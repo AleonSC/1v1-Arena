@@ -232,7 +232,7 @@ namespace Wizardry
             m.Yaw = Mathf.Repeat(m.Yaw + pad.Look.x, 360f);
             m.Pitch = Mathf.Clamp(m.Pitch + pad.Look.y, Sight.Lowest, Sight.Highest);
             if (m.Down) return;
-            if (Locked) { LockV += (who == 0 ? 1f : -1f) * ((fresh & 1) != 0 ? Rules.LockPush : 0f); return; }
+            if (Locked) { LockV += (who == 0 ? 1f : -1f) * ((fresh & 1) != 0 && LockT >= Rules.LockReady ? Rules.LockPush : 0f); return; }
 
             if (m.Frozen > 0)
             {

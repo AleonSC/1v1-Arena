@@ -18,7 +18,7 @@ public class SumoRing : Scenario
         {
             ("Dash", "Tap while moving to charge."),
             ("Plant", "Hold to stand firm. Charges from the front become a grapple."),
-            ("Grapple", "Push beats brace, brace beats yank, yank beats push. Three quick beats."),
+            ("Grapple", "Push beats brace, brace beats yank, yank beats push. Best of three, and the clock stops."),
             ("Rice ball", $"Grab it to turn giant for {SumoBall.GiantTime:0} seconds."),
         },
         Controls = new[]
@@ -215,7 +215,7 @@ public class SumoRing : Scenario
         // Drift gently toward the action.
         var mid = players[0] != null && players[1] != null ? Flat(players[0].transform.position + players[1].transform.position) * 0.5f : Vector3.zero;
         zoom = Mathf.Lerp(zoom, Grappling ? 1f : 0f, 1f - Mathf.Exp(-5f * Time.deltaTime)); // lean in for a grapple
-        focus = Vector3.Lerp(focus, Vector3.ClampMagnitude(mid, 5f) * Mathf.Lerp(0.25f, 0.5f, zoom), 1f - Mathf.Exp(-3f * Time.deltaTime));
+        focus = Vector3.Lerp(focus, Vector3.Lerp(Vector3.ClampMagnitude(mid, 5f) * 0.25f, mid, zoom), 1f - Mathf.Exp(-3f * Time.deltaTime)); // right on it, clear of the choices at the top
         cam.transform.localPosition = focus + Vector3.Lerp(new Vector3(0, 16, -12.5f), new Vector3(0, 10.5f, -8f), Progress) * (1f - 0.18f * zoom);
         cam.transform.localRotation = Quaternion.LookRotation(focus + new Vector3(0, -0.5f, 0.6f) - cam.transform.localPosition);
     }
@@ -252,8 +252,11 @@ public class SumoRing : Scenario
 
     const float BeatGround = 0.9f, SlideFade = 5f; // how far a won beat drives them back, and how quickly that slide dies
     const float EarlyShove = 11f, LateShove = 16f; // like hits: early ones win ground, late ones win rounds
+    const float NarrowShove = 0.65f; // how much of that is left when it was as good as even
+    const float Footing = 0.2f; // nobody is driven closer to the edge than this before it's decided
 
     SumoGrapple grapple;
+    int grapples; // this round
     Vector3 grappleMid, grappleAxis; // the axis points from player 0 to player 1
     float slide; // speed along the axis
 
@@ -265,12 +268,13 @@ public class SumoRing : Scenario
     public bool TryGrapple(SumoBall planter, SumoBall charger)
     {
         if (Grappling || !IsPlaying || !planter.Planted || !planter.Faces(charger) || !charger.ChargingAt(planter)) return false;
+        if (Mathf.Min(players[0].transform.position.y, players[1].transform.position.y) < 0.2f) return false; // already going over the edge
         var a = Flat(players[0].transform.position);
         var b = Flat(players[1].transform.position);
         grappleAxis = (b - a).normalized;
         grappleMid = (a + b) * 0.5f;
         slide = 0f;
-        grapple = new SumoGrapple(planter.Index, players[0].Giant > 0f, players[1].Giant > 0f);
+        grapple = new SumoGrapple(planter.Index, players[0].Giant > 0f, players[1].Giant > 0f, grapples++ == 0);
         foreach (var p in players) p.Lock();
 
         var at = grappleMid + Vector3.up * 0.6f;
@@ -288,12 +292,9 @@ public class SumoRing : Scenario
     void TickGrapple()
     {
         if (!Grappling) return;
+        TimeLeft += Time.deltaTime; // the clock waits, and so does the ring
         for (int p = 0; p < 2; p++) if (Controls.ActionPressed(p)) grapple.Yank(p);
         if (grapple.Tick(Time.deltaTime, Pushing(0), Pushing(1))) ShowBeat();
-
-        // Whoever is backed onto the edge has lost it, whatever the score.
-        float out0 = Flat(players[0].transform.position).magnitude, out1 = Flat(players[1].transform.position).magnitude;
-        if (grapple.Winner < 0 && Mathf.Max(out0, out1) > CurrentRadius - 0.1f) grapple.Finish(out0 > out1 ? 1 : 0);
         if (grapple.Winner >= 0) Shove(grapple.Winner);
     }
 
@@ -319,8 +320,8 @@ public class SumoRing : Scenario
     {
         SumoBall by = players[winner], loser = players[1 - winner];
         var dir = winner == 0 ? grappleAxis : -grappleAxis;
+        float power = Mathf.Lerp(EarlyShove, LateShove, Progress) * Mathf.Lerp(NarrowShove, 1f, Mathf.Abs(grapple.Lead));
         grapple = null;
-        float power = Mathf.Lerp(EarlyShove, LateShove, Progress);
         if (by.Giant > 0f) power *= 1.15f;
         if (loser.Giant > 0f) power *= 0.8f;
         by.Unlock(Vector3.zero);
@@ -339,13 +340,20 @@ public class SumoRing : Scenario
     void FixedUpdate()
     {
         if (!Grappling) return;
-        if (!IsPlaying) { grapple = null; return; } // time ran out on it
+        if (!IsPlaying) { grapple = null; return; }
         grappleMid += grappleAxis * (slide * Time.fixedDeltaTime);
         slide *= Mathf.Exp(-SlideFade * Time.fixedDeltaTime);
-        float apart = players[0].Radius + players[1].Radius;
-        players[0].Haul(grappleMid - grappleAxis * (apart - players[0].Radius));
-        players[1].Haul(grappleMid + grappleAxis * (apart - players[1].Radius));
+        // Both keep their feet on the clay until it's decided: only the shove at the end throws anybody out.
+        for (int p = 0; p < 2; p++)
+        {
+            var at = GrappleSpot(p);
+            grappleMid += Vector3.ClampMagnitude(at, CurrentRadius - Footing) - at;
+        }
+        for (int p = 0; p < 2; p++) players[p].Haul(GrappleSpot(p));
     }
+
+    /// <summary>Where a player stands in the grapple.</summary>
+    Vector3 GrappleSpot(int p) => grappleMid + grappleAxis * (p == 0 ? -players[1].Radius : players[0].Radius);
 
     // ---------------------------------------------------------------- power-up: the giant rice ball
 
@@ -353,6 +361,7 @@ public class SumoRing : Scenario
     {
         if (orb == null)
         {
+            if (Grappling) return;
             orbTimer -= Time.deltaTime;
             if (orbTimer <= 0f && TimeLeft > 5f) SpawnOrb();
             return;
@@ -362,6 +371,7 @@ public class SumoRing : Scenario
         var flat = Vector3.ClampMagnitude(Flat(orb.position), Mathf.Max(0f, CurrentRadius - 1.4f));
         orb.position = flat + Vector3.up * (0.75f + Mathf.Sin(Time.time * 4f) * 0.12f);
         orb.Rotate(0, 120f * Time.deltaTime, 0);
+        if (Grappling) return; // their hands are full
 
         SumoBall taker = null;
         foreach (var p in players)
@@ -415,10 +425,13 @@ public class SumoRing : Scenario
     const int PerPlayer = 4;
 
     // Per player: dash ready 0..1, planted (0/1), plant ready (or how much of it is left) 0..1, giant time left 0..1.
-    // Then the grapple, if there is one: lead, beat left 0..1, beats played, both last moves, who won that beat.
+    // Then the grapple, if there is one: lead, beat left 0..1, beats played, both last moves, who won that beat, whether that's
+    // being shown right now (0/1), what both are about to do, and the way from player 0 to player 1 (x, z).
+    const int GrappleData = 11;
+
     public override float[] HudData()
     {
-        var d = new float[PerPlayer * 2 + (Grappling ? 6 : 0)];
+        var d = new float[PerPlayer * 2 + (Grappling ? GrappleData : 0)];
         for (int i = 0; i < 2; i++)
         {
             d[i * PerPlayer] = players[i].DashReady;
@@ -434,6 +447,11 @@ public class SumoRing : Scenario
         d[g + 3] = (int)grapple.Last[0];
         d[g + 4] = (int)grapple.Last[1];
         d[g + 5] = grapple.LastWinner;
+        d[g + 6] = grapple.Revealing ? 1f : 0f;
+        d[g + 7] = (int)grapple.Choice(0, Pushing(0));
+        d[g + 8] = (int)grapple.Choice(1, Pushing(1));
+        d[g + 9] = grappleAxis.x;
+        d[g + 10] = grappleAxis.z;
         return d;
     }
 
@@ -455,7 +473,7 @@ public class SumoRing : Scenario
             UI.Text(new Rect(g.x + 18, g.y, 100, g.height), "GIANT", 22, Color.Lerp(UI.Accent, Color.white, UI.Pulse(8)), TextAnchor.MiddleLeft);
             UI.Bar(new Rect(g.x + 110, g.y + 17, 190, 22), giant, UI.Accent);
         }
-        if (d.Length >= PerPlayer * 2 + 6) DrawGrapple(d, PerPlayer * 2);
+        if (d.Length >= PerPlayer * 2 + GrappleData) DrawGrapple(d, PerPlayer * 2);
     }
 
     static void Meter(Rect r, string name, float t, Color c, bool lit)
@@ -466,26 +484,32 @@ public class SumoRing : Scenario
 
     static readonly string[] MoveNames = { "BRACE", "PUSH", "YANK" }; // in the order of SumoGrapple.Move
 
-    /// <summary>The rope between the two: the knot moves toward whoever is losing ground.</summary>
+    static SumoGrapple.Move MoveIn(float data) => (SumoGrapple.Move)Mathf.Clamp(Mathf.RoundToInt(data), 0, 2);
+
+    /// <summary>First what to press, then what both did. Whoever is ahead fills more of the bar.</summary>
     static void DrawGrapple(float[] d, int g)
     {
-        float lead = Mathf.Clamp(d[g], -1f, 1f), beat = d[g + 1];
-        bool judged = d[g + 2] > 0.5f;
-        int won = Mathf.RoundToInt(d[g + 5]);
-        var r = new Rect(UI.W / 2f - 330f, 112f, 660f, 198f);
+        float lead = Mathf.Clamp(d[g], -1f, 1f), beat = Mathf.Clamp01(d[g + 1]);
+        int played = Mathf.RoundToInt(d[g + 2]), won = Mathf.RoundToInt(d[g + 5]);
+        bool reveal = d[g + 6] > 0.5f;
+        SumoGrapple.Move did0 = MoveIn(d[g + 3]), did1 = MoveIn(d[g + 4]);
+        var r = new Rect(UI.W / 2f - 430f, 104f, 860f, 300f);
         UI.Panel(r, UI.Dark);
 
-        // What both just did, on their own side.
+        // The names, or what they just did.
         for (int p = 0; p < 2; p++)
         {
-            string text = judged ? MoveNames[Mathf.Clamp(Mathf.RoundToInt(d[g + 3 + p]), 0, 2)] : Make.PlayerName(p).ToUpper();
-            var c = !judged || won == p ? Make.PlayerColors[p] : won < 0 ? Color.white : UI.Muted;
-            UI.Text(new Rect(r.x + 24f, r.y + 10f, r.width - 48f, 40f), text, judged && won == p ? 34 : 26, c, p == 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
+            string text = reveal ? MoveNames[(int)(p == 0 ? did0 : did1)] : Make.PlayerName(p).ToUpper();
+            var c = !reveal || won == p ? Make.PlayerColors[p] : won < 0 ? Color.white : UI.Muted;
+            UI.Text(new Rect(r.x + 28f, r.y + 14f, r.width - 56f, 46f), text, reveal ? 36 : 24, c, p == 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
         }
-        UI.Text(new Rect(r.x, r.y + 10f, r.width, 40f), judged && won < 0 ? "EVEN" : "GRAPPLE", 26, UI.Accent);
+        string title = "PICK A MOVE";
+        if (reveal) title = won < 0 ? "EVEN" : MoveNames[(int)(won == 0 ? did0 : did1)] + " BEATS " + MoveNames[(int)(won == 0 ? did1 : did0)];
+        UI.Text(new Rect(r.x, r.y + 12f, r.width, 34f), title, 30, reveal && won >= 0 ? Make.PlayerColors[won] : UI.Accent);
+        UI.Text(new Rect(r.x, r.y + 44f, r.width, 22f), "Grapple  ·  " + Mathf.Min(reveal ? played : played + 1, SumoGrapple.Beats) + " of " + SumoGrapple.Beats, 17, UI.Muted, TextAnchor.MiddleCenter, false, 0);
 
         // Whoever is ahead fills the bar with their colour.
-        var bar = new Rect(r.x + 24f, r.y + 58f, r.width - 48f, 30f);
+        var bar = new Rect(r.x + 28f, r.y + 76f, r.width - 56f, 28f);
         float split = bar.x + bar.width * (0.5f + 0.5f * lead);
         UI.Fill(new Rect(bar.x, bar.y, split - bar.x, bar.height), Make.PlayerColors[0]);
         UI.Fill(new Rect(split, bar.y, bar.xMax - split, bar.height), Make.PlayerColors[1]);
@@ -493,18 +517,47 @@ public class SumoRing : Scenario
         UI.Fill(new Rect(split - 4f, bar.y - 6f, 8f, bar.height + 12f), Color.white);
 
         // Time left to choose, and the choices.
-        UI.Fill(new Rect(bar.x, bar.yMax + 10f, bar.width * Mathf.Clamp01(beat), 5f), beat < 0.35f ? UI.Danger : UI.Accent);
-        Choice(new Rect(r.x + 24f, r.y + 112f, 196f, 76f), "PUSH", "hold toward them", "beats brace");
-        Choice(new Rect(r.x + 232f, r.y + 112f, 196f, 76f), "BRACE", "let go", "beats yank");
-        Choice(new Rect(r.x + 440f, r.y + 112f, 196f, 76f), "YANK", "tap Action", "beats push");
+        UI.Fill(new Rect(bar.x, bar.yMax + 12f, bar.width, 10f), UI.Alpha(Color.black, 0.45f));
+        UI.Fill(new Rect(bar.x, bar.yMax + 12f, bar.width * beat, 10f), beat < 0.35f ? UI.Danger : UI.Accent);
+        int me = GameManager.LocalPlayer;
+        var axis = new Vector2(d[g + 9], d[g + 10]);
+        const float wide = 258f, gap = 15f;
+        var order = new[] { SumoGrapple.Move.Push, SumoGrapple.Move.Brace, SumoGrapple.Move.Yank };
+        for (int i = 0; i < order.Length; i++)
+        {
+            var move = order[i];
+            // Your own choice lights up, but only on a screen that's yours alone. Afterwards, the one that won the beat.
+            Color? lit = null;
+            if (reveal) { if (won >= 0 && move == (won == 0 ? did0 : did1)) lit = Make.PlayerColors[won]; }
+            else if (me >= 0 && move == MoveIn(d[g + 7 + me])) lit = Make.PlayerColors[me];
+            Choice(new Rect(bar.x + i * (wide + gap), r.y + 142f, wide, 136f), move, axis, me, lit, reveal);
+        }
     }
 
-    static void Choice(Rect r, string name, string how, string beats)
+    static void Choice(Rect r, SumoGrapple.Move move, Vector2 axis, int me, Color? lit, bool reveal)
     {
+        if (lit is Color rim) UI.Panel(new Rect(r.x - 5f, r.y - 5f, r.width + 10f, r.height + 10f), rim);
         UI.Panel(r, UI.Mid);
-        UI.Text(new Rect(r.x, r.y + 3f, r.width, 28f), name, 21, Color.white, TextAnchor.MiddleCenter, true, 0);
-        UI.Text(new Rect(r.x, r.y + 28f, r.width, 22f), how, 17, UI.Muted, TextAnchor.MiddleCenter, false, 0);
-        UI.Text(new Rect(r.x, r.y + 49f, r.width, 22f), beats, 17, UI.Accent, TextAnchor.MiddleCenter, false, 0);
+        float a = reveal && lit == null ? 0.4f : 1f;
+        UI.Text(new Rect(r.x, r.y + 8f, r.width, 34f), MoveNames[(int)move], 28, UI.Alpha(Color.white, a), TextAnchor.MiddleCenter, true, 0);
+        if (move == SumoGrapple.Move.Brace) UI.Text(new Rect(r.x, r.y + 48f, r.width, 36f), "press nothing", 24, UI.Alpha(Color.white, a));
+        else if (me >= 0) UI.Text(new Rect(r.x, r.y + 48f, r.width, 36f), How(me, move, axis), 24, UI.Alpha(Color.white, a));
+        else // both on one screen: a line for each
+            for (int p = 0; p < 2; p++) UI.Text(new Rect(r.x, r.y + 41f + 26f * p, r.width, 26f), How(p, move, axis), 21, UI.Alpha(Color.Lerp(Make.PlayerColors[p], Color.white, 0.25f), a));
+        UI.Text(new Rect(r.x, r.y + 98f, r.width, 28f), "beats " + MoveNames[(int)Loser(move)].ToLower(), 20, UI.Alpha(UI.Accent, a), TextAnchor.MiddleCenter, true, 0);
+    }
+
+    /// <summary>The move that this one beats.</summary>
+    static SumoGrapple.Move Loser(SumoGrapple.Move m) => SumoGrapple.Beater(SumoGrapple.Beater(m));
+
+    /// <summary>"hold D": the very key that points at their rival.</summary>
+    static string How(int p, SumoGrapple.Move move, Vector2 axis)
+    {
+        bool pad = Controls.OnPad(p), first = Controls.SoloMachine || p == 0;
+        if (move == SumoGrapple.Move.Yank) return "tap " + (pad ? "A" : first ? "SPACE" : "ENTER");
+        var way = p == 0 ? axis : -axis;
+        int i = Mathf.Abs(way.x) >= Mathf.Abs(way.y) ? way.x < 0f ? 0 : 1 : way.y > 0f ? 2 : 3;
+        return "hold " + (pad || !first ? new[] { "LEFT", "RIGHT", "UP", "DOWN" } : new[] { "A", "D", "W", "S" })[i];
     }
 
     // ---------------------------------------------------------------- Bot
@@ -661,7 +714,7 @@ public class SumoBall : MonoBehaviour
             if (!Planted) { dashTimer -= dt; plantTimer -= dt; } // planting delays the next dash
             if (!scenario.Grappling) Act(dt);
 
-            if (giant > 0f)
+            if (giant > 0f && !scenario.Grappling)
             {
                 giant -= dt;
                 if (giant <= 0f) { squash = 0.3f; Sfx.Play(Sound.Power, 0.6f, 0.6f); }

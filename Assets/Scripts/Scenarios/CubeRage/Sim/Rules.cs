@@ -21,7 +21,7 @@ namespace Cubes.Sim
 
         // The thump.
         public const float FirstCharge = 14f, Charge = 22f; // until the first one, and until the next
-        public const float WindUp = 0.85f;              // their fist is up this long: time to hold on
+        public const float WindUp = 1.3f;               // their fist is up this long: time to hold on
         public const float Recover = 0.45f;             // and this long after it, their hands are of no use
         public const float Shaken = 0.55f;              // nor are the other's
 

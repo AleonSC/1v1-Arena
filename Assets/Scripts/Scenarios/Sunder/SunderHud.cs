@@ -152,7 +152,8 @@ namespace Sunder
             UI.Fill(new Rect(mid + at, y, wide / 2f - at, high), Make.PlayerColors[1]);
             UI.Glow(new Vector2(mid + at, y + high / 2f + 3f * Mathf.Sin(Time.unscaledTime * 60f)), 46f, new Color(1f, 0.95f, 0.85f, 0.9f));
             UI.Fill(new Rect(mid + at - 3f, y - 10f, 6f, high + 20f), Color.white);
-            UI.Text(new Rect(r.x, y + 42f, r.width, 44f), "Hammer your attack buttons!", 32, UI.Alpha(UI.Accent, 0.6f + 0.4f * UI.Pulse(16f)), TextAnchor.MiddleCenter, true, 2);
+            bool ready = d.LockT >= Rules.ClashReady;
+            UI.Text(new Rect(r.x, y + 42f, r.width, 44f), ready ? "Hammer your attack buttons!" : "Get ready to hammer your attack buttons", 32, ready ? UI.Alpha(UI.Accent, 0.6f + 0.4f * UI.Pulse(16f)) : UI.Muted, TextAnchor.MiddleCenter, true, 2);
         }
 
         void DrawCall(SunderView view, int p, Rect r)

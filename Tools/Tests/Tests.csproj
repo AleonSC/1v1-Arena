@@ -19,7 +19,7 @@
     <!-- What the tests in this folder are about. -->
     <Compile Include="$(Scripts)/Core/Net/Link.cs;$(Scripts)/Core/Net/Nearby.cs" />
     <Compile Include="$(Scripts)/Scenarios/Saber/SaberSim.cs;$(Scripts)/Scenarios/Saber/SaberBot.cs;$(Scripts)/Scenarios/Saber/SaberMoves.cs;$(Scripts)/Scenarios/Fighting/Moves.cs;$(Scripts)/Scenarios/Fighting/Sim.cs" />
-    <Compile Include="$(Scripts)/Scenarios/Wizard/WizardSim.cs;$(Scripts)/Scenarios/Wizard/Spells.cs" />
+    <Compile Include="$(Scripts)/Scenarios/Wizard/WizardSim.cs;$(Scripts)/Scenarios/Wizard/Spells.cs;$(Scripts)/Scenarios/SumoGrapple.cs" />
   </ItemGroup>
 
   <ItemGroup>

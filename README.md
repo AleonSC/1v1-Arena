@@ -92,7 +92,9 @@ Menus also work with W A S D / arrows + Space / Enter, or a gamepad (stick or d-
 
 **Sumo Ring:** tap Action while moving to dash. Hold it to plant your feet for up to 2.5 seconds: you can't move, only turn slowly. Afterwards planting takes 3 seconds to come back. Grab the rice ball to turn giant.
 - A dash into the front of a planted player starts a grapple. From the side or behind it hits in full.
-- In a grapple you both pick a move, up to three times: push (hold toward them) beats brace (let go), brace beats yank (tap Action), yank beats push. The winner shoves the other away. If it's even, whoever planted wins.
+- In a grapple you both pick a move, up to three times: push (hold toward them) beats brace (let go), brace beats yank (tap Action), yank beats push. The screen shows which key does what, and after each pick what you both did.
+- The clock and the ring stand still meanwhile. The first grapple of a round leaves you the most time to choose.
+- The winner shoves the other away, less hard when it was close. If it's even, whoever planted wins.
 
 **Zombie Survival (first-person):** mouse look, W A S D move/strafe, Space jump, Click (or F) shoot, R reload.
 Headshots do triple damage, glowing barrels explode, some zombies drop medkits.
@@ -701,7 +703,7 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 - **Parry:** tap toward your rival just before a hit lands. **Weave:** hold it, then down to duck or up to hop over lows and throws.
 - **Teleport:** tap weave alone just before a hit to reappear behind them. Costs one of the counters under your health bar.
 - **Escape a throw:** press throw. **Get up fast:** press any attack as you land. **Double jump:** up again in the air.
-- **Clash:** equal hits cancel out. Press again: special beats heavy, heavy beats light.
+- **Clash:** equal hits cancel out. Press again within about a second: special beats heavy, heavy beats light.
 
 **Ripcord (stadium camera):** two spinning blades in a dish. You build yours, pull the cord, and then it's out of your hands.
 1. **Build:** take a beast, a ring, a tip and a cord. Each is a small edge. You both get the same rings, tips and cords to choose from. Left/right and Action, or the mouse vs the bot and online.
@@ -908,7 +910,7 @@ Markers only one player should see go on `Make.PrivateLayer(playerIndex)`.
 ## Tests
 Most games keep their rules in a `Sim/` folder that works without a scene, with tests next to it in `Tests/`.
 - **In Unity:** Window → General → Test Runner → EditMode → Run All.
-- **Without Unity**, in about half a minute: `dotnet test Tools/Tests` ([.NET 8 SDK](https://dotnet.microsoft.com/download)). `Unity.cs` there stands in for the few things the rules use from Unity. This also tests the online connection and Saber Duel.
+- **Without Unity**, in about half a minute: `dotnet test Tools/Tests` ([.NET 8 SDK](https://dotnet.microsoft.com/download)). `Unity.cs` there stands in for the few things the rules use from Unity. This also tests the online connection, Saber Duel and the grapple in Sumo Ring.
 - **On GitHub** they run by themselves whenever a script changes (`.github/workflows/tests.yml`). They don't compile the rest of the game: only Unity does.
 
 ## Structure
@@ -1103,6 +1105,12 @@ All in `Scenarios/Racing/Sim/`:
 - `Wormholes.cs` — how long the tunnel takes (`InsideTime`), how far ahead of the car in front it comes out (`Ahead`), and how fast (`LeaveSpeed`)
 - `Track.cs` — the side lanes: where each leaves and rejoins, how far it swings out, how high it climbs, its jump
 
+## Tune the grapple in Sumo Ring
+At the top of `Scenarios/SumoGrapple.cs`:
+- `Learn`, `FirstBeat`, `NextBeat` — seconds to choose: at the start of a round's first grapple, at the start of the others, and for each pick after that
+- `Reveal` — how long both see what they did
+- `Gain`, `PlantLead`, `GiantLead` — what a won pick is worth, and the head starts
+
 ## Tune the siege
 All in `Scenarios/Siege/Sim/Rules.cs`:
 - `Truce`, `Length`, `Rush` — how long you build in peace, how long it lasts, and when it speeds up
@@ -1120,6 +1128,7 @@ All in `Scenarios/Sunder/Sim/Rules.cs`. Times are in frames, 60 a second:
 - `SurgeRegen`, `SurgeGather`, `SurgeDealt`, `SurgeTaken` — how fast the gold bar fills; more = forms come sooner
 - `ParryWindow`, `CounterFrom` — how exact a parry or a slip away has to be
 - `EruptDamage`, `SwirlDamage`, `SwirlBurst`, `ClashDamage` — finales and beam locks
+- `ClashReady`, `ClashTime`, `ClashPush` — locked beams: when hammering starts to count, how long it can last, and what a press is worth
 
 ## Tune Masquerade
 In `Scenarios/Masquerade/Sim/Rules.cs`:
@@ -1263,7 +1272,7 @@ All in `Scenarios/Chute/Sim/Rules.cs`:
 - `Catching`, `CatchingMost` — how much quicker whoever is behind falls
 - `LungeSpeed`, `LungeEvery`, `RollTime`, `RollEvery` — lunging, and rolling away from it
 - `Fasten` — seconds for each buckle
-- `TugTime`, `Pull`, `Surprise`, `PerBuckle` — the tug of war: how long, what a press is worth, and where it starts
+- `TugTime`, `TugReady`, `Pull`, `Surprise`, `PerBuckle` — the tug of war: how long, how much of that is for getting ready, what a press is worth, and where it starts
 - `LayerEvery`, `Spread` — how much there is in the way
 
 How well the bot plays is in `Brain.cs`. Colours are in `ChuteLook.cs`, `ChuteAir.cs` and `Art/Chute/models.py`.

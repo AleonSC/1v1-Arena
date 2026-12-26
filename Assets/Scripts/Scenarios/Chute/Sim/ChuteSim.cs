@@ -365,7 +365,7 @@ namespace Chute.Sim
                 Vector3 ahead = Way(Divers[p].Yaw), right = new Vector3(ahead.z, 0f, -ahead.x);
                 wish += (right * move.x + ahead * move.y) * 0.5f;
                 SincePull[p] += dt;
-                if (!pad.Grab || SincePull[p] < Rules.PullEvery) continue;
+                if (!pad.Grab || TugLeft > Rules.TugTime - Rules.TugReady || SincePull[p] < Rules.PullEvery) continue;
                 SincePull[p] = 0f;
                 Tug += p == Grabber ? Rules.Pull : -Rules.Pull;
                 Tell(Happening.Tugged, p, Divers[p].At);

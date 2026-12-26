@@ -373,7 +373,8 @@ public class SaberDuel : Scenario
         UI.Fill(new Rect(mid + at, y, wide / 2f - at, high), Make.PlayerColors[1]);
         UI.Glow(new Vector2(mid + at, y + high / 2f + shake), 46f, new Color(1f, 0.9f, 0.7f, 0.9f));
         UI.Fill(new Rect(mid + at - 3f, y - 10f, 6f, high + 20f), Color.white);
-        UI.Text(new Rect(0f, y + 42f, w, 44f), "Hammer slash!", 32, UI.Alpha(UI.Accent, 0.6f + 0.4f * UI.Pulse(16f)), TextAnchor.MiddleCenter, true, 2);
+        bool ready = sim.LockT >= Sim.LockReady;
+        UI.Text(new Rect(0f, y + 42f, w, 44f), ready ? "Hammer slash!" : "Get ready to hammer slash", 32, ready ? UI.Alpha(UI.Accent, 0.6f + 0.4f * UI.Pulse(16f)) : UI.Muted, TextAnchor.MiddleCenter, true, 2);
     }
 
     void DrawCall(float w)

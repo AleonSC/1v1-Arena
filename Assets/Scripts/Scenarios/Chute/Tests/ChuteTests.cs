@@ -203,7 +203,11 @@ namespace Chute.Tests
         {
             var sim = Struggling(0);
             float before = sim.Tug;
+            Run(sim, Rules.TugReady - 0.1f - (Rules.TugTime - sim.TugLeft), Grab);
+            Assert.AreEqual(before, sim.Tug, "both get a moment to see what's going on");
+            Run(sim, 0.1f);
             Run(sim, 0.35f, Grab);
+            Assert.Greater(sim.Tug, before);
             Assert.LessOrEqual(sim.Tug - before, Rules.Pull * 6.01f);
         }
 

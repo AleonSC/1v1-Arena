@@ -216,7 +216,8 @@ namespace Hushed
                 float at = r.x + r.width * (0.5f + push * 0.5f);
                 UI.Fill(new Rect(r.x, r.y, at - r.x, r.height), Make.PlayerColors[p]); UI.Fill(new Rect(at, r.y, r.xMax - at, r.height), Make.PlayerColors[1 - p]);
                 UI.Fill(new Rect(at - 3f, r.y - 6f, 6f, r.height + 12f), Color.white);
-                UI.Text(new Rect(v.x, r.y - 58f, v.width, 46f), "HAMMER " + hit.ToUpperInvariant(), 34, Color.Lerp(Gold, Color.white, UI.Pulse(14f) * 0.6f), TextAnchor.MiddleCenter, true, 3);
+                bool ready = s.LockT >= Rules.LockReady;
+                UI.Text(new Rect(v.x, r.y - 58f, v.width, 46f), (ready ? "HAMMER " : "GET READY TO HAMMER ") + hit.ToUpperInvariant(), ready ? 34 : 28, ready ? Color.Lerp(Gold, Color.white, UI.Pulse(14f) * 0.6f) : UI.Muted, TextAnchor.MiddleCenter, true, 3);
                 return;
             }
             // A stab goes through a guard, so it's worth a warning.

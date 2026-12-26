@@ -337,7 +337,9 @@ namespace Hushed.Tests
             var sim = Ride();
             Run(sim, 0.7f, Slash, Slash);
             Assert.That(sim.Seats[0].Act, Is.EqualTo(Act.Lock));
-            for (int n = 0; n < 150 && sim.Seats[0].Act == Act.Lock; n++) sim.Step(n % 8 < 4 ? Slash : default, n % 30 < 15 ? Slash : default, Dt);
+            for (int n = 0; n < 24; n++) sim.Step(n % 8 < 4 ? Slash : default, default, Dt);
+            Assert.That(sim.Push, Is.EqualTo(0f), "both get a moment to see what's going on");
+            for (int n = 0; n < 240 && sim.Seats[0].Act == Act.Lock; n++) sim.Step(n % 8 < 4 ? Slash : default, n % 30 < 15 ? Slash : default, Dt);
             Assert.That(Told(sim, Happening.LockWon));
             Assert.That(sim.Seats[1].Health, Is.EqualTo(100f - Rules.LockHurt));
             Assert.That(sim.Seats[0].Health, Is.EqualTo(100f));
