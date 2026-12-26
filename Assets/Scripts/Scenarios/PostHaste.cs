@@ -1,0 +1,255 @@
+using System.Collections.Generic;
+using Posts;
+using Posts.Sim;
+using UnityEngine;
+
+/// <summary>
+/// Two old masters on posts in a lake, in ink. Nobody can take a step: they punch, bend out of the way and block. The rules are in
+/// Posts/Sim (numbers in Rules.cs), how it looks in Posts/PostsView.cs, and the masters come from Art/Posts. This fits it into the arena.
+///
+/// Online the host sends the state of the fight, and the joiner goes on from it by itself until the next one arrives. Its own master
+/// is always ahead of that, by what its hands have done and the host hasn't heard of yet. What lands, only the host decides.
+/// </summary>
+public class PostHaste : Scenario
+{
+    public override string Title => "Post Haste";
+    public override Briefing Briefing => new Briefing
+    {
+        View = "Fist fight on posts",
+        Goal = "Knock them into the lake.",
+        TimeUp = "Whoever has more left wins",
+        Rules = new[]
+        {
+            ("Hook", "Hook button, then a punch. It swings wide: only a duck gets under it."),
+            ("Kick", "Kick button, then a punch. Hop over it, or block low."),
+            ("Dodge", "Hold it and push: sideways or down for jabs, up to hop. It takes balance."),
+            ("Block", "Still hurts a little. Push towards the fist, and it hardly does."),
+            ("Counter", "Hit right after a dodge or an aimed block: it hurts half as much again."),
+        },
+        Controls = new[]
+        {
+            new Briefing.Binding("Left punch, Right punch", "[F] [H]", "[J] [L]", "[X] [B]"),
+            new Briefing.Binding("Hook, then punch", "[T]", "[I]", "[Y]"),
+            new Briefing.Binding("Kick, then punch", "[G]", "[K]", "[A]"),
+            new Briefing.Binding("Dodge", "Hold [Space]", "Hold [Right Shift]", "Hold [LT]"),
+            new Briefing.Binding("Block", "Hold [Left Shift]", "Hold [Right Ctrl]", "Hold [RT]"),
+            new Briefing.Binding("Lean, hop, aim the block", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
+        },
+    };
+    public override float TimeLimit => Posts.Sim.Rules.Seconds;
+    public override bool BuiltByJoiner => true;
+
+    const float Frame = Posts.Sim.Rules.Frame;
+    const int Kept = 16, Each = 10, Header = 5 + Kept * Each; // events sent along each time, in case a snapshot gets lost
+    const int Ahead = 5; // joiner: for how many frames it guesses what the host's master does
+    const float Ending = 4.4f; // how long the end is looked at
+    /// <summary>Which of the two sits at this machine, when it is the joiner's.</summary>
+    const int Joined = 1;
+
+    static int rounds;
+
+    Game sim;
+    PostsView view;
+    PostsHud hud;
+    Brain brain;
+    readonly Hands[] hands = { new Hands(), new Hands() };
+    readonly float[] mine = new float[Hands.Size], packet = new float[Header + Game.Size], said = new float[Game.Size];
+    readonly Stick[] unheard = new Stick[Hands.Kept];
+    bool open, joiner, met;
+    float acc, scale = 1f, ending;
+    int id, happened, reached, waited;
+    readonly List<Posts.Sim.Event> recent = new List<Posts.Sim.Event>();
+
+    // ---------------------------------------------------------------- flow
+
+    public override void BuildWorld()
+    {
+        id = ++rounds;
+        joiner = NetSession.Mode == NetSession.Role.Client;
+        sim = new Game { Judge = !joiner };
+        view = new PostsView(transform);
+        hud = new PostsHud();
+        if (Bot.Active) brain = new Brain(Bot.Skill, Random.Range(1, 1000000));
+        Begin();
+        Show(0f);
+    }
+
+    /// <summary>Both on to their posts.</summary>
+    void Begin()
+    {
+        view.Reset(sim);
+        hud.Reset(sim);
+        for (int p = 0; p < 2; p++)
+        {
+            hands[p].Reset();
+            hands[p].Own = !NetSession.Watching && (joiner ? p == Joined : p == 0 || brain == null && NetSession.Mode == NetSession.Role.Offline);
+        }
+    }
+
+    public override void StartRound() { base.StartRound(); open = true; }
+
+    protected override void Update()
+    {
+        if (view == null) return;
+        base.Update();
+
+        float dt = Mathf.Min(0.1f, Time.deltaTime) * (joiner ? scale : 1f);
+        if (open && Time.timeScale > 0f) for (int p = 0; p < 2; p++) if (hands[p].Own) Read(p);
+        if (Mathf.Abs(dt - Frame) < 0.0012f) dt = Frame; // lock to 60 Hz displays: no dropped or doubled frames
+        acc += dt;
+        int n = 0;
+        while (acc >= Frame - 0.00001f && n++ < 6) { acc -= Frame; Advance(); }
+        if (n >= 6) acc = 0f;
+        Show(dt);
+
+        if (!joiner && sim.Over && IsPlaying && Time.timeScale > 0f && (ending += Time.unscaledDeltaTime) >= Ending) DeclareWinner(sim.Winner);
+    }
+
+    void Read(int p)
+    {
+        var f = Controls.LocalFists(Controls.SoloMachine ? -1 : p);
+        hands[p].Read(new Stick { Move = f.Move, Left = f.Left, Right = f.Right, High = f.High, Low = f.Low, Block = f.Block, Dodge = f.Dodge });
+    }
+
+    /// <summary>The clock waits while the end is looked at, and goes on into overtime.</summary>
+    protected override void Tick() => TimeLeft = sim.Over ? TimeLeft + Time.deltaTime : Mathf.Max(sim.Left, 0.05f);
+
+    void Advance()
+    {
+        if (joiner && met)
+        {
+            waited++;
+            if (open) hands[Joined].Take();
+            Guess();
+        }
+        else if (!open) sim.Wait();
+        else
+        {
+            Stick a = hands[0].Take(), b = brain != null ? brain.Think(sim, 1) : hands[1].Take();
+            bool live = IsPlaying && !sim.Over;
+            sim.Step(live ? a : default, live ? b : default);
+        }
+        view.Tick(sim);
+        if (!joiner)
+            foreach (var e in sim.Events)
+            {
+                Happen(e);
+                Slow(e);
+                recent.Add(e);
+                if (recent.Count > Kept) recent.RemoveAt(0);
+                happened++;
+            }
+        sim.Events.Clear(); // the joiner hears of them from the host
+    }
+
+    /// <summary>Joiner: from what the host said last to what it is like by now.</summary>
+    void Guess()
+    {
+        sim.Load(said, 0);
+        int steps = Mathf.Min(waited, Ahead), own = steps;
+        if (open && hands[Joined].Own) own = hands[Joined].Since(reached, unheard);
+        else for (int k = 0; k < steps; k++) unheard[k] = sim.F[Joined].Held;
+        sim.Guess(steps, unheard, own);
+    }
+
+    void Happen(Posts.Sim.Event e) { view.Happen(sim, e); hud.Happen(sim, e); }
+
+    /// <summary>Time holds its breath.</summary>
+    static void Slow(Posts.Sim.Event e)
+    {
+        bool jab = Game.Kind(e.N) == Blow.Jab;
+        if (e.Kind == Ev.Miss && e.M == 1) SlowMo.Play(jab ? 0.5f : 0.3f, jab ? 0.16f : 0.36f);
+        else if (e.Kind == Ev.Block && e.M == (int)Went.Aimed) SlowMo.Play(0.4f, jab ? 0.12f : 0.24f);
+        else if (e.Kind == Ev.Hit && e.M == 1) SlowMo.Play(0.35f, 0.22f);
+        else if (e.Kind == Ev.Out && e.N >= 0) SlowMo.Play(0.22f, 1.3f);
+    }
+
+    void Show(float dt)
+    {
+        view.Draw(sim, Mathf.Clamp01(acc / Frame), open, dt);
+        hud.Tick(sim, open, Time.timeScale > 0f ? Mathf.Min(0.1f, Time.unscaledDeltaTime) : 0f);
+    }
+
+    /// <summary>The fight ends by itself. Should its clock and the arena's ever disagree, it goes by what they have left.</summary>
+    protected override int DecideOnTimeout()
+    {
+        if (sim.Over) return sim.Winner;
+        int a = Mathf.CeilToInt(sim.F[0].Health), b = Mathf.CeilToInt(sim.F[1].Health);
+        return a == b ? -1 : a > b ? 0 : 1;
+    }
+
+    // ---------------------------------------------------------------- online
+
+    public override float[] JoinerData()
+    {
+        if (!joiner || !hands[Joined].Own) return null;
+        hands[Joined].Write(mine, id);
+        return mine;
+    }
+
+    public override void JoinerSent(float[] data)
+    {
+        if (joiner || sim == null || brain != null || data == null || data.Length != Hands.Size || (int)data[0] != id) return;
+        if (open) hands[Joined].Hear(data);
+    }
+
+    public override float[] HudData()
+    {
+        if (NetSession.Mode != NetSession.Role.Host || sim == null) return null;
+        packet[0] = id;
+        packet[1] = open ? 1f : 0f;
+        packet[2] = Time.timeScale;
+        packet[3] = happened;
+        packet[4] = hands[Joined].Reached;
+        for (int i = 0; i < Kept; i++)
+        {
+            bool on = i < recent.Count;
+            var e = on ? recent[i] : default;
+            int at = 5 + i * Each;
+            packet[at] = on ? (float)e.Kind : -1f;
+            packet[at + 1] = e.Who; packet[at + 2] = e.N; packet[at + 3] = e.M;
+            packet[at + 4] = e.At.x; packet[at + 5] = e.At.y; packet[at + 6] = e.At.z;
+            packet[at + 7] = e.Way.x; packet[at + 8] = e.Way.y; packet[at + 9] = e.Way.z;
+        }
+        sim.Save(packet, Header);
+        return packet;
+    }
+
+    public override void Mirrored(float[] d)
+    {
+        if (d == null || d.Length < Header + Game.Size || view == null) return;
+        joiner = true;
+        sim.Judge = false;
+        bool fresh = !met || id != (int)d[0]; // the first we hear of it
+        if (!sim.Load(d, Header)) return;
+        System.Array.Copy(d, Header, said, 0, Game.Size);
+        met = true;
+        open = d[1] != 0f;
+        scale = d[2];
+        reached = (int)d[4];
+        waited = 0;
+        if (fresh) { id = (int)d[0]; happened = (int)d[3]; Begin(); }
+
+        // What happened since the last one, oldest first.
+        int all = (int)d[3], count = 0;
+        while (count < Kept && d[5 + count * Each] >= 0f) count++;
+        for (int i = 0; i < count; i++)
+        {
+            int at = 5 + i * Each;
+            if (all - count + i < happened) continue;
+            Happen(new Posts.Sim.Event { Kind = (Ev)(int)d[at], Who = Mathf.Clamp((int)d[at + 1], 0, 1), N = (int)d[at + 2], M = (int)d[at + 3], At = new Vector3(d[at + 4], d[at + 5], d[at + 6]), Way = new Vector3(d[at + 7], d[at + 8], d[at + 9]) });
+        }
+        happened = all;
+
+        Guess();
+        if (!fresh) view.Corrected(sim);
+    }
+
+    // ---------------------------------------------------------------- on screen
+
+    public override void DrawHud(float[] data)
+    {
+        if (view == null || UnityEngine.Event.current.type != EventType.Repaint) return;
+        hud.Draw(sim, open);
+    }
+}

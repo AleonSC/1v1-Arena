@@ -1,0 +1,13 @@
+{
+    "name": "Posts.Tests",
+    "rootNamespace": "Posts.Tests",
+    "references": ["Posts.Sim"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "POSTS_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.test-framework", "expression": "1.0.0", "define": "POSTS_TESTS" }
+    ]
+}
