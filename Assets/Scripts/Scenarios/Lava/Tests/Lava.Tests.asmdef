@@ -1,0 +1,13 @@
+{
+    "name": "Lava.Tests",
+    "rootNamespace": "FloorIsLava.Tests",
+    "references": ["Lava.Sim"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "LAVA_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.test-framework", "expression": "1.0.0", "define": "LAVA_TESTS" }
+    ]
+}

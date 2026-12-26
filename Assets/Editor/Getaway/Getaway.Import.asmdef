@@ -1,0 +1,7 @@
+{
+    "name": "Getaway.Import",
+    "rootNamespace": "",
+    "references": ["Pursuit.Sim"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

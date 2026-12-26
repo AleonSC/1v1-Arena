@@ -21,7 +21,7 @@ namespace Den
         float busy, wantBusy, nextBusy;
 
         /// <summary>Hats that have no room for hair under them, and what hair that stands up becomes there.</summary>
-        static readonly HashSet<string> Covers = new HashSet<string> { "Cap", "Beanie", "Bucket", "Propeller", "ChefHat", "SpaceHelmet", "PirateHat", "WizardHat", "Viking", "TopHat" };
+        static readonly HashSet<string> Covers = new HashSet<string> { "Cap", "Beanie", "Bucket", "Propeller", "ChefHat", "SpaceHelmet", "PirateHat", "WizardHat", "Viking", "TopHat", "Fedora" };
         static readonly Dictionary<string, string> Under = new Dictionary<string, string> { ["Spikes"] = "Buzz", ["Afro"] = "Buzz", ["HiTop"] = "Buzz", ["Buns"] = "Ponytail" };
 
         public DenKid(Transform parent, string name)
@@ -191,6 +191,37 @@ namespace Den
             blades.localRotation = Quaternion.Euler(0f, c.T * 140f % 360f, 0f);
         }
 
+        /// <summary>Somebody in the air in Golden Parachute. at: the middle of them, heading: where they're going, in degrees.</summary>
+        public void Show(in Faller f, Vector3 at, float heading)
+        {
+            Quaternion turn = Quaternion.Euler(0f, heading, 0f) * f.Turn();
+            Root.localPosition = f.Now == Faller.Way.Stand ? at : at + Faller.Root(turn);
+            Root.localRotation = turn;
+            Stance.Take(f);
+            Pose();
+            blades.localRotation = Quaternion.Euler(0f, f.T * 900f % 360f, 0f);
+        }
+
+        /// <summary>Somebody at a desk in Drop Quiz, standing where Root is.</summary>
+        public void Show(in Quizzer q)
+        {
+            Stance.Take(q);
+            Pose();
+            blades.localRotation = Quaternion.Euler(0f, q.T * 140f % 360f, 0f);
+        }
+
+        /// <summary>One of their limbs, to put something on.</summary>
+        public Transform On(Limb limb) => limbs[(int)limb];
+
+        /// <summary>Somebody with a briefcase in the Handoff, standing where Root is.</summary>
+        public void Show(in Carrier c)
+        {
+            Stance.Take(c);
+            Pose();
+            blades.localRotation = Quaternion.Euler(0f, c.T * (140f + 500f * c.Pace) % 360f, 0f);
+            for (int side = 0; bright && side < 2; side++) body.Glow(side == 0 ? "FootLightsL" : "FootLightsR", c.Pace > 0.2f ? (Mathf.Repeat(c.Steps / 1.02f + side * 0.5f, 1f) < 0.2f ? 4f : 0.5f) : 0.8f + 0.4f * Mathf.Sin(c.T * 2f + side * 3f));
+        }
+
         /// <summary>
         /// For somebody whose own eyes the camera looks through: everything but their arms goes on this layer, which that camera leaves
         /// out. After Dress. And all of them throws shadows, which nobody needs in the living room.
@@ -245,6 +276,17 @@ namespace Den
             for (int foot = 0; bright && foot < 2; foot++) body.Glow(foot == 0 ? "FootLightsL" : "FootLightsR", 1.5f + 2.5f * Mathf.Max(0f, Mathf.Sin(t * 9f + foot * Mathf.PI)));
         }
 
+        /// <summary>Anywhere, in whatever stance was taken before. Dress them first: this can make them any size.</summary>
+        public void Show(Vector3 at, Quaternion turn, Vector3 size)
+        {
+            Root.SetPositionAndRotation(at, turn);
+            Root.localScale = size;
+            Pose();
+        }
+
+        public void Hide(params Limb[] all) { foreach (var l in all) limbs[(int)l].gameObject.SetActive(false); }
+        public Transform Of(Limb limb) => limbs[(int)limb];
+
         /// <summary>With a shopping cart (see Express Lane): whoever calls puts Root where they are.</summary>
         public void Show(in Errand e, float t)
         {
@@ -282,6 +324,31 @@ namespace Den
         /// <summary>The middle of their right hand, and of the space between both.</summary>
         public Vector3 HandR => limbs[(int)Limb.HandR].TransformPoint(new Vector3(0f, -0.05f, 0f));
         public Vector3 Hands => (limbs[(int)Limb.HandL].TransformPoint(new Vector3(0f, -0.05f, 0f)) + HandR) * 0.5f;
+
+        /// <summary>Somebody on the run: feet at `at`, turned like `turn`, in whatever the root hangs from.</summary>
+        public void Show(in Moves m, Vector3 at, Quaternion turn)
+        {
+            Shown = true;
+            Root.localPosition = at;
+            Root.localRotation = turn;
+            Stance.Take(m);
+            Pose();
+            float t = m.Clock, wind = Mathf.Clamp01((m.Speed + Mathf.Abs(m.Rise)) / 6f);
+            blades.localRotation = Quaternion.Euler(0f, t * (140f + 900f * wind) % 360f, 0f);
+            // A cape streams out behind, round where it's tied, and up when they fall.
+            Vector3 neck = new Vector3(0f, 0.29f, -0.06f);
+            Quaternion blown = Quaternion.Euler(Mathf.Min(8f + 9f * m.Speed + 7f * Mathf.Max(0f, -m.Rise), 115f) + 4f * wind * Mathf.Sin(t * 13f), 0f, 3f * wind * Mathf.Sin(t * 9.3f));
+            cape.localScale = Vector3.one;
+            cape.localRotation = blown;
+            cape.localPosition = neck - blown * neck;
+            load.localPosition = Vector3.zero;
+            for (int foot = 0; bright && foot < 2; foot++) body.Glow(foot == 0 ? "FootLightsL" : "FootLightsR", Mathf.Repeat(m.Rounds + foot * 0.5f, 1f) < 0.25f ? 4f : 0.6f);
+        }
+
+        /// <summary>Where a hand is, in the world. side: 0 is the left one.</summary>
+        public Vector3 Hand(int side) => limbs[(int)Limb.HandL + side].position;
+        public Vector3 Seat => limbs[(int)Limb.Hips].TransformPoint(new Vector3(0f, -0.04f, -0.12f));
+        public Transform Chest => limbs[(int)Limb.Chest];
 
         /// <summary>How far their head reaches ahead of its joint, with whatever is on it. And how far that sticks out above an ordinary head.</summary>
         float front;

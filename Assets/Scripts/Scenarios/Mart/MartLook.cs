@@ -197,7 +197,7 @@ namespace Mart
         public static void Shine(Vector4[] shadows)
         {
             Shader.SetGlobalVectorArray(bodies, shadows);
-            if (Shader.GetGlobalVector(stage).x != 1f) Shader.SetGlobalVector(stage, new Vector4(2f, 0f, 0f, 0f)); // 1: the face-off is on, which has a light of its own
+            if (Shader.GetGlobalVector(stage).x != 1f) Shader.SetGlobalVector(stage, new Vector4(3f, 0f, 0f, 0f)); // 1: the face-off is on, which has a light of its own
         }
 
         public static void Leave()

@@ -8,8 +8,8 @@ namespace Den.Sim
     /// <summary>What can be changed about a guest, in the order the wardrobe shows it.</summary>
     public enum Wear { Hat, Face, Hair, Dye, Top, Legs, Shoes, Back, Pad, Skin }
 
-    /// <summary>What has to be done to get something. Win: rounds won of one mini-game.</summary>
-    public enum Need { Free, Rounds, Matches, Played, Streak, Games, Hard, Online, Win }
+    /// <summary>What has to be done to get something. Win: rounds won of one mini-game. Trust: handoffs where both cases were full.</summary>
+    public enum Need { Free, Rounds, Matches, Played, Streak, Games, Hard, Online, Win, Trust }
 
     /// <summary>Something to wear. Model: which one of Art/Den/kid.py's or wear.py's; Paint and Trim: its colours; Cloth: its pattern; Print: what's on the chest, from 1.</summary>
     public sealed class Item
@@ -98,7 +98,8 @@ namespace Den.Sim
     /// <summary>What a player has done so far, over all matches.</summary>
     public sealed class Record
     {
-        public int Rounds, Matches, Played, Streak, BestStreak, Hard, Online;
+        public int Rounds, Matches, Played, Streak, BestStreak, Hard, Online, Trusts;
+        const string Trusted = "~trust"; // saved like a mini-game, with a name that none can have
         /// <summary>Rounds won of each mini-game, by its type's name.</summary>
         public readonly Dictionary<string, int> Wins = new Dictionary<string, int>();
 
@@ -131,6 +132,7 @@ namespace Den.Sim
                 case Need.Games: return Wins.Count;
                 case Need.Hard: return Hard;
                 case Need.Online: return Online;
+                case Need.Trust: return Trusts;
                 case Need.Win: return game != null && Wins.TryGetValue(game, out int n) ? n : 0;
                 default: return int.MaxValue;
             }
@@ -143,6 +145,7 @@ namespace Den.Sim
             var s = new StringBuilder("1");
             foreach (int v in new[] { Rounds, Matches, Played, Streak, BestStreak, Hard, Online }) s.Append('|').Append(v.ToString(CultureInfo.InvariantCulture));
             foreach (var w in Wins) s.Append('|').Append(w.Key).Append('=').Append(w.Value.ToString(CultureInfo.InvariantCulture));
+            if (Trusts > 0) s.Append('|').Append(Trusted).Append('=').Append(Trusts.ToString(CultureInfo.InvariantCulture));
             return s.ToString();
         }
 
@@ -156,7 +159,9 @@ namespace Den.Sim
             for (int i = 8; i < p.Length; i++)
             {
                 int cut = p[i].IndexOf('=');
-                if (cut > 0 && N(p[i].Substring(cut + 1)) is int n && n > 0) r.Wins[p[i].Substring(0, cut)] = n;
+                if (cut <= 0 || !(N(p[i].Substring(cut + 1)) is int n) || n <= 0) continue;
+                string of = p[i].Substring(0, cut);
+                if (of == Trusted) r.Trusts = n; else r.Wins[of] = n;
             }
             return r;
         }
@@ -179,11 +184,12 @@ namespace Den.Sim
                 I("Chef's Hat", "ChefHat", need: Need.Win, game: "DumpsterDive"), I("Space Helmet", "SpaceHelmet", need: Need.Win, game: "DeadAir"), I("Pirate Hat", "PirateHat", need: Need.Win, game: "Broadside"),
                 I("Wizard Hat", "WizardHat", need: Need.Win, game: "WizardDuel"), I("Viking Helmet", "Viking", need: Need.Win, game: "CastleSiege"), I("Top Hat", "TopHat", need: Need.Win, game: "Masquerade"),
                 I("Bunny Ears", "BunnyEars", need: Need.Win, game: "AceHigh"), I("Halo", "Halo", need: Need.Streak, count: 5), I("Crown", "Crown", need: Need.Win, count: 3, game: "CrownClimb"),
+                I("Fedora", "Fedora", 0x4A4038, 0x1E1A1C, need: Need.Trust),
             },
             new[] // Face
             {
                 I("Nothing", null), I("Round Glasses", "Glasses", 0x26262A), I("3D Glasses", "Glasses3D", need: Need.Rounds, count: 2), I("Red Nose", "Nose", 0xD8352A, need: Need.Played, count: 5), I("Shades", "Shades", 0x141416, need: Need.Matches, count: 3),
-                I("Monocle", "Monocle", need: Need.Win, game: "SpeedChess"), I("Mustache", "Mustache", need: Need.Win, game: "Heist"),
+                I("Monocle", "Monocle", need: Need.Win, game: "SpeedChess"), I("Mustache", "Mustache", need: Need.Win, game: "Heist"), I("Spy Shades", "Shades", 0xC79A3A, need: Need.Trust, count: 3),
             },
             new[] // Hair
             {
@@ -200,7 +206,7 @@ namespace Den.Sim
                 I("Smiley Tee", "Tee", 0x26262A, 0x26262A, null, 1, Need.Rounds), I("Arena Tee", "Tee", 0xF2EEE4, 0xC23A30, null, 2, Need.Matches), I("Denim Jacket", "Jacket", 0x5E83B4, 0xC23A30, "Denim", 0, Need.Matches, 2),
                 I("Jazz Windbreaker", "Jacket", 0xFFFFFF, 0x6A3FA0, "Jazz", 0, Need.Rounds, 8), I("Slime Hoodie", "Hoodie", 0x74C63A, 0x26262A, null, 3, Need.Win, 1, "ZombieSurvival"), I("Alien Tee", "Tee", 0x3B2A66, 0x3B2A66, null, 4, Need.Win, 2, "DeadAir"),
                 I("Varsity Jacket", "Jacket", 0x24498C, 0xF0B429, "Varsity", 5, Need.Matches, 5), I("Dial-Up Tee", "Tee", 0x2C6FB0, 0xF2EEE4, null, 6, Need.Online), I("Champion Hoodie", "Hoodie", 0x1E1E22, 0xE0A82E, null, 7, Need.Hard),
-                I("Solid Gold", "Jacket", 0xE2B03A, 0xF7E6A8, "Shiny", 0, Need.Matches, 15),
+                I("Solid Gold", "Jacket", 0xE2B03A, 0xF7E6A8, "Shiny", 0, Need.Matches, 15), I("Best Friends Tee", "Tee", 0xF6C6D8, 0xE4528F, null, 8, Need.Trust, 2), I("Detective Jacket", "Jacket", 0xB99A68, 0x7A5C38, null, 0, Need.Trust, 5),
             },
             new[] // Legs
             {
@@ -216,13 +222,14 @@ namespace Den.Sim
             {
                 I("Nothing", null), I("Backpack", "Backpack", 0x6A3FA0, 0xF0B429, need: Need.Played, count: 3), I("Cape", "Cape", 0xC0392F, need: Need.Matches, count: 4), I("Skateboard", "Board", need: Need.Win, game: "ApexRush"),
                 I("Guitar", "Axe", need: Need.Rounds, count: 12), I("Wings", "Wings", need: Need.Win, game: "AirHockey"), I("Teddy", "Cub", need: Need.Games, count: 12),
+                I("Briefcase", "Briefcase", 0x5A3420, 0xD8A83C, need: Need.Trust, count: 4),
             },
             new[] // Pad
             {
                 I("Grey", "Pad", 0xB9B6AE, 0x5C3FA0), I("Black", "Pad", 0x242428, 0xC0392F), I("Red", "Pad", 0xC23A30, 0xF2EEE4), I("Clear Purple", "Pad", 0x7A4FD0, 0xB9A8F0, need: Need.Rounds, count: 5), I("Slime", "Pad", 0x7CD13A, 0x26262A, need: Need.Rounds, count: 10),
                 I("Gold", "Pad", 0xE2B03A, 0xC0392F, "Shiny", need: Need.Matches, count: 10), I("Glowstick", "Pad", 0x34F0C0, 0xFF4FC0, need: Need.Online, count: 3, bright: true),
                 Long(I("Extension Cord", "Pad", 0x2B2C33, 0xE8792A, need: Need.Played, count: 2), 4, 0xE8691A), Long(I("The Fifty-Footer", "Pad", 0xD9CFB4, 0x8A5A34, need: Need.Rounds, count: 18), 9, 0xD9CFB4),
-                Long(I("From Next Door", "Pad", 0x2F6B4F, 0xF0B429, need: Need.Matches, count: 7), 16, 0x3FBF5A),
+                Long(I("From Next Door", "Pad", 0x2F6B4F, 0xF0B429, need: Need.Matches, count: 7), 16, 0x3FBF5A), I("Pinky Promise", "Pad", 0xFF7FB8, 0xFFE27A, need: Need.Trust, count: 6, bright: true),
             },
             new[] // Skin
             {
@@ -281,6 +288,7 @@ namespace Den.Sim
                 case Need.Games: return $"Win at {i.Count} different games";
                 case Need.Hard: return i.Count == 1 ? "Beat the hard bot in a match" : $"Beat the hard bot {i.Count} times";
                 case Need.Online: return i.Count == 1 ? "Win a match online" : $"Win {i.Count} matches online";
+                case Need.Trust: return i.Count == 1 ? "Both hand over a full case" : $"Both hand over a full case, {i.Count} times";
                 case Need.Win: return i.Count == 1 ? $"Win a round of {game(i.Game)}" : $"Win {i.Count} round{s} of {game(i.Game)}";
                 default: return "";
             }

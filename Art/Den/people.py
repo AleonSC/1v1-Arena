@@ -6,7 +6,7 @@ from props import Console
 POSES = json.load(open(os.path.join(WORK, 'poses.json')))
 ITEMS = json.load(open(os.path.join(WORK, 'items.json')))
 SLOTS = 'Hat Face Hair Dye Top Legs Shoes Back Pad Skin'.split()
-COVER = ('Cap', 'Beanie', 'Bucket', 'Propeller', 'ChefHat', 'SpaceHelmet', 'PirateHat', 'WizardHat', 'Viking', 'TopHat')
+COVER = ('Cap', 'Beanie', 'Bucket', 'Propeller', 'ChefHat', 'SpaceHelmet', 'PirateHat', 'WizardHat', 'Viking', 'TopHat', 'Fedora')
 UNDER = {'Spikes': 'Buzz', 'Afro': 'Buzz', 'HiTop': 'Buzz', 'Buns': 'Ponytail'}
 SHAPE = {'Tee': ('ChestTee', 'ArmTee', 'ForeSkin'), 'Hoodie': ('ChestHoodie', 'ArmLong', 'ForeLong'), 'Jacket': ('ChestJacket', 'ArmLong', 'ForeLong')}
 

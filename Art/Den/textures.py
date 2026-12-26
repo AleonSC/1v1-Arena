@@ -440,7 +440,10 @@ def Prints():
     s = 512; im = Image.new('RGBA', (s * 4, s * 2))
     def one(i, fn):
         a = Image.new('RGBA', (s, s)); fn(ImageDraw.Draw(a), a); im.paste(a, (i % 4 * s, i // 4 * s))
-    def nothing(d, a): d.rectangle((40, 40, s - 40, s - 40), fill=(255, 255, 255, 255))
+    def friends(d, a):  # a heart in two halves, one for each of them; number 8, as 0 is no print at all
+        t = np.linspace(0, 2 * math.pi, 120); d.polygon([(256 + 13.2 * 16 * math.sin(v) ** 3, 222 - 13.2 * (13 * math.cos(v) - 5 * math.cos(2 * v) - 2 * math.cos(3 * v) - math.cos(4 * v))) for v in t], fill=(214, 44, 78, 255))
+        for x, y, size, text in ((150, 170, 94, 'BE'), (358, 170, 94, 'ST'), (180, 256, 58, 'FRI'), (346, 256, 58, 'ENDS')): d.text((x, y), text, font=BIG(size), fill=(252, 246, 236, 255), anchor='mm')
+        d.line([(256, 60), (238, 128), (274, 190), (238, 252), (274, 314), (250, 372), (256, 450)], fill=(0, 0, 0, 0), width=15, joint='curve')
     def smiley(d, a):
         d.ellipse((70, 70, 442, 442), fill=(250, 206, 50, 255), outline=(20, 16, 20, 255), width=12)
         for x in (188, 324): d.ellipse((x - 22, 160, x + 22, 252), fill=(20, 16, 20, 255))
@@ -465,7 +468,7 @@ def Prints():
         g = (240, 180, 41, 255); d.polygon([(150, 80), (362, 80), (340, 250), (256, 300), (172, 250)], fill=g); d.rectangle((234, 290, 278, 360), fill=g); d.rectangle((180, 356, 332, 396), fill=g)
         for x0, x1 in ((84, 176), (336, 428)): d.arc((x0, 100, x1, 220), 0, 360, fill=g, width=20)
         d.text((256, 180), '1', font=BIG(130), fill=(30, 30, 34, 255), anchor='mm'); d.text((256, 446), 'CHAMPION', font=BIG(66), fill=g, anchor='mm')
-    for i, fn in enumerate((nothing, smiley, arena, skull, alien, letter, dial, champion)): one(i, fn)
+    for i, fn in enumerate((friends, smiley, arena, skull, alien, letter, dial, champion)): one(i, fn)
     a = np.asarray(im).copy(); holes = a[..., 3] == 0; a[holes, :3] = 128
     Image.fromarray(a).resize((1024, 512), Image.LANCZOS).save(os.path.join(OUT, 'Prints.png'), optimize=True); print('Prints')
 

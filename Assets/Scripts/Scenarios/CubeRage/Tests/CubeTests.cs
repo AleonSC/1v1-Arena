@@ -3,6 +3,8 @@ using System.Linq;
 using Cubes.Sim;
 using NUnit.Framework;
 using UnityEngine;
+using RangeAttribute = NUnit.Framework.RangeAttribute;
+using Touch = Cubes.Sim.Touch;
 
 namespace Cubes.Tests
 {

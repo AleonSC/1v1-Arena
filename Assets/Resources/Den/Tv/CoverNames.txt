@@ -21,6 +21,8 @@ Skysunder
 Masquerade
 Ripcord
 CubeRage
+GoldenParachute
+DropQuiz
 RainbowsEnd
 Tightrope
 Broadside
@@ -32,10 +34,18 @@ Blockfall
 Monologue
 LastTrain
 Taken
+SmallTown
 Hush
 Moonshadow
 Updraft
 FleshWound
 Redline
 YoureWelcome
+BuzzOff
+Stopgap
+FloorWar
+TheFloorIsLava
+Getaway
+ClaimJumpers
 ExpressLane
+Handoff
