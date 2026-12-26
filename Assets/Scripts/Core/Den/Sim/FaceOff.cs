@@ -5,6 +5,22 @@ namespace Den.Sim
     /// <summary>How someone shows off before a match.</summary>
     public enum Taunt { Folded, Beckon, Pound, Boxer }
 
+    /// <summary>How someone comes on, for the part of the face-off that's theirs alone. They pick it in the wardrobe. Classic: one of the taunts above.</summary>
+    public enum Entrance { Classic, Landing, Moonwalk, Kickflip, PowerUp, Ninja, Encore }
+
+    /// <summary>One moment of a face-off between two people, who may each take their own time by themselves.</summary>
+    public struct FaceMoment
+    {
+        /// <summary>FaceOff's own clock, on which everybody's time alone is as long as a taunt. It waits for whoever takes longer.</summary>
+        public float T;
+        /// <summary>Whoever is alone: how they come on, and how many seconds ago that began.</summary>
+        public Entrance Does;
+        public float Clock;
+
+        /// <summary>How black the picture is just now, 0 to 1. An entrance fades in and out again; a taunt has its flash.</summary>
+        public float Dark => Does == Entrance.Classic ? 0f : 1f - Q.Ease(0f, 0.16f, Clock) * (1f - Q.Ease(Entrances.Long(Does) - 0.10f, Entrances.Long(Does), Clock));
+    }
+
     /// <summary>
     /// The face-off before a match, on a clock: first the red corner by itself, then the blue one, then both stride at each
     /// other until their noses meet, and stay there. It says where they are and where the camera is. Red is side 0, on the
@@ -25,6 +41,23 @@ namespace Den.Sim
 
         /// <summary>Who has the stage to themselves: 0 or 1, or -1 when both are on it.</summary>
         public static int Alone(float t) => t < Blue ? 0 : t < March ? 1 : -1;
+
+        /// <summary>How much longer somebody has it to themselves than a taunt takes.</summary>
+        public static float Extra(Entrance e) => e == Entrance.Classic ? 0f : Entrances.Long(e) - (Blue - Red);
+
+        /// <summary>How long all of it takes, for these two.</summary>
+        public static float Whole(Entrance red, Entrance blue) => Total + Extra(red) + Extra(blue);
+
+        /// <summary>Where we are after so many seconds.</summary>
+        public static FaceMoment When(float seconds, Entrance red, Entrance blue)
+        {
+            const float before = 0.001f; // after that it's somebody else's turn
+            float one = Extra(red), two = Extra(blue), t = seconds;
+            if (t < Blue + one) return new FaceMoment { T = one > 0f ? Mathf.Min(t, Blue - before) : t, Does = red, Clock = t - Red };
+            t -= one;
+            if (t < March + two) return new FaceMoment { T = two > 0f ? Mathf.Min(t, March - before) : t, Does = blue, Clock = t - Blue };
+            return new FaceMoment { T = t - two };
+        }
 
         /// <summary>How far a side still has to go, in metres.</summary>
         public static float ToGo(float t) => Mathf.Max(0f, Clash - t) * Stride;

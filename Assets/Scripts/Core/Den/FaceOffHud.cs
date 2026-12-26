@@ -16,27 +16,29 @@ namespace Den
             return 1f + 2.2f * t * t * t + 1.2f * t * t;
         }
 
-        /// <summary>t: the face-off's clock. middle: where their noses meet, on the virtual screen.</summary>
-        public static void Draw(float t, float w, float h, Vector2 middle, Name red, Name blue, int firstTo)
+        /// <summary>flash: how white everything is. middle: where their noses meet, on the virtual screen.</summary>
+        public static void Draw(in FaceMoment now, float flash, float w, float h, Vector2 middle, Name red, Name blue, int firstTo)
         {
+            float t = now.T;
             if (t >= FaceOff.Red)
             {
                 int alone = FaceOff.Alone(t);
-                if (alone >= 0) Corner(alone, t - (alone == 0 ? FaceOff.Red : FaceOff.Blue), w, h, alone == 0 ? red : blue);
+                if (alone >= 0) Corner(alone, now.Clock - Entrances.Named(now.Does), w, h, alone == 0 ? red : blue);
                 else if (t >= FaceOff.Clash) Versus(t - FaceOff.Clash, w, h, middle, red, blue, firstTo);
                 UI.Vignette(new Rect(0f, 0f, w, h), UI.Alpha(Pixel.Ink, 0.55f));
                 float bar = 62f * Swing((t - FaceOff.Red) / 0.3f);
                 UI.Fill(new Rect(0f, 0f, w, bar), Color.black);
                 UI.Fill(new Rect(0f, h - bar, w, bar), Color.black);
             }
-            float flash = FaceOff.Flash(t), dark = FaceOff.Dark(t);
             if (flash > 0.01f) UI.Fill(new Rect(0f, 0f, w, h), new Color(1f, 0.98f, 0.95f, flash * 0.85f));
+            float dark = Mathf.Max(FaceOff.Dark(t), now.Dark);
             if (dark > 0f) UI.Fill(new Rect(0f, 0f, w, h), new Color(0f, 0f, 0f, dark));
         }
 
         /// <summary>One of them by themselves, and their name on the free side of the picture.</summary>
         static void Corner(int side, float t, float w, float h, Name name)
         {
+            if (t < 0f) return;
             float s = Mathf.Min(1f, w / 1750f), way = side == 0 ? 1f : -1f, drift = -way * t * 16f;
             // Measured from the edge that the name runs off, so that blue's is red's in a mirror.
             Rect From(float edge, float y, float wide, float tall, float into) => new Rect((side == 0 ? w - edge - wide : edge) + way * (1f - into) * w * 0.8f + drift, y, wide, tall);
