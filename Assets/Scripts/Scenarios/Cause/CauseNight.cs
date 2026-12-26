@@ -77,8 +77,8 @@ namespace TrafficStop
             Shader.SetGlobalVector(moonLookId, new Vector4(0.34f, 0.44f, 0.68f, 0f));
             Shader.SetGlobalVector(carId, car);
 
-            coming = Mathf.MoveTowards(coming, s.Phase == Phase.Rig ? 0f : 1f, dt <= 0f ? 1f : dt * 3f);
-            float beat = t * (s.Trouble == Nuisance.Siren ? 2.6f : 1.55f);
+            coming = Mathf.MoveTowards(coming, s.Phase == Phase.Hide ? 0f : 1f, dt <= 0f ? 1f : dt * 3f);
+            float beat = t * (s.Trouble == Nuisance.Siren || s.Coming == Nuisance.Siren ? 2.6f : 1.55f);
             Red = coming * Flash(beat); Blue = coming * Flash(beat + 0.5f);
             // The light in the roof: on while the driver gets things ready, and once more when it gets serious.
             dome = Mathf.MoveTowards(dome, s.Phase == Phase.Stop ? 0.17f : wagon.Open(Car.Dome) > 0.5f ? 0.7f : 1f, dt * 2f);
@@ -96,7 +96,7 @@ namespace TrafficStop
             lamp[6] = At(hit - torchWay * 0.10f + Vector3.up * 0.05f, 2.4f);
             shining = Mathf.MoveTowards(shining, lit ? 1f : 0f, dt * 12f);
             look[6] = Look(1f, 0.90f, 0.72f, 0.34f * shining);
-            lamp[7] = At(cruiser + new Vector3(-1.32f, 1.24f, 0.25f), 2.2f); look[7] = Look(0.45f, 0.80f, 1f, s.Phase == Phase.Rig ? 0f : 0.42f, 1f);
+            lamp[7] = At(cruiser + new Vector3(-1.32f, 1.24f, 0.25f), 2.2f); look[7] = Look(0.45f, 0.80f, 1f, s.Phase == Phase.Hide ? 0f : 0.42f, 1f);
             lamp[8] = At(road.By, 30f); look[8] = road.BySize > 0f ? Look(1f, 0.90f, 0.70f, 8f * road.BySize, 1f) : Vector4.zero;
             way[8] = new Vector4(0.02f, -0.08f, 0.99f * road.ByWay, 0.72f);
             lamp[9] = At(road.TruckComes ? road.TruckAt + new Vector3(1.3f, 1.4f, 0f) : road.By + new Vector3(0f, 0.2f, -4.4f * road.ByWay), road.TruckComes ? 12f : 5f);
@@ -109,7 +109,7 @@ namespace TrafficStop
             torch.intensity = Strength(6.5f * shining);
             Shine(torchCone, torchAt - torchWay * 0.08f, torchWay, 0.33f, 7f, torch.color, 0.05f * shining, 0.09f);
 
-            bool rig = s.Phase == Phase.Rig, ready = rig && early > 0;
+            bool rig = s.Phase == Phase.Hide, ready = rig && early > 0;
             if (early > 0) early--;
             heads.enabled = !rig || ready;
             var nose = cruiser + new Vector3(0f, 0.72f, 2.62f);

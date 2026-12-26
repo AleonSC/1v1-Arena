@@ -91,7 +91,7 @@ public static class GameArt
         { typeof(Getaway), new Entry { Tagline = "Cop or robber. Drive like it.", Draw = Chased, Start = 0.55f } }, // and this
         { typeof(ClaimJumpers), new Entry { Tagline = "Dig it up, or cut it loose", Draw = Prospectors, Start = 0.75f } }, // and this
         { typeof(ExpressLane), new Entry { Tagline = "Ten things. One of you pays first", Draw = Shoppers, Start = 0.4f } }, // and this
-        { typeof(ProbableCause), new Entry { Tagline = "Hide it. Then look innocent", Draw = PulledOver, Start = 0.55f } }, // and this
+        { typeof(ProbableCause), new Entry { Tagline = "Get it off the bridge. Look innocent", Draw = PulledOver, Start = 0.55f } }, // and this
         { typeof(LooseEnds), new Entry { Tagline = "Tidy up in space. Nobody says you're wrong", Draw = Astronauts, Start = 0.4f } }, // and this
         { typeof(Ricochet), new Entry { Tagline = "Bend, or break", Draw = Dodgers, Start = 1.0f } }, // and this
         { typeof(SmallGods), new Entry { Tagline = "Raise a planet. Flick sugar at theirs", Draw = Tea, Start = 0.4f } }, // drawn by its own shaders

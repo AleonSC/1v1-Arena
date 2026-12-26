@@ -35,45 +35,65 @@ namespace TrafficStop.Sim
         protected void Turn(ref Pad pad, float yaw, float pitch, float wantYaw, float wantPitch, float speed, float dt)
         {
             float k = Mathf.Min(1f, dt * 14f);
-            pad.Look = new Vector2(Mathf.Clamp(Mathf.DeltaAngle(yaw, wantYaw) * k, -speed * dt, speed * dt), Mathf.Clamp((wantPitch - pitch) * k, -speed * dt, speed * dt));
+            pad.Look = new Vector2(Mathf.Clamp(Round(yaw, wantYaw) * k, -speed * dt, speed * dt), Mathf.Clamp((wantPitch - pitch) * k, -speed * dt, speed * dt));
         }
+
+        /// <summary>How far it has to turn from one to the other.</summary>
+        protected virtual float Round(float yaw, float want) => Mathf.DeltaAngle(yaw, want);
     }
 
     /// <summary>Plays the driver: keeps still while there's a torch in its face, and works fast when there isn't.</summary>
     public sealed class DriverBrain : Brain
     {
-        float calm, danger, pick, answerIn = -1f, press = -1f, watched, idle;
+        float calm, danger, answerIn = -1f, press = -1f, watched, idle, rest, held;
         int target = -1, asked = -1, beat = -1;
         bool wasFire, knows, stall;
 
         public DriverBrain(StopSim sim, float skill, int seed) : base(sim, skill, seed) { }
 
+        // Nobody in a seat turns all the way round: from the back seat to the door it's past the windscreen.
+        protected override float Round(float yaw, float want) => Mathf.Repeat(want + 188f, 360f) - 188f - yaw;
+
         public override Pad Think(float dt)
         {
-            var pad = sim.Phase == Phase.Rig ? Rig(dt) : sim.Phase == Phase.Stop ? Stop(dt) : Sweat(dt);
+            rest -= dt;
+            held = sim.Driver.Holding ? held + dt : 0f;
+            var pad = sim.Phase == Phase.Hide ? Hide(dt) : sim.Phase == Phase.Stop ? Stop(dt) : sim.Settling ? Settle(dt) : Sweat(dt);
             wasFire = pad.Fire;
             return pad;
         }
 
-        Pad Rig(float dt)
+        /// <summary>Turns to what it's after and gets on with it: a fresh press for every one.</summary>
+        void Work(ref Pad pad, float dt)
+        {
+            var d = sim.Driver;
+            Look(ref pad, Car.EyeAt(d.Yaw), d.Yaw, d.Pitch, StopSim.Place(target), By(190f, 380f), By(2.5f, 0.8f), dt);
+            if (d.Doing != Job.None) { pad.Fire = d.Which == target; if (d.Progress > 0.9f) rest = Roll(0.05f, By(0.45f, 0.15f)); return; }
+            pad.Fire = rest <= 0f && d.Aim == target && !wasFire;
+        }
+
+        int Nearest()
+        {
+            int best = -1; float least = 999f;
+            for (int i = 0; i < sim.Loose.Length; i++)
+            {
+                if (!sim.Loose[i]) continue;
+                float far = Vector3.Angle(StopSim.Way(sim.Driver.Yaw, sim.Driver.Pitch), Car.Loose[i] - Car.EyeAt(sim.Driver.Yaw));
+                if (far < least) { least = far; best = StopSim.LooseAim + i; }
+            }
+            return best;
+        }
+
+        bool Fits(int spot) => spot >= 0 && spot < Car.Spots.Length && sim.Inside[spot] < Car.Spots[spot].Holds;
+        bool Has(int aim) => aim >= StopSim.LooseAim ? aim < StopSim.OutAim && sim.Loose[aim - StopSim.LooseAim] : aim >= 0 && sim.Inside[aim] > 0;
+
+        Pad Hide(float dt)
         {
             var pad = new Pad();
-            pick -= dt;
-            if (sim.RiggedCount >= Rules.Rigs) { pad.Jump = pick < 0f && !sim.DriverReady; return pad; }
-            if (target < 0 || sim.Rigged[target])
-            {
-                // Two that hold more, and otherwise a good mix.
-                float best = -1f;
-                for (int i = 0; i < Car.Spots.Length; i++)
-                {
-                    if (sim.Rigged[i]) continue;
-                    float worth = Roll() + (Car.Spots[i].Holds > 1 ? 0.25f : 0f) + (Car.Spots[i].Hard ? By(0.1f, 0.6f) : 0f);
-                    if (worth > best) { best = worth; target = i; }
-                }
-                pick = Roll(0.6f, 1.6f);
-            }
-            Look(ref pad, Car.EyeAt(sim.Driver.Yaw), sim.Driver.Yaw, sim.Driver.Pitch, Car.Spots[target].At, 200f, 0f, dt);
-            pad.Fire = pick < 0f && sim.Driver.Aim == target && !wasFire;
+            var d = sim.Driver;
+            if (sim.Left == 0) { pad.Jump = sim.Clock < Rules.HideSeconds - 3f && !sim.DriverReady; return pad; }
+            if (d.Holding ? !Fits(target) : target < StopSim.LooseAim || !Has(target)) { target = d.Holding ? Where(sim.Clock < 6f) : Nearest(); rest = Mathf.Max(rest, Roll(0f, By(0.7f, 0.2f))); }
+            Work(ref pad, dt);
             return pad;
         }
 
@@ -92,40 +112,74 @@ namespace TrafficStop.Sim
             var pad = new Pad();
             var d = sim.Driver;
             Answers(ref pad, dt);
-            bool more = sim.Left > 0;
-            if (d.Holding && (target < 0 || !sim.Rigged[target] || sim.Inside[target] >= Car.Spots[target].Holds)) target = Where();
-            var next = d.Holding && target >= 0 ? Car.Spots[target].At : Car.Bag;
-            bool risky = more && (Risky(next, By(-2f, 10f)) || Risky(Car.Held, By(-2f, 8f)));
+            bool more = sim.Left + sim.Hidden > 0;
+            if (d.Holding)
+            {
+                // Out with it, unless somebody has been looking for so long that it had better go away again.
+                bool waits = danger > By(2.5f, 1.8f) && held > 1f;
+                if (target != StopSim.OutAim && !(waits && Fits(target))) target = StopSim.OutAim;
+            }
+            else if (!Has(target)) target = sim.Left > 0 ? Nearest() : Which();
+            bool risky = more && target >= 0 && (Risky(StopSim.Place(target), By(-2f, 10f)) || Risky(Car.Held, By(-2f, 8f)));
+            // What lies about is a risk by itself.
+            bool open = !d.Holding && target >= StopSim.LooseAim;
             calm = risky ? 0f : calm + dt;
             danger = risky ? danger + dt : 0f;
             watched = sim.Watching > 0.4f ? watched + dt : 0f;
 
-            bool hide = danger > By(0.55f, 0.16f);
-            if (more && !hide && calm > (sim.Blind ? By(0.5f, 0.12f) : By(0.9f, 0.35f)) || d.Doing != Job.None && !hide)
-            {
-                Look(ref pad, Car.EyeAt(d.Yaw), d.Yaw, d.Pitch, next, By(190f, 380f), By(2.5f, 0.8f), dt);
-                pad.Fire = d.Aim == (d.Holding ? target : StopSim.BagAim) && !(d.Aim == StopSim.BagAim && d.Holding);
-            }
+            bool hide = danger > By(0.55f, 0.16f), start = calm > (sim.Blind ? By(0.45f, 0.10f) : By(0.8f, 0.30f));
+            // Nothing new when they're about to look up again.
+            if (sim.Trouble == Nuisance.Car && !d.Holding && d.Doing == Job.None && sim.TroubleFor > By(0.9f, 0.5f)) start = false;
+            if (more && target >= 0 && (!hide && (start || d.Doing != Job.None) || open && danger > 0.9f && danger < 2f)) Work(ref pad, dt);
             else
             {
                 if (d.Holding) pad.Crouch = true;
-                // Eyes on the road, or on the mirror.
-                idle += dt;
-                Turn(ref pad, d.Yaw, d.Pitch, Mathf.Sin(idle * 0.6f) > 0.2f ? 32f : -20f, 2f, 160f, dt);
+                if (more && target >= 0 && sim.Coming != Nuisance.None && sim.ComingIn < By(0.2f, 0.9f)) Look(ref pad, Car.EyeAt(d.Yaw), d.Yaw, d.Pitch, StopSim.Place(target), By(190f, 380f), 1f, dt);
+                else
+                {
+                    // Eyes on the road, or on the mirror.
+                    idle += dt;
+                    Turn(ref pad, d.Yaw, d.Pitch, Mathf.Sin(idle * 0.6f) > 0.2f ? 32f : -20f, 2f, 160f, dt);
+                }
             }
             // Stared at for too long with work to do.
-            pad.Jump = more && watched > By(6f, 3f) && d.LooksLeft > 0 && d.LookWait <= 0f && Roll() < dt * 1.5f;
+            pad.Jump = more && watched > By(6f, 3f) && sim.Coming == Nuisance.None && d.LooksLeft > 0 && d.LookWait <= 0f && Roll() < dt * 1.5f;
             if (pad.Jump) watched = 0f;
             return pad;
         }
 
-        int Where()
+        /// <summary>They're going to have a look: out with it or away with it.</summary>
+        Pad Settle(float dt)
         {
-            int best = -1; float most = -1f;
+            var pad = new Pad();
+            if (sim.Left == 0) return pad;
+            if (sim.Driver.Holding ? target != StopSim.OutAim && !Fits(target) : !Has(target)) target = sim.Driver.Holding ? StopSim.OutAim : Nearest();
+            Work(ref pad, dt);
+            return pad;
+        }
+
+        /// <summary>Where the next one goes. hurry: there's no time for anything built in.</summary>
+        int Where(bool hurry)
+        {
+            int best = -1; float most = -9f;
             for (int i = 0; i < Car.Spots.Length; i++)
             {
-                if (!sim.Rigged[i] || sim.Inside[i] >= Car.Spots[i].Holds) continue;
-                float worth = Roll() + (Car.Spots[i].Hard ? By(0.1f, 0.6f) : 0f) + (sim.Inside[i] > 0 ? By(0f, 0.5f) : 0f) - Car.Spots[i].Loud * By(0f, 0.4f) - (sim.Clock < 40f ? Car.Spots[i].Takes * 0.3f : 0f);
+                if (!Fits(i)) continue;
+                float worth = Roll() - Car.Spots[i].Takes * (hurry ? 1f : By(0.25f, 0.45f)) + (sim.Inside[i] > 0 ? By(0f, 0.35f) : 0f) - Car.Spots[i].Loud * By(0f, 0.6f);
+                if (worth > most) { most = worth; best = i; }
+            }
+            return best;
+        }
+
+        /// <summary>Which of the hidden ones comes out next: the quick ones, if there isn't much time.</summary>
+        int Which()
+        {
+            int best = -1; float most = -9f;
+            bool brief = !sim.Blind || sim.Glare;
+            for (int i = 0; i < Car.Spots.Length; i++)
+            {
+                if (sim.Inside[i] == 0) continue;
+                float worth = Roll() * 0.6f - Car.Spots[i].Takes * (brief ? By(0.3f, 1f) : -0.2f);
                 if (worth > most) { most = worth; best = i; }
             }
             return best;
@@ -137,12 +191,14 @@ namespace TrafficStop.Sim
             if (asked != sim.Answered)
             {
                 asked = sim.Answered;
-                knows = Roll() < By(0.66f, 0.97f);
-                bool busy = sim.Left > 0;
+                knows = Roll() < By(0.72f, 0.96f);
+                bool busy = sim.Left + sim.Hidden > 0;
                 answerIn = busy ? Roll(1.2f, By(2.4f, 0.7f) + 1.4f) : Rules.AnswerTime - Roll(1f, 4.5f); // seconds that are left when it speaks up
                 stall = busy && Roll() < By(0.45f, 0.95f);
             }
-            if (sim.Interrupted || sim.AnswerLeft > answerIn) return;
+            if (!sim.Thinking || sim.AnswerLeft > answerIn) return;
+            // It takes a moment to see that the answers have moved.
+            if (sim.Officer.PressAgo < By(1.2f, 0.7f) && sim.AnswerLeft > 0.4f) return;
             if (stall && !sim.Stalled) { pad.Move.y = -1f; return; }
             int say = luck.Next(3);
             if (knows) for (int i = 0; i < 3; i++) if (sim.Options[i] == sim.Story[sim.Topic]) say = i;
@@ -162,13 +218,13 @@ namespace TrafficStop.Sim
         }
     }
 
-    /// <summary>Plays the officer: asks, watches, deals with whatever comes up, and remembers what it saw and heard for the search.</summary>
+    /// <summary>Plays the officer: asks, watches, deals with whatever comes up, and remembers what it saw and heard for when it gets to look.</summary>
     public sealed class OfficerBrain : Brain
     {
         readonly float[] belief = new float[Car.Spots.Length];
-        float ready, focus, react, glance, tap, listen, slap, doubt, saw;
-        bool stare = true, wasFire, wasJump, low;
-        int aim = -1;
+        float ready, focus, react, glance, tap, listen, slap, doubt, saw, push;
+        bool stare = true, wasFire, wasJump, wasPress, low;
+        int aim = -1, pushed = -1;
         Vector3 where, noise;
 
         public OfficerBrain(StopSim sim, float skill, int seed) : base(sim, skill, seed)
@@ -184,11 +240,11 @@ namespace TrafficStop.Sim
             var pad = new Pad();
             switch (sim.Phase)
             {
-                case Phase.Rig: ready -= dt; pad.Jump = ready < 0f && !wasJump; break;
+                case Phase.Hide: ready -= dt; pad.Jump = ready < 0f && !wasJump; break;
                 case Phase.Stop: Stop(ref pad, dt); break;
-                default: Search(ref pad, dt); break;
+                default: Peek(ref pad, dt); break;
             }
-            wasFire = pad.Fire; wasJump = pad.Jump;
+            wasFire = pad.Fire; wasJump = pad.Jump; wasPress = pad.Reload;
             return pad;
         }
 
@@ -207,25 +263,33 @@ namespace TrafficStop.Sim
                         Near(noise, By(0.7f, 1.4f), 0.5f);
                         if (Roll() < 0.6f) slap = Roll(0.2f, 0.7f);
                         break;
+                    case Happening.Splash:
+                        if (m.What > 0.5f) { noise = Car.Held; listen = Roll(0.8f, 1.6f); }
+                        break;
                     case Happening.Flinch:
                         if (aim >= 0) belief[aim] *= By(1.3f, 1.9f);
+                        break;
+                    case Happening.Empty:
+                        belief[Mathf.RoundToInt(m.What)] = 0.4f;
                         break;
                     case Happening.Sniff:
                         for (int i = 0; i < belief.Length; i++) belief[i] *= Car.Spots[i].Zone == Mathf.RoundToInt(m.What) ? 1.8f : 0.5f;
                         aim = -1;
                         break;
-                    case Happening.SearchBegins:
-                        for (int i = 0; i < belief.Length; i++) if (sim.Crooked[i]) belief[i] *= By(1.1f, 1.75f);
+                    case Happening.LookBegins:
+                        aim = -1;
+                        for (int i = 0; i < belief.Length; i++) belief[i] = Mathf.Lerp(1f, belief[i], 0.7f) * (sim.Crooked[i] ? By(1.1f, 1.5f) : 1f);
                         break;
                 }
             }
             // Hands going somewhere they shouldn't.
-            if (sim.Driver.Doing != Job.Stash) saw = 0f;
-            else if (Sees(Car.Spots[sim.Driver.Which].At, 0f))
+            var d = sim.Driver;
+            if (d.Doing == Job.None || d.Doing == Job.Throw || d.Which >= StopSim.LooseAim) saw = 0f;
+            else if (Sees(Car.Spots[d.Which].At, 0f))
             {
                 float before = saw, enough = By(0.5f, 0.25f);
                 saw += dt;
-                if (saw > enough && before <= enough) Near(Car.Spots[sim.Driver.Which].At + new Vector3(Roll(-1f, 1f), Roll(-0.5f, 0.5f), Roll(-1f, 1f)) * 0.3f, By(1.5f, 2.5f), 0.4f);
+                if (saw > enough && before <= enough) Near(Car.Spots[d.Which].At + new Vector3(Roll(-1f, 1f), Roll(-0.5f, 0.5f), Roll(-1f, 1f)) * 0.3f, By(1.5f, 2.5f), 0.4f);
             }
         }
 
@@ -257,6 +321,14 @@ namespace TrafficStop.Sim
         void LookAt(ref Pad pad, Vector3 at, float dt, float speed = 260f) => Look(ref pad, sim.Officer.Eye, sim.Officer.Yaw, sim.Officer.Pitch, at, speed, By(4f, 1.5f), dt);
 
         static Vector3 V(Vector2 p, float high) => new Vector3(p.x, high, p.y);
+
+        /// <summary>What it can see of the goods from here, if anything.</summary>
+        bool Goods(out Vector3 at)
+        {
+            if (sim.Exposed(out at) > 0f && Sees(at, 0f)) return true;
+            for (int i = 0; i < sim.Loose.Length; i++) if (sim.Loose[i] && Sees(Car.Loose[i], 0f)) { at = Car.Loose[i]; return true; }
+            return false;
+        }
 
         void Stop(ref Pad pad, float dt)
         {
@@ -294,40 +366,47 @@ namespace TrafficStop.Sim
             // At the window, looking at them or writing, or having heard something.
             var stand = new Vector2(Car.Window.x + 0.02f, Car.Window.z + 0.16f);
             bool at = (o.At - stand).magnitude < 0.45f || Walk(ref pad, stand, 0.25f);
-            float shows = sim.Exposed(out var seen);
-            react = shows > 0f && Sees(seen, 0f) ? react + dt : 0f;
+            bool shows = Goods(out var seen);
+            react = shows ? react + dt : 0f;
             if (react > By(0.45f, 0.18f)) { focus = Roll(1.6f, 2.8f); stare = true; doubt = 1.5f; }
             doubt -= dt; focus -= dt;
             if (focus <= 0f)
             {
                 stare = !stare || Roll() < By(0.05f, 0.25f);
-                focus = stare ? Roll(1.3f, By(2.4f, 3.6f)) : Roll(1.0f, By(2.8f, 1.7f));
+                focus = stare ? Roll(1.6f, By(3.2f, 5.5f)) : Roll(0.7f, By(2.2f, 1.3f));
                 glance = Roll();
                 low = Roll() < 0.35f;
             }
             if (!at) where = V(o.At + new Vector2(0.55f, 2f), 1.2f); // walking up along the car
-            else if (doubt > 0f && shows > 0f) where = seen;
+            else if (doubt > 0f && shows) where = seen;
             else if (listen > 0f) where = noise;
             else if (stare) where = Car.Held;
             else where = glance < 0.4f ? V(o.At + new Vector2(0.5f, 0.45f), 1.0f) : glance < 0.7f ? new Vector3(-3f, 1.2f, -14f) : new Vector3(-0.6f, 1.1f, -1.6f);
             LookAt(ref pad, where, dt, By(150f, 260f));
             pad.Crouch = at && low;
-            if (slap < 0f && slap > -1f && Car.Gap(o.At) < Rules.SlapReach) { pad.Jump = o.SlapWait <= 0f && !wasJump; slap = -2f; }
+            // Somebody who takes their time over an answer gets a hand on the roof, or the question once more.
+            if (sim.Thinking && pushed != sim.Answered) { pushed = sim.Answered; push = Roll(1.5f, By(9f, 5f)); }
+            if (sim.Thinking && (push -= dt) < 0f)
+            {
+                if (sim.CanSlap && sim.AnswerLeft > 3f) slap = -0.1f;
+                else if (sim.CanPress && sim.AnswerLeft > 1f && Roll() < dt * By(0.4f, 1.2f)) pad.Reload = !wasPress;
+            }
+            if (slap < 0f && slap > -1f && sim.CanSlap) { pad.Jump = !wasJump; slap = -2f; }
             if (reach == Reach.Ask) pad.Fire = ahead && Roll() < dt * By(1.2f, 4f);
-            if (reach == Reach.Search) pad.Fire = true;
         }
 
-        void Search(ref Pad pad, float dt)
+        void Peek(ref Pad pad, float dt)
         {
             var o = sim.Officer;
-            if (sim.Tool == Tool.Dog && !sim.Sniffed && sim.Since > Rules.WindowsDown + 0.5f) pad.Reload = !wasFire;
-            if (aim < 0 || sim.Opened[aim] || StopSim.Cost(aim) > sim.Budget)
+            if (aim < 0 || sim.Opened[aim])
             {
                 aim = -1; float best = -1f;
                 for (int i = 0; i < belief.Length; i++)
                 {
-                    if (sim.Opened[i] || StopSim.Cost(i) > sim.Budget) continue;
-                    float worth = belief[i] * (Car.Spots[i].Holds > 1 ? By(1f, 1.15f) : 1f) / Mathf.Pow(StopSim.Cost(i), 0.8f) * Roll(By(0.55f, 0.85f), 1f);
+                    if (sim.Opened[i]) continue;
+                    // On the other side of the car, or built in, there's hardly time for it.
+                    float far = Car.Spots[i].At.x > 0.1f == o.At.x > 0f ? 0f : 0.25f;
+                    float worth = belief[i] * (Car.Spots[i].Holds > 1 ? By(1f, 1.15f) : 1f) * (1f - (Car.Spots[i].Hard ? 0.2f : 0f) - far) * Roll(By(0.55f, 0.85f), 1f);
                     if (worth > best) { best = worth; aim = i; }
                 }
                 if (aim < 0) return;
@@ -335,8 +414,8 @@ namespace TrafficStop.Sim
             var spot = Car.Spots[aim].At;
             float side = spot.x > 0.1f ? 1f : -1f;
             var stand = new Vector2(side * (Car.HalfWide + Rules.Radius + 0.02f), Mathf.Clamp(spot.z * 0.8f + (spot.z > 0f && spot.z < 0.3f ? 0.2f : 0f), -0.9f, 0.9f));
-            var step = Ways.Next(o.At, stand, out float far);
-            LookAt(ref pad, far < 0.8f ? spot : V(step, 1.2f), dt);
+            var step = Ways.Next(o.At, stand, out float walk);
+            LookAt(ref pad, walk < 0.8f ? spot : V(step, 1.2f), dt);
             Walk(ref pad, stand, 0.12f);
             pad.Fire = sim.InReach() == Reach.Spot && o.Aim == aim;
         }

@@ -390,34 +390,34 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 - Towers of tins fall over, and slow down whoever does it.
 - Time-out after 3 minutes: most things in the cart wins.
 
-**Probable Cause (first person, split screen locally):** a traffic stop at night. One of you is the driver with four packages in the car, the other the officer. You swap every time. On one screen the officer can peek, so it's best online, on two computers, or against the bot.
+**Probable Cause (first person, split screen locally):** pulled over at night, on a bridge, with contraband all over the car. One of you is the driver, the other the officer. You swap every time. On one screen the officer can peek, so it's best online, on two computers, or against the bot.
 
 | Driver | Player 1 | P2 | Gamepad |
 |---|---|---|---|
 | Look | Mouse | I J K L | Right stick |
-| Take a package, hide it (hold) | Click | Enter | RT |
+| Take, hide, throw (hold) | Click | Enter | RT |
 | Answer; stall | A W D; S | Left Up Right; Down | Left stick |
 | Hold it down in your lap (hold) | C | H | B |
-| "Look over there!" (twice) | Space | Right Shift | A |
+| Ready; "Look over there!" (twice) | Space | Right Shift | A |
 
 | Officer | Player 1 | P2 | Gamepad |
 |---|---|---|---|
 | Look | Mouse | I J K L | Right stick |
 | Walk; answer the radio | W A S D | Arrows | Left stick |
-| Ask, use, search (hold) | Click | Enter | RT |
+| Ask, use, open (hold) | Click | Enter | RT |
+| Ready; slam the roof | Space | Right Shift | A |
+| Ask again, harder | R | U | X |
 | Bend down | C | H | B |
-| Slap the roof | Space | Right Shift | A |
-| Dog, in the search | R | U | X |
 
-1. **Before the stop (25 seconds):** the driver picks 5 of 16 hiding spots and learns their story. The officer brings a dog (says which part of the car smells), a crowbar (one more look) or a headset (short radio calls, siren off from anywhere).
-2. **The stop (2 minutes):** the officer asks four questions and runs the papers at their own car. The driver answers with their story, stalls, and hides the packages when nobody's looking.
-3. **The search (45 seconds):** the officer leans in at the windows and has 2 looks, 3 or 4 if they're suspicious. Spots that are built in cost 2. A package that was never hidden is found at once.
+1. **Before the stop (28 seconds):** ten pieces lie about in the open. The driver stuffs them into 16 hiding spots, and learns their story. The officer brings a dog, a crowbar or a headset.
+2. **The stop (2½ minutes):** the officer asks five questions and runs the papers. The driver answers, stalls, and gets every piece back out and over the railing while the officer can't look. The far window opens with the first question.
 
-- **Chances:** a radio call, a passing truck, a hat in the wind and a stuck siren each keep the officer busy for a while. So do the papers.
-- **Being seen** with a package fills the officer's eye. Full means caught red-handed. In your lap it hardly shows, unless they bend down to look.
-- **Suspicion** goes up from wrong answers, silence, noise and glimpses. Slapping the roof makes the driver jump, and drop what they're doing.
-- **Nerves:** in the search the driver presses on the heartbeat. Whoever loses their nerve flinches, and the officer sees how close they are. A lid that was closed in a hurry sits a bit crooked.
-- Nothing found, or out of time: the driver wins.
+- **The driver wins** once all ten are in the river, or when time runs out. **The officer wins** by seeing it, by finding a piece, or with five answers and the papers: then they keep the car.
+- **Distractions** have signs a moment before: headlights far down the bridge, static, a gust of wind, a click from the cruiser. Cars and trucks blind the officer; a call, a lost hat and a stuck siren keep them busy.
+- **Slamming the roof** takes 3 seconds off an answer and makes the driver drop what they're holding. **Asking again** mixes up the answers and ends the stalling. Both need time to recharge.
+- **A wrong answer, or none,** gets the officer a look: open one thing, two with the crowbar. The dog says which part of the car smells. The headset makes calls shorter and switches the siren off from anywhere. Full suspicion gets them a look too.
+- **As a look begins** there's a moment to get rid of what you're holding. After that, press on the heartbeat: whoever loses their nerve flinches, and the officer sees how close they are.
+- **Being seen** with a piece fills the officer's eye, and full means caught. In your lap it hardly shows. Noises and splashes make them suspicious.
 
 **Loose Ends (first person, split screen locally):** you're both cleaning up a space station, without any weight. Do more jobs *right* than your rival. Nobody says whether you did, until Mission Control inspects.
 
@@ -947,7 +947,7 @@ Vs bot / online the arrows turn the cube too.
 | Getaway | Behind your car (split screen locally) | Robber: grab 4 bags and get out of the city. Cop: wreck or arrest them first (3 minutes) |
 | Claim Jumpers | Third person (split screen locally) | First to 50 ore in the silo (3 minutes; time-out: most ore, then most on the line) |
 | Express Lane | Third person (split screen locally) | Get everything on your list, then through a register (3 minutes; time-out: most things in the cart) |
-| Probable Cause | First person (split screen locally) | Driver: hide 4 packages and get through the search. Officer: catch them at it, or find one (about 3 minutes) |
+| Probable Cause | First person (split screen locally) | Driver: get 10 pieces of contraband off a bridge unseen. Officer: catch them at it, or finish your questions (about 3 minutes) |
 | Loose Ends | First person (split screen locally) | Most jobs done right when Mission Control inspects, minus the wrong ones (3 minutes) |
 | Ricochet | Over the shoulder (split screen locally) | Hit your rival five times, or catch what they throw (90 seconds; time-out: most lights, level: next hit) |
 | Small Gods | First person (split screen locally) | First to launch a rocket off your planet (4 minutes; time-out: whoever's people got further) |
@@ -1150,9 +1150,9 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Mart/` — Express Lane. `Sim/` is the game itself (no scene objects, 60 steps a second): `MartSim.cs` (carts, crashes, what falls out, the registers), `Shopper.cs` (one of the two), `Shop.cs` (the floor plan, what stands where, finding the way), `Goods.cs` (the 48 things for sale), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `ExpressLane.cs` ties it to the match and `MartState.cs` is one moment of it, from the simulation or the network. `MartView.cs` (cameras, shelves, what happens), `MartCart.cs` (a cart and whoever pushes it: the same people as in the living room, see `Core/Den/Sim/Stance.Shopping.cs`), `MartTower.cs` (tins), `MartLook.cs` (models, materials, signs), `MartHud.cs`, `MartSounds.cs` and `MartAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Mart/` + `Resources/Mart/` — its shop, goods, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Mart/README.md)
-- `Scenarios/Cause/` — Probable Cause. `Sim/` is the traffic stop itself (no scene objects, 60 steps a second): `StopSim.cs` (hands, eyes, questions, trouble, the search), `Car.cs` (the 16 hiding spots, and what can't be seen through), `Rules.cs` (every number to tune, and everything that's said), `Brains.cs` (both bots), `Layout.cs` (the car's plan for Blender).
-  `ProbableCause.cs` ties it to the match and `CauseState.cs` is one moment of it, from the simulation or the network. `CauseView.cs` (what happens), `CauseEye.cs` (cameras), `CauseWagon.cs` (the car, its lids and what swings in it), `CauseBody.cs` and `CausePose.cs` (the two people), `CauseRoom.cs` (what of the car they have to stay out of), `CauseMirrors.cs`, `CauseNight.cs` (torch, headlights, strobes), `CauseRoad.cs` (what grows and drives by there), `CauseLook.cs` (models), `CauseHud.cs`, `CauseSounds.cs` and `CauseAudio.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Cause/` + `Resources/Cause/` — its car, road, people and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Cause/README.md)
+- `Scenarios/Cause/` — Probable Cause. `Sim/` is the traffic stop itself (no scene objects, 60 steps a second): `StopSim.cs` (hands, eyes, questions, trouble, looks), `Car.cs` (the 16 hiding spots, where it all lies at first, and what can't be seen through), `Rules.cs` (every number to tune, and everything that's said), `Brains.cs` (both bots), `Layout.cs` (the car's plan for Blender).
+  `ProbableCause.cs` ties it to the match and `CauseState.cs` is one moment of it, from the simulation or the network. `CauseView.cs` (what happens), `CauseEye.cs` (cameras), `CauseWagon.cs` (the car, its lids and what swings in it), `CauseBody.cs` and `CausePose.cs` (the two people), `CauseRoom.cs` (what of the car they have to stay out of), `CauseMirrors.cs`, `CauseNight.cs` (torch, headlights, strobes), `CauseRoad.cs` (the bridge, the river, and who drives by), `CauseLook.cs` (models), `CauseHud.cs`, `CauseSounds.cs` and `CauseAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+- `Art/Cause/` + `Resources/Cause/` — its car, bridge, people and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Cause/README.md)
 - `Scenarios/Ends/` — Loose Ends. `Sim/` is the game itself (no scene objects, 60 steps a second): `Cleanup.cs` (jobs, straps, engines), `Crew.cs` (a player, floating), `Station.cs` (the rooms, and where everything goes), `Labels.cs` (the words, and who gets which), `Report.cs` (the inspection), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `LooseEnds.cs` ties it to the match and `Grip.cs` turns mouse, keys and sticks into floating. `EndsView.cs` (what happens), `EndsCrew.cs` (the players: the same people as in the living room, see `Core/Den/Sim/Stance.Floating.cs`), `EndsCable.cs`, `EndsEye.cs` (their cameras, and the inspector's), `EndsLook.cs` (models, materials, light), `EndsHud.cs`, `EndsSounds.cs` and `EndsAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Ends/` + `Resources/Ends/` — its station, things, labels, Earth, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Ends/README.md)
@@ -1569,14 +1569,15 @@ In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot shops. Goods and 
 
 ## Tune Probable Cause
 All in `Scenarios/Cause/Sim/Rules.cs`:
-- `RigSeconds`, `StopSeconds`, `SearchSeconds` — how long each part lasts
-- `Packages`, `Rigs` — how much there is to hide, and in how many spots
-- `Seen…`, `SureTime`, `Cone`, `SightRange`, `GlimpseWorth` — how plain a package is to see, how long until the officer is sure, and what a glimpse is worth
+- `HideSeconds`, `StopSeconds`, `LookSeconds` — how long each part lasts
+- `Pieces` — how much there is; each needs a place in `Car.Loose`
+- `TakeTime`, `OutAgain`, `ThrowTime` — how fast the driver's hands are
+- `Seen…`, `SureTime`, `Cone`, `SightRange`, `GlimpseWorth` — how plain a piece is to see, how long until the officer is sure, and what a glimpse is worth
 - `Questions`, `AnswerTime`, `StallTime`, `PapersAfter`, `PapersTime` — the talk
-- `WrongWorth`, `SilentWorth`, `NoiseWorth`, `HonkWorth` — what makes the officer suspicious
-- `FirstTrouble`, `TroubleLeast`, `TroubleMost`, `CallLength`, `BlindTime` — how often something comes up, and how long it takes
-- `LookTheres`, `LookAwayTime`, `SlapWait`, `StartleTime` — both players' tricks
-- `Budget`, `Wary`, `Certain`, `SearchEasy`, `SearchHard`, `Decoys` — the search
+- `SlapWait`, `SlapShaves`, `PressWait`, `LookTheres`, `LookAwayTime` — both players' tricks
+- `NoiseWorth`, `HonkWorth`, `SplashWorth` — what makes the officer suspicious
+- `FirstTrouble`, `TroubleLeast`, `TroubleMost`, `Warning`, `CarBlinds`, `TruckBlinds`, `CallLength` — how often something comes up, how early there are signs of it, and how long it takes
+- `LooksWith`, `SearchEasy`, `SearchHard`, `Askew`, `Decoys` — a look after a lie
 - `BeatSlow`, `BeatFast`, `BeatWindow`, `NerveHit`, `NerveMiss` — the driver's heart
 
 Questions, answers and excuses are at the bottom of the same file. How long each spot takes, how loud it is and how much fits is in `Car.cs`; if you move one, the car has to be made again: see `Art/Cause/README.md`. In `Brains.cs`, the `By(easy, hard)` pairs set how good the bots are.
