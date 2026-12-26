@@ -118,7 +118,9 @@ Shader "Arena/Toy"
                     float far = length(to);
                     to /= far;
                     half s = saturate(dot(n, normalize(to + view)));
-                    half lit = k < 2 ? 1 : smoothstep(1.1, 0.8, length(i.world.xz - _ToyPool[k - 2].xy) / max(_ToyPool[k - 2].z, 0.01));
+                    // Never below 0, even where it isn't used: the compiler works out both sides, and gives up (pink) on an index outside the array.
+                    float4 pool = _ToyPool[max(k - 2, 0)];
+                    half lit = k < 2 ? 1 : smoothstep(1.1, 0.8, length(i.world.xz - pool.xy) / max(pool.z, 0.01));
                     c += spec * pow(s, 8 + 500 * smooth * smooth * smooth) * (0.15 + 4 * smooth * smooth) * saturate(dot(n, to) * 4) * burn[k] * lit * 2 / (0.5 + far);
                 }
                 // Light goes a little way into a soldier, and comes out at his edges.
