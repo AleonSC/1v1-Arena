@@ -1,4 +1,4 @@
-// The glass of the TV, and of the arcade in the corner. Until someone plugs in, the TV shows one of the games: its pixel picture,
+// The glass of the TV, and of the arcade in the corner. Until someone plugs in, the TV shows a round of one of the games,
 // which GameManager.DenTv.cs picks. What's on the arcade comes from Den/DenArcade.cs.
 Shader "Arena/DenScreen"
 {
@@ -6,7 +6,7 @@ Shader "Arena/DenScreen"
     {
         _Show ("What's on: 0 a game, 1 the menu's sunset, 2 the arcade", Float) = 0
         [NoScaleOffset] _Menu ("The menu's sunset, or the arcade's picture", 2D) = "black" {}
-        [NoScaleOffset] _Game ("The games' pixel pictures, all on one sheet", 2D) = "black" {}
+        [NoScaleOffset] _Game ("A game's highlights, or the games' pixel pictures: all on one sheet", 2D) = "black" {}
         _Tile ("Where on it the one that's on is: left, bottom, width, height", Vector) = (0, 0, 1, 1)
         _On ("How bright, how disturbed, how far its clock is ahead", Vector) = (1, 0, 0, 0)
     }
@@ -39,6 +39,8 @@ Shader "Arena/DenScreen"
 
             float Noise(float2 p) { return frac(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453); }
 
+            half3 Shown(float2 uv) { return Lin(tex2D(_Game, _Tile.xy + saturate(uv) * _Tile.zw).rgb); }
+
             half4 frag (v2f i) : SV_Target
             {
                 float2 uv = i.uv, off = uv - 0.5;
@@ -46,7 +48,8 @@ Shader "Arena/DenScreen"
                 float t = _Time.y + _On.z, row = floor(uv.y * 240);
                 uv.x += _On.y * (Noise(float2(row, floor(t * 22))) - 0.5) * 0.12;
                 half arcade = step(1.5, _Show), inside = step(0, uv.x) * step(uv.x, 1) * step(0, uv.y) * step(uv.y, 1), menu = saturate(_Show) * (1 - arcade);
-                half3 game = Lin(tex2D(_Game, _Tile.xy + saturate(uv) * _Tile.zw).rgb) * 0.7;
+                float2 apart = fwidth(uv) * 0.25; // four looks at every spot, or it would flicker on the small TV
+                half3 game = (Shown(uv + apart) + Shown(uv - apart) + Shown(uv + float2(apart.x, -apart.y)) + Shown(uv - float2(apart.x, -apart.y))) * 0.175;
                 half3 c = lerp(game, Lin(tex2D(_Menu, uv).rgb), arcade), sunset = Lin(tex2D(_Menu, 0.5 + (uv - 0.5) * 0.94).rgb) * 0.62; // no brighter than it was painted
                 c = lerp(c * inside, sunset, menu); // it fills the glass to the edge
                 half3 snow = Noise(floor(uv * float2(320, 240)) + frac(t * 13.7) * 91);

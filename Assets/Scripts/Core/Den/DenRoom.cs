@@ -224,13 +224,15 @@ namespace Den
             DenLook.Light(lamps, big, small, Mathf.Clamp01(party.Door * 1.4f));
         }
 
-        /// <summary>The game that a TV shows whenever its menu isn't on: where on the sheet of pixel pictures it is. other: it's a new one, so the channel changes.</summary>
-        public void Tune(int tv, Texture sheet, Rect tile, bool other)
+        /// <summary>What a TV shows whenever its menu isn't on: one of the pictures on this sheet.</summary>
+        public void Tune(int tv, Texture sheet, Rect tile)
         {
             tvs[tv].SetTexture("_Game", sheet);
             tvs[tv].SetVector("_Tile", new Vector4(tile.x, tile.y, tile.width, tile.height));
-            if (other && menu[tv] <= 0f) noise[tv] = 1f;
         }
+
+        /// <summary>The channel changes, unless the menu is on.</summary>
+        public void Snow(int tv) { if (menu[tv] <= 0f) noise[tv] = 1f; }
 
         /// <summary>What's on a TV: the menu once somebody has plugged in, otherwise a game (see Tune). Returns the light it gives.</summary>
         Vector3 Glow(Party party, int tv, float t, float dt)

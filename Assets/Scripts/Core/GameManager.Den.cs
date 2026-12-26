@@ -105,6 +105,7 @@ public partial class GameManager
             NewArcade();
         }
         den.Shown = true;
+        SwitchTvsOn();
         over = Over.None;
         clickFor = 0f;
         if (Online) return; // they've been there all along
