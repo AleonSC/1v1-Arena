@@ -431,6 +431,7 @@ public partial class GameManager
     void EscapeInDen()
     {
         if (UI.Typing) { UI.StopTyping(); return; }
+        if (over == Over.Shelf && dealing >= 0) { CloseList(); return; }
         if (over != Over.None) { Show(over == Over.Settings && settingsFrom == Over.Menu ? Over.Menu : Over.None); return; }
         for (int p = 0; p < Party.Most; p++) if (Mine(p) && party.Guests[p].Now == Doing.Dressing) { CloseWardrobe(p); return; }
         if (ArcadePlayer >= 0) { party.Guests[ArcadePlayer].Set(Doing.Free); return; }

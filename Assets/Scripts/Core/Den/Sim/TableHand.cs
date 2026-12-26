@@ -32,8 +32,9 @@ namespace Den.Sim
         }
 
         /// <summary>Where the hand goes for what they point at, once it holds what it has to.</summary>
-        public static Vector3 Target(Toy kind, int hover)
+        public static Vector3 Target(TableGame board, Toy kind, int side, int hover)
         {
+            if (board is CardGame cards) return cards.Reach(side, hover);
             switch (kind)
             {
                 case Toy.Four: return Over(hover);
@@ -64,7 +65,7 @@ namespace Den.Sim
             if (own) { if (!Holding && (At - pile).magnitude < 0.02f && Lift >= 0.8f || clock > 0.7f) Holding = true; }
             else Holding = kind == Toy.Draughts && Draughts.Picked(hover) >= 0;
 
-            Vector3 to = own && !Holding ? pile : Target(kind, hover);
+            Vector3 to = own && !Holding ? pile : Target(board, kind, side, hover);
             if (kind == Toy.Four)
             {
                 // Up and over the rack's edge rather than through it.

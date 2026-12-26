@@ -7,6 +7,7 @@ from four import CHERRY, SUN, disc
 
 BOARD, FLIP, FLIP_R, FLIP_H, MAN, MAN_R, MAN_H, LONG, SHORT = PLAN['boards']  # Floor.cs: how thick a board is, one square of each, the discs, a card
 W, D, H = 0.38, 0.055, 0.27  # a box
+RACK, CHIP = 0.43, (0.0165, 0.0042)  # CardGame.RackLong, and DenCards.cs: how wide and how thick a chip is
 FELT, INKY, IVORY, MAPLE = '#1d7a4c', '#17181d', '#efe8d6', '#d8b483'
 
 
@@ -62,12 +63,12 @@ def outline(m, name, frame, w, h, part=None, alpha=None, own=None):
     m.add(bm, 'Card', (1, 1, 1), frame, smooth=1, uv='own', part=part, alpha=alpha)
 
 
-def BoxPairs(m):
-    """The deck in its tray, and a few cards to show what's in it."""
-    m.part = 'BoxPairs'; w, h = 0.112, 0.157
+def BoxCards(m):
+    """The deck in its tray, and a few cards to show what's in it: a run up to the ace. Six games are played with it."""
+    m.part = 'BoxCards'; w, h = 0.112, 0.157
     m.box((0, 0.0, 0.010), (0.30, 0.10, 0.020), 'Panel', WALNUT, bevel=0.004)
     m.box((0, -0.049, 0.0215), (0.304, 0.010, 0.043), 'Panel', WALNUT, bevel=0.003, seg=1)
-    for k, (n, x, tilt) in enumerate(((23, -0.092, -24), (10, -0.050, -13), (1, 0.0, -2), (0, 0.052, 10), (20, 0.094, 21))):
+    for k, (n, x, tilt) in enumerate(((39, -0.092, -24), (42, -0.050, -13), (47, 0.0, -2), (48, 0.052, 10), (1, 0.094, 21))):
         y, z = 0.020 - 0.0045 * k, 0.108 - 0.010 * abs(k - 2)
         t = at((x, y, z), (-9, 0, 0)) @ turn(y=tilt) @ turn(x=90)
         outline(m, 'Card%d' % n, t, w, h); outline(m, 'CardBack', t @ turn(y=180) @ move(0, 0, 0.0008), w, h)
@@ -119,12 +120,36 @@ def Man(m):
 def Card(m):
     """Face up, its long side along x. The game says which one it is: its picture is the whole sheet here."""
     lie = turn(z=90)  # its top towards side 1
-    outline(m, None, move(0, 0, 0.0004) @ lie, SHORT, LONG, 'CardFace', own=(0, 0, 1, 1)); outline(m, 'CardBack', move(0, 0, -0.0004) @ lie @ turn(y=180), SHORT, LONG, 'CardBack')
+    outline(m, None, move(0, 0, 0.0004) @ lie, SHORT, LONG, 'CardFace', alpha=1.0, own=(0, 0, 1, 1)); outline(m, 'CardBack', move(0, 0, -0.0004) @ lie @ turn(y=180), SHORT, LONG, 'CardBack', alpha=1.0)
+
+
+def CardRack(m):
+    """Side 0's, who sits at +x. The cards stand in its groove, at the origin, and lean back over the table: CardGame.Lean in Cards.cs."""
+    m.part = 'CardRack'
+    m.slab([(-0.0118, 0), (0.0128, 0), (0.0128, 0.0100), (0.0110, 0.0122), (0.0068, 0.0122), (0.0052, 0.0066), (-0.0004, 0.0066), (-0.0100, 0.0176), (-0.0118, 0.0176)], RACK, 'Panel', WALNUT, m=move(0, RACK / 2, 0) @ turn(x=90), bevel=0.0009)
+    for y in (-1, 1): m.box((0.0005, y * (RACK / 2 - 0.0035), 0.0092), (0.0262, 0.0072, 0.0184), 'Panel', shade(WALNUT, 0.72), bevel=0.0018)
+
+
+def Chip(m):
+    """In whatever colour, with white marks round its edge."""
+    m.part = 'Chip'; r, h = CHIP
+    m.lathe([(0, 0), (r * 0.94, 0), (r, h * 0.16), (r, h * 0.84), (r * 0.94, h), (r * 0.66, h), (r * 0.62, h * 0.88), (0, h * 0.88)], 'Plastic', '#ffffff', seg=30, caps=False, alpha=1.0)
+    for k in range(6): m.add(mark(r, h), 'Plastic', '#f6f0e2', turn(z=60 * k), smooth=30)
+    m.lathe([(r * 0.44, h * 0.885), (r * 0.44, h * 0.93), (r * 0.36, h * 0.93), (r * 0.36, h * 0.885)], 'Plastic', '#f6f0e2', seg=24, caps=False)
+
+
+def mark(r, h):
+    """A piece of a chip's edge, a hair larger than the chip itself."""
+    bm = bmesh.new(); ways = [math.radians(a) for a in (-11, -4, 4, 11)]; e = 0.00012
+    rows = [[bm.verts.new((math.cos(a) * x, math.sin(a) * x, z)) for a in ways] for x, z in ((r * 0.68, h + e), (r * 0.945, h + e), (r + e, h * 0.84), (r + e, h * 0.16), (r * 0.945, -e))]
+    for a, b in zip(rows, rows[1:]):
+        for i in range(3): bm.faces.new((a[i], b[i], b[i + 1], a[i + 1]))
+    return bm
 
 
 def Games():
     m = Model('Games')
-    for f in (BoxFour, BoxFlip, BoxDraughts, BoxPairs, FlipBoard, FlipDisc, CheckBoard, Man, Card): f(m)
+    for f in (BoxFour, BoxFlip, BoxDraughts, BoxCards, FlipBoard, FlipDisc, CheckBoard, Man, Card, CardRack, Chip): f(m)
     return m
 
 
@@ -135,4 +160,4 @@ def only(*parts):
     return m
 
 
-BOXES = ('BoxFour', 'BoxFlip', 'BoxDraughts', 'BoxPairs')
+BOXES = ('BoxFour', 'BoxFlip', 'BoxDraughts', 'BoxCards')
