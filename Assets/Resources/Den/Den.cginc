@@ -17,6 +17,7 @@ float _DenCount;      // how many of these there are
 float4 _DenBalls[28]; // heads, bodies and feet: middle and size. They keep the light off what's under them
 #include "DenAir.cginc"
 #include "DenStage.cginc"
+#include "../Lava/LavaLight.cginc"
 
 static const float TOP = 6; // the brightest light the pictures hold
 

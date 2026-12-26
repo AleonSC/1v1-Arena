@@ -34,6 +34,7 @@ Blockfall
 Monologue
 LastTrain
 Taken
+SmallTown
 Hush
 Moonshadow
 Updraft
@@ -43,4 +44,5 @@ YoureWelcome
 BuzzOff
 Stopgap
 FloorWar
+TheFloorIsLava
 Getaway

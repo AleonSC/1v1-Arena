@@ -58,6 +58,7 @@ public partial class GameManager : MonoBehaviour
         typeof(Monologue),
         typeof(LastTrain),
         typeof(Taken),
+        typeof(SmallTown),
         typeof(Hush),
         typeof(Moonshadow),
         typeof(FleshWound),
@@ -67,6 +68,7 @@ public partial class GameManager : MonoBehaviour
         typeof(BuzzOff),
         typeof(Stopgap),
         typeof(FloorWar),
+        typeof(TheFloorIsLava),
         typeof(Getaway),
     };
     /// <summary>All of them by name, in order: online, both machines have to have the same ones (see NetSession.Fingerprint).</summary>
