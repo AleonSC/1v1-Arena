@@ -10,7 +10,7 @@ namespace Den
     /// </summary>
     public sealed class DenRoom
     {
-        public enum Shot { Room, Tv, Wardrobe, Table, Shelf }
+        public enum Shot { Room, Tv, Wardrobe, Table, Shelf, Arcade }
         /// <summary>What the room's own picture shows: the room, the nook, or both from further away.</summary>
         enum View { Room, Nook, Both }
 
@@ -28,6 +28,8 @@ namespace Den
         public readonly DenKid[] Kids = new DenKid[Party.Most];
         /// <summary>The games in the nook.</summary>
         public readonly DenGames Games;
+        /// <summary>The cabinet in the corner.</summary>
+        public readonly DenArcade Arcade;
         /// <summary>Which guests are played at this machine, a bit each.</summary>
         public int Ours = 1;
 
@@ -90,6 +92,7 @@ namespace Den
             }
             foreach (var (part, _, r) in room.All) if (part == "Near") behind.Add(r);
             Games = new DenGames(root.transform);
+            Arcade = new DenArcade(root.transform, room);
             var leaf = DenLook.Add("Door", root.transform);
             door = leaf.Root;
             door.localPosition = new Vector3(Floor.Hinge.x, 0f, Floor.Hinge.y);
@@ -137,7 +140,7 @@ namespace Den
             }
         }
 
-        /// <summary>One frame. tv: which one, and whom: the guest at the wardrobe, at the table or at the shelf, for those shots. light: how bright the lamps are.</summary>
+        /// <summary>One frame. tv: which one, and whom: the guest at the wardrobe, at the table, at the shelf or at the arcade, for those shots. light: how bright the lamps are.</summary>
         public void Step(Party party, Shot shot, int tv, int whom, float light, float dt)
         {
             float t = Time.unscaledTime;
@@ -145,6 +148,7 @@ namespace Den
             Watch(party);
             Aim(party, shot, tv, whom, dt);
             Games.Step(party, t, dt);
+            Arcade.Step(party, party.Player >= 0 && (Ours >> party.Player & 1) != 0, dt);
 
             int bodies = 0;
             for (int p = 0; p < Kids.Length; p++)
@@ -153,9 +157,11 @@ namespace Den
                 bool sits = g.Side >= 0 && g.Now == Doing.Seated;
                 Kids[p].Stance.Lift = sits ? Games.Hands[g.Side].Lift : 0f;
                 Kids[p].Stance.Low = party.Table.Kind != Toy.Four;
+                Kids[p].Stance.Stick = p == party.Player ? DenArcade.Leans(party) : Vector2.zero;
+                Kids[p].Stance.Fires = p == party.Player && party.Arcade.Firing;
                 if (sits) Kids[p].Stance.Disc = TableHand.Own(g.Side, Games.Hands[g.Side].At);
                 // The camera has got to where their head is, or they stand between it and the shelf.
-                Kids[p].Behind(sits && shot == Shot.Table && p == whom && (at - Eyes(g, party.Table.Kind)).magnitude < 0.36f || shot == Shot.Shelf && !g.Down && inside[p] && Mathf.Abs(g.At.x - Floor.NookX) < 0.95f);
+                Kids[p].Behind(sits && shot == Shot.Table && p == whom && (at - Eyes(g, party.Table.Kind)).magnitude < 0.36f || shot == Shot.Arcade && p == whom && (at - ArcadeEyes).magnitude < 0.6f || shot == Shot.Shelf && !g.Down && inside[p] && Mathf.Abs(g.At.x - Floor.NookX) < 0.95f);
                 Kids[p].Show(g, t + p * 3.3f, dt, Looks(party, p));
                 int port = party.Port(g);
                 if (port >= 0)
@@ -213,6 +219,7 @@ namespace Den
                     return friend && other.Down && Mathf.Repeat(Time.unscaledTime * 0.13f + p * 0.37f, 1f) > 0.9f ? face : screen;
                 case Doing.Greeting: return friend ? face : cam.transform.position;
                 case Doing.Dressing: return cam.transform.position;
+                case Doing.Arcade: return Floor.ArcadeGlass;
                 default:
                     Vector3 ahead = Quaternion.Euler(0f, g.Turn, 0f) * Vector3.forward;
                     return friend && (face - new Vector3(g.At.x, face.y, g.At.y)).magnitude < 1.6f ? face : new Vector3(g.At.x, 1.05f, g.At.y) + ahead * 3f;
@@ -239,6 +246,9 @@ namespace Den
         /// <summary>Where the eyes of somebody at the table are: a little lower than they really are, to look the other one in the face past the rack, or further up, to look down on a board.</summary>
         static Vector3 Eyes(Guest g, Toy kind) => kind == Toy.Four ? new Vector3(g.At.x, 0.99f, g.At.y) - Floor.Ahead(g.Side) * 0.01f : new Vector3(g.At.x, EyesUp, g.At.y) + Floor.Ahead(g.Side) * 0.05f;
         const float EyesUp = 1.20f;
+        /// <summary>In front of the arcade's glass, a little above it, to see the panel as well.</summary>
+        static readonly Vector3 ArcadeEyes = new Vector3(1.80f, 1.20f, Floor.ArcadeZ), ArcadeLook = new Vector3(2.388f, 1.035f, Floor.ArcadeZ);
+        const float ArcadeFov = 46f;
 
         /// <summary>Who's in the nook, and what the room's picture has to show for it.</summary>
         void Watch(Party party)
@@ -279,6 +289,13 @@ namespace Den
                 toLook = rack ? new Vector3(Floor.NookX, 0.846f, toAt.z) : new Vector3(Floor.NookX, 0.75f, toAt.z) + Floor.Ahead(g.Side) * 0.086f;
                 float least = rack ? 54f : 66f;
                 toFov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(least * 0.5f * Mathf.Deg2Rad) * Mathf.Max(1f, 1.1f / aspect)) * Mathf.Rad2Deg, least, 84f);
+            }
+            else if (shot == Shot.Arcade)
+            {
+                // Through the eyes of whoever plays it: the whole glass, and their hands on the panel. The same picture as Art/Den/look.py play.
+                toAt = ArcadeEyes;
+                toLook = ArcadeLook;
+                toFov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(ArcadeFov * 0.5f * Mathf.Deg2Rad) * Mathf.Max(1f, 1.5f / aspect)) * Mathf.Rad2Deg, ArcadeFov, 84f);
             }
             else if (shot == Shot.Wardrobe)
             {
@@ -368,6 +385,17 @@ namespace Den
                 Vector3 corner = set.Right * (set.Wide / 2f) + Vector3.down * (set.Tall / 2f), a = cam.WorldToScreenPoint(set.Screen - corner), b = cam.WorldToScreenPoint(set.Screen + corner);
                 return Rect.MinMaxRect(a.x, Screen.height - a.y, b.x, Screen.height - b.y);
             }
+        }
+
+        /// <summary>Where a pixel, from the bottom left, is in the arcade's picture: its own pixels, y up, from the middle. What's next to the glass counts as its edge.</summary>
+        public bool OnArcade(Vector2 pixel, out Vector2 at)
+        {
+            Ray ray = cam.ScreenPointToRay(pixel);
+            at = Vector2.zero;
+            if (ray.direction.x < 0.05f) return false;
+            Vector3 p = ray.GetPoint((Floor.ArcadeGlass.x - ray.origin.x) / ray.direction.x) - Floor.ArcadeGlass;
+            at = new Vector2(Mathf.Clamp(-p.z / Floor.ArcadeWide, -0.5f, 0.5f) * VectorSector.ViewWide, Mathf.Clamp(p.y / Floor.ArcadeTall, -0.5f, 0.5f) * VectorSector.ViewTall);
+            return true;
         }
 
         /// <summary>A spot in the room on the screen, in pixels from the top left. False if it's behind the camera.</summary>

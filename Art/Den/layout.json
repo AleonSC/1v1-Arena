@@ -13,7 +13,7 @@
   "Console": [0.75, 1.42, 180],
   "FloorLamp": [1.82, 2.18, 180],
   "Dresser": [2.55, 2.24, 180],
-  "Arcade": [2.67, -1.8, 270],
+  "Arcade": [2.6, -2.02, 270],
   "Plant": [-2.72, -2.2, 0],
   "Radiator": [2.99, 0.62, 270],
   "Guitar": [-2.88, 1.2, 112],
@@ -45,6 +45,7 @@
  ],
  "four": [0.36, 0.54, 0.034, 0.043, 0.0195, 0.0115],
  "boards": [0.014, 0.043, 0.0185, 0.0065, 0.044, 0.0178, 0.0105, 0.067, 0.048],
+ "arcade": [0.82, 0.086],
  "boxes": [0.44, 0.8245, -3.99],
  "body": {"ankle": 0.07, "shin": 0.26, "thigh": 0.26, "hipout": 0.082, "hipdown": 0.02, "waist": 0.08, "shoulder": 0.262, "shoulderout": 0.152, "neck": 0.315, "arm": 0.185, "fore": 0.175, "armout": 45, "legout": 6},
  "bones": ["Hips", "Chest", "Head", "ArmL", "ArmR", "ForeL", "ForeR", "HandL", "HandR", "ThighL", "ThighR", "ShinL", "ShinR", "FootL", "FootR", "Pad", "Waist", "Neck", "ShoulderL", "ShoulderR", "UpperL", "UpperR", "TwistL", "TwistR", "ElbowL", "ElbowR", "WristL", "WristR", "GroinL", "GroinR", "LegL", "LegR", "RollL", "RollR", "KneeL", "KneeR", "AnkleL", "AnkleR"]

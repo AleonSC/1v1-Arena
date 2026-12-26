@@ -47,7 +47,11 @@ public partial class GameManager
         {
             for (int p = 1; p < Party.Most; p++)
             {
-                if (net.HearRoom(p, out var body, out _) && Unpack(new BinaryReader(new MemoryStream(body)), body.Length / 4) is float[] d) Hear(p, d);
+                if (net.HearRoom(p, out var body, out _) && body.Length >= PersonSize * 4 && body.Length <= PersonSize * 4 + VectorSector.Most && Unpack(new BinaryReader(new MemoryStream(body))) is float[] d)
+                {
+                    Hear(p, d);
+                    HearArcade(body, PersonSize * 4, p);
+                }
                 if (!net.Open(p) && party.Guests[p].Here && !homeward[p]) SeeOff(p);
             }
             return true;
@@ -75,11 +79,10 @@ public partial class GameManager
         startsSeen[p] = startAsks[p] = 0;
     }
 
-    static float[] Unpack(BinaryReader r, int n)
+    static float[] Unpack(BinaryReader r)
     {
-        if (n != PersonSize) return null;
-        var d = new float[n];
-        for (int i = 0; i < n; i++)
+        var d = new float[PersonSize];
+        for (int i = 0; i < d.Length; i++)
         {
             d[i] = r.ReadSingle();
             if (float.IsNaN(d[i]) || float.IsInfinity(d[i])) return null;
@@ -87,43 +90,53 @@ public partial class GameManager
         return d;
     }
 
-    static byte[] Pack(float[] d)
+    /// <summary>A visitor's word to the owner: about themselves, and the arcade if they're at it.</summary>
+    byte[] Myself()
     {
-        var all = new byte[d.Length * 4];
-        System.Buffer.BlockCopy(d, 0, all, 0, all.Length);
-        return all;
+        var ms = new MemoryStream(4 * PersonSize + VectorSector.Most);
+        var w = new BinaryWriter(ms);
+        foreach (float v in Person(Me)) w.Write(v);
+        if (party.Player == Me) party.Arcade.Write(w);
+        w.Flush();
+        return ms.ToArray();
     }
 
-    /// <summary>The owner's word to a visitor: who's on the way out, who has which controller, the game on the table, and what everybody but them is up to.</summary>
+    /// <summary>The owner's word to a visitor: who's on the way out, who has which controller, the game on the table, the arcade's best score, what everybody but them is up to, and what's on in the arcade.</summary>
     byte[] Everybody(int but)
     {
-        var ms = new MemoryStream(4 * PersonSize * Party.Most + GameTable.Size);
+        var ms = new MemoryStream(4 * PersonSize * Party.Most + GameTable.Size + VectorSector.Most);
         var w = new BinaryWriter(ms);
         int going = 0;
         for (int p = 0; p < Party.Most; p++) if (homeward[p]) going |= 1 << p;
         w.Write((byte)going);
         foreach (int who in party.Ports) w.Write((sbyte)who);
         party.Table.Write(w);
+        w.Write(party.Arcade.Hi);
         for (int p = 0; p < Party.Most; p++) if (p != but) foreach (float v in Person(p)) w.Write(v);
+        TellArcade(w, but);
         w.Flush();
         return ms.ToArray();
     }
 
     void HearEverybody(byte[] body, int me)
     {
-        if (me < 1 || me >= Party.Most || body.Length != 1 + party.Ports.Length + GameTable.Size + (Party.Most - 1) * PersonSize * 4) return;
+        int least = 1 + party.Ports.Length + GameTable.Size + 4 + (Party.Most - 1) * PersonSize * 4;
+        if (me < 1 || me >= Party.Most || body.Length < least || body.Length > least + VectorSector.Most) return;
         if (!visiting) Visit(me);
         var r = new BinaryReader(new MemoryStream(body));
         int going = r.ReadByte();
         for (int i = 0; i < party.Ports.Length; i++) party.Ports[i] = Mathf.Clamp(r.ReadSByte(), -1, Party.Most - 1);
         party.Table.Read(r);
+        int hi = r.ReadInt32();
+        if (party.Player != me) party.Arcade.Hi = Mathf.Clamp(hi, 0, 999999);
         for (int p = 0; p < Party.Most; p++)
         {
             if (p == me) continue;
             homeward[p] = (going >> p & 1) != 0;
-            var d = Unpack(r, PersonSize);
+            var d = Unpack(r);
             if (d != null) Hear(p, d);
         }
+        HearArcade(body, least, -1);
     }
 
     public const int PersonSize = 29 + Outfit.Floats;
@@ -160,7 +173,7 @@ public partial class GameManager
         farAt[p] = new Vector2(Mathf.Clamp(Next(), -4f, 4f), Mathf.Clamp(Next(), -4f, 4f)); farTurn[p] = Next(); g.Pace = Mathf.Clamp(Next(), 0f, 5f); farSteps[p] = Next();
         g.Seat = Whole(-1, Floor.Seats.Length - 1);
         if (g.Seat < 0 && (g.Down || g.Now == Doing.Rising)) g.Seat = 0;
-        g.Goal = (Use)Whole(0, (int)Use.Shelf); g.Mood = Next(); g.Spin = Next(); g.Sold = Next() != 0f;
+        g.Goal = (Use)Whole(0, (int)Use.Arcade); g.Mood = Next(); g.Spin = Next(); g.Sold = Next() != 0f;
         if (!here) { g.At = farAt[p]; g.Turn = farTurn[p]; g.Steps = farSteps[p]; }
         dimmer.Hear(p, Next(), Next()); tapes[p] = Whole(0, 1 << 20);
         firstTo[p] = Whole(1, MaxWinScore); startAsks[p] = Whole(0, 1 << 20);
@@ -191,7 +204,7 @@ public partial class GameManager
         if (tellTimer > 0f) return;
         tellTimer = TellInterval;
         var net = NetSession.Instance;
-        if (visiting) net.SendRoom(0, Pack(Person(Me)));
+        if (visiting) net.SendRoom(0, Myself());
         else if (Hosting)
             for (int p = 1; p < Party.Most; p++) if (net.Open(p)) net.SendRoom(p, Everybody(p));
     }
@@ -262,6 +275,7 @@ public partial class GameManager
     {
         Guest me = party.Guests[Me], first = party.Guests[host];
         if (me.Now == Doing.Dressing) CloseWardrobe(Me);
+        if (me.Now == Doing.Arcade) me.Set(Doing.Free);
         if (plays && me.Tv != first.Tv)
         {
             int seat = party.Pick(me, Mathf.Max(0, first.Tv)); // they've come back for it, and have hardly got through the door

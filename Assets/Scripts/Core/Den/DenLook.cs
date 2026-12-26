@@ -105,7 +105,7 @@ namespace Den
             if (name == "Screen")
             {
                 m = new Material(screen) { name = name, hideFlags = HideFlags.DontUnloadUnusedAsset };
-                m.SetFloat("_Show", 2f); // the arcade's; the TV gets its own
+                m.SetFloat("_Show", 2f); // the arcade's, switched off; the TVs and a cabinet that's on get their own
                 return all[name] = m;
             }
             if (!Table.TryGetValue(name, out var row)) row = ("Heist/Smooth", 0.5f, 0f, 0f);
