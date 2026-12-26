@@ -18,3 +18,4 @@ How the sword is steered:
 - **Limbs**: a cut that breaks the bone, or goes `sever.deep` deep, from a fast blow with a true edge, takes the limb off (`sever`). The rest of the fight goes on without it.
 - **Bots** raise the shield on the side your blade is drawn back to (`wary`, `ward`), and meet a blow on its way with shield or sword (`shields`, `parry`).
 - **Crouch** (C): under high swings and near enough to the ground for legs, at half the pace. Bots duck too (`duck`).
+- **Body** (`balance`): the trunk is a weight held up by muscle, not nailed in place. Blows, shoves, stuck blades and your own swings tip it, turn the shoulders and snap the head. Past `stagger` the feet chase the body, past `fall` it goes down, lies there (`lie`) and gets up from wherever it ended. Losing a leg or breaking a knee floors you too.

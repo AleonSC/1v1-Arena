@@ -193,17 +193,17 @@ class Figure {
       if (thin && !m.twin) { m.twin = new T.Mesh(m.geometry, ghost); m.twin.isTwin = true; m.twin.renderOrder = 5; m.twin.frustumCulled = false; m.add(m.twin); } if (m.twin) m.twin.visible = thin; }); }
   }
   draw(f, { play, bloody, frozen }) {
-    const mine = !this.who && play && !f.down; if (!this.who) this.see(f, mine);
+    const mine = !this.who && play && !f.limp; if (!this.who) this.see(f, mine);
     const cut = f.cut, q = f.parts, limit = n => cut[n] < 1 ? cut[n] : cut[n + 1] < 1 ? 1 + cut[n + 1] : cut[n + 2] < 1 ? 1.97 : 9;
     for (const i of [0, 1]) {
       const at = limbPath(f, SHOULDER[i], ELBOW[i], WRIST[i], 4 + i * 3), hi = limit(4 + i * 3), split = mine && i === f.arm && hi > 1.2;
       this.arms[i].update(at, split ? 1.16 : -9, hi, split && hi > 2 ? this.L.skin : RED); if (split) this.sleeve.update(at, -9, 1.16, this.L.skin);
       this.legs[i].update(limbPath(f, HIP[i], KNEE[i], ANKLE[i], 10 + i * 3), -9, limit(10 + i * 3));
-      const F = this.fists[i], w = f.p[WRIST[i]], held = !f.down && i === f.arm && f.holds >= 1, down = unit(sub(w, f.p[ELBOW[i]])); F.visible = cut[6 + i * 3] > 0.5;
+      const F = this.fists[i], w = f.p[WRIST[i]], held = !f.limp && i === f.arm && f.holds >= 1, down = unit(sub(w, f.p[ELBOW[i]])); F.visible = cut[6 + i * 3] > 0.5;
       const y = held ? f.d : i === 1 && !f.shieldLost ? unit(off([0, 1, 0], f.board.n), f.F) : mul(f.axis[2 + i], i ? 1 : -1), z = unit(off(mul(down, -1), y), unit(off(f.F, y))); place(F, held ? mad(f.h, f.d, -0.03) : mad(w, down, 0.02), cross(y, z), y, z);
     }
     if (this.sleeve) this.sleeve.mesh.visible = mine && limit(4 + f.arm * 3) > 1.2;
-    const at = trunkPath(f); this.trunk.update(at); this.belt.update(at); { const k = at(0.09), y = cross(k.front, k.side); place(this.knot, mad(mad(k.x, k.front, 0.124), k.side, -0.03), k.side, y[1] < 0 && !f.down ? mul(y, -1) : cross(mul(k.front, -1), k.side), mul(k.front, -1)); }
+    const at = trunkPath(f); this.trunk.update(at); this.belt.update(at); { const k = at(0.09), y = cross(k.front, k.side); place(this.knot, mad(mad(k.x, k.front, 0.124), k.side, -0.03), k.side, y[1] < 0 && !f.limp ? mul(y, -1) : cross(mul(k.front, -1), k.side), mul(k.front, -1)); }
     const n = q[1]; this.neck.update(s => ({ x: mad(n.a, n.u, s * n.full), side: n.s, front: n.f }), -9, cut[1] < 1 ? cut[1] : 9);
     for (let k = 0; k < Body.length; k++) { const p = q[k]; this.rig[k].visible = cut[k] > 0; place(this.rig[k], mad(p.a, p.u, p.full / 2), p.s, p.u, mul(p.f, -1)); }
     place(this.sword, f.h, f.e, f.d, cross(f.e, f.d)); this.steel.color.setRGB(1, 1 - 0.6 * bloody, 1 - 0.6 * bloody);

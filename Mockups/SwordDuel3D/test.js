@@ -57,7 +57,7 @@ if (require.main === module) {
     assert(straight > 0.7, 'a straight swing had ' + straight); assert(late < 0.4, 'a late turn had ' + late); return `${straight.toFixed(2)} against ${late.toFixed(2)}`;
   });
   test('a blade held across stops the cut, held elsewhere it does not', () => {
-    const go = cut('head', 0.1, 1, 0.08), open = strike(1.15, ...go), held = strike(1.15, ...go, { foe: b => { b.input.aim = [-0.4, 0.6]; } });
+    const go = cut('head', 0.1, 1, 0.08), open = strike(1.15, ...go), held = strike(1.15, ...go, { foe: b => { b.input.aim = [-0.35, 0.4]; } });
     assert(held.events.some(e => e.type === 'clash' && !e.shield), 'the swords never met'); assert(deep(open) > 0.005, 'the open cut did ' + deep(open)); assert(deep(held) < deep(open) * 0.35, `${deep(held)} against ${deep(open)}`);
     return `open ${(deep(open) * 100).toFixed(1)} cm, blocked ${(deep(held) * 100).toFixed(1)} cm`;
   });
@@ -113,21 +113,30 @@ if (require.main === module) {
       for (const { n } of e) { assert(z.b.cut[n] < 1); for (const m of require('./sim.js').Sword3D.Beyond[n]) assert(z.b.cut[m] === 0, 'the rest of the limb is still there'); } } return [off, hit]; };
     const [off, hit] = all(1), [weak] = all(0.5); assert(off >= 2 && off <= hit * 0.25, `${off} of ${hit}`); assert(weak === 0, `${weak} came off to half strength`); return `${off} of ${hit} full swings that landed, none at half strength`;
   });
+  test('a push makes a body sway, a hard one floors it, and it gets back up', () => {
+    const shove = (newtons, from = [0, 0, 1]) => { const d = new Duel(6), f = d.fighters[1]; let tilt = 0, low = 9, moved = 0; const at = f.pos;
+      for (let i = 0; i < 3000; i++) { if (i > 60 && i < 120) for (const n of [2]) f.push(n, 0.8, V.mul(from, newtons * Rules.step)); d.step(); tilt = Math.max(tilt, f.tilt); low = Math.min(low, f.p[HEAD][1]); for (const j of [0, 2, HEAD]) assert(f.p[j].every(Number.isFinite)); moved = Math.max(moved, V.len(V.sub(f.pos, at))); }
+      return { tilt, low, moved, fell: d.events.some(e => e.type === 'floor'), up: f.p[HEAD][1], still: f.tilt, limp: f.limp }; };
+    const soft = shove(60), hard = shove(1100), side = shove(1100, [1, 0, 0]);
+    assert(soft.tilt > 0.03 && !soft.fell, 'a nudge: ' + JSON.stringify(soft)); assert(hard.fell && hard.low < 0.6 && side.fell, 'a shove did not floor it: ' + JSON.stringify(hard));
+    for (const s of [soft, hard, side]) assert(!s.limp && s.up > 1.5 && s.still < 0.08, 'it is not standing again: ' + JSON.stringify(s));
+    return `60 N tips it ${deg(soft.tilt)}, 1100 N floors it (head at ${hard.low.toFixed(2)} m), standing again after`;
+  });
   test('crouching goes under a high swing, and slows the feet', () => {
     const go = cut('head', 1, 0.05, 0.1), at = { reach: false }, up = strike(1.15, ...go, at);
     const lowAim = f => (a, b, t) => { const x = [b.pos[0], 1.6, b.pos[2]], c = a.cover(x), k = f(t); return [c[0] + k, c[1] + 0.05 * k]; }, swing = [lowAim(() => 0.6), lowAim(t => 0.6 - 1.2 * Math.min(1, t / 0.1))];
     const stood = strike(1.15, ...swing, at), down = strike(1.15, ...swing, { ...at, foe: b => { b.input.crouch = true; } });
     assert(deep(stood) > 0.005, 'the swing misses anyway'); assert(deep(down) === 0, 'it still hit: ' + say(best(down)));
     const far = crouch => { const d = new Duel(6), a = d.fighters[0]; for (let i = 0; i < 600; i++) { a.input.move = [1, 0]; a.input.crouch = crouch; d.step(); } return a.pos[2] + 3; };
-    assert(far(true) < far(false) * 0.7); return `head from ${up.b.p[HEAD][1].toFixed(2)} to ${down.b.p[HEAD][1].toFixed(2)} m, ${far(false).toFixed(1)} against ${far(true).toFixed(1)} m a second`;
+    assert(far(true) < far(false) * 0.7); return `head from ${up.a.p[HEAD][1].toFixed(2)} to ${down.b.p[HEAD][1].toFixed(2)} m, ${far(false).toFixed(1)} against ${far(true).toFixed(1)} m a second`;
   });
   test('a bot gets its guard up against a swing', () => {
     // The first swing at a bot that has seen it drawn back, from either side.
-    const land = (level, off) => { let hits = 0; for (let k = 0; k < 16; k++) { const d = new Duel(1.4), a = d.fighters[0], b = new Bot(d, 1, level, 99 + k * 31), f = d.fighters[1]; if (off) Object.assign(b, { shields: 0, parry: 0, wary: 0, evade: 0 }); b.left = 99;
+    const land = (level, off) => { let hits = 0; for (let k = 0; k < 40; k++) { const d = new Duel(1.4), a = d.fighters[0], b = new Bot(d, 1, level, 99 + k * 31), f = d.fighters[1]; if (off) Object.assign(b, { shields: 0, parry: 0, wary: 0, evade: 0 }); b.left = 99;
       for (let i = 0; i < 510; i++) { const t = i / 600, c = a.cover(mid(f, 2)), s = k % 2 ? 1 : -1, w = t < 0.6 ? 0.7 : Math.max(-0.7, 0.7 - (t - 0.6) * 12); a.input.aim = [c[0] + s * w, c[1] + 0.3 * w]; if (i % 10 === 0) b.think(1 / 60); f.input.move = [0, 0]; f.input.lunge = false; d.step(); }
       if (f.wounds.some(w => w.depth > 0.01)) hits++; } return hits; };
-    const open = land(1, true), all = [0, 1, 2].map(l => land(l)); assert(open >= 12 && all[2] <= 4 && all[1] <= 8 && all[0] >= all[2], `open ${open}, bots ${all}`);
-    return `of 16 swings, ${open} land with no guard; easy ${all[0]}, medium ${all[1]}, hard ${all[2]}`;
+    const open = land(1, true), all = [0, 1, 2].map(l => land(l)); assert(open >= 30 && all[2] <= 8 && all[1] <= 14 && all[0] >= all[2], `open ${open}, bots ${all}`);
+    return `of 40 swings, ${open} land with no guard; easy ${all[0]}, medium ${all[1]}, hard ${all[2]}`;
   });
   test('losing the sword arm moves the sword to the other hand', () => {
     const d = new Duel(), a = d.fighters[0]; a.arms[0] = 0.05; for (let i = 0; i < 600; i++) d.step();

@@ -146,6 +146,8 @@ function happen(e) {
   else if (e.type === 'tap') { thud(e.speed * 0.5); if (e.flat && e.speed > 6) note({ x: e.x, lasts: 1.2, say: 'Hit with the flat', small: 'Swing in a straight line' }); }
   else if (e.type === 'sever') { figures[e.on].sever(duel.fighters[e.on], e); spray(duel.fighters[e.on].parts[e.n].b, 40, 1.5); snap(); noise(0.1); linger(0.12, 0.7); note({ x: duel.fighters[e.on].parts[e.n].b, bad: true, lasts: 2.6, say: Cap(lost(e.n)) }); }
   else if (e.type === 'swap') note({ x: duel.fighters[e.on].h, lasts: 2, bad: true, say: 'Sword arm gone: other hand' });
+  else if (e.type === 'floor') { thud(16); note({ x: e.x, lasts: 1.2, say: 'Knocked down' }); }
+  else if (e.type === 'shove') thud(e.speed * 5);
   else if (e.type === 'down') linger(0.2, 0.9);
 }
 function finish() {

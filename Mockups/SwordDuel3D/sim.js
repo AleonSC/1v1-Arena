@@ -35,6 +35,10 @@ const Rules = {
   grip: { thrust: 3000, cut: 1500, bone: 900, bite: 9, stuck: 90, arm: 260, pry: 0.45 },
   flick: { from: 4, per: 170, most: 1000, over: 0.06, loosen: 45, cost: 0.55, tear: 0.0011, away: 3 }, // away: metres from the eye to the point, to turn cursor speed into m/s
   shield: { r: 0.31, out: 0.4, weight: 3, hold: 330, raise: 0.16, cost: 150, slow: 0.45, block: 2, hinder: 0.4, winded: 0.12 },
+  // The body as a weight on two legs. A blow, a shove, a stuck blade or your own swing tips the trunk, turns the shoulders and snaps the head;
+  // the muscles pull it back, only so hard (radians a second squared), and less with hurt legs, little blood or a dazed head.
+  // stagger: past this much tilt (radians) the feet chase the body. fall: past this much it goes down. floor, rise: seconds lying and getting up.
+  balance: { quick: 8, damp: 0.4, most: 56, sway: 5.5, twist: 0.45, neck: 1.3, topple: 9, stagger: 0.16, chase: 20, fall: 0.7, recoil: 0.2, floor: 0.9, rise: 0.95 },
   thigh: 0.44, shin: 0.43, ground: 180, legs: 650, armRest: 130, knee: 55, elbow: 75, felt: 12, body: 45, stiff: 1500,
   skin: 0.002, faint: 0.5, uselessArm: 0.22, uselessLeg: 0.3, swapTime: 0.9,
 };
@@ -145,7 +149,7 @@ class Fighter {
   constructor(who, pos, yaw) {
     Object.assign(this, { who, pos, yaw, v: ZERO, spinning: 0, lean: 0.08, low: 0, lunge: 0, lungeWait: 0, lungeWay: ZERO, twist: 0, out: 0,
       blood: 1, bleed: 0, breath: 1, lungs: 1, arms: [1, 1], grip: [1, 1], legs: [1, 1], arm: 0, swap: 0, daze: 0, holds: 1, build: 1,
-      down: false, cause: '', time: 0, broken: new Set(), handled: [0, 0, 0, 0], strain: 0, raised: 0, shieldLost: false, stuck: null, flick: [0, 0], burst: 0, burstWay: ZERO, last: null, way: [], aimSpeed: 0, whip: 0, cut: Body.map(() => 1) }); // cut: how much of each part is left, from its near end
+      down: false, cause: '', time: 0, broken: new Set(), handled: [0, 0, 0, 0], strain: 0, raised: 0, shieldLost: false, stuck: null, flick: [0, 0], burst: 0, burstWay: ZERO, last: null, way: [], aimSpeed: 0, whip: 0, floored: 0, rising: 0, tw: 0, twV: 0, up: UP, om: ZERO, hd: UP, hdom: ZERO, hipY: 0.9, hipV: 0, weightOver: ZERO, tilt: 0, vWas: ZERO, eyeLow: 0, cut: Body.map(() => 1) }); // cut: how much of each part is left, from its near end
     this.input = Idle(); this.eyeAt = pos; this.eyeYaw = yaw;
     this.frame();
     this.feet = [0, 1].map(i => ({ at: this.footing(i), from: ZERO, t: 1, y: 0 }));
@@ -163,7 +167,7 @@ class Fighter {
   /** The player's eye: where it is, and which way right, up and ahead are on their screen. */
   view() {
     const E = Rules.eye, s = Math.sin(this.eyeYaw), c = Math.cos(this.eyeYaw), f = [s, 0, c], right = [-c, 0, s];
-    const at = add(mad(mad(this.eyeAt, f, -E.back), right, E.right), [0, E.up - 0.3 * this.low, 0]), look = [s * Math.cos(E.tilt), -Math.sin(E.tilt), c * Math.cos(E.tilt)];
+    const at = add(mad(mad(this.eyeAt, f, -E.back), right, E.right), [0, E.up - this.eyeLow, 0]), look = [s * Math.cos(E.tilt), -Math.sin(E.tilt), c * Math.cos(E.tilt)];
     return { at, look, right, up: cross(right, look) };
   }
   /** Which cursor position covers this place in the world. */
@@ -177,7 +181,7 @@ class Fighter {
     const a = between(this.F, x); if (a > Rules.wide) x = rotate(this.F, mul(unit(cross(this.F, x)), Rules.wide));
     return mad(C, x, r);
   }
-  dome() { return add(mad(mad(this.pos, this.F, 0.08), this.R, this.arm ? -0.13 : 0.13), [0, 1.14 - 0.3 * this.low, 0]); }
+  dome() { return add(mad(mad(this.pos, this.F, 0.08), this.R, this.arm ? -0.13 : 0.13), [0, 1.14 - (this.rising > 0 ? Math.max(0.3 * this.low, 0.8 * (0.9 - this.hipY)) : 0.3 * this.low), 0]); }
   /** Where the hand goes and how the blade lies, to put the point there. */
   pose(aim, out) {
     const S = this.p[SHOULDER[this.arm]], A = mad(add(S, [0, -0.17, 0]), this.F, 0.08); let P, hand, short = 0.15 * this.raised * (1 - (out ?? this.out)); // behind a shield the sword arm is tucked in
@@ -217,36 +221,45 @@ class Fighter {
 
   armPower(i) { return this.arms[i] * this.grip[i]; }
   get strength() {
-    if (this.down) return 0;
+    if (this.limp) return 0;
     const tired = 0.45 + 0.55 * Math.min(1, this.breath / 0.35), pale = clamp((this.blood - 0.45) / 0.35, 0.35, 1);
     return this.build * (1 - Rules.shield.hinder * this.raised) * this.armPower(this.arm) * (this.arm ? 0.8 : 1) * tired * pale * (this.daze > 0 ? 0.35 : 1) * (this.swap > 0 ? 0.12 : 1);
   }
+  /** Lying there: dead, or knocked down for now. */
+  get limp() { return this.down || this.floored > 0; }
   get kneeling() { return Math.min(...this.legs) < Rules.uselessLeg; }
   get pace() {
     const [a, b] = this.legs;
     return (Math.max(a, b) < Rules.uselessLeg ? 0.12 : this.kneeling ? 0.35 : 0.3 + 0.35 * (a + b)) * clamp((this.blood - 0.4) / 0.35, 0.4, 1) * (this.daze > 0 ? 0.5 : 1);
   }
-  get canShield() { return !this.down && !this.puffed && !this.shieldLost && this.arm === 0 && this.armPower(1) >= Rules.uselessArm; }
+  get canShield() { return !this.limp && !this.puffed && !this.shieldLost && this.arm === 0 && this.armPower(1) >= Rules.uselessArm; }
 
   /** Legs and body: where the player walks, the lunge, and always turning to face the other one. */
   walk(dt, foe) {
     const i = this.input;
     this.time += dt; this.lungeWait -= dt; this.lunge -= dt; this.daze -= dt; this.swap -= dt; for (let n = 0; n < 4; n++) this.handled[n] *= 1 - dt * 12;
     const ease = 1 - Math.exp(-dt * 9), slow = 1 - Math.exp(-dt * 11);
+    this.eyeLow += ((this.limp || this.rising > 0 ? 0.6 * (0.9 - this.hipY) : 0.3 * this.low) - this.eyeLow) * (1 - Math.exp(-dt * 12));
     if (this.down) return;
+    if (this.floored > 0) { this.lie(dt); this.eyeAt = mix(this.eyeAt, this.pos, 1 - Math.exp(-dt * 6)); return; }
+    this.rising = Math.max(0, this.rising - dt / Rules.balance.rise);
     // Turning.
     const to = sub(foe, this.pos), want = turn(Math.atan2(to[0], to[2]) - this.yaw), can = Rules.turn * (0.3 + 0.7 * this.pace) * (this.stuck ? 0.3 : 1);
     this.spinning += (clamp(want * 9, -can, can) - this.spinning) * (1 - Math.exp(-dt * 20)); this.yaw = turn(this.yaw + this.spinning * dt); this.frame();
     // Walking.
     let [f, s] = i.move; const l = Math.hypot(f, s); if (l > 1) { f /= l; s /= l; }
-    let go = mad(mul(this.F, f * (f > 0 ? Rules.walk : Rules.back)), this.R, s * Rules.side); go = mul(go, this.pace * (1 - Rules.shield.slow * this.raised) * (this.kneeling ? 1 : 1 - Rules.crouch.slow * Math.min(1, this.low)));
-    if (i.lunge && this.lungeWait <= 0 && !this.kneeling && this.breath > 0.1) {
+    let go = mad(mul(this.F, f * (f > 0 ? Rules.walk : Rules.back)), this.R, s * Rules.side); go = mul(go, this.pace * (1 - Rules.shield.slow * this.raised) * (this.kneeling ? 1 : 1 - Rules.crouch.slow * Math.min(1, this.low)) * (1 - 0.8 * Math.min(1, this.rising * 2)) * (1 - clamp((this.tilt - Rules.balance.stagger) * 2.5, 0, 0.8)));
+    if (i.lunge && this.lungeWait <= 0 && !this.rising && this.tilt < 0.35 && !this.kneeling && this.breath > 0.1) {
       this.lunge = Rules.lungeTime; this.lungeWait = Rules.lungeWait; this.lungeWay = l > 0.2 ? unit(mad(mul(this.F, f), this.R, s)) : this.F; this.breath -= Rules.lungeCost / Rules.breath;
     }
     i.lunge = false;
     if (this.lunge > 0) go = mul(this.lungeWay, Rules.lungeSpeed * this.pace);
     const quick = this.stuck ? 5.5 : this.lunge > 0 ? 40 : 14; // with the blade stuck in somebody, stepping away only pulls as hard as feet can push
-    this.v = add(this.v, most(sub(go, this.v), dt * quick)); this.v[1] = 0;
+    const grip = 1 - clamp((this.tilt - 0.1) * 2.2, 0, 0.85); // feet that are catching you can't also hold you still
+    this.v = add(this.v, most(sub(go, this.v), dt * quick * (this.lunge > 0 ? 1 : grip)));
+    // Off balance, the feet have to go where the body is falling.
+    if (this.tilt > Rules.balance.stagger && !this.rising) this.v = mad(this.v, unit([this.up[0] - this.upTo[0], 0, this.up[2] - this.upTo[2]], ZERO), (this.tilt - Rules.balance.stagger) * Rules.balance.chase * dt);
+    this.v[1] = 0;
     this.pos = most(mad(this.pos, this.v, dt), Rules.room);
     this.eyeAt = mix(this.eyeAt, this.pos, 1 - Math.exp(-dt * 14)); this.eyeYaw = turn(this.eyeYaw + turn(this.yaw - this.eyeYaw) * slow);
     this.low += (Math.max(this.kneeling ? 1 : 0, i.crouch ? Rules.crouch.low : 0) - this.low) * (1 - Math.exp(-dt * Rules.crouch.quick));
@@ -261,11 +274,11 @@ class Fighter {
     if (this.raised > 0.5) this.breath = Math.max(0, this.breath - Rules.shield.cost * dt / Rules.breath);
     // The shoulders go round with the sword, and the sword's side comes forward to reach.
     const a = sub(this.aimPoint(), this.pos), side = Math.atan2(dot(a, this.R), Math.max(0.2, dot(a, this.F))), k = this.arm ? -1 : 1;
-    this.twist += (clamp(side * 0.4 - k * (0.12 + 0.35 * this.out) + k * 0.35 * this.raised, -0.8, 0.8) - this.twist) * (1 - Math.exp(-dt * 12));
+    this.twist = clamp(side * 0.4 - k * (0.12 + 0.35 * this.out) + k * 0.35 * this.raised, -0.8, 0.8);
     for (let n = 0; n < 2; n++) {
-      const g = this.feet[n], to = mad(this.footing(n), this.v, 0.1);
+      const g = this.feet[n], to = mad(this.footing(n), this.v, 0.1 + 0.08 * Math.min(1, this.tilt * 2));
       if (g.t >= 1) { if (len(sub(g.at, to)) > 0.14 && this.feet[1 - n].t >= 0.6) { g.t = 0; g.from = g.at; } }
-      else { g.t = Math.min(1, g.t + dt / (this.lunge > 0 ? 0.13 : 0.18)); g.at = mix(g.from, to, g.t); g.y = Math.sin(g.t * Math.PI) * 0.05; }
+      else { g.t = Math.min(1, g.t + dt / (this.lunge > 0 || this.tilt > 0.2 ? 0.13 : 0.18)); g.at = mix(g.from, to, g.t); g.y = Math.sin(g.t * Math.PI) * 0.05; }
       const o = sub(g.at, this.pos); if (len(o) > 0.7) g.at = add(this.pos, most(o, 0.7));
     }
   }
@@ -273,6 +286,11 @@ class Fighter {
   swing(dt) {
     const power = this.strength;
     this.flicks(dt, power);
+    if (this.floored > 0 && !this.down) {
+      // Knocked down, but still holding on: the sword goes with the hand and lies along the ground.
+      const w = this.p[WRIST[this.arm]], fore = unit(sub(w, this.p[ELBOW[this.arm]])), to = unit([fore[0], fore[1] * 0.2, fore[2]], this.F); this.h = w; this.hv = this.pv[WRIST[this.arm]];
+      this.w = mul(cross(this.d, to), 9); this.spin(mul(this.w, dt)); return;
+    }
     if (this.down) {
       this.hv = mad(mul(this.hv, 1 - dt * 3), UP, -9.8 * dt); this.w = mul(this.w, 1 - dt * 4);
       if (this.h[1] < 0.04 && this.hv[1] < 0) { this.hv = [this.hv[0] * 0.98, 0, this.hv[2] * 0.98]; this.h = [this.h[0], 0.04, this.h[2]]; }
@@ -293,7 +311,7 @@ class Fighter {
       const spin = Rules.twist * power / Rules.swing + 1, ax = unit(cross(this.d, to), unit(cross(this.d, UP), [1, 0, 0]));
       let tw = mul(sub(mul(ax, Math.min(path.left * 30, Math.sqrt(1.5 * spin * path.left))), this.w), 1 / 0.012);
       tw = most(tw, spin * (dot(tw, this.w) < 0 ? Rules.brace : 1));
-      this.hv = mad(this.hv, f, dt); this.w = off(mad(this.w, tw, dt), this.d);
+      this.sway(SHOULDER[this.arm], mul(f, -Rules.weight * dt * Rules.balance.recoil)); this.hv = mad(this.hv, f, dt); this.w = off(mad(this.w, tw, dt), this.d);
       // The wrist: brings the edge round to where the blade is headed. Either edge will do.
       const head = off(to, this.d), far = len(head);
       if (far > 0.1 && !this.stuck) {
@@ -312,7 +330,7 @@ class Fighter {
     const i = this.input, F = Rules.flick, l = this.last, fade = Math.exp(-dt / F.over / clamp(i.time, 0.05, 1)); this.last = i.aim;
     this.flick = this.flick.map((x, n) => (x + (l ? (i.aim[n] - l[n]) * F.away : 0)) * fade);
     const fx = this.flick[0], fy = i.reach ? this.flick[1] : Math.min(0, this.flick[1]), far = Math.hypot(fx, fy) || 1, speed = far / F.over * Math.max(1, i.time);
-    const now = this.stuck?.t.wedged && !this.down ? clamp((speed - F.from) * F.per, 0, F.most) * Math.sqrt(power) : 0, fading = this.stuck ? this.burst * Math.exp(-dt / F.over) : 0; this.burst = Math.max(now, fading > 20 ? fading : 0);
+    const now = this.stuck?.t.wedged && !this.limp ? clamp((speed - F.from) * F.per, 0, F.most) * Math.sqrt(power) : 0, fading = this.stuck ? this.burst * Math.exp(-dt / F.over) : 0; this.burst = Math.max(now, fading > 20 ? fading : 0);
     if (now > 0 && now >= fading) {
       const v = this.view(); this.burstWay = unit(mad(mul(v.right, fx), i.reach ? v.up : this.d, fy)); }
     if (this.burst > 0) {
@@ -321,7 +339,7 @@ class Fighter {
   }
   /** The hand can't leave the arm, nor fold right back into the shoulder, nor go through the body. */
   hold() {
-    if (this.down) return;
+    if (this.limp) return;
     const S = this.p[SHOULDER[this.arm]], o = sub(this.h, S), d = len(o) || 1e-6, to = clamp(d, Rules.fold, Rules.reach);
     if (d !== to) {
       const n = mul(o, 1 / d), v = dot(sub(this.hv, this.v), n);
@@ -339,19 +357,61 @@ class Fighter {
 
   // --- The skeleton ---
   /** Does this joint simply go where it's put? */
-  led(j) { return !this.down && (j <= HEAD || (this.holds >= 1 && (j === ELBOW[this.arm] || j === WRIST[this.arm]))); }
+  led(j) { return !this.limp && (j <= HEAD || (this.holds >= 1 && (j === ELBOW[this.arm] || j === WRIST[this.arm]))); }
   weight(j) { return Weights[j] + (j === WRIST[1] && !this.shieldLost ? Rules.shield.weight : 0); }
   /** Has this limb nothing left to pull with? */
-  slack(j) { if (this.down) return true; const i = (j - 1) % 2; return j < 9 ? this.armPower(i) < Rules.uselessArm : this.broken.has(['right', 'left'][i] + ' knee'); }
+  slack(j) { if (this.limp) return true; const i = (j - 1) % 2; return j < 9 ? this.armPower(i) < Rules.uselessArm : this.broken.has(['right', 'left'][i] + ' knee'); }
   aim(j, x, dt) {
     const t = this.to[j], v = dt ? most(mul(sub(x, t.x), 1 / dt), 14) : ZERO; this.to[j] = { x, v, a: dt ? most(mul(sub(v, t.v), 1 / dt), 900) : ZERO };
   }
-  /** Where the trunk is. */
+  /** A push on the trunk or head, in newton-seconds: tips it, turns the shoulders, snaps the neck. */
+  sway(j, J) {
+    const B = Rules.balance;
+    if (j === HEAD) { this.hdom = add(this.hdom, mul(cross(this.hd, J), 1 / B.neck)); J = mul(J, 0.6); }
+    if (j < 2) { this.hipV += J[1] / 30; this.om = add(this.om, mul(cross(this.up, J), -0.25 / B.sway)); return; }
+    this.om = add(this.om, mul(cross(this.up, J), 1 / B.sway));
+    if (j !== HEAD) this.twV += dot(cross(sub(this.p[j], mix(this.p[2], this.p[3], 0.5)), J), this.up) / B.twist;
+  }
+  /** How well it can hold itself up. */
+  get steady() { return (0.35 + 0.325 * (this.legs[0] + this.legs[1])) * clamp((this.blood - 0.35) / 0.4, 0.4, 1) * (this.daze > 0 ? 0.55 : 1); }
+  /** Where the trunk is: held up by muscle, not nailed there. */
   trunk(dt) {
-    const y = 0.9 - 0.345 * this.low - Math.max(0, this.lean - 0.1) * 0.2, hip = add(this.pos, [0, y, 0]), up = add(mul(this.F, Math.sin(this.lean)), [0, Math.cos(this.lean), 0]);
-    const turned = k => add(mul(this.R, Math.cos(k)), mul(this.F, -Math.sin(k))), hr = turned(this.twist * 0.3), sr = turned(this.twist), nape = mad(hip, up, Trunk);
-    this.aim(0, mad(hip, hr, HalfHip), dt); this.aim(1, mad(hip, hr, -HalfHip), dt); this.aim(2, mad(nape, sr, HalfShoulder), dt); this.aim(3, mad(nape, sr, -HalfShoulder), dt); this.aim(HEAD, mad(nape, unit(add(up, UP)), Skull), dt);
+    const B = Rules.balance, t = this.time, turned = k => add(mul(this.R, Math.cos(k)), mul(this.F, -Math.sin(k))), rise = this.rising > 0;
+    const breath = Math.sin(t * (2 + 2.5 * (1 - this.breath)) + this.who) * (0.008 + 0.014 * (1 - this.breath)), up = this.upTo = unit(add(add(mul(this.F, Math.sin(this.lean) + breath), [0, Math.cos(this.lean), 0]), mul(this.R, 0.014 * Math.sin(t * 0.9 + this.who * 2))));
+    const lifted = this.feet ? this.feet.findIndex(g => g.t < 1) : -1, hipTo = 0.9 - 0.345 * this.low - Math.max(0, this.lean - 0.1) * 0.2 - (lifted >= 0 ? 0.018 : 0) - 0.12 * Math.min(1, Math.max(0, this.tilt - B.stagger) * 2) - 0.1 * (1 - this.steady);
+    if (!dt) { this.up = up; this.hd = unit(add(up, UP)); this.hipY = hipTo; this.tw = this.twist; }
+    else {
+      const hold = this.steady, k = (rise ? 5.2 : B.quick) ** 2, c = 2 * (rise ? 0.95 : B.damp) * (rise ? 5.2 : B.quick);
+      this.tilt = between(this.up, up);
+      // Starting and stopping leaves the weight of the trunk behind.
+      const jolt = mul(sub(this.v, this.vWas), 1); this.vWas = this.v; this.om = add(this.om, mul(cross(this.up, jolt), this.lunge > 0 ? -0.12 : -0.45));
+      this.om = mad(this.om, most(sub(mul(unit(cross(this.up, up), ZERO), this.tilt * k), mul(this.om, c)), (rise ? 90 : B.most) * hold), dt);
+      if (!rise) this.om = mad(this.om, unit(cross(up, this.up), ZERO), Math.sin(this.tilt) * B.topple * dt); // its own weight, once it leans
+      this.om = most(off(this.om, this.up), 9); this.up = unit(rotate(this.up, mul(this.om, dt)));
+      this.twV += ((this.twist - this.tw) * 196 - this.twV * 17) * dt; this.tw = clamp(this.tw + this.twV * dt, -1.3, 1.3);
+      const hq = rise ? 6 : 15; this.hipV += ((hipTo - this.hipY) * hq * hq * (rise ? 1 : hold) - this.hipV * hq * 1.3) * dt; this.hipY = Math.max(0.2, this.hipY + this.hipV * dt);
+      const face = unit(add(this.up, UP), this.up); this.hdom = mad(this.hdom, sub(mul(cross(this.hd, face), 260), mul(this.hdom, 17)), dt); this.hdom = most(off(this.hdom, this.hd), 16); this.hd = unit(rotate(this.hd, mul(this.hdom, dt)));
+      const a = between(this.up, this.hd); if (a > 0.75) this.hd = rotate(this.up, mul(unit(cross(this.up, this.hd)), 0.75));
+      const over = lifted >= 0 ? mul(sub(this.feet[1 - lifted].at, this.pos), 0.16) : ZERO; this.weightOver = mix(this.weightOver, over, 1 - Math.exp(-dt * 9)); // weight goes over the foot that's down
+    }
+    const u = this.up, hip = add(this.pos, [this.weightOver[0], this.hipY, this.weightOver[2]]); let hr = turned(this.tw * 0.3), sr = turned(this.tw);
+    if (rise && this.lay) { const q = smooth(1 - this.rising); hr = unit(mix(this.lay, hr, q), hr); sr = unit(mix(this.lay, sr, q), sr); }
+    hr = unit(off(hr, u), this.R); sr = unit(off(sr, u), hr); const nape = mad(hip, u, Trunk);
+    this.aim(0, mad(hip, hr, HalfHip), dt); this.aim(1, mad(hip, hr, -HalfHip), dt); this.aim(2, mad(nape, sr, HalfShoulder), dt); this.aim(3, mad(nape, sr, -HalfShoulder), dt); this.aim(HEAD, mad(nape, this.hd, Skull), dt);
     for (let j = 0; j <= HEAD; j++) { this.p[j] = this.to[j].x; this.pv[j] = this.to[j].v; }
+  }
+  /** Goes down, alive: everything lets go for a moment. */
+  floor() {
+    if (this.limp) return false;
+    this.floored = Rules.balance.floor; this.rising = 0; this.lying = 0; this.raised = 0; this.lunge = 0; this.touch.clear(); this.stuck = null; this.way = []; this.holds = 0; return true;
+  }
+  /** Lying there, then gathering itself: getting up starts from wherever the body ended. */
+  lie(dt) {
+    const p = this.p, hips = mix(p[0], p[1], 0.5), nape = mix(p[2], p[3], 0.5); this.pos = most([hips[0], 0, hips[2]], Rules.room); this.hipY = hips[1]; this.tilt = 0;
+    const calm = Math.max(...this.pv.map(len)) < 2.2; this.floored -= calm || this.lying > 0.45 ? dt : dt * 0.3; if (this.floored > 0) return;
+    this.floored = 0; this.rising = 1; this.up = unit(sub(nape, hips)); this.om = ZERO; this.hipV = 0; this.hd = unit(sub(p[HEAD], nape)); this.hdom = ZERO; this.lay = unit(sub(p[2], p[3])); this.weightOver = [hips[0] - this.pos[0], 0, hips[2] - this.pos[2]]; this.v = this.vWas = ZERO; this.tw = this.twist = this.twV = 0; this.holds = 0;
+    this.h = p[WRIST[this.arm]]; this.hv = this.w = ZERO; for (let j = 0; j < p.length; j++) this.to[j] = { x: p[j], v: ZERO, a: ZERO };
+    for (const i of [0, 1]) this.feet[i] = { at: [p[ANKLE[i]][0], 0, p[ANKLE[i]][2]], from: ZERO, t: 1, y: 0 };
   }
   /** Where every limb should be, standing. */
   stance(dt) {
@@ -382,7 +442,7 @@ class Fighter {
   /** One step of every joint: where it's meant to be, what pulls it there, how far it may bend. */
   limbs(dt) {
     const p = this.p; this.old = p.slice();
-    if (!this.down) { this.trunk(dt); this.stance(dt); }
+    if (!this.limp) { this.trunk(dt); this.stance(dt); }
     Hinges.forEach((h, k) => this.bends(h, k, dt));
     for (let j = 0; j < p.length; j++) {
       const t = this.to[j];
@@ -392,31 +452,34 @@ class Fighter {
         // Muscle: goes along with the movement by itself, and holds against anything else only as hard as it can.
         const shield = j === WRIST[1] && this.raised > 0, i = (j - 1) % 2;
         const can = (j >= 9 ? (j >= 11 ? Rules.ground : Rules.legs) * (0.4 + 0.6 * this.legs[i]) : shield ? Rules.shield.hold * Math.sqrt(this.armPower(1)) * (0.4 + 0.6 * Math.min(1, this.breath / 0.3)) : Rules.armRest) / this.weight(j);
-        this.pv[j] = mad(this.pv[j], add(most(add(mul(sub(t.x, p[j]), 4900), mul(sub(t.v, this.pv[j]), 140)), can), t.a), dt);
+        const easy = (j === ELBOW[1 - this.arm] || j === WRIST[1 - this.arm]) && this.raised < 0.05; // an arm with nothing to do swings along
+        this.pv[j] = mad(this.pv[j], add(most(add(mul(sub(t.x, p[j]), easy ? 420 : 4900), mul(sub(t.v, this.pv[j]), easy ? 19 : 140)), can), mul(t.a, easy ? 0.4 : 1)), dt);
       }
       p[j] = mad(p[j], this.pv[j], dt);
     }
-    const going = this.down && this.drift();
+    const going = this.limp && this.drift();
     // Bones keep their length.
     for (let n = 0; n < 6; n++) {
-      if (this.down) {
+      if (this.limp) {
         this.bone(0, 1, HalfHip * 2); this.bone(2, 3, HalfShoulder * 2); const d = Math.hypot(Trunk, HalfShoulder - HalfHip), x = Math.hypot(Trunk, HalfShoulder + HalfHip), s = Math.hypot(Skull, HalfShoulder);
         this.bone(0, 2, d); this.bone(1, 3, d); this.bone(0, 3, x); this.bone(1, 2, x); this.bone(2, HEAD, s); this.bone(3, HEAD, s);
         for (const i of HIP) if (len(sub(p[HEAD], p[i])) < 0.62) this.bone(i, HEAD, 0.62);
       }
       for (let i = 0; i < 2; i++) {
         this.bone(HIP[i], KNEE[i], Rules.thigh); this.bone(KNEE[i], ANKLE[i], Rules.shin);
-        if (this.down || i !== this.arm || this.holds < 1) { this.bone(SHOULDER[i], ELBOW[i], Rules.upper); this.bone(ELBOW[i], WRIST[i], Rules.lower); }
+        if (this.limp || i !== this.arm || this.holds < 1) { this.bone(SHOULDER[i], ELBOW[i], Rules.upper); this.bone(ELBOW[i], WRIST[i], Rules.lower); }
       }
       for (let j = 0; j < p.length; j++) if (!this.led(j)) { const low = j < 4 ? 0.11 : j === HEAD ? 0.09 : j >= 9 ? 0.075 : 0.045; if (p[j][1] < low) p[j] = [lerp(p[j][0], this.old[j][0], 0.25), low, lerp(p[j][2], this.old[j][2], 0.25)]; }
     }
-    if (!this.down && this.holds < 1) for (const j of [ELBOW[this.arm], WRIST[this.arm]]) p[j] = mix(p[j], this.to[j].x, smooth(this.holds));
+    if (!this.limp && this.holds < 1) for (const j of [ELBOW[this.arm], WRIST[this.arm]]) p[j] = mix(p[j], this.to[j].x, smooth(this.holds));
     this.stops();
-    for (let j = 0; j < p.length; j++) if (!this.led(j)) this.pv[j] = most(mul(sub(p[j], this.old[j]), 1 / dt), this.down ? Math.max(0.4, 7 - 4 * (this.lying = (this.lying || 0) + dt / p.length)) : 14); // a body comes to rest
+    for (let j = 0; j < p.length; j++) if (!this.led(j)) this.pv[j] = most(mul(sub(p[j], this.old[j]), 1 / dt), this.limp ? Math.max(0.4, 7 - 4 * (this.lying = (this.lying || 0) + dt / p.length)) : 14); // a body comes to rest
     if (going) {
       // A fallen body can't push itself along: bones and joints only pass movement on, and the floor only takes it away.
       const now = this.drift(), extra = [now[0] - going[0], Math.max(0, now[1] - Math.max(going[1], 0.05)), now[2] - going[2]], low = p[0][1] < 0.3 ? 1 - 4 * dt : 1;
-      for (let j = 0; j < p.length; j++) this.pv[j] = mul(sub(this.pv[j], extra), low);
+      // Muscle doesn't let go all at once: at first the parts still move together, so it crumples like a weight and not like string.
+      const tone = Math.max(0, 1 - (this.lying || 0) * 1.6) * 7 * dt;
+      for (let j = 0; j < p.length; j++) this.pv[j] = mul(mix(sub(this.pv[j], extra), sub(now, extra), tone), low);
     }
     this.place();
   }
@@ -441,7 +504,7 @@ class Fighter {
   /** The last word, from the body outward: every bone its length, and no joint further than it goes. */
   stops() {
     const p = this.p, up = unit(sub(mix(p[2], p[3], 0.5), mix(p[0], p[1], 0.5)));
-    if (this.down) { const n = mix(p[2], p[3], 0.5), h = unit(sub(p[HEAD], n)), a = between(up, h); if (a > 0.7) p[HEAD] = mad(n, rotate(up, mul(unit(cross(up, h)), 0.7)), Skull); }
+    if (this.limp) { const n = mix(p[2], p[3], 0.5), h = unit(sub(p[HEAD], n)), a = between(up, h); if (a > 0.7) p[HEAD] = mad(n, rotate(up, mul(unit(cross(up, h)), 0.7)), Skull); }
     Hinges.forEach((h, k) => {
       if (this.led(h.j)) return;
       const knee = h.breaks === 'knee', l1 = knee ? Rules.thigh : Rules.upper, l2 = knee ? Rules.shin : Rules.lower, was = p[h.j];
@@ -450,7 +513,7 @@ class Fighter {
       const s2 = clamp(s, -inw, outw), a2 = Math.abs(s) > 1.4 ? a : clamp(a, least, far);
       if (s2 !== s || a2 !== a) u = add(mul(out, Math.sin(s2)), add(mul(fwd, Math.sin(a2) * Math.cos(s2)), mul(up, -Math.cos(a2) * Math.cos(s2))));
       p[h.j] = mad(p[h.a], u, l1); if (this.led(h.c)) return; p[h.c] = add(p[h.c], sub(p[h.j], was));
-      if (this.down && knee) this.axis[k] = mix(this.axis[k], mul(right, -1), 0.05); // fallen, a leg still only turns so far in its hip
+      if (this.limp && knee) this.axis[k] = mix(this.axis[k], mul(right, -1), 0.05); // fallen, a leg still only turns so far in its hip
       this.axis[k] = unit(off(this.axis[k], u), unit(off(fwd, u)));
       const b = this.bent(k), broken = this.broken.has(h.name), ba = clamp(b.a, -(broken ? Broken : 0) - Give, Folds + Give), w = broken ? 1 : Aside, bs = clamp(b.side, -w, w);
       const c = add(mul(b.n, Math.sin(bs)), add(mul(b.u, Math.cos(ba) * Math.cos(bs)), mul(b.q, Math.sin(ba) * Math.cos(bs))));
@@ -471,10 +534,10 @@ class Fighter {
       let f = n === 3 ? hipF : chestF;
       if (n > 3) {
         const i = B.limb, h = this.axis[arm ? 2 + i : i];
-        if (B.kind === 'hand') { const w = p[WRIST[i]]; q.b = mad(w, !this.down && i === this.arm && this.holds >= 1 ? this.d : unit(sub(w, p[ELBOW[i]])), 0.055); if (q.b[1] < 0.04) q.b = [q.b[0], 0.04, q.b[2]]; }
+        if (B.kind === 'hand') { const w = p[WRIST[i]]; q.b = mad(w, !this.limp && i === this.arm && this.holds >= 1 ? this.d : unit(sub(w, p[ELBOW[i]])), 0.055); if (q.b[1] < 0.04) q.b = [q.b[0], 0.04, q.b[2]]; }
         if (B.kind === 'foot') {
           // A foot on the floor lies flat. Off it, it hangs from the shin.
-          const a = p[ANKLE[i]], s = unit(sub(a, p[KNEE[i]])), t = unit(off(cross(s, h), s)), loose = this.down ? 1 : clamp(len(sub(a, this.to[ANKLE[i]].x)) / 0.12 - 0.3, 0, 1);
+          const a = p[ANKLE[i]], s = unit(sub(a, p[KNEE[i]])), t = unit(off(cross(s, h), s)), loose = this.limp ? 1 : clamp(len(sub(a, this.to[ANKLE[i]].x)) / 0.12 - 0.3, 0, 1);
           const toe = unit(mix(unit(mad(this.F, this.R, i ? -0.6 : 0.1)), t, loose)), heel = mad(a, mix([0, -1, 0], s, loose), 0.06); q.a = mad(heel, toe, -0.03); q.b = mad(heel, toe, 0.15);
           for (const e of ['a', 'b']) if (q[e][1] < 0.036) q[e] = [q[e][0], 0.036, q[e][2]];
         }
@@ -493,12 +556,13 @@ class Fighter {
   yields(j) { return !this.led(j) ? 1 / this.weight(j) : j <= HEAD ? 1 / Rules.body : j === WRIST[this.arm] ? 1 / Rules.weight : 0.24; }
   heft(n, t) { let k = 0; for (const [j, u] of this.carried(n, t)) k += u * u * this.yields(j); return k; }
   push(n, t, J) {
+    if (n > 9 && !this.limp) this.hipV = Math.max(Math.min(this.hipV, -0.9), this.hipV - len(J) * 0.05); // a hit leg gives
     if (n >= 4 && !this.leaned) this.handled[Math.floor((n - 4) / 3)] += len(J);
     for (const [j, u] of this.carried(n, t)) {
       this.pv[j] = mad(this.pv[j], J, u * this.yields(j));
       if (!this.led(j)) continue;
       const flat = [J[0] * u, 0, J[2] * u];
-      if (j <= HEAD) this.v = mad(this.v, flat, 1 / Rules.body);
+      if (j <= HEAD) { this.v = mad(this.v, flat, 1 / Rules.body); this.sway(j, mul(J, u)); }
       else if (j === WRIST[this.arm]) this.hv = mad(this.hv, J, u / Rules.weight);
       else {
         this.v = mad(this.v, flat, 0.5 / Rules.body); this.hv = mad(this.hv, J, u / 2 / Rules.weight);
@@ -527,18 +591,22 @@ class Duel {
     const [a, b] = this.fighters;
     this.time += dt; this.clash -= dt;
     const pa = a.pos, pb = b.pos; a.walk(dt, pb); b.walk(dt, pa);
-    if (!a.down && !b.down) { const x = sub(b.pos, a.pos), l = len(x) || 1e-6; if (l < Rules.apart) { const m = mul(x, (Rules.apart - l) / l / 2); a.pos = sub(a.pos, m); b.pos = add(b.pos, m); } }
+    if (!a.down && !b.down) { const x = sub(b.pos, a.pos), l = len(x) || 1e-6; if (l < Rules.apart) { const m = mul(x, (Rules.apart - l) / l / 2); a.pos = sub(a.pos, m); b.pos = add(b.pos, m);
+      // Running into each other is a shove, for both.
+      const n = mul(x, 1 / l), hard = dot(sub(a.v, b.v), n); if (hard > 0.6 && !a.limp && !b.limp) { const J = mul(n, hard * 9); a.v = mad(a.v, n, -hard * 0.55); b.v = mad(b.v, n, hard * 0.55); b.sway(2, J); b.sway(3, J); a.sway(2, mul(J, -0.4)); a.sway(3, mul(J, -0.4)); if (hard > 1.5) this.tell({ type: 'shove', x: mix(a.p[2], b.p[2], 0.5), speed: hard }); } } }
     a.swing(dt); b.swing(dt);
-    if (!a.down && !b.down) { this.steel(a, b); this.guard(a, b); this.guard(b, a); } else this.met = null;
+    if (!a.limp && !b.limp) { this.steel(a, b); this.guard(a, b); this.guard(b, a); } else this.met = null;
     a.hold(); b.hold(); a.limbs(dt); b.limbs(dt);
     for (const f of this.fighters) { f.held = f.stuck; f.stuck = null; }
     this.strike(a, b, dt); this.strike(b, a, dt);
-    for (const f of this.fighters) { this.crack(f, dt); this.suffer(f, dt); }
+    for (const f of this.fighters) { this.crack(f, dt); this.suffer(f, dt); if (f.tilt > Rules.balance.fall && !f.rising) this.knock_down(f); }
     if (!this.over && (a.down || b.down)) {
       const other = a.down ? b : a; // whoever is bleeding out in the next second or two falls as well: both can lose
       if (other.down || this.time - (this.fell ??= this.time) > 1.6) this.over = { winner: a.down && b.down ? -1 : a.down ? 1 : 0 };
     }
   }
+
+  knock_down(f) { if (f.floor()) { f.tilt = 0; this.tell({ type: 'floor', on: f.who, x: f.p[0] }); } }
 
   /** Sword against sword: the two can't pass through each other. Whoever has more blade behind the contact gives way more. */
   steel(a, b) {
@@ -592,7 +660,7 @@ class Duel {
       c.t *= b.cut[n]; const s = 0.07 + c.s * (L - 0.07), bv = b.moves(n, c.t), o = b.outward(n, c.d < 1e-6 ? [0, 1, 0] : mul(c.x, 1 / c.d));
       const resting = t && t.kind === 'cut' && !t.wound && t.depth < 0.001 && s > L - 0.035; // a point laid on the skin can still be pushed in
       if (!t || resting) {
-        if (a.down || b.down) continue;
+        if (a.limp || b.down) continue;
         const v = sub(a.speed(s), bv), al = dot(v, a.d), across = len(off(v, a.d)), square = -dot(a.d, o.n), point = s > L - 0.035 && al > 0.3 && al > across * (len(a.w) < 5 ? 0.4 : 0.75) && square > 0.35;
         const leant = resting && a.input.reach && square > 0.6;
         if (!t || point || leant) {
@@ -651,7 +719,7 @@ class Duel {
     this.tell({ type: 'sever', on: b.who, by: a.who, n, at: b.cut[n], part: spec.label, way: a.speed(0.8) });
     if (n === 1) { b.bleed += 0.5; return this.drop(b, 'beheaded'); }
     b.bleed += leg ? 0.055 : 0.035; b.worst = { bleed: 1, say: `lost the ${['right ', 'left '][spec.limb]}${leg ? 'leg' : 'arm'}` };
-    if (leg) { b.legs[spec.limb] = 0; if (Math.max(...b.legs) < 0.05) this.drop(b, 'lost both legs'); }
+    if (leg) { b.legs[spec.limb] = 0; if (Math.max(...b.legs) < 0.05) this.drop(b, 'lost both legs'); else this.knock_down(b); }
     else { b.arms[spec.limb] = 0; if (spec.limb === 1) { b.shieldLost = true; b.raised = 0; } }
   }
   pierce(a, b, t, spec, bv) {
@@ -713,7 +781,7 @@ class Duel {
     if (f.strain > Rules.elbow && !f.down) { const h = Hinges[2 + f.arm]; if (!f.broken.has(h.name)) f.snap(h, f.strain); }
     f.strain *= Math.exp(-dt / 0.01);
     if (!f.snapped) return;
-    const { name, force, joint } = f.snapped; f.snapped = null; this.tell({ type: 'snap', on: f.who, name, force, joint, x: f.p[joint] });
+    const { name, force, joint } = f.snapped; f.snapped = null; if (name.includes('knee')) this.knock_down(f); this.tell({ type: 'snap', on: f.who, name, force, joint, x: f.p[joint] });
   }
   /** Which nerves, tendons and vessels the steel is touching now. */
   find(a, b, t) {
@@ -758,7 +826,7 @@ class Duel {
     }
   }
   drop(f, cause) {
-    if (f.down) return; f.down = true; f.cause = cause; f.raised = 0;
+    if (f.down) return; f.down = true; f.cause = cause; f.raised = 0; f.lying = 0; f.floored = 0; f.rising = 0;
     const way = dot(f.v, f.F) > 0.9 ? 1 : -1; for (const j of [2, 3, HEAD]) f.pv[j] = mad(f.pv[j], f.F, way * (j === HEAD ? 1.5 : 1.1)); this.tell({ type: 'down', on: f.who, cause });
   }
 }
@@ -791,6 +859,8 @@ class Bot {
     this.left -= dt; this.hold -= dt; this.up -= dt; this.spring -= dt; this.roundLeft -= dt; i.lunge = false; i.shield = this.up > 0; i.reach = false; this.down = (this.down || 0) - dt; i.crouch = this.down > 0;
     if (this.roundLeft <= 0) { this.roundLeft = 0.8 + this.rnd() * 1.5; this.round = [-0.6, 0, 0.6][Math.floor(this.rnd() * 3)]; }
     if (f.down || m.down) { i.move = [f.down ? -0.4 : 0, 0]; this.go(mad(mad(m.pos, m.F, 1), UP, 0.5), dt); return; }
+    if (m.limp) { this.state = 'back'; this.left = 0.5; return; }
+    if (f.limp || f.rising > 0.3) { if (this.state !== 'back') this.left = 0.3; this.state = 'back'; if (gap > 2.1) { this.go(mad(mad(m.pos, m.F, 1.1), UP, 1.35), dt); i.move = [0, 0]; return; } } // lets them get up
     if (m.wounds.length > (this.sore || 0)) { this.sore = m.wounds.length; if (this.state !== 'go') { this.state = 'back'; this.left = 0.45; } } // hurt? get away first
     const guard = () => { if (this.guarding) { this.go(this.ward(o, this.late * 0.6 + 0.05), dt, true); return; } const t = now * 1.9 + this.sway; this.go(add(mad(mad(m.pos, m.F, 1.1), m.R, 0.12 * Math.sin(t)), [0, 1.35 + 0.08 * Math.sin(t * 1.3), 0]), dt); };
 
@@ -847,7 +917,7 @@ class Bot {
   steer(to, dt, fast) { const k = 1 - Math.exp(-dt * (fast ? this.quick : Math.min(12, this.quick * 0.7))); this.at = this.me.input.aim = [0, 1].map(n => this.at[n] + (clamp(to[n], -1.1, 1.1) - this.at[n]) * k); }
   /** Where to hold the shield: on the side their blade is on, about where it would come in. */
   ward(o, t) {
-    const m = this.me, tip = this.later(o, t)[1], d = sub(tip, m.pos), x = clamp(dot(d, m.R), -0.55, 0.55), y = clamp(lerp(1.2, tip[1], 0.35), 0.75, 1.5) - 0.25 * m.low;
+    const m = this.me, tip = this.later(o, t)[1], d = sub(tip, m.pos), x = clamp(dot(d, m.R), -0.4, 0.4), y = clamp(lerp(1.2, tip[1], 0.35), 0.75, 1.5) - 0.25 * m.low;
     return add(mad(m.pos, unit(mad(mul(m.F, 0.5), m.R, x)), 1.15), [0, y, 0]);
   }
   /** Where their blade is `t` seconds from what was seen. */
