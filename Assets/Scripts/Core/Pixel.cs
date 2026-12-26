@@ -8,7 +8,7 @@ using UnityEngine;
 /// </summary>
 public static class Pixel
 {
-    static Color Hue(uint hex) => new Color((hex >> 16 & 255) / 255f, (hex >> 8 & 255) / 255f, (hex & 255) / 255f);
+    public static Color Hue(uint hex) => new Color((hex >> 16 & 255) / 255f, (hex >> 8 & 255) / 255f, (hex & 255) / 255f);
     public static readonly Color Ink = Hue(0x0b0a24), Navy = Hue(0x141a63), Blue = Hue(0x2b3fb8), Night = Hue(0x17123f), Plum = Hue(0x3a2a66),
         Mist = Hue(0xb7a6e6), Pale = Hue(0xdcd6f7), Gold = Hue(0xffd84a), Rust = Hue(0xe8542f), Red = Hue(0xd8322c), Rose = Hue(0xff9d8c), Green = Hue(0x1e8a45);
     /// <summary>Everybody's colour, deep enough for white numbers. The first two are also those of the two players in a match.</summary>

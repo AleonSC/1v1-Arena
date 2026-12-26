@@ -139,7 +139,7 @@ public partial class GameManager
         HearArcade(body, least, -1);
     }
 
-    public const int PersonSize = 31 + Outfit.Floats;
+    public const int PersonSize = 32 + Outfit.Floats;
 
     /// <summary>Everything about a guest that the other machines have to know.</summary>
     float[] Person(int p)
@@ -155,6 +155,7 @@ public partial class GameManager
         told.Add(g.Match); told.Add(g.Against); told.Add(g.View); told.Add(g.Red); told.Add(g.Blue); told.Add(g.Game);
         told.Add(g.Hover); told.Add(g.Put); told.Add(g.Pick);
         told.Add((float)g.Snack); told.Add((float)g.Fed);
+        told.Add(g.Parcels * 2 + (g.Letter ? 1 : 0));
         (Mine(p) ? Wears(p) : worn[p]).Write(told);
         return told.ToArray();
     }
@@ -174,15 +175,17 @@ public partial class GameManager
         farAt[p] = new Vector2(Mathf.Clamp(Next(), -4f, 4f), Mathf.Clamp(Next(), -4f, 4f)); farTurn[p] = Next(); g.Pace = Mathf.Clamp(Next(), 0f, 5f); farSteps[p] = Next();
         g.Seat = Whole(-1, Floor.Seats.Length - 1);
         if (g.Seat < 0 && (g.Down || g.Now == Doing.Rising)) g.Seat = 0;
-        g.Goal = (Use)Whole(0, (int)Use.Fridge); g.Mood = Next(); g.Spin = Next(); g.Sold = Next() != 0f;
+        g.Goal = (Use)Whole(0, (int)Use.Parcel); g.Mood = Next(); g.Spin = Next(); g.Sold = Next() != 0f;
         if (!here) { g.At = farAt[p]; g.Turn = farTurn[p]; g.Steps = farSteps[p]; }
         dimmer.Hear(p, Next(), Next()); tapes[p] = Whole(0, 1 << 20);
-        firstTo[p] = Whole(1, MaxWinScore); startAsks[p] = Whole(0, 1 << 20);
+        firstTo[p] = Whole(MinWinScore, MaxWinScore); startAsks[p] = Whole(0, 1 << 20);
         ballot.Set(p, Ballot.Join(Next(), Next(), Next()));
         g.Match = Whole(0, 255); g.Against = Whole(-1, Party.Most - 1); g.View = Whole(-1, Party.Most - 1);
         g.Red = Whole(0, 99); g.Blue = Whole(0, 99); g.Game = Whole(-1, ScenarioTypes.Length - 1);
         g.Hover = Whole(0, GameTable.Far); g.Put = Whole(0, GameTable.Tokens); g.Pick = Whole(0, GameTable.Picks); // what they mean is up to the game: see GameTable
         g.Snack = (Food)Whole(0, Kitchen.Menu.Length); g.Fed = (Food)Whole(0, Kitchen.Menu.Length);
+        int mail = Whole(0, 2 * Catalogue.Count + 1);
+        g.Letter = (mail & 1) != 0; g.Parcels = mail >> 1;
         worn[p] = Outfit.Read(d, ref at);
         if (!here) startsSeen[p] = startAsks[p]; // whatever they pressed before they came
     }
@@ -277,7 +280,7 @@ public partial class GameManager
     {
         Guest me = party.Guests[Me], first = party.Guests[host];
         if (me.Now == Doing.Dressing) CloseWardrobe(Me);
-        if (me.Now == Doing.Arcade) me.Set(Doing.Free);
+        if (me.Now == Doing.Arcade || me.Now >= Doing.Reading && me.Now <= Doing.Unboxing) me.Set(Doing.Free);
         if (plays && me.Tv != first.Tv)
         {
             int seat = party.Pick(me, Mathf.Max(0, first.Tv)); // they've come back for it, and have hardly got through the door

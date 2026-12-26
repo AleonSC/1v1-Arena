@@ -29,7 +29,7 @@ namespace Den
             public float On, Age; // how much of it there is, 0 to 1, and for how long
             public readonly List<Bit> Bits = new List<Bit>();
             public Transform Root;
-            public float Down;    // they sit
+            public float Down;    // they sit, or lie in front of the catalogue
         }
 
         /// <summary>One thing in it. Head: it belongs to their head, so whoever looks out of that doesn't see it.</summary>
@@ -65,7 +65,7 @@ namespace Den
                 if (now != c.Food && (c.On <= 0f || now != Food.None)) Begin(c, now, now == g.Snack && now != Food.None);
                 c.On = Mathf.MoveTowards(c.On, now == c.Food && now != Food.None ? 1f : 0f, dt * 2.2f);
                 c.Age += dt;
-                c.Down = Mathf.MoveTowards(c.Down, g.Down || g.Now == Doing.Sitting ? 1f : 0f, dt * 2.5f);
+                c.Down = Mathf.MoveTowards(c.Down, g.Down || g.Now == Doing.Sitting || g.Now == Doing.Reading ? 1f : 0f, dt * 2.5f);
                 bool shown = g.Here && c.Food != Food.None && c.On > 0f;
                 if (c.Root.gameObject.activeSelf != shown) c.Root.gameObject.SetActive(shown);
                 Shine(kids[p], c, shown, t);

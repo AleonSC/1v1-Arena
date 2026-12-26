@@ -10,7 +10,7 @@ namespace Den
     /// </summary>
     public sealed class DenRoom
     {
-        public enum Shot { Room, Tv, Wardrobe, Table, Shelf, Arcade, Fridge }
+        public enum Shot { Room, Tv, Wardrobe, Table, Shelf, Arcade, Fridge, Parcel }
 
         /// <summary>Something else is in front of the whole picture, so there's no need to draw the room.</summary>
         public bool Covered { set { if (cam.enabled == value) cam.enabled = !value; } }
@@ -35,6 +35,8 @@ namespace Den
         readonly DenTreats treats;
         /// <summary>The cabinet in the corner.</summary>
         public readonly DenArcade Arcade;
+        /// <summary>The catalogue, the shoebox, and what's in the mail.</summary>
+        public readonly DenShop Shop;
         /// <summary>Which guests are played at this machine, a bit each.</summary>
         public int Ours = 1;
 
@@ -124,6 +126,7 @@ namespace Den
             Kitchen = new DenKitchen(root.transform);
             treats = new DenTreats(root.transform);
             Arcade = new DenArcade(root.transform, room);
+            Shop = new DenShop(root.transform);
             var leaf = DenLook.Add("Door", root.transform);
             door = leaf.Root;
             door.localPosition = new Vector3(Floor.Hinge.x, 0f, Floor.Hinge.y);
@@ -180,7 +183,7 @@ namespace Den
             }
         }
 
-        /// <summary>One frame. tv: which one, and whom: the guest at the wardrobe, at the table, at the shelf, at the fridge or at the arcade, for those shots. eyes: who sees the room through their own, a bit each. light: how bright the lamps are.</summary>
+        /// <summary>One frame. tv: which one, and whom: the guest at the wardrobe, at the table, at the shelf, at the fridge, at the arcade or with a parcel, for those shots. eyes: who sees the room through their own, a bit each. light: how bright the lamps are.</summary>
         public void Step(Party party, Shot shot, int tv, int whom, int eyes, float light, float dt)
         {
             float t = Time.unscaledTime;
@@ -217,6 +220,7 @@ namespace Den
                 cables[p].Show(g.Here && (g.Plug > 0f || Kids[p].Stance.PadShown), Kids[p].CableEnd, Kids[p].CableWay, plugs[p], outs[p], g.Plug, p % 2 == 0 ? -1f : 1f, Kids[p].Held, g.Seat);
                 if (g.Here) Kids[p].Balls(balls, bodies++ * DenKid.BallCount);
             }
+            Shop.Step(party, Kids, dt);
             DenLook.Shade(balls, bodies * DenKid.BallCount);
             Kitchen.Step(party, Kids, t, dt);
             treats.Step(party, Kids, t, dt);
@@ -268,6 +272,12 @@ namespace Den
                 case Doing.Dressing: return cam.transform.position;
                 case Doing.Arcade: return Floor.ArcadeGlass;
                 case Doing.Snacking: return g.Clock < Den.Sim.Kitchen.ShutAt ? Floor.OnShelf(g.Snack) : g.Clock < Den.Sim.Kitchen.EatsAt(g.Snack) ? Floor.InMicro : new Vector3(g.At.x, 1.0f, g.At.y + 3f);
+                case Doing.Reading: case Doing.Closing: return new Vector3(Floor.Thing("Catalogue").At.x, 0.02f, Floor.Thing("Catalogue").At.y + 0.08f * Mathf.Sin(Time.unscaledTime * 0.9f));
+                case Doing.Mailing when g.Clock > 0f: return Floor.MailSlot;
+                case Doing.Fetching when !g.Boxed && g.Clock > 0f: return new Vector3(Floor.Doorstep.x, 0.15f, Floor.Doorstep.y);
+                case Doing.Unboxing:
+                    Vector3 to = Quaternion.Euler(0f, g.Turn, 0f) * Vector3.forward;
+                    return new Vector3(g.At.x, 0f, g.At.y) + (g.Clock < Guest.OpenedAt - 0.2f ? to * 0.38f + Vector3.up * 0.15f : to * 3f + Vector3.up * 1.2f);
                 default:
                     Vector3 ahead = Quaternion.Euler(0f, g.Turn, 0f) * Vector3.forward;
                     return friend && (face - new Vector3(g.At.x, face.y, g.At.y)).magnitude < 1.6f ? face : new Vector3(g.At.x, 1.05f, g.At.y) + ahead * 3f;
@@ -419,6 +429,14 @@ namespace Den
                 Vector3 along = new Vector3(0.6f, 0f, 0.8f), mid = new Vector3(g.x, 0f, g.y) - new Vector3(0.8f, 0f, -0.6f) * 0.62f;
                 toAt = mid - along * 2.5f + Vector3.up * 1.40f;
                 toLook = mid + Vector3.up * 0.72f;
+            }
+            else if (shot == Shot.Parcel)
+            {
+                // In front of whoever has a parcel, low enough to look into the box with them.
+                Vector2 g = party.Guests[whom].At;
+                Vector3 mid = new Vector3(g.x, 0f, g.y), ahead = Quaternion.Euler(0f, Floor.UnboxTurn, 0f) * Vector3.forward, side = new Vector3(ahead.z, 0f, -ahead.x);
+                toAt = mid + ahead * 2.35f - side * 0.35f + Vector3.up * 1.25f;
+                toLook = mid + ahead * 0.15f + Vector3.up * 0.62f;
             }
             else if (shot == Shot.Shelf)
             {

@@ -3,7 +3,7 @@ using Den.Sim;
 using UnityEngine;
 
 /// <summary>
-/// The kitchen, next to the nook: a fridge with what you've ordered in it. You open it, pick something, and eat it, and from then
+/// The kitchen, next to the nook: a fridge with what you've ordered from the catalogue in it. You open it, pick something, and eat it, and from then
 /// on everybody in the room can see what you had (Den/DenTreats.cs). It does something for you in your next match: see
 /// Den/Sim/Kitchen.cs for the menu and the rules, and here for how they get into a match. One snack a match.
 /// </summary>
@@ -89,7 +89,7 @@ public partial class GameManager
         var fridge = FridgeOf(cook);
         var g = party.Guests[cook];
         fridgeSays = fridge.Eaten != Food.None ? $"You've already had {Kitchen.Of(fridge.Eaten).Name.ToLower()}: play a match first"
-            : fridge.Of(picking) == 0 ? "None left" : party.AtFridge(g) ? "Somebody else is eating in here" : null;
+            : fridge.Of(picking) == 0 ? "None left: order some from the catalogue" : party.AtFridge(g) ? "Somebody else is eating in here" : null;
         if (fridgeSays != null) { refused = Time.unscaledTime; Sfx.PlayLocal(Sound.Bump, 0.5f); return; }
         fridge.Eat(picking);
         profiles[Slot(cook)].SaveFridge();
@@ -128,7 +128,7 @@ public partial class GameManager
         if (den.Find(Floor.OnShelf(picking) + new Vector3(0f, 0.15f, 0f), out var top)) Pixel.Arrow(top / UI.Scale - new Vector2(0f, Pixel.Tick(0.6f) ? 0f : 6f), 26f, 2, Pixel.Gold);
         bool padded = Controls.WalksOnPad(Devices(cook)), second = Devices(cook) == 1;
         string how = padded ? "Stick to choose, A to eat it, Y to leave" : second ? "Arrows to choose, Enter to eat it, down again to leave" : "WASD to choose, Space to eat it, or click  ·  Esc to leave";
-        Pixel.Say(new Rect(34, h - 60, w - 68, 40), $"{UI.Colored("One snack a match, and everybody can see what you had", Pixel.Gold)}  ·  {how}", 34, Color.white, TextAnchor.MiddleLeft);
+        Pixel.Say(new Rect(34, h - 60, w - 68, 40), $"{UI.Colored(left > 0 ? "One snack a match, and everybody can see what you had" : $"It's in the catalogue on the carpet, for {Catalogue.Money(dish.Price)}", Pixel.Gold)}  ·  {how}", 34, Color.white, TextAnchor.MiddleLeft);
     }
 
     // ------------------------------------------------------------------ what you hear
@@ -190,17 +190,6 @@ public partial class GameManager
         for (int side = 0; side < 2; side++) if (side == 0 || !Bot.Active) Spend(Make.Seats[side]); // whoever watches a bot play keeps theirs
     }
 
-    /// <summary>Somebody always leaves something: an empty fridge gets a leftover after a match.</summary>
-    void Leftover(int p)
-    {
-        var fridge = FridgeOf(p);
-        if (fridge.Count > 0) return;
-        var dish = Kitchen.Menu[Random.Range(0, Kitchen.Menu.Length)];
-        fridge.Put(dish.Food);
-        profiles[Slot(p)].SaveFridge();
-        Toast(dish.Name, "Leftovers in the fridge", Tint(p));
-    }
-
     bool MaySwap(int side) => phase == Phase.Briefing && !Wild && others && perks.MaySwap(side);
 
     /// <summary>The fortune cookie said so: another game instead of this one, which goes back under the others.</summary>
@@ -220,7 +209,7 @@ public partial class GameManager
     {
         if (Wild) return;
         int me = NetSession.Watching ? 2 : LocalPlayer; // 2: neither
-        float half = Mathf.Min(RoundsToWin, 5) * 30f + 160f; // the score's
+        const float half = 310f; // the score's
         for (int p = 0; p < 2; p++)
         {
             var dish = Kitchen.Of(perks.Ate[p]);

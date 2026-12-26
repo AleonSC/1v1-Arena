@@ -243,10 +243,11 @@ public partial class GameManager
             else if (g.Here)
             {
                 bool steered = ours && InDen && over == Over.None && phase != Phase.Connecting;
-                Vector2 stick = steered && g.Now != Doing.Dressing && g.Now != Doing.Arcade && shot != DenRoom.Shot.Tv ? WalkFor(p) : Vector2.zero;
+                Vector2 stick = steered && g.Now != Doing.Dressing && g.Now != Doing.Reading && g.Now != Doing.Arcade && shot != DenRoom.Shot.Tv ? WalkFor(p) : Vector2.zero;
                 if (p == Me && InDen) stick = Strolling(g, stick, dt);
                 if (homeward[p]) Leave(g);
                 else if (p == 1 && rival == Rival.Bot) party.Lead(g);
+                if (Mine(p)) StepMail(p, g);
                 float mood = g.Mood;
                 g.Step(dt, stick, party, InDen && den != null ? den.Facing(p) : null);
                 if (!InDen) g.Mood = mood; // the cheering can wait until they're back
@@ -320,6 +321,7 @@ public partial class GameManager
         doorWas = party.Door;
 
         Dimmed(dt);
+        Bell(dt);
         shot = Shoot();
         int eyes = Eyes();
         bool free = over == Over.None && phase != Phase.Connecting;
@@ -330,6 +332,7 @@ public partial class GameManager
         ShowGames();
         ShowKitchen();
         den.Trophies(profiles[0].Record);
+        den.Shop.Savings(profiles[0].Savings.Cents);
         den.Step(party, shot, tvAt, shot == DenRoom.Shot.Table ? TableEyes : shot == DenRoom.Shot.Shelf ? chooser : shot == DenRoom.Shot.Fridge ? cook : shot == DenRoom.Shot.Arcade ? party.Player : dresser, eyes, dimmer.Light, dt);
         StepRehearsal(dt);
         TableHeard();
@@ -358,6 +361,7 @@ public partial class GameManager
     DenRoom.Shot Shoot()
     {
         for (int p = 0; p < Party.Most; p++) if (Mine(p) && party.Guests[p].Now == Doing.Dressing) return DenRoom.Shot.Wardrobe;
+        for (int p = 0; p < Party.Most; p++) if (Mine(p) && party.Guests[p].Now == Doing.Unboxing) { dresser = p; return DenRoom.Shot.Parcel; }
         if (over == Over.Shelf) return DenRoom.Shot.Shelf;
         if (over == Over.Fridge) return DenRoom.Shot.Fridge;
         if (LocalAtTable && phase != Phase.Connecting) return DenRoom.Shot.Table;
@@ -398,7 +402,8 @@ public partial class GameManager
     /// <summary>On the way out: up, to the door, and gone.</summary>
     static void Leave(Guest g)
     {
-        if (g.Now == Doing.Free || g.Now == Doing.Dressing || g.Now == Doing.Arcade || g.Now == Doing.Walking && g.Goal != Use.Door) g.Go(Use.Door);
+        if (g.Now == Doing.Reading) g.StandUp();
+        else if (g.Now == Doing.Free || g.Now == Doing.Dressing || g.Now == Doing.Arcade || g.Now == Doing.Walking && g.Goal != Use.Door) g.Go(Use.Door);
         else if (g.Down) g.StandUp();
     }
 
@@ -410,6 +415,7 @@ public partial class GameManager
         if (Controls.EscapePressed()) { EscapeInDen(); return; }
         if (over == Over.Shelf) { ShelfKeys(Time.unscaledDeltaTime); return; }
         if (over == Over.Fridge) { FridgeKeys(Time.unscaledDeltaTime); return; }
+        if (over == Over.Catalogue) { CatalogueKeys(Time.unscaledDeltaTime); return; }
         if (over != Over.None) { if (!UI.Typing) FocusKeys(); return; }
         if (shot == DenRoom.Shot.Room && Controls.ViewPressed()) SwapView();
 
@@ -421,6 +427,7 @@ public partial class GameManager
             var g = party.Guests[p];
             if (!Mine(p) || !g.Here || homeward[p]) continue;
             if (g.Now == Doing.Dressing) { WardrobeKeys(p); continue; }
+            if (g.Now == Doing.Reading) { if (g.Clock > 0.3f && Controls.LocalPressed(Devices(p), Controls.Action)) g.StandUp(); continue; } // not yet, or not any more
             if (g.Now == Doing.Arcade) { if (Controls.LocalAway(Devices(p))) g.Set(Doing.Free); continue; } // see StepArcade
             if (shot == DenRoom.Shot.Tv) continue; // see TvStep
             if (g.Side >= 0 && g.Now == Doing.Seated && p == Me && Controls.SwapPressed()) { OpenShelf(p); return; }
@@ -433,7 +440,7 @@ public partial class GameManager
             else
             {
                 var use = g.Near(party, out int seat);
-                if (use != Use.None) Do(p, use, seat);
+                if (use != Use.None) Do(p, Really(use, p), seat);
             }
         }
         Pointing();
@@ -447,6 +454,7 @@ public partial class GameManager
     {
         if (UI.Typing) { UI.StopTyping(); return; }
         if (over == Over.Shelf && dealing >= 0) { CloseList(); return; }
+        if (over == Over.Catalogue) { if (sealedFor < 0f) CloseCatalogue(); return; }
         if (over != Over.None) { Show(over == Over.Settings && settingsFrom == Over.Menu ? Over.Menu : Over.None); return; }
         for (int p = 0; p < Party.Most; p++) if (Mine(p) && party.Guests[p].Now == Doing.Dressing) { CloseWardrobe(p); return; }
         if (ArcadePlayer >= 0) { party.Guests[ArcadePlayer].Set(Doing.Free); return; }
@@ -454,7 +462,7 @@ public partial class GameManager
         Show(Over.Menu);
     }
 
-    /// <summary>What a guest does with something in the room. Seats, the wardrobe, the arcade and the door are walked to first.</summary>
+    /// <summary>What a guest does with something in the room. Seats, the wardrobe, the arcade, the catalogue and the door are walked to first.</summary>
     void Do(int p, Use what, int seat)
     {
         var g = party.Guests[p];
@@ -464,6 +472,8 @@ public partial class GameManager
             case Use.Seat: g.Go(what, seat); break;
             case Use.Wardrobe: if (!party.Dressing(g)) g.Go(what); break;
             case Use.Arcade: if (!party.AtArcade(g)) g.Go(what); break;
+            case Use.Catalogue: if (!party.Reading(g)) g.Go(what); break;
+            case Use.Mail: case Use.Parcel: g.Go(what); break;
             case Use.Shelf: OpenShelf(p); break;
             case Use.Fridge: OpenFridge(p); break;
             case Use.Lights: dimmer.Press(p); break; // see Dim
@@ -523,7 +533,7 @@ public partial class GameManager
             return true;
         }
         for (int i = 0; i < Floor.Seats.Length; i++) if (!party.Taken(i, g) && Nearer(Use.Seat, i)) { pointed = Use.Seat; pointedSeat = i; }
-        foreach (var s in Floor.Spots) if (!(s.What == Use.Arcade && party.AtArcade(g) || s.What == Use.Fridge && party.AtFridge(g)) && Nearer(s.What, -1)) { pointed = s.What; pointedSeat = -1; }
+        foreach (var s in Floor.Spots) if (!(s.What == Use.Arcade && party.AtArcade(g) || s.What == Use.Fridge && party.AtFridge(g) || s.What == Use.Catalogue && party.Reading(g)) && Nearer(s.What, -1)) { pointed = Really(s.What, Me); pointedSeat = -1; }
 
         bool click = false;
         foreach (var e in clicks) click |= e.Down;
@@ -536,12 +546,12 @@ public partial class GameManager
         if (pointed == Use.None && own) return;
         if (pointed == Use.None) { g.Set(Doing.Free); g.Seat = -1; clickTo = Floor.Clear(floor); clickFor = 4f; return; }
         // Whatever isn't walked to by itself is reached on foot first.
-        if (pointed == Use.Seat || pointed == Use.Wardrobe || pointed == Use.Arcade) { g.Set(Doing.Free); Do(Me, pointed, pointedSeat); return; }
+        if (pointed == Use.Seat || pointed == Use.Wardrobe || pointed == Use.Arcade || pointed == Use.Catalogue) { g.Set(Doing.Free); Do(Me, pointed, pointedSeat); return; }
         if (pointed == Use.Shelf) { ToShelf(g); return; }
         if (pointed == Use.Fridge) { ToFridge(g); return; }
         foreach (var s in Floor.Spots)
         {
-            if (s.What != pointed) continue;
+            if (Really(s.What, Me) != pointed) continue;
             g.Set(Doing.Free); g.Seat = -1; clickTo = s.From; clickFor = 4f; clickUse = pointed;
             return;
         }
@@ -581,6 +591,8 @@ public partial class GameManager
             case Use.Fridge: return new Vector3(Floor.FridgeX, 1.20f, Floor.FridgeFront);
             case Use.Lights: return new Vector3(-1.68f, 1.2f, 2.5f);
             case Use.Arcade: return Floor.ArcadeGlass;
+            case Use.Catalogue: return new Vector3(Floor.Thing("Catalogue").At.x, 0.06f, Floor.Thing("Catalogue").At.y);
+            case Use.Mail: return Floor.MailSlot;
             default: return new Vector3(Floor.DoorX, 1.25f, 2.5f);
         }
     }
@@ -609,6 +621,7 @@ public partial class GameManager
         if (Passed(Doing.Unpacking, 1.75f)) Sfx.PlayLocal(Sound.Empty, 0.8f, 0.8f);
         if (Passed(Doing.Linked, 0f) && was == Doing.Unpacking) Sfx.PlayLocal(Sound.Ding, 0.45f, 1f + 0.25f * Mathf.Max(0, party.Port(g)));
         if (Passed(Doing.Packing, 0f)) Sfx.PlayLocal(Sound.Empty, 0.6f, 1.1f);
+        MailHeard(p, Passed);
         const float stride = 0.51f;
         if (g.Pace > 0.3f && (int)(g.Steps / stride) != (int)(steps / stride)) Sfx.PlayLocal(Sound.Land, 0.10f, 1.5f + 0.2f * ((int)(g.Steps / stride) % 2));
     }
@@ -669,7 +682,7 @@ public partial class GameManager
 
     Phase tallied;
 
-    /// <summary>Notes who won, for the wardrobe. On every machine for whoever plays at it.</summary>
+    /// <summary>Notes who won, for the wardrobe, and pays them. On every machine for whoever plays at it.</summary>
     void Tally()
     {
         if (phase == tallied) return;
@@ -677,6 +690,8 @@ public partial class GameManager
         tallied = phase;
         // Red and blue, by their numbers in the room. Whoever only watches has nothing to win.
         bool Plays(int side) => !Online ? side == 0 || !Bot.Active : !NetSession.Watching && Make.Seats[side] == Me;
+        if (phase == Phase.FaceOff) made[0] = made[1] = 0;
+        for (int side = 0; side < 2 && phase == Phase.Result; side++) if (Plays(side)) Paid(side, profiles[Slot(Make.Seats[side])]);
         if (phase == Phase.Result && hudScenario is Handoff handoff)
         {
             var deal = handoff.Deal;
@@ -698,8 +713,9 @@ public partial class GameManager
             {
                 party.Guests[Make.Seats[side]].Mood = side == champ ? 3.5f : -2.5f;
                 if (!Plays(side)) continue;
-                profiles[Slot(Make.Seats[side])].Record.Match(side == champ, Bot.Active && difficulty == 2, Online);
-                Leftover(Make.Seats[side]);
+                var one = profiles[Slot(Make.Seats[side])];
+                one.Record.Match(side == champ, Bot.Active && difficulty == 2, Online);
+                PaidOut(side, side == champ, one);
             }
         }
         else if (!InDen) return;
