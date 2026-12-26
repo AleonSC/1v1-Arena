@@ -96,7 +96,7 @@ namespace Fall
         void Speed(FallState s, Rect v)
         {
             var lamp = FallScene.Lamp(s.Level);
-            var r = new Rect(v.center.x - 122f, 92f, 244f, 58f);
+            var r = new Rect(v.center.x - 122f, 148f, 244f, 58f); // below the round's clock
             UI.Panel(r, Color.Lerp(Ink, new Color(lamp.r * 0.6f, lamp.g * 0.6f, lamp.b * 0.6f, 0.9f), level));
             UI.Text(new Rect(r.x + 14f, r.y + 4f, 130f, 34f), "LEVEL " + s.Level, 24, Color.Lerp(lamp, Color.white, 0.25f), TextAnchor.MiddleLeft, true, 1);
             UI.Text(new Rect(r.xMax - 104f, r.y + 4f, 90f, 34f), Clock(s.Time), 22, Color.white, TextAnchor.MiddleRight, true, 1);

@@ -149,7 +149,9 @@ namespace Fighting
         {
             Begin();
             view.Draw(g, sim, W, false, blend);
-            float w = W / 2 - 153; // up to the arena's scoreboard
+            // The bars end 340 of the arena's units from the middle, clear of its scoreboard. In a squarer window the picture begins below that.
+            bool below = OffY + 12 * Scale > 90 * UI.Scale;
+            float w = W / 2 - 16 - (below ? 137 : 340 * UI.Scale / Scale);
             for (int i = 0; i < 2; i++)
             {
                 var p = sim.P[i];
