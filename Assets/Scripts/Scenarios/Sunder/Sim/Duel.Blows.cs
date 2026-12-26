@@ -197,7 +197,7 @@ namespace Sunder.Sim
             else for (int k = 0; k < n.Bolts; k++)
             {
                 float fan = n.Bolts == 1 ? 0f : k * 2f - 1f;
-                Shoot(i, Mouth(i) + side * (fan * 0.5f + (f.Combo == 0 ? 0.4f : -0.4f)), (to + side * fan * 0.22f).normalized * Rules.BoltSpeed, n.BoltDamage * Rules.FormHurts[f.Form]);
+                Shoot(i, Mouth(i) + side * (fan * 0.5f + (f.Combo == 0 ? 0.4f : -0.4f)), (to + side * fan * Rules.BoltFan).normalized * Rules.BoltSpeed, n.BoltDamage * Rules.FormHurts[f.Form]);
             }
             Say(Ev.Bolt, i, Mouth(i));
         }

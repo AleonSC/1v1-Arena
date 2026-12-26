@@ -350,6 +350,21 @@ namespace Sunder.Tests
         }
 
         [Test]
+        public void LightBoltsHitARivalWhoStandsStill([Values(0, 1)] int who, [Values(4, 8, 12, 16, 20, 24, 28, 32, 40, 50)] int gap)
+        {
+            var d = Apart(gap);
+            int hits = 0;
+            for (int n = 0; n < 120; n++)
+            {
+                d.Events.Clear();
+                int held = n < 4 ? Btn.Blast : 0;
+                d.Step(who == 0 ? held : 0, who == 1 ? held : 0);
+                hits += d.Events.Count(e => e.Kind == Ev.BoltHit && e.Who == 1 - who);
+            }
+            Assert.AreEqual(Rules.Natures[who].Bolts, hits);
+        }
+
+        [Test]
         public void BeamsHeadOnLockAndWhoeverHammersWins()
         {
             var d = Apart(24f);

@@ -23,7 +23,7 @@ public class Skysunder : Scenario
         Rules = new[]
         {
             ("Transform", "Fighting and charging fill the gold bar. When it's full, go up a form: five, each stronger. Or spend it on your finale."),
-            ("Combo", "Tap Rush a few times, then Ki Blast to send them flying. Holding Rush does it too, and breaks a guard."),
+            ("Combo", "Tap Melee a few times, then Ki Blast to send them flying. Holding Melee does it too, and breaks a guard."),
             ("Follow up", "They're flying? Ki Blast appears in their way, Perception slams them down, Dash flies after them."),
             ("Guard", "Raised at the last moment it puts you behind them. So does pressing it just as a chaser appears."),
             ("Perception", "Turns blows, bolts and beams aside while your energy lasts. A full Smash goes through it."),
@@ -33,7 +33,7 @@ public class Skysunder : Scenario
         {
             new Briefing.Binding("Fly", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
             new Briefing.Binding("Up / down", "[Space] / [Ctrl]", "[Enter] / [Quote]", "[LB] / [LT]"),
-            new Briefing.Binding("Rush (hold: Smash)", "[Click]", "[Comma]", "[X]"),
+            new Briefing.Binding("Melee (hold: Smash)", "[Click]", "[Comma]", "[X]"),
             new Briefing.Binding("Ki Blast (hold: heavy)", "[Right click]", "[Period]", "[Y]"),
             new Briefing.Binding("Perception", "Hold [Q]", "Hold [/]", "Hold [B]"),
             new Briefing.Binding("Guard", "Hold [E]", "Hold [Right Ctrl]", "Hold [RB]"),

@@ -488,7 +488,7 @@ The controls are those of *Dragon Ball: Sparking! Zero*, in its Standard layout:
 |---|---|---|---|
 | Move | Left stick | W A S D | Arrows |
 | Up / down | LB / LT | Space / Left Ctrl (or C) | Enter / Quote |
-| Rush (hold: Smash) | X | Left click (or G) | `,` |
+| Melee (hold: Smash) | X | Left click (or G) | `,` |
 | Ki Blast (hold: heavy) | Y | Right click (or H) | `.` |
 | Perception (hold) | B | Q | `/` |
 | Guard (hold) | RB | E | Right Ctrl |
@@ -503,16 +503,16 @@ The controls are those of *Dragon Ball: Sparking! Zero*, in its Standard layout:
 | Look round | Right stick | | |
 | Hide the hints | Press left stick | | |
 
-- **Combos:** tap Rush up to five times. Ki Blast in the middle of it sends them flying (that's a Rush Chain), and so does holding Rush for a Smash. Hold ahead, back or a side to choose where they fly: ahead is up, back is down.
+- **Combos:** tap Melee up to five times. Ki Blast in the middle of it sends them flying (that's a Rush Chain), and so does holding Melee for a Smash. Hold ahead, back or a side to choose where they fly: ahead is up, back is down.
 - **Follow-ups:** while they fly, Ki Blast appears in their way and hits again (Vanishing Attack), Perception slams them down (Lightning Attack), and Dash flies after them (Dragon Homing).
 - **Guard at the last moment** and you're behind them, whatever they swing. Bolts go back where they came from. It also slips away from someone who appears in your way. A fully wound-up Smash breaks a guard that was up already.
 - **Perception** turns blows, bolts and beams aside, and drains your energy. Raised at the last moment, a blow costs nothing. A full Smash or a finale goes through it.
-- **Being hit?** Revenge Counter throws them back for half your energy. Or push ahead and press Rush just as the next blow lands (Super Counter): free, but you get one try.
+- **Being hit?** Revenge Counter throws them back for half your energy. Or push ahead and press Melee just as the next blow lands (Super Counter): free, but you get one try.
 - **Dash:** a quick step at your rival. Aside, back, up or down it can't be hit. **Dragon Dash** flies on by itself until it gets there; steer to go round, or press Dash to stop. **Vanishing Assault** puts you behind them from up to 16 m away.
 - **Five forms each:** fighting fills the gold bar, and Charge fills it faster. When it's full, Transform goes up a form, all the way to **White Heat** (shrugs off light blows, and its fists burn) or **The Deep** (turns a blast away every few seconds).
 - **Or your finale:** it needs a full gold bar too, and empties it. Eruption follows your rival and goes off under them; Maelstrom drags them in.
 - **Gamepad:** the further you push the stick, the faster you fly.
-- **Beams** that meet head on lock: hammer Rush, Ki Blast or Perception to push yours through.
+- **Beams** that meet head on lock: hammer Melee, Ki Blast or Perception to push yours through.
 - Smash someone into a basalt column and they go through it. M turns the music off.
 
 **Masquerade (seen from above):** a masked ball with thirty guests. Two of them are you and your rival, and nobody is marked, not even you.
@@ -1090,7 +1090,7 @@ All in `Scenarios/Sunder/Sim/Rules.cs`. Times are in frames, 60 a second:
 - `FlyPush`, `FlyStop` — how soon they get going, and how soon they stop; less = more of a glide
 - `Early` — how long a button pressed too early still counts
 - `SurgeRegen`, `SurgeGather`, `SurgeDealt`, `SurgeTaken` — how fast the gold bar fills; more = forms come sooner
-- `Tap` — how soon Rush has to be let go of for a light blow; held for longer it's a Smash
+- `Tap` — how soon Melee has to be let go of for a light blow; held for longer it's a Smash
 - `ParryWindow`, `CounterFrom`, `SuperWindow` — how exact a guard at the last moment, a slip away or a Super Counter has to be
 - `SenseDrain`, `SenseBlow`, `SenseBeam`, `RevengeCost` — what Perception and a Revenge Counter cost
 - `EruptDamage`, `SwirlDamage`, `SwirlBurst`, `ClashDamage` — finales and beam locks
