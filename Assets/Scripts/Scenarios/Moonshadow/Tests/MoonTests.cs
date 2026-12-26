@@ -343,6 +343,76 @@ namespace Moon.Tests
         }
 
         [Test]
+        public void TwoBlowsThatMeetStopEachOther()
+        {
+            foreach (Weapon w in Enum.GetValues(typeof(Weapon)))
+                foreach (float late in new[] { 0f, 0.05f })
+                {
+                    var sim = Face(w, w);
+                    var cut = new Pad { Light = true };
+                    var cues = new List<Cue>();
+                    if (late > 0f) cues.AddRange(Run(sim, late, cut)); else sim.Pads[0] = cut;
+                    cues.AddRange(Run(sim, 0.3f, late > 0f ? default : cut, cut));
+                    Assert.AreEqual(1, cues.Count(c => c.Kind == CueKind.Clash), w + " " + late);
+                    foreach (var n in sim.Ninjas) Assert.AreEqual(Rules.Health, n.Health, w + " " + late);
+                    Assert.Greater((sim.Ninjas[0].Pos - sim.Ninjas[1].Pos).magnitude, 1.6f, w + ": they didn't recoil");
+                    // Neither is any better off
+                    Assert.AreEqual(sim.Ninjas[0].Stun, sim.Ninjas[1].Stun, 0.001f);
+                }
+        }
+
+        [Test]
+        public void AHeavyGoesThroughALight()
+        {
+            var sim = Face(Weapon.Katana, Weapon.Katana);
+            Run(sim, 0.2f, new Pad { Heavy = true });
+            var cues = Run(sim, 0.2f, default, new Pad { Light = true });
+            Assert.IsFalse(cues.Any(c => c.Kind == CueKind.Clash));
+            Assert.IsTrue(cues.Any(c => c.Kind == CueKind.HeavyHit || c.Kind == CueKind.Hit));
+        }
+
+        [Test]
+        public void ADodgeGetsOutOfTheWayOfAHeavyAndCostsBreath()
+        {
+            foreach (var way in new[] { new Vector2(1f, 0f), new Vector2(0f, -1f), Vector2.zero })
+            {
+                var sim = Face(Weapon.Katana, Weapon.Katana);
+                var b = sim.Ninjas[1];
+                Vector3 from = b.Pos;
+                Run(sim, 0.2f, new Pad { Heavy = true }, new Pad { Guard = true, Move = way });
+                var cues = Run(sim, 0.5f, default, new Pad { Guard = true, Dash = true, Move = way });
+                Assert.AreEqual(1, cues.Count(c => c.Kind == CueKind.Dodge));
+                Assert.IsFalse(cues.Any(c => c.Kind == CueKind.HeavyHit || c.Kind == CueKind.Block));
+                Assert.AreEqual(Rules.Health, b.Health);
+                Assert.Greater((b.Pos - from).magnitude, 2.4f);
+                Assert.Less(b.Breath, 1f - Rules.DodgeCost * 0.9f);
+                // There's only breath for so many
+                int more = 0;
+                for (int i = 0; i < 6; i++) { more += Run(sim, 0.05f, default, new Pad { Guard = true, Dash = true }).Count(c => c.Kind == CueKind.Dodge); more += Run(sim, 0.45f, default, new Pad { Guard = true }).Count(c => c.Kind == CueKind.Dodge); }
+                Assert.That(more, Is.InRange(1, 3));
+            }
+        }
+
+        [Test]
+        public void AFeintCallsAHeavyOffButOnlyEarly()
+        {
+            foreach (Weapon w in Enum.GetValues(typeof(Weapon)))
+            {
+                var sim = Face(w, Weapon.Katana);
+                Run(sim, 0.1f, new Pad { Heavy = true });
+                var cues = Run(sim, 0.6f, new Pad { Guard = true });
+                Assert.IsTrue(cues.Any(c => c.Kind == CueKind.Feint), w.ToString());
+                Assert.IsTrue(sim.Ninjas[0].Guarding);
+                Assert.AreEqual(Rules.Health, sim.Ninjas[1].Health);
+                sim = Face(w, Weapon.Katana);
+                Run(sim, 0.28f, new Pad { Heavy = true });
+                cues = Run(sim, 0.3f, new Pad { Guard = true });
+                Assert.IsFalse(cues.Any(c => c.Kind == CueKind.Feint), w.ToString());
+                Assert.Less(sim.Ninjas[1].Health, Rules.Health);
+            }
+        }
+
+        [Test]
         public void TheSaiCatchABlade()
         {
             var sim = Face(Weapon.Katana, Weapon.Sai);

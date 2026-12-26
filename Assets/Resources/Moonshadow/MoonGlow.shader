@@ -1,5 +1,5 @@
 // Light on nothing at all, on sheets the game puts up: the ring of light round a lantern (0), the trail of a blade (1: along
-// its u, the edge at v = 1), and rings on the ground (2).
+// its u, the edge at v = 1), rings on the ground (2), a glint of steel (3) and the ring that goes out from a hard blow (4).
 Shader "Moonshadow/Glow"
 {
     Properties { _Color ("Colour", Vector) = (1, 1, 1, 1) _Shape ("Shape", Float) = 0 }
@@ -34,9 +34,9 @@ Shader "Moonshadow/Glow"
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_TRANSFER_INSTANCE_ID(v, o);
                 o.pos = UnityObjectToClipPos(v.vertex);
-                if (_Shape < 0.5)
+                if (_Shape < 0.5 || _Shape > 2.5)
                 {
-                    // A ring of light faces whoever looks, a little on this side of what makes it.
+                    // These face whoever looks, a little on this side of what makes them.
                     float3 at = mul(unity_ObjectToWorld, float4(0.0, 0.0, 0.0, 1.0)).xyz, to = normalize(_WorldSpaceCameraPos - at);
                     float size = length(mul((float3x3)unity_ObjectToWorld, float3(1.0, 0.0, 0.0)));
                     at += to * 0.22 + (UNITY_MATRIX_V[0].xyz * v.vertex.x + UNITY_MATRIX_V[1].xyz * v.vertex.y) * size;
@@ -54,7 +54,22 @@ Shader "Moonshadow/Glow"
                 float2 q = i.uv * 2.0 - 1.0;
                 float r = length(q), a;
                 if (_Shape < 0.5) { float k = saturate(1.0 - r); a = k * k * (0.35 + 0.65 * k * k); }
-                else if (_Shape < 1.5) a = i.uv.x * i.uv.x * (0.12 + 0.88 * pow(i.uv.y, 3.0)) * smoothstep(1.02, 0.94, i.uv.y) * i.color.a;
+                else if (_Shape < 1.5)
+                {
+                    // Wide behind the blade and gone at its own tail, with a thin bright line where the point went.
+                    float thin = lerp(0.55, 0.0, i.uv.x), y = saturate((i.uv.y - thin) / (1.0 - thin));
+                    a = i.uv.x * i.uv.x * (0.10 + 0.70 * y * y * y) * smoothstep(1.02, 0.95, i.uv.y) * step(thin, i.uv.y);
+                    a += 1.5 * i.uv.x * i.uv.x * i.uv.x * smoothstep(0.88, 0.97, i.uv.y) * smoothstep(1.02, 0.97, i.uv.y);
+                    a *= i.color.a;
+                }
+                else if (_Shape > 3.5) a = smoothstep(0.16, 0.0, abs(r - 0.8)) * smoothstep(1.0, 0.8, r);
+                else if (_Shape > 2.5)
+                {
+                    // Four points, the ones to the sides longer
+                    float2 s = abs(q);
+                    float k = saturate(1.0 - r);
+                    a = k * k * k * k * 1.5 + smoothstep(0.05, 0.0, s.y) * pow(saturate(1.0 - s.x), 3.0) + 0.7 * smoothstep(0.05, 0.0, s.x) * pow(saturate(1.0 - s.y * 1.6), 3.0);
+                }
                 else a = smoothstep(0.12, 0.0, abs(r - 0.82)) + 0.10 * smoothstep(0.82, 0.5, r);
                 return float4(c.rgb * (a * c.a), 1.0);
             }

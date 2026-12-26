@@ -10,7 +10,7 @@ namespace Moon.Sim
     public sealed partial class Ninja
     {
         float jumpAsked = 9f, duckAsked = 9f, offGround, breathWait, carry, regrab, wallAgain, slideEnded = 9f, vaultEnded = 9f;
-        bool wallUsed, jumped, climbing;
+        bool wallUsed, jumped, climbing, dashWas, dodges;
         int chain, passLine = -1;
         float slideSpeed, passFor;
         Vector3 lastWall, slideWay;
@@ -40,7 +40,10 @@ namespace Moon.Sim
             if (!Alive) { Fallen(dt); return; }
 
             Vector3 wish = Vector3.ClampMagnitude(Right * pad.Move.x + Forward * pad.Move.y, 1f);
+            bool fresh = pad.Dash && !dashWas;
+            dashWas = pad.Dash;
             Breathe(pad, wish, dt);
+            if (fresh && pad.Guard) Dodge(wish);
             switch (Mode)
             {
                 case Mode.Ground: OnGround(pad, wish, dt); break;
@@ -377,8 +380,30 @@ namespace Moon.Sim
             if (v > Rules.Run) carry = v;
         }
 
+        /// <summary>Out of a guard and out of the way: nothing touches it for a moment.</summary>
+        void Dodge(Vector3 wish)
+        {
+            if (Mode != Mode.Ground || Act != Act.None || IsShadow || Aiming || Wading || Poison > 0f || Hobbled > 0f || Breath < Rules.DodgeCost) return;
+            Breath -= Rules.DodgeCost;
+            breathWait = Rules.BreathWait;
+            Guarding = Dashing = Sneaking = false;
+            Vel = (wish.sqrMagnitude > 0.1f ? Flat(wish) : -Forward) * Rules.DodgeSpeed;
+            safe = Mathf.Max(safe, Rules.DodgeSafe);
+            Go(Mode.Roll);
+            dodges = true;
+            sim.Cue(CueKind.Dodge, Who, Pos, 1f, Flat(Vel));
+            sim.Noise(Who, Pos, Rules.HearRun);
+        }
+
         void Rolling(in Pad pad, Vector3 wish, float dt)
         {
+            if (dodges)
+            {
+                if (!Slip(dt) || ModeFor < Rules.RollFor) return;
+                Vel = Flat(Vel) * Rules.Guarding;
+                Go(Mode.Ground);
+                return;
+            }
             float p = ModeFor / Rules.RollFor;
             Vector3 way = Flat(Vel);
             if (wish.sqrMagnitude > 0.1f) way = Vector3.RotateTowards(way, Flat(wish), 2.5f * dt, 0f);

@@ -111,7 +111,7 @@ namespace Moon.Sim
             LineOn = -1;
             Unseen = Calm = 10f;
             carry = 0f;
-            wallUsed = false;
+            wallUsed = dashWas = dodges = false;
             Equip();
             ResetFight();
         }
@@ -126,6 +126,7 @@ namespace Moon.Sim
             if (Mode == Mode.Line && mode != Mode.Line) LineOn = -1;
             Mode = mode;
             ModeFor = 0f;
+            dodges = false;
         }
     }
 }

@@ -290,6 +290,14 @@ namespace UnityEngine
             return new Quaternion(q.x * n, q.y * n, q.z * n, q.w * n);
         }
 
+        public static float Angle(Quaternion a, Quaternion b) => 2f * Mathf.Acos(Mathf.Min(1f, Mathf.Abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w))) * Mathf.Rad2Deg;
+        public static Quaternion RotateTowards(Quaternion a, Quaternion b, float step) { float d = Angle(a, b); return d < 0.0001f ? b : Slerp(a, b, step / d); }
+        public static Quaternion FromToRotation(Vector3 a, Vector3 b)
+        {
+            var round = Vector3.Cross(a, b);
+            return AngleAxis(Vector3.Angle(a, b), round.sqrMagnitude > 1e-10f ? round : Vector3.Cross(a, Mathf.Abs(a.x) < 0.9f ? Vector3.right : Vector3.up));
+        }
+
         public static Quaternion operator *(Quaternion a, Quaternion b) => new Quaternion(
             a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
             a.w * b.y + a.y * b.w + a.z * b.x - a.x * b.z,
@@ -300,6 +308,32 @@ namespace UnityEngine
             var u = new Vector3(q.x, q.y, q.z);
             var t = 2f * Vector3.Cross(u, v);
             return v + q.w * t + Vector3.Cross(u, t);
+        }
+    }
+
+    /// <summary>Turns, stretches and moves; the bottom row is always 0 0 0 1.</summary>
+    public struct Matrix4x4
+    {
+        /// <summary>What it makes of the three axes, and of the origin.</summary>
+        public Vector3 X, Y, Z, At;
+
+        public static Matrix4x4 identity => new Matrix4x4 { X = Vector3.right, Y = Vector3.up, Z = Vector3.forward };
+        public static Matrix4x4 TRS(Vector3 at, Quaternion turn, Vector3 size) => new Matrix4x4 { X = turn * Vector3.right * size.x, Y = turn * Vector3.up * size.y, Z = turn * Vector3.forward * size.z, At = at };
+
+        public Vector3 MultiplyVector(Vector3 v) => X * v.x + Y * v.y + Z * v.z;
+        public Vector3 MultiplyPoint3x4(Vector3 p) => MultiplyVector(p) + At;
+        public static Matrix4x4 operator *(Matrix4x4 a, Matrix4x4 b) => new Matrix4x4 { X = a.MultiplyVector(b.X), Y = a.MultiplyVector(b.Y), Z = a.MultiplyVector(b.Z), At = a.MultiplyPoint3x4(b.At) };
+
+        public Matrix4x4 inverse
+        {
+            get
+            {
+                float d = 1f / Vector3.Dot(X, Vector3.Cross(Y, Z));
+                Vector3 a = Vector3.Cross(Y, Z) * d, b = Vector3.Cross(Z, X) * d, c = Vector3.Cross(X, Y) * d; // its rows
+                var m = new Matrix4x4 { X = new Vector3(a.x, b.x, c.x), Y = new Vector3(a.y, b.y, c.y), Z = new Vector3(a.z, b.z, c.z) };
+                m.At = m.MultiplyVector(At) * -1f;
+                return m;
+            }
         }
     }
 }

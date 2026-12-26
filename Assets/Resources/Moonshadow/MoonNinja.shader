@@ -1,4 +1,4 @@
-// The ninja: one mesh, bent here by sixteen bones. Its paint's alpha says how shiny it is; past a half it is steel.
+// The ninja: one mesh, bent here by the bones of MoonBody.cs. Its paint's alpha says how shiny it is; past a half it is steel.
 Shader "Moonshadow/Ninja"
 {
     Properties
@@ -66,7 +66,8 @@ Shader "Moonshadow/Ninja"
                 float3 light = MoonLit(m, i.world, v, moon, (int)_State.w);
                 // A thin line of sky along the edges, so that somebody in black can be told from the night behind them.
                 float rim = pow(1.0 - saturate(dot(n, v)), 3.2);
-                light += float3(0.085, 0.125, 0.21) * rim * (0.6 + 0.9 * moon) * saturate(n.y * 0.5 + 0.7) * (1.0 - _State.y);
+                float3 sky = lerp(float3(0.085, 0.125, 0.21), MoonLinear(_Tint.rgb) * 0.24, 0.22);
+                light += sky * rim * (0.6 + 0.9 * moon) * saturate(n.y * 0.5 + 0.7) * (1.0 - _State.y);
                 light += float3(0.9, 0.85, 0.75) * _State.x * (0.05 + rim * 0.8);
                 light += float3(0.13, 0.05, 0.28) * _State.y * rim * 1.6;
                 return MoonEnd(light, i.world, 1.0);

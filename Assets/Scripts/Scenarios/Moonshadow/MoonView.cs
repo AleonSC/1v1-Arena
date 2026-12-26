@@ -39,6 +39,15 @@ namespace Moon
         readonly Eye[] eyes = new Eye[2];
         readonly MoonAudio audio;
         public readonly MoonHud Hud;
+        /// <summary>Light that flashes up and is gone: glints on steel (3 in MoonGlow.shader) and rings (4).</summary>
+        struct Flash { public MeshRenderer On; public Vector4 Color; public float Age, For, From, To; }
+        readonly Flash[] flashes = new Flash[8];
+        int nextFlash;
+        /// <summary>Where each of them was a moment ago, when it dodged; and whether its heavy has given itself away yet.</summary>
+        readonly MeshRenderer[] left = new MeshRenderer[2];
+        readonly float[] leftFor = new float[2];
+        readonly bool[] glinted = new bool[2];
+        static readonly MaterialPropertyBlock paint = new MaterialPropertyBlock();
         int heard = -1, round = -1;
         float wisps;
 
@@ -54,6 +63,19 @@ namespace Moon
             {
                 ninjas[p] = new MoonNinja(root, p);
                 ninjas[p].Tint(Make.PlayerColors[p]);
+                var was = MoonLook.New("Ghost left " + p, "MoonGhost");
+                was.SetFloat("_Test", 4f);
+                was.SetFloat("_Body", 0.2f);
+                left[p] = MoonNinja.Skin(root, was, false);
+                left[p].enabled = false;
+            }
+            for (int i = 0; i < flashes.Length; i++)
+            {
+                bool star = i % 2 == 0;
+                var glow = MoonLook.New(star ? "Glint" : "Wave", "MoonGlow");
+                glow.SetFloat("_Shape", star ? 3f : 4f);
+                flashes[i].On = MoonLook.Surface("Flash", root, MoonLook.Sheet, glow);
+                flashes[i].On.enabled = false;
             }
             for (int p = 0; p < 2; p++)
             {
@@ -138,6 +160,7 @@ namespace Moon
             village.Update(s, light, moving);
             light.Update(s, moving, 1f);
             Little(s, moving);
+            Flashes(s, moving);
             for (int p = 0; p < 2; p++) { Follow(s, p, dt); Ghosts(s, p, moving); }
             audio.Update(s, dt);
             Hud.Tick(s, dt);
@@ -301,6 +324,57 @@ namespace Moon
 
         // ---------------------------------------------------------------- small things
 
+        /// <summary>A star of light, or a ring that opens.</summary>
+        void Shine(Vector3 at, bool star, Color c, float from, float to, float seconds)
+        {
+            int i = nextFlash = (nextFlash + 2) % flashes.Length;
+            if (!star) i++;
+            ref var f = ref flashes[i];
+            f.On.transform.localPosition = at;
+            f.On.enabled = true;
+            f.Color = c; f.From = from; f.To = to; f.For = seconds; f.Age = 0f;
+            Show(ref f);
+        }
+
+        static void Show(ref Flash f)
+        {
+            float t = f.Age / f.For;
+            f.On.transform.localScale = Vector3.one * Mathf.Lerp(f.From, f.To, 1f - (1f - t) * (1f - t));
+            var c = f.Color;
+            c.w *= (1f - t) * (1f - t);
+            paint.Clear();
+            paint.SetVector(color, c);
+            f.On.SetPropertyBlock(paint);
+        }
+
+        void Flashes(MoonState s, float dt)
+        {
+            for (int i = 0; i < flashes.Length; i++)
+            {
+                if (!flashes[i].On.enabled || dt <= 0f) continue;
+                if ((flashes[i].Age += dt) >= flashes[i].For) flashes[i].On.enabled = false; else Show(ref flashes[i]);
+            }
+            for (int p = 0; p < 2; p++)
+            {
+                var f = s.Ninjas[p];
+                if (left[p].enabled)
+                {
+                    if ((leftFor[p] -= dt) <= 0f) left[p].enabled = false;
+                    else { var c = Color.Lerp(Make.PlayerColors[p], Pale, 0.6f); left[p].sharedMaterial.SetVector(color, new Vector4(c.r, c.g, c.b, 0.55f * leftFor[p] / Left)); }
+                }
+                // The moon catches the blade of a heavy once there's no way back from it: that's when to parry or get away.
+                bool sure = f.Act == Act.Heavy && f.ActFor >= f.Blow.Wind * Rules.Feint;
+                if (sure && !glinted[p] && f.ActFor < f.Blow.Wind + 0.05f)
+                    Shine(ninjas[p].Blade(f.Kit.Weapon == Weapon.Sai ? 0.4f : 0.75f), true, f.Kit.Weapon == Weapon.Bo ? new Color(1f, 0.82f, 0.55f, 0.8f) : new Color(0.85f, 0.93f, 1f, 1.2f), 0.75f, 0.35f, 0.2f);
+                glinted[p] = sure;
+            }
+        }
+
+        const float Left = 0.32f;
+
+        /// <summary>The picture jumps a little closer, and slides back.</summary>
+        void Kick(int p, float by) => eyes[p].Wide -= by;
+
         void Puff(Vector3 at, int many, float size, float speed, Color c)
         {
             for (int i = 0; i < many; i++)
@@ -356,6 +430,7 @@ namespace Moon
                     ninjas[c.Who].Hit(s.Ninjas[c.Who], c.Dir, big ? 1f : 0.55f, big ? 1f : 0.7f);
                     if (s.Ninjas[1 - c.Who].Kit.Weapon == Weapon.Bo) Puff(c.At, 4, 0.4f, 1.5f, Dust); else Blood(c.At, c.Dir, big ? 14 : 7);
                     Fx.Sparks(root, c.At, new Color(1f, 0.9f, 0.8f), big ? 9 : 4, 3.5f, 0.06f, 0.22f, 2f);
+                    if (big) { Shine(c.At, true, new Color(1f, 0.9f, 0.78f, 1f), 0.5f, 1.2f, 0.16f); Kick(0, 3f); Kick(1, 3f); }
                     Shake(c.Who, big ? 0.55f : 0.3f);
                     Shake(1 - c.Who, big ? 0.3f : 0.12f);
                     break;
@@ -367,10 +442,26 @@ namespace Moon
                 case CueKind.Parry:
                     Sparks(c.At, 34, 7.5f, 3.2f);
                     Fx.Ember(root, c.At, new Color(1f, 0.93f, 0.75f), 0.75f, 0.2f, Vector3.zero);
+                    Shine(c.At, true, new Color(1f, 0.86f, 0.6f, 1.6f), 1.1f, 2.6f, 0.24f);
+                    Shine(c.At, false, new Color(1f, 0.8f, 0.5f, 0.7f), 0.3f, 2.8f, 0.34f);
+                    Kick(0, 6f); Kick(1, 6f);
                     Shake(0, 0.35f); Shake(1, 0.35f);
                     break;
+                case CueKind.Clash:
+                    Sparks(c.At, 14 + (int)(14 * c.Size), 6f, 1.6f + 1.2f * c.Size);
+                    Shine(c.At, true, new Color(0.95f, 0.95f, 1f, 0.9f + 0.6f * c.Size), 0.7f, 1.3f + 0.8f * c.Size, 0.18f);
+                    if (c.Size > 0.8f) Shine(c.At, false, new Color(0.7f, 0.82f, 1f, 0.5f), 0.3f, 2.2f, 0.3f);
+                    Kick(0, 2f + 2f * c.Size); Kick(1, 2f + 2f * c.Size);
+                    for (int p = 0; p < 2; p++) { ninjas[p].Hit(s.Ninjas[p], p == c.Who ? -c.Dir : c.Dir, 0.35f, 0f); Shake(p, 0.2f + 0.2f * c.Size); }
+                    break;
+                case CueKind.Dodge:
+                    Puff(c.At, 6, 0.6f, 1.7f, Dust);
+                    MoonNinja.Wear(left[c.Who], ninjas[c.Who].Body, s.Ninjas[c.Who].Pos, Vector4.zero);
+                    left[c.Who].enabled = true;
+                    leftFor[c.Who] = Left;
+                    break;
                 case CueKind.Catch: Sparks(c.At, 24, 5f, 2.4f); Shake(0, 0.35f); Shake(1, 0.35f); break;
-                case CueKind.Break: Sparks(c.At, 18, 6f, 1.6f); Puff(c.At, 6, 0.6f, 2f, Dust); Shake(c.Who, 0.6f); break;
+                case CueKind.Break: Shine(c.At, false, new Color(1f, 0.35f, 0.25f, 0.6f), 0.3f, 2.4f, 0.34f); Sparks(c.At, 18, 6f, 1.6f); Puff(c.At, 6, 0.6f, 2f, Dust); Shake(c.Who, 0.6f); break;
                 case CueKind.Deflect: Sparks(c.At, 14, 6f, 1.6f); break;
                 case CueKind.KunaiStuck: if (c.Size > 0f) Fx.Sparks(root, c.At, Spark, 5, 2.6f, 0.05f, 0.25f); break;
                 case CueKind.Bang:

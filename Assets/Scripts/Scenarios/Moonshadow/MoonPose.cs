@@ -22,6 +22,9 @@ namespace Moon
         float yawBefore;
         /// <summary>Knocked about: a spring on the chest. x: forwards, y: to its right.</summary>
         Vector2 knock, knockSpeed;
+        /// <summary>Which way it went down: 1 on its face, -1 on its back, 0 it hasn't.</summary>
+        float falls;
+        bool taken;
 
         static readonly Vector3 up = Vector3.up, fwd = Vector3.forward, right = Vector3.right;
         const float Sole = 0.085f;
@@ -90,6 +93,7 @@ namespace Moon
         int Legs(Figure f, World world, float dt)
         {
             if (!f.Alive || f.Act == Act.Downed) return Floored(f);
+            falls = 0f; taken = false;
             if (f.Act == Act.Kill) { Lunge(0.75f, 0.1f); return 40; }
             switch (f.Mode)
             {
@@ -105,6 +109,7 @@ namespace Moon
                 case Mode.Hook: OnHook(f); return 11;
             }
             bool still = speed < 0.7f;
+            if (f.Act == Act.Stunned || f.Act == Act.Broken) { Stagger(f); Settle(f, world, dt); return 19; }
             if (f.Attacking && speed < Rules.Sneak + 0.6f) { Strike(f); Settle(f, world, dt); return 12; }
             if (f.IsShadow) { Run(f, 7f, false); return 13; }
             if (still) Stand(f); else Run(f, speed, f.Dashing);
@@ -122,6 +127,16 @@ namespace Moon
             to.FootR = V(0.13f + wide, Sole, 0.2f); to.FootL = V(-0.14f - wide, Sole, -0.24f);
             to.TurnR = E(0f, 8f); to.TurnL = E(f.Sneaking ? 28f : 4f, -38f);
             if (f.Sneaking) to.FootL.y += 0.05f;
+        }
+
+        /// <summary>Hit: one foot goes back to catch it, the other drags after; then it gathers itself.</summary>
+        void Stagger(Figure f)
+        {
+            float t = f.ActFor, back = Ease(t / 0.11f) * (1f - 0.55f * Ease((t - 0.25f) / 0.5f)), step = Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 0.16f)), sag = Mathf.Clamp01(f.Stun * 0.8f);
+            to.Hips = V(0.02f * Mathf.Sin(t * 5f), 0.88f - 0.1f * back - 0.04f * sag, -0.1f * back);
+            to.HipsTurn = E(-8f * back + 6f * (1f - back), -20f); to.Chest = E(4f + 16f * sag * Ease((t - 0.2f) / 0.4f), -12f);
+            to.FootR = V(0.14f, Sole, 0.28f + 0.1f * back); to.FootL = V(-0.18f, Sole + 0.12f * step, -0.2f - 0.24f * back);
+            to.TurnR = E(-10f * back, 12f); to.TurnL = E(14f + 18f * back, -34f);
         }
 
         /// <summary>One foot: on the ground it goes back as fast as the ground does; then it is swung forward again.</summary>
@@ -307,11 +322,17 @@ namespace Moon
             to.KneeL = V(-0.9f, 0.7f, 0.4f); to.KneeR = V(0.1f, 1f, 0.3f);
         }
 
+        /// <summary>Over its shoulder and onto its feet again. Whatever is lowest is what it rolls on.</summary>
         void Rolling(float u)
         {
-            Tuck(1f - 0.5f * Ease(Part(u, 0.75f, 1f)));
-            to.Whole = E(360f * Mathf.Clamp01(u));
-            to.Shift = V(0f, -0.52f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(u * 0.9f + 0.1f)), 0f);
+            u = Mathf.Clamp01(u);
+            Tuck(Mathf.Min(0.5f + 0.5f * Ease(u / 0.2f), 1f - 0.75f * Ease(Part(u, 0.72f, 1f))));
+            to.Whole = E(360f * (0.35f * u + 0.65f * Ease(u)), 0f, 16f * Mathf.Sin(Mathf.PI * u));
+            Vector3 middle = V(0f, 0.95f, 0f), chest = to.Hips + to.HipsTurn * V(0f, 0.28f, 0f), head = chest + to.Chest * V(0f, 0.37f, 0.02f);
+            float low = 9f;
+            void Has(Vector3 at, float size) { low = Mathf.Min(low, (middle + to.Whole * (at - middle)).y - size); }
+            Has(to.Hips, 0.15f); Has(chest, 0.16f); Has(head, 0.12f); Has(to.FootL, 0.09f); Has(to.FootR, 0.09f);
+            to.Shift = V(0f, -low, 0f);
         }
 
         int Balancing(Figure f)
@@ -354,27 +375,58 @@ namespace Moon
             to.TurnR = E(48f); to.TurnL = E(66f);
         }
 
-        /// <summary>Knocked down, or dead: over backwards, and back up if it can.</summary>
+        /// <summary>
+        /// Knocked down, or dead. Struck from the front it goes over backwards; from behind, down on its knees and on its face.
+        /// Only somebody who was knocked down gets up again.
+        /// </summary>
         int Floored(Figure f)
         {
-            bool dead = !f.Alive;
+            float t = f.ActFor;
             if (f.Act == Act.Killed)
             {
-                float held = Ease(f.ActFor / 0.2f);
-                to.Hips = V(0f, 0.9f, 0.04f * held); to.HipsTurn = E(-8f * held); to.Chest = E(-22f * held);
-                to.FootR = V(0.12f, Sole, 0.08f); to.FootL = V(-0.13f, Sole + 0.03f, -0.1f); to.TurnL = E(20f, -14f);
+                // Held from behind: it stiffens, and once the blade is out its knees give way.
+                float held = Ease(t / 0.16f), stab = Ease(Part(t, 0.3f, 0.4f)), weak = Ease(Part(t, 0.6f, 0.95f));
+                to.Hips = V(0f, 0.92f + 0.02f * stab - 0.12f * weak, 0.05f * held + 0.09f * stab); to.HipsTurn = E(-7f * held - 7f * stab + 8f * weak); to.Chest = E(-14f * held - 12f * stab + 20f * weak, 4f * stab);
+                to.FootR = V(0.13f, Sole + 0.02f * stab, 0.12f); to.FootL = V(-0.14f, Sole + 0.05f * stab, -0.08f); to.TurnR = E(12f * stab, 8f); to.TurnL = E(12f + 20f * stab, -14f);
+                falls = 1f; taken = true;
                 return 41;
             }
-            float t = f.ActFor, go = Ease(t / 0.34f), back = dead ? 0f : Ease(Part(t, f.Stun - 0.42f, f.Stun)), flat = go * (1f - back);
-            // Killed from behind it falls on its face, otherwise on its back.
-            float way = dead && f.Mode == Mode.Ground && knock.x > 0f ? 1f : -1f;
-            to.Whole = E(way * 88f * flat, 0f, way * 6f * flat);
-            to.Shift = V(0f, -0.8f * flat, way * 0.35f * flat);
-            to.Hips = V(0f, 0.95f - 0.3f * Mathf.Sin(Mathf.PI * back), 0f);
-            to.HipsTurn = E(-6f * flat, 8f * flat); to.Chest = E(way * 4f * flat + 40f * Mathf.Sin(Mathf.PI * back), -8f * flat);
-            to.FootR = V(0.17f, 0.14f + 0.1f * flat, 0.12f * flat); to.FootL = V(-0.15f, 0.1f + 0.24f * flat, 0.3f * flat * -way);
-            to.TurnR = E(26f * flat, 16f); to.TurnL = E(20f * flat, -22f);
-            return dead ? 42 : 43;
+            if (falls == 0f || t < 0.05f && !taken) falls = knock.x + knockSpeed.x * 0.1f > 0.02f ? 1f : -1f;
+            float up = f.Alive ? Ease(Part(t, f.Stun - 0.45f, f.Stun)) : 0f, angle, drop;
+            Vector3 footR, footL; // where they are on the ground
+            if (falls > 0f)
+            {
+                // The knees first, and over them
+                float kneel = Ease(t / 0.26f) * (1f - up), over = Mathf.Clamp01((t - 0.2f) / 0.42f);
+                over *= over * (1f - up);
+                angle = 86f * over;
+                float knee = Mathf.Lerp(0.5f, 0.13f, kneel), turn = angle * Mathf.Deg2Rad;
+                to.Shift = V(0f, knee - 0.95f + 0.45f * Mathf.Cos(turn), 0.45f * Mathf.Sin(turn) + 0.12f * kneel);
+                to.HipsTurn = E(4f * kneel); to.Chest = E(26f * kneel * (1f - over) + 3f * over, -14f * over);
+                footR = Vector3.Lerp(V(0.13f, Sole, 0.1f), V(0.16f, 0.09f, -0.3f), kneel); footL = Vector3.Lerp(V(-0.14f, Sole, -0.16f), V(-0.2f, 0.09f, -0.24f), kneel);
+                drop = kneel;
+                to.KneeR = V(0.12f, 0f, 1f); to.KneeL = V(-0.4f, 0f, 1f);
+            }
+            else
+            {
+                // Its feet go out from under it; it lands on its seat, then its back, and bounces a little.
+                float go = Mathf.Clamp01(t / 0.36f), land = t - 0.36f, bounce = land > 0f ? Mathf.Exp(-9f * land) * Mathf.Abs(Mathf.Sin(land * 15f)) : 0f;
+                go = go * (0.55f + 0.45f * go) * (1f - up);
+                angle = -86f * go + 7f * bounce;
+                to.Shift = V(0f, (-0.8f + 0.05f * bounce) * go - 0.1f * Mathf.Sin(Mathf.PI * go) - 0.18f * Mathf.Sin(Mathf.PI * up), -0.3f * go);
+                to.HipsTurn = E(8f * Mathf.Sin(Mathf.PI * go) - 3f * go, 6f * go); to.Chest = E(34f * Mathf.Sin(Mathf.PI * go) + 5f * go + 26f * Mathf.Sin(Mathf.PI * up), -7f * go, 5f * go);
+                float kick = Mathf.Sin(Mathf.PI * go);
+                footR = Vector3.Lerp(V(0.13f, Sole, 0.16f), V(0.2f, 0.08f, 0.5f), go) + V(0f, 0.3f * kick, 0f); footL = Vector3.Lerp(V(-0.14f, Sole, -0.16f), V(-0.17f, 0.09f, 0.18f), go) + V(0f, 0.16f * kick, 0f);
+                drop = go;
+                to.KneeR = V(0.35f, 0.1f, 1f); to.KneeL = V(-0.3f, 0.2f, 1f);
+            }
+            to.Hips = V(0f, 0.95f, 0f);
+            to.Whole = E(angle, 0f, falls * 4f * drop);
+            Vector3 middle = V(0f, 0.95f, 0f);
+            Quaternion back = Quaternion.Inverse(to.Whole);
+            to.FootR = middle + back * (footR - middle - to.Shift); to.FootL = middle + back * (footL - middle - to.Shift);
+            to.TurnR = back * (falls > 0f ? E(62f * drop, 14f) : E(-30f * drop, 24f * drop)); to.TurnL = back * (falls > 0f ? E(66f * drop, -20f) : E(4f * drop, -26f));
+            return (f.Alive ? 43 : 42) + (falls > 0f ? 2 : 0);
         }
 
         // ------------------------------------------------------------------ arms: what it's at
@@ -704,23 +756,39 @@ namespace Moon
             to.FistL = Vector3.Lerp(V(-0.28f, -0.36f, 0.1f), V(-0.52f, 0.14f, 0.04f), open); to.HoldL = Hold(V(-0.6f, 0.4f - 0.6f * (1f - open), 0.5f), V(-0.3f, -0.6f, 0.6f));
         }
 
+        /// <summary>Hit. After a parry, which it takes far longer to get over, its weapon is flung out wide, and then hangs.</summary>
         void Reel(Figure f)
         {
-            float k = Mathf.Exp(-3.2f * f.ActFor);
+            float t = f.ActFor, k = Mathf.Exp(-3.2f * t), wide = Mathf.InverseLerp(0.6f, 1.1f, f.Stun), sag = wide * Ease((t - 0.25f) / 0.35f) * (1f - Ease(Part(t, f.Stun - 0.25f, f.Stun)));
             Ready(f.Kit.Weapon);
             to.Both = 0f;
-            to.Hips += V(0f, -0.05f, -0.05f * k);
-            to.FistR = V(0.32f, -0.2f + 0.12f * k, 0.2f); to.FistL = V(-0.3f, -0.12f + 0.14f * k, 0.24f);
-            to.HoldR = Hold(V(0.35f, 0.2f, 0.9f), V(0f, -0.95f, 0.2f)); to.HoldL = Hold(V(-0.35f, 0.4f, 0.8f), V(0f, -0.9f, 0.4f));
+            Vector3 flung = Vector3.Lerp(V(0.32f, -0.2f + 0.12f * k, 0.2f), V(0.5f, 0.26f, -0.02f), wide), points = Vector3.Lerp(V(0.35f, 0.2f, 0.9f), V(0.8f, 0.7f, -0.3f), wide);
+            to.FistR = Vector3.Lerp(flung, V(0.3f, -0.42f, 0.14f), sag); to.FistL = Vector3.Lerp(V(-0.3f, -0.12f + 0.14f * k, 0.24f), V(-0.2f, -0.44f, 0.24f), sag);
+            to.HoldR = Hold(Vector3.Lerp(points, V(0.25f, -0.35f, 0.9f), sag), V(0f, -0.95f, 0.2f)); to.HoldL = Hold(V(-0.35f, 0.4f, 0.8f), V(0f, -0.9f, 0.4f));
+            to.Chest = to.Chest * E(-14f * wide * k + 20f * sag + 3f * sag * Mathf.Sin(t * 9f), 26f * wide * (1f - sag) * (1f - k * 0.5f));
         }
 
+        /// <summary>Nothing holds the arms up any more. What it had in its hand stays there, flat on the ground.</summary>
         void Limp(Figure f)
         {
             to.Both = 0f;
-            to.FistR = V(0.42f, -0.12f, f.Act == Act.Killed ? 0.16f : -0.06f); to.FistL = V(-0.4f, 0.02f, f.Act == Act.Killed ? 0.2f : -0.04f);
-            to.ElbowL = V(-0.4f, -0.6f, -0.6f); to.ElbowR = V(0.4f, -0.6f, -0.6f);
-            to.HoldR = Hold(V(0.5f, 0.7f, 0.3f), V(0f, -0.4f, 0.9f)); to.HoldL = Hold(V(-0.4f, 0.8f, 0.3f), V(0f, -0.4f, 0.9f));
-            to.Head = to.Chest * E(-12f, 16f);
+            float t = f.ActFor;
+            if (f.Act == Act.Killed)
+            {
+                // One hand at what is over its mouth, until there's no strength left in it
+                float weak = Ease(Part(t, 0.45f, 0.8f)), held = Ease(t / 0.15f);
+                to.FistL = Vector3.Lerp(Vector3.Lerp(V(-0.2f, -0.1f, 0.3f), V(-0.1f, 0.2f, 0.24f), held), V(-0.3f, -0.4f, 0.02f), weak); to.FistR = Vector3.Lerp(V(0.36f, -0.02f, 0.22f), V(0.27f, -0.46f, 0.05f), weak);
+                to.HoldL = Hold(V(0.3f, 0.9f, 0.2f), V(0f, -0.2f, 1f)); to.HoldR = Hold(Vector3.Lerp(V(0.7f, 0.4f, 0.5f), V(0.15f, -0.75f, 0.6f), weak), V(0f, -0.5f, 0.8f));
+                to.ElbowL = V(-0.9f, -0.5f, 0f); to.ElbowR = V(0.6f, -0.6f, -0.4f);
+                to.Head = to.Chest * E(Mathf.Lerp(-16f, 26f, weak), 0f, 8f * weak);
+                return;
+            }
+            bool face = falls > 0f;
+            float down = Ease((t - (face ? 0.3f : 0.05f)) / 0.32f) * (f.Alive ? 1f - Ease(Part(t, f.Stun - 0.4f, f.Stun - 0.1f)) : 1f), low = face ? 0.075f : -0.055f; // where the ground is, seen from the chest
+            to.FistR = Vector3.Lerp(V(0.36f, 0f, 0.16f), face ? V(0.36f, 0.28f, low) : V(0.5f, 0f, low), down); to.FistL = Vector3.Lerp(V(-0.38f, 0.08f, 0.14f), face ? V(-0.3f, -0.36f, low - 0.02f) : V(-0.42f, 0.26f, low), down);
+            to.ElbowR = face ? V(0.8f, -0.2f, 0f) : V(0.4f, -0.8f, -0.2f); to.ElbowL = V(-0.8f, 0.1f, face ? 0f : -0.2f);
+            to.HoldR = Hold(Vector3.Lerp(V(0.5f, 0.7f, 0.3f), face ? V(-0.35f, 0.9f, 0f) : V(0.3f, 0.95f, 0f), down), V(0.9f, -0.3f, 0.1f)); to.HoldL = Hold(Vector3.Lerp(V(-0.4f, 0.8f, 0.3f), V(-0.3f, face ? -0.95f : 0.95f, 0f), down), V(-0.9f, -0.3f, 0.1f));
+            to.Head = to.Chest * (face ? E(Mathf.Lerp(24f, -8f, down), 34f * down, 6f * down) : E(Mathf.Lerp(26f, 2f, down), -28f * down));
         }
 
         // ------------------------------------------------------------------ tools, with the left hand
@@ -763,7 +831,8 @@ namespace Moon
         /// <summary>It looks where its owner does, as far as its neck goes.</summary>
         void Look(Figure f)
         {
-            if (!f.Alive || f.Act == Act.Downed || flip < 0.62f && f.Mode == Mode.Air || f.Mode == Mode.Roll) { to.Head = to.Chest * E(!f.Alive ? -8f : 24f); return; }
+            if (!f.Alive || f.Act == Act.Downed) return; // see Limp
+            if (flip < 0.62f && f.Mode == Mode.Air || f.Mode == Mode.Roll) { to.Head = to.Chest * E(24f); return; }
             Quaternion world = Quaternion.Inverse(Quaternion.Euler(0f, f.Face, 0f) * to.Whole) * Quaternion.Euler(-f.Pitch * 0.75f, f.Yaw, 0f);
             if (f.Kit.Weapon == Weapon.Bo && f.Act == Act.Heavy) world = Quaternion.identity;
             to.Head = Quaternion.RotateTowards(to.Chest, world, 68f);

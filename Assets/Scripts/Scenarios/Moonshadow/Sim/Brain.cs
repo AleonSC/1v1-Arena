@@ -27,7 +27,7 @@ namespace Moon.Sim
         float replan, stuckFor, wait, react, guardFor, strafe, strafeFor, attackWait, toolWait, abilityWait, lampWait, stand;
         Vector3 stuckAt;
         int goal = -1;
-        bool guarding, sneaky;
+        bool sneaky;
         int combo;
         float readyIn;
         Kit choice;
@@ -164,7 +164,14 @@ namespace Moon.Sim
                 {
                     float left = o.Blow.Wind - o.ActFor;
                     if (Chance(Mathf.Lerp(0.05f, 0.45f, skill))) guardFor = Any(0.35f, 0.7f);
-                    else if (me.Breath > 0.4f && Chance(0.25f)) { Walk(-off + side * strafe, 1f); pad.Dash = true; }
+                    // Out from under it, if there's breath for that. A heavy is worth more of it.
+                    else if (me.Breath > Rules.DodgeCost && me.Mode == Mode.Ground && Chance(Mathf.Lerp(0.1f, o.Act == Act.Heavy ? 0.7f : 0.35f, skill)))
+                    {
+                        Walk(side * strafe - off.normalized * (o.Kit.Weapon == Weapon.Bo ? 1f : 0.4f), 1f);
+                        pad.Guard = pad.Dash = true;
+                        react = -0.35f;
+                        return;
+                    }
                     // The better ones wait for the last moment.
                     if (guardFor > 0f && left > Rules.Parry && Chance(skill)) { guardWait = left - Rules.Parry * 0.6f; }
                     else guardWait = 0f;
@@ -190,6 +197,8 @@ namespace Moon.Sim
             if (me.Kit.Ability == Ability.Smoke && me.Cool <= 0f && far < 4f && me.Act == Act.None && Chance(dt * 0.35f)) { pad.Ability = pad.AbilityHeld = true; return; }
             if (strafeFor <= 0f) { strafe = Chance(0.5f) ? 1f : -1f; strafeFor = Any(0.5f, 1.4f); }
             bool open = o.Held, busy = me.Attacking;
+            // A heavy that never comes, to see what the other one does about it
+            if (me.Act == Act.Heavy && !open && me.ActFor > 0.1f && me.ActFor < me.Blow.Wind * Rules.Feint && Chance(dt * skill * 1.5f)) { guardFor = Any(0.3f, 0.6f); guardWait = 0f; pad.Guard = true; return; }
             float keep = reach * 0.8f;
             Vector3 way = far > keep ? World.Flat(off) : far < keep * 0.6f ? -World.Flat(off) : Vector3.zero;
             if (!busy) way += side * (strafe * (far < 3.5f ? 0.75f : 0.25f));

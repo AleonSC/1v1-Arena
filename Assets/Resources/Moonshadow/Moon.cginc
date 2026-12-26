@@ -301,7 +301,7 @@ float4 MoonEnd(float3 light, float3 p, float a) { return float4(MoonOut(MoonAir(
 // ---------------------------------------------------------------- the ninja's bones
 
 #ifdef MOON_NINJA
-float4x4 _Bones[16];
+float4x4 _Bones[24]; // MoonBody.Count
 
 struct MoonCorner
 {

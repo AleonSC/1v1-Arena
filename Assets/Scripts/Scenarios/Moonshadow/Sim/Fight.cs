@@ -74,6 +74,7 @@ namespace Moon.Sim
             else if (Act == Act.Kill) { if (ActFor > Rules.KillTime) Do(Act.None); }
 
             bool rest = Attacking && ActFor > Blow.Wind + Blow.Live + Blow.Rest * (Act == Act.Heavy ? 0.75f : 0.3f);
+            if (dodges && ModeFor < Rules.DodgeStrike) return;
             if (IsShadow || Aiming || !(Act == Act.None || rest) || !(Mode == Mode.Ground || Mode == Mode.Air || Mode == Mode.Line || Mode == Mode.Slide || Mode == Mode.Roll)) return;
             bool light = lightAsked < 0.22f, heavy = heavyAsked < 0.22f;
             if (!light && !heavy) return;
@@ -127,6 +128,8 @@ namespace Moon.Sim
             guardUp += dt;
             if (pad.Guard && !guardWas)
             {
+                // It only looked like a heavy.
+                if (Act == Act.Heavy && ActFor < Blow.Wind * Rules.Feint) { Do(Act.None); chainLeft = 0f; can = Mode == Mode.Ground || Mode == Mode.Line || Mode == Mode.Air; sim.Cue(CueKind.Feint, Who, Chest); }
                 // Only a fresh press parries, and not when it's hammered.
                 sharp = guardUp > Rules.ParryAgain;
                 guardUp = 0f;
@@ -203,6 +206,13 @@ namespace Moon.Sim
             sim.Cue(CueKind.Die, Who, Chest);
         }
 
+        /// <summary>Its blow met another one: back it goes, and so does the other.</summary>
+        public void Clashes(Vector3 back)
+        {
+            Daze(Rules.ClashStun, Act.Stunned);
+            Vel = back * Rules.ClashPush;
+        }
+
         /// <summary>Taken from behind: nothing to be done about it any more.</summary>
         public void Taken(float face)
         {
@@ -255,7 +265,7 @@ namespace Moon.Sim
 
         internal bool UpAgainst(Ninja n)
         {
-            foreach (var at in Targets(n)) { Vector3 off = at - n.Pos; if (Mathf.Abs(off.y) < 1.5f && new Vector2(off.x, off.z).magnitude < 1.05f && Vector3.Dot(off, n.Strike) > 0f) return true; }
+            foreach (var at in Targets(n)) { Vector3 off = at - n.Pos; if (Mathf.Abs(off.y) < 1.5f && new Vector2(off.x, off.z).magnitude < Rules.Near(n.Kit.Weapon) && Vector3.Dot(off, n.Strike) > 0f) return true; }
             return false;
         }
 
@@ -283,6 +293,15 @@ namespace Moon.Sim
                 n.Daze(Rules.CatchStun, Act.Stunned);
                 Cue(CueKind.Catch, o.Who, at, 1f, -way);
                 Noise(o.Who, at, Rules.HearLand);
+                return true;
+            }
+            // Blade on blade. A heavy goes right through a light one.
+            if (o.Act == n.Act && o.ActFor > o.Blow.Wind - Rules.ClashEarly && o.ActFor < o.Blow.Wind + o.Blow.Live && Vector3.Dot(o.Strike, way) < -0.5f && Within(o, n.Pos, o.Blow.Reach, o.Blow.Arc))
+            {
+                n.Clashes(-way);
+                o.Clashes(way);
+                Cue(CueKind.Clash, n.Who, Vector3.Lerp(n.Chest, o.Chest, 0.5f), heavy ? 1f : 0.5f, way);
+                Noise(n.Who, at, Rules.HearDash);
                 return true;
             }
             if (o.Covers(n.Pos))
