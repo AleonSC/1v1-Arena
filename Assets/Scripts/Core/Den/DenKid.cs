@@ -13,6 +13,7 @@ namespace Den
         readonly Vector3[] joints = new Vector3[Rig.Count], sizes = new Vector3[Rig.Count];
         readonly Quaternion[] turns = new Quaternion[Rig.Count];
         readonly List<SkinnedMeshRenderer> soft = new List<SkinnedMeshRenderer>();
+        readonly Dictionary<Renderer, SkinnedMeshRenderer> linings = new Dictionary<Renderer, SkinnedMeshRenderer>(); // see Line
         readonly HashSet<Limb> hidden = new HashSet<Limb>();
         readonly DenModel body, wear, pad;
         readonly Transform eyes, blades, cape, load;
@@ -82,6 +83,7 @@ namespace Den
         public void Dress(in Outfit o)
         {
             if (dressed && worn.Same(o)) return;
+            Behind(0); // what's on their head is something else now
             dressed = true;
             worn = o;
             want.Clear();
@@ -249,16 +251,43 @@ namespace Den
                 }
         }
 
-        /// <summary>For as long as the living room's camera looks through their eyes, that camera leaves out all but their arms.</summary>
-        public void Behind(bool eyes)
+        int unseen; // the layer that some of them is on, or 0
+
+        /// <summary>
+        /// For as long as a camera of the living room looks through their eyes: what it leaves out goes on this layer. That's all but their
+        /// arms, or, with a body, no more than the head and what's on it. 0: everybody sees all of them again.
+        /// </summary>
+        public void Behind(int layer, bool body = false)
         {
-            if (Stance.Own == eyes) return;
-            Stance.Own = eyes;
-            int layer = eyes ? Make.PrivateLayer(0) : 0;
-            foreach (var model in new[] { body, wear })
+            if (unseen == layer && Stance.Own == (layer != 0 && !body)) return;
+            unseen = layer;
+            Stance.Own = layer != 0 && !body;
+            foreach (var model in new[] { this.body, wear })
                 foreach (var (part, _, r) in model.All)
-                    if (!OfArm(part)) r.gameObject.layer = layer;
+                    if (!OfArm(part)) r.gameObject.layer = body && !OnHead(part) ? 0 : layer;
+            Line(layer != 0 && body);
         }
+
+        /// <summary>Without their head you can see into their collar, so what they wear gets an inside for as long.</summary>
+        void Line(bool on)
+        {
+            foreach (var (part, made, r) in body.All)
+            {
+                if (made != "Cloth" || !(r is SkinnedMeshRenderer outside)) continue;
+                bool shown = on && r.gameObject.activeSelf && !OnHead(part);
+                if (!linings.TryGetValue(r, out var inside))
+                {
+                    if (!shown) continue;
+                    soft.Add(linings[r] = inside = DenSkin.Line(outside));
+                }
+                inside.gameObject.SetActive(shown);
+                if (!shown || !want.TryGetValue(part, out var w)) continue;
+                inside.sharedMaterial = r.sharedMaterial;
+                body.Paint(inside, Color.Lerp(Color.black, w.main, 0.45f), Color.Lerp(Color.black, w.second, 0.45f)); // not much light gets in
+            }
+        }
+
+        bool OnHead(string part) => part == "Eyes" || part == "Blades" || mouths.ContainsKey(part) || want.TryGetValue(part, out var w) && w.limb == Limb.Head;
 
         /// <summary>Every limb where the stance has it, and the face that goes with it.</summary>
         void Pose()
@@ -410,6 +439,8 @@ namespace Den
                 }
         }
 
+        /// <summary>What the head sits on, in the room.</summary>
+        public Vector3 Neck => limbs[(int)Limb.Head].position;
         /// <summary>The middle of the head, in the room.</summary>
         public Vector3 Face => limbs[(int)Limb.Head].TransformPoint(new Vector3(0f, 0.19f, 0f));
         /// <summary>The controller they own.</summary>

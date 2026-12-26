@@ -8,10 +8,11 @@ pip install bpy==5.3.1 numpy scipy pillow xatlas
 
 | Changed | Run | Takes |
 |---|---|---|
-| The characters, controller, door, clothes, trophies, the rack and discs of Connect Four or the nook's other games and their boxes (`kid.py`, `wear.py`, `four.py`, `games.py`) | `python3 export.py Kid Wear` (no names = all) | seconds |
+| The characters, controller, door, clothes, trophies, the rack and discs of Connect Four, the nook's other games and their boxes, or the arcade's moving stick (`kid.py`, `wear.py`, `four.py`, `games.py`, `cabinet.py`) | `python3 export.py Kid Wear` (no names = all) | seconds |
 | A picture or pattern (`textures.py`) | `python3 textures.py Rug Posters` | seconds |
 | The menu on the TV: its sunset, or a game's pixel picture (`tv.py`) | `python3 tv.py sky`, `python3 tv.py covers` (needs the .NET SDK, not Blender) | seconds |
-| The room, its lamps or what stands in it (`room.py`, `nook.py`, `props.py`) | the steps below | 15 minutes on 4 cores |
+| What you see through the window and the front door (`outside.py`) | `python3 outside.py` (a quick try into `work/`: `python3 outside.py 4 24`) | 10 minutes on 4 cores |
+| The room, its lamps or what stands in it (`room.py`, `nook.py`, `cabinet.py`, `props.py`) | the steps below | 15 minutes on 4 cores |
 | The poses (`Den/Sim/Stance*.cs`) | nothing here, but see that no arm goes through anybody: [below](#the-characters) | seconds |
 | The floor plan or seats (`Den/Sim/Floor.cs`), or a character's measures (`Stance.cs`, `Rig.cs`) | in Unity: **Tools → 1v1 Arena → Write Den Layout For Blender**, or `dotnet run -- layout` in `Tools/KidPoses`; then the steps, and `python3 export.py Kid Wear` | |
 
@@ -27,8 +28,12 @@ python3 light.py air       # the light on whoever walks about
 
 - `work/` (not in git) keeps `den.blend`, to open in Blender. Set `DEN_WORK` to put it elsewhere.
 - Every mesh is named `Part_Material`, and the game finds parts by that. `base.py` and `DenLook.cs` hold the same table of materials.
+- **Outside** is one picture, `Outside.png`: the street in front and the town below the window, modelled in `outside.py`. It surrounds the room, and `Den.cginc` (`Yonder`) looks up in it which way you look, so it moves like something far away. Its alpha is how much stays still: neighbours' TVs, stars and fireflies flicker where it's low.
+  - The glass and the opening behind the porch are `Sky()` in `room.py`. After a change to only that, `python3 light.py sky` puts it into `Room.fbx` and the light can stay as it is.
+  - `python3 look.py door open` or `python3 look.py window` shows it from the room.
 - **The wall behind the camera** (`near()` in `room.py`, parts named `Near_*`) is only shown once the room has been turned: `DenRoom.cs` hides it while the camera stands outside.
 - **The game nook** (`nook.py`) is behind that wall, and shown with it. Only its floor, the table and the stools (part `Nook`) can always be seen. `python3 look.py nook` and `look.py games` are what the game shows of it.
+- **The arcade** (`cabinet.py`) is GALACTIC ARCADE from Pixel Clicker's studio intro, by the numbers of its `PixelStudioIntro.cs`. The game lights its bulbs and START (parts `Bulb0` to `Bulb2` and `Start`), moves the red stick (`Stick`) and draws what's on the glass (`DenArcade.cs`). `python3 look.py play` is what you see while you play.
 - **The games:** Connect Four's rack and discs are in `four.py`, the boxes on the shelf, the boards, men, discs, cards, racks and chips in `games.py`, the cards' faces in `textures.py`. How big a square, a disc or a card is comes from `Floor.cs`, by way of `layout.json`.
 - **Another game** needs its rules (`Den/Sim/TableGame.cs`) and a name in `Toy`, its pieces (`DenBoards.cs`), a box and a place on the shelf, and its line in `ToyNames` and `ToyRules` (`GameManager.DenTable.cs`).
 - **Another card game** needs less: a `CardGame` (`Den/Sim/Cards.cs`) that says where every card lies, a name at the end of `Toy`, its line in `ToyNames` and `ToyRules`, and its words in `GameManager.DenCards.cs`. The cards, chips and racks are there already (`DenCards.cs`).
@@ -56,7 +61,7 @@ python3 people.py line poses                     # pictures, into work/
 
 `stored.py` brings these in and dresses them in the room's materials. What it read is kept in `stored.npz`, so the repository is only needed (`MODEL_STORAGE=<folder>`) to add more.
 
-- **Room:** sofa, bean bag, floor lamp, side table with lamp, boombox, lava lamp, record player, guitar, telephone, arcade cabinet, toy robot, teddy bear, books, popcorn, pizza, potted plant, baseball bat
+- **Room:** sofa, bean bag, floor lamp, side table with lamp, boombox, lava lamp, record player, guitar, telephone, toy robot, teddy bear, books, popcorn, pizza, potted plant, baseball bat
 - **To wear:** top, chef's, party and pirate hats, crown, viking and space helmets, halo, bunny and cat ears, headphones, sunglasses, monocle, mustache, wings, backpack, cape
 
 Everything else is made by the scripts here. The posters, tapes and brands are the arena's own.

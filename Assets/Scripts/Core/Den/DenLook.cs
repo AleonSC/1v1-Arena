@@ -17,7 +17,7 @@ namespace Den
             ["Panel"] = ("Heist/Wood", 0.42f, 0f, 0f), ["Wood"] = ("Heist/Wood", 0.55f, 0f, 0f), ["Steel"] = ("Heist/Metal", 0.6f, 0.85f, 0f), ["Leather"] = ("Heist/Leather", 0.45f, 0f, 0f),
             ["Plastic"] = ("Heist/Smooth", 0.55f, 0f, 0f), ["Gloss"] = ("Heist/Smooth", 0.9f, 0f, 0f), ["Rubber"] = ("Heist/Smooth", 0.3f, 0f, 0f), ["Paint"] = ("Heist/Smooth", 0.6f, 0f, 0f),
             ["Cloth"] = ("Heist/Fabric", 0.06f, 0f, 0f), ["Hair"] = ("Den/Hair", 0.42f, 0f, 0f), ["Skin"] = ("Heist/Plaster", 0.4f, 0f, 0f), ["Plaster"] = ("Heist/Plaster", 0.18f, 0f, 0f),
-            ["Mirror"] = ("Heist/Smooth", 1f, 1f, 0f), ["Glow"] = ("Heist/Smooth", 0.5f, 0f, 0f), ["Shade"] = ("Heist/Fabric", 0.05f, 0f, 0f), ["Sky"] = ("Den/Decals", 0f, 0f, 1f),
+            ["Mirror"] = ("Heist/Smooth", 1f, 1f, 0f), ["Glow"] = ("Heist/Smooth", 0.5f, 0f, 0f), ["Shade"] = ("Heist/Fabric", 0.05f, 0f, 0f), ["Sky"] = ("Den/Outside", 0f, 0f, 1f),
         };
 
         /// <summary>What an item of clothing is made of, if it isn't plain: texture, how often it repeats, smoothness, metalness, sort. people.py has the same.</summary>
@@ -105,7 +105,7 @@ namespace Den
             if (name == "Screen")
             {
                 m = new Material(screen) { name = name, hideFlags = HideFlags.DontUnloadUnusedAsset };
-                m.SetFloat("_Show", 2f); // the arcade's; the TV gets its own
+                m.SetFloat("_Show", 2f); // the arcade's, switched off; the TVs and a cabinet that's on get their own
                 return all[name] = m;
             }
             if (!Table.TryGetValue(name, out var row)) row = ("Heist/Smooth", 0.5f, 0f, 0f);

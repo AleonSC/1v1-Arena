@@ -112,6 +112,9 @@ namespace Den.Sim
         /// <summary>What's on the table lies flat, so nothing is in that arm's way, but some of it is further off than the rack.</summary>
         public bool Low;
         public float Slim = 1f;
+        /// <summary>At the arcade: which way they push the stick, and whether they're on the buttons.</summary>
+        public Vector2 Stick;
+        public bool Fires;
         Vector3 shrug; // where the right shoulder goes for that
 
         // ---- things to do
@@ -330,6 +333,27 @@ namespace Den.Sim
             return Aim.Mix(from, a, k);
         }
 
+        /// <summary>At the arcade: the left hand on the ball of the stick, the right one on the buttons, and a little too close to the screen.</summary>
+        static Aim Arcade(float t, float clock, Vector2 stick, bool fires)
+        {
+            var a = Stand(t);
+            stick = Vector2.ClampMagnitude(stick, 1f);
+            float tap = fires ? 0.5f + 0.5f * Mathf.Sin(t * 34f) : 0f;
+            a.Hips += new Vector3(stick.x * 0.012f, 0f, 0.015f);
+            a.HipsTurn = Q.Euler(5f, 0f, -stick.x * 2f); a.ChestTurn = Q.Euler(11f + Mathf.Sin(t * 1.9f), 0f, -stick.x * 5f); a.HeadTurn = Q.Euler(0f, 0f, -stick.x * 4f);
+            a.FootL = new Vector3(-0.125f, Frame.Ankle, 0.045f); a.FootR = new Vector3(0.12f, Frame.Ankle, -0.055f);
+            Vector3 ball = OnPanel(Floor.StickBall) + new Vector3(stick.x, 0f, stick.y) * 0.022f, keys = OnPanel(Floor.ArcadeButtons);
+            Vector3 fingers = new Vector3(0.10f, -0.42f, 0.90f).normalized;
+            a.HandL = ball - fingers * 0.045f + new Vector3(0f, 0.024f, 0f); a.HandTurnL = Palm(fingers, new Vector3(0f, -0.9f, -0.42f), false);
+            fingers = new Vector3(-0.22f, -0.36f, 0.90f).normalized;
+            a.HandR = keys - fingers * 0.062f + new Vector3(0f, 0.030f - 0.010f * tap, 0f); a.HandTurnR = Palm(fingers, new Vector3(0f, -0.92f, -0.36f), true);
+            a.ElbowL = new Vector3(-0.8f, -0.8f, -0.4f); a.ElbowR = new Vector3(0.8f, -0.8f, -0.4f);
+            return Aim.Mix(Stand(t), a, Q.Ease(0f, 0.4f, clock));
+        }
+
+        /// <summary>A place on the cabinet, for whoever stands in front of it.</summary>
+        static Vector3 OnPanel(Vector3 p) => new Vector3(Floor.ArcadeStand.y - p.z, p.y, p.x - Floor.ArcadeStand.x);
+
         static Aim Cheer(in Aim from, float t, float k)
         {
             var a = from;
@@ -417,6 +441,7 @@ namespace Den.Sim
                     PadShown = g.Clock < 0.35f;
                     break;
                 case Doing.Dressing: a = OnHips(t, g.Clock); glance = 0.35f; break;
+                case Doing.Arcade: a = Arcade(t, g.Clock, Stick, Fires); break;
                 default: a = Walk(t, g.Steps, g.Pace); break;
             }
             if (g.Mood > 0f) { a = Cheer(a, t, Q.Ease(Mathf.Min(1f, g.Mood * 3f))); Mouth = Mouth.Grin; }

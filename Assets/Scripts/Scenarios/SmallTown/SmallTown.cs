@@ -18,6 +18,7 @@ public class SmallTown : Scenario
     {
         View = "First person",
         Goal = Roles(),
+        RolesToCome = giant < 0,
         TimeUp = "The giant wins",
         Rules = new[]
         {

@@ -509,11 +509,9 @@ public partial class GameManager
         }
     }
 
-    /// <summary>The game seen through your own eyes.</summary>
-    void DrawTable(float w, float h)
+    /// <summary>What they're waiting for: how the matches at the TVs stand, down from y. Returns where there's room again.</summary>
+    float DrawMatches(float y)
     {
-        float y = DrawSides(34f, 28f) + 14f;
-        // What they're waiting for.
         for (int tv = 0; tv < Floor.Tvs.Length; tv++)
         {
             int host = party.Playing(tv);
@@ -526,6 +524,13 @@ public partial class GameManager
             UI.Pixels(r, line, 28, Color.white);
             y = r.yMax + 10f;
         }
+        return y;
+    }
+
+    /// <summary>The game seen through your own eyes.</summary>
+    void DrawTable(float w, float h)
+    {
+        float y = DrawMatches(DrawSides(34f, 28f) + 14f);
 
         if (over != Over.None) return;
         if (party.Table.Board is CardGame cards) DrawCards(cards, w, h, y);

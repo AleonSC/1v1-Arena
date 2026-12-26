@@ -14,7 +14,7 @@ namespace Den.Sim
         public const float Rest = 4.5f, Tidy = 1.5f;
 
         readonly TableGame[] all = { new Four(), new Flip(), new Draughts(), new Pairs(), new Blackjack(), new Poker(), new War(), new Fish(), new Eights() };
-        readonly System.Random dice = new System.Random();
+        readonly System.Random dice;
         readonly byte[] bytes = new byte[TableGame.Size];
 
         /// <summary>What's on the table.</summary>
@@ -32,7 +32,12 @@ namespace Den.Sim
         public bool Patient;
         int next, seen, told = -1;
 
-        public GameTable() { foreach (var r in all) r.Clear(0, 0); }
+        /// <summary>seed: for a test that wants the same games every time. Without one they're shuffled differently each time.</summary>
+        public GameTable(int? seed = null)
+        {
+            dice = seed.HasValue ? new System.Random(seed.Value) : new System.Random();
+            foreach (var r in all) r.Clear(0, 0);
+        }
 
         /// <summary>The rules of one of the games, whether it's on the table or not.</summary>
         public TableGame Of(Toy kind) => all[(int)kind];

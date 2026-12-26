@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Den.Sim
 {
-    public enum Doing : byte { Away, Entering, Greeting, Free, Walking, Sitting, Seated, Unpacking, Linked, Packing, Rising, Dressing, Leaving }
+    public enum Doing : byte { Away, Entering, Greeting, Free, Walking, Sitting, Seated, Unpacking, Linked, Packing, Rising, Dressing, Arcade, Leaving }
 
     /// <summary>
     /// One kid in the room. Whoever plays them steps them; other machines only show what they're told. Everything their body
@@ -18,7 +18,7 @@ namespace Den.Sim
         public Vector2 At = Floor.Porch;
         /// <summary>Which way they face, in degrees clockwise from the TV's wall.</summary>
         public float Turn = 180f;
-        /// <summary>How fast they walk just now, and how far they've ever walked: that moves the legs.</summary>
+        /// <summary>How fast they walk just now, and how far they've ever walked, less what they went backwards: that moves the legs.</summary>
         public float Pace, Steps;
         /// <summary>The seat they're in or on their way to, or -1.</summary>
         public int Seat = -1;
@@ -91,14 +91,14 @@ namespace Den.Sim
             }
             foreach (var s in Floor.Spots)
             {
-                if (s.What == Use.Wardrobe && all.Dressing(this)) continue; // there's one mirror
+                if (s.What == Use.Wardrobe && all.Dressing(this) || s.What == Use.Arcade && all.AtArcade(this)) continue; // there's one mirror, and one player at a time
                 float d = s.Far(At) / s.Reach;
                 if (d < least) { least = d; best = s.What; seat = -1; }
             }
             return best;
         }
 
-        /// <summary>Off to a seat, the wardrobe or the door.</summary>
+        /// <summary>Off to a seat, the wardrobe, the arcade or the door.</summary>
         public void Go(Use what, int seat = -1)
         {
             Goal = what;
@@ -138,8 +138,8 @@ namespace Den.Sim
             return false;
         }
 
-        /// <summary>One frame. stick: where their player wants them to go.</summary>
-        public void Step(float dt, Vector2 stick, Party all)
+        /// <summary>One frame. stick: where their player wants them to go. face: which way that player looks, if it's through their eyes: they walk sideways and backwards then.</summary>
+        public void Step(float dt, Vector2 stick, Party all, float? face = null)
         {
             Clock += dt;
             Mood = Mathf.MoveTowards(Mood, 0f, dt);
@@ -161,13 +161,15 @@ namespace Den.Sim
                     break;
                 case Doing.Free:
                     float push = Mathf.Min(1f, stick.magnitude);
+                    if (face.HasValue) Turn = Toward(Turn, face.Value, 720f * dt);
                     if (push > 0.15f)
                     {
-                        Turn = Toward(Turn, Facing(stick), 720f * dt);
+                        if (!face.HasValue) Turn = Toward(Turn, Facing(stick), 720f * dt);
+                        bool back = face.HasValue && Mathf.Abs(Mathf.DeltaAngle(face.Value, Facing(stick))) > 100f;
                         Pace = Mathf.MoveTowards(Pace, Speed * push, dt * 11f);
                         Vector2 next = Floor.Clear(At + stick / stick.magnitude * (Pace * dt));
                         next = all.Aside(all.Apart(this, next), dt);
-                        Steps += Mathf.Max((next - At).magnitude, Pace * dt * 0.25f);
+                        Steps += Mathf.Max((next - At).magnitude, Pace * dt * 0.25f) * (back ? -1f : 1f);
                         At = next;
                     }
                     else
@@ -207,6 +209,11 @@ namespace Den.Sim
                     Pace = 0f;
                     Turn = Toward(Turn, Floor.Mirrored + Spin, 360f * dt);
                     break;
+                case Doing.Arcade:
+                    Pace = 0f;
+                    At = Vector2.Lerp(At, Floor.ArcadeStand, 1f - Mathf.Exp(-dt * 12f));
+                    Turn = Toward(Turn, 90f, 420f * dt);
+                    break;
                 case Doing.Leaving:
                     if (At.y < Floor.Deep && (all.Door < 0.95f || all.Entering)) { Pace = 0f; Turn = Toward(Turn, Facing(Floor.Porch - At), 420f * dt); break; } // it opens towards them, and whoever comes in goes first
                     if (Walk(Floor.Porch, dt, true)) Vanish();
@@ -234,6 +241,7 @@ namespace Den.Sim
                 if (p.What != Goal) continue;
                 if (!(Walk(Way(p.From), dt, false) && (At - p.From).magnitude < 0.12f) && Clock < 5f) return;
                 if (Goal == Use.Wardrobe) { Spin = 0f; Set(Doing.Dressing); }
+                else if (Goal == Use.Arcade) Set(all.AtArcade(this) ? Doing.Free : Doing.Arcade); // or someone was quicker
                 else if (Goal == Use.Door) Set(Doing.Leaving);
                 else Set(Doing.Free);
                 return;

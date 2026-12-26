@@ -1,12 +1,12 @@
-"""Pictures for whoever works on the room, into work/: python3 look.py room|close|seat|door|NAME [samples]"""
+"""Pictures for whoever works on the room, into work/: python3 look.py room|window|door|NAME [open] [samples]    open: the front door is"""
 from base import *
-import games, nook, props, room
+import cabinet, games, nook, props, room
 
 # Where from and where to (x, y, z as in Unity), and how wide.
 VIEWS = {
-    'near': ((0.3, 2.05, 1.7), (-0.1, 0.95, -2.2), 58),     'room': ((0.15, 2.05, -5.0), (0.05, 0.92, 0.6), 40), 'left': ((0.4, 1.7, -1.2), (-2.6, 0.9, 0.9), 62), 'right': ((-0.9, 1.7, -1.6), (2.6, 0.9, 0.6), 60),
+    'near': ((0.3, 2.05, 1.7), (-0.1, 0.95, -2.2), 58), 'window': ((-2.2, 1.75, -0.6), (2.6, 1.1, 0.55), 45), 'door': ((-1.5, 1.7, -1.6), (-2.2, 1.05, 2.4), 45), 'room': ((0.15, 2.05, -5.0), (0.05, 0.92, 0.6), 40), 'left': ((0.4, 1.7, -1.2), (-2.6, 0.9, 0.9), 62), 'right': ((-0.9, 1.7, -1.6), (2.6, 0.9, 0.6), 60),
     'nook': ((0.67, 1.70, 0.1), (0.67, 1.05, -3.5), 56), 'games': ((0.67, 1.35, -2.62), (0.67, 1.02, -3.95), 44),
-    'tv': ((0.75, 1.05, 0.2), (0.75, 0.75, 2.2), 52), 'shelf': ((-0.9, 1.3, 0.35), (-1.0, 1.05, 2.4), 56), 'floor': ((0.5, 1.5, -1.2), (0.5, 0.0, 0.8), 56), 'small': ((0.9, 0.95, -0.72), (2.6, 0.35, -0.72), 46), 'corner': ((0.2, 1.7, -1.9), (2.6, 0.4, -0.6), 48), 'dresser': ((1.9, 1.5, 0.2), (2.6, 1.0, 2.4), 50),
+    'tv': ((0.75, 1.05, 0.2), (0.75, 0.75, 2.2), 52), 'shelf': ((-0.9, 1.3, 0.35), (-1.0, 1.05, 2.4), 56), 'floor': ((0.5, 1.5, -1.2), (0.5, 0.0, 0.8), 56), 'small': ((0.9, 0.95, -0.72), (2.6, 0.35, -0.72), 46), 'corner': ((0.2, 1.7, -1.9), (2.6, 0.4, -0.6), 48), 'arcade': ((0.75, 1.45, -1.55), (2.6, 0.80, -1.95), 52), 'play': ((1.80, 1.20, -2.02), (2.388, 1.035, -2.02), 46), 'dresser': ((1.9, 1.5, 0.2), (2.6, 1.0, 2.4), 50),
 }
 
 
@@ -15,6 +15,8 @@ def camera(at_, to, fov, size):
     a, b = spot(at_[0], at_[2], at_[1]), spot(to[0], to[2], to[1])
     c.location = a; c.rotation_euler = (b - a).to_track_quat('-Z', 'Y').to_euler()
     c.data.sensor_fit = 'VERTICAL'; c.data.angle = math.radians(fov); c.data.clip_start = 0.02
+    if 'Pane' in bpy.data.materials:
+        for i in range(3): bpy.data.materials['Pane'].node_tree.nodes['Eye'].inputs[i].default_value = at_[i]
     return c
 
 
@@ -32,13 +34,13 @@ def light(sets=('lamps', 'tv', 'moon')):
     if 'tv' in sets: lamp('AREA', spot(x, z - 0.03, y), 9, 0.45, (0.55, 0.75, 1.0), spot(x, z - 1, y))
 
 
-def scene(near=False):
+def scene(near=False, open_=False):
     kit.clear(); m = room.Everything(); (x, z, a), (step, y, front) = PLAN['things']['GameShelf'], PLAN['boxes']
     for k, b in enumerate(games.BOXES): m.merge(games.only(b), standing(x + (1.5 - k) * step, front, y, a), part='Near')  # as they stand there with none on the table
     if not near:
         for k in [k for k in m.bins if k[0] == 'Near']: del m.bins[k]
     _, made = m.objects()
-    d = room.Door(); r, more = d.objects(); r.location = spot(room.DOOR_X - room.DOOR_W / 2 + 0.015, DEEP + 0.06, 0)
+    d = room.Door(); r, more = d.objects(); r.location = spot(room.DOOR_X - room.DOOR_W / 2 + 0.015, DEEP + 0.06, 0); r.rotation_euler = (0, 0, math.radians(-98 if open_ else 0))
     for o in made:
         if o.name.startswith('Sky'): o.visible_shadow = o.visible_diffuse = False
     s = bpy.data.materials.get('Screen')
@@ -51,10 +53,10 @@ if __name__ == '__main__':
     what = sys.argv[1:] or ['room']; samples = 24
     if what[-1].isdigit(): samples = int(what.pop())
     if what[0] in VIEWS:
-        scene(any(w in ('near', 'nook', 'games') for w in what)); light()
+        scene(any(w in ('near', 'nook', 'games') for w in what), 'open' in what); light(); what = [w for w in what if w != 'open']
         for w in what:
             a, b, f = VIEWS[w]; size = (1280, 720) if len(what) == 1 else (800, 450)
             kit.render(os.path.join(WORK, w + '.png'), camera(a, b, f, size), size, samples, (0.012, 0.013, 0.02), exposure=0.6)
     else:
         for w in what:
-            kit.clear(); _, o = (getattr(props, w, None) or getattr(nook, w, None) or getattr(room, w, None) or (lambda: games.only(*w.split('+'))))().objects(); kit.picture(os.path.join(WORK, w + '.png'), o, (900, 700), samples=samples)
+            kit.clear(); _, o = (getattr(props, w, None) or getattr(nook, w, None) or getattr(cabinet, w, None) or getattr(room, w, None) or (lambda: games.only(*w.split('+'))))().objects(); kit.picture(os.path.join(WORK, w + '.png'), o, (900, 700), samples=samples)
