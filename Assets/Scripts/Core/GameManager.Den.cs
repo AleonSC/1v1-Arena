@@ -10,7 +10,8 @@ using UnityEngine;
 /// room is in GameManager.DenHud.cs, the rules of the room in Den/Sim, and what it looks like in Den.
 ///
 /// There are two TVs, each with a console for two. Offline one match runs at a time. Online there can be four people in the room,
-/// with one match at each TV and the rest looking on: see GameManager.Lobby.cs.
+/// with one match at each TV and the rest looking on, or in the nook with the board games: see GameManager.Lobby.cs and
+/// GameManager.DenTable.cs.
 /// </summary>
 public partial class GameManager
 {
@@ -149,6 +150,7 @@ public partial class GameManager
         for (int p = 0; p < Party.Most; p++) { homeward[p] = false; tapes[p] = 0; startAsks[p] = startsSeen[p] = 0; dimmer.Hear(p, 0f, Dimmer.Cosy); } // it's the host's light until we touch it
         ballot.Set(me, profiles[0].Picks);
         left = -1;
+        NewTable();
         party.Guests[me].Arrive();
         over = Over.None;
         phase = Phase.Lobby;
@@ -166,6 +168,7 @@ public partial class GameManager
             if (p > 0) { if (!away) Gone(p); else tapes[p] = 0; }
             if (p > 0 || away) party.Guests[p].Vanish();
         }
+        if (away) NewTable();
         if (away) { dimmer.Load(PlayerPrefs.GetFloat("denLamps", Dimmer.Cosy)); tapes[0] = PlayerPrefs.GetInt("denTape", 0); }
         var me = party.Guests[0];
         me.Match = 0; me.Against = me.View = -1;
@@ -260,6 +263,7 @@ public partial class GameManager
         if (visiting && !me.Here) { ReturnToMenu(""); return; } // so did we
         if (!visiting && !me.Here) me.Arrive();
 
+        StepTable(dt);
         party.StepDoor(dt);
         if (me.Tv >= 0) tvAt = me.Tv;
         WhoPlays();
@@ -267,7 +271,7 @@ public partial class GameManager
     }
 
     /// <summary>Which way their player pushes them, however the room is turned.</summary>
-    Vector2 WalkFor(int p) { var way = Controls.LocalWalk(Devices(p)); return den != null ? den.Across(way) : way; }
+    Vector2 WalkFor(int p) { var way = Controls.LocalWalk(Devices(p)); return den != null ? den.Across(p, way) : way; }
 
     /// <summary>Whose picks count at our TV: those of the two with its controllers.</summary>
     void WhoPlays()
@@ -301,9 +305,13 @@ public partial class GameManager
 
         Dimmed(dt);
         shot = Shoot();
-        if (shot == DenRoom.Shot.Room && over == Over.None && phase != Phase.Connecting) den.Swing(Controls.LocalSwing());
+        if (shot == DenRoom.Shot.Room && !den.AtNook && over == Over.None && phase != Phase.Connecting) den.Swing(Controls.LocalSwing());
+        den.Ours = 0;
+        for (int p = 0; p < Party.Most; p++) if (Mine(p)) den.Ours |= 1 << p;
+        ShowGames();
         den.Trophies(profiles[0].Record);
-        den.Step(party, shot, tvAt, dresser, dimmer.Light, dt);
+        den.Step(party, shot, tvAt, shot == DenRoom.Shot.Table ? TableEyes : shot == DenRoom.Shot.Shelf ? chooser : dresser, dimmer.Light, dt);
+        TableHeard();
         if (Controls.MusicPressed() && !UI.Typing) Sfx.MusicOff = !Sfx.MusicOff;
         music.Play(Tape < DenTune.Count ? Tape : -1, shot == DenRoom.Shot.Tv ? 0.55f : 1f, dt);
         TvStep(dt);
@@ -321,7 +329,7 @@ public partial class GameManager
         }
     }
 
-    /// <summary>They sit at a TV whose controllers are both taken.</summary>
+    /// <summary>They sit at a TV whose controllers are both taken, or at the table.</summary>
     bool LooksOn(Guest g) => g.Now == Doing.Seated && g.Clock > Guest.SettleTime + 0.2f && party.Port(g) < 0;
 
     static bool ComingIn(Guest g) => g.Now == Doing.Entering || g.Now == Doing.Greeting;
@@ -329,6 +337,8 @@ public partial class GameManager
     DenRoom.Shot Shoot()
     {
         for (int p = 0; p < Party.Most; p++) if (Mine(p) && party.Guests[p].Now == Doing.Dressing) return DenRoom.Shot.Wardrobe;
+        if (over == Over.Shelf) return DenRoom.Shot.Shelf;
+        if (LocalAtTable && phase != Phase.Connecting) return DenRoom.Shot.Table;
         if (!LocalLinked || phase == Phase.Connecting || rival != Rival.Online && homeward[1]) return DenRoom.Shot.Room;
         foreach (var g in party.Guests) if (ComingIn(g)) return DenRoom.Shot.Room; // see who it is
         return DenRoom.Shot.Tv;
@@ -347,6 +357,7 @@ public partial class GameManager
     {
         if (phase == Phase.Connecting) { if (Controls.EscapePressed()) ReturnToMenu(""); else FocusKeys(); return; }
         if (Controls.EscapePressed()) { EscapeInDen(); return; }
+        if (over == Over.Shelf) { ShelfKeys(Time.unscaledDeltaTime); return; }
         if (over != Over.None) { if (!UI.Typing) FocusKeys(); return; }
 
         // Player 2 joins with their own button, once it's clear which keys aren't player 1's.
@@ -358,6 +369,10 @@ public partial class GameManager
             if (!Mine(p) || !g.Here || homeward[p]) continue;
             if (g.Now == Doing.Dressing) { WardrobeKeys(p); continue; }
             if (shot == DenRoom.Shot.Tv) continue; // see TvStep
+            if (g.Side >= 0 && g.Now == Doing.Seated && p == Me && Controls.SwapPressed()) { OpenShelf(p); return; }
+            if (InGame(g)) { TableKeys(p, Time.unscaledDeltaTime); continue; }
+            // Nobody there to play with: up on the stick or W calls one over.
+            if (g.Side >= 0 && p == Me && MayCallBot && Controls.LocalPressed(Devices(p), Controls.Up)) { Invite(Rival.Bot); continue; }
             if (!Controls.LocalPressed(Devices(p), Controls.Action)) continue;
             if (g.Now == Doing.Linked || LooksOn(g)) g.StandUp();
             else if (g.Now == Doing.Greeting) g.Set(Doing.Free);
@@ -368,14 +383,18 @@ public partial class GameManager
             }
         }
         Pointing();
+        TablePointing();
     }
+
+    /// <summary>Alone in our own room, with a seat for a bot.</summary>
+    bool MayCallBot => rival == Rival.None && !Online && !homeward[1];
 
     void EscapeInDen()
     {
         if (UI.Typing) { UI.StopTyping(); return; }
         if (over != Over.None) { Show(over == Over.Settings && settingsFrom == Over.Menu ? Over.Menu : Over.None); return; }
         for (int p = 0; p < Party.Most; p++) if (Mine(p) && party.Guests[p].Now == Doing.Dressing) { CloseWardrobe(p); return; }
-        if (shot == DenRoom.Shot.Tv) { party.Guests[Me].StandUp(); return; }
+        if (shot == DenRoom.Shot.Tv || shot == DenRoom.Shot.Table) { party.Guests[Me].StandUp(); return; }
         Show(Over.Menu);
     }
 
@@ -388,6 +407,7 @@ public partial class GameManager
         {
             case Use.Seat: g.Go(what, seat); break;
             case Use.Wardrobe: if (!party.Dressing(g)) g.Go(what); break;
+            case Use.Shelf: OpenShelf(p); break;
             case Use.Lights: dimmer.Press(p); break; // see Dim
             case Use.Boombox:
                 tapes[p]++;
@@ -433,7 +453,7 @@ public partial class GameManager
         var g = party.Guests[Me];
         var pixel = new Vector2(pos.x * Screen.height + Screen.width * 0.5f, (pos.y + 0.5f) * Screen.height);
         var top = new Vector2(pixel.x, Screen.height - pixel.y);
-        if (MenuButton.Contains(top / UI.Scale)) return;
+        if (MenuButton.Contains(top / UI.Scale) || nookButton.Contains(top / UI.Scale)) return;
         float least = 62f * UI.Scale;
         for (int i = 0; i < Floor.Seats.Length; i++)
             if (!party.Taken(i, g) && den.Find(Handle(Use.Seat, i), out var at) && (at - top).magnitude < least) { least = (at - top).magnitude; pointed = Use.Seat; pointedSeat = i; }
@@ -443,6 +463,7 @@ public partial class GameManager
         bool click = false;
         foreach (var e in clicks) click |= e.Down;
         if (!click) return;
+        if (InGame(g)) return;
         if (g.Now == Doing.Linked || LooksOn(g)) { g.StandUp(); return; }
         if (g.Now != Doing.Free && g.Now != Doing.Walking && g.Now != Doing.Greeting) return;
         if (!den.Click(pixel, out var floor, out int tv) && pointed == Use.None) return;
@@ -450,6 +471,7 @@ public partial class GameManager
         if (pointed == Use.None) { g.Set(Doing.Free); g.Seat = -1; clickTo = Floor.Clear(floor); clickFor = 4f; return; }
         // Whatever isn't walked to by itself is reached on foot first.
         if (pointed == Use.Seat || pointed == Use.Wardrobe) { g.Set(Doing.Free); Do(Me, pointed, pointedSeat); return; }
+        if (pointed == Use.Shelf) { ToShelf(g); return; }
         foreach (var s in Floor.Spots)
         {
             if (s.What != pointed) continue;
@@ -484,10 +506,11 @@ public partial class GameManager
         {
             case Use.Seat:
                 var s = Floor.Seats[seat];
-                return new Vector3(s.At.x, s.Kind == Rest.Couch ? 0.68f : s.Kind == Rest.Beanbag ? 0.5f : 0.12f, s.At.y);
+                return new Vector3(s.At.x, s.Kind == Rest.Couch ? 0.68f : s.Kind == Rest.Beanbag ? 0.5f : s.Kind == Rest.Stool ? 0.42f : 0.12f, s.At.y);
             case Use.Wardrobe: return new Vector3(2.55f, 1.25f, 2.3f);
             case Use.Phone: return new Vector3(-2.72f, 0.72f, 0.66f);
             case Use.Boombox: return new Vector3(-1.02f, 1.75f, 2.3f);
+            case Use.Shelf: return new Vector3(Floor.NookX, 1.22f, Floor.BoxOut);
             case Use.Lights: return new Vector3(-1.68f, 1.2f, 2.5f);
             default: return new Vector3(Floor.DoorX, 1.25f, 2.5f);
         }
@@ -506,6 +529,7 @@ public partial class GameManager
         if (!g.Here || !InDen) return;
         bool Passed(Doing now, float at) => g.Now == now && g.Clock >= at && (was != now || clock < at);
         if (Passed(Doing.Dressing, 0f) && Mine(p)) OpenWardrobe(p);
+        if (Passed(Doing.Free, 0f) && was == Doing.Walking && g.Goal == Use.Shelf && Mine(p) && over == Over.None && g.Near(party, out _) == Use.Shelf) OpenShelf(p); // that's what they went there for
         if (Passed(Doing.Entering, 0f)) Sfx.PlayLocal(Sound.Mallet, 0.5f, 1.5f); // knock, knock
         if (Passed(Doing.Entering, 0.22f)) Sfx.PlayLocal(Sound.Mallet, 0.5f, 1.55f);
         if (Passed(Doing.Greeting, 0f)) Greet(p);

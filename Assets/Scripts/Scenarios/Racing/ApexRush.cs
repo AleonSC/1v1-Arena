@@ -14,16 +14,15 @@ public class ApexRush : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "Racing",
-        Goal = "Finish three laps before your rival. The other cars are only traffic.",
+        Goal = "Finish three laps before your rival. The other cars are traffic.",
         TimeUp = "Furthest ahead wins",
         Rules = new[]
         {
-            ("Power-ups", "Drive through a box. You can store three and scroll between them. If you're behind you get more rockets, turbos and wormholes, if you're ahead more shields and mines."),
-            ("Drifting", "Steer and hold drift. The longer you slide, the bigger the slingshot when you let go."),
-            ("Boost", "Drifting and driving close behind others fill the bar."),
-            ("Phase", "For a second and a half, rockets, mines and cars go straight through you. Recharges in 15 seconds."),
-            ("Side lanes", "Follow the signs. They're narrow, but have more boxes."),
-            ("Contact", "Ram your rival's tail to spin them round."),
+            ("Power-ups", "Drive through boxes and store up to three. Side lanes have more."),
+            ("Drift", "Hold it while you steer. Longer slides, bigger slingshot."),
+            ("Boost", "Drift or drive close behind others to fill it."),
+            ("Phase", "Rockets, mines and cars pass through you for a moment."),
+            ("Ram", "Hit your rival's tail to spin them round."),
         },
         Controls = new[]
         {
@@ -33,7 +32,7 @@ public class ApexRush : Scenario
             new Briefing.Binding("Power-up", "[E]", "[Right Ctrl]", "[X]"),
             new Briefing.Binding("Next power-up", "[Q] or [Wheel]", "[Comma]", "[Right stick]"),
             new Briefing.Binding("Phase", "[F]", "[Period]", "[Y]"),
-            new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
+            new Briefing.Binding("Music", "[M]", "[M]", ""),
         },
     };
     public override float TimeLimit => 240f;

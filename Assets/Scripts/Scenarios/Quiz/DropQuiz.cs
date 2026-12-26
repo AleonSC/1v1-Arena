@@ -17,22 +17,22 @@ public class DropQuiz : Scenario
     public override string Title => "Drop Quiz";
     public override Briefing Briefing => new Briefing
     {
-        View = "One screen for both",
-        Goal = "Know more than your rival. Every trapdoor hangs on four bolts, and every question costs somebody one.",
+        View = "Shared screen",
+        Goal = "Out-answer your rival. Lose all four bolts and your trapdoor opens.",
         Rules = new[]
         {
-            ("Buzz", "The first to press answers. Buzz early and you don't get to read the rest."),
-            ("Right or wrong", "Right costs them a bolt. Wrong, or too slow, costs you one."),
-            ("Dare", "Buzz, then press it again: now they have to answer. Three dares each."),
-            ("Nobody buzzes?", "Then both of you answer, in secret."),
-            ("Numbers", "Turn your dial. The nearest wins. Exactly right gives you a bolt back."),
+            ("Buzz", "First to press answers. Too early and you miss the rest."),
+            ("Answer", "Right costs them a bolt. Wrong or too slow costs you one."),
+            ("Dare", "Buzz, then press again: they have to answer. Three each."),
+            ("No buzz", "You both answer, in secret."),
+            ("Numbers", "Nearest on the dial wins. Exact gives you a bolt back."),
         },
         Controls = new[]
         {
             new Briefing.Binding("Buzz, then dare", "[Space]", "[Enter]", "[A]"),
-            new Briefing.Binding("Answer (the one on that side)", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
+            new Briefing.Binding("Answer on that side", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
             new Briefing.Binding("Turn the dial", "[A] [D], faster [W] [S]", "[Left] [Right], faster [Up] [Down]", "[Left stick]"),
-            new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
+            new Briefing.Binding("Music", "[M]", "[M]", ""),
         },
     };
     public override bool Endless => true; // there are only eight bolts

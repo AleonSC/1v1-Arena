@@ -33,7 +33,7 @@ namespace Tiny
                     gemPop = 1f;
                     int left = Rules.Needed - n;
                     Tell(false, left <= 0 ? "" : left == 1 ? "ONE MORE" : left + " TO GO", Gold);
-                    Tell(true, "THEY'VE GOT " + n + (n == 1 ? " GEM" : " GEMS"), Gold);
+                    Tell(true, "THEY'VE GOT " + n + (n == 1 ? " GEM" : " GEMS") + (left > 0 ? "  ·  somewhere round there" : ""), Gold, 2.4f);
                     break;
                 case Happening.Spotted: Tell(false, "SPOTTED", Red, 1.4f); Tell(true, "THERE!", Green, 1.4f); break;
                 case Happening.Rattle: Tell(false, "THE THUMP GAVE YOU AWAY", Red); Tell(true, "SOMETHING SQUEAKED", Green); break;
@@ -198,6 +198,15 @@ namespace Tiny
 
         // ---------------------------------------------------------------- the giant
 
+        /// <summary>Where on the screen a place is. If it's out of view, false, and where: at the edge it's nearest to.</summary>
+        bool InView(int player, Rect v, Vector3 at, out Vector2 where)
+        {
+            bool ahead = find(player, at, out var q), seen = ahead && q.x > 0.03f && q.x < 0.97f && q.y > 0.08f && q.y < 0.92f;
+            if (!seen) { if (!ahead) q = new Vector2(1f - q.x, 0.8f); q = new Vector2(Mathf.Clamp(q.x, 0.06f, 0.94f), Mathf.Clamp(q.y, 0.2f, 0.8f)); }
+            where = new Vector2(v.x + q.x * v.width, q.y * UI.H);
+            return seen;
+        }
+
         void DrawBig(TownState s, Rect v, int p, bool right, bool mouse)
         {
             var r = s.Runner;
@@ -209,16 +218,22 @@ namespace Tiny
             bool plain = r.Shown > 0f, rattled = r.Rattled > 0f;
             if (plain || rattled)
             {
-                var at = new Vector3(r.At.x, 1.6f, r.At.y);
-                bool ahead = find(p, at, out var q);
-                bool seen = ahead && q.x > 0.03f && q.x < 0.97f && q.y > 0.08f && q.y < 0.92f;
-                if (!seen) { if (!ahead) q = new Vector2(1f - q.x, 0.8f); q = new Vector2(Mathf.Clamp(q.x, 0.06f, 0.94f), Mathf.Clamp(q.y, 0.2f, 0.8f)); }
-                var c = new Vector2(v.x + q.x * v.width, q.y * UI.H);
+                bool seen = InView(p, v, new Vector3(r.At.x, 1.6f, r.At.y), out var c);
                 float hop = 7f * UI.Pulse(9f), a = Mathf.Clamp01(Mathf.Max(r.Shown, r.Rattled) * 3f);
                 var tint = UI.Alpha(plain ? Red : Gold, a);
                 UI.Triangle(new Rect(c.x - 13f, c.y - 12f - hop, 26f, -20f), UI.Alpha(Color.black, 0.5f * a));
                 UI.Triangle(new Rect(c.x - 11f, c.y - 14f - hop, 22f, -17f), tint);
                 if (seen && !plain) for (int k = 0; k < 20; k++) { float b = k * 0.314f, w = 26f + 14f * UI.Pulse(5f); UI.Circle(c + new Vector2(Mathf.Sin(b), Mathf.Cos(b)) * w, 2.2f, tint); }
+            }
+            // Roughly where a gem went is a ring on the table (TownView.Marks); from here it's only which way to look for it.
+            else if (s.Hint.Left > 0f && !InView(p, v, new Vector3(s.Hint.At.x, 0f, s.Hint.At.y), out var c))
+            {
+                float a = Mathf.Clamp01(s.Hint.Left);
+                var way = (c - mid).normalized;
+                c += way * 6f * UI.Pulse(9f);
+                Gem(c, 17f, UI.Alpha(Color.black, 0.5f * a));
+                Gem(c, 14f, UI.Alpha(Gold, a));
+                for (int k = 0; k < 7; k++) UI.Circle(c + way * (27f - 2.2f * Mathf.Abs(k - 3)) + new Vector2(-way.y, way.x) * (k - 3) * 5f, 2.6f, UI.Alpha(Gold, a)); // this way
             }
 
             Dot(mid);

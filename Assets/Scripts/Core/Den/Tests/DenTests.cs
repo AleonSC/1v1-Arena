@@ -46,7 +46,7 @@ namespace Den.Tests
                     g.At = Floor.Clear(from); g.Set(Doing.Free);
                     g.Go(Use.Seat, seat);
                     Run(p, 9f);
-                    Assert.AreEqual(Doing.Linked, g.Now, $"seat {seat} from {from}: at {g.At}");
+                    Assert.AreEqual(Floor.Seats[seat].Tv >= 0 ? Doing.Linked : Doing.Seated, g.Now, $"seat {seat} from {from}: at {g.At}");
                     Assert.Less((g.At - Floor.Seats[seat].At).magnitude, 0.01f);
                     g.StandUp();
                     Run(p, 2f);
@@ -91,6 +91,7 @@ namespace Den.Tests
                 p.Guests[0].Resume(taken);
                 p.Guests[1].Arrive();
                 Lead(p, 14f);
+                if (Floor.Seats[taken].Tv < 0) { Assert.GreaterOrEqual(p.Guests[1].Side, 0, "across the table"); continue; }
                 Assert.IsTrue(p.Guests[1].Linked, $"with seat {taken} taken it got to {p.Guests[1].At} and is {p.Guests[1].Now}");
                 Assert.AreEqual(p.Guests[0].Tv, p.Guests[1].Tv, "it plays where you do");
             }
@@ -253,7 +254,7 @@ namespace Den.Tests
             {
                 for (float t = 0f; t < 8f; t += 0.21f)
                 {
-                    pose.Take(g, t, 0.7f, Floor.Tvs[Floor.Seats[g.Seat].Tv].Screen);
+                    pose.Take(g, t, 0.7f, Floor.Tvs[Mathf.Max(0, Floor.Seats[g.Seat].Tv)].Screen);
                     Joint(Limb.ArmL, Limb.ForeL, Frame.Arm); Joint(Limb.ArmR, Limb.ForeR, Frame.Arm); Joint(Limb.ForeL, Limb.HandL, Frame.Fore); Joint(Limb.ForeR, Limb.HandR, Frame.Fore);
                     Joint(Limb.ThighL, Limb.ShinL, Frame.Thigh); Joint(Limb.ThighR, Limb.ShinR, Frame.Thigh); Joint(Limb.ShinL, Limb.FootL, Frame.Shin); Joint(Limb.ShinR, Limb.FootR, Frame.Shin);
                     for (int i = 0; i < Frame.Limbs; i++)
@@ -299,6 +300,37 @@ namespace Den.Tests
                     }
         }
 
+        static string Name(int i) => i < Frame.Limbs ? ((Limb)i).ToString() : ((Rig.Bone)i).ToString();
+
+        [Test]
+        public void ArmsGetThinnerOrGoAwayInOnePiece()
+        {
+            var pose = new Stance();
+            var at = new Vector3[Rig.Count]; var size = new Vector3[Rig.Count]; var turn = new Quaternion[Rig.Count];
+            pose.Loom(1.3f, 0.2f, 0f, new Vector3(0f, -0.4f, 1f), true, false);
+            pose.Slim = 0.7f;
+            Rig.Solve(pose, at, turn, size);
+            for (int i = 0; i < Rig.Count; i++)
+            {
+                bool arm = i == (int)Limb.ArmR || i == (int)Limb.ForeR || i == (int)Limb.HandR || i >= (int)Rig.Bone.ShoulderL && i <= (int)Rig.Bone.WristR && (i - (int)Rig.Bone.ShoulderL) % 2 == 1;
+                Assert.AreEqual(arm, size[i].x < 0.99f, $"{Name(i)} is {size[i].x} wide");
+                Assert.GreaterOrEqual(size[i].x, 0.7f - 1e-5f, Name(i));
+            }
+
+            Rig.Unarm(at, turn, size);
+            for (int side = 0; side < 2; side++)
+            {
+                Vector3 seam = at[(int)Limb.ArmL + side];
+                Assert.Less((seam - pose.At[(int)Limb.ArmL + side]).magnitude, 0.09f, "that's not where the sleeve is sewn on");
+                foreach (int i in new[] { (int)Limb.ArmL, (int)Limb.ForeL, (int)Limb.HandL, (int)Rig.Bone.UpperL, (int)Rig.Bone.TwistL, (int)Rig.Bone.ElbowL, (int)Rig.Bone.WristL })
+                {
+                    Assert.AreEqual(0f, size[i + side].magnitude, 1e-6f, $"{Name(i + side)} is left over");
+                    Assert.AreEqual(0f, (at[i + side] - seam).magnitude, 1e-6f, $"{Name(i + side)} is somewhere else");
+                }
+                Assert.Greater(size[(int)Rig.Bone.ShoulderL + side].magnitude, 1f, "the shirt's own side of the seam has to stay");
+            }
+        }
+
         [Test]
         public void TheSkinBendsHalfwayBetweenTheLimbs()
         {
@@ -341,7 +373,6 @@ namespace Den.Tests
 
             // How far a bone has turned since the mesh was made.
             Quaternion Off(int i) { var r = Rig.RestTurn[i]; return turn[i] * new Quaternion(-r.x, -r.y, -r.z, r.w); }
-            string Name(int i) => i < Frame.Limbs ? ((Limb)i).ToString() : ((Rig.Bone)i).ToString();
         }
 
         [Test]

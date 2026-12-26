@@ -12,15 +12,14 @@ public class SumoRing : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "Top-down",
-        Goal = "Knock your rival off the ring.",
+        Goal = "Knock your rival off the shrinking ring.",
         TimeUp = "Closest to the center wins",
         Rules = new[]
         {
-            ("The ring shrinks", "It never stops, and hits get harder as it does."),
-            ("Dash", "Tap while moving to charge. The next one takes about a second."),
-            ("Plant", $"Hold to plant your feet: you can only turn, slowly. A charge into your front becomes a grapple, but one from the side or behind hits in full. Then it needs {SumoBall.PlantCooldown:0} seconds."),
-            ("Grapple", "Three quick beats, and the winner shoves. Push beats brace, brace beats yank, yank beats push. If it's even, whoever planted wins."),
-            ("Rice ball", $"One turns up every few seconds. It makes you giant for {SumoBall.GiantTime:0} seconds: heavier, harder to push and ahead in a grapple."),
+            ("Dash", "Tap while moving to charge."),
+            ("Plant", "Hold to stand firm. Charges from the front become a grapple."),
+            ("Grapple", "Push beats brace, brace beats yank, yank beats push. Three quick beats."),
+            ("Rice ball", $"Grab it to turn giant for {SumoBall.GiantTime:0} seconds."),
         },
         Controls = new[]
         {

@@ -17,16 +17,15 @@ public class Stopgap : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "First person",
-        Goal = "You have to go, and the outhouse is across the canyon. Build a bridge from rock to rock out of whatever you find. First to shut the door wins.",
-        TimeUp = "Whoever got farther across wins",
+        Goal = "You have to go! Bridge the canyon with junk. First to shut the outhouse door wins.",
+        TimeUp = "Furthest across wins",
         Rules = new[]
         {
-            ("Bridges", "Hold something long, look at the next rock, and let go. Look up to lift the far end, down to lower it."),
-            ("Planks and ladders", "Crack every time you cross. The third time they may not hold. Logs always do."),
-            ("Too short?", "Lay two things over each other and tape them together. Tape rips under too much weight."),
+            ("Bridges", "Hold something long, look at the next rock, let go. Look up or down to tilt it."),
+            ("Planks and ladders", "They crack every time you cross. Logs don't."),
+            ("Too short?", "Overlap two things and tape them together."),
             ("Heavy things", "Slow you down, but hold down the other end of a plank."),
-            ("Rude", "Throw things at your rival, shove them, or take their bridge away."),
-            ("Fell in?", "You're back on the rim in a moment. What you built stays."),
+            ("Rude", "Throw things at your rival, shove them, or take their bridge."),
         },
         Controls = new[]
         {
@@ -34,11 +33,11 @@ public class Stopgap : Scenario
             new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
             new Briefing.Binding("Small steps", "Hold [C]", "Hold [H]", "Hold [B]"),
             new Briefing.Binding("Pick up, put down", "[Click]", "[Enter]", "[RT]"),
-            new Briefing.Binding("Throw (hold), shove with empty hands", "[Right click]", "[O]", "[LT]"),
-            new Briefing.Binding("Turn what you hold", "[R]", "[U]", "[X]"),
-            new Briefing.Binding("Tape it to what it touches", "[Q]", "[P]", "[Y]"),
+            new Briefing.Binding("Throw (hold), shove", "[Right click]", "[O]", "[LT]"),
+            new Briefing.Binding("Turn it", "[R]", "[U]", "[X]"),
+            new Briefing.Binding("Tape it", "[Q]", "[P]", "[Y]"),
             new Briefing.Binding("Jump", "[Space]", "[Right Shift]", "[A]"),
-            new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
+            new Briefing.Binding("Music", "[M]", "[M]", ""),
         },
     };
     public override bool UsesMouse => true;

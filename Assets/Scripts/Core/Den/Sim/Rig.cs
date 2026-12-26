@@ -61,7 +61,21 @@ namespace Den.Sim
             return new Quaternion(c.x * n, c.y * n, c.z * n, w * n);
         }
 
-        /// <summary>All of the bones, the limbs too, for a stance. size: arms can be longer than they are (Stance.LongL).</summary>
+        /// <summary>For somebody who gets arms from elsewhere, after Solve: all of an arm is drawn in to the middle of the seam it's sewn on with, so what's left of the sleeve closes the shirt there.</summary>
+        public static void Unarm(Vector3[] at, Quaternion[] turn, Vector3[] size)
+        {
+            for (int side = 0; side < 2; side++)
+            {
+                Vector3 seam = at[(int)Limb.ArmL + side] + turn[(int)Limb.Chest] * new Vector3(side == 0 ? -0.004f : 0.004f, -0.08f, 0f);
+                foreach (int i in new[] { (int)Limb.ForeL, (int)Limb.HandL, (int)Bone.UpperL, (int)Bone.TwistL, (int)Bone.ElbowL, (int)Bone.WristL, (int)Limb.ArmL })
+                {
+                    at[i + side] = seam;
+                    size[i + side] = new Vector3(0f, 0f, 0f);
+                }
+            }
+        }
+
+        /// <summary>All of the bones, the limbs too, for a stance. size: arms can be longer than they are (Stance.LongL), and the right one thinner (Stance.Slim).</summary>
         public static void Solve(Stance s, Vector3[] at, Quaternion[] turn, Vector3[] size)
         {
             for (int i = 0; i < Frame.Limbs; i++) { at[i] = s.At[i]; turn[i] = s.Turn[i]; }
@@ -76,8 +90,13 @@ namespace Den.Sim
                 Root((int)Limb.Hips, (int)Limb.ThighL + side, (int)Bone.GroinL + side, (int)Bone.LegL + side, (int)Bone.RollL + side);
                 Between((int)Bone.KneeL + side, (int)Limb.ThighL + side, (int)Limb.ShinL + side);
                 Between((int)Bone.AnkleL + side, (int)Limb.ShinL + side, (int)Limb.FootL + side);
-                var by = new Vector3(1f, side == 0 ? s.LongL : s.LongR, 1f);
+                float slim = side == 0 ? 1f : s.Slim, hand = 0.5f + 0.5f * slim, wrist = 0.5f * (slim + hand);
+                var by = new Vector3(slim, side == 0 ? s.LongL : s.LongR, slim);
                 size[(int)Limb.ArmL + side] = size[(int)Limb.ForeL + side] = size[(int)Bone.UpperL + side] = size[(int)Bone.TwistL + side] = by;
+                size[(int)Bone.ShoulderL + side] = new Vector3(hand, 1f, hand); // halfway, like how it's turned
+                size[(int)Bone.ElbowL + side] = new Vector3(slim, 1f, slim);
+                size[(int)Bone.WristL + side] = new Vector3(wrist, 1f, wrist);
+                size[(int)Limb.HandL + side] = new Vector3(hand, hand, hand);
             }
 
             // Half as far as the second of two, where that one begins. How they're turned at rest differs only for an ankle.

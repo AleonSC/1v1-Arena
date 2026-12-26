@@ -59,7 +59,7 @@ def dressed(guest, name, without=()):
 def reach():
     """The giant's right hand and what it hangs on."""
     q, p = Piece('q'), Piece('Reach')
-    things.painted(hand.hand(), 'Skin', SKIN, SKIN, q, Matrix.Identity(4), 'Skin')
+    things.painted(hand.hand(arm=False), 'Skin', SKIN, SKIN, q, Matrix.Identity(4), 'Skin')
     for (_, mat), b in q.bins.items():
         s = rgb(SKIN); b['c'] = [(c[0] * s[0], c[1] * s[1], c[2] * s[2], c[3]) for c in b['c']]
     m = Matrix.Translation(T(*PALM)) @ spun(68) @ kit.turn(-TILT, 0, 0)

@@ -266,7 +266,7 @@ namespace Tiny.Sim
             {
                 if (heard < sim.MomentCount - TownSim.Kept) continue;
                 var m = sim.Moments[heard % TownSim.Kept];
-                if (m.Kind == Happening.Gem || m.Kind == Happening.Rattle) { if (age > 0.3f) { last = m.At; going = Vector2.zero; age = 0.2f; tried = false; } }
+                if (m.Kind == Happening.Gem || m.Kind == Happening.Rattle) { if (age > 0.3f) { last = m.Kind == Happening.Gem ? sim.Hint.At : m.At; going = Vector2.zero; age = 0.2f; tried = false; } }
                 if (m.Kind == Happening.Windup) fooled = Roll() < By(0.9f, 0.35f);
             }
             bool sure = r.Shown > 0f || r.Rattled > 0f;

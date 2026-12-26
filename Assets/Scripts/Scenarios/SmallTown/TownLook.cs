@@ -69,8 +69,8 @@ namespace Tiny
             return t;
         }
 
-        /// <summary>Its colours, and the house it stands in, or -1. glow: how bright its lamps are; edge: a rim of light; flat: how much it has been squashed.</summary>
-        public static void Paint(Renderer r, Color one, Color two, int house = -1, float glow = 1f, float edge = 0f, float flat = 0f)
+        /// <summary>Its colours, and the house it stands in, or -1. glow: how bright its lamps are; edge: a rim of light; flat: how much it has been squashed; sewn: a sleeve, that bends.</summary>
+        public static void Paint(Renderer r, Color one, Color two, int house = -1, float glow = 1f, float edge = 0f, float flat = 0f, bool sewn = false)
         {
             block.Clear();
             block.SetVector(tint, one);
@@ -81,7 +81,7 @@ namespace Tiny
                 block.SetVector(room, new Vector4(h.Low.x, h.Low.y, h.High.x, h.High.y));
                 block.SetVector(lamp, new Vector4(h.Mid.x, h.Tall - LampDown, h.Mid.y, h.Fixed ? 0f : LampBright));
             }
-            block.SetVector(more, new Vector4(glow, edge, flat, 0f));
+            block.SetVector(more, new Vector4(glow, edge, flat, sewn ? 1f : 0f));
             r.SetPropertyBlock(block);
         }
 

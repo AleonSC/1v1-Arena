@@ -12,7 +12,7 @@ namespace Fold
 
         static readonly Dictionary<string, Material> made = new Dictionary<string, Material>();
         static readonly int time = Shader.PropertyToID("_FoldTime"), clear = Shader.PropertyToID("_FoldClear"), shade = Shader.PropertyToID("_FoldShade"), shadeAt = Shader.PropertyToID("_FoldShadeAt");
-        public static readonly int Tint = Shader.PropertyToID("_Tint"), Kind = Shader.PropertyToID("_Kind"), SunHere = Shader.PropertyToID("_Sun");
+        public static readonly int Tint = Shader.PropertyToID("_Tint"), Kind = Shader.PropertyToID("_Kind"), Part = Shader.PropertyToID("_Part"), SunHere = Shader.PropertyToID("_Sun");
         // The same light on the players: their shader is the living room's (see DenStage.cginc).
         static readonly int stage = Shader.PropertyToID("_DenStage"), key = Shader.PropertyToID("_DenKey"), left = Shader.PropertyToID("_DenLeft"), right = Shader.PropertyToID("_DenRight");
 

@@ -48,7 +48,7 @@ def guest(o, pose, at_=None, without=()):
     """One guest as a Model in a pose; at_: a spot and turn of their own. without: parts to leave out."""
     global BODY, GOODS, PADS
     if BODY is None: BODY, GOODS, PADS = kid.Kid(), wear.Wear(), kid.Pad()
-    P = POSES[pose] if isinstance(pose, str) else pose; want, it = parts(o); out = Skin('Guest'); out.stiff.add('Body'); x, z, a = at_ or P['at']; root = standing(x, z, 0, a); M = matrices(P['limbs'], P.get('long') or (1, 1))
+    P = POSES[pose] if isinstance(pose, str) else pose; want, it = parts(o); out = Skin('Guest'); out.stiff.add('Body'); x, z, a = at_ or P['at']; root = standing(x, z, 0, a); M = matrices(P['limbs'], P.get('long') or (1, 1), P.get('slim', 1))
     want[P['mouth']] = ('Head', 'ffffff', 'ffffff'); want = {part: v for part, v in want.items() if part not in without}
     if P.get('angry'): want['Scowl'] = want.pop('Brows')[:2] + (want['Head'][1],)
     for src in (BODY, GOODS, PADS):

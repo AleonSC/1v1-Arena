@@ -16,17 +16,15 @@ public class Broadside : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "First person",
-        Goal = "Sink the other ship. You're alone on yours: steer, shoot or bail, one at a time.",
-        TimeUp = "Whoever has less water in their ship wins",
+        Goal = "Sink the other ship. Steer, shoot or bail: one at a time.",
+        TimeUp = "Less water in the ship wins",
         Rules = new[]
         {
-            ("Wheel", "Rudder and sail stay how you leave them, so set a course before you run to the guns."),
-            ("Guns", "Two on each side, all loaded. Reloading takes a moment, and only while you stand there."),
-            ("Aiming", "Shots drop. Put the mark with their distance on their hull, a little ahead of them."),
-            ("Holes", "They never close. The lower the hole, the faster it leaks."),
-            ("Bucket", "Stand in the water, scoop and throw. It only buys time."),
-            ("Water", "A full ship sails slowly, turns badly and sinks."),
-            ("Squall", "In the last 40 seconds the sea comes in by itself."),
+            ("Wheel", "It stays how you leave it. Set a course, then run to the guns."),
+            ("Guns", "They only reload while you stand there."),
+            ("Aim", "Shots drop. Put the distance mark on their hull, a little ahead."),
+            ("Holes", "They never close. Low ones leak fastest."),
+            ("Bail", "Stand in the water, scoop and throw. A full ship sinks."),
         },
         Controls = new[]
         {
@@ -34,10 +32,10 @@ public class Broadside : Scenario
             new Briefing.Binding("Walk", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
             new Briefing.Binding("Switch wheel / guns", "[Right click] or [E]", "[O]", "[LT]"),
             new Briefing.Binding("Let go / take hold", "[Space]", "[Right Shift]", "[A]"),
-            new Briefing.Binding("At the wheel: steer, sail", "[A] [D], [W] [S]", "[Arrows]", "[Left stick]"),
+            new Briefing.Binding("Wheel: steer, sail", "[A] [D], [W] [S]", "[Arrows]", "[Left stick]"),
             new Briefing.Binding("Shoot", "[Click]", "[Enter]", "[RT]"),
-            new Briefing.Binding("Scoop, let go to throw", "Hold [Click]", "Hold [Enter]", "Hold [RT]"),
-            new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
+            new Briefing.Binding("Scoop (let go: throw)", "Hold [Click]", "Hold [Enter]", "Hold [RT]"),
+            new Briefing.Binding("Music", "[M]", "[M]", ""),
         },
     };
     public override bool UsesMouse => true;

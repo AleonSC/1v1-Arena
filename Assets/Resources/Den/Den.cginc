@@ -83,12 +83,25 @@ half From(float3 lamp, float3 p, half3 n, float size)
     return saturate(dot(n, to) * rsqrt(far) * 0.8 + 0.2) / (far + size);
 }
 
+// How much of a lamp's light gets through the opening of the nook, if it's on the other side of that wall.
+half Nook(float3 lamp, float3 p)
+{
+    float3 way = lamp - p;
+    float k = (NOOK.w - p.z) / (abs(way.z) < 1e-3 ? 1e-3 : way.z);
+    float2 gap = (p + way * k).xy;
+    half open = smoothstep(NOOK.x - 0.05, NOOK.x + 0.1, gap.x) * smoothstep(NOOK.y + 0.05, NOOK.y - 0.1, gap.x) * smoothstep(NOOK.z + 0.05, NOOK.z - 0.1, gap.y);
+    return k > 0 && k < 1 ? open : 1;
+}
+
 // The light on something that moves. DenAir.cginc holds what light.py measured: how strong each lamp is.
 half3 AirLight(float3 p, half3 n)
 {
     half up = n.y * 0.5 + 0.5;
-    half3 c = _DenPower.x * _DenWarm.rgb * (lerp(LAMPS_LOW, LAMPS_HIGH, up) + FLOOR_LAMP * From(FLOOR_LAMP_AT, p, n, 0.12) + TABLE_LAMP * From(TABLE_LAMP_AT, p, n, 0.12))
-            + _DenPower.y * (lerp(NIGHT_LOW, NIGHT_HIGH, up) + ARCADE * From(ARCADE_AT, p, n, 0.1) + LAVA * From(LAVA_AT, p, n, 0.1));
+    float3 above = NOOK_LAMP_AT - p; // its shade only lets light out below
+    half under = smoothstep(0.12, 0.38, above.y / max(length(above.xz), 1e-3));
+    half3 c = _DenPower.x * _DenWarm.rgb * (lerp(LAMPS_LOW, LAMPS_HIGH, up) + FLOOR_LAMP * (From(FLOOR_LAMP_AT, p, n, 0.12) * Nook(FLOOR_LAMP_AT, p)) + TABLE_LAMP * (From(TABLE_LAMP_AT, p, n, 0.12) * Nook(TABLE_LAMP_AT, p))
+            + NOOK_LAMP * (From(NOOK_LAMP_AT, p, n, 0.12) * Nook(NOOK_LAMP_AT, p) * under))
+            + _DenPower.y * (lerp(NIGHT_LOW, NIGHT_HIGH, up) + ARCADE * (From(ARCADE_AT, p, n, 0.1) * Nook(ARCADE_AT, p)) + LAVA * (From(LAVA_AT, p, n, 0.1) * Nook(LAVA_AT, p)));
     float3 to = p - SCREEN_AT;
     c += _DenPower.z * _DenTv.rgb * (SCREEN * From(SCREEN_AT, p, n, 0.15) * saturate(-to.z * rsqrt(dot(to, to)) + 0.1) + SCREEN_AIR);
     to = p - SMALL_AT;

@@ -1,6 +1,6 @@
 """Bends the characters' skin and clothes in Blender like the game does, for pictures: Rig.cs once more, and what DenSkin.cs does.
 
-    M = matrices(limbs, long)     limbs: Stance's places, 16 rows or {name: row} of x, y, z and a quaternion in the game's axes. long: how much longer each arm is
+    M = matrices(limbs, long)     limbs: Stance's places, 16 rows or {name: row} of x, y, z and a quaternion in the game's axes. long: how much longer each arm is, slim: how thin the right one
     ob.data = bent(me, own, M)    a mesh out of Kid.fbx or Wear.fbx, if it bends(me). own: where that lies in the file
 
 It needs nothing but Blender: other games' pictures use it too.
@@ -12,6 +12,7 @@ from mathutils import Matrix, Quaternion, Vector
 
 PLAN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'layout.json'))); B = PLAN['body']
 BONES = PLAN['bones']; LIMBS = BONES[:16]; N = {n: i for i, n in enumerate(BONES)}
+ONE = (1.0, 1.0, 1.0)
 FLIP = Matrix(((-1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))  # the game's axes to Blender's
 
 
@@ -41,27 +42,28 @@ ROOTS = [(t, l + s, h + s, w + s, r + s) for s in 'LR' for t, l, h, w, r in (('C
 def half(a, b): return a.slerp(b if a.dot(b) >= 0 else -b, 0.5)
 
 
-def solve(limbs, long=(1, 1)):
-    """{bone: (place, turn, how long)}, as Rig.Solve has it."""
+def solve(limbs, long=(1, 1), slim=1):
+    """{bone: (place, turn, size)}, as Rig.Solve has it."""
     if not isinstance(limbs, dict): limbs = dict(zip(LIMBS, limbs))
-    out = {n: (Vector(v[:3]), Quaternion((v[6], v[3], v[4], v[5])), 1.0) for n, v in limbs.items()}
-    if 'Pad' not in out: out['Pad'] = (Vector(), Quaternion(), 1.0)
+    out = {n: (Vector(v[:3]), Quaternion((v[6], v[3], v[4], v[5])), ONE) for n, v in limbs.items()}
+    if 'Pad' not in out: out['Pad'] = (Vector(), Quaternion(), ONE)
     turn = lambda n: out[n][1] @ REST[n][1].conjugated()
-    for bone, a, b in PAIRS: out[bone] = (out[b][0], half(turn(a) @ REST[bone][1], turn(b) @ REST[bone][1]), 1.0)
+    for bone, a, b in PAIRS: out[bone] = (out[b][0], half(turn(a) @ REST[bone][1], turn(b) @ REST[bone][1]), ONE)
     for trunk, limb, h, w, r in ROOTS:
         at, q, _ = out[limb]; t = out[trunk][1]; rest = REST[limb][1]; down = Vector((0, -1, 0)); swing = (rest @ down).rotation_difference(t.conjugated() @ (q @ down))
-        out[h] = (at, t @ half(Quaternion(), swing) @ rest, 1.0); out[w] = (at, t @ swing @ rest, 1.0); out[r] = (at, half(t @ swing @ rest, q), 1.0)
-    for s, l in zip('LR', long):
-        for n in ('Arm', 'Fore', 'Upper', 'Twist'): out[n + s] = (*out[n + s][:2], l)
+        out[h] = (at, t @ half(Quaternion(), swing) @ rest, ONE); out[w] = (at, t @ swing @ rest, ONE); out[r] = (at, half(t @ swing @ rest, q), ONE)
+    for s, l, k in zip('LR', long, (1, slim)):
+        hand = 0.5 + 0.5 * k; wrist = (k + hand) / 2; size = dict.fromkeys(('Arm', 'Fore', 'Upper', 'Twist'), (k, l, k)); size.update(Shoulder=(hand, 1, hand), Elbow=(k, 1, k), Wrist=(wrist, 1, wrist), Hand=(hand, hand, hand))
+        for n, v in size.items(): out[n + s] = (*out[n + s][:2], v)
     return out
 
 
-def matrices(limbs, long=(1, 1)):
+def matrices(limbs, long=(1, 1), slim=1):
     """For every bone, what takes a spot in Blender's axes from where it was made to where it is now."""
-    now = solve(limbs, long); all_ = []
+    now = solve(limbs, long, slim); all_ = []
     for n in BONES:
         at, q, l = now[n]; r, k = REST[n]
-        m = Matrix.Translation(at) @ q.to_matrix().to_4x4() @ Matrix.Diagonal((1, l, 1, 1)) @ (Matrix.Translation(r) @ k.to_matrix().to_4x4()).inverted(); all_.append(np.array(FLIP @ m @ FLIP.transposed()))
+        m = Matrix.Translation(at) @ q.to_matrix().to_4x4() @ Matrix.Diagonal((*l, 1)) @ (Matrix.Translation(r) @ k.to_matrix().to_4x4()).inverted(); all_.append(np.array(FLIP @ m @ FLIP.transposed()))
     return np.array(all_)
 
 

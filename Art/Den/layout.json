@@ -1,6 +1,7 @@
 {
  "wide": 3.1, "deep": 2.5, "tall": 2.6,
  "door": [-2.3, 0.95, 2.05],
+ "nook": [-0.5, 1.84, 1.65, 2.2],
  "screen": [0.75, 0.86, 1.93, 0.56, 0.42],
  "screen2": [2.66, 0.44, -0.5, 0.16, 0.12],
  "things": {
@@ -21,7 +22,11 @@
   "Records": [-0.25, 2.3, 180],
   "Rug": [0.62, 0.35, 0],
   "Pizza": [-0.42, 0.98, 24],
-  "Snacks": [1.12, 0.92, 0]
+  "Snacks": [1.12, 0.92, 0],
+  "GameTable": [0.67, -3.1, 0],
+  "StoolRed": [0.17, -3.1, 90],
+  "StoolYellow": [1.17, -3.1, 270],
+  "GameShelf": [0.67, -4.02, 0]
  },
  "seats": [
   ["Floor", 0.1, 0.42, 21],
@@ -34,8 +39,13 @@
   ["Floor", 1.88, -0.57, 85],
   ["Floor", 2.1, -1.06, 45],
   ["Floor", 1.25, -0.83, 77],
-  ["Floor", 1.5, -1.37, 53]
+  ["Floor", 1.5, -1.37, 53],
+  ["Stool", 0.17, -3.1, 90],
+  ["Stool", 1.17, -3.1, 270]
  ],
+ "four": [0.36, 0.54, 0.034, 0.043, 0.0195, 0.0115],
+ "boards": [0.014, 0.043, 0.0185, 0.0065, 0.044, 0.0178, 0.0105, 0.067, 0.048],
+ "boxes": [0.44, 0.8245, -3.99],
  "body": {"ankle": 0.07, "shin": 0.26, "thigh": 0.26, "hipout": 0.082, "hipdown": 0.02, "waist": 0.08, "shoulder": 0.262, "shoulderout": 0.152, "neck": 0.315, "arm": 0.185, "fore": 0.175, "armout": 45, "legout": 6},
  "bones": ["Hips", "Chest", "Head", "ArmL", "ArmR", "ForeL", "ForeR", "HandL", "HandR", "ThighL", "ThighR", "ShinL", "ShinR", "FootL", "FootR", "Pad", "Waist", "Neck", "ShoulderL", "ShoulderR", "UpperL", "UpperR", "TwistL", "TwistR", "ElbowL", "ElbowR", "WristL", "WristR", "GroinL", "GroinR", "LegL", "LegR", "RollL", "RollR", "KneeL", "KneeR", "AnkleL", "AnkleR"]
 }

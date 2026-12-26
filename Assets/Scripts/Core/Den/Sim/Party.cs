@@ -15,6 +15,9 @@ namespace Den.Sim
         /// <summary>Who has the first and the second port of the big TV's console, then of the small one's. -1: nobody.</summary>
         public readonly int[] Ports = { -1, -1, -1, -1 };
 
+        /// <summary>The game on the table in the nook, for whoever waits.</summary>
+        public readonly GameTable Table = new GameTable();
+
         public int Number(Guest g) => System.Array.IndexOf(Guests, g);
         public int Count { get { int n = 0; foreach (var g in Guests) if (g.Here) n++; return n; } }
 
@@ -43,7 +46,7 @@ namespace Den.Sim
         public int Pick(Guest forWhom, int tv = -1)
         {
             Guest other = null;
-            foreach (var g in Guests) if (other == null && g != forWhom && g.Here && g.Seat >= 0 && (tv < 0 || Floor.Seats[g.Seat].Tv == tv)) other = g;
+            foreach (var g in Guests) if (other == null && g != forWhom && g.Here && g.Seat >= 0 && Floor.Seats[g.Seat].Tv >= 0 && (tv < 0 || Floor.Seats[g.Seat].Tv == tv)) other = g;
             if (tv < 0) tv = other != null ? Floor.Seats[other.Seat].Tv : 0;
             var set = Floor.Tvs[tv];
             Vector3 spot = set.Screen + set.Out * set.Best;
@@ -109,17 +112,25 @@ namespace Den.Sim
             return Floor.Mat;
         }
 
-        /// <summary>What a computer-controlled guest does by themselves: in, hello, find a seat, plug in. They go where Player 1 sits.</summary>
+        /// <summary>What a computer-controlled guest does by themselves: in, hello, find a seat, plug in. They go where Player 1 sits, to the table too.</summary>
         public void Lead(Guest g)
         {
             var host = Guests[0];
             int tv = host.Seat >= 0 ? Floor.Seats[host.Seat].Tv : -1;
+            bool table = host.Seat >= 0 && tv < 0;
             if (g.Now == Doing.Free && g.Clock > 0.2f)
             {
-                int seat = Pick(g, tv);
-                if (seat >= 0) g.Go(Use.Seat, seat);
+                int seat = table ? Across(host.Seat) : Pick(g, tv);
+                if (seat >= 0 && !Taken(seat, g)) g.Go(Use.Seat, seat);
             }
-            else if (tv >= 0 && g.Tv >= 0 && g.Tv != tv && host.Down) g.StandUp();
+            else if (host.Down && (table ? g.Tv >= 0 : tv >= 0 && (g.Side >= 0 || g.Tv >= 0 && g.Tv != tv))) g.StandUp();
+        }
+
+        /// <summary>The other seat at the table.</summary>
+        static int Across(int seat)
+        {
+            for (int i = 0; i < Floor.Seats.Length; i++) if (i != seat && Floor.Seats[i].Kind == Rest.Stool) return i;
+            return -1;
         }
 
         // ------------------------------------------------------------------ controllers
@@ -183,7 +194,7 @@ namespace Den.Sim
                 if (g.Against == who) { plays = true; return i; }
             }
             var me = Guests[who];
-            if (me.Now != Doing.Seated || me.Clock < Guest.SettleTime) return -1;
+            if (me.Now != Doing.Seated || me.Clock < Guest.SettleTime || me.Tv < 0) return -1; // or they sit at the table
             for (int i = 0; i < Most; i++)
             {
                 var g = Guests[i];

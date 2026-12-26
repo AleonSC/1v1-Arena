@@ -16,27 +16,26 @@ public class ThinIce : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "Behind your skater",
-        Goal = $"Be the first to skate the {Course.Length:0} metres to the finish.",
+        Goal = $"First to skate {Course.Length:0} metres wins.",
         TimeUp = "Furthest ahead wins",
         Rules = new[]
         {
-            ("The rhythm", "Push left, right, left, right. A light glides from foot to foot: click while it's inside the circle."),
-            ("On the beat", "The closer to the beat, the stronger the push. Clicking faster only makes you slower."),
-            ("A streak", "Perfect pushes in a row make each one stronger."),
-            ("Bends", "The beat gets quicker as you speed up, and quicker still in a bend. Miss it and you drift wide."),
-            ("Thin ice", "Red lanterns mark it. Steer round, or it breaks under you. The snow by the banks is slow too."),
-            ("Slipstream", "There's less wind right behind your rival. And you can shove them aside."),
+            ("Rhythm", "Push left, right, left, right. Click while the light is in the circle."),
+            ("Timing", "On the beat is stronger, and perfect streaks add up. Rushing slows you."),
+            ("Bends", "The beat gets quicker. Miss it and you drift wide."),
+            ("Thin ice", "Red lanterns mark it. Steer round, or it breaks."),
+            ("Your rival", "Skate behind them for less wind, or shove them aside."),
         },
         Controls = GameManager.LocalPlayer < 0
             ? new[]
             {
                 new Briefing.Binding("Push left", "[Left click] or [F]", "[,]", "[LT]"), new Briefing.Binding("Push right", "[Right click] or [G]", "[.]", "[RT]"),
-                new Briefing.Binding("Steer", "[A] [D]", "[Left] [Right]", "[Left stick]"), new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
+                new Briefing.Binding("Steer", "[A] [D]", "[Left] [Right]", "[Left stick]"), new Briefing.Binding("Music", "[M]", "[M]", ""),
             }
             : new[]
             {
                 new Briefing.Binding("Push left", "[Left click]", "[Left click]", "[LT]"), new Briefing.Binding("Push right", "[Right click]", "[Right click]", "[RT]"),
-                new Briefing.Binding("Steer", "[A] [D]", "[A] [D]", "[Left stick]"), new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
+                new Briefing.Binding("Steer", "[A] [D]", "[A] [D]", "[Left stick]"), new Briefing.Binding("Music", "[M]", "[M]", ""),
             },
     };
 

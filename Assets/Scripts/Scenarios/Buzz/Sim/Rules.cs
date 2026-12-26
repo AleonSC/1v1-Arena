@@ -17,13 +17,21 @@ namespace Buzz.Sim
         public const float SpeedUp = 2.1f, SlowDown = 3.2f;
         /// <summary>Faster straight down, slower straight up.</summary>
         public const float Dive = 1.9f;
-        /// <summary>Degrees a second with the stick all the way over, and how that changes with the brake or the boost on.</summary>
-        public const float Yaw = 178f, Pitch = 138f, BrakeTurn = 1.4f, BoostTurn = 0.86f;
-        /// <summary>How quickly it answers the stick, and how quickly it stops sliding the way it used to go.</summary>
-        public const float Answer = 13f, Grip = 6.2f;
+        /// <summary>
+        /// The stick says how far to turn away from the course, not how fast to spin: this many degrees with it all the way over, to
+        /// the side and up, less where the course is tight and more where there's room. Held, it flies across at that angle, round any
+        /// bend; let go, it flies along the course again.
+        /// </summary>
+        public const float Swing = 28f, SwingWide = 44f, Lift = 0.85f, BrakeTurn = 1.4f, BoostTurn = 0.86f;
+        /// <summary>How hard it turns to where it should point, the most degrees a second it gets to, and how quickly it gets to those.</summary>
+        public const float Follow = 9f, Yaw = 260f, Pitch = 210f, Answer = 34f;
+        /// <summary>How quickly it stops sliding the way it used to go.</summary>
+        public const float Grip = 11f;
         public const float Steepest = 76f;
-        /// <summary>With the stick let go it turns to follow the course by itself: this hard, and this far ahead (in seconds).</summary>
-        public const float Guide = 5.2f, GuideAhead = 0.22f;
+        /// <summary>It looks this far ahead on the course, in seconds, to be round a bend in time.</summary>
+        public const float Ahead = 0.14f;
+        /// <summary>Radians it turns back to the line for every unit off it: with the stick let go, and near the edge of the course whatever the stick does.</summary>
+        public const float Home = 0.07f, Edge = 0.35f;
 
         // ---- Charge, 0 to 1. The boost burns it.
         public const float StartCharge = 0.5f, BoostUse = 0.34f, Trickle = 0.022f;

@@ -17,15 +17,15 @@ public class CrownClimb : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "2D platformer",
-        Goal = "Climb the tower, grab the crown and hold it for a second.",
+        Goal = "Climb the tower and hold the crown for a second.",
         TimeUp = "Highest player wins",
         Rules = new[]
         {
-            ("Lava", "It rises the whole time, faster if someone gets far ahead. Touch it and you're out."),
-            ("Jumping", "Hold jump to go higher. You can also jump off each wall once before you land."),
-            ("Bubble wave", "Drags your rival toward you if it touches them. Ready again after 2 seconds."),
-            ("Stomp", "Land on your rival's head to daze them."),
-            ("Traps", "Look out for crumbling ledges, spikes and maces, then wind and lightning at the top. They change every round."),
+            ("Lava", "It keeps rising. Touch it and you're out."),
+            ("Jump", "Hold to go higher. You can kick off each wall once."),
+            ("Bubble wave", "Drags your rival toward you."),
+            ("Stomp", "Land on their head to daze them."),
+            ("Traps", "Crumbling ledges, spikes, maces, wind and lightning."),
         },
         Controls = new[]
         {

@@ -69,7 +69,8 @@ namespace Buzz
             float ease(float speed) => 1f - Mathf.Exp(-speed * dt);
             float turning = dt > 1e-5f ? Mathf.Clamp(Race.Apart(yaw, now) / dt, -300f, 300f) : 0f;
             yaw = now;
-            bank = Mathf.Lerp(bank, d.Flying ? Mathf.Clamp(-turning * 0.30f, -58f, 58f) : 0f, ease(9f));
+            // It leans with the stick at once, and with the bend.
+            bank = Mathf.Lerp(bank, d.Flying ? Mathf.Clamp(-turning * 0.20f - (d.Done ? 0f : d.Held.Fly.x * 18f), -58f, 58f) : 0f, ease(11f));
             float push = d.Boosting ? 30f : d.Held.Brake ? -14f : 9f + 9f * Mathf.InverseLerp(4f, Rules.Cruise, d.Speed);
             tilt = Mathf.Lerp(tilt, d.Flying ? push : 0f, ease(7f));
             Power = Mathf.Lerp(Power, d.State == State.Tumbling || d.Fizz > 0f ? 0.15f : d.Boosting ? 1f : 0.5f, ease(10f));

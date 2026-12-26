@@ -22,12 +22,11 @@ public class Skysunder : Scenario
         TimeUp = "Most health wins",
         Rules = new[]
         {
-            ("Climb your forms", "Fighting fills the gold bar. When it's full, hold Power and press Smash: five forms, each stronger."),
-            ("Or let it all out", "Hold Power and press Blast instead for your finale. It empties the gold bar."),
-            ("Chase", "Land a Smash, then press Dash to appear in your rival's way and hit again."),
-            ("Slip away", "Being chased? Press Guard just as they appear."),
-            ("Blast", "Tap for bolts, hold for a beam. When beams meet, hammer your attack buttons."),
-            ("Guard", "Raised at the last moment it throws blows and bolts back. A fully wound-up Smash breaks it."),
+            ("Forms", "Gold bar full? Hold Power and press Smash to grow stronger. Five forms."),
+            ("Finale", "Or hold Power and press Blast. It empties the gold bar."),
+            ("Chase", "Land a Smash, then Dash to hit again."),
+            ("Guard", "Just in time, it throws blows back or shakes off a chase. A full Smash breaks it."),
+            ("Beams", "Hold Blast. When beams meet, hammer your attack buttons."),
         },
         Controls = new[]
         {

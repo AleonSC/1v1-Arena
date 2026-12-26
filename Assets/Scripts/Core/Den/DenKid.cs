@@ -107,7 +107,7 @@ namespace Den
                 Put(back.Model + "Strap", Limb.Chest, Main(back), Second(back)); // what bends of it
             }
 
-            bool tee = top.Model == "Tee", longLegs = legs.Model == "Long";
+            bool tee = top.Model == "Tee", longLegs = legs.Model == "Long", stub = hidden.Contains(Limb.ArmL);
             Color sleeve = top.Cloth == "Varsity" ? DenLook.Rgb(0xF2EEE4) : Main(top);
             Put("Chest" + top.Model, Limb.Chest, Main(top), Second(top));
             if (top.Print > 0) Put("Print" + top.Model, Limb.Chest, Color.white, Color.white);
@@ -116,7 +116,7 @@ namespace Den
             {
                 string s = side == 0 ? "L" : "R";
                 Limb On(Limb left) => left + side;
-                Put("Arm" + top.Model + s, On(Limb.ArmL), sleeve, Second(top));
+                Put("Arm" + top.Model + s, On(Limb.ArmL), stub ? Main(top) : sleeve, stub ? Main(top) : Second(top));
                 Put((tee ? "ArmSkin" : "Hand") + s, On(Limb.HandL), skin, skin); // all of a bare arm, or only what a sleeve leaves of it
                 if (!longLegs)
                 {
@@ -147,7 +147,7 @@ namespace Den
             {
                 if (part == "Eyes" || part == "Blades" || mouths.ContainsKey(part)) continue;
                 bool on = want.TryGetValue(part, out var w), bends = r is SkinnedMeshRenderer;
-                r.gameObject.SetActive(on && !(bends && hidden.Contains(w.limb)));
+                r.gameObject.SetActive(on && !(bends && Gone(w.limb)));
                 if (!on) continue;
                 // What's stiff is modelled with its joint at the origin, so while it hangs straight it can be moved as it is.
                 Transform limb = part == "Cape" ? cape : part == "Axe" || part == "Board" ? load : limbs[(int)w.limb], node = r.transform;
@@ -233,6 +233,8 @@ namespace Den
             for (int side = 0; bright && side < 2; side++) body.Glow(side == 0 ? "FootLightsL" : "FootLightsR", c.Pace > 0.2f ? (Mathf.Repeat(c.Steps / 1.02f + side * 0.5f, 1f) < 0.2f ? 4f : 0.5f) : 0.8f + 0.4f * Mathf.Sin(c.T * 2f + side * 3f));
         }
 
+        static bool OfArm(string part) => part.StartsWith("Arm") || part.StartsWith("Hand");
+
         /// <summary>
         /// For somebody whose own eyes the camera looks through: everything but their arms goes on this layer, which that camera leaves
         /// out. After Dress. And all of them throws shadows, which nobody needs in the living room.
@@ -242,15 +244,27 @@ namespace Den
             foreach (var model in new[] { body, wear })
                 foreach (var (part, _, r) in model.All)
                 {
-                    if (!part.StartsWith("Arm") && !part.StartsWith("Hand")) r.gameObject.layer = layer;
+                    if (!OfArm(part)) r.gameObject.layer = layer;
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
                 }
+        }
+
+        /// <summary>For as long as the living room's camera looks through their eyes, that camera leaves out all but their arms.</summary>
+        public void Behind(bool eyes)
+        {
+            if (Stance.Own == eyes) return;
+            Stance.Own = eyes;
+            int layer = eyes ? Make.PrivateLayer(0) : 0;
+            foreach (var model in new[] { body, wear })
+                foreach (var (part, _, r) in model.All)
+                    if (!OfArm(part)) r.gameObject.layer = layer;
         }
 
         /// <summary>Every limb where the stance has it, and the face that goes with it.</summary>
         void Pose()
         {
             Rig.Solve(Stance, joints, turns, sizes);
+            if (hidden.Contains(Limb.ArmL)) Rig.Unarm(joints, turns, sizes);
             for (int i = 0; i < limbs.Length; i++) { limbs[i].localPosition = joints[i]; limbs[i].localRotation = turns[i]; limbs[i].localScale = sizes[i]; }
             var room = new Bounds(joints[(int)Limb.Hips], Vector3.one * (1f + Mathf.Max(1f, Stance.LongL, Stance.LongR)));
             foreach (var skin in soft) skin.localBounds = room;
@@ -294,14 +308,20 @@ namespace Den
             Pose();
         }
 
+        /// <summary>Of an arm that's hidden the sleeve stays: see Rig.Unarm.</summary>
+        bool Gone(Limb limb) => hidden.Contains(limb) && limb != Limb.ArmL && limb != Limb.ArmR;
+
+        /// <summary>Before Dress. Arms go both or not at all.</summary>
         public void Hide(params Limb[] all)
         {
             foreach (var l in all) { hidden.Add(l); limbs[(int)l].gameObject.SetActive(false); }
             foreach (var model in new[] { body, wear })
                 foreach (var (part, _, r) in model.All)
-                    if (r is SkinnedMeshRenderer && want.TryGetValue(part, out var w) && hidden.Contains(w.limb)) r.gameObject.SetActive(false);
+                    if (r is SkinnedMeshRenderer && want.TryGetValue(part, out var w) && Gone(w.limb)) r.gameObject.SetActive(false);
         }
         public Transform Of(Limb limb) => limbs[(int)limb];
+        /// <summary>Where an arm begins, hidden or not: 0 left, 1 right.</summary>
+        public Vector3 Shoulder(int side) => Root.TransformPoint(Stance.At[(int)Limb.ArmL + side]);
 
         /// <summary>With a shopping cart (see Express Lane): whoever calls puts Root where they are.</summary>
         public void Show(in Errand e, float t)
@@ -492,7 +512,7 @@ namespace Den
             Vector3 lie3 = new Vector3(Mathf.Lerp(from.x, end.x, 0.75f), Mathf.Lerp(from.y - 0.02f, 0.006f, k * k), Mathf.Lerp(from.z, end.z, 0.75f)) + across * (0.10f * k);
             knots.Clear();
             knots.Add(from - way * 0.1f); knots.Add(from); knots.Add(b);
-            if (pad.Loops > 0 && seat >= 0)
+            if (pad.Loops > 0 && seat >= 0 && seat < Floor.Slack.Length)
             {
                 // Round and round on the floor, never quite the same way. It drops there while the plug is on its way.
                 Vector2 pile = Floor.Slack[seat];

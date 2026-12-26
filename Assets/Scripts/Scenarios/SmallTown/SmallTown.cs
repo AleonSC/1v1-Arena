@@ -16,17 +16,16 @@ public class SmallTown : Scenario
     public override string Title => "Small Town";
     public override Briefing Briefing => new Briefing
     {
-        View = "First person, from very far down and very high up",
+        View = "First person",
         Goal = Roles(),
         TimeUp = "The giant wins",
         Rules = new[]
         {
-            ("Gems", $"{Rules.Gems} are scattered about, half of them indoors and one on the train. Stand by one for a second to work it loose. {Rules.Needed} win."),
-            ("Out of sight", "Cracks in the table are too narrow for a hand. Cars, trees, benches and tables hide you, and take one slap for you."),
-            ("Noticed", "The longer you're in the open, and the faster you go, the sooner you're spotted. Next to a figure, hold still: nobody can tell."),
-            ("Roofs", "The giant can lift one roof at a time to look inside, but is stuck on the spot for as long as they hold it."),
-            ("The hand", "A flat hand where there's room, a finger between the houses. A fist shakes the whole table: whoever isn't crouching is given away."),
-            ("Taking turns", "You swap roles every time you play this."),
+            ("Gems", "Half are indoors. Stand by one for a second; the giant then sees roughly where."),
+            ("Hiding", "Hands don't fit in cracks. Cars, trees and tables take one slap for you."),
+            ("Being seen", "Running in the open gives you away. Next to a figure, hold still."),
+            ("Roofs", "The giant can lift one to look inside, but can't move meanwhile."),
+            ("Thump", "Shakes the table. Whoever isn't crouching is given away."),
         },
         Controls = Keys(),
     };
@@ -53,7 +52,7 @@ public class SmallTown : Scenario
     /// <summary>Who is who, and what they're after.</summary>
     string Roles()
     {
-        string find = $"find {Rules.Needed} gems before the clock runs out, and don't get squashed", squash = "find the little thief in your model town and squash them";
+        string find = $"find {Rules.Needed} gems without getting squashed", squash = "find the tiny thief and squash them";
         if (giant < 0) return $"One of you is the size of an ant: {find}. The other is a giant: {squash}.";
         int me = GameManager.LocalPlayer;
         if (me >= 0) return $"You are {UI.Colored(me == giant ? "the giant" : "the tiny one", UI.Accent)}: {(me == giant ? squash : find)}.";
@@ -63,18 +62,18 @@ public class SmallTown : Scenario
 
     Briefing.Binding[] Keys()
     {
-        var music = new Briefing.Binding("Music on/off", "[M]", "[M]", "");
+        var music = new Briefing.Binding("Music", "[M]", "[M]", "");
         if (giant < 0) return new[] { Briefing.Look, Briefing.Move, music };
         int tiny = 1 - giant;
         return new[]
         {
             Briefing.Look, Briefing.Move,
             new Briefing.Binding("Slap or poke", "[Click]", "[Enter]", "[RT]") { Only = giant },
-            new Briefing.Binding("Lift the roof you look at", "Hold [Right click]", "Hold [O]", "Hold [LT]") { Only = giant },
+            new Briefing.Binding("Lift a roof", "Hold [Right click]", "Hold [O]", "Hold [LT]") { Only = giant },
             new Briefing.Binding("Thump the table", "[Space]", "[Right Shift]", "[A]") { Only = giant },
-            new Briefing.Binding("Dive; hop out of a crack", "[Space]", "[Right Shift]", "[A]") { Only = tiny },
-            new Briefing.Binding("Sneak, crawl under cars", "Hold [C]", "Hold [H]", "Hold [B]") { Only = tiny },
-            new Briefing.Binding("Board the train; decoy", "[Click]", "[Enter]", "[RT]") { Only = tiny },
+            new Briefing.Binding("Dive, leave a crack", "[Space]", "[Right Shift]", "[A]") { Only = tiny },
+            new Briefing.Binding("Sneak", "Hold [C]", "Hold [H]", "Hold [B]") { Only = tiny },
+            new Briefing.Binding("Board train, decoy", "[Click]", "[Enter]", "[RT]") { Only = tiny },
             music,
         };
     }

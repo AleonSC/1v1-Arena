@@ -16,17 +16,16 @@ public class Getaway : Scenario
     public override string Title => "Getaway";
     public override Briefing Briefing => new Briefing
     {
-        View = "Third person, behind the wheel",
+        View = "Behind your car",
         Goal = Roles(),
         TimeUp = "The cop wins",
         Rules = new[]
         {
-            ("The bags", $"Stop in a gold ring for {Rules.LoadTime:0} seconds. After {Rules.Bags} bags the ways out turn green."),
-            ("Wrecked", "Ramming is what breaks the robber's car. Walls and traffic do too, but less."),
-            ("Busted", $"Robber boxed in, cop right beside them for {Rules.BustTime:0.#} seconds: under arrest."),
+            ("Bags", $"Stop in a gold ring for {Rules.LoadTime:0} seconds. After {Rules.Bags}, the ways out turn green."),
+            ("Wrecked", "Ramming hurts the robber's car most. Walls and traffic hurt less."),
+            ("Busted", $"Robber boxed in, cop beside them for {Rules.BustTime:0.#} seconds."),
             ("Nitro", "Drifts and near misses fill it up."),
-            ("Out of sight", "Lose the cop round a corner and they only know where you were last."),
-            ("Taking turns", "You swap cars every time you play this."),
+            ("Out of sight", "The cop only knows where the robber was last seen."),
         },
         Controls = Keys(),
     };
@@ -52,7 +51,7 @@ public class Getaway : Scenario
     /// <summary>Who is who, and what they're after.</summary>
     string Roles()
     {
-        string catch_ = "wreck the robber's car, pin it down, or keep it in the city until time is up", run = $"grab {Rules.Bags} bags, then get out of the city";
+        string catch_ = "wreck the robber's car or box it in", run = $"grab {Rules.Bags} bags, then leave the city";
         if (cop < 0) return $"One of you is the cop: {catch_}. The other is the robber: {run}.";
         int me = GameManager.LocalPlayer;
         if (me >= 0) return $"You are {UI.Colored(me == cop ? "the cop" : "the robber", UI.Accent)}: {(me == cop ? catch_ : run)}.";
@@ -63,15 +62,15 @@ public class Getaway : Scenario
     Briefing.Binding[] Keys()
     {
         var steer = new Briefing.Binding("Steer, gas, brake", "[W] [A] [S] [D]", "[Arrows]", "[Stick] [RT] [LT]");
-        var drift = new Briefing.Binding("Handbrake: drift", "Hold [Space]", "Hold [Enter]", "Hold [RB]");
+        var drift = new Briefing.Binding("Drift", "Hold [Space]", "Hold [Enter]", "Hold [RB]");
         var nitro = new Briefing.Binding("Nitro", "Hold [Left Shift]", "Hold [Right Shift]", "Hold [A]");
-        var music = new Briefing.Binding("Music on/off", "[M]", "[M]", "");
+        var music = new Briefing.Binding("Music", "[M]", "[M]", "");
         if (cop < 0) return new[] { steer, drift, nitro, Gadget(0, "First gadget"), Gadget(1, "Second gadget"), Gadget(2, "Third gadget"), music };
         return new[]
         {
             steer, drift, nitro,
-            Gadget(0, "Spikes: pop their tyres", cop), Gadget(1, "Roadblock: shuts their street", cop), Gadget(2, "Helicopter: finds them", cop),
-            Gadget(0, "Oil: spins the cop out", 1 - cop), Gadget(1, "Smoke: blinds the cop", 1 - cop), Gadget(2, "Disguise: you're a taxi", 1 - cop),
+            Gadget(0, "Spikes", cop), Gadget(1, "Roadblock", cop), Gadget(2, "Helicopter: finds them", cop),
+            Gadget(0, "Oil slick", 1 - cop), Gadget(1, "Smoke", 1 - cop), Gadget(2, "Taxi disguise", 1 - cop),
             music,
         };
     }

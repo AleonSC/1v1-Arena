@@ -25,14 +25,14 @@ static class Poses
     static string Bones(Stance s)
     {
         Rig.Solve(s, at, turn, size);
-        return string.Join(",", Enumerable.Range(0, Rig.Count).Select(i => List(at[i].x, at[i].y, at[i].z, turn[i].x, turn[i].y, turn[i].z, turn[i].w, size[i].y)));
+        return string.Join(",", Enumerable.Range(0, Rig.Count).Select(i => List(at[i].x, at[i].y, at[i].z, turn[i].x, turn[i].y, turn[i].z, turn[i].w, size[i].x, size[i].y, size[i].z)));
     }
     static readonly Vector3[] at = new Vector3[Rig.Count], size = new Vector3[Rig.Count];
     static readonly Quaternion[] turn = new Quaternion[Rig.Count];
 
     /// <summary>ground: how high the floor is under them, where there is one.</summary>
     static void Put(string name, Stance s, float? ground = 0f) =>
-        all[name] = "{\"limbs\":{" + string.Join(",", Enumerable.Range(0, Frame.Limbs).Select(i => "\"" + (Limb)i + "\":" + Spot(s.At[i], s.Turn[i]))) + "},\"bones\":[" + Bones(s) + "],\"long\":" + List(s.LongL, s.LongR) + ",\"eyes\":" + N(s.Eyes)
+        all[name] = "{\"limbs\":{" + string.Join(",", Enumerable.Range(0, Frame.Limbs).Select(i => "\"" + (Limb)i + "\":" + Spot(s.At[i], s.Turn[i]))) + "},\"bones\":[" + Bones(s) + "],\"long\":" + List(s.LongL, s.LongR) + ",\"slim\":" + N(s.Slim) + ",\"eyes\":" + N(s.Eyes)
             + ",\"mouth\":\"" + s.Mouth + "\",\"angry\":" + Yes(s.Angry) + ",\"pad\":" + Yes(s.PadShown) + ",\"at\":[0,0,0],\"ground\":" + (ground.HasValue ? N(ground.Value) : "null") + "}";
 
     /// <summary>A few moments of the same thing.</summary>
@@ -74,6 +74,19 @@ static class Poses
             void Sit(Guest g) => g.Seat = n;
             Doing_("sit-" + name, 6, 0.1f, Guest.SitTime, (g, v) => { Sit(g); g.Now = Doing.Sitting; g.Clock = v; }, ground: null);
             Doing_("idle-" + name, 1, 0f, 0f, (g, v) => { Sit(g); g.Now = Doing.Seated; }, ground: null);
+            if (seat.Kind == Rest.Stool) // no television there
+            {
+                foreach (int mood in new[] { 1, -1 }) Doing_((mood > 0 ? "won-" : "lost-") + name, 1, 0f, 0f, (g, v) => { Sit(g); g.Now = Doing.Seated; g.Mood = mood; }, ground: null);
+                foreach (var (kind, spots) in new[] { (Toy.Four, new[] { 0, 3, 6 }), (Toy.Flip, new[] { 0, 7, 27, 56, 63 }), (Toy.Pairs, new[] { 0, 9, Pairs.Cards - 1 }) })
+                    foreach (int spot in spots)
+                        foreach (bool own in new[] { false, true }) // own: as their own camera has it
+                        {
+                            var s = new Stance { Lift = 1f, Low = kind != Toy.Four, Own = own, Disc = TableHand.Own(seat.Style, TableHand.Target(kind, spot)) };
+                            s.Take(new Guest { Seat = n, Now = Doing.Seated, At = seat.At, Turn = seat.Turn }, 2f, 0.6f, TableHand.Target(kind, spot));
+                            Put((own ? "own-" : "table-") + kind.ToString().ToLowerInvariant() + spot, s, null);
+                        }
+                continue;
+            }
             Doing_("unpack-" + name, 7, 0.2f, 2f, (g, v) => { Sit(g); g.Now = Doing.Unpacking; g.Clock = v; }, ground: null);
             Doing_("play-" + name, 3, 0f, 0.5f, (g, v) => { Sit(g); g.Now = Doing.Linked; }, ground: null);
             if (seat.Kind == Rest.Beanbag) Doing_("play-" + name + "-laden", 1, 0f, 0f, (g, v) => { Sit(g); g.Now = Doing.Linked; }, true, ground: null);
