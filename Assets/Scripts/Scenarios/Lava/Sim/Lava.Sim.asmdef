@@ -1,0 +1,6 @@
+{
+    "name": "Lava.Sim",
+    "rootNamespace": "FloorIsLava.Sim",
+    "references": [],
+    "autoReferenced": true
+}
