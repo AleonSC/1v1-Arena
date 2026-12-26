@@ -1,0 +1,13 @@
+{
+    "name": "Quiz.Tests",
+    "rootNamespace": "Quiz.Tests",
+    "references": ["Quiz.Sim"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "QUIZ_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.test-framework", "expression": "1.0.0", "define": "QUIZ_TESTS" }
+    ]
+}
