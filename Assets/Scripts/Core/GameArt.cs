@@ -18,7 +18,7 @@ using UnityEngine;
 /// The Floor Is Lava's (Art/Lava/menu.py), Getaway's (Art/Getaway/menu.py),
 /// Claim Jumpers' (Art/Claim/menu.py), Express Lane's (Art/Mart/menu.py), Probable Cause's (Art/Cause/menu.py),
 /// Loose Ends' (Art/Ends/menu.py), Ricochet's (Art/Neon/menu.py),
-/// Small Gods' (see Art/Gods/README.md),
+/// Small Gods' (see Art/Gods/README.md), Again's (see Art/Loops/README.md),
 /// Eye Spy's (Art/Spy/print.html) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
@@ -97,6 +97,7 @@ public static class GameArt
         { typeof(Ricochet), new Entry { Tagline = "Bend, or break", Draw = Dodgers, Start = 1.0f } }, // and this
         { typeof(SmallGods), new Entry { Tagline = "Raise a planet. Flick sugar at theirs", Draw = Tea, Start = 0.4f } }, // drawn by its own shaders
         { typeof(EyeSpy), new Entry { Tagline = "Same list, two pairs of eyes", Draw = Searchers, Start = 0.5f } }, // printed by the game's own press
+        { typeof(Again), new Entry { Tagline = "Twenty seconds. Nine tries. All of you", Draw = Selves, Start = 0.5f } }, // drawn by its own shaders
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -1557,6 +1558,23 @@ public static class GameArt
         c.Image(spy[0], new Shift(0f, 0f, 1.06f + 0.02f * Sin(t * turn)));
         c.Image(spy[1], new Shift(-1.5f * Sin(t * turn), 2f + 2f * Sin(t * turn + 1.4f)));
         c.Image(spy[2], new Shift(-9f + 13f * Sin(t * turn + 0.6f), -4f + 8f * Sin(t * turn * 2f)));
+    }
+
+    static readonly Texture2D[] selves = new Texture2D[3];
+
+    /// <summary>Again: somebody runs, and so does everybody they were in the loops before. Every now and then the film jumps back a bit.</summary>
+    static void Selves(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.11f, 0.08f, 0.13f));
+        for (int i = 0; i < selves.Length; i++) if (selves[i] == null) selves[i] = Resources.Load<Texture2D>("Loops/Menu" + i);
+        if (selves[0] == null || selves[1] == null || selves[2] == null) return;
+        const float round = 3.6f, step = Mathf.PI * 2f / 0.6f;
+        // Run for a while, then back to where it started in no time
+        float u = Mathf.Repeat(t, round) / round, k = u < 0.88f ? u / 0.88f : 1f - Mathf.SmoothStep(0f, 1f, (u - 0.88f) / 0.12f), jump = u < 0.88f ? 0f : Sin((u - 0.88f) / 0.12f * Mathf.PI);
+        c.Image(selves[0], new Shift(3f * jump * Sin(t * 90f), 0f, 1.08f + 0.05f * k, 0f, -10f));
+        c.Image(selves[1], new Shift(5f * jump * Sin(t * 70f), 3f - 5f * Mathf.Abs(Sin(t * step / 2f + 0.9f)), 1.03f + 0.09f * k, 20f, -10f), 1f - 0.5f * jump);
+        c.Image(selves[2], new Shift(-6f * k + 4f * jump * Sin(t * 80f), 5f - 8f * Mathf.Abs(Sin(t * step / 2f)), 1.0f + 0.16f * k, -30f, -40f));
+        if (jump > 0f) for (int i = 0; i < 3; i++) c.Box(0f, -90f + 80f * i + 30f * Sin(t * 40f + i * 2f), 900f, 1.6f, new Color(1f, 0.96f, 0.85f, 0.35f * jump));
     }
 
     static readonly Texture2D[] sky = new Texture2D[3];

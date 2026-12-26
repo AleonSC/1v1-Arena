@@ -71,8 +71,9 @@ def pieces():
     """(shape, from, to, how many triangles, what it's made of, one bone or None, what's the matter with it)"""
     R = REST; out = []; J = lambda *n: [R[i] for i in n]
     def body(P):
+        # The legs get thin inside the boots, or they'd stick out when the ankle bends
         d = [cone(P, R[HIPS] - (0, .02, 0), R[CHEST] + (0, .06, 0), .125, .128), ball(P, R[CHEST] + (0, .17, 0), (.168, .165, .118)), cone(P, R[HEAD] - (0, .05, 0), R[HEAD] + (0, .05, 0), .078, .064)]
-        for a, b, c, r in ((THIGHL, SHINL, FOOTL, (.100, .073, .060)), (THIGHR, SHINR, FOOTR, (.100, .073, .060)), (ARML, FOREL, HANDL, (.071, .057, .047)), (ARMR, FORER, HANDR, (.071, .057, .047))): d += [cone(P, R[a], R[b], r[0], r[1]), cone(P, R[b], R[c], r[1], r[2])]
+        for a, b, c, r in ((THIGHL, SHINL, FOOTL, (.100, .074, .038)), (THIGHR, SHINR, FOOTR, (.100, .074, .038)), (ARML, FOREL, HANDL, (.071, .057, .047)), (ARMR, FORER, HANDR, (.071, .057, .047))): d += [cone(P, R[a], R[b], r[0], r[1]), cone(P, R[b], R[c], r[1], r[2])]
         return melt(d, .05)
     out.append((body, (-.68, .05, -.20), (.68, 1.52, .20), 2900, CLOTH, None))
     for s, ft, sh, ha, fo in ((-1, FOOTL, SHINL, HANDL, FOREL), (1, FOOTR, SHINR, HANDR, FORER)):

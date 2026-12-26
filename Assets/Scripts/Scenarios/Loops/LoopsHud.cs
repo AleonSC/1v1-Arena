@@ -141,7 +141,7 @@ namespace Loops
             UI.Title(new Rect(card.x + 92f, card.y, 62f, card.height), v.Loop.ToString(), 54, LoopsLook.Whose(p));
             UI.Text(new Rect(card.x + 148f, card.y + 8f, 52f, card.height - 8f), "of " + Rules.Loops, 22, UI.Alpha(Ink, 0.65f), TextAnchor.MiddleRight, true, 0);
 
-            Leader(new Vector2(w - 84f, top + 54f), v, view, back);
+            Leader(new Vector2(w - 84f, top + 54f), left, v, view, back);
             if (!back && !v.Over) { Names(v, view, p, w, left); Prompt(v, view, p, w, left); }
             Map(v, view, p, w);
 
@@ -168,7 +168,7 @@ namespace Loops
         }
 
         /// <summary>What is left of this loop, on the piece of film that runs before every film.</summary>
-        static void Leader(Vector2 at, Voyage v, LoopsView view, bool back)
+        static void Leader(Vector2 at, float edge, Voyage v, LoopsView view, bool back)
         {
             const float r = 52f;
             float left = Mathf.Max(0f, Rules.Loop - view.Time);
@@ -181,7 +181,8 @@ namespace Loops
             UI.Fill(new Rect(at.x - 1.5f, at.y - r, 3f, 2f * r), UI.Alpha(Ink, 0.35f));
             // The hand goes round once in every loop
             var was = GUI.matrix;
-            GUIUtility.RotateAroundPivot((1f - left / Rules.Loop) * 360f, at);
+            var pivot = new Vector2(at.x + edge, at.y); // GUI.matrix counts from the edge of the screen, not of the half it's in
+            GUI.matrix = was * Matrix4x4.TRS(pivot, Quaternion.Euler(0f, 0f, (1f - left / Rules.Loop) * 360f), Vector3.one) * Matrix4x4.Translate(-pivot);
             UI.Fill(new Rect(at.x - 2.5f, at.y - r, 5f, r), Ink);
             GUI.matrix = was;
             UI.Circle(at, r * 0.62f, late ? Bad : Cream);
