@@ -89,7 +89,14 @@ namespace Mart
             }
             var made = new GameObject(Goods.Name[product]).transform;
             made.SetParent(parent, false);
-            if (parts.TryGetValue(product.ToString("00") + "_Goods", out var one)) Plain(Object.Instantiate(one.gameObject, made, false).GetComponent<Renderer>(), Get("Goods", false));
+            if (parts.TryGetValue(product.ToString("00") + "_Goods", out var one))
+            {
+                var r = Object.Instantiate(one.gameObject, made, false).GetComponent<Renderer>();
+                // The file's own turn (Blender's z is up) is on the node above this one, which stays behind: without it everything lies on the floor.
+                r.transform.localRotation = one.rotation;
+                r.transform.localScale = one.lossyScale;
+                Plain(r, Get("Goods", false));
+            }
             else Debug.LogError("Missing from " + file + ": " + Goods.Name[product]);
             return made;
         }

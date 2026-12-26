@@ -8,17 +8,24 @@ namespace TrafficStop
     public sealed class CauseHud
     {
         static readonly Color Gold = new Color(1f, 0.8f, 0.32f), Red = new Color(1f, 0.28f, 0.2f), Green = new Color(0.4f, 1f, 0.55f), Blue = new Color(0.55f, 0.82f, 1f), Ink = new Color(0.03f, 0.035f, 0.05f, 0.82f), Paper = new Color(0.94f, 0.91f, 0.82f), Pencil = new Color(0.16f, 0.17f, 0.24f);
-        static readonly string[] zones = { "SOMEWHERE IN THE DASHBOARD", "BY THE FRONT SEATS", "IN THE BACK" };
+        static readonly string[] zones = { "SOMEWHERE IN THE DASHBOARD", "BY THE FRONT SEATS", "IN THE BACK", "NOTHING IN HERE" };
         static readonly (string Name, string What)[] tools =
         {
-            ("DOG", "In the search it tells you which part of the car smells."),
-            ("CROWBAR", "One more look in the search."),
+            ("DOG", "Whenever you get a look, it tells you which part of the car smells."),
+            ("CROWBAR", "Whenever you get a look, you may open two things, not one."),
             ("HEADSET", "Radio calls half as long, and the siren off from anywhere."),
         };
 
         /// <summary>Where on a player's part of the screen something is: from 0 to 1, y down. False if it's behind them.</summary>
         public delegate bool Finder(int player, Vector3 at, out Vector2 where);
         readonly Finder find;
+
+        /// <summary>What the driver notices before it happens, and once it does, by Nuisance.</summary>
+        static readonly (string Before, string Now)[] signs =
+        {
+            ("", ""), ("STATIC ON THEIR RADIO", "THEIR RADIO  ·  NOW"), ("LIGHTS UP AHEAD  ·  get ready", "THEY'RE BLINDED  ·  NOW"), ("BIG LIGHTS UP AHEAD  ·  get ready", "THEY'RE BLINDED  ·  NOW"),
+            ("THE WIND IS PICKING UP", "THEIR HAT BLEW OFF  ·  NOW"), ("SOMETHING CLICKED IN THEIR CAR", "THEIR SIREN IS STUCK  ·  NOW"),
+        };
 
         /// <summary>A line of news for one of the two.</summary>
         sealed class Line { public string What = ""; public Color Color; public float Left; }
@@ -41,9 +48,11 @@ namespace TrafficStop
             int n = Mathf.RoundToInt(m.What);
             switch (m.Kind)
             {
-                case Happening.PulledOver: Say(driverNews, "PULLED OVER  ·  now hide all " + Rules.Packages, Red, 4f); Say(officerNews, "PULL THEM OVER", Gold, 3f); Speak("Evening. Licence and registration.", true, 3f); break;
+                case Happening.PulledOver: Say(driverNews, "PULLED OVER  ·  " + (s.Left > 0 ? s.Left + " still in plain sight" : "act normal"), Red, 4f); Say(officerNews, "PULL THEM OVER", Gold, 3f); Speak("Evening. Licence and registration.", true, 3f); break;
                 case Happening.Fumbled: Say(driverNews, "FUMBLED IT", Red, 1.5f); break;
-                case Happening.Stashed: Say(driverNews, Car.Spots[n].Name.ToUpperInvariant() + "  ·  " + (s.Left == 0 ? "THAT'S ALL OF IT. ACT NORMAL" : s.Left + " to go"), Green, s.Left == 0 ? 4f : 2f); break;
+                case Happening.Stashed: Say(driverNews, Car.Spots[n].Name.ToUpperInvariant() + "  ·  " + (s.Left == 0 ? "NONE OF IT SHOWS" : s.Left + " still in plain sight"), Green, 2f); break;
+                case Happening.Thrown: Say(driverNews, "OUT IT GOES  ·  " + (n >= Rules.Pieces ? "that was the last one" : Rules.Pieces - n + " more"), Green, 2f); break;
+                case Happening.Splash: if (n == 1 && s.Outcome == 0) { Say(officerNews, "DID SOMETHING JUST FALL IN THE RIVER?", Gold, 2f); Say(driverNews, "THEY HEARD THE SPLASH", Red, 2f); } break;
                 case Happening.Noise: Say(officerNews, "WHAT WAS THAT?", Gold, 2f); Say(driverNews, "THEY HEARD THAT", Red, 2f); break;
                 case Happening.Honk: Say(officerNews, "DID THEY JUST HONK AT ME?", Gold, 2.5f); Say(driverNews, "THE HORN!", Red, 2.5f); break;
                 case Happening.Asked: Speak(Talk.Topics[s.Topic].Ask, true, 3.2f); break;
@@ -51,26 +60,31 @@ namespace TrafficStop
                 case Happening.Right: Answer(s, true); Say(officerNews, "Fine. Write it down.", Color.white, 1.6f); break;
                 case Happening.Wrong: Answer(s, false); Say(officerNews, "THAT DOESN'T ADD UP  ·  suspicion up", Gold, 2.5f); Say(driverNews, "THAT WASN'T YOUR STORY", Red, 2.5f); break;
                 case Happening.Silent: Speak("...", false, 1.6f); Say(officerNews, "NO ANSWER  ·  suspicion up", Gold, 2.5f); Say(driverNews, "YOU SAID NOTHING", Red, 2.5f); break;
-                case Happening.WroteDown: if (s.Step == Step.Papers) { Say(officerNews, "RUN THEIR PAPERS  ·  at your car", Gold, 4f); Say(driverNews, "THEY'RE OFF TO CHECK YOUR PAPERS", Green, 3f); } else if (s.Step == Step.Done) Say(officerNews, "THAT'S ALL THE QUESTIONS  ·  search the car", Gold, 4f); break;
+                case Happening.WroteDown:
+                    if (s.Step == Step.Papers) { Say(officerNews, "RUN THEIR PAPERS  ·  at your car", Gold, 4f); Say(driverNews, "THEY'RE OFF TO CHECK YOUR PAPERS", Green, 3f); }
+                    else if (n == Rules.Questions - 1) { Say(officerNews, "ONE MORE ANSWER, AND YOU KEEP THE CAR", Gold, 3f); Say(driverNews, "ONE MORE ANSWER, AND THEY KEEP THE CAR", Red, 3f); }
+                    break;
                 case Happening.PapersDone: Say(officerNews, "PAPERS CHECK OUT  ·  sadly", Gold, 3f); Say(driverNews, "THEY'RE COMING BACK", Red, 2.5f); break;
                 case Happening.LookThere: Speak(Talk.LookThere[Mathf.Clamp(n, 0, Talk.LookThere.Length - 1)], false, 2.2f); Say(driverNews, "THEY FELL FOR IT  ·  QUICK", Green, 1.7f); officerNews.Left = 0f; break;
-                case Happening.Slap: Say(driverNews, "THEY SLAPPED THE ROOF", Red, 1.5f); break;
-                case Happening.Trouble:
-                    switch ((Nuisance)n)
-                    {
-                        case Nuisance.Radio: Say(driverNews, "THEIR RADIO  ·  NOW", Green, 3f); break;
-                        case Nuisance.Truck: Say(driverNews, "TRUCK COMING  ·  GET READY", Gold, 1.8f); break;
-                        case Nuisance.Hat: Say(driverNews, "THEIR HAT BLEW OFF  ·  NOW", Green, 3f); break;
-                        case Nuisance.Siren: Say(driverNews, "THEIR SIREN IS STUCK  ·  NOW", Green, 3f); break;
-                    }
-                    break;
-                case Happening.TruckPasses: Say(driverNews, "THEY CAN'T SEE A THING  ·  NOW", Green, 2.4f); break;
+                case Happening.Slap: Say(driverNews, "THEY SLAMMED THE ROOF" + (n > 0 ? "  ·  " + n + " seconds less" : ""), Red, 1.5f); if (n > 0) Say(officerNews, n + " SECONDS LESS TO THINK", Green, 1.5f); break;
+                case Happening.Pressed: Speak("Try that again. " + Talk.Topics[s.Topic].Ask, true, 2.4f); Say(driverNews, "THE ANSWERS MOVED  ·  and no more stalling", Red, 2.5f); break;
+                case Happening.Warning: Say(driverNews, signs[n].Before, Gold, Rules.Warning((Nuisance)n)); break;
+                case Happening.Trouble: Say(driverNews, signs[n].Now, Green, 3f); break;
                 case Happening.TroubleOver: driverNews.Left = 0f; if (s.Phase == Phase.Stop) Say(driverNews, "THEY'RE BACK", Red, 1.5f); break;
                 case Happening.HatHop: Say(officerNews, "OH, COME ON", Gold, 1.5f); break;
                 case Happening.Spotted: Say(officerNews, "WHAT HAVE YOU GOT THERE?  ·  keep looking at it", Red, 2f); break;
-                case Happening.SearchBegins: Speak("Hands where I can see them. I'm taking a look.", true, 3f); Say(driverNews, "STAY CALM  ·  press on the heartbeat", Gold, 5f); Say(officerNews, "LEAN IN AT A WINDOW  ·  " + s.Budget + " looks", Gold, 4f); break;
+                case Happening.LookBegins:
+                    Speak(n == 1 ? "That's it. Hands on the wheel, I'm having a look." : "That's not true, is it? I'm having a look.", true, 3f);
+                    Say(officerNews, "OPEN " + (s.Budget == 1 ? "ONE THING" : "TWO THINGS") + "  ·  lean in at a window", Gold, 4f);
+                    if (s.Left == 0) Say(driverNews, "STAY CALM  ·  press on the heartbeat", Gold, 4f); else driverNews.Left = 0f;
+                    break;
                 case Happening.Empty: Say(officerNews, "NOTHING IN THERE", UI.Muted, 1.6f); Say(driverNews, "NOTHING IN THERE", Green, 1.6f); break;
-                case Happening.Sniff: Say(officerNews, "WOOF  ·  " + zones[Mathf.Clamp(n, 0, 2)], Green, 6f); Say(driverNews, "THE DOG SMELLS SOMETHING", Red, 3f); break;
+                case Happening.LookOver: Speak("Fine. Where were we?", true, 2f); Say(driverNews, "THEY'RE DONE  ·  for now", Green, 2f); break;
+                case Happening.Sniff:
+                    int zone = Mathf.Clamp(n, 0, 3);
+                    Say(officerNews, "WOOF  ·  " + zones[zone], zone == 3 ? UI.Muted : Green, 4f);
+                    Say(driverNews, zone == 3 ? "THE DOG SMELLS NOTHING" : "THE DOG SMELLS SOMETHING", zone == 3 ? Green : Red, 2.5f);
+                    break;
                 case Happening.Missed: missed = 0.45f; break;
                 case Happening.Flinch: Say(officerNews, "THEY FLINCHED  ·  you're " + (s.Warm > 0.6f ? "very close" : s.Warm > 0.2f ? "getting warm" : "nowhere near"), s.Warm > 0.2f ? Green : Blue, 4f); Say(driverNews, "YOU FLINCHED", Red, 2f); break;
             }
@@ -102,14 +116,12 @@ namespace TrafficStop
                 bool cop = p == s.Cop, right = part.Value.x > 0f, mouse = p == 0 || Controls.SoloMachine;
                 if (!Ending(s, v, cop))
                 {
-                    if (s.Phase == Phase.Rig) { if (cop) DrawTools(s, v, mouse); else DrawRig(s, v, p, right, mouse); }
-                    else if (cop) DrawOfficer(s, v, p, right, mouse);
-                    else DrawDriver(s, v, p, right, mouse);
-                    if (s.Phase != Phase.Rig) Speech(s, v);
+                    if (s.Phase == Phase.Hide) { if (cop) DrawTools(s, v, mouse); else DrawHide(s, v, p, right, mouse); }
+                    else { if (cop) DrawOfficer(s, v, p, right, mouse); else DrawDriver(s, v, p, right, mouse); Speech(s, v); }
                     var news = cop ? officerNews : driverNews;
                     if (news.Left > 0f) UI.Text(new Rect(v.x, 258f, v.width, 46f), news.What, v.width < 1000f ? 26 : 30, UI.Alpha(news.Color, Mathf.Clamp01(news.Left * 2f)), TextAnchor.MiddleCenter, true, 2);
                 }
-                Role(v, p, right, cop ? "THE OFFICER" : "THE DRIVER", cop ? "Find it" : "Hide it, and keep a straight face");
+                Role(v, p, right, cop ? "THE OFFICER" : "THE DRIVER", cop ? "Catch them, or finish your questions" : "Hide it, then lose it in the river");
             }
             if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3f, 0f, 6f, UI.H), new Color(0.02f, 0.02f, 0.03f, 1f));
         }
@@ -159,42 +171,77 @@ namespace TrafficStop
             UI.Text(r, text, size, UI.Alpha(c, Mathf.Clamp01(saidLeft * 3f)), TextAnchor.MiddleCenter, true, 1);
         }
 
-        /// <summary>How suspicious the officer is, and the two marks that buy another look.</summary>
+        /// <summary>How suspicious the officer is. When it's full they have a look without being lied to.</summary>
         static void Suspicion(CauseState s, Rect v, bool cop)
         {
             float wide = Mathf.Min(420f, v.width - 420f), x = v.center.x - wide / 2f, y = 158f;
-            var c = Color.Lerp(Gold, Red, Mathf.InverseLerp(0.3f, 0.8f, s.Suspicion));
-            UI.Text(new Rect(x - 200f, y - 32f, wide + 400f, 28f), cop ? "YOUR SUSPICION" : "THEIR SUSPICION", 18, UI.Muted, TextAnchor.MiddleCenter, true, 1);
+            var c = Color.Lerp(Gold, Red, Mathf.InverseLerp(0.5f, 0.95f, s.Suspicion));
+            UI.Text(new Rect(x - 200f, y - 32f, wide + 400f, 28f), (cop ? "YOUR" : "THEIR") + " SUSPICION  ·  full means a look", 18, UI.Muted, TextAnchor.MiddleCenter, true, 1);
             UI.Bar(new Rect(x, y, wide, 20f), s.Suspicion, c);
-            foreach (float mark in new[] { Rules.Wary, Rules.Certain }) UI.Fill(new Rect(x + wide * mark - 1.5f, y - 3f, 3f, 26f), s.Suspicion >= mark ? c : UI.Alpha(Color.white, 0.7f));
         }
 
         // ---------------------------------------------------------------- before the stop
 
-        void DrawRig(CauseState s, Rect v, int p, bool right, bool mouse)
+        void DrawHide(CauseState s, Rect v, int p, bool right, bool mouse)
         {
-            var mid = new Vector2(v.center.x, UI.H / 2f);
-            int left = Rules.Rigs - s.RiggedCount;
-            Dot(mid);
-            UI.Text(new Rect(v.x, 140f, v.width, 56f), left > 0 ? "PICK " + left + " MORE HIDING " + (left == 1 ? "SPOT" : "SPOTS") : "ALL SET", 40, left > 0 ? Gold : Green, TextAnchor.MiddleCenter, true, 3);
-            UI.Text(new Rect(v.x, 194f, v.width, 34f), "Look around the car. You can only hide things in the spots you pick now.", v.width < 1000f ? 20 : 23, Color.white, TextAnchor.MiddleCenter, false, 1);
-
-            for (int i = 0; i < Car.Spots.Length; i++)
-                if (CauseState.Has(s.Rigged, i) && i != s.Driver.Aim) Point(p, v, Car.Spots[i].At + Vector3.up * 0.06f, Car.Spots[i].Name, UI.Alpha(Green, 0.9f), false);
-            int a = s.Driver.Aim;
-            if (a >= 0)
-            {
-                var spot = Car.Spots[a];
-                bool mine = CauseState.Has(s.Rigged, a);
-                UI.Text(new Rect(mid.x - 460f, mid.y + 36f, 920f, 44f), spot.Name.ToUpperInvariant(), 34, mine ? Green : Color.white, TextAnchor.MiddleCenter, true, 3);
-                string about = "Room for " + spot.Holds + "  ·  " + (spot.Hard ? UI.Colored("built in", Green) + ": slow to fill, but costs them 2 looks" : "quick to fill, costs them 1 look");
-                if (spot.Loud >= 0.25f) about += "  ·  " + UI.Colored("noisy", Red);
-                UI.Text(new Rect(mid.x - 460f, mid.y + 78f, 920f, 34f), about, v.width < 1000f ? 19 : 22, Color.white, TextAnchor.MiddleCenter, false, 1);
-                if (!s.DriverReady) Prompt(mid, mouse ? "CLICK" : "ENTER", mine ? "never mind" : left > 0 ? "use this one" : "drop another one first", 112f);
-            }
+            int left = s.Left;
+            UI.Text(new Rect(v.x, 140f, v.width, 56f), left > 0 ? "HIDE IT  ·  " + left + " STILL IN PLAIN SIGHT" : "NONE OF IT SHOWS", v.width < 1000f ? 34 : 40, left > 0 ? Gold : Green, TextAnchor.MiddleCenter, true, 3);
+            UI.Text(new Rect(v.x, 194f, v.width, 34f), "The police are on their way. Remember what you put where.", v.width < 1000f ? 20 : 23, Color.white, TextAnchor.MiddleCenter, false, 1);
+            Hands(s, v, p, mouse);
             if (s.DriverReady) UI.Text(new Rect(v.x, UI.H - 116f, v.width, 40f), "READY  ·  waiting for the officer", 26, Green, TextAnchor.MiddleCenter, true, 2);
-            else UI.Text(new Rect(v.x, UI.H - 116f, v.width, 40f), UI.Colored(mouse ? "SPACE" : "R SHIFT", Gold) + "  " + (left > 0 ? "that will do (the rest is picked for you)" : "ready"), 24, Color.white, TextAnchor.MiddleCenter, true, 2);
+            else UI.Text(new Rect(v.x, UI.H - 116f, v.width, 40f), UI.Colored(mouse ? "SPACE" : "R SHIFT", Gold) + "  ready", 24, Color.white, TextAnchor.MiddleCenter, true, 2);
             Story(s, v, right);
+        }
+
+        /// <summary>What the driver's hands do or could do, and where to go next.</summary>
+        void Hands(CauseState s, Rect v, int p, bool mouse)
+        {
+            var d = s.Driver;
+            var mid = new Vector2(v.center.x, UI.H / 2f);
+            string use = mouse ? "HOLD CLICK" : "HOLD ENTER";
+            void Note(string what, Color c) => UI.Text(new Rect(v.x, mid.y + 62f, v.width, 40f), what, 24, c, TextAnchor.MiddleCenter, true, 2);
+            Dot(mid);
+            if (d.Startled > 0f) UI.Text(new Rect(v.x, mid.y - 90f, v.width, 60f), "!", 64, Red, TextAnchor.MiddleCenter, true, 3);
+            else if (d.Doing == Job.Throw) Progress(mid, "OUT OF THE WINDOW", d.Progress, Green, 78f);
+            else if (d.Doing == Job.Stash) Progress(mid, Into(d.Which), d.Progress, Green, 78f);
+            else if (d.Doing == Job.Take) Progress(mid, d.Which >= StopSim.LooseAim ? "TAKING IT" : "GETTING IT OUT", d.Progress, Gold, 78f);
+            else if (d.Low > 0.5f) Note(d.Holding ? "HOLDING IT DOWN IN YOUR LAP" : "HANDS IN YOUR LAP", UI.Muted);
+            else if (d.Aim == StopSim.OutAim) Prompt(mid, use, "throw it out of the window");
+            else if (d.Aim >= StopSim.LooseAim) Prompt(mid, use, "take it");
+            else if (d.Aim >= 0)
+            {
+                var spot = Car.Spots[d.Aim];
+                string name = spot.Name.ToLowerInvariant(), more = spot.Loud >= 0.25f && s.Phase != Phase.Hide && !s.Interrupted ? "  ·  " + UI.Colored("noisy", Red) : spot.Hard ? "  ·  slow" : "";
+                int room = spot.Holds - s.Inside[d.Aim];
+                if (!d.Holding) Prompt(mid, use, "get it out: " + name + (s.Inside[d.Aim] > 1 ? " (" + s.Inside[d.Aim] + ")" : "") + more);
+                else if (room > 0) Prompt(mid, use, name + (room > 1 ? " (room for " + room + ")" : "") + more);
+                else Note(spot.Name + ": that's full", UI.Muted);
+            }
+            else if (d.Holding && s.Phase == Phase.Stop && !s.WindowsDown) Note("The far window opens with their first question", UI.Muted);
+
+            if (d.Low > 0.5f) return;
+            if (d.Holding)
+            {
+                if (s.CanThrow) { if (d.Aim != StopSim.OutAim) Point(p, v, Car.FarWindow, "OUT OF THE WINDOW", UI.Alpha(Green, 0.95f), true); }
+                else if (s.Phase == Phase.Hide) for (int i = 0; i < Car.Spots.Length; i++) if (s.Free(i) && i != d.Aim) Point(p, v, Car.Spots[i].At + Vector3.up * 0.06f, Car.Spots[i].Name, UI.Alpha(Green, 0.75f), false);
+                return;
+            }
+            // Whatever lies about, and only then what's put away. If there's none of it in view, the way to the nearest.
+            var eye = Car.EyeAt(d.Yaw);
+            var way = StopSim.Way(d.Yaw, d.Pitch);
+            int next = -1; float best = -2f; bool any = false;
+            bool open = s.Loose != 0;
+            for (int i = 0; i < (open ? Rules.Pieces : Car.Spots.Length); i++)
+            {
+                if (open ? !CauseState.Has(s.Loose, i) : s.Inside[i] == 0 || s.Phase == Phase.Hide) continue;
+                int aim = open ? StopSim.LooseAim + i : i;
+                var at = StopSim.Place(aim);
+                float ahead = Vector3.Dot(way, (at - eye).normalized);
+                if (ahead > best) { best = ahead; next = aim; }
+                any |= ahead > 0.85f;
+                if (aim != d.Aim) Point(p, v, at + Vector3.up * 0.09f, open ? "" : Car.Spots[i].Name, UI.Alpha(Gold, 0.9f), false);
+            }
+            if (next >= 0 && !any) Point(p, v, StopSim.Place(next) + Vector3.up * 0.09f, open ? "MORE OF IT" : Car.Spots[next].Name, UI.Alpha(Gold, 0.9f), true);
         }
 
         /// <summary>A note with what they have to remember.</summary>
@@ -222,7 +269,7 @@ namespace TrafficStop
         static void DrawTools(CauseState s, Rect v, bool mouse)
         {
             UI.Text(new Rect(v.x, 170f, v.width, 56f), "WHAT ARE YOU BRINGING?", v.width < 1000f ? 36 : 44, Gold, TextAnchor.MiddleCenter, true, 3);
-            UI.Text(new Rect(v.x, 226f, v.width, 34f), "Down the road, somebody is getting their hiding spots ready.", v.width < 1000f ? 20 : 24, Color.white, TextAnchor.MiddleCenter, false, 1);
+            UI.Text(new Rect(v.x, 226f, v.width, 34f), "Up on the bridge, somebody is stuffing things into their car.", v.width < 1000f ? 20 : 24, Color.white, TextAnchor.MiddleCenter, false, 1);
             float gap = 18f, wide = Mathf.Min(330f, (v.width - 60f - gap * 2f) / 3f), x = v.center.x - (wide * 3f + gap * 2f) / 2f, y = 650f;
             for (int i = 0; i < 3; i++)
             {
@@ -243,9 +290,20 @@ namespace TrafficStop
         {
             var d = s.Driver;
             var mid = new Vector2(v.center.x, UI.H / 2f);
-            string use = mouse ? "HOLD CLICK" : "HOLD ENTER";
             Suspicion(s, v, false);
-            if (s.Phase == Phase.Search) { DrawNerves(s, v, mid, mouse); return; }
+            if (s.Phase == Phase.Look)
+            {
+                if (!s.Settling) { DrawNerves(s, v, mid, mouse); return; }
+                if (s.Left > 0)
+                {
+                    UI.Vignette(v, new Color(0.7f, 0f, 0f, 0.45f + 0.2f * UI.Pulse(9f)));
+                    UI.Text(new Rect(v.x, 300f, v.width, 60f), "GET RID OF IT!", 46, Color.Lerp(Red, Color.white, 0.3f * UI.Pulse(12f)), TextAnchor.MiddleCenter, true, 3);
+                    UI.Bar(new Rect(mid.x - 170f, 364f, 340f, 18f), 1f - s.LookFor / Rules.WindowsDown, Red);
+                }
+                Hands(s, v, p, mouse);
+                Goods(s, v, right);
+                return;
+            }
 
             bool free = s.Watching < 0.25f, seen = s.Sure > 0.02f;
             if (seen) UI.Vignette(v, new Color(1f, 0.1f, 0.05f, 0.12f + 0.6f * s.Sure));
@@ -260,22 +318,7 @@ namespace TrafficStop
                 UI.Text(new Rect(at.x - 300f, at.y + 32f, 600f, 34f), seen ? "THEY SEE IT  ·  " + (mouse ? "C" : "H") + " covers it" : free ? "THEY'RE NOT LOOKING" : "THEY'RE WATCHING YOU", 22, c, TextAnchor.MiddleCenter, true, 2);
             }
 
-            Dot(mid);
-            if (d.Startled > 0f) UI.Text(new Rect(v.x, mid.y - 90f, v.width, 60f), "!", 64, Red, TextAnchor.MiddleCenter, true, 3);
-            else if (d.Doing != Job.None) Progress(mid, d.Doing == Job.Take ? "TAKING ONE OUT" : d.Doing == Job.Back ? "PUTTING IT BACK" : Into(d.Which), d.Progress, d.Doing == Job.Stash ? Green : Gold, 78f);
-            else if (d.Low > 0.5f) UI.Text(new Rect(v.x, mid.y + 62f, v.width, 40f), d.Holding ? "HOLDING IT DOWN IN YOUR LAP" : "HANDS IN YOUR LAP", 24, UI.Muted, TextAnchor.MiddleCenter, true, 2);
-            else if (d.Aim == StopSim.BagAim) { if (d.Holding) Prompt(mid, mouse ? "CLICK" : "ENTER", "put it back"); else if (d.Bag > 0) Prompt(mid, use, "take a package"); }
-            else if (d.Aim >= 0 && d.Holding)
-            {
-                if (s.Free(d.Aim)) Prompt(mid, use, Car.Spots[d.Aim].Name.ToLowerInvariant() + (Car.Spots[d.Aim].Loud >= 0.25f && !s.Interrupted ? "  ·  " + UI.Colored("noisy", Red) : ""));
-                else UI.Text(new Rect(v.x, mid.y + 62f, v.width, 40f), CauseState.Has(s.Rigged, d.Aim) ? "That's full" : "You didn't prepare that one", 24, UI.Muted, TextAnchor.MiddleCenter, true, 2);
-            }
-
-            if (d.Holding && d.Low < 0.5f)
-                for (int i = 0; i < Car.Spots.Length; i++)
-                    if (s.Free(i) && i != d.Aim) Point(p, v, Car.Spots[i].At + Vector3.up * 0.06f, Car.Spots[i].Name, UI.Alpha(Green, 0.85f), true);
-            if (!d.Holding && d.Bag > 0 && d.Aim != StopSim.BagAim) Point(p, v, Car.Bag + Vector3.up * 0.12f, "The bag", UI.Alpha(Gold, 0.85f), free);
-
+            Hands(s, v, p, mouse);
             Question(s, v, mouse);
             Goods(s, v, right);
             Tools(v, right,
@@ -333,31 +376,31 @@ namespace TrafficStop
             if (letter == null) Arrow(mid, 17f, way, UI.Ink); else UI.Text(r, letter, 22, UI.Ink, TextAnchor.MiddleCenter, true, 0);
         }
 
-        /// <summary>The packages: still in the bag, in hand, or put away.</summary>
+        /// <summary>Every piece: in the river, put away, in hand, or for all to see.</summary>
         static void Goods(CauseState s, Rect v, bool right)
         {
-            const float w = 54f, h = 38f, gap = 10f;
-            float all = Rules.Packages * (w + gap) - gap, x = right ? v.xMax - 30f - all : v.x + 30f, y = UI.H - 92f;
-            UI.Text(new Rect(right ? v.xMax - 330f : v.x + 30f, y - 34f, 300f, 28f), s.Left == 0 ? "ALL PUT AWAY" : s.Left + " STILL TO HIDE", 19, s.Left == 0 ? Green : Gold, right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft, true, 1);
-            for (int i = 0; i < Rules.Packages; i++)
+            const float w = 34f, h = 26f, gap = 7f;
+            float all = Rules.Pieces * (w + gap) - gap, x = right ? v.xMax - 30f - all : v.x + 30f, y = UI.H - 84f;
+            int left = s.Left, hidden = s.Hidden, lie = left - (s.Driver.Holding ? 1 : 0);
+            UI.Text(new Rect(x, y - 36f, all, 28f), lie > 0 ? lie + " IN PLAIN SIGHT" : Rules.Pieces - s.Gone + " STILL IN THE CAR", 19, lie > 0 ? Red : Gold, right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft, true, 1);
+            for (int i = 0; i < Rules.Pieces; i++)
             {
-                bool hidden = i < s.Hidden, held = !hidden && s.Driver.Holding && i == s.Hidden;
+                bool gone = i < s.Gone, away = !gone && i < s.Gone + hidden, held = !gone && !away && s.Driver.Holding && i == s.Gone + hidden;
                 var r = new Rect(x + i * (w + gap), y, w, h);
-                if (held) UI.Panel(new Rect(r.x - 4f, r.y - 4f, w + 8f, h + 8f), Color.Lerp(Red, Color.white, 0.4f * UI.Pulse(8f)), true);
-                UI.Panel(r, hidden ? new Color(0.25f, 0.22f, 0.18f, 0.7f) : new Color(0.72f, 0.56f, 0.36f), true);
-                UI.Fill(new Rect(r.x + w * 0.44f, r.y + 2f, w * 0.13f, h - 4f), new Color(0.9f, 0.8f, 0.6f, hidden ? 0.15f : 0.8f));
-                UI.Fill(new Rect(r.x + 2f, r.y + h * 0.42f, w - 4f, h * 0.18f), new Color(0.9f, 0.8f, 0.6f, hidden ? 0.15f : 0.8f));
-                if (hidden) UI.Tick(r.center, 34f, Green);
+                if (!gone && !away) UI.Panel(new Rect(r.x - 3f, r.y - 3f, w + 6f, h + 6f), Color.Lerp(held ? Gold : Red, Color.white, 0.4f * UI.Pulse(8f)), true);
+                UI.Panel(r, gone ? new Color(0.10f, 0.20f, 0.30f, 0.75f) : new Color(0.72f, 0.56f, 0.36f, away ? 0.8f : 1f), true);
+                if (gone) { UI.Tick(r.center, 24f, Green); continue; }
+                UI.Fill(new Rect(r.x + w * 0.43f, r.y + 2f, w * 0.14f, h - 4f), new Color(0.9f, 0.8f, 0.6f, 0.8f));
+                UI.Fill(new Rect(r.x + 2f, r.y + h * 0.41f, w - 4f, h * 0.18f), new Color(0.9f, 0.8f, 0.6f, 0.8f));
             }
         }
 
-        /// <summary>The search, for whoever sits and sweats: a ring that closes in on every heartbeat.</summary>
+        /// <summary>A look into their things, for whoever sits and sweats: a ring that closes in on every heartbeat.</summary>
         void DrawNerves(CauseState s, Rect v, Vector2 mid, bool mouse)
         {
             var d = s.Driver;
             float racing = Mathf.InverseLerp(Rules.BeatSlow, Rules.BeatFast, d.BeatLasts), late = Mathf.Repeat(d.Beat + 0.5f, 1f);
             UI.Vignette(v, new Color(0.5f, 0f, 0f, 0.25f + 0.35f * (1f - d.Nerve) + 0.25f * Mathf.Exp(-late * 6f)));
-            if (s.Since < Rules.WindowsDown) return;
             var at = new Vector2(mid.x, UI.H - 262f);
             float big = 50f + 9f * Mathf.Exp(-late * 7f);
             bool hot = Mathf.Abs(d.Beat - 0.5f) * d.BeatLasts < Rules.BeatWindow;
@@ -380,12 +423,12 @@ namespace TrafficStop
             for (int i = 0; i < n; i++) { float a = i * 2f * Mathf.PI / n; UI.Circle(at + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r, 3.2f, c); }
         }
 
-        /// <summary>How many more looks into things the officer has.</summary>
+        /// <summary>How many more things the officer may open, and for how long.</summary>
         static void Looks(CauseState s, Rect v, float y)
         {
-            int most = Mathf.Max(1, Mathf.Min(6, s.Budget));
-            UI.Text(new Rect(v.x, y, v.width, 28f), s.Budget == 1 ? "ONE LOOK LEFT" : "LOOKS LEFT", 19, UI.Muted, TextAnchor.MiddleCenter, true, 1);
-            for (int i = 0; i < most; i++) Eye(new Vector2(v.center.x + (i - (most - 1) / 2f) * 102f, y + 48f), 0.62f, 0f, Gold);
+            UI.Bar(new Rect(v.center.x - 130f, y - 12f, 260f, 12f), 1f - Mathf.InverseLerp(Rules.WindowsDown, Rules.LookSeconds, s.LookFor), Gold);
+            UI.Text(new Rect(v.x, y + 2f, v.width, 28f), s.Budget == 0 ? "THAT'S ALL" : s.Budget == 1 ? "ONE THING LEFT TO OPEN" : "TWO THINGS LEFT TO OPEN", 19, UI.Muted, TextAnchor.MiddleCenter, true, 1);
+            for (int i = 0; i < s.Budget; i++) Eye(new Vector2(v.center.x + (i - (s.Budget - 1) / 2f) * 102f, y + 58f), 0.62f, 0f, Gold);
         }
 
         // ---------------------------------------------------------------- the officer
@@ -396,18 +439,18 @@ namespace TrafficStop
             var mid = new Vector2(v.center.x, UI.H / 2f);
             string tap = mouse ? "CLICK" : "ENTER", use = mouse ? "HOLD CLICK" : "HOLD ENTER";
             Suspicion(s, v, true);
-            if (s.Phase == Phase.Search) { DrawSearch(s, v, p, mid, right, mouse); return; }
+            if (s.Phase == Phase.Look) { DrawLook(s, v, mid, mouse); return; }
             if (s.Since < Rules.GetOut) return;
 
-            float glare = s.Trouble == Nuisance.Truck && s.TroubleFor > Rules.HornTime ? Mathf.Clamp01((Rules.HornTime + Rules.BlindTime - s.TroubleFor) * 1.2f) * Mathf.Clamp01((s.TroubleFor - Rules.HornTime) * 6f) : 0f;
-            if (glare > 0f)
+            float glare = CauseRoad.Glare(s);
+            if (glare > 0.05f)
             {
                 UI.Fill(v, new Color(1f, 0.97f, 0.88f, 0.90f * glare));
                 UI.Text(new Rect(v.x, mid.y - 30f, v.width, 60f), "BLINDED BY HEADLIGHTS", 38, new Color(0.25f, 0.2f, 0.1f, glare), TextAnchor.MiddleCenter, true, 0);
                 return;
             }
             if (s.Trouble == Nuisance.Radio) { Call(s, v, mid, mouse); return; }
-            if (o.LookAway > 0f) { UI.Text(new Rect(v.x, mid.y - 130f, v.width, 60f), "WHERE?", 48, Gold, TextAnchor.MiddleCenter, true, 3); return; }
+            if (o.LookAway > 0f) { UI.Text(new Rect(v.x, mid.y - 130f, v.width, 60f), "WHERE?!", 48, Gold, TextAnchor.MiddleCenter, true, 3); return; }
 
             if (s.Sure > 0.02f)
             {
@@ -439,27 +482,24 @@ namespace TrafficStop
                         if (s.Reach == Reach.Ask) key = "ask: “" + Talk.Topics[s.Topic].Ask + "”"; else Point(p, v, new Vector3(-0.95f, 1.35f, Car.Window.z), "THEIR WINDOW", Gold, true);
                         if (key != "") Prompt(mid, tap, key);
                         break;
-                    case Step.Answer: Task(v, "WAIT FOR THE ANSWER", "And keep an eye on their hands", Gold); break;
+                    case Step.Answer:
+                        Task(v, "WAIT FOR THE ANSWER", "And keep an eye on their hands", Gold);
+                        if (s.Thinking) UI.Bar(new Rect(v.center.x - 170f, UI.H - 246f, 340f, 14f), s.AnswerLeft / (Rules.AnswerTime + (s.Stalled ? Rules.StallTime : 0f)), Gold);
+                        break;
                     case Step.Write: Task(v, "WRITING IT DOWN", "", Gold); Progress(mid, "", 1f - s.Writing / Rules.WriteTime, Color.white); break;
                     case Step.Papers:
                         if (s.Reach != Reach.Papers) Task(v, "RUN THEIR PAPERS", "At the computer in your car", Gold);
                         if (s.Reach == Reach.Papers) { Prompt(mid, use, "check their papers"); Progress(mid, s.Papers > 0f ? "CHECKING  ·  what's typed in stays" : "", s.Papers, Gold); }
                         else Point(p, v, new Vector3(Car.CruiserDoor.x + 0.3f, 1.3f, Car.CruiserDoor.y), "YOUR CAR", Gold, true);
                         break;
-                    default:
-                        Task(v, "SEARCH THE CAR", s.Reach == Reach.Search ? "" : "Go up to it", Gold);
-                        if (s.Reach == Reach.Search) { Prompt(mid, use, "search the car  ·  " + Worth(s) + " looks"); if (o.Progress > 0f) Progress(mid, "", o.Progress, Gold); }
-                        break;
                 }
             }
             bool near = Car.Gap(o.At) < Rules.SlapReach;
             Tools(v, right,
-                ("SLAP", mouse ? "SPACE" : "R SHIFT", 1f - o.SlapWait / Rules.SlapWait, o.SlapWait <= 0f && !near ? "TOO FAR" : "", o.SlapAgo < 0.4f),
+                ("SLAM", mouse ? "SPACE" : "R SHIFT", 1f - o.SlapWait / Rules.SlapWait, o.SlapWait > 0f ? "" : !near ? "TOO FAR" : s.Thinking ? "-" + Rules.SlapShaves + " s" : "THE ROOF", o.SlapAgo < 0.4f),
+                ("AGAIN!", mouse ? "R" : "U", 1f - o.PressWait / Rules.PressWait, o.PressWait > 0f ? "" : s.CanPress ? "PRESS" : "NOT NOW", o.PressAgo < 0.4f),
                 ("BEND", mouse ? "C" : "H", 1f, "", o.Low > 0.5f));
         }
-
-        /// <summary>What a search would come to if it began now.</summary>
-        static int Worth(CauseState s) => Rules.BudgetFor(s.Suspicion) + (s.Tool == Tool.Crowbar ? 1 : 0);
 
         static void Task(Rect v, string what, string how, Color c)
         {
@@ -486,13 +526,13 @@ namespace TrafficStop
             UI.Bar(new Rect(mid.x - 170f, mid.y + 44f, 340f, 16f), 1f - s.TroubleFor / Rules.CallGivesUp, Blue);
         }
 
-        void DrawSearch(CauseState s, Rect v, int p, Vector2 mid, bool right, bool mouse)
+        /// <summary>They lied, or it looked like it. One thing to open, and a face to watch.</summary>
+        void DrawLook(CauseState s, Rect v, Vector2 mid, bool mouse)
         {
             var o = s.Officer;
-            if (s.Since < Rules.WindowsDown) { Task(v, "HAVE A LOOK", "The windows are coming down", Gold); return; }
+            if (s.Settling) { Task(v, "HAVE A LOOK", "The windows are coming down", Gold); return; }
             Dot(mid);
             Looks(s, v, 318f);
-            string use = mouse ? "HOLD CLICK" : "HOLD ENTER";
             if (o.Aim >= 0)
             {
                 var spot = Car.Spots[o.Aim];
@@ -501,17 +541,14 @@ namespace TrafficStop
                 else
                 {
                     UI.Text(new Rect(v.x, mid.y + 40f, v.width, 42f), name, 32, Color.white, TextAnchor.MiddleCenter, true, 2);
-                    int cost = StopSim.Cost(o.Aim);
-                    if (s.Reach == Reach.TooDear) UI.Text(new Rect(v.x, mid.y + 82f, v.width, 36f), "Built in: that takes 2 looks", 23, Red, TextAnchor.MiddleCenter, true, 2);
-                    else if (o.Progress <= 0f) Prompt(mid, use, "open it  ·  " + (cost == 1 ? "1 look" : "2 looks"), 80f);
                     if (o.Progress > 0f) Progress(mid, spot.Hard ? "TAKING IT APART" : "LOOKING", o.Progress, Gold);
+                    else if (s.Budget > 0) Prompt(mid, mouse ? "HOLD CLICK" : "HOLD ENTER", spot.Hard ? "take it apart  ·  slow" : "open it", 80f);
                 }
             }
             else if (o.Lean.magnitude < 0.2f) Task(v, "LEAN IN AT A WINDOW", "Walk right up to it and look inside", Gold);
-            if (s.Sniffed && s.SniffSaid >= 0) UI.Text(new Rect(v.x, UI.H - 146f, v.width, 36f), "The dog says: " + zones[s.SniffSaid].ToLowerInvariant(), 23, Green, TextAnchor.MiddleCenter, true, 2);
+            if (s.SniffSaid >= 0) UI.Text(new Rect(v.x, UI.H - 146f, v.width, 36f), "The dog says: " + zones[Mathf.Clamp(s.SniffSaid, 0, 3)].ToLowerInvariant(), 23, s.SniffSaid == 3 ? UI.Muted : Green, TextAnchor.MiddleCenter, true, 2);
             if (s.Driver.Flinching > 0f) UI.Vignette(v, new Color(0.2f, 1f, 0.4f, 0.25f * Mathf.Clamp01(s.Driver.Flinching)));
             else if (o.Aim < 0 && o.Lean.magnitude >= 0.2f) UI.Text(new Rect(v.x, UI.H - 186f, v.width, 36f), "Look for what sits crooked, and watch their face", 22, UI.Alpha(Color.white, 0.8f), TextAnchor.MiddleCenter, false, 1);
-            if (s.Tool == Tool.Dog) Tools(v, right, ("DOG", mouse ? "R" : "U", s.Sniffed ? 0f : 1f, s.Sniffed ? "DONE" : "", false));
         }
 
         // ---------------------------------------------------------------- for both
@@ -539,7 +576,7 @@ namespace TrafficStop
                 UI.Text(new Rect(east ? p.x - 254f : p.x + 14f, p.y - 16f, 240f, 32f), name, 18, UI.Alpha(Color.Lerp(c, Color.white, 0.4f), c.a), east ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft, true, 2);
                 return;
             }
-            UI.Text(new Rect(p.x - 120f, p.y - 36f, 240f, 28f), name, 18, UI.Alpha(Color.Lerp(c, Color.white, 0.4f), c.a), TextAnchor.MiddleCenter, true, 2);
+            if (name != "") UI.Text(new Rect(p.x - 120f, p.y - 36f, 240f, 28f), name, 18, UI.Alpha(Color.Lerp(c, Color.white, 0.4f), c.a), TextAnchor.MiddleCenter, true, 2);
         }
 
         static bool Ending(CauseState s, Rect v, bool cop)
@@ -550,11 +587,11 @@ namespace TrafficStop
             switch (s.Ending)
             {
                 case Sim.Ending.RedHanded: what = cop ? "CAUGHT RED-HANDED" : "THEY SAW YOU"; more = cop ? "That's not a sandwich" : "It's not what it looks like. It is, though"; break;
-                case Sim.Ending.PlainSight: what = cop ? "IT WAS RIGHT THERE" : "YOU NEVER HID IT"; more = cop ? "In the bag. In plain sight" : "In the bag was not a hiding spot"; break;
+                case Sim.Ending.PlainSight: what = cop ? "IT WAS RIGHT THERE" : "THEY SAW IT LYING THERE"; more = cop ? "In plain sight. On a bridge. At night" : "In plain sight was not a hiding spot"; break;
                 case Sim.Ending.Found: what = cop ? "GOT YOU" : "BUSTED"; more = cop ? "Totally flour, you say?" : "You've never seen that before in your life"; break;
                 case Sim.Ending.ShiftOver: what = cop ? "YOUR SHIFT IS OVER" : "SAVED BY THE CLOCK"; more = cop ? "Not your problem any more" : "They have a home to go to"; break;
-                case Sim.Ending.NothingFound: what = cop ? "NOTHING" : "CLEAN AS A WHISTLE"; more = cop ? "Drive safely, then" : "Have a lovely evening, officer"; break;
-                default: what = cop ? "OUT OF TIME" : "FREE TO GO"; more = cop ? "You were so close. Or not" : "Don't speed off. Do not speed off"; break;
+                case Sim.Ending.Impounded: what = cop ? "THE CAR IS YOURS" : "THEY KEPT THE CAR"; more = cop ? "And everything in it. All of it" : "And everything in it. You're walking"; break;
+                default: what = cop ? "NOTHING. NOT A CRUMB" : "ALL OF IT IS FISH FOOD"; more = cop ? "Drive safely, then" : "Have a lovely evening, officer"; break;
             }
             UI.Vignette(v, good ? new Color(0f, 0.10f, 0.08f, 0.55f) : new Color(0.25f, 0f, 0f, 0.7f));
             UI.Text(new Rect(v.x, 180f, v.width, 100f), what, v.width < 1000f ? 54 : 80, good ? Gold : Red, TextAnchor.MiddleCenter, true, 4);

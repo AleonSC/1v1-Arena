@@ -14,6 +14,11 @@ namespace Strip
     {
         // ---- In metres; Art/Strip/base.py, car.py and the shaders have the same numbers.
         public const float Lane = 2.7f, TreeAt = 8f;
+        /// <summary>
+        /// The strip was built for a quarter of a mile, and a song is longer than that. So what stands between Seam - Again and Seam is there
+        /// twice, and everything behind it is that much further on. Rules.Length and AGAIN in Strip.cginc go by the same.
+        /// </summary>
+        public const float Seam = 360f, Again = 240f;
         /// <summary>From the middle of a car to its nose, which is what crosses lines.</summary>
         public const float Nose = 2.3f;
         /// <summary>The wheels: how far to the side and ahead of the middle, and their radius.</summary>
@@ -23,7 +28,7 @@ namespace Strip
         static readonly Dictionary<string, Shader> shaders = new Dictionary<string, Shader>();
 
         /// <summary>Which shader draws which material.</summary>
-        static readonly Dictionary<string, string> drawnBy = new Dictionary<string, string> { ["Lit"] = "StripWorld", ["Lamp"] = "StripGlow", ["Bulb"] = "StripGlow", ["Suit"] = "StripCar", ["Dirt"] = "StripGround", ["Folk"] = "StripFolk", ["Sky"] = "StripSky", ["Fx"] = "StripFx" };
+        static readonly Dictionary<string, string> drawnBy = new Dictionary<string, string> { ["Lit"] = "StripWorld", ["Lamp"] = "StripGlow", ["Bulb"] = "StripGlow", ["Suit"] = "StripCar", ["Dirt"] = "StripGround", ["Folk"] = "StripFolk", ["Sky"] = "StripSky", ["Fx"] = "StripFx", ["Page"] = "StripPage" };
 
         /// <summary>What never changes. Call when a round is set up: the scene may have been reloaded.</summary>
         public static void Prepare()
@@ -77,10 +82,18 @@ namespace Strip
             return holder;
         }
 
-        /// <summary>The players' colours as car paint: deeper than on the score board.</summary>
-        public static Color Paint(int player) => player == 0 ? new Color(0.86f, 0.09f, 0.07f) : new Color(0.07f, 0.30f, 0.90f);
+        /// <summary>The players' colours as car paint: louder than on the score board.</summary>
+        public static Color Paint(int player) => player == 0 ? new Color(0.95f, 0.13f, 0.12f) : new Color(0.08f, 0.42f, 0.97f);
 
         /// <summary>A colour as light, for the shaders' globals.</summary>
-        public static Vector4 Light(Color c, float k) => new Vector4(Mathf.GammaToLinearSpace(c.r) * k, Mathf.GammaToLinearSpace(c.g) * k, Mathf.GammaToLinearSpace(c.b) * k, 0f);
+        public static Vector4 Light(Color c, float k) => new Vector4(c.r * k, c.g * k, c.b * k, 0f);
+
+        /// <summary>Puts a part of the strip where it belongs, and those that are there twice in their second place as well. part: S and the number of its stretch.</summary>
+        public static void Stretch(Renderer r, string part)
+        {
+            if (part.Length != 3 || part[0] != 'S' || !int.TryParse(part.Substring(1), out int n) || n < 3) return;
+            var t = n > 6 ? r.transform : Object.Instantiate(r.gameObject, r.transform.parent, true).transform;
+            t.position += Vector3.forward * Again;
+        }
     }
 }

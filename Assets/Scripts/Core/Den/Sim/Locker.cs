@@ -5,8 +5,8 @@ using System.Text;
 
 namespace Den.Sim
 {
-    /// <summary>What can be changed about a guest, in the order the wardrobe shows it.</summary>
-    public enum Wear { Hat, Face, Hair, Dye, Top, Legs, Shoes, Back, Pad, Skin }
+    /// <summary>What can be changed about a guest, in the order the wardrobe shows it. Entrance is how they come on before a match: its items are those of the enum with that name.</summary>
+    public enum Wear { Hat, Face, Hair, Dye, Top, Legs, Shoes, Back, Pad, Skin, Entrance }
 
     /// <summary>What has to be done to get something. Win: rounds won of one mini-game. Trust: handoffs where both cases were full. Buy: it's in the mail-order catalogue, see Shop.cs.</summary>
     public enum Need { Free, Rounds, Matches, Played, Streak, Games, Hard, Online, Win, Trust, Buy }
@@ -31,9 +31,9 @@ namespace Den.Sim
     /// <summary>What somebody has on: an item for every kind of Wear.</summary>
     public struct Outfit
     {
-        public const int Parts = 10, Floats = 4;
+        public const int Parts = 11, Floats = 4;
         long low;  // eight of them
-        int high;  // the other two
+        int high;  // the other three
 
         public int this[Wear w]
         {
@@ -44,6 +44,9 @@ namespace Den.Sim
                 else { int s = ((int)w - 8) * 8; high = high & ~(0xFF << s) | (value & 0xFF) << s; }
             }
         }
+
+        /// <summary>How they come on before a match.</summary>
+        public Entrance Comes => (Entrance)this[Wear.Entrance];
 
         public bool Same(in Outfit o) => low == o.low && high == o.high;
 
@@ -87,9 +90,10 @@ namespace Den.Sim
         public static Outfit Parse(string text, Outfit fallback)
         {
             var p = (text ?? "").Split(',');
-            if (p.Length != Parts) return fallback;
+            const int before = Parts - 1; // from when nobody could pick an entrance
+            if (p.Length != Parts && p.Length != before) return fallback;
             var o = new Outfit();
-            for (int i = 0; i < Parts; i++)
+            for (int i = 0; i < p.Length; i++)
             {
                 if (!int.TryParse(p[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out int v) || v < 0 || v > 255) return fallback;
                 o[(Wear)i] = v;
@@ -258,6 +262,10 @@ namespace Den.Sim
             {
                 I("1", null, 0xF3CDB0), I("2", null, 0xE2AE86), I("3", null, 0xC68B5E), I("4", null, 0xA06A42), I("5", null, 0x7A4C2E), I("6", null, 0x54331F),
             },
+            new[] // Entrance
+            {
+                I("Classic", null), I("Superhero", null), I("Moonwalk", null), I("Kickflip", null), I("Power Up", null), I("Ninja", null), I("Rock Star", null),
+            },
         };
 
         public static Item[] All(Wear w) => items[(int)w];
@@ -268,7 +276,7 @@ namespace Den.Sim
             return all[i < all.Length ? i : 0];
         }
 
-        public static readonly string[] Titles = { "Hat", "Face", "Hair", "Hair colour", "Top", "Legs", "Shoes", "Back", "Controller", "Skin" };
+        public static readonly string[] Titles = { "Hat", "Face", "Hair", "Hair colour", "Top", "Legs", "Shoes", "Back", "Controller", "Skin", "VS entrance" };
 
         /// <summary>What a player wears before they've ever changed.</summary>
         public static Outfit First(int player)
@@ -295,6 +303,7 @@ namespace Den.Sim
             o[Wear.Face] = skill >= 2 ? 4 : Roll(3);
             o[Wear.Back] = skill >= 1 ? Roll(4) : 0;
             o[Wear.Pad] = skill >= 2 ? 5 : 1 + Roll(2);
+            o[Wear.Entrance] = Roll(Entrances.Count);
             return o;
         }
 

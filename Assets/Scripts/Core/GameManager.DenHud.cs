@@ -32,7 +32,7 @@ public partial class GameManager
         switch (shot)
         {
             case DenRoom.Shot.Tv: DrawTv(); UI.Begin(); break;
-            case DenRoom.Shot.Wardrobe: DrawWardrobe(h); break;
+            case DenRoom.Shot.Wardrobe: DrawWardrobe(w, h); break;
             case DenRoom.Shot.Table: DrawTable(w, h); break;
             case DenRoom.Shot.Shelf: DrawShelf(w, h); break;
             case DenRoom.Shot.Arcade: DrawArcade(w, h); break;
@@ -367,11 +367,12 @@ public partial class GameManager
         return type;
     }
 
-    void DrawWardrobe(float h)
+    void DrawWardrobe(float w, float h)
     {
         const float rowHeight = 62f;
+        if (Rehearsing) DrawRehearsal(w, h);
         var of = profiles[Slot(dresser)];
-        var r = new Rect(56, h / 2 - 440, 700, 880);
+        var r = new Rect(56, h / 2 - 471, 700, 942);
         Pixel.Window(r);
         Pixel.Badge(new Rect(r.x + 24, r.y + 24, 50, 50), dresser, 24);
         Pixel.Title(new Rect(r.x + 94, r.y + 24, 420, 50), "WARDROBE", 37, TextAnchor.MiddleLeft);
@@ -401,7 +402,8 @@ public partial class GameManager
         var foot = new Rect(r.x + 20, r.y + 96 + Outfit.Parts * rowHeight + 2, r.width - 40, 76);
         var chosen = Locker.Of(trying, (Wear)wearRow);
         UI.Fill(foot, UI.Alpha(Pixel.Ink, 0.45f));
-        if (of.Record.Has(chosen))
+        if ((Wear)wearRow == Wear.Entrance) UI.Pixels(foot, Entrances.About(trying.Comes), 34, Pixel.Mist);
+        else if (of.Record.Has(chosen))
             UI.Pixels(foot, chosen.Need == Need.Free ? "Everybody has this one" : chosen.Need == Need.Buy ? "Bought: " + Catalogue.Money(chosen.Price) + " in the catalogue" : "Won: " + Locker.Ask(chosen, GameByName), 34, Pixel.Mist);
         else if (chosen.Need == Need.Buy)
         {

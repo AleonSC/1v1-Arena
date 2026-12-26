@@ -6,13 +6,13 @@ using UnityEngine;
 
 namespace TrafficStop
 {
-    /// <summary>What can be heard at the side of the road at night. The two of the music run side by side and are faded into each other.</summary>
+    /// <summary>What can be heard on a bridge at night. The two of the music run side by side and are faded into each other.</summary>
     public enum StopNoise
     {
         Cool, Sweat, // the music
-        Crickets, Idle, Siren, Chatter, Passing, Truck, Rummage, // these go on and on
+        Crickets, River, Idle, Siren, Chatter, Passing, Truck, Rummage, // these go on and on
         Step1, Step2, Step3, Latch, Cloth, Lid, Paper, Thud, Creak, Chosen, No, Tick,
-        Whoop, Honk, Horn, Whoosh, Gust, Squelch, Zap, Beep, Windows, Slap, Pen, Bark,
+        Whoop, Honk, Horn, Whoosh, Gust, Static, Squelch, Zap, Beep, Windows, Slap, Pen, Bark, Toss, Splash,
         Cop1, Cop2, Me1, Me2, Er, Hm, Gasp, Heart, Sting, Found, Busted, Away,
         Count
     }
@@ -157,6 +157,9 @@ namespace TrafficStop
                         a.Run(hiss.Next());
                         return Chirp(0.75f, 0.1f, 4450, 4) * 0.18f + Chirp(1.2f, 0.5f, 4020, 5) * 0.11f + a.Low * 0.22f;
                     });
+                case StopNoise.River: // a long way down, round the piers
+                    a = new Filter(420, 0.7f); b = new Filter(1500, 1.1f); c = new Filter(90, 0.8f);
+                    return Round(7f, 0.4f, t => { float w = hiss.Next(); a.Run(w); b.Run(w); c.Run(w); return a.Low * (0.75f + 0.25f * Sin(t / 3.5f)) + b.Band * 0.22f * (0.6f + 0.4f * Sin(t * 5 / 7f)) + c.Low * 0.8f; });
                 case StopNoise.Idle: // it was a good engine once
                     a = new Filter(210, 1.5f); b = new Filter(1400, 1.1f);
                     return Round(2f, 0.85f, t =>
@@ -268,6 +271,22 @@ namespace TrafficStop
                 case StopNoise.Gust:
                     a = new Filter(900, 2.2f);
                     return One(1.1f, 0.8f, t => { if ((int)(t * Rate) % 64 == 0) a.Tune(450 + 1500 * Clamp01(Sin(t * 0.45f)) + 160 * Sin(6 * t), 2.4f); a.Run(hiss.Next()); return a.Band * Clamp01(t * 6) * Clamp01((1.1f - t) * 2.2f); });
+                case StopNoise.Static: // somebody is about to say something
+                    a = new Filter(2400, 0.9f); b = new Filter(900, 3);
+                    return One(1.25f, 0.8f, t => { float w = hiss.Next(), on = Sin(23 * t) + Sin(37 * t + 0.3f) + 0.8f * Sin(61 * t) > -0.2f + 0.5f * (1 - t) ? 1 : 0.12f; a.Run(w); b.Run(w * on); return (a.Band * 1.1f * on + b.Band * 0.5f + Drive(Saw(217 * t) * 2) * 0.10f * on) * Clamp01(t * 60) * Mix(0.45f, 1, t / 1.25f); });
+                case StopNoise.Toss: // out it goes
+                    a = new Filter(1300, 1.8f); b = new Filter(2600, 1);
+                    return One(0.4f, 0.6f, t => { float w = hiss.Next(); if ((int)(t * Rate) % 64 == 0) a.Tune(700 + 2300 * Clamp01(t * 5) - 1500 * Clamp01(t * 4 - 0.9f), 1.8f); a.Run(w); b.Run(w); return a.Band * Clamp01(t * 14) * Exp(-Math.Max(0, t - 0.10f) * 13) + b.Band * Exp(-t * 60) * 0.7f; });
+                case StopNoise.Splash: // evidence, dissolving
+                    a = new Filter(900, 0.9f); b = new Filter(3000, 1.2f); c = new Filter(260, 2);
+                    return One(1.3f, 0.85f, t =>
+                    {
+                        float w = hiss.Next(), v = 0;
+                        if ((int)(t * Rate) % 64 == 0) a.Tune(1500 - 900 * Clamp01(t * 3), 0.9f);
+                        a.Run(w); b.Run(w); c.Run(w);
+                        for (int i = 0; i < 6; i++) { float k = t - 0.24f - i * 0.12f - 0.05f * (i * 3 % 4); if (k > 0) v += Sin((520 + 130 * (i * 5 % 4)) * k * (1 + 2.2f * k)) * Exp(-k * 38) * 0.28f; }
+                        return a.Band * 1.5f * Clamp01(t * 90) * Exp(-t * 5.5f) + b.Band * 0.6f * Clamp01(t * 12) * Exp(-t * 4) + c.Band * Exp(-t * 12) * 1.4f + v;
+                    });
                 case StopNoise.Squelch:
                     a = new Filter(1900, 1.5f);
                     return One(0.55f, 0.75f, t => { a.Run(hiss.Next()); return a.Band * (t < 0.24f ? 1.3f : 0) * Clamp01(t * 90) + (t > 0.27f ? Drive(Sin(1320 * t) * 1.6f) * (t < 0.36f || t > 0.42f && t < 0.52f ? 0.6f : 0) : 0); });

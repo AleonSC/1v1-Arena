@@ -227,7 +227,7 @@ public partial class GameManager : MonoBehaviour
         LookAround();
         ForgetInfo();
         if (!InDen && den != null && den.Shown) CloseDen();
-        if (phase != Phase.FaceOff) CloseFaceOff();
+        if (phase != Phase.FaceOff && !Rehearsing) CloseFaceOff();
         Tally();
         if (phase <= Phase.Briefing && phase != Phase.FaceOff) GameArt.Prepare(); // hanging a picture takes a moment, so not while playing
 

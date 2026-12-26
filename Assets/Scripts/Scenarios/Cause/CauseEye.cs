@@ -33,15 +33,15 @@ namespace TrafficStop
             Settle(dt);
             Inside = true;
             var d = s.Driver;
-            float t = s.Time, busy = d.Doing == Job.Stash ? 1f : 0f, startled = Mathf.Clamp01(d.Startled * 3f), flinch = Mathf.Clamp01(d.Flinching * 2f);
+            float t = s.Time, busy = d.Doing != Job.None ? 1f : 0f, startled = Mathf.Clamp01(d.Startled * 3f), flinch = Mathf.Clamp01(d.Flinching * 2f);
             lean = Mathf.Lerp(lean, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(60f, 125f, yaw)), Quick(20f, dt));
             close = Mathf.Lerp(close, busy, Quick(6f, dt));
             At = Car.Eye + new Vector3(0.24f, 0.02f, -0.04f) * lean + new Vector3(0.004f * Mathf.Sin(t * 0.9f), 0.005f * Mathf.Sin(t * 1.6f), 0f) + Vector3.up * (0.05f * startled * Mathf.Sin(t * 20f) * 0.3f);
             // They bend towards what their hands are at.
-            if (d.Which >= 0) At += (Car.Spots[d.Which].At - At).normalized * (0.075f * close);
-            float shiver = s.Phase == Phase.Search ? 0.35f * (1f - d.Nerve) + 1.6f * flinch : 0f;
+            if (d.Which >= 0) At += (StopSim.Place(d.Which) - At).normalized * (0.075f * close);
+            float shiver = s.Phase == Phase.Look ? 0.35f * (1f - d.Nerve) + 1.6f * flinch : 0f;
             Turn = Quaternion.Euler(-Mathf.Clamp(pitch + Kick + shiver * Mathf.Sin(t * 41f), -85f, 85f), yaw + shiver * 0.7f * Mathf.Sin(t * 37f), Roll + 2.5f * startled * Mathf.Sin(t * 33f) + 0.4f * Mathf.Sin(t * 0.7f));
-            float pulse = s.Phase == Phase.Search ? 1.6f * Mathf.Exp(-Mathf.Repeat(d.Beat + 0.5f, 1f) * 7f) : 0f;
+            float pulse = s.Phase == Phase.Look ? 1.6f * Mathf.Exp(-Mathf.Repeat(d.Beat + 0.5f, 1f) * 7f) : 0f;
             Fov = Mathf.Lerp(Fov, DriverFov - 5f * close, Quick(8f, dt)) - pulse * Quick(30f, dt);
             begun = true;
         }
@@ -53,9 +53,9 @@ namespace TrafficStop
             Inside = true;
             var o = s.Officer;
             float t = s.Time, amp = pose.Moving, beat = pose.Beat;
-            if (s.Phase == Phase.Rig)
+            if (s.Phase == Phase.Hide)
             {
-                // Parked behind the billboard with a doughnut.
+                // Parked at the end of the bridge, beside a billboard, with a doughnut.
                 At = new Vector3(2.9f, 1.32f, -58f);
                 Turn = Quaternion.Euler(1f + 0.3f * Mathf.Sin(t * 0.7f), -11f + 5f * Mathf.Sin(t * 0.21f), 0f);
                 Fov = 62f;
@@ -65,9 +65,9 @@ namespace TrafficStop
             float strafe = Vector2.Dot(o.Going, new Vector2(Mathf.Cos(yaw * Mathf.Deg2Rad), -Mathf.Sin(yaw * Mathf.Deg2Rad)));
             tilt = Mathf.Lerp(tilt, -strafe * 0.45f, Quick(8f, dt));
             At = o.Eye + Vector3.up * (0.022f * amp * Mathf.Cos(beat * 2f)) + Quaternion.Euler(0f, yaw, 0f) * Vector3.right * (0.016f * amp * Mathf.Sin(beat));
-            float wind = s.Trouble == Nuisance.Truck ? Mathf.Exp(-Mathf.Pow((s.TroubleFor - Rules.HornTime - 0.25f) * 2.2f, 2f)) : 0f;
+            float wind = s.Trouble == Nuisance.Truck ? Mathf.Exp(-Mathf.Pow((s.TroubleFor - Rules.PassesAt - 0.25f) * 2.2f, 2f)) : 0f;
             Turn = Quaternion.Euler(-Mathf.Clamp(pitch + Kick + 2f * wind * Mathf.Sin(t * 29f), -85f, 85f), yaw, tilt + Roll + 0.35f * amp * Mathf.Sin(beat) + 3f * wind * Mathf.Sin(t * 23f));
-            Fov = Mathf.Lerp(Fov, OfficerFov - (o.Progress > 0f && s.Phase == Phase.Search ? 7f : 0f), Quick(7f, dt));
+            Fov = Mathf.Lerp(Fov, OfficerFov - (o.Progress > 0f && s.Phase == Phase.Look ? 7f : 0f), Quick(7f, dt));
             if (s.Phase == Phase.Stop && s.Since < Rules.GetOut)
             {
                 // Rolls up behind the car, stops, and gets out.
@@ -101,7 +101,7 @@ namespace TrafficStop
             }
             else
             {
-                spot = new Vector3(2.9f + 0.05f * over, 1.45f + 0.08f * over, -7.4f + 0.25f * over);
+                spot = new Vector3(2.0f + 0.03f * over, 1.45f + 0.08f * over, -7.4f + 0.25f * over);
                 look = Vector3.Lerp(what, new Vector3(-0.3f, 1.0f, 0f), 0.25f);
             }
             At = Vector3.Lerp(from, spot, k);

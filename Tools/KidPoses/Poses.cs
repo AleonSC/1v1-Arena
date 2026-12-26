@@ -119,6 +119,15 @@ static class Poses
     {
         foreach (Taunt taunt in Enum.GetValues(typeof(Taunt)))
             Many(taunt.ToString().ToLowerInvariant(), 5, FaceOff.Red + 0.25f, FaceOff.Red + 1.4f, (s, t) => s.Take(0, t, taunt, new Vector3(0f, 0f, 2f)));
+        foreach (Entrance e in Enum.GetValues(typeof(Entrance)))
+        {
+            if (e == Entrance.Classic) continue;
+            for (int side = 0; side < 2; side++)
+            {
+                int on = side;
+                Many("comes-" + e.ToString().ToLowerInvariant() + side, 24, 0f, Entrances.Long(e), (s, t) => s.Take(e, on, t, new Vector3(0f, 0f, 2f)), null);
+            }
+        }
         Many("stomp", 4, FaceOff.March, FaceOff.March + 0.6f, (s, t) => s.Take(0, t, Taunt.Boxer, Vector3.forward));
         Many("glare", 1, 5f, 5f, (s, t) => s.Take(0, t, Taunt.Boxer, Vector3.forward));
         Many("glare-blue", 1, 5f, 5f, (s, t) => s.Take(1, t, Taunt.Boxer, Vector3.forward));

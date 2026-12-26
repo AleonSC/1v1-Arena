@@ -145,10 +145,10 @@ namespace Den
         /// <summary>What's around the players in the face-off: see DenStage.shader for the parts.</summary>
         public static Material Stage(int part)
         {
-            var m = new Material(Load("DenStage")) { name = "Face-off " + part, hideFlags = HideFlags.DontUnloadUnusedAsset, renderQueue = part == 0 ? 1000 : part == 1 ? 1500 : 3000 };
+            var m = new Material(Load("DenStage")) { name = "Face-off " + part, hideFlags = HideFlags.DontUnloadUnusedAsset, renderQueue = part == 0 ? 1000 : part == 1 ? 1500 : part == 3 ? 2900 : 3000 };
             m.SetFloat("_Part", part);
             m.SetFloat("_From", (float)(part == 1 ? UnityEngine.Rendering.BlendMode.SrcAlpha : UnityEngine.Rendering.BlendMode.One));
-            m.SetFloat("_To", (float)(part == 0 ? UnityEngine.Rendering.BlendMode.Zero : part == 1 ? UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha : UnityEngine.Rendering.BlendMode.One));
+            m.SetFloat("_To", (float)(part == 0 ? UnityEngine.Rendering.BlendMode.Zero : part == 1 || part > 2 ? UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha : UnityEngine.Rendering.BlendMode.One));
             return m;
         }
 

@@ -1,8 +1,7 @@
-"""The side of the road: two lanes of nowhere, with what grows and stands along them.
-
-The cars stand on the shoulder round (0, 0, 0) and look along z; the road is to their left (x < -2.1), the fields to their right. Everything
-within reach is one mesh (Road); trees, bushes, grass and poles are parts of their own, which CauseRoad.cs sets out."""
+"""What grows along the road: trees, bushes, grass and a dark horizon, as parts of their own that CauseRoad.cs sets out on the banks of the
+river (bridge.py). ground() is the side of an ordinary road, which is only in the menu's picture."""
 from layby import *
+import bridge
 
 EDGE, MIDDLE, OVER = -2.1, -5.85, -9.6  # where the tar begins, its middle, and where it ends
 
@@ -80,48 +79,31 @@ def signs(p):
     for h, t in ((2.02, 'NOWHERE   6'), (1.75, 'TOLEDO   410'), (1.48, 'THE SEASIDE   ?')): say(p, t, 0.19, (4.65, y + h, 23.932), 'Plain', '#eceadf')
 
 
-def pole():
-    p = Piece('Pole'); p.part = 'Pole'
-    p.lathe([(0.17, -0.5), (0.15, 3.0), (0.11, 8.6), (0.0, 8.62)], 'Bark', worn('#5b4c3b', 0.12, 0.6), seg=10, caps=False)
-    for y, w in ((8.0, 1.9), (7.35, 1.5)):
-        p.bx((0, y, 0.12), (w, 0.12, 0.10), 'Bark', '#54462f')
-        for k in (-1, -0.45, 0.45, 1): p.lathe([(0.035, 0.0), (0.045, 0.03), (0.030, 0.05), (0.040, 0.08), (0.0, 0.11)], 'Glass', '#2c5a52', c=G(k * w * 0.46, y + 0.06, 0.12), seg=8, caps=False)
-    return p
-
-
-POLES = [(9.8, -86 + 30 * k) for k in range(9)]
-
-
-def wires():
-    """What hangs between the poles, and hums."""
-    p = Piece('Wires'); p.part = 'Wires'
-    for (x0, z0), (x1, z1) in zip(POLES, POLES[1:]):
-        for dx, up in ((-0.87, 8.17), (0.87, 8.17), (-0.69, 7.52), (0.69, 7.52)):
-            a, b = high(x0, z0) + up, high(x1, z1) + up
-            p.pipe([(x0 + dx, a + (b - a) * t - 2.4 * t * (1 - t), z0 + (z1 - z0) * t) for t in steps(0, 1, 9)], 0.012, 'Rubber', '#0d0e11', seg=3)
-    return p
-
-
 def plants():
-    """Where everything goes that isn't part of the ground: part, x, y, z, how it's turned, how big. Written down for CauseRoad.cs."""
+    """Where everything goes that grows on the banks: part, x, y, z, how it's turned, how big. Written down for CauseRoad.cs."""
     out = []
-    def put(part, x, z, size, k, sink=0.0): out.append(f'{part} {x:.2f} {high(x, z) - sink:.2f} {z:.2f} {360 * chance(k, 77):.0f} {size:.2f}')
-    for k, (x, z) in enumerate(POLES): out.append(f'Pole {x:.2f} {high(x, z):.2f} {z:.2f} 0 1.00')
-    for k in range(150):  # woods on both sides, thinner near the road, and none in front of the board
-        x, z = 13.5 + 46 * chance(k, 11) ** 1.3, -95 + 215 * chance(k, 12)
-        if k % 5 < 2: x = -15.0 - 42 * chance(k, 11) ** 1.2
-        if x > 0 and 14 < z < 32 and x < 22 or abs(x - 9.8) < 2.5: continue
+    def put(part, x, z, size, k, sink=0.0):
+        y = bridge.high(x, z)
+        if y > bridge.LOW + 2.5: out.append(f'{part} {x:.2f} {y - sink:.2f} {z:.2f} {360 * chance(k, 77):.0f} {size:.2f}')
+    def ashore(k, a, b, near, far, most):
+        """Somewhere beside the road, on one bank or the other."""
+        z = bridge.START - near - (far - near) * chance(k, a) ** 1.3 if k % 2 else bridge.STOP + near + (far - near) * chance(k, a) ** 1.3
+        x = 6.5 + (most - 6.5) * chance(k, b) ** 1.2
+        return (x if k % 4 < 2 else -7.6 - x), z
+    for k in range(330):  # woods, down to where it gets steep, and none in front of the board
+        x, z = ashore(k, 11, 12, -4, 84, 120)
+        if abs(x) > 45: z += bridge.middle(x) - 12
+        if 0 < x < 19 and -66 < z < -40 or math.hypot(x, z) > 148: continue
         put(f'Pine{k % 3}', x, z, 0.75 + 0.55 * chance(k, 14), k, 0.1)
-    for k in range(70):
-        x, z = 6.6 + 8 * chance(k, 21), -45 + 95 * chance(k, 22)
-        if k % 4 == 0: x = -12.2 - 6 * chance(k, 21)
+    for k in range(130):
+        x, z = ashore(k, 21, 22, -13, 30, 55)
+        if 5 < x < 15 and -60 < z < -44: continue
         put(f'Bush{k % 2}', x, z, 0.7 + 0.7 * chance(k, 24), k, 0.05)
-    for k in range(620):
-        x, z = 3.75 + 7.5 * chance(k, 31) ** 1.4, -24 + 58 * chance(k, 32)
-        if k % 6 == 0: x = -10.9 - 4 * chance(k, 31)
-        put(f'Tuft{k % 2}', x, z, 0.7 + 0.8 * chance(k, 34), k, 0.02)
+    for k in range(420):
+        x, z = ashore(k, 31, 32, -9, 26, 17)
+        put(f'Tuft{k % 2}', x - 1.6 if x > 0 else x + 1.6, z, 0.7 + 0.8 * chance(k, 34), k, 0.02)
     with open(os.path.join(HERE, '..', '..', 'Assets', 'Resources', 'Cause', 'Plants.txt'), 'w') as f: f.write('\n'.join(out) + '\n')
-    print(len(out), 'plants and poles')
+    print(len(out), 'plants')
 
 
 def tree(n):
@@ -172,9 +154,8 @@ def treeline():
 
 
 def road():
-    r = ground(); r.bake(rays=8, reach=0.8, strong=0.5, floor=0.35)
     plants()
-    return [r, wires(), light(pole(), rays=8, reach=0.3), tree(0), tree(1), tree(2), bush(0), bush(1), tuft(0), tuft(1), treeline()]
+    return [tree(0), tree(1), tree(2), bush(0), bush(1), tuft(0), tuft(1), treeline()]
 
 
 if __name__ == '__main__':
@@ -188,6 +169,5 @@ if __name__ == '__main__':
     q = tuft(0); b = bush(0)
     for k in range(200):
         x, z = 3.7 + 6 * chance(k, 5), -14 + 40 * chance(k, 6); p.merge(q, M(x, high(x, z), z, 0, 360 * chance(k, 7), 0), part='All')
-    for k in range(3): p.merge(pole(), M(9.8, high(9.8, -26 + k * 30), -26 + k * 30), part='All')
     print(p.faces())
     wagon.looks('road1', p, (0.6, 1.7, -8), (2.5, 1.6, 12), 60, samples=12); wagon.looks('road2', p, (-5, 3.0, -14), (1, 0.8, 4), 60, samples=12)
