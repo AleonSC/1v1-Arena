@@ -1,12 +1,12 @@
 """Pictures for whoever works on the room, into work/: python3 look.py room|window|door|NAME [open] [samples]    open: the front door is"""
 from base import *
-import games, nook, props, room
+import cabinet, games, nook, props, room
 
 # Where from and where to (x, y, z as in Unity), and how wide.
 VIEWS = {
     'near': ((0.3, 2.05, 1.7), (-0.1, 0.95, -2.2), 58), 'window': ((-2.2, 1.75, -0.6), (2.6, 1.1, 0.55), 45), 'door': ((-1.5, 1.7, -1.6), (-2.2, 1.05, 2.4), 45), 'room': ((0.15, 2.05, -5.0), (0.05, 0.92, 0.6), 40), 'left': ((0.4, 1.7, -1.2), (-2.6, 0.9, 0.9), 62), 'right': ((-0.9, 1.7, -1.6), (2.6, 0.9, 0.6), 60),
     'nook': ((0.67, 1.70, 0.1), (0.67, 1.05, -3.5), 56), 'games': ((0.67, 1.35, -2.62), (0.67, 1.02, -3.95), 44),
-    'tv': ((0.75, 1.05, 0.2), (0.75, 0.75, 2.2), 52), 'shelf': ((-0.9, 1.3, 0.35), (-1.0, 1.05, 2.4), 56), 'floor': ((0.5, 1.5, -1.2), (0.5, 0.0, 0.8), 56), 'small': ((0.9, 0.95, -0.72), (2.6, 0.35, -0.72), 46), 'corner': ((0.2, 1.7, -1.9), (2.6, 0.4, -0.6), 48), 'dresser': ((1.9, 1.5, 0.2), (2.6, 1.0, 2.4), 50),
+    'tv': ((0.75, 1.05, 0.2), (0.75, 0.75, 2.2), 52), 'shelf': ((-0.9, 1.3, 0.35), (-1.0, 1.05, 2.4), 56), 'floor': ((0.5, 1.5, -1.2), (0.5, 0.0, 0.8), 56), 'small': ((0.9, 0.95, -0.72), (2.6, 0.35, -0.72), 46), 'corner': ((0.2, 1.7, -1.9), (2.6, 0.4, -0.6), 48), 'arcade': ((0.75, 1.45, -1.55), (2.6, 0.80, -1.95), 52), 'play': ((1.80, 1.20, -2.02), (2.388, 1.035, -2.02), 46), 'dresser': ((1.9, 1.5, 0.2), (2.6, 1.0, 2.4), 50),
 }
 
 
@@ -59,4 +59,4 @@ if __name__ == '__main__':
             kit.render(os.path.join(WORK, w + '.png'), camera(a, b, f, size), size, samples, (0.012, 0.013, 0.02), exposure=0.6)
     else:
         for w in what:
-            kit.clear(); _, o = (getattr(props, w, None) or getattr(nook, w, None) or getattr(room, w, None) or (lambda: games.only(*w.split('+'))))().objects(); kit.picture(os.path.join(WORK, w + '.png'), o, (900, 700), samples=samples)
+            kit.clear(); _, o = (getattr(props, w, None) or getattr(nook, w, None) or getattr(cabinet, w, None) or getattr(room, w, None) or (lambda: games.only(*w.split('+'))))().objects(); kit.picture(os.path.join(WORK, w + '.png'), o, (900, 700), samples=samples)

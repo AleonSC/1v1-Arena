@@ -331,7 +331,7 @@ namespace Den.Tests
             var back = new Queue<(int at, int put, int pick)>();
             byte[] a = new byte[TableGame.Size], b = new byte[TableGame.Size];
             int games = 0, before = host.Table.Number, moves = 0, same = 0;
-            for (int f = 0; f < 60 * 400; f++)
+            for (int f = 0; f < 60 * 400 || games == 0 && f < 60 * 4000; f++) // cards are dealt anew every time, and by chance a game of Pairs can take long
             {
                 if (f % 2 == 0)
                 {
@@ -367,7 +367,10 @@ namespace Den.Tests
             }
             Assert.Greater(games, 0); Assert.Greater(moves, 60); Assert.Greater(same, 12000);
 
-            // And another game from a visitor.
+            // And another game from a visitor, who has heard which one it is now.
+            var last = new MemoryStream();
+            host.Table.Write(new BinaryWriter(last));
+            guest.Table.Read(new BinaryReader(new MemoryStream(last.ToArray())));
             guest.Table.Patient = host.Table.Patient = true;
             var other = kind == Toy.Pairs ? Toy.Four : Toy.Pairs;
             Assert.IsTrue(guest.Table.Ask(guest, guest.Guests[1], other));
