@@ -14,8 +14,8 @@ using UnityEngine;
 /// Drop Quiz's (Art/Quiz/menu.py), Taken's (Art/Taken/menu.py), Small Town's (Art/SmallTown/menu.py),
 /// Hush's (Art/Hush/menu.py), Moonshadow's (Art/Moonshadow/menu.py), Flesh Wound's (Art/FleshWound/menu.js),
 /// Redline's (Art/Strip/menu.py), You're Welcome's (Art/Cats/menu.py), Updraft's (Art/Updraft/menu.py),
-/// Buzz Off's (Art/Buzz/menu.py), Stopgap's (Art/Stopgap/menu.py), Floor War's (Art/FloorWar/menu.py)
-/// and The Floor Is Lava's (Art/Lava/menu.py).
+/// Buzz Off's (Art/Buzz/menu.py), Stopgap's (Art/Stopgap/menu.py), Floor War's (Art/FloorWar/menu.py),
+/// The Floor Is Lava's (Art/Lava/menu.py) and Getaway's (Art/Getaway/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -85,6 +85,7 @@ public static class GameArt
         { typeof(Stopgap), new Entry { Tagline = "You really have to go", Draw = Tourists, Start = 0.4f } }, // and this
         { typeof(FloorWar), new Entry { Tagline = "Freeze when Mom comes in", Draw = Troops, Start = 1.02f } }, // and this
         { typeof(TheFloorIsLava), new Entry { Tagline = "Bed to couch, no floor", Draw = Climbers, Start = 0.5f } }, // and this
+        { typeof(Getaway), new Entry { Tagline = "Cop or robber. Drive like it.", Draw = Chased, Start = 0.55f } }, // and this
     };
 
     static readonly Entry Plain = new Entry { Tagline = "Red against blue", Draw = Duel };
@@ -1298,6 +1299,37 @@ public static class GameArt
             float age = Mathf.Repeat(t * (0.22f + 0.14f * Mathf.Repeat(i * 0.382f, 1f)) + i * 0.618f, 1f);
             float x = -165f + 330f * Mathf.Repeat(i * 0.7549f, 1f) + 9f * Sin(t * 1.6f + i * 2.1f) * age, y = 135f - 215f * age;
             c.Spark(new Vector2(x, y), (1.6f + 1.6f * Mathf.Repeat(i * 0.271f, 1f)) * (1f - age * 0.6f), Color.Lerp(new Color(1f, 0.85f, 0.45f, 1f), new Color(1f, 0.32f, 0.06f, 0f), age));
+        }
+    }
+
+    static readonly Texture2D[] chase = new Texture2D[3];
+
+    /// <summary>Getaway: the robber weaves at you through the rain with the siren right behind. Art/Getaway/menu.py drew them and says where their lamps are.</summary>
+    static void Chased(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.10f, 0.06f, 0.15f));
+        for (int i = 0; i < chase.Length; i++) if (chase[i] == null) chase[i] = Resources.Load<Texture2D>("Getaway/Menu" + i);
+        if (chase[0] == null || chase[1] == null || chase[2] == null) return;
+        // Two quick flashes of the one, then two of the other.
+        float k = Mathf.Repeat(t * 1.4f, 1f);
+        float Flash(float x) => x < 0f || x > 0.5f ? 0f : Mathf.Clamp01(1f - Mathf.Repeat(x, 0.25f) / 0.25f);
+        float red = Flash(k), blue = Flash(k - 0.5f), shake = Sin(t * 41f), gain = 0.5f + 0.5f * Sin(t * 0.9f);
+        Color r = new Color(1f, 0.10f, 0.08f), b = new Color(0.15f, 0.35f, 1f), lamp = new Color(1f, 0.93f, 0.80f);
+        c.Image(chase[0], new Shift(-2f * Sin(t * 0.5f), 0f, 1.04f + 0.012f * Sin(t * 0.7f), 28f, 23f));
+        var cop = new Shift(2.5f * Sin(t * 1.3f), 0.5f * shake * Sin(t * 5f), 1.0f + 0.05f * gain, -60f, 40f);
+        c.Glow(-70f, 70f, 95f, UI.Alpha(red > blue ? r : b, 0.30f * Mathf.Max(red, blue))); // on the wet street
+        c.Image(chase[1], cop);
+        c.Glow(cop.Of(-72f, -13f), 52f, UI.Alpha(r, 0.95f * red)); c.Glow(cop.Of(-72f, -13f), 16f, new Color(1f, 0.8f, 0.75f, red));
+        c.Glow(cop.Of(-42f, -10f), 52f, UI.Alpha(b, 0.95f * blue)); c.Glow(cop.Of(-42f, -10f), 16f, new Color(0.8f, 0.88f, 1f, blue));
+        c.Glow(cop.Of(-89f, 20f), 17f, UI.Alpha(lamp, 0.55f)); c.Glow(cop.Of(-40f, 24f), 17f, UI.Alpha(lamp, 0.55f));
+        var car = new Shift(5f * Sin(t * 1.1f + 1f), 0.6f * shake * Sin(t * 3f), 1.02f + 0.02f * Sin(t * 0.8f), 20f, 50f);
+        c.Image(chase[2], car);
+        c.Glow(car.Of(57f, 66f), 46f, UI.Alpha(lamp, 0.62f)); c.Glow(car.Of(-43f, 52f), 38f, UI.Alpha(lamp, 0.55f));
+        // Rain, faster the nearer it is.
+        for (int i = 0; i < 34; i++)
+        {
+            float near = Mathf.Repeat(i * 0.754878f, 1f), y = Mathf.Repeat(i * 0.569840f * 340f + t * (300f + 330f * near), 340f) - 170f, x = Mathf.Repeat(i * 0.618034f + t * 0.03f, 1f) * 420f - 210f;
+            c.Box(x, y, 0.7f + 0.5f * near, 9f + 15f * near, new Color(0.75f, 0.82f, 1f, 0.12f + 0.16f * near));
         }
     }
 
