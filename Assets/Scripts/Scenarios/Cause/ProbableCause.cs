@@ -17,17 +17,16 @@ public class ProbableCause : Scenario
     public override string Title => "Probable Cause";
     public override Briefing Briefing => new Briefing
     {
-        View = "First person, one in the car and one outside it",
+        View = "First person",
         Goal = Roles(),
         TimeUp = "The driver wins",
         Rules = new[]
         {
-            ("Before the stop", $"The driver rigs {Rules.Rigs} of {Car.Spots.Length} hiding spots and learns their story. The officer picks a dog, a crowbar or a headset."),
-            ("Questions", "One of the three answers is the driver's story. Wrong answers and silence make the officer suspicious. Stalling buys time, once a question."),
-            ("Hands", "Being seen with a package fills the officer's eye. Full means caught. Holding it down in the lap hardly shows."),
-            ("Chances", "The papers, the radio, a stuck siren, a truck, a lost hat: each one keeps the officer busy for a moment."),
-            ("The search", $"Only a few looks: {Rules.Budget}, and more for a suspicious officer. Built-in spots cost 2. Anything not put away is found at once."),
-            ("Nerves", "In the search the driver presses on their heartbeat. If they lose their nerve they flinch, and the officer sees how close they are."),
+            ("Before the stop", $"The driver rigs {Rules.Rigs} hiding spots. The officer picks a dog, a crowbar or a headset."),
+            ("Questions", "Stick to the driver's story. Wrong answers and silence look suspicious."),
+            ("Hands", "Being seen with a package fills the officer's eye. Full means caught."),
+            ("The search", $"The officer gets {Rules.Budget} looks, more if suspicious. Built-in spots cost 2."),
+            ("Nerves", "In the search, the driver presses on each heartbeat."),
         },
         Controls = Keys(),
     };
@@ -55,7 +54,7 @@ public class ProbableCause : Scenario
     /// <summary>Who is who, and what they're after.</summary>
     string Roles()
     {
-        string hide = $"hide all {Rules.Packages} packages while nobody's looking, and don't let the officer find any", find = "catch them at it, or find a package when you search the car";
+        string hide = $"hide all {Rules.Packages} packages while nobody's looking", find = "catch them at it, or find a package in the search";
         if (cop < 0) return $"One of you is the driver: {hide}. The other is the officer: {find}.";
         int me = GameManager.LocalPlayer;
         if (me >= 0) return $"You are {UI.Colored(me == cop ? "the officer" : "the driver", UI.Accent)}: {(me == cop ? find : hide)}.";
@@ -65,21 +64,21 @@ public class ProbableCause : Scenario
 
     Briefing.Binding[] Keys()
     {
-        var music = new Briefing.Binding("Music on/off", "[M]", "[M]", "");
+        var music = new Briefing.Binding("Music", "[M]", "[M]", "");
         if (cop < 0) return new[] { Briefing.Look, Briefing.Move, music };
         int driver = 1 - cop;
         return new[]
         {
             Briefing.Look,
-            new Briefing.Binding("Choose a spot; take, hide", "[Click]", "[Enter]", "[RT]") { Only = driver },
+            new Briefing.Binding("Pick, take, hide", "[Click]", "[Enter]", "[RT]") { Only = driver },
             new Briefing.Binding("Answer (down: stall)", "[A] [W] [D] [S]", "[Arrows]", "[Left stick]") { Only = driver },
-            new Briefing.Binding("Hold it down in your lap", "Hold [C]", "Hold [H]", "Hold [B]") { Only = driver },
+            new Briefing.Binding("Hide it in your lap", "Hold [C]", "Hold [H]", "Hold [B]") { Only = driver },
             new Briefing.Binding("Ready; \"Look over there!\"", "[Space]", "[Right Shift]", "[A]") { Only = driver },
-            new Briefing.Binding("Walk; answer the radio", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]") { Only = cop },
+            new Briefing.Binding("Walk, answer radio", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]") { Only = cop },
             new Briefing.Binding("Ask, use, search", "[Click]", "[Enter]", "[RT]") { Only = cop },
             new Briefing.Binding("Ready; slap the roof", "[Space]", "[Right Shift]", "[A]") { Only = cop },
             new Briefing.Binding("Bend down", "Hold [C]", "Hold [H]", "Hold [B]") { Only = cop },
-            new Briefing.Binding("Ask the dog, if you have it", "[R]", "[U]", "[X]") { Only = cop },
+            new Briefing.Binding("Ask the dog", "[R]", "[U]", "[X]") { Only = cop },
             music,
         };
     }
