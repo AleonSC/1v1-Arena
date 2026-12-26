@@ -275,18 +275,17 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 - **Rude:** throw a sofa at your rival, shove them, or carry their bridge off.
 - **Falling in** costs a few seconds. What you built stays. A plane drops more junk, the same for both, every 15 seconds.
 
-**Redline (behind your car):** a drag race over a quarter of a mile. No steering: all you do is hold the gas and shift through an H-gate. First to two runs wins.
+**Redline (behind your car):** a drag race in a comic, driven to a song. No steering: tap the gas on the beat and shift when the beat drops. First to two runs wins, and every run is faster.
 
 | | Player 1 | P2 | Gamepad |
 |---|---|---|---|
-| Gas (hold) | Space | Enter | RT |
-| Lever left, right (hold) | A D | Left, Right | Left stick |
-| Into gear | W S | Up, Down | Left stick |
+| Gas (tap) | Space | Enter | RT or A |
+| Shift up, down | W S | Up, Down | Left stick |
 
-- **The gate:** 1, 3 and 5 are up, 2, 4 and 6 down. Hold left for 1 and 2, right for 5 and 6, nothing for 3 and 4. So 1st is left + up, 2nd left + down, 3rd up, 4th down.
-- **The start:** hold the gas so that the needle sits in the green, and go into 1st when the light turns green. Too early and your engine dies for a moment. Too few revs and it bogs down, too many and the tyres spin.
-- **Shift** while the needle is in the green. Perfect goes in quicker and pulls harder for a moment. Early or late costs speed.
-- **Wrong gear:** far too low hurts the engine for the rest of the run, too high and it hardly pulls.
+- **Notes** come in from the right. Tap the gas when a disc fills the ring. Every hit gives the engine power, every miss and every extra tap takes some.
+- **Shift** when an arrow gets there: up into 1st, down into 2nd, up into 3rd, and so on. That is just when the needle is in the green. Perfect pulls harder for a moment. Early grinds the gears, and without a shift you're out of revs and lose speed until you do.
+- **The start:** tap with the three yellow lights, then push up on green. Before green, your engine is dead for two beats.
+- **M** turns the music off. The beats tick instead.
 
 **You're Welcome (third person):** you're both cats. Catch things in the garden and lay them at your owner's feet. The cat that has given her the most after 2½ minutes wins.
 
@@ -975,7 +974,7 @@ Vs bot / online the arrows turn the cube too.
 2. Build the world in `BuildWorld()`, parenting everything under `transform` (auto-cleaned after the round).
    Make objects with `Make.Prim` and materials with `Make.Lit`. `GameObject.CreatePrimitive` on its own is pink in builds: Unity leaves out its material.
 3. Gate player input on `IsPlaying`. Use `Controls.Horizontal/Vertical/ActionPressed(playerIndex)`, or `Controls.Pointer(playerIndex, ...)`
-   for the mouse (vs bot / online only, so offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand(who)` for a cursor that also works with keys and a gamepad. `Controls.LocalStaff(who)` is Tightrope's, `Controls.LocalNinja(who)` Moonshadow's, `Controls.LocalSword(who)` Flesh Wound's, `Controls.Gears(who)` Redline's gear lever.
+   for the mouse (vs bot / online only, so offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand(who)` for a cursor that also works with keys and a gamepad. `Controls.LocalStaff(who)` is Tightrope's, `Controls.LocalNinja(who)` Moonshadow's, `Controls.LocalSword(who)` Flesh Wound's, `Controls.Gears(who)` Redline's pedal and lever.
 4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs.
 5. Add the type to `ScenarioTypes` in `GameManager.cs`. (A wildcard, which turns up between two rounds, goes in `wildcard` there. It can override `Points` and `Verdict`.)
 6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds and the pause menu. For a hard mode, fill in `HardMode` and `HardRules` there (the skull then appears by itself) and check `Hard` once the round starts.
@@ -1136,9 +1135,9 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/FleshWound/` — Flesh Wound. `Sim/` is the game itself (no scene objects, 600 steps a second): `Match.cs` (bouts, clock), `Duel.cs` (steel against steel, shields and bodies), `Fighter.cs` (limbs, joints, wounds), `Brain.cs` (bot; it plays through the same inputs as a person), `Geo.cs`, `Rules.cs` (every number to tune, and where everything in a body is).
   `FleshState.cs` is one moment of it, from the simulation or the network. `FleshView.cs` (camera, labels), `FleshArt.cs` (the picture, drawn exactly where the rules test), `Pen.cs` (smooth flat shapes in one mesh), `FleshHud.cs` and `FleshSounds.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Mockups/SwordDuel/` — the same rules in a browser page, to try ideas quickly. `Art/FleshWound/menu.js` has it draw the menu picture.
-- `Scenarios/Strip/` — Redline. `Sim/` is the race itself (no scene objects, 120 steps a second): `Car.cs` (engine, clutch, gearbox, tyres), `Meet.cs` (start lights, runs, time slips), `Rules.cs` (every number to tune), `Brain.cs` (bot; it works the same pedal and lever), `Online.cs`.
-  `Redline.cs` ties it to the match; `StripView.cs` (strip, start lights, cameras), `StripRacer.cs` (a car), `StripFolk.cs` (onlookers), `StripFx.cs` (smoke, fire, confetti), `StripLook.cs` (models, materials), `StripHud.cs` (rev counter, gate, time slip), `StripSounds.cs` and `StripAudio.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Strip/` + `Resources/Strip/` — its cars, strip, crowd, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Strip/README.md)
+- `Scenarios/Strip/` — Redline. `Sim/` is the race itself (no scene objects, 120 steps a second): `Chart.cs` (the notes, which the song is made from too), `Car.cs` (what a tap and a shift do), `Meet.cs` (start lights, runs, time slips), `Rules.cs` (every number to tune), `Brain.cs` (bot; it works the same pedal and lever), `Online.cs`.
+  `Redline.cs` ties it to the match; `StripView.cs` (strip, start lights, cameras), `StripRacer.cs` (a car), `StripFolk.cs` (onlookers), `StripFx.cs` (smoke, fire, confetti), `StripLook.cs` (models, materials), `StripPage.cs` (ink lines and printed dots over all of it), `StripHud.cs` and `StripPrint.cs` (notes, rev counter, big words, time slip), `StripMusic.cs` (writes the songs), `StripSounds.cs` and `StripAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+- `Art/Strip/` + `Resources/Strip/` — its cars, strip, crowd and baked light, made in Blender by script, partly from the Model-Storage repository, the shaders that draw them as a comic, and the menu picture. [How to change them](Art/Strip/README.md)
 - `Scenarios/Cats/` — You're Welcome. `Sim/` is the game itself (no scene objects, 60 steps a second): `GiftSim.cs` (cats, clock), `Wild.cs` (mice, butterflies, sparrows, fish, the rat), `People.cs` (the owner), `Garden.cs` (where everything stands), `Bodies.cs`, `Paths.cs` (finding the way), `Rules.cs` (every number to tune), `Brain.cs` (bot; it plays through the same buttons as a person), `Layout.cs` (the garden's plan for Blender).
   `YoureWelcome.cs` ties it to the match and `CatsState.cs` is what the joiner is sent; `CatsView.cs` (cameras, what happens), `CatsCat.cs`, `CatsOwner.cs` and `CatsWild.cs` (how everybody moves), `CatsBones.cs`, `CatsGrass.cs` (the lawn), `CatsLight.cs`, `CatsMarks.cs` (ring, hearts, feathers), `CatsLook.cs` (models, materials), `CatsHud.cs`, `CatsSounds.cs` and `CatsAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Cats/` + `Resources/Cats/` — its garden, cats, owner, prey and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Cats/README.md)
@@ -1460,15 +1459,15 @@ All in `Scenarios/FleshWound/Sim/Rules.cs`:
 In `Brain.cs`, `Level.All` sets how well the easy, medium and hard bots play. Hands on a mouse: `PerDegree` in `FleshWound.cs`.
 
 ## Tune Redline
-All in `Scenarios/Strip/Sim/Rules.cs`:
-- `ToWin`, `MostRuns`, `Length` — how many runs win a match, how many there can be, and how long the strip is
-- `Top`, `Pull`, `Torque`, `Limit` — how fast each gear goes, and how hard the engine pulls
-- `Green`, `Nearly` — where on the rev counter to change up, and what is still all right
-- `LaunchLow`, `BestLow`, `BestHigh`, `LaunchHigh` — revs for leaving the line
-- `HoldMin`, `HoldMax`, `AmberGap`, `Penalty` — the start lights, and what a red light costs
-- `Gate`, `Throw`, `Across`, `Quick` — how long the lever takes
+What there is to play is written out in `Scenarios/Strip/Sim/Chart.cs`, bar by bar: `S` is a shift, `x` a tap. `tempos` is how fast each run is. The song follows by itself.
+
+The rest is in `Scenarios/Strip/Sim/Rules.cs`:
+- `ToWin`, `MostRuns`, `Length` — how many runs win a match, how many there can be, and how long the strip is (`StripLook.cs` and `Strip.cginc` have to know as well)
+- `Perfect`, `Good`, `ShiftPerfect`, `ShiftGood` — how close to the beat counts
+- `Tap...`, `Gear...`, `GrooveAtStart` — what a hit or a miss does to the engine's power
+- `Flat`, `Pull`, `Braking` — how much that power matters, how hard each gear pulls, and what being out of revs costs
 - `Boost`, `BoostTime` — what a perfect shift is worth
-- `TooFast`, `Bite`, `Dead`, `Hurt` — what a gear that is far too low does
+- `Penalty` — what a red light costs
 
 In `Brain.cs`, every `By(easy, hard)` is something that makes a bot worse or better. What stands along the strip is in `Art/Strip/world.py`.
 
