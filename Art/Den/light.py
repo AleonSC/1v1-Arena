@@ -17,7 +17,7 @@ Four pictures come out, all as sqrt(8 * light / 6):
 import math
 import time
 from base import *
-import bake, four, look, room  # bake is Heist's: ../Heist/bake.py
+import bake, look, nook, room  # bake is Heist's: ../Heist/bake.py
 
 SIZE, HALF = 2048, 1024
 PANO, EYE = (1024, 512), (0.2, 1.1, 0.2)  # DenLook.cs knows where it was taken from
@@ -38,7 +38,10 @@ def sizes(v, f):
     d = hi - lo; big, thick = d.max(1), np.sort(d, 1)[:, 1]
     k = np.full(count, 1.0)
     k[big < 0.3] = 0.6; k[big < 0.06] = 0.35; k[lo[:, 2] > TALL - 0.1] = 0.4; k[hi[:, 1] < -DEEP - 0.1] = 0.35; k[lo[:, 1] > DEEP - 0.05] = 0.6; k[lo[:, 1] > DEEP + 0.05] = 0.4
+    k[(lo[:, 1] > DEEP + 0.05) & (hi[:, 0] < 0.2 - nook.LEFT) & (hi[:, 2] < TALL - 0.1)] = 0.8  # the nook, which you see from close by
+    k[(lo[:, 1] > DEEP + 0.05) & (big < 0.3)] = 0.5
     k[(hi[:, 2] < 0.02) & (thick > 1)] = 1.5
+    k[(lo[:, 1] > DEEP + 0.05) & (d[:, 1] < 0.01) & (thick > 1) & (hi[:, 0] < 0.2 - nook.LEFT)] = 1.3  # the back of its shelf, where the shadow of every board shows
     return k[which][:, None].astype(np.float32)
 
 
@@ -79,10 +82,7 @@ def build():
     for o in made:
         if 'Light' not in o.data.uv_layers: o.data.uv_layers.new(name='Light')
         o.data.uv_layers['UVMap'].active_render = True
-    # The rack on the table moves, but always stands there: it's in the picture for its shadow, and not in the file.
-    x, z, a = PLAN['things']['FourTable']; rack = Model('Rack'); rack.merge(four.Rack(), standing(x, z, four.TOP, a + 90)); cast = [kit.build(f'Cast{part}_{mat}', b, mat) for (part, mat), b in rack.bins.items()]
     bpy.ops.wm.save_as_mainfile(filepath=BLEND, compress=True)
-    for o in cast: bpy.data.objects.remove(o)
     root = bpy.data.objects.new('Room', None); bpy.context.scene.collection.objects.link(root)
     for o in made: o.parent = root
     kit.export('Room', [root] + made)
@@ -140,10 +140,11 @@ def shine(sets):
         reach = bpy.data.collections.new('AllButShades')
         for o in bpy.data.objects:
             if o.type == 'MESH' and not o.name.endswith('_Shade'): reach.objects.link(o)
-        for at_, power, size in ((spot(*T['FloorLamp'][:2], 1.44), 10, 0.13), (spot(*T['SideTable'][:2], 0.86), 5, 0.10)):
+        for at_, power, size in ((spot(*T['FloorLamp'][:2], 1.44), 10, 0.13), (spot(*T['SideTable'][:2], 0.86), 5, 0.10), (spot(nook.TX, nook.TZ, nook.BULB[1] + 0.03), 2, 0.10)):
             lamp('POINT', at_, power, size, (1.0, 0.60, 0.28)).light_linking.blocker_collection = reach
     if 'night' in sets:
         for p, tone in room.fairies()[1]: lamp('POINT', p + Vector((0.03, 0.03, -0.036)), 0.035, 0.012, rgb(tone))  # they glow more than they light: near the wall, and any stronger, all you'd see is specks
+        for p, tone in nook.lights()[1]: lamp('POINT', p, 0.035, 0.012, rgb(tone))
         wz, ww, w0, w1 = room.WINDOW
         lamp('AREA', spot(WIDE + 0.5, wz, (w0 + w1) / 2 + 0.5), 26, 1.1, (0.30, 0.42, 1.0), spot(0.6, wz - 0.4, 0.2))  # the moon
         lamp('POINT', spot(T['Shelf'][0] - 0.45, T['Shelf'][1] - 0.13, 1.05), 2.2, 0.06, (0.85, 0.22, 1.0)); lamp('POINT', spot(T['Arcade'][0] - 0.42, T['Arcade'][1], 1.36), 5, 0.12, (0.25, 0.75, 1.0))
@@ -167,7 +168,7 @@ def one(which, samples):
     im = bpy.data.images.new('bake', size, size, float_buffer=True, alpha=True); im.colorspace_settings.name = 'Non-Color'
     for m in bpy.data.materials:
         if m.use_nodes: n = m.node_tree.nodes.new('ShaderNodeTexImage'); n.image = im; m.node_tree.nodes.active = n
-    lit = [o for o in bpy.data.objects if o.type == 'MESH' and o.name.split('_')[-1] not in DARK and not o.name.startswith(('Sky', 'Cast'))]
+    lit = [o for o in bpy.data.objects if o.type == 'MESH' and o.name.split('_')[-1] not in DARK and not o.name.startswith('Sky')]
     bpy.ops.object.select_all(action='DESELECT')
     for o in lit: o.select_set(True); o.data.uv_layers.active = o.data.uv_layers['Light']
     bpy.context.view_layer.objects.active = lit[0]
@@ -215,7 +216,7 @@ def air():
     bpy.ops.wm.open_mainfile(filepath=BLEND)
     P, N, U, dice = [], [], [], np.random.default_rng(4)
     for o in bpy.data.objects:  # 150 places on every square metre
-        if o.type != 'MESH' or o.name.split('_')[-1] in DARK or o.name.startswith(('Sky', 'Near', 'Porch', 'Cast')): continue
+        if o.type != 'MESH' or o.name.split('_')[-1] in DARK or o.name.startswith(('Sky', 'Near', 'Porch')): continue
         me = o.data; me.calc_loop_triangles(); uv = me.uv_layers['Light'].data
         for t in me.loop_triangles:
             for _ in range(dice.poisson(t.area * 150)):
@@ -227,8 +228,12 @@ def air():
         from PIL import Image
         a = np.asarray(Image.open(os.path.join(OUT, name + '.png')), np.float32)[::-1] / 255; h, w = a.shape[:2]
         return a[np.clip((U[:, 1] * h).astype(int), 0, h - 1), np.clip((U[:, 0] * w).astype(int), 0, w - 1)] ** 2 * TOP
-    def term(at_, size):  # From() in Den.cginc
-        d = np.array(at_) - P; far = (d * d).sum(1); return np.clip((N * d).sum(1) / np.sqrt(far) * 0.8 + 0.2, 0, 1) / (far + size)
+    step = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
+    def term(at_, size):  # From() in Den.cginc, and Nook() for what the wall in between keeps out
+        d = np.array(at_) - P; far = (d * d).sum(1); k = (-DEEP - P[:, 2]) / np.where(np.abs(d[:, 2]) < 1e-3, 1e-3, d[:, 2]); gap = P + d * k[:, None]
+        open_ = np.where((k > 0) & (k < 1), step(nook.LEFT - 0.05, nook.LEFT + 0.1, gap[:, 0]) * step(nook.RIGHT + 0.05, nook.RIGHT - 0.1, gap[:, 0]) * step(nook.TOP + 0.05, nook.TOP - 0.1, gap[:, 1]), 1)
+        return np.clip((N * d).sum(1) / np.sqrt(far) * 0.8 + 0.2, 0, 1) / (far + size) * open_
+    def under(at_): d = np.array(at_) - P; return step(0.12, 0.38, d[:, 1] / np.hypot(d[:, 0], d[:, 2]))  # its shade only lets light out below
     up = N[:, 1] * 0.5 + 0.5
     from scipy.optimize import nnls
     def fit(light, basis):
@@ -238,12 +243,12 @@ def air():
             out = np.stack([nnls(A * w[:, None], light[:, c] * w)[0] for c in range(light.shape[1])], 1); off = (light - A @ out).mean(1); w = np.where(off < 0, 0.6, 1) / np.sqrt((np.abs(off) + 0.03) * (0.3 + (A @ out).mean(1)))
         print('  off by', np.abs(A @ out - light).mean().round(3), 'of', light.mean().round(3)); return out
     x, y, z = PLAN['screen'][:3]; lampz = [(T['FloorLamp'][0], 1.52, T['FloorLamp'][1]), (T['SideTable'][0], 0.90, T['SideTable'][1])]
-    arcade, lava, screen, porch = (T['Arcade'][0] - 0.42, 1.36, T['Arcade'][1]), (T['Shelf'][0] - 0.45, 1.05, T['Shelf'][1] - 0.13), (x, y, z - 0.04), (room.DOOR_X, 2.2, DEEP + 0.75)
+    pendant = nook.BULB; arcade, lava, screen, porch = (T['Arcade'][0] - 0.42, 1.36, T['Arcade'][1]), (T['Shelf'][0] - 0.45, 1.05, T['Shelf'][1] - 0.13), (x, y, z - 0.04), (room.DOOR_X, 2.2, DEEP + 0.75)
     f3 = lambda v: 'float3(' + ', '.join('%.3f' % q for q in v) + ')'
     out = ['// Written by Art/Den/light.py: where the room\'s lamps are, and how strong they are on something in the middle of it.']
     add = lambda n, v: out.append(f'#define {n} {f3(v)}')
-    a = fit(seen('Lamps'), [1 - up, up, term(lampz[0], 0.12), term(lampz[1], 0.12)])
-    for n, v in zip(('LAMPS_LOW', 'LAMPS_HIGH', 'FLOOR_LAMP', 'TABLE_LAMP'), a): add(n, v)
+    a = fit(seen('Lamps'), [1 - up, up, term(lampz[0], 0.12), term(lampz[1], 0.12), term(pendant, 0.12) * under(pendant)])
+    for n, v in zip(('LAMPS_LOW', 'LAMPS_HIGH', 'FLOOR_LAMP', 'TABLE_LAMP', 'NOOK_LAMP'), a): add(n, v)
     a = fit(seen('Night'), [1 - up, up, term(arcade, 0.1), term(lava, 0.1)])
     for n, v in zip(('NIGHT_LOW', 'NIGHT_HIGH', 'ARCADE', 'LAVA'), a): add(n, v)
     e = seen('Extra'); d = P - np.array(screen); cos = np.clip(-d[:, 2] / np.linalg.norm(d, axis=1) + 0.1, 0, 1)
@@ -252,8 +257,8 @@ def air():
     out.append(f'#define SMALL {fit(e[:, 2:], [term(small, 0.05) * cos])[0, 0]:.3f}')
     way = np.array(porch) - P; gap = P + way * ((DEEP - P[:, 2]) / way[:, 2])[:, None]; through = (np.abs(gap[:, 0] - room.DOOR_X) < 0.45) & (gap[:, 1] < 2.0)
     a = fit(e[through][:, 1:2], [term(porch, 0.1)[through]])[:, 0]; out.append(f'#define PORCH_LAMP {a[0]:.3f}')
-    for n, v in (('FLOOR_LAMP_AT', lampz[0]), ('TABLE_LAMP_AT', lampz[1]), ('ARCADE_AT', arcade), ('LAVA_AT', lava), ('SCREEN_AT', screen), ('SMALL_AT', small), ('SMALL_WAY', ahead), ('PORCH_AT', porch), ('DOOR', (room.DOOR_X, 0, DEEP))): add(n, v)
-    out.append('#define PORCH half3(1.0, 0.72, 0.42)')
+    for n, v in (('FLOOR_LAMP_AT', lampz[0]), ('TABLE_LAMP_AT', lampz[1]), ('NOOK_LAMP_AT', pendant), ('ARCADE_AT', arcade), ('LAVA_AT', lava), ('SCREEN_AT', screen), ('SMALL_AT', small), ('SMALL_WAY', ahead), ('PORCH_AT', porch), ('DOOR', (room.DOOR_X, 0, DEEP))): add(n, v)
+    out.append('#define PORCH half3(1.0, 0.72, 0.42)'); out.append('#define NOOK float4(%.3f, %.3f, %.3f, %.3f) // the way into the nook: from where to where, how high, and at which z' % (nook.LEFT, nook.RIGHT, nook.TOP, -DEEP))
     open(os.path.join(OUT, 'DenAir.cginc'), 'w').write('\n'.join(out) + '\n'); print('\n'.join(out))
 
 

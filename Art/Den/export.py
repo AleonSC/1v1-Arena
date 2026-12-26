@@ -6,9 +6,9 @@
 The room itself, with its lighting, is made by light.py.
 """
 from base import *
-import four, kid, room, wear
+import four, games, kid, room, wear
 
-ALL = {f.__name__: f for f in (room.Door, four.Four, kid.Kid, kid.Pad, wear.Wear, wear.Trophy)}
+ALL = {f.__name__: f for f in (room.Door, four.Four, games.Games, kid.Kid, kid.Pad, wear.Wear, wear.Trophy)}
 
 
 def one(name):
