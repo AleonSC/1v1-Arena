@@ -301,13 +301,14 @@ def show(p, name, view=(0.7, -1, 0.45), size=(700, 560), samples=10, **k):
 
 
 def send(name, *models):
-    """Into Resources/Getaway. Every part of every model is a mesh with its own name."""
-    root = bpy.data.objects.new(name, None)
+    """Into Resources/Getaway. Every part of every model is a mesh with its own name. The game looks them up by it, and Blender puts a number behind a name that is taken: so nothing else may have it."""
+    root = bpy.data.objects.new(name + ' file', None)
     bpy.context.scene.collection.objects.link(root)
     obs = [root]
     for p in models:
         for o in p.objects(parent=False)[1]:
             o.parent = root
             obs.append(o)
+    assert not [o.name for o in obs if '.' in o.name], 'two parts of the same name'
     kit.export(name, obs)
     print(name, sum(p.faces() for p in models), 'faces,', round(os.path.getsize(os.path.join(OUT, name + '.fbx')) / 1e6, 2), 'MB', flush=True)
