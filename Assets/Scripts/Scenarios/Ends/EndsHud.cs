@@ -53,7 +53,7 @@ namespace Ends
         static void Put(Texture t, Vector2 at, float size, Color c, float turn = 0f)
         {
             var was = GUI.matrix;
-            if (turn != 0f) GUI.matrix = was * Matrix4x4.TRS(at, Quaternion.Euler(0f, 0f, turn), Vector3.one) * Matrix4x4.Translate(-at);
+            if (turn != 0f) UI.Turn(at, turn);
             UI.Image(new Rect(at.x - size, at.y - size, size * 2f, size * 2f), t, c);
             GUI.matrix = was;
         }
@@ -112,9 +112,9 @@ namespace Ends
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
                 var r = new Rect(part.Value.x * w, 0f, part.Value.width * w, UI.H);
-                GUI.BeginGroup(r); // so that nothing of one player's reaches into the other's half
+                UI.BeginGroup(r); // so that nothing of one player's reaches into the other's half
                 if (open) Own(c, view, p, new Rect(0f, 0f, r.width, r.height), r.x);
-                GUI.EndGroup();
+                UI.EndGroup();
                 if (part.Value.x > 0f) UI.Fill(new Rect(r.x - 2f, 0f, 4f, UI.H), Color.black);
             }
         }

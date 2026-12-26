@@ -72,7 +72,7 @@ namespace Aces
         static void Put(Texture t, Vector2 at, float size, Color c, float turn)
         {
             var was = GUI.matrix;
-            GUI.matrix = was * Matrix4x4.TRS(at, Quaternion.Euler(0f, 0f, turn), Vector3.one) * Matrix4x4.Translate(-at);
+            UI.Turn(at, turn);
             Put(t, at, size, c);
             GUI.matrix = was;
         }
@@ -102,9 +102,9 @@ namespace Aces
                 // Inside a cloud there is nothing but white
                 float mist = view.Mist(p);
                 if (mist > 0.01f) UI.Fill(r, new Color(0.88f, 0.92f, 0.97f, 0.78f * mist));
-                GUI.BeginGroup(r); // so that nothing of one player's reaches into the other's half
+                UI.BeginGroup(r); // so that nothing of one player's reaches into the other's half
                 DrawOwn(b, view, hands[p], p, new Rect(0f, 0f, r.width, r.height), r.x, open);
-                GUI.EndGroup();
+                UI.EndGroup();
                 if (part.Value.x > 0f) UI.Fill(new Rect(r.x - 2f, 0f, 4f, UI.H), Color.black);
             }
             DrawCount(b, view, w);

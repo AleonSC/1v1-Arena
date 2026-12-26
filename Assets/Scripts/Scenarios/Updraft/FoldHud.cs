@@ -276,7 +276,7 @@ namespace Fold
             UI.Circle(at, r + 4f, new Color(1f, 1f, 1f, 0.14f));
             UI.Circle(at, r, new Color(0.05f, 0.05f, 0.08f, 0.75f));
             var old = GUI.matrix;
-            GUIUtility.RotateAroundPivot(angle, at);
+            UI.Turn(at, angle);
             var c = Color.Lerp(Color.Lerp(White, Gold, 0.4f), Bad, hard * 0.5f);
             UI.Fill(new Rect(at.x - 3.5f, at.y - r * 0.15f, 7f, r * 0.85f), c);
             UI.Triangle(new Rect(at.x - r * 0.45f, at.y - r * 0.82f, r * 0.9f, r * 0.72f), c);

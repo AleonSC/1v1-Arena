@@ -34,8 +34,26 @@ public static class UI
     public static void Begin()
     {
         Init();
+        corner = Vector2.zero;
         GUI.matrix = Matrix4x4.Scale(new Vector3(Scale, Scale, 1f));
         TrackFocus();
+    }
+
+    static Vector2 corner; // of the group that is open
+
+    /// <summary>GUI.BeginGroup, for one in which something gets turned: see Turn. Not one inside another.</summary>
+    public static void BeginGroup(Rect r) { GUI.BeginGroup(r); corner = r.position; }
+
+    public static void EndGroup() { GUI.EndGroup(); corner = Vector2.zero; }
+
+    /// <summary>
+    /// Turn everything drawn from here on, clockwise and round `at`, until GUI.matrix is put back.
+    /// GUI.matrix counts from the corner of the screen even in a group, where `at` counts from the group's.
+    /// </summary>
+    public static void Turn(Vector2 at, float degrees)
+    {
+        at += corner;
+        GUI.matrix *= Matrix4x4.TRS(at, Quaternion.Euler(0f, 0f, degrees), Vector3.one) * Matrix4x4.Translate(-at);
     }
 
     /// <summary>Shrink everything drawn from here on until at least `minWidth` fits across the window. Returns the new screen size.</summary>
