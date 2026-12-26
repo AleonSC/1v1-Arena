@@ -33,7 +33,7 @@ static class Poses
     /// <summary>ground: how high the floor is under them, where there is one.</summary>
     static void Put(string name, Stance s, float? ground = 0f) =>
         all[name] = "{\"limbs\":{" + string.Join(",", Enumerable.Range(0, Frame.Limbs).Select(i => "\"" + (Limb)i + "\":" + Spot(s.At[i], s.Turn[i]))) + "},\"bones\":[" + Bones(s) + "],\"long\":" + List(s.LongL, s.LongR) + ",\"slim\":" + N(s.Slim) + ",\"eyes\":" + N(s.Eyes)
-            + ",\"mouth\":\"" + s.Mouth + "\",\"angry\":" + Yes(s.Angry) + ",\"pad\":" + Yes(s.PadShown) + ",\"at\":[0,0,0],\"ground\":" + (ground.HasValue ? N(ground.Value) : "null") + "}";
+            + ",\"mouth\":\"" + s.Mouth + "\",\"angry\":" + Yes(s.Angry) + ",\"pad\":" + Yes(s.PadShown) + ",\"at\":[0,0,0],\"ground\":" + (ground.HasValue ? N(ground.Value) : "null") + (s.Treat == Food.None ? "" : ",\"" + s.Treat + "\":" + Spot(s.TreatAt, s.TreatTurn)) + (s.Spoon ? ",\"Spoon\":" + Spot(s.SpoonAt, s.SpoonTurn) : "") + "}";
 
     /// <summary>A few moments of the same thing.</summary>
     static void Many(string name, int count, float from, float to, Action<Stance, float> take, float? ground = 0f)
@@ -64,6 +64,16 @@ static class Poses
         Doing_("dress", 1, 1f, 1f, (g, v) => { g.Now = Doing.Dressing; g.Clock = v; });
         Doing_("cheer", 2, 0f, 0.2f, (g, v) => { g.Now = Doing.Free; g.Mood = 1f; });
         Doing_("sulk", 1, 0f, 0f, (g, v) => { g.Now = Doing.Free; g.Mood = -1f; });
+        // In the kitchen: out of the fridge, through the microwave, and eaten.
+        foreach (var dish in Kitchen.Menu)
+            Doing_("eat-" + dish.Name.ToLower().Replace(" & ", "-").Replace(' ', '-'), 16, 0.1f, Kitchen.MealTime(dish.Food), (g, v) =>
+            {
+                g.Now = Doing.Snacking; g.Snack = dish.Food; g.Clock = v;
+                g.At = Floor.Snacks(dish.Food, v); g.Turn = v < Kitchen.EatsAt(dish.Food) + 0.2f ? 180f : 0f;
+            });
+        // And after that.
+        foreach (var dish in Kitchen.Menu) Doing_("fed-" + dish.Food.ToString().ToLower(), 4, 0.8f, 2.6f, (g, v) => { g.Now = Doing.Free; g.Fed = dish.Food; });
+        Many("smell", 2, 0.5f, 1f, (s, v) => { s.Stench = v; var g = new Guest { Now = Doing.Free }; s.Take(g, 2f, 0.6f, Ahead(g)); });
         // At the arcade: the stick at rest and pushed all round.
         foreach (bool own in new[] { false, true })
             Many(own ? "own-arcade" : "arcade", 9, 0f, 8f, (s, v) =>

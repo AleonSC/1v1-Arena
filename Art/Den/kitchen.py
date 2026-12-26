@@ -258,7 +258,7 @@ def MicroDoor(m):
 
 def Turntable(m):
     m.part = 'Turntable'; m.lathe([(0.030, 0), (0.105, 0.004), (0.112, 0.012), (0.108, 0.012), (0.100, 0.007), (0, 0.007)], 'Gloss', '#cfe4e2', seg=36)
-    m.part = 'MicroLight'; w = -PLATE[2] - (MFRONT - 0.34) * -1  # on its back wall: seen from its plate
+    m.part = 'MicroLight'  # on its back wall: seen from its plate
     m.quad([(-0.135, 0.128, -0.012), (0.135, 0.128, -0.012), (0.135, 0.128, 0.190), (-0.135, 0.128, 0.190)], 'Glow', '#ffc46a', alpha=0.0)
 
 

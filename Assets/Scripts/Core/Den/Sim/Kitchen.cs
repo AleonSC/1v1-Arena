@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Text;
 
 namespace Den.Sim
@@ -27,10 +28,10 @@ namespace Den.Sim
         public static readonly Dish[] Menu =
         {
             new Dish { Food = Food.Pizza, Name = "Pizza Slice", Price = 250, Weeks = 2, Hot = true, Does = "The first round you lose doesn't count.", Short = "First loss doesn't count" },
-            new Dish { Food = Food.Wings, Name = "Hot Wings", Price = 275, Weeks = 2, Hot = true, Does = "The next win is worth 2 points: yours or theirs.", Short = "Next win is worth 2, whoever's it is" },
+            new Dish { Food = Food.Wings, Name = "Hot Wings", Price = 275, Weeks = 2, Hot = true, Does = "The next win is worth 2 points: yours or theirs.", Short = "Next win counts double" },
             new Dish { Food = Food.Cookie, Name = "Fortune Cookie", Price = 150, Weeks = 1, Does = "Once a match you can swap the next game for another one.", Short = "Swap one game" },
             new Dish { Food = Food.Soda, Name = "Grape Soda", Price = 125, Weeks = 1, Does = "Draws go to you.", Short = "Draws go to you" },
-            new Dish { Food = Food.Mac, Name = "Mac & Cheese", Price = 225, Weeks = 2, Hot = true, Does = "When they need just one more and you're behind, your next win is worth 2.", Short = "Win worth 2 at their match point" },
+            new Dish { Food = Food.Mac, Name = "Mac & Cheese", Price = 225, Weeks = 2, Hot = true, Does = "When they need just one more and you're behind, your next win is worth 2.", Short = "Comeback counts double" },
             new Dish { Food = Food.Garlic, Name = "Garlic Bread", Price = 175, Weeks = 1, Hot = true, Does = "Whatever the other one ate does nothing.", Short = "Their snack does nothing" },
         };
 
@@ -210,6 +211,23 @@ namespace Den.Sim
 
         void Note(Food food, int side) { Did = food; By = side; }
 
+        /// <summary>For the other machines.</summary>
+        public void Write(BinaryWriter w)
+        {
+            w.Write((byte)Ate[0]); w.Write((byte)Ate[1]);
+            w.Write((byte)((Used[0] ? 1 : 0) | (Used[1] ? 2 : 0) | By << 2));
+            w.Write((byte)Did);
+        }
+
+        public void Read(BinaryReader r)
+        {
+            Food Next() { var food = (Food)r.ReadByte(); return Kitchen.Of(food) != null ? food : Food.None; }
+            Ate[0] = Next(); Ate[1] = Next();
+            int bits = r.ReadByte();
+            Used[0] = (bits & 1) != 0; Used[1] = (bits & 2) != 0; By = bits >> 2 & 1;
+            Did = Next();
+        }
+
         /// <summary>What did something, in one line under the points. name: what the player is called.</summary>
         public string Say(string name)
         {
@@ -217,7 +235,7 @@ namespace Den.Sim
             {
                 case Food.Pizza: return $"{name} had pizza: that one didn't count";
                 case Food.Wings: return $"{name} had hot wings: worth 2";
-                case Food.Soda: return $"{name} had soda: draws are theirs";
+                case Food.Soda: return $"{name} had soda: the draw counts";
                 case Food.Mac: return $"{name} had mac & cheese: worth 2";
                 default: return "";
             }

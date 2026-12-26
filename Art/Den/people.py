@@ -1,6 +1,6 @@
-"""Pictures of the guests in the poses that Stance.cs gives, into work/: python3 people.py line|hats|tops|hair|poses. Tools/KidPoses writes the poses."""
+"""Pictures of the guests in the poses that Stance.cs gives, into work/: python3 people.py line|hats|tops|hair|poses|eating. Tools/KidPoses writes the poses."""
 from soft import *
-import kid, wear, look
+import kid, wear, look, kitchen
 from hats import PERCHED, TALL
 from props import Console
 
@@ -98,4 +98,12 @@ if __name__ == '__main__':
         if what == 'back': show(what, [guest(dict(o, Back=i + 2), p, a) for i, (o, p, a) in enumerate(zip(LOOKS, ('stand', 'stand', 'walk.2', 'walk.0', 'stand'), row(5, 0.75)))], (1400, 700), (0.6, 1.25, -4.6), (0, 0.72, 0), 21)
         if what == 'hats': show(what, [guest(dict(Hat=i, Hair=[0, 3, 4, 1][i % 4], Dye=i % 5, Skin=i % 6, Top=i % 5), 'stand', ((i % 6 - 2.5) * 0.62, 0 - (i // 6) * 1.5, 0)) for i in range(1, 17)], (1400, 900), (0, 3.4, 5.2), (0, 0.75, -1.2), 27)
         if what == 'hair': show(what, [guest(dict(Hair=i % 9, Dye=i % 9, Skin=i % 6, Top=i % 5, Face=i % 7), 'stand', ((i % 9 - 4) * 0.5, 0, 0 if i < 9 else 180)) for i in range(9)], (1500, 520), (0, 1.35, 5.0), (0, 1.08, 0), 11.5)
+        if what == 'eating':  # what's in their hand is whole here
+            them = []
+            for i, (p, a) in enumerate((('eat-pizza-slice.3', 200), ('eat-pizza-slice.6', 200), ('eat-pizza-slice.13', 20), ('eat-hot-wings.13', -20), ('eat-fortune-cookie.12', 0), ('eat-grape-soda.12', 20), ('eat-mac-cheese.13', -20), ('eat-garlic-bread.13', 0))):
+                x = (i - 3.5) * 0.62; them.append(guest(LOOKS[i % 5], p, (x, 0, a))); held = Model('held')
+                for f in 'Pizza Wings Cookie Soda Mac Garlic Spoon'.split():
+                    if f in POSES[p]: held.merge(kitchen.only(kitchen.Kitchen(), f if f == 'Spoon' else f + '0'), standing(x, 0, 0, a) @ placed(POSES[p][f]))
+                them.append(held)
+            show(what, them, (1700, 560), (0, 1.35, 5.4), (0, 0.72, 0), 19)
         if what == 'poses': show(what, [guest(LOOKS[i % 5], p, a) for i, (p, a) in enumerate(zip(('sit-floor0.0', 'play-floor1.1', 'sit-beanbag.0', 'unpack-floor2.3', 'play-couch.1', 'cheer.0', 'sulk'), row(7, 0.85)))], (1500, 600), (1.5, 1.6, 5.4), (0, 0.42, 0), 19)

@@ -299,10 +299,11 @@ public partial class GameManager : MonoBehaviour
                 {
                     SlowMo.Play(0.25f, 0.8f); // let the finishing blow land
                     lastResult = current.Result;
+                    if (!current.Wildcard) perks.Round(lastResult, Scores[0], Scores[1], RoundsToWin, gains); // a point, and what they had to eat
                     for (int p = 0; p < 2; p++)
                     {
                         int had = Scores[p];
-                        Scores[p] = Bridge.Sim.Rules.Settle(had, current.Points(p));
+                        Scores[p] = Bridge.Sim.Rules.Settle(had, current.Wildcard ? current.Points(p) : gains[p]);
                         gains[p] = Scores[p] - had;
                     }
                     Sfx.Play(gains[0] > 0 || gains[1] > 0 ? Sound.Win : Sound.Bump);
@@ -334,6 +335,7 @@ public partial class GameManager : MonoBehaviour
         round = 0;
         sinceWildcard = 99;
         RoundsToWin = winScore;
+        ServePerks();
         OpenFaceOff(); // and then the first round
     }
 
@@ -343,7 +345,13 @@ public partial class GameManager : MonoBehaviour
         bool wild = WildcardNext && sinceWildcard > 0 || Bridge.Sim.Rules.Due(round, sinceWildcard, Scores[0], Scores[1], RoundsToWin, UnityEngine.Random.value);
         if (wild) { sinceWildcard = 0; WildcardNext = false; }
         else { sinceWildcard++; round++; }
-        var type = wild ? wildcard : lastType = DrawScenario();
+        Stage(wild ? wildcard : lastType = DrawScenario());
+    }
+
+    /// <summary>Puts a game up, and explains it.</summary>
+    void Stage(Type type)
+    {
+        others = rotation.Count > 1;
         var go = new GameObject("Scenario: " + type.Name);
         current = (Scenario)go.AddComponent(type);
         current.BuildWorld();
@@ -378,6 +386,7 @@ public partial class GameManager : MonoBehaviour
         hudTypeName = "";
         hudData = null;
         Scores[0] = Scores[1] = 0;
+        perks.Begin(Den.Sim.Food.None, Den.Sim.Food.None);
         round = 0;
         EndPause();
         Time.timeScale = 1f;
@@ -419,13 +428,14 @@ public partial class GameManager : MonoBehaviour
         w.Write(phaseTimer);
         w.Write(pausedBy);
         w.Write(resumeIn);
-        w.Write((byte)((ready[0] ? 1 : 0) | (ready[1] ? 2 : 0) | (dares[0] ? 4 : 0) | (dares[1] ? 8 : 0) | (stranded ? 16 : 0)));
+        w.Write((byte)((ready[0] ? 1 : 0) | (ready[1] ? 2 : 0) | (dares[0] ? 4 : 0) | (dares[1] ? 8 : 0) | (stranded ? 16 : 0) | (others ? 32 : 0)));
         w.Write((byte)Scores[0]);
         w.Write((byte)Scores[1]);
         w.Write(round);
         w.Write((sbyte)lastResult);
         w.Write((sbyte)gains[0]);
         w.Write((sbyte)gains[1]);
+        perks.Write(w);
         w.Write(RoundsToWin);
         w.Write(hudTypeName);
         w.Write(hudTimeLeft);
@@ -448,12 +458,14 @@ public partial class GameManager : MonoBehaviour
         int whoIsReady = r.ReadByte();
         for (int p = 0; p < 2; p++) { ready[p] = (whoIsReady & (1 << p)) != 0; dares[p] = (whoIsReady & (4 << p)) != 0; }
         stranded = (whoIsReady & 16) != 0;
+        others = (whoIsReady & 32) != 0;
         Scores[0] = r.ReadByte();
         Scores[1] = r.ReadByte();
         round = r.ReadInt32();
         lastResult = r.ReadSByte();
         gains[0] = r.ReadSByte();
         gains[1] = r.ReadSByte();
+        perks.Read(r);
         RoundsToWin = r.ReadInt32();
         string typeName = r.ReadString();
         hudTimeLeft = r.ReadSingle();
@@ -502,6 +514,7 @@ public partial class GameManager : MonoBehaviour
         if (hudScenario != null && phase != Phase.Briefing && phase != Phase.MatchOver) hudScenario.DrawHud(hudData);
         if (phase == Phase.Briefing) Pixel.Dim(w, h, 0.75f);
         if (phase != Phase.MatchOver && phase != Phase.FaceOff) DrawScoreboard(w);
+        if (phase == Phase.Briefing || phase == Phase.Countdown || phase == Phase.Result) DrawSnacks(w);
 
         switch (phase)
         {
@@ -608,13 +621,15 @@ public partial class GameManager : MonoBehaviour
         float t = Mathf.Clamp01((ResultSeconds - phaseTimer - 0.2f) / 0.25f); // slide-in, once the slow motion is over
         if (t <= 0f) return;
         var band = new Rect(0, h / 2 - 110 * t, w, 220 * t);
-        var c = lastResult >= 0 ? Pixel.Team[lastResult] : gains[0] > 0 ? Pixel.Green : Pixel.Plum;
+        var c = lastResult >= 0 ? Pixel.Team[lastResult] : !Wild && gains[0] + gains[1] > 0 ? Pixel.Team[perks.By] : gains[0] > 0 ? Pixel.Green : Pixel.Plum;
         Pixel.Dim(w, h, 0.35f * t);
         Pixel.Band(band, c);
         if (t < 1f) return;
         string who = hudScenario != null && hudScenario.Verdict != null ? hudScenario.Verdict : lastResult < 0 ? "DRAW" : $"{Make.PlayerName(lastResult).ToUpper()} WINS";
         Pixel.Title(new Rect(0, band.y + 30, w, 100), who, Pixel.Fitting(who, w - 120f, 80));
-        string worth = lastResult < 0 ? "No point this round" : "+1 point";
+        int most = Mathf.Max(gains[0], gains[1]);
+        string worth = most <= 0 ? "No point this round" : most == 1 ? "+1 point" : $"+{most} points";
+        if (!Wild && perks.Did != Den.Sim.Food.None) worth += "  ·  " + perks.Say(PlayerLabel(perks.By));
         if (Wild)
         {
             string Side(int p) => $"{UI.Colored(PlayerLabel(p), Pixel.TeamInk[p])} {(gains[p] > 0 ? "+" : "")}{gains[p]}";

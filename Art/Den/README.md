@@ -8,11 +8,11 @@ pip install bpy==5.3.1 numpy scipy pillow xatlas
 
 | Changed | Run | Takes |
 |---|---|---|
-| The characters, controller, door, clothes, trophies, the rack and discs of Connect Four, the nook's other games and their boxes, or the arcade's moving stick (`kid.py`, `wear.py`, `hats.py`, `four.py`, `games.py`, `cabinet.py`) | `python3 export.py Kid Wear` (no names = all) | seconds |
+| The characters, controller, door, clothes, trophies, the rack and discs of Connect Four, the nook's other games and their boxes, the kitchen's doors and food, or the arcade's moving stick (`kid.py`, `wear.py`, `hats.py`, `four.py`, `games.py`, `kitchen.py`, `cabinet.py`) | `python3 export.py Kid Wear` (no names = all) | seconds |
 | A picture or pattern (`textures.py`) | `python3 textures.py Rug Posters` | seconds |
 | The menu on the TV: its sunset, or a game's pixel picture (`tv.py`) | `python3 tv.py sky`, `python3 tv.py covers` (needs the .NET SDK, not Blender) | seconds |
 | What you see through the window and the front door (`outside.py`) | `python3 outside.py` (a quick try into `work/`: `python3 outside.py 4 24`) | 10 minutes on 4 cores |
-| The room, its lamps or what stands in it (`room.py`, `nook.py`, `cabinet.py`, `props.py`) | the steps below | 15 minutes on 4 cores |
+| The room, its lamps or what stands in it (`room.py`, `nook.py`, `kitchen.py`, `cabinet.py`, `props.py`) | the steps below | 15 minutes on 4 cores |
 | The poses (`Den/Sim/Stance*.cs`) | nothing here, but see that no arm goes through anybody: [below](#the-characters) | seconds |
 | The floor plan or seats (`Den/Sim/Floor.cs`), or a character's measures (`Stance.cs`, `Rig.cs`) | in Unity: **Tools → 1v1 Arena → Write Den Layout For Blender**, or `dotnet run -- layout` in `Tools/KidPoses`; then the steps, and `python3 export.py Kid Wear` | |
 
@@ -33,6 +33,8 @@ python3 light.py air       # the light on whoever walks about
   - `python3 look.py door open` or `python3 look.py window` shows it from the room.
 - **The wall behind the camera** (`near()` in `room.py`, parts named `Near_*`) is only shown once the room has been turned: `DenRoom.cs` hides it while the camera stands outside.
 - **The game nook** (`nook.py`) is behind that wall, and shown with it. Only its floor, the table and the stools (part `Nook`) can always be seen. `python3 look.py nook` and `look.py games` are what the game shows of it.
+- **The kitchen** (`kitchen.py`) is behind the same wall, next to the nook. What moves is a model of its own: `Kitchen` (the doors, the microwave's plate, and each snack whole and with one and two bites out of it: `Pizza0` to `Pizza2`) and `Treats` (what floats round whoever ate one). The light in the fridge and the microwave is baked as if both stood open: `Den.cginc` (`Boxes`) turns it down while they're shut. `python3 look.py kitchen`, `look.py fridge` and `look.py counter` show it.
+- **Another snack** needs a name at the end of `Food`, its line in `Kitchen.Menu` and what it does in `Perks` (`Den/Sim/Kitchen.cs`), a place in the fridge (`Floor.OnShelf`), three models in `kitchen.py`, what floats round them (`DenTreats.cs`) and its picture in `Pixel.cs`.
 - **The arcade** (`cabinet.py`) is GALACTIC ARCADE from Pixel Clicker's studio intro, by the numbers of its `PixelStudioIntro.cs`. The game lights its bulbs and START (parts `Bulb0` to `Bulb2` and `Start`), moves the red stick (`Stick`) and draws what's on the glass (`DenArcade.cs`). `python3 look.py play` is what you see while you play.
 - **The games:** Connect Four's rack and discs are in `four.py`, the boxes on the shelf, the boards, men, discs, cards, racks and chips in `games.py`, the cards' faces in `textures.py`. How big a square, a disc or a card is comes from `Floor.cs`, by way of `layout.json`.
 - **Another game** needs its rules (`Den/Sim/TableGame.cs`) and a name in `Toy`, its pieces (`DenBoards.cs`), a box and a place on the shelf, and its line in `ToyNames` and `ToyRules` (`GameManager.DenTable.cs`).
@@ -53,7 +55,7 @@ Every game that has the living room's characters in it uses these. Skin, clothes
 ```
 cd ../../Tools/KidPoses && dotnet run && cd -    # writes them all down, out of every game
 python3 clips.py                                 # which limbs go through the body, the head, each other or the floor
-python3 people.py line poses                     # pictures, into work/
+python3 people.py line poses eating              # pictures, into work/
 ```
 
 - Something new that bends gets its mesh from `skinned()`. Anything else is made with its joint at 0, and moves with one limb as it is.

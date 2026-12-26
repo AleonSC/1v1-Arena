@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using Den.Sim;
 using NUnit.Framework;
 using UnityEngine;
@@ -137,6 +138,33 @@ namespace Den.Tests
                 }
                 Assert.AreEqual(toWin, Mathf.Max(red, blue));
             }
+        }
+
+        [Test]
+        public void TheOtherMachineSeesTheSamePerks()
+        {
+            for (int red = 0; red <= Kitchen.Menu.Length; red++)
+                for (int blue = 0; blue <= Kitchen.Menu.Length; blue++)
+                    for (int result = -1; result < 2; result++)
+                    {
+                        Perks here = Ate((Food)red, (Food)blue), there = Ate(Food.Soda, Food.Soda);
+                        Round(here, result, 2, 4);
+                        var sent = new MemoryStream();
+                        var w = new BinaryWriter(sent);
+                        here.Write(w);
+                        sent.Position = 0;
+                        there.Read(new BinaryReader(sent));
+                        Assert.AreEqual(sent.Length, sent.Position);
+                        for (int side = 0; side < 2; side++)
+                        {
+                            Assert.AreEqual(here.Ate[side], there.Ate[side]); Assert.AreEqual(here.Used[side], there.Used[side]);
+                            Assert.AreEqual(here.On(side), there.On(side)); Assert.AreEqual(here.Off(side), there.Off(side)); Assert.AreEqual(here.MaySwap(side), there.MaySwap(side));
+                        }
+                        Assert.AreEqual(here.Did, there.Did); Assert.AreEqual(here.By, there.By); Assert.AreEqual(here.Say("P1"), there.Say("P1"));
+                    }
+            var odd = new Perks();
+            odd.Read(new BinaryReader(new MemoryStream(new byte[] { 255, 99, 255, 200 }))); // whatever comes over the line
+            Assert.AreEqual(Food.None, odd.Ate[0]); Assert.AreEqual(Food.None, odd.Did); Assert.That(odd.By, Is.InRange(0, 1));
         }
 
         [Test]

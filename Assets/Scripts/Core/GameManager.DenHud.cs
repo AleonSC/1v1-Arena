@@ -5,11 +5,11 @@ using UnityEngine;
 
 /// <summary>
 /// What's drawn over the living room: who's who, what they can use from where they stand, what they say, the wardrobe, the phone
-/// (which is how you play online), the Esc menu, and what's new since the last match. For the games in the nook see GameManager.DenTable.cs.
+/// (which is how you play online), the Esc menu, and what's new since the last match. For the games in the nook see GameManager.DenTable.cs, for the kitchen GameManager.DenKitchen.cs.
 /// </summary>
 public partial class GameManager
 {
-    enum Over { None, Menu, Settings, Phone, Shelf, Info }
+    enum Over { None, Menu, Settings, Phone, Shelf, Fridge, Info }
     Over over, settingsFrom;
 
     void Show(Over next)
@@ -36,6 +36,7 @@ public partial class GameManager
             case DenRoom.Shot.Table: DrawTable(w, h); break;
             case DenRoom.Shot.Shelf: DrawShelf(w, h); break;
             case DenRoom.Shot.Arcade: DrawArcade(w, h); break;
+            case DenRoom.Shot.Fridge: DrawFridge(w, h); break;
             default: DrawRoom(w, h); break;
         }
         DrawToasts(w, h);
@@ -48,7 +49,7 @@ public partial class GameManager
             if (Pixel.Button(new Rect(w / 2 - 130, card.yMax - 94, 260, 60), "CANCEL")) ReturnToMenu("");
             return;
         }
-        if (over == Over.None || over == Over.Shelf) return;
+        if (over == Over.None || over == Over.Shelf || over == Over.Fridge) return;
         Pixel.Dim(w, h, 0.66f);
         switch (over)
         {
@@ -102,6 +103,7 @@ public partial class GameManager
         {
             case Use.Seat when Floor.Seats[seat].Kind == Rest.Stool: return "Play " + ToyNames[(int)party.Table.Kind];
             case Use.Shelf: return "Pick a game";
+            case Use.Fridge: return Mine(p) && FridgeOf(p).Eaten != Food.None ? "Look into the fridge" : "Get something to eat";
             case Use.Seat: return Floor.Seats[seat].Kind == Rest.Couch ? "Sit on the couch" : Floor.Seats[seat].Kind == Rest.Beanbag ? "Flop into the bean bag" : "Sit on the floor";
             case Use.Wardrobe: return "Get changed";
             case Use.Arcade: return "Play Vector Sector";
@@ -150,7 +152,7 @@ public partial class GameManager
             }
             DrawWayToNook(w, h);
         }
-        else nookButton = default;
+        else nookButton = kitchenButton = default;
 
         DrawSmallTable(w);
         DrawSmallArcade(w);
@@ -160,7 +162,7 @@ public partial class GameManager
         string turn = own ? padded ? "Press the right stick to see the room" : (den.Views > 1 ? "Mouse, I J K L: look  ·  " : "") + "V: see the room  ·  Esc: menu" : den.AtNook ? "Walk towards you to go back" : padded ? "Right stick turns the room" : "Q and E or right-drag turn the room";
         string walk = padded ? "Stick to walk, A to use" : rival == Rival.Friend ? $"{UI.Colored("WASD + Space", Tint(0))}   {UI.Colored("Arrows + Enter", Tint(1))}" : "WASD + Space, or click";
         var self = party.Guests[Me];
-        string next = self.Side >= 0 ? InGame(self) ? HowTo(padded) : "Waiting for somebody to sit down across from you" : LocalLinked ? WhyNot() ?? "Ready" : LooksOn(self) ? party.Playing(self.Tv) >= 0 ? "Tuning in" + Dots() : "Both controllers are taken: stay to watch, or try the other TV" : den.AtNook ? "Pick a game off the shelf, then sit down at the table" : "Sit down to play";
+        string next = self.Side >= 0 ? InGame(self) ? HowTo(padded) : "Waiting for somebody to sit down across from you" : LocalLinked ? WhyNot() ?? "Ready" : LooksOn(self) ? party.Playing(self.Tv) >= 0 ? "Tuning in" + Dots() : "Both controllers are taken: stay to watch, or try the other TV" : Floor.InKitchen(self.At) ? self.Now == Doing.Snacking ? "Enjoy your meal" : self.Fed != Food.None ? $"{Kitchen.Of(self.Fed).Name}: {Kitchen.Of(self.Fed).Short.ToLower()} in your next match" : "Get something out of the fridge: it helps in your next match" : den.AtNook ? "Pick a game off the shelf, then sit down at the table" : "Sit down to play";
         int gunner = ArcadePlayer;
         Pixel.Say(new Rect(34, h - 60, w - 68, 40), gunner >= 0 ? $"{UI.Colored("P" + (gunner + 1), Tint(gunner))}  ·  {HowToShoot(gunner)}" : $"{UI.Colored(next, Pixel.Gold)}  ·  {walk}  ·  {turn}", 34, Color.white, TextAnchor.MiddleLeft);
         if (rival == Rival.None && firstSeen && over == Over.None) Pixel.Say(new Rect(34, h - 60, w - 68, 40), $"{UI.Colored("Player 2", Tint(1))}: press {(Controls.Pads > 0 ? "A or Enter" : "Enter")} to come in", 34, Pixel.Tick(1.2f) ? Color.white : Pixel.Mist, TextAnchor.MiddleRight);
@@ -189,13 +191,15 @@ public partial class GameManager
             }
             else
             {
-                if (!Spot(den.Kids[p].Face + Vector3.up * 0.34f, out var head, view)) continue;
+                if (!Spot(den.Kids[p].Face + Vector3.up * (g.Fed == Food.Cookie ? 0.52f : 0.34f), out var head, view)) continue; // their fortune hangs there
                 string tag = rival == Rival.Bot && p == 1 ? "BOT" : rival == Rival.Friend || p != Me ? "P" + (p + 1) : "YOU";
                 float label = UI.MeasurePixels(tag, 28), wide = label + 26f;
                 x = head.x; up = head.y - 38f;
                 if (g.Sold) wide += 44f + UI.MeasurePixels(SoldOut, 28);
+                if (g.Fed != Food.None) wide += 36f;
                 var name = new Rect(x - wide / 2f, up, wide, 36f);
                 Pixel.Box(name, Pixel.Team[p], Color.white);
+                if (g.Fed != Food.None) Pixel.Snack(new Rect(name.xMax - 40f, name.y + 2f, 32f, 32f), g.Fed);
                 UI.Pixels(new Rect(name.x + 13f, name.y, label + 10f, name.height), tag, 28, Color.white, TextAnchor.MiddleLeft);
                 if (g.Sold)
                 {
