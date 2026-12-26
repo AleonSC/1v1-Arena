@@ -6,17 +6,18 @@ namespace Strip
 {
     /// <summary>
     /// The picture, on every machine, from a Runner. The strip, the desert and the light on them were made in Blender (Art/Strip);
-    /// this puts two cars on it, works the start lights, and keeps the cameras behind their drivers.
+    /// this puts two cars on it, works the start lights, keeps the cameras behind their drivers, and everything in time. The shaders
+    /// make a comic of it: see Strip.cginc and StripPage.
     /// </summary>
     public sealed class StripView
     {
-        static readonly Color Dusk = new Color(0.30f, 0.17f, 0.30f), Amber = new Color(1f, 0.62f, 0.10f), Green = new Color(0.16f, 1f, 0.36f), Red = new Color(1f, 0.12f, 0.06f), White = new Color(1f, 0.86f, 0.62f);
+        static readonly Color Dusk = new Color(0.30f, 0.17f, 0.30f), Amber = new Color(1f, 0.62f, 0.10f), Green = new Color(0.16f, 1f, 0.36f), Red = new Color(1f, 0.12f, 0.06f), Yellow = new Color(1f, 0.83f, 0.16f);
 
         /// <summary>One player's own camera, right behind them.</summary>
         sealed class Eye
         {
-            public Camera Cam; public PostFx Fx; public int Who;
-            public float Fast, Lag, Kick, Over;
+            public Camera Cam; public StripPage Page; public int Who;
+            public float Fast, Lag, Kick, Over, Burst;
         }
 
         sealed class Bulb { public Renderer Look; public Vector3 At; public float On; public readonly MaterialPropertyBlock Block = new MaterialPropertyBlock(); }
@@ -30,11 +31,11 @@ namespace Strip
         readonly Mesh dome;
         readonly float[] viewers = new float[2];
         readonly Vector4[] lamps = new Vector4[2], glows = new Vector4[2];
-        static readonly int carsId = Shader.PropertyToID("_StripCars"), glowId = Shader.PropertyToID("_StripGlow"), treeId = Shader.PropertyToID("_StripTree"), onId = Shader.PropertyToID("_On");
-        float time, cheer, into = 9f;
+        static readonly int carsId = Shader.PropertyToID("_StripCars"), glowId = Shader.PropertyToID("_StripGlow"), beatId = Shader.PropertyToID("_StripBeat"), treeId = Shader.PropertyToID("_StripTree"), onId = Shader.PropertyToID("_On");
+        float time, cheer, pulse, into = 9f;
         bool live, first = true;
 
-        /// <summary>0 to 1: how black the picture is between two runs.</summary>
+        /// <summary>0 to 1: how far the page is turned between two runs.</summary>
         public float Dark { get; private set; }
 
         public StripView(Transform root)
@@ -42,7 +43,7 @@ namespace Strip
             this.root = root;
             Make.Atmosphere(new Color(0.35f, 0.25f, 0.4f), Dusk, new Color(0.3f, 0.25f, 0.35f), Dusk, 0f); // only for what Unity lights itself, which is nothing much
             StripLook.Prepare();
-            StripLook.Put("Strip", root);
+            StripLook.Put("Strip", root, StripLook.Stretch);
             StripLook.Put("Tree", root, (r, part) =>
             {
                 if (part.Length != 3 || part[0] != 'B') return;
@@ -67,11 +68,7 @@ namespace Strip
                 var cam = Make.Cam(root, "Camera " + (p + 1), Dusk);
                 cam.nearClipPlane = 0.15f; cam.farClipPlane = 4000f;
                 cam.gameObject.AddComponent<PlayerView>().Player = p;
-                var post = cam.GetComponent<PostFx>();
-                // Bloom counts in whichever numbers the project keeps its light in: half as bright is 0.5 in one and 0.74 in the other.
-                if (QualitySettings.activeColorSpace == ColorSpace.Linear) post.Set(0.75f, 0.80f, 0.34f, 1.08f, 0.16f);
-                else post.Set(0.42f, 0.92f, 0.34f, 1.08f, 0.16f);
-                eyes[p] = new Eye { Cam = cam, Fx = post, Who = p };
+                eyes[p] = new Eye { Cam = cam, Page = StripPage.On(cam), Who = p };
             }
         }
 
@@ -111,17 +108,19 @@ namespace Strip
             {
                 case Happening.Run:
                     foreach (var c in cars) c.Fresh();
-                    foreach (var e in eyes) if (e != null) { e.Over = e.Kick = e.Lag = e.Fast = 0f; }
+                    foreach (var e in eyes) if (e != null) { e.Over = e.Kick = e.Lag = e.Fast = e.Burst = 0f; }
                     fx.Clear();
                     into = 0f; first = m.What == 0; cheer = 0.25f;
                     break;
                 case Happening.Green: cheer = Mathf.Max(cheer, 0.8f); break;
-                case Happening.Launch: Jolt(m.Who, 0.16f, 0.6f); break;
-                case Happening.Shift:
+                case Happening.Foul: Jolt(m.Who, 0.3f, 0f); Spikes(m.Who, 0.8f, Red); break;
+                case Happening.Tap: cars[m.Who].Tapped(meet.Cars[m.Who], (Grade)m.What, fx); break;
+                case Happening.Launch: case Happening.Shift:
                 {
                     var g = (Grade)m.What;
                     cars[m.Who].Shifted(meet.Cars[m.Who], g, fx);
-                    Jolt(m.Who, g == Grade.Blown ? 0.55f : g == Grade.Perfect ? 0.14f : 0.07f, g == Grade.Perfect ? 0.5f : 0.2f);
+                    Jolt(m.Who, g == Grade.Early ? 0.35f : g == Grade.Perfect ? 0.16f : 0.07f, g == Grade.Perfect ? 0.8f : g == Grade.Good ? 0.4f : 0f);
+                    if (g == Grade.Perfect) Spikes(m.Who, m.Kind == Happening.Launch ? 0.85f : 0.6f, Yellow);
                     break;
                 }
                 case Happening.Finish:
@@ -132,10 +131,13 @@ namespace Strip
                 case Happening.Won: case Happening.Match:
                     if (m.Who > 1) break;
                     cheer = 1f;
+                    Spikes(m.Who, 1f, StripLook.Paint(m.Who));
                     fx.Fireworks(new Vector3(0f, 40f, run.At(m.Who) + 230f), Make.PlayerColors[m.Who], m.Kind == Happening.Match ? 9 : 4);
                     break;
             }
         }
+
+        void Spikes(int who, float much, Color c) { if (eyes[who] == null) return; eyes[who].Burst = much; eyes[who].Page.Color = c; }
 
         void Jolt(int who, float much, float kick) { if (eyes[who] == null) return; Fx.Shake(eyes[who].Cam, much); eyes[who].Kick = Mathf.Max(eyes[who].Kick, kick); }
 
@@ -161,6 +163,9 @@ namespace Strip
             }
             Shader.SetGlobalVectorArray(carsId, lamps);
             Shader.SetGlobalVectorArray(glowId, glows);
+            float beat = running ? run.Now / meet.Chart.Beat : time * 2f;
+            pulse = Mathf.Exp(-4f * Mathf.Repeat(beat, 1f));
+            Shader.SetGlobalVector(beatId, new Vector4(Mathf.Repeat(beat + 64f, 1024f), pulse, StripPage.Dots, time));
             Lights(run, running, dt);
 
             int seen = 0;
@@ -170,7 +175,8 @@ namespace Strip
             fx.End(dt);
 
             float left = meet.Champion < 0 && meet.Shown >= 0f ? Rules.SlipTime - meet.Shown : 9f;
-            Dark = Mathf.Max(Mathf.Clamp01(1f - left / 0.4f), first || !running ? 0f : Mathf.Clamp01(1f - into / 0.45f));
+            Dark = Mathf.Max(Mathf.Clamp01(1f - left / 0.45f), first || !running ? 0f : Mathf.Clamp01(1f - into / 0.5f));
+            foreach (var e in eyes) if (e != null) e.Page.Turn = Dark;
         }
 
         void Lights(Runner run, bool running, float dt)
@@ -192,8 +198,8 @@ namespace Strip
                     bulb.Block.SetFloat(onId, bulb.On);
                     bulb.Look.SetPropertyBlock(bulb.Block);
                     if (bulb.On <= 0f) continue;
-                    var color = i < 2 ? White : i < 5 ? Amber : i == 5 ? Green : Red;
-                    fx.Glow(bulb.At, i < 2 ? 0.28f : 0.95f, color, bulb.On * (i < 2 ? 0.35f : 0.62f));
+                    var color = i < 5 ? Amber : i == 5 ? Green : Red;
+                    if (i > 1) fx.Glow(bulb.At, 0.85f, color, bulb.On);
                     if (i > 1) throws += StripLook.Light(color, 0.35f * bulb.On);
                 }
             }
@@ -219,7 +225,7 @@ namespace Strip
             float hum = car.Moving && !car.Done ? eye.Fast * eye.Fast * 0.022f : 0f;
             Vector3 from = new Vector3(x + hum * Mathf.Sin(time * 47f), high + hum * Mathf.Sin(time * 61f + 1f), middle - far), to = new Vector3(side * (StripLook.Lane - 1.25f), 1.02f, middle + 12f);
             var look = Quaternion.LookRotation(to - from);
-            float wide = Mathf.Lerp(50f, 70f, eye.Fast) + eye.Kick * 3f;
+            float wide = Mathf.Lerp(50f, 70f, eye.Fast) + eye.Kick * 3f - (car.Moving && !car.Done ? pulse * car.Groove * 0.9f : 0f); // it breathes with the music
 
             // The way in: from low in front of the car, round its outside to its back. Quicker before the second run.
             float way = live ? Mathf.Clamp01(into / (first ? 3.0f : 2.0f)) : 0f;
@@ -251,7 +257,9 @@ namespace Strip
             eye.Cam.transform.localRotation = look;
             // A tall, narrow half of a split screen still sees both lanes.
             eye.Cam.fieldOfView = 2f * Mathf.Atan(Mathf.Tan(wide * 0.5f * Mathf.Deg2Rad) * Mathf.Clamp(1.2f / Mathf.Max(0.3f, shape), 1f, 1.35f)) * Mathf.Rad2Deg;
-            eye.Fx.Rush = (Mathf.Clamp01(eye.Fast - 0.5f) * 1.1f + eye.Kick * 0.15f) * (car.Done ? 0f : 1f);
+            eye.Burst = Mathf.MoveTowards(eye.Burst, 0f, dt * (0.6f + eye.Burst * 3.2f));
+            eye.Page.Burst = eye.Burst;
+            eye.Page.Rush = car.Done || !car.Moving ? 0f : Mathf.Clamp01(Mathf.Clamp01(eye.Fast - 0.3f) * 1.1f + eye.Kick * 0.35f);
         }
     }
 }

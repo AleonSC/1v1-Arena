@@ -69,18 +69,33 @@ namespace Strip
 
         Vector3 Behind(float x, float y, float z) => Root.TransformPoint(new Vector3(x, y, z));
 
-        /// <summary>A shift went in, or went wrong.</summary>
+        /// <summary>How much the rear wheels spin, 0 to 1. It's only for show: off the line, and a chirp in every gear.</summary>
+        public static float Slip(in Car c) => !c.Moving || c.Done ? 0f : c.Gear == 1 ? Mathf.Clamp01(1.05f - c.Since / 1.3f) : c.Since < 0.22f && c.Gear < 5 ? 0.4f : 0f;
+
+        /// <summary>A shift went in, or didn't.</summary>
         public void Shifted(in Car car, Grade grade, StripFx fx)
         {
-            if (grade == Grade.Blown)
+            if (grade == Grade.Early)
             {
-                flash = 1.4f; tilting -= 60f; swaying += Random.value < 0.5f ? 40f : -40f;
-                fx.Broken(Behind(0f, 0.35f, -1f), car.V);
+                flash = 0.6f; tilting -= 45f; swaying += Random.value < 0.5f ? 30f : -30f;
+                fx.Grind(Behind(0f, 0.35f, -2.2f), car.V);
                 return;
             }
-            float big = grade == Grade.Perfect ? 1f : grade == Grade.Good ? 0.6f : 0.35f;
-            flash = big;
-            foreach (float x in new[] { -0.27f, 0.27f }) fx.Flame(Behind(x, 0.40f, -2.5f), car.V, big, grade == Grade.Perfect);
+            float big = grade == Grade.Perfect ? 1f : grade == Grade.Good ? 0.6f : 0.3f;
+            flash = big; tilting += grade == Grade.Late ? -25f : 22f * big;
+            foreach (float x in Pipes) fx.Flame(Behind(x, 0.40f, -2.5f), car.V, big);
+        }
+
+        static readonly float[] Pipes = { -0.27f, 0.27f };
+
+        /// <summary>The pedal was hit on the beat, or not: the car nods along.</summary>
+        public void Tapped(in Car car, Grade grade, StripFx fx)
+        {
+            bool hit = grade == Grade.Perfect || grade == Grade.Good;
+            tilting += hit ? grade == Grade.Perfect ? 20f : 11f : -14f;
+            if (!hit) { if (grade == Grade.Missed) fx.Cough(Behind(Pipes[Random.Range(0, 2)], 0.42f, -2.6f), car.V); return; }
+            flash = Mathf.Max(flash, 0.4f);
+            fx.Flame(Behind(Pipes[Random.Range(0, 2)], 0.40f, -2.5f), car.V, grade == Grade.Perfect ? 0.4f : 0.2f);
         }
 
         /// <param name="nose">Metres from the line.</param>
@@ -92,12 +107,12 @@ namespace Strip
             Push = Mathf.Lerp(Push, Mathf.Clamp(a, -16f, 16f), 1f - Mathf.Exp(-12f * dt));
 
             // On its springs: the tail squats under power, the nose dives when that stops.
-            float rev = running && !car.Moving ? Mathf.InverseLerp(Rules.Idle, Rules.Limit, car.Revs) : 0f, to = Push * 0.24f + rev * 0.35f, slip = car.Moving && !car.Done ? car.Spin : 0f;
+            float rev = running && !car.Moving ? Mathf.InverseLerp(Rules.Idle, Rules.Limit, car.Revs) : 0f, to = Push * 0.24f + rev * 0.35f, slip = Slip(car);
             for (int i = 0; i < 2; i++)
             {
                 float h = Mathf.Min(dt, 0.05f) * 0.5f;
                 tilting += ((to - tilt) * 210f - tilting * 13f) * h; tilt += tilting * h;
-                swaying += ((slip * 1.7f * Mathf.Sin(time * 7f + who)) * 60f - sway * 60f - swaying * 9f) * h; sway += swaying * h;
+                swaying += ((slip * 1.1f * Mathf.Sin(time * 7f + who)) * 60f - sway * 60f - swaying * 9f) * h; sway += swaying * h;
             }
             tilt = Mathf.Clamp(tilt, -5f, 5f); sway = Mathf.Clamp(sway, -4f, 4f);
             float shiver = running ? 0.0022f * (0.4f + rev) * Mathf.Sin(time * 61f + who) + 0.004f * Mathf.Clamp01(car.V / 60f) * (Mathf.PerlinNoise(time * 11f, who * 9f) - 0.5f) : 0f;
@@ -107,7 +122,7 @@ namespace Strip
             body.localPosition = new Vector3(0f, shiver - Mathf.Abs(tilt) * 0.004f, 0f);
             body.localRotation = Quaternion.Euler(-tilt, 0f, shiver * 60f + sway * 0.25f);
 
-            front += car.V * dt / StripLook.Front.z * Mathf.Rad2Deg; rear += car.Wheels * dt / StripLook.Rear.z * Mathf.Rad2Deg;
+            front += car.V * dt / StripLook.Front.z * Mathf.Rad2Deg; rear += (car.V + slip * 11f) * dt / StripLook.Rear.z * Mathf.Rad2Deg;
             front %= 360f; rear %= 360f;
             for (int i = 0; i < 4; i++) wheels[i].localRotation = Quaternion.Euler((i < 2 ? front : rear) * (i % 2 == 0 ? 1f : -1f), 0f, 0f);
 
@@ -125,13 +140,13 @@ namespace Strip
 
             Breathe(car, running, slip, fx, dt);
 
-            bool brake = running && (!car.Moving && car.Gas <= 0f || car.Done && car.V > 0.3f);
+            bool brake = running && (!car.Moving && car.Blip < 0.3f || car.Done && car.V > 0.3f);
             float tail = brake ? 1f : 0.28f, on = running ? 1f : 0.85f;
             flash = Mathf.MoveTowards(flash, 0f, dt * 7f);
             Lamps = new Vector4(x, nose, on, tail);
             Glow = StripLook.Light(StripLook.Paint(who), 0.85f); Glow.w = flash;
             block.SetVector(team, StripLook.Paint(who));
-            block.SetVector(state, new Vector4(tail, on, 1f, Mathf.Clamp01(car.Wheels / 18f)));
+            block.SetVector(state, new Vector4(tail, on, 1f, Mathf.Clamp01(car.V / 18f + slip)));
             block.SetVector(origin, new Vector4(x, 0f, nose - StripLook.Nose, Mathf.Tan(sway * 0.55f * Mathf.Deg2Rad)));
             foreach (var r in looks) r.SetPropertyBlock(block);
         }
@@ -140,22 +155,21 @@ namespace Strip
         {
             if (!running) return;
             // Smoke off the rear tyres.
-            smoke += dt * (slip > 0.03f ? 34f + 60f * slip : car.Moving && car.Clock > 0f && car.V < 9f && !car.Done ? 26f : 0f);
+            smoke += dt * (slip > 0.03f ? 16f + 26f * slip : 0f);
             for (; smoke > 1f; smoke -= 1f)
             {
-                float s = Random.value < 0.5f ? -0.95f : 0.95f;
-                fx.Tyre(Behind(s, 0.12f, -1.75f), Mathf.Clamp01(0.45f + slip * 1.4f));
+                float s = Random.value < 0.5f ? -1f : 1f;
+                fx.Tyre(Behind(s * 1.02f, 0.14f, -1.75f), s, slip);
             }
             // Bangs in the exhaust while the limiter holds it back.
             spit -= dt;
             if (car.Cut > 0f && spit <= 0f && !car.Done)
             {
                 spit = Random.Range(0.05f, 0.14f); flash = Mathf.Max(flash, 0.45f);
-                fx.Flame(Behind(Random.value < 0.5f ? -0.27f : 0.27f, 0.40f, -2.5f), car.V, 0.15f, false);
+                fx.Flame(Behind(Pipes[Random.Range(0, 2)], 0.40f, -2.5f), car.V, 0.12f);
             }
-            dust += dt * Mathf.Clamp01((car.V - 28f) / 40f) * 26f;
+            dust += dt * Mathf.Clamp01((car.V - 24f) / 30f) * 9f;
             for (; dust > 1f; dust -= 1f) fx.Dust(Behind(Random.Range(-0.9f, 0.9f), 0.12f, -2.6f), car.V);
-            if (car.Damage > 0f && Random.value < dt * 34f * Mathf.Clamp01(car.V / 12f)) fx.Trail(Behind(Random.Range(-0.3f, 0.3f), 0.8f, -1.9f), car.V);
         }
     }
 }

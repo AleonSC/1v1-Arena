@@ -6,7 +6,7 @@ namespace Strip
     /// <summary>A mesh of loose quads for StripFx.shader, filled anew for every picture.</summary>
     public sealed class Quads
     {
-        public const float Soft = 0f, Glow = 1f, Chip = 2f, Strip = 3f, Smoke = 4f; // shapes
+        public const float Spark = 0f, Glow = 1f, Chip = 2f, Flame = 3f, Smoke = 4f, Star = 5f; // shapes: see StripFx.shader
 
         readonly Mesh mesh;
         readonly Vector3[] at;
@@ -45,8 +45,8 @@ namespace Strip
             at[i] = p; color[i] = c; corner[i] = new Vector2(u, v); shape[i] = new Vector2(size, kind);
         }
 
-        /// <summary>A spot that faces the viewer. Its colour is light if its alpha is 0, and smoke if it is 1. Smoke + 0 to 1: which of its many shapes.</summary>
-        public void Dot(Vector3 p, float size, Color c, float kind = Soft)
+        /// <summary>A shape that faces the viewer. Alpha: how much of it is left. kind: plus 0 to 1 is which of its many outlines.</summary>
+        public void Dot(Vector3 p, float size, Color c, float kind)
         {
             if (n >= most) return;
             Corner(0, p, c, -1f, -1f, size, kind); Corner(1, p, c, -1f, 1f, size, kind); Corner(2, p, c, 1f, 1f, size, kind); Corner(3, p, c, 1f, -1f, size, kind);
@@ -69,13 +69,13 @@ namespace Strip
         }
     }
 
-    /// <summary>Tyre smoke, flames from the exhaust, sparks from a broken gearbox, and fireworks for whoever wins.</summary>
+    /// <summary>Tyre smoke, flames from the exhaust, sparks from a gearbox, and fireworks for whoever wins. All of it drawn: flat shapes with a line round them.</summary>
     public sealed class StripFx
     {
         struct Bit { public Vector3 At, Going; public Color Color; public float Size, Grow, Age, Life, Fall, Drag, Kind; }
         struct Rocket { public Vector3 At; public float Wait; public Color Color; }
 
-        const int Bits = 1400;
+        const int Bits = 1000;
         readonly Bit[] bits = new Bit[Bits];
         readonly Rocket[] rockets = new Rocket[10];
         readonly Quads spots;
@@ -90,55 +90,48 @@ namespace Strip
         public void Destroy() => spots.Destroy();
 
         static Vector3 Any => Random.insideUnitSphere;
-        static Color Lit(Color c, float k) => new Color(c.r * k, c.g * k, c.b * k, 0f);
-        static readonly Color Fire = new Color(1f, 0.52f, 0.14f), Blue = new Color(0.35f, 0.55f, 1f), Hot = new Color(1f, 0.78f, 0.36f);
+        static readonly Color Fire = new Color(1f, 0.34f, 0.08f), Hot = new Color(1f, 0.86f, 0.24f), White = new Color(1f, 0.97f, 1f), Sand = new Color(0.98f, 0.78f, 0.55f), Soot = new Color(0.34f, 0.27f, 0.46f);
 
-        void Add(Vector3 at, Vector3 going, Color c, float size, float life, float fall = 9.8f, float drag = 0.5f, float grow = 0f, float kind = Quads.Soft)
+        void Add(Vector3 at, Vector3 going, Color c, float size, float life, float kind, float fall = 9.8f, float drag = 0.5f, float grow = 0f)
         {
-            bits[next] = new Bit { At = at, Going = going, Color = c, Size = size, Life = life, Fall = fall, Drag = drag, Grow = grow, Kind = kind };
+            bits[next] = new Bit { At = at, Going = going, Color = c, Size = size, Life = life, Fall = fall, Drag = drag, Grow = grow, Kind = kind + Random.Range(0f, 0.97f) };
             next = (next + 1) % Bits;
         }
 
-        void Puff(Vector3 at, Vector3 going, float grey, float thick, float size, float life, float grow, float rise = 0.7f) =>
-            Add(at, going, new Color(grey * thick, grey * thick, grey * thick, thick), size, life, -rise, 1.7f, grow, Quads.Smoke + Random.Range(0f, 0.95f));
+        void Puff(Vector3 at, Vector3 going, Color c, float size, float life, float grow, float rise = 0.6f) => Add(at, going, c, size, life, Quads.Smoke, -rise, 1.7f, grow);
 
-        /// <summary>Rubber going up in smoke behind a driven wheel.</summary>
-        public void Tyre(Vector3 at, float much) => Puff(at + Any * 0.12f, new Vector3(Random.Range(-1.2f, 1.2f), Random.Range(0.2f, 0.9f), Random.Range(-3.4f, -0.8f)), 0.92f, 0.55f * much, Random.Range(0.28f, 0.5f), Random.Range(0.9f, 1.9f), Random.Range(0.9f, 1.8f));
+        /// <summary>Rubber going up in smoke behind a driven wheel. side: which one, -1 or 1.</summary>
+        public void Tyre(Vector3 at, float side, float much) =>
+            Puff(at + Any * 0.1f, new Vector3(side * Random.Range(0.4f, 2.4f), Random.Range(0.1f, 0.6f), Random.Range(-3.4f, -0.4f)), White, Random.Range(0.16f, 0.26f), Random.Range(0.5f, 1.0f + 0.4f * much), Random.Range(0.35f, 0.75f));
 
-        /// <summary>An exhaust spits fire. big: 0 to 1. clean: a perfect shift burns blue at its heart.</summary>
-        public void Flame(Vector3 at, float speed, float big, bool clean)
+        /// <summary>An exhaust spits fire. big: 0 to 1.</summary>
+        public void Flame(Vector3 at, float speed, float big)
         {
             var along = new Vector3(0f, 0f, speed);
-            for (int i = 0; i < 3 + 5 * big; i++)
-            {
-                float back = Random.Range(0.4f, 3.2f + 3.5f * big);
-                Add(at + new Vector3(0f, 0f, -0.05f * i), along + new Vector3(Random.Range(-0.25f, 0.25f), Random.Range(-0.1f, 0.35f), -back), Lit(clean && i < 4 ? Blue : Fire, 0.9f), Random.Range(0.10f, 0.16f + 0.12f * big), Random.Range(0.06f, 0.10f + 0.07f * big), 0f, 1f, -0.6f, Quads.Glow);
-            }
-            if (big > 0.5f) for (int i = 0; i < 4; i++) Add(at, along * 0.92f + Any * 1.6f + Vector3.back * 2f, Lit(Hot, 0.9f), Random.Range(0.012f, 0.022f), Random.Range(0.2f, 0.45f), 4f, 1f, 0f, Quads.Glow);
+            int n = big > 0.5f ? 4 : 2;
+            for (int i = 0; i < n; i++) Add(at + new Vector3(0f, 0f, -0.10f * i), along + new Vector3(Random.Range(-0.2f, 0.2f), Random.Range(-0.1f, 0.3f), -Random.Range(0.6f, 2f + 4f * big)), Fire, (0.13f + 0.20f * big) * (1f - 0.18f * i), Random.Range(0.07f, 0.11f + 0.08f * big), Quads.Flame, 0f, 1f, -0.3f);
+            if (big > 0.5f) for (int i = 0; i < 5; i++) Add(at, along * 0.92f + Any * 1.8f + Vector3.back * 2f, Hot, Random.Range(0.03f, 0.06f), Random.Range(0.2f, 0.4f), Quads.Star, 4f, 1f);
         }
 
-        /// <summary>A gear that didn't fit.</summary>
-        public void Broken(Vector3 at, float speed)
+        /// <summary>A gear that wouldn't go in.</summary>
+        public void Grind(Vector3 at, float speed)
         {
             var along = new Vector3(0f, 0f, speed);
-            for (int i = 0; i < 44; i++) Add(at + Any * 0.25f, along * Random.Range(0.55f, 0.95f) + Any * 4f + Vector3.up * Random.Range(0f, 2.6f), Lit(Hot, 1f), Random.Range(0.012f, 0.032f), Random.Range(0.35f, 0.9f), 9f, 0.5f, 0f, Quads.Glow);
-            for (int i = 0; i < 12; i++) Puff(at + Any * 0.4f, along * Random.Range(0.6f, 0.9f) + Any, 0.16f, 0.75f, 0.35f, Random.Range(0.8f, 1.6f), 1.3f);
+            for (int i = 0; i < 16; i++) Add(at + Any * 0.2f, along * Random.Range(0.7f, 0.95f) + Any * 3.4f + Vector3.up * Random.Range(0f, 2.6f), i % 3 == 0 ? Fire : Hot, Random.Range(0.03f, 0.08f), Random.Range(0.3f, 0.7f), Quads.Star, 9f, 0.5f);
+            for (int i = 0; i < 4; i++) Puff(at + Any * 0.3f, along * 0.85f + Any, Soot, 0.18f, Random.Range(0.5f, 0.9f), 0.5f);
         }
 
-        /// <summary>And what comes out of the engine from then on.</summary>
-        public void Trail(Vector3 at, float speed) => Puff(at + Any * 0.1f, new Vector3(0f, 0.6f, speed * 0.55f) + Any * 0.4f, 0.13f, 0.5f, 0.22f, Random.Range(0.6f, 1.1f), 1.2f);
+        /// <summary>A beat without gas.</summary>
+        public void Cough(Vector3 at, float speed) { for (int i = 0; i < 2; i++) Puff(at + Any * 0.05f, new Vector3(0f, 0.3f, speed * 0.88f) + Any * 0.5f, Soot, 0.09f, Random.Range(0.35f, 0.6f), 0.35f); }
 
         /// <summary>Dust that a fast car pulls up off the road.</summary>
-        public void Dust(Vector3 at, float speed) => Puff(at, new Vector3(Random.Range(-1.5f, 1.5f), Random.Range(0.2f, 0.8f), speed * 0.25f), 0.42f, 0.10f, 0.3f, Random.Range(0.4f, 0.8f), 1.8f);
+        public void Dust(Vector3 at, float speed) => Puff(at, new Vector3(Random.Range(-1.8f, 1.8f), Random.Range(0.1f, 0.5f), speed * 0.35f), Sand, 0.10f, Random.Range(0.3f, 0.55f), 0.55f);
 
-        /// <summary>Glitter shot up beside the finish.</summary>
+        /// <summary>Paper shot up beside the finish.</summary>
         public void Confetti(Vector3 at)
         {
             for (int i = 0; i < 80; i++)
-            {
-                var c = Color.HSVToRGB(Random.value < 0.5f ? Random.Range(0.02f, 0.14f) : Random.Range(0.5f, 0.62f), 0.75f, 1f); c.a = 1f;
-                Add(at + Any * 0.4f, Any * 3.6f + Vector3.up * Random.Range(5f, 11f), c, Random.Range(0.03f, 0.06f), Random.Range(1.8f, 3.4f), 4f, 1.4f, 0f, Quads.Chip);
-            }
+                Add(at + Any * 0.4f, Any * 3.6f + Vector3.up * Random.Range(5f, 11f), Color.HSVToRGB(Random.value < 0.5f ? Random.Range(0.02f, 0.15f) : Random.Range(0.5f, 0.92f), 0.78f, 1f), Random.Range(0.05f, 0.10f), Random.Range(1.8f, 3.4f), Quads.Chip, 4f, 1.4f);
         }
 
         /// <summary>Fireworks over the desert ahead, one after the other.</summary>
@@ -153,12 +146,12 @@ namespace Strip
 
         void Bang(in Rocket r)
         {
-            for (int i = 0; i < 90; i++) Add(r.At, Random.onUnitSphere * Random.Range(13f, 19f), Lit(r.Color, 1f), Random.Range(0.16f, 0.30f), Random.Range(1.1f, 2.1f), 3.4f, 1.1f, -0.06f, Quads.Glow);
-            Add(r.At, Vector3.zero, Lit(Color.white, 0.8f), 9f, 0.16f, 0f, 0f, 0f, Quads.Glow);
+            for (int i = 0; i < 44; i++) Add(r.At, Random.onUnitSphere * Random.Range(11f, 19f), i % 4 == 0 ? Color.white : r.Color, Random.Range(0.6f, 1.2f), Random.Range(0.9f, 1.7f), Quads.Star, 3.4f, 1.1f, -0.2f);
+            Add(r.At, Vector3.zero, Fire, 7f, 0.18f, Quads.Flame, 0f, 0f, 14f);
         }
 
-        /// <summary>Glow that is only there for this picture: call between Begin and End.</summary>
-        public void Glow(Vector3 at, float size, Color c, float strength) => spots.Dot(at, size, Lit(c, strength), Quads.Glow);
+        /// <summary>Light round a lamp that is only there for this picture: call between Begin and End.</summary>
+        public void Glow(Vector3 at, float size, Color c, float strength) { c.a = strength; spots.Dot(at, size, c, Quads.Glow); }
 
         public void Clear() { for (int i = 0; i < Bits; i++) bits[i].Life = 0f; }
 
@@ -182,8 +175,12 @@ namespace Strip
                 b.Going.y -= b.Fall * dt;
                 b.At += b.Going * dt;
                 if (b.At.y < 0.02f) { b.At.y = 0.02f; b.Going = new Vector3(b.Going.x * 0.6f, -b.Going.y * 0.3f, b.Going.z * 0.6f); }
-                float t = b.Age / b.Life, k = b.Kind >= Quads.Smoke ? Mathf.Clamp01(t * 9f) * (1f - t) * (1f - t) : Mathf.Clamp01((1f - t) * 2f);
-                spots.Dot(b.At, Mathf.Max(0.004f, b.Size + b.Grow * b.Age), b.Color * k, b.Kind);
+                float t = Mathf.Clamp01(b.Age / b.Life);
+                // Smoke swells at once, and is eaten away in the end. Everything else shrinks.
+                bool smoke = b.Kind >= Quads.Smoke && b.Kind < Quads.Star;
+                float size = smoke ? b.Size * Mathf.Min(1f, 0.4f + t * 6f) + b.Grow * b.Age : (b.Size + b.Grow * b.Age) * Mathf.Min(1f, (1f - t) * 2.5f);
+                var c = b.Color; c.a = smoke ? 1f - 0.95f * t * t * t : 1f;
+                if (size > 0.004f) spots.Dot(b.At, size, c, b.Kind);
             }
             spots.End();
         }

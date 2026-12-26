@@ -11,6 +11,9 @@ namespace Den
     public sealed class DenRoom
     {
         public enum Shot { Room, Tv, Wardrobe, Table, Shelf, Arcade }
+
+        /// <summary>Something else is in front of the whole picture, so there's no need to draw the room.</summary>
+        public bool Covered { set { if (cam.enabled == value) cam.enabled = !value; } }
         /// <summary>What the room's own picture shows: the room, the nook, or both from further away.</summary>
         enum View { Room, Nook, Both }
 

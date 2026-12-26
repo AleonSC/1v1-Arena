@@ -10,7 +10,7 @@ namespace TrafficStop.Sim
         /// <summary>Metres round its middle that count as looking at it.</summary>
         public float Size = 0.11f;
         public int Holds = 1;
-        /// <summary>Built in: takes a while to fill, but costs the officer double to take apart.</summary>
+        /// <summary>Built in: takes everybody a while to get into.</summary>
         public bool Hard;
         /// <summary>Seconds to put a package away; how likely that is to be heard.</summary>
         public float Takes, Loud;
@@ -19,7 +19,7 @@ namespace TrafficStop.Sim
     }
 
     /// <summary>
-    /// The car at the side of the road, which looks along z with the driver on the left, and the cruiser behind it. In metres; the
+    /// The car on the bridge, which looks along z with the driver on the left and the railing on its right, and the cruiser behind it. In metres; the
     /// models are built round the same numbers (Art/Cause/car.json).
     /// </summary>
     public static class Car
@@ -46,18 +46,25 @@ namespace TrafficStop.Sim
             new Spot { Name = "Mirror", At = new Vector3(0f, 1.35f, 0.50f), Takes = 0.9f, Loud = 0.10f },
         };
 
-        /// <summary>The bag on the seat; where a package is held, up and down in the lap; the driver's head; the driver's window.</summary>
+        /// <summary>The torn bag on the seat; where a piece is held, up and down in the lap; the driver's head; the driver's window; the other one, and the river below it.</summary>
         public static readonly Vector3 Bag = new Vector3(0.38f, 0.74f, 0.16f), Held = new Vector3(-0.28f, 0.94f, 0.38f), Lap = new Vector3(-0.38f, 0.66f, 0.26f),
-            Eye = new Vector3(-0.38f, Rules.DriverEye, 0.02f), Window = new Vector3(-1.38f, 0f, 0.12f);
-        public const float BagSize = 0.17f;
+            Eye = new Vector3(-0.38f, Rules.DriverEye, 0.02f), Window = new Vector3(-1.38f, 0f, 0.12f), FarWindow = new Vector3(0.88f, 1.24f, 0.14f), River = new Vector3(13f, RiverLow, 1.2f);
+        public const float LooseSize = 0.12f, FarSize = 0.30f, RiverLow = -14f;
+
+        /// <summary>Where it all lies when the bag has burst. What a startled driver drops ends up on the first of these that's free.</summary>
+        public static readonly Vector3[] Loose =
+        {
+            new Vector3(0.30f, 0.606f, 0.385f), new Vector3(0.36f, 0.815f, 0.16f), new Vector3(0.62f, 1.15f, 0.95f), new Vector3(-0.68f, 1.15f, 0.97f), new Vector3(0.36f, 0.415f, 0.64f),
+            new Vector3(0.22f, 0.615f, -0.62f), new Vector3(-0.14f, 1.15f, 0.97f), new Vector3(0.36f, 1.20f, -1.15f), new Vector3(0.63f, 0.415f, 0.60f), new Vector3(0.17f, 1.15f, 0.96f),
+        };
         /// <summary>The driver's eyes: they lean over to look behind them.</summary>
         public static Vector3 EyeAt(float yaw) => Eye + new Vector3(0.24f, 0.02f, -0.04f) * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(60f, 125f, yaw));
 
         public const float HalfWide = 0.92f, HalfLong = 2.47f;
         /// <summary>The cruiser: its middle, and where its driver's door is reached from.</summary>
         public static readonly Vector2 Cruiser = new Vector2(-0.30f, -9.0f), CruiserDoor = new Vector2(-1.62f, -8.75f), CruiserHalf = new Vector2(0.96f, 2.45f), Computer = new Vector2(-1.18f, -8.75f);
-        /// <summary>Where the officer can go: x and z.</summary>
-        public static readonly Vector2 Low = new Vector2(-2.6f, -13f), High = new Vector2(4.2f, 5.6f);
+        /// <summary>Where the officer can go: x and z. The railing is on the right.</summary>
+        public static readonly Vector2 Low = new Vector2(-2.6f, -13f), High = new Vector2(2.35f, 5.6f);
         public static readonly Vector2 OfficerStart = new Vector2(-1.62f, -8.3f);
 
         public struct Block { public Vector3 Low, High; }
