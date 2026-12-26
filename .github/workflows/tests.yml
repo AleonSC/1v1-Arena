@@ -3,7 +3,7 @@ name: Tests
 # The rules of the games, without Unity: see "Tests" in README.md.
 on:
   push:
-    paths: ['Assets/Scripts/**', 'Assets/Resources/Dump/**', 'Assets/Resources/Buzz/*.bytes', 'Art/**.json', 'Tools/Tests/**', '.github/workflows/tests.yml']
+    paths: ['Assets/Scripts/**', 'Assets/Resources/Dump/**', 'Assets/Resources/Buzz/*.bytes', 'Assets/Resources/Quiz/Questions.txt', 'Art/**.json', 'Tools/Tests/**', '.github/workflows/tests.yml']
   workflow_dispatch:
 
 permissions:
@@ -27,6 +27,7 @@ jobs:
             /Assets/Scripts/
             /Assets/Resources/Dump/*.bytes
             /Assets/Resources/Buzz/*.bytes
+            /Assets/Resources/Quiz/Questions.txt
             /Art/**/*.json
             /Tools/
       - uses: actions/setup-dotnet@v4
