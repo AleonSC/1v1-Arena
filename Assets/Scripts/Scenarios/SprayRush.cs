@@ -11,16 +11,15 @@ public class SprayRush : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "First person",
-        Goal = "Race over the rooftops and spray more blocks in your colour than your rival.",
+        Goal = "Spray more blocks in your colour than your rival.",
         TimeUp = "Most blocks wins",
         Rules = new[]
         {
-            ("Spraying", "Look at a block and click. The outline shows which one you'll hit."),
-            ("Stealing", "A gold outline means it's your rival's. Spray over it to make it yours."),
-            ("Climbing", "Jump at a ledge to pull yourself up. Hold jump to go higher."),
-            ("Wall runs", "Jump along a wall to run on it, then jump again to kick off."),
+            ("Spray", "Look at a block and click. The outline shows which one."),
+            ("Steal", "Gold outline? It's your rival's. Spray over it."),
+            ("Climb", "Jump at a ledge. Hold jump to go higher."),
+            ("Wall run", "Jump along a wall, then jump again to kick off."),
             ("Yellow pads", "They launch you into the air."),
-            ("Falling", "It only costs you a second."),
         },
         Controls = new[]
         {

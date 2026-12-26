@@ -16,22 +16,22 @@ public class ExpressLane : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "Third person",
-        Goal = "Put everything on your list in your cart, then take it to a register. First one through wins.",
-        TimeUp = "Most things in the cart wins",
+        Goal = "Get everything on your list, then pay at a register. First one through wins.",
+        TimeUp = "Fullest cart wins",
         Rules = new[]
         {
-            ("The list", "Ten things, new every round. The number is the aisle it's in. Your rival needs other things from the same shelves."),
-            ("Taking things", "Drive up to the shelf. Signs over it show what you need."),
-            ("The register", "Stay in a lane until everything is scanned. Leave, and it starts again."),
-            ("Riding", "Jump on the back of your cart: fast, but hard to steer, and it takes your breath."),
-            ("Crashing", "Hit a shelf at speed, or get rammed, and things fall out. Pick them up again."),
+            ("Your list", "Ten things. The number is the aisle."),
+            ("Take", "Drive up to a shelf. Signs show what you need."),
+            ("Register", "Stay in the lane until all is scanned, or start again."),
+            ("Ride", "Jump on your cart: fast, but tiring and hard to steer."),
+            ("Crash", "Hit a shelf or get rammed, and things fall out."),
         },
         Controls = new[]
         {
             new Briefing.Binding("Push, turn, back up", "[W] [A] [S] [D]", "[Arrows]", "[Stick] [RT] [LT]"),
             new Briefing.Binding("Take", "[E] or [Space]", "[Right Ctrl] or [Enter]", "[X]"),
             new Briefing.Binding("Ride the cart", "Hold [Left Shift]", "Hold [Right Shift]", "Hold [A]"),
-            new Briefing.Binding("Music on/off", "[M]", "[M]", ""),
+            new Briefing.Binding("Music", "[M]", "[M]", ""),
         },
     };
     public override float TimeLimit => Rules.Seconds;

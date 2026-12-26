@@ -1,8 +1,9 @@
 using System;
 
 /// <summary>
-/// What the window between rounds, and the pause menu, say about a game (see GameManager.Briefing.cs). Keep every text to a
-/// sentence or two: people read it with a round waiting. Six rules and ten controls fit.
+/// What the window between rounds, and the pause menu, say about a game (see GameManager.Briefing.cs). People read it
+/// with a round waiting, so be brief: one sentence for the goal, at most five rules of a line or two, and ten controls. Leave out
+/// what the game itself shows or says in time. The details go in README.md.
 /// </summary>
 public sealed class Briefing
 {

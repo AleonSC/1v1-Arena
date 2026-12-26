@@ -13,16 +13,15 @@ public class ArcheryDuel : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "First person",
-        Goal = "Shoot your rival in the castle across the gap before they shoot you.",
-        TimeUp = "Most health wins, then most arrows",
+        Goal = "Shoot your rival in the castle across the gap.",
+        TimeUp = "Most health, then most arrows",
         Rules = new[]
         {
-            ("Drawing", "Hold to draw, let go to shoot. A full draw takes a second. Hold it too long and your aim shakes."),
-            ("Aim high", "Arrows take time to arrive and drop on the way. At full draw, the gold dot marks where yours will land."),
-            ($"{Archer.Quiver} arrows each", "Run out and you lose. Pick up any that land in your castle."),
-            ("Damage", "At full draw a head shot kills, a body shot takes 40 health and a leg shot 25."),
-            ("Decoys", "The squires in steel helmets aren't your rival."),
-            ($"Last {RevealTime:0} seconds", "You can both see where the other is."),
+            ("Shoot", "Hold to draw, let go to shoot. Hold too long and you shake."),
+            ("Aim high", "Arrows drop. At full draw, the gold dot marks where yours lands."),
+            ($"{Archer.Quiver} arrows", "Run out and you lose. Pick up any that land in your castle."),
+            ("Damage", "A head shot kills. Body takes 40, leg 25."),
+            ("Decoys", "Squires in steel helmets aren't your rival."),
         },
         Controls = new[]
         {

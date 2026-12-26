@@ -20,12 +20,11 @@ public class Heist : Scenario
         TimeUp = "The guard wins",
         Rules = new[]
         {
-            ("The loot", $"The thief cuts it out of its cases. ${Rules.Need}M is enough, and the Star in the middle is worth ${HeistSim.Worth(Museum.Star)}M."),
-            ("Lockdown", $"Once they have it, the thief gets {Rules.EscapeSeconds:0} seconds to force a green exit."),
-            ("Alarms", "Cameras, lasers, open cases and running feet give the thief away. Sneak or slide under the lasers."),
-            ("Getting caught", "The first two times the thief gets away with a flashbang, but drops some loot. The third time is final."),
-            ("Power cut", $"The thief has one: {Rules.BlackoutTime:0} seconds without cameras, lasers or grilles."),
-            ("Taking turns", "You swap roles every time you play this."),
+            ("Loot", $"Cut it out of its cases. The Star in the middle is worth ${HeistSim.Worth(Museum.Star)}M."),
+            ("Escape", $"With ${Rules.Need}M, the thief has {Rules.EscapeSeconds:0} seconds to force a green exit."),
+            ("Alarms", "Cameras, lasers, open cases and running. Sneak or slide under lasers."),
+            ("Caught", "Twice, the thief slips away but drops loot. The third time is final."),
+            ("Power cut", $"Once, the thief gets {Rules.BlackoutTime:0} seconds without cameras, lasers or grilles."),
         },
         Controls = Keys(),
     };
@@ -52,7 +51,7 @@ public class Heist : Scenario
     /// <summary>Who is who, and what they're after.</summary>
     string Roles()
     {
-        string steal = $"steal ${Rules.Need}M and get out", stop = "catch the thief, or keep them in until the police come";
+        string steal = $"steal ${Rules.Need}M and get out", stop = "catch the thief before they get out";
         if (thief < 0) return $"One of you is the thief: {steal}. The other is the guard: {stop}.";
         int me = GameManager.LocalPlayer;
         if (me >= 0) return $"You are {UI.Colored(me == thief ? "the thief" : "the guard", UI.Accent)}: {(me == thief ? steal : stop)}.";
@@ -62,7 +61,7 @@ public class Heist : Scenario
 
     Briefing.Binding[] Keys()
     {
-        var music = new Briefing.Binding("Music on/off", "[M]", "[M]", "");
+        var music = new Briefing.Binding("Music", "[M]", "[M]", "");
         if (thief < 0) return new[] { Briefing.Look, Briefing.Move, music };
         return new[]
         {
@@ -72,7 +71,7 @@ public class Heist : Scenario
             new Briefing.Binding("Sneak", "Hold [C]", "Hold [H]", "Hold [B]") { Only = thief },
             new Briefing.Binding("Smoke", "[R]", "[U]", "[X]") { Only = thief },
             new Briefing.Binding("Cut the power", "[Right click]", "[O]", "[LT]") { Only = thief },
-            new Briefing.Binding("Grab, or dart", "[Click]", "[Enter]", "[RT]") { Only = 1 - thief },
+            new Briefing.Binding("Grab, dart", "[Click]", "[Enter]", "[RT]") { Only = 1 - thief },
             new Briefing.Binding("Lunge", "[Space]", "[Right Shift]", "[A]") { Only = 1 - thief },
             new Briefing.Binding("Drop the grilles", "[R]", "[U]", "[X]") { Only = 1 - thief },
             new Briefing.Binding("Security cameras", "Hold [Right click]", "Hold [O]", "Hold [LT]") { Only = 1 - thief },

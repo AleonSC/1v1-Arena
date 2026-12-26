@@ -196,7 +196,7 @@ public partial class GameManager
         var c = hard ? Pixel.Rose : Pixel.Gold;
         Heading(r, hard ? "WHAT HARD MODE ADDS" : "HOW IT WORKS", c);
         const float indent = 26f, name = 34f, closest = 2f;
-        int size = 28;
+        int size = 32;
         float width = r.width - indent, y = r.y + 40f;
         float Total(int at)
         {
