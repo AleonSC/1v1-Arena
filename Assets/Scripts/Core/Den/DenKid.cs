@@ -183,15 +183,16 @@ namespace Den
             if (!g.Here) return;
             if (t > nextBusy) { nextBusy = t + 0.6f + Mathf.Repeat(t * 7.3f, 1.6f); wantBusy = Mathf.Repeat(t * 3.7f, 1f); }
             busy = Mathf.MoveTowards(busy, wantBusy, dt * 1.5f);
+            Stance.Flows = true;
             Stance.Take(g, t, busy, look);
-            Root.localPosition = new Vector3(g.At.x, 0f, g.At.y);
             Root.localRotation = Quaternion.Euler(0f, g.Turn, 0f);
-            Pose();
-            blades.localRotation = Quaternion.Euler(0f, t * (140f + 500f * g.Pace) % 360f, 0f);
             // A cape is as long as they are: it gathers behind whoever sits down.
             float down = g.Now == Doing.Sitting ? Guest.Seated(g.Clock) : g.Now == Doing.Rising ? 1f - Q.Ease(g.Clock / Guest.RiseTime) : g.Down ? 1f : 0f, high = 1f - 0.29f * down;
             bool bag = g.Seat >= 0 && Floor.Seats[g.Seat].Kind == Rest.Beanbag;
             if (bag) high = 1f - 0.45f * down;
+            Root.localPosition = new Vector3(g.At.x, Floor.Ground(g.At.x, g.At.y, 0.12f) * (bag ? 1f - down : 1f), g.At.y); // on the rug, not in it
+            Pose();
+            blades.localRotation = Quaternion.Euler(0f, t * (140f + 500f * g.Pace) % 360f, 0f);
             cape.localScale = new Vector3(1f, high, 1f);
             cape.localPosition = new Vector3(0f, 0.32f * (1f - high), 0f);
             cape.localRotation = Quaternion.identity;
@@ -551,6 +552,10 @@ namespace Den
         public Vector3 CableEnd => limbs[(int)Limb.Pad].TransformPoint(new Vector3(0f, 0f, 0.043f));
         public Vector3 CableWay => limbs[(int)Limb.Pad].TransformDirection(Vector3.forward);
 
+        /// <summary>Where the plug is while it isn't on its way to the console, and which way it points.</summary>
+        public Vector3 PlugAt => Root.TransformPoint(Stance.Plug);
+        public Vector3 PlugWay => Root.TransformDirection(Stance.PlugWay);
+
         /// <summary>Five balls that stand for this body in the shaders.</summary>
         public void Balls(Vector4[] into, int from)
         {
@@ -565,18 +570,16 @@ namespace Den
         public const int BallCount = 7;
     }
 
-    /// <summary>A controller's cable, from the hands over the carpet to the console, with a plug at its end.</summary>
+    /// <summary>What there is to see of a controller's cable: see Cord. And the plug at its end.</summary>
     public sealed class DenCable
     {
-        const int Plain = 44, Sides = 6, PerLoop = 6;
-        const float Thick = 0.0042f;
+        const int Sides = 6;
         readonly GameObject root;
         readonly Mesh mesh;
         readonly DenModel plug;
-        readonly List<Vector3> knots = new List<Vector3>();
-        Vector3[] points, normals, line;
+        readonly Cord cord = new Cord();
+        Vector3[] points, normals;
         Item made;
-        int rings;
 
         public DenCable(Transform parent, int player)
         {
@@ -594,22 +597,14 @@ namespace Den
 
         public void Destroy() => Object.Destroy(mesh);
 
-        /// <summary>The rug lies on the carpet, and cords on the rug.</summary>
-        static float Ground(float x, float z)
-        {
-            Vector2 rug = Floor.Thing("Rug").At;
-            float inside = Mathf.Min(1.30f - Mathf.Abs(x - rug.x), 0.90f - Mathf.Abs(z - rug.y));
-            return 0.0145f * Mathf.Clamp01(inside / 0.02f + 1f);
-        }
-
         /// <summary>A mesh that's long enough for this controller's cord, in its colour.</summary>
         void Reel(Item pad)
         {
             made = pad;
-            rings = Plain + (pad.Loops > 0 ? (pad.Loops * PerLoop + 1) * 4 : 0);
+            cord.Reel(pad.Loops);
+            int rings = cord.Line.Length - 1;
             points = new Vector3[(rings + 1) * Sides];
             normals = new Vector3[points.Length];
-            line = new Vector3[rings + 1];
             var tris = new int[rings * Sides * 6];
             for (int r = 0, k = 0; r < rings; r++)
                 for (int s = 0; s < Sides; s++)
@@ -617,10 +612,10 @@ namespace Den
                     int a = r * Sides + s, b = r * Sides + (s + 1) % Sides, c = a + Sides, d = b + Sides;
                     tris[k++] = a; tris[k++] = b; tris[k++] = c; tris[k++] = b; tris[k++] = d; tris[k++] = c;
                 }
-            Color cord = DenLook.Rgb(pad.Cord);
-            cord.a = 0f; // its own colour
+            Color tone = DenLook.Rgb(pad.Cord);
+            tone.a = 0f; // its own colour
             var ink = new Color[points.Length];
-            for (int i = 0; i < ink.Length; i++) ink[i] = cord;
+            for (int i = 0; i < ink.Length; i++) ink[i] = tone;
             mesh.Clear();
             mesh.vertices = points;
             mesh.triangles = tris;
@@ -628,47 +623,18 @@ namespace Den
             mesh.uv = new Vector2[points.Length];
         }
 
-        /// <summary>port, face: where it goes in, and which way that looks. out_: how far the plug has got on its way, 0 to 1. side: which way the slack lies. seat: where the rest of a very long cord goes.</summary>
-        public void Show(bool on, Vector3 from, Vector3 way, Vector3 port, Vector3 face, float out_, float side, Item pad, int seat)
+        /// <summary>port, face: where it goes in, and which way that looks. side: which way the slack lies.</summary>
+        public void Show(bool on, DenKid kid, Guest g, Vector3 port, Vector3 face, float side, float dt)
         {
             if (root.activeSelf != on) root.SetActive(on);
-            if (!on) return;
-            if (made != pad) Reel(pad);
-            float k = out_ * out_ * (3f - 2f * out_);
-            Vector3 hand = from + way * 0.03f + Vector3.down * 0.05f, end = Vector3.Lerp(hand, port, k) + Vector3.up * (0.55f * Mathf.Sin(k * Mathf.PI));
-            // Hangs down from the hands, lies on the carpet in an idle curve, and comes up to the plug.
-            Vector3 level = new Vector3(way.x, 0f, way.z).normalized, across = new Vector3(level.z, 0f, -level.x) * side;
-            Vector3 b = from + way * (0.10f * k + 0.02f) + Vector3.down * 0.02f, mid = Vector3.Lerp(from, end, 0.42f), last = end + face * (0.12f * k);
-            Vector3 lie1 = new Vector3(Mathf.Lerp(from.x, end.x, 0.25f), Mathf.Lerp(from.y - 0.05f, 0.006f, k), Mathf.Lerp(from.z, end.z, 0.25f)) + across * (0.16f * k);
-            Vector3 lie2 = new Vector3(mid.x, Mathf.Lerp(from.y - 0.05f, 0.006f, k), mid.z) - across * (0.20f * k);
-            Vector3 lie3 = new Vector3(Mathf.Lerp(from.x, end.x, 0.75f), Mathf.Lerp(from.y - 0.02f, 0.006f, k * k), Mathf.Lerp(from.z, end.z, 0.75f)) + across * (0.10f * k);
-            knots.Clear();
-            knots.Add(from - way * 0.1f); knots.Add(from); knots.Add(b);
-            if (pad.Loops > 0 && seat >= 0 && seat < Floor.Slack.Length)
-            {
-                // Round and round on the floor, never quite the same way. It drops there while the plug is on its way.
-                Vector2 pile = Floor.Slack[seat];
-                for (int i = 0; i <= pad.Loops * PerLoop; i++)
-                {
-                    float loop = i / (float)PerLoop, turn = side * i * 2f * Mathf.PI / PerLoop + seat, wobble = Mathf.PerlinNoise(loop * 1.7f + seat, 3.1f), wide = (0.13f + 0.09f * wobble) * k;
-                    Vector3 drift = new Vector3(Mathf.PerlinNoise(loop * 0.9f, 7.7f + seat) - 0.5f, 0f, Mathf.PerlinNoise(8.3f + seat, loop * 0.9f) - 0.5f) * (0.16f * k);
-                    Vector3 lies = new Vector3(pile.x, Ground(pile.x, pile.y) + Thick + 0.0045f * loop * (0.7f + 0.6f * wobble), pile.y) + drift + new Vector3(Mathf.Cos(turn) * wide, 0f, Mathf.Sin(turn) * wide * 0.85f);
-                    knots.Add(Vector3.Lerp(b, lies, Mathf.Clamp01(k * 1.3f)));
-                }
-            }
-            else { knots.Add(lie1); knots.Add(lie2); }
-            knots.Add(lie3); knots.Add(last); knots.Add(end); knots.Add(end + (end - last));
-            int spans = knots.Count - 3;
-            for (int i = 0; i <= rings; i++)
-            {
-                float at = i / (float)rings * spans;
-                int n = Mathf.Min((int)at, spans - 1);
-                float t = at - n;
-                Vector3 p0 = knots[n], p1 = knots[n + 1], p2 = knots[n + 2], p3 = knots[n + 3];
-                Vector3 p = 0.5f * (2f * p1 + (p2 - p0) * t + (2f * p0 - 5f * p1 + 4f * p2 - p3) * t * t + (3f * p1 - p0 - 3f * p2 + p3) * t * t * t);
-                p.y = Mathf.Max(p.y, Ground(p.x, p.z) + Thick);
-                line[i] = p;
-            }
+            if (!on) { cord.Stow(); return; }
+            if (made != kid.Held) Reel(kid.Held);
+            cord.OverLegs = g.Seat >= 0 && Floor.Seats[g.Seat].Kind == Rest.Floor;
+            kid.Stance.Legs(cord.Legs);
+            for (int i = 0; i < cord.Legs.Length; i++) cord.Legs[i] = kid.Root.TransformPoint(cord.Legs[i]);
+            cord.Step(dt, kid.CableEnd, kid.CableWay, kid.PlugAt, kid.PlugWay, port, face, g.Plug, g.Slack, side, g.Seat);
+            var line = cord.Line;
+            int rings = line.Length - 1;
             for (int i = 0; i <= rings; i++)
             {
                 Vector3 along = (line[Mathf.Min(i + 1, rings)] - line[Mathf.Max(i - 1, 0)]).normalized;
@@ -678,15 +644,14 @@ namespace Den
                     float turn = s * 2f * Mathf.PI / Sides;
                     Vector3 n = u * Mathf.Cos(turn) + v * Mathf.Sin(turn);
                     normals[i * Sides + s] = n;
-                    points[i * Sides + s] = line[i] + n * Thick;
+                    points[i * Sides + s] = line[i] + n * Cord.Thick;
                 }
             }
             mesh.vertices = points;
             mesh.normals = normals;
             mesh.bounds = new Bounds(Vector3.up, new Vector3(20f, 6f, 20f));
-            Vector3 go = k > 0.98f ? -face : (line[rings] - line[rings - 2]).normalized;
-            plug.Root.localPosition = end;
-            plug.Root.localRotation = Quaternion.LookRotation(go.sqrMagnitude > 0.01f ? -go : Vector3.back); // its metal end is behind it
+            plug.Root.localPosition = cord.Plug;
+            plug.Root.localRotation = Quaternion.LookRotation(-cord.Way); // its metal end is behind it
         }
     }
 }

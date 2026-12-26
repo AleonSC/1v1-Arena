@@ -217,7 +217,7 @@ namespace Den
                     plugs[p] = Vector3.Lerp(plugs[p], set.Port(port), there ? 1f - Mathf.Exp(-dt * 12f) : 1f); // moved over for somebody with a lower number
                     outs[p] = set.Out;
                 }
-                cables[p].Show(g.Here && (g.Plug > 0f || Kids[p].Stance.PadShown), Kids[p].CableEnd, Kids[p].CableWay, plugs[p], outs[p], g.Plug, p % 2 == 0 ? -1f : 1f, Kids[p].Held, g.Seat);
+                cables[p].Show(g.Here && Kids[p].Stance.PadShown, Kids[p], g, plugs[p], outs[p], p % 2 == 0 ? -1f : 1f, dt);
                 if (g.Here) Kids[p].Balls(balls, bodies++ * DenKid.BallCount);
             }
             Shop.Step(party, Kids, dt);

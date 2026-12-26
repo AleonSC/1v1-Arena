@@ -87,6 +87,28 @@ namespace Den.Sim
                 HandTurnL = Q.Mix(a.HandTurnL, b.HandTurnL, t), HandTurnR = Q.Mix(a.HandTurnR, b.HandTurnR, t), FootTurnL = Q.Mix(a.FootTurnL, b.FootTurnL, t), FootTurnR = Q.Mix(a.FootTurnR, b.FootTurnR, t),
             };
         }
+
+        /// <summary>How far off a is from b, for Add.</summary>
+        public static Aim Off(in Aim a, in Aim b) => new Aim
+        {
+            Hips = a.Hips - b.Hips, HandL = a.HandL - b.HandL, HandR = a.HandR - b.HandR, FootL = a.FootL - b.FootL, FootR = a.FootR - b.FootR, Pad = a.Pad - b.Pad,
+            ElbowL = a.ElbowL - b.ElbowL, ElbowR = a.ElbowR - b.ElbowR, KneeL = a.KneeL - b.KneeL, KneeR = a.KneeR - b.KneeR,
+            HipsTurn = a.HipsTurn * Quaternion.Inverse(b.HipsTurn), ChestTurn = a.ChestTurn * Quaternion.Inverse(b.ChestTurn), HeadTurn = a.HeadTurn * Quaternion.Inverse(b.HeadTurn), PadTurn = a.PadTurn * Quaternion.Inverse(b.PadTurn),
+            HandTurnL = a.HandTurnL * Quaternion.Inverse(b.HandTurnL), HandTurnR = a.HandTurnR * Quaternion.Inverse(b.HandTurnR), FootTurnL = a.FootTurnL * Quaternion.Inverse(b.FootTurnL), FootTurnR = a.FootTurnR * Quaternion.Inverse(b.FootTurnR),
+        };
+
+        /// <summary>That much of it on top of a.</summary>
+        public static Aim Add(in Aim a, in Aim off, float k)
+        {
+            Quaternion Turned(Quaternion a_, Quaternion by) => Q.Mix(Quaternion.identity, by, k) * a_;
+            return new Aim
+            {
+                Hips = a.Hips + off.Hips * k, HandL = a.HandL + off.HandL * k, HandR = a.HandR + off.HandR * k, FootL = a.FootL + off.FootL * k, FootR = a.FootR + off.FootR * k, Pad = a.Pad + off.Pad * k,
+                ElbowL = a.ElbowL + off.ElbowL * k, ElbowR = a.ElbowR + off.ElbowR * k, KneeL = a.KneeL + off.KneeL * k, KneeR = a.KneeR + off.KneeR * k,
+                HipsTurn = Turned(a.HipsTurn, off.HipsTurn), ChestTurn = Turned(a.ChestTurn, off.ChestTurn), HeadTurn = Turned(a.HeadTurn, off.HeadTurn), PadTurn = Turned(a.PadTurn, off.PadTurn),
+                HandTurnL = Turned(a.HandTurnL, off.HandTurnL), HandTurnR = Turned(a.HandTurnR, off.HandTurnR), FootTurnL = Turned(a.FootTurnL, off.FootTurnL), FootTurnR = Turned(a.FootTurnR, off.FootTurnR),
+            };
+        }
     }
 
     public enum Mouth { Smile, Grin, Oh, Grit }
@@ -298,32 +320,6 @@ namespace Den.Sim
             return a;
         }
 
-        /// <summary>From behind the back to plugged in.</summary>
-        static Aim Unpack(Rest kind, int style, float t, float clock, out bool shown)
-        {
-            var sit = Sit(kind, style, t);
-            var play = Play(kind, style, t, 0f);
-            // Round to the back pocket...
-            var back = sit;
-            back.HandR = sit.Hips + (kind == Rest.Beanbag ? new Vector3(0.18f, 0.09f, 0.02f) : sit.HipsTurn * new Vector3(0.17f, 0.10f, -0.15f)); // out of a side pocket if they lie on the other one
-            back.HandTurnR = Q.Euler(25f, -80f, 20f); back.ElbowR = new Vector3(1f, 0.25f, -0.5f);
-            back.ChestTurn = sit.ChestTurn * Q.Euler(0f, 20f, 7f); back.HeadTurn = Q.Euler(14f, 34f, 0f);
-            back.Pad = back.HandR; back.PadTurn = Q.Euler(0f, 90f, 60f);
-            // ...held up for a look...
-            var look = play;
-            look.Pad = play.Pad + new Vector3(0.03f, 0.10f, 0.0f); look.PadTurn = Q.Euler(-62f, 12f, -8f);
-            look.HandR = look.Pad + look.PadTurn * new Vector3(0.088f, -0.006f, -0.052f); look.HandTurnR = look.PadTurn * Q.Euler(-84f, -26f, 0f) * Q.Euler(0f, 58f, 0f);
-            look.HandL = sit.HandL; look.HandTurnL = sit.HandTurnL; look.HeadTurn = Q.Euler(17f, 6f, 0f);
-            // ...and the plug thrown to the console with the left hand.
-            var cast = look;
-            cast.HandL = play.Pad + new Vector3(-0.12f, 0.03f, 0.10f); cast.HandTurnL = Q.Euler(-100f, 0f, 0f); cast.ElbowL = new Vector3(-0.7f, -0.6f, -0.3f);
-            shown = clock > 0.55f;
-            if (clock < 0.5f) return Aim.Mix(sit, back, Q.Ease(0f, 0.4f, clock));
-            if (clock < 0.95f) return Aim.Mix(back, look, Q.Ease(0.5f, 0.9f, clock));
-            if (clock < 1.45f) return Aim.Mix(look, cast, Q.Ease(0.95f, 1.2f, clock));
-            return Aim.Mix(cast, play, Q.Ease(1.45f, 1.85f, clock));
-        }
-
         /// <summary>The right hand with a disc between its fingers, coming from above, and the rest of them leaning after it.</summary>
         static Aim Offer(in Aim from, Vector3 disc, float k, bool low)
         {
@@ -439,13 +435,9 @@ namespace Den.Sim
                     if (seat.Kind == Rest.Stool && Low) { a.HandL += new Vector3(-0.062f, 0f, -0.035f); a.HandR += new Vector3(0.062f, 0f, -0.035f); } // clear of the board
                     if (seat.Kind == Rest.Stool && Lift > 0f) a = Offer(a, Disc, Q.Ease(Lift), Low);
                     break;
-                case Doing.Unpacking: a = Unpack(seat.Kind, seat.Style, t, g.Clock, out PadShown); glance = Q.Ease(1.5f, 1.9f, g.Clock); break;
-                case Doing.Linked: a = Play(seat.Kind, seat.Style, t, busy); PadShown = true; break;
-                case Doing.Packing:
-                    a = Aim.Mix(Play(seat.Kind, seat.Style, t, 0f), Unpack(seat.Kind, seat.Style, t, 0.5f, out _), Q.Ease(0f, 0.3f, g.Clock));
-                    a = Aim.Mix(a, Sit(seat.Kind, seat.Style, t), Q.Ease(0.3f, Guest.PackTime, g.Clock));
-                    PadShown = g.Clock < 0.35f;
-                    break;
+                case Doing.Unpacking: a = Unpack(seat.Kind, seat.Style, t, g.Clock); glance = Watches.At(g.Clock); PadShown = g.Holding; break;
+                case Doing.Linked: a = Play(seat.Kind, seat.Style, t, busy * Q.Ease(0f, 0.8f, g.Clock)); PadShown = true; break;
+                case Doing.Packing: a = Pack(seat.Kind, seat.Style, t, g.Clock); PadShown = g.Holding; break;
                 case Doing.Dressing: a = OnHips(t, g.Clock); glance = 0.35f; break;
                 case Doing.Arcade: a = Arcade(t, g.Clock, Stick, Fires); break;
                 case Doing.Snacking: a = Eat(g, t, out glance); break;
@@ -482,6 +474,7 @@ namespace Den.Sim
             float blink = Mathf.Repeat(t * 0.31f, 1f) * 3.2f;
             if (Mathf.Repeat(Mathf.Floor(t * 0.31f) * 0.618f, 1f) > 0.6f && blink > 0.3f) blink -= 0.26f;
             Eyes = blink < 0.13f ? 0.12f + 0.88f * Mathf.Abs(blink / 0.065f - 1f) : 1f;
+            if (Flows) Flow(ref a, g, t);
             Solve(a);
         }
 

@@ -95,6 +95,12 @@ def standing(x, z, y=0.0, facing=0.0):
     return Matrix.Translation(spot(x, z, y)) @ turn(z=-facing)
 
 
+def ground(x, z):
+    """How high the floor is there: Floor.Ground in Floor.cs."""
+    (X, Z, _), (top, wide, deep) = PLAN['things']['Rug'], PLAN['rug']
+    return top if abs(x - X) < wide and abs(z - Z) < deep else 0.0
+
+
 def image(name, color=True):
     for folder in (OUT, HEIST, WORK):
         path = os.path.join(folder, name + '.png')

@@ -46,7 +46,7 @@ def sizes(v, f):
     k[(hi[:, 2] < 0.02) & (thick > 1)] = 1.5
     k[(lo[:, 1] > DEEP + 0.05) & (d[:, 1] < 0.01) & (thick > 1) & (hi[:, 0] < 0.2 - nook.LEFT)] = 1.3  # the back of its shelf, where the shadow of every board shows
     mid = (lo + hi) / 2; T = PLAN['things']; near = lambda at_, far: np.linalg.norm(mid[:, :2] - np.array(at_)[:2], axis=1) < far
-    k[near(standing(*T['Snacks'][:2]) @ Vector(props.POPCORN), 0.3) & (big < 0.05)] = 2.0  # popcorn: each piece with its own light and dark
+    k[near(spot(*next(q for q in PLAN['litter'] if q[0] == 'Popcorn')[1:3]), 0.3) & (big < 0.05)] = 2.0  # popcorn: each piece with its own light and dark
     k[near(spot(T['Dresser'][0], T['Dresser'][1] - 0.2), 0.45) & (big < 0.36) & (lo[:, 2] > 0.55) & (hi[:, 2] < 0.82)] = 1.2  # what's in the open drawer
     return k[which][:, None].astype(np.float32)
 
