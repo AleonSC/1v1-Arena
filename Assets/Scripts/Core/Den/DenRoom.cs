@@ -320,7 +320,7 @@ namespace Den
                 case Doing.Dressing: return cam.transform.position;
                 case Doing.Arcade: return Floor.ArcadeGlass;
                 case Doing.Snacking: return g.Clock < Den.Sim.Kitchen.ShutAt ? Floor.OnShelf(g.Snack) : g.Clock < Den.Sim.Kitchen.EatsAt(g.Snack) ? Floor.InMicro : new Vector3(g.At.x, 1.0f, g.At.y) + Quaternion.Euler(0f, Floor.EatTurn, 0f) * Vector3.forward * 3f;
-                case Doing.Reading: case Doing.Closing: return new Vector3(Floor.Thing("Catalogue").At.x + 0.02f, Floor.KitchenTop, Floor.Thing("Catalogue").At.y + 0.08f * Mathf.Sin(Time.unscaledTime * 0.9f)); // from one page to the other
+                case Doing.Reading: case Doing.Closing: return new Vector3(Floor.Thing("Catalogue").At.x + 0.02f, Floor.KitchenTop, Floor.Thing("Catalogue").At.y + 0.8f * g.Tip.x); // whatever their finger is on
                 case Doing.Mailing when g.Clock > 0f: return Floor.MailSlot;
                 case Doing.Fetching when !g.Boxed && g.Clock > 0f: return new Vector3(Floor.Doorstep.x, 0.15f, Floor.Doorstep.y);
                 case Doing.Unboxing:

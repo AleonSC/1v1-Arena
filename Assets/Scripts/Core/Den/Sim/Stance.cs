@@ -465,8 +465,8 @@ namespace Den.Sim
                 case Doing.Dressing: a = OnHips(t, g.Clock); glance = 0.35f; break;
                 case Doing.Arcade: a = Arcade(t, g.Clock, Stick, Fires); break;
                 case Doing.Snacking: a = Eat(g, t, out glance); break;
-                case Doing.Reading: a = Lean(Walk(t, g.Steps, g.Pace), t, g.Clock); break;
-                case Doing.Closing: a = Lean(Stand(t), t, (1f - g.Clock / Guest.CloseTime) * Guest.LeanTime); break;
+                case Doing.Reading: a = Lean(Walk(t, g.Steps, g.Pace), t, g.Clock, g.Tip); break;
+                case Doing.Closing: a = Lean(Stand(t), t, (1f - g.Clock / Guest.CloseTime) * Guest.LeanTime, g.Tip); break;
                 case Doing.Mailing: a = Mail(Walk(t, g.Steps, g.Pace), t, g.Clock); glance = 1f - Q.Ease(0f, 0.3f, g.Clock); break;
                 case Doing.Fetching: a = Fetch(t, g); glance = g.Clock > 0f ? 0.3f : 1f; break;
                 case Doing.Unboxing: a = Unbox(t, g.Clock); glance = Q.Ease(Guest.OpenedAt, Guest.OpenedAt + 0.4f, g.Clock); if (g.Clock > Guest.OpenedAt - 0.5f) Mouth = g.Clock > Guest.OpenedAt ? Mouth.Grin : Mouth.Oh; break;
