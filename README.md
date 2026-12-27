@@ -610,7 +610,7 @@ Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it f
 |---|---|---|
 | Balloons | The same as above, but shorter | |
 | Cups | Stacks of them. Shoot low | Over the counter and through the crowd. Jump off people's heads |
-| Water guns | A clown fills up with every hit in its open mouth, and whoever bursts it gets 50 | Roof to roof. Hold jump to bounce higher |
+| Water guns | A clown fills up with every hit in its open mouth, and whoever bursts it gets 50 | Roof to roof. Hold jump to bounce higher. You keep your speed, and a roof you nearly miss pulls you in |
 | Ski ball | The holes: 10 to 50, before the lids close | It's flooded. Red surfs a broken sign, Blue rides a rubber duck |
 | The hoop | Straight down through the net, at a target that won't stand still | Up the wall of teddy bears |
 | The hammer | The pad at the bottom. Whoever hits it first gets 100, and it's over | Jump |
@@ -1866,7 +1866,7 @@ All in `Scenarios/Fair/Sim/Rules.cs`:
 - `Balloons`, `Round`, `Swell` — how many there are, how big, and how fast a new one is blown up
 - `Reach`, `ShoveRest`, `BoothRest`, `Knock`, `Kick` — shoving
 - `Run`, `Leap`, `HeadUp`, `HeadOn` — on foot, and off people's heads
-- `Bounce`, `Bound`, `Fly` — on the roofs
+- `Bounce`, `Bound`, `Fly`, `Sink`, `Swerve`, `Pull`, `Near` — on the roofs: how high, how fast, how long the canvas gives, how tightly they turn, and how much a near miss is helped
 - `Float`, `Steer`, `Hop`, `Wash`, `Boost` — on the water
 - `Climb`, `Along`, `Lunge` — on the bears
 

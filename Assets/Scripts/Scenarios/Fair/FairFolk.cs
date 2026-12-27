@@ -12,6 +12,10 @@ namespace Fair
         float hatAt = -9f;
         Vector3 hatFrom;
         readonly Vector4[] rig = new Vector4[Pose.Rig];
+        // From roof to roof: how far they're squashed or stretched, how often they've been thrown (below 0: not by a tent), whether they turn over this time, and how far the eye was behind
+        readonly float[] squeeze = { 1f, 1f }, lag = new float[2];
+        readonly int[] thrown = { -1, -1 };
+        readonly bool[] over = new bool[2];
 
         /// <summary>Where this one is right now, between two steps.</summary>
         public Vector3 Spot(int who) => (Vector3.Distance(was[who], Game.P[who].Pos) > 2f ? Game.P[who].Pos : Vector3.Lerp(was[who], Game.P[who].Pos, Blend)) + slide[who];
@@ -19,7 +23,7 @@ namespace Fair
         public void Corrected(int who, Vector3 by) { by += slide[who]; slide[who] = by.sqrMagnitude < 4f ? by : Vector3.zero; }
         readonly Vector3[] slide = new Vector3[2];
         /// <summary>And where they're looked at from.</summary>
-        public Vector3 Eye(int who) => Game.Eye(Game.P[who]) + (Game.P[who].Act == Act.Booth || Game.P[who].Act == Act.Perch ? Vector3.zero : Spot(who) - Game.P[who].Pos);
+        public Vector3 Eye(int who) => Game.Eye(Game.P[who]) + (Game.P[who].Act == Act.Booth || Game.P[who].Act == Act.Perch ? Vector3.zero : Spot(who) - Game.P[who].Pos + Vector3.up * ((1f - Blend) * (lag[who] - Game.P[who].Lag)));
 
         bool Aiming(Toon p) => p.Steady && p.Act != Act.Climb && (Game.There[p.Who] && !Game.Over || Now - shot[p.Who] < 0.7f);
 
@@ -30,11 +34,15 @@ namespace Fair
             var flat = new Vector2(p.Vel.x, p.Vel.z);
             float to = p.Act == Act.Climb || p.Act == Act.Ride || p.Act == Act.Perch ? 0f : p.Yaw + p.Kick.x;
             if (p.Act == Act.Perch) to = 0f;
-            else if (!Aiming(p) && (p.Act == Act.Foot || p.Act == Act.Air) && flat.sqrMagnitude > 1f) to = Mathf.Atan2(flat.x, flat.y) * Mathf.Rad2Deg;
+            else if (!Aiming(p) && (p.Act == Act.Foot || p.Act == Act.Air || p.Act == Act.Sag) && flat.sqrMagnitude > 1f) to = Mathf.Atan2(flat.x, flat.y) * Mathf.Rad2Deg;
             body[i] = Mathf.LerpAngle(body[i], to, 1f - Mathf.Exp(-dt * 14f));
             float side = p.Act == Act.Ride ? p.Vel.x / Rules.Steer : 0f;
             lean[i] = Mathf.Lerp(lean[i], side, 1f - Mathf.Exp(-dt * 8f));
             armed[i] = Mathf.MoveTowards(armed[i], Aiming(p) || p.Act == Act.Booth || p.Act == Act.Perch ? 1f : 0f, dt * 7f);
+            if (p.Act != Act.Air && p.Act != Act.Sag) thrown[i] = -1;
+            // Flat in the canvas, and long when it lets go
+            float wide = p.Act == Act.Sag ? 1f - 0.30f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(p.T / Rules.Sink)) : p.Act == Act.Air && thrown[i] >= 0 ? 1f + 0.20f * Mathf.Exp(-p.T * 6f) : 1f;
+            squeeze[i] = Mathf.Lerp(squeeze[i], wide, 1f - Mathf.Exp(-dt * 34f));
         }
 
         // ---------------------------------------------------------------- the two of them
@@ -50,6 +58,7 @@ namespace Fair
             int face = i == 0 ? Face.Plain : Face.Grin;
             var root = Quaternion.identity;
             Pose pose;
+            float round = 0f; // how high up the middle is that they turn about
             float speed = new Vector2(p.Vel.x, p.Vel.z).magnitude;
             switch (p.Act)
             {
@@ -57,9 +66,16 @@ namespace Fair
                     pose = Pose.Lerp(Pose.Stand(tick), Pose.Run(p.Stride * 1.35f, Mathf.Clamp01(speed / 4.6f)), speed / 1.2f);
                     break;
                 case Act.Air:
-                    pose = p.Boost > 0f ? Pose.Frog(Now) : Pose.Leap(Mathf.Clamp(p.Vel.y / 5f, -1f, 1f));
-                    face = p.Boost > 0f ? Face.Grin : Face.Plain;
+                    pose = p.Boost > 0f ? Pose.Frog(Now) : thrown[i] >= 0 ? Pose.Soar(Mathf.Clamp(p.Vel.y / 7f, -1f, 1f), Now) : Pose.Leap(Mathf.Clamp(p.Vel.y / 5f, -1f, 1f));
+                    face = p.Boost > 0f || thrown[i] >= 0 ? Face.Grin : Face.Plain;
+                    if (thrown[i] >= 0 && over[i])
+                    {
+                        float u = Ease((p.T - 0.12f) / 0.62f);
+                        pose = Pose.Lerp(pose, Pose.Tuck(), Mathf.Min(1f, 1.7f * Mathf.Sin(Mathf.PI * u)));
+                        root = Quaternion.Euler(360f * u, 0f, 0f); round = 0.72f * size;
+                    }
                     break;
+                case Act.Sag: pose = Pose.Sag(Mathf.Sin(Mathf.PI * Mathf.Clamp01(p.T / Rules.Sink))); face = Face.Grin; break;
                 case Act.Ride: pose = i == 0 ? Pose.Surf(Now, lean[i]) : Pose.Sit(Now, lean[i]); break;
                 case Act.Climb: pose = Pose.Climb(p.Stride * 1.5f); at.z -= 0.02f; face = Face.Grit; break;
                 case Act.Perch: pose = Pose.Perch(tick); face = Face.Grin; at.z -= 0.42f; break;
@@ -69,7 +85,8 @@ namespace Fair
             }
             // Landing squashes them, and off a roof it does so a lot
             float down = Now - landedAt[i];
-            if (down < 0.35f) squash = 1f - 0.34f * Mathf.Exp(-down * 11f) * Mathf.Cos(down * 24f);
+            if (p.Act == Act.Sag || thrown[i] >= 0) squash = squeeze[i];
+            else if (down < 0.35f) squash = 1f - 0.34f * Mathf.Exp(-down * 11f) * Mathf.Cos(down * 24f);
             if (p.Act == Act.Foot && p.Stun > 0f && down < 0.9f && Game.At == 5) { squash = 0.16f; pose = Pose.Flail(0f); pose.Hip = 0.12f; face = Face.Hurt; }
             else if (p.Stun > 0f || Now - shoved[i] < 0.4f)
             {
@@ -83,7 +100,8 @@ namespace Fair
             if (Game.Over && Game.Winner >= 0 && Game.Winner != i) face = Face.Hurt;
             if (Game.Over && Game.Winner == i) { face = Face.Grin; pose = Pose.Lerp(pose, Pose.Scared(pose, Now * 0.6f), 0.9f); }
 
-            var set = M(at, Quaternion.Euler(0f, turn, 0f) * root, new Vector3(mirror ? -size : size, size, size));
+            var all = Quaternion.Euler(0f, turn, 0f) * root;
+            var set = M(at + Vector3.up * round - all * (Vector3.up * round), all, new Vector3(mirror ? -size : size, size, size));
             if (p.Act == Act.Ride)
             {
                 var craft = M(at + Vector3.up * 0.05f, Quaternion.Euler(-Mathf.Clamp(p.Vel.y * 5f, -20f, 24f) + 5f * Mathf.Sin(Now * 4f + i) + (p.Stun > 0f ? 10f : 0f), lean[i] * 24f + (p.Stun > 0f ? p.Stun * 640f : 0f), -lean[i] * 14f), one * 1.12f);

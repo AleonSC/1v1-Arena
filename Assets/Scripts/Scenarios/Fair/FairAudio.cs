@@ -82,7 +82,8 @@ namespace Fair
                 case Ev.Jump: By(Noise.Hop, 0.4f, own); break;
                 case Ev.Vault: By(Noise.Hop, 0.45f, 0.8f * own); break;
                 case Ev.Land: By(Noise.Thud, 0.4f, own); break;
-                case Ev.Bounce: if (e.N > 0) By(Noise.Boing, 0.75f, own); else By(Noise.Thud, 0.45f, 0.8f); break;
+                case Ev.Dip: By(Noise.Thud, 0.35f, 0.8f); break;
+                case Ev.Bounce: By(Noise.Boing, e.N > 0 ? 0.75f : 0.3f, e.N > 0 ? own : 1.25f * own); break;
                 case Ev.Head: By(Noise.Bonk, 0.8f, own); By(Noise.Boing, 0.4f, 1.35f); break;
                 case Ev.Bump: By(Noise.Slap, 0.7f, 0.9f); break;
                 case Ev.Shove: By(Noise.Slap, 0.5f, 1.2f); break;

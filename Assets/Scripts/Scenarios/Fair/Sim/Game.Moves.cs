@@ -23,13 +23,14 @@ namespace Fair.Sim
         {
             p.T += dt; p.Lunged += dt;
             p.Stun = Mathf.Max(0f, p.Stun - dt); p.Safe = Mathf.Max(0f, p.Safe - dt); p.Boost = Mathf.Max(0f, p.Boost - dt); p.Rest = Mathf.Max(0f, p.Rest - dt);
-            float back = p.Act == Act.Climb ? 3.7f : p.Act == Act.Ride ? 4.1f : p.Act == Act.Drop || p.Act == Act.Toss ? 4.2f : There[p.Who] ? 2.1f : 3.0f;
+            float back = p.Act == Act.Climb ? 3.7f : p.Act == Act.Ride ? 4.1f : p.Act == Act.Drop || p.Act == Act.Toss ? 4.2f : There[p.Who] ? 2.1f : Roofs(p) ? 3.7f : 3.0f;
             p.Back = Mathf.Lerp(p.Back, back, 1f - Mathf.Exp(-dt * 4f));
             bool jump = s.Jump && !p.Held.Jump;
             switch (p.Act)
             {
                 case Act.Booth: return;
                 case Act.Foot: case Act.Air: Walk(p, s, jump, dt); break;
+                case Act.Sag: Sag(p, s, dt); break;
                 case Act.Ride: Ride(p, s, jump, dt); break;
                 case Act.Climb: Climb(p, s, jump, dt); break;
                 case Act.Perch: p.Pos = Vector3.Lerp(p.From, Track.Seat(p.Who), Mathf.SmoothStep(0f, 1f, p.T / 0.4f)); return;
@@ -38,7 +39,8 @@ namespace Fair.Sim
                     float u = Mathf.Clamp01(p.T / Handed);
                     p.Pos = Vector3.Lerp(p.From, p.Vel, u) + Vector3.up * (2.6f * 4f * u * (1f - u));
                     if (u < 1f) return;
-                    p.Vel = Vector3.zero; Go(p, Act.Air);
+                    // Onto a roof they come down as fast as they were thrown
+                    p.Vel = Vector3.up * (p.Vel.y > 1f ? (p.Vel.y - p.From.y - 4f * 2.6f) / Handed : 0f); Go(p, Act.Air);
                     break;
             }
             if (p.Act == Act.Toss) return;
@@ -47,6 +49,16 @@ namespace Fair.Sim
             if (p.Pos.x > wide) { p.Pos.x = wide; p.Vel.x = Mathf.Min(0f, p.Vel.x); }
             if (p.Pos.z < before) { p.Pos.z = before; p.Vel.z = Mathf.Max(0f, p.Vel.z); }
             if (Stop != Stop.Hoop && p.Pos.z > Track.Gate[At]) { p.Pos.z = Track.Gate[At]; p.Vel.z = Mathf.Min(0f, p.Vel.z); }
+        }
+
+        /// <summary>In the air over the tents, or in one.</summary>
+        bool Roofs(Toon p) => At == (int)Stop.Clowns && (p.Act == Act.Air || p.Act == Act.Sag) && p.Pos.z > Track.PackedFrom && p.Pos.z < Track.StageFrom;
+
+        /// <summary>From roof to roof the eye doesn't go up and down quite as much as they do.</summary>
+        void Trail(Toon p, float was, float dt)
+        {
+            if (Roofs(p)) p.Lag -= p.Pos.y - was;
+            p.Lag *= Mathf.Exp(-15f * dt);
         }
 
         // ---------------------------------------------------------------- on their feet
@@ -58,7 +70,8 @@ namespace Fair.Sim
             var wish = p.Stun > 0f ? Vector3.zero : turn * new Vector3(s.Move.x, 0f, s.Move.y);
             float top = p.Boost > 0f ? Rules.HeadOn : ground ? Rules.Run * (There[p.Who] ? 0.75f : 1f) : Rules.Fly;
             var flat = new Vector3(p.Vel.x, 0f, p.Vel.z);
-            flat = Vector3.MoveTowards(flat, wish * (top * Keen(p)), (ground ? p.Stun > 0f ? 9f : Rules.Quick : p.Boost > 0f ? 5f : Rules.Drift) * dt);
+            bool roofs = Roofs(p);
+            flat = Vector3.MoveTowards(flat, roofs ? Drawn(p, wish * (top * Keen(p))) : wish * (top * Keen(p)), (ground ? p.Stun > 0f ? 9f : Rules.Quick : p.Boost > 0f ? 5f : roofs && wish.sqrMagnitude > 0.05f ? Rules.Swerve : Rules.Drift) * dt);
             float up = p.Vel.y;
             if (ground && jump && p.Stun <= 0f) { up = Rules.Leap; ground = false; Go(p, Act.Air); p.Jumped = true; Tell(Ev.Jump, p.Who, p.Pos); }
             if (!ground) up -= Rules.Fall * dt;
@@ -130,35 +143,81 @@ namespace Fair.Sim
                 if (d.sqrMagnitude > t.R * t.R || p.Pos.y + 0.55f > t.Low) continue;
                 var at = new Vector3(t.X, p.Pos.y, t.Z) + d.normalized * (t.R + 0.02f);
                 p.Pos = at;
-                Hop(p, t.Low, Vector3.Dot(wish, d) < -0.1f);
+                Hop(p, t.Low, Vector3.Dot(wish, d) < -0.1f, 0.9f);
             }
         }
 
-        void Hop(Toon p, float high, bool pushing)
+        /// <summary>keep: how much of their speed. Below 0: about half.</summary>
+        void Hop(Toon p, float high, bool pushing, float keep = -1f)
         {
             // Off the ground as well: they get hold of the edge
             if (!pushing || p.Stun > 0f || high - p.Pos.y > Rules.Vault || p.Vel.y > 1.5f) return;
-            p.Vel.y = Mathf.Sqrt(2f * Rules.Fall * (high - p.Pos.y + 0.12f)); p.Vel.x *= 0.5f; p.Vel.z *= 0.55f;
+            p.Vel.y = Mathf.Sqrt(2f * Rules.Fall * (high - p.Pos.y + 0.12f)); p.Vel.x *= keep < 0f ? 0.5f : keep; p.Vel.z *= keep < 0f ? 0.55f : keep;
             Go(p, Act.Air);
             Tell(Ev.Vault, p.Who, p.Pos);
         }
 
-        /// <summary>Tents throw them back up. True: they've just been thrown.</summary>
+        /// <summary>Tents catch them, and throw them back up a moment later. True: they've just come down on one.</summary>
         bool Canvas(Toon p, Stick s)
         {
             if (p.Vel.y > 0f) return false;
             for (int i = 0; i < Track.Tents.Length; i++)
             {
-                float roof = Track.Roof(Track.Tents[i], p.Pos.x, p.Pos.z);
+                var t = Track.Tents[i];
+                float roof = Track.Roof(t, p.Pos.x, p.Pos.z);
                 if (roof < 0f || p.Pos.y > roof || p.Pos.y < roof - 1.1f) continue;
-                p.Pos.y = roof; p.Home = i; p.Stun = 0f; p.Jumped = true;
-                bool high = s.Jump;
-                p.Vel.y = high ? Rules.Bound : Rules.Bounce;
-                Go(p, Act.Air);
-                Tell(Ev.Bounce, p.Who, p.Pos, high ? 1 : 0, i);
+                p.From = p.Pos; p.Home = i; p.Stun = 0f;
+                p.Fell = Mathf.Min(-p.Vel.y, 12f);
+                p.Top = Mathf.Max(t.Low, Track.Roof(t, p.Pos.x + p.Vel.x * Rules.Sink, p.Pos.z + p.Vel.z * Rules.Sink));
+                p.Spring = s.Jump ? Rules.Bound : Rules.Bounce;
+                Go(p, Act.Sag);
+                Tell(Ev.Dip, p.Who, p.Pos, 0, i);
                 return true;
             }
             return false;
+        }
+
+        /// <summary>In the canvas: it slows them down, turns them round and lets go, without a jolt anywhere. They keep going meanwhile.</summary>
+        void Sag(Toon p, Stick s, float dt)
+        {
+            var wish = Quaternion.Euler(0f, p.Yaw, 0f) * new Vector3(s.Move.x, 0f, s.Move.y);
+            var flat = Vector3.MoveTowards(new Vector3(p.Vel.x, 0f, p.Vel.z), wish * (Rules.Fly * Keen(p)), Rules.Drift * dt);
+            // There's still time to jump
+            if (s.Jump) p.Spring = Mathf.MoveTowards(p.Spring, Rules.Bound, 70f * dt);
+            float u = Mathf.Clamp01(p.T / Rules.Sink), was = p.Pos.y;
+            p.Pos += flat * dt; p.Stride += flat.magnitude * dt;
+            // A curve that starts as fast as they fell, and ends as fast as they're thrown
+            p.Pos.y = Mathf.Lerp(p.From.y, p.Top, u * u * (3f - 2f * u)) - Rules.Sink * u * (1f - u) * ((1f - u) * p.Fell + u * p.Spring);
+            p.Vel = new Vector3(flat.x, (p.Pos.y - was) / dt, flat.z);
+            if (u < 1f) return;
+            p.Vel.y = p.Spring; p.Jumped = true;
+            Go(p, Act.Air);
+            Tell(Ev.Bounce, p.Who, p.Pos, p.Spring > (Rules.Bounce + Rules.Bound) * 0.5f ? 1 : 0, p.Home);
+        }
+
+        /// <summary>Which way they go in the air, if it's to: that way, or a little to the side if a roof would otherwise be missed by a hair.</summary>
+        Vector3 Drawn(Toon p, Vector3 to)
+        {
+            if (to.sqrMagnitude < 1f) return to;
+            var flat = new Vector3(p.Vel.x, 0f, p.Vel.z);
+            float turn = (to - flat).magnitude / Rules.Swerve, least = Rules.Near;
+            var by = Vector3.zero;
+            foreach (var t in Track.Tents)
+            {
+                // When they're down at its edge again, and where
+                float high = p.Pos.y - t.Low - 0.1f, root = p.Vel.y * p.Vel.y + 2f * Rules.Fall * high;
+                if (root < 0f) continue;
+                float time = (p.Vel.y + Mathf.Sqrt(root)) / Rules.Fall;
+                if (time < 0.05f) continue;
+                var at = p.Pos + to * time - (to - flat) * (Mathf.Min(turn, time) * 0.5f);
+                if (at.z > Track.StageFrom) return to;
+                var off = new Vector3(t.X - at.x, 0f, t.Z - at.z);
+                float miss = off.magnitude - t.R * 0.85f;
+                if (miss <= 0f) return to;
+                if (miss >= least) continue;
+                least = miss; by = off.normalized * Mathf.Min(Rules.Pull, miss / time);
+            }
+            return to + by;
         }
 
         /// <summary>Everybody runs the other way. Land on somebody's head and it's quicker than running.</summary>

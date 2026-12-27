@@ -19,6 +19,8 @@ namespace Fair.Sim
         /// <summary>Behind the counter's edge in normal mode: they only shoot.</summary>
         Booth,
         Foot, Air,
+        /// <summary>Down in the canvas of a tent, which is about to throw them back up.</summary>
+        Sag,
         /// <summary>The crowd has them, and hands them on.</summary>
         Toss,
         /// <summary>Red stands on a broken sign, Blue sits on a rubber duck.</summary>
@@ -87,8 +89,10 @@ namespace Fair.Sim
         public float Stride;
         /// <summary>The last tent they were on.</summary>
         public int Home;
-        /// <summary>How far behind them the eye is.</summary>
-        public float Back = 2.5f;
+        /// <summary>In the canvas: how fast they came down, how high up it lets go of them, and how fast.</summary>
+        public float Fell, Top, Spring;
+        /// <summary>How far behind them the eye is; and how far above them, because it doesn't quite keep up from roof to roof.</summary>
+        public float Back = 2.5f, Lag;
         public bool Jumped;
         /// <summary>Shot the hammer first, and got the bonus for it.</summary>
         public bool Rang;
@@ -99,12 +103,13 @@ namespace Fair.Sim
         public bool Steady => Stun <= 0f && Act != Act.Toss && Act != Act.Drop;
         public bool Grounded => Act == Act.Foot || Act == Act.Booth || Act == Act.Perch;
 
-        public const int Size = 35;
+        public const int Size = 39;
         public void Save(float[] d, int a)
         {
             d[a++] = Pos.x; d[a++] = Pos.y; d[a++] = Pos.z; d[a++] = Vel.x; d[a++] = Vel.y; d[a++] = Vel.z; d[a++] = From.x; d[a++] = From.y; d[a++] = From.z;
             d[a++] = Yaw; d[a++] = Pitch; d[a++] = Kick.x; d[a++] = Kick.y; d[a++] = (int)Act; d[a++] = T; d[a++] = Ammo; d[a++] = Score; d[a++] = Hits; d[a++] = Fired;
             d[a++] = Loading; d[a++] = Cool; d[a++] = Rest; d[a++] = Stun; d[a++] = Safe; d[a++] = Boost; d[a++] = Lunged; d[a++] = Stride; d[a++] = Home; d[a++] = Back;
+            d[a++] = Fell; d[a++] = Top; d[a++] = Spring; d[a++] = Lag;
             d[a++] = (Jumped ? 1 : 0) | (Rang ? 2 : 0); d[a++] = Held.Move.x; d[a++] = Held.Move.y; d[a++] = Held.Yaw; d[a++] = Held.Pitch; d[a] = Held.Buttons;
         }
         public void Load(float[] d, int a)
@@ -112,6 +117,7 @@ namespace Fair.Sim
             Pos = new Vector3(d[a], d[a + 1], d[a + 2]); Vel = new Vector3(d[a + 3], d[a + 4], d[a + 5]); From = new Vector3(d[a + 6], d[a + 7], d[a + 8]); a += 9;
             Yaw = d[a++]; Pitch = d[a++]; Kick.x = d[a++]; Kick.y = d[a++]; Act = (Act)Mathf.Clamp((int)d[a++], 0, (int)Act.Drop); T = d[a++]; Ammo = (int)d[a++]; Score = (int)d[a++]; Hits = (int)d[a++]; Fired = (int)d[a++];
             Loading = d[a++]; Cool = d[a++]; Rest = d[a++]; Stun = d[a++]; Safe = d[a++]; Boost = d[a++]; Lunged = d[a++]; Stride = d[a++]; Home = Mathf.Clamp((int)d[a++], 0, Track.Tents.Length - 1); Back = d[a++];
+            Fell = d[a++]; Top = d[a++]; Spring = d[a++]; Lag = d[a++];
             int bits = (int)d[a++]; Jumped = (bits & 1) != 0; Rang = (bits & 2) != 0;
             Held = Stick.From(new Vector2(d[a], d[a + 1]), d[a + 2], d[a + 3], (int)d[a + 4]);
         }
@@ -127,7 +133,9 @@ namespace Fair.Sim
         Clunk,
         /// <summary>Pressed without a round in it.</summary>
         Click, Reload, Loaded,
-        Jump, Vault, Land, Bounce,
+        Jump, Vault, Land,
+        /// <summary>Into the canvas, and out of it again. What: which tent. N: 1 if it was with a jump.</summary>
+        Dip, Bounce,
         /// <summary>Off somebody's head. What: whose.</summary>
         Head,
         /// <summary>Ran into somebody.</summary>

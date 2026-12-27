@@ -30,7 +30,7 @@ namespace Fair.Sim
             else { Look(0f, p.Act == Act.Climb ? 14f : 0f, 90f, dt); Pass(g, p, ref s); }
             switch (p.Act)
             {
-                case Act.Foot: case Act.Air: Walk(g, p, ref s); break;
+                case Act.Foot: case Act.Air: case Act.Sag: Walk(g, p, ref s); break;
                 case Act.Ride: Sail(g, p, ref s); break;
                 case Act.Climb: Rise(g, p, ref s); break;
             }
@@ -38,7 +38,7 @@ namespace Fair.Sim
             var d = g.Other(p).Pos - p.Pos;
             if (itch < 0f && p.Rest <= 0f && (p.Act == Act.Booth || p.Act == Act.Perch && g.Other(p).Act == Act.Perch || new Vector2(d.x, d.z).magnitude < 1.5f && Mathf.Abs(d.y) < 1f)) { s.Shove = true; itch = By(14f, 6f) * (0.7f + 0.8f * Roll()); }
             s.Yaw = yaw; s.Pitch = pitch;
-            if (jumped) s.Jump = s.Jump && p.Act == Act.Air && g.Stop == Stop.Clowns; // let go in between
+            if (jumped) s.Jump = s.Jump && (p.Act == Act.Air || p.Act == Act.Sag) && g.Stop == Stop.Clowns; // let go in between
             jumped = s.Jump;
             return s;
         }
@@ -192,7 +192,7 @@ namespace Fair.Sim
                     }
                     var home = Track.Tents[p.Home];
                     Vector3 to = next < 0 ? new Vector3(p.Who == 0 ? -1.2f : 1.2f, 0f, Track.StageFrom + 1.2f) : new Vector3(Track.Tents[next].X, 0f, Track.Tents[next].Z);
-                    bool go = p.Vel.y > 7.5f || p.Vel.y < 9.9f && Flat(p.Pos - new Vector3(home.X, 0f, home.Z)) > home.R * 0.55f || p.Jumped && p.T > 0.05f && lofty;
+                    bool go = p.Act == Act.Sag || p.Vel.y > 7.5f || p.Vel.y < 9.9f && Flat(p.Pos - new Vector3(home.X, 0f, home.Z)) > home.R * 0.55f || p.Jumped && p.T > 0.05f && lofty;
                     if (p.Vel.y > 9f) lofty = true; else if (p.Vel.y < -8.5f || p.Act == Act.Foot) lofty = false;
                     var way = go ? to - p.Pos : new Vector3(home.X, 0f, home.Z) - p.Pos;
                     // Brake over the middle of it
