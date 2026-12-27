@@ -16,7 +16,7 @@ namespace Foam
 
         readonly float[] fresh = { 9f, 9f };
         readonly int[] had = new int[2];
-        readonly bool[] shot = new bool[2], leant = new bool[2], ducked = new bool[2];
+        readonly bool[] shot = new bool[2], leant = new bool[2], dove = new bool[2], ducked = new bool[2];
         float clock;
 
         public FoamHud()
@@ -44,7 +44,7 @@ namespace Foam
             return t;
         }
 
-        public void Reset() { for (int p = 0; p < 2; p++) { fresh[p] = 9f; had[p] = 0; shot[p] = leant[p] = ducked[p] = false; } clock = 0f; }
+        public void Reset() { for (int p = 0; p < 2; p++) { fresh[p] = 9f; had[p] = 0; shot[p] = leant[p] = dove[p] = ducked[p] = false; } clock = 0f; }
 
         public void Tick(Game g)
         {
@@ -56,7 +56,8 @@ namespace Foam
                 had[p] = g.Hits[p];
                 var r = g.R[p];
                 if (r.SinceShot < 1f) shot[p] = true;
-                if (r.Leaning || r.Dodging) leant[p] = true;
+                if (r.Leaning) leant[p] = true;
+                if (r.Dodging) dove[p] = true;
                 if (r.Low > 0.8f) ducked[p] = true;
             }
         }
@@ -281,9 +282,10 @@ namespace Foam
         {
             if (NetSession.Watching || p == 1 && Bot.Active || g.Phase == Phase.Settle || g.Phase == Phase.Hand && g.Turn > 0 && g.Wait > 1.4f) return;
             string says = null;
-            string dodge = Key(p, "Space", "Right Shift", "A"), duck = Key(p, "C", "H", "B");
+            string dodge = Key(p, "Space", "Right Shift", "A"), lean = Key(p, "right click", "O", "LT"), duck = Key(p, "C", "H", "B");
             if (has) { if (!shot[p]) says = Key(p, "Click", "Press Enter", "Pull RT") + " over and over to rapid-fire"; }
-            else if (!leant[p]) says = g.R[p].Now == Den.Sim.Dodge.Plant ? "Now push a direction to lean out of the way" : "Hold " + dodge + " and push a direction to lean";
+            else if (!leant[p]) says = g.R[p].Now == Den.Sim.Dodge.Plant ? "Now push a direction to lean out of the way" : "Hold " + lean + " and push a direction to lean";
+            else if (!dove[p]) says = "Push a direction and tap " + dodge + " to dive";
             else if (!ducked[p]) says = "Hold " + duck + " to duck";
             if (says == null) return;
             float wide = UI.Measure(says, 27, true) + 48f;

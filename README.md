@@ -534,16 +534,16 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 
 **Sold Separately (over the shoulder, split screen locally):** a toy commercial from 1994. Two kids, one backyard, one foam blaster. Ten darts, then it goes over to the other one, five turns each. Whoever has hit more has won.
 
-| | Move and lean | Aim | Shoot (one dart a click) | Dodge | Duck |
-|---|---|---|---|---|---|
-| Player 1 | W A S D | Mouse | Click or F | Space or right click | C or Left Ctrl |
-| Player 2 | Arrows | I J K L | Enter | Right Shift or O | H |
-| Gamepad | Left stick | Right stick | Right trigger | A or left trigger | B |
+| | Move and lean | Aim | Shoot (one dart a click) | Dodge | Lean (hold) | Duck |
+|---|---|---|---|---|---|---|
+| Player 1 | W A S D | Mouse | Click or F | Space | Right click or E | C or Left Ctrl |
+| Player 2 | Arrows | I J K L | Enter | Right Shift | O | H |
+| Gamepad | Left stick | Right stick | Right trigger | A | Left trigger | B |
 
 - **Shooting:** click over and over to rapid-fire. Every dart kicks, so a long burst goes wide. A turn lasts 12 seconds at most, and what's left in the drum by then is lost.
 - **Watch the blaster:** its barrel, a glint and the mark on or beside you show where it points. The mark goes red just before a dart leaves.
-- **Dodge standing still** (hold): your feet lock and your body leans whichever way you push, for as long as your balance lasts. Forwards is a jump.
-- **Dodge on the move:** sideways is a dive, forwards a slide, backwards a flip.
+- **Lean** (hold): your feet lock and your body leans whichever way you push, for as long as your balance lasts. Forwards is a jump.
+- **Dodge:** sideways is a dive, forwards a slide, backwards a flip, and without a direction a jump. It works out of a lean, too, and a tap just before the last one is over counts for the next.
 - **Duck** (hold) under what's coming. It works while you lean or walk, too.
 - **Level at the end:** one more turn each with three darts, up to three times.
 - Without a mouse the aim stays near your rival; looking around moves it off them.
@@ -1830,6 +1830,7 @@ All in `Scenarios/Foam/Sim/Rules.cs`:
 - `Run`, `Waddle`, `DownFor`, `UpFor` — how fast they walk, walk ducking, get down and get up again
 - `Balance`, `Knees`, `Recover`, `LeanSpring` — how long you can lean and duck, how fast that comes back, and how quickly you lean
 - `DiveFar`, `SlideFar`, `FlipFar` (and the `…For`) — how far the moving dodges go, and how long they take
+- `Again`, `Early` — the pause between two of them, and how early a tap for the next one counts
 - `SlowEvery`, `Close` — how often time slows down for a near miss, and how near that is
 
 In `Brain.cs`, the bot's skill sets how well it aims, how soon it sees a dart coming and how often it leans the wrong way.

@@ -10,11 +10,11 @@ namespace Foam.Sim
         public Vector2 Move;
         /// <summary>Where they want the blaster to point, in degrees to the right and up.</summary>
         public float Yaw, Pitch;
-        /// <summary>Held.</summary>
-        public bool Fire, Dodge, Duck;
+        /// <summary>Held. Dodge throws them somewhere else, Lean keeps their feet where they are.</summary>
+        public bool Fire, Dodge, Duck, Lean;
 
-        public int Buttons => (Fire ? 1 : 0) | (Dodge ? 2 : 0) | (Duck ? 4 : 0);
-        public static Stick From(Vector2 move, float yaw, float pitch, int buttons) => new Stick { Move = move, Yaw = yaw, Pitch = pitch, Fire = (buttons & 1) != 0, Dodge = (buttons & 2) != 0, Duck = (buttons & 4) != 0 };
+        public int Buttons => (Fire ? 1 : 0) | (Dodge ? 2 : 0) | (Duck ? 4 : 0) | (Lean ? 8 : 0);
+        public static Stick From(Vector2 move, float yaw, float pitch, int buttons) => new Stick { Move = move, Yaw = yaw, Pitch = pitch, Fire = (buttons & 1) != 0, Dodge = (buttons & 2) != 0, Duck = (buttons & 4) != 0, Lean = (buttons & 8) != 0 };
     }
 
     /// <summary>One of the two.</summary>
@@ -31,7 +31,7 @@ namespace Foam.Sim
         public float T;
         /// <summary>Which way they went, their right being 1.</summary>
         public Vector2 Way;
-        /// <summary>Planted: how far the body hangs over to the right (x) and, less than 0, backwards (y).</summary>
+        /// <summary>How far the body hangs over to the right (x) and, less than 0, backwards (y). It goes there while planted, and comes back up after that.</summary>
         public Vector2 Lean, LeanVel;
         /// <summary>How far down they are, 0 to 1.</summary>
         public float Low;
@@ -40,6 +40,9 @@ namespace Foam.Sim
         public bool Wobbly;
         /// <summary>The stick has to come back before the next hop.</summary>
         public bool Sprung;
+        /// <summary>Seconds a dodge they have asked for is still good for, and which way they pushed.</summary>
+        public float Asked;
+        public Vector2 AskedWay;
 
         /// <summary>Where the blaster points, which is a little behind the hands.</summary>
         public float Yaw, Pitch;
@@ -78,7 +81,7 @@ namespace Foam.Sim
 
         // ---------------------------------------------------------------- over the network
 
-        public const int Size = 33;
+        public const int Size = 36;
 
         public void Save(float[] d, int at)
         {
@@ -87,7 +90,8 @@ namespace Foam.Sim
             d[at++] = Yaw; d[at++] = Pitch; d[at++] = Shake.x; d[at++] = Shake.y; d[at++] = Trigger; d[at++] = (Queued ? 1 : 0) | (Wobbly ? 2 : 0) | (Sprung ? 4 : 0);
             d[at++] = SinceShot; d[at++] = SinceDodge; d[at++] = SinceHit; d[at++] = Side; d[at++] = Bead;
             d[at++] = Stride; d[at++] = Flow.x; d[at++] = Flow.y;
-            d[at++] = Held.Move.x; d[at++] = Held.Move.y; d[at++] = Held.Yaw; d[at++] = Held.Pitch; d[at] = Held.Buttons;
+            d[at++] = Held.Move.x; d[at++] = Held.Move.y; d[at++] = Held.Yaw; d[at++] = Held.Pitch; d[at++] = Held.Buttons;
+            d[at++] = Asked; d[at++] = AskedWay.x; d[at] = AskedWay.y;
         }
 
         public void Load(float[] d, int at)
@@ -98,7 +102,8 @@ namespace Foam.Sim
             SinceShot = d[at++]; SinceDodge = d[at++]; SinceHit = d[at++]; Side = d[at++]; Bead = d[at++];
             Stride = d[at++]; Flow = new Vector2(d[at++], d[at++]);
             var move = new Vector2(d[at++], d[at++]); float yaw = d[at++], pitch = d[at++];
-            Held = Stick.From(move, yaw, pitch, (int)d[at]);
+            Held = Stick.From(move, yaw, pitch, (int)d[at++]);
+            Asked = d[at++]; AskedWay = new Vector2(d[at++], d[at]);
         }
     }
 

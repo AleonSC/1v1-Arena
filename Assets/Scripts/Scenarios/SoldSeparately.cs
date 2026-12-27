@@ -22,7 +22,8 @@ public class SoldSeparately : Scenario
         {
             ("Take turns", Rules.Darts + " darts, then the blaster goes over. " + Rules.Turns + " turns each."),
             ("Shoot", "One dart a click: click over and over. A burst goes wide."),
-            ("Dodge", "Hold it standing still, and you lean where you push. Forwards jumps."),
+            ("Lean", "Hold it: your feet stay put and you lean where you push."),
+            ("Dodge", "Tap it and push: a dive, a slide or a flip. On its own it's a jump."),
             ("Duck", "Under what's coming. It works while you lean or run, too."),
             ("Watch the blaster", "The mark on you shows where it points. It goes red as they shoot."),
         },
@@ -31,7 +32,8 @@ public class SoldSeparately : Scenario
             new Briefing.Binding("Move and lean", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
             new Briefing.Binding("Aim", "[Mouse]", "[I] [J] [K] [L]", "[Right stick]"),
             new Briefing.Binding("Shoot", "[Click] or [F]", "[Enter]", "[RT]"),
-            new Briefing.Binding("Dodge", "[Space] or [Right click]", "[Right Shift] or [O]", "[A] or [LT]"),
+            new Briefing.Binding("Dodge", "[Space]", "[Right Shift]", "[A]"),
+            new Briefing.Binding("Lean", "[Right click] or [E]", "[O]", "[LT]"),
             new Briefing.Binding("Duck", "[C] or [Left Ctrl]", "[H]", "[B]"),
         },
     };

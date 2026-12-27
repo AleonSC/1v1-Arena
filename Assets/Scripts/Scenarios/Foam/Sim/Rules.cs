@@ -49,7 +49,7 @@ namespace Foam.Sim
         /// <summary>How long it takes to get all the way down, and up again.</summary>
         public const float DownFor = 0.13f, UpFor = 0.18f;
 
-        // Dodging, as in Ricochet. While planted, the body follows the stick for as long as the balance lasts
+        // Dodging, as in Ricochet, but with a button each for leaning and for the moving ones. While planted, the body follows the stick for as long as the balance lasts
         public const float LeanSpring = 19f, Balance = 1.6f;
         /// <summary>Knees last a little longer.</summary>
         public const float Knees = 2.2f;
@@ -61,6 +61,8 @@ namespace Foam.Sim
         public const float HopFor = 0.66f;
         /// <summary>From the end of one until the next.</summary>
         public const float Again = 0.12f;
+        /// <summary>A dodge asked for this long before they can is still done, as soon as they can.</summary>
+        public const float Early = 0.32f;
 
         /// <summary>Closer than this past a body counts as a close call.</summary>
         public const float Close = 0.13f;

@@ -239,7 +239,9 @@ namespace Foam.Sim
             // Back to the middle of the mat, and up from whatever they were doing
             r.Low = Mathf.MoveTowards(r.Low, 0f, dt / Rules.UpFor);
             r.Strain = Mathf.Max(0f, r.Strain - Rules.Recover * dt);
-            if (r.Now == Dodge.Plant || r.Now != Dodge.None && r.T >= Runner.Lasts(r.Now)) { r.Now = Dodge.None; r.T = 0f; r.Lean = r.LeanVel = Vector2.zero; }
+            if (r.Now == Dodge.Plant || r.Now != Dodge.None && r.T >= Runner.Lasts(r.Now)) { r.Now = Dodge.None; r.T = 0f; }
+            r.Asked = 0f;
+            Spring(r, Vector2.zero, dt);
             if (r.Now == Dodge.None)
             {
                 Vector2 home = r.Home - r.Pos;
@@ -280,7 +282,7 @@ namespace Foam.Sim
             var move = Vector2.ClampMagnitude(s.Move, 1f);
             // First they let go of the blaster
             bool busy = Phase == Phase.Hand && !Fresh && T < Rules.TossAt + 0.25f || Phase == Phase.Over;
-            if (busy) { move = Vector2.zero; pressed = ducked = s.Dodge = s.Duck = false; }
+            if (busy) { move = Vector2.zero; pressed = ducked = s.Dodge = s.Duck = s.Lean = false; r.Asked = 0f; }
             r.Yaw = Mathf.MoveTowards(r.Yaw, 0f, dt * 60f); r.Pitch = Mathf.MoveTowards(r.Pitch, 0f, dt * 60f); r.Shake = Vector2.zero;
             r.Bead = 0f;
 
@@ -288,21 +290,28 @@ namespace Foam.Sim
             if (ducked && can) Tell(Ev.Duck, r.Who, 0, r.Root);
             r.Low = Mathf.MoveTowards(r.Low, s.Duck && can ? 1f : 0f, s.Duck && can ? dt / Rules.DownFor : dt / Rules.UpFor);
 
+            // Asked for a little too early, it waits until it can
+            r.Asked = Mathf.Max(0f, r.Asked - dt);
+            if (pressed) { r.Asked = Rules.Early; r.AskedWay = move; }
+            if (r.Asked > 0f && !r.Dodging && r.SinceDodge > Rules.Again)
+            {
+                var to = move.sqrMagnitude > 0.09f ? move : r.AskedWay;
+                r.Asked = 0f;
+                if (to.sqrMagnitude <= 0.09f) Off(r, Dodge.Hop, Vector2.zero);
+                else Off(r, Mathf.Abs(to.x) >= Mathf.Abs(to.y) ? Dodge.Dive : to.y > 0f ? Dodge.Slide : Dodge.Flip, to.normalized);
+            }
+            else if (s.Lean && r.Now == Dodge.None) Plant(r);
+
             Vector2 want = Vector2.zero;
             float push = Rules.Push;
             switch (r.Now)
             {
                 case Dodge.None:
-                    if (pressed && r.SinceDodge > Rules.Again)
-                    {
-                        if (move.sqrMagnitude > 0.09f) { Off(r, Mathf.Abs(move.x) >= Mathf.Abs(move.y) ? Dodge.Dive : move.y > 0f ? Dodge.Slide : Dodge.Flip, move.normalized); break; }
-                        Plant(r);
-                    }
                     want = r.Mine(move) * (Rules.Run * Mathf.Lerp(1f, Rules.Waddle, r.Low) * (move.y < -0.3f ? 0.88f : 1f));
                     break;
                 case Dodge.Plant:
                     push = Rules.Push * 2f;
-                    if (!s.Dodge) { r.Now = Dodge.None; r.T = 0f; r.Lean = r.LeanVel = Vector2.zero; break; }
+                    if (!s.Lean) { r.Now = Dodge.None; r.T = 0f; break; }
                     if (move.y < 0.3f) r.Sprung = false;
                     if (move.y > 0.6f && Mathf.Abs(move.x) < 0.6f && !r.Sprung && r.T > 0.05f) { r.Sprung = true; Off(r, Dodge.Hop, Vector2.zero); }
                     break;
@@ -310,7 +319,7 @@ namespace Foam.Sim
                     float lasts = Runner.Lasts(r.Now), far = r.Now == Dodge.Dive ? Rules.DiveFar : r.Now == Dodge.Slide ? Rules.SlideFar : r.Now == Dodge.Flip ? Rules.FlipFar : 0f;
                     want = r.Mine(r.Way) * (far / lasts * 1.8f * Mathf.Pow(Mathf.Max(0f, 1f - r.T / lasts), 0.8f));
                     push = 400f;
-                    if (r.T >= lasts) { r.SinceDodge = 0f; if (s.Dodge) Plant(r); else { r.Now = Dodge.None; r.T = 0f; } }
+                    if (r.T >= lasts) { r.SinceDodge = 0f; if (s.Lean && r.Asked <= 0f) Plant(r); else { r.Now = Dodge.None; r.T = 0f; } }
                     break;
             }
             Sway(r, move, dt);
@@ -320,7 +329,6 @@ namespace Foam.Sim
         void Plant(Runner r)
         {
             r.Now = Dodge.Plant; r.T = 0f;
-            r.Lean = r.LeanVel = Vector2.zero;
             r.Sprung = r.Held.Move.y > 0.3f;
             Tell(Ev.Dodge, r.Who, (int)Dodge.Plant, r.Root);
         }
@@ -328,8 +336,15 @@ namespace Foam.Sim
         void Off(Runner r, Dodge how, Vector2 way)
         {
             r.Now = how; r.T = 0f; r.Way = way;
-            r.Lean = r.LeanVel = Vector2.zero;
             Tell(Ev.Dodge, r.Who, (int)how, r.Root, r.Turn * new Vector3(way.x, 0f, way.y));
+        }
+
+        /// <summary>A little past it, and back.</summary>
+        static void Spring(Runner r, Vector2 to, float dt)
+        {
+            const float w = Rules.LeanSpring;
+            r.LeanVel += ((to - r.Lean) * (w * w) - r.LeanVel * (1.7f * w)) * dt;
+            r.Lean += r.LeanVel * dt;
         }
 
         /// <summary>The body goes where the stick is, on a spring, for as long as it can keep its balance. Sitting on their heels costs some of that, too.</summary>
@@ -340,11 +355,10 @@ namespace Foam.Sim
             {
                 var to = new Vector2(move.x, Mathf.Min(0f, move.y));
                 if (r.Wobbly) to *= 0.15f;
-                const float w = Rules.LeanSpring;
-                r.LeanVel += ((to - r.Lean) * (w * w) - r.LeanVel * (1.7f * w)) * dt; // a little past it, and back
-                r.Lean += r.LeanVel * dt;
+                Spring(r, to, dt);
                 if (r.Lean.magnitude > 0.35f) cost += 1f / Rules.Balance;
             }
+            else Spring(r, Vector2.zero, dt); // up again, and not all at once: a dart hits what you see
             r.Strain = Mathf.Clamp01(r.Strain + dt * (cost > 0f ? cost : -Rules.Recover));
             if (r.Strain >= 1f) r.Wobbly = true; else if (r.Strain < 0.35f) r.Wobbly = false;
         }

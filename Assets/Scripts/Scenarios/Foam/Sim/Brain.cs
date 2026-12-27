@@ -145,11 +145,12 @@ namespace Foam.Sim
                 if (feint <= 0f && me.Strain < 0.3f && g.Phase == Phase.Fire) { feint = Any(0.7f, 2f); if (Chance(By(0.25f, 0.5f))) { duck = Chance(0.5f); dodge = !duck; go = new Vector2(Chance(0.5f) ? 1f : -1f, Any(-0.5f, 0f)); holdFor = Any(0.25f, 0.5f); } }
             }
             var s = new Stick { Move = Vector2.ClampMagnitude(go, 1f), Duck = duck };
-            // From a run a dodge would be a dive, so a planted one lets go of the stick first
-            bool planted = me.Now == Dodge.Plant;
-            s.Dodge = dodge;
-            if (dodge && me.Now == Dodge.None && (go.y != 0f || me.Vel.magnitude < 0.9f || duck)) s.Move = Vector2.zero;
-            if (dodge && !planted && !me.Dodging && me.Held.Dodge) s.Dodge = false; // press it anew
+            // On the run it dives. Standing, ducking or bending back it leans, and after a dive as well
+            if (dodge)
+            {
+                s.Lean = me.Now != Dodge.None || go.y != 0f || me.Vel.magnitude < 0.9f || duck;
+                s.Dodge = !s.Lean && !me.Held.Dodge;
+            }
             return s;
         }
     }
