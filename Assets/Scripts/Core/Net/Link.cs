@@ -19,7 +19,7 @@ public struct Letter
 }
 
 /// <summary>
-/// One TCP connection carrying length-prefixed messages, with a background reader and writer.
+/// One connection (TCP, or a PacketStream over Steam) carrying length-prefixed messages, with a background reader and writer.
 /// "Latest only" in both directions: every message we send is a full state (room, snapshot or input), so if the network falls
 /// behind, older messages of that kind are simply skipped instead of queuing up lag.
 ///
@@ -36,8 +36,8 @@ public class Link
     public static ulong Version;
     static Letter Hello => new Letter { Kind = Mail.Hello, Body = BitConverter.GetBytes(Version) };
 
-    readonly TcpClient tcp;
-    readonly NetworkStream stream;
+    readonly Stream stream;
+    readonly Action hangUp;
     readonly object gate = new object();
     readonly AutoResetEvent wake = new AutoResetEvent(false);
     readonly Letter[] outgoing = new Letter[Kinds], incoming = new Letter[Kinds];
@@ -60,12 +60,21 @@ public class Link
     public float Quiet => unchecked(Environment.TickCount - heardAt) / 1000f;
 
     /// <summary>passOn: gets every message as it arrives, on the reader's thread, to send it on without waiting for a frame.</summary>
-    public Link(TcpClient client, Action<Letter> passOn = null)
+    public Link(TcpClient client, Action<Letter> passOn = null) : this(Prompt(client), client.Close, passOn) { }
+
+    public Link(PacketStream wire, Action<Letter> passOn = null) : this(wire, wire.Close, passOn) { }
+
+    static Stream Prompt(TcpClient client)
+    {
+        client.NoDelay = true;
+        return client.GetStream();
+    }
+
+    Link(Stream stream, Action hangUp, Action<Letter> passOn)
     {
         this.passOn = passOn;
-        tcp = client;
-        tcp.NoDelay = true;
-        stream = tcp.GetStream();
+        this.stream = stream;
+        this.hangUp = hangUp;
         new Thread(ReadLoop) { IsBackground = true, Name = "Link Read" }.Start();
         new Thread(WriteLoop) { IsBackground = true, Name = "Link Write" }.Start();
     }
@@ -89,7 +98,7 @@ public class Link
     public void Close()
     {
         open = false;
-        try { tcp.Close(); } catch { }
+        try { hangUp(); } catch { }
         wake.Set();
     }
 
@@ -112,6 +121,20 @@ public class Link
             }
             catch { }
             client.Close();
+        }) { IsBackground = true, Name = "Turn away" }.Start();
+    }
+
+    public static void TurnAway(PacketStream wire, Letter last)
+    {
+        new Thread(() =>
+        {
+            try
+            {
+                Write(wire, Hello);
+                Write(wire, last);
+            }
+            catch { }
+            wire.Close(); // that lets what's under way arrive first
         }) { IsBackground = true, Name = "Turn away" }.Start();
     }
 
@@ -157,7 +180,7 @@ public class Link
         }
     }
 
-    static void Write(NetworkStream to, Letter letter)
+    static void Write(Stream to, Letter letter)
     {
         // In one go, or the head would travel in a packet of its own.
         var all = new byte[4 + Head + letter.Body.Length];
@@ -186,6 +209,6 @@ public class Link
             }
         }
         catch { }
-        try { tcp.Close(); } catch { } // the reader notices, and does the rest
+        try { hangUp(); } catch { } // the reader notices, and does the rest
     }
 }

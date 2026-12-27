@@ -9,7 +9,7 @@ using Siege.Sim;
 using UnityEngine;
 
 /// <summary>
-/// Online play over the local network, Tailscale or any other VPN: direct TCP to whoever's living room it is. Up to four people, each at a machine
+/// Online play over Steam (see SteamLine), or over the local network, Tailscale or any other VPN: there it's direct TCP to whoever's living room it is. Up to four people, each at a machine
 /// of their own; the room's owner has a line to every one of them, and passes on what isn't meant for them alone.
 ///
 /// Besides the hello (see Link), three kinds of message travel (see Mail): what everybody is up to in the room (GameManager.Lobby.cs), and for every match its
@@ -18,8 +18,8 @@ using UnityEngine;
 /// snapshots of the screen's contents at 30 Hz. Player 2's machine sends only its buttons and renders what it gets (see
 /// Mirror). So does the machine of anybody who watches, except that it has no buttons to send.
 ///
-/// No accounts, relays or packages required: friends on the same network find the room by themselves (see Nearby), others connect to the
-/// owner's Tailscale IP or MagicDNS name on port 7777.
+/// Without Steam it needs no accounts, relays or packages: friends on the same network find the room by themselves (see Nearby), others
+/// connect to the owner's Tailscale IP or MagicDNS name on port 7777.
 /// </summary>
 [DefaultExecutionOrder(-1000)]
 public class NetSession : MonoBehaviour
@@ -44,6 +44,7 @@ public class NetSession : MonoBehaviour
     int eyes;
     TcpListener listener;
     RoomSign sign;
+    PacketStream calling; // Client: Steam is still putting us through
     /// <summary>Host: a line to each visitor, by their number in the room. Client: links[0] is the one to the host.</summary>
     readonly Link[] links = new Link[Most];
     readonly object linkGate = new object();
@@ -94,6 +95,14 @@ public class NetSession : MonoBehaviour
         return s;
     }
 
+    /// <summary>To a friend's room over Steam.</summary>
+    public static NetSession StartClient(ulong friend, string name)
+    {
+        var s = Create(Role.Client);
+        s.BeginClient(friend, name);
+        return s;
+    }
+
     public static void Stop()
     {
         if (Instance == null) return;
@@ -138,6 +147,9 @@ public class NetSession : MonoBehaviour
         listener = null;
         sign?.Close();
         sign = null;
+        calling?.Close();
+        calling = null;
+        if (line == Role.Host) SteamLine.CloseRoom();
         lock (linkGate) for (int i = 0; i < Most; i++) { links[i]?.Close(); links[i] = null; }
     }
 
@@ -185,17 +197,41 @@ public class NetSession : MonoBehaviour
             TcpClient client;
             try { client = listener.AcceptTcpClient(); }
             catch { return; } // listener stopped
-            int free = 0;
-            lock (linkGate)
-            {
-                int first = Missing;
-                if (first > 0 && (links[first] == null || !links[first].IsOpen)) free = first;
-                for (int i = 1; i < Most && free == 0; i++) if (links[i] == null || !links[i].IsOpen) free = i;
-                try { if (free != 0) links[free] = new Link(client, letter => PassOn(free, letter)); }
-                catch { client.Close(); continue; } // gone again already
-            }
-            if (free == 0) Link.TurnAway(client, new Letter { Kind = Mail.Room, From = Nobody, Body = new byte[0] }); // the room is full
+            try { if (!LetIn(passOn => new Link(client, passOn))) Link.TurnAway(client, Full); }
+            catch { client.Close(); } // gone again already
         }
+    }
+
+    static Letter Full => new Letter { Kind = Mail.Room, From = Nobody, Body = new byte[0] };
+
+    /// <summary>Host: a line for whoever is at the door. False if the room is full.</summary>
+    bool LetIn(Func<Action<Letter>, Link> answer)
+    {
+        lock (linkGate)
+        {
+            int free = 0, first = Missing;
+            if (first > 0 && (links[first] == null || !links[first].IsOpen)) free = first;
+            for (int i = 1; i < Most && free == 0; i++) if (links[i] == null || !links[i].IsOpen) free = i;
+            if (free != 0) links[free] = answer(letter => PassOn(free, letter));
+            return free != 0;
+        }
+    }
+
+    /// <summary>Host: a Steam friend is at the door.</summary>
+    void LetIn(PacketStream wire)
+    {
+        if (!LetIn(passOn => new Link(wire, passOn))) Link.TurnAway(wire, Full);
+    }
+
+    float steamTimer;
+
+    /// <summary>Host: keeps the room open to Steam friends, also if Steam is only started later on.</summary>
+    void OpenToSteam()
+    {
+        steamTimer -= Time.unscaledDeltaTime;
+        if (steamTimer > 0f) return;
+        steamTimer = 0.5f;
+        SteamLine.OpenRoom(new OpenRoom { Id = sign != null ? sign.Id : 0, Version = Version, Here = Here(), Most = Most }, LetIn);
     }
 
     /// <summary>Host, on a reader's thread: a match between two visitors, or one they watch, goes through us.</summary>
@@ -595,6 +631,21 @@ public class NetSession : MonoBehaviour
         }) { IsBackground = true, Name = "Connect" }.Start();
     }
 
+    void BeginClient(ulong friend, string name)
+    {
+        Status = "Connecting to " + name + "...";
+        calling = SteamLine.Call(friend, wire =>
+        {
+            calling = null;
+            lock (linkGate) links[0] = new Link(wire);
+            Status = "Connected to " + name;
+        }, why =>
+        {
+            calling = null;
+            Fail("Couldn't connect to " + name + ": " + why);
+        });
+    }
+
     /// <summary>During a pause our buttons stand still. All the host needs to know is whether our menu is still open.</summary>
     void SendPaused(Link l)
     {
@@ -717,6 +768,7 @@ public class NetSession : MonoBehaviour
     {
         var ts = threadStatus;
         if (ts != null) { Status = ts; threadStatus = null; }
+        if (line == Role.Host && listener != null) OpenToSteam();
         // Player 2's buttons come from their own line, or through the room's owner. In the room nobody's do anything.
         var l = other < 0 ? null : To(line == Role.Client ? 0 : other);
 

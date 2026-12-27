@@ -192,4 +192,114 @@ public class OnlineTests
     [TestCase("192.168.1.23", null, null)]
     public void EverybodyOnANetwork(string address, string mask, string all) =>
         Assert.AreEqual(all, Nearby.Everybody(IPAddress.Parse(address), mask != null ? IPAddress.Parse(mask) : null)?.ToString());
+
+    // ------------------------------------------------------------------ the line over Steam, with a pretend Steam in between
+
+    /// <summary>One end of a line that delivers at once, or not at all while it's Stuck.</summary>
+    class FakeWire : PacketStream
+    {
+        public FakeWire Other;
+        public volatile bool Stuck;
+        public int Longest_;
+        readonly System.Collections.Generic.Queue<byte[]> inbox = new(), held = new();
+        int under;
+        volatile bool ended;
+        public int Held => Volatile.Read(ref under);
+
+        public static (FakeWire, FakeWire) Pair()
+        {
+            FakeWire a = new FakeWire(), b = new FakeWire();
+            a.Other = b; b.Other = a;
+            return (a, b);
+        }
+
+        public void Free()
+        {
+            lock (held)
+            {
+                Stuck = false;
+                while (held.Count > 0) { var d = held.Dequeue(); lock (Other.inbox) Other.inbox.Enqueue(d); }
+                Volatile.Write(ref under, 0);
+            }
+        }
+
+        protected override bool Put(byte[] data, int count)
+        {
+            Longest_ = Math.Max(Longest_, count);
+            var d = data.AsSpan(0, count).ToArray();
+            lock (held)
+            {
+                if (Stuck) { held.Enqueue(d); under += count; }
+                else lock (Other.inbox) Other.inbox.Enqueue(d);
+            }
+            return true;
+        }
+        protected override byte[] Take() { lock (inbox) return inbox.Count > 0 ? inbox.Dequeue() : null; }
+        protected override int UnderWay => Held;
+        protected override bool Gone => ended;
+        protected override void HangUp() => Other.ended = true;
+    }
+
+    [Test]
+    public void OverSteamLettersArriveWhateverTheirSize()
+    {
+        var (a, b) = FakeWire.Pair();
+        Link one = new Link(a), two = new Link(b);
+        foreach (int size in new[] { 0, 1, PacketStream.Longest, 300000 })
+        {
+            var body = new byte[size];
+            new Random(size).NextBytes(body);
+            one.Send(new Letter { Kind = Mail.Snapshot, From = 1, Match = 2, Body = body });
+            Letter got = default;
+            Assert.IsTrue(Soon(() => two.TryTake(Mail.Snapshot, out got)), size + " bytes");
+            Assert.AreEqual(body, got.Body);
+        }
+        Assert.LessOrEqual(a.Longest_, PacketStream.Longest);
+        one.Close();
+        Assert.IsTrue(Soon(() => !two.IsOpen));
+        Assert.IsFalse(two.Strange);
+    }
+
+    [Test]
+    public void OverSteamASlowLineSkipsOldPictures()
+    {
+        var (a, b) = FakeWire.Pair();
+        Link one = new Link(a), two = new Link(b);
+        Assert.IsTrue(Soon(() => one.Quiet < 1f && two.Quiet < 1f));
+        a.Stuck = true;
+        for (int i = 1; i <= 60; i++)
+        {
+            one.Send(new Letter { Kind = Mail.Snapshot, Match = (byte)i, Body = new byte[20000] });
+            Thread.Sleep(5);
+        }
+        Assert.LessOrEqual(a.Held, PacketStream.MostUnderWay);
+        Assert.Greater(a.Held, 0);
+        a.Free();
+        int last = 0;
+        Assert.IsTrue(Soon(() => { if (two.TryTake(Mail.Snapshot, out var got)) last = got.Match; return last == 60; }), "the newest one gets there");
+        one.Close(); two.Close();
+    }
+
+    [Test]
+    public void OverSteamAFullRoomSaysSo()
+    {
+        var (a, b) = FakeWire.Pair();
+        var link = new Link(a);
+        Link.TurnAway(b, new Letter { Kind = Mail.Room, From = 255, Body = new byte[0] });
+        Letter got = default;
+        Assert.IsTrue(Soon(() => link.TryTake(Mail.Room, out got)));
+        Assert.AreEqual(255, got.From);
+        Assert.IsTrue(Soon(() => !link.IsOpen));
+        Assert.IsFalse(link.Strange);
+    }
+
+    [Test]
+    public void ARoomInWords()
+    {
+        Assert.IsTrue(RoomWords.Read("ffffffffffffffff 2a 2 4", out var room));
+        Assert.AreEqual((ulong.MaxValue, 42ul, 2, 4), (room.Version, room.Id, room.Here, room.Most));
+        Assert.AreEqual("ffffffffffffffff 2a 2 4", RoomWords.Write(room));
+        Assert.IsTrue(RoomWords.Read("1 2 3 4 whatever comes later", out _));
+        foreach (var other in new[] { null, "", "hello", "1 2 3", "x y 1 4", "1 2 -1 4", "1 2 3 999" }) Assert.IsFalse(RoomWords.Read(other, out _), other);
+    }
 }

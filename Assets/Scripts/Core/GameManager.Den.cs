@@ -205,31 +205,65 @@ public partial class GameManager
         phase = Phase.Lobby;
     }
 
-    /// <summary>name: of a room we've found on this network. Without one it's an address they've typed, which is kept for next time.</summary>
-    void Join(string address, string name = null)
+    /// <summary>An address they've typed, which is kept for next time.</summary>
+    void Join(string address)
     {
-        if (name == null) PlayerPrefs.SetString("joinAddress", address.Trim());
+        PlayerPrefs.SetString("joinAddress", address.Trim());
+        SetOut();
+        NetSession.StartClient(address);
+    }
+
+    /// <summary>A room we've found, on this network or a Steam friend's.</summary>
+    void Join(OpenRoom room)
+    {
+        SetOut(room.Steam);
+        if (room.Steam != 0) NetSession.StartClient(room.Steam, room.Name);
+        else NetSession.StartClient(room.Address, room.Name);
+    }
+
+    void SetOut(ulong steam = 0)
+    {
+        steamHost = steam;
         menuMessage = "";
         UI.StopTyping();
         if (rival != Rival.None) GoHome();
-        NetSession.StartClient(address, name);
         over = Over.None;
         phase = Phase.Connecting;
     }
 
-    RoomFinder finder;
-    List<OpenRoom> nearby = new List<OpenRoom>(); // open rooms on this network
+    ulong steamHost; // whose room we've last gone to over Steam, or 0
 
-    /// <summary>Whoever picks up the phone sees which rooms are open on their network. Nobody looks for any the rest of the time.</summary>
+    /// <summary>Steam, every frame. Whoever accepts an invitation is taken there at once, whatever they were doing.</summary>
+    void StepSteam()
+    {
+        SteamLine.Step(InDen && (over == Over.Phone || over == Over.Invite));
+        if (!SteamLine.Asked(out var room)) return;
+        if (NetSession.Line == NetSession.Role.Client && steamHost == room.Steam) return; // we're there already, or on our way
+        ReturnToMenu("");
+        Join(room);
+    }
+
+    RoomFinder finder;
+    List<OpenRoom> nearby = new List<OpenRoom>(); // open rooms on this network, and those of Steam friends
+
+    /// <summary>Whoever picks up the phone sees which rooms are open on their network, and which of their Steam friends'. Nobody looks for any the rest of the time.</summary>
     void LookAround()
     {
         bool looking = InDen && over == Over.Phone && !Online;
         if (looking && finder == null) finder = new RoomFinder(NetSession.Port);
         if (!looking && finder != null) { finder.Close(); finder = null; nearby.Clear(); }
-        if (finder != null) nearby = finder.Rooms();
+        if (finder == null) return;
+        nearby = finder.Rooms();
+        foreach (var room in SteamLine.Rooms()) if (room.Id == 0 || !nearby.Exists(r => r.Id == room.Id)) nearby.Add(room); // the same room on our own network is the shorter way
     }
 
-    void OnDestroy() => finder?.Close();
+    void OnDestroy()
+    {
+        finder?.Close();
+        if (Instance != this) return;
+        NetSession.Stop();
+        SteamLine.Stop();
+    }
 
     // ------------------------------------------------------------------ every frame
 

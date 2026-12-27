@@ -9,7 +9,7 @@ using UnityEngine;
 /// </summary>
 public partial class GameManager
 {
-    enum Over { None, Menu, Settings, Phone, Shelf, Fridge, Info, Catalogue, Album, Door }
+    enum Over { None, Menu, Settings, Phone, Shelf, Fridge, Info, Catalogue, Album, Door, Invite }
     Over over, settingsFrom;
 
     void Show(Over next)
@@ -59,6 +59,7 @@ public partial class GameManager
             case Over.Menu: DrawRoomMenu(w, h); break;
             case Over.Settings: DrawRoomSettings(w, h); break;
             case Over.Phone: DrawPhone(w, h); break;
+            case Over.Invite: DrawInvite(w, h); break;
             case Over.Info: DrawInfo(); break;
             case Over.Catalogue: DrawCatalogue(); break;
             case Over.Album: DrawAlbum(); break;
@@ -489,7 +490,7 @@ public partial class GameManager
     /// <summary>The phone: ask a friend over, or go round to theirs.</summary>
     void DrawPhone(float w, float h)
     {
-        var r = Card(w, h, 900f, Online ? 700f : 880f, "PLAY ONLINE");
+        var r = Card(w, h, 900f, visiting ? 700f : 880f, "PLAY ONLINE");
         float y = r.y;
         if (visiting) UI.Pixels(new Rect(r.x, y, r.width, 60), $"You're at a friend's place. {party.Count} of {Party.Most} here.", 37, Color.white);
         else if (!Hosting)
@@ -513,8 +514,11 @@ public partial class GameManager
             if (party.Count > 1) UI.Pixels(new Rect(r.x, y, r.width, 40), $"{party.Count} of {Party.Most} are here. There's room for more.", 34, Color.white);
             else UI.Pixels(new Rect(r.x, y, r.width, 40), "Up to three friends can come.", 34, Color.white);
             y += 42f;
+            if (SteamLine.Up) { if (Pixel.Button(new Rect(r.x, y + 8f, r.width, 76), "INVITE STEAM FRIENDS", 47)) { Show(Over.Invite); return; } }
+            else UI.Pixels(new Rect(r.x, y + 8f, r.width, 76), "Start Steam to invite friends from anywhere.", 37, Pixel.Rose);
+            y += 100f;
             if (NetSession.Instance.Findable) { UI.Pixels(new Rect(r.x, y, r.width, 40), "On your network: they pick up the phone, and your room is there.", 34, Pixel.Gold); y += 42f; }
-            UI.Pixels(new Rect(r.x, y, r.width, 40), $"{(NetSession.Instance.Findable ? "Anywhere else: they" : "They")} type one of these (port {NetSession.Port}):", 34, Pixel.Mist);
+            UI.Pixels(new Rect(r.x, y, r.width, 40), $"{(NetSession.Instance.Findable ? "Anywhere else: without Steam, they" : "Without Steam, they")} type one of these (port {NetSession.Port}):", 34, Pixel.Mist);
             y += 52f;
             for (int i = 0; i < Mathf.Min(3, hostAddresses.Count); i++)
             {
@@ -530,17 +534,57 @@ public partial class GameManager
         if (Pixel.Button(new Rect(r.x, r.yMax - 60, r.width, 60), "BACK")) Show(Over.None);
     }
 
-    /// <summary>The rooms that are open on this network, four at most: a click and you're there. True if that's what they did.</summary>
+    List<SteamFriend> askable = new List<SteamFriend>(); // Steam friends who are online
+    readonly Dictionary<ulong, float> askedAt = new Dictionary<ulong, float>();
+    float askableAt;
+    int askPage;
+
+    /// <summary>Which Steam friend to ask over. They get it in Steam's chat.</summary>
+    void DrawInvite(float w, float h)
+    {
+        const int rows = 7;
+        const float step = 70f;
+        if (!Hosting) { Show(Over.Phone); return; }
+        var r = Card(w, h, 900f, 880f, "STEAM FRIENDS");
+        if (Event.current.type == EventType.Layout && Time.unscaledTime >= askableAt) // not halfway through a click
+        {
+            askableAt = Time.unscaledTime + 2f;
+            askable = SteamLine.Friends();
+        }
+        int pages = Mathf.Max(1, (askable.Count + rows - 1) / rows);
+        askPage = Mathf.Clamp(askPage, 0, pages - 1);
+        UI.Pixels(new Rect(r.x, r.y, r.width, 40), "They need Steam and this game open. Then they accept in Steam's chat.", 34, Pixel.Mist);
+        if (askable.Count == 0) UI.Pixels(new Rect(r.x, r.y + 60f, r.width, 60), SteamLine.Up ? "None of your Steam friends are online." : "Steam isn't running.", 37, Pixel.Rose);
+        for (int i = 0; i < rows && askPage * rows + i < askable.Count; i++)
+        {
+            var friend = askable[askPage * rows + i];
+            var row = new Rect(r.x, r.y + 54f + i * step, r.width, step - 10f);
+            bool sent = askedAt.TryGetValue(friend.Id, out float at) && Time.unscaledTime - at < 10f;
+            string label = sent ? $"{friend.Name}  ·  invited" : friend.Playing ? $"{friend.Name}  ·  in the game" : friend.Name;
+            if (Pixel.Button(row, label, on: sent) && !sent && SteamLine.Invite(friend.Id)) askedAt[friend.Id] = Time.unscaledTime;
+        }
+        float foot = r.yMax - 136f;
+        if (pages > 1)
+        {
+            if (Pixel.Button(new Rect(r.x, foot, 200, 60), "PREVIOUS")) askPage = (askPage + pages - 1) % pages;
+            UI.Pixels(new Rect(r.x + 200, foot, r.width - 400, 60), $"{askPage + 1} of {pages}", 37, Pixel.Mist);
+            if (Pixel.Button(new Rect(r.xMax - 200, foot, 200, 60), "NEXT")) askPage = (askPage + 1) % pages;
+        }
+        if (Pixel.Button(new Rect(r.x, r.yMax - 60, r.width, 60), "BACK")) Show(Over.Phone);
+    }
+
+    /// <summary>The rooms that are open on this network or at a Steam friend's, four at most: a click and you're there. True if that's what they did.</summary>
     bool DrawNearby(Rect r)
     {
         const float step = 62f;
-        UI.Pixels(new Rect(r.x, r.y, r.width, 34), "OPEN ROOMS ON YOUR NETWORK", 34, Pixel.Gold, TextAnchor.MiddleLeft);
+        UI.Pixels(new Rect(r.x, r.y, r.width, 34), "OPEN ROOMS: STEAM FRIENDS AND YOUR NETWORK", 34, Pixel.Gold, TextAnchor.MiddleLeft);
         r.yMin += 42f;
         if (nearby.Count == 0)
         {
             var none = new Rect(r.x, r.y, r.width, step - 10f);
             UI.Fill(none, UI.Alpha(Pixel.Ink, 0.45f));
             UI.Pixels(none, "None yet. Looking" + Dots(), 34, Pixel.Mist);
+            if (!SteamLine.Up) UI.Pixels(new Rect(r.x, r.y + step, r.width, step - 10f), "Start Steam to see your friends' rooms.", 34, Pixel.Mist);
         }
         for (int i = 0; i < Mathf.Min(4, nearby.Count); i++)
         {
@@ -552,7 +596,7 @@ public partial class GameManager
                 UI.Fill(row, UI.Alpha(Pixel.Ink, 0.45f));
                 UI.Pixels(row, $"{room.Name}  ·  {not}", 37, Pixel.Mist);
             }
-            else if (Pixel.Button(row, $"{room.Name}  ·  {room.Here} of {room.Most} here")) { Join(room.Address, room.Name); return true; }
+            else if (Pixel.Button(row, $"{room.Name}  ·  {room.Here} of {room.Most} here")) { Join(room); return true; }
         }
         return false;
     }

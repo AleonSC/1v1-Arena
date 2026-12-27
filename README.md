@@ -72,19 +72,31 @@ Room not on the list?
 - Guest Wi-Fi often keeps devices apart: use the normal one.
 - Or type the address marked *(LAN)* on the host's phone and press **Join**.
 
+## Play online over Steam
+For friends who are somewhere else. No addresses, no router settings. Everybody needs Steam running, a copy of the game, and to be **Steam friends** with the host.
+1. **Everybody:** start Steam, then the game.
+2. **Host:** pick up the phone, **Invite friends to your room**, then **Invite Steam friends** and pick who.
+3. **Friends (up to three):** accept in Steam's chat **with the game already open**, and you walk in. Or pick up your phone: a friend's open room is on the list there, invited or not.
+
+- For now this runs on Valve's free test app (ID 480), so Steam says you're playing **Spacewar**. If you accept an invitation while the game is closed, Steam starts the real Spacewar instead.
+- "In the game" next to a friend's name can also mean that they're in somebody else's test with the same ID.
+- Steam connects the two machines directly where it can, which shows them each other's IP address like any direct line, and goes over Valve's relays where it can't.
+- **To release the game** it needs an app ID of its own: change `App` in `Assets/Scripts/Core/Net/SteamLine.cs`, and the number in `steam_appid.txt` (Steamworks.NET writes that file into the project folder).
+- The Steam library is [Steamworks.NET](https://github.com/rlabrecque/Steamworks.NET) 2025.165.0 (MIT), in `Packages/com.rlabrecque.steamworks.net`.
+
 ## Play online over Tailscale
-For friends who are somewhere else.
+For friends who are somewhere else, without Steam.
 1. Install [Tailscale](https://tailscale.com/download) on both PCs and sign in to the same tailnet
    (or share the host machine with your friend's tailnet).
 2. Both players run the game (a build from **File → Build Profiles**, or the editor).
 3. **Host:** pick up the phone, then **Invite friends to your room**. It lists your Tailscale IP (`100.x.y.z`).
 4. **Friends (up to three):** pick up your own phone, type that IP (or the host's MagicDNS name) and **Join**. You walk in through the host's front door, in your own outfit.
 
-### Once you're all in the room (LAN or Tailscale)
+### Once you're all in the room (LAN, Steam or Tailscale)
 - Two of you sit down at the same TV and agree on the games. Either can press START. The lower number plays red.
   Online, each player can use **either** key set. Either player can pause; it goes on once both are back.
 - Both players need the **same version** of the game. The two check when they connect, and say so if it differs.
-- Uses TCP port **7777** on the host. If it can't connect, allow the game (or Unity Editor) through the
+- LAN and Tailscale use TCP port **7777** on the host. If it can't connect, allow the game (or Unity Editor) through the
   host's firewall — Windows usually asks the first time you host.
 - The red player's machine runs the match; the blue player's and the spectators' stream the picture (~30 updates/sec). Everything goes through the host's machine, so the best connection should host.
   Expect the joiner to feel the ping: next to nothing over LAN, typically 5–40 ms over a direct Tailscale connection.

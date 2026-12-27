@@ -7,13 +7,15 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 
-/// <summary>Somebody's living room on this network, open to friends.</summary>
+/// <summary>Somebody's living room, on this network or a Steam friend's, open to friends.</summary>
 public struct OpenRoom
 {
     /// <summary>Id: a different one each time a room opens. Version: of their game, see Link.Version.</summary>
     public ulong Id, Version;
     public string Name, Address;
     public int Here, Most;
+    /// <summary>Whose it is on Steam. 0: it's on this network, at Address.</summary>
+    public ulong Steam;
 }
 
 /// <summary>
@@ -68,7 +70,7 @@ public static class Nearby
     }
 
     /// <summary>A computer's name, fit for one line on the screen. No brackets: they'd count as markup.</summary>
-    static string Clean(string name)
+    public static string Clean(string name)
     {
         var s = new StringBuilder();
         foreach (char c in name ?? "") if (s.Length < LongestName && c != '<' && c != '>' && !char.IsControl(c) && !char.IsSurrogate(c)) s.Append(c);
@@ -120,6 +122,9 @@ public sealed class RoomSign
     readonly Func<int> here;
     OpenRoom room;
     volatile bool open = true;
+
+    /// <summary>What this room goes by, see OpenRoom.</summary>
+    public ulong Id => room.Id;
 
     /// <summary>here: how many are in the room, asked on another thread. Throws if something else has the port.</summary>
     public RoomSign(int port, ulong version, string name, int most, Func<int> here)

@@ -229,6 +229,7 @@ public partial class GameManager : MonoBehaviour
         if (InDen || NetSession.Line != NetSession.Role.Offline) StepPeople(dt);
         if (InDen) StepDen(dt);
         LookAround();
+        StepSteam();
         ForgetInfo();
         if (!InDen && den != null && den.Shown) CloseDen();
         if (phase != Phase.FaceOff && !Rehearsing) CloseFaceOff();
