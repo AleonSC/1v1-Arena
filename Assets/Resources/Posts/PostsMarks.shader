@@ -63,6 +63,16 @@ Shader "Hidden/Posts/Marks"
                     c = lerp(c, 0.07, smoothstep(0.80, 0.86, r / edge) * 0.85);
                     return float4(c, smoothstep(1, 0.94, r / edge) * smoothstep(1, 0.55, age) * i.color.a);
                 }
+                else if (kind == 5)
+                {
+                    // The same for a hook: a stroke that swings round the fist, from its thin tail below to its thick head on top. own: -1 is the other way round
+                    float2 p = float2(q.x * own, q.y), head = float2(-0.05, 0.66);
+                    float turn = atan2(p.y, -p.x), wide = lerp(0.03, 0.26, saturate((turn + 2) / 3.5));
+                    float edge = wide - (turn > 1.495 ? length(p - head) : turn < -2 ? 1 : abs(r - 0.66));
+                    float3 c = lerp(i.color.rgb, 1, smoothstep(0.10, 0.20, edge));
+                    c = lerp(c, 0.07, smoothstep(0.065, 0.045, edge) * 0.85);
+                    return float4(c, smoothstep(0, 0.025, edge) * smoothstep(1, 0.55, age) * i.color.a);
+                }
                 else
                 {
                     // Once round, in one go

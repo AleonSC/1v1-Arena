@@ -164,7 +164,7 @@ static class Frames
         Put("_Rings", marks.Rings.SelectMany(v => Of(v)));
         Put("_PostsMood", new[] { mood, g.F[who].Health < 25f ? 1f - g.F[who].Health / 25f : 0f, 0f, 0f });
         Put("_PostsTime", new[] { n / 60f + 3f }); Put("_PostsLake", new[] { Rules.Water });
-        for (int i = 0; i < 2; i++) { Put("bones" + i, bodies[i].Rows.SelectMany(v => Of(v))); Put("who" + i, new[] { i * 0.4f + 0.05f, g.F[i].SinceHurt < 0.5f ? 1f : 0f, 0f, 0f }); Put("lit" + i, Of(PostsMarks.Lit(g.F[i]))); }
+        for (int i = 0; i < 2; i++) { Put("bones" + i, bodies[i].Rows.SelectMany(v => Of(v))); Put("who" + i, new[] { i * 0.4f + 0.05f, g.F[i].SinceHurt < 0.5f ? 1f : 0f, 0f, 0f }); Put("lit" + i, Of(PostsMarks.Lit(g.F[i]))); Put("hooks" + i, Of(PostsMarks.Hooks(g.F[i]))); }
         Put("at", marks.At.SelectMany(v => new[] { v.x, v.y, v.z }));
         Put("color", marks.Colors.SelectMany(c => new[] { c.r / 255f, c.g / 255f, c.b / 255f, c.a / 255f }));
         Put("spot", marks.Spot.SelectMany(v => Of(v))); Put("more", marks.More.SelectMany(v => Of(v))); Put("corners", marks.Triangles.Select(t => (float)t));

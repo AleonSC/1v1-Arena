@@ -581,7 +581,7 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 
 Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it for a hook or a kick. On a gamepad you can block and lean at the same time. On keys the same four do both, so let go of slip to block; if you have the keyboard to yourself, one hand can lean with W A S D while the other blocks with the arrows.
 
-- **The flash:** the arm or leg that is about to hit lights up in gold, with a star on the fist or the foot and a ting.
+- **The flash:** the arm or leg that is about to hit lights up, with a ting. Jabs and kicks are gold with a star, hooks are green with a swirl round the fist.
 - **Jabs** are quick and go straight: lean to a side, or duck.
 - **Hooks** swing all the way round. Leaning doesn't help, only ducking does.
 - **Shin kicks** come in low: hop over them (slip and up). Whoever is ducking gets it in the face.
