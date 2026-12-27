@@ -79,9 +79,11 @@ For friends who are somewhere else. No addresses, no router settings. Everybody 
 3. **Friends (up to three):** accept in Steam's chat **with the game already open**, and you walk in. Or pick up your phone: a friend's open room is on the list there, invited or not.
 
 - For now this runs on Valve's free test app (ID 480), so Steam says you're playing **Spacewar**. If you accept an invitation while the game is closed, Steam starts the real Spacewar instead.
+- Your Steam status says which mini-game you're playing. On the test app friends only see it in your game info (right-click you, **View Game Info**).
 - "In the game" next to a friend's name can also mean that they're in somebody else's test with the same ID.
 - Steam connects the two machines directly where it can, which shows them each other's IP address like any direct line, and goes over Valve's relays where it can't.
 - **To release the game** it needs an app ID of its own: change `App` in `Assets/Scripts/Core/Net/SteamLine.cs`, and the number in `steam_appid.txt` (Steamworks.NET writes that file into the project folder).
+- **The icon** for Steam is in `Art/Icon/steam`, and builds have it by themselves. Steam only shows it in place of Spacewar's once the game has an app ID of its own. Until then: add the built game to your library with **Add a Non-Steam Game**, and pick `icon.png` under **Properties**.
 - The Steam library is [Steamworks.NET](https://github.com/rlabrecque/Steamworks.NET) 2025.165.0 (MIT), in `Packages/com.rlabrecque.steamworks.net`.
 
 ## Play online over Tailscale
