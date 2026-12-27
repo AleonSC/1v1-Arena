@@ -177,6 +177,55 @@ namespace Den.Tests
         }
 
         [Test]
+        public void TheOthersSeeThemPointAndTurnThePages()
+        {
+            var g = new Guest { At = Floor.Reads, Turn = Floor.ReadTurn };
+            var s = new Stance();
+            var book = Floor.Thing("Catalogue");
+            Vector3 Hand()
+            {
+                s.Take(g, 1f, 0f, new Vector3(book.At.x, Floor.KitchenTop, book.At.y));
+                return s.At[(int)Limb.HandR];
+            }
+            void Wait(float time) { for (float t = 0f; t < time; t += Frame60) { g.Clock += Frame60; g.Leaf(Frame60); } }
+
+            g.Point(2, 0);
+            Assert.Greater(g.Turned, Guest.FlipTime, "it isn't in front of them yet");
+            g.Set(Doing.Reading); Wait(1f);
+            var at = new Vector3[Catalogue.PerSpread + 1];
+            for (int i = 0; i < at.Length; i++)
+            {
+                g.Point(2, i); Wait(0.5f);
+                at[i] = Hand();
+                Vector3 off = at[i] - (g.Tip + new Vector3(0.027f, Floor.KitchenTop + 0.038f, -0.077f));
+                Assert.Less(off.magnitude, 0.03f, $"their arm is too short for {i}: {off}");
+                for (int k = 0; k < i; k++) Assert.Greater((at[i] - at[k]).magnitude, 0.05f, $"{i} looks like {k}");
+            }
+            Assert.Greater(g.Turned, Guest.FlipTime, "the same pages all along");
+            Assert.Less(at[0].x, at[3].x); Assert.Greater(at[0].z, at[2].z); Assert.Greater(at[6].x, at[5].x);
+
+            foreach (int way in new[] { 1, -1 })
+            {
+                g.Point(2, 4); Wait(1f);
+                g.Point(2 + way, 4);
+                Assert.AreEqual(way, g.Way); Assert.AreEqual(0f, g.Turned);
+                float high = 0f, early = 0f, late = 0f;
+                while (g.Turned < Guest.FlipTime)
+                {
+                    g.Leaf(Frame60);
+                    Vector3 hand = Hand();
+                    high = Mathf.Max(high, hand.y);
+                    if (g.Turned < Guest.Grips + 0.06f) early = g.Tip.x;
+                    late = g.Tip.x;
+                }
+                Assert.Greater(high, Floor.KitchenTop + 0.14f, "the hand goes over with the page");
+                Assert.Greater(early * way, 0.03f, "it takes the page on the one side"); Assert.Less(late * way, -0.03f, "and lays it down on the other");
+                Wait(0.5f);
+                Assert.Less((Hand() - at[4]).magnitude, 0.01f, "and then it's back on what they look at");
+            }
+        }
+
+        [Test]
         public void TheEnvelopeOnlyGoesThroughAShutDoor()
         {
             var p = At(Floor.Mat); var g = p.Guests[0];
