@@ -163,17 +163,17 @@ public partial class GameManager
             }
             DrawWayToNook(w, h);
         }
-        else nookButton = kitchenButton = default;
+        else nookButton = kitchenButton = closetButton = default;
 
         DrawSmallTable(w);
         DrawSmallArcade(w);
 
         // What to do next, in one line.
         bool padded = Controls.WalksOnPad(Devices(Me));
-        string turn = own ? padded ? "Press the right stick to see the room" : (den.Views > 1 ? "Mouse, I J K L: look  ·  " : "") + "V: see the room  ·  Esc: menu" : den.AtNook ? "Walk towards you to go back" : padded ? "Right stick turns the room" : "Q and E or right-drag turn the room";
+        string turn = own ? padded ? "Press the right stick to see the room" : (den.Views > 1 ? "Mouse, I J K L: look  ·  " : "") + "V: see the room  ·  Esc: menu" : den.AtNook || den.AtHall ? "Walk towards you to go back" : den.AtBedroom ? "The way out is on the right" : padded ? "Right stick turns the room" : "Q and E or right-drag turn the room";
         string walk = padded ? "Stick to walk, A to use" : rival == Rival.Friend ? $"{UI.Colored("WASD + Space", Tint(0))}   {UI.Colored("Arrows + Enter", Tint(1))}" : "WASD + Space, or click";
         var self = party.Guests[Me];
-        string next = self.Side >= 0 ? InGame(self) ? HowTo(padded) : "Waiting for somebody to sit down across from you" : LocalLinked ? WhyNot() ?? "Ready" : LooksOn(self) ? party.Playing(self.Tv) >= 0 ? "Tuning in" + Dots() : self.Seat >= 0 && Floor.Seats[self.Seat].Looks ? "From here you watch: to play on the small TV, take one of the two red stools" : "Both controllers are taken: stay to watch, or try the other TV" : Floor.InKitchen(self.At) ? self.Now == Doing.Snacking ? "Enjoy your meal" : self.Fed != Food.None ? $"{Kitchen.Of(self.Fed).Name}: {Kitchen.Of(self.Fed).Short.ToLower()} in your next match" : "Get something out of the fridge: it helps in your next match" : den.AtNook ? "Pick a game off the shelf, then sit down at the table" : "Sit down to play";
+        string next = self.Side >= 0 ? InGame(self) ? HowTo(padded) : "Waiting for somebody to sit down across from you" : LocalLinked ? WhyNot() ?? "Ready" : LooksOn(self) ? party.Playing(self.Tv) >= 0 ? "Tuning in" + Dots() : self.Seat >= 0 && Floor.Seats[self.Seat].Looks ? "From here you watch: to play on the small TV, take one of the two red stools" : "Both controllers are taken: stay to watch, or try the other TV" : Floor.InKitchen(self.At) ? self.Now == Doing.Snacking ? "Enjoy your meal" : self.Fed != Food.None ? $"{Kitchen.Of(self.Fed).Name}: {Kitchen.Of(self.Fed).Short.ToLower()} in your next match" : "Get something out of the fridge: it helps in your next match" : Floor.InBedroom(self.At) ? "This room is yours: your clothes are in the closet" : Floor.InHall(self.At) ? "Your room is on the right" : den.AtNook ? "Pick a game off the shelf, then sit down at the table" : "Sit down to play";
         int gunner = ArcadePlayer, films = Filming;
         Pixel.Say(new Rect(34, h - 60, w - 68, 40), films >= 0 ? $"{(rival == Rival.Friend ? UI.Colored("P" + (films + 1), Tint(films)) + "  ·  " : "")}{HowToFilm(films, party.Guests[films].Lens == Lens.Selfie)}" : gunner >= 0 ? $"{UI.Colored("P" + (gunner + 1), Tint(gunner))}  ·  {HowToShoot(gunner)}" : $"{UI.Colored(next, Pixel.Gold)}  ·  {walk}  ·  {turn}", 34, Color.white, TextAnchor.MiddleLeft);
         if (rival == Rival.None && firstSeen && over == Over.None && films < 0) Pixel.Say(new Rect(34, h - 60, w - 68, 40), $"{UI.Colored("Player 2", Tint(1))}: press {(Controls.Pads > 0 ? "A or Enter" : "Enter")} to come in", 34, Pixel.Tick(1.2f) ? Color.white : Pixel.Mist, TextAnchor.MiddleRight);
@@ -325,8 +325,17 @@ public partial class GameManager
     // ------------------------------------------------------------------ the wardrobe
 
     int dresser, wearRow;
-    Outfit trying;       // what's on in front of the mirror: it may have something they haven't won yet
+    Outfit trying;       // what they've got on while they look: it may have something they haven't won yet
     float wearHeld;
+    Rect closetButton;   // on the screen, or empty
+
+    /// <summary>Off to the closet, wherever they are.</summary>
+    void ToCloset(Guest g)
+    {
+        clickFor = 0f;
+        g.Set(Doing.Free);
+        g.Go(Use.Wardrobe);
+    }
 
     void OpenWardrobe(int p)
     {

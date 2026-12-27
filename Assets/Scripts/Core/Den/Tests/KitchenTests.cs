@@ -228,6 +228,7 @@ namespace Den.Tests
         {
             Floor.Mat, new Vector2(0f, -2.1f), new Vector2(2.1f, 1.5f), new Vector2(-1.5f, -1.9f), new Vector2(1.9f, -0.9f), new Vector2(-1.8f, 1.9f), new Vector2(0.1f, 1.9f),
             new Vector2(Floor.NookX, Floor.NookZ - 0.55f), new Vector2(Floor.NookLeft + 0.25f, Floor.NookZ), new Vector2(Floor.NookRight - 0.25f, -2.7f), new Vector2(-3.55f, -2.2f), new Vector2(-4.2f, 1.9f), new Vector2(-3.5f, 0.45f),
+            new Vector2(-1.4f, -6.5f), new Vector2(-4.6f, -5f), new Vector2(-2.3f, -2.9f),
         };
 
         [Test]

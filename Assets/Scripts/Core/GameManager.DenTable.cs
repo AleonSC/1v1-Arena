@@ -313,16 +313,16 @@ public partial class GameManager
         Pixel.Say(new Rect(34, h - 60, w - 68, 40), how, 34, Color.white, TextAnchor.MiddleLeft);
     }
 
-    /// <summary>The nook is behind whoever looks into the room, and the kitchen is easily missed: this says where they are, and takes you there.</summary>
+    /// <summary>The nook and the hallway are behind whoever looks into the room, and the kitchen is easily missed: this says where they are, and takes you there.</summary>
     void DrawWayToNook(float w, float h)
     {
         var g = party.Guests[Me];
-        nookButton = kitchenButton = default;
-        if (den.AtNook || Mathf.Abs(den.Yaw) > 50f || g.At.y < -Floor.Deep || Floor.InKitchen(g.At) || g.Now != Doing.Free && g.Now != Doing.Greeting && g.Now != Doing.Walking || g.Now == Doing.Walking && (g.Goal == Use.Shelf || g.Goal == Use.Fridge)) return;
+        nookButton = kitchenButton = closetButton = default;
+        if (den.AtNook || Mathf.Abs(den.Yaw) > 50f || g.At.y < -Floor.Deep || Floor.InKitchen(g.At) || g.Now != Doing.Free && g.Now != Doing.Greeting && g.Now != Doing.Walking || g.Now == Doing.Walking && (g.Goal == Use.Shelf || g.Goal == Use.Fridge || g.Goal == Use.Wardrobe)) return;
         bool Way(ref Rect button, Vector3 to, string what, float up)
         {
             if (!den.Find(to, out var at)) return false;
-            // The kitchen's button is over the doorway, the nook's at the bottom of the picture.
+            // The kitchen's button is over the doorway, the others at the bottom of the picture.
             button = new Rect(Mathf.Clamp(at.x / UI.Scale - 130f, 34f, w - 294f), up > 0f ? Mathf.Clamp(at.y / UI.Scale - up, 110f, h - 210f) : h - 136f, 260f, 52f);
             bool go = Pixel.Button(button, what, 34);
             Pixel.Edge(button);
@@ -330,6 +330,7 @@ public partial class GameManager
             return go;
         }
         if (Way(ref nookButton, new Vector3(Floor.NookX, 0.4f, -Floor.Deep + 0.6f), "GAME NOOK", 0f)) ToShelf(g);
+        if (Way(ref closetButton, new Vector3((Floor.HallLeft + Floor.HallRight) / 2f, 0.4f, -Floor.Deep + 0.6f), "MY ROOM", 0f)) ToCloset(g);
         if (Way(ref kitchenButton, new Vector3(-Floor.Wide, Floor.HatchTall, (Floor.WayNear + Floor.WayFar) / 2f), "KITCHEN", 84f)) ToFridge(g);
     }
 

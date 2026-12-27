@@ -89,7 +89,7 @@ namespace Den.Sim
         public const float Wide = 3.1f, Deep = 2.5f, Tall = 2.6f; // half, half, full
         public const float DoorX = -2.3f, DoorWide = 0.95f, DoorTall = 2.05f;
         public const float CouchHeight = 0.57f, BeanHeight = 0.37f, StoolHeight = 0.36f, BarHeight = 0.77f; // of what you sit on: the cushions, the dent in the bag, the wood of the low stools and of the high ones
-        public const float Mirrored = 226f; // which way you stand when you dress: towards the camera
+        public const float Mirrored = 134f; // which way you stand when you dress: towards the camera
         public const float Body = 0.2f; // how much room a guest takes up
         /// <summary>The nook behind the near wall, for games at a table: from where to where, how far it goes back and how high it is.</summary>
         public const float NookLeft = -0.5f, NookRight = 1.84f, NookDeep = 1.65f, NookTall = 2.2f, NookX = (NookLeft + NookRight) / 2f, NookZ = -3.10f;
@@ -99,6 +99,14 @@ namespace Den.Sim
         public const float WayNear = 0.56f, WayFar = 1.42f, HatchNear = -2.10f, HatchFar = 0.32f, HatchTall = 1.98f;
         /// <summary>The bar along the hatch: from where to where, and its top.</summary>
         public const float BarLeft = -3.31f, BarRight = -2.80f, BarTop = 0.995f;
+        /// <summary>The hallway behind the near wall, next to the nook: from where to where, how far back the door at its end is, and how high the way in is. That door is the parents', and it stays shut.</summary>
+        public const float HallLeft = -1.90f, HallRight = -0.90f, HallEnd = -6.80f, HallTall = 2.05f;
+        /// <summary>The small bedroom off it, which is yours: from where to where. The doorway: from where to where along the hall, and how high.</summary>
+        public const float BedLeft = -4.90f, BedRight = -2.02f, BedNear = -5.30f, BedFar = -2.62f, BedTall = 2.40f, BedWayNear = -3.95f, BedWayFar = -3.13f, BedWayTall = 2.02f;
+        /// <summary>The bathroom across from it, behind the nook, and its doorway. The door is ajar, but not so far that anybody gets in: to everyone who walks about it's a wall.</summary>
+        public const float BathLeft = -0.78f, BathRight = 1.15f, BathNear = -6.35f, BathFar = -4.30f, BathWayNear = -5.47f, BathWayFar = -4.73f, BathTurn = 40f;
+        /// <summary>The closet in the bedroom's far wall: from where to where its door is, how high, how far that opens in degrees, and how deep it is behind it.</summary>
+        public const float ClosetNear = -4.00f, ClosetFar = -3.20f, ClosetTall = 2.00f, ClosetTurn = 108f, ClosetDeep = 0.62f;
 
         public static readonly Vector2 Porch = new Vector2(DoorX, 3.5f), Mat = new Vector2(DoorX, 1.38f);
         /// <summary>What the front door turns on, how long it is, how far it opens in degrees, and how far from it people have to be.</summary>
@@ -112,6 +120,10 @@ namespace Den.Sim
             Vector2 way = new Vector2(Mathf.Cos(a), -Mathf.Sin(a)), off = p - Hinge;
             return (off - way * Mathf.Clamp(Vector2.Dot(off, way), 0f, Leaf)).magnitude;
         }
+
+        /// <summary>What the closet's door turns on, by the end nearest the kitchen: shut, it reaches from there along the wall. And its knob, and where you stand to open it: not in its way.</summary>
+        public static readonly Vector2 ClosetHinge = new Vector2(BedLeft + 0.005f, ClosetFar - 0.008f), ClosetStand = new Vector2(BedLeft + 0.91f, -3.56f);
+        public static readonly Vector3 ClosetKnob = new Vector3(BedLeft + 0.06f, 0.96f, ClosetNear + 0.09f);
 
         /// <summary>The big one, and the really small one at the end of the bar.</summary>
         public static readonly Telly[] Tvs =
@@ -134,7 +146,7 @@ namespace Den.Sim
             Put("Couch", CouchX, CouchZ, 0f, 1.09f, 0.45f), Put("SideTable", -0.80f, -1.20f, 0f, 0.24f, 0.24f, true),
             Put("Beanbag", 2.15f, 0.32f, -62f, 0.40f, 0.40f, true), Put("Beanbag2", -1.22f, 0.30f, 60f, 0.40f, 0.40f, true),
             Put("Shelf", -1.02f, 2.32f, 180f, 0.55f, 0.18f), Put("TvStand", 0.75f, 2.17f, 180f, 0.78f, 0.27f), Put("Console", 0.75f, 1.42f, 180f, 0.16f, 0.14f),
-            Put("FloorLamp", 1.82f, 2.18f, 180f, 0.16f, 0.16f, true), Put("Dresser", 2.55f, 2.24f, 180f, 0.46f, 0.24f), Put("Arcade", ArcadeX, ArcadeZ, 270f, 0.525f * ArcadeSize, 0.565f * ArcadeSize),
+            Put("FloorLamp", 1.82f, 2.18f, 180f, 0.16f, 0.16f, true), Put("Arcade", ArcadeX, ArcadeZ, 270f, 0.525f * ArcadeSize, 0.565f * ArcadeSize),
             Put("Plant", -2.86f, -2.26f, 0f, 0.24f, 0.24f, true), Put("Radiator", 2.99f, 0.62f, 270f, 0.72f, 0.09f), Put("Guitar", 2.86f, -0.92f, 248f, 0.17f, 0.17f, true), // the radiator as wide as the curtains over it
             Put("Records", -0.25f, 2.3f, 180f, 0.2f, 0.17f), Put("Rug", 0.62f, 0.35f, 0f),
             Put("GameTable", NookX, NookZ, 0f, 0.34f, 0.28f), Put("StoolRed", NookX - 0.5f, NookZ, 90f, 0.15f, 0.15f, true), Put("StoolYellow", NookX + 0.5f, NookZ, 270f, 0.15f, 0.15f, true),
@@ -202,7 +214,7 @@ namespace Den.Sim
 
         public static readonly Spot[] Spots =
         {
-            new Spot { What = Use.Wardrobe, At = new Vector2(2.55f, 2.1f), From = new Vector2(2.5f, 1.5f), Reach = 0.75f },
+            new Spot { What = Use.Wardrobe, At = new Vector2(BedLeft, ClosetStand.y), From = ClosetStand, Reach = 0.75f },
             new Spot { What = Use.Phone, At = new Vector2(-0.80f, -1.20f), From = new Vector2(-1.08f, -0.74f), Reach = 0.7f },
             new Spot { What = Use.Boombox, At = new Vector2(-1.02f, 2.2f), From = new Vector2(-1.02f, 1.82f), Reach = 0.6f },
             new Spot { What = Use.Lights, At = new Vector2(-1.68f, 2.45f), From = new Vector2(-1.72f, 1.95f), Reach = 0.45f },
@@ -251,22 +263,29 @@ namespace Den.Sim
         const float ShelfWalk = NookZ - 0.535f;
 
         public static bool InNook(Vector2 p, float more = 0f) => p.y < -Deep - more && p.x > NookLeft && p.x < NookRight;
-        public static bool InKitchen(Vector2 p, float more = 0f) => p.x < -Wide - more;
+        public static bool InKitchen(Vector2 p, float more = 0f) => p.x < -Wide - more && p.y > -Deep - 0.06f;
 
-        /// <summary>From one of the two spots you can see the other: nothing counts but the wall that the nook is behind, and the one that the kitchen is behind.</summary>
+        // ------------------------------------------------------------------ the hallway
+
+        /// <summary>The middle of the walls on both sides of the hallway: the one to the bedroom, and the one to the nook and the bathroom.</summary>
+        public const float BedWall = (HallLeft + BedRight) / 2f, BathWall = -0.70f;
+
+        public static bool InHall(Vector2 p, float more = 0f) => p.y < -Deep - more && p.x > BedWall && p.x < BathWall;
+        public static bool InBedroom(Vector2 p, float more = 0f) => p.y < -Deep - 0.06f && p.x < BedWall - more;
+
+        /// <summary>From one of the two spots you can see the other: nothing counts but the walls between the rooms.</summary>
         public static bool Sees(Vector3 from, Vector3 to)
         {
-            if (from.z < -Deep != to.z < -Deep)
+            Vector3 gap;
+            if (from.z < -Deep != to.z < -Deep) // what the nook and the hallway are behind
             {
-                Vector3 gap = Vector3.Lerp(from, to, (from.z + Deep) / (from.z - to.z));
-                if (gap.x < NookLeft || gap.x > NookRight || gap.y > NookTall) return false;
+                gap = Vector3.Lerp(from, to, (from.z + Deep) / (from.z - to.z));
+                if (!(gap.x > NookLeft && gap.x < NookRight && gap.y < NookTall || gap.x > HallLeft && gap.x < HallRight && gap.y < HallTall)) return false;
             }
-            if (from.x < -Wide != to.x < -Wide)
-            {
-                Vector3 gap = Vector3.Lerp(from, to, (from.x + Wide) / (from.x - to.x));
-                if (gap.y > HatchTall || !(gap.z > WayNear && gap.z < WayFar || gap.y > BarTop && gap.z > HatchNear && gap.z < HatchFar)) return false;
-            }
-            return true;
+            bool Through(float x) { bool is_ = from.x < x != to.x < x; gap = is_ ? Vector3.Lerp(from, to, (from.x - x) / (from.x - to.x)) : default; return is_; }
+            if (Through(-Wide) && gap.z > -Deep && (gap.y > HatchTall || !(gap.z > WayNear && gap.z < WayFar || gap.y > BarTop && gap.z > HatchNear && gap.z < HatchFar))) return false;
+            if (Through(BathWall) && gap.z < -Deep) return false;
+            return !(Through(BedWall) && gap.z < -Deep && (gap.y > BedWayTall || gap.z < BedWayNear || gap.z > BedWayFar));
         }
 
         // ------------------------------------------------------------------ the kitchen
@@ -439,6 +458,9 @@ namespace Den.Sim
             Or(Within(NookLeft, NookRight, -Deep - NookDeep, -Deep + 1f));
             Or(Within(KitchenLeft, KitchenRight, KitchenNear, KitchenFar));
             Or(Within(KitchenRight - 0.6f, -Wide + 0.6f, WayNear, WayFar));
+            Or(Within(HallLeft, HallRight, HallEnd, -Deep + 1f));
+            Or(Within(BedLeft, BedRight, BedNear, BedFar));
+            Or(Within(BedRight - 0.6f, HallLeft + 0.6f, BedWayNear, BedWayFar));
             if (outdoors) Or(Within(DoorX - DoorWide / 2f - 0.1f, DoorX + DoorWide / 2f + 0.1f, Deep - 1f, Porch.y + body));
             return best;
         }
@@ -470,6 +492,8 @@ namespace Den.Sim
             new Vector2(-2.86f, 0.99f), new Vector2(-3.50f, 0.99f), new Vector2(-3.98f, 0.62f), new Vector2(-4.23f, 0.30f), new Vector2(-4.23f, -1.00f), new Vector2(-4.20f, -2.05f), new Vector2(-3.60f, -2.20f),
             // Round the table in the nook.
             new Vector2(0.67f, -2.62f), new Vector2(NookLeft + 0.26f, NookZ + 0.47f), new Vector2(NookLeft + 0.26f, ShelfWalk), new Vector2(NookX, ShelfWalk), new Vector2(NookRight - 0.26f, ShelfWalk), new Vector2(NookRight - 0.26f, NookZ + 0.47f),
+            // Down the hallway, and into the bedroom.
+            new Vector2(-1.40f, -2.12f), new Vector2(-1.40f, -3.54f), new Vector2(-2.40f, -3.54f),
         };
         static float[,] apart; // how far it is from one corner to another, on foot
         static readonly Dictionary<Vector2, float[]> ends = new Dictionary<Vector2, float[]>(); // and from each of them to where somebody goes: that's nearly always one of the same few places
@@ -530,6 +554,10 @@ namespace Den.Sim
             s.Append(",\n \"nook\": [").Append(string.Join(", ", N(NookLeft), N(NookRight), N(NookDeep), N(NookTall))).Append(']');
             s.Append(",\n \"kitchen\": [").Append(string.Join(", ", N(KitchenLeft), N(KitchenRight), N(KitchenNear), N(KitchenFar))).Append(']');
             s.Append(",\n \"hatch\": [").Append(string.Join(", ", N(HatchNear), N(HatchFar), N(HatchTall), N(WayNear), N(WayFar))).Append(']');
+            s.Append(",\n \"hall\": [").Append(string.Join(", ", N(HallLeft), N(HallRight), N(HallEnd), N(HallTall))).Append(']');
+            s.Append(",\n \"bedroom\": [").Append(string.Join(", ", N(BedLeft), N(BedRight), N(BedNear), N(BedFar), N(BedTall), N(BedWayNear), N(BedWayFar), N(BedWayTall))).Append(']');
+            s.Append(",\n \"bath\": [").Append(string.Join(", ", N(BathLeft), N(BathRight), N(BathNear), N(BathFar), N(BathWayNear), N(BathWayFar), N(BathTurn))).Append(']');
+            s.Append(",\n \"closet\": [").Append(string.Join(", ", N(ClosetNear), N(ClosetFar), N(ClosetTall), N(ClosetDeep), N(ClosetKnob.y))).Append(']');
             s.Append(",\n \"bar\": [").Append(string.Join(", ", N(BarLeft), N(BarRight), N(BarTop), N(BarHeight))).Append(']');
             s.Append(",\n \"counter\": [").Append(string.Join(", ", N(CounterX), N(CounterZ), N(CounterTurn), N(CounterEnd))).Append(']');
             s.Append(",\n \"table\": [").Append(string.Join(", ", N(TableWide), N(TableDeep), N(KitchenTop))).Append(']');

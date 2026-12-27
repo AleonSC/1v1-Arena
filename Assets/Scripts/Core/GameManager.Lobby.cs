@@ -174,7 +174,7 @@ public partial class GameManager
         var now = (Doing)Whole(0, (int)Doing.Leaving);
         float clock = Next();
         if (now != g.Now || Mathf.Abs(clock - g.Clock) > 0.25f) { g.Set(now); g.Clock = clock; }
-        farAt[p] = new Vector2(Mathf.Clamp(Next(), Floor.KitchenLeft, Floor.Wide), Mathf.Clamp(Next(), -Floor.Deep - Floor.NookDeep, Floor.Porch.y)); farTurn[p] = Next(); g.Pace = Mathf.Clamp(Next(), 0f, 5f); farSteps[p] = Next();
+        farAt[p] = new Vector2(Mathf.Clamp(Next(), Floor.KitchenLeft, Floor.Wide), Mathf.Clamp(Next(), Floor.HallEnd, Floor.Porch.y)); farTurn[p] = Next(); g.Pace = Mathf.Clamp(Next(), 0f, 5f); farSteps[p] = Next();
         g.Seat = Whole(-1, Floor.Seats.Length - 1);
         if (g.Seat < 0 && (g.Down || g.Now == Doing.Rising)) g.Seat = 0;
         g.Goal = (Use)Whole(0, (int)Use.Parcel); g.Mood = Next(); g.Spin = Next(); g.Sold = Next() != 0f;
