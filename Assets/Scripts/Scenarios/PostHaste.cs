@@ -20,7 +20,7 @@ public class PostHaste : Scenario
         TimeUp = "Whoever has more left wins",
         Rules = new[]
         {
-            ("The flash", "The limb that's about to hit lights up. Duck under hooks, hop over kicks."),
+            ("The flash", "What's about to hit lights up: gold star, or green swirl for a hook. Duck hooks, hop kicks."),
             ("Block", "Push towards the fist, or down for kicks. Up stops a bit of everything."),
             ("Dodge", "Hold slip and lean: sideways or down for jabs, up to hop. It takes balance."),
             ("Counter", "Hit right after a dodge or an aimed block: it hurts half as much again."),
