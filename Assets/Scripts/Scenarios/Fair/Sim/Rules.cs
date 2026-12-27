@@ -15,6 +15,8 @@ namespace Fair.Sim
 
         // What it's all about
         public const int Plain = 10, Own = 30, Ghost = 10, Hat = 50, Stray = 10, Cup = 10, Clown = 10, Burst = 50;
+        /// <summary>For whoever shoots the hammer first.</summary>
+        public const int Bonus = 100;
         public static readonly int[] Holes = { 10, 20, 30, 50 }, Bull = { 50, 25, 10 };
         /// <summary>How often a clown has to be hit.</summary>
         public const int Full = 6;

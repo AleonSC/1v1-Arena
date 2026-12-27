@@ -175,7 +175,7 @@ namespace Fair
                 case Card.Clowns: title = "NOW THE WATER GUNS"; more = "Roof to roof. Hold " + (whose < 0 ? "jump" : Key(whose, "[Space]", "[Right Shift]", "[A]")) + " to bounce higher"; break;
                 case Card.Holes: title = "NOW SKI BALL"; more = "Burst pipes! Steer, and take the ramps"; break;
                 case Card.Hoop: title = "NOW THE HOOP"; more = "Climb up. Then shoot straight down"; break;
-                case Card.Hammer: title = "AND NOW, THE HAMMER"; more = "One shot each. Make it count"; break;
+                case Card.Hammer: title = "AND NOW, THE HAMMER"; more = "First to shoot it gets " + Rules.Bonus; break;
                 case Card.Double: title = "DOUBLE POINTS"; more = "The last " + (int)Rules.Hurry + " seconds"; break;
                 default: title = "A TIE!"; more = "One balloon is left. Pop it and win"; break;
             }
@@ -205,10 +205,11 @@ namespace Fair
         void Plates(Game g, float w)
         {
             float since = g.Struck - FairShow.Rise - 1.2f;
-            bool max = since >= 0f && since < 1.7f;
+            bool told = since >= 0f && since < 1.7f;
             for (int p = 0; p < 2; p++)
             {
-                float side = p == 0 ? -1f : 1f, hop = max ? Mathf.Exp(-since * 9f) : Mathf.Exp(-scored[p] * 9f) * (scored[p] < 5f ? 0.6f : 0f), wins = !max && since > 0f && g.Leader == p ? UI.Pulse(9f) * 0.10f : 0f;
+                bool max = told && g.P[p].Rang; // only whoever got the bonus
+                float side = p == 0 ? -1f : 1f, hop = max ? Mathf.Exp(-since * 9f) : Mathf.Exp(-scored[p] * 9f) * (scored[p] < 5f ? 0.6f : 0f), wins = !told && since > 0f && g.Leader == p ? UI.Pulse(9f) * 0.10f : 0f;
                 float big = 1f + 0.35f * hop + wins;
                 var at = new Vector2(w / 2f + side * Mathf.Min(420f, w / 2f - 118f), 60f);
                 var was = GUI.matrix;

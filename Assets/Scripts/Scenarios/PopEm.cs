@@ -32,6 +32,7 @@ public class PopEm : Scenario
         {
             ("Six stops", "Balloons, cups, water guns, ski ball, the hoop, the hammer."),
             ("On the way", "Run, bounce, surf and climb. First one there shoots first."),
+            ("The hammer", "First to shoot it gets " + Fair.Sim.Rules.Bonus + " points."),
             ("Points", "Only bullets score. Most points at the end wins."),
             ("Your rival", "You can't shoot them. You can shove them."),
         },

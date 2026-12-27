@@ -11,6 +11,8 @@ namespace Fair.Sim
         Vector2 off, speed;
         int aimed = -1, last = -1;
         bool jumped, pulled;
+        /// <summary>How long until it draws at the hammer.</summary>
+        float? draw;
 
         public Brain(float skill, int seed) { this.skill = Mathf.Clamp01(skill); dice = (uint)seed * 2654435761u + 7u; itch = 6f; }
         float Roll() { dice = dice * 1664525u + 1013904223u; return (dice >> 8) / 16777216f; }
@@ -55,7 +57,15 @@ namespace Fair.Sim
 
         void Shoot(Game g, Toon p, ref Stick s, float dt)
         {
-            if (g.Stop == Stop.Hammer) { g.Angles(p, Track.Pad, out float y, out float up); Look(y, up, 120f, dt); if (Mathf.Abs(yaw - y) < 4f && wait < -0.7f) { s.Fire = !pulled; pulled = s.Fire; } return; }
+            if (g.Stop == Stop.Hammer)
+            {
+                draw = (draw ?? By(1.1f, 0.25f) * (0.7f + 0.6f * Roll())) - dt;
+                g.Angles(p, Track.Pad, out float y, out float up);
+                Look(y, up, By(60f, 170f), dt);
+                bool there = new Vector2(yaw + p.Kick.x - y, pitch + p.Kick.y - up).magnitude < 3f;
+                s.Fire = pulled = there && draw < 0f && !pulled && p.Loaded && p.Cool <= 0f;
+                return;
+            }
             bool good = aimed >= 0 && Where(g, aimed, out _, out _);
             if (!good || aimed < 200 && seen > 3f) Pick(g, p);
             seen += dt;

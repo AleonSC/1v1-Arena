@@ -33,8 +33,9 @@ namespace Fair.Sim
         public float Since { get; private set; }
         public float Bell { get; private set; } = -1f;
         public readonly bool[] There = new bool[2];
-        /// <summary>How long ago the hammer's pad was hit for the first time. Below 0: it hasn't been.</summary>
+        /// <summary>How long ago the hammer's pad was hit. Below 0: it hasn't been.</summary>
         public float Struck { get; private set; } = -1f;
+        /// <summary>Who hit it. -1: nobody, or both at once.</summary>
         public int First { get; private set; } = -1;
 
         uint dice;
@@ -118,9 +119,8 @@ namespace Fair.Sim
             }
             if (At == (int)Stop.Hammer)
             {
-                // Whoever hasn't by now gets it anyway: nobody goes home without
-                if (Bell >= 0f && Struck < 0f && (Bell -= dt) <= 0f) for (int i = 0; i < 2; i++) if (There[i]) Ring(P[i]);
-                if (Struck > 1.6f) foreach (var p in P) if (!p.Rang) Ring(p);
+                // Nobody hit it in time: it goes off by itself, and nobody gets anything
+                if (Bell >= 0f && Struck < 0f && (Bell -= dt) <= 0f) { Struck = dt; Tell(Ev.Ding, 0, Track.Pad); }
                 return;
             }
             if (Bell < 0f) return;

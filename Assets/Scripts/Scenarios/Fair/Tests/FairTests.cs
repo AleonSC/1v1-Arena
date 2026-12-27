@@ -242,26 +242,75 @@ namespace Fair.Tests
             Assert.That(hit);
         }
 
+        /// <summary>Looks at the hammer's pad; and pulls the trigger, if they're to.</summary>
+        static Func<Game, Stick> AtThePad(int who, bool fire) => g => { g.Angles(g.P[who], Track.Pad, out float yaw, out float pitch); return new Stick { Yaw = yaw, Pitch = pitch, Fire = fire && g.Tick % 2 == 0 }; };
+
         [Test]
-        public void TheHammerGivesEverybodyTheMostAndDecidesNothing()
+        public void WhoeverShootsTheHammerFirstGetsTheBonus()
         {
-            var g = AtStop(Stop.Hammer);
-            int a = g.P[0].Score, b = g.P[1].Score;
-            // Whoever is behind hits it, and nobody has to aim
-            int behind = a < b ? 0 : 1;
-            var all = Run(g, 12f, x => new Stick { Fire = behind == 0, Yaw = -40f }, x => new Stick { Fire = behind == 1, Yaw = 40f });
-            Assert.That(all.Count(e => e.Kind == Ev.Ding), Is.EqualTo(1)); Assert.That(all.Count(e => e.Kind == Ev.Pad), Is.EqualTo(2));
-            Assert.That(g.P[0].Score, Is.EqualTo(a)); Assert.That(g.P[1].Score, Is.EqualTo(b));
-            Assert.That(g.Over); Assert.That(g.Winner, Is.EqualTo(1 - behind));
+            for (int who = 0; who < 2; who++)
+            {
+                var g = AtStop(Stop.Hammer);
+                int[] had = { g.P[0].Score, g.P[1].Score };
+                var all = ShootAt(g, who, Track.Pad);
+                Assert.That(all.Count(e => e.Kind == Ev.Ding), Is.EqualTo(1));
+                Assert.That(all.Single(e => e.Kind == Ev.Pad).N, Is.EqualTo(Rules.Bonus));
+                // The other one is too late, however good the shot
+                all = Run(g, 12f, AtThePad(0, true), AtThePad(1, true));
+                Assert.That(all.Any(e => e.Kind == Ev.Pad), Is.False);
+                Assert.That(g.P[who].Score, Is.EqualTo(had[who] + Rules.Bonus)); Assert.That(g.P[1 - who].Score, Is.EqualTo(had[1 - who]));
+                Assert.That(g.Over);
+            }
         }
 
         [Test]
-        public void ATieGoesToWhoeverRingsItFirst()
+        public void TheBonusCanTurnItRound()
+        {
+            var g = AtStop(Stop.Hammer);
+            g.P[0].Score = 700; g.P[1].Score = 700 - Rules.Bonus + 10;
+            Run(g, 10f, null, AtThePad(1, true));
+            Assert.That(g.Winner, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void TheHammerHasToBeHit()
+        {
+            var g = AtStop(Stop.Hammer);
+            int a = g.P[0].Score, b = g.P[1].Score;
+            var all = Run(g, 14f, x => new Stick { Fire = x.Tick % 2 == 0, Yaw = -40f }, x => new Stick { Fire = x.Tick % 2 == 0, Yaw = 40f });
+            // Then it goes off by itself, and nobody gets anything
+            Assert.That(all.Any(e => e.Kind == Ev.Shot)); Assert.That(all.Any(e => e.Kind == Ev.Pad), Is.False); Assert.That(all.Count(e => e.Kind == Ev.Ding), Is.EqualTo(1));
+            Assert.That(g.P[0].Score, Is.EqualTo(a)); Assert.That(g.P[1].Score, Is.EqualTo(b));
+            Assert.That(g.Over); Assert.That(g.Winner, Is.EqualTo(a > b ? 0 : a < b ? 1 : -1));
+        }
+
+        [Test]
+        public void BothAtOnceBothGetIt()
         {
             var g = AtStop(Stop.Hammer);
             g.P[0].Score = g.P[1].Score = 700;
-            Run(g, 10f, null, x => new Stick { Fire = true });
+            Run(g, 0.2f, AtThePad(0, false), AtThePad(1, false));
+            Run(g, 10f, AtThePad(0, true), AtThePad(1, true));
+            Assert.That(g.P[0].Score, Is.EqualTo(700 + Rules.Bonus)); Assert.That(g.P[1].Score, Is.EqualTo(700 + Rules.Bonus));
+            Assert.That(g.Over); Assert.That(g.Winner, Is.EqualTo(-1));
+        }
+
+        [Test]
+        public void LevelAfterTheHammerItGoesToWhoeverHitIt()
+        {
+            var g = AtStop(Stop.Hammer);
+            g.P[0].Score = 700; g.P[1].Score = 700 - Rules.Bonus;
+            Run(g, 10f, null, AtThePad(1, true));
             Assert.That(g.Winner, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void NeitherHasFurtherToTurnToTheHammer()
+        {
+            var g = AtStop(Stop.Hammer);
+            for (int i = 0; i < 2; i++) { g.P[i].Pos = new Vector3(i == 0 ? -0.95f : 0.95f, 0f, 221f); g.P[i].Yaw = g.P[i].Pitch = 0f; g.P[i].Back = 2.5f; }
+            g.Angles(g.P[0], Track.Pad, out float yaw, out float pitch); g.Angles(g.P[1], Track.Pad, out float yaw1, out float pitch1);
+            Assert.That(yaw1, Is.EqualTo(-yaw).Within(0.01f)); Assert.That(pitch1, Is.EqualTo(pitch).Within(0.01f));
         }
 
         // ---------------------------------------------------------------- hard mode: on the way

@@ -102,7 +102,7 @@ namespace Fair
                 case Ev.Ding:
                     Shaken(0.3f); Flash = 1f;
                     break;
-                case Ev.Pad: Puffs(e.At, 6, 0.6f, 0.9f); Say("WordPow", e.At + Vector3.up * 0.7f, 1.2f, 0.5f); break;
+                case Ev.Pad: Puffs(e.At, 6, 0.6f, 0.9f); Say("WordPow", e.At + Vector3.up * 0.7f, 1.2f, 0.5f); Score(e); break;
             }
         }
 

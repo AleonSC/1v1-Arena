@@ -126,6 +126,7 @@ namespace Fair.Sim
 
         // ---- the hammer
         public static readonly Vector3 Pad = new Vector3(0f, 0.3f, 226.2f);
+        public const float PadSize = 0.45f;
 
         // ---- what gets away: balloons and ducks between the stops, worth a shot in passing
         public const int Strays = 8;
