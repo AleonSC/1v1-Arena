@@ -190,6 +190,7 @@ namespace Den
             float down = g.Now == Doing.Sitting ? Guest.Seated(g.Clock) : g.Now == Doing.Rising ? 1f - Q.Ease(g.Clock / Guest.RiseTime) : g.Down ? 1f : 0f, high = 1f - 0.29f * down;
             bool bag = g.Seat >= 0 && Floor.Seats[g.Seat].Kind == Rest.Beanbag;
             if (bag) high = 1f - 0.45f * down;
+            if (g.Seat >= 0 && Floor.Seats[g.Seat].Kind == Rest.Bar) high = 1f; // up there it hangs down behind them
             Root.localPosition = new Vector3(g.At.x, Floor.Ground(g.At.x, g.At.y, 0.12f) * (bag ? 1f - down : 1f), g.At.y); // on the rug, not in it
             Pose();
             blades.localRotation = Quaternion.Euler(0f, t * (140f + 500f * g.Pace) % 360f, 0f);

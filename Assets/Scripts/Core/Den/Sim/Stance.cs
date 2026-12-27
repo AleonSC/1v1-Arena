@@ -271,6 +271,18 @@ namespace Den.Sim
                     a.HandTurnL = Palm(new Vector3(0.62f, -0.10f, 0.80f), Vector3.down, false); a.HandTurnR = Palm(new Vector3(-0.55f, -0.10f, 0.84f), Vector3.down, true);
                     a.ElbowL = new Vector3(-1f, -0.55f, -0.25f); a.ElbowR = new Vector3(1f, -0.55f, -0.25f);
                     return a;
+                case Rest.Bar: // the same, up there, with their feet on the ring
+                {
+                    float kick = Mathf.Sin(t * 2.1f), h = Floor.BarHeight;
+                    a.Hips = new Vector3(0f, h + 0.085f, 0.01f); a.HipsTurn = Q.Euler(3f, 0f, 0f); a.ChestTurn = Q.Euler(9f + breath, 0f, 0f);
+                    a.FootL = new Vector3(-0.085f, h - 0.315f, 0.205f); a.FootR = new Vector3(0.085f, h - 0.315f + 0.012f * Mathf.Max(0f, kick), 0.205f + 0.02f * Mathf.Max(0f, kick));
+                    a.FootTurnL = Q.Euler(6f, -9f, 0f); a.FootTurnR = Q.Euler(6f - 8f * Mathf.Max(0f, kick), 9f, 0f);
+                    a.KneeL = new Vector3(-0.15f, 0.6f, 1f); a.KneeR = new Vector3(0.15f, 0.6f, 1f);
+                    a.HandL = new Vector3(-0.115f, Floor.BarTop + 0.030f, 0.295f); a.HandR = new Vector3(0.125f, Floor.BarTop + 0.030f, 0.285f);
+                    a.HandTurnL = Palm(new Vector3(0.62f, -0.10f, 0.80f), Vector3.down, false); a.HandTurnR = Palm(new Vector3(-0.55f, -0.10f, 0.84f), Vector3.down, true);
+                    a.ElbowL = new Vector3(-1f, -0.45f, -0.25f); a.ElbowR = new Vector3(1f, -0.45f, -0.25f);
+                    return a;
+                }
                 default:
                     a.Hips = new Vector3(0f, 0.125f, 0f); a.ChestTurn = Q.Euler(9f + breath, 0f, 0f);
                     a.HandL = new Vector3(-0.2f, 0.27f, 0.13f); a.HandR = new Vector3(0.2f, 0.27f, 0.13f);
@@ -307,7 +319,7 @@ namespace Den.Sim
         {
             var a = Sit(kind, style, t);
             float jolt = busy * (Mathf.Sin(t * 7.1f) * 0.6f + Mathf.Sin(t * 11.7f) * 0.4f);
-            Vector3 pad = kind == Rest.Couch ? new Vector3(0f, Floor.CouchHeight + 0.275f, 0.225f) : kind == Rest.Beanbag ? style == Up ? new Vector3(0f, Floor.BeanHeight + 0.275f, 0.23f) : new Vector3(0f, 0.64f, 0.125f)
+            Vector3 pad = kind == Rest.Bar ? new Vector3(0f, Floor.BarTop + 0.095f, 0.285f) : kind == Rest.Couch ? new Vector3(0f, Floor.CouchHeight + 0.275f, 0.225f) : kind == Rest.Beanbag ? style == Up ? new Vector3(0f, Floor.BeanHeight + 0.275f, 0.23f) : new Vector3(0f, 0.64f, 0.125f)
                 : style == 0 ? new Vector3(0f, 0.30f, 0.23f) : style == 1 ? new Vector3(0f, 0.43f, 0.26f) : new Vector3(0f, 0.31f, 0.235f);
             pad += new Vector3(jolt * 0.006f, Mathf.Abs(jolt) * 0.006f, 0f);
             float tilt = kind == Rest.Beanbag && style != Up ? -52f : -28f;
@@ -388,6 +400,16 @@ namespace Den.Sim
             a.FootL.y += up; a.FootR.y += up;
         }
 
+        /// <summary>Onto a stool at the bar from behind it, or off it again: up with both feet over the seat, and the hands help.</summary>
+        static void Vault(ref Aim a, float k)
+        {
+            float up = Mathf.Sin(k * Mathf.PI), hips = 0.20f * up;
+            a.Hips.y += hips;
+            a.HandL = Vector3.Lerp(a.HandL, a.Hips + new Vector3(-0.24f, 0.10f, 0.16f), up); a.HandR = Vector3.Lerp(a.HandR, a.Hips + new Vector3(0.24f, 0.10f, 0.16f), up);
+            a.FootL += new Vector3(-0.06f, 0.52f, 0.13f) * up; a.FootR += new Vector3(0.06f, 0.52f, 0.13f) * up;
+            a.KneeL = Vector3.Lerp(a.KneeL, new Vector3(-0.5f, 1f, 0.5f), up); a.KneeR = Vector3.Lerp(a.KneeR, new Vector3(0.5f, 1f, 0.5f), up);
+        }
+
         // ---- all of it together
 
         /// <summary>
@@ -418,6 +440,7 @@ namespace Den.Sim
                     float k = Guest.Seated(g.Clock);
                     a = Aim.Mix(Stand(t), Sit(seat.Kind, seat.Style, t), k);
                     if (seat.Kind == Rest.Stool) Hop(ref a, k, 0.07f, 0f);
+                    if (seat.Kind == Rest.Bar) Vault(ref a, k);
                     if (seat.Kind == Rest.Couch) Hop(ref a, k, 0.13f, 0.05f * Mathf.Sin(Mathf.Clamp01(g.Clock / (Guest.SitTime * 0.32f)) * Mathf.PI));
                     a.HipsTurn = a.HipsTurn * Q.Euler(18f * Mathf.Sin(k * Mathf.PI), 0f, 0f); a.ChestTurn = a.ChestTurn * Q.Euler(22f * Mathf.Sin(k * Mathf.PI), 0f, 0f);
                     break;
@@ -427,6 +450,7 @@ namespace Den.Sim
                     float k = Q.Ease(g.Clock / Guest.RiseTime);
                     a = Aim.Mix(Sit(seat.Kind, seat.Style, t), Stand(t), k);
                     if (seat.Kind == Rest.Couch || seat.Kind == Rest.Stool) Hop(ref a, k, 0.07f, 0f);
+                    if (seat.Kind == Rest.Bar) Vault(ref a, 1f - k);
                     a.ChestTurn = a.ChestTurn * Q.Euler(24f * Mathf.Sin(k * Mathf.PI), 0f, 0f);
                     break;
                 }

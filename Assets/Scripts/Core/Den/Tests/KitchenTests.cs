@@ -224,10 +224,10 @@ namespace Den.Tests
             }
         }
 
-        static readonly Vector2[] Everywhere =
+        public static readonly Vector2[] Everywhere =
         {
             Floor.Mat, new Vector2(0f, -2.1f), new Vector2(2.1f, 1.5f), new Vector2(-1.5f, -1.9f), new Vector2(1.9f, -0.9f), new Vector2(-1.8f, 1.9f), new Vector2(0.1f, 1.9f),
-            new Vector2(Floor.NookX, Floor.NookZ - 0.55f), new Vector2(Floor.NookLeft + 0.25f, Floor.NookZ), new Vector2(Floor.NookRight - 0.25f, -2.7f), new Vector2(Floor.KitchenRight - 0.25f, -3.2f), new Vector2(Floor.KitchenLeft + 0.25f, -2.75f),
+            new Vector2(Floor.NookX, Floor.NookZ - 0.55f), new Vector2(Floor.NookLeft + 0.25f, Floor.NookZ), new Vector2(Floor.NookRight - 0.25f, -2.7f), new Vector2(-3.55f, -2.2f), new Vector2(-4.2f, 1.9f), new Vector2(-3.5f, 0.45f),
         };
 
         [Test]
@@ -239,7 +239,7 @@ namespace Den.Tests
                 var g = p.Guests[0];
                 g.At = Floor.Clear(from); g.Set(Doing.Free);
                 g.Go(Use.Fridge);
-                Run(p, 6f);
+                Run(p, 8f);
                 Assert.AreEqual(Doing.Free, g.Now);
                 Assert.AreEqual(Use.Fridge, g.Near(p, out _), $"from {from} they got to {g.At}");
             }
@@ -248,27 +248,29 @@ namespace Den.Tests
         [Test]
         public void EverySeatCanBeReachedFromTheKitchen()
         {
-            foreach (var from in new[] { Floor.FridgeStand, Floor.EatStand, new Vector2(Floor.KitchenRight - 0.25f, -3.2f) })
+            foreach (var from in new[] { Floor.FridgeStand, Floor.EatStand, Floor.MicroStand, new Vector2(-4.2f, -1.9f) })
                 for (int seat = 0; seat < Floor.Seats.Length; seat++)
                 {
                     var p = new Party();
                     var g = p.Guests[0];
                     g.At = Floor.Clear(from); g.Set(Doing.Free);
                     g.Go(Use.Seat, seat);
-                    Run(p, 10f);
-                    Assert.AreEqual(Floor.Seats[seat].Tv >= 0 ? Doing.Linked : Doing.Seated, g.Now, $"seat {seat} from {from}: at {g.At}");
+                    Run(p, 11f);
+                    Assert.AreEqual(Floor.Seats[seat].Plays ? Doing.Linked : Doing.Seated, g.Now, $"seat {seat} from {from}: at {g.At}");
                 }
         }
 
         [Test]
-        public void TheTwoAlcovesHaveWallsRoundThem()
+        public void TheKitchenHasWallsRoundIt()
         {
-            var fridge = new Vector3(-2.25f, 1f, -3.4f);
+            var fridge = Floor.OnShelf(Food.Pizza);
             Assert.IsTrue(Floor.InKitchen(Floor.FridgeStand)); Assert.IsFalse(Floor.InNook(Floor.FridgeStand)); Assert.IsFalse(Floor.InKitchen(new Vector2(Floor.NookX, Floor.NookZ)));
-            Assert.IsTrue(Floor.Sees(new Vector3(Floor.KitchenX, 1.7f, 0.1f), fridge));
-            Assert.IsTrue(Floor.Sees(fridge, new Vector3(Floor.KitchenX, 1.7f, 0.1f)));
-            Assert.IsFalse(Floor.Sees(new Vector3(2.5f, 1.1f, -2.2f), fridge));
-            Assert.IsFalse(Floor.Sees(new Vector3(Floor.NookX, 1.1f, Floor.NookZ), fridge), "through the wall between them");
+            Assert.IsTrue(Floor.Sees(new Vector3(-2.2f, 1.1f, 1f), fridge), "through the doorway");
+            Assert.IsTrue(Floor.Sees(fridge, new Vector3(-2.2f, 1.1f, 1f)));
+            Assert.IsTrue(Floor.Sees(new Vector3(-2f, 1.4f, -1.2f), new Vector3(-4.6f, 1.3f, -1.4f)), "over the bar");
+            Assert.IsFalse(Floor.Sees(new Vector3(-2f, 0.5f, -1.2f), new Vector3(-4.6f, 0.5f, -1.4f)), "not under it");
+            Assert.IsFalse(Floor.Sees(new Vector3(-2f, 1.4f, 2.2f), new Vector3(-4.6f, 1.3f, 2f)), "nor through the wall next to it");
+            Assert.IsFalse(Floor.Sees(new Vector3(Floor.NookX, 1.1f, Floor.NookZ), new Vector3(-4.6f, 1.1f, -2f)), "through two walls");
             // Somebody pushes at the walls of the kitchen from all sides and never gets through.
             var p = new Party();
             var g = p.Guests[0];
@@ -283,7 +285,7 @@ namespace Den.Tests
                 g.Step(Frame60, way, p);
                 Assert.IsFalse(Floor.Blocked(g.At, Floor.Body - 0.05f), $"inside something at {g.At}");
                 Assert.Less((g.At - was).magnitude, 0.12f, $"thrown from {was} to {g.At}");
-                if (g.At.y < -Floor.Deep) { in_ = true; Assert.IsTrue(Floor.InKitchen(g.At) || Floor.InNook(g.At)); } else out_ = true;
+                if (Floor.InKitchen(g.At)) { in_ = true; Assert.IsTrue(g.At.x < Floor.KitchenRight - Floor.Body + 0.01f || g.At.y > Floor.WayNear && g.At.y < Floor.WayFar, $"in the wall at {g.At}"); } else out_ = true;
             }
             Assert.IsTrue(out_ && in_);
         }

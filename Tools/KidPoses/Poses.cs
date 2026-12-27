@@ -77,7 +77,7 @@ static class Poses
             Doing_("eat-" + dish.Name.ToLower().Replace(" & ", "-").Replace(' ', '-'), 16, 0.1f, Kitchen.MealTime(dish.Food), (g, v) =>
             {
                 g.Now = Doing.Snacking; g.Snack = dish.Food; g.Clock = v;
-                g.At = Floor.Snacks(dish.Food, v); g.Turn = v < Kitchen.EatsAt(dish.Food) + 0.2f ? 180f : 0f;
+                g.At = Floor.Snacks(dish.Food, v); g.Turn = v < Kitchen.EatsAt(dish.Food) + 0.2f ? Floor.CookTurn : Floor.EatTurn;
             });
         // And after that.
         foreach (var dish in Kitchen.Menu) Doing_("fed-" + dish.Food.ToString().ToLower(), 4, 0.8f, 2.6f, (g, v) => { g.Now = Doing.Free; g.Fed = dish.Food; });

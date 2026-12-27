@@ -490,20 +490,20 @@ namespace Den.Tests
         {
             Spot shelf = default;
             foreach (var s in Floor.Spots) if (s.What == Use.Shelf) shelf = s;
-            var from = new[] { Floor.Mat, new Vector2(2.1f, 1.5f), new Vector2(-1.5f, -1.9f), new Vector2(1.9f, -0.9f), Floor.Seats[Red].From, Floor.Seats[Yellow].From, new Vector2(-0.2f, -3.1f), new Vector2(1.6f, -3.4f) };
+            var from = new[] { Floor.Mat, new Vector2(2.1f, 1.5f), new Vector2(-1.5f, -1.9f), new Vector2(1.9f, -0.9f), new Vector2(-4.2f, -2f), Floor.Seats[Red].From, Floor.Seats[Yellow].From, new Vector2(-0.2f, -3.1f), new Vector2(1.6f, -3.4f) };
             foreach (var start in from)
             {
                 var p = new Party();
                 var g = p.Guests[0];
                 g.Resume(0); g.Seat = -1; g.Set(Doing.Free); g.At = Floor.Clear(start);
                 g.Go(Use.Shelf);
-                for (float t = 0f; t < 6f && g.Now == Doing.Walking; t += Frame60) Run(p, Frame60 * 0.5f);
+                for (float t = 0f; t < 8f && g.Now == Doing.Walking; t += Frame60) Run(p, Frame60 * 0.5f);
                 Assert.Less((g.At - shelf.From).magnitude, 0.13f, $"from {start}");
                 Assert.AreEqual(Use.Shelf, g.Near(p, out _));
                 for (int seat = 0; seat < Floor.Seats.Length; seat++)
                 {
                     g.Seat = -1; g.At = shelf.From; g.Go(Use.Seat, seat);
-                    Run(p, 8f);
+                    Run(p, 10f);
                     Assert.AreEqual(seat, g.Seat); Assert.IsTrue(g.Now >= Doing.Seated && g.Now < Doing.Packing, $"seat {seat} from the shelf: {g.Now} at {g.At}");
                 }
             }
@@ -515,18 +515,27 @@ namespace Den.Tests
             var dice = new System.Random(4);
             for (int i = 0; i < 20000; i++)
             {
-                var p = new Vector2((float)dice.NextDouble() * 6.4f - 3.2f, -1.8f - (float)dice.NextDouble() * 2.6f);
+                var p = new Vector2((float)dice.NextDouble() * 8.6f - 5.4f, 2.4f - (float)dice.NextDouble() * 6.8f);
                 var q = Floor.Clear(p);
-                bool room = q.y >= -Floor.Deep + Floor.Body - 1e-3f, nook = q.x > Floor.NookLeft + Floor.Body - 1e-3f && q.x < Floor.NookRight - Floor.Body + 1e-3f && q.y > -Floor.Deep - Floor.NookDeep + Floor.Body - 1e-3f;
-                bool kitchen = q.x > Floor.KitchenLeft + Floor.Body - 1e-3f && q.x < Floor.KitchenRight - Floor.Body + 1e-3f && q.y > -Floor.Deep - Floor.KitchenDeep + Floor.Body - 1e-3f;
+                const float b = Floor.Body - 1e-3f;
+                bool Within(float x0, float x1, float z0, float z1) => q.x > x0 + b && q.x < x1 - b && q.y > z0 + b && q.y < z1 - b;
+                bool room = Within(-Floor.Wide, Floor.Wide, -Floor.Deep, Floor.Deep) || Within(Floor.KitchenRight - 1f, -Floor.Wide + 1f, Floor.WayNear, Floor.WayFar), nook = q.x > Floor.NookLeft + Floor.Body - 1e-3f && q.x < Floor.NookRight - Floor.Body + 1e-3f && q.y > -Floor.Deep - Floor.NookDeep + Floor.Body - 1e-3f;
+                bool kitchen = Within(Floor.KitchenLeft, Floor.KitchenRight, Floor.KitchenNear, Floor.KitchenFar);
                 Assert.IsTrue(room || nook || kitchen, $"{p} ends up at {q}");
             }
             // Straight at the wall on either side of it, nobody gets in; through the middle they do.
-            foreach (var (x, inside) in new[] { (-0.62f, false), (2.0f, false), (0.67f, true), (-0.2f, true), (1.5f, true), (-1.6f, true), (-0.9f, true), (-2.2f, true) })
+            foreach (var (x, inside) in new[] { (-0.62f, false), (2.0f, false), (0.67f, true), (-0.2f, true), (1.5f, true), (-1.6f, false), (-0.9f, false), (-2.2f, false) })
             {
                 var at = new Vector2(x, -2.1f);
                 for (int i = 0; i < 60; i++) at = Floor.Clear(at + Vector2.down * 0.02f);
                 Assert.AreEqual(inside, at.y < -Floor.Deep, $"{x} ends up at {at}");
+            }
+            // The same with the kitchen: in by the doorway, not over the bar.
+            foreach (var (z, inside) in new[] { (0.99f, true), (0.80f, true), (1.20f, true), (0.40f, false), (-0.9f, false), (-2.3f, false), (1.8f, false) })
+            {
+                var at = Floor.Clear(new Vector2(-2.7f, z));
+                for (int i = 0; i < 60; i++) at = Floor.Clear(at + Vector2.left * 0.02f);
+                Assert.AreEqual(inside, Floor.InKitchen(at), $"{z} ends up at {at}");
             }
         }
 

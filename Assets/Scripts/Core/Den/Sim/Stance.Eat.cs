@@ -86,7 +86,7 @@ namespace Den.Sim
             if (hot)
             {
                 // The microwave: the left hand has the door.
-                Vector3 door = For(g, Floor.MicroHinge + new Vector3(-Floor.MicroLeaf + 0.03f, Floor.MicroTall * 0.45f, 0.03f));
+                Vector3 door = For(g, Floor.MicroHandle);
                 Stretch(ref a, door, There(Kitchen.NextAt - 0.36f, Kitchen.NextAt - 0.16f, Kitchen.NextAt - 0.10f, Kitchen.NextAt + 0.15f), false, new Vector3(0.45f, 0.1f, 0.9f), new Vector3(0.9f, 0f, -0.45f));
                 Stretch(ref a, For(g, Floor.InMicro), Mathf.Max(There(Kitchen.NextAt, Kitchen.InAt - 0.02f, Kitchen.InAt + 0.02f, Kitchen.InAt + 0.32f), There(Kitchen.DingAt + 0.30f, Kitchen.OutAt - 0.02f, Kitchen.OutAt + 0.02f, Kitchen.OutAt + 0.32f)), true, ahead, inward);
                 Stretch(ref a, door, There(Kitchen.DingAt - 0.02f, Kitchen.DingAt + 0.10f, Kitchen.DingAt + 0.16f, Kitchen.DingAt + 0.42f), false, new Vector3(0.45f, 0.1f, 0.9f), new Vector3(0.9f, 0f, -0.45f));
