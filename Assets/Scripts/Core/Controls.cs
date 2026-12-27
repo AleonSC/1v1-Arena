@@ -92,13 +92,15 @@ public struct HandInput
     public float Zoom;
 }
 
-/// <summary>Someone with a staff in both hands, on a rope: where they lean and walk, and the side they swing at.</summary>
+/// <summary>Someone with a staff in both hands, on a rope: where they lean and walk, and the side they swing at or block.</summary>
 public struct StaffInput
 {
     /// <summary>x = lean right, y = walk on. Length ≤ 1 on a stick, each -1 to 1 on keys.</summary>
     public Vector2 Move;
     /// <summary>Pressed this frame.</summary>
     public bool Left, Right;
+    /// <summary>Held down.</summary>
+    public bool BlockLeft, BlockRight;
 }
 
 /// <summary>A ninja: runs, climbs, fights and sneaks. See Controls.LocalNinja.</summary>
@@ -208,9 +210,9 @@ public struct PointerEvent
 ///   Gamepad: left stick cursor, A click, B cancel, LB / RB tools, X next weapon, right stick and triggers view, Y switch it
 ///
 /// Tightrope uses Controls.LocalStaff(who):
-///   Player 1: W S walk, A D lean, left click (or Q) swing left, right click (or E) swing right
-///   Player 2: Arrows, comma (or numpad 1) swing left, period (or numpad 3) swing right
-///   Gamepad: left stick, LT or LB swing left, RT or RB swing right
+///   Player 1: W S walk, A D lean, left click (or Z) swing left, right click (or C) swing right, Q block left, E block right
+///   Player 2: Arrows, comma (or numpad 1) swing left, period (or numpad 3) swing right, K (or numpad 4) block left, L (or numpad 6) block right
+///   Gamepad: left stick, LT swing left, RT swing right, LB block left, RB block right
 ///
 /// Moonshadow uses Controls.LocalNinja(who):
 ///   Player 1: W A S D, mouse look, left click light, right click heavy, Q block, E ability, R (or 1) and F (or 2) tools,
@@ -719,12 +721,16 @@ public static class Controls
             input.Move += KeyAxis(0);
             input.Left |= SwingMousePressed() || FpsKeyPressed(StaffLeft0);
             input.Right |= CancelMousePressed() || FpsKeyPressed(StaffRight0);
+            input.BlockLeft |= FpsKeyHeld(StaffBlockLeft0);
+            input.BlockRight |= FpsKeyHeld(StaffBlockRight0);
         }
         if (who != 0)
         {
             input.Move += KeyAxis(1);
             input.Left |= FpsKeyPressed(StaffLeft1);
             input.Right |= FpsKeyPressed(StaffRight1);
+            input.BlockLeft |= FpsKeyHeld(StaffBlockLeft1);
+            input.BlockRight |= FpsKeyHeld(StaffBlockRight1);
         }
         input.Move = new Vector2(Mathf.Clamp(input.Move.x, -1f, 1f), Mathf.Clamp(input.Move.y, -1f, 1f));
         return input;
@@ -1000,7 +1006,8 @@ public static class Controls
     static readonly Key[] HandBack0 = { Key.Q }, HandNext0 = { Key.E }, HandWeapon0 = { Key.F, Key.Tab };
     static readonly Key[] HandHold1 = { Key.Enter, Key.NumpadEnter, Key.RightCtrl }, HandCancel1 = { Key.RightShift, Key.Numpad0 };
     static readonly Key[] HandBack1 = { Key.Comma, Key.Numpad7 }, HandNext1 = { Key.Period, Key.Numpad9 }, HandWeapon1 = { Key.Slash, Key.NumpadPeriod };
-    static readonly Key[] StaffLeft0 = { Key.Q }, StaffRight0 = { Key.E }, StaffLeft1 = { Key.Comma, Key.Numpad1 }, StaffRight1 = { Key.Period, Key.Numpad3 };
+    static readonly Key[] StaffLeft0 = { Key.Z }, StaffRight0 = { Key.C }, StaffLeft1 = { Key.Comma, Key.Numpad1 }, StaffRight1 = { Key.Period, Key.Numpad3 };
+    static readonly Key[] StaffBlockLeft0 = { Key.Q }, StaffBlockRight0 = { Key.E }, StaffBlockLeft1 = { Key.K, Key.Numpad4 }, StaffBlockRight1 = { Key.L, Key.Numpad6 };
     static readonly Key[] NinjaFirst0 = { Key.R, Key.Digit1 }, NinjaSecond0 = { Key.F, Key.Digit2 }, NinjaUse0 = { Key.X };
     static readonly Key[] NinjaHeavy1 = { Key.O, Key.NumpadPlus }, NinjaGuard1 = { Key.U, Key.NumpadMinus }, NinjaAbility1 = { Key.H, Key.NumpadPeriod };
     static readonly Key[] NinjaFirst1 = { Key.Y, Key.Numpad7 }, NinjaSecond1 = { Key.P, Key.Numpad9 }, NinjaUse1 = { Key.N, Key.Numpad3 }, NinjaDash1 = { Key.Period, Key.Numpad2 }, NinjaSneak1 = { Key.Comma, Key.Numpad1 };
@@ -1352,8 +1359,10 @@ public static class Controls
         var p = Pad(who);
         if (p == null) return;
         input.Move += p.leftStick.ReadValue() + p.dpad.ReadValue();
-        input.Left |= p.leftTrigger.wasPressedThisFrame || p.leftShoulder.wasPressedThisFrame;
-        input.Right |= p.rightTrigger.wasPressedThisFrame || p.rightShoulder.wasPressedThisFrame;
+        input.Left |= p.leftTrigger.wasPressedThisFrame;
+        input.Right |= p.rightTrigger.wasPressedThisFrame;
+        input.BlockLeft |= p.leftShoulder.isPressed;
+        input.BlockRight |= p.rightShoulder.isPressed;
     }
 
     static readonly bool[] stickDash = new bool[3];
@@ -1434,7 +1443,8 @@ public static class Controls
     static readonly KeyCode[] HandBack0 = { KeyCode.Q }, HandNext0 = { KeyCode.E }, HandWeapon0 = { KeyCode.F, KeyCode.Tab };
     static readonly KeyCode[] HandHold1 = { KeyCode.Return, KeyCode.KeypadEnter, KeyCode.RightControl }, HandCancel1 = { KeyCode.RightShift, KeyCode.Keypad0 };
     static readonly KeyCode[] HandBack1 = { KeyCode.Comma, KeyCode.Keypad7 }, HandNext1 = { KeyCode.Period, KeyCode.Keypad9 }, HandWeapon1 = { KeyCode.Slash, KeyCode.KeypadPeriod };
-    static readonly KeyCode[] StaffLeft0 = { KeyCode.Q }, StaffRight0 = { KeyCode.E }, StaffLeft1 = { KeyCode.Comma, KeyCode.Keypad1 }, StaffRight1 = { KeyCode.Period, KeyCode.Keypad3 };
+    static readonly KeyCode[] StaffLeft0 = { KeyCode.Z }, StaffRight0 = { KeyCode.C }, StaffLeft1 = { KeyCode.Comma, KeyCode.Keypad1 }, StaffRight1 = { KeyCode.Period, KeyCode.Keypad3 };
+    static readonly KeyCode[] StaffBlockLeft0 = { KeyCode.Q }, StaffBlockRight0 = { KeyCode.E }, StaffBlockLeft1 = { KeyCode.K, KeyCode.Keypad4 }, StaffBlockRight1 = { KeyCode.L, KeyCode.Keypad6 };
     static readonly KeyCode[] NinjaFirst0 = { KeyCode.R, KeyCode.Alpha1 }, NinjaSecond0 = { KeyCode.F, KeyCode.Alpha2 }, NinjaUse0 = { KeyCode.X };
     static readonly KeyCode[] NinjaHeavy1 = { KeyCode.O, KeyCode.KeypadPlus }, NinjaGuard1 = { KeyCode.U, KeyCode.KeypadMinus }, NinjaAbility1 = { KeyCode.H, KeyCode.KeypadPeriod };
     static readonly KeyCode[] NinjaFirst1 = { KeyCode.Y, KeyCode.Keypad7 }, NinjaSecond1 = { KeyCode.P, KeyCode.Keypad9 }, NinjaUse1 = { KeyCode.N, KeyCode.Keypad3 }, NinjaDash1 = { KeyCode.Period, KeyCode.Keypad2 }, NinjaSneak1 = { KeyCode.Comma, KeyCode.Keypad1 };

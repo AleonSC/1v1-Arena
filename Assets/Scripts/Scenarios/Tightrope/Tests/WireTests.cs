@@ -10,6 +10,7 @@ namespace Wire.Tests
     {
         const float Dt = 1f / 60f;
         static readonly Pad Left = new Pad { Left = true }, Right = new Pad { Right = true };
+        static readonly Pad BlockLeft = new Pad { BlockLeft = true }, BlockRight = new Pad { BlockRight = true };
 
         static void Run(WireSim sim, float seconds, Pad a = default, Pad b = default)
         {
@@ -131,6 +132,77 @@ namespace Wire.Tests
             Run(sim, 0.6f);
             Assert.AreEqual(1, Count(sim, Happening.Whiff));
             Assert.Greater(Mathf.Abs(sim.Walkers[0].Lean), Mathf.Abs(sim.Walkers[1].Lean));
+        }
+
+        /// <summary>They face each other: a swing to the left comes at the rival's right.</summary>
+        [Test]
+        public void ABlockStopsWhatComesFromThatSideOnly([Values(0, 1)] int who, [Values(false, true)] bool swingRight, [Values(false, true)] bool blockRight)
+        {
+            var sim = FaceToFace();
+            Pad swing = swingRight ? Right : Left, block = blockRight ? BlockRight : BlockLeft;
+            sim.Step(who == 0 ? swing : block, who == 1 ? swing : block, Dt);
+            Run(sim, 0.5f, who == 1 ? block : default, who == 0 ? block : default);
+            bool stopped = swingRight != blockRight;
+            Assert.AreEqual(stopped ? 1 : 0, Count(sim, Happening.Block));
+            Assert.AreEqual(stopped ? 0 : 1, Count(sim, Happening.Hit));
+            float lean = Mathf.Abs(sim.Walkers[1 - who].Lean);
+            if (stopped) Assert.Less(lean, 5f, "hardly bothers them");
+            else Assert.Greater(lean, 6f, "tips them");
+        }
+
+        [Test]
+        public void ABlockHasToBeUpInTime([Values(0.1f, 0.2f, 0.34f)] float late)
+        {
+            var sim = FaceToFace();
+            sim.Step(Left, default, Dt);
+            Run(sim, late);
+            Run(sim, 0.4f, default, BlockRight);
+            Assert.AreEqual(late < 0.3f ? 1 : 0, Count(sim, Happening.Block));
+            Assert.AreEqual(late < 0.3f ? 0 : 1, Count(sim, Happening.Hit));
+        }
+
+        [Test]
+        public void ChangingSidesTakesTimeAndTheLastOnePressedCounts()
+        {
+            var sim = FaceToFace();
+            var w = sim.Walkers[0];
+            Run(sim, 0.2f, BlockLeft);
+            Assert.IsTrue(w.Blocks);
+            Assert.AreEqual(-1, w.Guard);
+            var both = new Pad { BlockLeft = true, BlockRight = true };
+            Run(sim, Rules.GuardUp * 1.5f, both);
+            Assert.IsFalse(w.Blocks, "on its way over");
+            Run(sim, Rules.GuardUp, both);
+            Assert.IsTrue(w.Blocks);
+            Assert.AreEqual(1, w.Guard);
+            Run(sim, 0.3f, BlockLeft);
+            Assert.AreEqual(-1, w.Guard, "let go of the right one");
+            Run(sim, 0.2f);
+            Assert.AreEqual(0, w.Guard);
+        }
+
+        [Test]
+        public void ASwingOpensTheBlock()
+        {
+            var sim = FaceToFace(4f);
+            Run(sim, 0.2f, BlockLeft);
+            sim.Step(new Pad { BlockLeft = true, Right = true }, default, Dt);
+            Assert.IsFalse(sim.Walkers[0].Blocks);
+            Run(sim, Rules.SwingTime - 0.05f, BlockLeft);
+            Assert.IsFalse(sim.Walkers[0].Blocks, "still swinging");
+            Run(sim, 0.25f, BlockLeft);
+            Assert.IsTrue(sim.Walkers[0].Blocks, "back up by itself");
+        }
+
+        [Test]
+        public void NobodyCanHideBehindABlock([Values(false, true)] bool right)
+        {
+            var sim = FaceToFace(4f);
+            Run(sim, 1f, right ? BlockRight : BlockLeft);
+            Assert.Less(Mathf.Abs(sim.Walkers[0].Lean), Rules.Steady + 3f, "a moment is fine");
+            Run(sim, 5f, right ? BlockRight : BlockLeft);
+            Assert.AreEqual(2, sim.Outcome);
+            Assert.AreEqual(right ? 1 : -1, (int)Mathf.Sign(sim.Walkers[0].Lean), "it tips them to the side they hold it on");
         }
 
         [Test]
