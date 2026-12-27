@@ -7,7 +7,7 @@ namespace Posts
     /// <summary>What Post Haste is painted with: ink, paper, and the shapes. Loaded the first time it is played, then kept.</summary>
     public static class PostsLook
     {
-        public static readonly Color Paper = new Color(0.945f, 0.925f, 0.872f), Ink = PostsMarks.Black, Grey = new Color(0.36f, 0.36f, 0.36f);
+        public static readonly Color Paper = new Color(0.945f, 0.925f, 0.872f), Ink = PostsMarks.Black, Gold = PostsMarks.Gold, Grey = new Color(0.36f, 0.36f, 0.36f);
         /// <summary>The red of a seal, which isn't anybody's.</summary>
         public static readonly Color Seal = new Color(0.72f, 0.10f, 0.08f);
         public static Color Of(int player) => PostsMarks.Players[player];

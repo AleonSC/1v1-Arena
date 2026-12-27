@@ -36,12 +36,23 @@ namespace Posts.Sim
         public const float Combo = 0.8f;
         /// <summary>A button pressed too early still counts for this long.</summary>
         public const float Early = 0.34f;
+        /// <summary>For so long the limb that is about to hit lights up.</summary>
+        public const float Flash = 0.24f;
 
-        // Blocking: how much of a blow comes through. Held; aimed at where it comes from; aimed somewhere else
+        // Pretending
+        /// <summary>A test jab starts like any other, and is taken back after this long. What it costs of the balance.</summary>
+        public const float Pull = 0.26f, Testing = 0.03f;
+        /// <summary>How much of a fake out it is worth to land one, to not be there, and to block: aimed, and with both arms up. 1 is a whole one.</summary>
+        public static readonly float[] Landed = { 0.20f, 0.45f, 0.30f };
+        public const float Dodged = 0.34f, Parry = 0.34f, Covered = 0.14f;
+        /// <summary>That long before it lands is too late to make another one out of it. That much quicker the other one is.</summary>
+        public const float Commit = 0.05f, Rush = 1.2f;
+
+        // Blocking: how much of a blow comes through. Both arms up; aimed at where it comes from; aimed somewhere else
         public const float Block = 0.22f, Aimed = 0.03f, Wrong = 0.5f;
         /// <summary>How long the arms take to come up, and from where on they count.</summary>
         public const float Raise = 0.10f, Up = 0.6f;
-        /// <summary>How far the stick has to be over, for an aimed block.</summary>
+        /// <summary>How far the stick has to be over, for a block.</summary>
         public const float Push = 0.5f;
 
         // Dodging: the body follows the stick on a spring, as in Ricochet

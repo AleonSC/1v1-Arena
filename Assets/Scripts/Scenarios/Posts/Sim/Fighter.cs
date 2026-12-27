@@ -2,20 +2,22 @@ using UnityEngine;
 
 namespace Posts.Sim
 {
-    /// <summary>What somebody is up to. Blocking isn't one of them: that is Stand, with the arms up.</summary>
+    /// <summary>What somebody is up to. Blocking isn't one of them: that is Stand or Dodge, with the arms up.</summary>
     public enum Act { Stand, Dodge, Hop, Blow, Hurt, Wobble, Out }
 
-    /// <summary>What two hands ask for in one step. The stick: x to their right, y up.</summary>
+    /// <summary>What two hands ask for in one step. The sticks: x to their right, y up.</summary>
     public struct Stick
     {
-        /// <summary>Length ≤ 1. While dodging it is where the body goes, while blocking where the arms do.</summary>
-        public Vector2 Move;
-        /// <summary>Held. High and Low make the next punch a hook, or a kick.</summary>
-        public bool Left, Right, High, Low, Block, Dodge;
+        /// <summary>Length ≤ 1. Where the body goes while Dodge is held, and where the arms go, whatever else is held.</summary>
+        public Vector2 Move, Arms;
+        /// <summary>Held. High and Low make the next punch a hook, or a kick. Fake makes another blow out of the one that is coming, and with Dodge a punch that only pretends.</summary>
+        public bool Left, Right, High, Low, Fake, Dodge;
 
-        public int Buttons => (Left ? 1 : 0) | (Right ? 2 : 0) | (High ? 4 : 0) | (Low ? 8 : 0) | (Block ? 16 : 0) | (Dodge ? 32 : 0);
+        /// <summary>To a side: a punch from there. Down: a kick. Up: a little of everything.</summary>
+        public bool Block => Arms.sqrMagnitude >= Rules.Push * Rules.Push;
+        public int Buttons => (Left ? 1 : 0) | (Right ? 2 : 0) | (High ? 4 : 0) | (Low ? 8 : 0) | (Fake ? 16 : 0) | (Dodge ? 32 : 0);
         public const int All = 63;
-        public static Stick From(Vector2 move, int buttons) => new Stick { Move = move, Left = (buttons & 1) != 0, Right = (buttons & 2) != 0, High = (buttons & 4) != 0, Low = (buttons & 8) != 0, Block = (buttons & 16) != 0, Dodge = (buttons & 32) != 0 };
+        public static Stick From(Vector2 move, Vector2 arms, int buttons) => new Stick { Move = move, Arms = arms, Left = (buttons & 1) != 0, Right = (buttons & 2) != 0, High = (buttons & 4) != 0, Low = (buttons & 8) != 0, Fake = (buttons & 16) != 0, Dodge = (buttons & 32) != 0 };
     }
 
     /// <summary>Numbers written one after the other, and read back in the same order by the same lines.</summary>
@@ -45,12 +47,17 @@ namespace Posts.Sim
         public Vector3 Spot;
         /// <summary>How long ago it was broken off. Long ago: it wasn't.</summary>
         public float Broken;
+        /// <summary>It only pretends. Nobody can see that from it until it is taken back.</summary>
+        public bool Test;
         public static readonly Limb None = new Limb { T = 9f, Broken = 9f };
+
+        /// <summary>How brightly it lights up, 0 to 1: here comes something.</summary>
+        public float Glint { get { float u = T / Rules.Flash; return u >= 1f || Broken < 1f ? 0f : 1f - u * u; } }
 
         internal void Pass(ref Tape t)
         {
             int kind = (int)Kind, went = (int)Went;
-            t.Pass(ref kind, 0, 2); t.Pass(ref this.T); t.Pass(ref went, 0, (int)Went.Stopped); t.Pass(ref Spot); t.Pass(ref Broken);
+            t.Pass(ref kind, 0, 2); t.Pass(ref this.T); t.Pass(ref went, 0, (int)Went.Stopped); t.Pass(ref Spot); t.Pass(ref Broken); t.Pass(ref Test);
             Kind = (Blow)kind; Went = (Went)went;
         }
     }
@@ -70,6 +77,10 @@ namespace Posts.Sim
         public readonly Limb[] Limbs = { Limb.None, Limb.None, Limb.None, Limb.None };
         /// <summary>How much longer than usual it takes them to come back from it.</summary>
         public float Late;
+        /// <summary>It came in place of another one, and is quicker for it.</summary>
+        public bool Rushed;
+        /// <summary>How much of a fake out they have saved up. 1: they can.</summary>
+        public float Trick;
 
         /// <summary>How far the body hangs over to the right (x), and, less than 0, how far it is down (y).</summary>
         public Vector2 Lean, LeanVel;
@@ -89,7 +100,7 @@ namespace Posts.Sim
         public float LoadLeft;
         /// <summary>How far that can be seen: x high, y low.</summary>
         public Vector2 Cocked;
-        /// <summary>A blow that waits for its turn: its kind, and 3 more for the right hand. -1: none.</summary>
+        /// <summary>A blow that waits for its turn: its kind, and 3 more for the right hand. 6 and 7: a test jab, left and right. -1: none.</summary>
         public int Queued = -1;
         public float QueuedFor;
 
@@ -120,10 +131,12 @@ namespace Posts.Sim
         /// <summary>How high the feet are off the posts.</summary>
         public float Air => Act == Act.Hop ? High(T / Rules.HopFor) : 0f;
         internal static float High(float u) => 4f * Mathf.Clamp01(u) * (1f - Mathf.Clamp01(u)) * Rules.HopHigh;
-        public bool Blocking => Act == Act.Stand && Guard >= Rules.Up;
+        public bool Blocking => Ready && Guard >= Rules.Up;
         /// <summary>On the posts, and in command of themselves.</summary>
         public bool Ready => Act == Act.Stand || Act == Act.Dodge;
         public bool Hitting => Act == Act.Blow && Limbs[Hand].Went == Went.Coming;
+        /// <summary>Can they still make another blow out of the one that is coming?</summary>
+        public bool CanFake => Trick >= 1f && Hitting && !Limbs[Hand].Test && T < Rules.Lands[(int)Limbs[Hand].Kind] - Rules.Commit;
 
         /// <summary>Would this one miss them, the way they are now?</summary>
         public bool Clear(Blow kind) => kind == Blow.Kick ? Air > Rules.Over : Low > Rules.Under || kind == Blow.Jab && Mathf.Abs(Lean.x) > Rules.Slip;
@@ -139,17 +152,17 @@ namespace Posts.Sim
 
         // ---------------------------------------------------------------- over the network
 
-        public const int Size = 65;
+        public const int Size = 73;
 
         void Pass(ref Tape t)
         {
             int act = (int)Act, by = (int)By, before = (int)Before, buttons = Held.Buttons;
-            t.Pass(ref act, 0, (int)Act.Out); t.Pass(ref T); t.Pass(ref Hand, 0, 1); for (int k = 0; k < 4; k++) Limbs[k].Pass(ref t); t.Pass(ref Late);
+            t.Pass(ref act, 0, (int)Act.Out); t.Pass(ref T); t.Pass(ref Hand, 0, 1); for (int k = 0; k < 4; k++) Limbs[k].Pass(ref t); t.Pass(ref Late); t.Pass(ref Rushed); t.Pass(ref Trick);
             t.Pass(ref Lean); t.Pass(ref LeanVel); t.Pass(ref Strain); t.Pass(ref Sprung); t.Pass(ref Away); t.Pass(ref Guard); t.Pass(ref Aim);
-            t.Pass(ref Loaded, 0, 2); t.Pass(ref LoadLeft); t.Pass(ref Cocked); t.Pass(ref Queued, -1, 5); t.Pass(ref QueuedFor);
+            t.Pass(ref Loaded, 0, 2); t.Pass(ref LoadLeft); t.Pass(ref Cocked); t.Pass(ref Queued, -1, 7); t.Pass(ref QueuedFor);
             t.Pass(ref by, 0, 2); t.Pass(ref ByHand, 0, 1); t.Pass(ref before, 0, 2); t.Pass(ref BeforeHand, 0, 1); t.Pass(ref SinceBefore); t.Pass(ref Cut); t.Pass(ref Knocked); t.Pass(ref SinceHurt); t.Pass(ref SinceBlock); t.Pass(ref SinceDodge); t.Pass(ref Edge);
-            t.Pass(ref Health); t.Pass(ref Breath); t.Pass(ref Won); t.Pass(ref Held.Move); t.Pass(ref buttons, 0, Stick.All);
-            Act = (Act)act; By = (Blow)by; Before = (Blow)before; Held = Stick.From(Held.Move, buttons);
+            t.Pass(ref Health); t.Pass(ref Breath); t.Pass(ref Won); t.Pass(ref Held.Move); t.Pass(ref Held.Arms); t.Pass(ref buttons, 0, Stick.All);
+            Act = (Act)act; By = (Blow)by; Before = (Blow)before; Held = Stick.From(Held.Move, Held.Arms, buttons);
         }
 
         public void Save(float[] d, int at) { var t = new Tape(d, at, true); Pass(ref t); }
