@@ -330,6 +330,7 @@ public partial class GameManager
     int dresser, wearRow;
     Outfit trying;       // what they've got on while they look: it may have something they haven't won yet
     float wearHeld;
+    bool ownedOnly;      // the wardrobe passes over what isn't theirs yet
     Rect closetButton;   // on the screen, or empty
 
     /// <summary>Off to the closet, wherever they are.</summary>
@@ -359,6 +360,7 @@ public partial class GameManager
     {
         int who = Devices(p);
         if (Controls.LocalPressed(who, Controls.Action)) { CloseWardrobe(p); return; }
+        if (Controls.InfoPressed(who)) OwnedOnly();
         if (Controls.LocalPressed(who, Controls.Up)) WearRow(wearRow - 1);
         if (Controls.LocalPressed(who, Controls.Down)) WearRow(wearRow + 1);
         int way = (Controls.LocalHeld(who, Controls.Right) ? 1 : 0) - (Controls.LocalHeld(who, Controls.Left) ? 1 : 0);
@@ -374,13 +376,20 @@ public partial class GameManager
         Sfx.PlayLocal(Sound.Click, 0.4f, 1.3f);
     }
 
+    void OwnedOnly()
+    {
+        ownedOnly = !ownedOnly;
+        if (ownedOnly) trying = profiles[Slot(dresser)].Outfit; // what isn't theirs goes back on the hook
+        Sfx.PlayLocal(Sound.Click, 0.6f, ownedOnly ? 1.3f : 0.9f);
+    }
+
     void Try(int way)
     {
         if (way == 0) return;
         var wear = (Wear)wearRow;
         var all = Locker.All(wear);
-        trying[wear] = (trying[wear] + way + all.Length) % all.Length;
         var of = profiles[Slot(dresser)];
+        trying[wear] = Locker.Step(wear, trying[wear], way, of.Record, ownedOnly);
         if (of.Record.Has(all[trying[wear]])) of.Outfit[wear] = trying[wear];
         Sfx.PlayLocal(Sound.Click, 0.6f, 1.1f);
     }
@@ -445,7 +454,10 @@ public partial class GameManager
             Pixel.Bar(new Rect(foot.x + 90, foot.y + 46, foot.width - 250, 20), done / (float)chosen.Count, Pixel.Gold);
             UI.Pixels(new Rect(foot.xMax - 144, foot.y + 41, 110, 30), $"{done} / {chosen.Count}", 28, Pixel.Mist, TextAnchor.MiddleLeft);
         }
-        if (Pixel.Button(new Rect(r.x + 20, r.yMax - 74, r.width - 40, 50), "DONE")) CloseWardrobe(dresser);
+        const float filter = 430f;
+        string key = Devices(dresser) == 1 ? "R-SHIFT / Y" : "Q / Y";
+        if (Pixel.Button(new Rect(r.x + 20, r.yMax - 74, filter, 50), $"OWNED ONLY: {(ownedOnly ? "ON" : "OFF")} ({key})", 28, on: ownedOnly)) OwnedOnly();
+        if (Pixel.Button(new Rect(r.x + 32 + filter, r.yMax - 74, r.width - 52 - filter, 50), "DONE")) CloseWardrobe(dresser);
     }
 
     // ------------------------------------------------------------------ over it all
