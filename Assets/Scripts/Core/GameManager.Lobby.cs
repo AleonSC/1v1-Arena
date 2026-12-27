@@ -140,7 +140,7 @@ public partial class GameManager
         HearArcade(body, least, -1);
     }
 
-    public const int PersonSize = 36 + Outfit.Floats;
+    public const int PersonSize = 37 + Outfit.Floats;
 
     /// <summary>Everything about a guest that the other machines have to know.</summary>
     float[] Person(int p)
@@ -157,6 +157,7 @@ public partial class GameManager
         told.Add(g.Hover); told.Add(g.Put); told.Add(g.Pick);
         told.Add((float)g.Snack); told.Add((float)g.Fed);
         told.Add(g.Parcels * 2 + (g.Letter ? 1 : 0));
+        told.Add(g.Spread * (Catalogue.PerSpread + 1) + g.Finger);
         told.Add((float)g.Lens); told.Add(g.Yaw); told.Add(g.Pitch); told.Add(g.Shots);
         (Mine(p) ? Wears(p) : worn[p]).Write(told);
         return told.ToArray();
@@ -188,6 +189,9 @@ public partial class GameManager
         g.Snack = (Food)Whole(0, Kitchen.Menu.Length); g.Fed = (Food)Whole(0, Kitchen.Menu.Length);
         int mail = Whole(0, 2 * Catalogue.Count + 1);
         g.Letter = (mail & 1) != 0; g.Parcels = mail >> 1;
+        int open = Whole(0, Catalogue.Spreads.Length * (Catalogue.PerSpread + 1) - 1);
+        g.Point(open / (Catalogue.PerSpread + 1), open % (Catalogue.PerSpread + 1));
+        if (!here) g.Turned = 99f; // that was before we saw them
         g.Lens = (Lens)Whole(0, (int)Lens.Selfie);
         if (g.Now != Doing.Free) g.Lens = Lens.None;
         farAim[p] = new Vector2(Next(), Mathf.Clamp(Next(), -Snap.Steepest, Snap.Steepest));
@@ -211,6 +215,7 @@ public partial class GameManager
         g.Turn = Mathf.LerpAngle(g.Turn, farTurn[p], k);
         g.Yaw = Mathf.LerpAngle(g.Yaw, farAim[p].x, k); g.Pitch = Mathf.Lerp(g.Pitch, farAim[p].y, k);
         g.Since += dt;
+        g.Leaf(dt);
         g.Steps = Mathf.Lerp(g.Steps, farSteps[p], Mathf.Abs(farSteps[p] - g.Steps) > 1f ? 1f : k);
     }
 
