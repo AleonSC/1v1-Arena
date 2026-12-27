@@ -472,10 +472,13 @@ namespace Den.Sim
                 case Doing.Unboxing: a = Unbox(t, g.Clock); glance = Q.Ease(Guest.OpenedAt, Guest.OpenedAt + 0.4f, g.Clock); if (g.Clock > Guest.OpenedAt - 0.5f) Mouth = g.Clock > Guest.OpenedAt ? Mouth.Grin : Mouth.Oh; break;
                 default: a = Walk(t, g.Steps, g.Pace); break;
             }
+            if (!g.Down) Duck(ref a, g.Low);
             After(ref a, g, t);
             Shoot(ref a, g, t);
             if (g.Mood > 0f) { a = Cheer(a, t, Q.Ease(Mathf.Min(1f, g.Mood * 3f))); Mouth = Mouth.Grin; }
             else if (g.Mood < 0f) { a = Sulk(a, t, Q.Ease(Mathf.Min(1f, -g.Mood * 2f))); Mouth = Mouth.Oh; }
+
+            if (!g.Down) Gesture(ref a, g, ref glance);
 
             // Head and shoulders turn to what they look at, as far as a neck lets them.
             Vector3 to = eyes - new Vector3(g.At.x, a.Hips.y + 0.55f, g.At.y);

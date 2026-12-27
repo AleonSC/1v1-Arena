@@ -15,6 +15,8 @@ namespace Den.Sim
         public const float Draws = 0.42f, Throws = 1.22f, Lands = 1.76f, Pulls = 0.46f, Stows = 0.54f;
         /// <summary>When the cord begins to sink to the floor, and how long it takes.</summary>
         const float Sinks = 1.5f, SinkTime = 0.75f;
+        /// <summary>How long it takes to crouch, and how much slower they are then. And how far a stick has to be pushed before they walk.</summary>
+        public const float DuckTime = 0.2f, DuckPace = 0.5f, Pushed = 0.15f;
         public const float LeanTime = 0.55f, CloseTime = 0.4f, MailTime = 1.75f, LiftTime = 1.05f, UnboxTime = 3.6f;
         /// <summary>When the envelope is through the slot, when the parcel is off the floor, and when what was in it is on them.</summary>
         public const float MailedAt = 1.2f, LiftedAt = 0.55f, OpenedAt = 1.9f;
@@ -52,6 +54,15 @@ namespace Den.Sim
         public Lens Lens;
         public float Yaw, Pitch, Since = 99f;
         public int Shots;
+
+        /// <summary>Their player wants them to crouch, and how far down they are, 0 to 1.</summary>
+        public bool Ducks;
+        public float Low;
+        /// <summary>The emote they're at, for how many seconds, and how much of it there is to see, 0 to 1: it comes and goes smoothly. See Emotes.</summary>
+        public Emote Emote;
+        public float Act, Shown;
+        Emote next; // once this one is out of the way
+        bool ends;
 
         /// <summary>The match that their machine runs, and against whom: its number, or 0 for none.</summary>
         public int Match, Against = -1;
@@ -94,15 +105,45 @@ namespace Den.Sim
         public void Arrive()
         {
             At = Floor.Porch; Turn = 180f; Pace = 0f; Seat = -1; Goal = Use.None; Mood = 0f; Sold = false; Hover = 3; Put = Pick = 0; waited = 0f;
+            Still();
             Set(Doing.Entering);
         }
 
-        public void Vanish() { Set(Doing.Away); Seat = -1; Pace = 0f; Mood = 0f; Match = 0; Against = View = -1; Put = Pick = 0; Snack = Fed = Food.None; }
+        public void Vanish() { Set(Doing.Away); Seat = -1; Pace = 0f; Mood = 0f; Match = 0; Against = View = -1; Put = Pick = 0; Snack = Fed = Food.None; Still(); }
+
+        /// <summary>Up straight, and no emote.</summary>
+        void Still() { Ducks = ends = false; Low = Act = Shown = 0f; Emote = next = Emote.None; }
+
+        /// <summary>They stand or walk about with nothing in their hands.</summary>
+        public bool Idle => Now == Doing.Free && Lens == Lens.None;
+
+        /// <summary>Does an emote, after the one they're at. Walking off ends it, and so does anything else they do.</summary>
+        public void Show(Emote what)
+        {
+            if (!Idle) return;
+            if (Emote == Emote.None) { Emote = what; Act = 0f; ends = false; }
+            else { next = what; ends = true; }
+        }
+
+        /// <summary>Down or up again, and on with the emote.</summary>
+        void Pose(float dt, bool walks)
+        {
+            if (!Idle) Ducks = false;
+            Low = Mathf.MoveTowards(Low, Ducks ? 1f : 0f, dt / DuckTime);
+            if (!Idle || walks) next = Emote.None;
+            if (Emote == Emote.None) return;
+            Act += dt;
+            ends |= !Idle || walks || Act > Emotes.Long(Emote) - Emotes.Fade;
+            Shown = Mathf.MoveTowards(Shown, ends ? 0f : 1f, dt / Emotes.Fade);
+            if (!ends || Shown > 0f) return;
+            Emote = next; next = Emote.None; Act = 0f; ends = false;
+        }
 
         /// <summary>Puts them into a seat, with the controller plugged in if it's at a TV: they've just come back from a match.</summary>
         public void Resume(int seat)
         {
             Seat = seat; At = Floor.Seats[seat].At; Turn = Floor.Seats[seat].Turn; Pace = 0f;
+            Still();
             Set(Floor.Seats[seat].Plays ? Doing.Linked : Doing.Seated);
         }
 
@@ -191,6 +232,7 @@ namespace Den.Sim
             Clock += dt;
             Since += dt;
             Mood = Mathf.MoveTowards(Mood, 0f, dt);
+            Pose(dt, stick.magnitude > Pushed);
             if (Pick != 0 && (PickFor -= dt) <= 0f) Pick = 0;
             switch (Now)
             {
@@ -208,9 +250,9 @@ namespace Den.Sim
                     if (Clock > GreetTime || Clock > 0.7f && stick.sqrMagnitude > 0.1f) Set(Doing.Free);
                     break;
                 case Doing.Free:
-                    float push = Mathf.Min(1f, stick.magnitude) * (Lens == Lens.None ? 1f : Snap.Pace);
+                    float push = Mathf.Min(1f, stick.magnitude) * (Lens == Lens.None ? 1f : Snap.Pace) * Mathf.Lerp(1f, DuckPace, Low);
                     if (face.HasValue) Turn = Toward(Turn, face.Value, 720f * dt);
-                    if (push > 0.15f)
+                    if (stick.magnitude > Pushed)
                     {
                         if (!face.HasValue) Turn = Toward(Turn, Facing(stick), 720f * dt);
                         bool back = face.HasValue && Mathf.Abs(Mathf.DeltaAngle(face.Value, Facing(stick))) > 100f;
