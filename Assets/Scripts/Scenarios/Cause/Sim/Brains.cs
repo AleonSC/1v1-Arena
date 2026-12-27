@@ -406,7 +406,7 @@ namespace TrafficStop.Sim
                     if (sim.Opened[i]) continue;
                     // On the other side of the car, or built in, there's hardly time for it.
                     float far = Car.Spots[i].At.x > 0.1f == o.At.x > 0f ? 0f : 0.25f;
-                    float worth = belief[i] * (Car.Spots[i].Holds > 1 ? By(1f, 1.15f) : 1f) * (1f - (Car.Spots[i].Hard ? 0.2f : 0f) - far) * Roll(By(0.55f, 0.85f), 1f);
+                    float worth = belief[i] * (Car.Spots[i].Holds > 2 ? By(1f, 1.15f) : 1f) * (1f - (Car.Spots[i].Hard ? 0.2f : 0f) - far) * Roll(By(0.55f, 0.85f), 1f);
                     if (worth > best) { best = worth; aim = i; }
                 }
                 if (aim < 0) return;

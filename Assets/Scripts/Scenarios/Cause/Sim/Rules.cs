@@ -58,7 +58,7 @@ namespace TrafficStop.Sim
     public static class Rules
     {
         // ---- the clock
-        public const float HideSeconds = 28f, StopSeconds = 150f, Seconds = HideSeconds + StopSeconds;
+        public const float HideSeconds = 45f, StopSeconds = 150f, Seconds = HideSeconds + StopSeconds;
         /// <summary>Until the officer is out of the cruiser; until all the windows are down.</summary>
         public const float GetOut = 3.2f, WindowsDown = 1.6f;
 
