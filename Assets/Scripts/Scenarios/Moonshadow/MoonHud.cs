@@ -49,6 +49,13 @@ namespace Moon
                 case CueKind.Break: News(who, "GUARD BROKEN", Blood, 1.6f); News(1 - who, "GUARD BROKEN", Gold); break;
                 case CueKind.DoublePop: News(1 - who, "ONLY A LOG", UI.Muted); break;
                 case CueKind.Begin: silent = false; break;
+                case CueKind.Noticed:
+                    if (c.Index > 0) { News(0, "COMBAT", Steel); News(1, "COMBAT", Steel); break; }
+                    News(who, "RIVAL NOTICED", Gold, 1.8f); News(1 - who, "THEY'VE NOTICED YOU", Blood, 1.8f);
+                    own[1 - who].Heard[own[1 - who].NextArc++ % Most] = new Arc { At = c.At, Left = 1.8f, Loud = 1f }; // and from where
+                    break;
+                case CueKind.Lost: News(0, "OUT OF SIGHT", Moonlit, 1.8f); News(1, "OUT OF SIGHT", Moonlit, 1.8f); break;
+                case CueKind.Ambush: News(who, "SNEAK ATTACK", Gold, 1.6f); News(1 - who, "AMBUSHED", Blood, 1.6f); break;
                 case CueKind.Kill: silent = true; break;
                 case CueKind.Marked: News(0, "NOBODY CAN HIDE NOW", Gold, 3f); News(1, "NOBODY CAN HIDE NOW", Gold, 3f); break;
                 case CueKind.Heard:
@@ -117,7 +124,7 @@ namespace Moon
             Sight(me, o, mid);
             Rival(view, foe, o, v, p);
             if (o.NewsLeft > 0f) MoonInk.Shout(new Rect(v.x, 245f, v.width, 60f), o.News, 48, o.Color);
-            Life(me, o, v, p);
+            Life(s, me, o, v, p);
             Belt(me, v, p);
             Prompt(s, me, v, p);
         }
@@ -220,7 +227,7 @@ namespace Moon
             if (guards) MoonInk.Bar(new Rect(r.x, r.yMax + 5f, r.width, 5f), foe.Guard, Steel);
         }
 
-        static void Life(Figure me, Own o, Rect v, int p)
+        static void Life(MoonState s, Figure me, Own o, Rect v, int p)
         {
             var box = new Rect(v.x + 35f, UI.H - 180f, v.width < 1000f ? 390f : 460f, 145f);
             var r = new Rect(box.x + 20f, box.y + 65f, box.width - 40f, 30f);
@@ -228,7 +235,7 @@ namespace Moon
             MoonInk.Box(box, MoonInk.Back, MoonInk.Line);
             bool hid = !me.Seen;
             var line = new Rect(r.x, box.y + 15f, r.width, 45f);
-            UI.Blocks(line, hid ? "UNSEEN" : "SEEN", 32, hid ? Moonlit : Blood, TextAnchor.MiddleLeft);
+            UI.Blocks(line, s.Combat ? "COMBAT" : hid ? "UNSEEN" : "SEEN", 32, s.Combat ? Gold : hid ? Moonlit : Blood, TextAnchor.MiddleLeft);
             UI.Blocks(line, Mathf.CeilToInt(Mathf.Max(0f, me.Health)).ToString(), 32, Color.white, TextAnchor.MiddleRight);
             MoonInk.Bar(r, k, me.Poison > 0f ? Sick : k < 0.3f && Pixel.Tick(0.4f) ? Color.Lerp(Blood, Color.white, 0.4f) : Make.PlayerColors[p], o.Lost);
             MoonInk.Bar(new Rect(r.x, r.yMax + 10f, r.width, 10f), me.Guard, me.Act == Act.Broken ? Blood : me.Guard < 0.3f && Pixel.Tick(0.3f) ? Blood : Steel);
@@ -241,6 +248,7 @@ namespace Moon
         {
             const float size = 110f, gap = 15f;
             float x = v.xMax - 35f - size * 3f - gap * 2f, y = UI.H - 180f;
+            Slot(new Rect(x - size - gap, y, size, size), Armoury.Block, Keys.Of(p, Key.Guard), me.Guard > 0.08f && me.Act != Act.Broken, me.Guard < 0.98f ? 1f - me.Guard : 0f, "", me.Guarding);
             float whole = Rules.Recharge(me.Kit.Ability);
             Slot(new Rect(x, y, size, size), Armoury.Icon(me.Kit.Ability), Keys.Of(p, Key.Ability), me.Cool <= 0f, me.Cool > 0f ? me.Cool / whole : 0f, me.Cool > 0f ? Mathf.CeilToInt(me.Cool).ToString() : "", me.IsShadow || me.Aiming);
             for (int i = 0; i < 2; i++)
@@ -273,7 +281,11 @@ namespace Moon
             }
             if (me.Aiming) { Pixel.Say(r, me.SpotGood ? "let go to blink" : "no room there", 37, me.SpotGood ? Moonlit : Blood); return; }
             if (me.IsShadow) { var left = new Rect(r.center.x - 90f, r.y + 15f, 180f, 15f); Pixel.Ring(left, 0f, 5f, Pixel.Ink); MoonInk.Bar(left, me.Shadow / Rules.ShadowFor, new Color(0.6f, 0.45f, 1f)); return; }
-            if (me.AtHand < 0) return;
+            if (me.AtHand < 0)
+            {
+                if (!s.Combat && s.Clock > Rules.Seconds - 7f) Pixel.Say(r, "creep up, or point at them and " + Keys.Of(p, Key.Light) + " to notice them", v.width < 1000f ? 28 : 37, Moonlit);
+                return;
+            }
             bool lamp = me.AtHand < 100;
             string what = lamp ? s.Lit[me.AtHand] ? "put out" : "light" : s.Open[me.AtHand - 100] > 0.5f ? "shut" : "open";
             Pixel.Say(r, Keys.Of(p, Key.Use) + " " + what, 37, Color.white);

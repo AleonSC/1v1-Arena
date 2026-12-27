@@ -12,8 +12,8 @@ namespace Moon.Tests
     {
         static readonly Pad Forward = new Pad { Move = new Vector2(0f, 1f) }, Dash = new Pad { Move = new Vector2(0f, 1f), Dash = true };
 
-        /// <summary>Straight into the fight, with these kits, both standing at their own gates.</summary>
-        static MoonSim Fight(Kit a = default, Kit b = default)
+        /// <summary>Straight into the fight, with these kits, both standing at their own gates. hidden: nobody has noticed anybody yet.</summary>
+        static MoonSim Fight(Kit a = default, Kit b = default, bool hidden = false)
         {
             var sim = new MoonSim(1, false, 0f, false, 0f);
             if (a.First == a.Second) a.Second = a.First == Tool.Hook ? Tool.Kunai : Tool.Hook;
@@ -22,6 +22,7 @@ namespace Moon.Tests
             sim.Pads[1] = new Pad { Kit = b.Pack(), Ready = true };
             while (sim.Stage != Stage.Fight) { sim.Step(); }
             sim.Pads[0] = sim.Pads[1] = default;
+            sim.Combat = !hidden;
             return sim;
         }
 
@@ -241,6 +242,69 @@ namespace Moon.Tests
             Assert.Greater(n.Pos.y, y - 0.6f);
         }
 
+        /// <summary>A jump, and maybe another in the air: how high it gets, how often it jumped, and how far.</summary>
+        static (float High, int Jumps, Vector3 At) Hop(MoonSim sim, int more, Pad way = default)
+        {
+            var n = sim.Ninjas[0];
+            Put(n, 0f, 0f, -20f, 0f);
+            Run(sim, 0.1f);
+            float high = 0f;
+            int jumps = 0;
+            for (int i = 0; i <= more; i++)
+            {
+                var p = way;
+                p.Jump = true;
+                jumps += Run(sim, i < more ? 0.3f : 2f, p, default, () => { high = Mathf.Max(high, n.Pos.y); return n.Mode == Mode.Ground && n.ModeFor > 0.1f; }).Count(c => c.Kind == CueKind.Jump);
+            }
+            return (high, jumps, n.Pos);
+        }
+
+        [Test]
+        public void ItJumpsOnceMoreInTheAir()
+        {
+            var one = Hop(Fight(), 0);
+            var two = Hop(Fight(), 1);
+            Assert.AreEqual(1, one.Jumps);
+            Assert.AreEqual(2, two.Jumps);
+            Assert.Greater(two.High, one.High + 0.9f);
+            // But not a third time
+            var three = Hop(Fight(), 3);
+            Assert.AreEqual(2, three.Jumps);
+            Assert.AreEqual(two.High, three.High, 0.05f);
+            // And again after landing
+            var sim = Fight();
+            Hop(sim, 1);
+            Assert.AreEqual(2, Hop(sim, 1).Jumps);
+        }
+
+        [Test]
+        public void TheSecondJumpGoesWhereItsOwnerWants()
+        {
+            var sim = Fight();
+            var n = sim.Ninjas[0];
+            Put(n, 0f, 0f, -20f, 0f);
+            Run(sim, 0.5f, Forward);
+            Run(sim, 0.35f, With(Forward, p => { p.Jump = true; return p; }));
+            Assert.AreEqual(Mode.Air, n.Mode);
+            Assert.Greater(n.Vel.z, 5f);
+            Run(sim, 0.05f, new Pad { Jump = true, Move = new Vector2(0f, -1f) });
+            Assert.Less(n.Vel.z, -4f);
+            Assert.Greater(n.Vel.y, 5f);
+        }
+
+        [Test]
+        public void SomebodyWhoFallsCanStillJumpOnce()
+        {
+            var sim = Fight();
+            var n = sim.Ninjas[0];
+            Put(n, 0f, 5f, -20f, 0f);
+            Run(sim, 0.4f);
+            Assert.Less(n.Vel.y, -5f);
+            var cues = Run(sim, 0.1f, new Pad { Jump = true });
+            Assert.Greater(n.Vel.y, 4f);
+            Assert.AreEqual(1, cues.Count(c => c.Kind == CueKind.Jump));
+        }
+
         [Test]
         public void ItSlides()
         {
@@ -283,9 +347,9 @@ namespace Moon.Tests
 
         // ------------------------------------------------------------------ fighting
 
-        static MoonSim Face(Weapon a, Weapon b, float gap = 1.6f)
+        static MoonSim Face(Weapon a, Weapon b, float gap = 1.6f, bool hidden = false)
         {
-            var sim = Fight(new Kit { Weapon = a }, new Kit { Weapon = b });
+            var sim = Fight(new Kit { Weapon = a }, new Kit { Weapon = b }, hidden);
             Put(sim.Ninjas[0], 0f, 0f, -12f, 0f);
             Put(sim.Ninjas[1], 0f, 0f, -12f + gap, 180f);
             Run(sim, 0.2f);
@@ -422,35 +486,209 @@ namespace Moon.Tests
             Assert.AreEqual(Act.Stunned, sim.Ninjas[0].Act);
         }
 
+        // ------------------------------------------------------------------ before anybody has been noticed
+
         [Test]
-        public void NobodyIsKilledFromInFrontButFromBehindUnseen()
+        public void ASneakAttackFromBehindKills()
+        {
+            foreach (Weapon w in Enum.GetValues(typeof(Weapon)))
+            {
+                var sim = Face(w, Weapon.Katana, 1.6f, true);
+                Assert.IsFalse(sim.Ninjas[0].CanKill, "it's in front");
+                sim.Ninjas[1].Yaw = sim.Ninjas[1].Face = 0f;
+                Run(sim, 0.1f);
+                Assert.IsTrue(sim.Ninjas[0].CanKill);
+                var cues = Run(sim, 2.5f, new Pad { Light = true });
+                Assert.IsTrue(cues.Any(c => c.Kind == CueKind.Kill));
+                Assert.AreEqual(Stage.End, sim.Stage);
+                Assert.AreEqual(1, sim.Ninjas[0].Wins);
+            }
+        }
+
+        [Test]
+        public void ASneakAttackFromInFrontIsVeryHardButOnlyOnce()
+        {
+            foreach (Weapon w in Enum.GetValues(typeof(Weapon)))
+                foreach (bool heavy in new[] { false, true })
+                {
+                    var sim = Face(w, Weapon.Katana, 1.6f, true);
+                    var b = sim.Ninjas[1];
+                    var cues = Run(sim, 1f, new Pad { Light = !heavy, Heavy = heavy }, default, () => b.Health < Rules.Health);
+                    Assert.IsTrue(cues.Any(c => c.Kind == CueKind.Ambush && c.Who == 0), w.ToString());
+                    Assert.That(b.Health, Is.InRange(35f, 60f), w.ToString());
+                    Assert.AreEqual(Act.Downed, b.Act);
+                    Assert.IsTrue(sim.Combat);
+                    float left = b.Health;
+                    Run(sim, 2.5f);
+                    Assert.Greater(b.Health, left - 25f, w + ": it's hard once, not every time the bo comes round");
+                    left = b.Health;
+                    Put(sim.Ninjas[0], 0f, 0f, -12f, 0f); Put(b, 0f, 0f, -10.4f, 180f);
+                    cues = Run(sim, 0.6f, new Pad { Light = true });
+                    Assert.IsTrue(cues.Any(c => c.Kind == CueKind.Hit));
+                    Assert.Greater(b.Health, left - 12f);
+                }
+        }
+
+        [Test]
+        public void ABlockStopsASneakAttack()
+        {
+            var sim = Face(Weapon.Katana, Weapon.Katana, 1.6f, true);
+            Run(sim, 0.5f, default, new Pad { Guard = true });
+            var cues = Run(sim, 0.4f, new Pad { Light = true }, new Pad { Guard = true });
+            Assert.IsTrue(cues.Any(c => c.Kind == CueKind.Block));
+            Assert.AreEqual(Rules.Health, sim.Ninjas[1].Health);
+            Assert.IsTrue(sim.Combat);
+        }
+
+        [Test]
+        public void OnceNoticedNobodyIsKilledInOneBlow()
         {
             var sim = Face(Weapon.Katana, Weapon.Katana);
-            Run(sim, 4f);
-            Assert.IsFalse(sim.Ninjas[0].CanKill);
             sim.Ninjas[1].Yaw = sim.Ninjas[1].Face = 0f;
-            Run(sim, 0.5f);
-            Assert.IsFalse(sim.Ninjas[0].CanKill, "it saw the other one only just now");
-            Run(sim, 1.2f);
-            Assert.IsTrue(sim.Ninjas[0].CanKill);
-            var cues = Run(sim, 2.5f, new Pad { Light = true });
-            Assert.IsTrue(cues.Any(c => c.Kind == CueKind.Kill));
-            Assert.AreEqual(Stage.End, sim.Stage);
-            Assert.AreEqual(1, sim.Ninjas[0].Wins);
+            Run(sim, 1.5f);
+            Assert.IsFalse(sim.Ninjas[0].CanKill);
+            var cues = Run(sim, 0.6f, new Pad { Light = true });
+            Assert.IsFalse(cues.Any(c => c.Kind == CueKind.Kill || c.Kind == CueKind.Ambush));
+            Assert.Greater(sim.Ninjas[1].Health, 80f);
         }
 
         [Test]
         public void ItKillsFromAbove()
         {
-            var sim = Fight();
+            foreach (bool hidden in new[] { true, false })
+            {
+                var sim = Fight(default, default, hidden);
+                var a = sim.Ninjas[0];
+                Put(sim.Ninjas[1], 0f, 0f, -12f, 180f);
+                Put(a, 0f, 5f, -12.8f, 0f);
+                a.Pitch = -70f;
+                Run(sim, 0.8f, default, default, () => hidden ? a.CanKill : a.Pos.y < 2.2f);
+                Assert.AreEqual(hidden, a.CanKill);
+                var cues = Run(sim, 0.2f, new Pad { Light = true });
+                Assert.AreEqual(hidden, cues.Any(c => c.Kind == CueKind.Kill));
+                Assert.AreEqual(!hidden, sim.Ninjas[1].Alive);
+            }
+        }
+
+        /// <summary>Turns a ninja so that it points exactly there.</summary>
+        static void Aim(Ninja n, Vector3 at)
+        {
+            for (int i = 0; i < 4; i++) // turning moves the eye
+            {
+                Vector3 off = at - n.Eye;
+                n.Yaw = n.Face = Mathf.Atan2(off.x, off.z) * Mathf.Rad2Deg;
+                n.Pitch = Mathf.Atan2(off.y, new Vector2(off.x, off.z).magnitude) * Mathf.Rad2Deg;
+            }
+        }
+
+        static bool Notices(float far, float beside, Kit other = default, Pad others = default)
+        {
+            var sim = Fight(default, other, true);
             var a = sim.Ninjas[0];
-            Put(sim.Ninjas[1], 0f, 0f, -12f, 0f);
-            Run(sim, 3f);
-            Put(a, 0f, 5f, -12.8f, 0f);
-            var cues = Run(sim, 0.8f, default, default, () => a.CanKill);
-            Assert.IsTrue(a.CanKill);
-            cues = Run(sim, 0.2f, new Pad { Light = true });
-            Assert.IsTrue(cues.Any(c => c.Kind == CueKind.Kill));
+            var b = sim.Ninjas[1];
+            Put(a, 0f, 0f, -20f, 0f);
+            Put(b, 0f, 0f, -20f + far, 90f);
+            Run(sim, 0.1f, default, others);
+            Aim(a, b.Pos + new Vector3(beside, 1f, 0f));
+            var cues = Run(sim, 0.1f, new Pad { Light = true });
+            Assert.AreEqual(sim.Combat, cues.Any(c => c.Kind == CueKind.Noticed && c.Who == 0 && c.Index == 0));
+            // A click that finds somebody isn't a cut as well.
+            Assert.AreEqual(sim.Combat, !cues.Any(c => c.Kind == CueKind.Swing));
+            return sim.Combat;
+        }
+
+        [Test]
+        public void AClickRightOnTheOtherOneNoticesThemFromAnyDistance()
+        {
+            foreach (float far in new[] { 6f, 15f, 38f })
+            {
+                Assert.IsTrue(Notices(far, 0f), far + " m");
+                Assert.IsFalse(Notices(far, 0.9f), far + " m, a little beside it");
+                Assert.IsFalse(Notices(far, -0.9f), far + " m, a little beside it");
+            }
+            Assert.IsFalse(Notices(15f, 0f, new Kit { Ability = Ability.Shadow }, new Pad { Ability = true, AbilityHeld = true }), "a shadow has no body");
+        }
+
+        [Test]
+        public void NobodyIsNoticedThroughAWall()
+        {
+            var sim = Fight(default, default, true);
+            var a = sim.Ninjas[0];
+            // On either side of the dojo
+            Put(a, 1f, 0f, 14.9f, 90f);
+            Put(sim.Ninjas[1], 12f, 0f, 14.9f, 0f);
+            Run(sim, 0.1f);
+            Assert.IsFalse(sim.World.Clear(a.Eye, sim.Ninjas[1].Chest, Through.Lattice));
+            Aim(a, sim.Ninjas[1].Chest);
+            Run(sim, 0.1f, new Pad { Light = true });
+            Assert.IsFalse(sim.Combat);
+        }
+
+        [Test]
+        public void WithinReachAClickIsABlowAndIfItMissesTheOtherOneIsNoticed()
+        {
+            var sim = Face(Weapon.Sai, Weapon.Katana, 3.7f, true);
+            Aim(sim.Ninjas[0], sim.Ninjas[1].Chest);
+            var cues = Run(sim, 0.1f, new Pad { Light = true });
+            Assert.IsTrue(cues.Any(c => c.Kind == CueKind.Swing));
+            Assert.IsFalse(sim.Combat);
+            Run(sim, 0.6f);
+            Assert.IsTrue(sim.Combat);
+            Assert.AreEqual(Rules.Health, sim.Ninjas[1].Health);
+        }
+
+        [Test]
+        public void TheJoinerNoticesWhatTheySeeALittleLate()
+        {
+            foreach (float late in new[] { 0f, 0.2f })
+            {
+                var sim = Fight(default, default, true);
+                sim.Late = late;
+                var b = sim.Ninjas[1];
+                Put(sim.Ninjas[0], -4f, 0f, -20f, 90f);
+                Put(b, 0f, 0f, -8f, 180f);
+                Run(sim, 1f, Forward);
+                Vector3 was = sim.Ninjas[0].Chest;
+                Run(sim, 0.2f, Forward);
+                Aim(b, was);
+                Run(sim, 0.05f, Forward, new Pad { Light = true });
+                Assert.AreEqual(late > 0f, sim.Combat);
+            }
+        }
+
+        [Test]
+        public void EverybodyCreepsUntilSomebodyIsNoticed()
+        {
+            var sim = Fight(default, default, true);
+            var n = sim.Ninjas[0];
+            foreach (var (pad, speed) in new[] { (Forward, Rules.Run * Rules.Creep), (With(Forward, p => { p.Sneak = true; return p; }), Rules.Sneak * Rules.CreepSneak), (Dash, Rules.Dash * Rules.Creep) })
+            {
+                Put(n, 0f, 0f, -20f, 0f);
+                Run(sim, 1f, pad);
+                Assert.AreEqual(speed, n.Vel.magnitude, 0.1f);
+            }
+            sim.Combat = true;
+            Run(sim, 0.5f, Forward);
+            Assert.AreEqual(Rules.Run, n.Vel.magnitude, 0.2f);
+        }
+
+        [Test]
+        public void TheyLoseEachOtherWhenNeitherSeesTheOther()
+        {
+            var sim = Fight();
+            Put(sim.Ninjas[0], 0f, 0f, -14f, 180f);
+            Put(sim.Ninjas[1], 0f, 0f, -8f, 0f);
+            var cues = Run(sim, Rules.Lose - 0.5f);
+            Assert.IsTrue(sim.Combat);
+            cues = Run(sim, 1f);
+            Assert.IsFalse(sim.Combat);
+            Assert.IsTrue(cues.Any(c => c.Kind == CueKind.Lost));
+            // As long as one of them keeps an eye on the other it goes on.
+            sim = Fight();
+            Put(sim.Ninjas[0], 0f, 0f, -14f, 0f);
+            Put(sim.Ninjas[1], 0f, 0f, -8f, 0f);
+            Run(sim, Rules.Lose + 2f);
+            Assert.IsTrue(sim.Combat);
         }
 
         // ------------------------------------------------------------------ tools and abilities

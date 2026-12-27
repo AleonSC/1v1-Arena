@@ -34,13 +34,14 @@ namespace Moon
             "A silent dart. The poison slows.",
             "Leave a straw you behind. Hitting it stuns them.",
         };
-        static readonly string[] files = { "Katana", "Bo", "Sai", "Blink", "Smoke", "Shadow", "Kunai", "Caltrops", "Firecrackers", "Hook", "Blowpipe", "Double" };
+        static readonly string[] files = { "Katana", "Bo", "Sai", "Blink", "Smoke", "Shadow", "Kunai", "Caltrops", "Firecrackers", "Hook", "Blowpipe", "Double", "Block" };
         static readonly Texture2D[] icons = new Texture2D[files.Length];
 
         static Texture2D Icon(int i) => icons[i] != null ? icons[i] : icons[i] = Resources.Load<Texture2D>("Moonshadow/Icon" + files[i]);
         public static Texture2D Icon(Weapon w) => Icon((int)w);
         public static Texture2D Icon(Ability a) => Icon(3 + (int)a);
         public static Texture2D Icon(Tool t) => Icon(6 + (int)t);
+        public static Texture2D Block => Icon(files.Length - 1);
 
         readonly int who;
         readonly MoonAudio audio;

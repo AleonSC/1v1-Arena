@@ -66,6 +66,8 @@ namespace Moon.Sim
         /// <summary>Holding a blink ready: where to, and whether that would work.</summary>
         public bool Aiming, SpotGood;
         public Vector3 Spot;
+        /// <summary>Its last blow began with a click right on the rival: if it misses, the rival has been noticed all the same.</summary>
+        public bool Eyed;
         /// <summary>How long ago the rival last had this one in view; and since either of them did the other any harm.</summary>
         public float Unseen, Calm;
         public int Wins;
@@ -111,7 +113,7 @@ namespace Moon.Sim
             LineOn = -1;
             Unseen = Calm = 10f;
             carry = 0f;
-            wallUsed = dashWas = dodges = false;
+            wallUsed = dashWas = dodges = leapt = Eyed = false;
             Equip();
             ResetFight();
         }
@@ -127,6 +129,7 @@ namespace Moon.Sim
             Mode = mode;
             ModeFor = 0f;
             dodges = false;
+            if (mode != Mode.Air) leapt = false;
         }
     }
 }
