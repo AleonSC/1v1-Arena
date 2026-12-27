@@ -63,7 +63,7 @@ namespace Den.Sim
             return false;
         }
 
-        /// <summary>Somebody else lies in front of the catalogue.</summary>
+        /// <summary>Somebody else is reading the catalogue.</summary>
         public bool Reading(Guest but)
         {
             foreach (var g in Guests) if (g != but && (g.Now == Doing.Reading || g.Now == Doing.Closing)) return true;

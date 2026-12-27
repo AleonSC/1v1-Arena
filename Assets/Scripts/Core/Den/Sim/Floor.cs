@@ -140,19 +140,20 @@ namespace Den.Sim
             Put("GameTable", NookX, NookZ, 0f, 0.34f, 0.28f), Put("StoolRed", NookX - 0.5f, NookZ, 90f, 0.15f, 0.15f, true), Put("StoolYellow", NookX + 0.5f, NookZ, 270f, 0.15f, 0.15f, true),
             Put("GameShelf", NookX, -Deep - NookDeep + 0.13f, 0f, 1.16f, 0.13f),
             // In the kitchen.
-            Put("Fridge", CounterX + FridgeFront - 0.30f, CounterZ - FridgeX, CounterTurn, 0.30f, 0.30f), Put("Counter", CounterX - Deep - 1.36f, CounterZ + 1.285f, CounterTurn, 0.655f, 0.28f),
-            Put("Fern", -4.86f, -1.30f, 40f, 0.24f, 0.24f, true),
+            Put("Fridge", CounterX + FridgeFront - 0.30f, CounterZ - FridgeX, CounterTurn, 0.30f, 0.30f), Put("Counter", CounterX - Deep - 1.36f, CounterZ - (CounterEnd + FridgeX + 0.30f) / 2f, CounterTurn, (CounterEnd - FridgeX - 0.30f) / 2f, 0.28f),
+            Put("Fern", -3.54f, 1.89f, 40f, 0.24f, 0.24f, true), Put("KitchenTable", TableX, TableZ, CounterTurn, TableWide / 2f, TableDeep / 2f),
             // And on this side of it.
             Put("Bar1", BarSeatX, Bar(0), BarTurn, 0.15f, 0.15f, true), Put("Bar2", BarSeatX, Bar(1), BarTurn, 0.15f, 0.15f, true), Put("Bar3", BarSeatX, Bar(2), BarTurn, 0.15f, 0.15f, true), Put("Bar4", BarSeatX, Bar(3), BarTurn, 0.15f, 0.15f, true),
-            Put("Catalogue", -1.45f, -1.72f, ReadTurn), Put("Stash", -1.03f, -1.66f, 172f),
+            // On the kitchen table.
+            Put("Catalogue", TableX + 0.115f, TableZ + 0.16f, ReadTurn), Put("Stash", TableX + 0.02f, TableZ - 0.23f, ReadTurn + 3f),
         };
 
         static Placed Lie(string name, float x, float z, float turn, float halfX, float halfZ, float high, bool round = false) =>
             new Placed { Name = name, At = new Vector2(x, z), Turn = turn, Half = new Vector2(halfX, halfZ), High = high, Round = round };
 
         /// <summary>
-        /// What lies about on the rug, or next to it. You can walk through that, but nobody who sits there, lies down with the
-        /// catalogue or stops to do something has a foot in it, and no cord goes through it: tests see to that. Each lies on the rug or off it, never across its edge.
+        /// What lies about on the rug, or next to it. You can walk through that, but nobody who sits there or stops to do
+        /// something has a foot in it, and no cord goes through it: tests see to that. Each lies on the rug or off it, never across its edge.
         /// </summary>
         public static readonly Placed[] Litter =
         {
@@ -209,16 +210,19 @@ namespace Den.Sim
             new Spot { What = Use.Shelf, At = new Vector2(NookX, -Deep - NookDeep + 0.13f), From = new Vector2(NookX, ShelfWalk), Reach = 0.34f, Along = 0.95f },
             new Spot { What = Use.Arcade, At = new Vector2(ArcadeX - 0.25f, ArcadeZ), From = new Vector2(1.90f, ArcadeZ + 0.19f), Reach = 0.55f },
             new Spot { What = Use.Fridge, At = On(ByCounter(new Vector3(FridgeX, 0f, FridgeFront))), From = FridgeStand, Reach = 0.6f },
-            new Spot { What = Use.Catalogue, At = new Vector2(-1.45f, -1.72f), From = new Vector2(-1.45f, -1.22f), Reach = 0.6f },
+            new Spot { What = Use.Catalogue, At = Thing("Catalogue").At, From = ReadFrom, Reach = 0.6f },
             new Spot { What = Use.Camera, At = new Vector2(LedgeCam.x, 2.0f), From = new Vector2(-0.36f, 1.80f), Reach = 0.45f },
             new Spot { What = Use.Album, At = new Vector2(LedgeBook.x, 1.85f), From = new Vector2(0.10f, 1.66f), Reach = 0.45f },
         };
 
         // ------------------------------------------------------------------ the catalogue, and the mail
 
-        /// <summary>Where the hips of whoever reads the catalogue are, flat on their stomach, and which way they face.</summary>
-        public static Vector2 Reads => Thing("Catalogue").At + new Vector2(0f, 0.72f);
-        public const float ReadTurn = 180f;
+        /// <summary>The small table at the near end of the kitchen, against the wall on the left: its middle, how long it is along that wall, how deep, and how high. The catalogue and the shoebox are on it.</summary>
+        public const float TableX = -4.82f, TableZ = -1.85f, TableWide = 0.92f, TableDeep = 0.58f, KitchenTop = 0.66f;
+        /// <summary>Where whoever reads the catalogue stands, leaning on the table, where they step up to it from, and which way they face.</summary>
+        public static Vector2 Reads => new Vector2(TableX + TableDeep / 2f + 0.17f, Thing("Catalogue").At.y);
+        public static Vector2 ReadFrom => Reads + new Vector2(0.16f, 0f);
+        public const float ReadTurn = 270f;
         /// <summary>Where the slot in the front door is while that's shut, and where you stand to put something through it.</summary>
         public static readonly Vector3 MailSlot = new Vector3(DoorX, 0.942f, Deep + 0.015f);
         public static readonly Vector2 MailStand = new Vector2(DoorX, 2.06f);
@@ -272,17 +276,19 @@ namespace Den.Sim
         /// from right to left for whoever stands in front of it, z out from it. This is where (0, 0) of those is in the room, and which way z goes.
         /// </summary>
         public const float CounterX = -1.01f, CounterZ = -1.39f, CounterTurn = 90f;
+        /// <summary>Where the worktop ends on the left. On the right it ends at the fridge.</summary>
+        public const float CounterEnd = -0.22f;
         /// <summary>From the counter's own numbers to the room's.</summary>
         public static Vector3 ByCounter(Vector3 own) => new Vector3(CounterX + own.z, own.y, CounterZ - own.x);
         static Vector2 On(Vector3 p) => new Vector2(p.x, p.z);
 
         /// <summary>The middle of the fridge, and its door: how wide, how high it begins and ends, and how far it opens in degrees. It turns on the side by the end wall.</summary>
-        public const float FridgeX = -2.25f, FridgeFront = -3.54f, FridgeWide = 0.60f, FridgeLow = 0.10f, FridgeTall = 1.55f, FridgeTurn = 88f;
+        public const float FridgeX = -2.61f, FridgeFront = -3.54f, FridgeWide = 0.60f, FridgeLow = 0.10f, FridgeTall = 1.55f, FridgeTurn = 88f;
         /// <summary>The top of the worktop, and the microwave on it: its middle, and what of its front opens.</summary>
-        public const float WorkTop = 0.86f, MicroX = -1.685f, MicroFront = -3.64f, MicroWide = 0.44f, MicroTall = 0.26f, MicroLeaf = 0.31f, MicroTurn = 96f;
+        public const float WorkTop = 0.86f, MicroX = -2.045f, MicroFront = -3.64f, MicroWide = 0.44f, MicroTall = 0.26f, MicroLeaf = 0.31f, MicroTurn = 96f;
         /// <summary>Where you stand to open the fridge, at the microwave, and where you eat, and which way you look then, out over the bar. CookTurn: with your face to the fridge and the stove.</summary>
-        public static Vector2 FridgeStand => On(ByCounter(new Vector3(-1.92f, 0f, -3.02f)));
-        public static Vector2 MicroStand => On(ByCounter(new Vector3(-1.72f, 0f, -3.27f)));
+        public static Vector2 FridgeStand => On(ByCounter(new Vector3(FridgeX + 0.33f, 0f, -3.02f)));
+        public static Vector2 MicroStand => On(ByCounter(new Vector3(MicroX - 0.035f, 0f, -3.27f)));
         public static readonly Vector2 EatStand = new Vector2(-4.02f, 0.60f);
         public const float EatTurn = 130f, CookTurn = CounterTurn + 180f;
 
@@ -525,7 +531,8 @@ namespace Den.Sim
             s.Append(",\n \"kitchen\": [").Append(string.Join(", ", N(KitchenLeft), N(KitchenRight), N(KitchenNear), N(KitchenFar))).Append(']');
             s.Append(",\n \"hatch\": [").Append(string.Join(", ", N(HatchNear), N(HatchFar), N(HatchTall), N(WayNear), N(WayFar))).Append(']');
             s.Append(",\n \"bar\": [").Append(string.Join(", ", N(BarLeft), N(BarRight), N(BarTop), N(BarHeight))).Append(']');
-            s.Append(",\n \"counter\": [").Append(string.Join(", ", N(CounterX), N(CounterZ), N(CounterTurn))).Append(']');
+            s.Append(",\n \"counter\": [").Append(string.Join(", ", N(CounterX), N(CounterZ), N(CounterTurn), N(CounterEnd))).Append(']');
+            s.Append(",\n \"table\": [").Append(string.Join(", ", N(TableWide), N(TableDeep), N(KitchenTop))).Append(']');
             s.Append(",\n \"cups\": [").Append(string.Join(", ", N(CupBoard.x), N(CupBoard.y), N(CupBoard.z))).Append(']');
             s.Append(",\n \"fridge\": [").Append(string.Join(", ", N(FridgeX), N(FridgeFront), N(FridgeWide), N(FridgeLow), N(FridgeTall), N(FridgeStep), N(FridgeZ), N(FridgeShelves[0]), N(FridgeShelves[1]), N(FridgeShelves[2]))).Append(']');
             s.Append(",\n \"micro\": [").Append(string.Join(", ", N(MicroX), N(MicroFront), N(MicroWide), N(MicroTall), N(MicroLeaf), N(WorkTop), N(OwnPlate.x), N(OwnPlate.y), N(OwnPlate.z))).Append(']');

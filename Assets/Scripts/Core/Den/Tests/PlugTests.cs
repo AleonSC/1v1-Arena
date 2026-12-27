@@ -206,27 +206,52 @@ namespace Den.Tests
         }
 
         [Test]
-        public void WhoeverReadsTheCatalogueLiesOnNothingElse([Values(0f, 90f, 180f, 270f)] float from)
+        public void WhoeverReadsTheCatalogueStandsAtTheTableNotInIt([Values(0f, 90f, 180f, 270f)] float from)
         {
             var party = new Party();
             var g = party.Guests[0];
             var body = new Stance { Flows = true };
+            Placed table = Floor.Thing("KitchenTable"), book = Floor.Thing("Catalogue"), stash = Floor.Thing("Stash");
             g.At = Floor.Spots.First(s => s.What == Use.Catalogue).From; g.Turn = from; g.Set(Doing.Reading);
-            for (float t = 0f; t < 3f && g.Now != Doing.Free; t += Frame60)
+            bool read = false;
+            for (float t = 0f; t < 6f && g.Now != Doing.Free; t += Frame60)
             {
                 party.Share(); g.Step(Frame60, Vector2.zero, party);
-                if (g.Now == Doing.Reading && g.Clock > 1.5f) g.StandUp();
-                body.Take(g, t, 0.5f, Vector3.up);
+                bool reads = g.Now == Doing.Reading && g.Clock > 1f;
+                if (g.Now == Doing.Reading && g.Clock > 4f) g.StandUp();
+                body.Take(g, t, 0.5f, new Vector3(book.At.x, Floor.KitchenTop, book.At.y));
                 Quaternion turn = Q.Euler(0f, g.Turn, 0f);
                 for (int i = 0; i < Frame.Limbs; i++)
                 {
                     if ((Limb)i == Limb.Pad) continue;
                     Vector3 own = turn * body.At[i], at = new Vector3(g.At.x + own.x, own.y, g.At.y + own.z);
-                    foreach (var thing in Floor.Litter)
-                        if (at.y < thing.High + 0.12f) Assert.Greater(thing.Off(new Vector2(at.x, at.z)), 0.12f, $"{(Limb)i} on the {thing.Name} at {at}, {g.Now} {g.Clock:0.00}");
+                    var flat = new Vector2(at.x, at.z);
+                    if (table.Off(flat) < 0.02f) Assert.IsTrue(at.y > Floor.KitchenTop + 0.02f || at.y < Floor.KitchenTop - 0.15f, $"{(Limb)i} in the table at {at}, {g.Now} {g.Clock:0.00}");
+                    if (!reads) continue;
+                    if ((Limb)i == Limb.HandL || (Limb)i == Limb.HandR) { read = true; Assert.AreEqual(0f, table.Off(flat), 1e-4f, $"{(Limb)i} is on the table"); Assert.Less(at.y, Floor.KitchenTop + 0.1f); Assert.Greater((flat - stash.At).magnitude, 0.13f, "not in the shoebox"); }
+                    if ((Limb)i == Limb.HandR) Assert.Less((flat - book.At).magnitude, 0.25f, "on the page");
                 }
             }
-            Assert.AreEqual(Doing.Free, g.Now);
+            Assert.IsTrue(read); Assert.AreEqual(Doing.Free, g.Now);
+        }
+
+        [Test]
+        public void TheCatalogueAndTheShoeboxFitOnTheKitchenTable()
+        {
+            Placed table = Floor.Thing("KitchenTable"), book = Floor.Thing("Catalogue"), stash = Floor.Thing("Stash");
+            void Fits(Placed what, float left, float right, float near, float far)
+            {
+                float a = what.Turn * Mathf.Deg2Rad;
+                Vector2 ahead = new Vector2(Mathf.Sin(a), Mathf.Cos(a)), aside = new Vector2(ahead.y, -ahead.x);
+                foreach (float x in new[] { -left, right }) foreach (float y in new[] { -near, far }) Assert.AreEqual(0f, table.Off(what.At + aside * x + ahead * y), 1e-4f, $"the {what.Name} hangs over the edge");
+            }
+            Fits(book, 0.21f, 0.28f, 0.146f, 0.146f); // with its pencil: see shop.py
+            Fits(stash, 0.21f, 0.16f, 0.20f, 0.20f); // with its lid, and a bill or two in front of it
+            Assert.IsTrue(Floor.InKitchen(table.At));
+            foreach (var other in Floor.Things)
+                if (other.Name != "KitchenTable" && other.Half != Vector2.zero)
+                    for (int i = -4; i <= 4; i++)
+                        for (int k = -4; k <= 4; k++) Assert.Greater(other.Off(table.At + new Vector2(i / 4f * Floor.TableDeep / 2f, k / 4f * Floor.TableWide / 2f)), 0.05f, $"the {other.Name} stands in it");
         }
 
         [Test]

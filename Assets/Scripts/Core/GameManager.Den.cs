@@ -617,7 +617,7 @@ public partial class GameManager
             case Use.Camera: return Floor.LedgeCam + new Vector3(0f, 0.10f, 0f);
             case Use.Album: return Floor.LedgeBook + new Vector3(0f, 0.10f, 0f);
             case Use.Arcade: return Floor.ArcadeGlass;
-            case Use.Catalogue: return new Vector3(Floor.Thing("Catalogue").At.x, 0.06f, Floor.Thing("Catalogue").At.y);
+            case Use.Catalogue: return new Vector3(Floor.Thing("Catalogue").At.x, Floor.KitchenTop + 0.06f, Floor.Thing("Catalogue").At.y);
             case Use.Mail: return Floor.MailSlot;
             default: return new Vector3(Floor.DoorX, 1.25f, 2.5f);
         }
