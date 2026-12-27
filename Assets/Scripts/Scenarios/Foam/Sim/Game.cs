@@ -29,7 +29,16 @@ namespace Foam.Sim
         Slow,
         /// <summary>Level after all their turns: one more each.</summary>
         Tie, Won,
+        /// <summary>A toy comes up out of the grass, and Who has shot it: N is which, see Prize.</summary>
+        Rise, Prize,
+        /// <summary>A trash can lid took it for Who.</summary>
+        Block,
+        /// <summary>The hit just before this one counted double, for Who.</summary>
+        Double,
     }
+
+    /// <summary>What a toy is good for. All but the lid are for whoever shot it, in this same turn; that one is for when the other one shoots.</summary>
+    public enum Prize { None, Triple, Ammo, Double, Sprinkler, Lid }
 
     public struct Event { public Ev Kind; public int Who, N; public Vector3 At, Way; }
 
@@ -42,7 +51,7 @@ namespace Foam.Sim
     /// </summary>
     public sealed class Game
     {
-        public const int MostDarts = 10, All = Rules.Turns + Rules.TieTurns;
+        public const int MostDarts = 16, All = Rules.Turns + Rules.TieTurns;
 
         public readonly Runner[] R = { new Runner(0), new Runner(1) };
         /// <summary>How both stand, their own way round: see Out and In.</summary>
@@ -72,11 +81,31 @@ namespace Foam.Sim
         /// <summary>False for whoever only plays along ahead of the host: they see things move, but nothing counts.</summary>
         public bool Judge = true;
 
+        /// <summary>The toy that stands there now, which of the spots it is on, and for how long it has been.</summary>
+        public Prize Toy { get; private set; }
+        public int ToySpot { get; private set; }
+        public float ToyT { get; private set; }
+        /// <summary>The middle of it.</summary>
+        public Vector3 ToyAt => R[Shooter].Turn * Rules.ToySpots[ToySpot];
+        /// <summary>Clicks that still shoot three at once; the next hit counts double; darts on top of a full drum in this turn.</summary>
+        public int Fans { get; private set; }
+        public bool Twice { get; private set; }
+        public int Extra { get; private set; }
+        public int Full => PerTurn + Extra;
+        /// <summary>False: a yard without toys.</summary>
+        readonly bool toys;
+        readonly int seed;
+        readonly List<Prize> bag = new List<Prize>();
+        readonly List<int> places = new List<int>();
+        int toysOut;
+        float toyIn = Rules.ToyAfter;
+
         uint dice;
         float sinceSlow = 9f;
 
-        public Game(int seed)
+        public Game(int seed, bool toys = true)
         {
+            this.seed = seed; this.toys = toys;
             dice = (uint)seed * 2654435761u + 1u;
             First = Roll() < 0.5f ? 0 : 1;
             for (int i = 0; i < 2; i++) Pose(i);
@@ -155,12 +184,14 @@ namespace Foam.Sim
             const float dt = Rules.Frame;
             sinceSlow += dt;
             Clock(dt);
+            Toys(dt);
             for (int i = 0; i < 2; i++)
             {
                 var r = R[i]; var s = i == 0 ? a : b;
                 bool pressed = s.Dodge && !r.Held.Dodge, fired = s.Fire && !r.Held.Fire, ducked = s.Duck && !r.Held.Duck;
                 r.Held = s;
                 r.T += dt; r.SinceShot += dt; r.SinceDodge += dt; r.SinceHit += dt;
+                r.Wet = Mathf.Max(0f, r.Wet - dt);
                 if (i == Shooter && Phase != Phase.Over) Shoot(r, s, fired, dt); else Evade(r, s, pressed, ducked, dt);
                 Walk(r, dt);
                 Pose(i);
@@ -185,6 +216,7 @@ namespace Foam.Sim
                 Drum = PerTurn;
                 Left = Rules.TurnFor;
                 Change(Phase.Fire);
+                Shuffle();
                 Tell(Ev.Go, Shooter, Turn);
                 return;
             }
@@ -212,6 +244,8 @@ namespace Foam.Sim
             Tell(Ev.Done, Shooter, Got[Shooter, Round]);
             Turn++;
             Drum = 0;
+            Toy = Prize.None; Fans = Extra = 0; Twice = false;
+            foreach (var r in R) r.Wet = 0f;
             bool even = (Turn & 1) == 0;
             if (even && Round >= Rules.Turns && (Hits[0] != Hits[1] || Round >= All))
             {
@@ -224,6 +258,48 @@ namespace Foam.Sim
             if (even && Round >= Rules.Turns) Tell(Ev.Tie, 0, Round - Rules.Turns);
             foreach (var r in R) { r.Trigger = 0f; r.Queued = false; r.Bead = 0f; }
             Change(Phase.Hand);
+        }
+
+        // ---------------------------------------------------------------- toys
+
+        /// <summary>What comes up in this turn, and where. Both get the same in the same round, so that nobody is luckier.</summary>
+        void Shuffle()
+        {
+            toysOut = 0; toyIn = Rules.ToyAfter;
+            var luck = new System.Random(seed * 397 + Round);
+            bag.Clear(); places.Clear();
+            // Nobody is sure to need a lid any more after the last round
+            for (var k = Prize.Triple; k <= Prize.Lid; k++) if (k != Prize.Lid || Round < Rules.Turns - 1) bag.Insert(luck.Next(bag.Count + 1), k);
+            for (int k = 0; k < Rules.ToySpots.Length; k++) places.Insert(luck.Next(places.Count + 1), k);
+        }
+
+        void Toys(float dt)
+        {
+            if (Toy != Prize.None) { ToyT += dt; return; }
+            if (!Judge || !toys || Tied || Phase != Phase.Fire || (toyIn -= dt) > 0f) return;
+            Toy = bag[toysOut % bag.Count]; ToySpot = places[toysOut % places.Count]; ToyT = 0f;
+            toysOut++;
+            Tell(Ev.Rise, Shooter, (int)Toy, ToyAt);
+        }
+
+        void Win(int k)
+        {
+            ref var d = ref Darts[k];
+            d.On = false;
+            var what = Toy;
+            Tell(Ev.Prize, Shooter, (int)what, ToyAt, d.Vel);
+            Toy = Prize.None; toyIn = Rules.ToyAgain;
+            switch (what)
+            {
+                case Prize.Triple: Fans += Rules.FanShots; break;
+                case Prize.Double: Twice = true; break;
+                case Prize.Sprinkler: R[1 - Shooter].Wet = Rules.WetFor; break;
+                case Prize.Lid: R[Shooter].Lids = Mathf.Min(Rules.MostLids, R[Shooter].Lids + 1); break;
+                case Prize.Ammo:
+                    Drum += Rules.MoreDarts; Extra += Rules.MoreDarts; Left += Rules.MoreTime;
+                    if (Phase == Phase.Settle) Change(Phase.Fire); // it was the last one: on they go
+                    break;
+            }
         }
 
         // ---------------------------------------------------------------- the one with the blaster
@@ -265,11 +341,23 @@ namespace Foam.Sim
                 if (Darts[n].On) continue;
                 Vector3 from = Muzzle(r.Who, r.Yaw + r.Shake.x, r.Pitch + r.Shake.y), way = Aim(r.Who);
                 Darts[n] = new Dart { On = true, Pos = from, Vel = way * Rules.Speed, Near = 9f };
+                if (Fans > 0) { Fans--; Beside(r, from, -Rules.FanWide); Beside(r, from, Rules.FanWide); }
                 Drum--;
                 r.SinceShot = 0f;
                 Tell(Ev.Shot, r.Who, Drum, from, way);
                 r.Shake += new Vector2((Roll() * 2f - 1f) * Rules.KickAside, Rules.KickUp * (0.7f + 0.6f * Roll()));
                 break;
+            }
+        }
+
+        /// <summary>One more dart along with that one, so many degrees to the right of it.</summary>
+        void Beside(Runner r, Vector3 from, float aside)
+        {
+            for (int n = 0; n < Darts.Length; n++)
+            {
+                if (Darts[n].On) continue;
+                Darts[n] = new Dart { On = true, Pos = from, Vel = Way(r.Who, r.Yaw + r.Shake.x + aside, r.Pitch + r.Shake.y) * Rules.Speed, Near = 9f };
+                return;
             }
         }
 
@@ -289,7 +377,9 @@ namespace Foam.Sim
             r.Low = Mathf.MoveTowards(r.Low, s.Duck && can ? 1f : 0f, s.Duck && can ? dt / Rules.DownFor : dt / Rules.UpFor);
 
             Vector2 want = Vector2.zero;
-            float push = Rules.Push;
+            // On a wet mat their feet hardly hold: they start late and slide on
+            bool wet = r.Wet > 0f;
+            float push = wet ? Rules.WetPush : Rules.Push;
             switch (r.Now)
             {
                 case Dodge.None:
@@ -298,10 +388,10 @@ namespace Foam.Sim
                         if (move.sqrMagnitude > 0.09f) { Off(r, Mathf.Abs(move.x) >= Mathf.Abs(move.y) ? Dodge.Dive : move.y > 0f ? Dodge.Slide : Dodge.Flip, move.normalized); break; }
                         Plant(r);
                     }
-                    want = r.Mine(move) * (Rules.Run * Mathf.Lerp(1f, Rules.Waddle, r.Low) * (move.y < -0.3f ? 0.88f : 1f));
+                    want = r.Mine(move) * (Rules.Run * Mathf.Lerp(1f, Rules.Waddle, r.Low) * (move.y < -0.3f ? 0.88f : 1f) * (wet ? Rules.WetRun : 1f));
                     break;
                 case Dodge.Plant:
-                    push = Rules.Push * 2f;
+                    if (!wet) push = Rules.Push * 2f;
                     if (!s.Dodge) { r.Now = Dodge.None; r.T = 0f; r.Lean = r.LeanVel = Vector2.zero; break; }
                     if (move.y < 0.3f) r.Sprung = false;
                     if (move.y > 0.6f && Mathf.Abs(move.x) < 0.6f && !r.Sprung && r.T > 0.05f) { r.Sprung = true; Off(r, Dodge.Hop, Vector2.zero); }
@@ -427,6 +517,7 @@ namespace Foam.Sim
                     return;
                 }
                 if (!Judge) continue;
+                if (Toy != Prize.None && (d.Pos - ToyAt).sqrMagnitude < Rules.ToySize * Rules.ToySize) { Win(k); return; }
                 Vector3 p = In(who, d.Pos), v = r.Turn * d.Vel;
                 if (Mathf.Abs(p.z) > 1.6f) continue;
                 float off = Body.Reach(Poses[who], p, out var limb) - Rules.Radius;
@@ -447,22 +538,28 @@ namespace Foam.Sim
         {
             ref var d = ref Darts[k];
             d.On = false;
-            Hits[Shooter]++; Got[Shooter, Round]++;
+            if (r.Lids > 0) { r.Lids--; Tell(Ev.Block, r.Who, (int)limb, d.Pos, d.Vel); return; }
+            bool twice = Twice;
+            int counts = twice ? Rules.DoubleHit : 1;
+            Twice = false;
+            Hits[Shooter] += counts; Got[Shooter, Round] += counts;
             r.SinceHit = 0f;
             float side = Poses[r.Who].At[(int)limb].x - Poses[r.Who].At[(int)Limb.Hips].x;
             r.Side = side >= 0f ? 1f : -1f;
             Tell(Ev.Hit, r.Who, (int)limb, d.Pos, d.Vel);
+            if (twice) Tell(Ev.Double, Shooter, counts, d.Pos, d.Vel);
         }
 
         // ---------------------------------------------------------------- over the network
 
-        const int Header = 12 + 2 * All;
+        const int Head = 18, Header = Head + 2 * All;
         public const int Size = Header + 2 * Runner.Size + MostDarts * Dart.Size;
 
         public void Save(float[] d, int at)
         {
-            d[at] = Tick; d[at + 1] = (int)Phase; d[at + 2] = T; d[at + 3] = Turn; d[at + 4] = First; d[at + 5] = Drum; d[at + 6] = Left; d[at + 7] = Hits[0]; d[at + 8] = Hits[1]; d[at + 9] = Winner; d[at + 10] = sinceSlow; d[at + 11] = 0f;
-            for (int i = 0; i < 2 * All; i++) d[at + 12 + i] = Got[i / All, i % All];
+            d[at] = Tick; d[at + 1] = (int)Phase; d[at + 2] = T; d[at + 3] = Turn; d[at + 4] = First; d[at + 5] = Drum; d[at + 6] = Left; d[at + 7] = Hits[0]; d[at + 8] = Hits[1]; d[at + 9] = Winner; d[at + 10] = sinceSlow; d[at + 11] = (int)Toy;
+            d[at + 12] = ToySpot; d[at + 13] = ToyT; d[at + 14] = Fans; d[at + 15] = Twice ? 1f : 0f; d[at + 16] = Extra; d[at + 17] = toyIn;
+            for (int i = 0; i < 2 * All; i++) d[at + Head + i] = Got[i / All, i % All];
             at += Header;
             foreach (var r in R) { r.Save(d, at); at += Runner.Size; }
             for (int k = 0; k < Darts.Length; k++) { Darts[k].Save(d, at); at += Dart.Size; }
@@ -472,9 +569,11 @@ namespace Foam.Sim
         {
             if (d.Length < at + Size) return false;
             for (int i = at; i < at + Size; i++) if (float.IsNaN(d[i]) || float.IsInfinity(d[i])) return false;
-            Tick = (int)d[at]; Phase = (Phase)Mathf.Clamp((int)d[at + 1], 0, 3); T = d[at + 2]; Turn = Mathf.Clamp((int)d[at + 3], 0, 2 * All - 1); First = (int)d[at + 4] & 1; Drum = Mathf.Clamp((int)d[at + 5], 0, Rules.Darts); Left = d[at + 6];
+            Tick = (int)d[at]; Phase = (Phase)Mathf.Clamp((int)d[at + 1], 0, 3); T = d[at + 2]; Turn = Mathf.Clamp((int)d[at + 3], 0, 2 * All - 1); First = (int)d[at + 4] & 1; Drum = Mathf.Max(0, (int)d[at + 5]); Left = d[at + 6];
             Hits[0] = (int)d[at + 7]; Hits[1] = (int)d[at + 8]; Winner = Mathf.Clamp((int)d[at + 9], -1, 1); sinceSlow = d[at + 10];
-            for (int i = 0; i < 2 * All; i++) Got[i / All, i % All] = (int)d[at + 12 + i];
+            Toy = (Prize)Mathf.Clamp((int)d[at + 11], 0, (int)Prize.Lid); ToySpot = Mathf.Clamp((int)d[at + 12], 0, Rules.ToySpots.Length - 1); ToyT = d[at + 13];
+            Fans = Mathf.Max(0, (int)d[at + 14]); Twice = d[at + 15] != 0f; Extra = Mathf.Max(0, (int)d[at + 16]); toyIn = d[at + 17];
+            for (int i = 0; i < 2 * All; i++) Got[i / All, i % All] = (int)d[at + Head + i];
             at += Header;
             foreach (var r in R) { r.Load(d, at); at += Runner.Size; }
             for (int k = 0; k < Darts.Length; k++) { Darts[k].Load(d, at); at += Dart.Size; }

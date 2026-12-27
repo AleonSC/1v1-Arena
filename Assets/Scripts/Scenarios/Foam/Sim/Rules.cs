@@ -42,6 +42,30 @@ namespace Foam.Sim
         /// <summary>A dart flies straight for so long, and then sinks.</summary>
         public const float Straight = 0.55f, Gravity = 6f;
 
+        // Toys to shoot for a power-up. One at a time stands near the other one, and stays until it is hit or the turn is over
+        /// <summary>From the start of a turn until the first, and from one that was hit until the next.</summary>
+        public const float ToyAfter = 1.0f, ToyAgain = 1.5f;
+        /// <summary>How far from its middle a dart still gets it.</summary>
+        public const float ToySize = 0.24f;
+        /// <summary>Where they may stand: to the right of whoever shoots, up, and beyond the middle of the yard. Never in front of the other one's mat.</summary>
+        public static readonly UnityEngine.Vector3[] ToySpots =
+        {
+            new UnityEngine.Vector3(-1.75f, 0.55f, 1.7f), new UnityEngine.Vector3(1.75f, 0.55f, 1.7f), new UnityEngine.Vector3(-2.1f, 1.35f, 3.2f),
+            new UnityEngine.Vector3(2.1f, 1.35f, 3.2f), new UnityEngine.Vector3(-1.45f, 1.85f, 2.4f), new UnityEngine.Vector3(1.45f, 1.85f, 2.4f),
+        };
+        /// <summary>Triple Shot: so many clicks shoot three darts, the outer two this many degrees aside.</summary>
+        public const int FanShots = 3;
+        public const float FanWide = 5f;
+        /// <summary>Extra Ammo: so many darts and seconds more.</summary>
+        public const int MoreDarts = 4;
+        public const float MoreTime = 4f;
+        /// <summary>Double Points: what the next hit counts.</summary>
+        public const int DoubleHit = 2;
+        /// <summary>Sprinkler: how long their mat is wet, how little their feet hold on it (next to Push), and how much faster they slide.</summary>
+        public const float WetFor = 4f, WetPush = 1.8f, WetRun = 1.2f;
+        /// <summary>Trash Can Lid: so many can be saved up.</summary>
+        public const int MostLids = 3;
+
         // On their feet
         public const float Run = 1.35f, Push = 11f;
         /// <summary>How fast somebody goes who is ducking, next to a run.</summary>

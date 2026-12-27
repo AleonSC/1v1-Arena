@@ -17,13 +17,13 @@ public class SoldSeparately : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "3D dart blaster duel",
-        Goal = "Hit them with more darts than they hit you with.",
+        Goal = "Hit them more than they hit you. A dart that hits is a point.",
         Rules = new[]
         {
             ("Take turns", Rules.Darts + " darts, then the blaster goes over. " + Rules.Turns + " turns each."),
             ("Shoot", "One dart a click: click over and over. A burst goes wide."),
-            ("Dodge", "Hold it standing still, and you lean where you push. Forwards jumps."),
-            ("Duck", "Under what's coming. It works while you lean or run, too."),
+            ("Toys", "One stands near them all turn. Shoot it for a power-up. It costs you a dart."),
+            ("Dodge and duck", "Hold Dodge standing still, and you lean where you push. Duck works any time."),
             ("Watch the blaster", "The mark on you shows where it points. It goes red as they shoot."),
         },
         Controls = new[]
@@ -158,7 +158,7 @@ public class SoldSeparately : Scenario
     void Show(float dt)
     {
         view.Draw(sim, hands, Mathf.Clamp01(acc / Frame), open, dt);
-        hud.Tick(sim);
+        hud.Tick(sim, view);
     }
 
     // ---------------------------------------------------------------- online

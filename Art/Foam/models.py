@@ -50,6 +50,61 @@ def dart(m):
     m.lathe([(.0178, 0), (.0182, .014), (.013, .026), (.006, .031), (0, .032)], 'Rubber', ORANGE, c=(0, -.036, 0), rot=(90, 0, 0), seg=16)
 
 
+# ---------------------------------------------------------------- toys to shoot for a power-up: Rules.cs has their size
+
+BURST = .24
+
+
+def toy(back, front, icon):
+    """A price tag from a shop window, as thick as a book, with the same thing on both sides. Its middle is at the origin."""
+    def star(n, out, into): return [(math.sin(math.pi * k / n) * (out if k % 2 == 0 else into), math.cos(math.pi * k / n) * (out if k % 2 == 0 else into)) for k in range(2 * n)][::-1]
+    def make(m):
+        flat = Matrix.Translation((0, .022, 0)) @ turn(x=90)
+        m.slab(star(14, BURST, .200), .044, 'Plastic', back, m=flat, bevel=.005)
+        side = Model('side')
+        side.cyl((0, -.026, 0), .172, .012, 'Gloss', front, seg=40, rot=(90, 0, 0), bevel=.003); side.ring((0, -.030, 0), .174, .010, 'Plastic', WHITE, seg=40, sides=8, rot=(90, 0, 0)); icon(side)
+        m.merge(side, Matrix.Identity(4)); m.merge(side, turn(z=180))
+        m.cyl((0, 0, -BURST), .020, .06, 'Metal', '#c9ccd0', seg=14)
+    return make
+
+
+def three(m):
+    for a, y in ((-26, -.052), (26, -.052), (0, -.074)):
+        d = Model('d'); dart(d); m.merge(d, Matrix.Translation((0, y, -.09)) @ turn(y=a) @ Matrix.Translation((0, 0, .10)) @ turn(x=-90) @ scale(1.55), part='Body')
+
+
+def more(m):
+    m.text('+4', (0, -.036, .030), .20, 'Gloss', WHITE, deep=.010)
+    for k in range(4): d = Model('d'); dart(d); m.merge(d, Matrix.Translation((-.066 + .044 * k, -.045, -.085)) @ turn(x=-90) @ scale(.72), part='Body')
+
+
+def twice(m): m.text('x2', (0, -.036, .0), .24, 'Gloss', WHITE, deep=.012)
+
+
+def drop(m):
+    m.lathe([(0, -.082), (.040, -.074), (.068, -.048), (.076, -.014), (.064, .022), (.036, .066), (.012, .106), (0, .118)], 'Gloss', '#e8fbff', c=(0, -.040, -.005), seg=28, size=1)
+    for s in (-1, 1): m.lathe([(0, -.082), (.040, -.074), (.068, -.048), (.076, -.014), (.064, .022), (.036, .066), (.012, .106), (0, .118)], 'Gloss', '#bfefff', c=(s * .100, -.036, -.045), seg=18, size=.42)
+
+
+def tin(m, r):
+    """A trash can's lid with its front along -y: ribs, a rim, a handle and a dent or two."""
+    m.lathe([(0, .030), (.30 * r, .029), (.34 * r, .022), (.62 * r, .019), (.66 * r, .010), (.92 * r, .004), (r, .002), (r, -.022), (.96 * r, -.022), (.95 * r, -.004), (0, .012)], 'Metal', '#b4bac0', rot=(90, 0, 0), seg=44)
+    m.tube([(-.34 * r, -.024, 0), (-.30 * r, -.060, 0), (.30 * r, -.060, 0), (.34 * r, -.024, 0)], .045 * r + .003, 'Metal', '#8b9299', seg=10, smooth_path=3)
+    for k in range(8): a = math.tau * (k + .5) / 8; m.tube([(math.cos(a) * .40 * r, -.021, math.sin(a) * .40 * r), (math.cos(a) * .86 * r, -.007, math.sin(a) * .86 * r)], .006, 'Metal', '#9aa1a8', seg=6)
+
+
+def lid(m): tin(m, .20)
+
+
+def cover(m): c = Model('c'); tin(c, .135); m.merge(c, Matrix.Translation((0, -.032, 0)))
+
+
+def pole(m):
+    """One metre of it, from the grass up: the game makes it as long as it has to be."""
+    m.cyl((0, 0, .5), .016, 1.0, 'Plastic', WHITE, seg=14)
+    for k in range(10): m.cyl((0, 0, .05 + k * .1), .0168, .05, 'Plastic', RED, seg=14)
+
+
 # ---------------------------------------------------------------- what they stand on
 
 def mat(m):
@@ -270,7 +325,8 @@ def bush(m, x, z, r, rnd):
         for k in range(4): normals[base + k] = d.normalized()
 
 
-ALL = {'Yard': yard, 'Blaster': blaster, 'Dart': dart, 'Mat': mat}
+ALL = {'Yard': yard, 'Blaster': blaster, 'Dart': dart, 'Mat': mat, 'Pole': pole, 'Lid': lid,
+       'ToyTriple': toy(ORANGE, PURPLE, three), 'ToyAmmo': toy(YELLOW, '#3f9a1e', more), 'ToyDouble': toy(YELLOW, HOT, twice), 'ToySprinkler': toy(WHITE, '#1787d8', drop), 'ToyLid': toy(YELLOW, RED, cover)}
 
 
 def made(name):

@@ -545,7 +545,13 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 - **Dodge standing still** (hold): your feet lock and your body leans whichever way you push, for as long as your balance lasts. Forwards is a jump.
 - **Dodge on the move:** sideways is a dive, forwards a slide, backwards a flip.
 - **Duck** (hold) under what's coming. It works while you lean or walk, too.
-- **Level at the end:** one more turn each with three darts, up to three times.
+- **Toys:** one at a time stands on a pole near your rival, and stays all turn until you shoot it. That costs a dart and gives you a power-up. Then the next one comes up. Both of you get the same ones each round:
+  - **Triple Shot:** three darts a click, for three clicks.
+  - **Extra Ammo:** four more darts and four more seconds.
+  - **Double Points:** your next hit counts twice.
+  - **Sprinkler:** your rival slips on a wet mat for four seconds.
+  - **Trash Can Lid:** you keep it, and it blocks the next hit on you.
+- **Level at the end:** one more turn each with three darts and no toys, up to three times.
 - Without a mouse the aim stays near your rival; looking around moves it off them.
 
 **Pushover (from your end of the machine, split screen locally):** a coin pusher for two. Each of you has a pile of coins in front of you, and a golden monkey sits in the middle. Shove it off their edge before they shove it off yours.
@@ -1321,7 +1327,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `EyeSpy.cs` ties it to the match. `SpyView.cs` (draws the island and prints it), `SpyLook.cs` (inks, pictures, meshes), `SpyHud.cs`, `SpySounds.cs` and `SpyAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Spy/` + `Resources/Spy/` — its island, what's hidden on it and its menu picture, put together by script from the Model-Storage repository, and the shaders that print it. [How to change them](Art/Spy/README.md)
 - `Scenarios/Foam/` — Sold Separately. `Sim/` is the game itself (no scene objects, 60 steps a second): `Game.cs` (turns, darts, hits, tiebreakers), `Runner.cs` (a player, with or without the blaster), `Body.cs` (what of them a dart can hit), `Rules.cs` (every number to tune), `Brain.cs` (bot).
-  `SoldSeparately.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into aim. `FoamView.cs` (yard, blaster, darts), `FoamView.Effects.cs` (smoke, hits, the mark), `FoamKid.cs` (the players: the kids of the living room, see `Core/Den/Sim/Stance.Yard.cs`), `FoamInk.cs` (what is drawn into the air), `FoamLook.cs` (colours, materials, grass, videotape), `FoamCamera.cs`, `FoamHud.cs`, `FoamSounds.cs`, `FoamMusic.cs` and `FoamAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+  `SoldSeparately.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into aim. `FoamView.cs` (yard, blaster, darts), `FoamView.Effects.cs` (smoke, hits, the mark), `FoamView.Toys.cs` (the toys to shoot, the lid, the wet mat), `FoamKid.cs` (the players: the kids of the living room, see `Core/Den/Sim/Stance.Yard.cs`), `FoamInk.cs` (what is drawn into the air), `FoamLook.cs` (colours, materials, grass, videotape), `FoamCamera.cs`, `FoamHud.cs`, `FoamSounds.cs`, `FoamMusic.cs` and `FoamAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Foam/` + `Resources/Foam/` — its yard, blaster, darts and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Foam/README.md)
 - `Tools/FoamPoses/` — writes the players' poses down for that picture
 - `Scenarios/Push/` — Pushover. `Sim/` is the game itself (no scene objects, 60 steps a second): `Pile.cs` (the physics: 400 coins and a statue), `Game.cs` (chutes, rams, gates, magnets, tilting, trays), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Scene.cs` (one moment of it to draw, and how that gets to the joiner).
@@ -1831,8 +1837,10 @@ All in `Scenarios/Foam/Sim/Rules.cs`:
 - `Balance`, `Knees`, `Recover`, `LeanSpring` — how long you can lean and duck, how fast that comes back, and how quickly you lean
 - `DiveFar`, `SlideFar`, `FlipFar` (and the `…For`) — how far the moving dodges go, and how long they take
 - `SlowEvery`, `Close` — how often time slows down for a near miss, and how near that is
+- `ToyAfter`, `ToyAgain`, `ToySpots`, `ToySize` — when the toys come up, where, and how easy they are to hit
+- `FanShots`, `FanWide`, `MoreDarts`, `MoreTime`, `DoubleHit`, `WetFor`, `WetPush`, `WetRun`, `MostLids` — what the power-ups do
 
-In `Brain.cs`, the bot's skill sets how well it aims, how soon it sees a dart coming and how often it leans the wrong way.
+In `Brain.cs`, the bot's skill sets how well it aims, how often it goes for a toy, how soon it sees a dart coming and how often it leans the wrong way.
 
 ## Tune Pushover
 All in `Scenarios/Push/Sim/Rules.cs`:

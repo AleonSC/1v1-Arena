@@ -56,6 +56,10 @@ namespace Foam.Sim
         /// <summary>0 to 1: how long the blaster has pointed at the other one.</summary>
         public float Bead;
 
+        /// <summary>How long their mat is still wet, and how many hits a trash can lid will still take for them.</summary>
+        public float Wet;
+        public int Lids;
+
         /// <summary>Legs: how far through a stride, and how fast they go, their own way round.</summary>
         public float Stride;
         public Vector2 Flow;
@@ -78,7 +82,7 @@ namespace Foam.Sim
 
         // ---------------------------------------------------------------- over the network
 
-        public const int Size = 33;
+        public const int Size = 35;
 
         public void Save(float[] d, int at)
         {
@@ -87,7 +91,7 @@ namespace Foam.Sim
             d[at++] = Yaw; d[at++] = Pitch; d[at++] = Shake.x; d[at++] = Shake.y; d[at++] = Trigger; d[at++] = (Queued ? 1 : 0) | (Wobbly ? 2 : 0) | (Sprung ? 4 : 0);
             d[at++] = SinceShot; d[at++] = SinceDodge; d[at++] = SinceHit; d[at++] = Side; d[at++] = Bead;
             d[at++] = Stride; d[at++] = Flow.x; d[at++] = Flow.y;
-            d[at++] = Held.Move.x; d[at++] = Held.Move.y; d[at++] = Held.Yaw; d[at++] = Held.Pitch; d[at] = Held.Buttons;
+            d[at++] = Held.Move.x; d[at++] = Held.Move.y; d[at++] = Held.Yaw; d[at++] = Held.Pitch; d[at++] = Held.Buttons; d[at++] = Wet; d[at] = Lids;
         }
 
         public void Load(float[] d, int at)
@@ -98,7 +102,8 @@ namespace Foam.Sim
             SinceShot = d[at++]; SinceDodge = d[at++]; SinceHit = d[at++]; Side = d[at++]; Bead = d[at++];
             Stride = d[at++]; Flow = new Vector2(d[at++], d[at++]);
             var move = new Vector2(d[at++], d[at++]); float yaw = d[at++], pitch = d[at++];
-            Held = Stick.From(move, yaw, pitch, (int)d[at]);
+            Held = Stick.From(move, yaw, pitch, (int)d[at++]);
+            Wet = d[at++]; Lids = Mathf.Clamp((int)d[at], 0, Rules.MostLids);
         }
     }
 

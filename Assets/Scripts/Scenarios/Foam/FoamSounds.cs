@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Foam
 {
     /// <summary>What Sold Separately can sound like. The first two go on and on.</summary>
-    public enum Noise { Yard, Whine, Pop, Thwack, Ding, Whiz, Fence, Grass, Splash, Click, Load, Whirl, Grab, Plant, Dodge, Slow, Go, Buzz, Tape, Win, Count }
+    public enum Noise { Yard, Whine, Pop, Thwack, Ding, Whiz, Fence, Grass, Splash, Click, Load, Whirl, Grab, Plant, Dodge, Slow, Go, Buzz, Tape, Win, Boing, Prize, Clang, Count }
 
     /// <summary>All its sounds, worked out from nothing on another thread the first time it is played: springs, plastic and foam, outside, with hardly any room round them.</summary>
     public static class FoamSounds
@@ -184,6 +184,20 @@ namespace Foam
                         return b.Run(v * 0.13f, 3600, 1f, true) + (s > 0f ? a.Run(Hiss(), 6500, 0.8f) * Exp(-s * 3.6) * 0.45f + Sin(p) * Exp(-s * 7) : 0f);
                     }, 0.2f, 0.9f);
                 }
+                case Noise.Boing: // a spring that lets go
+                    return Of(0.55f, t => { p += (170 + 260 * Math.Min(1f, t * 3) + 60 * Exp(-t * 5) * Sin(15 * t)) * dt; return (Sin(p) + 0.4f * Sin(p * 2.02)) * Exp(-t * 6) * Math.Min(1f, t * 200) + a.Run(Hiss(), 2200, 1.5f) * Exp(-t * 70) * 0.6f; }, 0.15f, 0.65f);
+                case Noise.Prize: // four notes up, as on every game show
+                {
+                    double[] notes = { 72, 76, 79, 84 };
+                    return Of(0.75f, t =>
+                    {
+                        float v = 0f;
+                        for (int k = 0; k < 4; k++) { float u = t - k * 0.065f; if (u > 0f) v += (Sin(Hz(notes[k]) * u) + 0.35f * Sin(2 * Hz(notes[k]) * u) + 0.12f * Saw(Hz(notes[k]) * u)) * Exp(-u * (k == 3 ? 6 : 13)) * Math.Min(1f, u * 500); }
+                        return v * 0.6f;
+                    }, 0.15f, 0.7f);
+                }
+                case Noise.Clang: // thin tin, and it goes on for a while
+                    return Of(0.9f, t => { float v = a.Run(Hiss(), 2400, 1.4f) * Exp(-t * 90) * 1.4f; double[] at = { 312, 497, 811, 1213, 1790, 2650 }; for (int k = 0; k < 6; k++) v += Sin(at[k] * t + 0.03 * Sin(7 * t)) * Exp(-t * (5 + 2.2 * k)) * 0.5f; return v; }, 0.2f, 0.85f);
                 default: return new float[Rate / 10];
             }
         }

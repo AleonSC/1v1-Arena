@@ -84,6 +84,13 @@ namespace Foam
                 case Ev.Slow: Play(Noise.Buzz, 0.55f, 1f, 0f); break;
                 case Ev.Done: Play(Noise.Tape, 0.6f, 1f, 0f); break;
                 case Ev.Tie: Play(Noise.Go, 0.7f, 0.75f, 0f); break;
+                case Ev.Rise: Here(Noise.Boing, 0.7f, any, 12f); break;
+                case Ev.Prize:
+                    Here(Noise.Prize, 0.8f, 1f, 16f);
+                    if (e.N == (int)Prize.Sprinkler) Play(Noise.Splash, 0.8f, 0.7f, 0f);
+                    break;
+                case Ev.Block: Here(Noise.Clang, 0.9f, any, 14f); break;
+                case Ev.Double: Tell(who, Noise.Prize, 0.5f, 1.5f); break;
                 case Ev.Won: Play(Noise.Win, 0.85f, 1f, 0f); break;
             }
         }
