@@ -97,7 +97,7 @@ For friends who are somewhere else.
 - In Claim Jumpers the joiner flies at once; their charges, and ore changing hands, wait for the host.
 - In Ricochet the joiner's own player moves and dodges at once; throws, catches and hits count when the host says so.
 - Sold Separately works the same way: you dodge at once, and shots and hits count when the host says so.
-- So does Post Haste: you punch, block and dodge at once, and what lands is up to the host.
+- So does Post Haste: you punch, block, dodge and fake at once, and what lands is up to the host.
 - In Pushover the joiner's own chute moves at once; coins, rams and gates come from the host.
 - In Pop 'Em the joiner's own player aims, moves and fires at once; what was hit, the host decides.
 - In The Handoff the host's pick only goes out once the cases are open.
@@ -569,19 +569,22 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 
 **Post Haste (over the shoulder, split screen locally):** two old masters on wooden posts in a lake, in ink on paper. They stand face to face, and nobody can take a step. Knock the other one into the water.
 
-| | Left / right punch | Hook, then a punch | Kick, then a punch | Dodge (hold) | Block (hold) | Lean, hop, aim the block |
-|---|---|---|---|---|---|---|
-| Player 1 | F / H | T | G | Space | Left Shift | W A S D |
-| Player 2 | J / L | I | K | Right Shift | Right Ctrl or Enter | Arrows |
-| Gamepad | X / B | Y | A | Left trigger | Right trigger | Left stick |
+| | Left / right punch | Hook, then a punch | Kick, then a punch | Block | Slip (hold) | Lean and hop, while slipping | Fake out (hold) |
+|---|---|---|---|---|---|---|---|
+| Player 1 | F / H | T | G | W A S D | Space | W A S D | Left Shift |
+| Player 2 | J / L | I | K | Arrows | Right Shift | Arrows | Right Ctrl or Enter |
+| Gamepad | X / B | Y | A | Right stick | Left trigger | Left stick | Right trigger |
 
-Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it for a hook or a kick.
+Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it for a hook or a kick. On a gamepad you can block and lean at the same time. On keys the same four do both, so let go of slip to block; if you have the keyboard to yourself, one hand can lean with W A S D while the other blocks with the arrows.
 
+- **The flash:** the arm or leg that is about to hit lights up in gold, with a star on the fist or the foot and a ting.
 - **Jabs** are quick and go straight: lean to a side, or duck.
 - **Hooks** swing all the way round. Leaning doesn't help, only ducking does.
-- **Shin kicks** come in low: hop over them (dodge and up). Whoever is ducking gets it in the face.
-- **Block:** a little still gets through. Push towards where it comes from (left, right, or down for kicks) and almost nothing does. Push the wrong way and half of it does. You can't punch while you block.
+- **Shin kicks** come in low: hop over them (slip and up). Whoever is ducking gets it in the face.
+- **Block:** just push, there's nothing to hold. Towards where it comes from (left, right, or down for kicks) almost nothing gets through, the wrong way half of it does. Up covers you against everything, but a fifth gets through. You can't punch while you block.
 - **Counter:** hit right after a dodge or an aimed block and it hurts half as much again.
+- **Fake out:** landing a blow, dodging one and blocking one fill the gold bar under your health. Once it's full, hold fake out while a blow of yours is on its way and press another attack: that one comes instead, a little quicker than usual. The hook or the kick button is enough then, and it comes from your other side. That empties the bar.
+- **Test jab:** slip and fake out together, and a punch. It flashes and starts like a real jab, but you take it back. It's free, so see what they do.
 - **Balance:** leaning, ducking and punching at nothing use it up. When it's gone you wave your arms and can't do a thing for a second.
 - **After 90 seconds** whoever has more left wins. If you're level, the next blow does.
 
@@ -1838,7 +1841,11 @@ All in `Scenarios/Posts/Sim/Rules.cs`; where there are three numbers, they are f
 - `Lands`, `Next`, `Free`, `Whiff` — how long a blow takes to land, and until the next one can come: sooner with the other hand, later if it hit nothing
 - `Hurts`, `Stuns`, `Stops` — what a blow does, how long it stuns, and how long the picture holds its breath
 - `Combo`, `Early` — how long the hook and kick buttons wait for a punch, and how early a button can be pressed
-- `Block`, `Aimed`, `Wrong` — how much comes through a block: held, aimed, and aimed the wrong way
+- `Flash` — how long the limb that is about to hit lights up
+- `Landed`, `Dodged`, `Parry`, `Covered` — what fills the fake out bar: a blow that lands, a dodge, an aimed block, and one with both arms up
+- `Commit`, `Rush` — how late a blow can still be swapped for another, and how much quicker that one is
+- `Pull`, `Testing` — how long a test jab looks real, and what it costs of the balance
+- `Block`, `Aimed`, `Wrong` — how much comes through a block: both arms up, aimed, and aimed the wrong way
 - `Slip`, `Under`, `Over` — how far to a side, down or up is far enough
 - `Counter`, `Edge` — how much more a counter hurts, and how long there is for it
 - `Leaning`, `Ducking`, `Steady`, `Throwing`, `Missing`, `Shaken` — what balance is spent on, and how fast it comes back

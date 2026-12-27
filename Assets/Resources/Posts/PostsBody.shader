@@ -12,6 +12,7 @@ Shader "Hidden/Posts/Body"
 
         float4 _Bones[57];  // three rows for each of the 19 bones
         float4 _Who;        // x: whose it is, for the outlines; y: 1 while it hurts
+        float4 _Lit;        // how brightly left arm, right arm, left leg and right leg light up
         float4x4 _PostsPicture, _PostsSunPicture, _PostsMap;
         sampler2D_float _PostsShade;
         float4 _PostsSun;   // towards the light
@@ -22,7 +23,7 @@ Shader "Hidden/Posts/Body"
 
         struct Skinned { float4 at : POSITION; float3 facing : NORMAL; float4 color : COLOR; float4 more : TEXCOORD0; float4 bone : TEXCOORD1; float4 much : TEXCOORD2; };
         struct Still { float4 at : POSITION; float3 facing : NORMAL; float4 color : COLOR; float4 more : TEXCOORD0; };
-        struct Way { float4 pos : SV_POSITION; float3 world : TEXCOORD0; float3 facing : TEXCOORD1; float3 made : TEXCOORD2; float4 more : TEXCOORD3; float4 color : COLOR; };
+        struct Way { float4 pos : SV_POSITION; float3 world : TEXCOORD0; float3 facing : TEXCOORD1; float3 made : TEXCOORD2; float4 more : TEXCOORD3; float lit : TEXCOORD4; float4 color : COLOR; };
         struct Dark { float4 pos : SV_POSITION; float far : TEXCOORD0; };
         struct Both { float4 ink : SV_Target0; float4 shape : SV_Target1; };
 
@@ -45,10 +46,19 @@ Shader "Hidden/Posts/Body"
         /// Two faces in one: 1 is only there while they are well, 2 only while it hurts.
         bool Gone(float face) { return face > 1.5 ? _Who.y < 0.5 : face > 0.5 && _Who.y > 0.5; }
 
+        /// How much of that there is here. The bones of the four: 5 to 7, 8 to 10, 11 to 13, 14 to 16.
+        float Lights(Skinned v)
+        {
+            float l = 0;
+            for (int i = 0; i < 4; i++) l += dot(step(abs(v.bone[i] - float4(6, 9, 12, 15)), 1.25), _Lit) * v.much[i];
+            return l;
+        }
+
         Way vertBody(Skinned v)
         {
             Way o;
             Bend(v, o.world, o.facing);
+            o.lit = Lights(v);
             o.made = v.at.xyz; o.more = v.more; o.color = v.color;
             o.pos = mul(_PostsPicture, float4(o.world, 1));
             if (Gone(v.more.y)) o.pos = float4(9, 9, 9, 1);
@@ -58,7 +68,7 @@ Shader "Hidden/Posts/Body"
         Way vertStill(Still v)
         {
             Way o;
-            o.world = o.made = v.at.xyz; o.facing = v.facing; o.more = v.more; o.color = v.color;
+            o.world = o.made = v.at.xyz; o.lit = 0; o.facing = v.facing; o.more = v.more; o.color = v.color;
             o.pos = mul(_PostsPicture, float4(v.at.xyz, 1));
             return o;
         }
@@ -139,6 +149,7 @@ Shader "Hidden/Posts/Body"
             float3 c = lerp(1, Black, saturate(a));
             if (kind == 8) c = lerp(1, i.color.r > i.color.b ? float3(0.80, 0.11, 0.07) : float3(0.08, 0.24, 0.56), 0.70 + 0.42 * smoothstep(0.8, 0.3, light + (wet - 0.48) * 0.4)); // the only colours there are
             if (kind == 0) c = lerp(c, float3(0.93, 0.80, 0.70), 0.38); // skin
+            c = lerp(c, float3(1.0, 0.72, 0.12) * (0.70 + 0.45 * light), saturate(i.lit) * 0.85); // gold: this is what comes next
             float3 seen = mul((float3x3)_PostsLook, n);
             return Out(c, seen, kind == 5 ? 0 : _Who.x + kind * 0.02, Far(i.world));
         }

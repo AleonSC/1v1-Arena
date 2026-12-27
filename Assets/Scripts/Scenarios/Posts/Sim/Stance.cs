@@ -168,9 +168,10 @@ namespace Posts.Sim
             float w = Ease(f.Guard), side = Mathf.Clamp01(Mathf.Abs(f.Aim.x) * 1.25f), low = Mathf.Clamp01(-f.Aim.y * 1.25f), push = w * Hump(-0.02f, 0.03f, 0.06f, 0.30f, f.SinceBlock);
             float both = Mathf.Max(1f, side + low);
             side /= both; low /= both;
+            float free = w * (1f - Mathf.Clamp01(Mathf.Max(Mathf.Abs(f.Lean.x), f.Low))); // whoever bends stays bent: only the arms come up
             Mix(ref h.Hand[0], V(-0.075f, 0.12f, 0.27f), w); Mix(ref h.Hand[1], V(0.075f, 0.11f, 0.25f), w);
             Mix(ref h.Elbow[0], V(-0.15f, -1f, 0.1f), w); Mix(ref h.Elbow[1], V(0.15f, -1f, 0.1f), w);
-            Mix(ref h.ChestTurn, V(15f, 8f, 0f), w); Mix(ref h.HeadTurn, V(17f, 4f, 0f), w);
+            Mix(ref h.ChestTurn, V(15f, 8f, 0f), free); Mix(ref h.HeadTurn, V(17f, 4f, 0f), free);
             Mix(ref h.Roll[0], 0f, w); Mix(ref h.Roll[1], 0f, w);
             float even = 1f - Mathf.Max(side, low) * 0.6f;
             h.Hips.z -= 0.085f * push * even; h.ChestTurn.x -= 13f * push * even; h.Hand[0].z -= 0.07f * push * even; h.Hand[1].z -= 0.07f * push * even;
@@ -180,13 +181,13 @@ namespace Posts.Sim
             {
                 int i = s < 0f ? 0 : 1; // the arm on the side it comes from
                 Mix(ref h.Hand[i], V(s * 0.23f, 0.20f, 0.17f), a); Mix(ref h.Elbow[i], V(s, -0.75f, 0.35f), a); Mix(ref h.Hand[1 - i], V(-s * 0.02f, 0.06f, 0.27f), a);
-                Mix(ref h.ChestTurn, V(9f, 14f - s * 22f, s * 5f), a); Mix(ref h.HeadTurn, V(11f, s * 16f, -s * 5f), a); Mix(ref h.Roll[i], -30f * s, a);
+                Mix(ref h.ChestTurn, V(9f, 14f - s * 22f, s * 5f), free * side); Mix(ref h.HeadTurn, V(11f, s * 16f, -s * 5f), free * side); Mix(ref h.Roll[i], -30f * s, a);
                 h.Hips.x -= s * 0.03f * push * a; h.ChestTurn.z += s * 5f * push * a; h.Hand[i] += V(s * 0.07f, 0.03f, 0.05f) * (push * a);
             }
             if (b > 0f)
             {
                 Mix(ref h.Hand[0], V(-0.10f, -0.36f, 0.34f), b); Mix(ref h.Hand[1], V(0.10f, -0.38f, 0.32f), b);
-                Mix(ref h.ChestTurn, V(32f, 16f, 0f), b); h.Hips.y -= 0.20f * b; h.HeadTurn.x -= 10f * b;
+                Mix(ref h.ChestTurn, V(32f, 16f, 0f), free * low); h.Hips.y -= 0.20f * free * low; h.HeadTurn.x -= 10f * free * low;
                 h.Hand[0].y += 0.05f * push * b; h.Hand[1].y += 0.05f * push * b;
             }
         }

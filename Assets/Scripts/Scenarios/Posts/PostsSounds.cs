@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Posts
 {
     /// <summary>What Post Haste can sound like. The first goes on and on.</summary>
-    public enum Noise { Lake, Jab, Hook, Kick, Smack, Crack, Thump, Wood, Late, Bowl, Load, Sway, Hop, By, Creak, Splash, Gong, Slow, Roll, Count }
+    public enum Noise { Lake, Jab, Hook, Kick, Smack, Crack, Thump, Wood, Late, Bowl, Load, Sway, Hop, By, Creak, Splash, Gong, Slow, Roll, Glint, Count }
 
     /// <summary>All its sounds, worked out from nothing on other threads the first time it is played: skin, cloth, wood, bronze and water. The tools are Ricochet's.</summary>
     public static class PostsSounds
@@ -158,6 +158,8 @@ namespace Posts
                     for (int i = 0; i < when.Count; i++) PostsMusic.Taiko(o, (int)(when[i] * Rate), i == when.Count - 1 ? 1.3f : 0.4f + 0.5f * i / when.Count, i == when.Count - 1 ? 0.8f : 1.1f, 700 + i, false);
                     return NeonSounds.Level(NeonSounds.Echoed(o, 0.35f, 1.4f), 0.95f);
                 }
+                case Noise.Glint: // a blade that catches the light: small, high, and gone at once
+                    return NeonSounds.Of(0.42f, t => (Sin(2960 * t) + 0.55f * Sin(4433 * t) + 0.3f * Sin(6270 * t)) * Exp(-t * 17) * Math.Min(1f, t * 900) + a.Run(Hiss(), 5200, 1.6f) * Exp(-t * 90) * 0.6f, 0.22f, 0.5f, 0.55f);
                 default: // Lake: small waves against wood, and the wind that makes them
                 {
                     int n = Rate * 9, over = Rate;
