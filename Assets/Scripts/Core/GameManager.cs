@@ -112,6 +112,7 @@ public partial class GameManager : MonoBehaviour
     // Set on the TV. Online, the host's count. The rotation is what both players had picked when the match began.
     const int MinWinScore = 10, MaxWinScore = 25, WinScoreStep = 5;
     static int winScore = MinWinScore;
+    static bool wildcards = true; // the Handoff may turn up: a switch on the TV
     static readonly HashSet<Type> rotation = new HashSet<Type>(ScenarioTypes);
     int gamesOn; // how many this match is played with: that's what the prize depends on
 
@@ -204,6 +205,7 @@ public partial class GameManager : MonoBehaviour
         PostFx.On = PlayerPrefs.GetInt("postFx", 1) != 0;
         difficulty = Mathf.Clamp(PlayerPrefs.GetInt("difficulty", difficulty), 0, Difficulties.Length - 1);
         winScore = Mathf.Clamp(PlayerPrefs.GetInt("winScore", winScore), MinWinScore, MaxWinScore);
+        wildcards = PlayerPrefs.GetInt("wildcards", 1) != 0;
         LoadProfiles();
     }
 
@@ -217,6 +219,7 @@ public partial class GameManager : MonoBehaviour
         PlayerPrefs.SetInt("postFx", PostFx.On ? 1 : 0);
         PlayerPrefs.SetInt("difficulty", difficulty);
         if (NetSession.Mode != NetSession.Role.Client) PlayerPrefs.SetInt("winScore", winScore);
+        PlayerPrefs.SetInt("wildcards", wildcards ? 1 : 0);
     }
 
     // ------------------------------------------------------------------ flow
@@ -349,7 +352,7 @@ public partial class GameManager : MonoBehaviour
     void NextRound()
     {
         // A wildcard has no number of its own. Two in a row would look like the same round to the joiner.
-        bool wild = WildcardNext && sinceWildcard > 0 || Bridge.Sim.Rules.Due(round, sinceWildcard, Scores[0], Scores[1], RoundsToWin, UnityEngine.Random.value);
+        bool wild = WildcardNext && sinceWildcard > 0 || wildcards && Bridge.Sim.Rules.Due(round, sinceWildcard, Scores[0], Scores[1], RoundsToWin, UnityEngine.Random.value);
         if (wild) { sinceWildcard = 0; WildcardNext = false; }
         else { sinceWildcard++; round++; }
         Stage(wild ? wildcard : lastType = DrawScenario());

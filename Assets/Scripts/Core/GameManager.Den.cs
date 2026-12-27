@@ -717,6 +717,8 @@ public partial class GameManager
 
     /// <summary>What a match at our TV goes to: that's up to whoever has the first controller.</summary>
     int FirstTo(int p) => Mine(p) ? winScore : firstTo[p];
+    /// <summary>Whether the Handoff may turn up in it: that's up to them too.</summary>
+    bool Wildcards(int p) => Mine(p) ? wildcards : wildcardsOf[p];
 
     /// <summary>START on the TV, by either player.</summary>
     void TryStart()
