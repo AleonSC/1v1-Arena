@@ -4,7 +4,7 @@ using Wire.Sim;
 
 /// <summary>
 /// Two people walk out from either end of one tightrope, each with a long bamboo stick held in both hands. Hit the other on
-/// their left or right to tip them over, and lean the other way to stay up yourself.
+/// their left or right to tip them over, block the side they swing at, and lean the other way to stay up yourself.
 ///
 /// The game itself is in Sim/ (no scene objects, 60 steps a second); everything on screen is in WireView. Between them
 /// goes a WireState, which is also what online play sends, so the joiner draws the gorge itself. The models are made in
@@ -22,7 +22,7 @@ public class Tightrope : Scenario
         {
             ("Balance", "Leaning left? Press right. Let go before you tip the other way."),
             ("Tip them", "Hit them the way they already lean."),
-            ("Clash", "Swing at the same side as they do to stop their stick."),
+            ("Block", "Block the side they swing at, or swing there too. Held up, it tips you over."),
             ("Unsteady", "Every step and swing rocks you. Leaning far, you can't walk."),
             ("Wind", "Later on, it pushes both of you."),
         },
@@ -32,6 +32,7 @@ public class Tightrope : Scenario
             new Briefing.Binding("Lean", "[A] [D]", "[Left] [Right]", "[Left stick]"),
             new Briefing.Binding("Hit the side on your left", "[Click]", "[Comma]", "[LT]"),
             new Briefing.Binding("Hit the side on your right", "[Right click]", "[Period]", "[RT]"),
+            new Briefing.Binding("Block left, Block right", "Hold [Q] [E]", "Hold [K] [L]", "Hold [LB] [RB]"),
             new Briefing.Binding("Music", "[M]", "[M]", ""),
         },
     };
@@ -54,10 +55,11 @@ public class Tightrope : Scenario
     float[] sent;
     bool ended;
 
-    // What the joiner presses, as it's sent: how they move, and how often they have swung each way. Counted, so that none is lost.
-    readonly float[] mine = new float[4];
+    // What the joiner presses, as it's sent: how they move, how often they have swung each way (counted, so that none is lost), and which sides
+    // they hold a block on: 1 for left, 2 for right, 3 for both.
+    readonly float[] mine = new float[5];
     Vector2 theirMove;
-    int theirLeft = -1, theirRight = -1;
+    int theirLeft = -1, theirRight = -1, theirBlock;
 
     public override void BuildWorld()
     {
@@ -114,11 +116,16 @@ public class Tightrope : Scenario
         for (int i = 0; i < 2; i++)
         {
             if (sim.Outcome != 0) { pads[i] = default; continue; }
-            if (i == 1 && NetSession.Mode == NetSession.Role.Host) { pads[i].Move = theirMove; continue; }
+            if (i == 1 && NetSession.Mode == NetSession.Role.Host)
+            {
+                pads[i].Move = theirMove;
+                pads[i].BlockLeft = (theirBlock & 1) != 0; pads[i].BlockRight = (theirBlock & 2) != 0;
+                continue;
+            }
             if (i == 1 && brain != null) continue;
             var s = Controls.LocalStaff(Controls.SoloMachine ? -1 : i);
             // Whatever was pressed since the last step still counts.
-            pads[i] = new Pad { Move = s.Move, Left = pads[i].Left || s.Left, Right = pads[i].Right || s.Right };
+            pads[i] = new Pad { Move = s.Move, Left = pads[i].Left || s.Left, Right = pads[i].Right || s.Right, BlockLeft = s.BlockLeft, BlockRight = s.BlockRight };
         }
         for (leftover += dt; leftover >= Dt; leftover -= Dt)
         {
@@ -130,7 +137,7 @@ public class Tightrope : Scenario
             for (; heard < sim.MomentCount; heard++)
             {
                 var kind = sim.Moments[heard % WireSim.Kept].Kind;
-                if (kind == Happening.Hit || kind == Happening.Clash) SlowMo.Play(0.2f, 0.05f); // it lands
+                if (kind == Happening.Hit || kind == Happening.Clash || kind == Happening.Block) SlowMo.Play(0.2f, 0.05f); // it lands
                 else if (kind == Happening.Fall) SlowMo.Play(0.4f, 0.7f);
             }
         }
@@ -156,6 +163,7 @@ public class Tightrope : Scenario
         mine[0] = s.Move.x; mine[1] = s.Move.y;
         if (s.Left) mine[2]++;
         if (s.Right) mine[3]++;
+        mine[4] = (s.BlockLeft ? 1 : 0) + (s.BlockRight ? 2 : 0);
     }
 
     public override float[] JoinerData() => stream != null ? mine : null;
@@ -164,6 +172,7 @@ public class Tightrope : Scenario
     {
         if (data == null || data.Length != mine.Length) return;
         theirMove = new Vector2(Mathf.Clamp(data[0], -1f, 1f), Mathf.Clamp(data[1], -1f, 1f));
+        theirBlock = Mathf.RoundToInt(data[4]);
         bool left = More(data[2], ref theirLeft), right = More(data[3], ref theirRight);
         if (!IsPlaying) return; // a click before the start isn't a swing
         pads[1].Left |= left;

@@ -2,57 +2,28 @@ using UnityEngine;
 
 namespace Den.Sim
 {
-    /// <summary>On their stomach with the catalogue, at the mail slot, and with a parcel.</summary>
+    /// <summary>At the kitchen table with the catalogue, at the mail slot, and with a parcel.</summary>
     public sealed partial class Stance
     {
         /// <summary>A parcel: how wide, how high, how deep.</summary>
         public static readonly Vector3 Parcel = new Vector3(0.34f, 0.20f, 0.25f);
 
-        /// <summary>On their elbows, their feet in the air, with the catalogue in front of them.</summary>
-        static Aim Lie(float t)
+        /// <summary>Over the catalogue on the kitchen table: one hand next to it, and a finger that goes down the page.</summary>
+        static Aim Lean(in Aim from, float t, float clock)
         {
             var a = Stand(t);
-            float breath = Mathf.Sin(t * 1.7f), kick = Mathf.Sin(t * 2.6f);
-            a.Hips = new Vector3(0f, 0.118f, 0f); a.HipsTurn = Q.Euler(84f, 0f, 0f);
-            a.ChestTurn = Q.Euler(57f + breath, 0f, 0f); a.HeadTurn = Q.Euler(12f, 0f, 4f * Mathf.Sin(t * 0.8f));
-            a.HandL = new Vector3(-0.135f, 0.033f, 0.475f); a.HandR = new Vector3(0.135f, 0.033f, 0.475f);
-            a.HandTurnL = Palm(new Vector3(0.45f, 0f, 0.9f), Vector3.down, false); a.HandTurnR = Palm(new Vector3(-0.45f, 0f, 0.9f), Vector3.down, true);
-            a.ElbowL = new Vector3(-0.75f, -1f, 0f); a.ElbowR = new Vector3(0.75f, -1f, 0f);
-            Dangle(80f + 24f * kick, out a.FootL, out a.FootTurnL); Dangle(80f - 24f * kick, out a.FootR, out a.FootTurnR);
-            a.FootL.x = -0.095f; a.FootR.x = 0.095f;
-            a.KneeL = new Vector3(-0.12f, -1f, 0f); a.KneeR = new Vector3(0.12f, -1f, 0f);
-            return a;
-        }
-
-        /// <summary>From their feet onto their stomach, by way of one knee. Backwards it's how they get up.</summary>
-        static Aim Down(in Aim from, float t, float clock)
-        {
-            float k = Q.Ease(0.36f, Guest.LieTime, clock);
-            var a = Aim.Mix(Aim.Mix(from, Kneel(t), Q.Ease(0f, 0.42f, clock)), Lie(t), k);
-            a.Hips.y += 0.115f * Mathf.Sqrt(Mathf.Max(0f, Mathf.Sin(k * Mathf.PI))); // their knees stay out of the floor
-            a.FootL.y += 0.07f * Mathf.Sin(Q.Ease(0f, Guest.LieTime, clock) * Mathf.PI); // and so do the toes they turn over on
-            a.FootR.x += 0.15f * Mathf.Sin(k * Mathf.PI); // that leg goes round them, not through
-            return a;
-        }
-
-        /// <summary>A foot behind somebody who lies on their stomach. up: how far the shin is off the floor, in degrees.</summary>
-        static void Dangle(float up, out Vector3 at, out Quaternion turn)
-        {
-            float a = up * Mathf.Deg2Rad;
-            at = new Vector3(0f, 0.076f + Frame.Shin * Mathf.Sin(a), -0.275f - Frame.Shin * Mathf.Cos(a));
-            turn = Q.Euler(90f + up + 30f, 0f, 0f);
-        }
-
-        /// <summary>Halfway down to the floor, or up from it: on one knee, hands out in front.</summary>
-        static Aim Kneel(float t)
-        {
-            var a = Stand(t);
-            a.Hips = new Vector3(0f, 0.325f, -0.02f); a.HipsTurn = Q.Euler(24f, 0f, 0f); a.ChestTurn = Q.Euler(48f, 0f, 0f); a.HeadTurn = Q.Euler(10f, 0f, 0f);
-            a.FootL = new Vector3(-0.10f, 0.085f, -0.335f); a.FootTurnL = Q.Euler(62f, -4f, 0f); a.KneeL = new Vector3(-0.1f, -0.3f, 1f);
-            a.FootR = new Vector3(0.125f, Frame.Ankle, 0.13f); a.FootTurnR = Q.Euler(0f, 10f, 0f); a.KneeR = new Vector3(0.32f, 0.4f, 1f);
-            a.HandL = new Vector3(-0.19f, 0.10f, 0.36f); a.HandR = new Vector3(0.27f, 0.13f, 0.38f);
-            a.HandTurnL = Palm(new Vector3(0.1f, -0.35f, 0.9f), Vector3.down, false); a.HandTurnR = Palm(new Vector3(-0.1f, -0.35f, 0.9f), Vector3.down, true);
-            return a;
+            float breath = Mathf.Sin(t * 1.7f), line = Mathf.Sin(t * 0.9f), along = Mathf.Sin(t * 2.3f);
+            a.Hips += new Vector3(0.012f, -0.012f, -0.015f); a.HipsTurn = Q.Euler(9f, 0f, -2f);
+            a.ChestTurn = Q.Euler(25f + breath, 0f, 0f); a.HeadTurn = Q.Euler(14f, 0f, 3f * Mathf.Sin(t * 0.8f));
+            a.HandL = new Vector3(-0.262f, Floor.KitchenTop + 0.036f, 0.285f); a.HandTurnL = Palm(new Vector3(0.25f, -0.05f, 0.95f), Vector3.down, false);
+            a.HandR = new Vector3(0.150f + 0.030f * along, Floor.KitchenTop + 0.068f, 0.285f - 0.035f * line); a.HandTurnR = Palm(new Vector3(-0.30f, -0.42f, 0.85f), new Vector3(0f, -0.9f, -0.4f), true);
+            a.ElbowL = new Vector3(-0.9f, -0.3f, -0.5f); a.ElbowR = new Vector3(0.9f, -0.3f, -0.5f);
+            a.FootL = new Vector3(-0.105f, Frame.Ankle, 0.03f); a.FootR = new Vector3(0.110f, Frame.Ankle, -0.07f);
+            // Up first, then forward, so that the hands go over the edge and not through it.
+            float k = Q.Ease(0.08f, Guest.LeanTime, clock), up = Q.Ease(0f, 0.2f, clock);
+            var b = Aim.Mix(from, a, k);
+            b.HandL.y = Mathf.Lerp(from.HandL.y, a.HandL.y + 0.07f * (1f - k), up); b.HandR.y = Mathf.Lerp(from.HandR.y, a.HandR.y + 0.07f * (1f - k), up);
+            return b;
         }
 
         /// <summary>The envelope through the slot, with a pat on the door to wish it luck.</summary>

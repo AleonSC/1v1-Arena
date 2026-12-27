@@ -175,6 +175,14 @@ def Rug():
     return m
 
 
+def leaning(m):
+    """The potted plant, with the leaves that reached into your bedroom bent back from the wall."""
+    v = m.bins[('Body', 'Plastic')]['v']; far = DEEP + PLAN['things']['Plant'][1] - 0.10  # from its middle to a hand's width from the wall, which is behind it
+    for i, (x, y, z) in enumerate(v):
+        if y > far: v[i] = (x, far + 0.09 * math.tanh((y - far) / 0.09), z)
+    return m
+
+
 def Furniture():
     m = Model('Furniture'); T = PLAN['things']
     def put(model, name, y=0.0, dx=0.0, dz=0.0, dturn=0.0):
@@ -184,7 +192,7 @@ def Furniture():
     m.merge(props.Tv(), standing(x, z, y, 180))
     put(props.Console(), 'Console'); put(props.Radiator(), 'Radiator'); put(props.Records(), 'Records'); put(Rug(), 'Rug')
     for name, x, z, a in PLAN['litter']: m.merge(props.litter(name), standing(x, z, ground(x, z), a))
-    put(stored('FloorLamp', alpha=0.25), 'FloorLamp'); put(stored('TableLamp', alpha=0.25), 'SideTable'); put(plant(), 'Plant'); put(cabinet.Cabinet(), 'Arcade'); put(stored('Guitar'), 'Guitar')
+    put(stored('FloorLamp', alpha=0.25), 'FloorLamp'); put(stored('TableLamp', alpha=0.25), 'SideTable'); put(leaning(plant()), 'Plant'); put(cabinet.Cabinet(), 'Arcade'); put(stored('Guitar'), 'Guitar')
     x, z, a = T['SideTable']; m.merge(props.Phone(), standing(x - 0.13, z + 0.05, 0.57, 287)); cable(m, [spot(x + 0.03, z - 0.04, 0.006), spot(x + 0.10, z - 0.15, 0.006), spot(x + 0.22, z - 0.10, 0.006), spot(x + 0.42, z - 0.02, 0.006)], 0.0035)
     # The board over the bar.
     x, y, z = PLAN['cups']; m.merge(props.Trophies(), standing(x + 0.17, z, y, 90))

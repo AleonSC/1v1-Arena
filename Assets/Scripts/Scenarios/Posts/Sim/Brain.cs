@@ -5,8 +5,8 @@ namespace Posts.Sim
 {
     /// <summary>
     /// Plays Post Haste with the same buttons as everybody else. It sees a blow only a moment after it has begun, and then bends,
-    /// hops, holds its arms up or doesn't: the better it is, the sooner and the surer. In between it strings blows together, and goes
-    /// for whoever has just hit nothing.
+    /// hops, holds its arms up or doesn't: the better it is, the sooner and the surer. A test jab fools it like anybody else. In
+    /// between it strings blows together, goes for whoever has just hit nothing, and makes another blow out of one that is seen through.
     /// </summary>
     public sealed class Brain
     {
@@ -21,10 +21,11 @@ namespace Posts.Sim
         Reply reply;
         Vector2 lean;
         float from, letGo;
-        // What it wants to throw: a kind, and 3 more for the right hand, or -1 - 1 and -1 - 2 for only pretending
+        // What it wants to throw: a kind, and 3 more for the right hand. Only pretending: -2 and -3 the buttons for a hook and a kick, -4 and -5 a jab
         readonly Queue<int> plan = new Queue<int>();
         float rest = 1.2f, pause;
         int now = -99;
+        bool fakes; // whether it would make another one out of this blow
         // In between
         float mood;
         bool covers, sways;
@@ -50,7 +51,7 @@ namespace Posts.Sim
             if (busy || s.Left || s.Right || s.High || s.Low || plan.Count > 0 || me.Act == Act.Blow) return s;
 
             // Nothing to do: arms up, or a little to and fro
-            if (covers) s.Block = true;
+            if (covers) s.Arms = Vector2.up;
             else if (sways) { s.Dodge = true; s.Move = new Vector2(swayTo * 0.42f * Mathf.Sin(mood * 6f), 0f); }
             return s;
         }
@@ -109,7 +110,7 @@ namespace Posts.Sim
                 s.Dodge = true;
                 s.Move = lean.y > 0f && me.Act != Act.Dodge && me.Act != Act.Hop ? Vector2.zero : lean;
             }
-            else if (reply != Reply.None) { s.Block = true; s.Move = lean; }
+            else if (reply != Reply.None) s.Arms = reply == Reply.Aim ? lean : Vector2.up;
             return true;
         }
 
@@ -118,6 +119,7 @@ namespace Posts.Sim
         void Attack(Fighter me, Fighter foe, ref Stick s)
         {
             if (me.Act == Act.Hurt || me.Act == Act.Wobble) { plan.Clear(); now = -99; return; }
+            if (fakes && me.CanFake && me.T > By(0.24f, 0.14f) && Instead(me, foe, ref s)) { fakes = false; plan.Clear(); now = -99; rest = Any(0.3f, 0.8f); return; }
             bool late = foe.Act == Act.Blow && foe.Limbs[foe.Hand].Went != Went.Coming || foe.Act == Act.Wobble || foe.Act == Act.Hurt && foe.T > 0.1f;
             if (plan.Count == 0 && now == -99)
             {
@@ -133,7 +135,13 @@ namespace Posts.Sim
                 now = plan.Dequeue();
                 pause = now < 0 || Game.Kind(now) != Blow.Jab ? By(0.17f, 0.07f) + Any(0f, 0.06f) : 0f;
             }
-            if (now < 0)
+            if (now < -3)
+            {
+                s.Dodge = s.Fake = true;
+                if (now == -4) s.Left = true; else s.Right = true;
+                now = -99; pause = 0.05f;
+            }
+            else if (now < 0)
             {
                 // Only pretending
                 s.High = now == -2; s.Low = now == -3;
@@ -148,9 +156,22 @@ namespace Posts.Sim
                     if (Game.Hand(now) == Fighter.Left) s.Left = true; else s.Right = true;
                     now = -99;
                     pause = By(0.12f, 0.03f);
+                    fakes = Chance(By(0.15f, 0.70f));
                 }
             }
             if (plan.Count == 0 && now == -99) rest = Any(By(0.7f, 0.25f), By(1.7f, 0.95f));
+        }
+
+        /// <summary>They have seen through this one: something they aren't ready for.</summary>
+        static bool Instead(Fighter me, Fighter foe, ref Stick s)
+        {
+            var kind = me.Limbs[me.Hand].Kind;
+            if (Game.Meets(foe, kind, me.Hand) == Went.Hit) return false;
+            if (foe.Air > 0f) { if (me.Hand == Fighter.Left) s.Right = true; else s.Left = true; }
+            else if (foe.Low > Rules.Under || foe.Guard > 0.5f && kind != Blow.Kick) { if (kind == Blow.Kick) return false; s.Low = true; }
+            else { if (kind == Blow.Hook) return false; s.High = true; }
+            s.Fake = true;
+            return true;
         }
 
         void Choose(Fighter foe)
@@ -159,7 +180,8 @@ namespace Posts.Sim
             float die = (float)dice.NextDouble();
             // Somebody who hides behind the arms gets their legs and their ears looked after
             if (foe.Guard > 0.5f) die = Mathf.Lerp(die, 1f, 0.35f);
-            if (die < 0.14f) plan.Enqueue(h);
+            if (Chance(By(0.05f, 0.14f))) { plan.Enqueue(-4 - dice.Next(2)); plan.Enqueue(Chance(0.5f) ? 1 + h : Chance(0.5f) ? 2 + h : h); }
+            else if (die < 0.14f) plan.Enqueue(h);
             else if (die < 0.30f) { plan.Enqueue(h); plan.Enqueue(o); }
             else if (die < 0.46f) { plan.Enqueue(h); plan.Enqueue(o); plan.Enqueue(1 + h); }
             else if (die < 0.60f) plan.Enqueue(1 + h);

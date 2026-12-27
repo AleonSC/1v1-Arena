@@ -320,7 +320,7 @@ namespace Den
                 case Doing.Dressing: return cam.transform.position;
                 case Doing.Arcade: return Floor.ArcadeGlass;
                 case Doing.Snacking: return g.Clock < Den.Sim.Kitchen.ShutAt ? Floor.OnShelf(g.Snack) : g.Clock < Den.Sim.Kitchen.EatsAt(g.Snack) ? Floor.InMicro : new Vector3(g.At.x, 1.0f, g.At.y) + Quaternion.Euler(0f, Floor.EatTurn, 0f) * Vector3.forward * 3f;
-                case Doing.Reading: case Doing.Closing: return new Vector3(Floor.Thing("Catalogue").At.x + 0.08f * Mathf.Sin(Time.unscaledTime * 0.9f), 0.02f, Floor.Thing("Catalogue").At.y); // from one page to the other
+                case Doing.Reading: case Doing.Closing: return new Vector3(Floor.Thing("Catalogue").At.x + 0.02f, Floor.KitchenTop, Floor.Thing("Catalogue").At.y + 0.08f * Mathf.Sin(Time.unscaledTime * 0.9f)); // from one page to the other
                 case Doing.Mailing when g.Clock > 0f: return Floor.MailSlot;
                 case Doing.Fetching when !g.Boxed && g.Clock > 0f: return new Vector3(Floor.Doorstep.x, 0.15f, Floor.Doorstep.y);
                 case Doing.Unboxing:
@@ -584,8 +584,8 @@ namespace Den
             else if (shot == Shot.Fridge)
             {
                 // Into the open fridge, past the microwave. The same picture as Art/Den/look.py fridge.
-                toAt = new Vector3(-3.53f, 1.30f, 0.63f);
-                toLook = new Vector3(-4.81f, 0.93f, 0.79f);
+                toAt = Floor.ByCounter(new Vector3(Floor.FridgeX + 0.23f, 1.30f, Floor.FridgeFront + 1.02f));
+                toLook = Floor.ByCounter(new Vector3(Floor.FridgeX + 0.07f, 0.93f, Floor.FridgeFront - 0.26f));
                 toFov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(25f * Mathf.Deg2Rad) * Mathf.Max(1f, 1.1f / aspect)) * Mathf.Rad2Deg, 50f, 84f);
             }
             else if (shot == Shot.Door)

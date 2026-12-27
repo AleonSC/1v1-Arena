@@ -1,4 +1,4 @@
-"""The mail-order catalogue: what lies on the carpet, what goes in the mail, and the pictures on its pages.
+"""The mail-order catalogue: what lies on the kitchen table, what goes in the mail, and the pictures on its pages.
 
     python3 export.py Shop Mail     the models
     python3 shop.py photos [0 7 23] everything to wear that's for sale, as Tools/KidPoses wrote it down, into work/photos/
@@ -29,7 +29,7 @@ def leaf(m, side, high=0.013, mat='Page', name='Spread', lift=0.0, back=False, n
 
 
 def Shop():
-    """The catalogue, open, and the shoebox with somebody's life savings. The reader sits at +y (behind it, as the room is seen from above)."""
+    """The catalogue, open, and the shoebox with somebody's life savings. The reader sits at +y (in front of the table)."""
     m = Model('Shop'); m.part = 'Book'
     for s in (-1, 1):
         z = leaf(m, s)
@@ -71,7 +71,7 @@ def Shop():
     for i in range(7): bill(('Bill5', 'Bill10', 'Bill20', 'Bill1')[i % 4], r.uniform(-0.05, 0.06), r.uniform(-0.03, 0.03), 0.048 + i * 0.006, r.uniform(-60, 60), 0.008, (r.uniform(-9, 9), r.uniform(-9, 9)))
     m.part = 'Cash3'
     for i in range(10): bill(('Bill20', 'Bill10', 'Bill5')[i % 3], r.uniform(-0.07, 0.07), r.uniform(-0.03, 0.03), 0.092 + i * 0.0055, r.uniform(-80, 80), 0.010, (r.uniform(-20, 20), r.uniform(-16, 16)))
-    for x, y, a in ((-0.21, 0.05, 25), (0.20, 0.10, -50)): bill('Bill1', x, y, 0.006, a, 0.004)
+    for x, y, a in ((-0.06, 0.150, 25), (0.10, 0.165, -40)): bill('Bill1', x, y, 0.006, a, 0.004)
     return m
 
 
@@ -224,7 +224,7 @@ def sheet():
         coin = Image.fromarray(np.clip(tone * lit[..., None] + 40 * np.exp(-((x + y + 0.55) / 0.16) ** 2)[..., None], 0, 255).astype(np.uint8)).convert('RGBA'); d = ImageDraw.Draw(coin); dark, light = tuple(int(v * 0.50) for v in tone), tuple(int(min(255, v * 1.10)) for v in tone)
         bust(d, n / 2 + (0 if i % 2 else 6), n / 2 - 10, 1.75, i, dark, light); d.text((n / 2, n - 66), str(worth) + '\u00a2', font=BIG(88), fill=dark, anchor='mb', stroke_width=8, stroke_fill=light)
         coin.putalpha(Image.fromarray(((far < 0.985) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1))); _, x0, y0, w, h = CELL['Coin%d' % worth]; im.paste(coin.resize((w, h), Image.LANCZOS), (x0, y0))
-    # The open pages, as they lie on the carpet: small, so all of it large.
+    # The open pages, as they lie on the table: small, so all of it large.
     red, blue = hexed('#c8322a'), hexed('#24508c')
     page = Image.new('RGBA', (1280, 880), (246, 239, 222, 255)); d = ImageDraw.Draw(page)
     for side, (title, first) in enumerate((('PANTS!', 0), ('WOW!', 12))):

@@ -83,7 +83,7 @@ static class Poses
         foreach (var dish in Kitchen.Menu) Doing_("fed-" + dish.Food.ToString().ToLower(), 4, 0.8f, 2.6f, (g, v) => { g.Now = Doing.Free; g.Fed = dish.Food; });
         Many("smell", 2, 0.5f, 1f, (s, v) => { s.Stench = v; var g = new Guest { Now = Doing.Free }; s.Take(g, 2f, 0.6f, Ahead(g)); });
         // With the catalogue, at the mail slot, and with a parcel.
-        Doing_("read", 5, 0.1f, Guest.LieTime + 0.6f, (g, v) => { g.Now = Doing.Reading; g.Clock = v; });
+        Doing_("read", 5, 0.1f, Guest.LeanTime + 2.4f, (g, v) => { g.Now = Doing.Reading; g.Clock = v; });
         Doing_("shut", 4, 0.1f, Guest.CloseTime - 0.05f, (g, v) => { g.Now = Doing.Closing; g.Clock = v; });
         Doing_("mail", 5, 0.2f, Guest.MailTime - 0.2f, (g, v) => { g.Now = Doing.Mailing; g.At = Floor.MailStand; g.Clock = v; });
         Doing_("fetch", 6, 0.15f, Guest.LiftTime + 0.2f, (g, v) => { g.Now = Doing.Fetching; g.At = Floor.LiftStand; g.Clock = v; g.Pace = v > Guest.LiftTime ? 1.5f : 0f; g.Steps = v; });

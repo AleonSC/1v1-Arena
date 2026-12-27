@@ -12,7 +12,7 @@ namespace Posts.Sim
         /// <summary>So many steps the joiner's own master may be ahead of what the host knows: a quarter of a second.</summary>
         public const int Kept = 15;
 
-        Vector2 move;
+        Vector2 move, arms;
         int held, pressed, last, heardStep;
         readonly int[] counts = new int[Punches], heard = new int[Punches];
         readonly Stick[] taken = new Stick[Kept];
@@ -25,12 +25,12 @@ namespace Posts.Sim
         /// <summary>Host: the joiner's step that the game has got to.</summary>
         public int Reached { get; private set; }
 
-        public void Reset() { move = Vector2.zero; held = pressed = last = heardStep = Steps = Reached = 0; met = false; }
+        public void Reset() { move = arms = Vector2.zero; held = pressed = last = heardStep = Steps = Reached = 0; met = false; }
 
         /// <summary>Once every picture.</summary>
         public void Read(Stick s)
         {
-            move = s.Move;
+            move = s.Move; arms = s.Arms;
             int down = s.Buttons & ~held;
             held = s.Buttons;
             pressed |= down;
@@ -45,7 +45,7 @@ namespace Posts.Sim
             pressed = again;
             last = now;
             Reached = heardStep;
-            var s = Stick.From(move, now);
+            var s = Stick.From(move, arms, now);
             taken[Steps++ % Kept] = s;
             return s;
         }
@@ -58,13 +58,13 @@ namespace Posts.Sim
             return n;
         }
 
-        // What the joiner sends: which round it is for, the step, where they push, what they hold, and how often each punch went down, all in all
-        public const int Size = 5 + Punches;
+        // What the joiner sends: which round it is for, the step, where they push with either thumb, what they hold, and how often each punch went down, all in all
+        public const int Size = 7 + Punches;
 
         public void Write(float[] d, int round)
         {
-            d[0] = round; d[1] = Steps; d[2] = move.x; d[3] = move.y; d[4] = held;
-            for (int k = 0; k < Punches; k++) d[5 + k] = counts[k];
+            d[0] = round; d[1] = Steps; d[2] = move.x; d[3] = move.y; d[4] = arms.x; d[5] = arms.y; d[6] = held;
+            for (int k = 0; k < Punches; k++) d[7 + k] = counts[k];
         }
 
         /// <summary>The host's side of that.</summary>
@@ -74,12 +74,13 @@ namespace Posts.Sim
             if (met && d[1] < heardStep) return; // overtaken on the way
             heardStep = (int)d[1];
             move = Vector2.ClampMagnitude(new Vector2(d[2], d[3]), 1f);
-            int now = (int)d[4] & Stick.All;
+            arms = Vector2.ClampMagnitude(new Vector2(d[4], d[5]), 1f);
+            int now = (int)d[6] & Stick.All;
             pressed |= now & ~held;
             held = now;
             for (int k = 0; k < Punches; k++)
             {
-                int n = (int)d[5 + k];
+                int n = (int)d[7 + k];
                 if (met && n > heard[k]) pressed |= 1 << k;
                 heard[k] = n;
             }
