@@ -9,7 +9,7 @@ using UnityEngine;
 /// </summary>
 public partial class GameManager
 {
-    enum Over { None, Menu, Settings, Phone, Shelf, Fridge, Info, Catalogue, Album, Door, Invite }
+    enum Over { None, Menu, Settings, Phone, Shelf, Fridge, Info, Catalogue, Album, Door, Invite, Arrange, Track, Pet }
     Over over, settingsFrom;
 
     void Show(Over next)
@@ -39,6 +39,8 @@ public partial class GameManager
             case DenRoom.Shot.Fridge: DrawFridge(w, h); break;
             case DenRoom.Shot.Parcel: DrawUnpacking(w, h); break;
             case DenRoom.Shot.Door: DrawDoor(w, h); break;
+            case DenRoom.Shot.Arrange: DrawArrange(w, h); break;
+            case DenRoom.Shot.Track: DrawTrack(w, h); break;
             default: DrawRoom(w, h); break;
         }
         DrawFresh(w, h);
@@ -52,7 +54,7 @@ public partial class GameManager
             if (Pixel.Button(new Rect(w / 2 - 130, card.yMax - 94, 260, 60), "CANCEL")) ReturnToMenu("");
             return;
         }
-        if (over == Over.None || over == Over.Shelf || over == Over.Fridge || over == Over.Door) return;
+        if (over == Over.None || over == Over.Shelf || over == Over.Fridge || over == Over.Door || over == Over.Arrange || over == Over.Track) return;
         Pixel.Dim(w, h, 0.66f);
         switch (over)
         {
@@ -63,6 +65,7 @@ public partial class GameManager
             case Over.Info: DrawInfo(); break;
             case Over.Catalogue: DrawCatalogue(); break;
             case Over.Album: DrawAlbum(); break;
+            case Over.Pet: DrawPet(w, h); break;
         }
     }
 
@@ -153,6 +156,13 @@ public partial class GameManager
             else Note(on.x, on.y + 28f, Doable(pointed, pointedSeat, Me));
         }
 
+        else if (pointedToy >= 0 && over == Over.None && Bedroom.Where(pointedToy) is var there && there >= 0 && Bedroom.All[there] is var put && Spot(new Vector3(put.At.x, put.Up + Mathf.Min(put.Of.High, 0.9f) * 0.6f, put.At.y), out var toy))
+        {
+            if (LooksRound) Prompt(toy.x, toy.y + 28f, "CLICK", ToyDoes(pointedToy), Me);
+            else Note(toy.x, toy.y + 28f, ToyDoes(pointedToy));
+        }
+
+        arrangeButton = default;
         if (!own && over == Over.None && phase != Phase.Connecting) // or the first button to be focused in a menu would be this one, behind it
         {
             if (Pixel.Button(MenuButton, "MENU")) Show(Over.Menu);
@@ -163,6 +173,12 @@ public partial class GameManager
                 Pixel.Edge(ViewButton);
             }
             DrawWayToNook(w, h);
+            if (Arranges(Me, party.Guests[Me]))
+            {
+                arrangeButton = new Rect(UI.W - 276f, 146f, 240f, 50f);
+                if (Pixel.Button(arrangeButton, Controls.WalksOnPad(Devices(Me)) ? "Y  ARRANGE" : "Q  ARRANGE", 34)) OpenArrange(Me);
+                Pixel.Edge(arrangeButton);
+            }
         }
         else nookButton = kitchenButton = closetButton = default;
 
@@ -230,6 +246,8 @@ public partial class GameManager
             {
                 var use = g.Near(party, out int seat);
                 if (use != Use.None) Prompt(x, up - 60f, KeyName(p), Doable(Really(use, p), seat, p), p);
+                else if (ToyNear(p) is var toy && toy >= 0) Prompt(x, up - 60f, KeyName(p), ToyDoes(toy), p);
+                if (Arranges(p, g) && (p != Me || den.Views > 0)) Prompt(x, up - 120f, onPad ? "Y" : Devices(p) == 1 ? "R SHIFT" : "Q", "Arrange the room", p);
                 if (Pictured(p, g)) Prompt(x, up - 120f, onPad ? "Y" : Devices(p) == 1 ? "R SHIFT" : "Q", "Look at the pictures", p);
             }
         }

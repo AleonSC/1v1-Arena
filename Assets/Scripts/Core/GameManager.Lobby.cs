@@ -79,6 +79,7 @@ public partial class GameManager
         tapes[0] += tapes[p];
         tapes[p] = 0;
         startsSeen[p] = startAsks[p] = 0;
+        racing[p] = -1;
     }
 
     static float[] Unpack(BinaryReader r)
@@ -103,10 +104,10 @@ public partial class GameManager
         return ms.ToArray();
     }
 
-    /// <summary>The owner's word to a visitor: who's on the way out, who has which controller, the game on the table, the arcade's best score, what everybody but them is up to, and what's on in the arcade.</summary>
+    /// <summary>The owner's word to a visitor: who's on the way out, who has which controller, the game on the table, the arcade's best score, what everybody but them is up to, the bedroom, and what's on in the arcade.</summary>
     byte[] Everybody(int but)
     {
-        var ms = new MemoryStream(4 * PersonSize * Party.Most + GameTable.Size + VectorSector.Most);
+        var ms = new MemoryStream(4 * PersonSize * Party.Most + GameTable.Size + NestSize + VectorSector.Most);
         var w = new BinaryWriter(ms);
         int going = 0;
         for (int p = 0; p < Party.Most; p++) if (homeward[p]) going |= 1 << p;
@@ -115,6 +116,7 @@ public partial class GameManager
         party.Table.Write(w);
         w.Write(party.Arcade.Hi);
         for (int p = 0; p < Party.Most; p++) if (p != but) foreach (float v in Person(p)) w.Write(v);
+        TellNest(w);
         TellArcade(w, but);
         w.Flush();
         return ms.ToArray();
@@ -122,7 +124,7 @@ public partial class GameManager
 
     void HearEverybody(byte[] body, int me)
     {
-        int least = 1 + party.Ports.Length + GameTable.Size + 4 + (Party.Most - 1) * PersonSize * 4;
+        int least = 1 + party.Ports.Length + GameTable.Size + 4 + (Party.Most - 1) * PersonSize * 4 + NestSize;
         if (me < 1 || me >= Party.Most || body.Length < least || body.Length > least + VectorSector.Most) return;
         if (!visiting) Visit(me);
         var r = new BinaryReader(new MemoryStream(body));
@@ -138,10 +140,11 @@ public partial class GameManager
             var d = Unpack(r);
             if (d != null) Hear(p, d);
         }
+        HearNest(r);
         HearArcade(body, least, -1);
     }
 
-    public const int PersonSize = 37 + Outfit.Floats;
+    public const int PersonSize = 37 + Outfit.Floats + RaceSize;
 
     /// <summary>Everything about a guest that the other machines have to know.</summary>
     float[] Person(int p)
@@ -160,6 +163,7 @@ public partial class GameManager
         told.Add(g.Parcels * 2 + (g.Letter ? 1 : 0));
         told.Add((float)g.Lens); told.Add(g.Yaw); told.Add(g.Pitch); told.Add(g.Shots);
         (Mine(p) ? Wears(p) : worn[p]).Write(told);
+        TellRace(p, told);
         return told.ToArray();
     }
 
@@ -197,6 +201,7 @@ public partial class GameManager
         g.Shots = shots;
         if (!here) shotsSeen[p] = shots;
         worn[p] = Outfit.Read(d, ref at);
+        HearRace(p, d, ref at);
         if (!here) startsSeen[p] = startAsks[p]; // whatever they pressed before they came
     }
 

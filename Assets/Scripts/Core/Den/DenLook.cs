@@ -17,7 +17,7 @@ namespace Den
             ["Panel"] = ("Heist/Wood", 0.42f, 0f, 0f), ["Wood"] = ("Heist/Wood", 0.55f, 0f, 0f), ["Steel"] = ("Heist/Metal", 0.6f, 0.85f, 0f), ["Leather"] = ("Heist/Leather", 0.45f, 0f, 0f),
             ["Plastic"] = ("Heist/Smooth", 0.55f, 0f, 0f), ["Gloss"] = ("Heist/Smooth", 0.9f, 0f, 0f), ["Rubber"] = ("Heist/Smooth", 0.3f, 0f, 0f), ["Paint"] = ("Heist/Smooth", 0.6f, 0f, 0f),
             ["Cloth"] = ("Heist/Fabric", 0.06f, 0f, 0f), ["Hair"] = ("Den/Hair", 0.42f, 0f, 0f), ["Skin"] = ("Heist/Plaster", 0.4f, 0f, 0f), ["Plaster"] = ("Heist/Plaster", 0.18f, 0f, 0f),
-            ["Mirror"] = ("Heist/Smooth", 1f, 1f, 0f), ["Glow"] = ("Heist/Smooth", 0.5f, 0f, 0f), ["Shade"] = ("Heist/Fabric", 0.05f, 0f, 0f), ["Sky"] = ("Den/Outside", 0f, 0f, 1f),
+            ["Mirror"] = ("Heist/Smooth", 1f, 1f, 0f), ["Glow"] = ("Heist/Smooth", 0.5f, 0f, 0f), ["Shade"] = ("Heist/Fabric", 0.05f, 0f, 0f), ["Sky"] = ("Den/Outside", 0f, 0f, 1f), ["Ware"] = ("Den/Ware", 0.5f, 0f, 1f),
         };
 
         /// <summary>What an item of clothing is made of, if it isn't plain: texture, how often it repeats, smoothness, metalness, sort. people.py has the same.</summary>
@@ -51,7 +51,32 @@ namespace Den
         {
             Shaders();
             foreach (string name in new[] { "Lamps", "Night", "Extra", "Around" }) Shader.SetGlobalTexture("_Den" + name, Resources.Load<Texture2D>("Den/" + name));
+            Bedroom(Den.Sim.Plan.Start, none, none, 0);
+            Glows(none, none);
         }
+
+        static readonly int bed = Shader.PropertyToID("_DenBed"), stands = Shader.PropertyToID("_DenStands"), standAt = Shader.PropertyToID("_DenStandAt"), standHalf = Shader.PropertyToID("_DenStandHalf"), glowAt = Shader.PropertyToID("_DenGlowAt"), glows = Shader.PropertyToID("_DenGlows");
+        static readonly Vector4[] none = new Vector4[Stands];
+
+        /// <summary>How the bedroom is built, and what stands in it: the middle of each with its turn in radians, and half its size. So many of them at most (see Den.cginc).</summary>
+        public const int Stands = 32;
+        public static void Bedroom(Den.Sim.Plan room, Vector4[] at, Vector4[] half, int n)
+        {
+            Shader.SetGlobalVector(bed, new Vector4(room.Left, room.Near, room.Lamp.x, room.Lamp.y));
+            Shader.SetGlobalVectorArray(standAt, at); Shader.SetGlobalVectorArray(standHalf, half); Shader.SetGlobalFloat(stands, n);
+        }
+
+        /// <summary>The little lights in there: where, and how bright.</summary>
+        public const int Lights = 8;
+        static readonly Vector4[] lightAt = new Vector4[Lights], lightOf = new Vector4[Lights];
+        public static void Glows(Vector4[] at, Vector4[] of)
+        {
+            System.Array.Copy(at, lightAt, Lights); System.Array.Copy(of, lightOf, Lights);
+            Shader.SetGlobalVectorArray(glowAt, lightAt); Shader.SetGlobalVectorArray(glows, lightOf);
+        }
+
+        /// <summary>How strong the bulbs look that hang on the light switch.</summary>
+        public static float Bulbs { get; private set; } = 1f;
 
         const float Exposure = 1.9f;
 
@@ -85,6 +110,7 @@ namespace Den
             Shader.SetGlobalVector(power, new Vector4(m.Lamps * Exposure, m.Night * Exposure, m.Screen * Exposure, porch * Exposure));
             Shader.SetGlobalVector(moods, new Vector4(m.Fall, m.Gain, m.Bulbs * Mathf.Clamp01(lamps * 20f), m.Mirrors));
             Shader.SetGlobalVector(warm, m.Warm);
+            Bulbs = m.Bulbs * Mathf.Clamp01(lamps * 20f);
             Shader.SetGlobalVector(tv, big);
             Shader.SetGlobalVector(tv2, small);
         }
@@ -121,6 +147,31 @@ namespace Den
             m.SetFloat("_Still", room ? 1f : 0f);
             m.SetColor("_Glow", new Color(0f, 0f, 0f, name == "Glow" ? 2.6f : name == "Sky" ? 0.75f : 1f));
             return all[name] = m;
+        }
+
+        /// <summary>How much a thing belongs to the room (_Still in Den.shader): the bedroom itself, and what stands in there.</summary>
+        public const float Shell = 0.3f, Standing = 0.2f;
+
+        /// <summary>The same for the bedroom, where nothing is baked.</summary>
+        public static Material Get(string name, float still)
+        {
+            if (name == "Pane") name = "Sky"; // a window that you look out of
+            if (name == "Sky" || name == "Screen") return Get(name, false);
+            string key = name + still;
+            if (moving.TryGetValue(key, out var m) && m != null) return m;
+            m = new Material(Get(name, false)) { name = name, hideFlags = HideFlags.DontUnloadUnusedAsset };
+            m.SetFloat("_Still", still);
+            return moving[key] = m;
+        }
+
+        /// <summary>For a screen that the game draws on itself.</summary>
+        public static Material Display(Texture picture)
+        {
+            var m = new Material(Get("Paint", Standing)) { name = "Display", hideFlags = HideFlags.DontUnloadUnusedAsset };
+            m.SetTexture("_Main", picture);
+            m.SetTexture("_Bumps", null);
+            m.SetVector("_Look", new Vector4(0.6f, 0f, 1f, 0f));
+            return m;
         }
 
         /// <summary>What a piece of clothing with this pattern is made of.</summary>
@@ -164,8 +215,8 @@ namespace Den
 
         public static Color Rgb(uint hex) => new Color((hex >> 16 & 255) / 255f, (hex >> 8 & 255) / 255f, (hex & 255) / 255f);
 
-        /// <summary>A new copy of a model, facing +z. room: it never moves, and its light is baked.</summary>
-        public static DenModel Add(string name, Transform parent, bool room = false)
+        /// <summary>A new copy of a model, facing +z. room: it never moves, and its light is baked. still: or it's in the bedroom.</summary>
+        public static DenModel Add(string name, Transform parent, bool room = false, float still = 0f)
         {
             var holder = new GameObject(name).transform;
             holder.SetParent(parent, false);
@@ -178,7 +229,7 @@ namespace Den
             {
                 int cut = r.name.LastIndexOf('_');
                 string part = cut > 0 ? r.name.Substring(0, cut) : "Body", made = cut > 0 ? r.name.Substring(cut + 1) : "Paint";
-                r.sharedMaterial = Get(part == "Sky" ? "Sky" : made, room);
+                r.sharedMaterial = still > 0f ? Get(made, still) : Get(part == "Sky" ? "Sky" : made, room);
                 r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
                 r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
                 r.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
@@ -240,6 +291,9 @@ namespace Den
             block.SetColor(glow, new Color(c.r, c.g, c.b, 1f));
             r.SetPropertyBlock(block);
         }
+
+        /// <summary>The same for all of a part, lamps aside.</summary>
+        public void Shine(string part, Color c) { foreach (var (name, made, r) in All) if (name == part && made != "Glow" && made != "Pane" && made != "Shade") Shine(r, c); }
 
         /// <summary>Which part of its picture it shows: how large, and where from.</summary>
         public void Place(Renderer r, Vector4 part)

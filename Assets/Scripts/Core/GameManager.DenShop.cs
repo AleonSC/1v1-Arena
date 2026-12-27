@@ -101,12 +101,13 @@ public partial class GameManager
         }
         unpacked = of.Savings.Open(of.Record);
         if (unpacked == null) return;
+        moved = MoveIn(unpacked);
         if (Catalogue.Find(unpacked, out Wear kind, out int number)) { of.Outfit[kind] = number; of.SaveOutfit(); }
         Sfx.PlayLocal(Sound.Win, 0.5f, 1.25f);
         of.SaveSavings();
         Unlocked(p, of);
     }
-    string unpacked;
+    string unpacked, moved; // and where it is now, if it's for the bedroom
     readonly List<Food> groceries = new List<Food>(); // what was in the last parcel, if that was food
 
     /// <summary>What it says under whoever has a parcel open.</summary>
@@ -117,7 +118,7 @@ public partial class GameManager
         string name = unpacked.ToUpper() + "!";
         Pixel.Title(new Rect(0f, h - 210f, w, 100f), name, Pixel.Fitting(name, w - 200f, 74));
         for (int i = 0; i < groceries.Count; i++) Pixel.Snack(new Rect(w / 2f - groceries.Count * 60f + i * 120f + 12f, h - 316f, 96f, 96f), groceries[i]);
-        Pixel.Say(new Rect(0f, h - 106f, w, 40f), groceries.Count > 0 ? "Off to the fridge with it. Only slightly older than it looked in the picture" : "Only slightly bigger than it looked in the picture", 34, Color.white);
+        Pixel.Say(new Rect(0f, h - 106f, w, 40f), groceries.Count > 0 ? "Off to the fridge with it. Only slightly older than it looked in the picture" : moved ?? "Only slightly bigger than it looked in the picture", 34, Color.white);
     }
 
     // ------------------------------------------------------------------ money
@@ -241,7 +242,7 @@ public partial class GameManager
             return;
         }
         int weeks = s.Coming(name);
-        ShopSay(profiles[Slot(reader)].Record.Has(item) ? "You have it already. It's in the wardrobe." : weeks == 0 ? "It's outside the front door!" : weeks > 0 ? "It's in the mail." : $"You're {Catalogue.Money(item.Price - s.Left)} short.");
+        ShopSay(profiles[Slot(reader)].Record.Has(item) ? $"You have it already. It's in the {(Furniture.Find(name) >= 0 ? "bedroom" : "wardrobe")}." : weeks == 0 ? "It's outside the front door!" : weeks > 0 ? "It's in the mail." : $"You're {Catalogue.Money(item.Price - s.Left)} short.");
         Sfx.PlayLocal(Sound.Bump, 0.5f);
     }
 
@@ -279,6 +280,7 @@ public partial class GameManager
     /// <summary>The photo of something in the catalogue: 340 pixels, six in a row, or three for food.</summary>
     static void Photo(Rect r, int number, Food food, float alpha)
     {
+        if (food == Food.None && number >= Catalogue.Homely) { FurniturePhoto(r, number - Catalogue.Homely, alpha); return; }
         if (food == Food.None) { Print(r, number % 6 * 340f, number / 6 * 340f, 340f, 340f, alpha); return; }
         if (snackSheet == null) snackSheet = Resources.Load<Texture2D>("Den/Snacks");
         if (snackSheet == null) return;
@@ -424,7 +426,7 @@ public partial class GameManager
             UI.NoteText(new Rect(words.x, words.y + 44f, words.width, 92f), item.Blurb, 20, Newsink);
             var price = new Rect(words.x, words.yMax - 90f, words.width, 50f);
             Headline(price, Catalogue.Money(item.Price), 42, has || weeks >= 0 ? Faded : Marker);
-            UI.Note(new Rect(words.x, words.yMax - 28f, words.width, 26f), has ? "In your wardrobe" : weeks == 0 ? "Go and get it!" : weeks > 0 ? weeks == 1 ? "1 more round" : $"{weeks} more rounds" : $"Allow {Rounds(item.Weeks)} for delivery" + (Snacks(name) > 0 ? $", {Snacks(name)} in the fridge" : ""), 18, Faded);
+            UI.Note(new Rect(words.x, words.yMax - 28f, words.width, 26f), has ? Furniture.Find(name) >= 0 ? "In your bedroom" : "In your wardrobe" : weeks == 0 ? "Go and get it!" : weeks > 0 ? weeks == 1 ? "1 more round" : $"{weeks} more rounds" : $"Allow {Rounds(item.Weeks)} for delivery" + (Snacks(name) > 0 ? $", {Snacks(name)} in the fridge" : ""), 18, Faded);
             if (ordered) PrintTurned(new Rect(price.x - 34f, price.y - 21f, Mathf.Min(words.width + 40f, UI.MeasureTitle(Catalogue.Money(item.Price), 42) + 68f), 90f), -2f, 1664f, 1818f, 384f, 230f);
         }
     }

@@ -1,27 +1,27 @@
 // Written by Art/Den/light.py: where the room's lamps are, and how strong they are on something in the middle of it.
-#define LAMPS_LOW float3(0.207, 0.047, 0.000)
-#define LAMPS_HIGH float3(0.319, 0.178, 0.087)
-#define FLOOR_LAMP float3(6.356, 4.255, 2.318)
-#define TABLE_LAMP float3(4.565, 2.715, 1.372)
-#define NOOK_LAMP float3(4.885, 3.200, 1.761)
-#define KITCHEN_LAMP float3(19.033, 11.188, 5.140)
-#define HALL_LAMP float3(10.648, 7.045, 3.327)
-#define BED_LAMP float3(19.038, 12.972, 6.709)
-#define NIGHT_LOW float3(0.055, 0.033, 0.042)
-#define NIGHT_HIGH float3(0.043, 0.031, 0.054)
-#define ARCADE float3(1.542, 1.044, 1.316)
-#define LAVA float3(0.139, 0.033, 0.158)
-#define HOOD float3(0.408, 0.278, 0.080)
-#define SCREEN 14.192
-#define SCREEN_AIR 0.024
-#define SMALL 3.074
-#define PORCH_LAMP 10.743
+#define LAMPS_LOW float3(0.226, 0.049, 0.000)
+#define LAMPS_HIGH float3(0.353, 0.194, 0.094)
+#define FLOOR_LAMP float3(6.273, 4.220, 2.302)
+#define TABLE_LAMP float3(4.393, 2.699, 1.377)
+#define NOOK_LAMP float3(4.658, 3.044, 1.682)
+#define KITCHEN_LAMP float3(18.810, 11.082, 5.101)
+#define HALL_LAMP float3(10.495, 6.977, 3.301)
+#define BED_LAMP float3(31.037, 21.178, 10.895)
+#define NIGHT_LOW float3(0.054, 0.034, 0.042)
+#define NIGHT_HIGH float3(0.042, 0.031, 0.055)
+#define ARCADE float3(1.592, 1.040, 1.318)
+#define LAVA float3(0.132, 0.030, 0.146)
+#define HOOD float3(0.439, 0.296, 0.088)
+#define SCREEN 14.134
+#define SCREEN_AIR 0.023
+#define SMALL 3.099
+#define PORCH_LAMP 10.999
 #define FLOOR_LAMP_AT float3(1.820, 1.520, 2.180)
 #define TABLE_LAMP_AT float3(-0.800, 0.900, -1.200)
 #define NOOK_LAMP_AT float3(0.670, 1.760, -3.100)
 #define KITCHEN_LAMP_AT float3(-4.120, 2.280, -0.300)
 #define HALL_LAMP_AT float3(-1.400, 2.200, -4.350)
-#define BED_LAMP_AT float3(-3.460, 1.930, -3.960)
+#define BED_LAMP_AT float3(-3.760, 1.930, -4.360)
 #define BATH_LAMP_AT float3(0.990, 1.860, -4.740)
 #define HOOD_AT float3(-4.960, 1.490, -0.130)
 #define FRIDGE_AT float3(-4.680, 1.440, 1.220)

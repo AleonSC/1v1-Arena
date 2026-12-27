@@ -81,6 +81,32 @@ namespace Den.Sim
     }
 
     /// <summary>
+    /// How the bedroom has been built. Whoever saves up for it can push two of its walls out: the left one, and the near one, that's behind the camera.
+    /// Past the others there's the hallway and the kitchen. Whatever is in the left wall moves along with it, and can be moved along it.
+    /// </summary>
+    public sealed class Plan
+    {
+        /// <summary>How far each of the two goes.</summary>
+        public const float More = 1.16f;
+        public static readonly Plan Start = new Plan(false, false, Middle);
+        public const float Middle = -3.60f;
+
+        public readonly bool Side, Back;
+        /// <summary>The middle of the closet's door, along the left wall.</summary>
+        public readonly float Closet;
+
+        public Plan(bool side, bool back, float closet) { Side = side; Back = back; Closet = closet; }
+        public Plan With(float closet) => new Plan(Side, Back, closet);
+
+        public float Left => Side ? -5.50f - More : -5.50f;
+        public float Near => Back ? -6.10f - More : -6.10f;
+        /// <summary>Where you stand to open the closet: not in its door's way.</summary>
+        public Vector2 Stand => new Vector2(Left + 0.91f, Closet + 0.04f);
+        /// <summary>The lamp hangs in the middle of the room, wherever that is.</summary>
+        public Vector2 Lamp => new Vector2((Left + Floor.BedRight) * 0.5f, (Near + Floor.BedFar) * 0.5f);
+    }
+
+    /// <summary>
     /// The living room's floor plan, in metres: x to the right, z towards the wall with the TV, (0, 0) in the middle.
     /// Art/Den builds the room from the same numbers (layout.json, written by Tools > 1v1 Arena > Write Den Layout For Blender).
     /// </summary>
@@ -101,12 +127,18 @@ namespace Den.Sim
         public const float BarLeft = -3.31f, BarRight = -2.80f, BarTop = 0.995f;
         /// <summary>The hallway behind the near wall, next to the nook: from where to where, how far back the door at its end is, and how high the way in is. That door is the parents', and it stays shut.</summary>
         public const float HallLeft = -1.90f, HallRight = -0.90f, HallEnd = -6.80f, HallTall = 2.05f;
-        /// <summary>The small bedroom off it, which is yours: from where to where. The doorway: from where to where along the hall, and how high.</summary>
-        public const float BedLeft = -4.90f, BedRight = -2.02f, BedNear = -5.30f, BedFar = -2.62f, BedTall = 2.40f, BedWayNear = -3.95f, BedWayFar = -3.13f, BedWayTall = 2.02f;
+        /// <summary>The bedroom off it, which is yours, and empty until you furnish it (see Furniture.cs): from where to where. The doorway: from where to where along the hall, and how high. Two of its walls can be moved: see Plan.</summary>
+        public const float BedRight = -2.02f, BedFar = -2.62f, BedTall = 2.40f, BedWayNear = -3.95f, BedWayFar = -3.13f, BedWayTall = 2.02f;
+        /// <summary>How the bedroom has been built, for everybody who walks about: see Furnish.</summary>
+        public static Plan Room { get; private set; } = Plan.Start;
+        public static float BedLeft => Room.Left;
+        public static float BedNear => Room.Near;
         /// <summary>The bathroom across from it, behind the nook, and its doorway. The door is ajar, but not so far that anybody gets in: to everyone who walks about it's a wall.</summary>
         public const float BathLeft = -0.78f, BathRight = 1.15f, BathNear = -6.35f, BathFar = -4.30f, BathWayNear = -5.47f, BathWayFar = -4.73f, BathTurn = 40f;
-        /// <summary>The closet in the bedroom's far wall: from where to where its door is, how high, how far that opens in degrees, and how deep it is behind it.</summary>
-        public const float ClosetNear = -4.00f, ClosetFar = -3.20f, ClosetTall = 2.00f, ClosetTurn = 108f, ClosetDeep = 0.62f;
+        /// <summary>The closet in the bedroom's left wall: how wide its door is, how high, how far that opens in degrees, and how deep it is behind it. Where it is along that wall is up to whoever lives there.</summary>
+        public const float ClosetWide = 0.80f, ClosetTall = 2.00f, ClosetTurn = 108f, ClosetDeep = 0.62f;
+        public static float ClosetNear => Room.Closet - ClosetWide / 2f;
+        public static float ClosetFar => Room.Closet + ClosetWide / 2f;
 
         public static readonly Vector2 Porch = new Vector2(DoorX, 3.5f), Mat = new Vector2(DoorX, 1.38f);
         /// <summary>What the front door turns on, how long it is, how far it opens in degrees, and how far from it people have to be.</summary>
@@ -122,8 +154,9 @@ namespace Den.Sim
         }
 
         /// <summary>What the closet's door turns on, by the end nearest the kitchen: shut, it reaches from there along the wall. And its knob, and where you stand to open it: not in its way.</summary>
-        public static readonly Vector2 ClosetHinge = new Vector2(BedLeft + 0.005f, ClosetFar - 0.008f), ClosetStand = new Vector2(BedLeft + 0.91f, -3.56f);
-        public static readonly Vector3 ClosetKnob = new Vector3(BedLeft + 0.06f, 0.96f, ClosetNear + 0.09f);
+        public static Vector2 ClosetHinge => new Vector2(BedLeft + 0.005f, ClosetFar - 0.008f);
+        public static Vector2 ClosetStand => Room.Stand;
+        public static Vector3 ClosetKnob => new Vector3(BedLeft + 0.06f, 0.96f, ClosetNear + 0.09f);
 
         /// <summary>The big one, and the really small one at the end of the bar.</summary>
         public static readonly Telly[] Tvs =
@@ -212,9 +245,10 @@ namespace Den.Sim
         /// <summary>A little ledge on the wall between the bookshelf and the TV: the instant camera's place on it, and the album's.</summary>
         public static readonly Vector3 Ledge = new Vector3(-0.10f, 1.20f, Deep), LedgeCam = new Vector3(-0.27f, 1.20f, Deep - 0.085f), LedgeBook = new Vector3(0.06f, 1.20f, Deep - 0.075f);
 
+        static Spot Closet => new Spot { What = Use.Wardrobe, At = new Vector2(BedLeft, ClosetStand.y), From = ClosetStand, Reach = 0.75f };
         public static readonly Spot[] Spots =
         {
-            new Spot { What = Use.Wardrobe, At = new Vector2(BedLeft, ClosetStand.y), From = ClosetStand, Reach = 0.75f },
+            Closet, // it's the first one: see Furnish
             new Spot { What = Use.Phone, At = new Vector2(-0.80f, -1.20f), From = new Vector2(-1.08f, -0.74f), Reach = 0.7f },
             new Spot { What = Use.Boombox, At = new Vector2(-1.02f, 2.2f), From = new Vector2(-1.02f, 1.82f), Reach = 0.6f },
             new Spot { What = Use.Lights, At = new Vector2(-1.68f, 2.45f), From = new Vector2(-1.72f, 1.95f), Reach = 0.45f },
@@ -412,7 +446,20 @@ namespace Den.Sim
             return RugTop * Mathf.Clamp01(inside / edge + 1f);
         }
 
-        static Vector2 Turned(Vector2 v, float degrees)
+        /// <summary>What whoever lives here has put into the bedroom, for everybody who walks about. The way from its door to the closet is free: Nest sees to that.</summary>
+        public static Placed[] Furnished { get; private set; } = new Placed[0];
+
+        /// <summary>room: how it's been built, or null for the way it was at first.</summary>
+        public static void Furnish(Placed[] all, Plan room = null)
+        {
+            Furnished = all;
+            Room = room ?? Plan.Start;
+            Spots[0] = Closet;
+            ends.Clear();
+            Trail.Forget();
+        }
+
+        public static Vector2 Turned(Vector2 v, float degrees)
         {
             float a = degrees * Mathf.Deg2Rad, s = Mathf.Sin(a), c = Mathf.Cos(a);
             return new Vector2(v.x * c + v.y * s, v.y * c - v.x * s); // clockwise from above
@@ -421,32 +468,37 @@ namespace Den.Sim
         /// <summary>Moves p out of the walls and everything that stands around. Outdoors: may stand in the doorway.</summary>
         public static Vector2 Clear(Vector2 p, float body = Body, bool outdoors = false)
         {
+            Vector2 at = p;
             for (int round = 0; round < 4; round++) // out of one thing can be into the next
             {
-                foreach (var t in Things)
-                {
-                    if (t.Half == Vector2.zero) continue;
-                    if (t.Round)
-                    {
-                        Vector2 off = p - t.At;
-                        float far = off.magnitude, need = t.Half.x + body;
-                        if (far < need) p = t.At + (far > 1e-4f ? off / far : Vector2.down) * need;
-                        continue;
-                    }
-                    Vector2 q = Turned(p - t.At, -t.Turn), near = new Vector2(Mathf.Clamp(q.x, -t.Half.x, t.Half.x), Mathf.Clamp(q.y, -t.Half.y, t.Half.y)), away = q - near;
-                    float d = away.magnitude;
-                    if (d >= body) continue;
-                    if (d > 1e-4f) q = near + away / d * body;
-                    else // right inside it: out by the shortest way
-                    {
-                        float sx = t.Half.x - Mathf.Abs(q.x), sz = t.Half.y - Mathf.Abs(q.y);
-                        if (sx < sz) q.x = Mathf.Sign(q.x) * (t.Half.x + body); else q.y = Mathf.Sign(q.y) * (t.Half.y + body);
-                    }
-                    p = t.At + Turned(q, t.Turn);
-                }
+                foreach (var t in Things) p = Out(p, t, body);
+                if (InBedroom(p)) foreach (var t in Furnished) p = Out(p, t, body);
                 p = Inside(p, body, outdoors);
             }
-            return p;
+            // Between two things of theirs that stand close together there may be no way out by the shortest way.
+            return Furnished.Length > 0 && InBedroom(p) && Blocked(p, body) ? Trail.Free(at) : p;
+        }
+
+        /// <summary>Out of one thing.</summary>
+        static Vector2 Out(Vector2 p, in Placed t, float body)
+        {
+            if (t.Half == Vector2.zero) return p;
+            if (t.Round)
+            {
+                Vector2 off = p - t.At;
+                float far = off.magnitude, need = t.Half.x + body;
+                return far < need ? t.At + (far > 1e-4f ? off / far : Vector2.down) * need : p;
+            }
+            Vector2 q = Turned(p - t.At, -t.Turn), near = new Vector2(Mathf.Clamp(q.x, -t.Half.x, t.Half.x), Mathf.Clamp(q.y, -t.Half.y, t.Half.y)), away = q - near;
+            float d = away.magnitude;
+            if (d >= body) return p;
+            if (d > 1e-4f) q = near + away / d * body;
+            else // right inside it: out by the shortest way
+            {
+                float sx = t.Half.x - Mathf.Abs(q.x), sz = t.Half.y - Mathf.Abs(q.y);
+                if (sx < sz) q.x = Mathf.Sign(q.x) * (t.Half.x + body); else q.y = Mathf.Sign(q.y) * (t.Half.y + body);
+            }
+            return t.At + Turned(q, t.Turn);
         }
 
         /// <summary>The nearest place that's in one of the rooms, or on the way from one into the next. Those ways reach into both of them.</summary>
@@ -469,14 +521,16 @@ namespace Den.Sim
         public static bool Blocked(Vector2 p, float body = Body)
         {
             if ((Inside(p, body, false) - p).sqrMagnitude > 1e-5f) return true;
-            float need = body - 0.003f;
-            foreach (var t in Things)
-            {
-                if (t.Half == Vector2.zero) continue;
-                float reach = need + (t.Round ? t.Half.x : t.Half.x + t.Half.y);
-                if (Mathf.Abs(p.x - t.At.x) < reach && Mathf.Abs(p.y - t.At.y) < reach && t.Off(p) < need) return true;
-            }
+            foreach (var t in Things) if (Hits(p, t, body - 0.003f)) return true;
+            if (InBedroom(p)) foreach (var t in Furnished) if (Hits(p, t, body - 0.003f)) return true;
             return false;
+        }
+
+        static bool Hits(Vector2 p, in Placed t, float need)
+        {
+            if (t.Half == Vector2.zero) return false;
+            float reach = need + (t.Round ? t.Half.x : t.Half.x + t.Half.y);
+            return Mathf.Abs(p.x - t.At.x) < reach && Mathf.Abs(p.y - t.At.y) < reach && t.Off(p) < need;
         }
 
         // ------------------------------------------------------------------ the way from one place to another
@@ -487,19 +541,21 @@ namespace Den.Sim
             // Round the couch, from its left end to its right one, and in front of it.
             new Vector2(-1.90f, -0.55f), new Vector2(-1.90f, -1.75f), new Vector2(-0.90f, -2.13f), new Vector2(0.67f, -2.05f), new Vector2(1.90f, -1.72f), new Vector2(1.90f, -0.50f), new Vector2(-0.30f, -0.45f), new Vector2(1.35f, -0.42f),
             // Between the rug and the TV, and past the bean bags.
-            new Vector2(-0.50f, 0.88f), new Vector2(0.30f, 0.98f), new Vector2(1.22f, 0.98f), new Vector2(1.50f, 0.25f), new Vector2(-0.55f, 0.20f), new Vector2(-1.30f, 1.10f), new Vector2(-1.98f, 0.30f), new Vector2(-2.10f, 1.00f), new Vector2(-1.30f, -0.50f),
+            new Vector2(-0.50f, 0.88f), new Vector2(0.30f, 0.98f), new Vector2(1.22f, 0.98f), new Vector2(1.50f, 0.25f), new Vector2(-0.55f, 0.20f), new Vector2(-1.30f, 1.10f), new Vector2(-1.98f, 0.42f), new Vector2(-2.10f, 1.00f), new Vector2(-1.30f, -0.50f),
             // Through the doorway, and along between the bar and the stove.
             new Vector2(-2.86f, 0.99f), new Vector2(-3.50f, 0.99f), new Vector2(-3.98f, 0.62f), new Vector2(-4.23f, 0.30f), new Vector2(-4.23f, -1.00f), new Vector2(-4.20f, -2.05f), new Vector2(-3.60f, -2.20f),
             // Round the table in the nook.
             new Vector2(0.67f, -2.62f), new Vector2(NookLeft + 0.26f, NookZ + 0.47f), new Vector2(NookLeft + 0.26f, ShelfWalk), new Vector2(NookX, ShelfWalk), new Vector2(NookRight - 0.26f, ShelfWalk), new Vector2(NookRight - 0.26f, NookZ + 0.47f),
             // Down the hallway, and into the bedroom.
-            new Vector2(-1.40f, -2.12f), new Vector2(-1.40f, -3.54f), new Vector2(-2.40f, -3.54f),
+            new Vector2(-1.40f, -2.12f), new Vector2(-1.40f, -3.54f), Doormat,
         };
+        /// <summary>Just inside the bedroom: nothing may ever stand there.</summary>
+        public static Vector2 Doormat => new Vector2(-2.40f, -3.54f);
         static float[,] apart; // how far it is from one corner to another, on foot
         static readonly Dictionary<Vector2, float[]> ends = new Dictionary<Vector2, float[]>(); // and from each of them to where somebody goes: that's nearly always one of the same few places
 
         /// <summary>You can walk straight from a to b. What's right at either end doesn't count: they may stand up close to something, and want to.</summary>
-        static bool Open(Vector2 a, Vector2 b, float body)
+        internal static bool Open(Vector2 a, Vector2 b, float body)
         {
             Vector2 way = b - a;
             float far = way.magnitude;
@@ -522,6 +578,8 @@ namespace Den.Sim
         {
             const float body = Body - 0.04f; // as close as they walk past something
             if (Open(from, to, body)) return to;
+            if (Furnished.Length > 0 && InBedroom(from) && (InBedroom(to) || !Open(from, Doormat, body))) return Trail.Next(from, InBedroom(to) ? to : Doormat); // round whatever they've put there
+            if (Furnished.Length > 0 && InBedroom(to)) to = Doormat; // and the rest from there
             if (!ends.TryGetValue(to, out var rest))
             {
                 if (apart == null) Measure();
@@ -569,6 +627,13 @@ namespace Den.Sim
             s.Append(",\n \"things\": {");
             for (int i = 0; i < Things.Length; i++)
                 s.Append(i > 0 ? "," : "").Append("\n  \"").Append(Things[i].Name).Append("\": [").Append(string.Join(", ", N(Things[i].At.x), N(Things[i].At.y), N(Things[i].Turn))).Append(']');
+            s.Append("\n },\n \"pieces\": {");
+            for (int i = 0; i < Furniture.All.Length; i++)
+            {
+                var p = Furniture.All[i];
+                if (p.Model == null) continue;
+                s.Append(i > 0 ? "," : "").Append("\n  \"").Append(p.Model).Append("\": [").Append(string.Join(", ", N(p.Half.x), N(p.Half.y), N(p.High), N(p.Up))).Append(']');
+            }
             s.Append("\n },\n \"rug\": [").Append(string.Join(", ", N(RugTop), N(RugWide), N(RugDeep))).Append("],\n \"litter\": [");
             for (int i = 0; i < Litter.Length; i++)
                 s.Append(i > 0 ? "," : "").Append("\n  [\"").Append(Litter[i].Name).Append("\", ").Append(string.Join(", ", N(Litter[i].At.x), N(Litter[i].At.y), N(Litter[i].Turn))).Append(']');

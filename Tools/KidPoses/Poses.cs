@@ -244,6 +244,7 @@ static class Poses
         File.WriteAllText(Path.Combine(work, "shop.json"), "[" + string.Join(",\n", Enumerable.Range(0, Catalogue.Count).Where(i => Catalogue.Snack(Catalogue.Name(i)) == Food.None).Select(ForSale)) + "]");
         File.WriteAllText(Path.Combine(work, "rest.json"), "[" + string.Join(",", Enumerable.Range(0, Rig.Count).Select(i => Spot(Rig.RestAt[i], Rig.RestTurn[i]))) + "]");
         if (args.Contains("layout")) File.WriteAllText(Path.Combine(work, "..", "layout.json"), Floor.Json()); // what Unity's menu does
+        if (args.Contains("layout")) File.WriteAllText(Path.Combine(work, "..", "tracks.json"), Course.Json());
         Console.WriteLine(string.Join(" ", all.Keys));
     }
 
