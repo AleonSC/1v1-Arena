@@ -595,7 +595,7 @@ Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it f
 - **Balance:** leaning, ducking and punching at nothing use it up. When it's gone you wave your arms and can't do a thing for a second.
 - **After 90 seconds** whoever has more left wins. If you're level, the next blow does.
 
-**Pop 'Em (one shared booth; hard mode: over the shoulder, split screen locally):** the "pop balloons with darts" stall at a carnival, in an old black-and-white cartoon. You both brought guns. A minute to outscore your rival.
+**Pop 'Em (one shared booth; hard mode: over the shoulder, split screen locally):** the "pop balloons with darts" stall at a carnival, in an old black-and-white cartoon. During the countdown you both take aim with darts, then toss them aside and draw guns. A minute to outscore your rival.
 
 | | Player 1 | P2 | Gamepad |
 |---|---|---|---|

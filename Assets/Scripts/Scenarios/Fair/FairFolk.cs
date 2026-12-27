@@ -45,6 +45,46 @@ namespace Fair
             squeeze[i] = Mathf.Lerp(squeeze[i], wide, 1f - Mathf.Exp(-dt * 34f));
         }
 
+        // ---------------------------------------------------------------- before it starts: darts, and then not
+
+        /// <summary>Seconds into the countdown. They take aim with darts, throw those away, reach into their shirts, and by Ready the guns are up.</summary>
+        public float Drill = Ready;
+        /// <summary>When the darts leave their hands, when the gun is in there instead, and when it's where they aim. Late: blue is so much later than red.</summary>
+        public const float Toss = 1.98f, Drawn = 2.40f, Aimed = 2.72f, Late = 0.12f, Ready = Aimed + Late;
+        readonly bool[] tossed = { true, true };
+        readonly Matrix4x4[] dartR = new Matrix4x4[2], dartL = new Matrix4x4[2];
+        /// <summary>How far those have run who run past the booth. They only walk until they see a gun.</summary>
+        float fled;
+
+        /// <summary>From the start of the countdown.</summary>
+        public void Rehearse() { Drill = 0f; tossed[0] = tossed[1] = false; }
+
+        /// <summary>Once every picture. started: the round is on, so whatever they were doing, there's a gun in that hand.</summary>
+        public void Practise(float dt, bool started)
+        {
+            Drill = Mathf.Min(Ready, Drill + dt);
+            if (started) Drill = Mathf.Max(Drill, Drawn + Late);
+            for (int i = 0; i < 2; i++)
+            {
+                if (tossed[i] || Drill - i * Late < Toss) continue;
+                tossed[i] = true;
+                float way = i == 0 ? 1f : -1f; // blue is red in a mirror
+                Add("Dart", dartR[i].MultiplyPoint3x4(Vector3.zero), new Vector3(1.5f * way, 3.4f, -0.5f), 1.1f, 1.14f, Loose, 9f, 620f, i + 1, 0.94f);
+                Add("Dart", dartL[i].MultiplyPoint3x4(Vector3.zero), new Vector3(-2.0f * way, 2.9f, -0.4f), 1.1f, 1.14f, Loose, 9f, -540f, i + 1, 0.94f);
+            }
+        }
+
+        /// <summary>What the arms do until then. False: they have their guns.</summary>
+        bool Darts(int i, float t, ref Pose pose)
+        {
+            if (t >= Drawn) return false;
+            // Two goes at it that come to nothing, and a third one drawn back all the way
+            float pull = t < 1.5f ? -Mathf.Cos(t / 0.75f * Mathf.PI * 2f) : Mathf.Lerp(-1f, 1.3f, Ease((t - 1.5f) / 0.3f));
+            Pose aim = Pose.Dart(pose, pull), fling = Pose.Fling(pose), dig = Pose.Dig(pose);
+            pose = t < 2.14f ? Pose.Lerp(aim, fling, Ease((t - 1.84f) / 0.16f)) : Pose.Lerp(fling, dig, Ease((t - 2.14f) / 0.2f));
+            return true;
+        }
+
         // ---------------------------------------------------------------- the two of them
 
         void Player(int i, int whose)
@@ -112,7 +152,9 @@ namespace Fair
             if (ground >= 0f && at.y - ground < 6f) Shade(new Vector3(at.x, ground, at.z), 0.42f / (1f + 0.3f * (at.y - ground)));
 
             // The arm with the gun goes where they aim
-            bool gun = armed[i] > 0.01f && p.Act != Act.Climb;
+            float drill = Drill - i * Late;
+            bool darts = Darts(i, drill, ref pose), gun = !darts && armed[i] > 0.01f && p.Act != Act.Climb;
+            if (darts) face = drill < 1.84f ? Face.Grit : Face.Grin;
             var hips = set * M(new Vector3(0f, pose.Hip, 0f), Quaternion.Euler(pose.Lean, 0f, -pose.Side), one);
             if (gun)
             {
@@ -124,6 +166,14 @@ namespace Fair
                 var hand = shoulder + to * (0.50f - 0.13f * kick) + new Vector3(0f, 0.02f - 0.10f * load, 0f);
                 var bent = shoulder + to * 0.24f + new Vector3(0.07f, -0.13f, 0f);
                 to = (to + Vector3.up * (0.55f * kick + 1.1f * load)).normalized;
+                if (drill < Aimed)
+                {
+                    // Out it comes, a bit too far up at first
+                    float u = (drill - Drawn) / (Aimed - Drawn);
+                    var from = Pose.Dig(pose);
+                    hand = Vector3.LerpUnclamped(from.HandR, hand, Back(u)); bent = Vector3.Lerp(from.ElbowR, bent, u);
+                    to = (Vector3.Lerp(new Vector3(-0.5f, 0.2f, 0.8f), to, Ease(u * 1.6f)) + Vector3.up * (1.1f * Mathf.Sin(Mathf.PI * u))).normalized;
+                }
                 pose.ElbowR = Vector3.Lerp(pose.ElbowR, bent, armed[i]); pose.HandR = Vector3.Lerp(pose.HandR, hand, armed[i]); pose.FingersR = Vector3.Lerp(pose.FingersR, to, armed[i]);
                 // And so do their eyes
                 float side = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
@@ -138,9 +188,17 @@ namespace Fair
                 pose.HandL = Vector3.Lerp(pose.HandL, new Vector3(-0.16f, 0.42f, 0f) + to * 0.72f, u); pose.ElbowL = Vector3.Lerp(pose.ElbowL, new Vector3(-0.2f, 0.36f, 0f) + to * 0.34f, u); pose.FingersL = Vector3.Lerp(pose.FingersL, to + Vector3.up * 0.6f, u);
                 pose.Side += (to.x > 0f ? 14f : -14f) * u;
             }
-            var tip = pose.Fill(rig, true, squash);
+            var tip = pose.Fill(rig, !darts, squash);
             muzzle[i] = set.MultiplyPoint3x4(tip);
-            s.Toon(i == 0 ? "Red" : "Blue", set, rig, face | Face.Armed | Face.Hat);
+            s.Toon(i == 0 ? "Red" : "Blue", set, rig, face | (darts ? Face.Hands : Face.Armed) | Face.Hat);
+            if (darts)
+            {
+                // One points at what they aim at, the other wherever that hand does
+                hips = set * M(new Vector3(0f, pose.Hip, 0f), Quaternion.Euler(pose.Lean, 0f, -pose.Side), one);
+                Vector3 mark = hips.inverse.MultiplyPoint3x4(Game.Eye(p) + Sim.Game.Way(p) * 6f), held = pose.HandR + pose.FingersR.normalized * 0.10f, spare = pose.HandL + pose.FingersL.normalized * 0.09f;
+                dartR[i] = hips * M(held, Quaternion.LookRotation(mark - held, Vector3.up), one); dartL[i] = hips * M(spare, Quaternion.Euler(-35f, 25f, 0f), one);
+                if (!tossed[i]) { s.Draw("Dart", dartR[i], 0.94f, i + 1); s.Draw("Dart", dartL[i], 0.94f, i + 1, 0f, 5); }
+            }
             if (i == 0) s.Draw("Propeller", set * Cap(pose, squash) * M(new Vector3(0f, 0.40f, 0.01f), Now * (p.Act == Act.Drop ? 1900f : 60f + 130f * speed)));
         }
 
@@ -184,11 +242,12 @@ namespace Fair
                 Boss(new Vector3(Track.Peeks[Game.Peek.N % 3], Game.HatAt.y - 1.21f, -0.1f), 180f, Pose.Hide(Now), Game.Peek.State == 3 ? Face.Scream : Face.Peek, Now - hatAt > 2f);
                 float off = Now - hatAt;
                 if (off < 1.6f) s.Draw("Boater", M(hatFrom + new Vector3(0.5f * off, 3.4f * off - 3.6f * off * off, 0.2f * off), Quaternion.Euler(off * 220f, 0f, off * 400f), one));
-                // On either side of it they run for their lives, again and again
+                // On either side of it they run for their lives, again and again. Until there's a gun it's a nice evening
+                bool calm = Drill < Drawn;
                 for (int i = 0; i < 9; i++)
                 {
-                    float way = i % 2 == 0 ? 1f : -1f, x = Mathf.Repeat(i * 5.3f + Now * (3f + i % 3 * 0.5f), 34f) - 17f;
-                    Folk(i, new Vector3(x * way, 0f, 6.5f + i % 4 * 1.5f), way * 90f, Pose.Scared(Pose.Run(Now * 4.4f + i * 0.6f, 1f), Now + i), Face.Scream, shade: true);
+                    float way = i % 2 == 0 ? 1f : -1f, x = Mathf.Repeat(i * 5.3f + fled * (3f + i % 3 * 0.5f), 34f) - 17f;
+                    Folk(i, new Vector3(x * way, 0f, 6.5f + i % 4 * 1.5f), way * 90f, calm ? Pose.Run(fled * 8f + i * 0.6f, 0f) : Pose.Scared(Pose.Run(fled * 4.4f + i * 0.6f, 1f), Now + i), calm ? Face.Grin : Face.Scream, shade: true);
                 }
             }
             if (at == 1)

@@ -217,6 +217,13 @@ def everything():
             with one(): add([(q * math.cos(t), q * math.sin(t), z) for q, z in ((.8, .0), (.6, .2), (.3, .33), (.01, .38)) for t in (a0, a1)], [(2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2) for k in range(3)], C if i % 2 else W, sharp=70)
         cyl((0, 0, -.8), (0, 0, .45), .016, K, n=6)
     s('Parasol', parasol)
+    def dart():
+        # As large as a cartoon's dart has to be, held a bit before its middle
+        cyl((0, .10, 0), (0, .26, 0), .008, K, .002, n=6)
+        with one(): lathe([(.012, -.07), (.026, -.04), (.028, .06), (.012, .11)], S, rot=(-90, 0, 0), n=12)
+        cyl((0, -.20, 0), (0, -.06, 0), .011, D, n=6)
+        with one(): [poly([(-.012, -.10), (-.075, -.17), (-.075, -.27), (0, -.23), (.075, -.27), (.075, -.17), (.012, -.10)], .008, C, rot=r) for r in ((-90, 0, 0), (-90, 90, 0))]
+    s('Dart', dart)
     return names
 
 
