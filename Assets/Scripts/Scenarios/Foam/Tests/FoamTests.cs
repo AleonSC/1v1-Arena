@@ -12,7 +12,7 @@ namespace Foam.Tests
     {
         const float Dt = Rules.Frame;
         static readonly Stick Still = default;
-        static Stick Go(float x, float y, bool dodge = false, bool duck = false) => new Stick { Move = new Vector2(x, y), Dodge = dodge, Duck = duck };
+        static Stick Go(float x, float y, bool lean = false, bool duck = false, bool dodge = false) => new Stick { Move = new Vector2(x, y), Lean = lean, Duck = duck, Dodge = dodge };
 
         static List<Event> Run(Game g, float seconds, System.Func<int, Stick> shooter = null, System.Func<int, Stick> other = null)
         {
@@ -312,29 +312,89 @@ namespace Foam.Tests
         [Test]
         public void OnTheMoveItIsADiveASlideOrAFlip()
         {
-            Dodge After(float x, float y) { var g = Ready(); Run(g, 0.2f, null, n => Go(x, y, n > 6)); return g.R[1 - g.Shooter].Now; }
+            Dodge After(float x, float y) { var g = Ready(); Run(g, 0.2f, null, n => Go(x, y, false, false, n > 6)); return g.R[1 - g.Shooter].Now; }
             Assert.AreEqual(Dodge.Dive, After(1f, 0f));
             Assert.AreEqual(Dodge.Dive, After(-1f, 0f));
             Assert.AreEqual(Dodge.Slide, After(0f, 1f));
             Assert.AreEqual(Dodge.Flip, After(0f, -1f));
-            Assert.AreEqual(Dodge.Plant, After(0f, 0f));
+            Assert.AreEqual(Dodge.Hop, After(0f, 0f));
         }
 
         [Test]
-        public void NobodyBendsOrDucksForever()
+        public void LeaningHasAButtonOfItsOwn()
         {
-            foreach (bool duck in new[] { false, true })
+            // On the run, too: the feet stop, and nobody dives
+            var g = Ready();
+            var r = g.R[1 - g.Shooter];
+            Run(g, 0.5f, null, n => Go(-1f, 0f, n > 6));
+            Assert.AreEqual(Dodge.Plant, r.Now);
+            Assert.Less(r.Vel.magnitude, 0.01f);
+            Assert.Less(r.Lean.x, -0.8f);
+            // And out of the lean into a dive
+            Run(g, 0.1f, null, n => Go(1f, 0f, true, false, true));
+            Assert.AreEqual(Dodge.Dive, r.Now);
+            Assert.Greater(r.Way.x, 0.9f);
+        }
+
+        [Test]
+        public void ATapJustBeforeADodgeIsOverCountsForTheNext([Values(-8, -4, -1, 0, 3, 6)] int early)
+        {
+            var g = Ready();
+            int over = Mathf.RoundToInt(Rules.DiveFor / Dt);
+            var all = Run(g, 1.1f, null, n => Go(n < over - 10 ? 1f : -1f, 0f, false, false, n < 3 || n >= over + early && n < over + early + 3));
+            Assert.AreEqual(2, all.Count(e => e.Kind == Ev.Dodge && e.N == (int)Dodge.Dive));
+        }
+
+        [Test]
+        public void ATapLongBeforeThatDoesNot()
+        {
+            var g = Ready();
+            Assert.AreEqual(1, Count(Run(g, 1.2f, null, n => Go(1f, 0f, false, false, n < 3 || n >= 10 && n < 13)), Ev.Dodge));
+        }
+
+        [Test]
+        public void NobodyIsUprightAgainAtOnce([Values(false, true)] bool back, [Values(false, true)] bool duck, [Values(0, 1, 2)] int then)
+        {
+            var g = Ready();
+            int who = 1 - g.Shooter;
+            Vector3 Head() => g.Out(who, g.Poses[who].At[(int)Limb.Head]);
+            Run(g, 0.5f, null, n => Go(back ? 0f : 1f, back ? -1f : 0f, true, duck));
+            var was = Head();
+            for (int n = 0; n < 40; n++)
             {
-                var g = Ready();
-                var r = g.R[1 - g.Shooter];
-                float when = -1f;
-                for (int n = 0; n < 240 && when < 0f; n++) { Once(g, Still, Go(duck ? 0f : n > 2 ? 1f : 0f, 0f, !duck, duck)); if (r.Wobbly) when = n * Dt; }
-                Assert.AreEqual(duck ? Rules.Knees : Rules.Balance, when, 0.25f);
-                Run(g, 0.3f, null, n => Go(duck ? 0f : 1f, 0f, !duck, duck));
-                Assert.Less(duck ? r.Low : r.Lean.magnitude, 0.3f);
-                Run(g, 1.5f);
-                Assert.IsFalse(r.Wobbly);
+                Once(g, Still, then == 0 ? Go(0f, 0f, false, duck) : then == 1 ? Go(-1f, 0f, false, duck) : Go(-1f, 0f, false, duck, true));
+                Assert.Less((Head() - was).magnitude, then == 2 ? 0.36f : 0.15f, "step " + n); // a dive throws the head across
+                was = Head();
             }
+            Assert.Less(g.R[who].Lean.magnitude, 0.05f);
+        }
+
+        [Test]
+        public void TheyLeanAndDuckForAsLongAsTheyLike()
+        {
+            var g = Ready();
+            var r = g.R[1 - g.Shooter];
+            Run(g, 8f, null, n => Go(1f, 0f, true, true));
+            Assert.Greater(r.Lean.x, 0.95f);
+            Assert.AreEqual(1f, r.Low, 1e-3f);
+        }
+
+        [Test]
+        public void NobodyDivesWithoutRoomForIt([Values(-1f, 1f)] float side)
+        {
+            var g = Ready();
+            var r = g.R[1 - g.Shooter];
+            void Put(float x) { r.Pos = r.Home + r.Mine(new Vector2(x * side, 0f)); }
+            Dodge Tap(float way) { Run(g, 0.1f, null, n => Go(way * side, 0f, false, false, n < 3)); return r.Now; }
+            Put(Rules.HalfWide - Rules.DiveRoom + 0.1f);
+            Assert.AreEqual(Dodge.None, Tap(1f), "too close");
+            Run(g, 0.5f, null, n => Go(-side, 0f));
+            Assert.AreEqual(Dodge.None, r.Now, "and it isn't kept for later");
+            Put(Rules.HalfWide - 0.05f);
+            Assert.AreEqual(Dodge.Dive, Tap(-1f), "the other way there is room");
+            Run(g, 1f);
+            Put(0f);
+            Assert.AreEqual(Dodge.Dive, Tap(1f), "from the middle");
         }
 
         [Test]
@@ -346,7 +406,7 @@ namespace Foam.Tests
             Stick s = default;
             for (int n = 0; n < 60 * 11; n++)
             {
-                if (n % 20 == 0) s = Go((float)dice.NextDouble() * 2f - 1f, (float)dice.NextDouble() * 2f - 1f, dice.Next(2) == 0, dice.Next(3) == 0);
+                if (n % 20 == 0) s = Go((float)dice.NextDouble() * 2f - 1f, (float)dice.NextDouble() * 2f - 1f, dice.Next(2) == 0, dice.Next(3) == 0, dice.Next(3) == 0);
                 Once(g, Still, s);
                 var mat = r.Mine(r.Pos - r.Home);
                 Assert.LessOrEqual(Mathf.Abs(mat.x), Rules.HalfWide + 1e-3f); Assert.LessOrEqual(Mathf.Abs(mat.y), Rules.HalfDeep + 1e-3f);
@@ -380,7 +440,7 @@ namespace Foam.Tests
                     }
                 }
             }
-            Stick Any() => new Stick { Move = Vector2.ClampMagnitude(new Vector2((float)dice.NextDouble() * 2f - 1f, (float)dice.NextDouble() * 2f - 1f), 1f), Yaw = (float)dice.NextDouble() * 60f - 30f, Pitch = (float)dice.NextDouble() * 40f - 20f, Fire = dice.Next(2) == 0, Dodge = dice.Next(2) == 0, Duck = dice.Next(3) == 0 };
+            Stick Any() => new Stick { Move = Vector2.ClampMagnitude(new Vector2((float)dice.NextDouble() * 2f - 1f, (float)dice.NextDouble() * 2f - 1f), 1f), Yaw = (float)dice.NextDouble() * 60f - 30f, Pitch = (float)dice.NextDouble() * 40f - 20f, Fire = dice.Next(2) == 0, Dodge = dice.Next(2) == 0, Duck = dice.Next(3) == 0, Lean = dice.Next(2) == 0 };
         }
 
         // ---------------------------------------------------------------- toys

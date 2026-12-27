@@ -6,7 +6,7 @@ namespace Foam
 {
     /// <summary>
     /// What is written over it all: a tape from the summer of 1994, and a commercial that shouts. Along the top the score sheet of
-    /// both, a box for each of their turns. In each player's own part of the screen what is theirs to know: darts left, balance, hits.
+    /// both, a box for each of their turns. In each player's own part of the screen what is theirs to know: darts left, hits.
     /// </summary>
     public sealed class FoamHud
     {
@@ -16,7 +16,7 @@ namespace Foam
 
         readonly float[] fresh = { 9f, 9f };
         readonly int[] had = new int[2];
-        readonly bool[] shot = new bool[2], leant = new bool[2], ducked = new bool[2], took = new bool[2];
+        readonly bool[] shot = new bool[2], leant = new bool[2], dove = new bool[2], ducked = new bool[2], took = new bool[2];
         float clock;
 
         public FoamHud()
@@ -44,7 +44,7 @@ namespace Foam
             return t;
         }
 
-        public void Reset() { for (int p = 0; p < 2; p++) { fresh[p] = 9f; had[p] = 0; shot[p] = leant[p] = ducked[p] = took[p] = false; } clock = 0f; }
+        public void Reset() { for (int p = 0; p < 2; p++) { fresh[p] = 9f; had[p] = 0; shot[p] = leant[p] = dove[p] = ducked[p] = took[p] = false; } clock = 0f; }
 
         /// <summary>What the box would say. Its order is that of Prize.</summary>
         static readonly string[] Names = { "", "TRIPLE SHOT", "EXTRA AMMO", "DOUBLE POINTS", "SPRINKLER", "TRASH CAN LID" };
@@ -60,7 +60,8 @@ namespace Foam
                 had[p] = g.Hits[p];
                 var r = g.R[p];
                 if (r.SinceShot < 1f) shot[p] = true;
-                if (r.Leaning || r.Dodging) leant[p] = true;
+                if (r.Leaning) leant[p] = true;
+                if (r.Dodging) dove[p] = true;
                 if (r.Low > 0.8f) ducked[p] = true;
                 if (view.SincePrize[p] < 1f) took[p] = true;
             }
@@ -197,19 +198,11 @@ namespace Foam
 
         void DrawOwn(Game g, FoamView view, int p, Rect r, bool open)
         {
-            var me = g.R[p];
             float hurt = Mathf.Clamp01(1f - view.SinceHurt[p] / 0.5f);
             if (hurt > 0f) UI.Vignette(r, UI.Alpha(FoamLook.Of(1 - p), 0.40f * hurt));
             if (!open || g.Over) return;
             bool has = g.Shooter == p;
             if (has) { Label(g, view, p, r); Cross(g, view, p, r); Left(g, view, p, r); }
-            else if (me.Strain > 0.12f)
-            {
-                var bar = new Rect(r.center.x - 110f, r.yMax - 178f, 220f, 14f);
-                UI.Fill(new Rect(bar.x - 4f, bar.y - 4f, bar.width + 8f, bar.height + 8f), Shade);
-                UI.Fill(new Rect(bar.x, bar.y, bar.width * (1f - me.Strain), bar.height), me.Wobbly ? FoamLook.Danger : me.Strain > 0.65f ? Color.Lerp(FoamLook.Orange, Color.white, 0.4f * UI.Pulse(16f)) : FoamLook.Lime);
-                UI.Text(new Rect(bar.x, bar.y - 36f, bar.width, 30f), me.Wobbly ? "Off balance!" : "Balance", 21, Color.white, TextAnchor.MiddleCenter, true, 2);
-            }
             Holds(g, p, r, has);
             Pops(g, view, p, r, has);
             Help(g, p, r, has);
@@ -324,9 +317,10 @@ namespace Foam
         {
             if (NetSession.Watching || p == 1 && Bot.Active || g.Phase == Phase.Settle || g.Phase == Phase.Hand && g.Turn > 0 && g.Wait > 1.4f) return;
             string says = null;
-            string dodge = Key(p, "Space", "Right Shift", "A"), duck = Key(p, "C", "H", "B");
+            string dodge = Key(p, "Space", "Right Shift", "A"), lean = Key(p, "right click", "O", "LT"), duck = Key(p, "C", "H", "B");
             if (has) { if (!shot[p]) says = Key(p, "Click", "Press Enter", "Pull RT") + " over and over to rapid-fire"; else if (!took[p] && g.Toy != Prize.None) says = "Shoot the toy on the pole for a power-up"; }
-            else if (!leant[p]) says = g.R[p].Now == Den.Sim.Dodge.Plant ? "Now push a direction to lean out of the way" : "Hold " + dodge + " and push a direction to lean";
+            else if (!leant[p]) says = g.R[p].Now == Den.Sim.Dodge.Plant ? "Now push a direction to lean out of the way" : "Hold " + lean + " and push a direction to lean";
+            else if (!dove[p]) says = "Push a direction and tap " + dodge + " to dive";
             else if (!ducked[p]) says = "Hold " + duck + " to duck";
             if (says == null) return;
             float wide = UI.Measure(says, 27, true) + 48f;
