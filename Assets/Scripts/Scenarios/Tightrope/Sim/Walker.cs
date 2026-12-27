@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Wire.Sim
 {
-    public enum Blow : byte { Coming, Hit, Miss, Clash }
+    public enum Blow : byte { Coming, Hit, Miss, Clash, Blocked }
 
     /// <summary>One of the two on the rope. Left and right are their own.</summary>
     public sealed class Walker
@@ -20,6 +20,10 @@ namespace Wire.Sim
         public Blow Blow;
         public float Since;
 
+        /// <summary>The side they hold their stick up on: -1 left, 1 right, 0 neither. Raised: how far up it is, 0 to 1. Jarred: seconds since it stopped a swing.</summary>
+        public int Guard;
+        public float Raised, Jarred = 9f;
+
         /// <summary>Seconds since they were hit, and the side it came from.</summary>
         public float Hurt = 9f;
         public int HurtSide;
@@ -32,7 +36,14 @@ namespace Wire.Sim
         /// <summary>Drawn back or on its way, so it can still hit, and stop another stick.</summary>
         public bool Live => Side != 0 && Blow == Blow.Coming;
 
+        /// <summary>Whether the other stick stopped theirs.</summary>
+        public bool Stopped => Blow == Blow.Clash || Blow == Blow.Blocked;
+        /// <summary>Whether the stick is all the way up, so that nothing gets past on that side.</summary>
+        public bool Blocks => Guard != 0 && Side == 0 && Raised >= 1f;
+
         internal int Next; // clicked early
         internal float NextLeft;
+        internal int Asked; // the side to block, and which of the two were held last time
+        internal bool HeldLeft, HeldRight;
     }
 }

@@ -47,6 +47,8 @@ namespace Wire
                 if (p.Side == q.Side) w.Swing = Watch(p.Swing, q.Swing, t);
                 if (p.Blow == q.Blow) w.Since = Watch(p.Since, q.Since, t);
                 w.Hurt = Watch(p.Hurt, q.Hurt, t);
+                if (p.Guard == q.Guard) w.Raised = Mathf.Lerp(p.Raised, q.Raised, t);
+                w.Jarred = Watch(p.Jarred, q.Jarred, t);
                 if (!p.Up) w.Fallen = Watch(p.Fallen, q.Fallen, t);
             }
         }
@@ -115,6 +117,7 @@ namespace Wire
             Pass(ref blow);
             w.Blow = (Blow)blow;
             Pass(ref w.Since); Pass(ref w.Hurt); Pass(ref w.HurtSide); Pass(ref w.Fallen);
+            Pass(ref w.Guard); Pass(ref w.Raised); Pass(ref w.Jarred);
         }
 
         void Pass(ref float v) { if (writing) data[at++] = v; else v = data[at++]; }

@@ -71,17 +71,18 @@ namespace Wire
 
         const float Drawn = 0.19f, Off = 0.235f; // drawn back by then, held until then
         const float Back = -44f, Crossed = 50f;
+        const float Aside = 0.2f, Upright = 62f, Before = 0.38f; // blocking: how far to that side the stick is held, how steep, and how far ahead
 
-        /// <summary>How far round the stick is, in degrees: less than 0 is drawn back, 90 is straight ahead.</summary>
-        static float Turned(Walker w, float lands)
+        /// <summary>How far round the stick is, in degrees: less than 0 is drawn back, 90 is straight ahead. lands: where it hits. crossed: where another stick stops it.</summary>
+        static float Turned(Walker w, float lands, float crossed)
         {
             if (w.Side == 0) return 0f;
             float since = w.Since;
             switch (w.Blow)
             {
-                case Blow.Clash:
-                    if (since < 0.05f) return Mathf.Lerp(Coming(w.Swing - since, lands), Crossed, Smooth(since / 0.05f));
-                    return since < 0.2f ? Mathf.Lerp(Crossed, -18f, Smooth((since - 0.05f) / 0.15f)) : Mathf.Lerp(-18f, 0f, Smooth((since - 0.2f) / (Rules.ClashTime - 0.2f)));
+                case Blow.Clash: case Blow.Blocked:
+                    if (since < 0.05f) return Mathf.Lerp(Coming(w.Swing - since, lands), crossed, Smooth(since / 0.05f));
+                    return since < 0.2f ? Mathf.Lerp(crossed, -18f, Smooth((since - 0.05f) / 0.15f)) : Mathf.Lerp(-18f, 0f, Smooth((since - 0.2f) / (Rules.ClashTime - 0.2f)));
                 case Blow.Hit:
                     return since < 0.09f ? Mathf.Lerp(lands, lands - 24f, Smooth(since / 0.09f)) : Mathf.Lerp(lands - 24f, 0f, Smooth((since - 0.09f) / (Rules.SwingTime - Rules.Contact - 0.09f)));
                 case Blow.Miss:
@@ -96,7 +97,7 @@ namespace Wire
         {
             if (w.Side == 0) return 0f;
             float into = Smooth((w.Swing - Drawn) / (Rules.Contact - Drawn));
-            return w.Blow == Blow.Clash ? into * (1f - Smooth(w.Since / 0.25f)) : into * (1f - Smooth((w.Swing - Rules.Contact - 0.05f) / (Rules.SwingTime - Rules.Contact - 0.05f)));
+            return w.Stopped ? into * (1f - Smooth(w.Since / 0.25f)) : into * (1f - Smooth((w.Swing - Rules.Contact - 0.05f) / (Rules.SwingTime - Rules.Contact - 0.05f)));
         }
 
         // ---------------------------------------------------------------- the whole of it
@@ -110,6 +111,9 @@ namespace Wire
             float hurt = w.Up ? Jolt(w.Hurt, 0.06f, 0.38f) * w.HurtSide : 0f, won = Smooth((e.Won - 0.35f) / 0.7f);
             float breath = Mathf.Sin(time * 2.1f), shiver = (Mathf.Sin(time * 27f) + Mathf.Sin(time * 19f + 1f)) * 0.5f * shaky;
             float down = w.Up ? 0f : Smooth(w.Fallen / 0.28f); // how far they've let go of everything
+            float guard = Smooth(w.Raised) * (1f - won) * (1f - down), jar = Jolt(w.Jarred, 0.04f, 0.3f) * guard;
+            // Two sticks that swing meet halfway; one that's held up waits in front of the other one.
+            float crossed = w.Blow == Blow.Blocked ? Mathf.Atan2(Mathf.Max(0.3f, gap - Before - 0.35f), 0.43f) * Mathf.Rad2Deg : Crossed;
 
             // Feet: one stays where it is while the other passes it. See Rules.Lands.
             float along = w.Along / Rules.Pace, part = along - Mathf.Floor(along);
@@ -131,14 +135,14 @@ namespace Wire
             }
 
             // Hips and shoulders.
-            float twist = Turned(w, 78f) * -w.Side, reach = 0f;
-            float body = lean + e.Effort * 10f - hurt * 17f + shiver * 2f;
-            float sink = 0.055f + 0.055f * shaky + 0.05f * Mathf.Abs(hurt) + 0.045f * lunge - 0.03f * won - 0.004f * breath;
+            float twist = Turned(w, 78f, crossed) * -w.Side, reach = 0f;
+            float body = lean + e.Effort * 10f - hurt * 17f + shiver * 2f - w.Guard * 5f * jar;
+            float sink = 0.055f + 0.055f * shaky + 0.05f * Mathf.Abs(hurt) + 0.045f * lunge + (0.03f + 0.03f * jar) * guard - 0.03f * won - 0.004f * breath;
             float low = lean * 0.84f - e.Effort * 5f + hurt * 6f;
             var hip = Over(new Vector3(0f, WireRope.Radius + Ankle + 0.86f - sink, -0.015f - 0.02f * lunge), low);
             float tilted = Mathf.Lerp(low, lean * 0.5f, 0.5f) + shiver * 2f;
             var hips = new Frame(hip, tilted, twist * 0.14f, 3f + 5f * lunge);
-            var chest = new Frame(default, body, Mathf.Clamp(twist * 0.62f, -60f, 60f) + hurt * 14f, 7f + 9f * lunge + 5f * shaky + 8f * Mathf.Abs(hurt) - 14f * won);
+            var chest = new Frame(default, body, Mathf.Clamp(twist * 0.62f, -60f, 60f) + hurt * 14f + w.Guard * guard * (24f - 8f * jar), 7f + 9f * lunge + 5f * shaky + 8f * Mathf.Abs(hurt) - 14f * won);
             var spine = new Frame(hips.At(0f, 0.097f, 0f), Mathf.Lerp(tilted, body, 0.5f), twist * 0.36f, 5f + 8f * lunge);
             chest.O = spine.At(0f, 0.1837f, 0f);
             var neck = chest.At(0f, 0.2223f, -0.01f);
@@ -153,11 +157,17 @@ namespace Wire
                 // Lay it along the other one's flank.
                 float target = -Mathf.Sin(rival.Lean * Mathf.Deg2Rad) * 1.1f + w.Side * 0.17f, mid = -w.Side * 0.13f + chest.O.x;
                 lands = 90f - Mathf.Clamp(Mathf.Atan2((target - mid) * w.Side, Mathf.Max(0.5f, gap - 0.4f)) * Mathf.Rad2Deg, 1f, 34f);
-                float turned = Turned(w, lands), round = Mathf.Clamp01(turned / 60f);
+                float turned = Turned(w, lands, crossed), round = Mathf.Clamp01(turned / 60f);
                 twist = -w.Side * turned;
                 hold += new Vector3(-w.Side * 0.13f * round, 0.15f * round + 0.04f * lunge, -0.05f * round - 0.05f * Mathf.Clamp01(-turned / 40f));
                 up = -w.Side * 6f * round; // the end that hits goes in over their stick
                 reach = Mathf.Clamp(gap - 0.4f + 0.12f - StickHalf, 0f, 0.36f) * round;
+            }
+            if (guard > 0f)
+            {
+                // Upright on the side they block, that end up, and knocked back a little by what it stops.
+                hold = Vector3.Lerp(hold, new Vector3(w.Guard * (Aside - 0.05f * jar), 0.03f, Before - 0.09f * jar), guard);
+                up = Mathf.Lerp(up, -w.Guard * (Upright - 7f * jar), guard);
             }
             hold = Vector3.Lerp(hold, new Vector3(0f, 0.70f, 0.06f), won);
             float tip = lean * 0.6f + e.Effort * 9f + shiver * 3f + 1.5f * Mathf.Sin(time * 1.3f) + won * 9f * Mathf.Sin(e.Won * 5f);

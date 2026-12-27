@@ -2,20 +2,20 @@ using UnityEngine;
 
 namespace Wire.Sim
 {
-    /// <summary>What a player is pressing. Move: x = lean right, y = walk on, each -1 to 1. Left and Right: swing, pressed since the last step.</summary>
+    /// <summary>What a player is pressing. Move: x = lean right, y = walk on, each -1 to 1. Left and Right: swing, pressed since the last step. BlockLeft and BlockRight: held down.</summary>
     public struct Pad
     {
         public Vector2 Move;
-        public bool Left, Right;
+        public bool Left, Right, BlockLeft, BlockRight;
     }
 
-    public enum Happening : byte { None, Step, Swing, Hit, Whiff, Clash, Fall, Gust, TimeUp }
+    public enum Happening : byte { None, Step, Swing, Hit, Whiff, Clash, Fall, Gust, TimeUp, Block }
 
     /// <summary>Something that happened, for the picture and the sound to react to.</summary>
     public struct Moment
     {
         public Happening Kind;
-        /// <summary>Whose doing it is, or on a Hit or Fall, who it happened to.</summary>
+        /// <summary>Whose doing it is (on a Block, whoever blocked), or on a Hit or Fall, who it happened to.</summary>
         public int Who;
         /// <summary>The side of the rope it was on: 1 is towards +x, -1 towards -x.</summary>
         public int Side;
@@ -57,6 +57,14 @@ namespace Wire.Sim
         public const float Push = 58f, LatePush = 92f, Shove = 1.1f;
         /// <summary>What swinging does to your own balance. Missing takes more out of you.</summary>
         public const float SwingSway = 7f, MissSway = 10f;
+
+        // Blocking. The stick is held upright on one side, and stops whatever comes there.
+        /// <summary>How long it takes to get it up, and down again. Changing sides takes both.</summary>
+        public const float GuardUp = 0.1f;
+        /// <summary>All that weight on one side tips you that way, this hard, for as long as you hold it: nobody can hide behind it.</summary>
+        public const float GuardLean = 42f;
+        /// <summary>How much slower you walk with it up, and how much of a hit still gets through.</summary>
+        public const float GuardWalk = 0.5f, GuardLeaks = 0.2f;
 
         // The wind. It gets up towards the end, so that nobody can wait it out.
         public const float Breeze = 5f, Gale = 95f, GaleFrom = 40f;

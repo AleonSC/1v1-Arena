@@ -208,11 +208,15 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 |---|---|---|---|
 | Walk | W S | Up Down | Left stick |
 | Lean | A D | Left Right | Left stick |
-| Swing at the side on your left | Click (or Q) | , (or numpad 1) | LT or LB |
-| Swing at the side on your right | Right-click (or E) | . (or numpad 3) | RT or RB |
+| Swing at the side on your left | Click (or Z) | , (or numpad 1) | LT |
+| Swing at the side on your right | Right-click (or C) | . (or numpad 3) | RT |
+| Block left | Hold Q | Hold K (or numpad 4) | Hold LB |
+| Block right | Hold E | Hold L (or numpad 6) | Hold RB |
 
 - **Balance:** leaning left? Press right, and the other way round. The bow at the bottom shows how far you lean and which key brings you back.
 - **Hits** tip your rival away from the stick and send them back a little. Hit them the way they already lean.
+- **Block** the side their stick comes from: it stops the swing, rocks them, and you can hit back first. The other side stays open.
+- Holding a block slowly tips you to that side, and you walk at half speed. A swing takes it down.
 - **Clash:** swing at the same side of the rope as they do and the sticks stop each other. Nobody gets pushed.
 - Every step and swing rocks you a little. It adds up in a fight, and leaning far you can't walk.
 - After 40 seconds the wind gets up. At 90 seconds, whoever came further along the rope wins.
@@ -1181,7 +1185,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/CrashTest/` — Crash Test. `Sim/` is the fight itself (no scene objects, 60 steps a second): `CrashSim.cs` (rules), `Fighter.cs` (every bone of a fighter; the knife is tested against those, and the picture is made from them), `Rules.cs` (every number to tune), `Lab.cs` (floor and dummies), `Brain.cs` (bot).
   `CrashState.cs` is one moment of it, from the simulation or the network; `CrashView.cs`, `CrashPeople.cs`, `CrashLook.cs`, `CrashHud.cs`, `CrashSounds.cs` and `CrashAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/CrashTest/` + `Resources/CrashTest/` — its lab, fighters and dummies, made in Blender by script. [How to change them](Art/CrashTest/README.md)
-- `Scenarios/Tightrope/` — Tightrope. `Sim/` is the game itself (no scene objects, 60 steps a second): `WireSim.cs` (walking, balance, swings, clashes, wind), `Walker.cs`, `Rules.cs` (every number to tune), `Brain.cs` (bot).
+- `Scenarios/Tightrope/` — Tightrope. `Sim/` is the game itself (no scene objects, 60 steps a second): `WireSim.cs` (walking, balance, swings, blocks, clashes, wind), `Walker.cs`, `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `WireState.cs` is one moment of it, from the simulation or the network; `WireView.cs`, `WirePose.cs` (where every bone goes), `WirePerson.cs`, `WireRibbon.cs`, `WireTrail.cs`, `WireRope.cs`, `WireEye.cs` (camera), `WireLook.cs` (models, materials), `WireHud.cs`, `WireSounds.cs` and `WireAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Tightrope/` + `Resources/Tightrope/` — its gorge, rope, walkers and sticks, made in Blender by script, and their shaders. [How to change them](Art/Tightrope/README.md)
 - `Scenarios/Hockey/` — Air Hockey. `Sim/` is the game itself (no scene objects, 120 steps a second): `Rink.cs` (puck, mallets, power-ups, twists), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (host, and the joiner that runs ahead), `Tape.cs` (the game as numbers).
@@ -1397,7 +1401,8 @@ All in `Scenarios/Tightrope/Sim/Rules.cs`:
 - `SwingSway`, `MissSway`, `StepSway` — how much your own swings, misses and steps rock you
 - `Gravity`, `Effort`, `FallAt` — how fast you tip over, how hard your keys pull you back, and how far is too far
 - `Contact`, `SwingTime`, `Reach` — how long a swing takes to land, how long until the next one, and how far it gets
-- `ClashFrom`, `ClashReach` — how easy it is to block with a swing of your own
+- `ClashFrom`, `ClashReach` — how easy it is to stop a swing with one of your own
+- `GuardUp`, `GuardLean`, `GuardWalk`, `GuardLeaks` — how long a block takes to get up, how hard it tips you while you hold it, how fast you walk with it, and how much of a hit gets through
 - `Gale`, `GaleFrom` — how strong the wind gets, and after how many seconds it starts
 
 ## Tune Broadside

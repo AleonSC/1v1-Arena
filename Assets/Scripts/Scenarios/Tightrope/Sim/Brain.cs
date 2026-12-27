@@ -5,7 +5,7 @@ namespace Wire.Sim
     /// <summary>The computer's player. It presses the same buttons as a person, and sees everything a moment late, like a person.</summary>
     public sealed class Brain
     {
-        struct Glimpse { public float Lean, Tilt, Gap; public int Side; public float Swing; public bool Live; }
+        struct Glimpse { public float Lean, Tilt, Gap; public int Side, Guard; public float Swing; public bool Live; }
 
         readonly WireSim sim;
         readonly int me;
@@ -17,7 +17,8 @@ namespace Wire.Sim
         int frame;
 
         float hold, wait = 0.8f, stand = 1.6f, standLeft, slip;
-        int lean, answered = -1, swings;
+        float guardFor;
+        int lean, answered = -1, swings, guard;
         int last;
 
         public Brain(WireSim sim, int me, float skill, int seed)
@@ -34,12 +35,12 @@ namespace Wire.Sim
         {
             var pad = new Pad();
             Walker w = sim.Walkers[me], r = sim.Walkers[1 - me];
-            seen[frame & 63] = new Glimpse { Lean = r.Lean, Tilt = r.Tilt, Gap = sim.Gap, Side = r.Side, Swing = r.Swing, Live = r.Live };
+            seen[frame & 63] = new Glimpse { Lean = r.Lean, Tilt = r.Tilt, Gap = sim.Gap, Side = r.Side, Guard = r.Guard, Swing = r.Swing, Live = r.Live };
             felt[frame & 63] = new Vector2(w.Lean, w.Tilt);
             var see = seen[Mathf.Max(0, frame - Mathf.RoundToInt(By(0.3f, 0.17f) / dt)) & 63];
             var feel = felt[Mathf.Max(0, frame - Mathf.RoundToInt(By(0.225f, 0.14f) / dt)) & 63];
             frame++;
-            hold -= dt; wait -= dt; standLeft -= dt;
+            hold -= dt; wait -= dt; standLeft -= dt; guardFor -= dt;
 
             pad.Move.x = KeepUp(feel);
 
@@ -57,17 +58,25 @@ namespace Wire.Sim
             // A stick on its way: meet it on the side of the rope that it comes from.
             if (see.Live && see.Gap < Rules.ClashReach + 0.2f)
             {
-                if (answered != swings && Roll() < 0.35f + 0.4f * skill * skill) swing = Roll() < By(0.75f, 0.94f) ? -see.Side : see.Side;
+                if (answered != swings && Roll() < 0.35f + 0.4f * skill * skill)
+                {
+                    int side = Roll() < By(0.75f, 0.94f) ? -see.Side : see.Side;
+                    if (Roll() < 0.5f) swing = side;
+                    else { guard = side; guardFor = Range(0.3f, 0.55f); }
+                }
                 answered = swings;
             }
             if (r.Side != 0 && last == 0) swings++;
             last = r.Side;
 
-            if (swing == 0 && wait <= 0f && sim.Gap < Rules.Reach - 0.05f + slip && Mathf.Abs(feel.x) < By(13f, 18f) && w.Side == 0)
+            // It stopped one: hit back while they're still at it.
+            if (w.Jarred < dt * 0.5f && Roll() < By(0.3f, 0.8f)) { guardFor = 0f; wait = Range(0.02f, By(0.3f, 0.12f)); }
+            if (swing == 0 && guardFor <= 0f && wait <= 0f && sim.Gap < Rules.Reach - 0.05f + slip && Mathf.Abs(feel.x) < By(13f, 18f) && w.Side == 0)
             {
                 // Tip them further the way they're already going.
                 float going = see.Lean + see.Tilt * 0.3f;
                 swing = Mathf.Abs(going) > 3f && Roll() < By(0.6f, 0.92f) ? (int)Mathf.Sign(going) : Roll() < 0.5f ? -1 : 1;
+                if (see.Guard != 0 && Roll() < By(0.45f, 0.9f)) swing = see.Guard; // round the other side of their stick
                 slip = Range(-0.1f, By(0.3f, 0.08f)); // how well it judges the distance
                 wait = Range(By(0.75f, 0.4f), By(1.9f, 1.25f));
             }
@@ -76,6 +85,7 @@ namespace Wire.Sim
                 pad.Left = swing < 0; pad.Right = swing > 0;
                 wait = Mathf.Max(wait, Range(0.35f, 0.9f));
             }
+            else if (guardFor > 0f) { pad.BlockLeft = guard < 0; pad.BlockRight = guard > 0; }
             return pad;
         }
 
