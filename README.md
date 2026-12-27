@@ -251,11 +251,13 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 | Ability | E | H | LB |
 | Tools | R, F (or 1, 2) | Y, P | X, Y |
 | Lantern, door | X (or middle click) | N | Right stick press |
-| Jump, climb | Space | Right Shift | A |
+| Jump (again in the air), climb | Space | Right Shift | A |
 | Dash, dodge | Left Shift | `.` | Left stick press |
 | Sneak, slide, drop | C (or Left Ctrl) | `,` | B |
 
-- **Assassinate:** get behind them, or above them, unseen. When the prompt shows, a light attack kills at once.
+- **Creep, then fight:** both of you move at less than half speed until one *notices* the other: a click (light attack) right on their body, from any distance, with nothing in between. That starts combat for both, at full speed. If neither sees the other for eight seconds, you've lost each other and creep again.
+- **Sneak attack:** strike before combat has started. From behind or above it kills at once (the prompt shows), from anywhere else it does nearly half their health and floors them. A block stops it. Closer than four metres a click is a blow; if it misses, they're noticed.
+- A kunai or the hook starts combat too. A dart doesn't.
 - **Combo:** each light hit that lands makes your next heavy faster and harder, up to three.
 - **Block** breaks after three seconds, sooner under blows. Block just as a blow lands and you parry: they're stunned.
 - **Dodge:** tap dash while you block. You roll the way you're moving (or back), and nothing hits you for a quarter of a second. It costs about a third of your breath.
@@ -264,7 +266,7 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 - **Weapons:** the katana cuts fast and its heavy is a long stab. The bo reaches furthest and its heavy spins all the way round. The sai are quickest and shortest; their heavy catches a blade that comes at them, then stabs with both.
 - **Abilities:** blink (hold for a ghost where you'll end up, let go to be there), smoke bomb (blinds your rival, not you), shadow (nothing can touch you, but your shadow can be seen).
 - **Tools:** kunai, caltrops, firecrackers, grappling hook (up onto a roof, or it pulls your rival to you), blowpipe (slows), double (a straw you; whoever hits it is stunned).
-- **Parkour:** hold jump at a wall to run up it, or along it when you come at a slant. Jump again to kick off. You vault low things, hang from edges, and walk lines, poles and beams. Sneak while dashing to slide, and as you land from high up to roll.
+- **Parkour:** jump once more in the air, any way you like. Hold jump at a wall to run up it, or along it when you come at a slant. Jump again to kick off. You vault low things, hang from edges, and walk lines, poles and beams. Sneak while dashing to slide, and as you land from high up to roll.
 - **Lanterns** throw your shadow on the paper walls. Put them out, or light them behind your rival. Paper can be cut and jumped through.
 - Running can be heard, sneaking can't. White arcs show where a sound came from.
 - A round lasts 3 minutes. For the last 45 seconds you see each other through walls. Time-out: most health.
@@ -582,7 +584,7 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 
 Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it for a hook or a kick. On a gamepad you can block and lean at the same time. On keys the same four do both, so let go of slip to block; if you have the keyboard to yourself, one hand can lean with W A S D while the other blocks with the arrows.
 
-- **The flash:** the arm or leg that is about to hit lights up in gold, with a star on the fist or the foot and a ting.
+- **The flash:** the arm or leg that is about to hit lights up, with a ting. Jabs and kicks are gold with a star, hooks are green with a swirl round the fist.
 - **Jabs** are quick and go straight: lean to a side, or duck.
 - **Hooks** swing all the way round. Leaning doesn't help, only ducking does.
 - **Shin kicks** come in low: hop over them (slip and up). Whoever is ducking gets it in the face.
@@ -611,7 +613,7 @@ Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it f
 |---|---|---|
 | Balloons | The same as above, but shorter | |
 | Cups | Stacks of them. Shoot low | Over the counter and through the crowd. Jump off people's heads |
-| Water guns | A clown fills up with every hit in its open mouth, and whoever bursts it gets 50 | Roof to roof. Hold jump to bounce higher |
+| Water guns | A clown fills up with every hit in its open mouth, and whoever bursts it gets 50 | Roof to roof. Hold jump to bounce higher. You keep your speed, and a roof you nearly miss pulls you in |
 | Ski ball | The holes: 10 to 50, before the lids close | It's flooded. Red surfs a broken sign, Blue rides a rubber duck |
 | The hoop | Straight down through the net, at a target that won't stand still | Up the wall of teddy bears |
 | The hammer | The pad at the bottom. Whoever hits it first gets 100, and it's over | Jump |
@@ -1579,10 +1581,14 @@ All in `Scenarios/Moonshadow/Sim/Rules.cs`:
 - `DodgeSafe`, `DodgeSpeed`, `DodgeCost` — how long nothing hits a dodge, how far it goes, and what it costs
 - `ClashEarly`, `ClashStun`, `Feint` — how easily blows meet, what that does to both, and until when a heavy can be called off
 - `FlowFor`, `FlowWind`, `HeavyPerFlow` — how long a combo stays alive, and what it adds to a heavy
-- `Run`, `Dash`, `Breath`, `Jump`, `RunUp`, `WallRunFor` — how fast and how far ninja get about
-- `Unseen`, `Calm`, `KillReach`, `KillAngle` — how easy it is to assassinate
+- `Run`, `Dash`, `Breath`, `Jump`, `JumpAgain`, `RunUp`, `WallRunFor` — how fast and how far ninja get about
+- `Creep`, `CreepSneak` — how slow everybody is until somebody has been noticed
+- `Wide`, `WideFar`, `Point`, `Lose` — how exactly to click on somebody to notice them, from how close it's a blow instead, and when they've lost each other again
+- `Ambush`, `KillReach`, `KillAngle`, `DropFrom` — what a sneak attack does, and when it kills
 - `Recharge`, `Carried`, `Refill` — how often abilities are ready, how many tools you carry, and how soon they come back
 - `PickTime`, `Reveal` — seconds to choose, and how long before the end both are shown through walls
+
+How dark the night is: `MoonShineColor`, `MoonNight` and the two lines at the end of `MoonFalling` in `Resources/Moonshadow/Moon.cginc`.
 
 Houses, lanterns and props are in `Village.cs`. After moving any, see [Art/Moonshadow](Art/Moonshadow/README.md).
 
@@ -1867,7 +1873,7 @@ All in `Scenarios/Fair/Sim/Rules.cs`:
 - `Balloons`, `Round`, `Swell` — how many there are, how big, and how fast a new one is blown up
 - `Reach`, `ShoveRest`, `BoothRest`, `Knock`, `Kick` — shoving
 - `Run`, `Leap`, `HeadUp`, `HeadOn` — on foot, and off people's heads
-- `Bounce`, `Bound`, `Fly` — on the roofs
+- `Bounce`, `Bound`, `Fly`, `Sink`, `Swerve`, `Pull`, `Near` — on the roofs: how high, how fast, how long the canvas gives, how tightly they turn, and how much a near miss is helped
 - `Float`, `Steer`, `Hop`, `Wash`, `Boost` — on the water
 - `Climb`, `Along`, `Lunge` — on the bears
 

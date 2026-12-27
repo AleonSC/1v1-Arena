@@ -112,7 +112,9 @@ namespace Moon.Sim
                 if (due > hitsDone) { hitsDone = due; struck = false; sim.Cut(this, b, Act == Act.Heavy); }
                 if (!struck) struck = sim.Strike(this, b, Act == Act.Heavy, dashCut);
             }
-            if (ActFor >= b.Whole) Do(Act.None);
+            if (ActFor < b.Whole) return;
+            Do(Act.None);
+            if (Eyed) sim.Engage(Who, true);
         }
 
         /// <summary>A hit has landed: the next heavy comes quicker and harder.</summary>
@@ -283,7 +285,8 @@ namespace Moon.Sim
                 if (t.On && t.Kind == ThingKind.Double && t.Owner != n.Who && Within(n, t.Pos, b.Reach, b.Arc)) { Pop(t, n); return true; }
             var o = Ninjas[1 - n.Who];
             if (!o.Alive || o.IsShadow || o.Safe || !Within(n, o.Pos, b.Reach, b.Arc) || !World.Clear(n.Chest, o.Chest, Through.Paper)) return false;
-            n.Calm = o.Calm = 0f;
+            bool sneaks = !Combat;
+            Engage(n.Who);
             Vector3 way = World.Flat(o.Pos - n.Pos), at = Vector3.Lerp(n.Chest, o.Chest, 0.6f);
             if (way == Vector3.zero) way = n.Strike;
             // The sai's heavy, on its way back, takes hold of whatever comes at it.
@@ -321,10 +324,13 @@ namespace Moon.Sim
                 return true;
             }
             n.Landed();
-            Cue(heavy ? CueKind.HeavyHit : CueKind.Hit, o.Who, at, b.Damage, way);
-            // The full combo ends with the other one on the floor.
-            bool down = heavy && b.Hits == 1 && n.Flow >= Rules.Flow;
-            o.Hurt(b.Damage + (dashed ? Rules.DashDamage : 0f), b.Stun, way * b.Push, down);
+            // Out of nowhere it hits like nothing else.
+            float damage = b.Damage + (sneaks ? Rules.Ambush : 0f);
+            Cue(heavy || sneaks ? CueKind.HeavyHit : CueKind.Hit, o.Who, at, damage, way);
+            if (sneaks) Cue(CueKind.Ambush, n.Who, at, damage, way);
+            // The full combo ends with the other one on the floor, and so does that.
+            bool down = sneaks || heavy && b.Hits == 1 && n.Flow >= Rules.Flow;
+            o.Hurt(damage + (dashed ? Rules.DashDamage : 0f), b.Stun, way * b.Push, down);
             return true;
         }
 
@@ -348,9 +354,6 @@ namespace Moon.Sim
 
         // ------------------------------------------------------------------ assassinations
 
-        /// <summary>It would never know: out of a fight, and it hasn't had the other in view for a while.</summary>
-        bool Unaware(Ninja victim, Ninja by) => by.Unseen > Rules.Unseen && victim.Calm > Rules.Calm;
-
         bool Behind(Ninja n, Ninja o)
         {
             Vector3 off = o.Pos - n.Pos;
@@ -371,7 +374,7 @@ namespace Moon.Sim
             {
                 var n = Ninjas[i];
                 var o = Ninjas[1 - i];
-                n.CanKill = n.Alive && o.Alive && !n.IsShadow && !o.IsShadow && !o.Safe && n.Act == Act.None && Unaware(o, n) && (Behind(n, o) || Above(n, o));
+                n.CanKill = n.Alive && o.Alive && !n.IsShadow && !o.IsShadow && !o.Safe && n.Act == Act.None && !Combat && (Behind(n, o) || Above(n, o));
             }
         }
 
@@ -380,7 +383,7 @@ namespace Moon.Sim
             var o = Ninjas[1 - n.Who];
             if (!o.Alive || o.IsShadow || o.Safe || n.IsShadow || n.Act == Act.Kill) return false;
             bool above = Above(n, o);
-            if (Unaware(o, n) && (above || Behind(n, o)))
+            if (!Combat && (above || Behind(n, o)))
             {
                 float face = above ? n.Face : o.Face;
                 Vector3 at = o.Pos - Solid.Dir(face) * 0.62f;
@@ -392,9 +395,9 @@ namespace Moon.Sim
                 return true;
             }
             if (!above || !World.Clear(n.Chest, o.Chest, Through.Paper)) return false;
-            // It has been seen coming: still a heavy blow, unless it's met.
+            // It knew: still a heavy blow, unless it's met.
             Vector3 way = World.Flat(o.Pos - n.Pos);
-            n.Calm = o.Calm = 0f;
+            Engage(n.Who);
             if (o.Covers(n.Pos))
             {
                 bool parried = o.Parries;
@@ -416,7 +419,7 @@ namespace Moon.Sim
             var o = Ninjas[1 - n.Who];
             Vector3 off = o.Pos - n.Pos;
             if (!o.Alive || o.IsShadow || o.Safe || o.Held || Mathf.Abs(off.y) > 0.6f || off.magnitude > 1.05f || Vector3.Dot(off, n.Vel) < 0f || o.Mode != Mode.Ground) return;
-            n.Calm = o.Calm = 0f;
+            Engage(n.Who);
             Cue(CueKind.Hit, o.Who, o.Pos + Vector3.up * 0.4f, 5f, World.Flat(n.Vel));
             o.Hurt(5f, 0.55f, World.Flat(n.Vel) * 3f + Vector3.up * 2f, true);
         }

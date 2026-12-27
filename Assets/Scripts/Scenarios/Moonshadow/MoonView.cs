@@ -407,7 +407,10 @@ namespace Moon
                 case CueKind.Splash: for (int i = 0; i < 3; i++) Fx.Sparks(root, new Vector3(c.At.x, Village.Water, c.At.z), new Color(0.42f, 0.52f, 0.68f), 7, 3.4f, 0.07f, 0.55f); break;
                 case CueKind.Dash: Puff(c.At, 5, 0.6f, 1.5f, Dust); break;
                 case CueKind.Kick: Puff(c.At, 5, 0.5f, 1.3f, Dust); if (Random.value < 0.65f) ninjas[c.Who].Pose.Flip(); break;
-                case CueKind.Jump: if (s.Ninjas[c.Who].Dashing && Random.value < 0.5f) ninjas[c.Who].Pose.Flip(); break;
+                case CueKind.Jump:
+                    if (c.Size > 0f) Puff(c.At, 6, 0.5f, 1.4f, Dust); // the second one, off nothing
+                    if (c.Size > 0f || s.Ninjas[c.Who].Dashing && Random.value < 0.5f) ninjas[c.Who].Pose.Flip();
+                    break;
                 case CueKind.Hit:
                 case CueKind.HeavyHit:
                 {
@@ -420,6 +423,13 @@ namespace Moon
                     Shake(1 - c.Who, big ? 0.3f : 0.12f);
                     break;
                 }
+                case CueKind.Ambush:
+                    Blood(c.At, c.Dir, 18);
+                    Shine(c.At, false, new Color(1f, 0.45f, 0.3f, 0.7f), 0.3f, 2.6f, 0.3f);
+                    Kick(0, 4f); Kick(1, 4f);
+                    Shake(1 - c.Who, 0.5f);
+                    break;
+                case CueKind.Noticed: Kick(0, 5f); Kick(1, 5f); if (c.Index == 0) Shake(1 - c.Who, 0.25f); break;
                 case CueKind.KunaiHit: ninjas[c.Who].Hit(s.Ninjas[c.Who], c.Dir, 0.7f, 0.9f); Blood(c.At, c.Dir, 9); Shake(c.Who, 0.4f); break;
                 case CueKind.DartHit: ninjas[c.Who].Hit(s.Ninjas[c.Who], c.Dir, 0.25f, 0.4f); break;
                 case CueKind.SpikeStep: ninjas[c.Who].Hit(s.Ninjas[c.Who], Vector3.zero, 0.3f, 0.6f); Shake(c.Who, 0.3f); break;

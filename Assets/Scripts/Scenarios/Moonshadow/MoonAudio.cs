@@ -41,7 +41,7 @@ namespace Moon
         readonly float[] heart = new float[2];
         int earCount, nextShot, turn;
         bool musicOn;
-        float hot, duck, met;
+        float hot, duck;
 
         static float Master => Time.timeScale > 0f ? Sfx.Volume : 0f;
 
@@ -142,7 +142,7 @@ namespace Moon
             {
                 // Somebody else's feet are what there is to listen for: they carry further than one's own seem to.
                 case CueKind.Step: At(Foot(c.Index), c.At, 0.1f + 0.62f * c.Size, 5f + 8f * c.Size, 0.95f + 0.1f * c.Size); break;
-                case CueKind.Jump: At(MoonNoise.Leap, c.At, 0.4f); break;
+                case CueKind.Jump: At(MoonNoise.Leap, c.At, 0.4f, 7f, c.Size > 0f ? 1.25f : 1f); if (c.Size > 0f) At(MoonNoise.Cloth, c.At, 0.45f, 7f, 1.15f); break;
                 case CueKind.Land: At(MoonNoise.Land, c.At, Mathf.Clamp(c.Size * 0.06f, 0.12f, 0.9f), 9f); break;
                 case CueKind.Splash: At(MoonNoise.Splash, c.At, 0.8f, 11f); break;
                 case CueKind.Dash: At(MoonNoise.Dash, c.At, 0.45f, 8f); break;
@@ -202,6 +202,12 @@ namespace Moon
                 case CueKind.Die: At(MoonNoise.Gasp, c.At, 0.8f, 14f, 0.85f); Shot(MoonNoise.Gong, 0.7f, 0f, 1f, 0f); duck = 1f; break;
                 case CueKind.Count: Shot(MoonNoise.Clap, 0.6f, 0f, 1f, 0f); break;
                 case CueKind.Begin: Shot(MoonNoise.Drum, 0.9f, 0f, 1f, 0f); Shot(MoonNoise.Clap, 0.7f, 0f, 1.2f, 0f); break;
+                case CueKind.Noticed:
+                    Shot(MoonNoise.Drum, 0.9f, 0f, 1.2f, 0f);
+                    if (c.Index == 0) Own(1 - c.Who, MoonNoise.Gasp, 0.5f, 1.15f);
+                    break;
+                case CueKind.Lost: Shot(MoonNoise.Clap, 0.5f, 0f, 0.8f, 0f); break;
+                case CueKind.Ambush: At(MoonNoise.Kill, c.At, 0.7f, 14f, 1.15f); duck = 1f; break;
                 case CueKind.Marked: Shot(MoonNoise.Bell, 0.85f, 0f, 1f, 0f); break;
             }
         }
@@ -238,7 +244,7 @@ namespace Moon
             Music(s, dt);
         }
 
-        /// <summary>Both layers run together. While they hunt it's strings; when they have found each other, drums.</summary>
+        /// <summary>Both layers run together. While they hunt it's strings; once one has noticed the other, drums.</summary>
         void Music(MoonState s, float dt)
         {
             if (!musicOn && koto.Ready && taiko.Ready)
@@ -248,10 +254,7 @@ namespace Moon
                 koto.StartAt(when); taiko.StartAt(when);
             }
             if (!musicOn) return;
-            float apart = (s.Ninjas[0].Pos - s.Ninjas[1].Pos).magnitude;
-            bool fight = s.Stage == Stage.Fight && apart < 9f && s.Ninjas[0].Seen && s.Ninjas[1].Seen;
-            met = fight ? 4f : Mathf.Max(0f, met - dt);
-            float want = s.Stage != Stage.Fight ? 0f : met > 0f ? 1f : s.Marked ? 0.6f : 0f;
+            float want = s.Stage != Stage.Fight ? 0f : s.Combat ? 1f : s.Marked ? 0.6f : 0f;
             hot = Mathf.MoveTowards(hot, want, dt * (want > hot ? 1.1f : 0.25f));
             duck = Mathf.MoveTowards(duck, 0f, dt * 0.7f);
             float v = 0.3f * (1f - 0.7f * duck) * (s.Stage == Stage.End ? 0.6f : 1f) * Sfx.MusicVolume * (Time.timeScale > 0f ? 1f : MusicPaused);

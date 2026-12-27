@@ -88,6 +88,47 @@ namespace Fair
             return Lerp(fall, rise, up * 0.5f + 0.5f);
         }
 
+        /// <summary>Down in the canvas, about to be thrown. deep: 0 to 1.</summary>
+        public static Pose Sag(float deep)
+        {
+            float d = 0.20f * deep, k = 0.12f * deep;
+            return new Pose
+            {
+                KneeL = V(-0.24f - k, 0.29f - 0.04f * deep, 0.16f + k), FootL = V(-0.19f, 0.05f, 0.03f), KneeR = V(0.24f + k, 0.29f - 0.04f * deep, 0.16f + k), FootR = V(0.19f, 0.05f, 0.03f), ToeL = 4f, ToeR = 4f,
+                ElbowL = V(-0.42f, 0.34f, -0.10f - k), HandL = V(-0.52f, 0.30f - k, -0.18f - 2f * k), FingersL = V(-0.6f, -0.3f, -0.8f), ElbowR = V(0.42f, 0.34f, -0.10f - k), HandR = V(0.52f, 0.30f - k, -0.18f - 2f * k), FingersR = V(0.6f, -0.3f, -0.8f),
+                Hip = 0.52f - d, Lean = 6f + 16f * deep, Head = V(-8f * deep, 0f, 0f),
+            };
+        }
+
+        /// <summary>Thrown by a tent. up: 1 on the way up, long as a rope; 0 at the top, arms and legs out; -1 on the way down, feet first.</summary>
+        public static Pose Soar(float up, float t)
+        {
+            float k = Mathf.Sin(t * 7f) * 0.05f;
+            var rise = new Pose
+            {
+                KneeL = V(-0.12f, 0.24f, -0.02f), FootL = V(-0.10f, -0.06f, -0.12f), KneeR = V(0.12f, 0.26f, -0.04f), FootR = V(0.11f, -0.02f, -0.20f), ToeL = -60f, ToeR = -66f,
+                ElbowL = V(-0.28f, 0.70f, 0.06f), HandL = V(-0.24f, 1.12f, 0.12f), FingersL = V(-0.1f, 1f, 0.1f), ElbowR = V(0.28f, 0.70f, 0.06f), HandR = V(0.24f, 1.12f, 0.12f), FingersR = V(0.1f, 1f, 0.1f), Hip = 0.55f, Lean = 8f, Head = V(-14f, 0f, 0f),
+            };
+            var top = new Pose
+            {
+                KneeL = V(-0.34f, 0.40f, 0.10f), FootL = V(-0.54f, 0.24f + k, -0.02f), KneeR = V(0.34f, 0.40f, 0.10f), FootR = V(0.54f, 0.24f - k, -0.02f), ToeL = -20f, ToeR = -20f,
+                ElbowL = V(-0.44f, 0.58f, 0f), HandL = V(-0.76f, 0.72f - k, 0.02f), FingersL = V(-1f, 0.4f, 0f), ElbowR = V(0.44f, 0.58f, 0f), HandR = V(0.76f, 0.72f + k, 0.02f), FingersR = V(1f, 0.4f, 0f), Hip = 0.55f, Lean = 16f, Head = V(-6f, 0f, 0f),
+            };
+            var fall = new Pose
+            {
+                KneeL = V(-0.18f, 0.32f, 0.22f), FootL = V(-0.16f, 0.04f, 0.26f), KneeR = V(0.18f, 0.32f, 0.20f), FootR = V(0.16f, 0.02f, 0.20f), ToeL = 14f, ToeR = 10f,
+                ElbowL = V(-0.40f, 0.62f, -0.04f), HandL = V(-0.56f + k, 0.98f, -0.06f), FingersL = V(-0.5f, 1f, 0f), ElbowR = V(0.40f, 0.62f, -0.04f), HandR = V(0.56f + k, 0.98f, -0.06f), FingersR = V(0.5f, 1f, 0f), Hip = 0.54f, Lean = -4f, Head = V(12f, 0f, 0f),
+            };
+            return up > 0f ? Lerp(top, rise, Mathf.SmoothStep(0f, 1f, up)) : Lerp(top, fall, Mathf.SmoothStep(0f, 1f, -up));
+        }
+
+        /// <summary>Rolled up, for a somersault.</summary>
+        public static Pose Tuck() => new Pose
+        {
+            KneeL = V(-0.24f, 0.62f, 0.30f), FootL = V(-0.15f, 0.36f, 0.22f), KneeR = V(0.24f, 0.62f, 0.30f), FootR = V(0.15f, 0.36f, 0.22f), ToeL = -20f, ToeR = -20f,
+            ElbowL = V(-0.38f, 0.26f, 0.16f), HandL = V(-0.22f, 0.10f, 0.36f), FingersL = V(0.5f, -0.4f, 0.6f), ElbowR = V(0.38f, 0.26f, 0.16f), HandR = V(0.22f, 0.10f, 0.36f), FingersR = V(-0.5f, -0.4f, 0.6f), Hip = 0.56f, Lean = 34f, Head = V(22f, 0f, 0f),
+        };
+
         /// <summary>Over somebody, legs wide.</summary>
         public static Pose Frog(float t)
         {

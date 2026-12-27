@@ -193,7 +193,7 @@ namespace Fair.Sim
             float up = p.Act == Act.Climb ? 1.25f : p.Act == Act.Ride ? 1.75f : 1.45f;
             // Over the right shoulder. At the hammer it's blue's left one, so that neither has further to turn
             float side = Stop == Stop.Hammer && p.Who == 1 ? -0.62f : 0.62f;
-            var at = p.Pos + Vector3.up * up + turn * Vector3.right * side - Quaternion.Euler(-p.Pitch * 0.8f, p.Yaw, 0f) * Vector3.forward * p.Back;
+            var at = p.Pos + Vector3.up * (up + p.Lag) + turn * Vector3.right * side - Quaternion.Euler(-p.Pitch * 0.8f, p.Yaw, 0f) * Vector3.forward * p.Back;
             at.y = Mathf.Max(at.y, p.Pos.z > Track.StageFrom && p.Pos.z < Track.StageTo && At <= 2 ? Track.Stage + 0.4f : 0.4f);
             return at;
         }

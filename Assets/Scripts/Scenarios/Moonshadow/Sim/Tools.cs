@@ -241,7 +241,7 @@ namespace Moon.Sim
                 if (o.Alive && !o.IsShadow && !o.Safe && Along(a, look, o.Chest, 0.6f, out float t) && t < far)
                 {
                     Vector3 way = World.Flat(n.Pos - o.Pos);
-                    n.Calm = o.Calm = 0f;
+                    Engage(n.Who);
                     Cue(CueKind.HookOut, n.Who, hand, 1f, o.Chest);
                     if (o.Covers(n.Pos)) { Cue(CueKind.Block, o.Who, o.Chest, 0.5f, way); o.Drain(0.2f); return true; }
                     Cue(CueKind.Hit, o.Who, o.Chest, 4f, way);
@@ -383,6 +383,7 @@ namespace Moon.Sim
             if (o.Alive && !o.IsShadow && !o.Safe && Body(a, way, far, o, out Vector3 at))
             {
                 Calmless(o);
+                if (!dart) Engage(t.Owner); // a dart gives nobody away
                 if (o.Covers(a) && !dart)
                 {
                     if (o.Parries)
@@ -426,7 +427,7 @@ namespace Moon.Sim
             else if (t.Age > 4f) t.On = false;
         }
 
-        void Calmless(Ninja o) => o.Calm = Mathf.Min(o.Calm, Rules.Calm * 0.5f);
+        void Calmless(Ninja o) => o.Calm = Mathf.Min(o.Calm, 1.3f);
 
         static bool Near(Vector3 a, Vector3 way, float far, Vector3 p, float r)
         {

@@ -76,7 +76,7 @@ namespace Moon
             Object.Destroy(ball);
             sky.transform.localScale = Vector3.one * 2000f;
 
-            var moon = Make.Sun(root, new Color(0.56f, 0.71f, 1f), 0.75f, Vector3.zero);
+            var moon = Make.Sun(root, new Color(0.56f, 0.71f, 1f), 0.45f, Vector3.zero);
             moon.transform.rotation = Quaternion.LookRotation(-World.Moon);
             moon.shadowStrength = 1f;
             moon.shadowBias = 0.03f;

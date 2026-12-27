@@ -14,6 +14,9 @@ from mathutils.kdtree import KDTree
 kit.MATERIALS['Ninja'] = ('Skin', 1.0, 0.0, 0.0)
 GAIN = 1.9
 TRIANGLES, WIDE, CELL = 1000, 256, 8  # the last two: dots across the texture, and across the square that two triangles share
+# Nothing narrower than twice this gets a dot of its own (metres); and where round a dot is looked, for that.
+SPECK = .017
+ABOUT = [(0, 0)] + [(r * math.cos(a * math.pi / k), r * math.sin(a * math.pi / k)) for r, k in ((.4, 3), (.7, 5), (1, 7)) for a in range(2 * k)]
 
 # The joints. MoonBody.cs has the same numbers.
 S = math.sqrt(.5)
@@ -21,8 +24,8 @@ JOINTS = {'hips': (0, .95, 0), 'spine': (0, 1.08, 0), 'chest': (0, 1.24, -.005),
           'shoulder': (.175, 1.4, -.005), 'elbow': (.175 + .27 * S, 1.4 - .27 * S, -.005), 'wrist': (.175 + .52 * S, 1.4 - .52 * S, .01), 'hip': (.092, .91, 0), 'knee': (.098, .5, .012), 'ankle': (.1, .085, -.012)}
 BONES = ['hips', 'spine', 'chest', 'head', 'upperL', 'foreL', 'handL', 'upperR', 'foreR', 'handR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR',
          'shoulderL', 'shoulderR', 'elbowL', 'elbowR', 'hipL', 'hipR', 'kneeL', 'kneeR']
-CLOTH, LEGS, DIM, INK, HIDE, SKIN = '#262b3b', '#20242f', '#191c26', '#12141b', '#33261d', '#b98a6a'
-CORD, PLATE, STEEL, STRAW = '#5a5f70', '#2b2f38', '#98a2b0', '#7d6a48'
+CLOTH, LEGS, DIM, INK, HIDE, SKIN, EYE = '#262b3b', '#20242f', '#191c26', '#12141b', '#33261d', '#7c5640', '#0c0908'
+CORD, PLATE, STEEL = '#5a5f70', '#2b2f38', '#98a2b0'
 SOFT, DULL, SHINE, IRONISH = .04, .1, .3, .82  # smoothness halved; past a half it is metal
 
 
@@ -115,11 +118,14 @@ class Ninja(Model):
     def __init__(self):
         super().__init__('Ninja', 21)
         self.tinted = []
+        self.kinds = []  # every colour it's made of, and whether that is the player's
 
     def put(self, part, pts, fs, uv, col, finish, tint, smooth=True):
         self.part = part
         self.raw(pts, fs, uv, 'Ninja', col, smooth, finish)
-        self.tinted += [(part, tint)] * len(fs)
+        what = (col, tint > .4)
+        if what not in self.kinds: self.kinds.append(what)
+        self.tinted += [(part, self.kinds.index(what))] * len(fs)
 
     def grid(self, part, rows, out, col, finish, tint=0.0, ring=False):
         """Rows of spots (Unity's axes) with cloth between them. out: a way, for each spot, that it should face."""
@@ -254,8 +260,31 @@ class Ninja(Model):
         for l in me.loops: moves[l.vertex_index] = (*one[l.index].uv, two[l.index].uv[0])
         for v in me.vertices: spots.insert(v.co, v.index)
         spots.balance()
-        paint = [(*cols[list(f.loop_indices)][:, :3].mean(0), np.mean([two[i].uv[1] for i in f.loop_indices])) for f in me.polygons]
+        paint = np.array([cols[list(f.loop_indices)][:, :3].mean(0) for f in me.polygons])
+        kinds = [int(two[f.loop_start].uv[1] + .5) for f in me.polygons]
         tree = BVHTree.FromPolygons([v.co for v in me.vertices], [list(f.vertices) for f in me.polygons])
+
+        def face(p):
+            """Eyes, skin, mask or hood, by rule: the strip between them is three dots of the picture high, and has to be clean."""
+            a, y = abs(math.degrees(math.atan2(p.x, -p.y - .006))), p.z
+            if ((a - 21) / 9.5) ** 2 + ((y - 1.622) / .0105) ** 2 < 1: col = EYE
+            elif y < 1.6 + .012 * ramp(34, 70, a): col = DIM
+            else: col = SKIN if a < 60 * min(1, max(0, 1.6475 - y) / .02) ** .4 else CLOTH
+            return [int(col[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+
+        def seen(p, n):
+            """What somebody looking at a spot from outside sees most of about there, and whether it's dyed. One dot of what is thinner
+            than a dot would only be a speck."""
+            x = n.orthogonal().normalized(); y = n.cross(x)
+            if 1.55 < p.z < 1.664 and p.y < -.02: return (*np.mean([face(p + (x * u + y * w) * SPECK * .25) for u, w in ABOUT], 0), 0.0)
+            found = {}
+            for u, w in ABOUT:
+                q = p + (x * u + y * w) * SPECK
+                f = tree.ray_cast(q + n * .03, -n, .06)[2]
+                if f is None: f = tree.find_nearest(q)[2]
+                found.setdefault(kinds[f], []).append(paint[f])
+            k = max(found, key=lambda k: len(found[k]))
+            return (*np.mean(found[k], 0), float(self.kinds[k][1]))
 
         def reduced(o, *how):
             for kind, sets in how:
@@ -271,12 +300,14 @@ class Ninja(Model):
         half = bpy.data.objects.new('half', skin); bpy.context.scene.collection.objects.link(half)
         few = reduced(half, ('DECIMATE', dict(ratio=TRIANGLES / sum(len(f.vertices) - 2 for f in skin.polygons), use_collapse_triangulate=True)))
         bpy.data.objects.remove(half)
+        crumbs(few)
         few.calc_loop_triangles()
         P = [v.co.copy() for v in few.vertices]; T = [tuple(t.vertices) for t in few.loop_triangles]
         across = WIDE // CELL; high = -(-((len(T) + 1) // 2) // across) * CELL
         img = np.zeros((high, WIDE, 4), np.float32); uv = np.zeros((len(T), 3, 2)); e = CELL - 1
         for i, t in enumerate(T):
             a, b, c = (P[k] for k in t)
+            n = (b - a).cross(c - a).normalized()
             x0, y0, up = i // 2 % across * CELL, i // 2 // across * CELL, i % 2
             uv[i] = np.array(((e + .98, e + .98), (1.98, e + .98), (e + .98, 1.98)) if up else ((.02, .02), (e - 1, .02), (.02, e - 1))) + (x0, y0)
             for y in range(CELL):
@@ -284,7 +315,7 @@ class Ninja(Model):
                     if (x + y <= e) == bool(up): continue
                     u, w = ((e - x) / (e - 1), (e - y) / (e - 1)) if up else (x / (e - 1), y / (e - 1))
                     g = max(1, u + w)
-                    img[y0 + y, x0 + x] = paint[tree.find_nearest(a + (b - a) * (u / g) + (c - a) * (w / g))[2]]
+                    img[y0 + y, x0 + x] = seen(a + (b - a) * (u / g) + (c - a) * (w / g), n)
         # Lighter than it was picked: those colours were for steel and cloth that shine. Few of them, and either dyed or not.
         rgb8 = (np.clip(img[..., :3] * GAIN, 0, 1) * 255 + .5).astype(np.uint8)
         dyed = img[..., 3] > .4
@@ -303,6 +334,27 @@ class Ninja(Model):
         new.materials.append(kit.material('Ninja'))
         ob.data = new
         self.faces = lambda: len(T)
+
+
+def crumbs(me):
+    """Takes away what has come loose: pieces of a few triangles that hang in the air. And cuts the triangles between hood and mask
+    in four, each as good as any other one for the paint: that's where somebody looks."""
+    import bmesh
+    b = bmesh.new(); b.from_mesh(me)
+    left = set(b.verts); gone = []
+    while left:
+        todo, piece = [left.pop()], []
+        while todo:
+            v = todo.pop(); piece.append(v)
+            for e in v.link_edges:
+                w = e.other_vert(v)
+                if w in left: left.remove(w); todo.append(w)
+        if len(piece) < 16: gone += piece
+    bmesh.ops.delete(b, geom=gone, context='VERTS')
+    near = lambda v: 1.565 < v.z < 1.68 and v.y < -.03
+    bmesh.ops.subdivide_edges(b, edges=[e for e in b.edges if near((e.verts[0].co + e.verts[1].co) / 2)], cuts=1, use_grid_fill=True)
+    bmesh.ops.triangulate(b, faces=b.faces[:])
+    b.to_mesh(me); b.free()
 
 
 def steps(a, b, n): return [a + (b - a) * i / (n - 1) for i in range(n)]
@@ -350,7 +402,7 @@ def body(m):
         path = q[::-1] + behind + [(t, a - 360, l) for t, a, l in r]
         m.band('Torso', on, path, wide, thick, col, SOFT, tint, 2)
     collar(0, .036, .0055, DIM, 0, 0)
-    collar(-3, .007, .002, CORD, .95, .0055)
+    collar(-3, .007, .002, DIM, 0, .0055)
     # The belt: a broad sash wound round three times, tied behind
     sash = Round([(0, .955, 0, .149, .115), (0, 1.0, .001, .144, .111), (0, 1.075, .003, .143, .109)], square=2.3)
     for y, tilt, l in ((.985, .006, .0), (1.012, -.007, .0025), (1.038, .004, .001)): m.loop('Torso', sash, sash.height(1, y), .031, .006, CORD, SOFT, .92, l, tilt, 12, 140)
@@ -358,40 +410,18 @@ def body(m):
     back = lambda x, y, l=.0: Vector((x, y, -.126 - l))
     m.wrap('Torso', [back(-.045, 1.02), back(-.03, 1.03, .012), back(0, 1.015, .02), back(.03, 1.0, .012), back(.045, 1.0)], [.012, .021, .024, .021, .012], CORD, SOFT, 1.0, 10, .62, 3, (0, 0, 1), .06)
     m.wrap('Torso', [back(.004, 1.045, -.004), back(.004, 1.03, .018), back(-.002, 1.005, .02), back(-.004, .985, -.002)], [.012, .016, .016, .012], CORD, SOFT, 1.0, 8, .5, 3, (0, 0, 1))
-    for x, l, dx in ((-.018, .235, -.035), (.022, .175, .04)):
-        m.wrap('Hem', [back(x * .4, 1.005, .01), back(x, .96, .034), back(x + dx * .4, .99 - l * .6, .058), back(x + dx, .985 - l, .056)], [.012, .02, .025, .03], CORD, SOFT, 1.0, 8, .2, 4, (0, 0, 1), .05)
-    # Pouches, and a coil of thin rope on its right hip
+    # Pouches
     for a, w in ((36, .06), (-33, .05)):
         m.band('Torso', sash, [(sash.height(1, .985), a - w * 190, .008), (sash.height(1, .985), a + w * 190, .008)], .052, .026, HIDE, SHINE, 0, 4, soft=.35)
         m.band('Torso', sash, [(sash.height(1, 1.0), a - w * 200, .012), (sash.height(1, 1.0), a + w * 200, .012)], .028, .0255, '#3d2e23', SHINE, 0, 4, soft=.35)
         m.ball('Torso', sash.at(sash.height(1, .992), a, .042), .0048, STEEL, IRONISH, 0, 8)
-    for i in range(4):
-        c, r = Vector((.176 + .006 * (i % 2), .915 - .004 * i, -.028 + .006 * i)), (.026, .062)
-        m.wrap('Hem', [c + Vector((.018 * abs(math.sin(q)) + .004 * math.sin(q * 2 + i), math.cos(q) * r[1], math.sin(q) * r[0] * 1.5)) for q in (j * math.pi / 5 for j in range(10))], .0062, STRAW, DULL, 0, 6, 1, 2, closed=True)
     # The skirt of the jacket: its left side over its right, like the rest
     hang = folds(8, (.007, .4, 5, -.2, 1.2), (.003, 1.0, 8, -.2, 1.2))
     skirt = Round([(0, 1.0, 0, .132, .099), (0, .96, 0, .145, .112), (0, .92, 0, .165, .13), (0, .85, 0, .186, .148), (0, .765, 0, .201, .165)], square=2.2, dent=lambda t, a: hang(t, a) * ramp(.1, .7, t))
     lo = lambda t: -24 + 14 * t; hi = lambda t: 384 - 14 * t
     m.cover('Hem', skirt, steps(0, 1, 9), lo, hi, 48, CLOTH, SOFT, lambda t, x: .008 * x)
-    m.cover('Hem', skirt, steps(1, .15, 6), lo, hi, 36, INK, SOFT, lambda t, x: .008 * x - .005)
+    m.cover('Hem', skirt, steps(1, .15, 6), lo, hi, 36, CLOTH, SOFT, lambda t, x: .008 * x - .005)
     m.band('Hem', skirt, [(.965, a, .008 * (a + 10) / 380) for a in steps(-10, 370, 26)], .02, .0035, DIM, SOFT, 0, 2)
-    # Down its back, the moon
-    crest(m, on, H(1.325), 180, .05)
-
-
-def crest(m, on, t, a, r):
-    """A crescent in the player's colour."""
-    _, dt, da, _ = on.frame(t, a)
-    spot = lambda x, y, l: on.at(t + y / dt.length, a + x / da.length, l)
-    rows, out = [], []
-    n = 22
-    for i in range(n + 1):
-        q = math.radians(-132 + 264 * i / n) + math.radians(215)
-        o = Vector((math.cos(q) * r, math.sin(q) * r, 0)); c = Vector((math.cos(math.radians(35)), math.sin(math.radians(35)), 0)) * r * .42
-        d = o - c; inner = c + d.normalized() * r * .82 if d.length > r * .82 else o * .995
-        rows.append([spot(o.x, o.y, .004), spot(*(o * .97)[:2], .0115), spot(*o.lerp(inner, .5)[:2], .012), spot(*inner[:2], .0115), spot(*(inner * .99)[:2], .004)])
-        out.append([Vector((0, 0, -1))] * 5)
-    m.grid('Torso', rows, out, CORD, SOFT, .95)
 
 
 # ---------------------------------------------------------------- the head
@@ -402,7 +432,7 @@ SKULL = [(0, 1.44, -.006, .06, .062), (0, 1.48, -.002, .06, .064), (0, 1.505, .0
 def head(m):
     def face(t, a):
         y, a = 1.44 + .317 * t, abs(polar(a))
-        nose = .0215 * bump(a, 0, 7.5) * ramp(1.632, 1.592, y) * ramp(1.566, 1.584, y) + .006 * bump(a, 0, 8) * bump(y, 1.62, .02)
+        nose = .007 * bump(a, 0, 9) * ramp(1.632, 1.592, y) * ramp(1.566, 1.584, y) + .006 * bump(a, 0, 8) * bump(y, 1.62, .02)
         eye_ = -.009 * bump(a, 20, 10) * bump(y, 1.619, .0115)
         return nose + eye_ + .0045 * bump(y, 1.636, .007) * bump(a, 16, 16) + .003 * bump(a, 34, 14) * bump(y, 1.59, .016)
     on = Round(SKULL, square=2.15, dent=face)
@@ -415,8 +445,8 @@ def head(m):
         m.ball('Head', c + n * .0078 + Vector((-s * .0008, -.0002, 0)), (.0062, .0062, .0044), '#1a100a', .46, 0, 10)
         lid = lambda y, w, z: [c + Vector((s * x, y(x / .0172) + .0014 * x / .0172, z - .0052 * (x / .0172) ** 2)) for x in (-.0172, -.0115, -.004, .004, .0115, .0172)]
         upper, lower = lambda k: .0036 - .0042 * k * k if k < 0 else .0036 - .0022 * k * k, lambda k: -.0056 * (1 - k * k) - .0004
-        m.wrap('Head', [q + Vector((0, .0022, 0)) for q in lid(upper, 0, .0102)], [.0024, .0036, .004, .0042, .004, .0024], '#94694f', .16, 0, 7, .85, 2)
-        m.wrap('Head', lid(lower, 0, .0092), [.0016, .0022, .0024, .0024, .0022, .0016], '#9c7055', .16, 0, 6, .8, 2)
+        m.wrap('Head', [q + Vector((0, .0022, 0)) for q in lid(upper, 0, .0102)], [.0024, .0036, .004, .0042, .004, .0024], SKIN, .16, 0, 7, .85, 2)
+        m.wrap('Head', lid(lower, 0, .0092), [.0016, .0022, .0024, .0024, .0022, .0016], SKIN, .16, 0, 6, .8, 2)
         m.wrap('Head', [q + Vector((0, -.0008, .0022)) for q in lid(upper, 0, .0102)], [.0008, .0015, .0018, .0018, .0018, .0009], '#0d0a09', SOFT, 0, 5, 1, 2)
         m.wrap('Head', [on.at(H(1.6295), s * 6.5, .0035), on.at(H(1.6345), s * 15, .005), on.at(H(1.6405), s * 27, .004), on.at(H(1.6385), s * 38, .001)], [.003, .0046, .0038, .0012], '#120d0b', SOFT, 0, 6, .7, 2)
     # The mask over nose and mouth, drawn tight, up to under the eyes
@@ -440,18 +470,10 @@ def head(m):
     m.cap('Head', hood, .999, CLOTH, SOFT, .0125, 40)
     rim = [(y, open_(y)) for y in [1.47, 1.5, 1.54, 1.575, 1.6, 1.618, 1.63, 1.6385, 1.6445, 1.647]]
     m.wrap('Head', [hood.at(H(y), a, .011) for y, a in rim] + [hood.at(H(brow + .0005), 0, .0115)] + [hood.at(H(y), -a, .011) for y, a in rim[::-1]], .0052, CLOTH, SOFT, 0, 7, 1, 2)
-    # The band round the brow, with a steel plate, tied behind
+    # The band round the brow
     tie = lambda a: H(1.68 - .013 * (1 - math.cos(math.radians(a))) / 2 - .006 * bump(abs(polar(a)), 180, 40))
     flat = Round(SKULL, square=2.15, dent=lambda t, a: .012 * bump(abs(polar(a)), 180, 60) * bump(t, H(1.55), .22))
-    m.band('Head', flat, [(tie(a), a, .0125) for a in steps(0, 360, 25)], .031, .0055, CORD, SOFT, 1.0, 2, False, True)
-    m.band('Head', flat, [(tie(a), a, .0165) for a in steps(-31, 31, 9)], .0255, .0045, STEEL, IRONISH + .06, 0, 2, soft=.5)
-    for s in (-1, 1): m.ball('Head', flat.at(tie(26), s * 26, .0215), .0026, '#5b6068', IRONISH, 0, 8)
-    crescent = [(tie(0) + math.sin(q) * .0075 / on.long, math.degrees(math.cos(q) * .0075 / .118), .0215) for q in (math.radians(v) for v in steps(70, 290, 9))]
-    m.band('Head', flat, crescent, [.0008, .002, .003, .0036, .0038, .0036, .003, .002, .0008], .0012, '#3a3e46', IRONISH, 0, 1)
-    b = flat.at(tie(180), 180, .02)
-    m.wrap('Head', [b + Vector(q) for q in ((-.026, .004, .006), (-.012, .002, -.007), (.004, -.002, -.01), (.024, -.004, .004))], [.008, .0145, .0145, .008], CORD, SOFT, 1.0, 8, .75, 3, (0, 0, 1), .06)
-    for x, l, dx in ((-.008, .15, -.03), (.01, .115, .028)):
-        m.wrap('Head', [b + Vector(q) for q in ((x * .3, -.004, -.006), (x, -.03, -.024), (x + dx * .5, -.03 - l * .5, -.028), (x + dx, -.03 - l, -.018))], [.006, .0115, .0135, .017], CORD, SOFT, 1.0, 7, .18, 4, (0, 0, 1), .04)
+    m.band('Head', flat, [(tie(a), a, .0165) for a in steps(0, 360, 25)], .038, .0065, CORD, SOFT, 1.0, 2, False, True)
     # A scarf wound twice round the neck; MoonNinja.cs lets its ends fly
     for y, r, thick, tilt, ph in ((1.45, (.11, .099), .0225, .014, 0.4), (1.488, (.092, .097), .0205, -.004, 2.0), (1.47, (.114, .108), .0185, .004, 4.1)):
         ring = [(Vector((math.sin(q) * r[0], y - tilt * math.cos(q) - .006 * math.sin(2 * q + ph) - .014 * bump(q, 2 * math.pi, .7), .004 + math.cos(q) * r[1])), thick * (1 + .16 * math.sin(3 * q + ph))) for q in (math.pi + 2 * math.pi * j / 18 for j in range(18))]  # from the back, where its seam doesn't show
@@ -474,31 +496,28 @@ def arm(m, s, side):
     # The guard: leather over the back of the forearm and the hand, laced underneath, with steel splints
     fore = Round([P(.33, .043, .045, .003), P(.38, .043, .045, .005), P(.44, .039, .04, .008), P(.5, .032, .033, .01), P(.53, .031, .036, .011)], out)
     m.cover(part, fore, steps(0, 1, 12), 0, 360, 18, HIDE, SHINE)
-    for x in (-46, -15, 16, 47): m.band(part, fore, [(.2, 90 + x, .0), (.5, 90 + x, .0), (.8, 90 + x, .0)], [.0155, .015, .0125], .0062, STEEL if abs(x) < 30 else '#7d8693', IRONISH, 0, 2, soft=.45)
-    for t, w in ((.1, .017), (.88, .014)): m.loop(part, fore, t, w, .0055, CORD, SOFT, .92, .0)
-    m.loop(part, fore, .5, .008, .0085, INK, DULL, 0, .0)
+    for x in (-46, -15, 16, 47): m.band(part, fore, [(.2, 90 + x, .0), (.5, 90 + x, .0), (.8, 90 + x, .0)], [.0155, .015, .0125], .0062, HIDE, SHINE, 0, 2, soft=.45)
+    for t, w in ((.1, .017), (.88, .014)): m.loop(part, fore, t, w, .0055, HIDE, SOFT, 0, .0)
+    m.loop(part, fore, .5, .008, .0085, HIDE, DULL, 0, .0)
     # The hand, closed round something that lies along z; the back of it under leather
     w = Vector(JOINTS['wrist']); w.x *= s; o = Vector(out)
     f = lambda along, up_, z: w + d * along + o * up_ + Vector((0, 0, z))
     palm = Round([(*f(-.02, 0, 0), .026, .029), (*f(.01, .004, 0), .0245, .034), (*f(.04, .007, 0), .024, .041), (*f(.066, .007, 0), .0215, .043), (*f(.082, .003, 0), .013, .037)], out, square=2.6)
     m.cover(part, palm, steps(0, 1, 11), 0, 360, 16, HIDE, DULL); m.cap(part, palm, 1, HIDE, DULL, 0, 16)
-    m.band(part, palm, [(.28, 90, 0), (.55, 90, 0), (.86, 90, 0)], [.036, .05, .054], .005, '#3f3026', SHINE, 0, 2)
+    m.band(part, palm, [(.28, 90, 0), (.55, 90, 0), (.86, 90, 0)], [.036, .05, .054], .005, HIDE, SHINE, 0, 2)
     for i in range(4):
         z = .033 - i * .0212; l = 1 - .1 * abs(i - 1.2)
         q = [f(.066, .009, z), f(.066 + .026 * l, .006, z), f(.074 + .032 * l, -.014, z), f(.071 + .03 * l, -.032, z), f(.052, -.044 * l, z), f(.034, -.036, z)]
         m.wrap(part, q[:3], [.0118, .0122, .0116], HIDE, DULL, 0, 8, 1, 2)
-        m.wrap(part, q[2:], [.0106, .0102, .0096, .0078], SKIN, .2, 0, 8, 1, 2)
+        m.wrap(part, q[2:], [.0106, .0102, .0096, .0078], HIDE, DULL, 0, 8, 1, 2)
     m.wrap(part, [f(.012, .002, .034), f(.036, -.016, .046), f(.058, -.036, .036)], [.0145, .0138, .0122], HIDE, DULL, 0, 8, 1, 2)
-    m.wrap(part, [f(.058, -.036, .036), f(.069, -.048, .02), f(.071, -.051, .004)], [.0112, .0106, .0084], SKIN, .2, 0, 8, 1, 2)
-    # Three plates over the shoulder, laced together
+    m.wrap(part, [f(.058, -.036, .036), f(.069, -.048, .02), f(.071, -.051, .004)], [.0112, .0106, .0084], HIDE, DULL, 0, 8, 1, 2)
+    # Three plates over the shoulder
     sode = Round([P(-.055, .052, .062), P(-.02, .08, .088), P(.03, .0875, .092), P(.08, .086, .09), P(.13, .083, .087)], out, square=2.2)
     for i, (t, l) in enumerate(((.33, .0), (.56, .003), (.8, .006))):
         wide = 66 - 3 * i
         m.band('Sode' + side, sode, [(t - .02 * abs(math.cos(math.radians(q))), 90 + (q - 90), l) for q in steps(90 - wide, 90 + wide, 11)], .05, .0062, PLATE, .36, 0, 1, soft=.4)
-        m.band('Sode' + side, sode, [(t + .095, 90 + q, l + .001) for q in steps(-wide + 2, wide - 2, 11)], .0055, .0072, CORD, SOFT, .92, 1)
-        for q in (-44, -22, 0, 22, 44):
-            if i < 2: m.band('Sode' + side, sode, [(t + .02, 90 + q, l + .005), (t + .14, 90 + q, l + .0065)], .0075, .0032, CORD, SOFT, .92, 2)
-    m.cover('Sode' + side, sode, steps(.0, .3, 6), 90 - 74, 90 + 74, 15, HIDE, SHINE, .003)
+    m.cover('Sode' + side, sode, steps(.0, .3, 6), 90 - 74, 90 + 74, 15, PLATE, SHINE, .003)
 
 
 def leg(m, s, side):
@@ -513,19 +532,19 @@ def leg(m, s, side):
     shin = Round([(s * .1, .445, .008, .054, .056), (s * .1, .36, -.006, .0565, .061), (s * .1, .28, -.013, .053, .058), (s * .1, .2, -.015, .0445, .049), (s * .1, .13, -.013, .0385, .043), (s * .1, .085, -.01, .0385, .044)], o, dent=wound)
     m.cover(part, shin, steps(0, 1, 46), 0, 360, 16, '#343848', SOFT)
     T = lambda y: shin.height(1, y)
-    for x in (-34, 0, 34): m.band(part, shin, [(T(y), x, .0045) for y in (.375, .31, .24, .165)], [.0225, .023, .021, .0165], .0065, PLATE if x else '#3b414c', .36 if x else IRONISH - .12, 0, 2, soft=.45)
-    for y, w in ((.408, .017), (.118, .014)): m.loop(part, shin, T(y), w, .0055, CORD, SOFT, .92, .002, .004)
-    for y in (.345, .195): m.loop(part, shin, T(y), .0095, .0032, INK, DULL, 0, lambda a: .0105 * ramp(68, 50, abs(a)) + .0012, .0, 18)
-    for a, l in ((96, .062), (108, .045)): m.wrap(part, [shin.at(T(.41), a, .004), shin.at(T(.4), a + 2, .013), shin.at(T(.41 - l), a + 6, .013)], [.004, .0062, .0085], CORD, SOFT, .92, 7, .3, 3, (s, 0, 0))
-    m.ball(part, shin.at(T(.408), 100, .008), (.0085, .0095, .0085), CORD, SOFT, .92, 8)
+    for x in (-34, 0, 34): m.band(part, shin, [(T(y), x, .0045) for y in (.375, .31, .24, .165)], [.0225, .023, .021, .0165], .0065, PLATE, .36, 0, 2, soft=.45)
+    for y, w in ((.408, .017), (.118, .014)): m.loop(part, shin, T(y), w, .0055, DIM, SOFT, 0, .002, .004)
+    for y in (.345, .195): m.loop(part, shin, T(y), .0095, .0032, PLATE, DULL, 0, lambda a: .0105 * ramp(68, 50, abs(a)) + .0012, .0, 18)
+    for a, l in ((96, .062), (108, .045)): m.wrap(part, [shin.at(T(.41), a, .004), shin.at(T(.4), a + 2, .013), shin.at(T(.41 - l), a + 6, .013)], [.004, .0062, .0085], DIM, SOFT, 0, 7, .3, 3, (s, 0, 0))
+    m.ball(part, shin.at(T(.408), 100, .008), (.0085, .0095, .0085), DIM, SOFT, 0, 8)
     # Tabi: the big toe by itself. Under them straw, tied over the instep
     foot = Round([(s * .1, .048, -.07, .022, .018), (s * .1, .05, -.052, .035, .044), (s * .1, .058, -.015, .0385, .054), (s * .1, .054, .025, .04, .049), (s * .101, .042, .065, .0425, .036), (s * .103, .031, .1, .0445, .0255), (s * .103, .028, .118, .042, .022)], o, (0, 1, 0), 2.3)
     m.cover(part, foot, steps(0, 1, 16), 0, 360, 16, DIM, DULL); m.cap(part, foot, 0, DIM, DULL, 0, 16)
     toe = lambda x, w, l: m.wrap(part, [(s * (.103 + x), .028, .108), (s * (.103 + x), .0275, .128), (s * (.103 + x * 1.05), .025, .15 + l), (s * (.103 + x * 1.02), .021, .163 + l)], [w * .98, w, w * .86, w * .42], DIM, DULL, 0, 10, .021 / w, 3, (0, 1, 0))
     toe(-.0285, .0165, .004); toe(.0165, .0268, -.002)
-    m.wrap(part, [(s * .1, .008, -.074), (s * .1, .008, -.05), (s * .1, .008, .0), (s * .102, .008, .07), (s * .104, .008, .125), (s * .104, .008, .165), (s * .104, .008, .172)], [.016, .034, .04, .046, .0475, .036, .018], STRAW, SOFT, 0, 12, .0078 / .044, 3, (0, 1, 0))
+    m.wrap(part, [(s * .1, .008, -.074), (s * .1, .008, -.05), (s * .1, .008, .0), (s * .102, .008, .07), (s * .104, .008, .125), (s * .104, .008, .165), (s * .104, .008, .172)], [.016, .034, .04, .046, .0475, .036, .018], HIDE, SOFT, 0, 12, .0078 / .044, 3, (0, 1, 0))
     for q in ([(s * .062, .014, .02), (s * .072, .052, .046), (s * .1, .083, .05), (s * .128, .055, .044), (s * .142, .014, .02)], [(s * .085, .046, .125), (s * .084, .068, .09), (s * .098, .083, .05)], [(s * .062, .014, -.02), (s * .062, .062, -.012), (s * .078, .098, .012), (s * .1, .108, .024), (s * .122, .098, .012), (s * .14, .062, -.012), (s * .139, .014, -.02)]):
-        m.wrap(part, q, .0048, STRAW, DULL, 0, 6, 1, 3)
+        m.wrap(part, q, .0048, DIM, DULL, 0, 6, 1, 3)
 
 
 def NinjaModel():

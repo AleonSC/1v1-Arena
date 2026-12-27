@@ -30,9 +30,9 @@ float4 _MoonRodB[MOON_BODIES * MOON_RODS]; // the other
 sampler2D _MoonRooms;             // per square metre: which room that is, on the ground (r) and upstairs (g)
 sampler2D _MoonWalls;             // per metre of a room's walls: r paper, g open, b where the paper begins, a lattice
 
-static const float3 MoonShineColor = float3(0.54, 0.68, 1.0) * 0.62;
+static const float3 MoonShineColor = float3(0.54, 0.68, 1.0) * 0.34;
 static const float3 MoonLampColor = float3(1.0, 0.52, 0.19);
-static const float3 MoonNight = float3(0.019, 0.021, 0.066); // what everything far off turns into
+static const float3 MoonNight = float3(0.009, 0.010, 0.034); // what everything far off turns into
 
 // ---------------------------------------------------------------- corners and textures
 
@@ -112,9 +112,9 @@ float3 MoonOut(float3 light)
 float3 MoonSky(float3 d)
 {
     float up = saturate(d.y);
-    float3 c = lerp(MoonNight * 1.35, float3(0.009, 0.010, 0.038), 1.0 - pow(1.0 - up, 2.2));
+    float3 c = lerp(MoonNight * 1.35, float3(0.0045, 0.005, 0.020), 1.0 - pow(1.0 - up, 2.2));
     float near = saturate(dot(d, _MoonWay.xyz) * 0.5 + 0.5);
-    return c + float3(0.05, 0.06, 0.13) * (pow(near, 9.0) * 0.5 + pow(near, 60.0) * 0.8);
+    return c + float3(0.03, 0.036, 0.08) * (pow(near, 9.0) * 0.5 + pow(near, 60.0) * 0.8);
 }
 
 /// What is far off goes into the night, evenly from one distance to another.
@@ -260,8 +260,8 @@ float3 MoonFalling(float3 p, float3 n, int room, float moon, float ao, int own)
         if (got <= 0.01) continue;
         sum += MoonLampColor * (lamp.w * MoonFall(far, about.y) * face * got * MoonShade(p, lamp.xyz, 0.075, own));
     }
-    if (room >= 0) sum += (MoonLampColor * float3(1.0, 1.15, 1.35) * _MoonRoomLo[room].w * (0.8 + 0.2 * n.y) + float3(0.030, 0.034, 0.062)) * ao;
-    else sum += lerp(float3(0.050, 0.055, 0.105), float3(0.120, 0.140, 0.300), n.y * 0.5 + 0.5) * ao;
+    if (room >= 0) sum += (MoonLampColor * float3(1.0, 1.15, 1.35) * _MoonRoomLo[room].w * (0.8 + 0.2 * n.y) + float3(0.013, 0.015, 0.029)) * ao;
+    else sum += lerp(float3(0.022, 0.025, 0.050), float3(0.055, 0.066, 0.150), n.y * 0.5 + 0.5) * ao;
     return sum;
 }
 

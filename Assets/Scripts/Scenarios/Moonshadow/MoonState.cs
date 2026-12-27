@@ -50,7 +50,7 @@ namespace Moon
         public Stage Stage;
         public float Clock = Rules.PickTime;
         public int Round = 1, RoundWinner = -1, Winner = -1;
-        public bool Marked;
+        public bool Marked, Combat;
         public readonly Figure[] Ninjas = { new Figure(), new Figure() };
         public readonly Lying[] Things = new Lying[MostThings];
         /// <summary>See World.</summary>
@@ -63,7 +63,7 @@ namespace Moon
 
         public void Take(MoonSim s, float pace)
         {
-            Time = s.Time; Pace = pace; Stage = s.Stage; Clock = s.Clock; Round = s.Round; RoundWinner = s.RoundWinner; Winner = s.Winner; Marked = s.Marked;
+            Time = s.Time; Pace = pace; Stage = s.Stage; Clock = s.Clock; Round = s.Round; RoundWinner = s.RoundWinner; Winner = s.Winner; Marked = s.Marked; Combat = s.Combat;
             for (int p = 0; p < 2; p++)
             {
                 Ninja n = s.Ninjas[p];
@@ -96,7 +96,7 @@ namespace Moon
         {
             float k = a == b ? 1f : Mathf.Clamp01(t);
             Time = Mathf.Lerp(a.Time, b.Time, k);
-            Pace = b.Pace; Stage = b.Stage; Clock = b.Clock; Round = b.Round; RoundWinner = b.RoundWinner; Winner = b.Winner; Marked = b.Marked;
+            Pace = b.Pace; Stage = b.Stage; Clock = b.Clock; Round = b.Round; RoundWinner = b.RoundWinner; Winner = b.Winner; Marked = b.Marked; Combat = b.Combat;
             for (int p = 0; p < 2; p++) Blend(Ninjas[p], a.Ninjas[p], b.Ninjas[p], k);
             for (int i = 0; i < Things.Length; i++)
             {
@@ -162,9 +162,9 @@ namespace Moon
         void Walk()
         {
             Pass(ref Time); Pass(ref Pace); Pass(ref Clock);
-            int all = (int)Stage | Round << 3 | RoundWinner + 1 << 7 | Winner + 1 << 9 | (Marked ? 1 << 11 : 0);
+            int all = (int)Stage | Round << 3 | RoundWinner + 1 << 7 | Winner + 1 << 9 | (Marked ? 1 << 11 : 0) | (Combat ? 1 << 12 : 0);
             Pass(ref all);
-            Stage = (Stage)(all & 7); Round = all >> 3 & 15; RoundWinner = (all >> 7 & 3) - 1; Winner = (all >> 9 & 3) - 1; Marked = (all >> 11 & 1) != 0;
+            Stage = (Stage)(all & 7); Round = all >> 3 & 15; RoundWinner = (all >> 7 & 3) - 1; Winner = (all >> 9 & 3) - 1; Marked = (all >> 11 & 1) != 0; Combat = (all >> 12 & 1) != 0;
             Pass(Ninjas[0]); Pass(Ninjas[1]);
 
             // Four doors to a number: how far open in 32 steps, and whether there's anything left of it.
