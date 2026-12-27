@@ -259,7 +259,7 @@ def Chart(m):
 
 def lights():
     """For light.py: [(set, kind, where, power, size, colour)], and two that are always on: the one in the fridge, which nobody knows because its door is shut, and the one under the hood."""
-    return [('lamps', 'POINT', spot(BULB[0], BULB[2], BULB[1] - 0.02), 64, 0.09, (1.0, 0.74, 0.46))], spot(INSIDE[0], INSIDE[2], INSIDE[1]), spot(HOOD[0], HOOD[2], HOOD[1])
+    return [('lamps', 'POINT', spot(BULB[0], BULB[2], BULB[1] - 0.02), 42, 0.09, (1.0, 0.74, 0.46))], spot(INSIDE[0], INSIDE[2], INSIDE[1]), spot(HOOD[0], HOOD[2], HOOD[1])
 
 
 # ---------------------------------------------------------------- what moves
