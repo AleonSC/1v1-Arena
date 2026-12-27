@@ -87,7 +87,12 @@ Shader "Arena/Den"
                         half feed = _Still < 0.5 ? 1 : a > 0.4 ? _DenPower.w : a > 0.15 ? _DenMood.z * 1.6 : 1;
                         return Out(i.color.rgb * (_Still < 0.5 ? tint : 1) * (feed * _Glow.a) + i.color.rgb * 0.05 + Lin(_Glow.rgb), 1);
                     }
-                    if (_Look.w < 2.5) return Out(lerp(1, Lin(tex.rgb) * 4.6, 0.3) * i.color.rgb * (half3(1.4, 0.88, 0.80) * _DenMood.z + Baked(i.uv.zw, i.world, i.normal) * 0.1 + 0.03), 1); // the bulb shows through
+                    if (_Look.w < 2.5) // the bulb shows through
+                    {
+                        half on = saturate(_DenMood.z * 4) * (0.55 + 0.35 * _DenMood.z); // however far it's turned down, bright enough for PostFx to make it glow (see DenRoom.Eye)
+                        half3 weave = lerp(1, Lin(tex.rgb) * 4.6, 0.3), bulb = i.color.rgb / max(max(i.color.r, max(i.color.g, i.color.b)), 0.01); // a dark shade glows too, in its own colour
+                        return Out(weave * (bulb * half3(1.4, 0.88, 0.80) * on + i.color.rgb * (Baked(i.uv.zw, i.world, i.normal) * 0.1 + 0.03)), 1);
+                    }
                     if (_Look.w > 3.5) return Out(Outside(_Main, i.world, normalize(i.normal), i.color) * _Glow.a, 1);
                     clip(tex.a - 0.5);
                 }
