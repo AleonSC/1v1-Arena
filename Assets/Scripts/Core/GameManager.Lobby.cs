@@ -23,6 +23,7 @@ public partial class GameManager
     readonly bool[] wasHere = new bool[Party.Most];
     /// <summary>What everyone has set their matches to, and how often they've pressed START: the first player's machine counts.</summary>
     readonly int[] firstTo = new int[Party.Most], startAsks = new int[Party.Most], startsSeen = new int[Party.Most];
+    readonly bool[] wildcardsOf = new bool[Party.Most];
     readonly List<float> told = new List<float>();
     float tellTimer;
     int matchNumber;         // of the last match this machine has run
@@ -151,7 +152,7 @@ public partial class GameManager
         told.Add(g.Seat); told.Add((float)g.Goal); told.Add(g.Mood); told.Add(g.Spin); told.Add(g.Sold ? 1f : 0f);
         dimmer.Tell(p, out float touch, out float level);
         told.Add(touch); told.Add(level); told.Add(tapes[p]);
-        told.Add(FirstTo(p)); told.Add(startAsks[p]);
+        told.Add(FirstTo(p)); told.Add(Wildcards(p) ? 1f : 0f); told.Add(startAsks[p]);
         for (int i = 0; i < Ballot.Parts; i++) told.Add(Ballot.Part(ballot.Picks[p], i));
         told.Add(g.Match); told.Add(g.Against); told.Add(g.View); told.Add(g.Red); told.Add(g.Blue); told.Add(g.Game);
         told.Add(g.Hover); told.Add(g.Put); told.Add(g.Pick);
@@ -181,7 +182,7 @@ public partial class GameManager
         g.Goal = (Use)Whole(0, (int)Use.Parcel); g.Mood = Next(); g.Spin = Next(); g.Sold = Next() != 0f;
         if (!here) { g.At = farAt[p]; g.Turn = farTurn[p]; g.Steps = farSteps[p]; }
         dimmer.Hear(p, Next(), Next()); tapes[p] = Whole(0, 1 << 20);
-        firstTo[p] = Whole(MinWinScore, MaxWinScore); startAsks[p] = Whole(0, 1 << 20);
+        firstTo[p] = Whole(MinWinScore, MaxWinScore); wildcardsOf[p] = Next() != 0f; startAsks[p] = Whole(0, 1 << 20);
         ballot.Set(p, Ballot.Join(Next(), Next(), Next()));
         g.Match = Whole(0, 255); g.Against = Whole(-1, Party.Most - 1); g.View = Whole(-1, Party.Most - 1);
         g.Red = Whole(0, 99); g.Blue = Whole(0, 99); g.Game = Whole(-1, ScenarioTypes.Length - 1);
