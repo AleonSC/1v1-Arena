@@ -237,10 +237,19 @@ public partial class GameManager
     void StepSteam()
     {
         SteamLine.Step(InDen && (over == Over.Phone || over == Over.Invite));
+        SteamLine.Say(Doings());
         if (!SteamLine.Asked(out var room)) return;
         if (NetSession.Line == NetSession.Role.Client && steamHost == room.Steam) return; // we're there already, or on our way
         ReturnToMenu("");
         Join(room);
+    }
+
+    /// <summary>What Steam friends get to read about us.</summary>
+    string Doings()
+    {
+        if (InDen) return visiting ? "In a friend's living room" : Hosting ? $"In the living room, {party.Count} of {Party.Most} here" : "In the living room";
+        if (phase == Phase.MatchOver || hudScenario == null) return "Between games";
+        return (NetSession.Watching ? "Watching " : "Playing ") + hudScenario.Title;
     }
 
     RoomFinder finder;
