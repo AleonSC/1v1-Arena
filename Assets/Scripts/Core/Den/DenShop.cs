@@ -66,8 +66,6 @@ namespace Den
         readonly GameObject[] cash = new GameObject[4];
         readonly Box[] step = new Box[OnStep]; // on the doorstep
         readonly Post[] posts = new Post[Party.Most];
-        float turned = 1f; // how far the page has turned that's turning, 0 to 1
-        float nextPage;
 
         public DenShop(Transform parent)
         {
@@ -108,21 +106,18 @@ namespace Den
 
         public void Step(Party party, DenKid[] kids, float dt)
         {
-            // Whoever reads turns a page now and then.
-            bool read = false;
+            // The page that whoever reads is turning, on their machine: it lies on the right, and goes up and over to the left.
+            Guest turns = null;
             int doorstep = 0, lifted = 0;
             foreach (var g in party.Guests)
             {
                 if (!g.Here) continue;
-                read |= g.Now == Doing.Reading && g.Clock > Guest.LeanTime;
+                if ((g.Now == Doing.Reading || g.Now == Doing.Closing) && g.Turned < Guest.FlipTime) turns = g;
                 doorstep += Mathf.Max(0, g.Parcels - (g.Boxed ? 1 : 0));
                 if (g.Boxed) lifted = 1;
             }
-            if (!read) nextPage = 1.2f;
-            else if ((nextPage -= dt) <= 0f) { nextPage = 3.4f; turned = 0f; }
-            turned = Mathf.MoveTowards(turned, 1f, dt / 0.55f);
-            if (leaf.gameObject.activeSelf != turned < 1f) leaf.gameObject.SetActive(turned < 1f);
-            leaf.localRotation = Quaternion.Euler(0f, 0f, -180f * Q.Ease(turned));
+            if (leaf.gameObject.activeSelf != (turns != null)) leaf.gameObject.SetActive(turns != null);
+            if (turns != null) leaf.localRotation = Quaternion.Euler(0f, 0f, 180f * (turns.Way > 0 ? Guest.Over(turns.Turned) : 1f - Guest.Over(turns.Turned)));
 
             // The one that's lifted was the first, in the middle: the others stay where they are.
             for (int i = 0; i < OnStep; i++)
