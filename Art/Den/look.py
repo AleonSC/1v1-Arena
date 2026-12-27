@@ -1,13 +1,15 @@
 """Pictures for whoever works on the room, into work/: python3 look.py room|window|door|NAME [open] [samples]    open: the front door is"""
 from base import *
-import cabinet, games, kitchen, nook, polaroid, props, room, shop
+import cabinet, games, hall, kitchen, nook, polaroid, props, room, shop
 
 # Where from and where to (x, y, z as in Unity), and how wide.
 VIEWS = {
     'near': ((0.3, 2.05, 1.7), (-0.1, 0.95, -2.2), 58), 'window': ((-2.2, 1.75, -0.6), (2.6, 1.1, 0.55), 45), 'door': ((-1.5, 1.7, -1.6), (-2.2, 1.05, 2.4), 45), 'room': ((-0.70, 2.35, -5.75), (-0.95, 0.65, 0.6), 40), 'left': ((1.9, 1.75, -0.9), (-3.3, 0.95, 0.2), 58), 'right': ((-0.9, 1.7, -1.6), (2.6, 0.9, 0.6), 60),
     'kitchen': ((-3.90, 1.75, -4.35), (-4.02, 0.92, 0.6), 44), 'fridge': ((-3.53, 1.30, 0.99), (-4.81, 0.93, 1.15), 50), 'counter': ((-3.6, 1.65, -1.9), (-4.5, 0.95, 0.6), 62), 'stove': ((-3.35, 1.25, -0.05), (-4.9, 1.05, -0.05), 62), 'table': ((-3.62, 1.55, -1.25), (-4.80, 0.72, -1.90), 52), 'bar': ((-0.9, 1.75, -1.0), (-3.3, 0.85, -0.95), 58), 'stool': ((-2.56, 1.38, -1.80), (-3.6, 0.95, -1.35), 66), 'tiny': ((-2.45, 1.40, -1.35), (-3.12, 1.08, -1.62), 44), 'hall': ((0.2, 1.7, 1.2), (-1.3, 1.0, -2.5), 56), 'couch': ((0.2, 1.6, 1.9), (0.5, 0.6, -1.2), 56),
     'nook': ((0.67, 2.25, -0.35), (0.67, 0.80, -3.3), 56), 'games': ((0.67, 1.35, -2.62), (0.67, 1.02, -3.95), 44),
-    'tv': ((0.75, 1.05, 0.2), (0.75, 0.75, 2.2), 52), 'shelf': ((-0.9, 1.3, 0.35), (-1.0, 1.05, 2.4), 56), 'floor': ((0.5, 1.5, -1.2), (0.5, 0.0, 0.8), 56), 'corner': ((0.2, 1.7, -1.9), (2.6, 0.4, -0.6), 48), 'arcade': ((0.75, 1.45, -1.55), (2.6, 0.80, -1.95), 52), 'play': ((1.80, 1.20, -2.02), (2.388, 1.035, -2.02), 46), 'dresser': ((1.9, 1.5, 0.2), (2.6, 1.0, 2.4), 50),
+    'tv': ((0.75, 1.05, 0.2), (0.75, 0.75, 2.2), 52), 'shelf': ((-0.9, 1.3, 0.35), (-1.0, 1.05, 2.4), 56), 'floor': ((0.5, 1.5, -1.2), (0.5, 0.0, 0.8), 56), 'corner': ((0.2, 1.7, -1.9), (2.6, 0.4, -0.6), 48), 'arcade': ((0.75, 1.45, -1.55), (2.6, 0.80, -1.95), 52), 'play': ((1.80, 1.20, -2.02), (2.388, 1.035, -2.02), 46),
+    'hallway': ((-1.40, 1.70, -1.20), (-1.40, 1.08, -4.20), 54), 'bathroom': ((-1.62, 1.15, -5.10), (0.3, 0.75, -5.75), 60), 'doorway': ((-1.35, 1.15, -3.5), (-4.5, 0.95, -3.7), 66),  # down it, and through its doors
+    'bedroom': ((-3.46, 2.05, -7.90), (-3.46, 0.95, -3.60), 38), 'closet': ((-2.32, 1.38, -5.08), (-4.40, 0.74, -4.10), 46),  # as the game shows them, from outside and to whoever gets changed
 }
 
 
@@ -31,15 +33,17 @@ def light(sets=('lamps', 'tv', 'moon')):
         if to is not None: o.rotation_euler = (to - o.location).to_track_quat('-Z', 'Y').to_euler()
     if 'lamps' in sets:
         for _, kind, p, e, s, c in room.lamps(): lamp(kind, p, e, s, c)
+        lamp('POINT', hall.lights()[1], 9, 0.06, (1.0, 0.86, 0.62))
     x, y, z = PLAN['screen'][:3]
     if 'tv' in sets: lamp('AREA', spot(x, z - 0.03, y), 9, 0.45, (0.55, 0.75, 1.0), spot(x, z - 1, y))
 
 
-def scene(near=False, open_=False, fridge=False):
+def scene(near=False, open_=False, fridge=False, closet=False, bed=False):
     kit.clear(); m = room.Everything(); (x, z, a), (step, y, front) = PLAN['things']['GameShelf'], PLAN['boxes']
     for k, b in enumerate(games.BOXES): m.merge(games.only(b), standing(x + (1.5 - k) * step, front, y, a), part='Near')  # as they stand there with none on the table
     if not near:
-        for k in [k for k in m.bins if k[0] == 'Near']: del m.bins[k]
+        for k in [k for k in m.bins if k[0] in (('Near',) if bed else ('Near', 'Bed', 'Hall'))]: del m.bins[k]
+    if near or bed: m.merge(hall.ClosetDoor(), Matrix.Translation(spot(hall.BX0 + 0.005, hall.CZ1 - 0.008)) @ turn(z=108 if closet else 0))
     # The fridge's door and the microwave's, and one of everything on the shelves.
     (x, front, wide), (mx, mfront, mwide, *_, top, px, py, pz) = PLAN['fridge'][:3], PLAN['micro']; put = lambda where, *parts: m.merge(kitchen.only(kitchen.Kitchen(), *parts), kitchen.PLACE @ where)
     put(standing(x - wide / 2 + 0.012, front - 0.05, 0, -88 if fridge else 0), 'FridgeDoor'); put(standing(mx + mwide / 2 - 0.010, mfront - 0.014, top + 0.012, 0), 'MicroDoor'); put(standing(px, pz, py - 0.012), 'Turntable')
@@ -63,10 +67,10 @@ if __name__ == '__main__':
     what = sys.argv[1:] or ['room']; samples = 24
     if what[-1].isdigit(): samples = int(what.pop())
     if what[0] in VIEWS:
-        scene(not any(w in ('room', 'kitchen') for w in what), 'open' in what, 'fridge' in what); light(); what = [w for w in what if w != 'open']
+        scene(not any(w in ('room', 'kitchen', 'bedroom') for w in what), 'open' in what, 'fridge' in what, 'closet' in what, 'bedroom' in what); light(); what = [w for w in what if w != 'open']
         for w in what:
             a, b, f = VIEWS[w]; size = (1280, 720) if len(what) == 1 else (800, 450)
             kit.render(os.path.join(WORK, w + '.png'), camera(a, b, f, size), size, samples, (0.012, 0.013, 0.02), exposure=0.6)
     else:
         for w in what:
-            kit.clear(); _, o = (getattr(props, w, None) or getattr(nook, w, None) or getattr(kitchen, w, None) or getattr(cabinet, w, None) or getattr(polaroid, w, None) or getattr(room, w, None) or (lambda: games.only(*w.split('+'))))().objects(); kit.picture(os.path.join(WORK, w + '.png'), o, (900, 700), samples=samples)
+            kit.clear(); _, o = (getattr(props, w, None) or getattr(nook, w, None) or getattr(hall, w, None) or getattr(kitchen, w, None) or getattr(cabinet, w, None) or getattr(polaroid, w, None) or getattr(room, w, None) or (lambda: games.only(*w.split('+'))))().objects(); kit.picture(os.path.join(WORK, w + '.png'), o, (900, 700), samples=samples)

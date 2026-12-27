@@ -175,7 +175,7 @@ namespace Den.Tests
             for (int i = 0; i < 400; i++)
             {
                 Vector2 from;
-                do from = Floor.Clear(new Vector2(-5.1f + 8.1f * (float)dice.NextDouble(), -4.1f + 6.5f * (float)dice.NextDouble())); while (Floor.Blocked(from) || !Floor.InKitchen(from) && from.x < -2.59f && from.y < 0.2f); // nobody stands in the middle of the plant, or gets in between the stools and the bar
+                do from = Floor.Clear(new Vector2(-5.1f + 8.1f * (float)dice.NextDouble(), -6.7f + 9.1f * (float)dice.NextDouble())); while (Floor.Blocked(from) || !Floor.InKitchen(from) && !Floor.InBedroom(from) && from.x < -2.59f && from.y < 0.2f); // nobody stands in the middle of the plant, or gets in between the stools and the bar
                 int seat = dice.Next(Floor.Seats.Length);
                 g.At = from; g.Seat = -1; g.Set(Doing.Free); g.Go(Use.Seat, seat);
                 float took = 0f;
@@ -364,7 +364,7 @@ namespace Den.Tests
             var gaze = new Gaze();
             var body = new Stance();
             for (float yaw = 0f; yaw < 360f; yaw += 30f)
-                foreach (var from in new[] { new Vector2(-1f, -0.4f), new Vector2(1.7f, 1f), new Vector2(-1.9f, 1.4f), new Vector2(-1.5f, -2f), new Vector2(1.2f, -2f), new Vector2(-0.24f, -3.1f), new Vector2(0.7f, -3.65f), new Vector2(-2.6f, 1f), new Vector2(-3.6f, 1f), new Vector2(-4.2f, -1f) })
+                foreach (var from in new[] { new Vector2(-1f, -0.4f), new Vector2(1.7f, 1f), new Vector2(-1.9f, 1.4f), new Vector2(-1.5f, -2f), new Vector2(1.2f, -2f), new Vector2(-0.24f, -3.1f), new Vector2(0.7f, -3.65f), new Vector2(-1.4f, -3.5f), new Vector2(-1.4f, -6f), new Vector2(-3.4f, -4f), new Vector2(-4.6f, -3f), new Vector2(-2.6f, 1f), new Vector2(-3.6f, 1f), new Vector2(-4.2f, -1f) })
                 {
                     g.At = Floor.Clear(from); g.Turn = yaw; g.Set(Doing.Free);
                     gaze.Face(yaw);

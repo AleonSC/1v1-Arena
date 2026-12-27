@@ -204,9 +204,6 @@ def Console():
     return m
 
 
-OPEN = 0.13  # how far the dresser's top drawer is out
-
-
 def repaint(m, mat, since, paint):
     """New colours for the faces added to this part after the first ones, `since` of them. paint(corner, the face's middle, its colour) -> colour."""
     b = m.bins[(m.part, mat)]; fs = b['f'][since:]; i = len(b['c']) - sum(map(len, fs))
@@ -252,71 +249,6 @@ def draped(m, x, path, wide, col, paint=None, seed=0, n=16, hem=lambda u: 0):
     for i in range(n): bm.faces.new((rows[-1][i], backs[-1][i], backs[-1][i + 1], rows[-1][i + 1])); places.append((1, (i + 0.5) / n))
     since = count(m, 'Cloth'); m.add(bm, 'Cloth', col, smooth=80)
     if paint: each = iter([p for p in places for _ in range(4)]); repaint(m, 'Cloth', since, lambda p, mid, c: paint(*next(each)) or c)
-
-
-def sock(m, pts, r, col, trim):
-    """Dangles, toe last: stripes round it, heel and toe in the second colour."""
-    since = count(m, 'Cloth'); way, _ = kit.spline([Vector(p) for p in pts], [1] * len(pts), 5); n = len(way) - 1
-    m.tube(way, [r * (0.35 if i == n else 0.8 if i == n - 1 else 1 + 0.05 * math.sin(i * 1.9)) for i in range(n + 1)], 'Cloth', col, seg=12, flat=0.5, smooth=80)
-    def paint(p, mid, c):
-        k = min(range(n), key=lambda i: ((way[i] + way[i + 1]) / 2 - mid).length)
-        return rgb(trim) if k >= n - 4 or k % 4 == 1 else c
-    repaint(m, 'Cloth', since, paint)
-
-
-def rolled(m, c, r, col, trim, rot):
-    """A pair of socks, rolled into each other."""
-    keep, m.place = m.place, m.place @ at(c, rot); since = count(m, 'Cloth')
-    m.lathe([(0.0, -0.80), (0.55, -0.74), (0.88, -0.45), (1.0, 0.0), (0.92, 0.40), (0.74, 0.62), (0.56, 0.66), (0.46, 0.52), (0.36, 0.60), (0.18, 0.62), (0.0, 0.56)], 'Cloth', col, seg=20, size=r, smooth=80, wave=lambda a, t: 1 + 0.03 * math.sin(a * 5 + t * 6)); inv = m.place.inverted()
-    repaint(m, 'Cloth', since, lambda p, mid, c: rgb(trim) if abs((inv @ mid).z / r - 0.2) < 0.22 or (inv @ mid).xy.length < 0.45 * r else c); m.place = keep
-
-
-def Clothes(m, front, rim):
-    """What's in the dresser's open drawer, and hangs out of it. front: the outside of the drawer, rim: how high it is."""
-    rail = -0.205  # behind here they lie flat enough to go in, in front of it they swell up
-    def sag(x, y): t = min(1, max(0, (y - rail + 0.055) / 0.05)); return 0.026 * t * t * (3 - 2 * t)
-    mid = (front + 0.024 + 0.10) / 2; d = 0.10 - front - 0.024
-    for x, w, tops, a in ((-0.315, 0.150, ('#2f5d8a', '#e8dfc8', '#7a2f2a'), 1.5), (-0.145, 0.165, ('#e0a93a', '#3b7d4f', '#24324f'), -2), (0.035, 0.160, ('#e9e4d6', '#c0392f', '#4d4a57'), 1), (0.205, 0.155, ('#6a3fa0', '#e0a93a', '#2f5d8a'), -1.5)):
-        for k, col in enumerate(tops): folded(m, (x, mid + 0.002 * k, rim + 0.026 - 0.028 * k), w, d, col, rot=a * (1 - k * 0.7), seed=int(x * 100) + k * 7 + 90, sag=sag)
-    folded(m, (0.335, mid, rim - 0.020), 0.10, d, '#3a4f7a', seed=5, sag=sag)
-    rolled(m, (0.330, front + 0.062, rim + 0.012), 0.031, '#efe9da', '#c0392f', (62, 12, 20)); rolled(m, (0.352, front + 0.118, rim + 0.006), 0.029, '#24324f', '#e0a93a', (20, -50, 0))
-    # Over the front: a striped shirt, its neck down, a sock, and the sleeve of a jumper.
-    over = lambda low, up=0.030: [(front + 0.105, rim + up), (front + 0.060, rim + up + 0.007), (front + 0.022, rim + up * 0.8), (front - 0.006, rim + 0.010), (front - 0.012, rim - 0.022), (front - 0.013, (rim + low) / 2), (front - 0.012, low)]
-    draped(m, -0.118, over(rim - 0.172, 0.034), lambda t: float(np.interp(t, (0, 0.76, 0.80, 0.90, 1), (0.150, 0.146, 0.216, 0.196, 0.092))), '#c0392f', lambda t, u: rgb('#8f241c') if t > 0.95 else rgb('#f2eee4') if 0.50 < t < 0.54 or 0.58 < t < 0.62 else None, seed=2, hem=lambda u: 0.026 * (1 - (2 * u - 1) ** 2))
-    sock(m, [(0.085, front + 0.09, rim + 0.036), (0.087, front + 0.03, rim + 0.036), (0.090, front - 0.010, rim + 0.008), (0.092, front - 0.017, rim - 0.050), (0.094, front - 0.017, rim - 0.105), (0.104, front - 0.018, rim - 0.135), (0.140, front - 0.018, rim - 0.150)], 0.024, '#efe9da', '#1f8a86')
-    since = [(0.355, front + 0.06, rim + 0.030), (0.352, front + 0.022, rim + 0.030), (0.348, front - 0.010, rim + 0.006), (0.345, front - 0.018, rim - 0.050), (0.350, front - 0.018, rim - 0.110), (0.352, front - 0.017, rim - 0.128)]
-    m.tube(since, [0.040, 0.040, 0.041, 0.037, 0.036, 0.029], 'Cloth', '#1f8a86', seg=14, flat=0.36, smooth_path=5, smooth=80); m.tube([(0.352, front - 0.017, rim - 0.124), (0.353, front - 0.017, rim - 0.140), (0.354, front - 0.017, rim - 0.156)], [0.031, 0.032, 0.030], 'Cloth', '#e0a93a', seg=14, flat=0.42, smooth=70)
-
-
-def Dresser():
-    m = Model('Dresser'); W, D, H = 0.92, 0.44, 0.84; wood = '#8d5a33'
-    m.box((0, 0, H - 0.012), (W + 0.02, D + 0.02, 0.026), 'Wood', wood, bevel=0.007)
-    low, back = 0.54, D / 2 - 0.006  # closed up to there; above it the top drawer has a hollow to come out of
-    m.box((0, 0.004, (low + 0.07) / 2), (W - 0.02, D - 0.02, low - 0.07), 'Wood', wood, bevel=0.006); m.box((0, back - 0.01, 0.68), (W - 0.04, 0.02, 0.29), 'Wood', '#4a2d18')
-    for x in (-1, 1): m.box((x * (W / 2 - 0.021), 0.004, 0.682), (0.022, D - 0.02, 0.296), 'Wood', wood, bevel=0.004)
-    m.box((0, -D / 2 + 0.025, 0.796), (W - 0.05, 0.022, 0.04), 'Wood', wood, bevel=0.003)
-    for x in (-1, 1):
-        for y in (-1, 1): m.lathe([(0.018, 0), (0.026, 0.02), (0.03, 0.05), (0.03, 0.075)], 'Wood', '#6b4326', c=(x * (W / 2 - 0.05), y * (D / 2 - 0.05), 0), seg=14)
-    for k in range(3):
-        z, out = 0.19 + k * 0.232, OPEN if k == 2 else 0.0
-        m.box((0, -D / 2 - 0.002 - out, z), (W - 0.07, 0.022, 0.212), 'Wood', wood, bevel=0.006)
-        for x in (-0.25, 0.25): m.lathe([(0.008, 0), (0.007, 0.012), (0.017, 0.02), (0.015, 0.03), (0, 0.033)], 'Steel', BRASS, c=(x, -D / 2 - 0.012 - out, z), rot=(90, 0, 0), seg=14)
-    front = -D / 2 - 0.013 - OPEN  # the outside of the open drawer
-    for x in (-1, 1): m.box((x * (W / 2 - 0.046), (front + 0.012 + back - 0.03) / 2, 0.652), (0.014, back - 0.042 - front, 0.176), 'Wood', PINE, bevel=0.002, seg=1)
-    m.box((0, (front + 0.012 + back - 0.03) / 2, 0.572), (W - 0.09, back - 0.042 - front, 0.010), 'Wood', PINE)
-    Clothes(m, front, 0.76)
-    # On top: a cap, cassettes, hair gel, a comb in a glass.
-    keep, m.place = m.place, move(0.27, -0.03, H) @ turn(z=-28)
-    m.lathe([(0.088, 0), (0.089, 0.02), (0.08, 0.06), (0.055, 0.088), (0.02, 0.1), (0, 0.101)], 'Cloth', '#2f5d8a', seg=24); m.ball((0, 0, 0.101), 0.007, 'Cloth', '#e0a93a', seg=10)
-    m.slab([(0.075 * math.cos(math.radians(a)) * 1.02, -0.045 - 0.115 * math.sin(math.radians(a))) for a in range(180, -1, -15)], 0.006, 'Cloth', '#e0a93a', m=move(0, 0, 0.004)); m.place = keep
-    for k in range(3): m.box((-0.33 + 0.004 * k, -0.06, H + 0.008 + k * 0.0165), (0.108, 0.068, 0.015), 'Gloss', ['#2b2b33', '#c9c4b8', '#7a2f2a'][k], bevel=0.002, seg=1, rot=(0, 0, (9, -6, 14)[k]))
-    m.lathe([(0.028, 0), (0.03, 0.004), (0.03, 0.055), (0.031, 0.058), (0.031, 0.074), (0, 0.075)], 'Gloss', '#3fae9a', c=(-0.12, 0.04, H), seg=20); m.lathe([(0.02, 0), (0.021, 0.15), (0.012, 0.165), (0.011, 0.18), (0, 0.181)], 'Steel', '#d65a9a', c=(-0.05, 0.08, H), seg=18)
-    # The mirror over it, with snapshots stuck in its frame.
-    z = H + 0.46
-    m.box((0, D / 2 - 0.004, z), (0.60, 0.022, 0.76), 'Wood', '#6b4326', bevel=0.006); m.box((0, D / 2 - 0.0165, z), (0.52, 0.004, 0.68), 'Mirror', '#dfe6ea')
-    for x, y, a in ((-0.235, 0.30, 7), (-0.24, 0.17, -5), (0.235, -0.27, 4)):
-        m.box((x, D / 2 - 0.0195, z + y), (0.075, 0.002, 0.09), 'Plastic', WHITE, rot=(0, a, 0)); picture(m, 'Mag%d' % (abs(int(y * 100)) % 4), (x, D / 2 - 0.0208, z + y + 0.008), 0.064, 0.064, rot=(0, a, 0))
-    return m
 
 
 def Radiator():

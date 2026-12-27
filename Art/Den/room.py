@@ -3,7 +3,7 @@
 What feeds something that glows is in its alpha: 0 always on, 0.25 the lamps, 0.5 the porch.
 """
 from base import *
-import cabinet, four, kitchen, nook, props, random
+import cabinet, four, hall, kitchen, nook, props, random
 from stored import plant, stored
 
 
@@ -63,27 +63,16 @@ def curtain(m, z0, z1, top, low, col, seed):
     m.tube([spot(WIDE, end - way * 0.014, h + 0.020), spot(WIDE - 0.034, end - way * 0.014, h + 0.020), spot(WIDE - 0.042, end - way * 0.014, h + 0.040)], 0.005, 'Steel', BRASS, seg=8, smooth_path=3)
 
 
-HALL = (-1.9, -0.9, 2.05, 1.5)  # the way to the rest of the house: from where to where, how high, and how far back
-
-
 def near(m):
     """The wall behind the camera, with the hallway and the nook with the games. The game only shows it once you've turned round: see DenRoom.cs."""
-    keep, m.part = m.part, 'Near'; x0, x1, top, back = HALL; mid, z = (x0 + x1) / 2, -DEEP - back
-    wall(m, move(-WIDE, DEEP, 0), 2 * WIDE, [(WIDE - b, WIDE - a, 0, t) for a, b, t in (HALL[:3], (nook.LEFT, nook.RIGHT, nook.TOP))])
+    keep, m.part = m.part, 'Near'; x0, x1, top = hall.X0, hall.X1, hall.TOP
+    wall(m, move(-WIDE, DEEP, 0), 2 * WIDE, [(WIDE - b, WIDE - a, 0, t) for a, b, t in ((x0, x1, top), (nook.LEFT, nook.RIGHT, nook.TOP))])
     for x in (x0 - 0.045, x1 + 0.045): block(m, x - 0.048, x + 0.048, 0, top + 0.09, -DEEP - 0.045, -DEEP + 0.036, 'Paint', '#efe7d2', bevel=0.008)
     block(m, x0 - 0.1, x1 + 0.1, top, top + 0.1, -DEEP - 0.03, -DEEP + 0.040, 'Paint', '#efe7d2', bevel=0.008)
-    # Carpet, two walls, and a bedroom door at its end.
-    m.quad([spot(x0, -DEEP, 0), spot(x0, z, 0), spot(x1, z, 0), spot(x1, -DEEP, 0)], 'Carpet', NEUTRAL)
-    m.quad([spot(x0, -DEEP, 2.3), spot(x0, z, 2.3), spot(x1, z, 2.3), spot(x1, -DEEP, 2.3)][::-1], 'Plaster', '#e6dfce')
-    wall(m, move(-x0, DEEP, 0) @ turn(z=-90) @ move(-back, 0, 0), back, []); wall(m, move(-x1, DEEP, 0) @ turn(z=90), back, []); wall(m, move(-x1, -z, 0), x1 - x0, [])
-    block(m, mid - 0.42, mid + 0.42, 0, 2.02, z - 0.01, z + 0.035, 'Paint', '#efe7d2', bevel=0.008); block(m, mid - 0.36, mid + 0.36, 0.01, 1.96, z, z + 0.045, 'Paint', '#dcd2ba', bevel=0.004)
-    for a, b in ((0.16, 0.84), (0.98, 1.80)):
-        for s in (-1, 1): block(m, mid + s * 0.165 - 0.12, mid + s * 0.165 + 0.12, a, b, z + 0.04, z + 0.052, 'Paint', '#e8dfc8', bevel=0.006)
-    m.ball(spot(mid + 0.29, z + 0.085, 0.94), 0.028, 'Steel', BRASS, seg=16); picture(m, 'PosterZombies', spot(mid - 0.02, z + 0.054, 1.40), 0.36, 0.54, rot=(0, 3, 0))
     # A switch, and what else hangs here.
     m.box(tuple(spot(-0.70, -DEEP + 0.006, 1.18)), (0.075, 0.012, 0.118), 'Gloss', '#efe7d2', bevel=0.003); m.box(tuple(spot(-0.70, -DEEP + 0.014, 1.186)), (0.012, 0.014, 0.026), 'Gloss', '#ffffff', bevel=0.002, rot=(-22, 0, 0))
     picture(m, 'PosterAces', spot(-2.52, -DEEP + 0.008, 1.74), 0.5, 0.75, rot=(0, 1.6, 0))
-    nook.Walls(m, wall, block)
+    nook.Walls(m, wall, block); hall.Rooms(m, wall, block)
     m.part = keep
 
 
@@ -186,6 +175,14 @@ def Rug():
     return m
 
 
+def leaning(m):
+    """The potted plant, with the leaves that reached into your bedroom bent back from the wall."""
+    v = m.bins[('Body', 'Plastic')]['v']; far = DEEP + PLAN['things']['Plant'][1] - 0.10  # from its middle to a hand's width from the wall, which is behind it
+    for i, (x, y, z) in enumerate(v):
+        if y > far: v[i] = (x, far + 0.09 * math.tanh((y - far) / 0.09), z)
+    return m
+
+
 def Furniture():
     m = Model('Furniture'); T = PLAN['things']
     def put(model, name, y=0.0, dx=0.0, dz=0.0, dturn=0.0):
@@ -193,9 +190,9 @@ def Furniture():
     put(props.Couch(), 'Couch'); put(props.Beanbag(), 'Beanbag'); put(props.Beanbag(), 'Beanbag2'); put(props.Shelf(), 'Shelf'); put(props.TvStand(), 'TvStand'); put(props.Clutter(), 'TvStand', 0.5)
     x, y, z = PLAN['screen'][:3]
     m.merge(props.Tv(), standing(x, z, y, 180))
-    put(props.Console(), 'Console'); put(props.Dresser(), 'Dresser'); put(props.Radiator(), 'Radiator'); put(props.Records(), 'Records'); put(Rug(), 'Rug')
+    put(props.Console(), 'Console'); put(props.Radiator(), 'Radiator'); put(props.Records(), 'Records'); put(Rug(), 'Rug')
     for name, x, z, a in PLAN['litter']: m.merge(props.litter(name), standing(x, z, ground(x, z), a))
-    put(stored('FloorLamp', alpha=0.25), 'FloorLamp'); put(stored('TableLamp', alpha=0.25), 'SideTable'); put(plant(), 'Plant'); put(cabinet.Cabinet(), 'Arcade'); put(stored('Guitar'), 'Guitar')
+    put(stored('FloorLamp', alpha=0.25), 'FloorLamp'); put(stored('TableLamp', alpha=0.25), 'SideTable'); put(leaning(plant()), 'Plant'); put(cabinet.Cabinet(), 'Arcade'); put(stored('Guitar'), 'Guitar')
     x, z, a = T['SideTable']; m.merge(props.Phone(), standing(x - 0.13, z + 0.05, 0.57, 287)); cable(m, [spot(x + 0.03, z - 0.04, 0.006), spot(x + 0.10, z - 0.15, 0.006), spot(x + 0.22, z - 0.10, 0.006), spot(x + 0.42, z - 0.02, 0.006)], 0.0035)
     # The board over the bar.
     x, y, z = PLAN['cups']; m.merge(props.Trophies(), standing(x + 0.17, z, y, 90))
@@ -239,7 +236,7 @@ def lamps():
     warm = (1.0, 0.66, 0.36)
     out += [('lamps', 'POINT', spot(T['FloorLamp'][0], T['FloorLamp'][1], 1.52), 46, 0.06, warm), ('lamps', 'POINT', spot(T['SideTable'][0], T['SideTable'][1], 0.90), 24, 0.05, warm)]
     out += [('lamps', 'AREA', Vector((0, 0, TALL - 0.03)), 16, 3.2, (1.0, 0.74, 0.48))]  # what comes back from the wall behind the camera
-    return out + nook.lights()[0] + kitchen.lights()[0]
+    return out + nook.lights()[0] + kitchen.lights()[0] + hall.lights()[0]
 
 
 def Everything():
