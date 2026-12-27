@@ -11,7 +11,7 @@ using UnityEngine;
 ///
 /// There are two TVs, each with a console for two. Offline one match runs at a time. Online there can be four people in the room,
 /// with one match at each TV and the rest looking on, or in the nook with the board games: see GameManager.Lobby.cs and
-/// GameManager.DenTable.cs. The arcade cabinet is in GameManager.DenArcade.cs, the kitchen in GameManager.DenKitchen.cs, and the instant camera in GameManager.DenPolaroid.cs.
+/// GameManager.DenTable.cs. The arcade cabinet is in GameManager.DenArcade.cs, the kitchen in GameManager.DenKitchen.cs, the instant camera in GameManager.DenPolaroid.cs, and crouching and the emotes in GameManager.DenEmote.cs.
 /// </summary>
 public partial class GameManager
 {
@@ -237,10 +237,19 @@ public partial class GameManager
     void StepSteam()
     {
         SteamLine.Step(InDen && (over == Over.Phone || over == Over.Invite));
+        SteamLine.Say(Doings());
         if (!SteamLine.Asked(out var room)) return;
         if (NetSession.Line == NetSession.Role.Client && steamHost == room.Steam) return; // we're there already, or on our way
         ReturnToMenu("");
         Join(room);
+    }
+
+    /// <summary>What Steam friends get to read about us.</summary>
+    string Doings()
+    {
+        if (InDen) return visiting ? "In a friend's living room" : Hosting ? $"In the living room, {party.Count} of {Party.Most} here" : "In the living room";
+        if (phase == Phase.MatchOver || hudScenario == null) return "Between games";
+        return (NetSession.Watching ? "Watching " : "Playing ") + hudScenario.Title;
     }
 
     RoomFinder finder;
@@ -281,6 +290,7 @@ public partial class GameManager
             {
                 bool steered = ours && InDen && over == Over.None && phase != Phase.Connecting;
                 Vector2 stick = steered && g.Now != Doing.Dressing && g.Now != Doing.Reading && g.Now != Doing.Arcade && shot != DenRoom.Shot.Tv ? WalkFor(p) : Vector2.zero;
+                if (Mine(p)) stick = Gesturing(p, g, steered, stick);
                 if (p == Me && InDen) stick = Strolling(g, stick, dt);
                 if (homeward[p]) Leave(g);
                 else if (p == 1 && rival == Rival.Bot) party.Lead(g);
@@ -293,6 +303,7 @@ public partial class GameManager
             if (Mine(p) && InDen) Dim(p, g, dt);
             Heard(p, g);
             HeardCamera(p, g);
+            HeardEmote(p, g);
             if (ours) worn[p] = g.Now == Doing.Dressing && p == dresser ? trying : Wears(p);
         }
 
@@ -471,7 +482,7 @@ public partial class GameManager
         for (int p = 0; p < Party.Most; p++)
         {
             var g = party.Guests[p];
-            if (!Mine(p) || !g.Here || homeward[p]) continue;
+            if (!Mine(p) || !g.Here || homeward[p] || wheel[p]) continue;
             if (g.Now == Doing.Dressing) { WardrobeKeys(p); continue; }
             if (g.Lens != Lens.None) { CameraKeys(p, g); continue; }
             if (Pictured(p, g) && Controls.InfoPressed(Devices(p))) { OpenDoor(p); return; }
