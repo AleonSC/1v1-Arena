@@ -380,33 +380,25 @@ namespace Foam.Tests
         }
 
         [Test]
-        public void ADiveFromTheEdgeGoesOutOntoTheGrassAndBack([Values(-1f, 1f)] float side)
+        public void NobodyDivesWithoutRoomForIt([Values(-1f, 1f)] float side)
         {
             var g = Ready();
             var r = g.R[1 - g.Shooter];
-            float At() => r.Mine(r.Pos - r.Home).x * side;
-            Run(g, 1.5f, null, n => Go(side, 0f));
-            Assert.AreEqual(Rules.HalfWide, At(), 0.01f, "running stops at the edge");
-            Run(g, Rules.DiveFor, null, n => Go(side, 0f, false, false, n < 3));
-            Assert.Greater(At(), Rules.HalfWide + 1f);
-            // Still pushing outwards
-            Run(g, 1.5f, null, n => Go(side, 0f));
-            Assert.AreEqual(Rules.HalfWide, At(), 0.03f);
+            void Put(float x) { r.Pos = r.Home + r.Mine(new Vector2(x * side, 0f)); }
+            Dodge Tap(float way) { Run(g, 0.1f, null, n => Go(way * side, 0f, false, false, n < 3)); return r.Now; }
+            Put(Rules.HalfWide - Rules.DiveRoom + 0.1f);
+            Assert.AreEqual(Dodge.None, Tap(1f), "too close");
+            Run(g, 0.5f, null, n => Go(-side, 0f));
+            Assert.AreEqual(Dodge.None, r.Now, "and it isn't kept for later");
+            Put(Rules.HalfWide - 0.05f);
+            Assert.AreEqual(Dodge.Dive, Tap(-1f), "the other way there is room");
+            Run(g, 1f);
+            Put(0f);
+            Assert.AreEqual(Dodge.Dive, Tap(1f), "from the middle");
         }
 
         [Test]
-        public void OutOnTheGrassTheyCanStillBeAimedAt([Values(-1f, 1f)] float x, [Values(-1f, 1f)] float y)
-        {
-            var g = Ready();
-            var r = g.R[1 - g.Shooter];
-            r.Pos = r.Home + r.Mine(new Vector2(x * Rules.OutWide, y * Rules.OutDeep));
-            Run(g, Dt);
-            var way = g.Toward(g.Shooter, Part(g, Limb.Hips));
-            Assert.Less(Mathf.Abs(way.x), Rules.WidestYaw - 1f);
-        }
-
-        [Test]
-        public void TheyStayNearTheirMats()
+        public void TheyStayOnTheirMats()
         {
             var g = Ready();
             var r = g.R[1 - g.Shooter];
@@ -417,7 +409,7 @@ namespace Foam.Tests
                 if (n % 20 == 0) s = Go((float)dice.NextDouble() * 2f - 1f, (float)dice.NextDouble() * 2f - 1f, dice.Next(2) == 0, dice.Next(3) == 0, dice.Next(3) == 0);
                 Once(g, Still, s);
                 var mat = r.Mine(r.Pos - r.Home);
-                Assert.LessOrEqual(Mathf.Abs(mat.x), Rules.OutWide + 1e-3f); Assert.LessOrEqual(Mathf.Abs(mat.y), Rules.OutDeep + 1e-3f);
+                Assert.LessOrEqual(Mathf.Abs(mat.x), Rules.HalfWide + 1e-3f); Assert.LessOrEqual(Mathf.Abs(mat.y), Rules.HalfDeep + 1e-3f);
             }
         }
 

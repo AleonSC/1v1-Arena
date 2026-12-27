@@ -102,8 +102,7 @@ namespace Foam.Sim
             int then = Mathf.Max(0, sights - 1 - late) % 16;
             Vector3 spot = sawAt[then];
             spot += new Vector3(sawGo[then].x, 0f, sawGo[then].y) * lead;
-            float wide = (g.R[other].Dodging ? Rules.OutWide : Mathf.Max(Rules.HalfWide, Mathf.Abs(sawAt[then].x))) + 0.1f;
-            spot.x = Mathf.Clamp(spot.x, -wide, wide);
+            spot.x = Mathf.Clamp(spot.x, -Rules.HalfWide - 0.1f, Rules.HalfWide + 0.1f);
             spot.y = Mathf.Max(0.1f, spot.y);
             var way = g.Toward(who, spot);
             wantYaw = way.x + missYaw; wantPitch = way.y + missPitch;
@@ -154,10 +153,10 @@ namespace Foam.Sim
                 if (feint <= 0f && g.Phase == Phase.Fire) { feint = Any(0.7f, 2f); if (Chance(By(0.25f, 0.5f))) { duck = Chance(0.5f); dodge = !duck; go = new Vector2(Chance(0.5f) ? 1f : -1f, Any(-0.5f, 0f)); holdFor = Any(0.25f, 0.5f); } }
             }
             var s = new Stick { Move = Vector2.ClampMagnitude(go, 1f), Duck = duck };
-            // On the run it dives. Standing, ducking or bending back it leans, and after a dive as well
+            // On the run it dives, if there is room. Standing, ducking or bending back it leans, and after a dive as well
             if (dodge)
             {
-                s.Lean = me.Now != Dodge.None || go.y != 0f || me.Vel.magnitude < 0.9f || duck;
+                s.Lean = me.Now != Dodge.None || !me.Room(go.x) || go.y != 0f || me.Vel.magnitude < 0.9f || duck;
                 s.Dodge = !s.Lean && !me.Held.Dodge;
             }
             return s;

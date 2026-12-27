@@ -29,7 +29,7 @@ namespace Foam.Sim
         public Dodge Now;
         /// <summary>How long they have been at it.</summary>
         public float T;
-        /// <summary>Which way they went, their right being 1. Shorter than 1 if there wasn't room for all of it.</summary>
+        /// <summary>Which way they went, their right being 1.</summary>
         public Vector2 Way;
         /// <summary>How far the body hangs over to the right (x) and, less than 0, backwards (y). It goes there while planted, and comes back up after that.</summary>
         public Vector2 Lean, LeanVel;
@@ -73,7 +73,10 @@ namespace Foam.Sim
         /// <summary>From their own way round to the yard's, and back: it is the same sum.</summary>
         public Vector2 Mine(Vector2 v) => v * Face;
 
-        /// <summary>How long a dodge takes.</summary>
+        /// <summary>Whether there is enough of the mat left for a dive to their right (above 0) or left.</summary>
+        public bool Room(float side) => Rules.HalfWide - Mine(Pos - Home).x * Mathf.Sign(side) >= Rules.DiveRoom;
+
+        /// <summary>How long a dodge takes, and how far it goes.</summary>
         public static float Far(Dodge d) => d == Dodge.Dive ? Rules.DiveFar : d == Dodge.Slide ? Rules.SlideFar : d == Dodge.Flip ? Rules.FlipFar : 0f;
         public static float Lasts(Dodge d) => d == Dodge.Dive ? Rules.DiveFor : d == Dodge.Slide ? Rules.SlideFor : d == Dodge.Flip ? Rules.FlipFor : d == Dodge.Hop ? Rules.HopFor : 0f;
 
