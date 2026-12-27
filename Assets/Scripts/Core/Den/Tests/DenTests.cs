@@ -387,6 +387,83 @@ namespace Den.Tests
             Assert.IsTrue(Floor.Sees(new Vector3(-2.8f, 1.1f, -2.2f), Floor.Tvs[0].Screen));
         }
 
+        /// <summary>Where DenRoom sees the room from, turned that far and that much higher, with one of ours there.</summary>
+        static void Turned(float yaw, float rise, Vector2 who, float aspect, out Vector3 at, out Vector3 look, out float fov)
+        {
+            fov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(33f * Mathf.Deg2Rad) / aspect) * Mathf.Rad2Deg, 30f, 62f);
+            at = new Vector3(-0.70f + who.x * 0.14f, 2.35f, -5.75f + who.y * 0.06f); look = new Vector3(-0.95f + who.x * 0.20f, 0.65f, 0.6f + who.y * 0.06f);
+            if (yaw != 0f || rise != 0f) Lookout.Orbit(ref at, ref look, ref fov, who, -5.95f, yaw, rise, Floor.Tall - Lookout.Under);
+            float aside = Lookout.Aside(at, look, fov, aspect, -Floor.Wide, new[] { who }, 1);
+            at.x += aside; look.x += aside;
+            Lookout.Keep(ref at, ref look, fov, aspect, -Floor.Wide);
+        }
+
+        /// <summary>The way through a spot of the picture, -1 to 1 from the left and from the bottom.</summary>
+        static Vector3 Through(Vector3 at, Vector3 look, float fov, float aspect, float x, float y)
+        {
+            Vector3 ahead = (look - at).normalized, right = Vector3.Cross(Vector3.up, ahead).normalized, up = Vector3.Cross(ahead, right);
+            float half = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad);
+            return ahead + right * (x * half * aspect) + up * (y * half);
+        }
+
+        static readonly Vector2[] Around = { new Vector2(-2.7f, -2.1f), new Vector2(2.0f, -2.1f), new Vector2(-2.6f, -1.25f), new Vector2(0f, -0.4f), new Vector2(-2.3f, 1.4f), new Vector2(2.4f, 1.5f) };
+
+        [Test]
+        public void HoweverTheRoomIsTurnedYouNeverSeePastItsWalls()
+        {
+            foreach (float aspect in new[] { 4f / 3f, 1.6f, 16f / 9f, 21f / 9f })
+                foreach (var who in Around)
+                    for (float rise = -1.1f; rise < 0.8f; rise += 0.37f)
+                        for (float yaw = -180f; yaw < 180f; yaw += 2f)
+                        {
+                            Turned(yaw, rise, who, aspect, out var at, out var look, out float fov);
+                            string where = $"turned {yaw}, {rise} higher, {aspect:0.00} wide, for {who}: from {at} to {look}";
+                            Assert.That(Mathf.Abs(at.x), Is.LessThan(Floor.Wide), where);
+                            Assert.That(at.y, Is.LessThan(Floor.Tall), where);
+                            Assert.That(at.z, Is.LessThan(Floor.Deep), where);
+                            if (at.z > Lookout.Shut) continue; // it's inside, and all the walls are there
+                            for (int i = 0; i < 16; i++) // round the edge of the picture
+                            {
+                                float along = i % 4 * 0.5f - 1f;
+                                Vector3 way = i < 4 ? Through(at, look, fov, aspect, along, -1f) : i < 8 ? Through(at, look, fov, aspect, 1f, along) : i < 12 ? Through(at, look, fov, aspect, -along, 1f) : Through(at, look, fov, aspect, -1f, -along);
+                                Assert.That(way.z, Is.GreaterThan(0f), where);
+                                if (at.z > -Floor.Deep) continue; // in the gap itself
+                                Vector3 gap = at + way * ((-Floor.Deep - at.z) / way.z);
+                                Assert.That(gap.x, Is.InRange(-Floor.Wide - 0.01f, Floor.Wide + 0.01f), where);
+                                Assert.That(gap.y, Is.InRange(-0.01f, Floor.Tall + 0.01f), where);
+                            }
+                        }
+        }
+
+        [Test]
+        public void WhoeverStandsByTheMissingWallStaysInThePicture()
+        {
+            foreach (var who in new[] { Around[0], Around[1], Around[2] })
+                for (float yaw = 5f; yaw <= 60f; yaw += 1f)
+                {
+                    float turn = who.x < 0f ? -yaw : yaw; // towards their side
+                    Turned(turn, 0f, who, 16f / 9f, out var at, out var look, out float fov);
+                    Vector3 to = new Vector3(who.x, 0.7f, who.y) - at, ahead = (look - at).normalized, right = Vector3.Cross(Vector3.up, ahead).normalized, up = Vector3.Cross(ahead, right);
+                    float far = Vector3.Dot(to, ahead), half = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad);
+                    string where = $"turned {turn}, {who}: from {at} to {look}";
+                    Assert.That(far, Is.GreaterThan(0f), where);
+                    Assert.That(Mathf.Abs(Vector3.Dot(to, right) / far), Is.LessThan(half * 16f / 9f * 0.96f), where);
+                    Assert.That(Mathf.Abs(Vector3.Dot(to, up) / far), Is.LessThan(half), where);
+                }
+        }
+
+        [Test]
+        public void TheRoomsOwnPictureStaysAsItWas()
+        {
+            Vector3 at = new Vector3(-0.70f, 2.35f, -5.75f), look = new Vector3(-0.95f, 0.65f, 0.6f), was = at, saw = look;
+            Lookout.Keep(ref at, ref look, 40.1f, 16f / 9f, -Floor.Wide);
+            Assert.That((at - was).magnitude, Is.LessThan(0.4f), "nearly");
+            Assert.That(Vector3.Dot((look - at).normalized, (saw - was).normalized), Is.GreaterThan(0.999f));
+            was = at = new Vector3(2.6f, 2.35f, -1.3f); saw = look = new Vector3(-0.3f, 0.75f, 0.2f);
+            Lookout.Keep(ref at, ref look, 51f, 16f / 9f, -Floor.Wide);
+            Assert.That(at == was && look == saw, "from the inside it's left alone");
+        }
+
         [Test]
         public void TheBarIsOnTheLivingRoomsSideAndLooksIntoTheKitchen()
         {

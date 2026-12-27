@@ -500,7 +500,7 @@ namespace Den
         {
             float aspect = Mathf.Max(0.5f, cam.aspect);
             Vector3 toAt, toLook;
-            float toFov = 40f, near = 0.06f;
+            float toFov = 40f, near = 0.06f, kept = 1f;
             if (shot == Shot.Tv)
             {
                 // Straight in front of the glass, which fills the picture but for a bit of the set.
@@ -595,16 +595,18 @@ namespace Den
                 // The same picture as Art/Den/look.py room: high enough to see over the couch, and all of the bar.
                 toAt = new Vector3(-0.70f + mid.x * 0.14f, 2.35f, -5.75f + mid.y * 0.06f);
                 toLook = new Vector3(-0.95f + mid.x * 0.20f, 0.65f, 0.6f + mid.y * 0.06f);
-                float front = -5.95f;
+                float front = -5.95f, roof = Floor.Tall - Lookout.Under;
                 if (view == View.Both)
                 {
-                    // Some in here and some in the nook: from behind that, like a doll's house.
-                    float back = 1f - Q.Ease(40f, 90f, Mathf.Abs(Yaw));
+                    // Some in here and some in the nook: from behind that, like a doll's house. Not once it's turned: then there'd be nothing where the walls are missing.
+                    float back = 1f - Q.Ease(10f, 35f, Mathf.Abs(Yaw));
                     toAt += new Vector3(0.30f, 0.60f, -1.30f) * back;
                     toLook += new Vector3(0.40f, -0.05f, -1.50f) * back;
                     front -= 1.3f * back;
+                    roof = Mathf.Lerp(roof, 3.1f, back);
+                    kept = 1f - back;
                 }
-                if (Yaw != 0f || rise != 0f) Orbit(ref toAt, ref toLook, ref toFov, mid, front);
+                if (Yaw != 0f || rise != 0f) Lookout.Orbit(ref toAt, ref toLook, ref toFov, mid, front, Yaw, rise, roof);
             }
             // Into the picture of the nook and out of it there's a cut: on the way round everybody would get dizzy. The kitchen's is next to the room's, unless that has been turned.
             View there = shot == Shot.Table || shot == Shot.Shelf || shot == Shot.Room && AtNook ? View.Nook : shot == Shot.Fridge || shot == Shot.Door || shot == Shot.Room && view == View.Kitchen && Mathf.Abs(Yaw) > 30f ? View.Kitchen : View.Room;
@@ -612,22 +614,40 @@ namespace Den
             int whose = shot == Shot.Table ? whom : -1;
             if (whose >= 0 && through >= 0 && whose != through) placed = false; // two who take turns to look at their cards
             through = whose;
-            if (!placed) { placed = true; at = toAt; look = toLook; fov = toFov; atSpeed = lookSpeed = Vector3.zero; }
+            float edge = view == View.Kitchen ? Floor.KitchenLeft : -Floor.Wide;
+            bool cut = !placed;
+            if (cut) { placed = true; at = toAt; look = toLook; fov = toFov; atSpeed = lookSpeed = Vector3.zero; keep = kept; left = edge; }
             float time = shot == Shot.Room ? Mathf.Lerp(0.42f, 0.07f, Mathf.Clamp01(turning * 4f)) : 0.34f;
             turning = Mathf.Max(0f, turning - dt);
             at = Vector3.SmoothDamp(at, toAt, ref atSpeed, time, 50f, Mathf.Max(dt, 1e-4f));
             look = Vector3.SmoothDamp(look, toLook, ref lookSpeed, time * 0.8f, 50f, Mathf.Max(dt, 1e-4f));
             fov = Mathf.Lerp(fov, toFov, 1f - Mathf.Exp(-dt * 5f));
             Arrived = (at - toAt).magnitude < near;
-            cam.transform.position = at;
-            cam.transform.rotation = Quaternion.LookRotation(look - at);
+            Vector3 eye = at, way = look;
+            if (there != View.Nook)
+            {
+                // Never past the edges of the gap where the near wall is missing.
+                keep = Mathf.MoveTowards(keep, kept, dt * 4f);
+                left = Mathf.MoveTowards(left, edge, dt * 3f);
+                int few = 0;
+                for (int p = 0; p < Kids.Length; p++) if (party.Guests[p].Here && (Ours >> p & 1) != 0 && !inside[p] && !cooks[p]) ours[few++] = party.Guests[p].At;
+                float over = Lookout.Aside(at, look, fov, aspect, left, ours, few);
+                aside = cut ? over : Mathf.Lerp(aside, over, 1f - Mathf.Exp(-dt * 9f));
+                eye.x += aside; way.x += aside;
+                Lookout.Keep(ref eye, ref way, fov, aspect, left);
+                eye = Vector3.Lerp(at, eye, keep); way = Vector3.Lerp(look, way, keep);
+            }
+            cam.transform.position = eye;
+            cam.transform.rotation = Quaternion.LookRotation(way - eye);
             cam.fieldOfView = fov;
-            Walls(Within(at));
+            Walls(there == View.Nook || eye.z > Lookout.Shut);
         }
 
         bool walled;
+        float keep = 1f, left = -Floor.Wide, aside; // how much of Lookout.Keep it does, where the gap ends for it, and how far to the right it has gone to see everybody
+        readonly Vector2[] ours = new Vector2[Party.Most];
 
-        static bool Within(Vector3 at) => at.z > -Floor.Deep + 0.05f || at.z > -Floor.Deep - Floor.NookDeep && at.y < Floor.NookTall && at.x > Floor.NookLeft && at.x < Floor.NookRight;
+        static bool Within(Vector3 at) => at.z > Lookout.Shut || at.z > -Floor.Deep - Floor.NookDeep && at.y < Floor.NookTall && at.x > Floor.NookLeft && at.x < Floor.NookRight;
 
         /// <summary>The near wall is only there for whoever is on this side of it.</summary>
         void Walls(bool within)
@@ -635,20 +655,6 @@ namespace Den
             walled = within;
             foreach (var r in behind) if (r.enabled != within) r.enabled = within;
             Games.Shelved = within;
-        }
-
-        /// <summary>Round the room: outside it in front, where a wall is missing, and along the other walls on the inside.</summary>
-        void Orbit(ref Vector3 toAt, ref Vector3 toLook, ref float toFov, Vector2 mid, float front)
-        {
-            float round = Q.Ease(20f, 85f, Mathf.Abs(Yaw));
-            Vector3 away = toAt - toLook, hub = Vector3.Lerp(toLook, new Vector3(mid.x * 0.5f, 0.80f, mid.y * 0.5f), round);
-            Vector2 to = Turned(new Vector2(away.x, away.z), Yaw);
-            float k = 1f;
-            if (to.x != 0f) k = Mathf.Min(k, ((to.x > 0f ? 2.6f : -2.6f) - hub.x) / to.x);
-            if (to.y != 0f) k = Mathf.Min(k, ((to.y > 0f ? 1.75f : front) - hub.z) / to.y);
-            toLook = hub;
-            toAt = new Vector3(hub.x + to.x * k, Mathf.Clamp(toAt.y + rise, Mathf.Lerp(0.9f, 1.85f, round), Mathf.Lerp(Mathf.Max(3.1f, toAt.y), 2.4f, round)), hub.z + to.y * k);
-            toFov = Mathf.Lerp(toFov, Mathf.Min(68f, toFov * 1.42f), round);
         }
 
         const float TvFill = 0.88f;
