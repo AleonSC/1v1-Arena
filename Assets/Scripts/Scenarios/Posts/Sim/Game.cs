@@ -8,6 +8,7 @@ namespace Posts.Sim
     {
         /// <summary>Y or A: something bigger is coming. N: 1 high, 2 low.</summary>
         Load,
+        /// <summary>M: 1 if it only pretends, 2 if it came in place of another one.</summary>
         Throw,
         /// <summary>Who has been hit. M: 1 if it was a counter.</summary>
         Hit,
@@ -146,8 +147,16 @@ namespace Posts.Sim
             else if (f.Loaded == 1 && s.High || f.Loaded == 2 && s.Low) f.LoadLeft = Rules.Combo; // for as long as it is held
             else if (f.Loaded != 0 && (f.LoadLeft -= dt) <= 0f) f.Loaded = 0;
 
+            if (s.Fake && f.CanFake && (left || right || high || low))
+            {
+                // In place of the one that is coming. There is no time for two buttons: a hook or a kick alone comes from the other side
+                var kind = f.Loaded == 1 ? Blow.Hook : f.Loaded == 2 ? Blow.Kick : Blow.Jab;
+                int hand = left ? 0 : right ? 1 : 1 - f.Hand;
+                if (kind != f.Limbs[f.Hand].Kind || hand != f.Hand) { Fake(f, kind, hand); return; }
+            }
             if (!left && !right) return;
-            f.Queued = (f.Loaded == 1 ? (int)Blow.Hook : f.Loaded == 2 ? (int)Blow.Kick : (int)Blow.Jab) + (left ? 0 : 3);
+            if (s.Fake && s.Dodge) f.Queued = left ? 6 : 7;
+            else f.Queued = (f.Loaded == 1 ? (int)Blow.Hook : f.Loaded == 2 ? (int)Blow.Kick : (int)Blow.Jab) + (left ? 0 : 3);
             f.QueuedFor = 0f;
             f.Loaded = 0;
         }
@@ -158,7 +167,8 @@ namespace Posts.Sim
         {
             var s = f.Held;
             float was = f.Fallen;
-            f.T += dt;
+            float more = f.Rushed && f.Hitting ? dt * (Rules.Rush - 1f) : 0f;
+            f.T += dt + more; f.Limbs[f.Hand].T += more;
             for (int k = 0; k < 4; k++) { f.Limbs[k].T += dt; f.Limbs[k].Broken += dt; }
             f.SinceHurt += dt; f.SinceBefore += dt; f.Cut += dt; f.SinceBlock += dt; f.SinceDodge += dt;
             f.Edge = Mathf.Max(0f, f.Edge - dt);
@@ -170,7 +180,7 @@ namespace Posts.Sim
             switch (f.Act)
             {
                 case Act.Stand:
-                    if (s.Dodge && f.SinceDodge > Rules.Again && !Over) { f.Change(Act.Dodge); Tell(Ev.Dodge, f.Who); }
+                    if (s.Dodge && f.SinceDodge > Rules.Again && !Over) { f.Change(Act.Dodge); if (!s.Fake) Tell(Ev.Dodge, f.Who); }
                     break;
                 case Act.Dodge:
                     if (!s.Dodge || Over) { f.Change(Act.Stand); f.SinceDodge = 0f; break; }
@@ -186,6 +196,7 @@ namespace Posts.Sim
                     if (f.T >= Rules.HopFor) { f.Change(s.Dodge && !Over ? Act.Dodge : Act.Stand); f.SinceDodge = 0f; }
                     break;
                 case Act.Blow:
+                    if (f.Hitting && f.Limbs[f.Hand].Test && f.T >= Rules.Pull) { BreakOff(f); f.Change(Act.Stand); break; }
                     float after = f.T - Rules.Lands[(int)f.Limbs[f.Hand].Kind] - f.Late;
                     if (after >= Rules.Free[(int)f.Limbs[f.Hand].Kind]) f.Change(Act.Stand);
                     break;
@@ -205,32 +216,46 @@ namespace Posts.Sim
             if (f.Strain >= 1f && f.Ready && !Over) { f.Change(Act.Wobble); f.Loaded = 0; f.Queued = -1; Tell(Ev.Wobble, f.Who, 0, 0, Poses[f.Who].Heart); }
 
             // The arms
-            bool up = s.Block && f.Act == Act.Stand && !Over;
+            bool up = s.Block && f.Ready && !Over;
             f.Guard = Mathf.MoveTowards(f.Guard, up ? 1f : 0f, dt / (up ? Rules.Raise : 0.15f));
-            f.Aim = Vector2.MoveTowards(f.Aim, up ? Vector2.ClampMagnitude(s.Move, 1f) : Vector2.zero, dt / 0.09f);
+            f.Aim = Vector2.MoveTowards(f.Aim, up ? Vector2.ClampMagnitude(s.Arms, 1f) : Vector2.zero, dt / 0.09f);
 
-            if (f.Queued >= 0 && Can(f, Hand(f.Queued))) Throw(f, Kind(f.Queued), Hand(f.Queued));
+            if (f.Queued < 0) return;
+            bool test = f.Queued > 5;
+            int hand = test ? f.Queued - 6 : Hand(f.Queued);
+            if (Can(f, hand)) Throw(f, test ? Blow.Jab : Kind(f.Queued), hand, test ? 1 : 0);
         }
 
         /// <summary>Is that hand free? Nobody hits while they block.</summary>
         static bool Can(Fighter f, int hand)
         {
-            if (f.Act == Act.Dodge) return true;
-            if (f.Act == Act.Stand) return !f.Held.Block;
+            if (f.Ready) return !f.Held.Block;
             if (f.Act != Act.Blow || hand == f.Hand || f.Held.Block) return false;
             int k = (int)f.Limbs[f.Hand].Kind;
             return f.T >= Rules.Lands[k] + Rules.Next[k] + f.Late;
         }
 
-        void Throw(Fighter f, Blow kind, int hand)
+        /// <summary>That one never gets there.</summary>
+        static void BreakOff(Fighter f) { f.Limbs[f.Hand].Went = Went.Stopped; f.Limbs[f.Hand].Broken = 0f; }
+
+        /// <summary>Not that one: this one.</summary>
+        void Fake(Fighter f, Blow kind, int hand)
+        {
+            BreakOff(f);
+            f.Trick = 0f; f.Loaded = 0;
+            Throw(f, kind, hand, 2);
+        }
+
+        /// <summary>how: 1 if it only pretends, 2 if it comes in place of another one.</summary>
+        void Throw(Fighter f, Blow kind, int hand, int how)
         {
             f.Limbs[2 + hand] = f.Limbs[hand];
             if (f.Limbs[hand].Broken > 1f) f.Limbs[2 + hand].Broken = 0f;
-            f.Limbs[hand] = new Limb { Kind = kind, Spot = kind == Blow.Kick ? Stance.Shin(hand) : Stance.Face, Broken = 9f };
+            f.Limbs[hand] = new Limb { Kind = kind, Spot = kind == Blow.Kick ? Stance.Shin(hand) : Stance.Face, Broken = 9f, Test = how == 1 };
             f.Change(Act.Blow);
-            f.Hand = hand; f.Late = 0f; f.Queued = -1;
-            f.Strain = Mathf.Min(1f, f.Strain + Rules.Throwing[(int)kind]);
-            Tell(Ev.Throw, f.Who, (int)kind + 3 * hand, 0, Poses[f.Who].At[Stance.Fist(kind, hand)]);
+            f.Hand = hand; f.Late = 0f; f.Queued = -1; f.Rushed = how == 2;
+            f.Strain = Mathf.Min(1f, f.Strain + (how == 1 ? Rules.Testing : Rules.Throwing[(int)kind]));
+            Tell(Ev.Throw, f.Who, (int)kind + 3 * hand, how, Poses[f.Who].At[Stance.Fist(kind, hand)]);
         }
 
         /// <summary>The body goes where the stick is, on a spring, for as long as it can keep its balance.</summary>
@@ -271,7 +296,7 @@ namespace Posts.Sim
             if (it.Act == Act.Out || it.Clear(kind)) return Went.Air;
             if (!it.Blocking) return Went.Hit;
             var aim = it.Aim;
-            if (aim.magnitude < Rules.Push) return Went.Blocked;
+            if (aim.magnitude < Rules.Push || aim.y > Mathf.Abs(aim.x) * 1.1f) return Went.Blocked; // up: both arms in front of the face
             // Their left hand comes from this one's right
             float side = hand == Fighter.Left ? aim.x : -aim.x;
             bool fits = kind == Blow.Kick ? -aim.y >= Rules.Push && -aim.y >= Mathf.Abs(aim.x) : side >= Rules.Push && side >= Mathf.Abs(aim.y) * 0.9f;
@@ -312,6 +337,7 @@ namespace Posts.Sim
                 by.Late = Rules.Whiff[k];
                 by.Strain = Mathf.Min(1f, by.Strain + Rules.Missing[k]);
                 it.Edge = Rules.Edge;
+                Gain(it, Rules.Dodged);
                 Tell(Ev.Miss, it.Who, n, it.Away < Rules.Close ? 1 : 0, at, way);
                 return;
             }
@@ -321,6 +347,7 @@ namespace Posts.Sim
                 if (went == Went.Aimed) { by.Late = Rules.Parried; by.Strain = Mathf.Min(1f, by.Strain + Rules.Missing[k]); it.Edge = Rules.Edge; }
                 it.Health = Mathf.Max(0f, it.Health - hurts * (went == Went.Aimed ? Rules.Aimed : went == Went.Blocked ? Rules.Block : Rules.Wrong));
                 if (went != Went.Aimed) it.Strain = Mathf.Min(1f, it.Strain + Rules.Shaken[k] * Rules.Pushed);
+                if (went != Went.Wrong) Gain(it, went == Went.Aimed ? Rules.Parry : Rules.Covered);
                 it.SinceBlock = 0f;
                 Stop = Mathf.Max(Stop, went == Went.Aimed ? 4 : 2);
                 Tell(Ev.Block, it.Who, n, (int)went, at, way);
@@ -328,13 +355,14 @@ namespace Posts.Sim
             }
             bool swaying = it.Act == Act.Wobble;
             by.Edge = 0f;
+            Gain(by, Rules.Landed[k]);
             if (counter) hurts *= Rules.Counter;
             if (swaying) hurts *= Rules.Exposed;
             if (l.Kind == Blow.Kick && it.Low > 0.5f) hurts *= Rules.Crouched;
             it.Health = Sudden ? 0f : Mathf.Max(0f, it.Health - hurts);
             it.Strain = swaying ? 0.35f : Mathf.Min(1f, it.Strain + Rules.Shaken[k] + (it.Act == Act.Hop ? Rules.Midair : 0f));
             // Whatever they were about to do, they aren't any more
-            if (it.Act == Act.Blow && it.Limbs[it.Hand].Went == Went.Coming && it.T < Rules.Lands[(int)it.Limbs[it.Hand].Kind]) { it.Limbs[it.Hand].Went = Went.Stopped; it.Limbs[it.Hand].Broken = 0f; }
+            if (it.Act == Act.Blow && it.Limbs[it.Hand].Went == Went.Coming && it.T < Rules.Lands[(int)it.Limbs[it.Hand].Kind]) BreakOff(it);
             it.Knocked = it.Act == Act.Hop ? Mathf.Clamp01(it.T / Rules.HopFor) : 0f;
             it.Change(Act.Hurt);
             Struck(it, n);
@@ -342,6 +370,8 @@ namespace Posts.Sim
             Stop = Mathf.Max(Stop, Rules.Stops[k] + (counter ? 3 : 0));
             Tell(Ev.Hit, it.Who, n, counter ? 1 : 0, at, way);
         }
+
+        static void Gain(Fighter f, float much) => f.Trick = Mathf.Min(1f, f.Trick + much);
 
         static void Struck(Fighter f, int n)
         {

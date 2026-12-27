@@ -17,7 +17,7 @@ namespace Den
 
         readonly VectorPicture lines = new VectorPicture();
         readonly RenderTexture drawn, picture;
-        readonly Material ink, glass;
+        readonly Material ink, glow, glass;
         readonly Camera eye;
         readonly DenModel room;
         readonly Transform stick;
@@ -38,6 +38,7 @@ namespace Den
             drawn = new RenderTexture(Wide, Tall, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear) { name = "Arcade", antiAliasing = 4, hideFlags = HideFlags.DontSave };
             picture = new RenderTexture(Wide, Tall, 0, RenderTextureFormat.ARGB32) { name = "Arcade glass", useMipMap = true, autoGenerateMips = true, filterMode = FilterMode.Trilinear, anisoLevel = 4, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
             ink = new Material(Resources.Load<Shader>("Den/DenVector")) { hideFlags = HideFlags.DontSave };
+            glow = new Material(Resources.Load<Shader>("Den/DenVectorGlass")) { hideFlags = HideFlags.DontSave };
             glass = DenLook.Screen();
             glass.SetFloat("_Show", 2f);
             glass.SetTexture("_Menu", picture);
@@ -116,7 +117,7 @@ namespace Den
             mesh.SetSubMesh(0, new SubMeshDescriptor(0, lines.Count), Quietly);
             mesh.bounds = new Bounds(Vector3.zero, new Vector3(VectorSector.ViewWide, VectorSector.ViewTall, 2f)); // what's outside of the picture isn't seen
             eye.Render();
-            Graphics.Blit(drawn, picture, ink, 1);
+            Graphics.Blit(drawn, picture, glow);
         }
 
         static readonly string[] Bulbs = { "Bulb0", "Bulb1", "Bulb2" };
