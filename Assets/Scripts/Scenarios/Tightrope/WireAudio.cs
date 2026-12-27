@@ -62,6 +62,7 @@ namespace Wire
                     duck = Mathf.Max(duck, 0.4f);
                     break;
                 case Happening.Clash: Shot(Any(WireNoise.Clash1, 2), 0.95f); duck = Mathf.Max(duck, 0.3f); break;
+                case Happening.Block: Shot(Any(WireNoise.Clash1, 2), 0.9f, pan * 0.6f, 0.8f); duck = Mathf.Max(duck, 0.25f); break; // the same bamboo, held tight
                 case Happening.Fall: Shot(WireNoise.Yell, 0.75f * near, pan, m.Who == 0 ? 0.94f : 1.08f, 0.02f); Shot(WireNoise.Gong, 0.5f, 0f, 1f, 0f); duck = 1f; break;
                 case Happening.TimeUp: Shot(WireNoise.Gong, 0.75f, 0f, 1f, 0f); duck = 1f; break;
             }

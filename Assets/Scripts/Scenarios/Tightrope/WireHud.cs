@@ -24,6 +24,7 @@ namespace Wire
             {
                 case Happening.Hit: News(1 - m.Who, "HIT!", Yellow); News(m.Who, "OUCH!", Red); break;
                 case Happening.Clash: News(0, "CLASH!", Pale); News(1, "CLASH!", Pale); break;
+                case Happening.Block: News(m.Who, "BLOCKED!", Green); News(1 - m.Who, "BLOCKED", UI.Muted, 0.7f); break;
                 case Happening.Whiff: if (s.Gap > Rules.Reach) News(m.Who, "TOO FAR", UI.Muted, 0.7f); break;
                 case Happening.Gust: News(0, "THE WIND IS RISING", Pale, 2.6f); News(1, "THE WIND IS RISING", Pale, 2.6f); break;
             }
