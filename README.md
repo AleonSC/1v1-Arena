@@ -457,7 +457,7 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 | Ask again, harder | R | U | X |
 | Bend down | C | H | B |
 
-1. **Before the stop (28 seconds):** ten pieces lie about in the open. The driver stuffs them into 16 hiding spots, and learns their story. The officer brings a dog, a crowbar or a headset.
+1. **Before the stop (45 seconds):** ten pieces lie about in the open. The driver stuffs them into 16 hiding spots, two or three to a spot, and learns their story. The officer brings a dog, a crowbar or a headset.
 2. **The stop (2½ minutes):** the officer asks five questions and runs the papers. The driver answers, stalls, and gets every piece back out and over the railing while the officer can't look. The far window opens with the first question.
 
 - **The driver wins** once all ten are in the river, or when time runs out. **The officer wins** by seeing it, by finding a piece, or with five answers and the papers: then they keep the car.
@@ -1756,6 +1756,7 @@ In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot shops. Goods and 
 All in `Scenarios/Cause/Sim/Rules.cs`:
 - `HideSeconds`, `StopSeconds`, `LookSeconds` — how long each part lasts
 - `Pieces` — how much there is; each needs a place in `Car.Loose`
+- `Holds` in `Car.Spots` — how many go into a hiding spot; each needs a place in `CauseWagon.others`
 - `TakeTime`, `OutAgain`, `ThrowTime` — how fast the driver's hands are
 - `Seen…`, `SureTime`, `Cone`, `SightRange`, `GlimpseWorth` — how plain a piece is to see, how long until the officer is sure, and what a glimpse is worth
 - `Questions`, `AnswerTime`, `StallTime`, `PapersAfter`, `PapersTime` — the talk
