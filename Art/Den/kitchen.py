@@ -39,7 +39,7 @@ def Room(m, wall, block):
     paper = dict(paper=('Plaster', BUTTER), planks=('Paint', CREAMY), rail='#d8c9a4')
     wall(m, move(-LEFT, DEEP, 0) @ turn(z=-90), FAR + DEEP, [], **paper); wall(m, move(-LEFT, -FAR, 0) @ turn(z=180), RIGHT - LEFT, [], **paper)
     wall(m, move(-RIGHT, -DEEP, 0) @ turn(z=90), 2 * DEEP, [(DEEP - b, DEEP - a, y, OPEN) for a, b, y in ((WAY0, WAY1, 0), (HATCH0, HATCH1, BAR - 0.015))], **paper)
-    m.quad([spot(RIGHT, FAR, TALL), spot(LEFT, FAR, TALL), spot(LEFT, -DEEP, TALL), spot(RIGHT, -DEEP, TALL)], 'Plaster', '#ece5d4')
+    m.quad([spot(RIGHT, FAR, TALL), spot(LEFT, FAR, TALL), spot(LEFT, -DEEP, TALL), spot(RIGHT, -DEEP, TALL)][::-1], 'Plaster', '#ece5d4', cuts=3)
     Openings(m, block); Lino(m); Lamp(m)
     k = Model('Counter'); Above(k, block); Counter(k, block); Fridge(k, block); Micro(k, block); m.merge(k, PLACE)
     k = Model('Boards'); Boards(k, block); m.merge(k, move(7.23, -2.82, 0) @ turn(z=90))  # onto the end wall
