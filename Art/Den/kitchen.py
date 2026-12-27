@@ -7,15 +7,16 @@ Whatever stands along the far side has numbers of its own, by the counter: PLACE
 """
 import random
 from base import *
+from props import rounded
 from stored import plant, stored
 
 LEFT, RIGHT, NEAR, FAR = PLAN['kitchen']  # Floor.cs: from where to where. It's as high as the living room
 HATCH0, HATCH1, OPEN, WAY0, WAY1 = PLAN['hatch']  # what you look through and what you walk through, along the wall, and how high both are
 BAR0, BAR1, BAR, SEAT = PLAN['bar']  # from where to where across the wall, its top, and how high its stools are
-_x, _z, _ = PLAN['counter']; PLACE = move(-_x, -_z, 0) @ turn(z=-90)
+_x, _z, _, END = PLAN['counter']; PLACE = move(-_x, -_z, 0) @ turn(z=-90)
 
 # By the counter's own numbers.
-END, HIGH, Z = -0.62, 2.2, LEFT - _x  # where the counter ends on the left, how high the cupboards go, and the wall at the back
+HIGH, Z = 2.2, LEFT - _x  # how high the cupboards go, and the wall at the back. END is where the counter ends on the left
 FX, FRONT, WIDTH, LOW, TALL_, STEP, SHELF_Z, *SHELVES = PLAN['fridge']
 MX, MFRONT, MWIDE, MTALL, LEAF, WORK_TOP, *PLATE = PLAN['micro']
 EDGE = -3.58  # the worktop's
@@ -43,8 +44,9 @@ def Room(m, wall, block):
     Openings(m, block); Lino(m); Lamp(m)
     k = Model('Counter'); Above(k, block); Counter(k, block); Fridge(k, block); Micro(k, block); m.merge(k, PLACE)
     k = Model('Boards'); Boards(k, block); m.merge(k, move(7.23, -2.82, 0) @ turn(z=90))  # onto the end wall
-    for name, z, y, tilt in (('PosterBroadside', -1.46, 1.66, 1.2), ('PosterSunrise', -1.98, 1.58, -1.4)): picture(m, name, spot(LEFT + 0.012, z, y), 0.44, 0.66, rot=(0, tilt, -90))
+    for name, z, y, tilt in (('PosterBroadside', -1.58, 1.66, 1.2), ('PosterSunrise', -2.10, 1.60, -1.4)): picture(m, name, spot(LEFT + 0.012, z, y), 0.44, 0.66, rot=(0, tilt, -90))
     x, z, a = PLAN['things']['Fern']; m.merge(plant(), standing(x, z, 0, a))
+    x, z, a = PLAN['things']['KitchenTable']; m.merge(Table(), standing(x, z, 0, a))
     Bar(m, block)
     m.part = 'Near'  # only seen from in here
     wall(m, move(-RIGHT, DEEP, 0), RIGHT - LEFT, [], **paper); k = Model('Chart'); Chart(k); m.merge(k, move(-RIGHT + 0.42, DEEP - 0.002, 0), part='Near')
@@ -75,6 +77,20 @@ def BarStool(col):
     for k in range(4):
         a, b = (math.radians(45 + 90 * (k + i)) for i in (0, 1)); z = H * 0.74; r = out(z)
         m.tube([(math.cos(a) * r, math.sin(a) * r, z), (math.cos(b) * r, math.sin(b) * r, z)], 0.0075, 'Panel', wood, seg=8, caps=False)
+    return m
+
+
+def Table():
+    """A small one from a diner: a mint top with a steel band round it, on four steel legs. Its front looks along -y. The catalogue and the shoebox on it are the game's: see shop.py."""
+    m = Model('Table'); w, d, h = PLAN['table']; chrome = '#d5d9dc'
+    m.slab(rounded(w, d, 0.060, 8), 0.030, 'Steel', chrome, m=move(0, 0, h - 0.033), bevel=0.004)
+    m.slab(rounded(w - 0.012, d - 0.012, 0.055, 8), 0.004, 'Gloss', '#9ccabd', m=move(0, 0, h - 0.004), bevel=0.0015)
+    for s in (-1, 1):  # two grooves along the band, and what the legs are fixed to
+        for y in (h - 0.014, h - 0.022): m.box((0, s * (d / 2 + 0.0002), y), (w - 0.13, 0.0016, 0.0030), 'Steel', '#8d9296', smooth=1); m.box((s * (w / 2 + 0.0002), 0, y), (0.0016, d - 0.13, 0.0030), 'Steel', '#8d9296', smooth=1)
+        m.box((0, s * (d / 2 - 0.070), h - 0.055), (w - 0.16, 0.016, 0.044), 'Paint', CREAMY, bevel=0.003, seg=1); m.box((s * (w / 2 - 0.070), 0, h - 0.055), (0.016, d - 0.16, 0.044), 'Paint', CREAMY, bevel=0.003, seg=1)
+        for t in (-1, 1):
+            a, b = Vector((s * (w / 2 - 0.075), t * (d / 2 - 0.075), h - 0.034)), Vector((s * (w / 2 - 0.045), t * (d / 2 - 0.045), 0.012))
+            m.tube([a, b], [0.0155, 0.0120], 'Steel', chrome, seg=16); m.cyl(b + Vector((0, 0, -0.004)), 0.0165, 0.016, 'Rubber', INK, seg=16, bevel=0.002)
     return m
 
 
@@ -115,19 +131,24 @@ def leaf(m, x0, x1, y0, y1, front, col, knob, side):
     if knob: m.lathe([(0.006, 0), (0.006, 0.010), (0.014, 0.016), (0.014, 0.022), (0.008, 0.026), (0, 0.027)], 'Steel', BRASS, c=(cx - side * (w / 2 - 0.020), -front - 0.010, knob), rot=(90, 0, 0), seg=18)
 
 
+def halves(x0, x1):
+    """Two doors side by side that open from the middle: [(from, to, which end the knob is at)]."""
+    mid = (x0 + x1) / 2; return (x0, mid, 1), (mid, x1, -1)
+
+
 def Counter(m, block):
     """Cupboards, the stove and the sink, below one worktop."""
     a, f = FX + WIDTH / 2 + 0.006, EDGE - 0.035
     for x0, x1 in ((a, STOVE[0]), SINK):
         block(m, x0, x1, 0.09, WORK_TOP - 0.03, Z, f - 0.012, 'Paint', shade(CREAMY, 0.9)); block(m, x0, x1, 0, 0.09, Z, f - 0.05, 'Paint', '#5a4632')
-    leaf(m, a, STOVE[0], 0.09, 0.66, f, CREAMY, 0.60, 1); leaf(m, a, STOVE[0], 0.66, WORK_TOP - 0.03, f, CREAMY, None, 1); block(m, a + 0.14, STOVE[0] - 0.14, 0.738, 0.750, f, f + 0.034, 'Steel', STEEL, bevel=0.005)
-    leaf(m, SINK[0], SINK[1], 0.09, WORK_TOP - 0.03, f, CREAMY, 0.70, -1)
+    for x0, x1, side in halves(a, STOVE[0]): leaf(m, x0, x1, 0.09, 0.66, f, CREAMY, 0.60, side); leaf(m, x0, x1, 0.66, WORK_TOP - 0.03, f, CREAMY, None, 1); block(m, (x0 + x1) / 2 - 0.08, (x0 + x1) / 2 + 0.08, 0.738, 0.750, f, f + 0.034, 'Steel', STEEL, bevel=0.005)
+    for x0, x1, side in halves(*SINK): leaf(m, x0, x1, 0.09, WORK_TOP - 0.03, f, CREAMY, 0.70, side)
     # A tea towel over the sink's door.
-    x = -(SINK[0] + SINK[1]) / 2 - 0.02; m.box((x, -f - 0.022, 0.62), (0.17, 0.006, 0.36), 'Cloth', '#e9e3d2', bevel=0.003)
+    x = -SINK[0] - (SINK[1] - SINK[0]) / 4 + 0.02; m.box((x, -f - 0.022, 0.62), (0.17, 0.006, 0.36), 'Cloth', '#e9e3d2', bevel=0.003)
     for z in (0.47, 0.50, 0.74): m.box((x, -f - 0.0256, z), (0.171, 0.0012, 0.014), 'Cloth', TOMATO, smooth=1)
     block(m, a, STOVE[0], WORK_TOP - 0.03, WORK_TOP, Z, EDGE, 'Panel', BOARD, bevel=0.005)
     # Round the sink: a basin let into the worktop, and what's needed to get something clean.
-    x0, x1 = SINK; s0, s1, b0, b1 = x0 + 0.055, x1 - 0.045, Z + 0.13, EDGE - 0.075
+    x0, x1 = SINK; s0, s1, b0, b1 = x0 + 0.060, x0 + 0.430, Z + 0.13, EDGE - 0.075
     for u0, u1, v0, v1 in ((x0, s0, Z, EDGE), (s1, x1, Z, EDGE), (s0, s1, Z, b0), (s0, s1, b1, EDGE)): block(m, u0, u1, WORK_TOP - 0.03, WORK_TOP, v0, v1, 'Panel', BOARD)
     t = 0.010; deep = 0.15
     for u0, u1, v0, v1 in ((s0 - t, s1 + t, b0 - t, b0), (s0 - t, s1 + t, b1, b1 + t), (s0 - t, s0, b0, b1), (s1, s1 + t, b0, b1)): block(m, u0, u1, WORK_TOP - deep, WORK_TOP + 0.004, v0, v1, 'Steel', '#c4c8cb', bevel=0.002, seg=1)
@@ -135,7 +156,7 @@ def Counter(m, block):
     c = spot((s0 + s1) / 2, Z + 0.075, WORK_TOP); m.cyl(c + Vector((0, 0, 0.012)), 0.024, 0.024, 'Steel', '#d5d9dc', seg=20, bevel=0.004)
     m.tube([c + Vector(p) for p in ((0, 0, 0.02), (0, 0, 0.20), (0, -0.035, 0.255), (0, -0.095, 0.262), (0, -0.135, 0.225), (0, -0.138, 0.195))], 0.0095, 'Steel', '#d5d9dc', seg=12, smooth_path=5)
     for s, col in ((-1, '#c0392f'), (1, '#2a6fb0')): q = c + Vector((s * 0.075, 0, 0)); m.cyl(q + Vector((0, 0, 0.016)), 0.013, 0.032, 'Steel', '#d5d9dc', seg=16); m.box(q + Vector((0, -0.010, 0.036)), (0.014, 0.050, 0.009), 'Steel', '#d5d9dc', bevel=0.003); m.cyl(q + Vector((0, 0, 0.042)), 0.005, 0.003, 'Paint', col, seg=12)
-    q = spot(x1 - 0.026, EDGE - 0.12, WORK_TOP); m.lathe([(0.021, 0), (0.023, 0.006), (0.023, 0.075), (0.012, 0.098), (0.009, 0.112)], 'Gloss', '#4fae5a', c=q, seg=20); m.cyl(q + Vector((0, 0, 0.121)), 0.008, 0.020, 'Plastic', WHITE, seg=14)
+    q = spot(s1 + 0.045, Z + 0.10, WORK_TOP); m.lathe([(0.021, 0), (0.023, 0.006), (0.023, 0.075), (0.012, 0.098), (0.009, 0.112)], 'Gloss', '#4fae5a', c=q, seg=20); m.cyl(q + Vector((0, 0, 0.121)), 0.008, 0.020, 'Plastic', WHITE, seg=14)
     m.box(spot(x0 + 0.030, EDGE - 0.10, WORK_TOP + 0.011), (0.044, 0.075, 0.022), 'Cloth', '#e8c93a', bevel=0.004, rot=(0, 0, 8)); m.box(spot(x0 + 0.030, EDGE - 0.10, WORK_TOP + 0.025), (0.043, 0.074, 0.007), 'Cloth', '#3f7a4d', bevel=0.002, rot=(0, 0, 8))
     Stove(m, block)
 
@@ -218,8 +239,9 @@ def Above(m, block):
     for j in range(5):
         for i in range(n): m.box(spot(a + (i + 0.5) * w, Z + 0.0065, WORK_TOP + 0.010 + 0.058 + j * 0.1175), (w - 0.005, 0.009, 0.1125), 'Gloss', shade('#f4efe2' if (i * 3 + j * 5) % 11 else '#8fc0b4', r.uniform(0.95, 1.0)), bevel=0.0025, seg=1)
     f = Z + 0.30; y0, y1 = 1.47, HIGH - 0.10
-    for x0, x1, side in ((a, STOVE[0], 1), (SINK[0], SINK[1], -1)):
-        block(m, x0, x1, y0, y1, Z, f - 0.011, 'Paint', shade(CREAMY, 0.9)); leaf(m, x0, x1, y0, y1, f, CREAMY, y0 + 0.055, side)
+    for x0, x1 in ((a, STOVE[0]), SINK):
+        block(m, x0, x1, y0, y1, Z, f - 0.011, 'Paint', shade(CREAMY, 0.9))
+        for u0, u1, side in halves(x0, x1): leaf(m, u0, u1, y0, y1, f, CREAMY, y0 + 0.055, side)
     block(m, a - 0.004, END, y1, y1 + 0.030, Z, f + 0.016, 'Paint', '#d8c9a4', bevel=0.008)
     x0, x1 = STOVE; mid = (x0 + x1) / 2  # the hood
     q = [(-0.225, 0), (0.225, 0), (0.225, 0.05), (0.095, 0.27), (-0.095, 0.27), (-0.225, 0.05)]; m.slab(q, 0.33, 'Steel', '#c4c8cb', m=Matrix.Translation(spot(mid, Z + 0.006, 1.52)) @ turn(x=90), bevel=0.006)
@@ -237,7 +259,7 @@ def Above(m, block):
 
 def Boards(m, block):
     """What's to eat, chalked up, and a shelf with the mugs."""
-    x, q = END, -2.93; frame = Matrix.Translation(spot(x - 0.010, q, 1.36)) @ turn(z=90); keep, m.place = m.place, m.place @ frame
+    x, q = -0.62, -2.93; frame = Matrix.Translation(spot(x - 0.010, q, 1.36)) @ turn(z=90); keep, m.place = m.place, m.place @ frame
     m.box((0, 0, 0), (0.50, 0.022, 0.46), 'Panel', '#7c4f2e', bevel=0.005); m.box((0, -0.0095, 0), (0.45, 0.006, 0.41), 'Paint', '#26302c', bevel=0.001, seg=1); chalk = lambda words, x_, y, s, col='#e6e2d4', rot=0: m.text(words, (x_, -0.0128, y), s, 'Paint', col, deep=0.0004, rot=(90, rot, 0), fine=3)
     chalk('EAT FIRST,', 0, 0.135, 0.066, '#f6d99a', 1.5); chalk('WIN LATER', 0, 0.065, 0.066, '#f6d99a', 1.5)
     for k, words in enumerate(('PIZZA  WINGS', 'MAC  SODA', 'ONE EACH!')): chalk(words, 0, -0.018 - 0.056 * k, 0.040, '#e6e2d4' if k < 2 else '#e88a7a', -1)

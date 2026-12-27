@@ -128,7 +128,7 @@ public partial class GameManager
         if (den.Find(Floor.OnShelf(picking) + new Vector3(0f, 0.15f, 0f), out var top)) Pixel.Arrow(top / UI.Scale - new Vector2(0f, Pixel.Tick(0.6f) ? 0f : 6f), 26f, 2, Pixel.Gold);
         bool padded = Controls.WalksOnPad(Devices(cook)), second = Devices(cook) == 1;
         string how = padded ? "Stick to choose, A to eat it, Y to leave" : second ? "Arrows to choose, Enter to eat it, down again to leave" : "WASD to choose, Space to eat it, or click  ·  Esc to leave";
-        Pixel.Say(new Rect(34, h - 60, w - 68, 40), $"{UI.Colored(left > 0 ? "One snack a match, and everybody can see what you had" : $"It's in the catalogue on the carpet, for {Catalogue.Money(dish.Price)}", Pixel.Gold)}  ·  {how}", 34, Color.white, TextAnchor.MiddleLeft);
+        Pixel.Say(new Rect(34, h - 60, w - 68, 40), $"{UI.Colored(left > 0 ? "One snack a match, and everybody can see what you had" : $"It's in the catalogue on the kitchen table, for {Catalogue.Money(dish.Price)}", Pixel.Gold)}  ·  {how}", 34, Color.white, TextAnchor.MiddleLeft);
     }
 
     // ------------------------------------------------------------------ what you hear

@@ -1,11 +1,11 @@
 """Pictures for whoever works on the room, into work/: python3 look.py room|window|door|NAME [open] [samples]    open: the front door is"""
 from base import *
-import cabinet, games, kitchen, nook, polaroid, props, room
+import cabinet, games, kitchen, nook, polaroid, props, room, shop
 
 # Where from and where to (x, y, z as in Unity), and how wide.
 VIEWS = {
     'near': ((0.3, 2.05, 1.7), (-0.1, 0.95, -2.2), 58), 'window': ((-2.2, 1.75, -0.6), (2.6, 1.1, 0.55), 45), 'door': ((-1.5, 1.7, -1.6), (-2.2, 1.05, 2.4), 45), 'room': ((-0.70, 2.35, -5.75), (-0.95, 0.65, 0.6), 40), 'left': ((1.9, 1.75, -0.9), (-3.3, 0.95, 0.2), 58), 'right': ((-0.9, 1.7, -1.6), (2.6, 0.9, 0.6), 60),
-    'kitchen': ((-3.90, 1.75, -4.35), (-4.02, 0.92, 0.6), 44), 'fridge': ((-3.53, 1.30, 0.63), (-4.81, 0.93, 0.79), 50), 'counter': ((-3.6, 1.65, -1.9), (-4.5, 0.95, 0.6), 62), 'bar': ((-0.9, 1.75, -1.0), (-3.3, 0.85, -0.95), 58), 'stool': ((-2.56, 1.38, -1.80), (-3.6, 0.95, -1.35), 66), 'tiny': ((-2.45, 1.40, -1.35), (-3.12, 1.08, -1.62), 44), 'hall': ((0.2, 1.7, 1.2), (-1.3, 1.0, -2.5), 56), 'couch': ((0.2, 1.6, 1.9), (0.5, 0.6, -1.2), 56),
+    'kitchen': ((-3.90, 1.75, -4.35), (-4.02, 0.92, 0.6), 44), 'fridge': ((-3.53, 1.30, 0.99), (-4.81, 0.93, 1.15), 50), 'counter': ((-3.6, 1.65, -1.9), (-4.5, 0.95, 0.6), 62), 'stove': ((-3.35, 1.25, -0.05), (-4.9, 1.05, -0.05), 62), 'table': ((-3.62, 1.55, -1.25), (-4.80, 0.72, -1.90), 52), 'bar': ((-0.9, 1.75, -1.0), (-3.3, 0.85, -0.95), 58), 'stool': ((-2.56, 1.38, -1.80), (-3.6, 0.95, -1.35), 66), 'tiny': ((-2.45, 1.40, -1.35), (-3.12, 1.08, -1.62), 44), 'hall': ((0.2, 1.7, 1.2), (-1.3, 1.0, -2.5), 56), 'couch': ((0.2, 1.6, 1.9), (0.5, 0.6, -1.2), 56),
     'nook': ((0.67, 2.25, -0.35), (0.67, 0.80, -3.3), 56), 'games': ((0.67, 1.35, -2.62), (0.67, 1.02, -3.95), 44),
     'tv': ((0.75, 1.05, 0.2), (0.75, 0.75, 2.2), 52), 'shelf': ((-0.9, 1.3, 0.35), (-1.0, 1.05, 2.4), 56), 'floor': ((0.5, 1.5, -1.2), (0.5, 0.0, 0.8), 56), 'corner': ((0.2, 1.7, -1.9), (2.6, 0.4, -0.6), 48), 'arcade': ((0.75, 1.45, -1.55), (2.6, 0.80, -1.95), 52), 'play': ((1.80, 1.20, -2.02), (2.388, 1.035, -2.02), 46), 'dresser': ((1.9, 1.5, 0.2), (2.6, 1.0, 2.4), 50),
 }
@@ -47,6 +47,8 @@ def scene(near=False, open_=False, fridge=False):
         y = PLAN['fridge'][7 + i // 2]; q = (x + (0.5 - i % 2) * PLAN['fridge'][5], PLAN['fridge'][6]); up = {'Soda0': 0.052, 'Mac0': 0.036}.get(f, 0.022)
         put(standing(*q, y + up) @ turn(z=0 if f in ('Soda0', 'Mac0') else 200), f)
         if up == 0.022: put(standing(*q, y), 'Plate')
+    # The catalogue on the kitchen table, and the savings next to it.
+    for parts, name in ((('Book', 'Pencil'), 'Catalogue'), (('Stash', 'Cash0', 'Cash1', 'Cash2', 'Cash3'), 'Stash')): x, z, a = PLAN['things'][name]; m.merge(kitchen.only(shop.Shop(), *parts), standing(x, z, PLAN['table'][2], a))
     _, made = m.objects()
     d = room.Door(); r, more = d.objects(); r.location = spot(room.DOOR_X - room.DOOR_W / 2 + 0.015, DEEP + 0.06, 0); r.rotation_euler = (0, 0, math.radians(-98 if open_ else 0))
     for o in made:
