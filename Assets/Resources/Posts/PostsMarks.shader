@@ -1,5 +1,5 @@
-// Post Haste, the second of three: what a brush leaves behind in the air. Strokes behind fists, blots, drops, and a circle for a
-// block that was aimed. PostsMarks.cs says where.
+// Post Haste, the second of three: what a brush leaves behind in the air. Strokes behind fists, blots, drops, a circle for a
+// block that was aimed, and a glint on what is about to hit. PostsMarks.cs says where.
 Shader "Hidden/Posts/Marks"
 {
     SubShader
@@ -55,6 +55,24 @@ Shader "Hidden/Posts/Marks"
                     a = max(a, step(0.80, k) * smoothstep(0.34 * k, 0.30 * k, length(f)) * smoothstep(1, 0.5, r) * smoothstep(1, 0.55, age));
                 }
                 else if (kind == 2) a = smoothstep(1, 0.7, r) * 0.9;
+                else if (kind == 4)
+                {
+                    // A glint: a white middle, four long rays and four short ones, with a line of ink round it like everything else
+                    float turn = atan2(q.y, q.x) * 2, edge = 0.24 + 0.74 * pow(abs(cos(turn)), 14) + 0.26 * pow(abs(sin(turn)), 10);
+                    float3 c = lerp(i.color.rgb, 1, smoothstep(0.55, 0.15, r / edge));
+                    c = lerp(c, 0.07, smoothstep(0.80, 0.86, r / edge) * 0.85);
+                    return float4(c, smoothstep(1, 0.94, r / edge) * smoothstep(1, 0.55, age) * i.color.a);
+                }
+                else if (kind == 5)
+                {
+                    // The same for a hook: a stroke that swings round the fist, from its thin tail below to its thick head on top. own: -1 is the other way round
+                    float2 p = float2(q.x * own, q.y), head = float2(-0.05, 0.66);
+                    float turn = atan2(p.y, -p.x), wide = lerp(0.03, 0.26, saturate((turn + 2) / 3.5));
+                    float edge = wide - (turn > 1.495 ? length(p - head) : turn < -2 ? 1 : abs(r - 0.66));
+                    float3 c = lerp(i.color.rgb, 1, smoothstep(0.10, 0.20, edge));
+                    c = lerp(c, 0.07, smoothstep(0.065, 0.045, edge) * 0.85);
+                    return float4(c, smoothstep(0, 0.025, edge) * smoothstep(1, 0.55, age) * i.color.a);
+                }
                 else
                 {
                     // Once round, in one go

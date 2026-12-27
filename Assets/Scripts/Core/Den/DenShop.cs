@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Den
 {
     /// <summary>
-    /// The mail-order shop as you see it in the room: the catalogue on the carpet with somebody's life savings next to it, envelopes on
+    /// The mail-order shop as you see it in the room: the catalogue on the kitchen table with somebody's life savings next to it, envelopes on
     /// their way to the door, and the parcels that come back. The rules are in Sim/Shop.cs, the models in Art/Den/shop.py.
     /// </summary>
     public sealed class DenShop
@@ -74,14 +74,14 @@ namespace Den
             this.parent = parent;
             shop = DenLook.Add("Shop", parent);
             var book = Floor.Thing("Catalogue");
-            shop.Root.localPosition = new Vector3(book.At.x, 0f, book.At.y);
+            shop.Root.localPosition = new Vector3(book.At.x, Floor.KitchenTop, book.At.y);
             shop.Root.localRotation = Quaternion.Euler(0f, book.Turn, 0f);
             leaf = shop.Joint("Leaf", Vector3.zero);
             leaf.gameObject.SetActive(false);
             var stash = shop.Joint("Stash", Vector3.zero);
             for (int i = 0; i < cash.Length; i++) cash[i] = shop.Joint("Cash" + i, Vector3.zero, stash).gameObject;
             var at = Floor.Thing("Stash");
-            stash.SetPositionAndRotation(parent.TransformPoint(new Vector3(at.At.x, 0f, at.At.y)), parent.rotation * Quaternion.Euler(0f, at.Turn, 0f));
+            stash.SetPositionAndRotation(parent.TransformPoint(new Vector3(at.At.x, Floor.KitchenTop, at.At.y)), parent.rotation * Quaternion.Euler(0f, at.Turn, 0f));
             Savings(0);
         }
 
@@ -114,7 +114,7 @@ namespace Den
             foreach (var g in party.Guests)
             {
                 if (!g.Here) continue;
-                read |= g.Now == Doing.Reading && g.Clock > Guest.LieTime;
+                read |= g.Now == Doing.Reading && g.Clock > Guest.LeanTime;
                 doorstep += Mathf.Max(0, g.Parcels - (g.Boxed ? 1 : 0));
                 if (g.Boxed) lifted = 1;
             }

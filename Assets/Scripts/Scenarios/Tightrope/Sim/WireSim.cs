@@ -66,14 +66,16 @@ namespace Wire.Sim
         void Act(int who, Pad pad, float dt)
         {
             var w = Walkers[who];
-            w.Hurt += dt;
+            w.Hurt += dt; w.Jarred += dt;
             if (!w.Up) { w.Fallen += dt; return; }
             bool over = Outcome != 0;
             w.Effort = over ? 0f : Mathf.Clamp(pad.Move.x, -1f, 1f);
 
+            Shield(w, pad, over, dt);
+
             float shaky = Mathf.InverseLerp(Rules.Stuck, Rules.Unsteady, Mathf.Abs(w.Lean));
             float go = over ? 0f : Mathf.Clamp(pad.Move.y, -1f, 1f);
-            float want = go * (go > 0f ? Rules.Walk : Rules.Back) * shaky;
+            float want = go * (go > 0f ? Rules.Walk : Rules.Back) * shaky * (w.Guard != 0 ? Rules.GuardWalk : 1f);
             if (Mathf.Abs(go) < 0.1f && w.Hurt > 0.3f)
             {
                 // Both feet on the rope: on to the nearest step.
@@ -88,13 +90,29 @@ namespace Wire.Sim
             {
                 w.Swing += dt;
                 if (w.Blow != Blow.Coming) w.Since += dt;
-                if (w.Blow == Blow.Clash ? w.Since >= Rules.ClashTime : w.Swing >= Rules.SwingTime) w.Side = 0;
+                if (w.Stopped ? w.Since >= Rules.ClashTime : w.Swing >= Rules.SwingTime) w.Side = 0;
             }
             if (w.Side != 0 || w.Next == 0 || w.NextLeft < 0f) return;
             w.Side = w.Next; w.Next = 0;
             w.Swing = w.Since = 0f;
             w.Blow = Blow.Coming;
             Tell(Happening.Swing, who, w.Side * Way(who));
+        }
+
+        /// <summary>Holds the stick up on the side that is asked for, unless it's busy swinging.</summary>
+        static void Shield(Walker w, Pad pad, bool over, float dt)
+        {
+            // With both held, the last one pressed counts.
+            if (pad.BlockLeft != pad.BlockRight) w.Asked = pad.BlockLeft ? -1 : 1;
+            else if (!pad.BlockLeft) w.Asked = 0;
+            else if (w.HeldLeft != w.HeldRight) w.Asked = w.HeldLeft ? 1 : -1;
+            else if (w.Asked == 0) w.Asked = 1;
+            w.HeldLeft = pad.BlockLeft; w.HeldRight = pad.BlockRight;
+
+            int side = over || w.Side != 0 ? 0 : w.Asked;
+            if (w.Raised <= 0f) w.Guard = side; // it has to come down before it goes up on the other side
+            w.Raised = Mathf.MoveTowards(w.Raised, side != 0 && side == w.Guard ? 1f : 0f, dt / Rules.GuardUp);
+            if (w.Raised <= 0f) w.Guard = side;
         }
 
         void Strike()
@@ -117,6 +135,17 @@ namespace Wire.Sim
                 Tell(Happening.Clash, who, side);
                 return;
             }
+            if (Outcome == 0 && rival.Up && rival.Blocks && rival.Guard * Way(1 - who) == side && gap <= Rules.Reach)
+            {
+                // It rocks whoever swung as much as a miss does, and hardly bothers the other.
+                w.Blow = Blow.Blocked;
+                w.Since = rival.Jarred = 0f;
+                w.Tilt += w.Side * Rules.MissSway * (1f + Mathf.Abs(w.Lean) / 18f);
+                rival.Tilt += w.Side * Push() * Rules.GuardLeaks;
+                rival.Speed = Mathf.Min(rival.Speed, 0f) - Rules.Shove * Rules.GuardLeaks;
+                Tell(Happening.Block, 1 - who, side);
+                return;
+            }
             if (w.Swing < Rules.Contact) return;
             w.Since = 0f;
             bool hit = rival.Up && Outcome == 0 && gap <= Rules.Reach;
@@ -125,12 +154,15 @@ namespace Wire.Sim
             w.Tilt += w.Side * (hit ? Rules.SwingSway : Rules.MissSway) * (1f + Mathf.Abs(w.Lean) / 18f);
             if (!hit) { Tell(Happening.Whiff, who, side); return; }
             // Struck on one side, tipped to the other. The two face each other, so that is the side that the striker swung at.
-            rival.Tilt += w.Side * Mathf.Lerp(Rules.LatePush, Rules.Push, Clock / Rules.Seconds) * Range(0.94f, 1.06f);
+            rival.Tilt += w.Side * Push();
             rival.Speed = Mathf.Min(rival.Speed, 0f) - Rules.Shove;
             rival.Hurt = 0f;
             rival.HurtSide = -w.Side;
             Tell(Happening.Hit, 1 - who, side);
         }
+
+        /// <summary>How hard a hit tips someone by now.</summary>
+        float Push() => Mathf.Lerp(Rules.LatePush, Rules.Push, Clock / Rules.Seconds) * Range(0.94f, 1.06f);
 
         void Balance(int who, float dt)
         {
@@ -147,7 +179,7 @@ namespace Wire.Sim
             float pull = lean > Rules.Steady ? Mathf.Sign(w.Lean) * (lean - Rules.Steady) * Rules.Gravity : -w.Lean * Rules.Settle;
             float drag = Rules.Drag;
             if (lean < Rules.Steady * 1.5f && Mathf.Abs(w.Effort) < 0.2f) drag += Rules.Calm;
-            w.Tilt += (pull + w.Effort * Rules.Effort + Wind * Way(who) - w.Tilt * drag) * dt;
+            w.Tilt += (pull + w.Effort * Rules.Effort + w.Guard * w.Raised * Rules.GuardLean + Wind * Way(who) - w.Tilt * drag) * dt;
             w.Lean += w.Tilt * dt;
             if (Mathf.Abs(w.Lean) < Rules.FallAt) return;
             w.Fallen = 0f;

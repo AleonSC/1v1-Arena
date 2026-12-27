@@ -61,7 +61,7 @@ Shader "Moonshadow/Water"
                 }
                 // Foam against the stones of the banks
                 float foam = smoothstep(0.62, 0.8, MoonNoise(p * float2(2.2, 5.0) - float2(_MoonWay.w * 0.9, 0.0))) * smoothstep(1.75, 2.15, abs(p.y));
-                light += (MoonShineColor * moon * 0.22 + 0.025) * foam;
+                light += (MoonShineColor * moon * 0.22 + 0.012) * foam;
                 return MoonEnd(light, i.world, 1.0);
             }
             ENDCG

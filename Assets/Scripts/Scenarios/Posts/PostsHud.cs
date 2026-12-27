@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Posts
 {
     /// <summary>
-    /// What is written over it, with the same brush. Along the top what both have left. In each player's own part of the screen what
+    /// What is written over it, with the same brush. Along the top what both have left, and how much of a fake out. In each player's own part of the screen what
     /// they have just done, how much of their balance is used up, how it is played until they have done it once, and what to do
     /// better, right after it has gone wrong.
     /// </summary>
@@ -12,11 +12,12 @@ namespace Posts
     {
         // What has been learned at this machine, in whichever round
         static readonly int[] done = new int[2];
-        static readonly int[] told = new int[4];
-        const int Punch = 1, Dodge = 2, Block = 4, Hook = 8, Kick = 16;
-        const int DuckHooks = 0, HopKicks = 1, AimBlocks = 2, Tired = 3, Often = 3;
-        static readonly string[] lessons = { "Hooks swing wide: duck", "Hop over kicks", "Block towards the blow", "Off balance: come back up between dodges" };
+        static readonly int[] told = new int[5];
+        const int Punch = 1, Dodge = 2, Block = 4, Hook = 8, Kick = 16, Test = 32, Fake = 64;
+        const int DuckHooks = 0, HopKicks = 1, AimBlocks = 2, Tired = 3, Full = 4, Often = 3;
+        static readonly string[] lessons = { "Hooks swing wide: duck", "Hop over kicks", "Block towards the blow", "Off balance: come back up between dodges", null };
 
+        readonly float[] trick = new float[2], ready = { 99f, 99f };
         readonly float[] shown = new float[2], shakes = new float[2], since = { 99f, 99f }, lessonSince = { 99f, 99f };
         readonly string[] shout = new string[2];
         readonly bool[] good = new bool[2];
@@ -29,7 +30,7 @@ namespace Posts
 
         public void Reset(Game g)
         {
-            for (int p = 0; p < 2; p++) { shown[p] = g.F[p].Health; shakes[p] = 0f; since[p] = lessonSince[p] = 99f; }
+            for (int p = 0; p < 2; p++) { shown[p] = g.F[p].Health; shakes[p] = trick[p] = 0f; since[p] = lessonSince[p] = ready[p] = 99f; }
             sudden = over = 99f; open = 0f; end = null;
         }
 
@@ -40,10 +41,12 @@ namespace Posts
             for (int p = 0; p < 2; p++)
             {
                 var f = g.F[p];
-                since[p] += dt; lessonSince[p] += dt;
+                since[p] += dt; lessonSince[p] += dt; ready[p] += dt;
                 shakes[p] = Mathf.MoveTowards(shakes[p], 0f, dt * 2.6f);
                 if (f.SinceHurt > 0.45f && f.SinceBlock > 0.3f) shown[p] = Mathf.MoveTowards(shown[p], f.Health, dt * 60f);
                 shown[p] = Mathf.Max(shown[p], f.Health);
+                if (f.Trick >= 1f && trick[p] < 1f) { ready[p] = 0f; if ((done[p] & Fake) == 0) Teach(p, Full); }
+                trick[p] = f.Trick < trick[p] ? Mathf.MoveTowards(trick[p], f.Trick, dt * 5f) : f.Trick;
                 if (f.Act == Act.Dodge && f.Lean.magnitude > 0.5f) done[p] |= Dodge;
                 if (f.Blocking) done[p] |= Block;
             }
@@ -56,7 +59,10 @@ namespace Posts
             var f = g.F[who];
             switch (e.Kind)
             {
-                case Ev.Throw: done[who] |= kind == Blow.Jab ? Punch : kind == Blow.Hook ? Hook : Kick; break;
+                case Ev.Throw:
+                    done[who] |= e.M == 1 ? Test : kind == Blow.Jab ? Punch : kind == Blow.Hook ? Hook : Kick;
+                    if (e.M == 2) { done[who] |= Fake; Shout(who, "FAKE OUT", true); }
+                    break;
                 case Ev.Hit:
                     shakes[who] = e.M == 1 || kind == Blow.Hook ? 1f : 0.6f;
                     if (e.M == 1) Shout(other, "COUNTER", true);
@@ -138,9 +144,19 @@ namespace Posts
                 var c = PostsLook.Of(p);
                 if (health <= 25f && health > 0f) c = Color.Lerp(c, PostsLook.Ink, 0.45f * UI.Pulse(9f));
                 Stroke(r, health / Rules.Health, c, left);
+                Tricks(p, new Rect(left ? r.xMax - wide * 0.62f : r.x, 76f, wide * 0.62f, 18f), left);
                 int left0 = Mathf.CeilToInt(health);
                 UI.Title(new Rect(left ? r.xMax - 92f : r.x, r.y, 92f, high), left0.ToString(), 27, PostsLook.Paper);
             }
+        }
+
+        /// <summary>Under it, in gold: how much of a fake out they have saved up.</summary>
+        void Tricks(int p, Rect r, bool left)
+        {
+            bool full = trick[p] >= 1f;
+            Stroke(r, 1f, UI.Alpha(PostsLook.Ink, 0.22f), left);
+            Stroke(r, trick[p], full ? Color.Lerp(PostsLook.Gold, Color.white, 0.8f * Mathf.Exp(-ready[p] * 5f) + 0.22f * UI.Pulse(5f)) : Color.Lerp(PostsLook.Gold, PostsLook.Ink, 0.25f), left);
+            if (full) UI.Note(new Rect(left ? r.x - 116f : r.xMax + 8f, r.y - 5f, 108f, 28f), "Fake out", 21, PostsLook.Ink, left ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
         }
 
         /// <summary>One player's part of the screen, w wide.</summary>
@@ -151,7 +167,8 @@ namespace Posts
             if (since[p] < 1.1f) Banner(half ? w / 2f : w * 0.74f, half ? 800f : 430f, shout[p], half ? 40 : 50, good[p] ? PostsLook.Of(p) : PostsLook.Ink, since[p], 1.1f);
             if (f.Strain > 0.15f || f.Act == Act.Wobble) Balance(f, w / 2f);
             if (!Mine(p) || p == 1 && Bot.Active) return;
-            if (lessonSince[p] < 2.6f) Line(lessons[lesson[p]], w / 2f, Mathf.Clamp01((2.6f - lessonSince[p]) * 3f), PostsLook.Seal);
+            float stays = lesson[p] == Full ? 4.5f : 2.6f;
+            if (lessonSince[p] < stays) Line(lessons[lesson[p]] ?? "Fake out: punch, then hold " + Key(p, "Shift", "Right Ctrl", "RT") + " and press another attack", w / 2f, Mathf.Clamp01((stays - lessonSince[p]) * 3f), lesson[p] == Full ? PostsLook.Ink : PostsLook.Seal);
             else if (Help(f, p) is string says) Line(says, w / 2f, 1f, PostsLook.Ink);
         }
 
@@ -204,13 +221,14 @@ namespace Posts
         string Help(Fighter f, int p)
         {
             if (open < 1f || open > 45f) return null;
-            string x = Key(p, "F", "J", "X"), b = Key(p, "H", "L", "B"), dodge = Key(p, "Space", "Right Shift", "LT"), block = Key(p, "Shift", "Right Ctrl", "RT"), way = Key(p, "W A S D", "arrows", "left stick");
+            string x = Key(p, "F", "J", "X"), b = Key(p, "H", "L", "B"), dodge = Key(p, "Space", "Right Shift", "LT"), fake = Key(p, "Shift", "Right Ctrl", "RT");
             int d = done[p];
             if ((d & Punch) == 0) return x + " and " + b + " punch";
-            if ((d & Dodge) == 0) return "Hold " + dodge + " and lean with the " + way;
-            if ((d & Block) == 0) return "Hold " + block + " to block, " + way + " to aim it";
+            if ((d & Dodge) == 0) return "Hold " + dodge + " and lean with " + Key(p, "W A S D", "the arrows", "the left stick");
+            if ((d & Block) == 0) return "Block with " + Key(p, "W A S D", "the arrows", "the right stick") + ": push to where it comes from";
             if ((d & Hook) == 0) return f.Loaded == 1 ? "Now " + x + " or " + b : Key(p, "T", "I", "Y") + ", then a punch: a hook";
             if ((d & Kick) == 0) return f.Loaded == 2 ? "Now " + x + " or " + b : Key(p, "G", "K", "A") + ", then a punch: a kick";
+            if ((d & Test) == 0) return "Hold " + dodge + " and " + fake + ", then " + x + " or " + b + ": a test jab";
             return null;
         }
     }

@@ -45,7 +45,10 @@ namespace Posts
             switch (e.Kind)
             {
                 case Ev.Load: Say(Noise.Load, 0.5f, e.N == 1 ? 1.15f : 0.85f, side); break;
-                case Ev.Throw: Say(kind == Blow.Jab ? Noise.Jab : kind == Blow.Hook ? Noise.Hook : Noise.Kick, kind == Blow.Jab ? 0.5f : 0.7f, own, side); break;
+                case Ev.Throw:
+                    Say(kind == Blow.Jab ? Noise.Jab : kind == Blow.Hook ? Noise.Hook : Noise.Kick, kind == Blow.Jab ? 0.5f : 0.7f, own, side);
+                    Say(Noise.Glint, 0.32f, kind == Blow.Jab ? 1.12f : kind == Blow.Hook ? 0.9f : 0.7f, side); // with the flash, and the same for a test jab
+                    break;
                 case Ev.Hit:
                     Say(kind == Blow.Jab ? Noise.Smack : kind == Blow.Hook ? Noise.Crack : Noise.Thump, 0.95f, e.M == 1 ? 0.88f : 1f, side);
                     if (e.M == 1) Say(Noise.Crack, 0.6f, 0.75f, side);

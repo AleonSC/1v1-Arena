@@ -5,7 +5,7 @@ using System.Text;
 
 namespace Den.Sim
 {
-    /// <summary>The mail-order catalogue on the carpet: which things are on which pages. What they cost is in Locker, and for food in Kitchen.</summary>
+    /// <summary>The mail-order catalogue on the kitchen table: which things are on which pages. What they cost is in Locker, and for food in Kitchen.</summary>
     public static class Catalogue
     {
         public const int Pages = 2, Rows = 3, PerSpread = Pages * Rows;

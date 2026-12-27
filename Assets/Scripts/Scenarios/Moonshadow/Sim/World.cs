@@ -353,7 +353,7 @@ namespace Moon.Sim
         /// <summary>How well somebody can be made out at a spot, 0 to 1: by the moon and by whatever lamps are near.</summary>
         public float Bright(Vector3 at)
         {
-            float b = Clear(at, at + Moon * 14f, Through.Lattice) ? 0.38f : 0.1f;
+            float b = Clear(at, at + Moon * 14f, Through.Lattice) ? 0.28f : 0.06f;
             for (int i = 0; i < Lit.Length; i++)
             {
                 if (!Lit[i]) continue;

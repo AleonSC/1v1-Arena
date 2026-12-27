@@ -153,4 +153,11 @@ if __name__ == '__main__':
         if what == 'shop': show(what, [guest(o, p, a) for i, (o, p, a) in enumerate(zip(BUYS, ('stand', 'wave.2', 'stand', 'walk.1', 'stand', 'dress', 'stand', 'walk.3'), row(8, 0.62)))], (1900, 760), (0.6, 1.25, 5.6), (0, 0.72, 0), 17)
         if what == 'shopback': show(what, [guest(dict(o, Back=b), 'stand', a) for o, b, a in zip(BUYS, (8, 9, 10, 8), row(4, 0.7))], (1300, 760), (0.9, 1.35, -4.6), (0, 0.72, 0), 17)
         if what == 'mail': show(what, [guest(LOOKS[i % 5], p, a) for i, (p, a) in enumerate(zip(('read.1', 'read.2', 'read.4', 'mail.1', 'mail.3', 'fetch.2', 'fetch.4', 'unbox.1', 'unbox.4', 'unbox.6'), row(10, 0.72)))], (2000, 560), (3.0, 1.9, 7.4), (0, 0.42, 0), 15)
+        if what == 'read':  # at the kitchen table, on the way there and once they're reading
+            import shop
+            them, (x, z, _), (wide, deep, high) = [], PLAN['things']['KitchenTable'], PLAN['table']
+            for i, p in enumerate(('read.0', 'read.1', 'read.4')):
+                off = (i - 1) * 1.7; bx, bz, turned = PLAN['things']['Catalogue']; them.append(guest(LOOKS[i], p, (x + deep / 2 + (0.30, 0.20, 0.17)[i], bz + off, turned))); t = Model('t'); t.merge(kitchen.Table(), standing(x, z + off, 0, 90)); them.append(t)
+                for some_, name in ((('Book', 'Pencil'), 'Catalogue'), (('Stash', 'Cash0', 'Cash1'), 'Stash')): sx, sz, a = PLAN['things'][name]; t = Model('t'); t.merge(kitchen.only(shop.Shop(), *some_), standing(sx, sz + off, high, a)); them.append(t)
+            show(what, them, (1600, 640), (x + 2.9, 1.7, z - 3.0), (x + 0.15, 0.60, z - 0.1), 36)
         if what == 'poses': show(what, [guest(LOOKS[i % 5], p, a) for i, (p, a) in enumerate(zip(('sit-floor0.0', 'play-floor1.1', 'sit-beanbag.0', 'unpack-floor2.3', 'play-couch.1', 'cheer.0', 'sulk'), row(7, 0.85)))], (1500, 600), (1.5, 1.6, 5.4), (0, 0.42, 0), 19)

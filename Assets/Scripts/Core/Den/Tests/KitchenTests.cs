@@ -246,6 +246,31 @@ namespace Den.Tests
         }
 
         [Test]
+        public void TheCatalogueCanBeReachedFromEverywhere()
+        {
+            foreach (var from in Everywhere)
+            {
+                var p = new Party();
+                var g = p.Guests[0];
+                g.At = Floor.Clear(from); g.Set(Doing.Free);
+                g.Go(Use.Catalogue);
+                Run(p, 8f);
+                Assert.AreEqual(Doing.Reading, g.Now, $"from {from} they got to {g.At}");
+                Assert.IsTrue(Floor.InKitchen(g.At));
+            }
+        }
+
+        [Test]
+        public void ThereIsRoomToWorkOnBothSidesOfTheStove()
+        {
+            // By the counter's own numbers: the stove is from -1.50 to -1.02, see STOVE in kitchen.py.
+            float fridge = Floor.FridgeX + Floor.FridgeWide / 2f;
+            Assert.Greater(-1.50f - fridge, 0.75f, "between the fridge and the stove"); Assert.Greater(Floor.CounterEnd + 1.02f, 0.75f, "round the sink");
+            Assert.Greater(-1.50f - (Floor.MicroX + Floor.MicroWide / 2f), 0.3f, "next to the microwave");
+            Assert.GreaterOrEqual(Floor.MicroX - Floor.MicroWide / 2f, fridge, "which isn't in the fridge");
+        }
+
+        [Test]
         public void EverySeatCanBeReachedFromTheKitchen()
         {
             foreach (var from in new[] { Floor.FridgeStand, Floor.EatStand, Floor.MicroStand, new Vector2(-4.2f, -1.9f) })

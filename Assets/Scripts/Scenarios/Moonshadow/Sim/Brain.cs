@@ -27,7 +27,8 @@ namespace Moon.Sim
         float replan, stuckFor, wait, react, guardFor, strafe, strafeFor, attackWait, toolWait, abilityWait, lampWait, stand;
         Vector3 stuckAt;
         int goal = -1;
-        bool sneaky;
+        bool sneaky, creeps;
+        float spotted;
         int combo;
         float readyIn;
         Kit choice;
@@ -56,6 +57,8 @@ namespace Moon.Sim
             // The street's other end is where it must have started.
             last = Village.Spawn(1 - who);
             sneaky = Chance(0.6f);
+            creeps = Chance(Mathf.Lerp(0.3f, 0.6f, skill));
+            spotted = 0f;
             toolWait = Any(2f, 5f);
             abilityWait = Any(1f, 4f);
         }
@@ -97,9 +100,12 @@ namespace Moon.Sim
             float far = off.magnitude;
 
             bool engage = lostFor < 0.8f && Other.Alive && !Other.IsShadow && far < 6.5f && Mathf.Abs(off.y) < 1.8f && me.Mode != Mode.Path;
+            // As long as it hasn't been noticed it doesn't walk up to somebody's face: it goes round behind them.
+            if (!sim.Combat && creeps && far > 2.4f && !Watched()) engage = false;
             if (me.CanKill) { Face(Other.Chest, 20f, dt); pad.Light = Chance(0.35f); if (far > 1.4f) Walk(off, 1f); return; }
             if (engage) Duel(dt, off, far);
             else Hunt(dt, off, far);
+            PointOut(dt, far);
             Shift(dt);
         }
 
@@ -122,6 +128,20 @@ namespace Moon.Sim
             else aware = Mathf.Max(0f, aware - 0.25f * dt);
             if (sees && aware > 0.5f || sim.Marked && lostFor > 1f) { last = o.Pos; sure = 1f; if (sees) { lostFor = 0f; seenFor += dt; } }
             else { lostFor += dt; seenFor = 0f; sure = Mathf.Max(0f, sure - dt * 0.07f); }
+        }
+
+        /// <summary>
+        /// It has seen the other one, and nobody is fighting yet. To creep up on them pays, as long as they look the other way;
+        /// otherwise it had better notice them before they walk up to it.
+        /// </summary>
+        void PointOut(float dt, float far)
+        {
+            if (sim.Combat || lostFor > 0f || !Other.Alive || Other.IsShadow) { spotted = 0f; return; }
+            if (far < Rules.Point || creeps && !Watched()) return;
+            if ((spotted += dt) < Mathf.Lerp(1.5f, 0.45f, skill)) return;
+            Face(Other.Chest, Mathf.Lerp(8f, 15f, skill), dt);
+            pad.Heavy = false;
+            pad.Light = sim.InSights(Me, out _) && Chance(0.25f);
         }
 
         void Face(Vector3 spot, float gain, float dt)
@@ -388,12 +408,14 @@ namespace Moon.Sim
                 if (how == Nav.How.Leap) { bool edge = me.Pos.y - sim.World.Top(me.Pos.x + World.Flat(off).x * 0.6f, me.Pos.z + World.Flat(off).z * 0.6f, me.Pos.y + 0.4f) > 0.8f; pad.Dash = me.Breath > 0.2f; if (edge && wait <= 0f) { pad.Jump = true; wait = 0.5f; } pad.JumpHeld = true; }
             }
             else pad.JumpHeld = how != Nav.How.Down;
+            // Too short: once more, in the air
+            if (me.Mode == Mode.Air && how == Nav.How.Leap && me.Vel.y < -2f && off.y > -0.5f && flat > 1f && wait <= 0f) { pad.Jump = true; wait = 0.5f; }
 
             // Getting nowhere: jump, and if that's no good, think again.
             if ((me.Pos - stuckAt).sqrMagnitude > 0.6f) { stuckAt = me.Pos; stuckFor = 0f; }
             else if ((stuckFor += dt) > 0.8f)
             {
-                if (wait <= 0f) { pad.Jump = true; wait = 0.6f; }
+                if (wait <= 0f && me.Mode != Mode.Air) { pad.Jump = true; wait = 0.6f; }
                 if (stuckFor > 2.2f) { stuckFor = 0f; replan = 0f; goal = -1; if (Chance(0.5f)) sure *= 0.6f; }
             }
         }

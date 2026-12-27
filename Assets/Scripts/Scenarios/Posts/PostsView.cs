@@ -11,7 +11,7 @@ namespace Posts
     /// </summary>
     public sealed class PostsView
     {
-        static readonly int bones = Shader.PropertyToID("_Bones"), whose = Shader.PropertyToID("_Who");
+        static readonly int bones = Shader.PropertyToID("_Bones"), whose = Shader.PropertyToID("_Who"), lit = Shader.PropertyToID("_Lit"), hooks = Shader.PropertyToID("_Hooks");
 
         readonly PostsLens[] lenses = new PostsLens[2];
         readonly PostsBody[] bodies = { new PostsBody(), new PostsBody() };
@@ -105,6 +105,8 @@ namespace Posts
                 bodies[i].Set(shown[i], moves);
                 blocks[i].SetVectorArray(bones, bodies[i].Rows);
                 blocks[i].SetVector(whose, new Vector4(0.05f + 0.4f * i, g.F[i].SinceHurt < 0.45f || g.F[i].Act == Act.Out ? 1f : 0f));
+                blocks[i].SetVector(lit, PostsMarks.Lit(g.F[i]));
+                blocks[i].SetVector(hooks, PostsMarks.Hooks(g.F[i]));
                 var feet = shown[i].At[0];
                 men[i] = new Vector4(feet.x, feet.z, shown[i].Face.y, i == 0 ? 0.2f : -0.2f);
             }

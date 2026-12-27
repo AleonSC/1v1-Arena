@@ -57,7 +57,10 @@ namespace Moon.Sim
         // ---- getting about
         public const float Radius = 0.3f, Tall = 1.7f, Low = 1.05f;
         public const float Run = 6.2f, Dash = 10.6f, Sneak = 2.7f, Guarding = 2.6f, Wade = 0.6f;
-        public const float Accel = 48f, Brake = 38f, AirAccel = 17f, Gravity = 21f, Jump = 7.7f, Fall = 24f;
+        /// <summary>How much of all that is left until one of them has noticed the other; sneaking is slow enough as it is.</summary>
+        public const float Creep = 0.45f, CreepSneak = 0.7f;
+        /// <summary>JumpAgain: the second jump, in the air.</summary>
+        public const float Accel = 48f, Brake = 38f, AirAccel = 17f, Gravity = 21f, Jump = 7.7f, JumpAgain = 7f, Fall = 24f;
         /// <summary>Seconds of dashing in one breath, and until it's all back.</summary>
         public const float Breath = 3f, BreathBack = 3.6f, BreathWait = 0.45f, DashCost = 0.07f;
         /// <summary>What is just stepped onto, vaulted over or up to, and reached from a standing jump.</summary>
@@ -85,8 +88,15 @@ namespace Moon.Sim
         public const float FlowFor = 1.1f, FlowWind = 0.2f;
         /// <summary>Nobody can be kept from moving for longer than this in one go.</summary>
         public const float MostHeld = 2f;
-        /// <summary>Unseen for this long, and out of a fight for that long, a ninja can be assassinated.</summary>
-        public const float Unseen = 1.1f, Calm = 2.6f, KillReach = 1.9f, KillAngle = 85f, DropFrom = 1.9f, KillTime = 1.15f;
+        /// <summary>Before anybody has been noticed: from behind or above a blow kills (from how close, and how far round), from anywhere else it does this much more.</summary>
+        public const float KillReach = 1.9f, KillAngle = 85f, DropFrom = 1.9f, KillTime = 1.15f, Ambush = 38f;
+        /// <summary>
+        /// Pointing at somebody, exactly, is noticing them: how wide a body is for that, and how much wider for each metre it is
+        /// away (about one dot of the picture). Closer than Point a click is a blow first.
+        /// </summary>
+        public const float Wide = 0.28f, WideFar = 0.0045f, Point = 4f;
+        /// <summary>When neither has had the other in view for this long, they have lost each other, and it all starts over.</summary>
+        public const float Lose = 8f;
 
         static readonly Blow[] katana =
         {

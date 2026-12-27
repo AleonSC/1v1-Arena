@@ -62,7 +62,7 @@ def build():
     for o in made:
         me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), depsgraph=dg); me.name = o.name; o.modifiers.clear(); o.data = me
     eyes = [spot(x, z, y) for x in (-2.4, -1.2, 0, 1.2, 2.4) for z in (-2.2, -1, 0.2, 1.4) for y in (0.5, 1.2, 2.1)] + [spot(x, -2.9, y) for x in (-0.1, 1.4, -1.4) for y in (0.9, 1.5)]
-    eyes += [spot(x, z, y) for x in (-3.65, -4.3) for z in (-2.3, -1.1, 0, 1.1, 2.0) for y in (0.5, 1.2, 2.1)] + [kitchen.PLACE @ spot(x, z, y) for x, z, y in ((-2.1, -3.2, 0.55), (-2.1, -3.2, 1.0), (-2.1, -3.2, 1.3), (-1.6, -3.3, 1.05), (-1.6, -3.2, 2.0))]
+    eyes += [spot(x, z, y) for x in (-3.65, -4.3) for z in (-2.3, -1.1, 0, 1.1, 2.0) for y in (0.5, 1.2, 2.1)] + [kitchen.PLACE @ spot(x, z, y) for x, z, y in ((kitchen.FX + 0.15, -3.2, 0.55), (kitchen.FX + 0.15, -3.2, 1.0), (kitchen.FX + 0.15, -3.2, 1.3), (kitchen.MX + 0.085, -3.3, 1.05), (-1.6, -3.2, 2.0))]
     whole = {o: o.data.copy() for o in made if o.name.startswith('Curtain')}  # so many folds behind folds that slits would show
     gone = bake.seen([o for o in made if not o.name.startswith('Sky')], eyes)
     for o, me in whole.items(): o.data = me; me.name = o.name

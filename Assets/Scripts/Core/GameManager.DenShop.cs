@@ -39,7 +39,7 @@ public partial class GameManager
         g.Letter = s.Sealed;
         g.Parcels = s.Waiting;
         if (!InDen || !g.Here || ComingIn(g)) return;
-        if (g.Now == Doing.Reading && g.Clock > Guest.LieTime - 0.25f && over == Over.None) OpenCatalogue(p);
+        if (g.Now == Doing.Reading && g.Clock > Guest.LeanTime - 0.15f && over == Over.None) OpenCatalogue(p);
         if (g.Parcels < rung[p]) rung[p] = g.Parcels;
         if (g.Parcels <= rung[p] || g.Now == Doing.Dressing) return;
         // Ding, dong.
@@ -59,7 +59,6 @@ public partial class GameManager
     /// <summary>What there is to hear of the mail, whoever it is, and for our own guests what comes of it.</summary>
     void MailHeard(int p, System.Func<Doing, float, bool> passed)
     {
-        if (passed(Doing.Reading, 0.4f)) Sfx.PlayLocal(Sound.Land, 0.25f, 0.8f);
         if (passed(Doing.Mailing, 0.55f)) Sfx.PlayLocal(Sound.Creak, 0.4f, 1.9f);
         if (passed(Doing.Mailing, Guest.MailedAt))
         {
@@ -372,11 +371,11 @@ public partial class GameManager
         DrawOrder(order, still, moved, mouse);
 
         bool padded = Controls.WalksOnPad(Devices(reader));
-        string keys = padded ? "A: order it  ·  B: get up" : KeyName(reader) + ": order it  ·  Esc: get up";
+        string keys = padded ? "A: order it  ·  B: close it" : KeyName(reader) + ": order it  ·  Esc: close it";
         bool saying = Time.unscaledTime - shopSaid < 3.2f;
         Pixel.Say(new Rect(0f, order.yMax + 14f, w, 44f), saying ? UI.Colored(shopSays, Pixel.Gold) : keys, 37, Color.white);
         UI.Fit(1f);
-        if (sealedFor < 0f && Pixel.Button(MenuButton, "GET UP")) CloseCatalogue();
+        if (sealedFor < 0f && Pixel.Button(MenuButton, "CLOSE IT")) CloseCatalogue();
     }
 
     void DrawPage(Rect r, int of, int side, bool live, bool moved, Vector2 mouse)

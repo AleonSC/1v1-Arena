@@ -32,7 +32,8 @@ namespace Fair
         readonly List<Bit> bits = new List<Bit>();
         struct Mark { public Vector3 At; public int Stop, Who; public float Turn; }
         readonly List<Mark> marks = new List<Mark>();
-        readonly float[] landed = new float[9];
+        /// <summary>The tents: when each last threw somebody, how hard, and how far it's pressed down now.</summary>
+        readonly float[] landed = new float[9], threw = new float[9], pressed = new float[9];
         readonly System.Random any = new System.Random(3);
         int seenAt = -1;
         float clearedAt = -99f;
@@ -57,7 +58,7 @@ namespace Fair
         void Scraps(Vector3 at, int n, float speed, int paint, float tone = 0.9f) { for (int i = 0; i < n; i++) Add("Chip", at, Out(1f).normalized * speed * R(0.5f, 1f) + Vector3.up * 1.2f, R(0.5f, 1f), R(0.7f, 1.3f), Loose, 7f, 500f, paint, tone); }
 
         /// <summary>Before each step: where everybody was.</summary>
-        public void Before() { for (int i = 0; i < 2; i++) was[i] = Game.P[i].Pos; }
+        public void Before() { for (int i = 0; i < 2; i++) { was[i] = Game.P[i].Pos; lag[i] = Game.P[i].Lag; } }
 
         public void Hear(Event e)
         {
@@ -83,7 +84,18 @@ namespace Fair
                 case Ev.Jump: Puffs(e.At, 2, 0.25f, 0.45f); break;
                 case Ev.Vault: Puffs(e.At, 3, 0.3f, 0.5f); break;
                 case Ev.Land: Puffs(e.At, 3, 0.35f, 0.5f); landedAt[who] = Now; break;
-                case Ev.Bounce: landed[Mathf.Clamp(e.What, 0, 8)] = Now; landedAt[who] = Now; if (e.N > 0) Say("WordBoing", e.At + Vector3.up * 0.2f + Vector3.right * 0.9f, 1f, 0.45f); break;
+                case Ev.Dip: Puffs(e.At, 2, 0.3f, 0.4f); break;
+                case Ev.Bounce:
+                {
+                    int tent = Mathf.Clamp(e.What, 0, 8);
+                    landed[tent] = Now; threw[tent] = e.N > 0 ? 0.13f : 0.07f;
+                    // Every other time they turn over in the air, if they're going somewhere and don't need their eyes
+                    var p = Game.P[who];
+                    thrown[who]++;
+                    over[who] = e.N > 0 && thrown[who] % 2 == 1 && !Aiming(p) && new Vector2(p.Vel.x, p.Vel.z).sqrMagnitude > 9f;
+                    if (e.N > 0) Say("WordBoing", e.At + Vector3.up * 0.2f + Vector3.right * 0.9f, 1f, 0.45f);
+                    break;
+                }
                 case Ev.Head: hit[Mathf.Clamp(e.What, 0, Track.People - 1)] = Now; Say("WordBonk", e.At + Vector3.up * 0.1f, 0.9f, 0.4f); Stars(e.At, 4, 2.4f); break;
                 case Ev.Bump: hit[Mathf.Clamp(e.What, 0, Track.People - 1)] = Now; Say("WordPow", e.At + Vector3.up * 1.2f, 0.9f, 0.4f); Stars(e.At + Vector3.up, 6, 3f); Shake[who] = 0.12f; break;
                 case Ev.Shove: pushed[who] = Now; break;
@@ -129,6 +141,18 @@ namespace Fair
             Now += dt;
             Flash = Mathf.Max(0f, Flash - dt * 5f);
             for (int i = 0; i < 2; i++) { Shake[i] = Mathf.Max(0f, Shake[i] - dt * 0.6f); Follow(i, dt); }
+            for (int i = 0; i < pressed.Length; i++)
+            {
+                // As far down as whoever is in it
+                float by = 0f;
+                foreach (var p in Game.P)
+                {
+                    if (p.Act != Act.Sag || p.Home != i) continue;
+                    float roof = Track.Roof(Track.Tents[i], p.Pos.x, p.Pos.z);
+                    if (roof > 0f) by = Mathf.Max(by, Mathf.Clamp(1f - Spot(p.Who).y / roof, 0f, 0.24f));
+                }
+                pressed[i] = Mathf.Lerp(pressed[i], by, 1f - Mathf.Exp(-dt * 40f));
+            }
             for (int i = Tags.Count - 1; i >= 0; i--) { var t = Tags[i]; t.T += dt; t.At.y += dt * 0.5f; Tags[i] = t; if (t.T > Tag.Lasts) Tags.RemoveAt(i); }
             for (int i = bits.Count - 1; i >= 0; i--)
             {
@@ -310,7 +334,7 @@ namespace Fair
             for (int i = 0; i < Track.Tents.Length; i++)
             {
                 var t = Track.Tents[i];
-                float u = Now - landed[i], w = u < 1.2f ? Mathf.Exp(-u * 4.5f) * Mathf.Cos(u * 21f) * 0.16f : 0f;
+                float u = Now - landed[i], w = pressed[i] - (u < 1.4f ? Mathf.Exp(-u * 4f) * Mathf.Sin(u * 19f) * threw[i] : 0f);
                 s.Draw("Tent" + i, M(new Vector3(t.X, 0f, t.Z), Quaternion.identity, new Vector3(1f + w * 0.35f, 1f - w, 1f + w * 0.35f)));
             }
             // The stage goes under when the pipes burst

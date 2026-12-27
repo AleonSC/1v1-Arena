@@ -357,15 +357,76 @@ namespace Fair.Tests
             Assert.That(p.Vel.z, Is.GreaterThan(Rules.Run));
         }
 
-        [Test]
-        public void TheStreetBetweenTheTentsIsFull()
+        /// <summary>The cups are cleared, and red is in the air there.</summary>
+        static Game OverTheTents(Vector3 at, Vector3 vel)
         {
             var g = AtStop(Stop.Cups);
             foreach (var t in Enumerable.Range(0, Game.Most)) g.Main[t].State = 2;
             Run(g, 3f, _ => new Stick()); foreach (var t in Enumerable.Range(0, Game.Most)) g.Main[t].State = 2;
             Run(g, 0.1f);
             Assert.That(g.Stop, Is.EqualTo(Stop.Clowns));
-            var p = g.P[0]; p.Pos = new Vector3(4.6f, 0.5f, 70f); p.Vel = Vector3.zero; p.Act = Act.Air; p.Home = 3;
+            var p = g.P[0]; p.Pos = at; p.Vel = vel; p.Act = Act.Air; p.Yaw = 0f;
+            return g;
+        }
+
+        [Test]
+        public void ATentCatchesThemWithoutAJolt([Values(true, false)] bool jump, [Values(0f, 6f)] float speed)
+        {
+            var t = Track.Tents[3];
+            var g = OverTheTents(new Vector3(t.X + 0.4f, 6.2f, t.Z - 0.9f - speed * 0.4f), new Vector3(0f, 0f, speed));
+            var p = g.P[0]; var s = new Stick { Move = speed > 0f ? Vector2.up : Vector2.zero, Jump = jump };
+            float high = p.Pos.y, fast = 0f, eye = g.Eye(p).y, seen = 0f, deep = 9f; bool dipped = false, thrown = false;
+            for (int i = 0; i < 90 && !thrown; i++)
+            {
+                g.Step(s, Still);
+                float now = (p.Pos.y - high) * 60f, look = (g.Eye(p).y - eye) * 60f;
+                if (i > 0) { Assert.That(Mathf.Abs(now - fast), Is.LessThan(5f), "step " + i); Assert.That(Mathf.Abs(look - seen), Is.LessThan(5f), "eye, step " + i); }
+                high = p.Pos.y; fast = now; eye = g.Eye(p).y; seen = look;
+                dipped |= g.Events.Any(e => e.Kind == Ev.Dip && e.Who == 0); thrown = g.Events.Any(e => e.Kind == Ev.Bounce && e.Who == 0 && e.N == (jump ? 1 : 0)); g.Events.Clear();
+                if (p.Act == Act.Sag) deep = Mathf.Min(deep, p.Pos.y - Track.Roof(t, p.Pos.x, p.Pos.z));
+            }
+            Assert.That(dipped && thrown); Assert.That(deep, Is.InRange(-1f, -0.2f));
+            Assert.That(p.Vel.y, Is.EqualTo(jump ? Rules.Bound : Rules.Bounce).Within(0.01f)); Assert.That(p.Vel.z, Is.GreaterThanOrEqualTo(speed - 0.01f));
+        }
+
+        [Test]
+        public void OnceTheyAreInTheCanvasTheyCanStillJump()
+        {
+            var t = Track.Tents[3];
+            var g = OverTheTents(new Vector3(t.X, 5.5f, t.Z), Vector3.zero);
+            var all = Run(g, 1f, x => new Stick { Jump = x.P[0].Act == Act.Sag && x.P[0].T > 0.05f });
+            Assert.That(all.First(e => e.Kind == Ev.Bounce && e.Who == 0).N, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ARoofIsntMissedByAHair()
+        {
+            var t = Track.Tents[3];
+            List<Event> Fall(float beside, float push) => Run(OverTheTents(new Vector3(t.X + t.R + beside, 5.5f, t.Z - 3.5f), new Vector3(0f, 0f, push > 0f ? 5.5f : 0f)), 1.2f, _ => new Stick { Move = new Vector2(0f, push) });
+            Assert.That(Fall(0.2f, 1f).Any(e => e.Kind == Ev.Dip && e.Who == 0 && e.What == 3));
+            // By a lot is by a lot
+            Assert.That(Fall(1.6f, 1f).Any(e => e.Kind == Ev.Dip && e.Who == 0 && e.What == 3), Is.False);
+        }
+
+        [Test]
+        public void TheOtherMachineKnowsAboutTheCanvas()
+        {
+            var t = Track.Tents[3];
+            var g = OverTheTents(new Vector3(t.X, 5.5f, t.Z - 1f), new Vector3(0f, 0f, 3f));
+            var s = new Stick { Move = Vector2.up, Jump = true };
+            for (int i = 0; i < 90 && g.P[0].Act != Act.Sag; i++) g.Step(s, Still);
+            g.Step(s, Still);
+            Assert.That(g.P[0].Act, Is.EqualTo(Act.Sag));
+            var d = new float[Game.Size]; g.Save(d, 0);
+            var h = new Game(1, false) { Judge = false }; Assert.That(h.Load(d, 0));
+            for (int i = 0; i < 20; i++) { g.Step(s, Still); h.Step(s, Still); Assert.That((g.P[0].Pos - h.P[0].Pos).magnitude + (g.Eye(g.P[0]) - h.Eye(h.P[0])).magnitude, Is.LessThan(0.001f)); }
+        }
+
+        [Test]
+        public void TheStreetBetweenTheTentsIsFull()
+        {
+            var g = OverTheTents(new Vector3(4.6f, 0.5f, 70f), Vector3.zero);
+            var p = g.P[0]; p.Home = 3;
             var all = Run(g, 2.5f);
             Assert.That(all.Any(e => e.Kind == Ev.Caught && e.Who == 0)); Assert.That(all.Any(e => e.Kind == Ev.Bounce && e.Who == 0 && e.What == 3));
         }

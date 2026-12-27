@@ -15,7 +15,7 @@ namespace Den.Sim
         public const float Draws = 0.42f, Throws = 1.22f, Lands = 1.76f, Pulls = 0.46f, Stows = 0.54f;
         /// <summary>When the cord begins to sink to the floor, and how long it takes.</summary>
         const float Sinks = 1.5f, SinkTime = 0.75f;
-        public const float LieTime = 0.85f, CloseTime = 0.6f, MailTime = 1.75f, LiftTime = 1.05f, UnboxTime = 3.6f;
+        public const float LeanTime = 0.55f, CloseTime = 0.4f, MailTime = 1.75f, LiftTime = 1.05f, UnboxTime = 3.6f;
         /// <summary>When the envelope is through the slot, when the parcel is off the floor, and when what was in it is on them.</summary>
         public const float MailedAt = 1.2f, LiftedAt = 0.55f, OpenedAt = 1.9f;
 
@@ -275,11 +275,12 @@ namespace Den.Sim
                 }
                 case Doing.Reading:
                     Pace = 0f;
-                    At = Vector2.Lerp(At, Floor.Reads, Clock < LieTime ? 1f - Mathf.Exp(-dt * 7f) : 1f);
+                    At = Vector2.Lerp(At, Floor.Reads, Clock < LeanTime ? 1f - Mathf.Exp(-dt * 25f * Clock) : 1f); // their hands are up before they get there
                     Turn = Toward(Turn, Floor.ReadTurn, 420f * dt);
                     break;
-                case Doing.Closing: // up, and out of the way of whoever reads next
+                case Doing.Closing: // up, and a step back from the table
                     Pace = 0f;
+                    At = Vector2.Lerp(At, Floor.ReadFrom, 1f - Mathf.Exp(-dt * 25f * Clock));
                     if (Clock > CloseTime) Set(Doing.Free);
                     break;
                 case Doing.Mailing: // the clock only runs once they're there

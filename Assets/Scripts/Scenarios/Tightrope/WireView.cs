@@ -189,7 +189,7 @@ namespace Wire
                     Shake(m.Who, 0.55f); Shake(1 - m.Who, 0.25f);
                     break;
                 }
-                case Happening.Clash: crossed = 0.045f; break; // when the sticks get there: see WirePose.Turned
+                case Happening.Clash: case Happening.Block: crossed = 0.045f; break; // when the sticks get there: see WirePose.Turned
                 case Happening.Fall: Shake(m.Who, 0.5f); break;
             }
         }

@@ -6,7 +6,7 @@ First to 10 wins, or 15, 20 or 25 if you want more of it. Now and then a wildcar
 
 ## Run it
 1. Unity Hub → **Add project from disk** → select this folder (Unity 6 LTS).
-2. Open any scene (the empty default is fine) and press **Play**. The game boots itself — no setup.
+2. Open any scene (the empty default is fine) and press **Play**. The game boots itself — no setup. Scripts that change while you play, after a git pull for instance, wait until you press Stop.
 
 ## The living room
 There is no main menu: you come home through the front door into a 90s living room, and your friends come in after you: one at the same machine, or up to three online.
@@ -41,7 +41,7 @@ There is no main menu: you come home through the front door into a 90s living ro
   - W A S D move, the mouse aims and fires, right click or E is the Mag Dump. No mouse? Hold Space (Enter, A) and the gun aims by itself; Player 2 has the arrows, Enter and Right Shift. On a gamepad it's both sticks, RT and LT. Esc (B) steps away.
   - One plays at a time and everybody in the room sees it, online too. It remembers the best score.
 - **Wardrobe** (the dresser by the mirror): hats, faces, hair, clothes, things for your back and controllers, some with absurdly long cords. About half has to be won: rounds, matches, streaks, a certain game, or by trusting each other in *The Handoff*. Trophies turn up on the shelf over the couch.
-- **Shop by mail:** a catalogue lies on the carpet by the couch, next to a shoebox with your **life savings** ($21.35 of game money to start with). Tick what you want (wide-leg jeans are $20), seal the cash in the envelope and take it to the slot in the front door. A few rounds later there's a parcel on the doorstep: open the door, and unpack it. Clothes go straight on, snacks go in the fridge.
+- **Shop by mail:** a catalogue lies on the small table in the kitchen, next to a shoebox with your **life savings** ($21.35 of game money to start with). Tick what you want (wide-leg jeans are $20), seal the cash in the envelope and take it to the slot in the front door. A few rounds later there's a parcel on the doorstep: open the door, and unpack it. Clothes go straight on, snacks go in the fridge.
   - **Money:** every round you win pays 50 cents. Whoever wins the match gets a prize on top, from about $4 with one game ticked to $20 with all of them. The loser keeps what their rounds paid.
   - In the catalogue W A S D (or the arrows, or a stick) go from thing to thing and turn the pages, Space (Enter, A) ticks one, or click. Changed your mind? Opening the catalogue with a sealed envelope takes the money back out.
 - **VS entrance** (the last row in the wardrobe): how you come on when a match opens. *Classic* is a different taunt every time; or pick *Superhero, Moonwalk, Kickflip, Power Up, Ninja* or *Rock Star*. It plays next to the list while you choose, everybody has all of them, and online the others see yours.
@@ -97,7 +97,7 @@ For friends who are somewhere else.
 - In Claim Jumpers the joiner flies at once; their charges, and ore changing hands, wait for the host.
 - In Ricochet the joiner's own player moves and dodges at once; throws, catches and hits count when the host says so.
 - Sold Separately works the same way: you dodge at once, and shots and hits count when the host says so.
-- So does Post Haste: you punch, block and dodge at once, and what lands is up to the host.
+- So does Post Haste: you punch, block, dodge and fake at once, and what lands is up to the host.
 - In Pushover the joiner's own chute moves at once; coins, rams and gates come from the host.
 - In Pop 'Em the joiner's own player aims, moves and fires at once; what was hit, the host decides.
 - In The Handoff the host's pick only goes out once the cases are open.
@@ -208,11 +208,15 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 |---|---|---|---|
 | Walk | W S | Up Down | Left stick |
 | Lean | A D | Left Right | Left stick |
-| Swing at the side on your left | Click (or Q) | , (or numpad 1) | LT or LB |
-| Swing at the side on your right | Right-click (or E) | . (or numpad 3) | RT or RB |
+| Swing at the side on your left | Click (or Z) | , (or numpad 1) | LT |
+| Swing at the side on your right | Right-click (or C) | . (or numpad 3) | RT |
+| Block left | Hold Q | Hold K (or numpad 4) | Hold LB |
+| Block right | Hold E | Hold L (or numpad 6) | Hold RB |
 
 - **Balance:** leaning left? Press right, and the other way round. The bow at the bottom shows how far you lean and which key brings you back.
 - **Hits** tip your rival away from the stick and send them back a little. Hit them the way they already lean.
+- **Block** the side their stick comes from: it stops the swing, rocks them, and you can hit back first. The other side stays open.
+- Holding a block slowly tips you to that side, and you walk at half speed. A swing takes it down.
 - **Clash:** swing at the same side of the rope as they do and the sticks stop each other. Nobody gets pushed.
 - Every step and swing rocks you a little. It adds up in a fight, and leaning far you can't walk.
 - After 40 seconds the wind gets up. At 90 seconds, whoever came further along the rope wins.
@@ -246,11 +250,13 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 | Ability | E | H | LB |
 | Tools | R, F (or 1, 2) | Y, P | X, Y |
 | Lantern, door | X (or middle click) | N | Right stick press |
-| Jump, climb | Space | Right Shift | A |
+| Jump (again in the air), climb | Space | Right Shift | A |
 | Dash, dodge | Left Shift | `.` | Left stick press |
 | Sneak, slide, drop | C (or Left Ctrl) | `,` | B |
 
-- **Assassinate:** get behind them, or above them, unseen. When the prompt shows, a light attack kills at once.
+- **Creep, then fight:** both of you move at less than half speed until one *notices* the other: a click (light attack) right on their body, from any distance, with nothing in between. That starts combat for both, at full speed. If neither sees the other for eight seconds, you've lost each other and creep again.
+- **Sneak attack:** strike before combat has started. From behind or above it kills at once (the prompt shows), from anywhere else it does nearly half their health and floors them. A block stops it. Closer than four metres a click is a blow; if it misses, they're noticed.
+- A kunai or the hook starts combat too. A dart doesn't.
 - **Combo:** each light hit that lands makes your next heavy faster and harder, up to three.
 - **Block** breaks after three seconds, sooner under blows. Block just as a blow lands and you parry: they're stunned.
 - **Dodge:** tap dash while you block. You roll the way you're moving (or back), and nothing hits you for a quarter of a second. It costs about a third of your breath.
@@ -259,7 +265,7 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 - **Weapons:** the katana cuts fast and its heavy is a long stab. The bo reaches furthest and its heavy spins all the way round. The sai are quickest and shortest; their heavy catches a blade that comes at them, then stabs with both.
 - **Abilities:** blink (hold for a ghost where you'll end up, let go to be there), smoke bomb (blinds your rival, not you), shadow (nothing can touch you, but your shadow can be seen).
 - **Tools:** kunai, caltrops, firecrackers, grappling hook (up onto a roof, or it pulls your rival to you), blowpipe (slows), double (a straw you; whoever hits it is stunned).
-- **Parkour:** hold jump at a wall to run up it, or along it when you come at a slant. Jump again to kick off. You vault low things, hang from edges, and walk lines, poles and beams. Sneak while dashing to slide, and as you land from high up to roll.
+- **Parkour:** jump once more in the air, any way you like. Hold jump at a wall to run up it, or along it when you come at a slant. Jump again to kick off. You vault low things, hang from edges, and walk lines, poles and beams. Sneak while dashing to slide, and as you land from high up to roll.
 - **Lanterns** throw your shadow on the paper walls. Put them out, or light them behind your rival. Paper can be cut and jumped through.
 - Running can be heard, sneaking can't. White arcs show where a sound came from.
 - A round lasts 3 minutes. For the last 45 seconds you see each other through walls. Time-out: most health.
@@ -569,19 +575,22 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 
 **Post Haste (over the shoulder, split screen locally):** two old masters on wooden posts in a lake, in ink on paper. They stand face to face, and nobody can take a step. Knock the other one into the water.
 
-| | Left / right punch | Hook, then a punch | Kick, then a punch | Dodge (hold) | Block (hold) | Lean, hop, aim the block |
-|---|---|---|---|---|---|---|
-| Player 1 | F / H | T | G | Space | Left Shift | W A S D |
-| Player 2 | J / L | I | K | Right Shift | Right Ctrl or Enter | Arrows |
-| Gamepad | X / B | Y | A | Left trigger | Right trigger | Left stick |
+| | Left / right punch | Hook, then a punch | Kick, then a punch | Block | Slip (hold) | Lean and hop, while slipping | Fake out (hold) |
+|---|---|---|---|---|---|---|---|
+| Player 1 | F / H | T | G | W A S D | Space | W A S D | Left Shift |
+| Player 2 | J / L | I | K | Arrows | Right Shift | Arrows | Right Ctrl or Enter |
+| Gamepad | X / B | Y | A | Right stick | Left trigger | Left stick | Right trigger |
 
-Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it for a hook or a kick.
+Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it for a hook or a kick. On a gamepad you can block and lean at the same time. On keys the same four do both, so let go of slip to block; if you have the keyboard to yourself, one hand can lean with W A S D while the other blocks with the arrows.
 
+- **The flash:** the arm or leg that is about to hit lights up, with a ting. Jabs and kicks are gold with a star, hooks are green with a swirl round the fist.
 - **Jabs** are quick and go straight: lean to a side, or duck.
 - **Hooks** swing all the way round. Leaning doesn't help, only ducking does.
-- **Shin kicks** come in low: hop over them (dodge and up). Whoever is ducking gets it in the face.
-- **Block:** a little still gets through. Push towards where it comes from (left, right, or down for kicks) and almost nothing does. Push the wrong way and half of it does. You can't punch while you block.
+- **Shin kicks** come in low: hop over them (slip and up). Whoever is ducking gets it in the face.
+- **Block:** just push, there's nothing to hold. Towards where it comes from (left, right, or down for kicks) almost nothing gets through, the wrong way half of it does. Up covers you against everything, but a fifth gets through. You can't punch while you block.
 - **Counter:** hit right after a dodge or an aimed block and it hurts half as much again.
+- **Fake out:** landing a blow, dodging one and blocking one fill the gold bar under your health. Once it's full, hold fake out while a blow of yours is on its way and press another attack: that one comes instead, a little quicker than usual. The hook or the kick button is enough then, and it comes from your other side. That empties the bar.
+- **Test jab:** slip and fake out together, and a punch. It flashes and starts like a real jab, but you take it back. It's free, so see what they do.
 - **Balance:** leaning, ducking and punching at nothing use it up. When it's gone you wave your arms and can't do a thing for a second.
 - **After 90 seconds** whoever has more left wins. If you're level, the next blow does.
 
@@ -603,7 +612,7 @@ Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it f
 |---|---|---|
 | Balloons | The same as above, but shorter | |
 | Cups | Stacks of them. Shoot low | Over the counter and through the crowd. Jump off people's heads |
-| Water guns | A clown fills up with every hit in its open mouth, and whoever bursts it gets 50 | Roof to roof. Hold jump to bounce higher |
+| Water guns | A clown fills up with every hit in its open mouth, and whoever bursts it gets 50 | Roof to roof. Hold jump to bounce higher. You keep your speed, and a roof you nearly miss pulls you in |
 | Ski ball | The holes: 10 to 50, before the lids close | It's flooded. Red surfs a broken sign, Blue rides a rubber duck |
 | The hoop | Straight down through the net, at a target that won't stand still | Up the wall of teddy bears |
 | The hammer | The pad at the bottom. Whoever hits it first gets 100, and it's over | Jump |
@@ -1181,7 +1190,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/CrashTest/` — Crash Test. `Sim/` is the fight itself (no scene objects, 60 steps a second): `CrashSim.cs` (rules), `Fighter.cs` (every bone of a fighter; the knife is tested against those, and the picture is made from them), `Rules.cs` (every number to tune), `Lab.cs` (floor and dummies), `Brain.cs` (bot).
   `CrashState.cs` is one moment of it, from the simulation or the network; `CrashView.cs`, `CrashPeople.cs`, `CrashLook.cs`, `CrashHud.cs`, `CrashSounds.cs` and `CrashAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/CrashTest/` + `Resources/CrashTest/` — its lab, fighters and dummies, made in Blender by script. [How to change them](Art/CrashTest/README.md)
-- `Scenarios/Tightrope/` — Tightrope. `Sim/` is the game itself (no scene objects, 60 steps a second): `WireSim.cs` (walking, balance, swings, clashes, wind), `Walker.cs`, `Rules.cs` (every number to tune), `Brain.cs` (bot).
+- `Scenarios/Tightrope/` — Tightrope. `Sim/` is the game itself (no scene objects, 60 steps a second): `WireSim.cs` (walking, balance, swings, blocks, clashes, wind), `Walker.cs`, `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `WireState.cs` is one moment of it, from the simulation or the network; `WireView.cs`, `WirePose.cs` (where every bone goes), `WirePerson.cs`, `WireRibbon.cs`, `WireTrail.cs`, `WireRope.cs`, `WireEye.cs` (camera), `WireLook.cs` (models, materials), `WireHud.cs`, `WireSounds.cs` and `WireAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Tightrope/` + `Resources/Tightrope/` — its gorge, rope, walkers and sticks, made in Blender by script, and their shaders. [How to change them](Art/Tightrope/README.md)
 - `Scenarios/Hockey/` — Air Hockey. `Sim/` is the game itself (no scene objects, 120 steps a second): `Rink.cs` (puck, mallets, power-ups, twists), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (host, and the joiner that runs ahead), `Tape.cs` (the game as numbers).
@@ -1397,7 +1406,8 @@ All in `Scenarios/Tightrope/Sim/Rules.cs`:
 - `SwingSway`, `MissSway`, `StepSway` — how much your own swings, misses and steps rock you
 - `Gravity`, `Effort`, `FallAt` — how fast you tip over, how hard your keys pull you back, and how far is too far
 - `Contact`, `SwingTime`, `Reach` — how long a swing takes to land, how long until the next one, and how far it gets
-- `ClashFrom`, `ClashReach` — how easy it is to block with a swing of your own
+- `ClashFrom`, `ClashReach` — how easy it is to stop a swing with one of your own
+- `GuardUp`, `GuardLean`, `GuardWalk`, `GuardLeaks` — how long a block takes to get up, how hard it tips you while you hold it, how fast you walk with it, and how much of a hit gets through
 - `Gale`, `GaleFrom` — how strong the wind gets, and after how many seconds it starts
 
 ## Tune Broadside
@@ -1570,10 +1580,14 @@ All in `Scenarios/Moonshadow/Sim/Rules.cs`:
 - `DodgeSafe`, `DodgeSpeed`, `DodgeCost` — how long nothing hits a dodge, how far it goes, and what it costs
 - `ClashEarly`, `ClashStun`, `Feint` — how easily blows meet, what that does to both, and until when a heavy can be called off
 - `FlowFor`, `FlowWind`, `HeavyPerFlow` — how long a combo stays alive, and what it adds to a heavy
-- `Run`, `Dash`, `Breath`, `Jump`, `RunUp`, `WallRunFor` — how fast and how far ninja get about
-- `Unseen`, `Calm`, `KillReach`, `KillAngle` — how easy it is to assassinate
+- `Run`, `Dash`, `Breath`, `Jump`, `JumpAgain`, `RunUp`, `WallRunFor` — how fast and how far ninja get about
+- `Creep`, `CreepSneak` — how slow everybody is until somebody has been noticed
+- `Wide`, `WideFar`, `Point`, `Lose` — how exactly to click on somebody to notice them, from how close it's a blow instead, and when they've lost each other again
+- `Ambush`, `KillReach`, `KillAngle`, `DropFrom` — what a sneak attack does, and when it kills
 - `Recharge`, `Carried`, `Refill` — how often abilities are ready, how many tools you carry, and how soon they come back
 - `PickTime`, `Reveal` — seconds to choose, and how long before the end both are shown through walls
+
+How dark the night is: `MoonShineColor`, `MoonNight` and the two lines at the end of `MoonFalling` in `Resources/Moonshadow/Moon.cginc`.
 
 Houses, lanterns and props are in `Village.cs`. After moving any, see [Art/Moonshadow](Art/Moonshadow/README.md).
 
@@ -1838,7 +1852,11 @@ All in `Scenarios/Posts/Sim/Rules.cs`; where there are three numbers, they are f
 - `Lands`, `Next`, `Free`, `Whiff` — how long a blow takes to land, and until the next one can come: sooner with the other hand, later if it hit nothing
 - `Hurts`, `Stuns`, `Stops` — what a blow does, how long it stuns, and how long the picture holds its breath
 - `Combo`, `Early` — how long the hook and kick buttons wait for a punch, and how early a button can be pressed
-- `Block`, `Aimed`, `Wrong` — how much comes through a block: held, aimed, and aimed the wrong way
+- `Flash` — how long the limb that is about to hit lights up
+- `Landed`, `Dodged`, `Parry`, `Covered` — what fills the fake out bar: a blow that lands, a dodge, an aimed block, and one with both arms up
+- `Commit`, `Rush` — how late a blow can still be swapped for another, and how much quicker that one is
+- `Pull`, `Testing` — how long a test jab looks real, and what it costs of the balance
+- `Block`, `Aimed`, `Wrong` — how much comes through a block: both arms up, aimed, and aimed the wrong way
 - `Slip`, `Under`, `Over` — how far to a side, down or up is far enough
 - `Counter`, `Edge` — how much more a counter hurts, and how long there is for it
 - `Leaning`, `Ducking`, `Steady`, `Throwing`, `Missing`, `Shaken` — what balance is spent on, and how fast it comes back
@@ -1854,7 +1872,7 @@ All in `Scenarios/Fair/Sim/Rules.cs`:
 - `Balloons`, `Round`, `Swell` — how many there are, how big, and how fast a new one is blown up
 - `Reach`, `ShoveRest`, `BoothRest`, `Knock`, `Kick` — shoving
 - `Run`, `Leap`, `HeadUp`, `HeadOn` — on foot, and off people's heads
-- `Bounce`, `Bound`, `Fly` — on the roofs
+- `Bounce`, `Bound`, `Fly`, `Sink`, `Swerve`, `Pull`, `Near` — on the roofs: how high, how fast, how long the canvas gives, how tightly they turn, and how much a near miss is helped
 - `Float`, `Steer`, `Hop`, `Wash`, `Boost` — on the water
 - `Climb`, `Along`, `Lunge` — on the bears
 

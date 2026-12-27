@@ -9,11 +9,14 @@ namespace Posts
     public sealed class PostsMarks
     {
         // As in the shader
-        const float Stroke = 0f, Blot = 1f, Drop = 2f, Circle = 3f;
+        const float Stroke = 0f, Blot = 1f, Drop = 2f, Circle = 3f, Star = 4f, Swing = 5f;
 
         public static readonly Color Black = new Color(0.06f, 0.065f, 0.08f), Mist = new Color(0.10f, 0.115f, 0.14f);
         /// <summary>The arena's red and blue, as they come out of the ink stone.</summary>
         public static readonly Color[] Players = { new Color(0.80f, 0.11f, 0.07f), new Color(0.08f, 0.24f, 0.56f) };
+
+        /// <summary>Gold leaf: a jab or a kick that is about to hit, and a fake out. Jade: a hook.</summary>
+        public static readonly Color Gold = new Color(0.96f, 0.64f, 0.05f), Jade = new Color(0.02f, 0.70f, 0.46f);
 
         struct Mark { public float Kind, Size, Grows, Life, T, Seed, Soft, Falls, Turn, Much, Behind; public Vector3 At, Speed; public Color C; }
         struct Dab { public Vector3 At; public float T, On, Along; }
@@ -21,6 +24,10 @@ namespace Posts
         readonly List<Mark> marks = new List<Mark>();
         readonly List<Dab>[] strokes = new List<Dab>[8];
         readonly Vector3[] last = new Vector3[8];
+        /// <summary>How brightly each of those lights up now.</summary>
+        readonly float[] glints = new float[8];
+        /// <summary>For a hook, the side it comes from. Nothing for the others.</summary>
+        readonly Vector3[] swings = new Vector3[8];
         /// <summary>On the water: x and z, how far they have got, how strong.</summary>
         public readonly Vector4[] Rings = new Vector4[4];
         int ring;
@@ -37,6 +44,7 @@ namespace Posts
         {
             marks.Clear();
             foreach (var s in strokes) s.Clear();
+            System.Array.Clear(glints, 0, 8);
             for (int i = 0; i < 4; i++) Rings[i] = new Vector4(0f, 0f, 1f, 0f);
         }
 
@@ -94,6 +102,17 @@ namespace Posts
             }
         }
 
+        /// <summary>The limbs of one of them that light up, for the shader: left and right arm, left and right leg.</summary>
+        public static Vector4 Lit(Fighter f)
+        {
+            Limb l = f.Limbs[0], r = f.Limbs[1];
+            bool one = l.Kind == Blow.Kick, two = r.Kind == Blow.Kick;
+            return new Vector4(one ? 0f : l.Glint, two ? 0f : r.Glint, one ? l.Glint : 0f, two ? r.Glint : 0f);
+        }
+
+        /// <summary>The same, but only what is a hook.</summary>
+        public static Vector4 Hooks(Fighter f) => new Vector4(f.Limbs[0].Kind == Blow.Hook ? f.Limbs[0].Glint : 0f, f.Limbs[1].Kind == Blow.Hook ? f.Limbs[1].Glint : 0f, 0f, 0f);
+
         /// <summary>shown: where the two are in this picture.</summary>
         public void Tick(Game g, Pose[] shown, float dt)
         {
@@ -117,6 +136,8 @@ namespace Posts
                 var at = shown[who].At[Stance.Fist(foot ? Blow.Kick : Blow.Jab, side)];
                 float fast = (at - last[i]).magnitude / dt, land = Rules.Lands[(int)l.Kind];
                 last[i] = at;
+                glints[i] = (l.Kind == Blow.Kick) == foot ? l.Glint * (l.Kind == Blow.Jab ? 1f : 1.35f) : 0f;
+                swings[i] = l.Kind == Blow.Hook ? f.Turn * new Vector3(side == 0 ? -1f : 1f, 0f, 0f) : Vector3.zero;
                 float on = (l.Kind == Blow.Kick) == foot && l.Broken > 1f && l.T > land * (l.Kind == Blow.Hook ? 0.45f : 0.5f) && l.T < land + (l.Kind == Blow.Hook ? 0.2f : 0.05f) ? Mathf.InverseLerp(1.2f, 4f, fast) : 0f;
                 var s = strokes[i];
                 float fade = l.Kind == Blow.Hook ? 0.42f : 0.26f;
@@ -154,19 +175,31 @@ namespace Posts
                     Triangles.Add(n - 2); Triangles.Add(n - 1); Triangles.Add(n); Triangles.Add(n); Triangles.Add(n - 1); Triangles.Add(n + 1);
                 }
             }
-            foreach (var m in marks)
+            foreach (var m in marks) Card(eye, m);
+            // Over everything, wherever the limb is: whoever it is for has to see it
+            for (int i = 0; i < 8; i++)
             {
-                float a = Mathf.Cos(m.Turn) * m.Size, b = Mathf.Sin(m.Turn) * m.Size;
-                Vector3 x = eye.Right * a + eye.Up * b, y = eye.Up * a - eye.Right * b;
-                var at = m.At + (m.At - eye.At).normalized * m.Behind;
-                int n = At.Count;
-                for (int k = 0; k < 4; k++)
-                {
-                    float u = k == 0 || k == 3 ? -1f : 1f, v = k < 2 ? -1f : 1f;
-                    Corner(at + x * u + y * v, m.C, u, v, m.Kind, m.T / m.Life, m.Seed, m.Soft, m.Much);
-                }
-                Triangles.Add(n); Triangles.Add(n + 1); Triangles.Add(n + 2); Triangles.Add(n); Triangles.Add(n + 2); Triangles.Add(n + 3);
+                if (glints[i] <= 0f) continue;
+                var m = new Mark { Kind = Star, At = last[i], C = Gold, Size = 0.13f + 0.11f * glints[i], T = 1f - Mathf.Min(1f, glints[i]), Life = 1f, Turn = 0.35f, Much = 1f };
+                // A hook bends round the fist, on the side it comes from
+                if (swings[i] != Vector3.zero) { m.Kind = Swing; m.C = Jade; m.Turn = 0f; m.Seed = Vector3.Dot(swings[i], eye.Right) < 0f ? 1f : -1f; }
+                Card(eye, m);
             }
+        }
+
+        /// <summary>One mark, square to the eye.</summary>
+        void Card(PostsEye eye, in Mark m)
+        {
+            float a = Mathf.Cos(m.Turn) * m.Size, b = Mathf.Sin(m.Turn) * m.Size;
+            Vector3 x = eye.Right * a + eye.Up * b, y = eye.Up * a - eye.Right * b;
+            var at = m.At + (m.At - eye.At).normalized * m.Behind;
+            int n = At.Count;
+            for (int k = 0; k < 4; k++)
+            {
+                float u = k == 0 || k == 3 ? -1f : 1f, v = k < 2 ? -1f : 1f;
+                Corner(at + x * u + y * v, m.C, u, v, m.Kind, m.T / m.Life, m.Seed, m.Soft, m.Much);
+            }
+            Triangles.Add(n); Triangles.Add(n + 1); Triangles.Add(n + 2); Triangles.Add(n); Triangles.Add(n + 2); Triangles.Add(n + 3);
         }
     }
 }

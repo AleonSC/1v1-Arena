@@ -20,20 +20,22 @@ public class PostHaste : Scenario
         TimeUp = "Whoever has more left wins",
         Rules = new[]
         {
-            ("Hook", "Hook button, then a punch. It swings wide: only a duck gets under it."),
-            ("Kick", "Kick button, then a punch. Hop over it, or block low."),
-            ("Dodge", "Hold it and push: sideways or down for jabs, up to hop. It takes balance."),
-            ("Block", "Still hurts a little. Push towards the fist, and it hardly does."),
+            ("The flash", "What's about to hit lights up: gold star, or green swirl for a hook. Duck hooks, hop kicks."),
+            ("Block", "Push towards the fist, or down for kicks. Up stops a bit of everything."),
+            ("Dodge", "Hold slip and lean: sideways or down for jabs, up to hop. It takes balance."),
             ("Counter", "Hit right after a dodge or an aimed block: it hurts half as much again."),
+            ("Fake out", "Hits, dodges and blocks fill the gold bar. Full: swap a blow that's on its way for another."),
         },
         Controls = new[]
         {
             new Briefing.Binding("Left punch, Right punch", "[F] [H]", "[J] [L]", "[X] [B]"),
             new Briefing.Binding("Hook, then punch", "[T]", "[I]", "[Y]"),
             new Briefing.Binding("Kick, then punch", "[G]", "[K]", "[A]"),
-            new Briefing.Binding("Dodge", "Hold [Space]", "Hold [Right Shift]", "Hold [LT]"),
-            new Briefing.Binding("Block", "Hold [Left Shift]", "Hold [Right Ctrl]", "Hold [RT]"),
-            new Briefing.Binding("Lean, hop, aim the block", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
+            new Briefing.Binding("Block", "[W] [A] [S] [D]", "[Arrows]", "[Right stick]"),
+            new Briefing.Binding("Lean, hop (slip held)", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
+            new Briefing.Binding("Slip", "Hold [Space]", "Hold [Right Shift]", "Hold [LT]"),
+            new Briefing.Binding("Fake out: add another attack", "Hold [Left Shift]", "Hold [Right Ctrl]", "Hold [RT]"),
+            new Briefing.Binding("Test jab: add a punch", "[Space] + [Left Shift]", "[Right Shift] + [Right Ctrl]", "[LT] + [RT]"),
         },
     };
     public override float TimeLimit => Posts.Sim.Rules.Seconds;
@@ -108,7 +110,7 @@ public class PostHaste : Scenario
     void Read(int p)
     {
         var f = Controls.LocalFists(Controls.SoloMachine ? -1 : p);
-        hands[p].Read(new Stick { Move = f.Move, Left = f.Left, Right = f.Right, High = f.High, Low = f.Low, Block = f.Block, Dodge = f.Dodge });
+        hands[p].Read(new Stick { Move = f.Move, Arms = f.Guard, Left = f.Left, Right = f.Right, High = f.High, Low = f.Low, Fake = f.Fake, Dodge = f.Dodge });
     }
 
     /// <summary>The clock waits while the end is looked at, and goes on into overtime.</summary>

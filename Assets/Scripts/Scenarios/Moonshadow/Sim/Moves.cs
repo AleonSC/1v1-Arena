@@ -10,7 +10,8 @@ namespace Moon.Sim
     public sealed partial class Ninja
     {
         float jumpAsked = 9f, duckAsked = 9f, offGround, breathWait, carry, regrab, wallAgain, slideEnded = 9f, vaultEnded = 9f;
-        bool wallUsed, jumped, climbing, dashWas, dodges;
+        /// <summary>leapt: it has had its second jump, and has to touch something before the next.</summary>
+        bool wallUsed, jumped, climbing, dashWas, dodges, leapt;
         int chain, passLine = -1;
         float slideSpeed, passFor;
         Vector3 lastWall, slideWay;
@@ -76,7 +77,7 @@ namespace Moon.Sim
                 {
                     Breath -= Rules.DashCost;
                     // The first stride is the quickest: enough to get out of the way of something.
-                    if (Mode == Mode.Ground) { Vel = Flat(wish) * Mathf.Max(Across(Vel), Rules.Dash * 0.85f); sim.Cue(CueKind.Dash, Who, Pos); }
+                    if (Mode == Mode.Ground) { Vel = Flat(wish) * Mathf.Max(Across(Vel), Rules.Dash * 0.85f * Pace); sim.Cue(CueKind.Dash, Who, Pos); }
                 }
                 if (Mode == Mode.Ground || Mode == Mode.WallUp || Mode == Mode.Line) Breath -= dt / Rules.Breath;
                 breathWait = Rules.BreathWait;
@@ -137,9 +138,12 @@ namespace Moon.Sim
             if (touchedLeaf >= 0) sim.Pressed(this, touchedLeaf, by);
         }
 
+        /// <summary>Nobody hurries until somebody has been noticed.</summary>
+        float Pace => sim.Combat ? 1f : Rules.Creep;
+
         float Speed(bool dash)
         {
-            float s = IsShadow ? Rules.ShadowSpeed : Attacking || Act == Act.Throw ? Rules.Sneak : Guarding ? Rules.Guarding : Sneaking ? Rules.Sneak : dash ? Rules.Dash : Rules.Run;
+            float s = IsShadow ? Rules.ShadowSpeed : Attacking || Act == Act.Throw ? Rules.Sneak : Guarding ? Rules.Guarding : Sneaking ? Rules.Sneak * (sim.Combat ? 1f : Rules.CreepSneak) : (dash ? Rules.Dash : Rules.Run) * Pace;
             if (Wading && !IsShadow) s *= Rules.Wade;
             if (Poison > 0f) s *= Rules.PoisonSlow;
             if (Hobbled > 0f) s *= Rules.SpikeSlow;
@@ -157,8 +161,8 @@ namespace Moon.Sim
             chain = 0;
             float v = Across(Vel);
 
-            // Down into a slide, off a run
-            if (duckAsked < 0.15f && v > Rules.Run * 0.85f && !Wading && !Attacking) { StartSlide(Flat(Vel), v, Mathf.Lerp(0.3f, 1f, slideEnded / 0.9f)); return; }
+            // Down into a slide, off a run; while they creep only off a dash
+            if (duckAsked < 0.15f && v > (sim.Combat ? Rules.Run : Rules.Dash * Pace) * 0.85f && !Wading && !Attacking) { StartSlide(Flat(Vel), v, Mathf.Lerp(0.3f, 1f, slideEnded / 0.9f)); return; }
 
             float top = Speed(Dashing);
             Vector3 flat = new Vector3(Vel.x, 0f, Vel.z);
@@ -184,7 +188,7 @@ namespace Moon.Sim
                 Vector3 way = pushes ? Flat(wish) : Forward;
                 // Over it, or up it. With Space or the dash held it does the low ones by itself.
                 if (asked && Over(way, v, true)) return;
-                if (pushes && v > 3f && (pad.JumpHeld || Dashing || IsShadow) && Over(way, v, IsShadow)) return;
+                if (pushes && v > 3f * Pace && (pad.JumpHeld || Dashing || IsShadow) && Over(way, v, IsShadow)) return;
                 if (asked) { Leap(wish, v); return; }
                 // Dashing, or as a shadow, straight at something tall: up it.
                 if (pushes && (Dashing || IsShadow) && StartUp(way)) return;
@@ -239,6 +243,23 @@ namespace Moon.Sim
             offGround = 9f;
             Go(Mode.Air);
             sim.Cue(CueKind.Jump, Who, Pos);
+        }
+
+        /// <summary>The second jump: up, and wherever it wants to go now, whatever way it was going.</summary>
+        void LeapAgain(Vector3 way, float v)
+        {
+            jumpAsked = 9f;
+            leapFor = 0f;
+            Vel.y = Rules.JumpAgain * (Hobbled > 0f ? 0.7f : 1f);
+            if (way != Vector3.zero)
+            {
+                float speed = Mathf.Max(v * 0.9f, Speed(Dashing) * 0.8f);
+                Vel = way * speed + Vector3.up * Vel.y;
+                if (AimLeap(way, Mathf.Max(speed, 6f) + 1.2f, 0.955f, out var to, out float time)) { Vel = to; leapFor = time; }
+            }
+            leapt = jumped = true;
+            offGround = 9f;
+            sim.Cue(CueKind.Jump, Who, Pos, 1f);
         }
 
         /// <summary>The ground ends close ahead, with a real drop.</summary>
@@ -312,7 +333,7 @@ namespace Moon.Sim
             if (leapFor <= 0f && Free)
             {
                 // Speed above a run is kept while it pushes that way, and steering is slow.
-                float top = Mathf.Max(Speed(Dashing), Dashing ? 0f : Rules.Run * 0.9f);
+                float top = Mathf.Max(Speed(Dashing), Dashing ? 0f : Rules.Run * 0.9f * Pace);
                 Vector3 to = Vector3.MoveTowards(flat, wish * top, Rules.AirAccel * dt);
                 if (v > top && Vector3.Dot(flat, wish) > 0f)
                 {
@@ -340,6 +361,8 @@ namespace Moon.Sim
                     if (Vel.y < -1f && StartDown(way)) return;
                 }
                 if (OntoLine(way, 0.5f)) return;
+                // Once more, out of thin air. With the ground just below, the jump off that is the better one.
+                if (jumpAsked < 0.15f && !leapt && !(Vel.y < 0f && Vel.y > -6f && World.Top(Pos.x, Pos.z, Pos.y + 0.1f) > Pos.y + Vel.y * 0.12f)) LeapAgain(pushes ? way : Vector3.zero, v);
             }
 
             float fall = -Vel.y, was = Pos.y;
@@ -377,7 +400,7 @@ namespace Moon.Sim
                 return;
             }
             if (fall > Rules.HardFrom) { Vel = flat * 0.2f; Daze(0.45f, Act.Stunned); return; }
-            if (v > Rules.Run) carry = v;
+            if (v > Rules.Run * Pace) carry = v;
         }
 
         /// <summary>Out of a guard and out of the way: nothing touches it for a moment.</summary>
@@ -430,7 +453,7 @@ namespace Moon.Sim
         {
             duckAsked = 9f;
             slideWay = way;
-            slideSpeed = Mathf.Min(speed + Mathf.Clamp(10.6f - speed, 0.4f, 2.6f) * fresh, 12.5f);
+            slideSpeed = Mathf.Min(speed + Mathf.Clamp(10.6f * Pace - speed, 0.4f, 2.6f) * fresh, 12.5f);
             Sneaking = false;
             Go(Mode.Slide);
             sim.Cue(CueKind.Slide, Who, Pos);
@@ -458,7 +481,7 @@ namespace Moon.Sim
             if (!Slip(dt)) { slideEnded = 9f; return; }
             sim.SlideInto(this);
             bool stuck = touched != Vector3.zero && Vector3.Dot(touched, slideWay) < -0.7f;
-            if (!under && (slideSpeed < (pad.Sneak ? 2.5f : Rules.Run * 0.95f) || ModeFor > 0.3f && !pad.Sneak && wish.sqrMagnitude > 0.1f && slideSpeed < Rules.Dash * 0.95f || stuck))
+            if (!under && (slideSpeed < (pad.Sneak ? 2.5f * Pace : Rules.Run * 0.95f * Pace) || ModeFor > 0.3f && !pad.Sneak && wish.sqrMagnitude > 0.1f && slideSpeed < Rules.Dash * 0.95f * Pace || stuck))
             {
                 carry = slideSpeed;
                 slideEnded = 0f;
@@ -864,7 +887,7 @@ namespace Moon.Sim
             if (l.Perch) { lineSpeed = 0f; Vel = Vector3.zero; Pos = l.At(0f) + onto; return; }
 
             Vector3 way = Flat(l.B - l.A);
-            float along = Vector3.Dot(wish, way), top = Rules.Line * (Dashing ? 1.4f : Sneaking ? 0.45f : 1f) * (Poison > 0f ? Rules.PoisonSlow : 1f);
+            float along = Vector3.Dot(wish, way), top = Rules.Line * Pace * (Dashing ? 1.4f : Sneaking ? 0.45f : 1f) * (Poison > 0f ? Rules.PoisonSlow : 1f);
             if (Guarding || Attacking) top *= 0.4f;
             lineSpeed = Mathf.MoveTowards(lineSpeed, Mathf.Abs(along) > 0.25f ? Mathf.Sign(along) * top * Mathf.Min(1f, Mathf.Abs(along) * 1.4f) : 0f, 26f * dt);
             float len = Mathf.Max(0.1f, Across(l.B - l.A)), before = LineAt;

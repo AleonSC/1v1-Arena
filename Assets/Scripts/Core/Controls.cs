@@ -92,13 +92,15 @@ public struct HandInput
     public float Zoom;
 }
 
-/// <summary>Someone with a staff in both hands, on a rope: where they lean and walk, and the side they swing at.</summary>
+/// <summary>Someone with a staff in both hands, on a rope: where they lean and walk, and the side they swing at or block.</summary>
 public struct StaffInput
 {
     /// <summary>x = lean right, y = walk on. Length ≤ 1 on a stick, each -1 to 1 on keys.</summary>
     public Vector2 Move;
     /// <summary>Pressed this frame.</summary>
     public bool Left, Right;
+    /// <summary>Held down.</summary>
+    public bool BlockLeft, BlockRight;
 }
 
 /// <summary>A ninja: runs, climbs, fights and sneaks. See Controls.LocalNinja.</summary>
@@ -132,11 +134,12 @@ public struct SwordInput
 /// <summary>Somebody who fights with their fists, face to face. All of it is held. See Controls.LocalFists.</summary>
 public struct FistInput
 {
-    /// <summary>Where they bend, or where they block. x = right, y = up. Length ≤ 1.</summary>
-    public Vector2 Move;
+    /// <summary>Where they bend as long as Dodge is held, and where they block. x = right, y = up. Length ≤ 1.</summary>
+    public Vector2 Move, Guard;
     /// <summary>The two hands, and what makes something bigger of the next punch: a hook, or a kick.</summary>
     public bool Left, Right, High, Low;
-    public bool Block, Dodge;
+    /// <summary>Another blow instead of this one; with Dodge, a punch that only pretends.</summary>
+    public bool Fake, Dodge;
 }
 
 /// <summary>Someone who builds a cube: a hand for the pieces, and what they do to the piece and to the cube. See Controls.LocalCube.</summary>
@@ -207,13 +210,13 @@ public struct PointerEvent
 ///   Gamepad: left stick cursor, A click, B cancel, LB / RB tools, X next weapon, right stick and triggers view, Y switch it
 ///
 /// Tightrope uses Controls.LocalStaff(who):
-///   Player 1: W S walk, A D lean, left click (or Q) swing left, right click (or E) swing right
-///   Player 2: Arrows, comma (or numpad 1) swing left, period (or numpad 3) swing right
-///   Gamepad: left stick, LT or LB swing left, RT or RB swing right
+///   Player 1: W S walk, A D lean, left click (or Z) swing left, right click (or C) swing right, Q block left, E block right
+///   Player 2: Arrows, comma (or numpad 1) swing left, period (or numpad 3) swing right, K (or numpad 4) block left, L (or numpad 6) block right
+///   Gamepad: left stick, LT swing left, RT swing right, LB block left, RB block right
 ///
 /// Moonshadow uses Controls.LocalNinja(who):
 ///   Player 1: W A S D, mouse look, left click light, right click heavy, Q block, E ability, R (or 1) and F (or 2) tools,
-///             X (or middle click) use, Space jump, Left Shift dash, C (or Left Ctrl) sneak
+///             X (or middle click) use, Space jump (again in the air), Left Shift dash, C (or Left Ctrl) sneak
 ///   Player 2: Arrows, I J K L look, Enter (or Right Ctrl) light, O heavy, U block, H ability, Y and P tools, N use,
 ///             Right Shift jump, period dash, comma sneak
 ///   Gamepad:  sticks, RB light, RT heavy, LT block, LB ability, X and Y tools, right stick press (or d-pad up) use, A jump,
@@ -227,9 +230,11 @@ public struct PointerEvent
 ///   Gamepad:  right stick points, left stick steps and raises the hand, LT (or LB) shield, RT (or RB, A) lunge
 ///
 /// Post Haste uses Controls.LocalFists(who):
-///   Player 1: W A S D bend, hop and aim the block, F and H punch, T and G before it for a hook or a kick, Left Shift block, Space dodge
-///   Player 2: Arrows, J and L punch, I and K before it (or numpad 4 6, 8 5), Right Ctrl (or Enter) block, Right Shift dodge
-///   Gamepad:  left stick, X and B punch, Y and A before it, RT (or RB) block, LT (or LB) dodge
+///   Player 1: W A S D block, or with Space held bend and hop, F and H punch, T and G before it for a hook or a kick, Left Shift fake out
+///   Player 2: Arrows, with Right Shift held bend and hop, J and L punch, I and K before it (or numpad 4 6, 8 5), Right Ctrl (or Enter) fake out
+///   Alone on this machine: one set of keys can block while the other one bends
+///   Gamepad:  right stick blocks, left stick bends and hops while LT (or LB) is held, X and B punch, Y and A before it, RT (or RB) fake out
+///   Everybody: the bending and the fake out button together, and a punch: a test jab
 ///
 /// Cube Rage uses Controls.LocalCube(who):
 ///   Player 1: the mouse, left click take and place, right click (or the wheel, Q / E) spin the piece, W A S D turn the cube,
@@ -716,12 +721,16 @@ public static class Controls
             input.Move += KeyAxis(0);
             input.Left |= SwingMousePressed() || FpsKeyPressed(StaffLeft0);
             input.Right |= CancelMousePressed() || FpsKeyPressed(StaffRight0);
+            input.BlockLeft |= FpsKeyHeld(StaffBlockLeft0);
+            input.BlockRight |= FpsKeyHeld(StaffBlockRight0);
         }
         if (who != 0)
         {
             input.Move += KeyAxis(1);
             input.Left |= FpsKeyPressed(StaffLeft1);
             input.Right |= FpsKeyPressed(StaffRight1);
+            input.BlockLeft |= FpsKeyHeld(StaffBlockLeft1);
+            input.BlockRight |= FpsKeyHeld(StaffBlockRight1);
         }
         input.Move = new Vector2(Mathf.Clamp(input.Move.x, -1f, 1f), Mathf.Clamp(input.Move.y, -1f, 1f));
         return input;
@@ -823,24 +832,32 @@ public static class Controls
         if (frozen) return input;
         if (who != 1)
         {
-            input.Move += KeyAxis(0);
+            Lean(FpsKeyHeld(FpsJump0), KeyAxis(0), ref input);
             input.Left |= FpsKeyDown(FistLeft0); input.Right |= FpsKeyDown(FistRight0); input.High |= FpsKeyDown(FistHigh0); input.Low |= FpsKeyDown(FistLow0);
-            input.Block |= FpsKeyHeld(FpsSprint0); input.Dodge |= FpsKeyHeld(FpsJump0);
+            input.Fake |= FpsKeyHeld(FpsSprint0);
         }
         if (who != 0)
         {
-            input.Move += KeyAxis(1);
+            Lean(FpsKeyHeld(FpsJump1), KeyAxis(1), ref input);
             input.Left |= FpsKeyDown(CubeLeft1); input.Right |= FpsKeyDown(CubeRight1); input.High |= FpsKeyDown(CubeUp1); input.Low |= FpsKeyDown(CubeDown1);
-            input.Block |= FpsKeyHeld(FpsFire1); input.Dodge |= FpsKeyHeld(FpsJump1);
+            input.Fake |= FpsKeyHeld(FpsFire1);
         }
-        bool byHand = input.Move != Vector2.zero || input.Left || input.Right || input.High || input.Low || input.Block || input.Dodge;
-        var stick = PadMove(who);
-        input.Move += stick;
-        bool byPad = PadFists(who, ref input) || stick.sqrMagnitude > 0.1f;
+        bool byHand = input.Move != Vector2.zero || input.Guard != Vector2.zero || input.Left || input.Right || input.High || input.Low || input.Fake || input.Dodge;
+        Vector2 stick = PadMove(who), arms = PadLook(who);
+        input.Move += stick; input.Guard += arms;
+        bool byPad = PadFists(who, ref input) || stick.sqrMagnitude > 0.1f || arms.sqrMagnitude > 0.1f;
         if (byHand) onPad[who + 1] = false;
         else if (byPad) onPad[who + 1] = true;
         input.Move = Vector2.ClampMagnitude(input.Move, 1f);
+        input.Guard = Vector2.ClampMagnitude(input.Guard, 1f);
         return input;
+    }
+
+    /// <summary>Four keys for two sticks: they bend as long as that is held, and block otherwise.</summary>
+    static void Lean(bool held, Vector2 keys, ref FistInput input)
+    {
+        input.Dodge |= held;
+        if (held) input.Move += keys; else input.Guard += keys;
     }
 
     // ================================================================ cube API
@@ -989,7 +1006,8 @@ public static class Controls
     static readonly Key[] HandBack0 = { Key.Q }, HandNext0 = { Key.E }, HandWeapon0 = { Key.F, Key.Tab };
     static readonly Key[] HandHold1 = { Key.Enter, Key.NumpadEnter, Key.RightCtrl }, HandCancel1 = { Key.RightShift, Key.Numpad0 };
     static readonly Key[] HandBack1 = { Key.Comma, Key.Numpad7 }, HandNext1 = { Key.Period, Key.Numpad9 }, HandWeapon1 = { Key.Slash, Key.NumpadPeriod };
-    static readonly Key[] StaffLeft0 = { Key.Q }, StaffRight0 = { Key.E }, StaffLeft1 = { Key.Comma, Key.Numpad1 }, StaffRight1 = { Key.Period, Key.Numpad3 };
+    static readonly Key[] StaffLeft0 = { Key.Z }, StaffRight0 = { Key.C }, StaffLeft1 = { Key.Comma, Key.Numpad1 }, StaffRight1 = { Key.Period, Key.Numpad3 };
+    static readonly Key[] StaffBlockLeft0 = { Key.Q }, StaffBlockRight0 = { Key.E }, StaffBlockLeft1 = { Key.K, Key.Numpad4 }, StaffBlockRight1 = { Key.L, Key.Numpad6 };
     static readonly Key[] NinjaFirst0 = { Key.R, Key.Digit1 }, NinjaSecond0 = { Key.F, Key.Digit2 }, NinjaUse0 = { Key.X };
     static readonly Key[] NinjaHeavy1 = { Key.O, Key.NumpadPlus }, NinjaGuard1 = { Key.U, Key.NumpadMinus }, NinjaAbility1 = { Key.H, Key.NumpadPeriod };
     static readonly Key[] NinjaFirst1 = { Key.Y, Key.Numpad7 }, NinjaSecond1 = { Key.P, Key.Numpad9 }, NinjaUse1 = { Key.N, Key.Numpad3 }, NinjaDash1 = { Key.Period, Key.Numpad2 }, NinjaSneak1 = { Key.Comma, Key.Numpad1 };
@@ -1341,8 +1359,10 @@ public static class Controls
         var p = Pad(who);
         if (p == null) return;
         input.Move += p.leftStick.ReadValue() + p.dpad.ReadValue();
-        input.Left |= p.leftTrigger.wasPressedThisFrame || p.leftShoulder.wasPressedThisFrame;
-        input.Right |= p.rightTrigger.wasPressedThisFrame || p.rightShoulder.wasPressedThisFrame;
+        input.Left |= p.leftTrigger.wasPressedThisFrame;
+        input.Right |= p.rightTrigger.wasPressedThisFrame;
+        input.BlockLeft |= p.leftShoulder.isPressed;
+        input.BlockRight |= p.rightShoulder.isPressed;
     }
 
     static readonly bool[] stickDash = new bool[3];
@@ -1384,9 +1404,9 @@ public static class Controls
         if (p == null) return false;
         bool On(ButtonControl b) => b.isPressed || b.wasPressedThisFrame;
         bool left = On(p.buttonWest), right = On(p.buttonEast), high = On(p.buttonNorth), low = On(p.buttonSouth);
-        bool block = p.rightTrigger.isPressed || p.rightShoulder.isPressed, dodge = p.leftTrigger.isPressed || p.leftShoulder.isPressed;
-        input.Left |= left; input.Right |= right; input.High |= high; input.Low |= low; input.Block |= block; input.Dodge |= dodge;
-        return left || right || high || low || block || dodge;
+        bool fake = p.rightTrigger.isPressed || p.rightShoulder.isPressed, dodge = p.leftTrigger.isPressed || p.leftShoulder.isPressed;
+        input.Left |= left; input.Right |= right; input.High |= high; input.Low |= low; input.Fake |= fake; input.Dodge |= dodge;
+        return left || right || high || low || fake || dodge;
     }
 
     static void PadCube(int who, ref CubeInput input)
@@ -1423,7 +1443,8 @@ public static class Controls
     static readonly KeyCode[] HandBack0 = { KeyCode.Q }, HandNext0 = { KeyCode.E }, HandWeapon0 = { KeyCode.F, KeyCode.Tab };
     static readonly KeyCode[] HandHold1 = { KeyCode.Return, KeyCode.KeypadEnter, KeyCode.RightControl }, HandCancel1 = { KeyCode.RightShift, KeyCode.Keypad0 };
     static readonly KeyCode[] HandBack1 = { KeyCode.Comma, KeyCode.Keypad7 }, HandNext1 = { KeyCode.Period, KeyCode.Keypad9 }, HandWeapon1 = { KeyCode.Slash, KeyCode.KeypadPeriod };
-    static readonly KeyCode[] StaffLeft0 = { KeyCode.Q }, StaffRight0 = { KeyCode.E }, StaffLeft1 = { KeyCode.Comma, KeyCode.Keypad1 }, StaffRight1 = { KeyCode.Period, KeyCode.Keypad3 };
+    static readonly KeyCode[] StaffLeft0 = { KeyCode.Z }, StaffRight0 = { KeyCode.C }, StaffLeft1 = { KeyCode.Comma, KeyCode.Keypad1 }, StaffRight1 = { KeyCode.Period, KeyCode.Keypad3 };
+    static readonly KeyCode[] StaffBlockLeft0 = { KeyCode.Q }, StaffBlockRight0 = { KeyCode.E }, StaffBlockLeft1 = { KeyCode.K, KeyCode.Keypad4 }, StaffBlockRight1 = { KeyCode.L, KeyCode.Keypad6 };
     static readonly KeyCode[] NinjaFirst0 = { KeyCode.R, KeyCode.Alpha1 }, NinjaSecond0 = { KeyCode.F, KeyCode.Alpha2 }, NinjaUse0 = { KeyCode.X };
     static readonly KeyCode[] NinjaHeavy1 = { KeyCode.O, KeyCode.KeypadPlus }, NinjaGuard1 = { KeyCode.U, KeyCode.KeypadMinus }, NinjaAbility1 = { KeyCode.H, KeyCode.KeypadPeriod };
     static readonly KeyCode[] NinjaFirst1 = { KeyCode.Y, KeyCode.Keypad7 }, NinjaSecond1 = { KeyCode.P, KeyCode.Keypad9 }, NinjaUse1 = { KeyCode.N, KeyCode.Keypad3 }, NinjaDash1 = { KeyCode.Period, KeyCode.Keypad2 }, NinjaSneak1 = { KeyCode.Comma, KeyCode.Keypad1 };
