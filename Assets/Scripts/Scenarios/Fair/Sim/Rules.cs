@@ -34,6 +34,8 @@ namespace Fair.Sim
         public const float HeadUp = 6.4f, HeadOn = 8f;
         /// <summary>Canvas throws them back up: a little, or a lot with jump held.</summary>
         public const float Bounce = 6.5f, Bound = 10f, Fly = 6.2f;
+        /// <summary>How long they sink into it first; how quickly they can turn in the air up there; and how hard, and from how far off, a roof they nearly miss pulls them in.</summary>
+        public const float Sink = 0.18f, Swerve = 24f, Pull = 2.2f, Near = 1.2f;
         /// <summary>On the water.</summary>
         public const float Float = 9.5f, Steer = 5.6f, Hop = 5.6f, Wash = 16f, Boost = 13f;
         /// <summary>Up the wall of bears.</summary>

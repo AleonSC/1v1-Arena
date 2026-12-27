@@ -75,7 +75,9 @@ namespace Fair.Sim
                 var s = i == 0 ? a : b;
                 if (Over) s = new Stick { Yaw = p.Yaw, Pitch = p.Pitch };
                 Aim(p, s, dt);
+                float was = p.Pos.y;
                 Move(p, s, dt);
+                Trail(p, was, dt);
                 Gun(p, s, dt);
                 Push(p, s, dt);
                 p.Held = s;
