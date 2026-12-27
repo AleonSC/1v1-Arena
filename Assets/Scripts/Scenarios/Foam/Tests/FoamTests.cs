@@ -370,20 +370,13 @@ namespace Foam.Tests
         }
 
         [Test]
-        public void NobodyBendsOrDucksForever()
+        public void TheyLeanAndDuckForAsLongAsTheyLike()
         {
-            foreach (bool duck in new[] { false, true })
-            {
-                var g = Ready();
-                var r = g.R[1 - g.Shooter];
-                float when = -1f;
-                for (int n = 0; n < 240 && when < 0f; n++) { Once(g, Still, Go(duck ? 0f : n > 2 ? 1f : 0f, 0f, !duck, duck)); if (r.Wobbly) when = n * Dt; }
-                Assert.AreEqual(duck ? Rules.Knees : Rules.Balance, when, 0.25f);
-                Run(g, 0.3f, null, n => Go(duck ? 0f : 1f, 0f, !duck, duck));
-                Assert.Less(duck ? r.Low : r.Lean.magnitude, 0.3f);
-                Run(g, 1.5f);
-                Assert.IsFalse(r.Wobbly);
-            }
+            var g = Ready();
+            var r = g.R[1 - g.Shooter];
+            Run(g, 8f, null, n => Go(1f, 0f, true, true));
+            Assert.Greater(r.Lean.x, 0.95f);
+            Assert.AreEqual(1f, r.Low, 1e-3f);
         }
 
         [Test]

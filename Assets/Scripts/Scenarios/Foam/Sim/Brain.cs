@@ -62,8 +62,8 @@ namespace Foam.Sim
                     if (burst <= 0) burst = Chance(By(0.45f, 0.35f)) ? 1 : dice.Next(2, 5);
                     s.Fire = true;
                     burst--;
-                    // Off balance or in the middle of a dive they are easy
-                    bool easy = foe.Wobbly || foe.Dodging && foe.T > 0.3f;
+                    // In the middle of a dive they are easy
+                    bool easy = foe.Dodging && foe.T > 0.3f;
                     wait = burst > 0 || late ? Any(0.13f, By(0.30f, 0.19f)) : Any(easy ? 0.12f : 0.35f, By(1.4f, 0.95f));
                 }
             }
@@ -128,10 +128,9 @@ namespace Foam.Sim
                 if (mat * side > Rules.HalfWide - 0.15f) side = -side;
                 dodge = duck = false;
                 go = Vector2.zero;
-                bool fresh = !me.Wobbly && me.Strain < 0.7f;
-                if (where.y > 0.86f && fresh) { if (Chance(0.6f)) { duck = true; go = new Vector2(side * 0.4f, 0f); } else { dodge = true; go = Chance(0.5f) ? new Vector2(0f, -1f) : new Vector2(side, 0f); } holdFor = 0.30f; }
-                else if (where.y > 0.34f && fresh && me.Vel.magnitude < 0.9f) { dodge = true; duck = where.y > 0.66f && Chance(0.3f); go = new Vector2(side, 0f); holdFor = 0.34f; }
-                else if (where.y < 0.30f && me.Now != Dodge.None && !me.Dodging && fresh) { dodge = true; go = new Vector2(0f, 1f); holdFor = 0.3f; }
+                if (where.y > 0.86f) { if (Chance(0.6f)) { duck = true; go = new Vector2(side * 0.4f, 0f); } else { dodge = true; go = Chance(0.5f) ? new Vector2(0f, -1f) : new Vector2(side, 0f); } holdFor = 0.30f; }
+                else if (where.y > 0.34f && me.Vel.magnitude < 0.9f) { dodge = true; duck = where.y > 0.66f && Chance(0.3f); go = new Vector2(side, 0f); holdFor = 0.34f; }
+                else if (where.y < 0.30f && me.Now != Dodge.None && !me.Dodging) { dodge = true; go = new Vector2(0f, 1f); holdFor = 0.3f; }
                 else { dodge = Chance(By(0.35f, 0.65f)); go = new Vector2(side, 0f); holdFor = dodge ? 0.5f : 0.25f; }
             }
             else if (holdFor <= 0f)
@@ -142,7 +141,7 @@ namespace Foam.Sim
                 if ((turnAt -= dt) <= 0f || mat * strafe > Rules.HalfWide - 0.3f) { strafe = Mathf.Abs(mat) > 0.62f ? -Mathf.Sign(mat) : Chance(0.5f) ? 1f : -1f; turnAt = Any(0.25f, 0.9f); }
                 bool aimed = g.R[1 - who].Bead > 0.6f;
                 go = new Vector2(strafe * (aimed ? 1f : By(0.4f, 0.75f)), 0f);
-                if (feint <= 0f && me.Strain < 0.3f && g.Phase == Phase.Fire) { feint = Any(0.7f, 2f); if (Chance(By(0.25f, 0.5f))) { duck = Chance(0.5f); dodge = !duck; go = new Vector2(Chance(0.5f) ? 1f : -1f, Any(-0.5f, 0f)); holdFor = Any(0.25f, 0.5f); } }
+                if (feint <= 0f && g.Phase == Phase.Fire) { feint = Any(0.7f, 2f); if (Chance(By(0.25f, 0.5f))) { duck = Chance(0.5f); dodge = !duck; go = new Vector2(Chance(0.5f) ? 1f : -1f, Any(-0.5f, 0f)); holdFor = Any(0.25f, 0.5f); } }
             }
             var s = new Stick { Move = Vector2.ClampMagnitude(go, 1f), Duck = duck };
             // On the run it dives. Standing, ducking or bending back it leans, and after a dive as well

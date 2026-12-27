@@ -6,7 +6,7 @@ namespace Foam
 {
     /// <summary>
     /// What is written over it all: a tape from the summer of 1994, and a commercial that shouts. Along the top the score sheet of
-    /// both, a box for each of their turns. In each player's own part of the screen what is theirs to know: darts left, balance, hits.
+    /// both, a box for each of their turns. In each player's own part of the screen what is theirs to know: darts left, hits.
     /// </summary>
     public sealed class FoamHud
     {
@@ -193,19 +193,11 @@ namespace Foam
 
         void DrawOwn(Game g, FoamView view, int p, Rect r, bool open)
         {
-            var me = g.R[p];
             float hurt = Mathf.Clamp01(1f - view.SinceHurt[p] / 0.5f);
             if (hurt > 0f) UI.Vignette(r, UI.Alpha(FoamLook.Of(1 - p), 0.40f * hurt));
             if (!open || g.Over) return;
             bool has = g.Shooter == p;
             if (has) { Cross(g, view, p, r); Left(g, view, p, r); }
-            else if (me.Strain > 0.12f)
-            {
-                var bar = new Rect(r.center.x - 110f, r.yMax - 178f, 220f, 14f);
-                UI.Fill(new Rect(bar.x - 4f, bar.y - 4f, bar.width + 8f, bar.height + 8f), Shade);
-                UI.Fill(new Rect(bar.x, bar.y, bar.width * (1f - me.Strain), bar.height), me.Wobbly ? FoamLook.Danger : me.Strain > 0.65f ? Color.Lerp(FoamLook.Orange, Color.white, 0.4f * UI.Pulse(16f)) : FoamLook.Lime);
-                UI.Text(new Rect(bar.x, bar.y - 36f, bar.width, 30f), me.Wobbly ? "Off balance!" : "Balance", 21, Color.white, TextAnchor.MiddleCenter, true, 2);
-            }
             Pops(g, view, p, r, has);
             Help(g, p, r, has);
         }

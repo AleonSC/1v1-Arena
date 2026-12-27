@@ -238,7 +238,6 @@ namespace Foam.Sim
 
             // Back to the middle of the mat, and up from whatever they were doing
             r.Low = Mathf.MoveTowards(r.Low, 0f, dt / Rules.UpFor);
-            r.Strain = Mathf.Max(0f, r.Strain - Rules.Recover * dt);
             if (r.Now == Dodge.Plant || r.Now != Dodge.None && r.T >= Runner.Lasts(r.Now)) { r.Now = Dodge.None; r.T = 0f; }
             r.Asked = 0f;
             Spring(r, Vector2.zero, dt);
@@ -286,7 +285,7 @@ namespace Foam.Sim
             r.Yaw = Mathf.MoveTowards(r.Yaw, 0f, dt * 60f); r.Pitch = Mathf.MoveTowards(r.Pitch, 0f, dt * 60f); r.Shake = Vector2.zero;
             r.Bead = 0f;
 
-            bool can = (r.Now == Dodge.None || r.Now == Dodge.Plant) && !r.Wobbly;
+            bool can = r.Now == Dodge.None || r.Now == Dodge.Plant;
             if (ducked && can) Tell(Ev.Duck, r.Who, 0, r.Root);
             r.Low = Mathf.MoveTowards(r.Low, s.Duck && can ? 1f : 0f, s.Duck && can ? dt / Rules.DownFor : dt / Rules.UpFor);
 
@@ -347,21 +346,8 @@ namespace Foam.Sim
             r.Lean += r.LeanVel * dt;
         }
 
-        /// <summary>The body goes where the stick is, on a spring, for as long as it can keep its balance. Sitting on their heels costs some of that, too.</summary>
-        static void Sway(Runner r, Vector2 move, float dt)
-        {
-            float cost = r.Low > 0.5f ? 1f / Rules.Knees : 0f;
-            if (r.Now == Dodge.Plant)
-            {
-                var to = new Vector2(move.x, Mathf.Min(0f, move.y));
-                if (r.Wobbly) to *= 0.15f;
-                Spring(r, to, dt);
-                if (r.Lean.magnitude > 0.35f) cost += 1f / Rules.Balance;
-            }
-            else Spring(r, Vector2.zero, dt); // up again, and not all at once: a dart hits what you see
-            r.Strain = Mathf.Clamp01(r.Strain + dt * (cost > 0f ? cost : -Rules.Recover));
-            if (r.Strain >= 1f) r.Wobbly = true; else if (r.Strain < 0.35f) r.Wobbly = false;
-        }
+        /// <summary>The body goes where the stick is, on a spring, for as long as they are planted. After that it comes up again, and not all at once: a dart hits what you see.</summary>
+        static void Sway(Runner r, Vector2 move, float dt) => Spring(r, r.Now == Dodge.Plant ? new Vector2(move.x, Mathf.Min(0f, move.y)) : Vector2.zero, dt);
 
         void Walk(Runner r, float dt)
         {

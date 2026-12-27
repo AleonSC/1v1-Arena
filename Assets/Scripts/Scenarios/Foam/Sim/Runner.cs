@@ -35,9 +35,6 @@ namespace Foam.Sim
         public Vector2 Lean, LeanVel;
         /// <summary>How far down they are, 0 to 1.</summary>
         public float Low;
-        /// <summary>How much of the balance is used up, 0 to 1. Once it is all gone, they have to come up first.</summary>
-        public float Strain;
-        public bool Wobbly;
         /// <summary>The stick has to come back before the next hop.</summary>
         public bool Sprung;
         /// <summary>Seconds a dodge they have asked for is still good for, and which way they pushed.</summary>
@@ -81,13 +78,13 @@ namespace Foam.Sim
 
         // ---------------------------------------------------------------- over the network
 
-        public const int Size = 36;
+        public const int Size = 35;
 
         public void Save(float[] d, int at)
         {
             d[at++] = Pos.x; d[at++] = Pos.y; d[at++] = Vel.x; d[at++] = Vel.y; d[at++] = (int)Now; d[at++] = T; d[at++] = Way.x; d[at++] = Way.y;
-            d[at++] = Lean.x; d[at++] = Lean.y; d[at++] = LeanVel.x; d[at++] = LeanVel.y; d[at++] = Low; d[at++] = Strain;
-            d[at++] = Yaw; d[at++] = Pitch; d[at++] = Shake.x; d[at++] = Shake.y; d[at++] = Trigger; d[at++] = (Queued ? 1 : 0) | (Wobbly ? 2 : 0) | (Sprung ? 4 : 0);
+            d[at++] = Lean.x; d[at++] = Lean.y; d[at++] = LeanVel.x; d[at++] = LeanVel.y; d[at++] = Low;
+            d[at++] = Yaw; d[at++] = Pitch; d[at++] = Shake.x; d[at++] = Shake.y; d[at++] = Trigger; d[at++] = (Queued ? 1 : 0) | (Sprung ? 2 : 0);
             d[at++] = SinceShot; d[at++] = SinceDodge; d[at++] = SinceHit; d[at++] = Side; d[at++] = Bead;
             d[at++] = Stride; d[at++] = Flow.x; d[at++] = Flow.y;
             d[at++] = Held.Move.x; d[at++] = Held.Move.y; d[at++] = Held.Yaw; d[at++] = Held.Pitch; d[at++] = Held.Buttons;
@@ -97,8 +94,8 @@ namespace Foam.Sim
         public void Load(float[] d, int at)
         {
             Pos = new Vector2(d[at++], d[at++]); Vel = new Vector2(d[at++], d[at++]); Now = (Dodge)Mathf.Clamp((int)d[at++], 0, (int)Dodge.Hop); T = d[at++]; Way = new Vector2(d[at++], d[at++]);
-            Lean = new Vector2(d[at++], d[at++]); LeanVel = new Vector2(d[at++], d[at++]); Low = Mathf.Clamp01(d[at++]); Strain = d[at++];
-            Yaw = d[at++]; Pitch = d[at++]; Shake = new Vector2(d[at++], d[at++]); Trigger = d[at++]; int bits = (int)d[at++]; Queued = (bits & 1) != 0; Wobbly = (bits & 2) != 0; Sprung = (bits & 4) != 0;
+            Lean = new Vector2(d[at++], d[at++]); LeanVel = new Vector2(d[at++], d[at++]); Low = Mathf.Clamp01(d[at++]);
+            Yaw = d[at++]; Pitch = d[at++]; Shake = new Vector2(d[at++], d[at++]); Trigger = d[at++]; int bits = (int)d[at++]; Queued = (bits & 1) != 0; Sprung = (bits & 2) != 0;
             SinceShot = d[at++]; SinceDodge = d[at++]; SinceHit = d[at++]; Side = d[at++]; Bead = d[at++];
             Stride = d[at++]; Flow = new Vector2(d[at++], d[at++]);
             var move = new Vector2(d[at++], d[at++]); float yaw = d[at++], pitch = d[at++];
