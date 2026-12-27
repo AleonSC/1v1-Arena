@@ -624,11 +624,8 @@ namespace Den
             }
             else if (AtBedroom)
             {
-                // From where its near wall is missing. The same picture as Art/Den/look.py bedroom.
-                float mid = (Floor.BedLeft + Floor.BedRight) / 2f;
-                toAt = new Vector3(mid, 2.05f, -7.90f);
-                toLook = new Vector3(mid, 0.95f, -3.60f);
-                toFov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(31.5f * Mathf.Deg2Rad) / aspect) * Mathf.Rad2Deg, 34f, 70f);
+                // From where its near wall is missing.
+                Lookout.Bed(aspect, out toAt, out toLook, out toFov);
             }
             else
             {
@@ -680,12 +677,13 @@ namespace Den
                 left = Mathf.MoveTowards(left, edge, dt * 3f);
                 int few = 0;
                 for (int p = 0; p < Kids.Length; p++) if (party.Guests[p].Here && (Ours >> p & 1) != 0 && where[p] == View.Room) mates[few++] = party.Guests[p].At;
-                float over = Lookout.Aside(at, look, fov, aspect, left, mates, few);
+                float over = Lookout.Aside(at, look, fov, aspect, Lookout.Front(left), mates, few);
                 aside = cut ? over : Mathf.Lerp(aside, over, 1f - Mathf.Exp(-dt * 9f));
                 eye.x += aside; way.x += aside;
-                Lookout.Keep(ref eye, ref way, fov, aspect, left);
+                Lookout.Keep(ref eye, ref way, fov, aspect, Lookout.Front(left));
                 eye = Vector3.Lerp(at, eye, keep); way = Vector3.Lerp(look, way, keep);
             }
+            else if (there == View.Bedroom) Lookout.Keep(ref eye, ref way, fov, aspect, Lookout.Bedroom); // on the way there, and to the closet
             cam.transform.position = eye;
             cam.transform.rotation = Quaternion.LookRotation(way - eye);
             cam.fieldOfView = fov;
