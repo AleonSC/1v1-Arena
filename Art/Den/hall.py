@@ -224,7 +224,7 @@ def Bathroom(m, block):
         m.place = keep
     floor = move(-TX1, -TZ1, 0) @ turn(x=-90); tiles(m, floor, TX1 - TX0, TZ1 - TZ0, 0.19, lambda i, j: '#2f7f78' if (i + j) % 2 else '#efe9da')
     m.quad([spot(TX0, TZ1, HIGH), spot(TX0, TZ0, HIGH), spot(TX1, TZ0, HIGH), spot(TX1, TZ1, HIGH)][::-1], 'Plaster', CEILING); frame_round(m, block, TX0, GAP0, GAP1, WAYTOP, 1)
-    m.quad([spot(X1, GAP1, 0.001), spot(X1, GAP0, 0.001), spot(TX0, GAP0, 0.001), spot(TX0, GAP1, 0.001)][::-1], 'Panel', '#7c4f2e')
+    m.quad([spot(X1, GAP1, 0.001), spot(X1, GAP0, 0.001), spot(TX0, GAP0, 0.001), spot(TX0, GAP1, 0.001)], 'Panel', '#7c4f2e')
     m.merge(Leaf(GAP1 - GAP0 - 0.02, WAYTOP - 0.02), Matrix.Translation(spot(TX0 + 0.024, GAP1 - 0.012)) @ turn(z=90 + AJAR), part='Near')
     Tub(m, block); Toilet(m); Sink(m, block)
     # A mat to step out onto, and a towel over the edge of the tub.
