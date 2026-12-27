@@ -546,14 +546,22 @@ public partial class GameManager
         UI.Blocks(new Rect(less.xMax, goal.y, more.x - less.xMax, line), to.ToString(), 26, Pixel.Gold);
         wins = Mathf.Clamp(wins, MinWinScore, MaxWinScore);
         if (wins != winScore) { winScore = wins; SaveSettings(); }
-        var rise = new Rect(r.x, r.yMax - line, left, line);
+        var rise = new Rect(r.x, r.yMax - line, 94f, line);
         Pixel.Window(rise);
         int up = TvButton(rise, "GET UP", 36, Color.clear, Color.white);
         for (int p = 0; p < Party.Most; p++) if ((up >> p & 1) != 0) party.Guests[p].StandUp();
 
+        // Whether the Handoff may turn up: up to the first player as well.
+        var wild = new Rect(rise.xMax + 20f, rise.y, left - rise.width - 20f, line);
+        Pixel.Window(wild);
+        if (TvButton(wild, "", 36, Color.clear, sign, first) != 0) { wildcards = !wildcards; SaveSettings(); }
+        bool may = Wildcards(ballot.Red);
+        UI.Pixels(new Rect(wild.x + 10, wild.y, 110, line), "Handoff", 36, Color.white, TextAnchor.MiddleLeft);
+        UI.Pixels(new Rect(wild.xMax - 60, wild.y, 50, line), may ? "ON" : "OFF", 36, may ? Pixel.Gold : Pixel.Mist, TextAnchor.MiddleRight);
+
         // Do they agree?
         string why = WhyNot();
-        var says_ = new Rect(rise.xMax + 31, r.y, r.width - left - 290f - 62f, r.height);
+        var says_ = new Rect(goal.xMax + 31, r.y, r.width - left - 290f - 62f, r.height);
         Pixel.Window(says_);
         int n = Ballot.Count(ballot.Both);
         string says = why ?? (ballot.Two ? "You both agree!" : "Ready!"), more_ = null;

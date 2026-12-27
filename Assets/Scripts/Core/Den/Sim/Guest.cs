@@ -15,6 +15,8 @@ namespace Den.Sim
         public const float Draws = 0.42f, Throws = 1.22f, Lands = 1.76f, Pulls = 0.46f, Stows = 0.54f;
         /// <summary>When the cord begins to sink to the floor, and how long it takes.</summary>
         const float Sinks = 1.5f, SinkTime = 0.75f;
+        /// <summary>How long it takes to crouch, and how much slower they are then. And how far a stick has to be pushed before they walk.</summary>
+        public const float DuckTime = 0.2f, DuckPace = 0.5f, Pushed = 0.15f;
         public const float LeanTime = 0.55f, CloseTime = 0.4f, MailTime = 1.75f, LiftTime = 1.05f, UnboxTime = 3.6f;
         /// <summary>When the envelope is through the slot, when the parcel is off the floor, and when what was in it is on them.</summary>
         public const float MailedAt = 1.2f, LiftedAt = 0.55f, OpenedAt = 1.9f;
@@ -48,10 +50,28 @@ namespace Den.Sim
         public bool Letter;
         public int Parcels;
 
+        /// <summary>In the catalogue: the pages it's open at, and what their finger is on: 0 to 5, or 6 for the order form. How long ago they turned a page, and which way: 1 for on, -1 for back. See Point.</summary>
+        public int Spread, Finger, Way = 1;
+        public float Turned = 99f;
+        /// <summary>Where the tip of that finger is: to the right of the fold, above the table, and ahead of their feet.</summary>
+        public Vector3 Tip = Spot(0);
+        /// <summary>A page is off the paper after this long, and down on the other side after that.</summary>
+        public const float Grips = 0.08f, FlipTime = 0.40f;
+        const float Held = 0.13f; // how far from the fold they hold it
+
         /// <summary>What they do with the instant camera, which way they point it (clockwise from the TV's wall, and down), how many pictures they've taken, and how long ago the last one was. See Snap.</summary>
         public Lens Lens;
         public float Yaw, Pitch, Since = 99f;
         public int Shots;
+
+        /// <summary>Their player wants them to crouch, and how far down they are, 0 to 1.</summary>
+        public bool Ducks;
+        public float Low;
+        /// <summary>The emote they're at, for how many seconds, and how much of it there is to see, 0 to 1: it comes and goes smoothly. See Emotes.</summary>
+        public Emote Emote;
+        public float Act, Shown;
+        Emote next; // once this one is out of the way
+        bool ends;
 
         /// <summary>The match that their machine runs, and against whom: its number, or 0 for none.</summary>
         public int Match, Against = -1;
@@ -91,18 +111,78 @@ namespace Den.Sim
             if (next != Doing.Free) Lens = Lens.None; // back on its ledge
         }
 
+        /// <summary>What they look at in the catalogue. Other pages than before: they turn one, if they have it in front of them.</summary>
+        public void Point(int spread, int finger)
+        {
+            if (spread != Spread && Now == Doing.Reading) { Way = spread > Spread ? 1 : -1; Turned = 0f; }
+            Spread = spread; Finger = finger;
+        }
+
+        /// <summary>How far a page has gone over that they began to turn that long ago, 0 to 1.</summary>
+        public static float Over(float turned) => Q.Ease(Grips, FlipTime, turned);
+
+        /// <summary>Where the finger goes for one of the six things, three down each page, or for the order form: that's next to it, by the pencil.</summary>
+        static Vector3 Spot(int finger)
+        {
+            if (finger >= Catalogue.PerSpread) return new Vector3(0.235f, 0.030f, 0.30f);
+            return new Vector3(finger < Catalogue.Rows ? -0.085f : 0.115f, 0.030f, 0.42f - 0.075f * (finger % Catalogue.Rows));
+        }
+
+        /// <summary>One frame of their hand in the catalogue, whoever's guest it is.</summary>
+        public void Leaf(float dt)
+        {
+            Turned += dt;
+            Vector3 to = Spot(Finger);
+            if (Turned < FlipTime)
+            {
+                float a = Mathf.PI * (Way > 0 ? Over(Turned) : 1f - Over(Turned));
+                to = new Vector3(Held * Mathf.Cos(a), 0.030f + Held * Mathf.Sin(a), 0.31f); // along with the page
+            }
+            Tip = Vector3.Lerp(Tip, to, 1f - Mathf.Exp(-dt * 28f));
+        }
+
         public void Arrive()
         {
             At = Floor.Porch; Turn = 180f; Pace = 0f; Seat = -1; Goal = Use.None; Mood = 0f; Sold = false; Hover = 3; Put = Pick = 0; waited = 0f;
+            Still();
             Set(Doing.Entering);
         }
 
-        public void Vanish() { Set(Doing.Away); Seat = -1; Pace = 0f; Mood = 0f; Match = 0; Against = View = -1; Put = Pick = 0; Snack = Fed = Food.None; }
+        public void Vanish() { Set(Doing.Away); Seat = -1; Pace = 0f; Mood = 0f; Match = 0; Against = View = -1; Put = Pick = 0; Snack = Fed = Food.None; Still(); }
+
+        /// <summary>Up straight, and no emote.</summary>
+        void Still() { Ducks = ends = false; Low = Act = Shown = 0f; Emote = next = Emote.None; }
+
+        /// <summary>They stand or walk about with nothing in their hands.</summary>
+        public bool Idle => Now == Doing.Free && Lens == Lens.None;
+
+        /// <summary>Does an emote, after the one they're at. Walking off ends it, and so does anything else they do.</summary>
+        public void Show(Emote what)
+        {
+            if (!Idle) return;
+            if (Emote == Emote.None) { Emote = what; Act = 0f; ends = false; }
+            else { next = what; ends = true; }
+        }
+
+        /// <summary>Down or up again, and on with the emote.</summary>
+        void Pose(float dt, bool walks)
+        {
+            if (!Idle) Ducks = false;
+            Low = Mathf.MoveTowards(Low, Ducks ? 1f : 0f, dt / DuckTime);
+            if (!Idle || walks) next = Emote.None;
+            if (Emote == Emote.None) return;
+            Act += dt;
+            ends |= !Idle || walks || Act > Emotes.Long(Emote) - Emotes.Fade;
+            Shown = Mathf.MoveTowards(Shown, ends ? 0f : 1f, dt / Emotes.Fade);
+            if (!ends || Shown > 0f) return;
+            Emote = next; next = Emote.None; Act = 0f; ends = false;
+        }
 
         /// <summary>Puts them into a seat, with the controller plugged in if it's at a TV: they've just come back from a match.</summary>
         public void Resume(int seat)
         {
             Seat = seat; At = Floor.Seats[seat].At; Turn = Floor.Seats[seat].Turn; Pace = 0f;
+            Still();
             Set(Floor.Seats[seat].Plays ? Doing.Linked : Doing.Seated);
         }
 
@@ -190,7 +270,9 @@ namespace Den.Sim
         {
             Clock += dt;
             Since += dt;
+            Leaf(dt);
             Mood = Mathf.MoveTowards(Mood, 0f, dt);
+            Pose(dt, stick.magnitude > Pushed);
             if (Pick != 0 && (PickFor -= dt) <= 0f) Pick = 0;
             switch (Now)
             {
@@ -208,9 +290,9 @@ namespace Den.Sim
                     if (Clock > GreetTime || Clock > 0.7f && stick.sqrMagnitude > 0.1f) Set(Doing.Free);
                     break;
                 case Doing.Free:
-                    float push = Mathf.Min(1f, stick.magnitude) * (Lens == Lens.None ? 1f : Snap.Pace);
+                    float push = Mathf.Min(1f, stick.magnitude) * (Lens == Lens.None ? 1f : Snap.Pace) * Mathf.Lerp(1f, DuckPace, Low);
                     if (face.HasValue) Turn = Toward(Turn, face.Value, 720f * dt);
-                    if (push > 0.15f)
+                    if (stick.magnitude > Pushed)
                     {
                         if (!face.HasValue) Turn = Toward(Turn, Facing(stick), 720f * dt);
                         bool back = face.HasValue && Mathf.Abs(Mathf.DeltaAngle(face.Value, Facing(stick))) > 100f;

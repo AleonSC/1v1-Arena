@@ -177,6 +177,7 @@ public partial class GameManager
         string next = self.Side >= 0 ? InGame(self) ? HowTo(padded) : "Waiting for somebody to sit down across from you" : LocalLinked ? WhyNot() ?? "Ready" : LooksOn(self) ? party.Playing(self.Tv) >= 0 ? "Tuning in" + Dots() : self.Seat >= 0 && Floor.Seats[self.Seat].Looks ? "From here you watch: to play on the small TV, take one of the two red stools" : "Both controllers are taken: stay to watch, or try the other TV" : Floor.InKitchen(self.At) ? self.Now == Doing.Snacking ? "Enjoy your meal" : self.Fed != Food.None ? $"{Kitchen.Of(self.Fed).Name}: {Kitchen.Of(self.Fed).Short.ToLower()} in your next match" : "Get something out of the fridge: it helps in your next match" : Floor.InBedroom(self.At) ? "This room is yours: your clothes are in the closet" : Floor.InHall(self.At) ? "Your room is on the right" : den.AtNook ? "Pick a game off the shelf, then sit down at the table" : "Sit down to play";
         int gunner = ArcadePlayer, films = Filming;
         Pixel.Say(new Rect(34, h - 60, w - 68, 40), films >= 0 ? $"{(rival == Rival.Friend ? UI.Colored("P" + (films + 1), Tint(films)) + "  ·  " : "")}{HowToFilm(films, party.Guests[films].Lens == Lens.Selfie)}" : gunner >= 0 ? $"{UI.Colored("P" + (gunner + 1), Tint(gunner))}  ·  {HowToShoot(gunner)}" : $"{UI.Colored(next, Pixel.Gold)}  ·  {walk}  ·  {turn}", 34, Color.white, TextAnchor.MiddleLeft);
+        if (!gestured && over == Over.None && films < 0 && gunner < 0) Pixel.Say(new Rect(34, h - 104, w - 68, 40), HowToGesture(padded), 34, Pixel.Mist, TextAnchor.MiddleLeft);
         if (rival == Rival.None && firstSeen && over == Over.None && films < 0) Pixel.Say(new Rect(34, h - 60, w - 68, 40), $"{UI.Colored("Player 2", Tint(1))}: press {(Controls.Pads > 0 ? "A or Enter" : "Enter")} to come in", 34, Pixel.Tick(1.2f) ? Color.white : Pixel.Mist, TextAnchor.MiddleRight);
         if (Hosting && party.Count < Party.Most)
         {
@@ -220,6 +221,7 @@ public partial class GameManager
                     UI.Pixels(new Rect(name.x + label + 57f, name.y, wide - label - 57f, name.height), SoldOut, 28, Pixel.Pale, TextAnchor.MiddleLeft);
                 }
             }
+            if (wheel[p] && (den.Views == 0 || den.ViewOf(p) == view)) { DrawWheel(p, x, den.ViewOf(p) == view ? h * 0.5f : up, h); continue; }
             if (Time.unscaledTime < sayUntil[p] && Time.unscaledTime > sayFrom[p]) { Bubble(new Vector2(x, up - 14f), says[p]); continue; }
             if (over != Over.None || !Mine(p) || homeward[p] || InGame(g) || g.Now == Doing.Arcade || den.Views > 0 && den.ViewOf(p) != view) continue;
             bool onPad = Controls.WalksOnPad(Devices(p));

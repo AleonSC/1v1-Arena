@@ -101,6 +101,7 @@ public static class SteamLine
         if (up)
         {
             CloseRoom();
+            SteamFriends.ClearRichPresence();
             foreach (var l in listening) l.Dispose();
             lock (gate)
             {
@@ -111,6 +112,7 @@ public static class SteamLine
         }
         listening.Clear();
         asked = null;
+        doing = null;
         tryAt = 0f;
         broken = false;
     }
@@ -192,7 +194,6 @@ public static class SteamLine
         if (words == shown) return;
         shown = words;
         SteamFriends.SetRichPresence(RoomKey, words);
-        SteamFriends.SetRichPresence("status", $"In the living room, {room.Here} of {room.Most}");
         SteamFriends.SetRichPresence("connect", room.Here < room.Most ? JoinWord + SteamUser.GetSteamID().m_SteamID : null); // "Join Game" in the friends list
     }
 
@@ -203,7 +204,17 @@ public static class SteamLine
         if (!up) return;
         if (door != HSteamListenSocket.Invalid) SteamNetworkingSockets.CloseListenSocket(door);
         door = HSteamListenSocket.Invalid;
-        SteamFriends.ClearRichPresence();
+        SteamFriends.SetRichPresence(RoomKey, null);
+        SteamFriends.SetRichPresence("connect", null);
+    }
+
+    static string doing;
+
+    /// <summary>What we're up to, for friends who look at our game's info in Steam. To be called again and again.
+    /// (To have it in the friends list itself, Steam wants "steam_display" and texts uploaded for an app of our own.)</summary>
+    public static void Say(string what)
+    {
+        if (up && what != doing && SteamFriends.SetRichPresence("status", what)) doing = what;
     }
 
     // ------------------------------------------------------------------ the lines
