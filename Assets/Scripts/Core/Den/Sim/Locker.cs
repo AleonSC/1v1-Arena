@@ -285,6 +285,18 @@ namespace Den.Sim
             return all[i < all.Length ? i : 0];
         }
 
+        /// <summary>The next thing over in a list, round past its ends. owned: only what's theirs counts. Where they are if there's nothing else.</summary>
+        public static int Step(Wear w, int from, int way, Record of, bool owned)
+        {
+            var all = items[(int)w];
+            for (int i = 1; i <= all.Length; i++)
+            {
+                int at = ((from + way * i) % all.Length + all.Length) % all.Length;
+                if (!owned || of.Has(all[at])) return at;
+            }
+            return from;
+        }
+
         public static readonly string[] Titles = { "Hat", "Face", "Hair", "Hair colour", "Top", "Legs", "Shoes", "Back", "Controller", "Skin", "VS entrance" };
 
         /// <summary>What a player wears before they've ever changed.</summary>
