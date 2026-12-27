@@ -55,7 +55,7 @@ namespace Hushed
         /// <summary>Seconds until the next train is here, below 0 since it came.</summary>
         public float TrainT = 99f;
         public bool Loud, Dark;
-        public float RideT, Push, LockT;
+        public float RideT;
         public readonly Seat[] Seats = { new Seat(), new Seat() };
         public readonly Folk[] People = new Folk[Rules.People];
 
@@ -71,7 +71,7 @@ namespace Hushed
         public void Take(HushSim s, float pace)
         {
             Time = s.Time; Pace = pace; Clock = s.Clock; Seed = s.Seed; Outcome = s.Outcome; How = s.How; Phase = s.Phase; Broken = s.Broken;
-            NextTrain = s.NextTrain; TrainSide = s.TrainSide; TrainT = s.TrainT; Loud = s.Loud; Dark = s.Dark; RideT = s.RideT; Push = s.Push; LockT = s.LockT;
+            NextTrain = s.NextTrain; TrainSide = s.TrainSide; TrainT = s.TrainT; Loud = s.Loud; Dark = s.Dark; RideT = s.RideT;
             for (int i = 0; i < 2; i++) Copy(s.Seats[i], Seats[i]);
             for (int i = 0; i < People.Length; i++)
             {
@@ -91,7 +91,7 @@ namespace Hushed
             if (a == b || t >= 1f || a.Phase == Phase.Train != (b.Phase == Phase.Train)) return;
             Time = Mathf.Lerp(a.Time, b.Time, t); Clock = Mathf.Lerp(a.Clock, b.Clock, t);
             if (a.NextTrain == b.NextTrain) TrainT = Mathf.Lerp(a.TrainT, b.TrainT, t);
-            RideT = Mathf.Lerp(a.RideT, b.RideT, t); Push = Mathf.Lerp(a.Push, b.Push, t);
+            RideT = Mathf.Lerp(a.RideT, b.RideT, t);
             for (int i = 0; i < People.Length; i++) People[i] = Folk.Mix(a.People[i], b.People[i], t);
             for (int i = 0; i < 2; i++)
             {
@@ -152,7 +152,7 @@ namespace Hushed
             int all = Outcome | (int)How << 2 | (int)Phase << 5 | NextTrain << 7 | (TrainSide > 0 ? 1 << 11 : 0) | (Loud ? 1 << 12 : 0) | (Dark ? 1 << 13 : 0);
             Pass(ref all);
             Outcome = all & 3; How = (How)(all >> 2 & 7); Phase = (Phase)(all >> 5 & 3); NextTrain = all >> 7 & 15; TrainSide = (all >> 11 & 1) != 0 ? 1 : -1; Loud = (all >> 12 & 1) != 0; Dark = (all >> 13 & 1) != 0;
-            Pass(ref TrainT); Pass(ref RideT); Pass(ref Push); Pass(ref LockT);
+            Pass(ref TrainT); Pass(ref RideT);
             Pass(Seats[0]); Pass(Seats[1]);
             for (int i = 0; i < People.Length; i++) { if (writing) People[i].Pack(data, at); else People[i].Unpack(data, at); at += 2; }
             Pass(ref MomentCount);
@@ -169,10 +169,10 @@ namespace Hushed
         {
             Pass(ref s.At); Pass(ref s.Vel); Pass(ref s.Yaw); Pass(ref s.Pitch); Pass(ref s.Health); Pass(ref s.Heat); Pass(ref s.Ready); Pass(ref s.Stray);
             Pass(ref s.Reload); Pass(ref s.SinceShot); Pass(ref s.SinceHurt); Pass(ref s.Pressed); Pass(ref s.T); Pass(ref s.Breath); Pass(ref s.Way);
-            int all = s.Ammo | s.Watchers << 4 | s.On << 10 | (int)s.Act << 13 | (s.Bleeding ? 1 << 17 : 0) | (s.Hurrying ? 1 << 18 : 0) | (s.Left ? 1 << 19 : 0);
+            int all = s.Ammo | s.Watchers << 4 | s.On << 10 | (int)s.Act << 13 | (s.Bleeding ? 1 << 17 : 0) | (s.Hurrying ? 1 << 18 : 0) | (s.Left ? 1 << 19 : 0) | s.Flurry << 20;
             Pass(ref all);
             s.Ammo = all & 15; s.Watchers = all >> 4 & 63; s.On = all >> 10 & 7; s.Act = (Act)(all >> 13 & 15);
-            s.Bleeding = (all >> 17 & 1) != 0; s.Hurrying = (all >> 18 & 1) != 0; s.Left = (all >> 19 & 1) != 0;
+            s.Bleeding = (all >> 17 & 1) != 0; s.Hurrying = (all >> 18 & 1) != 0; s.Left = (all >> 19 & 1) != 0; s.Flurry = all >> 20 & 3;
         }
 
         void Pass(ref float v) { if (writing) data[at++] = v; else v = data[at++]; }

@@ -41,7 +41,7 @@ namespace Hushed.Tests
             for (int n = 0; n < 4; n++) { var d = at - Sight.Pivot(s.At, s.Yaw); s.Yaw = Geo.YawOf(Geo.Flat(d)); s.Pitch = Mathf.Asin(d.normalized.y) * Mathf.Rad2Deg; }
         }
 
-        static HushSim Ride(float gap = 1.2f)
+        static HushSim Ride(float gap = 0.8f)
         {
             var sim = new HushSim(3) { Phase = Phase.Boarding, Clock = Rules.TrainSeconds };
             Run(sim, HushSim.DrawTime + 0.1f);
@@ -269,80 +269,104 @@ namespace Hushed.Tests
 
         // ---------------------------------------------------------------- the train
 
-        static readonly Pad Slash = new Pad { Fire = true }, Guard = new Pad { Ready = true };
+        static readonly Pad Cut = new Pad { Fire = true }, Guard = new Pad { Ready = true };
+
+        /// <summary>One press, and then whatever is left of the time.</summary>
+        static void Tap(HushSim sim, float seconds, Pad other = default) { Run(sim, 0.1f, Cut, other); Run(sim, seconds - 0.1f, default, other); }
 
         [Test]
-        public void ATapIsASlash()
+        public void ACutIsSmall()
         {
             var sim = Ride();
-            Run(sim, 0.1f, Slash); Run(sim, 0.4f);
-            Assert.That(sim.Seats[1].Health, Is.EqualTo(100f - Rules.SlashHurt));
+            Tap(sim, 0.6f);
+            Assert.That(sim.Seats[1].Health, Is.EqualTo(100f - Rules.CutHurt));
         }
 
         [Test]
-        public void HoldingIsAStab()
+        public void HoldingTheButtonCutsOnce()
         {
             var sim = Ride();
-            Run(sim, 0.5f, Slash);
-            Assert.That(sim.Seats[0].Act, Is.EqualTo(Act.Stab));
-            Run(sim, 0.3f, Slash);
-            Assert.That(sim.Seats[1].Health, Is.EqualTo(100f - Rules.StabHurt));
+            Run(sim, 2f, Cut);
+            Assert.That(sim.Seats[1].Health, Is.EqualTo(100f - Rules.CutHurt));
         }
 
         [Test]
-        public void AGuardStopsASlashButNotAStab()
+        public void CutsFollowOnEachOtherAndThenTheyNeedARest()
         {
             var sim = Ride();
-            Run(sim, 0.6f, default, Guard);
-            Run(sim, 0.1f, Slash, Guard); Run(sim, 0.4f, default, Guard);
+            int most = 0;
+            for (int n = 0; n < 60 && sim.Seats[0].Flurry < Rules.Flurry; n++) sim.Step(n % 6 < 3 ? Cut : default, default, Dt);
+            Assert.That(sim.Seats[0].Flurry, Is.EqualTo(Rules.Flurry));
+            bool first = sim.Seats[0].Left;
+            for (int n = 0; n < 34; n++) { sim.Step(n % 6 < 3 ? Cut : default, default, Dt); most = Mathf.Max(most, sim.Seats[0].Flurry); if (sim.Seats[0].Act == Act.Cut && sim.Seats[0].Flurry == Rules.Flurry) Assert.That(sim.Seats[0].Left, Is.EqualTo(first)); }
+            Assert.That(most, Is.EqualTo(Rules.Flurry));
+            Assert.That(sim.Seats[1].Health, Is.EqualTo(100f - Rules.CutHurt * 3f));
+        }
+
+        [Test]
+        public void AGuardStopsACut()
+        {
+            var sim = Ride();
+            Run(sim, 0.4f, default, Guard);
+            Tap(sim, 0.45f, Guard);
             Assert.That(sim.Seats[1].Health, Is.EqualTo(100f));
+            Assert.That(sim.Seats[0].Act, Is.EqualTo(Act.Recoil));
             Assert.That(Told(sim, Happening.Blocked));
-            sim.Seats[0].At = new Vector2(0f, -0.6f); sim.Seats[1].At = new Vector2(0f, 0.6f);
-            Run(sim, 1.1f, Slash, Guard);
-            Assert.That(sim.Seats[1].Health, Is.EqualTo(100f - Rules.StabHurt * Rules.ThroughGuard).Within(0.01f));
         }
 
         [Test]
-        public void AGuardAtTheLastMomentIsAParry()
+        public void AGuardWithoutBreathGivesWay()
         {
             var sim = Ride();
-            Run(sim, 0.1f, Slash); Run(sim, 0.1f); Run(sim, 0.15f, default, Guard);
+            Run(sim, 0.4f, default, Guard);
+            sim.Seats[1].Breath = Rules.BlockCost;
+            Tap(sim, 0.4f, Guard);
+            Assert.That(Told(sim, Happening.Broken));
+            Assert.That(sim.Seats[1].Act, Is.EqualTo(Act.Stagger));
+            Tap(sim, 0.5f, Guard);
+            Assert.That(sim.Seats[1].Health, Is.EqualTo(100f - Rules.CutHurt * Rules.FreeHurt));
+        }
+
+        [Test]
+        public void AGuardAtTheLastMomentTurnsTheKnifeAside()
+        {
+            var sim = Ride();
+            Tap(sim, 0.2f); Run(sim, 0.12f, default, Guard);
             Assert.That(Told(sim, Happening.Parried));
             Assert.That(sim.Seats[0].Act, Is.EqualTo(Act.Stagger));
             Assert.That(sim.Seats[1].Health, Is.EqualTo(100f));
         }
 
         [Test]
-        public void ASlashBeatsAStab()
+        public void SlippingAsideMakesACutMiss()
         {
             var sim = Ride();
-            Run(sim, 0.2f, Slash);
-            Run(sim, 0.1f, Slash, Slash); Run(sim, 0.4f, Slash);
-            Assert.That(sim.Seats[0].Health, Is.EqualTo(100f - Rules.SlashHurt));
+            Tap(sim, 0.15f);
+            Run(sim, 0.5f, default, new Pad { Hurry = true, Move = Vector2.down });
             Assert.That(sim.Seats[1].Health, Is.EqualTo(100f));
         }
 
         [Test]
-        public void ADodgeEscapesAStab()
+        public void TwoCutsAtOnceMeet()
         {
             var sim = Ride();
-            Run(sim, 0.5f, Slash);
-            Run(sim, 0.4f, Slash, new Pad { Hurry = true, Move = Vector2.down });
-            Assert.That(sim.Seats[1].Health, Is.EqualTo(100f));
+            Run(sim, 0.4f, Cut, Cut);
+            Assert.That(Told(sim, Happening.Clash));
+            Assert.That(sim.Seats[0].Health + sim.Seats[1].Health, Is.EqualTo(200f));
         }
 
         [Test]
-        public void TwoStabsLockAndTheFasterHandWins()
+        public void TheCarriageIsPackedButNobodyStandsInAnybody()
         {
-            var sim = Ride();
-            Run(sim, 0.7f, Slash, Slash);
-            Assert.That(sim.Seats[0].Act, Is.EqualTo(Act.Lock));
-            for (int n = 0; n < 24; n++) sim.Step(n % 8 < 4 ? Slash : default, default, Dt);
-            Assert.That(sim.Push, Is.EqualTo(0f), "both get a moment to see what's going on");
-            for (int n = 0; n < 240 && sim.Seats[0].Act == Act.Lock; n++) sim.Step(n % 8 < 4 ? Slash : default, n % 30 < 15 ? Slash : default, Dt);
-            Assert.That(Told(sim, Happening.LockWon));
-            Assert.That(sim.Seats[1].Health, Is.EqualTo(100f - Rules.LockHurt));
-            Assert.That(sim.Seats[0].Health, Is.EqualTo(100f));
+            var all = Carriage.Riders;
+            Assert.That(all.Length, Is.InRange(40, Rules.People - Rules.Police));
+            for (int i = 0; i < all.Length; i++)
+            {
+                Assert.That(Mathf.Abs(all[i].At.x) < Carriage.HalfWidth && Mathf.Abs(all[i].At.y) < Carriage.HalfLength - 0.2f, $"{all[i].At}");
+                for (int j = 0; j < i; j++) Assert.That((all[i].At - all[j].At).magnitude, Is.GreaterThan(0.42f), $"{all[i].At} and {all[j].At}");
+                for (float y = -Carriage.FightHalf; y <= Carriage.FightHalf; y += 0.1f)
+                    for (int side = -1; side < 2; side += 2) Assert.That((all[i].At - Carriage.Settle(new Vector2(side, y))).magnitude, Is.GreaterThan(0.5f), $"{all[i].At} leaves no room at {y}");
+            }
         }
 
         [Test]
@@ -366,7 +390,7 @@ namespace Hushed.Tests
         [Test]
         public void TheNextStopEndsIt()
         {
-            var sim = Ride(4f);
+            var sim = Ride();
             sim.Seats[1].Health = 60f;
             Run(sim, Rules.TrainSeconds);
             Assert.That(sim.Outcome, Is.EqualTo(1));

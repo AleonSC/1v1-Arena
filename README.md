@@ -817,15 +817,15 @@ The controls are those of *Dragon Ball: Sparking! Zero*, in its Standard layout:
 - **Incinerator:** a banana in the tray counts for whoever presses, so guard yours. The peel comes back out, and is slippery.
 - In the last minute every banana is marked. Time-out: whoever has burnt more wins.
 
-**Hush (over the shoulder, split screen locally):** a packed station, a silenced pistol under your coat, and your rival somewhere in the crowd. Hit them three times, or get them noticed. If you're both still standing when the last train comes, you both board it, and it's knives until the next stop.
+**Hush (over the shoulder, split screen locally):** a packed station, a silenced pistol under your coat, and your rival somewhere in the crowd. Hit them three times, or get them noticed. If you're both still standing when the last train comes, you both board it: a packed carriage, small hidden cuts, and nobody looks up until the next stop.
 
 | | Player 1 | P2 | Gamepad |
 |---|---|---|---|
 | Move | W A S D | Arrows | Left stick |
 | Look | Mouse | I J K L | Right stick |
-| Shoot / slash, hold to stab | Click (or F) | Enter | RT |
-| Steady the pistol / guard | Hold Right-click (or E) | Hold O | Hold LT |
-| Hurry / dodge | Left Shift or Space | Right Shift | A |
+| Shoot / cut | Click (or F) | Enter | RT |
+| Steady the pistol / block | Hold Right-click (or E) | Hold O | Hold LT |
+| Hurry / slip aside | Left Shift or Space | Right Shift | A |
 | Press on a wound | Hold R | Hold U | Hold X |
 
 - **Attention:** shooting, running, aiming or bleeding where people can see it fills your bar. Full, and the police have you. It empties while you blend in.
@@ -833,7 +833,7 @@ The controls are those of *Dragon Ball: Sparking! Zero*, in its Standard layout:
 - **The crowd:** good cover, but hitting one of them fills almost half your bar.
 - **Turning heads:** shoot a lamp or a window near your rival, and everybody around looks at them.
 - **Wounds:** a hit leaves a trail of blood until you stand still and press on it for 2 seconds, which also mends some of it. After each hit your coat's lining stops further shots for a moment.
-- **Knives:** a guard stops a slash, a stab goes through a guard, a slash is quicker than a stab. Guard at the last moment to parry. Two stabs at once lock the knives: hammer the button. The lights go out in tunnels.
+- **Knives:** tap for small cuts, up to three in a row. Blocking stops them but costs breath: out of breath, a block gives way and you're open. Block at the last moment to turn the knife aside, or slip out of reach. The lights go out in tunnels.
 - Time-out: whoever has more health at the next stop wins.
 
 **Ace High (3D dogfight, split screen locally):** Player 1 flies the red plane, Player 2 the blue one. Shoot your rival down three times.
@@ -1264,7 +1264,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `SmallTown.cs` ties it to the match and swaps the roles. `TownState.cs` is one moment of it, from the simulation or the network; `TownView.cs` (town, cameras, what happens), `TownPeople.cs` (the tiny one and the giant), `TownHand.cs` (the giant's hands, down to the fingers), `TownLook.cs` (models, materials), `TownHud.cs`, `TownSounds.cs` and `TownAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/SmallTown/` + `Resources/SmallTown/` — its town, things, hand, room and menu picture, made in Blender by script, and their shaders. [How to change them](Art/SmallTown/README.md)
 - `Scenarios/Hush/` — Hush. `Sim/` is the game itself (no scene objects, 60 steps a second): `HushSim.cs` (the platform: pistols, attention, trains), `HushSim.Train.cs` (the knife fight), `Crowd.cs` (fifty people with somewhere to go, and what they notice), `Station.cs` (the floor plan), `Rules.cs` (every number to tune), `Brain.cs` (bot).
-  `HushState.cs` is one moment of it, from the simulation or the network, and says what has to be sent. `HushView.cs` (what happens), `HushEye.cs` (cameras), `HushStage.cs` (station, trains, light), `HushPeople.cs` and `HushPose.cs` (everybody), `HushLook.cs` (models, materials), `HushFx.cs` (smoke, sparks, blood), `HushHud.cs`, `HushAudio.cs` and `HushSounds.cs` turn that into picture and sound. Tested in `Tests/`.
+  `HushState.cs` is one moment of it, from the simulation or the network, and says what has to be sent. `HushView.cs` (what happens), `HushEye.cs` (cameras), `HushStage.cs` (station, trains, light), `HushPeople.cs`, `HushRiders.cs` (who does what on the train) and `HushPose.cs` (everybody), `HushLook.cs` (models, materials), `HushFx.cs` (smoke, sparks, blood), `HushHud.cs`, `HushAudio.cs` and `HushSounds.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Hush/` + `Resources/Hush/` — its station, train, people and baked light, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Hush/README.md)
 - `Scenarios/Moonshadow/` — Moonshadow. `Sim/` is the game itself (no scene objects, 60 steps a second): `MoonSim.cs` (rounds, being seen and heard), `Ninja.cs`, `Moves.cs` (parkour), `Fight.cs`, `Tools.cs` (abilities and what is thrown), `Village.cs` (every house, lantern and prop), `World.cs` (what can be stood on, seen and cut through), `Nav.cs` and `Brain.cs` (bot; it only goes by what it can see and hear), `Rules.cs` (every number to tune).
   `MoonState.cs` is one moment of it, from the simulation or the network. `MoonView.cs` (cameras, effects), `MoonVillage.cs`, `MoonLight.cs` (lanterns, and the shadows they throw), `MoonNinja.cs`, `MoonPose.cs` and `MoonBody.cs` (how a ninja moves, down to the bones), `MoonLook.cs` (models, materials), `MoonScreen.cs` (216 lines and few colours), `MoonHud.cs`, `Armoury.cs` (the cards before a round), `MoonInk.cs` (what both are drawn with), `MoonSounds.cs` and `MoonAudio.cs` turn that into picture and sound. Tested in `Tests/`.
@@ -1582,7 +1582,9 @@ All in `Scenarios/Hush/Sim/Rules.cs`:
 - `Bullet`, `Lining`, `PressTime`, `Mend` — what a hit costs, how long the next one doesn't count, and what pressing on a wound does
 - `SeenShot` to `BumpCost`, `Forget` — what people notice, and how fast they forget it
 - `FirstTrain`, `TrainEvery`, `LoudFrom`, `LoudTo` — when trains come, and how long they hide the noise
-- `SlashHurt`, `StabHurt`, `ParryWindow`, `StaggerTime` and the costs in breath — the knife fight
+- `CutHurt`, `CutTime`, `Flurry`, `ParryWindow`, `StaggerTime` and the costs in breath (`CutCost`, `BlockCost`, `SlipCost`) — the knife fight
+
+Who rides in the carriage, and how much room is left between them, is `Carriage` in `Station.cs`. What they do there is in `HushRiders.cs`. `Tools/HushFrames` draws the train or the platform without Unity: see the top of its `Frames.cs`.
 
 In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot plays.
 

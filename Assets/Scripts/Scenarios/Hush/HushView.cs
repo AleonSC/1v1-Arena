@@ -33,7 +33,7 @@ namespace Hushed
         readonly HushFx fx;
         readonly HushAudio audio;
         readonly HushHud hud;
-        readonly float[] drip = new float[2];
+        readonly float[] drip = new float[2], face = { float.NaN, float.NaN };
         readonly Vector3[] tips = new Vector3[2];
         int heard = -1, seed = int.MinValue;
         float after, draught;
@@ -45,7 +45,7 @@ namespace Hushed
         {
             stage = new HushStage(root);
             fx = new HushFx(root);
-            crowd = new HushCrowd(root, stage.Ride);
+            crowd = new HushCrowd(root);
             for (int i = 0; i < 2; i++)
             {
                 people[i] = new HushPerson(i == 0 ? "Agent" : "Shadow", root);
@@ -130,18 +130,20 @@ namespace Hushed
         void Body(HushState s, int i, float dt)
         {
             var seat = s.Seats[i]; var p = people[i];
-            p.Place(Geo.Up(seat.At, 0f), seat.Yaw, dt);
+            float yaw = Facing(s, i, dt);
+            p.Place(Geo.Up(seat.At, 0f), yaw, dt);
             float fallen = Lost(s, i) ? Mathf.Max(after, 1e-3f) : 0f;
             if (s.Riding)
             {
                 bool won = !s.Going && fallen <= 0f;
-                p.Pose.Knifer(seat, p.Way, p.Speed, p.Far, s.Time, s.RideT, (s.Seats[0].At - s.Seats[1].At).magnitude, i == 0 ? s.Push : -s.Push, won ? after : 0f, dt);
+                var rock = Carriage.Rock(s.Time);
+                p.Pose.Knifer(seat, p.Way, p.Speed, p.Far, s.Time, new Vector2(Vector2.Dot(rock, Geo.RightOf(yaw)), Vector2.Dot(rock, Geo.Heading(yaw))), s.RideT, won ? after : 0f, dt);
             }
-            else p.Pose.Gunman(seat, p.Way, p.Speed, p.Far, s.Time, fallen, s.How == How.Caught, dt);
+            else p.Pose.Gunman(seat, Geo.Wrap(seat.Yaw - yaw), p.Way, p.Speed, p.Far, s.Time, fallen, s.How == How.Caught, dt);
             p.Apply();
             bool armed = !s.Riding && fallen <= 0f && (seat.Ready > 0.06f || seat.SinceShot < 0.75f || seat.Reload > 0f);
             guns[i].Show(armed);
-            knives[i].Show(s.Riding && s.RideT > 0.45f);
+            knives[i].Show(s.Riding && s.RideT > 0.45f && (s.Going || fallen <= 0f && after < 0.75f));
             fx.Shadow(p.Root.position, 0.46f, 0.7f);
 
             // Whoever bleeds leaves a trail.
@@ -151,8 +153,22 @@ namespace Hushed
                 if (drip[i] > 0.55f) { drip[i] = 0f; var off = Random.insideUnitCircle * 0.16f; fx.Blood(p.Root.position + new Vector3(off.x, 0f, off.y), Random.Range(0.05f, 0.11f)); }
             }
             var tip = Tip(i);
-            if (s.Riding && (seat.Act == Act.Slash && seat.T > 0.2f && seat.T < 0.46f || seat.Act == Act.Stab && seat.T > 0.48f && seat.T < 0.72f)) fx.Trail(tips[i], tip);
+            if (s.Riding && seat.Act == Act.Cut && Mathf.Abs(seat.T - HushSim.Lands(seat)) < 0.09f) fx.Trail(tips[i], tip);
             tips[i] = tip;
+        }
+
+        /// <summary>
+        /// Which way the body faces. Strolling, they go where their feet go, like everybody else, and only the head follows the
+        /// eyes; a gun or a knife brings all of them round.
+        /// </summary>
+        float Facing(HushState s, int i, float dt)
+        {
+            var seat = s.Seats[i];
+            bool busy = s.Riding || !s.Going || seat.Ready > 0.05f || seat.SinceShot < 0.9f || seat.Reload > 0f || seat.Pressed > 0f;
+            float want = seat.Yaw, off = Geo.Wrap(seat.Yaw - face[i]);
+            if (!busy) { if (seat.Vel.sqrMagnitude > 0.16f) want = Geo.YawOf(seat.Vel); else if (Mathf.Abs(off) < 55f) want = face[i]; }
+            if (float.IsNaN(face[i]) || dt <= 0f || s.Riding) return face[i] = seat.Yaw;
+            return face[i] = Geo.Wrap(face[i] + Geo.Wrap(want - face[i]) * (1f - Mathf.Exp((busy ? -26f : -9f) * dt)));
         }
 
         Vector3 Tip(int i) { var k = knives[i].Root; return k.position + k.rotation * new Vector3(0f, 0f, 0.2f); }
@@ -201,25 +217,23 @@ namespace Hushed
                     else { var n = Mathf.Abs(m.At.x) > 0.5f ? new Vector3(Mathf.Sign(m.At.x), 0f, 0f) : new Vector3(0f, 0f, -Mathf.Sign(m.At.z)); fx.Glass(m.At + n * 0.1f, n, 40); fx.Sparks(m.At + n * 0.05f, n, 12, 3f); }
                     break;
                 case Happening.TrainComing: case Happening.LastTrain: break;
-                case Happening.Cut: fx.Bleed(m.At, m.Way, 12, 2.2f); Shake(who, 0.35f); Shake(1 - who, 0.08f); eyes[who].Roll += s.Seats[1 - who].Left ? 5f : -5f; Splash(s, who); break;
-                case Happening.Stabbed: fx.Bleed(m.At, m.Way, 30, 2.8f); Shake(who, 0.6f); Shake(1 - who, 0.15f); eyes[who].Kick += 5f; Splash(s, who); break;
-                case Happening.Blocked: fx.Sparks(m.At, Vector3.up * 0.4f, 14, 3f); fx.Flash(m.At, 0.5f); Both(0.12f); break;
-                case Happening.Parried: fx.Sparks(m.At, Vector3.up * 0.5f, 32, 4.6f); fx.Flash(m.At, 1.1f); Both(0.2f); eyes[1 - who].Roll += 6f; break;
-                case Happening.Clash: fx.Sparks(m.At, Vector3.up * 0.4f, 22, 3.6f); fx.Flash(m.At, 0.8f); Both(0.2f); break;
-                case Happening.Locked: fx.Sparks(m.At, Vector3.up, 26, 3f); fx.Flash(m.At, 0.9f); Both(0.25f); break;
-                case Happening.LockWon: fx.Sparks(m.At, Vector3.up * 0.5f, 20, 4f); break;
-                case Happening.LightsOut: for (int i = -1; i < 2; i++) fx.Sparks(new Vector3(0f, Carriage.Ceiling - 0.05f, i * 2.6f), Vector3.down, 6, 2f); Both(0.12f); break;
-                case Happening.Down: Shake(who, 0.4f); if (s.Riding) for (int i = 0; i < 3; i++) Splash(s, who); break;
+                // Nothing anybody would look up for: a few drops, a wink of steel.
+                case Happening.Cut: fx.Bleed(m.At, m.Way, 6, 1.1f); Shake(who, 0.16f); Shake(1 - who, 0.03f); eyes[who].Roll += s.Seats[1 - who].Left ? 2f : -2f; Splash(s, who); break;
+                case Happening.Blocked: fx.Sparks(m.At, Vector3.up * 0.3f, 5, 1.6f); fx.Flash(m.At, 0.14f); Shake(who, 0.06f); break;
+                case Happening.Broken: fx.Sparks(m.At, Vector3.up * 0.3f, 8, 2f); fx.Flash(m.At, 0.2f); Shake(who, 0.18f); eyes[who].Kick += 1.5f; break;
+                case Happening.Parried: fx.Sparks(m.At, Vector3.up * 0.4f, 12, 2.4f); fx.Flash(m.At, 0.3f); Shake(1 - who, 0.14f); eyes[1 - who].Roll += 2.5f; break;
+                case Happening.Clash: fx.Sparks(m.At, Vector3.up * 0.3f, 8, 1.9f); fx.Flash(m.At, 0.22f); Both(0.07f); break;
+                case Happening.LightsOut: for (int i = -1; i < 2; i++) fx.Sparks(new Vector3(0f, Carriage.Ceiling - 0.05f, i * 2.6f), Vector3.down, 6, 2f); Both(0.08f); break;
+                case Happening.Down: if (!s.Riding) Shake(who, 0.4f); else for (int i = 0; i < 2; i++) Splash(s, who); break;
             }
-            if (s.Riding && s.Seats[0].Act == Act.Lock && Random.value < 0.5f) fx.Sparks(m.At, Vector3.up, 4, 2f);
         }
 
         /// <summary>Some of it ends up on the floor.</summary>
         void Splash(HushState s, int who)
         {
-            var off = Random.insideUnitCircle * 0.35f;
+            var off = Random.insideUnitCircle * 0.2f;
             var at = Carriage.Settle(s.Seats[who].At + off);
-            fx.Blood(Geo.Up(at, 0f), Random.Range(0.09f, 0.18f));
+            fx.Blood(Geo.Up(at, 0f), Random.Range(0.035f, 0.075f));
         }
 
         public void DrawHud(HushState s) => hud.Draw(s);

@@ -45,7 +45,6 @@ namespace Hushed
         }
 
         readonly GameObject station, ride;
-        public Transform Ride => ride.transform;
         readonly HushModel[] whole = new HushModel[Station.Fixtures.Length], broken = new HushModel[Station.Fixtures.Length];
         readonly float[] sick = new float[Station.Lamps]; // a lamp that has only just been hit still flickers
         readonly Transform train;

@@ -14,7 +14,7 @@ namespace Hushed
         sealed class Own
         {
             public string News = ""; public Color NewsColor; public float NewsLeft;
-            public float Hurt, Hit, HitKind, Jump, Ping;
+            public float Hurt, Hit, HitKind, Jump, Ping, Held;
             public Vector3 PingAt;
         }
 
@@ -44,11 +44,11 @@ namespace Hushed
                 case Happening.Bandaged: News(who, "THE BLEEDING HAS STOPPED", Green, 1.4f); break;
                 case Happening.Bump: own[who].Jump = 0.5f; break;
                 case Happening.LastTrain: for (int i = 0; i < 2; i++) News(i, "THE LAST TRAIN  ·  you'll both be on it", Gold, 3f); break;
-                case Happening.Cut: case Happening.Stabbed: own[who].Hurt = m.Kind == Happening.Stabbed ? 1f : 0.7f; own[other].Hit = 1f; own[other].HitKind = 0f; break;
-                case Happening.Blocked: News(who, "GUARDED", Green, 0.7f); break;
-                case Happening.Parried: News(who, "PARRIED  ·  now!", Gold, 0.9f); News(other, "PARRIED", Red, 0.9f); break;
-                case Happening.LockWon: News(who, "YOU BROKE THEIR GRIP", Green, 1.2f); News(other, "THEY BROKE YOURS", Red, 1.2f); break;
-                case Happening.LightsOut: for (int i = 0; i < 2; i++) News(i, "LIGHTS OUT", Pale, 0.9f); break;
+                case Happening.Cut: own[who].Hurt = 0.45f; own[other].Hit = 0.8f; own[other].HitKind = 0f; break;
+                case Happening.Blocked: own[who].Held = 1f; break;
+                case Happening.Broken: News(who, "GUARD BROKEN", Red, 0.9f); break;
+                case Happening.Parried: News(who, "TURNED ASIDE  ·  now!", Gold, 0.9f); break;
+                case Happening.LightsOut: break;
             }
         }
 
@@ -62,7 +62,7 @@ namespace Hushed
                 {
                     o.NewsLeft -= dt;
                     o.Hurt = Mathf.MoveTowards(o.Hurt, 0f, dt * 1.6f); o.Hit = Mathf.MoveTowards(o.Hit, 0f, dt * 3f);
-                    o.Jump = Mathf.MoveTowards(o.Jump, 0f, dt * 1.6f); o.Ping = Mathf.MoveTowards(o.Ping, 0f, dt * 0.7f);
+                    o.Jump = Mathf.MoveTowards(o.Jump, 0f, dt * 1.6f); o.Ping = Mathf.MoveTowards(o.Ping, 0f, dt * 0.7f); o.Held = Mathf.MoveTowards(o.Held, 0f, dt * 4f);
                 }
             }
             int shown = 0;
@@ -90,9 +90,9 @@ namespace Hushed
             else { Watching(s, v, p); Station_(s, v, p, me, foe, o); }
 
             if (o.NewsLeft > 0f && s.Phase != Phase.Boarding) UI.Text(new Rect(v.x, 236f, v.width, 46f), o.News, v.width < 1000f ? 24 : 28, UI.Alpha(o.NewsColor, Mathf.Clamp01(o.NewsLeft * 3f)), TextAnchor.MiddleCenter, true, 2);
-            float wide = v.width < 1000f ? 270f : 320f;
-            Card(new Rect(v.x + 26f, UI.H - 156f, wide, 118f), s, me, p, "YOU", o, true);
-            Card(new Rect(v.xMax - 26f - wide, UI.H - 156f, wide, 118f), s, foe, 1 - p, Make.PlayerName(1 - p).ToUpperInvariant(), own[1 - p], false);
+            float wide = v.width < 1000f ? 260f : 300f, tall = s.Riding ? 68f : 110f;
+            Card(new Rect(v.x + 26f, UI.H - 32f - tall, wide, tall), s, me, p, "YOU", o, true);
+            Card(new Rect(v.xMax - 26f - wide, UI.H - 32f - tall, wide, tall), s, foe, 1 - p, Make.PlayerName(1 - p).ToUpperInvariant(), own[1 - p], false);
 
             float dark = Fade(s);
             if (dark > 0f) UI.Fill(v, new Color(0f, 0f, 0f, dark));
@@ -109,14 +109,14 @@ namespace Hushed
             var color = Make.PlayerColors[who];
             UI.Panel(r, Color.Lerp(Ink, new Color(0.45f, 0.06f, 0.05f, 0.85f), o.Hurt * 0.6f));
             UI.Text(new Rect(r.x + 16f, r.y + 8f, r.width - 32f, 24f), name, 17, color, TextAnchor.MiddleLeft, true, 1);
-            string state = d.Bleeding ? "BLEEDING" : d.Health < 34f ? "ONE MORE HIT" : "";
+            bool low = s.Riding && d.Breath < 0.25f;
+            string state = low ? "OUT OF BREATH" : s.Riding ? "" : d.Bleeding ? "BLEEDING" : d.Health < 34f ? "ONE MORE HIT" : "";
             if (state != "") UI.Text(new Rect(r.x + 16f, r.y + 8f, r.width - 32f, 24f), state, 14, Color.Lerp(Red, Color.white, UI.Pulse(5f) * 0.4f), TextAnchor.MiddleRight, true, 1);
-            UI.Bar(new Rect(r.x + 16f, r.y + 36f, r.width - 32f, 14f), d.Health / 100f, d.Health < 40f ? Red : Color.Lerp(color, Color.white, 0.2f));
+            UI.Bar(new Rect(r.x + 16f, r.y + 36f, r.width - 32f, 12f), d.Health / 100f, d.Health < 40f ? Red : Color.Lerp(color, Color.white, 0.2f));
             if (s.Riding)
             {
-                bool low = d.Breath < 0.25f;
-                UI.Text(new Rect(r.x + 16f, r.y + 58f, r.width - 32f, 22f), low ? "OUT OF BREATH" : "BREATH", 14, low ? Red : UI.Muted, TextAnchor.MiddleLeft, true, 1);
-                UI.Bar(new Rect(r.x + 16f, r.y + 82f, r.width - 32f, 16f), d.Breath, low ? Color.Lerp(Red, Gold, UI.Pulse(9f) * 0.5f) : new Color(0.75f, 0.85f, 0.95f));
+                // Breath, thin under it. It lights up when it stops a cut.
+                UI.Bar(new Rect(r.x + 16f, r.y + 53f, r.width - 32f, 7f), d.Breath, low ? Color.Lerp(Red, Gold, UI.Pulse(9f) * 0.5f) : Color.Lerp(new Color(0.66f, 0.76f, 0.86f), Color.white, o.Held));
                 return;
             }
             // Attention: the other way to lose.
@@ -124,7 +124,7 @@ namespace Hushed
             string eyes = d.Watchers == 0 ? "UNSEEN" : d.Watchers == 1 ? "1 IS WATCHING" : d.Watchers + " ARE WATCHING";
             Eye(new Vector2(r.x + 29f, r.y + 69f), 13f, d.Watchers > 0 ? hot : UI.Muted, d.Watchers > 0);
             UI.Text(new Rect(r.x + 52f, r.y + 58f, r.width - 68f, 22f), s.Loud ? "NOBODY NOTICES" : mine ? eyes : "ATTENTION", 14, s.Loud ? Green : d.Watchers > 0 && mine ? hot : UI.Muted, TextAnchor.MiddleLeft, true, 1);
-            var bar = new Rect(r.x + 16f, r.y + 82f, r.width - 32f, 18f);
+            var bar = new Rect(r.x + 16f, r.y + 82f, r.width - 32f, 14f);
             if (o.Jump > 0f) bar = new Rect(bar.x - 3f * o.Jump, bar.y - 3f * o.Jump, bar.width + 6f * o.Jump, bar.height + 6f * o.Jump);
             UI.Bar(bar, d.Heat, d.Heat > Rules.Warn ? Color.Lerp(Red, Color.white, UI.Pulse(10f) * 0.45f) : hot);
         }
@@ -207,31 +207,13 @@ namespace Hushed
         {
             var mid = new Vector2(v.center.x, UI.H / 2f);
             if (o.Hit > 0f) UI.HitMarker(mid, o.Hit, o.HitKind);
-            string hit = Key(p, "[Click]", "[Enter]"), guard = Key(p, "[Right click]", "[O]"), dodge = Key(p, "[Shift]", "[Right Shift]");
-            if (me.Act == Act.Lock)
-            {
-                float push = p == 0 ? s.Push : -s.Push;
-                var r = new Rect(mid.x - 190f, UI.H * 0.66f, 380f, 22f);
-                UI.Panel(new Rect(r.x - 4f, r.y - 4f, r.width + 8f, r.height + 8f), Ink);
-                float at = r.x + r.width * (0.5f + push * 0.5f);
-                UI.Fill(new Rect(r.x, r.y, at - r.x, r.height), Make.PlayerColors[p]); UI.Fill(new Rect(at, r.y, r.xMax - at, r.height), Make.PlayerColors[1 - p]);
-                UI.Fill(new Rect(at - 3f, r.y - 6f, 6f, r.height + 12f), Color.white);
-                bool ready = s.LockT >= Rules.LockReady;
-                UI.Text(new Rect(v.x, r.y - 58f, v.width, 46f), (ready ? "HAMMER " : "GET READY TO HAMMER ") + hit.ToUpperInvariant(), ready ? 34 : 28, ready ? Color.Lerp(Gold, Color.white, UI.Pulse(14f) * 0.6f) : UI.Muted, TextAnchor.MiddleCenter, true, 3);
-                return;
-            }
-            // A stab goes through a guard, so it's worth a warning.
-            if (foe.Act == Act.Stab && foe.T < Rules.StabTime && find(p, Geo.Up(foe.At, 1.98f), out var q))
-            {
-                var at = new Vector2(v.x + q.x * v.width, Mathf.Clamp(q.y * UI.H, 300f, UI.H - 260f));
-                UI.Circle(at, 19f, UI.Alpha(Red, 0.9f)); UI.Text(new Rect(at.x - 30f, at.y - 20f, 60f, 40f), "!", 30, Color.white, TextAnchor.MiddleCenter, true, 2);
-            }
+            string hit = Key(p, "[Click]", "[Enter]"), guard = Key(p, "[Right click]", "[O]"), slip = Key(p, "[Shift]", "[Right Shift]");
             string what = ""; var color = Color.white;
             if (me.Act == Act.Stagger) { what = "OFF BALANCE"; color = Red; }
             else if (foe.Act == Act.Stagger) { what = "THEY'RE OPEN  ·  " + hit; color = Gold; }
-            else if (s.RideT < 9f) what = hit + " slash   hold it: stab   " + guard + " guard   " + dodge + " dodge";
+            else if (s.RideT < 8f) what = hit + " cut, up to three in a row   ·   " + guard + " block   ·   " + slip + " slip aside";
             else if (s.Clock < 10f) what = "Next stop in " + Mathf.CeilToInt(s.Clock) + "  ·  whoever has more health walks off";
-            if (what != "") UI.Text(new Rect(v.x, UI.H - 208f, v.width, 34f), what, v.width < 1000f ? 19 : 21, color, TextAnchor.MiddleCenter, true, 1);
+            if (what != "") UI.Text(new Rect(v.x, UI.H - 150f, v.width, 34f), what, v.width < 1000f ? 18 : 21, color, TextAnchor.MiddleCenter, true, 1);
         }
 
         // ---------------------------------------------------------------- over
@@ -246,7 +228,7 @@ namespace Hushed
             {
                 case How.Shot: why = draw ? "You shot each other" : won ? "Three hits, and nobody looked up" : "The crowd walks on around you"; break;
                 case How.Caught: why = draw ? "The police have you both" : won ? "They were noticed. The police have them." : "You were noticed. The police have you."; break;
-                case How.Knifed: why = draw ? "Neither of you gets off this train" : won ? "They won't be getting off" : "You won't be getting off"; break;
+                case How.Knifed: why = draw ? "Neither of you gets off this train" : won ? "Everybody thinks they dozed off" : "Everybody thinks you dozed off"; break;
                 default: why = draw ? "Neither of you had the upper hand" : won ? "Next stop, and you were ahead" : "Next stop, and they were ahead"; break;
             }
             UI.Text(new Rect(v.x, 180f, v.width, 100f), title, v.width < 1000f ? 60 : 84, won ? Color.white : draw ? Gold : Red, TextAnchor.MiddleCenter, true, 4);

@@ -34,7 +34,7 @@ namespace Hushed
 
         const float MusicPaused = 0.4f; // it plays on, quieter, while the game is paused
 
-        readonly Loop prowl, nerves, blades, murmur, vent, roar, rails, heart, grind;
+        readonly Loop prowl, nerves, blades, murmur, vent, roar, rails, heart;
         readonly AudioSource[] shots = new AudioSource[24];
         readonly Hearer[] ears = new Hearer[2];
         readonly Vector3[] eyeAt = new Vector3[2];
@@ -58,7 +58,7 @@ namespace Hushed
             HushSounds.Prepare();
             prowl = new Loop(host, HushNoise.Prowl); nerves = new Loop(host, HushNoise.Nerves); blades = new Loop(host, HushNoise.Blades);
             murmur = new Loop(host, HushNoise.Murmur); vent = new Loop(host, HushNoise.Vent); roar = new Loop(host, HushNoise.Roar); rails = new Loop(host, HushNoise.Rails);
-            heart = new Loop(host, HushNoise.Heart); grind = new Loop(host, HushNoise.Grind);
+            heart = new Loop(host, HushNoise.Heart);
             for (int i = 0; i < shots.Length; i++) shots[i] = Source(host, false);
         }
 
@@ -142,19 +142,17 @@ namespace Hushed
                 case Happening.Bump: At(HushNoise.Cloth, m.At, 0.7f, 4f); At(Any(HushNoise.Gasp1, 2), m.At, 0.4f, 4f); break;
                 case Happening.TrainComing: Shot(HushNoise.Chime, 0.4f, 0f, 1f, 0f); break;
                 case Happening.LastTrain: Shot(HushNoise.Chime, 0.5f, 0f, 1.06f, 0f); break;
-                case Happening.Knives: for (int i = 0; i < 2; i++) Shot(HushNoise.Draw, 0.6f, 0.4f - 0.8f * i, 1f + 0.06f * i, 0f); break;
-                case Happening.Swing: At(Any(HushNoise.Swish1, 2), m.At, 0.7f, 5f); break;
-                case Happening.Thrust: At(HushNoise.Thrust, m.At, 0.8f, 5f); break;
-                case Happening.Cut: At(Any(HushNoise.Cut1, 2), m.At, 0.9f, 7f); At(Any(HushNoise.Grunt1, 2), m.At, 0.5f, 6f, voice * 1.08f); break;
-                case Happening.Stabbed: At(HushNoise.Stab, m.At, 1f, 8f); At(HushNoise.Grunt2, m.At, 0.9f, 7f, voice); duck = Mathf.Max(duck, 0.5f); break;
-                case Happening.Blocked: At(Any(HushNoise.Clang1, 2), m.At, 0.7f, 7f); break;
-                case Happening.Parried: At(HushNoise.Parry, m.At, 0.95f, 9f); duck = Mathf.Max(duck, 0.5f); break;
-                case Happening.Clash: At(HushNoise.Clang1, m.At, 0.9f, 8f, 0.9f); At(HushNoise.Clang2, m.At, 0.6f, 8f, 1.2f); break;
-                case Happening.Locked: At(HushNoise.Parry, m.At, 0.8f, 8f, 0.8f); break;
-                case Happening.LockWon: At(HushNoise.Clang2, m.At, 0.8f, 8f, 0.8f); At(HushNoise.Grunt1, m.At, 0.6f, 6f, voice); break;
-                case Happening.Dodge: At(HushNoise.Cloth, m.At, 0.6f, 4f); At(Any(HushNoise.Step1, 3), m.At, 0.6f, 4f); break;
+                case Happening.Knives: for (int i = 0; i < 2; i++) Shot(HushNoise.Draw, 0.3f, 0.4f - 0.8f * i, 1f + 0.06f * i, 0f); break;
+                case Happening.Swing: At(Any(HushNoise.Swish1, 2), m.At, 0.34f, 3.5f, 1.15f); break;
+                // All of it under the noise of the train: cloth, breath through the teeth, a tick of steel.
+                case Happening.Cut: At(Any(HushNoise.Cut1, 2), m.At, 0.6f, 4f); At(Any(HushNoise.Grunt1, 2), m.At, 0.22f, 3f, voice * 1.08f); break;
+                case Happening.Blocked: At(Any(HushNoise.Clang1, 2), m.At, 0.3f, 4f, 1.25f); At(HushNoise.Cloth, m.At, 0.6f, 3f, 1.2f); break;
+                case Happening.Broken: At(HushNoise.Clang1, m.At, 0.45f, 5f, 0.95f); At(HushNoise.Cloth, m.At, 0.8f, 4f); At(HushNoise.Grunt1, m.At, 0.3f, 3f, voice); break;
+                case Happening.Parried: At(HushNoise.Parry, m.At, 0.5f, 5f, 1.1f); duck = Mathf.Max(duck, 0.35f); break;
+                case Happening.Clash: At(HushNoise.Clang1, m.At, 0.4f, 5f, 1.1f); At(HushNoise.Clang2, m.At, 0.25f, 5f, 1.35f); break;
+                case Happening.Slip: At(HushNoise.Cloth, m.At, 0.6f, 4f); At(Any(HushNoise.Step1, 3), m.At, 0.4f, 3f); break;
                 case Happening.LightsOut: Shot(HushNoise.PowerDown, 0.6f, 0f, 1f, 0f); break;
-                case Happening.Down: At(HushNoise.Fall, m.At, 1f, 9f); break;
+                case Happening.Down: if (s.Riding) At(HushNoise.Cloth, m.At, 0.9f, 5f, 0.7f); else At(HushNoise.Fall, m.At, 1f, 9f); break;
                 case Happening.NextStop: Shot(HushNoise.Chime, 0.5f, 0f, 1f, 0f); break;
             }
             if (m.Kind == Happening.Down || m.Kind == Happening.Caught || m.Kind == Happening.NextStop) for (int p = 0; p < 2; p++) if (s.Outcome != 0 && s.Outcome != 3) Own(p, s.Outcome == p + 1 ? HushNoise.Won : HushNoise.Lost, 0.55f);
@@ -171,7 +169,7 @@ namespace Hushed
 
             // The crowd talks, and stops talking for a moment when something breaks.
             hush = Mathf.MoveTowards(hush, 0f, dt * 0.5f);
-            float talk = s.Riding ? 0f : s.Phase == Phase.Boarding ? 0.12f : 0.30f * (1f - 0.75f * hush);
+            float talk = s.Riding ? 0.13f : s.Phase == Phase.Boarding ? 0.12f : 0.30f * (1f - 0.75f * hush);
             others = Mathf.Lerp(others, talk, soft(4f));
             murmur.Set(others * Master);
             vent.Set((s.Riding ? 0f : 0.14f) * Master);
@@ -196,7 +194,6 @@ namespace Hushed
 
             float fast = s.Riding ? Bend.Ease(-0.5f, 5f, s.RideT) : 0f;
             rails.Set(fast * 0.42f * Master * (s.Going ? 1f : 0.6f), 0.6f + 0.42f * fast);
-            grind.Set(s.Riding && s.Seats[0].Act == Act.Lock ? 0.35f * Master : 0f, 0.9f + 0.2f * Mathf.Abs(s.Push));
             if (wasDark && !s.Dark && s.Riding) Shot(HushNoise.PowerUp, 0.5f, 0f, 1f, 0f);
             wasDark = s.Dark;
 
@@ -209,7 +206,7 @@ namespace Hushed
             {
                 float far = (s.Seats[i].At - was[i]).magnitude;
                 was[i] = s.Seats[i].At;
-                if (far > 1f || dt <= 0f || s.Seats[i].Act == Act.Dodge) continue;
+                if (far > 1f || dt <= 0f || s.Seats[i].Act == Act.Slip) continue;
                 bool runs = s.Seats[i].Hurrying;
                 step[i] += far;
                 if (step[i] < (runs ? 1.15f : 0.72f)) continue;
