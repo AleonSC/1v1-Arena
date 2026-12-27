@@ -187,6 +187,32 @@ namespace Fair
             };
         }
 
+        /// <summary>A dart by the ear, and the spare one in the other hand. pull: -1 to 1, how far it's drawn back.</summary>
+        public static Pose Dart(Pose p, float pull)
+        {
+            p.ElbowR = V(0.44f, 0.46f, 0.04f - 0.04f * pull); p.HandR = V(0.40f, 0.76f, 0.24f - 0.11f * pull); p.FingersR = V(-0.15f, 1f, 0.25f - 0.15f * pull);
+            p.ElbowL = V(-0.42f, 0.28f, 0.04f); p.HandL = V(-0.46f, 0.30f, 0.26f); p.FingersL = V(-0.1f, 0.7f, 0.7f);
+            p.Lean = 7f - 4f * pull; p.Head = V(2f, 0f, 7f);
+            return p;
+        }
+
+        /// <summary>Away with them: both arms flung wide.</summary>
+        public static Pose Fling(Pose p)
+        {
+            p.ElbowR = V(0.44f, 0.52f, -0.02f); p.HandR = V(0.74f, 0.66f, -0.04f); p.FingersR = V(1f, 0.35f, -0.1f);
+            p.ElbowL = V(-0.44f, 0.50f, -0.02f); p.HandL = V(-0.74f, 0.60f, -0.04f); p.FingersL = V(-1f, 0.35f, -0.1f);
+            p.Lean = -5f;
+            return p;
+        }
+
+        /// <summary>Into the shirt, where the gun is. From behind there's nothing to be seen of it.</summary>
+        public static Pose Dig(Pose p)
+        {
+            p.ElbowR = V(0.40f, 0.26f, 0.12f); p.HandR = V(0.02f, 0.26f, 0.30f); p.FingersR = V(-1f, -0.2f, 0.1f);
+            p.Lean = 14f; p.Head = V(14f, 0f, 0f);
+            return p;
+        }
+
         /// <summary>Somewhere in the air without a plan.</summary>
         public static Pose Flail(float t)
         {

@@ -14,7 +14,7 @@ namespace Fair
         readonly AudioSource panic, water;
         readonly FairMusic music;
         int next, told = 99;
-        float up;
+        float up, drilled = FairShow.Ready;
         bool began, rose, rang, topped;
 
         public FairAudio(GameObject host)
@@ -108,8 +108,16 @@ namespace Fair
         }
 
         /// <summary>Once every picture. open: they've been let loose.</summary>
-        public void Draw(Game g, FairEye[] eyes, bool open)
+        public void Draw(Game g, FairEye[] eyes, bool open, float drill)
         {
+            // Before it starts: the darts go, and the guns come out. One after the other, red on the left
+            for (int i = 0; i < 2; i++)
+            {
+                bool Now(float at) => drilled < at + i * FairShow.Late && drill >= at + i * FairShow.Late;
+                if (Now(FairShow.Toss)) Say(Noise.Hop, 0.45f, i == 0 ? 0.95f : 1.07f, i == 0 ? -0.3f : 0.3f);
+                if (Now(FairShow.Drawn)) Say(Noise.Loaded, 0.55f, i == 0 ? 0.95f : 1.07f, i == 0 ? -0.3f : 0.3f);
+            }
+            drilled = drill;
             float real = Mathf.Min(0.1f, Time.unscaledDeltaTime);
             bool paused = Time.timeScale <= 0f;
             if (open && !began) { began = true; Say(Noise.Scream, 0.55f); }

@@ -4,7 +4,7 @@ using Fair.Sim;
 using UnityEngine;
 
 /// <summary>
-/// The stall at the fair where you pop balloons with darts, except that nobody brought darts. In hard mode that's only the start: the two
+/// The stall at the fair where you pop balloons with darts, except that both of them throw the darts away and take out guns. In hard mode that's only the start: the two
 /// of them shoot their way across the whole fair, from the cups to the hammer. The rules are in Fair/Sim (numbers in Rules.cs, places in
 /// Track.cs), what there is to see in Fair/FairShow.cs, and the models come from Art/Fair.
 ///
@@ -71,7 +71,7 @@ public class PopEm : Scenario
     readonly Hands[] hands = { new Hands(), new Hands() };
     readonly bool[] own = new bool[2];
     readonly float[] mine = new float[Hands.Size], packet = new float[Header + Game.Size];
-    bool open, joiner, met;
+    bool open, soon, joiner, met; // soon: it's being counted down
     float acc, scale = 1f, ending = -1f, opened;
     int id, seed, happened, hostTick, shown;
     float lastShown = -9f;
@@ -97,6 +97,7 @@ public class PopEm : Scenario
     {
         sim = game;
         show = new FairShow(sim);
+        if (!arrived) show.Rehearse();
         hud = new FairHud();
         sound.Reset(arrived);
         opened = arrived ? 1f : 0f;
@@ -206,12 +207,14 @@ public class PopEm : Scenario
                 if (own[p]) { Game.Limits(sim.P[p], out float side, out float low, out float high); sim.P[p].Yaw = Mathf.Clamp(hands[p].Yaw, -side, side); sim.P[p].Pitch = Mathf.Clamp(hands[p].Pitch, low, high); }
         show.Blend = open ? Mathf.Clamp01(acc / Frame) : 0f;
         show.Beat += dt * 1.87f;
+        if (!joiner) soon = CountingDown;
+        if (soon || open) show.Practise(dt, open);
         show.Advance(dt);
         hud.Tick(sim, dt);
 
         // At the booth both of them look at the same picture. The rest of the fair is too large for that
         for (int i = 0; i < 3; i++) eyes[i].Show(sim.Hard ? i < 2 ? GameManager.ViewportFor(i) : null : i == 2 ? new Rect(0f, 0f, 1f, 1f) : (Rect?)null);
-        if (CountingDown || open) opened = Mathf.MoveTowards(opened, 1f, Mathf.Min(0.05f, Time.unscaledDeltaTime) / 0.9f);
+        if (soon || open) opened = Mathf.MoveTowards(opened, 1f, Mathf.Min(0.05f, Time.unscaledDeltaTime) / 0.9f);
         if (sim.Over) ending = Mathf.Max(0f, ending) + Time.deltaTime;
         for (int i = 0; i < 3; i++)
         {
@@ -221,7 +224,7 @@ public class PopEm : Scenario
             stage.Camera = eyes[i].World;
             show.Draw(stage, seen, i == 2 ? -1 : i);
         }
-        sound.Draw(sim, eyes, open);
+        sound.Draw(sim, eyes, open, show.Drill);
     }
 
     /// <summary>The picture opens from a dot, and at the end it closes round whoever has won.</summary>
@@ -261,7 +264,7 @@ public class PopEm : Scenario
     {
         if (NetSession.Mode != NetSession.Role.Host || sim == null) return null;
         packet[0] = id;
-        packet[1] = open ? 1f : 0f;
+        packet[1] = open ? 1f : CountingDown ? 2f : 0f;
         packet[2] = Time.timeScale;
         packet[3] = happened;
         for (int i = 0; i < Kept; i++)
@@ -288,7 +291,8 @@ public class PopEm : Scenario
         if (!sim.Load(d, Header)) return;
         bool fresh = !met || id != (int)d[0] || wasHard != sim.Hard; // the first we hear of it
         met = true;
-        open = d[1] != 0f;
+        open = d[1] == 1f;
+        soon = d[1] == 2f;
         scale = d[2];
         hostTick = sim.Tick;
         if (fresh) { id = (int)d[0]; happened = (int)d[3]; SetUp(sim, sim.Tick > 120); }

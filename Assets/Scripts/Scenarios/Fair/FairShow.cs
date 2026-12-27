@@ -139,6 +139,7 @@ namespace Fair
         public void Advance(float dt)
         {
             Now += dt;
+            fled += dt * (Drill < Drawn ? 0.3f : 1f);
             Flash = Mathf.Max(0f, Flash - dt * 5f);
             for (int i = 0; i < 2; i++) { Shake[i] = Mathf.Max(0f, Shake[i] - dt * 0.6f); Follow(i, dt); }
             for (int i = 0; i < pressed.Length; i++)

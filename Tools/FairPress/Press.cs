@@ -1,6 +1,6 @@
 // Plays Pop 'Em with two bots and writes down what there is to see at certain moments. press.py turns that into pictures.
 //     Press <out> menu
-//     Press <out> <hard 0|1> <seed> <skill> <whose: -1, 0, 1> <width / height> <second> [<second> ...]
+//     Press <out> <hard 0|1> <seed> <skill> <whose: -1, 0, 1> <width / height> <second> [<second> ...]         below 0: during the countdown, which starts at -3
 using System;
 using System.Globalization;
 using System.IO;
@@ -41,12 +41,17 @@ public static class Press
         var eyes = new[] { new FairEye(), new FairEye(), new FairEye() };
         var eye = eyes[whose < 0 ? 2 : whose];
         eye.On = true; UI.W = UI.H * wide;
+        const float count = 3f;
+        float before = a.Skip(6).Any(x => float.Parse(x) < 0f) ? -count : 0f;
+        if (before < 0f) show.Rehearse();
         foreach (float when in a.Skip(6).Select(float.Parse).OrderBy(x => x))
         {
             Seen seen = default;
-            while (game.Time < when)
+            while (before < 0f ? before < when : game.Time < when)
             {
-                show.Before(); game.Step(red.Think(game, 0), blue.Think(game, 1)); show.Blend = 0f;
+                if (before < 0f) before += Rules.Frame;
+                show.Practise(Rules.Frame, before >= 0f);
+                show.Before(); if (before < 0f) show.Blend = 0f; else game.Step(red.Think(game, 0), blue.Think(game, 1)); show.Blend = 0f;
                 foreach (var e in game.Events) { show.Hear(e); hud.Hear(e); }
                 game.Events.Clear();
                 show.Beat += Rules.Frame * 1.9f; show.Advance(Rules.Frame); hud.Tick(game, Rules.Frame);
@@ -61,7 +66,7 @@ public static class Press
             show.Draw(stage, seen, whose);
             stage.Out.WriteLine("hud");
             eye.Seen = seen; UI.Out = stage.Out; UI.Clock = show.Now;
-            hud.Draw(game, show, eyes, new[] { true, true }, true, -1f);
+            hud.Draw(game, show, eyes, new[] { true, true }, before >= 0f, -1f);
             stage.Out.Dispose();
         }
     }
