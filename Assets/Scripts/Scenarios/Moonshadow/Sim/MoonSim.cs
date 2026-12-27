@@ -16,6 +16,8 @@ namespace Moon.Sim
         LampOn, LampOff, Door, Rip, Burst,
         Kill, Die, Heard, Count, Begin, Marked, End,
         Clash, Dodge, Feint,
+        /// <summary>Who has noticed the other (Index 0), or run into them (1); that they have lost each other again; and who has landed a sneak attack.</summary>
+        Noticed, Lost, Ambush,
     }
 
     public struct Cue
@@ -53,7 +55,14 @@ namespace Moon.Sim
         public int RoundWinner = -1, Winner = -1;
         /// <summary>The last part of a round: nobody can hide any more.</summary>
         public bool Marked;
-
+        /// <summary>
+        /// One of them has noticed the other. Until then both creep, and whoever strikes first strikes from nowhere: a kill from
+        /// behind or above, and a very hard blow from anywhere else.
+        /// </summary>
+        public bool Combat;
+        /// <summary>Online: how far behind (seconds) the picture is that the joiner points at things in.</summary>
+        public float Late;
+        float apart;
         /// <summary>Everything that happened in the last step.</summary>
         public readonly List<Cue> Cues = new List<Cue>();
         /// <summary>The latest of them all: number n is at [n % Kept].</summary>
@@ -159,12 +168,14 @@ namespace Moon.Sim
                 Turn(Ninjas[i]);
             }
             if (steps % 4 == 0) Senses(4 * Dt);
+            Trail();
             Chances();
             foreach (var n in Ninjas)
             {
                 // Somebody who is stunned, or who has won, can press what they like.
                 var pad = Pads[n.Who];
                 if (n.Held || n.Act == Act.Kill || !n.Alive || over) pad = new Pad { Guard = false };
+                Points(n, ref pad);
                 n.Tools(pad, Dt);
                 n.Fight(pad, Dt);
                 if (n.Act == Act.Kill || n.Act == Act.Killed) Execute(n);
@@ -227,12 +238,85 @@ namespace Moon.Sim
 
         void Senses(float dt)
         {
+            Losing(dt);
             for (int i = 0; i < 2; i++)
             {
                 Sees[i] = CanSee(Ninjas[i], Ninjas[1 - i]);
                 Ninjas[1 - i].Unseen = Sees[i] ? 0f : Ninjas[1 - i].Unseen + dt;
             }
         }
+
+        // ------------------------------------------------------------------ who has noticed whom
+
+        /// <summary>The fight is on, or goes on. looks: only by pointing at the other one, not by laying hands on them.</summary>
+        internal void Engage(int who, bool looks = false)
+        {
+            foreach (var n in Ninjas) { n.Calm = 0f; n.Eyed = false; }
+            apart = 0f;
+            if (Combat || Stage != Stage.Fight) return;
+            Combat = true;
+            Cue(CueKind.Noticed, who, Ninjas[who].Chest, 1f, default, looks ? 0 : 1);
+        }
+
+        void Losing(float dt)
+        {
+            apart = Sees[0] || Sees[1] ? 0f : apart + dt;
+            if (!Combat || apart < Rules.Lose || Stage != Stage.Fight) return;
+            Combat = false;
+            Cue(CueKind.Lost, -1, Vector3.zero);
+        }
+
+        /// <summary>A click right on the other one is noticing them. Where a blow could land it's a blow first, and that only if it misses.</summary>
+        void Points(Ninja n, ref Pad pad)
+        {
+            if (Combat || !pad.Light && !pad.Heavy) return;
+            float far = 0f;
+            n.Eyed = pad.Light && InSights(n, out far);
+            Vector3 off = Ninjas[1 - n.Who].Pos - n.Pos;
+            bool drops = n.Mode == Mode.Air && off.y < -1.2f && Flat(off) < 3f;
+            if (!n.Eyed || far < Rules.Point || drops) return;
+            Engage(n.Who, true);
+            pad.Light = false;
+        }
+
+        // Where both were in the last quarter of a second
+        readonly Vector3[,] trail = new Vector3[2, 16];
+        int trails;
+
+        void Trail()
+        {
+            trails++;
+            for (int i = 0; i < 2; i++) trail[i, trails % 16] = Ninjas[i].Pos;
+        }
+
+        /// <summary>The other one is exactly where this one points: the body, not somewhere about it, and nothing in between.</summary>
+        internal bool InSights(Ninja n, out float far)
+        {
+            far = 0f;
+            var o = Ninjas[1 - n.Who];
+            if (!n.Alive || !o.Alive || o.IsShadow) return false;
+            Vector3 a = n.Eye, way = n.Look;
+            // The joiner points at where the other one was when that picture was sent.
+            int back = n.Who == 1 ? Mathf.Clamp(Mathf.RoundToInt(Late / Dt), 0, Mathf.Min(15, trails)) : 0;
+            for (int i = 0; i <= back; i += 3)
+            {
+                Vector3 feet = i == 0 ? o.Pos : trail[1 - n.Who, (trails - i) % 16];
+                if ((feet - o.Pos).sqrMagnitude > 9f) break; // a blink
+                float near = float.MaxValue;
+                Vector3 spot = feet;
+                for (int k = 0; k <= 8; k++)
+                {
+                    Vector3 p = feet + Vector3.up * Mathf.Lerp(0.15f, o.Size - 0.2f, k / 8f);
+                    float t = Vector3.Dot(p - a, way), d = (a + way * t - p).magnitude - Rules.Wide - Rules.WideFar * t;
+                    if (t < 0f || d >= near) continue;
+                    near = d; spot = p; far = t;
+                }
+                if (near <= 0f && World.Clear(a, spot, Through.Lattice) && !Smoked(n.Who, a, spot)) return true;
+            }
+            return false;
+        }
+
+        // ------------------------------------------------------------------ what gets in the way of seeing
 
         bool CanSee(Ninja n, Ninja o)
         {
@@ -383,7 +467,8 @@ namespace Moon.Sim
             Round++;
             Stage = Stage.Pick;
             Clock = Rules.PickAgain;
-            Marked = false;
+            Marked = Combat = false;
+            apart = 0f;
             World.Reset();
             Array.Clear(torn, 0, torn.Length);
             foreach (var t in Things) t.On = false;

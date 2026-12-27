@@ -20,11 +20,11 @@ public class Moonshadow : Scenario
         TimeUp = "Most health wins the round",
         Rules = new[]
         {
-            ("Assassinate", "Get behind or above them unseen: one stab kills."),
-            ("Combo", "Each light hit makes your next heavy stronger, up to three."),
-            ("Block", "Just as a blow lands, it stuns them. Too long and it breaks."),
-            ("Dodge, feint", "Tap dash while blocking to roll. Block early to cancel your heavy."),
+            ("Notice", "Both creep until one clicks right on the other. Then it's combat."),
+            ("Sneak attack", "Strike first: from behind or above it kills, else it hits very hard."),
             ("Stay hidden", "Put lanterns out: they show you through paper. Running is heard."),
+            ("Block", "Just as a blow lands, it stuns them. Too long and it breaks."),
+            ("Combo, dodge", "Light hits make your next heavy harder. Tap dash while blocking to roll."),
         },
         Controls = new[]
         {
@@ -32,7 +32,7 @@ public class Moonshadow : Scenario
             new Briefing.Binding("Block, parry", "[Q]", "[U]", "[LT]"),
             new Briefing.Binding("Ability", "[E]", "[H]", "[LB]"),
             new Briefing.Binding("Tools", "[R] [F]", "[Y] [P]", "[X] [Y]"),
-            new Briefing.Binding("Jump, climb", "[Space]", "[Right Shift]", "[A]"),
+            new Briefing.Binding("Double jump, climb", "[Space]", "[Right Shift]", "[A]"),
             new Briefing.Binding("Dash, dodge", "Hold [Shift]", "Hold [Period]", "[Left stick]"),
             new Briefing.Binding("Sneak, slide, drop", "[C]", "[Comma]", "[B]"),
             new Briefing.Binding("Lantern, door", "[X]", "[N]", "[Right stick]"),
@@ -68,6 +68,7 @@ public class Moonshadow : Scenario
             return;
         }
         sim = new MoonSim(Random.Range(1, 1000000), false, 0f, Bot.Active, Bot.Skill);
+        if (NetSession.Mode == NetSession.Role.Host) sim.Late = 0.2f;
         before.Take(sim, 0f);
         after.Take(sim, 0f);
         now.Take(sim, 0f);
@@ -147,6 +148,8 @@ public class Moonshadow : Scenario
                     case CueKind.Clash: SlowMo.Play(0.1f, 0.06f + 0.06f * c.Size); break;
                     case CueKind.Parry: case CueKind.Catch: SlowMo.Play(0.2f, 0.16f); break;
                     case CueKind.Break: SlowMo.Play(0.25f, 0.14f); break;
+                    case CueKind.Ambush: SlowMo.Play(0.06f, 0.16f); break;
+                    case CueKind.Noticed: SlowMo.Play(0.3f, 0.22f); break;
                     case CueKind.Kill: SlowMo.Play(0.55f, 0.7f); break;
                     case CueKind.Die: SlowMo.Play(0.3f, 0.9f); break;
                 }

@@ -24,7 +24,7 @@ pip install bpy==5.3.1 numpy scipy pillow
 - Colour is in the vertices, and their alpha is how open a spot is to the sky. Textures lie round mid grey, so that colours come out as they were picked.
 - **Textures** are 64 x 64 dots in 16 colours; how many metres each covers is in `base.py`. Never smooth them. Leaves, railings and paper have holes: alpha is all or nothing. `Leaf.png` holds four kinds: pine, cherry, bamboo, grass.
 - **Few corners:** `base.py` leaves out bevels and gives round things few sides. Trees and bamboo are flat cards.
-- **The ninja** is first made in detail, then `shrink` (`ninja.py`) puts a skin of 1000 triangles round it and paints `Skin.png` with what lay underneath. Alpha there means: in the player's colour.
+- **The ninja** is first made in detail, then `shrink` (`ninja.py`) puts a skin of under 1000 triangles round it and paints `Skin.png` with whatever most of the detail under each dot was. Nothing thinner than some 3 cm shows up, so cords and laces are in the colour of their cloth; the strip with its eyes is painted by rule (`face`). Alpha there means: in the player's colour.
 - **The screen:** `MoonScreen.cs` tells the shaders how large a dot is; `Moon.cginc` moves corners onto whole dots (`MoonSnap`) and bends textures a little (`MoonFlat`); `MoonScreen.shader` makes 32 shades of each colour out of the picture.
 - Lanterns are not baked: `Moon.cginc` works out their light and every shadow in it while you play. A room's walls have to be straight and stand on whole metres.
 - The ninja has 24 bones and no armature: sixteen, and one between two of them at each shoulder, elbow, hip and knee. The joints are in `ninja.py` and in `MoonBody.cs`; change both.

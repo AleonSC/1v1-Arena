@@ -60,7 +60,7 @@ Shader "Moonshadow/Ninja"
                 float3 light = MoonLit(m, i.world, v, moon, (int)_State.w);
                 // A thin line of sky along the edges, so that somebody in black can be told from the night behind them.
                 float rim = pow(1.0 - saturate(dot(n, v)), 3.0);
-                float3 sky = lerp(float3(0.10, 0.13, 0.27), MoonLinear(_Tint.rgb) * 0.24, 0.22);
+                float3 sky = lerp(float3(0.070, 0.092, 0.19), MoonLinear(_Tint.rgb) * 0.17, 0.22);
                 light += sky * rim * (0.5 + 0.7 * moon) * saturate(n.y * 0.5 + 0.7) * (1.0 - _State.y);
                 light += float3(0.9, 0.85, 0.75) * _State.x * (0.05 + rim * 0.8);
                 light += float3(0.13, 0.05, 0.28) * _State.y * rim * 1.6;

@@ -51,7 +51,7 @@ Shader "Moonshadow/Smoke"
                 clip(a - 0.004);
                 float3 n = normalize(float3(q * 0.9, 0.0).x * UNITY_MATRIX_V[0].xyz + q.y * 0.9 * UNITY_MATRIX_V[1].xyz + sqrt(saturate(1.0 - r * r)) * UNITY_MATRIX_V[2].xyz + float3(0.0, 0.001, 0.0));
                 int room = MoonRoom(i.world);
-                float3 light = MoonShineColor * (room >= 0 ? 0.03 : 0.26) * (0.45 + 0.55 * dot(n, _MoonWay.xyz)) + (room >= 0 ? MoonLampColor * _MoonRoomLo[room].w : float3(0.05, 0.075, 0.125));
+                float3 light = MoonShineColor * (room >= 0 ? 0.03 : 0.26) * (0.45 + 0.55 * dot(n, _MoonWay.xyz)) + (room >= 0 ? MoonLampColor * _MoonRoomLo[room].w : float3(0.024, 0.036, 0.062));
                 for (int k = 0; k < MOON_LAMPS; k++)
                 {
                     float4 lamp = _MoonLampAt[k];

@@ -244,6 +244,7 @@ ICONS = {
     'Katana': lambda: along('Katana', roll=90, fat=1.8),
     'Bo': lambda: along('Bo', fat=2.2),
     'Sai': lambda: along('Sai', lean=38) + along('Sai', lean=-38),
+    'Block': lambda: along('Katana', (-.26, 0, 0), roll=90, fat=2.2) + along('Katana', (.26, 0, -.04), roll=-90, lean=-45, fat=2.2),
     'Blink': lambda: ninja('run', (.3, .7, 1), plain=paint('ghost', (.22, .62, 1), glow=.45)),
     'Smoke': lambda: fetch('Bomb', tilt(big=3.2, spot=(-.12, -.2, .3))) + cloud([(.1, .1, -.1, .24), (-.2, .13, -.12, .19), (.33, .0, -.08, .2), (.12, .36, -.15, .2), (-.08, .32, -.2, .17), (.3, .27, -.2, .15), (-.34, -.05, -.1, .13)], (.55, .6, .7)),
     'Shadow': lambda: ninja('run', (.3, .1, .6), plain=paint('shade', (.055, .016, .16), glow=.6)),

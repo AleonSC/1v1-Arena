@@ -216,7 +216,7 @@ public struct PointerEvent
 ///
 /// Moonshadow uses Controls.LocalNinja(who):
 ///   Player 1: W A S D, mouse look, left click light, right click heavy, Q block, E ability, R (or 1) and F (or 2) tools,
-///             X (or middle click) use, Space jump, Left Shift dash, C (or Left Ctrl) sneak
+///             X (or middle click) use, Space jump (again in the air), Left Shift dash, C (or Left Ctrl) sneak
 ///   Player 2: Arrows, I J K L look, Enter (or Right Ctrl) light, O heavy, U block, H ability, Y and P tools, N use,
 ///             Right Shift jump, period dash, comma sneak
 ///   Gamepad:  sticks, RB light, RT heavy, LT block, LB ability, X and Y tools, right stick press (or d-pad up) use, A jump,
