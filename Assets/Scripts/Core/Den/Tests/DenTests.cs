@@ -393,9 +393,9 @@ namespace Den.Tests
             fov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(33f * Mathf.Deg2Rad) / aspect) * Mathf.Rad2Deg, 30f, 62f);
             at = new Vector3(-0.70f + who.x * 0.14f, 2.35f, -5.75f + who.y * 0.06f); look = new Vector3(-0.95f + who.x * 0.20f, 0.65f, 0.6f + who.y * 0.06f);
             if (yaw != 0f || rise != 0f) Lookout.Orbit(ref at, ref look, ref fov, who, -5.95f, yaw, rise, Floor.Tall - Lookout.Under);
-            float aside = Lookout.Aside(at, look, fov, aspect, -Floor.Wide, new[] { who }, 1);
+            float aside = Lookout.Aside(at, look, fov, aspect, Lookout.Front(-Floor.Wide), new[] { who }, 1);
             at.x += aside; look.x += aside;
-            Lookout.Keep(ref at, ref look, fov, aspect, -Floor.Wide);
+            Lookout.Keep(ref at, ref look, fov, aspect, Lookout.Front(-Floor.Wide));
         }
 
         /// <summary>The way through a spot of the picture, -1 to 1 from the left and from the bottom.</summary>
@@ -453,14 +453,41 @@ namespace Den.Tests
         }
 
         [Test]
+        public void TheBedroomsPictureEndsAtItsWalls()
+        {
+            foreach (float aspect in new[] { 1f, 4f / 3f, 1.6f, 16f / 9f, 21f / 9f, 32f / 9f })
+            {
+                Lookout.Bed(aspect, out var at, out var look, out float fov);
+                Assert.That(at.z, Is.LessThan(Floor.BedNear), "from outside, where its near wall is missing");
+                for (int i = 0; i < 4; i++)
+                {
+                    Vector3 way = Through(at, look, fov, aspect, i % 2 * 2f - 1f, i / 2 * 2f - 1f), gap = at + way * ((Floor.BedNear - at.z) / way.z);
+                    Assert.That(gap.x, Is.InRange(Floor.BedLeft - 0.01f, Floor.BedRight + 0.01f), $"{aspect:0.00} wide");
+                    Assert.That(gap.y, Is.InRange(-0.01f, Floor.BedTall + 0.01f), $"{aspect:0.00} wide");
+                }
+                if (aspect > 2f) continue;
+                float half = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad);
+                for (float x = Floor.BedLeft + 0.3f; x < Floor.BedRight - 0.2f; x += 0.2f)
+                    for (float z = Floor.BedNear + 0.3f; z < Floor.BedFar - 0.2f; z += 0.2f)
+                    {
+                        // Whoever is in there, wherever they stand.
+                        Vector3 to = new Vector3(x, 0.7f, z) - at, ahead = (look - at).normalized, right = Vector3.Cross(Vector3.up, ahead).normalized, up = Vector3.Cross(ahead, right);
+                        float far = Vector3.Dot(to, ahead);
+                        Assert.That(Mathf.Abs(Vector3.Dot(to, right) / far), Is.LessThan(half * aspect), $"{aspect:0.00} wide, at {x}, {z}");
+                        Assert.That(Mathf.Abs(Vector3.Dot(to, up) / far), Is.LessThan(half), $"{aspect:0.00} wide, at {x}, {z}");
+                    }
+            }
+        }
+
+        [Test]
         public void TheRoomsOwnPictureStaysAsItWas()
         {
             Vector3 at = new Vector3(-0.70f, 2.35f, -5.75f), look = new Vector3(-0.95f, 0.65f, 0.6f), was = at, saw = look;
-            Lookout.Keep(ref at, ref look, 40.1f, 16f / 9f, -Floor.Wide);
+            Lookout.Keep(ref at, ref look, 40.1f, 16f / 9f, Lookout.Front(-Floor.Wide));
             Assert.That((at - was).magnitude, Is.LessThan(0.4f), "nearly");
             Assert.That(Vector3.Dot((look - at).normalized, (saw - was).normalized), Is.GreaterThan(0.999f));
             was = at = new Vector3(2.6f, 2.35f, -1.3f); saw = look = new Vector3(-0.3f, 0.75f, 0.2f);
-            Lookout.Keep(ref at, ref look, 51f, 16f / 9f, -Floor.Wide);
+            Lookout.Keep(ref at, ref look, 51f, 16f / 9f, Lookout.Front(-Floor.Wide));
             Assert.That(at == was && look == saw, "from the inside it's left alone");
         }
 
