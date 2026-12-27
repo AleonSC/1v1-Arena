@@ -82,18 +82,28 @@ namespace Foam.Sim
             lead = By(0.3f, 0.95f) * Any(0.5f, 1.25f);
         }
 
+        /// <summary>How far they will get in so many seconds. Nobody can turn round in the middle of a dodge, and it slows down.</summary>
+        static Vector2 Going(Runner r, float ahead)
+        {
+            if (!r.Dodging) return r.Vel * ahead;
+            float Left(float t) => Mathf.Pow(Mathf.Max(0f, 1f - t / Runner.Lasts(r.Now)), 1.8f);
+            return r.Mine(r.Way) * (Runner.Far(r.Now) * (Left(r.T) - Left(r.T + ahead)));
+        }
+
         /// <summary>Follows that part, as it was a moment ago.</summary>
         void Track(Game g, int who)
         {
             int other = 1 - who;
             sawAt[sights % 16] = g.Out(other, g.Poses[other].At[(int)part] + new Vector3(0f, 0.08f, 0f));
-            sawGo[sights % 16] = g.R[other].Vel;
-            sights++;
-            int late = Mathf.RoundToInt(By(12f, 5f)), then = Mathf.Max(0, sights - 1 - late) % 16;
+            int late = Mathf.RoundToInt(By(12f, 5f));
             float ahead = late * Rules.Frame + (2f * Rules.Mark - 0.7f) / Rules.Speed + Rules.Quick;
+            sawGo[sights % 16] = Going(g.R[other], ahead);
+            sights++;
+            int then = Mathf.Max(0, sights - 1 - late) % 16;
             Vector3 spot = sawAt[then];
-            spot += new Vector3(sawGo[then].x, 0f, sawGo[then].y) * (ahead * lead);
-            spot.x = Mathf.Clamp(spot.x, -Rules.HalfWide - 0.1f, Rules.HalfWide + 0.1f);
+            spot += new Vector3(sawGo[then].x, 0f, sawGo[then].y) * lead;
+            float wide = (g.R[other].Dodging ? Rules.OutWide : Mathf.Max(Rules.HalfWide, Mathf.Abs(sawAt[then].x))) + 0.1f;
+            spot.x = Mathf.Clamp(spot.x, -wide, wide);
             spot.y = Mathf.Max(0.1f, spot.y);
             var way = g.Toward(who, spot);
             wantYaw = way.x + missYaw; wantPitch = way.y + missPitch;

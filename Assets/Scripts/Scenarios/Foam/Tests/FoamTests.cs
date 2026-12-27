@@ -380,7 +380,33 @@ namespace Foam.Tests
         }
 
         [Test]
-        public void TheyStayOnTheirMats()
+        public void ADiveFromTheEdgeGoesOutOntoTheGrassAndBack([Values(-1f, 1f)] float side)
+        {
+            var g = Ready();
+            var r = g.R[1 - g.Shooter];
+            float At() => r.Mine(r.Pos - r.Home).x * side;
+            Run(g, 1.5f, null, n => Go(side, 0f));
+            Assert.AreEqual(Rules.HalfWide, At(), 0.01f, "running stops at the edge");
+            Run(g, Rules.DiveFor, null, n => Go(side, 0f, false, false, n < 3));
+            Assert.Greater(At(), Rules.HalfWide + 1f);
+            // Still pushing outwards
+            Run(g, 1.5f, null, n => Go(side, 0f));
+            Assert.AreEqual(Rules.HalfWide, At(), 0.03f);
+        }
+
+        [Test]
+        public void OutOnTheGrassTheyCanStillBeAimedAt([Values(-1f, 1f)] float x, [Values(-1f, 1f)] float y)
+        {
+            var g = Ready();
+            var r = g.R[1 - g.Shooter];
+            r.Pos = r.Home + r.Mine(new Vector2(x * Rules.OutWide, y * Rules.OutDeep));
+            Run(g, Dt);
+            var way = g.Toward(g.Shooter, Part(g, Limb.Hips));
+            Assert.Less(Mathf.Abs(way.x), Rules.WidestYaw - 1f);
+        }
+
+        [Test]
+        public void TheyStayNearTheirMats()
         {
             var g = Ready();
             var r = g.R[1 - g.Shooter];
@@ -391,7 +417,7 @@ namespace Foam.Tests
                 if (n % 20 == 0) s = Go((float)dice.NextDouble() * 2f - 1f, (float)dice.NextDouble() * 2f - 1f, dice.Next(2) == 0, dice.Next(3) == 0, dice.Next(3) == 0);
                 Once(g, Still, s);
                 var mat = r.Mine(r.Pos - r.Home);
-                Assert.LessOrEqual(Mathf.Abs(mat.x), Rules.HalfWide + 1e-3f); Assert.LessOrEqual(Mathf.Abs(mat.y), Rules.HalfDeep + 1e-3f);
+                Assert.LessOrEqual(Mathf.Abs(mat.x), Rules.OutWide + 1e-3f); Assert.LessOrEqual(Mathf.Abs(mat.y), Rules.OutDeep + 1e-3f);
             }
         }
 

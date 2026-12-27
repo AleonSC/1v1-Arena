@@ -306,6 +306,11 @@ namespace Foam.Sim
             switch (r.Now)
             {
                 case Dodge.None:
+                    // Out on the grass there is only one way to run
+                    Vector2 on = r.Mine(r.Pos - r.Home);
+                    if (Mathf.Abs(on.x) > Rules.HalfWide) move.x = -Mathf.Sign(on.x);
+                    if (Mathf.Abs(on.y) > Rules.HalfDeep) move.y = -Mathf.Sign(on.y);
+                    move = Vector2.ClampMagnitude(move, 1f);
                     want = r.Mine(move) * (Rules.Run * Mathf.Lerp(1f, Rules.Waddle, r.Low) * (move.y < -0.3f ? 0.88f : 1f));
                     break;
                 case Dodge.Plant:
@@ -315,7 +320,7 @@ namespace Foam.Sim
                     if (move.y > 0.6f && Mathf.Abs(move.x) < 0.6f && !r.Sprung && r.T > 0.05f) { r.Sprung = true; Off(r, Dodge.Hop, Vector2.zero); }
                     break;
                 default:
-                    float lasts = Runner.Lasts(r.Now), far = r.Now == Dodge.Dive ? Rules.DiveFar : r.Now == Dodge.Slide ? Rules.SlideFar : r.Now == Dodge.Flip ? Rules.FlipFar : 0f;
+                    float lasts = Runner.Lasts(r.Now), far = Runner.Far(r.Now);
                     want = r.Mine(r.Way) * (far / lasts * 1.8f * Mathf.Pow(Mathf.Max(0f, 1f - r.T / lasts), 0.8f));
                     push = 400f;
                     if (r.T >= lasts) { r.SinceDodge = 0f; if (s.Lean && r.Asked <= 0f) Plant(r); else { r.Now = Dodge.None; r.T = 0f; } }
@@ -334,7 +339,12 @@ namespace Foam.Sim
 
         void Off(Runner r, Dodge how, Vector2 way)
         {
-            r.Now = how; r.T = 0f; r.Way = way;
+            // Over the edge of the mat if need be, and a shorter one where the grass ends
+            float far = Runner.Far(how), part = 1f;
+            Vector2 on = r.Mine(r.Pos - r.Home);
+            if (Mathf.Abs(way.x) * far > 0.01f) part = Mathf.Min(part, Mathf.Max(0f, Rules.OutWide - on.x * Mathf.Sign(way.x)) / (Mathf.Abs(way.x) * far));
+            if (Mathf.Abs(way.y) * far > 0.01f) part = Mathf.Min(part, Mathf.Max(0f, Rules.OutDeep - on.y * Mathf.Sign(way.y)) / (Mathf.Abs(way.y) * far));
+            r.Now = how; r.T = 0f; r.Way = way * Mathf.Max(0.02f, part); // it still has to say left or right
             Tell(Ev.Dodge, r.Who, (int)how, r.Root, r.Turn * new Vector3(way.x, 0f, way.y));
         }
 
@@ -351,13 +361,16 @@ namespace Foam.Sim
 
         void Walk(Runner r, float dt)
         {
+            // Only a dodge takes them off the mat
+            Vector2 was = r.Mine(r.Pos - r.Home);
+            float wide = r.Dodging ? Rules.OutWide : Mathf.Max(Rules.HalfWide, Mathf.Abs(was.x)), deep = r.Dodging ? Rules.OutDeep : Mathf.Max(Rules.HalfDeep, Mathf.Abs(was.y));
             r.Pos += r.Vel * dt;
             Vector2 mat = r.Mine(r.Pos - r.Home);
-            r.Pos = r.Home + r.Mine(new Vector2(Mathf.Clamp(mat.x, -Rules.HalfWide, Rules.HalfWide), Mathf.Clamp(mat.y, -Rules.HalfDeep, Rules.HalfDeep)));
+            r.Pos = r.Home + r.Mine(new Vector2(Mathf.Clamp(mat.x, -wide, wide), Mathf.Clamp(mat.y, -deep, deep)));
             // Against the edge they don't run on the spot
             Vector2 went = r.Vel;
-            if (Mathf.Abs(mat.x) > Rules.HalfWide) went.x = 0f;
-            if (Mathf.Abs(mat.y) > Rules.HalfDeep) went.y = 0f;
+            if (Mathf.Abs(mat.x) > wide) went.x = 0f;
+            if (Mathf.Abs(mat.y) > deep) went.y = 0f;
             r.Vel = went;
             r.Flow = Vector2.Lerp(r.Flow, r.Now == Dodge.None ? r.Mine(went) * (1f / Rules.Run) : Vector2.zero, 1f - Mathf.Exp(-dt * 16f));
             r.Stride = Mathf.Repeat(r.Stride + dt * Mathf.Lerp(0.28f, 2.5f, Mathf.Min(1f, r.Flow.magnitude * 2.5f)), 1f);
