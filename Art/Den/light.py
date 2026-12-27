@@ -19,7 +19,7 @@ Four pictures come out, all as sqrt(8 * light / 6):
 import math
 import time
 from base import *
-import bake, kitchen, look, nook, props, room  # bake is Heist's: ../Heist/bake.py
+import bake, hall, kitchen, look, nook, props, room  # bake is Heist's: ../Heist/bake.py
 
 SIZE, HALF = 2048, 1024
 PANO, EYE = (1024, 512), (0.2, 1.1, 0.2)  # DenLook.cs knows where it was taken from
@@ -48,7 +48,8 @@ def sizes(v, f):
     k[(lo[:, 1] > DEEP + 0.05) & (d[:, 1] < 0.01) & (thick > 1) & (hi[:, 0] < 0.2 - nook.LEFT)] = 1.3  # the back of its shelf, where the shadow of every board shows
     mid = (lo + hi) / 2; T = PLAN['things']; near = lambda at_, far: np.linalg.norm(mid[:, :2] - np.array(at_)[:2], axis=1) < far
     k[near(spot(*next(q for q in PLAN['litter'] if q[0] == 'Popcorn')[1:3]), 0.3) & (big < 0.05)] = 2.0  # popcorn: each piece with its own light and dark
-    k[near(spot(T['Dresser'][0], T['Dresser'][1] - 0.2), 0.45) & (big < 0.36) & (lo[:, 2] > 0.55) & (hi[:, 2] < 0.82)] = 1.2  # what's in the open drawer
+    back = (lo[:, 1] > DEEP + 0.05) & ((lo[:, 0] > -hall.X1 - 0.05) | (lo[:, 1] > -hall.TZ1 - 0.05))  # the hallway and what's off it: large and plain
+    k[back] = 0.55; k[back & (big < 0.3)] = 0.4; k[back & (lo[:, 2] > hall.HIGH - 0.05)] = 0.35
     return k[which][:, None].astype(np.float32)
 
 
@@ -63,6 +64,7 @@ def build():
         me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), depsgraph=dg); me.name = o.name; o.modifiers.clear(); o.data = me
     eyes = [spot(x, z, y) for x in (-2.4, -1.2, 0, 1.2, 2.4) for z in (-2.2, -1, 0.2, 1.4) for y in (0.5, 1.2, 2.1)] + [spot(x, -2.9, y) for x in (-0.1, 1.4, -1.4) for y in (0.9, 1.5)]
     eyes += [spot(x, z, y) for x in (-3.65, -4.3) for z in (-2.3, -1.1, 0, 1.1, 2.0) for y in (0.5, 1.2, 2.1)] + [kitchen.PLACE @ spot(x, z, y) for x, z, y in ((-2.1, -3.2, 0.55), (-2.1, -3.2, 1.0), (-2.1, -3.2, 1.3), (-1.6, -3.3, 1.05), (-1.6, -3.2, 2.0))]
+    eyes += [spot(x, z, y) for x, z in ((-1.4, -3.0), (-1.4, -4.4), (-1.5, -5.2), (-1.4, -6.2), (-2.4, -3.0), (-2.4, -4.9), (-3.4, -4.0), (-4.2, -3.4), (-4.2, -4.4), (-5.0, -3.6)) for y in (0.6, 1.2, 1.7)]
     whole = {o: o.data.copy() for o in made if o.name.startswith('Curtain')}  # so many folds behind folds that slits would show
     gone = bake.seen([o for o in made if not o.name.startswith('Sky')], eyes)
     for o, me in whole.items(): o.data = me; me.name = o.name
@@ -167,6 +169,7 @@ def shine(sets):
         for p, tone in nook.lights()[1]: lamp('POINT', p, 0.035, 0.012, rgb(tone))
         # The fridge's, behind a door that's shut, and the one over the stove.
         _, inside, hood = kitchen.lights(); lamp('POINT', inside, 1.3, 0.04, (1.0, 0.93, 0.78)); lamp('AREA', hood, 1.1, 0.14, (1.0, 0.74, 0.44))
+        lamp('POINT', hall.lights()[1], 9, 0.06, (1.0, 0.86, 0.62))  # and in the bathroom somebody has left it on
         (x, front, wide), z = PLAN['fridge'][:3], 0; shut = bpy.data.meshes.new('Shut'); shut.from_pydata([kitchen.PLACE @ spot(x + s * wide / 2, front - 0.050, y) for s, y in ((1, z), (-1, z), (-1, 1.62), (1, 1.62))], [], [(0, 1, 2, 3)]); shut.materials.append(bpy.data.materials['Screen'])
         bpy.context.scene.collection.objects.link(bpy.data.objects.new('Shut_Screen', shut))
         wz, ww, w0, w1 = room.WINDOW
@@ -178,7 +181,8 @@ def shine(sets):
     if 'pano' in sets: lamp('AREA', spot(x, z - 0.04, y), 6, 0.48, (0.5, 0.7, 1), spot(x, z - 1, y))
 
 
-def one(which, samples):
+def one(which, samples, only=None):
+    """only: True for just what's behind the near wall, False for just the rest."""
     t = time.time(); bpy.ops.wm.open_mainfile(filepath=BLEND)
     for im in bpy.data.images: im.alpha_mode = 'CHANNEL_PACKED'
     shine((which,)); sc = bake.cycles(samples); sc.cycles.use_light_tree = True
@@ -193,10 +197,14 @@ def one(which, samples):
     for m in bpy.data.materials:
         if m.use_nodes: n = m.node_tree.nodes.new('ShaderNodeTexImage'); n.image = im; m.node_tree.nodes.active = n
     lit = [o for o in bpy.data.objects if o.type == 'MESH' and o.name.split('_')[-1] not in DARK and not o.name.startswith('Sky')]
-    bpy.ops.object.select_all(action='DESELECT')
-    for o in lit: o.select_set(True); o.data.uv_layers.active = o.data.uv_layers['Light']
-    bpy.context.view_layer.objects.active = lit[0]
-    bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=0, use_clear=True, uv_layer='Light')
+    for o in lit: o.data.uv_layers.active = o.data.uv_layers['Light']
+    first = True
+    for behind in (False, True):  # plain walls close to a weak lamp show every speck, so those get four times the care
+        if only not in (None, behind): continue
+        bpy.ops.object.select_all(action='DESELECT'); these = [o for o in lit if o.name.startswith(('Near', 'Bed', 'Hall')) == behind]
+        for o in these: o.select_set(True)
+        bpy.context.view_layer.objects.active = these[0]; sc.cycles.samples = samples * (4 if behind and which != 'extra' else 1)
+        bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=0, use_clear=first, uv_layer='Light'); first = False
     np.savez_compressed(os.path.join(WORK, which + '.npz'), light=bake.pixels(im).astype(np.float16)); print(which, f'baked {time.time() - t:.0f}s', flush=True)
 
 
@@ -223,13 +231,32 @@ def quiet(img, cover):
     return img
 
 
+def around_it(a, reach):
+    """Every texel's neighbours up to so far away, one picture each."""
+    return (np.roll(a, (dy, dx), (0, 1)) for dy in range(-reach, reach + 1) for dx in range(-reach, reach + 1) if dx or dy)
+
+
+def calm(lit, cover):
+    """Light changes its colour slowly: what's left of the specks is mostly in there."""
+    grey = lit.mean(-1, keepdims=True); c = cover[..., None].astype(np.float32); s, w = lit * c, grey * c
+    for a, b in zip(around_it(lit * c, 2), around_it(grey * c, 2)): s += a; w += b
+    return np.where(cover[..., None], s / np.maximum(w, 1e-9) * grey, lit)
+
+
 def pack():
     from PIL import Image
     code = lambda a: np.sqrt(np.clip(a * GAIN / TOP, 0, 1))
     def save(name, a): Image.fromarray((np.clip(a[::-1], 0, 1) * 255 + 0.5).astype(np.uint8), 'RGB').save(os.path.join(OUT, name + '.png'), optimize=True)
-    for which in ('lamps', 'night', 'extra'):
-        d = np.load(os.path.join(WORK, which + '.npz'))['light']; raw, cover = d[..., :3].astype(np.float32) * GAIN, d[..., 3] > 0.5
-        lit = np.stack([bake.denoise(quiet(raw[..., i], cover), cover) for i in range(3)], -1)
+    light = {which: np.load(os.path.join(WORK, which + '.npz'))['light'] for which in ('lamps', 'night', 'extra')}
+    under = np.maximum(light['lamps'][..., :3].max(-1), light['night'][..., :3].max(-1)) < 1e-5  # what something lies flat on: no light gets there, and that would seep out round its edges
+    all_light = light['lamps'][..., :3].mean(-1) + light['night'][..., :3].mean(-1); beside = np.max(list(around_it(under, 1)), 0); most = np.max(list(around_it(all_light, 1)), 0)
+    under |= beside & (all_light < 0.4 * most)  # half under it
+    for which, d in light.items():
+        raw, cover = d[..., :3].astype(np.float32) * GAIN, d[..., 3] > 0.5
+        if which != 'extra': cover &= ~under
+        near = bake.spread(raw, cover, 3); all_ = np.ones_like(cover)  # so that what's along an edge is among others too, and specks there show as such
+        lit = np.stack([bake.denoise(quiet(near[..., i], all_), cover) for i in range(3)], -1)
+        if which != 'extra': lit = calm(lit, cover)
         print(which, 'cover', cover.mean().round(2), 'mean light', raw[cover].mean(0) / GAIN, '99%', np.percentile(raw[cover], 99, 0) / GAIN); save(which.title(), bake.spread(code(lit / GAIN), cover))
     im = bpy.data.images.load(os.path.join(WORK, 'around.exr')); im.colorspace_settings.name = 'Non-Color'; a = bake.pixels(im)[:, :, :3].copy()
     save('Around', code(np.roll(a, PANO[0] // 2, 1)))  # turned so that its middle looks along +z, and u runs clockwise from above
@@ -241,12 +268,14 @@ def air():
     bpy.ops.wm.open_mainfile(filepath=BLEND)
     P, N, U, dice = [], [], [], np.random.default_rng(4)
     for o in bpy.data.objects:  # 150 places on every square metre
-        if o.type != 'MESH' or o.name.split('_')[-1] in DARK or o.name.startswith(('Sky', 'Near', 'Porch')): continue
+        if o.type != 'MESH' or o.name.split('_')[-1] in DARK or o.name.startswith(('Sky', 'Porch')): continue
+        near = o.name.startswith('Near')  # of that wall only what's in the hallway counts
         me = o.data; me.calc_loop_triangles(); uv = me.uv_layers['Light'].data
         for t in me.loop_triangles:
             for _ in range(dice.poisson(t.area * 150)):
                 a, b = dice.random(2); a, b = (1 - a, 1 - b) if a + b > 1 else (a, b); k = (1 - a - b, a, b)
                 c = o.matrix_world @ sum((me.vertices[v].co * w for v, w in zip(t.vertices, k)), Vector()); n = t.normal
+                if near and not (hall.X0 - 0.03 < -c.x < hall.X1 + 0.03 and hall.END < -c.y < -DEEP - 0.05): continue
                 P.append((-c.x, c.z, -c.y)); N.append((-n.x, n.z, -n.y)); U.append([sum(uv[l].uv[i] * w for l, w in zip(t.loops, k)) for i in (0, 1)])
     P, N, U = map(np.array, (P, N, U)); T = PLAN['things']; print(len(P), 'places')
     def seen(name):
@@ -254,12 +283,14 @@ def air():
         a = np.asarray(Image.open(os.path.join(OUT, name + '.png')), np.float32)[::-1] / 255; h, w = a.shape[:2]
         return a[np.clip((U[:, 1] * h).astype(int), 0, h - 1), np.clip((U[:, 0] * w).astype(int), 0, w - 1)] ** 2 * TOP
     step = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
-    between = -(WIDE - kitchen.RIGHT) / 2
+    between, beside = -(WIDE - kitchen.RIGHT) / 2, ((hall.X0 + hall.BX1) / 2, (hall.X1 + nook.LEFT) / 2)
     def term(at_, size):  # From() in Den.cginc, and Nook() for what the walls in between keep out
         d = np.array(at_) - P; far = (d * d).sum(1); open_ = np.ones(len(P))
-        for axis, at_z, holes in ((2, -DEEP, ((nook.LEFT, nook.RIGHT, -1, nook.TOP),)), (0, between, ((kitchen.HATCH0, kitchen.HATCH1, kitchen.BAR, kitchen.OPEN), (kitchen.WAY0, kitchen.WAY1, -1, kitchen.OPEN)))):
+        for axis, at_z, there, holes in ((2, -DEEP, None, ((nook.LEFT, nook.RIGHT, -1, nook.TOP), (hall.X0, hall.X1, -1, hall.TOP))), (0, between, 1, ((kitchen.HATCH0, kitchen.HATCH1, kitchen.BAR, kitchen.OPEN), (kitchen.WAY0, kitchen.WAY1, -1, kitchen.OPEN))),
+                                         (0, beside[0], -1, ((hall.WAY0, hall.WAY1, -1, hall.WAYTOP),)), (0, beside[1], -1, ())):  # there: only in front of the near wall, or only behind it
             other = (P[:, axis] < at_z) != (at_[axis] < at_z); gap = P + d * ((at_z - P[:, axis]) / np.where(np.abs(d[:, axis]) < 1e-6, 1e-6, d[:, axis]))[:, None]; u, v = gap[:, 2 - axis], gap[:, 1]
-            open_ *= np.where(other, np.max([step(a - 0.05, a + 0.1, u) * step(b + 0.05, b - 0.1, u) * step(c - 0.05, c + 0.1, v) * step(e + 0.05, e - 0.1, v) for a, b, c, e in holes], 0), 1)
+            if there: other &= (u > -DEEP) == (there > 0)
+            open_ *= np.where(other, np.max([step(a - 0.05, a + 0.1, u) * step(b + 0.05, b - 0.1, u) * step(c - 0.05, c + 0.1, v) * step(e + 0.05, e - 0.1, v) for a, b, c, e in holes] or [np.zeros(len(P))], 0), 1)
         return np.clip((N * d).sum(1) / np.sqrt(far) * 0.8 + 0.2, 0, 1) / (far + size) * open_
     def under(at_): d = np.array(at_) - P; return step(0.12, 0.38, d[:, 1] / np.hypot(d[:, 0], d[:, 2]))  # its shade only lets light out below
     up = N[:, 1] * 0.5 + 0.5
@@ -275,10 +306,10 @@ def air():
     f3 = lambda v: 'float3(' + ', '.join('%.3f' % q for q in v) + ')'
     out = ['// Written by Art/Den/light.py: where the room\'s lamps are, and how strong they are on something in the middle of it.']
     add = lambda n, v: out.append(f'#define {n} {f3(v)}')
-    globe, hood, inside = kitchen.BULB, kitchen.HOOD, kitchen.INSIDE
-    a = fit(seen('Lamps'), [1 - up, up, term(lampz[0], 0.12), term(lampz[1], 0.12), term(pendant, 0.12) * under(pendant), term(globe, 0.12)])
-    for n, v in zip(('LAMPS_LOW', 'LAMPS_HIGH', 'FLOOR_LAMP', 'TABLE_LAMP', 'NOOK_LAMP', 'KITCHEN_LAMP'), a): add(n, v)
-    shut = (np.abs(P[:, 2] - inside[2]) < 0.29) & (P[:, 0] < kitchen.room((0, 0, PLAN['fridge'][1]))[0]) & (P[:, 1] < 1.6); keep = ~shut  # what's in the fridge has a light of its own
+    globe, hood, inside, dome, bulb = kitchen.BULB, kitchen.HOOD, kitchen.INSIDE, hall.DOME, hall.BULB
+    a = fit(seen('Lamps'), [1 - up, up, term(lampz[0], 0.12), term(lampz[1], 0.12), term(pendant, 0.12) * under(pendant), term(globe, 0.12), term(dome, 0.12), term(bulb, 0.12)])
+    for n, v in zip(('LAMPS_LOW', 'LAMPS_HIGH', 'FLOOR_LAMP', 'TABLE_LAMP', 'NOOK_LAMP', 'KITCHEN_LAMP', 'HALL_LAMP', 'BED_LAMP'), a): add(n, v)
+    shut = (np.abs(P[:, 2] - inside[2]) < 0.29) & (P[:, 0] < kitchen.room((0, 0, PLAN['fridge'][1]))[0]) & (P[:, 1] < 1.6); keep = ~(shut | (P[:, 2] < -DEEP) & (P[:, 0] < beside[1]))  # what's in the fridge has a light of its own, and what's in the hallway gets some from the bathroom
     a = fit(seen('Night')[keep], [t[keep] for t in (1 - up, up, term(arcade, 0.1), term(lava, 0.1), term(hood, 0.1) * under(hood))])
     for n, v in zip(('NIGHT_LOW', 'NIGHT_HIGH', 'ARCADE', 'LAVA', 'HOOD'), a): add(n, v)
     e = seen('Extra'); d = P - np.array(screen); cos = np.clip(-d[:, 2] / np.linalg.norm(d, axis=1) + 0.1, 0, 1)
@@ -287,10 +318,14 @@ def air():
     out.append(f'#define SMALL {fit(e[:, 2:], [term(small, 0.05) * cos])[0, 0]:.3f}')
     way = np.array(porch) - P; gap = P + way * ((DEEP - P[:, 2]) / way[:, 2])[:, None]; through = (np.abs(gap[:, 0] - room.DOOR_X) < 0.45) & (gap[:, 1] < 2.0)
     a = fit(e[through][:, 1:2], [term(porch, 0.1)[through]])[:, 0]; out.append(f'#define PORCH_LAMP {a[0]:.3f}')
-    for n, v in (('FLOOR_LAMP_AT', lampz[0]), ('TABLE_LAMP_AT', lampz[1]), ('NOOK_LAMP_AT', pendant), ('KITCHEN_LAMP_AT', globe), ('HOOD_AT', hood), ('FRIDGE_AT', inside), ('MICRO_AT', kitchen.room((PLAN['micro'][6], PLAN['micro'][7] + 0.12, PLAN['micro'][8]))), ('ARCADE_AT', arcade), ('LAVA_AT', lava), ('SCREEN_AT', screen), ('SMALL_AT', small), ('SMALL_WAY', ahead), ('PORCH_AT', porch), ('DOOR', (room.DOOR_X, 0, DEEP))): add(n, v)
+    for n, v in (('FLOOR_LAMP_AT', lampz[0]), ('TABLE_LAMP_AT', lampz[1]), ('NOOK_LAMP_AT', pendant), ('KITCHEN_LAMP_AT', globe), ('HALL_LAMP_AT', dome), ('BED_LAMP_AT', bulb), ('BATH_LAMP_AT', hall.GLOBE), ('HOOD_AT', hood), ('FRIDGE_AT', inside), ('MICRO_AT', kitchen.room((PLAN['micro'][6], PLAN['micro'][7] + 0.12, PLAN['micro'][8]))), ('ARCADE_AT', arcade), ('LAVA_AT', lava), ('SCREEN_AT', screen), ('SMALL_AT', small), ('SMALL_WAY', ahead), ('PORCH_AT', porch), ('DOOR', (room.DOOR_X, 0, DEEP))): add(n, v)
     out.append('#define PORCH half3(1.0, 0.72, 0.42)'); out.append('#define NOOK float4(%.3f, %.3f, %.3f, %.3f) // the way into the nook: from where to where, how high, and at which z' % (nook.LEFT, nook.RIGHT, nook.TOP, -DEEP))
     out.append('#define BETWEEN %.3f // the wall to the kitchen: what has a smaller x is in there' % between)
     out.append('#define HATCH float4(%.3f, %.3f, %.3f, %.3f) // its two openings, over the bar and the doorway: from which z to which, and from how low to how high' % (kitchen.HATCH0, kitchen.HATCH1, kitchen.BAR, kitchen.OPEN)); out.append('#define WAY float4(%.3f, %.3f, -1.000, %.3f)' % (kitchen.WAY0, kitchen.WAY1, kitchen.OPEN))
+    out.append('#define HALL float4(%.3f, %.3f, -1.000, %.3f) // the way into the hallway, next to the nook\'s' % (hall.X0, hall.X1, hall.TOP))
+    out.append('#define BESIDE float2(%.3f, %.3f) // the walls on both sides of it, to the bedroom and to the nook and the bathroom: at which x' % beside)
+    out.append('#define BED_WAY float4(%.3f, %.3f, -1.000, %.3f) // the bedroom\'s doorway: from which z to which, and how high' % (hall.WAY0, hall.WAY1, hall.WAYTOP))
+    out.append('#define BATH_WALL %.3f // what has a smaller z, and is on the nook\'s side of the hallway, is in the bathroom' % ((hall.TZ1 - DEEP - nook.BACK) / 2))
     x, front, wide, low, tall = PLAN['fridge'][:5]; gx, _, gz = kitchen.room((x, 0, front - 0.05)); out.append('#define FRIDGE_HOLE float4(%.3f, %.3f, %.3f, %.3f) // what the open fridge shines out of: its middle along z, half as wide, how high, and at which x' % (gz, wide / 2 - 0.04, tall, gx))
     mx, mfront, _, high, leaf, top = PLAN['micro'][:6]; gx, _, gz = kitchen.room((PLAN['micro'][6], 0, mfront - 0.03)); out.append('#define MICRO_HOLE float4(%.3f, %.3f, %.3f, %.3f)' % (gz, leaf / 2 - 0.02, top + high - 0.02, gx))
     open(os.path.join(OUT, 'DenAir.cginc'), 'w').write('\n'.join(out) + '\n'); print('\n'.join(out))

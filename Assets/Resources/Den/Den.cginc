@@ -75,7 +75,7 @@ half From(float3 lamp, float3 p, half3 n, float size)
     return saturate(dot(n, to) * rsqrt(far) * 0.8 + 0.2) / (far + size);
 }
 
-// How much of a lamp's light gets through the opening of the nook, and of the kitchen's two, if the wall they're in is in between.
+// How much of a lamp's light gets through the openings in the wall between, if there's one: into the nook and the hallway, into the kitchen, and from the hallway into the bedroom.
 half Gap(float2 at, float4 hole)
 {
     return smoothstep(hole.x - 0.05, hole.x + 0.1, at.x) * smoothstep(hole.y + 0.05, hole.y - 0.1, at.x) * smoothstep(hole.z - 0.05, hole.z + 0.1, at.y) * smoothstep(hole.w + 0.05, hole.w - 0.1, at.y);
@@ -85,12 +85,22 @@ half Nook(float3 lamp, float3 p)
 {
     float3 way = lamp - p;
     half open = 1;
-    if ((p.z < NOOK.w) != (lamp.z < NOOK.w)) open = Gap((p + way * ((NOOK.w - p.z) / way.z)).xy, float4(NOOK.xy, -1, NOOK.z));
+    if ((p.z < NOOK.w) != (lamp.z < NOOK.w))
+    {
+        float2 at = (p + way * ((NOOK.w - p.z) / way.z)).xy;
+        open = max(Gap(at, float4(NOOK.xy, -1, NOOK.z)), Gap(at, HALL));
+    }
     if ((p.x < BETWEEN) != (lamp.x < BETWEEN))
     {
         float2 at = (p + way * ((BETWEEN - p.x) / way.x)).zy;
-        open *= max(Gap(at, HATCH), Gap(at, WAY));
+        if (at.x > NOOK.w) open *= max(Gap(at, HATCH), Gap(at, WAY));
     }
+    if ((p.x < BESIDE.x) != (lamp.x < BESIDE.x))
+    {
+        float2 at = (p + way * ((BESIDE.x - p.x) / way.x)).zy;
+        if (at.x < NOOK.w) open *= Gap(at, BED_WAY);
+    }
+    if ((p.x < BESIDE.y) != (lamp.x < BESIDE.y) && p.z + way.z * ((BESIDE.y - p.x) / way.x) < NOOK.w) open = 0;
     return open;
 }
 
@@ -141,13 +151,14 @@ half3 AirLight(float3 p, half3 n)
 {
     half up = n.y * 0.5 + 0.5;
     half3 c = _DenPower.x * _DenWarm.rgb * (lerp(LAMPS_LOW, LAMPS_HIGH, up) + FLOOR_LAMP * (From(FLOOR_LAMP_AT, p, n, 0.12) * Nook(FLOOR_LAMP_AT, p)) + TABLE_LAMP * (From(TABLE_LAMP_AT, p, n, 0.12) * Nook(TABLE_LAMP_AT, p))
-            + NOOK_LAMP * (From(NOOK_LAMP_AT, p, n, 0.12) * Nook(NOOK_LAMP_AT, p) * Under(NOOK_LAMP_AT, p)) + KITCHEN_LAMP * (From(KITCHEN_LAMP_AT, p, n, 0.12) * Nook(KITCHEN_LAMP_AT, p)))
+            + NOOK_LAMP * (From(NOOK_LAMP_AT, p, n, 0.12) * Nook(NOOK_LAMP_AT, p) * Under(NOOK_LAMP_AT, p)) + KITCHEN_LAMP * (From(KITCHEN_LAMP_AT, p, n, 0.12) * Nook(KITCHEN_LAMP_AT, p))
+            + HALL_LAMP * (From(HALL_LAMP_AT, p, n, 0.12) * Nook(HALL_LAMP_AT, p)) + BED_LAMP * (From(BED_LAMP_AT, p, n, 0.12) * Nook(BED_LAMP_AT, p)))
             + _DenPower.y * (lerp(NIGHT_LOW, NIGHT_HIGH, up) + ARCADE * (From(ARCADE_AT, p, n, 0.1) * Nook(ARCADE_AT, p)) + LAVA * (From(LAVA_AT, p, n, 0.1) * Nook(LAVA_AT, p))
             + HOOD * (From(HOOD_AT, p, n, 0.1) * Nook(HOOD_AT, p) * Under(HOOD_AT, p))) + Boxes(p, n, 0);
     float3 to = p - SCREEN_AT;
     c += _DenPower.z * _DenTv.rgb * (SCREEN * From(SCREEN_AT, p, n, 0.15) * Nook(SCREEN_AT, p) * saturate(-to.z * rsqrt(dot(to, to)) + 0.1) + SCREEN_AIR);
     to = p - SMALL_AT;
-    c += _DenPower.z * _DenTv2.rgb * SMALL * From(SMALL_AT, p, n, 0.05) * saturate(dot(to, SMALL_WAY) * rsqrt(dot(to, to)) + 0.1);
+    c += _DenPower.z * _DenTv2.rgb * SMALL * From(SMALL_AT, p, n, 0.05) * Nook(SMALL_AT, p) * saturate(dot(to, SMALL_WAY) * rsqrt(dot(to, to)) + 0.1);
     // The porch only reaches in through the doorway.
     float3 way = PORCH_AT - p;
     float2 gap = p.z < DOOR.z ? (p + way * ((DOOR.z - p.z) / way.z)).xy : DOOR.xy;

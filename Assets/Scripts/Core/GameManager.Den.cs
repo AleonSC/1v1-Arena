@@ -546,12 +546,12 @@ public partial class GameManager
         if (own && (g.Down || g.Now == Doing.Arcade)) return; // they're looking round, and Action gets them up, or the arcade has all their attention
         var pixel = own ? den.Pane(0).center : new Vector2(pos.x * Screen.height + Screen.width * 0.5f, (pos.y + 0.5f) * Screen.height);
         var top = new Vector2(pixel.x, Screen.height - pixel.y);
-        if (!own && (MenuButton.Contains(top / UI.Scale) || ViewButton.Contains(top / UI.Scale) || nookButton.Contains(top / UI.Scale) || kitchenButton.Contains(top / UI.Scale))) return;
+        if (!own && (MenuButton.Contains(top / UI.Scale) || ViewButton.Contains(top / UI.Scale) || nookButton.Contains(top / UI.Scale) || kitchenButton.Contains(top / UI.Scale) || closetButton.Contains(top / UI.Scale))) return;
         float least = (own ? 110f : 62f) * UI.Scale;
         bool Nearer(Use what, int seat)
         {
             Vector3 handle = Handle(what, seat);
-            if (!den.Find(handle, out var at) || (at - top).magnitude >= least || own && !den.Sees(handle)) return false;
+            if (!den.Find(handle, out var at) || (at - top).magnitude >= least || !den.Sees(handle)) return false;
             least = (at - top).magnitude;
             return true;
         }
@@ -608,7 +608,7 @@ public partial class GameManager
             case Use.Seat:
                 var s = Floor.Seats[seat];
                 return new Vector3(s.At.x, s.Kind == Rest.Couch ? 0.68f : s.Kind == Rest.Beanbag ? 0.5f : s.Kind == Rest.Stool ? 0.42f : s.Kind == Rest.Bar ? Floor.BarHeight + 0.06f : 0.12f, s.At.y);
-            case Use.Wardrobe: return new Vector3(2.55f, 1.25f, 2.3f);
+            case Use.Wardrobe: return Floor.ClosetKnob;
             case Use.Phone: var side = Floor.Thing("SideTable").At; return new Vector3(side.x - 0.13f, 0.72f, side.y + 0.05f);
             case Use.Boombox: return new Vector3(-1.02f, 1.75f, 2.3f);
             case Use.Shelf: return new Vector3(Floor.NookX, 1.22f, Floor.BoxOut);
@@ -636,6 +636,8 @@ public partial class GameManager
         if (!g.Here || !InDen) return;
         bool Passed(Doing now, float at) => g.Now == now && g.Clock >= at && (was != now || clock < at);
         if (Passed(Doing.Dressing, 0f) && Mine(p)) OpenWardrobe(p);
+        if (Passed(Doing.Dressing, 0f)) Sfx.PlayLocal(Sound.Creak, 0.3f, 1.5f); // the closet's door
+        if (was == Doing.Dressing && g.Now != Doing.Dressing) Sfx.PlayLocal(Sound.Shove, 0.3f, 1.5f);
         if (Passed(Doing.Free, 0f) && was == Doing.Walking && g.Goal == Use.Shelf && Mine(p) && over == Over.None && g.Near(party, out _) == Use.Shelf) OpenShelf(p); // that's what they went there for
         if (Passed(Doing.Free, 0f) && was == Doing.Walking && g.Goal == Use.Fridge && Mine(p) && over == Over.None && g.Near(party, out _) == Use.Fridge) OpenFridge(p);
         HeardEating(p, g, Passed);

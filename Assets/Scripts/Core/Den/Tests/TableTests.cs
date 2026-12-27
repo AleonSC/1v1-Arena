@@ -515,16 +515,17 @@ namespace Den.Tests
             var dice = new System.Random(4);
             for (int i = 0; i < 20000; i++)
             {
-                var p = new Vector2((float)dice.NextDouble() * 8.6f - 5.4f, 2.4f - (float)dice.NextDouble() * 6.8f);
+                var p = new Vector2((float)dice.NextDouble() * 8.6f - 5.4f, 2.4f - (float)dice.NextDouble() * 9.4f);
                 var q = Floor.Clear(p);
                 const float b = Floor.Body - 1e-3f;
                 bool Within(float x0, float x1, float z0, float z1) => q.x > x0 + b && q.x < x1 - b && q.y > z0 + b && q.y < z1 - b;
                 bool room = Within(-Floor.Wide, Floor.Wide, -Floor.Deep, Floor.Deep) || Within(Floor.KitchenRight - 1f, -Floor.Wide + 1f, Floor.WayNear, Floor.WayFar), nook = q.x > Floor.NookLeft + Floor.Body - 1e-3f && q.x < Floor.NookRight - Floor.Body + 1e-3f && q.y > -Floor.Deep - Floor.NookDeep + Floor.Body - 1e-3f;
                 bool kitchen = Within(Floor.KitchenLeft, Floor.KitchenRight, Floor.KitchenNear, Floor.KitchenFar);
-                Assert.IsTrue(room || nook || kitchen, $"{p} ends up at {q}");
+                bool hall = Within(Floor.HallLeft, Floor.HallRight, Floor.HallEnd, -Floor.Deep + 1f), bedroom = Within(Floor.BedLeft, Floor.BedRight, Floor.BedNear, Floor.BedFar) || Within(Floor.BedRight - 1f, Floor.HallLeft + 1f, Floor.BedWayNear, Floor.BedWayFar);
+                Assert.IsTrue(room || nook || kitchen || hall || bedroom, $"{p} ends up at {q}");
             }
             // Straight at the wall on either side of it, nobody gets in; through the middle they do.
-            foreach (var (x, inside) in new[] { (-0.62f, false), (2.0f, false), (0.67f, true), (-0.2f, true), (1.5f, true), (-1.6f, false), (-0.9f, false), (-2.2f, false) })
+            foreach (var (x, inside) in new[] { (-0.62f, false), (2.0f, false), (0.67f, true), (-0.2f, true), (1.5f, true), (-1.6f, true), (-1.4f, true), (-1.1f, true), (-0.75f, false), (-2.1f, false), (-2.6f, false) })
             {
                 var at = new Vector2(x, -2.1f);
                 for (int i = 0; i < 60; i++) at = Floor.Clear(at + Vector2.down * 0.02f);

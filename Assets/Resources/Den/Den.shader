@@ -110,18 +110,20 @@ Shader "Arena/Den"
                 if (_DenStage.x > 0.5) return Out(Calm(OnStage(i.world, n, view, diff, spec, smooth)) + Lin(_Glow.rgb), 1); // before a match, not in the room at all
                 half3 light = _Still > 0.5 ? Baked(i.uv.zw, i.world, plain) : AirLight(i.world, n);
                 if (_Still < 0.5) light += half3(0.085, 0.07, 0.06) * _DenMood.x; // nobody gets lost in the dark
+                // Every room behind a wall has a lamp of its own.
+                half low = i.world.z < NOOK.w, cook = i.world.x < BETWEEN && low < 0.5, deep = max(cook, low), back = low > 0.5 && (i.world.x < BESIDE.y || i.world.z < BATH_WALL);
+                float3 own = cook > 0.5 ? KITCHEN_LAMP_AT : back < 0.5 ? NOOK_LAMP_AT : i.world.x < BESIDE.x ? BED_LAMP_AT : i.world.x < BESIDE.y ? HALL_LAMP_AT : BATH_LAMP_AT;
                 // The baked light has no direction: pretend it comes from the middle of the ceiling, just for the bumps.
-                if (_Still > 0.5) light *= clamp(1 + dot(n - plain, normalize(float3(0, 2.4, 0) - i.world)) * 1.4, 0.2, 2);
+                if (_Still > 0.5) light *= clamp(1 + dot(n - plain, normalize((back > 0.5 ? own : float3(0, 2.4, 0)) - i.world)) * 1.4, 0.2, 2);
                 // Something thin and round shows a sliver of everything: blurring what it mirrors keeps it from glittering.
                 half3 bend = fwidth(plain);
                 smooth *= saturate(1.1 - dot(bend, bend) * 2);
                 half rough = 1 - smooth, facing = saturate(dot(n, view));
-                half3 mirror = Around(i.world, reflect(-view, n), 1 + rough * 5.5);
+                half3 mirror = Around(i.world, reflect(-view, n), back > 0.5 ? 7 : 1 + rough * 5.5); // down the hallway it would show the wrong room, so there it's all steamed up
                 half3 shine = lerp(spec, saturate(smooth + metal), pow(1 - facing, 5)) / (1 + rough * rough * 3);
                 half3 c = diff * light + mirror * shine;
-                // The lamps and the TV, small and bright in whatever is smooth.
-                half cook = i.world.x < BETWEEN, deep = max(cook, i.world.z < NOOK.w); // in the nook you see its own lamp, and none of the others, and so it is in the kitchen
-                float3 bulb[4] = { FLOOR_LAMP_AT, TABLE_LAMP_AT, SCREEN_AT, cook > 0.5 ? KITCHEN_LAMP_AT : NOOK_LAMP_AT };
+                // The lamps and the TV, small and bright in whatever is smooth. In the nook you see its own lamp, and none of the others, and so it is in the other rooms.
+                float3 bulb[4] = { FLOOR_LAMP_AT, TABLE_LAMP_AT, SCREEN_AT, own };
                 half3 burn[4] = { half3(1, 0.7, 0.4) * _DenMood.z * 1.6 * (1 - deep), half3(1, 0.7, 0.4) * _DenMood.z * (1 - deep), _DenTv.rgb * _DenPower.z * 0.5 * (1 - deep), half3(1, 0.7, 0.4) * _DenMood.z * 1.2 * deep };
                 for (int k = 0; k < 4; k++)
                 {
