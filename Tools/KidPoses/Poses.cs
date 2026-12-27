@@ -64,6 +64,15 @@ static class Poses
         Doing_("dress", 1, 1f, 1f, (g, v) => { g.Now = Doing.Dressing; g.Clock = v; });
         Doing_("cheer", 2, 0f, 0.2f, (g, v) => { g.Now = Doing.Free; g.Mood = 1f; });
         Doing_("sulk", 1, 0f, 0f, (g, v) => { g.Now = Doing.Free; g.Mood = -1f; });
+        // Crouching, and the emotes: standing, halfway into them, and crouched.
+        Doing_("duck", 5, 0f, 1f, (g, v) => { g.Now = Doing.Free; g.Low = v; });
+        Doing_("duck-walk", 8, 0f, 1.02f * 7f / 8f, (g, v) => { g.Now = Doing.Free; g.Low = 1f; g.Pace = Guest.Speed * Guest.DuckPace; g.Steps = v; });
+        for (int i = 1; i <= Emotes.Count; i++)
+        {
+            var e = (Emote)i;
+            float until = Mathf.Min(Emotes.Long(e), 4f * Emotes.Beat) - Emotes.Fade;
+            foreach (int low in new[] { 0, 1 }) Doing_((low > 0 ? "low-" : "emote-") + e.ToString().ToLowerInvariant(), 12, 0.05f, until, (g, v) => { g.Now = Doing.Free; g.Low = low; g.Emote = e; g.Act = v; g.Shown = Mathf.Min(1f, v / Emotes.Fade); });
+        }
         // With the instant camera: straight ahead, up and down, and as far round as their body lags behind.
         void Films(string name, Lens lens, float yaw, float pitch, float since = 9f) => Many(name, 1, 0f, 0f, (s, v) =>
         {

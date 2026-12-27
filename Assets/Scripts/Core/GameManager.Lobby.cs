@@ -20,6 +20,7 @@ public partial class GameManager
     readonly Vector2[] farAt = new Vector2[Party.Most];  // where the others were last heard of
     readonly float[] farTurn = new float[Party.Most], farSteps = new float[Party.Most];
     readonly Vector2[] farAim = new Vector2[Party.Most]; // which way they point the instant camera
+    readonly float[] farLow = new float[Party.Most], farShown = new float[Party.Most]; // how far they crouch, and how much there is to see of their emote
     readonly bool[] wasHere = new bool[Party.Most];
     /// <summary>What everyone has set their matches to, and how often they've pressed START: the first player's machine counts.</summary>
     readonly int[] firstTo = new int[Party.Most], startAsks = new int[Party.Most], startsSeen = new int[Party.Most];
@@ -141,7 +142,7 @@ public partial class GameManager
         HearArcade(body, least, -1);
     }
 
-    public const int PersonSize = 38 + Outfit.Floats;
+    public const int PersonSize = 42 + Outfit.Floats;
 
     /// <summary>Everything about a guest that the other machines have to know.</summary>
     float[] Person(int p)
@@ -160,6 +161,7 @@ public partial class GameManager
         told.Add(g.Parcels * 2 + (g.Letter ? 1 : 0));
         told.Add(g.Spread * (Catalogue.PerSpread + 1) + g.Finger);
         told.Add((float)g.Lens); told.Add(g.Yaw); told.Add(g.Pitch); told.Add(g.Shots);
+        told.Add(g.Low); told.Add((float)g.Emote); told.Add(g.Act); told.Add(g.Shown);
         (Mine(p) ? Wears(p) : worn[p]).Write(told);
         return told.ToArray();
     }
@@ -197,7 +199,12 @@ public partial class GameManager
         if (g.Now != Doing.Free) g.Lens = Lens.None;
         farAim[p] = new Vector2(Next(), Mathf.Clamp(Next(), -Snap.Steepest, Snap.Steepest));
         int shots = Whole(0, 999);
-        if (!here || shots != g.Shots) { g.At = farAt[p]; g.Turn = farTurn[p]; g.Yaw = farAim[p].x; g.Pitch = farAim[p].y; } // it's their picture that counts, not one from a moment ago
+        farLow[p] = Mathf.Clamp01(Next());
+        var emote = (Emote)Whole(0, Emotes.Count);
+        float act = Mathf.Max(0f, Next());
+        farShown[p] = Mathf.Clamp01(Next());
+        if (emote != Emote.None && (emote != g.Emote || Mathf.Abs(act - g.Act) > 0.25f)) { g.Emote = emote; g.Act = act; } // the last one stays until it has faded: see Follow
+        if (!here || shots != g.Shots) { g.At = farAt[p]; g.Turn = farTurn[p]; g.Yaw = farAim[p].x; g.Pitch = farAim[p].y; g.Low = farLow[p]; g.Shown = farShown[p]; } // it's their picture that counts, not one from a moment ago
         g.Shots = shots;
         if (!here) shotsSeen[p] = shots;
         worn[p] = Outfit.Read(d, ref at);
@@ -216,6 +223,10 @@ public partial class GameManager
         g.Turn = Mathf.LerpAngle(g.Turn, farTurn[p], k);
         g.Yaw = Mathf.LerpAngle(g.Yaw, farAim[p].x, k); g.Pitch = Mathf.Lerp(g.Pitch, farAim[p].y, k);
         g.Since += dt;
+        g.Low = Mathf.MoveTowards(g.Low, farLow[p], dt / Guest.DuckTime);
+        g.Act += dt;
+        g.Shown = Mathf.MoveTowards(g.Shown, farShown[p], dt / Emotes.Fade);
+        if (g.Shown <= 0f && farShown[p] <= 0f) g.Emote = Emote.None;
         g.Leaf(dt);
         g.Steps = Mathf.Lerp(g.Steps, farSteps[p], Mathf.Abs(farSteps[p] - g.Steps) > 1f ? 1f : k);
     }
