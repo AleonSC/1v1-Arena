@@ -1,13 +1,12 @@
 // Shared by the shaders of Small Town: a model town on a table, on a sunny afternoon. The sun through the window is a Unity light, for its
-// shadows; everything else comes from the _Town... globals that TownLight.cs sets. All sums here are in linear light. What the models
+// shadows; everything else comes from the _Town... globals that TownView.cs sets. All sums here are in linear light. What the models
 // carry in their vertices: see Art/SmallTown/bench.py.
 #ifndef TOWN_INCLUDED
 #define TOWN_INCLUDED
 #include "UnityCG.cginc"
 
 float4 _TownEye;      // for each camera anew. x: 1 for the tiny one, y: how thick the air is, z: the time
-float4 _TownHand;     // the shadow under the hand. xy: where, z: how dark, w: how soft its edge is
-float4 _TownHandWay;  // xy: which way it points, zw: half as wide and half as long
+float4 _TownBeam;     // xyz: where the giant's laser lands, w: how hot it is there
 float4 _TownOpen;     // the house without its roof: low x and z, high x and z
 float4 _TownState;    // x: how far off that roof is, y: how late it is, 0 to 1, z: a flash of light
 
@@ -53,15 +52,6 @@ float3 TownRoom(float3 way)
     return c;
 }
 
-// How dark the hand makes it at p.
-float TownShade(float3 p)
-{
-    if (_TownHand.z <= 0.0) return 0.0;
-    float2 d = p.xz - _TownHand.xy, way = _TownHandWay.xy;
-    float2 q = max(abs(float2(dot(d, float2(way.y, -way.x)), dot(d, way))) - _TownHandWay.zw * 0.55, 0.0) / max(_TownHandWay.zw * 0.45 + _TownHand.w, 0.05);
-    return _TownHand.z * (1.0 - smoothstep(0.0, 1.0, length(q)));
-}
-
 float3 TownAir(float3 c, float3 p)
 {
     float3 way = p - _WorldSpaceCameraPos;
@@ -96,12 +86,11 @@ float3 TownLight(Stuff s, float3 p, float shadow, float3 l, float3 sun, float4 r
     float3 sky = lerp(float3(0.50, 0.55, 0.64), float3(0.52, 0.42, 0.38), late), low = float3(0.24, 0.17, 0.11);
     float side = saturate(dot(n, WINDOW) * 0.5 + 0.5);
     float3 around = (lerp(low, sky, up * up * 0.6 + up * 0.4) * (0.62 + 0.55 * side)) * lerp(s.open, 1.0, 0.08);
-    float shade = 1.0 - 0.74 * TownShade(p) * (1.0 - lit);
-    around = lerp(around, around * 0.34 + float3(0.09, 0.065, 0.04) * s.open, lit) * shade;
+    around = lerp(around, around * 0.34 + float3(0.09, 0.065, 0.04) * s.open, lit);
     float3 c = body * around;
 
     float nl = dot(n, l);
-    c += (body * (saturate(nl) + s.thin * saturate(0.35 - nl * 0.65)) + f0 * (TownGloss(n, v, l, rough) * saturate(nl) * 2.2)) * sun * (shadow * smoothstep(0.0, 0.35, s.open) * shade);
+    c += (body * (saturate(nl) + s.thin * saturate(0.35 - nl * 0.65)) + f0 * (TownGloss(n, v, l, rough) * saturate(nl) * 2.2)) * sun * (shadow * smoothstep(0.0, 0.35, s.open));
 
     if (inside > 0.0)
     {
@@ -111,8 +100,15 @@ float3 TownLight(Stuff s, float3 p, float shadow, float3 l, float3 sun, float4 r
         c += (body * (saturate(dot(n, to)) * 0.8 + 0.2) + f0 * (TownGloss(n, v, to, max(rough, 0.2)) * saturate(dot(n, to)))) * float3(1.0, 0.76, 0.46) * (gets * s.open);
     }
 
+    if (_TownBeam.w > 0.0) // white-hot in the middle, and orange on all that's near
+    {
+        float3 to = _TownBeam.xyz + float3(0.0, 0.25, 0.0) - p;
+        float far = length(to);
+        c += body * float3(6.0, 1.5, 0.3) * (_TownBeam.w * (exp(-far * 5.0) * 8.0 + 0.35 * (saturate(dot(n, to / max(far, 1e-3))) * 0.8 + 0.2) / (1.0 + far * far * 1.2)));
+    }
+
     float3 r = reflect(-v, n), f = f0 + (max(1.0 - rough, f0) - f0) * pow(1.0 - nv, 5.0);
-    c += TownRoom(r) * f * (lerp(0.3, 1.0, s.smooth) * s.open * lerp(1.0, 0.35, lit) * shade);
+    c += TownRoom(r) * f * (lerp(0.3, 1.0, s.smooth) * s.open * lerp(1.0, 0.35, lit));
     return c + s.glow + body * _TownState.z;
 }
 #endif

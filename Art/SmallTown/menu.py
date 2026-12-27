@@ -1,8 +1,8 @@
-"""The menu's picture, from the street: a kid the size of a tin soldier runs off with a gem, and a hand comes down behind them.
-Three pictures from the same eye (the town with the giant behind it, the hand, the kid), so that GameArt.cs can move them by themselves.
+"""The menu's picture, from the street: a kid the size of a tin soldier runs off with a gem, and a giant looks for them through a magnifying glass.
+Three pictures from the same eye (the town with the giant behind it, their hand with the glass, the kid), so that GameArt.cs can move them by themselves.
 python menu.py draft for a quick look (work/), python menu.py for the real thing; a number after it: only that picture.
 
-The kids are Art/Den's. kids.json has two of their poses (Stance.SmallTown.cs) and what they wear (Locker.cs), as Art/Den/people.py likes it."""
+Where the laser on their head is and where it burns comes out too: GameArt.cs draws the beam. The kids are Art/Den's. kids.json has two of their poses (Stance.SmallTown.cs) and what they wear (Locker.cs), as Art/Den/people.py likes it."""
 import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 WORK = os.environ.get('TOWN_WORK', os.path.join(HERE, 'work'))
@@ -21,21 +21,24 @@ def kids():
     import people
     red, blue = told['outfits']
     red['Top'] = 0
-    made = people.guest(red, 'Run'), people.guest(blue, 'Loom', without=[p + 'R' for p in ('ArmTee', 'ArmHoodie', 'ArmJacket', 'ArmSkin', 'Hand')])  # reach() has a better arm
+    arm = [p + 'R' for p in ('ArmTee', 'ArmHoodie', 'ArmJacket', 'ArmSkin', 'Hand')]
+    rest = [p for p in people.parts({'Pad': 0, **blue})[0] if p not in arm] + [told['poses']['Loom']['mouth']]
+    pose = told['poses']['Loom']
+    made = people.guest(red, 'Run'), people.guest(blue, 'Loom', without=arm), people.guest(blue, dict(pose, angry=False), without=rest), people.placed(pose['limbs']['Head']), people.placed(pose['glass'])
     sys.path.remove(DEN)
     for name in [n for n, m in sys.modules.items() if os.path.dirname(os.path.abspath(getattr(m, '__file__', None) or '/')) == os.path.abspath(DEN)]: del sys.modules[name]
     return made
 
 
-RUNNER, GIANT = kids()
+RUNNER, GIANT, ARM, HEAD, GLASS = kids()
 from bench import *
-import hand, things, town
+import gear, things, town
 
 EYE, TO, WIDE = (-2.6, 0.55, 0.42), (-12.0, 0.35, 3.9), 97
 RUN, LITTLE = (-4.25, 0.35), 0.72        # where the kid is, and how big
 STAND, HUGE, FLOOR = (-60.0, 2.0), 100.0, -75.0
-PALM, TILT = (-11.5, -4.1, 6.5), 14      # the middle of the hand, and how far its fingers are up
-SKIN, SLEEVE = '#9c5932', '#2f6fd0'
+SPOT = (-5.9, -0.55)                     # what the laser burns
+SKIN = '#9c5932'
 MADE = {'Skin': 'Skin', 'Cloth': 'Cloth', 'Denim': 'Cloth', 'Plaid': 'Cloth', 'Glow': 'Glow', 'Rubber': 'Card'}
 
 
@@ -56,20 +59,31 @@ def dressed(guest, name, without=()):
     return out
 
 
-def reach():
-    """The giant's right hand and what it hangs on."""
-    q, p = Piece('q'), Piece('Reach')
-    things.painted(hand.hand(arm=False), 'Skin', SKIN, SKIN, q, Matrix.Identity(4), 'Skin')
-    for (_, mat), b in q.bins.items():
-        s = rgb(SKIN); b['c'] = [(c[0] * s[0], c[1] * s[1], c[2] * s[2], c[3]) for c in b['c']]
-    m = Matrix.Translation(T(*PALM)) @ spun(68) @ kit.turn(-TILT, 0, 0)
-    p.merge(q, m, part='Reach')
-    p.part = 'Reach'
-    wrist, elbow, shoulder = m @ G(0, 1.35, -6.0), T(-31, -12.5, 9.5), T(-60, -15, 16)
-    p.tube([m @ G(0, 1.2, -3.4), m @ G(0, 1.3, -5.0), wrist, wrist.lerp(elbow, 0.3), wrist.lerp(elbow, 0.7), elbow, shoulder], [0.6, 1.36, 1.85, 2.1, 2.9, 3.6, 5.5], 'Skin', SKIN, seg=28, smooth_path=4)  # it starts inside the hand
-    sleeve = [elbow.lerp(shoulder, t) for t in (0.45, 0.6, 1.0)]
-    p.tube(sleeve, [6.6, 6.8, 8.6], 'Cloth', SLEEVE, seg=28)
-    return p
+def part(whole, name):
+    q = Piece(name)
+    q.bins = {k: v for k, v in whole.bins.items() if k[0] == name}; q.gloss = {k: v for k, v in whole.gloss.items() if k[0] == name}
+    return q
+
+
+def giant():
+    """Without the arm that has the glass, and that arm. Where the laser comes out, too."""
+    g = gear.gear()
+    m = Matrix.Translation(T(*STAND, FLOOR)) @ spun(90) @ kit.scale(HUGE)
+    big, arm = Piece('Big'), Piece('Arm')
+    big.merge(dressed(GIANT, 'Big'), m, part='Big'); big.merge(part(g, 'Headset'), m @ HEAD, part='Big')
+    at = m @ HEAD @ Vector(G(*gear.MUZZLE)); way = (T(*SPOT) - at).normalized(); side = way.cross(m.to_3x3() @ HEAD.to_3x3() @ Vector((0, 0, 1))).normalized()
+    turn = Matrix((-side, -way, side.cross(way))).transposed().to_4x4()
+    aimed = Matrix.Translation(at) @ turn @ kit.scale(HUGE) @ Matrix.Translation(-Vector(G(*gear.MUZZLE)))
+    big.merge(part(g, 'Laser'), aimed, part='Big')
+    arm.merge(dressed(ARM, 'Arm'), m, part='Arm')
+    hold = m @ GLASS @ kit.scale(0.0105)
+    arm.merge(part(g, 'Glass'), hold, part='Arm')
+    # Their eye, as it looks through that.
+    q = Piece('Eye'); q.cyl((0, 0.05, 0), 5.7, 0.1, 'Skin', SKIN, seg=48, rot=(90, 0, 0)); q.ball((0, -0.2, 0), (2.9, 0.5, 4.3), 'Plain', '#0b0a0c', seg=28)
+    for x, z, r in ((0.8, 1.6, 1.05), (-0.9, -1.9, 0.5)): q.ball((x, -0.62, z), (r, 0.16, r), 'Glow', '#ffffff', seg=16)
+    q.tube([(-3.4, -0.2, 4.2), (0.4, -0.3, 4.6), (3.6, -0.2, 5.0)], [0.3, 0.55, 0.3], 'Plain', '#33261f', seg=8, smooth_path=3)
+    arm.merge(q, hold, part='Arm')
+    return big, arm, aimed @ Vector(G(gear.MUZZLE[0] + 0.03, gear.MUZZLE[1], 0.13))
 
 
 def light(kind, where, power, color, to, size):
@@ -88,11 +102,11 @@ def draw(size=900, samples=64, out=OUT, only=None):
     back = []
     props = things.props()
     for p in town.build() + things.placed(props): back += p.objects(show=True)[1]
-    big = Piece('Big'); big.merge(dressed(GIANT, 'Big'), Matrix.Translation(T(*STAND, FLOOR)) @ spun(90) @ kit.scale(HUGE), part='Big')
+    big, arm, muzzle = giant()
     them = big.objects(show=True)[1]
     back += them
     wall = Piece('Wall'); wall.box((130, 0, 0), (2, 900, 1000), 'Plaster', '#5f8f93'); wall.box((60, 0, -14), (260, 260, 24), 'Wood', '#a8703c'); back += wall.objects(show=True)[1]
-    over = reach().objects(show=True)[1]
+    over = arm.objects(show=True)[1]
     kid = Piece('Kid'); kid.merge(dressed(RUNNER, 'Kid'), put(*RUN, 52, 0.03, LITTLE) @ kit.turn(13, 0, 0), part='Kid')
     things.painted(props, 'Gem', '#25d8ff', '#25d8ff', kid, put(RUN[0] + 0.30, RUN[1] + 0.20, 40, 0.42, 0.36) @ kit.turn(12, 14, 0), 'Kid')
     me = kid.objects(show=True)[1]
@@ -103,16 +117,19 @@ def draw(size=900, samples=64, out=OUT, only=None):
     light('SUN', (30, -34, 46), 3.6, (1.0, 0.90, 0.74), (0, 0, 0), 0.05)
     light('AREA', (10, -4, 9), 900, (0.75, 0.86, 1.0), (-5, 0, 0.5), 8)
     light('AREA', (-4, -30, 60), 60000, (1.0, 0.86, 0.68), (-58, 0, 38), 30)  # the giant's face
-    light('AREA', (-1.5, -5, 0.6), 500, (1.0, 0.88, 0.74), PALM, 5)  # so the palm has a light of its own
+    light('AREA', (SPOT[0], SPOT[1], 1.2), 60, (1.0, 0.45, 0.15), (*SPOT, 0), 0.8)  # where it burns
+    sc.render.resolution_x = sc.render.resolution_y = size
     bpy.context.view_layer.update()
+    from bpy_extras.object_utils import world_to_camera_view as seen
+    for name, q in (('laser', muzzle), ('spot', T(*SPOT, 0.02))): a = seen(sc, cam, q); print(name, round((a.x - 0.5) * 330, 1), round((0.5 - a.y) * 330, 1))
     sc.view_settings.look = 'AgX - Medium High Contrast'
     for i in range(3) if only is None else [only]:
         for j, layer in enumerate((back, over, me)):
             for o in layer: o.visible_camera = j == i
-        for o in them:  # the arm goes into its sleeve, and the sleeve into them
+        for o in them:  # what of the arm is behind them isn't to be seen
             if i == 1: o.visible_camera = True
             o.is_holdout = i == 1
-        for o in back: o.visible_shadow = o.visible_diffuse = o.visible_glossy = i != 1  # the wrist is where the diner's sign is, which would light it from inside
+        for o in back: o.visible_shadow = o.visible_diffuse = o.visible_glossy = i != 1
         sc.render.film_transparent = i > 0
         sc.render.image_settings.color_mode = 'RGBA' if i else 'RGB'
         kit.render(os.path.join(out, f'Menu{i}.png'), cam, (size, size), samples, (0.30, 0.40, 0.46), 0.35)

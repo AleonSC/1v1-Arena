@@ -34,12 +34,12 @@ namespace Tiny
 
         const float MusicPaused = 0.4f; // it plays on, quieter, while the game is paused
 
-        readonly Loop sneak, chase, room, train, ticking, pull;
+        readonly Loop sneak, chase, room, train, ticking, pull, hum, sizzle;
         readonly AudioSource[] shots = new AudioSource[18];
         readonly Ear[] ears = new Ear[2];
         int earCount, nextShot, foot, tread;
         bool musicOn;
-        float hot, duck, heart, rolling, lastTick = 99f;
+        float hot, duck, heart, rolling, fry, lastTick = 99f;
 
         static float Master => Time.timeScale > 0f ? Sfx.Volume : 0f;
 
@@ -55,6 +55,7 @@ namespace Tiny
             TownSounds.Prepare();
             sneak = new Loop(host, Noise.Sneak); chase = new Loop(host, Noise.Chase); room = new Loop(host, Noise.Room);
             train = new Loop(host, Noise.Train); ticking = new Loop(host, Noise.Ticking); pull = new Loop(host, Noise.Pull);
+            hum = new Loop(host, Noise.Hum); sizzle = new Loop(host, Noise.Sizzle);
             for (int i = 0; i < shots.Length; i++) shots[i] = Source(host, false);
         }
 
@@ -116,28 +117,28 @@ namespace Tiny
                 case Happening.Aboard: Own(false, Noise.Aboard, 0.6f); break;
                 case Happening.Off: Own(false, Noise.Off, 0.6f); break;
                 case Happening.Windup: Own(false, Noise.Wind, 0.7f); break;
-                case Happening.Rattle: Own(false, Noise.Rattle, 0.6f); Own(true, Noise.Rattle, 0.75f); break;
+                case Happening.Singed: Own(false, Noise.Hiss, 0.9f); Own(true, Noise.Hiss, 0.35f, 1.3f); break;
 
-                case Happening.Raise: At(Noise.Raise, m.At, (Strike)n == Strike.Fist ? 0.9f : 0.7f, 14f, 0.35f, (Strike)n == Strike.Fist ? 0.75f : (Strike)n == Strike.Finger ? 1.35f : 1f); break;
-                case Happening.Slap: At(Noise.Slap, m.At, 1f, 16f, 0.75f); duck = 0.6f; break;
-                case Happening.Poke: At(Noise.Poke, m.At, 1f, 11f, 0.6f); duck = 0.4f; break;
-                case Happening.Thump: At(Noise.Thump, m.At, 1f, 40f, 0.95f); duck = 0.9f; break;
-                case Happening.Knock: At(Noise.Knock, m.At, 1f, 12f, 0.7f); duck = 0.4f; break;
-                case Happening.Ow: At(Noise.Ow, m.At, 0.9f, 30f, 0.9f); duck = 0.5f; break;
+                case Happening.Beam: At(Noise.Zap, m.At, 0.6f, 14f, 0.45f); break;
+                case Happening.Spent: At(Noise.Dry, m.At, 0.7f, 20f, 0.7f); break;
+                case Happening.Ready: Own(true, Noise.Ready, 0.5f); break;
+                case Happening.GlassUp: Own(true, Noise.Glass, 0.7f); Own(false, Noise.Glass, 0.25f, 0.7f); break;
+                case Happening.GlassDown: Own(true, Noise.Glass, 0.5f, 0.8f); break;
+                case Happening.Walked: At(Noise.Floor1 + tread++ % 2, m.At, 0.75f, 45f, 0.3f); break;
                 case Happening.Broke:
                     var k = n >= 0 && n < Town.Things.Length ? Town.Things[n].What : Kind.Crate;
                     bool tin = k == Kind.Car || k == Kind.Van || k == Kind.Engine || k == Kind.Lamp || k == Kind.Bin;
+                    At(Noise.Fwoosh, m.At, 0.9f, 12f, 0.6f);
                     At(tin ? Noise.Clang : Noise.Crunch, m.At, tin ? 0.7f : 0.8f, 11f, 0.6f, k == Kind.Lamp || k == Kind.Bin ? 1.5f : k == Kind.Engine ? 0.8f : 1f);
                     break;
                 case Happening.RoofUp: if (n >= 0) At(Noise.Lift, Town.Houses[n].Mid, 0.9f, 9f, 0.6f); break;
                 case Happening.RoofDown: if (n >= 0) At(Noise.Close, Town.Houses[n].Mid, 0.9f, 9f, 0.6f); break;
-                case Happening.Walked: At(Noise.Floor1 + tread++ % 2, m.At, 0.75f, 45f, 0.3f); break;
 
                 case Happening.Whistle: At(Noise.Whistle, m.At, 0.6f, 12f, 0.25f); break;
                 case Happening.Derailed: At(Noise.Crash, m.At, 1f, 20f, 0.7f); duck = 0.5f; break;
                 case Happening.Rerailed: At(Noise.Aboard, m.At, 0.7f, 12f, 0.4f, 0.8f); break;
 
-                case Happening.Squashed: Shot(Noise.Squash, 1f, 0f, 1f, 0f); duck = 1f; break;
+                case Happening.Fried: Shot(Noise.Fried, 1f, 0f, 1f, 0f); duck = 1f; break;
                 case Happening.Enough: Shot(Noise.Rich, 0.95f, 0f, 1f, 0f); duck = 1f; break;
                 case Happening.TimeUp: Shot(Noise.Bell, 0.85f, 0f, 1f, 0f); duck = 1f; break;
             }
@@ -163,9 +164,9 @@ namespace Tiny
             var r = s.Runner;
             var g = s.Giant;
 
-            // How much reason they have to be afraid: a hand on its way, eyes on them, or a roof that's gone.
-            float hand = g.Doing != Strike.None && !g.Landed ? Mathf.Clamp01(1.5f - (r.At - g.Target).magnitude / 9f) : 0f;
-            float fear = Mathf.Max(hand, r.Shown > 0f || r.Rattled > 0f ? 0.8f : 0.6f * r.Seen);
+            // How much reason they have to be afraid: a laser on its way, eyes on them, or a roof that's gone.
+            float near = g.Firing ? Mathf.Clamp01(1.5f - (r.At - g.Spot).magnitude / 9f) : 0f;
+            float fear = Mathf.Max(near, r.Shown > 0f ? 0.8f : 0.6f * r.Seen, r.Heat);
             if (r.Sunk > 0.5f) fear *= 0.45f;
             heart -= go;
             if (fear > 0.12f && heart <= 0f && !still)
@@ -187,7 +188,13 @@ namespace Tiny
             for (int i = 0; i < earCount; i++) if (!ears[i].Giant) pan = ears[i].Side;
             pull.Set(r.Digging >= 0 ? 0.40f * master : 0f, 0.8f + 0.8f * r.Dug, pan);
 
-            Music(s, dt, s.Outcome != 0 ? 0f : r.Shown > 0f || r.Rattled > 0f ? 1f : Mathf.Max(hand, r.Gems >= Rules.Needed - 2 ? 0.7f : 0f));
+            // The laser, where it lands.
+            loud = Hear(g.Spot, 7f, 0.30f, out pan);
+            hum.Set(g.Firing ? 0.45f * loud * master * (0.4f + 0.6f * g.Warm) : 0f, (g.Glass ? 1.22f : 1f) * (0.75f + 0.25f * g.Warm) * (g.Charge < 0.25f ? 1f + 0.05f * Mathf.Sin(s.Time * 40f) : 1f), pan);
+            fry = Mathf.MoveTowards(fry, g.Firing && g.Warm >= 1f ? g.Burning >= 0 || r.Heat > 0f || s.Train.Heat > 0f ? 1f : 0.35f : 0f, dt * 6f);
+            sizzle.Set(0.6f * fry * loud * master, 0.9f + 0.3f * g.Burnt, pan);
+
+            Music(s, dt, s.Outcome != 0 ? 0f : r.Shown > 0f ? 1f : Mathf.Max(near, r.Gems >= Rules.Needed - 2 ? 0.7f : 0f));
         }
 
         /// <summary>Both layers run together; how bad things are decides how much of the second is heard.</summary>

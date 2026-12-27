@@ -4,8 +4,6 @@ using UnityEngine;
 
 namespace Tiny.Sim
 {
-    public enum Strike : byte { None, Palm, Finger, Fist }
-
     /// <summary>The tiny one.</summary>
     public sealed class Runner
     {
@@ -26,8 +24,8 @@ namespace Tiny.Sim
         /// <summary>The gem they are working loose, or -1, and how far they've got, 0 to 1.</summary>
         public int Digging = -1;
         public float Dug;
-        /// <summary>How noticed they are, 0 to 1; seconds the giant still knows where they are; seconds a thump still gives them away.</summary>
-        public float Seen, Shown, Rattled;
+        /// <summary>How noticed they are, 0 to 1; seconds the giant still knows where they are; how badly burnt they are, 0 to 1.</summary>
+        public float Seen, Shown, Heat;
         /// <summary>The giant could see them right now; and nobody would tell them from a figure.</summary>
         public bool Exposed, Posing;
         public bool Diving => Dive > Rules.DiveLie;
@@ -37,18 +35,21 @@ namespace Tiny.Sim
 
     public sealed class Giant
     {
-        /// <summary>Where round the table they stand: 0 north, 90 east. How far they lean in, 0 to 1.</summary>
-        public float Round = 180f, Lean = 0.3f, Pace;
-        /// <summary>The spot of the table they look at, and the one their hand is over.</summary>
-        public Vector2 Aim, Hand;
-        public Strike Doing;
-        /// <summary>Seconds since the hand began to come down; below 0 it's still on its way there.</summary>
-        public float T;
-        public Vector2 Target;
-        public bool Landed;
-        /// <summary>Seconds the hand still hurts, and until the next thump.</summary>
-        public float Hurt, FistRest = 3f;
-        /// <summary>The house whose roof they have hold of, or -1, and how far up it is, 0 to 1.</summary>
+        /// <summary>Where round the table they stand: 0 north, 90 east. How far up and over the town they lean, 0 to 1, and how fast they walk round it.</summary>
+        public float Round = 180f, Rise = 0.3f, Pace;
+        /// <summary>The spot of the table they look at, and the one their laser is on: it's a little slower than their eyes.</summary>
+        public Vector2 Aim, Spot;
+        /// <summary>The laser is on; how warm it is, 0 to 1: only at 1 does it burn; what's left of its charge, 0 to 1; and it ran dry, so they have to wait.</summary>
+        public bool Firing;
+        public float Warm, Charge = 1f;
+        public bool Spent;
+        /// <summary>The magnifying glass is in front of their eye, seconds it can stay there, and until it's ready again.</summary>
+        public bool Glass;
+        public float GlassLeft = Rules.GlassTime, GlassRest = 3f;
+        /// <summary>The thing they are setting on fire, or -1, and how far that has got, 0 to 1.</summary>
+        public int Burning = -1;
+        public float Burnt;
+        /// <summary>The house whose roof is open, or -1, and how far, 0 to 1.</summary>
         public int Roof = -1;
         public float Lift;
         public int Open => Lift > Rules.OpenAt ? Roof : -1;
@@ -65,20 +66,16 @@ namespace Tiny.Sim
         {
             get
             {
-                Vector2 s = Stand, e = s - s.normalized * Rules.LeanIn * Lean;
-                return new Vector3(e.x, Mathf.Lerp(Rules.EyeHigh, Rules.EyeLow, Lean), e.y);
+                Vector2 s = Stand, e = s - s.normalized * Rules.EyeOut * Rise;
+                return new Vector3(e.x, Mathf.Lerp(Rules.EyeLow, Rules.EyeHigh, Rise), e.y);
             }
         }
-        /// <summary>The nearest a hand gets to that spot.</summary>
-        public Vector2 InReach(Vector2 p)
-        {
-            p = Vector2.ClampMagnitude(p - Stand, Rules.Reach) + Stand;
-            return new Vector2(Mathf.Clamp(p.x, -Town.East, Town.East), Mathf.Clamp(p.y, -Town.North, Town.North));
-        }
+        public static Vector2 OnTable(Vector2 p) => new Vector2(Mathf.Clamp(p.x, -Town.East, Town.East), Mathf.Clamp(p.y, -Town.North, Town.North));
 
-        /// <summary>The spot they look at once their eyes have turned by so many degrees. It stays put while they walk or lean.</summary>
+        /// <summary>The spot they look at once their eyes have turned by so many degrees. It stays put while they walk or lean, and through the glass they go slower.</summary>
         public Vector2 Looked(Vector2 turn)
         {
+            if (Glass) turn *= Rules.GlassSteady;
             var eye = Eye;
             var flat = new Vector2(eye.x, eye.z);
             Vector2 d = Aim - flat, inward = -Stand.normalized;
@@ -92,8 +89,8 @@ namespace Tiny.Sim
 
     public sealed class Train
     {
-        /// <summary>How far along the line the engine is, how fast it goes, and seconds: at the station, off the rails.</summary>
-        public float S = Town.StationAt - 60f, Speed, Waiting, Off;
+        /// <summary>How far along the line the engine is, how fast it goes, and seconds: at the station, off the rails. Heat: how near the laser is to throwing it off them, 0 to 1.</summary>
+        public float S = Town.StationAt - 60f, Speed, Waiting, Off, Heat;
 
         public void Wagon(int i, out Vector2 at, out float yaw) => Town.Rail(S - i * Rules.WagonGap, out at, out yaw);
     }
@@ -117,8 +114,9 @@ namespace Tiny.Sim
         public readonly System.Random Luck;
 
         public float Clock = Rules.Seconds, Time;
-        /// <summary>Which things have been hit.</summary>
+        /// <summary>Which things have been burnt down, and how far the others are from it, 0 to 1.</summary>
         public readonly bool[] Broken = new bool[Town.Things.Length];
+        readonly float[] charred = new float[Town.Things.Length];
         /// <summary>The spot each gem of this game is at, and which have been picked up.</summary>
         public readonly int[] Gems = new int[Rules.Gems];
         public readonly bool[] Got = new bool[Rules.Gems];
@@ -128,7 +126,7 @@ namespace Tiny.Sim
         public readonly Moment[] Moments = new Moment[Kept];
         public int MomentCount;
 
-        /// <summary>0 = still going, 1 = squashed, 2 = got their gems, 3 = out of time.</summary>
+        /// <summary>0 = still going, 1 = fried, 2 = got their gems, 3 = out of time.</summary>
         public int Outcome;
 
         public static readonly Vector2[] Starts = { new Vector2(-1.4f, 19.2f), new Vector2(-17f, 16.4f), new Vector2(27f, 15.4f), new Vector2(8.6f, 12.6f) };
@@ -141,7 +139,7 @@ namespace Tiny.Sim
             Luck = new System.Random(seed);
             Runner.At = Starts[Luck.Next(Starts.Length)];
             Runner.Yaw = 180f;
-            Giant.Aim = Giant.Hand = new Vector2(0f, -8f);
+            Giant.Aim = Giant.Spot = new Vector2(0f, -8f);
             Scatter();
         }
 
@@ -284,42 +282,106 @@ namespace Tiny.Sim
         void Loom(Pad pad, float dt)
         {
             var g = Giant;
-            g.Hurt = Mathf.Max(0f, g.Hurt - dt);
-            g.FistRest = Mathf.Max(0f, g.FistRest - dt);
-
-            // Round the table, but not with a roof in one hand.
-            float pace = g.Roof >= 0 ? 0f : -Mathf.Clamp(pad.Move.x, -1f, 1f) * Rules.WalkSpeed * (g.Doing == Strike.None ? 1f : 0.35f);
+            // Round the table, but not while holding a roof open.
+            float pace = g.Roof >= 0 ? 0f : -Mathf.Clamp(pad.Move.x, -1f, 1f) * Rules.WalkSpeed * (g.Firing ? 0.5f : 1f);
             g.Pace = Mathf.MoveTowards(g.Pace, pace, 160f * dt);
             g.Round = Mathf.Repeat(g.Round + g.Pace * dt, 360f);
             walked += Mathf.Abs(g.Pace) * dt;
             if (walked > 26f) { walked = 0f; Say(Happening.Walked, g.Stand); }
-            g.Lean = Mathf.Clamp01(g.Lean + Mathf.Clamp(pad.Move.y, -1f, 1f) * dt / Rules.LeanTime);
+            g.Rise = Mathf.Clamp01(g.Rise + Mathf.Clamp(pad.Move.y, -1f, 1f) * dt / Rules.RiseTime);
             g.Aim = g.Looked(pad.Look);
             Roofs(pad, dt);
 
-            var over = g.InReach(g.Aim);
-            if (g.Doing == Strike.None)
-            {
-                g.Hand = Vector2.MoveTowards(g.Hand, over, Rules.HandSpeed * dt);
-                if (g.Hurt > 0f) return;
-                if (pad.Jump && !oldGiant.Jump && g.FistRest <= 0f) Begin(Strike.Fist, over);
-                else if (pad.Fire) Begin(Fits(over) ? Strike.Palm : Strike.Finger, over);
-                return;
-            }
-            float was = g.T;
-            g.T += dt;
-            g.Hand = Vector2.MoveTowards(g.Hand, g.Target, Rules.HandSpeed * dt);
-            if (was < 0f && g.T >= 0f) Say(Happening.Raise, g.Target, (int)g.Doing);
-            if (!g.Landed && g.T >= Rules.Windup(g.Doing)) { g.Landed = true; g.Hand = g.Target; Land(); }
-            if (g.T >= Rules.Windup(g.Doing) + Rules.Rest(g.Doing)) g.Doing = Strike.None;
+            Magnify(pad.Jump && !oldGiant.Jump, dt);
+            Shine(pad.Fire, dt);
         }
 
-        void Begin(Strike what, Vector2 at)
+        /// <summary>The glass comes down in front of their eye, and goes up again when they've had enough of it or it's time.</summary>
+        void Magnify(bool toggle, float dt)
         {
-            Giant.Doing = what; Giant.Target = at; Giant.Landed = false;
-            Giant.T = -Mathf.Max(0f, (at - Giant.Hand).magnitude - 2f) / Rules.HandSpeed;
-            if (what == Strike.Fist) Giant.FistRest = Rules.FistWait;
-            if (Giant.T >= 0f) Say(Happening.Raise, at, (int)what);
+            var g = Giant;
+            if (!g.Glass)
+            {
+                g.GlassRest = Mathf.Max(0f, g.GlassRest - dt);
+                if (!toggle || g.GlassRest > 0f) return;
+                g.Glass = true; g.GlassLeft = Rules.GlassTime;
+                Say(Happening.GlassUp, g.Aim);
+                return;
+            }
+            g.GlassLeft -= dt;
+            if (!toggle && g.GlassLeft > 0f) return;
+            g.Glass = false;
+            g.GlassRest = Mathf.Lerp(Rules.GlassWait, Rules.GlassWait * 0.4f, g.GlassLeft / Rules.GlassTime);
+            g.GlassLeft = 0f;
+            Say(Happening.GlassDown, g.Aim);
+        }
+
+        /// <summary>The laser: its spot goes after their eyes, and burns whatever it meets on its way down.</summary>
+        void Shine(bool on, float dt)
+        {
+            var g = Giant;
+            var to = Giant.OnTable(g.Aim);
+            on &= !g.Spent;
+            if (on && !g.Firing) { g.Spot = to; g.Warm = 0f; Say(Happening.Beam, to); }
+            g.Firing = on;
+            g.Burning = -1; g.Burnt = 0f;
+            bool wagon = false, singed = false;
+            if (!on)
+            {
+                g.Spot = to; g.Warm = 0f;
+                g.Charge = Mathf.Min(1f, g.Charge + dt / Rules.ChargeTime);
+                if (g.Spent && g.Charge >= Rules.ChargeLeast) { g.Spent = false; Say(Happening.Ready, to); }
+            }
+            else
+            {
+                g.Spot = Vector2.MoveTowards(g.Spot, to, Rules.SpotSpeed * dt);
+                g.Warm = Mathf.Min(1f, g.Warm + dt / Rules.WarmTime);
+                g.Charge -= dt / Rules.LaserTime;
+                if (g.Warm >= 1f) Scorch(dt * (g.Glass ? Rules.GlassBurn : 1f), out wagon, out singed);
+                if (g.Charge <= 0f && Outcome == 0) { g.Charge = 0f; g.Spent = true; g.Firing = false; Say(Happening.Spent, g.Spot); }
+            }
+            if (!wagon) Train.Heat = Mathf.Max(0f, Train.Heat - dt / Rules.CoolTime);
+            if (!singed) Runner.Heat = Mathf.Max(0f, Runner.Heat - dt / Rules.CoolTime);
+        }
+
+        /// <summary>What the spot does to whatever is in it. heat: seconds' worth of it.</summary>
+        void Scorch(float heat, out bool wagon, out bool singed)
+        {
+            var g = Giant;
+            var r = Runner;
+            wagon = singed = false;
+            var spot = g.Spot;
+            Town.Ray(g.Eye, new Vector3(spot.x, 0f, spot.y), g.Open, Broken, out int thing, out bool roof);
+            if (thing >= 0)
+            {
+                g.Burning = thing;
+                charred[thing] += heat / Rules.Burns(Town.Things[thing].What);
+                g.Burnt = Mathf.Min(1f, charred[thing]);
+                if (charred[thing] >= 1f) { Broken[thing] = true; Say(Happening.Broke, Town.Things[thing].At, thing); }
+            }
+            // Under something, or behind it: that has to go first.
+            if (roof || thing >= 0 && Town.Of(Town.Things[thing].What).Hides) return;
+
+            for (int i = 0; i < Rules.Wagons && Train.Off <= 0f; i++)
+            {
+                Train.Wagon(i, out var at, out float yaw);
+                Vector2 ahead = Heading(yaw), d = spot - at;
+                if (Town.HouseAt(at) >= 0 || Mathf.Abs(Vector2.Dot(d, ahead)) > Rules.WagonLong || Mathf.Abs(Vector2.Dot(d, new Vector2(ahead.y, -ahead.x))) > Rules.WagonWide) continue;
+                wagon = true;
+                Train.Heat += heat / Rules.WagonBurn;
+                if (Train.Heat >= 1f) { Train.Heat = 0f; Derail(i); }
+                break;
+            }
+            if (Decoy.Left > 0f && (Decoy.At - spot).magnitude < Rules.SpotWide + Rules.Radius) Decoy.Left -= Rules.DecoyTime * heat / Rules.DecoyBurn;
+
+            if (r.Riding >= 0 || Indoors(r.At) || (r.At - spot).magnitude > Rules.SpotWide + Rules.Radius) return;
+            singed = true;
+            if (r.Heat <= 0f) Say(Happening.Singed, r.At);
+            r.Heat += heat / Rules.BurnTime * Mathf.Lerp(1f, Rules.CrackBurn, r.Sunk);
+            if (r.Heat < 1f) return;
+            r.Heat = 1f;
+            Outcome = 1;
+            Say(Happening.Fried, r.At);
         }
 
         void Roofs(Pad pad, float dt)
@@ -327,13 +389,13 @@ namespace Tiny.Sim
             var g = Giant;
             if (g.Roof < 0)
             {
-                if (!pad.Aim || g.Hurt > 0f) return;
+                if (!pad.Aim) return;
                 int h = Liftable();
                 if (h < 0) return;
                 g.Roof = h; g.Lift = 0f;
                 Say(Happening.RoofUp, Town.Houses[h].Mid, h);
             }
-            bool up = pad.Aim && g.Hurt <= 0f;
+            bool up = pad.Aim;
             float was = g.Lift;
             g.Lift = Mathf.Clamp01(g.Lift + (up ? dt / Rules.LiftTime : -dt / Rules.LowerTime));
             if (!up && was > 0f && g.Lift <= 0f) { Say(Happening.RoofDown, Town.Houses[g.Roof].Mid, g.Roof); g.Roof = -1; }
@@ -354,91 +416,6 @@ namespace Tiny.Sim
             return -1;
         }
 
-        /// <summary>Is there room for a flat hand, or only for a finger?</summary>
-        public bool Fits(Vector2 at)
-        {
-            Vector2 ahead = (at - Giant.Stand).normalized, right = new Vector2(ahead.y, -ahead.x);
-            for (int i = -1; i <= 1; i++)
-                for (int k = -1; k <= 1; k++)
-                    if (Town.HouseAt(at + right * (i * Rules.PalmWide * 0.85f) + ahead * (k * Rules.PalmLong * 0.85f)) >= 0) return false;
-            return true;
-        }
-
-        /// <summary>How far p is from being under the hand that comes down at the target: 0 or less is under it.</summary>
-        public float Beside(Vector2 p, Strike what, Vector2 target)
-        {
-            if (what != Strike.Palm) return (p - target).magnitude - (what == Strike.Finger ? Rules.FingerWide : Rules.FistWide);
-            Vector2 ahead = (target - Giant.Stand).normalized, d = p - target;
-            float x = Mathf.Abs(Vector2.Dot(d, new Vector2(ahead.y, -ahead.x))) - Rules.PalmWide, y = Mathf.Abs(Vector2.Dot(d, ahead)) - Rules.PalmLong;
-            return x > 0f && y > 0f ? new Vector2(x, y).magnitude : Mathf.Max(x, y);
-        }
-
-        /// <summary>The hand comes down.</summary>
-        void Land()
-        {
-            var g = Giant;
-            var r = Runner;
-            var at = g.Target;
-            bool fist = g.Doing == Strike.Fist, blocked = Indoors(at);
-            Say(blocked ? Happening.Knock : fist ? Happening.Thump : g.Doing == Strike.Palm ? Happening.Slap : Happening.Poke, at, (int)g.Doing);
-
-            if (!blocked)
-            {
-                // Whatever stands there takes the hit, for whoever is under it as well.
-                bool sheltered = false, stung = false;
-                for (int i = 0; i < Town.Things.Length; i++)
-                {
-                    var t = Town.Things[i];
-                    if (Broken[i] || t.In >= 0 && t.In != g.Open) continue;
-                    var n = Town.Of(t.What);
-                    bool round = n.Trunk > 0f || t.What == Kind.Bush;
-                    var near = round ? t.At : new Vector2(Mathf.Clamp(at.x, t.At.x - t.Half.x, t.At.x + t.Half.x), Mathf.Clamp(at.y, t.At.y - t.Half.y, t.At.y + t.Half.y));
-                    if (Beside(near, g.Doing, at) > (round ? n.Trunk + (g.Doing == Strike.Palm ? 0f : n.Half.x * 0.6f) : 0f)) continue;
-                    Broken[i] = true;
-                    stung |= n.Sharp;
-                    sheltered |= n.Shelter && Town.Within(r.At, t, 0.1f);
-                    Say(Happening.Broke, t.At, i);
-                }
-                if (stung) { g.Hurt = Rules.HurtTime; g.Doing = Strike.None; Say(Happening.Ow, at); }
-                for (int i = 0; i < Rules.Wagons; i++)
-                {
-                    Train.Wagon(i, out var w, out _);
-                    if (Town.HouseAt(w) < 0 && Beside(w, stung ? Strike.Palm : g.Doing, at) < 0.6f) { if (r.Riding >= 0) sheltered = true; Derail(i); break; }
-                }
-                if (Decoy.Left > 0f && Beside(Decoy.At, g.Doing, at) < 0.2f) Decoy.Left = 0f;
-
-                bool safe = r.Sunk > 0.5f || Indoors(r.At);
-                float off = Beside(r.At, g.Doing == Strike.None ? Strike.Palm : g.Doing, at);
-                if (!safe && !sheltered && !stung && off < Rules.Radius * 0.4f)
-                {
-                    Outcome = 1; r.Riding = -1;
-                    Say(Happening.Squashed, r.At);
-                    return;
-                }
-                if (!safe && off < Rules.NearMiss * (g.Doing == Strike.Finger ? 0.45f : 1f) && r.Shield <= 0f && r.Riding < 0)
-                {
-                    Fall(Rules.KnockTime);
-                    var away = r.At - at;
-                    r.Going = away.normalized * (sheltered ? 0f : 5f);
-                    Say(Happening.Knocked, r.At);
-                }
-            }
-            if (!fist) return;
-            // Everything on the table jumps, and squeaks unless it was ready for it.
-            bool near2 = (r.At - at).magnitude < 9f, braced = r.Duck || r.Going.magnitude < 0.5f && !near2;
-            if (braced || r.Riding >= 0) return;
-            r.Rattled = Rules.FistShows;
-            if (r.Shield <= 0f && r.Hop <= 0f) Fall(Rules.RattleTime);
-            Say(Happening.Rattle, r.At);
-        }
-
-        void Fall(float seconds)
-        {
-            var r = Runner;
-            r.Down = Mathf.Max(r.Down, seconds); r.Shield = seconds + Rules.ShieldTime;
-            r.Dive = 0f;
-        }
-
         // ---------------------------------------------------------------- the tiny one
 
         void Move(Pad pad, float dt)
@@ -446,7 +423,7 @@ namespace Tiny.Sim
             var r = Runner;
             r.Yaw = Mathf.Repeat(r.Yaw + pad.Look.x, 360f);
             r.Pitch = Mathf.Clamp(r.Pitch - pad.Look.y, -70f, 60f);
-            r.Shield = Mathf.Max(0f, r.Shield - dt); r.DiveRest = Mathf.Max(0f, r.DiveRest - dt); r.Rattled = Mathf.Max(0f, r.Rattled - dt);
+            r.Shield = Mathf.Max(0f, r.Shield - dt); r.DiveRest = Mathf.Max(0f, r.DiveRest - dt);
             bool use = pad.Fire && !oldTiny.Fire;
 
             if (r.Riding >= 0)
@@ -611,7 +588,7 @@ namespace Tiny.Sim
 
         // ---------------------------------------------------------------- who sees what
 
-        /// <summary>How well the giant sees something there: 0 not at all, 1 plainly.</summary>
+        /// <summary>How well the giant sees something there: 0 not at all, 1 plainly, and more than that through the glass.</summary>
         public float Watched(Vector2 p, float height)
         {
             var eye = Giant.Eye;
@@ -620,7 +597,8 @@ namespace Tiny.Sim
             if (off > Rules.ViewWide) return 0f;
             int house = Town.HouseAt(p);
             if (house >= 0 && house != Giant.Open || Town.Under(p, Broken) >= 0) return 0f;
-            return Town.Sees(eye, spot, Giant.Open, Broken) ? 1f - 0.6f * Mathf.InverseLerp(Rules.ViewSharp, Rules.ViewWide, off) : 0f;
+            if (!Town.Sees(eye, spot, Giant.Open, Broken)) return 0f;
+            return Giant.Glass && off < Rules.GlassWide ? Rules.GlassNotice : 1f - 0.6f * Mathf.InverseLerp(Rules.ViewSharp, Rules.ViewWide, off);
         }
 
         void Notice(float dt)

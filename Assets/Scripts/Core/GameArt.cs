@@ -78,7 +78,7 @@ public static class GameArt
         { typeof(Monologue), new Entry { Tagline = "Finish the speech. Or stop it.", Draw = Showdown, Start = 1.2f } }, // and this
         { typeof(LastTrain), new Entry { Tagline = "Three moves, both at once", Draw = Robbers, Start = 0.62f } }, // and this
         { typeof(Taken), new Entry { Tagline = "First it flies. Then it lands.", Draw = Abductee, Start = 0.9f } }, // and this
-        { typeof(SmallTown), new Entry { Tagline = "Ten gems, one enormous hand", Draw = Shoplifter, Start = 0.5f } }, // and this
+        { typeof(SmallTown), new Entry { Tagline = "Ten gems, one giant with a laser", Draw = Shoplifter, Start = 0.5f } }, // and this
         { typeof(Hush), new Entry { Tagline = "Not a sound. Not a glance", Draw = Strollers, Start = 0.55f } }, // and this
         { typeof(Moonshadow), new Entry { Tagline = "Two ninja, one lantern too many", Draw = Stalkers, Start = 0.6f } }, // and this
         { typeof(Updraft), new Entry { Tagline = "One sheet of paper, a long way down", Draw = Gliders, Start = 0.8f } }, // and this
@@ -1064,17 +1064,41 @@ public static class GameArt
 
     static readonly Texture2D[] diorama = new Texture2D[3];
 
-    /// <summary>Small Town, from the street: off with the gem, and here comes the hand. From Art/SmallTown/menu.py.</summary>
+    /// <summary>Small Town, from the street: off with the gem, and here comes the laser. From Art/SmallTown/menu.py, which says where that is and what it burns.</summary>
     static void Shoplifter(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.22f, 0.36f, 0.38f));
         for (int i = 0; i < diorama.Length; i++) if (diorama[i] == null) diorama[i] = Resources.Load<Texture2D>("SmallTown/Menu" + i);
         if (diorama[0] == null || diorama[1] == null || diorama[2] == null) return;
-        // The hand draws back slowly and comes down fast, and the town jumps.
-        float beat = Mathf.Repeat(t, 2.4f) / 2.4f, down = beat < 0.7f ? 1f - Mathf.SmoothStep(0f, 1f, beat / 0.7f) : Mathf.Pow((beat - 0.7f) / 0.3f, 3f);
-        float since = Mathf.Repeat(t, 2.4f), jump = since < 0.5f ? Sin(since * 38f) * (1f - since / 0.5f) : 0f;
-        c.Image(diorama[0], new Shift(0f, 1.6f * jump, 1.03f));
-        c.Image(diorama[1], new Shift(-3f + 5f * down, -5f + 11f * down, 1f + 0.10f * down, -58f, -42f));
+        // It lights up, comes closer over the road, and gives out.
+        float beat = Mathf.Repeat(t, 2.4f) / 2.4f, on = Ramp(0.10f, 0.16f, beat) * (1f - Ramp(0.88f, 0.94f, beat)), way = Mathf.SmoothStep(0f, 1f, Ramp(0.10f, 0.88f, beat)), flicker = 0.88f + 0.12f * Sin(t * 47f) * Sin(t * 31f);
+        var town = new Shift(0f, 0f, 1.03f);
+        c.Image(diorama[0], town);
+        Vector2 from = town.Of(-64.4f, -68.9f), spot = town.Of(-88f + 40f * way + 3f * Sin(t * 5f), 78f - 3f * way);
+        c.Glow(from, 13f + 20f * on * flicker, new Color(1f, 0.45f, 0.15f, 0.5f + 0.4f * on));
+        if (on > 0f)
+        {
+            for (int i = 0; i <= 90; i++)
+            {
+                float k = i / 90f;
+                var at = Vector2.Lerp(from, spot, k * k * 0.4f + k * 0.6f);
+                c.Glow(at, 5f + 3f * k, new Color(1f, 0.40f, 0.10f, 0.40f * on * flicker));
+                c.Glow(at, 2.2f + 0.8f * k, new Color(1f, 0.92f, 0.70f, 0.75f * on * flicker));
+            }
+            c.Glow(spot, 34f * flicker, new Color(1f, 0.45f, 0.12f, 0.8f * on));
+            c.Glow(spot, 13f, new Color(1f, 0.95f, 0.75f, on));
+            for (int i = 0; i < 9; i++) // sparks
+            {
+                float life = Mathf.Repeat(t * 1.6f + Odd(i, 1f), 1f), a = Mathf.PI * (0.15f + 0.7f * Odd(i + 9 * (int)(t * 1.6f + Odd(i, 1f)), 2f));
+                c.Dot(spot.x + Mathf.Cos(a) * 42f * life, spot.y - Mathf.Sin(a) * 46f * life + 26f * life * life, 1.7f * (1f - life), new Color(1f, 0.8f, 0.35f, on));
+            }
+        }
+        for (int i = 0; i < 4; i++) // smoke
+        {
+            float life = Mathf.Repeat(t * 0.6f + i * 0.25f, 1f);
+            c.Glow(spot.x + 6f * Sin(i * 2f + t) + 8f * life, spot.y - 6f - 48f * life, 9f + 15f * life, new Color(0.16f, 0.15f, 0.16f, 0.38f * Sin(life * Mathf.PI) * Mathf.Max(on, 0.4f)));
+        }
+        c.Image(diorama[1], new Shift(1.6f * Sin(t * 1.3f), 1.2f * Sin(t * 1.9f), 1.03f)); // the glass, held up to one eye
         float hop = Mathf.Abs(Sin(t * 7f));
         var kid = new Shift(1.5f * Sin(t * 3.5f), 1.5f - 3.5f * hop, 1.03f, 0f, 110f);
         c.Image(diorama[2], kid);

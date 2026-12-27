@@ -8,7 +8,7 @@ Shader "SmallTown/Solid"
         _Trim ("Painted over cyan", Vector) = (1, 1, 1, 1)
         _Room ("The house it's in: low x and z, high x and z", Vector) = (0, 0, 0, 0)
         _Lamp ("That house's lamp, and how bright it is", Vector) = (0, 0, 0, 0)
-        _More ("How bright its lamps are, a rim of light, how much it has been squashed, 1 for a sleeve that bends", Vector) = (1, 0, 0, 0)
+        _More ("How bright its lamps are, a rim of light, how much of it is burnt", Vector) = (1, 0, 0, 0)
     }
 
     CGINCLUDE
@@ -70,8 +70,7 @@ Shader "SmallTown/Solid"
 
     Stuff Matter(v2f i)
     {
-        // On something that bends, the grain goes by how far round and along it a spot is.
-        float3 n = normalize(i.normal), p = _More.w > 0.5 ? float3(i.uv.xy, 0.5) : i.at, paint = i.color.rgb, v = normalize(_WorldSpaceCameraPos - i.world);
+        float3 n = normalize(i.normal), p = i.at, paint = i.color.rgb, v = normalize(_WorldSpaceCameraPos - i.world);
         float2 span = fwidth(i.uv.xy);
         float kind = floor(i.uv.z + 0.5), pixel = length(fwidth(p)), high = 0.0, rim = pow(1.0 - saturate(dot(n, v)), 3.0);
         bool one = paint.r > 0.95 && paint.g < 0.05 && paint.b > 0.95, two = paint.r < 0.05 && paint.g > 0.95 && paint.b > 0.95;
@@ -182,7 +181,15 @@ Shader "SmallTown/Solid"
         }
         if (high != 0.0) n = lerp(n, Bumped(n, i.world, high), saturate(1.3 - pixel * 9.0));
 
-        s.color = min(c, 0.95) * (1.0 - 0.12 * _More.z);
+        if (_More.z > 0.0) // black where the fire has been, and glowing where it is
+        {
+            float eats = Noise(p * 2.3) * 0.65 + Noise(p * 7.0) * 0.35, left = eats - _More.z * 1.3 + 0.15, black = 1.0 - smoothstep(0.0, 0.10, left);
+            c = lerp(c, float3(0.018, 0.015, 0.014) * (0.6 + 0.9 * fine), black);
+            s.glow *= 1.0 - black; s.smooth *= 1.0 - 0.8 * black; s.metal *= 1.0 - black; s.thin *= 1.0 - black;
+            float ember = exp(-abs(left) * 22.0) * step(_More.z, 0.97) + black * 0.35 * pow(saturate(Noise(p * 5.0 + float3(0.0, _TownEye.z * 0.6, 0.0)) * 1.5 - 0.55), 2.0);
+            s.glow += float3(3.2, 0.75, 0.10) * ember;
+        }
+        s.color = min(c, 0.95);
         s.normal = n;
         s.glow += float3(1.0, 0.82, 0.42) * (_More.y * (0.06 + 0.9 * rim));
         return s;

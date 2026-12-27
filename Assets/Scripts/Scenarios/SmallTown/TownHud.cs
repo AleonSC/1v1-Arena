@@ -36,11 +36,11 @@ namespace Tiny
                     Tell(true, "THEY'VE GOT " + n + (n == 1 ? " GEM" : " GEMS") + (left > 0 ? "  ·  somewhere round there" : ""), Gold, 2.4f);
                     break;
                 case Happening.Spotted: Tell(false, "SPOTTED", Red, 1.4f); Tell(true, "THERE!", Green, 1.4f); break;
-                case Happening.Rattle: Tell(false, "THE THUMP GAVE YOU AWAY", Red); Tell(true, "SOMETHING SQUEAKED", Green); break;
-                case Happening.Thump: if (s.Runner.Rattled <= 0f) Tell(true, "NOT A SOUND", UI.Muted, 1.2f); break;
-                case Happening.Knock: Tell(true, "THE ROOF'S IN THE WAY", UI.Muted, 1.2f); break;
-                case Happening.Ow: Tell(true, "OW! THAT WAS SHARP", Red); Tell(false, "THEY HURT THEIR HAND", Green); break;
-                case Happening.Broke: if (n >= 0 && n < Town.Things.Length && Town.Of(Town.Things[n].What).Shelter && Town.Within(s.Runner.At, Town.Things[n], 0.6f)) Tell(false, "THE " + names[(int)Town.Things[n].What].ToUpperInvariant() + " SAVED YOU", Gold); break;
+                case Happening.Spent: Tell(true, "OVERHEATED", Red, 1.4f); Tell(false, "THEIR LASER RAN DRY", Green); break;
+                case Happening.Broke:
+                    if (n < 0 || n >= Town.Things.Length) break;
+                    if (Town.Of(Town.Things[n].What).Hides && Town.Within(s.Runner.At, Town.Things[n], 0.6f)) Tell(false, "THE " + names[(int)Town.Things[n].What].ToUpperInvariant() + " IS GONE. RUN!", Red);
+                    break;
                 case Happening.Windup: Tell(false, s.Runner.Decoys > 0 ? "DECOY OFF  ·  one left" : "DECOY OFF  ·  that was the last", Color.white); break;
                 case Happening.RoofUp: if (n >= 0 && Town.HouseAt(s.Runner.At) == n) { Tell(false, "THE ROOF!", Red); roofless = 1f; } break;
                 case Happening.Derailed: Tell(true, "DERAILED", Gold, 1.4f); break;
@@ -70,7 +70,7 @@ namespace Tiny
                     var news = giant ? big : small;
                     if (news.Left > 0f && news.What != "") UI.Text(new Rect(v.x, 196f, v.width, 46f), news.What, v.width < 1000f ? 26 : 30, UI.Alpha(news.Color, Mathf.Clamp01(news.Left * 2f)), TextAnchor.MiddleCenter, true, 2);
                 }
-                Role(v, p, right, giant ? "THE GIANT" : "THE TINY ONE", giant ? "Squash the little thief" : "Get " + Rules.Needed + " gems, and stay out of sight");
+                Role(v, p, right, giant ? "THE GIANT" : "THE TINY ONE", giant ? "Burn the little thief" : "Get " + Rules.Needed + " gems, and stay out of sight");
             }
             if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3f, 0f, 6f, UI.H), new Color(0.02f, 0.02f, 0.03f, 1f));
         }
@@ -135,15 +135,11 @@ namespace Tiny
             var r = s.Runner;
             var g = s.Giant;
             var mid = new Vector2(v.center.x, UI.H / 2f);
-            bool caught = r.Shown > 0f || r.Rattled > 0f;
-            float near = 0f;
-            if (g.Doing != Strike.None && !g.Landed)
-            {
-                // Is this one for them?
-                float far = (r.At - g.Target).magnitude;
-                near = r.Sunk > 0.5f ? 0f : Mathf.Clamp01(1.4f - far / 7f);
-            }
-            if (near > 0f) UI.Vignette(v, new Color(0.45f, 0f, 0f, 0.75f * near * (0.6f + 0.4f * UI.Pulse(22f))));
+            bool caught = r.Shown > 0f;
+            // Is the laser coming for them?
+            float near = g.Firing ? Mathf.Clamp01(1.4f - (r.At - g.Spot).magnitude / 6f) * (s.Indoors(r.At) ? 0f : Mathf.Lerp(1f, 0.6f, r.Sunk)) : 0f;
+            if (r.Heat > 0f) UI.Vignette(v, new Color(1f, 0.34f, 0.04f, (0.35f + 0.6f * r.Heat) * (0.8f + 0.2f * UI.Pulse(26f))));
+            else if (near > 0f) UI.Vignette(v, new Color(0.75f, 0.16f, 0f, 0.6f * near * (0.6f + 0.4f * UI.Pulse(18f))));
             else if (caught) UI.Vignette(v, new Color(1f, 0.25f, 0.2f, 0.28f + 0.14f * UI.Pulse(9f)));
 
             Dot(mid);
@@ -152,11 +148,16 @@ namespace Tiny
             // How noticed they are, and why not.
             var c = caught ? Color.Lerp(Red, Color.white, 0.35f * UI.Pulse(12f)) : Color.Lerp(Color.white, Red, r.Seen);
             Eye(new Vector2(mid.x, 268f), caught ? 1f : r.Seen, UI.Alpha(c, caught || r.Exposed || r.Seen > 0.02f ? 0.95f : 0.4f));
-            string where = near > 0.45f ? "" : r.InCrack || r.Sunk > 0.5f ? UI.Colored("IN A CRACK", Green) + "  ·  no hand gets in here" : r.Riding >= 0 ? UI.Colored("ON THE TRAIN", Gold) + "  ·  it goes all the way round"
-                : s.Indoors(r.At) ? UI.Colored("INDOORS", Green) + "  ·  as long as the roof is on" : r.Posing ? UI.Colored("ONE OF THE FIGURES", Green) + "  ·  don't move" : Under(s) ? UI.Colored("UNDER COVER", Green) + "  ·  good for one slap"
+            string where = near > 0.45f ? "" : r.InCrack || r.Sunk > 0.5f ? UI.Colored("IN A CRACK", Green) + "  ·  it takes much longer to burn in here" : r.Riding >= 0 ? UI.Colored("ON THE TRAIN", Gold) + "  ·  it goes all the way round"
+                : s.Indoors(r.At) ? UI.Colored("INDOORS", Green) + "  ·  as long as the roof is on" : r.Posing ? UI.Colored("ONE OF THE FIGURES", Green) + "  ·  don't move" : Under(s) ? UI.Colored("UNDER COVER", Green) + "  ·  until it burns down"
                 : r.Exposed ? UI.Colored("THEY COULD SEE YOU", Red) : "";
             if (where != "") UI.Text(new Rect(v.x, 298f, v.width, 34f), where, 22, UI.Alpha(Color.white, 0.88f), TextAnchor.MiddleCenter, true, 2);
 
+            if (r.Heat > 0.02f)
+            {
+                UI.Bar(new Rect(mid.x - 130f, mid.y - 128f, 260f, 18f), r.Heat, Color.Lerp(new Color(1f, 0.72f, 0.2f), Red, r.Heat));
+                UI.Text(new Rect(mid.x - 300f, mid.y - 106f, 600f, 30f), r.Heat > 0.5f ? "YOU'RE ON FIRE" : "HOT!", 22, Color.white, TextAnchor.MiddleCenter, true, 2);
+            }
             if (near > 0.45f) UI.Text(new Rect(v.x, mid.y - 210f, v.width, 70f), "RUN!", 58, Color.Lerp(Red, Color.white, 0.4f * UI.Pulse(20f)), TextAnchor.MiddleCenter, true, 3);
             else if (roofless > 0f && s.Outcome == 0) UI.Text(new Rect(v.x, mid.y - 200f, v.width, 60f), "GET OUT OR GET UNDER SOMETHING", 34, UI.Alpha(Red, roofless * 2f), TextAnchor.MiddleCenter, true, 3);
 
@@ -212,18 +213,13 @@ namespace Tiny
             var r = s.Runner;
             var g = s.Giant;
             var mid = new Vector2(v.center.x, UI.H / 2f);
-            if (g.Hurt > 0f) { UI.Vignette(v, new Color(0.7f, 0f, 0f, 0.55f * Mathf.Clamp01(g.Hurt))); UI.Text(new Rect(v.x, mid.y + 110f, v.width, 56f), "OW!", 54, Color.Lerp(Red, Color.white, 0.4f * UI.Pulse(14f)), TextAnchor.MiddleCenter, true, 3); }
-
             // Where they are, for as long as the giant knows.
-            bool plain = r.Shown > 0f, rattled = r.Rattled > 0f;
-            if (plain || rattled)
+            if (r.Shown > 0f)
             {
-                bool seen = InView(p, v, new Vector3(r.At.x, 1.6f, r.At.y), out var c);
-                float hop = 7f * UI.Pulse(9f), a = Mathf.Clamp01(Mathf.Max(r.Shown, r.Rattled) * 3f);
-                var tint = UI.Alpha(plain ? Red : Gold, a);
+                InView(p, v, new Vector3(r.At.x, 1.6f, r.At.y), out var c);
+                float hop = 7f * UI.Pulse(9f), a = Mathf.Clamp01(r.Shown * 3f);
                 UI.Triangle(new Rect(c.x - 13f, c.y - 12f - hop, 26f, -20f), UI.Alpha(Color.black, 0.5f * a));
-                UI.Triangle(new Rect(c.x - 11f, c.y - 14f - hop, 22f, -17f), tint);
-                if (seen && !plain) for (int k = 0; k < 20; k++) { float b = k * 0.314f, w = 26f + 14f * UI.Pulse(5f); UI.Circle(c + new Vector2(Mathf.Sin(b), Mathf.Cos(b)) * w, 2.2f, tint); }
+                UI.Triangle(new Rect(c.x - 11f, c.y - 14f - hop, 22f, -17f), UI.Alpha(Red, a));
             }
             // Roughly where a gem went is a ring on the table (TownView.Marks); from here it's only which way to look for it.
             else if (s.Hint.Left > 0f && !InView(p, v, new Vector3(s.Hint.At.x, 0f, s.Hint.At.y), out var c))
@@ -236,20 +232,35 @@ namespace Tiny
                 for (int k = 0; k < 7; k++) UI.Circle(c + way * (27f - 2.2f * Mathf.Abs(k - 3)) + new Vector2(-way.y, way.x) * (k - 3) * 5f, 2.6f, UI.Alpha(Gold, a)); // this way
             }
 
+            // What's left of the laser, round what it's aimed at, and of the glass, above that.
+            if (g.Firing || g.Charge < 0.999f) Around(mid, 34f, g.Charge, g.Spent ? Red : g.Charge < 0.25f ? Color.Lerp(Red, Color.white, 0.4f * UI.Pulse(16f)) : new Color(1f, 0.62f, 0.25f));
+            if (g.Burning >= 0) UI.Text(new Rect(mid.x - 300f, mid.y + 44f, 600f, 30f), "BURNING THE " + names[(int)Town.Things[g.Burning].What].ToUpperInvariant() + "  " + Mathf.RoundToInt(g.Burnt * 100f) + "%", 20, new Color(1f, 0.75f, 0.45f), TextAnchor.MiddleCenter, true, 2);
+            else if (g.Firing && s.Indoors(g.Spot)) UI.Text(new Rect(mid.x - 300f, mid.y + 44f, 600f, 30f), "THE ROOF'S IN THE WAY", 20, UI.Muted, TextAnchor.MiddleCenter, true, 2);
+
             Dot(mid);
             // What they have and what's left, for the giant's nerves.
             UI.Text(new Rect(v.x, UI.H - 96f, v.width, 40f), "GEMS TAKEN  " + UI.Colored(r.Gems + " / " + Rules.Needed, r.Gems >= Rules.Needed - 2 ? Red : Gold), 26, Color.white, TextAnchor.MiddleCenter, true, 2);
-            if (g.Doing == Strike.None && g.Hurt <= 0f)
-            {
-                if (g.Roof >= 0 && g.Lift >= 1f) UI.Text(new Rect(v.x, 246f, v.width, 36f), UI.Colored(Town.Houses[g.Roof].Name.ToUpperInvariant(), Gold) + "  ·  poke in it, or let go to put the roof back", 22, UI.Alpha(Color.white, 0.88f), TextAnchor.MiddleCenter, true, 2);
-                else if (s.Liftable >= 0) Prompt(mid, 74f, mouse ? "HOLD R CLICK" : "HOLD O", "lift the roof");
-                else if (s.Time < 14f && g.Roof < 0) UI.Text(new Rect(v.x, 246f, v.width, 36f), "Look for something that moves", 22, UI.Alpha(Color.white, 0.85f), TextAnchor.MiddleCenter, true, 2);
-            }
-            float busy = g.Doing == Strike.None ? 1f : Mathf.Clamp01(Mathf.Max(0f, g.T) / (Rules.Windup(g.Doing) + Rules.Rest(g.Doing)));
+            if (g.Roof >= 0 && g.Lift >= 1f) UI.Text(new Rect(v.x, 246f, v.width, 36f), UI.Colored(Town.Houses[g.Roof].Name.ToUpperInvariant(), Gold) + "  ·  shine in, or let go to shut the roof", 22, UI.Alpha(Color.white, 0.88f), TextAnchor.MiddleCenter, true, 2);
+            else if (s.Liftable >= 0 && !g.Firing) Prompt(mid, 74f, mouse ? "HOLD R CLICK" : "HOLD O", "open the roof");
+            else if (s.Time < 14f && g.Roof < 0) UI.Text(new Rect(v.x, 246f, v.width, 36f), "Look for something that moves", 22, UI.Alpha(Color.white, 0.85f), TextAnchor.MiddleCenter, true, 2);
+
+            float glass = g.Glass ? g.GlassLeft / Rules.GlassTime : 1f - g.GlassRest / Rules.GlassWait;
             Tools(v, right,
-                (s.Fits ? "SLAP" : "POKE", mouse ? "CLICK" : "ENTER", g.Hurt > 0f ? 0f : busy, "", g.Doing == Strike.Palm || g.Doing == Strike.Finger),
-                ("THUMP", mouse ? "SPACE" : "R SHIFT", 1f - g.FistRest / Rules.FistWait, "", g.Doing == Strike.Fist),
+                ("LASER", mouse ? "HOLD CLICK" : "HOLD ENTER", g.Spent ? Mathf.Min(0.99f, g.Charge / Rules.ChargeLeast) : 1f, g.Spent ? "HOT" : Mathf.RoundToInt(g.Charge * 100f) + "%", g.Firing),
+                ("GLASS", mouse ? "SPACE" : "R SHIFT", glass, g.Glass ? Mathf.CeilToInt(g.GlassLeft) + " s" : g.GlassRest > 0f ? Mathf.CeilToInt(g.GlassRest) + " s" : "", g.Glass),
                 ("ROOF", mouse ? "R CLICK" : "O", 1f, "", g.Roof >= 0));
+        }
+
+        /// <summary>A ring of dots round a spot, as much of it lit as there is left.</summary>
+        static void Around(Vector2 mid, float wide, float left, Color c)
+        {
+            const int n = 36;
+            for (int k = 0; k < n; k++)
+            {
+                float a = k * 2f * Mathf.PI / n;
+                bool on = k < left * n;
+                UI.Circle(mid + new Vector2(Mathf.Sin(a), -Mathf.Cos(a)) * wide, on ? 2.6f : 1.6f, on ? c : new Color(1f, 1f, 1f, 0.22f));
+            }
         }
 
         // ---------------------------------------------------------------- for both
@@ -258,9 +269,8 @@ namespace Tiny
         {
             if (s.Outcome == 0) return false;
             bool good = giant == (s.Outcome != 2);
-            if (s.Outcome == 1 && !giant && over < TownView.Dark) UI.Fill(v, new Color(0.02f, 0.01f, 0.01f, Mathf.Clamp01(over * 14f)));
-            string what = s.Outcome == 1 ? (giant ? "GOT THEM" : "SQUASHED") : s.Outcome == 2 ? (giant ? "ROBBED BLIND" : "FILTHY RICH") : giant ? "NOT ENOUGH" : "TOO SLOW";
-            string more = s.Outcome == 1 ? (giant ? "Somebody should wipe the table" : "Flat as a stamp") : s.Outcome == 2 ? (giant ? "By somebody the size of an ant" : "Now to get off this table") : s.Runner.Gems + " of " + Rules.Needed + " gems";
+            string what = s.Outcome == 1 ? (giant ? "GOT THEM" : "TOASTED") : s.Outcome == 2 ? (giant ? "ROBBED BLIND" : "FILTHY RICH") : giant ? "NOT ENOUGH" : "TOO SLOW";
+            string more = s.Outcome == 1 ? (giant ? "Done to a crisp" : "Like an ant on a sunny day") : s.Outcome == 2 ? (giant ? "By somebody the size of an ant" : "Now to get off this table") : s.Runner.Gems + " of " + Rules.Needed + " gems";
             UI.Vignette(v, good ? new Color(0f, 0.10f, 0.08f, 0.55f) : new Color(0.25f, 0f, 0f, 0.7f));
             if (s.Outcome == 1 && over < 0.25f) return true;
             UI.Text(new Rect(v.x, 180f, v.width, 100f), what, v.width < 1000f ? 54 : 80, good ? Gold : Red, TextAnchor.MiddleCenter, true, 4);

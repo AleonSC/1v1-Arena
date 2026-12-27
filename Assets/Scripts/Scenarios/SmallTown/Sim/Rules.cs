@@ -13,13 +13,13 @@ namespace Tiny.Sim
     {
         None,
         // The tiny one.
-        Step, Drop, Climb, Dive, Dig, Gem, Spotted, Lost, Knocked, Bumped, Aboard, Off, Windup, Rattle,
+        Step, Drop, Climb, Dive, Dig, Gem, Spotted, Lost, Singed, Knocked, Bumped, Aboard, Off, Windup,
         // The giant.
-        Raise, Slap, Poke, Thump, Knock, Ow, Broke, RoofUp, RoofDown, Walked,
+        Beam, Spent, Ready, GlassUp, GlassDown, Broke, RoofUp, RoofDown, Walked,
         // The train.
         Whistle, Derailed, Rerailed,
         // The end.
-        Squashed, Enough, TimeUp,
+        Fried, Enough, TimeUp,
     }
 
     /// <summary>Something that happened, for the picture and the sound to react to. What: the number of the thing, house or gem, or how strong.</summary>
@@ -44,6 +44,8 @@ namespace Tiny.Sim
         public const float GemReach = 1f, GemTime = 1f;
         /// <summary>A gem that's gone tells the giant roughly where: somewhere in a ring this wide, from its middle to its edge, for so many seconds.</summary>
         public const float HintWide = 7.5f, HintTime = 5f;
+        /// <summary>Off their feet for so long once the train has hit them, and then safe from it for a moment.</summary>
+        public const float KnockTime = 0.5f, ShieldTime = 0.7f;
         public const int Decoys = 2;
         public const float DecoySpeed = 4.6f, DecoyTime = 7f;
 
@@ -54,17 +56,30 @@ namespace Tiny.Sim
         /// <summary>How far from the middle of their view the giant still notices things, in degrees.</summary>
         public const float ViewSharp = 30f, ViewWide = 46f;
 
-        // ---- The giant, who stands beside the table. Low: how high their eyes are, leaning in.
-        public const float StandOff = 11f, EyeHigh = 43f, EyeLow = 25f, LeanIn = 17f, LeanTime = 0.7f;
-        /// <summary>Degrees a second round the table, and how far from where they stand the hands get.</summary>
-        public const float WalkSpeed = 40f, Reach = 53f;
-        public const float LookWide = 78f, LookLow = 14f, LookSteep = 86f, HandSpeed = 78f;
-        /// <summary>The flat of the hand: half as wide and half as long.</summary>
-        public const float PalmWide = 2.6f, PalmLong = 3.9f, FingerWide = 0.9f, FistWide = 2f;
-        public const float PalmTime = 0.62f, FingerTime = 0.42f, FistTime = 0.75f, PalmRest = 0.8f, FingerRest = 0.55f, FistRest = 0.9f;
-        /// <summary>A slap this near throws the tiny one off their feet, for so long.</summary>
-        public const float NearMiss = 2.1f, KnockTime = 0.5f, ShieldTime = 0.7f;
-        public const float FistWait = 13f, FistShows = 2.2f, RattleTime = 0.45f, HurtTime = 1.9f;
+        // ---- The giant, who stands beside the table. They can get up on their toes and lean out over the town: Low, High and Out are where that takes their eyes.
+        public const float StandOff = 11f, EyeLow = 33f, EyeHigh = 47f, EyeOut = 19f, RiseTime = 1.1f;
+        /// <summary>Degrees a second round the table, and how far from where they stand a roof can still be opened.</summary>
+        public const float WalkSpeed = 40f, Reach = 56f;
+        public const float LookWide = 78f, LookLow = 14f, LookSteep = 86f;
+
+        // ---- The laser on the giant's head. It burns where it lands, and what's in its way first.
+        /// <summary>Seconds it only glows before it burns, how fast its spot gets across the table, and how wide that is, from its middle.</summary>
+        public const float WarmTime = 0.3f, SpotSpeed = 5.6f, SpotWide = 0.8f;
+        /// <summary>Seconds in the spot until the tiny one is done for, and out of it until they have cooled off. Not much of it gets down into a crack.</summary>
+        public const float BurnTime = 0.7f, CoolTime = 2.4f, CrackBurn = 0.3f;
+        /// <summary>Seconds it burns on one charge, and to charge it from empty. Run dry, it's off until it's this full again.</summary>
+        public const float LaserTime = 4f, ChargeTime = 4.5f, ChargeLeast = 0.6f;
+        public const float WagonBurn = 0.8f, DecoyBurn = 0.25f;
+
+        // ---- The magnifying glass: a closer look, and a hotter spot, but not for long.
+        /// <summary>Seconds they can hold it up, and until it can be used again after all of that; after less, it's sooner.</summary>
+        public const float GlassTime = 7f, GlassWait = 9f, GlassMove = 0.3f;
+        /// <summary>How many times larger things look in it, how much hotter it makes the spot, and how much slower the giant looks round with it.</summary>
+        public const float Zoom = 2.6f, GlassBurn = 1.5f, GlassSteady = 0.45f;
+        /// <summary>How many degrees from the middle it shows, and how much sooner the giant notices something there.</summary>
+        public const float GlassWide = 7f, GlassNotice = 2.2f;
+
+        // ---- The roofs.
         /// <summary>How long it takes to lift a roof and to put it back, and from how far up one can see in.</summary>
         public const float LiftTime = 0.85f, LowerTime = 0.45f, OpenAt = 0.55f;
 
@@ -74,7 +89,16 @@ namespace Tiny.Sim
         /// <summary>How fast someone in a wagon is noticed, compared with out in the open.</summary>
         public const float WagonHides = 0.3f;
 
-        public static float Windup(Strike s) => s == Strike.Palm ? PalmTime : s == Strike.Finger ? FingerTime : FistTime;
-        public static float Rest(Strike s) => s == Strike.Palm ? PalmRest : s == Strike.Finger ? FingerRest : FistRest;
+        /// <summary>Seconds the laser takes to burn a thing down, and with it whatever cover it was.</summary>
+        public static float Burns(Kind k)
+        {
+            switch (k)
+            {
+                case Kind.Bush: return 0.4f;
+                case Kind.Car: case Kind.Van: case Kind.Engine: return 1.1f;
+                case Kind.Oak: case Kind.Pine: case Kind.Stall: return 0.8f;
+                default: return 0.65f;
+            }
+        }
     }
 }

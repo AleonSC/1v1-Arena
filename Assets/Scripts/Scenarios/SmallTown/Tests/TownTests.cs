@@ -20,19 +20,21 @@ namespace Tiny.Tests
 
         static bool Happened(TownSim sim, Happening kind) => sim.Moments.Any(m => m.Kind == kind);
 
-        /// <summary>The tiny one somewhere, the giant's hand and eyes somewhere else, the train far off.</summary>
+        /// <summary>The tiny one somewhere, the giant's laser and eyes somewhere else, the train far off.</summary>
         static TownSim At(Vector2 tiny, Vector2 aim, int seed = 1)
         {
             var sim = new TownSim(seed);
             sim.Runner.At = tiny;
-            sim.Giant.Aim = sim.Giant.Hand = aim;
+            sim.Giant.Aim = sim.Giant.Spot = aim;
             sim.Train.S = 20f; sim.Train.Off = 1000f;
             for (int i = 0; i < sim.Got.Length; i++) sim.Got[i] = true; // nothing to pick up by accident
             return sim;
         }
 
         static int First(Kind what) => Array.FindIndex(Town.Things, t => t.What == what);
-        static float Hit(Strike s) => Rules.Windup(s) + 0.05f;
+        static readonly Pad Shoot = new Pad { Fire = true };
+        /// <summary>Long enough to burn someone who stays where they are.</summary>
+        const float Burn = Rules.WarmTime + Rules.BurnTime + 0.05f;
 
         // ---------------------------------------------------------------- the place
 
@@ -105,54 +107,118 @@ namespace Tiny.Tests
             }
         }
 
-        // ---------------------------------------------------------------- the hand
+        // ---------------------------------------------------------------- the laser and the glass
 
         [Test]
-        public void TheHandSquashesWhoeverIsUnderIt()
+        public void TheLaserBurnsWhoeverStaysInIt()
         {
             var sim = At(Open, Open);
-            sim.Step(default, new Pad { Fire = true }, Dt);
-            Assert.AreEqual(Strike.Palm, sim.Giant.Doing);
-            Run(sim, Rules.PalmTime * 0.8f);
+            Run(sim, Rules.WarmTime * 0.9f, default, Shoot);
+            Assert.AreEqual(0f, sim.Runner.Heat, "it only glows at first");
+            Run(sim, Rules.BurnTime * 0.8f, default, Shoot);
+            Assert.IsTrue(Happened(sim, Happening.Singed));
             Assert.AreEqual(0, sim.Outcome, "there's time to get away");
-            Run(sim, Rules.PalmTime * 0.3f);
+            Run(sim, Rules.BurnTime * 0.5f, default, Shoot);
             Assert.AreEqual(1, sim.Outcome);
         }
 
         [Test]
-        public void RunningGetsOneOutFromUnderIt()
+        public void RunningGetsOneOutOfItAndTheyCoolOff()
         {
-            var sim = At(Open, Open); // the hand comes from the south, so its narrow side is to the east
+            var sim = At(Open, Open);
             sim.Runner.Yaw = 90f;
-            sim.Step(default, new Pad { Fire = true }, Dt);
-            Run(sim, 0.25f);
-            Run(sim, 0.7f, new Pad { Move = Vector2.up, Jump = true });
+            Run(sim, Rules.WarmTime + 0.3f, default, Shoot);
+            Assert.Greater(sim.Runner.Heat, 0.2f);
+            Run(sim, 1f, new Pad { Move = Vector2.up, Jump = true }, Shoot);
             Assert.AreEqual(0, sim.Outcome);
+            Run(sim, Rules.CoolTime);
+            Assert.AreEqual(0f, sim.Runner.Heat);
         }
 
         [Test]
-        public void ANearMissThrowsThemOffTheirFeet()
+        public void TheSpotIsSlowerThanTheEyes()
         {
-            var sim = At(Open + new Vector2(Rules.PalmWide + 1f, 0f), Open);
-            Run(sim, Hit(Strike.Palm), default, new Pad { Fire = true });
-            Assert.AreEqual(0, sim.Outcome);
-            Assert.Greater(sim.Runner.Down, 0f);
-            sim = At(Open + new Vector2(Rules.PalmWide + Rules.NearMiss + 1f, 0f), Open);
-            Run(sim, Hit(Strike.Palm), default, new Pad { Fire = true });
-            Assert.AreEqual(0f, sim.Runner.Down);
+            var sim = At(new Vector2(20f, 0f), Open);
+            Run(sim, 0.1f, default, Shoot);
+            sim.Giant.Aim = new Vector2(20f, 0f);
+            Run(sim, 1f, default, Shoot);
+            Assert.AreEqual(Rules.SpotSpeed, sim.Giant.Spot.x, 0.2f);
         }
 
         [Test]
-        public void NoHandGetsIntoACrack()
+        public void ItRunsDryAndHasToCharge()
+        {
+            var sim = At(new Vector2(20f, 0f), Open);
+            Run(sim, Rules.LaserTime + 0.1f, default, Shoot);
+            Assert.IsTrue(sim.Giant.Spent);
+            Assert.IsTrue(Happened(sim, Happening.Spent));
+            Run(sim, Rules.ChargeTime * Rules.ChargeLeast * 0.8f, default, Shoot);
+            Assert.IsFalse(sim.Giant.Firing);
+            Run(sim, Rules.ChargeTime * Rules.ChargeLeast * 0.3f);
+            Assert.IsFalse(sim.Giant.Spent);
+            Run(sim, 0.1f, default, Shoot);
+            Assert.IsTrue(sim.Giant.Firing);
+        }
+
+        [Test]
+        public void NotMuchOfItGetsIntoACrack()
         {
             var crack = Town.Cracks[0][3];
             var sim = At(crack, crack);
             Run(sim, 0.4f);
             Assert.IsTrue(sim.Runner.InCrack);
             Assert.IsFalse(sim.Runner.Exposed);
-            Run(sim, 4f, default, new Pad { Fire = true });
+            Run(sim, Burn * 1.5f, default, Shoot);
             Assert.AreEqual(0, sim.Outcome);
-            Assert.IsTrue(Happened(sim, Happening.Slap));
+            Assert.Greater(sim.Runner.Heat, 0f);
+        }
+
+        [Test]
+        public void TheGlassMakesThingsCloserAndHotterButNotForLong()
+        {
+            var tap = new Pad { Jump = true };
+            float Heat(bool glass)
+            {
+                var sim = At(Open, Open);
+                sim.Giant.GlassRest = 0f;
+                if (glass) sim.Step(default, tap, Dt);
+                Assert.AreEqual(glass, sim.Giant.Glass);
+                Run(sim, Rules.WarmTime + 0.3f, default, Shoot);
+                return sim.Runner.Heat;
+            }
+            Assert.Greater(Heat(true), Heat(false) * 1.3f);
+
+            var it = At(new Vector2(-24f, 9.7f), Open);
+            it.Giant.GlassRest = 0f;
+            it.Step(default, tap, Dt);
+            it.Step(default, default, Dt);
+            Run(it, Rules.GlassTime - 0.2f);
+            Assert.IsTrue(it.Giant.Glass);
+            Run(it, 0.3f);
+            Assert.IsFalse(it.Giant.Glass);
+            it.Step(default, tap, Dt);
+            it.Step(default, default, Dt);
+            Assert.IsFalse(it.Giant.Glass, "not again already");
+            Run(it, Rules.GlassWait);
+            it.Step(default, tap, Dt);
+            it.Step(default, default, Dt);
+            Run(it, 1f);
+            it.Step(default, tap, Dt);
+            Assert.IsFalse(it.Giant.Glass, "they can put it away");
+            Assert.Less(it.Giant.GlassRest, Rules.GlassWait * 0.6f, "and get it back sooner");
+        }
+
+        [Test]
+        public void ThroughTheGlassTheyNoticeMore()
+        {
+            float Seen(bool glass)
+            {
+                var sim = At(Open, Open);
+                sim.Giant.Glass = glass;
+                Run(sim, 2f);
+                return sim.Runner.Seen;
+            }
+            Assert.Greater(Seen(true), Seen(false) * 1.8f);
         }
 
         [Test]
@@ -185,33 +251,21 @@ namespace Tiny.Tests
         }
 
         [Test]
-        public void OnlyAFingerFitsIntoAnAlley()
-        {
-            var alley = new Vector2(-18.3f, 8f);
-            var sim = At(alley, alley);
-            sim.Giant.Round = 0f;
-            Run(sim, Hit(Strike.Finger), default, new Pad { Fire = true });
-            Assert.IsTrue(Happened(sim, Happening.Poke));
-            Assert.AreEqual(1, sim.Outcome);
-            Assert.IsTrue(sim.Fits(Open));
-        }
-
-        [Test]
-        public void ARoofKeepsTheHandOffUntilItIsLifted()
+        public void ARoofKeepsTheLaserOffUntilItIsOpen()
         {
             int bakery = Array.FindIndex(Town.Houses, h => h.Name == "Bakery");
             var spot = new Vector2(-24f, 9.7f);
             var sim = At(spot, spot);
-            sim.Giant.Round = 0f;
-            Run(sim, 1.5f, default, new Pad { Fire = true });
+            sim.Giant.Round = 330f;
+            Run(sim, Rules.LaserTime, default, Shoot);
             Assert.AreEqual(0, sim.Outcome);
-            Assert.IsTrue(Happened(sim, Happening.Knock));
+            Assert.AreEqual(0f, sim.Runner.Heat);
             Assert.IsFalse(sim.Runner.Exposed);
             sim = At(spot, spot);
-            sim.Giant.Round = 0f;
-            Run(sim, Rules.LiftTime + 0.1f, default, new Pad { Aim = true });
+            sim.Giant.Round = 330f;
+            Run(sim, Rules.LiftTime + 0.1f, default, new Pad { Aim = true, Move = Vector2.up }); // from higher up, to see over the walls
             Assert.AreEqual(bakery, sim.Giant.Open);
-            Run(sim, 1f, default, new Pad { Aim = true, Fire = true });
+            Run(sim, Burn, default, new Pad { Aim = true, Fire = true });
             Assert.AreEqual(1, sim.Outcome);
         }
 
@@ -227,80 +281,63 @@ namespace Tiny.Tests
         }
 
         [Test]
-        public void WhatStandsThereTakesOneHitForThem()
+        public void WhatTheyHideUnderHasToBurnFirst()
         {
-            foreach (var kind in new[] { Kind.Car, Kind.Bench, Kind.Stall, Kind.Oak })
+            foreach (var kind in new[] { Kind.Car, Kind.Bench, Kind.Stall, Kind.Oak, Kind.Bush })
             {
-                int i = First(kind);
+                int i = kind == Kind.Bush ? Array.FindIndex(Town.Things, t => t.What == Kind.Bush && t.At.y > 24f) : First(kind);
                 var under = Town.Things[i].At + (kind == Kind.Oak ? new Vector2(0.9f, 0f) : Vector2.zero);
                 var sim = At(under, under);
+                if (kind == Kind.Bush) sim.Giant.Round = 0f;
+                var flat = new Pad { Crouch = true };
                 Assert.AreEqual(i, Town.Under(under, sim.Broken), kind.ToString());
-                Run(sim, Hit(Strike.Palm), new Pad { Crouch = true }, new Pad { Fire = true });
-                Assert.AreEqual(0, sim.Outcome, kind + ": the first one");
+                Run(sim, Rules.WarmTime + Rules.Burns(kind) * 0.8f, flat, Shoot);
+                Assert.AreEqual(i, sim.Giant.Burning, kind.ToString());
+                Assert.AreEqual(0f, sim.Runner.Heat, kind + ": not while it stands");
+                Assert.IsFalse(sim.Broken[i], kind.ToString());
+                Run(sim, Rules.Burns(kind) * 0.3f, flat, Shoot);
                 Assert.IsTrue(sim.Broken[i], kind.ToString());
-                sim.Giant.Aim = sim.Runner.At;
-                Run(sim, 2.5f, new Pad { Crouch = true }, new Pad { Fire = true });
-                Assert.AreEqual(1, sim.Outcome, kind + ": the second");
+                Run(sim, Rules.BurnTime + 0.1f, flat, Shoot);
+                Assert.AreEqual(1, sim.Outcome, kind + ": and then them");
             }
         }
 
         [Test]
-        public void ABushHidesButDoesNotHelp()
+        public void HousesAreInTheWaySoTheyHaveToWalkRound()
         {
-            var bush = Town.Things[Array.FindIndex(Town.Things, t => t.What == Kind.Bush && t.At.y > 24f)].At;
-            var sim = At(bush, bush);
-            sim.Giant.Round = 0f;
-            Run(sim, 0.2f);
-            Assert.IsFalse(sim.Runner.Exposed);
-            Run(sim, Hit(Strike.Palm), default, new Pad { Fire = true });
+            var behind = new Vector2(-13f, 12.4f); // the toy shop
+            var sim = At(behind, behind);
+            Run(sim, Rules.LaserTime, default, Shoot);
+            Assert.AreEqual(0f, sim.Runner.Heat);
+            sim = At(behind, behind);
+            Run(sim, 180f / Rules.WalkSpeed + 0.2f, default, new Pad { Move = Vector2.right });
+            Assert.Less(Mathf.Abs(Mathf.DeltaAngle(sim.Giant.Round, 0f)), 15f);
+            Run(sim, Burn, default, Shoot);
             Assert.AreEqual(1, sim.Outcome);
         }
 
         [Test]
-        public void PointedThingsHurtTheHand()
-        {
-            var lamp = Town.Things[First(Kind.Lamp)].At + new Vector2(0.4f, -1.2f);
-            var sim = At(lamp + new Vector2(0f, -1f), lamp + new Vector2(0f, -2.4f));
-            Run(sim, Hit(Strike.Palm), default, new Pad { Fire = true });
-            Assert.AreEqual(0, sim.Outcome);
-            Assert.IsTrue(Happened(sim, Happening.Ow));
-            Assert.Greater(sim.Giant.Hurt, 1f);
-            Run(sim, 1f, default, new Pad { Fire = true });
-            Assert.AreEqual(Strike.None, sim.Giant.Doing);
-        }
-
-        [Test]
-        public void AThumpShakesWhoeverRunsButNotWhoeverDucks()
-        {
-            foreach (bool ducking in new[] { false, true })
-            {
-                var sim = At(new Vector2(20f, 0f), new Vector2(-4f, -1f));
-                sim.Giant.FistRest = 0f;
-                Run(sim, Hit(Strike.Fist) + 0.3f, new Pad { Move = Vector2.down, Crouch = ducking }, new Pad { Jump = true });
-                Assert.IsTrue(Happened(sim, Happening.Thump));
-                Assert.AreEqual(!ducking, sim.Runner.Rattled > 0f);
-            }
-        }
-
-        [Test]
-        public void ArmsAreOnlySoLongSoTheyHaveToWalkRound()
-        {
-            var sim = At(Open, Open);
-            var far = new Vector2(0f, 25f);
-            Assert.Greater((sim.Giant.InReach(far) - far).magnitude, 5f);
-            Run(sim, 180f / Rules.WalkSpeed + 0.2f, default, new Pad { Move = Vector2.right });
-            Assert.Less(Mathf.Abs(Mathf.DeltaAngle(sim.Giant.Round, 0f)), 15f);
-            Assert.Less((sim.Giant.InReach(far) - far).magnitude, 0.01f);
-        }
-
-        [Test]
-        public void WhatTheGiantLooksAtStaysPutWhileTheyLeanAndWalk()
+        public void WhatTheGiantLooksAtStaysPutWhileTheyWalkAndLean()
         {
             var sim = At(Open, new Vector2(5f, 5f));
             Run(sim, 1f, default, new Pad { Move = new Vector2(0.6f, 1f) });
             Assert.Less((sim.Giant.Aim - new Vector2(5f, 5f)).magnitude, 0.05f);
             sim.Step(default, new Pad { Look = new Vector2(10f, 0f) }, Dt);
             Assert.Greater((sim.Giant.Aim - new Vector2(5f, 5f)).magnitude, 2f);
+        }
+
+        [Test]
+        public void LeaningTakesThemUpAndOutOverTheTown()
+        {
+            var sim = At(new Vector2(-24f, 9.7f), Open);
+            Run(sim, Rules.RiseTime, default, new Pad { Move = Vector2.down });
+            var low = sim.Giant.Eye;
+            Assert.AreEqual(Rules.EyeLow, low.y, 0.1f);
+            Run(sim, Rules.RiseTime + 0.1f, default, new Pad { Move = Vector2.up });
+            var high = sim.Giant.Eye;
+            Assert.AreEqual(Rules.EyeHigh, high.y, 0.1f);
+            Assert.Less(Mathf.Abs(high.z), Town.North, "over the town");
+            Assert.Greater(Mathf.Abs(low.z), Town.North, "beside it");
         }
 
         // ---------------------------------------------------------------- the tiny one
@@ -459,14 +496,15 @@ namespace Tiny.Tests
         }
 
         [Test]
-        public void ASlapTakesItOffTheRailsAndThrowsThePassengerOut()
+        public void TheLaserTakesItOffTheRailsAndThrowsThePassengerOut()
         {
             var sim = At(Open, new Vector2(20f, 0f));
             sim.Train.Off = 0f; sim.Train.S = Town.StationAt; sim.Train.Waiting = 3f;
             sim.Runner.Riding = 1;
             sim.Train.Wagon(1, out var at, out _);
-            sim.Giant.Aim = sim.Giant.Hand = at;
-            Run(sim, Hit(Strike.Palm), default, new Pad { Fire = true });
+            sim.Giant.Aim = sim.Giant.Spot = at;
+            for (int i = 0; i < sim.Broken.Length; i++) sim.Broken[i] = true; // no trees in the way
+            Run(sim, Rules.WarmTime + Rules.WagonBurn + 0.05f, default, Shoot);
             Assert.AreEqual(0, sim.Outcome);
             Assert.AreEqual(-1, sim.Runner.Riding);
             Assert.Greater(sim.Train.Off, 0f);

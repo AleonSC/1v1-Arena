@@ -261,6 +261,17 @@ namespace Den
                 }
         }
 
+        /// <summary>Which layers their arms are on, whatever the rest of them is on. After Dress.</summary>
+        public void Arms(int left, int right)
+        {
+            foreach (var model in new[] { body, wear })
+                foreach (var (part, _, r) in model.All)
+                {
+                    int layer = part.EndsWith("L") ? left : right;
+                    if (OfArm(part) && r.gameObject.layer != layer) r.gameObject.layer = layer;
+                }
+        }
+
         int unseen; // the layer that some of them is on, or 0
         bool armless; // and their arms too
         /// <summary>The layer that at least their head is on, while a camera looks out of it, or 0.</summary>
