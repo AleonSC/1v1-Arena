@@ -7,6 +7,7 @@ from soft import *
 from mathutils.bvhtree import BVHTree
 import kid
 from kid import MAIN, W
+from hair import SHELL
 
 FLAT, TALL = ('Bowl', 'Curtains', 'Ponytail', 'Long', 'Buzz'), ('Spikes', 'Afro', 'Buns', 'HiTop')
 PERCHED = ('CatEars', 'BunnyEars', 'Headphones', 'Crown', 'PartyHat', 'Halo')
@@ -20,7 +21,7 @@ FIT = {
     'Spikes': dict(mid=(0, 0.008, 0.192), lean=6, ears=(1.25, 38, 17), phones=(0, 0.158, 0.0), crown=(0.006, 0.252, 8, 0.022), party=(0.0, 0, 1.0, 0.045), halo=(0.012, 0.500, 0.120)),
     'Afro': dict(mid=(0, 0.050, 0.290), lean=6, ears=(1.25, 38, 17), phones=(0, 0.166, 0.0), crown=(0.058, 0.445, 8, 0.0), party=(0.055, 0, 1.15), halo=(0.060, 0.610, 0.140)),
     'Buns': dict(mid=(0, 0.008, 0.192), lean=32, ears=(1.0, 34, 17), phones=(26, 0.158, 0.0), crown=(0.006, 0.252, 6, 0.0), party=(0.0, 22, 0.92), halo=(0.012, 0.480, 0.120)),
-    'HiTop': dict(mid=(0, 0.008, 0.270), lean=6, ears=(1.0, 33, 14), phones=(0, 0.158, 0.0), crown=(0.008, 0.290, 8, 0.0), party=(0.004, 0, 1.0), halo=(0.012, 0.530, 0.125)),
+    'HiTop': dict(mid=(0, 0.008, 0.270), lean=6, ears=(1.0, 33, 14), phones=(0, 0.158, 0.0), crown=(0.008, 0.290, 8, 0.0), party=(0.004, 0, 1.0), halo=(0.012, 0.507, 0.125)),
 }
 
 
@@ -31,7 +32,7 @@ class Scalp:
         bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=64, v_segments=40, radius=1, matrix=Matrix.Translation(kid.MID) @ scale(0.158, 0.148, 0.160)); self.skull = BVHTree.FromBMesh(bm); bm.free(); self.hair = []
         for s in styles:
             b = hair.bins[('Hair' + s, 'Hair')]; f = b['f']
-            if s in ('Spikes', 'Ponytail'): f = [q for q in f if max(q) <= 15 * 56]  # what they grow out of: a band goes between them
+            if s in SHELL: f = [q for q in f if max(q) < SHELL[s]]  # what they grow out of: a band goes between them
             self.hair.append(BVHTree.FromPolygons(b['v'], f))
 
     def reach(self, mid, way):
