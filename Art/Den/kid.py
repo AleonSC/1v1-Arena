@@ -7,7 +7,7 @@ Their right hand is at -x. Side parts end in L or R.
 """
 from soft import *
 from props import rounded
-import random
+from hair import Hair
 
 MAIN, TRIM = 1.0, 0.5
 W = '#ffffff'
@@ -123,47 +123,6 @@ def between(a, *points):
 
 
 def lathed(m, c, r, mat='Cloth', col='#e4528f', alpha=0.0, rot=(0, 0, 0), thick=0.008): m.ring(c, r, thick, mat, col, rot=rot, seg=18, sides=8, alpha=alpha)
-
-
-def Hair(m):
-    m.part = 'HairBowl'
-    cap(m, lambda a: between(a, (0, 74), (52, 78), (66, 104), (105, 112), (125, 134), (180, 140)), lump=lambda a, t: 0.02 * t + 0.012 * math.sin(math.radians(a) * 14) * t ** 3)
-    m.part = 'HairCurtains'
-    cap(m, lambda a: between(a, (0, 40), (8, 52), (30, 80), (52, 94), (70, 112), (110, 116), (130, 136), (180, 142)), lump=lambda a, t: 0.075 * math.exp(-((abs(a) - 26) / 26) ** 2) * (0.4 + t) - 0.05 * math.exp(-(a / 7) ** 2) + 0.012 * math.sin(math.radians(a) * 17) * t ** 2, na=80)
-    m.part = 'HairSpikes'
-    cap(m, lambda a: between(a, (0, 60), (50, 66), (70, 92), (110, 104), (130, 128), (180, 134)))
-    r = random.Random(4)
-    for i in range(60):  # evenly round the crown, a sunflower's way
-        t = (i + 0.5) / 60; f = math.acos(1 - t * 1.02); a = i * 2.39996
-        d = Vector((math.sin(f) * math.sin(a), -math.sin(f) * math.cos(a), math.cos(f)))
-        if d.y < -0.60 or (d.z < 0.25 and d.y < 0.2): continue
-        p = Vector((0, 0.008, 0.192)) + Vector((d.x * 0.166, d.y * 0.160, d.z * 0.160)); up = (d + Vector((0, -0.18, 0.42))).normalized()
-        q = up.to_track_quat('Z', 'Y').to_matrix().to_4x4(); bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=False, segments=8, radius1=0.036, radius2=0.002, depth=0.085 + r.uniform(0, 0.03))
-        m.add(bm, 'Hair', W, Matrix.Translation(p + up * 0.036) @ q, smooth=70, alpha=MAIN)
-    m.part = 'HairPonytail'
-    cap(m, lambda a: between(a, (0, 56), (40, 72), (66, 98), (100, 104), (130, 128), (180, 134)), lump=lambda a, t: 0.012 * math.sin(math.radians(a) * 20) * t)
-    m.blob([((0, 0.165, 0.275), (0, 0.235, 0.245), 0.030, 0.052), ((0, 0.235, 0.245), (0, 0.262, 0.14), 0.052, 0.046), ((0, 0.262, 0.14), (0, 0.246, 0.035), 0.044, 0.012)], 'Hair', W, voxel=0.011, smooth=3, faces=700, alpha=MAIN)
-    lathed(m, (0, 0.178, 0.270), 0.031, rot=(68, 0, 0), thick=0.011)
-    for s in (-1, 1): m.tube([(s * 0.100, -0.112, 0.255), (s * 0.140, -0.086, 0.19), (s * 0.146, -0.076, 0.115)], [0.014, 0.012, 0.003], 'Hair', W, seg=8, smooth_path=5, alpha=MAIN)
-    m.part = 'HairLong'
-    cap(m, lambda a: between(a, (0, 50), (12, 58), (44, 84), (62, 118), (100, 134), (180, 148)), lump=lambda a, t: 0.03 * t + 0.012 * math.sin(math.radians(a) * 15) * t, na=72)
-    m.blob([((s * 0.09, 0.105, 0.17), (s * 0.10, 0.125, -0.055), 0.075, 0.038) for s in (-1, 1)] + [((0, 0.13, 0.17), (0, 0.145, -0.075), 0.075, 0.042)] + [((s * 0.150, 0.0, 0.17), (s * 0.142, 0.03, -0.01), 0.032, 0.022) for s in (-1, 1)], 'Hair', W, voxel=0.013, smooth=4, faces=1300, alpha=MAIN)
-    m.part = 'HairAfro'
-    r = random.Random(7); balls = [((0, 0.062, 0.300), (0.218, 0.190, 0.192))]
-    for i in range(46):
-        t = (i + 0.5) / 46; f = math.acos(1 - t * 1.5); a = i * 2.39996; d = Vector((math.sin(f) * math.sin(a), -math.sin(f) * math.cos(a), math.cos(f)))
-        balls.append(((d.x * 0.202, 0.062 + d.y * 0.170, 0.300 + d.z * 0.178), 0.050 + r.uniform(0, 0.01)))
-    m.blob(balls, 'Hair', W, voxel=0.017, smooth=2, faces=2600, alpha=MAIN, rough=0.012)
-    m.part = 'HairBuzz'
-    cap(m, lambda a: between(a, (0, 62), (48, 68), (64, 92), (100, 100), (130, 126), (180, 130)), size=(0.1655, 0.1565, 0.1645), mid=(0, 0.005, 0.189), thick=0.95)
-    m.part = 'HairBuns'
-    cap(m, lambda a: between(a, (0, 54), (40, 70), (66, 98), (100, 104), (130, 130), (180, 136)), lump=lambda a, t: 0.010 * math.sin(math.radians(a) * 18) * t - 0.03 * math.exp(-(a / 6) ** 2) * (t < 0.99))
-    for s in (-1, 1):
-        m.ball((s * 0.112, 0.025, 0.372), 0.062, 'Hair', W, seg=20, alpha=MAIN); lathed(m, (s * 0.090, 0.022, 0.328), 0.036, rot=(0, s * 26, 0), col='#f0b429', thick=0.010)
-        m.ring((s * 0.112, 0.025, 0.372), 0.054, 0.012, 'Hair', W, rot=(0, s * 26, 0), seg=20, sides=6, alpha=MAIN)
-    m.part = 'HairHiTop'
-    cap(m, lambda a: between(a, (0, 60), (48, 66), (64, 92), (100, 100), (130, 126), (180, 130)), size=(0.1655, 0.1565, 0.1645), mid=(0, 0.005, 0.189), thick=0.95)
-    skin(m, [oval(0.150, 0.140, 0.235, dy=0.008), oval(0.162, 0.150, 0.29, dy=0.008), oval(0.168, 0.156, 0.42, dy=0.008), oval(0.162, 0.150, 0.442, dy=0.008), oval(0.145, 0.134, 0.45, dy=0.008)], 'Hair', MAIN)
 
 
 # ---------------------------------------------------------------- the body, dressed
