@@ -12,7 +12,7 @@ namespace Foam.Sim
         /// <summary>Level after those: again and again one more turn each, with so few darts. Still level after all of them, it's a draw.</summary>
         public const int TieTurns = 3, TieDarts = 3;
         /// <summary>How long a turn lasts at most. What hasn't been shot by then stays in the drum.</summary>
-        public const float TurnFor = 12f;
+        public const float TurnFor = 18f;
 
         // Between two turns: the blaster flies over, and ten darts go in
         public const float TossAt = 0.35f, TossFor = 0.85f, LoadAt = 1.45f, LoadEach = 0.10f, HandFor = 2.9f;

@@ -540,7 +540,7 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 | Player 2 | Arrows | I J K L | Enter | Right Shift or O | H |
 | Gamepad | Left stick | Right stick | Right trigger | A or left trigger | B |
 
-- **Shooting:** click over and over to rapid-fire. Every dart kicks, so a long burst goes wide. A turn lasts 12 seconds at most, and what's left in the drum by then is lost.
+- **Shooting:** click over and over to rapid-fire. Every dart kicks, so a long burst goes wide. A turn lasts 18 seconds at most, and what's left in the drum by then is lost.
 - **Watch the blaster:** its barrel, a glint and the mark on or beside you show where it points. The mark goes red just before a dart leaves.
 - **Dodge standing still** (hold): your feet lock and your body leans whichever way you push, for as long as your balance lasts. Forwards is a jump.
 - **Dodge on the move:** sideways is a dive, forwards a slide, backwards a flip.
