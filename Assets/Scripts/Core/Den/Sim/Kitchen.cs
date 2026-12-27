@@ -22,7 +22,7 @@ namespace Den.Sim
         public string Does, Short;
     }
 
-    /// <summary>The kitchen next to the nook: what there is to eat, and how long that takes.</summary>
+    /// <summary>The kitchen behind the bar: what there is to eat, and how long that takes.</summary>
     public static class Kitchen
     {
         public static readonly Dish[] Menu =

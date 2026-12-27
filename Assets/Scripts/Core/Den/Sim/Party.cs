@@ -4,7 +4,8 @@ namespace Den.Sim
 {
     /// <summary>
     /// Everyone in the room: four at most. Player 1 is Guests[0], whose room it is. There are two consoles with two ports each, so
-    /// it's also about who gets to play: the first two who sit down at a TV. Whoever sits there without a controller watches.
+    /// it's also about who gets to play: the first two who sit down at a TV. Whoever sits there without a controller watches, and at two of the
+    /// stools at the bar there never is one.
     /// </summary>
     public sealed class Party
     {
@@ -81,7 +82,7 @@ namespace Den.Sim
         /// <summary>Whoever plays at the arcade cabinet, or -1. If two got there at the same moment, the lower number has it.</summary>
         public int Player { get { for (int i = 0; i < Most; i++) if (Guests[i].Now == Doing.Arcade) return i; return -1; } }
 
-        /// <summary>The free seat for a guest who can't decide: at this TV, or at the one where somebody else sits, and near them.</summary>
+        /// <summary>The free seat for a guest who can't decide: at this TV, or at the one where somebody else sits, and near them. One to play on if there's any.</summary>
         public int Pick(Guest forWhom, int tv = -1)
         {
             Guest other = null;
@@ -95,7 +96,7 @@ namespace Den.Sim
             for (int i = 0; i < Floor.Seats.Length; i++)
             {
                 if (Floor.Seats[i].Tv != tv || Taken(i, forWhom)) continue;
-                float d = (Floor.Seats[i].At - near).magnitude;
+                float d = (Floor.Seats[i].At - near).magnitude + (Floor.Seats[i].Looks ? 99f : 0f);
                 if (d < least) { least = d; best = i; }
             }
             return best;
@@ -201,7 +202,7 @@ namespace Den.Sim
             }
         }
 
-        bool Keeps(int who, int tv) => who >= 0 && Guests[who].Here && Guests[who].Tv == tv && Guests[who].Now >= Doing.Seated && Guests[who].Now < Doing.Packing;
+        bool Keeps(int who, int tv) => who >= 0 && Guests[who].Here && Guests[who].Tv == tv && Floor.Seats[Guests[who].Seat].Plays && Guests[who].Now >= Doing.Seated && Guests[who].Now < Doing.Packing;
 
         bool Runs(int who, int tv, out int against)
         {
@@ -213,7 +214,7 @@ namespace Den.Sim
         {
             int best = -1;
             for (int i = 0; i < Most; i++)
-                if (i != but && Guests[i].Here && Guests[i].Now == Doing.Seated && Guests[i].Tv == tv && (best < 0 || Guests[i].Clock > Guests[best].Clock)) best = i;
+                if (i != but && Guests[i].Here && Guests[i].Now == Doing.Seated && Guests[i].Tv == tv && Floor.Seats[Guests[i].Seat].Plays && (best < 0 || Guests[i].Clock > Guests[best].Clock)) best = i;
             return best;
         }
 

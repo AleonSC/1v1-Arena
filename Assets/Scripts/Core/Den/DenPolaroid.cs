@@ -125,7 +125,7 @@ namespace Den
         // ------------------------------------------------------------------ on the fridge
 
         /// <summary>Where a spot on the fridge's door is in the room, while it's shut.</summary>
-        public static Vector3 On(Vector2 at) => Floor.FridgeHinge + new Vector3(at.x, at.y, Out);
+        public static Vector3 On(Vector2 at) => Floor.ByCounter(Floor.FridgeHinge + new Vector3(at.x, at.y, Out));
 
         /// <summary>What hangs there. lifted: the one that somebody holds in front of it, at `where` for now. picture: what's on one, or null while it isn't to be had.</summary>
         public void Hang(IReadOnlyList<Photo> photos, Photo lifted, Vector2 where, Func<Photo, Texture> picture)

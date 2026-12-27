@@ -259,9 +259,9 @@ namespace Den.Tests
         [Test]
         public void WallsHideWhoIsBehindThem()
         {
-            Vector3 cook = new Vector3(Floor.FridgeStand.x, 1.1f, Floor.FridgeStand.y), player = new Vector3(Floor.NookX, 1.1f, Floor.NookZ);
-            Vector3 way = (player - cook).normalized;
-            Assert.IsFalse(Snap.Shows(cook, way, Snap.EyeOpen, player), "from the kitchen into the nook");
+            Vector3 cook = new Vector3(Floor.FridgeStand.x, 1.1f, Floor.FridgeStand.y), deep = new Vector3(-4.2f, 1.1f, -1.9f), player = new Vector3(Floor.NookX, 1.1f, Floor.NookZ);
+            Assert.IsFalse(Snap.Shows(deep, (player - deep).normalized, Snap.EyeOpen, player), "from the near end of the kitchen into the nook");
+            Assert.IsTrue(Snap.Shows(cook, (player - cook).normalized, Snap.EyeOpen, player), "but from the fridge you see it over the bar");
             Assert.IsTrue(Snap.Shows(new Vector3(0f, 1.1f, 1f), Vector3.back, Snap.EyeOpen, new Vector3(0.2f, 1.1f, -1f)));
         }
 

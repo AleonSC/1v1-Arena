@@ -1,52 +1,97 @@
-"""The kitchen next to the nook: a fridge full of what the catalogue sends, a microwave, and the things a kitchen can't do without.
+"""The kitchen beyond the half wall with the bar: a fridge full of what the catalogue sends, a microwave, and the things a kitchen can't do without.
 
-All of it but its floor and what stands on it is only shown with the wall in front of it, as with the nook: see DenRoom.cs. What moves is at the end: the two
-doors, what there is to eat (DenKitchen.cs), and what it does to whoever has eaten it (DenTreats.cs).
+You see into it from the living room, over the bar and through the doorway, so all of it is always there but the wall at its near end: see DenRoom.cs. What
+moves is at the end: the two doors, what there is to eat (DenKitchen.cs), and what it does to whoever has eaten it (DenTreats.cs).
+
+Whatever stands along the far side has numbers of its own, by the counter: PLACE turns those into the room's. See ByCounter in Floor.cs.
 """
 import random
 from base import *
-from stored import stored
+from stored import plant, stored
 
-LEFT, RIGHT, BACK, HIGH = PLAN['kitchen']  # Floor.cs: from where to where, how far it goes back, how high it is
-MID, TOP, Z = (LEFT + RIGHT) / 2, 2.06, -(DEEP + BACK)  # TOP: of the opening. Z: the wall at the back
+LEFT, RIGHT, NEAR, FAR = PLAN['kitchen']  # Floor.cs: from where to where. It's as high as the living room
+HATCH0, HATCH1, OPEN, WAY0, WAY1 = PLAN['hatch']  # what you look through and what you walk through, along the wall, and how high both are
+BAR0, BAR1, BAR, SEAT = PLAN['bar']  # from where to where across the wall, its top, and how high its stools are
+_x, _z, _ = PLAN['counter']; PLACE = move(-_x, -_z, 0) @ turn(z=-90)
+
+# By the counter's own numbers.
+END, HIGH, Z = -0.62, 2.2, LEFT - _x  # where the counter ends on the left, how high the cupboards go, and the wall at the back
 FX, FRONT, WIDTH, LOW, TALL_, STEP, SHELF_Z, *SHELVES = PLAN['fridge']
 MX, MFRONT, MWIDE, MTALL, LEAF, WORK_TOP, *PLATE = PLAN['micro']
-BULB = (MID, 1.93, -3.12)
-INSIDE = (FX, 1.44, FRONT - 0.13)  # the fridge's own
-HOOD = (-1.26, 1.49, Z + 0.20)     # the one over the stove, which stays on all night
-BUTTER, CREAMY, FRAME, TOMATO, BOARD, ENAMEL = '#e2b75f', '#efe5cd', '#efe7d2', '#c43d2e', '#b98650', '#f3efe4'
 EDGE = -3.58  # the worktop's
-STOVE, SINK = (-1.50, -1.02), (-1.02, RIGHT)  # from where to where along the back
+STOVE, SINK = (-1.50, -1.02), (-1.02, END)  # from where to where along the back
 
 
-def Walls(m, wall, block):
-    """wall, block: room.py's."""
-    paper = dict(paper=('Plaster', BUTTER), tall=HIGH, planks=('Paint', CREAMY), rail='#d8c9a4')
-    m.part = 'Near'
-    wall(m, move(-LEFT, DEEP, 0) @ turn(z=-90) @ move(-BACK, 0, 0), BACK - 0.02, [], **paper); wall(m, move(-RIGHT, DEEP, 0) @ turn(z=90) @ move(0.02, 0, 0), BACK - 0.02, [], **paper)
-    m.quad([spot(RIGHT, Z, 0), spot(LEFT, Z, 0), spot(LEFT, Z, HIGH), spot(RIGHT, Z, HIGH)], 'Plaster', BUTTER)
-    m.quad([spot(LEFT, -DEEP, HIGH), spot(LEFT, Z, HIGH), spot(RIGHT, Z, HIGH), spot(RIGHT, -DEEP, HIGH)][::-1], 'Plaster', '#ece5d4')
-    # Round the opening, like the nook's. The post between the two is only half as wide: the nook's own covers the rest of it.
-    for x0, x1 in ((LEFT - 0.090, LEFT + 0.006), (RIGHT - 0.022, RIGHT + 0.029)): block(m, x0, x1, 0, TOP + 0.09, -DEEP - 0.045, -DEEP + 0.036, 'Paint', FRAME, bevel=0.008)
-    block(m, LEFT - 0.1, RIGHT + 0.019, TOP, TOP + 0.1, -DEEP - 0.03, -DEEP + 0.040, 'Paint', FRAME, bevel=0.008); block(m, LEFT, RIGHT, TOP + 0.05, HIGH, -DEEP - 0.03, -DEEP - 0.012, 'Plaster', BUTTER)
-    r = 0.30
-    for x, s in ((LEFT, 1), (RIGHT, -1)):
-        q = [(0, 0)] + [(r - r * math.sin(a), -r + r * math.cos(a)) for a in (math.radians(90 * k / 8) for k in range(9))][::-1]
-        q = [(-s * u, v) for u, v in q]
-        if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(q, q[1:] + q[:1])) < 0: q = q[::-1]
-        m.slab(q, 0.045, 'Paint', FRAME, m=move(-x, DEEP + 0.022, TOP) @ turn(x=90), bevel=0.004)
-    c = spot(MID, -DEEP + 0.022, 2.335); m.box(tuple(c), (0.72, 0.030, 0.165), 'Panel', '#8f5f38', bevel=0.010); m.box(tuple(c + Vector((0, -0.0155, 0))), (0.68, 0.004, 0.128), 'Paint', '#7d2a20', bevel=0.002, seg=1)
-    m.text('KITCHEN', tuple(c + Vector((0.004, -0.0185, -0.003))), 0.096, 'Paint', '#f6d99a', deep=0.0025, fine=4)
-    for s in (-1, 1): m.cyl(tuple(c + Vector((s * 0.315, -0.019, 0))), 0.012, 0.005, 'Steel', BRASS, rot=(90, 0, 0), seg=16)
-    Above(m, block); Sides(m, block); Lamp(m)
-    m.part = 'Kitchen'
-    Lino(m); Counter(m, block); Fridge(m, block); Micro(m, block)
+def room(at_):
+    """From the counter's own numbers to the room's: x, y, z as in Unity."""
+    x, y, z = at_; return _x + z, y, _z - x
+
+
+BULB = (-4.12, 2.28, -0.30)
+INSIDE = room((FX, 1.44, FRONT - 0.13))  # the fridge's own
+HOOD = room((-1.26, 1.49, Z + 0.20))     # the one over the stove, which stays on all night
+BUTTER, CREAMY, FRAME, TOMATO, BOARD, ENAMEL = '#e2b75f', '#efe5cd', '#efe7d2', '#c43d2e', '#b98650', '#f3efe4'
+CHERRY, SUN = '#c8362c', '#e8b02a'
+
+
+def Room(m, wall, block):
+    """Its walls, the half wall to the living room with the bar on it, and all that's in here. wall, block: room.py's."""
+    paper = dict(paper=('Plaster', BUTTER), planks=('Paint', CREAMY), rail='#d8c9a4')
+    wall(m, move(-LEFT, DEEP, 0) @ turn(z=-90), FAR + DEEP, [], **paper); wall(m, move(-LEFT, -FAR, 0) @ turn(z=180), RIGHT - LEFT, [], **paper)
+    wall(m, move(-RIGHT, -DEEP, 0) @ turn(z=90), 2 * DEEP, [(DEEP - b, DEEP - a, y, OPEN) for a, b, y in ((WAY0, WAY1, 0), (HATCH0, HATCH1, BAR - 0.015))], **paper)
+    m.quad([spot(RIGHT, FAR, TALL), spot(LEFT, FAR, TALL), spot(LEFT, -DEEP, TALL), spot(RIGHT, -DEEP, TALL)], 'Plaster', '#ece5d4')
+    Openings(m, block); Lino(m); Lamp(m)
+    k = Model('Counter'); Above(k, block); Counter(k, block); Fridge(k, block); Micro(k, block); m.merge(k, PLACE)
+    k = Model('Boards'); Boards(k, block); m.merge(k, move(7.23, -2.82, 0) @ turn(z=90))  # onto the end wall
+    for name, z, y, tilt in (('PosterBroadside', -1.46, 1.66, 1.2), ('PosterSunrise', -1.98, 1.58, -1.4)): picture(m, name, spot(LEFT + 0.012, z, y), 0.44, 0.66, rot=(0, tilt, -90))
+    x, z, a = PLAN['things']['Fern']; m.merge(plant(), standing(x, z, 0, a))
+    Bar(m, block)
+    m.part = 'Near'  # only seen from in here
+    wall(m, move(-RIGHT, DEEP, 0), RIGHT - LEFT, [], **paper); k = Model('Chart'); Chart(k); m.merge(k, move(-RIGHT + 0.42, DEEP - 0.002, 0), part='Near')
     m.part = 'Body'
+
+
+def Openings(m, block):
+    """White wood round the doorway and the hatch, on both sides and in between."""
+    for z0, z1, low in ((HATCH0, HATCH1, BAR - 0.015), (WAY0, WAY1, 0)):
+        for z in (z0, z1): block(m, RIGHT - 0.02, -WIDE + 0.02, low, OPEN, z - 0.022, z + 0.022, 'Paint', FRAME, bevel=0.006)
+        block(m, RIGHT - 0.02, -WIDE + 0.02, OPEN, OPEN + 0.05, z0 - 0.02, z1 + 0.02, 'Paint', FRAME, bevel=0.006)
+        for x in (RIGHT, -WIDE):
+            for z in (z0 - 0.04, z1 + 0.04): block(m, x - 0.024, x + 0.024, low and low - 0.06, OPEN + 0.09, z - 0.045, z + 0.045, 'Paint', FRAME, bevel=0.008)
+            block(m, x - 0.028, x + 0.028, OPEN, OPEN + 0.09, z0 - 0.09, z1 + 0.09, 'Paint', FRAME, bevel=0.008)
+    block(m, RIGHT, -WIDE, 0, TALL, -DEEP - 0.012, -DEEP + 0.012, 'Paint', FRAME, bevel=0.004)  # where the wall is cut for whoever looks in from outside
+    block(m, RIGHT - 0.01, -WIDE + 0.01, 0, 0.012, WAY0, WAY1, 'Panel', '#7c4f2e', bevel=0.004)
+
+
+def BarStool(col):
+    """As high as the ones in the nook are low, with a ring for the feet: see Rest.Bar in Stance.cs."""
+    m = Model('BarStool'); H = SEAT; wood = PINE
+    m.lathe([(0.0, H - 0.034), (0.132, H - 0.034), (0.146, H - 0.024), (0.148, H - 0.010), (0.140, H - 0.002), (0.10, H - 0.003), (0.0, H - 0.008)], 'Paint', col, seg=36, caps=False)
+    out = lambda z: 0.168 - 0.078 * z / H  # how far a leg is from the middle
+    for k in range(4):
+        a = math.radians(45 + 90 * k); on = lambda z: Vector((math.cos(a) * out(z), math.sin(a) * out(z), z))
+        m.tube([on(0.09), on(H - 0.03)], [0.0135, 0.0165], 'Panel', wood, seg=10, caps=False); m.tube([on(0), on(0.09)], [0.0115, 0.0137], 'Paint', col, seg=10)
+    m.ring((0, 0, SEAT - 0.396), out(SEAT - 0.396) + 0.010, 0.0085, 'Steel', BRASS, seg=40, sides=8)
+    for k in range(4):
+        a, b = (math.radians(45 + 90 * (k + i)) for i in (0, 1)); z = H * 0.74; r = out(z)
+        m.tube([(math.cos(a) * r, math.sin(a) * r, z), (math.cos(b) * r, math.sin(b) * r, z)], 0.0075, 'Panel', wood, seg=8, caps=False)
+    return m
+
+
+def Bar(m, block):
+    """The board along the hatch, its four stools on the living room's side, and a bowl of fruit. The red stools are the two you can play on: the small TV is in front of them, see room.py."""
+    block(m, BAR0, BAR1, BAR - 0.040, BAR, HATCH0 - 0.03, HATCH1 + 0.03, 'Panel', BOARD, bevel=0.008)
+    for z in (HATCH0 + 0.22, (HATCH0 + HATCH1) / 2, HATCH1 - 0.22):  # what holds it up
+        m.slab([(0, 0), (0, -0.20), (0.022, -0.20), (0.21, -0.022), (0.21, 0)][::-1], 0.030, 'Paint', FRAME, m=move(WIDE, -z, BAR - 0.041) @ turn(z=180) @ turn(x=90), bevel=0.004)
+    for k in range(4):
+        x, z, a = PLAN['things']['Bar%d' % (k + 1)]; m.merge(BarStool(CHERRY if k < 2 else SUN), standing(x, z, 0, a))
+    c = (-3.16, HATCH1 - 0.18); m.lathe([(0.10, 0), (0.13, 0.05), (0.125, 0.05), (0.09, 0.008), (0, 0.008)], 'Gloss', '#2c6aa6', c=spot(*c, BAR), seg=28)
+    for i, col in enumerate((TOMATO, '#e8b820', '#7fae3a')): m.ball(spot(c[0] + 0.045 * math.cos(i * 2.1), c[1] + 0.045 * math.sin(i * 2.1), BAR + 0.050), 0.040, 'Gloss', col, seg=16)
 
 
 def Lino(m):
     """Checks. One sheet, so that the light on it has no seams."""
-    nx, nz = 8, 7; bm = bmesh.new(); a, b, d, e = -RIGHT, -LEFT, DEEP, DEEP + BACK
+    nx, nz = 8, 20; bm = bmesh.new(); a, b, d, e = -RIGHT, -LEFT, -FAR, DEEP
     g = [[bm.verts.new((a + (b - a) * i / nx, d + (e - d) * j / nz, 0)) for i in range(nx + 1)] for j in range(nz + 1)]
     for j in range(nz):
         for i in range(nx): bm.faces.new((g[j][i], g[j][i + 1], g[j + 1][i + 1], g[j + 1][i]))
@@ -57,8 +102,8 @@ def Lino(m):
 
 def Lamp(m):
     """A globe under the ceiling. The switch by the door is for this one too."""
-    x, y, z = BULB; c = spot(x, z, 0)
-    m.lathe([(0.075, 0), (0.075, 0.010), (0.030, 0.026), (0, 0.026)][::-1], 'Steel', BRASS, c=c + Vector((0, 0, HIGH)), rot=(180, 0, 0), seg=28); m.cyl(c + Vector((0, 0, y + 0.165)), 0.012, 0.16, 'Steel', BRASS, seg=12)
+    x, y, z = BULB; c = spot(x, z, 0); low = y + 0.10
+    m.lathe([(0.075, 0), (0.075, 0.010), (0.030, 0.026), (0, 0.026)], 'Steel', BRASS, c=c + Vector((0, 0, TALL)), rot=(180, 0, 0), seg=28); m.cyl(c + Vector((0, 0, (low + TALL - 0.01) / 2)), 0.012, TALL - 0.01 - low, 'Steel', BRASS, seg=12)
     m.lathe([(0.056, 0), (0.060, 0.030), (0.040, 0.044), (0, 0.044)], 'Steel', BRASS, c=c + Vector((0, 0, y + 0.078)), seg=28)
     m.lathe([(0, -0.098), (0.045, -0.092), (0.085, -0.066), (0.108, -0.022), (0.110, 0.022), (0.092, 0.060), (0.056, 0.084)], 'Glow', '#ffe0ae', c=c + Vector((0, 0, y)), seg=36, caps=False, alpha=0.25)
 
@@ -127,7 +172,7 @@ def Fridge(m, block):
     # Inside: walls, three shelves of glass and wire, and the drawer nobody opens.
     a, b, lo, hi = x0 + t + 0.001, x1 - t - 0.001, LOW + 0.031, top - 0.061; q = lambda *p: m.quad([spot(*v) for v in p], 'Gloss', white)
     q((b, back, lo), (a, back, lo), (a, back, hi), (b, back, hi)); q((a, back, lo), (a, f, lo), (a, f, hi), (a, back, hi)); q((b, f, lo), (b, back, lo), (b, back, hi), (b, f, hi)); q((b, f, lo), (a, f, lo), (a, back, lo), (b, back, lo)); q((b, back, hi), (a, back, hi), (a, f, hi), (b, f, hi))
-    m.box(spot(FX, INSIDE[2] + 0.02, hi - 0.012), (0.12, 0.07, 0.022), 'Glow', '#fff3d6', bevel=0.004, alpha=0.0)
+    m.box(spot(FX, FRONT - 0.11, hi - 0.012), (0.12, 0.07, 0.022), 'Glow', '#fff3d6', bevel=0.004, alpha=0.0)
     for y in SHELVES:
         block(m, a + 0.004, b - 0.004, y - 0.010, y, back + 0.01, f - 0.045, 'Gloss', '#cfe4e2', bevel=0.002, seg=1); block(m, a + 0.002, b - 0.002, y - 0.014, y + 0.003, f - 0.047, f - 0.036, 'Steel', '#d5d9dc', bevel=0.003, seg=1)
     block(m, a + 0.012, b - 0.012, lo + 0.012, SHELVES[2] - 0.045, back + 0.02, f - 0.055, 'Gloss', '#bcd8d4', bevel=0.012); block(m, a + 0.15, b - 0.15, SHELVES[2] - 0.095, SHELVES[2] - 0.075, f - 0.056, f - 0.040, 'Plastic', WHITE, bevel=0.005)
@@ -168,17 +213,17 @@ def Micro(m, block):
 
 def Above(m, block):
     """Tiles, two cupboards, and the hood between them."""
-    a = FX + WIDTH / 2 + 0.006; n = round((RIGHT - a) / 0.111); w = (RIGHT - a) / n; r = random.Random(3)
-    block(m, a, RIGHT, WORK_TOP, 1.47, Z, Z + 0.004, 'Paint', '#cfc6b0')
+    a = FX + WIDTH / 2 + 0.006; n = round((END - a) / 0.111); w = (END - a) / n; r = random.Random(3)
+    block(m, a, END, WORK_TOP, 1.47, Z, Z + 0.004, 'Paint', '#cfc6b0')
     for j in range(5):
         for i in range(n): m.box(spot(a + (i + 0.5) * w, Z + 0.0065, WORK_TOP + 0.010 + 0.058 + j * 0.1175), (w - 0.005, 0.009, 0.1125), 'Gloss', shade('#f4efe2' if (i * 3 + j * 5) % 11 else '#8fc0b4', r.uniform(0.95, 1.0)), bevel=0.0025, seg=1)
     f = Z + 0.30; y0, y1 = 1.47, HIGH - 0.10
     for x0, x1, side in ((a, STOVE[0], 1), (SINK[0], SINK[1], -1)):
         block(m, x0, x1, y0, y1, Z, f - 0.011, 'Paint', shade(CREAMY, 0.9)); leaf(m, x0, x1, y0, y1, f, CREAMY, y0 + 0.055, side)
-    block(m, a - 0.004, RIGHT, y1, y1 + 0.030, Z, f + 0.016, 'Paint', '#d8c9a4', bevel=0.008)
+    block(m, a - 0.004, END, y1, y1 + 0.030, Z, f + 0.016, 'Paint', '#d8c9a4', bevel=0.008)
     x0, x1 = STOVE; mid = (x0 + x1) / 2  # the hood
     q = [(-0.225, 0), (0.225, 0), (0.225, 0.05), (0.095, 0.27), (-0.095, 0.27), (-0.225, 0.05)]; m.slab(q, 0.33, 'Steel', '#c4c8cb', m=Matrix.Translation(spot(mid, Z + 0.006, 1.52)) @ turn(x=90), bevel=0.006)
-    block(m, mid - 0.09, mid + 0.09, 1.78, y1, Z, Z + 0.24, 'Steel', '#c4c8cb', bevel=0.004); block(m, x0 + 0.02, x1 - 0.02, 1.528, 1.562, Z + 0.334, Z + 0.340, 'Paint', INK); m.box(spot(mid - 0.14, Z + 0.342, 1.545), (0.020, 0.004, 0.012), 'Glow', '#ff5a2a', alpha=0.0); m.box(spot(HOOD[0], HOOD[2], 1.517), (0.16, 0.06, 0.006), 'Glow', '#ffe2b0', bevel=0.002, alpha=0.0)
+    block(m, mid - 0.09, mid + 0.09, 1.78, TALL, Z, Z + 0.24, 'Steel', '#c4c8cb', bevel=0.004); block(m, x0 + 0.02, x1 - 0.02, 1.528, 1.562, Z + 0.334, Z + 0.340, 'Paint', INK); m.box(spot(mid - 0.14, Z + 0.342, 1.545), (0.020, 0.004, 0.012), 'Glow', '#ff5a2a', alpha=0.0); m.box(spot(HOOD[0], HOOD[2], 1.517), (0.16, 0.06, 0.006), 'Glow', '#ffe2b0', bevel=0.002, alpha=0.0)
     # A rail with what you stir with.
     m.tube([spot(x0 + 0.05, Z + 0.035, 1.385), spot(x1 - 0.05, Z + 0.035, 1.385)], 0.005, 'Steel', BRASS, seg=8)
     for k, x in enumerate((x0 + 0.10, x0 + 0.19, x0 + 0.28, x0 + 0.37)):
@@ -190,9 +235,9 @@ def Above(m, block):
         if k == 3: m.ball(c + Vector((0, 0, -0.17)), (0.022, 0.008, 0.032), 'Wood', OAK, seg=16)
 
 
-def Sides(m, block):
-    """On the wall towards the nook a blackboard and a shelf, on the other one how much everybody has grown."""
-    x, q = RIGHT, -2.93; frame = Matrix.Translation(spot(x - 0.010, q, 1.36)) @ turn(z=90); keep, m.place = m.place, m.place @ frame
+def Boards(m, block):
+    """What's to eat, chalked up, and a shelf with the mugs."""
+    x, q = END, -2.93; frame = Matrix.Translation(spot(x - 0.010, q, 1.36)) @ turn(z=90); keep, m.place = m.place, m.place @ frame
     m.box((0, 0, 0), (0.50, 0.022, 0.46), 'Panel', '#7c4f2e', bevel=0.005); m.box((0, -0.0095, 0), (0.45, 0.006, 0.41), 'Paint', '#26302c', bevel=0.001, seg=1); chalk = lambda words, x_, y, s, col='#e6e2d4', rot=0: m.text(words, (x_, -0.0128, y), s, 'Paint', col, deep=0.0004, rot=(90, rot, 0), fine=3)
     chalk('EAT FIRST,', 0, 0.135, 0.066, '#f6d99a', 1.5); chalk('WIN LATER', 0, 0.065, 0.066, '#f6d99a', 1.5)
     for k, words in enumerate(('PIZZA  WINGS', 'MAC  SODA', 'ONE EACH!')): chalk(words, 0, -0.018 - 0.056 * k, 0.040, '#e6e2d4' if k < 2 else '#e88a7a', -1)
@@ -203,17 +248,18 @@ def Sides(m, block):
         p = spot(x - 0.085, z, y); m.lathe([(0.044, 0), (0.048, 0.005), (0.048, h * 0.80), (0.040, h * 0.88)], 'Gloss', col, c=p, seg=24); m.cyl(p + Vector((0, 0, h * 0.94)), 0.043, h * 0.12, 'Steel', lid, seg=24, bevel=0.003); m.box(p + Vector((0.0475, 0, h * 0.42)), (0.002, 0.044, 0.034), 'Paint', WHITE, smooth=1)
     for z, col in ((-2.96, TOMATO), (-2.865, '#2c6aa6'), (-2.77, '#e8b820')):  # mugs
         p = spot(x - 0.09, z, y); m.lathe([(0.030, 0), (0.034, 0.004), (0.036, 0.078), (0.033, 0.078), (0.031, 0.008), (0, 0.008)], 'Gloss', col, c=p, seg=24, caps=False); m.ring(p + Vector((0.044, 0, 0.040)), 0.020, 0.0045, 'Gloss', col, rot=(90, 0, 0), seg=18, sides=6)
-    # Behind the opened fridge there's just enough room for this.
-    x = LEFT; keep, m.place = m.place, m.place @ Matrix.Translation(spot(x + 0.002, -2.735, 0)) @ turn(z=-90)
+
+
+def Chart(m):
+    """How much everybody has grown, on the wall. Its front looks along -y."""
     m.box((0, 0, 1.13), (0.095, 0.004, 0.62), 'Paint', '#f2ecdc', bevel=0.001, seg=1)
     for k in range(13): m.box((-0.036 + (0.006 if k % 4 == 0 else 0), -0.0024, 0.85 + k * 0.045), (0.036 if k % 4 == 0 else 0.022, 0.0010, 0.0035), 'Paint', INK, smooth=1)
     for h, col, words in ((0.93, '#c0392f', 'ME'), (0.985, '#2a6fb0', 'YOU'), (1.14, '#c0392f', 'ME'), (1.155, '#2a6fb0', 'YOU'), (1.29, '#2f6b4f', 'CAT')): m.box((0.020, -0.0028, h), (0.050, 0.0012, 0.0030), 'Paint', col, smooth=1); m.text(words, (0.024, -0.0030, h + 0.012), 0.017, 'Paint', col, deep=0.0004, fine=2)
-    m.place = keep
 
 
 def lights():
     """For light.py: [(set, kind, where, power, size, colour)], and two that are always on: the one in the fridge, which nobody knows because its door is shut, and the one under the hood."""
-    return [('lamps', 'POINT', spot(BULB[0], BULB[2], BULB[1] - 0.02), 27, 0.09, (1.0, 0.74, 0.46))], spot(INSIDE[0], INSIDE[2], INSIDE[1]), spot(HOOD[0], HOOD[2], HOOD[1])
+    return [('lamps', 'POINT', spot(BULB[0], BULB[2], BULB[1] - 0.02), 64, 0.09, (1.0, 0.74, 0.46))], spot(INSIDE[0], INSIDE[2], INSIDE[1]), spot(HOOD[0], HOOD[2], HOOD[1])
 
 
 # ---------------------------------------------------------------- what moves

@@ -10,7 +10,7 @@ namespace Den.Tests
     {
         const float Frame60 = 1f / 60f;
 
-        static readonly int[] tvSeats = Enumerable.Range(0, Floor.Seats.Length).Where(i => Floor.Seats[i].Tv >= 0).ToArray();
+        static readonly int[] tvSeats = Enumerable.Range(0, Floor.Seats.Length).Where(i => Floor.Seats[i].Plays).ToArray();
 
         /// <summary>One guest who sits down there, plays for a second and gets up again. cut: when they get up already while they unpack.</summary>
         sealed class Player
@@ -116,6 +116,44 @@ namespace Den.Tests
                                     Assert.Greater(off, 0.05f, $"seat {seat}, port {port}, side {side}: through a leg at {q}");
                                 }
                     }
+        }
+
+        [Test]
+        public void CordsStayOnTheBar([Values(0, 1)] int port, [Values(-1f, 1f)] float side, [Values(0, 4, 9, 16)] int loops)
+        {
+            var tv = Floor.Tvs[1];
+            foreach (int seat in tvSeats.Where(i => Floor.Seats[i].Kind == Rest.Bar))
+            {
+                var p = new Player(seat, -1f, port, side, loops);
+                while (p.Step())
+                {
+                    if (!p.Body.PadShown || p.Guest.Now != Doing.Linked) continue;
+                    foreach (var q in p.Cord.Line)
+                    {
+                        Assert.GreaterOrEqual(q.y, Floor.BarTop + Cord.Thick - 1e-4f, $"seat {seat}: in the bar at {q}");
+                        Assert.That(q.x, Is.InRange(Floor.BarLeft, Floor.BarRight), $"seat {seat}, {loops} loops: over the edge at {q}");
+                        Assert.That(q.z, Is.InRange(Floor.HatchNear, Floor.HatchFar), $"seat {seat}, {loops} loops: over the end at {q}");
+                        Vector3 off = q - tv.Screen;
+                        float ahead = Vector3.Dot(off, tv.Out), along = Vector3.Dot(off, tv.Right);
+                        Assert.IsFalse(ahead < -0.005f && ahead > -0.17f && along > -0.10f && along < 0.185f && off.y < 0.10f, $"seat {seat}, {loops} loops: through the TV at {q}");
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void TheSmallTvAndItsConsoleStandOnTheBar()
+        {
+            var tv = Floor.Tvs[1];
+            Assert.AreEqual(Floor.BarTop, tv.Console.y, 1e-5f);
+            Assert.Greater(tv.Screen.y - tv.Tall / 2f, Floor.BarTop);
+            foreach (var at in new[] { tv.Screen, tv.Console, tv.Port(0), tv.Port(1) })
+            {
+                Assert.That(at.x, Is.InRange(Floor.BarLeft, Floor.BarRight)); Assert.That(at.z, Is.InRange(Floor.HatchNear, Floor.HatchFar));
+            }
+            // Both who play there look into its glass, not along it.
+            foreach (var s in Floor.Seats)
+                if (s.Kind == Rest.Bar && s.Plays) Assert.Greater(Vector3.Dot(tv.Out, new Vector3(s.At.x - tv.Screen.x, 0f, s.At.y - tv.Screen.z).normalized), 0.7f, $"from {s.At}");
         }
 
         // ---- what lies about

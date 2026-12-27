@@ -331,7 +331,7 @@ public partial class GameManager
         shot = Shoot();
         int eyes = Eyes();
         bool free = over == Over.None && phase != Phase.Connecting;
-        if (shot == DenRoom.Shot.Room && eyes == 0 && !den.AtNook && ArcadePlayer < 0 && free) den.Swing(Controls.LocalSwing());
+        if (shot == DenRoom.Shot.Room && eyes == 0 && !den.Fixed && ArcadePlayer < 0 && free) den.Swing(Controls.LocalSwing());
         for (int p = 0; p < Party.Most; p++) if (free && den.ViewOf(p) >= 0) den.Look(p, Controls.LocalGlance(Devices(p)));
         den.Ours = 0;
         for (int p = 0; p < Party.Most; p++) if (Mine(p)) den.Ours |= 1 << p;
@@ -567,7 +567,7 @@ public partial class GameManager
         if (!den.Click(pixel, out var floor, out int tv) && pointed == Use.None) return;
         if (tv >= 0 && pointed == Use.None) { pointed = Use.Seat; pointedSeat = party.Pick(g, tv); if (pointedSeat < 0) return; }
         if (pointed == Use.None && own) return;
-        if (pointed == Use.None) { g.Set(Doing.Free); g.Seat = -1; clickTo = Floor.Clear(floor); clickFor = 4f; return; }
+        if (pointed == Use.None) { g.Set(Doing.Free); g.Seat = -1; clickTo = Floor.Clear(floor); clickFor = 9f; return; }
         // Whatever isn't walked to by itself is reached on foot first.
         if (pointed == Use.Seat || pointed == Use.Wardrobe || pointed == Use.Arcade || pointed == Use.Catalogue) { g.Set(Doing.Free); Do(Me, pointed, pointedSeat); return; }
         if (pointed == Use.Shelf) { ToShelf(g); return; }
@@ -575,7 +575,7 @@ public partial class GameManager
         foreach (var s in Floor.Spots)
         {
             if (Really(s.What, Me) != pointed) continue;
-            g.Set(Doing.Free); g.Seat = -1; clickTo = s.From; clickFor = 4f; clickUse = pointed;
+            g.Set(Doing.Free); g.Seat = -1; clickTo = s.From; clickFor = 9f; clickUse = pointed;
             return;
         }
     }
@@ -596,7 +596,8 @@ public partial class GameManager
             if (clickUse != Use.None) Do(Me, clickUse, -1);
             return Vector2.zero;
         }
-        return way.normalized * Mathf.Clamp(way.magnitude * 3f, 0.35f, 1f);
+        Vector2 next = Floor.Way(g.At, clickTo); // round what's in between
+        return next == clickTo ? way.normalized * Mathf.Clamp(way.magnitude * 3f, 0.35f, 1f) : (next - g.At).normalized;
     }
 
     /// <summary>Where a thing's label goes, and where to click it.</summary>
@@ -606,12 +607,12 @@ public partial class GameManager
         {
             case Use.Seat:
                 var s = Floor.Seats[seat];
-                return new Vector3(s.At.x, s.Kind == Rest.Couch ? 0.68f : s.Kind == Rest.Beanbag ? 0.5f : s.Kind == Rest.Stool ? 0.42f : 0.12f, s.At.y);
+                return new Vector3(s.At.x, s.Kind == Rest.Couch ? 0.68f : s.Kind == Rest.Beanbag ? 0.5f : s.Kind == Rest.Stool ? 0.42f : s.Kind == Rest.Bar ? Floor.BarHeight + 0.06f : 0.12f, s.At.y);
             case Use.Wardrobe: return new Vector3(2.55f, 1.25f, 2.3f);
-            case Use.Phone: return new Vector3(-2.72f, 0.72f, 0.66f);
+            case Use.Phone: var side = Floor.Thing("SideTable").At; return new Vector3(side.x - 0.13f, 0.72f, side.y + 0.05f);
             case Use.Boombox: return new Vector3(-1.02f, 1.75f, 2.3f);
             case Use.Shelf: return new Vector3(Floor.NookX, 1.22f, Floor.BoxOut);
-            case Use.Fridge: return new Vector3(Floor.FridgeX, 1.20f, Floor.FridgeFront);
+            case Use.Fridge: return Floor.ByCounter(new Vector3(Floor.FridgeX, 1.20f, Floor.FridgeFront));
             case Use.Lights: return new Vector3(-1.68f, 1.2f, 2.5f);
             case Use.Camera: return Floor.LedgeCam + new Vector3(0f, 0.10f, 0f);
             case Use.Album: return Floor.LedgeBook + new Vector3(0f, 0.10f, 0f);

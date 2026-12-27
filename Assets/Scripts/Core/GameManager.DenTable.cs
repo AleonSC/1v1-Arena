@@ -313,24 +313,24 @@ public partial class GameManager
         Pixel.Say(new Rect(34, h - 60, w - 68, 40), how, 34, Color.white, TextAnchor.MiddleLeft);
     }
 
-    /// <summary>The nook and the kitchen are behind whoever looks into the room: this says so, and takes you there.</summary>
+    /// <summary>The nook is behind whoever looks into the room, and the kitchen is easily missed: this says where they are, and takes you there.</summary>
     void DrawWayToNook(float w, float h)
     {
         var g = party.Guests[Me];
         nookButton = kitchenButton = default;
-        if (den.AtNook || Mathf.Abs(den.Yaw) > 50f || g.At.y < -Floor.Deep || g.Now != Doing.Free && g.Now != Doing.Greeting && g.Now != Doing.Walking || g.Now == Doing.Walking && (g.Goal == Use.Shelf || g.Goal == Use.Fridge)) return;
-        bool Way(ref Rect button, float x, string to)
+        if (den.AtNook || Mathf.Abs(den.Yaw) > 50f || g.At.y < -Floor.Deep || Floor.InKitchen(g.At) || g.Now != Doing.Free && g.Now != Doing.Greeting && g.Now != Doing.Walking || g.Now == Doing.Walking && (g.Goal == Use.Shelf || g.Goal == Use.Fridge)) return;
+        bool Way(ref Rect button, Vector3 to, string what, float up)
         {
-            if (!den.Find(new Vector3(x, 0.4f, -Floor.Deep + 0.6f), out var at)) return false;
-            button = new Rect(Mathf.Clamp(at.x / UI.Scale - 130f, 34f, w - 294f), h - 136f, 260f, 52f);
-            if (button.Overlaps(nookButton) && x != Floor.NookX) button.x = Mathf.Max(34f, nookButton.x - 280f);
-            bool go = Pixel.Button(button, to, 34);
+            if (!den.Find(to, out var at)) return false;
+            // The kitchen's button is over the doorway, the nook's at the bottom of the picture.
+            button = new Rect(Mathf.Clamp(at.x / UI.Scale - 130f, 34f, w - 294f), up > 0f ? Mathf.Clamp(at.y / UI.Scale - up, 110f, h - 210f) : h - 136f, 260f, 52f);
+            bool go = Pixel.Button(button, what, 34);
             Pixel.Edge(button);
             Pixel.Arrow(new Vector2(button.center.x, button.yMax + (Pixel.Tick(0.9f) ? 13f : 17f)), 18f, 2, Pixel.Gold);
             return go;
         }
-        if (Way(ref nookButton, Floor.NookX, "GAME NOOK")) ToShelf(g);
-        if (Way(ref kitchenButton, Floor.KitchenX, "KITCHEN")) ToFridge(g);
+        if (Way(ref nookButton, new Vector3(Floor.NookX, 0.4f, -Floor.Deep + 0.6f), "GAME NOOK", 0f)) ToShelf(g);
+        if (Way(ref kitchenButton, new Vector3(-Floor.Wide, Floor.HatchTall, (Floor.WayNear + Floor.WayFar) / 2f), "KITCHEN", 84f)) ToFridge(g);
     }
 
     // ------------------------------------------------------------------ keys and mouse at the table

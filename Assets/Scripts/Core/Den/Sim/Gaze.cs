@@ -75,7 +75,7 @@ namespace Den.Sim
                 case Doing.Snacking:
                     if (g.Clock < Kitchen.ShutAt) Toward(Floor.OnShelf(g.Snack) - eye, out yaw, out pitch);
                     else if (g.Clock < Kitchen.EatsAt(g.Snack)) Toward(Floor.InMicro - eye, out yaw, out pitch);
-                    else { yaw = 0f; pitch = 14f; }
+                    else { yaw = Floor.EatTurn; pitch = 14f; }
                     return true;
                 case Doing.Reading: case Doing.Closing: var book = Floor.Thing("Catalogue").At; Toward(new Vector3(book.x, 0f, book.y) - eye, out yaw, out pitch); return true;
                 case Doing.Mailing: Toward(Floor.MailSlot - eye, out yaw, out pitch); return true;

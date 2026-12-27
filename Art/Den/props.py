@@ -335,7 +335,7 @@ def TinyTv():
     m = Model('TinyTv'); SW, SH = PLAN['screen2'][3], PLAN['screen2'][4]; W, H, D = 0.285, 0.205, 0.17; ox, oz = 0.043, -0.004; red, cream, dark = '#c8322a', '#ece2c6', '#17171a'
     def loop(w, h, r, y, x=0.0, z=0.0): return [(px + x, y, pz + z) for px, pz in rounded(w, h, r)]
     loft(m, [loop(SW - 0.005, SH - 0.005, 0.017, 0.003), loop(SW, SH, 0.018, -0.003), loop(SW + 0.012, SH + 0.012, 0.022, -0.012), loop(SW + 0.018, SH + 0.018, 0.024, -0.013)][::-1], 'Plastic', dark, smooth=50)
-    loft(m, [loop(SW + 0.018, SH + 0.018, 0.024, -0.013), loop(W - 0.016, H - 0.016, 0.026, -0.013, ox, oz), loop(W - 0.004, H - 0.004, 0.028, -0.009, ox, oz)], 'Plastic', cream, smooth=35)
+    loft(m, [loop(SW + 0.018, SH + 0.018, 0.024, -0.013), loop(W - 0.016, H - 0.016, 0.026, -0.013, ox, oz), loop(W - 0.004, H - 0.004, 0.028, -0.009, ox, oz)][::-1], 'Plastic', cream, smooth=35)
     loft(m, [loop(W - 0.004, H - 0.004, 0.028, -0.009, ox, oz), loop(W, H, 0.030, -0.002, ox, oz), loop(W, H, 0.030, D * 0.7, ox, oz), loop(W - 0.02, H - 0.02, 0.03, D * 0.8, ox, oz), loop(W - 0.10, H - 0.07, 0.03, D, ox, oz)], 'Plastic', red, caps=(False, True), smooth=35)
     x = SW / 2 + 0.044
     for z, r in ((0.052, 0.018), (0.008, 0.018)):
@@ -372,16 +372,6 @@ def crate(m, W, D, H, c):
         for z in (0.02, 0.1, 0.18, 0.265): m.box((0, y * D / 2, z), (W, 0.012, 0.026), 'Plastic', c, bevel=0.003, seg=1)
         for k in range(5): m.box((-0.13 + k * 0.065, y * D / 2, H / 2), (0.012, 0.01, H - 0.02), 'Plastic', c)
     m.box((0, 0, 0.012), (W, D, 0.01), 'Plastic', c)
-
-
-def Crate():
-    """What the small TV stands on: comics and a few cartridges inside, a board on top."""
-    m = Model('Crate'); r = random.Random(12); crate(m, 0.38, 0.32, 0.28, '#2f6fb5')
-    z = 0.02
-    for k in range(9): m.box((r.uniform(-0.05, 0.02), r.uniform(-0.03, 0.02), z + 0.005), (0.20, 0.27, 0.009), 'Cloth', r.choice(['#d8483a', '#e8b33a', '#3a7ac8', '#efe8d4', '#4aa36a', '#7a4aa8']), rot=(0, 0, r.uniform(-9, 9))); z += 0.0098
-    for k in range(4): cartridge(m, (0.125, -0.10 + k * 0.045, 0.06), (0, 0, 90 + r.uniform(-8, 8)), r.choice(['#3a3a3e', '#26262a', '#7a2f2a']))
-    m.box((0, 0, 0.318), (0.42, 0.34, 0.014), 'Wood', '#8a5a34', bevel=0.003, seg=1)
-    return m
 
 
 def Records():
@@ -584,7 +574,7 @@ def Beanbag():
 
 
 def Trophies():
-    """The board over the couch. What stands on it is won: see Locker.Cups."""
+    """The board over the bar. What stands on it is won: see Locker.Cups."""
     m = Model('TrophyShelf'); W = 1.72
     m.box((0, 0.075, 0), (W, 0.17, 0.026), 'Wood', '#8d5a33', bevel=0.005)
     for x in (-0.62, 0.62): m.tube([(x, 0.15, -0.13), (x, 0.13, -0.05), (x, 0.03, -0.018)], 0.009, 'Steel', BRASS, seg=8, smooth_path=5); m.box((x, 0.157, -0.07), (0.022, 0.006, 0.14), 'Steel', BRASS, bevel=0.002, seg=1)
