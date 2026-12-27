@@ -9,7 +9,8 @@ namespace TrafficStop.Sim
         public Vector3 At;
         /// <summary>Metres round its middle that count as looking at it.</summary>
         public float Size = 0.11f;
-        public int Holds = 1;
+        /// <summary>How many packages go in.</summary>
+        public int Holds = 2;
         /// <summary>Built in: takes everybody a while to get into.</summary>
         public bool Hard;
         /// <summary>Seconds to put a package away; how likely that is to be heard.</summary>
@@ -31,18 +32,18 @@ namespace TrafficStop.Sim
             new Spot { Name = "Sun visor", At = new Vector3(-0.40f, 1.42f, 0.44f), Takes = 0.8f, Loud = 0.05f, Size = 0.14f },
             new Spot { Name = "Horn cap", At = new Vector3(-0.38f, 1.02f, 0.58f), Takes = 1.7f, Loud = 0.30f, Hard = true, Size = 0.12f },
             new Spot { Name = "Car radio", At = new Vector3(0f, 0.96f, 0.80f), Takes = 1.8f, Loud = 0.25f, Hard = true },
-            new Spot { Name = "Glovebox", At = new Vector3(0.42f, 0.84f, 0.80f), Holds = 2, Takes = 1.0f, Loud = 0.30f, Size = 0.17f },
+            new Spot { Name = "Glovebox", At = new Vector3(0.42f, 0.84f, 0.80f), Holds = 3, Takes = 1.0f, Loud = 0.30f, Size = 0.17f },
             new Spot { Name = "Burger box", At = new Vector3(0.34f, 1.18f, 0.94f), Takes = 0.7f, Loud = 0.05f },
             new Spot { Name = "Dome light", At = new Vector3(0f, 1.45f, 0.16f), Takes = 1.9f, Loud = 0.15f, Hard = true },
-            new Spot { Name = "Armrest", At = new Vector3(0f, 0.72f, 0.02f), Holds = 2, Takes = 1.1f, Loud = 0.20f, Size = 0.13f },
+            new Spot { Name = "Armrest", At = new Vector3(0f, 0.72f, 0.02f), Holds = 3, Takes = 1.1f, Loud = 0.20f, Size = 0.13f },
             new Spot { Name = "Door panel", At = new Vector3(-0.83f, 0.80f, 0.42f), Takes = 2.0f, Loud = 0.25f, Hard = true, Size = 0.15f },
             new Spot { Name = "Under your seat", At = new Vector3(-0.38f, 0.44f, 0.36f), Takes = 1.0f, Loud = 0.10f, Size = 0.14f },
-            new Spot { Name = "Under the other seat", At = new Vector3(0.38f, 0.42f, 0.38f), Holds = 2, Takes = 1.3f, Loud = 0.10f, Size = 0.15f },
+            new Spot { Name = "Under the other seat", At = new Vector3(0.38f, 0.42f, 0.38f), Holds = 3, Takes = 1.3f, Loud = 0.10f, Size = 0.15f },
             new Spot { Name = "Headrest", At = new Vector3(0.38f, 1.30f, -0.14f), Takes = 1.6f, Loud = 0.10f, Hard = true, Size = 0.13f },
             new Spot { Name = "Mr. Huggles", At = new Vector3(0.02f, 0.86f, -0.80f), Takes = 1.8f, Loud = 0.35f, Hard = true, Size = 0.17f },
             new Spot { Name = "Giant soda", At = new Vector3(0f, 0.80f, 0.42f), Takes = 0.8f, Loud = 0.15f },
             new Spot { Name = "Other door", At = new Vector3(0.83f, 0.80f, 0.42f), Takes = 2.1f, Loud = 0.25f, Hard = true, Size = 0.15f },
-            new Spot { Name = "Cool box", At = new Vector3(0.46f, 0.76f, -0.76f), Holds = 2, Takes = 1.3f, Loud = 0.25f, Size = 0.18f },
+            new Spot { Name = "Cool box", At = new Vector3(0.46f, 0.76f, -0.76f), Holds = 3, Takes = 1.3f, Loud = 0.25f, Size = 0.18f },
             new Spot { Name = "Mirror", At = new Vector3(0f, 1.35f, 0.50f), Takes = 0.9f, Loud = 0.10f },
         };
 
