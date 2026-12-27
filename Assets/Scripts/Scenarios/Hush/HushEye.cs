@@ -10,12 +10,14 @@ namespace Hushed
         public float Zoom = 56f;
         /// <summary>Knocks that wear off: up, in degrees, and to the side.</summary>
         public float Kick, Roll;
-        public Quaternion Turn => Quaternion.LookRotation(Look.sqrMagnitude > 1e-6f ? Look : Vector3.forward) * Quaternion.Euler(-Kick, 0f, Roll);
+        public Quaternion Turn => Quaternion.LookRotation(Look.sqrMagnitude > 1e-6f ? Look : Vector3.forward, Vector3.up) * Quaternion.Euler(-Kick, 0f, Roll);
 
         const float Wide = 56f;
-        /// <summary>How far to the side of their head the camera hangs in the carriage.</summary>
-        const float Beside = 0.74f;
-        float hurry, circle = float.NaN, shoulder = 1f, over = 1f;
+        /// <summary>How far to the side of their head the camera hangs in the carriage, and how far behind it.</summary>
+        const float Beside = 0.60f, Behind = 0.27f;
+        /// <summary>There's a pole by the door, 0.8 from the middle: it stays behind the camera.</summary>
+        const float PoleAt = 0.70f;
+        float hurry, circle = float.NaN;
         bool riding;
 
         static float Soft(float quick, float dt) => 1f - Mathf.Exp(-quick * dt);
@@ -33,39 +35,34 @@ namespace Hushed
             Zoom = Mathf.Lerp(Wide, 44f, me.Ready) + 6f * hurry;
         }
 
-        /// <summary>Over whichever shoulder there is room for, so that neither a wall nor their own back hides the other one.</summary>
+        /// <summary>Close over their right shoulder, one more head in the crowd: near enough to see both pairs of hands.</summary>
         void Ride(HushState s, Seat me, Seat foe, float dt)
         {
-            Vector2 to = foe.At - me.At;
-            float yaw = to.sqrMagnitude > 0.01f ? Geo.YawOf(to) : me.Yaw;
-            Vector2 ahead = Geo.Heading(yaw), right = Geo.RightOf(yaw), back = me.At - ahead * 1.5f;
-            float Space(float side) => 0.95f - Mathf.Abs((back + right * (side * Beside)).x);
-            if (!riding) { shoulder = Space(1f) >= Space(-1f) - 0.2f ? 1f : -1f; over = shoulder; }
-            else if (Space(shoulder) < -0.12f && Space(-shoulder) > Space(shoulder) + 0.3f) shoulder = -shoulder;
-            over = Mathf.MoveTowards(over, shoulder, dt * 3.2f);
-            var at = back + right * (over * Beside);
-            // Between the seats and in front of those at the end of the carriage.
-            at.x = Mathf.Clamp(at.x, -0.95f, 0.95f); at.y = Mathf.Clamp(at.y, -Carriage.CrowdFrom + 0.42f, Carriage.CrowdFrom - 0.42f);
-            float sway = Mathf.Sin(s.Time * 1.7f) * 0.012f + Mathf.Sin(s.Time * 7.3f) * 0.004f;
-            var eye = new Vector3(at.x + sway, 1.78f + Mathf.Abs(Mathf.Sin(s.Time * 8.1f)) * 0.004f, at.y);
-            var aim = Geo.Up(Vector2.Lerp(me.At, foe.At, 0.75f), 1.2f) - eye;
-            float k = riding ? Soft(9f, dt) : 1f;
+            // Along the carriage, never across it: they don't change ends.
+            float ahead = Mathf.Abs(Geo.Wrap(me.Yaw)) < 90f ? 1f : -1f;
+            var rock = Carriage.Rock(s.Time);
+            var mid = Vector2.Lerp(me.At, foe.At, 0.5f);
+            var eye = new Vector3(me.At.x * 0.6f + ahead * Beside + rock.x * 0.012f, 1.66f + Mathf.Abs(Mathf.Sin(s.Time * 8.1f)) * 0.003f, ahead * Mathf.Max(ahead * me.At.y - Behind, -PoleAt));
+            var aim = Geo.Up(Vector2.Lerp(mid, foe.At, 0.35f), 1.12f) + new Vector3(ahead * 0.02f, 0f, 0f) - eye;
+            float k = riding ? Soft(8f, dt) : 1f;
             At = Vector3.Lerp(At, eye, k);
-            Look = Vector3.Slerp(Look.normalized, aim.normalized, riding ? Soft(11f, dt) : 1f);
-            Zoom = Mathf.Lerp(Zoom, me.Act == Act.Lock ? 50f : 60f, k);
+            Look = Vector3.Slerp(Look.normalized, aim.normalized, riding ? Soft(9f, dt) : 1f);
+            Zoom = Mathf.Lerp(Zoom, 60f, k);
         }
+
+        /// <summary>Whether somebody on the train stands so that they would fill the picture.</summary>
+        public static bool InTheWay(Vector2 eye, Vector2 who) => (who - eye).magnitude < 0.44f;
 
         /// <summary>It's over: round whoever is on the floor, slowly.</summary>
         public void Leave(HushState s, Vector3 at, Vector3 winner, float t, float dt)
         {
             if (s.Riding)
             {
-                // Past whoever is on the floor, towards whoever isn't, if there's room for that.
-                float side = Mathf.Sign(at.z - winner.z + 1e-3f), end = Carriage.CrowdFrom - 0.5f;
-                if (end - at.z * side < 1.3f) side = -side;
-                var spot = new Vector3(Mathf.Clamp(-winner.x, -0.7f, 0.7f), 1.5f + 0.05f * t, Mathf.Clamp(at.z + side * (2f + 0.12f * t), -end, end));
-                At = Vector3.Lerp(At, spot, Soft(2.2f, dt)); Look = Vector3.Slerp(Look.normalized, (at + Vector3.up * 0.45f - At).normalized, Soft(4f, dt));
-                Zoom = Mathf.Lerp(Zoom, 52f, Soft(2f, dt));
+                // Up and back into the crowd, with both of them in sight: one stands there, the other seems to have dozed off.
+                float mid = Mathf.Lerp(at.z, winner.z, 0.5f), side = Mathf.Sign(At.z - mid + 1e-3f); // from the end they were already at
+                var spot = new Vector3(-0.74f * side, 1.72f, mid + side * (1.0f + 0.04f * t));
+                At = Vector3.Lerp(At, spot, Soft(2.2f, dt)); Look = Vector3.Slerp(Look.normalized, (Vector3.Lerp(at, winner, 0.4f) + Vector3.up * 1.05f - At).normalized, Soft(3f, dt));
+                Zoom = Mathf.Lerp(Zoom, 60f, Soft(2f, dt));
                 return;
             }
             var from = at + Vector3.up * 1.2f;

@@ -11,10 +11,10 @@ namespace Hushed
     public enum HushNoise
     {
         Prowl, Nerves, Blades, // the music
-        Murmur, Vent, Roar, Rails, Heart, Grind, // loops
+        Murmur, Vent, Roar, Rails, Heart, // loops
         Pfft1, Pfft2, Shell, Dry, MagOut, MagIn, Flesh1, Flesh2, Lining, Tile1, Tile2, LampOut, WindowOut, Gasp1, Gasp2, Scream, Step1, Step2, Step3,
         Chime, Doors, Brakes, Whistle, Stare, Relief, Cloth,
-        Draw, Swish1, Swish2, Thrust, Cut1, Cut2, Stab, Clang1, Clang2, Parry, Grunt1, Grunt2, Fall, PowerDown, PowerUp, Won, Lost, Tick,
+        Draw, Swish1, Swish2, Cut1, Cut2, Clang1, Clang2, Parry, Grunt1, Grunt2, Fall, PowerDown, PowerUp, Won, Lost, Tick,
         Count
     }
 
@@ -211,9 +211,6 @@ namespace Hushed
                         return Drive(a.Low * 2.4f + b.Low * 0.34f + c.Band * 0.05f * (1 + Sin(0.625f * t)) + v * 0.8f + Sin(98 * t + 0.02f * Sin(5 * t)) * 0.09f);
                     });
                 case HushNoise.Heart: return HeistSynth.Round(0.9f, 0.9f, t => { float k = (t - 0.27f + 0.9f) % 0.9f, m = (t - 0.52f + 0.9f) % 0.9f; return Drive(Sin(46 * k + 0.5f * (1 - Exp(-k * 30))) * Exp(-k * 16) * 1.8f + Sin(52 * m) * Exp(-m * 20) * 1.1f); });
-                case HushNoise.Grind: // edge on edge
-                    a = new Filter(3600, 5); b = new Filter(5900, 6);
-                    return HeistSynth.Round(1.5f, 0.6f, t => { p += (hiss.Next() - p) * 0.004f; float w = hiss.Next() * (0.4f + 14 * Math.Abs(p)); a.Run(w); b.Run(w); return a.Band + b.Band * 0.7f; });
 
                 // ---- The pistol
                 case HushNoise.Pfft1: return Pfft(0.9f, 150, 11);
@@ -283,9 +280,7 @@ namespace Hushed
                 case HushNoise.Draw: a = new Filter(5200, 4); return HeistSynth.One(0.6f, 0.7f, t => { if (((int)(t * Synth.Rate) & 31) == 0) a.Tune(3200 + 5200 * Clamp01(t * 3.4f), 4); a.Run(hiss.Next()); float d = Math.Max(0, t - 0.25f); return a.Band * Clamp01(t * 14) * (t < 0.27f ? 1 : Exp(-d * 24)) + (t > 0.25f ? (Sin(4100 * d) + Sin(6350 * d) * 0.6f) * Exp(-d * 9) * 0.3f : 0); });
                 case HushNoise.Swish1: return Air(0.22f, 0.7f, 900, 3600, 41);
                 case HushNoise.Swish2: return Air(0.24f, 0.7f, 800, 3000, 42);
-                case HushNoise.Thrust: return Air(0.30f, 0.75f, 500, 2100, 43);
                 case HushNoise.Cut1: case HushNoise.Cut2: { float up = noise == HushNoise.Cut1 ? 1 : 0.86f; a = new Filter(2400 * up, 1.2f); b = new Filter(500 * up, 1); return HeistSynth.One(0.30f, 0.85f, t => { float w = hiss.Next(); if (((int)(t * Synth.Rate) & 31) == 0) a.Tune((2900 - 4200 * t) * up + 400, 1.2f); a.Run(w); b.Run(w); return a.Band * Exp(-t * 17) * Clamp01(t * 200) * 1.2f + b.Band * Exp(-t * 26) + Sin(120 * t) * Exp(-t * 32) * 0.7f; }); }
-                case HushNoise.Stab: a = new Filter(1500, 1); b = new Filter(330, 0.9f); return HeistSynth.One(0.42f, 0.95f, t => { float w = hiss.Next(); a.Run(w); b.Run(w); return Drive(Sin(76 * t + 0.7f * (1 - Exp(-t * 30))) * Exp(-t * 15) * 1.8f + b.Low * Exp(-t * 20) * 1.6f + a.Band * Exp(-t * 30) * 1.2f); });
                 case HushNoise.Clang1: return Steel(0.55f, 0.75f, 1480, 15, 1.4f, 51);
                 case HushNoise.Clang2: return Steel(0.55f, 0.75f, 1730, 17, 1.4f, 52);
                 case HushNoise.Parry: return Steel(1.3f, 0.85f, 2090, 5, 1.8f, 53);

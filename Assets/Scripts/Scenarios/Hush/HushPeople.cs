@@ -65,14 +65,14 @@ namespace Hushed
         /// <summary>A spot on the body as it was made, wherever that has gone.</summary>
         public Vector3 On(int joint, Vector3 made) => Root.position + Root.rotation * (Pose.Joint[joint] + Pose.Turn[joint] * (made - Pose.Rest[joint]));
 
-        public enum Held { Gun, Knife, Phone, Camera }
+        public enum Held { Gun, Knife, Phone }
 
         /// <summary>Puts something in the right hand for good. It turns with the hand.</summary>
         public HushModel Give(string thing, Held how)
         {
             var m = HushLook.Add(thing, null);
             Vector3 f = HushPose.Fingers(1f), p = HushPose.Palm(1f), at = Pose.Grip(HushPose.HandR);
-            var turn = how == Held.Gun ? Bend.Frame(f, Vector3.forward) : how == Held.Knife ? Bend.Frame(Vector3.forward, -f) : how == Held.Phone ? Bend.Frame(f, p) : Bend.Frame(Vector3.Cross(f, p), -p);
+            var turn = how == Held.Gun ? Bend.Frame(f, Vector3.forward) : how == Held.Knife ? Bend.Frame(Vector3.forward, -f) : Bend.Frame(f, p);
             if (whole)
             {
                 var hand = bones[HushPose.HandR];
@@ -87,7 +87,7 @@ namespace Hushed
         }
     }
 
-    /// <summary>Everybody who has nothing to do with it: on the platform, and squeezed against the ends of the carriage.</summary>
+    /// <summary>Everybody who has nothing to do with it: on the platform, and packed into the carriage with them.</summary>
     public sealed class HushCrowd
     {
         static readonly string[] Kinds = { "Overcoat", "Lady", "Puffer", "Hoodie", "Trench", "Beret", "Suit", "Denim" };
@@ -114,10 +114,10 @@ namespace Hushed
 
         readonly Transform root;
         readonly One[] all = new One[Rules.People];
-        readonly List<(HushPerson body, Vector3 at, float yaw, float own, bool films, HushModel phone)> aboard = new List<(HushPerson, Vector3, float, float, bool, HushModel)>();
+        readonly HushRiders riders = new HushRiders();
         int dressed = int.MinValue;
 
-        public HushCrowd(Transform root, Transform carriage)
+        public HushCrowd(Transform root)
         {
             this.root = root;
             for (int i = 0; i < all.Length; i++)
@@ -125,15 +125,6 @@ namespace Hushed
                 bool police = i >= Rules.Sitters && i < Rules.Sitters + Rules.Police;
                 all[i] = new One { Body = new HushPerson(police ? "Police" : Kinds[(i * 5 + i / 8) % Kinds.Length], root), Own = (i * 0.618034f + 0.13f) % 1f };
                 all[i].Body.Model.Show(false);
-            }
-            // The last ones to get on with them wish they hadn't.
-            for (int i = 0; i < 10; i++)
-            {
-                float end = i < 5 ? -1f : 1f; int k = i % 5;
-                var at = new Vector3(new[] { -0.72f, 0f, 0.70f, -0.34f, 0.40f }[k] + end * 0.05f, 0f, end * (k < 3 ? Carriage.CrowdFrom - 0.14f : Carriage.CrowdFrom + 0.26f));
-                var body = new HushPerson(Kinds[(i * 3 + 1) % Kinds.Length], carriage);
-                bool films = k == 3 || i == 6;
-                aboard.Add((body, at, (end > 0f ? 180f : 0f) + (i * 37 % 40 - 20), (i * 0.618034f + 0.31f) % 1f, films, films ? body.Give("Phone", HushPerson.Held.Camera) : null));
             }
         }
 
@@ -159,7 +150,6 @@ namespace Hushed
                 o.Case?.Tint(Color.white, Color.white, Color.white, Color.white, Color.Lerp(c[4], c[0], 0.35f));
                 if (sits && i % 2 == 1 && o.Paper == null) { o.Paper = HushLook.Add("Paper", root); o.Paper.Tint(Color.white, Color.white, Color.white, Color.white, Color.white); o.Paper.Show(false); }
             }
-            for (int i = 0; i < aboard.Count; i++) { var c = Clothes((i * 3 + 1) % Kinds.Length); aboard[i].body.Model.Tint(c[0], c[1], c[2], c[3], c[4]); }
         }
 
         public void Update(HushState s, HushFx fx, float dt)
@@ -177,7 +167,7 @@ namespace Hushed
                 bool phone = p.Mood == Mood.Phone;
                 var d = new HushPose.Doing
                 {
-                    Way = o.Body.Way, Speed = o.Body.Speed, Far = o.Body.Far, Look = Geo.Wrap(p.Gaze - p.Yaw), Time = s.Time, Own = o.Own, Mood = p.Mood, Habit = o.Habit, Sits = p.Sits, Reads = o.Paper != null,
+                    Way = o.Body.Way, Speed = o.Body.Speed, Far = o.Body.Far, Look = Geo.Wrap(p.Gaze - p.Yaw), Time = s.Time, Own = o.Own, Mood = p.Mood, Habit = o.Habit, Sits = p.Sits, Reads = i < Rules.Sitters && o.Paper != null,
                     // Stairs go up towards the middle of the platform.
                     Climb = p.Up > 0f ? Station.StairsSteep * (Mathf.Abs(Geo.Wrap(p.Yaw - (p.FarEnd ? 180f : 0f))) < 90f ? 1f : -1f) : 0f,
                 };
@@ -186,15 +176,12 @@ namespace Hushed
                 if (phone && o.Phone == null) o.Phone = o.Body.Give("Phone", HushPerson.Held.Phone);
                 o.Phone?.Show(o.Phoning = phone);
                 if (o.Case != null) Trail(o, p, dt);
-                if (o.Paper != null)
+                if (o.Paper != null && i < Rules.Sitters)
                 {
                     o.Paper.Show(o.Reading = !phone && p.Mood < Mood.Scared);
-                    if (o.Reading)
-                    {
-                        var between = (o.Body.On(HushPose.HandL, o.Body.Pose.Grip(HushPose.HandL)) + o.Body.On(HushPose.HandR, o.Body.Pose.Grip(HushPose.HandR))) * 0.5f;
-                        o.Paper.Root.SetPositionAndRotation(between + o.Body.Root.rotation * new Vector3(0f, 0.02f, 0.05f), o.Body.Root.rotation * Quaternion.Euler(16f, 0f, 0f));
-                    }
+                    if (o.Reading) Read(o);
                 }
+                else if (o.Reading) o.Paper.Show(o.Reading = false); // left over from the train
                 fx.Shadow(o.Body.Root.position, p.Sits ? 0.5f : 0.42f, 0.62f);
             }
         }
@@ -218,30 +205,52 @@ namespace Hushed
             o.Case.Root.SetPositionAndRotation(Vector3.Lerp(o.Case.Root.position, at, k), Quaternion.Slerp(o.Case.Root.rotation, turn, k));
         }
 
+        /// <summary>The paper goes where the hands are.</summary>
+        static void Read(One o)
+        {
+            var between = (o.Body.On(HushPose.HandL, o.Body.Pose.Grip(HushPose.HandL)) + o.Body.On(HushPose.HandR, o.Body.Pose.Grip(HushPose.HandR))) * 0.5f;
+            o.Paper.Root.SetPositionAndRotation(between + o.Body.Root.rotation * new Vector3(0f, 0.02f, 0.05f), o.Body.Root.rotation * Quaternion.Euler(16f, 0f, 0f));
+        }
+
+        /// <summary>The same people as on the platform, but for the police: they stay there.</summary>
+        static int Aboard(int rider) => rider < Rules.Sitters ? rider : rider + Rules.Police;
+
         void Ride(HushState s, HushFx fx, float dt)
         {
-            foreach (var o in all) Hide(o); // they stay on the platform
-            float thrill = Mathf.Clamp01(1.4f - Mathf.Min(s.Seats[0].SinceHurt, s.Seats[1].SinceHurt));
-            foreach (var (body, at, yaw, own, films, phone) in aboard)
+            riders.Update(s, dt);
+            for (int i = Rules.Sitters; i < Rules.Sitters + Rules.Police; i++) Hide(all[i]);
+            for (int i = Aboard(riders.All.Length); i < all.Length; i++) Hide(all[i]);
+            for (int i = 0; i < riders.All.Length; i++)
             {
-                body.Place(at, yaw, dt);
-                body.Pose.Cower(own, s.Time, films, 0.4f + thrill, dt);
-                body.Apply();
-                fx.Shadow(at, 0.42f, 0.7f);
+                var r = riders.All[i]; var o = all[Aboard(i)];
+                o.Away = false;
+                o.Case?.Show(false);
+                o.Body.Place(Geo.Up(r.At, 0f), r.Seat.Yaw, dt);
+                var d = riders.Doing(r, s.Time, o.Body.Pose.Size, o.Body.Way, o.Body.Speed, o.Body.Far);
+                o.Body.Pose.Person(d, dt);
+                o.Body.Apply();
+                o.Phoning = d.Mood == Mood.Phone; o.Reading = d.Reads;
+                if (o.Phoning && o.Phone == null) o.Phone = o.Body.Give("Phone", HushPerson.Held.Phone);
+                if (o.Reading)
+                {
+                    if (o.Paper == null) { o.Paper = HushLook.Add("Paper", root); o.Paper.Tint(Color.white, Color.white, Color.white, Color.white, Color.white); }
+                    Read(o);
+                }
+                fx.Shadow(o.Body.Root.position, r.Seat.Sits ? 0.5f : 0.42f, 0.7f);
             }
         }
 
         /// <summary>Hides whoever would fill a camera's whole picture.</summary>
         public void Clear(Vector3 eye, Vector3 player, bool riding)
         {
-            if (riding) return;
             var to = Geo.Flat(player); var from = Geo.Flat(eye);
             foreach (var o in all)
             {
                 if (o.Away) continue;
-                float off = Geo.Off(Geo.Flat(o.Body.Root.position), from, to, out float along);
-                bool shown = !(off < 0.36f && along < 0.8f && o.Body.Root.position.y < 0.5f);
-                o.Body.Model.Show(shown); o.Case?.Show(shown); o.Phone?.Show(shown && o.Phoning); o.Paper?.Show(shown && o.Reading);
+                bool shown;
+                if (riding) shown = !HushEye.InTheWay(from, Geo.Flat(o.Body.Root.position));
+                else shown = !(Geo.Off(Geo.Flat(o.Body.Root.position), from, to, out float along) < 0.36f && along < 0.8f && o.Body.Root.position.y < 0.5f);
+                o.Body.Model.Show(shown); o.Case?.Show(shown && !riding); o.Phone?.Show(shown && o.Phoning); o.Paper?.Show(shown && o.Reading);
             }
         }
 

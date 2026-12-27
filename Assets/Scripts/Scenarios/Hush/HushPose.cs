@@ -264,7 +264,7 @@ namespace Hushed
         // ---------------------------------------------------------------- everybody
 
         /// <summary>How they pass the time.</summary>
-        public enum Habit { None, Pockets, Folded, Strap, Case }
+        public enum Habit { None, Pockets, Folded, Strap, Case, Loop }
 
         public struct Doing
         {
@@ -272,7 +272,10 @@ namespace Hushed
             public float Speed, Far, Climb, Look, Time, Own;
             public Mood Mood;
             public Habit Habit;
-            public bool Sits, Reads;
+            public bool Sits, Reads, Dozes;
+            /// <summary>On the train: how it rocks them (right, ahead), and the loop their left hand holds on to.</summary>
+            public Vector2 Rock;
+            public Vector3 Loop;
         }
 
         public void Person(in Doing d, float dt)
@@ -317,11 +320,17 @@ namespace Hushed
                         break;
                 }
             }
+            if (d.Dozes)
+            {
+                // Chin on the chest; now and then it comes up a little, and sinks again.
+                float nod = Mathf.Max(0f, Mathf.Sin(d.Time * 0.55f + d.Own * 30f) - 0.75f) * 4f, tilt = d.Own < 0.5f ? 9f : -9f;
+                Back_(Neck, 20f - 9f * nod, 0f, tilt); Back_(Head, 22f - 12f * nod, 0f, tilt * 0.8f); Lean(Chest, 4f);
+            }
             if (d.Mood == Mood.Phone)
             {
                 Lean(Neck, 13f); Lean(Head, 17f); Lean(Chest, 4f);
                 Hand(1, 0.085f, 1.20f, 0.24f, 0.7f, 0.8f); Hold(1, new Vector3(-0.35f, 0.66f, 0.66f), new Vector3(-0.1f, 0.7f, -0.7f));
-                if (d.Own > 0.5f) { Hand(0, -0.075f, 1.17f, 0.24f, 0.7f, 0.8f); Hold(0, new Vector3(0.5f, 0.55f, 0.6f), new Vector3(0.3f, 0.7f, -0.7f)); }
+                if (d.Own > 0.5f && d.Habit != Habit.Loop) { Hand(0, -0.075f, 1.17f, 0.24f, 0.7f, 0.8f); Hold(0, new Vector3(0.5f, 0.55f, 0.6f), new Vector3(0.3f, 0.7f, -0.7f)); }
             }
             else if (d.Mood == Mood.Curious && !d.Sits) { Lean(Neck, -2f); Lean(Hips, 0f, d.Look * 0.12f); }
             if (d.Mood == Mood.Hurt)
@@ -337,37 +346,33 @@ namespace Hushed
                 for (int k = 0; k < 2; k++) { float s = arms[k].Side; Hand(k, s * 0.17f, 1.60f, 0.13f, 1f, 0.4f); Hold(k, new Vector3(-s * 0.5f, 0.8f, -0.2f), new Vector3(-s, 0f, -0.4f)); }
                 quick = 12f;
             }
+            if (d.Habit == Habit.Loop)
+            {
+                Hand(0, d.Loop.x, d.Loop.y, d.Loop.z, 1f, 0.5f); Hold(0, new Vector3(0.1f, 0.55f, 0.8f), new Vector3(0.1f, -0.8f, 0.55f));
+                Lean(Chest, 0f, 0f, 3f);
+            }
+            Sway(d.Rock, d.Sits ? 0.5f : d.Habit == Habit.Loop ? 1.2f : 0.9f);
             Solve(dt, quick);
         }
 
-        /// <summary>One of those squeezed against the end of the carriage.</summary>
-        public void Cower(float own, float time, bool films, float thrill, float dt)
+        /// <summary>Goes with the carriage: the hips a little, the head hardly.</summary>
+        void Sway(Vector2 rock, float much)
         {
-            Begin();
-            Walk(Vector2.zero, 0f, 0f, dt, own, time);
-            float shake = Mathf.Sin(time * 23f + own * 40f) * 0.6f * thrill, low = films ? 0.04f : 0.10f + 0.16f * Mathf.Repeat(own * 7f, 1f);
-            shift += new Vector3(0f, -low, -0.06f);
-            Back_(Hips, 6f, 0f, shake); Back_(Spine, 4f); Back_(Chest, 6f, (own - 0.5f) * 20f, shake); Back_(Neck, -4f, (0.5f - own) * 14f); Back_(Head, -5f);
-            for (int k = 0; k < 2; k++)
-            {
-                float s = arms[k].Side;
-                Foot(k, s * 0.13f, 0.08f, k == 0 ? 0.08f : -0.10f, 0f, s * 12f);
-                if (films) { Hand(k, s * 0.055f, 1.47f, 0.32f, 0.9f, 1f); Hold(k, new Vector3(-s * 0.35f, 0.9f, 0.25f), new Vector3(-s * 0.4f, -0.1f, k == 1 ? -0.9f : -0.7f)); }
-                else if (own < 0.55f) { Hand(k, s * 0.15f, 1.36f, 0.24f, 0.9f, 1f); Hold(k, new Vector3(-s * 0.2f, 0.95f, 0f), new Vector3(0f, 0f, 1f)); }
-                else { Hand(k, s * 0.10f, 1.50f, 0.13f, 1f, 1f); Hold(k, new Vector3(-s * 0.5f, 0.8f, -0.1f), new Vector3(-s * 0.3f, 0f, -1f)); }
-            }
-            Solve(dt, 7f);
+            shift += new Vector3(rock.x * 0.022f, 0f, rock.y * 0.016f) * much;
+            Lean(Hips, rock.y * 1.2f * much, 0f, -rock.x * 1.6f * much); Lean(Spine, rock.y * 0.8f * much, 0f, -rock.x * 1.3f * much);
+            Lean(Neck, -rock.y * 0.9f * much, 0f, rock.x * 1.2f * much); Lean(Head, -rock.y * 0.7f * much, 0f, rock.x * 1.1f * much);
         }
 
         // ---------------------------------------------------------------- the two players
 
-        /// <summary>fallen: seconds since they lost, 0 while they haven't. caught: by the police.</summary>
-        public void Gunman(Seat s, Vector2 way, float speed, float far, float time, float fallen, bool caught, float dt)
+        /// <summary>aside: how far to the right of where the body faces they look. fallen: seconds since they lost, 0 while they haven't. caught: by the police.</summary>
+        public void Gunman(Seat s, float aside, Vector2 way, float speed, float far, float time, float fallen, bool caught, float dt)
         {
             Begin();
             Walk(way, speed, far, dt, 0f, time);
             float look = Mathf.Clamp(s.Pitch, -40f, 40f), quick = 14f;
-            Lean(Neck, -look * 0.35f); Lean(Head, -look * 0.45f);
+            aside = Mathf.Clamp(aside, -75f, 75f);
+            Lean(Neck, -look * 0.35f, aside * 0.35f); Lean(Head, -look * 0.45f, aside * 0.45f); Lean(Chest, 0f, aside * 0.12f);
             float shot = s.SinceShot, up = Mathf.Max(s.Ready, 1f - Bend.Ease(0.45f, 0.8f, shot));
             if (up > 0.01f)
             {
@@ -440,129 +445,138 @@ namespace Hushed
         }
 
         /// <summary>
-        /// With a knife. foe: how far away the other is; push: how the lock stands, 1 = nearly won; ride: seconds since the doors
-        /// closed; won: seconds since they won, 0 while they haven't.
+        /// With a knife, in a crowd: upright, elbows in, everything below the chest. rock: how the carriage rocks them (right, ahead);
+        /// ride: seconds since the doors closed; won: seconds since they won, 0 while they haven't.
         /// </summary>
-        public void Knifer(Seat s, Vector2 way, float speed, float far, float time, float ride, float foe, float push, float won, float dt)
+        public void Knifer(Seat s, Vector2 way, float speed, float far, float time, Vector2 rock, float ride, float won, float dt)
         {
             Begin();
-            Walk(way, speed, far, dt, 0f, time, 0f, 0.13f);
-            float quick = 16f, step = 60f, sway = Mathf.Sin(time * 1.9f), draw = Bend.Ease(0.35f, 1f, ride) * (1f - Bend.Ease(0.3f, 0.9f, won)), t = s.T;
-            // Sideways on, low, the left foot ahead.
+            Walk(way, speed, far, dt, 0f, time, 0f, 0.11f);
+            float quick = 15f, step = 60f, draw = Bend.Ease(0.35f, 1f, ride) * (1f - Bend.Ease(0.35f, 0.95f, won)), t = s.T, breath = Mathf.Sin(time * 2.3f);
+            // One foot ahead, knees soft, the right side turned a little away.
             float still = 1f - moving;
-            for (int k = 0; k < 2; k++) { legs[k].At += new Vector3(0f, 0f, (k == 0 ? 0.17f : -0.17f) * draw * Mathf.Lerp(0.35f, 1f, still)); }
-            shift.y -= 0.055f * draw;
-            Lean(Hips, 3f * draw, 14f * draw); Lean(Spine, 6f * draw, 2f * draw); Lean(Chest, 6f * draw, -4f * draw + sway * 1.5f); Lean(Neck, -6f * draw, -5f * draw); Lean(Head, -8f * draw, -7f * draw);
-            Vector3 blade = new Vector3(-0.28f, 0.35f, 0.9f), edge = new Vector3(-0.5f, -0.6f, 0f), hand = new Vector3(0.20f, 1.12f + sway * 0.008f, 0.27f);
-            var other = new Vector3(-0.13f, 1.25f, 0.26f);
-            float out_ = 0.6f;
+            for (int k = 0; k < 2; k++) legs[k].At += new Vector3(0f, 0f, (k == 0 ? 0.11f : -0.11f) * draw * Mathf.Lerp(0.4f, 1f, still));
+            shift.y -= 0.03f * draw;
+            Lean(Hips, 1f * draw, 9f * draw); Lean(Spine, 2f * draw, 2f * draw); Lean(Chest, (3f + breath * 0.7f) * draw, -2f * draw); Lean(Neck, 1f * draw, -4f * draw); Lean(Head, 1f * draw, -5f * draw);
+            // The knife low by the ribs, the other forearm across in front of it.
+            Vector3 blade = new Vector3(-0.22f, 0.16f, 0.96f), edge = new Vector3(-1f, -0.2f, 0f), hand = new Vector3(0.175f, 1.075f + breath * 0.004f, 0.215f);
+            Vector3 other = new Vector3(-0.085f, 1.165f + breath * 0.004f, 0.255f), palm = new Vector3(0.35f, -0.2f, -0.9f), fingers = new Vector3(0.9f, 0.4f, 0.1f);
+            float out_ = 0.32f, outer = 0.45f;
             if (draw < 1f)
             {
-                var side = new Vector3(0.245f, 0.90f, 0f);
-                hand = Vector3.Lerp(side, hand, draw); other = Vector3.Lerp(new Vector3(-0.245f, 0.90f, 0.02f), other, draw);
-                blade = Vector3.Lerp(new Vector3(0f, 0f, 1f), blade, draw);
+                hand = Vector3.Lerp(new Vector3(0.235f, 0.90f, 0.02f), hand, draw); other = Vector3.Lerp(new Vector3(-0.235f, 0.90f, 0.02f), other, draw);
+                blade = Vector3.Lerp(new Vector3(0f, -0.3f, 1f), blade, draw);
+                palm = Vector3.Lerp(Vector3.right, palm, draw); fingers = Vector3.Lerp(new Vector3(0f, -1f, 0.1f), fingers, draw);
             }
             if (won <= 0f) switch (s.Act)
             {
-                case Act.Wind:
+                case Act.Cut:
                 {
-                    bool left = !s.Left; // the way the next one will go
-                    hand = left ? new Vector3(0.40f, 1.33f, 0.05f) : new Vector3(-0.17f, 1.30f, 0.20f);
-                    blade = left ? new Vector3(0.5f, 0.75f, 0.1f) : new Vector3(-0.8f, 0.5f, -0.1f);
-                    Lean(Chest, 0f, left ? 20f : -22f); Lean(Spine, 0f, left ? 10f : -12f); Lean(Head, 0f, left ? -20f : 22f);
-                    quick = 24f;
-                    break;
-                }
-                case Act.Slash:
-                {
-                    float g = Bend.Ease(0.2f, 0.42f, t), d = s.Left ? 1f : -1f, back = Bend.Ease(0.42f, 0.55f, t);
-                    float a = Mathf.Lerp(62f, -68f, g) * d * Mathf.Deg2Rad;
-                    hand = Vector3.Lerp(new Vector3(0.06f + Mathf.Sin(a) * 0.36f, 1.36f - 0.22f * g, 0.14f + Mathf.Cos(a) * 0.40f), hand, back);
-                    blade = Vector3.Lerp(new Vector3(Mathf.Sin(a + 0.25f * d), 0.15f, Mathf.Cos(a + 0.25f * d)), blade, back);
-                    edge = new Vector3(-d, -0.2f, 0f);
-                    Lean(Chest, 6f, Mathf.Lerp(22f, -28f, g) * d * (1f - back)); Lean(Spine, 5f, Mathf.Lerp(10f, -14f, g) * d * (1f - back)); Lean(Head, -8f, Mathf.Lerp(-20f, 26f, g) * d * (1f - back));
-                    shift.z += 0.06f * (1f - back);
-                    quick = 55f;
-                    break;
-                }
-                case Act.Stab:
-                {
-                    float pull = Bend.Ease(0.2f, 0.42f, t) * (1f - Bend.Ease(0.5f, 0.62f, t)), g = Bend.Ease(0.5f, 0.64f, t), back = Bend.Ease(0.8f, 1.05f, t);
-                    g *= 1f - back;
-                    hand = Vector3.Lerp(Vector3.Lerp(hand, new Vector3(0.27f, 1.08f, -0.13f), pull), new Vector3(0.06f, 1.29f, 0.60f), g);
-                    blade = Vector3.Lerp(blade, new Vector3(-0.05f, 0.05f + 0.4f * g, 1f), Mathf.Max(pull, g)); edge = Vector3.left;
-                    Lean(Chest, 9f * g, 26f * pull - 24f * g); Lean(Spine, 9f * g, 12f * pull - 12f * g); Lean(Head, -14f * g, -26f * pull + 24f * g); Lean(Hips, 6f * g);
-                    shift += new Vector3(0f, -0.07f * g - 0.03f * pull, 0.16f * g - 0.07f * pull);
-                    legs[0].At.z += 0.20f * g; legs[1].At.z -= 0.16f * g; legs[1].At.y += 0.05f * g; legs[1].Hold = Bend.Euler(34f * g, 14f, 0f);
-                    other = Vector3.Lerp(other, new Vector3(-0.26f, 1.2f, 0.02f), Mathf.Max(pull, g) * 0.8f);
-                    quick = 45f; step = 24f;
+                    // A flick from the elbow: back by a hand's width, across, and home again.
+                    float l = HushSim.Lands(s), d = s.Left ? -1f : 1f; // d 1: from the right
+                    float pull = Bend.Ease(0f, l - 0.13f, t), g = Bend.Ease(l - 0.11f, l + 0.05f, t), back = Bend.Ease(l + 0.06f, l + Rules.CutAfter + 0.05f, t);
+                    var from = d > 0f ? new Vector3(0.265f, 1.11f, 0.20f) : new Vector3(-0.075f, 1.15f, 0.21f);
+                    var to = d > 0f ? new Vector3(-0.03f, 1.20f, 0.42f) : new Vector3(0.095f, 1.18f, 0.44f);
+                    var swept = Vector3.Lerp(from, to, g) + new Vector3(0f, 0f, 0.09f * Mathf.Sin(g * Mathf.PI));
+                    float a = (d > 0f ? Mathf.Lerp(48f, -30f, g) : Mathf.Lerp(-56f, 10f, g)) * Mathf.Deg2Rad;
+                    float on = pull * (1f - back), twist = Mathf.Lerp(13f, -15f, g) * d * on;
+                    // The arm hangs on the chest, and the chest turns: turn the hand back, so that it goes where they're facing.
+                    var facing = Bend.Euler(0f, -9f * draw - twist * 1.5f, 0f);
+                    swept = facing * swept;
+                    hand = Vector3.Lerp(hand, swept, on);
+                    blade = Vector3.Lerp(blade, facing * new Vector3(Mathf.Sin(a), 0.12f, Mathf.Cos(a)), on);
+                    edge = new Vector3(-d, -0.15f, 0f);
+                    Lean(Chest, 2f * g * on, twist); Lean(Spine, 2f * g * on, twist * 0.5f); Lean(Head, 0f, -twist * 1.1f); Lean(Neck, 0f, -twist * 0.4f);
+                    shift.z += (0.045f * g - 0.02f * pull) * (1f - back);
+                    other += new Vector3(-0.05f, 0.015f, -0.07f) * on; // out of the way
+                    quick = 48f;
                     break;
                 }
                 case Act.Guard:
-                    hand = new Vector3(0.10f, 1.36f, 0.33f); blade = new Vector3(-0.95f, 0.38f, 0.05f); edge = new Vector3(0f, 0.2f, 1f);
-                    other = new Vector3(-0.20f, 1.33f, 0.26f); out_ = 0.9f;
-                    Lean(Chest, 3f, -8f); shift.y -= 0.02f;
-                    quick = 38f;
+                {
+                    // The forearm goes up to meet it, the blade upright behind it.
+                    float jolt = Mathf.Clamp01(-Vector2.Dot(s.Vel, Geo.Heading(s.Yaw)) * 2.2f - 0.15f);
+                    other = new Vector3(-0.045f, 1.275f, 0.335f - 0.06f * jolt); fingers = new Vector3(0.45f, 0.88f, 0.1f); palm = new Vector3(0.6f, -0.3f, -0.75f); outer = 0.75f;
+                    hand = new Vector3(0.125f, 1.165f, 0.285f - 0.05f * jolt); blade = new Vector3(-0.42f, 0.88f, 0.22f); edge = new Vector3(-0.3f, 0f, 1f);
+                    var facing = Bend.Euler(0f, -14f, 0f); // as with a cut
+                    other = facing * other; hand = facing * hand;
+                    Lean(Chest, 3f - 5f * jolt, 7f); Lean(Spine, 3f - 4f * jolt); Lean(Neck, 3f); shift.y -= 0.02f;
+                    quick = 36f;
                     break;
-                case Act.Dodge:
+                }
+                case Act.Slip:
                 {
                     Vector2 d = way.sqrMagnitude > 0.01f ? way : Vector2.down;
-                    float g = Mathf.Sin(Mathf.Clamp01(t / Rules.DodgeTime) * Mathf.PI);
-                    Lean(Hips, d.y * 14f * g, 0f, -d.x * 20f * g); Lean(Chest, 12f * g, 0f, -d.x * 9f * g);
-                    shift += new Vector3(-d.x * 0.03f, -0.13f, -d.y * 0.04f) * g;
-                    hand += new Vector3(0.03f, -0.04f, -0.08f) * g; other += new Vector3(-0.08f, -0.05f, 0f) * g;
+                    float g = Mathf.Sin(Mathf.Clamp01(t / Rules.SlipTime) * Mathf.PI);
+                    Lean(Hips, d.y * 7f * g, 0f, -d.x * 9f * g); Lean(Spine, d.y * 5f * g, 0f, -d.x * 9f * g); Lean(Chest, 4f * g, -d.x * 14f * g, -d.x * 7f * g); Lean(Head, 0f, d.x * 12f * g, d.x * 10f * g);
+                    shift += new Vector3(d.x * 0.05f, -0.05f, d.y * 0.04f) * g;
                     quick = 26f;
                     break;
                 }
                 case Act.Recoil:
                 {
-                    float g = 1f - Bend.Ease(0.1f, Rules.RecoilTime, t);
-                    hand = Vector3.Lerp(hand, new Vector3(0.44f, 1.38f, 0.10f), g); blade = Vector3.Lerp(blade, new Vector3(0.7f, 0.7f, 0.2f), g);
-                    Lean(Chest, -10f * g, 18f * g); Lean(Spine, -8f * g); Lean(Neck, 8f * g); Lean(Head, 6f * g, -12f * g);
+                    float g = 1f - Bend.Ease(0.08f, Rules.RecoilTime, t);
+                    hand = Vector3.Lerp(hand, new Vector3(0.275f, 1.12f, 0.12f), g); blade = Vector3.Lerp(blade, new Vector3(0.35f, 0.4f, 0.8f), g);
+                    Lean(Chest, -4f * g, 11f * g); Lean(Spine, -3f * g); Lean(Head, 2f * g, -8f * g);
                     quick = 40f;
                     break;
                 }
-                case Act.Hurt:
-                {
-                    float g = 1f - Bend.Ease(0.12f, Rules.HurtTime, t);
-                    Lean(Spine, 13f * g, -16f * g); Lean(Chest, 9f * g, -20f * g, 9f * g); Lean(Neck, 12f * g); Lean(Head, 13f * g, 15f * g);
-                    other = Vector3.Lerp(other, new Vector3(-0.05f, 1.10f, 0.17f), g); hand = Vector3.Lerp(hand, new Vector3(0.34f, 1.06f, 0.14f), g);
-                    shift += new Vector3(0f, -0.03f, -0.05f) * g;
-                    quick = 40f;
-                    break;
-                }
+                case Act.Hurt: Wince(1f - Bend.Ease(0.08f, Rules.HurtTime, t), ref hand, ref other); quick = 36f; break;
                 case Act.Stagger:
                 {
-                    float g = 1f - Bend.Ease(0.6f, Rules.StaggerTime, t), w = Mathf.Sin(t * 11f) * g;
-                    hand = Vector3.Lerp(hand, new Vector3(0.52f, 1.12f, -0.02f), g); blade = Vector3.Lerp(blade, new Vector3(0.6f, -0.3f, 0.6f), g);
-                    other = Vector3.Lerp(other, new Vector3(-0.50f, 1.20f, 0.02f), g);
-                    Lean(Hips, -8f * g, 0f, 6f * w); Lean(Spine, -10f * g, 0f, 5f * w); Lean(Chest, -8f * g); Lean(Neck, 14f * g); Lean(Head, 12f * g, 0f, 8f * w);
-                    shift += new Vector3(0.03f * w, -0.06f * g, -0.04f * g);
-                    quick = 24f;
-                    break;
-                }
-                case Act.Lock:
-                {
-                    float shake = Mathf.Sin(time * 41f) * 0.008f, z = Mathf.Clamp(foe * 0.5f / Size + 0.06f * push - 0.10f, 0.22f, 0.5f);
-                    hand = new Vector3(0.09f + shake, 1.31f + 0.03f * push, z); blade = new Vector3(-0.5f, 0.85f, 0.12f); edge = new Vector3(0f, 0f, 1f);
-                    other = new Vector3(-0.02f + shake, 1.24f + 0.03f * push, z - 0.04f); out_ = 0.9f;
-                    Lean(Hips, 7f + 7f * push); Lean(Spine, 7f + 7f * push, 0f, shake * 160f); Lean(Chest, 4f + 5f * push, -6f); Lean(Neck, -6f - 6f * push); Lean(Head, -5f - 7f * push, 7f);
-                    shift += new Vector3(0f, -0.08f, 0.06f + 0.05f * push);
-                    legs[0].At.z += 0.05f; legs[1].At.z -= 0.24f; legs[1].At.y += 0.05f; legs[1].Hold = Bend.Euler(30f, 14f, 0f);
-                    quick = 24f; step = 16f;
+                    // Their arms are knocked apart.
+                    float g = 1f - Bend.Ease(0.45f, Rules.StaggerTime, t), w = Mathf.Sin(t * 9f) * g;
+                    hand = Vector3.Lerp(hand, new Vector3(0.335f, 1.02f, 0.03f), g); blade = Vector3.Lerp(blade, new Vector3(0.35f, -0.35f, 0.8f), g);
+                    other = Vector3.Lerp(other, new Vector3(-0.31f, 1.10f, 0.10f), g);
+                    Lean(Hips, -4f * g, 0f, 3f * w); Lean(Spine, -5f * g, 0f, 3f * w); Lean(Chest, -4f * g); Lean(Neck, 7f * g); Lean(Head, 6f * g, 0f, 4f * w);
+                    shift += new Vector3(0.02f * w, -0.03f * g, -0.04f * g);
+                    if (s.SinceHurt < 0.25f) Wince(0.7f * (1f - s.SinceHurt * 4f), ref hand, ref other);
+                    quick = 26f;
                     break;
                 }
             }
-            Hand(1, hand.x, hand.y, hand.z, out_, 0.5f);
-            Hand(0, other.x, other.y, other.z, 0.7f, 0.7f);
+            else
+            {
+                // As if nothing had been: hands folded, eyes on the line map.
+                float calm = Bend.Ease(0.9f, 1.8f, won);
+                other = Vector3.Lerp(other, new Vector3(-0.02f, 0.945f, 0.185f), calm); hand = Vector3.Lerp(hand, new Vector3(0.05f, 0.93f, 0.215f), calm);
+                fingers = Vector3.Lerp(fingers, new Vector3(0.7f, -0.7f, 0.1f), calm); palm = Vector3.Lerp(palm, new Vector3(0f, 0f, -1f), calm);
+                Lean(Head, -6f * calm, 38f * calm); Lean(Neck, -2f * calm, 16f * calm);
+                quick = 7f;
+            }
+            Hand(1, hand.x, hand.y, hand.z, out_, 0.8f);
+            Hand(0, other.x, other.y, other.z, outer, 0.9f);
             // The blade leaves the fist beside the thumb, so the fingers go across it.
             blade = Bend.Even(blade, Vector3.forward);
             var across = Bend.Even(edge - blade * Vector3.Dot(edge, blade), Vector3.left);
             Hold(1, across, Vector3.Cross(across, blade));
-            if (s.Act == Act.Lock && won <= 0f) Hold(0, new Vector3(0.8f, 0.5f, 0.2f), new Vector3(0.2f, 0f, 1f));
-            else { Hold(0, Vector3.Lerp(new Vector3(0f, -1f, 0.1f), new Vector3(0.35f, 0.85f, 0.35f), draw), Vector3.Lerp(Vector3.right, new Vector3(0.6f, 0f, 0.7f), draw)); arms[0].Firm = draw; }
-            if (s.Act == Act.Down) { Fall(t, 1f); quick = 9f; step = 9f; Hold(1, new Vector3(-0.3f, -0.6f, 0.7f), Vector3.left); arms[1].Firm = 0.6f; }
+            if (won > 0.9f) Hold(1, new Vector3(-0.7f, -0.7f, 0.1f), new Vector3(0f, 0f, -1f));
+            Hold(0, fingers, palm);
+            Sway(rock, 0.7f);
+            if (s.Act == Act.Down) { Slump(t); quick = 6f; step = 8f; }
             Solve(dt, quick, step);
+        }
+
+        void Wince(float g, ref Vector3 hand, ref Vector3 other)
+        {
+            // A sharp breath, and the elbow over the ribs.
+            Lean(Spine, 6f * g, -7f * g, -4f * g); Lean(Chest, 7f * g, -9f * g, -4f * g); Lean(Neck, 6f * g); Lean(Head, 7f * g, 8f * g);
+            other = Vector3.Lerp(other, new Vector3(-0.095f, 1.07f, 0.165f), g); hand += new Vector3(0.03f, -0.03f, -0.07f) * g;
+            shift += new Vector3(0f, -0.02f, -0.03f) * g;
+        }
+
+        /// <summary>Down where they stand, on to the floor, knees up and head on them. Anybody would think they had dozed off.</summary>
+        void Slump(float t)
+        {
+            float k = Bend.Ease(0.1f, 1.3f, t), o = Bend.Ease(0.9f, 1.9f, t);
+            shift = new Vector3(0f, -0.79f * k, -0.10f * k);
+            Back_(Hips, 8f * Mathf.Sin(k * Mathf.PI) - 14f * k, 0f, 3f * o); Back_(Spine, 16f * k + 6f * o); Back_(Chest, 12f * k + 8f * o, 0f, 3f * o); Back_(Neck, 12f * k + 12f * o, 0f, 5f * o); Back_(Head, 12f * k + 12f * o, 0f, 6f * o);
+            for (int i = 0; i < 2; i++)
+            {
+                float s = legs[i].Side;
+                Foot(i, s * 0.12f, 0.08f, Mathf.Lerp(s * -0.05f, 0.30f - s * 0.04f, k), 0f, s * 12f, 0.3f);
+                Hand(i, s * Mathf.Lerp(0.10f, 0.21f, o), Mathf.Lerp(1.10f, 1.00f, o), Mathf.Lerp(0.17f, 0.24f, o), 0.6f, 0.6f);
+            }
         }
     }
 }

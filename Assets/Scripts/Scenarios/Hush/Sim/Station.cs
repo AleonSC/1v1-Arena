@@ -289,25 +289,57 @@ namespace Hushed.Sim
         }
     }
 
-    /// <summary>Inside the train: an aisle between seats, wider where the doors are. x across, y along.</summary>
+    /// <summary>Somebody who rides along: where they stand or sit, and which way they look.</summary>
+    public readonly struct Rider
+    {
+        public readonly Vector2 At;
+        public readonly float Yaw;
+        public readonly bool Sits;
+        /// <summary>Tall enough to hold on to the loops over the aisle.</summary>
+        public readonly bool Holds;
+        public Rider(float x, float y, float yaw, bool sits, bool holds) { At = new Vector2(x, y); Yaw = yaw; Sits = sits; Holds = holds; }
+    }
+
+    /// <summary>
+    /// Inside the train, packed: every seat is taken, and people stand back to back in the aisle. The two of them have what little
+    /// room is left between the middle doors. x across, y along.
+    /// </summary>
     public static class Carriage
     {
-        public const float HalfWidth = 1.22f, HalfLength = 5.9f, Ceiling = 2.3f, Aisle = 0.58f, DoorBay = 1f, DoorHalf = 0.7f;
-        /// <summary>The two of them stay in the middle; everybody else is pressed against the ends.</summary>
-        public const float FightHalf = 3.6f, CrowdFrom = 5.4f;
+        public const float HalfWidth = 1.22f, HalfLength = 5.9f, Ceiling = 2.3f, DoorHalf = 0.7f;
+        /// <summary>How far the two get along the carriage and, by the doors and between the seats, across it.</summary>
+        public const float FightHalf = 0.85f, Bay = 0.36f, Aisle = 0.24f;
         public static readonly float[] Doors = { -4f, 0f, 4f };
 
-        /// <summary>How far from the middle one can stand at y.</summary>
-        public static float Room(float y)
+        /// <summary>Everybody else. They have seen worse on this line, and look at anything but each other.</summary>
+        public static readonly Rider[] Riders = MakeRiders();
+        static Rider[] MakeRiders()
         {
-            foreach (float d in Doors)
-            {
-                float off = Mathf.Abs(y - d) - DoorHalf + 0.2f;
-                if (off < 0f) return DoorBay;
-                if (off < 0.3f) return Mathf.Lerp(DoorBay, Aisle, off / 0.3f);
-            }
-            return Aisle;
+            var all = new List<Rider>();
+            float Own(int i, float k) => (i * k + 0.17f) % 1f - 0.5f; // -0.5 to 0.5, different for everybody
+            // The seats, along both walls.
+            for (int side = -1; side < 2; side += 2)
+                for (int end = -1; end < 2; end += 2)
+                    for (int k = 0; k < SeatsEach; k++) all.Add(new Rider(side * SeatAt, end * (SeatFrom + k * SeatWide), -90f * side + Own(all.Count, 0.618f) * 16f, true, false));
+            // The aisle: two rows, each facing whoever sits there.
+            for (int end = -1; end < 2; end += 2)
+                for (int k = 0; k < Rows; k++)
+                    for (int side = -1; side < 2; side += 2)
+                    {
+                        int i = all.Count;
+                        float y = RowFrom + k * RowDeep + (side > 0 ? 0.2f : 0f);
+                        all.Add(new Rider(side * 0.29f, end * (y + Own(i, 0.755f) * 0.08f), 90f * side + Own(i, 0.569f) * 50f, false, Mathf.Abs(y - 4f) > DoorHalf + 0.1f));
+                    }
+            // And in the corners by the middle doors, looking out at the dark.
+            for (int side = -1; side < 2; side += 2)
+                for (int end = -1; end < 2; end += 2) all.Add(new Rider(side * 0.93f, end * 0.43f, side * (90f - end * 28f), false, false));
+            return all.ToArray();
         }
+        const int SeatsEach = 5, Rows = 6;
+        const float SeatAt = 0.97f, SeatFrom = 1.02f, SeatWide = 0.49f, RowFrom = 1.92f, RowDeep = 0.58f;
+
+        /// <summary>How far from the middle one can stand at y.</summary>
+        public static float Room(float y) => Mathf.Lerp(Bay, Aisle, (Mathf.Abs(y) - 0.5f) / 0.3f);
 
         public static Vector2 Settle(Vector2 p)
         {
@@ -316,5 +348,10 @@ namespace Hushed.Sim
             p.x = Mathf.Clamp(p.x, -r, r);
             return p;
         }
+
+        /// <summary>How the carriage rocks: across and along, about -1 to 1. Everybody on board goes with it.</summary>
+        public static Vector2 Rock(float time) => new Vector2(
+            Mathf.Sin(time * 1.13f) * 0.55f + Mathf.Sin(time * 2.71f + 1.3f) * 0.3f + Mathf.Sin(time * 6.1f + 0.4f) * 0.15f,
+            Mathf.Sin(time * 0.67f + 2f) * 0.6f + Mathf.Sin(time * 1.9f) * 0.3f);
     }
 }
