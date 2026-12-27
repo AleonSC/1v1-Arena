@@ -40,7 +40,7 @@ def Room(m, wall, block):
     paper = dict(paper=('Plaster', BUTTER), planks=('Paint', CREAMY), rail='#d8c9a4')
     wall(m, move(-LEFT, DEEP, 0) @ turn(z=-90), FAR + DEEP, [], **paper); wall(m, move(-LEFT, -FAR, 0) @ turn(z=180), RIGHT - LEFT, [], **paper)
     wall(m, move(-RIGHT, -DEEP, 0) @ turn(z=90), 2 * DEEP, [(DEEP - b, DEEP - a, y, OPEN) for a, b, y in ((WAY0, WAY1, 0), (HATCH0, HATCH1, BAR - 0.015))], **paper)
-    m.quad([spot(RIGHT, FAR, TALL), spot(LEFT, FAR, TALL), spot(LEFT, -DEEP, TALL), spot(RIGHT, -DEEP, TALL)], 'Plaster', '#ece5d4')
+    m.quad([spot(RIGHT, FAR, TALL), spot(LEFT, FAR, TALL), spot(LEFT, -DEEP, TALL), spot(RIGHT, -DEEP, TALL)][::-1], 'Plaster', '#ece5d4', cuts=3)
     Openings(m, block); Lino(m); Lamp(m)
     k = Model('Counter'); Above(k, block); Counter(k, block); Fridge(k, block); Micro(k, block); m.merge(k, PLACE)
     k = Model('Boards'); Boards(k, block); m.merge(k, move(7.23, -2.82, 0) @ turn(z=90))  # onto the end wall
@@ -281,7 +281,7 @@ def Chart(m):
 
 def lights():
     """For light.py: [(set, kind, where, power, size, colour)], and two that are always on: the one in the fridge, which nobody knows because its door is shut, and the one under the hood."""
-    return [('lamps', 'POINT', spot(BULB[0], BULB[2], BULB[1] - 0.02), 64, 0.09, (1.0, 0.74, 0.46))], spot(INSIDE[0], INSIDE[2], INSIDE[1]), spot(HOOD[0], HOOD[2], HOOD[1])
+    return [('lamps', 'POINT', spot(BULB[0], BULB[2], BULB[1] - 0.02), 42, 0.09, (1.0, 0.74, 0.46))], spot(INSIDE[0], INSIDE[2], INSIDE[1]), spot(HOOD[0], HOOD[2], HOOD[1])
 
 
 # ---------------------------------------------------------------- what moves
