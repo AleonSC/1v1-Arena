@@ -20,6 +20,8 @@ namespace Foam.Sim
         readonly Vector3[] sawAt = new Vector3[16];
         readonly Vector2[] sawGo = new Vector2[16];
         int sights;
+        // Which toy it has made up its mind about, and how many darts that is still worth to it
+        int toyMind = -1, toyTries;
         int burst;
         bool down;
         // Dodging
@@ -51,6 +53,7 @@ namespace Foam.Sim
             if (g.Phase != Phase.Fire) { burst = 0; wait = Any(0.25f, By(1.3f, 0.8f)); }
             if (look <= 0f) { Pick(); look = Any(0.25f, 0.6f); }
             Track(g, who);
+            bool toy = Fancies(g, who);
             yaw = Mathf.MoveTowards(yaw, wantYaw, dt * By(38f, 90f)); pitch = Mathf.MoveTowards(pitch, wantPitch, dt * By(30f, 70f));
 
             var s = new Stick { Yaw = yaw, Pitch = pitch };
@@ -59,6 +62,7 @@ namespace Foam.Sim
                 bool on = Mathf.Abs(yaw - wantYaw) + Mathf.Abs(pitch - wantPitch) < By(2.5f, 1.2f), late = g.Left < g.Drum * 0.35f + 1f;
                 if (!down && (on || late))
                 {
+                    if (toy) { burst = 1; toyTries--; }
                     if (burst <= 0) burst = Chance(By(0.45f, 0.35f)) ? 1 : dice.Next(2, 5);
                     s.Fire = true;
                     burst--;
@@ -69,6 +73,18 @@ namespace Foam.Sim
             }
             down = s.Fire;
             return s;
+        }
+
+        /// <summary>Whether it goes for the toy that stands there. It aims at that then, and gives up after a few darts.</summary>
+        bool Fancies(Game g, int who)
+        {
+            if (g.Toy == Prize.None || g.Phase != Phase.Fire) { toyMind = -1; return false; }
+            if (toyMind < 0) { toyMind = (int)g.Toy; toyTries = Chance(By(0.45f, 0.7f)) ? 2 : 0; }
+            // It looks for a moment before it goes there, and keeps its last darts for them
+            if (toyTries <= 0 || g.ToyT < By(0.9f, 0.4f) || g.Drum < 3 && g.Toy != Prize.Ammo) return false;
+            var way = g.Toward(who, g.ToyAt);
+            wantYaw = way.x + missYaw; wantPitch = way.y + missPitch;
+            return true;
         }
 
         static readonly Limb[] parts = { Limb.Head, Limb.Chest, Limb.Chest, Limb.Hips, Limb.Hips, Limb.ShinL, Limb.ShinR };

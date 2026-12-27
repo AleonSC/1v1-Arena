@@ -16,7 +16,7 @@ namespace Foam
 
         readonly float[] fresh = { 9f, 9f };
         readonly int[] had = new int[2];
-        readonly bool[] shot = new bool[2], leant = new bool[2], dove = new bool[2], ducked = new bool[2];
+        readonly bool[] shot = new bool[2], leant = new bool[2], dove = new bool[2], ducked = new bool[2], took = new bool[2];
         float clock;
 
         public FoamHud()
@@ -44,9 +44,13 @@ namespace Foam
             return t;
         }
 
-        public void Reset() { for (int p = 0; p < 2; p++) { fresh[p] = 9f; had[p] = 0; shot[p] = leant[p] = dove[p] = ducked[p] = false; } clock = 0f; }
+        public void Reset() { for (int p = 0; p < 2; p++) { fresh[p] = 9f; had[p] = 0; shot[p] = leant[p] = dove[p] = ducked[p] = took[p] = false; } clock = 0f; }
 
-        public void Tick(Game g)
+        /// <summary>What the box would say. Its order is that of Prize.</summary>
+        static readonly string[] Names = { "", "TRIPLE SHOT", "EXTRA AMMO", "DOUBLE POINTS", "SPRINKLER", "TRASH CAN LID" };
+        static readonly string[] Does = { "", "3 darts a click, for " + Rules.FanShots + " clicks", "+" + Rules.MoreDarts + " darts and +" + Rules.MoreTime + " seconds", "Your next hit counts " + Rules.DoubleHit, "They slip on a wet mat", "Blocks the next hit on you" };
+
+        public void Tick(Game g, FoamView view)
         {
             clock += Time.unscaledDeltaTime;
             for (int p = 0; p < 2; p++)
@@ -59,6 +63,7 @@ namespace Foam
                 if (r.Leaning) leant[p] = true;
                 if (r.Dodging) dove[p] = true;
                 if (r.Low > 0.8f) ducked[p] = true;
+                if (view.SincePrize[p] < 1f) took[p] = true;
             }
         }
 
@@ -197,9 +202,39 @@ namespace Foam
             if (hurt > 0f) UI.Vignette(r, UI.Alpha(FoamLook.Of(1 - p), 0.40f * hurt));
             if (!open || g.Over) return;
             bool has = g.Shooter == p;
-            if (has) { Cross(g, view, p, r); Left(g, view, p, r); }
+            if (has) { Label(g, view, p, r); Cross(g, view, p, r); Left(g, view, p, r); }
+            Holds(g, p, r, has);
             Pops(g, view, p, r, has);
             Help(g, p, r, has);
+        }
+
+        /// <summary>What the toy is that stands there, for whoever can shoot it.</summary>
+        void Label(Game g, FoamView view, int p, Rect r)
+        {
+            if (g.Toy == Prize.None || g.Phase != Phase.Fire || g.ToyT < 0.25f) return;
+            if (!Spot(view.Eye(p), g.ToyAt + Vector3.up * 0.30f, out var at)) return;
+            string says = Names[(int)g.Toy];
+            float wide = UI.Measure(says, 21, true) + 24f;
+            var box = new Rect(Mathf.Clamp(at.x - wide / 2f, r.x + 6f, r.xMax - wide - 6f), at.y - 34f, wide, 32f);
+            UI.Panel(box, UI.Alpha(FoamLook.Purple, 0.85f));
+            UI.Text(box, says, 21, FoamLook.Yellow, TextAnchor.MiddleCenter, true, 0);
+        }
+
+        /// <summary>The power-ups that still work for them, or against them.</summary>
+        void Holds(Game g, int p, Rect r, bool has)
+        {
+            var me = g.R[p];
+            string says = "";
+            void Add(string what) => says += (says.Length > 0 ? "   " : "") + what;
+            if (has && g.Fans > 0) Add("TRIPLE SHOT: " + g.Fans);
+            if (has && g.Twice) Add("NEXT HIT x" + Rules.DoubleHit);
+            if (!has && me.Wet > 0f) Add("WET MAT: " + Mathf.CeilToInt(me.Wet));
+            if (me.Lids > 0) Add("LID" + (me.Lids > 1 ? " x" + me.Lids : ""));
+            if (says.Length == 0) return;
+            float wide = UI.Measure(says, 24, true) + 36f;
+            var box = new Rect(r.center.x - wide / 2f, r.yMax - 262f, wide, 40f);
+            UI.Panel(box, UI.Alpha(!has && me.Wet > 0f ? FoamLook.Of(1 - p) : FoamLook.Of(p), 0.9f));
+            UI.Text(box, says, 24, Color.white, TextAnchor.MiddleCenter, true, 0);
         }
 
         /// <summary>Where the next dart would go past them.</summary>
@@ -234,8 +269,8 @@ namespace Foam
                 UI.Text(new Rect(at.x - 120f, at.y + 24f, 240f, 40f), g.Phase == Phase.Hand ? "LOADING" : g.Drum == 1 ? "DART LEFT" : none ? "EMPTY" : "DARTS LEFT", 25, Color.white, TextAnchor.MiddleCenter, true, 3);
             });
             // And one by one along the bottom
-            float wide = 24f * size, from = r.center.x - (g.PerTurn - 1) * wide / 2f, y = r.yMax - 88f;
-            for (int k = 0; k < g.PerTurn; k++) Put(dart, new Vector2(from + k * wide, y - (k == g.Drum ? 26f * jump : 0f)), 21f * size, k < g.Drum ? FoamLook.Orange : k == g.Drum && jump > 0.05f ? new Color(1f, 1f, 1f, jump) : Shade);
+            float wide = 24f * size, from = r.center.x - (g.Full - 1) * wide / 2f, y = r.yMax - 88f;
+            for (int k = 0; k < g.Full; k++) Put(dart, new Vector2(from + k * wide, y - (k == g.Drum ? 26f * jump : 0f)), 21f * size, k < g.Drum ? FoamLook.Orange : k == g.Drum && jump > 0.05f ? new Color(1f, 1f, 1f, jump) : Shade);
         }
 
         void Pops(Game g, FoamView view, int p, Rect r, bool has)
@@ -249,8 +284,7 @@ namespace Foam
             float done = view.SinceDone[shooter];
             if (g.Phase == Phase.Hand && g.Turn > 0)
             {
-                int of = g.Turn <= 2 * Rules.Turns ? Rules.Darts : Rules.TieDarts;
-                if (done < 1.45f) Shout(r, y, view.Scored == 0 ? "ALL MISSED!" : view.Scored == of ? "ALL " + of + "!" : view.Scored + " OUT OF " + of + "!", shooter == p ? FoamLook.Yellow : Color.white, FoamLook.Of(shooter), big, done, 1.45f);
+                if (done < 1.45f) Shout(r, y, view.Scored == 0 ? "ALL MISSED!" : view.Scored == 1 ? "1 POINT!" : view.Scored + " POINTS!", shooter == p ? FoamLook.Yellow : Color.white, FoamLook.Of(shooter), big, done, 1.45f);
                 else if (level && done < 2.9f) { Shout(r, y, "TIEBREAKER!", FoamLook.Yellow, FoamLook.Pink, big, done - 1.45f, 1.45f); UI.Text(new Rect(r.x, y + 70f, r.width, 44f), Rules.TieDarts + " darts each", 32, Color.white, TextAnchor.MiddleCenter, true, 3); }
                 else Shout(r, y, has ? "YOUR SHOT!" : "GET READY!", Color.white, has ? mine : rival, big, done - 1.45f, 1.5f);
             }
@@ -258,13 +292,22 @@ namespace Foam
             if (view.SinceGo < 0.8f && g.Phase == Phase.Fire) Shout(r, y, has ? "SHOOT!" : "DODGE!", FoamLook.Yellow, has ? mine : rival, Mathf.RoundToInt(big * 1.25f), view.SinceGo, 0.8f, 3f);
             else if (g.Phase == Phase.Fire || g.Phase == Phase.Settle)
             {
-                float hit = view.SinceHit[p], hurt = view.SinceHurt[p], close = view.SinceClose[p], slow = view.SinceSlow[p];
+                float hit = view.SinceHit[p], hurt = view.SinceHurt[p], close = view.SinceClose[p], slow = view.SinceSlow[p], prize = view.SincePrize[p], block = view.SinceBlock[has ? other : p];
+                bool twice = view.SinceDouble[has ? p : other] <= (has ? hit : hurt) + 0.05f;
                 if (has)
                 {
-                    if (slow < 1.2f) Shout(r, y, "TOO SLOW!", Color.white, FoamLook.Danger, big, slow, 1.2f);
-                    else if (hit < 0.9f) Shout(r, y, g.Got[p, g.Round] + (g.Got[p, g.Round] == 1 ? " HIT!" : " HITS!"), FoamLook.Yellow, mine, big, hit, 0.9f, g.Got[p, g.Round] % 2 == 0 ? 3f : -3f);
+                    if (prize < 1.4f && prize < hit && prize < block)
+                    {
+                        Shout(r, y, Names[(int)view.Won[p]] + "!", FoamLook.Yellow, FoamLook.Pink, Mathf.RoundToInt(big * 0.85f), prize, 1.4f, 3f);
+                        UI.Text(new Rect(r.x, y + 56f, r.width, 40f), Does[(int)view.Won[p]], 28, UI.Alpha(Color.white, Mathf.Clamp01((1.4f - prize) * 5f)), TextAnchor.MiddleCenter, true, 3);
+                    }
+                    else if (block < 0.9f && block < hit) Shout(r, y, "BLOCKED!", Color.white, rival, big, block, 0.9f);
+                    else if (slow < 1.2f) Shout(r, y, "TOO SLOW!", Color.white, FoamLook.Danger, big, slow, 1.2f);
+                    else if (hit < 0.9f) Shout(r, y, twice ? "DOUBLE HIT!" : g.Got[p, g.Round] + (g.Got[p, g.Round] == 1 ? " POINT!" : " POINTS!"), FoamLook.Yellow, mine, big, hit, 0.9f, g.Got[p, g.Round] % 2 == 0 ? 3f : -3f);
                 }
-                else if (hurt < close && hurt < 0.6f) Shout(r, y, "HIT!", Color.white, rival, Mathf.RoundToInt(big * 0.85f), hurt, 0.6f);
+                else if (block < 0.9f && block < hurt) Shout(r, y, "BLOCKED!", FoamLook.Yellow, mine, Mathf.RoundToInt(big * 0.85f), block, 0.9f, 3f);
+                else if (hurt < close && hurt < 0.6f) Shout(r, y, twice ? "DOUBLE HIT!" : "HIT!", Color.white, rival, Mathf.RoundToInt(big * 0.85f), hurt, 0.6f);
+                else if (view.SincePrize[other] < 1.1f && view.Won[other] == Prize.Sprinkler) Shout(r, y, "SLIPPERY!", FoamLook.Aqua, rival, Mathf.RoundToInt(big * 0.85f), view.SincePrize[other], 1.1f, 3f);
                 else if (close < 0.9f) Shout(r, y, "SO CLOSE!", FoamLook.Aqua, FoamLook.Purple, Mathf.RoundToInt(big * 0.85f), close, 0.9f, 3f);
             }
         }
@@ -275,7 +318,7 @@ namespace Foam
             if (NetSession.Watching || p == 1 && Bot.Active || g.Phase == Phase.Settle || g.Phase == Phase.Hand && g.Turn > 0 && g.Wait > 1.4f) return;
             string says = null;
             string dodge = Key(p, "Space", "Right Shift", "A"), lean = Key(p, "right click", "O", "LT"), duck = Key(p, "C", "H", "B");
-            if (has) { if (!shot[p]) says = Key(p, "Click", "Press Enter", "Pull RT") + " over and over to rapid-fire"; }
+            if (has) { if (!shot[p]) says = Key(p, "Click", "Press Enter", "Pull RT") + " over and over to rapid-fire"; else if (!took[p] && g.Toy != Prize.None) says = "Shoot the toy on the pole for a power-up"; }
             else if (!leant[p]) says = g.R[p].Now == Den.Sim.Dodge.Plant ? "Now push a direction to lean out of the way" : "Hold " + lean + " and push a direction to lean";
             else if (!dove[p]) says = "Push a direction and tap " + dodge + " to dive";
             else if (!ducked[p]) says = "Hold " + duck + " to duck";
