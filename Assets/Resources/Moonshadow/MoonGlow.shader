@@ -1,5 +1,6 @@
 // Light on nothing at all, on sheets the game puts up: the ring of light round a lantern (0), the trail of a blade (1: along
-// its u, the edge at v = 1), rings on the ground (2), a glint of steel (3) and the ring that goes out from a hard blow (4).
+// its u, the edge at v = 1), rings on the ground (2), a glint of steel (3), the ring that goes out from a hard blow (4) and the
+// streak behind something thrown (5: along its x, the front at u = 1).
 // Each is painted in thirty-two dots across, and in few shades.
 Shader "Moonshadow/Glow"
 {
@@ -35,7 +36,16 @@ Shader "Moonshadow/Glow"
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_TRANSFER_INSTANCE_ID(v, o);
                 o.pos = UnityObjectToClipPos(v.vertex);
-                if (_Shape < 0.5 || _Shape > 2.5)
+                if (_Shape > 4.5)
+                {
+                    // Turns round its own length to whoever looks, and never gets thinner than a dot or two of the picture.
+                    float3 at = mul(unity_ObjectToWorld, float4(v.vertex.x, 0.0, 0.0, 1.0)).xyz, to = _WorldSpaceCameraPos - at;
+                    float3 side = cross(mul((float3x3)unity_ObjectToWorld, float3(1.0, 0.0, 0.0)), to);
+                    float wide = max(length(mul((float3x3)unity_ObjectToWorld, float3(0.0, 1.0, 0.0))), length(to) * 0.009);
+                    at += side * (v.vertex.y * wide / max(length(side), 1e-4));
+                    o.pos = mul(UNITY_MATRIX_VP, float4(at, 1.0));
+                }
+                else if (_Shape < 0.5 || _Shape > 2.5)
                 {
                     // These face whoever looks, a little on this side of what makes them.
                     float3 at = mul(unity_ObjectToWorld, float4(0.0, 0.0, 0.0, 1.0)).xyz, to = normalize(_WorldSpaceCameraPos - at);
@@ -62,6 +72,11 @@ Shader "Moonshadow/Glow"
                     a = i.uv.x * i.uv.x * (0.10 + 0.70 * y * y * y) * smoothstep(1.02, 0.95, i.uv.y) * step(thin, i.uv.y);
                     a += 1.5 * i.uv.x * i.uv.x * i.uv.x * smoothstep(0.88, 0.97, i.uv.y) * smoothstep(1.02, 0.97, i.uv.y);
                     a *= i.color.a;
+                }
+                else if (_Shape > 4.5)
+                {
+                    float u = (floor(i.uv.x * 16.0) + 0.5) / 16.0, y = abs(i.uv.y * 2.0 - 1.0);
+                    a = u * u * (0.45 + 0.75 * step(y, 0.5));
                 }
                 else if (_Shape > 3.5) a = smoothstep(0.16, 0.0, abs(r - 0.8)) * smoothstep(1.0, 0.8, r);
                 else if (_Shape > 2.5)

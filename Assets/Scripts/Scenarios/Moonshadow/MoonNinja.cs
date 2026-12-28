@@ -61,8 +61,8 @@ namespace Moon
             var go = new GameObject("Rope");
             go.transform.SetParent(parent, false);
             var line = go.AddComponent<LineRenderer>();
-            line.sharedMaterial = Make.Unlit(new Color(0.42f, 0.38f, 0.32f));
-            line.startWidth = line.endWidth = 0.03f;
+            line.sharedMaterial = Make.Unlit(new Color(0.62f, 0.56f, 0.46f));
+            line.startWidth = line.endWidth = 0.045f;
             line.shadowCastingMode = ShadowCastingMode.Off;
             line.positionCount = 9;
             line.enabled = false;
@@ -178,6 +178,8 @@ namespace Moon
             bool mine = throws && f.Throws == Tool.Hook && before;
             hook.Shown = flies || pulls || mine;
             rope.enabled = flies || pulls;
+            // Large enough to be seen on its way.
+            hook.Root.localScale = Vector3.one * (flies || pulls ? 1.8f : 1f);
             if (mine) Place(hook, Body.GripL, Body.HoldL);
             if (!flies && !pulls) return;
             Vector3 a = Body.GripL, b = pulls ? f.Grip : Vector3.Lerp(a, hookTo, Mathf.Min(1f, hookFor / 0.13f) * (hookFor > 0.2f ? 1f - (hookFor - 0.2f) / 0.15f : 1f));

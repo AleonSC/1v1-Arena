@@ -24,6 +24,9 @@ namespace Moon.Sim
         // A leap that is meant to end somewhere
         float leapFor;
 
+        /// <summary>How far on this side of the middle of the outer wall the world ends.</summary>
+        const float Rim = 0.14f;
+
         static Vector3 Flat(Vector3 v) => World.Flat(v);
         static float Across(Vector3 v) => new Vector2(v.x, v.z).magnitude;
 
@@ -40,7 +43,7 @@ namespace Moon.Sim
             vaultEnded += dt;
             if (!Alive) { Fallen(dt); return; }
 
-            Vector3 wish = Vector3.ClampMagnitude(Right * pad.Move.x + Forward * pad.Move.y, 1f);
+            Vector3 wish = Vector3.ClampMagnitude(Right * pad.Move.x + Forward * pad.Move.y, 1f), was = Pos;
             bool fresh = pad.Dash && !dashWas;
             dashWas = pad.Dash;
             Breathe(pad, wish, dt);
@@ -59,9 +62,25 @@ namespace Moon.Sim
                 case Mode.Line: Balancing(pad, wish, dt); break;
                 case Mode.Hook: OnHook(pad, dt); break;
             }
-            Pos.x = Mathf.Clamp(Pos.x, -Village.X - 0.1f, Village.X + 0.1f);
-            Pos.z = Mathf.Clamp(Pos.z, -Village.Z - 0.1f, Village.Z + 0.1f);
+            // The wall round the village can be stood on, but there is nothing beyond it: whoever comes too far falls back in, not into it.
+            if (Mode != Mode.Line)
+            {
+                Pos.x = Mathf.Clamp(Pos.x, -Village.X + Rim, Village.X - Rim);
+                Pos.z = Mathf.Clamp(Pos.z, -Village.Z + Rim, Village.Z - Rim);
+            }
+            // However it was squeezed: never to the other side of anything.
+            if (Mode != Mode.Path && Mode != Mode.Line && !Stays(was)) { Pos = was; Vel = Vector3.zero; }
             Turn(wish, dt);
+        }
+
+        /// <summary>From where it was a step ago to where it is now, up or down first, without going through something solid.</summary>
+        bool Stays(Vector3 was)
+        {
+            var stops = IsShadow ? Through.Paper : Through.Panels;
+            Vector3 up = Vector3.up * (IsShadow ? 0.2f : 0.6f), a = was + up, b = Pos + up;
+            if (World.Clear(a, b, stops)) return true;
+            Vector3 over = new Vector3(a.x, b.y, a.z), under = new Vector3(b.x, a.y, b.z);
+            return World.Clear(a, over, stops) && World.Clear(over, b, stops) || World.Clear(a, under, stops) && World.Clear(under, b, stops);
         }
 
         // ------------------------------------------------------------------ breath, and which way to face
@@ -357,7 +376,7 @@ namespace Moon.Sim
                     if (Over(way, v, true, 0.35f)) return;
                     if (v > 1f && Vector3.Dot(way, flat / v) < 0.98f && Over(flat / v, v, true, 0.35f)) return;
                     if ((pad.JumpHeld || Dashing) && StartAlong(flat, v)) return;
-                    if (Vel.y > -9f && StartUp(way)) return;
+                    if (Vel.y > -9f && StartUp(way, pad.JumpHeld)) return;
                     if (Vel.y < -1f && StartDown(way)) return;
                 }
                 if (OntoLine(way, 0.5f)) return;
@@ -503,8 +522,11 @@ namespace Moon.Sim
             return (b - a) * (6f * u - 6f * u2) + va * (3f * u2 - 4f * u + 1f) + vb * (3f * u2 - 2f * u);
         }
 
-        /// <summary>Sets off for a spot, coming out at some speed. It takes up the speed it has now. high: how high the feet go; drop: fall off the far side.</summary>
-        void Follow(Way way, Vector3 spot, Vector3 outAt, float high, float time, float up = 0f, bool drop = false, Vector3 round = default)
+        /// <summary>
+        /// Sets off for a spot, coming out at some speed. It takes up the speed it has now. high: how high the feet go; drop: fall off the far side.
+        /// False: there is something in the way, and it stays as it is.
+        /// </summary>
+        bool Follow(Way way, Vector3 spot, Vector3 outAt, float high, float time, float up = 0f, bool drop = false, Vector3 round = default)
         {
             Way = way;
             from = Pos;
@@ -519,11 +541,37 @@ namespace Moon.Sim
             float mean = Mathf.Max(Across(to - from), 0.05f) / time, ratio = exit.magnitude / mean;
             into = Vector3.ClampMagnitude(new Vector3(Vel.x, 0f, Vel.z), mean * Mathf.Sqrt(Mathf.Clamp(8.4f - ratio * ratio, 0f, 6.8f)));
             lift = Mathf.Clamp(Vel.y, -4f, 2.6f * Mathf.Max(0f, apex - from.y) / rise);
+            if (!Passes())
+            {
+                // Too fast to get up before it's there: once more, from standing.
+                into = Vector3.zero;
+                if (!Passes()) return false;
+            }
             Done = 0f;
             leapFor = 0f;
             jumpAsked = 9f;
             Go(Mode.Path);
             sim.Cue(way == Way.Vault ? CueKind.Vault : CueKind.Grab, Who, Grip);
+            return true;
+        }
+
+        /// <summary>Nothing stops a body on a set course, so it only sets off if there's nothing in the way: no wall, no roof, no door.</summary>
+        bool Passes()
+        {
+            if (Mathf.Abs(to.x) > Village.X + 0.1f || Mathf.Abs(to.z) > Village.Z + 0.1f) return false;
+            const int parts = 12;
+            // The chest goes over an edge that the feet are still climbing up to.
+            var stops = IsShadow ? Through.Paper : Through.Nothing;
+            Vector3 up = Vector3.up * 0.95f, a = from + up;
+            if (!World.Clear(from + Vector3.up * 0.2f, a, stops)) return false;
+            for (int i = 1; i <= parts; i++)
+            {
+                Vector3 b = Along(pathTime * i / parts, out _) + up;
+                if (!World.Clear(a, b, stops)) return false;
+                a = b;
+            }
+            // And the legs don't end up on the other side of what the chest went over.
+            return World.Clear(a, a + Vector3.down * 0.65f, stops);
         }
 
         Vector3 Along(float t, out Vector3 vel)
@@ -592,16 +640,13 @@ namespace Moon.Sim
                 float far = Across(land - Pos), top = l.Lip.y + 0.1f, outAt = Mathf.Max(speed, 4.5f), time = 2f * far / (Mathf.Max(speed, 3f) + outAt);
                 float up = time * Mathf.Clamp((l.Far + deep * 0.5f) / Mathf.Max(far, 0.1f), 0.25f, 0.8f), least2 = 0.1f + 0.1f * Mathf.Max(0f, top - Pos.y);
                 if (up < least2) { time *= least2 / up; up = least2; }
-                Follow(Way.Vault, land, Flat(l.In + way) * outAt, top, time, up, true);
-                return true;
+                if (Follow(Way.Vault, land, Flat(l.In + way) * outAt, top, time, up, true)) return true;
             }
             if (!upToo && high > 0.95f) return false;
             // Coming at it fast it's quicker, and comes out over the top still running.
             float run = Mathf.Clamp01((speed - 3f) / 5f), keep = Mathf.Lerp(1f, 0.7f, Mathf.InverseLerp(0.6f, 2f, high));
             Vector3 on = l.In * Mathf.Max(1.6f, speed * keep);
-            if (!World.Free(l.Stand, Rules.Tall)) on = l.In * 0.5f;
-            Follow(Way.Climb, l.Stand, on, Mathf.Max(l.Lip.y, l.Stand.y), (0.22f + 0.14f * Mathf.Max(0f, high)) * Mathf.Lerp(1f, 0.72f, run) * (IsShadow ? 0.6f : 1f));
-            return true;
+            return Follow(Way.Climb, l.Stand, on, Mathf.Max(l.Lip.y, l.Stand.y), (0.22f + 0.14f * Mathf.Max(0f, high)) * Mathf.Lerp(1f, 0.72f, run) * (IsShadow ? 0.6f : 1f));
         }
 
         bool FarSide(in World.Ledge l, float speed, out Vector3 land, out float deep)
@@ -616,23 +661,25 @@ namespace Moon.Sim
                 Vector3 p = o + l.In * 0.5f;
                 p.y = World.Top(p.x, p.z, l.Lip.y);
                 land = p;
-                return p.y < l.Lip.y - 0.35f && World.Free(p, Rules.Tall) && World.Clear(l.Lip + Vector3.up * 0.7f - l.In * 0.3f, p + Vector3.up * (l.Lip.y - p.y + 0.7f), Through.Nothing);
+                Vector3 above = p + Vector3.up * (l.Lip.y - p.y + 0.7f);
+                return p.y < l.Lip.y - 0.35f && World.Free(p, Rules.Tall) && World.Clear(l.Lip + Vector3.up * 0.7f - l.In * 0.3f, above, Through.Nothing) && World.Clear(above, p + Vector3.up * 0.3f, Through.Nothing);
             }
             return false;
         }
 
         // ------------------------------------------------------------------ up a wall
 
-        bool WallAhead(Vector3 way, float reach, out Hit wall)
+        bool WallAhead(Vector3 way, float reach, out Hit wall, float high = 1.1f)
         {
-            Vector3 a = Pos + Vector3.up * 1.1f;
+            Vector3 a = Pos + Vector3.up * high;
             return World.Ray(a, a + way * reach, Through.Panels, out wall) && wall.Solid != null && Mathf.Abs(wall.Out.y) < 0.35f;
         }
 
-        bool StartUp(Vector3 way)
+        /// <summary>hands: it also takes hold of what is over a door or a paper wall.</summary>
+        bool StartUp(Vector3 way, bool hands = false)
         {
             if (wallUsed || wallAgain > 0f && Vector3.Dot(lastWall, way) < -0.5f) return false;
-            if (!WallAhead(way, Rules.Radius + 0.45f, out var w)) return false;
+            if (!WallAhead(way, Rules.Radius + 0.45f, out var w) && !(hands && WallAhead(way, Rules.Radius + 0.45f, out w, 1.95f))) return false;
             Vector3 o = Flat(w.Out);
             if (Vector3.Dot(-o, way) < 0.8f) return false;
             Vector3 high = Pos + Vector3.up * 2.1f;
@@ -644,6 +691,8 @@ namespace Moon.Sim
             Go(Mode.WallUp);
             return true;
         }
+
+        static readonly float[] holds = { 1f, 1.5f, 2f, 0.3f };
 
         void UpWall(in Pad pad, Vector3 wish, float dt)
         {
@@ -657,10 +706,9 @@ namespace Moon.Sim
                 Grip = l.Lip;
                 if (pad.Sneak) { Pos.y = Mathf.MoveTowards(Pos.y, l.Lip.y - 1.75f, 3f * dt); Vel = Vector3.zero; if (Mathf.Abs(Pos.y - l.Lip.y + 1.75f) < 0.05f) Go(Mode.Hang); return; }
                 float up = l.Lip.y - Pos.y;
-                Follow(Way.Climb, l.Stand, inward * (Dashing ? 5f : 3f), Mathf.Max(l.Lip.y, l.Stand.y), (0.2f + 0.14f * up) * (Dashing || IsShadow ? 0.75f : 1f));
-                return;
+                if (Follow(Way.Climb, l.Stand, inward * (Dashing ? 5f : 3f), Mathf.Max(l.Lip.y, l.Stand.y), (0.2f + 0.14f * up) * (Dashing || IsShadow ? 0.75f : 1f))) return;
             }
-            if (World.FindEave(Pos, inward, IsShadow ? 3f : 2.75f, out l)) { Round(l); return; }
+            if (World.FindEave(Pos, inward, IsShadow ? 3f : 2.75f, out l) && Round(l)) return;
 
             // Fast for the first few steps, then hand over hand, until the arms give out.
             float p = Mathf.Clamp01(ModeFor / Rules.RunUpFor), rate;
@@ -669,24 +717,36 @@ namespace Moon.Sim
             else if (!climbing) rate = Rules.RunUp * Mathf.Lerp(1.3f, 0.45f, p);
             else rate = push > 0.2f ? Rules.Climb : 0f;
             if (ModeFor > Rules.RunUpFor + Rules.ClimbFor && !IsShadow) { regrab = 0.5f; LetGo(); return; }
-            Vector3 side = Vector3.Cross(Vector3.up, inward), a = Pos + Vector3.up, b = Pos + Vector3.up * 0.3f;
-            float off = 0f;
-            if (World.Ray(a, a + inward * 1f, Through.Panels, out var h) || World.Ray(b, b + inward * 1f, Through.Panels, out h)) off = (h.At - (h.At.y > Pos.y + 0.6f ? a : b)).magnitude - Rules.Radius - 0.04f;
-            else { LetGo(); return; }
+            Vector3 side = Vector3.Cross(Vector3.up, inward);
+            // The wall in front of the chest, else of the hands (what is over a door), else of the feet.
+            Hit h = default;
+            float off = -1f;
+            foreach (float y in holds)
+            {
+                Vector3 a = Pos + Vector3.up * y;
+                if (!World.Ray(a, a + inward, Through.Panels, out h)) continue;
+                off = Mathf.Max(0f, (h.At - a).magnitude) - Rules.Radius - 0.04f;
+                break;
+            }
+            if (h.Solid == null) { LetGo(); return; }
             Vel = Vector3.up * rate + side * (Vector3.Dot(wish, side) * (climbing ? 1.6f : 2.4f)) + inward * Mathf.Clamp(off * 10f, -2f, 3f);
             Grip = h.At + Vector3.up * 0.9f;
+            float low = Pos.y;
             Shift(Vel * dt, 0.02f);
-            if (bumped && ModeFor > 0.12f && !World.FindEave(Pos, inward, 3.3f, out l)) { Vel.y = 0f; if (push < 0.5f || ModeFor > 1.2f) LetGo(); }
-            else if (bumped && l.High > 0f) Round(l);
+            // Pushed down by what is overhead, it still doesn't go into the ground.
+            if (Pos.y < low) Pos.y = Mathf.Max(Pos.y, World.Top(Pos.x, Pos.z, low + 0.1f));
+            if (!bumped || World.FindEave(Pos, inward, 3.3f, out l) && Round(l) || ModeFor <= 0.12f) return;
+            Vel.y = 0f;
+            if (push < 0.5f || ModeFor > 1.2f) LetGo();
         }
 
-        /// <summary>Out from under a roof and round its edge.</summary>
-        void Round(in World.Ledge l)
+        /// <summary>Out from under a roof and round its edge, if there's a way.</summary>
+        bool Round(in World.Ledge l)
         {
             Grip = l.Lip;
             float up = Mathf.Max(0.4f, l.Lip.y - Pos.y);
             Vel.y = Mathf.Max(Vel.y, 2f);
-            Follow(Way.Eave, l.Stand, l.In * 2.6f, Mathf.Max(l.Stand.y, l.Lip.y + 0.05f), 0.3f + 0.13f * up + 0.1f * l.Far, 0f, false, -l.In * (l.Far + 0.55f));
+            return Follow(Way.Eave, l.Stand, l.In * 2.6f, Mathf.Max(l.Stand.y, l.Lip.y + 0.05f), 0.3f + 0.13f * up + 0.1f * l.Far, 0f, false, -l.In * (l.Far + 0.55f));
         }
 
         void LetGo()
@@ -738,8 +798,7 @@ namespace Moon.Sim
             if ((jumpAsked < 0.15f || push > 0.5f && !pad.Sneak) && World.FindLedge(Pos, inward, 1.2f, 0.4f, 2.2f, out var l))
             {
                 Grip = l.Lip;
-                Follow(Way.Climb, l.Stand, inward * 2.2f, Mathf.Max(l.Lip.y, l.Stand.y), 0.4f);
-                return;
+                if (Follow(Way.Climb, l.Stand, inward * 2.2f, Mathf.Max(l.Lip.y, l.Stand.y), 0.4f)) return;
             }
             // Hand over hand along it
             Vector3 side = Vector3.Cross(Vector3.up, inward), to = Pos + side * (Vector3.Dot(wish, side) * 1.9f * dt);
@@ -843,6 +902,7 @@ namespace Moon.Sim
                 float r = l.Perch && leapFor > -0.2f ? reach + 0.15f : reach;
                 if (Mathf.Abs(off.x) > r || Mathf.Abs(off.z) > r || Across(off) > r || off.y > 0.4f || off.y < Mathf.Min(-0.12f, Vel.y * 0.02f)) continue;
                 if (World.Top(Pos.x, Pos.z, Pos.y + 0.3f) > p.y - 0.05f && !l.Perch) continue; // there's floor here anyway
+                if (!World.Clear(Pos + Vector3.up * 0.9f, p + Vector3.up * 0.9f, Through.Panels)) continue; // some of them end in a wall
                 // Rails and the tops of fences are only for those who mean to go along them.
                 Vector3 going = new Vector3(Vel.x, 0f, Vel.z);
                 if (l.Kind == LineKind.Rail && going.magnitude > 2.6f && Mathf.Abs(Vector3.Dot(going.normalized, Flat(l.B - l.A))) < 0.6f) continue;
@@ -911,7 +971,9 @@ namespace Moon.Sim
                 if (along * s > 0.6f && l.Kind == LineKind.Rail) { Vel = way * lineSpeed; passLine = LineOn; passFor = 0.3f; Go(Mode.Air); return; }
                 lineSpeed = 0f;
             }
-            Vector3 p = l.At(LineAt);
+            Vector3 p = l.At(LineAt), chest = Vector3.up * 0.9f;
+            // Some of them end in a wall.
+            if (lineSpeed != 0f && !World.Clear(l.At(before) + chest, p + chest + way * (0.25f * Mathf.Sign(lineSpeed)), Through.Panels)) { LineAt = before; lineSpeed = 0f; p = l.At(before); }
             Vel = (p - l.At(before)) / dt;
             Pos = p + onto;
             Under = l.Kind == LineKind.Rope ? Stuff.Straw : Stuff.Wood;
@@ -937,14 +999,15 @@ namespace Moon.Sim
 
         // ------------------------------------------------------------------ on the hook
 
-        Vector3 hookTo;
+        Vector3 hookTo, hookIn;
         bool hookLedge;
         float hookStuck;
 
-        /// <summary>Off along the line to where the hook bit.</summary>
-        public void Reel(Vector3 at, bool ledge)
+        /// <summary>Off along the line to where the hook bit. inward: into the wall there, or nothing.</summary>
+        public void Reel(Vector3 at, bool ledge, Vector3 inward)
         {
             hookTo = at;
+            hookIn = inward;
             hookLedge = ledge;
             hookStuck = 0f;
             Grip = at;
@@ -966,14 +1029,20 @@ namespace Moon.Sim
                 wallUsed = false;
                 Vector3 way = Flat(off);
                 jumpAsked = 9f;
-                if (!off2 && World.FindLedge(Pos, way, 1.9f, 0.1f, 2.7f, out var l))
+                // Up onto it: the way it came, or straight in where it hangs.
+                for (int i = 0; i < 2 && !off2; i++, way = hookIn)
                 {
-                    Grip = l.Lip;
-                    Vel = Vector3.ClampMagnitude(Vel, 6f);
-                    Follow(Way.Climb, l.Stand, l.In * 5f, Mathf.Max(l.Lip.y, l.Stand.y), 0.34f);
-                    return;
+                    if (way == Vector3.zero) continue;
+                    Vector3 fast = Vel;
+                    if (World.FindLedge(Pos, way, 1.9f, 0.1f, 2.7f, out var l))
+                    {
+                        Grip = l.Lip;
+                        Vel = Vector3.ClampMagnitude(Vel, 6f);
+                        if (Follow(Way.Climb, l.Stand, l.In * 5f, Mathf.Max(l.Lip.y, l.Stand.y), 0.34f)) return;
+                    }
+                    if (World.FindEave(Pos, way, 3f, out l) && Round(l)) return;
+                    Vel = fast;
                 }
-                if (!off2 && World.FindEave(Pos, way, 3f, out l)) { Round(l); return; }
                 Vel = Vector3.ClampMagnitude(Vel, 12f) * 0.8f + Vector3.up * (off2 ? 4f : 2f);
                 Go(Mode.Air);
                 return;
