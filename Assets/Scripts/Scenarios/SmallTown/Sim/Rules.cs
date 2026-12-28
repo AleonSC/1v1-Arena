@@ -65,8 +65,8 @@ namespace Tiny.Sim
         // ---- The laser on the giant's head. It burns where it lands, and what's in its way first.
         /// <summary>Seconds it only glows before it burns, how fast its spot gets across the table, and how wide that is, from its middle.</summary>
         public const float WarmTime = 0.3f, SpotSpeed = 5.6f, SpotWide = 0.8f;
-        /// <summary>Seconds in the spot until the tiny one is done for, and out of it until they have cooled off. Not much of it gets down into a crack.</summary>
-        public const float BurnTime = 0.7f, CoolTime = 2.4f, CrackBurn = 0.3f;
+        /// <summary>Seconds in the spot until the tiny one is done for, and out of it until they have cooled off. It doesn't get down into a crack at all: see TownSim.Scorch.</summary>
+        public const float BurnTime = 0.7f, CoolTime = 2.4f;
         /// <summary>Seconds it burns on one charge, and to charge it from empty. Run dry, it's off until it's this full again.</summary>
         public const float LaserTime = 4f, ChargeTime = 4.5f, ChargeLeast = 0.6f;
         public const float WagonBurn = 0.8f, DecoyBurn = 0.25f;

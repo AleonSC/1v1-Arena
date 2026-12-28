@@ -60,6 +60,8 @@ namespace Tiny.Sim
             if (me.Shown > 0f && me.Decoys > 0 && !covered && Roll() < dt * By(0.3f, 0.9f)) pad.Fire = sim.Boardable(me.At) < 0;
             if (sit || route.Done) { Steer(ref pad, null, me.At + TownSim.Heading(me.Yaw), dt); return pad; }
             var next = route.Next(me.At, me.InCrack);
+            // Not up into the beam: it runs dry sooner than they run out of patience.
+            if (me.InCrack && sim.Giant.Firing && (me.At - sim.Giant.Spot).magnitude < By(1.9f, 2.7f) && Town.ToCrack(next, out _, out _) > Rules.CrackHalf) { Steer(ref pad, null, next, dt); return pad; }
             Steer(ref pad, next, next, dt);
             return pad;
         }
@@ -175,6 +177,8 @@ namespace Tiny.Sim
                 want = last + going * By(0.05f, 0.3f) + miss;
                 // Once it's on it stays on, as long as there's any hope; and it's no use with next to nothing in it.
                 pad.Fire = wait <= 0f && (it.Firing || it.Charge > 0.35f && (it.Aim - want).magnitude < 1.8f);
+                // Down in a crack it can't get at them: save it for when they come up.
+                if (sim.Runner.InCrack && (last - sim.Runner.At).sqrMagnitude < 0.25f) pad.Fire = false;
                 // Someone in an opened house: keep the lid off.
                 if (it.Roof >= 0 && Town.Houses[it.Roof].Has(last)) { pad.Aim = true; rise = 1f; }
             }
