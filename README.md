@@ -111,7 +111,7 @@ For friends who are somewhere else, without Steam.
   host's firewall — Windows usually asks the first time you host.
 - The red player's machine runs the match; the blue player's and the spectators' stream the picture (~30 updates/sec). Everything goes through the host's machine, so the best connection should host.
   Expect the joiner to feel the ping: next to nothing over LAN, typically 5–40 ms over a direct Tailscale connection.
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Golden Parachute, Drop Quiz, Taken, Small Town, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends, Ricochet, Small Gods, Eye Spy, Sold Separately, Pushover, Again, Post Haste, Pop 'Em, Mixed Signals and The Handoff the joiner's machine draws the game itself too, from the state the host sends.
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Golden Parachute, Drop Quiz, Taken, Small Town, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends, Ricochet, Small Gods, Eye Spy, Sold Separately, Pushover, Again, Post Haste, Pop 'Em, Kick the Can, Mixed Signals and The Handoff the joiner's machine draws the game itself too, from the state the host sends.
 - The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Golden Parachute, Taken, Small Town, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends (until the inspection), Ricochet, Small Gods (until a rocket leaves), Eye Spy, Sold Separately, Pushover, Again (until somebody gets away), Post Haste, Pop 'Em (in hard mode, after the balloons) and Mixed Signals, where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - In Ripcord the joiner's pull is judged on their own screen, so ping doesn't spoil the timing. In Redline the joiner's whole car runs on their own machine, for the same reason.
@@ -124,6 +124,7 @@ For friends who are somewhere else, without Steam.
 - So does Post Haste: you punch, block, dodge and fake at once, and what lands is up to the host.
 - In Pushover the joiner's own chute moves at once; coins, rams and gates come from the host.
 - In Pop 'Em the joiner's own player aims, moves and fires at once; what was hit, the host decides.
+- In Kick the Can the joiner's own player runs and kicks at once; which kicks count, the host decides.
 - In The Handoff the host's pick only goes out once the cases are open.
 - If Player 2 drops mid-match, or nothing is heard from them for a few seconds, the host pauses until they're back.
 
@@ -652,6 +653,26 @@ Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it f
 
 - Most points after the hammer wins. If you're level, whoever hit the hammer does.
 
+**Kick the Can (one shared camcorder):** a street at sunset in 1996, two kids and one can of beans. Kick it more often than your rival in 90 seconds. A third kid films it all from down at the can's height, and runs after it.
+
+| | Player 1 | P2 | Gamepad |
+|---|---|---|---|
+| Run | W A S D | Arrows | Left stick |
+| Kick (hold for a boot) | Space, F or click | Enter or Right Shift | A or RT |
+| String | R | U | X |
+| Bump the cameraman | Q | P | Y |
+| Thumb on the lens | E or right click | O | LT |
+| Rewind | C | H | B |
+
+- **Up is away from the lens.** When the camera swings round, so do your controls.
+- **Kicks:** each one that connects counts 1. A tap is quick and keeps the can close. A boot sends it flying, and the camera after it; if it hits your rival, they're on the ground for a second.
+- **Sabotage**, each of which takes a while to come back:
+  - **String:** yanks the can over to you.
+  - **Bump:** the picture tilts for 3 seconds, and the controls with it. For both of you.
+  - **Thumb:** covers the side of the picture your rival is on.
+  - **Rewind:** the can flies back to where it was 3 seconds ago.
+- Level when time runs out: the next kick wins.
+
 **Mixed Signals (your own conveyor belt, split screen locally):** all kinds of things come down your belt. Put each on a side belt whose sign it fits, and throw out what's broken. Nobody says what was wrong until the boxes are opened.
 
 | | Player 1 | P2 | Gamepad |
@@ -668,6 +689,7 @@ Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it f
 - **Throw over** whatever you hold, every 4 seconds. If your rival sorts trash you threw, they lose a point and you get one. They can throw it back.
 - **Sabotage:** 5 right in a row (nobody tells you which) earn a trick, up to 2 at a time. *Swap signs* trades two of their signs, *Gift wrap* wraps their next five things, *Reverse* runs their belt backward for 4 seconds.
 - **After 2½ minutes** the boxes are opened one by one: right is +1, wrong is -1. A tie goes to whoever has more right.
+
 
 **The Handoff (wildcard):** not one of the games on the TV, but there's a switch for it at the bottom left. It turns up by itself between two rounds. You meet on a foggy bridge to swap briefcases, and yours is full of gold or empty.
 
@@ -1143,6 +1165,7 @@ Vs bot / online the arrows turn the cube too.
 | Again | Third person (split screen locally) | First into the escape pod (9 loops of 20 seconds; time-out: whoever got further) |
 | Post Haste | Over the shoulder (split screen locally) | Knock your rival off their posts (90 seconds; time-out: most health, level: next blow) |
 | Pop 'Em | One shared booth (hard mode: over the shoulder, split screen locally) | Most points after a minute (hard mode: after six stops; level: next points) |
+| Kick the Can | One shared camcorder | Most kicks after 90 seconds (level: next kick) |
 | Mixed Signals | Your own conveyor belt, from above (split screen locally) | Most things sorted right when the boxes are opened, minus the wrong ones (2½ minutes) |
 | The Handoff (wildcard) | From the side | Nobody has to lose: see above |
 
@@ -1169,6 +1192,8 @@ Whenever what is sent changes (a new number in `HudData()`, another order), or t
 
 Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `SmallTown.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs`, `Stopgap.cs`, `FloorWar.cs`, `TheFloorIsLava.cs`, `Getaway.cs`, `ClaimJumpers.cs`, `ExpressLane.cs`, `ProbableCause.cs`, `LooseEnds.cs`, `Ricochet.cs`, `SmallGods.cs`, `EyeSpy.cs`, `SoldSeparately.cs`, `Pushover.cs`, `Again.cs`, `PostHaste.cs`, `PopEm.cs`, `MixedSignals.cs` and `Handoff.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
+`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `DropQuiz.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs`, `Updraft.cs` and `BuzzOff.cs` send the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`. `ClaimJumpers.cs`, `LooseEnds.cs`, `Ricochet.cs`, `SmallGods.cs`, `SoldSeparately.cs`, `Again.cs`, `PopEm.cs` and `KickTheCan.cs` send the whole game with what has just happened, and the joiner plays up to five frames ahead of it. `PostHaste.cs` does too, but the joiner's own master is ahead by exactly what the host hasn't heard of yet: `Posts/Sim/Hands.cs`. `Pushover.cs` has too many coins for that: it sends a third of them each time, those that move first, and the joiner sees it all a moment later (`Push/Sim/Scene.cs`).
+
 `AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `DropQuiz.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs`, `Updraft.cs` and `BuzzOff.cs` send the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`. `ClaimJumpers.cs`, `LooseEnds.cs`, `Ricochet.cs`, `SmallGods.cs`, `SoldSeparately.cs`, `Again.cs`, `PopEm.cs` and `MixedSignals.cs` send the whole game with what has just happened, and the joiner plays up to five frames ahead of it. `PostHaste.cs` does too, but the joiner's own master is ahead by exactly what the host hasn't heard of yet: `Posts/Sim/Hands.cs`. `Pushover.cs` has too many coins for that: it sends a third of them each time, those that move first, and the joiner sees it all a moment later (`Push/Sim/Scene.cs`).
 **Spectators** get what Player 2's machine gets, and run the same code: `NetSession.Watching` is true there, and they send nothing. So a joiner that plays ahead or shows its own choices at once mustn't do that while watching (see `Hockey/Sim/Online.cs`, `Moonshadow.cs`), and `Make.PlayerName(p)` gives the right names.
 
@@ -1376,6 +1401,9 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Fair/` — Pop 'Em. `Sim/` is the game itself (no scene objects, 60 steps a second): `Game.cs` (stops, balloons, clocks, who won), `Game.Shots.cs` (what a bullet hits), `Game.Moves.cs` (running, bouncing, surfing, climbing, shoving), `Track.cs` (where everything is), `Parts.cs`, `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `PopEm.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into aim. `FairShow.cs` (what there is to see), `FairFolk.cs` (the two of them, the crowd, the booth man), `FairPose.cs` (how they move), `FairLook.cs` (where the eye is), `FairStage.cs` (shapes and materials), `FairEye.cs` (cameras, ink and film), `FairHud.cs`, `FairSounds.cs`, `FairMusic.cs` and `FairAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Fair/` + `Resources/Fair/` — its carnival, its people and its menu picture, made by script, and the shaders that ink them. [How to change them](Art/Fair/README.md)
+- `Scenarios/Tin/` — Kick the Can. `Sim/` is the game itself (no scene objects, 60 steps a second): `Game.cs` (kicks, sabotage, the can, the cameraman), `Street.cs` (what's in the way), `Parts.cs`, `Rules.cs` (every number to tune), `Brain.cs` (bot). `Tests/` checks the rules.
+  `KickTheCan.cs` ties it to the match and `Hands.cs` reads the buttons. `TinShow.cs` (what there is to see), `TinPose.cs` (how they move), `TinLens.cs` (the fisheye), `TinHud.cs` (what the camcorder writes on the picture), `TinStage.cs` (shapes and materials), `TinEye.cs` (cameras and tape), `TinSounds.cs` and `TinAudio.cs`
+- `Art/Tin/` + `Resources/Tin/` — its street, its kids and its menu picture, made by script, and their shaders. [How to change them](Art/Tin/README.md)
 - `Tools/FairPress/` — plays it with two bots and writes down what's drawn, to look at it without Unity
 - `Scenarios/Belt/` — Mixed Signals. `Sim/` is the game itself (no scene objects, 60 steps a second): `Sorting.cs` (belts, hands, tricks), `Things.cs` (what comes along, what it fits, and the words on the signs), `Rules.cs` (every number to tune), `Report.cs` (what has come out of the boxes so far), `Stage.cs` (where every model stands), `Brain.cs` (bot).
   `MixedSignals.cs` ties it to the match and `BeltHands.cs` turns mouse, keys and sticks into a hand. `BeltView.cs`, `BeltEye.cs` (the cameras), `BeltLook.cs` (models, materials), `BeltHud.cs`, `BeltSounds.cs` and `BeltAudio.cs` turn it into picture and sound. Tested in `Tests/`.
@@ -1942,6 +1970,17 @@ All in `Scenarios/Fair/Sim/Rules.cs`:
 - `Climb`, `Along`, `Lunge` — on the bears
 
 How long each stop lasts is at the top of `Track.cs`, with where everything is. How much a stick or keys are helped to aim is in `Hands.cs`, and how well the bot shoots in `Brain.cs`.
+
+## Tune Kick the Can
+All in `Scenarios/Tin/Sim/Rules.cs`:
+- `Seconds`, `Overtime` — how long a round lasts, and how long a tie can go on
+- `Run`, `Charging` — how fast they run, and while holding a kick
+- `Full`, `Boot`, `Swing`, `Rest`, `Whiff` — how long a boot takes, how much of that is enough, and the pause after a kick or a miss
+- `Reach`, `Side`, `High` — how far a foot reaches
+- `Poke`, `Hard`, `PokeUp`, `HardUp`, `Floors`, `Down`, `Safe` — how hard kicks are, and what it takes to floor somebody
+- `Wait`, `First` — seconds between sabotages (string, bump, thumb, rewind), and before the first
+- `Tilt`, `Tilted`, `Thumb`, `Back` — how bad they are
+- `Near`, `Far`, `Chase`, `Swing_`, `Low`, `Wide` — the cameraman. A higher `Swing_` turns the picture faster
 
 ## Tune Mixed Signals
 All in `Scenarios/Belt/Sim/Rules.cs`:
