@@ -1133,7 +1133,7 @@ Vs bot / online the arrows turn the cube too.
 | Space | Dive; hop out of a crack | Hold up the magnifying glass, or put it down | Right Shift | A |
 | C (or Left Ctrl) | Hold: sneak, crawl under cars | | H | B |
 
-- **Tiny one:** stand by a gem for a second to work it loose. The eye on your screen shows how close you are to being spotted: running in the open fills it fast, sneaking slowly. The laser hardly gets into the cracks in the table, houses have mouse holes, cars and trees shield you until they've burnt down, and next to a figure you pass for one if you hold still.
+- **Tiny one:** stand by a gem for a second to work it loose. The eye on your screen shows how close you are to being spotted: running in the open fills it fast, sneaking slowly. The laser can't get into the cracks in the table, houses have mouse holes, cars and trees shield you until they've burnt down, and next to a figure you pass for one if you hold still.
 - **Giant:** look for whatever moves. Whenever a gem is taken, a ring on the table shows you roughly where for 5 seconds. You can hold one roof up at a time, but can't walk while you do. The laser burns whoever stays in it for most of a second, but overheats after 4. Up on your toes (hold up) you see over the houses. The magnifying glass shows things 2.6 times larger and makes the laser hotter, for 7 seconds; then it needs a rest. When the 3 minutes are up you win.
 
 **Buzz Off (3D drone race, split screen locally):** two four-centimetre drones, twice round a house on Christmas night. First home wins.
@@ -1689,7 +1689,7 @@ All in `Scenarios/SmallTown/Sim/Rules.cs`:
 - `RunSpeed`, `SneakSpeed`, `CrackSpeed`, `DiveWait` — how quick the tiny one is
 - `NoticeRun`, `NoticeSneak`, `NoticeStill`, `SpottedHold` — seconds in the open before they're spotted, and how long the giant then sees where they are
 - `HintWide`, `HintTime` — how rough an idea the giant gets of where a gem was taken, and for how long
-- `BurnTime`, `CoolTime`, `CrackBurn` — how long the laser takes, and how little of it gets into a crack; `WarmTime`, `SpotSpeed` — how much warning it gives; `LaserTime`, `ChargeTime` — how long it lasts
+- `BurnTime`, `CoolTime` — how long the laser takes, and how long they take to cool off; `WarmTime`, `SpotSpeed` — how much warning it gives; `LaserTime`, `ChargeTime` — how long it lasts
 - `GlassTime`, `GlassWait`, `Zoom`, `GlassBurn` — how long the magnifying glass can be used, how often, and what it does
 - `EyeLow`, `EyeHigh`, `EyeOut`, `RiseTime` — how far the giant can lean up and out over the town
 - `LiftTime` — how fast a roof comes off; `WalkSpeed` — how fast the giant gets round the table

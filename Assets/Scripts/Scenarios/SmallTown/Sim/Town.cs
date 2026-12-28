@@ -98,7 +98,7 @@ namespace Tiny.Sim
             return line;
         }
 
-        /// <summary>Where the board has split. They run under walls, and no hand fits in.</summary>
+        /// <summary>Where the board has split. They run under walls, and the laser doesn't get down into them.</summary>
         public static readonly Vector2[][] Cracks =
         {
             Line(-3.2f, -8.8f, -4.4f, -6f, -4f, -3.4f, -6.2f, -0.8f, -7f, 1.6f, -9f, 3.4f, -9f, 6.8f),       // the square, Main Street, the alley by the toy shop

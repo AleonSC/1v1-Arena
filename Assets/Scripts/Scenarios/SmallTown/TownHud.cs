@@ -136,8 +136,8 @@ namespace Tiny
             var g = s.Giant;
             var mid = new Vector2(v.center.x, UI.H / 2f);
             bool caught = r.Shown > 0f;
-            // Is the laser coming for them?
-            float near = g.Firing ? Mathf.Clamp01(1.4f - (r.At - g.Spot).magnitude / 6f) * (s.Indoors(r.At) ? 0f : Mathf.Lerp(1f, 0.6f, r.Sunk)) : 0f;
+            // Is the laser coming for them? Down in a crack it can't get at them, but it may be waiting.
+            float over = g.Firing && !s.Indoors(r.At) ? Mathf.Clamp01(1.4f - (r.At - g.Spot).magnitude / 6f) : 0f, near = r.InCrack ? 0f : over;
             if (r.Heat > 0f) UI.Vignette(v, new Color(1f, 0.34f, 0.04f, (0.35f + 0.6f * r.Heat) * (0.8f + 0.2f * UI.Pulse(26f))));
             else if (near > 0f) UI.Vignette(v, new Color(0.75f, 0.16f, 0f, 0.6f * near * (0.6f + 0.4f * UI.Pulse(18f))));
             else if (caught) UI.Vignette(v, new Color(1f, 0.25f, 0.2f, 0.28f + 0.14f * UI.Pulse(9f)));
@@ -148,7 +148,7 @@ namespace Tiny
             // How noticed they are, and why not.
             var c = caught ? Color.Lerp(Red, Color.white, 0.35f * UI.Pulse(12f)) : Color.Lerp(Color.white, Red, r.Seen);
             Eye(new Vector2(mid.x, 268f), caught ? 1f : r.Seen, UI.Alpha(c, caught || r.Exposed || r.Seen > 0.02f ? 0.95f : 0.4f));
-            string where = near > 0.45f ? "" : r.InCrack || r.Sunk > 0.5f ? UI.Colored("IN A CRACK", Green) + "  ·  it takes much longer to burn in here" : r.Riding >= 0 ? UI.Colored("ON THE TRAIN", Gold) + "  ·  it goes all the way round"
+            string where = near > 0.45f ? "" : r.InCrack ? UI.Colored("IN A CRACK", Green) + (over > 0.45f ? "  ·  the laser can't get in, but it's right above you" : "  ·  the laser can't get in here") : r.Riding >= 0 ? UI.Colored("ON THE TRAIN", Gold) + "  ·  it goes all the way round"
                 : s.Indoors(r.At) ? UI.Colored("INDOORS", Green) + "  ·  as long as the roof is on" : r.Posing ? UI.Colored("ONE OF THE FIGURES", Green) + "  ·  don't move" : Under(s) ? UI.Colored("UNDER COVER", Green) + "  ·  until it burns down"
                 : r.Exposed ? UI.Colored("THEY COULD SEE YOU", Red) : "";
             if (where != "") UI.Text(new Rect(v.x, 298f, v.width, 34f), where, 22, UI.Alpha(Color.white, 0.88f), TextAnchor.MiddleCenter, true, 2);
@@ -236,6 +236,7 @@ namespace Tiny
             if (g.Firing || g.Charge < 0.999f) Around(mid, 34f, g.Charge, g.Spent ? Red : g.Charge < 0.25f ? Color.Lerp(Red, Color.white, 0.4f * UI.Pulse(16f)) : new Color(1f, 0.62f, 0.25f));
             if (g.Burning >= 0) UI.Text(new Rect(mid.x - 300f, mid.y + 44f, 600f, 30f), "BURNING THE " + names[(int)Town.Things[g.Burning].What].ToUpperInvariant() + "  " + Mathf.RoundToInt(g.Burnt * 100f) + "%", 20, new Color(1f, 0.75f, 0.45f), TextAnchor.MiddleCenter, true, 2);
             else if (g.Firing && s.Indoors(g.Spot)) UI.Text(new Rect(mid.x - 300f, mid.y + 44f, 600f, 30f), "THE ROOF'S IN THE WAY", 20, UI.Muted, TextAnchor.MiddleCenter, true, 2);
+            else if (g.Firing && Town.ToCrack(g.Spot, out _, out _) < Rules.CrackHalf) UI.Text(new Rect(mid.x - 300f, mid.y + 44f, 600f, 30f), "IT CAN'T GET INTO THE CRACK", 20, UI.Muted, TextAnchor.MiddleCenter, true, 2); // whether anyone is in it or not
 
             Dot(mid);
             // What they have and what's left, for the giant's nerves.

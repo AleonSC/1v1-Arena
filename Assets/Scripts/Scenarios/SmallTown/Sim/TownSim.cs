@@ -374,10 +374,11 @@ namespace Tiny.Sim
             }
             if (Decoy.Left > 0f && (Decoy.At - spot).magnitude < Rules.SpotWide + Rules.Radius) Decoy.Left -= Rules.DecoyTime * heat / Rules.DecoyBurn;
 
-            if (r.Riding >= 0 || Indoors(r.At) || (r.At - spot).magnitude > Rules.SpotWide + Rules.Radius) return;
+            // It comes in at a slant, so down in a crack they're out of it.
+            if (r.Riding >= 0 || r.InCrack || Indoors(r.At) || (r.At - spot).magnitude > Rules.SpotWide + Rules.Radius) return;
             singed = true;
             if (r.Heat <= 0f) Say(Happening.Singed, r.At);
-            r.Heat += heat / Rules.BurnTime * Mathf.Lerp(1f, Rules.CrackBurn, r.Sunk);
+            r.Heat += heat / Rules.BurnTime;
             if (r.Heat < 1f) return;
             r.Heat = 1f;
             Outcome = 1;

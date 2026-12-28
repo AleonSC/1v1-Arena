@@ -161,16 +161,34 @@ namespace Tiny.Tests
         }
 
         [Test]
-        public void NotMuchOfItGetsIntoACrack()
+        public void ItDoesNotGetIntoACrack()
         {
-            var crack = Town.Cracks[0][3];
+            var crack = Town.Cracks[0][2];
             var sim = At(crack, crack);
+            Town.Ray(sim.Giant.Eye, new Vector3(crack.x, 0f, crack.y), -1, sim.Broken, out int thing, out bool roof);
+            Assert.IsTrue(thing < 0 && !roof, "nothing else keeps it off");
             Run(sim, 0.4f);
             Assert.IsTrue(sim.Runner.InCrack);
             Assert.IsFalse(sim.Runner.Exposed);
-            Run(sim, Burn * 1.5f, default, Shoot);
+            sim.Giant.Glass = true; // not even through the glass
+            sim.Runner.Heat = 0.8f;
+            Run(sim, Rules.LaserTime, default, Shoot);
             Assert.AreEqual(0, sim.Outcome);
-            Assert.Greater(sim.Runner.Heat, 0f);
+            Assert.AreEqual(0f, sim.Runner.Heat, "they cool off down there");
+        }
+
+        [Test]
+        public void ClimbingOutOfACrackIsBackIntoTheLaser()
+        {
+            var crack = Town.Cracks[0][2];
+            var sim = At(crack, crack);
+            Run(sim, 0.4f);
+            for (float t = 0f; t < 1f && sim.Runner.InCrack; t += Dt) sim.Step(new Pad { Move = Vector2.right }, default, Dt);
+            Run(sim, Rules.ClimbTime + 0.05f);
+            Assert.IsFalse(sim.Runner.InCrack);
+            sim.Giant.Aim = sim.Runner.At;
+            Run(sim, Burn, default, Shoot);
+            Assert.AreEqual(1, sim.Outcome);
         }
 
         [Test]

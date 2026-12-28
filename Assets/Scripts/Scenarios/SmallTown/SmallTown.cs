@@ -23,7 +23,7 @@ public class SmallTown : Scenario
         Rules = new[]
         {
             ("Gems", "Half are indoors. Stand by one for a second; the giant then sees roughly where."),
-            ("The laser", "Burns whoever stays in it, but overheats. Cracks hardly let it in."),
+            ("The laser", "Burns whoever stays in it, but overheats. It can't get into the cracks in the table."),
             ("Hiding", "Cars, trees and tables shield you, until they've burnt down. Next to a figure, hold still."),
             ("Roofs", "The giant can open one to look inside, but can't walk meanwhile."),
             ("The magnifying glass", "A close look and a hotter laser, for a few seconds at a time."),
