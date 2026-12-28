@@ -731,10 +731,10 @@ Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it f
 | Draw (hold) | Click or Space | Click or Enter | A |
 
 - **Runner:** get to the folded corner and there's a new sheet. Most sheets wins, and how far you got on the last one counts too.
-- **Line:** a wall. **Loop:** a hole, and whoever falls in is back at the start. **Scribble:** a tangle that slows you down. All of it smudges away after a while.
-- **Eraser:** rubs out whatever is in pencil. It wears down, and comes back slowly. What's printed on the sheet stays.
+- **Line:** a wall. The longer it is, the thicker it gets and the longer it takes to rub out. **Loop:** a hole, and whoever falls in is back at the start. **Scribble:** a tangle that slows you down. All of it smudges away after a while.
+- **Eraser:** rubs out whatever is in pencil, bit by bit. It wears down while it does, and comes back when you let go. What's printed on the sheet stays.
 - **Snap:** touch the pencil while it draws. The lead breaks, the line is gone, and it takes a moment to sharpen.
-- **Pencil:** what you draw counts once you lift it off the paper. The longer the line, the more lead it takes.
+- **Pencil:** what you draw counts once you lift it off the paper. Every stroke costs some lead to begin with, and more the longer it gets, so a few good lines beat a lot of little ones.
 - Two at one machine: the mouse belongs to whoever has the pencil.
 
 **The Handoff (wildcard):** not one of the games on the TV, but there's a switch for it at the bottom left. It turns up by itself between two rounds. You meet on a foggy bridge to swap briefcases, and yours is full of gold or empty.
@@ -2065,8 +2065,9 @@ Ramps and rails are at the top of `Park.cs`: change them there and the park is d
 All in `Scenarios/Doodle/Sim/Rules.cs`:
 - `Turn` — how long each of you runs
 - `Speed`, `Fall`, `Mud` — running, falling into a hole, a tangle
-- `RubReach`, `RubSlow`, `RubDot`, `RubHole`, `RubBack` — how strong the eraser is, and how quickly it wears down and comes back
-- `Lead`, `LeadBack`, `Longest`, `PenSpeed` — how much can be drawn
+- `RubReach`, `RubSlow`, `RubWear`, `RubBack` — how strong the eraser is, and how quickly it wears down and comes back
+- `RubFaint`, `RubBold` — seconds to rub through a short and a long line (`Faint` and `Bold` say how long those are). `RubHole`, `RubMud` — the same for a hole and a tangle
+- `Lead`, `LeadTouch`, `LeadBack`, `Longest`, `PenSpeed` — how much can be drawn. A higher `LeadTouch` makes lots of little lines worse
 - `SnapReach`, `Sharpen` — when the lead snaps, and for how long
 - `WallDry`, `HoleDry` — how long until something counts. `WallLife`, `HoleLife`, `MudLife` — until it's gone
 

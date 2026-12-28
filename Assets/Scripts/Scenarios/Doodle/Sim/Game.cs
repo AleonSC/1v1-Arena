@@ -18,6 +18,8 @@ namespace Doodle.Sim
     {
         public Kind Kind;
         public float Age;
+        /// <summary>How long a line it was when it was drawn, 0 to 1: the longer, the harder it is to rub out. What's left of it stays as firm.</summary>
+        public float Firm;
         public List<Vector2> Points;
         public bool Counts => Age >= Rules.Dry(Kind);
         public float Left => Rules.Life(Kind) - Age;
@@ -51,6 +53,8 @@ namespace Doodle.Sim
 
         public Vector2 Pos, Speed;
         public float Falling, Rubber = 100f;
+        /// <summary>Seconds of rubbing that the next bit of pencil has already had.</summary>
+        public float Worked;
         public bool Rubbing, Muddy, /* up against pencil that the eraser would get through */ Held;
 
         public Vector2 Pen = new Vector2(700f, 200f);
@@ -85,7 +89,7 @@ namespace Doodle.Sim
             Lock = true;
             Best = 0f;
             Pos = Sheet.Start; Speed = Vector2.zero;
-            Falling = 0f; Rubbing = Muddy = Held = false;
+            Falling = Worked = 0f; Rubbing = Muddy = Held = false;
         }
 
         public void Step(Stick a, Stick b)
@@ -142,7 +146,8 @@ namespace Doodle.Sim
             if (!s.Act || Lock || Snapped > 0f) return;
             if (Draft == null)
             {
-                if (banned || Lead <= Rules.LeadLeast) return;
+                if (banned || Lead <= Rules.LeadTouch) return;
+                Lead -= Rules.LeadTouch;
                 Draft = new List<Vector2> { Pen };
                 drafted = 0f;
             }
@@ -169,7 +174,9 @@ namespace Doodle.Sim
         {
             var d = Draft;
             Draft = null;
-            if (d == null || Shape.Length(d) < 16f) return;
+            if (d == null) return;
+            float length = Shape.Length(d);
+            if (length < 16f) { Lead = Mathf.Min(100f, Lead + Rules.LeadTouch); return; } // that was nothing
             var kind = Shape.Read(d);
             if (kind == Kind.Hole && Shape.Inside(Sheet.Start, d)) kind = Kind.Wall;
             if (kind == Kind.Hole)
@@ -178,7 +185,7 @@ namespace Doodle.Sim
                 for (int i = Strokes.Count - 1; i >= 0; i--) // the oldest one closes
                     if (Strokes[i].Kind == Kind.Hole && ++open >= Rules.Holes) Strokes[i].Age = Mathf.Max(Strokes[i].Age, Rules.HoleLife - 0.4f);
             }
-            Strokes.Add(new Stroke { Kind = kind, Points = d });
+            Strokes.Add(new Stroke { Kind = kind, Firm = Rules.Firm(length), Points = d });
             int all = 0;
             foreach (var s in Strokes) all += s.Points.Count;
             while (Strokes.Count > 1 && (Strokes.Count > MostStrokes - 6 || all > MostPoints - 80)) { all -= Strokes[0].Points.Count; Strokes.RemoveAt(0); }
@@ -197,7 +204,7 @@ namespace Doodle.Sim
                 return;
             }
             Rubbing = s.Act && Rubber > 0f;
-            if (Rubbing) Rub();
+            if (Rubbing) Rub(dt);
 
             Muddy = false;
             foreach (var k in Strokes)
@@ -235,37 +242,51 @@ namespace Doodle.Sim
             return true;
         }
 
-        void Rub()
+        /// <summary>
+        /// The closest bit of pencil goes first. It takes time, more for a firm line, and the eraser pays for every moment of it: one that's worn
+        /// down only does what has come back, however often the button is pressed.
+        /// </summary>
+        void Rub(float dt)
         {
+            if (!Closest(out int s, out int p)) { Worked = 0f; return; }
+            float paid = Mathf.Min(Rubber, Rules.RubWear * dt);
+            Rubber -= paid;
+            Worked += paid / Rules.RubWear;
             bool gone = false;
-            const float reach = Rules.RubReach * Rules.RubReach;
-            var kept = new List<Stroke>();
-            foreach (var k in Strokes)
+            do
             {
-                bool hit = false;
-                if (Rubber > 0f) foreach (var p in k.Points) if ((p - Pos).sqrMagnitude < reach) { hit = true; break; }
-                if (!hit) { kept.Add(k); continue; }
+                var k = Strokes[s];
+                float takes = Rules.Rub(k.Kind, k.Firm);
+                if (Worked < takes) break;
+                Worked -= takes;
                 gone = true;
-                if (k.Kind == Kind.Hole) { Rubber = Mathf.Max(0f, Rubber - Rules.RubHole); continue; } // its rim is gone, so it closes
-                List<Vector2> part = null;
-                foreach (var p in k.Points)
-                {
-                    if ((p - Pos).sqrMagnitude < reach) { Rubber = Mathf.Max(0f, Rubber - Rules.RubDot); part = null; continue; }
-                    if (part == null) { part = new List<Vector2>(); kept.Add(new Stroke { Kind = k.Kind, Age = k.Age, Points = part }); }
-                    part.Add(p);
-                }
+                Strokes.RemoveAt(s);
+                if (k.Kind == Kind.Hole) continue; // its rim is gone, so it closes
+                void Keep(int from, int n) { if (n > 1 && Strokes.Count < MostStrokes) Strokes.Insert(s, new Stroke { Kind = k.Kind, Age = k.Age, Firm = k.Firm, Points = k.Points.GetRange(from, n) }); }
+                Keep(p + 1, k.Points.Count - p - 1); Keep(0, p);
             }
-            if (!gone) return;
-            kept.RemoveAll(k => k.Points.Count < 2);
-            while (kept.Count > MostStrokes) kept.RemoveAt(0);
-            Strokes = kept;
-            Say(Ev.Rub, Pos);
+            while (Closest(out s, out p));
+            if (gone) Say(Ev.Rub, Pos);
+        }
+
+        /// <summary>What the eraser gets to first.</summary>
+        bool Closest(out int stroke, out int point)
+        {
+            stroke = point = -1;
+            float best = Rules.RubReach * Rules.RubReach;
+            for (int s = 0; s < Strokes.Count; s++)
+                for (int p = 0; p < Strokes[s].Points.Count; p++)
+                {
+                    float d = (Strokes[s].Points[p] - Pos).sqrMagnitude;
+                    if (d < best) { best = d; stroke = s; point = p; }
+                }
+            return stroke >= 0;
         }
 
         // ---------------------------------------------------------------- for the other machine
 
-        const int Header = 31;
-        public const int Size = Header + MostStrokes * 3 + MostPoints;
+        const int Header = 32, Each = 4;
+        public const int Size = Header + MostStrokes * Each + MostPoints;
 
         // Two places in one number: quarters of a unit, which is still exact in a float
         static float Pack(Vector2 p) => Mathf.RoundToInt(Mathf.Clamp(p.x, 0f, 1000f) * 4f) + 4096 * Mathf.RoundToInt(Mathf.Clamp(p.y, 0f, 640f) * 4f);
@@ -277,16 +298,16 @@ namespace Doodle.Sim
         {
             int i = at;
             d[i++] = Seed; d[i++] = Runner; d[i++] = (int)Now; d[i++] = Wait; d[i++] = Left; d[i++] = Tick; d[i++] = Page; d[i++] = Best; d[i++] = First;
-            d[i++] = Pos.x; d[i++] = Pos.y; d[i++] = Speed.x; d[i++] = Speed.y; d[i++] = Falling; d[i++] = Rubber;
+            d[i++] = Pos.x; d[i++] = Pos.y; d[i++] = Speed.x; d[i++] = Speed.y; d[i++] = Falling; d[i++] = Rubber; d[i++] = Worked;
             d[i++] = (Rubbing ? 1 : 0) + (Muddy ? 2 : 0) + (Held ? 4 : 0) + (Lock ? 8 : 0);
             d[i++] = Pen.x; d[i++] = Pen.y; d[i++] = Lead; d[i++] = Snapped; d[i++] = drafted;
             for (int p = 0; p < 2; p++) { d[i++] = Hands[p].Move.x; d[i++] = Hands[p].Move.y; d[i++] = Pack(Hands[p].At); d[i++] = Hands[p].Act ? 1f : 0f; }
             d[i++] = Strokes.Count; d[i] = Draft?.Count ?? 0;
-            int head = at + Header, point = head + MostStrokes * 3, end = at + Size;
+            int head = at + Header, point = head + MostStrokes * Each, end = at + Size;
             for (i = head; i < end; i++) d[i] = 0f;
             void Put(List<Vector2> all) { foreach (var p in all) if (point < end) d[point++] = Pack(p); }
             if (Draft != null) Put(Draft);
-            foreach (var s in Strokes) { d[head++] = (int)s.Kind; d[head++] = s.Age; d[head++] = s.Points.Count; Put(s.Points); }
+            foreach (var s in Strokes) { d[head++] = (int)s.Kind; d[head++] = s.Age; d[head++] = s.Firm; d[head++] = s.Points.Count; Put(s.Points); }
         }
 
         /// <summary>False, and nothing has changed, if that isn't a game with this seed.</summary>
@@ -294,14 +315,14 @@ namespace Doodle.Sim
         {
             if (d.Length < at + Size || SeedOf(d, at) != Seed) return false;
             for (int k = at; k < at + Size; k++) if (float.IsNaN(d[k]) || float.IsInfinity(d[k])) return false;
-            int strokes = (int)d[at + Header - 2], draft = (int)d[at + Header - 1], head = at + Header, point = head + MostStrokes * 3, end = at + Size, all = draft;
+            int strokes = (int)d[at + Header - 2], draft = (int)d[at + Header - 1], head = at + Header, point = head + MostStrokes * Each, end = at + Size, all = draft;
             if (strokes < 0 || strokes > MostStrokes || draft < 0) return false;
-            for (int k = 0; k < strokes; k++) { int n = (int)d[head + k * 3 + 2]; if (n < 0 || n > MostPoints) return false; all += n; }
+            for (int k = 0; k < strokes; k++) { int n = (int)d[head + k * Each + 3]; if (n < 0 || n > MostPoints) return false; all += n; }
             if (all > MostPoints) return false;
 
             int i = at + 1;
             Runner = Mathf.Clamp((int)d[i++], 0, 1); Now = (Stage)Mathf.Clamp((int)d[i++], 0, 3); Wait = d[i++]; Left = d[i++]; Tick = (int)d[i++]; Page = Mathf.Max(0, (int)d[i++]); Best = d[i++]; First = d[i++];
-            Pos = new Vector2(d[i++], d[i++]); Speed = new Vector2(d[i++], d[i++]); Falling = d[i++]; Rubber = d[i++];
+            Pos = new Vector2(d[i++], d[i++]); Speed = new Vector2(d[i++], d[i++]); Falling = d[i++]; Rubber = d[i++]; Worked = d[i++];
             int flags = (int)d[i++];
             Rubbing = (flags & 1) != 0; Muddy = (flags & 2) != 0; Held = (flags & 4) != 0; Lock = (flags & 8) != 0;
             Pen = new Vector2(d[i++], d[i++]); Lead = d[i++]; Snapped = d[i++]; drafted = d[i++];
@@ -309,7 +330,7 @@ namespace Doodle.Sim
             List<Vector2> Take(int n) { var l = new List<Vector2>(n); while (n-- > 0 && point < end) l.Add(Unpack(d[point++])); return l; }
             Draft = draft > 0 ? Take(draft) : null;
             Strokes = new List<Stroke>(strokes);
-            for (int k = 0; k < strokes; k++, head += 3) Strokes.Add(new Stroke { Kind = (Kind)Mathf.Clamp((int)d[head], 0, 2), Age = d[head + 1], Points = Take((int)d[head + 2]) });
+            for (int k = 0; k < strokes; k++, head += Each) Strokes.Add(new Stroke { Kind = (Kind)Mathf.Clamp((int)d[head], 0, 2), Age = d[head + 1], Firm = d[head + 2], Points = Take((int)d[head + 3]) });
             return true;
         }
     }

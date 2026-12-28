@@ -106,7 +106,7 @@ namespace Doodle
             }
             Printed(g.Sheet);
             foreach (var k in g.Strokes) Pencilled(k);
-            if (g.Draft != null) { ink.Alpha = 0.6f; ink.Path(g.Draft, 3f, Lead); ink.Alpha = 1f; }
+            if (g.Draft != null) { ink.Alpha = 0.6f; ink.Path(g.Draft, Mathf.Lerp(2.4f, 4.6f, Rules.Firm(Shape.Length(g.Draft))), Lead); ink.Alpha = 1f; }
             foreach (var c in crumbs) { ink.Alpha = Mathf.Clamp01(c.Life * 2.5f); ink.Box(c.At.x, c.At.y, c.Size, c.Size * 0.6f, c.Tint); }
             ink.Alpha = 1f;
             Runs(g, flips);
@@ -188,7 +188,7 @@ namespace Doodle
             else if (k.Kind == Kind.Mud) for (int i = 0; i < 3; i++) { Shaky(2.5f, i, new Vector2(i * 4f - 4f, i * 3f - 3f)); ink.Path(path, 2.6f, Lead); }
             else
             {
-                ink.Path(k.Points, on ? 4.6f : 2.8f, Lead);
+                ink.Path(k.Points, Mathf.Lerp(3f, 5.8f, k.Firm) * (on ? 1f : 0.6f), Lead); // how firm it is can be seen
                 for (int i = 1; i < 3; i++) { Shaky(2f, i); ink.Path(path, 1.5f, Lead); }
             }
             ink.Alpha = 1f;

@@ -57,7 +57,7 @@ namespace Doodle
                 case Ev.Mud: Shot(DoodleNoise.Mud, 0.5f, pan); break;
                 case Ev.Snap: Shot(DoodleNoise.Snap, 0.9f, pan); break;
                 case Ev.Fall: Shot(DoodleNoise.Fall, 0.6f, pan); break;
-                case Ev.Rub: rubbed = 0.15f; break;
+                case Ev.Rub: rubbed = 0.25f; break;
                 case Ev.Flip: Shot(DoodleNoise.Flip, 0.7f, pan, 0f); break;
                 case Ev.Swap: Shot(DoodleNoise.Bell, 0.5f, 0f, 0f); break;
                 case Ev.Over: Shot(DoodleNoise.Over, 0.7f, 0f, 0f); break;

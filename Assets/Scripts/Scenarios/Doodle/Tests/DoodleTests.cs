@@ -42,7 +42,7 @@ namespace Doodle.Tests
             }
         }
 
-        static void Put(Game g, Kind k, List<Vector2> p, float age = 1f) => g.Strokes.Add(new Stroke { Kind = k, Points = p, Age = age });
+        static void Put(Game g, Kind k, List<Vector2> p, float age = 1f, float firm = 0f) => g.Strokes.Add(new Stroke { Kind = k, Points = p, Age = age, Firm = firm });
 
         [Test] public void StrokesAreReadAsWallsHolesAndTangles()
         {
@@ -65,7 +65,67 @@ namespace Doodle.Tests
             Play(g, 1f, Run(1, 0));
             Assert.Less(g.Pos.x, 101f); Assert.IsTrue(g.Held);
             Play(g, 0.8f, Run(1, 0, true));
-            Assert.Greater(g.Pos.x, 125f); Assert.Less(g.Rubber, 70f); Assert.AreEqual(2, g.Strokes.Count);
+            Assert.Greater(g.Pos.x, 125f); Assert.Less(g.Rubber, 90f); Assert.AreEqual(2, g.Strokes.Count);
+        }
+
+        /// <summary>How long it takes to get past a wall right in front of the start, with that much eraser. Tapping: the button goes up and down all the time.</summary>
+        static float Past(float firm, float rubber, bool tapping = false)
+        {
+            var g = On(1); g.Rubber = rubber;
+            Put(g, Kind.Wall, Line(new Vector2(110, 240), new Vector2(110, 400)), 1f, firm);
+            float t = 0f;
+            for (; g.Pos.x < 125f && t < 12f; t += Rules.Frame) Play(g, Rules.Frame, Run(1, 0, !tapping || g.Tick % 2 == 0));
+            return t;
+        }
+
+        [Test] public void ALongLineIsHarderToRubOut()
+        {
+            var g = On(1);
+            foreach (float to in new[] { 245f, 430f })
+            {
+                g.Pen = new Vector2(420, 200); g.Lead = 100f;
+                Play(g, 0.05f, default, Pen(420, 200, false)); Play(g, 0.5f, default, Pen(420, to, true)); Play(g, 0.05f, default, Pen(420, to, false));
+            }
+            Assert.AreEqual(0f, g.Strokes[0].Firm); Assert.AreEqual(1f, g.Strokes[1].Firm);
+            Assert.Greater(Past(1f, 100f), Past(0f, 100f) + 0.4f);
+        }
+
+        [Test] public void AWornDownEraserIsNoUse()
+        {
+            Assert.Greater(Past(1f, 1f), Past(1f, 100f) + 1f);
+            Assert.Greater(Past(1f, 1f, true), Past(1f, 100f) + 1f, "tapping gets round it");
+        }
+
+        [Test] public void WhatIsLeftOfALineStaysAsFirm()
+        {
+            var g = On(1);
+            Put(g, Kind.Wall, Line(new Vector2(110, 240), new Vector2(110, 400)), 1f, 0.8f);
+            Play(g, 2f, Run(1, 0, true));
+            Assert.AreEqual(2, g.Strokes.Count);
+            foreach (var s in g.Strokes) Assert.AreEqual(0.8f, s.Firm);
+        }
+
+        [Test] public void LittleLinesTakeMoreLead()
+        {
+            float Left(int strokes, float each)
+            {
+                var g = On(1); g.Pen = new Vector2(400, 150);
+                for (int i = 0; i < strokes; i++)
+                {
+                    float x = 400 + i * 12;
+                    Play(g, 0.1f, default, Pen(x, 150, false)); g.Lead = i == 0 ? 100f : g.Lead - Rules.LeadBack * 0.1f;
+                    Play(g, 0.3f, default, Pen(x, 150 + each, true));
+                }
+                return g.Lead;
+            }
+            Assert.Less(Left(4, 40f), Left(1, 160f) - 30f);
+        }
+
+        [Test] public void AClickCostsNothing()
+        {
+            var g = On(1); g.Pen = new Vector2(420, 200);
+            Play(g, 0.05f, default, Pen(420, 200, false)); Play(g, 0.1f, default, Pen(420, 200, true)); Play(g, 0.05f, default, Pen(420, 200, false));
+            Assert.AreEqual(0, g.Strokes.Count); Assert.AreEqual(100f, g.Lead, 0.01f);
         }
 
         [Test] public void AWallNeedsAMomentToCount()
