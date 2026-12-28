@@ -1,0 +1,13 @@
+{
+    "name": "Tin.Tests",
+    "rootNamespace": "Tin.Tests",
+    "references": ["Tin.Sim"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "TIN_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.test-framework", "expression": "1.0.0", "define": "TIN_TESTS" }
+    ]
+}
