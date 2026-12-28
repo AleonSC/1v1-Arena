@@ -30,7 +30,7 @@ def parts(o):
     if top['print']: out['Print' + top['model']] = ('Chest', 'ffffff', 'ffffff')
     for side in 'LR':
         out['Arm' + top['model'] + side] = ('Arm' + side, 'f2eee4' if top['cloth'] == 'Varsity' else top['paint'], top['trim'])
-        out[('ArmSkin' if top['model'] == 'Tee' else 'Hand') + side] = ('Hand' + side, skin_, skin_); out['Foot' + side] = ('Foot' + side, it['Shoes']['paint'], it['Shoes']['trim'])
+        out[('ArmSkin' if top['model'] == 'Tee' and not o.get('Loose') else 'Hand') + side] = ('Hand' + side, skin_, skin_); out['Foot' + side] = ('Foot' + side, it['Shoes']['paint'], it['Shoes']['trim'])
         if not long: out['LegSkin' + side] = out['Sock' + side] = ('Shin' + side, skin_, skin_)
         if it['Shoes']['bright']: out['FootLights' + side] = ('Foot' + side, it['Shoes']['trim'], it['Shoes']['trim'])
     return out, it
@@ -80,7 +80,7 @@ def guest(o, pose, at_=None, without=()):
     """One guest as a Model in a pose; at_: a spot and turn of their own. without: parts to leave out."""
     global BODY, GOODS, PADS
     if BODY is None: BODY, GOODS, PADS = kid.Kid(), wear.Wear(), kid.Pad()
-    P = POSES[pose] if isinstance(pose, str) else pose; want, it = parts(o); out = Skin('Guest'); out.stiff.add('Body'); x, z, a = at_ or P['at']; root = standing(x, z, 0, a); M = matrices(P['limbs'], P.get('long') or (1, 1), P.get('slim', 1))
+    P = POSES[pose] if isinstance(pose, str) else pose; want, it = parts(o); out = Skin('Guest'); out.stiff.add('Body'); x, z, a = at_ or P['at']; root = standing(x, z, 0, a); M = matrices(P['limbs'], P.get('long') or (1, 1), P.get('slim', 1), P.get('stub', False))
     want[P['mouth']] = ('Head', 'ffffff', 'ffffff'); want = {part: v for part, v in want.items() if part not in without}
     if P.get('angry'): want['Scowl'] = want.pop('Brows')[:2] + (want['Head'][1],)
     for src in (BODY, GOODS, PADS):

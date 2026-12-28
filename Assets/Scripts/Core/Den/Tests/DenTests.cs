@@ -580,28 +580,11 @@ namespace Den.Tests
         static string Name(int i) => i < Frame.Limbs ? ((Limb)i).ToString() : ((Rig.Bone)i).ToString();
 
         [Test]
-        public void TheGiantsHandsGetToWhatTheyHold()
-        {
-            var pose = new Stance();
-            foreach (float up in new[] { 0f, 0.5f, 1f })
-                foreach (float far in new[] { 0.2f, 0.4f, 0.6f })
-                {
-                    Vector3 roof = new Vector3(-0.15f, 0.9f - far * 0.5f, 0.2f + far), glass = new Vector3(0.05f, 0.95f, 0.45f);
-                    var level = new Quaternion(0f, 0f, 0f, 1f);
-                    pose.Loom(0.4f, up, 0.5f, new Vector3(0f, -1f, 1f), new Stance.Handful { Much = 1f, At = roof, Turn = level }, new Stance.Handful { Much = 1f, At = glass, Turn = level }, false, false);
-                    Assert.Less((pose.At[(int)Limb.HandL] - roof).magnitude, 0.01f, $"left, {up} up and {far} away");
-                    Assert.Less((pose.At[(int)Limb.HandR] - glass).magnitude, 0.01f, $"right, {up} up");
-                }
-            pose.Loom(0.4f, 0f, 0f, Vector3.forward, default, default, false, false);
-            Assert.AreEqual(1f, pose.LongL, 1e-6f, "an arm that holds nothing is as long as ever");
-        }
-
-        [Test]
         public void ArmsGetThinnerOrGoAwayInOnePiece()
         {
             var pose = new Stance();
             var at = new Vector3[Rig.Count]; var size = new Vector3[Rig.Count]; var turn = new Quaternion[Rig.Count];
-            pose.Loom(1.3f, 0.2f, 0f, new Vector3(0f, -0.4f, 1f), default, default, true, false);
+            pose.Loom(1.3f, 0.2f, 0f, new Vector3(0f, -0.4f, 1f), true, false);
             pose.Slim = 0.7f;
             Rig.Solve(pose, at, turn, size);
             for (int i = 0; i < Rig.Count; i++)

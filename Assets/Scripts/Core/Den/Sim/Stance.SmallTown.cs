@@ -5,11 +5,8 @@ namespace Den.Sim
     /// <summary>The kids at play in Small Town: one stands over the table, the other has shrunk and runs about on it.</summary>
     public sealed partial class Stance
     {
-        /// <summary>What a hand is holding: how much of it is there, 0 to 1, where the wrist goes and how it's turned.</summary>
-        public struct Handful { public float Much; public Vector3 At; public Quaternion Turn; }
-
-        /// <summary>At the table. up: 0 to 1, on their toes and out over it; sway: how fast they walk round it, -1 to 1; look: which way, in their own space. What isn't holding anything hangs down, and swings as they walk. Arms get as long as it takes (LongL, LongR).</summary>
-        public void Loom(float t, float up, float sway, Vector3 look, Handful left, Handful right, bool cross, bool glad)
+        /// <summary>At the table. up: 0 to 1, on their toes and out over it; sway: how fast they walk round it, -1 to 1; look: which way, in their own space. Their hands go about by themselves (DenKid.Loose).</summary>
+        public void Loom(float t, float up, float sway, Vector3 look, bool cross, bool glad)
         {
             PadShown = false; Angry = cross;
             Mouth = glad ? Mouth.Grin : cross ? Mouth.Grit : Mouth.Smile;
@@ -22,24 +19,7 @@ namespace Den.Sim
             float yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, pitch = -Mathf.Asin(Mathf.Clamp(d.y, -1f, 1f)) * Mathf.Rad2Deg;
             a.ChestTurn = Q.Euler(9f + 20f * up + Mathf.Sin(t * 1.9f), Mathf.Clamp(yaw * 0.2f, -12f, 12f), -4f * sway);
             a.HeadTurn = Q.Euler(Mathf.Clamp(pitch, -20f, 68f), Mathf.Clamp(yaw, -75f, 75f), 0f);
-
-            Vector3 neck = a.Hips + a.HipsTurn * new Vector3(0f, Frame.Waist, 0f);
-            float swing = 0.09f * Mathf.Abs(sway) * Mathf.Sin(t * 7f);
-            Vector3 left_ = neck + a.ChestTurn * new Vector3(-Frame.ShoulderOut, Frame.Shoulder, 0f), right_ = neck + a.ChestTurn * new Vector3(Frame.ShoulderOut, Frame.Shoulder, 0f);
-            a.HandL = left_ + new Vector3(-0.09f, -0.32f, 0.04f + swing); a.HandR = right_ + new Vector3(0.09f, -0.32f, 0.04f - swing);
-            a.HandTurnL = Q.Euler(-8f, 0f, -10f); a.HandTurnR = Q.Euler(-8f, 0f, 10f);
-            LongL = Hold(left, left_, ref a.HandL, ref a.HandTurnL, ref a.ElbowL, new Vector3(-0.8f, -0.8f, -0.3f));
-            LongR = Hold(right, right_, ref a.HandR, ref a.HandTurnR, ref a.ElbowR, new Vector3(0.8f, -0.8f, -0.3f));
             Solve(a);
-        }
-
-        /// <summary>From where a hand hangs to what it holds. How long the arm has to be for that, next to how long it is.</summary>
-        static float Hold(in Handful g, Vector3 shoulder, ref Vector3 hand, ref Quaternion turn, ref Vector3 elbow, Vector3 out_)
-        {
-            if (g.Much <= 0f) return 1f;
-            float k = Q.Ease(g.Much);
-            hand = Vector3.Lerp(hand, g.At, k); turn = Q.Mix(turn, g.Turn, k); elbow = Vector3.Lerp(elbow, out_, k);
-            return Mathf.Clamp((hand - shoulder).magnitude / ((Frame.Arm + Frame.Fore) * 0.96f), 1f, 2.2f);
         }
 
         /// <summary>

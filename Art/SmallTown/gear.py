@@ -1,6 +1,6 @@
-"""What the giant has: a headset with a laser on it, and a magnifying glass.
+"""What the giant has: a headset with a laser on it, cuffs on the hands that float, and a magnifying glass.
 
-The Headset and the Laser are in the kid's own metres, G(right, up, ahead) from where their neck ends, and a hundred times as big in the
+The Headset, the Laser and the Cuff are in the kid's own metres, G(right, up, ahead) from where their neck ends or their hand begins, and a hundred times as big in the
 game. The Glass and its Pane are in the town's, before TownPeople.cs makes them
 larger: it has the same numbers, change both."""
 from bench import *
@@ -33,6 +33,15 @@ def laser(p):
     for k in range(5): p.box(at(0.030, -0.030, -0.05 + k * 0.018), (0.040, 0.004, 0.012), 'Metal', '#272b2f', bevel=0.001)  # it gets hot
 
 
+def cuff(p):
+    """Goes round either wrist, and closes it: there's no arm."""
+    p.part = 'Cuff'
+    p.lathe([(0.0225, 0.004), (0.0290, 0.002), (0.0315, 0.008), (0.0335, 0.040), (0.0325, 0.046), (0.0270, 0.050), (0.0150, 0.054), (0, 0.055)], 'Cloth', LEATHER, seg=28)
+    for y, r in ((0.010, 0.0318), (0.040, 0.0338)): p.ring(G(0, y, 0), r, 0.0030, 'Metal', BRASS, seg=28, sides=6)
+    p.ball(G(0, 0.054, 0), 0.008, 'Metal', BRASS, seg=12)
+    for a in range(8): x = math.radians(a * 45 + 22.5); p.ball(G(math.cos(x) * 0.0326, 0.025, math.sin(x) * 0.0326), 0.0032, 'Metal', BRASS, seg=8)
+
+
 def glass(p):
     """Looked through along what's ahead in the game."""
     p.part = 'Glass'; r = LENS
@@ -47,8 +56,8 @@ def glass(p):
 
 def gear():
     p = Piece('Gear')
-    for f in (headset, laser, glass): f(p)
-    for part, reach in (('Headset', 0.05), ('Laser', 0.04), ('Glass', 0.8)):
+    for f in (headset, laser, cuff, glass): f(p)
+    for part, reach in (('Headset', 0.05), ('Laser', 0.04), ('Cuff', 0.02), ('Glass', 0.8)):
         one = Piece(part); one.bins = {k: v for k, v in p.bins.items() if k[0] == part}
         one.bake(rays=16, reach=reach, strong=0.75, floor=0.25)
     return p

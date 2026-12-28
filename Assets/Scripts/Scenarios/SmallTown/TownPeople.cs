@@ -7,7 +7,7 @@ namespace Tiny
 {
     /// <summary>
     /// The two of them, as they're dressed in the living room: one a hundred times as big as the town's metres, with a laser on
-    /// their head and a magnifying glass in their hand (gear.py), the other not even one metre high.
+    /// their head, no arms, and two hands that float (gear.py has what they wear and hold), the other not even one metre high.
     /// </summary>
     public sealed class TownPeople
     {
@@ -19,11 +19,14 @@ namespace Tiny
         public const float LensSize = 1.25f, LensWide = 5.85f, LensFar = 25f;
         static readonly Vector3 handle = new Vector3(0.26f, -0.966f, 0f);
         const float HandDown = 11f * LensSize, Palm = 5f;
+        /// <summary>Where their hands float when there's nothing to do: out to the side, up from the floor and ahead, in their own metres.</summary>
+        static readonly Vector3 idle = new Vector3(0.36f, 0.86f, 0.12f);
         const float WagonFloor = 1.3f, WagonFront = 0.8f;
         public readonly DenKid Big, Small;
         /// <summary>The laser on the giant's head, as the other sees it.</summary>
         public readonly MeshRenderer Laser;
         readonly Transform laser;
+        readonly Transform[] hands;
         /// <summary>The magnifying glass, looked through along its z, and how far up to their eye it is, 0 to 1.</summary>
         public readonly Transform Glass;
         public float Worn { get; private set; }
@@ -46,6 +49,7 @@ namespace Tiny
             Small = new DenKid(root, "Tiny one");
             Outfit theirs = GameManager.Dressed(big), other = GameManager.Dressed(1 - big);
             Big.Hide(Limb.Pad);
+            hands = Big.Loose();
             Big.Dress(theirs);
             Small.Dress(other);
 
@@ -59,11 +63,14 @@ namespace Tiny
             Fit("Headset", head, false);
             laser = Fit("Laser", head, true);
             Laser = laser.GetComponentInChildren<MeshRenderer>();
-            // Their own body isn't in the giant's way, but their hands are there when they do something. Through the glass neither is to be seen.
+            foreach (var hand in hands) Fit("Cuff", hand, false);
+            // Their own body isn't in the giant's way, and both see the hands. Through the glass neither is to be seen.
             little = Make.PrivateLayer(1 - big);
             TownLook.Layer(Big.Root, little);
+            foreach (var hand in hands) TownLook.Layer(hand, Make.HeldLayer);
             Glass = Fit("Glass", root, false);
             Glass.localScale = Vector3.one * LensSize;
+            TownLook.Layer(Glass, Make.HeldLayer);
             Fit("Pane", Glass, false).GetComponentInChildren<MeshRenderer>().gameObject.layer = little;
             spot = TownLook.Flat("Shadow", root);
         }
@@ -151,33 +158,29 @@ namespace Tiny
             var eye = g.Eye;
             var look = Quaternion.Inverse(turn) * ((s.Outcome == 0 ? V(g.Aim) : SmallAt) - eye);
             bool cross = s.Outcome == 2 || s.Outcome == 0 && (s.Runner.Shown > 0f || g.Firing), glad = s.Outcome == 1 || s.Outcome == 3;
-            // Their eyes are where the rules say, and the rest of them is wherever that puts it. That's worked out first, and then what's in their hands.
-            Big.Stance.Loom(s.Time, g.Rise, sway, look, default, default, cross, glad);
+            // Their eyes are where the rules say, and the rest of them is wherever that puts it.
+            Big.Stance.Loom(s.Time, g.Rise, sway, look, cross, glad);
             // As if they looked at the middle of the town all the time: the body shouldn't move with every look.
             var bent = Quaternion.Euler(Mathf.Atan2(eye.y, new Vector2(eye.x, eye.z).magnitude) * Mathf.Rad2Deg, 0f, 0f);
             var at = eye - turn * (Big.Stance.At[(int)Limb.Head] + bent * eyes) * Huge;
-            Vector3 World(Limb limb) => at + turn * Big.Stance.At[(int)limb] * Huge;
-            Stance.Handful Local(float much, Vector3 wrist, Quaternion hand) => new Stance.Handful { Much = much, At = Quaternion.Inverse(turn) * (wrist - at) / Huge, Turn = Quaternion.Inverse(turn) * hand };
+            Big.Show(at, turn, Vector3.one * Huge);
 
+            // Their hands bob in the air on both sides of them, and trail behind as they walk.
+            Vector3 Idle(int side) => at + turn * new Vector3((side == 0 ? -1f : 1f) * idle.x - 0.05f * sway, idle.y + 0.012f * Mathf.Sin(s.Time * 1.7f + side * 2f), idle.z) * Huge;
             // The left one goes to the roof, and with it.
             gripped = Mathf.MoveTowards(gripped, Holding ? 1f : 0f, dt * 6f);
-            Vector3 along = Vector3.Dot(HeldAlong, V(ahead + right)) < 0f ? -HeldAlong : HeldAlong, back = Vector3.up + (World(Limb.ArmL) - Held).normalized * 1.2f;
+            float k = Smooth(0f, 1f, gripped);
+            Vector3 along = Vector3.Dot(HeldAlong, V(ahead + right)) < 0f ? -HeldAlong : HeldAlong, back = Vector3.up + (Idle(0) - Held).normalized * 0.7f;
             var hold = Quaternion.LookRotation(along, back - along * Vector3.Dot(back, along));
-            var left = Local(gripped, Held + hold * Vector3.up * Palm, hold);
+            hands[0].SetPositionAndRotation(Vector3.Lerp(Idle(0), Held + hold * Vector3.up * Palm, k), Quaternion.Slerp(turn * Quaternion.Euler(-55f, 12f, 0f), hold, k));
 
             // The right one always has the glass, and brings it up to their eye.
             Worn = Mathf.MoveTowards(Worn, g.Glass && s.Outcome == 0 ? 1f : 0f, dt / Rules.GlassMove);
-            float k = Smooth(0f, 1f, Worn);
-            var rest = turn * Quaternion.Euler(74f, 0f, 0f);
-            Vector3 hang = World(Limb.HandR) - turn * Vector3.up * Palm - rest * handle * HandDown;
-            Glass.SetPositionAndRotation(Vector3.Lerp(hang, view.position + view.forward * LensFar, k), Quaternion.Slerp(rest, view.rotation, k));
+            k = Smooth(0f, 1f, Worn);
+            var rest = turn * Quaternion.Euler(25f, 0f, -20f);
+            Glass.SetPositionAndRotation(Vector3.Lerp(Idle(1) - rest * handle * HandDown, view.position + view.forward * LensFar, k), Quaternion.Slerp(rest, view.rotation, k));
             var fist = Quaternion.LookRotation(Glass.rotation * -handle, Glass.rotation * new Vector3(0.45f, -0.35f, -0.8f));
-            var held = Local(1f, Glass.position + Glass.rotation * handle * HandDown + fist * Vector3.up * Palm, fist);
-            held.Much = Mathf.Clamp01(Worn * 3f);
-            Big.Stance.Loom(s.Time, g.Rise, sway, look, left, held, cross, glad);
-            Big.Show(at, turn, Vector3.one * Huge);
-            Big.Arms(gripped > 0f ? Make.HeldLayer : little, Worn > 0f ? Make.HeldLayer : little);
-            Glass.GetChild(0).gameObject.layer = Worn > 0f ? Make.HeldLayer : little;
+            hands[1].SetPositionAndRotation(Glass.position + Glass.rotation * handle * HandDown + fist * Vector3.up * Palm, fist);
 
             var spot_ = Town.Ray(eye, V(g.Firing ? g.Spot : g.Aim), g.Open, s.Broken, out _, out _);
             var hit = Vector3.Lerp(eye, s.Outcome == 0 ? V(g.Firing ? g.Spot : g.Aim) : SmallAt, s.Outcome == 0 ? spot_ : 1f);

@@ -21,16 +21,21 @@ def kids():
     import people
     red, blue = told['outfits']
     red['Top'] = 0
-    arm = [p + 'R' for p in ('ArmTee', 'ArmHoodie', 'ArmJacket', 'ArmSkin', 'Hand')]
-    rest = [p for p in people.parts({'Pad': 0, **blue})[0] if p not in arm] + [told['poses']['Loom']['mouth']]
     pose = told['poses']['Loom']
-    made = people.guest(red, 'Run'), people.guest(blue, 'Loom', without=arm), people.guest(blue, dict(pose, angry=False), without=rest), people.placed(pose['limbs']['Head']), people.placed(pose['glass'])
+    wears = people.parts({'Pad': 0, 'Loose': 1, **blue})[0]
+    # A hand by itself is one at the end of a straight arm, without the arm.
+    x, y, z, *turn = pose['hand']
+    up = people.Quaternion((turn[3], *turn[:3])) @ people.Vector((0, 1, 0))
+    straight = {name + 'R': [*(people.Vector((x, y, z)) + up * far), *turn] for name, far in (('Hand', 0), ('Fore', people.B['fore']), ('Arm', people.B['fore'] + people.B['arm']))}
+    hand = people.guest({'Loose': 1, **blue}, dict(pose, angry=False, stub=False, limbs={**pose['limbs'], **straight}), without=[p for p in wears if p != 'HandR'] + [pose['mouth']])
+    body = people.guest({'Loose': 1, **blue}, 'Loom', without=['HandL', 'HandR'])
+    made = people.guest(red, 'Run'), body, hand, *(people.placed(p) for p in (pose['limbs']['Head'], pose['glass'], pose['hand']))
     sys.path.remove(DEN)
     for name in [n for n, m in sys.modules.items() if os.path.dirname(os.path.abspath(getattr(m, '__file__', None) or '/')) == os.path.abspath(DEN)]: del sys.modules[name]
     return made
 
 
-RUNNER, GIANT, ARM, HEAD, GLASS = kids()
+RUNNER, GIANT, HAND, HEAD, GLASS, WRIST = kids()
 from bench import *
 import gear, things, town
 
@@ -66,24 +71,24 @@ def part(whole, name):
 
 
 def giant():
-    """Without the arm that has the glass, and that arm. Where the laser comes out, too."""
+    """Without the hand that has the glass, and that hand. Where the laser comes out, too."""
     g = gear.gear()
     m = Matrix.Translation(T(*STAND, FLOOR)) @ spun(90) @ kit.scale(HUGE)
-    big, arm = Piece('Big'), Piece('Arm')
+    big, hand = Piece('Big'), Piece('Hand')
     big.merge(dressed(GIANT, 'Big'), m, part='Big'); big.merge(part(g, 'Headset'), m @ HEAD, part='Big')
     at = m @ HEAD @ Vector(G(*gear.MUZZLE)); way = (T(*SPOT) - at).normalized(); side = way.cross(m.to_3x3() @ HEAD.to_3x3() @ Vector((0, 0, 1))).normalized()
     turn = Matrix((-side, -way, side.cross(way))).transposed().to_4x4()
     aimed = Matrix.Translation(at) @ turn @ kit.scale(HUGE) @ Matrix.Translation(-Vector(G(*gear.MUZZLE)))
     big.merge(part(g, 'Laser'), aimed, part='Big')
-    arm.merge(dressed(ARM, 'Arm'), m, part='Arm')
+    hand.merge(dressed(HAND, 'Hand'), m, part='Hand'); hand.merge(part(g, 'Cuff'), m @ WRIST, part='Hand')
     hold = m @ GLASS @ kit.scale(0.0105)
-    arm.merge(part(g, 'Glass'), hold, part='Arm')
+    hand.merge(part(g, 'Glass'), hold, part='Hand')
     # Their eye, as it looks through that.
     q = Piece('Eye'); q.cyl((0, 0.05, 0), 5.7, 0.1, 'Skin', SKIN, seg=48, rot=(90, 0, 0)); q.ball((0, -0.2, 0), (2.9, 0.5, 4.3), 'Plain', '#0b0a0c', seg=28)
     for x, z, r in ((0.8, 1.6, 1.05), (-0.9, -1.9, 0.5)): q.ball((x, -0.62, z), (r, 0.16, r), 'Glow', '#ffffff', seg=16)
     q.tube([(-3.4, -0.2, 4.2), (0.4, -0.3, 4.6), (3.6, -0.2, 5.0)], [0.3, 0.55, 0.3], 'Plain', '#33261f', seg=8, smooth_path=3)
-    arm.merge(q, hold, part='Arm')
-    return big, arm, aimed @ Vector(G(gear.MUZZLE[0] + 0.03, gear.MUZZLE[1], 0.13))
+    hand.merge(q, hold, part='Hand')
+    return big, hand, aimed @ Vector(G(gear.MUZZLE[0] + 0.03, gear.MUZZLE[1], 0.13))
 
 
 def light(kind, where, power, color, to, size):
@@ -102,11 +107,11 @@ def draw(size=900, samples=64, out=OUT, only=None):
     back = []
     props = things.props()
     for p in town.build() + things.placed(props): back += p.objects(show=True)[1]
-    big, arm, muzzle = giant()
+    big, hand, muzzle = giant()
     them = big.objects(show=True)[1]
     back += them
     wall = Piece('Wall'); wall.box((130, 0, 0), (2, 900, 1000), 'Plaster', '#5f8f93'); wall.box((60, 0, -14), (260, 260, 24), 'Wood', '#a8703c'); back += wall.objects(show=True)[1]
-    over = arm.objects(show=True)[1]
+    over = hand.objects(show=True)[1]
     kid = Piece('Kid'); kid.merge(dressed(RUNNER, 'Kid'), put(*RUN, 52, 0.03, LITTLE) @ kit.turn(13, 0, 0), part='Kid')
     things.painted(props, 'Gem', '#25d8ff', '#25d8ff', kid, put(RUN[0] + 0.30, RUN[1] + 0.20, 40, 0.42, 0.36) @ kit.turn(12, 14, 0), 'Kid')
     me = kid.objects(show=True)[1]
@@ -126,7 +131,7 @@ def draw(size=900, samples=64, out=OUT, only=None):
     for i in range(3) if only is None else [only]:
         for j, layer in enumerate((back, over, me)):
             for o in layer: o.visible_camera = j == i
-        for o in them:  # what of the arm is behind them isn't to be seen
+        for o in them:  # what of the hand is behind them isn't to be seen
             if i == 1: o.visible_camera = True
             o.is_holdout = i == 1
         for o in back: o.visible_shadow = o.visible_diffuse = o.visible_glossy = i != 1

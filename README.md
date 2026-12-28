@@ -1024,7 +1024,7 @@ Vs bot / online the arrows turn the cube too.
 |---|---|---|---|---|
 | W A S D, mouse | Run, look | Walk round the table; up and down: lean out over the town, or back; look | Arrows, I J K L | Sticks |
 | Click (or F) | Get on the train; elsewhere: send off a wind-up decoy (2) | Hold: fire the laser | Enter | RT |
-| Right-click (or E) | | Hold: lift the roof you look at with your hand | O | LT |
+| Right-click (or E) | | Hold: lift the roof you look at with a floating hand | O | LT |
 | Space | Dive; hop out of a crack | Hold up the magnifying glass, or put it down | Right Shift | A |
 | C (or Left Ctrl) | Hold: sneak, crawl under cars | | H | B |
 
