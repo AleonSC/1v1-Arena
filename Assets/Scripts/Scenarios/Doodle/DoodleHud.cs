@@ -12,7 +12,7 @@ namespace Doodle
         static string Number(float v) => v.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
         float held;
 
-        public void Advance(Game g, float dt) => held = g.Held && g.Rubber > 10f ? held + dt : Mathf.Max(0f, held - dt * 3f);
+        public void Advance(Game g, float dt) => held = g.Held && !g.Rubbing && g.Rubber > 10f ? held + dt : Mathf.Max(0f, held - dt * 3f);
 
         public void Draw(Game g, DoodleView view, bool[] own, bool open)
         {

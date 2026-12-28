@@ -55,7 +55,13 @@ namespace Doodle.Sim
                 foreach (var k in strokes)
                 {
                     if (k.Age < 0.25f) continue; // nobody is that quick
-                    int dear = k.Kind == Kind.Wall ? rubber > 25f ? 4 : 14 : k.Kind == Kind.Hole ? 40 : 2;
+                    int dear = k.Kind == Kind.Hole ? 40 : 2;
+                    if (k.Kind == Kind.Wall)
+                    {
+                        // As many seconds as it takes to rub through, with waiting for the eraser if there's too little of it, or until it has smudged away
+                        float rub = Rules.Through(k.Firm), late = rub + Mathf.Max(0f, rub * Rules.RubWear - rubber) / Rules.RubBack;
+                        dear = Mathf.Clamp(Mathf.RoundToInt(Mathf.Min(late, k.Left) * Rules.Speed / (2f * Cell)), 1, 40);
+                    }
                     foreach (var p in k.Points)
                     {
                         int middle = Square(p), cu = middle % Cols, cv = middle / Cols;

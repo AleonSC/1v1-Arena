@@ -23,7 +23,7 @@ public class DrawTheLine : Scenario
         {
             ("Runner", "Get to the corner, and there's a new sheet. Touch the pencil while it draws and it snaps."),
             ("Eraser", "Rubs pencil out, until it's worn down. Print stays."),
-            ("Line", "A wall."),
+            ("Line", "A wall. The longer it is, the harder to rub out."),
             ("Loop", "A hole. Fall in and you're back at the start."),
             ("Scribble", "A tangle. It slows you down."),
         },
