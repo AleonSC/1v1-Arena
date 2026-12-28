@@ -27,8 +27,8 @@ public class ApexRush : Scenario
         Controls = new[]
         {
             new Briefing.Binding("Steer, gas, brake", "[W] [A] [S] [D]", "[Arrows]", "[Stick] [RT] [LT]"),
-            new Briefing.Binding("Drift", "Hold [Space]", "Hold [Enter]", "Hold [RB]"),
-            new Briefing.Binding("Boost", "[Left Shift]", "[Right Shift]", "[A]"),
+            new Briefing.Binding("Drift", "Hold [Space]", "Hold [Enter]", "Hold [LB]"),
+            new Briefing.Binding("Boost", "[Left Shift]", "[Right Shift]", "[RB]"),
             new Briefing.Binding("Power-up", "[E]", "[Right Ctrl]", "[X]"),
             new Briefing.Binding("Next power-up", "[Q] or [Wheel]", "[Comma]", "[Right stick]"),
             new Briefing.Binding("Phase", "[F]", "[Period]", "[Y]"),
@@ -54,6 +54,7 @@ public class ApexRush : Scenario
     {
         if (track == null) track = new Track();
         current = this;
+        Controls.DriftLeft = true; // for the joiner too: their machine reads their own gamepad
 
         view = new RaceView(transform, track);
         if (NetSession.Mode == NetSession.Role.Client) { stream = new RaceStream(track); return; }
@@ -67,6 +68,7 @@ public class ApexRush : Scenario
     {
         if (current != this) return; // the next race has already been set up
         current = null;
+        Controls.DriftLeft = false;
         RenderSettings.skybox = null;
         Resources.UnloadUnusedAssets();
     }
