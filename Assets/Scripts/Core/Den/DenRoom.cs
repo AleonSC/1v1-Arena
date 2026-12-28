@@ -82,6 +82,14 @@ namespace Den
             turning = 0.5f;
         }
 
+        /// <summary>Back to how the room is seen before anybody turns it, with a cut: all the way round everybody would get dizzy.</summary>
+        public void Straighten()
+        {
+            if (Yaw == 0f && rise == 0f) return;
+            Yaw = rise = turning = 0f;
+            if (Views == 0) placed = false; // through their own eyes nobody has seen it turned
+        }
+
         /// <summary>A way on the screen, up being away from the camera, as a way on the floor.</summary>
         static Vector2 Turned(Vector2 v, float yaw)
         {

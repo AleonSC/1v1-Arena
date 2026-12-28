@@ -722,6 +722,7 @@ public partial class GameManager
         if (Passed(Doing.Entering, 0f)) Sfx.PlayLocal(Sound.Mallet, 0.5f, 1.5f); // knock, knock
         if (Passed(Doing.Entering, 0.22f)) Sfx.PlayLocal(Sound.Mallet, 0.5f, 1.55f);
         if (Passed(Doing.Greeting, 0f)) Greet(p);
+        if (Passed(Doing.Sitting, 0f) && Mine(p)) den?.Straighten(); // from here on it's about the game in front of them
         if (Passed(Doing.Sitting, 0.35f)) Sfx.PlayLocal(Sound.Land, 0.35f, Floor.Seats[g.Seat].Kind == Rest.Floor ? 1.2f : 0.7f);
         if (Passed(Doing.Unpacking, Guest.Draws)) Sfx.PlayLocal(Sound.Bolt, 0.3f, 1.3f);
         if (Passed(Doing.Unpacking, Guest.Lands)) Sfx.PlayLocal(Sound.Empty, 0.8f, 0.8f);
