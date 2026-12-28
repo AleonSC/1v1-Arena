@@ -229,6 +229,9 @@ namespace UnityEngine
 
     public struct Vector4
     {
+        public static Vector4 zero => new Vector4(0f, 0f, 0f, 0f);
+        public static Vector4 operator +(Vector4 a, Vector4 b) => new Vector4(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w);
+        public static Vector4 operator *(Vector4 a, float by) => new Vector4(a.x * by, a.y * by, a.z * by, a.w * by);
         public float x, y, z, w;
         public Vector4(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; }
         public float this[int i]
