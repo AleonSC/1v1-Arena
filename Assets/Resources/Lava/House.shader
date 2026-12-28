@@ -105,7 +105,7 @@ Shader "Arena/Lava House"
                 float3 p = i.world;
                 half4 tex = tex2D(_Main, i.uv.xy);
                 half a = i.color.a;
-                half3 tint = a > 0.75 ? Lin(_Tint.rgb) : a > 0.25 ? Lin(_Trim.rgb) : 1, view = normalize(_WorldSpaceCameraPos - p), plain = normalize(i.normal);
+                half3 tint = a > 0.25 ? lerp(Lin(_Trim.rgb), Lin(_Tint.rgb), saturate(a * 2 - 1)) : 1, view = normalize(_WorldSpaceCameraPos - p), plain = normalize(i.normal);
                 half3 baked = tex2D(_LavaLight, i.uv.zw).rgb, heat = tex2D(_LavaHeat, i.uv.zw).rgb;
                 if (_Look.w > 0.5)
                 {
