@@ -37,11 +37,11 @@ namespace Hockey.Sim
         public const int GoalsToWin = 7;
         public const float MatchSeconds = 150f, DropSeconds = 0.8f, GoalSeconds = 1.7f;
 
-        // The table. Art/Hockey/base.py has the same numbers.
-        public const float HalfWidth = 0.65f, HalfLength = 1.25f, Corner = 0.16f, GateReach = HalfWidth - Corner;
-        public const float GoalHalf = 0.22f, WideGoalHalf = 0.38f, GoldenGrowth = 0.005f, GateSpeed = 0.55f, SlideRate = 1.5f;
+        // The table. Art/Hockey/base.py and Resources/Hockey/Hockey.cginc have the same numbers.
+        public const float HalfWidth = 0.78f, HalfLength = 1.45f, Corner = 0.19f, GateReach = HalfWidth - Corner;
+        public const float GoalHalf = 0.26f, WideGoalHalf = 0.45f, GoldenGrowth = 0.005f, GateSpeed = 0.55f, SlideRate = 1.5f;
 
-        public const float PuckRadius = 0.05f, PuckDrag = 0.2f, RailBounce = 0.93f, MalletBounce = 0.82f, PuckTop = 6.6f, HitTop = 0.9f;
+        public const float PuckRadius = 0.06f, PuckDrag = 0.2f, RailBounce = 0.93f, MalletBounce = 0.82f, PuckTop = 6f, HitTop = 0.9f;
         /// <summary>A puck left on one side this long is blown back over the middle, so nobody can sit on a lead.</summary>
         public const float SevenSeconds = 7f, BlowSpeed = 2.4f;
 
@@ -49,7 +49,7 @@ namespace Hockey.Sim
 
         // Power-ups.
         public const float FirstToken = 5f, TokenWait = 6f, TokenWaitMore = 4f, TokenLife = 12f, TokenRadius = 0.055f;
-        public const float FireReady = 6f, FireSpeed = 9.5f, FireTime = 1.5f, KnockSpeed = 3.2f, StunTime = 0.45f;
+        public const float FireReady = 6f, FireSpeed = 8.6f, FireTime = 1.5f, KnockSpeed = 3.2f, StunTime = 0.45f;
         public const float GhostTime = 4.5f, ShieldTime = 15f, GiantTime = 8f, GiantRadius = 0.125f, FreezeTime = 1.4f, SplitTime = 9f, SplitAngle = 24f;
 
         // Twists.
@@ -62,12 +62,12 @@ namespace Hockey.Sim
         /// <summary>Where bumpers come up and where the two portals open. Each is the same seen from either end.</summary>
         public static readonly Vector2[][] BumperSpots =
         {
-            new[] { new Vector2(0f, 0f), new Vector2(0.36f, 0.24f), new Vector2(-0.36f, -0.24f), new Vector2(-0.30f, 0.50f), new Vector2(0.30f, -0.50f) },
-            new[] { new Vector2(0.24f, 0f), new Vector2(-0.24f, 0f), new Vector2(0f, 0.42f), new Vector2(0f, -0.42f) },
-            new[] { new Vector2(0f, 0.20f), new Vector2(0f, -0.20f), new Vector2(0.40f, 0.36f), new Vector2(-0.40f, 0.36f), new Vector2(0.40f, -0.36f), new Vector2(-0.40f, -0.36f) },
+            new[] { new Vector2(0f, 0f), new Vector2(0.43f, 0.28f), new Vector2(-0.43f, -0.28f), new Vector2(-0.36f, 0.58f), new Vector2(0.36f, -0.58f) },
+            new[] { new Vector2(0.29f, 0f), new Vector2(-0.29f, 0f), new Vector2(0f, 0.49f), new Vector2(0f, -0.49f) },
+            new[] { new Vector2(0f, 0.23f), new Vector2(0f, -0.23f), new Vector2(0.48f, 0.42f), new Vector2(-0.48f, 0.42f), new Vector2(0.48f, -0.42f), new Vector2(-0.48f, -0.42f) },
         };
 
-        public static readonly Vector2[] PortalSpots = { new Vector2(0.34f, 0.40f), new Vector2(-0.34f, 0.40f), new Vector2(0f, 0.52f) };
+        public static readonly Vector2[] PortalSpots = { new Vector2(0.41f, 0.46f), new Vector2(-0.41f, 0.46f), new Vector2(0f, 0.60f) };
 
         public const int Layouts = 3;
         public static readonly Power[] Powers = { Power.Fire, Power.Ghost, Power.Shield, Power.Giant, Power.Freeze, Power.Split };

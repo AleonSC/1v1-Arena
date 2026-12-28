@@ -41,7 +41,7 @@ public class AirHockey : Scenario
     public override bool BuiltByJoiner => true;
 
     /// <summary>Metres on the table for a degree of looking round, which is what the mouse is measured in. The far end looks shorter than it is.</summary>
-    static readonly Vector2 Reach = new Vector2(0.021f, 0.029f);
+    static readonly Vector2 Reach = new Vector2(0.024f, 0.034f);
 
     Runner run;
     Host host;   // null for the joiner

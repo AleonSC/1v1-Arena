@@ -11,8 +11,8 @@ sampler2D _HockeyAround; // all round from over the middle of the table: 2048 x 
 float4 _HockeyPower;     // room, red end, blue end, table lamps
 half4 _HockeyRed, _HockeyBlue;
 
-static const float2 HALF = float2(0.65, 1.25);
-static const float CORNER = 0.16;
+static const float2 HALF = float2(0.78, 1.45); // the table's size, as in Rules.cs
+static const float CORNER = 0.19;
 static const float TOP = 6; // the brightest light the pictures hold
 
 half3 Lin(half3 c)
@@ -65,7 +65,7 @@ half3 Baked(float2 uv)
 // The light on something that moves over the table: lamps from above, the glowing rails from the sides, a little from everywhere.
 half3 AirLight(float3 p, half3 n)
 {
-    half red = saturate(0.5 - p.z * 0.55), blue = 1 - red;
+    half red = saturate(0.5 - p.z / HALF.y * 0.69), blue = 1 - red;
     half side = saturate(0.55 - n.y * 0.35);
     // The rails nearby are brighter than those across the table.
     float2 to = p.xz / HALF;

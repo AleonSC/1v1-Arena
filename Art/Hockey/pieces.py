@@ -18,12 +18,14 @@ def Mallet():
 
 def Puck():
     m = Model('Puck')
-    m.lathe([(0.0, 0.002), (0.044, 0.002), (0.0485, 0.0045), (0.050, 0.008), (0.050, 0.0125), (0.048, 0.0165), (0.0445, 0.0175)], 'Paint', '#fbfbff', seg=48, caps=False, smooth=40)
-    m.lathe([(0.0445, 0.0175), (0.0425, 0.0165), (0.036, 0.0165)], 'Paint', '#23242e', seg=48, caps=False)
-    m.lathe([(0.036, 0.0165), (0.0345, 0.0182), (0.029, 0.0182), (0.0275, 0.0165)], 'Glow', '#ffffff', seg=48, caps=False, alpha=1)
-    m.lathe([(0.0275, 0.0165), (0.0, 0.0165)], 'Paint', '#23242e', seg=48, caps=False)
-    star = [(0.02 * (1 if i % 2 == 0 else 0.42) * math.sin(i * math.pi / 5), 0.02 * (1 if i % 2 == 0 else 0.42) * math.cos(i * math.pi / 5)) for i in range(10)][::-1]
-    m.slab(star, 0.0016, 'Glow', '#ffffff', at((0, 0, 0.0163)), alpha=1)
+    k = PUCK / 0.05  # drawn 0.05 wide
+    def lathe(pts, *a, **o): m.lathe([(r * k, h * k) for r, h in pts], *a, seg=48, caps=False, **o)
+    lathe([(0.0, 0.002), (0.044, 0.002), (0.0485, 0.0045), (0.050, 0.008), (0.050, 0.0125), (0.048, 0.0165), (0.0445, 0.0175)], 'Paint', '#fbfbff', smooth=40)
+    lathe([(0.0445, 0.0175), (0.0425, 0.0165), (0.036, 0.0165)], 'Paint', '#23242e')
+    lathe([(0.036, 0.0165), (0.0345, 0.0182), (0.029, 0.0182), (0.0275, 0.0165)], 'Glow', '#ffffff', alpha=1)
+    lathe([(0.0275, 0.0165), (0.0, 0.0165)], 'Paint', '#23242e')
+    star = [(0.02 * k * (1 if i % 2 == 0 else 0.42) * math.sin(i * math.pi / 5), 0.02 * k * (1 if i % 2 == 0 else 0.42) * math.cos(i * math.pi / 5)) for i in range(10)][::-1]
+    m.slab(star, 0.0016, 'Glow', '#ffffff', at((0, 0, 0.0163 * k)), alpha=1)
     return m
 
 

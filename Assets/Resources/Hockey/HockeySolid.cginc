@@ -108,9 +108,9 @@ half4 frag (v2f i) : SV_Target
     // The two lamps over the table, small and bright in whatever is smooth.
     for (int k = -1; k <= 1; k += 2)
     {
-        float3 to = normalize(float3(0, 2.2, 0.7 * k) - i.world);
+        float3 to = normalize(float3(0, 2.2, HALF.y * 0.56 * k) - i.world);
         half s = saturate(dot(n, normalize(to + view)));
-        c += spec * pow(s, 8 + 900 * smooth * smooth * smooth) * (0.2 + 5 * smooth * smooth) * _HockeyPower.w * saturate(dot(n, to) * 4) * smoothstep(2.4, 1.2, length(i.world.xz));
+        c += spec * pow(s, 8 + 900 * smooth * smooth * smooth) * (0.2 + 5 * smooth * smooth) * _HockeyPower.w * saturate(dot(n, to) * 4) * smoothstep(2.6, 1.4, length(i.world.xz));
     }
     return Out(Calm(c) + Lin(_Glow.rgb), 1);
 }

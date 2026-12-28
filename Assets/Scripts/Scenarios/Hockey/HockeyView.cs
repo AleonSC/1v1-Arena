@@ -87,8 +87,8 @@ namespace Hockey
         void Pose(float t, out Vector3 eye, out Quaternion aim, out float fov)
         {
             Vector3 at, to;
-            if (viewer < 0) { at = new Vector3(2.05f, 1.72f, 0f); to = new Vector3(-0.03f, 0f, 0f); fov = 48f; }
-            else { float s = viewer == 0 ? 1f : -1f; at = new Vector3(0f, 1.46f, -2.02f * s); to = new Vector3(0f, 0f, -0.27f * s); fov = 52f; }
+            if (viewer < 0) { at = new Vector3(2.40f, 2.01f, 0f); to = new Vector3(-0.03f, 0f, 0f); fov = 48f; }
+            else { float s = viewer == 0 ? 1f : -1f; at = new Vector3(0f, 1.69f, -2.34f * s); to = new Vector3(0f, 0f, -0.31f * s); fov = 52f; }
             // A narrow window still has to show the whole table.
             float shape = Cam.aspect, needs = viewer < 0 ? 1.7f : 1.25f;
             if (shape < needs) fov = 2f * Mathf.Rad2Deg * Mathf.Atan(Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad) * needs / Mathf.Max(0.3f, shape));
@@ -96,7 +96,7 @@ namespace Hockey
             {
                 // Before the round it drifts round the table.
                 float a = (yaw + 180f - 62f + 14f * Mathf.Sin(time * 0.21f)) * Mathf.Deg2Rad;
-                var start = new Vector3(Mathf.Sin(a) * 2.05f, 0.78f, Mathf.Cos(a) * 2.45f);
+                var start = new Vector3(Mathf.Sin(a) * 2.38f, 0.90f, Mathf.Cos(a) * 2.84f);
                 float k = Mathf.SmoothStep(0f, 1f, t);
                 at = Vector3.Lerp(start, at, k) + Vector3.up * (0.25f * Mathf.Sin(k * Mathf.PI));
                 to = Vector3.Lerp(new Vector3(0f, 0.12f, 0f), to, k);
@@ -238,7 +238,7 @@ namespace Hockey
                 if (rink.Phase == Phase.Drop)
                 {
                     up = Mathf.Max(0f, rink.PhaseTime - 0.12f) * 0.9f;
-                    fx.Flat(On(at, 0.002f), 0.07f + up * 0.25f, HockeyFx.Shape.Ring, new Color(1f, 1f, 1f, 0.5f), 0.07f);
+                    fx.Flat(On(at, 0.002f), Rules.PuckRadius * 1.4f + up * 0.25f, HockeyFx.Shape.Ring, new Color(1f, 1f, 1f, 0.5f), 0.07f);
                 }
                 if (rink.Now == Twist.Hole && !inside && p.Safe <= 0f)
                 {
@@ -253,12 +253,12 @@ namespace Hockey
                 model.Tint(c, 1.6f + 1.6f * fast + 2f * seen[i], fire ? HockeyFx.Bright(HockeyLook.Of(Power.Fire), 0.7f) : default);
                 float show = ghost ? Mathf.Clamp01(seen[i] * 1.6f) : 1f;
                 if (inside) { Forget(i); fx.Dot(On(Vector2.zero, 0.02f), 0.09f * (1f + 0.3f * Mathf.Sin(time * 40f)), HockeyFx.Bright(HockeyLook.Of(Twist.Hole), 1.5f)); continue; }
-                if (up < 0.1f) Pool(at, c, (0.3f + 0.5f * fast + (fire ? 1.4f : 0f)) * show, fire ? 0.22f : 0.12f, ghost && seen[i] <= 0.35f ? 0f : Rules.PuckRadius);
+                if (up < 0.1f) Pool(at, c, (0.3f + 0.5f * fast + (fire ? 1.4f : 0f)) * show, Rules.PuckRadius * (fire ? 4.4f : 2.4f), ghost && seen[i] <= 0.35f ? 0f : Rules.PuckRadius);
                 if (ghost)
                 {
                     // Not quite gone: a breath of violet for those who look closely.
                     float hint = 0.05f + 0.05f * Mathf.Sin(time * 5f + i);
-                    fx.Flat(On(at, 0.012f), 0.058f, HockeyFx.Shape.Ring, new Color(0.75f, 0.55f, 1f, hint + seen[i] * 0.6f), 0.09f);
+                    fx.Flat(On(at, 0.012f), Rules.PuckRadius * 1.16f, HockeyFx.Shape.Ring, new Color(0.75f, 0.55f, 1f, hint + seen[i] * 0.6f), 0.09f);
                 }
                 Remember(i, at, dt);
                 Tail(i, c, show * Mathf.Clamp01((speed - 0.5f) / 3f), fire);
@@ -267,7 +267,7 @@ namespace Hockey
                     sparks[i] += dt * 130f;
                     for (; sparks[i] > 1f; sparks[i] -= 1f)
                         fx.Glow(On(at + Random.insideUnitCircle * 0.04f, 0.015f), On(-p.Vel * 0.12f) + Random.insideUnitSphere * 0.35f + Vector3.up * 0.3f, new Color(1f, Random.Range(0.25f, 0.6f), 0.08f, 0.9f), Random.Range(0.035f, 0.075f), 0.01f, Random.Range(0.18f, 0.42f), 2f);
-                    fx.Dot(On(at, 0.025f), 0.16f, HockeyFx.Bright(new Color(1f, 0.5f, 0.12f), 1.6f));
+                    fx.Dot(On(at, 0.025f), Rules.PuckRadius * 3.2f, HockeyFx.Bright(new Color(1f, 0.5f, 0.12f), 1.6f));
                 }
             }
         }
@@ -301,7 +301,7 @@ namespace Hockey
                     if (way.sqrMagnitude < 1e-8f) way = d;
                     return new Vector2(-way.y, way.x).normalized;
                 }
-                float ta = 1f - path[k].Age / life, tb = 1f - path[k + 1].Age / life, wide = fire ? 0.075f : 0.046f;
+                float ta = 1f - path[k].Age / life, tb = 1f - path[k + 1].Age / life, wide = Rules.PuckRadius * (fire ? 1.5f : 0.92f);
                 Color Shade(float t) { var s = HockeyFx.Bright(c, fire ? 2.4f : 1.5f); s.a = strength * t * t * 0.75f; return s; }
                 fx.Ribbon(On(a, 0.006f), On(b, 0.006f), On(Across(k) * wide * (0.35f + 0.65f * ta)), On(Across(k + 1) * wide * (0.35f + 0.65f * tb)), Shade(ta), Shade(tb));
             }
@@ -464,7 +464,7 @@ namespace Hockey
                 case Happening.Rail:
                 case Happening.Post:
                     seen[Nearest(e.At, rink)] = 1f;
-                    var inwards = On(-new Vector2(Mathf.Abs(e.At.x) > 0.6f ? Mathf.Sign(e.At.x) : 0f, Mathf.Abs(e.At.y) > 1.2f ? Mathf.Sign(e.At.y) : 0f));
+                    var inwards = On(-new Vector2(Mathf.Abs(e.At.x) > Rules.HalfWidth - 0.05f ? Mathf.Sign(e.At.x) : 0f, Mathf.Abs(e.At.y) > Rules.HalfLength - 0.05f ? Mathf.Sign(e.At.y) : 0f));
                     fx.Sparks(at, inwards, 1f, HockeyFx.Bright(HockeyLook.End(e.At.y < 0f ? 0 : 1), 1.6f), 2 + (int)(e.What * 9f), 0.6f + e.What * 1.7f, 0.006f, 0.3f);
                     fx.Flash(at, HockeyFx.Bright(new Color(1f, 1f, 1f, 0.2f + 0.6f * e.What), 1f), 0.05f + 0.09f * e.What);
                     break;
