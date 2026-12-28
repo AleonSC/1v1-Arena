@@ -384,6 +384,28 @@ namespace Loops.Tests
             Assert.Less(loops / (float)out_, 6f);
         }
 
+        /// <summary>Somebody who knows what to do, but takes their time: late out of the bunk, and never faster than a jog.</summary>
+        [Test]
+        public void ThereIsTimeEnoughForSomebodySlow([Values(0, 1)] int who)
+        {
+            const int all = 40;
+            int out_ = 0;
+            for (int seed = 1; seed <= all; seed++)
+            {
+                var v = new Voyage(seed * 17);
+                var guide = new Guide();
+                while (!v.Over)
+                {
+                    var s = v.Time < 3f ? Nothing : Obey(v, guide, who);
+                    s.Move *= 0.6f;
+                    v.Step(who == 0 ? s : Nothing, who == 1 ? s : Nothing); v.Events.Clear();
+                    guide.Watch(v);
+                }
+                if (v.Escaped && v.Winner == who) out_++;
+            }
+            Assert.GreaterOrEqual(out_, all - 1);
+        }
+
         [Test]
         public void TheGuideGoesFromTheLeverToTheDoor()
         {
@@ -566,7 +588,7 @@ namespace Loops.Tests
         {
             var good = Play(1f, 1f, 60);
             Assert.Greater(good.escaped, 54);
-            Assert.That(good.loops, Is.InRange(3.5f, 6f));
+            Assert.That(good.loops, Is.InRange(2.5f, 5f));
             var bad = Play(0f, 0f, 60);
             Assert.Greater(bad.escaped, 30);
             Assert.Greater(bad.loops, good.loops);

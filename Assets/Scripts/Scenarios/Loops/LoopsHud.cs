@@ -13,7 +13,7 @@ namespace Loops
         static readonly Color[] Soft = { new Color(1f, 0.55f, 0.47f), new Color(0.55f, 0.74f, 1f) };
 
         // How long each player has seen each piece of advice
-        const int Tips = 4;
+        const int Tips = 5;
         const float Enough = 5.5f;
         readonly float[] seen = new float[2 * Tips];
         readonly int[] tip = { -1, -1 };
@@ -36,10 +36,11 @@ namespace Loops
             void Tip(int n, bool when, string text) { if (found < 0 && when && seen[p * Tips + n] < Enough) { found = n; says = text; } }
             if (v.Phase == Phase.Run && !v.Over)
             {
-                Tip(0, v.Loop == 1 && z < 9f, "In 20 seconds it all starts again. Whatever you do now, your echo will do again.");
+                Tip(0, v.Loop == 1 && z < 9f, "In " + Rules.Loop + " seconds it all starts again. Whatever you do now, your echo will do again.");
                 Tip(1, me.Act == Act.Hold && me.Station >= 0 && Deck.KindOf(me.Station) == Kind.Wheel, "The more of you turn it, the faster it opens.");
                 Tip(2, view.SinceHit[p] > 1f && view.SinceHit[p] < 6f && view.By[p] == 0 && view.Ambush[p] > 0, "It comes at the same moment every loop. Watch for red on the floor.");
                 Tip(3, v.Loop < Rules.Loops && guide.For(v, p).Task == Task.Done, "Shove here with " + Push(p) + ", and your echo ambushes them here every loop.");
+                Tip(4, v.Loop < Rules.Loops && !v.Hurried && guide.For(v, p).Task == Task.Done, "Nothing left to do? Step away and hold " + Use(p) + ". If you both wait, time flies.");
             }
             if (found >= 0) { seen[p * Tips + found] += dt; tipSays[p] = says; }
             if (found == tip[p]) { if (found >= 0) tipFor[p] = Mathf.Min(1f, tipFor[p] + dt * 5f); }
