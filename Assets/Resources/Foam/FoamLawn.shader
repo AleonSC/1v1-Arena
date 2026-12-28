@@ -40,7 +40,7 @@ Shader "Arena/Foam Lawn"
                 half3 c = lerp(half3(0.070, 0.180, 0.020), half3(0.125, 0.265, 0.034), Stripe(p.x)) * lerp(1.1, 0.78, yard);
                 c *= (0.55 + 0.75 * fuzz) * (0.85 + 0.3 * blotch);
                 // Where people stand and run all summer it wears thin
-                float2 mat = abs(float2(p.x, abs(p.y) - 3.1)) - float2(1.3, 1.05);
+                float2 mat = abs(float2(p.x, abs(p.y) - 3.1)) - float2(1.625, 1.05);
                 c = lerp(c, half3(0.17, 0.13, 0.055), yard * 0.45 * smoothstep(0.35, 0.0, max(mat.x, mat.y)) * smoothstep(0.35, 0.75, fuzz + 0.3 * blotch));
                 half3 light = SUNNY * (0.62 * SHADOW_ATTENUATION(i)) + Air(half3(0, 1, 0)) * 0.7;
                 return Out(Far(c * light, i.world), 1);

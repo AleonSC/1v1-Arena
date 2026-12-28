@@ -95,7 +95,7 @@ namespace Foam
                 // The fence and the wall of the house
                 if (Mathf.Abs(s.At.x) > Rules.FenceX) { s.At.x = Mathf.Sign(s.At.x) * Rules.FenceX; s.Way.x *= -0.3f; }
                 if (Mathf.Abs(s.At.z) > Rules.FenceZ) { s.At.z = Mathf.Sign(s.At.z) * Rules.FenceZ; s.Way.z *= -0.3f; }
-                bool mat = Mathf.Abs(s.At.x) < 1.3f && Mathf.Abs(Mathf.Abs(s.At.z) - Rules.Mark) < 1.05f, pool = (new Vector2(s.At.x, s.At.z) - FoamLook.Pool).sqrMagnitude < FoamLook.PoolWide * FoamLook.PoolWide;
+                bool mat = Mathf.Abs(s.At.x) < FoamLook.MatWide && Mathf.Abs(Mathf.Abs(s.At.z) - Rules.Mark) < FoamLook.MatDeep, pool = (new Vector2(s.At.x, s.At.z) - FoamLook.Pool).sqrMagnitude < FoamLook.PoolWide * FoamLook.PoolWide;
                 float floor = pool ? FoamLook.PoolHigh : (mat ? 0f : s.At.z < -5.5f ? 0.0f : FoamLook.Lawn + 0.012f) + 0.017f;
                 if (s.Way.sqrMagnitude > 0.01f) s.Turn = Quaternion.Euler(s.Spin * dt) * s.Turn;
                 if (s.At.y < floor)
