@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Tin
 {
-    /// <summary>What the camcorder hears: a tin can, two kids, a summer evening, and a radio somewhere. Each machine works it out for itself.</summary>
+    /// <summary>What there is to hear: a tin can, two kids, a summer evening, and a radio somewhere. Each machine works it out for itself.</summary>
     public sealed class TinAudio
     {
         readonly AudioSource[] once = new AudioSource[14];
@@ -83,7 +83,7 @@ namespace Tin
 
             up = Mathf.MoveTowards(up, paused ? 0f : 1f, dt * 3f);
             Loop(evening, Noise.Evening, up * 0.30f * Sfx.Volume, 1f, dt);
-            // The radio is on the tape as well, so it is rewound with it
+            // The radio is on the film as well, so it is rewound with it
             float fast = g.Sudden ? 1.12f : g.Left < 15f ? 1.06f : 1f;
             Loop(tune, Noise.Tune, Sfx.MusicVolume * (g.Over ? 0f : open ? paused ? 0.12f : 0.30f : 0.14f), Mathf.Lerp(fast, 2.2f, wild), dt);
             if (paused) foreach (var s in once) if (s.isPlaying) s.volume = Mathf.MoveTowards(s.volume, 0f, dt);
