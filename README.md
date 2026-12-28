@@ -949,10 +949,10 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 - **Escape a throw:** press throw. **Get up fast:** press any attack as you land. **Double jump:** up again in the air.
 - **Clash:** equal hits cancel out. Press again within about a second: special beats heavy, heavy beats light.
 
-**Ripcord (stadium camera):** two spinning blades in a dish. You build yours, pull the cord, and then it's out of your hands.
+**Ripcord (stadium camera, cutting between angles in the fight):** two spinning blades in a dish. You build yours, pull the cord, and then it's out of your hands.
 1. **Build:** take a beast, a ring, a tip and a cord. Each is a small edge. You both get the same rings, tips and cords to choose from. Left/right and Action, or the mouse vs the bot and online.
 2. **Pull:** press Action (or click) while the needle is in the gold. You get one try. Every swing is faster, but up to the fourth a clean pull is worth more.
-3. **Fight:** spin is health. Hits, and leaning on the floor, cost some. Stop spinning or fly out through a gap in the wall and you've lost.
+3. **Fight:** they go straight for each other. The opening clashes are wild but cost less, and few blades fly out that early. Spin is health: hits, and leaning on the floor, cost some. Stop spinning or fly out through a gap in the wall and you've lost.
 
 At half its spin a blade wakes its beast, which floats above it and uses its power every few seconds:
 

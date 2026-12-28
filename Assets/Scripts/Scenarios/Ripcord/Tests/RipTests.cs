@@ -184,6 +184,66 @@ namespace Rip.Tests
         }
 
         [Test]
+        public void TheyGoStraightForEachOtherAndNobodyIsOutBeforeItHasBegun()
+        {
+            var r = new System.Random(31);
+            const int n = 300;
+            int hits = 0, early = 0;
+            for (int i = 0; i < n; i++)
+            {
+                var arena = Fighting(9000 + i, Any(r), Any(r));
+                arena.Moments.Clear();
+                Run(arena, 1.5f);
+                Assert.IsTrue(arena.Moments.Any(m => m.Kind == Happening.Hit), "nothing happened in fight " + i);
+                Run(arena, 3.5f);
+                hits += arena.Moments.Count(m => m.Kind == Happening.Hit);
+                if (arena.Phase == Phase.Over) early++;
+            }
+            Assert.Greater(hits, n * 5);
+            Assert.Less(early, n / 25);
+        }
+
+        [Test]
+        public void TheCameraKeepsBothBladesInThePicture()
+        {
+            var r = new System.Random(41);
+            const float dt = 1f / 60f;
+            int frames = 0, lost = 0, hidden = 0;
+            var seen = new System.Collections.Generic.HashSet<Shots.Shot>();
+            for (int i = 0; i < 40; i++)
+            {
+                var arena = Fighting(7000 + i, Any(r), Any(r));
+                var shots = new Shots();
+                shots.From(new Vector3(0f, 3.3f, -6.4f), new Vector3(0f, 0.7f, 0f), 56f);
+                arena.Moments.Clear();
+                for (int f = 0; arena.Phase == Phase.Fight; f++)
+                {
+                    for (int s = 0; s < 4 && arena.Phase == Phase.Fight; s++) arena.Step(default, default);
+                    foreach (var m in arena.Moments) if (m.Kind == Happening.Hit) shots.Hit(Mathf.Clamp01(m.What / 11f), arena.Eager > 0f);
+                    arena.Moments.Clear();
+                    if (arena.Phase != Phase.Fight) break;
+                    var at = arena.Tops.Select(t => new Vector3(t.At.x, Dish.Height(t.At.magnitude) + t.Up, t.At.y)).ToArray();
+                    shots.Update(at[0], at[1], arena.Tops.Any(t => t.Awake) ? 1f : 0f, arena.Eager > 0f, 1f, dt);
+                    seen.Add(shots.Now);
+                    Assert.Less(shots.Eye.z, shots.Look.z, "it stays on its side");
+                    if (f < 20) continue;
+                    var view = Quaternion.Inverse(Quaternion.LookRotation(shots.Look - shots.Eye, Vector3.up) * Quaternion.Euler(0f, 0f, shots.Roll));
+                    float half = Mathf.Tan(shots.Lens * 0.5f * Mathf.Deg2Rad);
+                    foreach (var blade in at)
+                    {
+                        var v = view * (blade + Vector3.up * 0.2f - shots.Eye);
+                        frames++;
+                        if (v.z < 1f || Mathf.Abs(v.y) > v.z * half || Mathf.Abs(v.x) > v.z * half * 1.6f) lost++;
+                        if (!Shots.Sees(shots.Eye, blade)) hidden++;
+                    }
+                }
+            }
+            Assert.AreEqual(4, seen.Count);
+            Assert.Less(lost, frames / 200, "out of the picture");
+            Assert.Less(hidden, frames / 25, "behind the wall");
+        }
+
+        [Test]
         public void NoCardWinsTooOften()
         {
             var r = new System.Random(23);
@@ -206,6 +266,7 @@ namespace Rip.Tests
         public void TheNetSavesABladeOnce()
         {
             var arena = Fighting(2, new Build { Cord = Cord.Net }, default);
+            arena.Age = Rules.Opening; // before that nobody flies out so easily
             for (int time = 0; time < 2; time++)
             {
                 ref var t = ref arena.Tops[0];
