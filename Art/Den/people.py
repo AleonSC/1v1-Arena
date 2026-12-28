@@ -5,7 +5,7 @@ from hats import PERCHED, TALL
 from props import Console
 
 POSES = json.load(open(os.path.join(WORK, 'poses.json')))
-ITEMS = json.load(open(os.path.join(WORK, 'items.json')))
+ITEMS = json.load(open(os.path.join(WORK, 'items.json'))); MASKS = json.load(open(os.path.join(WORK, 'masks.json')))  # the poses that a mask changes
 SLOTS = 'Hat Face Hair Dye Top Legs Shoes Back Pad Skin'.split()
 COVER = ('Cap', 'Beanie', 'Bucket', 'Propeller', 'ChefHat', 'SpaceHelmet', 'PirateHat', 'WizardHat', 'Viking', 'TopHat', 'Fedora', 'Cowboy')
 UNDER = {'Curtains': 'Bowl', 'Spikes': 'Buzz', 'Afro': 'Buzz', 'HiTop': 'Buzz', 'Buns': 'Long', 'Ponytail': 'Long', 'Balding': 'Buzz', 'Mullet': 'Long', 'Curls': 'Buzz', 'Updo': 'Long', 'Knots': 'Long', 'Clips': 'Long', 'Swoop': 'Bowl', 'Gelled': 'Buzz'}
@@ -23,6 +23,7 @@ def parts(o):
     for s in ('Hat', 'Face'):
         if it[s]['model']: out[it[s]['model'] + (style if it[s]['model'] in PERCHED and style in TALL else '')] = ('Head', hair if it[s]['model'] == 'Mustache' else it[s]['paint'], it[s]['trim'])
     if hat == 'Propeller': out['Blades'] = ('Head', 'ffffff', 'ffffff')
+    if (hat or '').startswith('Mask'): out = {hat + p: ('Head', skin_, skin_) for p in ('', 'Bits')}  # a head of its own, instead of all that
     back = it['Back']['model']
     if back: out[back] = ('Chest', it['Back']['paint'], it['Back']['trim'])
     if back in STRAPS: out[back + 'Strap'] = out[back]
@@ -81,8 +82,11 @@ def guest(o, pose, at_=None, without=()):
     global BODY, GOODS, PADS
     if BODY is None: BODY, GOODS, PADS = kid.Kid(), wear.Wear(), kid.Pad()
     P = POSES[pose] if isinstance(pose, str) else pose; want, it = parts(o); out = Skin('Guest'); out.stiff.add('Body'); x, z, a = at_ or P['at']; root = standing(x, z, 0, a); M = matrices(P['limbs'], P.get('long') or (1, 1), P.get('slim', 1), P.get('stub', False))
-    want[P['mouth']] = ('Head', 'ffffff', 'ffffff'); want = {part: v for part, v in want.items() if part not in without}
-    if P.get('angry'): want['Scowl'] = want.pop('Brows')[:2] + (want['Head'][1],)
+    masked = 'Head' not in want
+    if masked: P = MASKS[it['Hat']['model']].get(pose, P) if isinstance(pose, str) else P  # their hands stay out of it
+    else: want[P['mouth']] = ('Head', 'ffffff', 'ffffff')
+    want = {part: v for part, v in want.items() if part not in without}
+    if P.get('angry') and 'Brows' in want: want['Scowl'] = want.pop('Brows')[:2] + (want['Head'][1],)
     for src in (BODY, GOODS, PADS):
         for (part, mat), b in src.bins.items():
             if src is PADS:

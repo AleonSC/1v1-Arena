@@ -1,14 +1,18 @@
 """The pictures: ./run.sh, or python3 pictures.py heads [NAME...], sheet, room, moves or behind. Into pictures/, or OUT."""
-from masks import *
-import pickle, time, people, wear, look
-from people import guest, row, LOOKS
+import os, sys
+HERE_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE_, '..', '..', 'Art', 'Den'))
+from base import *
+import pickle, kid, people, wear, look
+from masks import NAMES
+from people import guest, row
+from soft import Skin
 from PIL import Image, ImageDraw, ImageFont
 
-HERE_ = os.path.dirname(os.path.abspath(__file__)); TO = os.environ.get('OUT', os.path.join(HERE_, 'pictures')); FACE = ('Eyes', 'Brows', 'Scowl', 'Smile', 'Grin', 'Oh', 'Grit')
+DEN = HERE; TO = os.environ.get('OUT', os.path.join(HERE_, 'pictures')); HATS = {i['model']: n for n, i in enumerate(people.ITEMS['Hat'])}
 
 
-def ready(names=None):
-    """The kids' own models, and the masks among the things to wear."""
+def ready():
+    """The kids' own models, and all there is to wear."""
     path = os.path.join(WORK, 'kids.pickle'); made = [os.path.getmtime(os.path.join(DEN, f)) for f in sorted(os.listdir(DEN)) if f.endswith('.py')]; kept = None
     if os.path.exists(path): kept = pickle.load(open(path, 'rb'))
     if not kept or kept[0] != made:  # they take a while, so they're kept
@@ -17,23 +21,10 @@ def ready(names=None):
     for kind, name, *rest in kept[1]:
         m = Skin(name) if kind == 'Skin' else Model(name); got.append(m)
         for k, v in zip(('bins', 'normals', 'stiff', 'calm'), rest): setattr(m, k, v)
-    people.BODY, people.GOODS, people.PADS = got; people.GOODS.merge(Masks(names), Matrix.Identity(4))
+    people.BODY, people.GOODS, people.PADS = got
 
 
-plain_parts = people.parts
-def parts(o):
-    """The rule for the game: with a mask on, whatever else is on the head is left out."""
-    want, it = plain_parts(o)
-    if o.get('Mask'):
-        want = {p: v for p, v in want.items() if v[0] != 'Head'}; skin_ = it['Skin']['paint']
-        for p in ('', 'Bits'): want['Mask' + o['Mask'] + p] = ('Head', skin_, skin_)
-    return want, it
-people.parts = parts
-
-
-def wearing(name, o, pose, at_=None):
-    P = dict(people.POSES[pose]); P['angry'] = P.get('angry') and not name
-    return guest(dict(o, Mask=name), P, at_, FACE if name else ())
+def wearing(name, o, pose, at_=None): return guest(dict(o, Hat=HATS['Mask' + name]), pose, at_)
 
 
 CLOTHES = [dict(Top=3, Legs=1, Skin=1), dict(Top=4, Legs=0, Shoes=1, Skin=3), dict(Top=2, Legs=2, Skin=4), dict(Top=1, Legs=4, Shoes=1, Skin=0), dict(Top=8, Legs=6, Shoes=3, Skin=5), dict(Top=7, Legs=1, Skin=2), dict(Top=9, Legs=2, Shoes=2, Skin=0), dict(Top=0, Legs=3, Skin=1), dict(Top=11, Legs=0, Skin=3), dict(Top=14, Legs=7, Shoes=5, Skin=2), dict(Top=10, Legs=1, Shoes=4, Skin=4), dict(Top=13, Legs=2, Shoes=1, Skin=1)]
@@ -82,7 +73,7 @@ def room_(samples=64):
 if __name__ == '__main__':
     what, more = sys.argv[1], sys.argv[2:]; os.makedirs(TO, exist_ok=True)
     if what == 'heads':  # some of them, or all; once every one is there, the sheet
-        ready(more)
+        ready()
         for n, im in heads(names=more).items(): im.save(os.path.join(WORK, f'head-{n}.png'))
     if what == 'sheet': sheet({n: Image.open(os.path.join(WORK, f'head-{n}.png')) for n in NAMES}).save(os.path.join(TO, '1-masks.jpg'), quality=90)
     if what in ('room', 'moves', 'behind'):

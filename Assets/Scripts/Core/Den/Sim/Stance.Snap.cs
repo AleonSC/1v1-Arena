@@ -24,6 +24,15 @@ namespace Den.Sim
             Vector3 neck = a.Hips + a.HipsTurn * new Vector3(0f, Frame.Waist, 0f) + a.ChestTurn * new Vector3(0f, Frame.Neck, 0f), way = Snap.Way(g.Lens, yaw, g.Pitch);
             Cam = Snap.Held(g.Lens, neck, yaw, g.Pitch) + new Vector3(0f, jolt, 0f);
             CamTurn = Q.Look(way, Vector3.up);
+            if (Mask != null && !Own && !selfie) // not in there with them
+            {
+                // The way their head will be turned: see Take.
+                Quaternion back = Quaternion.Inverse(Q.Axis(yaw, 0f, 1f, 0f) * Q.Axis(Mathf.Clamp(-Mathf.Asin(way.y) * Mathf.Rad2Deg, -25f, 25f), 1f, 0f, 0f));
+                Vector3 eye = back * (Cam - way * 0.165f - neck), to = back * way;
+                float far = 0.165f;
+                for (int i = 0; i < 9; i++) far = Mathf.Max(far, Mask.Out(eye + back * (CamTurn * V(0.055f * (i % 3 - 1), 0.045f * (i / 3 - 1), 0f)), to) + 0.062f);
+                Cam += way * (far - 0.165f);
+            }
             Vector3 On(float x, float y, float z) => Cam + CamTurn * new Vector3(x, y, z);
             if (selfie)
             {
@@ -42,6 +51,10 @@ namespace Den.Sim
             a.HandTurnR = CamTurn * Palm(new Vector3(-0.28f, 0.42f, 0.88f), new Vector3(-1f, 0f, -0.2f), true); a.HandTurnL = CamTurn * Palm(new Vector3(0.28f, 0.42f, 0.88f), new Vector3(1f, 0f, -0.2f), false);
             a.HandR = Wrist(On(0.080f, -0.022f, 0.012f), a.HandTurnR, true); a.HandL = Wrist(On(-0.080f, -0.022f, 0.012f), a.HandTurnL, false);
             a.ElbowR = new Vector3(0.75f, -1f, 0.1f); a.ElbowL = new Vector3(-0.75f, -1f, 0.1f);
+            if (Mask == null || Own) return;
+            Vector3 waist = a.Hips + a.HipsTurn * new Vector3(0f, Frame.Waist, 0f);
+            Stretch(waist + a.ChestTurn * new Vector3(-Frame.ShoulderOut, Frame.Shoulder, 0f), a.HandL, out LongL);
+            Stretch(waist + a.ChestTurn * new Vector3(Frame.ShoulderOut, Frame.Shoulder, 0f), a.HandR, out LongR);
         }
     }
 }

@@ -75,7 +75,7 @@ namespace Den.Sim
             }
         }
 
-        /// <summary>All of the bones, the limbs too, for a stance. size: arms can be longer than they are (Stance.LongL), and the right one thinner (Stance.Slim).</summary>
+        /// <summary>All of the bones, the limbs too, for a stance. size: arms can be longer than they are (Stance.ArmL), and the right one thinner (Stance.Slim).</summary>
         public static void Solve(Stance s, Vector3[] at, Quaternion[] turn, Vector3[] size)
         {
             for (int i = 0; i < Frame.Limbs; i++) { at[i] = s.At[i]; turn[i] = s.Turn[i]; }
@@ -93,7 +93,7 @@ namespace Den.Sim
                 Between((int)Bone.KneeL + side, (int)Limb.ThighL + side, (int)Limb.ShinL + side);
                 Between((int)Bone.AnkleL + side, (int)Limb.ShinL + side, (int)Limb.FootL + side);
                 float slim = side == 0 ? 1f : s.Slim, hand = 0.5f + 0.5f * slim, wrist = 0.5f * (slim + hand);
-                var by = new Vector3(slim, side == 0 ? s.LongL : s.LongR, slim);
+                var by = new Vector3(slim, side == 0 ? s.ArmL : s.ArmR, slim);
                 size[(int)Limb.ArmL + side] = size[(int)Limb.ForeL + side] = size[(int)Bone.UpperL + side] = size[(int)Bone.TwistL + side] = by;
                 size[(int)Bone.ShoulderL + side] = new Vector3(hand, 1f, hand); // halfway, like how it's turned
                 size[(int)Bone.ElbowL + side] = new Vector3(slim, 1f, slim);

@@ -563,15 +563,19 @@ namespace Den.Sim
         }
 
         /// <summary>From what the body aims for to where every limb is.</summary>
-        void Solve(in Aim a)
+        void Solve(Aim a)
         {
             Set(Limb.Hips, a.Hips, a.HipsTurn);
-            Vector3 waist = a.Hips + a.HipsTurn * new Vector3(0f, Frame.Waist, 0f);
+            Vector3 waist = a.Hips + a.HipsTurn * new Vector3(0f, Frame.Waist, 0f), neck = waist + a.ChestTurn * new Vector3(0f, Frame.Neck, 0f);
             Set(Limb.Chest, waist, a.ChestTurn);
-            Set(Limb.Head, waist + a.ChestTurn * new Vector3(0f, Frame.Neck, 0f), a.HeadTurn);
+            Set(Limb.Head, neck, a.HeadTurn);
             Vector3 left = waist + a.ChestTurn * new Vector3(-Frame.ShoulderOut, Frame.Shoulder, 0f), right = waist + a.ChestTurn * new Vector3(Frame.ShoulderOut, Frame.Shoulder, 0f) + shrug;
-            Reach(left, a.HandL, Steady(0, a.ChestTurn, a.HandL - left, a.ElbowL), Frame.Arm * LongL, Frame.Fore * LongL, -1f, Limb.ArmL, Limb.ForeL, Limb.HandL, a.HandTurnL);
-            Reach(right, a.HandR, Steady(1, a.ChestTurn, a.HandR - right, a.ElbowR), Frame.Arm * LongR, Frame.Fore * LongR, -1f, Limb.ArmR, Limb.ForeR, Limb.HandR, a.HandTurnR);
+            float longL = LongL, longR = LongR;
+            if (Mask != null && !Own) // whoever looks out of it has no need of it
+                Bring(ref a, Clear(false, neck, a.HeadTurn, left, ref a.HandL, a.HandTurnL, ref a.ElbowL, ref longL), Clear(true, neck, a.HeadTurn, right, ref a.HandR, a.HandTurnR, ref a.ElbowR, ref longR));
+            ArmL = longL; ArmR = longR;
+            Reach(left, a.HandL, Steady(0, a.ChestTurn, a.HandL - left, a.ElbowL), Frame.Arm * longL, Frame.Fore * longL, -1f, Limb.ArmL, Limb.ForeL, Limb.HandL, a.HandTurnL);
+            Reach(right, a.HandR, Steady(1, a.ChestTurn, a.HandR - right, a.ElbowR), Frame.Arm * longR, Frame.Fore * longR, -1f, Limb.ArmR, Limb.ForeR, Limb.HandR, a.HandTurnR);
             for (int side = 0; side < 2; side++) Turn[(int)Limb.HandL + side] = Eased(side, Turn[(int)Limb.ForeL + side], Turn[(int)Limb.HandL + side]);
             Reach(a.Hips + a.HipsTurn * new Vector3(-Frame.HipOut, -Frame.HipDown, 0f), a.FootL, a.KneeL, Frame.Thigh, Frame.Shin, 1f, Limb.ThighL, Limb.ShinL, Limb.FootL, a.FootTurnL);
             Reach(a.Hips + a.HipsTurn * new Vector3(Frame.HipOut, -Frame.HipDown, 0f), a.FootR, a.KneeR, Frame.Thigh, Frame.Shin, 1f, Limb.ThighR, Limb.ShinR, Limb.FootR, a.FootTurnR);

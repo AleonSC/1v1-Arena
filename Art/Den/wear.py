@@ -5,6 +5,7 @@ from kid import smooth_face, oval, skin, cap, between, tops, MAIN, TRIM, W
 from props import rounded, loft
 from stored import stored
 from hats import Perched
+from masks import Masks
 
 # What comes out of storage was made for a head one unit wide: (how wide and how high it is here, where its foot goes: y, z; leaning back).
 FITTED = {'ChefHat': (0.478, 0.43, 0.006, 0.240, -4), 'Viking': (0.338, 0.355, 0.004, 0.200, -4), 'TopHat': (0.62, 0.52, 0.002, 0.256, -6), 'SpaceHelmet': (1.36, 1.30, 0.004, -0.140, 0)}
@@ -288,7 +289,7 @@ def Backs(m):
 
 def Wear():
     m = Skin('Wear'); Hats(m); Faces(m); Backs(m); m.stiff |= {part for part, _ in m.bins if not part.endswith('Strap')}
-    return m
+    return Masks(m)
 
 
 def Trophy():

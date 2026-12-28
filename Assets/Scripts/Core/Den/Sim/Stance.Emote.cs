@@ -109,7 +109,7 @@ namespace Den.Sim
                     a.ChestTurn = a.ChestTurn * Q.Euler(7f, 0f, 0f); a.HeadTurn = a.HeadTurn * Q.Euler(17f, 7f * Mathf.Sin(t * 3.6f) * Q.Ease(0.5f, 0.8f, t), 0f);
                     Vector3 neck = a.Hips + a.HipsTurn * V(0f, Frame.Waist, 0f) + a.ChestTurn * V(0f, Frame.Neck, 0f);
                     Quaternion hand = a.HeadTurn * Palm(V(-0.62f, 0.75f, 0f), V(-0.12f, 0f, -1f), true);
-                    a.HandR = Wrist(neck + a.HeadTurn * V(0.010f, 0.175f, 0.185f), hand, true); a.HandTurnR = hand; a.ElbowR = V(0.8f, -1f, 0.2f);
+                    a.HandR = Wrist(neck + a.HeadTurn * Before(0.010f, 0.175f, 0.185f), hand, true); a.HandTurnR = hand; a.ElbowR = V(0.8f, -1f, 0.2f);
                     looks = 0f;
                     Mouth = Mouth.Grit;
                     break;

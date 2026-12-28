@@ -771,7 +771,7 @@ namespace Den.Tests
         public void TheyEndUpNoseToNoseWhateverTheyWear()
         {
             var pose = new Stance();
-            foreach (float head in new[] { 0.158f, 0.167f, 0.255f }) // bare, a nose, and a wizard's hat
+            foreach (float head in new[] { 0.158f, 0.167f, 0.255f, 0.297f }) // bare, a nose, a wizard's hat, and a shark's snout
                 for (int side = 0; side < 2; side++)
                 {
                     float last = float.MaxValue;

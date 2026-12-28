@@ -145,6 +145,8 @@ namespace Den
         void Put(Cloud c, Bit b, DenKid kid, Guest g, float t)
         {
             Transform head = kid.On(Limb.Head);
+            Vector3 lips = kid.Stance.Lips - Mask.Middle; // from the face
+            float ears = kid.Masked ? kid.Stance.Mask.Side : Mask.Wide;
             Vector3 feet = new Vector3(g.At.x, 0f, g.At.y), face = room.InverseTransformPoint(kid.Face), at;
             Quaternion looks = Quaternion.Inverse(room.rotation) * head.rotation, turn = Quaternion.identity;
             float pop = 1f + 0.5f * Mathf.Sin(Mathf.Clamp01(c.Age / 0.5f) * Mathf.PI), size = Q.Ease(c.On); // it bursts out of whoever has just swallowed
@@ -195,7 +197,7 @@ namespace Den
                 float a = Noise(n, 3f) * Mathf.PI * 2f + 1.2f * age, far = (0.17f + 0.15f * Noise(n, 4f)) * (0.7f + 0.3f * age);
                 float low = Mathf.Lerp(0.15f, mid.y - 0.2f, c.Down), high = face.y + 0.42f;
                 // Every third one comes out of the mouth: too much of it at once.
-                Vector3 from = i % 3 == 0 ? face + looks * new Vector3(0f, -0.10f, 0.16f) : new Vector3(mid.x + Mathf.Sin(a) * far, low, mid.z + Mathf.Cos(a) * far);
+                Vector3 from = i % 3 == 0 ? face + looks * (lips + new Vector3(0f, 0.004f, 0.018f)) : new Vector3(mid.x + Mathf.Sin(a) * far, low, mid.z + Mathf.Cos(a) * far);
                 at = i % 3 == 0 ? from + looks * new Vector3(0.10f * (Noise(n, 6f) - 0.5f), 0f, 0.20f * Mathf.Sqrt(age)) + Vector3.up * (0.45f * age * age) : new Vector3(from.x, Mathf.Lerp(low, high, age), from.z);
                 at += new Vector3(Mathf.Sin(t * 5f + i * 2f), 0f, Mathf.Cos(t * 4.3f + i)) * 0.012f;
                 size *= (0.55f + 0.85f * Noise(n, 5f)) * Q.Ease(0f, 0.12f, age) * (age > 0.95f ? 1.35f - (age - 0.95f) * 27f : 1f); // and pop
@@ -206,7 +208,7 @@ namespace Den
                 // Out of the mouth, for as long as it's open: see After() in Stance.Eat.cs.
                 float age = Mathf.Repeat(t * 2.4f + i / 6f, 1f);
                 bool open = kid.Stance.Mouth == Mouth.Oh && g.Now != Doing.Snacking;
-                at = face + looks * (new Vector3(0f, -0.104f, 0.145f) + new Vector3(0.03f * (Noise(i, 1f) - 0.5f) * age, 0.05f * age * age, 0.27f * age));
+                at = face + looks * (lips + new Vector3(0f, 0f, 0.003f) + new Vector3(0.03f * (Noise(i, 1f) - 0.5f) * age, 0.05f * age * age, 0.27f * age));
                 turn = looks * Quaternion.Euler(80f - 25f * age, 0f, 0f) * Quaternion.Euler(0f, 57f * i + 200f * age, 0f);
                 size *= (open ? 1f : 0f) * (0.35f + 1.1f * age) * Q.Ease(1f, 0.55f, age);
             }
@@ -214,7 +216,7 @@ namespace Den
             {
                 // Out of both ears, like a kettle.
                 float age = Mathf.Repeat(t * 1.1f + (i / 2) / 4f + (i % 2) * 0.12f, 1f), side = i % 2 == 0 ? -1f : 1f;
-                at = face + looks * new Vector3(side * (0.165f + 0.17f * Mathf.Sqrt(age)), -0.01f, 0f) + Vector3.up * (0.20f * age * age);
+                at = face + looks * new Vector3(side * (ears + 0.007f + 0.17f * Mathf.Sqrt(age)), -0.01f, 0f) + Vector3.up * (0.20f * age * age);
                 turn = Quaternion.Euler(0f, i * 77f + 60f * age, 40f * age * side);
                 size *= (0.25f + 0.85f * age) * Q.Ease(1f, 0.6f, age);
             }

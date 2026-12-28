@@ -100,16 +100,28 @@ namespace Den
             Color Main(Item i) => DenLook.Rgb(i.Paint);
             Color Second(Item i) => DenLook.Rgb(i.Trim);
 
-            Put("Head", Limb.Head, skin, flush);
-            Put("Brows", Limb.Head, hair, hair);
-            Put("Scowl", Limb.Head, hair, skin);
             Item hat = Locker.Of(o, Wear.Hat), face = Locker.Of(o, Wear.Face), back = Locker.Of(o, Wear.Back), top = Locker.Of(o, Wear.Top), legs = Locker.Of(o, Wear.Legs), shoes = Locker.Of(o, Wear.Shoes), wired = Locker.Of(o, Wear.Pad);
             string style = Locker.Of(o, Wear.Hair).Model;
-            if (hat.Model != null && Covers.Contains(hat.Model) && Under.TryGetValue(style, out string less)) style = less;
-            if (hat.Model == "SpaceHelmet") style = "Buzz";
-            Put("Hair" + style, Limb.Head, tips, hair);
-            if (hat.Model != null) Put(Fitted(hat.Model, style), Limb.Head, Main(hat), Second(hat));
-            if (face.Model != null) Put(face.Model, Limb.Head, face.Model == "Mustache" ? hair : Main(face), Second(face));
+            Stance.Mask = Mask.Of(hat.Model);
+            if (Masked)
+            {
+                // A head of its own, and nothing of theirs: that way none of it can stick out anywhere. The neck is in their own colour.
+                Put(hat.Model, Limb.Head, skin, skin);
+                Put(hat.Model + "Bits", Limb.Head, skin, skin);
+            }
+            else
+            {
+                Put("Head", Limb.Head, skin, flush);
+                Put("Brows", Limb.Head, hair, hair);
+                Put("Scowl", Limb.Head, hair, skin);
+                if (hat.Model != null && Covers.Contains(hat.Model) && Under.TryGetValue(style, out string less)) style = less;
+                if (hat.Model == "SpaceHelmet") style = "Buzz";
+                Put("Hair" + style, Limb.Head, tips, hair);
+                if (hat.Model != null) Put(Fitted(hat.Model, style), Limb.Head, Main(hat), Second(hat));
+                if (face.Model != null) Put(face.Model, Limb.Head, face.Model == "Mustache" ? hair : Main(face), Second(face));
+            }
+            eyes.gameObject.SetActive(!Masked);
+            mouth = (Mouth)99; // it's shown or not the next time they move: see Pose
             Stance.Laden = back.Model != null;
             if (back.Model != null)
             {
@@ -150,6 +162,9 @@ namespace Den
             blades.gameObject.SetActive(hat.Model == "Propeller");
             Measure();
         }
+
+        /// <summary>They have a whole other head on: see Mask.cs.</summary>
+        public bool Masked => Stance.Mask != null;
 
         /// <summary>What sits on top of hair is there once more for every style that stands up, called after both: see Art/Den/hats.py.</summary>
         string Fitted(string hat, string hair) => wear.All.Exists(p => p.part == hat + hair) ? hat + hair : hat;
@@ -316,7 +331,7 @@ namespace Den
             shineHead = head; shineBody = all;
             foreach (var model in new[] { body, wear })
                 foreach (var (part, made, r) in model.All)
-                    if (made != "Glow") model.Shine(r, part == "Head" ? head : all);
+                    if (made != "Glow") model.Shine(r, part == "Head" || part.StartsWith("Mask") ? head : all);
         }
 
         /// <summary>
@@ -362,14 +377,14 @@ namespace Den
             Rig.Solve(Stance, joints, turns, sizes);
             if (hidden.Contains(Limb.ArmL)) Rig.Unarm(joints, turns, sizes);
             for (int i = 0; i < limbs.Length; i++) { limbs[i].localPosition = joints[i]; limbs[i].localRotation = turns[i]; limbs[i].localScale = sizes[i]; }
-            var room = new Bounds(joints[(int)Limb.Hips], Vector3.one * (1f + Mathf.Max(1f, Stance.LongL, Stance.LongR)));
+            var room = new Bounds(joints[(int)Limb.Hips], Vector3.one * (1f + Mathf.Max(1f, Stance.ArmL, Stance.ArmR)));
             foreach (var skin in soft) skin.localBounds = room;
             eyes.localScale = new Vector3(1f, Mathf.Max(0.05f, Stance.Eyes), 1f);
             foreach (var r in controller) if (r.enabled != Stance.PadShown) r.enabled = Stance.PadShown;
             if (Stance.Mouth != mouth)
             {
                 mouth = Stance.Mouth;
-                foreach (var m in mouths) foreach (var r in m.Value) r.gameObject.SetActive(m.Key == mouth.ToString());
+                foreach (var m in mouths) foreach (var r in m.Value) r.gameObject.SetActive(!Masked && m.Key == mouth.ToString());
             }
             if (Stance.Angry == angry) return;
             angry = Stance.Angry;
@@ -577,8 +592,9 @@ namespace Den
 
         void Measure()
         {
-            front = 0.167f; // the head's own nose
-            Tall = 0f;
+            // The head's own nose, or what a mask has there. What bends of that doesn't hang from the head: see DenSkin.
+            front = Masked ? Mathf.Max(0.167f, Stance.Mask.Ahead) : 0.167f;
+            Tall = Masked ? Mathf.Max(0f, Stance.Mask.Tip - 0.40f) : 0f;
             var head = limbs[(int)Limb.Head];
             foreach (var model in new[] { body, wear })
                 foreach (var (part, _, r) in model.All)

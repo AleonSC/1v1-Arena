@@ -209,6 +209,11 @@ namespace Den.Sim
                 I("Bunny Ears", "BunnyEars", need: Need.Win, game: "AceHigh"), I("Halo", "Halo", need: Need.Streak, count: 5), I("Crown", "Crown", need: Need.Win, count: 3, game: "CrownClimb"),
                 I("Fedora", "Fedora", 0x4A4038, 0x1E1A1C, need: Need.Trust),
                 Buy(1295, 3, "Yee, and we cannot stress this enough, haw.", I("Cowboy Hat", "Cowboy", 0x8A5A34, 0x3A2418)), Buy(495, 2, "Goes in one ear and out the other. Completely painless!", I("Arrow Through the Head", "Arrow")),
+                // Masks: a whole head each, over whatever hair, face and brows they have. See Mask.cs.
+                I("Paper Bag", "MaskBag"), I("Jack-o'-Lantern", "MaskPumpkin", need: Need.Win, game: "UntilSunrise"), I("Rubber Horse", "MaskHorse", need: Need.Win, game: "ClaimJumpers"),
+                I("Shark", "MaskShark", need: Need.Win, count: 3, game: "Broadside"), I("TV Head", "MaskTelly", need: Need.Win, game: "DropQuiz"), I("Gorilla", "MaskGorilla", need: Need.Win, count: 3, game: "DumpsterDive"),
+                I("Frog", "MaskFrog", need: Need.Win, game: "TheFloorIsLava"), I("Rubber Duck", "MaskDuck", need: Need.Win, game: "MixedSignals"), I("Luchador", "MaskLuchador", need: Need.Win, game: "SumoRing"),
+                I("Disco Ball", "MaskDisco", need: Need.Win, game: "Redline"), I("Alien", "MaskAlien", need: Need.Win, game: "Taken"), I("Cheeseburger", "MaskBurger", need: Need.Win, game: "ExpressLane"),
             },
             new[] // Face
             {

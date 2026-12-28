@@ -37,6 +37,7 @@ namespace Den.Sim
             float side = right ? 1f : -1f;
             float far = Mathf.Clamp01((new Vector2(thing.z, thing.y - 0.93f).magnitude - 0.36f) / 0.30f), low = Mathf.Clamp01((0.90f - thing.y) / 0.40f);
             to.Hips += new Vector3(0f, -0.075f * low, 0.035f * far - 0.05f * low);
+            if (Mask != null && !Own) to.Hips.z -= Mathf.Max(0f, Mask.Ahead - 0.167f); // a snout stays about where their nose would be
             to.HipsTurn = Q.Euler(6f * far + 14f * low, 0f, 0f);
             to.ChestTurn = Q.Euler(10f + 20f * far + 24f * low, -14f * far * side, 0f);
             Quaternion turn = Palm(fingers, palm, right);
@@ -117,7 +118,7 @@ namespace Den.Sim
                 glance = 0.35f * (1f - bite);
                 var up = a;
                 up.ChestTurn = a.ChestTurn * Q.Euler(5f, 0f, 0f); up.HeadTurn = Q.Euler(food == Food.Soda ? -20f : 7f, 0f, 0f);
-                Vector3 mouth = up.Hips + up.HipsTurn * new Vector3(0f, Frame.Waist, 0f) + up.ChestTurn * new Vector3(0f, Frame.Neck, 0f) + up.HeadTurn * new Vector3(0f, 0.086f, 0.142f), thing;
+                Vector3 mouth = up.Hips + up.HipsTurn * new Vector3(0f, Frame.Waist, 0f) + up.ChestTurn * new Vector3(0f, Frame.Neck, 0f) + up.HeadTurn * Lips, thing;
                 Quaternion hand;
                 if (food == Food.Soda)
                 {
@@ -169,7 +170,7 @@ namespace Den.Sim
             {
                 var nose = a;
                 nose.HeadTurn = a.HeadTurn * Q.Euler(-6f, 0f, -6f);
-                Vector3 at = a.Hips + a.HipsTurn * new Vector3(0f, Frame.Waist, 0f) + a.ChestTurn * new Vector3(0f, Frame.Neck, 0f) + nose.HeadTurn * new Vector3(0f, 0.140f, 0.170f);
+                Vector3 at = a.Hips + a.HipsTurn * new Vector3(0f, Frame.Waist, 0f) + a.ChestTurn * new Vector3(0f, Frame.Neck, 0f) + nose.HeadTurn * Before(0f, Mask == null ? 0.140f : Mask.Nose, 0.170f);
                 nose.HandTurnR = Palm(new Vector3(-0.72f, 0.55f, -0.20f), new Vector3(-0.35f, -0.10f, -0.92f), true);
                 nose.HandR = Wrist(at, nose.HandTurnR, true); nose.ElbowR = new Vector3(1f, -0.8f, 0.1f);
                 a = Aim.Swing(a, nose, Q.Ease(Stench));
