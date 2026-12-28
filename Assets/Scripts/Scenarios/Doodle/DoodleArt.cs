@@ -106,7 +106,7 @@ namespace Doodle
             }
             Printed(g.Sheet);
             foreach (var k in g.Strokes) Pencilled(k);
-            if (g.Draft != null) { ink.Alpha = 0.6f; ink.Path(g.Draft, Mathf.Lerp(2.4f, 4.6f, Rules.Firm(Shape.Length(g.Draft))), Lead); ink.Alpha = 1f; }
+            if (g.Draft != null) { ink.Alpha = 0.6f; ink.Path(g.Draft, Mathf.Lerp(2.4f, 4.6f, Rules.Firm(Sim.Shape.Length(g.Draft))), Lead); ink.Alpha = 1f; }
             foreach (var c in crumbs) { ink.Alpha = Mathf.Clamp01(c.Life * 2.5f); ink.Box(c.At.x, c.At.y, c.Size, c.Size * 0.6f, c.Tint); }
             ink.Alpha = 1f;
             Runs(g, flips);
