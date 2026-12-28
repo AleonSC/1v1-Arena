@@ -22,7 +22,7 @@ namespace Foam.Sim
         public const float Settle = 0.9f;
 
         // The yard. Both stand on a mat of their own, whose middle is this far from the middle between them
-        public const float Mark = 3.1f, HalfWide = 1.0f, HalfDeep = 0.75f;
+        public const float Mark = 3.1f, HalfWide = 1.35f, HalfDeep = 0.75f;
         /// <summary>Where the fence stops what missed.</summary>
         public const float FenceX = 4.6f, FenceZ = 6.4f;
 
@@ -50,8 +50,8 @@ namespace Foam.Sim
         /// <summary>Where they may stand: to the right of whoever shoots, up, and beyond the middle of the yard. Never in front of the other one's mat.</summary>
         public static readonly UnityEngine.Vector3[] ToySpots =
         {
-            new UnityEngine.Vector3(-1.75f, 0.55f, 1.7f), new UnityEngine.Vector3(1.75f, 0.55f, 1.7f), new UnityEngine.Vector3(-2.1f, 1.35f, 3.2f),
-            new UnityEngine.Vector3(2.1f, 1.35f, 3.2f), new UnityEngine.Vector3(-1.45f, 1.85f, 2.4f), new UnityEngine.Vector3(1.45f, 1.85f, 2.4f),
+            new UnityEngine.Vector3(-1.75f, 0.55f, 1.7f), new UnityEngine.Vector3(1.75f, 0.55f, 1.7f), new UnityEngine.Vector3(-2.25f, 1.35f, 3.2f),
+            new UnityEngine.Vector3(2.25f, 1.35f, 3.2f), new UnityEngine.Vector3(-1.85f, 1.85f, 2.4f), new UnityEngine.Vector3(1.85f, 1.85f, 2.4f),
         };
         /// <summary>Triple Shot: so many clicks shoot three darts, the outer two this many degrees aside.</summary>
         public const int FanShots = 3;
@@ -77,7 +77,7 @@ namespace Foam.Sim
         public const float LeanSpring = 19f;
         public const float DiveFor = 0.62f, DiveFar = 1.75f;
         /// <summary>With less room than this to the edge of the mat they can't dive that way.</summary>
-        public const float DiveRoom = 0.60f;
+        public const float DiveRoom = 0.95f;
         public const float SlideFor = 0.60f, SlideFar = 1.2f;
         public const float FlipFor = 0.64f, FlipFar = 1.2f;
         public const float HopFor = 0.66f;
