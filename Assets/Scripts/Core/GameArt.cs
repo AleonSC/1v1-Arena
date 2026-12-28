@@ -102,6 +102,7 @@ public static class GameArt
         { typeof(Again), new Entry { Tagline = "Twenty seconds. Nine tries. All of you", Draw = Selves, Start = 0.5f } }, // drawn by its own shaders
         { typeof(PostHaste), new Entry { Tagline = "Two old masters, four wet posts", Draw = Masters, Start = 1.35f } }, // painted by its own shaders
         { typeof(PopEm), new Entry { Tagline = "You brought guns to a dart game", Draw = Poppers, Start = 0.6f } }, // drawn with its own shaders
+        { typeof(MixedSignals), new Entry { Tagline = "Everything has its belt. Until it doesn't", Draw = Sorters, Start = 0.5f } }, // drawn by its own shaders
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -1602,6 +1603,22 @@ public static class GameArt
         c.Spark(statue.Of(-70f, 43f), 12f * gleam, new Color(1f, 0.92f, 0.86f, gleam));
         c.Spark(statue.Of(-49f, -98f), 13f * Mathf.Max(0f, Sin(t * turn + 3.4f)), new Color(1f, 0.95f, 0.75f));
         c.Image(push[2], new Shift(1.5f * Sin(t * turn + 1f), 5f * Sin(t * turn), 1.05f + 0.02f * Sin(t * turn + 2f)));
+    }
+
+    static readonly Texture2D[] belt = new Texture2D[3];
+
+    /// <summary>Mixed Signals: a hand that can't make up its mind, and a banana peel that isn't its own. Art/Belt/menu.py drew them.</summary>
+    static void Sorters(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.12f, 0.20f, 0.18f));
+        for (int i = 0; i < belt.Length; i++) if (belt[i] == null) belt[i] = Resources.Load<Texture2D>("Belt/Menu" + i);
+        if (belt[0] == null || belt[1] == null || belt[2] == null) return;
+        const float round = 2.8f, turn = Mathf.PI * 2f / round;
+        c.Image(belt[0], new Shift(1.2f * Sin(t * turn + 1f), 0f, 1.03f));
+        // To the left, to the right, and back
+        float way = Sin(t * turn);
+        c.Image(belt[1], new Shift(13f * way * (1.4f - 0.4f * way * way), 4f - 5f * Mathf.Abs(way), 1.03f));
+        c.Image(belt[2], new Shift(-5f * Sin(t * turn + 0.8f), 9f * Sin(t * turn * 2f), 1.05f + 0.03f * Sin(t * turn * 2f + 1f), 80f, -60f));
     }
 
     static readonly Texture2D[] gods = new Texture2D[3];
