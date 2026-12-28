@@ -4,13 +4,15 @@
 - every few columns are a lock: low where two of them meet, darker there, and pointed at the tip.
 
 A direction is (degrees round from the front, degrees down from the top), out of MID. How far out hair lies there is SIZE.
+How far a strand is from its roots is in its alpha (see TIPS), for a dye that only takes at the tips.
 The styles that also go under a hat (Bowl, Long, Buzz) may not get fatter than SIZE above the ears: see COVER in people.py.
 """
 from soft import *
 from scipy.spatial import cKDTree
 import random
 
-MAIN = 1.0
+ROOT, MAIN = 0.5, 1.0  # what takes a dye's second colour and its first, and everything between them
+TIPS = (0.40, 0.72)  # from where to where along a strand one turns into the other
 MID, SIZE = np.array((0, 0.008, 0.192)), np.array((0.174, 0.168, 0.168))
 CLOSE_MID, CLOSE = np.array((0, 0.005, 0.189)), np.array((0.1655, 0.1565, 0.1645))  # cropped
 SHELL = {}  # {style: how many of its first vertices lie on the head}; hats.py puts bands on those, between whatever stands up
@@ -36,11 +38,15 @@ def locks(first, last, wide, seed, vary=0.35, fine=5):
     x = np.arange(fine) / fine; return np.concatenate([(a + (b - a) * x) for a, b in zip(edge, edge[1:])] + [[last]]), np.concatenate([np.tile(x, n), [1.0]])
 
 
+def dyed(t, tips=TIPS): return ROOT + (MAIN - ROOT) * ease(*tips, np.asarray(t, float))
+
+
 def bulge(x): return np.sqrt(np.maximum(0, 1 - (2 * x - 1) ** 2))  # across a lock: 0 at its edges, 1 in the middle
 
 
-def columns(m, P, x, dark=0.62, out=1, strands=1.0, tile=0.25, root=0.80, flip=False):
-    """A surface from rows of columns, P[row, column]. x: where in its lock each column is. The last `out` rows are its inside."""
+def columns(m, P, x, dark=0.62, out=1, strands=1.0, tile=0.25, root=0.80, flip=False, tips=TIPS):
+    """A surface from rows of columns, P[row, column]. x: where in its lock each column is. The last `out` rows are its inside.
+    tips: from where to where the ends are, None if they're somewhere else; or a function of the spots."""
     nt, n = P.shape[:2]; V = P.reshape(-1, 3); t = np.linspace(0, 1, nt - out); t = np.concatenate([t, np.ones(out)])
     c = 1 - (1 - dark) * (1 - bulge(x))[None] ** 2 * np.minimum(1, 0.25 + 1.2 * t)[:, None]; c = c * np.minimum(1, root + (1 - root) * t / 0.25)[:, None]; c[nt - out:] *= 0.7
     # Strands are as far apart as they are where the hair is widest, and never change from top to bottom.
@@ -56,7 +62,8 @@ def columns(m, P, x, dark=0.62, out=1, strands=1.0, tile=0.25, root=0.80, flip=F
         w = np.cross(V[f[1]] - V[f[0]], V[f[2]] - V[f[0]])
         for i in f: nor[i] += w
     same = np.round(V, 5); _, back = np.unique(same, axis=0, return_inverse=True); back = back.ravel(); sum_ = np.zeros((back.max() + 1, 3)); np.add.at(sum_, back, nor); nor = sum_[back]
-    m.sheet(V, F, nor / np.maximum(np.linalg.norm(nor, axis=1, keepdims=True), 1e-12), 'Hair', c.reshape(-1, 1).repeat(3, 1), MAIN, uv)
+    dye = tips(V) if callable(tips) else ROOT if tips is None else np.repeat(dyed(t, tips), n)
+    m.sheet(V, F, nor / np.maximum(np.linalg.norm(nor, axis=1, keepdims=True), 1e-12), 'Hair', c.reshape(-1, 1).repeat(3, 1), dye, uv)
 
 
 def comb(m, a, x, hem, roots, deep=0.05, notch=5.0, nt=14, lift=None, mid=MID, size=SIZE, rim=0.88, bend=None, start=0.25, **k):
@@ -70,7 +77,7 @@ def comb(m, a, x, hem, roots, deep=0.05, notch=5.0, nt=14, lift=None, mid=MID, s
     columns(m, np.array(rows), x, **k)
 
 
-def lock(m, points, wide, thick, middle=MID, fine=5, seg=8, side=None, dark=0.72, tile=0.25):
+def lock(m, points, wide, thick, middle=MID, fine=5, seg=8, side=None, dark=0.72, tile=0.25, tips=TIPS):
     """One lock on its own: a flat, pointed strip along a line, lying round `middle`. wide, thick: half of what it is, one for each point."""
     pts, r = kit.spline([Vector(p) for p in points], list(wide), fine); _, h = kit.spline([Vector(p) for p in points], list(thick), fine); P = np.array(pts); n = len(P); d = np.gradient(P, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True)
     away = np.tile(np.asarray(side, float), (n, 1)) if side is not None else P - np.asarray(middle); away = away - (away * d).sum(1)[:, None] * d; away /= np.linalg.norm(away, axis=1, keepdims=True); over = np.cross(d, away)
@@ -81,7 +88,7 @@ def lock(m, points, wide, thick, middle=MID, fine=5, seg=8, side=None, dark=0.72
     F.append(tuple(range(n * seg - 1, (n - 1) * seg - 1, -1))); uv += [(0, 0)] * seg
     nor = (over[:, None] * (c / np.array(r)[:, None].clip(1e-3))[..., None] + away[:, None] * (s / np.array(h)[:, None].clip(1e-3))[..., None]).reshape(-1, 3); nor /= np.linalg.norm(nor, axis=1, keepdims=True)
     col = np.clip(dark + (1 - dark) * (0.35 + 0.65 * np.maximum(0, s))[None] * np.minimum(1, 0.45 + np.linspace(0, 1, n) * 1.6)[:, None], 0, 1).reshape(-1, 1).repeat(3, 1)
-    m.sheet(V, F, nor, 'Hair', col, MAIN, uv)
+    m.sheet(V, F, nor, 'Hair', col, np.repeat(dyed(np.linspace(0, 1, n), tips), seg), uv)
 
 
 def on(a, f, lift=1.0, mid=MID, size=SIZE): return mid + way(a, f) * size * lift
@@ -128,7 +135,7 @@ def Curtains(m):
 def Spikes(m):
     """Gelled: fat, bent locks, longest on top, the front ones standing up from the forehead."""
     begin(m, 'Spikes'); a, x = locks(-180, 180, 15, 9)
-    comb(m, a, x, line((0, 60), (50, 66), (70, 92), (110, 104), (130, 128), (180, 134)), np.tile(way(180, 8), (len(a), 1)), deep=0.035, notch=5); done(m, 'Spikes'); r = random.Random(4)
+    comb(m, a, x, line((0, 60), (50, 66), (70, 92), (110, 104), (130, 128), (180, 134)), np.tile(way(180, 8), (len(a), 1)), deep=0.035, notch=5, tips=None); done(m, 'Spikes'); r = random.Random(4)
     for f, n, off, long in ((0, 1, 0, 0.100), (27, 6, 30, 0.100), (52, 10, 0, 0.100), (76, 13, 14, 0.092), (100, 13, 0, 0.066)):
         for i in range(n):
             a = off + i * 360 / n + r.uniform(-5, 5); a = (a + 180) % 360 - 180; g = f + r.uniform(-3, 3)
@@ -136,7 +143,7 @@ def Spikes(m):
             d = way(a, g); l = long * r.uniform(0.88, 1.12); up = np.array((0, 0.10 * (f < 60), 1.0)); w = 0.037 if f < 80 else 0.030; foot = on(a, g, 0.90)
             at_ = lambda t: foot + d * l * (0.10 + 0.95 * t - 0.30 * t * t) + up * l * 0.55 * t * t  # out of the head, then up
             lock(m, [np.maximum(at_(t), (-1, -0.136 - 0.010 * t, 0)) for t in (0, 0.35, 0.7, 1.05)],  # not past the nose: in a face-off those meet
-                 (w, w * 0.88, w * 0.52, 0.0015), (w * 0.85, w * 0.72, w * 0.42, 0.0015), fine=2, side=way(a + 90, 90), dark=0.80)
+                 (w, w * 0.88, w * 0.52, 0.0015), (w * 0.85, w * 0.72, w * 0.42, 0.0015), fine=2, side=way(a + 90, 90), dark=0.80, tips=(0.30, 0.62))
 
 
 def pulled(m, pole, hem, wide, seed, **k):
@@ -146,7 +153,7 @@ def pulled(m, pole, hem, wide, seed, **k):
 def Ponytail(m):
     """Combed back into a band, the tail in locks that swing out and end in a flick."""
     begin(m, 'Ponytail'); pole = way(180, 62)
-    pulled(m, pole, line((0, 56), (40, 72), (66, 98), (100, 104), (130, 128), (180, 134)), 14, 11, deep=0.030, notch=1.5, nt=11, root=0.7); done(m, 'Ponytail')
+    pulled(m, pole, line((0, 56), (40, 72), (66, 98), (100, 104), (130, 128), (180, 134)), 14, 11, deep=0.030, notch=1.5, nt=11, root=0.7, tips=None); done(m, 'Ponytail')
     foot, r = np.array((0, 0.160, 0.272)), random.Random(6)
     for i in range(9):
         a = i * 2 * math.pi / 8 if i < 8 else 0; k = 1 if i < 8 else 0; s, c = math.sin(a) * k, math.cos(a) * k; l = r.uniform(-0.018, 0.018)
@@ -188,7 +195,7 @@ def Afro(m):
     q = curl(V); k = 0.60 + 0.40 * np.clip(1 - (q[:, 0] / 11) ** 2, 0, 1); d = V - c; u, w = np.degrees(np.arctan2(d[:, 0], -d[:, 1])) / 360 * 5, d[:, 2] / 0.10; uv = []
     for t in F:
         s = [u[i] for i in t]; s = [y + 5 if max(s) - y > 2.5 else y for y in s]; uv += [(y, w[i]) for y, i in zip(s, t)]
-    m.sheet(V, F, slope(shape, V), 'Hair', k[:, None].repeat(3, 1), MAIN, uv)
+    m.sheet(V, F, slope(shape, V), 'Hair', k[:, None].repeat(3, 1), dyed(1 - q[:, 0] / 13, (0.10, 0.60)), uv)  # every curl's top
 
 
 CROP = line((0, 60), (30, 62), (50, 66), (58, 78), (66, 92), (76, 100), (100, 100), (116, 112), (130, 126), (180, 130))
@@ -196,7 +203,7 @@ CROP = line((0, 60), (30, 62), (50, 66), (58, 78), (66, 92), (76, 100), (100, 10
 
 def cropped(m):
     """So short that it's dots rather than strands."""
-    a = np.linspace(-180, 180, 73); x = np.full(73, 0.5); comb(m, a, x, CROP, np.tile(way(180, 12), (73, 1)), deep=0, notch=0, nt=12, mid=CLOSE_MID, size=CLOSE, rim=0.94, lift=lambda a, t: -0.012 * max(0, t - 0.8) / 0.2, tile=0.10, strands=0.5, root=1.0)
+    a = np.linspace(-180, 180, 73); x = np.full(73, 0.5); comb(m, a, x, CROP, np.tile(way(180, 12), (73, 1)), deep=0, notch=0, nt=12, mid=CLOSE_MID, size=CLOSE, rim=0.94, lift=lambda a, t: -0.012 * max(0, t - 0.8) / 0.2, tile=0.10, strands=0.5, root=1.0, tips=lambda V: dyed(V[:, 2], (0.270, 0.325)))  # the sides stay as they are
 
 
 def Buzz(m): begin(m, 'Buzz'); cropped(m)
@@ -211,12 +218,12 @@ def Buns(m):
         rows = []
         for j in range(12):
             t = min(1, j / 10); d = arc(np.tile(pole, (len(ends), 1)), ends, t); q = 1 - 0.028 * (1 - bulge(xs)) * min(1, t / 0.5) - 0.030 * groove * ease(0.86, 1, t); rows.append(MID + d * SIZE * (q * (0.88 if j > 10 else 1))[:, None])
-        columns(m, np.array(rows), xs, root=0.7, flip=s < 0)
+        columns(m, np.array(rows), xs, root=0.7, flip=s < 0, tips=None)
     for s in (-1, 1):
         c = np.array((s * 0.112, 0.025, 0.372)); axis = np.array((s * 0.42, 0.03, 0.90)); axis /= np.linalg.norm(axis); e = np.cross(axis, (0, 1, 0)); e /= np.linalg.norm(e); g = np.cross(axis, e); a, x = locks(0, 360, 45, 51 + s, 0.15); rows = []
         for t in np.linspace(0.04, 1, 13):  # wound up: its locks go round as they go up
             w = np.radians(a) + s * 2.3 * t; h = -math.cos(math.pi * t); r = 0.064 * math.sin(math.pi * t) ** 0.85 * (1 - 0.11 * (1 - bulge(x))); rows.append(c + axis * (h * 0.054) + (np.cos(w) * r)[:, None] * e + (np.sin(w) * r)[:, None] * g)
-        columns(m, np.array(rows)[::-1], x, dark=0.55, root=0.8)
+        columns(m, np.array(rows)[::-1], x, dark=0.55, root=0.8, tips=lambda V: dyed((V - c) @ axis, (-0.030, 0.020)))
         tie(m, tuple(c - axis * 0.050), 0.036, (0, s * 26, 0), '#f0b429', 0.010)
         lock(m, [on(s * 30, 57, 0.99), on(s * 42, 74, 1.035), on(s * 55, 97, 1.04), on(s * 57, 118, 1.04)], (0.007, 0.011, 0.010, 0.001), (0.005, 0.007, 0.007, 0.001))
 
@@ -231,7 +238,7 @@ def HiTop(m):
         if not picked or ((np.array(picked) - p) ** 2).sum(1).min() > 0.0185 ** 2: picked.append(p)
     near = cKDTree(np.array(picked)); shape = lambda P: block(P) - 0.0065 * ease(0.235, 0.285, P[:, 2]) * (1 - (near.query(P)[0] / 0.0150) ** 2).clip(0)
     V, F = net(shape, low, high, 0.0068); V, F = fewer(V, F, 5000); V = settle(shape, V, 2); k = 0.66 + 0.34 * (1 - (near.query(V)[0] / 0.0135) ** 2).clip(0)
-    m.sheet(V, F, slope(shape, V), 'Hair', k[:, None].repeat(3, 1), MAIN, round_uv((0, 0.008, 0.3), (0, 0, 1), (1, 0, 0), 5, 0.10)(V, F))
+    m.sheet(V, F, slope(shape, V), 'Hair', k[:, None].repeat(3, 1), dyed(V[:, 2], (0.290, 0.365)), round_uv((0, 0.008, 0.3), (0, 0, 1), (1, 0, 0), 5, 0.10)(V, F))
 
 
 def Hair(m):

@@ -11,7 +11,7 @@ namespace Den.Sim
     /// <summary>What has to be done to get something. Win: rounds won of one mini-game. Trust: handoffs where both cases were full. Buy: it's in the mail-order catalogue, see Shop.cs.</summary>
     public enum Need { Free, Rounds, Matches, Played, Streak, Games, Hard, Online, Win, Trust, Buy }
 
-    /// <summary>Something to wear. Model: which one of Art/Den/kid.py's or wear.py's; Paint and Trim: its colours; Cloth: its pattern; Print: what's on the chest, from 1.</summary>
+    /// <summary>Something to wear. Model: which one of Art/Den/kid.py's or wear.py's; Paint and Trim: its colours; (a dye with one only takes at the tips: that's the colour of the roots); Cloth: its pattern; Print: what's on the chest, from 1.</summary>
     public sealed class Item
     {
         public string Name, Model, Cloth, Game;
@@ -222,7 +222,7 @@ namespace Den.Sim
             },
             new[] // Dye
             {
-                I("Brown", null, 0x5A3820), I("Black", null, 0x1E1A1C), I("Blond", null, 0xD9A84E), I("Ginger", null, 0xB4521E), I("Dark Brown", null, 0x35211A), I("Frosted Tips", null, 0xEAD9A6, need: Need.Rounds, count: 4),
+                I("Brown", null, 0x5A3820), I("Black", null, 0x1E1A1C), I("Blond", null, 0xD9A84E), I("Ginger", null, 0xB4521E), I("Dark Brown", null, 0x35211A), I("Frosted Tips", null, 0xF4DA84, 0x3E2A1C, need: Need.Rounds, count: 4),
                 I("Electric Blue", null, 0x2A6FE0, need: Need.Rounds, count: 8), I("Hot Pink", null, 0xE8459A, need: Need.Rounds, count: 14), I("Slime Green", null, 0x62C22E, need: Need.Rounds, count: 25),
                 Buy(350, 2, "One tub. One bath towel, ruined forever.", I("Grape Hair Goo", null, 0x6A2FA8)), Buy(350, 2, "Smells like cherry. Do not eat the cherry.", I("Cherry Hair Goo", null, 0xB0182E)),
             },

@@ -93,7 +93,9 @@ namespace Den
             worn = o;
             want.Clear();
             void Put(string part, Limb limb, Color main, Color second) => want[part] = (limb, main, second);
-            Color skin = DenLook.Rgb(Locker.Of(o, Wear.Skin).Paint), hair = DenLook.Rgb(Locker.Of(o, Wear.Dye).Paint), flush = new Color(skin.r, skin.g * 0.8f, skin.b * 0.76f);
+            Color skin = DenLook.Rgb(Locker.Of(o, Wear.Skin).Paint), flush = new Color(skin.r, skin.g * 0.8f, skin.b * 0.76f);
+            Item dye = Locker.Of(o, Wear.Dye);
+            Color tips = DenLook.Rgb(dye.Paint), hair = dye.Trim == 0xFFFFFF ? tips : DenLook.Rgb(dye.Trim); // brows and mustaches are as the roots
             Color Main(Item i) => DenLook.Rgb(i.Paint);
             Color Second(Item i) => DenLook.Rgb(i.Trim);
 
@@ -104,7 +106,7 @@ namespace Den
             string style = Locker.Of(o, Wear.Hair).Model;
             if (hat.Model != null && Covers.Contains(hat.Model) && Under.TryGetValue(style, out string less)) style = less;
             if (hat.Model == "SpaceHelmet") style = "Buzz";
-            Put("Hair" + style, Limb.Head, hair, hair);
+            Put("Hair" + style, Limb.Head, tips, hair);
             if (hat.Model != null) Put(Fitted(hat.Model, style), Limb.Head, Main(hat), Second(hat));
             if (face.Model != null) Put(face.Model, Limb.Head, face.Model == "Mustache" ? hair : Main(face), Second(face));
             Stance.Laden = back.Model != null;

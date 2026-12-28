@@ -1,5 +1,5 @@
 // Everything solid in the living room, and everyone in it. No Unity lights: its light comes from pictures baked in Blender (see Den.cginc).
-//   colour.rgb = paint. colour.a, on what moves: 1 takes _Tint, 0.5 takes _Trim, 0 neither.
+//   colour.rgb = paint. colour.a, on what moves: 1 takes _Tint, 0.5 takes _Trim (hair has everything between them), 0 neither.
 //   On lamps that belong to the room it says what feeds them: 0 = always on, 0.25 = the light switch, 0.5 = the porch
 Shader "Arena/Den"
 {
@@ -79,7 +79,7 @@ Shader "Arena/Den"
             {
                 half4 tex = tex2D(_Main, i.uv.xy);
                 half a = i.color.a;
-                half3 tint = a > 0.75 ? Lin(_Tint.rgb) : a > 0.25 ? Lin(_Trim.rgb) : 1;
+                half3 tint = a > 0.25 ? lerp(Lin(_Trim.rgb), Lin(_Tint.rgb), saturate(a * 2 - 1)) : 1;
                 if (_Look.w > 0.5)
                 {
                     if (_Look.w < 1.5) // it shines by itself

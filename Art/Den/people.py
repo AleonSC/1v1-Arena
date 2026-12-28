@@ -15,11 +15,11 @@ STRAPS = ('Backpack', 'Board', 'Axe', 'Briefcase', 'Cub', 'Cape', 'Rocket')  # t
 def parts(o):
     """{part: (limb, main colour, second colour)}; DenKid.cs has the same rules."""
     it = {s: ITEMS[s][o.get(s, 0)] for s in SLOTS}; out = {}
-    skin_, hair = it['Skin']['paint'], it['Dye']['paint']; flush = tuple(a * b for a, b in zip(rgb(skin_), (1.0, 0.80, 0.76)))
+    skin_, tips = it['Skin']['paint'], it['Dye']['paint']; hair = tips if it['Dye']['trim'] == 'FFFFFF' else it['Dye']['trim']; flush = tuple(a * b for a, b in zip(rgb(skin_), (1.0, 0.80, 0.76)))
     for p in ('Head', 'Eyes', 'Brows'): out[p] = ('Head', skin_ if p == 'Head' else hair, flush)
     style, hat = it['Hair']['model'], it['Hat']['model']
     if hat in COVER: style = 'Buzz' if hat == 'SpaceHelmet' else UNDER.get(style, style)
-    out['Hair' + style] = ('Head', hair, hair)
+    out['Hair' + style] = ('Head', tips, hair)
     for s in ('Hat', 'Face'):
         if it[s]['model']: out[it[s]['model'] + (style if it[s]['model'] in PERCHED and style in TALL else '')] = ('Head', hair if it[s]['model'] == 'Mustache' else it[s]['paint'], it[s]['trim'])
     if hat == 'Propeller': out['Blades'] = ('Head', 'ffffff', 'ffffff')
@@ -95,7 +95,7 @@ def guest(o, pose, at_=None, without=()):
             if part == 'Blades': m = m @ move(0, 0.006, 0.408)
             cloth = it['Pad' if src is PADS else 'Top' if part.startswith(('Arm', 'Chest')) else 'Legs' if part.startswith('Legs') else 'Shoes' if part.startswith('Foot') else 'Skin']['cloth'] if mat == ('Plastic' if src is PADS else 'Cloth') else None
             main, trim = (rgb(c) if isinstance(c, str) else c for c in (main, trim))
-            col = lambda c: tuple(p * q for p, q in zip(c[:3], main if c[3] > 0.75 else trim if c[3] > 0.25 else (1, 1, 1))) + (1.0,)
+            col = lambda c: tuple(p * q for p, q in zip(c[:3], [t + (k - t) * max(0, c[3] * 2 - 1) for t, k in zip(trim, main)] if c[3] > 0.25 else (1, 1, 1))) + (1.0,)
             uv = b['uv']; v = b['v']; nor = getattr(src, 'normals', {}).get((part, mat), {})
             if bends:
                 V = np.array(v); each = np.zeros((len(V), 3)); each[list(nor)] = list(nor.values()) if nor else each[[]]; V, each = moved(V, weights(V, src.calm.get(part, 0.0)), M, each); v = V.tolist(); nor = {i: each[i].tolist() for i in nor}
