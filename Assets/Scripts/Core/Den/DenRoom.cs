@@ -10,7 +10,7 @@ namespace Den
     /// </summary>
     public sealed class DenRoom
     {
-        public enum Shot { Room, Tv, Wardrobe, Table, Shelf, Arcade, Fridge, Parcel, Door }
+        public enum Shot { Room, Tv, Wardrobe, Table, Shelf, Arcade, Fridge, Parcel, Door, Arrange, Track }
 
         /// <summary>Something else is in front of the whole picture, so there's no need to draw the room.</summary>
         public bool Covered { set { if (cam.enabled == value) cam.enabled = !value; } }
@@ -39,6 +39,11 @@ namespace Den
         public readonly DenShop Shop;
         /// <summary>The instant camera, the album, and the favourites on the fridge.</summary>
         public readonly DenPolaroid Polaroid;
+        /// <summary>The bedroom, and what's in it.</summary>
+        public readonly DenNest Nest;
+        /// <summary>The track that they race on, for that shot.</summary>
+        public Put Track;
+        readonly List<Vector3> shown = new List<Vector3>(); // what mustn't be behind the furniture
         readonly Camera shutter; // it only looks when somebody takes a picture
         /// <summary>Which guests are played at this machine, a bit each.</summary>
         public int Ours = 1;
@@ -136,7 +141,7 @@ namespace Den
             foreach (var (part, _, r) in room.All)
             {
                 if (part == "Near") behind.Add(r);
-                else if (part == "Bed") bedroom.Add(r);
+                else if (part == "Bed") r.gameObject.SetActive(false); // it only stood in for the real one while the light was baked
                 else if (part == "Hall") carpets.Add(r);
             }
             Games = new DenGames(root.transform);
@@ -144,6 +149,7 @@ namespace Den
             treats = new DenTreats(root.transform);
             Arcade = new DenArcade(root.transform, room);
             Shop = new DenShop(root.transform);
+            Nest = new DenNest(root.transform);
             Polaroid = new DenPolaroid(root.transform, Kitchen.Fridge);
             var leaf = DenLook.Add("Door", root.transform);
             door = leaf.Root;
@@ -263,11 +269,13 @@ namespace Den
             float open = Q.Ease(party.Door);
             door.localRotation = Quaternion.Euler(0f, Floor.DoorTurn * open, 0f);
             ajar = Mathf.MoveTowards(ajar, dressing ? 1f : 0f, dt / 0.7f);
+            closet.localPosition = new Vector3(Floor.ClosetHinge.x, 0f, Floor.ClosetHinge.y + Nest.Pushed);
             closet.localRotation = Quaternion.Euler(0f, -Floor.ClosetTurn * Q.Ease(ajar), 0f);
 
             lamps = Mathf.MoveTowards(lamps, light, dt * 5f);
             Vector3 big = Glow(party, 0, t, dt), small = Glow(party, 1, t, dt);
             DenLook.Light(lamps, big, small, Mathf.Clamp01(party.Door * 1.4f));
+            Nest.Step(t);
         }
 
         /// <summary>What a TV shows whenever its menu isn't on: one of the pictures on this sheet.</summary>
@@ -320,7 +328,7 @@ namespace Den
                 case Doing.Dressing: return cam.transform.position;
                 case Doing.Arcade: return Floor.ArcadeGlass;
                 case Doing.Snacking: return g.Clock < Den.Sim.Kitchen.ShutAt ? Floor.OnShelf(g.Snack) : g.Clock < Den.Sim.Kitchen.EatsAt(g.Snack) ? Floor.InMicro : new Vector3(g.At.x, 1.0f, g.At.y) + Quaternion.Euler(0f, Floor.EatTurn, 0f) * Vector3.forward * 3f;
-                case Doing.Reading: case Doing.Closing: return new Vector3(Floor.Thing("Catalogue").At.x + 0.02f, Floor.KitchenTop, Floor.Thing("Catalogue").At.y + 0.08f * Mathf.Sin(Time.unscaledTime * 0.9f)); // from one page to the other
+                case Doing.Reading: case Doing.Closing: return new Vector3(Floor.Thing("Catalogue").At.x + 0.02f, Floor.KitchenTop, Floor.Thing("Catalogue").At.y + 0.8f * g.Tip.x); // whatever their finger is on
                 case Doing.Mailing when g.Clock > 0f: return Floor.MailSlot;
                 case Doing.Fetching when !g.Boxed && g.Clock > 0f: return new Vector3(Floor.Doorstep.x, 0.15f, Floor.Doorstep.y);
                 case Doing.Unboxing:
@@ -522,7 +530,7 @@ namespace Den
             }
             c.transform.SetPositionAndRotation(eye, turn);
             c.fieldOfView = open;
-            if (v == 0) Walls(Views > 1 || Within(eye));
+            if (v == 0) { Walls(Views > 1 || Within(eye)); shown.Clear(); Nest.Clear(eye, shown); }
         }
 
         void Aim(Party party, Shot shot, int tv, int whom, float dt)
@@ -565,6 +573,19 @@ namespace Den
                 toAt = mid - along * 2.15f + Vector3.up * 1.40f;
                 toLook = mid + Vector3.up * 0.72f;
                 toFov = 46f;
+            }
+            else if (shot == Shot.Arrange) Lookout.Above(aspect, out toAt, out toLook, out toFov);
+            else if (shot == Shot.Track)
+            {
+                // All of the track, from above and a little in front of it.
+                toFov = 46f;
+                float a = Track.Degrees * Mathf.Deg2Rad, s = Mathf.Abs(Mathf.Sin(a)), c = Mathf.Abs(Mathf.Cos(a)), half = Mathf.Tan(toFov * 0.5f * Mathf.Deg2Rad);
+                Vector2 size = Track.Of.Half, reach = new Vector2(size.x * c + size.y * s, size.x * s + size.y * c);
+                float back = Mathf.Max(reach.x * 1.06f / (half * aspect), reach.y * 1.10f / half * 0.9f) + reach.y * 0.35f;
+                var lean = new Vector3(0f, 0.90f, -0.44f);
+                toLook = new Vector3(Track.At.x, 0.03f, Track.At.y);
+                toAt = toLook + lean * back;
+                if (toAt.y > 2.25f) { toFov = Mathf.Min(74f, toFov * toAt.y / 2.25f); toAt = toLook + lean * (2.22f / lean.y); }
             }
             else if (shot == Shot.Parcel)
             {
@@ -653,7 +674,7 @@ namespace Den
                 if (Yaw != 0f || rise != 0f) Lookout.Orbit(ref toAt, ref toLook, ref toFov, mid, front, Yaw, rise, roof);
             }
             // Into the picture of another room and out of it there's a cut: on the way round everybody would get dizzy. The kitchen's is next to the living room's, unless that has been turned.
-            View there = shot == Shot.Table || shot == Shot.Shelf ? View.Nook : shot == Shot.Fridge || shot == Shot.Door ? View.Kitchen : shot == Shot.Wardrobe ? View.Bedroom
+            View there = shot == Shot.Table || shot == Shot.Shelf ? View.Nook : shot == Shot.Fridge || shot == Shot.Door ? View.Kitchen : shot == Shot.Wardrobe || shot == Shot.Arrange || shot == Shot.Track ? View.Bedroom
                 : shot != Shot.Room || view == View.Both || view == View.Kitchen && Mathf.Abs(Yaw) <= 30f ? View.Room : view;
             if (there != side) { side = there; placed = false; }
             int whose = shot == Shot.Table ? whom : -1;
@@ -683,11 +704,20 @@ namespace Den
                 Lookout.Keep(ref eye, ref way, fov, aspect, Lookout.Front(left));
                 eye = Vector3.Lerp(at, eye, keep); way = Vector3.Lerp(look, way, keep);
             }
-            else if (there == View.Bedroom) Lookout.Keep(ref eye, ref way, fov, aspect, Lookout.Bedroom); // on the way there, and to the closet
+            else if (there == View.Bedroom && shot != Shot.Arrange && shot != Shot.Track) Lookout.Keep(ref eye, ref way, fov, aspect, Lookout.Bedroom); // on the way there, and to the closet
             cam.transform.position = eye;
             cam.transform.rotation = Quaternion.LookRotation(way - eye);
             cam.fieldOfView = fov;
             Walls(gap ? eye.z > Lookout.Shut : Within(eye));
+            shown.Clear();
+            if (there == View.Bedroom)
+            {
+                if (shot == Shot.Track) shown.Add(new Vector3(Track.At.x, 0.05f, Track.At.y));
+                else if (shot != Shot.Arrange)
+                    for (int p = 0; p < Kids.Length; p++) if (party.Guests[p].Here && (Ours >> p & 1) != 0 && where[p] == View.Bedroom) shown.Add(new Vector3(party.Guests[p].At.x, 0.75f, party.Guests[p].At.y));
+                if (shot == Shot.Wardrobe) shown.Add(Floor.ClosetKnob);
+            }
+            Nest.Clear(eye, shown);
         }
 
         bool walled;
@@ -702,8 +732,8 @@ namespace Den
         {
             walled = within;
             bool bed = within || AtBedroom;
-            Show(behind, within);
-            Show(bedroom, bed);
+            Show(behind, within); Show(Nest.Near, within);
+            Show(bedroom, bed); Show(Nest.Inside, bed);
             Show(carpets, bed || split);
             Games.Shelved = within;
         }
@@ -817,6 +847,9 @@ namespace Den
             at = new Vector2(-p.z, p.y); // it hinges on the end nearest the TV's wall
             return true;
         }
+
+        /// <summary>From the camera through this pixel, from the bottom left.</summary>
+        public Ray Through(Vector2 pixel) => cam.ScreenPointToRay(pixel);
 
         /// <summary>Where a click lands on the floor. pixel: from the bottom left. tv: it was this TV, or -1.</summary>
         public bool Click(Vector2 pixel, out Vector2 floor, out int tv)

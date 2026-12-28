@@ -642,6 +642,12 @@ public static class Controls
     /// <summary>The instant camera, the other way round: V, player 2's right Shift, or Y (triangle) on a gamepad. who: as in LocalHeld.</summary>
     public static bool TurnPressed(int who) => who != 1 && FpsKeyPressed(DenView) || who != 0 && FpsKeyPressed(HandCancel1) || PadInfoPressed(who);
 
+    /// <summary>Crouching in the living room: C or left Ctrl, player 2's H or numpad 1, or B (circle) on a gamepad. Held. who: as in LocalHeld.</summary>
+    public static bool LocalCrouch(int who) => who != 1 && FpsKeyHeld(FpsCrouch0) || who != 0 && FpsKeyHeld(FpsCrouch1) || PadCrouch(who);
+
+    /// <summary>The wheel with the emotes: T, player 2's P or numpad minus, or X (square) on a gamepad. Held. who: as in LocalHeld.</summary>
+    public static bool LocalEmote(int who) => who != 1 && FpsKeyHeld(DenEmote0) || who != 0 && FpsKeyHeld(FpsExtra1) || PadReload(who);
+
     /// <summary>V, or a press on the right stick of any gamepad: the living room through your own eyes, or from outside.</summary>
     public static bool ViewPressed() => FpsKeyPressed(DenView) || PadViewPressed();
 
@@ -997,7 +1003,7 @@ public static class Controls
     static readonly Key[] FpsAim0 = { Key.E }, FpsAim1 = { Key.O, Key.NumpadPlus };
     static readonly Key[] FpsCrouch0 = { Key.C, Key.LeftCtrl }, FpsCrouch1 = { Key.H, Key.Numpad1 };
     static readonly Key[] FpsSprint0 = { Key.LeftShift }, FpsExtra0 = { Key.Q }, FpsExtra1 = { Key.P, Key.NumpadMinus };
-    static readonly Key[] DriveBoost0 = { Key.LeftShift }, DriveBoost1 = { Key.RightShift, Key.Numpad0 }, Music = { Key.M }, DenView = { Key.V };
+    static readonly Key[] DriveBoost0 = { Key.LeftShift }, DriveBoost1 = { Key.RightShift, Key.Numpad0 }, Music = { Key.M }, DenView = { Key.V }, DenEmote0 = { Key.T };
     static readonly Key[] DriveItem0 = { Key.E }, DriveItem1 = { Key.RightCtrl, Key.Slash, Key.NumpadPeriod };
     static readonly Key[] DriveScroll0 = { Key.Q }, DriveScroll1 = { Key.Comma, Key.Numpad2 };
     static readonly Key[] DrivePhase0 = { Key.F }, DrivePhase1 = { Key.Period, Key.Numpad1 };
@@ -1434,7 +1440,7 @@ public static class Controls
     static readonly KeyCode[] FpsAim0 = { KeyCode.E }, FpsAim1 = { KeyCode.O, KeyCode.KeypadPlus };
     static readonly KeyCode[] FpsCrouch0 = { KeyCode.C, KeyCode.LeftControl }, FpsCrouch1 = { KeyCode.H, KeyCode.Keypad1 };
     static readonly KeyCode[] FpsSprint0 = { KeyCode.LeftShift }, FpsExtra0 = { KeyCode.Q }, FpsExtra1 = { KeyCode.P, KeyCode.KeypadMinus };
-    static readonly KeyCode[] DriveBoost0 = { KeyCode.LeftShift }, DriveBoost1 = { KeyCode.RightShift, KeyCode.Keypad0 }, Music = { KeyCode.M }, DenView = { KeyCode.V };
+    static readonly KeyCode[] DriveBoost0 = { KeyCode.LeftShift }, DriveBoost1 = { KeyCode.RightShift, KeyCode.Keypad0 }, Music = { KeyCode.M }, DenView = { KeyCode.V }, DenEmote0 = { KeyCode.T };
     static readonly KeyCode[] DriveItem0 = { KeyCode.E }, DriveItem1 = { KeyCode.RightControl, KeyCode.Slash, KeyCode.KeypadPeriod };
     static readonly KeyCode[] DriveScroll0 = { KeyCode.Q }, DriveScroll1 = { KeyCode.Comma, KeyCode.Keypad2 };
     static readonly KeyCode[] DrivePhase0 = { KeyCode.F }, DrivePhase1 = { KeyCode.Period, KeyCode.Keypad1 };

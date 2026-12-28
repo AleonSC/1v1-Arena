@@ -163,7 +163,7 @@ namespace Foam
                     if (e.N == (int)Dodge.Plant) break;
                     for (int k = 0; k < 7; k++) Throw(FoamInk.Puff, e.At + new Vector3(Any(-0.15f, 0.15f), 0.04f, Any(-0.15f, 0.15f)), -way * Any(0.2f, 0.9f) + Vector3.up * Any(0.1f, 0.5f), FoamLook.Cream, 0.05f, Any(0.25f, 0.5f), 0.4f, 0f, 3f, 0.09f);
                     break;
-                case Ev.Toss: Shake(who); break;
+                case Ev.Toss: Shake(who); flung[0].gameObject.SetActive(false); flung[1].gameObject.SetActive(false); break;
                 case Ev.Load: slid = 0.5f; break;
                 case Ev.Go: SinceGo = 0f; break;
                 case Ev.Done:
@@ -184,6 +184,7 @@ namespace Foam
                     }
                     break;
             }
+            ToyHappens(g, e, who, way);
             audio.Happen(g, e, eyes);
         }
     }

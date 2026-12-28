@@ -480,6 +480,25 @@ namespace Den.Tests
         }
 
         [Test]
+        public void ArrangingTheBedroomShowsAllOfItsFloor()
+        {
+            foreach (float aspect in new[] { 4f / 3f, 1.6f, 16f / 9f, 21f / 9f })
+            {
+                Lookout.Above(aspect, out var at, out var look, out float fov);
+                Vector3 ahead = (look - at).normalized, right = Vector3.Cross(Vector3.up, ahead).normalized, up = Vector3.Cross(ahead, right);
+                float half = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad);
+                foreach (float x in new[] { Floor.BedLeft, Floor.BedRight })
+                    foreach (float z in new[] { Floor.BedNear, Floor.BedFar })
+                    {
+                        Vector3 to = new Vector3(x, 0f, z) - at;
+                        float far = Vector3.Dot(to, ahead);
+                        Assert.That(Mathf.Abs(Vector3.Dot(to, right) / far), Is.LessThan(half * aspect), $"{aspect:0.00} wide, at {x}, {z}");
+                        Assert.That(Vector3.Dot(to, up) / far, Is.InRange(-half * 0.8f, half), $"{aspect:0.00} wide, at {x}, {z}");
+                    }
+            }
+        }
+
+        [Test]
         public void TheRoomsOwnPictureStaysAsItWas()
         {
             Vector3 at = new Vector3(-0.70f, 2.35f, -5.75f), look = new Vector3(-0.95f, 0.65f, 0.6f), was = at, saw = look;
@@ -972,6 +991,25 @@ namespace Den.Tests
             CollectionAssert.AreEqual(new[] { "Fedora", "Best Friends Tee", "Spy Shades", "Briefcase", "Detective Jacket", "Pinky Promise" }, won);
             var again = Record.Load(has.Save());
             Assert.AreEqual(6, again.Trusts); Assert.AreEqual(has.Wins.Count, again.Wins.Count, "it isn't one of the games");
+        }
+
+        [Test]
+        public void TheWardrobeCanPassOverWhatIsntTheirs()
+        {
+            var r = new Record();
+            r.Bought.Add("Cowboy Hat");
+            for (int w = 0; w < Outfit.Parts; w++)
+                foreach (int way in new[] { 1, -1 })
+                {
+                    var all = Locker.All((Wear)w);
+                    int at = 0, theirs = 0, seen = 0;
+                    foreach (var i in all) if (r.Has(i)) theirs++;
+                    do { at = Locker.Step((Wear)w, at, way, r, true); seen++; Assert.IsTrue(r.Has(all[at]), all[at].Name); } while (at != 0 && seen <= all.Length);
+                    Assert.AreEqual(theirs, seen, $"all that's theirs, once round: {(Wear)w}");
+                    seen = 0;
+                    do { at = Locker.Step((Wear)w, at, way, r, false); seen++; } while (at != 0 && seen <= all.Length);
+                    Assert.AreEqual(all.Length, seen, $"and without it everything: {(Wear)w}");
+                }
         }
 
         [Test]

@@ -8,7 +8,7 @@ namespace Foam
 {
     /// <summary>
     /// Everything you see of the game, on every machine: the yard, the two of them, the blaster and its darts, and where it points.
-    /// It only looks at the game and never changes it. FoamView.Effects.cs has what happens when something does.
+    /// It only looks at the game and never changes it. FoamView.Effects.cs has what happens when something does, FoamView.Toys.cs the toys to shoot.
     /// </summary>
     public sealed partial class FoamView
     {
@@ -41,9 +41,9 @@ namespace Foam
 
         public readonly FoamKid[] Kids = new FoamKid[2];
         /// <summary>Counts up from when each of these last happened to, or was done by, each player: for the HUD.</summary>
-        public readonly float[] SinceHurt = Old(), SinceHit = Old(), SinceShot = Old(), SinceClose = Old(), SinceClick = Old(), SinceDone = Old(), SinceSlow = Old();
+        public readonly float[] SinceHurt = Old(), SinceHit = Old(), SinceShot = Old(), SinceClose = Old(), SinceClick = Old(), SinceDone = Old(), SinceSlow = Old(), SincePrize = Old(), SinceBlock = Old(), SinceDouble = Old();
         readonly float[][] counts;
-        /// <summary>What was hit last, and how many hits the turn that has just ended had.</summary>
+        /// <summary>What was hit last, and how many points the turn that has just ended brought.</summary>
         public Limb Struck;
         public int Scored;
         public float SinceGo = 99f, SinceTie = 99f, SinceOver = 99f;
@@ -59,7 +59,7 @@ namespace Foam
         {
             root = new GameObject("Sold Separately").transform;
             root.SetParent(parent, false);
-            counts = new[] { SinceHurt, SinceHit, SinceShot, SinceClose, SinceClick, SinceDone, SinceSlow };
+            counts = new[] { SinceHurt, SinceHit, SinceShot, SinceClose, SinceClick, SinceDone, SinceSlow, SincePrize, SinceBlock, SinceDouble };
             Make.Atmosphere(new Color(0.42f, 0.58f, 0.86f), new Color(0.48f, 0.52f, 0.44f), new Color(0.20f, 0.30f, 0.12f), Color.black, 0f);
             DenLook.Prepare();
             meshes = new[] { FoamLook.Sky(), FoamLook.Ground(), FoamLook.Blades(90000) };
@@ -100,6 +100,7 @@ namespace Foam
             trigger = Loose("Trigger", FoamLook.Trigger, Those("Trigger"));
 
             for (int k = 0; k < Darts; k++) { darts[k] = FoamLook.Put("Dart", root); darts[k].gameObject.SetActive(false); }
+            PutToys();
             ink = new FoamInk(root, 1500);
             audio = new FoamAudio(eyes[0].Camera.gameObject);
         }
@@ -126,6 +127,7 @@ namespace Foam
             gunWas = gunNow; gunTurnWas = gunTurnNow;
             drumTurn = slid = 0f;
             Tidy();
+            ClearToys();
         }
 
         /// <summary>After every step of the game.</summary>
@@ -162,6 +164,9 @@ namespace Foam
             Blaster(g, t, dt);
             Flying(g, t);
             Lying(dt);
+            Toy(g, dt);
+            Lids(g, dt);
+            Wet(g, dt);
             Yard();
             for (int i = 0; i < 2; i++)
             {
@@ -186,7 +191,7 @@ namespace Foam
 
             // What is still in it. While it's being loaded the newest is on top; then it goes on by one with every shot
             bool loading = g.Phase == Phase.Hand;
-            int shot = loading ? 0 : g.PerTurn - g.Drum;
+            int shot = loading ? 0 : Mathf.Max(0, g.PerTurn - g.Drum); // more than it holds are in a pocket
             for (int k = 0; k < loaded.Length; k++)
             {
                 bool there = loading ? k < g.Drum : k >= shot && k < g.PerTurn;
@@ -203,7 +208,7 @@ namespace Foam
 
         void Flying(Game g, float t)
         {
-            var c = FoamLook.Of(g.Shooter);
+            var c = g.Twice ? FoamLook.Pink : FoamLook.Of(g.Shooter); // the next hit counts double
             for (int k = 0; k < Darts; k++)
             {
                 bool on = g.Darts[k].On;

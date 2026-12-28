@@ -13,6 +13,8 @@ There is no main menu: you come home through the front door into a 90s living ro
 - **Walk** with W A S D or the arrows (or a gamepad), **use** things with Space / Enter, or just click on them. **Player 2** presses Enter (or A on a second gamepad) to come in.
 - **Look around:** Q and E, a drag with the right mouse button or the right stick turn the room. Walking goes by what you see.
 - **First person:** **V**, the button at the top or a press on the right stick shows the room through your own eyes, and the same again takes you back out. Look with the mouse (or Q and E, or the right stick) and click to use what's in the middle of the screen. With two at one machine the screen splits, and player 2 looks around with I J K L. The game remembers which one you like.
+- **Crouch:** hold C or left Ctrl (Player 2: H or numpad 1, gamepad: B). You can creep about like that, and in first person your eyes go down too.
+- **Emotes:** hold **T** (Player 2: P or numpad minus, gamepad: X) for a wheel, push the way you'd walk to pick one, and let go: *Wave, Clap, Dance, Flex, Bow, Laugh, Facepalm* or *Shrug*. A tap does the last one again. You dance until you walk off, and all of them work crouched too.
 - **Sit down** on the couch in front of the TV, the floor, a bean bag or a bar stool. You pull out a controller and plug it in, and once everybody's plugged in the TV shows the match setup. Until then each TV replays a random game in low resolution: the last ten seconds of the latest round of it that was played on your machine. A game you haven't played yet only turns up if a round of it came with the game (in Unity, **Tools → 1v1 Arena → Ship My TV Highlights** puts yours in). Before your very first round, the TVs show the menu's pixel pictures. While others play at a TV, it shows the game they're in.
 - **Pick games:** each player ticks the games they want. A red 1 and a blue 2 on every picture show who picked it. **START only works when you both picked the same ones**; *Same as 1 / 2* takes over the other's list. Set **First to** to 10, 15, 20 or 25. **Handoff** below it turns the wildcard off or back on; online both are up to the first player. Next to it is what the winner gets paid: more games ticked, more money.
 - **What's this game?** Click the **!** on its picture, or press **Q** (Player 2: right Shift; gamepad: Y) while you're on it. It shows the goal, the rules and the controls. The same button, Space or Esc closes it.
@@ -21,6 +23,13 @@ There is no main menu: you come home through the front door into a 90s living ro
   - **Speed Chess** (2 minutes) and **Speed Checkers** (90 seconds) have no turns: both move whenever they like, one piece at a time. A move takes a moment to travel and only takes what's still there when it lands, so you can dodge. In Speed Chess there's no check: take the king. In Speed Checkers jumps aren't forced: take every man. When time's up, the bigger army wins.
   - Whoever loses begins the next one. Nobody there? **W** (up) calls a bot over, as good as the difficulty you've set.
 - **The hallway**, next to the nook: on the right is your own room, bare until you furnish it, with your clothes in its **closet**. Press **MY ROOM** or walk in. On the left the bathroom door is ajar, but you can only look in, and your parents' door at the end stays shut.
+- **Your own room** starts out empty. Everything for it comes from the catalogue's last pages: beds, desks, shelves, rugs, lamps, posters, instruments, a telescope and more. What comes out of the parcel finds itself a place.
+  - **Arrange it:** press **Q** (Y, Player 2: right Shift) in there, or the **ARRANGE** button. Pick something with A and D or click on it, move it, **Q** turns it, Space or a click puts it down, and **V** (right stick) stows it in the attic for later. Small things go on top of furniture, signs and posters on the walls.
+  - **Expansions** push out the walls: one makes the room wider, one longer. There's also a **window nook**, a **reading nook** and a **round window** to put into the wall, and **Closet on Wheels** lets you move the closet.
+  - **Use what's in it:** lamps switch on and off, the stereo, guitar and drums make noise, and there's a telescope, a hoop and a teddy.
+  - **Slot cars:** four track sets. Hold Space (Enter, A, RT, the mouse button) for speed and let go before the curves, or you fly off. Race a friend at the same machine or online, or the bot.
+  - **Virtual pets:** the *Pocket Pet* and the *Space Egg* hatch, get hungry, bored and dirty, sleep at night and grow up, also while you're away. How well you look after them decides what they become. They never die, but they do get offended.
+  - The room belongs to the first player at a machine; what player 2 orders goes in there too. Online, visitors see it as you've furnished it and can race and make noise, but not move anything.
 - **The kitchen**, behind the bar on the left: press **KITCHEN** over its doorway or walk in, and open the fridge. Pick a snack and eat it. It helps you in your **next match**, whatever games come up, and until then everybody in the room can see what you had:
 
   | Snack | In your next match | In the room |
@@ -41,10 +50,10 @@ There is no main menu: you come home through the front door into a 90s living ro
 - **The arcade cabinet** in the corner, from Pixel Clicker's studio intro, has a small demo of **Vector Sector** on it: one wave, as the DPS Soldier with the Burst SMG. Walk up to it, use it, and press Space to start.
   - W A S D move, the mouse aims and fires, right click or E is the Mag Dump. No mouse? Hold Space (Enter, A) and the gun aims by itself; Player 2 has the arrows, Enter and Right Shift. On a gamepad it's both sticks, RT and LT. Esc (B) steps away.
   - One plays at a time and everybody in the room sees it, online too. It remembers the best score.
-- **Wardrobe** (the closet in your room): hats, faces, hair, clothes, things for your back and controllers, some with absurdly long cords. About half has to be won: rounds, matches, streaks, a certain game, or by trusting each other in *The Handoff*. Trophies turn up on the shelf over the couch.
+- **Wardrobe** (the closet in your room): hats, faces, hair, clothes, things for your back and controllers, some with absurdly long cords. About half has to be won: rounds, matches, streaks, a certain game, or by trusting each other in *The Handoff*. Trophies turn up on the shelf over the couch. *Owned only* (Q, right Shift for player 2, Y on a gamepad, or click) skips whatever you haven't got yet.
 - **Shop by mail:** a catalogue lies on the small table in the kitchen, next to a shoebox with your **life savings** ($21.35 of game money to start with). Tick what you want (wide-leg jeans are $20), seal the cash in the envelope and take it to the slot in the front door. A few rounds later there's a parcel on the doorstep: open the door, and unpack it. Clothes go straight on, snacks go in the fridge.
   - **Money:** every round you win pays 50 cents. Whoever wins the match gets a prize on top, from about $4 with one game ticked to $20 with all of them. The loser keeps what their rounds paid.
-  - In the catalogue W A S D (or the arrows, or a stick) go from thing to thing and turn the pages, Space (Enter, A) ticks one, or click. Changed your mind? Opening the catalogue with a sealed envelope takes the money back out.
+  - In the catalogue W A S D (or the arrows, or a stick) go from thing to thing and turn the pages, Space (Enter, A) ticks one, or click. Changed your mind? Opening the catalogue with a sealed envelope takes the money back out. Online, the others see your finger go to whatever you look at, and your hand turn the pages.
 - **VS entrance** (the last row in the wardrobe): how you come on when a match opens. *Classic* is a different taunt every time; or pick *Superhero, Moonwalk, Kickflip, Power Up, Ninja* or *Rock Star*. It plays next to the list while you choose, everybody has all of them, and online the others see yours.
 - **Grudges:** whoever sold somebody out last in *The Handoff* walks around with a snake next to their name.
 - Also: the boombox changes the music, the switch by the door the lights (tap for on or off, hold to dim), and the phone calls friends online.
@@ -79,9 +88,11 @@ For friends who are somewhere else. No addresses, no router settings. Everybody 
 3. **Friends (up to three):** accept in Steam's chat **with the game already open**, and you walk in. Or pick up your phone: a friend's open room is on the list there, invited or not.
 
 - For now this runs on Valve's free test app (ID 480), so Steam says you're playing **Spacewar**. If you accept an invitation while the game is closed, Steam starts the real Spacewar instead.
+- Your Steam status says which mini-game you're playing. On the test app friends only see it in your game info (right-click you, **View Game Info**).
 - "In the game" next to a friend's name can also mean that they're in somebody else's test with the same ID.
 - Steam connects the two machines directly where it can, which shows them each other's IP address like any direct line, and goes over Valve's relays where it can't.
 - **To release the game** it needs an app ID of its own: change `App` in `Assets/Scripts/Core/Net/SteamLine.cs`, and the number in `steam_appid.txt` (Steamworks.NET writes that file into the project folder).
+- **The icon** for Steam is in `Art/Icon/steam`, and builds have it by themselves. Steam only shows it in place of Spacewar's once the game has an app ID of its own. Until then: add the built game to your library with **Add a Non-Steam Game**, and pick `icon.png` under **Properties**.
 - The Steam library is [Steamworks.NET](https://github.com/rlabrecque/Steamworks.NET) 2025.165.0 (MIT), in `Packages/com.rlabrecque.steamworks.net`.
 
 ## Play online over Tailscale
@@ -453,7 +464,7 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 | Ask again, harder | R | U | X |
 | Bend down | C | H | B |
 
-1. **Before the stop (28 seconds):** ten pieces lie about in the open. The driver stuffs them into 16 hiding spots, and learns their story. The officer brings a dog, a crowbar or a headset.
+1. **Before the stop (45 seconds):** ten pieces lie about in the open. The driver stuffs them into 16 hiding spots, two or three to a spot, and learns their story. The officer brings a dog, a crowbar or a headset.
 2. **The stop (2½ minutes):** the officer asks five questions and runs the papers. The driver answers, stalls, and gets every piece back out and over the railing while the officer can't look. The far window opens with the first question.
 
 - **The driver wins** once all ten are in the river, or when time runs out. **The officer wins** by seeing it, by finding a piece, or with five answers and the papers: then they keep the car.
@@ -534,18 +545,24 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 
 **Sold Separately (over the shoulder, split screen locally):** a toy commercial from 1994. Two kids, one backyard, one foam blaster. Ten darts, then it goes over to the other one, five turns each. Whoever has hit more has won.
 
-| | Move and lean | Aim | Shoot (one dart a click) | Dodge | Duck |
-|---|---|---|---|---|---|
-| Player 1 | W A S D | Mouse | Click or F | Space or right click | C or Left Ctrl |
-| Player 2 | Arrows | I J K L | Enter | Right Shift or O | H |
-| Gamepad | Left stick | Right stick | Right trigger | A or left trigger | B |
+| | Move and lean | Aim | Shoot (one dart a click) | Dodge | Lean (hold) | Duck |
+|---|---|---|---|---|---|---|
+| Player 1 | W A S D | Mouse | Click or F | Space | Right click or E | C or Left Ctrl |
+| Player 2 | Arrows | I J K L | Enter | Right Shift | O | H |
+| Gamepad | Left stick | Right stick | Right trigger | A | Left trigger | B |
 
-- **Shooting:** click over and over to rapid-fire. Every dart kicks, so a long burst goes wide. A turn lasts 12 seconds at most, and what's left in the drum by then is lost.
+- **Shooting:** click over and over to rapid-fire. Every dart kicks, so a long burst goes wide. A turn lasts 18 seconds at most, and what's left in the drum by then is lost.
 - **Watch the blaster:** its barrel, a glint and the mark on or beside you show where it points. The mark goes red just before a dart leaves.
-- **Dodge standing still** (hold): your feet lock and your body leans whichever way you push, for as long as your balance lasts. Forwards is a jump.
-- **Dodge on the move:** sideways is a dive, forwards a slide, backwards a flip.
+- **Lean** (hold): your feet lock and your body leans whichever way you push, for as long as you like. Forwards is a jump.
+- **Dodge:** sideways is a dive, forwards a slide, backwards a flip, and without a direction a jump. It works out of a lean, too, and a tap just before the last one is over counts for the next. You can't dive towards an edge of the mat that is too close.
 - **Duck** (hold) under what's coming. It works while you lean or walk, too.
-- **Level at the end:** one more turn each with three darts, up to three times.
+- **Toys:** one at a time stands on a pole near your rival, and stays all turn until you shoot it. That costs a dart and gives you a power-up. Then the next one comes up. Both of you get the same ones each round:
+  - **Triple Shot:** three darts a click, for three clicks.
+  - **Extra Ammo:** four more darts and four more seconds.
+  - **Double Points:** your next hit counts twice.
+  - **Sprinkler:** your rival slips on a wet mat for four seconds.
+  - **Trash Can Lid:** you keep it, and it blocks the next hit on you.
+- **Level at the end:** one more turn each with three darts and no toys, up to three times.
 - Without a mouse the aim stays near your rival; looking around moves it off them.
 
 **Pushover (from your end of the machine, split screen locally):** a coin pusher for two. Each of you has a pile of coins in front of you, and a golden monkey sits in the middle. Shove it off their edge before they shove it off yours.
@@ -817,15 +834,15 @@ The controls are those of *Dragon Ball: Sparking! Zero*, in its Standard layout:
 - **Incinerator:** a banana in the tray counts for whoever presses, so guard yours. The peel comes back out, and is slippery.
 - In the last minute every banana is marked. Time-out: whoever has burnt more wins.
 
-**Hush (over the shoulder, split screen locally):** a packed station, a silenced pistol under your coat, and your rival somewhere in the crowd. Hit them three times, or get them noticed. If you're both still standing when the last train comes, you both board it, and it's knives until the next stop.
+**Hush (over the shoulder, split screen locally):** a packed station, a silenced pistol under your coat, and your rival somewhere in the crowd. Hit them three times, or get them noticed. If you're both still standing when the last train comes, you both board it: a packed carriage, small hidden cuts, and nobody looks up until the next stop.
 
 | | Player 1 | P2 | Gamepad |
 |---|---|---|---|
 | Move | W A S D | Arrows | Left stick |
 | Look | Mouse | I J K L | Right stick |
-| Shoot / slash, hold to stab | Click (or F) | Enter | RT |
-| Steady the pistol / guard | Hold Right-click (or E) | Hold O | Hold LT |
-| Hurry / dodge | Left Shift or Space | Right Shift | A |
+| Shoot / cut | Click (or F) | Enter | RT |
+| Steady the pistol / block | Hold Right-click (or E) | Hold O | Hold LT |
+| Hurry / slip aside | Left Shift or Space | Right Shift | A |
 | Press on a wound | Hold R | Hold U | Hold X |
 
 - **Attention:** shooting, running, aiming or bleeding where people can see it fills your bar. Full, and the police have you. It empties while you blend in.
@@ -833,7 +850,7 @@ The controls are those of *Dragon Ball: Sparking! Zero*, in its Standard layout:
 - **The crowd:** good cover, but hitting one of them fills almost half your bar.
 - **Turning heads:** shoot a lamp or a window near your rival, and everybody around looks at them.
 - **Wounds:** a hit leaves a trail of blood until you stand still and press on it for 2 seconds, which also mends some of it. After each hit your coat's lining stops further shots for a moment.
-- **Knives:** a guard stops a slash, a stab goes through a guard, a slash is quicker than a stab. Guard at the last moment to parry. Two stabs at once lock the knives: hammer the button. The lights go out in tunnels.
+- **Knives:** tap for small cuts, up to three in a row. Blocking stops them but costs breath: out of breath, a block gives way and you're open. Block at the last moment to turn the knife aside, or slip out of reach. The lights go out in tunnels.
 - Time-out: whoever has more health at the next stop wins.
 
 **Ace High (3D dogfight, split screen locally):** Player 1 flies the red plane, Player 2 the blue one. Shoot your rival down three times.
@@ -1148,7 +1165,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Core/GameManager.cs` — round loop, scoring, scenario rotation, HUD
 - `Core/GameManager.Den.cs` — the living room: who's in it, joining and leaving, and what's unlocked. `GameManager.Lobby.cs` keeps it the same for everybody online: who's where, who plays whom, who watches. `GameManager.DenHud.cs` draws its prompts, wardrobe and phone, `GameManager.DenTv.cs` the match setup on the TV and what's on before that (`Core/Highlights.cs` films it), `GameManager.DenShop.cs` the catalogue, the mail, the parcels and what a match pays, `GameManager.DenTable.cs` is how you pick a game in the nook and play it, `GameManager.DenCards.cs` the buttons and words for the card games, `GameManager.DenArcade.cs` the same for the arcade cabinet, `GameManager.DenKitchen.cs` the fridge, and what a snack does on screen in a match, `GameManager.DenPolaroid.cs` the instant camera, the album and the pictures on the fridge
 - `Core/GameManager.FaceOff.cs` — the VS screen that opens a match. `Core/Den/Sim/FaceOff.cs` has its timing and camera (move the numbers at the top to make it longer or shorter), `Stance.FaceOff.cs` the poses, `Core/Den/DenStage.cs` + `Resources/Den/DenStage.shader` the stage, `Core/Den/FaceOffHud.cs` the names and the VS. The entrances to pick from: `Entrances.cs` (when, where, the camera and the light), `Stance.Entrance.cs` (the poses) and `Resources/Den/DenActs.cginc` (what's around them)
-- `Core/Den/Sim/` — the room without Unity: floor plan and walking (`Floor.cs`, `Guest.cs`), where you look in first person (`Gaze.cs`), where the whole room is seen from, so that nothing shows where a wall is missing (`Lookout.cs`), who's here, the front door and the controllers (`Party.cs`), the games in the nook (`GameTable.cs`: the table and its bot, `TableGame.cs`: what every game has to be able to do and how a bot looks ahead, `Four.cs`, `Flip.cs`: Reversi, `Pieces.cs`: what chess and checkers share, `Chess.cs`, `Draughts.cs`: checkers, `Fast.cs`: either of them without turns, with its rules in `BoardRules.cs` and its bot in `BoardBot.cs`, `Pairs.cs`, `Cards.cs`: what every card game shares, `Blackjack.cs`, `Poker.cs`, `War.cs`, `Fish.cs`, `Eights.cs`, `TableHand.cs`: the hand with the piece in it), the arcade (`VectorSector.cs`: the game, `VectorPicture.cs`: what it looks like, in triangles), the kitchen (`Kitchen.cs`: the menu, how long a meal takes, and what a snack does to the score), the instant camera (`Snap.cs`: where it looks, what's in the picture, and what film does to the colours; `Album.cs`: the pictures, and which hang on the fridge), poses (`Stance.cs`, eating in `Stance.Eat.cs`, with the camera in `Stance.Snap.cs`), everything to wear and how it's won or what it costs (`Locker.cs`), what's on which page of the catalogue, the savings and the mail (`Shop.cs`), and who picked which games (`Ballot.cs`). Tested in `Core/Den/Tests/`
+- `Core/Den/Sim/` — the room without Unity: floor plan and walking (`Floor.cs`, `Guest.cs`), where you look in first person (`Gaze.cs`), the emotes (`Emotes.cs`, their poses and crouching in `Stance.Emote.cs`, keys and wheel in `Core/GameManager.DenEmote.cs`), where the whole room is seen from, so that nothing shows where a wall is missing (`Lookout.cs`), who's here, the front door and the controllers (`Party.cs`), the games in the nook (`GameTable.cs`: the table and its bot, `TableGame.cs`: what every game has to be able to do and how a bot looks ahead, `Four.cs`, `Flip.cs`: Reversi, `Pieces.cs`: what chess and checkers share, `Chess.cs`, `Draughts.cs`: checkers, `Fast.cs`: either of them without turns, with its rules in `BoardRules.cs` and its bot in `BoardBot.cs`, `Pairs.cs`, `Cards.cs`: what every card game shares, `Blackjack.cs`, `Poker.cs`, `War.cs`, `Fish.cs`, `Eights.cs`, `TableHand.cs`: the hand with the piece in it), the arcade (`VectorSector.cs`: the game, `VectorPicture.cs`: what it looks like, in triangles), the kitchen (`Kitchen.cs`: the menu, how long a meal takes, and what a snack does to the score), the instant camera (`Snap.cs`: where it looks, what's in the picture, and what film does to the colours; `Album.cs`: the pictures, and which hang on the fridge), poses (`Stance.cs`, eating in `Stance.Eat.cs`, with the camera in `Stance.Snap.cs`), everything to wear and how it's won or what it costs (`Locker.cs`), what's on which page of the catalogue, the savings and the mail (`Shop.cs`), and who picked which games (`Ballot.cs`). Tested in `Core/Den/Tests/`
 - `Core/Den/` + `Resources/Den/` — the room on screen: `DenRoom.cs`, `DenKid.cs` (characters and cords), `DenSkin.cs` (what makes them bend; `Den/Sim/Rig.cs` says where), `DenGames.cs` (the nook's shelf and what's on its table), `DenFour.cs`, `DenBoards.cs`, `DenPieces.cs` (chess and checkers) and `DenCards.cs` (the pieces of each game), `DenArcade.cs` (what's on the arcade's glass, its bulbs and its stick), `DenKitchen.cs` (the doors and the food), `DenTreats.cs` (what's in the air round somebody who has had a snack), `DenPolaroid.cs` (the camera, its ledge, and the pictures on the fridge), `DenShop.cs` (the catalogue, the shoebox, the envelope and the parcels), `DenLook.cs` (materials), `DenTune.cs` (the boombox), `Profile.cs` (what each player owns and wears)
 - `Art/Den/` — its models, pictures and baked light, made in Blender by script. [How to change them](Art/Den/README.md)
 - `Core/GameManager.Menu.cs` — settings, and the backdrop between rounds
@@ -1264,7 +1281,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `SmallTown.cs` ties it to the match and swaps the roles. `TownState.cs` is one moment of it, from the simulation or the network; `TownView.cs` (town, cameras, what happens), `TownPeople.cs` (the tiny one and the giant), `TownGear.cs` (the laser, its beam, and what's to be seen in the magnifying glass), `TownLook.cs` (models, materials), `TownHud.cs`, `TownSounds.cs` and `TownAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/SmallTown/` + `Resources/SmallTown/` — its town, things, laser and magnifying glass, room and menu picture, made in Blender by script, and their shaders. [How to change them](Art/SmallTown/README.md)
 - `Scenarios/Hush/` — Hush. `Sim/` is the game itself (no scene objects, 60 steps a second): `HushSim.cs` (the platform: pistols, attention, trains), `HushSim.Train.cs` (the knife fight), `Crowd.cs` (fifty people with somewhere to go, and what they notice), `Station.cs` (the floor plan), `Rules.cs` (every number to tune), `Brain.cs` (bot).
-  `HushState.cs` is one moment of it, from the simulation or the network, and says what has to be sent. `HushView.cs` (what happens), `HushEye.cs` (cameras), `HushStage.cs` (station, trains, light), `HushPeople.cs` and `HushPose.cs` (everybody), `HushLook.cs` (models, materials), `HushFx.cs` (smoke, sparks, blood), `HushHud.cs`, `HushAudio.cs` and `HushSounds.cs` turn that into picture and sound. Tested in `Tests/`.
+  `HushState.cs` is one moment of it, from the simulation or the network, and says what has to be sent. `HushView.cs` (what happens), `HushEye.cs` (cameras), `HushStage.cs` (station, trains, light), `HushPeople.cs`, `HushRiders.cs` (who does what on the train) and `HushPose.cs` (everybody), `HushLook.cs` (models, materials), `HushFx.cs` (smoke, sparks, blood), `HushHud.cs`, `HushAudio.cs` and `HushSounds.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Hush/` + `Resources/Hush/` — its station, train, people and baked light, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Hush/README.md)
 - `Scenarios/Moonshadow/` — Moonshadow. `Sim/` is the game itself (no scene objects, 60 steps a second): `MoonSim.cs` (rounds, being seen and heard), `Ninja.cs`, `Moves.cs` (parkour), `Fight.cs`, `Tools.cs` (abilities and what is thrown), `Village.cs` (every house, lantern and prop), `World.cs` (what can be stood on, seen and cut through), `Nav.cs` and `Brain.cs` (bot; it only goes by what it can see and hear), `Rules.cs` (every number to tune).
   `MoonState.cs` is one moment of it, from the simulation or the network. `MoonView.cs` (cameras, effects), `MoonVillage.cs`, `MoonLight.cs` (lanterns, and the shadows they throw), `MoonNinja.cs`, `MoonPose.cs` and `MoonBody.cs` (how a ninja moves, down to the bones), `MoonLook.cs` (models, materials), `MoonScreen.cs` (216 lines and few colours), `MoonHud.cs`, `Armoury.cs` (the cards before a round), `MoonInk.cs` (what both are drawn with), `MoonSounds.cs` and `MoonAudio.cs` turn that into picture and sound. Tested in `Tests/`.
@@ -1321,7 +1338,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `EyeSpy.cs` ties it to the match. `SpyView.cs` (draws the island and prints it), `SpyLook.cs` (inks, pictures, meshes), `SpyHud.cs`, `SpySounds.cs` and `SpyAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Spy/` + `Resources/Spy/` — its island, what's hidden on it and its menu picture, put together by script from the Model-Storage repository, and the shaders that print it. [How to change them](Art/Spy/README.md)
 - `Scenarios/Foam/` — Sold Separately. `Sim/` is the game itself (no scene objects, 60 steps a second): `Game.cs` (turns, darts, hits, tiebreakers), `Runner.cs` (a player, with or without the blaster), `Body.cs` (what of them a dart can hit), `Rules.cs` (every number to tune), `Brain.cs` (bot).
-  `SoldSeparately.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into aim. `FoamView.cs` (yard, blaster, darts), `FoamView.Effects.cs` (smoke, hits, the mark), `FoamKid.cs` (the players: the kids of the living room, see `Core/Den/Sim/Stance.Yard.cs`), `FoamInk.cs` (what is drawn into the air), `FoamLook.cs` (colours, materials, grass, videotape), `FoamCamera.cs`, `FoamHud.cs`, `FoamSounds.cs`, `FoamMusic.cs` and `FoamAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+  `SoldSeparately.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into aim. `FoamView.cs` (yard, blaster, darts), `FoamView.Effects.cs` (smoke, hits, the mark), `FoamView.Toys.cs` (the toys to shoot, the lid, the wet mat), `FoamKid.cs` (the players: the kids of the living room, see `Core/Den/Sim/Stance.Yard.cs`), `FoamInk.cs` (what is drawn into the air), `FoamLook.cs` (colours, materials, grass, videotape), `FoamCamera.cs`, `FoamHud.cs`, `FoamSounds.cs`, `FoamMusic.cs` and `FoamAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Foam/` + `Resources/Foam/` — its yard, blaster, darts and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Foam/README.md)
 - `Tools/FoamPoses/` — writes the players' poses down for that picture
 - `Scenarios/Push/` — Pushover. `Sim/` is the game itself (no scene objects, 60 steps a second): `Pile.cs` (the physics: 400 coins and a statue), `Game.cs` (chutes, rams, gates, magnets, tilting, trays), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Scene.cs` (one moment of it to draw, and how that gets to the joiner).
@@ -1584,7 +1601,9 @@ All in `Scenarios/Hush/Sim/Rules.cs`:
 - `Bullet`, `Lining`, `PressTime`, `Mend` — what a hit costs, how long the next one doesn't count, and what pressing on a wound does
 - `SeenShot` to `BumpCost`, `Forget` — what people notice, and how fast they forget it
 - `FirstTrain`, `TrainEvery`, `LoudFrom`, `LoudTo` — when trains come, and how long they hide the noise
-- `SlashHurt`, `StabHurt`, `ParryWindow`, `StaggerTime` and the costs in breath — the knife fight
+- `CutHurt`, `CutTime`, `Flurry`, `ParryWindow`, `StaggerTime` and the costs in breath (`CutCost`, `BlockCost`, `SlipCost`) — the knife fight
+
+Who rides in the carriage, and how much room is left between them, is `Carriage` in `Station.cs`. What they do there is in `HushRiders.cs`. `Tools/HushFrames` draws the train or the platform without Unity: see the top of its `Frames.cs`.
 
 In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot plays.
 
@@ -1754,6 +1773,7 @@ In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot shops. Goods and 
 All in `Scenarios/Cause/Sim/Rules.cs`:
 - `HideSeconds`, `StopSeconds`, `LookSeconds` — how long each part lasts
 - `Pieces` — how much there is; each needs a place in `Car.Loose`
+- `Holds` in `Car.Spots` — how many go into a hiding spot; each needs a place in `CauseWagon.others`
 - `TakeTime`, `OutAgain`, `ThrowTime` — how fast the driver's hands are
 - `Seen…`, `SureTime`, `Cone`, `SightRange`, `GlimpseWorth` — how plain a piece is to see, how long until the officer is sure, and what a glimpse is worth
 - `Questions`, `AnswerTime`, `StallTime`, `PapersAfter`, `PapersTime` — the talk
@@ -1830,11 +1850,15 @@ All in `Scenarios/Foam/Sim/Rules.cs`:
 - `Squeeze`, `Quick`, `Rest` — how long before a dart leaves the mark goes red: for the first one, and within a burst
 - `KickUp`, `KickAside`, `KickBack`, `Swing` — how far a burst goes wide, and how fast the blaster follows the mouse
 - `Run`, `Waddle`, `DownFor`, `UpFor` — how fast they walk, walk ducking, get down and get up again
-- `Balance`, `Knees`, `Recover`, `LeanSpring` — how long you can lean and duck, how fast that comes back, and how quickly you lean
+- `LeanSpring` — how quickly you lean, and come up again
 - `DiveFar`, `SlideFar`, `FlipFar` (and the `…For`) — how far the moving dodges go, and how long they take
+- `DiveRoom` — how much room to the edge of the mat a dive needs
+- `Again`, `Early` — the pause between two of them, and how early a tap for the next one counts
 - `SlowEvery`, `Close` — how often time slows down for a near miss, and how near that is
+- `ToyAfter`, `ToyAgain`, `ToySpots`, `ToySize` — when the toys come up, where, and how easy they are to hit
+- `FanShots`, `FanWide`, `MoreDarts`, `MoreTime`, `DoubleHit`, `WetFor`, `WetPush`, `WetRun`, `MostLids` — what the power-ups do
 
-In `Brain.cs`, the bot's skill sets how well it aims, how soon it sees a dart coming and how often it leans the wrong way.
+In `Brain.cs`, the bot's skill sets how well it aims, how often it goes for a toy, how soon it sees a dart coming and how often it leans the wrong way.
 
 ## Tune Pushover
 All in `Scenarios/Push/Sim/Rules.cs`:

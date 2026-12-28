@@ -1,6 +1,6 @@
 """Models from AleonSC/Model-Storage, in this room's materials.
 
-    MODEL_STORAGE=~/Model-Storage python3 stored.py     reads them again -> stored.npz (which is in git)
+    MODEL_STORAGE=~/Model-Storage python3 stored.py     reads them again -> stored.npz (which is in git); NAME...: only those
 
 Every triangle keeps its colour as a vertex colour, taken from its Unity material and, where that has one, from its texture.
 stored(name) hands one out as a Model that stands on its foot in the middle of the floor and faces -y.
@@ -27,6 +27,7 @@ LIST = {
     'TableLamp': ('Hotel Game/Side Table', 0, 1.0, {'Shade': ('Shade', None), 'Bulb': ('Glow', '#ffd9a0'), 'Walnut': ('Wood', '#6b4023'), 'Velvet': ('Gloss', '#1f7a80'), '': ('Steel', '#b98a3c')}),
     'Plant': ('Hotel Game/Potted Plant', 0, 1.0, {'Leaf': ('Plastic', None), 'Soil': ('Cloth', None), 'Terracotta': ('Cloth', None)}),
     'Bat': ('Custom Story Maker/Baseball bat', 0, 1.0, {'Fabric': ('Rubber', None), '': ('Wood', '#c99b62')}),
+    'Telescope': ('Space Game/Telescope', 0, 1.0, {'Wood': ('Wood', '#7a4a28'), 'Brass': ('Steel', None), 'Trim': ('Steel', None), 'Accent': ('Gloss', None), 'Lens': ('Gloss', None), '': ('Plastic', None)}),
     # Things to wear. They were made for a head one unit wide.
     'TopHat': ('PixelClicker/Top Hat', 0, 1.0, {'': ('Cloth', None)}),
     'ChefHat': ('PixelClicker/Chef Hat', 0, 1.0, {'': ('Cloth', None)}),
@@ -156,7 +157,7 @@ def plant():
 
 
 if __name__ == '__main__':
-    all_ = {}
-    for n in LIST: all_.update(read(n))
+    all_ = {k: v for k, v in np.load(FILE).items()} if sys.argv[1:] else {}  # names after it: only those
+    for n in sys.argv[1:] or LIST: all_.update(read(n))
     np.savez_compressed(FILE, **all_)
     print(os.path.getsize(FILE) >> 10, 'KB')

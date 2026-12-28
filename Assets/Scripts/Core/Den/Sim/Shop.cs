@@ -5,20 +5,29 @@ using System.Text;
 
 namespace Den.Sim
 {
-    /// <summary>The mail-order catalogue on the kitchen table: which things are on which pages. What they cost is in Locker, and for food in Kitchen.</summary>
+    /// <summary>The mail-order catalogue on the kitchen table: which things are on which pages. What they cost is in Locker, for furniture in Furniture, and for food in Kitchen.</summary>
     public static class Catalogue
     {
         public const int Pages = 2, Rows = 3, PerSpread = Pages * Rows;
 
-        /// <summary>Six to a spread, by name: three down the left page, then three down the right one. The pictures in Shop.png are in the same order. The food comes last, since it has a sheet of its own: Snacks.png.</summary>
+        /// <summary>Six to a spread, by name: three down the left page, then three down the right one. The pictures in Shop.png are in the same order. The furniture comes after that and the food last, since they have sheets of their own: Furniture.png and Snacks.png.</summary>
         public static readonly (string Title, string[] Names)[] Spreads =
         {
             ("Pants! Pants! Pants!", new[] { "Wide-Leg Jeans", "Pajama Pants", "Parachute Pants", "Camo Pants", "Leopard Pants", "Tie-Dye Shorts" }),
             ("Tops they'll talk about", new[] { "Tie-Dye Tee", "Ugly Sweater", "Pit Crew Jacket", "Camo Hoodie", "Satin Jacket", "Fake Fur Coat" }),
             ("Head to toe", new[] { "X-Ray Specs", "Googly Glasses", "Arrow Through the Head", "Cowboy Hat", "Checkerboard Slip-Ons", "Pink Light-Ups" }),
             ("Amazing! Astounding!", new[] { "Rocket Pack", "Vampire Cape", "Cow Controller", "Grape Hair Goo", "Cherry Hair Goo", "Neon Backpack" }),
+            ("A room of your own", Pieces(0)),
+            ("Somewhere to put it all", Pieces(1)),
+            ("Lights! Music! Neon!", Pieces(2)),
+            ("Every kid's dream", Pieces(3)),
+            ("Make some room!", Pieces(4)),
+            ("Batteries not included", Pieces(5)),
             ("Midnight snacks!", Array.ConvertAll(Kitchen.Menu, d => d.Name)),
         };
+        static string[] Pieces(int spread) { var six = new string[PerSpread]; for (int i = 0; i < six.Length; i++) six[i] = Furniture.All[spread * PerSpread + i].Name; return six; }
+        /// <summary>Where the furniture starts, in places.</summary>
+        public static int Homely => Count - PerSpread - Furniture.Sold;
         static readonly Item[] food = Array.ConvertAll(Kitchen.Menu, d => new Item { Name = d.Name, Need = Need.Buy, Price = d.Price, Weeks = d.Weeks, Blurb = d.Does });
 
         public static int Count => Spreads.Length * PerSpread;
@@ -32,7 +41,7 @@ namespace Den.Sim
             return Food.None;
         }
 
-        /// <summary>Which piece of clothing it is. False for food.</summary>
+        /// <summary>Which piece of clothing it is. False for food and furniture.</summary>
         public static bool Find(string name, out Wear kind, out int number)
         {
             for (kind = 0; (int)kind < Outfit.Parts; kind++)
@@ -44,7 +53,7 @@ namespace Den.Sim
             return false;
         }
 
-        public static Item Of(string name) => Snack(name) is var snack && snack != Food.None ? food[(int)snack - 1] : Find(name, out Wear kind, out int number) ? Locker.All(kind)[number] : null;
+        public static Item Of(string name) => Snack(name) is var snack && snack != Food.None ? food[(int)snack - 1] : Furniture.Find(name) is var piece && piece >= 0 ? Furniture.All[piece].Item : Find(name, out Wear kind, out int number) ? Locker.All(kind)[number] : null;
 
         public static string Money(int cents) => "$" + (cents / 100).ToString(CultureInfo.InvariantCulture) + "." + (cents % 100).ToString("00", CultureInfo.InvariantCulture);
 
@@ -158,7 +167,7 @@ namespace Den.Sim
             return bag;
         }
 
-        /// <summary>Opens that one, if it's something to wear: it's theirs now. Null if there's none.</summary>
+        /// <summary>Opens that one, if it's something to keep: it's theirs now. Null if there's none.</summary>
         public string Open(Record has)
         {
             string name = Next;

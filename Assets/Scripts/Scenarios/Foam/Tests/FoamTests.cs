@@ -12,7 +12,7 @@ namespace Foam.Tests
     {
         const float Dt = Rules.Frame;
         static readonly Stick Still = default;
-        static Stick Go(float x, float y, bool dodge = false, bool duck = false) => new Stick { Move = new Vector2(x, y), Dodge = dodge, Duck = duck };
+        static Stick Go(float x, float y, bool lean = false, bool duck = false, bool dodge = false) => new Stick { Move = new Vector2(x, y), Lean = lean, Duck = duck, Dodge = dodge };
 
         static List<Event> Run(Game g, float seconds, System.Func<int, Stick> shooter = null, System.Func<int, Stick> other = null)
         {
@@ -32,9 +32,9 @@ namespace Foam.Tests
         static int Count(List<Event> all, Ev kind, int who = -1) => all.Count(e => e.Kind == kind && (who < 0 || e.Who == who));
 
         /// <summary>Loaded, and the blaster up.</summary>
-        static Game Ready(int seed = 3)
+        static Game Ready(int seed = 3, bool toys = false)
         {
-            var g = new Game(seed);
+            var g = new Game(seed, toys);
             for (int n = 0; n < 1000 && g.Phase != Phase.Fire; n++) Once(g, Still, Still);
             Assert.AreEqual(Phase.Fire, g.Phase);
             return g;
@@ -119,7 +119,7 @@ namespace Foam.Tests
         [Test]
         public void FiveTurnsEachAndTheMostHitsWins()
         {
-            var g = new Game(5);
+            var g = new Game(5, false);
             int good = 1;
             var all = new List<Event>();
             for (int n = 0; n < 60 * 200 && !g.Over; n++) Once(g, g.Shooter == good ? At(g, Part(g, Limb.Hips), n % 12 < 6) : new Stick { Yaw = 24f, Pitch = 10f, Fire = n % 12 < 6 }, Still, all);
@@ -136,7 +136,7 @@ namespace Foam.Tests
         [Test]
         public void LevelMeansThreeMoreEachAndInTheEndADraw()
         {
-            var g = new Game(6);
+            var g = new Game(6, false);
             var all = new List<Event>();
             for (int n = 0; n < 60 * 300 && !g.Over; n++) Once(g, new Stick { Yaw = 24f, Pitch = 10f, Fire = n % 12 < 6 }, Still, all);
             Assert.IsTrue(g.Over);
@@ -148,7 +148,7 @@ namespace Foam.Tests
         [Test]
         public void OneMoreHitInTheTieBreakSettlesIt()
         {
-            var g = new Game(6);
+            var g = new Game(6, false);
             for (int n = 0; n < 60 * 300 && !g.Over; n++) Once(g, g.Tied && g.Shooter == 0 ? At(g, Part(g, Limb.Hips), n % 30 < 6) : new Stick { Yaw = 24f, Pitch = 10f, Fire = n % 12 < 6 }, Still);
             Assert.AreEqual(0, g.Winner);
             Assert.AreEqual(3, g.Hits[0]);
@@ -312,29 +312,89 @@ namespace Foam.Tests
         [Test]
         public void OnTheMoveItIsADiveASlideOrAFlip()
         {
-            Dodge After(float x, float y) { var g = Ready(); Run(g, 0.2f, null, n => Go(x, y, n > 6)); return g.R[1 - g.Shooter].Now; }
+            Dodge After(float x, float y) { var g = Ready(); Run(g, 0.2f, null, n => Go(x, y, false, false, n > 6)); return g.R[1 - g.Shooter].Now; }
             Assert.AreEqual(Dodge.Dive, After(1f, 0f));
             Assert.AreEqual(Dodge.Dive, After(-1f, 0f));
             Assert.AreEqual(Dodge.Slide, After(0f, 1f));
             Assert.AreEqual(Dodge.Flip, After(0f, -1f));
-            Assert.AreEqual(Dodge.Plant, After(0f, 0f));
+            Assert.AreEqual(Dodge.Hop, After(0f, 0f));
         }
 
         [Test]
-        public void NobodyBendsOrDucksForever()
+        public void LeaningHasAButtonOfItsOwn()
         {
-            foreach (bool duck in new[] { false, true })
+            // On the run, too: the feet stop, and nobody dives
+            var g = Ready();
+            var r = g.R[1 - g.Shooter];
+            Run(g, 0.5f, null, n => Go(-1f, 0f, n > 6));
+            Assert.AreEqual(Dodge.Plant, r.Now);
+            Assert.Less(r.Vel.magnitude, 0.01f);
+            Assert.Less(r.Lean.x, -0.8f);
+            // And out of the lean into a dive
+            Run(g, 0.1f, null, n => Go(1f, 0f, true, false, true));
+            Assert.AreEqual(Dodge.Dive, r.Now);
+            Assert.Greater(r.Way.x, 0.9f);
+        }
+
+        [Test]
+        public void ATapJustBeforeADodgeIsOverCountsForTheNext([Values(-8, -4, -1, 0, 3, 6)] int early)
+        {
+            var g = Ready();
+            int over = Mathf.RoundToInt(Rules.DiveFor / Dt);
+            var all = Run(g, 1.1f, null, n => Go(n < over - 10 ? 1f : -1f, 0f, false, false, n < 3 || n >= over + early && n < over + early + 3));
+            Assert.AreEqual(2, all.Count(e => e.Kind == Ev.Dodge && e.N == (int)Dodge.Dive));
+        }
+
+        [Test]
+        public void ATapLongBeforeThatDoesNot()
+        {
+            var g = Ready();
+            Assert.AreEqual(1, Count(Run(g, 1.2f, null, n => Go(1f, 0f, false, false, n < 3 || n >= 10 && n < 13)), Ev.Dodge));
+        }
+
+        [Test]
+        public void NobodyIsUprightAgainAtOnce([Values(false, true)] bool back, [Values(false, true)] bool duck, [Values(0, 1, 2)] int then)
+        {
+            var g = Ready();
+            int who = 1 - g.Shooter;
+            Vector3 Head() => g.Out(who, g.Poses[who].At[(int)Limb.Head]);
+            Run(g, 0.5f, null, n => Go(back ? 0f : 1f, back ? -1f : 0f, true, duck));
+            var was = Head();
+            for (int n = 0; n < 40; n++)
             {
-                var g = Ready();
-                var r = g.R[1 - g.Shooter];
-                float when = -1f;
-                for (int n = 0; n < 240 && when < 0f; n++) { Once(g, Still, Go(duck ? 0f : n > 2 ? 1f : 0f, 0f, !duck, duck)); if (r.Wobbly) when = n * Dt; }
-                Assert.AreEqual(duck ? Rules.Knees : Rules.Balance, when, 0.25f);
-                Run(g, 0.3f, null, n => Go(duck ? 0f : 1f, 0f, !duck, duck));
-                Assert.Less(duck ? r.Low : r.Lean.magnitude, 0.3f);
-                Run(g, 1.5f);
-                Assert.IsFalse(r.Wobbly);
+                Once(g, Still, then == 0 ? Go(0f, 0f, false, duck) : then == 1 ? Go(-1f, 0f, false, duck) : Go(-1f, 0f, false, duck, true));
+                Assert.Less((Head() - was).magnitude, then == 2 ? 0.36f : 0.15f, "step " + n); // a dive throws the head across
+                was = Head();
             }
+            Assert.Less(g.R[who].Lean.magnitude, 0.05f);
+        }
+
+        [Test]
+        public void TheyLeanAndDuckForAsLongAsTheyLike()
+        {
+            var g = Ready();
+            var r = g.R[1 - g.Shooter];
+            Run(g, 8f, null, n => Go(1f, 0f, true, true));
+            Assert.Greater(r.Lean.x, 0.95f);
+            Assert.AreEqual(1f, r.Low, 1e-3f);
+        }
+
+        [Test]
+        public void NobodyDivesWithoutRoomForIt([Values(-1f, 1f)] float side)
+        {
+            var g = Ready();
+            var r = g.R[1 - g.Shooter];
+            void Put(float x) { r.Pos = r.Home + r.Mine(new Vector2(x * side, 0f)); }
+            Dodge Tap(float way) { Run(g, 0.1f, null, n => Go(way * side, 0f, false, false, n < 3)); return r.Now; }
+            Put(Rules.HalfWide - Rules.DiveRoom + 0.1f);
+            Assert.AreEqual(Dodge.None, Tap(1f), "too close");
+            Run(g, 0.5f, null, n => Go(-side, 0f));
+            Assert.AreEqual(Dodge.None, r.Now, "and it isn't kept for later");
+            Put(Rules.HalfWide - 0.05f);
+            Assert.AreEqual(Dodge.Dive, Tap(-1f), "the other way there is room");
+            Run(g, 1f);
+            Put(0f);
+            Assert.AreEqual(Dodge.Dive, Tap(1f), "from the middle");
         }
 
         [Test]
@@ -346,7 +406,7 @@ namespace Foam.Tests
             Stick s = default;
             for (int n = 0; n < 60 * 11; n++)
             {
-                if (n % 20 == 0) s = Go((float)dice.NextDouble() * 2f - 1f, (float)dice.NextDouble() * 2f - 1f, dice.Next(2) == 0, dice.Next(3) == 0);
+                if (n % 20 == 0) s = Go((float)dice.NextDouble() * 2f - 1f, (float)dice.NextDouble() * 2f - 1f, dice.Next(2) == 0, dice.Next(3) == 0, dice.Next(3) == 0);
                 Once(g, Still, s);
                 var mat = r.Mine(r.Pos - r.Home);
                 Assert.LessOrEqual(Mathf.Abs(mat.x), Rules.HalfWide + 1e-3f); Assert.LessOrEqual(Mathf.Abs(mat.y), Rules.HalfDeep + 1e-3f);
@@ -380,7 +440,207 @@ namespace Foam.Tests
                     }
                 }
             }
-            Stick Any() => new Stick { Move = Vector2.ClampMagnitude(new Vector2((float)dice.NextDouble() * 2f - 1f, (float)dice.NextDouble() * 2f - 1f), 1f), Yaw = (float)dice.NextDouble() * 60f - 30f, Pitch = (float)dice.NextDouble() * 40f - 20f, Fire = dice.Next(2) == 0, Dodge = dice.Next(2) == 0, Duck = dice.Next(3) == 0 };
+            Stick Any() => new Stick { Move = Vector2.ClampMagnitude(new Vector2((float)dice.NextDouble() * 2f - 1f, (float)dice.NextDouble() * 2f - 1f), 1f), Yaw = (float)dice.NextDouble() * 60f - 30f, Pitch = (float)dice.NextDouble() * 40f - 20f, Fire = dice.Next(2) == 0, Dodge = dice.Next(2) == 0, Duck = dice.Next(3) == 0, Lean = dice.Next(2) == 0 };
+        }
+
+        // ---------------------------------------------------------------- toys
+
+        /// <summary>A turn in which that toy comes up first. Whoever is shot at stands still.</summary>
+        static Game With(Prize what, out Vector3 at)
+        {
+            for (int seed = 1; seed < 200; seed++)
+            {
+                var g = Ready(seed, true);
+                Run(g, Rules.ToyAfter + 0.1f);
+                if (g.Toy != what) continue;
+                at = g.ToyAt;
+                return g;
+            }
+            Assert.Fail("never a " + what);
+            at = default;
+            return null;
+        }
+
+        /// <summary>Aims at a spot, shoots once and waits for the dart.</summary>
+        static List<Event> Snipe(Game g, Vector3 at, float wait = 0.6f)
+        {
+            Run(g, 0.5f, n => At(g, at, false));
+            return Run(g, wait, n => At(g, at, n == 0));
+        }
+
+        [Test]
+        public void EveryToyCanBeShotFromEitherSide()
+        {
+            var seen = new HashSet<int>();
+            for (int seed = 1; seed < 80; seed++)
+            {
+                var g = Ready(seed, true);
+                Run(g, Rules.ToyAfter + 0.1f);
+                Assert.AreNotEqual(Prize.None, g.Toy);
+                var what = g.Toy;
+                int spot = g.ToySpot * 2 + g.Shooter;
+                var all = Snipe(g, g.ToyAt);
+                Assert.AreEqual(1, all.Count(e => e.Kind == Ev.Prize && e.N == (int)what && e.Who == g.Shooter), "spot " + spot);
+                Assert.AreEqual(0, Count(all, Ev.Hit));
+                seen.Add(spot);
+            }
+            Assert.AreEqual(2 * Rules.ToySpots.Length, seen.Count);
+        }
+
+        [Test]
+        public void AToyStaysForTheWholeTurn()
+        {
+            var g = Ready(3, true);
+            var all = Run(g, Rules.ToyAfter + 0.1f);
+            var what = g.Toy; int spot = g.ToySpot;
+            Assert.AreEqual(1, Count(all, Ev.Rise));
+            while (g.Phase == Phase.Fire) { Assert.AreEqual(what, g.Toy); Assert.AreEqual(spot, g.ToySpot); Once(g, Still, Still, all); }
+            Assert.AreEqual(1, Count(all, Ev.Rise));
+            Run(g, Rules.Settle + 0.2f);
+            Assert.AreEqual(Phase.Hand, g.Phase);
+            Assert.AreEqual(Prize.None, g.Toy);
+        }
+
+        [Test]
+        public void OnceItIsShotTheNextOneComesUpSomewhereElse()
+        {
+            var g = Ready(3, true);
+            Run(g, Rules.ToyAfter + 0.1f);
+            var what = g.Toy; int spot = g.ToySpot;
+            Snipe(g, g.ToyAt);
+            Assert.AreEqual(Prize.None, g.Toy);
+            Run(g, Rules.ToyAgain);
+            Assert.AreNotEqual(Prize.None, g.Toy); Assert.AreNotEqual(what, g.Toy); Assert.AreNotEqual(spot, g.ToySpot);
+        }
+
+        [Test]
+        public void BothGetTheSameToysInARound()
+        {
+            var g = new Game(4);
+            var rises = new List<(int round, int who, int what, int spot)>();
+            for (int n = 0; n < 60 * 300 && !g.Over; n++)
+            {
+                Once(g, Still, Still);
+                if (g.Toy != Prize.None && g.ToyT == 0f) rises.Add((g.Round, g.Shooter, (int)g.Toy, g.ToySpot));
+            }
+            Assert.AreEqual(2 * Rules.Turns, rises.Count, "one a turn, and none in a tiebreak");
+            foreach (var r in rises) Assert.AreEqual(1, rises.Count(o => o.round == r.round && o.who != r.who && o.what == r.what && o.spot == r.spot));
+            Assert.IsFalse(rises.Any(r => r.round == Rules.Turns - 1 && r.what == (int)Prize.Lid));
+        }
+
+        [Test]
+        public void TripleShotIsThreeDartsForOne()
+        {
+            var g = With(Prize.Triple, out var at);
+            Snipe(g, at);
+            Assert.AreEqual(Rules.FanShots, g.Fans);
+            for (int k = Rules.FanShots; k > 0; k--)
+            {
+                int had = g.Drum;
+                Run(g, Rules.Squeeze + 0.05f, n => new Stick { Pitch = 12f, Fire = n == 0 });
+                Assert.AreEqual(had - 1, g.Drum); Assert.AreEqual(k - 1, g.Fans);
+                Assert.AreEqual(3, g.Darts.Count(d => d.On));
+                Run(g, 0.8f);
+            }
+            Run(g, Rules.Squeeze + 0.05f, n => new Stick { Pitch = 12f, Fire = n == 0 });
+            Assert.AreEqual(1, g.Darts.Count(d => d.On));
+        }
+
+        [Test]
+        public void ExtraAmmoIsMoreDartsAndTimeEvenWithTheLastOne()
+        {
+            var g = With(Prize.Ammo, out var at);
+            float left = g.Left;
+            Snipe(g, at);
+            Assert.AreEqual(Rules.Darts - 1 + Rules.MoreDarts, g.Drum);
+            Assert.AreEqual(Rules.Darts + Rules.MoreDarts, g.Full);
+            Assert.AreEqual(left - 1.1f + Rules.MoreTime, g.Left, 0.1f);
+
+            g = With(Prize.Ammo, out at);
+            var away = new Vector3(0f, 2.3f, at.z);
+            for (int k = 0; k < Rules.Darts - 1; k++) Snipe(g, away, 0.3f);
+            Assert.AreEqual(1, g.Drum);
+            int who = g.Shooter;
+            Snipe(g, at);
+            Assert.AreEqual(Phase.Fire, g.Phase); Assert.AreEqual(who, g.Shooter); Assert.AreEqual(Rules.MoreDarts, g.Drum);
+        }
+
+        [Test]
+        public void DoublePointsAreForTheNextHitOnly()
+        {
+            var g = With(Prize.Double, out var at);
+            Snipe(g, at);
+            Assert.IsTrue(g.Twice);
+            var all = Snipe(g, Part(g, Limb.Hips));
+            Assert.AreEqual(1, Count(all, Ev.Hit)); Assert.AreEqual(1, Count(all, Ev.Double, g.Shooter));
+            Assert.AreEqual(2, g.Hits[g.Shooter]);
+            Snipe(g, Part(g, Limb.Hips));
+            Assert.AreEqual(3, g.Hits[g.Shooter]); Assert.AreEqual(3, g.Got[g.Shooter, 0]);
+        }
+
+        [Test]
+        public void OnAWetMatNobodyStopsAtOnce()
+        {
+            float Slid(bool wet)
+            {
+                var g = Ready();
+                var r = g.R[1 - g.Shooter];
+                if (wet) r.Wet = Rules.WetFor;
+                r.Pos = r.Home - r.Mine(new Vector2(0.9f, 0f));
+                for (int n = 0; n < 300 && r.Vel.magnitude < 1.1f; n++) Once(g, Still, Go(1f, 0f));
+                var from = r.Pos;
+                Run(g, 1f);
+                return (r.Pos - from).magnitude;
+            }
+            Assert.Less(Slid(false), 0.15f);
+            Assert.Greater(Slid(true), 0.25f);
+            var h = With(Prize.Sprinkler, out var at);
+            Snipe(h, at);
+            Assert.Greater(h.R[1 - h.Shooter].Wet, 1f);
+            Assert.AreEqual(0f, h.R[h.Shooter].Wet);
+            Run(h, Rules.WetFor);
+            Assert.AreEqual(0f, h.R[1 - h.Shooter].Wet);
+        }
+
+        [Test]
+        public void ALidWaitsForTheOthersTurnAndTakesOneHit()
+        {
+            var g = With(Prize.Lid, out var at);
+            int mine = g.Shooter;
+            Snipe(g, at);
+            Assert.AreEqual(1, g.R[mine].Lids);
+            for (int n = 0; n < 60 * 40 && !(g.Shooter != mine && g.Phase == Phase.Fire); n++) Once(g, Still, Still);
+            Assert.AreEqual(1, g.R[mine].Lids);
+            var all = Snipe(g, Part(g, Limb.Hips));
+            Assert.AreEqual(1, Count(all, Ev.Block, mine)); Assert.AreEqual(0, Count(all, Ev.Hit)); Assert.AreEqual(0, g.Hits[1 - mine]);
+            all = Snipe(g, Part(g, Limb.Hips));
+            Assert.AreEqual(1, Count(all, Ev.Hit, mine)); Assert.AreEqual(1, g.Hits[1 - mine]);
+        }
+
+        [Test]
+        public void WhatWasNotUsedIsGoneWithTheTurn()
+        {
+            var g = With(Prize.Triple, out var at);
+            int mine = g.Shooter;
+            Snipe(g, at);
+            while (g.Shooter == mine) Once(g, Still, Still);
+            Assert.AreEqual(0, g.Fans); Assert.AreEqual(Rules.Darts, g.Full); Assert.AreEqual(Prize.None, g.Toy);
+        }
+
+        [Test]
+        public void TheBotGoesForToysNowAndThen()
+        {
+            int up = 0, got = 0;
+            for (int k = 0; k < 8; k++)
+            {
+                var g = new Game(k + 50);
+                Brain a = new Brain(0.5f, k), b = new Brain(0.5f, k + 100);
+                while (!g.Over && g.Time < 400f) { g.Step(a.Think(g, 0), b.Think(g, 1)); up += Count(g.Events, Ev.Rise); got += Count(g.Events, Ev.Prize); g.Events.Clear(); }
+                Assert.IsTrue(g.Over);
+            }
+            TestContext.Progress.WriteLine($"foam: bots got {got} of {up} toys");
+            Assert.Greater(got, up / 5);
+            Assert.Less(got, up);
         }
 
         // ---------------------------------------------------------------- the bot, and the wire

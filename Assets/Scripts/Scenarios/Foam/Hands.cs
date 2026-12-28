@@ -57,7 +57,7 @@ namespace Foam
             Yaw = Mathf.Clamp(Yaw, -Rules.WidestYaw, Rules.WidestYaw); Pitch = Mathf.Clamp(Pitch, Rules.Lowest, Rules.Highest);
             move = f.Move;
             int was = held;
-            held = new Stick { Fire = f.Fire, Dodge = f.JumpHeld || f.Aim, Duck = f.Crouch }.Buttons;
+            held = new Stick { Fire = f.Fire, Dodge = f.JumpHeld, Duck = f.Crouch, Lean = f.Aim }.Buttons;
             pressed |= held;
             int down = held & ~was;
             if ((down & 1) != 0) { Shots++; clicks = Mathf.Min(clicks + 1, Most); }
@@ -78,7 +78,7 @@ namespace Foam
             Yaw = Mathf.Clamp(d[1], -Rules.WidestYaw, Rules.WidestYaw);
             Pitch = Mathf.Clamp(d[2], Rules.Lowest, Rules.Highest);
             move = Vector2.ClampMagnitude(new Vector2(d[3], d[4]), 1f);
-            held = (int)d[5] & 7;
+            held = (int)d[5] & 15;
             pressed |= held;
             int shots = (int)d[6], dodges = (int)d[7], ducks = (int)d[8];
             if (heardShots >= 0 && shots > heardShots) clicks = Mathf.Min(clicks + shots - heardShots, Most);
@@ -93,7 +93,7 @@ namespace Foam
             // Between two clicks the finger has to come up
             if (clicks > 0 && !firing) { firing = true; clicks--; }
             else firing = firing && clicks == 0 && (held & 1) != 0;
-            var s = Stick.From(move, Yaw, Pitch, (held | pressed) & 6 | (firing ? 1 : 0));
+            var s = Stick.From(move, Yaw, Pitch, (held | pressed) & 14 | (firing ? 1 : 0));
             pressed = 0;
             return s;
         }

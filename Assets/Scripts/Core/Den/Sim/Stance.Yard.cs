@@ -263,6 +263,8 @@ namespace Den.Sim
             else
             {
                 a = Light(d);
+                // Whatever is left of a lean, once they have let go of it
+                if (d.Now != Dodge.Plant && d.Lean.sqrMagnitude > 1e-6f) a = Aim.Mix(a, Rooted(d), Ramp(0f, 0.35f, d.Lean.magnitude));
                 float u = d.Lasts > 0f ? d.For / d.Lasts : 0f;
                 switch (d.Now)
                 {
