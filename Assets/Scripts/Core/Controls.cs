@@ -147,8 +147,8 @@ public struct BikeInput
 {
     /// <summary>x = right, y = up. Each -1 to 1.</summary>
     public Vector2 Move;
-    /// <summary>Crouch and jump, and the three tricks.</summary>
-    public bool Jump, Bars, Whip, Super;
+    /// <summary>Crouch and jump, the three tricks, pedal harder, and a bunny hop.</summary>
+    public bool Jump, Bars, Whip, Super, Pedal, Hop;
 }
 
 /// <summary>Someone who builds a cube: a hand for the pieces, and what they do to the piece and to the cube. See Controls.LocalCube.</summary>
@@ -247,9 +247,10 @@ public struct PointerEvent
 ///   Keys: the dodge and the fake out key together, and a punch: a test jab
 ///
 /// Big Air uses Controls.LocalBike(who):
-///   Player 1: W A S D, Space crouch and jump, F barspin, G tailwhip, H superman
-///   Player 2: Arrows, Right Shift (or Enter, numpad 0) crouch and jump, J barspin, K tailwhip, L superman (or numpad 1 2 3)
-///   Gamepad:  left stick, A (or RT) crouch and jump, X barspin, Y tailwhip, B superman
+///   Player 1: W A S D, Left Shift pedal harder, E bunny hop, Space crouch and jump, F barspin, G tailwhip, H superman
+///   Player 2: Arrows, period (or numpad 5) pedal harder, slash (or numpad 6) bunny hop, Right Shift (or Enter, numpad 0) crouch and jump,
+///             J barspin, K tailwhip, L superman (or numpad 1 2 3)
+///   Gamepad:  left stick, RT pedal harder, RB bunny hop, A crouch and jump, X barspin, Y tailwhip, B superman
 ///
 /// Cube Rage uses Controls.LocalCube(who):
 ///   Player 1: the mouse, left click take and place, right click (or the wheel, Q / E) spin the piece, W A S D turn the cube,
@@ -899,11 +900,13 @@ public static class Controls
         {
             input.Move += KeyAxis(0);
             input.Jump |= FpsKeyDown(FpsJump0); input.Bars |= FpsKeyDown(BikeBars0); input.Whip |= FpsKeyDown(BikeWhip0); input.Super |= FpsKeyDown(BikeSuper0);
+            input.Pedal |= FpsKeyDown(BikePedal0); input.Hop |= FpsKeyDown(BikeHop0);
         }
         if (who != 0)
         {
             input.Move += KeyAxis(1);
             input.Jump |= FpsKeyDown(FpsJump1) || FpsKeyDown(FpsFire1); input.Bars |= FpsKeyDown(BikeBars1); input.Whip |= FpsKeyDown(BikeWhip1); input.Super |= FpsKeyDown(BikeSuper1);
+            input.Pedal |= FpsKeyDown(BikePedal1); input.Hop |= FpsKeyDown(BikeHop1);
         }
         input.Move = new Vector2(Mathf.Clamp(input.Move.x, -1f, 1f), Mathf.Clamp(input.Move.y, -1f, 1f));
         return input;
@@ -1062,6 +1065,7 @@ public static class Controls
     static readonly Key[] NinjaFirst1 = { Key.Y, Key.Numpad7 }, NinjaSecond1 = { Key.P, Key.Numpad9 }, NinjaUse1 = { Key.N, Key.Numpad3 }, NinjaDash1 = { Key.Period, Key.Numpad2 }, NinjaSneak1 = { Key.Comma, Key.Numpad1 };
     static readonly Key[] FistLeft0 = { Key.F }, FistRight0 = { Key.H }, FistHigh0 = { Key.T }, FistLow0 = { Key.G };
     static readonly Key[] BikeBars0 = { Key.F }, BikeWhip0 = { Key.G }, BikeSuper0 = { Key.H }, BikeBars1 = { Key.J, Key.Numpad1 }, BikeWhip1 = { Key.K, Key.Numpad2 }, BikeSuper1 = { Key.L, Key.Numpad3 };
+    static readonly Key[] BikePedal0 = { Key.LeftShift }, BikeHop0 = { Key.E }, BikePedal1 = { Key.Period, Key.Numpad5 }, BikeHop1 = { Key.Slash, Key.Numpad6 };
     static readonly Key[] CubeUp1 = { Key.I, Key.Numpad8 }, CubeDown1 = { Key.K, Key.Numpad5 }, CubeLeft1 = { Key.J, Key.Numpad4 }, CubeRight1 = { Key.L, Key.Numpad6 };
     static readonly Key[][] Digits =
     {
@@ -1465,7 +1469,7 @@ public static class Controls
         if (p == null) return;
         bool On(ButtonControl b) => b.isPressed || b.wasPressedThisFrame;
         input.Move += p.leftStick.ReadValue() + p.dpad.ReadValue();
-        input.Jump |= On(p.buttonSouth) || On(p.rightTrigger);
+        input.Jump |= On(p.buttonSouth); input.Pedal |= On(p.rightTrigger); input.Hop |= On(p.rightShoulder);
         input.Bars |= On(p.buttonWest); input.Whip |= On(p.buttonNorth); input.Super |= On(p.buttonEast);
     }
 
@@ -1510,6 +1514,7 @@ public static class Controls
     static readonly KeyCode[] NinjaFirst1 = { KeyCode.Y, KeyCode.Keypad7 }, NinjaSecond1 = { KeyCode.P, KeyCode.Keypad9 }, NinjaUse1 = { KeyCode.N, KeyCode.Keypad3 }, NinjaDash1 = { KeyCode.Period, KeyCode.Keypad2 }, NinjaSneak1 = { KeyCode.Comma, KeyCode.Keypad1 };
     static readonly KeyCode[] FistLeft0 = { KeyCode.F }, FistRight0 = { KeyCode.H }, FistHigh0 = { KeyCode.T }, FistLow0 = { KeyCode.G };
     static readonly KeyCode[] BikeBars0 = { KeyCode.F }, BikeWhip0 = { KeyCode.G }, BikeSuper0 = { KeyCode.H }, BikeBars1 = { KeyCode.J, KeyCode.Keypad1 }, BikeWhip1 = { KeyCode.K, KeyCode.Keypad2 }, BikeSuper1 = { KeyCode.L, KeyCode.Keypad3 };
+    static readonly KeyCode[] BikePedal0 = { KeyCode.LeftShift }, BikeHop0 = { KeyCode.E }, BikePedal1 = { KeyCode.Period, KeyCode.Keypad5 }, BikeHop1 = { KeyCode.Slash, KeyCode.Keypad6 };
     static readonly KeyCode[] CubeUp1 = { KeyCode.I, KeyCode.Keypad8 }, CubeDown1 = { KeyCode.K, KeyCode.Keypad5 }, CubeLeft1 = { KeyCode.J, KeyCode.Keypad4 }, CubeRight1 = { KeyCode.L, KeyCode.Keypad6 };
     static readonly KeyCode[][] Digits =
     {

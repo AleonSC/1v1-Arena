@@ -94,6 +94,91 @@ namespace Bmx.Tests
         }
 
         [Test]
+        public void PedallingHarderBeatsASprint()
+        {
+            Game f = At(-24f, 9.3f, 90f, 5f), h = At(-24f, 9.3f, 90f, 5f);
+            for (int i = 0; i < 120; i++) { f.Step(Do(0f, 1f), None); h.Step(Do(buttons: Stick.Pedal), None); }
+            Assert.AreEqual(State.Ride, h.R[0].State);
+            Assert.Greater(h.R[0].Speed, f.R[0].Speed + 1f);
+            Assert.Less(h.R[0].Speed, Rules.Hard + 0.1f);
+            Assert.Greater(h.R[0].Pos.x, f.R[0].Pos.x + 1.5f);
+            // The brake is still a brake
+            for (int i = 0; i < 60; i++) h.Step(Do(0f, -1f, Stick.Pedal), None);
+            Assert.Less(h.R[0].Speed, Rules.Slow + 0.5f);
+        }
+
+        [Test]
+        public void PedallingHarderGoesHigherOffTheWallAndNoFlipComesOfIt()
+        {
+            float Top(Stick held)
+            {
+                var g = At(-11f, 3f, 0f, 9f);
+                float top = 0f;
+                Assert.IsTrue(Until(g, () => g.R[0].State == State.Air, held));
+                Assert.IsTrue(Until(g, () => { top = Mathf.Max(top, g.R[0].Pos.y); return g.R[0].State != State.Air; }, held));
+                Assert.AreEqual(State.Ride, g.R[0].State);
+                Assert.IsFalse(Find(g, Happening.Trick).HasValue);
+                return top;
+            }
+            Assert.Greater(Top(Do(buttons: Stick.Pedal)), Top(None) + 1f);
+        }
+
+        [Test]
+        public void ABunnyHopIsOnePressAndNoCrouch()
+        {
+            var g = At(-24f, 9.3f, 90f);
+            g.Step(Do(buttons: Stick.Hop), None);
+            Assert.AreEqual(State.Air, g.R[0].State);
+            Assert.IsTrue(g.R[0].Bunny);
+            Assert.AreEqual(0f, g.R[0].Crouch);
+            float top = 0f;
+            Assert.IsTrue(Until(g, () => { top = Mathf.Max(top, g.R[0].Pos.y); return g.R[0].State != State.Air; }, Do(buttons: Stick.Hop), 2f));
+            Assert.AreEqual(State.Ride, g.R[0].State);
+            Assert.Greater(top, 0.7f);
+            Assert.Less(top, 1.2f);
+            // Held on, it stays one
+            for (int i = 0; i < 40; i++) { g.Step(Do(buttons: Stick.Hop), None); Assert.AreEqual(State.Ride, g.R[0].State); }
+        }
+
+        [Test]
+        public void ABunnyHopLeavesTimeForABarspin()
+        {
+            var g = At(-24f, 9.3f, 90f);
+            g.Step(Do(buttons: Stick.Hop), None);
+            for (int i = 0; i < 8; i++) g.Step(None, None);
+            g.Step(Do(buttons: Stick.Bars), None);
+            Until(g, () => g.R[0].State != State.Air);
+            Assert.AreEqual(State.Ride, g.R[0].State);
+            Assert.AreEqual(Kind.Bars, Find(g, Happening.Trick).Value.Kind);
+        }
+
+        [Test]
+        public void ABunnyHopOnTheWayUpWaitsForTheLip()
+        {
+            OnWall(out var low);
+            var g = At(0f, 10f, 0f, 12f);
+            Until(g, () => g.R[0].Pos.y > 0.8f);
+            g.Step(Do(buttons: Stick.Hop), None);
+            Assert.AreEqual(State.Ride, g.R[0].State);
+            Until(g, () => g.R[0].State == State.Air);
+            Assert.IsTrue(g.R[0].Wall);
+            Assert.Greater(g.R[0].AirLong, low.R[0].AirLong + 0.1f);
+        }
+
+        [Test]
+        public void ABunnyHopGetsOntoTheRailAndOffAgain()
+        {
+            var g = At(-19f, 11.5f, 90f, 9.5f);
+            Until(g, () => g.R[0].Pos.x > -17f);
+            g.Step(Do(buttons: Stick.Hop), None);
+            Assert.IsTrue(Until(g, () => g.R[0].State == State.Grind, None, 2f), $"{g.R[0].State} {g.R[0].Pos}");
+            for (int i = 0; i < 20; i++) g.Step(None, None);
+            g.Step(Do(buttons: Stick.Hop), None);
+            Assert.AreEqual(State.Air, g.R[0].State);
+            Assert.IsTrue(Until(g, () => g.R[0].State == State.Ride, None, 2f));
+        }
+
+        [Test]
         public void TheWallSendsYouUpAndBackDownFacingIn()
         {
             OnWall(out var g);
@@ -487,8 +572,8 @@ namespace Bmx.Tests
                 Stick a = default, b = default;
                 for (int i = 0; i < 60 * 60; i++)
                 {
-                    if (dice.Next(14) == 0) a = Do(dice.Next(3) - 1, dice.Next(3) - 1, dice.Next(16));
-                    if (dice.Next(14) == 0) b = Do(dice.Next(3) - 1, dice.Next(3) - 1, dice.Next(16));
+                    if (dice.Next(14) == 0) a = Do(dice.Next(3) - 1, dice.Next(3) - 1, dice.Next(Stick.All + 1));
+                    if (dice.Next(14) == 0) b = Do(dice.Next(3) - 1, dice.Next(3) - 1, dice.Next(Stick.All + 1));
                     g.Step(a, b);
                     g.Events.Clear();
                     foreach (var r in g.R)
@@ -517,6 +602,10 @@ namespace Bmx.Tests
             h.Write(d, 1); host.Hear(d);
             Assert.IsTrue(host.Take().Has(Stick.Whip));
             Assert.IsFalse(host.Take().Has(Stick.Whip));
+            h.Read(Vector2.zero, Stick.Hop | Stick.Pedal); h.Read(Vector2.zero, Stick.Pedal);
+            h.Write(d, 1); host.Hear(d);
+            Assert.AreEqual(Stick.Hop | Stick.Pedal, host.Take().Buttons);
+            Assert.AreEqual(Stick.Pedal, host.Take().Buttons);
         }
     }
 }

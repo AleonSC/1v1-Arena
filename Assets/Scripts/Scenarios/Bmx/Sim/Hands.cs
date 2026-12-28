@@ -6,7 +6,7 @@ namespace Bmx.Sim
     /// gets lost on the way to the host. The joiner's keep what they did in the last steps, until the host has heard of it.</summary>
     public sealed class Hands
     {
-        const int Kinds = 4;
+        const int Kinds = 6;
         Vector2 move;
         int held, pressed, last, heardStep;
         readonly int[] counts = new int[Kinds], heard = new int[Kinds];

@@ -700,12 +700,16 @@ Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it f
 | Steer · in the air: spin | A D | Left Right | Left stick |
 | Sprint · in the air: frontflip | W | Up | Left stick up |
 | Brake · in the air: backflip | S | Down | Left stick down |
-| Crouch, let go to jump | Space | Right Shift (or Enter) | A (or RT) |
+| Pedal harder (hold) | Left Shift | . (or numpad 5) | RT |
+| Bunny hop | E | / (or numpad 6) | RB |
+| Crouch, let go to jump | Space | Right Shift (or Enter) | A |
 | Barspin | F | J | X |
 | Tailwhip | G | K | Y |
 | Superman (hold) | H | L | B |
 
 - **It pedals by itself.** Ride at anything: walls, box, spine, volcano and rolls all send you up. Crouch on the way up and let go at the top for more height.
+- **Pedal harder** gets you up to speed quicker and is faster than a sprint, so you fly higher and win more collisions. But you turn wider.
+- **Bunny hop:** one press and you're up, without crouching: onto a rail, or for a quick barspin on the flat. On a ramp it waits for the top, and adds less than a well-timed crouch.
 - **Landing:** let go and spins and flips come to rest by themselves. The bar at the bottom is how long you're still in the air. A flip, tailwhip, barspin or superman that isn't finished by then is a fall, and the combo is gone. Landing a little crooked is sloppy: half the points.
 - **One press, one trick.** Press again during one and the next follows straight after it, if there's still time. A press on the way up the ramp counts too.
 - **Combos:** different tricks multiply, up to x8. It goes on as long as you take off again before the green line runs out. Then it's yours.
@@ -2039,8 +2043,8 @@ A new thing or word goes in `Things.cs`; its model in `Art/Belt/things.py`, its 
 ## Tune Big Air
 All in `Scenarios/Bmx/Sim/Rules.cs`:
 - `Seconds`, `Grace` — how long a round is, and how long a last trick may take after it
-- `Cruise`, `Sprint`, `Climb`, `Turn` — riding
-- `Gravity`, `Hop`, `Pop`, `Lift` — how high it goes
+- `Cruise`, `Sprint`, `Climb`, `Turn` — riding. `Hard`, `HardPush` — pedalling harder
+- `Gravity`, `Hop`, `Pop`, `Lift` — how high it goes. `Bunny` — how much of a full jump a bunny hop is
 - `Spin`, `Flip`, `Barspin`, `Tailwhip`, `Reach` — how quick tricks are
 - `EarlyPop`, `Waits` — what's left of a jump or a trick that was pressed too early
 - `FlipSlack`, `SpinSlack`, `Sloppy`, `TrickSlack` — how forgiving a landing is

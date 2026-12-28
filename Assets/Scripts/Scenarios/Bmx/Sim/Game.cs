@@ -121,6 +121,8 @@ namespace Bmx.Sim
             if (held) r.Crouch = Mathf.Min(1f, r.Crouch + dt / Rules.Charge);
             if (let) { r.Pop = Mathf.Max(0.35f, r.Crouch); r.PopLeft = Rules.PopLasts; }
             if (!held) r.Crouch = Mathf.MoveTowards(r.Crouch, 0f, dt * 6f);
+            // A bunny hop needs none of that: one press, and up. On a ramp it waits for the lip like any other jump
+            if (now.Has(Stick.Hop) && !before.Has(Stick.Hop)) { r.Pop = Mathf.Max(Rules.Bunny, r.Crouch); r.PopLeft = Rules.PopLasts; }
 
             for (int k = 0; k < Rules.Fine; k++)
             {
@@ -142,9 +144,10 @@ namespace Bmx.Sim
             r.Yaw += Mathf.Clamp(move.x, -1f, 1f) * Mathf.Lerp(Rules.Turn, Rules.FastTurn, r.Speed / Rules.Sprint) * dt;
             var t = Along(r.Yaw, n);
 
-            float want = move.y > 0.35f ? Rules.Sprint : Rules.Cruise;
+            bool hard = r.Held.Has(Stick.Pedal);
+            float want = hard ? Rules.Hard : move.y > 0.35f ? Rules.Sprint : Rules.Cruise;
             if (move.y < -0.35f) { if (r.Speed > Rules.Slow) r.Speed = Mathf.Max(Rules.Slow, r.Speed - Rules.Brake * dt); }
-            else if (r.Speed < want) r.Speed += Rules.Push * (1.15f - r.Speed / want) * dt;
+            else if (r.Speed < want) r.Speed += (hard ? Rules.HardPush : Rules.Push) * (1.15f - r.Speed / want) * dt;
             else r.Speed -= (r.Speed - want) * Rules.Drag * dt;
             r.Speed -= Rules.Gravity * Rules.Climb * t.y * dt;
             if (r.Speed < 1.6f && t.y > 0.1f)
@@ -193,6 +196,7 @@ namespace Bmx.Sim
                 r.PopLeft = 0f; r.Crouch = 0f;
                 Say(Happening.Hop, p);
                 Leave(p, r.Vel, up, false);
+                r.Bunny = r.Held.Has(Stick.Hop);
             }
         }
 
@@ -254,7 +258,7 @@ namespace Bmx.Sim
             bool popped = r.PopLeft > 0f;
             r.State = State.Air;
             r.From = Park.At(r.Pos);
-            r.Wall = wall;
+            r.Wall = wall; r.Bunny = false;
             r.AirTime = 0f;
             r.FromAhead = was.sqrMagnitude > 0.01f ? was.normalized : Along(r.Yaw, Vector3.up);
             var side = Vector3.Cross(Vector3.up, r.FromAhead).normalized;
@@ -488,7 +492,7 @@ namespace Bmx.Sim
 
         // ---------------------------------------------------------------- online
 
-        public const int Size = 10 + 2 * 63;
+        public const int Size = 10 + 2 * 64;
 
         public void Sync(Tape t)
         {

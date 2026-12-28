@@ -9,11 +9,13 @@ namespace Bmx.Sim
 
         // Rolling
         public const float Cruise = 9.5f, Sprint = 12.5f, Slow = 3f, Push = 8f, Brake = 15f, Drag = 0.5f;
+        public const float Hard = 14.5f, HardPush = 14f; // pedalling harder: how fast that gets, and how quickly
         public const float Turn = 175f, FastTurn = 105f; // a second, standing still and at a sprint
         public const float Gravity = 11f, Climb = 0.55f; // on a ramp it pulls only this much of that, so speed lasts
 
         // Getting off the ground
         public const float Hop = 4.6f, Pop = 1.9f, Charge = 0.4f, PopLasts = 0.22f, EarlyPop = 0.5f; // a jump on the flat, what it adds at the top of a ramp, how long to crouch for all of it, how long letting go counts, and what's left of it at the lip if that was too early
+        public const float Bunny = 0.5f; // a bunny hop: so much of a full jump, without any crouching
         public const float Glued = 0.3f; // shorter flights than this aren't any
         public const float Inward = 0.5f, Lift = 0.94f; // off the wall: how fast back in, and how much of the speed goes up
 

@@ -6,7 +6,7 @@ namespace Bmx.Sim
     /// <summary>What a player's hands want. All of it is held; the game sees for itself what was pressed or let go.</summary>
     public struct Stick
     {
-        public const int Jump = 1, Bars = 2, Whip = 4, Super = 8, All = 15;
+        public const int Jump = 1, Bars = 2, Whip = 4, Super = 8, Pedal = 16, Hop = 32, All = 63;
         /// <summary>x = right, y = up. Each -1 to 1.</summary>
         public Vector2 Move;
         public int Buttons;
@@ -33,7 +33,7 @@ namespace Bmx.Sim
         // In the air
         public float AirTime, AirLong; // so far, and all in all if nothing gets in the way
         public Vector3 FromAhead, FromUp, ToAhead, ToUp; // how the bike stood at the lip, and how the ground wants it
-        public bool Wall, Free; // off the wall: it comes back down where it went up. Free: up and down were let go since, so they flip
+        public bool Wall, Free, Bunny; // off the wall: it comes back down where it went up. Free: up and down were let go since, so they flip. Bunny: that was a bunny hop
         public float Round; // which way it comes round up there
         public float Spin, SpinV, Flip, FlipV;
         public Trick Trick;
@@ -104,7 +104,7 @@ namespace Bmx.Sim
         {
             t.Do(ref State); Do(t, ref Pos); Do(t, ref Vel); t.Do(ref Yaw); t.Do(ref Speed); t.Do(ref Held.Move); t.Do(ref Held.Buttons);
             t.Do(ref Crouch); t.Do(ref Pop); t.Do(ref PopLeft); t.Do(ref Swing);
-            t.Do(ref AirTime); t.Do(ref AirLong); Do(t, ref FromAhead); Do(t, ref FromUp); Do(t, ref ToAhead); Do(t, ref ToUp); t.Do(ref Wall); t.Do(ref Free); t.Do(ref Round);
+            t.Do(ref AirTime); t.Do(ref AirLong); Do(t, ref FromAhead); Do(t, ref FromUp); Do(t, ref ToAhead); Do(t, ref ToUp); t.Do(ref Wall); t.Do(ref Free); t.Do(ref Bunny); t.Do(ref Round);
             t.Do(ref Spin); t.Do(ref SpinV); t.Do(ref Flip); t.Do(ref FlipV); t.Do(ref Trick); t.Do(ref TrickAt); t.Do(ref Stretch); t.Do(ref From); t.Do(ref Next); t.Do(ref NextFor); t.Do(ref Whips); t.Do(ref Barspins); t.Do(ref Supers);
             t.Do(ref Rail); t.Do(ref RailAt); t.Do(ref RailWay); t.Do(ref RailTime); t.Do(ref NoRail);
             t.Do(ref Score); t.Do(ref Best); t.Do(ref Times); t.Do(ref Pot); t.Do(ref LinkLeft); t.Do(ref Kinds); t.Do(ref OldA); t.Do(ref OldB); t.Do(ref Linking);
