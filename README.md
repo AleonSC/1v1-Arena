@@ -585,7 +585,7 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 - When there is an answer to what they're doing, its button lights up.
 - **60 seconds left:** the table is waxed. Everything slides further and recharges faster. **After 2.5 minutes** whoever's half the statue stands on loses.
 
-**Again (third person, split screen locally):** your ship is stuck in the same 20 seconds. Every time they start over, your past selves do everything you did, and you do something else. First into the escape pod wins.
+**Again (third person, split screen locally):** your ship is stuck in the same 20 seconds. Every time they start over, your echoes do everything you did, and you do something else. First into the escape pod wins.
 
 | | Player 1 | P2 | Gamepad |
 |---|---|---|---|
@@ -595,9 +595,11 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 | Shove | Click or F | Enter | RT |
 
 - **Four things are in the way,** and somebody has to hold each of them: a lever for the door, a plate for the bridge, a shutter to lift and a wheel for the hatch. There's one of each on either side, and it doesn't matter whose you use.
-- **Hold it in one loop, walk through in the next.** Your past self is there on time, every time. The wheel takes four seconds, or less with more of you on it.
-- **Shove one of their past selves** and it's gone for the rest of the loop, with everything it held open. Shove them and they're down for a second and a half.
-- **A past self that finds a door shut** shrugs and stays there. Without a bridge it falls.
+- **The line at the top always says what to do next,** and a number marks the place.
+- **Hold it in one loop, walk through in the next.** Your echo is there on time, every time, and nothing can stop it. The wheel takes four seconds, or less with more of you on it.
+- **Use their echoes:** a door that one of them holds is open for you too. So hold yours no longer than you need.
+- **Shove them** and they're down for a second and a half.
+- **Leave an ambush:** every shove of yours comes back at the same moment in every loop, and hits them if they stand there. Before that the floor turns red. But whoever guards a door doesn't get any further.
 - **The older, the paler:** first a finished drawing, then flat colors, then a blank sheet, then a few pencil lines.
 - **Fires, a loose tank and no gravity** come at the same moment in every loop.
 - **If you both only wait,** time flies.
@@ -1345,7 +1347,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `Pushover.cs` ties it to the match, `PushRun.cs` plays the game on a thread of its own and `PushHands.cs` turns mouse, keys and sticks into moves. `PushView.cs` (what happens), `PushFx.cs` (sparks, dust, stars), `PushLook.cs` (materials, models, light), `PushCamera.cs`, `PushHud.cs`, `PushSounds.cs`, `PushMusic.cs` and `PushAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Push/` + `Resources/Push/` — its machine, statue, coin, paintings and menu picture, made by script, and their shaders. [How to change them](Art/Push/README.md)
 - `Tools/PushFrames/` — plays a match and writes down where every coin is, to draw it without Unity
-- `Scenarios/Loops/` — Again. `Sim/` is the game itself (no scene objects, 60 steps a second): `Voyage.cs` (the loops, who holds what, who gets in whose way), `Self.cs` (somebody, and the notes of what they did), `Deck.cs` (where everything is on the ship), `Rules.cs` (every number to tune), `Brain.cs` (bot).
+- `Scenarios/Loops/` — Again. `Sim/` is the game itself (no scene objects, 60 steps a second): `Voyage.cs` (the loops, who holds what, who gets in whose way), `Self.cs` (somebody, and the notes of what they did), `Deck.cs` (where everything is on the ship), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Guide.cs` (what to do next).
   `Again.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into what a player wants. `LoopsView.cs` (what happens, and the film that runs backwards), `LoopsShip.cs` (doors, bridges, wheels), `LoopsBody.cs` (somebody, at any age), `Poses.cs` and `Figure.cs` (how they stand and bend), `LoopsAir.cs` (fire, dust, glows), `LoopsEye.cs` (cameras), `LoopsFilm.cs` (turns the picture into a painting), `LoopsLook.cs` (models and materials), `LoopsHud.cs`, `LoopsSounds.cs` and `LoopsAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Loops/` + `Resources/Loops/` — its ship, suit, lines of ink, signs and baked light, made in Blender and Python by script, and their shaders. [How to change them](Art/Loops/README.md)
 - `Scenarios/Posts/` — Post Haste. `Sim/` is the game itself (no scene objects, 60 steps a second): `Game.cs` (blows, blocks, dodges, balance), `Fighter.cs` (one of the two), `Stance.cs` (every pose, worked out: there are no animations), `Hands.cs` (what somebody pressed, and its way to the host), `Rules.cs` (every number to tune), `Brain.cs` (bot).
@@ -1878,10 +1880,12 @@ All in `Scenarios/Loops/Sim/Rules.cs`:
 - `Loop`, `Loops`, `Rewind`, `Finale` — how long a loop is and how many there are, how long the film runs back, and what you see after the end. The bars of the music are as long as a loop: see `LoopsMusic` in `LoopsSounds.cs`
 - `Speed`, `Accel`, `Adrift` — running, and moving without gravity
 - `Lunge`, `LungeSpeed`, `ShoveWait`, `Reach`, `Broad`, `Down`, `Safe`, `Knock` — shoving
+- `Warns`, `Early` — how long before an ambush the floor shows it, and how long nobody can be hit after the start of a loop
 - `Falls` — how long it takes to climb out of the hole
 - `DoorOpens` and the ones after it — how fast everything opens and shuts again. `Crank` — how long one of you turns the wheel
 - `FireEvery`, `FireFor`, `FireWarns`, `Weightless`, `TankLong` — the ship's own troubles
 - `Hurry`, `WaitFirst` — how fast time flies while you both wait
+- `LongEnough`, `WorthIt` in `Guide.cs` — how long the line at the top has you hold something, and how long it has you wait for somebody else to
 
 Where everything is on the ship is in `Deck.cs`; `Art/Loops/plan.py` reads it from there, so build the ship again after a change. How the bot plans its loops is in `Brain.cs`.
 

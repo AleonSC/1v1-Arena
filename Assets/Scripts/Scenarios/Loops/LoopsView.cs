@@ -31,11 +31,12 @@ namespace Loops
         Aboard thingsWas, thingsNow;
         float clock, woke = 99f, lamps = 1f, floats;
         int seed = int.MinValue, loop;
+        Voyage voyage;
 
         /// <summary>Counts up from when each of these last happened to each player: for the HUD.</summary>
-        public readonly float[] SinceHit = Old(), SinceErased = Old(), SinceStuck = Old(), SinceGrab = Old(), SinceRubbed = Old();
-        /// <summary>From which loop the self is that this happened to.</summary>
-        public readonly int[] Erased = new int[2], Stuck = new int[2];
+        public readonly float[] SinceHit = Old(), SinceGrab = Old();
+        /// <summary>The loop that the self is from who pushed them last, or 0 if it was the other player in person.</summary>
+        public readonly int[] Ambush = new int[2];
         /// <summary>What hit them last: 0 a push, 1 fire, 2 the tank, 3 they fell.</summary>
         public readonly int[] By = new int[2];
         readonly float[][] counts;
@@ -61,7 +62,7 @@ namespace Loops
         {
             root = new GameObject("Again").transform;
             root.SetParent(parent, false);
-            counts = new[] { SinceHit, SinceErased, SinceStuck, SinceGrab, SinceRubbed };
+            counts = new[] { SinceHit, SinceGrab };
             LoopsLook.Prepare();
             LoopsLook.Sky(root);
             ship = new LoopsShip(root);
@@ -147,13 +148,7 @@ namespace Loops
             switch (e.Kind)
             {
                 case Ev.Shove: { float a = v.Live[who].Yaw * Mathf.Deg2Rad; Vector3 way = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)); air.Swish(at + Vector3.up * 1.1f + way * 0.3f, way, LoopsLook.Cream); break; }
-                case Ev.Hit: Went(0); eyes[1 - who].Shake(0.4f); air.Bang(at + Vector3.up * 1.2f, LoopsLook.Gold, 0.5f); break;
-                case Ev.Erase:
-                    air.Bang(at + Vector3.up * 1.2f, LoopsLook.Cream, 0.6f); air.Crumbs(at + Vector3.up * 0.9f, 26, tint, 1.6f, 0.035f);
-                    SinceErased[who] = 0f; SinceRubbed[1 - who] = 0f; Erased[who] = e.N; if (e.N >= 1 && e.N <= Live) bodies[who * Each + e.N - 1].Flash();
-                    break;
-                case Ev.Stuck: SinceStuck[who] = 0f; Stuck[who] = e.N; break;
-                case Ev.Drop: SinceStuck[who] = 0f; Stuck[who] = -e.N; break;
+                case Ev.Hit: Went(0); Ambush[who] = e.N > 0 && e.N < v.Loop ? e.N : 0; if (Ambush[who] == 0) eyes[1 - who].Shake(0.4f); air.Bang(at + Vector3.up * 1.2f, LoopsLook.Gold, 0.5f); break;
                 case Ev.Fall: Went(3); break;
                 case Ev.Burn: Went(1); air.Puff(at + Vector3.up * 0.8f, 9, 0.16f, new Color(0.30f, 0.27f, 0.36f), 0.8f, 1.6f); air.Bang(at + Vector3.up * 0.9f, new Color(1f, 0.45f, 0.12f), 0.5f); break;
                 case Ev.Bump: Went(2); air.Bang(at + Vector3.up * 0.7f, LoopsLook.Gold, 0.5f); break;
@@ -180,6 +175,7 @@ namespace Loops
         public void Draw(Voyage v, Hands[] hands, float t, bool started, float dt)
         {
             if (seed != v.Seed) Reset(v);
+            voyage = v;
             clock += dt;
             if (started) woke += dt;
             foreach (var since in counts) { since[0] += dt; since[1] += dt; }
@@ -222,7 +218,7 @@ namespace Loops
             for (int b = 0; b < All; b++)
             {
                 var m = shown[b];
-                if (!m.Here || m.Act >= Act.Shrug) continue;
+                if (!m.Here || m.Act >= Act.Gone) continue;
                 if (m.Act == Act.Hold && m.Station >= 0 && m.Since > Rules.GrabTime * 0.5f) held[m.Station]++;
                 if (m.Act != Act.Fall) for (int side = 0; side < 2; side++) { int plate = Deck.Station(Kind.Plate, side); if ((m.At - Deck.At(plate, 0)).sqrMagnitude < Rules.Plate * Rules.Plate) held[plate]++; }
             }
@@ -319,11 +315,24 @@ namespace Loops
             m.Add(Air.Shadow, new Vector3(x, 0.019f, Deck.TankZ), Vector3.right * 0.62f, Vector3.forward * 1.35f, new Color(1f, 1f, 1f, 0.65f), 0.4f);
         }
 
-        /// <summary>Only for one of them: where there's something to do for them.</summary>
+        /// <summary>Only for one of them: where there's something to do for them, and where one of the other's past selves is about to push.</summary>
         public void Marks(int who, AirMesh m, Vector3 right, Vector3 up)
         {
             var me = shown[who * Each + Live];
-            if (!me.Here || Back > 0.05f || me.Act == Act.Hold || me.Act == Act.Out) return;
+            if (!me.Here || Back > 0.05f || me.Act == Act.Out) return;
+            for (int i = 0; i < voyage.Loop - 1; i++)
+            {
+                var o = voyage.Past[1 - who][i];
+                if (!o.Aims || (o.AimAt - me.At).magnitude > 18f || !Deck.Sees(me.At, o.AimAt)) continue;
+                // Broad and long, as far as it goes. A second one inside it grows until the push comes
+                float a = o.AimYaw * Mathf.Deg2Rad, near = 1f - Mathf.Clamp01(o.Aim / Rules.Warns);
+                Vector3 ahead = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)), across = new Vector3(ahead.z, 0f, -ahead.x), mid = new Vector3(o.AimAt.x, 0.05f, o.AimAt.y) + ahead * (Rules.Lunges * 0.5f);
+                float wide = Rules.Broad * 1.25f, high = Rules.Lunges * 0.58f;
+                var red = new Color(0.95f, 0.22f, 0.14f);
+                m.Add(Air.Dot, mid, across * wide, ahead * high, UI.Alpha(red, 0.32f));
+                m.Add(Air.Dot, mid + Vector3.up * 0.004f, across * wide * near, ahead * high * near, UI.Alpha(red, 0.75f));
+            }
+            if (me.Act == Act.Hold) return;
             for (int i = 0; i < Deck.Stations; i++)
             {
                 var kind = Deck.KindOf(i);

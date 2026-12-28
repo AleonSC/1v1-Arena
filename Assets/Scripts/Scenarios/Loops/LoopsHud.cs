@@ -13,54 +13,42 @@ namespace Loops
         static readonly Color[] Soft = { new Color(1f, 0.55f, 0.47f), new Color(0.55f, 0.74f, 1f) };
 
         // How long each player has seen each piece of advice
-        const int Tips = 10;
+        const int Tips = 4;
         const float Enough = 5.5f;
         readonly float[] seen = new float[2 * Tips];
         readonly int[] tip = { -1, -1 };
         readonly float[] tipFor = new float[2];
         readonly string[] tipSays = { "", "" };
 
-        public void Reset() { System.Array.Clear(seen, 0, seen.Length); tip[0] = tip[1] = -1; }
+        /// <summary>What to do next, for each of them.</summary>
+        readonly Guide guide = new Guide();
+
+        public void Reset() { System.Array.Clear(seen, 0, seen.Length); tip[0] = tip[1] = -1; guide.Reset(); }
 
         // ---------------------------------------------------------------- advice
 
         void Advise(Voyage v, LoopsView view, int p, float dt)
         {
             var me = v.Live[p];
-            int side = Deck.Side(me.At.x), found = -1;
+            int found = -1;
             string says = null;
             float z = me.At.y;
             void Tip(int n, bool when, string text) { if (found < 0 && when && seen[p * Tips + n] < Enough) { found = n; says = text; } }
-            bool Mine(Kind kind) { for (int i = 0; i < v.Loop - 1; i++) { var o = v.Past[p][i]; if (o.On && o.Act == Act.Hold && Deck.KindOf(o.Station) == kind) return true; } return false; }
-            bool Open(Kind kind) => v.Open[Deck.Station(kind, side)] >= Rules.Enough;
             if (v.Phase == Phase.Run && !v.Over)
             {
-                bool holds = me.Act == Act.Hold && me.Station >= 0;
-                var what = holds ? Deck.KindOf(me.Station) : Kind.Plate;
-                Tip(0, v.Loop == 1 && z < 9f, "In 20 seconds it all starts again. Whatever you do now, you'll do again.");
-                Tip(1, v.Loop == 1 && !holds && z > 8f && z < Deck.DoorZ && !Open(Kind.Lever), "The lever opens the door. Hold " + Use(p) + ".");
-                Tip(2, v.Loop == 1 && holds && what == Kind.Lever && me.Time > 1.2f, "Somebody has to stay here. Next loop, that's you.");
-                Tip(3, v.Loop > 1 && z < Deck.DoorZ && Mine(Kind.Lever), "There you are, at the lever. Run!");
-                Tip(4, z > Deck.DoorZ && z < Deck.GapFrom && !Open(Kind.Plate), "The bridge is only out while somebody stands on the plate.");
-                Tip(5, z > Deck.GapTo && z < Deck.ShutterZ && !Open(Kind.Shutter) && !holds, "This one is heavy. Somebody has to hold it up.");
-                Tip(6, holds && what == Kind.Shutter && me.Time > 1f, "Stay, and you can walk through next time.");
-                Tip(7, holds && what == Kind.Wheel, "The more of you turn it, the faster it opens.");
-                Tip(8, z < Deck.EndZ && view.SinceStuck[p] < 4f, "You used to get through here. Something was different this time.");
-                Tip(9, v.Loop > 1 && Close(v, p), "Shove one of their past selves with " + Push(p) + ", and it's gone for this loop.");
+                Tip(0, v.Loop == 1 && z < 9f, "In 20 seconds it all starts again. Whatever you do now, your echo will do again.");
+                Tip(1, me.Act == Act.Hold && me.Station >= 0 && Deck.KindOf(me.Station) == Kind.Wheel, "The more of you turn it, the faster it opens.");
+                Tip(2, view.SinceHit[p] > 1f && view.SinceHit[p] < 6f && view.By[p] == 0 && view.Ambush[p] > 0, "It comes at the same moment every loop. Watch for red on the floor.");
+                Tip(3, v.Loop < Rules.Loops && guide.For(v, p).Task == Task.Done, "Shove here with " + Push(p) + ", and your echo ambushes them here every loop.");
             }
             if (found >= 0) { seen[p * Tips + found] += dt; tipSays[p] = says; }
             if (found == tip[p]) { if (found >= 0) tipFor[p] = Mathf.Min(1f, tipFor[p] + dt * 5f); }
             else if ((tipFor[p] -= dt * 6f) <= 0f) { tip[p] = found; tipFor[p] = 0f; }
         }
 
-        static bool Close(Voyage v, int p)
-        {
-            for (int i = 0; i < v.Loop - 1; i++) { var o = v.Past[1 - p][i]; if (o.On && (o.At - v.Live[p].At).sqrMagnitude < 12f && Deck.Sees(o.At, v.Live[p].At)) return true; }
-            return false;
-        }
-
         public void Tick(Voyage v, LoopsView view, bool open, float dt)
         {
+            guide.Watch(v);
             if (open) for (int p = 0; p < 2; p++) if (GameManager.ViewportFor(p).HasValue) Advise(v, view, p, dt);
         }
 
@@ -142,13 +130,14 @@ namespace Loops
             UI.Text(new Rect(card.x + 148f, card.y + 8f, 52f, card.height - 8f), "of " + Rules.Loops, 22, UI.Alpha(Ink, 0.65f), TextAnchor.MiddleRight, true, 0);
 
             Leader(new Vector2(w - 84f, top + 54f), left, v, view, back);
-            if (!back && !v.Over) { Names(v, view, p, w, left); Prompt(v, view, p, w, left); }
+            if (!back && !v.Over) { Names(v, view, p, w, left); Prompt(v, view, p, w, left); Next(v, view, p, w, left); }
             Map(v, view, p, w);
 
             if (back)
             {
                 float k = Mathf.Clamp01(v.Since * 6f);
                 Big(new Vector2(w / 2f, UI.H * 0.42f), "AGAIN", Mathf.RoundToInt(Mathf.Min(w * 0.16f, 190f) * (1.25f - 0.25f * k)), Cream, k, 2f);
+                if (v.Phase == Phase.Rewind) Say(new Vector2(w / 2f, UI.H * 0.42f + 150f), Kept(p), w < 1100f ? 26 : 34, k, LoopsLook.Whose(p));
             }
             else if (v.Loop > 1 && view.Woke < 1.5f && !v.Over)
             {
@@ -157,11 +146,11 @@ namespace Loops
             }
             if (back || v.Over) return;
 
-            // What happened to those they were
+            // What those they were have done
             float y = 300f;
-            if (view.SinceErased[p] < 2.4f) Say(new Vector2(w / 2f, y), "You from loop " + view.Erased[p] + " got rubbed out!", 28, Mathf.Clamp01((2.4f - view.SinceErased[p]) * 4f), Bad);
-            else if (view.SinceStuck[p] < 2.4f) Say(new Vector2(w / 2f, y), view.Stuck[p] < 0 ? "You from loop " + -view.Stuck[p] + " missed the bridge" : "You from loop " + view.Stuck[p] + " found a door shut", 28, Mathf.Clamp01((2.4f - view.SinceStuck[p]) * 4f));
-            else if (view.SinceRubbed[p] < 1.4f) Say(new Vector2(w / 2f, y), "Gone, until the next loop", 28, Mathf.Clamp01((1.4f - view.SinceRubbed[p]) * 4f));
+            int foe = 1 - p;
+            if (view.SinceHit[p] < 2.4f && view.By[p] == 0 && view.Ambush[p] > 0) Say(new Vector2(w / 2f, y), "Ambushed by their echo from loop " + view.Ambush[p], 28, Mathf.Clamp01((2.4f - view.SinceHit[p]) * 4f), Bad);
+            else if (view.SinceHit[foe] < 2.4f && view.By[foe] == 0 && view.Ambush[foe] > 0) Say(new Vector2(w / 2f, y), "Your echo from loop " + view.Ambush[foe] + " got them!", 28, Mathf.Clamp01((2.4f - view.SinceHit[foe]) * 4f), Go);
             else if (v.Hurried) Say(new Vector2(w / 2f, y), "Both of you wait: time flies", 28, 1f);
 
             if (tip[p] >= 0 && tipFor[p] > 0f) Say(new Vector2(w / 2f, UI.H - 170f + 14f * (1f - tipFor[p])), tipSays[p], w < 1100f ? 24 : 28, tipFor[p]);
@@ -235,7 +224,7 @@ namespace Loops
                 }
         }
 
-        /// <summary>A question mark over whoever finds a door shut, an exclamation mark over whoever finds no floor, and who that is over there.</summary>
+        /// <summary>An exclamation mark over whoever is about to push, and who that is over there.</summary>
         void Names(Voyage v, LoopsView view, int p, float w, float left)
         {
             Vector3 eye = view.Eye(p).transform.position;
@@ -248,11 +237,54 @@ namespace Loops
                     Vector3 top = b.Figure.Top + Vector3.up * 0.42f;
                     float far = (top - eye).magnitude;
                     if (far > 16f || !Deck.Sees(new Vector2(top.x, top.z), v.Live[p].At) || !Spot(view.Eye(p), top, left, out var at) || at.x < 20f || at.x > w - 20f || at.y < 120f) continue;
-                    if (m.Act == Act.Shrug && m.Since > 0.3f) Big(at, "?", Mathf.RoundToInt(Mathf.Clamp(420f / far, 24f, 90f)), Gold, 1f, 0.5f);
-                    else if (m.Act == Act.Drop && m.Since > 0.38f) Big(at, "!", Mathf.RoundToInt(Mathf.Clamp(420f / far, 24f, 90f)), Bad, 1f, 1.5f);
+                    if (who != p && v.Past[who][i].Aims) Big(at, "!", Mathf.RoundToInt(Mathf.Clamp(420f / far, 24f, 90f)), Bad, 1f, 1.5f);
                     // The first time one meets oneself, it says so
-                    else if (who == p && v.Loop <= 3 && far < 9f && view.Woke > 1.2f) Say(at, "You, loop " + (i + 1), 20, 0.9f * Mathf.Clamp01((9f - far) * 0.8f), LoopsLook.Whose(p));
+                    else if (who == p && v.Loop <= 3 && far < 9f && view.Woke > 1.2f) Say(at, "Your echo, loop " + (i + 1), 20, 0.9f * Mathf.Clamp01((9f - far) * 0.8f), LoopsLook.Whose(p));
                 }
+        }
+
+        // ---------------------------------------------------------------- what to do next
+
+        static readonly Color Do = new Color(0.93f, 0.52f, 0.12f), Go = new Color(0.20f, 0.62f, 0.33f);
+        static readonly string[] Holds = { "Hold the lever for your next loop", "Stand on the plate for your next loop", "Hold the shutter up for your next loop", "Turn the wheel" };
+        static readonly string[] Passes = { "Run through the open door", "Run over the bridge", "Run under the shutter", "Into the pod!" };
+        static readonly string[] Things = { "The door", "The bridge", "The shutter", "The hatch" };
+
+        /// <summary>What they did in this loop that will help them in the next.</summary>
+        string Kept(int p)
+        {
+            for (int g = 2; g >= 0; g--) if (guide.Did(p, g)) return "Your echo will " + (g == 0 ? "hold the door" : g == 1 ? "keep the bridge out" : "hold the shutter up") + ". Run through!";
+            return "Hold something open, and you can run through it next loop";
+        }
+
+        /// <summary>One line that always says what to do next, and a number over the place. The four things on the way are 1 to 4.</summary>
+        void Next(Voyage v, LoopsView view, int p, float w, float left)
+        {
+            var me = v.Live[p];
+            if (me.Act == Act.Down || me.Act == Act.Fall || me.Act == Act.Out) return;
+            var a = guide.For(v, p);
+            string says;
+            Color? card = null;
+            switch (a.Task)
+            {
+                case Task.Hold: says = Holds[a.Gate]; card = Do; break;
+                case Task.Stay: says = "Stay there: " + Mathf.CeilToInt(a.Left); card = Do; break;
+                case Task.Done: says = "Done! Next loop, you can run through"; card = Go; break;
+                case Task.Go: says = Passes[a.Gate]; card = Go; break;
+                case Task.Soon: says = Things[a.Gate] + " opens in " + Mathf.CeilToInt(a.Left); break;
+                default: says = "Last loop: get as far as you can"; break;
+            }
+            Say(new Vector2(w / 2f, 236f), says, w < 1100f ? 28 : 34, 1f, card);
+
+            if (a.Task == Task.Stay || a.Task == Task.Done || a.Task == Task.Far || v.Near(me) >= 0 && a.Task == Task.Hold) return;
+            // Behind them it goes to the edge that is nearer
+            bool ahead = Spot(view.Eye(p), new Vector3(a.At.x, a.Gate == 1 && a.Task == Task.Hold ? 1f : 2.1f, a.At.y), left, out var at);
+            if (!ahead) at = new Vector2(at.x > w / 2f ? 0f : w, UI.H * 0.5f);
+            at.x = Mathf.Clamp(at.x, 60f, w - 60f); at.y = Mathf.Clamp(at.y, 350f, UI.H - 240f) + Mathf.Sin(UnityEngine.Time.unscaledTime * 5f) * 6f;
+            UI.Circle(at + new Vector2(2f, 4f), 31f, UI.Alpha(Ink, 0.45f));
+            UI.Circle(at, 31f, Ink);
+            UI.Circle(at, 26f, card ?? Cream);
+            UI.Title(new Rect(at.x - 40f, at.y - 30f, 80f, 60f), (a.Gate + 1).ToString(), 36, card.HasValue ? Color.white : Ink);
         }
 
         /// <summary>What there is to do where they stand.</summary>
