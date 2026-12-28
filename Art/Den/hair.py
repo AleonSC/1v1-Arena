@@ -241,5 +241,216 @@ def HiTop(m):
     m.sheet(V, F, slope(shape, V), 'Hair', k[:, None].repeat(3, 1), dyed(V[:, 2], (0.290, 0.365)), round_uv((0, 0.008, 0.3), (0, 0, 1), (1, 0, 0), 5, 0.10)(V, F))
 
 
+def unit(v): v = np.asarray(v, float); return v / np.linalg.norm(v)
+
+
+class darker:
+    """Whatever is made meanwhile is a darker shade of the dye."""
+    def __init__(s, m, by=0.64): s.m, s.by = m, by
+    def __enter__(s): s.old = s.m.sheet; s.m.sheet = lambda V, F, nor, mat, col, *k: s.old(V, F, nor, mat, np.asarray(col) * s.by, *k)
+    def __exit__(s, *_): s.m.sheet = s.old
+
+
+class high:
+    """Whatever is made meanwhile has its ends where it's low: from z = a down to z = b."""
+    def __init__(s, m, a, b): s.m, s.a, s.b = m, a, b
+    def __enter__(s): s.old = s.m.sheet; s.m.sheet = lambda V, F, nor, mat, col, alpha, uv: s.old(V, F, nor, mat, col, dyed(-np.asarray(V)[:, 2], (-s.a, -s.b)), uv)
+    def __exit__(s, *_): s.m.sheet = s.old
+
+
+def Balding(m):
+    """Bald on top; short, wavy and bushy round the sides and back."""
+    begin(m, 'Balding'); r = random.Random(3); a, x = locks(56, 304, 13, 5); b = np.abs((a + 180) % 360 - 180)
+    top = PchipInterpolator((56, 75, 110, 180), (60, 56, 58, 66)); low = PchipInterpolator((56, 62, 76, 84, 100, 114, 130, 180), (74, 98, 103, 88, 90, 116, 124, 127)); side = ease(56, 64, b)
+    comb(m, a, x, lambda _: low(b), way(a, top(b)), deep=0.03, notch=3, nt=12, rim=0.86, lift=lambda _, t: (-0.115 * (1 - ease(0, 0.30, t)) + 0.02 * math.sin(math.pi * t)) * np.ones_like(a) - 0.10 * (1 - side) * ease(0, 0.3, t))
+    for f0, n, long in ((63, 21, 0.060), (76, 21, 0.066), (90, 19, 0.062), (106, 13, 0.056), (117, 9, 0.044)):
+        for i in range(n):
+            q = 60 + (i + 0.5 * (int(f0) % 2)) * 240 / (n - 0.5) + r.uniform(-4, 4); w = abs((q + 180) % 360 - 180); s = 1 if q < 180 else -1; f = f0 + r.uniform(-3, 3)
+            if f > low(w) - 3 or f < top(w) + 1 or w < 58: continue
+            d = way(q, f); back = way(q + s * 90, 90) * (1 if w < 150 else 0.25); down = np.array((0, 0, -1.0)); l = long * r.uniform(0.85, 1.2); k = r.uniform(-1, 1)
+            p = [on(q, f, 0.95), on(q, f, 1.02) + back * l * 0.30 + down * l * 0.10, on(q, f, 1.05) + back * l * 0.62 + down * l * (0.34 + 0.1 * k), on(q, f, 1.10) + back * l * 0.92 + down * l * (0.45 + 0.25 * k) + d * 0.004]
+            lock(m, p, (0.012, 0.019, 0.015, 0.0012), (0.007, 0.010, 0.008, 0.001), fine=3, seg=6)
+
+
+def fall(m, a, x, roots, turn, hang, low, over=9, down=8, deep=0.045, flare=0.10, push=0.012, puff=None, wave=0.006, out=4, waist=0.16, crisp=False):
+    """Hair over the head that hangs on past it where hang is 1: as Long has it."""
+    b = np.abs(a); rows = []; q0 = deep * (1 - bulge(x)); tip = None
+    for j in range(over + down + out + 1):
+        t = min(1, j / over); d = arc(roots, turn, t); q = 1 - q0 * min(1, t / 0.25) + 0.03 * t + (puff(b, t) if puff else 0); p = MID + d * SIZE * q[:, None]
+        if j > over:
+            u = min(1, (j - over) / down); u = min(1, (j - over) / (down - 1) * 0.985) if crisp and j < over + down else u; z = p[:, 2] + (low - p[:, 2]) * u * hang; k = 1 - waist * math.sin(math.pi * max(0, u - 0.28) / 0.72 * 0.62) * hang + flare * ease(0.60, 1, u) * hang
+            p = np.stack([p[:, 0] * k + wave * np.sin(u * 7 + b / 9) * hang * u, push * hang * u + p[:, 1] * (1 + (k - 1) * 0.35), z], 1)
+            if u == 1: tip = p
+        if j > over + down:
+            u = (j - over - down) / out; inner = np.stack([tip[:, 0] * (0.86 - 0.16 * u), tip[:, 1] * (0.90 - 0.16 * u), tip[:, 2] + (0.105 - tip[:, 2]).clip(0) * u], 1); rim = MID + (tip - MID) * 0.88; p = rim * (1 - hang[:, None]) + inner * hang[:, None]
+        rows.append(p)
+    columns(m, np.array(rows), x, out=out)
+
+
+def Mullet(m):
+    """A heavy fringe, feathered over the ears, and long at the back."""
+    begin(m, 'Mullet'); a, x = locks(-180, 180, 12, 7); b = np.abs(a); hang = ease(96, 112, b)
+    turn = way(a, np.interp(b, (0, 42, 56, 72, 96, 112, 180), (76, 78, 90, 104, 106, 92, 92)) - 4.5 * (1 - bulge(x)) * (1 - hang)); low = np.interp(b, (96, 112, 135, 180), (0.03, -0.080, -0.100, -0.105)) + 0.022 * (1 - bulge(x)) * hang
+    fall(m, a, x, np.tile(way(0, 10), (len(a), 1)), turn, hang, low, flare=0.36, push=0.010, puff=lambda b, t: 0.045 * np.exp(-((b - 80) / 40) ** 2) * math.sin(math.pi * min(1, t * 1.1)) + 0.05 * math.sin(math.pi * t) * np.exp(-(b / 60) ** 2))
+    for s in (-1, 1):
+        for q, f, h in ((10, 22, 1.20), (26, 25, 1.17)):  # the two that stand up where it's parted
+            lock(m, [on(s * q * 0.35, 13, 0.97), on(s * q * 0.6, 15, h - 0.03), on(s * q, f, h), on(s * q * 1.25, f + 13, h - 0.07), on(s * q * 1.35, f + 24, 1.045)], (0.012, 0.019, 0.021, 0.018, 0.002), (0.006, 0.009, 0.009, 0.007, 0.001))
+        for q, f, l in ((58, 62, 38), (72, 66, 40), (88, 68, 38), (104, 72, 36)):  # feathers, swept back
+            lock(m, [on(s * q, f, 1.01), on(s * (q + 6), f + l * 0.4, 1.075), on(s * (q + 15), f + l * 0.8, 1.075), on(s * (q + 27), f + l, 1.10)], (0.014, 0.024, 0.019, 0.0015), (0.006, 0.009, 0.008, 0.001))
+
+
+def Curls(m):
+    """Bleached ringlets on top of cropped dark sides: ribbons that wind up into a point, dark where they grow."""
+    begin(m, 'Curls'); r = random.Random(5); n = 640
+    cropped(m)
+    with darker(m, 0.8):
+        a, x = locks(-180, 180, 15, 4); comb(m, a, x, line((0, 60), (45, 63), (64, 74), (120, 80), (180, 84)), np.tile(way(180, 8), (len(a), 1)), deep=0.03, notch=2, dark=0.45, lift=lambda a, t: 0.05 * (1 - ease(0.6, 1, t)) * np.ones_like(a), rim=0.9)
+    for i in range(n):
+        f = math.degrees(math.acos(1 - 2 * (i + 0.5) / n)); q = (i * 137.508 + r.uniform(-6, 6) + 180) % 360 - 180; low = np.interp(abs(q), (0, 40, 66, 120, 180), (66, 68, 79, 88, 92)) + r.uniform(-7, 3)
+        if f > low: continue
+        small = np.interp(low - f, (0, 25), (0.70, 1)); d = way(q, f); e = np.cross(d, unit((r.uniform(-1, 1), r.uniform(-1, 1), r.uniform(-1, 1)))); e = unit(e); g = np.cross(d, e); tilt = math.radians(r.uniform(5, 50)); g = g * math.cos(tilt) + d * math.sin(tilt); ax = np.cross(e, g)
+        R = r.uniform(0.0125, 0.0205) * small; turns = r.uniform(0.95, 1.55); k = 11; c = on(q, f, 1.02 + r.uniform(0.02, 0.13) * small); p = [on(q, f, 0.98)]
+        for j in range(k):
+            t = j / (k - 1); w = 2 * math.pi * turns * t; p.append(c + (e * math.cos(w) + g * math.sin(w)) * R * (1.10 - 0.70 * t) + ax * 0.020 * small * (t - 0.4))
+        w = r.uniform(0.0085, 0.0125) * small; prof = np.interp(np.linspace(0, 1, k + 1), (0, 0.25, 0.6, 1), (0.6, 1, 0.8, 0.06)); lock(m, p, w * prof, w * 0.40 * prof, middle=c, fine=1, seg=4, dark=0.62, side=None, tips=(-0.25, 0.22))
+
+
+def butterfly(m, c, out, up, size=0.042, cols=('#ffd23c', '#ffbe22', '#fff3b8', '#5a3a14')):
+    out = Vector(unit(out)); up = Vector(up); up = (up - out * up.dot(out)).normalized(); rt = up.cross(out)
+    def blob(p, dx, dy, dz, rx, ry, rz, col, mat='Gloss'):
+        bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=6, radius=1); M_ = Matrix.Identity(4)
+        for i, (v, q) in enumerate(((dx, rx), (dy, ry), (dz, rz))):
+            for j in range(3): M_[j][i] = v[j] * q
+        for j in range(3): M_[j][3] = p[j]
+        if M_.to_3x3().determinant() < 0: M_[0][0], M_[1][0], M_[2][0] = -M_[0][0], -M_[1][0], -M_[2][0]
+        m.add(bm, mat, col, M_, smooth=80, alpha=0.0)
+    c = Vector(c)
+    for s in (-1, 1):
+        for deg, l, w, col in ((38, 1.0, 0.62, cols[0]), (-34, 0.74, 0.52, cols[1])):
+            a = math.radians(deg); d = (rt * s * math.cos(a) + up * math.sin(a)); d = (d + out * 0.45).normalized(); n = d.cross(out.cross(d)).normalized(); v = d.cross(n).normalized(); n = d.cross(v).normalized()
+            blob(c + d * size * l * 0.62, d, v, n, size * l * 0.60, size * w * 0.62, 0.0030, col); blob(c + d * size * l * 0.78 + out * 0.0022, d, v, n, size * l * 0.20, size * w * 0.24, 0.0032, cols[2])
+    blob(c + out * 0.003, up, rt, out, size * 0.62, 0.0036, 0.0040, cols[3])
+
+
+def Updo(m):
+    """Pinned up high, the ends falling out of it, two long strands left out in front."""
+    begin(m, 'Updo'); r = random.Random(8); hem = line((0, 55), (40, 70), (66, 98), (100, 104), (130, 128), (180, 134))
+    with darker(m): pulled(m, way(180, 10), hem, 13, 11, deep=0.032, notch=1.5, nt=11, root=0.8)
+    c, z = np.array((0, 0.026, 0.326)), np.array((0.140, 0.112, 0.078)); knob = lambda q, f, lift=1.0: c + way(q, f) * z * lift
+    with darker(m): a, x = locks(-180, 180, 13, 9); comb(m, a, x, lambda a: np.full(a.shape, 128.0), np.tile(way(180, 6), (len(a), 1)), deep=0.06, notch=2, mid=c, size=z * 0.94, dark=0.5)
+    n = 46
+    for i in range(n):  # wound round and tucked in, every which way
+        f = 8 + 104 * ((i + 0.5) / n) ** 0.62; q = i * 137.508 + r.uniform(-12, 12); turn = r.uniform(-55, 55); long = r.uniform(34, 52); o = knob(q, f); d = way(q, f); e = unit(np.cross(d, (0.01, 0, 1.0))); g = np.cross(d, e); go = e * math.cos(math.radians(turn)) + g * math.sin(math.radians(turn)); w = r.uniform(0.018, 0.027); high = r.uniform(0.08, 0.36); p = []
+        for t in np.linspace(-1, 1, 6): v = d + go * math.tan(math.radians(long)) * t * 0.85; v = unit(v); p.append(c + v * z * (0.93 + high * (1 - t * t)))
+        with darker(m, 0.64 if i % 4 == 0 else 1): lock(m, p, (w * 0.5, w * 0.9, w, w, w * 0.85, w * 0.4), (0.006, 0.011, 0.013, 0.013, 0.011, 0.005), middle=c, fine=3, seg=6)
+    for i in range(20):  # the ends that got away: over the sides and down in front of and behind the ears, no two as long
+        s = -1 if i % 2 else 1; k = i // 2; q = s * (52 + k * 8.5 + r.uniform(-5, 5)); w = r.uniform(0.014, 0.026); f0 = r.uniform(48, 80); f1 = r.uniform(62, 98); l = r.uniform(1.07, 1.17); bend = r.uniform(-9, 9)
+        p = [knob(q, f0, 0.96), knob(q, f0 + 14, 1.16), on(q + bend * 0.3, 0.5 * f1 + 18, l + 0.06), on(q + bend, f1 - 6, l), on(q + bend * 2.2, f1 + 10, l - 0.02 + r.uniform(0, 0.10))]
+        with darker(m, 0.64 if i % 5 == 0 else 1): lock(m, p, (w * 0.7, w, w, w * 0.7, 0.0012), (0.008, 0.011, 0.010, 0.007, 0.001), fine=3, seg=6)
+    for i in range(7):  # and a few that stick up
+        q = r.uniform(-180, 180); foot = knob(q, 30 + r.uniform(-15, 15), 1.0); d = unit(way(q, 50) + (0, 0, 0.6)); lock(m, [foot, foot + d * 0.030, foot + d * 0.045 + way(q, 90) * 0.022], (0.007, 0.006, 0.0008), (0.004, 0.004, 0.0008), fine=3, seg=6)
+    for s in (-1, 1):
+        for p, w in (([on(s * 6, 40, 0.99), on(s * 24, 54, 1.055), on(s * 46, 72, 1.075), (s * 0.158, -0.108, 0.130), (s * 0.150, -0.112, 0.060), (s * 0.142, -0.124, -0.020), (s * 0.128, -0.136, -0.105)], (0.007, 0.011, 0.011, 0.010, 0.009, 0.007, 0.001)),
+                     ([on(s * 26, 42, 0.99), on(s * 48, 62, 1.05), on(s * 64, 84, 1.06), (s * 0.176, -0.066, 0.110), (s * 0.170, -0.078, 0.045), (s * 0.176, -0.094, -0.040)], (0.006, 0.009, 0.009, 0.007, 0.006, 0.001))): lock(m, p, w, [v * 0.6 for v in w])
+    butterfly(m, knob(38, 74, 1.42), way(24, 72), (0.25, 0, 1))
+
+
+KNOTS = [(-15, 36, 0.027), (15, 36, 0.027), (-49, 47, 0.028), (49, 47, 0.028), (-94, 40, 0.036), (94, 40, 0.036), (0, 4, 0.027), (-152, 37, 0.028), (152, 37, 0.028)]
+
+
+def Knots(m):
+    """The top in sections, each twisted into a knot with its ends sticking out; the rest loose, to the jaw."""
+    begin(m, 'Knots'); r = random.Random(12); loose = []; poles = np.array([way(a, f) for a, f, _ in KNOTS]); edge = line((0, 55), (40, 69), (64, 97), (84, 99), (100, 84), (118, 64), (180, 62))
+    a, x = locks(92, 268, 12, 5); a_ = a - 360 * (a > 180); b = np.abs(a_); hang = ease(92, 106, b); low = np.interp(b, (92, 110, 180), (0.05, -0.030, -0.050)) + 0.030 * (1 - bulge(x)) + 0.012 * np.sin(a / 11)
+    order = np.arange(len(a)); fall(m, a_, x, way(a_, edge(a_) - 3), way(a_, 93 + 0 * a_), hang, low, over=6, flare=0.24, push=0.006, puff=lambda b, t: 0.03 * math.sin(math.pi * t) - 0.06 * max(0, 1 - t / 0.2), wave=0.010)
+    for k, (d0, (ka, kf, R)) in enumerate(zip(poles, KNOTS)):
+        e = unit(np.cross(d0, (0.02, 1, 0.1))); g = np.cross(d0, e); ang, y = locks(0, 360, 26, 60 + k, 0.2); ends, cell_ = [], []
+        for w in np.radians(ang):
+            t = e * math.cos(w) + g * math.sin(w); T = np.radians(np.arange(4, 95, 0.75)); P = np.cos(T)[:, None] * d0 + np.sin(T)[:, None] * t
+            f = np.degrees(np.arccos(np.clip(P[:, 2], -1, 1))); q = np.degrees(np.arctan2(P[:, 0], -P[:, 1])); other = np.delete(P @ poles.T, k, 1).max(1) > P @ d0 + 0.0; stop = other | (f > edge(q)); i = int(np.argmax(stop)) if stop.any() else len(T) - 1; ends.append(P[i]); cell_.append(other[i])
+        ends, cell_ = np.array(ends), np.array(cell_, float); rows = []; n = len(ang)
+        for j in range(12):
+            t = min(1, j / 10); d = arc(np.tile(d0, (n, 1)), ends, t); q = 1 - 0.026 * (1 - bulge(y)) * min(1, t / 0.5) - 0.045 * cell_ * ease(0.80, 1, t) + 0.012 * math.sin(math.pi * t); rows.append(MID + d * SIZE * (q * (0.90 if j > 10 else 1))[:, None])
+        columns(m, np.array(rows), y, root=0.7)
+        c = MID + d0 * SIZE * 1.0 + d0 * R * 0.62; ax = d0; a2, y2 = locks(0, 360, 60, 80 + k, 0.15); rows = []
+        for t in np.linspace(0.04, 1, 11):
+            w = np.radians(a2) + 2.4 * t * (1 if ka > 0 else -1); rad = R * math.sin(math.pi * t) ** 0.85 * (1 - 0.13 * (1 - bulge(y2))); rows.append(c - ax * math.cos(math.pi * t) * R * 0.80 + (np.cos(w) * rad)[:, None] * e + (np.sin(w) * rad)[:, None] * g)
+        with darker(m): columns(m, np.array(rows)[::-1], y2, dark=0.55, root=0.8)
+        for i in range(8):  # its ends
+            w = i * 2 * math.pi / 7 + r.uniform(-0.3, 0.3); o = (e * math.cos(w) + g * math.sin(w)) * (i < 7); l = R * r.uniform(1.6, 2.8); v = unit(o * r.uniform(0.8, 1.3) + ax * 0.75 + np.array((0, 0, 0.35)))
+            loose.append((1 if i % 3 else 0.64, [c + o * R * 0.35, c + o * R * 0.7 + v * l * 0.45, c + o * R * 0.7 + v * l * 0.78 + np.array((0, 0, 0.004)), c + o * R * 0.7 + v * l * 1.12], (0.010, 0.0095, 0.006, 0.0008), (0.007, 0.0065, 0.004, 0.0008), c))
+    done(m, 'Knots')
+    for by, p, w, h, c in loose:
+        with darker(m, by): lock(m, p, w, h, middle=c, fine=2, seg=5)
+    for s in (-1, 1): lock(m, [on(s * 66, 84, 0.99), on(s * 72, 98, 1.04), on(s * 74, 116, 1.06), on(s * 72, 132, 1.12)], (0.005, 0.008, 0.007, 0.001), (0.004, 0.005, 0.005, 0.001))
+
+
+def Clips(m):
+    """The front in little sections, tied and crossed over into a net, with butterfly clips; the rest straight, to the shoulders."""
+    begin(m, 'Clips'); r = random.Random(4); edge = line((0, 56), (40, 68), (64, 92), (84, 98), (100, 96), (180, 96))
+    with high(m, 0.23, 0.02):
+        a, x = locks(-180, 180, 12, 7); b = np.abs(a); hang = ease(88, 102, b); turn = way(a, np.where(b < 92, edge(a), 94) - 2 * (1 - bulge(x)) * (1 - hang)); low = np.interp(b, (88, 102, 180), (0.02, -0.072, -0.082)) + 0.008 * (1 - bulge(x))
+        fall(m, a, x, np.tile(way(180, 14), (len(a), 1)), turn, hang, low, flare=0.16, push=0.010, deep=0.035, wave=0.002, waist=0.10, crisp=True, down=11)
+        for s in (-1, 1):  # what comes out of the last ties and falls beside the face
+            for q, f, z, w in ((80, 44, -0.060, 0.021), (94, 42, -0.074, 0.024), (108, 44, -0.080, 0.024)):
+                e = on(s * (q + 8), 92, 1.10); lock(m, [on(s * (q - 4), f, 1.00), on(s * q, f + 14, 1.075), on(s * (q + 4), f + 32, 1.10), e, (e[0] * 1.0, e[1] + 0.004, 0.06), (e[0] * 0.98, e[1] + 0.004, z + 0.03), (e[0] * 0.98, e[1] + 0.003, z)], (0.012, w * 0.9, w, w, w, w * 0.85, w * 0.45), (0.006, 0.009, 0.010, 0.010, 0.009, 0.007, 0.004), side=way(s * q, 90))
+    Q = np.linspace(-76, 76, 9); f1 = lambda q: edge(q) - 15; f2 = lambda q: edge(q) - 31; H = np.concatenate([[-86], (Q[1:] + Q[:-1]) / 2, [86]]); flat = lambda n, w: ([w * 0.55] + [w] * (n - 2) + [w * 0.45], [w * 0.42] + [w * 0.55] * (n - 2) + [w * 0.35])
+    def strand(p, q, w, high=1.055):
+        A, B = way(*p), way(*q); pts = [MID + arc(A, B, t) * SIZE * (1.0 + (high - 1.0) * (0.45 + 0.55 * math.sin(math.pi * t))) for t in np.linspace(0, 1, 5)]; lock(m, pts, *flat(5, w), fine=2, seg=6)
+    def knot(q, f, col='#2a1d16', k=0.0085):
+        bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=9, v_segments=6, radius=1); m.add(bm, 'Rubber', col, Matrix.Translation(Vector(on(q, f, 1.055))) @ scale(k, k, k), smooth=80, alpha=0.0)
+    with high(m, -1, -2):
+        for q in Q:
+            for o in (-7, 0, 7): strand((q + o, float(edge(q + o)) + 0.5), (q, float(f1(q))), 0.0115, 1.045)
+        for i, q in enumerate(Q):
+            for h in (H[i], H[i + 1]): strand((q, float(f1(q))), (h, float(f2(h))), 0.0115, 1.060)
+        for h in H: strand((h, float(f2(h))), (h * 1.25 if abs(h) > 50 else h * 1.5, 14 if abs(h) < 50 else 26), 0.0190, 1.075)
+    for q in Q: knot(q, float(f1(q)))
+    teal = ('#27b3c8', '#1d97b4', '#a8f0f2', '#0f5c70')
+    for i, h in enumerate(H):
+        knot(h, float(f2(h)))
+        if i % 2 or i in (0, len(H) - 1): butterfly(m, on(h, float(f2(h)), 1.115), way(h, max(18, float(f2(h)) - 6)), (0.25 * (-1) ** i, 0, 1), 0.031, teal)
+    for s in (-1, 1): butterfly(m, on(s * 92, 70, 1.175), way(s * 88, 80), (0.2 * s, 0, 1), 0.031, teal)
+
+
+def Swoop(m):
+    """Parted on the side: a long fringe swept over to the other side, the rest layered and brushed back over the ears."""
+    begin(m, 'Swoop'); r = random.Random(9); PART = 27; front, crown = way(PART, 47), way(168, 20)
+    sign = lambda a: (np.asarray(a, float) + 180) % 360 - 180
+    hem = PchipInterpolator((-180, -128, -112, -96, -78, -62, -40, -12, 12, PART, 44, 62, 78, 96, 112, 128, 180), (130, 125, 112, 99, 99, 96, 84, 72, 61, 57, 63, 80, 97, 99, 112, 125, 130))
+    a, x = locks(PART - 360, PART, 12, 6); d = np.minimum(np.abs(a - PART), np.abs(a - PART + 360)); k = np.clip(d / 125, 0, 1)[:, None]; roots = arc(np.tile(front, (len(a), 1)), np.tile(crown, (len(a), 1)), k)
+    with darker(m): comb(m, a, x, lambda a: hem(sign(a)), roots, deep=0.040, notch=4, nt=15, root=0.7, lift=lambda a, t: 0.050 * math.sin(math.pi * min(1, t * 1.1 + 0.05)) * np.exp(-(d / 95) ** 2) + 0.022 * t - 0.03 * max(0, 1 - t / 0.12))
+    def sweep(p, w, k=0.42, two=False):
+        n = len(p); shape = [0.45] + [0.95] + [1.0] * (n - 4) + [0.80, 0.07]
+        with darker(m, 0.64 if two else 1): lock(m, [on(*q) for q in p], [w * v for v in shape], [max(0.001, w * k * v) for v in shape], fine=4)
+    # the fringe: up out of the parting, over, and down past the eye
+    for i, (f0, q1, f1, q2, f2, q3, f3, l) in enumerate(((44, 2, 43, -28, 62, -47, 90, 1.085), (40, -6, 38, -38, 58, -58, 95, 1.105), (35, -16, 32, -50, 54, -69, 99, 1.115), (30, -30, 27, -64, 52, -80, 98, 1.115), (25, -48, 23, -80, 52, -94, 97, 1.105))):
+        sweep([(PART - 3, f0, 0.99), (PART - 13, f0 - 1, l), (q1, f1, l + 0.035), ((q1 + q2) / 2, (f1 + f2) / 2 - 3, l + 0.03), (q2, f2, l), ((q2 + q3) / 2 - 2, (f2 + f3) / 2, l - 0.02), (q3, f3, 1.085)], 0.0265, two=i == 3)
+    for q, f, e, g in ((-26, 50, -36, 85), (-40, 58, -53, 100)): sweep([(q + 14, f - 14, 1.09), (q, f, 1.115), (q - 7, f + 14, 1.10), (e - 3, g - 12, 1.085), (e, g, 1.085)], 0.0085, 0.6)  # loose ones
+    # the short side, brushed back over the ear
+    for i, (f0, q1, f1, q2, f2, l) in enumerate(((46, 56, 62, 88, 88, 1.055), (41, 62, 52, 104, 86, 1.075), (35, 72, 44, 120, 84, 1.085), (28, 90, 38, 138, 82, 1.085))):
+        sweep([(PART + 4, f0, 0.99), (PART + 14, f0 + 2, l), (q1, f1, l + 0.02), ((q1 + q2) / 2, (f1 + f2) / 2 + 1, l + 0.01), (q2, f2, l), (q2 + 13, f2 + 11, l + 0.035)], 0.0245, two=i == 2)
+    # layers round the back, tips flicking out
+    for ring, (f0, n, long, l) in enumerate(((88, 9, 36, 1.055), (62, 9, 42, 1.075), (17, 8, 62, 1.075))):
+        for i in range(n):
+            q = 96 + (i + 0.5 * (ring % 2)) * 168 / (n - 0.5) + r.uniform(-4, 4); s = 1 if q < 180 else -1; w = abs(sign(q)); long_ = long * r.uniform(0.88, 1.1); turn_ = s * 10 * (w < 165)
+            if ring == 0 and w < 112: continue
+            sweep([(q - turn_, f0 - 10, 0.97 if ring < 2 else 1.02), (q - turn_ * 0.5, f0 + 6, l), (q, f0 + long_ * 0.45, l + 0.01), (q + turn_ * 0.6, f0 + long_ * 0.78, l), (q + turn_ * 1.3, f0 + long_, l + (0.045 if w < 150 else 0.01))], 0.0250, two=True)
+            if (i + ring) % 2 == 0: k = r.uniform(-4, 4); sweep([(q - turn_ + k, f0 + 2, 1.0), (q - turn_ * 0.5 + k, f0 + 12, l + 0.025), (q + k, f0 + long_ * 0.5, l + 0.045), (q + turn_ * 0.6 + k, f0 + long_ * 0.75, l + 0.035), (q + turn_ * 1.2 + k, f0 + long_ * 0.95, l + 0.03)], 0.0105, 0.5)
+
+
+def Gelled(m):
+    """Cropped, the top a little longer and gelled into thin, bent spikes."""
+    begin(m, 'Gelled'); r = random.Random(7); a = np.linspace(-180, 180, 73); x = np.full(73, 0.5)
+    comb(m, a, x, CROP, np.tile(way(180, 12), (73, 1)), deep=0, notch=0, nt=12, mid=CLOSE_MID, size=CLOSE, rim=0.94, tile=0.10, strands=0.5, root=1.0, tips=None); done(m, 'Gelled'); n = 330
+    for i in range(n):
+        f = math.degrees(math.acos(1 - 2 * (i + 0.5) / n)); q = (i * 137.508 + r.uniform(-6, 6) + 180) % 360 - 180; b = abs(q)
+        if f > np.interp(b, (0, 45, 70, 120, 180), (58, 60, 72, 78, 84)): continue
+        d = way(q, f); front = b < 60 and f > 38; long = r.uniform(0.050, 0.070) * np.interp(f, (0, 50, 84), (1, 1, 0.65)); lean = way(q + r.uniform(-70, 70), 90); up = np.array((0, 0, 1.0)); foot = on(q, f, 0.93)
+        v = d * 0.9 + up * 0.45; k = r.uniform(0.25, 0.65); drop = -0.75 if front and r.random() < 0.55 else r.uniform(-0.25, 0.1)
+        p = [foot, foot + v * long * 0.42, foot + v * long * 0.80 + lean * long * k * 0.35, foot + v * long * 1.0 + lean * long * k + up * long * drop * 0.55]
+        w = r.uniform(0.0090, 0.0120); lock(m, p, (w, w * 0.95, w * 0.62, 0.0008), (w * 0.75, w * 0.7, w * 0.45, 0.0008), fine=3, seg=6, side=way(q + 90, 90), dark=0.80, tips=(0.34, 0.60))
+
+
 def Hair(m):
-    for style in (Bowl, Curtains, Spikes, Ponytail, Long, Afro, Buzz, Buns, HiTop): style(m)
+    for style in (Bowl, Curtains, Spikes, Ponytail, Long, Afro, Buzz, Buns, HiTop, Balding, Mullet, Curls, Updo, Knots, Clips, Swoop, Gelled): style(m)

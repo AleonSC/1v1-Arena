@@ -11,7 +11,7 @@ namespace Den.Sim
     /// <summary>What has to be done to get something. Win: rounds won of one mini-game. Trust: handoffs where both cases were full. Buy: it's in the mail-order catalogue, see Shop.cs.</summary>
     public enum Need { Free, Rounds, Matches, Played, Streak, Games, Hard, Online, Win, Trust, Buy }
 
-    /// <summary>Something to wear. Model: which one of Art/Den/kid.py's or wear.py's; Paint and Trim: its colours; (a dye with one only takes at the tips: that's the colour of the roots); Cloth: its pattern; Print: what's on the chest, from 1.</summary>
+    /// <summary>Something to wear. Model: which one of Art/Den/kid.py's or wear.py's; Paint and Trim: its colours (a dye with one only takes at the tips: that's the colour of the roots); Cloth: its pattern; Print: what's on the chest, from 1.</summary>
     public sealed class Item
     {
         public string Name, Model, Cloth, Game;
@@ -219,6 +219,7 @@ namespace Den.Sim
             new[] // Hair
             {
                 I("Bowl Cut", "Bowl"), I("Curtains", "Curtains"), I("Spikes", "Spikes"), I("Ponytail", "Ponytail"), I("Long", "Long"), I("Afro", "Afro"), I("Buzz Cut", "Buzz"), I("Space Buns", "Buns"), I("Hi-Top", "HiTop"),
+                I("Balding", "Balding"), I("Mullet", "Mullet"), I("Curls", "Curls"), I("Butterfly Updo", "Updo"), I("Spiky Knots", "Knots"), I("Butterfly Clips", "Clips"), I("Side Part", "Swoop"), I("Gelled Spikes", "Gelled"),
             },
             new[] // Dye
             {

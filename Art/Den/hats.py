@@ -9,7 +9,7 @@ import kid
 from kid import MAIN, W
 from hair import SHELL
 
-FLAT, TALL = ('Bowl', 'Curtains', 'Ponytail', 'Long', 'Buzz'), ('Spikes', 'Afro', 'Buns', 'HiTop')
+FLAT, TALL = ('Bowl', 'Curtains', 'Ponytail', 'Long', 'Buzz', 'Balding', 'Mullet'), ('Spikes', 'Afro', 'Buns', 'HiTop', 'Curls', 'Updo', 'Knots', 'Clips', 'Swoop', 'Gelled')
 PERCHED = ('CatEars', 'BunnyEars', 'Headphones', 'Crown', 'PartyHat', 'Halo')
 PINK, BLUSH, SNOW, ROSE, GOLD, PLUM = (1.0, 0.55, 0.75), (1.0, 0.80, 0.89), (0.97, 0.96, 0.96), (1.0, 0.70, 0.80), (1.0, 0.82, 0.20), (0.47, 0.22, 0.38)
 
@@ -22,6 +22,12 @@ FIT = {
     'Afro': dict(mid=(0, 0.050, 0.290), lean=6, ears=(1.25, 38, 17), phones=(0, 0.166, 0.0), crown=(0.058, 0.445, 8, 0.0), party=(0.055, 0, 1.15), halo=(0.060, 0.610, 0.140)),
     'Buns': dict(mid=(0, 0.008, 0.192), lean=32, ears=(1.0, 34, 17), phones=(26, 0.158, 0.0), crown=(0.006, 0.252, 6, 0.0), party=(0.0, 22, 0.92), halo=(0.012, 0.480, 0.120)),
     'HiTop': dict(mid=(0, 0.008, 0.270), lean=6, ears=(1.0, 33, 14), phones=(0, 0.158, 0.0), crown=(0.008, 0.290, 8, 0.0), party=(0.004, 0, 1.0), halo=(0.012, 0.507, 0.125)),
+    'Curls': dict(mid=(0, 0.008, 0.192), lean=6, ears=(1.1, 38, 17), phones=(0, 0.158, 0.0), crown=(0.006, 0.262, 8, 0.0), party=(0.0, 0, 1.0), halo=(0.012, 0.460, 0.115)),
+    'Updo': dict(mid=(0, 0.008, 0.192), lean=6, ears=(1.25, 36, 17), phones=(0, 0.166, 0.0), crown=(0.020, 0.315, 8, 0.0), party=(0.022, 0, 1.0), halo=(0.022, 0.510, 0.125)),
+    'Knots': dict(mid=(0, 0.008, 0.192), lean=-22, ears=(1.3, 32, 17), phones=(-22, 0.158, 0.0), crown=(0.006, 0.252, 8, 0.0), party=(0.0, 0, 1.0), halo=(0.012, 0.495, 0.120)),
+    'Clips': dict(mid=(0, 0.008, 0.192), lean=-8, ears=(1.0, 38, 17), phones=(-8, 0.166, 0.0), crown=(0.006, 0.258, 8, 0.0), party=(0.0, 0, 1.0), halo=(0.012, 0.440, 0.112)),
+    'Swoop': dict(mid=(0, 0.008, 0.192), lean=6, ears=(1.0, 38, 17), phones=(0, 0.162, 0.0), crown=(0.006, 0.256, 8, 0.0), party=(0.0, 0, 1.0), halo=(0.012, 0.445, 0.112)),
+    'Gelled': dict(mid=(0, 0.008, 0.192), lean=6, ears=(1.2, 38, 17), phones=(0, 0.158, 0.0), crown=(0.006, 0.252, 8, 0.012), party=(0.0, 0, 1.0, 0.030), halo=(0.012, 0.485, 0.118)),
 }
 
 

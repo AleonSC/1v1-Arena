@@ -29,7 +29,8 @@ namespace Den
 
         /// <summary>Hats that have no room for hair under them, and what hair that stands up or out becomes there.</summary>
         static readonly HashSet<string> Covers = new HashSet<string> { "Cap", "Beanie", "Bucket", "Propeller", "ChefHat", "SpaceHelmet", "PirateHat", "WizardHat", "Viking", "TopHat", "Fedora", "Cowboy" };
-        static readonly Dictionary<string, string> Under = new Dictionary<string, string> { ["Curtains"] = "Bowl", ["Spikes"] = "Buzz", ["Afro"] = "Buzz", ["HiTop"] = "Buzz", ["Buns"] = "Long", ["Ponytail"] = "Long" };
+        static readonly Dictionary<string, string> Under = new Dictionary<string, string> { ["Curtains"] = "Bowl", ["Spikes"] = "Buzz", ["Afro"] = "Buzz", ["HiTop"] = "Buzz", ["Buns"] = "Long", ["Ponytail"] = "Long",
+            ["Balding"] = "Buzz", ["Mullet"] = "Long", ["Curls"] = "Buzz", ["Updo"] = "Long", ["Knots"] = "Long", ["Clips"] = "Long", ["Swoop"] = "Bowl", ["Gelled"] = "Buzz" };
 
         public DenKid(Transform parent, string name)
         {

@@ -8,7 +8,7 @@ POSES = json.load(open(os.path.join(WORK, 'poses.json')))
 ITEMS = json.load(open(os.path.join(WORK, 'items.json')))
 SLOTS = 'Hat Face Hair Dye Top Legs Shoes Back Pad Skin'.split()
 COVER = ('Cap', 'Beanie', 'Bucket', 'Propeller', 'ChefHat', 'SpaceHelmet', 'PirateHat', 'WizardHat', 'Viking', 'TopHat', 'Fedora', 'Cowboy')
-UNDER = {'Curtains': 'Bowl', 'Spikes': 'Buzz', 'Afro': 'Buzz', 'HiTop': 'Buzz', 'Buns': 'Long', 'Ponytail': 'Long'}
+UNDER = {'Curtains': 'Bowl', 'Spikes': 'Buzz', 'Afro': 'Buzz', 'HiTop': 'Buzz', 'Buns': 'Long', 'Ponytail': 'Long', 'Balding': 'Buzz', 'Mullet': 'Long', 'Curls': 'Buzz', 'Updo': 'Long', 'Knots': 'Long', 'Clips': 'Long', 'Swoop': 'Bowl', 'Gelled': 'Buzz'}
 STRAPS = ('Backpack', 'Board', 'Axe', 'Briefcase', 'Cub', 'Cape', 'Rocket')  # these have a part more, which bends
 
 
