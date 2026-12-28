@@ -10,11 +10,11 @@ namespace Foam.Sim
         public Vector2 Move;
         /// <summary>Where they want the blaster to point, in degrees to the right and up.</summary>
         public float Yaw, Pitch;
-        /// <summary>Held.</summary>
-        public bool Fire, Dodge, Duck;
+        /// <summary>Held. Dodge throws them somewhere else, Lean keeps their feet where they are.</summary>
+        public bool Fire, Dodge, Duck, Lean;
 
-        public int Buttons => (Fire ? 1 : 0) | (Dodge ? 2 : 0) | (Duck ? 4 : 0);
-        public static Stick From(Vector2 move, float yaw, float pitch, int buttons) => new Stick { Move = move, Yaw = yaw, Pitch = pitch, Fire = (buttons & 1) != 0, Dodge = (buttons & 2) != 0, Duck = (buttons & 4) != 0 };
+        public int Buttons => (Fire ? 1 : 0) | (Dodge ? 2 : 0) | (Duck ? 4 : 0) | (Lean ? 8 : 0);
+        public static Stick From(Vector2 move, float yaw, float pitch, int buttons) => new Stick { Move = move, Yaw = yaw, Pitch = pitch, Fire = (buttons & 1) != 0, Dodge = (buttons & 2) != 0, Duck = (buttons & 4) != 0, Lean = (buttons & 8) != 0 };
     }
 
     /// <summary>One of the two.</summary>
@@ -31,15 +31,15 @@ namespace Foam.Sim
         public float T;
         /// <summary>Which way they went, their right being 1.</summary>
         public Vector2 Way;
-        /// <summary>Planted: how far the body hangs over to the right (x) and, less than 0, backwards (y).</summary>
+        /// <summary>How far the body hangs over to the right (x) and, less than 0, backwards (y). It goes there while planted, and comes back up after that.</summary>
         public Vector2 Lean, LeanVel;
         /// <summary>How far down they are, 0 to 1.</summary>
         public float Low;
-        /// <summary>How much of the balance is used up, 0 to 1. Once it is all gone, they have to come up first.</summary>
-        public float Strain;
-        public bool Wobbly;
         /// <summary>The stick has to come back before the next hop.</summary>
         public bool Sprung;
+        /// <summary>Seconds a dodge they have asked for is still good for, and which way they pushed.</summary>
+        public float Asked;
+        public Vector2 AskedWay;
 
         /// <summary>Where the blaster points, which is a little behind the hands.</summary>
         public float Yaw, Pitch;
@@ -55,6 +55,10 @@ namespace Foam.Sim
         public float Side;
         /// <summary>0 to 1: how long the blaster has pointed at the other one.</summary>
         public float Bead;
+
+        /// <summary>How long their mat is still wet, and how many hits a trash can lid will still take for them.</summary>
+        public float Wet;
+        public int Lids;
 
         /// <summary>Legs: how far through a stride, and how fast they go, their own way round.</summary>
         public float Stride;
@@ -73,32 +77,39 @@ namespace Foam.Sim
         /// <summary>From their own way round to the yard's, and back: it is the same sum.</summary>
         public Vector2 Mine(Vector2 v) => v * Face;
 
-        /// <summary>How long a dodge takes.</summary>
+        /// <summary>Whether there is enough of the mat left for a dive to their right (above 0) or left.</summary>
+        public bool Room(float side) => Rules.HalfWide - Mine(Pos - Home).x * Mathf.Sign(side) >= Rules.DiveRoom;
+
+        /// <summary>How long a dodge takes, and how far it goes.</summary>
+        public static float Far(Dodge d) => d == Dodge.Dive ? Rules.DiveFar : d == Dodge.Slide ? Rules.SlideFar : d == Dodge.Flip ? Rules.FlipFar : 0f;
         public static float Lasts(Dodge d) => d == Dodge.Dive ? Rules.DiveFor : d == Dodge.Slide ? Rules.SlideFor : d == Dodge.Flip ? Rules.FlipFor : d == Dodge.Hop ? Rules.HopFor : 0f;
 
         // ---------------------------------------------------------------- over the network
 
-        public const int Size = 33;
+        public const int Size = 37;
 
         public void Save(float[] d, int at)
         {
             d[at++] = Pos.x; d[at++] = Pos.y; d[at++] = Vel.x; d[at++] = Vel.y; d[at++] = (int)Now; d[at++] = T; d[at++] = Way.x; d[at++] = Way.y;
-            d[at++] = Lean.x; d[at++] = Lean.y; d[at++] = LeanVel.x; d[at++] = LeanVel.y; d[at++] = Low; d[at++] = Strain;
-            d[at++] = Yaw; d[at++] = Pitch; d[at++] = Shake.x; d[at++] = Shake.y; d[at++] = Trigger; d[at++] = (Queued ? 1 : 0) | (Wobbly ? 2 : 0) | (Sprung ? 4 : 0);
+            d[at++] = Lean.x; d[at++] = Lean.y; d[at++] = LeanVel.x; d[at++] = LeanVel.y; d[at++] = Low;
+            d[at++] = Yaw; d[at++] = Pitch; d[at++] = Shake.x; d[at++] = Shake.y; d[at++] = Trigger; d[at++] = (Queued ? 1 : 0) | (Sprung ? 2 : 0);
             d[at++] = SinceShot; d[at++] = SinceDodge; d[at++] = SinceHit; d[at++] = Side; d[at++] = Bead;
             d[at++] = Stride; d[at++] = Flow.x; d[at++] = Flow.y;
-            d[at++] = Held.Move.x; d[at++] = Held.Move.y; d[at++] = Held.Yaw; d[at++] = Held.Pitch; d[at] = Held.Buttons;
+            d[at++] = Held.Move.x; d[at++] = Held.Move.y; d[at++] = Held.Yaw; d[at++] = Held.Pitch; d[at++] = Held.Buttons;
+            d[at++] = Asked; d[at++] = AskedWay.x; d[at++] = AskedWay.y; d[at++] = Wet; d[at] = Lids;
         }
 
         public void Load(float[] d, int at)
         {
             Pos = new Vector2(d[at++], d[at++]); Vel = new Vector2(d[at++], d[at++]); Now = (Dodge)Mathf.Clamp((int)d[at++], 0, (int)Dodge.Hop); T = d[at++]; Way = new Vector2(d[at++], d[at++]);
-            Lean = new Vector2(d[at++], d[at++]); LeanVel = new Vector2(d[at++], d[at++]); Low = Mathf.Clamp01(d[at++]); Strain = d[at++];
-            Yaw = d[at++]; Pitch = d[at++]; Shake = new Vector2(d[at++], d[at++]); Trigger = d[at++]; int bits = (int)d[at++]; Queued = (bits & 1) != 0; Wobbly = (bits & 2) != 0; Sprung = (bits & 4) != 0;
+            Lean = new Vector2(d[at++], d[at++]); LeanVel = new Vector2(d[at++], d[at++]); Low = Mathf.Clamp01(d[at++]);
+            Yaw = d[at++]; Pitch = d[at++]; Shake = new Vector2(d[at++], d[at++]); Trigger = d[at++]; int bits = (int)d[at++]; Queued = (bits & 1) != 0; Sprung = (bits & 2) != 0;
             SinceShot = d[at++]; SinceDodge = d[at++]; SinceHit = d[at++]; Side = d[at++]; Bead = d[at++];
             Stride = d[at++]; Flow = new Vector2(d[at++], d[at++]);
             var move = new Vector2(d[at++], d[at++]); float yaw = d[at++], pitch = d[at++];
-            Held = Stick.From(move, yaw, pitch, (int)d[at]);
+            Held = Stick.From(move, yaw, pitch, (int)d[at++]);
+            Asked = d[at++]; AskedWay = new Vector2(d[at++], d[at++]);
+            Wet = d[at++]; Lids = Mathf.Clamp((int)d[at], 0, Rules.MostLids);
         }
     }
 

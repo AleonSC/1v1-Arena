@@ -8,7 +8,7 @@ pip install bpy==5.1.0 numpy
 
 | Changed | Run | Takes |
 |---|---|---|
-| The yard, the blaster, a dart or the mats (`models.py`) | `python3 models.py` (`Blaster` for only that one, `-q` without pictures of it) | half a minute |
+| The yard, the blaster, a dart, the mats, or the toys on their pole (`models.py`) | `python3 models.py` (`Blaster` for only that one, `-q` without pictures of it) | half a minute |
 | How they stand in the menu's picture | `dotnet run` in `Tools/FoamPoses`, then the next one | seconds |
 | The menu's picture (`menu.py`) | `python3 menu.py` (`quick` for a small one in `work/`) | a few minutes on 4 cores |
 

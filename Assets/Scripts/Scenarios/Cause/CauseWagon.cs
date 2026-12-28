@@ -31,16 +31,24 @@ namespace TrafficStop
             new Way { Turn = new Vector3(0f, 118f, 0f) },                                                            // the mirror swings round
         };
 
-        /// <summary>Where a package lies in there, from the middle of the spot, and how it's turned.</summary>
+        /// <summary>Where the first package lies in there, from the middle of the spot, and how it's turned.</summary>
         static readonly Vector3[] lies =
         {
-            new Vector3(0f, 0.030f, -0.01f), new Vector3(0f, 0.004f, 0.012f), new Vector3(0f, 0.002f, 0.055f), new Vector3(-0.03f, -0.035f, 0.075f), new Vector3(0f, 0.022f, 0f), new Vector3(0f, 0.012f, 0f),
-            new Vector3(0f, -0.045f, 0.01f), new Vector3(-0.022f, -0.01f, 0f), new Vector3(0f, -0.030f, -0.055f), new Vector3(0f, -0.010f, -0.055f), new Vector3(0f, -0.035f, 0f), new Vector3(0f, 0.035f, 0f),
-            new Vector3(0f, 0.055f, 0f), new Vector3(0.022f, -0.01f, 0f), new Vector3(0f, 0.045f, 0f), new Vector3(0f, 0f, 0.050f),
+            new Vector3(-0.073f, 0.030f, -0.01f), new Vector3(0f, 0.004f, 0.012f), new Vector3(-0.048f, 0.002f, 0.080f), new Vector3(-0.078f, -0.035f, 0.075f), new Vector3(0f, 0.022f, 0f), new Vector3(0f, 0.012f, 0f),
+            new Vector3(0f, -0.005f, 0.072f), new Vector3(-0.022f, -0.01f, 0f), new Vector3(0f, -0.030f, -0.055f), new Vector3(0f, -0.010f, -0.055f), new Vector3(0f, -0.035f, 0f), new Vector3(0f, 0.035f, 0f),
+            new Vector3(-0.020f, 0.092f, 0f), new Vector3(0.022f, -0.01f, 0f), new Vector3(-0.078f, 0.045f, 0f), new Vector3(-0.068f, 0f, 0.050f),
+        };
+        /// <summary>And the others, from the first: as many as Spot.Holds, less one.</summary>
+        static readonly Vector3[][] others =
+        {
+            new[] { new Vector3(0.146f, 0f, 0f) }, new[] { new Vector3(0f, 0.013f, -0.036f) }, new[] { new Vector3(0.096f, 0f, 0f) }, new[] { new Vector3(0f, 0.066f, 0f), new Vector3(0.156f, 0f, 0f) },
+            new[] { new Vector3(0f, 0.045f, 0f) }, new[] { new Vector3(0f, -0.045f, 0f) }, new[] { new Vector3(0f, 0f, -0.125f), new Vector3(0f, 0.050f, -0.062f) }, new[] { new Vector3(0f, 0f, 0.104f) },
+            new[] { new Vector3(0.155f, 0f, 0f) }, new[] { new Vector3(0.155f, 0f, 0f), new Vector3(-0.155f, 0f, 0f) }, new[] { new Vector3(0f, 0f, 0.062f) }, new[] { new Vector3(0.054f, 0f, 0f) },
+            new[] { new Vector3(0.039f, 0f, 0f) }, new[] { new Vector3(0f, 0f, 0.104f) }, new[] { new Vector3(0f, 0.066f, 0f), new Vector3(0.160f, 0f, 0f) }, new[] { new Vector3(0.137f, 0f, 0f) },
         };
         static readonly Vector3[] turned =
         {
-            Vector3.zero, new Vector3(-70f, 0f, 0f), Vector3.zero, new Vector3(0f, 8f, 0f), new Vector3(0f, 45f, 0f), Vector3.zero,
+            Vector3.zero, new Vector3(-70f, 0f, 0f), new Vector3(0f, 90f, 0f), new Vector3(0f, 8f, 0f), new Vector3(0f, 45f, 0f), Vector3.zero,
             new Vector3(0f, 90f, 0f), new Vector3(0f, 0f, 90f), Vector3.zero, new Vector3(0f, -6f, 0f), new Vector3(90f, 0f, 0f), new Vector3(0f, 0f, 90f),
             new Vector3(0f, 0f, 90f), new Vector3(0f, 0f, 90f), new Vector3(0f, 12f, 0f), new Vector3(90f, 0f, 0f),
         };
@@ -56,7 +64,7 @@ namespace TrafficStop
         readonly Vector3[] home = new Vector3[Car.Spots.Length];
         readonly MeshRenderer[] looks = new MeshRenderer[Car.Spots.Length];
         readonly MeshRenderer[] all;
-        readonly MeshRenderer[,] packs = new MeshRenderer[Car.Spots.Length, 2];
+        readonly MeshRenderer[][] packs = new MeshRenderer[Car.Spots.Length][];
         readonly MeshRenderer[] loose = new MeshRenderer[Rules.Pieces];
         readonly float[] open = new float[Car.Spots.Length], touched = new float[Car.Spots.Length], down = new float[4];
         readonly Color team;
@@ -85,13 +93,14 @@ namespace TrafficStop
                 lids[i] = CauseLook.Hinged("Wagon", "Lid" + i, root, out looks[i]);
                 home[i] = lids[i].localPosition;
                 parts.Add(looks[i]);
-                for (int k = 0; k < 2; k++)
+                packs[i] = new MeshRenderer[Car.Spots[i].Holds];
+                for (int k = 0; k < packs[i].Length; k++)
                 {
-                    var j = CauseLook.Joint("Package", root, Car.Spots[i].At + lies[i] + (i == Car.Armrest || i == Car.UnderTheirs ? new Vector3(0.09f - 0.18f * k, 0f, 0f) : new Vector3(0f, 0.066f * k, 0f)));
+                    var j = CauseLook.Joint("Package", root, Car.Spots[i].At + lies[i] + (k > 0 ? others[i][k - 1] : Vector3.zero));
                     j.localRotation = Quaternion.Euler(turned[i]);
                     j.localScale = Vector3.one * (i == Car.Armrest ? 0.8f : sizes[i]);
-                    packs[i, k] = CauseLook.Part("Props", "Package", j);
-                    packs[i, k].enabled = false;
+                    packs[i][k] = CauseLook.Part("Props", "Package", j);
+                    packs[i][k].enabled = false;
                 }
             }
             wheel = CauseLook.Hinged("Wagon", "SteerWheel", root, out var r); parts.Add(r);
@@ -208,7 +217,7 @@ namespace TrafficStop
         {
             foreach (var r in all) Show(r, shown);
             for (int i = 0; i < loose.Length; i++) Show(loose[i], shown && CauseState.Has(s.Loose, i));
-            for (int i = 0; i < lids.Length; i++) for (int k = 0; k < 2; k++) Show(packs[i, k], shown && s.Inside[i] > k && open[i] > 0.06f);
+            for (int i = 0; i < lids.Length; i++) for (int k = 0; k < packs[i].Length; k++) Show(packs[i][k], shown && s.Inside[i] > k && open[i] > 0.06f);
             if (!shown) return;
             float beat = 0.65f + 0.35f * Mathf.Sin(s.Time * 5f);
             for (int i = 0; i < lids.Length; i++)

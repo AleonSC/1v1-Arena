@@ -38,6 +38,7 @@ public partial class GameManager
         var s = Wallet(p);
         g.Letter = s.Sealed;
         g.Parcels = s.Waiting;
+        g.Point(spread, over == Over.Catalogue && reader == p ? place : 0); // so that the others see them leaf through it
         if (!InDen || !g.Here || ComingIn(g)) return;
         if (g.Now == Doing.Reading && g.Clock > Guest.LeanTime - 0.15f && over == Over.None) OpenCatalogue(p);
         if (g.Parcels < rung[p]) rung[p] = g.Parcels;

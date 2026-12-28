@@ -20,6 +20,8 @@ namespace Foam.Sim
         readonly Vector3[] sawAt = new Vector3[16];
         readonly Vector2[] sawGo = new Vector2[16];
         int sights;
+        // Which toy it has made up its mind about, and how many darts that is still worth to it
+        int toyMind = -1, toyTries;
         int burst;
         bool down;
         // Dodging
@@ -51,6 +53,7 @@ namespace Foam.Sim
             if (g.Phase != Phase.Fire) { burst = 0; wait = Any(0.25f, By(1.3f, 0.8f)); }
             if (look <= 0f) { Pick(); look = Any(0.25f, 0.6f); }
             Track(g, who);
+            bool toy = Fancies(g, who);
             yaw = Mathf.MoveTowards(yaw, wantYaw, dt * By(38f, 90f)); pitch = Mathf.MoveTowards(pitch, wantPitch, dt * By(30f, 70f));
 
             var s = new Stick { Yaw = yaw, Pitch = pitch };
@@ -59,16 +62,29 @@ namespace Foam.Sim
                 bool on = Mathf.Abs(yaw - wantYaw) + Mathf.Abs(pitch - wantPitch) < By(2.5f, 1.2f), late = g.Left < g.Drum * 0.35f + 1f;
                 if (!down && (on || late))
                 {
+                    if (toy) { burst = 1; toyTries--; }
                     if (burst <= 0) burst = Chance(By(0.45f, 0.35f)) ? 1 : dice.Next(2, 5);
                     s.Fire = true;
                     burst--;
-                    // Off balance or in the middle of a dive they are easy
-                    bool easy = foe.Wobbly || foe.Dodging && foe.T > 0.3f;
+                    // In the middle of a dive they are easy
+                    bool easy = foe.Dodging && foe.T > 0.3f;
                     wait = burst > 0 || late ? Any(0.13f, By(0.30f, 0.19f)) : Any(easy ? 0.12f : 0.35f, By(1.4f, 0.95f));
                 }
             }
             down = s.Fire;
             return s;
+        }
+
+        /// <summary>Whether it goes for the toy that stands there. It aims at that then, and gives up after a few darts.</summary>
+        bool Fancies(Game g, int who)
+        {
+            if (g.Toy == Prize.None || g.Phase != Phase.Fire) { toyMind = -1; return false; }
+            if (toyMind < 0) { toyMind = (int)g.Toy; toyTries = Chance(By(0.45f, 0.7f)) ? 2 : 0; }
+            // It looks for a moment before it goes there, and keeps its last darts for them
+            if (toyTries <= 0 || g.ToyT < By(0.9f, 0.4f) || g.Drum < 3 && g.Toy != Prize.Ammo) return false;
+            var way = g.Toward(who, g.ToyAt);
+            wantYaw = way.x + missYaw; wantPitch = way.y + missPitch;
+            return true;
         }
 
         static readonly Limb[] parts = { Limb.Head, Limb.Chest, Limb.Chest, Limb.Hips, Limb.Hips, Limb.ShinL, Limb.ShinR };
@@ -82,17 +98,26 @@ namespace Foam.Sim
             lead = By(0.3f, 0.95f) * Any(0.5f, 1.25f);
         }
 
+        /// <summary>How far they will get in so many seconds. Nobody can turn round in the middle of a dodge, and it slows down.</summary>
+        static Vector2 Going(Runner r, float ahead)
+        {
+            if (!r.Dodging) return r.Vel * ahead;
+            float Left(float t) => Mathf.Pow(Mathf.Max(0f, 1f - t / Runner.Lasts(r.Now)), 1.8f);
+            return r.Mine(r.Way) * (Runner.Far(r.Now) * (Left(r.T) - Left(r.T + ahead)));
+        }
+
         /// <summary>Follows that part, as it was a moment ago.</summary>
         void Track(Game g, int who)
         {
             int other = 1 - who;
             sawAt[sights % 16] = g.Out(other, g.Poses[other].At[(int)part] + new Vector3(0f, 0.08f, 0f));
-            sawGo[sights % 16] = g.R[other].Vel;
-            sights++;
-            int late = Mathf.RoundToInt(By(12f, 5f)), then = Mathf.Max(0, sights - 1 - late) % 16;
+            int late = Mathf.RoundToInt(By(12f, 5f));
             float ahead = late * Rules.Frame + (2f * Rules.Mark - 0.7f) / Rules.Speed + Rules.Quick;
+            sawGo[sights % 16] = Going(g.R[other], ahead);
+            sights++;
+            int then = Mathf.Max(0, sights - 1 - late) % 16;
             Vector3 spot = sawAt[then];
-            spot += new Vector3(sawGo[then].x, 0f, sawGo[then].y) * (ahead * lead);
+            spot += new Vector3(sawGo[then].x, 0f, sawGo[then].y) * lead;
             spot.x = Mathf.Clamp(spot.x, -Rules.HalfWide - 0.1f, Rules.HalfWide + 0.1f);
             spot.y = Mathf.Max(0.1f, spot.y);
             var way = g.Toward(who, spot);
@@ -128,10 +153,9 @@ namespace Foam.Sim
                 if (mat * side > Rules.HalfWide - 0.15f) side = -side;
                 dodge = duck = false;
                 go = Vector2.zero;
-                bool fresh = !me.Wobbly && me.Strain < 0.7f;
-                if (where.y > 0.86f && fresh) { if (Chance(0.6f)) { duck = true; go = new Vector2(side * 0.4f, 0f); } else { dodge = true; go = Chance(0.5f) ? new Vector2(0f, -1f) : new Vector2(side, 0f); } holdFor = 0.30f; }
-                else if (where.y > 0.34f && fresh && me.Vel.magnitude < 0.9f) { dodge = true; duck = where.y > 0.66f && Chance(0.3f); go = new Vector2(side, 0f); holdFor = 0.34f; }
-                else if (where.y < 0.30f && me.Now != Dodge.None && !me.Dodging && fresh) { dodge = true; go = new Vector2(0f, 1f); holdFor = 0.3f; }
+                if (where.y > 0.86f) { if (Chance(0.6f)) { duck = true; go = new Vector2(side * 0.4f, 0f); } else { dodge = true; go = Chance(0.5f) ? new Vector2(0f, -1f) : new Vector2(side, 0f); } holdFor = 0.30f; }
+                else if (where.y > 0.34f && me.Vel.magnitude < 0.9f) { dodge = true; duck = where.y > 0.66f && Chance(0.3f); go = new Vector2(side, 0f); holdFor = 0.34f; }
+                else if (where.y < 0.30f && me.Now != Dodge.None && !me.Dodging) { dodge = true; go = new Vector2(0f, 1f); holdFor = 0.3f; }
                 else { dodge = Chance(By(0.35f, 0.65f)); go = new Vector2(side, 0f); holdFor = dodge ? 0.5f : 0.25f; }
             }
             else if (holdFor <= 0f)
@@ -142,14 +166,15 @@ namespace Foam.Sim
                 if ((turnAt -= dt) <= 0f || mat * strafe > Rules.HalfWide - 0.3f) { strafe = Mathf.Abs(mat) > 0.62f ? -Mathf.Sign(mat) : Chance(0.5f) ? 1f : -1f; turnAt = Any(0.25f, 0.9f); }
                 bool aimed = g.R[1 - who].Bead > 0.6f;
                 go = new Vector2(strafe * (aimed ? 1f : By(0.4f, 0.75f)), 0f);
-                if (feint <= 0f && me.Strain < 0.3f && g.Phase == Phase.Fire) { feint = Any(0.7f, 2f); if (Chance(By(0.25f, 0.5f))) { duck = Chance(0.5f); dodge = !duck; go = new Vector2(Chance(0.5f) ? 1f : -1f, Any(-0.5f, 0f)); holdFor = Any(0.25f, 0.5f); } }
+                if (feint <= 0f && g.Phase == Phase.Fire) { feint = Any(0.7f, 2f); if (Chance(By(0.25f, 0.5f))) { duck = Chance(0.5f); dodge = !duck; go = new Vector2(Chance(0.5f) ? 1f : -1f, Any(-0.5f, 0f)); holdFor = Any(0.25f, 0.5f); } }
             }
             var s = new Stick { Move = Vector2.ClampMagnitude(go, 1f), Duck = duck };
-            // From a run a dodge would be a dive, so a planted one lets go of the stick first
-            bool planted = me.Now == Dodge.Plant;
-            s.Dodge = dodge;
-            if (dodge && me.Now == Dodge.None && (go.y != 0f || me.Vel.magnitude < 0.9f || duck)) s.Move = Vector2.zero;
-            if (dodge && !planted && !me.Dodging && me.Held.Dodge) s.Dodge = false; // press it anew
+            // On the run it dives, if there is room. Standing, ducking or bending back it leans, and after a dive as well
+            if (dodge)
+            {
+                s.Lean = me.Now != Dodge.None || !me.Room(go.x) || go.y != 0f || me.Vel.magnitude < 0.9f || duck;
+                s.Dodge = !s.Lean && !me.Held.Dodge;
+            }
             return s;
         }
     }

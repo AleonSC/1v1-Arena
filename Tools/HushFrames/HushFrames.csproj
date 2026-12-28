@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Plays Hush with two bots and writes down where everybody is, for see.py to draw it without Unity. In this folder: dotnet run -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Root>$(MSBuildThisFileDirectory)../../</Root>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="*.cs;$(Root)Tools/Tests/Unity.cs" />
+    <Compile Include="$(Root)Assets/Scripts/Scenarios/Hush/Sim/**/*.cs;$(Root)Assets/Scripts/Scenarios/Hush/HushPose.cs;$(Root)Assets/Scripts/Scenarios/Hush/HushState.cs;$(Root)Assets/Scripts/Scenarios/Hush/HushRiders.cs;$(Root)Assets/Scripts/Scenarios/Hush/HushEye.cs" />
+    <!-- Unity.cs uses it. -->
+    <PackageReference Include="NUnit" Version="3.14.0" />
+  </ItemGroup>
+
+</Project>

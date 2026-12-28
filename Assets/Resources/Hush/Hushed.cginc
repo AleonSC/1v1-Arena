@@ -82,7 +82,8 @@ half3 Read(sampler2D map, float2 uv) { half3 c = tex2D(map, uv).rgb; return c * 
 half3 Aboard(float3 p, half3 n)
 {
     half up = n.y * 0.5 + 0.5;
-    return half3(0.9, 0.97, 1.05) * (_HushMood.z * (0.34 + 0.95 * up * up)) + half3(1, 0.62, 0.3) * (0.05 * (1 - _HushMood.z)) + Flash(p, n);
+    half low = lerp(0.3, 1.0, smoothstep(0.15, 1.55, p.y)); // it's packed: little of it gets down between them
+    return half3(0.9, 0.97, 1.05) * (_HushMood.z * low * (0.34 + 0.95 * up * up)) + half3(1.0, 0.62, 0.3) * (0.05 * (1.0 - _HushMood.z)) + Flash(p, n);
 }
 
 // The light on whoever and whatever moves.

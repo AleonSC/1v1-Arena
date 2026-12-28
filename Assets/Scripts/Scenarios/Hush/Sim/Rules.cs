@@ -16,20 +16,20 @@ namespace Hushed.Sim
     /// <summary>What somebody on the platform is up to.</summary>
     public enum Mood : byte { Calm, Phone, Curious, Scared, Hurt }
 
-    /// <summary>What a player with a knife is doing. Wind turns into a Slash or a Stab: that depends on when the button is let go.</summary>
-    public enum Act : byte { None, Wind, Slash, Stab, Guard, Dodge, Recoil, Hurt, Stagger, Lock, Down }
+    /// <summary>What a player with a knife is doing.</summary>
+    public enum Act : byte { None, Cut, Guard, Slip, Recoil, Hurt, Stagger, Down }
 
     public enum Happening : byte
     {
         None, Shot, Reload, Reloaded, HitRival, HitInnocent, HitWall, Smash, Noticed, Warned, Caught, Bandaged, Bump, TrainComing, TrainGone,
-        LastTrain, Boarding, Knives, Swing, Thrust, Cut, Stabbed, Blocked, Parried, Clash, Locked, LockWon, Dodge, LightsOut, Down, NextStop,
+        LastTrain, Boarding, Knives, Swing, Cut, Blocked, Broken, Parried, Clash, Slip, LightsOut, Down, NextStop,
     }
 
     /// <summary>Something that happened, for the picture and the sound to react to.</summary>
     public struct Moment
     {
         public Happening Kind;
-        /// <summary>Who did it. On HitRival, Cut, Stabbed, Down, Caught: who it happened to.</summary>
+        /// <summary>Who did it. On HitRival, Cut, Broken, Down, Caught: who it happened to.</summary>
         public int Who;
         /// <summary>Which person or fixture, or how much of it.</summary>
         public int What;
@@ -72,19 +72,18 @@ namespace Hushed.Sim
         /// <summary>How long a wound has to be pressed, standing still, and how much of it that mends.</summary>
         public const float PressTime = 2f, Mend = 22f;
 
-        // ---- the train
+        // ---- the train: shoulder to shoulder, and nobody around them may notice, so everything they do is small
         /// <summary>Nobody gets on with less health than this.</summary>
         public const float AtLeast = 50f;
-        public const float KnifeWalk = 1.9f, GuardWalk = 1.0f, KnifeQuick = 13f, Apart = 0.62f;
-        /// <summary>Let go of the button before WindTime and it's a slash, which lands SlashTime after the press. Keep holding and it's a stab, at StabTime.</summary>
-        public const float WindTime = 0.22f, SlashTime = 0.31f, StabTime = 0.64f, SlashAfter = 0.24f, StabAfter = 0.42f;
-        public const float SlashReach = 1.45f, StabReach = 1.75f, Lunge = 2.6f, SlashHurt = 9f, StabHurt = 20f, ThroughGuard = 0.8f;
-        public const float ParryWindow = 0.17f, GuardUp = 0.06f, StaggerTime = 0.85f, RecoilTime = 0.34f, HurtTime = 0.3f, Shove = 1.7f, FreeHurt = 1.25f;
-        public const float DodgeTime = 0.36f, DodgeSpeed = 4.6f, SafeFrom = 0.02f, SafeTo = 0.27f;
-        // Breath: 1 is full. Out of it, everything takes longer.
-        public const float SlashCost = 0.11f, StabCost = 0.2f, BlockCost = 0.2f, DodgeCost = 0.3f, GuardDrain = 0.1f, Breathe = 0.34f, BreatheWait = 0.45f, Winded = 1.4f;
-        // Both stab at once: the knives lock, and whoever hammers the button faster wins. Presses count from LockReady on: first both have to see what's going on.
-        public const float LockTime = 3.6f, LockReady = 0.75f, LockPush = 0.09f, LockHurt = 20f;
+        public const float KnifeWalk = 1.15f, GuardWalk = 0.65f, KnifeQuick = 12f, Apart = 0.64f;
+        /// <summary>A cut lands CutTime after the press; one that follows straight on another, NextCut after it. After Flurry of them comes a rest.</summary>
+        public const float CutTime = 0.28f, NextCut = 0.22f, CutAfter = 0.17f, FlurryRest = 0.26f, Whiff = 0.12f;
+        public const int Flurry = 3;
+        public const float CutReach = 1.02f, CutHurt = 6f, FreeHurt = 1.5f, Press = 0.8f;
+        public const float ParryWindow = 0.16f, GuardUp = 0.05f, StaggerTime = 0.75f, RecoilTime = 0.3f, HurtTime = 0.24f, Shove = 0.75f;
+        public const float SlipTime = 0.32f, SlipSpeed = 2.3f, SafeFrom = 0.02f, SafeTo = 0.24f;
+        // Breath: 1 is full. Out of it, everything takes longer, and a guard gives way.
+        public const float CutCost = 0.09f, BlockCost = 0.17f, SlipCost = 0.24f, GuardDrain = 0.09f, Breathe = 0.34f, BreatheWait = 0.4f, Winded = 1.4f;
         // Tunnels without lights.
         public const float DarkFirst = 9f, DarkEvery = 10f, DarkFor = 1.7f;
     }

@@ -994,6 +994,25 @@ namespace Den.Tests
         }
 
         [Test]
+        public void TheWardrobeCanPassOverWhatIsntTheirs()
+        {
+            var r = new Record();
+            r.Bought.Add("Cowboy Hat");
+            for (int w = 0; w < Outfit.Parts; w++)
+                foreach (int way in new[] { 1, -1 })
+                {
+                    var all = Locker.All((Wear)w);
+                    int at = 0, theirs = 0, seen = 0;
+                    foreach (var i in all) if (r.Has(i)) theirs++;
+                    do { at = Locker.Step((Wear)w, at, way, r, true); seen++; Assert.IsTrue(r.Has(all[at]), all[at].Name); } while (at != 0 && seen <= all.Length);
+                    Assert.AreEqual(theirs, seen, $"all that's theirs, once round: {(Wear)w}");
+                    seen = 0;
+                    do { at = Locker.Step((Wear)w, at, way, r, false); seen++; } while (at != 0 && seen <= all.Length);
+                    Assert.AreEqual(all.Length, seen, $"and without it everything: {(Wear)w}");
+                }
+        }
+
+        [Test]
         public void EverybodyStartsWithThingsTheyOwn()
         {
             var none = new Record();

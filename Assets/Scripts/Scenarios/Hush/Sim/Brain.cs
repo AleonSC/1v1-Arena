@@ -26,7 +26,8 @@ namespace Hushed.Sim
         struct Glimpse { public float At; public Act Act; public float T, Far; }
         readonly Queue<Glimpse> past = new Queue<Glimpse>();
         Glimpse now;
-        float busy, guardFor, holdFire, hammer, aggro, side, sideFor, judged = -1f;
+        float busy, guardFor, tap, aggro, side, sideFor, judged = -1f;
+        int cuts;
         bool fire;
 
         public Brain(HushSim sim, int me, float skill, int seed)
@@ -192,64 +193,53 @@ namespace Hushed.Sim
         {
             var pad = new Pad();
             Seat s = Me, foe = Foe;
-            float far = (foe.At - s.At).magnitude, late = By(0.3f, 0.18f) * (sim.Dark ? 1.9f : 1f);
+            float far = (foe.At - s.At).magnitude, late = By(0.27f, 0.17f) * (sim.Dark ? 1.7f : 1f);
             past.Enqueue(new Glimpse { At = sim.RideT, Act = foe.Act, T = foe.T, Far = far });
             while (past.Count > 1 && past.Peek().At <= sim.RideT - late) now = past.Dequeue();
-            busy -= dt; guardFor -= dt; holdFire -= dt; aggro -= dt; sideFor -= dt; hammer -= dt;
-
-            if (s.Act == Act.Lock)
-            {
-                if (hammer <= 0f) { fire = !fire; hammer = 0.5f / (By(3.6f, 6.6f) * Dice(0.8f, 1.2f)); }
-                pad.Fire = fire;
-                return pad;
-            }
+            busy -= dt; guardFor -= dt; aggro -= dt; sideFor -= dt; tap -= dt;
             if (sideFor <= 0f) { sideFor = Dice(0.5f, 1.6f); side = Dice(-1f, 1f); }
 
-            // Finish what it began: hold on for a stab, let go for a slash.
-            if (holdFire > 0f) { pad.Fire = true; pad.Move = new Vector2(0f, 1f); fire = true; return pad; }
-            bool rested = s.Breath > By(0.12f, 0.28f);
-            float want = 1.25f;
-            float key = now.At - now.T; // one swing, one decision
-            bool fresh = Mathf.Abs(key - judged) > 0.05f;
-            if (now.Act == Act.Wind || now.Act == Act.Stab || now.Act == Act.Slash)
+            // Finish the flurry: one tap for each cut.
+            if (cuts > 0)
             {
-                if (now.Far < 2.1f && fresh)
+                pad.Move = new Vector2(0f, 1f);
+                if (s.Act >= Act.Recoil) cuts = 0;
+                else if (tap <= 0f) { tap = 0.36f; cuts--; pad.Fire = true; busy = Dice(By(0.5f, 0.3f), By(1.1f, 0.6f)); return pad; }
+                else return pad;
+            }
+            bool rested = s.Breath > By(0.1f, 0.3f);
+            float want = 0.82f, key = now.At - now.T; // one cut, one decision
+            if (now.Act == Act.Cut && now.Far < 1.2f)
+            {
+                if (Mathf.Abs(key - judged) > 0.05f)
                 {
                     judged = key;
-                    bool stab = now.Act == Act.Stab;
-                    // Until it's clearly a stab, take it for a slash; a good one waits and sees.
-                    float r = Dice(0f, 1f), notice = By(0.45f, 0.72f) * (sim.Dark ? 0.6f : 1f);
-                    if (r < notice)
+                    if (Chance(By(0.45f, 0.82f) * (sim.Dark ? 0.6f : 1f)))
                     {
-                        if (stab) { if (Chance(0.55f) && rested) { pad.Hurry = true; pad.Move = new Vector2(side > 0f ? 0.6f : -0.6f, -1f); } else if (rested) Swing(ref pad, 0.05f); }
-                        else guardFor = Dice(0.3f, 0.6f);
+                        if (rested && Chance(0.14f)) { pad.Hurry = true; pad.Move = new Vector2(side > 0f ? 0.7f : -0.7f, -0.7f); }
+                        else guardFor = Dice(0.35f, 0.8f);
                     }
                 }
-                else if (now.Act == Act.Stab && guardFor > 0f && now.T < 0.5f && Chance(By(0.02f, 0.2f))) { guardFor = 0f; if (rested) { pad.Hurry = true; pad.Move = new Vector2(0f, -1f); } }
             }
-            else if (now.Act == Act.Stagger && far < 2f && rested) { guardFor = 0f; if (busy <= 0f) { if (now.T < 0.2f && Chance(0.6f)) Swing(ref pad, 0.3f); else Swing(ref pad, 0.05f); } }
-            else if (now.Act == Act.Recoil && far < 1.5f && rested && busy <= 0f && Chance(By(0.02f, 0.12f))) Swing(ref pad, 0.05f);
-            else if (now.Act == Act.Guard && far < 1.9f && rested && busy <= 0f && Chance(By(0.01f, 0.05f))) Swing(ref pad, 0.3f);
-            else if (busy <= 0f && rested && far < 1.6f && aggro <= 0f)
+            else if (now.Act == Act.Stagger && far < 1.4f) { guardFor = 0f; Swing(ref pad, 3); return pad; }
+            else if (now.Act == Act.Recoil && far < 1.1f && rested && busy <= 0f && Chance(By(0.02f, 0.10f))) { guardFor = 0f; Swing(ref pad, 2); return pad; }
+            else if (busy <= 0f && rested && far < 0.98f && aggro <= 0f && s.Act != Act.Hurt)
             {
-                aggro = Dice(By(0.5f, 0.3f), By(1.7f, 1.1f));
-                Swing(ref pad, Chance(0.32f) ? 0.3f : 0.05f);
+                aggro = Dice(By(0.6f, 0.25f), By(1.6f, 0.9f)); guardFor = 0f;
+                Swing(ref pad, foe.Breath < 0.4f ? 3 : 1 + dice.Next(3));
+                return pad;
             }
-            else if (guardFor < -0.4f && far < 1.9f && Chance(dt * By(1.1f, 1.5f))) guardFor = Dice(0.4f, 1f); // just in case
-            if (!rested) { want = 2.1f; if (now.Act == Act.None && Chance(0.02f)) guardFor = 0.3f; }
-            if (guardFor > 0f && holdFire <= 0f && !pad.Hurry) pad.Ready = true;
+            else if (guardFor < -0.4f && far < 1.2f && Chance(dt * By(0.8f, 1.1f))) guardFor = Dice(0.3f, 0.8f); // just in case
+            if (!rested) want = 1.25f;
+            if (guardFor > 0f && !pad.Hurry) pad.Ready = true;
             if (pad.Move == Vector2.zero)
             {
                 float d = far - want;
-                pad.Move = new Vector2(side * 0.5f, Mathf.Abs(d) < 0.12f ? 0f : Mathf.Clamp(d * 3f, -1f, 1f));
+                pad.Move = new Vector2(side * 0.4f, Mathf.Abs(d) < 0.08f ? 0f : Mathf.Clamp(d * 4f, -1f, 1f));
             }
             return pad;
         }
 
-        void Swing(ref Pad pad, float held)
-        {
-            holdFire = held; busy = Rules.SlashTime + held + Dice(By(0.3f, 0.12f), By(0.8f, 0.3f)); guardFor = 0f;
-            pad.Fire = true; pad.Move = new Vector2(0f, 1f);
-        }
+        void Swing(ref Pad pad, int count) { cuts = count - 1; tap = 0.36f; pad.Fire = true; pad.Move = new Vector2(0f, 1f); }
     }
 }

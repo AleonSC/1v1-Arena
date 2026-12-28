@@ -31,9 +31,11 @@ namespace Hushed.Sim
         /// <summary>Seconds into it.</summary>
         public float T;
         public float Breath = 1f;
-        /// <summary>Slashes go right, then left. And which way a dodge goes.</summary>
+        /// <summary>Cuts come from the right, then from the left. And which way they slip aside.</summary>
         public bool Left;
         public Vector2 Way;
+        /// <summary>How many cuts in a row this is.</summary>
+        public int Flurry;
 
         internal bool Landed, Fired, Pushed, Fluttered;
         internal float Slow = 1f, Buffer, BreathIn, SinceGuard = 9f;

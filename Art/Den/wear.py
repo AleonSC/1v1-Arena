@@ -1,7 +1,7 @@
 """Everything to put on a guest that isn't clothes. Hats and faces are in the head's own space (the neck is at 0), what goes on the back in the chest's.
 Colours work as in kid.py: alpha 1 takes the item's Paint, 0.5 its Trim."""
 from soft import *
-from kid import oval, skin, cap, between, tops, MAIN, TRIM, W
+from kid import smooth_face, oval, skin, cap, between, tops, MAIN, TRIM, W
 from props import rounded, loft
 from stored import stored
 from hats import Perched
@@ -142,8 +142,13 @@ def Hats(m):
 
 def Faces(m):
     y = lambda x: -0.166 + 1.1 * x * x
+    def beside(z, out, ys=(-0.105, -0.085, -0.060, -0.035, -0.010, 0.014)):
+        """Along the side of the head to the ear, close enough to go under any hair there. Without a side: x is how far out."""
+        x = meet(lambda P: -smooth_face(P), [(0, q, z) for q in ys], (1, 0, 0))[:, 0]  # from inside
+        return [np.array((k + out, q, z)) for k, q in zip(x, ys)]
     def temples(r, z, mat, col, a, x0=0.098):
-        for s in (-1, 1): m.tube([(s * x0, y(x0) - 0.004, z), (s * 0.160, -0.085, z + 0.004), (s * 0.176, 0.010, z), (s * 0.168, 0.036, z - 0.022)], r, mat, col, seg=6, smooth_path=4, alpha=a)
+        way = beside(z, 0.0062 - r)
+        for s in (-1, 1): m.tube([(s * x0, y(x0) - 0.004, z)] + [(s * p[0], p[1], p[2]) for p in way], r, mat, col, seg=6, smooth_path=3, alpha=a)
     m.part = 'Glasses'
     for s in (-1, 1): m.ring((s * 0.057, y(0.057) - 0.006, 0.180), 0.041, 0.0042, 'Gloss', W, rot=(90, 0, s * 9), seg=30, sides=8, alpha=MAIN)
     m.tube([(-0.018, y(0) + 0.001, 0.187), (0, y(0) - 0.004, 0.192), (0.018, y(0) + 0.001, 0.187)], 0.0036, 'Gloss', W, seg=6, smooth_path=4, alpha=MAIN); temples(0.0034, 0.186, 'Gloss', W, MAIN)
@@ -154,7 +159,11 @@ def Faces(m):
         for x, z, w, h in ((0, 0.036, 0.108, 0.016), (0, -0.036, 0.108, 0.016), (s * 0.046, 0, 0.016, 0.076), (-s * 0.046, 0, 0.016, 0.076)):
             bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1); m.add(bm, 'Paint', card, t @ move(x, 0, z) @ scale(w, 0.005, h), smooth=1, alpha=0.0)
         bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1); m.add(bm, 'Gloss', '#d8261c' if s < 0 else '#1a6ae0', t @ scale(0.080, 0.003, 0.060), smooth=1, alpha=0.0)
-        m.box((s * 0.143, -0.080, 0.186), (0.004, 0.192, 0.018), 'Paint', card, rot=(0, 0, -s * 20), alpha=0.0)  # back to the ears
+        way = [np.array((0.1105, y(0.057) + 0.002, 0.186))] + beside(0.186, 0.0035); bm = bmesh.new()  # back to the ears
+        rows = [[bm.verts.new((s * (p[0] + o), p[1], p[2] + h)) for o, h in ((-0.0015, -0.009), (0.0015, -0.009), (0.0015, 0.009), (-0.0015, 0.009))] for p in way]
+        for p, q in zip(rows, rows[1:]):
+            for i in range(4): bm.faces.new((p[i], p[(i + 1) % 4], q[(i + 1) % 4], q[i]))
+        bm.faces.new(rows[0]); bm.faces.new(rows[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); m.add(bm, 'Paint', card, smooth=30, alpha=0.0)
     m.part = 'XRay'  # one spiral for each eye: that's how it works, says the box
     for s in (-1, 1):
         keep = m.place; m.place = keep @ move(s * 0.057, y(0.057) - 0.010, 0.180) @ turn(z=s * 9)
@@ -267,7 +276,7 @@ def Backs(m):
     for s in (-1, 1):
         for row, (count, long, wide, back) in enumerate(((7, 0.30, 0.052, 0.0), (6, 0.19, 0.046, 0.013), (4, 0.10, 0.040, 0.026))):
             for i in range(count):
-                t = i / max(1, count - 1); a = math.radians(8 + 104 * t); root = Vector((s * (0.035 + 0.045 * math.sin(a)), 0.109 + back, 0.165 + 0.055 * math.cos(a))); l = long * (0.72 + 0.42 * math.sin(math.pi * (0.25 + 0.6 * (1 - t)))) ; d = Vector((s * math.sin(a), 0.22, math.cos(a))).normalized()
+                t = i / max(1, count - 1); a = math.radians(26 + 88 * t); up = max(0.0, math.cos(a)); root = Vector((s * (0.035 + 0.045 * math.sin(a)), 0.109 + back + 0.034 * up, 0.165 + 0.055 * math.cos(a))); l = long * (0.72 + 0.42 * math.sin(math.pi * (0.25 + 0.6 * (1 - t)))) ; d = Vector((s * math.sin(a), 0.22 + 0.80 * up, math.cos(a))).normalized()  # the upper ones lean back, behind long hair
                 n = Vector((0, 1, 0)); n = (n - d * n.dot(d)).normalized(); x = n.cross(d)  # flat side to the back
                 q = Matrix(((x.x, n.x, d.x, 0), (x.y, n.y, d.y, 0), (x.z, n.z, d.z, 0), (0, 0, 0, 1))); q.translation = root + d * l * 0.5
                 bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=8, radius=1); m.add(bm, 'Cloth', ('#ffffff', '#eef3fb', '#dfe9f7')[row], q @ scale(wide * 0.62, 0.009, l * 0.55), smooth=80, alpha=0.0)
