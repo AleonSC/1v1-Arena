@@ -29,6 +29,13 @@ namespace Fold.Sim
         /// <summary>How long an online joiner's throw may take to get here.</summary>
         public const float Patience = 0.4f;
 
+        // Gusts: once a plane is on its way, its player can only blow at it. How many there are at once, the seconds until there is
+        // one more, how long each blows, how soon the next can follow, and for how long none can after the throw.
+        public const int Gusts = 3;
+        public const float GustRefill = 3f, GustSeconds = 0.8f, GustGap = 0.45f, GustDeaf = 0.35f;
+        /// <summary>How hard they blow to the side, up and down, on screen; and how far one from the side tips the plane over, in radians a second.</summary>
+        public const float GustSide = 5f, GustLift = 2.5f, GustSink = 10f, GustLean = 0.4f;
+
         // The balcony, on top of the tower. Player 1 stands on the left.
         public const float Floor = 100f, Stand = 1.7f, StandOut = 3.7f, Rail = 5f, RailHigh = 1f, Hand = 1.55f, BalconyHalf = 8f;
         /// <summary>How far below the streets the water of the harbour is, and how high the edge around a roof.</summary>

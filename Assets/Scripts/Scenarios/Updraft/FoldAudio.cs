@@ -76,6 +76,8 @@ namespace Fold
                 case Happening.Opened: if ((int)m.What == (int)Phase.Air) Shot(FoldNoise.Open, 0.75f, 0f, 1f, 0f); break;
                 case Happening.Winding: Shot(FoldNoise.Draw, 0.35f * near, pan); break;
                 case Happening.Thrown: Shot(FoldNoise.Throw, (0.4f + 0.45f * m.What) * near, pan, 0.85f + 0.3f * m.What); break;
+                case Happening.Blown: Shot(FoldNoise.Gust, 0.75f * near, pan, 1f, 0.08f); break;
+                case Happening.Breathless: if (near == 1f) Shot(FoldNoise.Empty, 0.4f, pan); break;
                 case Happening.Bumped: Shot(FoldNoise.Bump, Mathf.Clamp01(0.45f + 0.06f * m.What) * near, pan); break;
                 case Happening.Landed:
                     Shot(game.Planes[m.Who].Ground == Ground.Water ? FoldNoise.Splash : FoldNoise.Land, 0.7f * near, pan);

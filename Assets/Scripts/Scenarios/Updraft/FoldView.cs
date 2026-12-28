@@ -103,6 +103,14 @@ namespace Fold
         /// <summary>The camera that shows player p's plane, or null.</summary>
         public Camera Eye(int p) => game.Phase != Phase.Air ? Cam : viewer < 0 ? Cams[p] : p == Watched ? Cams[p] : null;
 
+        /// <summary>Where player p's plane is in the picture, measured like Controls.Pointer.</summary>
+        public Vector2 Spot(int p)
+        {
+            var cam = Cams[p];
+            var at = cam.WorldToViewportPoint(sides[p].Shown);
+            return new Vector2((at.x - 0.5f) * cam.aspect, at.y - 0.5f);
+        }
+
         // ---------------------------------------------------------------- what happens
 
         public void React(Game g, Moment m)
@@ -123,6 +131,11 @@ namespace Fold
                 case Happening.Thrown:
                     s.Gone = 0f; s.Shake = 0.25f + 0.5f * m.What; s.Path.Clear();
                     for (int i = 0; i < 10; i++) air.Puff(m.At + Random.insideUnitSphere * 0.2f, Random.insideUnitSphere * 0.8f, 0.10f, 0.35f, 0.5f, new Color(1f, 0.93f, 0.84f), 0.10f + 0.10f * m.What, FoldAir.Steam, 0f, 3f, true);
+                    break;
+                case Happening.Blown:
+                    // Out of nowhere, past the plane.
+                    var way = g.Seats[m.Who].Breath.Last.Way;
+                    for (int i = 0; i < 8; i++) air.Puff(s.Shown - way * Random.Range(1f, 2.2f) + Random.insideUnitSphere * 0.5f, way * Random.Range(4f, 8f) + Along(g.Planes[m.Who]), 0.14f, 0.7f, Random.Range(0.4f, 0.8f), new Color(1f, 0.96f, 0.90f), 0.13f, FoldAir.Steam, 0f, 1.2f);
                     break;
                 case Happening.Bumped:
                     s.Shake = Mathf.Max(s.Shake, 0.6f);
@@ -151,6 +164,29 @@ namespace Fold
                     sides[m.Who].Mood = 1f; sides[1 - m.Who].Mood = -1f; cheer = 0.001f;
                     Confetti(new Vector3(0f, Rules.Floor + 3.4f, 2.6f), 170, 2.6f, m.Who);
                     break;
+            }
+        }
+
+        /// <summary>The way a plane goes, on screen: so that what is blown at it stays with it.</summary>
+        static Vector3 Along(in Fold.Sim.Plane plane) => plane.Body.Vel * Rules.Pace;
+
+        /// <summary>A player's gust: streaks that shoot past their plane, for as long as it blows.</summary>
+        void Gust(int p, Vector3 at, in Puff puff)
+        {
+            const int Streaks = 11;
+            const float Reach = 2.6f, Long = 1.5f;
+            float since = puff.Tick == 0 ? -1f : (game.Tick - puff.Tick) * Rules.Dt / Rules.GustSeconds;
+            if (since < 0f || since > 1f) return;
+            Vector3 way = puff.Way.normalized, side = Vector3.Cross(way, Mathf.Abs(way.y) > 0.8f ? Vector3.forward : Vector3.up).normalized, up = Vector3.Cross(side, way);
+            var c = Color.Lerp(Make.PlayerColors[p], Color.white, 0.75f);
+            for (int i = 0; i < Streaks; i++)
+            {
+                // Each a little later than the last, all round the plane.
+                float t = (since - 0.45f * i / Streaks) / 0.55f;
+                if (t <= 0f || t >= 1f) continue;
+                float round = i * 2.4f + puff.Tick, off = 0.25f + 0.75f * Mathf.Repeat(i * 0.618f, 1f), head = Mathf.Lerp(-Reach, Reach, t);
+                Vector3 line = at + side * (Mathf.Cos(round) * off) + up * (Mathf.Sin(round) * off * 0.7f), tip = line + way * head, tail = line + way * Mathf.Max(-Reach, head - Long);
+                air.Line(tail, tip, way, way, 0.004f, 0.022f, c, 0f, 0.55f * Mathf.Sin(t * Mathf.PI));
             }
         }
 
@@ -259,6 +295,7 @@ namespace Fold
             s.Shown = s.Plane.Root.position;
             s.Plane.Shown = !party;
             if (thrown && !party) Trail(p, s, plane);
+            if (plane.State == State.Fly) { Gust(p, s.Shown, seat.Breath.Last); Gust(p, s.Shown, seat.Breath.Before); }
         }
 
         /// <summary>

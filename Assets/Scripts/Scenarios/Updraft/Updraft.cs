@@ -5,7 +5,8 @@ using UnityEngine;
 
 /// <summary>
 /// Two players on a balcony at the top of a skyscraper, each with one sheet of paper. Both fold a plane, both throw it out over the
-/// town, and then the air decides: how far it goes, how long it stays up and where it comes down is the score.
+/// town, and then it is up to the air. All they can still do is blow a gust at it now and then. How far it goes, how long it stays
+/// up and where it comes down is the score.
 ///
 /// The game itself is in Sim/ (no scene objects, 240 steps a second): a real sheet of paper, the air on every part of it, and the
 /// wind around the houses. Everything on screen is in FoldView. Online, the joiner runs the same game and is put right by the
@@ -17,29 +18,31 @@ public class Updraft : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "Behind your plane",
-        Goal = "Fold a better paper plane than your rival, and throw it.",
+        Goal = "Fold a better paper plane than your rival, throw it, and nudge it along.",
         TimeUp = "Most points wins",
         Rules = new[]
         {
             ("Fold", "Six settings. A test glide shows each change, and says what to fix."),
             ("Throw", "Aim, hold to wind up, let go. Too long and your hand shakes."),
+            ("Gusts", $"Once it flies, blow at it from any side. You have {Rules.Gusts}, and they come back."),
             ("Wind", "Birds circle where warm air rises. Behind tall houses it's rough."),
-            ("Points", $"{Rules.PerMetre:0} a metre, {Rules.PerSecond:0} a second in the air, plus tricks and close shaves."),
-            ("Marked roofs", $"Land on one for {Rules.Marked[0]} to {Rules.Marked[2]} points, double inside the ring."),
+            ("Points", $"{Rules.PerMetre:0} a metre, {Rules.PerSecond:0} a second, plus tricks. Landing on a marked roof: {Rules.Marked[0]} to {Rules.Marked[2]}, double inside the ring."),
         },
         Controls = Controls.SoloMachine
             ? new[]
             {
                 new Briefing.Binding("Choose a setting", "[W] [S] or [Mouse]", "[W] [S] or [Mouse]", "[Left stick]"), new Briefing.Binding("Change it", "[A] [D] or [Click]", "[A] [D] or [Click]", "[Left stick]"),
                 new Briefing.Binding("Done folding", "[Space]", "[Space]", "[A]"), new Briefing.Binding("Aim", "[Mouse] or [W] [A] [S] [D]", "[Mouse] or [W] [A] [S] [D]", "[Left stick]"),
-                new Briefing.Binding("Throw (hold, let go)", "[Click] or [Space]", "[Click] or [Space]", "[A]"), new Briefing.Binding("Watch rival's plane", "[Space]", "[Space]", "[A]"),
+                new Briefing.Binding("Throw (hold, let go)", "[Click] or [Space]", "[Click] or [Space]", "[A]"), new Briefing.Binding("Blow a gust", "[W] [A] [S] [D] or [Click]", "[W] [A] [S] [D] or [Click]", "[Left stick]"),
+                new Briefing.Binding("Watch rival's plane", "[Space]", "[Space]", "[A]"),
                 new Briefing.Binding("Music", "[M]", "[M]", ""),
             }
             : new[]
             {
                 new Briefing.Binding("Choose a setting", "[W] [S]", "[Up] [Down]", "[Left stick]"), new Briefing.Binding("Change it", "[A] [D]", "[Left] [Right]", "[Left stick]"),
                 new Briefing.Binding("Done folding", "[Space]", "[Enter]", "[A]"), new Briefing.Binding("Aim", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-                new Briefing.Binding("Throw (hold, let go)", "[Space]", "[Enter]", "[A]"), new Briefing.Binding("Music", "[M]", "[M]", ""),
+                new Briefing.Binding("Throw (hold, let go)", "[Space]", "[Enter]", "[A]"), new Briefing.Binding("Blow a gust", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
+                new Briefing.Binding("Music", "[M]", "[M]", ""),
             },
     };
 
@@ -166,10 +169,28 @@ public class Updraft : Scenario
         }
         pad.Push = new Vector2((Controls.Held(p, Controls.Right) ? 1f : 0f) - (Controls.Held(p, Controls.Left) ? 1f : 0f), (Controls.Held(p, Controls.Up) ? 1f : 0f) - (Controls.Held(p, Controls.Down) ? 1f : 0f));
         pad.Hold = Controls.Held(p, Controls.Action);
+        if (game.Thrown(p)) Blow(p, ref pad);
         if (viewer == p)
         {
             Look(p, ref pad);
             if (game.Phase == Phase.Air && game.Thrown(p) && act) view.Switch();
+        }
+    }
+
+    /// <summary>
+    /// Each press of a direction is one gust that way, and holding another one as well makes it go between the two. A click blows
+    /// from the plane towards the mouse. Not while they watch the other plane: they couldn't see what it does.
+    /// </summary>
+    void Blow(int p, ref Pad pad)
+    {
+        if (viewer >= 0 && view.Watched != p) return;
+        if (Controls.Pressed(p, Controls.Left) || Controls.Pressed(p, Controls.Right) || Controls.Pressed(p, Controls.Up) || Controls.Pressed(p, Controls.Down)) pad.Blow = pad.Push;
+        if (viewer != p || !Controls.Pointer(p, out _, clicks)) return;
+        foreach (var e in clicks)
+        {
+            if (!e.Down) continue;
+            var way = e.Pos - view.Spot(p);
+            if (way.sqrMagnitude > 0.0009f) pad.Blow = way.normalized;
         }
     }
 

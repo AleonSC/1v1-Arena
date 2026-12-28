@@ -4,10 +4,13 @@ namespace Fold.Sim
 {
     /// <summary>
     /// The bot. It folds the way a player would, only in its head: it throws one plane after another out over the town, in the
-    /// wind as it is forecast, and keeps the best. The better it is, the more it tries and the less its hand shakes.
+    /// wind as it is forecast, and keeps the best. The better it is, the more it tries and the less its hand shakes. Once its plane
+    /// is on its way, it asks itself now and then what a gust from each side would do to the rest of the flight.
     /// </summary>
     public sealed class Brain
     {
+        /// <summary>How many steps of a flight it thinks of in each step of the game.</summary>
+        const int Sight = 24;
         readonly Game game;
         readonly int me;
         readonly float skill;
@@ -18,6 +21,11 @@ namespace Fold.Sim
         float most = -1f, change, wait, off = -1f;
         int flights, left;
         Vector2 aim;
+        // What it thinks of while its plane flies: from where, which gust it is at, and the best so far.
+        static readonly Vector2[] pushes = { Vector2.zero, Vector2.left, Vector2.right, Vector2.up, Vector2.down };
+        Plane here;
+        int since, push = -1, pick;
+        float lead, rest, plain, gain;
 
         public Brain(Game game, int me, float skill, int seed)
         {
@@ -55,7 +63,8 @@ namespace Fold.Sim
                 if (left <= 0 || game.Clock < 6f) pad.Act = game.Age > 8f;
                 return pad;
             }
-            if (game.Phase != Phase.Air || game.Thrown(me)) return pad;
+            if (game.Phase != Phase.Air) return pad;
+            if (game.Thrown(me)) { pad.Blow = Blow(); return pad; }
             if (off < 0f) Plan();
             wait -= Rules.Dt;
             // Slows down as it comes near.
@@ -98,6 +107,40 @@ namespace Fold.Sim
             float worth = score.Total - (score.Ring ? score.Landing * 0.4f : 0f);
             if (worth > most) { most = worth; best = tried; how = with; }
             trial = null;
+        }
+
+        /// <summary>
+        /// Flies the rest of the way in its head, a bit in every step: once as it is, then once with a gust to each side. It blows the
+        /// best one, if that is worth it, at the moment it had in mind all along.
+        /// </summary>
+        Vector2 Blow()
+        {
+            if (push < 0)
+            {
+                trial = null;
+                rest -= Rules.Dt;
+                if (rest > 0f || !Game.Blowable(game.Planes[me]) || game.Seats[me].Breath.Now(game.Tick) < 1f) return Vector2.zero;
+                here = game.Planes[me]; since = game.Tick; push = 0; pick = 0; lead = gain = 0f;
+            }
+            if (push < pushes.Length)
+            {
+                if (trial == null) trial = new Trial(game.Crafts[me], game.City, game.Wind, here, since, push == 0 ? Vector3.zero : Puff.Seen(pushes[push], here.Body), lead);
+                trial.Run(Sight);
+                if (!trial.Done) return Vector2.zero;
+                var score = Score.Of(trial.Plane, game.City);
+                float worth = score.Total - (score.Ring ? score.Landing * 0.25f : 0f);
+                // The way that is left says how long it will take to think of the others.
+                if (push == 0) { plain = worth; lead = 0.1f + trial.Steps * pushes.Length / Sight * Rules.Dt * 1.1f; }
+                else if (worth - plain > gain) { gain = worth - plain; pick = push; }
+                push++; trial = null;
+                return Vector2.zero;
+            }
+            if ((game.Tick - since) * Rules.Dt < lead) return Vector2.zero;
+            push = -1;
+            rest = Range(0.1f, By(5f, 0.6f));
+            // Someone who isn't good at it often blows the wrong way.
+            if (random.NextDouble() < By(0.45f, 0f)) return pushes[random.Next(1, pushes.Length)];
+            return gain > By(12f, 5f) ? pushes[pick] : Vector2.zero;
         }
 
         int Pick(float about, float wide) => Mathf.RoundToInt(about + Off(wide));

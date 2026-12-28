@@ -57,7 +57,7 @@ namespace Fold.Sim
         }
     }
 
-    public enum Happening : byte { Moved, Changed, Done, Undone, Opened, Winding, Thrown, Bumped, Landed, Loop, Roll, Shave, Counted, Won }
+    public enum Happening : byte { Moved, Changed, Done, Undone, Opened, Winding, Thrown, Bumped, Landed, Loop, Roll, Shave, Counted, Won, Blown, Breathless }
 
     /// <summary>Something that is heard or seen once. Who: the player.</summary>
     public struct Moment
@@ -86,14 +86,18 @@ namespace Fold.Sim
         /// <summary>How high it is, and how high its speed could still take it.</summary>
         static float Height(in Body b) => b.At.y + b.Vel.sqrMagnitude / (2f * Rules.Gravity * Rules.Big);
 
-        /// <summary>One step of dt seconds of the game. time: of the wind, in the planes' own time.</summary>
-        public static void Step(ref Plane p, Craft craft, City city, Wind wind, float time, float dt, bool gusts, int who, List<Moment> moments)
+        /// <summary>One step of dt seconds of the game. time: of the wind, in the planes' own time. puff: what the player blows on top of that.</summary>
+        public static void Step(ref Plane p, Craft craft, City city, Wind wind, float time, float dt, bool gusts, int who, List<Moment> moments, in Air puff = default)
         {
             if (p.State == State.Hand || p.State == State.Down) return;
             if (p.State == State.Slide) { Slide(ref p, city, dt); return; }
             var was = p.Body;
             var air = wind == null ? default : wind.Feel(p.Body.At, time, gusts);
+            bool blown = puff.Move != Vector3.zero;
+            if (blown) { air.Move += puff.Move; air.X += puff.X; air.Y += puff.Y; air.Z += puff.Z; }
             Flight.Step(ref p.Body, craft, air, dt * Rules.Pace);
+            // Height that the player gave it isn't won from the air.
+            if (blown) p.Low += Mathf.Max(0f, Height(p.Body) - Height(was));
             p.Time += dt;
             p.Hurt -= dt;
             Tricks(ref p, air, dt * Rules.Pace, who, moments);
