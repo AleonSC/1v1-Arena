@@ -76,8 +76,6 @@ namespace Loops.Sim
         // An ambush: a push that a past self is about to repeat. Where it starts, which way it goes, and how soon
         public Vector2 AimAt;
         public float AimYaw, Aim = -9f;
-        /// <summary>How many pushes of theirs have come up in this loop.</summary>
-        public int Pushes;
 
         /// <summary>It is about to come, or on its way: whoever stands there gets hit.</summary>
         public bool Aims => Aim > -Rules.Lunge;

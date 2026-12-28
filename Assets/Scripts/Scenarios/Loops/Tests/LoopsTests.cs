@@ -278,13 +278,13 @@ namespace Loops.Tests
         }
 
         [Test]
-        public void OnlyTheFirstPushesOfALoopStayBehind()
+        public void EveryPushStaysBehind()
         {
             var v = Trapped(8);
             int aims = 0, all = 0; bool was = false, on = false;
             Run(v, Rules.Loop, null, null, () => { var s = v.Past[0][0]; bool a = s.Shoves && s.Aims, b = s.Shoves; if (a && !was) aims++; if (b && !on) all++; was = a; on = b; });
             Assert.Greater(all, 4);
-            Assert.AreEqual(Rules.Ambushes, aims);
+            Assert.AreEqual(all, aims);
         }
 
         [Test]
@@ -405,7 +405,7 @@ namespace Loops.Tests
         [Test]
         public void AmbushesDontStopEverything()
         {
-            int out_ = 0, loops = 0;
+            int out_ = 0, loops = 0, hits = 0, ambushes = 0;
             for (int seed = 1; seed <= 30; seed++)
             {
                 var v = new Voyage(seed * 13);
@@ -415,13 +415,16 @@ namespace Loops.Tests
                     var me = v.Live[0];
                     var at = new Vector2(Deck.LaneX, Deck.DoorZ - 2.4f);
                     var s = (at - me.At).magnitude > 0.6f && me.At.y < 13f ? To(v, 0, at.x, at.y) : Stick.From(Vector2.zero, me.Wait <= 0f && me.At.y > 15f ? 180f : 0f, v.T % 2);
-                    v.Step(s, Obey(v, guide, 1)); v.Events.Clear();
+                    v.Step(s, Obey(v, guide, 1));
+                    foreach (var e in v.Events) if (e.Kind == Ev.Hit && e.Who == 1) { hits++; if (e.N < v.Loop) ambushes++; }
+                    v.Events.Clear();
                     guide.Watch(v);
                 }
                 if (v.Escaped && v.Winner == 1) { out_++; loops += v.Loop; }
             }
-            TestContext.Out.WriteLine(out_ + " of 30 out, in " + loops / (float)Mathf.Max(1, out_));
+            TestContext.Out.WriteLine(out_ + " of 30 out, in " + loops / (float)Mathf.Max(1, out_) + " loops, hit " + hits + " times, " + ambushes + " by echoes");
             Assert.Greater(out_, 20);
+            Assert.Greater(ambushes, 30, "or it proves nothing");
         }
 
         // ---------------------------------------------------------------- the end

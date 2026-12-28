@@ -25,8 +25,7 @@ namespace Loops.Sim
         public const int HitsFrom = 3, HitsTo = 17; // steps into it
         public const float Reach = 1.15f, Broad = 0.62f; // how far ahead, and how far to either side
         public const float Down = 1.5f, Safe = 1.1f, Knock = 7.5f;
-        /// <summary>How many of a self's pushes stay behind as an ambush: the first ones of its loop. The floor shows them this long before.</summary>
-        public const int Ambushes = 2;
+        /// <summary>Every push stays behind as an ambush. The floor shows it this long before. Less than from one push to the next.</summary>
         public const float Warns = 1.0f;
         /// <summary>How far one goes, with whoever is just in reach at the end of it.</summary>
         public const float Lunges = 3.3f;

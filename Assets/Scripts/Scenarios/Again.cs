@@ -25,7 +25,7 @@ public class Again : Scenario
             ("20 seconds", "Then the ship starts again, and your echo does everything you just did. Nothing can stop it."),
             ("Help yourself", "Loop 1: hold the lever. Loop 2: your echo holds it, so run through the door."),
             ("Four in a row", "Lever, plate, shutter, wheel. The line at the top says what to do next."),
-            ("Ambush", "Your first two shoves of a loop come back every loop. Red on the floor: here comes theirs."),
+            ("Ambush", "Every shove of yours comes back in every loop. Red on the floor: here comes theirs."),
             ("Remember", "Their echoes open doors for you too. Fires and the loose tank: the same in every loop."),
         },
         Controls = new[]

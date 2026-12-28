@@ -91,7 +91,7 @@ namespace Loops.Sim
                     var o = Past[p][i];
                     o.At = Deck.Bunk(p); o.Speed = Vector2.zero; o.Yaw = 0f; o.Safe = 0f;
                     o.Do(Act.Run);
-                    o.Aim = -9f; o.Pushes = 0;
+                    o.Aim = -9f;
                     for (int t = 0; t < Warned; t++) Expect(o, t, t);
                 }
             }
@@ -176,7 +176,7 @@ namespace Loops.Sim
         /// <summary>If they push somebody then, it will be an ambush. t: which step, soon: how many steps from now.</summary>
         void Expect(Self s, int t, int soon)
         {
-            if (!Judge || t >= Rules.Ticks || s.Notes[t].Act != Act.Shove || s.Notes[t].Since != 0 || ++s.Pushes > Rules.Ambushes) return;
+            if (!Judge || t >= Rules.Ticks || s.Notes[t].Act != Act.Shove || s.Notes[t].Since != 0) return;
             s.Aim = soon * Rules.Frame; s.AimAt = s.Notes[t].At; s.AimYaw = s.Notes[t].Yaw;
         }
 

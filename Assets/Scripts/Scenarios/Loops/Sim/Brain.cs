@@ -10,6 +10,8 @@ namespace Loops.Sim
     public sealed class Brain
     {
         const float dt = Rules.Frame;
+        /// <summary>How many ambushes it leaves in a loop, at most.</summary>
+        const int Traps = 3;
         static readonly float[] before = { Deck.DoorZ - 0.75f, Deck.GapFrom - 0.35f, Deck.ShutterZ - 0.75f }, behind = { Deck.DoorZ + 0.75f, Deck.GapTo + 0.4f, Deck.ShutterZ + 0.75f }, station = { Deck.LeverZ, Deck.PlateZ, Deck.HoldZ };
 
         readonly float skill;
@@ -37,7 +39,7 @@ namespace Loops.Sim
             if (v.Phase != Phase.Run) { loop = -1; return Stick.From(Vector2.zero, me.Yaw, 0); }
             if (loop != v.Loop)
             {
-                loop = v.Loop; left = Rules.Ambushes; trapAt = -1f; think = 0f; until = -1f; yaw = me.Yaw; late = 0f; pushAt = 0f;
+                loop = v.Loop; left = Traps; trapAt = -1f; think = 0f; until = -1f; yaw = me.Yaw; late = 0f; pushAt = 0f;
                 start = Any(0.05f, By(1.3f, 0.25f)); mean = Chance(By(0.35f, 0.85f)); lazy = Chance(By(0.45f, 0.05f));
                 for (int i = 0; i < 3; i++) { held[i] = broken[i] = false; side[i] = who; }
             }
