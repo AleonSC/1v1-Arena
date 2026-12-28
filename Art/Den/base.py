@@ -141,7 +141,7 @@ def pane():
     far = lambda i: op('DIVIDE', op('SUBTRACT', gap[i], e[i]), op('MAXIMUM', op('SUBTRACT', p[i], e[i]), 1e-3)); t = pick(far(0), far(2))
     way = [op('SUBTRACT', op('MULTIPLY_ADD', op('SUBTRACT', p[i], e[i]), t, e[i]), op('MULTIPLY', op('ADD', gap[i], e[i]), 0.5) if i != 1 else op('MULTIPLY_ADD', op('SUBTRACT', e[1], 2.05), 0.3, gap[1])) for i in range(3)]
     flat = op('SQRT', op('ADD', op('MULTIPLY', way[0], way[0]), op('MULTIPLY', way[2], way[2]))); deg = 180 / math.pi
-    u = op('DIVIDE', op('ADD', op('MULTIPLY', op('ARCTAN2', way[0], way[2]), deg), 85.0), 255.0); v = op('DIVIDE', op('ADD', op('MULTIPLY', op('ARCTAN2', way[1], flat), deg), 24.0), 56.0)
+    u = op('DIVIDE', op('ADD', op('MULTIPLY', op('ARCTAN2', way[0], way[2]), deg), 85.0), 255.0); v = op('DIVIDE', op('ADD', op('MULTIPLY', op('ARCTAN2', way[1], flat), deg), 24.0), 84.0)
     tex = node('TexImage', node('CombineXYZ', u, v, 0.0).outputs[0], extension='EXTEND'); tex.image = image('Outside')
     nt.links.new(node('Emission', tex.outputs[0], 0.6).outputs[0], node('OutputMaterial').inputs[0]); return m
 

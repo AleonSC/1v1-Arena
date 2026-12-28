@@ -12,7 +12,7 @@ pip install bpy==5.3.1 numpy scipy pillow xatlas
 | A picture or pattern (`textures.py`) | `python3 textures.py Rug Posters` | seconds |
 | The pictures in the catalogue, the money or the stamp (`shop.py`) | `python3 shop.py photos`, then `python3 shop.py sheet`; for the food `python3 shop.py snacks` | photos: minutes, the others: seconds |
 | The menu on the TV: its sunset, or a game's pixel picture (`tv.py`) | `python3 tv.py sky`, `python3 tv.py covers` (needs the .NET SDK, not Blender) | seconds |
-| What you see through the window and the front door (`outside.py`) | `python3 outside.py` (a quick try into `work/`: `python3 outside.py 4 24`) | 10 minutes on 4 cores |
+| What you see through the window and the front door (`outside.py`) | `python3 outside.py` (a quick try into `work/`: `python3 outside.py 4 24`) | 20 minutes on 4 cores |
 | Furniture, toys and what fills the holes in the bedroom's walls (`furniture.py`, `toys.py`, `bedroom.py`) | `python3 export.py Furniture Toys Bedroom`, then their photos: `python3 furniture.py sheet` | seconds; photos: minutes |
 | The room, its lamps or what stands in it (`room.py`, `nook.py`, `hall.py`, `kitchen.py`, `cabinet.py`, `props.py`) | the steps below | 40 minutes on 4 cores |
 | The poses (`Den/Sim/Stance*.cs`) | nothing here, but see that no arm goes through anybody: [below](#the-characters) | seconds |
@@ -30,7 +30,7 @@ python3 light.py air       # the light on whoever walks about
 
 - `work/` (not in git) keeps `den.blend`, to open in Blender. Set `DEN_WORK` to put it elsewhere.
 - Every mesh is named `Part_Material`, and the game finds parts by that. `base.py` and `DenLook.cs` hold the same table of materials.
-- **Outside** is one picture, `Outside.png`: the street in front and the town below the window, modelled in `outside.py`. It surrounds the room, and `Den.cginc` (`Yonder`) looks up in it which way you look, so it moves like something far away. Its alpha is how much stays still: neighbours' TVs, stars and fireflies flicker where it's low.
+- **Outside** is one picture, `Outside.png`: the street in front and the town below the window, modelled in `outside.py`. It surrounds the room, and `Den.cginc` (`Yonder`) looks up in it which way you look, so it moves like something far away. Through somebody's own eyes it does another sum (`Ahead`): the picture stands on a stage round the house, so that it's right from anywhere in the room, up close to the glass too. Its alpha is how much stays still: neighbours' TVs, stars and fireflies flicker where it's low.
   - The glass and the opening behind the porch are `Sky()` in `room.py`. After a change to only that, `python3 light.py sky` puts it into `Room.fbx` and the light can stay as it is.
   - `python3 look.py door open` or `python3 look.py window` shows it from the room.
 - **The wall behind the camera** (`near()` in `room.py`, parts named `Near_*`) is only shown once the room has been turned: `DenRoom.cs` hides it while the camera stands outside, and `Den/Sim/Lookout.cs` keeps what's next to it out of the picture. The bedroom's has its near wall missing too, and `Lookout.cs` does the same there. To arrange it the camera stands further back than that, so while it's outside the bedroom's other walls, floor and ceiling go on past the missing one (`Past` in `Shell.cs`). The kitchen's near wall belongs to it too.

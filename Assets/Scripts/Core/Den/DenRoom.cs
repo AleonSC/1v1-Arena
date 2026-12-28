@@ -12,8 +12,9 @@ namespace Den
     {
         public enum Shot { Room, Tv, Wardrobe, Table, Shelf, Arcade, Fridge, Parcel, Door, Arrange, Track }
 
-        /// <summary>Something else is in front of the whole picture, so there's no need to draw the room.</summary>
-        public bool Covered { set { if (cam.enabled == value) cam.enabled = !value; } }
+        /// <summary>Something else is all there is to see: the face-off's stage, which stands right where the room is. Then the room, with everything in it, has to be out of the way.</summary>
+        public bool Covered { set { if (covered != value) { covered = value; root.SetActive(here && !covered); } } }
+        bool here = true, covered;
         /// <summary>What the room's own picture shows: one of the rooms, or all of it from further away.</summary>
         enum View { Room, Nook, Kitchen, Hall, Bedroom, Both }
 
@@ -208,8 +209,8 @@ namespace Den
 
         public bool Shown
         {
-            get => root.activeSelf;
-            set { if (root.activeSelf != value) { root.SetActive(value); placed = false; Split(0); } }
+            get => here;
+            set { if (here != value) { here = value; root.SetActive(here && !covered); placed = false; Split(0); } }
         }
 
         /// <summary>The cups on the board: what this player has won.</summary>
@@ -272,6 +273,7 @@ namespace Den
             Kitchen.Step(party, Kids, t, dt);
             treats.Step(party, Kids, t, dt);
             for (int v = 0; v < Views; v++) See(party, v, dt);
+            Outdoors(Mathf.MoveTowards(own, Views > 0 ? 1f : 0f, dt / 0.45f));
 
             float open = Q.Ease(party.Door);
             door.localRotation = Quaternion.Euler(0f, Floor.DoorTurn * open, 0f);
@@ -377,7 +379,10 @@ namespace Den
             var g = party.Guests[p];
             Vector3 from = Snap.From(g.Lens, Kids[p].Neck, g.Yaw, g.Pitch), way = Snap.Way(g.Lens, g.Yaw, g.Pitch);
             bool outside = !walled;
+            float seen = own;
+            root.SetActive(true);
             Walls(true);
+            Outdoors(1f);
             if (g.Lens == Lens.Eye) Kids[p].Shown = false; // it looks out of their head
             Polaroid.Taking(true, from);
             shutter.transform.SetPositionAndRotation(from, Quaternion.LookRotation(way));
@@ -401,8 +406,15 @@ namespace Den
             Polaroid.Taking(false, from);
             Kids[p].Shown = true;
             if (outside) Walls(false);
+            Outdoors(seen);
+            root.SetActive(here && !covered);
             return picture;
         }
+
+        float own;
+        /// <summary>Whether what's outside looks the way it does from right there, through somebody's own eyes, or from up where the room's camera hangs: 1 or 0, or on the way. See Yonder in Den.cginc.</summary>
+        void Outdoors(float how) => Shader.SetGlobalFloat(ownEyes, Q.Ease(own = how));
+        static readonly int ownEyes = Shader.PropertyToID("_DenOwn");
 
         /// <summary>Where the picture's frame is for whoever aims in this view, in pixels from the top left.</summary>
         public Rect Frame(int view)
@@ -481,6 +493,7 @@ namespace Den
             {
                 // From wherever the camera is, unless the room has only just come on the screen.
                 into = placed && n == 1 ? 0f : 1f;
+                if (into >= 1f) own = 1f;
                 fromAt = cam.transform.position; fromTurn = cam.transform.rotation; fromFov = cam.fieldOfView;
             }
             else if (n > 0 && (n != was || seers[0] != first)) into = 1f;
@@ -695,7 +708,7 @@ namespace Den
             through = whose;
             float edge = view == View.Kitchen ? Floor.KitchenLeft : -Floor.Wide;
             bool cut = !placed;
-            if (cut) { placed = true; at = toAt; look = toLook; fov = toFov; atSpeed = lookSpeed = Vector3.zero; keep = kept; left = edge; }
+            if (cut) { own = 0f; placed = true; at = toAt; look = toLook; fov = toFov; atSpeed = lookSpeed = Vector3.zero; keep = kept; left = edge; }
             float time = shot == Shot.Room ? Mathf.Lerp(0.42f, 0.07f, Mathf.Clamp01(turning * 4f)) : 0.34f;
             turning = Mathf.Max(0f, turning - dt);
             at = Vector3.SmoothDamp(at, toAt, ref atSpeed, time, 50f, Mathf.Max(dt, 1e-4f));
