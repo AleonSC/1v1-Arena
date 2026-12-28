@@ -60,26 +60,34 @@ namespace Den
         float rise, turning;
         View view;
         View side;                                           // the camera is where you see that room from
+        View saw;                                            // what the picture was of a frame ago
+        bool beside = true;                                  // it went into the kitchen without a cut
         readonly View[] where = new View[Party.Most];        // which room they're in
         bool split;                                          // ours are in more than one room, down the hallway too
         float ajar;                                          // how far the closet is open, 0 to 1
         readonly float[] ahead = new float[Party.Most];      // which way is up for whoever walks
 
-        /// <summary>The room's picture is of the nook, from the other side.</summary>
+        /// <summary>The room's picture is of the nook.</summary>
         public bool AtNook => view == View.Nook;
-        /// <summary>It's of the hallway, from the living room, or of the bedroom, from where its near wall is missing.</summary>
+        /// <summary>It's of the hallway, or of the bedroom.</summary>
         public bool AtHall => view == View.Hall;
         public bool AtBedroom => view == View.Bedroom;
-        /// <summary>It's of one of the other rooms, where nothing turns it.</summary>
-        public bool Fixed => view != View.Room && view != View.Both;
 
-        /// <summary>Turns the room for whoever looks at it. x, y: see Controls.LocalSwing.</summary>
+        /// <summary>Turns the room for whoever looks at it, and with it all the others: a way on the screen is the same one in all of them. x, y: see Controls.LocalSwing.</summary>
         public void Swing(Vector2 by)
         {
             if (by == Vector2.zero) return;
             Yaw = Mathf.Repeat(Yaw + by.x + 180f, 360f) - 180f;
             rise = Mathf.Clamp(rise + by.y * 0.022f, -1.1f, 0.75f);
             turning = 0.5f;
+        }
+
+        /// <summary>Back to how the room is seen before anybody turns it, with a cut: all the way round everybody would get dizzy.</summary>
+        public void Straighten()
+        {
+            if (Yaw == 0f && rise == 0f) return;
+            Yaw = rise = turning = 0f;
+            if (Views == 0) placed = false; // through their own eyes nobody has seen it turned
         }
 
         /// <summary>A way on the screen, up being away from the camera, as a way on the floor.</summary>
@@ -114,14 +122,13 @@ namespace Den
         public Rect Pane(int view) => Views < 2 ? new Rect(0f, 0f, Screen.width, Screen.height) : new Rect(Screen.width * 0.5f * view, 0f, Screen.width * 0.5f, Screen.height);
 
         /// <summary>
-        /// Where a player's keys or stick take their guest. If the picture jumps while they walk, up stays what it was until they let go:
-        /// otherwise they'd walk right back out of the nook, and in, and out.
+        /// Where a player's keys or stick take their guest. All rooms are turned alike, so that's the same in each of them. If the picture does jump
+        /// while they walk, out of their own eyes, up stays what it was until they let go.
         /// </summary>
         public Vector2 Across(int p, Vector2 stick)
         {
             if (ViewOf(p) >= 0) return Turned(stick, ahead[p] = gazes[p].Yaw + (selfies[p] ? 180f : 0f));
-            float now = AtNook || AtHall ? 180f : Fixed ? 0f : Yaw;
-            if (stick.sqrMagnitude < 0.02f || Mathf.Abs(Mathf.DeltaAngle(now, ahead[p])) < 60f) ahead[p] = now;
+            if (stick.sqrMagnitude < 0.02f || Mathf.Abs(Mathf.DeltaAngle(Yaw, ahead[p])) < 60f) ahead[p] = Yaw;
             return Turned(stick, ahead[p]);
         }
 
@@ -618,35 +625,30 @@ namespace Den
             }
             else if (AtNook)
             {
-                // Over the couch and whoever sits on it. The same picture as Art/Den/look.py nook.
-                toAt = new Vector3(Floor.NookX, 2.25f, -0.35f);
-                toLook = new Vector3(Floor.NookX, 0.80f, -3.3f);
-                toFov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(28f * Mathf.Deg2Rad) * Mathf.Max(1f, 1.1f / aspect)) * Mathf.Rad2Deg, 56f, 84f);
+                // From the shelf, or from the living room if it has been turned that way. The first is the same picture as Art/Den/look.py nookfront.
+                Lookout.Nook(aspect, out toAt, out toLook, out toFov);
+                Lookout.Turn(ref toAt, ref toLook, ref toFov, aspect, 180f, mates, Mates(party, View.Nook), Yaw, rise, Lookout.InNook);
             }
             else if (view == View.Kitchen)
             {
-                // Along between the bar and the stove, from where its near wall is missing. The same picture as Art/Den/look.py kitchen.
-                toAt = new Vector3(-3.90f, 1.75f, -4.35f);
-                toLook = new Vector3(-4.02f, 0.92f, 0.6f);
+                Lookout.Cook(aspect, out toAt, out toLook, out toFov);
                 // Closer to somebody who eats.
                 bool eats = false;
                 for (int p = 0; p < Kids.Length; p++) eats |= where[p] == View.Kitchen && (Ours >> p & 1) != 0 && party.Guests[p].Now == Doing.Snacking;
                 if (eats) { toAt = new Vector3(-3.72f, 1.50f, -2.05f); toLook = new Vector3(-4.14f, 0.92f, 0.55f); }
-                toFov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(22f * Mathf.Deg2Rad) * Mathf.Max(1f, 1.5f / aspect)) * Mathf.Rad2Deg, 44f, 78f);
+                else if (Yaw != 0f || rise != 0f) Lookout.Turn(ref toAt, ref toLook, ref toFov, aspect, 0f, mates, Mates(party, View.Kitchen), Yaw, rise, Lookout.InKitchen);
             }
             else if (AtHall)
             {
-                // Down the hallway, a few steps behind the last of ours in it. The same picture as Art/Den/look.py hallway.
-                float last = Floor.HallEnd;
-                for (int p = 0; p < Kids.Length; p++) if (where[p] == View.Hall && (Ours >> p & 1) != 0) last = Mathf.Max(last, party.Guests[p].At.y);
-                toAt = new Vector3((Floor.HallLeft + Floor.HallRight) / 2f, 1.70f, Mathf.Clamp(last + 2.4f, -3.60f, -1.20f));
-                toLook = toAt + new Vector3(0f, -0.62f, -3.0f);
-                toFov = 54f;
+                // A few steps away from ours in there, down the hallway or up it. The same pictures as Art/Den/look.py hallway and hallfront.
+                toAt = toLook = new Vector3((Floor.HallLeft + Floor.HallRight) / 2f, 1.70f, (Floor.HallEnd - Floor.Deep) / 2f);
+                Lookout.Turn(ref toAt, ref toLook, ref toFov, aspect, null, mates, Mates(party, View.Hall), Yaw, rise, Lookout.InHall);
             }
             else if (AtBedroom)
             {
                 // From where its near wall is missing.
                 Lookout.Bed(aspect, out toAt, out toLook, out toFov);
+                if (Yaw != 0f || rise != 0f) Lookout.Turn(ref toAt, ref toLook, ref toFov, aspect, 0f, mates, Mates(party, View.Bedroom), Yaw, rise, Lookout.InBedroom);
             }
             else
             {
@@ -673,10 +675,20 @@ namespace Den
                 }
                 if (Yaw != 0f || rise != 0f) Lookout.Orbit(ref toAt, ref toLook, ref toFov, mid, front, Yaw, rise, roof);
             }
-            // Into the picture of another room and out of it there's a cut: on the way round everybody would get dizzy. The kitchen's is next to the living room's, unless that has been turned.
+            // Into the picture of another room and out of it there's a cut: on the way round everybody would get dizzy. The kitchen's is next to the living room's, unless they've been turned.
+            if (view != saw)
+            {
+                bool apart = Mathf.Abs(Yaw) > 30f;
+                if (view == View.Kitchen) beside = !apart;
+                else if (saw == View.Kitchen && apart) placed = false;
+                saw = view;
+            }
             View there = shot == Shot.Table || shot == Shot.Shelf ? View.Nook : shot == Shot.Fridge || shot == Shot.Door ? View.Kitchen : shot == Shot.Wardrobe || shot == Shot.Arrange || shot == Shot.Track ? View.Bedroom
-                : shot != Shot.Room || view == View.Both || view == View.Kitchen && Mathf.Abs(Yaw) <= 30f ? View.Room : view;
+                : shot != Shot.Room || view == View.Both || view == View.Kitchen && beside ? View.Room : view;
             if (there != side) { side = there; placed = false; }
+            // And so there is in those rooms, if it's from another side: to somebody who eats, arranges things or picks a game.
+            float most = view == View.Kitchen || view == View.Bedroom ? 75f : view == View.Nook ? 100f : 360f;
+            if (turning <= 0f && Vector2.Angle(new Vector2(look.x - at.x, look.z - at.z), new Vector2(toLook.x - toAt.x, toLook.z - toAt.z)) > most) placed = false;
             int whose = shot == Shot.Table ? whom : -1;
             if (whose >= 0 && through >= 0 && whose != through) placed = false; // two who take turns to look at their cards
             through = whose;
@@ -696,9 +708,7 @@ namespace Den
                 // Never past the edges of the gap where the near wall is missing.
                 keep = Mathf.MoveTowards(keep, kept, dt * 4f);
                 left = Mathf.MoveTowards(left, edge, dt * 3f);
-                int few = 0;
-                for (int p = 0; p < Kids.Length; p++) if (party.Guests[p].Here && (Ours >> p & 1) != 0 && where[p] == View.Room) mates[few++] = party.Guests[p].At;
-                float over = Lookout.Aside(at, look, fov, aspect, Lookout.Front(left), mates, few);
+                float over = Lookout.Aside(at, look, fov, aspect, Lookout.Front(left), mates, Mates(party, View.Room));
                 aside = cut ? over : Mathf.Lerp(aside, over, 1f - Mathf.Exp(-dt * 9f));
                 eye.x += aside; way.x += aside;
                 Lookout.Keep(ref eye, ref way, fov, aspect, Lookout.Front(left));
@@ -723,6 +733,14 @@ namespace Den
         bool walled;
         float keep = 1f, left = -Floor.Wide, aside; // how much of Lookout.Keep it does, where the gap ends for it, and how far to the right it has gone to see everybody
         readonly Vector2[] mates = new Vector2[Party.Most];
+
+        /// <summary>Puts down in mates where ours are who are in that room. How many there are.</summary>
+        int Mates(Party party, View room)
+        {
+            int few = 0;
+            for (int p = 0; p < Kids.Length; p++) if (party.Guests[p].Here && (Ours >> p & 1) != 0 && where[p] == room) mates[few++] = party.Guests[p].At;
+            return few;
+        }
 
         static bool Within(Vector3 at) => at.z > Lookout.Shut || at.z > -Floor.Deep - Floor.NookDeep && at.y < Floor.NookTall && at.x > Floor.NookLeft && at.x < Floor.NookRight
             || at.y < Floor.BedTall - 0.1f && at.x < Floor.HallRight && (at.x > Floor.HallLeft ? at.z > Floor.HallEnd : at.x > Floor.BedLeft && at.z > Floor.BedNear);
@@ -772,8 +790,8 @@ namespace Den
             return s.z > 0.1f && (Views < 2 || Pane(view).Contains(pixel));
         }
 
-        /// <summary>There's no wall between the camera and this spot. From outside there never is, but for the pictures of the hallway and the bedroom.</summary>
-        public bool Sees(Vector3 p) => Views == 0 && !AtHall && !AtBedroom || Floor.Sees(cam.transform.position, p);
+        /// <summary>There's no wall between the camera and this spot. From outside there never is, but for the pictures of the hallway, the bedroom and, once it's inside, the kitchen.</summary>
+        public bool Sees(Vector3 p) => Views == 0 && !AtHall && !AtBedroom && !(view == View.Kitchen && walled) || Floor.Sees(cam.transform.position, p);
 
         /// <summary>What's under this pixel, from the bottom left, of the game on the table: a column of the rack, a square, a card. -1: nothing.</summary>
         public int Cell(Vector2 pixel, GameTable table)
@@ -868,7 +886,7 @@ namespace Den
             if (ray.direction.y > -0.01f) return tv >= 0;
             Vector3 p = ray.GetPoint(ray.origin.y / -ray.direction.y);
             floor = new Vector2(p.x, p.z);
-            if (Views == 0 && AtBedroom && p.z > Floor.BedFar) floor = new Vector2(Mathf.Clamp(p.x, Floor.BedLeft, Floor.BedRight), Floor.BedFar); // that was the wall
+            if (Views == 0 && AtBedroom && (p.z > Floor.BedFar || !Floor.Sees(cam.transform.position, p))) floor = new Vector2(Mathf.Clamp(p.x, Floor.BedLeft, Floor.BedRight), Mathf.Clamp(p.z, Floor.BedNear, Floor.BedFar)); // that was the wall
             return true;
         }
     }

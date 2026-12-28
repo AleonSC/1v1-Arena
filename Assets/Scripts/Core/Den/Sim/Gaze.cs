@@ -3,8 +3,8 @@ using UnityEngine;
 namespace Den.Sim
 {
     /// <summary>
-    /// Where somebody looks who sees the room through their own eyes. Their player turns it. While they walk to a seat, sit down and
-    /// plug in, it comes along by itself, for as long as their player leaves it alone.
+    /// Where somebody looks who sees the room through their own eyes. Their player turns it. While they walk to a seat and
+    /// plug in, it comes along by itself, for as long as their player leaves it alone. While they sit down it does so in any case.
     /// </summary>
     public sealed class Gaze
     {
@@ -45,6 +45,7 @@ namespace Den.Sim
         {
             if (g.Now == Doing.Arcade || g.Now == Doing.Reading) turn = Vector2.zero; // what they press is for the game, or turns pages
             still = turn == Vector2.zero ? still + dt : 0f;
+            if (g.Now == Doing.Sitting) { turn = Vector2.zero; still = Patience; } // whoever sits down turns to the game, wherever they looked before
             Yaw = Wrap(Yaw + turn.x);
             float most = g.Lens == Lens.None ? Steepest : Snap.Steepest;
             Pitch = Mathf.Clamp(Pitch + turn.y, -most, most);
