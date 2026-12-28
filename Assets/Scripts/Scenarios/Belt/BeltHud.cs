@@ -6,14 +6,14 @@ namespace Belt
 {
     /// <summary>
     /// What is written over it: what the loudspeaker says, the tools you hold, what has just been done to you, and at the end what was
-    /// in the boxes. While you play it never says how you're doing.
+    /// in the slots. While you play it never says how you're doing.
     /// </summary>
     public sealed class BeltHud
     {
-        static readonly Color Back = new Color(0.13f, 0.10f, 0.08f, 0.86f);
-        static readonly string[] Names = { "", "Swap signs", "Gift wrap", "Reverse" };
-        static readonly string[] Does = { "", "Two of their signs trade places", "Their next " + Rules.Wraps + " things come wrapped", "Their belt runs backward" };
-        static readonly string[] Hurts = { "", "SIGNS SWAPPED!", "GIFT WRAPPED!", "REVERSE!" };
+        static readonly Color Back = new Color(0.10f, 0.12f, 0.14f, 0.84f);
+        static readonly string[] Names = { "", "Swap labels", "Gift wrap", "Reverse" };
+        static readonly string[] Does = { "", "Two of their labels trade places", "Their next " + Rules.Wraps + " things come wrapped", "Their belt runs backward" };
+        static readonly string[] Hurts = { "", "LABELS SWAPPED!", "GIFT WRAPPED!", "REVERSE!" };
 
         float seen;
 
@@ -50,10 +50,10 @@ namespace Belt
             string says = null; Color c = BeltLook.Cream; float since = 0f, lasts = 4f;
             if (view.SinceChange < 4f)
             {
-                says = Things.Word(view.Going) + " is now " + Things.Word(view.Coming);
-                c = Color.Lerp(BeltLook.Plate(view.Coming), Color.black, 0.25f); since = view.SinceChange;
+                says = Things.Word(view.Going) + " and " + Things.Word(view.Coming) + " have traded places";
+                c = Back; since = view.SinceChange;
             }
-            else if (view.SinceSoon < Rules.SignWarns) { says = "Attention please: " + Things.Word(view.Going) + " is about to change"; c = Back; since = view.SinceSoon; lasts = Rules.SignWarns; }
+            else if (view.SinceSoon < Rules.SignWarns) { says = "Attention please: " + Things.Word(view.Going) + " and " + Things.Word(view.Coming) + " are about to trade places"; c = Back; since = view.SinceSoon; lasts = Rules.SignWarns; }
             else if (g.Left < 10f) { says = "Closing in " + Mathf.CeilToInt(g.Left); c = Back; since = 1f; lasts = 9f; }
             if (says == null) return;
             float a = Mathf.Clamp01((lasts - since) * 4f) * Mathf.Clamp01(since * 8f + 0.3f), wide = UI.Measure(says, 34, true) + 70f;
@@ -114,8 +114,8 @@ namespace Belt
             if (NetSession.Watching || p == 1 && Bot.Active || seen > 70f) return;
             int used = view.Used[p];
             bool odd = false;
-            foreach (var it in s.Items) if (it.State == Is.Belt && it.Z < Place.Mouth && (it.Shaky || it.Wrapped)) odd = true;
-            string says = (used & Stick.Take) == 0 ? "Hold " + TakeKey(p) + " to pick something up. Let go over a side belt"
+            foreach (var it in s.Items) if (it.State == Is.Belt && it.X > Place.Mouth && (it.Shaky || it.Wrapped)) odd = true;
+            string says = (used & Stick.Take) == 0 ? "Hold " + TakeKey(p) + " to pick something up. Let go over its slot"
                         : (used & Stick.Turn) == 0 && odd ? TurnKey(p) + ": turn it over. If it wobbles, look underneath"
                         : (used & Stick.Throw) == 0 && seen > 25f ? ThrowKey(p) + ": throw your trash onto their belt"
                         : null;

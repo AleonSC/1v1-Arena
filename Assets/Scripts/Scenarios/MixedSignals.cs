@@ -4,9 +4,9 @@ using Belt.Sim;
 using UnityEngine;
 
 /// <summary>
-/// Two people at a conveyor belt each: things come along, and go onto one of three side belts or into the trash, whatever the signs
-/// over them say just now. Nobody hears what was wrong until the boxes are opened at the end. The rules are in Belt/Sim (numbers in
-/// Rules.cs, the things in Things.cs), how it looks in Belt/BeltView.cs, and the models come from Art/Belt. This fits it into the arena.
+/// Two people at a long conveyor belt each, face to face: things come along, and go into the slot for that kind of thing or into the
+/// trash, wherever the labels hang just now. Nobody hears what was wrong until the slots are opened at the end. The rules are in Belt/Sim (numbers in
+/// Rules.cs, the things in Things.cs), how it looks in Belt/BeltView.cs, and the hall, the things and the people come from Art/Belt. This fits it into the arena.
 ///
 /// Online it works like Loose Ends: the host sends the state of the game, and the joiner plays on from it by itself until the next
 /// one arrives, with its own hand on its own belt.
@@ -16,16 +16,16 @@ public class MixedSignals : Scenario
     public override string Title => "Mixed Signals";
     public override Briefing Briefing => new Briefing
     {
-        View = "Your own conveyor belt",
+        View = "Your own conveyor belt, face to face",
         Goal = "Sort more things right than your rival.",
         TimeUp = "Each right one is +1, each wrong one -1",
         Rules = new[]
         {
-            ("Sort", "Put each thing on a belt whose sign it fits. The signs change."),
+            ("Sort", "Drop each thing into the slot for its kind. Labels trade places now and then."),
             ("Trash", "Throw out what's broken or rotten. If it wobbles, look underneath."),
             ("Can't decide?", "Let it ride by. That costs nothing."),
             ("Sabotage", "Throw your trash onto their belt: +1 if they sort it. " + Rules.Row + " right in a row earn you a trick."),
-            ("The end", "Nobody tells you what's wrong until the boxes are opened."),
+            ("The end", "Nobody tells you what's wrong until the slots are opened."),
         },
         Controls = new[]
         {
@@ -39,7 +39,7 @@ public class MixedSignals : Scenario
     public override float TimeLimit => Rules.Seconds;
     public override bool BuiltByJoiner => true;
     public override bool UsesMouse => true;
-    /// <summary>There's no time left to show while the boxes are opened.</summary>
+    /// <summary>There's no time left to show while the slots are opened.</summary>
     public override bool ShowsClock => sim == null || !sim.Over;
 
     const float Frame = Rules.Frame;
@@ -107,7 +107,7 @@ public class MixedSignals : Scenario
         if (!joiner && sim.Done && IsPlaying) DeclareWinner(sim.Winner);
     }
 
-    /// <summary>The game's own clock counts. Once it has run out there are still the boxes to come.</summary>
+    /// <summary>The game's own clock counts. Once it has run out there are still the slots to open.</summary>
     protected override void Tick() => TimeLeft = Mathf.Max(0.01f, sim.Left);
 
     /// <summary>The joiner's own belt follows its own hands at once.</summary>

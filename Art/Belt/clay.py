@@ -141,7 +141,7 @@ def model(parts, floor=True):
     """parts: (formula, paint, how many triangles). Everything ends up standing on the ground, in the middle."""
     m = Mesh()
     for f, mat, *most in parts:
-        v, n, t = triangles(f, most=most[0] if most else 1200); m.add(v, n, t, mat)
+        v, n, t = triangles(f, 0.006, int((most[0] if most else 1200) * 2.2)); m.add(v, n, t, mat)
     d = list(m.done())
     if floor:
         lo, hi = d[0].min(0), d[0].max(0); d[0] = d[0] - np.array([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2], np.float32)

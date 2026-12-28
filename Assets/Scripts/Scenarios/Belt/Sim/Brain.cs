@@ -10,7 +10,7 @@ namespace Belt.Sim
     {
         readonly float skill;
         readonly System.Random dice;
-        float x, z = 0.3f, wait, toX, toZ, idle;
+        float x, z, wait, toX, toZ, idle;
         int about = -1, to, held;
         bool looked, sure, over;
 
@@ -35,10 +35,10 @@ namespace Belt.Sim
                 {
                     ref var it = ref s.Items[i];
                     if (it.Id != about) { about = it.Id; looked = false; }
-                    toX = it.X; toZ = it.Z - s.Speed * 0.05f;
-                    if (wait <= 0f && Near(0.16f)) { held = Stick.Take; wait = By(0.45f, 0.14f) * (0.7f + 0.6f * Any()); sure = false; }
+                    toX = it.X + s.Speed * 0.05f; toZ = it.Z;
+                    if (wait <= 0f && Near(0.09f)) { held = Stick.Take; wait = By(0.45f, 0.14f) * (0.7f + 0.6f * Any()); sure = false; }
                 }
-                else { toX = 0.3f; toZ = 0f; }
+                else { toX = 0.4f; toZ = 0f; }
             }
             else if (wait <= 0f)
             {
@@ -51,18 +51,18 @@ namespace Belt.Sim
                     to = Decide(s, it);
                     sure = true;
                     over = Things.All[it.Kind].Trash && to == Place.Trash && s.Wait <= 0f && Any() < By(0.15f, 0.35f);
-                    toX = Place.OutX(to) + (Any() - 0.5f) * 0.3f; toZ = Place.OutZ(to) + (Any() - 0.5f) * 0.4f;
+                    toX = Place.OutX(to) + (Any() - 0.5f) * 0.2f; toZ = Place.OutZ(to) + (Any() - 0.5f) * 0.1f;
                     wait = By(0.25f, 0.05f);
                 }
                 else if (over) { press = Stick.Throw; over = false; sure = false; wait = 0.3f; }
-                else if (Place.At(x, z) == to && Near(0.35f)) held = 0;
+                else if (Place.At(x, z) == to && Near(0.15f)) held = 0;
             }
 
             // A tool, once it has thought about it
             if (s.Tools[0] == 0) idle = 0f;
             else if (idle > By(9f, 3f)) { press |= Stick.Use; idle = 0f; }
 
-            float run = By(2.6f, 6.0f) * dt;
+            float run = By(1.5f, 3.6f) * dt;
             var way = new Vector2(toX - x, toZ - z);
             float far = way.magnitude, go = Mathf.Min(far, Mathf.Min(run, far * dt * 14f + 0.002f));
             if (far > 1e-4f) { x += way.x / far * go; z += way.y / far * go; }
@@ -74,9 +74,9 @@ namespace Belt.Sim
         /// <summary>The one that will be gone first, of those it doesn't mean to leave.</summary>
         static int Next(Side s)
         {
-            int best = -1; float least = 1.7f;
+            int best = -1; float most = -1.9f;
             for (int i = 0; i < Side.Most; i++)
-                if (s.Items[i].State == Is.Belt && s.Items[i].Z < least && s.Items[i].Z > Place.End + 0.2f && (Wanted(s, s.Items[i]) || s.Items[i].Wrapped)) { least = s.Items[i].Z; best = i; }
+                if (s.Items[i].State == Is.Belt && s.Items[i].X > most && s.Items[i].X < Place.RightEnd - 0.1f && (Wanted(s, s.Items[i]) || s.Items[i].Wrapped)) { most = s.Items[i].X; best = i; }
             return best;
         }
 
@@ -95,7 +95,7 @@ namespace Belt.Sim
             var t = Things.All[it.Kind];
             if (t.LooksLike >= 0 && !it.Back) t = Things.All[t.LooksLike]; // all it can see
             if (t.Trash) return Place.Trash;
-            // It takes the signs for where they were a moment ago
+            // It takes the labels for where they were a moment ago
             for (int k = 0; k < Place.Signs; k++) if ((t.Fits & Things.Of(s.Words[k])) != 0) return s.Flipped[k] < By(2.5f, 0.5f) ? dice.Next(Place.Signs) : k;
             return Place.Trash;
         }

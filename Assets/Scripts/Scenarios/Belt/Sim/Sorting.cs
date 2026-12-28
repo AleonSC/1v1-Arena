@@ -5,7 +5,7 @@ namespace Belt.Sim
 {
     public enum Ev { Grab, Drop, Turn, Unwrap, File, Bin, Throw, Arrive, NotYet, Missed, Tool, Swap, Wrap, Reverse, Soon, Change, Stop, Box, Total, Count }
 
-    /// <summary>N: which way out, which tool or which word, as fits. At: on that player's own station.</summary>
+    /// <summary>N: which slot, which tool or which word, as fits. At: on that player's own station.</summary>
     public struct Event { public Ev Kind; public int Who, N; public float X, Z; }
 
     public enum Tool { None, Swap, Wrap, Reverse, Count }
@@ -18,8 +18,8 @@ namespace Belt.Sim
         public int Held;
     }
 
-    /// <summary>What an item is up to. Over: on its way to the other belt. Away: on its way out on a side belt.</summary>
-    public enum Is { None, Belt, Held, Drop, Away, Over, Fall }
+    /// <summary>What an item is up to. Drop: on its way from a hand into a slot. Over: to the other belt. Fall: down a slot, or off the end.</summary>
+    public enum Is { None, Belt, Held, Drop, Over, Fall }
 
     public struct Item
     {
@@ -54,13 +54,14 @@ namespace Belt.Sim
         /// <summary>Trash of theirs that the other one took for something good.</summary>
         public int Fooled, Missed;
 
-        public int Right => Good[0] + Good[1] + Good[2] + Good[3];
-        public int Off => Bad[0] + Bad[1] + Bad[2] + Bad[3];
+        public int Right => All(Good);
+        public int Off => All(Bad);
+        static int All(int[] v) { int n = 0; foreach (int k in v) n += k; return n; }
         public int Score => Right - Off + Fooled;
     }
 
     /// <summary>
-    /// The whole game: two stations, each with its own belt. Things come along, hands put them somewhere, and it is judged as it is let
+    /// The whole game: two long belts, back to back. Things come along, hands put them somewhere, and it is judged as it is let
     /// go. Nobody hears how until the boxes are opened. Runs 60 steps a second, and the same steps always give the same game.
     /// </summary>
     public sealed class Sorting
@@ -69,20 +70,20 @@ namespace Belt.Sim
         public readonly Side[] S = { new Side(), new Side() };
         public readonly List<Event> Events = new List<Event>();
         public int Tick;
-        /// <summary>The three words that hang there, whichever way round, and how often one has changed.</summary>
+        /// <summary>The words that are up, in the order they have without anybody's tricks, and how often two have traded places.</summary>
         readonly int[] words = new int[Place.Signs];
         public int Changes { get; private set; }
 
         public Sorting(int seed)
         {
             Seed = seed;
-            for (int k = 0; k < Place.Signs; k++) words[k] = Pick(k, 100 + k, Things.Plainly);
+            for (int k = 0; k < Place.Signs; k++) words[k] = Pick(k);
             foreach (var s in S)
             {
                 for (int k = 0; k < Place.Signs; k++) { s.Words[k] = words[k]; s.Flipped[k] = 9f; }
-                s.Next = -1.2f; s.Hand.Z = 0.3f;
+                s.Next = -2.6f;
                 // Something is under way already
-                while (s.Next < 0f) { Put(s, Place.Mouth + s.Next + 0.7f); s.Next += Rules.Apart; }
+                while (s.Next < 0f) { Put(s, Place.Mouth - s.Next - 0.3f); s.Next += Rules.Apart; }
             }
         }
 
@@ -95,8 +96,9 @@ namespace Belt.Sim
         public int Box => After < Rules.StopTakes ? -1 : Mathf.Min(Place.Outs, (int)((After - Rules.StopTakes) / Rules.BoxTakes));
         public float InBox => After - Rules.StopTakes - Mathf.Max(0, Box) * Rules.BoxTakes;
         public bool Done => After >= Rules.StopTakes + Place.Outs * Rules.BoxTakes + Rules.TotalTakes;
-        /// <summary>Seconds until a sign changes, or something big.</summary>
-        public float ToChange { get { float at = (Changes + 1) * Rules.SignEvery; return at < Rules.Seconds - 10f ? at - Time : 99f; } }
+        /// <summary>Seconds until two labels trade places, or something big.</summary>
+        public float ToChange => (Changes + 1) * Rules.SignEvery < Rules.Seconds - 10f ? StepsToChange * Rules.Frame : 99f;
+        int StepsToChange => Mathf.RoundToInt((Changes + 1) * Rules.SignEvery / Rules.Frame) - Tick;
 
         public int Winner => S[0].Score != S[1].Score ? (S[0].Score > S[1].Score ? 0 : 1) : S[0].Right != S[1].Right ? (S[0].Right > S[1].Right ? 0 : 1) : -1;
 
@@ -112,41 +114,38 @@ namespace Belt.Sim
             }
         }
 
-        /// <summary>A word that doesn't hang yet, for the kth place.</summary>
-        int Pick(int k, int ask, int from, int before = -1)
+        /// <summary>A word that isn't up yet, for the kth place.</summary>
+        int Pick(int k)
         {
-            int w = (int)(Chance(ask, 1) * from);
+            int w = (int)(Chance(100 + k, 1) * Things.Words);
             while (true)
             {
-                bool there = w == before;
-                for (int i = 0; i < Place.Signs; i++) if (i != k && (Tick > 0 || i < k) && Same(words[i], w)) there = true;
+                bool there = false;
+                for (int i = 0; i < k; i++) there |= Same(words[i], w);
                 if (!there) return w;
-                w = (w + 1) % from;
+                w = (w + 1) % Things.Words;
             }
         }
 
         /// <summary>Kitchen and food together would make half the answers a matter of taste.</summary>
         static bool Same(int a, int b) => a == b || a + b == 5 && a * b == 0;
 
-        /// <summary>The words after the next change: which one goes, and what comes.</summary>
-        void NextWord(out int place, out int word)
+        /// <summary>The two words that trade places next.</summary>
+        void NextTrade(out int one, out int other)
         {
-            place = (int)(Chance(200 + Changes, 2) * Place.Signs);
-            word = Pick(place, 300 + Changes, Things.Words, words[place]);
+            int a = (int)(Chance(200 + Changes, 2) * Place.Signs), b = (a + 1 + (int)(Chance(300 + Changes, 2) * (Place.Signs - 1))) % Place.Signs;
+            one = words[a]; other = words[b];
         }
 
         // ---------------------------------------------------------------- what comes
 
-        /// <summary>Both get the same things in the same order, as long as their signs say the same.</summary>
+        /// <summary>Both get the same things in the same order. There is a slot for every one of them.</summary>
         int Deal(int n, out bool back, out bool shaky)
         {
             float what = Chance(n, 11), which = Chance(n, 12);
             back = false; shaky = false;
-            Sign now = Sign.None, then = Sign.None;
-            int place = -1, word = -1;
-            bool soon = ToChange < 6f;
-            if (soon) NextWord(out place, out word);
-            for (int k = 0; k < Place.Signs; k++) { now |= Things.Of(words[k]); then |= Things.Of(k == place ? word : words[k]); }
+            Sign up = Sign.None;
+            foreach (int w in words) up |= Things.Of(w);
             if (n > 1 && what < Rules.Plain) return Things.Good + (int)(which * Things.Plain);
             if (n > 3 && what < Rules.Plain + Rules.Sly)
             {
@@ -154,31 +153,27 @@ namespace Belt.Sim
                 shaky = true; back = Chance(n, 13) < Rules.Honest;
                 // One that could pass for something wanted
                 int many = Things.All.Length - from, at = (int)(which * many);
-                for (int i = 0; i < many; i++) { int k = from + (at + i) % many; if ((Things.All[Things.All[k].LooksLike].Fits & then) != 0) return k; }
+                for (int i = 0; i < many; i++) { int k = from + (at + i) % many; if ((Things.All[Things.All[k].LooksLike].Fits & up) != 0) return k; }
                 return from + at;
             }
             shaky = Chance(n, 14) < Rules.Decoys;
-            // Every sign gets its share, then any thing that fits it. What comes just before a change has to fit after it too
-            int sign = (int)(Chance(n, 15) * Place.Signs);
-            Sign want = Things.Of(sign == place ? word : words[sign]);
-            int first = (int)(which * Things.Good), poor = 0;
-            for (int i = 0; i < Things.Good; i++)
+            // Every slot gets its share, then any thing that fits it
+            Sign want = Things.Of(words[(int)(Chance(n, 15) * Place.Signs)]);
+            int first = (int)(which * Things.Good);
+            for (int i = 0; ; i++)
             {
                 int k = (first + i * 7) % Things.Good; // 26 and 7 have nothing in common: it gets to all of them
-                if ((Things.All[k].Fits & want) == 0) continue;
-                if (!soon || (Things.All[k].Fits & now) != 0) return k;
-                poor = k;
+                if ((Things.All[k].Fits & want) != 0) return k;
             }
-            return poor;
         }
 
-        bool Put(Side s, float z)
+        bool Put(Side s, float x)
         {
             for (int i = 0; i < Side.Most; i++)
             {
                 if (s.Items[i].State != Is.None) continue;
                 int kind = Deal(s.Came, out bool back, out bool shaky);
-                s.Items[i] = new Item { State = Is.Belt, Kind = kind, Id = s.Came, Back = back, Shaky = shaky, Wrapped = s.Wraps > 0, X = (Chance(s.Came, 16) - 0.5f) * 0.24f, Y = Place.Top, Z = z, Turned = 9f };
+                s.Items[i] = new Item { State = Is.Belt, Kind = kind, Id = s.Came, Back = back, Shaky = shaky, Wrapped = s.Wraps > 0, X = x, Y = Place.Top, Z = (Chance(s.Came, 16) - 0.5f) * 0.14f, Turned = 9f };
                 if (s.Wraps > 0) s.Wraps--;
                 s.Came++;
                 return true;
@@ -225,30 +220,42 @@ namespace Belt.Sim
                 ref var it = ref s.Items[i];
                 if (it.State == Is.Over || Box >= 0) it = default;
                 if (it.State != Is.Belt) continue;
-                it.Z -= s.Speed * Rules.Frame;
-                if (it.Z < Place.End) { it.State = Is.Fall; it.T = 0f; }
+                it.X += s.Speed * Rules.Frame;
+                if (it.X > Place.End) { it.State = Is.Fall; it.T = 0f; }
             }
             Settle(s);
         }
 
         static Stick Clamped(Stick s)
         {
-            s.X = Mathf.Clamp(s.X, -2.1f, 2.1f); s.Z = Mathf.Clamp(s.Z, -1.7f, 2.2f);
+            s.X = Mathf.Clamp(s.X, Place.Left, Place.RightEnd); s.Z = Mathf.Clamp(s.Z, Place.Near, Place.Far);
             return s;
         }
 
         void Change()
         {
-            float before = ToChange;
+            bool will = ToChange < 90f;
+            int steps = StepsToChange;
             foreach (var s in S) for (int k = 0; k < Place.Signs; k++) s.Flipped[k] += Rules.Frame;
-            if (before < Rules.SignWarns && before + Rules.Frame >= Rules.SignWarns) { NextWord(out int going, out _); Say(Ev.Soon, 0, words[going]); }
-            if (before > 0f) return;
-            NextWord(out int place, out int word);
-            int old = words[place];
-            words[place] = word;
+            if (!will) return;
+            if (steps == Mathf.RoundToInt(Rules.SignWarns / Rules.Frame)) { NextTrade(out int a, out int b); Say(Ev.Soon, 0, a * 100 + b); }
+            if (steps > 0) return;
+            NextTrade(out int one, out int other);
             Changes++;
-            foreach (var s in S) for (int k = 0; k < Place.Signs; k++) if (s.Words[k] == old) { s.Words[k] = word; s.Flipped[k] = 0f; }
-            Say(Ev.Change, 0, old * 100 + word);
+            Trade(words, null, one, other);
+            foreach (var s in S) Trade(s.Words, s.Flipped, one, other);
+            Say(Ev.Change, 0, one * 100 + other);
+        }
+
+        /// <summary>Wherever those two are, they are the other way round now.</summary>
+        static void Trade(int[] all, float[] flipped, int one, int other)
+        {
+            for (int k = 0; k < all.Length; k++)
+            {
+                if (all[k] != one && all[k] != other) continue;
+                all[k] = all[k] == one ? other : one;
+                if (flipped != null) flipped[k] = 0f;
+            }
         }
 
         void Roll(int p)
@@ -260,13 +267,13 @@ namespace Belt.Sim
             float want = s.Reverse > 0f ? -Rules.ReverseSpeed : Mathf.Lerp(Rules.Slow, Rules.Fast, Time / Rules.Seconds);
             s.Speed = Mathf.MoveTowards(s.Speed, want, dt * 1.6f);
             s.Run += s.Speed * dt;
-            if (s.Run >= s.Next && Put(s, Place.Mouth + 0.6f)) s.Next += Rules.Apart;
+            if (s.Run >= s.Next && Put(s, Place.Mouth - 0.4f)) s.Next += Rules.Apart;
             for (int i = 0; i < Side.Most; i++)
             {
                 ref var it = ref s.Items[i];
                 if (it.State != Is.Belt) continue;
-                it.Z -= s.Speed * dt;
-                if (it.Z < Place.End) { it.State = Is.Fall; it.T = 0f; s.Missed++; Say(Ev.Missed, p, it.Kind, it.X, it.Z); }
+                it.X += s.Speed * dt;
+                if (it.X > Place.End) { it.State = Is.Fall; it.T = 0f; s.Missed++; Say(Ev.Missed, p, it.Kind, it.X, it.Z); }
             }
             Settle(s);
             for (int i = 0; i < Side.Most; i++)
@@ -276,10 +283,10 @@ namespace Belt.Sim
                 for (int j = i + 1; j < Side.Most; j++)
                 {
                     if (s.Items[j].State != Is.Belt) continue;
-                    float off = s.Items[i].Z - s.Items[j].Z;
+                    float off = s.Items[i].X - s.Items[j].X;
                     if (Mathf.Abs(off) >= Rules.Tight) continue;
                     float push = (off >= 0f ? 1f : -1f) * Mathf.Min(0.9f * dt, (Rules.Tight - Mathf.Abs(off)) * 0.5f);
-                    s.Items[i].Z += push; s.Items[j].Z -= push;
+                    s.Items[i].X += push; s.Items[j].X -= push;
                 }
             }
             for (int i = 0; i < Side.Most; i++)
@@ -291,14 +298,14 @@ namespace Belt.Sim
                 int free = -1;
                 for (int k = 0; k < Side.Most; k++) if (o.Items[k].State == Is.None) { free = k; break; }
                 if (free < 0) continue; // it hangs in the air for a moment until there's room
-                it.State = Is.Belt; it.Sent = true; it.X = 0f; it.Y = Place.Top; it.Z = LandsAt; it.T = 0f;
+                it.State = Is.Belt; it.Sent = true; it.X = LandsAt; it.Y = Place.Top; it.Z = 0f; it.T = 0f;
                 o.Items[free] = it;
                 it = default;
-                Say(Ev.Arrive, 1 - p, o.Items[free].Kind, 0f, LandsAt);
+                Say(Ev.Arrive, 1 - p, o.Items[free].Kind, LandsAt, 0f);
             }
         }
 
-        public const float LandsAt = 1.55f;
+        public const float LandsAt = -1.2f;
 
         /// <summary>Whatever is on its way somewhere gets on with it.</summary>
         void Settle(Side s)
@@ -315,17 +322,13 @@ namespace Belt.Sim
                     case Is.Drop:
                         float x = Place.OutX(it.To), z = Place.OutZ(it.To);
                         it.X = Mathf.Lerp(it.FromX, x, u); it.Z = Mathf.Lerp(it.FromZ, z, u);
-                        it.Y = Mathf.Lerp(it.FromY, it.To == Place.Trash ? 0.25f : Place.Top, u * u);
-                        if (u >= 1f) { it.State = it.To == Place.Trash ? Is.Fall : Is.Away; it.T = 0f; }
-                        break;
-                    case Is.Away:
-                        it.X += (it.X < 0f ? -1f : 1f) * dt * 0.75f;
-                        if (Mathf.Abs(it.X) > Place.Gone + 0.35f) it = default;
+                        it.Y = Mathf.Lerp(it.FromY, Place.Rim, u * u) + 0.10f * Mathf.Sin(u * Mathf.PI);
+                        if (u >= 1f) { it.State = Is.Fall; it.T = 0f; }
                         break;
                     case Is.Fall:
                         it.Y -= dt * (0.4f + it.T * 6f);
-                        if (it.To != Place.Trash || it.Z < Place.End) it.Z -= dt * 0.35f;
-                        if (it.T > 0.6f) it = default;
+                        if (it.X > Place.End) it.X += dt * 0.3f;
+                        if (it.T > 0.5f) it = default;
                         break;
                 }
             }
@@ -340,7 +343,7 @@ namespace Belt.Sim
             for (int i = 0; i < Side.Most; i++)
             {
                 ref var it = ref s.Items[i];
-                if (it.State != Is.Belt || it.Z > Place.Mouth) continue;
+                if (it.State != Is.Belt || it.X < Place.Mouth) continue;
                 float dx = it.X - x, dz = it.Z - z, far = dx * dx + dz * dz;
                 if (far < least) { least = far; best = i; }
             }
@@ -368,7 +371,7 @@ namespace Belt.Sim
             {
                 ref var it = ref s.Items[s.Holding];
                 float u = 1f - Mathf.Exp(-Rules.Frame * 26f);
-                it.X = Mathf.Lerp(it.X, now.X, u); it.Z = Mathf.Lerp(it.Z, now.Z, u); it.Y = Mathf.Lerp(it.Y, 0.42f, u * 0.6f);
+                it.X = Mathf.Lerp(it.X, now.X, u); it.Z = Mathf.Lerp(it.Z, now.Z, u); it.Y = Mathf.Lerp(it.Y, Place.Carry, u * 0.6f);
             }
             if ((fresh & Stick.Turn) != 0)
             {
@@ -406,8 +409,8 @@ namespace Belt.Sim
             it.T = 0f;
             if (to < 0)
             {
-                it.State = Is.Belt; it.Y = Place.Top; it.X = Mathf.Clamp(it.X, -0.22f, 0.22f);
-                it.Z = Mathf.Clamp(it.Z, Place.End + 0.2f, Place.Mouth);
+                it.State = Is.Belt; it.Y = Place.Top; it.X = Mathf.Clamp(it.X, Place.Mouth, Place.End - 0.15f);
+                it.Z = Mathf.Clamp(it.Z, -0.10f, 0.10f);
                 Say(Ev.Drop, p, it.Kind, it.X, it.Z);
                 return;
             }
@@ -452,9 +455,8 @@ namespace Belt.Sim
             switch ((Tool)tool)
             {
                 case Tool.Swap:
-                    int a = (int)(Chance(Tick, 5) * 3), b = (a + 1) % 3;
-                    int w = o.Words[a]; o.Words[a] = o.Words[b]; o.Words[b] = w;
-                    o.Flipped[a] = o.Flipped[b] = 0f;
+                    int a = (int)(Chance(Tick, 5) * Place.Signs), b = (a + 1 + (int)(Chance(Tick, 6) * (Place.Signs - 1))) % Place.Signs;
+                    Trade(o.Words, o.Flipped, o.Words[a], o.Words[b]);
                     Say(Ev.Swap, p, a * 10 + b);
                     break;
                 case Tool.Wrap: o.Wraps += Rules.Wraps; Say(Ev.Wrap, p); break;
@@ -518,7 +520,7 @@ namespace Belt.Sim
                 for (int k = 0; k < s.Under.Length; k++) s.Under[k] = In(d[at++], Things.Words);
                 for (int k = 0; k < Side.Most; k++)
                 {
-                    var it = new Item { State = (Is)In(d[at++], 7), Kind = In(d[at++], Things.All.Length), To = In(d[at++], Place.Outs), Id = (int)d[at++] };
+                    var it = new Item { State = (Is)In(d[at++], 6), Kind = In(d[at++], Things.All.Length), To = In(d[at++], Place.Outs), Id = (int)d[at++] };
                     int f = (int)d[at++];
                     it.Wrapped = (f & 1) != 0; it.Back = (f & 2) != 0; it.Shaky = (f & 4) != 0; it.Sent = (f & 8) != 0;
                     it.X = d[at++]; it.Y = d[at++]; it.Z = d[at++]; it.T = d[at++]; it.FromX = d[at++]; it.FromY = d[at++]; it.FromZ = d[at++]; it.Turned = d[at++];

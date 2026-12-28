@@ -673,7 +673,7 @@ Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it f
   - **Rewind:** the can flies back to where it was 3 seconds ago.
 - Level when time runs out: the next kick wins.
 
-**Mixed Signals (your own conveyor belt, split screen locally):** all kinds of things come down your belt. Put each on a side belt whose sign it fits, and throw out what's broken. Nobody says what was wrong until the boxes are opened.
+**Mixed Signals (your own conveyor belt, face to face, split screen locally):** all kinds of things come down a long belt. Drop each into the slot for its kind, and throw out what's broken. Nobody says what was wrong until the slots are opened.
 
 | | Player 1 | P2 | Gamepad |
 |---|---|---|---|
@@ -683,12 +683,12 @@ Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it f
 | Throw onto their belt | Space | Right Shift | A |
 | Sabotage | E or Q | U or H | RB or LB |
 
-- **The signs** say things like TOYS, ON WHEELS or YELLOW, and a thing may fit more than one. Every 37 seconds one of them changes, after a warning. What counts is the sign when it goes in.
+- **Five slots and the trash:** each match picks five kinds out of eight, such as TOYS, TOOLS or FOOD. Every 37 seconds two labels trade places, after a warning. What counts is the label when the thing goes in.
 - **Trash:** peels and bones are easy. Others look fine from above, with a hole or mold underneath. They wobble a little now and then: turn them over. Some good things wobble too.
 - **Not sure?** Let it ride off the end. That costs nothing.
 - **Throw over** whatever you hold, every 4 seconds. If your rival sorts trash you threw, they lose a point and you get one. They can throw it back.
-- **Sabotage:** 5 right in a row (nobody tells you which) earn a trick, up to 2 at a time. *Swap signs* trades two of their signs, *Gift wrap* wraps their next five things, *Reverse* runs their belt backward for 4 seconds.
-- **After 2½ minutes** the boxes are opened one by one: right is +1, wrong is -1. A tie goes to whoever has more right.
+- **Sabotage:** 5 right in a row (nobody tells you which) earn a trick, up to 2 at a time. *Swap labels* trades two of their labels, *Gift wrap* wraps their next five things, *Reverse* runs their belt backward for 4 seconds.
+- **After 2½ minutes** the slots are opened one by one: right is +1, wrong is -1. A tie goes to whoever has more right.
 
 
 **The Handoff (wildcard):** not one of the games on the TV, but there's a switch for it at the bottom left. It turns up by itself between two rounds. You meet on a foggy bridge to swap briefcases, and yours is full of gold or empty.
@@ -1166,7 +1166,7 @@ Vs bot / online the arrows turn the cube too.
 | Post Haste | Over the shoulder (split screen locally) | Knock your rival off their posts (90 seconds; time-out: most health, level: next blow) |
 | Pop 'Em | One shared booth (hard mode: over the shoulder, split screen locally) | Most points after a minute (hard mode: after six stops; level: next points) |
 | Kick the Can | One shared camcorder | Most kicks after 90 seconds (level: next kick) |
-| Mixed Signals | Your own conveyor belt, from above (split screen locally) | Most things sorted right when the boxes are opened, minus the wrong ones (2½ minutes) |
+| Mixed Signals | Your own conveyor belt, over the shoulder (split screen locally) | Most things sorted right when the slots are opened, minus the wrong ones (2½ minutes) |
 | The Handoff (wildcard) | From the side | Nobody has to lose: see above |
 
 ## Add a scenario
@@ -1405,9 +1405,9 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `KickTheCan.cs` ties it to the match and `Hands.cs` reads the buttons. `TinShow.cs` (what there is to see), `TinPose.cs` (how they move), `TinLens.cs` (the fisheye), `TinHud.cs` (what the camcorder writes on the picture), `TinStage.cs` (shapes and materials), `TinEye.cs` (cameras and tape), `TinSounds.cs` and `TinAudio.cs`
 - `Art/Tin/` + `Resources/Tin/` — its street, its kids and its menu picture, made by script, and their shaders. [How to change them](Art/Tin/README.md)
 - `Tools/FairPress/` — plays it with two bots and writes down what's drawn, to look at it without Unity
-- `Scenarios/Belt/` — Mixed Signals. `Sim/` is the game itself (no scene objects, 60 steps a second): `Sorting.cs` (belts, hands, tricks), `Things.cs` (what comes along, what it fits, and the words on the signs), `Rules.cs` (every number to tune), `Report.cs` (what has come out of the boxes so far), `Stage.cs` (where every model stands), `Brain.cs` (bot).
+- `Scenarios/Belt/` — Mixed Signals. `Sim/` is the game itself (no scene objects, 60 steps a second): `Sorting.cs` (belts, hands, tricks), `Things.cs` (what comes along, what it fits, and the words on the labels), `Rules.cs` (every number to tune), `Report.cs` (what has come out of the slots so far), `Stage.cs` (where every model stands), `Worker.cs` (how a body reaches for things), `People.cs` (who they are), `Brain.cs` (bot).
   `MixedSignals.cs` ties it to the match and `BeltHands.cs` turns mouse, keys and sticks into a hand. `BeltView.cs`, `BeltEye.cs` (the cameras), `BeltLook.cs` (models, materials), `BeltHud.cs`, `BeltSounds.cs` and `BeltAudio.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Belt/` + `Resources/Belt/` — its stations, things, signs and menu picture, made by script, and their shader. [How to change them](Art/Belt/README.md)
+- `Art/Belt/` + `Resources/Belt/` — its factory, things, labels and menu picture, made by script, and their shaders. The workers are Microsoft Rocketbox avatars from Model-Storage's Tokyo Walk ([MIT licence](Assets/Resources/Belt/People-LICENSE.txt)). [How to change them](Art/Belt/README.md)
 - `Scenarios/Handoff/` — The Handoff. `Sim/` is the game itself (no scene objects): `Rules.cs` (points, times, how often it comes, what they can say), `Deal.cs` (what both of them do), `Brain.cs` (bot, and what it remembers), `Scene.cs` (who stands where, the cases, the camera), `Online.cs`.
   `Handoff.cs` ties it to the match; `BridgeView.cs` (what happens), `BridgeLook.cs` (models, materials, fog), `BridgeHud.cs`, `BridgeSounds.cs` and `BridgeAudio.cs` turn it into picture and sound. The players are the kids of the living room, in their own clothes: `Core/Den/Sim/Stance.Bridge.cs` has their poses. Tested in `Tests/`.
 - `Art/Handoff/` + `Resources/Handoff/` — its bridge, briefcase, moth and pictures, made in Blender by script, and their shaders. [How to change them](Art/Handoff/README.md)
@@ -1985,7 +1985,7 @@ All in `Scenarios/Tin/Sim/Rules.cs`:
 ## Tune Mixed Signals
 All in `Scenarios/Belt/Sim/Rules.cs`:
 - `Seconds`, `Slow` and `Fast` (belt speed at the start and the end, in metres a second), `Apart` and `Tight` (between two things).
-- `SignEvery`, `SignWarns`: how often a sign changes, and how long before you hear of it.
+- `SignEvery`, `SignWarns`: how often two labels trade places, and how long before you hear of it.
 - `Plain`, `Sly`, `Decoys`: how much is obvious trash, trash that looks fine, and good things that wobble.
 - `Row`, `Holds`, `ThrowEvery`, `Wraps`, `ReverseFor`: the sabotage.
 

@@ -1,13 +1,17 @@
-// Shared by the shaders of Mixed Signals: daylight from high windows in a sorting hall, on enamel. All sums are in linear light,
-// whichever way the project is set. One Unity light only casts the shadows; everything else is worked out here.
+// Shared by the shaders of Mixed Signals: a white factory hall in soft daylight. Its light was worked out in Blender (Art/Belt/hall.py):
+// Light.png is what falls on everything that stands still, Around.png is what there is to see all round, six times over: sharp, four times
+// blurrier, and what falls on something that faces that way. All sums are in linear light, whichever way the project is set. One Unity
+// light only casts shadows.
 #ifndef BELT_INCLUDED
 #define BELT_INCLUDED
 #include "UnityCG.cginc"
 
-float4 _BeltClock;            // time, how much of the lamps is left (they go down for the end), 0, 0
-float4 _BeltSpot;             // where the lamp points once the boxes are opened: x and z, how wide, how bright
+float4 _BeltClock;            // time, how much of the light is left (it goes down for the end), 0, 0
+float4 _BeltSpot;             // where the lamp points once the slots are opened: x and z on a station, how wide, how bright
+sampler2D _BeltLight, _BeltAround;
 
-static const float STATION = 3.15; // as in Place in Sim/Rules.cs
+static const float3 ROOM = float3(9.0, 4.4, 6.2), EYE = float3(0, 1.5, 0); // as in hall.py
+static const float STATION = 0.74, TOP = 4.0, EXPOSE = 1.0;
 
 half3 Lin(half3 c)
 {
@@ -23,7 +27,8 @@ half3 Pick(half3 c) { return GammaToLinearSpace(c); }
 
 half4 Out(half3 c, half a)
 {
-    c = c / (1 + max(c.r, max(c.g, c.b)) * 0.12);
+    // Whites roll off softly instead of burning out
+    c = c * (1 + c * 0.10) / (1 + c * 0.42) * 1.22;
     c = min(c, 6);
     #ifdef UNITY_COLORSPACE_GAMMA
     c = LinearToGammaSpace(c);
@@ -31,36 +36,73 @@ half4 Out(half3 c, half a)
     return half4(c, a);
 }
 
-// The hall in direction r: a warm floor, cream walls, and a row of tall windows high up. The rougher, the blurrier.
-half3 Hall(half3 r, half rough)
+half3 Bright(half3 c) { return c * c * TOP * EXPOSE; }
+
+half3 Row(half3 r, half k)
 {
-    half3 c = lerp(half3(0.20, 0.13, 0.09), half3(0.62, 0.55, 0.44), smoothstep(-0.5 - rough, 0.3 + rough, r.y));
-    half soft = 0.04 + rough * 0.7;
-    half high = smoothstep(0.42 - soft, 0.42 + soft, r.y) * smoothstep(0.90 + soft, 0.90 - soft, r.y);
-    half bars = abs(frac(atan2(r.x, r.z) * 1.2732) - 0.5) * 2;
-    half pane = smoothstep(0.80 + soft, 0.80 - soft, bars);
-    return c + half3(1.0, 0.95, 0.84) * high * lerp(pane, 0.7, saturate(rough * 1.6)) * lerp(2.6, 0.8, rough);
+    float2 uv = float2(atan2(r.x, r.z) * 0.15915494 + 0.5, asin(clamp(r.y, -1, 1)) * 0.31830989 + 0.5);
+    uv.x = clamp(uv.x, 0.001, 0.999);
+    uv.y = (k + clamp(uv.y, 0.004, 0.996)) / 6;
+    return Bright(tex2Dlod(_BeltAround, float4(uv, 0, 0)).rgb);
+}
+
+// What falls on something that faces n.
+half3 Falls(half3 n) { return Row(n, 5); }
+
+// What is seen from p in direction r. The walls are where they are, not endlessly far away.
+half3 Seen(float3 p, half3 r, half rough)
+{
+    p = clamp(p, -ROOM * 0.98, ROOM * 0.98); p.y = max(p.y, 0.02);
+    float3 far = max((ROOM - p) / (abs(r) + 1e-4) * step(0, r), 0) + (p - float3(-ROOM.x, 0, -ROOM.z)) / (abs(r) + 1e-4) * (1 - step(0, r));
+    float3 hit = p + r * min(far.x, min(far.y, far.z));
+    half3 d = normalize(lerp(hit - EYE, r, rough * 0.5));
+    half k = rough < 0.28 ? rough < 0.12 ? rough / 0.12 : 1 + (rough - 0.12) / 0.16 : rough < 0.5 ? 2 + (rough - 0.28) / 0.22 : 3 + saturate((rough - 0.5) / 0.25);
+    half a = floor(min(k, 3.999));
+    return lerp(Row(d, a), Row(d, a + 1), k - a);
+}
+
+// How much a surface throws back at this angle, light from all round taken together.
+half3 Shine(half3 spec, half rough, half facing)
+{
+    half4 r = rough * half4(-1, -0.0275, -0.572, 0.022) + half4(1, 0.0425, 1.04, -0.04);
+    half a = min(r.x * r.x, exp2(-9.28 * facing)) * r.x + r.y;
+    return spec * (-1.04 * a + r.z) + saturate(1.04 * a + r.w);
+}
+
+float Noise(float3 p)
+{
+    float3 i = floor(p), f = p - i; f = f * f * (3 - 2 * f);
+    float4 h = i.x + i.y * 57 + 113 * i.z + float4(0, 57, 113, 170);
+    float4 a = frac(sin(h) * 43758.5453), b = frac(sin(h + 1) * 43758.5453), c = lerp(a, b, f.x);
+    float2 d = lerp(c.xz, c.yw, f.y);
+    return lerp(d.x, d.y, f.z);
 }
 
 struct Stuff { half3 paint; half smooth, metal, open; };
 
-half3 Lit(Stuff s, float3 p, half3 n, half3 v, half shade)
+// The lamp that points at a slot once they are opened: one over each station.
+half Lamp(float3 p)
 {
-    half rough = 1 - s.smooth, facing = saturate(dot(n, v)), open = s.open, up = n.y * 0.5 + 0.5;
-    half3 spec = lerp(half3(0.04, 0.04, 0.04), s.paint, s.metal), diff = s.paint * (1 - s.metal);
-    half3 key = normalize(half3(-0.45, 1.0, -0.35));
-    half day = _BeltClock.y;
-    // Lamp light once the day has gone
-    float2 to = float2(p.x - (p.x < 0 ? -STATION : STATION), p.z) - _BeltSpot.xy; // one over each station
-    half spot = _BeltSpot.w * smoothstep(_BeltSpot.z, _BeltSpot.z * 0.45, length(to));
+    float2 q = p.z < 0 ? p.xz : -p.xz;
+    return _BeltSpot.w * smoothstep(_BeltSpot.z, _BeltSpot.z * 0.4, length(q - float2(_BeltSpot.x, _BeltSpot.y - STATION)));
+}
 
-    half3 light = half3(1.0, 0.92, 0.78) * 1.15 * saturate(dot(n, key) * 0.85 + 0.15) * shade * (day + spot);
-    light += lerp(half3(0.20, 0.13, 0.10), half3(0.36, 0.42, 0.50), up) * open * lerp(0.32, 1, day);
-    half3 c = diff * light;
-    half3 tint = lerp(spec, max(spec, s.smooth.xxx), pow(1 - facing, 5) * (1 - rough * 0.85));
-    c += tint * Hall(reflect(-v, n), rough) * lerp(open, 1, 0.1) * lerp(0.5, 1, shade) * lerp(0.35, 1, day);
-    half3 h = normalize(key + v);
-    c += tint * pow(saturate(dot(n, h)), 10 + 500 * s.smooth * s.smooth * s.smooth) * (0.3 + 4 * s.smooth * s.smooth) * shade * open * day;
+// fall: the light that arrives. For what moves, that comes from Falls and the lamps overhead.
+half3 Lit(Stuff s, float3 p, half3 n, half3 v, half3 fall)
+{
+    half rough = 1 - s.smooth, day = _BeltClock.y;
+    half3 spec = lerp(half3(0.04, 0.04, 0.04), s.paint, s.metal);
+    half shut = saturate(dot(fall, half3(0.35, 0.4, 0.25)) * 1.5 + 0.1);
+    fall = fall * day + half3(1.0, 0.93, 0.8) * 1.3 * Lamp(p) * saturate(n.y * 0.7 + 0.45);
+    half3 c = s.paint * (1 - s.metal) * fall;
+    c += Seen(p, reflect(-v, n), rough) * Shine(spec, rough, saturate(dot(n, v))) * lerp(shut, 1, 0.12) * lerp(0.25, 1, day);
     return c;
+}
+
+// The light on something that moves: from the windows all round, and from the lamps, which others can stand in the way of.
+half3 Moving(float3 p, half3 n, half open, half shade)
+{
+    half3 lamps = half3(1.0, 0.97, 0.92) * 0.62 * saturate(dot(n, normalize(half3(-0.30, 1, -0.22))) * 0.8 + 0.2);
+    return (Falls(n) * lerp(0.62, 0.74, shade) + lamps * shade) * open;
 }
 #endif

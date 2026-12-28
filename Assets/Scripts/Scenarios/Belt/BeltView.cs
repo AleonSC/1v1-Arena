@@ -4,8 +4,8 @@ using UnityEngine;
 namespace Belt
 {
     /// <summary>
-    /// Draws the hall, both stations and everything on them, from what Sim/Stage.cs says. At the end the daylight goes, and a lamp
-    /// points at the box that is being opened.
+    /// Draws the hall, both belts, whoever works at them and everything on them, from what Sim/Stage.cs says. At the end the light goes
+    /// down, and a lamp points at the slot that is being opened.
     /// </summary>
     public sealed class BeltView
     {
@@ -14,7 +14,8 @@ namespace Belt
         readonly Stick[] at = new Stick[2];
         readonly BeltAudio audio;
         readonly Light sun;
-        float day = 1f, time, lampX;
+        float day = 1f, time, lamp;
+        int cast;
 
         // For what is written on the screen: since when, in seconds
         public readonly float[] SinceNotYet = { 99f, 99f }, SinceArrive = { 99f, 99f }, SinceHit = { 99f, 99f }, SinceTool = { 99f, 99f };
@@ -28,8 +29,8 @@ namespace Belt
         {
             for (int p = 0; p < 2; p++) eyes[p] = new BeltEye(parent, p);
             // The only lamp of Unity's: it does nothing but throw shadows (see Belt.cginc for the rest)
-            sun = Make.Sun(parent, Color.white, 1f, Quaternion.LookRotation(new Vector3(0.45f, -1f, 0.35f)).eulerAngles);
-            sun.shadowStrength = 0.86f; sun.shadowBias = 0.02f; sun.shadowNormalBias = 0.2f;
+            sun = Make.Sun(parent, Color.white, 1f, Quaternion.LookRotation(new Vector3(0.30f, -1f, 0.22f)).eulerAngles);
+            sun.shadowStrength = 0.95f; sun.shadowBias = 0.015f; sun.shadowNormalBias = 0.15f;
             RenderSettings.fog = false;
             audio = new BeltAudio(parent.gameObject);
         }
@@ -37,7 +38,7 @@ namespace Belt
         public void Reset(bool arrived)
         {
             for (int p = 0; p < 2; p++) { eyes[p].Jump(arrived); SinceNotYet[p] = SinceArrive[p] = SinceHit[p] = SinceTool[p] = 99f; Used[p] = 0; }
-            SinceSoon = SinceChange = 99f; day = 1f; lampX = 0f;
+            SinceSoon = SinceChange = 99f; day = 1f; lamp = 0f;
         }
 
         public Camera Eye(int p) => eyes[p].Camera;
@@ -58,8 +59,10 @@ namespace Belt
                     Hit[other] = e.Kind == Ev.Swap ? (int)Tool.Swap : e.Kind == Ev.Wrap ? (int)Tool.Wrap : (int)Tool.Reverse;
                     SinceHit[other] = 0f; eyes[other].Knock(1f);
                     break;
-                case Ev.Soon: SinceSoon = 0f; Going = Mathf.Clamp(e.N, 0, Things.Words - 1); break;
-                case Ev.Change: SinceChange = 0f; Going = Mathf.Clamp(e.N / 100, 0, Things.Words - 1); Coming = Mathf.Clamp(e.N % 100, 0, Things.Words - 1); break;
+                case Ev.Soon: case Ev.Change:
+                    if (e.Kind == Ev.Soon) SinceSoon = 0f; else SinceChange = 0f;
+                    Going = Mathf.Clamp(e.N / 100, 0, Things.Words - 1); Coming = Mathf.Clamp(e.N % 100, 0, Things.Words - 1);
+                    break;
             }
             audio.Happen(g, e);
         }
@@ -77,19 +80,27 @@ namespace Belt
                     float k = 1f - Mathf.Exp(-dt * 22f);
                     at[p].X = Mathf.Lerp(at[p].X, g.S[p].Hand.X, k); at[p].Z = Mathf.Lerp(at[p].Z, g.S[p].Hand.Z, k);
                 }
-                eyes[p].Draw(g, open, dt);
+                eyes[p].Draw(g, at[p], open, dt);
             }
             SinceSoon += dt; SinceChange += dt;
 
-            day = Mathf.MoveTowards(day, g.Over ? g.Box >= Place.Outs ? 0.95f : 0.42f : 1f, dt * 0.8f);
+            day = Mathf.MoveTowards(day, g.Over ? g.Box >= Place.Outs ? 1f : 0.42f : 1f, dt * 0.8f);
             int box = g.Over ? g.Box : -1;
-            // Both stations have the same box open, so a lamp over each: the shader folds the hall in half
+            // Both stations have the same slot open, so a lamp over each: the shader folds the hall in half
             bool lit = box >= 0 && box < Place.Outs;
-            lampX = Mathf.Lerp(lampX, lit ? 1f : 0f, 1f - Mathf.Exp(-dt * 6f));
-            BeltLook.Set(time, day, lit ? new Vector4(Place.OutX(box) * 0.75f, Place.OutZ(box), 1.9f, 0.85f * lampX) : new Vector4(0f, 0f, 1f, 0f));
+            lamp = Mathf.Lerp(lamp, lit ? 1f : 0f, 1f - Mathf.Exp(-dt * 6f));
+            BeltLook.Set(time, day, lit ? new Vector4(Place.OutX(box), 0.3f, 0.75f, 0.9f * lamp) : new Vector4(0f, 0f, 1f, 0f));
 
-            stage.Set(g, at, open && !g.Over ? late : 0f);
+            // Who works here depends on the match
+            if (cast != g.Seed)
+            {
+                Vector3[] a = BeltLook.Cast(0, g.Seed), b = BeltLook.Cast(1, g.Seed);
+                if (a != null && b != null) stage.People(a, b);
+                cast = g.Seed;
+            }
+            stage.Set(g, at, open && !g.Over ? late : 0f, dt);
             foreach (var piece in stage.All) BeltLook.Draw(piece);
+            for (int p = 0; p < 2; p++) BeltLook.Draw(p, stage.Workers[p]);
             audio.Draw(g, open, dt);
         }
     }
