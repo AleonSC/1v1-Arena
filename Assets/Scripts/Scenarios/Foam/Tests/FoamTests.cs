@@ -160,15 +160,37 @@ namespace Foam.Tests
         {
             var g = Ready();
             Run(g, 2.5f, n => new Stick { Yaw = 20f, Fire = n % 8 < 4 });
-            g.Blaster(out var was, out _);
+            g.Blaster(out var was, out var turned);
             for (int n = 0; n < 60 * 4; n++)
             {
                 Once(g, Still, Still);
-                g.Blaster(out var now, out _);
-                Assert.Less((now - was).magnitude, 0.35f, "it jumps at " + g.Phase + " " + g.T);
+                g.Blaster(out var now, out var turn);
+                Assert.Less((now - was).magnitude, 0.2f, "it jumps at " + g.Phase + " " + g.T);
+                Assert.Less(Quaternion.Angle(turn, turned), 25f, "it flips at " + g.Phase + " " + g.T);
                 Assert.Greater(now.y, 0.2f);
-                was = now;
+                was = now; turned = turn;
             }
+        }
+
+        [Test]
+        public void InTheEndItFallsOutOfTheirHands()
+        {
+            var g = new Game(3);
+            Vector3 was = default; var turned = Quaternion.identity;
+            int after = 0;
+            for (int n = 0; n < 60 * 400 && after < 90; n++)
+            {
+                if (!g.Over) g.Blaster(out was, out turned);
+                Once(g, new Stick { Yaw = g.Shooter == 0 ? 0f : 20f, Fire = n % 8 < 4 }, Still);
+                if (!g.Over) continue;
+                after++;
+                g.Blaster(out var now, out var turn);
+                Assert.Less((now - was).magnitude, 0.12f, "it jumps " + g.T); Assert.Less(Quaternion.Angle(turn, turned), 25f, "it flips " + g.T);
+                Assert.Greater(now.y, 0.04f);
+                was = now; turned = turn;
+            }
+            Assert.AreEqual(90, after);
+            Assert.Less(was.y, 0.07f);
         }
 
         // ---------------------------------------------------------------- shooting
@@ -411,6 +433,49 @@ namespace Foam.Tests
                 var mat = r.Mine(r.Pos - r.Home);
                 Assert.LessOrEqual(Mathf.Abs(mat.x), Rules.HalfWide + 1e-3f); Assert.LessOrEqual(Mathf.Abs(mat.y), Rules.HalfDeep + 1e-3f);
             }
+        }
+
+        [Test]
+        public void AFootOnTheGroundStaysThere([Values(-1f, 0f, 1f)] float side, [Values(0.5f, 1f)] float fast)
+        {
+            // From one edge of the mat to the other, without the first steps and the last
+            var way = new Vector2(side, side == 0f ? 1f : 0f);
+            var g = Ready();
+            int who = 1 - g.Shooter;
+            Run(g, 2.4f, null, n => Go(-way.x, -way.y));
+            Run(g, 0.3f, null, n => Go(way.x * fast, way.y * fast));
+            var was = new Vector3[2];
+            float slid = 0f; int steps = 0;
+            for (int n = 0; n < 200; n++)
+            {
+                var mat = g.R[who].Mine(g.R[who].Pos - g.R[who].Home);
+                if (Vector2.Dot(mat, way) > (side == 0f ? Rules.HalfDeep : Rules.HalfWide) - 0.1f) break;
+                Once(g, Still, Go(way.x * fast, way.y * fast));
+                for (int k = 0; k < 2; k++)
+                {
+                    var at = g.Out(who, g.Poses[who].At[(int)(k == 0 ? Limb.FootL : Limb.FootR)]);
+                    if (n > 0 && at.y < Frame.Ankle + 0.012f && was[k].y < Frame.Ankle + 0.012f) { var by = at - was[k]; by.y = 0f; slid += by.magnitude / Dt; steps++; }
+                    was[k] = at;
+                }
+            }
+            Assert.Greater(steps, 15);
+            Assert.Less(slid / steps, 0.25f * g.R[who].Vel.magnitude);
+        }
+
+        [Test]
+        public void WhoeverLandsGivesAtTheKnees([Values(Dodge.Dive, Dodge.Slide, Dodge.Flip, Dodge.Hop)] Dodge how)
+        {
+            var g = Ready();
+            int who = 1 - g.Shooter;
+            float High() => g.Poses[who].At[(int)Limb.Hips].y;
+            float stands = High();
+            Run(g, 0.2f, null, n => Go(how == Dodge.Dive ? 1f : 0f, how == Dodge.Slide ? 1f : how == Dodge.Flip ? -1f : 0f, false, false, n > 6));
+            Assert.AreEqual(how, g.R[who].Now);
+            for (int n = 0; n < 60 && g.R[who].Dodging; n++) Once(g, Still, Still);
+            Assert.Less(High(), stands - 0.04f);
+            float was = High();
+            for (int n = 0; n < 30; n++) { Once(g, Still, Still); Assert.Less(Mathf.Abs(High() - was), 0.03f, "step " + n); was = High(); }
+            Assert.AreEqual(stands, was, 0.02f);
         }
 
         [Test]

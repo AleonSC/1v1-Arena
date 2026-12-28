@@ -51,8 +51,9 @@ namespace Foam.Sim
         public bool Queued;
         /// <summary>Counts up since each of these.</summary>
         public float SinceShot = 9f, SinceDodge = 9f, SinceHit = 9f;
-        /// <summary>From which side the last one came: 1 is their right.</summary>
+        /// <summary>From which side the last one came: 1 is their right. And what it hit.</summary>
         public float Side;
+        public Limb Part;
         /// <summary>0 to 1: how long the blaster has pointed at the other one.</summary>
         public float Bead;
 
@@ -84,9 +85,14 @@ namespace Foam.Sim
         public static float Far(Dodge d) => d == Dodge.Dive ? Rules.DiveFar : d == Dodge.Slide ? Rules.SlideFar : d == Dodge.Flip ? Rules.FlipFar : 0f;
         public static float Lasts(Dodge d) => d == Dodge.Dive ? Rules.DiveFor : d == Dodge.Slide ? Rules.SlideFor : d == Dodge.Flip ? Rules.FlipFor : d == Dodge.Hop ? Rules.HopFor : 0f;
 
+        /// <summary>Strides a second at that speed, a run being 1. Standing still it's only the weight that goes from one foot to the other.</summary>
+        public static float Strides(float flow) => flow < 0.2f ? Mathf.Lerp(0.28f, 1.6f, flow * 5f) : Mathf.Lerp(1.6f, 1.95f, (flow - 0.2f) * 1.25f);
+        /// <summary>How far that takes a foot to the front and to the back, if it is to stay where it is on the ground.</summary>
+        public static float Reach(float flow) => flow * Rules.Run / (4f * Strides(flow));
+
         // ---------------------------------------------------------------- over the network
 
-        public const int Size = 37;
+        public const int Size = 38;
 
         public void Save(float[] d, int at)
         {
@@ -96,7 +102,7 @@ namespace Foam.Sim
             d[at++] = SinceShot; d[at++] = SinceDodge; d[at++] = SinceHit; d[at++] = Side; d[at++] = Bead;
             d[at++] = Stride; d[at++] = Flow.x; d[at++] = Flow.y;
             d[at++] = Held.Move.x; d[at++] = Held.Move.y; d[at++] = Held.Yaw; d[at++] = Held.Pitch; d[at++] = Held.Buttons;
-            d[at++] = Asked; d[at++] = AskedWay.x; d[at++] = AskedWay.y; d[at++] = Wet; d[at] = Lids;
+            d[at++] = Asked; d[at++] = AskedWay.x; d[at++] = AskedWay.y; d[at++] = Wet; d[at++] = Lids; d[at] = (int)Part;
         }
 
         public void Load(float[] d, int at)
@@ -109,7 +115,7 @@ namespace Foam.Sim
             var move = new Vector2(d[at++], d[at++]); float yaw = d[at++], pitch = d[at++];
             Held = Stick.From(move, yaw, pitch, (int)d[at++]);
             Asked = d[at++]; AskedWay = new Vector2(d[at++], d[at++]);
-            Wet = d[at++]; Lids = Mathf.Clamp((int)d[at], 0, Rules.MostLids);
+            Wet = d[at++]; Lids = Mathf.Clamp((int)d[at++], 0, Rules.MostLids); Part = (Limb)Mathf.Clamp((int)d[at], 0, (int)Limb.FootR);
         }
     }
 

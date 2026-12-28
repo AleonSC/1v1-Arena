@@ -9,9 +9,11 @@ namespace Foam
         /// <summary>Something drawn that flies, falls and goes away.</summary>
         struct Bit { public Vector3 At, Way; public Color C; public float Life, Lasts, Size, Grows, Much, Falls, Drag, Turn, Spin; public int Kind; }
         /// <summary>A dart that has done what it could: it falls and lies there, or sticks to somebody until the end of the turn.</summary>
-        struct Spent { public Transform Is; public Vector3 At, Way, Spin; public Quaternion Turn; public bool Used, Rests, Floats; public int On; public Limb Limb; public Vector3 Off; public Quaternion OffTurn; }
+        struct Spent { public Transform Is; public Vector3 At, Way, Spin; public Quaternion Turn; public bool Used, Rests, Floats; public int On; public Limb Limb; public Vector3 Off; public Quaternion OffTurn; public float Stuck; }
 
         const int MostSpent = 70;
+        /// <summary>How far from its middle to its tip a dart that sticks to somebody touches them.</summary>
+        const float Sunk = 0.030f;
         readonly Bit[] bits = new Bit[500];
         readonly Spent[] spent = new Spent[MostSpent];
         int nextBit, nextSpent;
@@ -85,7 +87,10 @@ namespace Foam
                 {
                     var limb = Kids[s.On].On(s.Limb);
                     s.At = limb.position + limb.rotation * s.Off; s.Turn = limb.rotation * s.OffTurn;
-                    s.Is.SetPositionAndRotation(s.At, s.Turn);
+                    // Its tip holds, and the rest of it still swings
+                    s.Stuck += dt;
+                    var swung = s.Turn * Quaternion.AngleAxis(24f * Mathf.Exp(-s.Stuck * 6.5f) * Mathf.Sin(s.Stuck * 58f), new Vector3(s.Spin.x, s.Spin.y, 0f).normalized);
+                    s.Is.SetPositionAndRotation(s.At + (s.Turn * Vector3.forward - swung * Vector3.forward) * Sunk, swung);
                     continue;
                 }
                 if (s.Floats) { s.Is.SetPositionAndRotation(s.At + Vector3.up * 0.006f * Mathf.Sin(clock * 2.3f + k), s.Turn); continue; }
@@ -116,6 +121,41 @@ namespace Foam
 
         void Drops(Vector3 at, int n) { for (int k = 0; k < n; k++) Throw(FoamInk.Streak, at, new Vector3(Any(-1f, 1f), Any(1.2f, 2.6f), Any(-1f, 1f)), Color.white, 0.008f, 0.4f, 0.8f, 7f, 0.5f); }
 
+        // ---------------------------------------------------------------- what their feet do to the lawn
+
+        /// <summary>Whoever comes down again after a dodge does so with a thud, and a slide raises dust for as long as it lasts.</summary>
+        void Thuds(Game g, float dt)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                var r = g.R[i];
+                if (!r.Dodging || r.T < 0.1f) { down[i] = false; dust[i] = 0f; }
+                if (!r.Dodging) continue;
+                var way = r.Turn * new Vector3(r.Way.x, 0f, r.Way.y);
+                if (r.Now == Dodge.Slide)
+                {
+                    if (r.T > 0.12f && r.T < Runner.Lasts(r.Now) * 0.75f)
+                        for (dust[i] += dt; dust[i] > 0.035f; dust[i] -= 0.035f)
+                            Throw(FoamInk.Puff, Low(Kids[i].At(Any(0f, 1f) < 0.6f ? Limb.FootL : Limb.Hips)), way * Any(0.3f, 1.2f) + new Vector3(Any(-0.5f, 0.5f), Any(0.2f, 0.7f), Any(-0.5f, 0.5f)), FoamLook.Cream, 0.035f, Any(0.25f, 0.45f), 0.35f, 0f, 3f, 0.10f);
+                    continue;
+                }
+                bool dive = r.Now == Dodge.Dive;
+                if (down[i] || r.T < Runner.Lasts(r.Now) * (dive ? 0.45f : 1f) - (dive ? 0f : 0.05f)) continue;
+                down[i] = true;
+                var at = Low(dive ? Kids[i].At(Limb.Hips) : (Kids[i].At(Limb.FootL) + Kids[i].At(Limb.FootR)) * 0.5f);
+                int n = r.Now == Dodge.Hop ? 7 : 12;
+                for (int k = 0; k < n; k++)
+                {
+                    float a = (k + Any(0f, 0.7f)) * Mathf.PI * 2f / n;
+                    var o = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                    Throw(FoamInk.Puff, at + o * 0.09f, o * Any(0.7f, 1.3f) + way * 0.4f + Vector3.up * Any(0.1f, 0.35f), FoamLook.Cream, 0.045f, Any(0.25f, 0.45f), 0.42f, 0f, 4f, 0.09f);
+                }
+                eyes[i].Bump(Vector3.down * (r.Now == Dodge.Hop ? 0.018f : 0.034f));
+            }
+        }
+
+        static Vector3 Low(Vector3 at) => new Vector3(at.x, 0.04f, at.z);
+
         // ---------------------------------------------------------------- what has happened
 
         public void Happen(Game g, Sim.Event e)
@@ -138,7 +178,7 @@ namespace Foam
                     var limb = (Limb)Mathf.Clamp(e.N, 0, Den.Sim.Frame.Limbs - 1);
                     Struck = limb;
                     var on = Kids[who].On(limb);
-                    ref var s = ref Leave(e.At - way * 0.030f, Vector3.zero, Quaternion.LookRotation(way));
+                    ref var s = ref Leave(e.At - way * Sunk, Vector3.zero, Quaternion.LookRotation(way));
                     s.On = who; s.Limb = limb;
                     s.Off = Quaternion.Inverse(on.rotation) * (s.At - on.position); s.OffTurn = Quaternion.Inverse(on.rotation) * s.Turn;
                     Throw(FoamInk.Pow, e.At - way * 0.06f, Vector3.zero, rival, 0.11f, 0.34f, 1f, 0f, 0f, 0.13f, 0.12f);

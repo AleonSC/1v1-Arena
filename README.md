@@ -1956,6 +1956,7 @@ All in `Scenarios/Foam/Sim/Rules.cs`:
 - `DiveRoom` — how much room to the edge of the mat a dive needs
 - `Again`, `Early` — the pause between two of them, and how early a tap for the next one counts
 - `SlowEvery`, `Close` — how often time slows down for a near miss, and how near that is
+- `Sting`, `FlungFor`, `CaughtFor` — how long a hit shows, and how long the arms go on after a throw and a catch
 - `ToyAfter`, `ToyAgain`, `ToySpots`, `ToySize` — when the toys come up, where, and how easy they are to hit
 - `FanShots`, `FanWide`, `MoreDarts`, `MoreTime`, `DoubleHit`, `WetFor`, `WetPush`, `WetRun`, `MostLids` — what the power-ups do
 

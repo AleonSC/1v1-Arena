@@ -158,9 +158,12 @@ namespace Foam.Sim
         {
             if (Phase == Phase.Over)
             {
-                // Nobody needs it any more
-                float down = Mathf.Clamp01(T / 0.45f);
-                at = Out(Shooter, Vector3.Lerp(new Vector3(0.14f, 0.70f, 0.24f), new Vector3(0.42f, 0.055f, 0.34f), down * down)); turn = R[Shooter].Turn * Q.Euler(-10f * (1f - down), 38f, 90f * down);
+                // Nobody needs it any more: out of their hands, onto its side, and once more up a little
+                const float falls = 0.40f, hops = 0.24f;
+                float down = Mathf.Clamp01(T / falls), hop = Mathf.Clamp01((T - falls) / hops), gone = Mathf.Clamp01(T / (falls + hops)), off = 1f - (1f - gone) * (1f - gone);
+                var had = Stance.GunCarried;
+                at = Out(Shooter, new Vector3(Mathf.Lerp(had.x, 0.44f, off), Mathf.Lerp(had.y, 0.055f, down) + 0.80f * down * (1f - down) + 0.20f * hop * (1f - hop), Mathf.Lerp(had.z, 0.36f, off)));
+                turn = R[Shooter].Turn * Q.Mix(Stance.CarriedTurn, Q.Euler(-13f * 4f * hop * (1f - hop), 38f, 90f), Mathf.Pow(down, 1.3f));
                 return;
             }
             float u = (T - Rules.TossAt) / Rules.TossFor;
@@ -171,7 +174,7 @@ namespace Foam.Sim
                 return;
             }
             // Over in a bow, once round on the way
-            Vector3 from = Out(1 - Shooter, new Vector3(0f, 1.06f, 0.29f)), to = Out(Shooter, new Vector3(0f, 0.93f, 0.27f));
+            Vector3 from = Out(1 - Shooter, Stance.GunThrown), to = Out(Shooter, Stance.GunCaught);
             at = Vector3.Lerp(from, to, u) + Vector3.up * (4f * u * (1f - u) * 0.95f);
             turn = R[1 - Shooter].Turn * Q.Axis(180f * Q.Ease(u), 0f, 1f, 0f) * Q.Axis(-40f - 360f * u, 1f, 0f, 0f);
         }
@@ -314,7 +317,7 @@ namespace Foam.Sim
 
             // Back to the middle of the mat, and up from whatever they were doing
             r.Low = Mathf.MoveTowards(r.Low, 0f, dt / Rules.UpFor);
-            if (r.Now == Dodge.Plant || r.Now != Dodge.None && r.T >= Runner.Lasts(r.Now)) { r.Now = Dodge.None; r.T = 0f; }
+            if (r.Now == Dodge.Plant || r.Now != Dodge.None && r.T >= Runner.Lasts(r.Now)) { if (r.Dodging) r.SinceDodge = 0f; r.Now = Dodge.None; r.T = 0f; }
             r.Asked = 0f;
             Spring(r, Vector2.zero, dt);
             if (r.Now == Dodge.None)
@@ -451,7 +454,7 @@ namespace Foam.Sim
             if (Mathf.Abs(mat.y) > Rules.HalfDeep) went.y = 0f;
             r.Vel = went;
             r.Flow = Vector2.Lerp(r.Flow, r.Now == Dodge.None ? r.Mine(went) * (1f / Rules.Run) : Vector2.zero, 1f - Mathf.Exp(-dt * 16f));
-            r.Stride = Mathf.Repeat(r.Stride + dt * Mathf.Lerp(0.28f, 2.5f, Mathf.Min(1f, r.Flow.magnitude * 2.5f)), 1f);
+            r.Stride = Mathf.Repeat(r.Stride + dt * Runner.Strides(r.Flow.magnitude), 1f);
         }
 
         // ---------------------------------------------------------------- how they stand
@@ -465,9 +468,10 @@ namespace Foam.Sim
             bool has = who == Shooter, hand = Phase == Phase.Hand;
             var d = new Dodger
             {
-                T = Time + who * 1.7f, Now = r.Now, For = r.T, Lasts = Runner.Lasts(r.Now), Way = r.Way, Lean = r.Lean, Low = Q.Ease(r.Low), Flow = r.Flow, Stride = r.Stride,
-                Yaw = r.Yaw + r.Shake.x, Pitch = r.Pitch + r.Shake.y, Sting = Mathf.Clamp01(1f - r.SinceHit / Rules.Sting), Side = r.Side,
-                Kick = Mathf.Pow(Mathf.Clamp01(1f - r.SinceShot / 0.16f), 2f), Squeeze = r.Trigger > 0f ? Mathf.Clamp01(1f - r.Trigger / Rules.Squeeze) : Mathf.Clamp01(1f - r.SinceShot / 0.25f),
+                T = Time + who * 1.7f, Now = r.Now, For = r.T, Lasts = Runner.Lasts(r.Now), Way = r.Way, Lean = r.Lean, Low = Q.Ease(r.Low), Flow = r.Flow, Stride = r.Stride, Reach = Runner.Reach(r.Flow.magnitude),
+                Landed = r.Dodging ? 0f : Mathf.Clamp01(1f - r.SinceDodge / Stance.LandFor),
+                Yaw = r.Yaw + r.Shake.x, Pitch = r.Pitch + r.Shake.y, Sting = Mathf.Clamp01(1f - r.SinceHit / Rules.Sting), Side = r.Side, Part = r.Part,
+                Kick = Mathf.Pow(Mathf.Clamp01(1f - r.SinceShot / 0.16f), 2f), Rock = Mathf.Clamp01(r.Shake.y / 2.4f), Squeeze = r.Trigger > 0f ? Mathf.Clamp01(1f - r.Trigger / Rules.Squeeze) : Mathf.Clamp01(1f - r.SinceShot / 0.25f),
                 Eyes = r.Turn * (R[1 - who].Root + Vector3.up * 0.95f - r.Root),
             };
             if (Phase == Phase.Over)
@@ -479,18 +483,26 @@ namespace Foam.Sim
             }
             if (!hand) { d.Holds = has ? 1f : 0f; d.Aiming = !has ? 0f : Phase == Phase.Settle ? 1f - Mathf.Clamp01((T - 0.35f) / 0.4f) : 1f; return d; }
             float there = Rules.TossAt + Rules.TossFor;
+            if (!Fresh)
+            {
+                // Both of them look after it while it's in the air
+                Blaster(out var gun, out _);
+                d.Eyes = Vector3.Lerp(d.Eyes, r.Turn * (gun - r.Root), Q.Ease(Rules.TossAt - 0.10f, Rules.TossAt + 0.08f, T) * (1f - Q.Ease(there - 0.10f, there + 0.15f, T)));
+            }
             if (has)
             {
                 d.Holds = Fresh || T >= there ? 1f : 0f;
                 d.Aiming = Mathf.Clamp01(1f - (HandFor - T - 0.05f) / 0.35f);
-                if (!Fresh) d.Catch = Swing(T, there - 0.45f, there + 0.03f, 0.35f, 0.22f);
+                if (!Fresh && T < there) d.Catch = Mathf.Clamp01((T - there + 0.45f) / 0.45f);
+                if (!Fresh && T >= there) d.Caught = Mathf.Clamp01(1f - (T - there) / Rules.CaughtFor);
                 float since = Drum > 0 ? (T - LoadAt) - (Drum - 1) * Rules.LoadEach : 9f;
-                d.Load = T > LoadAt ? Mathf.Clamp01(1f - since / (Drum < PerTurn ? 0.10f : 0.25f)) : 0f;
+                d.Load = T > LoadAt ? Mathf.Clamp01(1f - since / Rules.LoadEach) : 0f;
+                d.Fill = Q.Ease(Swing(T, LoadAt - 0.13f, LoadAt + PerTurn * Rules.LoadEach - 0.06f, 0.13f, 0.17f));
             }
             else if (!Fresh)
             {
                 d.Holds = T < Rules.TossAt ? 1f : 0f;
-                d.Toss = Swing(T, 0f, Rules.TossAt + 0.10f, Rules.TossAt, 0.25f);
+                if (T < Rules.TossAt) d.Toss = Mathf.Clamp01(T / Rules.TossAt); else d.Flung = Mathf.Clamp01(1f - (T - Rules.TossAt) / Rules.FlungFor);
             }
             return d;
         }
@@ -546,7 +558,7 @@ namespace Foam.Sim
             Hits[Shooter] += counts; Got[Shooter, Round] += counts;
             r.SinceHit = 0f;
             float side = Poses[r.Who].At[(int)limb].x - Poses[r.Who].At[(int)Limb.Hips].x;
-            r.Side = side >= 0f ? 1f : -1f;
+            r.Side = side >= 0f ? 1f : -1f; r.Part = limb;
             Tell(Ev.Hit, r.Who, (int)limb, d.Pos, d.Vel);
             if (twice) Tell(Ev.Double, Shooter, counts, d.Pos, d.Vel);
         }
