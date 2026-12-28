@@ -80,6 +80,7 @@ public partial class GameManager : MonoBehaviour
         typeof(Again),
         typeof(PostHaste),
         typeof(PopEm),
+        typeof(KickTheCan),
         typeof(BigAir),
     };
     /// <summary>What turns up between two of them now and then. It isn't on the TV.</summary>

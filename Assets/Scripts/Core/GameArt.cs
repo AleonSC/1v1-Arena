@@ -20,8 +20,8 @@ using UnityEngine;
 /// Loose Ends' (Art/Ends/menu.py), Ricochet's (Art/Neon/menu.py),
 /// Small Gods' (see Art/Gods/README.md), Again's (see Art/Loops/README.md),
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
-/// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py), Big Air's (its own models, in Resources/Bmx)
-/// and the Handoff's (Art/Handoff/menu.py).
+/// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py),
+/// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -102,6 +102,7 @@ public static class GameArt
         { typeof(Again), new Entry { Tagline = "Twenty seconds. Nine tries. All of you", Draw = Selves, Start = 0.5f } }, // drawn by its own shaders
         { typeof(PostHaste), new Entry { Tagline = "Two old masters, four wet posts", Draw = Masters, Start = 1.35f } }, // painted by its own shaders
         { typeof(PopEm), new Entry { Tagline = "You brought guns to a dart game", Draw = Poppers, Start = 0.6f } }, // drawn with its own shaders
+        { typeof(KickTheCan), new Entry { Tagline = "One can. One camcorder. No manners", Draw = Kicked, Start = 0.5f } }, // filmed with its own shaders
         { typeof(BigAir), new Entry { Tagline = "Land it, or lose it all", Draw = Flyers, Start = 0.3f } }, // its own models
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
@@ -1689,6 +1690,22 @@ public static class GameArt
         if (since < 0f && now > 0.12f) c.Image(fair[2], new Shift(2.6f * fear * Sin(beat * 71f), 1.4f * fear * Sin(beat * 53f), (0.98f + 0.06f * fear) * Mathf.Min(1f, now * 3f), 0f, 60f));
         if (since > 0f) c.Image(fair[4], new Shift(7f * Sin(since * 7f), -120f * since, 0.8f + 0.1f * Sin(since * 14f), 0f, 30f));
         if (since > 0f && since < 0.5f) c.Image(fair[3], new Shift(0f, 0f, Mathf.Min(1f, 0.55f + since * 7f), 0f, 30f));
+    }
+
+    static readonly Texture2D[] tin = new Texture2D[2];
+
+    /// <summary>Kick the Can: it comes flying at the lens, again and again, and the red light blinks. Art/Tin/press.py filmed it.</summary>
+    static void Kicked(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.42f, 0.36f, 0.40f));
+        for (int i = 0; i < tin.Length; i++) if (tin[i] == null) tin[i] = Resources.Load<Texture2D>("Tin/Menu" + i);
+        foreach (var f in tin) if (f == null) return;
+        const float round = 2.4f, turn = Mathf.PI * 2f / round;
+        float now = Mathf.Repeat(t, round), jolt = Mathf.Exp(-now * 6f), up = Sin(now / round * Mathf.PI);
+        // Nobody can hold a camcorder still
+        c.Image(tin[0], new Shift(3f * Sin(t * turn) + 4f * jolt * Sin(now * 60f), 2f * Sin(t * turn * 2f + 1f) + 3f * jolt * Sin(now * 47f), 1.07f));
+        c.Image(tin[1], new Shift(5f * Sin(t * turn + 1f), 16f - 26f * up, 0.86f + 0.30f * up, 25f, -20f));
+        if (Mathf.Repeat(t, 1.2f) < 0.75f) c.Dot(-122f, -92f, 8f, new Color(1f, 0.16f, 0.13f));
     }
 
     static readonly Texture2D[] sky = new Texture2D[3];
