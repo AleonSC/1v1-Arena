@@ -3,8 +3,8 @@ using UnityEngine;
 namespace Tin
 {
     /// <summary>
-    /// The camcorder: a camera that sees the street with a far too large field of view, on a film a little larger than the screen, and another one that has
-    /// TinPage.shader bend that round and put it on a tape. The small ones that the two of them hold work the same way, and end up in a corner of that picture.
+    /// What films it: a camera that sees the street with a far too large field of view, on a film a little larger than the screen, and another one that has
+    /// TinPage.shader bend that round and make a photograph of it. The small ones that the two of them hold work the same way, and end up in a corner of that picture.
     /// </summary>
     public sealed class TinEye
     {
@@ -122,19 +122,19 @@ namespace Tin
         }
     }
 
-    /// <summary>Tells the shaders where the sun is, right before the street is drawn.</summary>
+    /// <summary>Tells the shaders where the lamp is, right before the street is drawn.</summary>
     [RequireComponent(typeof(Camera))]
     public sealed class TinGlass : MonoBehaviour
     {
         static readonly int sun = Shader.PropertyToID("_TinSun");
         /// <summary>FROM in Art/Tin/street.py is the same.</summary>
-        static readonly Vector3 from = new Vector3(-0.42f, 0.60f, 1f).normalized;
+        static readonly Vector3 from = new Vector3(-0.50f, 0.86f, 0.62f).normalized;
         public float Now;
 
         void OnPreRender() => Shader.SetGlobalVector(sun, new Vector4(from.x, from.y, from.z, Now));
     }
 
-    /// <summary>Puts what that saw on a tape (Resources/Tin/TinPage.shader).</summary>
+    /// <summary>Makes a photograph of what that saw (Resources/Tin/TinPage.shader).</summary>
     [RequireComponent(typeof(Camera))]
     public sealed class TinPage : MonoBehaviour
     {

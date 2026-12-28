@@ -95,7 +95,7 @@ namespace Tin
             return p;
         }
 
-        /// <summary>The left hand has a camcorder in it, next to the head: whatever the rest does, it's held up. high: 0 to 1, over somebody's head.</summary>
+        /// <summary>The left hand has a camera in it, next to the head: whatever the rest does, it's held up. high: 0 to 1, over somebody's head.</summary>
         public static Pose Film(Pose p, float high) { p.ElbowL = V(-0.44f, 0.36f + 0.24f * high, 0.10f); p.HandL = V(-0.37f + 0.05f * high, 0.60f + 0.50f * high, 0.26f); p.FingersL = V(0.1f, 1f, 0.25f); return p; }
 
         /// <summary>An arm at somebody who isn't in the picture.</summary>

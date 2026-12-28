@@ -4,13 +4,13 @@
     python3 press.py menu                         Assets/Resources/Tin/Menu*.png
 
 A moment is a second, or what happened and how long ago: 12.5, boot3+0.1, bump+0.8, thumb2, floored, rewind+0.3. Two bots play. SEED, SKILL, WIDE=1.6 for another screen,
-HUD=0 without what's written over it, HELD=0 without the small pictures (1: only Red's, 2: only Blue's, 3: both), TAPE=0 for the plain picture, LINES=1080 how high. Needs .NET (Tools/TinPress), glslangValidator, spirv-cross and moderngl.
+HUD=0 without what's written over it, HELD=0 without the small pictures (1: only Red's, 2: only Blue's, 3: both), PAGE=0 for the plain picture, LINES=1080 how high. Needs .NET (Tools/TinPress), glslangValidator, spirv-cross and moderngl.
 """
 import os, re, struct, subprocess, sys
 import numpy as np, moderngl
 from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.path.join(HERE, 'work'); SHOTS = os.path.join(WORK, 'shots'); os.makedirs(SHOTS, exist_ok=True)
-TOOL = os.path.join(HERE, '..', '..', 'Tools', 'TinPress'); DLL = os.path.join(TOOL, 'bin', 'Debug', 'net8.0', 'TinPress.dll'); MADE = os.path.join(HERE, '..', '..', 'Assets', 'Resources', 'Tin')
+TOOL = os.path.join(HERE, '..', '..', 'Tools', 'TinPress'); DLL = os.path.join(TOOL, 'bin', 'Debug', 'net8.0', 'TinPress.dll'); MADE = os.path.join(HERE, '..', '..', 'Assets', 'Resources', 'Tin'); LIST = os.path.join(MADE, 'SignsList.txt')
 
 UNITY = '''
 float4 _VP0,_VP1,_VP2,_VP3,_M0,_M1,_M2,_M3; float3 _WorldSpaceCameraPos;
@@ -27,7 +27,7 @@ v2f_img vert_img(appdata_img v){ v2f_img o; o.pos=float4(v.vertex.xy,0,1); o.uv=
 def glsl(src, entry, stage, tag):
     src = re.sub(r'^\s*#pragma.*$', '', src, flags=re.M).replace('#include "Tin.cginc"', open(f'{MADE}/Tin.cginc').read()).replace('#include "UnityCG.cginc"', UNITY)
     src = '#define UNITY_COLORSPACE_GAMMA 1\n' + src; src = re.sub(r'sampler2D (\w+);', r'Texture2D \1; SamplerState s\1;', src)
-    src = re.sub(r'tex2Dlod\((\w+), float4\((.*?), 0, 0\)\)', r'\1.SampleLevel(s\1, \2, 0)', src)
+    src = re.sub(r'tex2Dlod\((\w+), float4\((.*?), 0, 0\)\)', r'\1.SampleLevel(s\1, \2, 0)', src).replace('sfilm', 's##film') # in a macro
     f = os.path.join(WORK, f'{tag}.{stage}.hlsl'); open(f, 'w').write(src)
     for cmd in (['glslangValidator', '-D', '-V', '-S', stage, '-e', entry, '--source-entrypoint', entry, '--auto-map-locations', '--auto-map-bindings', '-o', f + '.spv', f], ['spirv-cross', f + '.spv', '--version', '430', '--no-es', '--glsl-emit-ubo-as-plain-uniforms']):
         r = subprocess.run(cmd, capture_output=True, text=True)
@@ -58,7 +58,7 @@ def read(name):
 ctx = moderngl.create_context(standalone=True, backend='egl')
 P = {n: program('Tin' + n) for n in ('Sky', 'Street', 'Thing', 'Kid', 'Shade', 'ShadeStill', 'Page')}
 geo = {**read('Things'), **read('Street')}; buffers = {}
-SUN = np.array([-.42, .60, 1.0]) / np.linalg.norm([-.42, .60, 1.0])
+SUN = np.array([-.50, .86, .62]) / np.linalg.norm([-.50, .86, .62])
 
 
 def give(p, values):
@@ -78,7 +78,7 @@ def draw(p, name, values):
     give(p, values); buffers[name, id(p)].render()
 
 
-def picture(lines, high=1080, open_=1., tape=True, bare=False, over=1.4, held=()):
+def picture(lines, high=1080, open_=1., page=True, bare=False, over=1.4, held=()):
     """held: whose small camera, and the lines it wrote."""
     a = [float(x) for x in lines[0].split()]; insets = np.array(a[22:30] or [0] * 8).reshape(2, 4); small = {}
     for who, q in held: n = round(insets[who][3] * high * 1.8); small[who] = picture(q, n, bare=None, over=1.); per_small = [1 / n] + [float(x) for x in q[0].split()][13:15] + [float(q[0].split()[12])]
@@ -101,7 +101,7 @@ def picture(lines, high=1080, open_=1., tape=True, bare=False, over=1.4, held=()
     seen = ctx.texture((W, H), 4); ctx.copy_framebuffer(ctx.framebuffer([seen]), many); seen.repeat_x = seen.repeat_y = False; size = (int(high * wide) // 2 * 2, high)
     if bare is None: return seen
     if bare: return np.frombuffer(seen.read(), np.uint8).reshape(H, W, 4)[::-1], half, per, wide
-    if not tape: return np.frombuffer(seen.read(), np.uint8).reshape(H, W, 4)[::-1, :, :3]
+    if not page: return np.frombuffer(seen.read(), np.uint8).reshape(H, W, 4)[::-1, :, :3]
     out = ctx.texture(size, 4); ctx.framebuffer([out]).use(); ctx.disable(moderngl.DEPTH_TEST); seen.use(0); p = P['Page']
     for who in small:
         small[who].use(1 + who)
@@ -114,12 +114,14 @@ def picture(lines, high=1080, open_=1., tape=True, bare=False, over=1.4, held=()
 
 def written(im, lines):
     """The HUD over it: see Tools/TinPress/Hud.cs."""
-    im = Image.fromarray(im).convert('RGBA'); k = im.height / 1080; font = os.path.join(MADE, '..', 'Fonts', 'Jersey10-Regular.ttf')
+    im = Image.fromarray(im).convert('RGBA'); k = im.height / 1080; font = os.path.join(MADE, '..', 'Fonts', 'Bangers-Regular.ttf'); sheet = Image.open(os.path.join(MADE, 'Signs.png')); at = {q[0]: [int(x) for x in q[1:]] for q in map(str.split, open(LIST))}; fine = sheet.width / at['sheet'][2]
     for line in lines[lines.index('hud') + 1:]:
-        q = line.split(' '); x, y, w, h, r, g, b, a = map(float, q[1:9]); top = Image.new('RGBA', im.size); d = ImageDraw.Draw(top); c = tuple(round(255 * max(0, min(1, v))) for v in (r, g, b, a)); box = [x * k, y * k, (x + w) * k, (y + h) * k]
-        if q[0] == 'fill': d.rectangle(box, c)
-        elif q[0] == 'circle': d.ellipse(box, c)
-        else: al = int(q[10]); d.text(((x, x + w / 2, x + w)[al] * k, (y + h / 2) * k), ' '.join(q[11:]), c, ImageFont.truetype(font, max(1, round(int(q[9]) * k))), ('lm', 'mm', 'rm')[al])
+        q = line.split(' '); top = Image.new('RGBA', im.size)
+        if q[0] == 'sign':
+            X, Y, w, h = at[q[1]]; x, y, big, *c = map(float, q[2:9]); a = np.asarray(sheet.crop([round(v * fine) for v in (X, Y, X + w, Y + h)])).astype(float) * c; w, h = w * big * k, h * big * k
+            one = Image.fromarray(np.clip(a, 0, 255).round().astype(np.uint8), 'RGBA').resize((max(1, round(w)), max(1, round(h))), Image.LANCZOS); top.paste(one, (round(x * k - w / 2), round(y * k - h / 2)))
+        else:
+            x, y, w, h, r, g, b, a = map(float, q[1:9]); al = int(q[10]); ImageDraw.Draw(top).text(((x, x + w / 2, x + w)[al] * k, (y + h / 2) * k), ' '.join(q[11:]), tuple(round(255 * v) for v in (r, g, b, a)), ImageFont.truetype(font, max(1, round(int(q[9]) * k * .92))), ('lm', 'mm', 'rm')[al])
         im = Image.alpha_composite(im, top)
     return np.asarray(im.convert('RGB'))
 
@@ -127,13 +129,13 @@ def written(im, lines):
 def menu(high=820):
     """The street with the two of them, and the can on a layer of its own."""
     from scipy.ndimage import map_coordinates
-    build(); subprocess.run(['dotnet', DLL, SHOTS, 'menu'], check=True); lines = open(os.path.join(SHOTS, 'menu.txt')).read().splitlines(); own = lambda l: l.startswith('thing Can') or l.startswith('thing Rod')
+    build(); subprocess.run(['dotnet', DLL, LIST, SHOTS, 'menu'], check=True); lines = open(os.path.join(SHOTS, 'menu.txt')).read().splitlines(); own = lambda l: l.startswith('thing Can') or l.startswith('thing Rod')
     Image.fromarray(picture([l for l in lines if not own(l)], high)).save(os.path.join(MADE, 'Menu0.png'), optimize=True)
-    # Bent as TinPage.shader does it, but without the tape: there'd be nothing to see through
+    # Bent as TinPage.shader does it, but sharp all over: there'd be nothing to see through
     film, half, per, wide = picture([lines[0]] + [l for l in lines[1:] if own(l) or l == 'hud'], high, bare=True, over=2.5); H, W = film.shape[:2]; k = 2; h, w = high * k, int(high * wide) // 2 * 2 * k
     y, x = np.mgrid[0:h, 0:w]; px, py = ((x + .5) / w * 2 - 1) * wide, 1 - (y + .5) / h * 2; r = np.maximum(np.hypot(px, py), 1e-4); q = np.tan(np.minimum(r * per, 1.45)) / r / half; u, v = (px * q / wide * .5 + .5) * W - .5, (.5 - py * q * .5) * H - .5
     f = film.astype(float); f[..., :3] *= f[..., 3:] / 255; o = np.stack([map_coordinates(f[..., i], [v, u], order=1, mode='constant') for i in range(4)], 2).reshape(h // k, k, w // k, k, 4).mean((1, 3)); o[..., :3] /= np.maximum(o[..., 3:] / 255, 1e-3)
-    o[..., :3][np.arange(h // k) % 3 == 0] *= .93; Image.fromarray(np.clip(o, 0, 255).round().astype(np.uint8), 'RGBA').save(os.path.join(MADE, 'Menu1.png'), optimize=True)
+    Image.fromarray(np.clip(o, 0, 255).round().astype(np.uint8), 'RGBA').save(os.path.join(MADE, 'Menu1.png'), optimize=True)
 
 
 def build():
@@ -144,7 +146,7 @@ def build():
 def moments(names, wide=16 / 9, seed=5, skill=.8):
     build()
     for f in os.listdir(SHOTS): os.remove(os.path.join(SHOTS, f))
-    print(subprocess.run(['dotnet', DLL, SHOTS, str(seed), str(skill), str(wide), *names], check=True, capture_output=True, text=True).stdout.strip())
+    print(subprocess.run(['dotnet', DLL, LIST, SHOTS, str(seed), str(skill), str(wide), *names], check=True, capture_output=True, text=True).stdout.strip())
     for n in names:
         if not os.path.exists(os.path.join(SHOTS, n + '.txt')): print('never happened:', n)
     return [open(os.path.join(SHOTS, n + '.txt')).read().splitlines() if os.path.exists(os.path.join(SHOTS, n + '.txt')) else None for n in names]
@@ -156,4 +158,4 @@ if __name__ == '__main__':
     for name, lines in zip(sys.argv[1:], moments(sys.argv[1:], float(E('WIDE', 16 / 9)), int(E('SEED', 5)), float(E('SKILL', .8)))):
         if lines is None: continue
         held = [(p, open(os.path.join(SHOTS, f'{name}.held{p}.txt')).read().splitlines()) for p in (0, 1) if int(E('HELD', 1)) >> p & 1]
-        im = picture(lines, int(E('LINES', 1080)), tape=E('TAPE', '1') == '1', held=held); im = written(im, lines) if E('HUD', '1') == '1' else im; Image.fromarray(im).save(os.path.join(WORK, name + '.png'))
+        im = picture(lines, int(E('LINES', 1080)), page=E('PAGE', '1') == '1', held=held); im = written(im, [l for l in lines if not any(l.startswith(f'sign window{p}') and p not in dict(held) for p in (0, 1))]) if E('HUD', '1') == '1' else im; Image.fromarray(im).save(os.path.join(WORK, name + '.png'))

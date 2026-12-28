@@ -103,7 +103,7 @@ public static class GameArt
         { typeof(PostHaste), new Entry { Tagline = "Two old masters, four wet posts", Draw = Masters, Start = 1.35f } }, // painted by its own shaders
         { typeof(PopEm), new Entry { Tagline = "You brought guns to a dart game", Draw = Poppers, Start = 0.6f } }, // drawn with its own shaders
         { typeof(MixedSignals), new Entry { Tagline = "Everything has its slot. Until it doesn't", Draw = Sorters, Start = 0.5f } }, // drawn by its own shaders
-        { typeof(KickTheCan), new Entry { Tagline = "One can. One camcorder. No manners", Draw = Kicked, Start = 0.5f } }, // filmed with its own shaders
+        { typeof(KickTheCan), new Entry { Tagline = "One can. Two kids. All clay", Draw = Kicked, Start = 0.5f } }, // filmed with its own shaders
         { typeof(BigAir), new Entry { Tagline = "Land it, or lose it all", Draw = Flyers, Start = 0.3f } }, // its own models
         { typeof(DrawTheLine), new Entry { Tagline = "One sheet of paper. One of you has the pencil", Draw = Pencilled, Start = 0.4f } }, // drawn by the game itself
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
@@ -1726,18 +1726,17 @@ public static class GameArt
 
     static readonly Texture2D[] tin = new Texture2D[2];
 
-    /// <summary>Kick the Can: it comes flying at the lens, again and again, and the red light blinks. Art/Tin/press.py filmed it.</summary>
+    /// <summary>Kick the Can: it comes flying at the lens, again and again, twelve pictures a second. Art/Tin/press.py filmed it.</summary>
     static void Kicked(Canvas c, float t)
     {
-        c.Box(0f, 0f, 900f, 900f, new Color(0.42f, 0.36f, 0.40f));
+        c.Box(0f, 0f, 900f, 900f, new Color(0.62f, 0.58f, 0.54f));
         for (int i = 0; i < tin.Length; i++) if (tin[i] == null) tin[i] = Resources.Load<Texture2D>("Tin/Menu" + i);
         foreach (var f in tin) if (f == null) return;
-        const float round = 2.4f, turn = Mathf.PI * 2f / round;
+        const float round = 2.5f, turn = Mathf.PI * 2f / round;
+        t = Mathf.Floor(t * 12f + 0.01f) / 12f; // it's moved by hand
         float now = Mathf.Repeat(t, round), jolt = Mathf.Exp(-now * 6f), up = Sin(now / round * Mathf.PI);
-        // Nobody can hold a camcorder still
         c.Image(tin[0], new Shift(3f * Sin(t * turn) + 4f * jolt * Sin(now * 60f), 2f * Sin(t * turn * 2f + 1f) + 3f * jolt * Sin(now * 47f), 1.07f));
         c.Image(tin[1], new Shift(5f * Sin(t * turn + 1f), 16f - 26f * up, 0.86f + 0.30f * up, 25f, -20f));
-        if (Mathf.Repeat(t, 1.2f) < 0.75f) c.Dot(-122f, -92f, 8f, new Color(1f, 0.16f, 0.13f));
     }
 
     static readonly Texture2D[] sky = new Texture2D[3];

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Tin
 {
-    /// <summary>What the camcorder sees: from where, which way, and how wide / high its picture is.</summary>
+    /// <summary>What a lens sees: from where, which way, and how wide / high its picture is.</summary>
     public struct Seen { public Vector3 Eye; public Quaternion Turn; public float Wide; }
 
     /// <summary>
@@ -38,7 +38,7 @@ namespace Tin
         public static Vector4 Inset(float wide, int who)
         {
             float half = 180f / 540f * Mathf.Min(1f, wide / 1.6f), high = half / HeldWide;
-            return new Vector4((who == 0 ? -1f : 1f) * (wide - TinHud.Side / 540f - half), 1f - 222f / 540f - high, half, high);
+            return new Vector4((who == 0 ? -1f : 1f) * (wide - TinHud.Side / 540f - half), 1f - TinHud.Top / 540f - high, half, high);
         }
     }
 }

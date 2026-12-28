@@ -1,4 +1,5 @@
-// Puts what stands in front of the lens on a tape from 1996: bent round by a lens that sees too much, with the colours bleeding, lines that jitter, and a thumb on it.
+// The photograph: what stands in front of the lens, bent round by one that sees too much. Whatever is far off is out of focus, the lamps are never quite the same in
+// two pictures, and somebody's thumb may be in it.
 Shader "Arena/TinPage"
 {
     Properties { _MainTex ("", 2D) = "white" {} _HeldA ("", 2D) = "black" {} _HeldB ("", 2D) = "black" {} }
@@ -18,10 +19,9 @@ Shader "Arena/TinPage"
             sampler2D _HeldB;
             float4 _MainTex_TexelSize;
             float4 _Lens;   // half of what it sees, in half heights of the picture; radians to a half height; wide / high; how bent it is to the edge: tan of half its film's height
-            float4 _Tape;   // seconds; how fast it's being rewound; a jolt; how much of the picture has come up yet (or is still there), 0 to 1
+            float4 _Tape;   // seconds; how fast it's being wound back; a jolt; how much of the picture has come up yet (or is still there), 0 to 1
             float4 _Thumbs; // from the left and from the right: how far in, and whose
-
-            float4 _Small;  // the camcorders in their own hands: one point of the film, and then as in _Lens
+            float4 _Small;  // the cameras in their own hands: one point of the film, and then as in _Lens
             float4 _InsetA; // where what Red's sees goes: its middle and half its size, in half heights of the picture (TinLens.Inset). Nothing: it's off
             float4 _InsetB; // and Blue's
 
@@ -33,35 +33,44 @@ Shader "Arena/TinPage"
                 return float2(q.x / lens.z, q.y) * 0.5 + 0.5;
             }
 
-            // How far inside of a small picture that is, with its frame; below 0 it isn't
+            // How far inside of a small picture that is; below 0 it isn't
             float Inside(float2 p, float4 inset)
             {
-                float2 d = inset.zw + 0.0095 - abs(p - inset.xy);
+                float2 d = inset.zw - abs(p - inset.xy);
                 return inset.w > 0 ? min(d.x, d.y) : -1;
             }
+
+            // Shadows are soft: how much of a few points around it lies in the light
+            static const half3 SHADE = half3(0.50, 0.50, 0.62);
+            #define LIGHT(film, uv) saturate(tex2Dlod(film, float4(uv, 0, 0)).a * 2)
+            #define AROUND(film, uv, x, y) (LIGHT(film, uv) * 2 + LIGHT(film, uv + float2(x, 0)) + LIGHT(film, uv - float2(x, 0)) + LIGHT(film, uv + float2(0, y)) + LIGHT(film, uv - float2(0, y)) + LIGHT(film, uv + float2(x, y) * 0.6) + LIGHT(film, uv - float2(x, y) * 0.6) + LIGHT(film, uv + float2(-x, y) * 0.6) + LIGHT(film, uv - float2(-x, y) * 0.6)) / 10
 
             half3 Small(float2 p)
             {
                 bool red = Inside(p, _InsetA) >= 0; float4 inset = red ? _InsetA : _InsetB;
-                if (Inside(p, inset) < 0.0095) return red ? half3(1, 0.33, 0.27) : half3(0.42, 0.63, 1);
-                float2 uv = Bent((p - inset.xy) * _Small.z / inset.z, _Small), px = float2(_Small.x / _Small.z, _Small.x) * 1.6;
-                half4 c; half a;
-                if (red) { c = tex2Dlod(_HeldA, float4(uv, 0, 0)); a = tex2Dlod(_HeldA, float4(uv + px, 0, 0)).a + tex2Dlod(_HeldA, float4(uv - px, 0, 0)).a; }
-                else { c = tex2Dlod(_HeldB, float4(uv, 0, 0)); a = tex2Dlod(_HeldB, float4(uv + px, 0, 0)).a + tex2Dlod(_HeldB, float4(uv - px, 0, 0)).a; }
-                return c.rgb * lerp(half3(0.60, 0.60, 0.70), 1, (c.a + a) / 3);
+                float2 uv = Bent((p - inset.xy) * _Small.z / inset.z, _Small); float x = _Small.x / _Small.z * 2.5, y = _Small.x * 2.5;
+                half3 c; half a;
+                if (red) { c = tex2Dlod(_HeldA, float4(uv, 0, 0)).rgb; a = AROUND(_HeldA, uv, x, y); }
+                else { c = tex2Dlod(_HeldB, float4(uv, 0, 0)).rgb; a = AROUND(_HeldB, uv, x, y); }
+                return c * lerp(SHADE, 1, a);
             }
 
             half3 See(float2 p)
             {
-                if (max(Inside(p, _InsetA), Inside(p, _InsetB)) >= 0) return Small(p);
-                float2 uv = Bent(p, _Lens), px = abs(_MainTex_TexelSize.xy) * 1.6;
-                half4 c = tex2Dlod(_MainTex, float4(uv, 0, 0));
-                // Edges of shadows are soft
-                half a = c.a * 0.28 + 0.18 * (tex2Dlod(_MainTex, float4(uv + float2(px.x, px.y), 0, 0)).a + tex2Dlod(_MainTex, float4(uv + float2(-px.x, px.y), 0, 0)).a + tex2Dlod(_MainTex, float4(uv + float2(px.x, -px.y), 0, 0)).a + tex2Dlod(_MainTex, float4(uv - px, 0, 0)).a);
-                return c.rgb * lerp(half3(0.60, 0.60, 0.70), 1, a);
+                float2 uv = Bent(p, _Lens); half4 c = tex2Dlod(_MainTex, float4(uv, 0, 0));
+                float dim = c.a < 0.5 ? 0 : (1 - c.a) * 2;
+                float y = 0.0062 / _Lens.w * _Lens.y; half3 light = lerp(SHADE, 1, AROUND(_MainTex, uv, y / _Lens.z, y));
+                if (dim < 0.04) return c.rgb * light;
+                // Out of focus: a round spot of whatever else is as far off. What's near doesn't run into it
+                half4 sum = half4(c.rgb, 1); float at = Hash(p * 791) * 6.283;
+                for (int i = 1; i < 23; i++)
+                {
+                    float r = sqrt(i / 22.0) * 0.0165 * dim; at += 2.39996;
+                    half4 s = tex2Dlod(_MainTex, float4(Bent(p + float2(cos(at), sin(at)) * r, _Lens), 0, 0));
+                    float much = s.a < 0.5 ? 0 : saturate((1 - s.a) * 9) * (1 + 2 * smoothstep(0.75, 1.0, s.g)); sum += half4(s.rgb, 1) * much;
+                }
+                return sum.rgb / sum.a * light;
             }
-
-            static const float3 Y = float3(0.299, 0.587, 0.114), I_ = float3(0.596, -0.274, -0.322), Q = float3(0.211, -0.523, 0.312);
 
             float Finger(float2 p, float side, float in_, out float print)
             {
@@ -75,62 +84,41 @@ Shader "Arena/TinPage"
 
             half4 frag (v2f_img i) : SV_Target
             {
-                float now = _Tape.x, wild = _Tape.y, high = 480; float2 uv = i.uv;
-                float row = floor(uv.y * high), tick = floor(now * 30);
-                // Every line starts a little too early or too late; at the bottom the heads change over
-                float shake = (Hash(float2(row, tick)) - 0.5) * 0.0011 + (Noise(float2(uv.y * 9, now * 3)) - 0.5) * 0.0012;
-                float foot = smoothstep(0.036, 0.0, uv.y); shake += foot * (0.020 + 0.05 * (Noise(float2(row * 0.6, tick)) - 0.5));
-                float band = 0;
-                if (wild > 0.001)
+                float now = _Tape.x, wild = _Tape.y, tick = floor(now * 12), fast = floor(now * 24);
+                float2 p = (i.uv * 2 - 1) * float2(_Lens.z, 1), q = p;
+                // Wound back by hand: the film slips in its gate
+                q.y += wild * ((Hash(float2(fast, 5)) - 0.5) * 0.11 + 0.02 * sin(now * 90)); q.x += wild * (Hash(float2(fast, 9)) - 0.5) * 0.03;
+                bool small = max(Inside(p, _InsetA), Inside(p, _InsetB)) >= 0;
+                float3 c = small ? Small(p) : See(q);
+                if (!small)
                 {
-                    // Tracking gone: bands that roll through, torn sideways
-                    band = smoothstep(0.72, 0.95, sin(uv.y * 17 + now * 31) * 0.5 + 0.5 + 0.22 * (Hash(float2(row, tick)) - 0.5));
-                    shake += wild * (band * 0.10 * (Hash(float2(floor(row / 3), tick)) - 0.35) + 0.008 * sin(uv.y * 60 + now * 80));
-                }
-                uv.x += shake + _Tape.z * 0.02 * sin(uv.y * 40 + now * 90) * (1 - uv.y);
-                float2 p = (uv * 2 - 1) * float2(_Lens.z, 1); float dx = 1.0 / 360;
-
-                // Sharp enough in brightness, and colours that run to the right
-                half3 mid = See(p), l1 = See(p - float2(dx, 0)), r1 = See(p + float2(dx, 0)), l2 = See(p - float2(dx * 3.4, 0)), r2 = See(p + float2(dx * 2.0, 0)), l3 = See(p - float2(dx * 6.4, 0));
-                float y = dot(mid, Y) * 0.56 + (dot(l1, Y) + dot(r1, Y)) * 0.22; y += (y - (dot(l2, Y) + dot(r2, Y)) * 0.5) * 0.34;
-                half3 soft = mid * 0.22 + l1 * 0.2 + r1 * 0.12 + l2 * 0.24 + r2 * 0.05 + l3 * 0.17;
-                float ci = dot(soft, I_) * 1.12, cq = dot(soft, Q) * 1.12;
-                if (wild > 0.001) { float k = wild * (0.55 + band * 0.4); ci *= 1 - k; cq *= 1 - k; y = lerp(y, y * 0.86 + 0.09, wild); }
-                float3 c = float3(y + 0.956 * ci + 0.621 * cq, y - 0.272 * ci - 0.647 * cq, y - 1.106 * ci + 1.703 * cq);
-
-                // What's bright glows
-                half3 g = See(p + float2(0.05, 0.03)) + See(p + float2(-0.05, 0.03)) + See(p + float2(0.0, -0.06)) + See(p + float2(0.10, -0.02)) + See(p + float2(-0.10, -0.02));
-                c += max(g / 5 - 0.62, 0) * 0.42;
-
-                // Somebody's thumb. It's on the big lens: the small ones have their own
-                float print, much, clear_ = max(Inside(p, _InsetA), Inside(p, _InsetB)) >= 0 ? 0 : 1;
-                for (int k = 0; k < 2; k++)
-                {
-                    float side = k == 0 ? -1 : 1; much = Finger((i.uv * 2 - 1) * float2(_Lens.z, 1), side, k == 0 ? _Thumbs.x : _Thumbs.y, print) * clear_;
-                    if (much <= 0) continue;
-                    float who = k == 0 ? _Thumbs.z : _Thumbs.w; float3 flesh = who < 0.5 ? float3(0.92, 0.58, 0.45) : float3(0.62, 0.36, 0.24);
-                    // Light comes through at its edge, and in the middle none does
-                    float3 f = lerp(flesh * float3(1.25, 0.70, 0.55), flesh * 0.70, smoothstep(0.45, 1.0, much)) * (1 + 0.035 * print);
-                    c = lerp(c, f, saturate(much * 1.25));
+                    // Somebody's thumb. It's on the big lens: the small ones have their own
+                    float print, much;
+                    for (int k = 0; k < 2; k++)
+                    {
+                        float side = k == 0 ? -1 : 1; much = Finger(p, side, k == 0 ? _Thumbs.x : _Thumbs.y, print);
+                        if (much <= 0) continue;
+                        float who = k == 0 ? _Thumbs.z : _Thumbs.w; float3 flesh = who < 0.5 ? float3(0.94, 0.66, 0.52) : float3(0.62, 0.38, 0.25);
+                        // Light comes through at its edge, and in the middle none does
+                        float3 f = lerp(flesh * float3(1.20, 0.74, 0.60), flesh * 0.78, smoothstep(0.45, 1.0, much)) * (1 + 0.035 * print);
+                        c = lerp(c, f, saturate(much * 1.25));
+                    }
+                    if (wild > 0.001)
+                    {
+                        // Scratches, and less colour
+                        float line_ = 0; for (int j = 0; j < 3; j++) line_ += smoothstep(0.004, 0.0, abs(p.x - (Hash(float2(fast, j * 7 + 1)) * 2 - 1) * _Lens.z)) * step(0.4, Hash(float2(fast, j * 5 + 2)));
+                        float grey = dot(c, float3(0.299, 0.587, 0.114)); c = lerp(c, float3(1.05, 0.95, 0.80) * grey, wild * 0.6) + line_ * wild * 0.35;
+                    }
                 }
 
-                // The tape itself
-                float grain = Hash(float2(floor(i.uv.x * 640) + tick * 7, row + tick * 13)) - 0.5;
-                c += grain * (0.045 + 0.10 * wild);
-                float drop = step(0.99965, Hash(float2(row, tick + 3))) * step(Hash(float2(row + 5, tick)), i.uv.x) * step(i.uv.x, Hash(float2(row + 5, tick)) + 0.14); c = lerp(c, 0.93, drop * 0.8);
-                float snow = step(1 - max(foot * 0.50, wild * band * 0.45), Hash(float2(floor(i.uv.x * 420) + tick * 3, row * 1.7 + tick * 5))); c = lerp(c, 0.82, snow * 0.75);
-                c *= 0.955 + 0.09 * smoothstep(0.2, 0.8, abs(frac(i.uv.y * high) * 2 - 1));
-                float2 v = i.uv - 0.5; c *= 1 - dot(v, v) * 0.42;
-                c = lerp(c, float3(0.085, 0.075, 0.095) + c * 0.93, 0.8);
+                // The lamps burn a little differently in every picture
+                c *= 1 + (Hash(float2(tick, 23)) - 0.5) * (0.022 + 0.30 * wild);
+                float2 v = i.uv - 0.5; c *= 1 - smoothstep(0.12, 0.62, dot(v, v)) * 0.42;
+                c += (Hash(floor(i.uv * float2(_Lens.z, 1) * 700) + tick * 7) - 0.5) * 0.020;
 
-                // Switched on, and off again: a line, then a picture
+                // The lens opens, and closes again
                 float open = _Tape.w;
-                if (open < 1)
-                {
-                    float line_ = abs(i.uv.y - 0.5) * 2, h = saturate(open * 1.6 - 0.2); h = max(h * h, 0.004);
-                    float in2 = step(line_, h) * step(abs(i.uv.x - 0.5) * 2, saturate(open * 5));
-                    c = lerp(float3(0.02, 0.02, 0.035) + grain * 0.03, lerp(float3(0.9, 0.95, 1), c, saturate(open * 1.5 - 0.35)), in2);
-                }
+                if (open < 1) { float r = open * open * (length(float2(_Lens.z, 1)) + 0.1); c = lerp(c, float3(0.13, 0.085, 0.075), smoothstep(r - 0.012, r + 0.002, length(p))); }
                 return half4(Lin(saturate(c)), 1);
             }
             ENDCG

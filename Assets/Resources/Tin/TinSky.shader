@@ -1,4 +1,4 @@
-// The sky over the street: a low sun at the end of it, and a few flat clouds.
+// The backdrop behind the street: a sheet of clay, rolled out by hand, with a sun stuck on it. The clouds hang in front of that (Art/Tin/street.py).
 Shader "Arena/TinSky"
 {
     SubShader
@@ -26,15 +26,15 @@ Shader "Arena/TinSky"
 
             half4 frag (v2f i) : SV_Target
             {
-                float3 d = normalize(i.way), sun = normalize(float3(-0.10, 0.135, 1));
-                float3 c = Heaven(d);
-                float2 p = d.xz / max(d.y + 0.10, 0.05);
-                float cloud = Noise(p * float2(0.45, 1.5) + float2(_TinSun.w * 0.004, 2)) * 0.6 + Noise(p * float2(1.1, 3.6) + 9) * 0.4;
-                c = lerp(c, lerp(float3(1.0, 0.56, 0.42), float3(0.80, 0.62, 0.70), saturate(d.y * 2)), smoothstep(0.62, 0.86, cloud) * 0.42 * smoothstep(0.05, 0.22, d.y));
-                float near = dot(d, sun);
-                c += float3(1.0, 0.55, 0.22) * (pow(saturate(near), 26) * 0.55 + pow(saturate(near), 260) * 0.9);
-                c = lerp(c, float3(3.4, 2.7, 1.7), smoothstep(0.9972, 0.9979, near));
-                return half4(Film(c), 1);
+                float3 d = normalize(i.way), sun = normalize(float3(-0.10, 0.20, 1));
+                float disc = acos(clamp(dot(d, sun), -1, 1)), on = smoothstep(0.128, 0.122, disc);
+                // Smeared on from left to right, and thicker where the sun is
+                float3 p = float3(d.x * 5, d.y * 17, d.z * 5); float a = Noise3(p), b = Noise3(p * 2.7 + 5), high = a * 0.05 + b * 0.022 + sin(Noise3(d * 26) * 80) * 0.0011 + on * 0.05 * sqrt(saturate(1 - disc * disc / 0.0164));
+                float3 n = Dented(-d, d, high, 0.42);
+                float3 c = lerp(Heaven(d) * (0.90 + 0.2 * a), float3(1.75, 1.18, 0.44), on);
+                c *= clamp(1 + 1.1 * dot(n + d, float3(-0.5, 0.8, 0)), 0.6, 1.5);
+                c += float3(1.0, 0.55, 0.22) * pow(saturate(1 - disc * 1.2), 4) * 0.25 * (1 - on);
+                return half4(Film(c), 0.62);
             }
             ENDCG
         }

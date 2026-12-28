@@ -32,8 +32,8 @@ Shader "Arena/TinShadeStill"
                 return o;
             }
 
-            // Further up it is softer, and there's less of it
-            half4 frag (v2f i) : SV_Target { return half4(1, 1, 1, saturate(i.high * 0.22)); }
+            // Further up there's less of it. Below a half is shadow, above that is how sharp things are
+            half4 frag (v2f i) : SV_Target { return half4(1, 1, 1, saturate(i.high * 0.26) * 0.5); }
             ENDCG
         }
     }

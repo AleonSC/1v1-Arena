@@ -1,7 +1,7 @@
 // Plays Kick the Can with two bots and writes down what there is to see at certain moments. press.py turns that into pictures.
-//     TinPress <out> <seed> <skill> <width / height> <moment> [<moment> ...]
+//     TinPress <SignsList.txt> <out> <seed> <skill> <width / height> <moment> [<moment> ...]
 // A moment is a second, or an event and which one of its kind, with how long after it: boot3+0.1
-//     TinPress <out> menu: Red has just booted it at the lens, and Blue has it on a string
+//     TinPress <SignsList.txt> <out> menu: Red has just booted it at the lens, and Blue has it on a string
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -38,6 +38,7 @@ public static class Press
     public static void Main(string[] a)
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        TinSigns.Read(a[0]); a = a.Skip(1).ToArray();
         if (a[1] == "menu") { Menu(a[0]); return; }
         int seed = int.Parse(a[1]); float skill = float.Parse(a[2]), wide = float.Parse(a[3]);
         var game = new Game();
