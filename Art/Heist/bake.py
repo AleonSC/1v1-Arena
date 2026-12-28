@@ -60,16 +60,9 @@ def lights(sets):
             o.hide_render = True
 
 
-def seen(objects, eyes=()):
-    """Takes out every triangle nobody can ever see: the backs of things that stand against others. eyes: whatever shows from one of these places stays, even deep in a fold."""
+def shows(V, F, eyes=(), which=None):
+    """For each triangle, whether anybody can ever see it. which: only look at these, and take the others for hidden."""
     from mathutils.bvhtree import BVHTree
-    vs, fs, base = [], [], 0
-    for o in objects:
-        me = o.data
-        v = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', v)
-        f = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', f)
-        vs.append(v.reshape(-1, 3)); fs.append(f.reshape(-1, 3) + base); base += len(me.vertices)
-    V, F = np.concatenate(vs), np.concatenate(fs)
     tree = BVHTree.FromPolygons(V.tolist(), F.tolist(), all_triangles=True)
     a, b, c = V[F[:, 0]], V[F[:, 1]], V[F[:, 2]]
     n = np.cross(b - a, c - a)
@@ -89,7 +82,7 @@ def seen(objects, eyes=()):
         return [Vector(a[i] * p + b[i] * q + c[i] * (1 - p - q) + n[i] * 0.002) for p, q in some if p + q < 0.999]
     keep = np.zeros(len(F), bool)
     cast = tree.ray_cast
-    for i in range(len(F)):
+    for i in range(len(F)) if which is None else which:
         at = spots(i)
         for d in dirs:
             for p in at:
@@ -101,6 +94,18 @@ def seen(objects, eyes=()):
                 break
         else:
             keep[i] = any(d.dot(n[i]) > 0 and cast(p, d, d.length)[0] is None for e in eyes for p in at for d in (e - p,))
+    return keep
+
+
+def seen(objects, eyes=()):
+    """Takes out every triangle nobody can ever see: the backs of things that stand against others. eyes: whatever shows from one of these places stays, even deep in a fold."""
+    vs, fs, base = [], [], 0
+    for o in objects:
+        me = o.data
+        v = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', v)
+        f = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', f)
+        vs.append(v.reshape(-1, 3)); fs.append(f.reshape(-1, 3) + base); base += len(me.vertices)
+    keep = shows(np.concatenate(vs), np.concatenate(fs), eyes)
     i = 0
     for o in objects:
         me = o.data

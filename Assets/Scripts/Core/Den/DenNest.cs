@@ -78,6 +78,13 @@ namespace Den
             foreach (var c in cars) c.gameObject.SetActive(false);
         }
 
+        /// <summary>One more of a piece, by its model's name, to stand anywhere else. Null if there's no such thing.</summary>
+        public Transform Copy(string model, Transform under)
+        {
+            for (int i = 0; i < things.Length; i++) if (things[i] != null && Furniture.All[i].Model == model) return Object.Instantiate(things[i].At.gameObject, under, false).transform;
+            return null;
+        }
+
         static bool Has(DenModel m, string part) { foreach (var (name, _, _) in m.All) if (name == part) return true; return false; }
 
         static readonly Vector4[] standAt = new Vector4[DenLook.Stands], standHalf = new Vector4[DenLook.Stands], glowAt = new Vector4[DenLook.Lights], glows = new Vector4[DenLook.Lights];

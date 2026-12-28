@@ -1,6 +1,6 @@
 """Lights the living room once, in Blender, so that Unity only has to add it up. In this order:
 
-    python3 light.py build      the room with its light-map coordinates  -> work/den.blend and Room.fbx
+    python3 light.py build      the room with its light-map coordinates  -> work/den.blend, Room.fbx and Props.txt (see decor.py)
     python3 light.py lamps      \\
     python3 light.py night       } one light set each (they can run side by side) -> work/
     python3 light.py extra      /
@@ -53,6 +53,14 @@ def sizes(v, f):
     return k[which][:, None].astype(np.float32)
 
 
+def eyes():
+    """Where somebody could be who looks at it all."""
+    all_ = [spot(x, z, y) for x in (-2.4, -1.2, 0, 1.2, 2.4) for z in (-2.2, -1, 0.2, 1.4) for y in (0.5, 1.2, 2.1)] + [spot(x, -2.9, y) for x in (-0.1, 1.4, -1.4) for y in (0.9, 1.5)]
+    all_ += [spot(x, z, y) for x in (-3.65, -4.3) for z in (-2.3, -1.1, 0, 1.1, 2.0) for y in (0.5, 1.2, 2.1)] + [kitchen.PLACE @ spot(x, z, y) for x, z, y in ((kitchen.FX + 0.15, -3.2, 0.55), (kitchen.FX + 0.15, -3.2, 1.0), (kitchen.FX + 0.15, -3.2, 1.3), (kitchen.MX + 0.085, -3.3, 1.05), (-1.6, -3.2, 2.0))]
+    all_ += [spot(x, z, y) for x, z in ((-1.4, -3.0), (-1.4, -4.4), (-1.5, -5.2), (-1.4, -6.2), (-2.4, -3.0), (-2.4, -4.9), (-3.4, -4.0), (-4.2, -3.4), (-4.2, -4.4), (-5.0, -3.6), (-5.3, -4.5), (-5.3, -5.9), (-3.8, -5.8), (-2.4, -5.8), (-3.8, -2.9)) for y in (0.6, 1.2, 1.7)]
+    return all_
+
+
 def build():
     import xatlas
     kit.clear(); t = time.time()
@@ -62,11 +70,8 @@ def build():
     dg = bpy.context.evaluated_depsgraph_get()
     for o in made:
         me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), depsgraph=dg); me.name = o.name; o.modifiers.clear(); o.data = me
-    eyes = [spot(x, z, y) for x in (-2.4, -1.2, 0, 1.2, 2.4) for z in (-2.2, -1, 0.2, 1.4) for y in (0.5, 1.2, 2.1)] + [spot(x, -2.9, y) for x in (-0.1, 1.4, -1.4) for y in (0.9, 1.5)]
-    eyes += [spot(x, z, y) for x in (-3.65, -4.3) for z in (-2.3, -1.1, 0, 1.1, 2.0) for y in (0.5, 1.2, 2.1)] + [kitchen.PLACE @ spot(x, z, y) for x, z, y in ((kitchen.FX + 0.15, -3.2, 0.55), (kitchen.FX + 0.15, -3.2, 1.0), (kitchen.FX + 0.15, -3.2, 1.3), (kitchen.MX + 0.085, -3.3, 1.05), (-1.6, -3.2, 2.0))]
-    eyes += [spot(x, z, y) for x, z in ((-1.4, -3.0), (-1.4, -4.4), (-1.5, -5.2), (-1.4, -6.2), (-2.4, -3.0), (-2.4, -4.9), (-3.4, -4.0), (-4.2, -3.4), (-4.2, -4.4), (-5.0, -3.6), (-5.3, -4.5), (-5.3, -5.9), (-3.8, -5.8), (-2.4, -5.8), (-3.8, -2.9)) for y in (0.6, 1.2, 1.7)]
     whole = {o: o.data.copy() for o in made if o.name.startswith('Curtain')}  # so many folds behind folds that slits would show
-    gone = bake.seen([o for o in made if not o.name.startswith('Sky')], eyes)
+    gone = bake.seen([o for o in made if not o.name.startswith('Sky')], eyes())
     for o, me in whole.items(): o.data = me; me.name = o.name
     print(f'{gone} hidden triangles taken out, {sum(len(o.data.polygons) for o in made)} left in {len(made)} meshes, {time.time() - t:.0f}s', flush=True)
     lit = [o for o in made if o.name.split('_')[-1] not in DARK and not o.name.startswith('Sky')]
@@ -98,7 +103,7 @@ def build():
     bpy.ops.wm.save_as_mainfile(filepath=BLEND, compress=True)
     root = bpy.data.objects.new('Room', None); bpy.context.scene.collection.objects.link(root)
     for o in made: o.parent = root
-    kit.export('Room', [root] + made)
+    kit.export('Room', [root] + made); import decor; decor.cut()
     print('Room.fbx', os.path.getsize(os.path.join(OUT, 'Room.fbx')) >> 10, f'KB, {time.time() - t:.0f}s')
 
 
@@ -328,7 +333,7 @@ def air():
     out.append('#define BATH_WALL %.3f // what has a smaller z, and is on the nook\'s side of the hallway, is in the bathroom' % ((hall.TZ1 - DEEP - nook.BACK) / 2))
     x, front, wide, low, tall = PLAN['fridge'][:5]; gx, _, gz = kitchen.room((x, 0, front - 0.05)); out.append('#define FRIDGE_HOLE float4(%.3f, %.3f, %.3f, %.3f) // what the open fridge shines out of: its middle along z, half as wide, how high, and at which x' % (gz, wide / 2 - 0.04, tall, gx))
     mx, mfront, _, high, leaf, top = PLAN['micro'][:6]; gx, _, gz = kitchen.room((PLAN['micro'][6], 0, mfront - 0.03)); out.append('#define MICRO_HOLE float4(%.3f, %.3f, %.3f, %.3f)' % (gz, leaf / 2 - 0.02, top + high - 0.02, gx))
-    open(os.path.join(OUT, 'DenAir.cginc'), 'w').write('\n'.join(out) + '\n'); print('\n'.join(out))
+    open(os.path.join(OUT, 'DenAir.cginc'), 'w').write('\n'.join(out) + '\n'); print('\n'.join(out)); import decor; decor.light()
 
 
 if __name__ == '__main__':

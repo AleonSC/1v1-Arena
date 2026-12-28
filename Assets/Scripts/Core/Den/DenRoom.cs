@@ -42,6 +42,10 @@ namespace Den
         public readonly DenPolaroid Polaroid;
         /// <summary>The bedroom, and what's in it.</summary>
         public readonly DenNest Nest;
+        /// <summary>Everything in the other rooms that the dev mode can move.</summary>
+        public readonly DenDecor Decor;
+        /// <summary>In the dev mode the camera goes wherever it's flown to, and looks that way: degrees to the right, and down. Null the rest of the time.</summary>
+        public (Vector3 at, float yaw, float pitch)? Flown;
         /// <summary>The track that they race on, for that shot.</summary>
         public Put Track;
         readonly List<Vector3> shown = new List<Vector3>(); // what mustn't be behind the furniture
@@ -158,6 +162,7 @@ namespace Den
             Arcade = new DenArcade(root.transform, room);
             Shop = new DenShop(root.transform);
             Nest = new DenNest(root.transform);
+            Decor = new DenDecor(root.transform, room, Nest);
             Polaroid = new DenPolaroid(root.transform, Kitchen.Fridge);
             var leaf = DenLook.Add("Door", root.transform);
             door = leaf.Root;
@@ -232,7 +237,8 @@ namespace Den
             if (!Shown) return;
             Watch(party);
             Open(party, shot == Shot.Room ? eyes : 0);
-            if (Views == 0) Aim(party, shot, tv, whom, dt);
+            if (Flown.HasValue) Fly(Flown.Value.at, Quaternion.LookRotation(Gaze.To(Flown.Value.yaw, Flown.Value.pitch)));
+            else if (Views == 0) Aim(party, shot, tv, whom, dt);
             Pose(party);
             Games.Step(party, t, dt);
             Arcade.Step(party, party.Player >= 0 && (Ours >> party.Player & 1) != 0, dt);
@@ -273,7 +279,7 @@ namespace Den
             Kitchen.Step(party, Kids, t, dt);
             treats.Step(party, Kids, t, dt);
             for (int v = 0; v < Views; v++) See(party, v, dt);
-            Outdoors(Mathf.MoveTowards(own, Views > 0 ? 1f : 0f, dt / 0.45f));
+            Outdoors(Mathf.MoveTowards(own, Views > 0 || Flown.HasValue ? 1f : 0f, dt / 0.45f));
 
             float open = Q.Ease(party.Door);
             door.localRotation = Quaternion.Euler(0f, Floor.DoorTurn * open, 0f);
@@ -285,6 +291,7 @@ namespace Den
             Vector3 big = Glow(party, 0, t, dt), small = Glow(party, 1, t, dt);
             DenLook.Light(lamps, big, small, Mathf.Clamp01(party.Door * 1.4f));
             Nest.Step(t);
+            Decor.Step(t);
         }
 
         /// <summary>What a TV shows whenever its menu isn't on: one of the pictures on this sheet.</summary>
@@ -553,6 +560,27 @@ namespace Den
             if (v == 0) { Walls(Views > 1 || Within(eye)); shown.Clear(); Nest.Clear(eye, shown); }
         }
 
+        /// <summary>Where the camera is right now, and which way it looks.</summary>
+        public Posed CameraAt
+        {
+            get
+            {
+                Vector3 way = cam.transform.forward;
+                return new Posed(cam.transform.position, Guest.Facing(new Vector2(way.x, way.z)), Mathf.Asin(Mathf.Clamp(-way.y, -1f, 1f)) * Mathf.Rad2Deg);
+            }
+        }
+
+        void Fly(Vector3 to, Quaternion turn)
+        {
+            cam.transform.SetPositionAndRotation(to, turn);
+            cam.fieldOfView = 58f;
+            placed = false; Arrived = false; // back from there it's a cut
+            side = View.Room;
+            Walls(Within(to));
+            shown.Clear();
+            Nest.Clear(to, shown);
+        }
+
         void Aim(Party party, Shot shot, int tv, int whom, float dt)
         {
             float aspect = Mathf.Max(0.5f, cam.aspect);
@@ -773,6 +801,7 @@ namespace Den
             Show(behind, within || beyond); Show(Nest.Near, within); Show(Nest.Past, beyond);
             Show(bedroom, bed); Show(Nest.Inside, bed);
             Show(carpets, bed || split);
+            Decor.Look(within, beyond, bed, split);
             Games.Shelved = within;
         }
 
@@ -888,6 +917,9 @@ namespace Den
 
         /// <summary>From the camera through this pixel, from the bottom left.</summary>
         public Ray Through(Vector2 pixel) => cam.ScreenPointToRay(pixel);
+
+        /// <summary>The near wall is there: the camera is on this side of it.</summary>
+        public bool Walled => walled;
 
         /// <summary>Where a click lands on the floor. pixel: from the bottom left. tv: it was this TV, or -1.</summary>
         public bool Click(Vector2 pixel, out Vector2 floor, out int tv)
