@@ -20,6 +20,8 @@ namespace Posts.Sim
         public static Stick From(Vector2 move, Vector2 arms, int buttons) => new Stick { Move = move, Arms = arms, Left = (buttons & 1) != 0, Right = (buttons & 2) != 0, High = (buttons & 4) != 0, Low = (buttons & 8) != 0, Fake = (buttons & 16) != 0, Dodge = (buttons & 32) != 0, Test = (buttons & 64) != 0 };
         /// <summary>Pushed far enough for a dodge.</summary>
         public bool Bends => Dodge && Move.sqrMagnitude >= Rules.Flick * Rules.Flick;
+        /// <summary>Pushed up: a hop. Anywhere else it is a lean.</summary>
+        public bool Hops { get { var way = Move.normalized; return Bends && way.y > 0.6f && Mathf.Abs(way.x) < 0.7f; } }
     }
 
     /// <summary>Numbers written one after the other, and read back in the same order by the same lines.</summary>
@@ -88,7 +90,7 @@ namespace Posts.Sim
         public Vector2 Lean, LeanVel;
         /// <summary>Which way this dodge goes. Length 1.</summary>
         public Vector2 Way;
-        /// <summary>The stick has to come back before the next dodge.</summary>
+        /// <summary>The stick has to come back before the next hop.</summary>
         public bool Spent;
         /// <summary>How long they have been where a blow doesn't get them.</summary>
         public float Away;

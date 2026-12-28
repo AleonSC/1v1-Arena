@@ -175,18 +175,17 @@ namespace Posts.Sim
             f.Cocked = Vector2.MoveTowards(f.Cocked, f.Ready && !s.Block ? new Vector2(f.Loaded == 1 ? 1f : 0f, f.Loaded == 2 ? 1f : 0f) : Vector2.zero, dt * 9f);
             Breathe(f, dt);
             if (f.Won >= 0f) f.Won += dt;
-            if (!s.Dodge || s.Move.sqrMagnitude < Rules.Back * Rules.Back) f.Spent = false;
+            if (!s.Hops) f.Spent = false;
 
             switch (f.Act)
             {
                 case Act.Stand:
-                    if (s.Bends && !f.Spent && f.SinceDodge > Rules.Again && !Over) Bend(f, s.Move);
+                    if (s.Bends && !f.Spent && f.SinceDodge > Rules.Again && !Over) Bend(f, s);
                     break;
                 case Act.Dodge:
-                    // On its way to the edge the stick may not have been where it ends up
-                    if (f.T <= Rules.Settle && s.Bends && !Over) Aim(f, s.Move);
                     f.SinceDodge = 0f;
-                    if (f.Act == Act.Dodge && (f.T >= Rules.DodgeFor || Over)) f.Change(Act.Stand);
+                    if (s.Bends && !Over) Aim(f, s);
+                    else if (f.T >= Rules.DodgeFor || Over) f.Change(Act.Stand);
                     break;
                 case Act.Hop:
                     f.SinceDodge = 0f;
@@ -250,21 +249,20 @@ namespace Posts.Sim
             Tell(Ev.Throw, f.Who, (int)kind + 3 * hand, how, Poses[f.Who].At[Stance.Fist(kind, hand)]);
         }
 
-        /// <summary>One push, one dodge: it takes as long as it takes, whether the stick is let go or not.</summary>
-        void Bend(Fighter f, Vector2 move)
+        void Bend(Fighter f, Stick s)
         {
             f.Change(Act.Dodge);
-            f.Spent = true;
-            Aim(f, move);
+            Aim(f, s);
             if (f.Act == Act.Dodge) Tell(Ev.Dodge, f.Who);
         }
 
         /// <summary>Up is a hop, anywhere else a lean, and always all the way.</summary>
-        void Aim(Fighter f, Vector2 move)
+        void Aim(Fighter f, Stick s)
         {
-            f.Way = move.normalized;
-            if (f.Way.y <= 0.6f || Mathf.Abs(f.Way.x) >= 0.7f) return;
+            f.Way = s.Move.normalized;
+            if (!s.Hops || f.Spent) return;
             f.Change(Act.Hop);
+            f.Spent = true;
             Tell(Ev.Hop, f.Who);
         }
 

@@ -176,7 +176,9 @@ namespace Posts.Sim
             float die = (float)dice.NextDouble();
             // Somebody who hides behind the arms gets their legs and their ears looked after
             if (foe.Guard > 0.5f) die = Mathf.Lerp(die, 1f, 0.35f);
-            if (Chance(By(0.05f, 0.14f))) { plan.Enqueue(-4 - dice.Next(2)); plan.Enqueue(Chance(0.5f) ? 1 + h : Chance(0.5f) ? 2 + h : h); }
+            // Somebody who stays down gets kicked, and somebody who stays over to a side gets a hook as well
+            if (foe.Act == Act.Dodge && foe.Away > By(1.0f, 0.4f) && Chance(By(0.5f, 0.9f))) plan.Enqueue((foe.Low > Rules.Under || Chance(0.4f) ? 2 : 1) + h);
+            else if (Chance(By(0.05f, 0.14f))) { plan.Enqueue(-4 - dice.Next(2)); plan.Enqueue(Chance(0.5f) ? 1 + h : Chance(0.5f) ? 2 + h : h); }
             else if (die < 0.14f) plan.Enqueue(h);
             else if (die < 0.30f) { plan.Enqueue(h); plan.Enqueue(o); }
             else if (die < 0.46f) { plan.Enqueue(h); plan.Enqueue(o); plan.Enqueue(1 + h); }

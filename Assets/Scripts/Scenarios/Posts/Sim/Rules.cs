@@ -55,13 +55,12 @@ namespace Posts.Sim
         /// <summary>How far the stick has to be over, for a block.</summary>
         public const float Push = 0.5f;
 
-        // Dodging: one push of the stick is one dodge, and the body goes there on a spring
-        /// <summary>How long they stay out of the way before they come back up, and how long after that until the next one.</summary>
-        public const float DodgeFor = 0.5f, Again = 0.2f;
-        /// <summary>How far the stick has to be over for one, and how far back before the next.</summary>
-        public const float Flick = 0.35f, Back = 0.2f;
-        /// <summary>For so long the stick can still make up its mind where to.</summary>
-        public const float Settle = 0.08f;
+        // Dodging: the body goes where the stick is, on a spring, and stays there as long as it is held. No need for a limit: a hook
+        // gets whoever leans, and a kick whoever leans or ducks
+        /// <summary>How long even the shortest flick keeps them out of the way, and how long after a dodge until the next one.</summary>
+        public const float DodgeFor = 0.25f, Again = 0.12f;
+        /// <summary>How far the stick has to be over.</summary>
+        public const float Flick = 0.35f;
         public const float LeanSpring = 19f;
         /// <summary>This far to a side a jab goes past, and this far down everything does that is thrown at the head.</summary>
         public const float Slip = 0.5f, Under = 0.6f;

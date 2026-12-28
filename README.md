@@ -605,7 +605,7 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 
 **Post Haste (over the shoulder, split screen locally):** two old masters on wooden posts in a lake, in ink on paper. They stand face to face, and nobody can take a step. Knock the other one into the water.
 
-| | Left / right punch | Hook, then a punch | Kick, then a punch | Block | Dodge and hop | Fake out (hold) | Test jab (hold), then a punch |
+| | Left / right punch | Hook, then a punch | Kick, then a punch | Block | Dodge (hold) and hop | Fake out (hold) | Test jab (hold), then a punch |
 |---|---|---|---|---|---|---|---|
 | Player 1 | F / H | T | G | W A S D | Space + W A S D | Left Shift | Space + Left Shift |
 | Player 2 | J / L | I | K | Arrows | Right Shift + Arrows | Right Ctrl or Enter | Right Shift + Right Ctrl |
@@ -614,7 +614,7 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it for a hook or a kick. On a gamepad you can block and dodge at the same time. On keys the same four do both, so let go of Space (or Right Shift) to block; if you have the keyboard to yourself, one hand can dodge with W A S D while the other blocks with the arrows.
 
 - **The flash:** the arm or leg that is about to hit lights up, with a ting. Jabs and kicks are gold with a star, hooks are green with a swirl round the fist.
-- **Dodge:** one push is one dodge. You're out of the way for half a second, then you come back up by yourself. Let go before the next one, and time it: in between you can be hit. You can punch out of it.
+- **Dodge:** you stay out of the way as long as you push, and can sway from side to side. A quick flick works too. Don't stay there: hooks and kicks catch a lean, and a kick hurts more when you duck. You can punch out of it.
 - **Jabs** are quick and go straight: lean to a side, or duck.
 - **Hooks** swing all the way round. Leaning doesn't help, only ducking does.
 - **Shin kicks** come in low: hop over them (dodge up). Whoever is ducking gets it in the face.
@@ -1899,8 +1899,8 @@ All in `Scenarios/Posts/Sim/Rules.cs`; where there are three numbers, they are f
 - `Block`, `Aimed`, `Wrong` — how much comes through a block: both arms up, aimed, and aimed the wrong way
 - `Slip`, `Under`, `Over` — how far to a side, down or up is far enough
 - `Counter`, `Edge` — how much more a counter hurts, and how long there is for it
-- `DodgeFor`, `Again` — how long a dodge lasts, and how long until the next one
-- `Flick`, `Back` — how far the stick has to go for a dodge, and how far back before the next
+- `DodgeFor`, `Again` — how long the shortest flick lasts, and how long until the next dodge
+- `Flick` — how far the stick has to go for a dodge
 
 In `Brain.cs`, the bot's skill sets how soon it sees a blow, how often it finds the right answer to it, and how it strings blows together.
 

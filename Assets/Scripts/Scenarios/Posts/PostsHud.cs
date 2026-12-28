@@ -212,7 +212,7 @@ namespace Posts
             string x = Key(p, "F", "J", "X"), b = Key(p, "H", "L", "B"), test = Key(p, "Space and Shift", "Right Shift and Right Ctrl", "LT");
             int d = done[p];
             if ((d & Punch) == 0) return x + " and " + b + " punch";
-            if ((d & Dodge) == 0) return Key(p, "Hold Space and tap W A S D", "Hold Right Shift and tap an arrow", "Flick the left stick") + " to dodge";
+            if ((d & Dodge) == 0) return Key(p, "Hold Space and W A S D", "Hold Right Shift and an arrow", "Push the left stick") + " to dodge";
             if ((d & Block) == 0) return "Block with " + Key(p, "W A S D", "the arrows", "the right stick") + ": push to where it comes from";
             if ((d & Hook) == 0) return f.Loaded == 1 ? "Now " + x + " or " + b : Key(p, "T", "I", "Y") + ", then a punch: a hook";
             if ((d & Kick) == 0) return f.Loaded == 2 ? "Now " + x + " or " + b : Key(p, "G", "K", "A") + ", then a punch: a kick";

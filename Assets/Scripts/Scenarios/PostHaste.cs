@@ -22,7 +22,7 @@ public class PostHaste : Scenario
         {
             ("The flash", "What's about to hit lights up: gold star, or green swirl for a hook. Duck hooks, hop kicks."),
             ("Block", "Push towards the fist, or down for kicks. Up stops a bit of everything."),
-            ("Dodge", "One push, one quick dodge: sideways or down for jabs, up to hop. Let go before the next."),
+            ("Dodge", "Push and hold: sideways or down for jabs, up to hop. Hooks and kicks catch a lean, kicks a duck."),
             ("Counter", "Hit right after a dodge or an aimed block: it hurts half as much again."),
             ("Fake out", "Hits, dodges and blocks fill the gold bar. Full: swap a blow that's on its way for another."),
         },
