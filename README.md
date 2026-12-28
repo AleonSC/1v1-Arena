@@ -668,6 +668,7 @@ Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it f
 | Rewind | C | H | B |
 
 - **Up is away from the lens.** When the camera swings round, so do your controls.
+- **The small picture** under your kicks is what the camcorder in your own hand sees: straight ahead, and its middle is where a kick goes. Bump and thumb don't touch it. With two players on one screen, each has one.
 - **Kicks:** each one that connects counts 1. A tap is quick and keeps the can close. A boot sends it flying, and the camera after it; if it hits your rival, they're on the ground for a second.
 - **Sabotage**, each of which takes a while to come back:
   - **String:** yanks the can over to you.
@@ -1205,7 +1206,7 @@ Vs bot / online the arrows turn the cube too.
 | Again | Third person (split screen locally) | First into the escape pod (9 loops of 20 seconds; time-out: whoever got further) |
 | Post Haste | Over the shoulder (split screen locally) | Knock your rival off their posts (90 seconds; time-out: most health, level: next blow) |
 | Pop 'Em | One shared booth (hard mode: over the shoulder, split screen locally) | Most points after a minute (hard mode: after six stops; level: next points) |
-| Kick the Can | One shared camcorder | Most kicks after 90 seconds (level: next kick) |
+| Kick the Can | One shared camcorder, and a small picture from your own | Most kicks after 90 seconds (level: next kick) |
 | Mixed Signals | Your own conveyor belt, over the shoulder (split screen locally) | Most things sorted right when the slots are opened, minus the wrong ones (2½ minutes) |
 | Big Air | Behind your bike (split screen locally) | Most points for tricks after 2 minutes (level: next points) |
 | Draw the Line | One shared sheet of paper | Most sheets crossed in your own 60 seconds, then you swap |
@@ -2026,6 +2027,8 @@ All in `Scenarios/Tin/Sim/Rules.cs`:
 - `Wait`, `First` — seconds between sabotages (string, bump, thumb, rewind), and before the first
 - `Tilt`, `Tilted`, `Thumb`, `Back` — how bad they are
 - `Near`, `Far`, `Chase`, `Swing_`, `Low`, `Wide` — the cameraman. A higher `Swing_` turns the picture faster
+
+The small pictures: where they are and how large in `Inset()` in `Scenarios/Tin/TinLens.cs`, how they look about in `Aim()` in `TinShow.cs`.
 
 ## Tune Mixed Signals
 All in `Scenarios/Belt/Sim/Rules.cs`:

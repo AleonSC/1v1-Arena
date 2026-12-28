@@ -86,7 +86,7 @@ namespace Tin
             };
         }
 
-        /// <summary>Hand over hand, on a string.</summary>
+        /// <summary>A string, in with it.</summary>
         public static Pose Haul(Pose p, float t)
         {
             float a = Mathf.Sin(t * 24f);
@@ -94,6 +94,9 @@ namespace Tin
             p.ElbowR = V(0.32f, 0.26f, 0.10f); p.HandR = V(0.08f, 0.32f, 0.32f - 0.12f * a); p.FingersR = V(-0.6f, 0.2f, 0.8f); p.Lean = -14f;
             return p;
         }
+
+        /// <summary>The left hand has a camcorder in it, next to the head: whatever the rest does, it's held up. high: 0 to 1, over somebody's head.</summary>
+        public static Pose Film(Pose p, float high) { p.ElbowL = V(-0.44f, 0.36f + 0.24f * high, 0.10f); p.HandL = V(-0.37f + 0.05f * high, 0.60f + 0.50f * high, 0.26f); p.FingersL = V(0.1f, 1f, 0.25f); return p; }
 
         /// <summary>An arm at somebody who isn't in the picture.</summary>
         public static Pose Reach(Pose p) { p.ElbowR = V(0.32f, 0.44f, 0.28f); p.HandR = V(0.16f, 0.60f, 0.62f); p.FingersR = V(-0.1f, 0.3f, 1f); p.Lean += 6f; return p; }

@@ -11,6 +11,9 @@ namespace Tin
         static readonly string[] Names = { "STRING", "BUMP", "THUMB", "REWIND" };
         static readonly string[][] Keys = { new[] { "R", "Q", "E", "C" }, new[] { "U", "P", "O", "H" }, new[] { "X", "Y", "LT", "B" } };
 
+        /// <summary>How far everything stays off the sides.</summary>
+        public const float Side = 92f;
+
         readonly float[] pop = new float[2];
         readonly float[,] flash = new float[2, 4];
         string news = ""; int newsWho; float newsT = 9f;
@@ -44,20 +47,19 @@ namespace Tin
         public void Draw(Game sim, TinShow show, in Seen seen, bool[] mine, bool open)
         {
             float w = UI.W, h = 1080f;
-            const float side = 92f;
             bool blink = Mathf.Repeat(now, 1.1f) < 0.7f;
-            if (blink || !open) UI.Circle(new Vector2(side + 15f, 104f), 15f, open ? new Color(1f, 0.16f, 0.13f) : UI.Alpha(White, 0.5f));
-            Write(side + 44f, 104f, open ? "REC" : "STBY", 52, White);
+            if (blink || !open) UI.Circle(new Vector2(Side + 15f, 104f), 15f, open ? new Color(1f, 0.16f, 0.13f) : UI.Alpha(White, 0.5f));
+            Write(Side + 44f, 104f, open ? "REC" : "STBY", 52, White);
 
             // The tape runs from 7:51
             int left = Mathf.CeilToInt(Mathf.Max(0f, sim.Left));
             bool late = open && !sim.Over && left <= 10;
-            Write(w - side, 104f, sim.Sudden ? "+" + left : left / 60 + ":" + (left % 60).ToString("00"), 52, late && Mathf.Repeat(now, 0.5f) < 0.25f ? new Color(1f, 0.4f, 0.3f) : White, TextAnchor.MiddleRight);
-            for (int p = 0; p < 2; p++) Write(p == 0 ? side : w - side, 172f, "KICKS " + sim.P[p].Kicks, 68 + Mathf.RoundToInt(pop[p] * 16f), Color.Lerp(Ink[p], Color.white, pop[p] * 0.7f), p == 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
+            Write(w - Side, 104f, sim.Sudden ? "+" + left : left / 60 + ":" + (left % 60).ToString("00"), 52, late && Mathf.Repeat(now, 0.5f) < 0.25f ? new Color(1f, 0.4f, 0.3f) : White, TextAnchor.MiddleRight);
+            for (int p = 0; p < 2; p++) Write(p == 0 ? Side : w - Side, 172f, "KICKS " + sim.P[p].Kicks, 68 + Mathf.RoundToInt(pop[p] * 16f), Color.Lerp(Ink[p], Color.white, pop[p] * 0.7f), p == 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
             int minute = 51 + (int)(sim.Time / 60f);
             Write(w / 2f, h - 74f, "JUL 14 1996  7:" + minute + " PM", 40, White, TextAnchor.MiddleCenter);
 
-            for (int p = 0; p < 2; p++) Tricks(sim, p, mine[p], p == 0 ? side : w - side, h);
+            for (int p = 0; p < 2; p++) Tricks(sim, p, mine[p], p == 0 ? Side : w - Side, h);
             if (!sim.Over) for (int p = 0; p < 2; p++) if (sim.P[p].Charge > 0.08f) Meter(show, seen, p, sim.P[p].Charge / Rules.Full);
             foreach (var t in show.Tags)
                 if (TinLens.Place(seen, t.At + Vector3.up * (0.2f + t.T * 0.5f), out var at)) Write(at.x * w, (1f - at.y) * h, "+1", 60 + Mathf.RoundToInt(20f * Mathf.Max(0f, 1f - t.T * 6f)), UI.Alpha(Ink[t.Who], Mathf.Clamp01((Tag.Lasts - t.T) * 4f)), TextAnchor.MiddleCenter);

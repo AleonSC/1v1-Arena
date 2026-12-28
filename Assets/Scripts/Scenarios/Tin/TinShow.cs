@@ -23,7 +23,7 @@ namespace Tin
         public float Jolt, Wild;
         public readonly List<Tag> Tags = new List<Tag>();
 
-        struct Body { public Vector2 Pos, Was, Off; public float Yaw, YawWas, Kick, Force, Down, Reach, Hauls, Run; public bool Hit, Missed, Kicks; }
+        struct Body { public Vector2 Pos, Was, Off; public float Yaw, YawWas, Kick, Force, Down, Reach, Hauls, Run, Aim, Nod, Lift; public bool Hit, Missed, Kicks; }
         readonly Body[] kids = new Body[2];
         struct Bit { public Vector3 At, Vel; public float T, Lasts, Size, Glow; public Color Dye; public bool Star; public float Spin; }
         readonly List<Bit> bits = new List<Bit>();
@@ -36,12 +36,13 @@ namespace Tin
         readonly float[] thumb = new float[2];
         float over;
         readonly Vector3[] fists = new Vector3[2];
+        readonly Seen[] held = new Seen[2];
 
         public TinShow(Game game)
         {
             sim = game;
             Before();
-            for (int p = 0; p < 2; p++) { kids[p].Kick = 9f; kids[p].Down = 9f; kids[p].Reach = 9f; kids[p].Pos = sim.P[p].Pos; kids[p].Yaw = sim.P[p].Yaw; }
+            for (int p = 0; p < 2; p++) { kids[p].Kick = 9f; kids[p].Down = 9f; kids[p].Reach = 9f; kids[p].Pos = sim.P[p].Pos; kids[p].Yaw = kids[p].Aim = sim.P[p].Yaw; kids[p].Nod = 24f; }
             can = sim.Can;
         }
 
@@ -122,6 +123,8 @@ namespace Tin
                 if (thumb[p] < 0.01f && want == 0f) thumb[p] = 0f;
             }
             Tumble(dt);
+            for (int p = 0; p < 2; p++) Aim(ref kids[p], kids[1 - p].Pos, dt);
+            Small = Mathf.MoveTowards(Small, sim.Over ? 0f : 1f, dt * 4f);
             for (int i = bits.Count - 1; i >= 0; i--)
             {
                 var b = bits[i];
@@ -132,6 +135,20 @@ namespace Tin
                 bits[i] = b;
             }
             for (int i = Tags.Count - 1; i >= 0; i--) { var t = Tags[i]; t.T += dt; if (t.T > Tag.Lasts) Tags.RemoveAt(i); else Tags[i] = t; }
+        }
+
+        /// <summary>The camcorder in somebody's hand looks where they do, but not as suddenly. It's only ever tipped at the can: what's in the middle is where a kick goes.</summary>
+        void Aim(ref Body b, Vector2 other, float dt)
+        {
+            b.Aim = Mathf.LerpAngle(b.Aim, b.Yaw, 1f - Mathf.Exp(-dt * 10f));
+            var way = new Vector2(Mathf.Sin(b.Aim * Mathf.Deg2Rad), Mathf.Cos(b.Aim * Mathf.Deg2Rad));
+            // Over the head of whoever stands in the way
+            var d = other - b.Pos;
+            float near = Mathf.Clamp01((1.9f - d.magnitude) / 0.9f) * Mathf.Clamp01(Vector2.Dot(d.normalized, way) * 2f + 0.5f);
+            b.Lift = Mathf.Lerp(b.Lift, near, 1f - Mathf.Exp(-dt * 9f));
+            float ahead = Vector2.Dot(new Vector2(can.x, can.z) - b.Pos, way) - Lens.z;
+            float want = ahead > 0f ? Mathf.Clamp(Mathf.Atan2(Lens.y + High * b.Lift - can.y, ahead) * Mathf.Rad2Deg * 0.7f, 8f, 40f) : 24f;
+            b.Nod = Mathf.Lerp(b.Nod, want, 1f - Mathf.Exp(-dt * 6f));
         }
 
         /// <summary>A can on its side rolls, and one in the air goes over and over.</summary>
@@ -173,6 +190,15 @@ namespace Tin
         /// <summary>How far each one's thumb is over the lens, 0 to 1.</summary>
         public float Thumb(int p) => thumb[p];
 
+        /// <summary>Where they hold their camcorders: to the right of the middle, up, and ahead.</summary>
+        static readonly Vector3 Lens = new Vector3(-0.08f, 1.26f, 0.50f);
+        /// <summary>And how much further up over somebody's head.</summary>
+        const float High = 0.62f;
+        /// <summary>What the one in somebody's hand sees. As of the last Draw.</summary>
+        public Seen Held(int p) => held[p];
+        /// <summary>How much there is of the small pictures, 0 to 1: they're switched off for the end.</summary>
+        public float Small { get; private set; }
+
         public Seen Look(float wide)
         {
             // Nobody can hold it still, and least of all running
@@ -185,11 +211,12 @@ namespace Tin
             return new Seen { Eye = eye, Turn = turn, Wide = wide };
         }
 
-        public void Draw(TinStage stage, in Seen seen)
+        /// <summary>by: who holds the lens it is for, or -1 if that's the cameraman.</summary>
+        public void Draw(TinStage stage, in Seen seen, int by = -1)
         {
             stage.Sky();
             stage.Street();
-            for (int p = 0; p < 2; p++) Kid(stage, seen, p);
+            for (int p = 0; p < 2; p++) Kid(stage, seen, p, by == p);
 
             // The can, upright until somebody touches it
             int kicks = sim.P[0].Kicks + sim.P[1].Kicks;
@@ -224,7 +251,7 @@ namespace Tin
 
         // ---------------------------------------------------------------- the two of them
 
-        void Kid(TinStage stage, in Seen seen, int p)
+        void Kid(TinStage stage, in Seen seen, int p, bool own)
         {
             var k = sim.P[p];
             var b = kids[p];
@@ -245,6 +272,7 @@ namespace Tin
             }
             if (b.Hauls > 0f) { pose = Pose.Lerp(pose, TinPose.Haul(pose, Now), Mathf.Clamp01(b.Hauls * 6f)); face = Looks.Mean; }
             if (b.Reach < 0.55f) { pose = Pose.Lerp(pose, TinPose.Reach(pose), Mathf.Sin(b.Reach / 0.55f * Mathf.PI) * 1.4f); face = Looks.Mean; }
+            if (!sim.Over && k.Up) pose = Pose.Lerp(pose, TinPose.Film(pose, b.Lift), 0.85f); // the arm still goes along a little
             if (sim.Over && k.Up) { bool won = sim.Winner == p; pose = Pose.Lerp(pose, won ? TinPose.Win(over) : TinPose.Lose(over), over * 3f); face = won ? Looks.Laugh : sim.Winner < 0 ? Looks.Shock : Looks.Blink; if (won) hop = 0.16f * Mathf.Abs(Mathf.Sin(over * 6.5f)); }
             if (k.Floored > 0f || b.Down < 0.4f)
             {
@@ -268,7 +296,21 @@ namespace Tin
             var turn = Quaternion.Euler(0f, b.Yaw, 0f);
             var m = Matrix4x4.TRS(root + Vector3.up * (hop + lay * 0.20f), turn * Quaternion.Euler(-86f * lay, 0f, 0f), Vector3.one * TinPose.Size);
             fists[p] = m.MultiplyPoint3x4(new Vector3(0f, 0.95f, 0.36f));
-            stage.Kid(p == 0 ? "Red" : "Blue", m, rig, face);
+            stage.Kid(p == 0 ? "Red" : "Blue", m, rig, face, own);
+
+            // The camcorder is where the left hand is; what it sees is steadier than that, until they fall over with it
+            var tip = turn * Quaternion.Euler(-86f * lay + 8f, 0f, 0f);
+            var grip = m.MultiplyPoint3x4(new Vector3(rig[9].w, rig[10].w, rig[11].w)) + tip * new Vector3(0.03f, 0.11f, 0.04f);
+            if (!own) stage.Thing("Camcorder", Matrix4x4.TRS(grip, tip, Vector3.one * 1.15f), Color.white, 0f, true);
+            float step = k.Stride / 0.92f * Mathf.PI;
+            var aim = Quaternion.Euler(0f, b.Aim, 0f);
+            held[p] = new Seen
+            {
+                Eye = Vector3.Lerp(root + Vector3.up * (hop * 0.5f + 0.02f * run * Mathf.Abs(Mathf.Sin(step))) + aim * (Lens + new Vector3(0f, High, 0.10f) * b.Lift), grip + tip * Vector3.forward * 0.22f, lay),
+                Turn = Quaternion.Slerp(aim * Quaternion.Euler(b.Nod, 0f, 1.2f * run * Mathf.Sin(step)), tip, lay),
+                Wide = TinLens.HeldWide,
+            };
+
             // And stars round a head that has been hit
             if (k.Floored > 0.2f)
                 for (int i = 0; i < 4; i++)

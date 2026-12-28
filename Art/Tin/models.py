@@ -123,9 +123,20 @@ def letters(text, size, cx, cz):
     return v, f
 
 
+def camcorder(name):
+    """What each of them holds. The lens looks along y, and 0 is in the middle of it."""
+    dark, grey, black, glass = C('2b2c31'), C('8d9096'), C('0e0e11', SHINY), C('27365c', SHINY)
+    with shape(name):
+        box((0, 0, 0), (.088, .20, .115), dark); box((0, -.012, .064), (.060, .15, .020), grey); box((0, -.108, -.004), (.074, .030, .092), black)
+        cyl((0, .09, .004), (0, .150, .004), .047, black); torus((0, .150, .004), .043, .009, grey, (90, 0, 0), n=20, k=6); ball((0, .146, .004), .036, glass, (1, .35, 1), n=14)
+        cyl((.022, -.15, .080), (.022, -.03, .080), .021, black); torus((.022, -.15, .080), .020, .007, dark, (90, 0, 0), n=14, k=5)
+        ball((-.026, .102, .040), .011, C('ff3a2c', GLOW), n=8); box((.0455, -.01, .012), (.003, .11, .022), C('e8a828'))
+
+
 if __name__ == '__main__':
     kid('Red', RED, '3d5478', 'e8b48c', '5a3018', 'cap', C('c92a20')); kid('Blue', BLUE, '6d5d42', '9c613c', '17110f', 'beanie', C('2757c4'))
     can('Can', [(-1.2, .5, .6, .16), (2.0, .75, .35, .12)]); can('Can1', [(-1.2, .5, .62, .30), (2.0, .75, .4, .22), (.6, .3, .45, .24)]); can('Can2', [(-1.2, .45, .7, .42), (2.0, .7, .5, .36), (.5, .3, .5, .36), (3.6, .25, .4, .3), (-2.4, .8, .4, .25)])
+    camcorder('Camcorder')
     with shape('Bit'): ball((0, 0, 0), 1, C('ffffff'), n=8)
     with shape('Rod'): lathe([(1, 0), (1, 1)], C('f6efdc'), n=7)
     with shape('Star'): poly(star(1, .45, 5), .35, C('ffd23c', GLOW), (0, -.17, 0))

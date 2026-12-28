@@ -4,7 +4,7 @@
     python3 press.py menu                         Assets/Resources/Tin/Menu*.png
 
 A moment is a second, or what happened and how long ago: 12.5, boot3+0.1, bump+0.8, thumb2, floored, rewind+0.3. Two bots play. SEED, SKILL, WIDE=1.6 for another screen,
-HUD=0 without what's written over it, TAPE=0 for the plain picture, LINES=1080 how high. Needs .NET (Tools/TinPress), glslangValidator, spirv-cross and moderngl.
+HUD=0 without what's written over it, HELD=0 without the small pictures (1: only Red's, 2: only Blue's, 3: both), TAPE=0 for the plain picture, LINES=1080 how high. Needs .NET (Tools/TinPress), glslangValidator, spirv-cross and moderngl.
 """
 import os, re, struct, subprocess, sys
 import numpy as np, moderngl
@@ -78,8 +78,11 @@ def draw(p, name, values):
     give(p, values); buffers[name, id(p)].render()
 
 
-def picture(lines, high=1080, open_=1., tape=True, bare=False, over=1.4):
-    a = [float(x) for x in lines[0].split()]; eye, r, u, f = np.array(a[0:3]), a[3:6], a[6:9], a[9:12]; half, per, wide, now, wild, jolt = a[12:18]
+def picture(lines, high=1080, open_=1., tape=True, bare=False, over=1.4, held=()):
+    """held: whose small camera, and the lines it wrote."""
+    a = [float(x) for x in lines[0].split()]; insets = np.array(a[22:30] or [0] * 8).reshape(2, 4); small = {}
+    for who, q in held: n = round(insets[who][3] * high * 1.8); small[who] = picture(q, n, bare=None, over=1.); per_small = [1 / n] + [float(x) for x in q[0].split()][13:15] + [float(q[0].split()[12])]
+    eye, r, u, f = np.array(a[0:3]), a[3:6], a[6:9], a[9:12]; half, per, wide, now, wild, jolt = a[12:18]
     W, H = int(high * wide * over) // 2 * 2, int(high * over) // 2 * 2; near, far = .05, 260; v = np.eye(4); v[0, :3], v[1, :3], v[2, :3] = r, u, f; v[:3, 3] = -v[:3, :3] @ eye
     vp = np.array([[1 / half / wide, 0, 0, 0], [0, 1 / half, 0, 0], [0, 0, (far + near) / (far - near), -2 * far * near / (far - near)], [0, 0, 1, 0]]) @ v
     g = dict(_WorldSpaceCameraPos=eye, _VP0=vp[0], _VP1=vp[1], _VP2=vp[2], _VP3=vp[3], _TinSun=(*SUN, now)); still = dict(_M0=(1, 0, 0, 0), _M1=(0, 1, 0, 0), _M2=(0, 0, 1, 0), _M3=(0, 0, 0, 1))
@@ -87,19 +90,24 @@ def picture(lines, high=1080, open_=1., tape=True, bare=False, over=1.4):
     those = [l.split() for l in lines[1:lines.index('hud')]]
     if not bare: ctx.disable(moderngl.DEPTH_TEST); draw('Sky', 'Sky', g); ctx.enable(moderngl.DEPTH_TEST); draw('Street', 'Street', dict(g, **still))
     ctx.enable(moderngl.DEPTH_TEST)
-    def one(q): x = [float(k) for k in q[2:]]; return dict(g, _M0=x[0:4], _M1=x[4:8], _M2=x[8:12], _M3=(0, 0, 0, 1), **(dict(_Shown=x[12], _Rig=x[13:]) if q[0] == 'kid' else dict(_Own=x[12:16]))), x
+    def one(q): x = [float(k) for k in q[2:]]; return dict(g, _M0=x[0:4], _M1=x[4:8], _M2=x[8:12], _M3=(0, 0, 0, 1), **(dict(_Shown=x[12], _Rig=x[13:]) if q[0] in ('kid', 'shade') else dict(_Own=x[12:16]))), x
     many.color_mask = (False, False, False, True); many.depth_mask = False; ctx.enable(moderngl.BLEND); ctx.blend_equation = moderngl.MIN; ctx.blend_func = moderngl.ONE, moderngl.ONE; ctx.polygon_offset = -1, -1
     for q in () if bare else those:
-        if q[0] == 'kid': draw('Shade', q[1], one(q)[0])
+        if q[0] == 'shade': draw('Shade', q[1], one(q)[0])
         if q[0] == 'thing' and q[-1] == '1': draw('ShadeStill', q[1], one(q)[0])
     many.color_mask = (True,) * 4; many.depth_mask = True; ctx.disable(moderngl.BLEND); ctx.blend_equation = moderngl.FUNC_ADD; ctx.polygon_offset = 0, 0
     for q in those:
         if q[0] in ('kid', 'thing'): draw(q[0].title(), q[1], one(q)[0])
     seen = ctx.texture((W, H), 4); ctx.copy_framebuffer(ctx.framebuffer([seen]), many); seen.repeat_x = seen.repeat_y = False; size = (int(high * wide) // 2 * 2, high)
+    if bare is None: return seen
     if bare: return np.frombuffer(seen.read(), np.uint8).reshape(H, W, 4)[::-1], half, per, wide
     if not tape: return np.frombuffer(seen.read(), np.uint8).reshape(H, W, 4)[::-1, :, :3]
     out = ctx.texture(size, 4); ctx.framebuffer([out]).use(); ctx.disable(moderngl.DEPTH_TEST); seen.use(0); p = P['Page']
-    give(p, dict(_MainTex_TexelSize=(1 / W, 1 / H, W, H), _Lens=(0, per, wide, half), _Tape=(now, wild, jolt, open_), _Thumbs=a[18:22]))
+    for who in small:
+        small[who].use(1 + who)
+        for k in p:
+            if '_Held' + 'AB'[who] in k: p[k].value = 1 + who
+    give(p, dict(_MainTex_TexelSize=(1 / W, 1 / H, W, H), _Lens=(0, per, wide, half), _Tape=(now, wild, jolt, open_), _Thumbs=a[18:22], **({'_Small': per_small, '_InsetA': insets[0] * (0 in small), '_InsetB': insets[1] * (1 in small)} if small else dict(_InsetA=(0,) * 4, _InsetB=(0,) * 4))))
     ctx.vertex_array(p, [(ctx.buffer(np.array([-1, -1, 0, 1, 0, 0, 3, -1, 0, 1, 2, 0, -1, 3, 0, 1, 0, 2], 'f4').tobytes()), '4f 2f', 'v_vertex', 'v_texcoord')]).render()
     return np.frombuffer(out.read(), np.uint8).reshape(size[1], size[0], 4)[::-1, :, :3]
 
@@ -147,4 +155,5 @@ if __name__ == '__main__':
     E = os.environ.get
     for name, lines in zip(sys.argv[1:], moments(sys.argv[1:], float(E('WIDE', 16 / 9)), int(E('SEED', 5)), float(E('SKILL', .8)))):
         if lines is None: continue
-        im = picture(lines, int(E('LINES', 1080)), tape=E('TAPE', '1') == '1'); im = written(im, lines) if E('HUD', '1') == '1' else im; Image.fromarray(im).save(os.path.join(WORK, name + '.png'))
+        held = [(p, open(os.path.join(SHOTS, f'{name}.held{p}.txt')).read().splitlines()) for p in (0, 1) if int(E('HELD', 1)) >> p & 1]
+        im = picture(lines, int(E('LINES', 1080)), tape=E('TAPE', '1') == '1', held=held); im = written(im, lines) if E('HUD', '1') == '1' else im; Image.fromarray(im).save(os.path.join(WORK, name + '.png'))

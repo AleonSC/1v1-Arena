@@ -1,7 +1,7 @@
 // Puts what stands in front of the lens on a tape from 1996: bent round by a lens that sees too much, with the colours bleeding, lines that jitter, and a thumb on it.
 Shader "Arena/TinPage"
 {
-    Properties { _MainTex ("", 2D) = "white" {} }
+    Properties { _MainTex ("", 2D) = "white" {} _HeldA ("", 2D) = "black" {} _HeldB ("", 2D) = "black" {} }
     SubShader
     {
         Pass
@@ -14,22 +14,47 @@ Shader "Arena/TinPage"
             #include "Tin.cginc"
 
             sampler2D _MainTex;
+            sampler2D _HeldA;
+            sampler2D _HeldB;
             float4 _MainTex_TexelSize;
             float4 _Lens;   // half of what it sees, in half heights of the picture; radians to a half height; wide / high; how bent it is to the edge: tan of half its film's height
             float4 _Tape;   // seconds; how fast it's being rewound; a jolt; how much of the picture has come up yet (or is still there), 0 to 1
             float4 _Thumbs; // from the left and from the right: how far in, and whose
 
-            // Where on the film that spot of the screen is: x and y in half heights from the middle
-            float2 Bent(float2 p)
+            float4 _Small;  // the camcorders in their own hands: one point of the film, and then as in _Lens
+            float4 _InsetA; // where what Red's sees goes: its middle and half its size, in half heights of the picture (TinLens.Inset). Nothing: it's off
+            float4 _InsetB; // and Blue's
+
+            // Where on the film that spot of the picture is: x and y in half heights from the middle
+            float2 Bent(float2 p, float4 lens)
             {
-                float r = max(length(p), 1e-4), t = min(r * _Lens.y, 1.45);
-                float2 q = p * (tan(t) / r) / _Lens.w;
-                return float2(q.x / _Lens.z, q.y) * 0.5 + 0.5;
+                float r = max(length(p), 1e-4), t = min(r * lens.y, 1.45);
+                float2 q = p * (tan(t) / r) / lens.w;
+                return float2(q.x / lens.z, q.y) * 0.5 + 0.5;
+            }
+
+            // How far inside of a small picture that is, with its frame; below 0 it isn't
+            float Inside(float2 p, float4 inset)
+            {
+                float2 d = inset.zw + 0.0095 - abs(p - inset.xy);
+                return inset.w > 0 ? min(d.x, d.y) : -1;
+            }
+
+            half3 Small(float2 p)
+            {
+                bool red = Inside(p, _InsetA) >= 0; float4 inset = red ? _InsetA : _InsetB;
+                if (Inside(p, inset) < 0.0095) return red ? half3(1, 0.33, 0.27) : half3(0.42, 0.63, 1);
+                float2 uv = Bent((p - inset.xy) * _Small.z / inset.z, _Small), px = float2(_Small.x / _Small.z, _Small.x) * 1.6;
+                half4 c; half a;
+                if (red) { c = tex2Dlod(_HeldA, float4(uv, 0, 0)); a = tex2Dlod(_HeldA, float4(uv + px, 0, 0)).a + tex2Dlod(_HeldA, float4(uv - px, 0, 0)).a; }
+                else { c = tex2Dlod(_HeldB, float4(uv, 0, 0)); a = tex2Dlod(_HeldB, float4(uv + px, 0, 0)).a + tex2Dlod(_HeldB, float4(uv - px, 0, 0)).a; }
+                return c.rgb * lerp(half3(0.60, 0.60, 0.70), 1, (c.a + a) / 3);
             }
 
             half3 See(float2 p)
             {
-                float2 uv = Bent(p), px = abs(_MainTex_TexelSize.xy) * 1.6;
+                if (max(Inside(p, _InsetA), Inside(p, _InsetB)) >= 0) return Small(p);
+                float2 uv = Bent(p, _Lens), px = abs(_MainTex_TexelSize.xy) * 1.6;
                 half4 c = tex2Dlod(_MainTex, float4(uv, 0, 0));
                 // Edges of shadows are soft
                 half a = c.a * 0.28 + 0.18 * (tex2Dlod(_MainTex, float4(uv + float2(px.x, px.y), 0, 0)).a + tex2Dlod(_MainTex, float4(uv + float2(-px.x, px.y), 0, 0)).a + tex2Dlod(_MainTex, float4(uv + float2(px.x, -px.y), 0, 0)).a + tex2Dlod(_MainTex, float4(uv - px, 0, 0)).a);
@@ -77,11 +102,11 @@ Shader "Arena/TinPage"
                 half3 g = See(p + float2(0.05, 0.03)) + See(p + float2(-0.05, 0.03)) + See(p + float2(0.0, -0.06)) + See(p + float2(0.10, -0.02)) + See(p + float2(-0.10, -0.02));
                 c += max(g / 5 - 0.62, 0) * 0.42;
 
-                // Somebody's thumb
-                float print, much;
+                // Somebody's thumb. It's on the big lens: the small ones have their own
+                float print, much, clear_ = max(Inside(p, _InsetA), Inside(p, _InsetB)) >= 0 ? 0 : 1;
                 for (int k = 0; k < 2; k++)
                 {
-                    float side = k == 0 ? -1 : 1; much = Finger((i.uv * 2 - 1) * float2(_Lens.z, 1), side, k == 0 ? _Thumbs.x : _Thumbs.y, print);
+                    float side = k == 0 ? -1 : 1; much = Finger((i.uv * 2 - 1) * float2(_Lens.z, 1), side, k == 0 ? _Thumbs.x : _Thumbs.y, print) * clear_;
                     if (much <= 0) continue;
                     float who = k == 0 ? _Thumbs.z : _Thumbs.w; float3 flesh = who < 0.5 ? float3(0.92, 0.58, 0.45) : float3(0.62, 0.36, 0.24);
                     // Light comes through at its edge, and in the middle none does

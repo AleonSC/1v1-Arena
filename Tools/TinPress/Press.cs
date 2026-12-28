@@ -22,7 +22,14 @@ namespace Tin
         public void Sky() => Out.WriteLine("sky");
         public void Street() => Out.WriteLine("street");
         public void Thing(string mesh, in Matrix4x4 m, Color own, float glow, bool shade) => Out.WriteLine("thing " + mesh + " " + M(m) + " " + S(own.r) + " " + S(own.g) + " " + S(own.b) + " " + S(glow) + " " + (shade ? 1 : 0));
-        public void Kid(string mesh, in Matrix4x4 m, Vector4[] rig, int shown) => Out.WriteLine("kid " + mesh + " " + M(m) + " " + shown + " " + string.Join(" ", rig.Select(v => S(v.x) + " " + S(v.y) + " " + S(v.z) + " " + S(v.w))));
+        public void Kid(string mesh, in Matrix4x4 m, Vector4[] rig, int shown, bool own)
+        {
+            string at = mesh + " " + M(m) + " " + shown + " ";
+            string All() => string.Join(" ", rig.Select(v => S(v.x) + " " + S(v.y) + " " + S(v.z) + " " + S(v.w)));
+            Out.WriteLine("shade " + at + All());
+            if (own) for (int i = 6; i < 9; i++) rig[i] = Vector4.zero;
+            Out.WriteLine("kid " + at + All());
+        }
     }
 }
 
@@ -52,11 +59,19 @@ public static class Press
                 wanted.Remove(w);
                 var s = show.Look(wide);
                 using var o = new StreamWriter(Path.Combine(a[0], w.name + ".txt"));
-                Vector3 r = s.Turn * Vector3.right, u = s.Turn * Vector3.up, f = s.Turn * Vector3.forward;
                 float t0 = 0f, t1 = 0f, w0 = 0f, w1 = 1f;
                 for (int p = 0; p < 2; p++) { float t = show.Thumb(p); if (t <= 0f) continue; if (game.P[p].Side < 0f) { t0 = t; w0 = p; } else { t1 = t; w1 = p; } }
-                o.WriteLine(string.Join(" ", new[] { s.Eye.x, s.Eye.y, s.Eye.z, r.x, r.y, r.z, u.x, u.y, u.z, f.x, f.y, f.z, TinLens.Half(wide), TinLens.Per(wide), wide, show.Now, show.Wild, show.Jolt, t0, t1, w0, w1 }));
+                Vector4 at0 = TinLens.Inset(wide, 0), at1 = TinLens.Inset(wide, 1);
+                o.WriteLine(string.Join(" ", Lens(s, TinLens.Half(wide), TinLens.Per(wide)).Concat(new[] { show.Now, show.Wild, show.Jolt, t0, t1, w0, w1, at0.x, at0.y, at0.z, at0.w * show.Small, at1.x, at1.y, at1.z, at1.w * show.Small })));
                 stage.Out = o; show.Draw(stage, s);
+                for (int p = 0; p < 2; p++)
+                {
+                    using var small = new StreamWriter(Path.Combine(a[0], w.name + ".held" + p + ".txt"));
+                    var h = show.Held(p);
+                    small.WriteLine(string.Join(" ", Lens(h, TinLens.Half(h.Wide, TinLens.HeldPer), TinLens.HeldPer).Concat(new[] { show.Now, 0f, 0f, 0f, 0f, 0f, 1f })));
+                    stage.Out = small; show.Draw(stage, h, p);
+                    small.WriteLine("hud");
+                }
                 o.WriteLine("hud"); UI.Out = o; hud.Draw(game, show, s, new[] { true, true }, true);
                 stage.Out = UI.Out = TextWriter.Null;
             }
@@ -74,6 +89,13 @@ public static class Press
         Console.WriteLine($"{game.Time:0.0} s, {game.P[0].Kicks} : {game.P[1].Kicks}");
     }
 
+    /// <summary>From where, which way, half the height of what it sees one step ahead, how bent that is, and how wide.</summary>
+    static float[] Lens(in Seen s, float half, float per)
+    {
+        Vector3 r = s.Turn * Vector3.right, u = s.Turn * Vector3.up, f = s.Turn * Vector3.forward;
+        return new[] { s.Eye.x, s.Eye.y, s.Eye.z, r.x, r.y, r.z, u.x, u.y, u.z, f.x, f.y, f.z, half, per, s.Wide };
+    }
+
     static void Menu(string folder)
     {
         var game = new Game();
@@ -87,9 +109,8 @@ public static class Press
         show.Hear(new Tin.Sim.Event { Kind = Ev.Boot, Who = 0, At = new Vector3(-0.25f, 0.5f, 0f) }); show.Hear(new Tin.Sim.Event { Kind = Ev.String, Who = 1, At = game.Can });
         for (int i = 0; i < 11; i++) { Go(1f / 60f); red.Kicking = i < 5 ? red.Kicking + 1f / 60f : -1f; }
         var s = new Seen { Eye = new Vector3(0.05f, 0.42f, -1.25f), Turn = Quaternion.Euler(-13f, 2f, -3f), Wide = 1.25f };
-        Vector3 r = s.Turn * Vector3.right, u = s.Turn * Vector3.up, f = s.Turn * Vector3.forward;
         using var o = new StreamWriter(Path.Combine(folder, "menu.txt"));
-        o.WriteLine(string.Join(" ", new[] { s.Eye.x, s.Eye.y, s.Eye.z, r.x, r.y, r.z, u.x, u.y, u.z, f.x, f.y, f.z, TinLens.Half(s.Wide), TinLens.Per(s.Wide), s.Wide, 4f, 0f, 0f, 0f, 0f, 0f, 1f }));
+        o.WriteLine(string.Join(" ", Lens(s, TinLens.Half(s.Wide), TinLens.Per(s.Wide)).Concat(new[] { 4f, 0f, 0f, 0f, 0f, 0f, 1f })));
         show.Draw(new TinStage { Out = o }, s);
         o.WriteLine("hud");
     }
