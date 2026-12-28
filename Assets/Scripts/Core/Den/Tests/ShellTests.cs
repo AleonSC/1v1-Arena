@@ -42,7 +42,7 @@ namespace Den.Tests
                 var nest = Nest(kits);
                 int nook = Furniture.Find("Round Window");
                 if (nest.Fit(nook, out var put)) nest.Place(put);
-                var all = Shell.Build(nest.Room, nest.All);
+                var all = Shell.Build(nest.Room, nest.All).Where(p => !p.Past).ToList(); // from inside
                 Vector3 mid = new Vector3((nest.Room.Left + Floor.BedRight) / 2f, 1.3f, (nest.Room.Near + Floor.BedFar) / 2f);
                 int holes = 0, n = 0;
                 for (float yaw = 0.7f; yaw < 360f; yaw += 7.3f)
@@ -57,6 +57,37 @@ namespace Den.Tests
                     }
                 Assert.That(holes, Is.InRange(1, n / 6), "only the door, the closet and the window");
             }
+        }
+
+        [Test]
+        public void WhoeverArrangesItSeesNoEndOfItsWalls()
+        {
+            foreach (var kits in new[] { new string[0], new[] { Furniture.Wider }, new[] { Furniture.Deeper }, new[] { Furniture.Wider, Furniture.Deeper } })
+            {
+                var nest = Nest(kits);
+                Floor.Furnish(new Placed[0], nest.Room);
+                var all = Shell.Build(nest.Room, nest.All).Where(p => !p.Near).ToList(); // from outside
+                foreach (float aspect in new[] { 1f, 4f / 3f, 16f / 9f, 21f / 9f, 32f / 9f })
+                {
+                    Lookout.Bed(aspect, out var at0, out var look0, out float fov0);
+                    Lookout.Above(aspect, out var at1, out var look1, out float fov1);
+                    foreach (float k in new[] { 0f, 0.3f, 0.6f, 1f }) // on the way there too
+                    {
+                        Vector3 at = Vector3.Lerp(at0, at1, k), ahead = (Vector3.Lerp(look0, look1, k) - at).normalized, right = Vector3.Cross(Vector3.up, ahead).normalized, up = Vector3.Cross(ahead, right);
+                        float half = Mathf.Tan(Mathf.Lerp(fov0, fov1, k) * 0.5f * Mathf.Deg2Rad);
+                        for (float x = -1f; x <= 1f; x += 0.125f)
+                            for (float y = -1f; y <= 1f; y += 0.125f)
+                            {
+                                Vector3 way = ahead + right * (x * half * aspect) + up * (y * half);
+                                if (Hit(all, at, way) < 90f) continue;
+                                // Then it's through one of the holes: the closet, or the door.
+                                float side = way.x < 0f ? nest.Room.Left : Floor.BedRight, z = at.z + way.z * ((side - at.x) / way.x);
+                                Assert.That(z, way.x < 0f ? Is.InRange(Floor.ClosetNear - 0.01f, Floor.ClosetFar + 0.01f) : Is.InRange(Floor.BedWayNear - 0.01f, Floor.BedWayFar + 0.01f), $"{string.Join(" and ", kits)}, {aspect:0.00} wide, {k:0.0} of the way, at {x}, {y}");
+                            }
+                    }
+                }
+            }
+            Floor.Furnish(new Placed[0]);
         }
 
         [Test]

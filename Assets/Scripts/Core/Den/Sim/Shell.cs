@@ -9,17 +9,23 @@ namespace Den.Sim
     /// </summary>
     public static class Shell
     {
-        /// <summary>One mesh of it: what it's made of, and whether it's only there for whoever is inside (the wall the camera looks through).</summary>
+        /// <summary>
+        /// One mesh of it: what it's made of, and whether it's only there for whoever is inside (the wall the camera looks through), or only for whoever
+        /// looks in from where that wall is missing (the others, which go on past it as far as the camera does).
+        /// </summary>
         public sealed class Part
         {
             public string Made;
-            public bool Near;
+            public bool Near, Past;
             public readonly List<Vector3> At = new List<Vector3>(), Out = new List<Vector3>();
             public readonly List<Vector2> Uv = new List<Vector2>();
             /// <summary>The colour at each corner: 0xrrggbb.</summary>
             public readonly List<int> Paint = new List<int>();
             public readonly List<int> Corners = new List<int>();
         }
+
+        /// <summary>How far they go on past the near wall: further than the camera ever is from it (see Lookout).</summary>
+        public const float Beyond = 3.2f;
 
         /// <summary>A hole in a wall: from where to where along it, and from how low to how high.</summary>
         public struct Hole { public float From, To, Low, High; }
@@ -49,7 +55,7 @@ namespace Den.Sim
             public Vector3 Start, Along, Out;
             public float Long;
             public List<Hole> Holes = new List<Hole>();
-            public bool Near;
+            public bool Near, Past;
             public Vector3 At(float x, float y, float off) => Start + Along * x + Vector3.up * y + Out * off;
         }
 
@@ -61,25 +67,31 @@ namespace Den.Sim
             var far = new Wall { Start = new Vector3(x0, 0f, z1), Along = Vector3.right, Out = Vector3.back, Long = x1 - x0 };
             var right = new Wall { Start = new Vector3(x1, 0f, z1), Along = Vector3.back, Out = Vector3.left, Long = z1 - z0 };
             var near = new Wall { Start = new Vector3(x1, 0f, z0), Along = Vector3.left, Out = Vector3.forward, Long = x1 - x0, Near = true };
+            float z2 = z0 - Beyond;
+            var pastLeft = new Wall { Start = new Vector3(x0, 0f, z2), Along = Vector3.forward, Out = Vector3.right, Long = Beyond, Past = true };
+            var pastRight = new Wall { Start = new Vector3(x1, 0f, z0), Along = Vector3.back, Out = Vector3.left, Long = Beyond, Past = true };
             foreach (var p in all)
                 if (Gap(p.Of.Model, out float half, out float low, out float high)) left.Holes.Add(new Hole { From = p.At.y - half - z0, To = p.At.y + half - z0, Low = low, High = high });
             left.Holes.Sort((a, b) => a.From.CompareTo(b.From));
             right.Holes.Add(new Hole { From = z1 - Floor.BedWayFar, To = z1 - Floor.BedWayNear, Low = 0f, High = Floor.BedWayTall });
 
             var parts = new List<Part>();
-            Part Of(string made, bool isNear)
+            Part Of(string made, bool isNear, bool isPast)
             {
-                foreach (var p in parts) if (p.Made == made && p.Near == isNear) return p;
-                var n = new Part { Made = made, Near = isNear };
+                foreach (var p in parts) if (p.Made == made && p.Near == isNear && p.Past == isPast) return p;
+                var n = new Part { Made = made, Near = isNear, Past = isPast };
                 parts.Add(n);
                 return n;
             }
-            Grid(Of("Carpet", false), new Vector3(x0, 0f, z1), new Vector3(x1 - x0, 0f, 0f), new Vector3(0f, 0f, z0 - z1), Vector3.up, carpet);
-            Grid(Of("Plaster", false), new Vector3(x0, tall, z0), new Vector3(x1 - x0, 0f, 0f), new Vector3(0f, 0f, z1 - z0), Vector3.down, ceiling);
-            foreach (var w in new[] { left, far, right, near })
+            foreach (var (from, to, past) in new[] { (z0, z1, false), (z2, z0, true) })
             {
-                Plain(Of("Plaster", w.Near), w, tall);
-                Dress(Of("Paint", w.Near), Of("Plaster", w.Near), w, tall);
+                Grid(Of("Carpet", false, past), new Vector3(x0, 0f, to), new Vector3(x1 - x0, 0f, 0f), new Vector3(0f, 0f, from - to), Vector3.up, carpet);
+                Grid(Of("Plaster", false, past), new Vector3(x0, tall, from), new Vector3(x1 - x0, 0f, 0f), new Vector3(0f, 0f, to - from), Vector3.down, ceiling);
+            }
+            foreach (var w in new[] { left, far, right, near, pastLeft, pastRight })
+            {
+                Plain(Of("Plaster", w.Near, w.Past), w, tall);
+                Dress(Of("Paint", w.Near, w.Past), Of("Plaster", w.Near, w.Past), w, tall);
             }
             return parts;
         }
@@ -178,6 +190,7 @@ namespace Den.Sim
             Run(to, w, a, b, wood, (0.010f, Rail - 0.030f), (0.018f, Rail - 0.024f), (0.018f, Rail - 0.006f), (0.030f, Rail), (0.034f, Rail + 0.007f), (0.030f, Rail + 0.014f), (0f, Rail + 0.016f));
             foreach (float x in new[] { a, b }) // what the ends of the boards look like, next to a hole
             {
+                if (x <= 0f || x >= w.Long) continue; // in a corner nobody sees them, and past the near wall they go on
                 Vector3 way = x == a ? -w.Along : w.Along;
                 Quad(to, w.At(x, 0f, 0f), w.At(x, 0f, 0.022f), w.At(x, Rail, 0.022f), w.At(x, Rail, 0f), way, wood);
             }

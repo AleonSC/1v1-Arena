@@ -11,8 +11,8 @@ namespace Den
     /// </summary>
     public sealed class DenNest
     {
-        /// <summary>All that's only there while you see the bedroom, and what's only there from inside.</summary>
-        public readonly List<Renderer> Inside = new List<Renderer>(), Near = new List<Renderer>();
+        /// <summary>All that's only there while you see the bedroom, what's only there from inside, and what's only there from outside.</summary>
+        public readonly List<Renderer> Inside = new List<Renderer>(), Near = new List<Renderer>(), Past = new List<Renderer>();
 
         /// <summary>One piece in the scene.</summary>
         sealed class Thing
@@ -133,7 +133,7 @@ namespace Den
         {
             foreach (var p in parts)
             {
-                string name = (p.Near ? "Near " : "") + p.Made;
+                string name = (p.Near ? "Near " : p.Past ? "Past " : "") + p.Made;
                 if (!walls.TryGetValue(name, out var filter))
                 {
                     var go = new GameObject(name);
@@ -146,7 +146,7 @@ namespace Den
                     r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                     r.receiveShadows = false;
-                    (p.Near ? Near : Inside).Add(r);
+                    (p.Near ? Near : p.Past ? Past : Inside).Add(r);
                 }
                 var mesh = filter.sharedMesh;
                 mesh.Clear();

@@ -581,10 +581,11 @@ namespace Den
                 toLook = mid + Vector3.up * 0.72f;
                 toFov = 46f;
             }
-            else if (shot == Shot.Arrange) Lookout.Above(aspect, out toAt, out toLook, out toFov);
+            else if (shot == Shot.Arrange) { Lookout.Above(aspect, out toAt, out toLook, out toFov); kept = 0f; }
             else if (shot == Shot.Track)
             {
                 // All of the track, from above and a little in front of it.
+                kept = 0f;
                 toFov = 46f;
                 float a = Track.Degrees * Mathf.Deg2Rad, s = Mathf.Abs(Mathf.Sin(a)), c = Mathf.Abs(Mathf.Cos(a)), half = Mathf.Tan(toFov * 0.5f * Mathf.Deg2Rad);
                 Vector2 size = Track.Of.Half, reach = new Vector2(size.x * c + size.y * s, size.x * s + size.y * c);
@@ -703,10 +704,10 @@ namespace Den
             Arrived = (at - toAt).magnitude < near;
             Vector3 eye = at, way = look;
             bool gap = there == View.Room || there == View.Kitchen;
+            keep = Mathf.MoveTowards(keep, kept, dt * (gap ? 4f : 1.5f));
             if (gap)
             {
                 // Never past the edges of the gap where the near wall is missing.
-                keep = Mathf.MoveTowards(keep, kept, dt * 4f);
                 left = Mathf.MoveTowards(left, edge, dt * 3f);
                 float over = Lookout.Aside(at, look, fov, aspect, Lookout.Front(left), mates, Mates(party, View.Room));
                 aside = cut ? over : Mathf.Lerp(aside, over, 1f - Mathf.Exp(-dt * 9f));
@@ -714,7 +715,12 @@ namespace Den
                 Lookout.Keep(ref eye, ref way, fov, aspect, Lookout.Front(left));
                 eye = Vector3.Lerp(at, eye, keep); way = Vector3.Lerp(look, way, keep);
             }
-            else if (there == View.Bedroom && shot != Shot.Arrange && shot != Shot.Track) Lookout.Keep(ref eye, ref way, fov, aspect, Lookout.Bedroom); // on the way there, and to the closet
+            else if (there == View.Bedroom && keep > 0f)
+            {
+                // On the way there, and to the closet. Whoever arranges things sees more than the gap: there the walls go on (see Walls).
+                Lookout.Keep(ref eye, ref way, fov, aspect, Lookout.Bedroom);
+                eye = Vector3.Lerp(at, eye, keep); way = Vector3.Lerp(look, way, keep);
+            }
             cam.transform.position = eye;
             cam.transform.rotation = Quaternion.LookRotation(way - eye);
             cam.fieldOfView = fov;
@@ -745,12 +751,13 @@ namespace Den
         static bool Within(Vector3 at) => at.z > Lookout.Shut || at.z > -Floor.Deep - Floor.NookDeep && at.y < Floor.NookTall && at.x > Floor.NookLeft && at.x < Floor.NookRight
             || at.y < Floor.BedTall - 0.1f && at.x < Floor.HallRight && (at.x > Floor.HallLeft ? at.z > Floor.HallEnd : at.x > Floor.BedLeft && at.z > Floor.BedNear);
 
-        /// <summary>The near wall, and whatever is behind it, is only there for whoever is on this side of it. From outside you see the bedroom if that's what the picture is of, and all the carpets if it's of everything.</summary>
+        /// <summary>The near wall, and whatever is behind it, is only there for whoever is on this side of it. From outside you see the bedroom if that's what the picture is of, and all the carpets if it's of everything.
+        /// The bedroom's other walls go on past it then, and through its door you see the hallway.</summary>
         void Walls(bool within)
         {
             walled = within;
-            bool bed = within || AtBedroom;
-            Show(behind, within); Show(Nest.Near, within);
+            bool beyond = !within && side == View.Bedroom, bed = within || beyond || AtBedroom;
+            Show(behind, within || beyond); Show(Nest.Near, within); Show(Nest.Past, beyond);
             Show(bedroom, bed); Show(Nest.Inside, bed);
             Show(carpets, bed || split);
             Games.Shelved = within;
