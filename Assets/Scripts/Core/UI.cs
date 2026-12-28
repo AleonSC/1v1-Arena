@@ -27,7 +27,7 @@ public static class UI
     public const float H = 1080f;
 
     static Texture2D roundBig, roundSmall, circle, vignette, spatter, scope, glow, slant, triangle, fang, tick, heart, gash, splat, cartridge, cartridgeTip, cartridgeShape;
-    static Font titleFont, noteFont, pixelFont, blockFont, comicFont;
+    static Font titleFont, noteFont, pixelFont, blockFont, comicFont, handFont;
     static GUIStyle panelBig, panelSmall, cornerStyle, fieldStyle;
     static readonly Dictionary<int, GUIStyle> textStyles = new Dictionary<int, GUIStyle>();
 
@@ -54,6 +54,7 @@ public static class UI
         pixelFont = Resources.Load<Font>("Fonts/Jersey10-Regular");
         blockFont = Resources.Load<Font>("Fonts/PressStart2P-Regular");
         comicFont = Resources.Load<Font>("Fonts/Bangers-Regular");
+        handFont = Resources.Load<Font>("Fonts/GochiHand-Regular");
         roundBig = Rounded(64, 18);
         roundSmall = Rounded(24, 8);
         circle = Rounded(256, 128, true);
@@ -445,6 +446,19 @@ public static class UI
     }
     public static float MeasureComic(string text, int size) => Style(size, TextAnchor.UpperLeft, Lettering.Comic).CalcSize(new GUIContent(text)).x;
 
+    /// <summary>One line in somebody's handwriting, with the colour of the paper round it so that it can be read on top of a drawing.</summary>
+    public static void Hand(Rect r, string text, int size, Color color, Color paper, TextAnchor align = TextAnchor.MiddleCenter, float line = 4f)
+    {
+        var style = Style(size, align, Lettering.Hand);
+        for (int i = 0; line > 0f && i < 12; i++)
+        {
+            float a = i * Mathf.PI / 6f;
+            Line(new Rect(r.x + Mathf.Cos(a) * line, r.y + Mathf.Sin(a) * line, r.width, r.height), text, style, new Color(paper.r, paper.g, paper.b, paper.a * color.a));
+        }
+        Line(r, text, style, color);
+    }
+    public static float MeasureHand(string text, int size) => Style(size, TextAnchor.UpperLeft, Lettering.Hand).CalcSize(new GUIContent(text)).x;
+
     static void Line(Rect r, string text, GUIStyle style, Color color)
     {
         var old = GUI.color; GUI.color = color;
@@ -452,11 +466,11 @@ public static class UI
         GUI.color = old;
     }
 
-    enum Lettering { Regular, Bold, Title, Note, Pixels, PixelText, Blocks, Comic, NoteText }
+    enum Lettering { Regular, Bold, Title, Note, Pixels, PixelText, Blocks, Comic, NoteText, Hand }
 
     static GUIStyle Style(int size, TextAnchor align, Lettering lettering)
     {
-        int key = size * 128 + (int)align * 8 + (int)lettering;
+        int key = size * 256 + (int)align * 16 + (int)lettering;
         if (!textStyles.TryGetValue(key, out var st))
         {
             st = new GUIStyle(GUI.skin.label)
@@ -465,7 +479,7 @@ public static class UI
                 fontStyle = lettering == Lettering.Bold ? FontStyle.Bold : lettering == Lettering.Title ? FontStyle.Italic : FontStyle.Normal,
             };
             if (lettering >= Lettering.Title)
-                st.font = lettering switch { Lettering.Title => titleFont, Lettering.Note => noteFont, Lettering.NoteText => noteFont, Lettering.Blocks => blockFont, Lettering.Comic => comicFont, _ => pixelFont };
+                st.font = lettering switch { Lettering.Title => titleFont, Lettering.Note => noteFont, Lettering.NoteText => noteFont, Lettering.Blocks => blockFont, Lettering.Comic => comicFont, Lettering.Hand => handFont, _ => pixelFont };
             st.normal.textColor = Color.white;
             textStyles[key] = st;
         }
