@@ -67,7 +67,7 @@ public partial class GameManager
             else if (phase != Phase.Result && game != null)
             {
                 // The window before the next round opens from black: nobody sees that this takes a moment. A round they walked out of doesn't count.
-                if (phase == Phase.Briefing || phase == Phase.MatchOver) film.Keep(game); else film.Drop();
+                if (phase == Phase.Briefing || phase == Phase.MatchOver || Touring) film.Keep(game); else film.Drop();
                 game = null;
             }
         }

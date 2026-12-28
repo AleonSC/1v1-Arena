@@ -148,6 +148,9 @@ public sealed class Highlights
         return null;
     }
 
+    /// <summary>Whether there are any, from this machine or with the game.</summary>
+    public static bool HasShots(string game) => File.Exists(Mine(game + ShotsOf)) || Resources.Load<TextAsset>(Shipped + game + ShotsOf) != null;
+
     static Texture2D Read(string name, FilterMode filter)
     {
         byte[] jpg = null;
