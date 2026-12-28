@@ -22,5 +22,5 @@ python3 light.py pack
 - `work/` (not in git) keeps `arcade.blend`, to open in Blender. Set `HOCKEY_WORK` to put it elsewhere.
 - Every mesh is named `Part_Material`. `HockeyLook.cs` has the table of materials.
 - The light is baked. `Light.png` is what's always on; `Strips.png` has the red end's lamps in red, the blue end's in green and the lamps over the table in blue, so the game can flash each by itself. `Around.png` is what everything shiny mirrors.
-- The table's size is in `base.py` and in `Rules.cs`: change both.
+- The table's size is in `base.py`, `Rules.cs` and `Hockey.cginc`: change all three, and move the camera in `HockeyView.cs`. The puck's is in the first two.
 - `python3 look.py out.png end` draws a quick preview (`end`, `side`, `table`, `room` or `props`).

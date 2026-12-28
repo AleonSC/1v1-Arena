@@ -19,7 +19,7 @@ def put(model, m=None, tint=None):
     return made
 
 
-def ends(gap=0.22, mid=0.0):
+def ends(gap=0.26, mid=0.0):
     for s, tint in ((1, table.RED), (-1, table.BLUE)):
         for e in (1, -1):
             edge = mid + e * gap
@@ -49,10 +49,10 @@ else:
     sc = bpy.context.scene
     cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam)
     cam.data.sensor_fit = 'VERTICAL'
-    eye, aim, fov = {'end': ((0, 2.0, 1.42), (0, 0.22, 0), 50), 'side': ((-2.2, 0, 1.6), (0.12, 0, 0), 46), 'table': ((-1.6, 2.6, 1.3), (0, 0, -0.2), 40), 'room': ((-2.6, 3.4, 1.0), (0.6, -0.8, -0.1), 62)}[view]
+    eye, aim, fov = {'end': ((0, 2.34, 1.69), (0, 0.31, 0), 52), 'side': ((-2.40, 0, 2.01), (0.03, 0, 0), 48), 'table': ((-1.86, 3.0, 1.5), (0, 0, -0.2), 40), 'room': ((-2.6, 3.4, 1.0), (0.6, -0.8, -0.1), 62)}[view]
     cam.location = eye; cam.data.angle = math.radians(fov)
     cam.rotation_euler = (Vector(aim) - Vector(eye)).to_track_quat('-Z', 'Y').to_euler()
-    for y in (0.7, -0.7):
+    for y in (LAMPS, -LAMPS):
         L = bpy.data.lights.new('l', 'SPOT'); L.energy, L.spot_size, L.spot_blend, L.shadow_soft_size = 38, math.radians(64), 0.6, 0.12
         o = bpy.data.objects.new('l', L); o.location = (0, y, 2.2); sc.collection.objects.link(o)
     print(f'built {time.time() - t:.1f}s', flush=True)

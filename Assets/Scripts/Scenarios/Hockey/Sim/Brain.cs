@@ -59,7 +59,7 @@ namespace Hockey.Sim
             }
 
             wobble += dt;
-            var home = new Vector2(goal.x + Mathf.Sin(wobble * 1.3f) * 0.05f, -By(1.03f, 1.11f)); // close enough that no puck gets in behind
+            var home = new Vector2(goal.x + Mathf.Sin(wobble * 1.3f) * 0.05f, By(0.22f, 0.14f) - Rules.HalfLength); // close enough that no puck gets in behind
             var want = home;
             float fast = By(1.5f, 3.4f);
             swinging = false;
@@ -75,8 +75,8 @@ namespace Hockey.Sim
                 else if (behind)
                 {
                     // Past it already: it's in, or it comes back off the end. Out of its way, or it would come back off the mallet too.
-                    float side = Mathf.Abs(puck.At.x) > 0.3f ? -Mathf.Sign(puck.At.x) : at.x < puck.At.x ? -1f : 1f;
-                    want = new Vector2(puck.At.x + side * 0.34f, Mathf.Max(at.y, -0.9f));
+                    float side = Mathf.Abs(puck.At.x) > Rules.HalfWidth - 0.35f ? -Mathf.Sign(puck.At.x) : at.x < puck.At.x ? -1f : 1f;
+                    want = new Vector2(puck.At.x + side * 0.34f, Mathf.Max(at.y, 0.35f - Rules.HalfLength));
                     fast = By(2.1f, 5.2f);
                 }
                 else if (coming)
@@ -87,7 +87,7 @@ namespace Hockey.Sim
                     want = new Vector2(Mathf.Clamp(Mathf.Lerp(x, goal.x, 0.12f) + error * 0.12f, goal.x - reach, goal.x + reach), line);
                     fast = By(2.1f, 5.2f);
                 }
-                else want.x = goal.x + Mathf.Clamp(puck.At.x - goal.x, -0.6f, 0.6f) * 0.45f;
+                else want.x = goal.x + Mathf.Clamp(puck.At.x - goal.x, 0.05f - Rules.HalfWidth, Rules.HalfWidth - 0.05f) * 0.45f;
                 if (!swinging && puck.Vel.y > -1f) want = Round(at, want, puck.At, mallet.Radius + Rules.PuckRadius + 0.02f);
                 plan -= dt;
                 if (!swinging && plan <= 0f) { plan = Chance(0.8f, 1.6f); bank = Aim(); error = Chance(-1f, 1f) * By(1f, 0.25f); }
@@ -141,7 +141,7 @@ namespace Hockey.Sim
             {
                 // In front of it: round the side that is nearer, never through it.
                 float side = Mathf.Abs(aside) > 0.01f ? Mathf.Sign(aside) : 1f;
-                if (Mathf.Abs(next.x) > 0.42f) side = next.x * -way.y > 0f ? 1f : -1f;
+                if (Mathf.Abs(next.x) > Rules.HalfWidth - 0.23f) side = next.x * -way.y > 0f ? 1f : -1f;
                 want = next + new Vector2(-way.y, way.x) * side * (reach + 0.07f) - way * 0.12f;
                 fast = By(2.2f, 4.6f);
             }
@@ -158,7 +158,7 @@ namespace Hockey.Sim
             var to = puck - at;
             float along = Vector2.Dot(to, path), off = to.x * path.y - to.y * path.x;
             if (along < 0f || along > far + reach || Mathf.Abs(off) > reach) return want;
-            float side = Mathf.Abs(puck.x) > 0.36f ? -Mathf.Sign(puck.x) : at.x < puck.x ? -1f : 1f;
+            float side = Mathf.Abs(puck.x) > Rules.HalfWidth - 0.29f ? -Mathf.Sign(puck.x) : at.x < puck.x ? -1f : 1f;
             return new Vector2(puck.x + side * (reach + 0.05f), puck.y + (Mathf.Abs(at.x - puck.x) < reach ? 0.04f : -0.05f));
         }
 

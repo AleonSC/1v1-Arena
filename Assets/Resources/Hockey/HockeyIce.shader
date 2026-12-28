@@ -68,7 +68,7 @@ Shader "Arena/HockeyIce"
                 float mark = Line(q.y, 0.0035, soft, 0.02) + Line(length(q) - 0.2, 0.0035, soft, 0.02) + Line(max(length(q) - 0.014, 0), 0.002, soft, 0.02);
                 c += half3(0.75, 0.9, 1) * mark * 0.62 * (0.5 + 0.5 * _HockeyPower.x);
                 float2 goal = float2(isRed > 0.5 ? _HockeyGoals.x : _HockeyGoals.y, isRed > 0.5 ? -HALF.y : HALF.y);
-                float arc = Line(length(p - goal) - (_HockeyGoals.z + 0.14), 0.0035, soft, 0.02) + Line(abs(q.y) - 0.5, 0.0022, soft, 0.014);
+                float arc = Line(length(p - goal) - (_HockeyGoals.z + 0.14), 0.0035, soft, 0.02) + Line(abs(q.y) - HALF.y * 0.4, 0.0022, soft, 0.014);
                 c += end * arc * 0.75;
                 // The mouth of the goal.
                 float2 mouth = float2(max(abs(p.x - goal.x) - _HockeyGoals.z, 0), p.y - goal.y);

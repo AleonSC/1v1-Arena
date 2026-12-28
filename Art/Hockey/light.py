@@ -35,7 +35,7 @@ def sizes(v, f):
     k[lo[:, 2] > 1.0] = 0.35
     k[big < 0.12] = 0.4
     k[(big > 3) & (thick > 3) & (hi[:, 2] < 0)] = 1.0
-    table = (np.abs(mid[:, 0]) < 0.95) & (np.abs(mid[:, 1]) < 1.8) & (hi[:, 2] < 0.7) & (big < 4)
+    table = (np.abs(mid[:, 0]) < HALF_W + 0.3) & (np.abs(mid[:, 1]) < HALF_L + 0.55) & (hi[:, 2] < 0.7) & (big < 4)
     k[table & (big > 0.4)] = 1.7
     k[table & (lo[:, 2] > -0.03) & (big > 0.4)] = 2.4
     return k[which][:, None].astype(np.float32)
@@ -135,7 +135,7 @@ def shine(which):
         elif m.name in ('Board', 'Ice'):
             strength.default_value = 0
     if which == 'table':
-        for y in (0.7, -0.7):
+        for y in (LAMPS, -LAMPS):
             l = bpy.data.lights.new('L', 'SPOT')
             l.energy, l.spot_size, l.spot_blend, l.shadow_soft_size, l.color = 46, math.radians(66), 0.7, 0.12, (0, 0, 1)
             o = bpy.data.objects.new('L', l); o.location = (0, y, 2.2); bpy.context.scene.collection.objects.link(o)

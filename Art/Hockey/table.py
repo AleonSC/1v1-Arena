@@ -82,8 +82,8 @@ def Table():
     # A white light where the two ends meet, and studs along the rails.
     for s in (1, -1):
         m.box((s * (HALF_W + 0.018), 0, 0.045), (0.024, 0.03, 0.012), 'Glow', '#ffffff', bevel=0.003, alpha=0)
-        for y in (-0.94, -0.62, -0.31, 0.31, 0.62, 0.94):
-            m.cyl((s * (HALF_W + 0.082), y, 0.048), 0.009, 0.005, 'Metal', CHROME, seg=14, bevel=0.0015)
+        for y in (-0.75, -0.5, -0.25, 0.25, 0.5, 0.75):
+            m.cyl((s * (HALF_W + 0.082), y * HALF_L, 0.048), 0.009, 0.005, 'Metal', CHROME, seg=14, bevel=0.0015)
     # The shell round it: a chrome lip, then the painted sides.
     all_ = ring()
     sweep(m, all_, [(WIDE, 0.040), (WIDE + 0.004, 0.050), (WIDE + 0.03, 0.050), (WIDE + 0.046, 0.040), (WIDE + 0.05, 0.02), (WIDE + 0.042, 0.004)], 'Metal', CHROME, closed=True, smooth=50)
@@ -100,13 +100,13 @@ def Table():
         col, feed = FEED[s]
         sweep(m, end, [(WIDE + 0.031, -0.12), (WIDE + 0.036, -0.124), (WIDE + 0.036, -0.132), (WIDE + 0.031, -0.136)], 'Glow', col, alpha=feed, smooth=60)
         # Light from under the table on the carpet.
-        m.box((s * 0.66, 0, -0.268), (0.02, 1.9, 0.012), 'Glow', '#c02cff', alpha=0)
-    m.box((0, 0, -0.2), (1.36, 2.55, 0.12), 'Paint', DARK)
+        m.box((s * (HALF_W + 0.01), 0, -0.268), (0.02, HALF_L * 2 - 0.6, 0.012), 'Glow', '#c02cff', alpha=0)
+    m.box((0, 0, -0.2), (HALF_W * 2 + 0.06, HALF_L * 2 + 0.05, 0.12), 'Paint', DARK)
     pockets(m)
     legs(m)
     for s in (1, -1):
-        board(m, (0, s * 1.60, 0.33), 0 if s > 0 else 180, 0.60, 0.20)
-    board(m, (1.06, 0, 0.40), -90, 0.84, 0.28)
+        board(m, (0, s * (HALF_L + 0.40), 0.33), 0 if s > 0 else 180, 0.60, 0.20)
+    board(m, (HALF_W + 0.41, 0, 0.40), -90, 0.84, 0.28)
     return m
 
 
@@ -126,14 +126,15 @@ def pockets(m):
 
 
 def legs(m):
+    x, y = HALF_W - 0.15, HALF_L - 0.27
     for sx in (1, -1):
         for sy in (1, -1):
             c = '#c81a10' if sy > 0 else '#1246c8'
-            m.slab([(-0.10, -0.12), (0.10, -0.12), (0.10, 0.12), (-0.10, 0.12)], 0.5, 'Paint', DARK, at((sx * 0.50, sy * 0.98, -0.77)), bevel=0.012)
-            m.box((sx * 0.50, sy * 0.98, -0.50), (0.212, 0.252, 0.03), 'Paint', c, bevel=0.006)
-            m.box((sx * 0.50, sy * 0.98, -0.42), (0.212, 0.252, 0.012), 'Paint', c, bevel=0.004)
-            m.cyl((sx * 0.50, sy * 0.98, -0.795), 0.075, 0.05, 'Metal', CHROME, r2=0.05, seg=20, bevel=0.004)
-    m.box((0, 0, -0.62), (0.10, 1.9, 0.06), 'Metal', '#5a6070', bevel=0.01)
+            m.slab([(-0.10, -0.12), (0.10, -0.12), (0.10, 0.12), (-0.10, 0.12)], 0.5, 'Paint', DARK, at((sx * x, sy * y, -0.77)), bevel=0.012)
+            m.box((sx * x, sy * y, -0.50), (0.212, 0.252, 0.03), 'Paint', c, bevel=0.006)
+            m.box((sx * x, sy * y, -0.42), (0.212, 0.252, 0.012), 'Paint', c, bevel=0.004)
+            m.cyl((sx * x, sy * y, -0.795), 0.075, 0.05, 'Metal', CHROME, r2=0.05, seg=20, bevel=0.004)
+    m.box((0, 0, -0.62), (0.10, HALF_L * 2 - 0.6, 0.06), 'Metal', '#5a6070', bevel=0.01)
 
 
 def board(m, c, face, w, h):

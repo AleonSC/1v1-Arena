@@ -223,8 +223,8 @@ def looks():
     r = np.hypot(X, Y)
     a += line(np.abs(Y), white) + line(np.abs(r - 0.2), white) + line(r - 0.02, white, 0)
     for g in (1, -1):
-        a += line(np.abs(np.hypot(X, Y - g * HALF_L) - 0.36), end)
-        a += line(np.abs(Y - g * 0.5), end, 0.002)
+        a += line(np.abs(np.hypot(X, Y - g * HALF_L) - 0.40), end)
+        a += line(np.abs(Y - g * HALF_L * 0.4), end, 0.002)
     hole = np.hypot((X * 40 % 1) - 0.5, (Y * 40 % 1) - 0.5) / 40
     a *= np.where(hole < 0.0016, 0.1, 1)[..., None]
     Image.fromarray((np.clip(a, 0, 1) ** (1 / 2.2) * 255).astype(np.uint8)).save(os.path.join(WORK, 'IceLook.png'))

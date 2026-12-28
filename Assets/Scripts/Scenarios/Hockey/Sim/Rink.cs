@@ -74,7 +74,7 @@ namespace Hockey.Sim
             Drop(-1);
         }
 
-        public static Vector2 Home(int player) => new Vector2(0f, player == 0 ? -0.85f : 0.85f);
+        public static Vector2 Home(int player) => new Vector2(0f, (player == 0 ? -0.68f : 0.68f) * Rules.HalfLength);
         public static int Rival(int player) => 1 - player;
 
         public void Sync(Tape t)
@@ -121,7 +121,7 @@ namespace Hockey.Sim
         void Drop(int player)
         {
             for (int i = 0; i < Pucks; i++) Puck[i] = new Puck { Last = -1 };
-            Puck[0] = new Puck { On = true, Last = -1, At = player < 0 ? Vector2.zero : new Vector2(0f, player == 0 ? -0.4f : 0.4f) };
+            Puck[0] = new Puck { On = true, Last = -1, At = player < 0 ? Vector2.zero : new Vector2(0f, (player == 0 ? -0.32f : 0.32f) * Rules.HalfLength) };
             Split = 0f; Ghost = 0f;
             // The middle may be taken.
             if (player < 0 && Rise > 0f && (Now == Twist.Hole || Now == Twist.Mill || Now == Twist.Bumpers)) Puck[0].At = new Vector2(0.5f, 0f);
@@ -263,9 +263,9 @@ namespace Hockey.Sim
             var other = Token[1 - free];
             if (other.Kind == kind) kind = Rules.Powers[((int)kind - 1 + 2) % Rules.Powers.Length];
             // On the middle line, or a pair of throws near it: as good for one as for the other.
-            var at = new Vector2(Between(-0.46f, 0.46f), Between(-0.12f, 0.12f));
-            if (other.Kind != Power.None && Mathf.Abs(at.x - other.At.x) < 0.25f) at.x = other.At.x > 0f ? at.x * 0.3f - 0.3f : at.x * 0.3f + 0.3f;
-            if (Now == Twist.Mill || Now == Twist.Hole || Next == Twist.Mill || Next == Twist.Hole) at.x = at.x < 0f ? -0.49f : 0.49f;
+            var at = new Vector2(Between(-0.55f, 0.55f), Between(-0.14f, 0.14f));
+            if (other.Kind != Power.None && Mathf.Abs(at.x - other.At.x) < 0.25f) at.x = other.At.x > 0f ? at.x * 0.3f - 0.35f : at.x * 0.3f + 0.35f;
+            if (Now == Twist.Mill || Now == Twist.Hole || Next == Twist.Mill || Next == Twist.Hole) at.x = at.x < 0f ? -0.6f : 0.6f;
             Token[free] = new Token { Kind = kind, At = at, Life = Rules.TokenLife };
             Say(Happening.TokenOut, at, -1, (int)kind);
         }

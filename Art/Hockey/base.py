@@ -15,8 +15,10 @@ HEIST = kit.OUT
 kit.OUT = OUT = os.path.join(os.path.dirname(HEIST), 'Hockey')
 os.makedirs(OUT, exist_ok=True)
 
-# The playing field, in metres. Rink.cs has the same numbers.
-HALF_W, HALF_L, CORNER = 0.65, 1.25, 0.16
+# The playing field and the puck, in metres. Rules.cs and Hockey.cginc have the same numbers.
+HALF_W, HALF_L, CORNER = 0.78, 1.45, 0.19
+PUCK = 0.06
+LAMPS = HALF_L * 0.56          # how far from the middle the two lamps over the table hang
 GATE = HALF_W - CORNER          # half the straight part of an end, where the goal can be
 FLOOR = -0.82
 
