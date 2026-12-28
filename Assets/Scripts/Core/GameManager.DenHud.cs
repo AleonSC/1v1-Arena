@@ -9,7 +9,7 @@ using UnityEngine;
 /// </summary>
 public partial class GameManager
 {
-    enum Over { None, Menu, Settings, Phone, Shelf, Fridge, Info, Catalogue, Album, Door, Invite, Arrange, Track, Pet }
+    enum Over { None, Menu, Settings, Phone, Shelf, Fridge, Info, Catalogue, Album, Door, Invite, Arrange, Track, Pet, Dev }
     Over over, settingsFrom;
 
     void Show(Over next)
@@ -29,6 +29,7 @@ public partial class GameManager
     void DrawDen(float w, float h)
     {
         if (den == null || !den.Shown) return;
+        if (over == Over.Dev) { DrawDev(w, h); DrawToasts(w, h); return; }
         switch (shot)
         {
             case DenRoom.Shot.Tv: DrawTv(); UI.Begin(); break;
@@ -174,6 +175,11 @@ public partial class GameManager
         {
             if (Pixel.Button(MenuButton, "MENU")) Show(Over.Menu);
             Pixel.Edge(MenuButton);
+            if (DevReady)
+            {
+                if (Pixel.Button(DevButton, "F2  DEV", 28)) { OpenDev(); return; }
+                Pixel.Edge(DevButton);
+            }
             if (UI.W >= 1600f || TableEyes < 0 && ArcadePlayer < 0) // or what they play in the nook or at the arcade is there
             {
                 if (Pixel.Button(ViewButton, Controls.WalksOnPad(Devices(Me)) ? "FIRST PERSON" : "V  FIRST PERSON", 34)) SwapView();

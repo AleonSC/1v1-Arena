@@ -433,8 +433,8 @@ namespace Den.Sim
     }
 
     /// <summary>
-    /// The ways round the furniture in the bedroom. The corners in Floor.Way are for things that never move: here it's a grid of spots,
-    /// five centimetres apart, where there's room for somebody.
+    /// The ways round the furniture in the bedroom, or round everything there is once the lobby has been rearranged. The corners in Floor.Way are for things that never move:
+    /// here it's a grid of spots, five centimetres apart, where there's room for somebody.
     /// </summary>
     public sealed class Trail
     {
@@ -443,14 +443,16 @@ namespace Den.Sim
         readonly int wide, deep;
 
         const float Slim = Floor.Body - 0.035f; // on a path they walk past things closer than on the stick: so wherever the stick gets them, there's a path back out
-        static Trail now;
-        public static void Forget() => now = null;
+        static Trail now, house;
+        public static void Forget() => now = house = null;
         static Trail Now => now ?? (now = new Trail(Floor.Furnished, Slim, Floor.Room));
+        /// <summary>The same for all the rooms, once somebody has moved things about in there: see Floor.Arrange.</summary>
+        internal static Trail House => house ?? (house = new Trail());
 
         readonly bool[] free, tight; // tight: only just, so only if there's no other way
         readonly float[] fromDoor;
-        float[] field; // how far it is to where somebody goes, from everywhere
-        int fieldTo = -1;
+        readonly int door;
+        readonly Dictionary<int, float[]> fields = new Dictionary<int, float[]>(); // how far it is to where somebody goes, from everywhere
 
         public Trail(Placed[] all, float body, Plan room)
         {
@@ -465,7 +467,21 @@ namespace Den.Sim
                 free[i] = gap >= body;
                 tight[i] = gap < Floor.Body - 0.002f;
             }
-            fromDoor = Spread(Cell(Floor.Doormat));
+            fromDoor = Spread(door = Cell(Floor.Doormat));
+        }
+
+        Trail()
+        {
+            left = Mathf.Min(Floor.KitchenLeft, Floor.BedLeft) + Floor.Body; near = Mathf.Min(Floor.HallEnd, Floor.BedNear) + Floor.Body;
+            wide = (int)((Floor.Wide - Floor.Body - left) / Step + 0.01f) + 1; deep = (int)((Floor.Deep - Floor.Body - near) / Step + 0.01f) + 1;
+            free = new bool[wide * deep]; tight = new bool[wide * deep];
+            for (int i = 0; i < free.Length; i++)
+            {
+                var p = At(i);
+                free[i] = !Floor.Blocked(p, Slim);
+                tight[i] = free[i] && Floor.Blocked(p, Floor.Body);
+            }
+            fromDoor = Spread(door = Cell(Floor.Mat));
         }
 
         Vector2 At(int i) => new Vector2(left + i % wide * Step, near + i / wide * Step);
@@ -519,36 +535,38 @@ namespace Den.Sim
         }
 
         /// <summary>For Floor.Clear: the nearest spot from where they can get out again.</summary>
-        public static Vector2 Free(Vector2 p)
-        {
-            var t = Now;
-            return t.fromDoor[t.Cell(Floor.Doormat)] > 0f ? p : t.At(t.Nearest(p));
-        }
+        public static Vector2 Free(Vector2 p) => Now.Out(p);
+        internal Vector2 Out(Vector2 p) => fromDoor[door] > 0f ? p : At(Nearest(p));
 
         /// <summary>For Floor.Way: where to walk to first from one place in here to another.</summary>
-        public static Vector2 Next(Vector2 from, Vector2 to)
+        public static Vector2 Next(Vector2 from, Vector2 to) => Now.Toward(from, to);
+
+        internal Vector2 Toward(Vector2 from, Vector2 to)
         {
-            var t = Now;
-            int goal = t.Nearest(to), i = t.Nearest(from);
-            if (t.fieldTo != goal) { t.field = t.Spread(goal); t.fieldTo = goal; }
-            if (t.field[i] >= 1e6f) return to;
-            Vector2 best = t.At(i);
-            bool got = (best - from).magnitude > 0.06f && t.field[i] > 0f;
-            // Downhill, as far as they can walk straight.
-            for (int steps = 0; steps < 400 && t.field[i] > 0f; steps++)
+            int goal = Nearest(to), i = Nearest(from);
+            if (!fields.TryGetValue(goal, out var field))
             {
-                int down = i, x = i % t.wide, z = i / t.wide;
+                if (fields.Count > 24) fields.Clear();
+                field = fields[goal] = Spread(goal);
+            }
+            if (field[i] >= 1e6f) return to;
+            Vector2 best = At(i);
+            bool got = (best - from).magnitude > 0.06f && field[i] > 0f;
+            // Downhill, as far as they can walk straight.
+            for (int steps = 0; steps < 400 && field[i] > 0f; steps++)
+            {
+                int down = i, x = i % wide, z = i / wide;
                 for (int dz = -1; dz <= 1; dz++)
                     for (int dx = -1; dx <= 1; dx++)
                     {
                         int nx = x + dx, nz = z + dz;
-                        if (nx < 0 || nz < 0 || nx >= t.wide || nz >= t.deep) continue;
-                        int k = nz * t.wide + nx;
-                        if (t.field[k] < t.field[down] && (dx == 0 || dz == 0 || t.free[z * t.wide + nx] && t.free[nz * t.wide + x])) down = k;
+                        if (nx < 0 || nz < 0 || nx >= wide || nz >= deep) continue;
+                        int k = nz * wide + nx;
+                        if (field[k] < field[down] && (dx == 0 || dz == 0 || free[z * wide + nx] && free[nz * wide + x])) down = k;
                     }
                 if (down == i) break;
                 i = down;
-                Vector2 spot = t.At(i);
+                Vector2 spot = At(i);
                 if ((spot - from).magnitude < 0.06f) continue;
                 if (got && !Floor.Open(from, spot, Floor.Body - 0.01f)) break;
                 best = spot; got = true;

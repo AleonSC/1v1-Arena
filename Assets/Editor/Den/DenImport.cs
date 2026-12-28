@@ -10,7 +10,7 @@ using UnityEngine;
 public class DenImport : AssetPostprocessor
 {
     const string Folder = "Assets/Resources/Den/";
-    static readonly string[] Baked = { "Lamps", "Night", "Extra", "Around" };
+    static readonly string[] Baked = { "Lamps", "Night", "Extra", "Around", "Bare" };
 
     bool Ours => assetPath.StartsWith(Folder);
 

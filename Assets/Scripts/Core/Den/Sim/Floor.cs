@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
@@ -437,12 +438,14 @@ namespace Den.Sim
 
         /// <summary>How high the rug is, and half of how wide and deep.</summary>
         public const float RugTop = 0.0150f, RugWide = 1.30f, RugDeep = 0.90f;
-        static readonly Vector2 rug = Thing("Rug").At;
+        static Vector2 rug = Thing("Rug").At; // see Arrange
+        static float rugSin, rugCos = 1f, rugSize = 1f;
 
         /// <summary>How high the floor is at a place: the rug lies on the carpet. edge: how far from it that begins to rise, for something large.</summary>
         public static float Ground(float x, float z, float edge = 0.02f)
         {
-            float inside = Mathf.Min(RugWide - Mathf.Abs(x - rug.x), RugDeep - Mathf.Abs(z - rug.y));
+            x -= rug.x; z -= rug.y;
+            float inside = Mathf.Min(RugWide * rugSize - Mathf.Abs(x * rugCos - z * rugSin), RugDeep * rugSize - Mathf.Abs(x * rugSin + z * rugCos));
             return RugTop * Mathf.Clamp01(inside / edge + 1f);
         }
 
@@ -459,6 +462,95 @@ namespace Den.Sim
             Trail.Forget();
         }
 
+        // ------------------------------------------------------------------ what the dev mode has moved
+
+        // How it was built.
+        static readonly Placed[] things0 = (Placed[])Things.Clone(), litter0 = (Placed[])Litter.Clone();
+        static readonly Seat[] seats0 = (Seat[])Seats.Clone();
+        static readonly Vector2[] slack0 = (Vector2[])Slack.Clone();
+        static readonly Spot[] spots0 = (Spot[])Spots.Clone();
+        static Placed[] stands = Things; // all that's in somebody's way outside the bedroom: the same as Things, until somebody puts something there
+        /// <summary>You can't walk where you could when it was built, or the other way round.</summary>
+        static bool arranged;
+
+        /// <summary>Who sits on what, and what's to be done at it: all of that goes with it.</summary>
+        static readonly (string name, int[] seats, Use what)[] uses =
+        {
+            ("Couch", new[] { 4, 5, 6 }, Use.None), ("Beanbag", new[] { 3 }, Use.None), ("Beanbag2", new[] { 13 }, Use.None), ("SideTable", new int[0], Use.Phone), ("Shelf", new int[0], Use.Boombox),
+        };
+        public static bool Uses(string name) { foreach (var u in uses) if (u.name == name) return true; return false; }
+
+        /// <summary>One of Things, the way it was built.</summary>
+        public static bool IsThing(string name, out Placed was)
+        {
+            foreach (var t in things0) if (t.Name == name) { was = t; return true; }
+            was = default;
+            return false;
+        }
+
+        /// <summary>The lobby, the way somebody has arranged it: where everybody walks and sits, and what they walk round. Null: the way it was built.</summary>
+        public static void Arrange(Decor all)
+        {
+            things0.CopyTo(Things, 0); litter0.CopyTo(Litter, 0); seats0.CopyTo(Seats, 0); slack0.CopyTo(Slack, 0); spots0.CopyTo(Spots, 0);
+            Spots[0] = Closet;
+            rug = Thing("Rug").At; rugSin = 0f; rugCos = rugSize = 1f;
+            var more = new List<Placed>();
+            bool was = arranged;
+            arranged = false;
+            if (all != null)
+                foreach (var p in all.All)
+                {
+                    if (!p.Own || !p.Changed) { if (!p.Own && p.InTheWay) more.Add(p.Placed); continue; }
+                    string name = p.Of.Name;
+                    var home = p.Of.Home;
+                    float turn = Mathf.DeltaAngle(home.Turn, p.Now.Turn);
+                    Vector2 There(Vector2 at) => p.Now.Spot + Turned(at - home.Spot, turn) * p.Now.Size;
+                    int i = Array.FindIndex(Things, t => t.Name == name);
+                    bool blocks = p.InTheWay;
+                    if (i >= 0)
+                    {
+                        var t = Things[i];
+                        arranged |= t.Half != Vector2.zero || blocks;
+                        if (blocks && t.Half == Vector2.zero) t.Half = p.Placed.Half;
+                        else if (!blocks) t.Half = Vector2.zero;
+                        else if (p.Moved) t.Half = new Vector2(Mathf.Min(t.Half.x, p.Of.Half.x), Mathf.Min(t.Half.y, p.Of.Half.z)) * p.Now.Size; // the curtains don't come along with the radiator
+                        t.At = p.Now.Spot; t.Turn = p.Now.Turn;
+                        Things[i] = t;
+                    }
+                    else if (blocks) more.Add(p.Placed);
+                    if (name == "Rug") { rug = p.Now.Spot; rugSin = Mathf.Sin(p.Now.Turn * Mathf.Deg2Rad); rugCos = Mathf.Cos(p.Now.Turn * Mathf.Deg2Rad); rugSize = p.Gone ? -1f : p.Now.Size; }
+                    // Two cans are the same soda: the second one has a 2 after its name.
+                    int nth = name.EndsWith("2") ? 1 : 0;
+                    for (int k = 0; k < Litter.Length; k++)
+                    {
+                        if (litter0[k].Name != (nth > 0 ? name.Substring(0, name.Length - 1) : name) || nth-- > 0) continue;
+                        Litter[k].At = p.Gone || p.Now.At.y > 0.1f ? new Vector2(99f, 99f) : p.Now.Spot;
+                        Litter[k].Turn = p.Now.Turn; Litter[k].Half *= p.Now.Size;
+                        break;
+                    }
+                    foreach (var u in uses)
+                    {
+                        if (u.name != name) continue;
+                        foreach (int n in u.seats)
+                        {
+                            Seats[n].At = There(seats0[n].At); Seats[n].From = There(seats0[n].From); Seats[n].Turn = Mathf.DeltaAngle(0f, seats0[n].Turn + turn);
+                            Slack[n] = There(slack0[n]);
+                        }
+                        for (int n = 0; n < Spots.Length; n++) if (u.what != Use.None && Spots[n].What == u.what) { Spots[n].At = There(spots0[n].At); Spots[n].From = There(spots0[n].From); }
+                    }
+                }
+            arranged |= more.Count > 0;
+            stands = Things;
+            if (more.Count > 0) { more.InsertRange(0, Things); stands = more.ToArray(); }
+            if (arranged || was) { ends.Clear(); Trail.Forget(); }
+            if (!arranged) return;
+            // Something stands where they'd get up to: next to that will do.
+            for (int i = 0; i < Seats.Length; i++) if (!Reaches(Seats[i].From) && Trail.House.Out(Seats[i].From) is var next && (next - Seats[i].From).magnitude < 0.45f) Seats[i].From = next;
+        }
+
+        /// <summary>From the front door you get to right about there.</summary>
+        public static bool Reaches(Vector2 p) => Trail.House.Reaches(p);
+
         public static Vector2 Turned(Vector2 v, float degrees)
         {
             float a = degrees * Mathf.Deg2Rad, s = Mathf.Sin(a), c = Mathf.Cos(a);
@@ -471,12 +563,13 @@ namespace Den.Sim
             Vector2 at = p;
             for (int round = 0; round < 4; round++) // out of one thing can be into the next
             {
-                foreach (var t in Things) p = Out(p, t, body);
+                foreach (var t in stands) p = Out(p, t, body);
                 if (InBedroom(p)) foreach (var t in Furnished) p = Out(p, t, body);
                 p = Inside(p, body, outdoors);
             }
             // Between two things of theirs that stand close together there may be no way out by the shortest way.
-            return Furnished.Length > 0 && InBedroom(p) && Blocked(p, body) ? Trail.Free(at) : p;
+            if (Furnished.Length > 0 && InBedroom(p)) return Blocked(p, body) ? Trail.Free(at) : p;
+            return arranged && !outdoors && Blocked(p, body) ? Trail.House.Out(at) : p;
         }
 
         /// <summary>Out of one thing.</summary>
@@ -521,7 +614,7 @@ namespace Den.Sim
         public static bool Blocked(Vector2 p, float body = Body)
         {
             if ((Inside(p, body, false) - p).sqrMagnitude > 1e-5f) return true;
-            foreach (var t in Things) if (Hits(p, t, body - 0.003f)) return true;
+            foreach (var t in stands) if (Hits(p, t, body - 0.003f)) return true;
             if (InBedroom(p)) foreach (var t in Furnished) if (Hits(p, t, body - 0.003f)) return true;
             return false;
         }
@@ -580,6 +673,7 @@ namespace Den.Sim
             if (Open(from, to, body)) return to;
             if (Furnished.Length > 0 && InBedroom(from) && (InBedroom(to) || !Open(from, Doormat, body))) return Trail.Next(from, InBedroom(to) ? to : Doormat); // round whatever they've put there
             if (Furnished.Length > 0 && InBedroom(to)) to = Doormat; // and the rest from there
+            if (arranged) return Trail.House.Toward(from, to); // the corners below are for how it was built
             if (!ends.TryGetValue(to, out var rest))
             {
                 if (apart == null) Measure();

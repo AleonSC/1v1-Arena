@@ -86,6 +86,13 @@ def die(m, c, s, col, dots, rot=(0, 0, 0)):
     m.place = keep
 
 
+def ornaments():
+    """What stands on it that the lobby's editor can move, see movable() in room.py: (name, what it's called, model, where on it, how large)."""
+    on, top = LEVELS[3] + 0.012, LEVELS[-1] + 0.036
+    return [('ToyRobot', 'Toy robot', stored('ToyRobot'), move(-0.45, 0.0, on) @ turn(z=-10), 0.80), ('BookRow', 'Books', stored('Books'), move(0.34, 0.0, on) @ turn(z=6), 0.95),
+            ('LittlePlant', 'Little plant', plant(), move(0.93, 0.0, top), 0.42), ('Teddy', 'Teddy bear', stored('Teddy'), move(-0.88, 0.0, top) @ turn(z=-20), 0.52)]
+
+
 def GameShelf():
     """From wall to wall, its back at +y. The third board is left free for the four games you can take: see DenGames.cs."""
     m = Model('Shelf'); m.part = 'Near'; r = random.Random(11); W, D, H = RIGHT - LEFT - 0.05, DEPTH, LEVELS[-1] + 0.012; wood, dark = '#9a6a3c', '#2c5a53'
@@ -124,11 +131,10 @@ def GameShelf():
     # A place mat for each of the four, so that you see which one is gone.
     for k in range(4): m.box(((k - 1.5) * BOX_STEP, -0.03, on[2] + 0.001), (0.41, 0.20, 0.003), 'Cloth', '#b8432f' if k % 2 else '#d9a441', bevel=0.001, seg=1)
     # The top ones: small things.
-    row(on[3], -1.08, -0.60, 0.25, 0.17); m.merge(stored('ToyRobot'), move(-0.45, 0.0, on[3]) @ turn(z=-10) @ scale(0.80), part='Near')
+    row(on[3], -1.08, -0.60, 0.25, 0.17)
     z = pile(-0.08, on[3], (('MARBLES', '#c24a72', CREAM, 0.050), ('TIC TAC TOE', '#2a8f96', CREAM, 0.044)), 0.38); m.ball((-0.03, -0.02, z + 0.045), 0.045, 'Gloss', '#2b2b33', seg=20); m.cyl((-0.03, -0.0625, z + 0.050), 0.018, 0.006, 'Paint', '#f2ecdc', rot=(80, 0, 0), seg=18); m.text('8', (-0.03, -0.0663, z + 0.0505), 0.027, 'Paint', INK, deep=0.0006, rot=(80, 0, 0))
-    m.merge(stored('Books'), move(0.34, 0.0, on[3]) @ turn(z=6) @ scale(0.95), part='Near'); row(on[3], 0.58, 1.09, 0.27, 0.17)
+    row(on[3], 0.58, 1.09, 0.27, 0.17)
     top = H + 0.024
-    m.merge(plant(), move(0.93, 0.0, top) @ scale(0.42), part='Near'); m.merge(stored('Teddy'), move(-0.88, 0.0, top) @ turn(z=-20) @ scale(0.52), part='Near')
     pile(-0.30, top, (('CASTLES', '#b8352c', '#f6d99a', 0.060), ('SAFARI', '#e0a93a', '#2b2b33', 0.052)), 0.46)
     die(m, (0.34, 0.0, top + 0.055), 0.11, '#f2ecdc', '#c92a24', (0, 0, 20)); die(m, (0.50, -0.02, top + 0.045), 0.09, '#2a4f9e', '#f2ecdc', (0, 0, -25))
     # Always on, along the edge.

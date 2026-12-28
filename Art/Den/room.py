@@ -129,25 +129,26 @@ def Sky():
     return m
 
 
-def Hanging():
-    """Posters, clock, switch, fairy lights and what's tacked up beside them."""
-    m = Model('Hanging'); r = random.Random(4)
-    def pin(name, frame, x, y, w, h, tilt=0.0, tape=True):
-        keep, m.place = m.place, m.place @ frame @ at((x, -0.006, y), (0, tilt, 0))
-        picture(m, name, (0, 0, 0), w, h)
-        if tape:
-            for sx, sy in ((-1, 1), (1, 1), (-1, -1), (1, -1)): m.box((sx * (w / 2 - 0.012), -0.002, sy * (h / 2 - 0.012)), (0.05, 0.001, 0.02), 'Plastic', '#e9e2c0', rot=(0, 45 * sx * sy, 0))
-        m.place = keep
-    far = move(0, -DEEP, 0) @ turn(z=180); right = move(-WIDE, 0, 0) @ turn(z=90)
-    # On the far wall x is the room's own; along the right wall it's -z.
-    pin('PosterDeadAir', far, 0.06, 1.97, 0.50, 0.75, -1.2); pin('PosterApex', far, 0.72, 2.0, 0.50, 0.75, 0.8); pin('PosterZombies', far, 1.38, 1.96, 0.50, 0.75, 2.0)
-    pin('PosterTightrope', right, 0.55, 1.76, 0.5, 0.75, 1.4); pin('PosterMasquerade', right, 1.16, 1.84, 0.48, 0.72, -2.2); pin('Calendar', right, -1.72, 1.62, 0.27, 0.36, 0, False)
-    # Clock over the shelf, switch by the door.
-    p = Vector((1.02, -DEEP, 2.27)); m.lathe([(0.135, 0), (0.137, 0.016), (0.125, 0.03), (0.119, 0.03), (0.117, 0.014), (0, 0.014)], 'Plastic', '#c0392f', c=p, rot=(-90, 0, 0), seg=36)
+def Pinned(name, w, h, tape=True):
+    """A poster, taped to the wall."""
+    m = Model(name); picture(m, name, (0, 0, 0), w, h)
+    if tape:
+        for sx, sy in ((-1, 1), (1, 1), (-1, -1), (1, -1)): m.box((sx * (w / 2 - 0.012), -0.002, sy * (h / 2 - 0.012)), (0.05, 0.001, 0.02), 'Plastic', '#e9e2c0', rot=(0, 45 * sx * sy, 0))
+    return m
+
+
+def Clock():
+    m = Model('Clock'); m.lathe([(0.135, 0), (0.137, 0.016), (0.125, 0.03), (0.119, 0.03), (0.117, 0.014), (0, 0.014)], 'Plastic', '#c0392f', rot=(90, 0, 0), seg=36)
     bm = bmesh.new(); lay = bm.loops.layers.uv.new('uv'); u0, v0, u1, v1 = cell('Clock'); n = 36
     ring = [bm.verts.new((math.cos(i * 2 * math.pi / n) * 0.118, math.sin(i * 2 * math.pi / n) * 0.118, 0)) for i in range(n)]; f = bm.faces.new(ring)
     for l in f.loops: l[lay].uv = (u0 + (u1 - u0) * (0.5 + l.vert.co.x / 0.24), v0 + (v1 - v0) * (0.5 + l.vert.co.y / 0.24))
-    m.add(bm, 'Decal', (1, 1, 1), move(p.x, p.y + 0.016, p.z) @ turn(z=180) @ turn(x=90), smooth=1, uv='own')
+    m.add(bm, 'Decal', (1, 1, 1), move(0, -0.016, 0) @ turn(x=90), smooth=1, uv='own')
+    return m
+
+
+def Hanging():
+    """The switch, the fairy lights and their wire. What else hangs there is in movable()."""
+    m = Model('Hanging')
     m.box((1.68, -DEEP + 0.004, 1.18), (0.075, 0.008, 0.118), 'Gloss', '#efe7d2', bevel=0.003); m.box((1.68, -DEEP + 0.011, 1.186), (0.012, 0.014, 0.026), 'Gloss', '#ffffff', bevel=0.002, rot=(-22, 0, 0))
     pts, bulbs = fairies(); m.tube(pts, 0.0028, 'Plastic', '#24482e', seg=5)
     for p, tone in bulbs:
@@ -187,13 +188,10 @@ def Furniture():
     m = Model('Furniture'); T = PLAN['things']
     def put(model, name, y=0.0, dx=0.0, dz=0.0, dturn=0.0):
         x, z, a = T[name]; m.merge(model, standing(x + dx, z + dz, y, a + dturn))
-    put(props.Couch(), 'Couch'); put(props.Beanbag(), 'Beanbag'); put(props.Beanbag(), 'Beanbag2'); put(props.Shelf(), 'Shelf'); put(props.TvStand(), 'TvStand'); put(props.Clutter(), 'TvStand', 0.5)
+    put(props.TvStand(), 'TvStand'); put(props.Clutter(), 'TvStand', 0.5)
     x, y, z = PLAN['screen'][:3]
     m.merge(props.Tv(), standing(x, z, y, 180))
-    put(props.Console(), 'Console'); put(props.Radiator(), 'Radiator'); put(props.Records(), 'Records'); put(Rug(), 'Rug')
-    for name, x, z, a in PLAN['litter']: m.merge(props.litter(name), standing(x, z, ground(x, z), a))
-    put(stored('FloorLamp', alpha=0.25), 'FloorLamp'); put(stored('TableLamp', alpha=0.25), 'SideTable'); put(leaning(plant()), 'Plant'); put(cabinet.Cabinet(), 'Arcade'); put(stored('Guitar'), 'Guitar')
-    x, z, a = T['SideTable']; m.merge(props.Phone(), standing(x - 0.13, z + 0.05, 0.57, 287)); cable(m, [spot(x + 0.03, z - 0.04, 0.006), spot(x + 0.10, z - 0.15, 0.006), spot(x + 0.22, z - 0.10, 0.006), spot(x + 0.42, z - 0.02, 0.006)], 0.0035)
+    put(props.Console(), 'Console'); put(cabinet.Cabinet(), 'Arcade')
     # The board over the bar.
     x, y, z = PLAN['cups']; m.merge(props.Trophies(), standing(x + 0.17, z, y, 90))
     # At the left end of the bar: a really small TV, and the console from before. Both plugs are in the side of the hatch.
@@ -205,17 +203,53 @@ def Furniture():
     m.box(on(-3.17, end + 0.026, 0.115), (0.115, 0.012, 0.075), 'Plastic', '#e4dcc8', bevel=0.004, seg=1)
     # For two who wait: the table in the nook. What stands on it moves, so it's the game that puts it there: see four.py and games.py.
     put(four.Table(), 'GameTable'); put(nook.GameShelf(), 'GameShelf'); put(four.Stool(four.CHERRY), 'StoolRed'); put(four.Stool(four.SUN), 'StoolYellow')
-    # By the door: the mat, shoes, a bat.
-    picture(m, 'Mat', spot(DOOR_X, 1.98, 0.014), 0.72, 0.36, rot=(-90, 0, 180)); m.box(spot(DOOR_X, 1.98, 0.006), (0.74, 0.38, 0.012), 'Cloth', '#5a3e26')
-    props.Sneakers(m, spot(-2.84, 1.55), 78, '#24324f', '#e0a93a')
-    m.merge(stored('Bat'), Matrix.Translation(spot(-1.67, 2.40, 0.42)) @ turn(x=6) @ turn(y=90))
     # Cables: the console to the TV, everything to a power strip.
     c = PLAN['things']['Console']
     cable(m, [spot(c[0] + 0.06, c[1] + 0.1, 0.02), spot(c[0] + 0.13, c[1] + 0.24, 0.006), spot(c[0] + 0.02, c[1] + 0.40, 0.006), spot(c[0] + 0.10, c[1] + 0.52, 0.006), spot(c[0] + 0.12, c[1] + 0.8, 0.05)], 0.0042)
     cable(m, [spot(c[0] - 0.05, c[1] + 0.1, 0.02), spot(c[0] - 0.12, c[1] + 0.30, 0.006), spot(c[0] - 0.34, c[1] + 0.34, 0.006), spot(-0.03, 1.98, 0.006), spot(-0.02, 2.3, 0.006)], 0.0035)
     p = spot(-0.02, 2.36); m.box(p + Vector((0, 0, 0.018)), (0.05, 0.22, 0.034), 'Plastic', '#e4dcc8', bevel=0.005); m.box(p + Vector((0, 0.09, 0.037)), (0.012, 0.018, 0.006), 'Glow', '#ff5a2a', alpha=0.0)
-    x, z, _ = T['FloorLamp']; cable(m, [spot(x + 0.05, z + 0.1, 0.006), spot(x + 0.12, z + 0.2, 0.006), spot(x + 0.02, z + 0.3, 0.12)], 0.0035)
+    for _, _, model, place, part in movable(): m.merge(model, place, part=part)
     return m
+
+
+def movable():
+    """What the lobby's editor can move (GameManager.DenEdit.cs), and decor.py cuts out of the baked room for it: (name, what the editor calls it, model, where it stands, the part it's baked in).
+    Each is made at (0, 0, 0), like everything that's put on the floor plan. A name here is a part of Room.fbx, so it can't be one of the others."""
+    T, out = PLAN['things'], []
+    def put(name, label, model, place, part='Body'): out.append((name, label, model, place, part))
+    def thing(name, label, model, *more):  # more: what belongs to it, but is made where it lies in the room
+        x, z, a = T[name]; home = standing(x, z, 0, a)
+        for extra in more: model.merge(extra, home.inverted())
+        put(name, label, model, home)
+    def wires(*ways):
+        m = Model('wire')
+        for way in ways: cable(m, way, 0.0035)
+        return m
+    thing('Couch', 'Couch', props.Couch()); thing('Beanbag', 'Bean bag, right', props.Beanbag()); thing('Beanbag2', 'Bean bag, left', props.Beanbag()); thing('Shelf', 'Bookshelf', props.Shelf())
+    x, z, _ = T['SideTable']; phone = Model('phone'); phone.merge(props.Phone(), standing(x - 0.13, z + 0.05, 0.57, 287))
+    thing('SideTable', 'Side table', stored('TableLamp', alpha=0.25), phone, wires([spot(x + 0.03, z - 0.04, 0.006), spot(x + 0.10, z - 0.15, 0.006), spot(x + 0.22, z - 0.10, 0.006), spot(x + 0.42, z - 0.02, 0.006)]))
+    x, z, _ = T['FloorLamp']; thing('FloorLamp', 'Floor lamp', stored('FloorLamp', alpha=0.25), wires([spot(x + 0.05, z + 0.1, 0.006), spot(x + 0.12, z + 0.2, 0.006), spot(x + 0.02, z + 0.3, 0.12)]))
+    thing('Rug', 'Rug', Rug()); thing('Plant', 'Potted plant', leaning(plant())); thing('Fern', 'Fern', plant()); thing('Guitar', 'Guitar', stored('Guitar')); thing('Records', 'Records', props.Records()); thing('Radiator', 'Radiator', props.Radiator())
+    seen = set(); called = {'Pizza': 'Pizza box', 'Cup': 'Popcorn cup', 'Cola': 'Cola can', 'Lime': 'Lime soda', 'Empty': 'Empty can', 'Chips': 'Chips', 'Tapes': 'Tapes', 'Mags': 'Magazines', 'Mag': 'Magazine', 'CartGrey': 'Grey cartridge', 'CartBlack': 'Black cartridge'}
+    for name, x, z, a in PLAN['litter']: put(name + '2' if name in seen else name, called.get(name, name), props.litter(name), standing(x, z, ground(x, z), a)); seen.add(name)
+    # By the door: the mat, shoes, a bat.
+    m = Model('Mat'); picture(m, 'Mat', (0, 0, 0.014), 0.72, 0.36, rot=(-90, 0, 180)); m.box((0, 0, 0.006), (0.74, 0.38, 0.012), 'Cloth', '#5a3e26'); put('Doormat', 'Doormat', m, Matrix.Translation(spot(DOOR_X, 1.98)))
+    m = Model('Sneakers'); props.Sneakers(m, (0, 0, 0), 0, '#24324f', '#e0a93a'); put('Sneakers', 'Sneakers', m, Matrix.Translation(spot(-2.84, 1.55)) @ turn(z=78))
+    m = Model('Bat'); m.merge(stored('Bat'), move(0, 0, 0.42) @ turn(x=6) @ turn(y=90)); put('Bat', 'Baseball bat', m, Matrix.Translation(spot(-1.67, 2.40)))
+    # On the walls. On the far one x is the room's own; along the right one it's -z.
+    far, right, kitchen_, hall_ = move(0, -DEEP, 0) @ turn(z=180), move(-WIDE, 0, 0) @ turn(z=90), spot(kitchen.LEFT + 0.012, 0), spot(hall.X0 + 0.026, 0)
+    def pin(name, label, frame, x, y, w, h, tilt=0.0, tape=True): put(name, label, Pinned(name, w, h, tape), frame @ at((x, -0.006, y), (0, tilt, 0)))
+    pin('PosterDeadAir', 'Poster: Dead Air', far, 0.06, 1.97, 0.50, 0.75, -1.2); pin('PosterApex', 'Poster: Apex', far, 0.72, 2.0, 0.50, 0.75, 0.8); pin('PosterZombies', 'Poster: Zombies', far, 1.38, 1.96, 0.50, 0.75, 2.0)
+    pin('PosterTightrope', 'Poster: Tightrope', right, 0.55, 1.76, 0.5, 0.75, 1.4); pin('PosterMasquerade', 'Poster: Masquerade', right, 1.16, 1.84, 0.48, 0.72, -2.2); pin('Calendar', 'Calendar', right, -1.72, 1.62, 0.27, 0.36, 0, False)
+    put('Clock', 'Wall clock', Clock(), move(1.02, -DEEP, 2.27) @ turn(z=180))
+    for name, label, z, y, tilt in (('PosterBroadside', 'Poster: Broadside', -1.58, 1.66, 1.2), ('PosterSunrise', 'Poster: Sunrise', -2.10, 1.60, -1.4)): put(name, label, Pinned(name, 0.44, 0.66, False), Matrix.Translation(kitchen_ + Vector((0, -z, y))) @ turn(z=-90) @ turn(y=tilt))
+    # Down the hallway, next to the bedroom's door, and the family, across from it.
+    put('PosterHall', 'Poster: Zombies, hallway', Pinned('PosterZombies', 0.40, 0.60, False), Matrix.Translation(hall_ + Vector((0, 4.62, 1.50))) @ turn(z=-90) @ turn(y=2.5), 'Near')
+    for name, z, y, w, h, who in hall.PHOTOS: put(name, 'Photo', hall.Photo(w, h, who), Matrix.Translation(spot(hall.X1 - 0.026, z, y)) @ turn(z=90), 'Near')
+    # On the shelf in the nook.
+    x, z, a = T['GameShelf']
+    for name, label, model, place, size in nook.ornaments(): m = Model(name); m.merge(model, scale(size)); put(name, label, m, standing(x, z, 0, a) @ place, 'Near')
+    return out
 
 
 # Lamps: (set, kind, where, power, size, colour)

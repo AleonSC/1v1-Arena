@@ -91,24 +91,25 @@ def Hallway(m, wall, block):
     # A round lamp under the ceiling. The switch by the front door is for this one too.
     x, y, z = DOME; c = spot(x, z, 0); m.lathe([(0.150, 0), (0.150, 0.016), (0.135, 0.022), (0, 0.022)], 'Steel', BRASS, c=c + Vector((0, 0, HIGH - 0.022)), seg=36)
     m.lathe([(0, -0.075), (0.045, -0.071), (0.088, -0.056), (0.118, -0.030), (0.128, 0)], 'Glow', '#ffe0ae', c=c + Vector((0, 0, HIGH - 0.021)), seg=36, caps=False, alpha=0.25); m.cyl(c + Vector((0, 0, HIGH - 0.102)), 0.008, 0.016, 'Steel', BRASS, seg=12)
-    # On the walls: a poster next to the bedroom's door, and the family, across from it.
-    picture(m, 'PosterZombies', spot(X0 + 0.026, -4.62, 1.50), 0.40, 0.60, rot=(0, 2.5, -90))
-    for z, y, w, h, who in ((-2.98, 1.55, 0.26, 0.33, (('#e0a93a', '#8a5a34', '#f0c49a'),)), (-3.42, 1.50, 0.40, 0.30, (('#a8432f', '#2b2320', '#e8b48a'), ('#2f5d8a', '#c98f2c', '#f0c49a'))), (-3.86, 1.57, 0.26, 0.33, (('#3b7d4f', '#5a3a26', '#d99a6c'),))): Photo(m, spot(X1 - 0.026, z, y), w, h, who)
     m.part = 'Hall'
     m.quad([spot(X0, -DEEP, 0), spot(X0, END, 0), spot(X1, END, 0), spot(X1, -DEEP, 0)], 'Carpet', NEUTRAL, cuts=2); m.quad([spot(BX1, WAY1, 0), spot(BX1, WAY0, 0), spot(X0, WAY0, 0), spot(X0, WAY1, 0)], 'Carpet', NEUTRAL)
     Runner(m)
     m.part = 'Body'
 
 
-def Photo(m, c, w, h, who):
-    """Somebody's portrait in a frame, cut out of paper. It hangs on the left wall. who: (shirt, hair, skin) for each."""
-    keep, m.place = m.place, m.place @ Matrix.Translation(c) @ turn(z=90)
+# The family, on the right wall: (name, z, height, wide, high, who).
+PHOTOS = ('Photo1', -2.98, 1.55, 0.26, 0.33, (('#e0a93a', '#8a5a34', '#f0c49a'),)), ('Photo2', -3.42, 1.50, 0.40, 0.30, (('#a8432f', '#2b2320', '#e8b48a'), ('#2f5d8a', '#c98f2c', '#f0c49a'))), ('Photo3', -3.86, 1.57, 0.26, 0.33, (('#3b7d4f', '#5a3a26', '#d99a6c'),))
+
+
+def Photo(w, h, who):
+    """Somebody's portrait in a frame, cut out of paper. who: (shirt, hair, skin) for each."""
+    m = Model('Photo')
     m.box((0, 0, 0), (w + 0.05, 0.022, h + 0.05), 'Panel', '#5a3a26', bevel=0.006); m.box((0, -0.0095, 0), (w + 0.008, 0.006, h + 0.008), 'Paint', '#f2ecdc', bevel=0.002, seg=1); m.box((0, -0.0130, 0), (w - 0.040, 0.0025, h - 0.040), 'Paint', '#9fb9c4', smooth=1)
     low = -h / 2 + 0.020; n = len(who)
     for k, (shirt, hair, skin) in enumerate(who):
         x = (k - (n - 1) / 2) * 0.150; up = 0.012 * (k % 2); disc = lambda r, z, col, y, flat=1.0, from_=0, to=360: m.slab([(x + r * math.cos(math.radians(a)), z + r * flat * math.sin(math.radians(a))) for a in range(from_, to, 15)], 0.0012, 'Paint', col, m=move(0, y, 0) @ turn(x=90))
         disc(0.080, low, shirt, -0.0143, 1.25, 0, 195); m.box((x, -0.0160, low + 0.108 + up), (0.030, 0.0012, 0.040), 'Paint', shade(skin, 0.88), smooth=1); disc(0.050, low + 0.166 + up, hair, -0.0156, 1.10); disc(0.042, low + 0.153 + up, skin, -0.0170, 1.12)
-    m.place = keep
+    return m
 
 
 def Runner(m):

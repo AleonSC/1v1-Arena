@@ -1,6 +1,6 @@
 """What's outside the living room: the street in front of the door and the town below the window, on a summer evening in the nineties.
 
-    python3 outside.py            -> Outside.png  (about 10 minutes on 4 cores)
+    python3 outside.py            -> Outside.png  (about 20 minutes on 4 cores)
     python3 outside.py 4 24       a quick one, a quarter of the size and with 24 samples, into work/
     python3 outside.py 1 32 -30 0 only what lies between these two directions, into work/
 
@@ -15,8 +15,8 @@ from base import *
 import bake
 
 EYE = (-1.07, -1.25, 1.2)              # x, z, height: where you'd stand to see most of it through the open door
-AROUND, UP = (-85.0, 170.0), (-24.0, 32.0)  # what the picture covers. Den.cginc has the same
-SIZE = (4096, 896)
+AROUND, UP = (-85.0, 170.0), (-24.0, 60.0)  # what the picture covers. Den.cginc and base.py have the same
+SIZE = (4096, 1344)
 FINE = SIZE[0] / (AROUND[1] - AROUND[0])  # dots to a degree
 STREET = -16.0                         # which way the street runs that starts across from the door
 SUN, MOON = -4.0, (81.0, 6.4)          # where the sun went down, and where the moon is
@@ -107,8 +107,8 @@ def stars(shape, thick):
     """Their light, and nothing else."""
     from scipy.ndimage import gaussian_filter
     h, w = shape; r = np.random.default_rng(12); k = w / (AROUND[1] - AROUND[0]) / FINE; out = np.zeros((h, w, 3))
-    for _ in range(1100):
-        az, el = r.uniform(-85, 170), UP[1] - r.random() ** 1.3 * 27
+    for n in range(1800):
+        az, el = r.uniform(-85, 170), 32 - r.random() ** 1.3 * 27 if n < 1100 else math.degrees(math.asin(r.uniform(math.sin(D(32)), math.sin(D(UP[1])))))
         x, y = (az - AROUND[0]) / (AROUND[1] - AROUND[0]) * w, (el - UP[0]) / (UP[1] - UP[0]) * h; i, j = int(x), int(y)
         off = abs((az - SUN + 180) % 360 - 180); fade = ease(7, 24, el + 8 * ease(30, 95, off)) * (0.2 + 0.8 * ease(25, 95, off))
         if not (0 <= i < w and 0 <= j < h) or math.hypot(az - MOON[0], el - MOON[1]) < 1.8: continue
