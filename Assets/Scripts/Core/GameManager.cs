@@ -80,6 +80,7 @@ public partial class GameManager : MonoBehaviour
         typeof(Again),
         typeof(PostHaste),
         typeof(PopEm),
+        typeof(MixedSignals),
         typeof(KickTheCan),
         typeof(BigAir),
     };
