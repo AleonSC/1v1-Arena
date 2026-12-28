@@ -13,7 +13,7 @@ namespace Loops.Sim
 
     /// <summary>
     /// Tells a player what to do next. It only watches, so it works the same on the joiner's machine: whatever was open in the last
-    /// loop will be open at the same moment in this one, unless somebody got rubbed out.
+    /// loop will be open at the same moment in this one.
     /// </summary>
     public sealed class Guide
     {
@@ -76,12 +76,9 @@ namespace Loops.Sim
         /// <summary>In how many seconds it opens, going by the last loop. A long time if never.</summary>
         float Opens(Voyage v, int gate, int side)
         {
-            const int late = 20, through = 40;
+            const int through = 40;
             var log = was[gate * 2 + side];
-            int t = Mathf.Min(v.T, Rules.Ticks);
-            // It should have been open for a while, and isn't: whoever did that is gone
-            if (t >= late && t < Rules.Ticks && log[t] && log[t - late]) while (t < Rules.Ticks && log[t]) t++;
-            for (; t < Rules.Ticks - through; t++) if (log[t] && log[t + through]) return (t - v.T) * Rules.Frame;
+            for (int t = v.T; t < Rules.Ticks - through; t++) if (log[t] && log[t + through]) return (t - v.T) * Rules.Frame;
             return 99f;
         }
 

@@ -25,6 +25,13 @@ namespace Loops.Sim
         public const int HitsFrom = 3, HitsTo = 17; // steps into it
         public const float Reach = 1.15f, Broad = 0.62f; // how far ahead, and how far to either side
         public const float Down = 1.5f, Safe = 1.1f, Knock = 7.5f;
+        /// <summary>How many of a self's pushes stay behind as an ambush: the first ones of its loop. The floor shows them this long before.</summary>
+        public const int Ambushes = 2;
+        public const float Warns = 1.0f;
+        /// <summary>How far one goes, with whoever is just in reach at the end of it.</summary>
+        public const float Lunges = 3.3f;
+        /// <summary>Nobody can be hit right after they got out of their bunk.</summary>
+        public const float Early = 1.5f;
         /// <summary>Hands off, and it takes a moment until they can push.</summary>
         public const float LetGo = 0.2f;
 
@@ -37,9 +44,6 @@ namespace Loops.Sim
         /// <summary>How far open it has to be for somebody to get through.</summary>
         public const float Enough = 0.6f;
         public const float Crank = 4.2f; // seconds of turning the wheel, for one of them
-
-        /// <summary>What somebody does who finds a door shut that used to be open.</summary>
-        public const float Shrug = 1.7f;
 
         // The ship's own troubles, the same in every loop
         public const float FireEvery = 4.4f, FireFor = 1.15f, FireWarns = 0.7f, FireWide = 0.62f;

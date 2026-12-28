@@ -116,9 +116,6 @@ namespace Loops
                 case Ev.Grab: There(view, at, LoopsNoise.Grab, 0.6f); break;
                 case Ev.Shove: There(view, at, LoopsNoise.Shove, 0.5f); break;
                 case Ev.Hit: There(view, at, LoopsNoise.Hit, 0.95f, 1f, 0.08f, 14f); break;
-                case Ev.Erase: There(view, at, LoopsNoise.Hit, 0.5f, 1.3f); There(view, at, LoopsNoise.Erase, 0.8f, 1f, 0.06f, 14f); break;
-                case Ev.Stuck: There(view, at, LoopsNoise.Huh, 0.55f, e.Who == 0 ? 1f : 1.18f, 0.06f, 12f); break;
-                case Ev.Drop: There(view, at, LoopsNoise.Whee, 0.5f, 1f, 0.08f, 12f); break;
                 case Ev.Fall: There(view, at, LoopsNoise.Fall, 0.7f); break;
                 case Ev.Burn: There(view, at, LoopsNoise.Burn, 0.8f); break;
                 case Ev.Bump: There(view, at, LoopsNoise.Bonk, 0.9f); break;

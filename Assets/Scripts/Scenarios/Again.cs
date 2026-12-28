@@ -18,15 +18,15 @@ public class Again : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "Third person",
-        Goal = "Get to the escape pod with the help of everyone you've been.",
+        Goal = "Get to the escape pod with the help of your echoes, and of theirs.",
         TimeUp = "Whoever got further wins",
         Rules = new[]
         {
-            ("20 seconds", "Then the ship starts again, and your past self does everything you just did."),
-            ("Help yourself", "Loop 1: hold the lever. Loop 2: your past self holds it, so run through the door."),
+            ("20 seconds", "Then the ship starts again, and your echo does everything you just did. Nothing can stop it."),
+            ("Help yourself", "Loop 1: hold the lever. Loop 2: your echo holds it, so run through the door."),
             ("Four in a row", "Lever, plate, shutter, wheel. The line at the top says what to do next."),
-            ("Shove", "One of their past selves is gone for this loop. They themselves go down for a moment."),
-            ("Watch out", "Fires, a loose tank and no gravity: the same in every loop."),
+            ("Ambush", "Your first two shoves of a loop come back every loop. Red on the floor: here comes theirs."),
+            ("Remember", "Their echoes open doors for you too. Fires and the loose tank: the same in every loop."),
         },
         Controls = new[]
         {

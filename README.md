@@ -585,7 +585,7 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 - When there is an answer to what they're doing, its button lights up.
 - **60 seconds left:** the table is waxed. Everything slides further and recharges faster. **After 2.5 minutes** whoever's half the statue stands on loses.
 
-**Again (third person, split screen locally):** your ship is stuck in the same 20 seconds. Every time they start over, your past selves do everything you did, and you do something else. First into the escape pod wins.
+**Again (third person, split screen locally):** your ship is stuck in the same 20 seconds. Every time they start over, your echoes do everything you did, and you do something else. First into the escape pod wins.
 
 | | Player 1 | P2 | Gamepad |
 |---|---|---|---|
@@ -596,9 +596,10 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 
 - **Four things are in the way,** and somebody has to hold each of them: a lever for the door, a plate for the bridge, a shutter to lift and a wheel for the hatch. There's one of each on either side, and it doesn't matter whose you use.
 - **The line at the top always says what to do next,** and a number marks the place.
-- **Hold it in one loop, walk through in the next.** Your past self is there on time, every time. The wheel takes four seconds, or less with more of you on it.
-- **Shove one of their past selves** and it's gone for the rest of the loop, with everything it held open. Shove them and they're down for a second and a half.
-- **A past self that finds a door shut** shrugs and stays there. Without a bridge it falls.
+- **Hold it in one loop, walk through in the next.** Your echo is there on time, every time, and nothing can stop it. The wheel takes four seconds, or less with more of you on it.
+- **Use their echoes:** a door that one of them holds is open for you too. So hold yours no longer than you need.
+- **Shove them** and they're down for a second and a half.
+- **Leave an ambush:** your first two shoves of a loop come back at the same moment in every loop, and hit them if they stand there. Before that the floor turns red.
 - **The older, the paler:** first a finished drawing, then flat colors, then a blank sheet, then a few pencil lines.
 - **Fires, a loose tank and no gravity** come at the same moment in every loop.
 - **If you both only wait,** time flies.
@@ -1879,6 +1880,7 @@ All in `Scenarios/Loops/Sim/Rules.cs`:
 - `Loop`, `Loops`, `Rewind`, `Finale` — how long a loop is and how many there are, how long the film runs back, and what you see after the end. The bars of the music are as long as a loop: see `LoopsMusic` in `LoopsSounds.cs`
 - `Speed`, `Accel`, `Adrift` — running, and moving without gravity
 - `Lunge`, `LungeSpeed`, `ShoveWait`, `Reach`, `Broad`, `Down`, `Safe`, `Knock` — shoving
+- `Ambushes`, `Warns`, `Early` — how many shoves of a loop stay behind as an ambush, how long before the floor shows it, and how long nobody can be hit after the start of a loop
 - `Falls` — how long it takes to climb out of the hole
 - `DoorOpens` and the ones after it — how fast everything opens and shuts again. `Crank` — how long one of you turns the wheel
 - `FireEvery`, `FireFor`, `FireWarns`, `Weightless`, `TankLong` — the ship's own troubles

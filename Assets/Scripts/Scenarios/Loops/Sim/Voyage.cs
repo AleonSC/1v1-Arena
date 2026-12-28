@@ -6,8 +6,8 @@ namespace Loops.Sim
     /// <summary>Everything that happens. Who: whose doing it is. N: which station, or which loop somebody is from.</summary>
     public enum Ev : byte
     {
-        Grab, Shove, Hit, Erase,     // Hit: a player goes down. Erase: a past self is rubbed out for the rest of the loop. Who: whoever was hit
-        Stuck, Drop, Fall, Burn, Bump, // Stuck: a past self finds a door shut. Drop: or no bridge. Fall, Burn, Bump: a player, by themselves
+        Grab, Shove, Hit,            // Hit: a player goes down. Who: whoever was hit. N: which loop whoever did it is from
+        Fall, Burn, Bump,            // a player, by themselves
         Open, Shut, Free,            // a gate; Free: a hatch has been cranked open
         Fire, Off, On,               // N: which grate; gravity goes and comes back
         Back, Start,                 // the loop is over, the next begins (N)
@@ -20,7 +20,8 @@ namespace Loops.Sim
 
     /// <summary>
     /// The whole game: two players on a ship whose last twenty seconds happen over and over, and everybody they were before, 60
-    /// steps a second. A past self doesn't think. It does what was written down, unless something isn't as it was.
+    /// steps a second. A past self doesn't think. It does what was written down, and nothing can stop it: whatever was open for it is
+    /// open again, because whoever held it does that again too. Only the two players can be hit, also by what the other one once was.
     /// </summary>
     public sealed class Voyage
     {
@@ -82,7 +83,7 @@ namespace Loops.Sim
             for (int p = 0; p < 2; p++)
             {
                 var s = Live[p];
-                s.From = Loop; s.At = Deck.Bunk(p); s.Speed = Vector2.zero; s.Yaw = 0f; s.Safe = 0f; s.Wait = 0f;
+                s.From = Loop; s.At = Deck.Bunk(p); s.Speed = Vector2.zero; s.Yaw = 0f; s.Safe = Rules.Early; s.Wait = 0f;
                 s.Do(Act.Run);
                 if (Judge) s.Notes = new Note[Rules.Ticks];
                 for (int i = 0; i < Loop - 1; i++)
@@ -90,6 +91,8 @@ namespace Loops.Sim
                     var o = Past[p][i];
                     o.At = Deck.Bunk(p); o.Speed = Vector2.zero; o.Yaw = 0f; o.Safe = 0f;
                     o.Do(Act.Run);
+                    o.Aim = -9f; o.Pushes = 0;
+                    for (int t = 0; t < Warned; t++) Expect(o, t, t);
                 }
             }
         }
@@ -130,11 +133,11 @@ namespace Loops.Sim
         {
             int t = T++;
             float time = t * Rules.Frame;
-            for (int p = 0; p < 2; p++) for (int i = 0; i < Loop - 1; i++) Repeat(Past[p][i], t, time);
+            for (int p = 0; p < 2; p++) for (int i = 0; i < Loop - 1; i++) Repeat(Past[p][i], t);
             Play(Live[0], a, time);
             Play(Live[1], b, time);
             Apart();
-            if (Judge) Shoves(t);
+            if (Judge) Shoves();
             Turn();
             Tell(time);
 
@@ -168,19 +171,21 @@ namespace Loops.Sim
 
         // ---------------------------------------------------------------- those who were here before
 
-        void Repeat(Self s, int t, float time)
+        const int Warned = (int)(Rules.Warns * 60f + 0.5f);
+
+        /// <summary>If they push somebody then, it will be an ambush. t: which step, soon: how many steps from now.</summary>
+        void Expect(Self s, int t, int soon)
         {
-            if (!s.On)
-            {
-                s.Since++;
-                if (s.Act == Act.Shrug && s.Time > Rules.Shrug || s.Act == Act.Drop && s.Time > 1.4f) s.Do(Act.Gone);
-                return;
-            }
+            if (!Judge || t >= Rules.Ticks || s.Notes[t].Act != Act.Shove || s.Notes[t].Since != 0 || ++s.Pushes > Rules.Ambushes) return;
+            s.Aim = soon * Rules.Frame; s.AimAt = s.Notes[t].At; s.AimYaw = s.Notes[t].Yaw;
+        }
+
+        void Repeat(Self s, int t)
+        {
+            s.Aim = Mathf.Max(-9f, s.Aim - Rules.Frame);
             if (!Judge) { s.At += s.Speed * Rules.Frame; s.Since++; return; }
-            Vector2 was = s.At;
             s.Read(s.Notes[t]);
-            if (Deck.Blocked(was, s.At, Open)) { s.At = was; s.Speed = Vector2.zero; s.Do(Act.Shrug); Say(Ev.Stuck, s.Who, s.From, s.At); }
-            else if (s.Act != Act.Fall && !Trouble.Floats(time) && !Deck.Floor(s.At, Open)) { s.Do(Act.Drop); Say(Ev.Drop, s.Who, s.From, s.At); }
+            Expect(s, t + Warned, Warned);
         }
 
         // ---------------------------------------------------------------- the two of them
@@ -325,33 +330,31 @@ namespace Loops.Sim
             if (b.Act != Act.Hold) b.At = Deck.Go(b.At, off * need * (1f - half), Open);
         }
 
-        readonly List<Self> hit = new List<Self>();
-        readonly List<Vector2> from = new List<Vector2>();
-
-        void Shoves(int t)
+        /// <summary>Players hit each other, and past selves hit players. Nobody can hit a past self.</summary>
+        void Shoves()
         {
-            hit.Clear(); from.Clear();
+            by[0] = by[1] = 0;
             foreach (var a in All)
             {
-                if (!a.On || !a.Shoves) continue;
-                for (int i = 0; i < Loop; i++)
-                {
-                    var b = i < Loop - 1 ? Past[1 - a.Who][i] : Live[1 - a.Who];
-                    if (!b.On || b.Safe > 0f || b.Act == Act.Down || b.Act == Act.Fall || b.Act == Act.Out || hit.Contains(b)) continue;
-                    Vector2 to = b.At - a.At, ahead = a.Ahead;
-                    float far = Vector2.Dot(to, ahead);
-                    if (far < -0.15f || far > Rules.Reach || Mathf.Abs(to.x * ahead.y - to.y * ahead.x) > Rules.Broad || !Deck.Sees(a.At, b.At)) continue;
-                    hit.Add(b); from.Add(ahead);
-                }
+                if (!a.On || !a.Shoves || !a.Live && !a.Aims) continue;
+                var b = Live[1 - a.Who];
+                if (b.Safe > 0f || b.Act == Act.Down || b.Act == Act.Fall || b.Act == Act.Out || by[b.Who] > 0) continue;
+                Vector2 to = b.At - a.At, ahead = a.Ahead;
+                float far = Vector2.Dot(to, ahead);
+                if (far < -0.15f || far > Rules.Reach || Mathf.Abs(to.x * ahead.y - to.y * ahead.x) > Rules.Broad || !Deck.Sees(a.At, b.At)) continue;
+                by[b.Who] = a.From; from[b.Who] = ahead;
             }
-            for (int i = 0; i < hit.Count; i++)
+            for (int p = 0; p < 2; p++)
             {
-                var b = hit[i];
-                Say(b.Live ? Ev.Hit : Ev.Erase, b.Who, b.From, b.At);
-                b.Do(b.Live ? Act.Down : Act.Gone);
-                b.Speed = from[i] * Rules.Knock;
+                if (by[p] == 0) continue;
+                Say(Ev.Hit, p, by[p], Live[p].At);
+                Live[p].Do(Act.Down);
+                Live[p].Speed = from[p] * Rules.Knock;
             }
         }
+
+        readonly int[] by = new int[2];
+        readonly Vector2[] from = new Vector2[2];
 
         // ---------------------------------------------------------------- the ship
 
@@ -397,7 +400,7 @@ namespace Loops.Sim
 
         // ---------------------------------------------------------------- over the wire
 
-        const int Head = 10, Each = 7;
+        const int Head = 10, Each = 11;
         public const int Size = Head + Deck.Stations + 4 + 2 * Self.Size + 2 * Rules.Selves * Each;
 
         public void Save(float[] d, int at)
@@ -412,6 +415,7 @@ namespace Loops.Sim
                 {
                     var s = Past[p][i];
                     d[at] = s.At.x; d[at + 1] = s.At.y; d[at + 2] = s.Speed.x; d[at + 3] = s.Speed.y; d[at + 4] = s.Yaw; d[at + 5] = (int)s.Act + 16 * Mathf.Min(s.Since, 60000); d[at + 6] = s.Station * 4 + s.Slot;
+                    d[at + 7] = s.Aim; d[at + 8] = s.AimAt.x; d[at + 9] = s.AimAt.y; d[at + 10] = s.AimYaw;
                 }
         }
 
@@ -435,6 +439,7 @@ namespace Loops.Sim
                     int both = Mathf.Max(0, (int)d[at + 5]), hold = (int)d[at + 6];
                     s.Act = (Act)Mathf.Min(both % 16, (int)Act.Out); s.Since = both / 16;
                     s.Station = hold < 0 ? -1 : Mathf.Min(hold / 4, Deck.Stations - 1); s.Slot = hold < 0 ? 0 : hold % 4;
+                    s.Aim = d[at + 7]; s.AimAt = new Vector2(d[at + 8], d[at + 9]); s.AimYaw = d[at + 10];
                 }
             return true;
         }
