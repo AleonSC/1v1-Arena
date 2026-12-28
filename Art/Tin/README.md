@@ -19,7 +19,7 @@ python3 street.py 48     # Assets/Resources/Tin/Street.bytes: the street with it
 python3 press.py boot2+0.12 bump+0.8 30
 ```
 
-Two bots play a round, and `work/` gets a picture for each moment you name: a second, or an event, which one, and how long after. `HUD=1` adds the letters, `WIDE=1.6` is another screen, `SEED` another round. It uses the game's own rules, poses, camera and shaders.
+Two bots play a round, and `work/` gets a picture for each moment you name: a second, or an event, which one, and how long after. `HUD=0` leaves out the letters, `WIDE=1.6` is another screen, `SEED` another round. It uses the game's own rules, poses, camera and shaders.
 
 `python3 press.py menu` makes the menu picture. Then run `python3 Art/Den/tv.py covers` for the one on the TV.
 
