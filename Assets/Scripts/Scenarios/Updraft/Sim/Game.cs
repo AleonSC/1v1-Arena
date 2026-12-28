@@ -18,6 +18,8 @@ namespace Fold.Sim
         public Vector2 Push;
         public bool Looks;
         public Vector2 Look;
+        /// <summary>Pressed, once their plane flies: a gust to the right and up, as seen from behind it.</summary>
+        public Vector2 Blow;
     }
 
     /// <summary>How a plane left the hand. It is all anyone needs to know to work out the rest of its flight.</summary>
@@ -40,10 +42,12 @@ namespace Fold.Sim
         public float Held;
         public bool Winding, Fresh;
         public Toss Toss;
+        /// <summary>The gusts they have blown at their plane since.</summary>
+        public Breath Breath;
     }
 
     /// <summary>
-    /// The whole game: both players fold, both throw, and then the air decides. No scene objects, 240 steps a second, and the same
+    /// The whole game: both players fold, both throw, and then it is up to the air and a few gusts of their own. No scene objects, 240 steps a second, and the same
     /// every time from the same start, which online play counts on.
     /// </summary>
     public sealed class Game
@@ -67,6 +71,10 @@ namespace Fold.Sim
         /// <summary>The keys on this machine are what moves this player.</summary>
         bool Ours(int p) => p == 0 ? !Led : !Remote;
         float still; // for how long both planes have been down, or both players done
+        // Where player 2's plane was after each of the last steps, for gusts that are only heard of later: see Heard.
+        const int Back = 256;
+        readonly Plane[] past = new Plane[Back];
+        readonly int[] pastTick = new int[Back];
 
         public Game(int round)
         {
@@ -125,6 +133,8 @@ namespace Fold.Sim
             Clock -= Rules.Dt;
             Aims(0, one);
             Aims(1, two);
+            Blows(0, one);
+            Blows(1, two);
             for (int p = 0; p < 2; p++) Fly(p);
             if (Thrown(0) && Thrown(1))
             {
@@ -238,7 +248,55 @@ namespace Fold.Sim
                 Say(Happening.Thrown, p, toss.Power);
                 from = toss.Tick - 1;
             }
-            for (int t = from; t < Tick; t++) Flier.Step(ref plane, Crafts[p], City, Wind, TimeAt(t), Rules.Dt, true, p, Moments);
+            Fly(p, from, Moments);
+        }
+
+        /// <summary>All the steps from this one to where the game is.</summary>
+        void Fly(int p, int from, List<Moment> moments)
+        {
+            ref var plane = ref Planes[p];
+            for (int t = from; t < Tick; t++)
+            {
+                Flier.Step(ref plane, Crafts[p], City, Wind, TimeAt(t), Rules.Dt, true, p, moments, Seats[p].Breath.At(t));
+                if (p == 0 || !Remote) continue;
+                past[(t + 1) % Back] = plane;
+                pastTick[(t + 1) % Back] = t + 1;
+            }
+        }
+
+        // ---------------------------------------------------------------- blowing
+
+        /// <summary>Whether a gust would do anything to it: it has left the hand, and hasn't touched down.</summary>
+        public static bool Blowable(in Plane plane) => plane.State == State.Fly && plane.Time > Rules.GustDeaf;
+
+        void Blows(int p, in Pad pad)
+        {
+            if (pad.Blow == Vector2.zero || !Ours(p) || !Blowable(Planes[p])) return;
+            ref var breath = ref Seats[p].Breath;
+            if (breath.Blow(Tick, Puff.Seen(pad.Blow, Planes[p].Body))) Say(Happening.Blown, p, breath.Blown);
+            else if (!breath.Waits(Tick)) Say(Happening.Breathless, p);
+        }
+
+        /// <summary>
+        /// Player 2 blew a moment ago, on their own screen. Their plane goes back to where it was then, and flies on from there with
+        /// the gust. False if they can't have.
+        /// </summary>
+        public bool Heard(in Puff puff)
+        {
+            ref var plane = ref Planes[1];
+            if (puff.Tick > Tick) return puff.Tick <= Tick + 120 && Blowable(plane) && Seats[1].Breath.Blow(puff.Tick, puff.Way);
+            int before = puff.Tick - 1;
+            if (before <= Tick - Back || before < 0 || pastTick[before % Back] != before || !Blowable(past[before % Back])) return false;
+            if (!Seats[1].Breath.Blow(puff.Tick, puff.Way)) return false;
+            Again(1, past[before % Back], before);
+            return true;
+        }
+
+        /// <summary>This plane was here at that step. Everything after that is worked out anew, without a sound.</summary>
+        public void Again(int p, in Plane was, int tick)
+        {
+            Planes[p] = was;
+            Fly(p, tick, null);
         }
 
         void Tally()
@@ -268,6 +326,7 @@ namespace Fold.Sim
                 t.Do(ref s.Design.Paper); t.Do(ref s.Design.Wings); t.Do(ref s.Design.Nose); t.Do(ref s.Design.Flaps); t.Do(ref s.Design.Tilt); t.Do(ref s.Design.Fins);
                 t.Do(ref s.Row); t.Do(ref s.Done); t.Do(ref s.Yaw); t.Do(ref s.Pitch); t.Do(ref s.Held); t.Do(ref s.Winding); t.Do(ref s.Fresh);
                 t.Do(ref s.Toss.Done); t.Do(ref s.Toss.Tick); t.Do(ref s.Toss.Yaw); t.Do(ref s.Toss.Pitch); t.Do(ref s.Toss.Power);
+                s.Breath.Sync(t);
                 ref var a = ref Planes[p];
                 t.Do(ref a.State); t.Do(ref a.Body.At); t.Do(ref a.Body.Vel); t.Do(ref a.Body.Turn); t.Do(ref a.Body.Spin); t.Do(ref a.Body.Bent); t.Do(ref a.From);
                 t.Do(ref a.Time); t.Do(ref a.Rest); t.Do(ref a.Ground); t.Do(ref a.On); t.Do(ref a.Loops); t.Do(ref a.Rolls); t.Do(ref a.Shaves); t.Do(ref a.Bumps); t.Do(ref a.Climbed);

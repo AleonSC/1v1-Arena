@@ -351,6 +351,150 @@ namespace Fold.Tests
             Assert.Greater(good, all * 0.75f);
         }
 
+        // ---------------------------------------------------------------- gusts
+
+        /// <summary>A plane in calm weather, with or without this gust after two seconds, and so many seconds later.</summary>
+        static Plane Nudged(Design d, Vector2 push, float after)
+        {
+            var craft = new Craft(d);
+            var p = Flier.Throw(new Vector3(0f, 100f, 0f), 0f, 4f, 0.4f);
+            for (int i = 0; i < 480; i++) Flier.Step(ref p, craft, null, null, 0f, Rules.Dt, true, 0, null);
+            var way = Puff.Seen(push, p.Body);
+            for (int i = 1; i * Rules.Dt <= after; i++) Flier.Step(ref p, craft, null, null, 0f, Rules.Dt, true, 0, null, Puff.Blows(way, i * Rules.Dt));
+            return p;
+        }
+
+        [Test]
+        public void AGustNudgesAnyGoodPlaneWhereItBlowsAndNoFarther()
+        {
+            foreach (var d in new[] { Glider, Dart, Of(0, 7, 5, 2, 4, 2), Of(2, 7, 5, 2, 4, 2), Of(1, 4, 5, 3, 4, 2) })
+            {
+                Vector3 At(Vector2 push) => Nudged(d, push, 2f).Body.At;
+                float Turned(Vector2 push) { var v = Nudged(d, push, 2f).Body.Vel; return Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg; }
+                var none = At(Vector2.zero);
+                Assert.Greater(At(Vector2.right).x, none.x + 3f);
+                Assert.Less(At(Vector2.left).x, none.x - 3f);
+                Assert.Greater(At(Vector2.up).y, none.y + 0.7f);
+                Assert.Less(At(Vector2.down).y, none.y - 3f);
+                Assert.That(Turned(Vector2.right), Is.InRange(8f, 75f), "a nudge, not a steering wheel");
+                Assert.AreEqual(Turned(Vector2.right), -Turned(Vector2.left), 1f, "the same to both sides");
+                Assert.Less((At(Vector2.right * 50f) - At(Vector2.right)).magnitude, 0.01f, "nobody can blow harder than that");
+            }
+        }
+
+        [Test]
+        public void BlowingUpNeverKeepsAPlaneUpThere()
+        {
+            var g = Ready(5, Glider, Glider);
+            Throw(g, 0.35f);
+            for (int i = 0; i < 240 * 20; i++) { g.Step(new Pad { Blow = Vector2.up }, default); }
+            Assert.Greater(g.Seats[0].Breath.Blown, 6);
+            Assert.Less(g.Planes[0].Body.At.y, Rules.Floor - 10f);
+            Assert.AreEqual(0f, Nudged(Glider, Vector2.up, 2f).Climbed, "and what it gains that way is no trick");
+        }
+
+        [Test]
+        public void ThereAreOnlySoManyGustsAndTheyComeBack()
+        {
+            var g = Ready(3, Glider, Glider);
+            Run(g, 0.1f, new Pad { Blow = Vector2.right });
+            Assert.AreEqual(0, g.Seats[0].Breath.Blown, "it is still in the hand");
+            Throw(g, 0.3f);
+            Run(g, Rules.GustDeaf + 0.1f);
+            g.Moments.Clear();
+            for (int i = 0; i < Rules.Gusts + 2; i++) Run(g, Rules.GustGap + 0.02f, new Pad { Blow = Vector2.right });
+            Assert.AreEqual(Rules.Gusts, g.Seats[0].Breath.Blown);
+            Assert.AreEqual(Rules.Gusts, g.Moments.Count(m => m.Kind == Happening.Blown && m.Who == 0));
+            Assert.AreEqual(2, g.Moments.Count(m => m.Kind == Happening.Breathless));
+            Assert.AreEqual(0, g.Seats[1].Breath.Blown, "each has their own");
+            Run(g, Rules.GustRefill);
+            Run(g, 0.1f, new Pad { Blow = Vector2.left });
+            Assert.AreEqual(Rules.Gusts + 1, g.Seats[0].Breath.Blown);
+        }
+
+        [Test]
+        public void ABotThatBlowsFliesBetter()
+        {
+            float with = 0f, without = 0f;
+            for (int s = 1; s <= 3; s++)
+                foreach (bool blows in new[] { true, false })
+                {
+                    var g = Ready(s * 37, Glider, Glider);
+                    var bot = new Brain(g, 1, 1f, s);
+                    Throw(g, 0.35f);
+                    while (g.Phase == Phase.Air) { var pad = bot.Think(); g.Step(default, blows ? pad : default); }
+                    if (blows) { with += g.Score(1).Total; Assert.Greater(g.Seats[1].Breath.Blown, 2); } else without += g.Score(1).Total;
+                }
+            Assert.Greater(with, without + 100f);
+        }
+
+        [Test]
+        public void AJoinersGustsCountFromWhenTheyBlewThem()
+        {
+            const int late = 24; // steps each way
+            var host = Ready(77, Glider, Glider);
+            Throw(host, 0.3f);
+            host.Remote = true;
+            var joiner = new Follower();
+            var tape = new Tape();
+            var down = new Queue<float[]>();
+            var up = new Queue<float[]>();
+            var heard = new List<Moment>();
+            var there = new Dictionary<int, Vector3>();
+            int seen = 0, told = 0;
+            float jump = 0f, apart = 0f;
+            for (int i = 0; host.Phase == Phase.Air && i < 240 * 90; i++)
+            {
+                if (i % 8 == 0) down.Enqueue((float[])Follower.Write(host, tape, true, true).Clone());
+                if (i % 8 == 0 && down.Count > late / 8) joiner.Receive(down.Dequeue());
+                if (up.Count >= late / 4) Follower.Hear(up.Dequeue(), host);
+                host.Step(new Pad { Blow = i % 1500 == 900 ? Vector2.right : Vector2.zero }, default);
+                told += host.Moments.Count(m => m.Kind == Happening.Blown && m.Who == 1);
+                host.Moments.Clear();
+                there[host.Tick] = host.Planes[1].Body.At;
+                if (i % 4 != 0) continue;
+                var was = joiner.Game.Planes[1];
+                int tick = joiner.Game.Tick;
+                var pad = new Pad { Blow = i % 700 == 300 ? Vector2.left : i % 700 == 500 ? Vector2.down : Vector2.zero };
+                joiner.Run(4 * Rules.Dt, ref pad);
+                if (joiner.Ready && joiner.Game.Phase == Phase.Air) up.Enqueue(joiner.Send());
+                if (i < 200) { joiner.Happened.Clear(); continue; }
+                heard.AddRange(joiner.Happened); joiner.Happened.Clear();
+                var now = joiner.Game.Planes[1];
+                if (was.State == State.Fly && now.State == State.Fly) jump = Mathf.Max(jump, (now.Body.At - was.Body.At - now.Body.Vel * ((joiner.Game.Tick - tick) * Rules.Dt * Rules.Pace)).magnitude);
+                // Long enough after the last gust for the host to know of it.
+                tick = joiner.Game.Tick;
+                if (now.State != State.Fly || joiner.Game.Seats[1].Breath.Blown != host.Seats[1].Breath.Blown || tick - host.Seats[1].Breath.Last.Tick < 80 || !there.TryGetValue(tick, out var at)) continue;
+                apart = Mathf.Max(apart, (now.Body.At - at).magnitude); seen++;
+            }
+            Assert.Greater(host.Seats[1].Breath.Blown, 4);
+            Assert.AreEqual(host.Seats[1].Breath.Blown, joiner.Game.Seats[1].Breath.Blown);
+            Assert.AreEqual(host.Seats[1].Breath.Blown, told, "the host hears each of them once");
+            Assert.AreEqual(host.Seats[1].Breath.Blown, heard.Count(m => m.Kind == Happening.Blown && m.Who == 1));
+            Assert.AreEqual(host.Seats[0].Breath.Blown, heard.Count(m => m.Kind == Happening.Blown && m.Who == 0));
+            Assert.Greater(seen, 50);
+            Assert.Less(apart, 0.01f, "both fly the same way");
+            Assert.Less(jump, 0.35f, "their own plane never jumps on their screen");
+        }
+
+        [Test]
+        public void AJoinerCantBlowMoreThanTheyHave()
+        {
+            var host = Ready(8, Glider, Glider);
+            Throw(host, 0.3f);
+            host.Remote = true;
+            Run(host, 2f);
+            float[] Words(int tick, Vector3 way) { var d = new float[24]; d[0] = 8; d[1] = (int)Phase.Air; d[20] = tick; d[21] = way.x; d[22] = way.y; d[23] = way.z; return d; }
+            Follower.Hear(Words(host.Tick - 300, Vector3.up), host);
+            Follower.Hear(Words(host.Tick + 5000, Vector3.up), host);
+            Assert.AreEqual(0, host.Seats[1].Breath.Blown, "not that long ago, and not in the future");
+            Follower.Hear(Words(host.Tick - 20, Vector3.up * 1000f), host);
+            Assert.AreEqual(1, host.Seats[1].Breath.Blown);
+            Assert.LessOrEqual(host.Seats[1].Breath.Last.Way.magnitude, 1.001f);
+            for (int i = 0; i < 240; i++) { Follower.Hear(Words(host.Tick, Vector3.up), host); host.Step(default, default); }
+            Assert.LessOrEqual(host.Seats[1].Breath.Blown, Rules.Gusts);
+        }
+
         // ---------------------------------------------------------------- the bot, and online
 
         [Test]
@@ -433,7 +577,7 @@ namespace Fold.Tests
         public void NonsenseFromAJoinerIsNotBelieved()
         {
             var host = new Game(5) { Remote = true };
-            var words = new float[17];
+            var words = new float[24];
             words[0] = 5; words[2] = 99; words[3] = -4; words[8] = 70;
             Follower.Hear(words, host);
             host.Step(default, default);

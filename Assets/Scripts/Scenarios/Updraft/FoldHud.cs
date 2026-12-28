@@ -25,7 +25,7 @@ namespace Fold
 
         readonly int viewer;
         readonly Trial[] trials = new Trial[2];
-        readonly float[] fresh = new float[2], shown = new float[2], popLeft = new float[2], ready = new float[2], count = new float[Score.Rows + 1];
+        readonly float[] fresh = new float[2], shown = new float[2], popLeft = new float[2], ready = new float[2], empty = new float[2], count = new float[Score.Rows + 1];
         readonly string[] pop = { "", "" }, popMore = { "", "" };
         readonly Color[] popColor = { Color.white, Color.white };
         const float PopFor = 1.9f;
@@ -111,6 +111,7 @@ namespace Fold
                     break;
                 case Happening.Thrown: Pop(m.Who, m.What > 0.97f ? "FULL POWER" : m.What > 0.6f ? "GOOD THROW" : "SOFT THROW", "", White); break;
                 case Happening.Bumped: Pop(m.Who, "BUMP!", "The nose is crumpled", Bad); break;
+                case Happening.Breathless: empty[m.Who] = 1f; break;
                 case Happening.Loop: Pop(m.Who, "LOOP", m.What <= Rules.MostLoops ? "+" + Rules.Loop : "", Gold); break;
                 case Happening.Roll: Pop(m.Who, "BARREL ROLL", "+" + Rules.Roll, Gold); break;
                 case Happening.Shave: Pop(m.Who, "CLOSE SHAVE", "+" + Rules.Shave, Gold); break;
@@ -137,6 +138,7 @@ namespace Fold
                 popLeft[p] -= dt;
                 fresh[p] = Mathf.MoveTowards(fresh[p], 0f, dt * 3f);
                 ready[p] = Mathf.MoveTowards(ready[p], 0f, dt * 3f);
+                empty[p] = Mathf.MoveTowards(empty[p], 0f, dt * 2.5f);
                 if (game.Phase == Phase.Fold)
                 {
                     // Every change is flown at once, a little of it in each frame.
@@ -324,6 +326,7 @@ namespace Fold
                 UI.Text(new Rect(x, y - 24f * k, 420f * k, 80f * k), $"{Mathf.RoundToInt(plane.Distance)} m", Size(66f), White, TextAnchor.MiddleLeft, true, 4);
                 string more = plane.State == State.Down ? $"{plane.Time:0.0} s in the air" : $"{plane.Time:0.0} s   \u00b7   {Mathf.Max(0, Mathf.RoundToInt(plane.Body.At.y))} m up   \u00b7   {Mathf.RoundToInt(plane.Body.Vel.magnitude / Rules.Big)} m/s";
                 UI.Text(new Rect(x, y + 50f * k, 560f * k, 36f * k), more, Size(24f), White, TextAnchor.MiddleLeft, true, 2);
+                if (plane.State == State.Fly) Gusts(game, p, mid, v.yMax - 98f * k, k);
                 if (viewer >= 0 && !NetSession.Watching)
                 {
                     bool own = p == viewer;
@@ -337,6 +340,27 @@ namespace Fold
             float t = PopFor - popLeft[p], a = Mathf.Clamp01(popLeft[p] / 0.4f) * Mathf.Clamp01(t / 0.08f), big = Mathf.Lerp(1.5f, 1f, 1f - Mathf.Pow(1f - Mathf.Clamp01(t / 0.2f), 3f)), up = v.height * 0.30f - 16f * t;
             UI.Text(new Rect(v.x, up - 60f, v.width, 120f), pop[p], Mathf.RoundToInt(64f * big * k), UI.Alpha(popColor[p], a), TextAnchor.MiddleCenter, true, 5);
             if (popMore[p] != "") UI.Text(new Rect(v.x, up + 44f * k, v.width, 50f), popMore[p], Size(popMore[p][0] == '+' ? 46f : 28f), UI.Alpha(White, a), TextAnchor.MiddleCenter, true, 3);
+        }
+
+        /// <summary>The gusts they have left, and how far along the next one is.</summary>
+        void Gusts(Game game, int p, float mid, float y, float k)
+        {
+            ref var s = ref game.Seats[p];
+            float has = s.Breath.Now(game.Tick), wide = 74f * k, high = 16f * k, gap = 10f * k, all = Rules.Gusts * wide + (Rules.Gusts - 1) * gap;
+            float x = mid - all * 0.5f + empty[p] * 7f * k * Mathf.Sin(Time.unscaledTime * 55f);
+            var c = Color.Lerp(Make.PlayerColors[p], White, 0.45f);
+            UI.Panel(new Rect(x - 9f * k, y - 9f * k, all + 18f * k, high + 18f * k), Color.Lerp(Ink, Bad, 0.6f * empty[p]), true);
+            for (int i = 0; i < Rules.Gusts; i++)
+            {
+                var box = new Rect(x + i * (wide + gap), y, wide, high);
+                float full = Mathf.Clamp01(has - i);
+                UI.Panel(box, new Color(1f, 1f, 1f, 0.14f), true);
+                if (full > 0.06f) UI.Panel(new Rect(box.x, box.y, box.width * full, box.height), full >= 1f ? c : UI.Alpha(c, 0.4f), true);
+            }
+            // Until they have got the hang of it.
+            if (!Mine(p) || NetSession.Watching || s.Breath.Blown > 2) return;
+            string keys = viewer >= 0 ? "W A S D or CLICK" : p == 0 ? "W A S D" : "ARROW KEYS";
+            UI.Text(new Rect(mid - 400f * k, y - 54f * k, 800f * k, 40f * k), $"{keys}  \u00b7  blow a gust at it", Mathf.RoundToInt(27f * k), White, TextAnchor.MiddleCenter, true, 2);
         }
 
         /// <summary>Signs over the marked roofs with what they are worth, and arrows where warm air goes up.</summary>

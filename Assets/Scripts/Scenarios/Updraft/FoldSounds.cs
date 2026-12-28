@@ -12,7 +12,7 @@ namespace Fold
     {
         Evening, Soaring, // the music
         Wind, Rush, Flutter, Town, // loops
-        Move, Fold1, Fold2, Fold3, Done, Undone, Open, Draw, Throw, Bump, Land, Splash, Gulls, Trick, Shave, Count, Total, Mark, Won, Lost,
+        Move, Fold1, Fold2, Fold3, Done, Undone, Open, Draw, Throw, Bump, Land, Splash, Gulls, Trick, Shave, Count, Total, Mark, Won, Lost, Gust, Empty,
         Length
     }
 
@@ -168,6 +168,17 @@ namespace Fold
                         a.Tune(700 + 2600 * Exp(-(float)Math.Pow((t - 0.08f) * 9, 2)), 1.1f); a.Run(w); b.Run(w);
                         return (a.Band * 1.5f + b.Band * 0.5f * Exp(-t * 10)) * on;
                     });
+                case FoldNoise.Gust: // cheeks full of air, all at once
+                    a = new Filter(700, 1f); b = new Filter(2400, 0.8f);
+                    return One(0.95f, 0.9f, t =>
+                    {
+                        float on = Clamp01(t * 14) * Clamp01((0.9f - t) * 2.2f), w = hiss.Next();
+                        a.Tune(420 + 1300 * Exp(-(float)Math.Pow((t - 0.24f) * 4.5f, 2)), 1.5f); a.Run(w); b.Run(w);
+                        return (a.Band * 1.5f + a.Low * 0.25f + b.Band * 0.22f * Exp(-t * 4)) * on * on;
+                    });
+                case FoldNoise.Empty: // and none left
+                    a = new Filter(1500, 1.6f);
+                    return One(0.24f, 0.5f, t => { a.Tune(1700 - 3200 * t, 1.6f); a.Run(hiss.Next()); return a.Band * Clamp01(t * 60) * Exp(-t * 16); });
                 case FoldNoise.Bump: // nose first
                     a = new Filter(1700, 1f); b = new Filter(4800, 0.8f);
                     return One(0.5f, 0.95f, t => Crackle(ref hiss, ref a, ref b, ref p, 2.4f * Exp(-t * 11)) * Exp(-t * 7) * 1.4f + Sin((230 - 260 * t) * t) * Exp(-t * 34) * 0.9f);

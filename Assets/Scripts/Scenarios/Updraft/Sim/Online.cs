@@ -4,14 +4,16 @@ using UnityEngine;
 namespace Fold.Sim
 {
     /// <summary>
-    /// The online joiner's side. It runs the same Game, and what its own player folds and throws is decided here, not by when the
-    /// host hears of it. Every packet from the host still replaces its game, which is then run on, without a sound, to where it was.
+    /// The online joiner's side. It runs the same Game, and what its own player folds, throws and blows is decided here, not by when
+    /// the host hears of it. Every packet from the host still replaces its game, which is then run on, without a sound, to where it was.
     /// </summary>
     public sealed class Follower
     {
         /// <summary>How far it may run ahead of the last packet, in steps, before it waits; and from where on it slows down a little.</summary>
         const int MostAhead = 96, Ahead = 16;
-        const int Words = 17;
+        const int Words = 24;
+        /// <summary>For how many steps this player's own plane is believed over the host's, which may not have heard of their last gust yet.</summary>
+        const int Doubt = 360;
 
         public readonly Game Game = new Game(1) { Led = true };
         /// <summary>What happened since the last frame. The view empties it.</summary>
@@ -59,6 +61,12 @@ namespace Fold.Sim
             d[8] = s.Row; d[9] = s.Done ? 1f : 0f; d[10] = s.Yaw; d[11] = s.Pitch; d[12] = s.Winding ? s.Held : -1f;
             // A throw: when, and with how much power. Where to is in Yaw and Pitch of the throw, so those go instead of the aim.
             if (s.Toss.Done) { d[10] = s.Toss.Yaw; d[11] = s.Toss.Pitch; d[13] = 1f; d[14] = s.Toss.Tick; d[15] = s.Toss.Power; }
+            // The last two gusts. No more than that can have gone by unheard.
+            for (int k = 0; k < 2; k++)
+            {
+                var puff = k == 0 ? s.Breath.Before : s.Breath.Last;
+                d[16 + 4 * k] = puff.Tick; d[17 + 4 * k] = puff.Way.x; d[18 + 4 * k] = puff.Way.y; d[19 + 4 * k] = puff.Way.z;
+            }
             return d;
         }
 
@@ -91,6 +99,22 @@ namespace Fold.Sim
                 s.Winding = d[12] >= 0f; s.Held = Mathf.Max(0f, d[12]);
                 if (s.Winding && !wound) game.Moments.Add(new Moment { Kind = Happening.Winding, Who = 1, At = game.Planes[1].Body.At });
             }
+            else if (game.Phase == Phase.Air && (int)d[1] == (int)Phase.Air) Blown(d, game);
+        }
+
+        /// <summary>Gusts that are new here. Which ones are known goes by when they began.</summary>
+        static void Blown(float[] d, Game game)
+        {
+            for (int k = 0; k < 2; k++)
+            {
+                float tick = d[16 + 4 * k];
+                if (tick <= game.Seats[1].Breath.Last.Tick || tick > 1e6f) continue;
+                var was = game.Planes[1];
+                var puff = new Puff { Tick = (int)tick, Way = Vector3.ClampMagnitude(new Vector3(d[17 + 4 * k], d[18 + 4 * k], d[19 + 4 * k]), 1f) };
+                if (!game.Heard(puff)) continue;
+                game.Moments.Add(new Moment { Kind = Happening.Blown, Who = 1, At = game.Planes[1].Body.At, What = game.Seats[1].Breath.Blown });
+                Went(1, was, game.Planes[1], game.Moments);
+            }
         }
 
         /// <summary>One frame. pad: what the joiner's player wants. Presses count once.</summary>
@@ -110,7 +134,7 @@ namespace Fold.Sim
         }
 
         /// <summary>A press is for one step; what is held stays held.</summary>
-        public static void Hold(ref Pad pad) { pad.Row = pad.Change = pad.Point = pad.Set = 0; pad.Act = false; }
+        public static void Hold(ref Pad pad) { pad.Row = pad.Change = pad.Point = pad.Set = 0; pad.Act = false; pad.Blow = Vector2.zero; }
 
         void Hear() { Happened.AddRange(Game.Moments); Game.Moments.Clear(); }
 
@@ -135,6 +159,9 @@ namespace Fold.Sim
             // This player's own things: the host only knows what they were a moment ago.
             bool own = Game.Phase == phase && phase < Phase.Tally && !Game.Seats[1].Toss.Done;
             if (own) Game.Seats[1] = mine;
+            // Their gusts too. Until the host has heard of the last one, its plane is on another way than theirs really is.
+            bool unheard = !own && Game.Phase == phase && phase == Phase.Air && mine.Toss.Done && mine.Breath.Last.Tick > Game.Seats[1].Breath.Last.Tick && now - mine.Breath.Last.Tick < Doubt;
+            if (unheard) Game.Seats[1].Breath = mine.Breath;
             if (on)
             {
                 Game.Remote = true; // nobody's keys: only the planes and the clock run on
@@ -143,13 +170,14 @@ namespace Fold.Sim
                 Game.Remote = false;
             }
             if (own) Game.Seats[1] = mine;
+            if (unheard && Game.Phase == phase) Game.Again(1, b, now);
             Game.Moments.Clear();
 
             // What the other player did can't be foreseen: it is noticed here. So is anything that went another way than it did here.
             Notice(0, one, Game.Seats[0], Happened, a.Body.At);
             if (Game.Phase != phase) Happened.Add(new Moment { Kind = Happening.Opened, Who = -1, What = (int)Game.Phase });
             if (!mine.Toss.Done && Game.Seats[1].Toss.Done) Happened.Add(new Moment { Kind = Happening.Thrown, Who = 1, At = Game.Hand(1), What = Game.Seats[1].Toss.Power });
-            Went(0, a); Went(1, b);
+            Went(0, a, Game.Planes[0], Happened); Went(1, b, Game.Planes[1], Happened);
         }
 
         static void Notice(int p, in Seat was, in Seat s, List<Moment> to, Vector3 at)
@@ -160,12 +188,13 @@ namespace Fold.Sim
             if (s.Done != was.Done && !s.Toss.Done && !s.Winding) Tell(s.Done ? Happening.Done : Happening.Undone, 0f);
             if (s.Winding && !was.Winding) Tell(Happening.Winding, 0f);
             if (s.Toss.Done && !was.Toss.Done) Tell(Happening.Thrown, s.Toss.Power);
+            if (s.Breath.Blown > was.Breath.Blown) Tell(Happening.Blown, s.Breath.Blown);
         }
 
-        void Went(int p, in Plane was)
+        /// <summary>What happened to a plane that is somewhere else than was thought.</summary>
+        static void Went(int p, in Plane was, Plane now, List<Moment> to)
         {
-            var now = Game.Planes[p];
-            void Tell(Happening kind, float what) => Happened.Add(new Moment { Kind = kind, Who = p, At = now.Body.At, What = what });
+            void Tell(Happening kind, float what) => to.Add(new Moment { Kind = kind, Who = p, At = now.Body.At, What = what });
             if (now.Loops > was.Loops) Tell(Happening.Loop, now.Loops);
             if (now.Rolls > was.Rolls) Tell(Happening.Roll, now.Rolls);
             if (now.Shaves > was.Shaves) Tell(Happening.Shave, now.Shaves);

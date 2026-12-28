@@ -29,6 +29,8 @@ namespace Fold.Sim
         readonly City city;
         readonly Wind wind;
         readonly float start;
+        readonly Vector3 way; // of a gust, and when it is blown
+        readonly float blown;
         int steps, stalled;
         float tipped, far, settled = -1f, settledFor, nose = 2f; // nose: which way it pointed when it first went over
         Vector3 last;
@@ -52,13 +54,24 @@ namespace Fold.Sim
             Plane = Flier.Throw(hand, toss.Yaw, toss.Pitch, toss.Power);
         }
 
+        /// <summary>The rest of a flight, from here: what if they blew this way in so many seconds?</summary>
+        public Trial(Craft craft, City city, Wind wind, in Plane from, int tick, Vector3 way, float blown)
+        {
+            Craft = craft; this.city = city; this.wind = wind; this.way = way; this.blown = blown;
+            start = tick * Rules.Dt * Rules.Pace;
+            Plane = from;
+        }
+
+        /// <summary>How many it has taken so far.</summary>
+        public int Steps => steps;
+
         public void Run(int count)
         {
             for (; count > 0 && !Done; count--)
             {
                 steps++;
                 float t = steps * Dt;
-                Flier.Step(ref Plane, Craft, city, wind, start + t * Rules.Pace, Dt, false, 0, null);
+                Flier.Step(ref Plane, Craft, city, wind, start + t * Rules.Pace, Dt, false, 0, null, way == Vector3.zero ? default : Puff.Blows(way, t - blown));
                 if (city != null) { Done = Plane.State == State.Down || t > Rules.FlySeconds; continue; }
                 Watch(t);
             }
