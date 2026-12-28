@@ -293,6 +293,7 @@ public partial class GameManager
                 bool steered = ours && InDen && over == Over.None && phase != Phase.Connecting;
                 Vector2 stick = steered && g.Now != Doing.Dressing && g.Now != Doing.Reading && g.Now != Doing.Arcade && shot != DenRoom.Shot.Tv ? WalkFor(p) : Vector2.zero;
                 if (Mine(p)) stick = Gesturing(p, g, steered, stick);
+                g.Sprints = steered && Controls.LocalSprint(Devices(p));
                 if (p == Me && InDen) stick = Strolling(g, stick, dt);
                 if (homeward[p]) Leave(g);
                 else if (p == 1 && rival == Rival.Bot) party.Lead(g);
@@ -493,8 +494,8 @@ public partial class GameManager
             if (!Mine(p) || !g.Here || homeward[p] || wheel[p]) continue;
             if (g.Now == Doing.Dressing) { WardrobeKeys(p); continue; }
             if (g.Lens != Lens.None) { CameraKeys(p, g); continue; }
-            if (Pictured(p, g) && Controls.InfoPressed(Devices(p))) { OpenDoor(p); return; }
-            if (Arranges(p, g) && Controls.InfoPressed(Devices(p))) { OpenArrange(p); return; }
+            if (Pictured(p, g) && Controls.StandingInfoPressed(Devices(p))) { OpenDoor(p); return; }
+            if (Arranges(p, g) && Controls.StandingInfoPressed(Devices(p))) { OpenArrange(p); return; }
             if (g.Now == Doing.Reading) { if (g.Clock > 0.3f && Controls.LocalPressed(Devices(p), Controls.Action)) g.StandUp(); continue; } // not yet, or not any more
             if (g.Now == Doing.Arcade) { if (Controls.LocalAway(Devices(p))) g.Set(Doing.Free); continue; } // see StepArcade
             if (shot == DenRoom.Shot.Tv) continue; // see TvStep
