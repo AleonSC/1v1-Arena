@@ -40,8 +40,13 @@ namespace Bmx.Sim
 
         public void Step(in Stick a, in Stick b)
         {
-            if (Over) return;
             Tick++;
+            if (Over)
+            {
+                // Nothing counts any more, but nobody freezes: they roll to a crawl
+                for (int p = 0; p < 2; p++) One(p, new Stick { Move = new Vector2(0f, R[p].State == State.Ride ? -1f : 0f) });
+                return;
+            }
             Clock();
             for (int p = 0; p < 2; p++) One(p, p == 0 ? a : b);
             Touch();
@@ -101,8 +106,12 @@ namespace Bmx.Sim
             float dt = Rules.Dt;
             r.Safe = Mathf.Max(0f, r.Safe - dt); r.NoRail = Mathf.Max(0f, r.NoRail - dt); r.PopLeft = Mathf.Max(0f, r.PopLeft - dt);
             r.Swing = Mathf.MoveTowards(r.Swing, 0f, 560f * dt);
+            int pressed = now.Buttons & ~before.Buttons & (Stick.Bars | Stick.Whip | Stick.Super);
+            if (pressed != 0) { r.Next = (pressed & Stick.Bars) != 0 ? Stick.Bars : (pressed & Stick.Whip) != 0 ? Stick.Whip : Stick.Super; r.NextFor = 0f; }
+            else if (r.Next != 0 && (r.NextFor += dt) > Rules.Waits && !now.Has(r.Next)) r.Next = 0;
             if (r.State == State.Down)
             {
+                Tumble(ref r, dt);
                 if ((r.DownFor -= dt) <= 0f) GetUp(p);
                 return;
             }
@@ -120,7 +129,7 @@ namespace Bmx.Sim
                 else if (r.State == State.Air) Fly(p, d);
                 else if (r.State == State.Grind) Slide(p, d);
             }
-            if (r.State == State.Air) Hands(p, before);
+            if (r.State == State.Air) Hands(p);
 
             if (r.Linking && r.State == State.Ride && r.Combo && ((r.LinkLeft -= dt) <= 0f || Left <= 0f)) Bank(p);
         }
@@ -145,7 +154,10 @@ namespace Bmx.Sim
                 r.Yaw = Mathf.MoveTowardsAngle(r.Yaw, down, 420f * dt);
                 r.Speed = 1.6f;
                 t = Along(r.Yaw, n);
+                r.PopLeft = 0f;
             }
+            // Let go too early on the way up: it isn't lost, but there's less of it
+            if (t.y >= 0.2f && r.PopLeft > 0f && r.PopLeft < 0.05f) { r.PopLeft = 0.05f; r.Pop = Mathf.Min(r.Pop, Rules.EarlyPop); }
 
             // Off the top of something the ground falls away quicker than the bike does. It looks a hand's breadth ahead for that: right at the edge the ground no longer says how steep the ramp was.
             var last = r.Vel;
@@ -262,19 +274,20 @@ namespace Bmx.Sim
 
         // ---------------------------------------------------------------- in the air
 
-        void Hands(int p, in Stick before)
+        void Hands(int p)
         {
             ref var r = ref R[p];
             var now = r.Held;
             float dt = Rules.Dt;
             if (Mathf.Abs(now.Move.y) < 0.35f) r.Free = true;
 
-            float turn = Mathf.Abs(now.Move.x) > 0.35f && r.AirTime > 0.1f ? now.Move.x : 0f;
+            // A thumb is never quite straight: only what's clearly meant counts
+            float wide = Mathf.Abs(now.Move.x), tall = Mathf.Abs(now.Move.y);
+            float turn = wide > 0.35f && wide > tall * 0.55f && r.AirTime > 0.1f ? now.Move.x : 0f;
             Whirl(ref r.Spin, ref r.SpinV, turn * Rules.Spin, 180f, Rules.Spin, dt);
-            float over = r.Free && Mathf.Abs(now.Move.y) > 0.35f ? -now.Move.y : 0f; // pull back: a backflip
+            float over = r.Free && tall > 0.35f && tall > wide * 0.55f ? -now.Move.y : 0f; // pull back: a backflip
             Whirl(ref r.Flip, ref r.FlipV, over * Rules.Flip, 360f, Rules.Flip, dt);
 
-            int pressed = now.Buttons & ~before.Buttons;
             if (r.Trick != Trick.None) r.TrickAt += dt;
             if (r.Trick == Trick.Bars && r.TrickAt >= Rules.Barspin) { r.Barspins++; r.Trick = Trick.None; }
             if (r.Trick == Trick.Whip && r.TrickAt >= Rules.Tailwhip) { r.Whips++; r.Trick = Trick.None; }
@@ -283,15 +296,16 @@ namespace Bmx.Sim
             if (r.Stretch >= 0.99f) r.Supers += dt;
             if (r.Trick == Trick.Super && !out_ && r.Stretch <= 0f) r.Trick = Trick.None;
 
-            // Held on for a moment: a press while the last one is still going on starts the next
-            if (r.Trick == Trick.None)
-            {
-                int want = pressed != 0 ? pressed : r.TrickAt > 0f ? now.Buttons & (Stick.Bars | Stick.Whip) : 0;
-                r.TrickAt = 0f;
-                if ((want & Stick.Bars) != 0) { r.Trick = Trick.Bars; Say(Happening.Bars, p); }
-                else if ((want & Stick.Whip) != 0) { r.Trick = Trick.Whip; Say(Happening.Whip, p); }
-                else if ((want & Stick.Super) != 0) { r.Trick = Trick.Super; Say(Happening.Super, p); }
-            }
+            // One press, one trick. What was asked for on the ramp or during the last one begins now, if there's still time for it
+            if (r.Trick != Trick.None) return;
+            r.TrickAt = 0f;
+            if (r.Next == 0 || r.Next == Stick.Super && !now.Has(Stick.Super)) return;
+            float takes = r.Next == Stick.Bars ? Rules.Barspin * Rules.TrickSlack : r.Next == Stick.Whip ? Rules.Tailwhip * Rules.TrickSlack : Rules.Reach * 2f;
+            if (r.NextFor > 0f && r.AirLong - r.AirTime < takes + 0.05f) return;
+            if (r.Next == Stick.Bars) { r.Trick = Trick.Bars; Say(Happening.Bars, p); }
+            else if (r.Next == Stick.Whip) { r.Trick = Trick.Whip; Say(Happening.Whip, p); }
+            else { r.Trick = Trick.Super; Say(Happening.Super, p); }
+            r.Next = 0;
         }
 
         /// <summary>Turns as long as it's asked to, then comes to rest at the next place where it could land.</summary>
@@ -346,7 +360,7 @@ namespace Bmx.Sim
             r.State = State.Ride;
             r.Vel = Along(r.Yaw, n) * r.Speed;
             r.Swing = (halves & 1) != 0 ? 180f : 0f;
-            r.Trick = Trick.None; r.Stretch = 0f;
+            r.Trick = Trick.None; r.Stretch = 0f; r.Next = 0;
             r.Linking = true; r.LinkLeft = Rules.Link;
             Say(sloppy ? Happening.Sloppy : Happening.Land, p, Mathf.RoundToInt(r.AirTime * 100f));
         }
@@ -372,7 +386,7 @@ namespace Bmx.Sim
                 r.State = State.Grind; r.Rail = i; r.RailAt = s; r.RailWay = Mathf.Sign(along); r.RailTime = 0f;
                 r.Speed = Mathf.Max(6f, go.magnitude);
                 r.Pos = at; r.Yaw = YawOf(way * r.RailWay); r.Vel = way * (r.RailWay * r.Speed);
-                r.Trick = Trick.None; r.Stretch = 0f; r.Linking = false; r.Crouch = 0f;
+                r.Trick = Trick.None; r.Stretch = 0f; r.Next = 0; r.Linking = false; r.Crouch = r.PopLeft = 0f;
                 Say(Happening.Grind, p, i);
                 return true;
             }
@@ -412,8 +426,27 @@ namespace Bmx.Sim
             r.Vel = new Vector3(r.Vel.x, 0f, r.Vel.z) * 0.4f;
             int lost = r.Worth;
             Clear(ref r);
-            r.Trick = Trick.None; r.Stretch = 0f; r.Crouch = r.PopLeft = 0f;
+            r.Trick = Trick.None; r.Stretch = 0f; r.Next = 0; r.Crouch = r.PopLeft = 0f;
             Say(Happening.Crash, p, lost);
+        }
+
+        /// <summary>From wherever it was they drop to the ground and slide to a stop, and down off the wall if they fell there.</summary>
+        static void Tumble(ref Rider r, float dt)
+        {
+            var inward = Park.In(r.Pos.x, r.Pos.z);
+            float need = Park.Wall.Long + 0.5f - Park.Inside(r.Pos.x, r.Pos.z);
+            if (need > 0f)
+            {
+                r.Vel += inward * Mathf.Max(0f, -Vector3.Dot(r.Vel, inward));
+                r.Pos += inward * Mathf.Min(need, Rules.Slither * dt);
+                r.Yaw = Mathf.MoveTowardsAngle(r.Yaw, YawOf(inward), 200f * dt);
+            }
+            r.Vel.y -= Rules.Gravity * dt;
+            r.Pos += r.Vel * dt;
+            float ground = Park.Height(r.Pos);
+            if (r.Pos.y > ground + 0.08f) return;
+            r.Pos.y = ground;
+            r.Vel = new Vector3(r.Vel.x, 0f, r.Vel.z) * Mathf.Exp(-3.5f * dt);
         }
 
         void GetUp(int p)
@@ -455,7 +488,7 @@ namespace Bmx.Sim
 
         // ---------------------------------------------------------------- online
 
-        public const int Size = 10 + 2 * 61;
+        public const int Size = 10 + 2 * 63;
 
         public void Sync(Tape t)
         {

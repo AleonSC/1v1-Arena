@@ -13,7 +13,7 @@ namespace Bmx.Sim
         public const float Gravity = 11f, Climb = 0.55f; // on a ramp it pulls only this much of that, so speed lasts
 
         // Getting off the ground
-        public const float Hop = 4.6f, Pop = 1.9f, Charge = 0.4f, PopLasts = 0.22f; // a jump on the flat, what it adds at the top of a ramp, how long to crouch for all of it
+        public const float Hop = 4.6f, Pop = 1.9f, Charge = 0.4f, PopLasts = 0.22f, EarlyPop = 0.5f; // a jump on the flat, what it adds at the top of a ramp, how long to crouch for all of it, how long letting go counts, and what's left of it at the lip if that was too early
         public const float Glued = 0.3f; // shorter flights than this aren't any
         public const float Inward = 0.5f, Lift = 0.94f; // off the wall: how fast back in, and how much of the speed goes up
 
@@ -22,6 +22,7 @@ namespace Bmx.Sim
         public const float Barspin = 0.45f, Tailwhip = 0.72f, Reach = 0.22f; // how long they take; Reach: out to a superman, and back again
         public const float FlipSlack = 52f, SpinSlack = 58f, Sloppy = 30f; // off by more: down you go. By more than Sloppy: half the points
         public const float TrickSlack = 0.86f; // so much of a trick is enough
+        public const float Waits = 0.3f; // a press that comes too early, on the ramp or during another trick, counts for so long, or as long as it's held
 
         // Rails
         public const float Near = 0.75f, Below = 0.45f, Above = 0.5f, GrindSpeed = 7.5f, OffRail = 2.6f, OffHop = 5.4f;
@@ -36,6 +37,7 @@ namespace Bmx.Sim
 
         // Going down
         public const float Down = 1.7f, Safe = 3f; // on the floor, and how long nobody can knock you over afterwards
+        public const float Slither = 3.4f; // how fast they come sliding down off the wall
         public const float Touch = 1.05f, TouchHigh = 1.3f, Faster = 1.2f, Taken = 0.5f; // how close is a hit, by how much the winner has to be faster, and what they get of the other's combo
     }
 }

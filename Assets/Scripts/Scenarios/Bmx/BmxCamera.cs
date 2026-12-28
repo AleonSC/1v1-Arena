@@ -9,7 +9,7 @@ namespace Bmx
         readonly int player;
         readonly BmxPage page;
         Vector3 back, eye, look;
-        float yaw, wide = 62f, intro, far = 4.6f, high = 1.9f, tour, hurt;
+        float yaw, wide = 62f, intro, far = 4.6f, high = 1.9f, tour, hurt, lap;
         bool placed;
 
         public readonly Camera Camera;
@@ -28,7 +28,7 @@ namespace Bmx
             page.Stage = stage;
         }
 
-        public void Reset() { placed = false; intro = 0f; }
+        public void Reset() { placed = false; intro = lap = 0f; }
 
         static float Ease(float speed, float dt) => 1f - Mathf.Exp(-speed * dt);
 
@@ -60,7 +60,7 @@ namespace Bmx
             float round = 0f;
             if (stage == 1) { intro = 0f; round = player == 0 ? 150f : -150f; }
             else if (intro < 1f) { intro = Mathf.MoveTowards(intro, 1f, dt * 1.3f); round = (player == 0 ? 150f : -150f) * (1f - Mathf.SmoothStep(0f, 1f, intro)); }
-            if (won) round += Mathf.Repeat(Time.time * 40f, 360f);
+            if (won) round += lap += 40f * dt; // from behind them, all the way round
             back = Quaternion.AngleAxis(yaw + round, Vector3.up) * Vector3.back;
             var spot = at + back * far + Vector3.up * high;
             // This side of the lip, and over whatever is there

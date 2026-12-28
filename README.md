@@ -688,6 +688,7 @@ Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it f
 
 - **It pedals by itself.** Ride at anything: walls, box, spine, volcano and rolls all send you up. Crouch on the way up and let go at the top for more height.
 - **Landing:** let go and spins and flips come to rest by themselves. The bar at the bottom is how long you're still in the air. A flip, tailwhip, barspin or superman that isn't finished by then is a fall, and the combo is gone. Landing a little crooked is sloppy: half the points.
+- **One press, one trick.** Press again during one and the next follows straight after it, if there's still time. A press on the way up the ramp counts too.
 - **Combos:** different tricks multiply, up to x8. It goes on as long as you take off again before the green line runs out. Then it's yours.
 - **The same trick** again is worth less each time, as long as it's among your last eight.
 - **Rails** you grind by jumping onto them, there's no balancing. Jump again to hop off. The rainbow over the box is worth twice as much.
@@ -1989,6 +1990,7 @@ All in `Scenarios/Bmx/Sim/Rules.cs`:
 - `Cruise`, `Sprint`, `Climb`, `Turn` — riding
 - `Gravity`, `Hop`, `Pop`, `Lift` — how high it goes
 - `Spin`, `Flip`, `Barspin`, `Tailwhip`, `Reach` — how quick tricks are
+- `EarlyPop`, `Waits` — what's left of a jump or a trick that was pressed too early
 - `FlipSlack`, `SpinSlack`, `Sloppy`, `TrickSlack` — how forgiving a landing is
 - `HalfTurn` to `AirSecond` — what everything is worth. `Link` — how long until a combo is yours, `Stale` — how quickly a trick gets old
 - `Hot`, `HotLasts` — the gold spot

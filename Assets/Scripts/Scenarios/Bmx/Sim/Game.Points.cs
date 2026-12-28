@@ -43,6 +43,7 @@ namespace Bmx.Sim
 
         void Add(int p, Kind kind, float points, bool gold, int turns = 0, int flips = 0)
         {
+            if (Over) return;
             ref var r = ref R[p];
             points *= gold ? Rules.Hot : 1f;
             if (kind != Kind.Air)
@@ -60,6 +61,7 @@ namespace Bmx.Sim
 
         void Bank(int p)
         {
+            if (Over) return;
             ref var r = ref R[p];
             int got = r.Worth;
             r.Score += got;

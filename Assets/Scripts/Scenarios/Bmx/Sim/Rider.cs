@@ -39,6 +39,8 @@ namespace Bmx.Sim
         public Trick Trick;
         public float TrickAt, Stretch; // how long that has been going on, and how far out a superman is
         public Spot From;
+        public int Next; // a trick that was asked for and hasn't begun yet
+        public float NextFor; // since when
         public int Whips, Barspins; // done since the last time the wheels touched anything
         public float Supers; // seconds stretched out
 
@@ -103,7 +105,7 @@ namespace Bmx.Sim
             t.Do(ref State); Do(t, ref Pos); Do(t, ref Vel); t.Do(ref Yaw); t.Do(ref Speed); t.Do(ref Held.Move); t.Do(ref Held.Buttons);
             t.Do(ref Crouch); t.Do(ref Pop); t.Do(ref PopLeft); t.Do(ref Swing);
             t.Do(ref AirTime); t.Do(ref AirLong); Do(t, ref FromAhead); Do(t, ref FromUp); Do(t, ref ToAhead); Do(t, ref ToUp); t.Do(ref Wall); t.Do(ref Free); t.Do(ref Round);
-            t.Do(ref Spin); t.Do(ref SpinV); t.Do(ref Flip); t.Do(ref FlipV); t.Do(ref Trick); t.Do(ref TrickAt); t.Do(ref Stretch); t.Do(ref From); t.Do(ref Whips); t.Do(ref Barspins); t.Do(ref Supers);
+            t.Do(ref Spin); t.Do(ref SpinV); t.Do(ref Flip); t.Do(ref FlipV); t.Do(ref Trick); t.Do(ref TrickAt); t.Do(ref Stretch); t.Do(ref From); t.Do(ref Next); t.Do(ref NextFor); t.Do(ref Whips); t.Do(ref Barspins); t.Do(ref Supers);
             t.Do(ref Rail); t.Do(ref RailAt); t.Do(ref RailWay); t.Do(ref RailTime); t.Do(ref NoRail);
             t.Do(ref Score); t.Do(ref Best); t.Do(ref Times); t.Do(ref Pot); t.Do(ref LinkLeft); t.Do(ref Kinds); t.Do(ref OldA); t.Do(ref OldB); t.Do(ref Linking);
             t.Do(ref DownFor); t.Do(ref Safe); t.Do(ref Falls);

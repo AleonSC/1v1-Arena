@@ -16,7 +16,8 @@ namespace Bmx
         readonly Quaternion[] turned = { Quaternion.identity, Quaternion.identity };
         // How a bike was drawn last, before and after easing, and how far that still is from how it stands
         readonly Quaternion[] raw = { Quaternion.identity, Quaternion.identity }, seen = { Quaternion.identity, Quaternion.identity }, ease = { Quaternion.identity, Quaternion.identity };
-        readonly State[] was = new State[2];
+        readonly State[] was = new State[2], drawn = new State[2];
+        readonly Vector3[] middle = new Vector3[2]; // where the middle of the bike was last, without the slide
         readonly float[] spark = new float[2];
 
         public BmxView(Transform parent)
@@ -30,13 +31,13 @@ namespace Bmx
         public Camera Eye(int p) => eyes[p].Camera;
         public void Free() { stage.Free(); foreach (var t in trails) t.Free(); }
 
-        public void Reset(Game g) { Before(g); stage.Clear(); for (int p = 0; p < 2; p++) { slide[p] = Vector3.zero; raw[p] = seen[p] = g.R[p].Turned(); ease[p] = Quaternion.identity; bikes[p].Reset(); eyes[p].Reset(); trails[p].Clear(); } }
+        public void Reset(Game g) { Before(g); stage.Clear(); for (int p = 0; p < 2; p++) { slide[p] = Vector3.zero; raw[p] = seen[p] = g.R[p].Turned(); ease[p] = Quaternion.identity; bikes[p].Reset(); eyes[p].Reset(); trails[p].Clear(); drawn[p] = g.R[p].State; g.R[p].Stand(out _, out var up); middle[p] = g.R[p].Pos + up * BmxBike.Half; } }
 
         /// <summary>Right before every step: where everything is drawn from.</summary>
         public void Before(Game g) { for (int p = 0; p < 2; p++) { from[p] = g.R[p].Pos; turned[p] = g.R[p].Turned(); was[p] = g.R[p].State; } }
 
         /// <summary>Joiner: the host says it's a bit further over there. It slides over, not jumps.</summary>
-        public void Corrected(int p, Vector3 by) { if (by.sqrMagnitude < 16f) slide[p] -= by; }
+        public void Corrected(int p, Vector3 by) { if (by.sqrMagnitude < 16f) { slide[p] -= by; middle[p] += by; } }
 
         public void Happen(Game g, in Moment m)
         {
@@ -74,16 +75,24 @@ namespace Bmx
                 ref var r = ref g.R[p];
                 slide[p] *= Mathf.Exp(-7f * dt);
                 bool jump = (r.Pos - from[p]).sqrMagnitude > 4f; // got up somewhere else
-                var at = (jump ? r.Pos : Vector3.Lerp(from[p], r.Pos, between)) + slide[p];
+                var at = jump ? r.Pos : Vector3.Lerp(from[p], r.Pos, between);
+                r.Stand(out _, out var up);
+                // Onto a rail, off a wall, shoulder to shoulder: wherever the game puts it at once, it slides over there instead
+                var mid = at + up * BmxBike.Half;
+                var skip = mid - middle[p] - r.Vel * dt;
+                if (jump) slide[p] = Vector3.zero;
+                else if (dt > 0f && skip.magnitude > 0.04f + 1.5f * dt) slide[p] -= skip;
+                middle[p] = mid;
+                at += slide[p];
                 var turn = was[p] == r.State ? Quaternion.Slerp(turned[p], r.Turned(), between) : r.Turned();
                 // Off a lip, onto a rail or onto the floor the bike would stand differently at once: it comes round to that instead
                 if (jump) ease[p] = Quaternion.identity;
-                else if (Quaternion.Angle(raw[p], turn) > 20f * Mathf.Max(1f, dt * 60f)) ease[p] = seen[p] * Quaternion.Inverse(turn);
-                raw[p] = turn;
-                ease[p] = Quaternion.Slerp(ease[p], Quaternion.identity, 1f - Mathf.Exp(-11f * dt));
+                else if (drawn[p] != r.State || Quaternion.Angle(raw[p], turn) > 1.5f + 800f * dt) ease[p] = seen[p] * Quaternion.Inverse(turn);
+                raw[p] = turn; drawn[p] = r.State;
+                float left = Quaternion.Angle(ease[p], Quaternion.identity);
+                ease[p] = Quaternion.RotateTowards(ease[p], Quaternion.identity, Mathf.Min(left * (1f - Mathf.Exp(-11f * dt)), 700f * dt));
                 turn = seen[p] = ease[p] * turn;
-                r.Stand(out _, out var up);
-                bikes[p].Draw(r, at, turn, up, dt);
+                bikes[p].Draw(r, at + up * BmxBike.Half, turn, (between - 1f) * Rules.Dt, dt);
                 trails[p].Draw(bikes[p].Hub, r.State == State.Air && r.AirLong > 0.5f || r.State == State.Grind, dt);
                 eyes[p].Draw(r, at, stage, g.Over && g.Winner == p, dt);
                 if (r.State == State.Grind && Time.timeScale > 0f && (spark[p] -= dt) < 0f)

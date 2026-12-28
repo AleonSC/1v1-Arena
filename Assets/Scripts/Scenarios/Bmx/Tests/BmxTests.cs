@@ -220,6 +220,65 @@ namespace Bmx.Tests
             Assert.AreEqual(1, kind == Kind.Bars ? g.R[0].Barspins : g.R[0].Whips);
         }
 
+        [TestCase(Stick.Bars)]
+        [TestCase(Stick.Whip)]
+        public void HoldingTheButtonIsStillOneTrick(int button)
+        {
+            OnWall(out var g);
+            Until(g, () => g.R[0].State != State.Air, Do(buttons: button));
+            Assert.AreEqual(State.Ride, g.R[0].State);
+            Assert.AreEqual(1, g.R[0].Barspins + g.R[0].Whips);
+        }
+
+        [Test]
+        public void APressDuringATrickStartsTheNextOne()
+        {
+            OnWall(out var g);
+            g.Step(Do(buttons: Stick.Whip), None);
+            Until(g, () => g.R[0].TrickAt > Rules.Tailwhip - 0.2f);
+            g.Step(Do(buttons: Stick.Bars), None);
+            Until(g, () => g.R[0].State != State.Air);
+            Assert.AreEqual(1, g.R[0].Whips);
+            Assert.AreEqual(1, g.R[0].Barspins);
+        }
+
+        [Test]
+        public void ASupermanHeldFromTheRampOnBeginsInTheAir()
+        {
+            var g = At(0f, 10f, 0f, 11f);
+            Until(g, () => g.R[0].Pos.y > 1.6f);
+            Until(g, () => g.R[0].State == State.Air && g.R[0].Stretch > 0.9f, Do(buttons: Stick.Super));
+            Assert.AreEqual(Trick.Super, g.R[0].Trick);
+        }
+
+        [Test]
+        public void KnockedOutOfTheAirTheyComeDown()
+        {
+            OnWall(out var g);
+            Until(g, () => g.R[0].Vel.y < 1f);
+            g.R[0].Safe = 0f; g.R[1] = g.R[0];
+            g.R[1].Pos += Vector3.right * 0.3f; g.R[1].Vel = Vector3.right * 14f;
+            g.Step(None, None);
+            Assert.AreEqual(State.Down, g.R[0].State);
+            Assert.Greater(g.R[0].Pos.y, Park.Height(g.R[0].Pos) + 1f);
+            Until(g, () => g.R[0].DownFor < 0.5f);
+            Assert.AreEqual(Park.Height(g.R[0].Pos), g.R[0].Pos.y, 0.09f);
+        }
+
+        [Test]
+        public void AfterTheEndTheyRollOnButNothingCounts()
+        {
+            var g = At(0f, -5f, 0f, 9f);
+            g.R[0].Score = 100; g.Left = 0.01f;
+            Until(g, () => g.Over);
+            var at = g.R[0].Pos;
+            for (int i = 0; i < 90; i++) g.Step(Do(0f, 1f, Stick.All), None);
+            Assert.Greater((g.R[0].Pos - at).magnitude, 1f);
+            Assert.Less(g.R[0].Speed, 4f);
+            Assert.AreEqual(100, g.R[0].Score);
+            Assert.AreEqual(0, g.Winner);
+        }
+
         [Test]
         public void ItCountsOnceYouHaveRiddenOn()
         {
