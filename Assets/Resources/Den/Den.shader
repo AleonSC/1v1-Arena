@@ -8,7 +8,7 @@ Shader "Arena/Den"
         _Main ("Texture, smoothness in alpha", 2D) = "gray" {}
         _Bumps ("Bumps", 2D) = "bump" {}
         _Look ("Smoothness, metal, texture (0 painted round grey, 1 a picture, 2 where the trim goes), kind (0 solid, 1 shines, 2 lamp shade, 3 cut out, 4 what's outside)", Vector) = (0.5, 0, 0, 0)
-        _Still ("Part of the room", Float) = 0
+        _Still ("Part of the room: 1 baked, 0.3 the bedroom, 0.2 what stands in there, 0 everything else", Float) = 0
         _Tint ("Tint", Color) = (1, 1, 1, 1)
         _Trim ("Second tint", Color) = (1, 1, 1, 1)
         _Glow ("Extra glow, and how strong lamps are", Color) = (0, 0, 0, 1)
@@ -91,7 +91,7 @@ Shader "Arena/Den"
                     {
                         half on = saturate(_DenMood.z * 4) * (0.55 + 0.35 * _DenMood.z); // however far it's turned down, bright enough for PostFx to make it glow (see DenRoom.Eye)
                         half3 weave = lerp(1, Lin(tex.rgb) * 4.6, 0.3), bulb = i.color.rgb / max(max(i.color.r, max(i.color.g, i.color.b)), 0.01); // a dark shade glows too, in its own colour
-                        return Out(weave * (bulb * half3(1.4, 0.88, 0.80) * on + i.color.rgb * (Baked(i.uv.zw, i.world, i.normal) * 0.1 + 0.03)), 1);
+                        return Out(weave * (bulb * half3(1.4, 0.88, 0.80) * on + i.color.rgb * ((_Still > 0.5 ? Baked(i.uv.zw, i.world, i.normal) : AirLight(i.world, i.normal)) * 0.1 + 0.03)), 1);
                     }
                     if (_Look.w > 3.5) return Out(Outside(_Main, i.world, normalize(i.normal), i.color) * _Glow.a, 1);
                     clip(tex.a - 0.5);
@@ -113,8 +113,16 @@ Shader "Arena/Den"
                 if (_DenStage.x > 2.5) return Out(Calm(InShop(i.world, n, view, diff, spec, smooth)) + Lin(_Glow.rgb), 1); // out shopping
                 if (_DenStage.x > 1.5) return Out(Calm(InHouse(i.world, n, view, diff, spec, smooth)) + Lin(_Glow.rgb), 1); // out playing, where the floor is lava
                 if (_DenStage.x > 0.5) return Out(Calm(OnStage(i.world, n, view, diff, spec, smooth)) + Lin(_Glow.rgb), 1); // before a match, not in the room at all
+                half shut = 1;
+                if (_Still > 0.1 && _Still < 0.5 && InBed(i.world))
+                {
+                    half shell = _Still > 0.25;
+                    shut = Corners(i.world, plain, shell) * Shade(i.world, plain);
+                    if (shell > 0.5) BedOpen = Behind(i.world + plain * 0.01, BED_LAMP_AT);
+                }
                 half3 light = _Still > 0.5 ? Baked(i.uv.zw, i.world, plain) : AirLight(i.world, n);
                 if (_Still < 0.5) light += half3(0.085, 0.07, 0.06) * _DenMood.x; // nobody gets lost in the dark
+                light *= shut;
                 // Every room behind a wall has a lamp of its own.
                 half low = i.world.z < NOOK.w, cook = i.world.x < BETWEEN && low < 0.5, deep = max(cook, low), back = low > 0.5 && (i.world.x < BESIDE.y || i.world.z < BATH_WALL);
                 float3 own = cook > 0.5 ? KITCHEN_LAMP_AT : back < 0.5 ? NOOK_LAMP_AT : i.world.x < BESIDE.x ? BED_LAMP_AT : i.world.x < BESIDE.y ? HALL_LAMP_AT : BATH_LAMP_AT;
@@ -139,7 +147,7 @@ Shader "Arena/Den"
                     c += spec * pow(s, 8 + 700 * smooth * smooth * smooth) * (0.15 + 4 * smooth * smooth) * saturate(dot(plain, to) * 4) * burn[k] * 2 / (0.5 + far);
                 }
                 // Guests stand out a little from what's behind them.
-                if (_Still < 0.5) c += diff * light * pow(1 - facing, 3) * 0.55;
+                if (_Still < 0.1) c += diff * light * pow(1 - facing, 3) * 0.55;
                 return Out(Calm(c) + Lin(_Glow.rgb), 1);
             }
             ENDCG

@@ -1,9 +1,7 @@
-"""The hallway behind the near wall, and what's off it: the bathroom on the left, whose door is ajar, the small bedroom on the right, and at the end the parents' door, which is shut.
+"""The hallway behind the near wall, and what's off it: the bathroom on the left, whose door is ajar, the bedroom on the right, and at the end the parents' door, which is shut.
 
-Four kinds of parts, for DenRoom.cs. Near_*: only there for a camera in one of the rooms, like the rest of that wall. Bed_*: the bedroom and its closet, also shown to whoever looks
-into it from outside, past where its near wall is missing. Hall_*: the carpets, which show whenever somebody of ours is back here. And the closet's door moves: it's a model of its own.
-
-The bedroom is bare on purpose: it's to be furnished by whoever plays.
+Three kinds of parts, for DenRoom.cs. Near_*: only there for a camera in one of the rooms, like the rest of that wall. Hall_*: the carpet, which shows whenever somebody of ours is back
+here. Bed_*: a stand-in for the bedroom, for the light alone. The real one is in bedroom.py, with the closet and its door: its walls can be moved, so its light can't be baked.
 """
 import random
 from base import *
@@ -17,7 +15,7 @@ HIGH, MID = 2.3, (X0 + X1) / 2
 THICK = 0.10  # the wall that the closet's door is in
 WOOD, SHUT, FIELD = '#efe7d2', '#dcd2ba', '#e8dfc8'  # door frames, doors, and what's raised on those
 BARE, CEILING = '#cdc6b6', '#e6dfce'
-BULB, DOME, GLOBE = (-3.46, 1.93, -3.96), (MID, 2.20, -4.35), (TX1 - 0.16, 1.86, -4.74)  # what lights the bedroom, the hallway and the bathroom
+BULB, DOME, GLOBE = (-3.76, 1.93, -4.36), (MID, 2.20, -4.35), (TX1 - 0.16, 1.86, -4.74)  # what lights the bedroom, the hallway and the bathroom
 AQUA, WHITEWARE, TILE, GROUT = '#7fb8b0', '#f3efe4', '#ece8dc', '#b9b4a6'
 GOLD = '#d9a441'
 
@@ -129,18 +127,55 @@ def Runner(m):
 
 # ---------------------------------------------------------------- the bedroom, and the closet in it
 
+def panelled(m, side, hole=None, high=0.86):
+    """What makes a plain wall look like somebody's house: grooved boards up to a rail, a tall skirting board, and a moulding under the ceiling."""
+    frame, length = side; keep, m.place = m.place, m.place @ frame; spans = [(0, hole[0] - 0.074), (hole[1] + 0.074, length)] if hole else [(0, length)]
+    def run(x0, x1, profile, mat, col):  # a profile (how far out, how high) along the wall
+        bm = bmesh.new(); ends = [[bm.verts.new((x, -d, z)) for d, z in profile] for x in (x0, x1)]
+        for a, b in zip(range(len(profile) - 1), range(1, len(profile))): bm.faces.new((ends[0][a], ends[1][a], ends[1][b], ends[0][b]))
+        m.add(bm, mat, col, smooth=1)
+    for x0, x1 in spans:
+        if x1 - x0 < 0.03: continue
+        n = max(1, round((x1 - x0) / 0.088)); w = (x1 - x0) / n; bm = bmesh.new(); xs = []
+        for k in range(n): xs += [(x0 + k * w, 0.004), (x0 + k * w + 0.005, 0.010), (x0 + (k + 1) * w - 0.012, 0.010), (x0 + (k + 1) * w - 0.009, 0.013), (x0 + (k + 1) * w - 0.005, 0.010)]  # each with a bead along its edge
+        xs.append((x1, 0.004)); low, top = [[bm.verts.new((x, -d, z)) for x, d in xs] for z in (0.10, high)]
+        for k in range(len(xs) - 1): bm.faces.new((low[k], low[k + 1], top[k + 1], top[k]))
+        m.add(bm, 'Paint', FIELD, smooth=1)
+        run(x0, x1, [(0.022, 0), (0.022, 0.105), (0.017, 0.118), (0.017, 0.124), (0.010, 0.136)], 'Paint', WOOD)
+        run(x0, x1, [(0.010, high - 0.030), (0.018, high - 0.024), (0.018, high - 0.006), (0.030, high), (0.034, high + 0.007), (0.030, high + 0.014), (0.0, high + 0.016)], 'Paint', WOOD)
+        for x in (x0, x1): m.box((x + (0.004 if x == x0 else -0.004), -0.008, (high + 0.10) / 2), (0.008, 0.016, high - 0.10), 'Paint', WOOD, smooth=1)
+    run(0, length, [(0.0, BTALL - 0.092), (0.010, BTALL - 0.088), (0.012, BTALL - 0.070), (0.026, BTALL - 0.052), (0.046, BTALL - 0.030), (0.052, BTALL - 0.018), (0.066, BTALL - 0.014), (0.066, BTALL)], 'Plaster', WOOD)
+    m.place = keep
+
+
+def plate(m, frame, x, z, kind):
+    """A socket for two plugs, or a light switch, on the wall."""
+    keep, m.place = m.place, m.place @ frame @ move(x, -0.0005, z); m.box((0, -0.003, 0), (0.072, 0.006, 0.116), 'Plastic', WHITEWARE, bevel=0.0025)
+    for s in (-1, 1): m.cyl((0, -0.0065, s * (0.0 if kind == 'socket' else 0.044)), 0.0032, 0.002, 'Steel', '#c4c8cb', rot=(90, 0, 0), seg=10)
+    if kind == 'socket':
+        for s in (-1, 1):
+            m.box((0, -0.0068, s * 0.0265), (0.034, 0.003, 0.030), 'Plastic', WOOD, bevel=0.001, seg=1)
+            for q in (-0.0065, 0.0065): m.box((q, -0.0085, s * 0.0265 + 0.004), (0.0022, 0.001, 0.009), 'Plastic', INK)
+            m.cyl((0, -0.0085, s * 0.0265 - 0.007), 0.0024, 0.001, 'Plastic', INK, rot=(90, 0, 0), seg=8)
+    else: m.box((0, -0.010, 0.004), (0.010, 0.016, 0.022), 'Plastic', WOOD, bevel=0.002, rot=(24, 0, 0))
+    m.place = keep
+
+
+def vent(m, frame, x, z, w=0.32, h=0.15):
+    """Warm air comes out of it."""
+    keep, m.place = m.place, m.place @ frame @ move(x, 0, z); m.box((0, -0.004, 0), (w - 0.02, 0.004, h - 0.02), 'Paint', INK)
+    for s in (-1, 1): m.box((0, -0.009, s * (h / 2 - 0.010)), (w, 0.014, 0.020), 'Paint', WOOD, bevel=0.003); m.box((s * (w / 2 - 0.010), -0.009, 0), (0.020, 0.014, h), 'Paint', WOOD, bevel=0.003); m.cyl((s * (w / 2 - 0.010), -0.0165, 0), 0.004, 0.002, 'Steel', '#c4c8cb', rot=(90, 0, 0), seg=10)
+    for k in range(7): m.box((0, -0.009, (k - 3) * (h - 0.045) / 7), (w - 0.03, 0.002, 0.016), 'Paint', WOOD, rot=(-38, 0, 0), smooth=1)
+    m.place = keep
+
+
+
 def Bedroom(m, block):
+    """Only what the light needs to come out of its door as it should. Its walls move and whoever lives there furnishes it, so the game builds it itself: see bedroom.py. DenRoom.cs never shows this part."""
     m.part = 'Bed'
-    plain(m, looks_out(BZ1, BX0, BX1), BTALL, BARE); plain(m, looks_right(BX0, BZ0, BZ1), BTALL, BARE, (CZ0 - BZ0, CZ1 - BZ0, CTOP)); plain(m, looks_left(BX1, BZ0, BZ1), BTALL, BARE, (BZ1 - WAY1, BZ1 - WAY0, WAYTOP))
+    plain(m, looks_out(BZ1, BX0, BX1), BTALL, BARE); plain(m, looks_right(BX0, BZ0, BZ1), BTALL, BARE); plain(m, looks_left(BX1, BZ0, BZ1), BTALL, BARE, (BZ1 - WAY1, BZ1 - WAY0, WAYTOP)); plain(m, looks_in(BZ0, BX0, BX1), BTALL, BARE)
     m.quad([spot(BX0, BZ1, BTALL), spot(BX0, BZ0, BTALL), spot(BX1, BZ0, BTALL), spot(BX1, BZ1, BTALL)][::-1], 'Plaster', CEILING)
-    lining(m, block, BX1, X0, WAY0, WAY1, WAYTOP); frame_round(m, block, BX1, WAY0, WAY1, WAYTOP, -1)
-    m.merge(Leaf(WAY1 - WAY0 - 0.02, WAYTOP - 0.02), Matrix.Translation(spot(BX1 - 0.045, WAY0 + 0.010)) @ turn(z=85), part='Bed')  # open, right back to the wall
-    # A bare bulb: that's all there is.
-    x, y, z = BULB; c = spot(x, z, 0); m.lathe([(0.045, 0), (0.045, 0.010), (0.012, 0.024), (0, 0.024)], 'Plastic', WHITEWARE, c=c + Vector((0, 0, BTALL)), rot=(180, 0, 0), seg=24); m.tube([c + Vector((0, 0, BTALL - 0.02)), c + Vector((0, 0, y + 0.10))], 0.0035, 'Plastic', INK, seg=8)
-    m.cyl(c + Vector((0, 0, y + 0.075)), 0.018, 0.055, 'Plastic', INK, seg=16, bevel=0.004); m.lathe([(0, -0.052), (0.018, -0.048), (0.032, -0.032), (0.036, -0.012), (0.030, 0.012), (0.018, 0.034), (0.015, 0.050)], 'Glow', '#ffe0ae', c=c + Vector((0, 0, y)), seg=24, caps=False, alpha=0.25)
-    m.part = 'Near'; plain(m, looks_in(BZ0, BX0, BX1), BTALL, BARE)
-    m.part = 'Hall'; m.quad([spot(BX0, BZ1, 0), spot(BX0, BZ0, 0), spot(BX1, BZ0, 0), spot(BX1, BZ1, 0)], 'Carpet', NEUTRAL, cuts=2)
-    m.part = 'Bed'; Closet(m, block)
+    m.quad([spot(BX0, BZ1, 0), spot(BX0, BZ0, 0), spot(BX1, BZ0, 0), spot(BX1, BZ1, 0)], 'Carpet', NEUTRAL, cuts=2)
     m.part = 'Body'
 
 
@@ -289,4 +324,4 @@ def Rooms(m, wall, block):
 def lights():
     """For light.py: [(set, kind, where, power, size, colour)], and the bathroom's, which is always on."""
     p = lambda q, down=0.0: spot(q[0], q[2], q[1] - down); warm = (1.0, 0.74, 0.46)
-    return [('lamps', 'POINT', p(BULB), 40, 0.040, warm), ('lamps', 'POINT', p(DOME, 0.03), 26, 0.090, warm)], p((GLOBE[0] - 0.05, GLOBE[1], GLOBE[2]))
+    return [('lamps', 'POINT', p(BULB), 60, 0.040, warm), ('lamps', 'POINT', p(DOME, 0.03), 26, 0.090, warm)], p((GLOBE[0] - 0.05, GLOBE[1], GLOBE[2]))

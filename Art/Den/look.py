@@ -9,7 +9,7 @@ VIEWS = {
     'nook': ((0.67, 2.25, -0.35), (0.67, 0.80, -3.3), 56), 'games': ((0.67, 1.35, -2.62), (0.67, 1.02, -3.95), 44),
     'tv': ((0.75, 1.05, 0.2), (0.75, 0.75, 2.2), 52), 'shelf': ((-0.9, 1.3, 0.35), (-1.0, 1.05, 2.4), 56), 'floor': ((0.5, 1.5, -1.2), (0.5, 0.0, 0.8), 56), 'corner': ((0.2, 1.7, -1.9), (2.6, 0.4, -0.6), 48), 'arcade': ((0.75, 1.45, -1.55), (2.6, 0.80, -1.95), 52), 'play': ((1.80, 1.20, -2.02), (2.388, 1.035, -2.02), 46),
     'hallway': ((-1.40, 1.70, -1.20), (-1.40, 1.08, -4.20), 54), 'bathroom': ((-1.62, 1.15, -5.10), (0.3, 0.75, -5.75), 60), 'doorway': ((-1.35, 1.15, -3.5), (-4.5, 0.95, -3.7), 66),  # down it, and through its doors
-    'bedroom': ((-3.46, 1.40, -7.22), (-3.46, 0.78, -2.99), 43), 'closet': ((-2.32, 1.38, -5.08), (-4.40, 0.74, -4.10), 46),  # as the game shows them, from outside and to whoever gets changed
+    'bedroom': ((-3.76, 1.62, -8.25), (-3.76, 0.72, -3.47), 46), 'plan': ((-3.76, 2.30, -7.55), (-3.76, 0.10, -4.95), 55), 'closet': ((-2.93, 1.40, -5.05), (-4.86, 0.72, -4.12), 46), 'nest': ((-2.45, 1.75, -5.85), (-4.3, 0.55, -3.6), 66),  # as the game shows them, from outside and to whoever gets changed
 }
 
 
@@ -67,7 +67,7 @@ if __name__ == '__main__':
     what = sys.argv[1:] or ['room']; samples = 24
     if what[-1].isdigit(): samples = int(what.pop())
     if what[0] in VIEWS:
-        scene(not any(w in ('room', 'kitchen', 'bedroom') for w in what), 'open' in what, 'fridge' in what, 'closet' in what, 'bedroom' in what); light(); what = [w for w in what if w != 'open']
+        scene(not any(w in ('room', 'kitchen', 'bedroom', 'plan') for w in what), 'open' in what, 'fridge' in what, 'closet' in what, 'bedroom' in what or 'plan' in what); light(); what = [w for w in what if w != 'open']
         for w in what:
             a, b, f = VIEWS[w]; size = (1280, 720) if len(what) == 1 else (800, 450)
             kit.render(os.path.join(WORK, w + '.png'), camera(a, b, f, size), size, samples, (0.012, 0.013, 0.02), exposure=0.6)

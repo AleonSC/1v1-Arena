@@ -82,6 +82,7 @@ public class DenImport : AssetPostprocessor
     {
         string path = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Art", "Den", "layout.json");
         File.WriteAllText(path, Floor.Json());
-        Debug.Log("1v1 Arena: wrote " + path);
+        File.WriteAllText(Path.Combine(Path.GetDirectoryName(path), "tracks.json"), Course.Json());
+        Debug.Log("1v1 Arena: wrote " + path + " and tracks.json");
     }
 }

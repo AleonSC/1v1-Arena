@@ -18,6 +18,17 @@ half4 _DenBox;        // the light that falls out of the fridge, and the microwa
 float _DenCount;      // how many of these there are
 float4 _DenBalls[28]; // heads, bodies and feet: middle and size. They keep the light off what's under them
 #include "DenAir.cginc"
+// The bedroom, whose walls can be moved, and what stands in it (DenLook.Bedroom): its left wall, its near one, and where its lamp hangs.
+float4 _DenBed;
+float _DenStands;     // how many of these there are
+float4 _DenStandAt[32], _DenStandHalf[32]; // the middle of a piece and which way it's turned (radians), and half its size
+float4 _DenGlowAt[8]; // the little lights they've put in it
+half4 _DenGlows[8];
+#undef BED_LAMP_AT
+#define BED_LAMP_AT float3(_DenBed.z, 1.93, _DenBed.w)
+#define BED_TOP 2.4
+#define BED_END -2.62 // its far wall, and its right one
+#define BED_SIDE -2.02
 #include "DenStage.cginc"
 #include "../Lava/LavaLight.cginc"
 
@@ -104,6 +115,67 @@ half Nook(float3 lamp, float3 p)
     return open;
 }
 
+// ---- The bedroom. Nothing in there is baked: anything can stand anywhere, so what it does to the light is worked out as it goes.
+
+bool InBed(float3 p) { return p.x < BESIDE.x && p.z < NOOK.w; }
+
+// p, as a piece sees it: from its middle, along its own sides.
+float3 Beside(float3 p, int i)
+{
+    float s = sin(_DenStandAt[i].w), c = cos(_DenStandAt[i].w);
+    float3 d = p - _DenStandAt[i].xyz;
+    return float3(d.x * c - d.z * s, d.y, d.x * s + d.z * c);
+}
+
+// How much of the light from all round is left. It gets darker towards a corner, and round what stands on the floor or up against a wall. shell: 1 on the room itself, 0 on
+// what stands in it, which only gets the shadow of what has been put on top of it.
+half Corners(float3 p, half3 n, half shell)
+{
+    half open = 1;
+    if (shell > 0.5)
+    {
+        float3 wall = float3(min(abs(p.x - _DenBed.x), abs(p.x - BED_SIDE)), min(p.y, abs(BED_TOP - p.y)), min(abs(p.z - _DenBed.y), abs(p.z - BED_END)));
+        half3 near = saturate(1 - wall / float3(0.55, 0.45, 0.55)), side = 1 - abs(n);
+        near *= near * side;
+        open = (1 - 0.34 * near.x) * (1 - 0.34 * near.y) * (1 - 0.34 * near.z);
+        if (p.x < _DenBed.x - 0.02) open *= 0.72; // in a nook, or the closet
+    }
+    for (int i = 0; i < (int)_DenStands; i++)
+    {
+        float3 half_ = _DenStandHalf[i].xyz, off = Beside(p, i), out_ = max(abs(off) - half_, 0);
+        if (shell < 0.5 && (off.y > -half_.y + 0.02 || n.y < 0.5)) continue;
+        float far = length(out_), reach = 0.10 + 0.24 * saturate(half_.y);
+        half k = saturate(1 - far / reach);
+        open *= 1 - 0.62 * k * k;
+    }
+    return open;
+}
+
+// What's left of a lamp's light behind the furniture. The longer its way through something, the darker: that's what makes the edges soft.
+half Behind(float3 p, float3 lamp)
+{
+    half open = 1;
+    for (int i = 0; i < (int)_DenStands; i++)
+    {
+        float3 a = Beside(p, i), b = Beside(lamp, i), way = b - a, half_ = _DenStandHalf[i].xyz * 0.94;
+        way = abs(way) < 1e-4 ? 1e-4 : way;
+        float3 t0 = (-half_ - a) / way, t1 = (half_ - a) / way, lo = min(t0, t1), hi = max(t0, t1);
+        float in_ = max(max(lo.x, max(lo.y, lo.z)), 0), out_ = min(min(hi.x, min(hi.y, hi.z)), 1);
+        open *= 1 - 0.72 * smoothstep(0, 0.30, (out_ - in_) * length(way)) * smoothstep(2.6, 0.4, in_ * length(way));
+    }
+    return open;
+}
+
+static half BedOpen = 1; // set before AirLight, by whatever knows that something is in the way
+
+// The lamps they've bought. Those don't care about the dimmer.
+half3 Glows(float3 p, half3 n)
+{
+    half3 c = 0;
+    for (int i = 0; i < 8; i++) c += _DenGlows[i].rgb * From(_DenGlowAt[i].xyz, p, n, 0.05);
+    return c;
+}
+
 // A light in a box that's open in front. within: what it does to whatever is in there too.
 half Boxed(float3 lamp, float3 p, half3 n, float4 hole, half within)
 {
@@ -152,9 +224,10 @@ half3 AirLight(float3 p, half3 n)
     half up = n.y * 0.5 + 0.5;
     half3 c = _DenPower.x * _DenWarm.rgb * (lerp(LAMPS_LOW, LAMPS_HIGH, up) + FLOOR_LAMP * (From(FLOOR_LAMP_AT, p, n, 0.12) * Nook(FLOOR_LAMP_AT, p)) + TABLE_LAMP * (From(TABLE_LAMP_AT, p, n, 0.12) * Nook(TABLE_LAMP_AT, p))
             + NOOK_LAMP * (From(NOOK_LAMP_AT, p, n, 0.12) * Nook(NOOK_LAMP_AT, p) * Under(NOOK_LAMP_AT, p)) + KITCHEN_LAMP * (From(KITCHEN_LAMP_AT, p, n, 0.12) * Nook(KITCHEN_LAMP_AT, p))
-            + HALL_LAMP * (From(HALL_LAMP_AT, p, n, 0.12) * Nook(HALL_LAMP_AT, p)) + BED_LAMP * (From(BED_LAMP_AT, p, n, 0.12) * Nook(BED_LAMP_AT, p)))
+            + HALL_LAMP * (From(HALL_LAMP_AT, p, n, 0.12) * Nook(HALL_LAMP_AT, p)) + BED_LAMP * (From(BED_LAMP_AT, p, n, 0.12) * Nook(BED_LAMP_AT, p) * BedOpen))
             + _DenPower.y * (lerp(NIGHT_LOW, NIGHT_HIGH, up) + ARCADE * (From(ARCADE_AT, p, n, 0.1) * Nook(ARCADE_AT, p)) + LAVA * (From(LAVA_AT, p, n, 0.1) * Nook(LAVA_AT, p))
             + HOOD * (From(HOOD_AT, p, n, 0.1) * Nook(HOOD_AT, p) * Under(HOOD_AT, p))) + Boxes(p, n, 0);
+    if (InBed(p)) c += Glows(p, n);
     float3 to = p - SCREEN_AT;
     c += _DenPower.z * _DenTv.rgb * (SCREEN * From(SCREEN_AT, p, n, 0.15) * Nook(SCREEN_AT, p) * saturate(-to.z * rsqrt(dot(to, to)) + 0.1) + SCREEN_AIR);
     to = p - SMALL_AT;
@@ -190,6 +263,12 @@ static const float3 PANE_AT = float3(3.1, 1.35, 0.62), DOORWAY_AT = float3(-2.3,
 float2 Yonder(float3 p)
 {
     float3 eye = _WorldSpaceCameraPos, ray = p - eye;
+    if (InBed(p))
+    {
+        // The bedroom's windows are in its left wall, wherever they've put them. There's no picture of that side, but the other one will do, seen in a mirror.
+        float3 way = normalize(p - float3(eye.x, 1.35 + (eye.y - 2.05) * 0.3, eye.z));
+        return float2(atan2(abs(way.x), way.z), asin(way.y)) * 57.29578;
+    }
     bool side = p.x > 3;
     float3 gap = side ? PANE_AT : DOORWAY_AT;
     float3 at = eye + ray * (side ? (gap.x - eye.x) / max(ray.x, 1e-3) : (gap.z - eye.z) / max(ray.z, 1e-3));
@@ -212,8 +291,9 @@ half3 Outside(sampler2D picture, float3 p, half3 n, half4 tint)
     half3 c = Lin(tex.rgb) * lerp(life, 1, tex.a);
     if (tint.a < 0.5) return c;
     half3 view = normalize(_WorldSpaceCameraPos - p);
-    if (p.x < 3) c = lerp(tint.rgb * 0.05, c, saturate(abs(n.z) * 8 - 7));
+    bool bed = InBed(p);
+    if (p.x < 3 && !bed) c = lerp(tint.rgb * 0.05, c, saturate(abs(n.z) * 8 - 7));
     half away = 1 - saturate(dot(n, view));
-    return c * 0.92 + Around(p, reflect(-view, n), 1.5) * (0.04 + 0.6 * away * away * away * away * away); // the room, in the glass
+    return c * 0.92 + Around(p, reflect(-view, n), bed ? 7 : 1.5) * (0.04 + 0.6 * away * away * away * away * away); // the room, in the glass
 }
 #endif
