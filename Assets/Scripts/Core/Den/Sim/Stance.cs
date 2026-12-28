@@ -63,6 +63,15 @@ namespace Den.Sim
             return new Quaternion(x * n, y * n, z * n, w * n);
         }
 
+        /// <summary>The same at an even pace, for when it's far.</summary>
+        public static Quaternion Slide(Quaternion a, Quaternion b, float t)
+        {
+            float dot = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w, by = Mathf.Abs(dot);
+            if (by > 0.995f) return Mix(a, b, t);
+            float angle = Mathf.Acos(by), sin = Mathf.Sin(angle), i = Mathf.Sin((1f - t) * angle) / sin, k = Mathf.Sin(t * angle) / sin * (dot < 0f ? -1f : 1f);
+            return new Quaternion(a.x * i + b.x * k, a.y * i + b.y * k, a.z * i + b.z * k, a.w * i + b.w * k);
+        }
+
         public static float Ease(float t) { t = Mathf.Clamp01(t); return t * t * (3f - 2f * t); }
         public static float Ease(float from, float to, float t) => Ease((t - from) / (to - from));
     }
@@ -86,6 +95,51 @@ namespace Den.Sim
                 HipsTurn = Q.Mix(a.HipsTurn, b.HipsTurn, t), ChestTurn = Q.Mix(a.ChestTurn, b.ChestTurn, t), HeadTurn = Q.Mix(a.HeadTurn, b.HeadTurn, t), PadTurn = Q.Mix(a.PadTurn, b.PadTurn, t),
                 HandTurnL = Q.Mix(a.HandTurnL, b.HandTurnL, t), HandTurnR = Q.Mix(a.HandTurnR, b.HandTurnR, t), FootTurnL = Q.Mix(a.FootTurnL, b.FootTurnL, t), FootTurnR = Q.Mix(a.FootTurnR, b.FootTurnR, t),
             };
+        }
+
+        /// <summary>
+        /// The same for hands that hold nothing on the way: they swing round their shoulder, and the wrist keeps to its forearm. In a
+        /// straight line, a hand that goes from the hip to over the head passes right by the shoulder: the elbow folds up there and flips over.
+        /// </summary>
+        public static Aim Swing(in Aim a, in Aim b, float t)
+        {
+            var mix = Mix(a, b, t);
+            if (t <= 0f || t >= 1f) return mix;
+            Arm(a, b, t, false, ref mix); Arm(a, b, t, true, ref mix);
+            return mix;
+        }
+
+        Vector3 Shoulder(bool right) => Hips + HipsTurn * new Vector3(0f, Frame.Waist, 0f) + ChestTurn * new Vector3(right ? Frame.ShoulderOut : -Frame.ShoulderOut, Frame.Shoulder, 0f);
+
+        /// <summary>One arm of that. mix: the body it goes on.</summary>
+        public static void Arm(in Aim a, in Aim b, float t, bool right, ref Aim mix)
+        {
+            // Seen from the chest: how the whole arm is turned, how far it reaches, and how the hand is on its forearm.
+            void Of(in Aim of, out Quaternion arm, out float far, out Quaternion wrist)
+            {
+                Vector3 hand = right ? of.HandR : of.HandL, elbow = right ? of.ElbowR : of.ElbowL, shoulder = of.Shoulder(right);
+                far = (hand - shoulder).magnitude;
+                arm = Quaternion.Inverse(of.ChestTurn) * Whole(hand - shoulder, elbow);
+                wrist = Quaternion.Inverse(Fore(shoulder, hand, elbow)) * (right ? of.HandTurnR : of.HandTurnL);
+            }
+            Of(a, out var armA, out float farA, out var wristA); Of(b, out var armB, out float farB, out var wristB);
+            Quaternion swung = mix.ChestTurn * Q.Slide(armA, armB, t);
+            Vector3 from = mix.Shoulder(right), to = from + swung * new Vector3(0f, -Mathf.Lerp(farA, farB, t), 0f), pole = swung * new Vector3(0f, 0f, -1f);
+            Quaternion turn = Fore(from, to, pole) * Q.Slide(wristA, wristB, t);
+            if (right) { mix.HandR = to; mix.ElbowR = pole; mix.HandTurnR = turn; } else { mix.HandL = to; mix.ElbowL = pole; mix.HandTurnL = turn; }
+        }
+
+        static Quaternion Fore(Vector3 shoulder, Vector3 hand, Vector3 elbow)
+        {
+            Stance.Bend(shoulder, hand, elbow, Frame.Arm, Frame.Fore, -1f, out _, out _, out _, out Quaternion fore);
+            return fore;
+        }
+
+        /// <summary>How a whole arm is turned, from the shoulder to the hand, with its elbow behind it.</summary>
+        static Quaternion Whole(Vector3 way, Vector3 elbow)
+        {
+            Vector3 dir = way.normalized, back = elbow - dir * Vector3.Dot(elbow, dir);
+            return Q.Look(back.sqrMagnitude > 1e-6f ? back.normalized * -1f : Vector3.forward, dir * -1f);
         }
 
         /// <summary>How far off a is from b, for Add.</summary>
@@ -206,10 +260,9 @@ namespace Den.Sim
             a.FootL.y += hop; a.FootR.y += hop;
             a.ChestTurn = Q.Euler(-2f, -5f, 5f * up);
             a.HeadTurn = Q.Euler(-4f, 0f, -7f * up + wag * 1.5f);
-            a.HandR = Vector3.Lerp(a.HandR, new Vector3(0.315f + 0.055f * wag, 1.13f + hop, 0.10f), up);
-            a.HandTurnR = Q.Mix(a.HandTurnR, Q.Euler(0f, 0f, 178f - 24f * wag), up);
-            a.ElbowR = Vector3.Lerp(a.ElbowR, new Vector3(1f, -0.9f, -0.1f), up);
-            return a;
+            var b = a;
+            b.HandR = new Vector3(0.315f + 0.055f * wag, 1.13f + hop, 0.10f); b.HandTurnR = Q.Euler(0f, 0f, 178f - 24f * wag); b.ElbowR = new Vector3(1f, -0.9f, -0.1f);
+            return Aim.Swing(a, b, up);
         }
 
         /// <summary>A hand on their own hip, fingers to the front. k: 0 to 1, how far it's there already.</summary>
@@ -228,7 +281,7 @@ namespace Den.Sim
             float show = Mathf.Repeat(clock, 7f);
             OnHip(ref a, false); OnHip(ref a, true);
             a.ChestTurn = Q.Euler(-4f, 0f, 0f); a.HeadTurn = Q.Euler(-3f, Mathf.Sin(t * 0.9f) * 10f, Mathf.Sin(t * 0.7f) * 4f);
-            if (show > 4.6f) a = Aim.Mix(a, Hello(t, show - 4.6f), Q.Ease(4.6f, 4.9f, show) * (1f - Q.Ease(6.5f, 6.95f, show)));
+            if (show > 4.6f) a = Aim.Swing(a, Hello(t, show - 4.6f), Q.Ease(4.6f, 4.9f, show) * (1f - Q.Ease(6.5f, 6.95f, show)));
             return a;
         }
 
@@ -376,8 +429,10 @@ namespace Den.Sim
             a.HandTurnL = Q.Euler(0f, 0f, -165f); a.HandTurnR = Q.Euler(0f, 0f, 165f);
             a.ElbowL = new Vector3(-1f, -0.5f, 0f); a.ElbowR = new Vector3(1f, -0.5f, 0f);
             a.HeadTurn = Q.Euler(-14f, 0f, Mathf.Sin(t * 6f) * 6f) * a.HeadTurn;
-            a.Pad = a.HandR + new Vector3(0f, 0.06f, 0.02f); a.PadTurn = Q.Euler(-90f, 0f, 0f);
-            return Aim.Mix(from, a, k);
+            a.PadTurn = Q.Euler(-90f, 0f, 0f);
+            a = Aim.Swing(from, a, k);
+            a.Pad = a.HandR + Vector3.Lerp(from.Pad - from.HandR, new Vector3(0f, 0.06f, 0.02f), k);
+            return a;
         }
 
         static Aim Sulk(in Aim from, float t, float k)
@@ -431,8 +486,8 @@ namespace Den.Sim
             switch (g.Now)
             {
                 case Doing.Greeting:
-                    a = Aim.Mix(Walk(t, g.Steps, g.Pace), Hello(t, g.Clock), Q.Ease(0f, 0.15f, g.Clock));
-                    a = Aim.Mix(a, Stand(t), Q.Ease(Guest.GreetTime - 0.3f, Guest.GreetTime, g.Clock));
+                    a = Aim.Mix(Walk(t, g.Steps, g.Pace), Hello(t, g.Clock), Q.Ease(0f, 0.15f, g.Clock)); // their arm is still down
+                    a = Aim.Swing(a, Stand(t), Q.Ease(Guest.GreetTime - 0.45f, Guest.GreetTime, g.Clock));
                     if (g.Clock < 1.5f) Mouth = Mouth.Grin;
                     break;
                 case Doing.Sitting:
@@ -475,8 +530,9 @@ namespace Den.Sim
             if (!g.Down) Duck(ref a, g.Low);
             After(ref a, g, t);
             Shoot(ref a, g, t);
-            if (g.Mood > 0f) { a = Cheer(a, t, Q.Ease(Mathf.Min(1f, g.Mood * 3f))); Mouth = Mouth.Grin; }
-            else if (g.Mood < 0f) { a = Sulk(a, t, Q.Ease(Mathf.Min(1f, -g.Mood * 2f))); Mouth = Mouth.Oh; }
+            float mood = Felt(g.Mood, t);
+            if (mood > 0f) { a = Cheer(a, t, Q.Ease(mood)); Mouth = Mouth.Grin; }
+            else if (mood < 0f) { a = Sulk(a, t, Q.Ease(-mood)); Mouth = Mouth.Oh; }
 
             if (!g.Down) Gesture(ref a, g, ref glance);
 
@@ -513,8 +569,10 @@ namespace Den.Sim
             Vector3 waist = a.Hips + a.HipsTurn * new Vector3(0f, Frame.Waist, 0f);
             Set(Limb.Chest, waist, a.ChestTurn);
             Set(Limb.Head, waist + a.ChestTurn * new Vector3(0f, Frame.Neck, 0f), a.HeadTurn);
-            Reach(waist + a.ChestTurn * new Vector3(-Frame.ShoulderOut, Frame.Shoulder, 0f), a.HandL, a.ElbowL, Frame.Arm * LongL, Frame.Fore * LongL, -1f, Limb.ArmL, Limb.ForeL, Limb.HandL, a.HandTurnL);
-            Reach(waist + a.ChestTurn * new Vector3(Frame.ShoulderOut, Frame.Shoulder, 0f) + shrug, a.HandR, a.ElbowR, Frame.Arm * LongR, Frame.Fore * LongR, -1f, Limb.ArmR, Limb.ForeR, Limb.HandR, a.HandTurnR);
+            Vector3 left = waist + a.ChestTurn * new Vector3(-Frame.ShoulderOut, Frame.Shoulder, 0f), right = waist + a.ChestTurn * new Vector3(Frame.ShoulderOut, Frame.Shoulder, 0f) + shrug;
+            Reach(left, a.HandL, Steady(0, a.ChestTurn, a.HandL - left, a.ElbowL), Frame.Arm * LongL, Frame.Fore * LongL, -1f, Limb.ArmL, Limb.ForeL, Limb.HandL, a.HandTurnL);
+            Reach(right, a.HandR, Steady(1, a.ChestTurn, a.HandR - right, a.ElbowR), Frame.Arm * LongR, Frame.Fore * LongR, -1f, Limb.ArmR, Limb.ForeR, Limb.HandR, a.HandTurnR);
+            for (int side = 0; side < 2; side++) Turn[(int)Limb.HandL + side] = Eased(side, Turn[(int)Limb.ForeL + side], Turn[(int)Limb.HandL + side]);
             Reach(a.Hips + a.HipsTurn * new Vector3(-Frame.HipOut, -Frame.HipDown, 0f), a.FootL, a.KneeL, Frame.Thigh, Frame.Shin, 1f, Limb.ThighL, Limb.ShinL, Limb.FootL, a.FootTurnL);
             Reach(a.Hips + a.HipsTurn * new Vector3(Frame.HipOut, -Frame.HipDown, 0f), a.FootR, a.KneeR, Frame.Thigh, Frame.Shin, 1f, Limb.ThighR, Limb.ShinR, Limb.FootR, a.FootTurnR);
             Set(Limb.Pad, a.Pad, a.PadTurn);
@@ -525,16 +583,23 @@ namespace Den.Sim
         /// <summary>Two bones from a joint to a goal. pole: which way the middle joint points; front: 1 if that's the limb's front (a knee), -1 if its back (an elbow).</summary>
         void Reach(Vector3 from, Vector3 goal, Vector3 pole, float upper, float lower, float front, Limb first, Limb second, Limb end, Quaternion endTurn)
         {
+            Bend(from, goal, pole, upper, lower, front, out Vector3 joint, out Vector3 tip, out Quaternion one, out Quaternion two);
+            Set(first, from, one);
+            Set(second, joint, two);
+            Set(end, tip, endTurn);
+        }
+
+        internal static void Bend(Vector3 from, Vector3 goal, Vector3 pole, float upper, float lower, float front, out Vector3 joint, out Vector3 tip, out Quaternion first, out Quaternion second)
+        {
             Vector3 way = goal - from;
             float far = Mathf.Clamp(way.magnitude, Mathf.Abs(upper - lower) + 0.02f, (upper + lower) * 0.998f);
             Vector3 dir = way.sqrMagnitude > 1e-8f ? way.normalized : Vector3.down;
             Vector3 side = pole - dir * Vector3.Dot(pole, dir);
             side = side.sqrMagnitude > 1e-6f ? side.normalized : Vector3.Cross(dir, Vector3.right).normalized;
             float along = (far * far + upper * upper - lower * lower) / (2f * far), out_ = Mathf.Sqrt(Mathf.Max(0f, upper * upper - along * along));
-            Vector3 joint = from + dir * along + side * out_, tip = from + dir * far;
-            Set(first, from, Q.Look(Facing(joint - from, side, front), from - joint));
-            Set(second, joint, Q.Look(Facing(tip - joint, side, front), joint - tip));
-            Set(end, tip, endTurn);
+            joint = from + dir * along + side * out_; tip = from + dir * far;
+            first = Q.Look(Facing(joint - from, side, front), from - joint);
+            second = Q.Look(Facing(tip - joint, side, front), joint - tip);
         }
 
         static Vector3 Facing(Vector3 bone, Vector3 side, float front)

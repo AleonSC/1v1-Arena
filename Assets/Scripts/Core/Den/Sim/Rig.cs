@@ -87,6 +87,8 @@ namespace Den.Sim
                 Root((int)Limb.Chest, (int)Limb.ArmL + side, (int)Bone.ShoulderL + side, (int)Bone.UpperL + side, (int)Bone.TwistL + side);
                 Between((int)Bone.ElbowL + side, (int)Limb.ArmL + side, (int)Limb.ForeL + side);
                 Between((int)Bone.WristL + side, (int)Limb.ForeL + side, (int)Limb.HandL + side);
+                turn[(int)Bone.WristL + side] = s.Eased(2 + side, turn[(int)Limb.ForeL + side], turn[(int)Bone.WristL + side]);
+                turn[(int)Bone.TwistL + side] = s.Eased(4 + side, turn[(int)Limb.ArmL + side], turn[(int)Bone.TwistL + side]);
                 Root((int)Limb.Hips, (int)Limb.ThighL + side, (int)Bone.GroinL + side, (int)Bone.LegL + side, (int)Bone.RollL + side);
                 Between((int)Bone.KneeL + side, (int)Limb.ThighL + side, (int)Limb.ShinL + side);
                 Between((int)Bone.AnkleL + side, (int)Limb.ShinL + side, (int)Limb.FootL + side);

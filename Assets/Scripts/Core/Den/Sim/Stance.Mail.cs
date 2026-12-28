@@ -36,7 +36,7 @@ namespace Den.Sim
             a.Hips += new Vector3(0f, -0.012f, 0.02f + 0.03f * push); a.ChestTurn = Q.Euler(6f + 5f * push, -10f, 0f); a.HeadTurn = Q.Euler(8f, 0f, -3f);
             a.HandR = slot + new Vector3(0.045f, 0.004f + 0.09f * pat - 0.03f * pat * Mathf.Abs(Mathf.Sin((clock - Guest.MailedAt) * 14f)), -0.185f + 0.105f * push - 0.02f * pat);
             a.HandTurnR = Q.Mix(Palm(fingers, new Vector3(-1f, -0.25f, 0f), true), Palm(new Vector3(-0.1f, 0.8f, 0.5f), Vector3.forward, true), pat); a.ElbowR = new Vector3(0.9f, -0.7f, -0.3f);
-            return Aim.Mix(Aim.Mix(from, a, Q.Ease(0f, 0.4f, clock)), Stand(t), Q.Ease(Guest.MailTime - 0.25f, Guest.MailTime, clock));
+            return Aim.Swing(Aim.Swing(from, a, Q.Ease(0f, 0.4f, clock)), Stand(t), Q.Ease(Guest.MailTime - 0.25f, Guest.MailTime, clock));
         }
 
         /// <summary>Both hands on the sides of the parcel, wherever that is.</summary>
@@ -108,7 +108,7 @@ namespace Den.Sim
             var joy = Cheer(Stand(t), t, 1f);
             float hop = Mathf.Abs(Mathf.Sin((clock - Guest.OpenedAt) * 7f)) * 0.06f * Q.Ease(Guest.OpenedAt, Guest.OpenedAt + 0.1f, clock) * (1f - Q.Ease(Guest.UnboxTime - 0.8f, Guest.UnboxTime - 0.5f, clock));
             joy.Hips.y += hop; joy.FootL.y += hop; joy.FootR.y += hop; joy.HandL.y += hop; joy.HandR.y += hop;
-            return Aim.Mix(Aim.Mix(a, joy, up), Stand(t), done);
+            return Aim.Swing(Aim.Swing(a, joy, up), Stand(t), done);
         }
     }
 }

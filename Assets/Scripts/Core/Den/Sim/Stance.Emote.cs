@@ -18,6 +18,9 @@ namespace Den.Sim
             a.KneeL = Vector3.Lerp(a.KneeL, V(-0.45f, 0f, 1f), k); a.KneeR = Vector3.Lerp(a.KneeR, V(0.45f, 0f, 1f), k);
         }
 
+        /// <summary>From 0 to 1 and back, every half turn, without a jolt at either end.</summary>
+        static float Round(float a) => 0.5f - 0.5f * Mathf.Cos(2f * a);
+
         /// <summary>glance: how much their head still turns to what they look at.</summary>
         void Gesture(ref Aim from, Guest g, ref float glance)
         {
@@ -36,15 +39,15 @@ namespace Den.Sim
             {
                 case Emote.Wave:
                 {
-                    float wag = Mathf.Sin(t * 12f) * k;
+                    float wag = Mathf.Sin(t * 11f);
                     a.ChestTurn = a.ChestTurn * Q.Euler(-2f, -5f, 5f); a.HeadTurn = a.HeadTurn * Q.Euler(-4f, 0f, -7f + 1.5f * wag);
-                    Arm(true, V(0.315f + 0.055f * wag, 0.455f, 0.10f), V(0.22f + 0.36f * wag * k, 1f, 0f), V(0f, 0f, 1f), V(1f, -0.9f, -0.1f));
+                    Arm(true, V(0.315f + 0.055f * wag, 0.455f, 0.10f), V(0.22f + 0.36f * wag, 1f, 0f), V(0f, 0f, 1f), V(1f, -0.9f, -0.1f));
                     Mouth = Mouth.Grin;
                     break;
                 }
                 case Emote.Clap:
                 {
-                    float apart = 0.030f + 0.085f * Mathf.Abs(Mathf.Sin(t / Emotes.ClapTime * Mathf.PI)); // they meet at every full ClapTime
+                    float apart = 0.030f + 0.085f * Round(t / Emotes.ClapTime * Mathf.PI); // they meet at every full ClapTime
                     a.ChestTurn = a.ChestTurn * Q.Euler(3f, 0f, 0f); a.HeadTurn = a.HeadTurn * Q.Euler(2f * Mathf.Cos(t / Emotes.ClapTime * 2f * Mathf.PI), 0f, 0f);
                     Arm(false, V(-apart, 0.215f, 0.255f), V(0.12f, 0.75f, 0.65f), V(1f, 0f, 0f), V(-1f, -0.7f, -0.2f)); Arm(true, V(apart, 0.215f, 0.255f), V(-0.12f, 0.75f, 0.65f), V(-1f, 0f, 0f), V(1f, -0.7f, -0.2f));
                     Mouth = Mouth.Grin;
@@ -53,7 +56,7 @@ namespace Den.Sim
                 case Emote.Dance:
                 {
                     // From one foot to the other, and the arm on that side goes up.
-                    float p = t / Emotes.Beat * Mathf.PI, side = Mathf.Sin(p), bob = Mathf.Abs(Mathf.Cos(p)), up = 0.5f + 0.5f * side;
+                    float p = t / Emotes.Beat * Mathf.PI, side = Mathf.Sin(p), bob = 1f - Round(p), up = 0.5f + 0.5f * side;
                     a.Hips += V(0.036f * side, -0.026f * bob - 0.012f, 0f);
                     a.HipsTurn = a.HipsTurn * Q.Euler(0f, -9f * side, 5f * side); a.ChestTurn = a.ChestTurn * Q.Euler(3f, 11f * side, -7f * side); a.HeadTurn = a.HeadTurn * Q.Euler(5f * bob, 0f, 7f * side);
                     float heelL = 26f * Mathf.Max(0f, side) * tall, heelR = 26f * Mathf.Max(0f, -side) * tall;
@@ -93,7 +96,7 @@ namespace Den.Sim
                 }
                 case Emote.Laugh:
                 {
-                    float ha = Mathf.Abs(Mathf.Sin(t * 11f)), back = Mathf.Sin(t * 2.2f);
+                    float ha = Round(t * 11f), back = Mathf.Sin(t * 2.2f);
                     a.Hips.y -= 0.008f * ha;
                     a.ChestTurn = a.ChestTurn * Q.Euler(6f - 11f * back + 4f * ha, 0f, 0f); a.HeadTurn = a.HeadTurn * Q.Euler(-13f * back - 5f * ha, 0f, 5f * Mathf.Sin(t * 3.1f));
                     Arm(false, V(-0.085f, 0.030f, 0.185f), V(0.95f, 0.10f, 0.15f), V(0.1f, 0f, -1f), V(-1f, -0.3f, -0.2f)); Arm(true, V(0.085f, 0.085f, 0.190f), V(-0.95f, 0.10f, 0.15f), V(-0.1f, 0f, -1f), V(1f, -0.3f, -0.2f));
@@ -125,19 +128,7 @@ namespace Den.Sim
                 }
             }
             glance *= Mathf.Lerp(1f, looks, k);
-            var was = from;
-            from = Aim.Mix(from, a, k);
-            if (g.Emote != Emote.Flex) return;
-            // Up on the outside, not past their own shoulders. And the hands turn over on the way, with the fingers out to the side halfway.
-            float way = Mathf.Sin(k * Mathf.PI) * 0.16f;
-            from.HandL.x -= way; from.HandR.x += way;
-            from.ElbowL.y -= 12f * way; from.ElbowR.y -= 12f * way;
-            Quaternion Over(Quaternion down, Quaternion up, bool right)
-            {
-                Quaternion half = a.ChestTurn * Palm(V(right ? 1f : -1f, 0f, 0f), V(0f, 0f, 1f), right);
-                return k < 0.5f ? Q.Mix(down, half, k * 2f) : Q.Mix(half, up, k * 2f - 1f);
-            }
-            from.HandTurnL = Over(was.HandTurnL, a.HandTurnL, false); from.HandTurnR = Over(was.HandTurnR, a.HandTurnR, true);
+            from = Aim.Swing(from, a, k);
         }
     }
 }

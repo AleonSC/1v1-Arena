@@ -62,17 +62,24 @@ namespace Den.Sim
             r.ChestTurn = Q.Euler(17f * k, -15f * k * swing, 3f * k * swing);
             r.HeadTurn = Q.Euler(4f * k, 0f, -2f * k * swing);
             // Elbows bent, hands from behind the hips to the chin.
-            Pump(-1f, 0.5f + 0.5f * swing, k, out r.HandL, out r.HandTurnL, out r.ElbowL);
-            Pump(1f, 0.5f - 0.5f * swing, k, out r.HandR, out r.HandTurnR, out r.ElbowR);
-            return Aim.Mix(a, r, on);
+            Pump(ref r, false, 0.5f + 0.5f * swing, k);
+            Pump(ref r, true, 0.5f - 0.5f * swing, k);
+            return Aim.Swing(a, r, on);
         }
 
         /// <summary>back: 0 the hand is in front, 1 behind.</summary>
-        static void Pump(float side, float back, float k, out Vector3 hand, out Quaternion turn, out Vector3 elbow)
+        static void Pump(ref Aim a, bool right, float back, float k)
         {
-            hand = Vector3.Lerp(new Vector3(side * 0.115f, 0.70f + 0.17f * k, 0.12f + 0.17f * k), new Vector3(side * 0.255f, 0.665f, -0.02f - 0.11f * k), back);
-            turn = Q.Mix(Q.Euler(-150f * k - 30f, -side * 18f, 0f), Q.Euler(-52f, -side * 10f, 0f), back);
-            elbow = new Vector3(side * 0.55f, -0.35f, -1f);
+            float side = right ? 1f : -1f;
+            Aim front = a, behind = a;
+            void Put(ref Aim to, Vector3 hand, Quaternion turn)
+            {
+                var elbow = new Vector3(side * 0.55f, -0.35f, -1f);
+                if (right) { to.HandR = hand; to.HandTurnR = turn; to.ElbowR = elbow; } else { to.HandL = hand; to.HandTurnL = turn; to.ElbowL = elbow; }
+            }
+            Put(ref front, new Vector3(side * 0.115f, 0.70f + 0.17f * k, 0.12f + 0.17f * k), Q.Euler(-150f * k - 30f, -side * 18f, 0f));
+            Put(ref behind, new Vector3(side * 0.255f, 0.665f, -0.02f - 0.11f * k), Q.Euler(-52f, -side * 10f, 0f));
+            Aim.Arm(front, behind, back, right, ref a);
         }
 
         static Aim Leaping(in Moves m)
@@ -94,7 +101,7 @@ namespace Den.Sim
             fall.FootTurnL = Q.Euler(-10f + 14f * sin, -10f, 0f); fall.FootTurnR = Q.Euler(6f - 14f * sin, 10f, 0f);
             fall.HandL = new Vector3(-0.36f, 1.04f + 0.10f * sin, 0.03f + 0.10f * cos); fall.HandR = new Vector3(0.36f, 1.04f - 0.10f * sin, 0.03f - 0.10f * cos);
             fall.HandTurnL = Q.Euler(0f, 0f, -122f - 24f * sin); fall.HandTurnR = Q.Euler(0f, 0f, 122f - 24f * sin); fall.ElbowL = new Vector3(-0.3f, -1f, -0.3f); fall.ElbowR = new Vector3(0.3f, -1f, -0.3f);
-            return Aim.Mix(fall, rise, up);
+            return Aim.Swing(fall, rise, up);
         }
 
         /// <summary>Up on to a ledge: both hands on it, a push, and a knee over it.</summary>
@@ -162,7 +169,7 @@ namespace Den.Sim
             a.ChestTurn = Q.Euler(24f, 0f, 0f);
             a.HandL = new Vector3(-0.10f, from.Hips.y + 0.31f, 0.44f); a.HandR = new Vector3(0.10f, from.Hips.y + 0.31f, 0.44f);
             a.HandTurnL = Q.Euler(-172f, 10f, 0f); a.HandTurnR = Q.Euler(-172f, -10f, 0f); a.ElbowL = new Vector3(-1f, -0.5f, 0f); a.ElbowR = new Vector3(1f, -0.5f, 0f);
-            return Aim.Mix(from, a, out_);
+            return Aim.Swing(from, a, out_);
         }
 
         static Aim Throwing(in Aim from, float t)
@@ -172,7 +179,7 @@ namespace Den.Sim
             var a = from;
             a.ChestTurn = Q.Euler(Mathf.Lerp(-10f, 28f, over), Mathf.Lerp(28f, -24f, over), 0f);
             a.HandR = from.Hips + Vector3.Lerp(new Vector3(0.26f, 0.60f, -0.10f), new Vector3(0.02f, 0.22f, 0.40f), over); a.HandTurnR = Q.Euler(Mathf.Lerp(-200f, -80f, over), 0f, 0f); a.ElbowR = new Vector3(1f, 0.2f, 0f);
-            return Aim.Mix(from, a, 1f - Q.Ease(0.2f, 0.45f, t));
+            return Aim.Swing(from, a, Q.Ease(0f, 0.08f, t) * (1f - Q.Ease(0.2f, 0.45f, t)));
         }
 
         static Aim Reeling(in Aim from, float t, float k)
@@ -182,15 +189,16 @@ namespace Den.Sim
             a.ChestTurn = Q.Euler(-24f, 6f * w, 5f * w); a.HeadTurn = Q.Euler(14f, 0f, 9f * w);
             a.HandL = from.Hips + new Vector3(-0.31f, 0.42f + 0.07f * w, 0.21f); a.HandR = from.Hips + new Vector3(0.31f, 0.42f - 0.07f * w, 0.21f);
             a.HandTurnL = Q.Euler(-130f, 0f, -20f); a.HandTurnR = Q.Euler(-130f, 0f, 20f); a.ElbowL = new Vector3(-0.6f, -1f, 0f); a.ElbowR = new Vector3(0.6f, -1f, 0f);
-            return Aim.Mix(from, a, k);
+            return Aim.Swing(from, a, k);
         }
 
         Aim shown, from;
         Moves.Is doing;
         float changed, longer;
+        const float Turnover = 0.14f;
         bool started;
 
-        /// <summary>One moment of it. From one thing to the next it takes a tenth of a second.</summary>
+        /// <summary>One moment of it. From one thing to the next it takes a moment.</summary>
         public void Take(in Moves m)
         {
             Aim a;
@@ -230,9 +238,9 @@ namespace Den.Sim
             a.HeadTurn = Q.Axis(yaw, 0f, 1f, 0f) * Q.Axis(pitch, 1f, 0f, 0f) * a.HeadTurn;
             float blink = Mathf.Repeat(m.Clock * 0.31f, 1f) * 3.2f;
             Eyes = blink < 0.13f ? 0.12f + 0.88f * Mathf.Abs(blink / 0.065f - 1f) : m.Now == Moves.Is.Burn ? 1.12f : 1f;
-            if (started && m.Clock >= changed) a = Aim.Mix(from, a, Q.Ease(0f, 0.11f, m.Clock - changed));
+            if (started && m.Clock >= changed) a = Aim.Swing(from, a, Q.Ease(0f, Turnover, m.Clock - changed));
             else { started = true; changed = m.Clock - 1f; }
-            LongL = LongR = Mathf.Lerp(longer, m.Now == Moves.Is.Hang ? Overhead : 1f, Q.Ease(0f, 0.11f, m.Clock - changed));
+            LongL = LongR = Mathf.Lerp(longer, m.Now == Moves.Is.Hang ? Overhead : 1f, Q.Ease(0f, Turnover, m.Clock - changed));
             shown = a;
             Solve(a);
         }

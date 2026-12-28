@@ -83,56 +83,58 @@ namespace Den.Sim
             a.HipsTurn = Q.Euler(-6f, 0f, 0f); a.ChestTurn = Q.Euler(-7f, 0f, 0f);
             a.HeadTurn = Q.Euler(-5f + 13f * nod, 0f, 5f);
             a.FootL = new Vector3(-0.135f, Frame.Ankle, 0f); a.FootR = new Vector3(0.140f, Frame.Ankle, 0.05f); a.FootTurnL = Q.Euler(0f, -18f, 0f); a.FootTurnR = Q.Euler(-14f * tap, 20f, 0f);
-            a.HandL = Vector3.Lerp(a.HandL, new Vector3(0.065f, 0.787f, 0.150f), fold); a.HandR = Vector3.Lerp(a.HandR, new Vector3(-0.100f, 0.850f, 0.225f), fold);
-            a.HandTurnL = Q.Mix(a.HandTurnL, Q.Euler(0f, -10f, 84f) * Q.Euler(0f, 90f, 0f), fold); a.HandTurnR = Q.Mix(a.HandTurnR, Q.Euler(0f, 10f, -78f) * Q.Euler(0f, -90f, 0f), fold); // palms to the chest
-            a.ElbowL = new Vector3(-1f, -0.35f, 0.25f); a.ElbowR = new Vector3(1f, -0.35f, 0.4f);
-            return a;
+            var b = a;
+            b.HandL = new Vector3(0.065f, 0.787f, 0.150f); b.HandR = new Vector3(-0.100f, 0.850f, 0.225f);
+            b.HandTurnL = Q.Euler(0f, -10f, 84f) * Q.Euler(0f, 90f, 0f); b.HandTurnR = Q.Euler(0f, 10f, -78f) * Q.Euler(0f, -90f, 0f); // palms to the chest
+            b.ElbowL = new Vector3(-1f, -0.35f, 0.25f); b.ElbowR = new Vector3(1f, -0.35f, 0.4f);
+            return Aim.Swing(a, b, fold);
         }
 
         /// <summary>Come here, if you dare.</summary>
         static Aim Beckon(float t, float clock)
         {
             var a = Stand(t);
-            float up = Q.Ease(0f, 0.24f, clock), curl = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(Mathf.Clamp01((clock - 0.32f) / 0.9f) * 3f * Mathf.PI * 0.999f)), 0.7f);
+            float up = Q.Ease(0f, 0.30f, clock), curl = Mathf.Max(0f, Mathf.Sin(Mathf.Clamp01((clock - 0.32f) / 0.9f) * 3f * Mathf.PI));
             a.HipsTurn = Q.Euler(4f, -16f, 0f); a.ChestTurn = Q.Euler(5f, -24f, 2f); a.HeadTurn = Q.Euler(3f, 0f, -9f * up);
             a.FootL = new Vector3(-0.13f, Frame.Ankle, -0.05f); a.FootR = new Vector3(0.12f, Frame.Ankle, 0.09f);
-            a.HandR = Vector3.Lerp(a.HandR, Vector3.Lerp(new Vector3(0.15f, 0.86f, 0.36f), new Vector3(0.17f, 0.99f, 0.25f), curl), up);
-            a.HandTurnR = Q.Mix(a.HandTurnR, Q.Euler(Mathf.Lerp(-95f, -165f, curl), 0f, 0f) * Q.Euler(0f, 90f, 0f), up);
-            a.ElbowR = new Vector3(0.6f, -1f, -0.1f);
-            OnHip(ref a, false, up);
-            return a;
+            var b = a;
+            b.HandR = Vector3.Lerp(new Vector3(0.15f, 0.86f, 0.36f), new Vector3(0.17f, 0.99f, 0.25f), curl); b.HandTurnR = Q.Euler(Mathf.Lerp(-95f, -165f, curl), 0f, 0f) * Q.Euler(0f, 90f, 0f);
+            b.ElbowR = new Vector3(0.6f, -1f, -0.1f);
+            OnHip(ref b, false);
+            return Aim.Swing(a, b, up);
         }
 
         /// <summary>A fist into the other hand, again and again.</summary>
         static Aim Pound(float t, float clock)
         {
             var a = Stand(t);
-            float up = Q.Ease(0f, 0.2f, clock), beat = Mathf.Repeat(clock - 0.2f, 0.42f) / 0.42f, away = clock < 0.2f ? 1f : beat < 0.55f ? Mathf.Sin(beat / 0.55f * Mathf.PI * 0.5f) : 1f - Mathf.Pow((beat - 0.55f) / 0.45f, 2f);
-            float hit = Mathf.Exp(-beat * 7f) * (clock > 0.6f ? 1f : 0f);
+            float up = Q.Ease(0f, 0.2f, clock), beat = Mathf.Repeat(clock - 0.2f + 0.55f * 0.42f, 0.42f) / 0.42f, away = clock < 0.2f ? 1f : beat < 0.55f ? Mathf.Sin(beat / 0.55f * Mathf.PI * 0.5f) : 1f - Mathf.Pow((beat - 0.55f) / 0.45f, 2f);
+            float hit = Mathf.Exp(-beat * 7f) * (clock > 0.3f ? 1f : 0f);
             a.Hips.y -= 0.03f + 0.012f * hit; a.HipsTurn = Q.Euler(10f, 4f * away, 0f); a.ChestTurn = Q.Euler(11f + 2f * hit, 9f * away, 0f); a.HeadTurn = Q.Euler(9f + 5f * hit, 0f, 0f);
             a.FootL = new Vector3(-0.155f, Frame.Ankle, 0.01f); a.FootR = new Vector3(0.155f, Frame.Ankle, 0.01f); a.FootTurnL = Q.Euler(0f, -20f, 0f); a.FootTurnR = Q.Euler(0f, 20f, 0f);
-            a.HandL = Vector3.Lerp(a.HandL, new Vector3(-0.055f - 0.01f * hit, 0.80f - 0.01f * hit, 0.295f), up); a.HandTurnL = Q.Mix(a.HandTurnL, Q.Euler(-78f, 62f, 0f), up);
-            a.HandR = Vector3.Lerp(a.HandR, new Vector3(0.050f + 0.17f * away, 0.81f + 0.045f * away, 0.290f - 0.05f * away), up); a.HandTurnR = Q.Mix(a.HandTurnR, Q.Euler(-84f, -78f, 0f), up);
-            a.ElbowL = new Vector3(-1f, -0.45f, -0.2f); a.ElbowR = new Vector3(1f, -0.1f, -0.3f);
-            return a;
+            var b = a;
+            b.HandL = new Vector3(-0.055f - 0.01f * hit, 0.80f - 0.01f * hit, 0.295f); b.HandTurnL = Q.Euler(-78f, 62f, 0f);
+            b.HandR = new Vector3(0.050f + 0.17f * away, 0.81f + 0.045f * away, 0.290f - 0.05f * away); b.HandTurnR = Q.Euler(-84f, -78f, 0f);
+            b.ElbowL = new Vector3(-1f, -0.45f, -0.2f); b.ElbowR = new Vector3(1f, -0.1f, -0.3f);
+            return Aim.Swing(a, b, up);
         }
 
         /// <summary>Up on the toes, fists up, and two quick ones into the air.</summary>
         static Aim Boxer(float t, float clock)
         {
             var a = Stand(t);
-            float hop = Mathf.Abs(Mathf.Sin(clock * 11f)) * 0.035f, up = Q.Ease(0f, 0.18f, clock), weave = Mathf.Sin(clock * 5.5f);
+            float hop = Mathf.Abs(Mathf.Sin(clock * 11f)) * 0.035f, up = Q.Ease(0f, 0.26f, clock), weave = Mathf.Sin(clock * 5.5f);
             float Punch(float at) => Q.Ease(at, at + 0.07f, clock) * (1f - Q.Ease(at + 0.10f, at + 0.24f, clock));
             float left = Punch(0.42f), right = Punch(0.68f) + Punch(1.22f);
             a.Hips = new Vector3(0.02f * weave, 0.560f + hop, 0f); float twist = 16f + 20f * left - 46f * right;
             a.HipsTurn = Q.Euler(10f, twist * 0.7f, 2f * weave);
             a.ChestTurn = Q.Euler(11f, twist, 3f * weave); a.HeadTurn = Q.Euler(8f, 0f, 3f * weave);
             a.FootL = new Vector3(-0.115f, Frame.Ankle + hop * 0.9f, 0.10f); a.FootR = new Vector3(0.125f, Frame.Ankle + 0.02f + hop * 0.9f, -0.12f); a.FootTurnL = Q.Euler(6f, 4f, 0f); a.FootTurnR = Q.Euler(18f, 26f, 0f);
-            a.HandL = Vector3.Lerp(a.HandL, Vector3.Lerp(new Vector3(-0.120f, 0.885f + hop, 0.285f), new Vector3(-0.03f, 0.96f + hop, 0.47f), left), up);
-            a.HandR = Vector3.Lerp(a.HandR, Vector3.Lerp(new Vector3(0.115f, 0.870f + hop, 0.260f), new Vector3(0.02f, 0.96f + hop, 0.47f), right), up);
-            a.HandTurnL = Q.Mix(a.HandTurnL, Q.Euler(-94f, Mathf.Lerp(48f, 14f, left), 0f), up); a.HandTurnR = Q.Mix(a.HandTurnR, Q.Euler(-94f, Mathf.Lerp(-48f, -14f, right), 0f), up);
-            a.ElbowL = new Vector3(-0.8f, -1f, -0.1f); a.ElbowR = new Vector3(0.8f, -1f, -0.1f);
-            return a;
+            var b = a;
+            b.HandL = Vector3.Lerp(new Vector3(-0.120f, 0.885f + hop, 0.285f), new Vector3(-0.03f, 0.96f + hop, 0.47f), left); b.HandR = Vector3.Lerp(new Vector3(0.115f, 0.870f + hop, 0.260f), new Vector3(0.02f, 0.96f + hop, 0.47f), right);
+            b.HandTurnL = Q.Euler(-94f, Mathf.Lerp(48f, 14f, left), 0f); b.HandTurnR = Q.Euler(-94f, Mathf.Lerp(-48f, -14f, right), 0f);
+            b.ElbowL = new Vector3(-0.8f, -1f, -0.1f); b.ElbowR = new Vector3(0.8f, -1f, -0.1f);
+            return Aim.Swing(a, b, up);
         }
     }
 }

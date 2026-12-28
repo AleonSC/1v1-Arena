@@ -61,7 +61,7 @@ namespace Den.Sim
                 ball.Hips = new Vector3(0f, 0.62f, -0.03f); ball.HipsTurn = Q.Euler(-16f, 0f, 0f);
                 ball.FootL = new Vector3(-0.10f, 0.42f, 0.02f); ball.FootR = new Vector3(0.10f, 0.40f, -0.01f);
                 ball.FootTurnL = Q.Euler(18f, -6f, 0f); ball.FootTurnR = Q.Euler(20f, 6f, 0f);
-                a = Aim.Mix(a, ball, Q.Ease(f.Tuck));
+                a = Aim.Swing(a, ball, Q.Ease(f.Tuck));
             }
             if (f.Mood > 0f)
             {
@@ -70,14 +70,14 @@ namespace Den.Sim
                 joy.HandL = new Vector3(-0.24f, 1.27f + 0.05f * fast, 0.10f); joy.HandR = new Vector3(0.24f, 1.27f - 0.05f * fast, 0.10f);
                 joy.HandTurnL = Q.Euler(0f, 30f, -168f); joy.HandTurnR = Q.Euler(0f, -30f, 168f); joy.ElbowL = new Vector3(-1f, 0f, 0.2f); joy.ElbowR = new Vector3(1f, 0f, 0.2f);
                 joy.FootL = new Vector3(-0.10f, 0.20f + 0.05f * fast, 0.02f + 0.08f * mad); joy.FootR = new Vector3(0.10f, 0.20f - 0.05f * fast, 0.02f - 0.08f * mad);
-                a = Aim.Mix(a, joy, f.Mood);
+                a = Aim.Swing(a, joy, f.Mood);
             }
             else if (f.Mood < 0f)
             {
                 var sad = a;
                 sad.HandL = new Vector3(-0.13f, 1.10f, 0.17f); sad.HandR = new Vector3(0.13f, 1.10f, 0.17f); // hands to their face
                 sad.HandTurnL = Q.Euler(-140f, 30f, 0f); sad.HandTurnR = Q.Euler(-140f, -30f, 0f); sad.ChestTurn = Q.Euler(18f, 0f, 3f * slow);
-                a = Aim.Mix(a, sad, -f.Mood);
+                a = Aim.Swing(a, sad, -f.Mood);
             }
             LongL = LongR = 1f;
             if (f.Mood == 0f)
@@ -92,7 +92,7 @@ namespace Den.Sim
                 wild.HandL = new Vector3(-0.32f, 0.98f + 0.10f * fast, 0.10f + 0.10f * mad); wild.HandR = new Vector3(0.32f, 0.96f - 0.10f * mad, 0.10f - 0.10f * fast);
                 wild.FootL = new Vector3(-0.16f, 0.20f + 0.05f * mad, 0.14f * fast); wild.FootR = new Vector3(0.16f, 0.20f - 0.05f * fast, -0.14f * mad);
                 wild.ChestTurn = Q.Euler(8f * mad, 14f * fast, 8f * fast);
-                a = Aim.Mix(a, wild, f.Silly);
+                a = Aim.Swing(a, wild, f.Silly);
             }
 
             float yaw = Mathf.Clamp(f.LookYaw, -65f, 65f), pitch = Mathf.Clamp(f.LookPitch, -55f, 55f);
