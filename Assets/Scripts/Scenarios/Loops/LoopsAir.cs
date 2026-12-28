@@ -45,12 +45,6 @@ namespace Loops
             for (int i = 0; i < many; i++) bits.Add(new Bit { Kind = Air.Dot, At = at + new Vector3(R(-0.2f, 0.2f), R(0f, 0.15f), R(-0.2f, 0.2f)) * wide, Speed = new Vector3(R(-1f, 1f) * wide, R(0.1f, 1f) * up, R(-1f, 1f) * wide), C = c, Size = size * R(0.6f, 1.1f), Grow = 0.6f, Life = R(0.35f, 0.7f), Fall = -0.3f, Seed = R(0f, 1f) });
         }
 
-        /// <summary>Crumbs of a rubber, or sparks.</summary>
-        public void Crumbs(Vector3 at, int many, Color c, float fast, float size = 0.03f)
-        {
-            for (int i = 0; i < many; i++) bits.Add(new Bit { Kind = Air.Dot, At = at + new Vector3(R(-0.25f, 0.25f), R(-0.6f, 0.6f), R(-0.25f, 0.25f)), Speed = new Vector3(R(-1f, 1f), R(0f, 1.4f), R(-1f, 1f)) * fast, C = c, Size = size * R(0.6f, 1.4f), Life = R(0.5f, 1.1f), Fall = 6f, Seed = R(0f, 1f) });
-        }
-
         public void Swish(Vector3 at, Vector3 way, Color c)
         {
             for (int i = 0; i < 4; i++) bits.Add(new Bit { Kind = Air.Stroke, At = at + new Vector3(R(-0.35f, 0.35f), R(-0.7f, 0.5f), R(-0.3f, 0.3f)), Speed = way * R(4f, 7f), C = c, Size = R(0.25f, 0.45f), Life = R(0.14f, 0.24f), Seed = R(0f, 1f) });

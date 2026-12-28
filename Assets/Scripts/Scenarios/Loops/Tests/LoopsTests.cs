@@ -163,7 +163,7 @@ namespace Loops.Tests
             float at = 0f;
             while (!v.Trouble.Burns(0, at)) at += 0.05f;
             Run(v, at + 0.1f);
-            v.Live[0].At = new Vector2(-1f, Deck.FireZ0);
+            v.Live[0].At = new Vector2(-1f, Deck.FireZ0); v.Live[0].Safe = 0f;
             v.Step(Nothing, Nothing); v.Step(Nothing, Nothing);
             Assert.AreEqual(Act.Down, v.Live[0].Act);
 
@@ -225,66 +225,74 @@ namespace Loops.Tests
         };
 
         [Test]
-        public void WhoeverIsRubbedOutIsGoneForThatLoopAndForEveryOneAfter()
+        public void NothingStopsAPastSelf()
         {
             var v = Second(18f);
-            Run(v, 6f, null, Shoves(v));
-            Assert.AreEqual(Act.Gone, v.Past[0][0].Act);
-            Assert.AreEqual(1, Count(v, Ev.Erase));
-            Assert.AreEqual(0f, v.Open[0]);
-            Next(v);
-            Assert.IsTrue(v.Past[0][0].On, "back in their bunk");
-            v.Events.Clear();
-            Run(v, 6f);
-            Assert.AreEqual(Act.Gone, v.Past[0][0].Act, "blue's past self does it again");
-            Assert.AreEqual(1, Count(v, Ev.Erase));
-        }
-
-        [Test]
-        public void WhoeverRubsOutTheOneWhoDidItPutsItRight()
-        {
-            var v = Second(18f);
-            Run(v, 6f, null, Shoves(v));
-            Next(v);
-            // Red waits for blue's past self on its way over
-            Run(v, 6f, () => { var it = v.Past[1][1]; Vector2 to = it.At - v.Live[0].At; to += it.Speed * (to.magnitude / 11f); return Stick.From(new Vector2(0f, to.magnitude > 0.9f ? 1f : 0f), Mathf.Atan2(to.x, to.y) * Mathf.Rad2Deg, to.magnitude < 1.1f ? v.T % 2 : 0); });
-            Assert.AreEqual(Act.Gone, v.Past[1][1].Act);
-            Assert.IsTrue(v.Past[0][0].On);
+            Run(v, 10f, null, Shoves(v));
+            Assert.Greater(Count(v, Ev.Shove), 2);
+            Assert.AreEqual(Act.Hold, v.Past[0][0].Act);
             Assert.AreEqual(1f, v.Open[0]);
+            // Whatever the two of them do: at any moment everything is at least as far open as it was in the loop before. So whoever got
+            // through once always will
+            for (int seed = 1; seed < 14; seed++)
+            {
+                v = new Voyage(seed);
+                Brain a = new Brain(1f, seed), b = new Brain(0.4f, seed + 50);
+                var was = new float[Rules.Ticks + 1][];
+                while (!v.Over)
+                {
+                    int t = v.T;
+                    v.Step(a.Think(v, 0), b.Think(v, 1)); v.Events.Clear();
+                    if (v.T != t + 1) continue; // the film runs back, or time flies
+                    if (was[v.T] != null) for (int i = 0; i < Deck.Stations; i++) Assert.GreaterOrEqual(v.Open[i], was[v.T][i] - 1e-4f, "station " + i + " in loop " + v.Loop + " at " + v.Time);
+                    was[v.T] = (float[])v.Open.Clone();
+                }
+            }
         }
 
-        [Test]
-        public void SomebodyWhoFindsTheDoorShutGivesUp()
-        {
-            var v = Second();
-            Run(v, 5f, () => To(v, 0, -Deck.LaneX, 19f)); // through the door their first self holds
-            Next(v);
-            v.Events.Clear();
-            Run(v, 6f, null, Shoves(v));
-            Assert.AreEqual(1, Count(v, Ev.Erase));
-            Assert.AreEqual(1, Count(v, Ev.Stuck));
-            Assert.Less(v.Past[0][1].At.y, Deck.DoorZ);
-            Assert.IsFalse(v.Past[0][1].On);
-        }
-
-        [Test]
-        public void SomebodyWhoFindsNoBridgeRunsOnAirForAMoment()
+        /// <summary>Red pushes somebody who isn't there, so many times, 7 seconds into the first loop.</summary>
+        static Voyage Trapped(int pushes)
         {
             var v = Calm();
-            Begin(v, Deck.At(Deck.Station(Kind.Plate, 0), 0));
-            Run(v, 9f);
-            Next(v);
-            Begin(v, new Vector2(-Deck.LaneX, 28f));
-            Run(v, 2f);
-            Run(v, 5f, () => To(v, 0, -Deck.LaneX, 38f));
-            Assert.Greater(v.Live[0].At.y, Deck.GapTo);
+            Run(v, 7f, () => To(v, 0, 0f, 8f));
+            int done = 0;
+            Run(v, Rules.Loop, () => { bool push = done < pushes && v.Live[0].Act == Act.Run && v.Live[0].Wait <= 0f && v.T % 2 == 0; if (push) done++; return push ? Stick.From(Vector2.zero, 90f * (done % 2 * 2 - 1), 1) : Nothing; });
             Next(v);
             v.Events.Clear();
-            Begin(v, Deck.Bunk(0));
-            v.Past[0][0].Do(Act.Gone); // the one on the plate
-            Run(v, 6f);
-            Assert.AreEqual(1, Count(v, Ev.Drop));
-            Assert.IsFalse(v.Past[0][1].On);
+            return v;
+        }
+
+        [Test]
+        public void APushStaysBehindAsAnAmbush()
+        {
+            var v = Trapped(1);
+            for (int loop = 2; loop < 4; loop++)
+            {
+                float seen = -1f, hit = -1f;
+                Run(v, 9f, null, () => To(v, 1, 1.2f, 8f), () => { if (seen < 0f && v.Past[0][0].Aims) { seen = v.Time; Assert.IsTrue(v.Past[0][0].Covers(v.Live[1].At)); } if (hit < 0f && v.Live[1].Act == Act.Down) hit = v.Time; });
+                Assert.AreEqual(7f, hit, 0.4f, "loop " + loop);
+                Assert.Greater(hit - seen, 0.9f, "the floor shows it in time");
+                Assert.IsTrue(v.Events.Any(e => e.Kind == Ev.Hit && e.Who == 1 && e.N == 1));
+                Next(v); v.Events.Clear();
+            }
+        }
+
+        [Test]
+        public void EveryPushStaysBehind()
+        {
+            var v = Trapped(8);
+            int aims = 0, all = 0; bool was = false, on = false;
+            Run(v, Rules.Loop, null, null, () => { var s = v.Past[0][0]; bool a = s.Shoves && s.Aims, b = s.Shoves; if (a && !was) aims++; if (b && !on) all++; was = a; on = b; });
+            Assert.Greater(all, 4);
+            Assert.AreEqual(all, aims);
+        }
+
+        [Test]
+        public void TheOtherOnesEchoesOpenDoorsToo()
+        {
+            var v = Second(6f); // red held it
+            Run(v, 6f, null, () => To(v, 1, -Deck.LaneX, v.Live[1].At.x < -0.9f ? 20f : 15f));
+            Assert.Greater(v.Live[1].At.y, Deck.DoorZ + 1f);
         }
 
         [Test]
@@ -298,7 +306,6 @@ namespace Loops.Tests
             v.Events.Clear();
             int down = 0;
             Run(v, 8f, null, null, () => { if (v.Past[0][0].Act == Act.Down) down++; });
-            Assert.AreEqual(0, Count(v, Ev.Erase));
             Assert.IsTrue(v.Past[0][0].On);
             Assert.Greater(down, 60);
         }
@@ -342,6 +349,82 @@ namespace Loops.Tests
                 Run(v, 2.5f, () => Hold(v, 0, Kind.Wheel, 0)); // not for long enough
                 Next(v);
             }
+        }
+
+        // ---------------------------------------------------------------- what to do next
+
+        /// <summary>Does what it's told and nothing else: no looking out for fires, no plans.</summary>
+        static Stick Obey(Voyage v, Guide guide, int who)
+        {
+            var a = guide.For(v, who);
+            var me = v.Live[who];
+            if (a.Task == Task.Stay || a.Task == Task.Done || a.Task == Task.Far) return Stick.From(Vector2.zero, me.Yaw, me.Act == Act.Hold ? 2 : 0);
+            if (a.Task == Task.Hold) return To(v, who, a.At.x, a.At.y, a.Gate != 1);
+            bool front = Mathf.Abs(me.At.x - a.At.x) < 0.3f;
+            return To(v, who, a.At.x, a.Task == Task.Go && front ? a.At.y + 7f : a.At.y - 0.8f);
+        }
+
+        [Test]
+        public void WhoeverDoesWhatTheGuideSaysGetsAway([Values(0, 1)] int who)
+        {
+            int out_ = 0, loops = 0;
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                var v = new Voyage(seed * 17);
+                var guide = new Guide();
+                while (!v.Over)
+                {
+                    var s = Obey(v, guide, who);
+                    v.Step(who == 0 ? s : Nothing, who == 1 ? s : Nothing); v.Events.Clear();
+                    guide.Watch(v);
+                }
+                if (v.Escaped && v.Winner == who) { out_++; loops += v.Loop; }
+            }
+            Assert.GreaterOrEqual(out_, 38);
+            Assert.Less(loops / (float)out_, 6f);
+        }
+
+        [Test]
+        public void TheGuideGoesFromTheLeverToTheDoor()
+        {
+            var v = Calm();
+            var guide = new Guide();
+            Action look = () => guide.Watch(v);
+            Assert.AreEqual(Task.Hold, guide.For(v, 0).Task);
+            Run(v, 4f, () => Hold(v, 0, Kind.Lever, 0), null, look);
+            Assert.AreEqual(Task.Stay, guide.For(v, 0).Task);
+            Assert.AreEqual(Task.Go, guide.For(v, 1).Task, "the other one can use it at once");
+            Run(v, 8f, () => Hold(v, 0, Kind.Lever, 0), null, look);
+            Assert.AreEqual(Task.Done, guide.For(v, 0).Task);
+            Next(v); look();
+            Assert.AreEqual(Task.Go, guide.For(v, 0).Task);
+            Assert.AreEqual(0, guide.For(v, 0).Gate);
+        }
+
+        /// <summary>One who only pushes, in front of the first door, can't keep the other one from getting away.</summary>
+        [Test]
+        public void AmbushesDontStopEverything()
+        {
+            int out_ = 0, loops = 0, hits = 0, ambushes = 0;
+            for (int seed = 1; seed <= 30; seed++)
+            {
+                var v = new Voyage(seed * 13);
+                var guide = new Guide();
+                while (!v.Over)
+                {
+                    var me = v.Live[0];
+                    var at = new Vector2(Deck.LaneX, Deck.DoorZ - 2.4f);
+                    var s = (at - me.At).magnitude > 0.6f && me.At.y < 13f ? To(v, 0, at.x, at.y) : Stick.From(Vector2.zero, me.Wait <= 0f && me.At.y > 15f ? 180f : 0f, v.T % 2);
+                    v.Step(s, Obey(v, guide, 1));
+                    foreach (var e in v.Events) if (e.Kind == Ev.Hit && e.Who == 1) { hits++; if (e.N < v.Loop) ambushes++; }
+                    v.Events.Clear();
+                    guide.Watch(v);
+                }
+                if (v.Escaped && v.Winner == 1) { out_++; loops += v.Loop; }
+            }
+            TestContext.Out.WriteLine(out_ + " of 30 out, in " + loops / (float)Mathf.Max(1, out_) + " loops, hit " + hits + " times, " + ambushes + " by echoes");
+            Assert.Greater(out_, 20);
+            Assert.Greater(ambushes, 30, "or it proves nothing");
         }
 
         // ---------------------------------------------------------------- the end
@@ -474,6 +557,7 @@ namespace Loops.Tests
                 while (!v.Over) { v.Step(x.Think(v, 0), y.Think(v, 1)); v.Events.Clear(); }
                 lock (key) { if (v.Winner == 0) r++; if (v.Winner == 1) b++; if (v.Escaped) out_++; loops += v.Loop; }
             });
+            TestContext.Out.WriteLine($"{red} against {blue}: {r} to {b}, {out_} of {matches} out, {loops / (float)matches} loops");
             return (r, b, out_, loops / (float)matches);
         }
 

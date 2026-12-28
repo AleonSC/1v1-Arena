@@ -85,7 +85,6 @@ namespace Posts.Sim
             Strike(f, h, 1 - old, f.Limbs[1 - old]);
             if (f.Cut < 0.1f) Hurt(h, f.Before, f.BeforeHand, f.SinceBefore, 1f - Ramp(0f, 0.1f, f.Cut));
             Hurt(h, f.By, f.ByHand, f.SinceHurt, 1f);
-            if (f.Act == Act.Wobble) Wave(h, f.T, Hump(0f, 0.10f, Rules.WobbleFor - 0.2f, Rules.WobbleFor, f.T));
             if (f.Won > 0f) Bow(h, f.Won);
             if (f.Act == Act.Out) Fall(f, h);
             Bones_(f, h, pose);
@@ -126,7 +125,7 @@ namespace Posts.Sim
             }
         }
 
-        /// <summary>The feet stay, and the body goes where the stick is: over to a side, or right down.</summary>
+        /// <summary>The feet stay, and the body goes where the dodge is: over to a side, or right down.</summary>
         static void Bent(Fighter f, Hung h)
         {
             float x = Mathf.Clamp(f.Lean.x, -1.12f, 1.12f), side = Mathf.Abs(x), low = Mathf.Clamp(-f.Lean.y, 0f, 1.08f);

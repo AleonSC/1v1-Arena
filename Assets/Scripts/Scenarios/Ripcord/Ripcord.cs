@@ -59,6 +59,7 @@ public class Ripcord : Scenario
     Vector2 seen;
     float leftover, over;
     int pointed;
+    bool clashed;
 
     public override void BuildWorld()
     {
@@ -119,6 +120,7 @@ public class Ripcord : Scenario
         // Only where nobody else's clock has to keep up.
         if (NetSession.Mode != NetSession.Role.Offline) return;
         if (m.Kind == Happening.Out || m.Kind == Happening.Toppled) SlowMo.Play(0.3f, 0.55f);
+        else if (m.Kind == Happening.Hit && !clashed) { clashed = true; SlowMo.Play(0.25f, 0.3f); } // the first one
         else if (m.Kind == Happening.Hit && m.What > 9f) SlowMo.Play(0.12f, 0.07f);
     }
 

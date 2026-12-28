@@ -12,7 +12,7 @@ namespace Loops
     {
         Clock, Brushes, Vibes, Whistle, Strings, Brass, // the tune: one more of them in every other loop, all of them 20 seconds long
         Hum, Fire, Tank, Crank, Float, Scribble, // these go on and on
-        Step, Tap, Grab, Release, Door, Shut, Bridge, Lift, Drop, Free, Shove, Hit, Erase, Huh, Whee, Fall, Climb, Flare, Burn, Bonk, Off, On, Back, Start, Tick, Escape, Won, Lost, TimeUp,
+        Step, Tap, Grab, Release, Door, Shut, Bridge, Lift, Drop, Free, Shove, Hit, Fall, Climb, Flare, Burn, Bonk, Off, On, Back, Start, Tick, Escape, Won, Lost, TimeUp,
         Count
     }
 
@@ -126,9 +126,6 @@ namespace Loops
                 case LoopsNoise.Release: return HeistSynth.One(0.35f, 0.7f, t => Drive(Tin(t, 294, 16) + Sin((210 + 260 * Bump(t * 7f)) * t) * Exp(-t * 15) * 0.6f));
                 case LoopsNoise.Shove: a = new Filter(900, 1.4f); return HeistSynth.One(0.34f, 0.8f, t => { if (Now(t, 16)) a.Tune(420 + 2600 * Bump(t * 3.2f), 1.5f); a.Run(hiss.Next()); return a.Band * Bump(t / 0.32f) * 1.5f; });
                 case LoopsNoise.Hit: a = new Filter(1500, 0.9f); return HeistSynth.One(0.55f, 0.95f, t => { a.Run(hiss.Next()); return Drive((Sin(150 * t + 0.6f * (1 - Exp(-t * 38))) * Exp(-t * 15) * 2f + a.Band * Exp(-t * 48) * 2.2f + Tin(t - 0.02f, 1240, 12) * 0.35f) * 1.2f); });
-                case LoopsNoise.Erase: // a rubber, three times across, and pop
-                    a = new Filter(1700, 2.4f);
-                    return HeistSynth.One(0.75f, 0.85f, t => { float k = t / 0.16f, on = t < 0.48f ? Bump(k % 1f) : 0f; if (Now(t, 16)) a.Tune(1100 + 900 * Bump(k % 1f) + 300 * (int)k, 2.6f); a.Run(hiss.Next()); p += (700 + 420 * Bump(k % 1f) + 160 * (int)k) / Synth.Rate; float d = t - 0.52f; return Drive(a.Band * on * 1.1f + Sin(p) * on * 0.38f + (d > 0 ? Sin((520 + 1900 * d) * d) * Exp(-d * 26) * 1.3f : 0f)); });
 
                 // ---- The ship
                 case LoopsNoise.Door: a = new Filter(1900, 1.2f); return HeistSynth.One(0.62f, 0.75f, t => { a.Run(hiss.Next()); float k = Clamp01(t / 0.40f); return Drive(a.Band * Bump(t / 0.42f) * 0.9f + (Sin(190 * t + 60 * t * t) + 0.4f * Sin(382 * t + 120 * t * t)) * Bump(k) * 0.5f + Tin(t - 0.40f, 262, 13) * 0.8f); });
@@ -142,8 +139,6 @@ namespace Loops
                 case LoopsNoise.On: a = new Filter(280, 1f); return HeistSynth.One(1.1f, 0.95f, t => { a.Run(hiss.Next()); p += (60 + 330 * Clamp01(t * 3f)) / Synth.Rate; float v = (Sin(p) + 0.4f * HeistSynth.Saw(p * 0.5f)) * Bump(t / 0.5f) * 0.5f; for (int i = 0; i < 4; i++) { float d = t - 0.10f - i * 0.085f; if (d > 0) v += (Sin((80 + 14 * i) * d) * Exp(-d * 22) + a.Low * Exp(-d * 30) * 1.5f + Tin(d, 300 + 90 * i, 20) * 0.3f) * (1 - i * 0.18f); } return Drive(v * 1.3f); });
 
                 // ---- What becomes of them
-                case LoopsNoise.Huh: return HeistSynth.One(0.62f, 0.7f, t => { float k = t < 0.26f ? t / 0.24f : (t - 0.30f) / 0.30f, hz = t < 0.28f ? 235 + 20 * k : 205 + 170 * k * k; p += hz / Synth.Rate; return Drive((Sin(p) + 0.55f * Sin(2 * p) + 0.3f * Sin(3 * p)) * Bump(k) * 0.9f); }); // hm-hm?
-                case LoopsNoise.Whee: return HeistSynth.One(1.05f, 0.75f, t => { float k = Clamp01((t - 0.12f) / 0.8f); p += (1500 - 1150 * k + 22 * Sin(7 * t)) / Synth.Rate; return (Sin(p) + 0.12f * Sin(2 * p) + 0.10f * hiss.Next()) * Clamp01(t * 12) * (1 - k * k); }); // a slide whistle
                 case LoopsNoise.Fall: a = new Filter(700, 1f); return HeistSynth.One(1.35f, 0.85f, t => { float k = Clamp01(t / 0.85f), d = t - 0.92f; a.Run(hiss.Next()); p += (1250 - 900 * k) / Synth.Rate; return Drive((Sin(p) + 0.10f * hiss.Next()) * Clamp01(t * 16) * (t < 0.85f ? 1 - 0.6f * k : 0f) * 0.7f + (d > 0 ? Sin(86 * d) * Exp(-d * 15) * 1.7f + a.Low * Exp(-d * 26) * 2f + Tin(d - 0.03f, 520, 12) * 0.4f : 0f)); });
                 case LoopsNoise.Climb: a = new Filter(1200, 1.2f); return HeistSynth.One(0.7f, 0.6f, t => { a.Run(hiss.Next()); float k = t < 0.35f ? t / 0.3f : (t - 0.38f) / 0.3f; p += (150 + 60 * Bump(k)) / Synth.Rate; return Drive((Sin(p) + 0.6f * Sin(2 * p) + a.Band * 0.6f) * Bump(k)); });
                 case LoopsNoise.Burn: a = new Filter(1500, 0.8f); return HeistSynth.One(0.85f, 0.9f, t => { a.Run(hiss.Next()); p += (500 + 700 * Bump(t * 2.2f)) / Synth.Rate; return Drive(a.Band * Exp(-t * 7) * 1.8f + (Sin(p) + 0.4f * Sin(2 * p)) * Bump(t / 0.45f) * 0.7f + Sin(90 * t) * Exp(-t * 16)); });

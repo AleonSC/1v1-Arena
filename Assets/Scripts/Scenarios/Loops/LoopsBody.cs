@@ -86,8 +86,8 @@ namespace Loops
         public void Draw(in Moment m, Vector2 fast, float floats, LoopsShip ship, int from, float old, float time, float dt, float pale = 0f)
         {
             if (!m.Here) { Hide(); return; }
-            float rubbed = m.Act == Act.Gone ? Mathf.Clamp01(m.Since / 0.75f) : m.Act == Act.Drop ? Poses.Smooth(1.0f, 1.35f, m.Since) : pale;
-            if (rubbed >= 1f) { Hide(); return; }
+            float rubbed = pale;
+            if (rubbed >= 1f || m.Act == Act.Gone) { Hide(); return; }
             Vector3 at = new Vector3(m.At.x, LoopsShip.Floor(m.At), m.At.y);
             float yaw = m.Yaw;
 
@@ -118,11 +118,6 @@ namespace Loops
                 if (t > 1.45f) { float k = Poses.Smooth(1.45f, 2.15f, t); y = Mathf.Lerp(-1.86f, 0f, k); z = Mathf.Lerp(edge, Deck.GapFrom - 0.75f, Poses.Smooth(1.75f, 2.3f, t)); }
                 at = new Vector3(m.Began.x, y, z);
                 yaw = t > 0.8f ? 180f : yaw;
-            }
-            else if (act == Act.Drop)
-            {
-                float t = Mathf.Max(0f, m.Since - 0.62f);
-                up.y -= 8.5f * t * t;
             }
             else if (act == Act.Hold && m.Station >= 0)
             {
@@ -211,15 +206,6 @@ namespace Loops
                     if (t < 0.85f) { s = Poses.Panic; s.ArmL.y += 0.7f * Mathf.Sin(time * 30f); s.ArmR.y -= 0.7f * Mathf.Sin(time * 30f); }
                     else s = t < 1.5f ? Poses.Hang : t < 1.95f ? Shape.Mix(Poses.Hang, Poses.Squat, 0.6f) : Poses.Squat;
                     break;
-                case Act.Drop:
-                    if (t < 0.42f) { s = Poses.Run(m.Run + t * 9f, 1f, 0f); break; } // it takes a moment until one notices
-                    s = t < 0.66f ? Poses.Stand : Poses.Panic;
-                    if (t < 0.66f) s.Head = new Vector3(0f, 0.8f, 0.7f);
-                    break;
-                case Act.Shrug:
-                    s = t < 0.35f ? Poses.Stand : Poses.Shrug;
-                    s.Head = new Vector3(0.30f * Mathf.Sign(Mathf.Sin(t * 5.5f)), 1f, 0.04f);
-                    break;
                 case Act.Wait:
                     s = Poses.Bored;
                     if (Mathf.Repeat(time * 2.4f, 1f) < 0.4f) s.ShinR = new Vector3(0.10f, -1f, 0.22f); // tap, tap
@@ -230,7 +216,7 @@ namespace Loops
                     s = go > 0.06f ? Shape.Mix(Poses.Idle(time), Poses.Run(m.Run, go, way), Mathf.Clamp01(go * 3f)) : Poses.Idle(time);
                     break;
             }
-            if (floats > 0f && (m.Act == Act.Run || m.Act == Act.Wait || m.Act == Act.Shrug))
+            if (floats > 0f && (m.Act == Act.Run || m.Act == Act.Wait))
             {
                 var f = Poses.Adrift;
                 f.ThighL.z += 0.35f * Mathf.Sin(time * 2.6f); f.ThighR.z -= 0.35f * Mathf.Sin(time * 2.6f); f.ArmL.y += 0.25f * Mathf.Sin(time * 1.7f); f.ArmR.y += 0.25f * Mathf.Cos(time * 1.9f);

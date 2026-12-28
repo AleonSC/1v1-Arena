@@ -586,7 +586,7 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 - When there is an answer to what they're doing, its button lights up.
 - **60 seconds left:** the table is waxed. Everything slides further and recharges faster. **After 2.5 minutes** whoever's half the statue stands on loses.
 
-**Again (third person, split screen locally):** your ship is stuck in the same 20 seconds. Every time they start over, your past selves do everything you did, and you do something else. First into the escape pod wins.
+**Again (third person, split screen locally):** your ship is stuck in the same 20 seconds. Every time they start over, your echoes do everything you did, and you do something else. First into the escape pod wins.
 
 | | Player 1 | P2 | Gamepad |
 |---|---|---|---|
@@ -596,9 +596,11 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 | Shove | Click or F | Enter | RT |
 
 - **Four things are in the way,** and somebody has to hold each of them: a lever for the door, a plate for the bridge, a shutter to lift and a wheel for the hatch. There's one of each on either side, and it doesn't matter whose you use.
-- **Hold it in one loop, walk through in the next.** Your past self is there on time, every time. The wheel takes four seconds, or less with more of you on it.
-- **Shove one of their past selves** and it's gone for the rest of the loop, with everything it held open. Shove them and they're down for a second and a half.
-- **A past self that finds a door shut** shrugs and stays there. Without a bridge it falls.
+- **The line at the top always says what to do next,** and a number marks the place.
+- **Hold it in one loop, walk through in the next.** Your echo is there on time, every time, and nothing can stop it. The wheel takes four seconds, or less with more of you on it.
+- **Use their echoes:** a door that one of them holds is open for you too. So hold yours no longer than you need.
+- **Shove them** and they're down for a second and a half.
+- **Leave an ambush:** every shove of yours comes back at the same moment in every loop, and hits them if they stand there. Before that the floor turns red. But whoever guards a door doesn't get any further.
 - **The older, the paler:** first a finished drawing, then flat colors, then a blank sheet, then a few pencil lines.
 - **Fires, a loose tank and no gravity** come at the same moment in every loop.
 - **If you both only wait,** time flies.
@@ -606,23 +608,24 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 
 **Post Haste (over the shoulder, split screen locally):** two old masters on wooden posts in a lake, in ink on paper. They stand face to face, and nobody can take a step. Knock the other one into the water.
 
-| | Left / right punch | Hook, then a punch | Kick, then a punch | Block | Slip (hold) | Lean and hop, while slipping | Fake out (hold) |
+| | Left / right punch | Hook, then a punch | Kick, then a punch | Block | Dodge (hold) and hop | Fake out (hold) | Test jab (hold), then a punch |
 |---|---|---|---|---|---|---|---|
-| Player 1 | F / H | T | G | W A S D | Space | W A S D | Left Shift |
-| Player 2 | J / L | I | K | Arrows | Right Shift | Arrows | Right Ctrl or Enter |
-| Gamepad | X / B | Y | A | Right stick | Left trigger | Left stick | Right trigger |
+| Player 1 | F / H | T | G | W A S D | Space + W A S D | Left Shift | Space + Left Shift |
+| Player 2 | J / L | I | K | Arrows | Right Shift + Arrows | Right Ctrl or Enter | Right Shift + Right Ctrl |
+| Gamepad | X / B | Y | A | Right stick | Left stick | Right trigger | Left trigger |
 
-Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it for a hook or a kick. On a gamepad you can block and lean at the same time. On keys the same four do both, so let go of slip to block; if you have the keyboard to yourself, one hand can lean with W A S D while the other blocks with the arrows.
+Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it for a hook or a kick. On a gamepad you can block and dodge at the same time. On keys the same four do both, so let go of Space (or Right Shift) to block; if you have the keyboard to yourself, one hand can dodge with W A S D while the other blocks with the arrows.
 
 - **The flash:** the arm or leg that is about to hit lights up, with a ting. Jabs and kicks are gold with a star, hooks are green with a swirl round the fist.
+- **Dodge:** you stay out of the way as long as you push, and can sway from side to side. A quick flick works too. Don't stay there: hooks and kicks catch a lean, and a kick hurts more when you duck. You can punch out of it.
 - **Jabs** are quick and go straight: lean to a side, or duck.
 - **Hooks** swing all the way round. Leaning doesn't help, only ducking does.
-- **Shin kicks** come in low: hop over them (slip and up). Whoever is ducking gets it in the face.
+- **Shin kicks** come in low: hop over them (dodge up). Whoever is ducking gets it in the face.
 - **Block:** just push, there's nothing to hold. Towards where it comes from (left, right, or down for kicks) almost nothing gets through, the wrong way half of it does. Up covers you against everything, but a fifth gets through. You can't punch while you block.
 - **Counter:** hit right after a dodge or an aimed block and it hurts half as much again.
 - **Fake out:** landing a blow, dodging one and blocking one fill the gold bar under your health. Once it's full, hold fake out while a blow of yours is on its way and press another attack: that one comes instead, a little quicker than usual. The hook or the kick button is enough then, and it comes from your other side. That empties the bar.
-- **Test jab:** slip and fake out together, and a punch. It flashes and starts like a real jab, but you take it back. It's free, so see what they do.
-- **Balance:** leaning, ducking and punching at nothing use it up. When it's gone you wave your arms and can't do a thing for a second.
+- **Test jab:** it flashes and starts like a real jab, but you take it back. It's free, so see what they do.
+- **Punching at nothing** leaves you open for longer than a blow that lands.
 - **After 90 seconds** whoever has more left wins. If you're level, the next blow does.
 
 **Pop 'Em (one shared booth; hard mode: over the shoulder, split screen locally):** the "pop balloons with darts" stall at a carnival, in an old black-and-white cartoon. During the countdown you both take aim with darts, then toss them aside and draw guns. A minute to outscore your rival.
@@ -967,10 +970,10 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 - **Escape a throw:** press throw. **Get up fast:** press any attack as you land. **Double jump:** up again in the air.
 - **Clash:** equal hits cancel out. Press again within about a second: special beats heavy, heavy beats light.
 
-**Ripcord (stadium camera):** two spinning blades in a dish. You build yours, pull the cord, and then it's out of your hands.
+**Ripcord (stadium camera, cutting between angles in the fight):** two spinning blades in a dish. You build yours, pull the cord, and then it's out of your hands.
 1. **Build:** take a beast, a ring, a tip and a cord. Each is a small edge. You both get the same rings, tips and cords to choose from. Left/right and Action, or the mouse vs the bot and online.
 2. **Pull:** press Action (or click) while the needle is in the gold. You get one try. Every swing is faster, but up to the fourth a clean pull is worth more.
-3. **Fight:** spin is health. Hits, and leaning on the floor, cost some. Stop spinning or fly out through a gap in the wall and you've lost.
+3. **Fight:** they go straight for each other. The opening clashes are wild but cost less, and few blades fly out that early. Spin is health: hits, and leaning on the floor, cost some. Stop spinning or fly out through a gap in the wall and you've lost.
 
 At half its spin a blade wakes its beast, which floats above it and uses its power every few seconds:
 
@@ -1367,10 +1370,10 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `Pushover.cs` ties it to the match, `PushRun.cs` plays the game on a thread of its own and `PushHands.cs` turns mouse, keys and sticks into moves. `PushView.cs` (what happens), `PushFx.cs` (sparks, dust, stars), `PushLook.cs` (materials, models, light), `PushCamera.cs`, `PushHud.cs`, `PushSounds.cs`, `PushMusic.cs` and `PushAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Push/` + `Resources/Push/` — its machine, statue, coin, paintings and menu picture, made by script, and their shaders. [How to change them](Art/Push/README.md)
 - `Tools/PushFrames/` — plays a match and writes down where every coin is, to draw it without Unity
-- `Scenarios/Loops/` — Again. `Sim/` is the game itself (no scene objects, 60 steps a second): `Voyage.cs` (the loops, who holds what, who gets in whose way), `Self.cs` (somebody, and the notes of what they did), `Deck.cs` (where everything is on the ship), `Rules.cs` (every number to tune), `Brain.cs` (bot).
+- `Scenarios/Loops/` — Again. `Sim/` is the game itself (no scene objects, 60 steps a second): `Voyage.cs` (the loops, who holds what, who gets in whose way), `Self.cs` (somebody, and the notes of what they did), `Deck.cs` (where everything is on the ship), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Guide.cs` (what to do next).
   `Again.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into what a player wants. `LoopsView.cs` (what happens, and the film that runs backwards), `LoopsShip.cs` (doors, bridges, wheels), `LoopsBody.cs` (somebody, at any age), `Poses.cs` and `Figure.cs` (how they stand and bend), `LoopsAir.cs` (fire, dust, glows), `LoopsEye.cs` (cameras), `LoopsFilm.cs` (turns the picture into a painting), `LoopsLook.cs` (models and materials), `LoopsHud.cs`, `LoopsSounds.cs` and `LoopsAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Loops/` + `Resources/Loops/` — its ship, suit, lines of ink, signs and baked light, made in Blender and Python by script, and their shaders. [How to change them](Art/Loops/README.md)
-- `Scenarios/Posts/` — Post Haste. `Sim/` is the game itself (no scene objects, 60 steps a second): `Game.cs` (blows, blocks, dodges, balance), `Fighter.cs` (one of the two), `Stance.cs` (every pose, worked out: there are no animations), `Hands.cs` (what somebody pressed, and its way to the host), `Rules.cs` (every number to tune), `Brain.cs` (bot).
+- `Scenarios/Posts/` — Post Haste. `Sim/` is the game itself (no scene objects, 60 steps a second): `Game.cs` (blows, blocks, dodges), `Fighter.cs` (one of the two), `Stance.cs` (every pose, worked out: there are no animations), `Hands.cs` (what somebody pressed, and its way to the host), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `PostHaste.cs` ties it to the match. `PostsView.cs` (the steps of the painting), `PostsBody.cs` (cloth, belts and beards), `PostsMarks.cs` (brush strokes, blots), `PostsShapes.cs` (models), `PostsNoise.cs` (the paper's grain), `PostsEye.cs` (camera and light), `PostsLook.cs` (colours, materials), `PostsHud.cs`, `PostsSounds.cs`, `PostsMusic.cs` and `PostsAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Posts/` + `Resources/Posts/` — its two masters and its menu picture, made by script, and the shaders that paint it. [How to change them](Art/Posts/README.md)
 - `Tools/PostsFrames/` — plays a fight up to any moment, for a look at it without Unity
@@ -1903,10 +1906,12 @@ All in `Scenarios/Loops/Sim/Rules.cs`:
 - `Loop`, `Loops`, `Rewind`, `Finale` — how long a loop is and how many there are, how long the film runs back, and what you see after the end. The bars of the music are as long as a loop: see `LoopsMusic` in `LoopsSounds.cs`
 - `Speed`, `Accel`, `Adrift` — running, and moving without gravity
 - `Lunge`, `LungeSpeed`, `ShoveWait`, `Reach`, `Broad`, `Down`, `Safe`, `Knock` — shoving
+- `Warns`, `Early` — how long before an ambush the floor shows it, and how long nobody can be hit after the start of a loop
 - `Falls` — how long it takes to climb out of the hole
 - `DoorOpens` and the ones after it — how fast everything opens and shuts again. `Crank` — how long one of you turns the wheel
 - `FireEvery`, `FireFor`, `FireWarns`, `Weightless`, `TankLong` — the ship's own troubles
 - `Hurry`, `WaitFirst` — how fast time flies while you both wait
+- `LongEnough`, `WorthIt` in `Guide.cs` — how long the line at the top has you hold something, and how long it has you wait for somebody else to
 
 Where everything is on the ship is in `Deck.cs`; `Art/Loops/plan.py` reads it from there, so build the ship again after a change. How the bot plans its loops is in `Brain.cs`.
 
@@ -1919,12 +1924,12 @@ All in `Scenarios/Posts/Sim/Rules.cs`; where there are three numbers, they are f
 - `Flash` — how long the limb that is about to hit lights up
 - `Landed`, `Dodged`, `Parry`, `Covered` — what fills the fake out bar: a blow that lands, a dodge, an aimed block, and one with both arms up
 - `Commit`, `Rush` — how late a blow can still be swapped for another, and how much quicker that one is
-- `Pull`, `Testing` — how long a test jab looks real, and what it costs of the balance
+- `Pull` — how long a test jab looks real
 - `Block`, `Aimed`, `Wrong` — how much comes through a block: both arms up, aimed, and aimed the wrong way
 - `Slip`, `Under`, `Over` — how far to a side, down or up is far enough
 - `Counter`, `Edge` — how much more a counter hurts, and how long there is for it
-- `Leaning`, `Ducking`, `Steady`, `Throwing`, `Missing`, `Shaken` — what balance is spent on, and how fast it comes back
-- `WobbleFor`, `Exposed` — how long they wave their arms without any, and how much more a blow hurts then
+- `DodgeFor`, `Again` — how long the shortest flick lasts, and how long until the next dodge
+- `Flick` — how far the stick has to go for a dodge
 
 In `Brain.cs`, the bot's skill sets how soon it sees a blow, how often it finds the right answer to it, and how it strings blows together.
 

@@ -4,18 +4,20 @@ namespace Loops.Sim
 {
     /// <summary>
     /// Plays Again with the same two buttons as everybody else. It remembers the last loop: which door was open when. So it runs
-    /// as far as that will take it, holds the next thing for whoever it will be, and spends what is left of the loop on the other
-    /// one's selves. The worse it is, the later it starts, the sooner it lets go, and the less it thinks of rubbing anybody out.
+    /// as far as that will take it, holds the next thing for whoever it will be, and leaves ambushes where the other one will pass. The
+    /// worse it is, the later it starts, the sooner it lets go, and the less it thinks of ambushes, or minds those of the other one.
     /// </summary>
     public sealed class Brain
     {
         const float dt = Rules.Frame;
+        /// <summary>How many ambushes it leaves in a loop, at most.</summary>
+        const int Traps = 3;
         static readonly float[] before = { Deck.DoorZ - 0.75f, Deck.GapFrom - 0.35f, Deck.ShutterZ - 0.75f }, behind = { Deck.DoorZ + 0.75f, Deck.GapTo + 0.4f, Deck.ShutterZ + 0.75f }, station = { Deck.LeverZ, Deck.PlateZ, Deck.HoldZ };
 
         readonly float skill;
         readonly System.Random dice;
-        int loop = -1, target = -1, targetLoop;
-        float start, think, yaw, until, late, patience, sway, swayAt, pushAt;
+        int loop = -1, left;
+        float start, think, yaw, until, late, sway, swayAt, pushAt, trapAt;
         // For each of door, bridge and shutter: did it hold that one already, has it found it shut, and which side it goes through
         readonly bool[] held = new bool[3], broken = new bool[3];
         readonly int[] side = new int[3];
@@ -37,7 +39,7 @@ namespace Loops.Sim
             if (v.Phase != Phase.Run) { loop = -1; return Stick.From(Vector2.zero, me.Yaw, 0); }
             if (loop != v.Loop)
             {
-                loop = v.Loop; target = -1; think = 0f; until = -1f; yaw = me.Yaw; late = 0f; pushAt = 0f;
+                loop = v.Loop; left = Traps; trapAt = -1f; think = 0f; until = -1f; yaw = me.Yaw; late = 0f; pushAt = 0f;
                 start = Any(0.05f, By(1.3f, 0.25f)); mean = Chance(By(0.35f, 0.85f)); lazy = Chance(By(0.45f, 0.05f));
                 for (int i = 0; i < 3; i++) { held[i] = broken[i] = false; side[i] = who; }
             }
@@ -57,11 +59,20 @@ namespace Loops.Sim
                 return Push(v, me, foe, 0.05f) ?? Go(v, me, new Vector2(x, me.At.y > Deck.EndZ - 1.3f && Mathf.Abs(me.At.x - x) < 0.45f ? Deck.EndZ + 1.5f : Deck.EndZ - 0.9f), 0);
             }
 
+            // On the way through a doorway: whoever comes the same way in the next loop runs into it
+            for (int g = 0; g < 3 && mean && left > 0 && loop < Rules.Loops; g++)
+            {
+                float to = before[g] - me.At.y;
+                if (me.Act != Act.Run || me.Wait > 0f || to < 0.3f || to > 1.8f || !Passable(v, g, side[g]) || Mathf.Abs(me.At.x - Deck.Sign(side[g]) * Deck.LaneX) > 0.4f || Mathf.Abs(Mathf.DeltaAngle(yaw, 0f)) > 12f) continue;
+                left--;
+                if (Chance(By(0.2f, 0.7f))) return Stick.From(new Vector2(0f, 1f), yaw, 1);
+            }
+
             // Somebody right in front of it
             var push = Push(v, me, foe, By(0.012f, 0.10f));
             if (push.HasValue) return push.Value;
 
-            if (think <= 0f) { think = By(0.5f, 0.15f); stuck = Plan(v, me, now); if (target >= 0 && !Worth(v, me, who)) target = -1; }
+            if (think <= 0f) { think = By(0.5f, 0.15f); stuck = Plan(v, me, now); }
 
             // Hands on something: hold it until whoever comes next has got past it
             if (me.Act == Act.Hold)
@@ -98,19 +109,16 @@ namespace Loops.Sim
             }
 
             // That's as far as it gets this time
-            if (target < 0 && mean && now < Rules.Loop - 1.5f) Choose(v, me, who);
-            if (target >= 0)
+            if (mean && left > 0 && loop < Rules.Loops && now < Rules.Loop - 1.5f)
             {
-                var it = Target(v, who);
-                Vector2 to = it.At + it.Speed * 0.12f - me.At;
-                if (to.magnitude < 1.15f && me.Wait <= 0f)
-                {
-                    float at = Mathf.Atan2(to.x, to.y) * Mathf.Rad2Deg;
-                    yaw = Mathf.MoveTowardsAngle(yaw, at, By(300f, 720f) * dt);
-                    bool aimed = Mathf.Abs(Mathf.DeltaAngle(yaw, at)) < 14f;
-                    return Stick.From(Vector2.zero, yaw, aimed && pushAt <= 0f ? 1 : 0);
-                }
-                return Go(v, me, it.At, 0, now);
+                // An ambush in front of the doorway that the other one is most likely to take
+                var spot = new Vector2(Deck.Sign(1 - who) * Deck.LaneX, before[stuck] - 1.6f);
+                if ((spot - me.At).magnitude > 0.35f) return Go(v, me, spot, 0, now);
+                if (trapAt < 0f) trapAt = now + Any(0.1f, 2f);
+                yaw = Mathf.MoveTowardsAngle(yaw, 0f, By(300f, 720f) * dt);
+                if (now < trapAt || me.Wait > 0f || Mathf.Abs(Mathf.DeltaAngle(yaw, 0f)) > 5f) return Stick.From(Vector2.zero, yaw, 0);
+                left--; trapAt = -1f;
+                return Stick.From(Vector2.zero, yaw, 1);
             }
             if (Mathf.Abs(Mathf.DeltaAngle(yaw, 180f)) > 1f) yaw = Mathf.MoveTowardsAngle(yaw, 180f, 240f * dt); // looks back at them all
             return v.Near(me) >= 0 ? Go(v, me, new Vector2(Deck.Sign(who) * 1.1f, me.At.y - 1.5f), 0, now) : Stick.From(Vector2.zero, yaw, 2);
@@ -196,7 +204,7 @@ namespace Loops.Sim
                     {
                         wait = Mathf.Abs(me.At.x - x) < 0.3f;
                         // It was open last time
-                        if (now > when[g] + By(1.2f, 0.6f)) { late += dt; if (late > 0.3f) { broken[g] = true; late = 0f; think = 0f; if (target >= 0) target = -1; } }
+                        if (now > when[g] + By(1.2f, 0.6f)) { late += dt; if (late > 0.3f) { broken[g] = true; late = 0f; think = 0f; } }
                     }
                 }
                 break;
@@ -220,6 +228,14 @@ namespace Loops.Sim
         {
             if (skill < 0.3f && lazy) return way;
             float now = v.Time;
+            for (int i = 0; i < v.Loop - 1; i++)
+            {
+                // The floor shows where they'll push. Wait for it, or get out of there
+                var o = v.Past[1 - me.Who][i];
+                if (!o.Aims || o.Aim > By(0.4f, 0.8f)) continue;
+                if (o.Covers(me.At, 0.25f)) { float a = o.AimYaw * Mathf.Deg2Rad; var across = new Vector2(Mathf.Cos(a), -Mathf.Sin(a)); return Vector2.Dot(me.At - o.AimAt, across) < 0f ? -across : across; }
+                if (o.Covers(me.At + way * 0.7f, 0.25f)) return Vector2.zero;
+            }
             foreach (var h in hurt)
             {
                 float soon = h.z - now;
@@ -260,35 +276,6 @@ namespace Loops.Sim
             if (pushAt < -0.5f) { if (!Chance(chance)) return null; pushAt = By(0.35f, 0.12f); } // makes up its mind
             yaw = Mathf.MoveTowardsAngle(yaw, at, By(400f, 900f) * dt);
             return Stick.From(new Vector2(0f, 0.3f), yaw, pushAt <= 0f && Mathf.Abs(Mathf.DeltaAngle(yaw, at)) < 15f ? 1 : 0);
-        }
-
-        Self Target(Voyage v, int who) => targetLoop >= v.Loop ? v.Live[1 - who] : v.Past[1 - who][targetLoop - 1];
-
-        bool Worth(Voyage v, Self me, int who)
-        {
-            var it = Target(v, who);
-            return it.On && it.Act != Act.Out && it.Act != Act.Fall && Reachable(v, me, it.At) && (patience -= think) > 0f;
-        }
-
-        /// <summary>No closed gate in between.</summary>
-        static bool Reachable(Voyage v, Self me, Vector2 at)
-        {
-            for (int g = 0; g < 3; g++) if ((me.At.y - before[g]) * (at.y - behind[g]) < 0f && !Passable(v, g, 0) && !Passable(v, g, 1)) return false;
-            return true;
-        }
-
-        /// <summary>Somebody of theirs to rub out: best of all one who has hold of something.</summary>
-        void Choose(Voyage v, Self me, int who)
-        {
-            float best = 0f;
-            for (int i = 0; i < v.Loop; i++)
-            {
-                var s = i < v.Loop - 1 ? v.Past[1 - who][i] : v.Live[1 - who];
-                if (!s.On || s.Act == Act.Fall || s.Act == Act.Out || !Reachable(v, me, s.At)) continue;
-                float worth = (s.Act == Act.Hold ? 3f : s.Live ? 0.5f : 0.8f) / (3f + (s.At - me.At).magnitude);
-                if (worth > best) { best = worth; target = i; targetLoop = i + 1; }
-            }
-            if (best < 0.09f) target = -1; else patience = By(2f, 5f);
         }
     }
 }

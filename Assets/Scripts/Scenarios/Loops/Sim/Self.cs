@@ -2,8 +2,8 @@ using UnityEngine;
 
 namespace Loops.Sim
 {
-    /// <summary>What somebody is up to. Shrug, Drop and Gone only ever happen to a past self that finds things aren't as they were.</summary>
-    public enum Act : byte { Run, Hold, Shove, Down, Fall, Wait, Shrug, Drop, Gone, Out }
+    /// <summary>What somebody is up to. Gone: there is no such self yet.</summary>
+    public enum Act : byte { Run, Hold, Shove, Down, Fall, Wait, Gone, Out }
 
     /// <summary>What a player wants in one step. The numbers are coarse, so that both machines work with the same ones.</summary>
     public struct Stick
@@ -73,8 +73,23 @@ namespace Loops.Sim
 
         public Self(int who) { Who = who; }
 
-        /// <summary>Still here, and doing what they always do.</summary>
-        public bool On => Act < Act.Shrug;
+        // An ambush: a push that a past self is about to repeat. Where it starts, which way it goes, and how soon
+        public Vector2 AimAt;
+        public float AimYaw, Aim = -9f;
+
+        /// <summary>It is about to come, or on its way: whoever stands there gets hit.</summary>
+        public bool Aims => Aim > -Rules.Lunge;
+        /// <summary>Would the push that is coming hit somebody who stands there? more: with that much room to spare.</summary>
+        public bool Covers(Vector2 at, float more = 0f)
+        {
+            float a = AimYaw * Mathf.Deg2Rad;
+            Vector2 to = at - AimAt, ahead = new Vector2(Mathf.Sin(a), Mathf.Cos(a));
+            float far = Vector2.Dot(to, ahead);
+            return far > -0.15f - more && far < Rules.Lunges + more && Mathf.Abs(to.x * ahead.y - to.y * ahead.x) < Rules.Broad + more;
+        }
+
+        /// <summary>There is somebody.</summary>
+        public bool On => Act != Act.Gone;
         public float Time => Since * Rules.Frame;
         public bool Holds => Act == Act.Hold && Time >= Rules.GrabTime;
         public bool Shoves => Act == Act.Shove && Since >= Rules.HitsFrom && Since <= Rules.HitsTo;

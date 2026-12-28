@@ -8,7 +8,7 @@ namespace Posts.Sim
     /// </summary>
     public sealed class Hands
     {
-        const int Punches = 4; // the first four of Stick.Buttons are pressed, the other two held
+        const int Punches = 4; // the first four of Stick.Buttons are pressed, the others held
         /// <summary>So many steps the joiner's own master may be ahead of what the host knows: a quarter of a second.</summary>
         public const int Kept = 15;
 
