@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Kick the Can without Unity, for Art/Tin/press.py: the game's own rules and drawing, but whatever is drawn is written down. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Root>$(MSBuildThisFileDirectory)../../</Root>
+    <NoWarn>$(NoWarn);CS0169;CS0649;CS0414</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Press.cs;Hud.cs;$(Root)Tools/Tests/Unity.cs" />
+    <Compile Include="$(Root)Assets/Scripts/Scenarios/Tin/Sim/**/*.cs;$(Root)Assets/Scripts/Scenarios/Fair/FairPose.cs;$(Root)Assets/Scripts/Scenarios/Tin/TinPose.cs;$(Root)Assets/Scripts/Scenarios/Tin/TinLens.cs;$(Root)Assets/Scripts/Scenarios/Tin/TinShow.cs;$(Root)Assets/Scripts/Scenarios/Tin/TinHud.cs" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+  </ItemGroup>
+</Project>

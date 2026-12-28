@@ -1,6 +1,6 @@
 # Kick the Can, in three looks
 
-Pictures of a game that doesn't exist yet, to settle on its look. Two kids fight over one can: whoever has kicked it the most when time runs out wins, and both can sabotage the other.
+Pictures from before the game was made, to settle on its look. **It became the camcorder**: see `Assets/Scripts/Scenarios/KickTheCan.cs` and `Art/Tin`. Two kids fight over one can: whoever has kicked it the most when time runs out wins, and both can sabotage the other.
 
 - **`1-clay`**: a stop-motion set. The can hangs on the animator's wire. Sabotage: banana peel, a can full of bricks, a dog that runs off with it.
 - **`2-chalk`**: everything is drawn on the street, only the can is real. Sabotage is drawn too: a hole, a banana peel, a spring.
