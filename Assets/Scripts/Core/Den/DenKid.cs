@@ -124,7 +124,7 @@ namespace Den
                 string s = side == 0 ? "L" : "R";
                 Limb On(Limb left) => left + side;
                 Put("Arm" + top.Model + s, On(Limb.ArmL), stub ? Main(top) : sleeve, stub ? Main(top) : Second(top));
-                Put((tee ? "ArmSkin" : "Hand") + s, On(Limb.HandL), skin, skin); // all of a bare arm, or only what a sleeve leaves of it
+                Put((tee && loose == null ? "ArmSkin" : "Hand") + s, On(Limb.HandL), skin, skin); // all of a bare arm, or only what a sleeve leaves of it
                 if (!longLegs)
                 {
                     Put("LegSkin" + s, On(Limb.ShinL), skin, skin);
@@ -259,6 +259,44 @@ namespace Den
                     if (!OfArm(part)) r.gameObject.layer = layer;
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
                 }
+        }
+
+        Transform[] loose;
+
+        /// <summary>
+        /// Before Dress. No arms any more, but hands all the same, left and right: whoever calls puts them where they should be, anywhere.
+        /// They're turned like a limb, from the wrist, and what's put under them goes along.
+        /// </summary>
+        public Transform[] Loose()
+        {
+            Hide(Limb.ArmL, Limb.ArmR, Limb.ForeL, Limb.ForeR);
+            loose = new Transform[2];
+            for (int side = 0; side < 2; side++)
+            {
+                int from = (int)Limb.HandL + side;
+                var back = Quaternion.Inverse(Rig.RestTurn[from]);
+                var wrist = loose[side] = new GameObject(side == 0 ? "Left hand" : "Right hand").transform;
+                wrist.SetParent(Root, false);
+                // Bones that never bend: all of them stay with the wrist, the way the mesh was made.
+                var stiff = new Transform[Rig.Count];
+                for (int i = 0; i < stiff.Length; i++)
+                {
+                    stiff[i] = new GameObject("Bone").transform;
+                    stiff[i].SetParent(wrist, false);
+                    stiff[i].localPosition = back * (Rig.RestAt[i] - Rig.RestAt[from]);
+                    stiff[i].localRotation = back * Rig.RestTurn[i];
+                }
+                foreach (var (part, _, r) in body.All)
+                {
+                    if (part != (side == 0 ? "HandL" : "HandR") || !(r is SkinnedMeshRenderer skin)) continue;
+                    skin.transform.SetParent(wrist, false);
+                    skin.bones = stiff;
+                    skin.rootBone = wrist;
+                    skin.localBounds = new Bounds(Vector3.zero, Vector3.one * 0.3f);
+                    soft.Remove(skin);
+                }
+            }
+            return loose;
         }
 
         int unseen; // the layer that some of them is on, or 0

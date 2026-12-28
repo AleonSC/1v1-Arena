@@ -24,23 +24,24 @@ namespace Tiny
     public sealed class TownEye { public Vector3 At; public Quaternion Turn = Quaternion.identity; public float Fov = 60f, Shake; }
 
     /// <summary>
-    /// Everything on screen but the HUD, drawn from a TownState: the town and what stands about in it, roofs, the train, gems, and the
-    /// two of them (TownPeople). The light is a Unity sun and the numbers handed to Town.cginc.
+    /// Everything on screen but the HUD, drawn from a TownState: the town and what stands about in it, roofs, the train, gems, the
+    /// two of them (TownPeople) and the laser (TownGear). The light is a Unity sun and the numbers handed to Town.cginc.
     /// </summary>
     public sealed class TownView
     {
-        static readonly int eyeId = Shader.PropertyToID("_TownEye"), handId = Shader.PropertyToID("_TownHand"), wayId = Shader.PropertyToID("_TownHandWay"), openId = Shader.PropertyToID("_TownOpen"), stateId = Shader.PropertyToID("_TownState"),
+        static readonly int eyeId = Shader.PropertyToID("_TownEye"), beamId = Shader.PropertyToID("_TownBeam"), openId = Shader.PropertyToID("_TownOpen"), stateId = Shader.PropertyToID("_TownState"),
             stageId = Shader.PropertyToID("_DenStage"), keyId = Shader.PropertyToID("_DenKey"), leftId = Shader.PropertyToID("_DenLeft"), rightId = Shader.PropertyToID("_DenRight");
         static readonly Vector3 sunAt = new Vector3(0.36f, 0.78f, 0.51f);
-        static readonly Color dust = new Color(0.86f, 0.80f, 0.68f, 0.32f), steam = new Color(0.96f, 0.97f, 1f, 0.42f), crumbs = new Color(0.55f, 0.72f, 0.32f);
+        static readonly Color dust = new Color(0.86f, 0.80f, 0.68f, 0.32f), steam = new Color(0.96f, 0.97f, 1f, 0.42f), soot = new Color(0.12f, 0.11f, 0.11f, 0.5f), flame = new Color(1f, 0.52f, 0.14f), crumbs = new Color(0.55f, 0.72f, 0.32f);
         // What cars and clothes come in: the same as in things.py.
         static readonly string[] cars = { "#d8443a", "#3b76c4", "#f1c33c", "#5fa35a", "#e88a3c", "#f3ead8" }, clothes = { "#d8443a", "#3b76c4", "#f1c33c", "#5fa35a", "#e88a3c", "#8a5fb0", "#4fa7ad", "#f3ead8" };
         static readonly string[] stones = { "#ff3b5c", "#2fd06a", "#38a3ff", "#ffb02e", "#c25bff", "#27e0d0" };
 
-        sealed class Stuff { public Transform Joint; public MeshRenderer Look; public Color One, Two; public float Flat = -1f, High, Bounce; public bool Lamp; }
+        /// <summary>Char: how black it is, 0 to 1; Down: seconds since it burnt down, or -1; Fumes: until the next bit of smoke.</summary>
+        sealed class Stuff { public Transform Joint; public MeshRenderer Look; public Color One, Two; public float Char, Down = -1f, High, Fumes; public Vector2 Half; public bool Lamp; }
 
-        /// <summary>How long all is dark for whoever has been squashed: until the hand is out of the way.</summary>
-        public const float Dark = 0.6f;
+        /// <summary>What's left of a thing that has burnt down is this high, and goes on smoking for so many seconds.</summary>
+        const float Heap = 0.2f, Smoulder = 5f;
 
         readonly Transform root;
         readonly int big;
@@ -49,6 +50,7 @@ namespace Tiny
         readonly PostFx[] posts = new PostFx[2];
         readonly TownEye[] eyes = { new TownEye(), new TownEye() };
         readonly TownPeople people;
+        readonly TownGear gear;
         readonly TownAudio audio;
         readonly TownHud hud;
         readonly Transform[] roofs = new Transform[Town.Houses.Length], houses = new Transform[Town.Houses.Length];
@@ -62,7 +64,7 @@ namespace Tiny
 
         TownState now = new TownState();
         int heard = -1;
-        float over, puff, quake, tipped, wound, bob, flash, step;
+        float over, puff, tipped, wound, bob, flash, step, wisp;
         Vector2 aimed;
         float side = float.NaN; // the last shot: how far round the tiny one, away from straight across from the giant
         bool above;
@@ -127,8 +129,7 @@ namespace Tiny
             hint = TownLook.Flat("Somewhere here", root);
             ripple = TownLook.Flat("Somewhere here, ripple", root);
 
-            // Neither sees their own body, and only the giant sees where their hand would come down and roughly where a gem has gone.
-            TownLook.Layer(people.Big.Root, Make.PrivateLayer(Small));
+            // The tiny one doesn't see their own body, nor the giant more of theirs than their hands (TownPeople), and only the giant sees where their laser would go and roughly where a gem has gone.
             TownLook.Layer(people.Small.Root, Make.PrivateLayer(big));
             aim.gameObject.layer = under.gameObject.layer = hint.gameObject.layer = ripple.gameObject.layer = Make.PrivateLayer(big);
 
@@ -147,9 +148,10 @@ namespace Tiny
                 post.Set(Linear ? 0.42f : 0.34f, 1f, i == big ? 0.34f : 0.26f, 1.12f, 0.10f);
                 post.Occlusion = 0.4f;
             }
+            gear = new TownGear(root, big, cams[big].backgroundColor, people, () => Seen(big));
             audio = new TownAudio(root.gameObject);
             hud = new TownHud(OnScreen);
-            root.gameObject.AddComponent<TownEnd>().Then = () => { people.Drop(); foreach (var m in made) Object.Destroy(m); Unseen(); };
+            root.gameObject.AddComponent<TownEnd>().Then = () => { gear.Drop(); foreach (var m in made) Object.Destroy(m); Unseen(); };
         }
 
         void Still(string file, string part, int house, bool casts)
@@ -163,7 +165,7 @@ namespace Tiny
         {
             var t = Town.Things[i];
             string part = t.What == Kind.Oak ? "Oak" + Any(i, 1, 3) : t.What == Kind.Bush ? "Bush" + i % 2 : t.What == Kind.Figure ? "Figure" + i % 4 : t.What.ToString();
-            var s = new Stuff { Joint = TownLook.Joint(part, root, V(t.At)), High = Town.Of(t.What).High, Lamp = t.What == Kind.Lamp };
+            var s = new Stuff { Joint = TownLook.Joint(part, root, V(t.At)), High = Town.Of(t.What).High, Half = Town.Of(t.What).Half, Lamp = t.What == Kind.Lamp };
             s.Joint.localRotation = Quaternion.Euler(0f, t.Turn, 0f);
             s.One = Make.Hex(t.What == Kind.Car || t.What == Kind.Van ? cars[Any(i, 2, cars.Length)] : clothes[Any(i, 3, clothes.Length)]);
             s.Two = Make.Hex(clothes[(Any(i, 3, clothes.Length) + 1 + Any(i, 4, clothes.Length - 1)) % clothes.Length]);
@@ -234,14 +236,15 @@ namespace Tiny
             }
             heard = s.MomentCount;
 
-            quake = Mathf.MoveTowards(quake, 0f, going * 1.6f);
             flash = Mathf.MoveTowards(flash, 0f, going * 5f);
             Roofs(s, going);
-            people.Update(s, over, going);
+            people.SmallOne(s, over, going);
             Things(s, going);
             Roll(s, going);
             Gems(s, going);
             Look(s, going, newest);
+            people.BigOne(s, cams[big].transform, going);
+            gear.Update(s, cams[big], aimed, going);
             Marks(s);
             audio.Update(s, eyes, over, dt);
         }
@@ -261,45 +264,66 @@ namespace Tiny
                 float k = rattled[i] * rattled[i], jolt = k * Mathf.Sin(s.Time * 60f);
                 houses[i].localScale = new Vector3(1f, 1f - 0.03f * k * Mathf.Abs(Mathf.Sin(s.Time * 38f)), 1f);
                 var home = V(h.Mid, h.Tall + 0.10f * Mathf.Abs(jolt));
-                if (lift <= 0f) { roofs[i].SetPositionAndRotation(home, Quaternion.Euler(1.2f * jolt, 0f, 1.6f * jolt)); if (tops[i].shadowCastingMode == ShadowCastingMode.Off) tops[i].shadowCastingMode = ShadowCastingMode.TwoSided; continue; }
-
-                // Up, and then out of the way, to the giant's left.
+                // A hand comes for it, and takes it up and then out of the way, to the giant's left.
                 Vector2 stand = g.Stand, ahead = (h.Mid - stand).normalized, left = new Vector2(-ahead.y, ahead.x);
-                float up = Smooth(0f, 0.6f, lift), away = Smooth(0.25f, 1f, lift), shake = Mathf.Sin(s.Time * 2.3f);
+                float up = Smooth(0.18f, 0.6f, lift), away = Smooth(0.32f, 1f, lift), shake = Mathf.Sin(s.Time * 2.3f);
                 var to = V(Vector2.Lerp(h.Mid, stand, 0.42f) + left * 15f, 14f + 0.3f * shake);
-                var at = Vector3.Lerp(home + Vector3.up * 7f * up, to, away);
-                roofs[i].SetPositionAndRotation(at, Quaternion.AngleAxis(20f * away + shake * away, V(ahead)));
+                roofs[i].SetPositionAndRotation(Vector3.Lerp(home + Vector3.up * 7f * up, to, away), Quaternion.AngleAxis(20f * away + shake * away, V(ahead)) * Quaternion.Euler(1.2f * jolt, 0f, 1.6f * jolt));
+                if (g.Roof == i)
+                {
+                    // By its ridge, or if it's flat by the edge that's nearest.
+                    bool flat = h.Ridge - h.Tall < 1.6f;
+                    Vector2 half = (h.High - h.Low) / 2f, near = Mathf.Abs(ahead.x) > Mathf.Abs(ahead.y) ? new Vector2(-Mathf.Sign(ahead.x) * half.x, 0f) : new Vector2(0f, -Mathf.Sign(ahead.y) * half.y);
+                    people.Holding = true;
+                    people.Held = roofs[i].TransformPoint(V(flat ? near : Vector2.zero, h.Ridge - h.Tall));
+                    people.HeldAlong = roofs[i].rotation * (flat ? near.x != 0f ? Vector3.forward : Vector3.right : h.Along ? Vector3.right : Vector3.forward);
+                }
                 var mode = lift > 0.3f ? ShadowCastingMode.Off : ShadowCastingMode.TwoSided;
                 if (tops[i].shadowCastingMode != mode) tops[i].shadowCastingMode = mode;
-                people.Holding = true;
-                people.Held = roofs[i].TransformPoint(new Vector3(0f, h.Ridge - h.Tall, 0f));
             }
         }
 
+        /// <summary>What burns goes black where the fire gets to, and falls in once there's nothing left to hold it up.</summary>
         void Things(TownState s, float dt)
         {
             for (int i = 0; i < stuff.Length; i++)
             {
                 var o = stuff[i];
-                // What went flat together with the tiny one would lie on top of them.
-                bool clear = s.Outcome == 1 && s.Broken[i] && (Town.Things[i].At - s.Runner.At).magnitude < Town.Things[i].Half.magnitude + 1.2f;
-                if (o.Look.enabled == clear) o.Look.enabled = !clear;
-                if (!s.Broken[i])
+                var at = Town.Things[i].At;
+                bool lit = s.Giant.Burning == i && s.Outcome == 0;
+                float burnt = s.Broken[i] ? 1f : lit ? Mathf.Max(o.Char, s.Giant.Burnt * 0.8f) : o.Char;
+                if (burnt > o.Char + 0.004f || burnt > o.Char && burnt == 1f) { o.Char = burnt; TownLook.Paint(o.Look, o.One, o.Two, Town.Things[i].In, o.Lamp ? 1f - burnt : 1f, 0f, burnt); }
+                if (s.Broken[i])
                 {
-                    if (o.Flat >= 0f) { o.Flat = -1f; TownLook.Paint(o.Look, o.One, o.Two, Town.Things[i].In); }
-                    float hop = quake > 0f ? 0.5f * quake * Mathf.Abs(Mathf.Sin(s.Time * 13f + i * 1.7f)) : 0f;
-                    if (hop > 0f || o.Bounce > 0f) o.Joint.localPosition = V(Town.Things[i].At, hop);
-                    o.Bounce = hop;
-                    continue;
+                    // Its remains would lie on top of whoever was under it.
+                    bool clear = s.Outcome == 1 && (at - s.Runner.At).magnitude < o.Half.magnitude + 1.2f;
+                    if (o.Look.enabled == clear) o.Look.enabled = !clear;
+                    if (o.Down < 0f) o.Down = 0f;
+                    if (o.Down < 1f)
+                    {
+                        float k = Mathf.Clamp01(o.Down / 0.45f), low = Mathf.Min(0.6f, Heap / o.High), drop = k * k;
+                        o.Joint.localPosition = V(at, 0.002f * (i % 7));
+                        o.Joint.localScale = new Vector3(1f + 0.10f * drop, Mathf.Lerp(1f, low, drop) + 0.05f * Mathf.Sin(Mathf.PI * Mathf.Clamp01((o.Down - 0.45f) / 0.25f)) * low, 1f + 0.10f * drop);
+                        o.Joint.localRotation = Quaternion.Euler(0f, Town.Things[i].Turn, 0f) * Quaternion.Euler(7f * Mathf.Sin(Mathf.PI * k), 0f, 9f * Mathf.Sin(Mathf.PI * k) * (i % 2 == 0 ? 1f : -1f));
+                    }
+                    o.Down += dt;
+                    if (o.Down > Smoulder) continue;
                 }
-                if (o.Flat > 0.9f) continue;
-                if (o.Flat < 0f) { o.Flat = 0f; TownLook.Paint(o.Look, o.One, o.Two, Town.Things[i].In, o.Lamp ? 0f : 0.2f, 0f, 1f); }
-                // Pressed flat: down at once, and then it settles.
-                o.Flat = Mathf.Min(1f, o.Flat + dt * 1.6f);
-                float k = Mathf.Clamp01(o.Flat * 11f), thin = Mathf.Min(0.16f / o.High, 0.12f), wobble = 0.10f * Mathf.Exp(-o.Flat * 7f) * Mathf.Abs(Mathf.Sin(o.Flat * 26f));
-                o.Joint.localPosition = V(Town.Things[i].At, 0.01f + 0.002f * (i % 7));
-                o.Joint.localScale = new Vector3(1f + 0.16f * k, Mathf.Lerp(1f, thin + wobble, k), 1f + 0.16f * k);
+                else if (!lit) continue;
+                o.Fumes -= dt;
+                if (o.Fumes > 0f || s.Pace <= 0f) continue;
+                float hot = s.Broken[i] ? 1f - o.Down / Smoulder : o.Char, high = s.Broken[i] ? Heap : o.High * 0.75f;
+                o.Fumes = Mathf.Lerp(0.30f, 0.07f, hot);
+                Vector3 from = V(at, high * Random.Range(0.3f, 1f)) + Quaternion.Euler(0f, Town.Things[i].Turn, 0f) * V(Vector2.Scale(o.Half, new Vector2(Random.Range(-0.8f, 0.8f), Random.Range(-0.8f, 0.8f))));
+                Fx.Smoke(root, from, soot, 0.3f, 1.2f + 0.8f * hot, 1.3f, new Vector3(Random.Range(-0.3f, 0.3f), 2.2f, Random.Range(-0.3f, 0.3f)));
+                if (Random.value < hot) Fx.Ember(root, from, Color.Lerp(flame, Color.yellow, Random.value * 0.5f), Random.Range(0.12f, 0.30f) * (0.4f + hot), Random.Range(0.25f, 0.5f), Vector3.up * Random.Range(1.5f, 3f));
             }
+            // And so do they.
+            wisp -= dt;
+            float heat = s.Outcome == 1 ? 1f : s.Runner.Heat;
+            if (heat < 0.05f || wisp > 0f || s.Pace <= 0f) return;
+            wisp = Mathf.Lerp(0.25f, 0.06f, heat);
+            Fx.Smoke(root, people.SmallAt + new Vector3(Random.Range(-0.15f, 0.15f), s.Outcome == 1 && over > TownPeople.KeelOver ? 0.2f : 0.7f, Random.Range(-0.15f, 0.15f)), soot, 0.10f, 0.45f, 0.9f, new Vector3(0f, 1.3f, 0f), 1f, s.Outcome == 0 ? Make.PrivateLayer(big) : 0);
         }
 
         void Roll(TownState s, float dt)
@@ -313,7 +337,7 @@ namespace Tiny
                 t.Wagon(i, out var at, out float yaw);
                 float side = i % 2 == 0 ? 1f : -1f, rock = t.Speed > 0.5f ? 1.1f * Mathf.Sin(s.Time * 9f + i * 1.4f) : 0f;
                 var off = TownSim.Heading(yaw + 90f) * (side * 0.7f * tip);
-                wagons[i].SetPositionAndRotation(V(at + off, 0.55f * tip + 0.10f * quake * Mathf.Abs(Mathf.Sin(s.Time * 15f + i))), Quaternion.Euler(0f, yaw + 14f * side * tip, (rock - 78f * side) * (tip > 0f ? tip : 0f) + rock * (1f - tip)));
+                wagons[i].SetPositionAndRotation(V(at + off, 0.55f * tip), Quaternion.Euler(0f, yaw + 14f * side * tip, (rock - 78f * side) * (tip > 0f ? tip : 0f) + rock * (1f - tip)));
             }
             puff -= dt * (t.Speed > 0.5f ? 1f : 0.35f);
             if (puff > 0f || t.Off > 0f || s.Pace <= 0f) return;
@@ -385,8 +409,8 @@ namespace Tiny
                 cams[i].fieldOfView = Mathf.Clamp(e.Fov, 20f, 100f);
                 bool tiny = i == Small, on = s.Outcome == 0;
                 posts[i].Rush = tiny && on && r.Diving ? 0.35f : 0f;
-                posts[i].Vignette = tiny ? 0.26f + 0.22f * (on ? Mathf.Max(r.Low * 0.6f, r.Sunk) : 0f) : 0.34f;
-                posts[i].Fringe = tiny && on && r.Down > 0f ? 0.7f : 0f;
+                posts[i].Vignette = tiny ? 0.26f + 0.22f * (on ? Mathf.Max(r.Low * 0.6f, r.Sunk) : 0f) : g.Glass && on ? 0.55f : 0.34f;
+                posts[i].Fringe = tiny && on ? Mathf.Max(r.Down > 0f ? 0.7f : 0f, r.Heat) : 0f;
             }
         }
 
@@ -415,27 +439,14 @@ namespace Tiny
             Vector2 at = new Vector2(star.x, star.z), out_ = at - s.Giant.Stand;
             out_ = out_.sqrMagnitude > 1f ? out_.normalized : -s.Giant.Stand.normalized;
             int house = Town.HouseAt(at);
-            Vector3 to, look;
-            if (s.Outcome == 1)
-            {
-                float a = 40f + over * 22f;
-                var way = TownSim.Heading(TownSim.Bearing(out_) + a);
-                to = star + V(way * 2.0f, 2.1f);
-                look = star + Vector3.up * 0.1f;
-                if (player == big && over < 1.7f) { to = Vector3.Lerp(s.Giant.Eye, to, Smooth(0.7f, 1.7f, over)); }
-                if (player == Small && over < Dark) { to = star + new Vector3(0f, 0.12f, 0f); look = to + Vector3.up + V(out_) * -0.2f; }
-            }
-            else
-            {
-                bool roof = house >= 0 && !Town.Houses[house].Fixed;
-                if (float.IsNaN(side)) { if (roof) side = 0f; else Place(s, star, out_); }
-                var way = TownSim.Heading(TownSim.Bearing(out_) + side + (side == 0f && !above ? 16f : 7f) * Mathf.Sin(over * 0.6f));
-                to = star + V(way * (roof ? 2.6f : 2.3f), roof ? 1.5f : above ? 2.7f : 0.55f);
-                look = star + Vector3.up * (roof ? 1.2f : above ? 0.5f : 1.5f);
-                if (roof && tops[house].enabled) { tops[house].enabled = false; }
-            }
+            bool roof = house >= 0 && !Town.Houses[house].Fixed, burnt = s.Outcome == 1;
+            if (float.IsNaN(side)) { if (roof) side = 0f; else Place(s, star, out_); }
+            var way = TownSim.Heading(TownSim.Bearing(out_) + side + (side == 0f && !above ? 16f : 7f) * Mathf.Sin(over * 0.6f));
+            Vector3 to = star + V(way * (roof ? 2.6f : 2.3f), roof ? 1.5f : above ? 2.7f : 0.55f), look = star + Vector3.up * (burnt ? above ? 0.4f : 0.75f : roof ? 1.2f : above ? 0.5f : 1.5f);
+            if (roof && !burnt && tops[house].enabled) tops[house].enabled = false;
+            if (burnt && player == big && over < 1.5f) to = Vector3.Lerp(s.Giant.Eye, to, Smooth(0.5f, 1.5f, over));
             var turn = Quaternion.LookRotation(look - to, Vector3.up);
-            bool cut = over < dt * 1.5f && player == Small || player == Small && s.Outcome == 1 && over >= Dark && over - dt < Dark;
+            bool cut = over < dt * 1.5f && player == Small;
             float k = cut ? 1f : 1f - Mathf.Exp(-(player == Small ? 14f : 9f) * dt);
             e.At = Vector3.Lerp(e.At, to, k);
             e.Turn = Quaternion.Slerp(e.Turn, turn, k);
@@ -445,7 +456,7 @@ namespace Tiny
             if (player == Small || (e.At - s.Giant.Eye).magnitude > 32f) cams[player].cullingMask = ~0; // the giant has to get out of their own head first
         }
 
-        /// <summary>Where the hand would come down, the house whose roof they could lift, and roughly where the last gem went.</summary>
+        /// <summary>Where the laser goes, the house whose roof they could lift, and roughly where the last gem went.</summary>
         void Marks(TownState s)
         {
             var g = s.Giant;
@@ -459,15 +470,14 @@ namespace Tiny
                 TownLook.Mark(hint, new Color(1f, 0.80f, 0.28f, 0.95f * shown), Vector2.one * wide, wide, 0.7f);
                 TownLook.Mark(ripple, new Color(1f, 0.80f, 0.28f, 0.6f * shown * (1f - out_)), Vector2.one * wider, wider, 0.7f);
             }
-            bool on = s.Outcome == 0 && g.Doing == Strike.None && g.Hurt <= 0f;
-            aim.enabled = on;
+            aim.enabled = s.Outcome == 0;
             var own = colors[big];
-            if (on)
+            if (aim.enabled)
             {
-                var over_ = g.InReach(aimed);
-                bool flat = s.Fits;
-                aim.transform.SetPositionAndRotation(V(over_, 0.07f), Quaternion.LookRotation(V(over_ - g.Stand)));
-                TownLook.Mark(aim, new Color(1f, 1f, 1f, 0.85f), flat ? new Vector2(Rules.PalmWide, Rules.PalmLong) : Vector2.one * Rules.FingerWide, flat ? 1.5f : Rules.FingerWide, 0.55f);
+                var spot = g.Firing ? g.Spot : Giant.OnTable(aimed);
+                float wide = Rules.SpotWide * (g.Firing ? Mathf.Lerp(1.5f, 1f, g.Warm) : 1f);
+                aim.transform.position = V(spot, 0.07f);
+                TownLook.Mark(aim, g.Firing ? new Color(1f, 0.55f, 0.2f, 0.9f) : g.Spent ? new Color(0.5f, 0.5f, 0.5f, 0.5f) : new Color(1f, 1f, 1f, 0.85f), Vector2.one * wide, wide, 0.55f);
             }
             under.enabled = s.Outcome == 0 && s.Liftable >= 0;
             if (!under.enabled) return;
@@ -483,10 +493,7 @@ namespace Tiny
             bool tiny = player == Small && s.Outcome == 0;
             float late = Mathf.Clamp01(1f - s.Clock / Rules.Seconds);
             Shader.SetGlobalVector(eyeId, new Vector4(tiny ? 1f : 0f, tiny ? 0.0042f : 0.0007f, s.Time, 0f));
-            float high = Mathf.Max(0f, people.HandAt.y), dark = s.Outcome > 1 ? 0f : Mathf.Lerp(0.85f, 0.22f, Mathf.Clamp01(high / 15f));
-            var way = people.HandWay;
-            Shader.SetGlobalVector(handId, new Vector4(people.HandAt.x, people.HandAt.z, dark, 0.35f + 0.30f * high));
-            Shader.SetGlobalVector(wayId, new Vector4(way.x, way.y, people.HandHalf.x, people.HandHalf.y));
+            Shader.SetGlobalVector(beamId, new Vector4(gear.Hit.x, gear.Hit.y, gear.Hit.z, gear.Heat));
             int open = s.Giant.Roof;
             bool shown = s.Outcome != 0 && open < 0;
             if (shown) open = Town.HouseAt(new Vector2(people.SmallAt.x, people.SmallAt.z));
@@ -540,32 +547,22 @@ namespace Tiny
             {
                 case Happening.Step: if (m.What >= 1f && Random.value < 0.5f) Fx.Smoke(root, V(m.At, 0.06f), dust, 0.07f, 0.25f, 0.45f, Vector3.up * 0.3f); break;
                 case Happening.Dive: case Happening.Climb: case Happening.Drop: case Happening.Off: Puffs(m.At, 0.15f, 5, 0.32f); break;
+                case Happening.Singed: eyes[Small].Shake = Mathf.Max(eyes[Small].Shake, 0.35f); break;
                 case Happening.Knocked: case Happening.Bumped: Puffs(m.At, 0.2f, 6, 0.4f); eyes[Small].Shake = Mathf.Max(eyes[Small].Shake, 0.8f); break;
                 case Happening.Gem:
                     flash = 0.6f;
                     for (int i = 0; i < 14; i++) Fx.Ember(root, V(m.At, 0.7f), Color.Lerp(Make.Hex(stones[(n + i) % stones.Length]), Color.white, 0.3f), Random.Range(0.05f, 0.11f), Random.Range(0.4f, 0.8f), Random.onUnitSphere * 2.2f + Vector3.up * 1.5f, 5f);
                     break;
-                case Happening.Slap: Puffs(m.At, 2.8f, 14, 1.5f); Shake(m.At, 1f, 16f); break;
-                case Happening.Poke: Puffs(m.At, 0.8f, 7, 0.9f); Shake(m.At, 0.7f, 10f); break;
-                case Happening.Thump:
-                    quake = 1f;
-                    Puffs(m.At, 2.2f, 18, 1.8f);
-                    Fx.Shockwave(root, V(m.At, 0.2f), new Color(1f, 1f, 1f, 0.35f), 1.5f, 26f, 0.7f);
-                    Shake(m.At, 1.15f, 60f);
-                    break;
-                case Happening.Knock:
-                {
-                    int h = Town.HouseAt(m.At);
-                    if (h >= 0) { rattled[h] = 1f; Puffs(m.At, 1.5f, 8, 1f); Bits(m.At, Town.Houses[h].Ridge, dust, 6, 0.18f, 2.5f); }
-                    Shake(m.At, 0.85f, 9f);
-                    break;
-                }
+                case Happening.Walked: eyes[Small].Shake = Mathf.Max(eyes[Small].Shake, 0.28f); break;
                 case Happening.Broke:
                     if (n >= 0 && n < stuff.Length)
                     {
                         var k = Town.Things[n].What;
                         bool green = k == Kind.Oak || k == Kind.Pine || k == Kind.Bush;
                         Bits(m.At, 0.8f, green ? crumbs : stuff[n].One, green ? 16 : 10, green ? 0.20f : 0.16f, 5f);
+                        Fx.Fireball(root, V(m.At, stuff[n].High * 0.4f), new Color(1f, 0.55f, 0.15f, 0.7f), 0.4f, 0.8f + stuff[n].Half.magnitude, 0.35f);
+                        Puffs(m.At, stuff[n].Half.magnitude, 8, 1f);
+                        Shake(m.At, 0.6f, 8f);
                         if (k == Kind.Lamp) Fx.Sparks(root, V(m.At, 2f), new Color(1f, 0.85f, 0.4f), 14, 5f, 0.06f);
                     }
                     break;
@@ -583,11 +580,11 @@ namespace Tiny
                 case Happening.Whistle:
                     for (int i = 0; i < 6; i++) Fx.Smoke(root, V(m.At, 3.2f), steam, 0.3f, 1.4f, 0.9f, new Vector3(Random.Range(-1f, 1f), 3.5f, Random.Range(-1f, 1f)));
                     break;
-                case Happening.Walked: eyes[Small].Shake = Mathf.Max(eyes[Small].Shake, 0.28f); break;
-                case Happening.Squashed:
-                    Fx.Shockwave(root, V(m.At, 0.15f), Color.Lerp(colors[Small], Color.white, 0.4f), 0.5f, 5f, 0.45f);
-                    Bits(m.At, 0.3f, colors[Small], 26, 0.13f, 4.5f);
-                    eyes[0].Shake = eyes[1].Shake = 1.2f;
+                case Happening.Fried:
+                    Fx.Flash(root, V(m.At, 1f), flame, 6f, 3f, 0.3f);
+                    Fx.Sparks(root, V(m.At, 0.5f), flame, 24, 4f, 0.05f);
+                    for (int i = 0; i < 12; i++) Fx.Smoke(root, V(m.At, 0.3f + 0.05f * i) + Random.insideUnitSphere * 0.2f, soot, 0.2f, 0.9f, 1.3f, Random.insideUnitSphere * 0.8f + Vector3.up * 1.4f);
+                    eyes[Small].Shake = 0.9f; eyes[big].Shake = 0.3f;
                     break;
                 case Happening.Enough:
                     for (int i = 0; i < 40; i++) Fx.Mote(root, V(m.At, 1.2f) + Random.insideUnitSphere * 0.5f, Make.Hex(stones[i % stones.Length]), Vector3.one * Random.Range(0.04f, 0.09f), Random.insideUnitSphere * 2.5f + Vector3.up * 4f, 1.8f, 300f);

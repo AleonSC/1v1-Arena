@@ -4,17 +4,17 @@ using UnityEngine;
 
 namespace Tiny.Sim
 {
-    /// <summary>What stands about in the town. Every one of them takes one hit and is out of the way after that.</summary>
+    /// <summary>What stands about in the town. Every one of them can be burnt down, and is out of the way after that.</summary>
     public enum Kind : byte { Car, Van, Engine, Bench, Stall, Oak, Pine, Bush, Lamp, Figure, Bin, Table, Bed, Crate }
 
-    /// <summary>What a kind of thing is like. Shelter: whoever is under it is out of sight, and it takes a slap for them.</summary>
+    /// <summary>What a kind of thing is like. Hides: whoever is under it is out of sight, and the laser has to get through it first.</summary>
     public struct Nature
     {
         public Vector2 Half;
         public float High;
         /// <summary>What it's like to run into: round and this thick, or as big as Half if it's a box; 0 for nothing in the way.</summary>
         public float Trunk;
-        public bool Box, Low, Hides, Shelter, Sharp;
+        public bool Box, Low, Hides;
         /// <summary>From how far up it hides what is under it.</summary>
         public float Foot;
     }
@@ -140,22 +140,22 @@ namespace Tiny.Sim
         static Nature[] Make()
         {
             var n = new Nature[Enum.GetValues(typeof(Kind)).Length];
-            void Set(Kind k, float x, float y, float high, float trunk = 0f, bool box = false, bool low = false, bool hides = false, bool shelter = false, bool sharp = false, float foot = 0f) =>
-                n[(int)k] = new Nature { Half = new Vector2(x, y), High = high, Trunk = trunk, Box = box, Low = low, Hides = hides, Shelter = shelter, Sharp = sharp, Foot = foot };
+            void Set(Kind k, float x, float y, float high, float trunk = 0f, bool box = false, bool low = false, bool hides = false, float foot = 0f) =>
+                n[(int)k] = new Nature { Half = new Vector2(x, y), High = high, Trunk = trunk, Box = box, Low = low, Hides = hides, Foot = foot };
             // Under a car there's only room for someone on their belly.
-            Set(Kind.Car, 1.4f, 3f, 2.1f, 0f, true, true, true, true);
-            Set(Kind.Van, 1.5f, 3.3f, 3.1f, 0f, true, true, true, true);
-            Set(Kind.Engine, 1.55f, 2.9f, 3.2f, 0f, true, true, true, true);
-            Set(Kind.Bench, 1.6f, 0.75f, 1.8f, 0f, false, false, true, true);
-            Set(Kind.Stall, 2f, 1.5f, 3.9f, 0f, false, false, true, true, false, 2.8f);
-            Set(Kind.Oak, 2.3f, 2.3f, 7f, 0.4f, false, false, true, true, false, 2.4f);
-            Set(Kind.Pine, 1.7f, 1.7f, 7.5f, 0.3f, false, false, true, true, true, 1.2f);
+            Set(Kind.Car, 1.4f, 3f, 2.1f, 0f, true, true, true);
+            Set(Kind.Van, 1.5f, 3.3f, 3.1f, 0f, true, true, true);
+            Set(Kind.Engine, 1.55f, 2.9f, 3.2f, 0f, true, true, true);
+            Set(Kind.Bench, 1.6f, 0.75f, 1.8f, 0f, false, false, true);
+            Set(Kind.Stall, 2f, 1.5f, 3.9f, 0f, false, false, true, 2.8f);
+            Set(Kind.Oak, 2.3f, 2.3f, 7f, 0.4f, false, false, true, 2.4f);
+            Set(Kind.Pine, 1.7f, 1.7f, 7.5f, 0.3f, false, false, true, 1.2f);
             Set(Kind.Bush, 1.3f, 1.3f, 1.7f, 0f, false, false, true);
-            Set(Kind.Lamp, 1.1f, 1.1f, 5f, 0.16f, false, false, false, true, true, 4f);
+            Set(Kind.Lamp, 1.1f, 1.1f, 5f, 0.16f, false, false, false, 4f);
             Set(Kind.Figure, 0.55f, 0.55f, 3f, 0.5f);
             Set(Kind.Bin, 0.5f, 0.5f, 1.5f, 0.45f);
-            Set(Kind.Table, 1.25f, 0.95f, 1.7f, 0f, false, false, true, true);
-            Set(Kind.Bed, 1.05f, 1.7f, 1.4f, 0f, false, false, true, true);
+            Set(Kind.Table, 1.25f, 0.95f, 1.7f, 0f, false, false, true);
+            Set(Kind.Bed, 1.05f, 1.7f, 1.4f, 0f, false, false, true);
             Set(Kind.Crate, 0.7f, 0.7f, 1.3f, 0f, true);
             return n;
         }
@@ -390,13 +390,12 @@ namespace Tiny.Sim
         }
 
         /// <summary>The thing whose cover someone at p is under, or -1.</summary>
-        public static int Under(Vector2 p, bool[] broken, bool shelter = false)
+        public static int Under(Vector2 p, bool[] broken)
         {
             for (int i = 0; i < Things.Length; i++)
             {
                 if (broken != null && broken[i]) continue;
-                var n = Of(Things[i].What);
-                if (!(shelter ? n.Shelter : n.Hides)) continue;
+                if (!Of(Things[i].What).Hides) continue;
                 if (Within(p, Things[i], 0f)) return i;
             }
             return -1;
@@ -444,10 +443,51 @@ namespace Tiny.Sim
             return true;
         }
 
-        /// <summary>Does the way from a to b go through this box?</summary>
-        static bool Cuts(Vector3 a, Vector3 b, Vector2 low, Vector2 high, float foot, float top)
+        /// <summary>
+        /// Where a ray from the giant's eye to that spot on the ground is stopped, 0 to 1 of the way there. thing: what stopped it, or stands right
+        /// there, or -1; roof: it was a house, or the hill. open: the house whose roof is off, or -1.
+        /// </summary>
+        public static float Ray(Vector3 eye, Vector3 spot, int open, bool[] broken, out int thing, out bool roof)
         {
-            float t0 = 0f, t1 = 1f;
+            float first = 1f;
+            thing = -1; roof = false;
+            for (int i = 0; i < Houses.Length; i++)
+            {
+                var h = Houses[i];
+                if (i == open) continue;
+                if (h.Fixed) { roof |= Nearer(eye, spot, h.Low, h.High, 3.4f, h.Tall, ref first); continue; }
+                float up = (h.Ridge - h.Tall) / 2f;
+                var less = (h.High - h.Low) * 0.25f;
+                if (h.Along) less.x = 0f; else less.y = 0f;
+                roof |= Nearer(eye, spot, h.Low, h.High, 0f, h.Tall, ref first) | Nearer(eye, spot, h.Low + less, h.High - less, h.Tall, h.Tall + up, ref first);
+            }
+            foreach (var s in Solids) if (s.In == open || s.In < 0) roof |= Nearer(eye, spot, s.Low, s.High, 0f, s.Top, ref first);
+            for (int i = 0; i < Things.Length; i++)
+            {
+                if (broken != null && broken[i]) continue;
+                var t = Things[i];
+                var n = Of(t.What);
+                if (t.In >= 0 && t.In != open) continue;
+                var half = t.Half * (n.Trunk > 0f || t.What == Kind.Bush ? 0.8f : 1f);
+                if (n.Hides ? Nearer(eye, spot, t.At - half, t.At + half, n.Foot, n.High, ref first) : first >= 1f && Within(new Vector2(spot.x, spot.z), t, 0.1f)) { thing = i; roof = false; }
+            }
+            return first;
+        }
+
+        static bool Nearer(Vector3 a, Vector3 b, Vector2 low, Vector2 high, float foot, float top, ref float first)
+        {
+            if (!Cuts(a, b, low, high, foot, top, out float at) || at >= first) return false;
+            first = at;
+            return true;
+        }
+
+        /// <summary>Does the way from a to b go through this box?</summary>
+        static bool Cuts(Vector3 a, Vector3 b, Vector2 low, Vector2 high, float foot, float top) => Cuts(a, b, low, high, foot, top, out _);
+
+        static bool Cuts(Vector3 a, Vector3 b, Vector2 low, Vector2 high, float foot, float top, out float t0)
+        {
+            float t1 = 1f;
+            t0 = 0f;
             return Slab(a.x, b.x, low.x, high.x, ref t0, ref t1) && Slab(a.z, b.z, low.y, high.y, ref t0, ref t1) && Slab(a.y, b.y, foot, top, ref t0, ref t1);
         }
 

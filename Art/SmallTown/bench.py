@@ -4,7 +4,7 @@ The town is measured in its own metres (a door is 3 high) and a spot (x, y) of i
 here: T() turns one into the other. A model's front looks along -y, its right hand is at -x. One material does for everything
 (TownSolid.shader). What a vertex carries besides its place and normal:
     colour  as picked by eye                         alpha  how much light gets there (0 dark corner, 1 open)
-    uv      metres along and up it, for bricks, boards and tiles. On the hand: which finger, and how far along it
+    uv      metres along and up it, for bricks, boards and tiles
     uv2     what it is made of (KINDS), and how much it shines
 """
 import json, os, sys
@@ -78,6 +78,15 @@ class Piece(base.Piece):
             f.append(tuple(range(len(v), len(v) + len(q)))); v += [Vector(p) for p in q]
             if uv: t += uv[i]
         self.mesh(v, f, mat, col, smooth=smooth, uvs=t or None, **k)
+
+    def mesh(self, verts, faces, mat, col, smooth=40, m=None, uvs=None, **k):
+        """What's there from behind as well gets corners of its own for that: no two faces can have the same ones."""
+        seen, front, back = set(), [], []
+        for f in faces: (back if frozenset(f) in seen else front).append(f); seen.add(frozenset(f))
+        super().mesh(verts, front, mat, col, smooth, m, uvs, **k)
+        for f in back:
+            q = [Vector(verts[i]) for i in f]; out = (q[1] - q[0]).cross(q[2] - q[0]).normalized() * 0.004  # not in the very same spot, or they fight
+            super().mesh([v + out for v in q], [tuple(range(len(q)))], mat, col, smooth, m, [uvs[i] for i in f] if uvs else None, **k)
 
     def block(self, x0, y0, x1, y1, z0, z1, mat, col, bevel=0.05, cuts=0, **k):
         """A box in the town's own directions."""

@@ -4,8 +4,8 @@ using UnityEngine;
 
 /// <summary>
 /// A model town on a table in somebody's room. One player has shrunk to the size of an ant and is after ten of the gems that lie
-/// about in it: in the houses, in the streets, on the train. The other is as big as ever, stands over it all and wants to squash
-/// them. The players swap roles every time it's played.
+/// about in it: in the houses, in the streets, on the train. The other is as big as ever, walks round it all, leans in
+/// over it, and wants to burn them with the laser on their head. The players swap roles every time it's played.
 ///
 /// The game itself is in Sim/ (no scene objects, 60 steps a second); everything on screen is in TownView. Between them goes
 /// a TownState, which is also what online play sends, so the joiner draws the town itself. The models are made in Blender:
@@ -23,10 +23,10 @@ public class SmallTown : Scenario
         Rules = new[]
         {
             ("Gems", "Half are indoors. Stand by one for a second; the giant then sees roughly where."),
-            ("Hiding", "Hands don't fit in cracks. Cars, trees and tables take one slap for you."),
-            ("Being seen", "Running in the open gives you away. Next to a figure, hold still."),
-            ("Roofs", "The giant can lift one to look inside, but can't move meanwhile."),
-            ("Thump", "Shakes the table. Whoever isn't crouching is given away."),
+            ("The laser", "Burns whoever stays in it, but overheats. Cracks hardly let it in."),
+            ("Hiding", "Cars, trees and tables shield you, until they've burnt down. Next to a figure, hold still."),
+            ("Roofs", "The giant can open one to look inside, but can't walk meanwhile."),
+            ("The magnifying glass", "A close look and a hotter laser, for a few seconds at a time."),
         },
         Controls = Keys(),
     };
@@ -53,12 +53,12 @@ public class SmallTown : Scenario
     /// <summary>Who is who, and what they're after.</summary>
     string Roles()
     {
-        string find = $"find {Rules.Needed} gems without getting squashed", squash = "find the tiny thief and squash them";
-        if (giant < 0) return $"One of you is the size of an ant: {find}. The other is a giant: {squash}.";
+        string find = $"find {Rules.Needed} gems without getting burnt", burn = "find the tiny thief and burn them with your laser";
+        if (giant < 0) return $"One of you is the size of an ant: {find}. The other is a giant: {burn}.";
         int me = GameManager.LocalPlayer;
-        if (me >= 0) return $"You are {UI.Colored(me == giant ? "the giant" : "the tiny one", UI.Accent)}: {(me == giant ? squash : find)}.";
+        if (me >= 0) return $"You are {UI.Colored(me == giant ? "the giant" : "the tiny one", UI.Accent)}: {(me == giant ? burn : find)}.";
         return $"{UI.Colored(Make.PlayerName(1 - giant), Make.PlayerColors[1 - giant])} is tiny: {find}. "
-            + $"{UI.Colored(Make.PlayerName(giant), Make.PlayerColors[giant])} is the giant: {squash}.";
+            + $"{UI.Colored(Make.PlayerName(giant), Make.PlayerColors[giant])} is the giant: {burn}.";
     }
 
     Briefing.Binding[] Keys()
@@ -69,9 +69,9 @@ public class SmallTown : Scenario
         return new[]
         {
             Briefing.Look, Briefing.Move,
-            new Briefing.Binding("Slap or poke", "[Click]", "[Enter]", "[RT]") { Only = giant },
-            new Briefing.Binding("Lift a roof", "Hold [Right click]", "Hold [O]", "Hold [LT]") { Only = giant },
-            new Briefing.Binding("Thump the table", "[Space]", "[Right Shift]", "[A]") { Only = giant },
+            new Briefing.Binding("Laser", "Hold [Click]", "Hold [Enter]", "Hold [RT]") { Only = giant },
+            new Briefing.Binding("Magnifying glass", "[Space]", "[Right Shift]", "[A]") { Only = giant },
+            new Briefing.Binding("Open a roof", "Hold [Right click]", "Hold [O]", "Hold [LT]") { Only = giant },
             new Briefing.Binding("Dive, leave a crack", "[Space]", "[Right Shift]", "[A]") { Only = tiny },
             new Briefing.Binding("Sneak", "Hold [C]", "Hold [H]", "Hold [B]") { Only = tiny },
             new Briefing.Binding("Board train, decoy", "[Click]", "[Enter]", "[RT]") { Only = tiny },

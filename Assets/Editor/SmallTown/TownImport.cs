@@ -14,7 +14,7 @@ public class TownImport : AssetPostprocessor
     bool Ours => assetPath.StartsWith(Folder);
 
     // Raise this after changing anything below: Unity then imports the files again.
-    public override uint GetVersion() => 1;
+    public override uint GetVersion() => 2;
 
     void OnPreprocessModel()
     {
@@ -27,7 +27,7 @@ public class TownImport : AssetPostprocessor
         m.importTangents = ModelImporterTangents.None; // the shader has no use for them
         m.generateSecondaryUV = false; // the second set says what everything is made of
         m.meshCompression = ModelImporterMeshCompression.Off;
-        m.isReadable = Path.GetFileNameWithoutExtension(assetPath) is "Hand" or "Props"; // bones go into the one and lawns are made of the other: see TownHand and TownView
+        m.isReadable = Path.GetFileNameWithoutExtension(assetPath) == "Props"; // lawns are made of it: see TownView
         m.importBlendShapes = m.importCameras = m.importLights = m.importVisibility = m.importAnimation = false;
         m.animationType = ModelImporterAnimationType.None;
         m.materialImportMode = ModelImporterMaterialImportMode.None; // see TownLook

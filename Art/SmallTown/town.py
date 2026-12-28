@@ -180,7 +180,30 @@ def ground():
             if r < 0.45: p.box(T(*(q + o), -DEEP + 0.07), (0.10 + 0.2 * r, 0.14, 0.12), 'Plaster', '#e6dcc6', bevel=0.03, rot=(20 * r, 40 * r, 360 * r))
             elif r < 0.62: p.tube([T(*(q + o + Vector((math.cos(a), math.sin(a))) * 0.22 * (1 + 0.1 * a)), -DEEP + 0.06) for a in np.linspace(0, 5.5, 9)], 0.025, 'Cloth', pick(['#d24b3e', '#3b76c4', '#e8c33d'], which, k), seg=5)
     kerbs(p)
+    street(p)
     return p
+
+
+def street(p):
+    """What lies flat in the road: nobody trips over any of it."""
+    away = lambda x, y, r: min(min((Vector((x, y)) - Vector(c)).length for c in o) for o in CRACKS) > r
+    for x, y in ((-22.4, -1.4), (-6.0, 1.3), (8.6, -1.2), (20.5, 1.4), (0.2, 9.0), (-0.4, -6.2)):
+        if not away(x, y, 0.8): continue
+        p.cyl(T(x, y, 0.012), 0.50, 0.03, 'Metal', '#4a4f52', seg=24); p.ring(T(x, y, 0.026), 0.47, 0.022, 'Metal', '#6d7376', seg=24, sides=5); p.ring(T(x, y, 0.026), 0.26, 0.018, 'Metal', '#6d7376', seg=18, sides=4)
+        for k in range(8): a = k * math.pi / 4; p.box(T(x + math.cos(a) * 0.36, y + math.sin(a) * 0.36, 0.03), (0.15, 0.035, 0.02), 'Metal', '#6d7376', rot=(0, 0, math.degrees(a)))
+    for x in (-25.5, -14.0, 11.5, 27.0):
+        for y in (2.62, -2.62):
+            if not away(x, y, 0.9): continue
+            p.box(T(x, y, 0.012), (0.95, 0.42, 0.03), 'Metal', '#26282b', bevel=0.01, seg=1)
+            for k in range(7): p.box(T(x + (k - 3) * 0.13, y, 0.03), (0.05, 0.36, 0.02), 'Metal', '#6d7376')
+    # Leaves that the orange trees have dropped.
+    for i, t in enumerate(TOWN['things']):
+        if t['what'] != 'Oak' or int(chance(i, 3) * 3) != 2: continue
+        for k in range(34):
+            a, d = k * 2.4, 0.7 + 2.3 * chance(i, k, 1) ** 0.7; x, y = t['at'][0] + math.cos(a) * d, t['at'][1] + math.sin(a) * d
+            if not away(x, y, 0.75) or house_at(np.array([(x, y)]), 0.4)[0] >= 0: continue
+            q, r, c = T(x, y, 0.03 + 0.03 * chance(k, 2)), 0.10 + 0.05 * chance(k, 3), chance(k, 4) * 6.28; u, w = Vector((math.cos(c), math.sin(c), 0.1)) * r, Vector((-math.sin(c), math.cos(c), 0.15)) * r * 0.6
+            p.mesh([q - u, q - w, q + u, q + w], [(0, 1, 2, 3)], 'Leaf', pick(['#d98a34', '#c4662a', '#e8b04a'], i, k), smooth=0)
 
 
 def kerbs(p):
@@ -372,7 +395,8 @@ STYLES = {
     'Station': dict(wall=('Boards', '#7fa9b8'), trim='#fdf5e2', roof=('Tiles', '#7a4a3a'), room='#f0e6c8', floor=('Boards', '#a67c4e'), sign=('STATION', '#26485a', '#fff3cf')),
     'Barber': dict(wall=('Plaster', '#d9ead8'), trim='#3f6fae', roof=('Tiles', '#6b6f78'), room='#f7f1ea', floor=('Tiles', '#dfe3e6'), sign=('BARBER', '#c9313a', '#ffffff'), awning=('#d8443a', '#f7f7f7')),
 }
-GLASS, WARM = '#33586b', '#ffcf7d'
+GLASS = '#33586b'
+CURTAINS = ['#f3e6c8', '#e9b7a4', '#b9d0c4', '#f0d58c', '#d9dfe8']
 
 
 class Side:
@@ -446,7 +470,57 @@ def walls(p, h, s):
             a, b = max(a, WALL), min(b, side.long - WALL)
             p.box((0, WALL + 0.025, 0.12), (b - a, 0.05, 0.24), 'Wood', s['trim'], bevel=0.01, seg=1, **M(p, side.frame((a + b) / 2)))
         p.box((0, 0, tall / 2), (0.44, 0.44, tall - 0.02), 'Wood' if mat == 'Boards' else 'Stone', s['trim'], bevel=0.04, seg=1, **M(p, side.frame(0)))
+    dress(p, h, s, sides)
     return sides
+
+
+def dress(p, h, s, sides):
+    """What makes a wall more than a wall. None of it is in anybody's way."""
+    tall, mat = h['tall'], s['wall'][0]
+    free = lambda side, t, more=0.0: all(abs(t - g[0]) > g[1] + more for g in side.gaps)
+    for n, side in enumerate(sides):
+        p.place = side.frame(0)
+        if mat in ('Brick', 'Stone', 'Plaster') and h['name'] != 'Cottage':  # quoins: long and short by turns
+            for k in range(int((tall - 0.6) / 0.42)):
+                for e, way in ((0, 1), (side.long, -1)):
+                    w = 0.62 if (k + n + (way < 0)) % 2 else 0.36
+                    p.box((e + way * (w / 2 - 0.24), -WALL - 0.035, 0.72 + k * 0.42), (w, 0.10, 0.38), 'Stone', shade(s['trim'], 0.86 + 0.16 * chance(k, n, e)), bevel=0.03, seg=1)
+        p.box((side.long / 2, -WALL - 0.05, tall - 0.16), (side.long + 0.5, 0.14, 0.24), 'Wood', s['trim'], bevel=0.03, seg=1)  # under the eaves
+        if not s.get('flat'):
+            m = max(3, round(side.long / 0.9))
+            for k in range(m): p.box(((k + 0.5) / m * side.long, -WALL - 0.12, tall - 0.34), (0.10, 0.2, 0.14), 'Wood', shade(s['trim'], 0.9), bevel=0.02, seg=1)
+        # Rain comes down at one end of each long side.
+        if n % 2 == (0 if h['along'] else 1) and free(side, side.long - 0.42, 0.1):
+            x = side.long - 0.40
+            p.tube([(x, -WALL - 0.45, tall - 0.12), (x, -WALL - 0.3, tall - 0.34), (x, -WALL - 0.13, tall - 0.62), (x, -WALL - 0.13, 0.32), (x, -WALL - 0.34, 0.14)], 0.06, 'Metal', '#8c8f8f', seg=7, smooth_path=2)
+            for z in (0.8, tall * 0.55, tall - 0.9): p.box((x, -WALL - 0.08, z), (0.19, 0.14, 0.05), 'Metal', '#6d7376', bevel=0.01, seg=1)
+        if h['name'] in ('Bakery', 'Cottage'):  # timber
+            c = '#6b452a' if h['name'] == 'Bakery' else s['trim']; z0, z1 = 3.12 if h['name'] == 'Cottage' else 3.3, tall - 0.28
+            p.box((side.long / 2, -WALL - 0.03, z0), (side.long - 0.4, 0.08, 0.15), 'Wood', c, bevel=0.02, seg=1)
+            m = max(3, round(side.long / 1.3))
+            for k in range(1, m):
+                x = k / m * side.long
+                p.box((x, -WALL - 0.03, (z0 + z1) / 2), (0.13, 0.08, z1 - z0), 'Wood', c, bevel=0.02, seg=1)
+            for k in (0, m - 1):
+                x = (k + 0.5) / m * side.long; q = side.long / m; a = math.degrees(math.atan2(z1 - z0, q)); p.box((x, -WALL - 0.025, (z0 + z1) / 2), (math.hypot(q, z1 - z0) - 0.16, 0.06, 0.12), 'Wood', c, bevel=0.015, seg=1, rot=(0, a if k == 0 else -a, 0))
+        p.place = Matrix.Identity(4)
+    side = {'Church': sides[0], 'Cottage': sides[3], 'Hall': sides[1], 'Clocks': sides[2], 'School': sides[2], 'Barber': sides[2]}.get(h['name'])
+    if side: ivy(p, side, tall, h['name'])
+
+
+def ivy(p, side, tall, name):
+    """Up from one corner, thinner the higher it gets."""
+    p.place = side.frame(0)
+    v, f = [], []
+    for k in range(420):
+        z = tall * 0.92 * chance(len(name), k, 1) ** 1.5
+        t = 0.25 + 2.3 * chance(len(name), k, 2) * (1 - 0.72 * z / tall) + 0.25 * math.sin(z * 2.3)
+        if any(abs(t - g[0]) < g[1] + 0.2 for g in side.gaps) or t > side.long - 0.2: continue
+        a, w, y = (chance(k, 3) - 0.5) * 2.4, 0.13 + 0.10 * chance(k, 4), -WALL - 0.06 - 0.07 * chance(k, 5); n = len(v); d = Vector((math.sin(a), 0, -math.cos(a))) * w; r = Vector((math.cos(a), 0, math.sin(a))) * w * 0.62; c = Vector((t, y, z))
+        v += [c - d * 0.7, c + r - d * 0.1 - Vector((0, 0.03, 0)), c + d + Vector((0, -0.05, 0)), c - r - d * 0.1 - Vector((0, 0.03, 0))]; f.append((n, n + 3, n + 2, n + 1))
+    p.mesh(v, f, 'Leaf', lambda q: mix('#3c6b30', '#8db84a', chance(round(q.x * 3), round(q.z * 3))), smooth=0)
+    p.tube([(0.3, -WALL - 0.03, 0.05), (0.45, -WALL - 0.03, tall * 0.3), (0.3, -WALL - 0.03, tall * 0.62), (0.42, -WALL - 0.03, tall * 0.85)], [0.05, 0.04, 0.03, 0.015], 'Wood', '#5a4330', seg=5, smooth_path=3)
+    p.place = Matrix.Identity(4)
 
 
 def M(p, m):
@@ -461,8 +535,14 @@ def window(p, side, t, s, wide=1.25, z0=1.35, z1=2.95, box=False, shutters=False
     out = arch(0, w, z1 - z0, 8) if round_ else rect(-w, 0, w, hi)
     for y, turn, c in ((-WALL - 0.015, 1, None), (WALL + 0.015, -1, '#cfe9f2')):
         v = [(x * turn, y, z + z0) for x, z in out]
-        glow = lambda q: mix(GLASS, WARM, 0.0)
         p.mesh(v, [tuple(range(len(v)))], 'Glass', c or GLASS, smooth=0)
+        if turn > 0 and not round_:  # curtains, drawn back
+            cloth = pick(CURTAINS, t, side.face, s['trim'] == '#ffffff')
+            for sx in (-1, 1):
+                n = 6
+                q = [(sx * w * (1 - 0.72 * (1 - k / n) ** 0.55 * 0.9), z0 + hi * (1 - k / n) * 0.98) for k in range(n + 1)]
+                for (a, za), (b, zb) in zip(q, q[1:]): p.quad([(sx * w, y - 0.006, zb), (b, y - 0.006, zb), (a, y - 0.006, za), (sx * w, y - 0.006, za)][::1 if sx < 0 else -1], 'Cloth', cloth)
+            p.box((0, y - 0.008, z1 - 0.12), (wide - 0.1, 0.012, 0.2), 'Cloth', shade(cloth, 0.86))
     for y in (-WALL - 0.05, WALL + 0.05):
         if round_:
             p.tube([(x, y, z + z0) for x, z in out + out[:1]], 0.07, 'Wood', s['trim'], seg=6)
@@ -491,6 +571,12 @@ def door(p, side, t, half, s, leaf=True):
     for y in (-WALL - 0.05, WALL + 0.05):
         for x in (-half - 0.1, half + 0.1): p.box((x, y, hi / 2), (0.24, 0.14, hi), 'Wood', s['trim'], bevel=0.03, seg=1)
         p.box((0, y, hi + 0.12), (half * 2 + 0.62, 0.18, 0.28), 'Wood', s['trim'], bevel=0.04, seg=1)
+    p.box((0, -WALL - 0.42, 0.035), (half * 2 + 0.5, 0.72, 0.07), 'Stone', worn('#c9bda6', 0.12, 0.6), bevel=0.025, seg=1)  # a doorstep
+    if half < 1.3:  # and a lantern on either side
+        for x in (-half - 0.42, half + 0.42):
+            z = hi * 0.80
+            p.box((x, -WALL - 0.04, z), (0.1, 0.05, 0.26), 'Metal', '#2f3b3a', bevel=0.015, seg=1); p.tube([(x, -WALL - 0.05, z + 0.06), (x, -WALL - 0.17, z + 0.15), (x, -WALL - 0.2, z + 0.06)], 0.016, 'Metal', '#2f3b3a', seg=5)
+            p.cyl((x, -WALL - 0.2, z - 0.07), 0.05, 0.18, 'Glow', '#ffdf9a', r2=0.075, seg=8); p.cyl((x, -WALL - 0.2, z + 0.06), 0.1, 0.08, 'Metal', '#2f3b3a', r2=0.02, seg=8); p.cyl((x, -WALL - 0.2, z - 0.175), 0.055, 0.03, 'Metal', '#2f3b3a', seg=8)
     if leaf:  # wide open, inside
         col = shade(s.get('sign', (0, '#7d3b30'))[1], 1.1)
         keep = p.place
@@ -503,7 +589,7 @@ def door(p, side, t, half, s, leaf=True):
                 for y in (-0.06, 0.06): p.box((c, y, z), (w * 0.66, 0.03, hi * 0.3), 'Wood', shade(col, 1.18), bevel=0.02, seg=1)
             for y in (-0.12, 0.12): p.ball((-x * (w - 0.18), y, hi * 0.47), 0.07, 'Metal', '#e0b44c', seg=8)
         p.place = keep
-    p.box((0, -WALL - 0.55, 0.02), (half * 1.7, 0.75, 0.05), 'Cloth', '#7c5a3a', bevel=0.02, seg=1)
+    p.box((0, -WALL - 0.44, 0.075), (half * 1.5, 0.5, 0.03), 'Cloth', '#7c5a3a', bevel=0.012, seg=1); p.box((0, -WALL - 0.44, 0.08), (half * 1.3, 0.36, 0.03), 'Cloth', '#9a7350', bevel=0.01, seg=1)
     p.place = Matrix.Identity(4)
 
 
@@ -602,7 +688,20 @@ def roof(p, h, s, name, over=0.55):
             mm = Matrix((-r, -d, Vector((0, 0, 1)))).transposed().to_4x4(); mm.translation = c
             p.place = mm; p.cyl((0, -0.03, 0), 0.5, 0.08, 'Wood', s['trim'], seg=20, rot=(90, 0, 0)); p.cyl((0, -0.06, 0), 0.38, 0.08, 'Glass', GLASS, seg=20, rot=(90, 0, 0))
             p.box((0, -0.12, 0), (0.06, 0.05, 0.76), 'Wood', s['trim']); p.box((0, -0.12, 0), (0.76, 0.05, 0.06), 'Wood', s['trim']); p.place = Matrix.Identity(4)
-    p.tube([P(-L - over, 0, ridge + 0.2), P(L + over, 0, ridge + 0.2)], 0.17, 'Wood', shade(col, 0.8), seg=8)
+    m = round((L + over) * 2 / 0.62)
+    for k in range(m):  # ridge tiles, each a bit over the next
+        a, b_ = (-1 + 2 * k / m) * (L + over), (-1 + 2 * (k + 1) / m) * (L + over) + 0.05
+        p.tube([P(a, 0, ridge + 0.17), P(min(b_, L + over), 0, ridge + 0.20)], [0.17, 0.205], 'Plain', shade(col, 0.72 + 0.2 * chance(k, L)), seg=9)
+    for e in (-1, 1): p.ball(P(e * (L + over), 0, ridge + 0.34), 0.15, 'Plain', shade(s['trim'], 0.95), seg=9)
+    lines = round((slope + over) / 0.55)
+    for side in (1, -1):  # the lowest rows stand out, and here and there one has slipped
+        for k in range(round((L + over) * 2 / 0.62)):
+            if chance(k, L, side) > 0.24: continue
+            j = 1 + int(chance(k, S, side) * (lines - 2)); t = (j + 0.5) / lines; u = (k + 0.5) * 0.62 - L - over; w = -side * (S + over) * (1 - t)
+            q = P(u, w, lo + (ridge - lo) * t + 0.235); d = P(u, w * 0.9, lo + (ridge - lo) * (1 - (1 - t) * 0.9) + 0.235) - q
+            if d.length > 0.01:
+                d.normalize(); r = (P(1, 0, 0) - P(0, 0, 0)).normalized(); mm = Matrix((r, d, r.cross(d))).transposed().to_4x4(); mm.translation = q
+                p.place = mm; p.box((0, 0, 0), (0.56, 0.5, 0.05), 'Plain', shade(col, 0.78 + 0.5 * chance(k, 3, side)), bevel=0.015, seg=1, rot=(2, 0, 7 * (chance(k, 4) - 0.5))); p.place = Matrix.Identity(4)
     # The ceiling, with beams, for whoever is inside.
     p.block(x0 + 0.17, y0 + 0.17, x1 - 0.17, y1 - 0.17, tall - 0.05, tall + 0.05, 'Boards', ceiling, bevel=0)
     for i in range(3):

@@ -2,22 +2,22 @@ using UnityEngine;
 
 namespace Den.Sim
 {
-    /// <summary>The kids at play in Small Town: one bends over the table, the other has shrunk and runs about on it.</summary>
+    /// <summary>The kids at play in Small Town: one stands over the table, the other has shrunk and runs about on it.</summary>
     public sealed partial class Stance
     {
-        /// <summary>At the table. lean: 0 to 1; sway: how fast they walk round it, -1 to 1; look: which way, in their own space. Their arms are the game's own.</summary>
-        public void Loom(float t, float lean, float sway, Vector3 look, bool cross, bool glad)
+        /// <summary>At the table. up: 0 to 1, on their toes and out over it; sway: how fast they walk round it, -1 to 1; look: which way, in their own space. Their hands go about by themselves (DenKid.Loose).</summary>
+        public void Loom(float t, float up, float sway, Vector3 look, bool cross, bool glad)
         {
             PadShown = false; Angry = cross;
             Mouth = glad ? Mouth.Grin : cross ? Mouth.Grit : Mouth.Smile;
             Eyes = Blink(t);
             var a = Stand(t);
             float step = Mathf.Abs(sway) * Mathf.Abs(Mathf.Sin(t * 7f));
-            a.Hips = new Vector3(a.Hips.x + sway * 0.02f, a.Hips.y - 0.10f * lean + 0.018f * step, -0.07f * lean);
-            a.HipsTurn = Q.Euler(12f * lean, 0f, -3f * sway);
+            a.Hips = new Vector3(a.Hips.x + sway * 0.02f, a.Hips.y - 0.06f * (1f - up) + 0.018f * step, -0.04f * up);
+            a.HipsTurn = Q.Euler(3f + 11f * up, 0f, -3f * sway);
             Vector3 d = look.normalized;
             float yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, pitch = -Mathf.Asin(Mathf.Clamp(d.y, -1f, 1f)) * Mathf.Rad2Deg;
-            a.ChestTurn = Q.Euler(4f + 30f * lean + Mathf.Sin(t * 1.9f), Mathf.Clamp(yaw * 0.35f, -20f, 20f), -4f * sway);
+            a.ChestTurn = Q.Euler(9f + 20f * up + Mathf.Sin(t * 1.9f), Mathf.Clamp(yaw * 0.2f, -12f, 12f), -4f * sway);
             a.HeadTurn = Q.Euler(Mathf.Clamp(pitch, -20f, 68f), Mathf.Clamp(yaw, -75f, 75f), 0f);
             Solve(a);
         }
@@ -56,14 +56,16 @@ namespace Den.Sim
             Solve(Cheer(Stand(t), t, 1f));
         }
 
-        /// <summary>As flat as a stamp, once the game has flattened them too.</summary>
-        public void Squashed()
+        /// <summary>Done to a crisp: they stand there stiff as a match, blink at it, and then keel over (whoever draws them turns them for that). over: seconds since.</summary>
+        public void Toasted(float over)
         {
-            PadShown = false; Angry = false; Mouth = Mouth.Oh; Eyes = 1f;
-            var a = Flat(0f);
-            a.HandL = new Vector3(-0.36f, 0.05f, 0.34f); a.HandR = new Vector3(0.38f, 0.05f, 0.24f);
-            a.FootL = new Vector3(-0.24f, 0.06f, -0.62f); a.FootR = new Vector3(0.22f, 0.06f, -0.60f);
-            a.HeadTurn = Q.Euler(-10f, 24f, 0f);
+            PadShown = false; Angry = false; Mouth = Mouth.Oh;
+            Eyes = over > 0.75f && over < 0.85f || over > 1.0f && over < 1.1f ? 0.1f : 1f;
+            var a = Stand(0f);
+            float shake = 0.012f * Mathf.Exp(-over * 2f) * Mathf.Sin(over * 60f);
+            a.Hips = new Vector3(shake, a.Hips.y, 0f); a.HipsTurn = Quaternion.identity; a.ChestTurn = Q.Euler(-4f, 0f, 0f); a.HeadTurn = Q.Euler(-6f, 0f, 9f);
+            a.HandL = new Vector3(-0.40f, 0.72f, 0.05f); a.HandR = new Vector3(0.40f, 0.72f, 0.05f); a.HandTurnL = Q.Euler(0f, 0f, -50f); a.HandTurnR = Q.Euler(0f, 0f, 50f);
+            a.FootL = new Vector3(-0.15f, Frame.Ankle, 0f); a.FootR = new Vector3(0.15f, Frame.Ankle, 0f);
             Solve(a);
         }
 

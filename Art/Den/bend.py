@@ -42,8 +42,8 @@ ROOTS = [(t, l + s, h + s, w + s, r + s) for s in 'LR' for t, l, h, w, r in (('C
 def half(a, b): return a.slerp(b if a.dot(b) >= 0 else -b, 0.5)
 
 
-def solve(limbs, long=(1, 1), slim=1):
-    """{bone: (place, turn, size)}, as Rig.Solve has it."""
+def solve(limbs, long=(1, 1), slim=1, stub=False):
+    """{bone: (place, turn, size)}, as Rig.Solve has it. stub: and Rig.Unarm after it."""
     if not isinstance(limbs, dict): limbs = dict(zip(LIMBS, limbs))
     out = {n: (Vector(v[:3]), Quaternion((v[6], v[3], v[4], v[5])), ONE) for n, v in limbs.items()}
     if 'Pad' not in out: out['Pad'] = (Vector(), Quaternion(), ONE)
@@ -55,12 +55,15 @@ def solve(limbs, long=(1, 1), slim=1):
     for s, l, k in zip('LR', long, (1, slim)):
         hand = 0.5 + 0.5 * k; wrist = (k + hand) / 2; size = dict.fromkeys(('Arm', 'Fore', 'Upper', 'Twist'), (k, l, k)); size.update(Shoulder=(hand, 1, hand), Elbow=(k, 1, k), Wrist=(wrist, 1, wrist), Hand=(hand, hand, hand))
         for n, v in size.items(): out[n + s] = (*out[n + s][:2], v)
+    for s, x in (('L', -0.004), ('R', 0.004)) if stub else ():
+        seam = out['Arm' + s][0] + out['Chest'][1] @ Vector((x, -0.08, 0))
+        for n in ('Fore', 'Hand', 'Upper', 'Twist', 'Elbow', 'Wrist', 'Arm'): out[n + s] = (seam, out[n + s][1], (0, 0, 0))
     return out
 
 
-def matrices(limbs, long=(1, 1), slim=1):
+def matrices(limbs, long=(1, 1), slim=1, stub=False):
     """For every bone, what takes a spot in Blender's axes from where it was made to where it is now."""
-    now = solve(limbs, long, slim); all_ = []
+    now = solve(limbs, long, slim, stub); all_ = []
     for n in BONES:
         at, q, l = now[n]; r, k = REST[n]
         m = Matrix.Translation(at) @ q.to_matrix().to_4x4() @ Matrix.Diagonal((*l, 1)) @ (Matrix.Translation(r) @ k.to_matrix().to_4x4()).inverted(); all_.append(np.array(FLIP @ m @ FLIP.transposed()))

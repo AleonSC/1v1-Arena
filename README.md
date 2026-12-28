@@ -1035,18 +1035,18 @@ Vs bot / online the arrows turn the cube too.
 - **On foot:** a heat pulse shows the farmer through walls, but not in a hideout until they've warmed it up. Drag them to your ship to win. You have until morning (3 minutes).
 - **Farmer:** hideouts, radio, tractor and TV (switch one on to draw it away), a torch to dazzle it, a shotgun somewhere on the farm. Or hot-wire its ship and fly off: that wins too, but it can hear you.
 
-**Small Town (first person):** a model town on a table. One of you is the size of an ant and needs 10 of its 15 gems; the other is the giant standing over it, and wants to squash them. Roles swap every time.
+**Small Town (first person):** a model town on a table. One of you is the size of an ant and needs 10 of its 15 gems; the other is the giant standing over it, and burns them with the laser on their head, like an ant under a magnifying glass. Roles swap every time.
 
 | | Tiny one | Giant | P2 | Gamepad |
 |---|---|---|---|---|
-| W A S D, mouse | Run, look | Walk round the table, lean in; move your hand | Arrows, I J K L | Sticks |
-| Click (or F) | Get on the train; elsewhere: send off a wind-up decoy (2) | Slap, or poke between the houses | Enter | RT |
-| Right-click (or E) | | Hold: lift the roof you look at | O | LT |
-| Space | Dive; hop out of a crack | Thump: shakes the table | Right Shift | A |
+| W A S D, mouse | Run, look | Walk round the table; up and down: lean out over the town, or back; look | Arrows, I J K L | Sticks |
+| Click (or F) | Get on the train; elsewhere: send off a wind-up decoy (2) | Hold: fire the laser | Enter | RT |
+| Right-click (or E) | | Hold: lift the roof you look at with a floating hand | O | LT |
+| Space | Dive; hop out of a crack | Hold up the magnifying glass, or put it down | Right Shift | A |
 | C (or Left Ctrl) | Hold: sneak, crawl under cars | | H | B |
 
-- **Tiny one:** stand by a gem for a second to work it loose. The eye on your screen shows how close you are to being spotted: running in the open fills it fast, sneaking slowly. Cracks in the table are too narrow for a hand, houses have mouse holes, cars and trees take one slap for you, and next to a figure you pass for one if you hold still.
-- **Giant:** look for whatever moves. Whenever a gem is taken, a ring on the table shows you roughly where for 5 seconds. You can hold one roof up at a time, but can't walk while you do. A thump gives away anyone who isn't crouching. When the 3 minutes are up you win.
+- **Tiny one:** stand by a gem for a second to work it loose. The eye on your screen shows how close you are to being spotted: running in the open fills it fast, sneaking slowly. The laser hardly gets into the cracks in the table, houses have mouse holes, cars and trees shield you until they've burnt down, and next to a figure you pass for one if you hold still.
+- **Giant:** look for whatever moves. Whenever a gem is taken, a ring on the table shows you roughly where for 5 seconds. You can hold one roof up at a time, but can't walk while you do. The laser burns whoever stays in it for most of a second, but overheats after 4. Up on your toes (hold up) you see over the houses. The magnifying glass shows things 2.6 times larger and makes the laser hotter, for 7 seconds; then it needs a rest. When the 3 minutes are up you win.
 
 **Buzz Off (3D drone race, split screen locally):** two four-centimetre drones, twice round a house on Christmas night. First home wins.
 
@@ -1099,7 +1099,7 @@ Vs bot / online the arrows turn the cube too.
 | Golden Parachute | Behind you (split screen locally) | Wear the only parachute when it opens (at 420 m at the latest) |
 | Drop Quiz | One screen for both | Your rival's four bolts come out first, and down they go (no time limit) |
 | Taken | Third person, then first person (split screen locally) | Alien: drag the farmer to your ship. Farmer: last until morning, or steal the ship (3 minutes) |
-| Small Town | First person, one of you tiny (split screen locally) | Tiny one: find 10 gems. Giant: squash them (3 minutes; time-out: giant) |
+| Small Town | First person, one of you tiny (split screen locally) | Tiny one: find 10 gems. Giant: burn them (3 minutes; time-out: giant) |
 | Hush | Over the shoulder (split screen locally) | Put your rival down, or get them noticed (100 seconds, the second half with knives; time-out: most health) |
 | Moonshadow | Third person (split screen locally) | Kill the other ninja, first to two rounds (3 minutes each; time-out: most health) |
 | Flesh Wound | From the side | Put your rival down with a sword, twice (90 seconds a bout; time-out: least blood lost) |
@@ -1278,8 +1278,8 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `TakenState.cs` is one moment of it, from the simulation or the network; `TakenView.cs` (cameras, what happens), `TakenNight.cs` (moon, lamps, beam, torch), `TakenFields.cs` (corn, grass), `TakenLook.cs` (models), `TakenBody.cs`, `TakenPose.cs` and `TakenEye.cs` (alien, farmer, their eyes), `TakenHud.cs`, `TakenAudio.cs` and `TakenSounds.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Taken/` + `Resources/Taken/` — its farm, ship, alien, farmer, cows and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Taken/README.md)
 - `Scenarios/SmallTown/` — Small Town. `Sim/` is the game itself (no scene objects, 60 steps a second): `Town.cs` (houses, cracks, cars, where gems can lie, what hides you), `Layout.cs` (writes that out for Blender), `Paths.cs` (finding the way), `TownSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
-  `SmallTown.cs` ties it to the match and swaps the roles. `TownState.cs` is one moment of it, from the simulation or the network; `TownView.cs` (town, cameras, what happens), `TownPeople.cs` (the tiny one and the giant), `TownHand.cs` (the giant's hands, down to the fingers), `TownLook.cs` (models, materials), `TownHud.cs`, `TownSounds.cs` and `TownAudio.cs` turn that into picture and sound. Tested in `Tests/`.
-- `Art/SmallTown/` + `Resources/SmallTown/` — its town, things, hand, room and menu picture, made in Blender by script, and their shaders. [How to change them](Art/SmallTown/README.md)
+  `SmallTown.cs` ties it to the match and swaps the roles. `TownState.cs` is one moment of it, from the simulation or the network; `TownView.cs` (town, cameras, what happens), `TownPeople.cs` (the tiny one and the giant), `TownGear.cs` (the laser, its beam, and what's to be seen in the magnifying glass), `TownLook.cs` (models, materials), `TownHud.cs`, `TownSounds.cs` and `TownAudio.cs` turn that into picture and sound. Tested in `Tests/`.
+- `Art/SmallTown/` + `Resources/SmallTown/` — its town, things, laser and magnifying glass, room and menu picture, made in Blender by script, and their shaders. [How to change them](Art/SmallTown/README.md)
 - `Scenarios/Hush/` — Hush. `Sim/` is the game itself (no scene objects, 60 steps a second): `HushSim.cs` (the platform: pistols, attention, trains), `HushSim.Train.cs` (the knife fight), `Crowd.cs` (fifty people with somewhere to go, and what they notice), `Station.cs` (the floor plan), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `HushState.cs` is one moment of it, from the simulation or the network, and says what has to be sent. `HushView.cs` (what happens), `HushEye.cs` (cameras), `HushStage.cs` (station, trains, light), `HushPeople.cs`, `HushRiders.cs` (who does what on the train) and `HushPose.cs` (everybody), `HushLook.cs` (models, materials), `HushFx.cs` (smoke, sparks, blood), `HushHud.cs`, `HushAudio.cs` and `HushSounds.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Hush/` + `Resources/Hush/` — its station, train, people and baked light, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Hush/README.md)
@@ -1586,7 +1586,9 @@ All in `Scenarios/SmallTown/Sim/Rules.cs`:
 - `RunSpeed`, `SneakSpeed`, `CrackSpeed`, `DiveWait` — how quick the tiny one is
 - `NoticeRun`, `NoticeSneak`, `NoticeStill`, `SpottedHold` — seconds in the open before they're spotted, and how long the giant then sees where they are
 - `HintWide`, `HintTime` — how rough an idea the giant gets of where a gem was taken, and for how long
-- `PalmTime`, `FingerTime`, `FistTime` — how much warning the hand gives; `PalmWide`, `PalmLong` — how much it covers; `FistWait` — how often it can thump
+- `BurnTime`, `CoolTime`, `CrackBurn` — how long the laser takes, and how little of it gets into a crack; `WarmTime`, `SpotSpeed` — how much warning it gives; `LaserTime`, `ChargeTime` — how long it lasts
+- `GlassTime`, `GlassWait`, `Zoom`, `GlassBurn` — how long the magnifying glass can be used, how often, and what it does
+- `EyeLow`, `EyeHigh`, `EyeOut`, `RiseTime` — how far the giant can lean up and out over the town
 - `LiftTime` — how fast a roof comes off; `WalkSpeed` — how fast the giant gets round the table
 
 Houses, cracks and what stands about are in `Town.cs`. After changing them the town has to be made again: see `Art/SmallTown/README.md`. In `Brains.cs`, the `By(easy, hard)` pairs set how well the bots play.

@@ -198,6 +198,7 @@ static class Poses
         Fall("hang", new Faller { Now = Faller.Way.Hang, Since = 0.5f, Eyes = down }); Fall("wave", new Faller { Now = Faller.Way.Hang, Since = 3f, Eyes = down }); Fall("stuck", new Faller { Now = Faller.Way.Stuck, Eyes = down }); Fall("ramp", new Faller { Now = Faller.Way.Stand, Eyes = Vector3.forward });
 
         Many("loom", 2, 0f, 1f, (s, t) => s.Loom(1f, t, 0f, new Vector3(0f, -1f, 1f), true, false));
+        Many("toasted", 1, 0.5f, 0.5f, (s, t) => s.Toasted(t));
         Many("crawl", 4, 0f, 0.62f * 0.75f, (s, t) => s.Scurry(1f, t, 1f, 1f, 0f, 0f, 0f, false, Vector3.forward));
         Many("flat", 1, 0f, 0f, (s, t) => s.Scurry(1f, 0f, 0f, 0f, 1f, 0f, 0f, false, Vector3.forward));
         Many("leap", 1, 0f, 0f, (s, t) => s.Scurry(1f, 0f, 0f, 0f, 0f, 1f, 0f, false, Vector3.forward), null);

@@ -10,11 +10,11 @@ namespace Tiny
     public enum Noise
     {
         Sneak, Chase, // the music
-        Room, Train, Ticking, Pull, // these go on and on
-        Step1, Step2, Step3, Drop, Climb, Dive, Gem, Seen, Bonk, Aboard, Off, Wind, Rattle,
-        Raise, Slap, Poke, Thump, Knock, Ow, Crunch, Clang, Lift, Close, Floor1, Floor2,
+        Room, Train, Ticking, Pull, Hum, Sizzle, // these go on and on
+        Step1, Step2, Step3, Drop, Climb, Dive, Gem, Seen, Bonk, Aboard, Off, Wind, Hiss,
+        Zap, Dry, Ready, Glass, Fwoosh, Crunch, Clang, Lift, Close, Floor1, Floor2,
         Whistle, Crash, Heart, Tick,
-        Squash, Rich, Bell,
+        Fried, Rich, Bell,
         Count
     }
 
@@ -169,6 +169,28 @@ namespace Tiny
                         return a.Band * (0.3f + 0.7f * Exp(-k * 7));
                     });
 
+                case Noise.Hum: // the laser: a mains hum with something to prove
+                    a = new Filter(1500, 1.6f);
+                    return Round(2f, 0.6f, t =>
+                    {
+                        float shake = 1 + 0.35f * Sin(27 * t);
+                        a.Run(Drive((Saw(110 * t) + Saw(110.5f * t) + 0.6f * Saw(220 * t)) * 0.8f));
+                        return a.Low * 0.45f + a.Band * 0.35f * shake + Sin(880 * t + 0.4f * Sin(6 * t)) * 0.10f + Sin(1760.5f * t) * 0.05f * shake + Sin(55 * t) * 0.25f;
+                    });
+                case Noise.Sizzle: // bacon
+                {
+                    a = new Filter(4200, 1.1f); b = new Filter(1900, 3f); c = new Filter(300, 0.8f);
+                    var luck = new System.Random(5);
+                    float pop = 0;
+                    return Round(2.5f, 0.6f, t =>
+                    {
+                        float w = hiss.Next();
+                        if (luck.NextDouble() < 38.0 / Rate) pop = 0.4f + (float)luck.NextDouble();
+                        pop *= 0.9965f;
+                        a.Run(w * (0.35f + 0.12f * Sin(11 * t) + pop * 0.6f)); b.Run(w * pop * 1.5f); c.Run(w);
+                        return a.Band * 0.8f + b.Band * 0.8f + c.Low * 0.25f * (0.7f + 0.3f * Sin(5 * t));
+                    });
+                }
                 // ---- The tiny one
                 case Noise.Step1: case Noise.Step2: case Noise.Step3:
                 {
@@ -215,52 +237,25 @@ namespace Tiny
                         a.Run(on * (k < 0.003f ? hiss.Next() * 6 : 0));
                         return a.Band + on * Sin((620 + 700 * turn) * t) * 0.10f;
                     });
-                case Noise.Rattle: // it all fell down round them: a pin, a button, a squeak
-                    a = new Filter(3100, 7); b = new Filter(4700, 9);
-                    return One(1.0f, 0.7f, t =>
-                    {
-                        float v = 0, w = 0, at = 0;
-                        for (int i = 0; i < 9; i++) { at += 0.17f * (float)Math.Pow(0.80, i); float d = t - at + 0.17f; if (d > 0) v += Exp(-d * 95) * (i % 2 == 0 ? 1 : 0.6f); }
-                        for (int i = 0; i < 6; i++) { float d = t - 0.05f - i * 0.11f; if (d > 0) w += Exp(-d * 120); }
-                        a.Run(hiss.Next() * v); b.Run(hiss.Next() * w);
-                        float s = t - 0.28f;
-                        return a.Band + b.Band * 0.8f + (s > 0 && s < 0.18f ? Sin((1500 + 1400 * s * 4) * s) * Sin(s / 0.36f) * 0.35f : 0);
-                    });
+                case Noise.Hiss: // a drop of water on a hot plate, except it's them
+                    a = new Filter(3800, 1.2f);
+                    return One(0.6f, 0.8f, t => { a.Tune(5200 - 3000 * Clamp01(t / 0.5f), 1.3f); a.Run(hiss.Next()); p += (1500 + 900 * Sin(Clamp01(t / 0.22f) * 0.5f)) / Rate; return a.Band * Exp(-t * 7) * Clamp01(t * 200) + Sin(p) * Clamp01(t * 60) * Clamp01((0.24f - t) * 14) * 0.25f; });
 
                 // ---- The giant
-                case Noise.Raise: // a sleeve goes up, slowly, a long way overhead
-                    a = new Filter(300, 0.9f);
-                    return One(0.8f, 0.8f, t => { float k = Clamp01(t / 0.8f); a.Tune(180 + 900 * k * k, 1.1f); a.Run(hiss.Next()); return a.Band * Sin(k * 0.5f) * (0.7f + 0.3f * Sin(9 * t)) + Sin((52 + 50 * k) * t) * 0.4f * Sin(k * 0.5f); });
-                case Noise.Slap: // on a wooden table
-                    a = new Filter(1300, 0.7f); b = new Filter(240, 2.4f); c = new Filter(3600, 0.8f);
-                    return One(1.1f, 1f, t => { float w = hiss.Next(); a.Run(w * Exp(-t * 42)); b.Run(w * Exp(-t * 11)); c.Run(w * Exp(-t * 95)); return Drive(a.Band * 1.5f + c.Band * 1.1f + b.Band * 0.8f + Beat(t, 62) * 1.7f) + Rubble(t, 0.09f) * 0.10f * w; });
-                case Noise.Poke:
-                    a = new Filter(700, 1.6f); b = new Filter(310, 3f);
-                    return One(0.6f, 0.9f, t => { float w = hiss.Next(); a.Run(w * Exp(-t * 60)); b.Run(w * Exp(-t * 20)); return Drive(a.Band + b.Band * 0.7f + Beat(t, 92) * 1.5f); });
-                case Noise.Thump: // the whole table, and all the crockery that was ever on it
-                    a = new Filter(150, 1.8f); b = new Filter(2900, 6); c = new Filter(4100, 8);
-                    return One(2.1f, 1f, t =>
-                    {
-                        float w = hiss.Next(), all = 0;
-                        a.Run(w * Exp(-t * 6));
-                        for (int i = 0; i < 12; i++) { float d = t - 0.05f - i * 0.07f - 0.02f * (i % 3); if (d > 0) all += Exp(-d * 60) * (1 - i / 14f); }
-                        b.Run(w * all); c.Run(hiss.Next() * all);
-                        return Drive(Beat(t, 41) * 2.4f + a.Band * 1.3f) + (b.Band + c.Band * 0.7f) * 0.34f;
-                    });
-                case Noise.Knock: // knuckles on a cardboard roof
-                    a = new Filter(520, 3.5f); b = new Filter(1150, 5);
-                    return One(0.8f, 0.95f, t => { float w = hiss.Next(); a.Run(w * Exp(-t * 26)); b.Run(w * Exp(-t * 34)); return Drive(a.Band * 1.7f + b.Band + Beat(t, 120) * 1.2f) + Rubble(t - 0.08f, 0.07f) * w * 0.16f; });
-                case Noise.Ow: // very large, very sorry for itself
-                    a = new Filter(560, 5); b = new Filter(1000, 6); c = new Filter(2500, 5);
-                    return One(1.25f, 0.95f, t =>
-                    {
-                        float k = Clamp01(t / 0.95f), on = Clamp01(t * 26) * Clamp01((1.1f - t) * 5);
-                        p += (150 + 95 * Sin(Clamp01(k * 1.6f) * 0.5f) - 45 * k + 5 * Sin(6.5f * t)) / Rate;
-                        a.Tune(760 - 400 * k, 5); b.Tune(1240 - 520 * k, 6);
-                        float v = Drive((Saw(p) + 0.18f * hiss.Next()) * 1.4f) * on;
-                        a.Run(v); b.Run(v); c.Run(v);
-                        return a.Band * 1.3f + b.Band * 0.8f + c.Band * 0.25f;
-                    });
+                case Noise.Zap:
+                    a = new Filter(2400, 2);
+                    return One(0.5f, 0.8f, t => { p += (180 + 1500 * Clamp01(t / 0.28f)) / Rate; a.Run(hiss.Next()); return Drive(Saw(p) * 0.6f + Sin(p * 2) * 0.4f) * Clamp01(t * 50) * Exp(-t * 6) + a.Band * 0.35f * Exp(-t * 22) + Beat(t, 130) * 0.4f; });
+                case Noise.Dry: // down it goes, and steams
+                    a = new Filter(3400, 0.9f);
+                    return One(1.5f, 0.8f, t => { p += (120 + 780 * Exp(-t * 4.5f)) / Rate; a.Run(hiss.Next()); return Drive(Saw(p) * 0.9f) * Exp(-t * 5) * 0.7f + a.Band * 0.45f * Clamp01((t - 0.15f) * 8) * Exp(-(t < 0.15f ? 0 : t - 0.15f) * 3); });
+                case Noise.Ready:
+                    return One(0.6f, 0.6f, t => Bell(t, Hz(81)) + Bell(t - 0.09f, Hz(88)) * 0.9f);
+                case Noise.Glass: // brass on a hinge, and the ring of a lens
+                    a = new Filter(2600, 6);
+                    return One(0.9f, 0.7f, t => { a.Tune(1500 + 2600 * Clamp01(t / 0.2f), 5); a.Run(hiss.Next() * (t < 0.22f ? 0.5f : 0) + (t % 0.03f < 0.002f && t < 0.2f ? hiss.Next() * 4 : 0)); return a.Band * 0.5f + Bell(t - 0.2f, 1980) * 0.45f + Bell(t - 0.2f, 2790) * 0.25f + Beat(t - 0.2f, 210) * 0.4f; });
+                case Noise.Fwoosh:
+                    a = new Filter(500, 0.9f); b = new Filter(130, 1);
+                    return One(1.1f, 0.9f, t => { float k = Clamp01(t / 0.14f), w = hiss.Next(); a.Tune(300 + 1500 * k * Exp(-t * 3), 0.9f); a.Run(w); b.Run(w); return Drive((a.Band * 1.3f + b.Low * 1.6f) * k * Exp(-t * 4.2f) * 1.4f) + Rubble(t - 0.15f, 0.06f) * w * 0.14f; });
                 case Noise.Crunch: // balsa wood
                     a = new Filter(1500, 2.2f); b = new Filter(620, 2.2f);
                     return One(0.6f, 0.9f, t => { float w = hiss.Next(), k = Rubble(t, 0.035f); a.Run(w * k); b.Run(w * k); return Drive((a.Band + b.Band * 1.2f) * 1.6f); });
@@ -308,14 +303,14 @@ namespace Tiny
                     return One(0.09f, 0.5f, t => (Sin(1750 * t) * 0.8f + Sin(3100 * t) * 0.4f) * Exp(-t * 75));
 
                 // ---- The end
-                case Noise.Squash: // quite a small sound, after all that
-                    a = new Filter(900, 3); b = new Filter(1300, 0.7f);
+                case Noise.Fried: // a match, a small puff, and silence
+                    a = new Filter(2200, 1); b = new Filter(420, 1.2f);
                     return One(2.6f, 1f, t =>
                     {
-                        float w = hiss.Next(), k = Clamp01(t / 0.25f);
-                        a.Tune(1500 - 1100 * k, 4); a.Run(w * Exp(-t * 12)); b.Run(w * Exp(-t * 42));
-                        p += (420 * Exp(-t * 9) + 60) / Rate;
-                        float v = Drive(b.Band * 1.4f + a.Band * 1.5f + Beat(t, 55) * 1.8f + Sin(p) * Exp(-t * 11) * 0.7f);
+                        float w = hiss.Next(), on = Clamp01(t * 30);
+                        a.Tune(1200 + 3000 * Exp(-t * 7), 1.1f); a.Run(w); b.Run(w);
+                        p += (900 * Exp(-t * 5) + 120) / Rate;
+                        float v = Drive(a.Band * 1.7f * on * Exp(-t * 5) + b.Band * 1.4f * Exp(-t * 9) + Beat(t, 60) * 1.3f + Sin(p) * Exp(-t * 9) * 0.35f);
                         // And a trombone that is sorry to hear it.
                         float[] notes = { 58, 57, 56, 55 };
                         for (int i = 0; i < 4; i++)

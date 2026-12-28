@@ -25,9 +25,8 @@ namespace Tiny
         public readonly bool[] Broken = new bool[Town.Things.Length], Got = new bool[Rules.Gems];
         public readonly int[] Gems = new int[Rules.Gems];
 
-        /// <summary>The house whose roof the giant could lift, the wagon the tiny one could climb into, or -1; and is there room for a flat hand?</summary>
+        /// <summary>The house whose roof the giant could lift, the wagon the tiny one could climb into, or -1.</summary>
         public int Liftable = -1, Boardable = -1;
-        public bool Fits;
 
         /// <summary>The latest things that happened: number n is at [n % TownSim.Kept].</summary>
         public readonly Moment[] Moments = new Moment[TownSim.Kept];
@@ -51,18 +50,17 @@ namespace Tiny
             Runner a = Runner, b = s.Runner;
             a.At = b.At; a.Going = b.Going; a.Yaw = b.Yaw; a.Pitch = b.Pitch; a.Duck = b.Duck; a.Low = b.Low; a.Sunk = b.Sunk; a.Crack = b.Crack; a.Hop = b.Hop;
             a.Dive = b.Dive; a.DiveRest = b.DiveRest; a.Down = b.Down; a.Shield = b.Shield; a.Riding = b.Riding; a.Gems = b.Gems; a.Decoys = b.Decoys; a.Digging = b.Digging; a.Dug = b.Dug;
-            a.Seen = b.Seen; a.Shown = b.Shown; a.Rattled = b.Rattled; a.Exposed = b.Exposed; a.Posing = b.Posing;
+            a.Seen = b.Seen; a.Shown = b.Shown; a.Heat = b.Heat; a.Exposed = b.Exposed; a.Posing = b.Posing;
             Giant g = Giant, h = s.Giant;
-            g.Round = h.Round; g.Lean = h.Lean; g.Pace = h.Pace; g.Aim = h.Aim; g.Hand = h.Hand; g.Doing = h.Doing; g.T = h.T; g.Target = h.Target; g.Landed = h.Landed;
-            g.Hurt = h.Hurt; g.FistRest = h.FistRest; g.Roof = h.Roof; g.Lift = h.Lift;
-            Train.S = s.Train.S; Train.Speed = s.Train.Speed; Train.Waiting = s.Train.Waiting; Train.Off = s.Train.Off;
+            g.Round = h.Round; g.Rise = h.Rise; g.Pace = h.Pace; g.Aim = h.Aim; g.Spot = h.Spot; g.Firing = h.Firing; g.Warm = h.Warm; g.Charge = h.Charge; g.Spent = h.Spent;
+            g.Glass = h.Glass; g.GlassLeft = h.GlassLeft; g.GlassRest = h.GlassRest; g.Burning = h.Burning; g.Burnt = h.Burnt; g.Roof = h.Roof; g.Lift = h.Lift;
+            Train.S = s.Train.S; Train.Speed = s.Train.Speed; Train.Waiting = s.Train.Waiting; Train.Off = s.Train.Off; Train.Heat = s.Train.Heat;
             Decoy.At = s.Decoy.At; Decoy.Yaw = s.Decoy.Yaw; Decoy.Left = s.Decoy.Left;
             Hint.At = s.Hint.At; Hint.Left = s.Hint.Left;
             s.Broken.CopyTo(Broken, 0); s.Got.CopyTo(Got, 0); s.Gems.CopyTo(Gems, 0); s.Moments.CopyTo(Moments, 0);
             MomentCount = s.MomentCount;
             Liftable = s.Outcome == 0 && g.Roof < 0 ? s.Liftable() : -1;
             Boardable = s.Outcome == 0 && a.Riding < 0 && !a.InCrack ? s.Boardable(a.At) : -1;
-            Fits = s.Fits(g.InReach(g.Aim));
         }
 
         /// <summary>The moment `t` of the way from a to b. What doesn't move comes from b.</summary>
@@ -73,12 +71,12 @@ namespace Tiny
             Time = Mathf.Lerp(a.Time, b.Time, t); Clock = Mathf.Lerp(a.Clock, b.Clock, t);
             Runner r = Runner, p = a.Runner, q = b.Runner;
             r.At = Near(p.At, q.At, t); r.Going = Vector2.Lerp(p.Going, q.Going, t); r.Yaw = Mathf.LerpAngle(p.Yaw, q.Yaw, t); r.Pitch = Mathf.Lerp(p.Pitch, q.Pitch, t);
-            r.Low = Mathf.Lerp(p.Low, q.Low, t); r.Sunk = Mathf.Lerp(p.Sunk, q.Sunk, t); r.Seen = Mathf.Lerp(p.Seen, q.Seen, t);
+            r.Low = Mathf.Lerp(p.Low, q.Low, t); r.Sunk = Mathf.Lerp(p.Sunk, q.Sunk, t); r.Seen = Mathf.Lerp(p.Seen, q.Seen, t); r.Heat = Mathf.Lerp(p.Heat, q.Heat, t);
             if (p.Digging == q.Digging) r.Dug = Mathf.Lerp(p.Dug, q.Dug, t);
             Giant g = Giant, h = a.Giant, k = b.Giant;
-            g.Round = Mathf.Repeat(Mathf.LerpAngle(h.Round, k.Round, t), 360f); g.Lean = Mathf.Lerp(h.Lean, k.Lean, t); g.Pace = Mathf.Lerp(h.Pace, k.Pace, t);
-            g.Aim = Vector2.Lerp(h.Aim, k.Aim, t); g.Hand = Vector2.Lerp(h.Hand, k.Hand, t);
-            if (h.Doing == k.Doing && h.T <= k.T) g.T = Mathf.Lerp(h.T, k.T, t);
+            g.Round = Mathf.Repeat(Mathf.LerpAngle(h.Round, k.Round, t), 360f); g.Rise = Mathf.Lerp(h.Rise, k.Rise, t); g.Pace = Mathf.Lerp(h.Pace, k.Pace, t);
+            g.Aim = Vector2.Lerp(h.Aim, k.Aim, t); g.Charge = Mathf.Lerp(h.Charge, k.Charge, t);
+            if (h.Firing == k.Firing) { g.Spot = Vector2.Lerp(h.Spot, k.Spot, t); g.Warm = Mathf.Lerp(h.Warm, k.Warm, t); }
             if (h.Roof == k.Roof) g.Lift = Mathf.Lerp(h.Lift, k.Lift, t);
             float on = Mathf.Repeat(b.Train.S - a.Train.S, Town.RailLong);
             if (on < 5f) Train.S = Mathf.Repeat(a.Train.S + on * t, Town.RailLong);
@@ -128,17 +126,16 @@ namespace Tiny
             var r = Runner;
             Pass(ref r.At); Pass(ref r.Going); Pass(ref r.Yaw); Pass(ref r.Pitch); Pass(ref r.Duck); Pass(ref r.Low); Pass(ref r.Sunk); Pass(ref r.Crack); Pass(ref r.Hop);
             Pass(ref r.Dive); Pass(ref r.DiveRest); Pass(ref r.Down); Pass(ref r.Shield); Pass(ref r.Riding); Pass(ref r.Gems); Pass(ref r.Decoys); Pass(ref r.Digging); Pass(ref r.Dug);
-            Pass(ref r.Seen); Pass(ref r.Shown); Pass(ref r.Rattled); Pass(ref r.Exposed); Pass(ref r.Posing);
+            Pass(ref r.Seen); Pass(ref r.Shown); Pass(ref r.Heat); Pass(ref r.Exposed); Pass(ref r.Posing);
             var g = Giant;
-            int doing = (int)g.Doing;
-            Pass(ref g.Round); Pass(ref g.Lean); Pass(ref g.Pace); Pass(ref g.Aim); Pass(ref g.Hand); Pass(ref doing); g.Doing = (Strike)doing;
-            Pass(ref g.T); Pass(ref g.Target); Pass(ref g.Landed); Pass(ref g.Hurt); Pass(ref g.FistRest); Pass(ref g.Roof); Pass(ref g.Lift);
-            Pass(ref Train.S); Pass(ref Train.Speed); Pass(ref Train.Waiting); Pass(ref Train.Off);
+            Pass(ref g.Round); Pass(ref g.Rise); Pass(ref g.Pace); Pass(ref g.Aim); Pass(ref g.Spot); Pass(ref g.Firing); Pass(ref g.Warm); Pass(ref g.Charge); Pass(ref g.Spent);
+            Pass(ref g.Glass); Pass(ref g.GlassLeft); Pass(ref g.GlassRest); Pass(ref g.Burning); Pass(ref g.Burnt); Pass(ref g.Roof); Pass(ref g.Lift);
+            Pass(ref Train.S); Pass(ref Train.Speed); Pass(ref Train.Waiting); Pass(ref Train.Off); Pass(ref Train.Heat);
             Pass(ref Decoy.At); Pass(ref Decoy.Yaw); Pass(ref Decoy.Left);
             Pass(ref Hint.At); Pass(ref Hint.Left);
             Pass(Broken); Pass(Got);
             for (int i = 0; i < Gems.Length; i++) Pass(ref Gems[i]);
-            Pass(ref Liftable); Pass(ref Boardable); Pass(ref Fits);
+            Pass(ref Liftable); Pass(ref Boardable);
             Pass(ref MomentCount);
             for (int i = 0; i < Moments.Length; i++)
             {
