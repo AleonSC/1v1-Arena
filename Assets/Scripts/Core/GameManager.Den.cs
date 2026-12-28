@@ -293,6 +293,7 @@ public partial class GameManager
                 bool steered = ours && InDen && over == Over.None && phase != Phase.Connecting;
                 Vector2 stick = steered && g.Now != Doing.Dressing && g.Now != Doing.Reading && g.Now != Doing.Arcade && shot != DenRoom.Shot.Tv ? WalkFor(p) : Vector2.zero;
                 if (Mine(p)) stick = Gesturing(p, g, steered, stick);
+                g.Sprints = steered && Controls.LocalSprint(Devices(p));
                 if (p == Me && InDen) stick = Strolling(g, stick, dt);
                 if (homeward[p]) Leave(g);
                 else if (p == 1 && rival == Rival.Bot) party.Lead(g);
@@ -493,8 +494,8 @@ public partial class GameManager
             if (!Mine(p) || !g.Here || homeward[p] || wheel[p]) continue;
             if (g.Now == Doing.Dressing) { WardrobeKeys(p); continue; }
             if (g.Lens != Lens.None) { CameraKeys(p, g); continue; }
-            if (Pictured(p, g) && Controls.InfoPressed(Devices(p))) { OpenDoor(p); return; }
-            if (Arranges(p, g) && Controls.InfoPressed(Devices(p))) { OpenArrange(p); return; }
+            if (Pictured(p, g) && Controls.StandingInfoPressed(Devices(p))) { OpenDoor(p); return; }
+            if (Arranges(p, g) && Controls.StandingInfoPressed(Devices(p))) { OpenArrange(p); return; }
             if (g.Now == Doing.Reading) { if (g.Clock > 0.3f && Controls.LocalPressed(Devices(p), Controls.Action)) g.StandUp(); continue; } // not yet, or not any more
             if (g.Now == Doing.Arcade) { if (Controls.LocalAway(Devices(p))) g.Set(Doing.Free); continue; } // see StepArcade
             if (shot == DenRoom.Shot.Tv) continue; // see TvStep
@@ -722,6 +723,7 @@ public partial class GameManager
         if (Passed(Doing.Entering, 0f)) Sfx.PlayLocal(Sound.Mallet, 0.5f, 1.5f); // knock, knock
         if (Passed(Doing.Entering, 0.22f)) Sfx.PlayLocal(Sound.Mallet, 0.5f, 1.55f);
         if (Passed(Doing.Greeting, 0f)) Greet(p);
+        if (Passed(Doing.Sitting, 0f) && Mine(p)) den?.Straighten(); // from here on it's about the game in front of them
         if (Passed(Doing.Sitting, 0.35f)) Sfx.PlayLocal(Sound.Land, 0.35f, Floor.Seats[g.Seat].Kind == Rest.Floor ? 1.2f : 0.7f);
         if (Passed(Doing.Unpacking, Guest.Draws)) Sfx.PlayLocal(Sound.Bolt, 0.3f, 1.3f);
         if (Passed(Doing.Unpacking, Guest.Lands)) Sfx.PlayLocal(Sound.Empty, 0.8f, 0.8f);

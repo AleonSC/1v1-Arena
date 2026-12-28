@@ -42,7 +42,7 @@ namespace Den.Sim
             Quaternion turn = Palm(fingers, palm, right);
             Vector3 hand = Wrist(thing, turn, right), pole = new Vector3(side, -0.5f, -0.5f);
             if (right) { to.HandR = hand; to.HandTurnR = turn; to.ElbowR = pole; } else { to.HandL = hand; to.HandTurnL = turn; to.ElbowL = pole; }
-            a = Aim.Mix(a, to, k);
+            a = Aim.Swing(a, to, k);
             Vector3 shoulder = a.Hips + a.HipsTurn * new Vector3(0f, Frame.Waist, 0f) + a.ChestTurn * new Vector3(Frame.ShoulderOut * side, Frame.Shoulder, 0f);
             Stretch(shoulder, right ? a.HandR : a.HandL, out float by);
             if (right) LongR = Mathf.Max(LongR, by); else LongL = Mathf.Max(LongL, by);
@@ -66,7 +66,7 @@ namespace Den.Sim
             Quaternion held = Palm(ahead, inward, true);
             var with = a;
             with.HandR = Wrist(front, held, true); with.HandTurnR = held; with.ElbowR = new Vector3(0.9f, -0.9f, -0.3f);
-            a = Aim.Mix(a, with, carry);
+            a = Aim.Swing(a, with, carry);
             // The cup goes into the other hand, and the spoon into this one.
             float swap = cup ? There(eats + 0.05f, eats + 0.4f, gone + 0.05f, gone + 0.3f) : 0f;
             Vector3 left = a.Hips + new Vector3(-0.075f, 0.215f, 0.245f);
@@ -137,7 +137,7 @@ namespace Den.Sim
                     hand = Palm(new Vector3(-0.66f, 0.55f, 0f), new Vector3(-0.30f, -0.05f, -0.95f), true);
                 }
                 up.HandR = Wrist(thing, hand, true); up.HandTurnR = hand; up.ElbowR = new Vector3(0.95f, -0.9f, 0.15f);
-                a = Aim.Mix(a, up, bite);
+                a = Aim.Swing(a, up, bite);
                 // That was good.
                 float rub = There(gone + 0.06f, gone + 0.24f, Kitchen.MealTime(food) - 0.14f, Kitchen.MealTime(food) - 0.01f);
                 if (rub > 0f)
@@ -147,7 +147,7 @@ namespace Den.Sim
                     full.HandTurnR = Palm(new Vector3(-0.9f, -0.15f, 0.3f), new Vector3(-0.2f, 0f, -1f), true);
                     full.HandR = a.Hips + new Vector3(0.080f + 0.025f * Mathf.Cos(round), 0.135f + 0.022f * Mathf.Sin(round), 0.165f); full.ElbowR = new Vector3(1f, -0.4f, -0.2f);
                     full.HeadTurn = Q.Euler(-5f, 0f, 5f);
-                    a = Aim.Mix(a, full, rub);
+                    a = Aim.Swing(a, full, rub);
                 }
                 if (c > gone + 0.12f) Mouth = food == Food.Wings ? Mouth.Oh : Mouth.Grin;
             }
@@ -172,7 +172,7 @@ namespace Den.Sim
                 Vector3 at = a.Hips + a.HipsTurn * new Vector3(0f, Frame.Waist, 0f) + a.ChestTurn * new Vector3(0f, Frame.Neck, 0f) + nose.HeadTurn * new Vector3(0f, 0.140f, 0.170f);
                 nose.HandTurnR = Palm(new Vector3(-0.72f, 0.55f, -0.20f), new Vector3(-0.35f, -0.10f, -0.92f), true);
                 nose.HandR = Wrist(at, nose.HandTurnR, true); nose.ElbowR = new Vector3(1f, -0.8f, 0.1f);
-                a = Aim.Mix(a, nose, Q.Ease(Stench));
+                a = Aim.Swing(a, nose, Q.Ease(Stench));
                 Mouth = Mouth.Grit;
             }
             if (g.Fed == Food.Wings && g.Now != Doing.Snacking && g.Now != Doing.Greeting && Mathf.Repeat(t, 2.6f) < 1.5f) Mouth = Mouth.Oh; // hot, hot, hot

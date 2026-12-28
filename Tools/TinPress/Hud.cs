@@ -1,5 +1,6 @@
 // What TinHud.cs and TinShow.cs need of Unity and of the rest of the game to be written down as well. press.py puts it over the picture.
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using UnityEngine;
@@ -16,16 +17,26 @@ namespace UnityEngine
     public enum TextAnchor { MiddleLeft, MiddleCenter, MiddleRight }
 }
 
-/// <summary>Rectangles, circles and lettering, on a screen of 1080 lines.</summary>
+/// <summary>Lettering, on a screen of 1080 lines.</summary>
 public static class UI
 {
     public static TextWriter Out = TextWriter.Null;
     public static float W = 1920f;
     static string S(params float[] v) => string.Join(" ", Array.ConvertAll(v, x => x.ToString("0.###", CultureInfo.InvariantCulture)));
     static void Put(string kind, Rect r, Color c, string more = "") => Out.WriteLine(kind + " " + S(r.x, r.y, r.width, r.height, c.r, c.g, c.b, Mathf.Clamp01(c.a)) + more);
-    public static void Fill(Rect r, Color c) => Put("fill", r, c);
-    public static void Circle(Vector2 at, float radius, Color c) => Put("circle", new Rect(at.x - radius, at.y - radius, radius * 2f, radius * 2f), c);
-    public static void Pixels(Rect r, string text, int size, Color c, TextAnchor align = TextAnchor.MiddleCenter) { if (text.Length > 0) Put("text", r, c, " " + size + " " + (int)align + " " + text); }
+    public static void Comic(Rect r, string text, int size, Color c, TextAnchor align = TextAnchor.MiddleCenter, float line = 0f) { if (text.Length > 0) Put("text", r, c, " " + size + " " + (int)align + " " + text); }
     public static Color Alpha(Color c, float a) { c.a = a; return c; }
 }
 public static class Controls { public static bool SoloMachine; public static bool OnPad(int player) => false; }
+
+namespace Tin
+{
+    /// <summary>In the game this one draws (Scenarios/Tin/TinSigns.cs).</summary>
+    public static class TinSigns
+    {
+        static readonly Dictionary<string, float> wide = new Dictionary<string, float>();
+        public static void Read(string list) { foreach (string line in File.ReadAllLines(list)) { var q = line.Split(' '); if (q.Length > 4) wide[q[0]] = float.Parse(q[3], CultureInfo.InvariantCulture); } }
+        public static float Wide(string name) => wide[name];
+        public static void Put(string name, float x, float y, float big, Color own) => UI.Out.WriteLine(string.Join(" ", "sign", name, x.ToString("0.###"), y.ToString("0.###"), big.ToString("0.###"), own.r.ToString("0.###"), own.g.ToString("0.###"), own.b.ToString("0.###"), own.a.ToString("0.###")));
+    }
+}

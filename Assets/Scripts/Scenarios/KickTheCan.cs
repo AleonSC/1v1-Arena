@@ -4,8 +4,9 @@ using Tin.Sim;
 using UnityEngine;
 
 /// <summary>
-/// Two kids on a street, one tin can, and a third one who films it with a camcorder and runs after it. There is only that one picture: up is away from
-/// the lens, whichever way it looks by now, and somebody can run into whoever holds it. The rules are in Tin/Sim (numbers in Rules.cs, the cameraman in
+/// Two kids on a street, one tin can, all of them clay, and a cameraman who runs after it. That picture is the one that counts: up is away from
+/// the lens, whichever way it looks by now, and somebody can run into whoever holds it. In a corner of it is what the camera in your own kid's hand sees,
+/// straight ahead. The rules are in Tin/Sim (numbers in Rules.cs, the cameraman in
 /// Game.cs), what there is to see in Tin/TinShow.cs, and the models come from Art/Tin.
 ///
 /// Online it works like Pop 'Em: the host sends the state of the game, and the joiner plays on from it by itself until the next one arrives, with its own
@@ -16,12 +17,13 @@ public class KickTheCan : Scenario
     public override string Title => "Kick the Can";
     public override Briefing Briefing => new Briefing
     {
-        View = "Shared camcorder",
+        View = "Shared camera, and your own",
         Goal = "Kick the can more often than they do.",
         TimeUp = "Most kicks, or the next one",
         Rules = new[]
         {
-            ("Controls", "Up is away from the lens. When it turns, so do you."),
+            ("Controls", "Up is away from the big picture's lens. When it turns, so do you."),
+            ("Small picture", "From the camera in your own hand. Its middle is where you kick."),
             ("Tap", "A quick poke. 1 kick."),
             ("Hold", "A big boot. Also 1 kick, but it floors them if it hits."),
             ("String", "Yanks the can over to you."),
@@ -40,7 +42,7 @@ public class KickTheCan : Scenario
         },
     };
     public override float TimeLimit => Tin.Sim.Rules.Seconds;
-    /// <summary>A camcorder has its own.</summary>
+    /// <summary>It has one of its own, out of clay.</summary>
     public override bool ShowsClock => false;
     public override bool BuiltByJoiner => true;
     public override bool UsesMouse => true;
@@ -57,6 +59,7 @@ public class KickTheCan : Scenario
     Game sim;
     TinShow show;
     TinStage stage;
+    readonly TinStage[] small = new TinStage[2]; // what the cameras in their own hands see, for whoever sits here
     TinEye eye;
     TinHud hud;
     TinAudio sound;
@@ -185,6 +188,13 @@ public class KickTheCan : Scenario
         var seen = show.Look(eye.Wide);
         eye.Look(seen, show.Now, show.Wild, show.Jolt, opened, thumbs);
         show.Draw(stage, seen);
+        for (int p = 0; p < 2; p++)
+        {
+            if (!own[p]) continue;
+            small[p] ??= new TinStage(eye.Held(p));
+            eye.Hold(p, show.Held(p), show.Now, show.Small);
+            if (show.Small > 0f) show.Draw(small[p], show.Held(p), p);
+        }
         sound.Draw(sim, seen, open, show.Wild);
     }
 

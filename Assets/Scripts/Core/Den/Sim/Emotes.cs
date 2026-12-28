@@ -10,12 +10,12 @@ namespace Den.Sim
     {
         public const int Count = 8;
         /// <summary>How long it takes to get into one, and out of it again.</summary>
-        public const float Fade = 0.24f;
+        public const float Fade = 0.36f;
         /// <summary>Seconds between two claps, and between two beats of the dance.</summary>
-        public const float ClapTime = 0.27f, Beat = 0.5f;
+        public const float ClapTime = 0.30f, Beat = 0.5f;
 
         static readonly string[] names = { "", "Wave", "Clap", "Dance", "Flex", "Bow", "Laugh", "Facepalm", "Shrug" };
-        static readonly float[] longs = { 0f, 2.2f, 2.7f, float.PositiveInfinity, 2.6f, 2.0f, 2.8f, 2.4f, 1.8f };
+        static readonly float[] longs = { 0f, 2.2f, 2.7f, float.PositiveInfinity, 2.7f, 2.15f, 2.8f, 2.5f, 1.9f };
 
         public static string Name(Emote e) => names[(int)e];
         /// <summary>Seconds. Whoever dances does so until they walk off.</summary>

@@ -38,13 +38,19 @@ namespace Tin
             if (shade) Put(mesh, m, "TinShadeStill");
         }
 
-        /// <summary>Somebody with arms and legs. See Fair.Pose for rig, Looks for shown.</summary>
-        public void Kid(string mesh, in Matrix4x4 m, Vector4[] rig, int shown)
+        /// <summary>Somebody with arms and legs. See Fair.Pose for rig, Looks for shown. own: seen with their own eyes, so without a head. Its shadow is there.</summary>
+        public void Kid(string mesh, in Matrix4x4 m, Vector4[] rig, int shown, bool own)
         {
             block.SetFloat(TinStage.shown, shown);
             block.SetVectorArray(bones, rig);
-            Put(mesh, m, "TinKid");
             Put(mesh, m, "TinShade");
+            if (own)
+            {
+                // All of it in one point
+                for (int i = 6; i < 9; i++) rig[i] = Vector4.zero;
+                block.SetVectorArray(bones, rig);
+            }
+            Put(mesh, m, "TinKid");
         }
 
         void Put(string mesh, in Matrix4x4 m, string by)

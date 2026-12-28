@@ -78,57 +78,73 @@ def kid(name, own, pants, skin, hair, hat, sole):
                     lathe([(.05, .70), (.061, .71), (.06, .8), (.058, .9), (.056, 1.)], W_, n=12, sharp=70); lathe([(.05, .735), (.066, .74), (.066, .765), (.05, .77)], own, n=12, sharp=80)
 
 
+def soft(loc, size, m, r=.02, rot=(0, 0, 0)):
+    """A box out of clay: no edge of it is sharp."""
+    h = [a / 2 for a in size]; r = min(r, *h); at_ = [[-a, -a + r * .12, -a + r * .5, -a + r, a - r, a - r * .5, a - r * .12, a] for a in h]
+    for side in range(3):
+        for q in (-1, 1):
+            a, b = (side + 1) % 3, (side + 2) % 3; v = []
+            for y in at_[b]:
+                for x in at_[a]:
+                    p = [0, 0, 0]; p[side], p[a], p[b] = q * h[side], x, y; into = [max(-(h[k] - r), min(h[k] - r, p[k])) for k in range(3)]; d = np.array(p) - into; v.append(into + r * d / (np.linalg.norm(d) + 1e-9))
+            add(v, [(j * 8 + i, j * 8 + i + 1, j * 8 + i + 9, j * 8 + i + 8)[::q] for j in range(7) for i in range(7)], m, loc, rot, sharp=180)
+
+
 def can(name, dents):
-    """Lies along z, with its middle at 0. Its label is painted on, letters and all."""
-    r, h = .14, .35
+    """Lies along z, with its middle at 0. Rolled out of cream, with a green band round it and four spots pressed onto that."""
+    r, h = .134, .35
     def out(p):
-        a, z, R = math.atan2(p[1], p[0]), p[2] / h + .5, math.hypot(p[0], p[1])
+        a, z, R = math.atan2(p[1], p[0]), p[2] / h + .5, math.hypot(p[0], p[1]); R *= 1 + .022 * math.sin(2 * a + .7 + z) + .010 * math.sin(3 * a + 4 * z)
         for da, dz, size, deep in dents:
             q = math.hypot(((a - da + math.pi) % math.tau - math.pi) * r, (z - dz) * h) / (size * h)
-            if q < 1: R -= deep * r * (1 - q * q) ** 2 * (R / r)
+            if q < 1: R -= deep * r * (1 - q * q) ** 2 * (R / r) * (1 - min(1, abs(2 * p[2] / h)) ** 5)
         return (R * math.cos(a), R * math.sin(a), p[2])
-    green, cream, gold, dark, tin = C('3e8e48', SHINY), C('f6e8c4', SHINY), C('e8a828', SHINY), C('2c241c', SHINY), C('d2d4d6', METAL)
+    green, cream, gold, rim = C('46a24f'), C('f3e8c8'), C('eab23a'), C('c6cacf')
     with shape(name):
         s = kit.now[0]
-        lathe([(r, (z / 28 - .5) * h) for z in range(29)], green, n=56, caps=False, sharp=80)
-        def band(z0, z1, m, lift): lathe([(r + lift, (z0 + (z1 - z0) * i / 4 - .5) * h) for i in range(5)], m, n=56, caps=False, sharp=80)
-        band(.0, .13, cream, .0012); band(.87, 1., cream, .0012); band(.13, .155, gold, .0014); band(.845, .87, gold, .0014)
-        # Three ovals with its name, laid flat and then wound round
-        def wind(x, z, lift): a = x / r; return ((r + lift) * math.cos(a), (r + lift) * math.sin(a), z)
-        def patch(fn, m, lift, face=1):
-            v, f = fn; add([wind(x, z, lift) for x, z in v], f, m, sharp=80)
-        def oval(cx, sx, sz, rings=5, n=30):
-            v = [(cx, 0)] + [(cx + sx * j / rings * math.cos(i / n * math.tau), sz * j / rings * math.sin(i / n * math.tau)) for j in range(1, rings + 1) for i in range(n)]
-            f = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)] + [(1 + (j - 1) * n + i, 1 + j * n + i, 1 + j * n + (i + 1) % n, 1 + (j - 1) * n + (i + 1) % n) for j in range(1, rings) for i in range(n)]; return v, f
-        for k in range(3):
-            cx = (k + .5) * math.tau * r / 3; patch(oval(cx, .127, .084), gold, .0016); patch(oval(cx, .121, .078), cream, .0021); patch(letters('BEANS', .105, cx, .0), dark, .0028); patch(letters('NET WT. 15 OZ', .026, cx, .152), green, .0028)
+        lathe([(r, (z / 28 - .5) * h) for z in range(29)], cream, n=48, caps=False, sharp=80)
+        def band(z0, z1, m, lift):  # with round edges
+            n = 9; lathe([(r + lift * math.sin(math.acos(max(-1, min(1, 1 - 2 * i / n)))) ** .5 - .002, (z0 + (z1 - z0) * i / n - .5) * h) for i in range(n + 1)], m, n=48, caps=False, sharp=80)
+        band(.20, .80, green, .010); band(.17, .235, gold, .017); band(.765, .83, gold, .017)
+        for k in range(4):  # a ball, pressed flat
+            a0, z0 = (k + .5) * math.tau / 4, .045 * (k % 2 * 2 - 1); v, f = [], []
+            for i in range(7):
+                for j in range(20): q = i / 6; w = .054 * math.sin(q * math.pi / 2) / r; R = r + .007 + .013 * math.cos(q * math.pi / 2) ** .7; a = a0 + w * math.cos(j / 20 * math.tau); v.append((R * math.cos(a), R * math.sin(a), z0 + w * r * 1.08 * math.sin(j / 20 * math.tau)))
+            add(v, [(i * 20 + j, (i + 1) * 20 + j, (i + 1) * 20 + (j + 1) % 20, i * 20 + (j + 1) % 20) for i in range(6) for j in range(20)], cream, sharp=80)
         for i in range(len(s.v)): s.v[i] = np.array([out(p) for p in s.v[i]])
-        for z in (-h / 2, h / 2): torus((0, 0, z), r * 1.0, r * .06, tin, n=36, k=7)
-        lathe([(r * .98, h * .47), (r * .9, h * .465), (r * .88, h * .48), (r * .5, h * .48), (r * .48, h * .47), (.001, h * .47)], tin, n=36, caps=False); lathe([(.001, -h * .47), (r * .5, -h * .47), (r * .9, -h * .465), (r * .98, -h * .47)], tin, n=36, caps=False)
-        torus((0, .05, h * .487), .028, .006, tin, n=14, k=5)
+        for z in (-h / 2, h / 2): torus((0, 0, z), r * 1.01, r * .105, rim, n=36, k=9)
+        for q in (-1, 1): lathe([(r * .98, h * .468), (r * .86, h * .458), (r * .70, h * .478), (r * .001, h * .482)], rim if q > 0 else cream, s=(1, 1, q), n=30, caps=False, sharp=80)
+        ball((0, .045, h * .49), .030, rim, (1, .72, .35), n=12)
 
 
-def letters(text, size, cx, cz):
-    """Words as triangles, cut small enough to be wound round something."""
-    import bpy, bmesh
-    c = bpy.data.curves.new('t', 'FONT'); c.body = text; c.size = size; c.font = bpy.data.fonts.load(os.path.join(kit.FONTS, 'Bangers-Regular.ttf'), check_existing=True); c.align_x = c.align_y = 'CENTER'; c.resolution_u = 2
-    o = bpy.data.objects.new('t', c); bpy.context.scene.collection.objects.link(o); d = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o)
-    b = bmesh.new(); b.from_mesh(d); bmesh.ops.triangulate(b, faces=b.faces)
-    for x in np.arange(-.2, .2, .012): bmesh.ops.bisect_plane(b, geom=b.verts[:] + b.edges[:] + b.faces[:], plane_co=(x, 0, 0), plane_no=(1, 0, 0))
-    bmesh.ops.triangulate(b, faces=b.faces); b.verts.index_update(); xs = [p.co.x for p in b.verts]; mid = (min(xs) + max(xs)) / 2
-    v = [(p.co.x - mid + cx, p.co.y + cz) for p in b.verts]; f = []
-    for q in b.faces:
-        i = [p.index for p in q.verts]; A, B_, C_ = (v[k] for k in i); s = (B_[0] - A[0]) * (C_[1] - A[1]) - (B_[1] - A[1]) * (C_[0] - A[0])
-        if abs(s) > 1e-9: f.append(tuple(i) if s > 0 else tuple(i[::-1]))
-    return v, f
+def camcorder(name):
+    """What each of them holds. The lens looks along y, and 0 is in the middle of it."""
+    dark, grey, black, glass = C('45474f'), C('b9bcc0'), C('24252b'), C('4f7fb8', SHINY)
+    with shape(name):
+        soft((0, 0, 0), (.094, .205, .120), dark, .026); soft((0, -.012, .066), (.062, .15, .034), grey, .015); soft((0, -.110, -.004), (.078, .040, .096), black, .018)
+        lathe([(.046, 0), (.050, .02), (.049, .05), (.044, .064)], black, (0, .088, .004), (-90, 0, 0), n=20, sharp=80); torus((0, .150, .004), .042, .013, grey, (90, 0, 0), n=20, k=8); ball((0, .146, .004), .036, glass, (1, .5, 1), n=14); ball((-.013, .163, .017), .008, C('f6f1e6'), n=7)
+        tube([(.022, -.155, .088), (.022, -.09, .088), (.022, -.03, .086)], .024, black, n=12); torus((.022, -.152, .088), .021, .009, grey, (90, 0, 0), n=14, k=6)
+        ball((-.026, .100, .046), .014, C('e8402f'), n=9); soft((.047, -.01, .008), (.010, .11, .030), C('eab23a'), .005)
+
+
+def pop(name, points):
+    """A star for every good kick, cut out by hand: gold, and a smaller one of cream on top."""
+    jag = random.Random(4)
+    with shape(name):
+        for m, big, y0, tall in ((C('f7c93c'), 1, .0, .15), (C('fdf4dc'), .60, -.10, .13)):
+            o = [(big * (1 if i % 2 == 0 else .50) * (1 + (jag.uniform(-.13, .13) if i % 2 == 0 else jag.uniform(-.05, .05))), math.tau * (i + jag.uniform(-.12, .12)) / (2 * points)) for i in range(2 * points)]; n = len(o); v = []
+            for k, y in ((.93, .06), (1, .02), (.97, -.35), (.80, -.72), (.45, -.94), (.20, -.99)): v += [(r * (k if i % 2 == 0 else k + (1 - k) * .3) * math.sin(a), y0 + (y if y > 0 else y * tall), r * (k if i % 2 == 0 else k + (1 - k) * .3) * math.cos(a)) for i, (r, a) in enumerate(o)]
+            add(v, [(j * n + i, (j + 1) * n + i, (j + 1) * n + (i + 1) % n, j * n + (i + 1) % n) for j in range(5) for i in range(n)] + [tuple(5 * n + i for i in range(n))[::-1]], m, sharp=75)   # nobody sees its back
 
 
 if __name__ == '__main__':
     kid('Red', RED, '3d5478', 'e8b48c', '5a3018', 'cap', C('c92a20')); kid('Blue', BLUE, '6d5d42', '9c613c', '17110f', 'beanie', C('2757c4'))
     can('Can', [(-1.2, .5, .6, .16), (2.0, .75, .35, .12)]); can('Can1', [(-1.2, .5, .62, .30), (2.0, .75, .4, .22), (.6, .3, .45, .24)]); can('Can2', [(-1.2, .45, .7, .42), (2.0, .7, .5, .36), (.5, .3, .5, .36), (3.6, .25, .4, .3), (-2.4, .8, .4, .25)])
-    with shape('Bit'): ball((0, 0, 0), 1, C('ffffff'), n=8)
+    camcorder('Camcorder')
+    pop('Pop', 9)
+    with shape('Bit'): ball((0, 0, 0), 1, C('ffffff'), n=10)
     with shape('Rod'): lathe([(1, 0), (1, 1)], C('f6efdc'), n=7)
-    with shape('Star'): poly(star(1, .45, 5), .35, C('ffd23c', GLOW), (0, -.17, 0))
+    with shape('Star'): [ball((0, 0, 0), .56, C('f7c93c'), (1, .5, 1), n=12)] + [lathe([(.40, .2), (.30, .55), (.13, .9), (.05, 1.02), (.001, 1.04)], C('f7c93c'), rot=(0, i * 72, 0), n=10, s=(1, .62, 1), sharp=80) for i in range(5)]
     with shape('Sky'):  # from inside
         ball((0, 0, 0), 1, C('ffffff'), n=36); s = kit.now[0]; s.f = [f[:, ::-1] for f in s.f]
     made = {n: coloured(n) for n in kit.LIBRARY}; write(os.path.join(MADE, 'Things.bytes'), made)

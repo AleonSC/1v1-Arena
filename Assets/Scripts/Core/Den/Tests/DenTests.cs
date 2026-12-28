@@ -311,6 +311,30 @@ namespace Den.Tests
         }
 
         [Test]
+        public void SittingDownTurnsYouToTheGameWhateverYourPlayerDoes()
+        {
+            for (int seat = 0; seat < Floor.Seats.Length; seat++)
+            {
+                var p = new Party();
+                var g = p.Guests[0];
+                var s = Floor.Seats[seat];
+                g.At = s.From; g.Turn = s.Turn + 180f; g.Seat = seat; g.Goal = Use.Seat; g.Set(Doing.Sitting);
+                var gaze = new Gaze();
+                gaze.Face(s.Turn + 180f);
+                var body = new Stance();
+                Vector3 eye = Vector3.zero;
+                for (float t = 0f; g.Now == Doing.Sitting; t += Frame60)
+                {
+                    eye = Eye(g, gaze, body, t);
+                    gaze.Step(g, new Vector2(4f, -2f), eye, Frame60);
+                    g.Step(Frame60, Vector2.zero, p, gaze.Yaw);
+                }
+                Vector3 to = s.Tv >= 0 ? Floor.Tvs[s.Tv].Screen : new Vector3(Floor.NookX, Floor.TableTop + 0.1f, Floor.NookZ);
+                Assert.Greater(Vector3.Dot(gaze.Way, (to - eye).normalized), 0.985f, $"seat {seat}: from {eye} {gaze.Yaw} {gaze.Pitch}");
+            }
+        }
+
+        [Test]
         public void WhoeverSitsCanLookRoundButNotRightBehind()
         {
             var p = new Party();

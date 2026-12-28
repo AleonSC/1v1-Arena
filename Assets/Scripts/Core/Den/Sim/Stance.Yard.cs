@@ -210,17 +210,19 @@ namespace Den.Sim
 
         // ---------------------------------------------------------------- off their feet
 
-        static Aim Stretched(float t, float tuck, float arch)
+        /// <summary>arms: how far those have come down from over their head to their knees.</summary>
+        static Aim Stretched(float t, float tuck, float arch, float arms)
         {
             var a = Stand(t);
             a.Hips = K(0f, 0.95f, 0f);
             a.HipsTurn = Q.Euler(-12f * arch + 30f * tuck, 0f, 0f); a.ChestTurn = Q.Euler(-26f * arch + 48f * tuck, 0f, 0f); a.HeadTurn = Q.Euler(-20f * arch + 40f * tuck, 0f, 0f);
             a.FootL = Vector3.Lerp(K(-0.13f, 0.12f, -0.18f * arch), K(-0.14f, 0.70f, 0.24f), tuck); a.FootR = Vector3.Lerp(K(0.13f, 0.20f, -0.30f * arch), K(0.14f, 0.66f, 0.26f), tuck);
             a.KneeL = V(-0.3f, 0.2f * tuck, 1f); a.KneeR = V(0.3f, 0.2f * tuck, 1f); a.FootTurnL = a.FootTurnR = Q.Euler(50f, 0f, 0f);
-            a.HandL = Vector3.Lerp(K(-0.30f, 1.98f, 0.10f), K(-0.26f, 0.88f, 0.46f), tuck); a.HandR = Vector3.Lerp(K(0.30f, 1.98f, 0.10f), K(0.26f, 0.88f, 0.46f), tuck);
-            a.HandTurnL = Q.Mix(Q.Euler(0f, 0f, -170f), Q.Euler(-60f, 20f, 0f), tuck); a.HandTurnR = Q.Mix(Q.Euler(0f, 0f, 170f), Q.Euler(-60f, -20f, 0f), tuck);
             a.ElbowL = V(-1f, 0f, -0.2f); a.ElbowR = V(1f, 0f, -0.2f);
-            return a;
+            Aim over = a, down = a;
+            over.HandL = K(-0.30f, 1.98f, 0.10f); over.HandR = K(0.30f, 1.98f, 0.10f); over.HandTurnL = Q.Euler(0f, 0f, -170f); over.HandTurnR = Q.Euler(0f, 0f, 170f);
+            down.HandL = K(-0.26f, 0.88f, 0.46f); down.HandR = K(0.26f, 0.88f, 0.46f); down.HandTurnL = Q.Euler(-60f, 20f, 0f); down.HandTurnR = Q.Euler(-60f, -20f, 0f);
+            return Aim.Swing(over, down, arms);
         }
 
         /// <summary>Head first to one side, over the shoulder and back up.</summary>
@@ -229,7 +231,7 @@ namespace Den.Sim
             // Out of the roll they come up low, and the rest of the way only once they are on their feet: see Land
             float turned = 62f * Ramp(0f, 0.16f, u) + 40f * Ramp(0.14f, 0.5f, u) + 258f * Ramp(0.46f, 0.95f, u), tuck = Ramp(0.40f, 0.58f, u) * (1f - Ramp(0.88f, 1f, u));
             float y = Mathf.Lerp(0.80f, 0.92f, Ramp(0f, 0.2f, u)) - 0.50f * Ramp(0.22f, 0.60f, u) + 0.18f * Ramp(0.74f, 1f, u), kick = Mathf.Sin(Mathf.Clamp01(u / 0.5f) * Mathf.PI);
-            var a = Stretched(t, tuck, 0.5f * (1f - tuck));
+            var a = Stretched(t, tuck, 0.5f * (1f - tuck), tuck);
             // The leg they pushed off with is the last one to come along
             Vector3 late = K(0f, 0.10f, -0.30f) * kick, early = K(0f, 0.16f, 0.16f) * kick;
             a.FootL += way > 0f ? late : early; a.FootR += way > 0f ? early : late;
@@ -256,13 +258,13 @@ namespace Den.Sim
         /// <summary>All the way round, forwards (1) or backwards (-1).</summary>
         static Aim Round(float t, float u, float way, float high)
         {
-            float go = Ramp(0.10f, 0.88f, u), tuck = Ramp(0.16f, 0.36f, u) * (1f - Ramp(0.62f, 0.82f, u)) * (way > 0f ? 1f : 0.72f), open = Ramp(0.62f, 0.84f, u);
-            var a = Stretched(t, tuck, way > 0f ? 0f : 0.9f * (1f - tuck) * (1f - open));
-            // Legs down to where the ground will be, and arms out
+            float go = Ramp(0.10f, 0.88f, u), arms = Ramp(0.16f, 0.36f, u) * (way > 0f ? 1f : 0.72f), tuck = arms * (1f - Ramp(0.62f, 0.82f, u)), open = Ramp(0.62f, 0.84f, u);
+            var a = Stretched(t, tuck, way > 0f ? 0f : 0.9f * (1f - tuck) * (1f - open), arms);
+            // Legs down to where the ground will be, and arms from the knees out to the sides
             a.FootL = Vector3.Lerp(a.FootL, K(-0.19f, 0.14f, 0.16f), open); a.FootR = Vector3.Lerp(a.FootR, K(0.20f, 0.14f, -0.06f), open); a.FootTurnL = a.FootTurnR = Q.Euler(50f - 30f * open, 0f, 0f);
-            a.HandL = Vector3.Lerp(a.HandL, K(-0.60f, 1.28f, 0.20f), open); a.HandR = Vector3.Lerp(a.HandR, K(0.60f, 1.28f, 0.20f), open);
-            a.HandTurnL = Q.Mix(a.HandTurnL, Q.Euler(0f, 20f, -80f), open); a.HandTurnR = Q.Mix(a.HandTurnR, Q.Euler(0f, -20f, 80f), open);
-            return Whirled(a, Q.Euler(way * 360f * go, 0f, 0f), K(0f, 1.02f, 0.02f), K(0f, 0.98f, 0f) + V(0f, high * Airborne(u), 0f));
+            var wide = a;
+            wide.HandL = K(-0.60f, 1.28f, 0.20f); wide.HandR = K(0.60f, 1.28f, 0.20f); wide.HandTurnL = Q.Euler(0f, 20f, -80f); wide.HandTurnR = Q.Euler(0f, -20f, 80f);
+            return Whirled(Aim.Swing(a, wide, open), Q.Euler(way * 360f * go, 0f, 0f), K(0f, 1.02f, 0.02f), K(0f, 0.98f, 0f) + V(0f, high * Airborne(u), 0f));
         }
 
         /// <summary>How much of a dodge there is, next to standing: they go down on the same feet they will stand on.</summary>

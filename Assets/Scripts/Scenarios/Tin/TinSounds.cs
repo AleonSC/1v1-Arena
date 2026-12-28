@@ -9,8 +9,8 @@ namespace Tin
     public enum Noise { Evening, Tune, Poke, Boot, Whiff, Clank, Oof, Twang, Bump, Thumb, Rewind, Beep, On, Off, Sudden, Step, Count }
 
     /// <summary>
-    /// All its sounds, worked out from nothing on another thread the first time it is played (with the tools of Fair/FairSounds.cs), and all of them as the little
-    /// microphone of a camcorder would have heard them.
+    /// All its sounds, worked out from nothing on another thread the first time it is played (with the tools of Fair/FairSounds.cs), and all of them as one little
+    /// microphone would have heard them.
     /// </summary>
     public static class TinSounds
     {
@@ -74,7 +74,7 @@ namespace Tin
             const float dt = 1f / Rate;
             switch (what)
             {
-                case Noise.Evening: // crickets, a street far away, and the motor of the camcorder right by the microphone
+                case Noise.Evening: // crickets, and a street far away
                     {
                         const int n = Rate * 6;
                         var v = new float[n];
@@ -82,7 +82,7 @@ namespace Tin
                         {
                             float t = i * dt, x = 0f;
                             for (int k = 0; k < 3; k++) { float u = (t * (k == 1 ? 1.5f : 1f) + k * 0.31f) % 1f, chirp = u < 0.34f ? Math.Max(0f, Sin(u * (24 + 2 * k)) - 0.1f) : 0f; x += Sin((4100 + 370 * k) * (double)t) * chirp * (0.10f - 0.025f * k); }
-                            x += a.Run(Hiss(), 300 + 60 * Sin(t / 6), 0.8f) * 0.10f * (1f + 0.4f * Sin(t / 3)) + (Sin(120 * (double)t) * 0.02f + Sin(1730 * (double)t) * 0.006f + b.Run(Hiss(), 2500, 1f) * 0.018f);
+                            x += a.Run(Hiss(), 300 + 60 * Sin(t / 6), 0.8f) * 0.10f * (1f + 0.4f * Sin(t / 3));
                             v[i] = x;
                         }
                         // It goes round: its last tenth fades into what comes before the first
@@ -116,7 +116,7 @@ namespace Tin
                     }, 1f, 50f, 6000f, 2.2f);
                 case Noise.Thumb: // skin on glass
                     return Of(0.42f, t => { p += (620 + 520 * Math.Sin(t * 13) + 90 * Math.Sin(t * 210)) * dt; float bow = (float)Math.Sin(Math.PI * Math.Min(1, t / 0.4)); return a.Run(FairSounds.Saw(p), 1500, 2.5f) * bow * 0.7f + b.Run(Hiss(), 900, 0.8f) * Exp(-t * 28) * 0.9f; }, 0.6f);
-                case Noise.Rewind: // a tape on its way back, voices and all
+                case Noise.Rewind: // a film on its way back, voices and all
                     return Of(0.95f, t =>
                     {
                         float up = Math.Min(1f, t * 7f) * Math.Min(1f, Math.Max(0f, 0.80f - t) * 9f); p += (380 + 1500 * up + 60 * Math.Sin(t * 170)) * dt;

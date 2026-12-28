@@ -17,6 +17,8 @@ namespace Den.Sim
         const float Sinks = 1.5f, SinkTime = 0.75f;
         /// <summary>How long it takes to crouch, and how much slower they are then. And how far a stick has to be pushed before they walk.</summary>
         public const float DuckTime = 0.2f, DuckPace = 0.5f, Pushed = 0.15f;
+        /// <summary>How much faster they are at a sprint.</summary>
+        public const float SprintPace = 1.6f;
         public const float LeanTime = 0.55f, CloseTime = 0.4f, MailTime = 1.75f, LiftTime = 1.05f, UnboxTime = 3.6f;
         /// <summary>When the envelope is through the slot, when the parcel is off the floor, and when what was in it is on them.</summary>
         public const float MailedAt = 1.2f, LiftedAt = 0.55f, OpenedAt = 1.9f;
@@ -67,6 +69,8 @@ namespace Den.Sim
         /// <summary>Their player wants them to crouch, and how far down they are, 0 to 1.</summary>
         public bool Ducks;
         public float Low;
+        /// <summary>Their player wants them to sprint: a quicker walk, but not crouched or with the camera in their hand.</summary>
+        public bool Sprints;
         /// <summary>The emote they're at, for how many seconds, and how much of it there is to see, 0 to 1: it comes and goes smoothly. See Emotes.</summary>
         public Emote Emote;
         public float Act, Shown;
@@ -151,7 +155,7 @@ namespace Den.Sim
         public void Vanish() { Set(Doing.Away); Seat = -1; Pace = 0f; Mood = 0f; Match = 0; Against = View = -1; Put = Pick = 0; Snack = Fed = Food.None; Still(); }
 
         /// <summary>Up straight, and no emote.</summary>
-        void Still() { Ducks = ends = false; Low = Act = Shown = 0f; Emote = next = Emote.None; }
+        void Still() { Ducks = Sprints = ends = false; Low = Act = Shown = 0f; Emote = next = Emote.None; }
 
         /// <summary>They stand or walk about with nothing in their hands.</summary>
         public bool Idle => Now == Doing.Free && Lens == Lens.None;
@@ -244,7 +248,7 @@ namespace Den.Sim
         bool Head(Vector2 to, float dt)
         {
             Vector2 next = Floor.Way(At, to);
-            return Walk(next, dt, false, Speed, next != to) && next == to;
+            return Walk(next, dt, false, Sprints ? Speed * SprintPace : Speed, next != to) && next == to;
         }
 
         /// <summary>One step on the way to a place. on: it's only a corner, and they don't slow down for it. True once they're there.</summary>
@@ -290,7 +294,7 @@ namespace Den.Sim
                     if (Clock > GreetTime || Clock > 0.7f && stick.sqrMagnitude > 0.1f) Set(Doing.Free);
                     break;
                 case Doing.Free:
-                    float push = Mathf.Min(1f, stick.magnitude) * (Lens == Lens.None ? 1f : Snap.Pace) * Mathf.Lerp(1f, DuckPace, Low);
+                    float push = Mathf.Min(1f, stick.magnitude) * (Lens == Lens.None ? Mathf.Lerp(Sprints ? SprintPace : 1f, DuckPace, Low) : Snap.Pace);
                     if (face.HasValue) Turn = Toward(Turn, face.Value, 720f * dt);
                     if (stick.magnitude > Pushed)
                     {

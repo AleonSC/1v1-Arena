@@ -42,7 +42,7 @@ namespace Den.Sim
             var think = a;
             think.HandL = new Vector3(-0.045f, 0.885f, 0.135f); think.HandTurnL = Q.Euler(-150f, 30f, 0f); think.ElbowL = new Vector3(-0.6f, -1f, 0.3f);
             think.HandR = new Vector3(0.02f, 0.735f, 0.17f); think.HandTurnR = Q.Euler(0f, 0f, 95f) * Q.Euler(0f, -80f, 0f); think.ElbowR = new Vector3(1f, -0.4f, 0f);
-            a = Aim.Mix(a, think, q.Think);
+            a = Aim.Swing(a, think, q.Think);
 
             // An arm straight out: you do it.
             var point = a;
@@ -51,7 +51,7 @@ namespace Den.Sim
             point.ChestTurn = Q.Euler(0f, 30f * side, 0f);
             if (side < 0f) { point.HandL = there; point.HandTurnL = Q.Euler(0f, 0f, -92f); point.ElbowL = new Vector3(0f, -1f, -0.3f); OnHip(ref point, true); }
             else { point.HandR = there; point.HandTurnR = Q.Euler(0f, 0f, 92f); point.ElbowR = new Vector3(0f, -1f, -0.3f); OnHip(ref point, false); }
-            a = Aim.Mix(a, point, q.Point);
+            a = Aim.Swing(a, point, q.Point);
 
             if (q.Sulk > 0f) a = Sulk(a, t, q.Sulk);
             if (q.Cheer > 0f)
@@ -67,7 +67,7 @@ namespace Den.Sim
             panic.HandL = new Vector3(-0.36f, 0.95f + 0.13f * Mathf.Sin(run), 0.06f); panic.HandR = new Vector3(0.36f, 0.95f - 0.13f * Mathf.Sin(run), 0.06f);
             panic.HandTurnL = Q.Euler(0f, 0f, -110f); panic.HandTurnR = Q.Euler(0f, 0f, 110f); panic.ElbowL = new Vector3(-0.6f, -1f, 0f); panic.ElbowR = new Vector3(0.6f, -1f, 0f);
             panic.FootL = new Vector3(-0.10f, 0.12f + 0.06f * Mathf.Cos(run), 0.14f * Mathf.Sin(run)); panic.FootR = new Vector3(0.10f, 0.12f - 0.06f * Mathf.Cos(run), -0.14f * Mathf.Sin(run));
-            a = Aim.Mix(a, panic, q.Panic);
+            a = Aim.Swing(a, panic, q.Panic);
             a.Hips.x += 0.002f * shiver * q.Panic;
 
             Vector3 waist = a.Hips + a.HipsTurn * new Vector3(0f, Frame.Waist, 0f), to = q.Eyes - (waist + a.ChestTurn * new Vector3(0f, Frame.Neck + 0.17f, 0f));

@@ -82,14 +82,14 @@ namespace Den.Sim
                 dive.HandTurnL = Q.Euler(14f, 30f, -14f); dive.HandTurnR = Q.Euler(14f, -30f, 14f); dive.ElbowL = new Vector3(-0.7f, 0f, -1f); dive.ElbowR = new Vector3(0.7f, 0f, -1f);
                 dive.FootL = new Vector3(-0.075f, 0.075f, -0.05f + 0.02f * slow); dive.FootR = new Vector3(0.075f, 0.075f, -0.05f - 0.02f * slow);
                 dive.FootTurnL = Q.Euler(58f, -4f, 0f); dive.FootTurnR = Q.Euler(58f, 4f, 0f); dive.KneeL = new Vector3(-0.1f, 0f, 1f); dive.KneeR = new Vector3(0.1f, 0f, 1f);
-                a = Aim.Mix(spread, dive, Q.Ease(f.Dive));
+                a = Aim.Swing(spread, dive, Q.Ease(f.Dive));
 
                 // Both arms out in front, which is over the head for somebody who lies there.
                 var grab = a;
                 grab.HandL = new Vector3(-0.13f, 1.25f, 0.12f); grab.HandR = new Vector3(0.13f, 1.25f, 0.12f);
                 grab.HandTurnL = Q.Euler(-150f, 20f, 0f); grab.HandTurnR = Q.Euler(-150f, -20f, 0f); grab.ElbowL = new Vector3(-1f, 0f, 0.2f); grab.ElbowR = new Vector3(1f, 0f, 0.2f);
                 float reach = f.Now == Faller.Way.Lunge ? Q.Ease(0f, 0.10f, f.Since) : f.Reach * (1f - f.Dive * 0.4f);
-                a = Aim.Mix(a, grab, reach);
+                a = Aim.Swing(a, grab, reach);
 
                 switch (f.Now)
                 {
@@ -99,7 +99,7 @@ namespace Den.Sim
                         var ball = a;
                         ball.HandL = new Vector3(-0.10f, 0.80f, 0.22f); ball.HandR = new Vector3(0.10f, 0.77f, 0.24f);
                         ball.FootL = new Vector3(-0.09f, 0.33f, -0.08f); ball.FootR = new Vector3(0.09f, 0.33f, -0.08f); ball.KneeL = new Vector3(-0.2f, 0.3f, 1f); ball.KneeR = new Vector3(0.2f, 0.3f, 1f);
-                        a = Aim.Mix(a, ball, tuck);
+                        a = Aim.Swing(a, ball, tuck);
                         break;
                     }
                     case Faller.Way.Tumble:
@@ -109,7 +109,7 @@ namespace Den.Sim
                         wild.HandL = new Vector3(-0.32f + 0.08f * fast, 1.0f + 0.16f * slow, 0.12f + 0.16f * other); wild.HandR = new Vector3(0.32f + 0.08f * other, 0.98f - 0.17f * slow, 0.12f - 0.16f * fast);
                         wild.FootL = new Vector3(-0.17f, 0.17f + 0.08f * slow, 0.10f + 0.20f * slow); wild.FootR = new Vector3(0.17f, 0.17f - 0.08f * slow, 0.10f - 0.20f * slow);
                         wild.ChestTurn = Q.Euler(6f * slow, 12f * other, 9f * slow);
-                        a = Aim.Mix(a, wild, f.Whole > 0f ? 1f - Q.Ease(0.75f, 1f, f.Since / f.Whole) : 1f);
+                        a = Aim.Swing(a, wild, f.Whole > 0f ? 1f - Q.Ease(0.75f, 1f, f.Since / f.Whole) : 1f);
                         break;
                     }
                     case Faller.Way.Tug:
