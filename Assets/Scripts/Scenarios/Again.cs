@@ -23,8 +23,8 @@ public class Again : Scenario
         Rules = new[]
         {
             ("20 seconds", "Then the ship starts again, and your past self does everything you just did."),
-            ("Help yourself", "Hold a door open in one loop, and walk through it in the next."),
-            ("Four in a row", "Lever, plate, shutter, wheel. Each has to be held. Either side will do."),
+            ("Help yourself", "Loop 1: hold the lever. Loop 2: your past self holds it, so run through the door."),
+            ("Four in a row", "Lever, plate, shutter, wheel. The line at the top says what to do next."),
             ("Shove", "One of their past selves is gone for this loop. They themselves go down for a moment."),
             ("Watch out", "Fires, a loose tank and no gravity: the same in every loop."),
         },

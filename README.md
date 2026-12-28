@@ -595,6 +595,7 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 | Shove | Click or F | Enter | RT |
 
 - **Four things are in the way,** and somebody has to hold each of them: a lever for the door, a plate for the bridge, a shutter to lift and a wheel for the hatch. There's one of each on either side, and it doesn't matter whose you use.
+- **The line at the top always says what to do next,** and a number marks the place.
 - **Hold it in one loop, walk through in the next.** Your past self is there on time, every time. The wheel takes four seconds, or less with more of you on it.
 - **Shove one of their past selves** and it's gone for the rest of the loop, with everything it held open. Shove them and they're down for a second and a half.
 - **A past self that finds a door shut** shrugs and stays there. Without a bridge it falls.
@@ -1345,7 +1346,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `Pushover.cs` ties it to the match, `PushRun.cs` plays the game on a thread of its own and `PushHands.cs` turns mouse, keys and sticks into moves. `PushView.cs` (what happens), `PushFx.cs` (sparks, dust, stars), `PushLook.cs` (materials, models, light), `PushCamera.cs`, `PushHud.cs`, `PushSounds.cs`, `PushMusic.cs` and `PushAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Push/` + `Resources/Push/` — its machine, statue, coin, paintings and menu picture, made by script, and their shaders. [How to change them](Art/Push/README.md)
 - `Tools/PushFrames/` — plays a match and writes down where every coin is, to draw it without Unity
-- `Scenarios/Loops/` — Again. `Sim/` is the game itself (no scene objects, 60 steps a second): `Voyage.cs` (the loops, who holds what, who gets in whose way), `Self.cs` (somebody, and the notes of what they did), `Deck.cs` (where everything is on the ship), `Rules.cs` (every number to tune), `Brain.cs` (bot).
+- `Scenarios/Loops/` — Again. `Sim/` is the game itself (no scene objects, 60 steps a second): `Voyage.cs` (the loops, who holds what, who gets in whose way), `Self.cs` (somebody, and the notes of what they did), `Deck.cs` (where everything is on the ship), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Guide.cs` (what to do next).
   `Again.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into what a player wants. `LoopsView.cs` (what happens, and the film that runs backwards), `LoopsShip.cs` (doors, bridges, wheels), `LoopsBody.cs` (somebody, at any age), `Poses.cs` and `Figure.cs` (how they stand and bend), `LoopsAir.cs` (fire, dust, glows), `LoopsEye.cs` (cameras), `LoopsFilm.cs` (turns the picture into a painting), `LoopsLook.cs` (models and materials), `LoopsHud.cs`, `LoopsSounds.cs` and `LoopsAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Loops/` + `Resources/Loops/` — its ship, suit, lines of ink, signs and baked light, made in Blender and Python by script, and their shaders. [How to change them](Art/Loops/README.md)
 - `Scenarios/Posts/` — Post Haste. `Sim/` is the game itself (no scene objects, 60 steps a second): `Game.cs` (blows, blocks, dodges, balance), `Fighter.cs` (one of the two), `Stance.cs` (every pose, worked out: there are no animations), `Hands.cs` (what somebody pressed, and its way to the host), `Rules.cs` (every number to tune), `Brain.cs` (bot).
@@ -1882,6 +1883,7 @@ All in `Scenarios/Loops/Sim/Rules.cs`:
 - `DoorOpens` and the ones after it — how fast everything opens and shuts again. `Crank` — how long one of you turns the wheel
 - `FireEvery`, `FireFor`, `FireWarns`, `Weightless`, `TankLong` — the ship's own troubles
 - `Hurry`, `WaitFirst` — how fast time flies while you both wait
+- `LongEnough`, `WorthIt` in `Guide.cs` — how long the line at the top has you hold something, and how long it has you wait for somebody else to
 
 Where everything is on the ship is in `Deck.cs`; `Art/Loops/plan.py` reads it from there, so build the ship again after a change. How the bot plans its loops is in `Brain.cs`.
 

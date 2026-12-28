@@ -344,6 +344,68 @@ namespace Loops.Tests
             }
         }
 
+        // ---------------------------------------------------------------- what to do next
+
+        /// <summary>Does what it's told and nothing else: no looking out for fires, no plans.</summary>
+        static Stick Obey(Voyage v, Guide guide, int who)
+        {
+            var a = guide.For(v, who);
+            var me = v.Live[who];
+            if (a.Task == Task.Stay || a.Task == Task.Done || a.Task == Task.Far) return Stick.From(Vector2.zero, me.Yaw, me.Act == Act.Hold ? 2 : 0);
+            if (a.Task == Task.Hold) return To(v, who, a.At.x, a.At.y, a.Gate != 1);
+            bool front = Mathf.Abs(me.At.x - a.At.x) < 0.3f;
+            return To(v, who, a.At.x, a.Task == Task.Go && front ? a.At.y + 7f : a.At.y - 0.8f);
+        }
+
+        [Test]
+        public void WhoeverDoesWhatTheGuideSaysGetsAway([Values(0, 1)] int who)
+        {
+            int out_ = 0, loops = 0;
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                var v = new Voyage(seed * 17);
+                var guide = new Guide();
+                while (!v.Over)
+                {
+                    var s = Obey(v, guide, who);
+                    v.Step(who == 0 ? s : Nothing, who == 1 ? s : Nothing); v.Events.Clear();
+                    guide.Watch(v);
+                }
+                if (v.Escaped && v.Winner == who) { out_++; loops += v.Loop; }
+            }
+            Assert.GreaterOrEqual(out_, 38);
+            Assert.Less(loops / (float)out_, 6f);
+        }
+
+        [Test]
+        public void TheGuideGoesFromTheLeverToTheDoor()
+        {
+            var v = Calm();
+            var guide = new Guide();
+            Action look = () => guide.Watch(v);
+            Assert.AreEqual(Task.Hold, guide.For(v, 0).Task);
+            Run(v, 4f, () => Hold(v, 0, Kind.Lever, 0), null, look);
+            Assert.AreEqual(Task.Stay, guide.For(v, 0).Task);
+            Assert.AreEqual(Task.Go, guide.For(v, 1).Task, "the other one can use it at once");
+            Run(v, 8f, () => Hold(v, 0, Kind.Lever, 0), null, look);
+            Assert.AreEqual(Task.Done, guide.For(v, 0).Task);
+            Next(v); look();
+            Assert.AreEqual(Task.Go, guide.For(v, 0).Task);
+            Assert.AreEqual(0, guide.For(v, 0).Gate);
+        }
+
+        [Test]
+        public void TheGuideNoticesWhenSomebodyGotRubbedOut()
+        {
+            var v = Calm();
+            var guide = new Guide();
+            Run(v, 18f, () => Hold(v, 0, Kind.Lever, 0), null, () => guide.Watch(v));
+            Next(v); guide.Watch(v);
+            Run(v, 6f, null, Shoves(v), () => guide.Watch(v));
+            Assert.AreEqual(Act.Gone, v.Past[0][0].Act);
+            Assert.AreEqual(Task.Hold, guide.For(v, 0).Task);
+        }
+
         // ---------------------------------------------------------------- the end
 
         [Test]
