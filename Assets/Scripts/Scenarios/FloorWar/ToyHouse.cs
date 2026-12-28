@@ -56,9 +56,10 @@ namespace Toys
             root.SetParent(parent, false);
             DenLook.Prepare();
             var room = DenLook.Add("Room", root, true);
+            if (Den.Sim.Props.All.Count == 0) DenDecor.Load();
             foreach (var (part, _, r) in room.All)
             {
-                if (part == "Near" || part == "Nook" || part == "Hall" || part == "Bed") r.enabled = false; // the wall behind the camera, and what's behind that
+                if (part == "Near" || part == "Nook" || part == "Hall" || part == "Bed" || Den.Sim.Props.Find(part) is { Beyond: true }) r.enabled = false; // the wall behind the camera, and what's behind that
                 if (part != "Screen" && part != "Screen2") continue;
                 var off = DenLook.Screen();
                 off.SetFloat("_Show", 0f);

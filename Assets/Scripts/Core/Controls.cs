@@ -676,6 +676,37 @@ public static class Controls
     /// <summary>V, or a press on the right stick of any gamepad: the living room through your own eyes, or from outside.</summary>
     public static bool ViewPressed() => FpsKeyPressed(DenView) || PadViewPressed();
 
+    /// <summary>One frame of the lobby's dev mode: see GameManager.DenDev.cs.</summary>
+    public struct DevInput
+    {
+        /// <summary>Flying: to the right, up and ahead.</summary>
+        public Vector3 Fly;
+        /// <summary>Looking round, in degrees: to the right, and down. With the right button held.</summary>
+        public Vector2 Turn;
+        /// <summary>A small step that way, with the arrows: to the right, and ahead.</summary>
+        public Vector2 Nudge;
+        public float Wheel;
+        public bool Shift, Ctrl, Alt, Delete, Copy, Undo, Redo, Save, Snap;
+    }
+
+    /// <summary>F2 opens the lobby's dev mode, and closes it.</summary>
+    public static bool DevPressed() => FpsKeyPressed(DevOpen);
+
+    public static DevInput LocalDev()
+    {
+        float Way(int more, int less) => (FpsKeyHeld(DevFly[more]) ? 1f : 0f) - (FpsKeyHeld(DevFly[less]) ? 1f : 0f);
+        float Tap(int more, int less) => (FpsKeyPressed(DevNudge[more]) ? 1f : 0f) - (FpsKeyPressed(DevNudge[less]) ? 1f : 0f);
+        var d = new DevInput { Shift = FpsKeyHeld(DevShift), Ctrl = FpsKeyHeld(DevCtrl), Alt = FpsKeyHeld(DevAlt), Wheel = Wheel(), Nudge = new Vector2(Tap(0, 1), Tap(2, 3)) };
+        if (!d.Ctrl) d.Fly = new Vector3(Way(0, 1), Way(2, 3), Way(4, 5));
+        d.Delete = FpsKeyPressed(DevDelete); d.Copy = FpsKeyPressed(DevCopy); d.Undo = FpsKeyPressed(DevUndo) && !d.Shift; d.Redo = FpsKeyPressed(DevRedo) || FpsKeyPressed(DevUndo) && d.Shift; d.Snap = FpsKeyPressed(DevSnap);
+        d.Save = d.Ctrl && FpsKeyPressed(DevFly[5]); // S
+        bool held = MouseState(out var pixel, out _, out _) && AimMouseHeld();
+        if (held && swinging) d.Turn = new Vector2(pixel.x - swungFrom.x, swungFrom.y - pixel.y) * (110f / Mathf.Max(1, Screen.height));
+        swinging = held;
+        swungFrom = pixel;
+        return d;
+    }
+
     // ================================================================ arcade API
 
     /// <summary>who: 0 / 1 = that local player's devices, -1 = everything on this machine.</summary>
@@ -1056,6 +1087,9 @@ public static class Controls
     static readonly Key[] FpsCrouch0 = { Key.C, Key.LeftCtrl }, FpsCrouch1 = { Key.H, Key.Numpad1 };
     static readonly Key[] FpsSprint0 = { Key.LeftShift }, FpsExtra0 = { Key.Q }, FpsExtra1 = { Key.P, Key.NumpadMinus };
     static readonly Key[] DriveBoost0 = { Key.LeftShift }, DriveBoost1 = { Key.RightShift, Key.Numpad0 }, Music = { Key.M }, DenView = { Key.V }, DenEmote0 = { Key.T };
+    static readonly Key[] DevOpen = { Key.F2 }, DevShift = { Key.LeftShift, Key.RightShift }, DevCtrl = { Key.LeftCtrl, Key.RightCtrl, Key.LeftMeta, Key.RightMeta }, DevAlt = { Key.LeftAlt, Key.RightAlt }, DevDelete = { Key.Delete, Key.Backspace }, DevCopy = { Key.C },
+        DevUndo = { Key.Z }, DevRedo = { Key.Y }, DevSnap = { Key.G };
+    static readonly Key[][] DevFly = { new[] { Key.D }, new[] { Key.A }, new[] { Key.E }, new[] { Key.Q }, new[] { Key.W }, new[] { Key.S } }, DevNudge = { new[] { Key.RightArrow }, new[] { Key.LeftArrow }, new[] { Key.UpArrow }, new[] { Key.DownArrow } };
     static readonly Key[] DriveItem0 = { Key.E }, DriveItem1 = { Key.RightCtrl, Key.Slash, Key.NumpadPeriod };
     static readonly Key[] DriveScroll0 = { Key.Q }, DriveScroll1 = { Key.Comma, Key.Numpad2 };
     static readonly Key[] DrivePhase0 = { Key.F }, DrivePhase1 = { Key.Period, Key.Numpad1 };
@@ -1505,6 +1539,9 @@ public static class Controls
     static readonly KeyCode[] FpsCrouch0 = { KeyCode.C, KeyCode.LeftControl }, FpsCrouch1 = { KeyCode.H, KeyCode.Keypad1 };
     static readonly KeyCode[] FpsSprint0 = { KeyCode.LeftShift }, FpsExtra0 = { KeyCode.Q }, FpsExtra1 = { KeyCode.P, KeyCode.KeypadMinus };
     static readonly KeyCode[] DriveBoost0 = { KeyCode.LeftShift }, DriveBoost1 = { KeyCode.RightShift, KeyCode.Keypad0 }, Music = { KeyCode.M }, DenView = { KeyCode.V }, DenEmote0 = { KeyCode.T };
+    static readonly KeyCode[] DevOpen = { KeyCode.F2 }, DevShift = { KeyCode.LeftShift, KeyCode.RightShift }, DevCtrl = { KeyCode.LeftControl, KeyCode.RightControl, KeyCode.LeftCommand, KeyCode.RightCommand }, DevAlt = { KeyCode.LeftAlt, KeyCode.RightAlt }, DevDelete = { KeyCode.Delete, KeyCode.Backspace }, DevCopy = { KeyCode.C },
+        DevUndo = { KeyCode.Z }, DevRedo = { KeyCode.Y }, DevSnap = { KeyCode.G };
+    static readonly KeyCode[][] DevFly = { new[] { KeyCode.D }, new[] { KeyCode.A }, new[] { KeyCode.E }, new[] { KeyCode.Q }, new[] { KeyCode.W }, new[] { KeyCode.S } }, DevNudge = { new[] { KeyCode.RightArrow }, new[] { KeyCode.LeftArrow }, new[] { KeyCode.UpArrow }, new[] { KeyCode.DownArrow } };
     static readonly KeyCode[] DriveItem0 = { KeyCode.E }, DriveItem1 = { KeyCode.RightControl, KeyCode.Slash, KeyCode.KeypadPeriod };
     static readonly KeyCode[] DriveScroll0 = { KeyCode.Q }, DriveScroll1 = { KeyCode.Comma, KeyCode.Keypad2 };
     static readonly KeyCode[] DrivePhase0 = { KeyCode.F }, DrivePhase1 = { KeyCode.Period, KeyCode.Keypad1 };

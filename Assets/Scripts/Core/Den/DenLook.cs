@@ -50,9 +50,21 @@ namespace Den
         public static void Prepare()
         {
             Shaders();
-            foreach (string name in new[] { "Lamps", "Night", "Extra", "Around" }) Shader.SetGlobalTexture("_Den" + name, Resources.Load<Texture2D>("Den/" + name));
+            foreach (string name in new[] { "Lamps", "Night", "Extra", "Around", "Bare" }) Shader.SetGlobalTexture("_Den" + name, Resources.Load<Texture2D>("Den/" + name));
             Bedroom(Den.Sim.Plan.Start, none, none, 0);
             Glows(none, none);
+            Moved(room0, room0, 0, room0, room0, 0);
+        }
+
+        /// <summary>What isn't where it was when the light was baked: the boxes that things have left, and the ones they're in now. The same numbers as for Bedroom, so many of each at most (see Den.cginc).</summary>
+        public const int Moves = 24;
+        static readonly Vector4[] room0 = new Vector4[Moves];
+        static readonly int moved = Shader.PropertyToID("_DenMoved"), leftAt = Shader.PropertyToID("_DenLeftAt"), leftHalf = Shader.PropertyToID("_DenLeftHalf"), putAt = Shader.PropertyToID("_DenPutAt"), putHalf = Shader.PropertyToID("_DenPutHalf");
+        public static void Moved(Vector4[] left, Vector4[] leftSize, int gone, Vector4[] put, Vector4[] putSize, int here)
+        {
+            Shader.SetGlobalVectorArray(leftAt, left); Shader.SetGlobalVectorArray(leftHalf, leftSize);
+            Shader.SetGlobalVectorArray(putAt, put); Shader.SetGlobalVectorArray(putHalf, putSize);
+            Shader.SetGlobalVector(moved, new Vector4(gone, here));
         }
 
         static readonly int bed = Shader.PropertyToID("_DenBed"), stands = Shader.PropertyToID("_DenStands"), standAt = Shader.PropertyToID("_DenStandAt"), standHalf = Shader.PropertyToID("_DenStandHalf"), glowAt = Shader.PropertyToID("_DenGlowAt"), glows = Shader.PropertyToID("_DenGlows");
@@ -151,8 +163,12 @@ namespace Den
 
         /// <summary>How much a thing belongs to the room (_Still in Den.shader): the bedroom itself, and what stands in there.</summary>
         public const float Shell = 0.3f, Standing = 0.2f;
+        /// <summary>One of the room's own things that has been moved: it can't have its baked light any more, but its lamps still hang on the light switch.</summary>
+        public const float Loose = 0.15f;
+        /// <summary>What was hidden behind one of those when the light was baked.</summary>
+        public const float Hidden = 0.6f;
 
-        /// <summary>The same for the bedroom, where nothing is baked.</summary>
+        /// <summary>The same for the bedroom, where nothing is baked, and for what has been moved.</summary>
         public static Material Get(string name, float still)
         {
             if (name == "Pane") name = "Sky"; // a window that you look out of
@@ -172,6 +188,29 @@ namespace Den
             m.SetTexture("_Bumps", null);
             m.SetVector("_Look", new Vector4(0.6f, 0f, 1f, 0f));
             return m;
+        }
+
+        static readonly Dictionary<Material, Material> theirs = new Dictionary<Material, Material>();
+
+        /// <summary>Somebody else's material, as near as the room's own shader gets: it's the only one that knows what light is on in here.</summary>
+        public static Material Like(Material of)
+        {
+            if (of == null) return Get("Plastic", Standing);
+            if (theirs.TryGetValue(of, out var m) && m != null) return m;
+            m = new Material(Get("Paint", Standing)) { name = of.name, hideFlags = HideFlags.DontUnloadUnusedAsset };
+            string First(params string[] names) => System.Array.Find(names, of.HasProperty); // the old names, and those of the newer pipelines
+            float Number(float or, params string[] names) => First(names) is string n ? Mathf.Clamp01(of.GetFloat(n)) : or;
+            string picture = First("_MainTex", "_BaseMap", "_BaseColorMap", "_BaseColorTexture"), colour = First("_Color", "_BaseColor", "_BaseColorFactor"), bumps = First("_BumpMap", "_NormalMap", "_NormalTexture"), shines = First("_EmissionColor", "_EmissiveColor", "_EmissiveFactor");
+            m.SetTexture("_Main", picture != null && of.GetTexture(picture) is Texture t && t != null ? t : Texture2D.whiteTexture);
+            m.SetTexture("_Bumps", bumps != null ? of.GetTexture(bumps) : null);
+            if (picture != null) { Vector2 size = of.GetTextureScale(picture), from = of.GetTextureOffset(picture); m.SetVector("_Cell", new Vector4(size.x, size.y, from.x, from.y)); }
+            m.SetColor("_Tint", colour != null ? of.GetColor(colour) : Color.white);
+            m.SetColor("_Trim", colour != null ? of.GetColor(colour) : Color.white);
+            bool holes = of.IsKeywordEnabled("_ALPHATEST_ON") || of.IsKeywordEnabled("_ALPHABLEND_ON") || of.renderQueue >= 2450;
+            m.SetVector("_Look", new Vector4(Number(0.4f, "_Glossiness", "_Smoothness"), Number(0f, "_Metallic"), 1f, holes ? 3f : 0f));
+            var glow = shines != null && of.IsKeywordEnabled("_EMISSION") ? of.GetColor(shines) : Color.black;
+            m.SetColor("_Glow", new Color(glow.r, glow.g, glow.b, 1f));
+            return theirs[of] = m;
         }
 
         /// <summary>What a piece of clothing with this pattern is made of.</summary>
@@ -236,6 +275,7 @@ namespace Den
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 r.receiveShadows = false;
                 model.Add(part, made, r);
+                if (name == "Room" && (part.StartsWith("Under") || part.EndsWith("Rest"))) r.gameObject.SetActive(false); // behind what stands there: see DenDecor
             }
             return model;
         }

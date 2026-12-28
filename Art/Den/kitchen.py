@@ -44,8 +44,6 @@ def Room(m, wall, block):
     Openings(m, block); Lino(m); Lamp(m)
     k = Model('Counter'); Above(k, block); Counter(k, block); Fridge(k, block); Micro(k, block); m.merge(k, PLACE)
     k = Model('Boards'); Boards(k, block); m.merge(k, move(7.23, -2.82, 0) @ turn(z=90))  # onto the end wall
-    for name, z, y, tilt in (('PosterBroadside', -1.58, 1.66, 1.2), ('PosterSunrise', -2.10, 1.60, -1.4)): picture(m, name, spot(LEFT + 0.012, z, y), 0.44, 0.66, rot=(0, tilt, -90))
-    x, z, a = PLAN['things']['Fern']; m.merge(plant(), standing(x, z, 0, a))
     x, z, a = PLAN['things']['KitchenTable']; m.merge(Table(), standing(x, z, 0, a))
     Bar(m, block)
     m.part = 'Near'  # only seen from in here

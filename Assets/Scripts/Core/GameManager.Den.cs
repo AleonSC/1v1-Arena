@@ -105,6 +105,7 @@ public partial class GameManager
             ownEyes = PlayerPrefs.GetInt("denEyes", 0) != 0;
             NewArcade();
             LoadAlbum();
+            LoadLobby(Online);
             Furnish();
         }
         den.Shown = true;
@@ -377,6 +378,7 @@ public partial class GameManager
 
         Dimmed(dt);
         Bell(dt);
+        StepDev();
         shot = Shoot();
         int eyes = Eyes();
         bool free = over == Over.None && phase != Phase.Connecting;
@@ -417,6 +419,7 @@ public partial class GameManager
 
     DenRoom.Shot Shoot()
     {
+        if (over == Over.Dev) return DenRoom.Shot.Room;
         for (int p = 0; p < Party.Most; p++) if (Mine(p) && party.Guests[p].Now == Doing.Dressing) return DenRoom.Shot.Wardrobe;
         for (int p = 0; p < Party.Most; p++) if (Mine(p) && party.Guests[p].Now == Doing.Unboxing) { dresser = p; return DenRoom.Shot.Parcel; }
         if (over == Over.Shelf) return DenRoom.Shot.Shelf;
@@ -438,7 +441,7 @@ public partial class GameManager
     /// </summary>
     int Eyes()
     {
-        if (!ownEyes && Filming < 0 || shot != DenRoom.Shot.Room) return 0;
+        if (!ownEyes && Filming < 0 || shot != DenRoom.Shot.Room || over == Over.Dev) return 0;
         int open = 0, linked = 0;
         for (int p = 0; p < Party.Most; p++)
         {
@@ -481,8 +484,10 @@ public partial class GameManager
         if (over == Over.Door) { DoorKeys(Time.unscaledDeltaTime); return; }
         if (over == Over.Arrange) { ArrangeKeys(Time.unscaledDeltaTime); return; }
         if (over == Over.Track) { TrackKeys(); return; }
+        if (over == Over.Dev) { DevKeys(Time.unscaledDeltaTime); return; }
         if (over == Over.Pet && Controls.LocalAway(Devices(petter))) { Show(Over.None); return; }
         if (over != Over.None) { if (!UI.Typing) FocusKeys(); return; }
+        if (DevReady && Controls.DevPressed()) { OpenDev(); return; }
         if (shot == DenRoom.Shot.Room && Filming < 0 && Controls.ViewPressed()) SwapView(); // see CameraKeys
 
         // Player 2 joins with their own button, once it's clear which keys aren't player 1's.
@@ -535,6 +540,7 @@ public partial class GameManager
         if (over == Over.Door) { LeaveDoor(); return; }
         if (over == Over.Arrange) { if (held != null) PutBack(); else CloseArrange(); return; }
         if (over == Over.Track) { CloseTrack(); return; }
+        if (over == Over.Dev) { CloseDev(); return; }
         if (over != Over.None) { Show(over == Over.Settings && settingsFrom == Over.Menu ? Over.Menu : Over.None); return; }
         for (int p = 0; p < Party.Most; p++) if (Mine(p) && party.Guests[p].Now == Doing.Dressing) { CloseWardrobe(p); return; }
         if (ArcadePlayer >= 0) { party.Guests[ArcadePlayer].Set(Doing.Free); return; }
@@ -607,7 +613,7 @@ public partial class GameManager
         if (own && (g.Down || g.Now == Doing.Arcade)) return; // they're looking round, and Action gets them up, or the arcade has all their attention
         var pixel = own ? den.Pane(0).center : new Vector2(pos.x * Screen.height + Screen.width * 0.5f, (pos.y + 0.5f) * Screen.height);
         var top = new Vector2(pixel.x, Screen.height - pixel.y);
-        if (!own && (MenuButton.Contains(top / UI.Scale) || ViewButton.Contains(top / UI.Scale) || nookButton.Contains(top / UI.Scale) || kitchenButton.Contains(top / UI.Scale) || closetButton.Contains(top / UI.Scale) || arrangeButton.Contains(top / UI.Scale))) return;
+        if (!own && (MenuButton.Contains(top / UI.Scale) || ViewButton.Contains(top / UI.Scale) || nookButton.Contains(top / UI.Scale) || kitchenButton.Contains(top / UI.Scale) || closetButton.Contains(top / UI.Scale) || arrangeButton.Contains(top / UI.Scale) || DevReady && DevButton.Contains(top / UI.Scale))) return;
         float least = (own ? 110f : 62f) * UI.Scale;
         bool Nearer(Use what, int seat)
         {
@@ -688,8 +694,8 @@ public partial class GameManager
                 var s = Floor.Seats[seat];
                 return new Vector3(s.At.x, s.Kind == Rest.Couch ? 0.68f : s.Kind == Rest.Beanbag ? 0.5f : s.Kind == Rest.Stool ? 0.42f : s.Kind == Rest.Bar ? Floor.BarHeight + 0.06f : 0.12f, s.At.y);
             case Use.Wardrobe: return Floor.ClosetKnob;
-            case Use.Phone: var side = Floor.Thing("SideTable").At; return new Vector3(side.x - 0.13f, 0.72f, side.y + 0.05f);
-            case Use.Boombox: return new Vector3(-1.02f, 1.75f, 2.3f);
+            case Use.Phone: return On("SideTable", new Vector3(-0.93f, 0.72f, -1.15f));
+            case Use.Boombox: return On("Shelf", new Vector3(-1.02f, 1.75f, 2.3f));
             case Use.Shelf: return new Vector3(Floor.NookX, 1.22f, Floor.BoxOut);
             case Use.Fridge: return Floor.ByCounter(new Vector3(Floor.FridgeX, 1.20f, Floor.FridgeFront));
             case Use.Lights: return new Vector3(-1.68f, 1.2f, 2.5f);
