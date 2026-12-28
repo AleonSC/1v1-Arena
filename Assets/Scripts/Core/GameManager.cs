@@ -161,6 +161,7 @@ public partial class GameManager : MonoBehaviour
     {
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
         Instance = this;
+        Touring = false;
         Application.runInBackground = true; // keep hosting/playing when the window loses focus
         joinAddress = PlayerPrefs.GetString("joinAddress", "");
         LoadSettings();
@@ -277,7 +278,7 @@ public partial class GameManager : MonoBehaviour
         }
 
         Time.timeScale = Paused || waitingForPeer ? 0f : SlowMo.Step(Time.unscaledDeltaTime);
-        if (!Paused) UpdatePhase();
+        if (!Paused) { StepTour(); UpdatePhase(); }
 
         hudScenario = current;
         hudTypeName = current != null ? current.GetType().FullName : "";
@@ -308,7 +309,7 @@ public partial class GameManager : MonoBehaviour
                 int secs = Mathf.CeilToInt(current.TimeLeft);
                 if (!current.Endless && secs != lastSecond && secs <= 5 && secs > 0 && !current.HasResult) Sfx.Play(Sound.Beep, 0.7f, 1.2f);
                 lastSecond = secs;
-                if (current.HasResult)
+                if (current.HasResult && !Touring) // a tour moves on by itself, and nobody gets anything
                 {
                     SlowMo.Play(0.25f, 0.8f); // let the finishing blow land
                     lastResult = current.Result;
