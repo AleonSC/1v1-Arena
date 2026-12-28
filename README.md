@@ -11,7 +11,7 @@ First to 10 wins, or 15, 20 or 25 if you want more of it. Now and then a wildcar
 ## The living room
 There is no main menu: you come home through the front door into a 90s living room, and your friends come in after you: one at the same machine, or up to three online.
 - **Walk** with W A S D or the arrows (or a gamepad), **use** things with Space / Enter, or just click on them. **Player 2** presses Enter (or A on a second gamepad) to come in.
-- **Look around:** Q and E, a drag with the right mouse button or the right stick turn the room. Walking goes by what you see, and the kitchen, the hallway and your room are turned the same way, so nothing changes when you walk in.
+- **Look around:** Q and E, a drag with the right mouse button or the right stick turn the room. Walking goes by what you see, and all the other rooms are turned the same way, so nothing changes when you walk in.
 - **First person:** **V**, the button at the top or a press on the right stick shows the room through your own eyes, and the same again takes you back out. Look with the mouse (or Q and E, or the right stick) and click to use what's in the middle of the screen. With two at one machine the screen splits, and player 2 looks around with I J K L. The game remembers which one you like.
 - **Crouch:** hold C or left Ctrl (Player 2: H or numpad 1, gamepad: B). You can creep about like that, and in first person your eyes go down too.
 - **Emotes:** hold **T** (Player 2: P or numpad minus, gamepad: X) for a wheel, push the way you'd walk to pick one, and let go: *Wave, Clap, Dance, Flex, Bow, Laugh, Facepalm* or *Shrug*. A tap does the last one again. You dance until you walk off, and all of them work crouched too.

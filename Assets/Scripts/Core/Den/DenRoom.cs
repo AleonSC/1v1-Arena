@@ -67,13 +67,13 @@ namespace Den
         float ajar;                                          // how far the closet is open, 0 to 1
         readonly float[] ahead = new float[Party.Most];      // which way is up for whoever walks
 
-        /// <summary>The room's picture is of the nook, from the other side.</summary>
+        /// <summary>The room's picture is of the nook.</summary>
         public bool AtNook => view == View.Nook;
         /// <summary>It's of the hallway, or of the bedroom.</summary>
         public bool AtHall => view == View.Hall;
         public bool AtBedroom => view == View.Bedroom;
 
-        /// <summary>Turns the room for whoever looks at it, and with it the kitchen, the hallway and the bedroom: a way on the screen is the same one in all of them. x, y: see Controls.LocalSwing.</summary>
+        /// <summary>Turns the room for whoever looks at it, and with it all the others: a way on the screen is the same one in all of them. x, y: see Controls.LocalSwing.</summary>
         public void Swing(Vector2 by)
         {
             if (by == Vector2.zero) return;
@@ -114,14 +114,13 @@ namespace Den
         public Rect Pane(int view) => Views < 2 ? new Rect(0f, 0f, Screen.width, Screen.height) : new Rect(Screen.width * 0.5f * view, 0f, Screen.width * 0.5f, Screen.height);
 
         /// <summary>
-        /// Where a player's keys or stick take their guest. All rooms are turned alike, but for the nook, which is only ever seen from the other
-        /// side: if the picture jumps like that while they walk, up stays what it was until they let go. Otherwise they'd walk right back out, and in, and out.
+        /// Where a player's keys or stick take their guest. All rooms are turned alike, so that's the same in each of them. If the picture does jump
+        /// while they walk, out of their own eyes, up stays what it was until they let go.
         /// </summary>
         public Vector2 Across(int p, Vector2 stick)
         {
             if (ViewOf(p) >= 0) return Turned(stick, ahead[p] = gazes[p].Yaw + (selfies[p] ? 180f : 0f));
-            float now = AtNook ? 180f : Yaw;
-            if (stick.sqrMagnitude < 0.02f || Mathf.Abs(Mathf.DeltaAngle(now, ahead[p])) < 60f) ahead[p] = now;
+            if (stick.sqrMagnitude < 0.02f || Mathf.Abs(Mathf.DeltaAngle(Yaw, ahead[p])) < 60f) ahead[p] = Yaw;
             return Turned(stick, ahead[p]);
         }
 
@@ -618,10 +617,9 @@ namespace Den
             }
             else if (AtNook)
             {
-                // Over the couch and whoever sits on it. The same picture as Art/Den/look.py nook.
-                toAt = new Vector3(Floor.NookX, 2.25f, -0.35f);
-                toLook = new Vector3(Floor.NookX, 0.80f, -3.3f);
-                toFov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(28f * Mathf.Deg2Rad) * Mathf.Max(1f, 1.1f / aspect)) * Mathf.Rad2Deg, 56f, 84f);
+                // From the shelf, or from the living room if it has been turned that way. The first is the same picture as Art/Den/look.py nookfront.
+                Lookout.Nook(aspect, out toAt, out toLook, out toFov);
+                Lookout.Turn(ref toAt, ref toLook, ref toFov, aspect, 180f, mates, Mates(party, View.Nook), Yaw, rise, Lookout.InNook);
             }
             else if (view == View.Kitchen)
             {
@@ -630,19 +628,19 @@ namespace Den
                 bool eats = false;
                 for (int p = 0; p < Kids.Length; p++) eats |= where[p] == View.Kitchen && (Ours >> p & 1) != 0 && party.Guests[p].Now == Doing.Snacking;
                 if (eats) { toAt = new Vector3(-3.72f, 1.50f, -2.05f); toLook = new Vector3(-4.14f, 0.92f, 0.55f); }
-                else if (Yaw != 0f || rise != 0f) Lookout.Turn(ref toAt, ref toLook, ref toFov, aspect, true, mates, Mates(party, View.Kitchen), Yaw, rise, Lookout.InKitchen);
+                else if (Yaw != 0f || rise != 0f) Lookout.Turn(ref toAt, ref toLook, ref toFov, aspect, 0f, mates, Mates(party, View.Kitchen), Yaw, rise, Lookout.InKitchen);
             }
             else if (AtHall)
             {
                 // A few steps away from ours in there, down the hallway or up it. The same pictures as Art/Den/look.py hallway and hallfront.
                 toAt = toLook = new Vector3((Floor.HallLeft + Floor.HallRight) / 2f, 1.70f, (Floor.HallEnd - Floor.Deep) / 2f);
-                Lookout.Turn(ref toAt, ref toLook, ref toFov, aspect, false, mates, Mates(party, View.Hall), Yaw, rise, Lookout.InHall);
+                Lookout.Turn(ref toAt, ref toLook, ref toFov, aspect, null, mates, Mates(party, View.Hall), Yaw, rise, Lookout.InHall);
             }
             else if (AtBedroom)
             {
                 // From where its near wall is missing.
                 Lookout.Bed(aspect, out toAt, out toLook, out toFov);
-                if (Yaw != 0f || rise != 0f) Lookout.Turn(ref toAt, ref toLook, ref toFov, aspect, true, mates, Mates(party, View.Bedroom), Yaw, rise, Lookout.InBedroom);
+                if (Yaw != 0f || rise != 0f) Lookout.Turn(ref toAt, ref toLook, ref toFov, aspect, 0f, mates, Mates(party, View.Bedroom), Yaw, rise, Lookout.InBedroom);
             }
             else
             {
@@ -680,8 +678,9 @@ namespace Den
             View there = shot == Shot.Table || shot == Shot.Shelf ? View.Nook : shot == Shot.Fridge || shot == Shot.Door ? View.Kitchen : shot == Shot.Wardrobe || shot == Shot.Arrange || shot == Shot.Track ? View.Bedroom
                 : shot != Shot.Room || view == View.Both || view == View.Kitchen && beside ? View.Room : view;
             if (there != side) { side = there; placed = false; }
-            // And so there is in those rooms, if it's from another side: to somebody who eats, or arranges things.
-            if ((view == View.Kitchen || view == View.Bedroom) && turning <= 0f && Vector2.Angle(new Vector2(look.x - at.x, look.z - at.z), new Vector2(toLook.x - toAt.x, toLook.z - toAt.z)) > 75f) placed = false;
+            // And so there is in those rooms, if it's from another side: to somebody who eats, arranges things or picks a game.
+            float most = view == View.Kitchen || view == View.Bedroom ? 75f : view == View.Nook ? 100f : 360f;
+            if (turning <= 0f && Vector2.Angle(new Vector2(look.x - at.x, look.z - at.z), new Vector2(toLook.x - toAt.x, toLook.z - toAt.z)) > most) placed = false;
             int whose = shot == Shot.Table ? whom : -1;
             if (whose >= 0 && through >= 0 && whose != through) placed = false; // two who take turns to look at their cards
             through = whose;

@@ -479,7 +479,7 @@ namespace Den.Tests
             }
         }
 
-        /// <summary>Where DenRoom sees the kitchen, the hallway or the bedroom from, turned that far, with one of ours there.</summary>
+        /// <summary>Where DenRoom sees the kitchen, the hallway, the bedroom or the nook from, turned that far, with one of ours there.</summary>
         static void Next(string room, float yaw, float rise, Vector2 who, float aspect, out Vector3 at, out Vector3 look, out float fov)
         {
             bool turned = yaw != 0f || rise != 0f;
@@ -487,19 +487,24 @@ namespace Den.Tests
             if (room == "kitchen")
             {
                 Lookout.Cook(aspect, out at, out look, out fov);
-                if (turned) Lookout.Turn(ref at, ref look, ref fov, aspect, true, ours, 1, yaw, rise, Lookout.InKitchen);
+                if (turned) Lookout.Turn(ref at, ref look, ref fov, aspect, 0f, ours, 1, yaw, rise, Lookout.InKitchen);
                 Lookout.Keep(ref at, ref look, fov, aspect, Lookout.Front(Floor.KitchenLeft));
             }
             else if (room == "bedroom")
             {
                 Lookout.Bed(aspect, out at, out look, out fov);
-                if (turned) Lookout.Turn(ref at, ref look, ref fov, aspect, true, ours, 1, yaw, rise, Lookout.InBedroom);
+                if (turned) Lookout.Turn(ref at, ref look, ref fov, aspect, 0f, ours, 1, yaw, rise, Lookout.InBedroom);
                 Lookout.Keep(ref at, ref look, fov, aspect, Lookout.Bedroom);
+            }
+            else if (room == "nook")
+            {
+                Lookout.Nook(aspect, out at, out look, out fov);
+                Lookout.Turn(ref at, ref look, ref fov, aspect, 180f, ours, 1, yaw, rise, Lookout.InNook);
             }
             else
             {
                 at = look = new Vector3((Floor.HallLeft + Floor.HallRight) / 2f, 1.7f, (Floor.HallEnd - Floor.Deep) / 2f); fov = 40f;
-                Lookout.Turn(ref at, ref look, ref fov, aspect, false, ours, 1, yaw, rise, Lookout.InHall);
+                Lookout.Turn(ref at, ref look, ref fov, aspect, null, ours, 1, yaw, rise, Lookout.InHall);
             }
         }
 
@@ -507,6 +512,7 @@ namespace Den.Tests
         {
             ("kitchen", new Vector2(-3.5f, 1.0f)), ("kitchen", new Vector2(-3.9f, -0.6f)), ("kitchen", new Vector2(-4.0f, -1.2f)),
             ("hall", new Vector2(-1.4f, -2.8f)), ("hall", new Vector2(-1.65f, -3.5f)), ("hall", new Vector2(-1.4f, -6.5f)),
+            ("nook", new Vector2(0.67f, -2.65f)), ("nook", new Vector2(-0.24f, -3.1f)), ("nook", new Vector2(0.67f, -3.63f)), ("nook", new Vector2(1.58f, -3.63f)),
             ("bedroom", new Vector2(-2.3f, -3.5f)), ("bedroom", new Vector2(-3.8f, -4.4f)), ("bedroom", new Vector2(-5.2f, -5.8f)),
         };
 
@@ -532,11 +538,11 @@ namespace Den.Tests
                     {
                         Next(room, yaw, rise, who, 16f / 9f, out var at, out var look, out float fov);
                         string where = $"the {room} turned {yaw}, {rise} higher, for {who}: from {at} to {look}";
-                        var walls = room == "kitchen" ? Lookout.InKitchen : room == "bedroom" ? Lookout.InBedroom : Lookout.InHall;
+                        var walls = room == "kitchen" ? Lookout.InKitchen : room == "bedroom" ? Lookout.InBedroom : room == "nook" ? Lookout.InNook : Lookout.InHall;
                         Assert.That(at.x, Is.InRange(walls.Left - 0.01f, walls.Right + 0.01f), where);
-                        Assert.That(at.y, Is.InRange(0.89f, walls.Roof + 0.01f), where);
+                        Assert.That(at.y, Is.InRange(0.89f, (room == "nook" && Mathf.Abs(yaw) > 160f ? 2.25f : walls.Roof) + 0.01f), where); // that one is out in the living room
                         Assert.That(at.z, Is.LessThan(walls.Far + 0.01f), where);
-                        if (room == "hall" || Mathf.Abs(yaw) >= 20f) Assert.That(at.z, Is.GreaterThan(walls.Near - 0.01f), where); // before that it's outside, where the near wall is missing
+                        if (room == "hall" || room == "nook" || Mathf.Abs(yaw) >= 20f) Assert.That(at.z, Is.GreaterThan(walls.Near - 0.01f), where); // before that it's outside, where the near wall is missing
                         Vector3 to = new Vector3(who.x, 0.85f, who.y) - at, ahead = (look - at).normalized, right = Vector3.Cross(Vector3.up, ahead).normalized, up = Vector3.Cross(ahead, right);
                         float far = Vector3.Dot(to, ahead), half = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad);
                         Assert.That(far, Is.GreaterThan(0f), where);

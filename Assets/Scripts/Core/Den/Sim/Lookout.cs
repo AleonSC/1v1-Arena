@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Den.Sim
 {
     /// <summary>
-    /// Where the whole room is seen from, and the kitchen, the hallway and the bedroom next to it. In front, where a wall is missing, the camera
+    /// Where the whole room is seen from, and the kitchen, the hallway, the bedroom and the nook next to it. In front, where a wall is missing, the camera
     /// stands outside and looks in through that gap, and it never shows what's next to the gap, over it or under it: there's nothing there.
     /// </summary>
     public static class Lookout
@@ -79,6 +79,8 @@ namespace Den.Sim
         public static Space InKitchen => new Space(-4.70f, Floor.KitchenRight - Off, Floor.KitchenNear + Off, Floor.KitchenFar - Off, 2.40f);
         /// <summary>The hallway, and a few steps into the living room.</summary>
         public static Space InHall => new Space(Floor.HallLeft + Off, Floor.HallRight - Off, Floor.HallEnd + Off, -1.20f, 2.25f);
+        /// <summary>The nook, up to its shelf and under its beams, and as far into the living room as Nook is.</summary>
+        public static Space InNook => new Space(Floor.NookLeft + Off, Floor.NookRight - Off, -3.78f, -0.35f, 2.04f);
         public static Space InBedroom => new Space(Floor.BedLeft + Off, Floor.BedRight - Off, Floor.BedNear + Off, Floor.BedFar - Off, Floor.BedTall - 0.15f);
 
         /// <summary>The kitchen from outside, where its near wall is missing: along between the bar and the stove. The same picture as Art/Den/look.py kitchen.</summary>
@@ -89,16 +91,24 @@ namespace Den.Sim
             fov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(22f * Mathf.Deg2Rad) * Mathf.Max(1f, 1.5f / aspect)) * Mathf.Rad2Deg, 44f, 78f);
         }
 
-        /// <summary>
-        /// The kitchen, the bedroom or the hallway, turned as far as the living room: whoever walks from one into the other goes on the same way on
-        /// the screen. at, look and fov: the picture from where the near wall is missing, which it leaves once it's turned, for one from inside that
-        /// goes along with whoever is in there. own: false if there's no such picture. who: the first few of these are the guests it's about.
-        /// </summary>
-        public static void Turn(ref Vector3 at, ref Vector3 look, ref float fov, float aspect, bool own, Vector2[] who, int few, float yaw, float rise, in Space room)
+        /// <summary>The nook from the living room, over the couch and whoever sits on it. The same picture as Art/Den/look.py nook.</summary>
+        public static void Nook(float aspect, out Vector3 at, out Vector3 look, out float fov)
         {
-            float round = own ? Q.Ease(3f, 20f, Mathf.Abs(yaw)) : 1f;
+            at = new Vector3(Floor.NookX, 2.25f, -0.35f);
+            look = new Vector3(Floor.NookX, 0.80f, -3.3f);
+            fov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(28f * Mathf.Deg2Rad) * Mathf.Max(1f, 1.1f / aspect)) * Mathf.Rad2Deg, 56f, 84f);
+        }
+
+        /// <summary>
+        /// One of the rooms next to the living room, turned as far as that is: whoever walks from one into the other goes on the same way on the screen.
+        /// at, look and fov: the room's own picture, from outside, which it leaves once it's turned away from there, for one from inside that goes along
+        /// with whoever is in there. own: how far that one is turned, 0 or 180, or null if there is none. who: the first few of these are the guests it's about.
+        /// </summary>
+        public static void Turn(ref Vector3 at, ref Vector3 look, ref float fov, float aspect, float? own, Vector2[] who, int few, float yaw, float rise, in Space room)
+        {
+            float round = own.HasValue ? Q.Ease(3f, 20f, Mathf.Abs(Mathf.DeltaAngle(own.Value, yaw))) : 1f;
             Vector2 seen = new Vector2(look.x, look.z), away = seen - new Vector2(at.x, at.z);
-            float a = yaw * Mathf.Deg2Rad + (own ? Mathf.Atan2(away.x, away.y) * (1f - round) : 0f);
+            float a = (yaw + (own.HasValue ? Mathf.DeltaAngle(own.Value, Mathf.Atan2(away.x, away.y) * Mathf.Rad2Deg) * (1f - round) : 0f)) * Mathf.Deg2Rad;
             Vector2 ahead = new Vector2(Mathf.Sin(a), Mathf.Cos(a)), right = new Vector2(ahead.y, -ahead.x), hub = seen;
             float deep = 0f; // from the first of them to the last
             if (few > 0)
@@ -117,15 +127,16 @@ namespace Den.Sim
             hub = Vector2.Lerp(seen, hub, round);
 
             // Straight back from there, as far as the walls let it.
-            float near = own ? Mathf.Lerp(at.z, room.Near, round) : room.Near, back = Mathf.Lerp(away.magnitude, Behind, round);
+            float near = Mathf.Lerp(Mathf.Min(at.z, room.Near), room.Near, round), far = Mathf.Lerp(Mathf.Max(at.z, room.Far), room.Far, round), back = Mathf.Lerp(away.magnitude, Behind, round);
             if (ahead.x > 1e-4f) back = Mathf.Min(back, (hub.x - room.Left) / ahead.x);
             if (ahead.x < -1e-4f) back = Mathf.Min(back, (hub.x - room.Right) / ahead.x);
             if (ahead.y > 1e-4f) back = Mathf.Min(back, (hub.y - near) / ahead.y);
-            if (ahead.y < -1e-4f) back = Mathf.Min(back, (hub.y - room.Far) / ahead.y);
+            if (ahead.y < -1e-4f) back = Mathf.Min(back, (hub.y - far) / ahead.y);
             back = Mathf.Max(back, 0f);
 
             // The closer it has to be, the more it looks down on them.
-            float up = Mathf.Clamp(Mathf.Lerp(at.y, Mathf.Lerp(room.Roof, 1.70f, Q.Ease(0.4f, 2.4f, back)), round) + rise, 0.9f, room.Roof);
+            float roof = Mathf.Lerp(Mathf.Max(at.y, room.Roof), room.Roof, round);
+            float up = Mathf.Clamp(Mathf.Lerp(at.y, Mathf.Lerp(room.Roof, 1.70f, Q.Ease(0.4f, 2.4f, back)), round) + rise, 0.9f, roof);
             float down = (Mathf.Atan2(up - Waist, back) + Mathf.Atan2(up - Waist, back + deep)) * 0.5f;
             down = Mathf.Min(Mathf.Lerp(Mathf.Atan2(up - look.y, back), down, round), Steepest * Mathf.Deg2Rad);
             fov = Mathf.Lerp(fov, Mathf.Clamp(2f * Mathf.Atan(0.62f * Mathf.Max(1f, 1.3f / aspect)) * Mathf.Rad2Deg, 62f, 84f), round);
