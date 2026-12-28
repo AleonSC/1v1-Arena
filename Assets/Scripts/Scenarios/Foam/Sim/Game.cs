@@ -470,7 +470,7 @@ namespace Foam.Sim
             {
                 T = Time + who * 1.7f, Now = r.Now, For = r.T, Lasts = Runner.Lasts(r.Now), Way = r.Way, Lean = r.Lean, Low = Q.Ease(r.Low), Flow = r.Flow, Stride = r.Stride, Reach = Runner.Reach(r.Flow.magnitude),
                 Landed = r.Dodging ? 0f : Mathf.Clamp01(1f - r.SinceDodge / Stance.LandFor),
-                Yaw = r.Yaw + r.Shake.x, Pitch = r.Pitch + r.Shake.y, Sting = Mathf.Clamp01(1f - r.SinceHit / Rules.Sting), Side = r.Side, Part = r.Part,
+                Yaw = r.Yaw + r.Shake.x, Pitch = r.Pitch + r.Shake.y, Sting = Mathf.Clamp01(1f - r.SinceHit / Rules.Sting), Side = r.Side,
                 Kick = Mathf.Pow(Mathf.Clamp01(1f - r.SinceShot / 0.16f), 2f), Rock = Mathf.Clamp01(r.Shake.y / 2.4f), Squeeze = r.Trigger > 0f ? Mathf.Clamp01(1f - r.Trigger / Rules.Squeeze) : Mathf.Clamp01(1f - r.SinceShot / 0.25f),
                 Eyes = r.Turn * (R[1 - who].Root + Vector3.up * 0.95f - r.Root),
             };
@@ -558,7 +558,7 @@ namespace Foam.Sim
             Hits[Shooter] += counts; Got[Shooter, Round] += counts;
             r.SinceHit = 0f;
             float side = Poses[r.Who].At[(int)limb].x - Poses[r.Who].At[(int)Limb.Hips].x;
-            r.Side = side >= 0f ? 1f : -1f; r.Part = limb;
+            r.Side = side >= 0f ? 1f : -1f;
             Tell(Ev.Hit, r.Who, (int)limb, d.Pos, d.Vel);
             if (twice) Tell(Ev.Double, Shooter, counts, d.Pos, d.Vel);
         }

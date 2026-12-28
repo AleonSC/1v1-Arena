@@ -263,6 +263,27 @@ namespace Foam.Tests
         }
 
         [Test]
+        public void AHitLeavesTheArmsWhereTheyAre([Values(0.25f, 0.8f, 1.15f)] float high)
+        {
+            // Two of the same, and a dart for only one of them
+            Game g = Ready(), still = Ready();
+            int who = 1 - g.Shooter;
+            Incoming(g, new Vector3(high < 0.5f ? 0.1f : 0f, high, 0f), 0.05f);
+            int hits = 0; float knocked = 0f;
+            for (int n = 0; n < 40; n++)
+            {
+                var all = new List<Event>();
+                Once(g, Still, Still, all); Once(still, Still, Still);
+                hits += Count(all, Ev.Hit);
+                float Off(Limb l) => (g.Poses[who].At[(int)l] - still.Poses[who].At[(int)l]).magnitude;
+                Assert.Less(Mathf.Max(Off(Limb.HandL), Off(Limb.HandR)), 0.01f, "step " + n);
+                knocked = Mathf.Max(knocked, Off(Limb.Head));
+            }
+            Assert.AreEqual(1, hits);
+            Assert.Greater(knocked, 0.03f);
+        }
+
+        [Test]
         public void EveryDartOfABurstCounts()
         {
             var g = Ready();

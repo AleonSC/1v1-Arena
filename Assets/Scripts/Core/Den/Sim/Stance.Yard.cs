@@ -39,9 +39,8 @@ namespace Den.Sim
         /// <summary>1 when it has just left their hands, or has just landed in them, and less and less after that.</summary>
         public float Flung, Caught;
 
-        /// <summary>1 when a dart has just hit them, from which side it came, and what it hit.</summary>
+        /// <summary>1 when a dart has just hit them, and from which side it came.</summary>
         public float Sting, Side;
-        public Limb Part;
         public float Cheer, Sulk;
         /// <summary>What they look at, their own way round.</summary>
         public Vector3 Eyes;
@@ -411,36 +410,7 @@ namespace Den.Sim
         /// <summary>v, without what of it runs along `along`.</summary>
         static Vector3 Off(Vector3 v, Vector3 along) { along = along.normalized; return v - along * Vector3.Dot(v, along); }
 
-        // ---------------------------------------------------------------- a dart, and the end
-
-        /// <summary>Pock. More of a surprise than anything: whatever it hit goes along with the dart, and the rest of them comes after.</summary>
-        static void Hurt(ref Aim a, in Dodger d, bool grounded)
-        {
-            float t = 1f - d.Sting, jolt = Ramp(0f, 0.09f, t) * Mathf.Exp(-2.6f * t) * Mathf.Cos(3.8f * t) * (1f - Ramp(0.75f, 1f, t)) * (grounded ? 1.25f : 0.5f), late = Ramp(0.03f, 0.22f, t) * (1f - Ramp(0.35f, 1f, t)), side = d.Side;
-            bool head = d.Part == Limb.Head, leg = d.Part >= Limb.ThighL && d.Part <= Limb.FootR;
-            if (leg)
-            {
-                // Up with that leg, and down with the hands to where it stings
-                a.ChestTurn = Q.Euler(17f * late, 0f, -7f * side * late) * a.ChestTurn; a.HeadTurn = Q.Euler(13f * late, 0f, 8f * side * jolt) * a.HeadTurn;
-                a.Hips += V(-0.030f * side, -0.020f, 0f) * late;
-                if (!grounded) return;
-                bool right = ((int)d.Part - (int)Limb.ThighL) % 2 == 1;
-                Vector3 up = V(0f, 0.115f, -0.085f) * late, knee = V(right ? 0.17f : -0.17f, 0.40f, 0.17f);
-                if (right) { a.FootR += up; a.FootTurnR = a.FootTurnR * Q.Euler(30f * late, 0f, 0f); a.HandR = Vector3.Lerp(a.HandR, knee, late); }
-                else { a.FootL += up; a.FootTurnL = a.FootTurnL * Q.Euler(30f * late, 0f, 0f); a.HandL = Vector3.Lerp(a.HandL, knee, late); }
-                return;
-            }
-            a.ChestTurn = Q.Euler((head ? -9f : -19f) * jolt, (head ? 5f : 17f) * side * jolt, 10f * side * jolt) * a.ChestTurn;
-            a.HeadTurn = Q.Euler(head ? -30f * jolt : 9f * jolt, (head ? 13f : 0f) * side * jolt, (head ? 20f : 9f) * side * jolt) * a.HeadTurn;
-            a.Hips += V(-0.025f * side, -0.022f, -0.045f) * jolt;
-            if (!grounded) return;
-            // Arms fly up, and after a hit on the head one of them goes there
-            a.HandL += V(-0.05f, 0.055f, 0.03f) * jolt; a.HandR += V(0.05f, 0.055f, 0.03f) * jolt;
-            if (!head) return;
-            Vector3 waist = a.Hips + a.HipsTurn * V(0f, Frame.Waist, 0f), sore = waist + a.ChestTurn * V(0f, Frame.Neck, 0f) + a.HeadTurn * V(0.175f * side, 0.215f, 0.055f);
-            if (side > 0f) { a.HandR = Vector3.Lerp(a.HandR, sore, late); a.HandTurnR = Q.Mix(a.HandTurnR, a.HeadTurn * Palm(V(-0.15f, 0.95f, 0f), V(-1f, 0f, -0.2f), true), late); a.ElbowR = Vector3.Lerp(a.ElbowR, V(1f, -0.5f, 0.2f), late); }
-            else { a.HandL = Vector3.Lerp(a.HandL, sore, late); a.HandTurnL = Q.Mix(a.HandTurnL, a.HeadTurn * Palm(V(0.15f, 0.95f, 0f), V(1f, 0f, -0.2f), false), late); a.ElbowL = Vector3.Lerp(a.ElbowL, V(-1f, -0.5f, 0.2f), late); }
-        }
+        // ---------------------------------------------------------------- the end
 
         /// <summary>Whoever won: down, and up as high as they can, both fists in the air and their heels behind them.</summary>
         static Aim Joy(float t)
@@ -533,7 +503,13 @@ namespace Den.Sim
                 a = Aim.Mix(a, b, Q.Ease(d.Catch));
             }
 
-            if (d.Sting > 0f) Hurt(ref a, d, d.Now == Dodge.None || d.Now == Dodge.Plant);
+            // Pock. More of a surprise than anything: their arms stay where they are
+            if (d.Sting > 0f)
+            {
+                float jolt = Mathf.Sin(d.Sting * Mathf.PI) * d.Sting;
+                a.ChestTurn = Q.Euler(-13f * jolt, 0f, 15f * jolt * d.Side) * a.ChestTurn; a.HeadTurn = Q.Euler(-9f * jolt, 0f, 18f * jolt * d.Side) * a.HeadTurn;
+                a.Hips += V(-0.02f * d.Side * jolt, 0f, -0.03f * jolt);
+            }
             if (d.Sulk > 0f) a = Aim.Mix(a, Sorry(t), d.Sulk);
             if (d.Cheer > 0f) a = Aim.Mix(a, Joy(t), d.Cheer);
 

@@ -51,9 +51,8 @@ namespace Foam.Sim
         public bool Queued;
         /// <summary>Counts up since each of these.</summary>
         public float SinceShot = 9f, SinceDodge = 9f, SinceHit = 9f;
-        /// <summary>From which side the last one came: 1 is their right. And what it hit.</summary>
+        /// <summary>From which side the last one came: 1 is their right.</summary>
         public float Side;
-        public Limb Part;
         /// <summary>0 to 1: how long the blaster has pointed at the other one.</summary>
         public float Bead;
 
@@ -92,7 +91,7 @@ namespace Foam.Sim
 
         // ---------------------------------------------------------------- over the network
 
-        public const int Size = 38;
+        public const int Size = 37;
 
         public void Save(float[] d, int at)
         {
@@ -102,7 +101,7 @@ namespace Foam.Sim
             d[at++] = SinceShot; d[at++] = SinceDodge; d[at++] = SinceHit; d[at++] = Side; d[at++] = Bead;
             d[at++] = Stride; d[at++] = Flow.x; d[at++] = Flow.y;
             d[at++] = Held.Move.x; d[at++] = Held.Move.y; d[at++] = Held.Yaw; d[at++] = Held.Pitch; d[at++] = Held.Buttons;
-            d[at++] = Asked; d[at++] = AskedWay.x; d[at++] = AskedWay.y; d[at++] = Wet; d[at++] = Lids; d[at] = (int)Part;
+            d[at++] = Asked; d[at++] = AskedWay.x; d[at++] = AskedWay.y; d[at++] = Wet; d[at] = Lids;
         }
 
         public void Load(float[] d, int at)
@@ -115,7 +114,7 @@ namespace Foam.Sim
             var move = new Vector2(d[at++], d[at++]); float yaw = d[at++], pitch = d[at++];
             Held = Stick.From(move, yaw, pitch, (int)d[at++]);
             Asked = d[at++]; AskedWay = new Vector2(d[at++], d[at++]);
-            Wet = d[at++]; Lids = Mathf.Clamp((int)d[at++], 0, Rules.MostLids); Part = (Limb)Mathf.Clamp((int)d[at], 0, (int)Limb.FootR);
+            Wet = d[at++]; Lids = Mathf.Clamp((int)d[at], 0, Rules.MostLids);
         }
     }
 
