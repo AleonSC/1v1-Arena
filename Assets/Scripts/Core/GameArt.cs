@@ -21,7 +21,7 @@ using UnityEngine;
 /// Small Gods' (see Art/Gods/README.md), Again's (see Art/Loops/README.md),
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
 /// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py),
-/// Kick the Can's (Art/Tin/press.py) and the Handoff's (Art/Handoff/menu.py).
+/// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -102,7 +102,9 @@ public static class GameArt
         { typeof(Again), new Entry { Tagline = "Twenty seconds. Nine tries. All of you", Draw = Selves, Start = 0.5f } }, // drawn by its own shaders
         { typeof(PostHaste), new Entry { Tagline = "Two old masters, four wet posts", Draw = Masters, Start = 1.35f } }, // painted by its own shaders
         { typeof(PopEm), new Entry { Tagline = "You brought guns to a dart game", Draw = Poppers, Start = 0.6f } }, // drawn with its own shaders
+        { typeof(MixedSignals), new Entry { Tagline = "Everything has its slot. Until it doesn't", Draw = Sorters, Start = 0.5f } }, // drawn by its own shaders
         { typeof(KickTheCan), new Entry { Tagline = "One can. One camcorder. No manners", Draw = Kicked, Start = 0.5f } }, // filmed with its own shaders
+        { typeof(BigAir), new Entry { Tagline = "Land it, or lose it all", Draw = Flyers, Start = 0.3f } }, // its own models
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -1605,6 +1607,21 @@ public static class GameArt
         c.Image(push[2], new Shift(1.5f * Sin(t * turn + 1f), 5f * Sin(t * turn), 1.05f + 0.02f * Sin(t * turn + 2f)));
     }
 
+    static readonly Texture2D[] belt = new Texture2D[3];
+
+    /// <summary>Mixed Signals: somebody reaches for a slot, and a banana peel is on its way over. Art/Belt/menu.py drew them.</summary>
+    static void Sorters(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.80f, 0.82f, 0.82f));
+        for (int i = 0; i < belt.Length; i++) if (belt[i] == null) belt[i] = Resources.Load<Texture2D>("Belt/Menu" + i);
+        if (belt[0] == null || belt[1] == null || belt[2] == null) return;
+        const float round = 2.8f, turn = Mathf.PI * 2f / round;
+        c.Image(belt[0], new Shift(1.2f * Sin(t * turn + 1f), 0f, 1.03f));
+        float way = Sin(t * turn);
+        c.Image(belt[1], new Shift(4f * way * (1.4f - 0.4f * way * way), 1.5f * Mathf.Abs(way), 1.03f));
+        c.Image(belt[2], new Shift(-5f * Sin(t * turn + 0.8f), 9f * Sin(t * turn * 2f), 1.05f + 0.03f * Sin(t * turn * 2f + 1f), 80f, -60f));
+    }
+
     static readonly Texture2D[] gods = new Texture2D[3];
 
     /// <summary>Small Gods: tea at the end of a hallway, and somebody's rocket is about to leave. The pictures are the game's own; the numbers are where its rocket and lamp are.</summary>
@@ -1657,6 +1674,20 @@ public static class GameArt
     }
 
     static readonly Texture2D[] fair = new Texture2D[5];
+
+    static readonly Texture2D[] bmx = new Texture2D[3];
+
+    /// <summary>Big Air: a superman and a backflip over the park, in ballpoint, one going up while the other comes down.</summary>
+    static void Flyers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.98f, 0.97f, 0.94f));
+        for (int i = 0; i < bmx.Length; i++) if (bmx[i] == null) bmx[i] = Resources.Load<Texture2D>("Bmx/Menu" + i);
+        foreach (var b in bmx) if (b == null) return;
+        float a = Mathf.PI * 2f * t / 2.4f;
+        c.Image(bmx[0], new Shift(-5f * Sin(a), 4f + 5f * Sin(a + 1.57f), 1.1f));
+        c.Image(bmx[2], new Shift(78f + 7f * Sin(a + 2.2f), 38f - 13f * Sin(a + 0.9f), 0.62f + 0.03f * Sin(a + 2f)));
+        c.Image(bmx[1], new Shift(-14f + 6f * Sin(a), -22f - 11f * Sin(a), 0.86f + 0.03f * Sin(a + 1f)));
+    }
 
     /// <summary>Pop 'Em: a balloon looks from one barrel to the other, then it goes off, and what's left of it goes up. Art/Fair/press.py drew them.</summary>
     static void Poppers(Canvas c, float t)
