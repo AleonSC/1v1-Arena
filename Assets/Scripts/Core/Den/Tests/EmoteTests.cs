@@ -58,6 +58,42 @@ namespace Den.Tests
         }
 
         [Test]
+        public void SprintingIsAQuickerWalk()
+        {
+            float Far(bool sprints, bool ducks = false, Lens lens = Lens.None)
+            {
+                var p = Room(out var g);
+                g.At = new Vector2(-0.6f, 0.4f); g.Lens = lens;
+                g.Ducks = ducks; Run(p, g, 0.5f);
+                g.Sprints = sprints;
+                Run(p, g, 0.3f, Vector2.right); // up to speed
+                Vector2 from = g.At;
+                Run(p, g, 0.2f, Vector2.right);
+                return (g.At - from).magnitude;
+            }
+            Assert.AreEqual(Guest.SprintPace, Far(true) / Far(false), 0.05f);
+            Assert.AreEqual(Far(false, true), Far(true, true), 0.001f);
+            Assert.AreEqual(Far(false, false, Lens.Eye), Far(true, false, Lens.Eye), 0.001f);
+        }
+
+        [Test]
+        public void SprintingToASeatGetsThemThereSooner()
+        {
+            float Takes(bool sprints)
+            {
+                var p = Room(out var g);
+                g.At = Floor.Mat; g.Sprints = sprints;
+                g.Go(Use.Seat, 0);
+                float t = 0f;
+                for (; g.Now == Doing.Walking && t < 8f; t += Frame60) g.Step(Frame60, Vector2.zero, p);
+                Assert.AreEqual(Doing.Sitting, g.Now);
+                Assert.Less((g.At - Floor.Seats[0].From).magnitude, 0.1f);
+                return t;
+            }
+            Assert.Less(Takes(true), Takes(false) * 0.85f);
+        }
+
+        [Test]
         public void NobodySitsDownOrFilmsCrouched()
         {
             var p = Room(out var g);

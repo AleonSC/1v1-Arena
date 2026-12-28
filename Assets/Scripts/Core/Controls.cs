@@ -664,6 +664,12 @@ public static class Controls
     /// <summary>Crouching in the living room: C or left Ctrl, player 2's H or numpad 1, or B (circle) on a gamepad. Held. who: as in LocalHeld.</summary>
     public static bool LocalCrouch(int who) => who != 1 && FpsKeyHeld(FpsCrouch0) || who != 0 && FpsKeyHeld(FpsCrouch1) || PadCrouch(who);
 
+    /// <summary>Sprinting in the living room: left Shift, player 2's right Shift or numpad 0, or a press on the left stick. Held. who: as in LocalHeld.</summary>
+    public static bool LocalSprint(int who) => who != 1 && FpsKeyHeld(FpsSprint0) || who != 0 && FpsKeyHeld(FpsJump1) || PadSprint(who);
+
+    /// <summary>The same as InfoPressed, for whoever walks about: on the way somewhere, player 2's right Shift is for sprinting.</summary>
+    public static bool StandingInfoPressed(int who) => who != 1 && FpsKeyPressed(HandBack0) || who != 0 && FpsKeyPressed(HandCancel1) && LocalWalk(who) == Vector2.zero || PadInfoPressed(who);
+
     /// <summary>The wheel with the emotes: T, player 2's P or numpad minus, or X (square) on a gamepad. Held. who: as in LocalHeld.</summary>
     public static bool LocalEmote(int who) => who != 1 && FpsKeyHeld(DenEmote0) || who != 0 && FpsKeyHeld(FpsExtra1) || PadReload(who);
 

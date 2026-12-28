@@ -65,7 +65,7 @@ public partial class GameManager
         if (Emotes.Claps(g.Act) != Emotes.Claps(was)) Sfx.PlayLocal(Sound.Clack, 0.35f, 1.25f + 0.1f * (Emotes.Claps(g.Act) % 2));
     }
 
-    static string HowToGesture(bool padded) => padded ? "Hold B to crouch  ·  Hold X for emotes" : "Hold C to crouch  ·  Hold T for emotes";
+    static string HowToGesture(bool padded) => padded ? "Press the left stick in to sprint  ·  Hold B to crouch  ·  Hold X for emotes" : "Hold Shift to sprint  ·  Hold C to crouch  ·  Hold T for emotes";
 
     /// <summary>Eight names in a ring, and the one they push towards lit up.</summary>
     void DrawWheel(int p, float x, float y, float h)
