@@ -674,7 +674,7 @@ Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it f
   - **Rewind:** the can flies back to where it was 3 seconds ago.
 - Level when time runs out: the next kick wins.
 
-**Big Air (behind your bike, split screen locally):** two BMX bikes in a park with a wall all the way round it, and two minutes to outscore your rival.
+**Big Air (behind your bike, split screen locally):** two BMX bikes in a park with a wall all the way round it, and two minutes to outscore your rival. All of it is a doodle from the back of the class: ballpoint and highlighter on lined paper.
 
 | | Player 1 | Player 2 | Gamepad |
 |---|---|---|---|
@@ -1408,7 +1408,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Art/Tin/` + `Resources/Tin/` — its street, its kids and its menu picture, made by script, and their shaders. [How to change them](Art/Tin/README.md)
 - `Tools/FairPress/` — plays it with two bots and writes down what's drawn, to look at it without Unity
 - `Scenarios/Bmx/` — Big Air. `Sim/` is the game itself (no scene objects, 60 steps a second): `Park.cs` (how high the ground is everywhere, and the rails), `Game.cs` (riding, flying, landing, falling, collisions), `Game.Points.cs`, `Rider.cs`, `Rules.cs` (every number to tune), `Hands.cs`, `Brain.cs` (bot).
-  `BigAir.cs` ties it to the match. `BmxView.cs`, `BmxPark.cs` (ramps, crowd, town), `BmxBike.cs` (bikes and riders, and how they move), `BmxCamera.cs`, `BmxLook.cs` (materials, light), `BmxHud.cs`, `BmxSounds.cs` and `BmxAudio.cs` turn it into picture and sound. All models are made from code; `Resources/Bmx/` has the shaders and the menu picture. Tested in `Tests/`.
+  `BigAir.cs` ties it to the match. `BmxView.cs`, `BmxPark.cs` (ramps, crowd, town), `BmxBike.cs` (bikes and riders, and how they move), `BmxBits.cs` (stars, dust, the dashed line behind a jump), `BmxCamera.cs`, `BmxLook.cs` (pens and highlighters), `BmxStage.cs` (what there is to see, its shadows, and the page it's drawn on), `BmxHud.cs`, `BmxSounds.cs` and `BmxAudio.cs` turn it into picture and sound. All models are made from code; `Resources/Bmx/` has the menu picture and the two shaders: `BmxInk.shader` finds out what is where, `BmxPage.shader` draws the doodle from that. Tested in `Tests/`.
 - `Scenarios/Handoff/` — The Handoff. `Sim/` is the game itself (no scene objects): `Rules.cs` (points, times, how often it comes, what they can say), `Deal.cs` (what both of them do), `Brain.cs` (bot, and what it remembers), `Scene.cs` (who stands where, the cases, the camera), `Online.cs`.
   `Handoff.cs` ties it to the match; `BridgeView.cs` (what happens), `BridgeLook.cs` (models, materials, fog), `BridgeHud.cs`, `BridgeSounds.cs` and `BridgeAudio.cs` turn it into picture and sound. The players are the kids of the living room, in their own clothes: `Core/Den/Sim/Stance.Bridge.cs` has their poses. Tested in `Tests/`.
 - `Art/Handoff/` + `Resources/Handoff/` — its bridge, briefcase, moth and pictures, made in Blender by script, and their shaders. [How to change them](Art/Handoff/README.md)

@@ -4,34 +4,33 @@ using UnityEngine;
 
 namespace Bmx
 {
-    /// <summary>The park as it is seen, made from the numbers in Sim/Park.cs, with a crowd on the deck and a town around it.</summary>
+    /// <summary>The park as it is seen, made from the numbers in Sim/Park.cs, with a crowd of stick
+    /// figures on the deck and a town around it.</summary>
     public sealed class BmxPark
     {
         static readonly Color Wood = new Color(0.80f, 0.60f, 0.38f), Pale = new Color(0.90f, 0.76f, 0.55f), Grey = new Color(0.62f, 0.60f, 0.58f), Pipe = new Color(0.78f, 0.80f, 0.84f), Dark = new Color(0.17f, 0.17f, 0.21f);
-        static Mesh ground, town;
+        static Mesh ground, town, sky;
         static Mesh[] crowds;
 
         const int Groups = 5;
         readonly Transform[] crowd = new Transform[Groups];
-        readonly Transform light, star;
-        readonly GameObject gold;
+        readonly Transform star;
+        readonly BmxStage stage;
         float cheer, time;
 
-        public BmxPark(Transform parent)
+        public BmxPark(Transform parent, BmxStage stage)
         {
             if (ground == null) ground = Ground();
             if (town == null) town = Town();
+            if (sky == null) sky = Sky();
             if (crowds == null) { crowds = new Mesh[Groups]; for (int i = 0; i < Groups; i++) crowds[i] = Crowd(i); }
-            BmxLook.Put(parent, ground, BmxLook.World, "Park");
-            BmxLook.Put(parent, town, BmxLook.Still, "Town", false);
-            for (int i = 0; i < Groups; i++) crowd[i] = BmxLook.Put(parent, crowds[i], BmxLook.Still, "Crowd").transform;
-
-            gold = new GameObject("Gold spot");
-            gold.transform.SetParent(parent, false);
-            light = Make.Glow(PrimitiveType.Cylinder, gold.transform, new Vector3(0f, 7f, 0f), new Vector3(3.4f, 7f, 3.4f), UI.Alpha(BmxLook.Gold, 0.13f), "Gold light").transform;
-            Make.Glow(PrimitiveType.Cylinder, gold.transform, new Vector3(0f, 7f, 0f), new Vector3(1.7f, 7f, 1.7f), UI.Alpha(BmxLook.Gold, 0.16f), "Gold core");
-            star = BmxLook.Put(gold.transform, Star(), BmxLook.Still, "Star", false).transform;
-            gold.SetActive(false);
+            this.stage = stage;
+            stage.Put(parent, ground, Ink.Park, "Park");
+            stage.Put(parent, town, Ink.Town, "Town", false, false);
+            stage.Put(parent, sky, Ink.Pen, "Sky", false, false);
+            for (int i = 0; i < Groups; i++) crowd[i] = stage.Put(parent, crowds[i], Ink.Pen, "Crowd", false, false);
+            star = stage.Put(parent, Star(), Ink.Gold, "Star", false, false);
+            star.gameObject.SetActive(false);
         }
 
         public void Cheer(float much) => cheer = Mathf.Max(cheer, much);
@@ -46,13 +45,13 @@ namespace Bmx
                 crowd[i].localPosition = new Vector3(0f, hop * (0.03f + 0.34f * Mathf.Clamp01(cheer * (1.2f - 0.1f * i))), 0f);
             }
             bool on = game.Hot > Spot.None && game.Hot < Spot.Count;
-            if (gold.activeSelf != on) gold.SetActive(on);
+            if (star.gameObject.activeSelf != on) star.gameObject.SetActive(on);
+            float blink = game.HotLeft < 3f ? 0.5f + 0.5f * Mathf.Sin(time * 14f) : 1f;
+            stage.Gold = on ? new Vector2((float)game.Hot, blink) : new Vector2(-1f, 0f);
             if (!on) return;
-            gold.transform.localPosition = Park.Middle(game.Hot);
-            float fade = Mathf.Clamp01(game.HotLeft / 3f), blink = fade < 1f ? 0.55f + 0.45f * Mathf.Sin(time * 14f) : 1f;
-            light.localScale = new Vector3(3.4f * blink, 7f, 3.4f * blink);
-            star.localPosition = new Vector3(0f, 6.4f + 0.25f * Mathf.Sin(time * 2.4f), 0f);
+            star.localPosition = Park.Middle(game.Hot) + Vector3.up * (4.2f + 0.25f * Mathf.Sin(time * 2.4f));
             star.localRotation = Quaternion.Euler(0f, time * 110f, 0f);
+            star.localScale = Vector3.one * 1.5f;
         }
 
         // ---------------------------------------------------------------- the ramps
@@ -227,34 +226,117 @@ namespace Bmx
             return s.Plate(Vector3.zero, Quaternion.identity, outline, 0.22f, BmxLook.Lit(BmxLook.Gold)).Build("Bmx star");
         }
 
+        /// <summary>One stroke of the pen.</summary>
+        static void Stroke(Sculpt s, float thick, params Vector3[] at)
+        {
+            var r = new float[at.Length];
+            for (int i = 0; i < r.Length; i++) r[i] = thick;
+            s.Tube(at, r, BmxLook.Pen, 4);
+        }
+
         static Mesh Crowd(int group)
         {
             var s = new Sculpt(100 + group);
-            var skins = new[] { new Color(0.95f, 0.78f, 0.64f), new Color(0.80f, 0.58f, 0.42f), new Color(0.55f, 0.37f, 0.26f), new Color(0.36f, 0.24f, 0.18f) };
             for (int i = group; i < 150; i += Groups)
             {
                 if (i % 13 == 4) continue; // gaps
                 var at = Round((i + s.Range(-0.3f, 0.3f)) / 150f, s.Range(1.3f, 3.1f), out var inward);
                 at.y = Park.Rim;
-                float tall = s.Range(0.86f, 1.06f);
-                var shirt = Color.HSVToRGB(s.Range(0f, 1f), s.Range(0.35f, 0.8f), s.Range(0.55f, 0.98f));
-                Color skin = skins[(int)s.Range(0f, 3.99f)], hair = Make.Shade(new Color(0.42f, 0.28f, 0.18f), s.Range(0.3f, 1.7f)), legs = s.Chance(0.6f) ? new Color(0.20f, 0.26f, 0.42f) : new Color(0.20f, 0.20f, 0.22f);
+                float tall = s.Range(0.82f, 1.12f), lean = s.Range(-0.08f, 0.08f);
+                const float thick = 0.026f;
                 var side = Vector3.Cross(Vector3.up, inward);
-                Vector3 P(float x, float y, float z) => at + (side * x + Vector3.up * y + inward * z) * tall;
+                Vector3 P(float x, float y) => at + (side * (x + lean * y) + Vector3.up * y) * tall;
+                Stroke(s, thick, P(-0.17f, 0f), P(0f, 0.75f), P(0.17f, 0f));
+                Stroke(s, thick, P(0f, 0.75f), P(0f, 1.38f));
                 for (int k = -1; k <= 1; k += 2)
                 {
-                    s.Tube(new[] { P(k * 0.10f, 0f, 0f), P(k * 0.09f, 0.82f, 0f) }, new[] { 0.07f, 0.09f }, legs, 5);
-                    bool up = s.Chance(0.5f);
-                    var hand = up ? P(k * s.Range(0.2f, 0.4f), 1.95f, 0.1f) : P(k * 0.16f, 1.08f, 0.24f);
-                    var elbow = up ? P(k * 0.33f, 1.60f, 0.06f) : P(k * 0.30f, 1.10f, 0.02f);
-                    s.Tube(new[] { P(k * 0.20f, 1.38f, 0f), elbow, hand }, new[] { 0.055f, 0.05f, 0.04f }, shirt, 5, 1f, default, skin);
-                    s.Blob(hand, Vector3.one * 0.055f, skin, null, 6, 4);
+                    if (s.Chance(0.6f)) Stroke(s, thick, P(0f, 1.24f), P(k * 0.26f, 1.45f), P(k * s.Range(0.22f, 0.46f), 1.95f));
+                    else Stroke(s, thick, P(0f, 1.24f), P(k * 0.30f, 1.02f), P(k * 0.14f, 0.86f));
                 }
-                s.Tube(new[] { P(0f, 0.78f, 0f), P(0f, 1.15f, 0f), P(0f, 1.44f, 0f) }, new[] { 0.15f, 0.17f, 0.15f }, shirt, 8, 0.65f, inward);
-                s.Blob(P(0f, 1.63f, 0.01f), new Vector3(0.11f, 0.135f, 0.12f), skin, null, 8, 6);
-                s.Blob(P(0f, 1.68f, -0.025f), new Vector3(0.12f, 0.12f, 0.12f), hair, null, 8, 5);
+                var head = new Vector3[11];
+                for (int k = 0; k < 11; k++) { float a = Mathf.PI * 2f * k / 10f; head[k] = P(Mathf.Sin(a) * 0.17f, 1.55f - Mathf.Cos(a) * 0.17f); }
+                Stroke(s, thick, head);
+                int hair = (int)s.Range(0f, 5.99f);
+                if (hair == 0) for (int k = -2; k <= 2; k++) Stroke(s, thick, P(k * 0.07f, 1.70f), P(k * 0.11f, 1.88f)); // standing on end
+                else if (hair == 1) Stroke(s, thick, P(-0.18f, 1.66f), P(0.18f, 1.66f), P(0.34f, 1.63f)); // a cap
+                else if (hair == 2) for (int k = -1; k <= 1; k += 2) Stroke(s, thick, P(k * 0.16f, 1.62f), P(k * 0.27f, 1.50f), P(k * 0.23f, 1.32f)); // plaits
+                if (i % 11 == 7)
+                {
+                    // Somebody has made a sign
+                    Stroke(s, thick, P(0.4f, 1.6f), P(0.4f, 2.2f));
+                    Stroke(s, thick, P(0.05f, 2.2f), P(0.75f, 2.2f), P(0.75f, 2.65f), P(0.05f, 2.65f), P(0.05f, 2.2f));
+                    Stroke(s, thick, P(0.18f, 2.52f), P(0.32f, 2.34f), P(0.62f, 2.54f)); // a tick
+                }
             }
             return s.Build("Bmx crowd " + group);
+        }
+
+        /// <summary>What else came to mind in that lesson, up where the sky would be.</summary>
+        static Mesh Sky()
+        {
+            var s = new Sculpt(77);
+            const float Far = 330f, Thick = 0.75f;
+            // A sheet of paper to draw on, up there: which way, and how high
+            System.Func<float, float, Vector3> On(float turn, float high)
+            {
+                var d = Quaternion.Euler(-high, turn, 0f) * Vector3.forward;
+                Vector3 x = Vector3.Cross(Vector3.up, d).normalized, y = Vector3.Cross(d, x);
+                return (a, b) => (d * Far) + x * a + y * b;
+            }
+            void Curve(System.Func<float, float, Vector3> on, System.Func<float, Vector2> f, int n = 24)
+            {
+                var p = new Vector3[n + 1];
+                for (int i = 0; i <= n; i++) { var v = f(i / (float)n); p[i] = on(v.x, v.y); }
+                Stroke(s, Thick, p);
+            }
+            static Vector2 Ring(float t, float r, float x = 0f, float y = 0f, float squash = 1f) => new Vector2(x + Mathf.Sin(t * Mathf.PI * 2f) * r, y + Mathf.Cos(t * Mathf.PI * 2f) * r * squash);
+
+            // The sun, in sunglasses
+            float sunTurn = Mathf.Atan2(BmxLook.Sun.x, BmxLook.Sun.z) * Mathf.Rad2Deg;
+            var sun = On(sunTurn, 27f);
+            Curve(sun, t => Ring(t, 24f));
+            for (int i = 0; i < 14; i++) { float a = i / 14f, l = i % 2 == 0 ? 45f : 38f; Stroke(s, Thick, sun(Ring(a, 30f).x, Ring(a, 30f).y), sun(Ring(a, l).x, Ring(a, l).y)); }
+            for (int k = -1; k <= 1; k += 2) for (int f = 0; f < 5; f++) { float y = 9f - f * 2.2f, w = 8f - f * 0.9f; Stroke(s, Thick * 1.4f, sun(k * 9f - w, y), sun(k * 9f + w, y)); }
+            Stroke(s, Thick, sun(-22f, 9f), sun(22f, 9f));
+            Curve(sun, t => new Vector2(Mathf.Lerp(-11f, 11f, t), -9f - 6f * Mathf.Sin(t * Mathf.PI)), 10);
+
+            // Clouds
+            for (int i = 0; i < 9; i++)
+            {
+                var c = On(i * 40f + s.Range(-9f, 9f) + 12f, s.Range(17f, 34f));
+                float w = s.Range(22f, 40f);
+                int humps = 3 + i % 2;
+                Curve(c, t => { float a = t * humps, k = a - Mathf.Floor(Mathf.Min(a, humps - 0.001f)); return new Vector2((t - 0.5f) * 2f * w, Mathf.Sin(k * Mathf.PI) * (8f + 5f * Mathf.Sin(t * Mathf.PI)) + 5f * Mathf.Sin(t * Mathf.PI)); }, humps * 9);
+                Curve(c, t => new Vector2((t - 0.5f) * 2f * w, -1.5f * Mathf.Sin(t * Mathf.PI)), 6);
+            }
+
+            // A paper plane, and where it has been
+            var plane = On(18f, 21f);
+            Stroke(s, Thick, plane(-14f, -5f), plane(20f, 9f), plane(-10f, 11f), plane(-4f, 1f), plane(20f, 9f), plane(-6f, -9f), plane(-4f, 1f));
+            for (int i = 0; i < 15; i++)
+            {
+                Vector2 At(float t) { float a = t * 7.2f; return new Vector2(-20f - 78f * t + 15f * Mathf.Sin(a), -6f + 12f * Mathf.Cos(a) - 8f * t); }
+                Vector2 p = At(i / 15f), q = At((i + 0.55f) / 15f);
+                Stroke(s, Thick, plane(p.x, p.y), plane(q.x, q.y));
+            }
+
+            // Somebody up there has come to watch
+            var ship = On(151f, 26f);
+            Curve(ship, t => Ring(t, 26f, 0f, 0f, 0.28f));
+            Curve(ship, t => new Vector2(Mathf.Lerp(-13f, 13f, t), 5f + 13f * Mathf.Sin(t * Mathf.PI)), 12);
+            Curve(ship, t => Ring(t, 4.5f, 0f, 10f, 1.2f), 10);
+            for (int k = -1; k <= 1; k += 2) { Stroke(s, Thick * 1.5f, ship(k * 1.6f, 11.5f), ship(k * 2.2f, 9.5f)); Stroke(s, Thick, ship(k * 9f, -8f), ship(k * 17f, -40f)); }
+            for (int k = -2; k <= 2; k++) Curve(ship, t => Ring(t, 1.6f, k * 9f, -1f), 6);
+
+            // Birds, and a rocket
+            for (int i = 0; i < 7; i++) { var b = On(262f + i * 4.5f, 24f + 4f * Mathf.Sin(i * 2.1f)); Stroke(s, Thick, b(-6f, 3f), b(-3f, 5f), b(0f, 0f), b(3f, 5f), b(6f, 3f)); }
+            var rocket = On(236f, 30f);
+            Vector3 R(float x, float y) => rocket(x * 0.86f + y * 0.5f, y * 0.86f - x * 0.5f);
+            Stroke(s, Thick, R(-6f, -16f), R(-7f, 8f), R(0f, 24f), R(7f, 8f), R(6f, -16f), R(-6f, -16f));
+            Curve((a, b) => R(a, b), t => Ring(t, 3.2f, 0f, 5f), 10);
+            for (int k = -1; k <= 1; k += 2) Stroke(s, Thick, R(k * 6.5f, -6f), R(k * 13f, -20f), R(k * 6f, -15f));
+            Stroke(s, Thick, R(-5f, -18f), R(-3f, -30f), R(0f, -22f), R(3f, -34f), R(5f, -18f));
+            return s.Build("Bmx sky");
         }
 
         static Mesh Town()

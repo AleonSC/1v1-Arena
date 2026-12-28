@@ -1661,10 +1661,10 @@ public static class GameArt
 
     static readonly Texture2D[] bmx = new Texture2D[3];
 
-    /// <summary>Big Air: a superman and a backflip over the box, one going up while the other comes down.</summary>
+    /// <summary>Big Air: a superman and a backflip over the park, in ballpoint, one going up while the other comes down.</summary>
     static void Flyers(Canvas c, float t)
     {
-        c.Box(0f, 0f, 900f, 900f, new Color(0.45f, 0.62f, 0.86f));
+        c.Box(0f, 0f, 900f, 900f, new Color(0.98f, 0.97f, 0.94f));
         for (int i = 0; i < bmx.Length; i++) if (bmx[i] == null) bmx[i] = Resources.Load<Texture2D>("Bmx/Menu" + i);
         foreach (var b in bmx) if (b == null) return;
         float a = Mathf.PI * 2f * t / 2.4f;

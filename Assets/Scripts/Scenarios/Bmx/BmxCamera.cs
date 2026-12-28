@@ -7,22 +7,25 @@ namespace Bmx
     public sealed class BmxCamera
     {
         readonly int player;
-        readonly PostFx post;
+        readonly BmxPage page;
         Vector3 back, eye, look;
-        float yaw, wide = 62f, intro, far = 4.6f, high = 1.9f, tour;
+        float yaw, wide = 62f, intro, far = 4.6f, high = 1.9f, tour, hurt;
         bool placed;
 
         public readonly Camera Camera;
 
-        public BmxCamera(Transform parent, int player)
+        public BmxCamera(Transform parent, BmxStage stage, int player)
         {
             this.player = player;
-            Camera = Make.Cam(parent, "Camera " + (player + 1), new Color(0.93f, 0.80f, 0.66f));
+            var go = new GameObject("Camera " + (player + 1));
+            go.transform.SetParent(parent, false);
+            Camera = go.AddComponent<Camera>();
+            Camera.clearFlags = CameraClearFlags.SolidColor; Camera.backgroundColor = BmxLook.Paper;
+            Camera.cullingMask = 0; Camera.allowHDR = Camera.allowMSAA = false; // the page draws all of it
             Camera.nearClipPlane = 0.1f; Camera.farClipPlane = 700f;
             Camera.gameObject.AddComponent<PlayerView>().Player = player;
-            post = Camera.GetComponent<PostFx>();
-            post.Set(0.45f, 0.92f, 0.24f, 1.12f, 0.16f);
-            post.Occlusion = 0.5f;
+            page = Camera.gameObject.AddComponent<BmxPage>();
+            page.Stage = stage;
         }
 
         public void Reset() { placed = false; intro = 0f; }
@@ -40,6 +43,7 @@ namespace Bmx
                 float a = (tour + player * 180f) * Mathf.Deg2Rad;
                 eye = new Vector3(Mathf.Sin(a) * 27f, 8.5f, Mathf.Cos(a) * 18f); look = new Vector3(0f, 0.6f, 0f);
                 placed = false; intro = 0f;
+                page.Rush = page.Hurt = 0f;
                 Set(58f, aspect);
                 return;
             }
@@ -68,8 +72,10 @@ namespace Bmx
             var aim = at + Vector3.up * 0.85f - back * (r.State == State.Air ? 0.2f : 1.4f) + Vector3.down * (r.State == State.Air && r.Wall ? Mathf.Min(1.5f, over * 0.3f) : 0f);
             look = placed ? Vector3.Lerp(look, aim, Ease(18f, dt)) : aim;
             wide = Mathf.Lerp(wide, 58f + 11f * speed, Ease(3f, dt));
+            hurt = Mathf.MoveTowards(hurt, 0f, dt * 1.1f);
             placed = true;
-            post.Rush = Mathf.Clamp01(speed - 0.72f) * 0.9f;
+            page.Rush = Mathf.Clamp01((speed - 0.70f) * 5f);
+            page.Hurt = hurt;
             Set(wide, aspect);
         }
 
@@ -81,6 +87,8 @@ namespace Bmx
             Camera.fieldOfView = Mathf.Min(100f, 2f * Mathf.Atan(Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad) * shape) * Mathf.Rad2Deg);
         }
 
+        /// <summary>The red pen.</summary>
+        public void Hurt() => hurt = 1f;
         public void Shake(float much) => Fx.Shake(Camera, much);
     }
 }

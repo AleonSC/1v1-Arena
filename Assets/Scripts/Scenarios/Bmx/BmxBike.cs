@@ -29,13 +29,15 @@ namespace Bmx
 
         public Transform Root => root;
         public Vector3 Middle { get; private set; }
+        /// <summary>The middle of the back wheel: what the line behind it is drawn with.</summary>
+        public Vector3 Hub => rear.position;
 
-        public BmxBike(Transform parent, int player)
+        public BmxBike(Transform parent, BmxStage stage, int player)
         {
             this.player = player;
             if (wheel == null) { wheel = Wheel(); crank = Cranks(); }
             for (int i = 0; i < 9; i++) if (meshes[player, i] == null) meshes[player, i] = Part(i, player);
-            Transform Put(Transform to, Mesh m, string name) => BmxLook.Put(to, m, BmxLook.Still, name).transform;
+            Transform Put(Transform to, Mesh m, string name) => stage.Put(to, m, player == 0 ? Ink.Red : Ink.Blue, name, true);
             Transform Group(Transform to, string name) { var t = new GameObject(name).transform; t.SetParent(to, false); return t; }
             root = Group(parent, "Rider " + (player + 1));
             bike = Group(root, "Bike");

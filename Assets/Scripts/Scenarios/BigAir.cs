@@ -40,7 +40,6 @@ public class BigAir : Scenario
     };
     public override float TimeLimit => Rules.Seconds;
     public override bool BuiltByJoiner => true;
-    public override float ShadowDistance => 70f;
 
     const int Kept = 14, Each = 10, Header = 6; // events sent along each time, in case a snapshot gets lost
     const int Ahead = 24; // joiner: how many steps it may ride on by itself
@@ -106,6 +105,8 @@ public class BigAir : Scenario
 
         if (!joiner && game.Over && IsPlaying && Time.timeScale > 0f && (ending += Time.unscaledDeltaTime) >= Ending) DeclareWinner(game.Winner);
     }
+
+    void OnDestroy() => view?.Free();
 
     void Read(int p)
     {
