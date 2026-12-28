@@ -40,11 +40,12 @@ namespace Den.Sim
             Keep(ref at, ref look, fov, aspect, Bedroom);
         }
 
-        /// <summary>The bedroom for whoever arranges it: from right under the ceiling, to see the floor between the things on it.</summary>
+        /// <summary>The bedroom for whoever arranges it: from right under the ceiling, to see the floor between the things on it. It stands further
+        /// back than the gap would let it: the walls go on that far (Shell.Beyond).</summary>
         public static void Above(float aspect, out Vector3 at, out Vector3 look, out float fov)
         {
             float mid = (Floor.BedLeft + Floor.BedRight) / 2f;
-            at = new Vector3(mid, Floor.BedTall - Under + 0.5f * (Longer - 1f), Floor.BedNear - 1.45f * Wider);
+            at = new Vector3(mid, Floor.BedTall - Under, Floor.BedNear - 1.45f * Wider);
             look = new Vector3(mid, 0.10f, Floor.BedNear + 1.15f * Longer);
             fov = Mathf.Clamp(2f * Mathf.Atan(0.92f / aspect) * Mathf.Rad2Deg, 48f, 78f);
         }
