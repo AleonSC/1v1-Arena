@@ -10,7 +10,7 @@ namespace Loops
     /// <summary>What can be heard aboard.</summary>
     public enum LoopsNoise
     {
-        Clock, Brushes, Vibes, Whistle, Strings, Brass, // the tune: one more of them in every other loop, all of them 20 seconds long
+        Clock, Brushes, Vibes, Whistle, Strings, Brass, // the tune: one more of them in every other loop, all of them LoopsMusic.Seconds long
         Hum, Fire, Tank, Crank, Float, Scribble, // these go on and on
         Step, Tap, Grab, Release, Door, Shut, Bridge, Lift, Drop, Free, Shove, Hit, Fall, Climb, Flare, Burn, Bonk, Off, On, Back, Start, Tick, Escape, Won, Lost, TimeUp,
         Count
@@ -167,12 +167,13 @@ namespace Loops
     }
 
     /// <summary>
-    /// The tune. Eight bars at 96 to the minute are 20 seconds, exactly one loop. It is in layers, like everything else here: a clock and
+    /// The tune. Eight bars at 96 to the minute are 20 seconds, exactly half a loop. It is in layers, like everything else here: a clock and
     /// a bass to begin with, and the more of them there are aboard, the more play along.
     /// </summary>
     sealed class LoopsMusic
     {
-        const int Rate = 22050, Length = Rate * 20;
+        public const int Seconds = 20;
+        const int Rate = 22050, Length = Rate * Seconds;
         const float Beat = 0.625f;
 
         static readonly int[][] Walk =
@@ -321,7 +322,7 @@ namespace Loops
             {
                 float k = t / (seconds - 0.12f), fast = k >= 1f ? 0f : (float)Math.Sin(Math.PI * k); fast = 0.5f + 5.5f * fast * fast;
                 far += fast / Synth.Rate;
-                float at = (20f - far) * Rate; int i = (int)at; float part = at - i; i = (i % Length + Length) % Length;
+                float at = (Seconds - far) * Rate; int i = (int)at; float part = at - i; i = (i % Length + Length) % Length;
                 if (((int)(t * Synth.Rate) & 31) == 0) f.Tune(500 + 900 * fast, 1.3f);
                 f.Run(hiss.Next());
                 float flutter = 0.85f + 0.15f * Synth.Sin(t * 19f);

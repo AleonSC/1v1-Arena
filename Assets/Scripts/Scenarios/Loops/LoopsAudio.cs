@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Loops
 {
     /// <summary>
-    /// The sound of the ship. Each machine makes its own from the game. The tune is as long as the loop and starts with it, and the
+    /// The sound of the ship. Each machine makes its own from the game. The tune is half as long as the loop and starts with it, and the
     /// more of them there are, the more instruments play. Split screen has two pairs of ears and one pair of speakers, so each player
     /// is heard from their own side then.
     /// </summary>
@@ -200,12 +200,12 @@ namespace Loops
             sang = song;
         }
 
-        /// <summary>It always is where the loop is.</summary>
+        /// <summary>It always is where the loop is, and goes round twice in each.</summary>
         void Tune(Voyage v, LoopsView view, bool started, float t)
         {
             bool over = v.Over, again = over && v.Escaped && v.Since > LoopsTour.Second; // for whoever is still there it just goes on
-            float at = again ? v.Since - LoopsTour.Second : t % Rules.Loop, level = Sfx.MusicOff ? 0f : 0.42f * Sfx.MusicVolume * (Time.timeScale > 0f ? 1f : MusicPaused);
-            if (!started) { at = clock % Rules.Loop; level *= 0.6f; }
+            float at = again ? v.Since - LoopsTour.Second : t % LoopsMusic.Seconds, level = Sfx.MusicOff ? 0f : 0.42f * Sfx.MusicVolume * (Time.timeScale > 0f ? 1f : MusicPaused);
+            if (!started) { at = clock % LoopsMusic.Seconds; level *= 0.6f; }
             if (over && !again) level *= Mathf.Clamp01(1f - v.Since * 2f);
             bool back = v.Phase == Phase.Rewind;
             bool jump = over != wasOver && !over;
@@ -217,7 +217,7 @@ namespace Loops
                 tune[i].Set(plays ? level * (1f - 0.35f * view.Floats) : 0f, v.Hurried ? 3f : 1f, 0f, 14f);
                 if (!tune[i].Playing || v.Hurried) continue;
                 float off = Mathf.Abs(tune[i].At - at);
-                if (jump || Mathf.Min(off, Rules.Loop - off) > 0.12f) tune[i].At = at;
+                if (jump || Mathf.Min(off, LoopsMusic.Seconds - off) > 0.12f) tune[i].At = at;
             }
         }
     }

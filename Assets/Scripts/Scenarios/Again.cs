@@ -4,7 +4,7 @@ using Loops.Sim;
 using UnityEngine;
 
 /// <summary>
-/// Two people on a ship whose last twenty seconds happen over and over. Whatever they do, they do again in every loop that
+/// Two people on a ship whose last forty seconds happen over and over. Whatever they do, they do again in every loop that
 /// follows, while they themselves do something else: hold a door open, and walk through it the next time. Whoever is in the escape
 /// pod first gets away. The rules are in Loops/Sim (numbers in Rules.cs), how it looks in Loops/LoopsView.cs, and the models come
 /// from Art/Loops. This fits it into the arena.
@@ -22,7 +22,7 @@ public class Again : Scenario
         TimeUp = "Whoever got further wins",
         Rules = new[]
         {
-            ("20 seconds", "Then the ship starts again, and your echo does everything you just did. Nothing can stop it."),
+            ("40 seconds", "Then the ship starts again, and your echo does everything you just did. Nothing can stop it."),
             ("Help yourself", "Loop 1: hold the lever. Loop 2: your echo holds it, so run through the door."),
             ("Four in a row", "Lever, plate, shutter, wheel. The line at the top says what to do next."),
             ("Ambush", "Every shove of yours comes back in every loop. Red on the floor: here comes theirs."),
