@@ -161,6 +161,81 @@ namespace Moon.Tests
             }
         }
 
+        /// <summary>Between a ceiling and the roof over it, where nobody has any business.</summary>
+        static bool UnderTheTiles(World w, Vector3 p) => Village.Place.Houses.Any(h => !h.Lofty && h.Roof != RoofKind.Skirt && p.x > h.X && p.x < h.X + h.Wide && p.z > h.Z && p.z < h.Z + h.Deep && p.y > h.Top - 0.1f
+            && w.Ray(p + Vector3.up * 0.3f, p + Vector3.up * 9f, Through.Panels, out var over) && over.Solid.Stuff == Stuff.Tile);
+
+        [Test]
+        public void FromInsideNobodyClimbsThroughTheCeiling()
+        {
+            foreach (var h in Village.Place.Houses.Where(h => !h.Lofty && h.Roof != RoofKind.Skirt))
+                for (int side = 0; side < 4; side++)
+                {
+                    string bays = side == 0 ? h.South : side == 1 ? h.North : side == 2 ? h.West : h.East;
+                    for (int bay = 0; bay < bays.Length; bay++)
+                    {
+                        if (bays[bay] != 'P') continue;
+                        // At a plastered wall from the inside, with everything held that gets one up it
+                        float u = Mathf.Clamp(bay + 0.5f, 0.6f, bays.Length - 0.6f);
+                        var at = new Vector3(h.X + (side < 2 ? u : side == 2 ? 0.6f : h.Wide - 0.6f), h.Floor, h.Z + (side >= 2 ? u : side == 0 ? 0.6f : h.Deep - 0.6f));
+                        var sim = Fight();
+                        var n = sim.Ninjas[0];
+                        if (!sim.World.Free(at, Rules.Tall)) continue;
+                        Put(n, at.x, at.y, at.z, side == 0 ? 180f : side == 1 ? 0f : side == 2 ? -90f : 90f);
+                        for (int go = 0; go < 6; go++)
+                            Run(sim, 0.4f, new Pad { Move = new Vector2(0f, 1f), JumpHeld = true, Jump = true, Dash = go > 3 }, default, () => { Assert.Less(n.Pos.y, h.Top, $"{h.Name}, side {side}, bay {bay}"); return false; });
+                    }
+                }
+        }
+
+        [Test]
+        public void WhateverIsPressedNobodyGoesThroughAWallOrARoof()
+        {
+            var spots = Nav.One.Reached.Select(i => Nav.One.Spots[i]).ToList();
+            for (int seed = 0; seed < 240; seed++)
+            {
+                var random = new System.Random(seed);
+                var sim = Fight(new Kit { First = Tool.Hook });
+                var n = sim.Ninjas[0];
+                Vector3 at = spots[random.Next(spots.Count)];
+                Put(n, at.x, at.y, at.z, random.Next(4) * 90f + random.Next(-8, 9));
+                var pad = new Pad();
+                for (int i = 0; i < 360; i++)
+                {
+                    if (i % 25 == 0)
+                    {
+                        pad = new Pad { Move = new Vector2(random.Next(-1, 2) * 0.5f, random.Next(6) == 0 ? -1f : 1f), JumpHeld = random.Next(3) > 0, Dash = random.Next(2) == 0, Sneak = random.Next(7) == 0 };
+                        n.Pitch = random.Next(-20, 60);
+                        if (random.Next(4) == 0) n.Yaw += random.Next(4) * 90f;
+                    }
+                    pad.Jump = random.Next(14) == 0;
+                    pad.Duck = random.Next(70) == 0;
+                    pad.First = random.Next(90) == 0;
+                    sim.Pads[0] = pad;
+                    Vector3 was = n.Pos + Vector3.up * 0.95f;
+                    bool path = n.Mode == Mode.Path;
+                    sim.Step();
+                    path |= n.Mode == Mode.Path;
+                    if (path) Assert.IsTrue(sim.World.Clear(was, n.Pos + Vector3.up * 0.95f, Through.Panels), $"through something, {n.Way} at {n.Pos}, seed {seed}");
+                    Assert.IsFalse(UnderTheTiles(sim.World, n.Pos), $"under the tiles at {n.Pos}, seed {seed}");
+                }
+            }
+        }
+
+        [Test]
+        public void FromUnderAnEaveItSwingsRoundItEvenAtAPaperWall()
+        {
+            // On the veranda of the tea house, in front of its paper: there's only the beam over the doors to hold on to.
+            var sim = Fight();
+            var n = sim.Ninjas[0];
+            Put(n, 4.6f, 0.44f, -11.2f, 90f);
+            bool round = false;
+            for (int go = 0; go < 4 && !(round && n.Mode == Mode.Ground); go++)
+                Run(sim, 1f, new Pad { Move = new Vector2(0f, 1f), Jump = true, JumpHeld = true }, default, () => { round |= n.Mode == Mode.Path && n.Way == Way.Eave; return round && n.Mode == Mode.Ground; });
+            Assert.IsTrue(round);
+            Assert.Greater(n.Pos.y, 2.8f);
+        }
+
         [Test]
         public void ItLeapsFromPostToPost()
         {
@@ -721,6 +796,22 @@ namespace Moon.Tests
                 if (n.SpotGood) best = Mathf.Max(best, n.Spot.y);
             }
             Assert.Greater(best, 2.5f);
+        }
+
+        [Test]
+        public void ABlinkStaysUnderTheCeiling()
+        {
+            var sim = Fight(new Kit { Ability = Ability.Blink });
+            var n = sim.Ninjas[0];
+            for (float yaw = 0f; yaw < 360f; yaw += 30f)
+                for (float pitch = 0f; pitch < 75f; pitch += 5f)
+                {
+                    // In the tea house, close to the plastered end of a wall
+                    Put(n, 14.6f, 0.5f, -12.6f, yaw);
+                    n.Pitch = pitch;
+                    Run(sim, 0.05f, new Pad { AbilityHeld = true });
+                    if (n.SpotGood) Assert.Less(n.Spot.y, 2.6f, $"yaw {yaw}, pitch {pitch}");
+                }
         }
 
         [Test]

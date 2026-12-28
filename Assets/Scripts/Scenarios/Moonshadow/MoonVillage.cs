@@ -23,7 +23,18 @@ namespace Moon
         readonly float[] swing;
         static readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
         // ---- things
-        sealed class Item { public int Id = -1; public ThingKind Kind; public MoonModel Model; public MoonNinja Double; public float Fell; }
+        sealed class Item
+        {
+            public int Id = -1;
+            public ThingKind Kind;
+            public MoonModel Model;
+            public MoonNinja Double;
+            public float Fell;
+            /// <summary>So that it isn't lost in the dark: a light round it, and a streak behind it while it flies.</summary>
+            public MeshRenderer Halo, Streak;
+            public Vector3 Was, Way;
+            public float Flown;
+        }
         readonly Item[] items = new Item[MoonState.MostThings];
         readonly Dictionary<ThingKind, Stack<MoonModel>> spare = new Dictionary<ThingKind, Stack<MoonModel>>();
         readonly Stack<MoonNinja>[] doubles = { new Stack<MoonNinja>(), new Stack<MoonNinja>() };
@@ -82,7 +93,15 @@ namespace Moon
             moon.shadowBias = 0.03f;
             moon.shadowNormalBias = 0.35f;
 
-            for (int i = 0; i < items.Length; i++) items[i] = new Item();
+            var streak = MoonLook.New("Streak", "MoonGlow");
+            streak.SetFloat("_Shape", 5f);
+            streak.enableInstancing = true;
+            for (int i = 0; i < items.Length; i++)
+            {
+                items[i] = new Item { Halo = MoonLook.Surface("Thing halo", root, MoonLook.Sheet, ring), Streak = MoonLook.Surface("Thing streak", root, MoonLook.Sheet, streak) };
+                items[i].Halo.localBounds = items[i].Streak.localBounds = new Bounds(Vector3.zero, Vector3.one * 1.5f);
+                items[i].Halo.enabled = items[i].Streak.enabled = false;
+            }
             // A cloud looks different from inside one's own.
             for (int p = 0; p < 2; p++) clouds[p] = new Clouds(root, p);
         }
@@ -178,17 +197,20 @@ namespace Moon
 
         // ---------------------------------------------------------------- what is about
 
+        /// <summary>How much larger than life each of them is: the picture is only 216 lines high.</summary>
+        static float Big(ThingKind k) => k == ThingKind.Kunai ? 1.7f : k == ThingKind.Dart ? 2.4f : k == ThingKind.Cracker ? 1.8f : 1.5f;
+
         static string Name(ThingKind k) => k == ThingKind.Kunai ? "Kunai" : k == ThingKind.Dart ? "Dart" : k == ThingKind.Cracker ? "Cracker" : "Spike";
 
         MoonModel Get(ThingKind kind)
         {
             if (spare.TryGetValue(kind, out var left) && left.Count > 0) { var m = left.Pop(); m.Shown = true; return m; }
-            if (kind != ThingKind.Spikes) return MoonLook.Put(Name(kind), root);
+            if (kind != ThingKind.Spikes) { var one = MoonLook.Put(Name(kind), root); one.Root.localScale = Vector3.one * Big(kind); return one; }
             // A handful of them, near each other while they fly
             var holder = new GameObject("Spikes").transform;
             holder.SetParent(root, false);
             var all = new MoonModel(holder);
-            for (int i = 0; i < 11; i++) MoonLook.Put("Spike", holder);
+            for (int i = 0; i < 11; i++) MoonLook.Put("Spike", holder).Root.localScale = Vector3.one * Big(kind);
             return all;
         }
 
@@ -206,6 +228,9 @@ namespace Moon
                     item.Id = t.Id;
                     item.Kind = t.Kind;
                     item.Fell = t.Settled ? 1f : 0f;
+                    item.Was = t.Pos;
+                    item.Way = t.Way;
+                    item.Flown = 0f;
                     if (t.Kind == ThingKind.Double) { item.Double = doubles[t.Owner].Count > 0 ? doubles[t.Owner].Pop() : new MoonNinja(root, t.Owner); item.Double.Shown = true; item.Double.Tint(Make.PlayerColors[t.Owner]); }
                     else item.Model = Get(t.Kind);
                 }
@@ -224,17 +249,63 @@ namespace Moon
                         break;
                     default:
                         // A kunai stuck in something shows most of itself.
-                        item.Model.Root.localPosition = t.Pos - (t.Settled ? t.Way * 0.1f : Vector3.zero);
+                        item.Model.Root.localPosition = t.Pos - (t.Settled ? t.Way * (0.1f * Big(t.Kind)) : Vector3.zero);
                         item.Model.Root.localRotation = Quaternion.LookRotation(t.Way) * Quaternion.Euler(0f, 0f, t.Settled ? t.Id * 60f : t.Age * 900f);
                         break;
                 }
+                if (item.Model != null) Glow(item, t);
             }
             for (; body < MoonLight.Bodies; body++) light.Body(body, Vector3.zero, 0f, null, null);
+        }
+
+        /// <summary>
+        /// The light on something thrown, in the colour of whoever threw it: bright with a streak behind it while it's in the
+        /// air, and slowly up and down where it lies or sticks.
+        /// </summary>
+        void Glow(Item item, in Lying t)
+        {
+            Vector3 step = t.Pos - item.Was;
+            float far = step.magnitude;
+            if (far > 0.001f)
+            {
+                // Sent back by a parry: the streak starts over.
+                if (Vector3.Dot(step, item.Way) < 0f) item.Flown = 0f;
+                item.Way = step / far;
+                item.Flown += far;
+                item.Was = t.Pos;
+            }
+            bool quick = t.Kind == ThingKind.Kunai || t.Kind == ThingKind.Dart, lit = t.Kind == ThingKind.Cracker;
+            Color c = lit ? new Color(1f, 0.6f, 0.25f) : Color.Lerp(Make.PlayerColors[t.Owner], Color.white, 0.3f);
+            float pulse = 0.5f + 0.5f * Mathf.Sin(t.Age * 3.2f + t.Id);
+
+            float size = t.Settled ? t.Kind == ThingKind.Spikes ? 1.7f : 0.6f : lit ? 0.95f : 0.75f, much = t.Settled && !lit ? 0.16f + 0.2f * pulse : 0.7f;
+            Vector3 at = t.Settled ? t.Pos + Vector3.up * (t.Kind == ThingKind.Spikes ? 0.2f : lit ? 0.1f : 0f) - (quick ? t.Way * 0.15f : Vector3.zero) : t.Pos;
+            item.Halo.enabled = true;
+            item.Halo.transform.localPosition = at;
+            item.Halo.transform.localScale = Vector3.one * size;
+            Paint(item.Halo, c, much);
+
+            // What sticks in something starts counting its age again: the streak goes out behind it.
+            float left = !t.Settled ? 1f : quick ? 1f - t.Age / 0.22f : 0f, length = Mathf.Min(item.Flown, quick ? 3.2f : 1.3f) * left;
+            item.Streak.enabled = length > 0.05f;
+            if (length <= 0.05f) return;
+            item.Streak.transform.localPosition = t.Pos - item.Way * (length * 0.5f);
+            item.Streak.transform.localRotation = Quaternion.FromToRotation(Vector3.right, item.Way);
+            item.Streak.transform.localScale = new Vector3(length, quick ? 0.11f : 0.16f, 1f);
+            Paint(item.Streak, c, (quick ? 1.3f : 0.8f) * left);
+        }
+
+        static void Paint(MeshRenderer r, Color c, float much)
+        {
+            block.Clear();
+            block.SetVector(color, new Vector4(c.r, c.g, c.b, much));
+            r.SetPropertyBlock(block);
         }
 
         void Put(Item item)
         {
             item.Id = -1;
+            item.Halo.enabled = item.Streak.enabled = false;
             if (item.Double != null) { item.Double.Shown = false; doubles[item.Double.Who].Push(item.Double); item.Double = null; }
             if (item.Model == null) return;
             item.Model.Shown = false;

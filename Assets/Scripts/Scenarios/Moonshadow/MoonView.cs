@@ -383,7 +383,7 @@ namespace Moon
                 if (f.Mode == Mode.Slide || f.Mode == Mode.WallSlide) Fx.Smoke(root, (f.Mode == Mode.Slide ? f.Pos : f.Pos + Vector3.up * 1.5f - f.Wall * 0.3f) + Vector3.up * 0.08f, Dust, 0.15f, 0.55f, 0.5f, Vector3.up * 0.4f);
             }
             foreach (var t in s.Things)
-                if (t.On && t.Kind == ThingKind.Cracker && t.Age < Rules.FuseTime) Fx.Ember(root, t.Pos + Vector3.up * 0.1f, Spark, 0.09f, 0.25f, Random.insideUnitSphere * 1.4f, 3f);
+                if (t.On && t.Kind == ThingKind.Cracker && t.Age < Rules.FuseTime) Fx.Ember(root, t.Pos + Vector3.up * 0.15f, Spark, 0.15f, 0.3f, Random.insideUnitSphere * 1.8f, 3f);
         }
 
         void Shake(int who, float much)
@@ -458,7 +458,8 @@ namespace Moon
                 case CueKind.Catch: Sparks(c.At, 24, 5f, 2.4f); Shake(0, 0.35f); Shake(1, 0.35f); break;
                 case CueKind.Break: Shine(c.At, false, new Color(1f, 0.35f, 0.25f, 0.6f), 0.3f, 2.4f, 0.34f); Sparks(c.At, 18, 6f, 1.6f); Puff(c.At, 6, 0.6f, 2f, Dust); Shake(c.Who, 0.6f); break;
                 case CueKind.Deflect: Sparks(c.At, 14, 6f, 1.6f); break;
-                case CueKind.KunaiStuck: if (c.Size > 0f) Fx.Sparks(root, c.At, Spark, 5, 2.6f, 0.05f, 0.25f); break;
+                case CueKind.KunaiStuck: Fx.Sparks(root, c.At, Spark, c.Size > 0f ? 9 : 4, 3f, 0.08f, 0.3f); break;
+                case CueKind.SpikesDown: Fx.Sparks(root, c.At + Vector3.up * 0.05f, Pale, 8, 2f, 0.08f, 0.35f); break;
                 case CueKind.Bang:
                     Fx.Sparks(root, c.At + Vector3.up * 0.12f, new Color(1f, 0.62f, 0.28f), 9, 5f, 0.09f, 0.4f);
                     Fx.Smoke(root, c.At + Vector3.up * 0.2f, new Color(0.3f, 0.28f, 0.28f, 0.35f), 0.2f, 0.9f, 1f, Vector3.up * 0.8f);

@@ -173,7 +173,7 @@ namespace Moon.Sim
                 // At a wall: on top of it if that's near, else at its foot.
                 Vector3 inside = p - World.Flat(h.Out) * 0.45f;
                 float y = World.Top(inside.x, inside.z, p.y + 1.7f);
-                if (y > p.y - 0.1f && World.Free(new Vector3(inside.x, y, inside.z), Rules.Tall)) { n.Spot = new Vector3(inside.x, y, inside.z); n.SpotGood = true; return; }
+                if (y > p.y - 0.1f && World.Free(new Vector3(inside.x, y, inside.z), Rules.Tall) && Above(h, inside, y, out _)) { n.Spot = new Vector3(inside.x, y, inside.z); n.SpotGood = true; return; }
             }
             if (hit) p += h.Out * (Mathf.Abs(h.Out.y) < 0.5f ? 0.45f : 0.05f);
             // Down to the floor from there; and nearer, if there's no room.
@@ -181,11 +181,38 @@ namespace Moon.Sim
             {
                 float y = World.Top(p.x, p.z, p.y + 0.3f);
                 var at = new Vector3(p.x, y, p.z);
-                if (y > -3f && p.y - y < 9f && Inside(at) && World.Free(at, Rules.Tall)) { n.Spot = at; n.SpotGood = true; return; }
+                if (y > -3f && p.y - y < 9f && Inside(at) && World.Free(at, Rules.Tall) && World.Clear(p, at + Vector3.up * 0.1f, Through.Lattice)) { n.Spot = at; n.SpotGood = true; return; }
                 p -= look * 0.45f;
                 if ((p - a).sqrMagnitude < 1.5f || Vector3.Dot(p - a, look) < 0f) break;
             }
             n.Spot = p;
+        }
+
+        /// <summary>
+        /// The top of a wall (at height y) can be got to from in front of it, if need be round the edge of a roof, but not through
+        /// a ceiling. edge: where one gets over it, on the wall itself or on the edge of that roof.
+        /// </summary>
+        bool Above(in Hit wall, Vector3 top, float y, out Vector3 edge)
+        {
+            edge = new Vector3(wall.At.x, y, wall.At.z);
+            Vector3 o = World.Flat(wall.Out), foot = wall.At + o * 0.1f;
+            top.y = y + 0.9f;
+            for (float d = 0.3f; d < 1.9f; d += 0.3f)
+            {
+                Vector3 front = wall.At + o * d, over = new Vector3(front.x, top.y, front.z);
+                if (!World.Clear(foot, front, Through.Lattice)) return false;
+                if (!World.Clear(front, over, Through.Lattice) || !World.Clear(over, top, Through.Lattice)) continue;
+                for (float e = d; e > 0.3f; e -= 0.05f)
+                {
+                    Vector3 p = wall.At + o * e;
+                    float high = World.Top(p.x, p.z, top.y);
+                    if (high < wall.At.y) continue;
+                    edge = new Vector3(p.x, high, p.z);
+                    break;
+                }
+                return true;
+            }
+            return false;
         }
 
         static bool Inside(Vector3 p) => Mathf.Abs(p.x) < Village.X - 0.2f && Mathf.Abs(p.z) < Village.Z - 0.2f;
@@ -258,10 +285,10 @@ namespace Moon.Sim
                 {
                     Vector3 inside = h.At - World.Flat(h.Out) * 0.2f;
                     float y = World.Top(inside.x, inside.z, h.At.y + 2.6f);
-                    if (y > h.At.y - 0.1f) { to = new Vector3(h.At.x, y + 0.15f, h.At.z); ledge = true; }
+                    if (y > h.At.y - 0.1f && Above(h, inside, y, out var edge)) { to = edge + Vector3.up * 0.15f; ledge = true; }
                 }
                 else if (h.Out.y > 0f) { to = h.At + Vector3.up * 1f; ledge = true; }
-                n.Reel(to, ledge);
+                n.Reel(to, ledge, World.Flat(-h.Out));
                 Cue(CueKind.HookOut, n.Who, hand, 0f, to);
                 Noise(n.Who, to, Rules.HearRun);
                 return true;

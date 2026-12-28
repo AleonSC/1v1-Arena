@@ -85,7 +85,15 @@ namespace Moon.Sim
         public Vector3 Chest => Pos + Vector3.up * (IsShadow ? 0.15f : Low ? 0.6f : 1.15f);
         public Vector3 Head => Pos + Vector3.up * (IsShadow ? 0.2f : Low ? 0.95f : 1.55f);
         /// <summary>The point the camera looks past: everything that is aimed is aimed from here.</summary>
-        public Vector3 Eye => Pos + Vector3.up * 1.6f + Right * 0.45f;
+        public Vector3 Eye
+        {
+            get
+            {
+                // Beside its head, but never on the other side of a wall.
+                Vector3 head = Pos + Vector3.up * 1.6f;
+                return head + Right * (World.Ray(head, head + Right * 0.6f, Through.Nothing, out var h) ? Mathf.Clamp(h.Far * 0.6f - 0.15f, 0f, 0.45f) : 0.45f);
+            }
+        }
         public bool Low => Mode == Mode.Slide || Mode == Mode.Roll || Sneaking && Mode == Mode.Ground;
         public float Size => IsShadow ? 0.35f : Mode == Mode.Slide || Mode == Mode.Roll ? Rules.Low : Low ? 1.25f : Rules.Tall;
 

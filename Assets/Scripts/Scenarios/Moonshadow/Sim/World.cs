@@ -284,7 +284,7 @@ namespace Moon.Sim
             public float Far;
         }
 
-        /// <summary>A wall ahead, within reach, with a top no higher than most over the feet.</summary>
+        /// <summary>A wall ahead, within reach, with a top no higher than most over the feet, and below whatever is overhead.</summary>
         public bool FindLedge(Vector3 feet, Vector3 way, float reach, float least, float most, out Ledge ledge)
         {
             ledge = default;
@@ -294,6 +294,8 @@ namespace Moon.Sim
                 found = Ray(feet + Vector3.up * y, feet + Vector3.up * y + way * reach, Through.Panels, out wall) && wall.Solid != null
                         && Mathf.Abs(wall.Out.y) < 0.35f && Vector3.Dot(-wall.Out, way) > 0.55f;
             if (!found) return false;
+            // From under a roof there's no getting hold of the top of it.
+            if (Ray(feet + Vector3.up * 0.25f, feet + Vector3.up * (most + 0.3f), Through.Panels, out var over)) most = Mathf.Min(most, over.At.y - feet.y - 0.01f);
             Vector3 inward = Flat(-wall.Out);
             for (float d = 0.06f; d <= 0.32f; d += 0.08f)
             {
@@ -305,7 +307,7 @@ namespace Moon.Sim
                 // A thin one: you come down behind it.
                 if (at < y - 0.5f) { s = wall.At + inward * 0.12f; at = y; }
                 s.y = at;
-                if (!Free(s, Rules.Low)) return false;
+                if (!Free(s, Rules.Tall)) return false;
                 ledge = new Ledge { Lip = new Vector3(wall.At.x, y, wall.At.z), Stand = s, In = inward, High = y - feet.y, Far = Mathf.Max(0f, Vector3.Dot(wall.At - feet, inward)) };
                 return true;
             }
@@ -328,7 +330,7 @@ namespace Moon.Sim
                 lip.y = Top(lip.x, lip.z, feet.y + most);
                 s.y = Top(s.x, s.z, feet.y + most + 0.4f);
                 // The way round has to be clear, and so does the top.
-                if (s.y < lip.y - 0.1f || !Free(s, Rules.Low)) return false;
+                if (s.y < lip.y - 0.1f || !Free(s, Rules.Tall)) return false;
                 Vector3 outside = feet - inward * (last + 0.5f);
                 if (!Clear(feet + Vector3.up, outside + Vector3.up, Through.Lattice) || !Clear(outside + Vector3.up, new Vector3(outside.x, lip.y + 1f, outside.z), Through.Lattice)) return false;
                 ledge = new Ledge { Lip = lip, Stand = s, In = inward, High = lip.y - feet.y, Far = last };
