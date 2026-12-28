@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Belt.Sim;
 using NUnit.Framework;
+using Event = Belt.Sim.Event;
 using Is = Belt.Sim.Is;
 using Range = NUnit.Framework.Is;
 

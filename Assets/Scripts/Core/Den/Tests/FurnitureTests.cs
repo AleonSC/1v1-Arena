@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Den.Tests
 {
     /// <summary>Furnishing the bedroom: what fits where, and that nobody ever gets stuck in it.</summary>
-    [NonParallelizable] // there's just one bedroom
+    [Parallelizable(ParallelScope.None)] // there's just one bedroom
     public class FurnitureTests
     {
         const float Frame60 = 1f / 60f;

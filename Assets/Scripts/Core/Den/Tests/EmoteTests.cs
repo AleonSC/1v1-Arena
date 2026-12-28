@@ -1,6 +1,7 @@
 using Den.Sim;
 using NUnit.Framework;
 using UnityEngine;
+using RangeAttribute = NUnit.Framework.RangeAttribute;
 
 namespace Den.Tests
 {

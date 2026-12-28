@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Den.Tests
 {
     /// <summary>The bedroom's walls, wherever they are.</summary>
-    [NonParallelizable]
+    [Parallelizable(ParallelScope.None)]
     public class ShellTests
     {
         static Nest Nest(params string[] has)
