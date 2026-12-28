@@ -26,7 +26,7 @@ namespace Bmx
         readonly int player;
         readonly Transform root, bike, frame, bars, rear, front, cranks, body, chest, head;
         readonly Transform[] thigh = new Transform[2], shin = new Transform[2], shoe = new Transform[2], arm = new Transform[2], fore = new Transform[2];
-        float spun, pedalled, landed, lean, steer, tumble, bent, squat, super, bar, whip, rail, fallen;
+        float spun, pedalled, landed, lean, steer, tumble, bent, squat, super, bar, whip, rail, fallen, stood;
         Vector3 thrown = Vector3.forward;
         Quaternion gaze = Quaternion.identity;
         bool wasDown;
@@ -182,7 +182,7 @@ namespace Bmx
             return to;
         }
 
-        public void Reset() { landed = lean = steer = tumble = bent = squat = super = bar = whip = rail = fallen = 0f; wasDown = false; }
+        public void Reset() { landed = lean = steer = tumble = bent = squat = super = bar = whip = rail = fallen = stood = 0f; wasDown = false; }
 
         public void Land(float hard) => landed = Mathf.Max(landed, hard);
 
@@ -207,9 +207,11 @@ namespace Bmx
             float turning = r.State == State.Ride ? r.Held.Move.x : 0f;
             lean = Mathf.Lerp(lean, turning * Mathf.Clamp01(r.Speed / 9f), Ease(8f, dt)); steer = Mathf.Lerp(steer, turning, Ease(10f, dt));
             spun = Mathf.Repeat(spun + (down ? 0f : r.Speed / WheelR * Mathf.Rad2Deg * dt * (grind ? 0.15f : r.State == State.Ride ? Mathf.Cos(r.Swing * Mathf.Deg2Rad) : 1f)), 360f); // landed backwards: they roll backwards
-            bool pedals = r.State == State.Ride && r.Speed > 0.5f && r.Vel.y > -1.5f && r.Speed < Rules.Sprint * 0.97f && !r.Held.Has(Stick.Jump) && r.Held.Move.y > -0.35f && r.Pos.y < 0.4f;
+            bool hard = r.Held.Has(Stick.Pedal);
+            bool pedals = r.State == State.Ride && r.Speed > 0.5f && r.Vel.y > -1.5f && (hard || r.Speed < Rules.Sprint * 0.97f) && !r.Held.Has(Stick.Jump) && r.Held.Move.y > -0.35f && r.Pos.y < 0.4f;
+            stood = Mathf.MoveTowards(stood, pedals && hard ? 1f : 0f, dt * 5f); // out of the saddle, all their weight on the pedals
             // Otherwise the feet come to rest level
-            pedalled = pedals ? Mathf.Repeat(pedalled + (240f + r.Speed * 20f) * dt, 360f) : Mathf.LerpAngle(pedalled, pedalled > 90f && pedalled < 270f ? 180f : 0f, Ease(12f, dt));
+            pedalled = pedals ? Mathf.Repeat(pedalled + (240f + r.Speed * 20f) * (1f + 0.45f * stood) * dt, 360f) : Mathf.LerpAngle(pedalled, pedalled > 90f && pedalled < 270f ? 180f : 0f, Ease(12f, dt));
             bent = Mathf.Lerp(bent, grind ? 0.62f : air ? 0.34f + 0.3f * Mathf.Clamp01(Mathf.Abs(r.FlipV) / 300f) : r.Held.Has(Stick.Jump) ? r.Crouch * 0.85f : 0.12f, Ease(14f, dt));
             squat = Mathf.MoveTowards(squat, Mathf.Max(bent, landed), dt * 9f);
             super = Mathf.MoveTowards(super, r.Stretch, dt / Rules.Reach);
@@ -223,7 +225,14 @@ namespace Bmx
             float fall = Mathf.SmoothStep(0f, 1f, fallen);
 
             // ---- the bike
-            var tilt = Quaternion.AngleAxis(-lean * 17f, Vector3.forward);
+            // Pedalling hard the bike rocks from side to side. A bunny hop: front wheel first, then the back one comes up after it and the nose dips
+            float rock = Mathf.Sin(pedalled * Mathf.Deg2Rad) * stood, nose = 0f;
+            if (air && r.Bunny)
+            {
+                float k = Mathf.Clamp01((r.AirTime + late) / Mathf.Min(0.9f, r.AirLong));
+                nose = Mathf.Sin(k * Mathf.PI * 2f) * (k < 0.5f ? 30f : 11f);
+            }
+            var tilt = Quaternion.AngleAxis(-lean * 17f + rock * 5f, Vector3.forward) * Quaternion.AngleAxis(-nose, Vector3.right);
             bike.localPosition = Vector3.zero; bike.localRotation = tilt;
             if (fall > 0f)
             {
@@ -244,6 +253,7 @@ namespace Bmx
             var neck = Vector3.Lerp(new Vector3(0f, 1.42f, 0.10f), new Vector3(0f, 1.16f, 0.06f), squat);
             hips += new Vector3(0f, 0.16f * feet, -0.04f * feet); neck += new Vector3(0f, 0.10f * feet + 0.06f * hands, -0.06f * hands);
             hips = Vector3.Lerp(hips, new Vector3(0f, 1.26f, -0.72f), far); neck = Vector3.Lerp(neck, new Vector3(0f, 1.34f, -0.24f), far);
+            hips += new Vector3(rock * 0.08f, 0.07f * stood, 0.16f * stood); neck += new Vector3(rock * 0.11f, 0.02f * stood, 0.07f * stood); // the bike goes from side to side below them
             if (pedals) hips += new Vector3(0.025f * Mathf.Sin(pedalled * Mathf.Deg2Rad), 0.02f * Mathf.Cos(pedalled * 2f * Mathf.Deg2Rad), 0f);
             var look = air ? Quaternion.AngleAxis(Mathf.Clamp(r.SpinV * 0.10f, -42f, 42f), Vector3.up) * Quaternion.AngleAxis(Mathf.Clamp(-r.FlipV * 0.06f, -26f, 26f) + 12f, Vector3.right)
                 : Quaternion.AngleAxis(steer * 24f, Vector3.up) * Quaternion.AngleAxis(6f, Vector3.right);

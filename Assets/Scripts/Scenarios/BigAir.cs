@@ -32,6 +32,8 @@ public class BigAir : Scenario
             new Briefing.Binding("Steer, in the air: spin", "[A] [D]", "[Left] [Right]", "[Left stick]"),
             new Briefing.Binding("Sprint, in the air: frontflip", "[W]", "[Up]", "[Left stick] up"),
             new Briefing.Binding("Brake, in the air: backflip", "[S]", "[Down]", "[Left stick] down"),
+            new Briefing.Binding("Pedal harder", "Hold [Left Shift]", "Hold [Period]", "Hold [RT]"),
+            new Briefing.Binding("Bunny hop", "[E]", "[Slash]", "[RB]"),
             new Briefing.Binding("Crouch, let go to jump", "Hold [Space]", "Hold [Right Shift]", "Hold [A]"),
             new Briefing.Binding("Barspin", "[F]", "[J]", "[X]"),
             new Briefing.Binding("Tailwhip", "[G]", "[K]", "[Y]"),
@@ -111,7 +113,7 @@ public class BigAir : Scenario
     void Read(int p)
     {
         var b = Controls.LocalBike(Controls.SoloMachine ? -1 : p);
-        hands[p].Read(b.Move, (b.Jump ? Stick.Jump : 0) | (b.Bars ? Stick.Bars : 0) | (b.Whip ? Stick.Whip : 0) | (b.Super ? Stick.Super : 0));
+        hands[p].Read(b.Move, (b.Jump ? Stick.Jump : 0) | (b.Bars ? Stick.Bars : 0) | (b.Whip ? Stick.Whip : 0) | (b.Super ? Stick.Super : 0) | (b.Pedal ? Stick.Pedal : 0) | (b.Hop ? Stick.Hop : 0));
     }
 
     /// <summary>The game keeps its own clock, and waits for whoever is still in the air at the end of it.</summary>

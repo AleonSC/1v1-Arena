@@ -77,6 +77,7 @@ namespace Bmx.Sim
             float off = Mathf.DeltaAngle(me.Yaw, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg);
             s.Move.x = Mathf.Clamp(off / 14f, -1f, 1f);
             s.Move.y = Mathf.Abs(off) < 30f ? Mathf.Lerp(0f, 1f, skill * 2f) : Mathf.Abs(off) > 95f && me.Speed > 7f ? -1f : 0f;
+            if (Mathf.Abs(off) < 30f && skill > (there ? 0.4f : 0.75f)) s.Buttons |= Stick.Pedal; // the run-up; the best of them all the way there
             if (there)
             {
                 if (l.Hop) { float left = (l.To - flat).magnitude; if (left < 3.6f && left > 1.4f && Mathf.Abs(off) < 10f) s.Buttons |= left > 2.4f ? Stick.Jump : 0; }
