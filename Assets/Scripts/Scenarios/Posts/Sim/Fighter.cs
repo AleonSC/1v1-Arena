@@ -3,21 +3,23 @@ using UnityEngine;
 namespace Posts.Sim
 {
     /// <summary>What somebody is up to. Blocking isn't one of them: that is Stand or Dodge, with the arms up.</summary>
-    public enum Act { Stand, Dodge, Hop, Blow, Hurt, Wobble, Out }
+    public enum Act { Stand, Dodge, Hop, Blow, Hurt, Out }
 
     /// <summary>What two hands ask for in one step. The sticks: x to their right, y up.</summary>
     public struct Stick
     {
-        /// <summary>Length ≤ 1. Where the body goes while Dodge is held, and where the arms go, whatever else is held.</summary>
+        /// <summary>Length ≤ 1. Where the body goes, if Dodge is held as well, and where the arms go, whatever else is held.</summary>
         public Vector2 Move, Arms;
-        /// <summary>Held. High and Low make the next punch a hook, or a kick. Fake makes another blow out of the one that is coming, and with Dodge a punch that only pretends.</summary>
-        public bool Left, Right, High, Low, Fake, Dodge;
+        /// <summary>Held. High and Low make the next punch a hook, or a kick. Fake makes another blow out of the one that is coming. With Test a punch only pretends.</summary>
+        public bool Left, Right, High, Low, Fake, Dodge, Test;
 
         /// <summary>To a side: a punch from there. Down: a kick. Up: a little of everything.</summary>
         public bool Block => Arms.sqrMagnitude >= Rules.Push * Rules.Push;
-        public int Buttons => (Left ? 1 : 0) | (Right ? 2 : 0) | (High ? 4 : 0) | (Low ? 8 : 0) | (Fake ? 16 : 0) | (Dodge ? 32 : 0);
-        public const int All = 63;
-        public static Stick From(Vector2 move, Vector2 arms, int buttons) => new Stick { Move = move, Arms = arms, Left = (buttons & 1) != 0, Right = (buttons & 2) != 0, High = (buttons & 4) != 0, Low = (buttons & 8) != 0, Fake = (buttons & 16) != 0, Dodge = (buttons & 32) != 0 };
+        public int Buttons => (Left ? 1 : 0) | (Right ? 2 : 0) | (High ? 4 : 0) | (Low ? 8 : 0) | (Fake ? 16 : 0) | (Dodge ? 32 : 0) | (Test ? 64 : 0);
+        public const int All = 127;
+        public static Stick From(Vector2 move, Vector2 arms, int buttons) => new Stick { Move = move, Arms = arms, Left = (buttons & 1) != 0, Right = (buttons & 2) != 0, High = (buttons & 4) != 0, Low = (buttons & 8) != 0, Fake = (buttons & 16) != 0, Dodge = (buttons & 32) != 0, Test = (buttons & 64) != 0 };
+        /// <summary>Pushed far enough for a dodge.</summary>
+        public bool Bends => Dodge && Move.sqrMagnitude >= Rules.Flick * Rules.Flick;
     }
 
     /// <summary>Numbers written one after the other, and read back in the same order by the same lines.</summary>
@@ -84,10 +86,10 @@ namespace Posts.Sim
 
         /// <summary>How far the body hangs over to the right (x), and, less than 0, how far it is down (y).</summary>
         public Vector2 Lean, LeanVel;
-        /// <summary>How much of the balance is used up, 0 to 1.</summary>
-        public float Strain;
-        /// <summary>The stick has to come back before the next hop.</summary>
-        public bool Sprung;
+        /// <summary>Which way this dodge goes. Length 1.</summary>
+        public Vector2 Way;
+        /// <summary>The stick has to come back before the next dodge.</summary>
+        public bool Spent;
         /// <summary>How long they have been where a blow doesn't get them.</summary>
         public float Away;
 
@@ -152,13 +154,13 @@ namespace Posts.Sim
 
         // ---------------------------------------------------------------- over the network
 
-        public const int Size = 73;
+        public const int Size = 74;
 
         void Pass(ref Tape t)
         {
             int act = (int)Act, by = (int)By, before = (int)Before, buttons = Held.Buttons;
             t.Pass(ref act, 0, (int)Act.Out); t.Pass(ref T); t.Pass(ref Hand, 0, 1); for (int k = 0; k < 4; k++) Limbs[k].Pass(ref t); t.Pass(ref Late); t.Pass(ref Rushed); t.Pass(ref Trick);
-            t.Pass(ref Lean); t.Pass(ref LeanVel); t.Pass(ref Strain); t.Pass(ref Sprung); t.Pass(ref Away); t.Pass(ref Guard); t.Pass(ref Aim);
+            t.Pass(ref Lean); t.Pass(ref LeanVel); t.Pass(ref Way); t.Pass(ref Spent); t.Pass(ref Away); t.Pass(ref Guard); t.Pass(ref Aim);
             t.Pass(ref Loaded, 0, 2); t.Pass(ref LoadLeft); t.Pass(ref Cocked); t.Pass(ref Queued, -1, 7); t.Pass(ref QueuedFor);
             t.Pass(ref by, 0, 2); t.Pass(ref ByHand, 0, 1); t.Pass(ref before, 0, 2); t.Pass(ref BeforeHand, 0, 1); t.Pass(ref SinceBefore); t.Pass(ref Cut); t.Pass(ref Knocked); t.Pass(ref SinceHurt); t.Pass(ref SinceBlock); t.Pass(ref SinceDodge); t.Pass(ref Edge);
             t.Pass(ref Health); t.Pass(ref Breath); t.Pass(ref Won); t.Pass(ref Held.Move); t.Pass(ref Held.Arms); t.Pass(ref buttons, 0, Stick.All);

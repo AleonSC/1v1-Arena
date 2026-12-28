@@ -5,17 +5,17 @@ namespace Posts
 {
     /// <summary>
     /// What is written over it, with the same brush. Along the top what both have left, and how much of a fake out. In each player's own part of the screen what
-    /// they have just done, how much of their balance is used up, how it is played until they have done it once, and what to do
+    /// they have just done, how it is played until they have done it once, and what to do
     /// better, right after it has gone wrong.
     /// </summary>
     public sealed class PostsHud
     {
         // What has been learned at this machine, in whichever round
         static readonly int[] done = new int[2];
-        static readonly int[] told = new int[5];
+        static readonly int[] told = new int[4];
         const int Punch = 1, Dodge = 2, Block = 4, Hook = 8, Kick = 16, Test = 32, Fake = 64;
-        const int DuckHooks = 0, HopKicks = 1, AimBlocks = 2, Tired = 3, Full = 4, Often = 3;
-        static readonly string[] lessons = { "Hooks swing wide: duck", "Hop over kicks", "Block towards the blow", "Off balance: come back up between dodges", null };
+        const int DuckHooks = 0, HopKicks = 1, AimBlocks = 2, Full = 3, Often = 3;
+        static readonly string[] lessons = { "Hooks swing wide: duck", "Hop over kicks", "Block towards the blow", null };
 
         readonly float[] trick = new float[2], ready = { 99f, 99f };
         readonly float[] shown = new float[2], shakes = new float[2], since = { 99f, 99f }, lessonSince = { 99f, 99f };
@@ -66,15 +66,14 @@ namespace Posts
                 case Ev.Hit:
                     shakes[who] = e.M == 1 || kind == Blow.Hook ? 1f : 0.6f;
                     if (e.M == 1) Shout(other, "COUNTER", true);
-                    if (kind == Blow.Hook && f.Held.Dodge && Mathf.Abs(f.Held.Move.x) > 0.5f) Teach(who, DuckHooks);
-                    else if (kind == Blow.Kick && f.Held.Dodge) Teach(who, HopKicks);
+                    if (kind == Blow.Hook && Mathf.Abs(f.Lean.x) > 0.4f) Teach(who, DuckHooks);
+                    else if (kind == Blow.Kick && f.Lean.magnitude > 0.4f) Teach(who, HopKicks);
                     break;
                 case Ev.Block:
                     if (e.M == (int)Went.Aimed) Shout(who, "PERFECT BLOCK", true);
                     else { shakes[who] = Mathf.Max(shakes[who], 0.3f); if (e.M == (int)Went.Wrong) Teach(who, AimBlocks); }
                     break;
                 case Ev.Miss: if (e.M == 1) Shout(who, kind == Blow.Hook ? "DUCKED" : kind == Blow.Kick ? "OVER IT" : "SLIPPED", true); break;
-                case Ev.Wobble: Shout(who, "OFF BALANCE", false); Shout(other, "THEY'RE SWAYING", true); Teach(who, Tired); break;
                 case Ev.Sudden: sudden = 0f; break;
                 case Ev.Out: end = e.N < 0 ? "TIME" : "K.O."; break;
                 case Ev.Won: over = 0f; if (g.Winner < 0) end = "DRAW"; break;
@@ -165,21 +164,10 @@ namespace Posts
             var f = g.F[p];
             bool half = w < 1300f;
             if (since[p] < 1.1f) Banner(half ? w / 2f : w * 0.74f, half ? 800f : 430f, shout[p], half ? 40 : 50, good[p] ? PostsLook.Of(p) : PostsLook.Ink, since[p], 1.1f);
-            if (f.Strain > 0.15f || f.Act == Act.Wobble) Balance(f, w / 2f);
             if (!Mine(p) || p == 1 && Bot.Active) return;
             float stays = lesson[p] == Full ? 4.5f : 2.6f;
             if (lessonSince[p] < stays) Line(lessons[lesson[p]] ?? "Fake out: punch, then hold " + Key(p, "Shift", "Right Ctrl", "RT") + " and press another attack", w / 2f, Mathf.Clamp01((stays - lessonSince[p]) * 3f), lesson[p] == Full ? PostsLook.Ink : PostsLook.Seal);
             else if (Help(f, p) is string says) Line(says, w / 2f, 1f, PostsLook.Ink);
-        }
-
-        void Balance(Fighter f, float x)
-        {
-            bool gone = f.Act == Act.Wobble;
-            float much = gone ? 1f - f.T / Rules.WobbleFor : f.Strain;
-            var r = new Rect(x - 120f, UI.H - 196f, 240f, 26f);
-            Stroke(r, 1f, UI.Alpha(PostsLook.Ink, 0.18f), false);
-            Stroke(r, 1f - much, gone || much > 0.7f ? Color.Lerp(PostsLook.Seal, PostsLook.Ink, 0.5f * UI.Pulse(14f)) : PostsLook.Ink, false);
-            UI.Note(new Rect(r.x, r.y - 30f, r.width, 28f), "Balance", 21, PostsLook.Ink, TextAnchor.MiddleCenter);
         }
 
         /// <summary>A line on a strip of paper, at the bottom.</summary>
@@ -221,14 +209,14 @@ namespace Posts
         string Help(Fighter f, int p)
         {
             if (open < 1f || open > 45f) return null;
-            string x = Key(p, "F", "J", "X"), b = Key(p, "H", "L", "B"), dodge = Key(p, "Space", "Right Shift", "LT"), fake = Key(p, "Shift", "Right Ctrl", "RT");
+            string x = Key(p, "F", "J", "X"), b = Key(p, "H", "L", "B"), test = Key(p, "Space and Shift", "Right Shift and Right Ctrl", "LT");
             int d = done[p];
             if ((d & Punch) == 0) return x + " and " + b + " punch";
-            if ((d & Dodge) == 0) return "Hold " + dodge + " and lean with " + Key(p, "W A S D", "the arrows", "the left stick");
+            if ((d & Dodge) == 0) return Key(p, "Hold Space and tap W A S D", "Hold Right Shift and tap an arrow", "Flick the left stick") + " to dodge";
             if ((d & Block) == 0) return "Block with " + Key(p, "W A S D", "the arrows", "the right stick") + ": push to where it comes from";
             if ((d & Hook) == 0) return f.Loaded == 1 ? "Now " + x + " or " + b : Key(p, "T", "I", "Y") + ", then a punch: a hook";
             if ((d & Kick) == 0) return f.Loaded == 2 ? "Now " + x + " or " + b : Key(p, "G", "K", "A") + ", then a punch: a kick";
-            if ((d & Test) == 0) return "Hold " + dodge + " and " + fake + ", then " + x + " or " + b + ": a test jab";
+            if ((d & Test) == 0) return "Hold " + test + ", then " + x + " or " + b + ": a test jab";
             return null;
         }
     }

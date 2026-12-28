@@ -40,8 +40,8 @@ namespace Posts.Sim
         public const float Flash = 0.24f;
 
         // Pretending
-        /// <summary>A test jab starts like any other, and is taken back after this long. What it costs of the balance.</summary>
-        public const float Pull = 0.26f, Testing = 0.03f;
+        /// <summary>A test jab starts like any other, and is taken back after this long.</summary>
+        public const float Pull = 0.26f;
         /// <summary>How much of a fake out it is worth to land one, to not be there, and to block: aimed, and with both arms up. 1 is a whole one.</summary>
         public static readonly float[] Landed = { 0.20f, 0.45f, 0.30f };
         public const float Dodged = 0.34f, Parry = 0.34f, Covered = 0.14f;
@@ -55,8 +55,14 @@ namespace Posts.Sim
         /// <summary>How far the stick has to be over, for a block.</summary>
         public const float Push = 0.5f;
 
-        // Dodging: the body follows the stick on a spring, as in Ricochet
-        public const float LeanSpring = 19f, Again = 0.12f;
+        // Dodging: one push of the stick is one dodge, and the body goes there on a spring
+        /// <summary>How long they stay out of the way before they come back up, and how long after that until the next one.</summary>
+        public const float DodgeFor = 0.5f, Again = 0.2f;
+        /// <summary>How far the stick has to be over for one, and how far back before the next.</summary>
+        public const float Flick = 0.35f, Back = 0.2f;
+        /// <summary>For so long the stick can still make up its mind where to.</summary>
+        public const float Settle = 0.08f;
+        public const float LeanSpring = 19f;
         /// <summary>This far to a side a jab goes past, and this far down everything does that is thrown at the head.</summary>
         public const float Slip = 0.5f, Under = 0.6f;
         /// <summary>Over a kick.</summary>
@@ -68,16 +74,6 @@ namespace Posts.Sim
         public const float Edge = 0.85f, Counter = 1.5f;
         /// <summary>Kicked in the knees of somebody down there, it isn't the shin that is hit.</summary>
         public const float Crouched = 1.5f;
-
-        // Balance, 0 to 1. Once it is all gone they stand there and wave their arms
-        /// <summary>How many seconds of leaning, and of ducking, it takes.</summary>
-        public const float Leaning = 1.6f, Ducking = 1.1f;
-        /// <summary>How much comes back in a second.</summary>
-        public const float Steady = 0.42f;
-        /// <summary>What it costs to throw one, to throw one at nothing, and to be hit by one.</summary>
-        public static readonly float[] Throwing = { 0.05f, 0.10f, 0.10f }, Missing = { 0.08f, 0.22f, 0.22f }, Shaken = { 0.08f, 0.22f, 0.36f };
-        public const float Hopping = 0.16f, Pushed = 0.4f, Midair = 0.35f;
-        public const float WobbleFor = 1.0f, Exposed = 1.25f;
 
         // Falling: how long they hang on to the post
         public const float HangOn = 0.62f, Gravity = 10.5f;

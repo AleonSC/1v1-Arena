@@ -28,8 +28,7 @@ namespace Posts.Sim
         bool fakes; // whether it would make another one out of this blow
         // In between
         float mood;
-        bool covers, sways;
-        float swayTo;
+        bool covers;
 
         public Brain(float skill, int seed) { this.skill = Mathf.Clamp01(skill); dice = new System.Random(seed); }
 
@@ -43,16 +42,14 @@ namespace Posts.Sim
             var me = g.F[who]; var foe = g.F[1 - who];
             var s = new Stick();
             rest -= dt; pause -= dt; since += dt; letGo -= dt;
-            if ((mood -= dt) <= 0f) { mood = Any(0.5f, 1.3f); covers = Chance(By(0.28f, 0.40f)); sways = !covers && me.Strain < 0.4f && Chance(0.35f); swayTo = Chance(0.5f) ? 1f : -1f; }
+            if ((mood -= dt) <= 0f) { mood = Any(0.5f, 1.3f); covers = Chance(By(0.28f, 0.40f)); }
 
             Watch(me, foe);
             bool busy = Defend(me, foe, ref s);
             if (!busy) Attack(me, foe, ref s);
             if (busy || s.Left || s.Right || s.High || s.Low || plan.Count > 0 || me.Act == Act.Blow) return s;
 
-            // Nothing to do: arms up, or a little to and fro
-            if (covers) s.Arms = Vector2.up;
-            else if (sways) { s.Dodge = true; s.Move = new Vector2(swayTo * 0.42f * Mathf.Sin(mood * 6f), 0f); }
+            if (covers) s.Arms = Vector2.up; // nothing to do
             return s;
         }
 
@@ -71,8 +68,7 @@ namespace Posts.Sim
             sees = By(0.27f, 0.13f) + Any(-0.04f, 0.05f) - (l.Kind != Blow.Jab ? 0.05f : 0f);
             var kind = l.Kind;
             if (!Chance(By(0.62f, 0.97f))) kind = (Blow)dice.Next(3); // took it for something else
-            float tired = me.Strain;
-            float dodge = By(0.34f, 0.62f) * Mathf.Clamp01(1.6f - 1.6f * tired), aim = By(0.08f, 0.22f), none = By(0.34f, 0.05f), die = (float)dice.NextDouble();
+            float dodge = By(0.24f, 0.42f), aim = By(0.08f, 0.22f), none = By(0.34f, 0.05f), die = (float)dice.NextDouble();
             reply = die < none ? Reply.None : die < none + dodge ? Reply.Dodge : die < none + dodge + aim ? Reply.Aim : Reply.Block;
             float lands = Rules.Lands[(int)l.Kind];
             if (reply == Reply.Dodge)
@@ -108,7 +104,7 @@ namespace Posts.Sim
             if (reply == Reply.Dodge)
             {
                 s.Dodge = true;
-                s.Move = lean.y > 0f && me.Act != Act.Dodge && me.Act != Act.Hop ? Vector2.zero : lean;
+                s.Move = lean;
             }
             else if (reply != Reply.None) s.Arms = reply == Reply.Aim ? lean : Vector2.up;
             return true;
@@ -118,14 +114,14 @@ namespace Posts.Sim
 
         void Attack(Fighter me, Fighter foe, ref Stick s)
         {
-            if (me.Act == Act.Hurt || me.Act == Act.Wobble) { plan.Clear(); now = -99; return; }
+            if (me.Act == Act.Hurt) { plan.Clear(); now = -99; return; }
             if (fakes && me.CanFake && me.T > By(0.24f, 0.14f) && Instead(me, foe, ref s)) { fakes = false; plan.Clear(); now = -99; rest = Any(0.3f, 0.8f); return; }
-            bool late = foe.Act == Act.Blow && foe.Limbs[foe.Hand].Went != Went.Coming || foe.Act == Act.Wobble || foe.Act == Act.Hurt && foe.T > 0.1f;
+            bool late = foe.Act == Act.Blow && foe.Limbs[foe.Hand].Went != Went.Coming || foe.Act == Act.Hurt && foe.T > 0.1f;
             if (plan.Count == 0 && now == -99)
             {
                 if (me.Act != Act.Stand && me.Act != Act.Dodge && me.Act != Act.Blow) return;
-                if (me.Edge > 0.3f && late && Chance(By(0.04f, 0.45f))) { int h = dice.Next(2) * 3; plan.Enqueue(foe.Act == Act.Wobble || Chance(By(0.1f, 0.35f)) ? 1 + h : h); }
-                else if (rest <= 0f && me.Strain < 0.75f) Choose(foe);
+                if (me.Edge > 0.3f && late && Chance(By(0.04f, 0.45f))) { int h = dice.Next(2) * 3; plan.Enqueue(Chance(By(0.1f, 0.35f)) ? 1 + h : h); }
+                else if (rest <= 0f) Choose(foe);
                 else return;
                 pause = 0f;
             }
@@ -137,7 +133,7 @@ namespace Posts.Sim
             }
             if (now < -3)
             {
-                s.Dodge = s.Fake = true;
+                s.Test = true;
                 if (now == -4) s.Left = true; else s.Right = true;
                 now = -99; pause = 0.05f;
             }

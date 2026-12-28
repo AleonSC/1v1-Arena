@@ -16,7 +16,7 @@ namespace Posts.Sim
         Block,
         /// <summary>Who wasn't there any more. M: 1 if it was close.</summary>
         Miss,
-        Dodge, Hop, Wobble,
+        Dodge, Hop,
         /// <summary>That was it for Who. N as above, or -1 if it was the time.</summary>
         Out,
         /// <summary>Into the lake.</summary>
@@ -65,7 +65,7 @@ namespace Posts.Sim
             Pose();
         }
 
-        static void Breathe(Fighter f, float dt) => f.Breath = Mathf.Repeat(f.Breath + dt * (0.42f + 0.5f * f.Strain), 1f);
+        static void Breathe(Fighter f, float dt) => f.Breath = Mathf.Repeat(f.Breath + dt * 0.42f, 1f);
 
         // ---------------------------------------------------------------- one step
 
@@ -155,7 +155,7 @@ namespace Posts.Sim
                 if (kind != f.Limbs[f.Hand].Kind || hand != f.Hand) { Fake(f, kind, hand); return; }
             }
             if (!left && !right) return;
-            if (s.Fake && s.Dodge) f.Queued = left ? 6 : 7;
+            if (s.Test) f.Queued = left ? 6 : 7;
             else f.Queued = (f.Loaded == 1 ? (int)Blow.Hook : f.Loaded == 2 ? (int)Blow.Kick : (int)Blow.Jab) + (left ? 0 : 3);
             f.QueuedFor = 0f;
             f.Loaded = 0;
@@ -175,25 +175,22 @@ namespace Posts.Sim
             f.Cocked = Vector2.MoveTowards(f.Cocked, f.Ready && !s.Block ? new Vector2(f.Loaded == 1 ? 1f : 0f, f.Loaded == 2 ? 1f : 0f) : Vector2.zero, dt * 9f);
             Breathe(f, dt);
             if (f.Won >= 0f) f.Won += dt;
-            if (!s.Dodge || s.Move.y < 0.3f) f.Sprung = false;
+            if (!s.Dodge || s.Move.sqrMagnitude < Rules.Back * Rules.Back) f.Spent = false;
 
             switch (f.Act)
             {
                 case Act.Stand:
-                    if (s.Dodge && f.SinceDodge > Rules.Again && !Over) { f.Change(Act.Dodge); if (!s.Fake) Tell(Ev.Dodge, f.Who); }
+                    if (s.Bends && !f.Spent && f.SinceDodge > Rules.Again && !Over) Bend(f, s.Move);
                     break;
                 case Act.Dodge:
-                    if (!s.Dodge || Over) { f.Change(Act.Stand); f.SinceDodge = 0f; break; }
-                    if (s.Move.y > 0.6f && Mathf.Abs(s.Move.x) < 0.7f && !f.Sprung)
-                    {
-                        f.Change(Act.Hop);
-                        f.Sprung = true;
-                        f.Strain = Mathf.Min(1f, f.Strain + Rules.Hopping);
-                        Tell(Ev.Hop, f.Who);
-                    }
+                    // On its way to the edge the stick may not have been where it ends up
+                    if (f.T <= Rules.Settle && s.Bends && !Over) Aim(f, s.Move);
+                    f.SinceDodge = 0f;
+                    if (f.Act == Act.Dodge && (f.T >= Rules.DodgeFor || Over)) f.Change(Act.Stand);
                     break;
                 case Act.Hop:
-                    if (f.T >= Rules.HopFor) { f.Change(s.Dodge && !Over ? Act.Dodge : Act.Stand); f.SinceDodge = 0f; }
+                    f.SinceDodge = 0f;
+                    if (f.T >= Rules.HopFor) f.Change(Act.Stand);
                     break;
                 case Act.Blow:
                     if (f.Hitting && f.Limbs[f.Hand].Test && f.T >= Rules.Pull) { BreakOff(f); f.Change(Act.Stand); break; }
@@ -203,17 +200,13 @@ namespace Posts.Sim
                 case Act.Hurt:
                     if (f.T >= Rules.Stuns[(int)f.By]) f.Change(Act.Stand);
                     break;
-                case Act.Wobble:
-                    if (f.T >= Rules.WobbleFor) { f.Change(Act.Stand); f.Strain = 0.4f; }
-                    break;
                 case Act.Out:
                     if (was < -Rules.Water && f.Fallen >= -Rules.Water) Tell(Ev.Splash, f.Who, 0, 0, new Vector3(Poses[f.Who].Heart.x, Rules.Water, Poses[f.Who].Heart.z));
                     f.T = Mathf.Min(f.T, Rules.HangOn + 1.2f); // there is a bottom to the lake
                     break;
             }
 
-            Sway(f, s.Move, dt);
-            if (f.Strain >= 1f && f.Ready && !Over) { f.Change(Act.Wobble); f.Loaded = 0; f.Queued = -1; Tell(Ev.Wobble, f.Who, 0, 0, Poses[f.Who].Heart); }
+            Sway(f, dt);
 
             // The arms
             bool up = s.Block && f.Ready && !Over;
@@ -254,21 +247,34 @@ namespace Posts.Sim
             f.Limbs[hand] = new Limb { Kind = kind, Spot = kind == Blow.Kick ? Stance.Shin(hand) : Stance.Face, Broken = 9f, Test = how == 1 };
             f.Change(Act.Blow);
             f.Hand = hand; f.Late = 0f; f.Queued = -1; f.Rushed = how == 2;
-            f.Strain = Mathf.Min(1f, f.Strain + (how == 1 ? Rules.Testing : Rules.Throwing[(int)kind]));
             Tell(Ev.Throw, f.Who, (int)kind + 3 * hand, how, Poses[f.Who].At[Stance.Fist(kind, hand)]);
         }
 
-        /// <summary>The body goes where the stick is, on a spring, for as long as it can keep its balance.</summary>
-        static void Sway(Fighter f, Vector2 move, float dt)
+        /// <summary>One push, one dodge: it takes as long as it takes, whether the stick is let go or not.</summary>
+        void Bend(Fighter f, Vector2 move)
         {
-            var to = f.Act == Act.Dodge ? Vector2.ClampMagnitude(new Vector2(move.x, Mathf.Min(0f, move.y)), 1f) : Vector2.zero;
+            f.Change(Act.Dodge);
+            f.Spent = true;
+            Aim(f, move);
+            if (f.Act == Act.Dodge) Tell(Ev.Dodge, f.Who);
+        }
+
+        /// <summary>Up is a hop, anywhere else a lean, and always all the way.</summary>
+        void Aim(Fighter f, Vector2 move)
+        {
+            f.Way = move.normalized;
+            if (f.Way.y <= 0.6f || Mathf.Abs(f.Way.x) >= 0.7f) return;
+            f.Change(Act.Hop);
+            Tell(Ev.Hop, f.Who);
+        }
+
+        /// <summary>The body goes to where the dodge is, and back again after it, on a spring.</summary>
+        static void Sway(Fighter f, float dt)
+        {
+            var to = f.Act == Act.Dodge ? Vector2.ClampMagnitude(new Vector2(f.Way.x, Mathf.Min(0f, f.Way.y)), 1f) : Vector2.zero;
             const float w = Rules.LeanSpring;
             f.LeanVel += ((to - f.Lean) * (w * w) - f.LeanVel * (1.7f * w)) * dt; // a little past it, and back
             f.Lean += f.LeanVel * dt;
-            float much = f.Lean.magnitude;
-            if (f.Act == Act.Dodge && much > 0.35f) f.Strain += dt / Mathf.Lerp(Rules.Leaning, Rules.Ducking, f.Low);
-            else if (f.Ready) f.Strain -= dt * Rules.Steady;
-            f.Strain = Mathf.Clamp01(f.Strain);
             f.Away = f.Clear(Blow.Jab) || f.Clear(Blow.Kick) ? f.Away + dt : 0f;
         }
 
@@ -335,7 +341,6 @@ namespace Posts.Sim
             if (went == Went.Air)
             {
                 by.Late = Rules.Whiff[k];
-                by.Strain = Mathf.Min(1f, by.Strain + Rules.Missing[k]);
                 it.Edge = Rules.Edge;
                 Gain(it, Rules.Dodged);
                 Tell(Ev.Miss, it.Who, n, it.Away < Rules.Close ? 1 : 0, at, way);
@@ -344,23 +349,19 @@ namespace Posts.Sim
             float hurts = Rules.Hurts[k];
             if (went != Went.Hit)
             {
-                if (went == Went.Aimed) { by.Late = Rules.Parried; by.Strain = Mathf.Min(1f, by.Strain + Rules.Missing[k]); it.Edge = Rules.Edge; }
+                if (went == Went.Aimed) { by.Late = Rules.Parried; it.Edge = Rules.Edge; }
                 it.Health = Mathf.Max(0f, it.Health - hurts * (went == Went.Aimed ? Rules.Aimed : went == Went.Blocked ? Rules.Block : Rules.Wrong));
-                if (went != Went.Aimed) it.Strain = Mathf.Min(1f, it.Strain + Rules.Shaken[k] * Rules.Pushed);
                 if (went != Went.Wrong) Gain(it, went == Went.Aimed ? Rules.Parry : Rules.Covered);
                 it.SinceBlock = 0f;
                 Stop = Mathf.Max(Stop, went == Went.Aimed ? 4 : 2);
                 Tell(Ev.Block, it.Who, n, (int)went, at, way);
                 return;
             }
-            bool swaying = it.Act == Act.Wobble;
             by.Edge = 0f;
             Gain(by, Rules.Landed[k]);
             if (counter) hurts *= Rules.Counter;
-            if (swaying) hurts *= Rules.Exposed;
             if (l.Kind == Blow.Kick && it.Low > 0.5f) hurts *= Rules.Crouched;
             it.Health = Sudden ? 0f : Mathf.Max(0f, it.Health - hurts);
-            it.Strain = swaying ? 0.35f : Mathf.Min(1f, it.Strain + Rules.Shaken[k] + (it.Act == Act.Hop ? Rules.Midair : 0f));
             // Whatever they were about to do, they aren't any more
             if (it.Act == Act.Blow && it.Limbs[it.Hand].Went == Went.Coming && it.T < Rules.Lands[(int)it.Limbs[it.Hand].Kind]) BreakOff(it);
             it.Knocked = it.Act == Act.Hop ? Mathf.Clamp01(it.T / Rules.HopFor) : 0f;

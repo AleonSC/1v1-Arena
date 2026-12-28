@@ -11,7 +11,7 @@ namespace Posts
 
         readonly int who;
         Vector3 at, to, bump, speed;
-        float shake, near, clock;
+        float shake, clock;
 
         public Vector3 At { get; private set; }
         public Vector3 Right { get; private set; }
@@ -24,7 +24,7 @@ namespace Posts
 
         public PostsEye(int who) { this.who = who; Reset(); }
 
-        public void Reset() { bump = speed = Vector3.zero; shake = near = 0f; at = Vector3.zero; }
+        public void Reset() { bump = speed = Vector3.zero; shake = 0f; at = Vector3.zero; }
 
         /// <summary>Something has landed: it gives way, and trembles.</summary>
         public void Bump(Vector3 way, float trembles) { speed += way; shake = Mathf.Max(shake, trembles); }
@@ -46,8 +46,6 @@ namespace Posts
                 a += new Vector3(0.5f, 0.25f, -0.5f) * out0;
                 b += new Vector3(0f, -0.42f * down, gone == me ? -0.35f * out0 : 0.35f * out0);
             }
-            near = Mathf.Lerp(near, Mathf.Max(me.Strain, foe.Strain) * 0.05f, 1f - Mathf.Exp(-2f * dt));
-            a = Vector3.Lerp(a, b, near);
             if (at == Vector3.zero) { at = a; to = b; }
             float e = 1f - Mathf.Exp(-(over ? 3.2f : 9f) * dt);
             at = Vector3.Lerp(at, a, e); to = Vector3.Lerp(to, b, e);

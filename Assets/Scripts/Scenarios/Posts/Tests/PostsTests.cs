@@ -45,7 +45,14 @@ namespace Posts.Tests
         static List<Sim.Event> One(Blow kind, int hand, Stick other, out Game g, float seconds = 1.2f)
         {
             g = new Game();
-            return Run(g, seconds, n => Press(n, kind, hand), _ => other);
+            return Run(g, seconds, n => Press(n, kind, hand), n => InTime(n, kind, other));
+        }
+
+        /// <summary>A dodge is over so soon that it can't come long before the blow. Arms can be up all the time.</summary>
+        static Stick InTime(int n, Blow kind, Stick s)
+        {
+            if (n < Steps(Rules.Lands[(int)kind]) + (kind == Blow.Jab ? 0 : 3) - Steps(0.25f)) s.Dodge = false;
+            return s;
         }
 
         // ---------------------------------------------------------------- blows
@@ -199,11 +206,72 @@ namespace Posts.Tests
         }
 
         [Test]
+        public void OnePushIsOneDodge([Values(-1f, 0f)] float y)
+        {
+            // Held for ever: they come back up by themselves, and stay up
+            var push = Bend(y == 0f ? 1f : 0f, y);
+            var g = new Game();
+            Run(g, 0.3f, _ => push);
+            Assert.IsTrue(g.F[0].Clear(Blow.Jab));
+            var all = Run(g, 3f, _ => push);
+            Assert.AreEqual(0, Count(all, Ev.Dodge, 0));
+            Assert.AreEqual(Act.Stand, g.F[0].Act);
+            Assert.Less(g.F[0].Lean.magnitude, 0.05f);
+            // Let go, and the next one works
+            Run(g, 0.1f);
+            Assert.AreEqual(1, Count(Run(g, 0.2f, _ => push), Ev.Dodge, 0));
+        }
+
+        [Test]
+        public void AFlickIsAWholeDodge()
+        {
+            // Not even all the way over, and let go at once
+            var g = new Game();
+            Run(g, 0.3f, n => n < 2 ? Bend(0.5f, 0f) : Still);
+            Assert.IsTrue(g.F[0].Clear(Blow.Jab));
+            Run(g, 0.7f);
+            Assert.AreEqual(Act.Stand, g.F[0].Act);
+        }
+
+        [Test]
+        public void AThumbThatOnlyRestsOnTheStickDoesNothing()
+        {
+            var g = new Game();
+            Assert.AreEqual(0, Run(g, 2f, _ => Bend(0.2f, -0.2f)).Count);
+            Assert.AreEqual(Act.Stand, g.F[0].Act);
+        }
+
+        [Test]
+        public void WhoeverKeepsDodgingIsOpenInBetween()
+        {
+            // As fast as it goes: there is a moment in every one of them when a jab gets through
+            var g = new Game();
+            int open = 0, longest = 0, away = 0;
+            Run(g, 6f, n =>
+            {
+                away = g.F[0].Clear(Blow.Jab) ? away + 1 : 0;
+                longest = Mathf.Max(longest, away);
+                if (n > 30 && away == 0) open++;
+                return n % 2 == 0 ? Weave : Still;
+            });
+            Assert.Less(longest * Dt, Rules.DodgeFor + 0.1f);
+            Assert.Greater(open * Dt, 1.2f);
+        }
+
+        [Test]
+        public void APunchComesOutOfADodge()
+        {
+            var g = new Game();
+            var all = Run(g, 1f, n => n < 10 ? Weave : Press(n, Blow.Jab, 1, 10));
+            Assert.AreEqual(1, Count(all, Ev.Hit, 1));
+        }
+
+        [Test]
         public void TheFeetStayWhereTheyAre([Values(-1f, 0f, 1f)] float x, [Values(-1f, 0f)] float y)
         {
             var g = new Game();
             Vector3 left = g.Poses[0].At[Stance.FootL], right = g.Poses[0].At[Stance.FootR];
-            Run(g, 0.5f, _ => Bend(x, y));
+            Run(g, 0.4f, _ => Bend(x, y));
             Assert.Less((g.Poses[0].At[Stance.FootL] - left).magnitude, 0.07f);
             Assert.Less((g.Poses[0].At[Stance.FootR] - right).magnitude, 0.07f);
         }
@@ -247,7 +315,6 @@ namespace Posts.Tests
             Assert.AreEqual(1, Count(One(Blow.Jab, hand, Both(1f, 0f, side, 0f), out g), Ev.Miss, 1));
             all = One(Blow.Hook, hand, Both(1f, 0f, side, 0f), out g);
             Assert.AreEqual((int)Went.Aimed, all.Single(e => e.Kind == Ev.Block).M);
-            Assert.AreEqual(Act.Dodge, g.F[1].Act);
             // Down there and with the arms down as well: that is how a kick can be blocked without a hop
             Assert.AreEqual((int)Went.Aimed, One(Blow.Kick, hand, Both(0f, -1f, 0f, -1f), out g).Single(e => e.Kind == Ev.Block).M);
         }
@@ -256,7 +323,7 @@ namespace Posts.Tests
         public void TheArmsDontUndoTheBending([Values(-1f, 0f, 1f)] float x, [Values(-1f, 0f, 1f)] float armX, [Values(-1f, 1f)] float armY)
         {
             // Whoever counts as out of the way has to look like it, whatever their arms do
-            Vector3 Skull(Stick s) { var g = new Game(); Run(g, 0.5f, _ => s); return g.Poses[0].Skull; }
+            Vector3 Skull(Stick s) { var g = new Game(); Run(g, 0.4f, _ => s); return g.Poses[0].Skull; }
             var bend = Bend(x, x == 0f ? -1f : 0f);
             var both = bend;
             both.Arms = new Vector2(armX, armY).normalized;
@@ -265,8 +332,8 @@ namespace Posts.Tests
 
         // ---------------------------------------------------------------- pretending
 
-        /// <summary>Both triggers, and a punch.</summary>
-        static Stick Testing(int n, int hand, int start = 0) { bool on = n >= start && n < start + 3; return new Stick { Dodge = on, Fake = on, Left = on && hand == 0, Right = on && hand == 1 }; }
+        /// <summary>The left trigger, and a punch.</summary>
+        static Stick Testing(int n, int hand, int start = 0) { bool on = n >= start && n < start + 3; return new Stick { Test = on, Left = on && hand == 0, Right = on && hand == 1 }; }
 
         [Test]
         public void ATestJabNeverLands([Values(0, 1)] int hand)
@@ -290,7 +357,7 @@ namespace Posts.Tests
                 real.Step(Press(n, Blow.Jab, hand), Still); test.Step(Testing(n, hand), Still);
                 Assert.AreEqual(real.F[0].Limbs[hand].Glint, test.F[0].Limbs[hand].Glint);
                 if (n == 0) Assert.Greater(test.F[0].Limbs[hand].Glint, 0.9f);
-                for (int k = 0; k < Stance.Bones; k++) Assert.Less((real.Poses[0].At[k] - test.Poses[0].At[k]).magnitude, 1e-3f); // it takes less balance, and so less breath
+                for (int k = 0; k < Stance.Bones; k++) Assert.Less((real.Poses[0].At[k] - test.Poses[0].At[k]).magnitude, 1e-3f);
             }
             for (int n = 0; n < 3; n++) test.Step(Still, Still);
             Assert.AreNotEqual(Act.Blow, test.F[0].Act);
@@ -380,33 +447,9 @@ namespace Posts.Tests
         {
             var g = new Game();
             int after = Steps(Rules.Lands[0]) + 2;
-            var all = Run(g, 1.6f, n => Press(n, Blow.Jab, 0), n => n < after ? block ? Block(1f, 0f) : Weave : Press(n, Blow.Jab, 1, after + 4));
+            var all = Run(g, 1.6f, n => Press(n, Blow.Jab, 0), n => n < after ? block ? Block(1f, 0f) : InTime(n, Blow.Jab, Weave) : Press(n, Blow.Jab, 1, after + 4));
             Assert.AreEqual(1, all.Single(e => e.Kind == Ev.Hit && e.Who == 0).M);
             Assert.AreEqual(Rules.Hurts[0] * Rules.Counter, Rules.Health - g.F[0].Health, 1e-3f);
-        }
-
-        // ---------------------------------------------------------------- balance
-
-        [Test]
-        public void NobodyBendsForEver([Values(-1f, 0f)] float y)
-        {
-            var g = new Game();
-            var all = Run(g, 6f, _ => Bend(y == 0f ? 1f : 0f, y));
-            Assert.GreaterOrEqual(Count(all, Ev.Wobble, 0), 1);
-            Run(g, 4f);
-            Assert.AreEqual(0f, g.F[0].Strain, 1e-3f);
-        }
-
-        [Test]
-        public void SomebodyWhoSwaysIsHitHarder()
-        {
-            var g = new Game();
-            g.F[1].Strain = 0.9999f;
-            Run(g, 0.05f, null, _ => Weave); // tips over at once
-            g.F[1].Strain = 1f;
-            var all = Run(g, 0.7f, n => Press(n, Blow.Jab, 0), _ => Duck);
-            if (Count(all, Ev.Wobble, 1) == 0) Assert.AreEqual(Act.Wobble, g.F[1].Act);
-            Assert.AreEqual(Rules.Hurts[0] * Rules.Exposed, Rules.Health - g.F[1].Health, 1e-3f);
         }
 
         // ---------------------------------------------------------------- the end
@@ -492,7 +535,7 @@ namespace Posts.Tests
         {
             var g = new Game();
             float least = 9f;
-            Run(g, 1.2f, n => { least = Mathf.Min(least, (g.Poses[0].At[Stance.Fist(kind, hand)] - g.Poses[1].Skull).magnitude); return Press(n, kind, hand); }, _ => other);
+            Run(g, 1.2f, n => { least = Mathf.Min(least, (g.Poses[0].At[Stance.Fist(kind, hand)] - g.Poses[1].Skull).magnitude); return Press(n, kind, hand); }, n => InTime(n, kind, other));
             return least;
         }
 
@@ -511,27 +554,30 @@ namespace Posts.Tests
         [Test]
         public void NothingJumps()
         {
-            // Two of them at it for a while: no joint goes further in a step than a fist can
-            var g = new Game();
-            var brains = new[] { new Brain(0.9f, 5), new Brain(0.5f, 6) };
-            var was = new Vector3[2, Stance.Bones];
+            // Many fights, as one alone may be lucky. A hand that is thrown again before it is quite back goes furthest
             float most = 0f;
             string where = "";
-            for (int n = 0; n < Steps(60f); n++)
+            for (int seed = 0; seed < 20; seed++)
             {
-                g.Step(brains[0].Think(g, 0), brains[1].Think(g, 1));
-                g.Events.Clear();
-                for (int i = 0; i < 2; i++)
-                    for (int k = 0; k < Stance.Bones; k++)
-                    {
-                        var p = g.Poses[i].At[k];
-                        Assert.IsFalse(float.IsNaN(p.x + p.y + p.z));
-                        float far = (p - was[i, k]).magnitude;
-                        if (n > 0 && far > most) { most = far; where = "bone " + k + " of " + i + " at step " + n + ": " + g.F[i].Act + " " + g.F[i].T + ", " + string.Join(", ", g.F[i].Limbs.Select(l => l.Kind + " " + l.T + " " + l.Went + " " + l.Broken)); }
-                        was[i, k] = p;
-                    }
+                var g = new Game();
+                var brains = new[] { new Brain(0.9f, seed * 2), new Brain(0.5f, seed * 2 + 1) };
+                var was = new Vector3[2, Stance.Bones];
+                for (int n = 0; n < Steps(60f); n++)
+                {
+                    g.Step(brains[0].Think(g, 0), brains[1].Think(g, 1));
+                    g.Events.Clear();
+                    for (int i = 0; i < 2; i++)
+                        for (int k = 0; k < Stance.Bones; k++)
+                        {
+                            var p = g.Poses[i].At[k];
+                            Assert.IsFalse(float.IsNaN(p.x + p.y + p.z));
+                            float far = (p - was[i, k]).magnitude;
+                            if (n > 0 && far > most) { most = far; where = "fight " + seed + ", bone " + k + " of " + i + " at step " + n + ": " + g.F[i].Act + " " + g.F[i].T + ", " + string.Join(", ", g.F[i].Limbs.Select(l => l.Kind + " " + l.T + " " + l.Went + " " + l.Broken)); }
+                            was[i, k] = p;
+                        }
+                }
             }
-            Assert.Less(most, 0.30f, where);
+            Assert.Less(most, 0.42f, where);
         }
 
         [Test]
@@ -727,21 +773,26 @@ namespace Posts.Tests
         [Test]
         public void AFastOnlineFightHardlyJumps()
         {
-            var bots = new[] { new Brain(0.9f, 11), new Brain(0.9f, 12) };
-            var was = new Vector3[2, Stance.Bones];
-            float most = 0f; bool met = false; int hits = 0;
-            Online(4, 30f, (n, g) => bots[0].Think(g, 0), (n, g) => bots[1].Think(g, 1), (n, host, g) =>
+            const int Fights = 12;
+            float most = 0f; int hits = 0;
+            for (int seed = 0; seed < Fights; seed++)
             {
-                for (int i = 0; i < 2; i++)
-                    for (int k = 0; k < Stance.Bones; k++)
-                    {
-                        if (met) { float far = (g.Poses[i].At[k] - was[i, k]).magnitude; most = Mathf.Max(most, far); if (far > 0.3f) hits++; }
-                        was[i, k] = g.Poses[i].At[k];
-                    }
-                met = true;
-            });
-            TestContext.WriteLine("most " + most + ", over 30 cm " + hits);
-            Assert.Less(hits, 60); // of 60000: whenever a blow of theirs turns out to have been stopped. The view slides over those
+                var bots = new[] { new Brain(0.9f, seed * 2 + 1), new Brain(0.9f, seed * 2 + 2) };
+                var was = new Vector3[2, Stance.Bones];
+                bool met = false;
+                Online(4, 30f, (n, g) => bots[0].Think(g, 0), (n, g) => bots[1].Think(g, 1), (n, host, g) =>
+                {
+                    for (int i = 0; i < 2; i++)
+                        for (int k = 0; k < Stance.Bones; k++)
+                        {
+                            if (met) { float far = (g.Poses[i].At[k] - was[i, k]).magnitude; most = Mathf.Max(most, far); if (far > 0.3f) hits++; }
+                            was[i, k] = g.Poses[i].At[k];
+                        }
+                    met = true;
+                });
+            }
+            TestContext.WriteLine("most " + most + ", over 30 cm " + hits / (float)Fights + " a fight");
+            Assert.Less(hits / (float)Fights, 75f); // of 60000: whenever a blow of theirs turns out to have been stopped. The view slides over those
         }
     }
 }

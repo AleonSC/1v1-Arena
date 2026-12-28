@@ -60,7 +60,6 @@ namespace Posts
                 case Ev.Miss: Say(Noise.By, e.M == 1 ? 0.95f : 0.5f, kind == Blow.Jab ? 1.15f : 0.85f, other); if (e.M == 1) Say(Noise.Slow, 0.45f); break;
                 case Ev.Dodge: Say(Noise.Sway, 0.4f, own, side); break;
                 case Ev.Hop: Say(Noise.Hop, 0.6f, own, side); break;
-                case Ev.Wobble: Say(Noise.Creak, 0.95f, own, side); break;
                 case Ev.Out: Say(Noise.Gong, 0.95f, 0.8f); Say(Noise.Creak, 0.7f, 0.8f, side); break;
                 case Ev.Splash: Say(Noise.Splash, 1f, 1f, side); break;
                 case Ev.Sudden: Say(Noise.Gong, 0.85f, 1.12f); break;
