@@ -22,7 +22,7 @@ public class PostHaste : Scenario
         {
             ("The flash", "What's about to hit lights up: gold star, or green swirl for a hook. Duck hooks, hop kicks."),
             ("Block", "Push towards the fist, or down for kicks. Up stops a bit of everything."),
-            ("Dodge", "Hold slip and lean: sideways or down for jabs, up to hop. It takes balance."),
+            ("Dodge", "Push and hold: sideways or down for jabs, up to hop. Hooks and kicks catch a lean, kicks a duck."),
             ("Counter", "Hit right after a dodge or an aimed block: it hurts half as much again."),
             ("Fake out", "Hits, dodges and blocks fill the gold bar. Full: swap a blow that's on its way for another."),
         },
@@ -32,10 +32,9 @@ public class PostHaste : Scenario
             new Briefing.Binding("Hook, then punch", "[T]", "[I]", "[Y]"),
             new Briefing.Binding("Kick, then punch", "[G]", "[K]", "[A]"),
             new Briefing.Binding("Block", "[W] [A] [S] [D]", "[Arrows]", "[Right stick]"),
-            new Briefing.Binding("Lean, hop (slip held)", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Slip", "Hold [Space]", "Hold [Right Shift]", "Hold [LT]"),
+            new Briefing.Binding("Dodge", "[Space] + [W] [A] [S] [D]", "[Right Shift] + [Arrows]", "[Left stick]"),
             new Briefing.Binding("Fake out: add another attack", "Hold [Left Shift]", "Hold [Right Ctrl]", "Hold [RT]"),
-            new Briefing.Binding("Test jab: add a punch", "[Space] + [Left Shift]", "[Right Shift] + [Right Ctrl]", "[LT] + [RT]"),
+            new Briefing.Binding("Test jab: add a punch", "[Space] + [Left Shift]", "[Right Shift] + [Right Ctrl]", "Hold [LT]"),
         },
     };
     public override float TimeLimit => Posts.Sim.Rules.Seconds;
@@ -110,7 +109,7 @@ public class PostHaste : Scenario
     void Read(int p)
     {
         var f = Controls.LocalFists(Controls.SoloMachine ? -1 : p);
-        hands[p].Read(new Stick { Move = f.Move, Arms = f.Guard, Left = f.Left, Right = f.Right, High = f.High, Low = f.Low, Fake = f.Fake, Dodge = f.Dodge });
+        hands[p].Read(new Stick { Move = f.Move, Arms = f.Guard, Left = f.Left, Right = f.Right, High = f.High, Low = f.Low, Fake = f.Fake, Dodge = f.Dodge, Test = f.Test });
     }
 
     /// <summary>The clock waits while the end is looked at, and goes on into overtime.</summary>

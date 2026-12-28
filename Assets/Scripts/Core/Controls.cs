@@ -134,12 +134,12 @@ public struct SwordInput
 /// <summary>Somebody who fights with their fists, face to face. All of it is held. See Controls.LocalFists.</summary>
 public struct FistInput
 {
-    /// <summary>Where they bend as long as Dodge is held, and where they block. x = right, y = up. Length ≤ 1.</summary>
+    /// <summary>Where they dodge to if Dodge is held as well, and where they block. x = right, y = up. Length ≤ 1.</summary>
     public Vector2 Move, Guard;
     /// <summary>The two hands, and what makes something bigger of the next punch: a hook, or a kick.</summary>
     public bool Left, Right, High, Low;
-    /// <summary>Another blow instead of this one; with Dodge, a punch that only pretends.</summary>
-    public bool Fake, Dodge;
+    /// <summary>Another blow instead of this one; the stick counts as a dodge; and a punch that only pretends.</summary>
+    public bool Fake, Dodge, Test;
 }
 
 /// <summary>Someone who builds a cube: a hand for the pieces, and what they do to the piece and to the cube. See Controls.LocalCube.</summary>
@@ -231,11 +231,11 @@ public struct PointerEvent
 ///   Gamepad:  right stick points, left stick steps and raises the hand, LT (or LB) shield, RT (or RB, A) lunge
 ///
 /// Post Haste uses Controls.LocalFists(who):
-///   Player 1: W A S D block, or with Space held bend and hop, F and H punch, T and G before it for a hook or a kick, Left Shift fake out
-///   Player 2: Arrows, with Right Shift held bend and hop, J and L punch, I and K before it (or numpad 4 6, 8 5), Right Ctrl (or Enter) fake out
-///   Alone on this machine: one set of keys can block while the other one bends
-///   Gamepad:  right stick blocks, left stick bends and hops while LT (or LB) is held, X and B punch, Y and A before it, RT (or RB) fake out
-///   Everybody: the bending and the fake out button together, and a punch: a test jab
+///   Player 1: W A S D block, or with Space held dodge and hop, F and H punch, T and G before it for a hook or a kick, Left Shift fake out
+///   Player 2: Arrows, with Right Shift held dodge and hop, J and L punch, I and K before it (or numpad 4 6, 8 5), Right Ctrl (or Enter) fake out
+///   Alone on this machine: one set of keys can block while the other one dodges
+///   Gamepad:  right stick blocks, left stick dodges and hops, X and B punch, Y and A before it, RT (or RB) fake out, LT (or LB) and a punch: a test jab
+///   Keys: the dodge and the fake out key together, and a punch: a test jab
 ///
 /// Cube Rage uses Controls.LocalCube(who):
 ///   Player 1: the mouse, left click take and place, right click (or the wheel, Q / E) spin the piece, W A S D turn the cube,
@@ -845,16 +845,19 @@ public static class Controls
             Lean(FpsKeyHeld(FpsJump0), KeyAxis(0), ref input);
             input.Left |= FpsKeyDown(FistLeft0); input.Right |= FpsKeyDown(FistRight0); input.High |= FpsKeyDown(FistHigh0); input.Low |= FpsKeyDown(FistLow0);
             input.Fake |= FpsKeyHeld(FpsSprint0);
+            input.Test |= FpsKeyHeld(FpsSprint0) && FpsKeyHeld(FpsJump0);
         }
         if (who != 0)
         {
             Lean(FpsKeyHeld(FpsJump1), KeyAxis(1), ref input);
             input.Left |= FpsKeyDown(CubeLeft1); input.Right |= FpsKeyDown(CubeRight1); input.High |= FpsKeyDown(CubeUp1); input.Low |= FpsKeyDown(CubeDown1);
             input.Fake |= FpsKeyHeld(FpsFire1);
+            input.Test |= FpsKeyHeld(FpsFire1) && FpsKeyHeld(FpsJump1);
         }
         bool byHand = input.Move != Vector2.zero || input.Guard != Vector2.zero || input.Left || input.Right || input.High || input.Low || input.Fake || input.Dodge;
         Vector2 stick = PadMove(who), arms = PadLook(who);
         input.Move += stick; input.Guard += arms;
+        input.Dodge |= stick != Vector2.zero; // nothing to hold: how far it has to go is up to the game
         bool byPad = PadFists(who, ref input) || stick.sqrMagnitude > 0.1f || arms.sqrMagnitude > 0.1f;
         if (byHand) onPad[who + 1] = false;
         else if (byPad) onPad[who + 1] = true;
@@ -863,7 +866,7 @@ public static class Controls
         return input;
     }
 
-    /// <summary>Four keys for two sticks: they bend as long as that is held, and block otherwise.</summary>
+    /// <summary>Four keys for two sticks: they dodge as long as that is held, and block otherwise.</summary>
     static void Lean(bool held, Vector2 keys, ref FistInput input)
     {
         input.Dodge |= held;
@@ -1414,9 +1417,9 @@ public static class Controls
         if (p == null) return false;
         bool On(ButtonControl b) => b.isPressed || b.wasPressedThisFrame;
         bool left = On(p.buttonWest), right = On(p.buttonEast), high = On(p.buttonNorth), low = On(p.buttonSouth);
-        bool fake = p.rightTrigger.isPressed || p.rightShoulder.isPressed, dodge = p.leftTrigger.isPressed || p.leftShoulder.isPressed;
-        input.Left |= left; input.Right |= right; input.High |= high; input.Low |= low; input.Fake |= fake; input.Dodge |= dodge;
-        return left || right || high || low || fake || dodge;
+        bool fake = p.rightTrigger.isPressed || p.rightShoulder.isPressed, test = p.leftTrigger.isPressed || p.leftShoulder.isPressed;
+        input.Left |= left; input.Right |= right; input.High |= high; input.Low |= low; input.Fake |= fake; input.Test |= test;
+        return left || right || high || low || fake || test;
     }
 
     static void PadCube(int who, ref CubeInput input)

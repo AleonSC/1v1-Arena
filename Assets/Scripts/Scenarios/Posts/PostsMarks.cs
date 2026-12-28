@@ -98,7 +98,6 @@ namespace Posts
                     Ripple(e.At, 1f);
                     break;
                 case Ev.Hop: Ripple(new Vector3(0f, 0f, e.Who == 0 ? -0.5f : 0.5f) * Rules.Gap, 0.35f); break;
-                case Ev.Wobble: Ripple(new Vector3(0f, 0f, e.Who == 0 ? -0.5f : 0.5f) * Rules.Gap, 0.5f); break;
             }
         }
 

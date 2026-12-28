@@ -89,7 +89,7 @@ static class Frames
     {
         switch (what)
         {
-            case "still": case "out": case "sway": return default; // out: one blow is enough. sway: nothing left of their balance
+            case "still": case "out": return default; // out: one blow is enough
             case "jabl": return Press(n, Blow.Jab, 0);
             case "jabr": return Press(n, Blow.Jab, 1);
             case "hookl": return Press(n, Blow.Hook, 0);
@@ -106,7 +106,7 @@ static class Frames
             case "aimd": return Hold(0f, -1f, false);
             case "leanl": return new Stick { Dodge = true, Move = new Vector2(-1f, 0f), Arms = new Vector2(1f, 0f) }; // out of the way, and the arms up as well
             case "low": return new Stick { Dodge = true, Move = new Vector2(0f, -1f), Arms = new Vector2(0f, 1f) };
-            case "test": return new Stick { Dodge = n > 17 && n < 23, Fake = n > 17 && n < 23, Left = n > 19 && n < 23 };
+            case "test": return new Stick { Test = n > 17 && n < 23, Left = n > 19 && n < 23 };
             case "fake": return n < 30 ? Press(n, Blow.Jab, 0) : new Stick { Fake = true, High = n > 32 && n < 36 }; // a left jab turns into a right hook
         }
         throw new ArgumentException("What is " + what + "?");
@@ -127,7 +127,6 @@ static class Frames
         for (int n = 0; n <= steps.Max(); n++)
         {
             Stick a = bots != null ? bots[0].Think(g, 0) : Does(both[0], n), b = bots != null ? bots[1].Think(g, 1) : Does(both[1], n);
-            for (int i = 0; i < 2 && bots == null; i++) if (both[i] == "sway" && n == 20) g.F[i].Strain = 1f;
             int still = g.Stop;
             g.Step(a, b);
             foreach (var e in g.Events)
