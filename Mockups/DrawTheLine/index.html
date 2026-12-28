@@ -33,7 +33,7 @@ button:focus-visible{outline:3px solid #d62839;outline-offset:2px}
   <b id="time">60</b>
   <div><span id="who2">Pencil</span><div class="bar"><i id="ink"></i></div></div>
 </header>
-<main><canvas id="c" aria-label="The sheet of paper"></canvas><button id="rub" hidden>Rub out</button>
+<main><canvas id="c" aria-label="The sheet of paper"></canvas><button id="rub" hidden>Eraser</button>
   <section id="note" aria-live="polite"></section></main>
 <script src="sim.js"></script>
 <script>
@@ -78,7 +78,7 @@ function note(html, ...buttons) {
   for (const [text, f] of buttons) { const b = document.createElement('button'); b.textContent = text; b.onclick = () => { sound(); f(); }; n.lastChild.append(b); }
 }
 const touch = matchMedia('(pointer: coarse)').matches;
-const runHelp = '<p>Get to the folded corner. ' + (touch ? 'Drag to move, hold <b>Rub out</b> to erase pencil.' : '<b>WASD</b> or arrows move, hold <b>Space</b> to rub out pencil.') + '</p><p>Bump the pencil while it draws and the lead snaps.</p>';
+const runHelp = '<p>Get to the folded corner. ' + (touch ? 'Drag to move, hold <b>Eraser</b> to rub out pencil.' : '<b>WASD</b> or arrows move, hold <b>Space</b> to use your eraser.') + '</p><p>Bump the pencil while it draws and the lead snaps.</p>';
 const drawHelp = '<p>Draw with <b>' + (touch ? 'your finger' : 'the mouse') + '</b>.</p><p>Line: a wall. Closed loop: a hole. Scribble: a tangle.</p>';
 function title() {
   begin('demo');
@@ -173,7 +173,18 @@ function doodle(r, col) { // the runner: a pen drawing that comes back a little 
     x.moveTo(0, -24); x.lineTo(-9 + j(4), -17 - a * 6); x.stroke(); x.beginPath(); x.arc(j(5), -35, 8.5, 0, 7); x.fill(); x.stroke(); };
   x.fillStyle = '#fff'; x.strokeStyle = '#fff'; x.lineWidth = 9; body(); x.strokeStyle = col; x.lineWidth = 3.4; body();
   const d = Math.sign(r.vx) * 2.5; x.fillStyle = col; for (const e of [-2.8, 2.8]) { x.beginPath(); x.arc(e + d, -36, 1.5, 0, 7); x.fill(); }
-  if (r.rub) { x.fillStyle = '#f7a3b5'; x.strokeStyle = '#1d2433'; x.lineWidth = 1.5; x.beginPath(); x.rect(5, -12 + Math.sin(g.clock * 40) * 4, 16, 10); x.fill(); x.stroke(); }
+  // The eraser is always in hand, and wears down as it's used.
+  if (g.rubber > 1 && !r.fall) {
+    const w = 11 + g.rubber * .13, swing = r.rub ? Math.sin(g.clock * 34) * 9 : 0;
+    if (r.rub) { x.fillStyle = '#f7a3b544'; x.beginPath(); x.arc(0, 0, R.rubReach, 0, 7); x.fill(); }
+    x.save(); x.translate((r.rub ? 11 : 9) + swing, r.rub ? -6 : -17 + a * 6); x.rotate(r.rub ? .25 : -.3);
+    x.strokeStyle = '#1d2433'; x.lineWidth = 1.6; x.fillStyle = '#f58ba3'; x.beginPath(); x.roundRect(-3, -7, w, 13, 3); x.fill(); x.stroke();
+    x.fillStyle = '#2454d6'; x.fillRect(-2, -6, w * .4, 11); x.restore();
+  }
+  if (r.held && !r.rub && g.rubber > 5 && humanRuns()) {
+    x.font = '26px "Patrick Hand",cursive'; x.textAlign = 'center'; x.lineWidth = 6; x.strokeStyle = '#fff'; x.fillStyle = '#1d2433';
+    const t = touch ? 'Hold Eraser' : 'Hold Space'; x.strokeText(t, 0, -56); x.fillText(t, 0, -56);
+  }
   x.restore();
 }
 function pencil(p, col) {
@@ -224,7 +235,7 @@ function react() {
 }
 function hud() {
   const [a, b] = mode === 'demo' ? ['Runner', 'Pencil'] : turn ? names().reverse() : names();
-  $('who1').textContent = `${a}: ${P.score(g).toFixed(1)} sheets`; $('who2').textContent = g.pen.snapped ? 'Sharpening…' : mode === 'demo' ? b : b + (b === 'You' ? ' draw' : ' draws');
+  $('who1').textContent = `${a}: ${P.score(g).toFixed(1)} sheets, eraser${humanRuns() && !touch ? ' (Space)' : ''}`; $('who2').textContent = g.pen.snapped ? 'Sharpening…' : mode === 'demo' ? b : b + (b === 'You' ? ' draw' : ' draws');
   $('time').textContent = Math.ceil(g.time); $('rubber').style.width = g.rubber + '%'; $('ink').style.width = g.ink + '%';
 }
 function frame(now) {

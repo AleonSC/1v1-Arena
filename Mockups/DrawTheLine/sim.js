@@ -7,8 +7,8 @@ const Paper = (() => {
   const Rules = {
     turn: 60,            // seconds each player gets to run
     speed: 140, body: 9, // the runner
-    rubSlow: .12, rubReach: 20, rubPerUnit: .8, rubBack: 4, rubHole: 40, // the eraser, out of 100
-    penSpeed: 900, ink: .22, inkBack: 28, inkMin: 6, strokeMax: 300,     // the pencil, out of 100
+    rubSlow: .35, rubReach: 28, rubPerUnit: 1, rubBack: 2, rubHole: 40, // the eraser, out of 100
+    penSpeed: 900, ink: .22, inkBack: 40, inkMin: 6, strokeMax: 300,     // the pencil, out of 100
     wallDry: .35, holeDry: .8,                       // the warning before a drawing counts
     wallLife: 16, holeLife: 7, mudLife: 9,           // drawings smudge away
     holeMin: 500, holeMax: 9000, mud: .35, mudReach: 15,
@@ -166,9 +166,10 @@ const Paper = (() => {
     r.mud = g.strokes.some(k => k.kind === 'mud' && k.pts.some(q => dist(r.x, r.y, ...q) < Rules.mudReach));
     const m = Math.hypot(run.x, run.y), v = Rules.speed * (r.rub ? Rules.rubSlow : 1) * (r.mud ? Rules.mud : 1) / Math.max(1, m);
     r.vx = run.x * v; r.vy = run.y * v; r.x += r.vx * dt; r.y += r.vy * dt;
+    r.held = false; // up against pencil that the eraser would get through
     for (let n = 0; n < 2; n++) {
       for (const w of s.walls) block(r, w, 4);
-      for (const k of g.strokes) if (k.kind === 'wall' && k.age > Rules.wallDry) block(r, k.pts, 2);
+      for (const k of g.strokes) if (k.kind === 'wall' && k.age > Rules.wallDry && block(r, k.pts, 2)) r.held = true;
       r.x = Math.max(Rules.body, Math.min(W - Rules.body, r.x)); r.y = Math.max(Rules.body, Math.min(H - Rules.body, r.y));
     }
     if (g.strokes.some(k => k.kind === 'hole' && k.age > Rules.holeDry && inside(r.x, r.y, k.pts))) { r.fall = Rules.fall; g.events.push('fall'); return; }
@@ -176,10 +177,12 @@ const Paper = (() => {
     if (dist(r.x, r.y, ...s.exit) < Rules.exit) { finish(g); g.phase = 'flip'; g.wait = Rules.flip; g.best = 1; g.events.push('flip'); }
   }
   function block(r, line, half) {
+    let hit = false;
     for (let i = 1; i < line.length; i++) {
       const n = near(r.x, r.y, line[i - 1], line[i]), d = dist(r.x, r.y, ...n), min = Rules.body + half;
-      if (d < min && d > 0) { r.x = n[0] + (r.x - n[0]) / d * min; r.y = n[1] + (r.y - n[1]) / d * min; }
+      if (d < min && d > 0) { hit = true; r.x = n[0] + (r.x - n[0]) / d * min; r.y = n[1] + (r.y - n[1]) / d * min; }
     }
+    return hit;
   }
   function erase(g) {
     const r = g.run, out = []; let gone = false;

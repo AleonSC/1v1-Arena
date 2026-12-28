@@ -8,6 +8,6 @@ A playable sketch: both players look at the same sheet of paper. One runs to the
 
 How it works:
 - **The pencil**: a line is a wall, a closed loop is a hole (back to the start), a scribble is a tangle that slows you down. Each takes a moment before it counts, and smudges away later. The lead runs out and comes back.
-- **The runner**: rubs out pencil, but not what's printed. The eraser runs out too. Touch the pencil while it draws and the lead snaps.
+- **The runner**: carries an eraser (hold Space) that rubs out pencil, but not what's printed. It wears down and slowly comes back. Touch the pencil while it draws and the lead snaps.
 - **The same paper**: the runner sees where the pencil is going, so drawing right in front of them is a risk.
 - Both get the same sheets in the same order.
