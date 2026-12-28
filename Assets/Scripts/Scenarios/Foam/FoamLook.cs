@@ -15,6 +15,8 @@ namespace Foam
         public static readonly Vector3 Sun = new Vector3(0.76f, 0.60f, -0.25f);
         /// <summary>How high the grass begins. The mats are as thick as that, and they stand on those at 0. See Art/Foam/base.py.</summary>
         public const float Lawn = -0.03f;
+        /// <summary>Half of a mat, as modelled: models.py and FoamLawn.shader have the same.</summary>
+        public const float MatWide = 1.625f, MatDeep = 1.05f;
 
         // Where things turn round: see Art/Foam/models.py
         public static readonly Vector3 Drum = new Vector3(0f, 0.020f, 0.215f), Trigger = new Vector3(0f, 0.010f, 0.045f), Sprinkler = new Vector3(1.75f, Lawn + 0.13f, 4.62f), Duck = new Vector3(-2.83f, 0.27f, 0.37f);
@@ -145,10 +147,10 @@ namespace Foam
                 if (Any(0f, 1f) > Mathf.Clamp(2.6f / (near + 0.6f), 0.35f, 1f)) continue;
                 float px = x - Pool.x, pz = z - Pool.y;
                 if (px * px + pz * pz < 0.86f * 0.86f) continue;
-                bool mat = Mathf.Abs(x) < 1.31f && Mathf.Abs(Mathf.Abs(z) - 3.1f) < 1.06f;
+                bool mat = Mathf.Abs(x) < MatWide + 0.01f && Mathf.Abs(Mathf.Abs(z) - 3.1f) < MatDeep + 0.01f;
                 if (mat) continue;
                 // It's trodden down next to the mats
-                float edge = Mathf.Max(Mathf.Abs(x) - 1.3f, Mathf.Abs(Mathf.Abs(z) - 3.1f) - 1.05f);
+                float edge = Mathf.Max(Mathf.Abs(x) - MatWide, Mathf.Abs(Mathf.Abs(z) - 3.1f) - MatDeep);
                 float tall = Any(0.040f, 0.080f) * Mathf.Lerp(0.55f, 1f, edge * 3f), half = Any(0.0030f, 0.0055f), yaw = Any(0f, 6.2832f), way = Any(0f, 6.2832f), much = Any(0f, 0.034f);
                 bool stripe = Mathf.Sin((x + 9f) * 5.0671f) > 0f;
                 Color c = (stripe ? light : dark) * Any(0.70f, 1.32f);

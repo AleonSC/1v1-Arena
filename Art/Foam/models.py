@@ -109,7 +109,7 @@ def pole(m):
 
 def mat(m):
     """Foam tiles that hook into each other, as every playroom has. The white parts take the player's colour."""
-    w, d, n = 1.30, 1.05, (4, 3)
+    w, d, n = 1.625, 1.05, (5, 3)
     tx, tz = 2 * w / n[0], 2 * d / n[1]
     def edge(a, b, out):
         """From a to b, with two teeth in it: out says whether they stick out or go in."""
