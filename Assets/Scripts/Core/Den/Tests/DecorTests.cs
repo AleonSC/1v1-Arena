@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Den.Tests
 {
     /// <summary>The lobby's props, moved about in the dev mode.</summary>
-    [NonParallelizable] // there's only one floor
+    [Parallelizable(ParallelScope.None)] // there's only one floor
     public class DecorTests
     {
         static string Resource(string name) => Path.Combine(Application.dataPath, "Resources", "Den", name);
