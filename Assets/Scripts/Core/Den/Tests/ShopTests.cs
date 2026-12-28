@@ -45,6 +45,16 @@ namespace Den.Tests
                     Assert.That(i.Weeks, Is.InRange(1, 6), i.Name);
                     Assert.AreEqual(-1, i.Name.IndexOfAny(new[] { '|', ';', '=' }), i.Name + " can't be saved");
                 }
+            for (int i = 0; i < Furniture.Sold; i++)
+            {
+                var item = Furniture.All[i].Item;
+                sold.Add(item.Name);
+                Assert.AreSame(item, Catalogue.Of(item.Name)); Assert.IsFalse(Catalogue.Find(item.Name, out _, out _), item.Name + " isn't something to wear");
+                Assert.That(item.Price, Is.InRange(1, Savings.Most), item.Name); Assert.IsNotEmpty(item.Blurb, item.Name);
+                Assert.That(item.Weeks, Is.InRange(1, 6), item.Name);
+                Assert.AreEqual(-1, item.Name.IndexOfAny(new[] { '|', ';', '=' }), item.Name + " can't be saved");
+                Assert.AreEqual(item.Name, Catalogue.Name(Catalogue.Homely + i), "or the photos are wrong");
+            }
             foreach (var d in Kitchen.Menu)
             {
                 sold.Add(d.Name);

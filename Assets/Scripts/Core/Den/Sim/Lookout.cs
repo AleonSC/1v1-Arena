@@ -24,16 +24,29 @@ namespace Den.Sim
         /// <summary>The living room's, from there on to the right: at the kitchen's end, or at the wall between.</summary>
         public static Gap Front(float left) => new Gap(left, Floor.Wide, Floor.Tall, -Floor.Deep);
         /// <summary>The bedroom's.</summary>
-        public static readonly Gap Bedroom = new Gap(Floor.BedLeft, Floor.BedRight, Floor.BedTall, Floor.BedNear);
+        public static Gap Bedroom => new Gap(Floor.BedLeft, Floor.BedRight, Floor.BedTall, Floor.BedNear);
+
+        /// <summary>How wide and how deep it is next to what it was at first.</summary>
+        static float Wider => (Floor.BedRight - Floor.BedLeft) / (Floor.BedRight - Sim.Plan.Start.Left);
+        static float Longer => (Floor.BedFar - Floor.BedNear) / (Floor.BedFar - Sim.Plan.Start.Near);
 
         /// <summary>The bedroom from there: low enough that whoever stands right at the front has their feet in the picture. The same picture as Art/Den/look.py bedroom.</summary>
         public static void Bed(float aspect, out Vector3 at, out Vector3 look, out float fov)
         {
             float mid = (Floor.BedLeft + Floor.BedRight) / 2f;
-            at = new Vector3(mid, 1.40f, -7.30f);
-            look = new Vector3(mid, 0.78f, -3.07f);
-            fov = Mathf.Clamp(2f * Mathf.Atan(0.70f / aspect) * Mathf.Rad2Deg, 34f, 70f);
+            at = new Vector3(mid, 1.62f, Floor.BedNear - 2.15f * Wider);
+            look = new Vector3(mid, 0.72f, Floor.BedFar - 0.85f);
+            fov = Mathf.Clamp(2f * Mathf.Atan(0.76f / aspect) * Mathf.Rad2Deg, 34f, 75f);
             Keep(ref at, ref look, fov, aspect, Bedroom);
+        }
+
+        /// <summary>The bedroom for whoever arranges it: from right under the ceiling, to see the floor between the things on it.</summary>
+        public static void Above(float aspect, out Vector3 at, out Vector3 look, out float fov)
+        {
+            float mid = (Floor.BedLeft + Floor.BedRight) / 2f;
+            at = new Vector3(mid, Floor.BedTall - Under + 0.5f * (Longer - 1f), Floor.BedNear - 1.45f * Wider);
+            look = new Vector3(mid, 0.10f, Floor.BedNear + 1.15f * Longer);
+            fov = Mathf.Clamp(2f * Mathf.Atan(0.92f / aspect) * Mathf.Rad2Deg, 48f, 78f);
         }
 
         /// <summary>

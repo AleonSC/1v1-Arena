@@ -23,6 +23,13 @@ There is no main menu: you come home through the front door into a 90s living ro
   - **Speed Chess** (2 minutes) and **Speed Checkers** (90 seconds) have no turns: both move whenever they like, one piece at a time. A move takes a moment to travel and only takes what's still there when it lands, so you can dodge. In Speed Chess there's no check: take the king. In Speed Checkers jumps aren't forced: take every man. When time's up, the bigger army wins.
   - Whoever loses begins the next one. Nobody there? **W** (up) calls a bot over, as good as the difficulty you've set.
 - **The hallway**, next to the nook: on the right is your own room, bare until you furnish it, with your clothes in its **closet**. Press **MY ROOM** or walk in. On the left the bathroom door is ajar, but you can only look in, and your parents' door at the end stays shut.
+- **Your own room** starts out empty. Everything for it comes from the catalogue's last pages: beds, desks, shelves, rugs, lamps, posters, instruments, a telescope and more. What comes out of the parcel finds itself a place.
+  - **Arrange it:** press **Q** (Y, Player 2: right Shift) in there, or the **ARRANGE** button. Pick something with A and D or click on it, move it, **Q** turns it, Space or a click puts it down, and **V** (right stick) stows it in the attic for later. Small things go on top of furniture, signs and posters on the walls.
+  - **Expansions** push out the walls: one makes the room wider, one longer. There's also a **window nook**, a **reading nook** and a **round window** to put into the wall, and **Closet on Wheels** lets you move the closet.
+  - **Use what's in it:** lamps switch on and off, the stereo, guitar and drums make noise, and there's a telescope, a hoop and a teddy.
+  - **Slot cars:** four track sets. Hold Space (Enter, A, RT, the mouse button) for speed and let go before the curves, or you fly off. Race a friend at the same machine or online, or the bot.
+  - **Virtual pets:** the *Pocket Pet* and the *Space Egg* hatch, get hungry, bored and dirty, sleep at night and grow up, also while you're away. How well you look after them decides what they become. They never die, but they do get offended.
+  - The room belongs to the first player at a machine; what player 2 orders goes in there too. Online, visitors see it as you've furnished it and can race and make noise, but not move anything.
 - **The kitchen**, behind the bar on the left: press **KITCHEN** over its doorway or walk in, and open the fridge. Pick a snack and eat it. It helps you in your **next match**, whatever games come up, and until then everybody in the room can see what you had:
 
   | Snack | In your next match | In the room |

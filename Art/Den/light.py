@@ -64,7 +64,7 @@ def build():
         me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), depsgraph=dg); me.name = o.name; o.modifiers.clear(); o.data = me
     eyes = [spot(x, z, y) for x in (-2.4, -1.2, 0, 1.2, 2.4) for z in (-2.2, -1, 0.2, 1.4) for y in (0.5, 1.2, 2.1)] + [spot(x, -2.9, y) for x in (-0.1, 1.4, -1.4) for y in (0.9, 1.5)]
     eyes += [spot(x, z, y) for x in (-3.65, -4.3) for z in (-2.3, -1.1, 0, 1.1, 2.0) for y in (0.5, 1.2, 2.1)] + [kitchen.PLACE @ spot(x, z, y) for x, z, y in ((kitchen.FX + 0.15, -3.2, 0.55), (kitchen.FX + 0.15, -3.2, 1.0), (kitchen.FX + 0.15, -3.2, 1.3), (kitchen.MX + 0.085, -3.3, 1.05), (-1.6, -3.2, 2.0))]
-    eyes += [spot(x, z, y) for x, z in ((-1.4, -3.0), (-1.4, -4.4), (-1.5, -5.2), (-1.4, -6.2), (-2.4, -3.0), (-2.4, -4.9), (-3.4, -4.0), (-4.2, -3.4), (-4.2, -4.4), (-5.0, -3.6)) for y in (0.6, 1.2, 1.7)]
+    eyes += [spot(x, z, y) for x, z in ((-1.4, -3.0), (-1.4, -4.4), (-1.5, -5.2), (-1.4, -6.2), (-2.4, -3.0), (-2.4, -4.9), (-3.4, -4.0), (-4.2, -3.4), (-4.2, -4.4), (-5.0, -3.6), (-5.3, -4.5), (-5.3, -5.9), (-3.8, -5.8), (-2.4, -5.8), (-3.8, -2.9)) for y in (0.6, 1.2, 1.7)]
     whole = {o: o.data.copy() for o in made if o.name.startswith('Curtain')}  # so many folds behind folds that slits would show
     gone = bake.seen([o for o in made if not o.name.startswith('Sky')], eyes)
     for o, me in whole.items(): o.data = me; me.name = o.name

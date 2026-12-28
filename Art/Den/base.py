@@ -24,11 +24,11 @@ WIDE, DEEP, TALL = PLAN['wide'], PLAN['deep'], PLAN['tall']  # half, half, full
 kit.MATERIALS.update({
     'Carpet': ('Carpet', 1.2, 0.04, 0.0), 'Wallpaper': ('Wallpaper', 1.0, 0.16, 0.0), 'Rug': ('Rug', 0.0, 0.05, 0.0), 'Plaid': ('Plaid', 0.55, 0.06, 0.0),
     'Quilt': ('Quilt', 0.0, 0.06, 0.0), 'Decal': ('Decals', 0.0, 0.45, 0.0), 'Paper': ('Posters', 0.0, 0.3, 0.0), 'Print': ('Prints', 0.0, 0.1, 0.0), 'Card': ('Cards', 0.0, 0.35, 0.0),
-    'Page': ('Shop', 0.0, 0.5, 0.0), 'Panel': ('Wood', 0.9, 0.42, 0.0), 'Steel': ('Metal', 0.8, 0.6, 0.85), 'Plastic': ('Smooth', 1.0, 0.55, 0.0), 'Gloss': ('Smooth', 1.0, 0.9, 0.0),
+    'Page': ('Shop', 0.0, 0.5, 0.0), 'Ware': ('Ware', 0.0, 0.5, 0.0), 'Panel': ('Wood', 0.9, 0.42, 0.0), 'Steel': ('Metal', 0.8, 0.6, 0.85), 'Plastic': ('Smooth', 1.0, 0.55, 0.0), 'Gloss': ('Smooth', 1.0, 0.9, 0.0),
     'Rubber': ('Smooth', 1.0, 0.3, 0.0), 'Cloth': ('Fabric', 0.16, 0.06, 0.0), 'Denim': ('Fabric', 0.1, 0.08, 0.0), 'Hair': ('Hair', 0.25, 0.42, 0.0),
     'Screen': ('Smooth', 1.0, 0.9, 0.0), 'Pane': ('Outside', 0.0, 0.9, 0.0), 'Mirror': ('Smooth', 1.0, 1.0, 1.0), 'Shade': ('Fabric', 0.2, 0.05, 0.0),
 })
-PICTURES = ('Page', 'Decal', 'Paper', 'Print', 'Card', 'Rug', 'Quilt')
+PICTURES = ('Page', 'Ware', 'Decal', 'Paper', 'Print', 'Card', 'Rug', 'Quilt')
 
 NEUTRAL = '#808080'  # what the pictures that repeat are painted for
 BLACK, INK, GREY, PUTTY, CREAM, WHITE = '#1b1b1e', '#0e0e10', '#6d6e73', '#b9b1a0', '#e8dfc8', '#f2eee4'
@@ -66,6 +66,14 @@ cells('Decal', ['Switch'], 1728, 1536, 96, 192, 1)
 cells('Decal', ['Tag'], 1824, 1536, 224, 192, 1)
 cells('Card', ['Card%d' % i for i in range(52)] + ['CardBack'], 0, 0, 227, 317, 9)  # rank * 4 + suit, the odd ones black, as in Cards.cs
 
+
+# Ware.png: what's printed on things for the bedroom. Painted by wares.py, at half this size.
+cells('Ware', ['Hamster'], 0, 0, 968, 1374, 1)
+cells('Ware', ['Start'], 968, 0, 1080, 216, 1)
+cells('Ware', ['Check', 'Grid'], 968, 216, 256, 256, 2)
+cells('Ware', ['Board0', 'Board1', 'Board2'], 1480, 216, 189, 256, 3)
+cells('Ware', ['CarA', 'CarB'], 968, 472, 540, 902, 2)
+cells('Ware', ['PetA', 'PetB'], 0, 1374, 512, 674, 2)
 
 # Shop.png, which DenShop.cs and GameManager.DenShop.cs know by heart: a photo of everything in the catalogue, in its order, then the money and the paper.
 cells('Page', ['Photo%d' % i for i in range(24)], 0, 0, 340, 340, 6)
