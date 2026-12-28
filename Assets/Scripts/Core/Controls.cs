@@ -632,11 +632,11 @@ public static class Controls
     static Vector2 swungFrom;
     static bool swinging;
 
-    /// <summary>Turning the view of the living room, in degrees since the last frame: Q and E, the right stick, or a drag with the right or middle mouse button. x: to the right, y: down onto it.</summary>
-    public static Vector2 LocalSwing()
+    /// <summary>Turning the view of the living room, in degrees since the last frame: Q and E, the right stick, or a drag with the right or middle mouse button. x: to the right, y: down onto it. q: false where Q is for something else.</summary>
+    public static Vector2 LocalSwing(bool q = true)
     {
         float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
-        Vector2 stick = PadLook(-1), turn = new Vector2((FpsKeyHeld(HandNext0) ? 1f : 0f) - (FpsKeyHeld(HandBack0) ? 1f : 0f), 0f) * (120f * dt);
+        Vector2 stick = PadLook(-1), turn = new Vector2((FpsKeyHeld(HandNext0) ? 1f : 0f) - (q && FpsKeyHeld(HandBack0) ? 1f : 0f), 0f) * (120f * dt);
         if (stick.sqrMagnitude > 0.04f) turn += new Vector2(stick.x * 140f, -stick.y * 60f) * dt;
         bool held = MouseState(out var pixel, out _, out _) && (AimMouseHeld() || GrabMouseHeld());
         if (held && swinging) { Vector2 drag = (pixel - swungFrom) / Mathf.Max(1, Screen.height); turn += new Vector2(drag.x * 200f, -drag.y * 80f); }

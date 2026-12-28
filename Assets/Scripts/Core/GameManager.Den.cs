@@ -379,7 +379,7 @@ public partial class GameManager
         shot = Shoot();
         int eyes = Eyes();
         bool free = over == Over.None && phase != Phase.Connecting;
-        if (shot == DenRoom.Shot.Room && eyes == 0 && !den.Fixed && ArcadePlayer < 0 && free) den.Swing(Controls.LocalSwing());
+        if (shot == DenRoom.Shot.Room && eyes == 0 && ArcadePlayer < 0 && free) den.Swing(Controls.LocalSwing(!Arranges(Me, party.Guests[Me]) && !Pictured(Me, party.Guests[Me])));
         for (int p = 0; p < Party.Most; p++) if (free && den.ViewOf(p) >= 0) den.Look(p, Controls.LocalGlance(Devices(p)));
         den.Ours = 0;
         for (int p = 0; p < Party.Most; p++) if (Mine(p)) den.Ours |= 1 << p;
