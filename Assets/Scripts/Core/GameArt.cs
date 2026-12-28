@@ -21,7 +21,7 @@ using UnityEngine;
 /// Small Gods' (see Art/Gods/README.md), Again's (see Art/Loops/README.md),
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
 /// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py),
-/// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx) and the Handoff's (Art/Handoff/menu.py).
+/// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -105,6 +105,7 @@ public static class GameArt
         { typeof(MixedSignals), new Entry { Tagline = "Everything has its slot. Until it doesn't", Draw = Sorters, Start = 0.5f } }, // drawn by its own shaders
         { typeof(KickTheCan), new Entry { Tagline = "One can. One camcorder. No manners", Draw = Kicked, Start = 0.5f } }, // filmed with its own shaders
         { typeof(BigAir), new Entry { Tagline = "Land it, or lose it all", Draw = Flyers, Start = 0.3f } }, // its own models
+        { typeof(DrawTheLine), new Entry { Tagline = "One sheet of paper. One of you has the pencil", Draw = Pencilled, Start = 0.4f } }, // drawn by the game itself
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -1687,6 +1688,21 @@ public static class GameArt
         c.Image(bmx[0], new Shift(-5f * Sin(a), 4f + 5f * Sin(a + 1.57f), 1.1f));
         c.Image(bmx[2], new Shift(78f + 7f * Sin(a + 2.2f), 38f - 13f * Sin(a + 0.9f), 0.62f + 0.03f * Sin(a + 2f)));
         c.Image(bmx[1], new Shift(-14f + 6f * Sin(a), -22f - 11f * Sin(a), 0.86f + 0.03f * Sin(a + 1f)));
+    }
+
+    static readonly Texture2D[] paper = new Texture2D[3];
+
+    /// <summary>Draw the Line: somebody in red ballpoint runs, and a pencil draws a line right in front of them. Art/Doodle/press.py drew them.</summary>
+    static void Pencilled(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.99f, 0.99f, 0.98f));
+        for (int i = 0; i < paper.Length; i++) if (paper[i] == null) paper[i] = Resources.Load<Texture2D>("Doodle/Menu" + i);
+        foreach (var p in paper) if (p == null) return;
+        const float round = 2.4f, turn = Mathf.PI * 2f / round;
+        c.Image(paper[0], new Shift(0f, 0f, 1.02f));
+        c.Image(paper[1], new Shift(4f * Sin(t * turn), -5f * Mathf.Abs(Sin(t * turn * 2f)), 1.45f, -46f, 28f));
+        float up = Sin(t * turn + 0.6f);
+        c.Image(paper[2], new Shift(-5f + 3f * Sin(t * turn * 3f), -22f + 22f * up, 1f, 28f, 8f));
     }
 
     /// <summary>Pop 'Em: a balloon looks from one barrel to the other, then it goes off, and what's left of it goes up. Art/Fair/press.py drew them.</summary>

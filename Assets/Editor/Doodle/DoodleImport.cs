@@ -1,0 +1,29 @@
+using UnityEditor;
+using UnityEngine;
+
+/// <summary>
+/// How Unity should read Draw the Line's pictures for the menu (Assets/Resources/Doodle), so that nothing has to be set by hand.
+/// Art/Doodle/press.py makes them.
+/// It has an assembly of its own: it must be there before they are, even while something else doesn't compile.
+/// </summary>
+public class DoodleImport : AssetPostprocessor
+{
+    // Raise this after changing anything below: Unity then imports the files again.
+    public override uint GetVersion() => 1;
+
+    void OnPreprocessTexture()
+    {
+        if (!assetPath.StartsWith("Assets/Resources/Doodle/")) return;
+        var t = (TextureImporter)assetImporter;
+        t.textureType = TextureImporterType.Default;
+        t.maxTextureSize = 2048;
+        t.npotScale = TextureImporterNPOTScale.None;
+        t.wrapMode = TextureWrapMode.Clamp;
+        t.filterMode = FilterMode.Trilinear;
+        t.alphaIsTransparency = true;
+        t.sRGBTexture = true;
+        t.mipmapEnabled = false;
+        t.anisoLevel = 0;
+        t.textureCompression = TextureImporterCompression.CompressedHQ;
+    }
+}
