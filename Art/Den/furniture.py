@@ -124,7 +124,7 @@ def CabinBed(m):
     pillow(m, (0.0, 0.755, 0.590), 0.70, 0.40, 0.17, '#f4f1ea', '#7f9cc0', (9, 0, 2), '#b9cbe0', 3)
     props.folded(m, (0.02, -0.72, 0.625), 0.74, 0.36, '#a8432f', layers=3, thick=0.020, rot=2, seed=5)
     # Somebody who has always lived here.
-    m.merge(stored('Teddy'), at((-0.25, 0.63, 0.655), (-24, 0, 24), 0.62))
+    m.merge(stored('Teddy'), at((-0.25, 0.63, 0.655), (-24, 0, 24), 0.62), part=m.part)
 
 
 def tyre(m, c, r, wide, s, hub=CHROME):
@@ -273,7 +273,7 @@ def Bookcase(m):
     # In between: a globe, a robot, board games, a ball, and a jar of marbles.
     c = Vector((0.27, 0.0, shelves[4])); m.lathe([(0.055, 0), (0.055, 0.008), (0.020, 0.016), (0.009, 0.030), (0.009, 0.048)], 'Wood', WALNUT, c=c, seg=26); m.ring(c + Vector((0, 0, 0.128)), 0.082, 0.0035, 'Steel', BRASS, rot=(90, 0, 0), seg=36, arc=250) if False else m.tube([c + Vector((0.084 * math.sin(a), 0, 0.128 - 0.084 * math.cos(a))) for a in (math.radians(-28 + 212 * k / 20) for k in range(21))], 0.0035, 'Steel', BRASS, seg=8)
     since = props.count(m, 'Gloss'); m.ball(c + Vector((0, 0, 0.128)), 0.075, 'Gloss', '#2f7fb5', seg=36, rot=(0, 23, 40)); land = lambda q: math.sin(q.x * 47 + 1) + math.sin(q.y * 39 + q.z * 21) + math.sin(q.z * 55 + 2 + q.x * 20); props.repaint(m, 'Gloss', since, lambda p, mid, k: rgb('#f2f2ea') if abs(mid.z - c.z - 0.128) > 0.066 else rgb('#5f9a4a') if land(mid - c) > 0.75 else rgb('#c9b06a') if land(mid - c) > 0.55 else k)
-    m.merge(stored('ToyRobot'), at((-0.245, -0.02, shelves[3]), (0, 0, 16), 0.66))
+    m.merge(stored('ToyRobot'), at((-0.245, -0.02, shelves[3]), (0, 0, 16), 0.66), part=m.part)
     z = shelves[1]
     for k, (cc, t) in enumerate(((RED, 0.046), ('#2c6aa6', 0.040), (YELLOW, 0.050), ('#3b8f4f', 0.036))): m.box((-I + 0.145 + 0.004 * (k % 2), -0.004, z + t / 2), (0.265, 0.230, t - 0.001), 'Paint', cc, bevel=0.0015, seg=1, rot=(0, 0, (-3, 2, -1, 4)[k])); m.box((-I + 0.145, -0.122 - 0.0004, z + t / 2), (0.150, 0.003, t * 0.5), 'Paint', WHITE, rot=(0, 0, (-3, 2, -1, 4)[k])); z += t
     for k in range(2): m.ball((-I + 0.10 + 0.075 * k, -0.03, z + 0.022), 0.022, 'Gloss', (WHITE, BLACK)[k], seg=16)
@@ -330,7 +330,7 @@ def WallShelf(m):
         for s in (-1, 1): m.tube([(s * 0.036, 0, 0.138), (s * 0.058, 0, 0.140), (s * 0.060, 0, 0.115), (s * 0.044, 0, 0.098), (s * 0.030, 0, 0.096)], 0.003, 'Steel', col, seg=8, smooth_path=4)
         m.place = keep
     cup((-0.325, -0.005, z), 1.25, '#d9a72e'); cup((-0.225, 0.015, z), 0.82, '#b9bdc2')
-    m.merge(stored('ToyRobot'), at((-0.125, -0.005, z), (0, 0, -12), 0.60))
+    m.merge(stored('ToyRobot'), at((-0.125, -0.005, z), (0, 0, -12), 0.60), part=m.part)
     c = Vector((0.125, 0.0, z)); m.lathe([(0.022, 0.030), (0.030, 0.060), (0.034, 0.110), (0.031, 0.165), (0.021, 0.210), (0.008, 0.245), (0, 0.255)], 'Gloss', WHITE, c=c, seg=28); m.lathe([(0.0315, 0.163), (0.0214, 0.2085), (0.0084, 0.2455), (0, 0.262)], 'Gloss', RED, c=c + Vector((0, 0, 0.001)), seg=28, size=1.02, caps=False) if False else m.lathe([(0.0322, 0.162), (0.0222, 0.2095), (0.0092, 0.246), (0, 0.262)], 'Gloss', RED, c=c, seg=28, caps=False)
     m.lathe([(0.0345, 0.080), (0.0352, 0.100), (0.0345, 0.100)], 'Gloss', BLACK, c=c, seg=28, caps=False); m.cyl(c + Vector((0, -0.033, 0.135)), 0.011, 0.006, 'Steel', CHROME, rot=(90, 0, 0), seg=20); m.cyl(c + Vector((0, -0.035, 0.135)), 0.008, 0.005, 'Gloss', '#5fa6c9', rot=(90, 0, 0), seg=20)
     for k in range(4): m.slab([(0.020, 0.085), (0.020, 0.030), (0.062, 0.0), (0.058, 0.042)][::-1], 0.004, 'Gloss', RED, m=Matrix.Translation(c) @ turn(z=45 + 90 * k) @ move(0, 0.002, 0) @ turn(x=90), bevel=0.001)
@@ -653,7 +653,9 @@ def one(f, m=None):
 
 
 def Furniture():
-    m = Model('Furniture'); [one(f, m) for f in ALL]; return m
+    m = Model('Furniture'); [one(f, m) for f in ALL]; stray = {p for p, _ in m.bins} - set(SIZE)
+    if stray: raise ValueError(f'{stray} belong to no piece, so the game would show them in the living room all the time: merge() needs part=m.part')
+    return m
 
 
 def look(names, samples=24, size=(900, 700)):
