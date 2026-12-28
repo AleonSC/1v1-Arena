@@ -190,6 +190,7 @@ public struct PointerEvent
 ///   Player 2: Arrows, Enter drift, Right Shift boost, Right Ctrl (or slash, numpad .) power-up,
 ///             comma (or numpad 2) next power-up, period (or numpad 1) phase
 ///   Gamepad: left stick, RT / LT pedals, RB or B drift, A or LB boost, X power-up, right stick next power-up, Y phase
+///            (Apex Rush: LB or B drift, A or RB boost, see DriftLeft)
 ///
 /// Thin Ice uses Controls.Skate(player):
 ///   Player 1: left and right click (or F and G) push with that foot, A / D steer
@@ -477,6 +478,9 @@ public static class Controls
         (KeyHeld(set, Up) ? 1f : 0f) - (KeyHeld(set, Down) ? 1f : 0f));
 
     // ================================================================ driving API
+
+    /// <summary>Gamepad: LB drifts and RB boosts, instead of the other way round. For Apex Rush.</summary>
+    public static bool DriftLeft;
 
     /// <summary>Bots drive themselves, so theirs is empty.</summary>
     public static DriveInput Drive(int player)
@@ -1317,8 +1321,8 @@ public static class Controls
             Steer = Mathf.Sign(x) * Mathf.Pow(Mathf.Abs(x), 1.5f), // softer near the centre
             Gas = p.rightTrigger.ReadValue(),
             Brake = p.leftTrigger.ReadValue(),
-            Drift = p.rightShoulder.isPressed || p.buttonEast.isPressed,
-            Boost = p.buttonSouth.isPressed || p.leftShoulder.isPressed,
+            Drift = (DriftLeft ? p.leftShoulder : p.rightShoulder).isPressed || p.buttonEast.isPressed,
+            Boost = p.buttonSouth.isPressed || (DriftLeft ? p.rightShoulder : p.leftShoulder).isPressed,
             Item = p.buttonWest.isPressed,
             Phase = p.buttonNorth.isPressed,
             Scroll = flick > 0.5f ? 1 : flick < -0.5f ? -1 : 0,
