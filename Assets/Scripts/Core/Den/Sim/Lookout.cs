@@ -3,8 +3,8 @@ using UnityEngine;
 namespace Den.Sim
 {
     /// <summary>
-    /// Where the whole room is seen from, and the bedroom. In front, where a wall is missing, the camera stands outside and looks in through that
-    /// gap, and it never shows what's next to the gap, over it or under it: there's nothing there.
+    /// Where the whole room is seen from, and the kitchen, the hallway and the bedroom next to it. In front, where a wall is missing, the camera
+    /// stands outside and looks in through that gap, and it never shows what's next to the gap, over it or under it: there's nothing there.
     /// </summary>
     public static class Lookout
     {
@@ -65,6 +65,79 @@ namespace Den.Sim
             at = new Vector3(hub.x + x * k, Mathf.Clamp(at.y + rise, Mathf.Lerp(0.9f, 1.85f, round), Mathf.Lerp(roof, 2.4f, round)), hub.z + z * k);
             fov = Mathf.Lerp(fov, Mathf.Min(68f, fov * 1.42f), round);
         }
+
+        /// <summary>One of the rooms next to the living room, for whoever looks round in it: how far the camera goes there, and how high up.</summary>
+        public readonly struct Space
+        {
+            public readonly float Left, Right, Near, Far, Roof;
+
+            public Space(float left, float right, float near, float far, float roof) { Left = left; Right = right; Near = near; Far = far; Roof = roof; }
+        }
+
+        const float Off = 0.12f; // how far it stays from the walls
+        /// <summary>The kitchen, up to the cupboards.</summary>
+        public static Space InKitchen => new Space(-4.70f, Floor.KitchenRight - Off, Floor.KitchenNear + Off, Floor.KitchenFar - Off, 2.40f);
+        /// <summary>The hallway, and a few steps into the living room.</summary>
+        public static Space InHall => new Space(Floor.HallLeft + Off, Floor.HallRight - Off, Floor.HallEnd + Off, -1.20f, 2.25f);
+        public static Space InBedroom => new Space(Floor.BedLeft + Off, Floor.BedRight - Off, Floor.BedNear + Off, Floor.BedFar - Off, Floor.BedTall - 0.15f);
+
+        /// <summary>The kitchen from outside, where its near wall is missing: along between the bar and the stove. The same picture as Art/Den/look.py kitchen.</summary>
+        public static void Cook(float aspect, out Vector3 at, out Vector3 look, out float fov)
+        {
+            at = new Vector3(-3.90f, 1.75f, -4.35f);
+            look = new Vector3(-4.02f, 0.92f, 0.6f);
+            fov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(22f * Mathf.Deg2Rad) * Mathf.Max(1f, 1.5f / aspect)) * Mathf.Rad2Deg, 44f, 78f);
+        }
+
+        /// <summary>
+        /// The kitchen, the bedroom or the hallway, turned as far as the living room: whoever walks from one into the other goes on the same way on
+        /// the screen. at, look and fov: the picture from where the near wall is missing, which it leaves once it's turned, for one from inside that
+        /// goes along with whoever is in there. own: false if there's no such picture. who: the first few of these are the guests it's about.
+        /// </summary>
+        public static void Turn(ref Vector3 at, ref Vector3 look, ref float fov, float aspect, bool own, Vector2[] who, int few, float yaw, float rise, in Space room)
+        {
+            float round = own ? Q.Ease(3f, 20f, Mathf.Abs(yaw)) : 1f;
+            Vector2 seen = new Vector2(look.x, look.z), away = seen - new Vector2(at.x, at.z);
+            float a = yaw * Mathf.Deg2Rad + (own ? Mathf.Atan2(away.x, away.y) * (1f - round) : 0f);
+            Vector2 ahead = new Vector2(Mathf.Sin(a), Mathf.Cos(a)), right = new Vector2(ahead.y, -ahead.x), hub = seen;
+            float deep = 0f; // from the first of them to the last
+            if (few > 0)
+            {
+                float first = float.MaxValue, last = float.MinValue, least = float.MaxValue, most = float.MinValue;
+                for (int i = 0; i < few; i++)
+                {
+                    float z = Vector2.Dot(who[i], ahead), x = Vector2.Dot(who[i], right);
+                    first = Mathf.Min(first, z); last = Mathf.Max(last, z); least = Mathf.Min(least, x); most = Mathf.Max(most, x);
+                }
+                hub = ahead * first + right * ((least + most) * 0.5f);
+                deep = last - first;
+            }
+            hub = new Vector2(Mathf.Clamp(hub.x, room.Left, room.Right), Mathf.Clamp(hub.y, room.Near, room.Far));
+            Vector2 them = hub;
+            hub = Vector2.Lerp(seen, hub, round);
+
+            // Straight back from there, as far as the walls let it.
+            float near = own ? Mathf.Lerp(at.z, room.Near, round) : room.Near, back = Mathf.Lerp(away.magnitude, Behind, round);
+            if (ahead.x > 1e-4f) back = Mathf.Min(back, (hub.x - room.Left) / ahead.x);
+            if (ahead.x < -1e-4f) back = Mathf.Min(back, (hub.x - room.Right) / ahead.x);
+            if (ahead.y > 1e-4f) back = Mathf.Min(back, (hub.y - near) / ahead.y);
+            if (ahead.y < -1e-4f) back = Mathf.Min(back, (hub.y - room.Far) / ahead.y);
+            back = Mathf.Max(back, 0f);
+
+            // The closer it has to be, the more it looks down on them.
+            float up = Mathf.Clamp(Mathf.Lerp(at.y, Mathf.Lerp(room.Roof, 1.70f, Q.Ease(0.4f, 2.4f, back)), round) + rise, 0.9f, room.Roof);
+            float down = (Mathf.Atan2(up - Waist, back) + Mathf.Atan2(up - Waist, back + deep)) * 0.5f;
+            down = Mathf.Min(Mathf.Lerp(Mathf.Atan2(up - look.y, back), down, round), Steepest * Mathf.Deg2Rad);
+            fov = Mathf.Lerp(fov, Mathf.Clamp(2f * Mathf.Atan(0.62f * Mathf.Max(1f, 1.3f / aspect)) * Mathf.Rad2Deg, 62f, 84f), round);
+            // On the way from one picture to the other the first of them may be closer than what it looks at.
+            float by = Mathf.Max(0.1f, Vector2.Dot(them - hub, ahead) + back);
+            if (few > 0) down = Mathf.Lerp(down, Mathf.Clamp(Mathf.Atan2(up - Waist, by) - fov * 0.15f * Mathf.Deg2Rad, down, Steepest * Mathf.Deg2Rad), round * 8f);
+            at = new Vector3(hub.x - ahead.x * back, up, hub.y - ahead.y * back);
+            look = at + new Vector3(ahead.x * Mathf.Cos(down), -Mathf.Sin(down), ahead.y * Mathf.Cos(down)) * Mathf.Max(3f, back);
+        }
+
+        /// <summary>How far behind them it is if there's room, how far down it looks at most, and what it looks at.</summary>
+        const float Behind = 2.8f, Steepest = 70f, Waist = 0.85f;
 
         /// <summary>
         /// Brings a camera in front of the gap so close to it that the gap fills the picture, and has it look down a little if it would see
