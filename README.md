@@ -656,7 +656,7 @@ Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it f
 
 - Most points after the hammer wins. If you're level, whoever hit the hammer does.
 
-**Kick the Can (one shared camcorder):** a street at sunset in 1996, two kids and one can of beans. Kick it more often than your rival in 90 seconds. A third kid films it all from down at the can's height, and runs after it.
+**Kick the Can (one shared camera):** claymation: a street, two kids and one tin can, all made of clay and moved by hand twelve times a second. Kick the can more often than your rival in 90 seconds. The cameraman films it all from down at the can's height, and runs after it.
 
 | | Player 1 | P2 | Gamepad |
 |---|---|---|---|
@@ -668,6 +668,7 @@ Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it f
 | Rewind | C | H | B |
 
 - **Up is away from the lens.** When the camera swings round, so do your controls.
+- **The small picture** under your kicks is what the camera in your own hand sees: straight ahead, and its middle is where a kick goes. Bump and thumb don't touch it. With two players on one screen, each has one.
 - **Kicks:** each one that connects counts 1. A tap is quick and keeps the can close. A boot sends it flying, and the camera after it; if it hits your rival, they're on the ground for a second.
 - **Sabotage**, each of which takes a while to come back:
   - **String:** yanks the can over to you.
@@ -1209,7 +1210,7 @@ Vs bot / online the arrows turn the cube too.
 | Again | Third person (split screen locally) | First into the escape pod (9 loops of 20 seconds; time-out: whoever got further) |
 | Post Haste | Over the shoulder (split screen locally) | Knock your rival off their posts (90 seconds; time-out: most health, level: next blow) |
 | Pop 'Em | One shared booth (hard mode: over the shoulder, split screen locally) | Most points after a minute (hard mode: after six stops; level: next points) |
-| Kick the Can | One shared camcorder | Most kicks after 90 seconds (level: next kick) |
+| Kick the Can | One shared camera, and a small picture from your own | Most kicks after 90 seconds (level: next kick) |
 | Mixed Signals | Your own conveyor belt, over the shoulder (split screen locally) | Most things sorted right when the slots are opened, minus the wrong ones (2½ minutes) |
 | Big Air | Behind your bike (split screen locally) | Most points for tricks after 2 minutes (level: next points) |
 | Draw the Line | One shared sheet of paper | Most sheets crossed in your own 60 seconds, then you swap |
@@ -1446,8 +1447,8 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `PopEm.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into aim. `FairShow.cs` (what there is to see), `FairFolk.cs` (the two of them, the crowd, the booth man), `FairPose.cs` (how they move), `FairLook.cs` (where the eye is), `FairStage.cs` (shapes and materials), `FairEye.cs` (cameras, ink and film), `FairHud.cs`, `FairSounds.cs`, `FairMusic.cs` and `FairAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Fair/` + `Resources/Fair/` — its carnival, its people and its menu picture, made by script, and the shaders that ink them. [How to change them](Art/Fair/README.md)
 - `Scenarios/Tin/` — Kick the Can. `Sim/` is the game itself (no scene objects, 60 steps a second): `Game.cs` (kicks, sabotage, the can, the cameraman), `Street.cs` (what's in the way), `Parts.cs`, `Rules.cs` (every number to tune), `Brain.cs` (bot). `Tests/` checks the rules.
-  `KickTheCan.cs` ties it to the match and `Hands.cs` reads the buttons. `TinShow.cs` (what there is to see), `TinPose.cs` (how they move), `TinLens.cs` (the fisheye), `TinHud.cs` (what the camcorder writes on the picture), `TinStage.cs` (shapes and materials), `TinEye.cs` (cameras and tape), `TinSounds.cs` and `TinAudio.cs`
-- `Art/Tin/` + `Resources/Tin/` — its street, its kids and its menu picture, made by script, and their shaders. [How to change them](Art/Tin/README.md)
+  `KickTheCan.cs` ties it to the match and `Hands.cs` reads the buttons. `TinShow.cs` (what there is to see), `TinPose.cs` (how they move), `TinLens.cs` (the fisheye), `TinHud.cs` and `TinSigns.cs` (the scoreboard), `TinStage.cs` (shapes and materials), `TinEye.cs` (cameras), `TinSounds.cs` and `TinAudio.cs`
+- `Art/Tin/` + `Resources/Tin/` — its street, its kids, its scoreboard and its menu picture, all out of clay and made by script, and their shaders. [How to change them](Art/Tin/README.md)
 - `Tools/FairPress/` — plays it with two bots and writes down what's drawn, to look at it without Unity
 - `Scenarios/Belt/` — Mixed Signals. `Sim/` is the game itself (no scene objects, 60 steps a second): `Sorting.cs` (belts, hands, tricks), `Things.cs` (what comes along, what it fits, and the words on the labels), `Rules.cs` (every number to tune), `Report.cs` (what has come out of the slots so far), `Stage.cs` (where every model stands), `Worker.cs` (how a body reaches for things), `People.cs` (who they are), `Brain.cs` (bot).
   `MixedSignals.cs` ties it to the match and `BeltHands.cs` turns mouse, keys and sticks into a hand. `BeltView.cs`, `BeltEye.cs` (the cameras), `BeltLook.cs` (models, materials), `BeltHud.cs`, `BeltSounds.cs` and `BeltAudio.cs` turn it into picture and sound. Tested in `Tests/`.
@@ -2030,6 +2031,10 @@ All in `Scenarios/Tin/Sim/Rules.cs`:
 - `Wait`, `First` — seconds between sabotages (string, bump, thumb, rewind), and before the first
 - `Tilt`, `Tilted`, `Thumb`, `Back` — how bad they are
 - `Near`, `Far`, `Chase`, `Swing_`, `Low`, `Wide` — the cameraman. A higher `Swing_` turns the picture faster
+
+The small pictures: where they are and how large in `Inset()` in `Scenarios/Tin/TinLens.cs`, how they look about in `Aim()` in `TinShow.cs`.
+
+The clay: how lumpy it is in `Lumps()` in `Resources/Tin/Tin.cginc`. How often it's moved: `Shots` in `TinShow.cs` and `TinHud.cs`, and the 12 in `Touched()` in `Tin.cginc`.
 
 ## Tune Mixed Signals
 All in `Scenarios/Belt/Sim/Rules.cs`:
