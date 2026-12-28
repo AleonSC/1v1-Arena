@@ -92,5 +92,7 @@ namespace Foam.Sim
         public const float SlowEvery = 5f;
         /// <summary>How long a hit shows.</summary>
         public const float Sting = 0.35f;
+        /// <summary>How long their arms go on after the throw, and how long they take to bring the blaster down when they've caught it.</summary>
+        public const float FlungFor = 0.42f, CaughtFor = 0.34f;
     }
 }

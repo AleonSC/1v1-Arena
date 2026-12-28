@@ -84,6 +84,11 @@ namespace Foam.Sim
         public static float Far(Dodge d) => d == Dodge.Dive ? Rules.DiveFar : d == Dodge.Slide ? Rules.SlideFar : d == Dodge.Flip ? Rules.FlipFar : 0f;
         public static float Lasts(Dodge d) => d == Dodge.Dive ? Rules.DiveFor : d == Dodge.Slide ? Rules.SlideFor : d == Dodge.Flip ? Rules.FlipFor : d == Dodge.Hop ? Rules.HopFor : 0f;
 
+        /// <summary>Strides a second at that speed, a run being 1. Standing still it's only the weight that goes from one foot to the other.</summary>
+        public static float Strides(float flow) => flow < 0.2f ? Mathf.Lerp(0.28f, 1.6f, flow * 5f) : Mathf.Lerp(1.6f, 1.95f, (flow - 0.2f) * 1.25f);
+        /// <summary>How far that takes a foot to the front and to the back, if it is to stay where it is on the ground.</summary>
+        public static float Reach(float flow) => flow * Rules.Run / (4f * Strides(flow));
+
         // ---------------------------------------------------------------- over the network
 
         public const int Size = 37;

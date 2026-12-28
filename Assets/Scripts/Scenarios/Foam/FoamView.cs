@@ -36,7 +36,8 @@ namespace Foam
         readonly Transform[] swings = new Transform[2];
         readonly Transform duck;
         readonly Vector2[] late = new Vector2[2];
-        readonly float[] slow = new float[2], shown = new float[2];
+        readonly float[] slow = new float[2], shown = new float[2], dust = new float[2];
+        readonly bool[] down = new bool[2];
         float clock;
 
         public readonly FoamKid[] Kids = new FoamKid[2];
@@ -121,7 +122,7 @@ namespace Foam
             SinceGo = SinceTie = SinceOver = 99f;
             Scored = 0;
             clock = 0f;
-            for (int i = 0; i < 2; i++) { Kids[i].Reset(g); eyes[i].Jump(arrived, g.Shooter == i); slow[i] = shown[i] = 0f; late[i] = Vector2.zero; }
+            for (int i = 0; i < 2; i++) { Kids[i].Reset(g); eyes[i].Jump(arrived, g.Shooter == i); slow[i] = shown[i] = 0f; late[i] = Vector2.zero; dust[i] = 0f; down[i] = false; }
             for (int k = 0; k < Darts; k++) { dartWas[k] = dartNow[k] = g.Darts[k].Pos; dartOn[k] = false; }
             g.Blaster(out gunNow, out gunTurnNow);
             gunWas = gunNow; gunTurnWas = gunTurnNow;
@@ -161,6 +162,7 @@ namespace Foam
             SinceGo += real; SinceTie += real; SinceOver += real;
 
             for (int i = 0; i < 2; i++) { slow[i] = Mathf.MoveTowards(slow[i], 0f, real * 2.2f); Kids[i].Draw(g, t, dt); }
+            Thuds(g, dt);
             Blaster(g, t, dt);
             Flying(g, t);
             Lying(dt);
