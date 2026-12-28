@@ -45,7 +45,9 @@ namespace Rip
         float fov = 36f, time, shake, struck, wild, back, trailClock;
         int woken = -1;
         Color tone = Color.white, struckColor = Color.white;
-        bool placed;
+        bool placed, shooting;
+        float waking, ending, tip;
+        readonly Shots shots = new Shots();
 
         public RipView(Transform parent)
         {
@@ -104,6 +106,7 @@ namespace Rip
                     shake = Mathf.Max(shake, 0.012f * m.What);
                     break;
                 case Happening.Woke:
+                    waking = 0f;
                     woken = m.Who; s.There = 0.001f; s.BeastAt = s.At + Vector3.up * 0.7f; wild = 1f;
                     var own = RipLook.Of(arena.Of(m.Who));
                     glow.Puffs(s.At + Vector3.up * 0.25f, default, 0.4f, 6f, 0.7f, own, 2f, RipGlow.Ring, flat: true);
@@ -144,6 +147,7 @@ namespace Rip
             foreach (var s in sides) { s.Flash = Mathf.Max(s.Flash, 0.12f + 0.4f * hard); s.Struck = 1f; }
             shake = Mathf.Max(shake, 0.02f + 0.24f * hard * hard);
             wild = Mathf.Max(wild, hard);
+            if (arena.Phase == Phase.Fight) shots.Hit(hard, arena.Eager > 0f);
         }
 
         void Use(Arena arena, int p, Vector3 at)
@@ -513,7 +517,7 @@ namespace Rip
         void Frame(Arena arena, bool held, bool live, float dt)
         {
             Vector3 at, to;
-            float wide, rate = 3.2f;
+            float wide, rate = 3.2f, roll = 0f;
             float narrow = Mathf.Max(1f, 1.6f / Mathf.Max(0.4f, Cam.aspect)); // a narrow window has to stand further back
             if (arena.Phase < Phase.Fly)
             {
@@ -525,39 +529,54 @@ namespace Rip
                 wide = 36f;
                 if (!live) { float a = time * 0.11f; at = new Vector3(Mathf.Sin(a) * 9.5f, 6.8f, -Mathf.Cos(a * 0.6f) * 9.5f); to = new Vector3(0f, 0.2f, 0f); wide = 40f; rate = 1.4f; }
             }
+            else if (arena.Phase == Phase.Fly)
+            {
+                // After them, down into the dish.
+                at = new Vector3(0f, 3.3f, -6.4f * narrow); to = new Vector3(0f, 0.7f, 0f); wide = 56f; rate = 5.5f;
+            }
             else
             {
                 Vector3 a = sides[0].At, b = sides[1].At;
-                bool over = arena.Phase == Phase.Over;
-                if (over) { var w = sides[Mathf.Max(0, arena.Winner)]; a = b = w.At; }
-                else { if (arena.Tops[0].Out) a = b; else if (arena.Tops[1].Out) b = a; }
-                var mid = (a + b) * 0.5f;
-                float apart = (a - b).magnitude, awake = (arena.Tops[0].Awake ? 1f : 0f) + (arena.Tops[1].Awake ? 1f : 0f);
-                to = new Vector3(mid.x * 0.72f, 0.35f + awake * 0.2f, mid.z * 0.72f - 0.1f);
-                float far = (7.9f + apart * 0.55f + awake * 0.4f) * narrow;
-                // Higher up for whoever is close to the near wall, or that would hide them.
-                float close = Mathf.InverseLerp(-1.4f, -3.4f, Mathf.Min(a.z, b.z));
-                var from = new Vector3(Mathf.Sin(time * 0.17f) * 0.10f, 0.72f + 0.42f * close, -0.72f).normalized;
-                if (over) { far = 6.6f * narrow; to = mid * 0.9f + Vector3.up * 0.7f; from = new Vector3(Mathf.Sin(time * 0.5f) * 0.4f, 0.55f, -0.8f).normalized; rate = 1.8f; }
-                if (held && woken >= 0)
+                if (arena.Phase == Phase.Over)
                 {
-                    // In close on whatever is waking up.
-                    var s = sides[woken];
-                    to = s.At + Vector3.up * 1.15f; far = 5.1f * narrow; from = new Vector3(s.At.x > 0f ? -0.35f : 0.35f, 0.62f, -0.85f).normalized; rate = 7f;
+                    // The loser going down, then round the winner.
+                    ending += dt;
+                    int won = Mathf.Max(0, arena.Winner);
+                    bool fall = arena.End == Ending.SpunOut && ending < 1f;
+                    var w = sides[fall ? 1 - won : won].At;
+                    to = w + Vector3.up * (fall ? 0.3f : 0.75f);
+                    at = Shots.Over(to, (fall ? 3.6f : 5.6f) * narrow, Mathf.Sin(ending * 0.6f + 0.4f) * 40f, 18f, w, w);
+                    wide = 44f; roll = fall ? 7f : 0f; rate = fall ? 6f : 2.6f;
                 }
-                if (arena.Phase == Phase.Fly) rate = 5.5f;
-                at = to + from * far;
-                wide = 38f;
+                else if (held && woken >= 0)
+                {
+                    // From low down, and closer all the time, on whatever is waking up.
+                    waking += dt;
+                    var s = sides[woken].At;
+                    float left = s.x > 0f ? -1f : 1f;
+                    to = s + Vector3.up * 1.15f;
+                    at = Shots.Over(to, (5.6f - 0.8f * waking) * narrow, left * (30f - 9f * waking), 9f, s, s);
+                    wide = 42f; roll = left * 6f; rate = 8f;
+                }
+                else
+                {
+                    if (arena.Tops[0].Out) a = b; else if (arena.Tops[1].Out) b = a;
+                    if (!shooting) { shooting = true; shots.From(eye, look, fov); if (woken >= 0) shots.Cut(); }
+                    shots.Update(a, b, Mathf.Max(sides[0].There, sides[1].There), arena.Eager > 0f, narrow, dt);
+                    at = shots.Eye; to = shots.Look; wide = shots.Lens; roll = shots.Roll;
+                    eye = at; look = to; fov = wide; tip = roll; // it does its own gliding, and cuts
+                }
+                if (held || arena.Phase == Phase.Over) shooting = false;
             }
             if (!placed) { placed = true; eye = at; look = to; fov = wide; }
-            eye = Vector3.Lerp(eye, at, Toward(rate, dt)); look = Vector3.Lerp(look, to, Toward(rate * 1.3f, dt)); fov = Mathf.Lerp(fov, wide, Toward(rate, dt));
+            eye = Vector3.Lerp(eye, at, Toward(rate, dt)); look = Vector3.Lerp(look, to, Toward(rate * 1.3f, dt)); fov = Mathf.Lerp(fov, wide, Toward(rate, dt)); tip = Mathf.Lerp(tip, roll, Toward(rate, dt));
             var t = Cam.transform;
             float x = (Mathf.PerlinNoise(time * 23f, 0.3f) - 0.5f) * 2f, y = (Mathf.PerlinNoise(0.7f, time * 23f) - 0.5f) * 2f;
             t.localPosition = eye;
-            t.localRotation = Quaternion.LookRotation(look - eye) * Quaternion.Euler(y * shake * 7f, x * shake * 7f, x * shake * 4f);
+            t.localRotation = Quaternion.LookRotation(look - eye) * Quaternion.Euler(y * shake * 7f, x * shake * 7f, tip + x * shake * 4f);
             Cam.fieldOfView = fov;
             post.Fringe = Mathf.Clamp01(shake * 2f);
-            post.Rush = held ? 0.25f : 0f;
+            post.Rush = held ? 0.25f : arena.Phase == Phase.Fly ? 0.45f : 0f;
         }
     }
 }

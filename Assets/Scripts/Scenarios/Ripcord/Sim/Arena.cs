@@ -258,7 +258,7 @@ namespace Rip.Sim
                 Vector2 outward = at.normalized, round = new Vector2(-outward.y, outward.x) * Specs[p].Way;
                 Tops[p] = new Top
                 {
-                    At = at, Vel = round * (2.6f + 2.4f * power) - outward * Roll(0.5f, 2f),
+                    At = at, Vel = round * (1.2f + 1.2f * power) - outward * Roll(3.5f, 5.5f), // down the slope, and at each other
                     Spin = Rules.LeastSpin + Rules.PowerSpin * power + Specs[p].Extra,
                     Turn = Roll(0f, 6.28f), Lean = Aim(Roll(0f, 6.28f)) * 0.06f,
                 };

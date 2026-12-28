@@ -43,7 +43,15 @@ namespace Rip.Sim
                 // Downhill; round the dish, which is the way a spinning tip drives off a slope; and wherever it is leaning.
                 var push = -outward * (Rules.Gravity * Dish.Slope(r)) + (round * Mathf.Min(1f, r / 1.1f) + t.Lean.normalized * 0.45f) * (s.Drive * spin);
                 t.Vel += (push - t.Vel * (Rules.Drag + (t.Spin <= 0f ? 1.6f : 0f))) * dt;
-                if (Phase == Phase.Fight && !Tops[1 - p].Out) t.Vel += (Tops[1 - p].At - t.At).normalized * (Rules.Seek * Mathf.Clamp01((Apart - 0.35f) * 0.8f) * dt);
+                if (Phase == Phase.Fight && !Tops[1 - p].Out)
+                {
+                    var way = (Tops[1 - p].At - t.At).normalized;
+                    float rush = Eager * Mathf.Clamp01((Apart - 0.12f) * 4f); // a hit throws them apart first
+                    t.Vel += way * (Mathf.Max(Rules.Seek * Mathf.Clamp01((Apart - 0.35f) * 0.8f), Rules.Rush * rush) * dt);
+                    t.Vel -= (t.Vel - way * Vector2.Dot(t.Vel, way)) * (Rules.Aim * rush * dt);
+                    // And they hold on to the slope: nobody should be out of it before it has begun.
+                    if (r > 2.6f) t.Vel -= outward * (Mathf.Max(0f, Vector2.Dot(t.Vel, outward)) * Mathf.Min(1f, Rules.Cling * Eager * dt));
+                }
             }
             if (t.Up > 0f || t.UpVel > 0f)
             {
@@ -111,6 +119,9 @@ namespace Rip.Sim
 
         // ---------------------------------------------------------------- against each other
 
+        /// <summary>1 as the fight begins, 0 once the opening is over.</summary>
+        public float Eager => Phase == Phase.Fight && !Tops[0].Awake && !Tops[1].Awake ? Mathf.Clamp01((Rules.Opening - Age) / 3f) : 0f;
+
         /// <summary>How many teeth each beast's blade has. Art/Ripcord/blades.py makes as many.</summary>
         public static readonly int[] Teeth = { 3, 4, 6, 5, 4, 8 };
 
@@ -135,12 +146,13 @@ namespace Rip.Sim
             float into = Vector2.Dot(a.Vel - b.Vel, n);
             if (into <= 0f) return;
             Apart = 0f;
+            float eager = Eager;
 
             bool fighting = Phase == Phase.Fight;
             float spinA = Mathf.Clamp(a.Spin / 100f, 0f, 1.1f), spinB = Mathf.Clamp(b.Spin / 100f, 0f, 1.1f);
             float toothA = Bite(0, n), toothB = Bite(1, -n), bite = toothA * toothB;
             float weight = 1f / (1f / sa.Weight + 1f / sb.Weight);
-            float hard = weight * into * (1f + Rules.Bounce) + Rules.Kick * bite * (spinA + spinB) * 0.5f;
+            float hard = weight * into * (1f + Rules.Bounce + Rules.Spring * eager) + Rules.Kick * bite * (spinA + spinB) * 0.5f;
             // Two that turn the same way run against each other where they touch; one that turns the other way just rolls along.
             float slip = Vector2.Dot(a.Vel - b.Vel, along) + Rules.RimSpeed * (sa.Way * spinA + sb.Way * spinB);
             float rub = Mathf.Sign(slip) * Mathf.Min(Rules.RimGrip * (0.45f + bite) * hard, Mathf.Abs(slip) * weight * 0.6f);
@@ -158,7 +170,7 @@ namespace Rip.Sim
             if (fighting)
             {
                 float LossTo(Spec me, Spec them, float tooth, bool shell, bool dive, bool theyDive) =>
-                    hard * Rules.Hurt * (0.5f + 0.9f * tooth) * them.Hurts * me.Takes * (shell ? Rules.ShellTakes : 1f) * (dive ? Rules.DiveTakes : 1f)
+                    hard * Rules.Hurt * Mathf.Lerp(1f, Rules.Fresh, eager) * (0.5f + 0.9f * tooth) * them.Hurts * me.Takes * (shell ? Rules.ShellTakes : 1f) * (dive ? Rules.DiveTakes : 1f)
                     * (theyDive ? 1f + (Rules.DiveHurts - 1f) * them.Power : 1f);
                 float lossA = LossTo(sa, sb, toothB, shellA, diveA, diveB), lossB = LossTo(sb, sa, toothA, shellB, diveB, diveA);
                 a.Spin += lossB * sa.Steals - lossA; b.Spin += lossA * sb.Steals - lossB;

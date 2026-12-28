@@ -113,6 +113,12 @@ namespace Rip.Sim
 
         // Moving. A blade leans into the slope and its tip drives it round the dish.
         public const float Radius = 0.62f, Gravity = 26f, Drive = 4.4f, Drag = 0.6f, Seek = 22f;
+        /// <summary>
+        /// The opening: fresh off the cord they go straight for each other, less and less, until this many seconds in or a beast wakes.
+        /// Rush: how hard. Aim: how fast they stop circling to do it. Fresh: how much of a hit's usual spin it costs meanwhile.
+        /// Spring: how much more it throws them apart (less: they are back at it sooner). Cling: how well they keep off the wall.
+        /// </summary>
+        public const float Opening = 9f, Rush = 20f, Aim = 2.6f, Fresh = 0.35f, Spring = -0.1f, Cling = 30f;
         /// <summary>How fast it turns at full spin, in radians a second.</summary>
         public const float TurnRate = 42f;
 
