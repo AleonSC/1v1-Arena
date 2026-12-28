@@ -161,10 +161,11 @@ namespace Den.Sim
             a.HipsTurn = Q.Euler(-12f * arch + 30f * tuck, 0f, 0f); a.ChestTurn = Q.Euler(-26f * arch + 48f * tuck, 0f, 0f); a.HeadTurn = Q.Euler(-20f * arch + 40f * tuck, 0f, 0f);
             a.FootL = Vector3.Lerp(K(-0.13f, 0.12f, -0.18f * arch), K(-0.14f, 0.70f, 0.24f), tuck); a.FootR = Vector3.Lerp(K(0.13f, 0.20f, -0.30f * arch), K(0.14f, 0.66f, 0.26f), tuck);
             a.KneeL = V(-0.3f, 0.2f * tuck, 1f); a.KneeR = V(0.3f, 0.2f * tuck, 1f); a.FootTurnL = a.FootTurnR = Q.Euler(50f, 0f, 0f);
-            a.HandL = Vector3.Lerp(K(-0.30f, 1.98f, 0.10f), K(-0.26f, 0.88f, 0.46f), tuck); a.HandR = Vector3.Lerp(K(0.30f, 1.98f, 0.10f), K(0.26f, 0.88f, 0.46f), tuck);
-            a.HandTurnL = Q.Mix(Q.Euler(0f, 0f, -170f), Q.Euler(-60f, 20f, 0f), tuck); a.HandTurnR = Q.Mix(Q.Euler(0f, 0f, 170f), Q.Euler(-60f, -20f, 0f), tuck);
             a.ElbowL = V(-1f, 0f, -0.2f); a.ElbowR = V(1f, 0f, -0.2f);
-            return a;
+            Aim over = a, down = a;
+            over.HandL = K(-0.30f, 1.98f, 0.10f); over.HandR = K(0.30f, 1.98f, 0.10f); over.HandTurnL = Q.Euler(0f, 0f, -170f); over.HandTurnR = Q.Euler(0f, 0f, 170f);
+            down.HandL = K(-0.26f, 0.88f, 0.46f); down.HandR = K(0.26f, 0.88f, 0.46f); down.HandTurnL = Q.Euler(-60f, 20f, 0f); down.HandTurnR = Q.Euler(-60f, -20f, 0f);
+            return Aim.Swing(over, down, tuck);
         }
 
         /// <summary>Head first to one side, over the shoulder and back up.</summary>

@@ -155,6 +155,17 @@ namespace Den.Sim
             latest = a; shownPlug = Plug; shownNow = g.Now; shownAt = g.At; shownT = t;
         }
 
+        const float Warm = 0.3f;
+        float felt;
+
+        /// <summary>How much of a mood shows, from -1 to 1. It's there from one moment to the next, but arms take a while to go up.</summary>
+        float Felt(float mood, float t)
+        {
+            float goal = mood > 0f ? Mathf.Min(1f, mood * 3f) : Mathf.Max(-1f, mood * 2f);
+            bool seen = Flows && t >= shownT && t - shownT < 0.25f;
+            return felt = seen ? Mathf.MoveTowards(felt, goal, (t - shownT) / Warm) : goal;
+        }
+
         /// <summary>On a seat, on their way down to it or up from it. Whoever walks has feet that mustn't slide.</summary>
         static bool Settled(Doing now) => now >= Doing.Sitting && now <= Doing.Rising;
     }

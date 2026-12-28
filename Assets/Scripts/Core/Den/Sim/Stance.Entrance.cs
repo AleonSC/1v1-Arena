@@ -211,8 +211,7 @@ namespace Den.Sim
             Brim(ref a, 0.6f);
             Hand(ref a, false, V(-0.250f, 0.640f + 0.02f * sway, 0.03f + 0.15f * Mathf.Cos(p * 2f * Mathf.PI)), V(-0.15f, -1f, 0.25f), V(1f, 0f, -0.2f), V(-0.4f, 0f, -1f));
             float winds = Q.Ease(spin - 0.20f, spin + 0.02f, t);
-            a = Aim.Mix(a, spins.At(t), winds);
-            a.HandR += V(0.10f, 0.03f, 0.17f) * Mathf.Sin(winds * Mathf.PI); // from the hat round the shoulder, not through it
+            a = Aim.Swing(a, spins.At(t), winds); // from the hat round the shoulder, not through it
             float posed = Q.Ease(Entrances.Toes + 0.5f, Entrances.Toes + 0.7f, t);
             a.HeadTurn = a.HeadTurn * Q.Euler(6f * beat * posed, 0f, 0f); a.Hips.y -= 0.008f * beat * posed;
             looks = 0.40f * (1f - Q.Ease(spin - 0.3f, spin, t)) + 0.85f * Q.Ease(Entrances.Toes - 0.12f, Entrances.Toes + 0.06f, t);
@@ -468,7 +467,7 @@ namespace Den.Sim
             float round = Q.Ease(up + 0.02f, chord, t) * 360f - 35f, r = round * Mathf.Deg2Rad; // from the strings back, up, over and down on them again
             Vector3 way = V(0.62f, -Mathf.Cos(r), -Mathf.Sin(r)).normalized;
             var windmill = a;
-            Hand(ref windmill, true, shoulder + way * 0.345f, way, V(-0.8f, 0.2f, 0.3f), V(1f, -0.2f, -0.4f));
+            Hand(ref windmill, true, shoulder + way * 0.345f, way, V(-1f, 0f, 0f), V(1f, -0.2f, -0.4f));
             var horns = a;
             Hand(ref horns, true, shoulder + V(0.150f, 0.315f, 0.050f), V(0.10f, 1f, 0.05f), V(-0.2f, 0.1f, 1f), V(1f, -0.4f, -0.2f));
             a = Aim.Mix(strums, windmill, Q.Ease(up - 0.06f, up + 0.08f, t) * (1f - Q.Ease(chord - 0.05f, chord, t)));

@@ -8,7 +8,7 @@ namespace Den
     public sealed class DenKid
     {
         public readonly Transform Root;
-        public readonly Stance Stance = new Stance();
+        public readonly Stance Stance = new Stance { Steadies = true };
         readonly Transform[] limbs = new Transform[Rig.Count]; // and the bones between them
         readonly Vector3[] joints = new Vector3[Rig.Count], sizes = new Vector3[Rig.Count];
         readonly Quaternion[] turns = new Quaternion[Rig.Count];

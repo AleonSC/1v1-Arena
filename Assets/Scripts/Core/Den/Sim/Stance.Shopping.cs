@@ -111,7 +111,7 @@ namespace Den.Sim
                 a.ElbowR = Vector3.Lerp(a.ElbowR, new Vector3(0.5f, -1f, -0.2f), k);
             }
             a = Aim.Mix(a, Reeling(t), Q.Ease(e.Silly));
-            if (e.Mood > 0f) a = Cheer(Stand(t), t, Q.Ease(Mathf.Min(1f, e.Mood)));
+            if (e.Mood > 0f) { float k = Q.Ease(Mathf.Min(1f, e.Mood)); a = Cheer(Aim.Swing(a, Stand(t), k), t, k); }
             else if (e.Mood < 0f) a = Sulk(a, t, Q.Ease(Mathf.Min(1f, -e.Mood)));
             float look = (1f - e.Silly) * (1f - Mathf.Abs(e.Mood)) * (1f - e.Grab);
             a.HeadTurn = Q.Axis(e.LookYaw * look, 0f, 1f, 0f) * Q.Axis(e.LookPitch * look, 1f, 0f, 0f) * a.HeadTurn;
