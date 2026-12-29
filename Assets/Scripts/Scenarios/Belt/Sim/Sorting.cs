@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Foresight;
 using UnityEngine;
 
 namespace Belt.Sim
@@ -6,7 +7,20 @@ namespace Belt.Sim
     public enum Ev { Grab, Drop, Turn, Unwrap, File, Bin, Throw, Arrive, NotYet, Missed, Tool, Swap, Wrap, Reverse, Soon, Change, Stop, Box, Total, Count }
 
     /// <summary>N: which slot, which tool or which word, as fits. At: on that player's own station.</summary>
-    public struct Event { public Ev Kind; public int Who, N; public float X, Z; }
+    public struct Event : IMoment
+    {
+        public Ev Kind;
+        public int Who, N;
+        public float X, Z;
+
+        public void Sync(Tape t)
+        {
+            int what = (int)Kind | Who << 5 | N << 6;
+            t.Do(ref what);
+            Kind = (Ev)Mathf.Clamp(what & 31, 0, (int)Ev.Count - 1); Who = what >> 5 & 1; N = what >> 6;
+            t.Open(); t.Rare(ref X); t.Rare(ref Z); t.Close();
+        }
+    }
 
     public enum Tool { None, Swap, Wrap, Reverse, Count }
 
@@ -16,6 +30,16 @@ namespace Belt.Sim
         public const int Take = 1, Turn = 2, Throw = 4, Use = 8;
         public float X, Z;
         public int Held;
+
+        /// <summary>What counts even if it was only pressed for a moment.</summary>
+        public const long Taps = Take | Turn | Throw | Use;
+
+        void Through(ref Press p) { p.Do(ref Held, 4); p.Do(ref X, Place.Left, Place.RightEnd, 16); p.Do(ref Z, Place.Near, Place.Far, 14); }
+        /// <summary>All of it in one number, for the line: see Foresight.</summary>
+        public long Pack() { var p = Press.Packing(); Through(ref p); return p.All; }
+        public static Stick Unpack(long all) { var p = Press.Unpacking(all); var s = new Stick(); s.Through(ref p); return s; }
+
+        public void Sync(Tape t) { t.Do(ref X); t.Do(ref Z); t.Do(ref Held); }
     }
 
     /// <summary>What an item is up to. Drop: on its way from a hand into a slot. Over: to the other belt. Fall: down a slot, or off the end.</summary>
@@ -28,6 +52,17 @@ namespace Belt.Sim
         public bool Wrapped, Back, Shaky, Sent;
         /// <summary>T: since it started what it's doing. Turned: since it was last turned over.</summary>
         public float X, Y, Z, T, FromX, FromY, FromZ, Turned;
+
+        public void Sync(Tape t)
+        {
+            int what = (int)State | Kind << 3 | To << 10 | (Wrapped ? 1 << 14 : 0) | (Back ? 1 << 15 : 0) | (Shaky ? 1 << 16 : 0) | (Sent ? 1 << 17 : 0);
+            t.Do(ref what);
+            if (what == 0) { this = default; return; } // nothing is there
+            State = (Is)Mathf.Clamp(what & 7, 0, (int)Is.Fall); Kind = Mathf.Clamp(what >> 3 & 127, 0, Things.All.Length - 1); To = Mathf.Clamp(what >> 10 & 15, 0, Place.Outs - 1);
+            Wrapped = (what >> 14 & 1) != 0; Back = (what >> 15 & 1) != 0; Shaky = (what >> 16 & 1) != 0; Sent = (what >> 17 & 1) != 0;
+            t.Do(ref Id); t.Do(ref T); t.Do(ref Turned);
+            t.Open(); t.Rare(ref X); t.Rare(ref Y); t.Rare(ref Z); t.Rare(ref FromX); t.Rare(ref FromY); t.Rare(ref FromZ); t.Close();
+        }
     }
 
     /// <summary>One player's station.</summary>
@@ -58,18 +93,45 @@ namespace Belt.Sim
         public int Off => All(Bad);
         static int All(int[] v) { int n = 0; foreach (int k in v) n += k; return n; }
         public int Score => Right - Off + Fooled;
+
+        public void Sync(Tape t)
+        {
+            Hand.Sync(t);
+            t.Do(ref Was); t.Do(ref Holding); t.Do(ref Run); t.Do(ref Next); t.Do(ref Speed); t.Do(ref Came); t.Do(ref Wait); t.Do(ref Reverse);
+            t.Do(ref Wraps); t.Do(ref Streak); t.Do(ref Earned); t.Do(ref Fooled); t.Do(ref Missed);
+            Holding = Mathf.Clamp(Holding, -1, Most - 1); Came = Mathf.Max(0, Came); Earned = Mathf.Max(0, Earned);
+            for (int k = 0; k < Tools.Length; k++) Below(t, ref Tools[k], (int)Tool.Count);
+            for (int k = 0; k < Words.Length; k++) Below(t, ref Words[k], Things.Words);
+            for (int k = 0; k < Flipped.Length; k++) t.Do(ref Flipped[k]);
+            for (int k = 0; k < Place.Outs; k++) { t.Do(ref Good[k]); t.Do(ref Bad[k]); Good[k] = Mathf.Max(0, Good[k]); Bad[k] = Mathf.Max(0, Bad[k]); }
+            for (int k = 0; k < Wrong.Length; k += 2)
+            {
+                int both = Wrong[k] | Under[k] << 7 | Wrong[k + 1] << 11 | Under[k + 1] << 18;
+                t.Do(ref both);
+                Wrong[k] = Mathf.Min(both & 127, Things.All.Length - 1); Under[k] = both >> 7 & 7; Wrong[k + 1] = Mathf.Min(both >> 11 & 127, Things.All.Length - 1); Under[k + 1] = both >> 18 & 7;
+            }
+            for (int k = 0; k < Most; k++) Items[k].Sync(t);
+            // Nothing is in a hand without a hand, nor the other way round
+            if (Holding >= 0 && Items[Holding].State != Is.Held) Holding = -1;
+        }
+
+        internal static void Below(Tape t, ref int v, int many) { t.Do(ref v); v = Mathf.Clamp(v, 0, many - 1); }
     }
 
     /// <summary>
     /// The whole game: two long belts, back to back. Things come along, hands put them somewhere, and it is judged as it is let
     /// go. Nobody hears how until the boxes are opened. Runs 60 steps a second, and the same steps always give the same game.
     /// </summary>
-    public sealed class Sorting
+    public sealed class Sorting : ITold<Event>
     {
         public readonly int Seed;
         public readonly Side[] S = { new Side(), new Side() };
+        /// <summary>What has happened since somebody last cleared this.</summary>
         public readonly List<Event> Events = new List<Event>();
-        public int Tick;
+        /// <summary>The same, for the line.</summary>
+        public const int Kept = 16;
+        public Moments<Event> Moments { get; } = new Moments<Event>(Kept);
+        public int Tick { get; private set; }
         /// <summary>The words that are up, in the order they have without anybody's tricks, and how often two have traded places.</summary>
         readonly int[] words = new int[Place.Signs];
         public int Changes { get; private set; }
@@ -183,7 +245,12 @@ namespace Belt.Sim
 
         // ---------------------------------------------------------------- a step
 
-        void Say(Ev kind, int who, int n = 0, float x = 0f, float z = 0f) => Events.Add(new Event { Kind = kind, Who = who, N = n, X = x, Z = z });
+        void Say(Ev kind, int who, int n = 0, float x = 0f, float z = 0f)
+        {
+            var e = new Event { Kind = kind, Who = who, N = n, X = x, Z = z };
+            Events.Add(e);
+            Moments.Add(e);
+        }
 
         public void Step(Stick a, Stick b)
         {
@@ -466,71 +533,14 @@ namespace Belt.Sim
 
         // ---------------------------------------------------------------- over the line
 
-        const int PerItem = 13, PerSide = 20 + Rules.Holds + 2 * Place.Signs + 2 * Place.Outs + 2 * Place.Outs * Side.Shows + Side.Most * PerItem, Head = 3 + Place.Signs;
-        public const int Size = Head + 2 * PerSide;
-
-        public static int SeedOf(float[] d, int at) => (int)d[at];
-
-        public void Save(float[] d, int at)
+        public void Sync(Tape t)
         {
-            d[at++] = Seed; d[at++] = Tick; d[at++] = Changes;
-            foreach (int w in words) d[at++] = w;
-            foreach (var s in S)
-            {
-                int from = at;
-                d[at++] = s.Hand.X; d[at++] = s.Hand.Z; d[at++] = s.Hand.Held; d[at++] = s.Was; d[at++] = s.Holding;
-                d[at++] = s.Run; d[at++] = s.Next; d[at++] = s.Speed; d[at++] = s.Came; d[at++] = s.Wait; d[at++] = s.Reverse;
-                d[at++] = s.Wraps; d[at++] = s.Streak; d[at++] = s.Earned; d[at++] = s.Fooled; d[at++] = s.Missed;
-                foreach (int v in s.Tools) d[at++] = v;
-                foreach (int v in s.Words) d[at++] = v;
-                foreach (float v in s.Flipped) d[at++] = v;
-                foreach (int v in s.Good) d[at++] = v;
-                foreach (int v in s.Bad) d[at++] = v;
-                foreach (int v in s.Wrong) d[at++] = v;
-                foreach (int v in s.Under) d[at++] = v;
-                foreach (var it in s.Items)
-                {
-                    d[at++] = (int)it.State; d[at++] = it.Kind; d[at++] = it.To; d[at++] = it.Id;
-                    d[at++] = (it.Wrapped ? 1 : 0) + (it.Back ? 2 : 0) + (it.Shaky ? 4 : 0) + (it.Sent ? 8 : 0);
-                    d[at++] = it.X; d[at++] = it.Y; d[at++] = it.Z; d[at++] = it.T; d[at++] = it.FromX; d[at++] = it.FromY; d[at++] = it.FromZ; d[at++] = it.Turned;
-                }
-                at = from + PerSide;
-            }
+            int tick = Tick, changes = Changes;
+            t.Do(ref tick); t.Do(ref changes);
+            Tick = tick; Changes = Mathf.Max(0, changes);
+            for (int k = 0; k < words.Length; k++) Side.Below(t, ref words[k], Things.Words);
+            foreach (var s in S) s.Sync(t);
+            Moments.Sync(t);
         }
-
-        /// <summary>False if it's from another game, or makes no sense.</summary>
-        public bool Load(float[] d, int at)
-        {
-            if (d.Length < at + Size || (int)d[at] != Seed) return false;
-            for (int i = at; i < at + Size; i++) if (float.IsNaN(d[i]) || float.IsInfinity(d[i])) return false;
-            at++; Tick = (int)d[at++]; Changes = (int)d[at++];
-            for (int k = 0; k < words.Length; k++) words[k] = In(d[at++], Things.Words);
-            foreach (var s in S)
-            {
-                int from = at;
-                s.Hand.X = d[at++]; s.Hand.Z = d[at++]; s.Hand.Held = (int)d[at++]; s.Was = (int)d[at++]; s.Holding = In(d[at++] + 1f, Side.Most + 1) - 1;
-                s.Run = d[at++]; s.Next = d[at++]; s.Speed = d[at++]; s.Came = (int)d[at++]; s.Wait = d[at++]; s.Reverse = d[at++];
-                s.Wraps = (int)d[at++]; s.Streak = (int)d[at++]; s.Earned = (int)d[at++]; s.Fooled = (int)d[at++]; s.Missed = (int)d[at++];
-                for (int k = 0; k < s.Tools.Length; k++) s.Tools[k] = In(d[at++], (int)Tool.Count);
-                for (int k = 0; k < s.Words.Length; k++) s.Words[k] = In(d[at++], Things.Words);
-                for (int k = 0; k < s.Flipped.Length; k++) s.Flipped[k] = d[at++];
-                for (int k = 0; k < s.Good.Length; k++) s.Good[k] = (int)d[at++];
-                for (int k = 0; k < s.Bad.Length; k++) s.Bad[k] = (int)d[at++];
-                for (int k = 0; k < s.Wrong.Length; k++) s.Wrong[k] = In(d[at++], Things.All.Length);
-                for (int k = 0; k < s.Under.Length; k++) s.Under[k] = In(d[at++], Things.Words);
-                for (int k = 0; k < Side.Most; k++)
-                {
-                    var it = new Item { State = (Is)In(d[at++], 6), Kind = In(d[at++], Things.All.Length), To = In(d[at++], Place.Outs), Id = (int)d[at++] };
-                    int f = (int)d[at++];
-                    it.Wrapped = (f & 1) != 0; it.Back = (f & 2) != 0; it.Shaky = (f & 4) != 0; it.Sent = (f & 8) != 0;
-                    it.X = d[at++]; it.Y = d[at++]; it.Z = d[at++]; it.T = d[at++]; it.FromX = d[at++]; it.FromY = d[at++]; it.FromZ = d[at++]; it.Turned = d[at++];
-                    s.Items[k] = it;
-                }
-                at = from + PerSide;
-            }
-            return true;
-        }
-
-        static int In(float v, int many) => Mathf.Clamp((int)v, 0, many - 1);
     }
 }

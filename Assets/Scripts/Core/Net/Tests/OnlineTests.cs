@@ -37,6 +37,8 @@ namespace Foresight.Tests
         protected abstract string[] Counted { get; }
         /// <summary>The one that says who has won, or null.</summary>
         protected abstract string Ends { get; }
+        /// <summary>The end goes by the clock alone, so both know when it is.</summary>
+        protected virtual bool ByClock => false;
         /// <summary>Fields that aren't sent, because they follow from the others or don't matter.</summary>
         protected virtual bool Skip(FieldInfo f) => f.Name == "Events" || f.Name == "Led";
         /// <summary>Longest that a game may take, in seconds.</summary>
@@ -199,7 +201,7 @@ namespace Foresight.Tests
             two.Line.Run(1);
             Assert.IsTrue(Over(two.Host), "it never ends");
             Assert.IsTrue(Over(two.Joiner.Sim));
-            Assert.IsFalse(early);
+            if (!ByClock) Assert.IsFalse(early);
             if (Ends != null) Assert.AreEqual(1, won);
         }
 
