@@ -199,7 +199,7 @@ namespace Chute
             UI.Circle(new Vector2(x, r.center.y), 19f, new Color(0.35f, 0.20f, 0.03f));
             UI.Bar(new Rect(r.x, r.yMax + 16f, r.width, 9f), s.TugLeft / Rules.TugTime, Color.white);
             bool first = p == 0 || Controls.SoloMachine;
-            string key = Controls.OnPad(p) ? "[RT]" : first ? "[Click]" : "[Enter]";
+            string key = Controls.OnPad(p) ? "[RT]" : Controls.Say(first ? "[Click]" : "[Enter]");
             float hop = 7f * own[p].Press;
             bool ready = s.TugLeft <= Rules.TugTime - Rules.TugReady;
             UI.Text(new Rect(v.x, r.y - 78f + hop, v.width, 56f), ready ? "HAMMER  " + key + " !" : "GET READY TO HAMMER  " + key, ready ? 40 : 32, ready ? Color.Lerp(Color.white, Gold, own[p].Press) : UI.Muted, TextAnchor.MiddleCenter, true, 3);

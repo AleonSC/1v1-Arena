@@ -56,8 +56,8 @@ namespace Foam
             aim = placed ? Mathf.Lerp(aim, yaw, 1f - Mathf.Exp(-real * 16f)) : yaw;
             tilt = placed ? Mathf.Lerp(tilt, pitch, 1f - Mathf.Exp(-real * 16f)) : pitch;
             near = Mathf.Lerp(near, slow, 1f - Mathf.Exp(-real * (slow > near ? 9f : 4f)));
-            side = Mathf.Lerp(side, has ? 0f : r.Now == Dodge.Plant ? r.Lean.x : r.Now == Dodge.Dive ? r.Way.x : 0f, 1f - Mathf.Exp(-real * 7f));
-            low = Mathf.Lerp(low, has ? 0f : r.Low, 1f - Mathf.Exp(-real * 7f));
+            side = Mathf.Lerp(side, has ? 0f : r.Now == Dodge.Plant ? r.Lean.x : r.Now == Dodge.Dive || r.Now == Dodge.Skid ? r.Way.x : 0f, 1f - Mathf.Exp(-real * 7f));
+            low = Mathf.Lerp(low, has ? 0f : r.Now == Dodge.Skid ? 1f : r.Low, 1f - Mathf.Exp(-real * 7f));
             armed = Mathf.MoveTowards(armed, has && (g.Phase != Phase.Hand || g.Wait < Rules.HandFor - Rules.LoadAt) ? 1f : 0f, real * 1.7f);
             bump = Vector3.Lerp(bump, Vector3.zero, 1f - Mathf.Exp(-real * 12f));
             var shake = new Vector3(Mathf.Sin(Time.unscaledTime * 71f + seed), Mathf.Sin(Time.unscaledTime * 83f + seed * 2f), 0f) * (bump.magnitude * 0.3f);

@@ -132,11 +132,12 @@ namespace Foam
                 if (!r.Dodging || r.T < 0.1f) { down[i] = false; dust[i] = 0f; }
                 if (!r.Dodging) continue;
                 var way = r.Turn * new Vector3(r.Way.x, 0f, r.Way.y);
-                if (r.Now == Dodge.Slide)
+                bool skid = r.Now == Dodge.Skid;
+                if (r.Now == Dodge.Slide || skid)
                 {
                     if (r.T > 0.12f && r.T < Runner.Lasts(r.Now) * 0.75f)
                         for (dust[i] += dt; dust[i] > 0.035f; dust[i] -= 0.035f)
-                            Throw(FoamInk.Puff, Low(Kids[i].At(Any(0f, 1f) < 0.6f ? Limb.FootL : Limb.Hips)), way * Any(0.3f, 1.2f) + new Vector3(Any(-0.5f, 0.5f), Any(0.2f, 0.7f), Any(-0.5f, 0.5f)), FoamLook.Cream, 0.035f, Any(0.25f, 0.45f), 0.35f, 0f, 3f, 0.10f);
+                            Throw(FoamInk.Puff, Low(Kids[i].At(Any(0f, 1f) >= 0.6f ? Limb.Hips : skid && r.Way.x > 0f ? Limb.FootR : Limb.FootL)), way * Any(0.3f, 1.2f) + new Vector3(Any(-0.5f, 0.5f), Any(0.2f, 0.7f), Any(-0.5f, 0.5f)), FoamLook.Cream, 0.035f, Any(0.25f, 0.45f), 0.35f, 0f, 3f, 0.10f);
                     continue;
                 }
                 bool dive = r.Now == Dodge.Dive;

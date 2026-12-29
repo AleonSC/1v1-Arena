@@ -104,7 +104,7 @@ namespace Cubes
 
         // ---------------------------------------------------------------- over their own picture
 
-        string Key(int p, string alone, string first, string second) => viewer >= 0 ? alone : p == 0 ? first : second;
+        string Key(int p, string alone, string first, string second) => Controls.Say(viewer >= 0 ? alone : p == 0 ? first : second);
 
         void Around(Table table, int p, Rect r, Pointer hand)
         {
@@ -138,7 +138,7 @@ namespace Cubes
             {
                 bool full = side.Held >= 0;
                 string first = !full ? Key(p, "CLICK a piece to pick it up", "CLICK a piece to pick it up", "ENTER picks a piece up") : Key(p, "CLICK where its colours meet", "CLICK where its colours meet", "ENTER where its colours meet");
-                string second = full ? Key(p, "RIGHT CLICK spins it", "RIGHT CLICK spins it", ", and . spin it") : "";
+                string second = !full ? "" : viewer < 0 && p == 1 ? Controls.Say(",") + " and " + Controls.Say(".") + " spin it" : Controls.Say("RIGHT CLICK spins it");
                 string third = Key(p, "W A S D turn the cube", "W A S D turn the cube", "I J K L the cube");
                 string line = second == "" ? first + "   ·   " + third : first + "   ·   " + second + "   ·   " + third;
                 int size = Px(27f);

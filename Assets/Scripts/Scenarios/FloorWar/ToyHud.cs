@@ -18,8 +18,8 @@ namespace Toys
         float lastTime;
 
         static bool First(int side) => side == 0 || Controls.SoloMachine;
-        static string FreezeKey(int side) => First(side) ? "[Right click]" : "[Right Shift]";
-        static string SpecialKey(int side) => First(side) ? "[F]" : "[/]";
+        static string FreezeKey(int side) => Controls.Say(First(side) ? "[Right click]" : "[Right Shift]");
+        static string SpecialKey(int side) => Controls.Say(First(side) ? "[F]" : "[/]");
 
         // ---------------------------------------------------------------- what happened
 

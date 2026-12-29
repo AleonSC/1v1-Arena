@@ -107,8 +107,9 @@ namespace Wire
             key = new Rect(key.x - beat, key.y - beat, key.width + beat * 2f, key.height + beat * 2f);
             UI.Panel(new Rect(key.x - 4f, key.y - 4f, key.width + 8f, key.height + 8f), new Color(0f, 0f, 0f, 0.5f * hint));
             UI.Panel(key, UI.Alpha(pressed ? Green : Color.Lerp(Color.white, Red, urge), hint));
-            if (p == 1 && !Controls.SoloMachine) Arrow(key, left, UI.Alpha(UI.Ink, hint));
-            else UI.Text(key, left ? "A" : "D", 40, UI.Alpha(UI.Ink, hint), TextAnchor.MiddleCenter, true, 0);
+            string name = p == 1 && !Controls.SoloMachine ? Controls.Moved(left ? "Left" : "Right") : Controls.Say(left ? "A" : "D");
+            if (name == null) Arrow(key, left, UI.Alpha(UI.Ink, hint));
+            else UI.Text(key, name, UI.Fits(name, 60f, 40), UI.Alpha(UI.Ink, hint), TextAnchor.MiddleCenter, true, 0);
         }
 
         /// <summary>An arrow on a key, drawn: not every font has one.</summary>

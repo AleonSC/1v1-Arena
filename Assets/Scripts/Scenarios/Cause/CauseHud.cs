@@ -189,7 +189,7 @@ namespace TrafficStop
             UI.Text(new Rect(v.x, 194f, v.width, 34f), "The police are on their way. Remember what you put where.", v.width < 1000f ? 20 : 23, Color.white, TextAnchor.MiddleCenter, false, 1);
             Hands(s, v, p, mouse);
             if (s.DriverReady) UI.Text(new Rect(v.x, UI.H - 116f, v.width, 40f), "READY  ·  waiting for the officer", 26, Green, TextAnchor.MiddleCenter, true, 2);
-            else UI.Text(new Rect(v.x, UI.H - 116f, v.width, 40f), UI.Colored(mouse ? "SPACE" : "R SHIFT", Gold) + "  ready", 24, Color.white, TextAnchor.MiddleCenter, true, 2);
+            else UI.Text(new Rect(v.x, UI.H - 116f, v.width, 40f), UI.Colored(Controls.Say(mouse ? "SPACE" : "R SHIFT"), Gold) + "  ready", 24, Color.white, TextAnchor.MiddleCenter, true, 2);
             Story(s, v, right);
         }
 
@@ -198,7 +198,7 @@ namespace TrafficStop
         {
             var d = s.Driver;
             var mid = new Vector2(v.center.x, UI.H / 2f);
-            string use = mouse ? "HOLD CLICK" : "HOLD ENTER";
+            string use = Controls.Say(mouse ? "HOLD CLICK" : "HOLD ENTER");
             void Note(string what, Color c) => UI.Text(new Rect(v.x, mid.y + 62f, v.width, 40f), what, 24, c, TextAnchor.MiddleCenter, true, 2);
             Dot(mid);
             if (d.Startled > 0f) UI.Text(new Rect(v.x, mid.y - 90f, v.width, 60f), "!", 64, Red, TextAnchor.MiddleCenter, true, 3);
@@ -280,7 +280,7 @@ namespace TrafficStop
                 UI.Text(new Rect(r.x, r.y + 18f, r.width, 44f), tools[i].Name, 30, on ? Gold : Color.white, TextAnchor.MiddleCenter, true, 1);
                 UI.Text(new Rect(r.x + 18f, r.y + 68f, r.width - 36f, 116f), tools[i].What, v.width < 1000f ? 20 : 23, on ? Color.white : UI.Muted, TextAnchor.UpperCenter, false, 1);
             }
-            string keys = mouse ? "A  D" : "ARROWS", go = mouse ? "SPACE" : "R SHIFT";
+            string keys = Controls.Say(mouse ? "A  D" : "ARROWS"), go = Controls.Say(mouse ? "SPACE" : "R SHIFT");
             UI.Text(new Rect(v.x, 882f, v.width, 40f), s.OfficerReady ? UI.Colored("READY", Green) + "  ·  waiting for the driver" : UI.Colored(keys, Gold) + "  choose     " + UI.Colored(go, Gold) + "  ready", 26, Color.white, TextAnchor.MiddleCenter, true, 2);
         }
 
@@ -315,15 +315,15 @@ namespace TrafficStop
                 var at = new Vector2(v.center.x, 338f);
                 var c = seen ? Color.Lerp(Red, Color.white, 0.3f * UI.Pulse(12f)) : free ? UI.Alpha(Green, 0.9f) : Gold;
                 Eye(at, free ? 0.12f : 1f, s.Sure, c);
-                UI.Text(new Rect(at.x - 300f, at.y + 32f, 600f, 34f), seen ? "THEY SEE IT  ·  " + (mouse ? "C" : "H") + " covers it" : free ? "THEY'RE NOT LOOKING" : "THEY'RE WATCHING YOU", 22, c, TextAnchor.MiddleCenter, true, 2);
+                UI.Text(new Rect(at.x - 300f, at.y + 32f, 600f, 34f), seen ? "THEY SEE IT  ·  " + Controls.Say(mouse ? "C" : "H") + " covers it" : free ? "THEY'RE NOT LOOKING" : "THEY'RE WATCHING YOU", 22, c, TextAnchor.MiddleCenter, true, 2);
             }
 
             Hands(s, v, p, mouse);
             Question(s, v, mouse);
             Goods(s, v, right);
             Tools(v, right,
-                ("COVER", mouse ? "C" : "H", 1f, "", d.Low > 0.5f),
-                ("LOOK!", mouse ? "SPACE" : "R SHIFT", d.LooksLeft == 0 ? 0f : 1f - d.LookWait / Rules.LookWait, d.LooksLeft == 0 ? "NONE" : "× " + d.LooksLeft, s.Officer.LookAway > 0f));
+                ("COVER", Controls.Say(mouse ? "C" : "H"), 1f, "", d.Low > 0.5f),
+                ("LOOK!", Controls.Say(mouse ? "SPACE" : "R SHIFT"), d.LooksLeft == 0 ? 0f : 1f - d.LookWait / Rules.LookWait, d.LooksLeft == 0 ? "NONE" : "× " + d.LooksLeft, s.Officer.LookAway > 0f));
         }
 
         static void Eye(Vector2 at, float open, float fill, Color c)
@@ -348,14 +348,15 @@ namespace TrafficStop
             bool holds = s.Speaking > 0f || s.Interrupted;
             UI.Text(new Rect(r.x + 20f, r.y + 10f, r.width - 40f, 36f), "“" + topic.Ask + "”", 26, Color.Lerp(Make.PlayerColors[s.Cop], Color.white, 0.45f), TextAnchor.MiddleCenter, true, 1);
             UI.Bar(new Rect(r.x + 24f, r.y + 50f, r.width - 48f, 14f), s.AnswerLeft / (Rules.AnswerTime + (s.Stalled ? Rules.StallTime : 0f)), s.Interrupted ? Blue : s.AnswerLeft < 3f ? Color.Lerp(Red, Color.white, 0.4f * UI.Pulse(12f)) : Gold);
-            string[] keys = mouse ? new[] { "A", "W", "D" } : null;
+            string[] keys = mouse ? new[] { "A", "W", "D", "S" } : new[] { "Left", "Up", "Right", "Down" };
+            string Letter(int i) => mouse ? Controls.Say(keys[i]) : Controls.Moved(keys[i]); // an arrow is drawn
             int[] ways = { 3, 0, 1 };
             float each = (r.width - 48f - 24f) / 3f;
             for (int i = 0; i < 3; i++)
             {
                 var b = new Rect(r.x + 24f + i * (each + 12f), r.y + 76f, each, 76f);
                 UI.Panel(b, holds ? new Color(0.13f, 0.14f, 0.18f, 0.9f) : UI.Raised);
-                Key(new Vector2(b.x + 28f, b.center.y), keys?[i], ways[i], holds);
+                Key(new Vector2(b.x + 28f, b.center.y), Letter(i), ways[i], holds);
                 string a = topic.Answers[s.Options[i]];
                 UI.Text(new Rect(b.x + 52f, b.y, b.width - 58f, b.height), a, each < 260f ? a.Length > 13 ? 18 : 21 : 25, holds ? UI.Muted : Color.white, TextAnchor.MiddleCenter, true, 1);
             }
@@ -364,7 +365,7 @@ namespace TrafficStop
             else if (s.Stalled) UI.Text(low, "No more stalling", 20, UI.Muted, TextAnchor.MiddleCenter, false, 1);
             else
             {
-                Key(new Vector2(low.center.x - 178f, low.center.y), mouse ? "S" : null, 2, holds);
+                Key(new Vector2(low.center.x - 178f, low.center.y), Letter(3), 2, holds);
                 UI.Text(new Rect(low.center.x - 150f, low.y, 380f, low.height), "“Sorry, what?”  ·  stall for time, once", 21, holds ? UI.Muted : Color.white, TextAnchor.MiddleLeft, true, 1);
             }
         }
@@ -373,7 +374,7 @@ namespace TrafficStop
         {
             var r = new Rect(mid.x - 17f, mid.y - 17f, 34f, 34f);
             UI.Panel(r, dim ? UI.Alpha(Gold, 0.35f) : Gold, true);
-            if (letter == null) Arrow(mid, 17f, way, UI.Ink); else UI.Text(r, letter, 22, UI.Ink, TextAnchor.MiddleCenter, true, 0);
+            if (letter == null) Arrow(mid, 17f, way, UI.Ink); else UI.Text(r, letter, UI.Fits(letter, 31f, 22), UI.Ink, TextAnchor.MiddleCenter, true, 0);
         }
 
         /// <summary>Every piece: in the river, put away, in hand, or for all to see.</summary>
@@ -410,7 +411,7 @@ namespace TrafficStop
             if (to > 0f) Ring(at, 58f + 120f * to, UI.Alpha(Color.white, 0.75f * (1f - to)));
             Ring(at, 58f, UI.Alpha(c, 0.9f));
             UI.Heart(at, big * 1.35f, c);
-            UI.Text(new Rect(v.x, at.y + 72f, v.width, 40f), d.Flinching > 0f ? "YOU FLINCHED  ·  they saw it" : UI.Colored(mouse ? "CLICK" : "ENTER", Gold) + "  on the beat, to keep a straight face", 24, d.Flinching > 0f ? Red : Color.white, TextAnchor.MiddleCenter, true, 2);
+            UI.Text(new Rect(v.x, at.y + 72f, v.width, 40f), d.Flinching > 0f ? "YOU FLINCHED  ·  they saw it" : UI.Colored(Controls.Say(mouse ? "CLICK" : "ENTER"), Gold) + "  on the beat, to keep a straight face", 24, d.Flinching > 0f ? Red : Color.white, TextAnchor.MiddleCenter, true, 2);
             UI.Bar(new Rect(mid.x - 170f, at.y + 114f, 340f, 20f), d.Nerve, Color.Lerp(Red, Green, d.Nerve));
             UI.Text(new Rect(mid.x - 170f, at.y + 134f, 340f, 28f), "YOUR NERVES", 17, UI.Muted, TextAnchor.MiddleCenter, true, 1);
             if (racing > 0.45f) UI.Text(new Rect(v.x, 338f, v.width, 40f), racing > 0.8f ? "RIGHT ON TOP OF IT" : "TOO CLOSE", 28, Color.Lerp(Red, Color.white, 0.4f * UI.Pulse(9f)), TextAnchor.MiddleCenter, true, 2);
@@ -437,7 +438,7 @@ namespace TrafficStop
         {
             var o = s.Officer;
             var mid = new Vector2(v.center.x, UI.H / 2f);
-            string tap = mouse ? "CLICK" : "ENTER", use = mouse ? "HOLD CLICK" : "HOLD ENTER";
+            string tap = Controls.Say(mouse ? "CLICK" : "ENTER"), use = Controls.Say(mouse ? "HOLD CLICK" : "HOLD ENTER");
             Suspicion(s, v, true);
             if (s.Phase == Phase.Look) { DrawLook(s, v, mid, mouse); return; }
             if (s.Since < Rules.GetOut) return;
@@ -496,9 +497,9 @@ namespace TrafficStop
             }
             bool near = Car.Gap(o.At) < Rules.SlapReach;
             Tools(v, right,
-                ("SLAM", mouse ? "SPACE" : "R SHIFT", 1f - o.SlapWait / Rules.SlapWait, o.SlapWait > 0f ? "" : !near ? "TOO FAR" : s.Thinking ? "-" + Rules.SlapShaves + " s" : "THE ROOF", o.SlapAgo < 0.4f),
-                ("AGAIN!", mouse ? "R" : "U", 1f - o.PressWait / Rules.PressWait, o.PressWait > 0f ? "" : s.CanPress ? "PRESS" : "NOT NOW", o.PressAgo < 0.4f),
-                ("BEND", mouse ? "C" : "H", 1f, "", o.Low > 0.5f));
+                ("SLAM", Controls.Say(mouse ? "SPACE" : "R SHIFT"), 1f - o.SlapWait / Rules.SlapWait, o.SlapWait > 0f ? "" : !near ? "TOO FAR" : s.Thinking ? "-" + Rules.SlapShaves + " s" : "THE ROOF", o.SlapAgo < 0.4f),
+                ("AGAIN!", Controls.Say(mouse ? "R" : "U"), 1f - o.PressWait / Rules.PressWait, o.PressWait > 0f ? "" : s.CanPress ? "PRESS" : "NOT NOW", o.PressAgo < 0.4f),
+                ("BEND", Controls.Say(mouse ? "C" : "H"), 1f, "", o.Low > 0.5f));
         }
 
         static void Task(Rect v, string what, string how, Color c)
@@ -513,7 +514,7 @@ namespace TrafficStop
             UI.Vignette(v, new Color(0.02f, 0.05f, 0.12f, 0.75f));
             float each = Mathf.Min(92f, (v.width - 60f) / Rules.CallLength), from = mid.x - each * (s.CodeLong - 1) / 2f;
             UI.Text(new Rect(v.x, mid.y - 190f, v.width, 56f), "ANSWER YOUR RADIO", 40, Blue, TextAnchor.MiddleCenter, true, 3);
-            UI.Text(new Rect(v.x, mid.y - 134f, v.width, 36f), "Repeat the code  ·  " + UI.Colored(mouse ? "W A S D" : "ARROWS", Gold), 25, Color.white, TextAnchor.MiddleCenter, true, 2);
+            UI.Text(new Rect(v.x, mid.y - 134f, v.width, 36f), "Repeat the code  ·  " + UI.Colored(Controls.Say(mouse ? "W A S D" : "ARROWS"), Gold), 25, Color.white, TextAnchor.MiddleCenter, true, 2);
             for (int i = 0; i < s.CodeLong; i++)
             {
                 bool done = i < s.CodeAt, next = i == s.CodeAt;
@@ -542,7 +543,7 @@ namespace TrafficStop
                 {
                     UI.Text(new Rect(v.x, mid.y + 40f, v.width, 42f), name, 32, Color.white, TextAnchor.MiddleCenter, true, 2);
                     if (o.Progress > 0f) Progress(mid, spot.Hard ? "TAKING IT APART" : "LOOKING", o.Progress, Gold);
-                    else if (s.Budget > 0) Prompt(mid, mouse ? "HOLD CLICK" : "HOLD ENTER", spot.Hard ? "take it apart  ·  slow" : "open it", 80f);
+                    else if (s.Budget > 0) Prompt(mid, Controls.Say(mouse ? "HOLD CLICK" : "HOLD ENTER"), spot.Hard ? "take it apart  ·  slow" : "open it", 80f);
                 }
             }
             else if (o.Lean.magnitude < 0.2f) Task(v, "LEAN IN AT A WINDOW", "Walk right up to it and look inside", Gold);

@@ -166,9 +166,9 @@ namespace Tiny
                 UI.Bar(new Rect(mid.x - 130f, mid.y + 90f, 260f, 22f), r.Dug, Gold);
                 UI.Text(new Rect(mid.x - 300f, mid.y + 114f, 600f, 34f), "PULLING IT LOOSE", 22, Color.white, TextAnchor.MiddleCenter, true, 2);
             }
-            else if (r.Riding >= 0) Prompt(mid, 74f, mouse ? "CLICK" : "ENTER", Town.HouseAt(r.At) >= 0 ? "not in the tunnel" : "jump off");
-            else if (s.Boardable >= 0) Prompt(mid, 74f, mouse ? "CLICK" : "ENTER", "climb aboard");
-            else if (r.InCrack && r.Gems < 2) Prompt(mid, 74f, mouse ? "SPACE" : "R SHIFT", "hop out");
+            else if (r.Riding >= 0) Prompt(mid, 74f, Controls.Say(mouse ? "CLICK" : "ENTER"), Town.HouseAt(r.At) >= 0 ? "not in the tunnel" : "jump off");
+            else if (s.Boardable >= 0) Prompt(mid, 74f, Controls.Say(mouse ? "CLICK" : "ENTER"), "climb aboard");
+            else if (r.InCrack && r.Gems < 2) Prompt(mid, 74f, Controls.Say(mouse ? "SPACE" : "R SHIFT"), "hop out");
 
             for (int i = 0; i < s.Gems.Length; i++)
             {
@@ -179,9 +179,9 @@ namespace Tiny
             }
 
             Tools(v, right,
-                ("DIVE", mouse ? "SPACE" : "R SHIFT", 1f - r.DiveRest / Rules.DiveWait, "", r.Diving),
-                ("SNEAK", mouse ? "C" : "H", 1f, "", r.Duck),
-                ("DECOY", mouse ? "CLICK" : "ENTER", r.Decoys > 0 && s.Decoy.Left <= 0f ? 1f : 0f, "× " + r.Decoys, s.Decoy.Left > 0f));
+                ("DIVE", Controls.Say(mouse ? "SPACE" : "R SHIFT"), 1f - r.DiveRest / Rules.DiveWait, "", r.Diving),
+                ("SNEAK", Controls.Say(mouse ? "C" : "H"), 1f, "", r.Duck),
+                ("DECOY", Controls.Say(mouse ? "CLICK" : "ENTER"), r.Decoys > 0 && s.Decoy.Left <= 0f ? 1f : 0f, "× " + r.Decoys, s.Decoy.Left > 0f));
         }
 
         static bool Under(TownState s) => Town.Under(s.Runner.At, s.Broken) >= 0;
@@ -242,14 +242,14 @@ namespace Tiny
             // What they have and what's left, for the giant's nerves.
             UI.Text(new Rect(v.x, UI.H - 96f, v.width, 40f), "GEMS TAKEN  " + UI.Colored(r.Gems + " / " + Rules.Needed, r.Gems >= Rules.Needed - 2 ? Red : Gold), 26, Color.white, TextAnchor.MiddleCenter, true, 2);
             if (g.Roof >= 0 && g.Lift >= 1f) UI.Text(new Rect(v.x, 246f, v.width, 36f), UI.Colored(Town.Houses[g.Roof].Name.ToUpperInvariant(), Gold) + "  ·  shine in, or let go to shut the roof", 22, UI.Alpha(Color.white, 0.88f), TextAnchor.MiddleCenter, true, 2);
-            else if (s.Liftable >= 0 && !g.Firing) Prompt(mid, 74f, mouse ? "HOLD R CLICK" : "HOLD O", "open the roof");
+            else if (s.Liftable >= 0 && !g.Firing) Prompt(mid, 74f, Controls.Say(mouse ? "HOLD R CLICK" : "HOLD O"), "open the roof");
             else if (s.Time < 14f && g.Roof < 0) UI.Text(new Rect(v.x, 246f, v.width, 36f), "Look for something that moves", 22, UI.Alpha(Color.white, 0.85f), TextAnchor.MiddleCenter, true, 2);
 
             float glass = g.Glass ? g.GlassLeft / Rules.GlassTime : 1f - g.GlassRest / Rules.GlassWait;
             Tools(v, right,
-                ("LASER", mouse ? "HOLD CLICK" : "HOLD ENTER", g.Spent ? Mathf.Min(0.99f, g.Charge / Rules.ChargeLeast) : 1f, g.Spent ? "HOT" : Mathf.RoundToInt(g.Charge * 100f) + "%", g.Firing),
-                ("GLASS", mouse ? "SPACE" : "R SHIFT", glass, g.Glass ? Mathf.CeilToInt(g.GlassLeft) + " s" : g.GlassRest > 0f ? Mathf.CeilToInt(g.GlassRest) + " s" : "", g.Glass),
-                ("ROOF", mouse ? "R CLICK" : "O", 1f, "", g.Roof >= 0));
+                ("LASER", Controls.Say(mouse ? "HOLD CLICK" : "HOLD ENTER"), g.Spent ? Mathf.Min(0.99f, g.Charge / Rules.ChargeLeast) : 1f, g.Spent ? "HOT" : Mathf.RoundToInt(g.Charge * 100f) + "%", g.Firing),
+                ("GLASS", Controls.Say(mouse ? "SPACE" : "R SHIFT"), glass, g.Glass ? Mathf.CeilToInt(g.GlassLeft) + " s" : g.GlassRest > 0f ? Mathf.CeilToInt(g.GlassRest) + " s" : "", g.Glass),
+                ("ROOF", Controls.Say(mouse ? "R CLICK" : "O"), 1f, "", g.Roof >= 0));
         }
 
         /// <summary>A ring of dots round a spot, as much of it lit as there is left.</summary>

@@ -38,7 +38,7 @@ namespace Doodle
                     if (own[g.Drawer])
                     {
                         var tip = view.ToHud(view.Art.Tip(g));
-                        UI.Hand(new Rect(tip.x - 300f, tip.y + 14f, 600f, 60f), "Hold " + (Controls.OnPad(g.Drawer) ? "A" : "Click") + " and draw", 38, UI.Alpha(Pens[g.Drawer], early), White);
+                        UI.Hand(new Rect(tip.x - 300f, tip.y + 14f, 600f, 60f), "Hold " + (Controls.OnPad(g.Drawer) ? "A" : Controls.Say("Click")) + " and draw", 38, UI.Alpha(Pens[g.Drawer], early), White);
                     }
                 }
             }
@@ -51,7 +51,7 @@ namespace Doodle
             }
         }
 
-        static string Key(int p) => Controls.OnPad(p) ? "A" : p == 0 || Controls.SoloMachine ? "Space" : "Enter";
+        static string Key(int p) => Controls.OnPad(p) ? "A" : Controls.Say(p == 0 || Controls.SoloMachine ? "Space" : "Enter");
 
         static void Panel(Game g, int p, Rect r, bool[] own)
         {

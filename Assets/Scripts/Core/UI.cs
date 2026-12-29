@@ -398,6 +398,13 @@ public static class UI
 
     /// <summary>How wide a single line of text comes out.</summary>
     public static float Measure(string text, int size, bool bold) => Style(size, TextAnchor.UpperLeft, bold ? Lettering.Bold : Lettering.Regular).CalcSize(new GUIContent(text)).x;
+
+    /// <summary>That size, or as much smaller as bold text has to be to stay within a width: a key that was moved can have a long name.</summary>
+    public static int Fits(string text, float width, int size)
+    {
+        while (text.Length > 1 && size > 9 && Measure(text, size, true) > width) size--;
+        return size;
+    }
     /// <summary>How tall text is once it's wrapped to `width`.</summary>
     public static float TextHeight(string text, float width, int size, bool bold) => Style(size, TextAnchor.UpperLeft, bold ? Lettering.Bold : Lettering.Regular).CalcHeight(new GUIContent(text), width);
 

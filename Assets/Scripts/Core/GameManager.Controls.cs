@@ -1,11 +1,13 @@
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using Den.Sim;
 using UnityEngine;
 
 /// <summary>
 /// The controls in the window between rounds and in the pause menu: a picture of the keyboard, the mouse and a gamepad, with
 /// lines from the keys to labels around it that say what they do. It is all worked out from Briefing.Controls, so a game only
-/// has to name its keys there. An action has the same colour everywhere.
+/// has to name its keys there. Keys that were moved show where they are now (see GameManager.Keys.cs). An action has the same
+/// colour everywhere.
 /// </summary>
 public partial class GameManager
 {
@@ -99,6 +101,7 @@ public partial class GameManager
         if (plus)
         {
             // Two at once: it goes with the second one.
+            if (!pad) for (int i = 0; i < names.Count; i++) names[i] = layout.Now(names[i]) ?? names[i];
             string with = names[0].StartsWith("pad ") ? names[0].Substring(4) : names[0].Replace("Right ", "").Replace("Left ", "");
             last = Label(names.GetRange(names.Count - 1, 1), pad, owner, with + " +", action, "", ink);
             return;
@@ -106,6 +109,7 @@ public partial class GameManager
         if (range) for (int n = 2; n <= 9; n++) names.Insert(names.Count - 1, n.ToString()); // "[1] to [0]"
         bool cluster = range || !pad && names.Count == 4 && (Same(names, WasdKeys) || Same(names, LookKeys) || Same(names, ArrowKeys));
         var each = NameParts.Split(action);
+        if (!pad) for (int i = 0; i < names.Count; i++) names[i] = layout.Now(names[i]) ?? names[i]; // where they are now
         bool named = names.Count > 1 && !cluster && !or && each.Length == names.Count;
         if (named || or || pad && names.Count > 1)
         {
@@ -172,22 +176,24 @@ public partial class GameManager
     // ------------------------------------------------------------------ the whole thing
 
     static string laidOut = ""; // what the labels were last placed for
+    static Keymap layout = new Keymap();
     static float keySize, boardTop;
     static bool showMouse, showNumbers;
     static Rect padArea;
 
-    static void DrawControls(Rect r, Briefing info)
+    static void DrawControls(Rect r, Briefing info, Keymap keys)
     {
         if (Event.current.type != EventType.Repaint) return; // there's nothing to click
         int me = LocalPlayer, pads = Controls.Pads;
         bool shared = me < 0; // two players at this keyboard
 
         // Finding places for the labels takes a moment, so only when something has changed.
-        string now = $"{r} {me} {pads}";
+        string now = $"{r} {me} {pads} {keys}";
         foreach (var b in info.Controls) now += $"|{b.Action}|{b.P1}|{b.P2}|{b.Pad}|{b.Only}";
         if (now != laidOut)
         {
             laidOut = now;
+            layout = keys;
             ReadControls(info, me, pads);
             PlaceLabels(r);
         }
@@ -278,8 +284,8 @@ public partial class GameManager
     /// <summary>The keyboard gets as big as it can while its labels, and the gamepad under it, still fit.</summary>
     static void PlaceLabels(Rect r)
     {
-        showNumbers = lit.ContainsKey("1");
-        showMouse = lit.ContainsKey("Mouse") || lit.ContainsKey("Click") || lit.ContainsKey("Right click") || lit.ContainsKey("Wheel");
+        showNumbers = System.Array.Exists(Board[0], key => lit.ContainsKey(key.Name));
+        showMouse = System.Array.Exists(OnMouse, lit.ContainsKey);
         if (!PlaceLabels(r, 22)) PlaceLabels(r, 19);
         PlacePadLabels();
     }
@@ -412,12 +418,19 @@ public partial class GameManager
         float u = keySize, x0 = BoardLeft(r) - 1.5f, y0 = boardTop + CaseEdge;
         int first = showNumbers ? 0 : 1;
         float above = boardTop, below = boardTop + (Board.Length - first) * u + CaseEdge * 2f - 2f;
-        if (key == "Mouse" || key == "Click" || key == "Right click" || key == "Wheel")
+        if (System.Array.IndexOf(OnMouse, key) >= 0)
         {
             var mouse = MouseRect(r);
             void Out(float at, bool up) => ways.Add((up, new[] { new Vector2(mouse.x + mouse.width * at, up ? mouse.y + 20f : mouse.yMax - 20f), new Vector2(mouse.x + mouse.width * at, up ? above : below) }, 0f));
             if (key == "Mouse") { Out(0.5f, false); Out(0.35f, false); Out(0.65f, false); }
-            else if (key == "Wheel") Out(0.5f, true);
+            else if (key == "Wheel" || key == "Middle click") Out(0.5f, true);
+            else if (key == "Mouse 4" || key == "Mouse 5")
+            {
+                // Past the side of it, from the two under the thumb.
+                bool up = key == "Mouse 5";
+                float x = mouse.x - 5f;
+                ways.Add((up, new[] { new Vector2(x, ThumbButton(mouse, up).center.y), new Vector2(x, up ? above : below) }, 0f));
+            }
             else { float side = key == "Click" ? 0f : 0.5f; Out(side + 0.25f, true); Out(side + 0.17f, true); Out(side + 0.33f, true); }
             return ways;
         }
@@ -544,6 +557,11 @@ public partial class GameManager
         for (int k = 0; k < 4; k++) Pixel.Arrow(centre + new Vector2(k == 1 ? reach : k == 3 ? -reach : 0f, k == 0 ? -reach : k == 2 ? reach : 0f), size, k, c);
     }
 
+    static readonly string[] OnMouse = { "Mouse", "Click", "Right click", "Wheel", "Middle click", "Mouse 4", "Mouse 5" };
+
+    /// <summary>The buttons on the left side of the mouse: 5 is the one in front.</summary>
+    static Rect ThumbButton(Rect mouse, bool front) => new Rect(mouse.x - 6f, mouse.y + mouse.height * (front ? 0.45f : 0.58f), 8f, mouse.height * 0.11f);
+
     static void DrawMouse(Rect r)
     {
         Color Of(string name) => lit.TryGetValue(name, out var c) ? c : RestColor;
@@ -557,7 +575,8 @@ public partial class GameManager
         Pill(inside, new Rect(0f, split - rim + gap, inside.width, inside.height), Of("Mouse"));
         var wheel = new Rect(r.center.x - 6f, r.y + split * 0.32f, 12f, split * 0.5f);
         UI.Fill(Pixel.Grow(wheel, 3f), DeviceColor);
-        UI.Fill(wheel, lit.ContainsKey("Wheel") ? Of("Wheel") : PadColor);
+        UI.Fill(wheel, lit.ContainsKey("Wheel") ? Of("Wheel") : lit.ContainsKey("Middle click") ? Of("Middle click") : PadColor);
+        for (int i = 4; i < 6; i++) if (lit.ContainsKey("Mouse " + i)) UI.Fill(ThumbButton(r, i == 5), Of("Mouse " + i)); // most games don't need to know about these
         if (lit.ContainsKey("Mouse")) Arrows(new Vector2(r.center.x, r.y + split + (r.height - split) * 0.46f), r.width * 0.2f, r.width * 0.17f, Pixel.Ink);
     }
 
