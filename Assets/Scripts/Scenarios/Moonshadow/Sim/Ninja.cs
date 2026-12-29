@@ -106,12 +106,12 @@ namespace Moon.Sim
             Who = who;
         }
 
-        /// <summary>Back at its own end of the street, with everything it chose.</summary>
+        /// <summary>Back where it starts, with everything it chose.</summary>
         public void Reset()
         {
-            Pos = Village.Spawn(Who);
+            Pos = World.Place.Spawn(Who);
             Vel = Vector3.zero;
-            Yaw = Face = Who == 0 ? 0f : 180f;
+            Yaw = Face = World.Place.Facing(Who);
             Pitch = -4f;
             Mode = Mode.Ground;
             Act = Act.None;
