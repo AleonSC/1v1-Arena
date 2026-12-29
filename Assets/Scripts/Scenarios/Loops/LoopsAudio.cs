@@ -200,7 +200,7 @@ namespace Loops
             sang = song;
         }
 
-        /// <summary>It always is where the loop is, and goes round twice in each.</summary>
+        /// <summary>It always is where the loop is, and goes round once in each.</summary>
         void Tune(Voyage v, LoopsView view, bool started, float t)
         {
             bool over = v.Over, again = over && v.Escaped && v.Since > LoopsTour.Second; // for whoever is still there it just goes on

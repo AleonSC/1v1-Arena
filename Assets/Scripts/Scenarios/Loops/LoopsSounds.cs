@@ -167,12 +167,13 @@ namespace Loops
     }
 
     /// <summary>
-    /// The tune. Eight bars at 96 to the minute are 20 seconds, exactly half a loop. It is in layers, like everything else here: a clock and
+    /// The tune. Ten bars at 96 to the minute are 25 seconds, exactly one loop. It is in layers, like everything else here: a clock and
     /// a bass to begin with, and the more of them there are aboard, the more play along.
     /// </summary>
     sealed class LoopsMusic
     {
-        public const int Seconds = 20;
+        public const int Seconds = 25;
+        const int Bars = 10, Beats = Bars * 4;
         const int Rate = 22050, Length = Rate * Seconds;
         const float Beat = 0.625f;
 
@@ -180,11 +181,13 @@ namespace Loops
         {
             new[] { 38, 41, 45, 48 }, new[] { 48, 45, 41, 40 }, new[] { 34, 38, 41, 43 }, new[] { 33, 37, 40, 43 },
             new[] { 38, 45, 41, 38 }, new[] { 41, 45, 48, 45 }, new[] { 43, 46, 50, 46 }, new[] { 45, 43, 40, 37 },
+            new[] { 34, 41, 38, 34 }, new[] { 33, 40, 43, 37 },
         };
         static readonly int[][] Chords =
         {
             new[] { 65, 69, 72, 76 }, new[] { 64, 65, 69, 74 }, new[] { 62, 65, 69, 74 }, new[] { 61, 64, 67, 70 },
             new[] { 65, 69, 72, 76 }, new[] { 64, 67, 69, 72 }, new[] { 62, 65, 70, 74 }, new[] { 61, 64, 67, 70 },
+            new[] { 62, 65, 69, 74 }, new[] { 61, 64, 67, 70 },
         };
         /// <summary>Whoever is alone out there whistles: beat, note, and how many beats of it.</summary>
         static readonly float[] Air =
@@ -193,6 +196,7 @@ namespace Loops
             8, 70, 0.6f, 8.67f, 74, 0.3f, 9, 77, 0.9f, 10, 79, 0.9f, 11, 77, 0.8f,   12, 76, 2.3f, 14.67f, 73, 0.3f, 15, 76, 0.8f,
             16, 69, 0.8f, 17, 74, 0.6f, 17.67f, 76, 0.3f, 18, 77, 1.8f,    20, 81, 0.9f, 21, 79, 0.6f, 21.67f, 77, 0.3f, 22, 76, 0.9f, 23, 72, 0.8f,
             24, 74, 0.6f, 24.67f, 70, 0.3f, 25, 67, 0.9f, 26, 70, 0.6f, 26.67f, 74, 0.3f, 27, 79, 0.9f,   28, 77, 0.6f, 28.67f, 76, 0.3f, 29, 73, 0.9f, 30, 69, 1.4f,
+            32, 70, 0.6f, 32.67f, 74, 0.3f, 33, 77, 0.9f, 34, 81, 1.7f,    36, 79, 0.6f, 36.67f, 76, 0.3f, 37, 73, 0.9f, 38, 70, 1.6f,
         };
 
         readonly float[] mix = new float[Length];
@@ -211,7 +215,7 @@ namespace Loops
 
         void Clock()
         {
-            for (int beat = 0; beat < 32; beat++)
+            for (int beat = 0; beat < Beats; beat++)
             {
                 float hz = beat % 2 == 0 ? 1850 : 1390;
                 Put(beat, 0.10f, d => (Sin(hz * d) + 0.5f * Sin(hz * 2.7f * d)) * Exp(-d * 75) * 0.34f);
@@ -225,7 +229,7 @@ namespace Loops
 
         void Brushes()
         {
-            for (int i = 0; i < 64; i++)
+            for (int i = 0; i < Beats * 2; i++)
             {
                 float at = Swing(i), loud = i % 4 == 2 ? 0.40f : i % 2 == 0 ? 0.22f : 0.15f, length = i % 4 == 2 ? 14f : 30f;
                 var f = new Filter(5200, 0.8f, Rate);
@@ -239,7 +243,7 @@ namespace Loops
 
         void Vibes()
         {
-            for (int bar = 0; bar < 8; bar++)
+            for (int bar = 0; bar < Bars; bar++)
                 foreach (float beat in new[] { 0.66f, 2.66f, bar % 2 == 0 ? 3.66f : 1.66f })
                     foreach (int note in Chords[bar])
                     {
@@ -267,7 +271,7 @@ namespace Loops
 
         void Strings()
         {
-            for (int i = 0; i < 128; i++)
+            for (int i = 0; i < Bars * 16; i++)
             {
                 if (i % 16 == 15 || i % 16 == 7) continue;
                 int bar = i / 16; var c = Chords[bar]; int k = i % 8, note = c[k < 4 ? k : 7 - k] - 12 + (i % 16 >= 8 ? 12 : 0); float hz = HeistSynth.Hz(note), loud = i % 4 == 0 ? 0.32f : 0.20f;
@@ -282,14 +286,14 @@ namespace Loops
                 float hz = HeistSynth.Hz(note), length = beats * Beat, p = 0;
                 Put(beat, length + 0.05f, d => { p += hz * (1 - 0.03f * Exp(-d * 30)) / Rate; float v = 0, open = 0.35f + 0.65f * Math.Min(1f, d * 14f) * Exp(-d * 1.6f); for (int h = 1; h < 10; h++) v += Sin(p * h) / h * Exp(-(h - 1) * (1.05f - 0.85f * open)); return v * Math.Min(1f, d * 45f) * Math.Min(1f, (length + 0.05f - d) * 18f) * loud; });
             }
-            for (int bar = 0; bar < 8; bar++)
+            for (int bar = 0; bar < Bars; bar++)
             {
                 var c = Chords[bar];
-                float[] when = bar % 4 == 3 ? new[] { 0f, 0.66f, 1.66f, 3f } : bar % 2 == 0 ? new[] { 1.66f, 3.66f } : new[] { 0.66f, 2f };
+                float[] when = bar % 4 == 3 || bar == Bars - 1 ? new[] { 0f, 0.66f, 1.66f, 3f } : bar % 2 == 0 ? new[] { 1.66f, 3.66f } : new[] { 0.66f, 2f };
                 foreach (float beat in when) for (int k = 1; k < 4; k++) Blow(bar * 4 + beat, c[k], beat == 3f || beat == 2f ? 0.7f : 0.28f, 0.13f);
             }
             // And drums from far off
-            for (int beat = 0; beat < 32; beat += 2) foreach (float off in new[] { 0f, 0.66f }) { float hz = beat % 8 == 6 ? 55 : 73.4f; Put(beat + off, 0.6f, d => Sin(hz * d + 0.4f * (1 - Exp(-d * 20))) * Exp(-d * 7) * (off == 0f ? 0.42f : 0.24f)); }
+            for (int beat = 0; beat < Beats; beat += 2) foreach (float off in new[] { 0f, 0.66f }) { float hz = beat % 8 == 6 ? 55 : 73.4f; Put(beat + off, 0.6f, d => Sin(hz * d + 0.4f * (1 - Exp(-d * 20))) * Exp(-d * 7) * (off == 0f ? 0.42f : 0.24f)); }
         }
 
         /// <summary>How loud each is made against the others.</summary>
