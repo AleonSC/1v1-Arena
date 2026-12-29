@@ -6,7 +6,7 @@ namespace Strip
 {
     /// <summary>
     /// The song, and two engines under it. The band plays whatever happens; the guitar is the player's, and only heard while they hit
-    /// the beat. With two at one machine each has their own, on their own side.
+    /// the beat.
     /// </summary>
     public sealed class StripAudio
     {
@@ -90,13 +90,11 @@ namespace Strip
                     float pitch = 1f - Mathf.Clamp(off * 0.4f, -0.012f, 0.012f);
                     band.pitch = pitch; foreach (var g in guitar) g.pitch = pitch;
                 }
-                bool both = Shown(0) && Shown(1);
                 band.volume = loud * 0.75f;
                 for (int p = 0; p < 2; p++)
                 {
                     has[p] = Mathf.MoveTowards(has[p], now.Meet.Cars[p].Done ? 0.6f : wants[p], dt * (wants[p] > has[p] ? 40f : 9f));
-                    guitar[p].volume = Shown(p) ? loud * has[p] * (both ? 0.55f : 0.72f) : 0f;
-                    guitar[p].panStereo = both ? p == 0 ? -0.6f : 0.6f : 0f;
+                    guitar[p].volume = Shown(p) ? loud * has[p] * 0.72f : 0f;
                 }
             }
 
@@ -152,9 +150,8 @@ namespace Strip
         /// <summary>How loud a car is, and from which side: at full for whoever plays here, by distance for the rival.</summary>
         static float Hear(Runner run, int who, out float pan)
         {
-            bool both = Shown(0) && Shown(1);
-            pan = both ? who == 0 ? -0.55f : 0.55f : 0f;
-            if (Shown(who)) return both ? 0.8f : 1f;
+            pan = 0f;
+            if (Shown(who)) return 1f;
             float d = run.At(who) - run.At(1 - who), side = who == 0 ? -1f : 1f;
             pan = side * 0.75f / (1f + Mathf.Abs(d) / 12f);
             return 0.62f / (1f + d * d / 420f);

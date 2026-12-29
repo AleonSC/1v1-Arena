@@ -5,7 +5,7 @@ namespace Skate
 {
     /// <summary>
     /// The sound of a race. The music has no tempo of its own: every push plays its next note, so a skater who keeps the rhythm hears
-    /// a tune, with drums once it goes really well. With two at one machine each is heard from their own side.
+    /// a tune, with drums once it goes really well.
     /// </summary>
     public sealed class SkateAudio
     {
@@ -77,9 +77,8 @@ namespace Skate
         /// <summary>How loud somebody is, and from which side: at full for whoever plays here, by distance for the rival.</summary>
         static float Hear(Runner run, int who, out float pan)
         {
-            bool one = GameManager.ViewportFor(0).HasValue, two = GameManager.ViewportFor(1).HasValue;
-            pan = one && two ? who == 0 ? -0.5f : 0.5f : 0f;
-            if (who == 0 ? one : two) return 1f;
+            pan = 0f;
+            if (Shown(who) == 1) return 1f;
             Vector2 a = run.At(who), b = run.At(1 - who);
             float d = (a - b).magnitude;
             pan = Mathf.Clamp((a.y - b.y) / Mathf.Max(1f, d), -1f, 1f) * 0.6f;
@@ -147,7 +146,7 @@ namespace Skate
                 // People stand along the last half, thickest at the line.
                 town = Mathf.Max(town, 0.12f + 0.45f * Mathf.InverseLerp(430f, 560f, s.S) + 0.43f * Mathf.InverseLerp(800f, 920f, s.S));
                 // A sleigh bell half way to the next push, when it goes really well.
-                if (hat[p] && s.Glide >= 0.5f) { hat[p] = false; if (Time.timeScale > 0f) Note(SkateNoise.Hat, 0, 0.22f, (p == 0 ? -0.35f : 0.35f) * (Shown(1 - p))); }
+                if (hat[p] && s.Glide >= 0.5f) { hat[p] = false; if (Time.timeScale > 0f) Note(SkateNoise.Hat, 0, 0.22f, 0f); }
             }
             float decided = race.Winner >= 0 ? 1f : 0f;
             wind.Set((0.07f + 0.42f * fast * fast) * Master, 0.75f + 0.5f * fast);

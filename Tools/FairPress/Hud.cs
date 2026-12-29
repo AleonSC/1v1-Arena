@@ -67,7 +67,7 @@ public static class UI
     public static float Pulse(float speed) => 0.5f + 0.5f * Mathf.Sin(Clock * speed);
 }
 /// <summary>Everybody is on the keyboard, and nobody moved a key.</summary>
-public static class Controls { public static bool SoloMachine; public static bool OnPad(int player) => false; public static string Say(string keys) => keys; }
+public static class Controls { public static bool OnPad => false; public static string Say(string keys) => keys; public static string Say(string keys, string pad) => keys; }
 public static class Make { public static string PlayerName(int p) => p == 0 ? "Red" : "Blue"; }
 
 namespace Fair

@@ -72,7 +72,7 @@ namespace Rip
             float pan = Pan(m.At);
             switch (m.Kind)
             {
-                case Happening.Moved: Shot(RipNoise.Move, viewer < 0 || viewer == m.Who ? 0.35f : 0.15f, Side(m.Who), 1f + 0.05f * m.What, 0f); break;
+                case Happening.Moved: Shot(RipNoise.Move, viewer == m.Who ? 0.35f : 0.15f, Side(m.Who), 1f + 0.05f * m.What, 0f); break;
                 case Happening.Locked:
                     Shot(RipNoise.Lock, 0.6f, Side(m.Who), 0.94f + 0.06f * m.What, 0.01f);
                     if ((int)m.What == Rules.Rows - 1) Shot(RipNoise.Ready, 0.45f, Side(m.Who), m.Who == 0 ? 1f : 0.89f, 0f);
@@ -106,7 +106,7 @@ namespace Rip
                 case Happening.Toppled: Shot(RipNoise.Topple, 0.9f, pan, 1f, 0f); break;
                 case Happening.Won:
                     Shot(RipNoise.Cheer, 0.85f, 0f, 1f, 0f);
-                    Shot(viewer >= 0 && m.Who != viewer ? RipNoise.Lost : RipNoise.Won, 0.8f, 0f, 1f, 0f);
+                    Shot(m.Who != viewer ? RipNoise.Lost : RipNoise.Won, 0.8f, 0f, 1f, 0f);
                     duck = 1f; wild = 1f;
                     break;
             }

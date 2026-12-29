@@ -6,7 +6,7 @@ namespace Posts
     /// <summary>Where somebody looks from: over their own shoulder, far enough to the side that they see what comes. In numbers only; PostsView.cs makes the picture.</summary>
     public sealed class PostsEye
     {
-        /// <summary>To the right, up and back from the middle between the two, and what it looks at. Wide pictures, and halves of a split screen.</summary>
+        /// <summary>To the right, up and back from the middle between the two, and what it looks at. Wide pictures, and narrow ones.</summary>
         static readonly Vector3 wideAt = new Vector3(1.86f, 1.40f, -1.80f), wideTo = new Vector3(-0.11f, 0.97f, 0.06f), halfAt = new Vector3(2.02f, 1.52f, -2.12f), halfTo = new Vector3(-0.09f, 0.90f, 0.06f);
 
         readonly int who;

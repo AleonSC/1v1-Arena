@@ -1,5 +1,5 @@
 // Tracers, fire, smoke, spray and streamers. AcesGlow.cs builds the mesh from single points, and each camera turns them to face
-// itself here, so both halves of a split screen can share it.
+// itself here.
 //   vertex = the point.  color.rgb = colour, color.a = how it is put up: 0 faces the camera, 0.5 is drawn out along axis, 1 lies across axis
 //   uv = where in the shape (-1..1), how bright, kind.  uv1 = axis (for 0.5: to the other end), size
 //   uv2 = seed, age (0..1), how solid (0 adds light, 1 covers), the length over the width

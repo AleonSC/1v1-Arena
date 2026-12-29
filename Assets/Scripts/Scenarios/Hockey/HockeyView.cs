@@ -20,7 +20,7 @@ namespace Hockey
         public readonly HockeyBoard Board = new HockeyBoard();
         readonly HockeyFx fx;
         readonly PostFx post;
-        /// <summary>Whose end it's seen from; -1: from the side, for two at one screen.</summary>
+        /// <summary>Whose end it's seen from.</summary>
         readonly int viewer;
         readonly float yaw;
 
@@ -44,7 +44,7 @@ namespace Hockey
         public HockeyView(Transform root, int viewer)
         {
             this.viewer = viewer;
-            yaw = viewer == 0 ? 0f : viewer == 1 ? 180f : -90f;
+            yaw = viewer == 0 ? 0f : 180f;
             HockeyLook.Prepare();
             Make.Atmosphere(new Color(0.1f, 0.08f, 0.14f), new Color(0.08f, 0.07f, 0.12f), new Color(0.05f, 0.04f, 0.08f), Color.black, 0f);
 
@@ -86,11 +86,12 @@ namespace Hockey
 
         void Pose(float t, out Vector3 eye, out Quaternion aim, out float fov)
         {
-            Vector3 at, to;
-            if (viewer < 0) { at = new Vector3(2.40f, 2.01f, 0f); to = new Vector3(-0.03f, 0f, 0f); fov = 48f; }
-            else { float s = viewer == 0 ? 1f : -1f; at = new Vector3(0f, 1.69f, -2.34f * s); to = new Vector3(0f, 0f, -0.31f * s); fov = 52f; }
+            float s = viewer == 0 ? 1f : -1f;
+            Vector3 at = new Vector3(0f, 1.69f, -2.34f * s), to = new Vector3(0f, 0f, -0.31f * s);
+            fov = 52f;
             // A narrow window still has to show the whole table.
-            float shape = Cam.aspect, needs = viewer < 0 ? 1.7f : 1.25f;
+            float shape = Cam.aspect;
+            const float needs = 1.25f;
             if (shape < needs) fov = 2f * Mathf.Rad2Deg * Mathf.Atan(Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad) * needs / Mathf.Max(0.3f, shape));
             if (t < 1f)
             {

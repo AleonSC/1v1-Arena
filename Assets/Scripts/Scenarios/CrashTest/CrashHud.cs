@@ -60,15 +60,12 @@ namespace Crash
                     for (int k = 0; k < o.Fresh.Length; k++) o.Fresh[k] = Mathf.MoveTowards(o.Fresh[k], 0f, dt * 1.4f);
                 }
             }
-            int shown = 0;
             for (int p = 0; p < 2; p++)
             {
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
-                shown++;
                 Draw(s, new Rect(part.Value.x * UI.W, 0f, part.Value.width * UI.W, UI.H), p);
             }
-            if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3f, 0f, 6f, UI.H), new Color(0.02f, 0.02f, 0.03f, 1f));
         }
 
         void Draw(CrashState s, Rect v, int p)
@@ -160,7 +157,7 @@ namespace Crash
             Fighter f = s.Fighters[p], g = s.Fighters[1 - p];
             UI.Vignette(v, won ? new Color(0.05f, 0.1f, 0.03f, 0.7f) : draw ? new Color(0f, 0f, 0f, 0.6f) : new Color(0.3f, 0f, 0f, 0.9f));
             string why = draw ? "Nobody walks out of here" : won ? (g.Vitals <= 0f ? "They're done" : g.Unarmed ? "They have no arms left to fight with" : "You took less damage") : f.Vitals <= 0f ? "That was one too many" : f.Unarmed ? "Both arms are out" : "You took more damage";
-            UI.Text(new Rect(v.x, 180f, v.width, 100f), draw ? "INCONCLUSIVE" : won ? "TEST PASSED" : "TEST FAILED", v.width < 1000f ? 60 : 80, won ? Yellow : draw ? Color.white : Red, TextAnchor.MiddleCenter, true, 4);
+            UI.Text(new Rect(v.x, 180f, v.width, 100f), draw ? "INCONCLUSIVE" : won ? "TEST PASSED" : "TEST FAILED", 80, won ? Yellow : draw ? Color.white : Red, TextAnchor.MiddleCenter, true, 4);
             UI.Text(new Rect(v.x, 272f, v.width, 44f), why, 30, Color.white, TextAnchor.MiddleCenter, true, 2);
         }
     }

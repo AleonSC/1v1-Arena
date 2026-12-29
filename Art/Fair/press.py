@@ -3,7 +3,7 @@
     python3 press.py <hard 0|1> <whose: -1 the shared view, 0 red's, 1 blue's> <second> [<second> ...]     work/<hard>-<whose>-<second>.png
     python3 press.py menu                                                                                 Assets/Resources/Fair/Menu*.png
 
-A second below 0 is during the countdown, which starts at -3. WIDE=.89 for half a screen; HUD=1 for what's written over it. Two bots play. Needs .NET (Tools/FairPress), glslangValidator, spirv-cross (apt install glslang-tools spirv-cross) and moderngl.
+A second below 0 is during the countdown, which starts at -3. HUD=1 for what's written over it. Two bots play. Needs .NET (Tools/FairPress), glslangValidator, spirv-cross (apt install glslang-tools spirv-cross) and moderngl.
 """
 import os, re, struct, subprocess, sys
 import numpy as np, moderngl

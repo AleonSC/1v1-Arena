@@ -4,8 +4,7 @@ using UnityEngine;
 namespace Chute
 {
     /// <summary>
-    /// The sound of the drop. Each machine makes its own from the state. Split screen has two pairs of ears and one pair of speakers,
-    /// so what only one of them hears comes from their own side.
+    /// The sound of the drop. Each machine makes its own from the state.
     /// </summary>
     public sealed class ChuteAudio
     {
@@ -52,8 +51,6 @@ namespace Chute
         }
 
         static bool Here(int who) => GameManager.ViewportFor(who).HasValue;
-        /// <summary>Whose side of the screen it comes from.</summary>
-        static float Side(int who) => Here(0) && Here(1) ? who == 0 ? -0.5f : 0.5f : 0f;
 
         void Shot(ChuteNoise n, float volume, float pan = 0f, float pitch = 1f, float vary = 0.04f)
         {
@@ -70,7 +67,7 @@ namespace Chute
         /// <summary>Something one of them does: the other hears it by how far away they are.</summary>
         void By(ChuteState s, int who, ChuteNoise n, float volume, float pitch = 1f)
         {
-            if (Here(who)) { Shot(n, volume, Side(who), pitch); return; }
+            if (Here(who)) { Shot(n, volume, 0f, pitch); return; }
             float far = (s.Divers[0].At - s.Divers[1].At).magnitude;
             Shot(n, volume / (1f + far * far / 200f), 0f, pitch);
         }
@@ -120,8 +117,8 @@ namespace Chute
                 var d = s.Divers[p];
                 float fast = Mathf.Clamp01(-d.Going.y / 72f), mine = Here(p) ? Here(0) && Here(1) ? 0.6f : 1f : 0f;
                 bool under = s.Winner == p && s.Phase >= Phase.Open;
-                wind[p].Set((s.Phase == Phase.Ready ? 0.12f : falling || s.Phase == Phase.Open ? (0.10f + 0.42f * fast * fast) * (falling ? Mathf.Clamp01(s.PhaseTime * 1.5f + 0.2f) : 1f) : 0f) * mine * Master, 0.7f + 0.75f * fast, Side(p) * 0.8f);
-                flap[p].Set((falling && s.Holder == p ? 0.22f : under && s.Phase == Phase.Open ? 0.35f : 0f) * mine * Master, 0.9f + 0.4f * fast, Side(p));
+                wind[p].Set((s.Phase == Phase.Ready ? 0.12f : falling || s.Phase == Phase.Open ? (0.10f + 0.42f * fast * fast) * (falling ? Mathf.Clamp01(s.PhaseTime * 1.5f + 0.2f) : 1f) : 0f) * mine * Master, 0.7f + 0.75f * fast);
+                flap[p].Set((falling && s.Holder == p ? 0.22f : under && s.Phase == Phase.Open ? 0.35f : 0f) * mine * Master, 0.9f + 0.4f * fast);
             }
             // The one who has it hears it coming.
             if (falling && down < 1100f)

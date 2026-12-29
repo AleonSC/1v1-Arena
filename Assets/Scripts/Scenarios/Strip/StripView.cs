@@ -255,7 +255,7 @@ namespace Strip
             // Fx.Shake moves the camera from wherever it is put.
             eye.Cam.transform.localPosition = from;
             eye.Cam.transform.localRotation = look;
-            // A tall, narrow half of a split screen still sees both lanes.
+            // A tall, narrow window still sees both lanes.
             eye.Cam.fieldOfView = 2f * Mathf.Atan(Mathf.Tan(wide * 0.5f * Mathf.Deg2Rad) * Mathf.Clamp(1.2f / Mathf.Max(0.3f, shape), 1f, 1.35f)) * Mathf.Rad2Deg;
             eye.Burst = Mathf.MoveTowards(eye.Burst, 0f, dt * (0.6f + eye.Burst * 3.2f));
             eye.Page.Burst = eye.Burst;

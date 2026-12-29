@@ -9,7 +9,6 @@ namespace Den.Tests
     {
         // As in most first-person games.
         static readonly string[] First = { "W", "A", "S", "D", "Space", "Click", "Right click", "C", "R", "M" };
-        static readonly string[] Second = { "Up", "Left", "Down", "Right", "I", "J", "K", "L", "Right Shift", "Enter", "O", "H", "U", "M" };
 
         static void AllReachable(Keymap map, IEnumerable<string> own)
         {
@@ -65,49 +64,6 @@ namespace Den.Tests
             }
             map.Reset(First);
             Assert.That(map.Empty);
-        }
-
-        [Test]
-        public void TwoAtOneKeyboardNeverShareAKeyByAccident()
-        {
-            var random = new System.Random(11);
-            var theirs = Second.Where(k => k != "M").ToList();
-            for (int round = 0; round < 300; round++)
-            {
-                Keymap one = new Keymap(), two = new Keymap();
-                for (int i = 0; i < 6; i++)
-                {
-                    one.Bind(First[random.Next(First.Length)], Keymap.Names[random.Next(Keymap.Names.Length)], First); // each on their own
-                    two.Bind(Second[random.Next(Second.Length)], Keymap.Names[random.Next(Keymap.Names.Length)], Second);
-                }
-                AllReachable(Keymap.Both(one, First, two, Second), First.Concat(theirs));
-            }
-        }
-
-        [Test]
-        public void WhatIsInTheOthersWayGoesBackForTheTimeBeing()
-        {
-            Keymap one = new Keymap(), two = new Keymap();
-            one.Bind("Space", "O", First);
-            one.Bind("R", "T", First);
-            var both = Keymap.Both(one, First, two, Second);
-            Assert.That(both.Now("Space"), Is.EqualTo("Space"));
-            Assert.That(both.Now("O"), Is.EqualTo("O"));
-            Assert.That(both.Now("R"), Is.EqualTo("T"));
-            Assert.That(one.Now("Space"), Is.EqualTo("O"), "alone it's still there");
-            one.Settle(both, First);
-            Assert.That(one.Now("Space"), Is.EqualTo("Space"));
-            Assert.That(one.Now("R"), Is.EqualTo("T"));
-        }
-
-        [Test]
-        public void AKeyTheyBothHaveIsTheFirstPlayers()
-        {
-            Keymap one = new Keymap(), two = new Keymap();
-            two.Bind("M", "N", Second);
-            Assert.That(Keymap.Both(one, First, two, Second).Now("M"), Is.EqualTo("M"));
-            one.Bind("M", "B", First);
-            Assert.That(Keymap.Both(one, First, two, Second).Now("M"), Is.EqualTo("B"));
         }
 
         [Test]

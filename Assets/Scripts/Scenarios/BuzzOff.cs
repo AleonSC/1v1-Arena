@@ -29,10 +29,10 @@ public class BuzzOff : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Fly (up is up)", "[Mouse] or [W] [A] [S] [D]", "[Arrows] or [I] [J] [K] [L]", "[Left stick]"),
-            new Briefing.Binding("Boost", "Hold [Space] or [Click]", "Hold [Right Shift] or [Enter]", "Hold [A] or [RT]"),
-            new Briefing.Binding("Brake, turn tighter", "Hold [C]", "Hold [H]", "Hold [B]"),
-            new Briefing.Binding("Goggles", "[R]", "[U]", "[X]"),
+            new Briefing.Binding("Fly (up is up)", "[Mouse] or [W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Boost", "Hold [Space] or [Click]", "Hold [A] or [RT]"),
+            new Briefing.Binding("Brake, turn tighter", "Hold [C]", "Hold [B]"),
+            new Briefing.Binding("Goggles", "[R]", "[X]"),
         },
     };
     public override float TimeLimit => Rules.TimeLimit;

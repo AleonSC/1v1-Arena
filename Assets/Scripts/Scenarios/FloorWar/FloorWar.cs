@@ -51,20 +51,16 @@ public class FloorWar : Scenario
     {
         var list = new List<Briefing.Binding>
         {
-            new Briefing.Binding("Aim", "[Mouse]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Pick or send a squad", "[Click]", "[Enter]", "[A]"),
-            new Briefing.Binding("Last squad, next squad", "[Q] [E]", "[,] [.]", "[LB] [RB]"),
-            new Briefing.Binding("Special attack", "[F]", "[/]", "[X]"),
-            new Briefing.Binding("Freeze", "[Right click]", "[Right Shift]", "[B]"),
+            new Briefing.Binding("Aim", "[Mouse]", "[Left stick]"),
+            new Briefing.Binding("Pick or send a squad", "[Click]", "[A]"),
+            new Briefing.Binding("Last squad, next squad", "[Q] [E]", "[LB] [RB]"),
+            new Briefing.Binding("Special attack", "[F]", "[X]"),
+            new Briefing.Binding("Freeze", "[Right click]", "[B]"),
         };
-        if (GameManager.LocalPlayer < 0) list.Add(new Briefing.Binding("Move the view", "To the edge", "To the edge", "[Right stick]"));
-        else
-        {
-            list.Insert(3, new Briefing.Binding("Pick a squad", "[1] [2] [3]", "", ""));
-            list.Add(new Briefing.Binding("Move the view", "[W] [A] [S] [D]", "", "[Right stick]"));
-        }
-        list.Add(new Briefing.Binding("Further, closer", "[Wheel]", "", "[LT] [RT]"));
-        list.Add(new Briefing.Binding("Music", "[M]", "[M]", ""));
+        list.Insert(3, new Briefing.Binding("Pick a squad", "[1] [2] [3]", ""));
+        list.Add(new Briefing.Binding("Move the view", "[W] [A] [S] [D]", "[Right stick]"));
+        list.Add(new Briefing.Binding("Further, closer", "[Wheel]", "[LT] [RT]"));
+        list.Add(new Briefing.Binding("Music", "[M]", ""));
         return list.ToArray();
     }
 
@@ -89,11 +85,8 @@ public class FloorWar : Scenario
         int me = GameManager.LocalPlayer;
         sound = new ToyAudio(gameObject, me);
         view.Happened = (s, m) => { hud.React(s, m); sound.React(s, view, m); };
-        if (me < 0) for (int p = 0; p < 2; p++) AddHand(p, p);
-        else AddHand(me, -1);
+        hands.Add(new ToyHand(me, view.Cameras[me], order => Give(me, order)));
     }
-
-    void AddHand(int side, int who) => hands.Add(new ToyHand(side, who, view.Cameras[side], order => Give(side, order)));
 
     // The network carries orders of Castle Siege's kind: a verb and a few numbers.
     static Siege.Sim.Order Wrap(Order o) => new Siege.Sim.Order { What = (Siege.Sim.Command)(byte)o.What, A = o.Squad, B = o.At.x, C = o.At.y, D = o.On ? 1f : 0f };

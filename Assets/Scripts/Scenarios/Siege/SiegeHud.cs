@@ -10,43 +10,41 @@ namespace Siege
         const float Slot = 88f, Tall = 98f, Gap = 6f, Between = 16f;
         static readonly Color gold = new Color(1f, 0.82f, 0.3f), good = new Color(0.5f, 1f, 0.6f), warn = new Color(1f, 0.78f, 0.25f), bad = new Color(1f, 0.42f, 0.35f);
 
-        static bool Shared => GameManager.LocalPlayer < 0;
-
         // ---------------------------------------------------------------- the bar
 
         static float Before(int i) => i * (Slot + Gap) + (i > 3 ? Between : 0f) + (i > 9 ? Between : 0f) + (i > 11 ? Between : 0f);
         static float Whole => Before(Tool.All.Length - 1) + Slot;
 
-        /// <summary>The space for a player's buttons, and how big they are. Two players at one screen get half each.</summary>
-        static Rect Bar(int side, out float size)
+        /// <summary>The space for a player's buttons, and how big they are.</summary>
+        static Rect Bar(out float size)
         {
-            float room = Shared ? UI.W / 2f - 28f : UI.W - 40f;
+            float room = UI.W - 40f;
             size = Mathf.Min(1f, room / Whole);
-            float middle = !Shared ? UI.W / 2f : side == 0 ? UI.W / 4f : UI.W * 3f / 4f, wide = Whole * size;
-            return new Rect(middle - wide / 2f, UI.H - 14f - Tall * size, wide, Tall * size);
+            float wide = Whole * size;
+            return new Rect(UI.W / 2f - wide / 2f, UI.H - 14f - Tall * size, wide, Tall * size);
         }
 
-        static Rect Button(int side, int i)
+        static Rect Button(int i)
         {
-            var bar = Bar(side, out float size);
+            var bar = Bar(out float size);
             return new Rect(bar.x + Before(i) * size, bar.y, Slot * size, bar.height);
         }
 
         /// <summary>Which button is at this spot, or -1.</summary>
         public static int ToolAt(SiegeHand hand, Vector2 at)
         {
-            for (int i = 0; i < Tool.All.Length; i++) if (Button(hand.Side, i).Contains(at)) return i;
+            for (int i = 0; i < Tool.All.Length; i++) if (Button(i).Contains(at)) return i;
             return -1;
         }
 
         static void Buttons(SiegeState s, SiegeHand h)
         {
-            var bar = Bar(h.Side, out float k);
+            var bar = Bar(out float k);
             UI.Panel(new Rect(bar.x - 10f, bar.y - 8f, bar.width + 20f, bar.height + 16f), UI.Alpha(UI.Dark, 0.82f));
             for (int i = 0; i < Tool.All.Length; i++)
             {
                 var t = Tool.All[i];
-                var r = Button(h.Side, i);
+                var r = Button(i);
                 bool on = h.Picked == i && h.Weapon == 0, over = h.Over == i;
                 int have = 0, most = 0;
                 float wait = 0f;
@@ -69,7 +67,7 @@ namespace Siege
                 GameArt.SiegeIcon(i, over || on ? UI.Lift(icon, 2f, Color.clear) : icon, able ? 1f : 0.38f);
                 if (wait > 0f) UI.Fill(new Rect(r.x + 4f, r.y + 4f + (r.height - 8f) * (1f - wait), r.width - 8f, (r.height - 8f) * wait), new Color(0.03f, 0.04f, 0.06f, 0.6f));
                 int small = Mathf.RoundToInt(16f * Mathf.Max(k, 0.8f));
-                if (!Shared && !Controls.OnPad(h.Side)) UI.Text(new Rect(r.x + 7f, r.y + 5f, 30f, 20f), Controls.Say(t.Key), 15, on ? Color.white : UI.Muted, TextAnchor.UpperLeft, true, 1);
+                if (!Controls.OnPad) UI.Text(new Rect(r.x + 7f, r.y + 5f, 30f, 20f), Controls.Say(t.Key), 15, on ? Color.white : UI.Muted, TextAnchor.UpperLeft, true, 1);
                 if (most > 0 && have > 0) UI.Text(new Rect(r.xMax - 40f, r.y + 5f, 33f, 20f), have + "/" + most, Mathf.RoundToInt(13f * Mathf.Max(k, 0.85f)), have >= most ? bad : UI.Muted, TextAnchor.UpperRight, true, 1);
                 if (t.Act == Act.Troop && !s.AtWar) UI.Text(new Rect(r.x, r.yMax - 25f * k, r.width, 20f * k), "at war", small - 2, UI.Muted, TextAnchor.MiddleCenter, false, 1);
                 else if (t.Price > 0) UI.Text(new Rect(r.x, r.yMax - 25f * k, r.width, 20f * k), t.Price.ToString(), small + 1, t.Price <= s.Gold[h.Side] ? gold : bad, TextAnchor.MiddleCenter, true, 1);
@@ -77,9 +75,9 @@ namespace Siege
             // What the button does.
             int shown = h.Over >= 0 ? h.Over : h.Weapon == 0 ? h.Picked : -1;
             var line = new Rect(bar.x, bar.y - 42f, bar.width, 28f);
-            int size = Shared ? 17 : 20;
-            if (shown >= 0) UI.Text(line, UI.Colored(Tool.All[shown].Name, UI.Accent) + "  " + (Controls.OnPad(h.Side) ? Tool.All[shown].What.Replace("Click ", "Press A on ") : Tool.All[shown].What), size, Color.white, Shared ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter, false, 2);
-            else if (s.Find(h.Weapon, out var w)) UI.Text(line, UI.Colored(w.Kind == Kind.FirePot ? "Fire pots" : w.Kind.ToString(), UI.Accent) + "  Point it, then " + Controls.Say(h.Side, "click", "Enter", "A") + " to fire. " + Controls.Say(h.Side, "Right click", "Right Shift", "B") + " to put it down", size, Color.white, Shared ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter, false, 2);
+            const int size = 20;
+            if (shown >= 0) UI.Text(line, UI.Colored(Tool.All[shown].Name, UI.Accent) + "  " + (Controls.OnPad ? Tool.All[shown].What.Replace("Click ", "Press A on ") : Tool.All[shown].What), size, Color.white, TextAnchor.MiddleCenter, false, 2);
+            else if (s.Find(h.Weapon, out var w)) UI.Text(line, UI.Colored(w.Kind == Kind.FirePot ? "Fire pots" : w.Kind.ToString(), UI.Accent) + "  Point it, then " + Controls.Say("click", "A") + " to fire. " + Controls.Say("Right click", "B") + " to put it down", size, Color.white, TextAnchor.MiddleCenter, false, 2);
         }
 
         // ---------------------------------------------------------------- along the top
@@ -167,7 +165,7 @@ namespace Siege
                     var middle = cam.ToScreen(e.Middle + new Vector2(0f, 0.3f));
                     float half = 1.55f * scale;
                     UI.Corners(new Rect(middle.x - half, middle.y - half, half * 2f, half * 2f), held ? UI.Accent : Color.white);
-                    if (near) Tag(top + new Vector2(0f, -22f), Controls.OnPad(owner.Side) ? s.AtWar ? "Hold A and move to aim, or press it" : "A to aim" : Controls.Say(s.AtWar ? "Hold and drag to aim, or click" : "Click to aim"), Color.white, 18);
+                    if (near) Tag(top + new Vector2(0f, -22f), Controls.OnPad ? s.AtWar ? "Hold A and move to aim, or press it" : "A to aim" : Controls.Say(s.AtWar ? "Hold and drag to aim, or click" : "Click to aim"), Color.white, 18);
                 }
             }
             foreach (var m in s.Men)

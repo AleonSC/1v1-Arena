@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Tiny
 {
     /// <summary>
-    /// The sound of the town. Split screen has two pairs of ears and one pair of speakers, so how far away and from which side a thing is
+    /// The sound of the town. How far away and from which side a thing is
     /// heard is worked out here. To the tiny one everything the giant does is enormous; to the giant all they do is next to nothing.
     /// </summary>
     public sealed class TownAudio
@@ -30,7 +30,7 @@ namespace Tiny
             public void StartAt(double when) => source.PlayScheduled(when);
         }
 
-        struct Ear { public bool Giant; public Vector3 At; public float Yaw, Side; }
+        struct Ear { public bool Giant; public Vector3 At; public float Yaw; }
 
         const float MusicPaused = 0.4f; // it plays on, quieter, while the game is paused
 
@@ -73,7 +73,7 @@ namespace Tiny
                 if (v <= best) continue;
                 best = v;
                 float side = d < 0.4f ? 0f : Mathf.Sin(Mathf.DeltaAngle(ears[i].Yaw, TownSim.Bearing(to)) * Mathf.Deg2Rad) * (ears[i].Giant ? 0.35f : 0.7f) * Mathf.Clamp01(d / 3f);
-                pan = Mathf.Clamp(side + ears[i].Side, -1f, 1f);
+                pan = side;
             }
             return best;
         }
@@ -95,7 +95,7 @@ namespace Tiny
         /// <summary>Something only one of them hears: straight to their own ears.</summary>
         void Own(bool giant, Noise n, float volume, float pitch = 1f)
         {
-            for (int i = 0; i < earCount; i++) if (ears[i].Giant == giant) Shot(n, volume, ears[i].Side, pitch, 0f);
+            for (int i = 0; i < earCount; i++) if (ears[i].Giant == giant) Shot(n, volume, 0f, pitch, 0f);
         }
 
         // ---------------------------------------------------------------- things that happen
@@ -152,11 +152,10 @@ namespace Tiny
             if (Controls.MusicPressed()) Sfx.MusicOff = !Sfx.MusicOff;
 
             earCount = 0;
-            bool shared = GameManager.ViewportFor(0).HasValue && GameManager.ViewportFor(1).HasValue;
             for (int p = 0; p < 2; p++)
             {
                 if (!GameManager.ViewportFor(p).HasValue) continue;
-                ears[earCount++] = new Ear { Giant = p == s.Big && s.Outcome == 0, At = eyes[p].At, Yaw = eyes[p].Turn.eulerAngles.y, Side = shared ? (p == 0 ? -0.45f : 0.45f) : 0f };
+                ears[earCount++] = new Ear { Giant = p == s.Big && s.Outcome == 0, At = eyes[p].At, Yaw = eyes[p].Turn.eulerAngles.y };
             }
 
             bool still = s.Pace <= 0f || s.Outcome != 0;
@@ -184,9 +183,7 @@ namespace Tiny
             train.Set(0.55f * rolling * loud * master, 0.4f + 0.6f * rolling, pan);
             loud = s.Decoy.Left > 0f ? Hear(s.Decoy.At, 5f, 0.16f, out pan) : 0f;
             ticking.Set(0.5f * loud * master, Mathf.Lerp(0.6f, 1.1f, Mathf.Clamp01(s.Decoy.Left / 2f)), pan);
-            pan = 0f;
-            for (int i = 0; i < earCount; i++) if (!ears[i].Giant) pan = ears[i].Side;
-            pull.Set(r.Digging >= 0 ? 0.40f * master : 0f, 0.8f + 0.8f * r.Dug, pan);
+            pull.Set(r.Digging >= 0 ? 0.40f * master : 0f, 0.8f + 0.8f * r.Dug);
 
             // The laser, where it lands.
             loud = Hear(g.Spot, 7f, 0.30f, out pan);

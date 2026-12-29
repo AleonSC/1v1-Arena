@@ -28,13 +28,13 @@ public class AceHigh : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Fly (up is up)", "[Mouse] or [W] [A] [S] [D]", "[Arrows] or [I] [J] [K] [L]", "[Left stick]"),
-            new Briefing.Binding("Guns", "[Click] or [F]", "[Enter]", "[RT]"),
-            new Briefing.Binding("Rocket", "[Right click] or [E]", "[O]", "[LT]"),
-            new Briefing.Binding("Boost", "Hold [Space]", "Hold [Right Shift]", "Hold [A]"),
-            new Briefing.Binding("Brake, turn tighter", "Hold [C]", "Hold [H]", "Hold [B]"),
-            new Briefing.Binding("Barrel roll", "[R]", "[U]", "[X]"),
-            new Briefing.Binding("Flares", "[Q]", "[P]", "[Y]"),
+            new Briefing.Binding("Fly (up is up)", "[Mouse] or [W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Guns", "[Click] or [F]", "[RT]"),
+            new Briefing.Binding("Rocket", "[Right click] or [E]", "[LT]"),
+            new Briefing.Binding("Boost", "Hold [Space]", "Hold [A]"),
+            new Briefing.Binding("Brake, turn tighter", "Hold [C]", "Hold [B]"),
+            new Briefing.Binding("Barrel roll", "[R]", "[X]"),
+            new Briefing.Binding("Flares", "[Q]", "[Y]"),
         },
     };
     public override float TimeLimit => Rules.Seconds;

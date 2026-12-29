@@ -4,8 +4,7 @@ using UnityEngine;
 namespace Robbery
 {
     /// <summary>
-    /// The sound of the robbery. Each machine makes its own from the state. Split screen has two pairs of ears and one
-    /// pair of speakers, so how far away and from which side a thing is heard is worked out here.
+    /// The sound of the robbery. Each machine makes its own from the state. How far away and from which side a thing is heard is worked out here.
     /// </summary>
     public sealed class HeistAudio
     {
@@ -30,7 +29,7 @@ namespace Robbery
             public void StartAt(double when) => source.PlayScheduled(when);
         }
 
-        struct Ear { public bool Thief; public Vector2 At; public float Yaw, Side; }
+        struct Ear { public bool Thief; public Vector2 At; public float Yaw; }
 
         const float MusicPaused = 0.4f; // it plays on, quieter, while the game is paused
 
@@ -75,7 +74,7 @@ namespace Robbery
                 if (v <= best) continue;
                 best = v;
                 float side = d < 0.4f ? 0f : Mathf.Sin(Mathf.DeltaAngle(ears[i].Yaw, HeistSim.Bearing(to)) * Mathf.Deg2Rad) * 0.7f * Mathf.Clamp01(d / 3f);
-                pan = Mathf.Clamp(side + ears[i].Side, -1f, 1f);
+                pan = side;
             }
             return best;
         }
@@ -97,7 +96,7 @@ namespace Robbery
         /// <summary>Something only one of them hears: straight to their own ears.</summary>
         void Own(bool thief, HeistNoise n, float volume, float pitch = 1f)
         {
-            for (int i = 0; i < earCount; i++) if (ears[i].Thief == thief) Shot(n, volume, ears[i].Side, pitch, 0f);
+            for (int i = 0; i < earCount; i++) if (ears[i].Thief == thief) Shot(n, volume, 0f, pitch, 0f);
         }
 
         // ---------------------------------------------------------------- things that happen
@@ -145,12 +144,11 @@ namespace Robbery
             if (Controls.MusicPressed()) Sfx.MusicOff = !Sfx.MusicOff;
 
             earCount = 0;
-            bool shared = GameManager.ViewportFor(0).HasValue && GameManager.ViewportFor(1).HasValue;
             for (int p = 0; p < 2; p++)
             {
                 if (!GameManager.ViewportFor(p).HasValue) continue;
                 bool thief = p == s.Thief;
-                ears[earCount++] = new Ear { Thief = thief, At = thief ? s.At : s.GuardAt, Yaw = thief ? s.Yaw : s.GuardYaw, Side = shared ? (p == 0 ? -0.45f : 0.45f) : 0f };
+                ears[earCount++] = new Ear { Thief = thief, At = thief ? s.At : s.GuardAt, Yaw = thief ? s.Yaw : s.GuardYaw };
             }
 
             bool still = s.Pace <= 0f || s.Outcome != 0;
@@ -184,13 +182,13 @@ namespace Robbery
                 if (v > smoke) { smoke = v; smokePan = pan; }
             }
             hissing.Set(smoke * 0.3f * master, 1f, smokePan);
-            float seen = 0f, own = 0f, screens = 0f;
+            float seen = 0f, screens = 0f;
             for (int i = 0; i < earCount; i++)
             {
-                if (ears[i].Thief) { own = ears[i].Side; seen = s.Seen > 0.02f && s.Seen < 1f ? 0.16f + 0.24f * s.Seen : 0f; }
+                if (ears[i].Thief) seen = s.Seen > 0.02f && s.Seen < 1f ? 0.16f + 0.24f * s.Seen : 0f;
                 else if (s.OnScreens) screens = 0.16f;
             }
-            rising.Set(seen * master, 0.7f + 0.9f * s.Seen, own);
+            rising.Set(seen * master, 0.7f + 0.9f * s.Seen);
             noise.Set(screens * master);
 
             Music(s, dt, near, still);

@@ -28,12 +28,12 @@ public class Blockfall : Scenario
         Controls = new[]
         {
             Briefing.Look,
-            new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Jump, climb, wall kick", "[Space]", "[Right Shift]", "[A]"),
-            new Briefing.Binding("Dash", "[C] or [Q]", "[H] or [P]", "[B]"),
-            new Briefing.Binding("Shove, kick a block", "[Click]", "[Enter]", "[RT]"),
-            new Briefing.Binding("Aim and drop your piece", "Hold [Right click]", "Hold [O]", "Hold [LT]"),
-            new Briefing.Binding("Music", "[M]", "[M]", ""),
+            new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Jump, climb, wall kick", "[Space]", "[A]"),
+            new Briefing.Binding("Dash", "[C] or [Q]", "[B]"),
+            new Briefing.Binding("Shove, kick a block", "[Click]", "[RT]"),
+            new Briefing.Binding("Aim and drop your piece", "Hold [Right click]", "Hold [LT]"),
+            new Briefing.Binding("Music", "[M]", ""),
         },
     };
     public override bool UsesMouse => true;

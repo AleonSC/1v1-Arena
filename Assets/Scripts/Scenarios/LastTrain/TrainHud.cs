@@ -8,7 +8,7 @@ namespace Train
     /// Everything that's written is on paper (see TrainBills). Always: a poster of each of the two, with the hearts and the bullet
     /// they have. While they plan: each one's three cards, the keys and a fuse for the time that's left. While it plays out: both
     /// cards of the move, and in a word who got the better of it. Drawn from the state alone, so it's the same on both machines. What
-    /// somebody has picked is only shown to them; two on one screen just see how many.
+    /// somebody has picked is only shown to them.
     /// </summary>
     public sealed class TrainHud
     {
@@ -25,8 +25,6 @@ namespace Train
 
         void News(string what, string because, Color c, float seconds = 1.15f) { news = what; why = because; tone = c; left = full = seconds; }
 
-        static bool Shared => !Controls.SoloMachine;
-
         public void React(TrainState s, Moment m)
         {
             switch (m.Kind)
@@ -34,7 +32,7 @@ namespace Train
                 case Happening.Pick: case Happening.Locked: fresh[m.Who] = 1f; break;
                 case Happening.Refused:
                     refused[m.Who] = 1f;
-                    refusal[m.Who] = Shared ? "CAN'T DO THAT NOW" : m.What == (int)Move.Shoot ? "NO BULLET LEFT: DUCK TO LOAD" : "ONLY ONE SWITCH A TURN";
+                    refusal[m.Who] = m.What == (int)Move.Shoot ? "NO BULLET LEFT: DUCK TO LOAD" : "ONLY ONE SWITCH A TURN";
                     break;
                 case Happening.Turn: left = 0f; break;
                 case Happening.Uncouple: News("RUN!", "That carriage has been let go", Red, 2.2f); break;
@@ -193,27 +191,26 @@ namespace Train
 
         // ---------------------------------------------------------------- while they plan
 
-        static string Key(int player, Move m)
+        static string Key(Move m)
         {
-            bool pad = Controls.OnPad(player), first = Controls.SoloMachine || player == 0;
+            bool pad = Controls.OnPad;
             switch (m)
             {
-                case Move.Shoot: return pad ? "A" : Controls.Say(first ? "SPACE" : "ENTER");
-                case Move.Duck: return pad ? "DOWN" : Controls.Say(first ? "S" : "DOWN");
-                case Move.Kick: return pad ? "UP" : Controls.Say(first ? "W" : "UP");
-                default: return pad ? "LEFT" : Controls.Say(first ? "A / D" : "LEFT");
+                case Move.Shoot: return pad ? "A" : Controls.Say("SPACE");
+                case Move.Duck: return pad ? "DOWN" : Controls.Say("S");
+                case Move.Kick: return pad ? "UP" : Controls.Say("W");
+                default: return pad ? "LEFT" : Controls.Say("A / D");
             }
         }
 
         void Plan(TrainState s, Rect v, int p)
         {
             if (s.Outcome != 0) return;
-            float fit = Mathf.Min(1f, v.width / 960f); // half a screen that isn't wide
+            float fit = Mathf.Min(1f, v.width / 960f); // a window that isn't wide
             var all = Turn(new Vector2(v.center.x, UI.H - 20f), 0f, fit, fit);
             const float y = 836f, apart = 172f;
             float x = v.center.x, last = Mathf.Max(0f, s.PlanTime - s.Since);
             int mine = s.Picked[p], theirs = s.Picked[1 - p];
-            bool open = !Shared;
             float shake = refused[p] > 0.6f ? Mathf.Sin(refused[p] * 70f) * 9f : 0f;
 
             for (int k = 0; k < Rules.Beats; k++)
@@ -222,7 +219,7 @@ namespace Train
                 bool next = k == mine;
                 float size = k == mine - 1 ? 1f + 0.16f * fresh[p] : next ? 1f + 0.025f * UI.Pulse(5f) : 1f;
                 var was = Turn(at, k < mine ? crooked[k] : 0f, size, size);
-                if (k < mine) Bill(open ? cards[(int)s.Plans[p][k]] : "CardBack", at, 148f, 196f, Color.white);
+                if (k < mine) Bill(cards[(int)s.Plans[p][k]], at, 148f, 196f, Color.white);
                 else Bill(places[k], at, 148f, 196f, Color.white, next ? 1f : 0.86f);
                 GUI.matrix = was;
                 if (k != s.Tunnel) continue;
@@ -269,7 +266,7 @@ namespace Train
                 Words(new Rect(at.x - wide * 0.5f, at.y - 10.5f, wide, 21f), line, Wood.Plain, no ? Cream : Ink, 1f);
                 GUI.matrix = was;
             }
-            Keys(s, x, p, open, mine);
+            Keys(s, x, p, mine);
             GUI.matrix = all;
         }
 
@@ -286,15 +283,15 @@ namespace Train
             GUI.matrix = was;
         }
 
-        /// <summary>Which key does what, along the bottom. What can't be picked is dim, but only where the other one can't see that.</summary>
-        static void Keys(TrainState s, float x, int p, bool open, int mine)
+        /// <summary>Which key does what, along the bottom. What can't be picked is dim.</summary>
+        static void Keys(TrainState s, float x, int p, int mine)
         {
             for (int i = 0; i < order.Length; i++)
             {
-                bool can = mine < Rules.Beats && (!open || s.CanPick(p, order[i]));
+                bool can = mine < Rules.Beats && s.CanPick(p, order[i]);
                 float a = can ? 1f : 0.42f;
                 var r = Bill("Key", new Vector2(x + (i - 1.5f) * 226f, 1013f), 212f, 58f, Papers[(int)order[i]], a);
-                string key = Key(p, order[i]).ToUpperInvariant();
+                string key = Key(order[i]).ToUpperInvariant();
                 float wide = Mathf.Clamp(Measure(key, Wood.Block, 16f) + 18f, 40f, 104f);
                 var cap = new Rect(r.x + 12f, r.y + 11f, wide, 36f);
                 Rule(cap, UI.Alpha(Ink, a));
@@ -355,9 +352,9 @@ namespace Train
             if (a <= 0f) return;
             int won = s.Outcome - 1;
             int me = GameManager.LocalPlayer;
-            string big = me < 0 ? Name(won) + " STAYS ON BOARD" : me == won ? "YOU STAY ON BOARD" : "END OF THE LINE";
-            string because = s.HeartsNow(1 - won) > 0 ? "Time is up, and more hearts win" : s.NextHit ? "The next hit decided it" : (me == won || me < 0 ? "Three hits, and off they go" : "Three hits, and off you go");
-            Headline(new Vector2(UI.W * 0.5f, 874f), Mathf.Min(1180f, UI.W - 120f), 184f, big, because, me >= 0 && me != won ? Ink : Red, t, a, 0.7f);
+            string big = me == won ? "YOU STAY ON BOARD" : "END OF THE LINE";
+            string because = s.HeartsNow(1 - won) > 0 ? "Time is up, and more hearts win" : s.NextHit ? "The next hit decided it" : (me == won ? "Three hits, and off they go" : "Three hits, and off you go");
+            Headline(new Vector2(UI.W * 0.5f, 874f), Mathf.Min(1180f, UI.W - 120f), 184f, big, because, me != won ? Ink : Red, t, a, 0.7f);
         }
     }
 }

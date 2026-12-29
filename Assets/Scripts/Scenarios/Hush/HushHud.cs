@@ -65,18 +65,15 @@ namespace Hushed
                     o.Jump = Mathf.MoveTowards(o.Jump, 0f, dt * 1.6f); o.Ping = Mathf.MoveTowards(o.Ping, 0f, dt * 0.7f); o.Held = Mathf.MoveTowards(o.Held, 0f, dt * 4f);
                 }
             }
-            int shown = 0;
             for (int p = 0; p < 2; p++)
             {
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
-                shown++;
                 Draw(s, new Rect(part.Value.x * UI.W, 0f, part.Value.width * UI.W, UI.H), p);
             }
-            if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3f, 0f, 6f, UI.H), new Color(0.02f, 0.02f, 0.03f, 1f));
         }
 
-        static string Key(int p, string first, string second, string pad) => Controls.Say(p, first, second, pad);
+        static string Key(string keys, string pad) => Controls.Say(keys, pad);
 
         void Draw(HushState s, Rect v, int p)
         {
@@ -89,14 +86,14 @@ namespace Hushed
             if (s.Riding) Fight(s, v, p, me, foe, o);
             else { Watching(s, v, p); Station_(s, v, p, me, foe, o); }
 
-            if (o.NewsLeft > 0f && s.Phase != Phase.Boarding) UI.Text(new Rect(v.x, 236f, v.width, 46f), o.News, v.width < 1000f ? 24 : 28, UI.Alpha(o.NewsColor, Mathf.Clamp01(o.NewsLeft * 3f)), TextAnchor.MiddleCenter, true, 2);
-            float wide = v.width < 1000f ? 260f : 300f, tall = s.Riding ? 68f : 110f;
+            if (o.NewsLeft > 0f && s.Phase != Phase.Boarding) UI.Text(new Rect(v.x, 236f, v.width, 46f), o.News, 28, UI.Alpha(o.NewsColor, Mathf.Clamp01(o.NewsLeft * 3f)), TextAnchor.MiddleCenter, true, 2);
+            float wide = 300f, tall = s.Riding ? 68f : 110f;
             Card(new Rect(v.x + 26f, UI.H - 32f - tall, wide, tall), s, me, p, "YOU", o, true);
             Card(new Rect(v.xMax - 26f - wide, UI.H - 32f - tall, wide, tall), s, foe, 1 - p, Make.PlayerName(1 - p).ToUpperInvariant(), own[1 - p], false);
 
             float dark = Fade(s);
             if (dark > 0f) UI.Fill(v, new Color(0f, 0f, 0f, dark));
-            if (s.Phase == Phase.Boarding) UI.Text(new Rect(v.x, UI.H * 0.5f - 60f, v.width, 70f), "MIND THE GAP", v.width < 1000f ? 44 : 56, UI.Alpha(Gold, Bend.Ease(1.2f, 1.8f, Rules.BoardingSeconds - (s.Clock - Rules.TrainSeconds))), TextAnchor.MiddleCenter, true, 3);
+            if (s.Phase == Phase.Boarding) UI.Text(new Rect(v.x, UI.H * 0.5f - 60f, v.width, 70f), "MIND THE GAP", 56, UI.Alpha(Gold, Bend.Ease(1.2f, 1.8f, Rules.BoardingSeconds - (s.Clock - Rules.TrainSeconds))), TextAnchor.MiddleCenter, true, 3);
         }
 
         /// <summary>Black while they get on.</summary>
@@ -189,10 +186,10 @@ namespace Hushed
             // What to do about it.
             string what = ""; var color = Color.white;
             if (me.Pressed > 0f) { UI.Bar(new Rect(mid.x - 90f, UI.H - 262f, 180f, 14f), me.Pressed, Green); what = "Pressing the wound"; }
-            else if (me.Bleeding) { what = "Stand still and hold " + Key(p, "[R]", "[U]", "[X]") + " to stop the bleeding"; color = Color.Lerp(Red, Color.white, 0.4f); }
+            else if (me.Bleeding) { what = "Stand still and hold " + Key("[R]", "[X]") + " to stop the bleeding"; color = Color.Lerp(Red, Color.white, 0.4f); }
             else if (s.Clock > Rules.Seconds - 7f) what = "Find the " + (p == 0 ? "blue" : "red") + " scarf. Hit three times, or get them noticed.";
             else if (me.Hurrying && me.Watchers > 1) what = "People stare at whoever runs";
-            if (what != "") UI.Text(new Rect(v.x, UI.H - 240f, v.width, 34f), what, v.width < 1000f ? 19 : 21, color, TextAnchor.MiddleCenter, true, 1);
+            if (what != "") UI.Text(new Rect(v.x, UI.H - 240f, v.width, 34f), what, 21, color, TextAnchor.MiddleCenter, true, 1);
 
             // The next train.
             string train = ""; color = UI.Muted;
@@ -207,13 +204,13 @@ namespace Hushed
         {
             var mid = new Vector2(v.center.x, UI.H / 2f);
             if (o.Hit > 0f) UI.HitMarker(mid, o.Hit, o.HitKind);
-            string hit = Key(p, "[Click]", "[Enter]", "[RT]"), guard = Key(p, "[Right click]", "[O]", "[LT]"), slip = Key(p, "[Shift]", "[Right Shift]", "[A]");
+            string hit = Key("[Click]", "[RT]"), guard = Key("[Right click]", "[LT]"), slip = Key("[Shift]", "[A]");
             string what = ""; var color = Color.white;
             if (me.Act == Act.Stagger) { what = "OFF BALANCE"; color = Red; }
             else if (foe.Act == Act.Stagger) { what = "THEY'RE OPEN  ·  " + hit; color = Gold; }
             else if (s.RideT < 8f) what = hit + " cut, up to three in a row   ·   " + guard + " block   ·   " + slip + " slip aside";
             else if (s.Clock < 10f) what = "Next stop in " + Mathf.CeilToInt(s.Clock) + "  ·  whoever has more health walks off";
-            if (what != "") UI.Text(new Rect(v.x, UI.H - 150f, v.width, 34f), what, v.width < 1000f ? 18 : 21, color, TextAnchor.MiddleCenter, true, 1);
+            if (what != "") UI.Text(new Rect(v.x, UI.H - 150f, v.width, 34f), what, 21, color, TextAnchor.MiddleCenter, true, 1);
         }
 
         // ---------------------------------------------------------------- over
@@ -231,8 +228,8 @@ namespace Hushed
                 case How.Knifed: why = draw ? "Neither of you gets off this train" : won ? "Everybody thinks they dozed off" : "Everybody thinks you dozed off"; break;
                 default: why = draw ? "Neither of you had the upper hand" : won ? "Next stop, and you were ahead" : "Next stop, and they were ahead"; break;
             }
-            UI.Text(new Rect(v.x, 180f, v.width, 100f), title, v.width < 1000f ? 60 : 84, won ? Color.white : draw ? Gold : Red, TextAnchor.MiddleCenter, true, 4);
-            UI.Text(new Rect(v.x, 274f, v.width, 44f), why, v.width < 1000f ? 25 : 30, Color.white, TextAnchor.MiddleCenter, true, 2);
+            UI.Text(new Rect(v.x, 180f, v.width, 100f), title, 84, won ? Color.white : draw ? Gold : Red, TextAnchor.MiddleCenter, true, 4);
+            UI.Text(new Rect(v.x, 274f, v.width, 44f), why, 30, Color.white, TextAnchor.MiddleCenter, true, 2);
         }
     }
 }

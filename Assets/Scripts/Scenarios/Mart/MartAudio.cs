@@ -4,8 +4,7 @@ using UnityEngine;
 namespace Mart
 {
     /// <summary>
-    /// The sound of the shop. Each machine makes its own from the state. Split screen has two pairs of ears and one pair of
-    /// speakers, so how far away and from which side a thing is heard is worked out here.
+    /// The sound of the shop. Each machine makes its own from the state. How far away and from which side a thing is heard is worked out here.
     /// </summary>
     public sealed class MartAudio
     {
@@ -25,7 +24,7 @@ namespace Mart
             }
         }
 
-        struct Hearer { public int Who; public Vector3 At; public float Yaw, Side; }
+        struct Hearer { public int Who; public Vector3 At; public float Yaw; }
 
         const float MusicPaused = 0.4f; // it plays on, quieter, while the game is paused
 
@@ -73,7 +72,7 @@ namespace Mart
                 if (v <= best) continue;
                 best = v;
                 float side = Mathf.Sin(Mathf.DeltaAngle(ears[i].Yaw, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg) * Mathf.Deg2Rad) * 0.75f * Mathf.Clamp01(d / 2f);
-                pan = Mathf.Clamp(side + ears[i].Side, -1f, 1f);
+                pan = side;
             }
             return best;
         }
@@ -98,16 +97,15 @@ namespace Mart
         /// <summary>Something only one of them hears: straight to their own ears.</summary>
         void Own(int who, MartNoise n, float volume, float pitch = 1f)
         {
-            for (int i = 0; i < earCount; i++) if (ears[i].Who == who) Shot(n, volume, ears[i].Side, pitch, 0f);
+            for (int i = 0; i < earCount; i++) if (ears[i].Who == who) Shot(n, volume, 0f, pitch, 0f);
         }
 
         void Listen()
         {
             earCount = 0;
-            bool shared = GameManager.ViewportFor(0).HasValue && GameManager.ViewportFor(1).HasValue;
             for (int p = 0; p < 2; p++)
                 if (GameManager.ViewportFor(p).HasValue)
-                    ears[earCount++] = new Hearer { Who = p, At = eyeAt[p], Yaw = eyeYaw[p], Side = shared ? (p == 0 ? -0.4f : 0.4f) : 0f };
+                    ears[earCount++] = new Hearer { Who = p, At = eyeAt[p], Yaw = eyeYaw[p] };
         }
 
         // ---------------------------------------------------------------- things that happen

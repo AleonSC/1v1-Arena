@@ -37,8 +37,6 @@ public partial class GameManager
 
     /// <summary>The colour of every key that does something, by its name on the board. A gamepad's start with "pad ".</summary>
     static readonly Dictionary<string, Color> lit = new Dictionary<string, Color>();
-    /// <summary>Whose key it is, with two players at one keyboard: 0, 1, or 2 for both.</summary>
-    static readonly Dictionary<string, int> owners = new Dictionary<string, int>();
     static readonly Dictionary<string, Color> actionColors = new Dictionary<string, Color>();
     static readonly List<Callout> onBoard = new List<Callout>(), onPad = new List<Callout>();
 
@@ -61,13 +59,12 @@ public partial class GameManager
             case "Right-click": return "Right click";
             // Several at once, which go by their first.
             case "WASD": return "W";
-            case "IJKL": return "I";
             case "Arrows": return "Up";
             default: return key;
         }
     }
 
-    static readonly string[] WasdKeys = { "W", "A", "S", "D" }, LookKeys = { "I", "J", "K", "L" }, ArrowKeys = { "Up", "Left", "Down", "Right" };
+    static readonly string[] WasdKeys = { "W", "A", "S", "D" }, ArrowKeys = { "Up", "Left", "Down", "Right" };
     static readonly Regex NameParts = new Regex(@"\s*[,/·]\s*");
 
     /// <summary>
@@ -75,7 +72,7 @@ public partial class GameManager
     /// keys: "Barrier, Freeze" with "[Q] [E]" makes two. So do keys with "or" between them. last: where text without a key goes,
     /// like "Let go".
     /// </summary>
-    static void AddCallouts(string action, string keys, bool pad, int owner, Color ink, ref Callout last)
+    static void AddCallouts(string action, string keys, bool pad, ref Callout last)
     {
         var names = new List<string>();
         string before = "", after = "", between = "";
@@ -95,7 +92,7 @@ public partial class GameManager
         }
         if (names.Count == 0)
         {
-            if (last != null && before != "") last.Lines.Add((before, action, "", ink));
+            if (last != null && before != "") last.Lines.Add((before, action, ""));
             return;
         }
         if (plus)
@@ -103,11 +100,11 @@ public partial class GameManager
             // Two at once: it goes with the second one.
             if (!pad) for (int i = 0; i < names.Count; i++) names[i] = layout.Now(names[i]) ?? names[i];
             string with = names[0].StartsWith("pad ") ? names[0].Substring(4) : names[0].Replace("Right ", "").Replace("Left ", "");
-            last = Label(names.GetRange(names.Count - 1, 1), pad, owner, with + " +", action, "", ink);
+            last = Label(names.GetRange(names.Count - 1, 1), pad, with + " +", action, "");
             return;
         }
         if (range) for (int n = 2; n <= 9; n++) names.Insert(names.Count - 1, n.ToString()); // "[1] to [0]"
-        bool cluster = range || !pad && names.Count == 4 && (Same(names, WasdKeys) || Same(names, LookKeys) || Same(names, ArrowKeys));
+        bool cluster = range || !pad && names.Count == 4 && (Same(names, WasdKeys) || Same(names, ArrowKeys));
         var each = NameParts.Split(action);
         if (!pad) for (int i = 0; i < names.Count; i++) names[i] = layout.Now(names[i]) ?? names[i]; // where they are now
         bool named = names.Count > 1 && !cluster && !or && each.Length == names.Count;
@@ -116,13 +113,13 @@ public partial class GameManager
             // "[Mouse] or [W] [A] [S] [D]": the ones after "or" may still belong together.
             if (or && names.Count > 2)
             {
-                foreach (string part in Regex.Split(keys, @"\s+or\s+")) AddCallouts(action, part, pad, owner, ink, ref last);
+                foreach (string part in Regex.Split(keys, @"\s+or\s+")) AddCallouts(action, part, pad, ref last);
                 return;
             }
             for (int i = 0; i < names.Count; i++)
-                last = Label(names.GetRange(i, 1), pad, owner, before, named ? char.ToUpper(each[i][0]) + each[i].Substring(1) : action, or ? "" : after, ink);
+                last = Label(names.GetRange(i, 1), pad, before, named ? char.ToUpper(each[i][0]) + each[i].Substring(1) : action, or ? "" : after);
         }
-        else last = Label(names, pad, owner, before, action, after, ink);
+        else last = Label(names, pad, before, action, after);
     }
 
     static bool Same(List<string> a, string[] b)
@@ -131,30 +128,23 @@ public partial class GameManager
         return a.Count == b.Length;
     }
 
-    /// <summary>The label for these keys, with another line on it. Two players share one if they use a key for the same thing.</summary>
-    static Callout Label(List<string> keys, bool pad, int owner, string before, string name, string after, Color ink)
+    /// <summary>The label for these keys, with another line on it.</summary>
+    static Callout Label(List<string> keys, bool pad, string before, string name, string after)
     {
         if (!actionColors.TryGetValue(name, out var c)) actionColors[name] = c = ActionColors[actionColors.Count % ActionColors.Length];
-        foreach (string key in keys)
-        {
-            if (!lit.ContainsKey(key)) lit[key] = c;
-            owners[key] = owners.TryGetValue(key, out int had) && had != owner ? 2 : owner;
-        }
+        foreach (string key in keys) if (!lit.ContainsKey(key)) lit[key] = c;
         // A long name takes two lines.
         int split = name.Length < (pad ? 25 : 33) ? name.Length : Middle(name);
-        var line = (before, name.Substring(0, split), split < name.Length ? "" : after, ink);
-        var rest = ("", name.Substring(split).Trim(), after, ink);
+        var line = (before, name.Substring(0, split), split < name.Length ? "" : after);
+        var rest = ("", name.Substring(split).Trim(), after);
         void Add(Callout to) { to.Lines.Add(line); if (split < name.Length) to.Lines.Add(rest); }
         foreach (var other in pad ? onPad : onBoard)
         {
             if (!Same(keys, other.Keys)) continue;
-            bool told = other.Lines.Contains(line);
-            if (other.Owner != owner && !told) continue;
-            if (other.Owner != owner) other.Owner = 2;
-            if (!told) Add(other);
+            if (!other.Lines.Contains(line)) Add(other);
             return other;
         }
-        var label = new Callout { Keys = keys.ToArray(), Pad = pad, Owner = owner, Color = lit[keys[0]] };
+        var label = new Callout { Keys = keys.ToArray(), Pad = pad, Color = lit[keys[0]] };
         Add(label);
         (pad ? onPad : onBoard).Add(label);
         return label;
@@ -185,52 +175,38 @@ public partial class GameManager
     {
         if (Event.current.type != EventType.Repaint) return; // there's nothing to click
         int me = LocalPlayer, pads = Controls.Pads;
-        bool shared = me < 0; // two players at this keyboard
 
         // Finding places for the labels takes a moment, so only when something has changed.
         string now = $"{r} {me} {pads} {keys}";
-        foreach (var b in info.Controls) now += $"|{b.Action}|{b.P1}|{b.P2}|{b.Pad}|{b.Only}";
+        foreach (var b in info.Controls) now += $"|{b.Action}|{b.Keys}|{b.Pad}|{b.Only}";
         if (now != laidOut)
         {
             laidOut = now;
             layout = keys;
-            ReadControls(info, me, pads);
+            ReadControls(info, me);
             PlaceLabels(r);
         }
 
         Heading(r, "CONTROLS", Pixel.Gold);
-        if (shared)
-            for (int p = 0; p < 2; p++)
-            {
-                var at = new Rect(r.xMax - 250f + p * 130f, r.y, 120f, 30f);
-                Pixel.Badge(new Rect(at.x, at.y + 3f, 24f, 24f), p, 13);
-                UI.Pixels(new Rect(at.x + 32f, at.y, 90f, 30f), "PLAYER " + (p + 1), 24, Tint(p), TextAnchor.MiddleLeft);
-            }
-        else if (!NetSession.Watching) UI.Pixels(new Rect(r.x, r.y, r.width, 30f), "Player 2's keys (arrows, Enter and so on) work too", 24, Pixel.Mist, TextAnchor.MiddleRight);
+        if (!NetSession.Watching) UI.Pixels(new Rect(r.x, r.y, r.width, 30f), "The arrow keys and Enter work too", 24, Pixel.Mist, TextAnchor.MiddleRight);
 
-        DrawKeyboard(r, shared);
-        DrawPad(padArea, shared);
-        string note = pads == 0 ? shared ? "Player 2 can also plug in a gamepad" : "No gamepad plugged in" : shared && pads == 1 ? "Player 2's gamepad" : "";
-        UI.Pixels(new Rect(padArea.x, padArea.yMax - 24f, 300f, 24f), note, 24, Pixel.Mist, TextAnchor.LowerLeft);
+        DrawKeyboard(r);
+        DrawPad();
+        if (pads == 0) UI.Pixels(new Rect(padArea.x, padArea.yMax - 24f, 300f, 24f), "No gamepad plugged in", 24, Pixel.Mist, TextAnchor.LowerLeft);
     }
 
-    static void ReadControls(Briefing info, int me, int pads)
+    static void ReadControls(Briefing info, int me)
     {
-        bool shared = me < 0;
         lit.Clear();
-        owners.Clear();
         actionColors.Clear();
         onBoard.Clear();
         onPad.Clear();
-        Callout last1 = null, last2 = null, lastPad = null;
+        Callout last = null, lastPad = null;
         foreach (var b in info.Controls)
         {
-            if (!shared && b.Only >= 0 && b.Only != me) continue;
-            // Alone on a machine you can use every key; Player 1's (with the mouse) are the ones to learn.
-            if (!shared || b.Only != 1) AddCallouts(b.Action, b.P1, false, 0, Color.white, ref last1);
-            if (shared && b.Only != 0) AddCallouts(b.Action, b.P2, false, 1, Color.white, ref last2);
-            // A single gamepad is Player 2's. Without one, that's who could use one.
-            if (!shared || pads > 1 || b.Only != 0) AddCallouts(b.Action, b.Pad, true, 2, shared && pads > 1 && b.Only >= 0 ? Tint(b.Only) : Color.white, ref lastPad);
+            if (b.Only >= 0 && b.Only != me) continue;
+            AddCallouts(b.Action, b.Keys, false, ref last);
+            AddCallouts(b.Action, b.Pad, true, ref lastPad);
         }
     }
 
@@ -247,14 +223,13 @@ public partial class GameManager
         label.Size = new Vector2(wide + 18f, label.Lines.Count * labelLine + 7f);
     }
 
-    static float LineWidth((string Before, string Name, string After, Color) line) =>
+    static float LineWidth((string Before, string Name, string After) line) =>
         Quiet(line.Before) + UI.MeasurePixels(line.Name, labelText) + Quiet(line.After);
     static float Quiet(string text) => text == "" ? 0f : UI.MeasurePixels(text, labelText) + 6f;
 
-    static void DrawLabel(Callout label, bool shared)
+    static void DrawLabel(Callout label)
     {
         var box = label.Box;
-        if (shared && label.Owner < 2) UI.Fill(new Rect(box.x, box.yMax, box.width, 4f), Pixel.Team[label.Owner]);
         UI.Fill(box, label.Color);
         UI.Fill(Pixel.Grow(box, -2f), DeviceColor);
         float y = box.y + (box.height - label.Lines.Count * labelLine) / 2f;
@@ -264,7 +239,7 @@ public partial class GameManager
             void Say(string text, bool loud)
             {
                 if (text == "") return;
-                UI.Pixels(new Rect(x, y, 20f, labelLine), text, labelText, loud ? line.Color : Pixel.Mist, TextAnchor.MiddleLeft);
+                UI.Pixels(new Rect(x, y, 20f, labelLine), text, labelText, loud ? Color.white : Pixel.Mist, TextAnchor.MiddleLeft);
                 x += UI.MeasurePixels(text, labelText) + 6f;
             }
             Say(line.Before, false);
@@ -502,7 +477,7 @@ public partial class GameManager
         return new Rect(BoardLeft(r) + MouseLeft * keySize, boardTop + board - high, wide, high);
     }
 
-    static void DrawKeyboard(Rect r, bool shared)
+    static void DrawKeyboard(Rect r)
     {
         int first = showNumbers ? 0 : 1, rows = Board.Length - first;
         float u = keySize, x = BoardLeft(r), y = boardTop + CaseEdge, bottom = y + rows * u;
@@ -519,26 +494,26 @@ public partial class GameManager
             float at = 0f;
             foreach (var (name, print, width) in Board[i])
             {
-                DrawKey(new Rect(x + at * u, y + (i - first) * u, width * u, u), name, print == "" ? name : print, shared);
+                DrawKey(new Rect(x + at * u, y + (i - first) * u, width * u, u), name, print == "" ? name : print);
                 at += width;
             }
         }
         float ax = x + ArrowsLeft * u;
-        DrawKey(new Rect(ax + u, bottom - u * 2f, u, u), "Up", "", shared);
-        DrawKey(new Rect(ax, bottom - u, u, u), "Left", "", shared);
-        DrawKey(new Rect(ax + u, bottom - u, u, u), "Down", "", shared);
-        DrawKey(new Rect(ax + u * 2f, bottom - u, u, u), "Right", "", shared);
+        DrawKey(new Rect(ax + u, bottom - u * 2f, u, u), "Up", "");
+        DrawKey(new Rect(ax, bottom - u, u, u), "Left", "");
+        DrawKey(new Rect(ax + u, bottom - u, u, u), "Down", "");
+        DrawKey(new Rect(ax + u * 2f, bottom - u, u, u), "Right", "");
         if (showMouse) DrawMouse(MouseRect(r));
-        foreach (var label in onBoard) DrawLabel(label, shared);
+        foreach (var label in onBoard) DrawLabel(label);
     }
 
-    /// <summary>One key. With two players at the keyboard, its edge shows whose it is.</summary>
-    static void DrawKey(Rect cell, string name, string print, bool shared)
+    /// <summary>One key.</summary>
+    static void DrawKey(Rect cell, string name, string print)
     {
         bool on = lit.TryGetValue(name, out var c);
         float lip = on ? 4f : 2f;
         var key = new Rect(cell.x, cell.y, cell.width - 3f, cell.height - 3f);
-        var edge = !on ? Make.Shade(RestColor, 0.6f) : shared && owners[name] < 2 ? Pixel.Team[owners[name]] : Make.Shade(c, 0.5f);
+        var edge = !on ? Make.Shade(RestColor, 0.6f) : Make.Shade(c, 0.5f);
         UI.Fill(key, edge);
         key.height -= lip;
         UI.Fill(key, on ? c : RestColor);
@@ -646,7 +621,7 @@ public partial class GameManager
         }
     }
 
-    static void DrawPad(Rect r, bool shared)
+    static void DrawPad()
     {
         float s = padBody.width / 100f;
         // Behind it, the triggers over the bumpers.
@@ -686,7 +661,7 @@ public partial class GameManager
             Pixel.Disc(at, 5.2f * s, on ? c : DeviceColor, 3f);
             UI.Pixels(new Rect(at.x - 20f, at.y - 20f, 40f, 40f), name, Mathf.RoundToInt(9f * s), on ? Pixel.Ink : RestInk);
         }
-        foreach (var label in onPad) DrawLabel(label, false);
+        foreach (var label in onPad) DrawLabel(label);
 
         void Shoulder(Rect at, string name)
         {

@@ -30,8 +30,8 @@ public class TheFloorIsLava : Scenario
         Controls = new[]
         {
             Briefing.Look, Briefing.Move,
-            new Briefing.Binding("Jump, let go", "[Space]", "[Right Shift]", "[A]"),
-            new Briefing.Binding("Throw, shove", "[Click]", "[Enter]", "[RT]"),
+            new Briefing.Binding("Jump, let go", "[Space]", "[A]"),
+            new Briefing.Binding("Throw, shove", "[Click]", "[RT]"),
         },
     };
     public override bool UsesMouse => true;

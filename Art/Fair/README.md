@@ -28,6 +28,6 @@ After a new menu picture (`python3 press.py menu`), run `python3 Art/Den/tv.py c
 python3 press.py 1 0 14 22 41
 ```
 
-Two bots play a round, and `work/` gets a picture for each second you name: hard mode (0 or 1), whose eyes (0 red, 1 blue, -1 the shared booth), then the seconds. `HUD=1` adds the crosshairs and cards, `WIDE=.89` is half a split screen. It's the game's own rules, poses, cameras and shaders, so what you see is what Unity gets, except for the lettering, which is close.
+Two bots play a round, and `work/` gets a picture for each second you name: hard mode (0 or 1), whose eyes (0 red, 1 blue, -1 the shared booth), then the seconds. `HUD=1` adds the crosshairs and cards. It's the game's own rules, poses, cameras and shaders, so what you see is what Unity gets, except for the lettering, which is close.
 
 It needs the .NET SDK (8), `pip install moderngl` and `apt install glslang-tools spirv-cross libegl1 libgl1-mesa-dri`.

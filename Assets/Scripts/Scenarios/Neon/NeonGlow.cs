@@ -5,7 +5,7 @@ namespace Neon
 {
     /// <summary>
     /// Everything made of nothing but light, as one mesh that is filled anew for every picture. It holds single points: the shader
-    /// (NeonGlow) turns them towards whichever camera is looking, so both halves of a split screen share it. The floor mirrors it.
+    /// (NeonGlow) turns them towards whichever camera is looking. The floor mirrors it.
     /// </summary>
     public sealed class NeonGlow
     {

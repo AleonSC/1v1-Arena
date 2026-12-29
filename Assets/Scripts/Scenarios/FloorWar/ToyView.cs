@@ -270,10 +270,8 @@ namespace Toys
             peeps = Mathf.MoveTowards(peeps, now ? 1f : 0f, Time.unscaledDeltaTime * 5f);
             House.Peep.enabled = peeps > 0.02f;
             if (peeps <= 0.02f) { Window = default; return; }
-            // Between the two halves of a shared screen, or on the right.
-            bool both = Cameras[0].On && Cameras[1].On;
             const float wide = 372f, high = 250f;
-            float x = both ? UI.W / 2f - wide / 2f : UI.W - wide - 34f, y = both ? 420f : 210f, tall = high * peeps;
+            float x = UI.W - wide - 34f, y = 210f, tall = high * peeps;
             Window = new Rect(x, y + (high - tall) / 2f, wide, tall);
             House.Peep.rect = new Rect(Window.x / UI.W, 1f - Window.yMax / UI.H, Window.width / UI.W, Window.height / UI.H);
         }

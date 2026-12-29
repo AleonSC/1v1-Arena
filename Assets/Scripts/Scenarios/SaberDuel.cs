@@ -28,15 +28,15 @@ public class SaberDuel : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Slash", "[F]", "[Comma]", "[X]"),
-            new Briefing.Binding("Heavy", "[G]", "[Period]", "[Y]"),
-            new Briefing.Binding("Low sweep", "[T]", "[Semicolon]", "[A]"),
-            new Briefing.Binding("The Force", "[H] + direction", "[/] + direction", "[Right stick]"),
-            new Briefing.Binding("Guard", "Hold [Q]", "Hold [Right Ctrl]", "Hold [LT]"),
-            new Briefing.Binding("Dodge", "[Left Shift]", "[Right Shift]", "[B]"),
-            new Briefing.Binding("Saber throw", "[Q] + [H]", "[Right Ctrl] + [/]", "[LT] + [RT]"),
-            new Briefing.Binding("Saber Storm", "[F] + [G]", "[Comma] + [Period]", "[X] + [Y]"),
+            new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Slash", "[F]", "[X]"),
+            new Briefing.Binding("Heavy", "[G]", "[Y]"),
+            new Briefing.Binding("Low sweep", "[T]", "[A]"),
+            new Briefing.Binding("The Force", "[H] + direction", "[Right stick]"),
+            new Briefing.Binding("Guard", "Hold [Q]", "Hold [LT]"),
+            new Briefing.Binding("Dodge", "[Left Shift]", "[B]"),
+            new Briefing.Binding("Saber throw", "[Q] + [H]", "[LT] + [RT]"),
+            new Briefing.Binding("Saber Storm", "[F] + [G]", "[X] + [Y]"),
         },
         HardMode = "Cuts take arms and legs, and stumps bleed.",
         HardRules = new[]
@@ -269,17 +269,11 @@ public class SaberDuel : Scenario
         else DrawCall(w);
     }
 
-    /// <summary>The edge of the screen goes red for whoever is hit: all round for a player who has it to themselves, on their own side where two share it.</summary>
+    /// <summary>The edge of the screen goes red when whoever plays here is hit.</summary>
     void DrawSting(float w)
     {
-        int me = GameManager.LocalPlayer;
-        for (int p = 0; p < 2; p++)
-        {
-            float ache = view.Ache(p);
-            if (ache < 0.02f || me >= 0 && me != p) continue;
-            if (me == p) UI.Vignette(new Rect(0f, 0f, w, 1080f), UI.Alpha(UI.Danger, 0.5f * ache));
-            else UI.Glow(new Rect(p == 0 ? -0.2f * w : 0.8f * w, -270f, 0.4f * w, 1620f), UI.Alpha(UI.Danger, 0.7f * ache));
-        }
+        float ache = view.Ache(GameManager.LocalPlayer);
+        if (ache >= 0.02f) UI.Vignette(new Rect(0f, 0f, w, 1080f), UI.Alpha(UI.Danger, 0.5f * ache));
     }
 
     /// <summary>The health they just lost, over their head. A string of blows adds up.</summary>

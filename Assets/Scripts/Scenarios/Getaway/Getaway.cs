@@ -57,17 +57,15 @@ public class Getaway : Scenario
         string catch_ = "wreck the robber's car or box it in", run = $"grab {Rules.Bags} bags, then leave the city";
         if (cop < 0) return $"One of you is the cop: {catch_}. The other is the robber: {run}.";
         int me = GameManager.LocalPlayer;
-        if (me >= 0) return $"You are {UI.Colored(me == cop ? "the cop" : "the robber", UI.Accent)}: {(me == cop ? catch_ : run)}.";
-        return $"{UI.Colored(Make.PlayerName(cop), Make.PlayerColors[cop])} is the cop: {catch_}. "
-            + $"{UI.Colored(Make.PlayerName(1 - cop), Make.PlayerColors[1 - cop])} is the robber: {run}.";
+        return $"You are {UI.Colored(me == cop ? "the cop" : "the robber", UI.Accent)}: {(me == cop ? catch_ : run)}.";
     }
 
     Briefing.Binding[] Keys()
     {
-        var steer = new Briefing.Binding("Steer, gas, brake", "[W] [A] [S] [D]", "[Arrows]", "[Stick] [RT] [LT]");
-        var drift = new Briefing.Binding("Drift", "Hold [Space]", "Hold [Enter]", "Hold [RB]");
-        var nitro = new Briefing.Binding("Nitro", "Hold [Left Shift]", "Hold [Right Shift]", "Hold [A]");
-        var music = new Briefing.Binding("Music", "[M]", "[M]", "");
+        var steer = new Briefing.Binding("Steer, gas, brake", "[W] [A] [S] [D]", "[Stick] [RT] [LT]");
+        var drift = new Briefing.Binding("Drift", "Hold [Space]", "Hold [RB]");
+        var nitro = new Briefing.Binding("Nitro", "Hold [Left Shift]", "Hold [A]");
+        var music = new Briefing.Binding("Music", "[M]", "");
         if (cop < 0) return new[] { steer, drift, nitro, Gadget(0, "First gadget"), Gadget(1, "Second gadget"), Gadget(2, "Third gadget"), music };
         return new[]
         {
@@ -80,7 +78,7 @@ public class Getaway : Scenario
 
     static Briefing.Binding Gadget(int which, string what, int only = -1)
     {
-        var b = which == 0 ? new Briefing.Binding(what, "[Q]", "[Comma]", "[Right stick]") : which == 1 ? new Briefing.Binding(what, "[E]", "[Right Ctrl]", "[X]") : new Briefing.Binding(what, "[F]", "[Period]", "[Y]");
+        var b = which == 0 ? new Briefing.Binding(what, "[Q]", "[Right stick]") : which == 1 ? new Briefing.Binding(what, "[E]", "[X]") : new Briefing.Binding(what, "[F]", "[Y]");
         if (only >= 0) b.Only = only;
         return b;
     }

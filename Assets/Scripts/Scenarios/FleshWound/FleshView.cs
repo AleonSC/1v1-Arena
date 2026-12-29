@@ -60,7 +60,7 @@ namespace Flesh
 
             hud = new FleshHud(this);
             sound = new FleshAudio(root.gameObject);
-            for (int i = 0; i < 2; i++) mine[i] = !NetSession.Watching && (!Controls.SoloMachine || i == GameManager.LocalPlayer);
+            for (int i = 0; i < 2; i++) mine[i] = !NetSession.Watching && i == GameManager.LocalPlayer;
         }
 
         public void Drop() => Object.Destroy(mesh);
@@ -72,7 +72,7 @@ namespace Flesh
         public Vector2 Screen(Vector2 at) => new Vector2(wide / 2f + (at.x - art.Middle) / art.Unit, (art.High - at.y) / art.Unit);
         Vector2 World(Vector2 at) => new Vector2(art.Middle + (at.x - wide / 2f) * art.Unit, art.High - at.y * art.Unit);
 
-        /// <summary>aims: where the players at this machine point, or null.</summary>
+        /// <summary>aims: where the player at this machine points, or null.</summary>
         public void Update(FleshState s, float dt, Vector2?[] aims)
         {
             state = s;
@@ -94,8 +94,7 @@ namespace Flesh
                 var from = Screen(n.At);
                 art.Lead(n.At, World(new Vector2(from.x < n.Box.x ? n.Box.x : from.x > n.Box.xMax ? n.Box.xMax : from.x, Mathf.Clamp(from.y, n.Box.y + 14f, n.Box.yMax - 4f))));
             }
-            bool both = mine[0] && mine[1];
-            for (int i = 0; i < 2; i++) if (aims[i].HasValue && s.Called == 0) art.Cursor(aims[i].Value, both ? FleshArt.Trim[i] : FleshArt.Ink);
+            for (int i = 0; i < 2; i++) if (aims[i].HasValue && s.Called == 0) art.Cursor(aims[i].Value, FleshArt.Ink);
             if (s.Fade > 0f) art.Cover(s.Fade);
             pen.Fill(mesh);
             mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 100f);

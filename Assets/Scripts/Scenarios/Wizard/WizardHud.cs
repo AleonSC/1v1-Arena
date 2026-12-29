@@ -8,7 +8,6 @@ namespace Wizardry
         static readonly string[][] keys =
         {
             new[] { "Click", "R-Click", "E", "Q", "R", "F", "C", "Space" },
-            new[] { "Enter", "O", "U", "H", "P", "Y", "N", "R-Shift" },
             new[] { "RT", "LT", "RB", "LB", "X", "Y", "B", "A" },
         };
 
@@ -108,8 +107,8 @@ namespace Wizardry
         void Bar(Sim sim, int p, Rect r)
         {
             var m = sim.P[p];
-            bool gamepad = Controls.OnPad(p);
-            var names = keys[gamepad ? 2 : Controls.SoloMachine ? 0 : p];
+            bool gamepad = Controls.OnPad;
+            var names = keys[gamepad ? 1 : 0];
             float size = Mathf.Min(84f, (r.width - 90f) / SpellBook.Count - 10f), step = size + 10f, x0 = r.center.x - step * SpellBook.Count / 2f + 5f, y = 1080f - size - 50f;
             for (int s = 0; s < SpellBook.Count; s++)
             {

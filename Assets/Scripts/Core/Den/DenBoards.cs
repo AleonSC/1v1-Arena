@@ -18,9 +18,7 @@ namespace Den
         public bool Poured { get; private set; }
         /// <summary>Show whoever sits on this side what they can do, or -1.</summary>
         public int Helps = -1;
-        /// <summary>Two share this screen, and neither waits for the other: both are shown.</summary>
-        public bool Both;
-        protected bool Helped(int side) => Both || Helps == side;
+        protected bool Helped(int side) => Helps == side;
         bool pouring, shown;
 
         protected DenBoard(Transform room, string name)
