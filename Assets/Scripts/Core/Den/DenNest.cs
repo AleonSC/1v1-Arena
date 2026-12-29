@@ -27,6 +27,8 @@ namespace Den
 
         readonly Transform root, lamp;
         readonly DenModel fittings;
+        /// <summary>The model that most of the furniture is in, the arcade cabinet with it.</summary>
+        public readonly DenModel Pieces;
         readonly Dictionary<string, MeshFilter> walls = new Dictionary<string, MeshFilter>();
         readonly Thing[] things = new Thing[Furniture.All.Length];
         readonly List<Put> puts = new List<Put>();
@@ -44,7 +46,7 @@ namespace Den
             root.SetParent(parent, false);
             fittings = DenLook.Add("Bedroom", root, false, DenLook.Shell);
             lamp = fittings.Joint("Lamp", Vector3.zero);
-            DenModel furniture = DenLook.Add("Furniture", root, false, DenLook.Standing), toys = DenLook.Add("Toys", root, false, DenLook.Standing);
+            DenModel furniture = Pieces = DenLook.Add("Furniture", root, false, DenLook.Standing), toys = DenLook.Add("Toys", root, false, DenLook.Standing);
             foreach (var m in new[] { fittings, furniture, toys }) foreach (var (part, made, r) in m.All)
             {
                 Inside.Add(r);
@@ -73,6 +75,7 @@ namespace Den
                     foreach (var (part, _, r) in model.All) if (part == piece.Model + "Screen") r.sharedMaterial = DenLook.Display(t.Screen);
                     Draw(i, null);
                 }
+                if (piece.Model == Furniture.Cabinet) foreach (string part in new[] { "Bulb0", "Bulb1", "Bulb2", "Start" }) model.Joint(piece.Model + part, Vector3.zero, t.At); // these come on by themselves
                 t.At.gameObject.SetActive(false);
             }
             foreach (var c in cars) c.gameObject.SetActive(false);
@@ -83,6 +86,13 @@ namespace Den
         {
             for (int i = 0; i < things.Length; i++) if (things[i] != null && Furniture.All[i].Model == model) return Object.Instantiate(things[i].At.gameObject, under, false).transform;
             return null;
+        }
+
+        /// <summary>What a piece hangs on, by its model's name: that goes where the piece goes, and is only there if it is.</summary>
+        public Transform Place(string model)
+        {
+            for (int i = 0; i < things.Length; i++) if (things[i] != null && Furniture.All[i].Model == model) return things[i].At;
+            return root;
         }
 
         static bool Has(DenModel m, string part) { foreach (var (name, _, _) in m.All) if (name == part) return true; return false; }
@@ -176,6 +186,7 @@ namespace Den
                 case "NeonSign": at = new Vector3(0f, 0.24f, 0.18f); light = new Vector3(0.210f, 0.045f, 0.160f); return true;
                 case "StringLights": at = new Vector3(0f, 0.22f, 0.20f); light = new Vector3(0.120f, 0.085f, 0.045f); return true;
                 case "HomeComputer": at = new Vector3(0f, 0.30f, 0.36f); light = new Vector3(0.028f, 0.050f, 0.075f); return true;
+                case Furniture.Cabinet: at = new Vector3(0f, 1.10f, 0.62f); light = new Vector3(0.130f, 0.085f, 0.110f); return true;
                 case "WindowNook": at = new Vector3(0f, 1.70f, -0.34f); light = new Vector3(0.150f, 0.105f, 0.055f); return true;
                 case "ReadingNook": at = new Vector3(0f, 1.66f, -0.36f); light = new Vector3(0.150f, 0.105f, 0.055f); return true;
                 default: at = light = Vector3.zero; return false;

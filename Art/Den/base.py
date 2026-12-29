@@ -18,7 +18,7 @@ os.makedirs(OUT, exist_ok=True)
 STORAGE = os.environ.get('MODEL_STORAGE', os.path.expanduser('~/Model-Storage'))
 
 PLAN = json.load(open(os.path.join(HERE, 'layout.json')))
-WIDE, DEEP, TALL = PLAN['wide'], PLAN['deep'], PLAN['tall']  # half, half, full
+WIDE, RIGHT, DEEP, TALL = PLAN['wide'], PLAN['right'], PLAN['deep'], PLAN['tall']  # how far to the left and to the right, half, full
 
 # DenLook.cs has the same table: (texture, metres per tile, smoothness, metalness).
 kit.MATERIALS.update({
@@ -26,7 +26,7 @@ kit.MATERIALS.update({
     'Quilt': ('Quilt', 0.0, 0.06, 0.0), 'Decal': ('Decals', 0.0, 0.45, 0.0), 'Paper': ('Posters', 0.0, 0.3, 0.0), 'Print': ('Prints', 0.0, 0.1, 0.0), 'Card': ('Cards', 0.0, 0.35, 0.0),
     'Page': ('Shop', 0.0, 0.5, 0.0), 'Ware': ('Ware', 0.0, 0.5, 0.0), 'Panel': ('Wood', 0.9, 0.42, 0.0), 'Steel': ('Metal', 0.8, 0.6, 0.85), 'Plastic': ('Smooth', 1.0, 0.55, 0.0), 'Gloss': ('Smooth', 1.0, 0.9, 0.0),
     'Rubber': ('Smooth', 1.0, 0.3, 0.0), 'Cloth': ('Fabric', 0.16, 0.06, 0.0), 'Denim': ('Fabric', 0.1, 0.08, 0.0), 'Hair': ('Hair', 0.25, 0.42, 0.0),
-    'Screen': ('Smooth', 1.0, 0.9, 0.0), 'Pane': ('Outside', 0.0, 0.9, 0.0), 'Mirror': ('Smooth', 1.0, 1.0, 1.0), 'Shade': ('Fabric', 0.2, 0.05, 0.0), 'Masks': ('Masks', 0.0, 1.0, 0.0),
+    'Screen': ('Smooth', 1.0, 0.9, 0.0), 'Pane': ('Outside', 0.0, 0.9, 0.0), 'Garden': ('Garden', 0.0, 0.9, 0.0), 'Stone': ('Stone', 1.6, 0.12, 0.0), 'Mirror': ('Smooth', 1.0, 1.0, 1.0), 'Shade': ('Fabric', 0.2, 0.05, 0.0), 'Masks': ('Masks', 0.0, 1.0, 0.0),
 })
 PICTURES = ('Page', 'Ware', 'Decal', 'Paper', 'Print', 'Card', 'Rug', 'Quilt', 'Masks')
 
@@ -107,7 +107,7 @@ def standing(x, z, y=0.0, facing=0.0):
 def ground(x, z):
     """How high the floor is there: Floor.Ground in Floor.cs."""
     (X, Z, _), (top, wide, deep) = PLAN['things']['Rug'], PLAN['rug']
-    return top if abs(x - X) < wide and abs(z - Z) < deep else 0.0
+    return top if ((x - X) / wide) ** 2 + ((z - Z) / deep) ** 2 < 1 else 0.0
 
 
 def image(name, color=True):
@@ -124,9 +124,13 @@ plain = kit.material
 GLOWS = 5.0
 
 
-def pane():
+GARDEN = (0.0, 180.0), (-60.0, 45.0)  # what Garden.png covers, and Outside.png: degrees clockwise from z, and up. Den.cginc has the same
+STREET = (-85.0, 170.0), (-24.0, 60.0)
+
+
+def pane(name='Pane'):
     """What's outside, as the game shows it to whoever is at 'Eye' (look.py sets that): the same sum as Yonder in Den.cginc."""
-    m = bpy.data.materials.new('Pane'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
+    m = bpy.data.materials.new(name); (A0, A1), (E0, E1) = GARDEN if name == 'Garden' else STREET; m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
     def node(kind, *inputs, **k):
         x = nt.nodes.new('ShaderNode' + kind)
         for a, v in k.items(): setattr(x, a, v)
@@ -137,19 +141,19 @@ def pane():
     def op(kind, a, b=0.0, c=0.0): return node('Math', a, b, c, operation=kind).outputs[0]
     eye = node('CombineXYZ', 0.0, 0.0, 0.0); eye.name = 'Eye'; e = node('SeparateXYZ', eye.outputs[0]); q = node('SeparateXYZ', node('NewGeometry').outputs['Position'])
     p, e = [op('MULTIPLY', q.outputs[0], -1.0), q.outputs[2], op('MULTIPLY', q.outputs[1], -1.0)], [e.outputs[i] for i in range(3)]
-    side = op('GREATER_THAN', p[0], WIDE - 0.1); pick = lambda a, b: op('MULTIPLY_ADD', side, op('SUBTRACT', a, b), b); gap = [pick(a, b) for a, b in zip((3.1, 1.35, 0.62), (-2.3, 1.15, 2.5))]
+    side = op('GREATER_THAN', p[0], RIGHT - 0.1); pick = lambda a, b: op('MULTIPLY_ADD', side, op('SUBTRACT', a, b), b); gap = [pick(a, b) for a, b in zip((RIGHT, 1.20, PLAN['yard'][4]), (-2.3, 1.15, 2.5))]
     far = lambda i: op('DIVIDE', op('SUBTRACT', gap[i], e[i]), op('MAXIMUM', op('SUBTRACT', p[i], e[i]), 1e-3)); t = pick(far(0), far(2))
     way = [op('SUBTRACT', op('MULTIPLY_ADD', op('SUBTRACT', p[i], e[i]), t, e[i]), op('MULTIPLY', op('ADD', gap[i], e[i]), 0.5) if i != 1 else op('MULTIPLY_ADD', op('SUBTRACT', e[1], 2.05), 0.3, gap[1])) for i in range(3)]
     flat = op('SQRT', op('ADD', op('MULTIPLY', way[0], way[0]), op('MULTIPLY', way[2], way[2]))); deg = 180 / math.pi
-    u = op('DIVIDE', op('ADD', op('MULTIPLY', op('ARCTAN2', way[0], way[2]), deg), 85.0), 255.0); v = op('DIVIDE', op('ADD', op('MULTIPLY', op('ARCTAN2', way[1], flat), deg), 24.0), 84.0)
-    tex = node('TexImage', node('CombineXYZ', u, v, 0.0).outputs[0], extension='EXTEND'); tex.image = image('Outside')
+    u = op('DIVIDE', op('ADD', op('MULTIPLY', op('ARCTAN2', way[0], way[2]), deg), -A0), A1 - A0); v = op('DIVIDE', op('ADD', op('MULTIPLY', op('ARCTAN2', way[1], flat), deg), -E0), E1 - E0)
+    tex = node('TexImage', node('CombineXYZ', u, v, 0.0).outputs[0], extension='EXTEND'); tex.image = image('Garden' if name == 'Garden' else 'Outside')
     nt.links.new(node('Emission', tex.outputs[0], 0.6).outputs[0], node('OutputMaterial').inputs[0]); return m
 
 
 def material(name):
     m = bpy.data.materials.get(name)
     if m: return m
-    if name == 'Pane': return pane()
+    if name in ('Pane', 'Garden'): return pane(name)
     if name in PICTURES:
         m = bpy.data.materials.new(name); m.use_nodes = True
         n, l = m.node_tree.nodes, m.node_tree.links

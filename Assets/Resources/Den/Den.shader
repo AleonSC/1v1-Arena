@@ -7,7 +7,7 @@ Shader "Arena/Den"
     {
         _Main ("Texture, smoothness in alpha", 2D) = "gray" {}
         _Bumps ("Bumps", 2D) = "bump" {}
-        _Look ("Smoothness, metal, texture (0 painted round grey, 0.75 a picture with smoothness in alpha, 1 a picture, 2 where the trim goes), kind (0 solid, 1 shines, 2 lamp shade, 3 cut out, 4 what's outside)", Vector) = (0.5, 0, 0, 0)
+        _Look ("Smoothness, metal, texture (0 painted round grey, 0.75 a picture with smoothness in alpha, 1 a picture, 2 where the trim goes), kind (0 solid, 1 shines, 2 lamp shade, 3 cut out, 4 what's outside, or in the yard behind the glass)", Vector) = (0.5, 0, 0, 0)
         _Still ("Part of the room: 1 baked, 0.6 what was hidden behind something, 0.3 the bedroom, 0.2 what stands in there, 0.15 what has been moved out of the baked room, 0 everything else", Float) = 0
         _Tint ("Tint", Color) = (1, 1, 1, 1)
         _Trim ("Second tint", Color) = (1, 1, 1, 1)
@@ -113,6 +113,7 @@ Shader "Arena/Den"
                 if (_DenStage.x > 2.5) return Out(Calm(InShop(i.world, n, view, diff, spec, smooth)) + Lin(_Glow.rgb), 1); // out shopping
                 if (_DenStage.x > 1.5) return Out(Calm(InHouse(i.world, n, view, diff, spec, smooth)) + Lin(_Glow.rgb), 1); // out playing, where the floor is lava
                 if (_DenStage.x > 0.5) return Out(Calm(OnStage(i.world, n, view, diff, spec, smooth)) + Lin(_Glow.rgb), 1); // before a match, not in the room at all
+                if (_DenYard > 0.5) return Out(Calm(OutBack(i.world, plain, n, view, diff, spec, smooth, i.uv.zw, _Still > 0.5, _Still < 0.1)) + Lin(_Glow.rgb), 1); // out in the yard
                 half shut = 1, hid = _Still > 0.5 && _Still < 0.8;
                 if (_Still > 0.1 && _Still < 0.5)
                 {
@@ -131,7 +132,7 @@ Shader "Arena/Den"
                 half low = i.world.z < NOOK.w, cook = i.world.x < BETWEEN && low < 0.5, deep = max(cook, low), back = low > 0.5 && (i.world.x < BESIDE.y || i.world.z < BATH_WALL);
                 float3 own = cook > 0.5 ? KITCHEN_LAMP_AT : back < 0.5 ? NOOK_LAMP_AT : i.world.x < BESIDE.x ? BED_LAMP_AT : i.world.x < BESIDE.y ? HALL_LAMP_AT : BATH_LAMP_AT;
                 // The baked light has no direction: pretend it comes from the middle of the ceiling, just for the bumps.
-                if (_Still > 0.5) light *= clamp(1 + dot(n - plain, normalize((back > 0.5 ? own : float3(0, 2.4, 0)) - i.world)) * 1.4, 0.2, 2);
+                if (_Still > 0.5) light *= clamp(1 + dot(n - plain, normalize((back > 0.5 ? own : float3(0.75, 2.4, 0)) - i.world)) * 1.4, 0.2, 2);
                 // Something thin and round shows a sliver of everything: blurring what it mirrors keeps it from glittering.
                 half3 bend = fwidth(plain);
                 smooth *= saturate(1.1 - dot(bend, bend) * 2);

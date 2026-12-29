@@ -418,7 +418,11 @@ namespace Den.Sim
         }
 
         /// <summary>A place on the cabinet, for whoever stands in front of it.</summary>
-        static Vector3 OnPanel(Vector3 p) => new Vector3(Floor.ArcadeStand.y - p.z, p.y, p.x - Floor.ArcadeStand.x);
+        static Vector3 OnPanel(Vector3 p)
+        {
+            Vector2 at = Floor.Turned(new Vector2(p.x, p.z) - Floor.ArcadeStand, -Floor.ArcadeFace);
+            return new Vector3(at.x, p.y, at.y);
+        }
 
         static Aim Cheer(in Aim from, float t, float k)
         {

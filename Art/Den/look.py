@@ -1,13 +1,13 @@
 """Pictures for whoever works on the room, into work/: python3 look.py room|window|door|NAME [open] [samples]    open: the front door is"""
 from base import *
-import cabinet, games, hall, kitchen, nook, polaroid, props, room, shop
+import cabinet, games, lounge, hall, kitchen, nook, polaroid, props, room, shop
 
 # Where from and where to (x, y, z as in Unity), and how wide.
 VIEWS = {
-    'near': ((0.3, 2.05, 1.7), (-0.1, 0.95, -2.2), 58), 'window': ((-2.2, 1.75, -0.6), (2.6, 1.1, 0.55), 45), 'door': ((-1.5, 1.7, -1.6), (-2.2, 1.05, 2.4), 45), 'room': ((-0.70, 2.35, -5.75), (-0.95, 0.65, 0.6), 40), 'left': ((1.9, 1.75, -0.9), (-3.3, 0.95, 0.2), 58), 'right': ((-0.9, 1.7, -1.6), (2.6, 0.9, 0.6), 60),
+    'near': ((1.4, 2.05, 2.0), (0.9, 0.9, -2.2), 62), 'window': ((1.2, 1.55, -0.9), (4.6, 1.0, 0.35), 52), 'door': ((-1.5, 1.7, -1.6), (-2.2, 1.05, 2.4), 45), 'room': ((0.45, 2.35, -5.75), (0.25, 0.65, 0.6), 42), 'left': ((3.6, 1.75, -0.9), (-2.4, 0.8, 0.3), 58), 'right': ((-0.4, 1.7, -1.9), (3.4, 0.7, 0.9), 62),
     'kitchen': ((-3.90, 1.75, -4.35), (-4.02, 0.92, 0.6), 44), 'fridge': ((-3.53, 1.30, 0.99), (-4.81, 0.93, 1.15), 50), 'counter': ((-3.6, 1.65, -1.9), (-4.5, 0.95, 0.6), 62), 'stove': ((-3.35, 1.25, -0.05), (-4.9, 1.05, -0.05), 62), 'table': ((-3.62, 1.55, -1.25), (-4.80, 0.72, -1.90), 52), 'bar': ((-0.9, 1.75, -1.0), (-3.3, 0.85, -0.95), 58), 'stool': ((-2.56, 1.38, -1.80), (-3.6, 0.95, -1.35), 66), 'tiny': ((-2.45, 1.40, -1.35), (-3.12, 1.08, -1.62), 44), 'hall': ((0.2, 1.7, 1.2), (-1.3, 1.0, -2.5), 56), 'couch': ((0.2, 1.6, 1.9), (0.5, 0.6, -1.2), 56),
     'nook': ((0.67, 2.25, -0.35), (0.67, 0.80, -3.3), 56), 'nookfront': ((0.67, 1.94, -3.78), (0.67, -0.14, -1.62), 64), 'games': ((0.67, 1.35, -2.62), (0.67, 1.02, -3.95), 50),
-    'tv': ((0.75, 1.05, 0.2), (0.75, 0.75, 2.2), 52), 'shelf': ((-0.9, 1.3, 0.35), (-1.0, 1.05, 2.4), 56), 'floor': ((0.5, 1.5, -1.2), (0.5, 0.0, 0.8), 56), 'corner': ((0.2, 1.7, -1.9), (2.6, 0.4, -0.6), 48), 'arcade': ((0.75, 1.45, -1.55), (2.6, 0.80, -1.95), 52), 'play': ((1.80, 1.20, -2.02), (2.388, 1.035, -2.02), 46),
+    'tv': ((1.9, 1.25, -0.3), (3.6, 0.80, 1.6), 52), 'shelf': ((2.7, 1.3, -1.4), (4.5, 1.0, -1.95), 56), 'floor': ((2.2, 1.9, -1.9), (2.1, 0.0, 0.7), 58), 'corner': ((0.4, 1.7, 1.9), (3.2, 0.4, -1.4), 52), 'fire': ((1.7, 1.35, -0.9), (1.85, 0.95, 2.4), 52), 'couch': ((3.4, 1.5, 1.0), (0.6, 0.45, -0.3), 50), 'back': ((-2.2, 1.6, 1.5), (0.2, 0.55, -0.4), 52),
     'hallway': ((-1.40, 1.85, -1.20), (-1.40, 0.33, -3.78), 64), 'hallfront': ((-1.40, 1.70, -5.70), (-1.40, 0.83, -2.83), 64), 'bathroom': ((-1.62, 1.15, -5.10), (0.3, 0.75, -5.75), 60), 'doorway': ((-1.35, 1.15, -3.5), (-4.5, 0.95, -3.7), 66),  # down it, up it, and through its doors
     'bedroom': ((-3.76, 1.62, -8.25), (-3.76, 0.72, -3.47), 46), 'plan': ((-3.76, 2.30, -7.55), (-3.76, 0.10, -4.95), 55), 'closet': ((-2.93, 1.40, -5.05), (-4.86, 0.72, -4.12), 46), 'nest': ((-2.45, 1.75, -5.85), (-4.3, 0.55, -3.6), 66),  # as the game shows them, from outside and to whoever gets changed
 }
@@ -18,8 +18,9 @@ def camera(at_, to, fov, size):
     a, b = spot(at_[0], at_[2], at_[1]), spot(to[0], to[2], to[1])
     c.location = a; c.rotation_euler = (b - a).to_track_quat('-Z', 'Y').to_euler()
     c.data.sensor_fit = 'VERTICAL'; c.data.angle = math.radians(fov); c.data.clip_start = 0.02
-    if 'Pane' in bpy.data.materials:
-        for i in range(3): bpy.data.materials['Pane'].node_tree.nodes['Eye'].inputs[i].default_value = at_[i]
+    for name in ('Pane', 'Garden'):
+        if name not in bpy.data.materials: continue
+        for i in range(3): bpy.data.materials[name].node_tree.nodes['Eye'].inputs[i].default_value = at_[i]
     return c
 
 
@@ -34,8 +35,8 @@ def light(sets=('lamps', 'tv', 'moon')):
     if 'lamps' in sets:
         for _, kind, p, e, s, c in room.lamps(): lamp(kind, p, e, s, c)
         lamp('POINT', hall.lights()[1], 9, 0.06, (1.0, 0.86, 0.62))
-    x, y, z = PLAN['screen'][:3]
-    if 'tv' in sets: lamp('AREA', spot(x, z - 0.03, y), 9, 0.45, (0.55, 0.75, 1.0), spot(x, z - 1, y))
+    lamp('POINT', spot(*room.FIRE), 15, 0.10, (1.0, 0.45, 0.16))
+    if 'tv' in sets: lamp('AREA', spot(*room.ahead_(0.03)), 9, 0.45, (0.55, 0.75, 1.0), spot(*room.ahead_(1)))
 
 
 def scene(near=False, open_=False, fridge=False, closet=False, bed=False):
@@ -73,4 +74,4 @@ if __name__ == '__main__':
             kit.render(os.path.join(WORK, w + '.png'), camera(a, b, f, size), size, samples, (0.012, 0.013, 0.02), exposure=0.6)
     else:
         for w in what:
-            kit.clear(); _, o = (getattr(props, w, None) or getattr(nook, w, None) or getattr(hall, w, None) or getattr(kitchen, w, None) or getattr(cabinet, w, None) or getattr(polaroid, w, None) or getattr(room, w, None) or (lambda: games.only(*w.split('+'))))().objects(); kit.picture(os.path.join(WORK, w + '.png'), o, (900, 700), samples=samples)
+            kit.clear(); _, o = (getattr(props, w, None) or getattr(nook, w, None) or getattr(hall, w, None) or getattr(kitchen, w, None) or getattr(cabinet, w, None) or getattr(polaroid, w, None) or getattr(room, w, None) or getattr(lounge, w, None) or (lambda: games.only(*w.split('+'))))().objects(); kit.picture(os.path.join(WORK, w + '.png'), o, (900, 700), samples=samples)
