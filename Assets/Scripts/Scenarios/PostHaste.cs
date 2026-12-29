@@ -30,7 +30,7 @@ public class PostHaste : Scenario
         Controls = new[]
         {
             new Briefing.Binding("Left punch, Right punch", "[Left] [Right]", "[X] [B]"),
-            new Briefing.Binding("Clinch, or break free", "[Left] + [Right]", "Press [Right stick]"),
+            new Briefing.Binding("Clinch, or break free", "", "Press [Right stick]"),
             new Briefing.Binding("Hook toggle", "[Up]", "[Y]"),
             new Briefing.Binding("Kick toggle", "[Down]", "[A]"),
             new Briefing.Binding("Block", "[W] [A] [S] [D]", "[Right stick]"),
