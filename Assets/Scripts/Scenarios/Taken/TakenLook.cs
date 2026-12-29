@@ -76,6 +76,14 @@ namespace Abduction
             r.SetPropertyBlock(block);
         }
 
+        /// <summary>A colour as strong as ink gets, the same as Hue in Taken.cginc.</summary>
+        public static Color Hue(Color c)
+        {
+            float most = Mathf.Max(c.r, Mathf.Max(c.g, c.b), 0.001f);
+            float K(float v) => Mathf.Clamp01(1f - (1f - v / most) * 1.45f);
+            return new Color(K(c.r), K(c.g), K(c.b));
+        }
+
         public static void Quiet(Renderer r)
         {
             r.lightProbeUsage = LightProbeUsage.Off;

@@ -1,4 +1,4 @@
-// What the alien's heat pulse leaves behind for a moment: somebody's warmth, through walls and all.
+// What the alien's heat pulse leaves behind for a moment: somebody's warmth, through walls and all. Strokes, with a hard edge.
 Shader "Taken/Ghost"
 {
     Properties { _Color ("Colour, and in w how strong", Vector) = (1, 0.4, 0.2, 1) }
@@ -6,7 +6,7 @@ Shader "Taken/Ghost"
     {
         Tags { "Queue" = "Transparent+20" "RenderType" = "Transparent" "IgnoreProjector" = "True" }
         ZWrite Off ZTest Always
-        Blend One One
+        Blend SrcAlpha OneMinusSrcAlpha, Zero One
 
         Pass
         {
@@ -31,9 +31,10 @@ Shader "Taken/Ghost"
 
             float4 frag(v2f i) : SV_Target
             {
-                float rim = 1.0 - abs(dot(normalize(i.normal), normalize(_WorldSpaceCameraPos - i.world)));
-                float line_ = 0.75 + 0.25 * sin(i.world.y * 90.0 + _TakenMoon.w * 12.0);
-                return float4(TakenOut(Pick(_Color.rgb) * (_Color.w * line_ * (0.10 + 1.5 * rim * rim)), 0.0).rgb, 0.0);
+                float edge = 1.0 - abs(dot(normalize(i.normal), normalize(_WorldSpaceCameraPos - i.world))), much = saturate(_Color.w * 1.8);
+                float rim = Crisp(edge, 0.62), stroke = Strokes(i.world.y + 0.12 * _TakenMoon.w, 0.45 * much, 9.0);
+                float3 c = lerp(Ink(0, 4, 2), Ink(0, 1, 3), rim);
+                return TakenOut(c, saturate(max(stroke * 0.85, rim * 0.9)) * step(0.04, much) * lerp(0.5, 1.0, much));
             }
             ENDCG
         }
