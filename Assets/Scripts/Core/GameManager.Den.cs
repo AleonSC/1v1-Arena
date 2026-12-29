@@ -166,7 +166,7 @@ public partial class GameManager
         NetSession.Instance.Me = me;
         visiting = true;
         rival = Rival.Online;
-        for (int p = 0; p < Party.Most; p++) { homeward[p] = false; tapes[p] = 0; startAsks[p] = startsSeen[p] = 0; dimmer.Hear(p, 0f, Dimmer.Cosy); } // it's the host's light until we touch it
+        for (int p = 0; p < Party.Most; p++) { homeward[p] = false; tapes[p] = 0; readyFor[p] = 0; dimmer.Hear(p, 0f, Dimmer.Cosy); } // it's the host's light until we touch it
         ballot.Set(me, profiles[0].Picks);
         left = -1;
         NewTable();
@@ -346,22 +346,16 @@ public partial class GameManager
     /// <summary>Which way their player pushes them, however the room is turned.</summary>
     Vector2 WalkFor(int p) { var way = Controls.LocalWalk(Devices(p)); return den != null ? den.Across(p, way) : way; }
 
-    /// <summary>Whose picks count at our TV: those of the two with its controllers.</summary>
+    /// <summary>Whose picks count at our TV: those of the two with its controllers. And whether they're ready.</summary>
     void WhoPlays()
     {
         ballot.Red = 0;
         ballot.Blue = rival == Rival.Friend ? 1 : -1;
-        if (rival != Rival.Online) return;
+        if (rival != Rival.Online) { StepReady(); return; }
         int one = party.Ports[tvAt * 2], two = party.Ports[tvAt * 2 + 1];
         ballot.Red = one >= 0 ? one : Me;
         ballot.Blue = one >= 0 ? two : -1;
-        // START counts on the first player's machine, whoever pressed it.
-        for (int p = 0; p < Party.Most; p++)
-        {
-            if (p == Me || startAsks[p] == startsSeen[p]) continue;
-            startsSeen[p] = startAsks[p];
-            if (InDen && p == ballot.Blue && Me == ballot.Red && party.Guests[Me].Linked) TryStart();
-        }
+        StepReady();
     }
 
     /// <summary>The room on the screen, and whoever plays here in it.</summary>
@@ -774,11 +768,9 @@ public partial class GameManager
     /// <summary>Whether the Handoff may turn up in it: that's up to them too.</summary>
     bool Wildcards(int p) => Mine(p) ? wildcards : wildcardsOf[p];
 
-    /// <summary>START on the TV, by either player.</summary>
-    void TryStart()
+    /// <summary>Everybody is ready, and this is the first player's machine: see StepReady.</summary>
+    void Begin()
     {
-        if (WhyNot() != null || !ballot.Agreed) { Sfx.PlayLocal(Sound.Bump, 0.6f); return; }
-        if (Me != ballot.Red) { startAsks[Me]++; return; } // the first player's machine starts it
         rotation.Clear();
         for (int i = 0; i < ScenarioTypes.Length; i++) if ((ballot.Both >> i & 1ul) != 0) rotation.Add(ScenarioTypes[i]);
         deck.Clear();

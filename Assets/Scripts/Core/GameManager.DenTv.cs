@@ -8,7 +8,8 @@ using UnityEngine;
 /// The menu on the TV: who plays, to how many, and which games. The games are a list that scrolls (GameManager.DenFind.cs searches and
 /// sorts it), and next to it opens a window with shots of the one that's pointed at. Both players choose at the same time, each with a frame in
 /// their own colour, and every game shows who has picked it: a red 1 and a blue 2, or whichever two of the four sit at this TV.
-/// Gold means both have. START only works once they've picked exactly the same games. Against the bot there's nobody to agree with.
+/// Gold means both have. Once they've picked exactly the same games they can say that they're
+/// ready, and when both have, it starts (GameManager.DenReady.cs). Against the bot there's nobody to agree with.
 /// The ! on a game explains it, in the window that comes before its rounds.
 ///
 /// It is drawn on the glass, wherever that is on the screen, on a picture of 1440 by 1080. It looks like a 16-bit cartridge:
@@ -34,7 +35,7 @@ public partial class GameManager
     int tvShown = -1, tvLoaded = -1;            // the game whose shots are in the window, and the one that tvShots and tvReel are of
     float tvSince;                              // since when
     Texture2D tvShots, tvReel;                  // both null: it was never played here, so its menu picture has to do
-    Rect tvGo;                                  // where START is
+    Rect tvGo;                                  // where START is, or READY
     int tvPress;                                // players who pressed Action since the last drawing
     float tvShow, diceTime;
     Vector2 tvMouse;
@@ -755,7 +756,7 @@ public partial class GameManager
         var says_ = new Rect(goal.xMax + 31, r.y, r.width - left - 290f - 62f, r.height);
         Pixel.Window(says_);
         int n = Ballot.Count(ballot.Both);
-        string says = why ?? (ballot.Two ? "You both agree!" : "Ready!"), more_ = null;
+        string says = why ?? (ballot.Two ? WhoIsReady() : "Ready!"), more_ = null;
         if (why == null) more_ = $"{(n == ScenarioTypes.Length ? "All games" : n == 1 ? OnlyGame() : n + " games")}: {Den.Sim.Catalogue.Money(Den.Sim.Savings.Prize(n, ScenarioTypes.Length))} to win";
         else if (ballot.Two && ballot.Apart != 0) more_ = "Blinking games have one vote";
         float room = says_.width - 48f;
@@ -765,12 +766,7 @@ public partial class GameManager
 
         var go = new Rect(says_.xMax + 31, r.y, 290f, r.height);
         tvGo = go;
-        int hit = TvHit(go, Everyone, out int on);
-        if (on != 0) tvFrames.Add((go, on));
-        UI.Fill(go, why != null ? Pixel.Plum : Pixel.Tick(1f) ? Pixel.Gold : Color.Lerp(Pixel.Gold, Color.white, 0.45f));
-        Pixel.Edge(go);
-        UI.Blocks(go, "START", 42, why == null ? Pixel.Ink : Pixel.Mist);
-        if (hit != 0) TryStart();
+        TvReady(go, why == null);
     }
 
     string OnlyGame()
