@@ -39,6 +39,13 @@ namespace Posts.Sim
         /// <summary>For so long the limb that is about to hit lights up.</summary>
         public const float Flash = 0.24f;
 
+        // Three jabs in a row: one that lands makes the next one quicker. Still slow enough to get the arms up in between
+        public const int Jabs = 3;
+        /// <summary>That much quicker the second and the third one are, and for how long after the one before has landed.</summary>
+        public const float Quick = 1.5f, Chain = 0.35f;
+        /// <summary>That much later they come back from the third: then it is the other one's turn.</summary>
+        public const float Winded = 0.22f;
+
         // Pretending
         /// <summary>A test jab starts like any other, and is taken back after this long.</summary>
         public const float Pull = 0.26f;

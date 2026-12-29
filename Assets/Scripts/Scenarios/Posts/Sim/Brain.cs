@@ -26,6 +26,7 @@ namespace Posts.Sim
         float rest = 1.2f, pause;
         int now = -99;
         bool fakes; // whether it would make another one out of this blow
+        bool follows; // whether it would jab again if this one lands
         // In between
         float mood;
         bool covers;
@@ -70,7 +71,7 @@ namespace Posts.Sim
             if (!Chance(By(0.62f, 0.97f))) kind = (Blow)dice.Next(3); // took it for something else
             float dodge = By(0.24f, 0.42f), aim = By(0.08f, 0.22f), none = By(0.34f, 0.05f), die = (float)dice.NextDouble();
             reply = die < none ? Reply.None : die < none + dodge ? Reply.Dodge : die < none + dodge + aim ? Reply.Aim : Reply.Block;
-            float lands = Rules.Lands[(int)l.Kind];
+            float lands = Rules.Lands[(int)l.Kind] / Pace(foe);
             if (reply == Reply.Dodge)
             {
                 if (kind == Blow.Kick) { lean = Vector2.up; from = lands - By(0.17f, 0.20f) + Any(-1f, 1f) * By(0.09f, 0.03f); }
@@ -87,17 +88,21 @@ namespace Posts.Sim
             }
         }
 
+        /// <summary>A jab right after another one that has landed is quicker. It sees it no sooner for that.</summary>
+        static float Pace(Fighter f) => f.Jabs > 1 ? Rules.Quick : 1f;
+
         bool Defend(Fighter me, Fighter foe, ref Stick s)
         {
             if (about >= 0)
             {
                 ref var l = ref foe.Limbs[foe.Hand];
                 // It lands first itself: then it doesn't have to be afraid of it
-                bool first = me.Hitting && Rules.Lands[(int)me.Limbs[me.Hand].Kind] - me.T < Rules.Lands[(int)l.Kind] - l.T;
-                if (l.T < sees || reply == Reply.None || first) return false;
+                bool first = me.Hitting && (Rules.Lands[(int)me.Limbs[me.Hand].Kind] - me.T) / Pace(me) < (Rules.Lands[(int)l.Kind] - l.T) / Pace(foe);
+                float seen = l.T / Pace(foe);
+                if (seen < sees || reply == Reply.None || first) return false;
                 plan.Clear(); now = -99;
                 rest = Mathf.Max(rest, By(0.35f, 0.10f));
-                if (l.T < from) return true;
+                if (seen < from) return true;
                 letGo = 0.09f;
             }
             if (letGo <= 0f) return false;
@@ -120,7 +125,8 @@ namespace Posts.Sim
             if (plan.Count == 0 && now == -99)
             {
                 if (me.Act != Act.Stand && me.Act != Act.Dodge && me.Act != Act.Blow) return;
-                if (me.Edge > 0.3f && late && Chance(By(0.04f, 0.45f))) { int h = dice.Next(2) * 3; plan.Enqueue(Chance(By(0.1f, 0.35f)) ? 1 + h : h); }
+                if (follows && me.Chain > 0f) plan.Enqueue(me.Hand == Fighter.Left ? 3 : 0); // it has landed: two more, and quicker
+                else if (me.Edge > 0.3f && late && Chance(By(0.04f, 0.45f))) { int h = dice.Next(2) * 3; plan.Enqueue(Chance(By(0.1f, 0.35f)) ? 1 + h : h); }
                 else if (rest <= 0f) Choose(foe);
                 else return;
                 pause = 0f;
@@ -153,6 +159,7 @@ namespace Posts.Sim
                     now = -99;
                     pause = By(0.12f, 0.03f);
                     fakes = Chance(By(0.15f, 0.70f));
+                    follows = Chance(By(0.20f, 0.65f));
                 }
             }
             if (plan.Count == 0 && now == -99) rest = Any(By(0.7f, 0.25f), By(1.7f, 0.95f));

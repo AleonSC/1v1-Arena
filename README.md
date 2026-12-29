@@ -635,6 +635,7 @@ Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it f
 - **The flash:** the arm or leg that is about to hit lights up, with a ting. Jabs and kicks are gold with a star, hooks are green with a swirl round the fist.
 - **Dodge:** you stay out of the way as long as you push, and can sway from side to side. A quick flick works too. Don't stay there: hooks and kicks catch a lean, and a kick hurts more when you duck. You can punch out of it.
 - **Jabs** are quick and go straight: lean to a side, or duck.
+- **Jab combo:** when a jab lands, the next two come faster, as long as each one lands. Take turns with your hands for the quickest one. The third leaves you open for a moment, so it's their turn. Hit by the first? Block at once and you catch the second.
 - **Hooks** swing all the way round. Leaning doesn't help, only ducking does.
 - **Shin kicks** come in low: hop over them (dodge up). Whoever is ducking gets it in the face.
 - **Block:** just push, there's nothing to hold. Towards where it comes from (left, right, or down for kicks) almost nothing gets through, the wrong way half of it does. Up covers you against everything, but a fifth gets through. You can't punch while you block.
@@ -2012,6 +2013,7 @@ All in `Scenarios/Posts/Sim/Rules.cs`; where there are three numbers, they are f
 - `Health`, `Seconds`, `Overtime` — how much they can take, and how long it goes on
 - `Lands`, `Next`, `Free`, `Whiff` — how long a blow takes to land, and until the next one can come: sooner with the other hand, later if it hit nothing
 - `Hurts`, `Stuns`, `Stops` — what a blow does, how long it stuns, and how long the picture holds its breath
+- `Quick`, `Chain`, `Winded` — the jab combo: how much quicker the second and third jab are, how long you have to throw them after one has landed, and how much longer the third leaves you open
 - `Combo`, `Early` — how long the hook and kick buttons wait for a punch, and how early a button can be pressed
 - `Flash` — how long the limb that is about to hit lights up
 - `Landed`, `Dodged`, `Parry`, `Covered` — what fills the fake out bar: a blow that lands, a dodge, an aimed block, and one with both arms up

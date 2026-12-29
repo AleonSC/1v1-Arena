@@ -10,7 +10,7 @@ namespace Posts.Sim
         Load,
         /// <summary>M: 1 if it only pretends, 2 if it came in place of another one.</summary>
         Throw,
-        /// <summary>Who has been hit. M: 1 if it was a counter.</summary>
+        /// <summary>Who has been hit. M: 1 if it was a counter, 2 if it was the third jab in a row.</summary>
         Hit,
         /// <summary>Who has blocked it. M: the Went it was: Blocked, Aimed or Wrong.</summary>
         Block,
@@ -167,11 +167,12 @@ namespace Posts.Sim
         {
             var s = f.Held;
             float was = f.Fallen;
-            float more = f.Rushed && f.Hitting ? dt * (Rules.Rush - 1f) : 0f;
+            float more = dt * (f.Pace - 1f);
             f.T += dt + more; f.Limbs[f.Hand].T += more;
             for (int k = 0; k < 4; k++) { f.Limbs[k].T += dt; f.Limbs[k].Broken += dt; }
             f.SinceHurt += dt; f.SinceBefore += dt; f.Cut += dt; f.SinceBlock += dt; f.SinceDodge += dt;
             f.Edge = Mathf.Max(0f, f.Edge - dt);
+            f.Chain = f.Act == Act.Hurt ? 0f : Mathf.Max(0f, f.Chain - dt);
             f.Cocked = Vector2.MoveTowards(f.Cocked, f.Ready && !s.Block ? new Vector2(f.Loaded == 1 ? 1f : 0f, f.Loaded == 2 ? 1f : 0f) : Vector2.zero, dt * 9f);
             Breathe(f, dt);
             if (f.Won >= 0f) f.Won += dt;
@@ -246,6 +247,8 @@ namespace Posts.Sim
             f.Limbs[hand] = new Limb { Kind = kind, Spot = kind == Blow.Kick ? Stance.Shin(hand) : Stance.Face, Broken = 9f, Test = how == 1 };
             f.Change(Act.Blow);
             f.Hand = hand; f.Late = 0f; f.Queued = -1; f.Rushed = how == 2;
+            f.Jabs = kind != Blow.Jab ? 0 : f.Chain > 0f && how != 2 ? f.Jabs + 1 : 1; // one that only pretends is as quick as a real one
+            f.Chain = 0f;
             Tell(Ev.Throw, f.Who, (int)kind + 3 * hand, how, Poses[f.Who].At[Stance.Fist(kind, hand)]);
         }
 
@@ -336,9 +339,11 @@ namespace Posts.Sim
             int k = (int)l.Kind, n = k + 3 * by.Hand;
             Vector3 at = Poses[by.Who].At[Stance.Fist(l.Kind, by.Hand)], way = Way(by, l.Kind);
             l.Went = went;
+            bool third = by.Jabs == Rules.Jabs;
+            by.Late = third ? Rules.Winded : 0f;
             if (went == Went.Air)
             {
-                by.Late = Rules.Whiff[k];
+                by.Late = Mathf.Max(by.Late, Rules.Whiff[k]);
                 it.Edge = Rules.Edge;
                 Gain(it, Rules.Dodged);
                 Tell(Ev.Miss, it.Who, n, it.Away < Rules.Close ? 1 : 0, at, way);
@@ -347,7 +352,7 @@ namespace Posts.Sim
             float hurts = Rules.Hurts[k];
             if (went != Went.Hit)
             {
-                if (went == Went.Aimed) { by.Late = Rules.Parried; it.Edge = Rules.Edge; }
+                if (went == Went.Aimed) { by.Late = Mathf.Max(by.Late, Rules.Parried); it.Edge = Rules.Edge; }
                 it.Health = Mathf.Max(0f, it.Health - hurts * (went == Went.Aimed ? Rules.Aimed : went == Went.Blocked ? Rules.Block : Rules.Wrong));
                 if (went != Went.Wrong) Gain(it, went == Went.Aimed ? Rules.Parry : Rules.Covered);
                 it.SinceBlock = 0f;
@@ -356,6 +361,7 @@ namespace Posts.Sim
                 return;
             }
             by.Edge = 0f;
+            if (l.Kind == Blow.Jab && !third) by.Chain = Rules.Chain;
             Gain(by, Rules.Landed[k]);
             if (counter) hurts *= Rules.Counter;
             if (l.Kind == Blow.Kick && it.Low > 0.5f) hurts *= Rules.Crouched;
@@ -367,7 +373,7 @@ namespace Posts.Sim
             Struck(it, n);
             it.Edge = 0f; it.Loaded = 0; it.Queued = -1;
             Stop = Mathf.Max(Stop, Rules.Stops[k] + (counter ? 3 : 0));
-            Tell(Ev.Hit, it.Who, n, counter ? 1 : 0, at, way);
+            Tell(Ev.Hit, it.Who, n, counter ? 1 : third ? 2 : 0, at, way);
         }
 
         static void Gain(Fighter f, float much) => f.Trick = Mathf.Min(1f, f.Trick + much);

@@ -442,6 +442,119 @@ namespace Posts.Tests
             Assert.AreEqual(Rules.Hurts[0] * Rules.Counter, Rules.Health - g.F[0].Health, 1e-3f);
         }
 
+        // ---------------------------------------------------------------- three jabs in a row
+
+        /// <summary>Left, right, left and so on, each one pressed a moment after the last has landed. When they were thrown, and when they landed.</summary>
+        static List<Sim.Event> Jabs(int many, System.Func<Game, Stick> other, out Game g, List<int> thrown, List<int> landed, bool sameHand = false)
+        {
+            var all = new List<Sim.Event>();
+            g = new Game();
+            int next = 0;
+            for (int n = 0; n < 240; n++)
+            {
+                bool press = next < many && (next == 0 || landed.Count == next && n > landed[next - 1] + (next % Rules.Jabs == 0 ? 12 : 1)); // the third takes longer to come back from
+                int hand = sameHand ? 0 : next % 2;
+                g.Step(press ? new Stick { Left = hand == 0, Right = hand == 1 } : Still, other(g));
+                if (press) next++;
+                foreach (var e in g.Events)
+                {
+                    if (e.Kind == Ev.Throw && e.Who == 0) thrown.Add(n);
+                    if ((e.Kind == Ev.Hit || e.Kind == Ev.Block || e.Kind == Ev.Miss) && e.Who == 1) landed.Add(n);
+                }
+                all.AddRange(g.Events);
+                g.Events.Clear();
+            }
+            return all;
+        }
+
+        [Test]
+        public void AJabThatLandsMakesTheNextTwoQuicker([Values(false, true)] bool sameHand)
+        {
+            var thrown = new List<int>(); var landed = new List<int>();
+            var all = Jabs(6, _ => Still, out var g, thrown, landed, sameHand);
+            Assert.AreEqual(6, Count(all, Ev.Hit, 1));
+            float usual = Rules.Lands[0], quick = usual / Rules.Quick;
+            var takes = new[] { usual, quick, quick, usual, quick, quick }; // the fourth is a first one again
+            for (int k = 0; k < 6; k++) Assert.AreEqual(takes[k], (landed[k] - thrown[k]) * Dt, 0.02f, "jab " + k);
+            Assert.AreEqual(new[] { 0, 0, 2, 0, 0, 2 }, all.Where(e => e.Kind == Ev.Hit).Select(e => e.M).ToArray());
+            Assert.AreEqual(Rules.Health - 6f * Rules.Hurts[0], g.F[1].Health, 1e-3f);
+        }
+
+        [Test]
+        public void OnlyOneThatLandsMakesTheNextOneQuicker([Values(0, 1, 2)] int how)
+        {
+            // Blocked, blocked where it comes from, and dodged
+            var thrown = new List<int>(); var landed = new List<int>();
+            Jabs(3, _ => how == 0 ? Cover : how == 1 ? Block(1f, 0f) : Duck, out _, thrown, landed);
+            Assert.AreEqual(3, thrown.Count);
+            for (int k = 0; k < 3; k++) Assert.AreEqual(Rules.Lands[0], (landed[k] - thrown[k]) * Dt, 0.02f);
+        }
+
+        [Test]
+        public void ItHasToComeSoonAndAHookIsNoneOfThem()
+        {
+            // Too late: a jab like any other
+            var g = new Game();
+            int at = Steps(Rules.Lands[0] + Rules.Chain) + 8;
+            Run(g, (at + 2) * Dt, n => n < at ? Press(n, Blow.Jab, 0) : Press(n, Blow.Jab, 1, at));
+            Assert.AreEqual(1, g.F[0].Jabs);
+            Assert.AreEqual(1f, g.F[0].Pace);
+            // A hook comes as it always does, and what comes after it starts again
+            g = new Game();
+            at = Steps(Rules.Lands[0]) + 4;
+            int hook = -1, landed = -1;
+            for (int n = 0; n < 120 && landed < 0; n++)
+            {
+                g.Step(n < at ? Press(n, Blow.Jab, 0) : Press(n, Blow.Hook, 1, at), Still);
+                if (g.Events.Any(e => e.Kind == Ev.Throw && Game.Kind(e.N) == Blow.Hook)) hook = n;
+                if (g.Events.Any(e => e.Kind == Ev.Hit && Game.Kind(e.N) == Blow.Hook)) landed = n;
+                g.Events.Clear();
+            }
+            Assert.AreEqual(Rules.Lands[1], (landed - hook) * Dt, 0.02f);
+            Assert.AreEqual(0, g.F[0].Jabs);
+        }
+
+        [Test]
+        public void TheArmsCanComeUpAfterAnyOfTheThree([Values(1, 2)] int hits)
+        {
+            var all = Jabs(3, g => g.F[1].Health <= Rules.Health - hits * Rules.Hurts[0] ? Cover : Still, out _, new List<int>(), new List<int>());
+            Assert.AreEqual(hits, Count(all, Ev.Hit, 1));
+            Assert.AreEqual(3 - hits, Count(all, Ev.Block, 1));
+        }
+
+        [Test]
+        public void AfterTheThirdItIsTheOthersTurn()
+        {
+            // Both jab as soon as they can: whoever has just been hit three times is quicker now
+            var g = new Game();
+            var all = Run(g, 2.2f, n => new Stick { Left = n % 4 < 2, Right = n % 4 >= 2 }, _ => g.F[1].Health <= Rules.Health - 3f * Rules.Hurts[0] ? new Stick { Left = g.Tick % 4 < 2 } : Still);
+            var hits = all.Where(e => e.Kind == Ev.Hit).Take(4).Select(e => e.Who).ToArray();
+            Assert.AreEqual(new[] { 1, 1, 1, 0 }, hits);
+        }
+
+        [Test]
+        public void ATradeMakesNobodyQuicker()
+        {
+            var g = new Game();
+            Run(g, 0.75f, n => n < 6 ? Press(n, Blow.Jab, 0) : Press(n, Blow.Jab, 1, Steps(0.6f)), n => n < 6 ? Press(n, Blow.Jab, 0) : Press(n, Blow.Jab, 1, Steps(0.6f)));
+            for (int i = 0; i < 2; i++) { Assert.AreEqual(Act.Blow, g.F[i].Act); Assert.AreEqual(1, g.F[i].Jabs); }
+        }
+
+        [Test]
+        public void AQuickTestJabLooksLikeAQuickOne()
+        {
+            Game real = new Game(), test = new Game();
+            int at = Steps(Rules.Lands[0]) + 14, until = at + Steps(Rules.Pull / Rules.Quick) - 1;
+            for (int n = 0; n < until; n++)
+            {
+                real.Step(n < at ? Press(n, Blow.Jab, 0) : Press(n, Blow.Jab, 1, at), Still);
+                test.Step(n < at ? Press(n, Blow.Jab, 0) : Testing(n, 1, at), Still);
+                for (int k = 0; k < Stance.Bones; k++) Assert.Less((real.Poses[0].At[k] - test.Poses[0].At[k]).magnitude, 1e-3f);
+            }
+            Assert.IsTrue(test.F[0].Limbs[1].Test);
+            Assert.AreEqual(Rules.Quick, test.F[0].Pace);
+        }
+
         // ---------------------------------------------------------------- the end
 
         static Game Nearly(int who, float left = 1f) { var g = new Game(); g.F[who].Health = left; return g; }
@@ -622,6 +735,9 @@ namespace Posts.Tests
             foreach (Blow kind in System.Enum.GetValues(typeof(Blow))) for (int hand = 0; hand < 2; hand++) Assert.Greater(all.Count(e => e.Kind == Ev.Hit && Game.Kind(e.N) == kind && Game.Hand(e.N) == hand), 4, kind + " " + hand);
             foreach (var went in new[] { Went.Blocked, Went.Aimed }) Assert.Greater(all.Count(e => e.Kind == Ev.Block && e.M == (int)went), 10, went.ToString());
             foreach (Blow kind in System.Enum.GetValues(typeof(Blow))) Assert.Greater(all.Count(e => e.Kind == Ev.Miss && Game.Kind(e.N) == kind), 5, "missed " + kind);
+            int combos = all.Count(e => e.Kind == Ev.Hit && e.M == 2);
+            TestContext.WriteLine("three jabs in a row: {0:0.0} a match", combos / 30f);
+            Assert.Greater(combos, 10);
             TestContext.WriteLine("test jabs {0:0.0}, fake outs {1:0.0} a match", all.Count(e => e.Kind == Ev.Throw && e.M == 1) / 30f, all.Count(e => e.Kind == Ev.Throw && e.M == 2) / 30f);
             for (int how = 1; how <= 2; how++) Assert.Greater(all.Count(e => e.Kind == Ev.Throw && e.M == how), 10);
             Assert.That(sum / 30f, Is.InRange(20f, 80f));

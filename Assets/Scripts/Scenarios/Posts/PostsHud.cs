@@ -13,7 +13,7 @@ namespace Posts
         // What has been learned at this machine, in whichever round
         static readonly int[] done = new int[2];
         static readonly int[] told = new int[4];
-        const int Punch = 1, Dodge = 2, Block = 4, Hook = 8, Kick = 16, Test = 32, Fake = 64;
+        const int Punch = 1, Dodge = 2, Block = 4, Hook = 8, Kick = 16, Test = 32, Fake = 64, Combo = 128;
         const int DuckHooks = 0, HopKicks = 1, AimBlocks = 2, Full = 3, Often = 3;
         static readonly string[] lessons = { "Hooks swing wide: duck", "Hop over kicks", "Block towards the blow", null };
 
@@ -49,6 +49,7 @@ namespace Posts
                 trick[p] = f.Trick < trick[p] ? Mathf.MoveTowards(trick[p], f.Trick, dt * 5f) : f.Trick;
                 if (f.Act == Act.Dodge && f.Lean.magnitude > 0.5f) done[p] |= Dodge;
                 if (f.Blocking) done[p] |= Block;
+                if (f.Jabs > 1) done[p] |= Combo;
             }
         }
 
@@ -66,6 +67,7 @@ namespace Posts
                 case Ev.Hit:
                     shakes[who] = e.M == 1 || kind == Blow.Hook ? 1f : 0.6f;
                     if (e.M == 1) Shout(other, "COUNTER", true);
+                    else if (e.M == 2) Shout(other, "JAB COMBO", true);
                     if (kind == Blow.Hook && Mathf.Abs(f.Lean.x) > 0.4f) Teach(who, DuckHooks);
                     else if (kind == Blow.Kick && f.Lean.magnitude > 0.4f) Teach(who, HopKicks);
                     break;
@@ -216,6 +218,7 @@ namespace Posts
             if ((d & Block) == 0) return "Block with " + Key(p, "W A S D", "the arrows", "the right stick") + ": push to where it comes from";
             if ((d & Hook) == 0) return f.Loaded == 1 ? "Now " + x + " or " + b : Key(p, "T", "I", "Y") + ", then a punch: a hook";
             if ((d & Kick) == 0) return f.Loaded == 2 ? "Now " + x + " or " + b : Key(p, "G", "K", "A") + ", then a punch: a kick";
+            if ((d & Combo) == 0) return "When a jab lands, jab twice more: they come faster";
             if ((d & Test) == 0) return "Hold " + test + ", then " + x + " or " + b + ": a test jab";
             return null;
         }

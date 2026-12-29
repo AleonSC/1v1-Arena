@@ -83,6 +83,10 @@ namespace Posts.Sim
         public float Late;
         /// <summary>It came in place of another one, and is quicker for it.</summary>
         public bool Rushed;
+        /// <summary>Which jab in a row this one is, or was: 1 to 3. 0: it is something else.</summary>
+        public int Jabs;
+        /// <summary>A jab has landed: for this much longer the next one is a quick one.</summary>
+        public float Chain;
         /// <summary>How much of a fake out they have saved up. 1: they can.</summary>
         public float Trick;
 
@@ -139,6 +143,8 @@ namespace Posts.Sim
         /// <summary>On the posts, and in command of themselves.</summary>
         public bool Ready => Act == Act.Stand || Act == Act.Dodge;
         public bool Hitting => Act == Act.Blow && Limbs[Hand].Went == Went.Coming;
+        /// <summary>How fast the blow that is coming goes. 1: as usual.</summary>
+        public float Pace => !Hitting ? 1f : Rushed ? Rules.Rush : Jabs > 1 ? Rules.Quick : 1f;
         /// <summary>Can they still make another blow out of the one that is coming?</summary>
         public bool CanFake => Trick >= 1f && Hitting && !Limbs[Hand].Test && T < Rules.Lands[(int)Limbs[Hand].Kind] - Rules.Commit;
 
@@ -156,12 +162,12 @@ namespace Posts.Sim
 
         // ---------------------------------------------------------------- over the network
 
-        public const int Size = 74;
+        public const int Size = 76;
 
         void Pass(ref Tape t)
         {
             int act = (int)Act, by = (int)By, before = (int)Before, buttons = Held.Buttons;
-            t.Pass(ref act, 0, (int)Act.Out); t.Pass(ref T); t.Pass(ref Hand, 0, 1); for (int k = 0; k < 4; k++) Limbs[k].Pass(ref t); t.Pass(ref Late); t.Pass(ref Rushed); t.Pass(ref Trick);
+            t.Pass(ref act, 0, (int)Act.Out); t.Pass(ref T); t.Pass(ref Hand, 0, 1); for (int k = 0; k < 4; k++) Limbs[k].Pass(ref t); t.Pass(ref Late); t.Pass(ref Rushed); t.Pass(ref Jabs, 0, Rules.Jabs); t.Pass(ref Chain); t.Pass(ref Trick);
             t.Pass(ref Lean); t.Pass(ref LeanVel); t.Pass(ref Way); t.Pass(ref Spent); t.Pass(ref Away); t.Pass(ref Guard); t.Pass(ref Aim);
             t.Pass(ref Loaded, 0, 2); t.Pass(ref LoadLeft); t.Pass(ref Cocked); t.Pass(ref Queued, -1, 7); t.Pass(ref QueuedFor);
             t.Pass(ref by, 0, 2); t.Pass(ref ByHand, 0, 1); t.Pass(ref before, 0, 2); t.Pass(ref BeforeHand, 0, 1); t.Pass(ref SinceBefore); t.Pass(ref Cut); t.Pass(ref Knocked); t.Pass(ref SinceHurt); t.Pass(ref SinceBlock); t.Pass(ref SinceDodge); t.Pass(ref Edge);

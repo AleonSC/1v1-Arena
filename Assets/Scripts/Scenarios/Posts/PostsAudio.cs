@@ -52,6 +52,7 @@ namespace Posts
                 case Ev.Hit:
                     Say(kind == Blow.Jab ? Noise.Smack : kind == Blow.Hook ? Noise.Crack : Noise.Thump, 0.95f, e.M == 1 ? 0.88f : 1f, side);
                     if (e.M == 1) Say(Noise.Crack, 0.6f, 0.75f, side);
+                    else if (e.M == 2) Say(Noise.Crack, 0.4f, 1.15f, side);
                     break;
                 case Ev.Block:
                     if (e.M == (int)Went.Aimed) { Say(Noise.Bowl, 0.7f, own, side); Say(Noise.Wood, 0.6f, 1.2f, side); }
