@@ -70,7 +70,7 @@ stock = {}
 def fbx(path):
     """[(name, mesh, where it lies)]"""
     if path not in stock:
-        old = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=os.path.join(RES, path + '.fbx')); made = [o for o in bpy.data.objects if o not in old]; bpy.context.view_layer.update()
+        old = set(bpy.data.objects); own = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'models', os.path.basename(path) + '.fbx'); bpy.ops.import_scene.fbx(filepath=own if os.path.exists(own) else os.path.join(RES, path + '.fbx')); made = [o for o in bpy.data.objects if o not in old]; bpy.context.view_layer.update()
         stock[path] = [(o.name.split('.')[0], o.data, o.matrix_world.copy()) for o in made if o.type == 'MESH']
         for o in made: bpy.data.objects.remove(o)
     return stock[path]

@@ -63,7 +63,7 @@ public static class GameArt
         { typeof(CrashTest), new Entry { Tagline = "Knives out, dummies watching", Scene = new Exhibit(Scenes.Crash), Draw = Stabs, Start = 0.62f } },
         { typeof(Skysunder), new Entry { Tagline = "Five forms. One sky", Scene = new Exhibit(Scenes.Sunder), Draw = Rivals, Start = 1.1f } },
         { typeof(Masquerade), new Entry { Tagline = "Which guest is your rival?", Draw = Masks, Start = 1.05f } }, // made in Blender, not of clay
-        { typeof(Ripcord), new Entry { Tagline = "One pull, then hope", Draw = Spinners, Start = 0.35f } }, // and this
+        { typeof(Ripcord), new Entry { Tagline = "Pull the cord, then shout", Draw = Spinners, Start = 0.35f } }, // and this
         { typeof(CubeRage), new Entry { Tagline = "Smash it. Now fix it.", Draw = Smashers, Start = 0.75f } }, // and this
         { typeof(GoldenParachute), new Entry { Tagline = "Two divers, one parachute", Draw = Plungers, Start = 0.5f } }, // and this
         { typeof(DropQuiz), new Entry { Tagline = "Wrong answer? Down you go", Draw = Dunces, Start = 0.6f } }, // and this
@@ -734,21 +734,18 @@ public static class GameArt
     /// <summary>Two blades that keep knocking into each other, and the beasts that go with them. menu.py says where things are.</summary>
     static void Spinners(Canvas c, float t)
     {
-        c.Box(0f, 0f, 900f, 900f, new Color(0.05f, 0.06f, 0.09f));
+        c.Box(0f, 0f, 900f, 900f, new Color(0.95f, 0.70f, 0.40f));
         for (int i = 0; i < tops.Length; i++) if (tops[i] == null) tops[i] = Resources.Load<Texture2D>("Ripcord/Menu" + i);
         if (tops[0] == null || tops[1] == null || tops[2] == null) return;
         const float again = 1.1f;
         float since = Mathf.Repeat(t, again), hit = Mathf.Exp(-since * 7f), breath = 0.5f + 0.5f * Sin(t * 2.3f);
         int n = Mathf.FloorToInt(t / again);
         c.Image(tops[0], new Shift(-1.5f * Sin(t * 0.4f), 0.8f * hit, 1.04f));
-        var fire = new Color(1f, 0.5f, 0.12f); var frost = new Color(0.4f, 0.8f, 1f);
-        c.Glow(-76f, -50f, 105f, UI.Alpha(fire, 0.24f + 0.10f * breath));
-        c.Glow(78f, -40f, 105f, UI.Alpha(frost, 0.22f + 0.10f * (1f - breath)));
-        c.Image(tops[1], new Shift(1.5f * Sin(t * 0.7f), -2f + 3f * Sin(t * 1.4f), 1f + 0.012f * breath, 0f, -45f));
-        var blades = new Shift(1.4f * Sin(t * 23f) * (0.35f + hit), 0.7f * Sin(t * 31f), 1f + 0.035f * hit, 0f, 60f);
+        c.Image(tops[1], new Shift(1.5f * Sin(t * 0.7f), -2f + 3f * Sin(t * 1.4f), 1f + 0.012f * breath, 0f, -20f));
+        var blades = new Shift(1.4f * Sin(t * 23f) * (0.35f + hit), 0.7f * Sin(t * 31f), 1f + 0.035f * hit, 0f, 75f);
         c.Image(tops[2], blades);
 
-        var touch = blades.Of(0f, 47f);
+        var touch = blades.Of(-2f, 62f);
         c.Glow(touch, 26f + 40f * hit, new Color(1f, 0.85f, 0.5f, 0.95f * hit));
         c.Glow(touch, 10f + 14f * hit, new Color(1f, 1f, 0.95f, hit));
         if (since > 0.6f) return;
@@ -758,7 +755,7 @@ public static class GameArt
             for (int k = 0; k < 3; k++)
             {
                 float s = Mathf.Max(0f, since - 0.012f * k);
-                c.Spark(touch + new Vector2(Mathf.Sin(way) * fast * s, -Mathf.Cos(way) * fast * s + 210f * s * s), (4.2f - k) * left, Color.Lerp(new Color(1f, 0.55f, 0.15f), new Color(1f, 0.95f, 0.75f), left));
+                c.Spark(touch + new Vector2(Mathf.Sin(way) * fast * s, -Mathf.Cos(way) * fast * s + 210f * s * s), (4.2f - k) * left, Color.Lerp(new Color(0.95f, 0.25f, 0.08f), new Color(1f, 0.95f, 0.6f), left * left));
             }
         }
     }

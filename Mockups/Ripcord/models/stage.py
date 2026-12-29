@@ -1,4 +1,7 @@
-"""The stadium the blades fight in and the hall round it. The floor of the dish follows Dish.cs: change both."""
+"""The stadium Ripcord had before the canyon and the volcano, and the hall round it: Hall.fbx, Dish.fbx and Crowd.fbx here, which hall.py uses.
+Made with the tools in Art/Ripcord."""
+import os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'Art', 'Ripcord'))
 from base import *
 
 WALL, WALL_HIGH, BOWL, STEEP, STEEPER = 4.3, 0.5, 0.055, 3.15, 0.34

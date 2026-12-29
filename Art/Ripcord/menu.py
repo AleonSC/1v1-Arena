@@ -1,136 +1,77 @@
-"""The picture on the menu, in three layers seen from one eye: the dish and the crowd (Menu0), the two beasts (Menu1) and the
-two blades meeting under them (Menu2). Core/GameArt.cs lays them over each other, lets them sway, and adds the sparks.
+"""The picture on the menu, in three layers seen from one eye: the canyon (Menu0), the two beasts (Menu1) and the two blades
+meeting under them (Menu2). Core/GameArt.cs lays them over each other, lets them sway, and adds the sparks.
+It is a moment of a real match, drawn by press.py, with everybody put where they look good.
 
     python3 menu.py          Menu0-2.png
-    python3 menu.py 1        only Menu1.png
-    python3 menu.py quick    small ones, in the work folder
+    python3 menu.py try      all of it in one, in work/press/menu.png
 """
-from base import *
-import beasts, blades, stage
-from bpy_extras.object_utils import world_to_camera_view
+import copy, json, os, sys
+os.environ.setdefault('TAG', 'menu')
+import numpy as np
+from PIL import Image
+import press
 
-MENU = 1024  # a square, 330 x 330 on the canvas of Core/GameArt.cs, with (0, 0) in its middle; 300 x 240 of it is always seen
-RED, BLUE = '#ff5c52', '#479eff'
-
-
-def floor(ob):
-    """RipBowl.shader paints it in the game; this is the same drawing, near enough."""
-    n, wide = 2048, 4.4
-    y, x = np.mgrid[0:n, 0:n]
-    x, y = (x + 0.5) / n * 2 * wide - wide, (y + 0.5) / n * 2 * wide - wide
-    r, turn, px = np.hypot(x, y), np.arctan2(-y, -x), 2 * wide / n
-    step = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))[..., None]
-    line = lambda where, half: step(half + px, half - px, np.abs(r - where))
-    mix = lambda a, b, t: a * (1 - t) + b * t
-    vane = np.abs((turn * 12 / math.tau + r * 0.62) % 1 - 0.5) * 2
-    c = mix(np.array((0.03, 0.045, 0.09)), np.array((0.075, 0.115, 0.21)), step(0.48, 0.52, vane))
-    c = mix(np.array((0.02, 0.028, 0.05)), c, step(1.05 - px, 1.05 + px, r))
-    c = mix(c, np.array((0.12, 0.14, 0.19)), step(3.15 - px, 3.15 + px, r))
-    c = mix(c, np.array((0.75, 0.84, 1.0)), np.clip(line(1.05, 0.035) + line(3.15, 0.05) + line(2.18, 0.012) * 0.7, 0, 1))
-    star = np.cos(turn * 3 - math.pi / 2) * 0.5 + 0.5
-    c = mix(c, np.array((0.9, 0.48, 0.12)), step(px * 1.5, -px * 1.5, r - (0.24 + 0.56 * star ** 5)) * (1 - step(0.13 + px, 0.13 - px, r)))
-    gap = np.abs(((turn - math.pi / 2) * 3 / math.tau + 0.5) % 1 - 0.5) * 120
-    stripe = np.abs(((turn * 4.3 + r * 0.5) * 1.6) % 1 - 0.5) * 2
-    c = mix(c, mix(np.array((0.02, 0.02, 0.03)), np.array((0.95, 0.4, 0.05)), step(0.46, 0.54, stripe)), step(16.6, 15.8, gap) * step(3.62 - px, 3.62 + px, r))
-    im = bpy.data.images.new('floor', n, n, float_buffer=True)
-    im.colorspace_settings.name = 'Linear Rec.709'
-    im.pixels.foreach_set(np.concatenate([c, np.ones((n, n, 1))], 2).astype(np.float32).ravel())
-    m = bpy.data.materials.new('floor'); m.use_nodes = True
-    nt = m.node_tree; b = nt.nodes['Principled BSDF']
-    pos, fit, tex = nt.nodes.new('ShaderNodeNewGeometry'), nt.nodes.new('ShaderNodeMapping'), nt.nodes.new('ShaderNodeTexImage')
-    fit.inputs['Scale'].default_value, fit.inputs['Location'].default_value = (0.5 / wide,) * 3, (0.5, 0.5, 0)
-    tex.image = im
-    nt.links.new(pos.outputs['Position'], fit.inputs['Vector']); nt.links.new(fit.outputs['Vector'], tex.inputs['Vector'])
-    nt.links.new(tex.outputs['Color'], b.inputs['Base Color'])
-    b.inputs['Metallic'].default_value, b.inputs['Roughness'].default_value = 0.35, 0.3
-    ob.data.materials.clear(); ob.data.materials.append(m)
+SEED, WHEN = 9, '60'  # the mammoth against the phoenix, both awake
+SIZE = 1024  # a square, 330 x 330 on the canvas of Core/GameArt.cs, with (0, 0) in its middle; 300 x 240 of it is always seen
+EYE, TO, LENS = (0.1, 1.75, -6.2), (0.0, 1.27, 0.0), 37
+INK = 1.5  # it's shown small: thicker lines than in the game
 
 
-def spirit(name, moment, m):
-    ob = beasts.make(name)
-    beasts.posed(ob, moment)
-    beasts.lit(ob, name, 0.36)
-    ob.matrix_world = m
-    return [ob]
+def turn(x=0, y=0, z=0):
+    a, b, c = np.radians([x, y, z]); s, k = np.sin, np.cos
+    return (np.array([[k(b), 0, s(b)], [0, 1, 0], [-s(b), 0, k(b)]]) @ np.array([[1, 0, 0], [0, k(a), -s(a)], [0, s(a), k(a)]]) @ np.array([[k(c), -s(c), 0], [s(c), k(c), 0], [0, 0, 1]]))
 
 
-def blade(parts, color, m, way_round):
-    """All its parts on one axle, turning while the picture is taken."""
-    PLAYER['now'] = color
-    axle = bpy.data.objects.new('axle', None); bpy.context.scene.collection.objects.link(axle)
-    hold = bpy.data.objects.new('hold', None); bpy.context.scene.collection.objects.link(hold)
-    hold.matrix_world = m; axle.parent = hold
-    objs = []
-    for part in parts:
-        p = {**blades.LAYERS, **blades.RINGS, **blades.TIPS}[part](); p.hollow()
-        root, made = p.objects(); root.parent = axle; objs += made
-    axle.rotation_euler = (0, 0, 0.3); axle.keyframe_insert('rotation_euler', frame=0)
-    axle.rotation_euler = (0, 0, 0.3 + math.radians(56) * way_round); axle.keyframe_insert('rotation_euler', frame=2)
-    return objs
+# Where each of them goes: a player's blade and beast. The beasts in the match look at each other; that is where the turning starts from.
+BLADES = [((-0.70, 0.47, -1.35), turn(-15, 0, -13)), ((0.70, 0.49, -1.3), turn(-15, 0, 13))]
+BEASTS = [((-1.04, 1.42, 1.3), 0.66, 14), ((0.98, 1.36, 0.9), 0.62, -14)]
 
 
-def lamp(p, to, size, energy, color):
-    L = bpy.data.lights.new('l', 'AREA'); L.energy, L.size, L.color = energy, size, color
-    o = bpy.data.objects.new('l', L); o.location = p
-    o.rotation_euler = (Vector(to) - Vector(p)).to_track_quat('-Z', 'Y').to_euler()
-    bpy.context.scene.collection.objects.link(o)
-    return o
+def upright(m):
+    """What takes away how a blade leaned."""
+    u = m[:, 2] / np.linalg.norm(m[:, 2]); v = np.cross(u, [0, 1, 0]); x = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return np.eye(3) + x + x @ x / (1 + u[1])
 
 
-def shoot(path, cam, size, samples, exposure, sky):
-    sc = bpy.context.scene
-    sc.render.engine, sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.max_bounces = 'CYCLES', samples, True, 5
-    sc.view_settings.view_transform, sc.view_settings.look, sc.view_settings.exposure = 'Standard', 'None', exposure
-    if sc.world is None: sc.world = bpy.data.worlds.new('w')
-    sc.world.use_nodes = True
-    sc.world.node_tree.nodes['Background'].inputs[0].default_value = (*sky, 1)
-    sc.render.filepath, sc.render.image_settings.file_format = path, 'PNG'
-    sc.render.image_settings.color_mode = 'RGBA' if sc.render.film_transparent else 'RGB'
-    bpy.ops.render.render(write_still=True)
+def staged(page):
+    q = page['cameras'][-1]; page['cameras'] = [q]; page['screen'] = [SIZE * 2] * 2
+    eye, to = np.array(EYE), np.array(TO); f = (to - eye) / np.linalg.norm(to - eye); r = np.cross([0, 1, 0], f); r /= np.linalg.norm(r)
+    q.update(w=SIZE * 2, h=SIZE * 2, fov=LENS, at=eye.tolist(), ahead=f.tolist(), right=r.tolist(), up=np.cross(f, r).tolist())
+    keep, middles, near = [], {}, [np.linalg.norm(np.array(p) - eye) for p, *_ in BEASTS]
+    for t in q['things']:
+        kind, m = t['shader'].split('/')[-1], np.array(t['at']).reshape(3, 4)
+        if kind in ('RipPlace', 'RipSky', 'RipCloud', 'RipLava'): t['layer'] = 0
+        elif kind == 'RipBeast':
+            i = int(t['values']['_Whose'][0]); at, big, way = BEASTS[i]; was = m[:, :3]
+            side = was @ [0, -1, 0]; ang = np.degrees(np.arctan2(side[0], side[2])); m = np.column_stack([turn(y=(90 if i == 0 else -90) - ang + way) @ was * big, at]); t['layer'] = 1; t['values']['_Move'][3] = 0
+        elif kind == 'RipSolid':
+            red = t['values']['_Tint'][0] > 0.6; i = 0 if red else 1; at, lean = BLADES[i]; mid, up = middles.setdefault(i, (m[:, 3].copy(), upright(m))); lean = lean @ up; m = np.column_stack([lean @ m[:, :3], lean @ (m[:, 3] - mid) + at]); t['layer'] = 2
+        else: continue
+        t['at'] = m.ravel().tolist(); keep.append(t)
+    q['things'] = keep; k = SIZE * 2 / 1080
+    for b in q['blits']:
+        if b['to']: small = b['to']['w'] < q['blits'][0]['to']['w']; b['small'] = small
+        b['values'].update(_Unit=[k * INK, 1 / k / INK, 1080 / INK, 1080 / INK], _AuraFar=[*near, 0, 0], _Grade=[0, 1.06, 0, 0], _Hush=[1, 1, 1, 0], _Lines=[0.5, 0.5, 0, 560], _Cut=[0, 0, 76, 0])
+    for b in q['blits']:
+        if b['to']: b['to']['w'] = b['to']['h'] = SIZE // 2 if b.pop('small') else SIZE * 2
+    return page
 
 
-def picture(size=MENU, samples=64, only=(0, 1, 2)):
-    kit.clear()
-    sc = bpy.context.scene
-    PLAYER['now'] = '#dfe6f0'
-    back = []
-    for n, make in stage.STAGE.items():
-        p = make()
-        if n != 'Crowd': p.hollow(strong=0.6, reach=1.3, rays=12)
-        back += p.objects()[1]
-    floor(next(o for o in back if o.name.startswith('Bowl')))
-    lean = 13
-    red = blade(('Phoenix', 'Saw', 'Flat'), RED, Matrix.Translation((-0.66, 0, 0.07)) @ kit.turn(6, lean, 0), 1)
-    blue = blade(('Mammoth', 'Iron', 'Round'), BLUE, Matrix.Translation((0.66, 0.05, 0.07)) @ kit.turn(6, -lean, 0), -1)
-    # Each one's front looks along -y: turned so that they face each other, and a little to the eye
-    bird = spirit('Phoenix', 2.0, Matrix.Translation((-0.74, 0.75, 0.74)) @ kit.turn(-8, 0, 36) @ kit.scale(0.60))
-    bull = spirit('Mammoth', 0.4, Matrix.Translation((0.86, 0.75, 0.70)) @ kit.turn(0, 0, -42) @ kit.scale(0.66))
-    glows = [lamp((-1.0, 0.6, 1.9), (-0.6, 0, 0), 0.8, 60, (1, 0.42, 0.10)), lamp((1.0, 0.6, 1.9), (0.6, 0, 0), 0.8, 60, (0.35, 0.72, 1))]
-    lamp((-2.2, -3.4, 4.2), (0, 0, 0.3), 1.6, 210, (1, 0.94, 0.86)); lamp((2.5, 4.5, 3.8), (0, 0, 0.2), 1.6, 170, (0.6, 0.78, 1)); lamp((0, -1, 7), (0, 0, 0), 2.5, 200, (1, 1, 1))
-    cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam)
-    cam.location = (0.0, -3.35, 1.55)
-    cam.rotation_euler = (Vector((0, 0.3, 0.72)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
-    cam.data.angle = math.radians(50)
-    sc.camera = cam
-    sc.render.resolution_x = sc.render.resolution_y = size
-    sc.frame_set(1)
-    sc.render.use_motion_blur, sc.render.motion_blur_shutter = True, 0.6
-    bpy.context.view_layer.update()
-    for n, p in (('touch', (0, 0, 0.30)), ('red', (-0.66, 0, 0.35)), ('blue', (0.66, 0.05, 0.35)), ('bird', bird[0].matrix_world @ Vector((0, 0, 0.6))), ('bull', bull[0].matrix_world @ Vector((0, 0, 0.6)))):
-        v = world_to_camera_view(sc, cam, Vector(p))
-        print(f'{n} at {(v.x - 0.5) * 330:.0f}, {(0.5 - v.y) * 330:.0f}', flush=True)
-    layers = [back, bird + bull, red + blue]
-    for i in only:
-        for j, k in enumerate(layers):
-            for o in k: o.hide_render = j != i and not (i == 0 and j == 2)
-        for o in red + blue: o.visible_camera = i == 2  # only their shadow on the floor
-        sc.render.film_transparent = i > 0
-        shoot(os.path.join(OUT if size == MENU else WORK, f'Menu{i}.png'), cam, size, samples, (-1.15, 0.0, -0.75)[i], (0.03, 0.04, 0.075) if i == 0 else (0.35, 0.4, 0.5))
-        print('layer', i, flush=True)
+def layer(tool, page, n, back):
+    page = copy.deepcopy(page); q = page['cameras'][0]
+    for t in q['things']: t['hidden'] = t['layer'] != n
+    q['things'] = [t for t in q['things'] if t['layer'] == n or n == 0]
+    if back is not None: q['back'] = [back] * 3 + [0]
+    return np.array(tool.moment('menu', hud=False, page=page).resize((SIZE, SIZE), Image.LANCZOS), 'f4') / 255
 
 
 if __name__ == '__main__':
-    import time
-    t = time.time()
-    picture(*((360, 12) if 'quick' in sys.argv else (MENU, 64)), [int(a) for a in sys.argv[1:] if a.isdigit()] or (0, 1, 2))
-    print(round(time.time() - t), 's')
+    press.run([WHEN], seed=SEED, place=0, wide=1, lines=1080)
+    page = staged(json.load(open(f'{press.SHOTS}/{WHEN}.json'))); tool = press.Press()
+    if 'try' in sys.argv: tool.moment('menu', hud=False, page=copy.deepcopy(page)).resize((SIZE, SIZE), Image.LANCZOS).save(os.path.join(press.WORK, 'menu.png')); raise SystemExit
+    for n in range(3):
+        to = os.path.join(press.RES, 'Ripcord', f'Menu{n}.png')
+        if n == 0: Image.fromarray((layer(tool, page, 0, None) * 255).round().astype('u1')).save(to); continue
+        black, white = layer(tool, page, n, 0.0), layer(tool, page, n, 1.0)  # what lets the back through differs between the two
+        a = np.clip(1 - (white - black).mean(2, keepdims=True), 0, 1); c = np.where(a > 0.004, black / np.maximum(a, 0.004), 0)
+        Image.fromarray((np.clip(np.dstack([c, a]), 0, 1) * 255).round().astype('u1')).save(to)

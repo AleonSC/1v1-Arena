@@ -198,14 +198,14 @@ class Press:
         depth, _ = depths((w, h), vp)
         for t in things:
             i = shades(t)
-            if t['queue'] <= 2500 and i is not None: self.draw(t['name'], i, t['mesh'], t['all'], t['pics'])
+            if t['queue'] <= 2500 and i is not None and not t.get('hidden'): self.draw(t['name'], i, t['mesh'], t['all'], t['pics'])
         ctx.fbo.depth_mask = True
         light = {**{f'_L{i}': m[i] for i in range(4)}, '_WorldSpaceLightPos0': (*-lf, 0), '_LightColor0': (*s['color'][:3], 1)}
         srgb = self.linear and q['seen']; seen = ctx.texture((w, h), 4, internal_format=0x8C43 if srgb else None); seen.repeat_x = seen.repeat_y = False; fb = ctx.framebuffer([seen], ctx.depth_renderbuffer((w, h))); fb.use(); fb.clear(*q['back'], depth=1.0)
         if srgb: ctx.enable_direct(0x8DB9)
         for t in sorted(things, key=lambda t: t['queue']):
             for i, p in enumerate(self.passes[t['name']]):
-                if not p['shades']: self.draw(t['name'], i, t['mesh'], {**t['all'], **light, '_Press': (1 if t['gets'] else 0, .02, .0009, 1 / 4096)}, {**t['pics'], '_PressShadow': sun, '_CameraDepthTexture': depth})
+                if not p['shades'] and not t.get('hidden'): self.draw(t['name'], i, t['mesh'], {**t['all'], **light, '_Press': (1 if t['gets'] else 0, .02, .0009, 1 / 4096)}, {**t['pics'], '_PressShadow': sun, '_CameraDepthTexture': depth})
         fb.use(); fb.depth_mask = True; ctx.disable(gl.CULL_FACE); ctx.disable(gl.BLEND); ctx.disable(gl.DEPTH_TEST)
         named[q['source']] = seen
         for b in q['blits']:
@@ -216,9 +216,9 @@ class Press:
             fields = {s: w_ for w_, s in p['fields'].items()}; ctx.vertex_array(prog, [(self.quad, '4f 2f', fields['POSITION'], fields.get('TEXCOORD0', fields.get('TEXCOORD')))]).render(); named[to['name'] if to else 'null'] = out
         if self.linear: ctx.disable_direct(0x8DB9)
 
-    def moment(self, name, hud=True, raw=None):
+    def moment(self, name, hud=True, raw=None, page=None):
         from PIL import Image
-        page = json.load(open(f'{SHOTS}/{name}.json')); W, H = page['screen']; named = {}
+        page = page or json.load(open(f'{SHOTS}/{name}.json')); W, H = page['screen']; named = {}
         for q in page['cameras']: self.camera(q, page, named)
         a = named[raw or 'null'] if raw != 'source' else named[page['cameras'][-1]['source']]; px = np.frombuffer(a.read(), np.uint8).reshape(a.height, a.width, -1)[::-1]
         for t in list(self.arrays): self.arrays.pop(t).release() if not t[0].startswith('mesh') or t[0].split('.')[1] != '1' else None
