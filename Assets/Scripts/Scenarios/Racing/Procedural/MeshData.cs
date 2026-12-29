@@ -5,10 +5,10 @@ using UnityEngine;
 namespace Racing.Procedural
 {
     /// <summary>Which material a mesh gets. Look.cs has them.</summary>
-    public enum Surface { Road, Solid, Tower, Streets, Flare, Pad, Beam, Count }
+    public enum Surface { Road, Solid, Tower, Streets, Flare, Pad, Beam, Land, Water, Count }
 
     /// <summary>What a point on a solid thing is made of. The same numbers as in ApexSurface.shader.</summary>
-    public enum Stuff { Plain, Light, Barrier, Arrows, Chequers, Crowd, Screen, Concrete }
+    public enum Stuff { Plain, Light, Barrier, Arrows, Chequers, Crowd, Screen, Concrete, Container, Windows, Panels, Snowy, Rock, Cactus, Cells }
 
     /// <summary>What a point on a car, a mine or a rocket is made of. The same numbers as in ApexCar.shader.</summary>
     public enum Part { Paint, Glass, Plain, HeadLight, TailLight, Neon, Exhaust, Rim, Blink }
@@ -71,6 +71,19 @@ namespace Racing.Procedural
         {
             roadHalf = more.w = 0;
             return this;
+        }
+
+        /// <summary>Everything that is in another one.</summary>
+        public void Add(MeshData other)
+        {
+            int first = Vertices.Count;
+            Vertices.AddRange(other.Vertices);
+            Normals.AddRange(other.Normals);
+            Colors.AddRange(other.Colors);
+            First.AddRange(other.First);
+            Second.AddRange(other.Second);
+            Third.AddRange(other.Third);
+            foreach (int i in other.Triangles) Triangles.Add(first + i);
         }
 
         /// <summary>A vertex with its numbers written out, for shaders that don't use a paint.</summary>

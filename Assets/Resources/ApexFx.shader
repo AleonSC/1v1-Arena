@@ -15,6 +15,7 @@ Shader "Arena/Apex Fx"
             #pragma target 3.0
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile _ APEX_HARBOUR APEX_PASS APEX_MESA APEX_ORBIT
             #include "ApexArt.cginc"
 
             // The same order as Particle in Effects.cs.
@@ -107,7 +108,7 @@ Shader "Arena/Apex Fx"
                     // Fade out where it meets the road or a car.
                     body *= saturate((behind - i.screen.z) / max(i.kind.y, 0.05)) * saturate(i.screen.z * 0.5 - 0.4);
                     float3 n = normalize(float3(i.uv.xy, 0.9));
-                    float3 sky = float3(0.17, 0.12, 0.21) + float3(0.55, 0.26, 0.12) * saturate(puff * 1.6 - 0.45);
+                    float3 sky = ApexSmokeDark + ApexSmokeLit * saturate(puff * 1.6 - 0.45);
                     if (kind == Fire)
                     {
                         float hot = saturate(1.35 - k * 2.4 + (puff - 0.5) * 1.6);
