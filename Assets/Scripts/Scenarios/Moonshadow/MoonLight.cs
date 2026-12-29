@@ -10,44 +10,50 @@ namespace Moon
     public sealed class MoonLight
     {
         public const int Rods = 14, Bodies = 4, Flares = 3;
+        /// <summary>What Moon.cginc has room for: the shaders get this many of each, whatever the village has.</summary>
+        public const int Lamps = 25, Rooms = 16;
         const int Wide = 56, Deep = 44, Along = 16;
         /// <summary>How much of a lamp's light comes through a sheet of paper.</summary>
         const float Paper = 0.3f;
 
         static readonly int way = Shader.PropertyToID("_MoonWay"), mood = Shader.PropertyToID("_MoonMood"), lampAt = Shader.PropertyToID("_MoonLampAt"), lampIn = Shader.PropertyToID("_MoonLampIn"),
             roomLo = Shader.PropertyToID("_MoonRoomLo"), roomHi = Shader.PropertyToID("_MoonRoomHi"), roof = Shader.PropertyToID("_MoonRoof"), roomMap = Shader.PropertyToID("_MoonRooms"), wallMap = Shader.PropertyToID("_MoonWalls"),
-            body = Shader.PropertyToID("_MoonBody"), rodA = Shader.PropertyToID("_MoonRodA"), rodB = Shader.PropertyToID("_MoonRodB");
+            storey = Shader.PropertyToID("_MoonStorey"), body = Shader.PropertyToID("_MoonBody"), rodA = Shader.PropertyToID("_MoonRodA"), rodB = Shader.PropertyToID("_MoonRodB");
 
-        readonly Village place = Village.Place;
+        readonly Village place;
+        readonly bool snows;
         readonly Texture2D rooms, walls;
         readonly Color32[] wall;
-        readonly Vector4[] at, inside, lo, hi;
+        readonly Vector4[] at = new Vector4[Lamps + Flares], inside = new Vector4[Lamps + Flares], lo = new Vector4[Rooms], hi = new Vector4[Rooms], roofs = new Vector4[Rooms];
         readonly Vector4[] bodies = new Vector4[Bodies], a = new Vector4[Bodies * Rods], b = new Vector4[Bodies * Rods];
         /// <summary>How strongly each lamp burns right now.</summary>
         public readonly float[] Burns;
-        readonly float[] shown, warm;
+        readonly float[] shown, warm = new float[Rooms];
         readonly float[] flare = new float[Flares], flareFor = new float[Flares], flareLeft = new float[Flares];
         int nextFlare;
         /// <summary>For each leaf: the places in `wall` it is part of, or -1.</summary>
         readonly int[,] cells;
         bool changed = true;
 
-        public MoonLight()
+        public MoonLight(Village place, bool snows)
         {
+            this.place = place;
+            this.snows = snows;
+            if (place.Lamps.Count > Lamps || place.Rooms.Count > Rooms) Debug.LogError(place.Name + " has more lamps or rooms than Moon.cginc has room for");
             rooms = new Texture2D(Wide, Deep, TextureFormat.RGBA32, false, true) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "Moon rooms" };
-            walls = new Texture2D(Along, place.Rooms.Count * 4, TextureFormat.RGBA32, false, true) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "Moon walls" };
+            walls = new Texture2D(Along, Rooms * 4, TextureFormat.RGBA32, false, true) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "Moon walls" };
             var map = new Color32[Wide * Deep];
             for (int z = 0; z < Deep; z++)
                 for (int x = 0; x < Wide; x++)
                 {
-                    // A house of one storey counts for upstairs too: some have no ceiling.
+                    // Whatever has nothing over it counts for upstairs too: some have no ceiling, and some stand high up on a slope.
                     byte low = 0, high = 0;
                     for (int r = 0; r < place.Rooms.Count; r++)
                     {
                         var room = place.Rooms[r];
                         float px = x - Village.X + 0.5f, pz = z - Village.Z + 0.5f;
                         if (px < room.Min.x || px > room.Max.x || pz < room.Min.z || pz > room.Max.z) continue;
-                        if (room.Min.y < 3f) { low = (byte)(r + 1); if (high == 0) high = low; }
+                        if (room.Min.y < place.Storey - 0.3f) { low = (byte)(r + 1); if (high == 0) high = low; }
                         else high = (byte)(r + 1);
                     }
                     map[z * Wide + x] = new Color32(low, high, 0, 255);
@@ -55,27 +61,28 @@ namespace Moon
             rooms.SetPixels32(map);
             rooms.Apply(false);
 
-            int n = place.Lamps.Count, m = place.Rooms.Count;
-            at = new Vector4[n + Flares]; inside = new Vector4[n + Flares]; Burns = new float[n];
-            lo = new Vector4[m]; hi = new Vector4[m]; warm = new float[m];
-            for (int i = 0; i < n; i++)
+            Burns = new float[place.Lamps.Count];
+            for (int i = 0; i < Burns.Length; i++)
             {
                 var l = place.Lamps[i];
                 at[i] = l.At;
                 inside[i] = new Vector4(l.Room, l.Reach * 1.15f, 0f, 0f);
             }
-            for (int i = 0; i < m; i++)
+            for (int i = 0; i < place.Rooms.Count; i++)
             {
                 lo[i] = place.Rooms[i].Min; hi[i] = place.Rooms[i].Max;
                 var h = place.Houses[place.Rooms[i].House];
                 if (!h.Lofty) continue;
-                // Its roof is its ceiling, and the ridge of it runs along x. There is one such house.
-                hi[i].w = 1f;
-                Shader.SetGlobalVector(roof, new Vector4(h.Z + h.Deep * 0.5f, h.Deep * 0.5f, h.Top + 0.16f, h.Pitch));
+                // Its roof is its ceiling. The ridge runs the long way.
+                bool x = h.Wide >= h.Deep;
+                float half = (x ? h.Deep : h.Wide) * 0.5f;
+                roofs[i] = new Vector4((x ? h.Z : h.X) + half, half, h.Top + 0.16f, h.Pitch);
+                hi[i].y = roofs[i].z + half * h.Pitch;
+                hi[i].w = x ? 1f : 2f;
             }
 
             // What is in the walls for good: lattice. The rest is leaves.
-            wall = new Color32[Along * m * 4];
+            wall = new Color32[Along * Rooms * 4];
             foreach (var h in place.Houses)
             {
                 Bays(h, h.South, true, h.Z, h.X); Bays(h, h.North, true, h.Z + h.Deep, h.X);
@@ -150,7 +157,7 @@ namespace Moon
         /// <summary>Light for a moment: sparks, a firecracker. room: where it is, -1 for outside.</summary>
         public void Flare(Vector3 where, int room, float power, float life)
         {
-            int i = nextFlare++ % Flares, k = Burns.Length + i;
+            int i = nextFlare++ % Flares, k = Lamps + i;
             at[k] = where;
             inside[k] = new Vector4(room, 9f, 0f, 0f);
             flare[i] = power; flareFor[i] = flareLeft[i] = life;
@@ -160,8 +167,8 @@ namespace Moon
         public void Hold(int i, Vector3 where, int room, float power)
         {
             nextFlare = 2; // and no spark takes its place
-            at[Burns.Length + i] = where;
-            inside[Burns.Length + i] = new Vector4(room, 9f, 0f, 0f);
+            at[Lamps + i] = where;
+            inside[Lamps + i] = new Vector4(room, 9f, 0f, 0f);
             flare[i] = power; flareFor[i] = flareLeft[i] = 0.1f;
         }
 
@@ -172,7 +179,7 @@ namespace Moon
             {
                 flareLeft[i] = Mathf.Max(0f, flareLeft[i] - dt);
                 float k = flareFor[i] > 0f ? flareLeft[i] / flareFor[i] : 0f;
-                at[Burns.Length + i].w = flare[i] * k * k;
+                at[Lamps + i].w = flare[i] * k * k;
             }
             System.Array.Clear(warm, 0, warm.Length);
             for (int i = 0; i < Burns.Length; i++)
@@ -182,7 +189,7 @@ namespace Moon
                 Burns[i] = dt <= 0f ? to : Mathf.MoveTowards(Burns[i], to, dt * (to > 0f ? 3.2f : 9f));
                 float flame = 0.93f + 0.05f * Mathf.Sin(t * 5.1f) * Mathf.Sin(t * 2.3f + 1f) + 0.04f * Mathf.PerlinNoise(t * 1.7f, i * 3.1f);
                 var l = place.Lamps[i];
-                float power = l.Kind == LampKind.Hanging ? 2.5f : l.Kind == LampKind.Stone ? 0.8f : 2.1f;
+                float power = l.Kind == LampKind.Hanging ? 2.5f : l.Kind == LampKind.Stone ? 0.8f : l.Kind == LampKind.Afloat ? 0.6f : 2.1f;
                 if (l.Room < 0 && l.Kind == LampKind.Hanging) power = 1.35f;
                 at[i].w = power * Burns[i] * flame;
                 if (l.Room < 0) continue;
@@ -191,16 +198,18 @@ namespace Moon
             }
             for (int i = 0; i < lo.Length; i++) lo[i].w = warm[i];
             // A little of it gets through to the room next door.
-            for (int i = 0; i < lo.Length; i++)
-                for (int k = 0; k < lo.Length; k++)
+            for (int i = 0; i < place.Rooms.Count; i++)
+                for (int k = 0; k < place.Rooms.Count; k++)
                     if (i != k && place.Rooms[i].House == place.Rooms[k].House && Touch(place.Rooms[i], place.Rooms[k])) lo[i].w += warm[k] * 0.16f;
 
             Shader.SetGlobalVector(way, new Vector4(World.Moon.x, World.Moon.y, World.Moon.z, s.Time));
-            Shader.SetGlobalVector(mood, new Vector4(exposure, 1f, 0f, 0f));
+            Shader.SetGlobalVector(mood, new Vector4(exposure, 1f, (place.Water < -50f ? 0f : place.Water) + 0.03f, snows ? 1f : 0f));
+            Shader.SetGlobalFloat(storey, place.Storey);
             Shader.SetGlobalVectorArray(lampAt, at);
             Shader.SetGlobalVectorArray(lampIn, inside);
             Shader.SetGlobalVectorArray(roomLo, lo);
             Shader.SetGlobalVectorArray(roomHi, hi);
+            Shader.SetGlobalVectorArray(roof, roofs);
             Shader.SetGlobalTexture(roomMap, rooms);
             Shader.SetGlobalTexture(wallMap, walls);
             Shader.SetGlobalVectorArray(body, bodies);

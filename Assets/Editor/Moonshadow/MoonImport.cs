@@ -53,12 +53,15 @@ public class MoonImport : AssetPostprocessor
         t.alphaTestReferenceValue = 0.5f;
     }
 
-    /// <summary>The scripts in Art/Moonshadow build round these numbers: do this after changing Village.cs, then run them again.</summary>
-    [MenuItem("Tools/1v1 Arena/Write Moonshadow Village For Blender")]
+    /// <summary>The scripts in Art/Moonshadow build round these numbers: do this after changing one of the villages in Sim/, then run them again.</summary>
+    [MenuItem("Tools/1v1 Arena/Write Moonshadow Villages For Blender")]
     static void WriteVillage()
     {
-        var path = Path.Combine(Application.dataPath, "../Art/Moonshadow/village.json");
-        File.WriteAllText(path, VillageJson.Write(Village.Place));
-        Debug.Log("Written: " + Path.GetFullPath(path));
+        for (int i = 0; i < Village.Count; i++)
+        {
+            var path = Path.Combine(Application.dataPath, "../Art/Moonshadow", VillageJson.File(Village.Of(i)));
+            File.WriteAllText(path, VillageJson.Write(Village.Of(i)));
+            Debug.Log("Written: " + Path.GetFullPath(path));
+        }
     }
 }

@@ -54,8 +54,8 @@ namespace Moon.Sim
             sure = 0f;
             lostFor = 9f;
             seenFor = aware = 0f;
-            // The street's other end is where it must have started.
-            last = Village.Spawn(1 - who);
+            // It knows where the other one must have started.
+            last = sim.Place.Spawn(1 - who);
             sneaky = Chance(0.6f);
             creeps = Chance(Mathf.Lerp(0.3f, 0.6f, skill));
             spotted = 0f;
@@ -139,7 +139,14 @@ namespace Moon.Sim
             }
             else aware = Mathf.Max(0f, aware - 0.25f * dt);
             if (sees && aware > 0.5f || sim.Marked && lostFor > 1f) { last = o.Pos; sure = 1f; if (sees) { lostFor = 0f; seenFor += dt; } }
-            else { lostFor += dt; seenFor = 0f; sure = Mathf.Max(0f, sure - dt * 0.07f); }
+            else
+            {
+                lostFor += dt;
+                seenFor = 0f;
+                // It has got there, and there is nobody.
+                bool there = lostFor > 0.5f && (last - Me.Pos).sqrMagnitude < 2.5f;
+                sure = Mathf.Max(0f, sure - dt * (there ? 0.5f : 0.07f));
+            }
         }
 
         /// <summary>
@@ -338,7 +345,7 @@ namespace Moon.Sim
 
         void Plan(bool knows)
         {
-            var nav = Nav.One;
+            var nav = Nav.Of(sim.Place);
             int here = nav.Nearest(Me.Pos);
             if (fleeFor > 0f)
             {
@@ -368,7 +375,7 @@ namespace Moon.Sim
                 {
                     int s = nav.Reached[random.Next(nav.Reached.Count)];
                     Vector3 p = nav.Spots[s];
-                    float d = (p - Me.Pos).magnitude, score = Any(0f, 6f) + (p.y > 2f ? 4f : 0f) + (nav.Inside[s] ? 4f : 0f) - Mathf.Abs(d - 14f) * 0.35f - (p - last).magnitude * 0.12f - (p.y < -0.5f ? 8f : 0f);
+                    float d = (p - Me.Pos).magnitude, score = Any(0f, 6f) + (p.y > 2f ? 4f : 0f) + (nav.Inside[s] ? 4f : 0f) - Mathf.Abs(d - 14f) * 0.35f - (p - last).magnitude * 0.12f - (p.y < sim.Place.Water ? 8f : 0f);
                     if (score > best) { best = score; goal = s; }
                 }
                 if (Chance(0.3f)) stand = Any(0.6f, 1.8f);
@@ -392,7 +399,7 @@ namespace Moon.Sim
         void Follow(float dt, bool knows, float far)
         {
             var me = Me;
-            var nav = Nav.One;
+            var nav = Nav.Of(sim.Place);
             if (at >= path.Count) { if (knows) { Walk(last - me.Pos, 0.7f); Face(last + Vector3.up * 1.2f, 5f, dt); } return; }
             Vector3 to = nav.Spots[path[at]], off = to - me.Pos;
             float flat = new Vector2(off.x, off.z).magnitude;
@@ -409,7 +416,8 @@ namespace Moon.Sim
             Vector3 ahead = nav.Spots[path[Mathf.Min(at + 3, path.Count - 1)]];
             if (lostFor < 0.5f) Face(Other.Chest, 8f, dt);
             else Look(Mathf.Atan2(ahead.x - me.Pos.x, ahead.z - me.Pos.z) * Mathf.Rad2Deg, Mathf.Clamp((ahead.y - me.Pos.y) * 6f, -30f, 30f), 5f, dt);
-            Walk(off, 1f);
+            // Over an edge and nearly there: it just falls. Going back for the last bit it would take hold of the edge again.
+            if (how != Nav.How.Down || me.Mode != Mode.Air || flat > 0.9f) Walk(off, 1f);
 
             bool close = knows && far < 13f && me.Calm > 3f && sneaky && !(lostFor < 0.6f && Watched());
             pad.Sneak = close && far < 7f && how == Nav.How.Walk && me.Mode == Mode.Ground;
@@ -448,7 +456,7 @@ namespace Moon.Sim
             for (int s = 0; s < 2 && toolWait <= 0f; s++)
             {
                 if (me.Left[s] <= 0 || me.Mode != Mode.Ground || me.Act != Act.None) continue;
-                bool now = me.Kit[s] == Tool.Double && me.Calm > 3f && lostFor > 3f && Nav.One.Inside[Nav.One.Nearest(me.Pos)] && Chance(0.01f)
+                bool now = me.Kit[s] == Tool.Double && me.Calm > 3f && lostFor > 3f && Nav.Of(sim.Place).Inside[Nav.Of(sim.Place).Nearest(me.Pos)] && Chance(0.01f)
                            || me.Kit[s] == Tool.Caltrops && (fleeFor > 0f || lostFor > 4f && Chance(0.002f))
                            || me.Kit[s] == Tool.Firecrackers && knows && far > 7f && far < 14f && lostFor > 0.8f && Chance(0.01f);
                 if (!now) continue;

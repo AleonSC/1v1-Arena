@@ -36,6 +36,8 @@ namespace Moon
         static float Ease(float t) { t = Mathf.Clamp01(t); return t * t * (3f - 2f * t); }
         static float Part(float t, float from, float upTo) => Mathf.Clamp01((t - from) / Mathf.Max(upTo - from, 1e-4f));
 
+        Village place;
+
         /// <summary>It got a blow from somewhere. way: seen from the body.</summary>
         public void Knock(Vector3 way, float hard) { knockSpeed += new Vector2(way.z, way.x) * (hard * 9f); }
         /// <summary>The next jump goes head over heels.</summary>
@@ -43,6 +45,7 @@ namespace Moon
 
         public void Update(Figure f, World world, float dt)
         {
+            place = world.Place;
             Follow(f, dt);
             to.Whole = Quaternion.identity; to.Shift = Vector3.zero; to.Both = 0f; to.Stow = 0f; to.Apart = f.Kit.Weapon == Weapon.Bo ? 0.45f : -0.14f;
             to.KneeL = V(-0.22f, 0f, 1f); to.KneeR = V(0.22f, 0f, 1f); to.TurnL = E(0f, -14f); to.TurnR = E(0f, 14f);
@@ -337,7 +340,7 @@ namespace Moon
 
         int Balancing(Figure f)
         {
-            var line = f.LineOn >= 0 && f.LineOn < Village.Place.Lines.Count ? Village.Place.Lines[f.LineOn] : null;
+            var line = f.LineOn >= 0 && f.LineOn < place.Lines.Count ? place.Lines[f.LineOn] : null;
             float sway = Mathf.Sin(clock * 2.1f) * 0.6f + Mathf.Sin(clock * 3.7f) * 0.4f;
             if (line != null && line.Perch && speed < 0.7f)
             {
@@ -517,7 +520,7 @@ namespace Moon
         void Balance(Figure f, Weapon w)
         {
             float sway = Mathf.Sin(clock * 2.1f) * 0.06f + Mathf.Sin(clock * 3.7f) * 0.04f;
-            var line = f.LineOn >= 0 && f.LineOn < Village.Place.Lines.Count ? Village.Place.Lines[f.LineOn] : null;
+            var line = f.LineOn >= 0 && f.LineOn < place.Lines.Count ? place.Lines[f.LineOn] : null;
             if (w == Weapon.Bo && (line == null || !line.Perch))
             {
                 // Across it, like a rope walker's pole
