@@ -1,5 +1,5 @@
 // Runs a race of Apex Rush and writes down what its view shows at some moments, for press.js.
-//   dotnet run -c Release -- <circuit 0-4> <folder> <width> <height> <who looks: 0, 1, -1 both> <seconds, or lane:metres> ...
+//   dotnet run -c Release -- <circuit 0-4> <folder> <width> <height> <who looks: 0 or 1> <seconds, or lane:metres> ...
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -50,13 +50,13 @@ static class Press
         }
         void Picture(string name)
         {
-            CarPose me = race.Cars[Math.Max(0, GameManager.Who)].pose;
+            CarPose me = race.Cars[GameManager.Who].pose;
             UI.Drawn.Clear();
             view.DrawHud(now);
             foreach (var camera in Cameras())
             {
                 int who = camera.GetComponent<PlayerView>().Player;
-                if (GameManager.ViewportFor(who).HasValue) Shoot(camera, name + (GameManager.Who < 0 ? "-" + who : ""), $"t {t:F1} lane {me.lane} s {track.Wrap(me.progress):F0}");
+                if (GameManager.ViewportFor(who).HasValue) Shoot(camera, name, $"t {t:F1} lane {me.lane} s {track.Wrap(me.progress):F0}");
             }
         }
         foreach (float at in wanted.Where(w => !w.Contains(':')).Select(float.Parse).OrderBy(w => w))

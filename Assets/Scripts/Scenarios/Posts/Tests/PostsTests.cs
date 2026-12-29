@@ -3,6 +3,7 @@ using System.Linq;
 using NUnit.Framework;
 using Posts.Sim;
 using UnityEngine;
+using RangeAttribute = NUnit.Framework.RangeAttribute;
 
 namespace Posts.Tests
 {

@@ -51,13 +51,8 @@ public partial class GameManager
     /// <summary>The row that somebody goes to who has looked for a game.</summary>
     int FirstFound => tvSearch != "" && tvList.Length > 0 ? 1 : 0;
 
-    /// <summary>Rounds of it that whoever plays at this machine has won.</summary>
-    int WinsOf(int game)
-    {
-        int n = 0;
-        for (int slot = 0; slot < (rival == Rival.Friend ? 2 : 1); slot++) n += profiles[slot].Record.Of(Need.Win, ScenarioTypes[game].Name);
-        return n;
-    }
+    /// <summary>Rounds of it that you have won.</summary>
+    int WinsOf(int game) => profile.Record.Of(Need.Win, ScenarioTypes[game].Name);
 
     /// <summary>Every frame in the room: the menu begins with all the games, and with the one they were on last.</summary>
     void FindStep(bool on)
@@ -138,7 +133,7 @@ public partial class GameManager
         // The box takes the mouse itself: that also puts the cursor where they click.
         if (works && click && e.button < 2 && FindArea.Contains(e.mousePosition))
         {
-            int p = e.button == 1 && rival == Rival.Friend ? 1 : Me;
+            int p = Me;
             tvTypist = tvLead = p;
             tvSpeller = -1;
             tvOn[p] = FindArea;
@@ -149,7 +144,7 @@ public partial class GameManager
         for (int p = 0; p < Party.Most && works; p++)
         {
             if ((go >> p & 1) == 0) continue;
-            if (Controls.OnPadAs(Devices(p))) { StartSpelling(p); break; }
+            if (Controls.OnPad) { StartSpelling(p); break; }
             tvTypist = p;
             tvTyped = Time.unscaledTime + 0.25f;
             UI.StartTyping();
@@ -210,7 +205,7 @@ public partial class GameManager
     string FindHint()
     {
         string Key(string name) => UI.Colored(name, Pixel.Gold);
-        if (tvSpeller >= 0) return $"{Key("Up / down")} other letter   {Key("Right")} next   {Key("Left")} back   {Key(Controls.OnPadAs(Devices(tvSpeller)) ? "A" : Devices(tvSpeller) == 1 ? "Enter" : "Space")} done";
+        if (tvSpeller >= 0) return $"{Key("Up / down")} other letter   {Key("Right")} next   {Key("Left")} back   {Key(Controls.OnPad ? "A" : "Space")} done";
         return Looking ? $"Type a name, then press {Key("Enter")}" : null;
     }
 }

@@ -61,15 +61,12 @@ namespace Fall
                     o.Close = Mathf.MoveTowards(o.Close, 0f, dt * 1.5f);
                 }
             }
-            int shown = 0;
             for (int p = 0; p < 2; p++)
             {
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
-                shown++;
                 Draw(s, new Rect(part.Value.x * UI.W, 0f, part.Value.width * UI.W, UI.H), p);
             }
-            if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3f, 0f, 6f, UI.H), new Color(0.02f, 0.02f, 0.03f, 1f));
         }
 
         void Draw(FallState s, Rect v, int p)
@@ -86,7 +83,7 @@ namespace Fall
             if (foe.Holds >= 0) Mark(s, v, p, foe.At + Vector3.up * 2.6f, "ARMED", Red);
             Overhead(s, v, p, me);
             Middle(s, v, p, me, foe, o);
-            if (o.NewsLeft > 0f) UI.Text(new Rect(v.x, 232f, v.width, 46f), o.News, v.width < 1000f ? 25 : 30, UI.Alpha(o.NewsColor, Mathf.Clamp01(o.NewsLeft * 3f)), TextAnchor.MiddleCenter, true, 2);
+            if (o.NewsLeft > 0f) UI.Text(new Rect(v.x, 232f, v.width, 46f), o.News, 30, UI.Alpha(o.NewsColor, Mathf.Clamp01(o.NewsLeft * 3f)), TextAnchor.MiddleCenter, true, 2);
             Map(s, new Rect(v.x + 26f, UI.H - 262f, 208f, 208f), p, me, foe, o);
             Moves(new Rect(v.xMax - 26f - 224f, UI.H - 142f, 224f, 88f), p, me);
         }
@@ -125,7 +122,7 @@ namespace Fall
         void Middle(FallState s, Rect v, int p, Runner me, Runner foe, Own o)
         {
             var mid = new Vector2(v.center.x, UI.H / 2f);
-            string hit = Controls.Say(p, "[Click]", "[Enter]", "[RT]"), aim = Controls.Say(p, "[Right click]", "[O]", "[LT]");
+            string hit = Controls.Say("[Click]", "[RT]"), aim = Controls.Say("[Right click]", "[LT]");
             var to = foe.Chest - me.Eye;
             bool close = !foe.Dead && to.magnitude < Rules.ShoveReach + 0.3f && Vector3.Dot(to.normalized, me.Look) > 0.8f;
             if (close) UI.Circle(mid, 15f, UI.Alpha(Red, 0.3f));
@@ -141,7 +138,7 @@ namespace Fall
             else if (close && me.ShoveWait <= 0f) say = hit + " shove";
             if (say != "")
             {
-                int size = v.width < 1000f ? 20 : 23;
+                int size = 23;
                 float wide = UI.Measure(say, size, true) + 36f;
                 UI.Panel(new Rect(v.center.x - wide * 0.5f, UI.H - 211f, wide, 40f), Ink);
                 UI.Text(new Rect(v.x, UI.H - 208f, v.width, 34f), say, size, color, TextAnchor.MiddleCenter, true, 1);
@@ -251,7 +248,7 @@ namespace Fall
             if (over < 0.45f) return;
             float a = Mathf.Clamp01((over - 0.45f) * 4f);
             UI.Vignette(v, won ? new Color(0.02f, 0.08f, 0.10f, 0.5f * a) : new Color(0.03f, 0.03f, 0.04f, 0.8f * a));
-            UI.Text(new Rect(v.x, 180f, v.width, 100f), draw ? "BOTH FLATTENED" : won ? "LAST ONE STANDING" : "FLATTENED", v.width < 1000f ? 54 : 80, UI.Alpha(won ? Gold : draw ? Color.white : Red, a), TextAnchor.MiddleCenter, true, 4);
+            UI.Text(new Rect(v.x, 180f, v.width, 100f), draw ? "BOTH FLATTENED" : won ? "LAST ONE STANDING" : "FLATTENED", 80, UI.Alpha(won ? Gold : draw ? Color.white : Red, a), TextAnchor.MiddleCenter, true, 4);
             string rowsSaid = s.Lines == 1 ? "1 row" : s.Lines + " rows";
             UI.Text(new Rect(v.x, 272f, v.width, 44f), Clock(s.Time) + "  ·  level " + s.Level + "  ·  " + rowsSaid + " cleared", 28, UI.Alpha(Color.white, a), TextAnchor.MiddleCenter, true, 2);
         }

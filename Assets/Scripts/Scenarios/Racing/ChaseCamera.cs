@@ -85,7 +85,7 @@ namespace Racing
             kick = Mathf.Max(0, kick - dt * 2.5f);
             distance = CarView.Damp(distance, (car.boosting ? 7.3f : 6.0f + speed01 * 0.7f) + kick * 1.6f, 4f, dt);
             float wide = 60f + 24f * speed01 * speed01 + (car.boosting ? 12f : 0f) + kick * 6f;
-            if (Camera.aspect < 1.2f) wide += 8f; // half a screen
+            if (Camera.aspect < 1.2f) wide += 8f; // a narrow window
             fov = CarView.Damp(fov, wide, 5f, dt);
 
             Aim(track, pose, out Vector3 position, out Vector3 target);

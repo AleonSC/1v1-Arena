@@ -5,7 +5,7 @@ namespace Hockey.Sim
 {
     /// <summary>
     /// Plays a Rink in real time and says where to draw things between two of its steps. The view needs nothing else, and can't tell
-    /// a Host (also for two on one machine, or a bot) from a Guest.
+    /// a Host (also against a bot) from a Guest.
     /// </summary>
     public abstract class Runner
     {

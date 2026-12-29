@@ -26,10 +26,10 @@ public class EyeSpy : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Turn the island", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Move the glass", "[Mouse]", "[I] [J] [K] [L]", "[Right stick]"),
-            new Briefing.Binding("Pick what's under it", "[Click] or [F]", "[Enter]", "[RT]"),
-            new Briefing.Binding("Look closely", "Hold [Right click] or [E]", "Hold [O]", "Hold [LT]"),
+            new Briefing.Binding("Turn the island", "[W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Move the glass", "[Mouse]", "[Right stick]"),
+            new Briefing.Binding("Pick what's under it", "[Click] or [F]", "[RT]"),
+            new Briefing.Binding("Look closely", "Hold [Right click] or [E]", "Hold [LT]"),
         },
     };
     public override float TimeLimit => Rules.Seconds;
@@ -132,8 +132,7 @@ public class EyeSpy : Scenario
     /// <summary>One player at this machine.</summary>
     void Act(int p, FpsInput f, float dt)
     {
-        bool keys = Controls.OnPad(p) || p == 1 && !Controls.SoloMachine; // no mouse
-        lens[p].Read(f.Move, f.Look, f.Aim, keys, dt);
+        lens[p].Read(f.Move, f.Look, f.Aim, Controls.OnPad, dt);
         bool press = f.Fire && !held[p];
         held[p] = f.Fire;
         if (!press || hunt.Over || hunt.Wait[p] > 0f || !view.Ready) return;

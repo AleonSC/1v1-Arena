@@ -61,5 +61,5 @@ public static class UI
 public static class Controls
 {
     public static bool Pad;
-    public static string Say(int player, string first, string second, string pad) => Pad ? pad : GameManager.Who >= 0 || player == 0 ? first : second;
+    public static string Say(string keys, string pad) => Pad ? pad : keys;
 }

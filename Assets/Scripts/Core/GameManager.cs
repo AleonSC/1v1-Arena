@@ -12,7 +12,7 @@ using UnityEngine;
 /// both players facing off (GameManager.FaceOff.cs).
 ///
 /// Modes, for as long as a match runs:
-///   Local  — both players on one keyboard, or one against the bot.
+///   Local  — one player against the bot.
 ///   Host   — this machine runs the game as Player 1; Player 2 sits at another one (on the same network, or over Tailscale).
 ///   Client — this machine is Player 2, or only watches; it shows whatever the host streams (see NetSession / Mirror).
 /// Online, up to four people share a living room, and two of these matches can run at once: see GameManager.Lobby.cs.
@@ -137,22 +137,13 @@ public partial class GameManager : MonoBehaviour
     List<string> hostAddresses;
 
     /// <summary>
-    /// Where a player's first-person view goes on THIS machine (normalized viewport), or null if not shown.
-    /// Local: side-by-side split screen. Vs bot / host: Player 1 full screen. Joiner: Player 2 full screen. Spectators: whoever they look at.
+    /// Where a player's camera draws on this machine: the whole screen for whoever plays here, null for the other one.
+    /// Vs bot / host: Player 1. Joiner: Player 2. Spectators: whoever they look at.
     /// </summary>
-    public static Rect? ViewportFor(int player)
-    {
-        var mode = NetSession.Mode;
-        bool shown = mode == NetSession.Role.Client ? player == NetSession.Eyes
-                   : mode == NetSession.Role.Host || Bot.Active ? player == 0
-                   : true;
-        if (!shown) return null;
-        if (mode != NetSession.Role.Offline || Bot.Active) return new Rect(0, 0, 1, 1);
-        return new Rect(player * 0.5f, 0, 0.5f, 1);
-    }
+    public static Rect? ViewportFor(int player) => player == LocalPlayer ? new Rect(0, 0, 1, 1) : (Rect?)null;
 
-    /// <summary>The only human on this machine: 0, or 1 for the joiner. -1 when both players share it. For spectators, whoever they look at.</summary>
-    public static int LocalPlayer => !Controls.SoloMachine ? -1 : NetSession.Mode == NetSession.Role.Client ? NetSession.Eyes : 0;
+    /// <summary>The only human on this machine: 0, or 1 for the joiner. For spectators, whoever they look at.</summary>
+    public static int LocalPlayer => NetSession.Mode == NetSession.Role.Client ? NetSession.Eyes : 0;
 
     bool IsClient => NetSession.Mode == NetSession.Role.Client;
     bool IsHost => NetSession.Mode == NetSession.Role.Host;
@@ -220,7 +211,7 @@ public partial class GameManager : MonoBehaviour
         winScore = Mathf.Clamp(PlayerPrefs.GetInt("winScore", winScore), MinWinScore, MaxWinScore);
         wildcards = PlayerPrefs.GetInt("wildcards", 1) != 0;
         gameSort = (Den.Sim.GameSort)Mathf.Clamp(PlayerPrefs.GetInt("gameSort", 0), 0, Den.Sim.GameList.Sorts.Length - 1);
-        LoadProfiles();
+        LoadProfile();
     }
 
     static void SaveSettings()
@@ -704,7 +695,7 @@ public partial class GameManager : MonoBehaviour
         UI.Blocks(board, "-", 40, Pixel.Mist);
         if (!(Bot.Active && champ == 1)) Pixel.Say(new Rect(0, h * 0.47f + 122f, w, 50), "Prize money: " + Den.Sim.Catalogue.Money(Prize), 47, Pixel.Gold);
         if (phaseTimer <= 0f && Pixel.Tick(1.2f))
-            Pixel.Say(new Rect(0, h * 0.66f, w, 50), NetSession.Watching ? $"They may want a rematch  ·  {PauseKey} to get up" : $"Press {(Controls.OnPadAs(-1) ? "A" : "Space or Enter")} for a rematch  ·  {PauseKey} for the living room", 47, Color.white);
+            Pixel.Say(new Rect(0, h * 0.66f, w, 50), NetSession.Watching ? $"They may want a rematch  ·  {PauseKey} to get up" : $"Press {(Controls.OnPad ? "A" : "Space or Enter")} for a rematch  ·  {PauseKey} for the living room", 47, Color.white);
     }
 
     static string Dots() => new string('.', 1 + (int)(Time.unscaledTime * 2f) % 3);

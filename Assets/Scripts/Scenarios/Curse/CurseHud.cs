@@ -44,23 +44,20 @@ namespace Cursed
                 missed -= dt;
                 for (int i = 0; i < 2; i++) { left[i] -= dt; flash[i] = Mathf.MoveTowards(flash[i], 0f, dt * 1.5f); }
             }
-            bool both = GameManager.ViewportFor(0).HasValue && GameManager.ViewportFor(1).HasValue;
             for (int p = 0; p < 2; p++)
             {
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
                 var v = new Rect(part.Value.x * UI.W, 0f, part.Value.width * UI.W, UI.H);
                 if (s.Outcome != 0) Ending(s, v, p);
-                else Draw(s, v, p, both);
+                else Draw(s, v, p);
             }
             Grain();
-            if (both) UI.Fill(new Rect(UI.W / 2f - 3f, 0f, 6f, UI.H), Color.black);
         }
 
-        /// <summary>half: it's one of two next to each other, with the scoreboard over the inner top corners.</summary>
-        void Draw(CurseState s, Rect v, int p, bool half)
+        void Draw(CurseState s, Rect v, int p)
         {
-            bool cursed = s.Holder == p, right = half && v.x > 0f;
+            bool cursed = s.Holder == p;
             CurseState.Body me = s.Bodies[p], rival = s.Bodies[1 - p];
             var mid = new Vector2(v.center.x, UI.H / 2f);
             var ink = cursed ? Blue : Pale;
@@ -74,41 +71,41 @@ namespace Cursed
             float way = Mathf.DeltaAngle(me.Yaw, CurseSim.Bearing(s.It - me.At));
             if (cursed && s.Gap < 9f && s.Pause <= 0f && (Mathf.Abs(way) > 30f || !House.Sees(me.At, s.It, s.Shut))) UI.HurtArc(mid, way, Mathf.InverseLerp(9f, 3f, s.Gap));
 
-            // The outer top corner: who they are, and the way to the other one.
+            // The top left corner: who they are, and the way to the other one.
             const float edge = 50f, wide = 560f;
-            var side = right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
-            float x = right ? v.xMax - edge - wide : v.x + edge;
-            Write(new Rect(x, 28f, wide, 76f), cursed ? "CURSED" : "SAFE", half ? 65 : 75, ink, side);
+            var side = TextAnchor.MiddleLeft;
+            float x = v.x + edge;
+            Write(new Rect(x, 28f, wide, 76f), cursed ? "CURSED" : "SAFE", 75, ink, side);
             if (cursed)
             {
                 string far = "RIVAL " + Mathf.RoundToInt((rival.At - me.At).magnitude) + " M";
-                float text = right ? x + wide - UI.MeasurePixels(far, 47) : x + 48f;
-                Write(new Rect(right ? x : text, 102f, right ? wide : wide - 48f, 50f), far, 47, Blue, side);
-                Arrow(new Vector2(right ? text - 34f : x + 18f, 129f), Mathf.DeltaAngle(me.Yaw, CurseSim.Bearing(rival.At - me.At)));
+                float text = x + 48f;
+                Write(new Rect(text, 102f, wide - 48f, 50f), far, 47, Blue, side);
+                Arrow(new Vector2(x + 18f, 129f), Mathf.DeltaAngle(me.Yaw, CurseSim.Bearing(rival.At - me.At)));
             }
 
-            // What the clock says: at the top right, or below in the outer corner if there's no room for it there.
+            // What the clock says: at the top right.
             int c = Mathf.Max(0, Mathf.CeilToInt(s.Clock));
             bool low = c <= 10;
-            var at = half ? side : TextAnchor.MiddleRight;
-            float cx = half ? x : v.xMax - edge - wide, cy = half ? UI.H - 134f : 28f;
-            Write(new Rect(cx, cy, wide, 66f), c == 0 ? "AM 12:00:00" : $"PM 11:{59 - (c - 1) / 60:00}:{(60 - c % 60) % 60:00}", half ? 56 : 65, low ? Red : Pale, at);
-            Write(new Rect(cx, cy + (half ? 58f : 74f), wide, 50f), c == 0 ? "NOV 1 1995" : "OCT 31 1995", half ? 37 : 47, Pale, at);
+            var at = TextAnchor.MiddleRight;
+            float cx = v.xMax - edge - wide, cy = 28f;
+            Write(new Rect(cx, cy, wide, 66f), c == 0 ? "AM 12:00:00" : $"PM 11:{59 - (c - 1) / 60:00}:{(60 - c % 60) % 60:00}", 65, low ? Red : Pale, at);
+            Write(new Rect(cx, cy + 74f, wide, 50f), c == 0 ? "NOV 1 1995" : "OCT 31 1995", 47, Pale, at);
             if (low) Write(new Rect(v.x, 320f, v.width, 170f), c.ToString(), 168, UI.Alpha(Red, 0.3f + 0.5f * (s.Clock % 1f)), TextAnchor.MiddleCenter);
 
             // The bottom corner: what they can do.
-            float y = UI.H - (half ? 200f : 94f);
+            float y = UI.H - 94f;
             if (cursed)
             {
                 float ready = 1f - Mathf.Max(me.LungeWait / Rules.LungeWait, me.Miss / Rules.MissTime);
                 bool safe = rival.Safe > 0f, can = ready >= 0.999f && !safe;
-                Write(new Rect(x, y, wide, 50f), safe ? "THEY'RE SAFE FOR " + Mathf.CeilToInt(rival.Safe) : Key(p, "CLICK", "ENTER", "RT", can) + "LUNGE", 47, UI.Alpha(Pale, can || safe ? 1f : 0.45f), side);
-                if (!can) Gauge(new Rect(right ? x + wide - 240f : x, y + 50f, 240f, 8f), safe ? rival.Safe / Rules.SafeTime : ready, Pale);
+                Write(new Rect(x, y, wide, 50f), safe ? "THEY'RE SAFE FOR " + Mathf.CeilToInt(rival.Safe) : Key("CLICK", "RT", can) + "LUNGE", 47, UI.Alpha(Pale, can || safe ? 1f : 0.45f), side);
+                if (!can) Gauge(new Rect(x, y + 50f, 240f, 8f), safe ? rival.Safe / Rules.SafeTime : ready, Pale);
             }
             else if (me.Safe > 0f)
             {
                 Write(new Rect(x, y, wide, 50f), "CAN'T BE CURSED FOR " + Mathf.CeilToInt(me.Safe), 47, Pale, side);
-                Gauge(new Rect(right ? x + wide - 240f : x, y + 50f, 240f, 8f), me.Safe / Rules.SafeTime, Pale);
+                Gauge(new Rect(x, y + 50f, 240f, 8f), me.Safe / Rules.SafeTime, Pale);
             }
 
             // The middle: doors, and an arm that caught nothing.
@@ -118,10 +115,10 @@ namespace Cursed
                 Write(new Rect(v.x, mid.y + 130f, v.width, 50f), "BREAKING THROUGH", 47, Pale, TextAnchor.MiddleCenter);
                 Gauge(new Rect(mid.x - 150f, mid.y + 184f, 300f, 14f), me.Push, Pale);
             }
-            else if (me.Slam >= 0) Write(new Rect(v.x, mid.y + 92f, v.width, 50f), Key(p, "SPACE", "RIGHT SHIFT", "A", true) + "SLAM THE DOOR", 47, Pale, TextAnchor.MiddleCenter);
+            else if (me.Slam >= 0) Write(new Rect(v.x, mid.y + 92f, v.width, 50f), Key("SPACE", "A", true) + "SLAM THE DOOR", 47, Pale, TextAnchor.MiddleCenter);
 
             if (left[p] <= 0f && s.Time < 5f) Tell(p, cursed ? "Something is walking towards you." : "It walks towards them.", cursed ? "Only you can see it." : "Don't let them touch you.", 5f - s.Time);
-            if (left[p] > 0f) Subtitles(v, said[p], then[p], Mathf.Clamp01(left[p] * 3f), half ? 200f : 0f);
+            if (left[p] > 0f) Subtitles(v, said[p], then[p], Mathf.Clamp01(left[p] * 3f), 0f);
         }
 
         void Ending(CurseState s, Rect v, int p)
@@ -138,7 +135,7 @@ namespace Cursed
 
         // ---------------------------------------------------------------- how it's written
 
-        static string Key(int p, string first, string second, string pad, bool can) => "<color=#" + ColorUtility.ToHtmlStringRGB(can ? UI.Accent : Pale) + ">[" + Controls.Say(p, first, second, pad) + "]</color>  ";
+        static string Key(string keys, string pad, bool can) => "<color=#" + ColorUtility.ToHtmlStringRGB(can ? UI.Accent : Pale) + ">[" + Controls.Say(keys, pad) + "]</color>  ";
 
         static void Write(Rect r, string text, int size, Color c, TextAnchor align)
         {

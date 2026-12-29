@@ -29,9 +29,9 @@ public class RainbowsEnd : Scenario
         Controls = new[]
         {
             Briefing.Look, Briefing.Move,
-            new Briefing.Binding("Jump, lunge", "[Space]", "[Right Shift]", "[A]"),
-            new Briefing.Binding("Hold tight", "Hold [Click]", "Hold [Enter]", "Hold [RT]"),
-            new Briefing.Binding("Watch rival", "Hold [Right click]", "Hold [O]", "Hold [LT]"),
+            new Briefing.Binding("Jump, lunge", "[Space]", "[A]"),
+            new Briefing.Binding("Hold tight", "Hold [Click]", "Hold [RT]"),
+            new Briefing.Binding("Watch rival", "Hold [Right click]", "Hold [LT]"),
         },
     };
     public override bool UsesMouse => true;

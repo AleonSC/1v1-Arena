@@ -1,5 +1,5 @@
 // Turns what a camera sees into a horror film from around 1930, seen through a projector, and prints the game's words on it.
-// Scripts/Scenarios/NightFilm.cs runs it on both players' cameras in Until Sunrise.
+// Scripts/Scenarios/NightFilm.cs runs it on the players' cameras in Until Sunrise.
 Shader "Hidden/Night Film"
 {
     Properties { _MainTex ("Light", 2D) = "black" {} }

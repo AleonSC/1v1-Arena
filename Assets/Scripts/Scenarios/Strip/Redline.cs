@@ -25,9 +25,7 @@ public class Redline : Scenario
             ("Start", "Tap with the three yellow lights, then shift up on green. Not before!"),
             ("Miss or mash", "And you lose power."),
         },
-        Controls = GameManager.LocalPlayer < 0
-            ? new[] { new Briefing.Binding("Gas", "[Space]", "[Enter]", "[RT]"), new Briefing.Binding("Shift up, shift down", "[W] [S]", "[Up] [Down]", "[Left stick]") }
-            : new[] { new Briefing.Binding("Gas", "[Space]", "[Space]", "[RT]"), new Briefing.Binding("Shift up, shift down", "[W] [S]", "[W] [S]", "[Left stick]") },
+        Controls = new[] { new Briefing.Binding("Gas", "[Space]", "[RT]"), new Briefing.Binding("Shift up, shift down", "[W] [S]", "[Left stick]") },
     };
 
     /// <summary>Only there so that the clock has something to count from: the match ends by itself, see Rules.MostRuns.</summary>

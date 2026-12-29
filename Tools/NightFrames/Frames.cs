@@ -56,7 +56,6 @@ static class Frames
         new Scene { Name = "leader", Who = 0, Prey = new[] { -7.2f, 0.4f, -96f, 2f }, Hunter = new[] { 14f, 14f, 80f, 0f }, Night = 0f, Leader = 2.72f },
         new Scene { Name = "card", Who = 0, Prey = new[] { 16.6f, 16.6f, 225f, 0f }, Hunter = new[] { -16.6f, -16.6f, 45f, 0f }, Night = 0.0085f, Seconds = 1f },
         new Scene { Name = "cardmonster", Who = 1, Prey = new[] { 16.6f, 16.6f, 225f, 0f }, Hunter = new[] { -16.6f, -16.6f, 45f, 0f }, Night = 0.0085f, Seconds = 1f },
-        new Scene { Name = "split", Who = -1, Monster = 0, Prey = new[] { -7.2f, 0.4f, -96f, 2f }, Hunter = new[] { -16.6f, -0.9f, 80f, 0f }, Hunts = Go(0.35f), Night = 0.42f, First = Carry },
         new Scene { Name = "snared", Who = 1, Hunter = new[] { 2.4f, 16f, 180f, -8f }, Prey = new[] { 2.5f, 10f, 182f, 0f }, Runs = Go(1f), Night = 0.5f, Ago = 0.5f, Seconds = 0.9f, Then = (g, p, m) => { g.PlaceTrap(NightTrap.Kind.Bear, m.Feet); } },
         new Scene { Name = "wall", Who = 0, Prey = new[] { 0f, -16f, 0f, 4f }, Hunter = new[] { 14f, 14f, 80f, 0f }, Night = 0.2f, First = Carry },
         new Scene { Name = "graves", Who = 0, Prey = new[] { 6.6f, -5.4f, 118f, 0f }, Hunter = new[] { 13.5f, -10.2f, 300f, 0f }, Night = 0.15f, First = Carry },

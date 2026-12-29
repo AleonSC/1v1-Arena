@@ -28,14 +28,8 @@ namespace Push
             PushSounds.Prepare();
         }
 
-        /// <summary>On which side something at this end is heard: with both players at one screen, on their half of it.</summary>
-        static float Side(int who, float x)
-        {
-            var part = GameManager.ViewportFor(who);
-            if (part.HasValue && part.Value.width < 0.9f) return who == 0 ? -0.4f : 0.4f;
-            bool blue = GameManager.ViewportFor(1).HasValue && !GameManager.ViewportFor(0).HasValue;
-            return Mathf.Clamp(x / Rules.HalfWide, -1f, 1f) * (blue ? -0.6f : 0.6f);
-        }
+        /// <summary>On which side something there is heard.</summary>
+        static float Side(float x) => Mathf.Clamp(x / Rules.HalfWide, -1f, 1f) * (GameManager.LocalPlayer == 1 ? -0.6f : 0.6f);
 
         void Say(Noise what, float volume, float pitch = 1f, float side = 0f)
         {
@@ -51,7 +45,7 @@ namespace Push
         public void Happen(Scene s, Sim.Event e)
         {
             int who = Mathf.Clamp(e.Who, 0, 1);
-            float side = Side(who, e.At.x), own = who == 0 ? 1f : 1.06f;
+            float side = Side(e.At.x), own = who == 0 ? 1f : 1.06f;
             // Only for the one it is about, on whichever screen they have
             void Tell(Noise what, float volume, float pitch = 1f) { if (GameManager.ViewportFor(who).HasValue) Say(what, volume, pitch, side); }
             switch (e.Kind)
@@ -68,7 +62,7 @@ namespace Push
                 case Ev.Magnet: Say(Noise.Magnet, 0.7f, own, side); break;
                 case Ev.Tilt: Say(Noise.Tilt, 0.85f, own, side); break;
                 case Ev.Big: Say(Noise.Shot, 0.9f, 0.45f, side); Say(Noise.Thud, 0.6f, 1.25f, side); break;
-                case Ev.Flat: Say(Noise.Flat, 0.8f, 1f, Side(who, e.At.x)); break;
+                case Ev.Flat: Say(Noise.Flat, 0.8f, 1f, Side(e.At.x)); break;
                 case Ev.Empty: case Ev.NotYet: Tell(Noise.No, 0.5f, e.Kind == Ev.Empty ? 0.8f : 1f); break;
                 case Ev.Rush: Say(Noise.Rush, 0.85f); break;
                 case Ev.Edge: Say(Noise.Edge, 0.6f); break;
@@ -86,7 +80,7 @@ namespace Push
             dings = 0.045f;
             int[] scale = { 0, 2, 4, 7, 9 };
             int k = Mathf.Min(n, 15) - 1;
-            Say(Noise.Tray, 0.45f, Mathf.Pow(2f, (scale[k % 5] + 12 * (k / 5)) / 24f), Side(who, 0f));
+            Say(Noise.Tray, 0.45f, Mathf.Pow(2f, (scale[k % 5] + 12 * (k / 5)) / 24f), Side(0f));
         }
 
         public void Draw(Scene s, bool started, float dt)

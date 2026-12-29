@@ -80,7 +80,7 @@ namespace Claim
             return p.z > 0.5f;
         }
 
-        static string Key(int player, string first, string second, string pad) => Controls.OnPad(player) ? pad : Controls.Say(Controls.SoloMachine || player == 0 ? first : second);
+        static string Key(string keys, string pad) => Controls.Say(keys, pad);
 
         static void Shout(Rect r, float y, string s, Color c, int size, float speed = 20f) => UI.Text(new Rect(r.x, y, r.width, size * 1.4f), s, Mathf.RoundToInt(size * (1f + 0.05f * UI.Pulse(speed))), Color.Lerp(c, Color.white, 0.45f * UI.Pulse(speed)), TextAnchor.MiddleCenter, true, 3);
 
@@ -100,10 +100,7 @@ namespace Claim
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
                 var r = new Rect(part.Value.x * w, 0f, part.Value.width * w, UI.H);
-                GUI.BeginGroup(r); // so that nothing of one player's reaches into the other's half
                 DrawOwn(d, view, p, new Rect(0f, 0f, r.width, r.height), r.x, open);
-                GUI.EndGroup();
-                if (part.Value.x > 0f) UI.Fill(new Rect(r.x - 2f, 0f, 4f, UI.H), Color.black);
             }
             DrawSilos(d, view, w);
         }
@@ -145,7 +142,6 @@ namespace Claim
         {
             var me = d.M[p];
             var eye = view.Eye(p);
-            bool narrow = r.width < 1200f;
             float hurt = Mathf.Clamp01(1f - view.SinceHurt[p] / 0.4f) * 0.3f, hot = me.Awake && me.Heat > 0.4f ? (me.Heat - 0.4f) * (0.5f + 0.3f * UI.Pulse(12f)) : 0f;
             if (hurt > 0f || hot > 0f) UI.Vignette(r, new Color(0.95f, 0.22f, 0.03f, Mathf.Max(hurt, hot)));
             if (open && !d.Over)
@@ -155,11 +151,11 @@ namespace Claim
                 else
                 {
                     UI.Fill(r, new Color(0f, 0f, 0f, 0.28f));
-                    UI.Text(new Rect(r.x, 400f, r.width, 90f), "SUIT DOWN", narrow ? 58 : 76, UI.Danger, TextAnchor.MiddleCenter, true, 4);
+                    UI.Text(new Rect(r.x, 400f, r.width, 90f), "SUIT DOWN", 76, UI.Danger, TextAnchor.MiddleCenter, true, 4);
                     Bar(new Rect(r.center.x - 130f, 500f, 260f, 14f), 1f - me.Dazed / Rules.DazedFor, Sky);
                 }
             }
-            if (open) { Pops(d, view, p, r, narrow); Dials(d, view, p, r); }
+            if (open) { Pops(d, view, p, r); Dials(d, view, p, r); }
         }
 
         /// <summary>What the cutter points at, and how far it is through.</summary>
@@ -168,7 +164,7 @@ namespace Claim
             var me = d.M[p];
             var at = r.center;
             string says = null; float through = 0f; var c = Color.white; bool takes = false;
-            string cut = Key(p, "click", "Enter", "RT"), draw = Key(p, "right click", "O", "LT");
+            string cut = Key("click", "RT"), draw = Key("right click", "LT");
             switch (me.Target)
             {
                 case Aim.Vein:
@@ -282,11 +278,11 @@ namespace Claim
         }
 
         /// <summary>What has just gone well, or wrong.</summary>
-        void Pops(Dig d, ClaimView view, int p, Rect r, bool narrow)
+        void Pops(Dig d, ClaimView view, int p, Rect r)
         {
             void Pop(float t, float life, string s, Color c, int size, float y) => UI.Text(new Rect(r.x, y, r.width, size * 1.4f), s, Mathf.RoundToInt(size * (1f + 0.5f * Mathf.Exp(-t * 14f))), UI.Alpha(c, Mathf.Clamp01((life - t) * 3f)), TextAnchor.MiddleCenter, true, 3);
-            int big = narrow ? 44 : 56;
-            if (d.Over) { if (d.Winner == p) UI.Text(new Rect(r.x, 236f, r.width, 110f), "CLAIM STAKED!", narrow ? 66 : 90, ClaimLook.Gold, TextAnchor.MiddleCenter, true, 4); return; }
+            int big = 56;
+            if (d.Over) { if (d.Winner == p) UI.Text(new Rect(r.x, 236f, r.width, 110f), "CLAIM STAKED!", 90, ClaimLook.Gold, TextAnchor.MiddleCenter, true, 4); return; }
             if (view.SinceBank[p] < 1.6f) Pop(view.SinceBank[p], 1.6f, "+" + view.Banked[p], ClaimLook.Gold, big + 12, 262f);
             else if (view.SinceBooby[p] < 1.9f) Pop(view.SinceBooby[p], 1.9f, "THEY TOOK THE BAIT!", ClaimLook.Gold, big, 262f);
             else if (view.SinceSpill[p] < 1.9f) Pop(view.SinceSpill[p], 1.9f, "SILO OPEN!  " + view.Spilled[p] + " OUT", ClaimLook.Gold, big, 262f);
@@ -306,7 +302,7 @@ namespace Claim
             bool plain = fuel[p] > 52f; // dark letters while the bar is behind all of them
             UI.Fill(new Rect(x, y, wide, 20f), Back);
             UI.Fill(new Rect(x, y, wide * fuel[p] / 100f, 20f), me.Fuel < 14f ? UI.Danger : me.Boosting ? Color.white : Sky);
-            UI.Text(new Rect(x + 8f, y, wide, 20f), "BOOST  (" + Key(p, "Space", "R Shift", "A") + ")", 14, plain ? new Color(0.03f, 0.08f, 0.12f, 0.9f) : Color.white, TextAnchor.MiddleLeft, true, plain ? 0 : 1);
+            UI.Text(new Rect(x + 8f, y, wide, 20f), "BOOST  (" + Key("Space", "A") + ")", 14, plain ? new Color(0.03f, 0.08f, 0.12f, 0.9f) : Color.white, TextAnchor.MiddleLeft, true, plain ? 0 : 1);
             UI.Fill(new Rect(x, y + 32f, wide, 20f), Back);
             UI.Fill(new Rect(x, y + 32f, wide * Mathf.Clamp01(me.Awake ? me.Heat : 1f), 20f), !me.Awake || me.Heat > 0.6f ? Color.Lerp(UI.Danger, Color.white, 0.4f * UI.Pulse(14f)) : Hot);
             UI.Text(new Rect(x + 8f, y + 32f, wide, 20f), me.Awake ? me.Safe > 0f ? "SUIT  can't be hurt" : "SUIT HEAT" : "SUIT DOWN", 14, Color.white, TextAnchor.MiddleLeft, true, 1);
@@ -336,7 +332,7 @@ namespace Claim
                 if (k == me.Charges) { float up = 50f * (1f - Mathf.Clamp01(me.ChargeIn / Rules.ChargeEvery)); UI.Fill(new Rect(at.x - 22f, at.y + 25f - up, 44f, up), new Color(1f, 1f, 1f, 0.14f)); }
                 Put(bomb, at, 21f, full ? Color.white : new Color(1f, 1f, 1f, 0.2f));
             }
-            UI.Text(new Rect(start - 20f, y - 40f, bombs + 32f, 24f), Key(p, "R", "U", "X"), 17, me.Charges > 0 ? Color.white : UI.Muted, TextAnchor.MiddleCenter, true, 2);
+            UI.Text(new Rect(start - 20f, y - 40f, bombs + 32f, 24f), Key("R", "X"), 17, me.Charges > 0 ? Color.white : UI.Muted, TextAnchor.MiddleCenter, true, 2);
         }
     }
 }

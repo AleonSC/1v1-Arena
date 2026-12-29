@@ -186,8 +186,6 @@ namespace Mart
         {
             var e = eyes[p];
             var c = s.Shoppers[p];
-            var part = GameManager.ViewportFor(p);
-            bool narrow = part.HasValue && part.Value.width < 0.9f;
             if (!e.Set) { e.Set = true; e.Yaw = c.Yaw; e.Near = 9f; }
             e.Fast = Ease(e.Fast, c.Riding ? 1f : 0f, 3f, dt);
             e.Yaw += Mathf.DeltaAngle(e.Yaw, c.Yaw) * (1f - Mathf.Exp(-(c.Silly > 0f ? 2.5f : 6.5f) * dt));
@@ -195,7 +193,7 @@ namespace Mart
             float end = Mathf.SmoothStep(0f, 1f, e.End), yaw = e.Yaw + 164f * end;
             Vector3 way = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
             Vector2 body = c.Body;
-            float want = Mathf.Lerp((narrow ? 2.95f : 2.75f) + 0.35f * e.Fast, 2.5f, end), most = want;
+            float want = Mathf.Lerp(2.75f + 0.35f * e.Fast, 2.5f, end), most = want;
             // Not through the outer walls; and quicker up to them than away from them again.
             const float gap = 0.22f;
             if (way.x > 1e-3f) most = Mathf.Min(most, (body.x + Shop.Wide - gap) / way.x); else if (way.x < -1e-3f) most = Mathf.Min(most, (body.x - Shop.Wide + gap) / way.x);
@@ -208,7 +206,7 @@ namespace Mart
             var t = e.Cam.transform;
             t.position = from;
             t.rotation = Quaternion.LookRotation(at - from);
-            e.Cam.fieldOfView = Mathf.Lerp((narrow ? 66f : 60f) + 9f * e.Fast, 48f, end);
+            e.Cam.fieldOfView = Mathf.Lerp(60f + 9f * e.Fast, 48f, end);
             e.Post.Rush = 0.42f * e.Fast * (1f - end);
             sound.Ear(p, from, yaw);
         }

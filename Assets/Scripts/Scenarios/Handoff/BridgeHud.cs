@@ -13,11 +13,10 @@ namespace Bridge
         readonly float[] pop = new float[2];
         readonly int[] picks = new int[2];
 
-        /// <summary>viewer: whose machine this is, -1 if both play on it, -2 if nobody does.</summary>
+        /// <summary>viewer: whose machine this is, or -1 if nobody plays on it.</summary>
         public BridgeHud(int viewer, Camera camera) { this.viewer = viewer; this.camera = camera; }
 
-        bool Plays(int p) => viewer == -1 || viewer == p;
-        /// <summary>Only somebody who has a screen to themselves is shown what they've picked.</summary>
+        /// <summary>Nobody is shown what the other one has picked.</summary>
         bool Shown(int p) => viewer == p;
 
         public void Update(Deal deal, float dt)
@@ -73,10 +72,10 @@ namespace Bridge
 
         // ---------------------------------------------------------------- each player's own corner
 
-        string Key(int p, int which)
+        static string Key(int which)
         {
-            if (Controls.OnPad(p)) return new[] { "LEFT", "RIGHT", "UP", "DOWN", "A" }[which];
-            return Controls.Say((viewer == -1 && p == 1 ? new[] { "LEFT", "RIGHT", "UP", "DOWN", "ENTER" } : new[] { "A", "D", "W", "S", "SPACE" })[which]);
+            if (Controls.OnPad) return new[] { "LEFT", "RIGHT", "UP", "DOWN", "A" }[which];
+            return Controls.Say(new[] { "A", "D", "W", "S", "SPACE" }[which]);
         }
 
         /// <summary>A key and what it does. Returns where the next one goes.</summary>
@@ -96,12 +95,12 @@ namespace Bridge
         void Panel(Deal deal, int p, float k)
         {
             ref var s = ref deal.Sides[p];
-            bool plays = Plays(p), shown = Shown(p);
-            float wide = 640f * k, high = (plays ? 224f : 76f) * k, margin = 32f;
+            bool shown = Shown(p);
+            float wide = 640f * k, high = (shown ? 224f : 76f) * k, margin = 32f;
             // Online, the corner below says who you are.
-            float under = viewer == -1 ? margin : 56f;
+            const float under = 56f;
             var r = new Rect(p == 0 ? margin : UI.W - margin - wide, UI.H - under - high, wide, high);
-            if (!plays) { r.width = wide = 430f * k; if (p == 1) r.x = UI.W - margin - wide; }
+            if (!shown) { r.width = wide = 430f * k; if (p == 1) r.x = UI.W - margin - wide; }
             var c = Make.PlayerColors[p];
             UI.Panel(r, Ink);
             UI.Panel(new Rect(p == 0 ? r.x : r.xMax - 8f, r.y, 8f, r.height), c);
@@ -111,9 +110,9 @@ namespace Bridge
             UI.Text(new Rect(x, y, room, 42f * k), Make.PlayerName(p), Px(30f, k), Color.Lerp(c, White, 0.35f), TextAnchor.MiddleLeft, true, 2);
             string state = s.Ready ? "READY" : s.Picks == 0 ? "hasn't picked" : "has picked";
             UI.Text(new Rect(x, y, room, 42f * k), state, Px(s.Ready ? 30f : 24f, k), s.Ready ? Color.Lerp(Gold, White, UI.Pulse(5f) * 0.4f) : Color.Lerp(s.Picks == 0 ? Pale : White, Gold, pop[p]), TextAnchor.MiddleRight, true, 2);
-            if (!plays) return;
+            if (!shown) return;
 
-            // The two cases. With both players at one screen neither lights up, whatever was pressed.
+            // The two cases. Only your own lights up.
             float each = (room - 14f * k) / 2f, top = y + 52f * k, tall = 76f * k;
             for (int i = 0; i < 2; i++)
             {
@@ -125,13 +124,13 @@ namespace Bridge
                 UI.Panel(card, on || !shown ? paint : UI.Alpha(paint, 0.38f));
                 Suitcase(new Vector2(card.x + 48f * k, card.center.y), 27f * k, full, on || !shown ? 1f : 0.45f);
                 UI.Text(new Rect(card.x + 90f * k, card.y + 6f * k, card.width - 96f * k, 40f * k), full ? "FULL" : "EMPTY", Px(33f, k), UI.Alpha(White, on || !shown ? 1f : 0.55f), TextAnchor.MiddleLeft, true, 2);
-                UI.Text(new Rect(card.x + 90f * k, card.y + 41f * k, card.width - 96f * k, 28f * k), Key(p, i) + (on ? "  ·  your pick" : ""), Px(20f, k), UI.Alpha(on ? Gold : White, on || !shown ? 0.95f : 0.6f), TextAnchor.MiddleLeft, true, 1);
+                UI.Text(new Rect(card.x + 90f * k, card.y + 41f * k, card.width - 96f * k, 28f * k), Key(i) + (on ? "  ·  your pick" : ""), Px(20f, k), UI.Alpha(on ? Gold : White, on || !shown ? 0.95f : 0.6f), TextAnchor.MiddleLeft, true, 1);
             }
             y = top + tall + 22f * k;
             bool may = s.Ago >= Rules.SayEvery;
-            x = Cap(x, y, Key(p, 2), "Promise", k, may ? 1f : 0.45f);
-            x = Cap(x, y, Key(p, 3), "Doubt", k, may ? 1f : 0.45f);
-            Cap(x, y, Key(p, 4), s.Ready ? "Not ready" : "Ready", k, deal.LastCall ? 0.35f : 1f);
+            x = Cap(x, y, Key(2), "Promise", k, may ? 1f : 0.45f);
+            x = Cap(x, y, Key(3), "Doubt", k, may ? 1f : 0.45f);
+            Cap(x, y, Key(4), s.Ready ? "Not ready" : "Ready", k, deal.LastCall ? 0.35f : 1f);
         }
 
         /// <summary>A little briefcase: with gold in it, or with nothing.</summary>

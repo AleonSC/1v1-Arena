@@ -42,7 +42,7 @@ namespace Aces
                 float far = to.magnitude, loud = 1f / (1f + far / reach * (far / reach));
                 if (loud <= best) continue;
                 best = loud;
-                side = part.Value.width < 0.9f ? (part.Value.x > 0f ? 0.45f : -0.45f) : 0.7f * Vector3.Dot(eye.right, to) / Mathf.Max(20f, far);
+                side = 0.7f * Vector3.Dot(eye.right, to) / Mathf.Max(20f, far);
             }
             return best;
         }

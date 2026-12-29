@@ -49,8 +49,6 @@ namespace Fold
             for (int i = 0; i < shots.Length; i++) shots[i] = Add(host, false);
         }
 
-        float Side(int p) => viewer >= 0 ? 0f : p == 0 ? -0.4f : 0.4f;
-
         void Shot(FoldNoise n, float volume, float pan = 0f, float pitch = 1f, float spread = 0.03f)
         {
             var clip = FoldSounds.Get(n);
@@ -63,30 +61,30 @@ namespace Fold
             s.Play();
         }
 
-        /// <summary>watched: whose plane is on this screen, or -1 for both.</summary>
+        /// <summary>watched: whose plane is on this screen.</summary>
         public void React(Game game, Moment m, int watched)
         {
-            float pan = m.Who < 0 ? 0f : Side(m.Who), near = m.Who < 0 || watched < 0 || watched == m.Who ? 1f : 0.3f;
+            float near = m.Who < 0 || watched == m.Who ? 1f : 0.3f;
             switch (m.Kind)
             {
-                case Happening.Moved: Shot(FoldNoise.Move, 0.28f * near, pan, 1f + 0.06f * m.What, 0f); break;
-                case Happening.Changed: Shot(FoldNoise.Fold1 + vary++ % 3, 0.65f * near, pan, 1f, 0.08f); break;
-                case Happening.Done: Shot(FoldNoise.Done, 0.5f, pan, m.Who == 0 ? 1f : 0.89f, 0f); break;
-                case Happening.Undone: Shot(FoldNoise.Undone, 0.4f, pan, m.Who == 0 ? 1f : 0.89f, 0f); break;
+                case Happening.Moved: Shot(FoldNoise.Move, 0.28f * near, 0f, 1f + 0.06f * m.What, 0f); break;
+                case Happening.Changed: Shot(FoldNoise.Fold1 + vary++ % 3, 0.65f * near, 0f, 1f, 0.08f); break;
+                case Happening.Done: Shot(FoldNoise.Done, 0.5f, 0f, m.Who == 0 ? 1f : 0.89f, 0f); break;
+                case Happening.Undone: Shot(FoldNoise.Undone, 0.4f, 0f, m.Who == 0 ? 1f : 0.89f, 0f); break;
                 case Happening.Opened: if ((int)m.What == (int)Phase.Air) Shot(FoldNoise.Open, 0.75f, 0f, 1f, 0f); break;
-                case Happening.Winding: Shot(FoldNoise.Draw, 0.35f * near, pan); break;
-                case Happening.Thrown: Shot(FoldNoise.Throw, (0.4f + 0.45f * m.What) * near, pan, 0.85f + 0.3f * m.What); break;
-                case Happening.Blown: Shot(FoldNoise.Gust, 0.75f * near, pan, 1f, 0.08f); break;
-                case Happening.Breathless: if (near == 1f) Shot(FoldNoise.Empty, 0.4f, pan); break;
-                case Happening.Bumped: Shot(FoldNoise.Bump, Mathf.Clamp01(0.45f + 0.06f * m.What) * near, pan); break;
+                case Happening.Winding: Shot(FoldNoise.Draw, 0.35f * near); break;
+                case Happening.Thrown: Shot(FoldNoise.Throw, (0.4f + 0.45f * m.What) * near, 0f, 0.85f + 0.3f * m.What); break;
+                case Happening.Blown: Shot(FoldNoise.Gust, 0.75f * near, 0f, 1f, 0.08f); break;
+                case Happening.Breathless: if (near == 1f) Shot(FoldNoise.Empty, 0.4f); break;
+                case Happening.Bumped: Shot(FoldNoise.Bump, Mathf.Clamp01(0.45f + 0.06f * m.What) * near); break;
                 case Happening.Landed:
-                    Shot(game.Planes[m.Who].Ground == Ground.Water ? FoldNoise.Splash : FoldNoise.Land, 0.7f * near, pan);
-                    if (game.Score(m.Who).Mark > 0) { Shot(FoldNoise.Mark, 0.8f, pan, game.Score(m.Who).Ring ? 1.12f : 1f, 0f); duck = 0.7f; }
+                    Shot(game.Planes[m.Who].Ground == Ground.Water ? FoldNoise.Splash : FoldNoise.Land, 0.7f * near);
+                    if (game.Score(m.Who).Mark > 0) { Shot(FoldNoise.Mark, 0.8f, 0f, game.Score(m.Who).Ring ? 1.12f : 1f, 0f); duck = 0.7f; }
                     break;
-                case Happening.Loop: case Happening.Roll: Shot(FoldNoise.Trick, 0.55f * near, pan, 1f, 0f); break;
-                case Happening.Shave: Shot(FoldNoise.Shave, 0.6f * near, pan); break;
+                case Happening.Loop: case Happening.Roll: Shot(FoldNoise.Trick, 0.55f * near, 0f, 1f, 0f); break;
+                case Happening.Shave: Shot(FoldNoise.Shave, 0.6f * near); break;
                 case Happening.Counted: Shot((int)m.What == Score.Rows ? FoldNoise.Total : FoldNoise.Count, 0.7f, 0f, 1f + 0.06f * m.What, 0f); break;
-                case Happening.Won: Shot(FoldNoise.Total, 0.6f); Shot(viewer >= 0 && m.Who != viewer ? FoldNoise.Lost : FoldNoise.Won, 0.85f, 0f, 1f, 0f); duck = 1f; break;
+                case Happening.Won: Shot(FoldNoise.Total, 0.6f); Shot(m.Who != viewer ? FoldNoise.Lost : FoldNoise.Won, 0.85f, 0f, 1f, 0f); duck = 1f; break;
             }
         }
 
@@ -102,10 +100,10 @@ namespace Fold
             for (int p = 0; p < 2; p++)
             {
                 ref var plane = ref game.Planes[p];
-                bool flies = air && plane.State == State.Fly, here = watched < 0 || watched == p;
+                bool flies = air && plane.State == State.Fly, here = watched == p;
                 float through = flies ? (plane.Body.Vel - game.Wind.Feel(plane.Body.At, game.WindTime, false).Move).magnitude : 0f, turns = plane.Body.Spin.magnitude;
-                rush[p].Set(flies && here ? Mathf.Clamp01(through / 42f) * 0.5f * master : 0f, 0.65f + through / 46f, Side(p));
-                flutter[p].Set(flies && here ? Mathf.Clamp01((turns - 2.5f) / 9f + plane.Body.Bent * 0.25f * Mathf.Clamp01(through / 20f)) * 0.45f * master : 0f, 0.8f + Mathf.Min(1f, turns / 14f), Side(p));
+                rush[p].Set(flies && here ? Mathf.Clamp01(through / 42f) * 0.5f * master : 0f, 0.65f + through / 46f);
+                flutter[p].Set(flies && here ? Mathf.Clamp01((turns - 2.5f) / 9f + plane.Body.Bent * 0.25f * Mathf.Clamp01(through / 20f)) * 0.45f * master : 0f, 0.8f + Mathf.Min(1f, turns / 14f));
                 if (flies && here) high = Mathf.Min(high, plane.Body.At.y / Rules.Floor);
             }
             wind.Set((0.10f + 0.20f * hard) * Mathf.Lerp(0.5f, 1f, high) * master, 0.85f + 0.3f * hard);

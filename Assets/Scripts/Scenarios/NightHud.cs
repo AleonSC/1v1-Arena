@@ -21,19 +21,17 @@ public static class NightHud
 
     // ---------------------------------------------------------------- one player's film
 
-    /// <summary>A whole frame: for each player on this machine, what they see and how frayed the film is.</summary>
+    /// <summary>A whole frame: what the player on this machine sees, and how frayed the film is.</summary>
     public static void Draw(float[] d)
     {
         if (d[Outcome] == 0f) endedAt = -1f;
         else if (endedAt < 0f) endedAt = Time.unscaledTime;
         bool drawing = NightFilm.Print(true);
-        int shown = 0;
         for (int i = 0; i < 2; i++)
         {
             NightFilm.Set(i, MoodOf(d, i == (int)d[Monster]));
             var view = GameManager.ViewportFor(i);
             if (!view.HasValue || !drawing) continue;
-            shown++;
             var half = new Rect(view.Value.x * UI.W, 0, view.Value.width * UI.W, UI.H);
             if (d[Outcome] != 0f) DrawEnd(d, half, i == (int)d[Monster]);
             else
@@ -43,9 +41,7 @@ public static class NightHud
                 DrawCard(half, d[Night] * UntilSunrise.NightSeconds, i == (int)d[Monster]);
             }
         }
-        if (!drawing) return;
-        NightFilm.Printed();
-        if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3, 0, 6, UI.H), new Color(0.02f, 0.02f, 0.02f));
+        if (drawing) NightFilm.Printed();
     }
 
     /// <summary>The strip before the film: three, two, one.</summary>
@@ -253,7 +249,7 @@ public static class NightHud
 
     // ---------------------------------------------------------------- letters
 
-    /// <summary>How much smaller wide words get in half a screen.</summary>
+    /// <summary>How much smaller wide words get on a narrow screen.</summary>
     static float Fitting(Rect half) => Mathf.Min(1f, half.width / 1500f);
 
     static void Note(Rect half, float y, string text)

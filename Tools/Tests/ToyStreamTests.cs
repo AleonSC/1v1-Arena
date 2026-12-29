@@ -2,6 +2,7 @@ using NUnit.Framework;
 using Toys;
 using Toys.Sim;
 using UnityEngine;
+using RangeAttribute = NUnit.Framework.RangeAttribute;
 
 /// <summary>Floor War over the line: what the joiner draws from is what happened at the host's, wherever they fight.</summary>
 public class ToyStreamTests

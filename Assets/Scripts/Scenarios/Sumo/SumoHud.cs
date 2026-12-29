@@ -105,10 +105,10 @@ namespace Sumo
             for (int i = 0; i < order.Length; i++)
             {
                 var move = order[i];
-                // Your own choice lights up, but only on a screen that's yours alone. Afterwards, the one that won the beat
+                // Your own choice lights up. Afterwards, the one that won the beat
                 int lit = -1;
                 if (h.Showing) { if (h.Won >= 0 && move == (h.Won == 0 ? did0 : did1)) lit = h.Won; }
-                else if (me >= 0 && move == Of(h.Will[me])) lit = me;
+                else if (move == Of(h.Will[me])) lit = me;
                 Choice(new Rect(bar.x + i * (wide + gap), r.y + 148f, wide, 134f), move, h.Axis, me, lit, h.Showing);
             }
         }
@@ -123,9 +123,7 @@ namespace Sumo
             var ink = UI.Alpha(Ink, a);
             UI.Title(new Rect(r.x, r.y + 9f, r.width, 34f), names[(int)move], 26, lit >= 0 ? SumoMarks.Players[lit] : ink);
             if (move == Move.Brace) UI.Text(new Rect(r.x, r.y + 47f, r.width, 36f), "press nothing", 24, ink, TextAnchor.MiddleCenter, true, 0);
-            else if (me >= 0) UI.Text(new Rect(r.x, r.y + 47f, r.width, 36f), How(me, move, axis), 24, ink, TextAnchor.MiddleCenter, true, 0);
-            else // both on one screen: a line for each
-                for (int p = 0; p < 2; p++) UI.Text(new Rect(r.x, r.y + 41f + 26f * p, r.width, 26f), How(p, move, axis), 21, UI.Alpha(SumoMarks.Players[p], a), TextAnchor.MiddleCenter, true, 0);
+            else UI.Text(new Rect(r.x, r.y + 47f, r.width, 36f), How(me, move, axis), 24, ink, TextAnchor.MiddleCenter, true, 0);
             UI.Note(new Rect(r.x, r.y + 97f, r.width, 28f), "beats " + names[(int)Loser(move)].ToLower(), 21, UI.Alpha(Ink, 0.75f * a), TextAnchor.MiddleCenter);
         }
 
@@ -135,11 +133,11 @@ namespace Sumo
         /// <summary>"hold D": the very key that points at their rival.</summary>
         static string How(int p, Move move, Vector2 axis)
         {
-            bool pad = Controls.OnPad(p), first = Controls.SoloMachine || p == 0;
-            if (move == Move.Yank) return "tap " + (pad ? "A" : Controls.Say(first ? "SPACE" : "ENTER"));
+            bool pad = Controls.OnPad;
+            if (move == Move.Yank) return "tap " + (pad ? "A" : Controls.Say("SPACE"));
             var way = p == 0 ? axis : -axis;
             int i = Mathf.Abs(way.x) >= Mathf.Abs(way.y) ? way.x < 0f ? 0 : 1 : way.y > 0f ? 2 : 3;
-            string key = (pad || !first ? new[] { "LEFT", "RIGHT", "UP", "DOWN" } : new[] { "A", "D", "W", "S" })[i];
+            string key = (pad ? new[] { "LEFT", "RIGHT", "UP", "DOWN" } : new[] { "A", "D", "W", "S" })[i];
             return "hold " + (pad ? key : Controls.Say(key));
         }
     }

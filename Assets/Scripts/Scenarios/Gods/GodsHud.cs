@@ -43,11 +43,11 @@ namespace Gods
             return p.z > 0.1f;
         }
 
-        static string Key(int player, string first, string second, string pad) => Controls.OnPad(player) ? pad : Controls.Say(Controls.SoloMachine || player == 0 ? first : second);
-        static string Use(int p) => Key(p, "CLICK", "ENTER", "RT");
-        static string Cool(int p) => Key(p, "R CLICK", "O", "LT");
-        static string Speak(int p) => Key(p, "SPACE", "R SHIFT", "A");
-        static string Spin(int p) => Key(p, "WASD", "ARROWS", "L STICK");
+        static string Key(string keys, string pad) => Controls.Say(keys, pad);
+        static string Use => Key("CLICK", "RT");
+        static string Cool => Key("R CLICK", "LT");
+        static string Speak => Key("SPACE", "A");
+        static string Spin => Key("WASD", "L STICK");
 
         /// <summary>A line on a dark strip, just as long as it is.</summary>
         static void Say(float x, float y, string text, int size, Color c, float back = 0.72f)
@@ -86,10 +86,7 @@ namespace Gods
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
                 var r = new Rect(part.Value.x * w, 0f, part.Value.width * w, UI.H);
-                GUI.BeginGroup(r); // so that nothing of one player's reaches into the other's half
                 if (open) Own(c, view, p, r.width, r.x);
-                GUI.EndGroup();
-                if (part.Value.x > 0f) UI.Fill(new Rect(r.x - 3f, 0f, 6f, UI.H), Color.black);
             }
         }
 
@@ -151,7 +148,7 @@ namespace Gods
             {
                 float beat = Pixel.Tick(0.16f) ? 46f : 38f;
                 Bracket(mid, beat, 6f, Color.white);
-                Say(mid.x, mid.y + 60f, "[" + Use(p) + "] CATCH IT", 37, Pixel.Tick(0.2f) ? Color.white : Gold, 0.8f);
+                Say(mid.x, mid.y + 60f, "[" + Use + "] CATCH IT", 37, Pixel.Tick(0.2f) ? Color.white : Gold, 0.8f);
                 return;
             }
             UI.Fill(new Rect(mid.x - 5f, mid.y - 5f, 10f, 10f), new Color(0f, 0f, 0f, 0.55f));
@@ -204,10 +201,10 @@ namespace Gods
                     if (costs > 0f) UI.Pixels(new Rect(r.x + 14f, r.y + 5f, r.width - 28f, 32f), costs.ToString("0"), 28, can ? Gold : Bad, TextAnchor.MiddleRight);
                     UI.Pixels(new Rect(r.x + 14f, r.y + 38f, r.width - 28f, 28f), (slow ? "HOLD " : "") + key, 28, Dull, TextAnchor.MiddleLeft);
                 }
-                if (own) { One(0, Use(p), "SUN", 0f, Act.Sun, true); One(1, Cool(p), "RAIN", 0f, Act.Rain, true); One(2, Speak(p), "GOOD IDEA", Rules.GoodCosts, Act.Good, true); }
-                else { One(0, Use(p), g.Ember > 0 ? "THROW IT BACK" : "METEOR", c.MeteorCost(p), Act.None, false); One(1, Cool(p), "ICE AGE", Rules.IceCosts, Act.Ice, true); One(2, Speak(p), "BAD IDEA", Rules.BadCosts, Act.Bad, true); }
+                if (own) { One(0, Use, "SUN", 0f, Act.Sun, true); One(1, Cool, "RAIN", 0f, Act.Rain, true); One(2, Speak, "GOOD IDEA", Rules.GoodCosts, Act.Good, true); }
+                else { One(0, Use, g.Ember > 0 ? "THROW IT BACK" : "METEOR", c.MeteorCost(p), Act.None, false); One(1, Cool, "ICE AGE", Rules.IceCosts, Act.Ice, true); One(2, Speak, "BAD IDEA", Rules.BadCosts, Act.Bad, true); }
             }
-            string hint = told < 9f ? "[" + Spin(p) + "] TURN YOUR PLANET" : told < 18f ? "KEEP IT GREEN: SUN AND RAIN" : told < 27f && !theirs ? "LOOK UP TO GET AT THEIRS" : null;
+            string hint = told < 9f ? "[" + Spin + "] TURN YOUR PLANET" : told < 18f ? "KEEP IT GREEN: SUN AND RAIN" : told < 27f && !theirs ? "LOOK UP TO GET AT THEIRS" : null;
             if (hint != null) Say(w / 2f, UI.H - 244f, hint, 28, Gold, 0.6f);
         }
 

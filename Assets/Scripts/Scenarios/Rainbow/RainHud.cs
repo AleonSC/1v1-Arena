@@ -50,7 +50,6 @@ namespace Rainbow
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
                 var r = new Rect(part.Value.x * w, 0f, part.Value.width * w, UI.H);
-                if (part.Value.x > 0f) UI.Fill(new Rect(r.x - 2f, 0f, 4f, UI.H), Color.black);
                 if (s.Outcome == 0) Own(s, p, r);
             }
             for (int p = 0; p < 2; p++) Purse(s, p, w);

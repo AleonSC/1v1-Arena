@@ -56,14 +56,11 @@ namespace Cats
                 lastTime = now;
                 for (int i = 0; i < 2; i++) { news[i].Left -= dt; bump[i] = Mathf.MoveTowards(bump[i], 0f, dt * 2.5f); }
             }
-            int shown = 0;
             for (int p = 0; p < 2; p++)
             {
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
-                shown++;
                 var v = new Rect(part.Value.x * UI.W, 0f, part.Value.width * UI.W, UI.H);
-                bool right = part.Value.x > 0f;
                 if (s.Over) { Speech(s, v, p, above); Ending(s, v, p); }
                 else
                 {
@@ -71,20 +68,19 @@ namespace Cats
                     Speech(s, v, p, above);
                     Deliver(s, v, p, above);
                     Hints(s, v, p);
-                    Tools(s, v, p, right);
+                    Tools(s, v, p);
                     var line = news[p];
-                    if (line.Left > 0f) UI.Text(new Rect(v.x, 196f, v.width, 50f), line.What, v.width < 1000f ? 30 : 36, UI.Alpha(line.Color, Mathf.Clamp01(line.Left * 2.5f)), TextAnchor.MiddleCenter, true, 3);
+                    if (line.Left > 0f) UI.Text(new Rect(v.x, 196f, v.width, 50f), line.What, 36, UI.Alpha(line.Color, Mathf.Clamp01(line.Left * 2.5f)), TextAnchor.MiddleCenter, true, 3);
                 }
-                Score(s, v, p, right);
+                Score(s, v, p);
             }
-            if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3f, 0f, 6f, UI.H), new Color(0.05f, 0.03f, 0.02f, 1f));
         }
 
-        /// <summary>In the outer top corner: both cats' gifts, the player's own first.</summary>
-        void Score(CatsState s, Rect v, int p, bool right)
+        /// <summary>In the top left corner: both cats' gifts, the player's own first.</summary>
+        void Score(CatsState s, Rect v, int p)
         {
             const float wide = 362f;
-            float x = right ? v.xMax - wide - 26f : v.x + 26f;
+            float x = v.x + 26f;
             Row(s, new Rect(x, 22f, wide, 78f), p, true);
             Row(s, new Rect(x, 106f, wide, 44f), 1 - p, false);
         }
@@ -197,7 +193,7 @@ namespace Cats
         static void Hints(CatsState s, Rect v, int p)
         {
             var me = s.Cats[p];
-            string fire = Controls.Say(p, "CLICK", "ENTER", "RT");
+            string fire = Controls.Say("CLICK", "RT");
             string what = null;
             if (me.Doing == Doing.Stun) what = null;
             else if (GiftSim.Wading(me)) what = "WET!  ·  fish from the edge with a " + UI.Colored("swat", Gold);
@@ -240,18 +236,18 @@ namespace Cats
         }
 
         /// <summary>What the cat can do, and how long until it can do it again.</summary>
-        static void Tools(CatsState s, Rect v, int p, bool right)
+        static void Tools(CatsState s, Rect v, int p)
         {
             var c = s.Cats[p];
             const float size = 88f, gap = 12f;
             var all = new[]
             {
-                ("POUNCE", Controls.Say(p, "CLICK", "ENTER", "RT"), c.Carry >= 0 ? 0f : c.Doing == Doing.Wind ? c.Wind : 1f, c.Doing == Doing.Wind),
-                ("SWAT", Controls.Say(p, "R CLICK", "O", "LT"), 1f - c.SwatWait / Rules.SwatWait, c.Swat >= 0f),
-                ("SNEAK", Controls.Say(p, "C", "H", "B"), 1f, c.Sneaking),
-                ("MEOW", Controls.Say(p, "R", "U", "X"), 1f - c.MeowWait / Rules.MeowWait, false),
+                ("POUNCE", Controls.Say("CLICK", "RT"), c.Carry >= 0 ? 0f : c.Doing == Doing.Wind ? c.Wind : 1f, c.Doing == Doing.Wind),
+                ("SWAT", Controls.Say("R CLICK", "LT"), 1f - c.SwatWait / Rules.SwatWait, c.Swat >= 0f),
+                ("SNEAK", Controls.Say("C", "B"), 1f, c.Sneaking),
+                ("MEOW", Controls.Say("R", "X"), 1f - c.MeowWait / Rules.MeowWait, false),
             };
-            float x = right ? v.x + 30f : v.xMax - 30f - all.Length * (size + gap) + gap, y = UI.H - 126f;
+            float x = v.xMax - 30f - all.Length * (size + gap) + gap, y = UI.H - 126f;
             for (int i = 0; i < all.Length; i++)
             {
                 var (name, key, ready, on) = all[i];
@@ -271,7 +267,7 @@ namespace Cats
             string what = draw ? "BOTH SPOILED ROTTEN" : good ? "BEST CAT" : "SECOND-BEST CAT";
             string more = draw ? "She'll need a bigger bin" : good ? "All she ever wanted was " + s.Cats[p].Gifts + (s.Cats[p].Gifts == 1 ? " gift" : " gifts") + " like that" : "Knock something off a shelf, that'll show them";
             UI.Vignette(v, good || draw ? new Color(0.20f, 0.10f, 0f, 0.45f) : new Color(0.10f, 0.08f, 0.20f, 0.6f));
-            UI.Text(new Rect(v.x, 172f, v.width, 96f), what, v.width < 1000f ? 52 : 78, good || draw ? Gold : new Color(0.80f, 0.85f, 1f), TextAnchor.MiddleCenter, true, 4);
+            UI.Text(new Rect(v.x, 172f, v.width, 96f), what, 78, good || draw ? Gold : new Color(0.80f, 0.85f, 1f), TextAnchor.MiddleCenter, true, 4);
             UI.Text(new Rect(v.x, 262f, v.width, 44f), more, 28, Color.white, TextAnchor.MiddleCenter, true, 2);
         }
     }

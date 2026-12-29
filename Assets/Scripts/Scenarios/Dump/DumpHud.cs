@@ -69,15 +69,12 @@ namespace Dump
                 }
             }
             if (banana == null) banana = Resources.Load<Texture2D>("Dump/Banana");
-            int shown = 0;
             for (int p = 0; p < 2; p++)
             {
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
-                shown++;
                 Draw(s, new Rect(part.Value.x * UI.W, 0f, part.Value.width * UI.W, UI.H), p);
             }
-            if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3f, 0f, 6f, UI.H), new Color(0.02f, 0.02f, 0.03f, 1f));
         }
 
         void Fruit(Vector2 at, float size, Color c) { if (banana != null) UI.Image(new Rect(at.x - size / 2f, at.y - size / 2f, size, size), banana, c); else UI.Circle(at, size * 0.3f, c); }
@@ -95,7 +92,7 @@ namespace Dump
             if (!me.Busy) Hands(s, v, p, me, foe, o);
             if (o.NewsLeft > 0f) UI.Text(new Rect(v.x, 232f, v.width, 46f), o.News, 28, UI.Alpha(o.NewsColor, Mathf.Clamp01(o.NewsLeft * 3f)), TextAnchor.MiddleCenter, true, 2);
 
-            float wide = v.width < 1000f ? 262f : 300f;
+            float wide = 300f;
             Tally(new Rect(v.x + 26f, UI.H - 150f, wide, 112f), me, "YOU", Make.PlayerColors[p], o.Hurt, s.HasBanana(p));
             Tally(new Rect(v.xMax - 26f - wide, UI.H - 150f, wide, 112f), foe, Make.PlayerName(1 - p).ToUpperInvariant(), Make.PlayerColors[1 - p], o.Fresh, s.HasBanana(1 - p));
         }
@@ -122,7 +119,7 @@ namespace Dump
 
         void Hands(DumpState s, Rect v, int p, Diver me, Diver foe, Own o)
         {
-            string grab = Controls.Say(p, "[Right click]", "[O]", "[LT]"), hit = Controls.Say(p, "[Click]", "[Enter]", "[RT]");
+            string grab = Controls.Say("[Right click]", "[LT]"), hit = Controls.Say("[Click]", "[RT]");
             var mid = new Vector2(v.center.x, UI.H / 2f);
             int near = s.Near[p];
             bool thing = near >= 0 && near < s.Kinds.Length, fruit = thing && s.Kinds[near] == Kind.Banana, close = s.On[p] != Limb.None;
@@ -155,7 +152,7 @@ namespace Dump
             else if (me.Item >= 0) what = me.Wind > 0f ? "Let go to throw" : "Hold " + hit + " to aim the " + Junk.Of(s.Kinds[me.Item]).Name;
             else if (close) what = "Hold " + grab + " grab them   " + hit + " punch their " + Name(s.On[p]);
             else if (thing) { what = "Hold " + grab + "  " + Junk.Of(s.Kinds[near]).Name; if (fruit) color = Gold; }
-            if (what != "") UI.Text(new Rect(v.x, UI.H - 208f, v.width, 34f), what, v.width < 1000f ? 19 : 21, color, TextAnchor.MiddleCenter, true, 1);
+            if (what != "") UI.Text(new Rect(v.x, UI.H - 208f, v.width, 34f), what, 21, color, TextAnchor.MiddleCenter, true, 1);
             if (me.Wind > 0f) UI.Bar(new Rect(v.center.x - 70f, UI.H - 232f, 140f, 12f), me.Wind, Gold);
         }
 
@@ -202,7 +199,7 @@ namespace Dump
             Diver me = s.Divers[p], foe = s.Divers[1 - p];
             UI.Vignette(v, won ? new Color(0.10f, 0.07f, 0.02f, 0.5f) : new Color(0.05f, 0.04f, 0.03f, 0.8f));
             bool full = Mathf.Max(me.Score, foe.Score) >= Rules.ToWin;
-            UI.Text(new Rect(v.x, 180f, v.width, 100f), draw ? "STALEMATE" : won ? "TOP BANANA" : "LEFT IN THE DUMP", v.width < 1000f ? 58 : 80, won ? Gold : draw ? Color.white : Red, TextAnchor.MiddleCenter, true, 4);
+            UI.Text(new Rect(v.x, 180f, v.width, 100f), draw ? "STALEMATE" : won ? "TOP BANANA" : "LEFT IN THE DUMP", 80, won ? Gold : draw ? Color.white : Red, TextAnchor.MiddleCenter, true, 4);
             string why = draw ? "Just as many bananas burnt" : full ? (won ? "Three bananas burnt" : "They burnt three bananas") : me.Score == foe.Score ? (won ? "You were holding a banana when time ran out" : "They were holding a banana when time ran out") : won ? "You burnt more bananas" : "They burnt more bananas";
             UI.Text(new Rect(v.x, 272f, v.width, 44f), why, 30, Color.white, TextAnchor.MiddleCenter, true, 2);
             for (int i = 0; i < me.Score; i++) Fruit(new Vector2(v.center.x + (i - (me.Score - 1) * 0.5f) * 84f, 366f), 84f, Color.white);

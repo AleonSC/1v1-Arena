@@ -47,20 +47,18 @@ public class CastleSiege : Scenario
 
     Briefing.Binding[] Keys()
     {
-        bool shared = GameManager.LocalPlayer < 0;
         var list = new List<Briefing.Binding>
         {
-            new Briefing.Binding("Aim", "[Mouse]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Build and fire", "[Click]", "[Enter]", "[A]"),
-            new Briefing.Binding("Put down, cancel", "[Right click]", "[Right Shift]", "[B]"),
-            new Briefing.Binding("Last tool, next tool", "[Q] [E]", "[,] [.]", "[LB] [RB]"),
-            new Briefing.Binding("Next weapon", "[F]", "[/]", "[X]"),
+            new Briefing.Binding("Aim", "[Mouse]", "[Left stick]"),
+            new Briefing.Binding("Build and fire", "[Click]", "[A]"),
+            new Briefing.Binding("Put down, cancel", "[Right click]", "[B]"),
+            new Briefing.Binding("Last tool, next tool", "[Q] [E]", "[LB] [RB]"),
+            new Briefing.Binding("Next weapon", "[F]", "[X]"),
         };
-        if (shared) return list.ToArray();
-        list.Insert(4, new Briefing.Binding("Pick a tool", "[1] to [0]", "", ""));
-        list.Add(new Briefing.Binding("Move the view", "[W] [A] [S] [D]", "", "[Right stick]"));
-        list.Add(new Briefing.Binding("Further, closer", "[Wheel]", "", "[LT] [RT]"));
-        list.Add(new Briefing.Binding("Castle or field", "[Space]", "", "[Y]"));
+        list.Insert(4, new Briefing.Binding("Pick a tool", "[1] to [0]", ""));
+        list.Add(new Briefing.Binding("Move the view", "[W] [A] [S] [D]", "[Right stick]"));
+        list.Add(new Briefing.Binding("Further, closer", "[Wheel]", "[LT] [RT]"));
+        list.Add(new Briefing.Binding("Castle or field", "[Space]", "[Y]"));
         return list.ToArray();
     }
 
@@ -69,8 +67,9 @@ public class CastleSiege : Scenario
         view = new SiegeView(transform);
         ghosts = new SiegeGhosts(transform);
         int me = GameManager.LocalPlayer;
-        if (me < 0) for (int p = 0; p < 2; p++) AddHand(p, p);
-        else AddHand(me, -1);
+        hands.Add(new SiegeHand(me, order => Give(me, order)));
+        view.Camera.Home(me);
+        view.Camera.Jump();
 
         if (NetSession.Mode == NetSession.Role.Client) { stream = new SiegeStream(); return; }
         int map = lastMap < 0 ? Random.Range(0, Field.Kinds) : (lastMap + Random.Range(1, Field.Kinds)) % Field.Kinds;
@@ -80,12 +79,6 @@ public class CastleSiege : Scenario
         if (Bot.Active) commander = new Commander(battle, 1, Bot.Skill, seed + 1);
         now.Take(battle, 0f);
         view.Update(now, 0f);
-    }
-
-    void AddHand(int side, int who)
-    {
-        hands.Add(new SiegeHand(side, who, order => Give(side, order)));
-        if (who < 0) { view.Camera.Home(side); view.Camera.Jump(); }
     }
 
     /// <summary>The joiner's go to the host, which looks at them once more: a wall may have come down in the meantime.</summary>
@@ -112,7 +105,7 @@ public class CastleSiege : Scenario
         bool playing = !GameManager.Paused && !NetSession.Watching && now.Winner < 0 && (battle != null ? IsPlaying : now.Pace > 0f);
         view.StopPointing();
         foreach (var h in hands) h.Update(now, view, Mathf.Min(Time.unscaledDeltaTime, 0.1f), playing);
-        if (hands.Count == 1 && now.AtWar != atWar) { atWar = now.AtWar; if (atWar) view.Camera.All(); }
+        if (now.AtWar != atWar) { atWar = now.AtWar; if (atWar) view.Camera.All(); }
         ghosts.Update(hands);
         view.Update(now, dt);
         base.Update();

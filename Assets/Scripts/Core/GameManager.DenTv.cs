@@ -147,7 +147,7 @@ public partial class GameManager
         {
             tvPress = 0;
             tvDrag = false;
-            if (over == Over.Info && Controls.InfoPressed(-1)) Show(Over.None);
+            if (over == Over.Info && Controls.InfoPressed()) Show(Over.None);
             return;
         }
         ListStep(dt);
@@ -160,19 +160,18 @@ public partial class GameManager
         for (int p = 0; p < Party.Most; p++)
         {
             if (!Mine(p)) continue;
-            int who = Devices(p);
-            if (Controls.LocalPressed(who, Controls.Action))
+            if (Controls.LocalPressed(Controls.Action))
             {
                 if (p == tvSpeller) { Found(p); continue; }
                 if (tvRow[p] >= 0 && !InList(RowAt(tvRow[p]), out _)) { tvLead = p; Reveal(tvRow[p]); } // nobody picks what they can't see
                 else tvPress |= 1 << p;
             }
-            int game = Controls.InfoPressed(who) ? GameAt(tvRow[p]) : -1;
+            int game = Controls.InfoPressed() ? GameAt(tvRow[p]) : -1;
             if (game >= 0) { Explain(game); return; }
             for (int way = Controls.Up; way <= Controls.Right; way++)
             {
-                if (Controls.LocalPressed(who, way)) { tvHold[p] = 0.36f; TvMove(p, way); }
-                else if (Controls.LocalHeld(who, way) && (tvHold[p] -= dt) <= 0f) { tvHold[p] = 0.10f; TvMove(p, way); }
+                if (Controls.LocalPressed(way)) { tvHold[p] = 0.36f; TvMove(p, way); }
+                else if (Controls.LocalHeld(way) && (tvHold[p] -= dt) <= 0f) { tvHold[p] = 0.10f; TvMove(p, way); }
             }
         }
     }
@@ -249,7 +248,7 @@ public partial class GameManager
         }
         if (e.type == EventType.MouseDown && over_ && tvShow >= 0.7f)
         {
-            int p = e.button == 0 ? Me : e.button == 1 && rival == Rival.Friend ? 1 : -1; // two hands on one mouse: the right button is player 2's
+            int p = e.button == 0 ? Me : -1;
             if (p >= 0 && (who >> p & 1) != 0) { pressed |= 1 << p; Hover(p); e.Use(); }
         }
         if (pressed != 0) Sfx.PlayLocal(Sound.Click);
@@ -378,7 +377,7 @@ public partial class GameManager
 
         var tabs = new Rect(r.x + 549f, r.y, r.width - 549f, r.height);
         Pixel.Window(tabs);
-        float x = tabs.x + 5f, wide = (tabs.width - 10f) / 4f;
+        float x = tabs.x + 5f, wide = (tabs.width - 10f) / 3f;
         bool Tab(string label, bool on, bool works = true)
         {
             bool hit = TvChoice(new Rect(x, tabs.y + 5f, wide, tabs.height - 10f), label, on, works) != 0;
@@ -386,7 +385,6 @@ public partial class GameManager
             return hit;
         }
         bool guests = rival == Rival.Online && party.Count > 1; // nobody hangs up on them by accident
-        if (Tab("2 PLAYERS", rival == Rival.Friend, !guests)) Choose(Rival.Friend);
         if (Tab("VS BOT", rival == Rival.Bot, !guests)) Choose(Rival.Bot);
         if (Tab("ONLINE", rival == Rival.Online)) Show(Over.Phone);
         if (Tab("SETTINGS", false)) Show(Over.Settings);
@@ -395,7 +393,6 @@ public partial class GameManager
     void Choose(Rival who)
     {
         if (Hosting) ReturnToMenu("");
-        firstSeen = true;
         Invite(who);
     }
 
@@ -427,7 +424,7 @@ public partial class GameManager
             }
             Pixel.Badge(new Rect(side.x, side.y, side.height, side.height), p, 26);
             words.x += side.height;
-            UI.Pixels(words, $"{(p == Me && rival != Rival.Friend ? "You: " : "")}{Ballot.Count(ballot.Picks[p])} picked", 36, Color.white, TextAnchor.MiddleLeft);
+            UI.Pixels(words, $"{(p == Me ? "You: " : "")}{Ballot.Count(ballot.Picks[p])} picked", 36, Color.white, TextAnchor.MiddleLeft);
             if (!Mine(p)) continue;
             int only = 1 << p;
             float x = side.xMax - 6f;
@@ -681,9 +678,8 @@ public partial class GameManager
     void TvHint(Rect r)
     {
         if (FindHint() is string find) { Pixel.Say(r, find, 28, Color.white); return; }
-        string Key(int p) => Controls.OnPadAs(Devices(p)) ? "Y" : Devices(p) == 1 ? "Right Shift" : "Q";
-        string keys = rival == Rival.Friend ? $"{UI.Colored(Key(0), Tint(0))} / {UI.Colored(Key(1), Tint(1))}" : UI.Colored(Key(Me), Pixel.Gold);
-        bool click = !Controls.OnPadAs(Devices(rival == Rival.Friend ? 0 : Me));
+        string keys = UI.Colored(Controls.OnPad ? "Y" : "Q", Pixel.Gold);
+        bool click = !Controls.OnPad;
         Pixel.Say(r, $"{(click ? $"Click {UI.Colored("!", Pixel.Gold)} or press" : "Press")} {keys} to see how a game works", 28, Color.white);
     }
 
@@ -708,13 +704,8 @@ public partial class GameManager
     void DrawInfo()
     {
         if (explained == null) return;
-        Controls.Alone = rival != Rival.Friend; // the keys it shows are those for the match they're setting up
-        try
-        {
-            var bar = DrawGameCard(about: explained);
-            if (Pixel.Button(bar, "BACK", 56)) Show(Over.None);
-        }
-        finally { Controls.Alone = false; }
+        var bar = DrawGameCard(about: explained);
+        if (Pixel.Button(bar, "BACK", 56)) Show(Over.None);
         UI.Fit(1f); // back to full size
     }
 

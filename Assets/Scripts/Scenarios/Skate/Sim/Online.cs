@@ -5,8 +5,8 @@ using UnityEngine;
 namespace Skate.Sim
 {
     /// <summary>
-    /// Runs a Race in real time and says where to draw things between two of its steps. The view can't tell a Host (also for two
-    /// on one machine, or a bot) from a Guest. It works like Air Hockey's (Hockey/Sim/Online.cs), because a rhythm can't wait for
+    /// Runs a Race in real time and says where to draw things between two of its steps. The view can't tell a Host (also against
+    /// a bot) from a Guest. It works like Air Hockey's (Hockey/Sim/Online.cs), because a rhythm can't wait for
     /// the network: every push is judged by the step it was made in, whoever's machine that was on.
     /// </summary>
     public abstract class Runner

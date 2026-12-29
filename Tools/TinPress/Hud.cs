@@ -30,7 +30,7 @@ public static class UI
     public static int Fits(string text, float width, int size) { while (text.Length > 1 && size > 9 && text.Length * size * 0.42f > width) size--; return size; }
 }
 /// <summary>Everybody is on the keyboard, and nobody moved a key.</summary>
-public static class Controls { public static bool SoloMachine; public static bool OnPad(int player) => false; public static string Say(string keys) => keys; }
+public static class Controls { public static bool OnPad => false; public static string Say(string keys) => keys; }
 
 namespace Tin
 {

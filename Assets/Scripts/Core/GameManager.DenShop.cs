@@ -20,7 +20,7 @@ public partial class GameManager
     readonly int[] rung = new int[Party.Most]; // how many parcels they've been told about
     readonly int[] made = new int[2];        // what each side has made in this match so far, in cents
 
-    Savings Wallet(int p) => profiles[Slot(p)].Savings;
+    Savings Wallet(int p) => profile.Savings;
 
     // ------------------------------------------------------------------ the front door
 
@@ -70,7 +70,7 @@ public partial class GameManager
                 int weeks = 0;
                 foreach (string n in s.Order) weeks = Mathf.Max(weeks, Catalogue.Of(n).Weeks);
                 s.Mail();
-                profiles[Slot(p)].SaveSavings();
+                profile.SaveSavings();
                 Toast("It's in the mail!", $"Allow {Rounds(weeks)} for delivery", Tint(p));
             }
         }
@@ -88,7 +88,7 @@ public partial class GameManager
     /// <summary>It's theirs, and it's on them before anyone has seen them change. Food goes in the fridge, all that has come at once.</summary>
     void OpenParcel(int p)
     {
-        var of = profiles[Slot(p)];
+        var of = profile;
         groceries.Clear();
         if (Catalogue.Snack(of.Savings.Next ?? "") != Food.None)
         {
@@ -161,14 +161,14 @@ public partial class GameManager
         var s = Wallet(p);
         if (!s.Sealed) return;
         s.Unseal();
-        profiles[Slot(p)].SaveSavings();
+        profile.SaveSavings();
         ShopSay("You open the envelope again. The money's all there.");
     }
 
     void CloseCatalogue()
     {
         Show(Over.None);
-        if (Mine(reader)) { profiles[Slot(reader)].SaveSavings(); party.Guests[reader].StandUp(); }
+        if (Mine(reader)) { profile.SaveSavings(); party.Guests[reader].StandUp(); }
         Sfx.PlayLocal(Sound.Click, 0.5f, 0.7f);
     }
 
@@ -190,11 +190,10 @@ public partial class GameManager
             Toast("Now mail it", "Take it to the slot in the front door", Tint(reader));
             return;
         }
-        int who = Devices(reader);
-        if (Controls.LocalAway(who)) { CloseCatalogue(); return; }
-        if (Controls.LocalPressed(who, Controls.Action)) { if (place == Envelope) SealIt(); else TickIt(place); return; }
-        int x = (Controls.LocalHeld(who, Controls.Right) ? 1 : 0) - (Controls.LocalHeld(who, Controls.Left) ? 1 : 0), y = (Controls.LocalHeld(who, Controls.Down) ? 1 : 0) - (Controls.LocalHeld(who, Controls.Up) ? 1 : 0);
-        if (Controls.LocalPressed(who, Controls.Left) || Controls.LocalPressed(who, Controls.Right) || Controls.LocalPressed(who, Controls.Up) || Controls.LocalPressed(who, Controls.Down)) { shopHold = 0.4f; PointTo(x, y); }
+        if (Controls.LocalAway()) { CloseCatalogue(); return; }
+        if (Controls.LocalPressed(Controls.Action)) { if (place == Envelope) SealIt(); else TickIt(place); return; }
+        int x = (Controls.LocalHeld(Controls.Right) ? 1 : 0) - (Controls.LocalHeld(Controls.Left) ? 1 : 0), y = (Controls.LocalHeld(Controls.Down) ? 1 : 0) - (Controls.LocalHeld(Controls.Up) ? 1 : 0);
+        if (Controls.LocalPressed(Controls.Left) || Controls.LocalPressed(Controls.Right) || Controls.LocalPressed(Controls.Up) || Controls.LocalPressed(Controls.Down)) { shopHold = 0.4f; PointTo(x, y); }
         else if (x == 0 && y == 0) shopHold = 0.4f;
         else if ((shopHold -= dt) <= 0f) { shopHold = 0.2f; PointTo(x, y); }
     }
@@ -236,28 +235,28 @@ public partial class GameManager
         var item = Catalogue.Of(name);
         bool off = s.Order.Contains(name);
         if (!off && Snacks(name) >= Fridge.Most) { ShopSay("The fridge is full of those."); Sfx.PlayLocal(Sound.Bump, 0.5f); return; }
-        if (s.Tick(name, profiles[Slot(reader)].Record))
+        if (s.Tick(name, profile.Record))
         {
             ShopSay(off ? "Crossed out. Who needs it anyway." : $"On the order! {Catalogue.Money(s.Left)} left.");
             Sfx.PlayLocal(Sound.Bolt, 0.35f, off ? 1.1f : 1.6f);
             return;
         }
         int weeks = s.Coming(name);
-        ShopSay(profiles[Slot(reader)].Record.Has(item) ? $"You have it already. It's in the {(Furniture.Find(name) >= 0 ? "bedroom" : "wardrobe")}." : weeks == 0 ? "It's outside the front door!" : weeks > 0 ? "It's in the mail." : $"You're {Catalogue.Money(item.Price - s.Left)} short.");
+        ShopSay(profile.Record.Has(item) ? $"You have it already. It's in the {(Furniture.Find(name) >= 0 ? "bedroom" : "wardrobe")}." : weeks == 0 ? "It's outside the front door!" : weeks > 0 ? "It's in the mail." : $"You're {Catalogue.Money(item.Price - s.Left)} short.");
         Sfx.PlayLocal(Sound.Bump, 0.5f);
     }
 
     static string Rounds(int weeks) => weeks == 1 ? "1 round" : weeks + " rounds";
 
     /// <summary>How many of it are in the reader's fridge.</summary>
-    int Snacks(string name) => profiles[Slot(reader)].Fridge.Of(Catalogue.Snack(name));
+    int Snacks(string name) => profile.Fridge.Of(Catalogue.Snack(name));
 
     void SealIt()
     {
         var s = Wallet(reader);
         if (s.Order.Count == 0) { ShopSay("Pick something first."); Sfx.PlayLocal(Sound.Bump, 0.5f); return; }
         if (!s.Seal()) return;
-        profiles[Slot(reader)].SaveSavings();
+        profile.SaveSavings();
         sealedFor = 0f;
         Sfx.PlayLocal(Sound.Empty, 0.6f, 1.2f);
     }
@@ -384,8 +383,8 @@ public partial class GameManager
 
         DrawOrder(order, still, moved, mouse);
 
-        bool padded = Controls.OnPadAs(Devices(reader));
-        string keys = padded ? "A: order it  ·  B: close it" : KeyName(reader) + ": order it  ·  Esc: close it";
+        bool padded = Controls.OnPad;
+        string keys = padded ? "A: order it  ·  B: close it" : ActKey + ": order it  ·  Esc: close it";
         bool saying = Time.unscaledTime - shopSaid < 3.2f;
         Pixel.Say(new Rect(0f, order.yMax + 14f, w, 44f), saying ? UI.Colored(shopSays, Pixel.Gold) : keys, 37, Color.white);
         UI.Fit(1f);
@@ -409,7 +408,7 @@ public partial class GameManager
             UI.Fill(new Rect(top.x, top.yMax, top.width, 4f), Marker);
         }
         var s = Wallet(reader);
-        var record = profiles[Slot(reader)].Record;
+        var record = profile.Record;
         for (int row = 0; row < Catalogue.Rows; row++)
         {
             int at = side * Catalogue.Rows + row, number = of * Catalogue.PerSpread + at;

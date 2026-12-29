@@ -27,11 +27,11 @@ public class GoldenParachute : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Steer", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Dive (let go: brake)", "Hold [Space]", "Hold [Right Shift]", "Hold [A]"),
-            new Briefing.Binding("Lunge (wearing it: roll)", "[Click] or [F]", "[Enter]", "[RT]"),
-            new Briefing.Binding("Tug", "Hammer [Click] or [F]", "Hammer [Enter]", "Hammer [RT]"),
-            new Briefing.Binding("Music", "[M]", "[M]", ""),
+            new Briefing.Binding("Steer", "[W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Dive (let go: brake)", "Hold [Space]", "Hold [A]"),
+            new Briefing.Binding("Lunge (wearing it: roll)", "[Click] or [F]", "[RT]"),
+            new Briefing.Binding("Tug", "Hammer [Click] or [F]", "Hammer [RT]"),
+            new Briefing.Binding("Music", "[M]", ""),
         },
     };
     public override bool UsesMouse => true;

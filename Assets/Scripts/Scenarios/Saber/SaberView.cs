@@ -398,7 +398,7 @@ namespace Saber
             {
                 Ached[i] += sim.Stop > 0 ? dt * 0.3f : dt; // holds while the blow does
                 D[i].Flare(Color.Lerp(burn[i], Color.white, 0.6f * Mathf.Exp(-Ached[i] * 24f)), Sore[i] * Mathf.Exp(-Ached[i] * 8f));
-                blur = Mathf.Max(blur, Ache(i) * (me < 0 || me == i ? 1.6f : 0.6f));
+                blur = Mathf.Max(blur, Ache(i) * (me == i ? 1.6f : 0.6f));
             }
             fx.Fringe = blur > 0.02f ? blur : 0f;
             kick *= Mathf.Exp(-dt * 10f);

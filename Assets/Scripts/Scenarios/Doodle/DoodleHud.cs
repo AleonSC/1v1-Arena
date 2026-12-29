@@ -29,7 +29,7 @@ namespace Doodle
             if (g.Now == Stage.Run && open)
             {
                 if (own[g.Runner] && held > 0.25f)
-                    UI.Hand(new Rect(runner.x - 300f, runner.y - 130f, 600f, 60f), "Hold " + Key(g.Runner) + " to rub it out", 38, UI.Alpha(Pens[g.Runner], Mathf.Clamp01(held * 4f - 1f)), White);
+                    UI.Hand(new Rect(runner.x - 300f, runner.y - 130f, 600f, 60f), "Hold " + Key + " to rub it out", 38, UI.Alpha(Pens[g.Runner], Mathf.Clamp01(held * 4f - 1f)), White);
                 float early = Mathf.Clamp01(5f - (Rules.Turn - g.Left));
                 if (g.Page == 0 && early > 0f)
                 {
@@ -38,7 +38,7 @@ namespace Doodle
                     if (own[g.Drawer])
                     {
                         var tip = view.ToHud(view.Art.Tip(g));
-                        UI.Hand(new Rect(tip.x - 300f, tip.y + 14f, 600f, 60f), "Hold " + (Controls.OnPad(g.Drawer) ? "A" : Controls.Say("Click")) + " and draw", 38, UI.Alpha(Pens[g.Drawer], early), White);
+                        UI.Hand(new Rect(tip.x - 300f, tip.y + 14f, 600f, 60f), "Hold " + (Controls.OnPad ? "A" : Controls.Say("Click")) + " and draw", 38, UI.Alpha(Pens[g.Drawer], early), White);
                     }
                 }
             }
@@ -51,7 +51,7 @@ namespace Doodle
             }
         }
 
-        static string Key(int p) => Controls.OnPad(p) ? "A" : Controls.Say(p == 0 || Controls.SoloMachine ? "Space" : "Enter");
+        static string Key => Controls.Say("Space", "A");
 
         static void Panel(Game g, int p, Rect r, bool[] own)
         {

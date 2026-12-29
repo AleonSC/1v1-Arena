@@ -6,7 +6,6 @@ namespace Doodle
 {
     /// <summary>
     /// What one player's hands want: to run and rub, or to draw. The pencil goes where the mouse points, or where keys and stick push it.
-    /// Two at one machine share the mouse: it belongs to whoever has the pencil.
     /// </summary>
     public sealed class Hands
     {
@@ -31,7 +30,7 @@ namespace Doodle
             move = Vector2.ClampMagnitude(f.Move, 1f);
             if (!draws) at = new Vector2(700f, 200f); // where the pencil lies when it's their turn to draw
             var p = Vector2.zero;
-            bool have = (draws || Controls.SoloMachine) && Controls.LocalPointer(out p, unused);
+            bool have = Controls.LocalPointer(out p, unused);
             bool click = have && Controls.LocalPointerHeld();
             act = key || click;
             if (!draws) { pointed = false; if (have) mouse = p; return; }

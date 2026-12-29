@@ -16,6 +16,9 @@ public class ProjectFolder
 
 namespace UnityEngine
 {
+    /// <summary>Only here so that a test whose [Range] could be either Unity's or NUnit's fails to compile here too, not just in Unity.</summary>
+    public class RangeAttribute : Attribute { public RangeAttribute(float min, float max) { } }
+
     public static partial class Application
     {
         public static string dataPath => Path.GetFullPath(Path.Combine(Here(), "..", "..", "Assets"));

@@ -10,8 +10,6 @@ namespace Toys
     public sealed class ToyHand
     {
         public readonly int Side;
-        readonly int who;         // for Controls.LocalHand
-        readonly bool alone;      // this machine's only human
         readonly System.Func<Order, Answer> send;
         readonly ToyCamera camera;
 
@@ -45,41 +43,28 @@ namespace Toys
         Vector2 mouse, draggedFrom;
         float pickedAt = -9f;
 
-        public ToyHand(int side, int who, ToyCamera camera, System.Func<Order, Answer> send)
+        public ToyHand(int side, ToyCamera camera, System.Func<Order, Answer> send)
         {
-            Side = side; this.who = who; this.camera = camera; this.send = send;
-            alone = who < 0;
-            Cursor = alone ? Vector2.zero : new Vector2((side == 0 ? -0.25f : 0.25f) * UI.W / UI.H, 0f);
-        }
-
-        /// <summary>This player's part of the screen, on the virtual screen of UI.</summary>
-        public Rect Part
-        {
-            get
-            {
-                var part = GameManager.ViewportFor(Side) ?? new Rect(0f, 0f, 1f, 1f);
-                return new Rect(part.x * UI.W, 0f, part.width * UI.W, UI.H);
-            }
+            Side = side; this.camera = camera; this.send = send;
         }
 
         public void Update(ToyState s, float dt, bool playing)
         {
             Playing = playing;
             Chose = Sent = Refused = false;
-            var input = Controls.LocalHand(who);
+            var input = Controls.LocalHand();
             if (input.HasMouse && (input.Mouse - mouse).sqrMagnitude > 0f) { usesMouse = true; mouse = input.Mouse; if (!dragging) Cursor = mouse; }
             if (input.Nudge.sqrMagnitude > 0.01f) { usesMouse = false; Cursor += input.Nudge * (0.75f * dt); }
-            var part = Part;
-            float wide = UI.W / UI.H / 2f, left = part.x / UI.H - wide + 0.012f, right = part.xMax / UI.H - wide - 0.012f;
-            Cursor = new Vector2(Mathf.Clamp(Cursor.x, left, right), Mathf.Clamp(Cursor.y, -0.49f, 0.49f));
+            float wide = UI.W / UI.H / 2f, side = wide - 0.012f;
+            Cursor = new Vector2(Mathf.Clamp(Cursor.x, -side, side), Mathf.Clamp(Cursor.y, -0.49f, 0.49f));
             OnScreen = new Vector2((Cursor.x + wide) * UI.H, (0.5f - Cursor.y) * UI.H);
 
             // ---- the view: keys, a stick, the middle button, or the cursor against the edge
             Vector2 pan = input.Pan, off = Vector2.zero;
-            float edge = alone ? 0.012f : 0.05f;
-            if (!dragging && !(alone && !Application.isFocused))
+            const float edge = 0.012f;
+            if (!dragging && Application.isFocused)
             {
-                if (Cursor.x < left + edge) off.x = -1f; else if (Cursor.x > right - edge) off.x = 1f;
+                if (Cursor.x < edge - side) off.x = -1f; else if (Cursor.x > side - edge) off.x = 1f;
                 if (Cursor.y < -0.49f + edge) off.y = -1f; else if (Cursor.y > 0.49f - edge) off.y = 1f;
             }
             if (pan.sqrMagnitude < 0.01f) pan = off;
@@ -105,7 +90,7 @@ namespace Toys
             bool there = s.Middle(Side, Picked, out var middle) && unit.Hand < 0f;
             CanSpecial = there && unit.Wait <= 0f && !s.Frozen[Side];
             InReach = (OnFloor - middle).magnitude < (Picked == (int)Kind.Rifles ? Rules.GrenadeRange : Rules.BarrageRange);
-            OverCard = ToyHud.CardAt(part, OnScreen);
+            OverCard = ToyHud.CardAt(new Rect(0f, 0f, UI.W, UI.H), OnScreen);
             Over = OverCard >= 0 ? -1 : Under(s);
             if (!playing) { Over = -1; return; }
 

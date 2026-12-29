@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Bmx
 {
-    /// <summary>The sound of it: tyres on wood, the crowd, and a band. With two at one machine each bike is heard from its own side.</summary>
+    /// <summary>The sound of it: tyres on wood, the crowd, and a band.</summary>
     public sealed class BmxAudio
     {
         readonly AudioSource[] roll = new AudioSource[2], grind = new AudioSource[2], shots = new AudioSource[18];
@@ -31,7 +31,7 @@ namespace Bmx
         /// <summary>How loud a rider is, and from which side: in full for whoever plays here, by distance for the rival.</summary>
         static float Hear(Game g, int who, out float pan)
         {
-            pan = Shown(0) && Shown(1) ? who == 0 ? -0.45f : 0.45f : 0f;
+            pan = 0f;
             if (Shown(who)) return 1f;
             var d = g.R[who].Pos - g.R[1 - who].Pos;
             return 0.8f / (1f + d.sqrMagnitude / 90f);

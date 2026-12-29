@@ -39,8 +39,8 @@ namespace Loops
                 Tip(0, v.Loop == 1 && z < 9f, "In " + Rules.Loop + " seconds it all starts again. Whatever you do now, your echo will do again.");
                 Tip(1, me.Act == Act.Hold && me.Station >= 0 && Deck.KindOf(me.Station) == Kind.Wheel, "The more of you turn it, the faster it opens.");
                 Tip(2, view.SinceHit[p] > 1f && view.SinceHit[p] < 6f && view.By[p] == 0 && view.Ambush[p] > 0, "It comes at the same moment every loop. Watch for red on the floor.");
-                Tip(3, v.Loop < Rules.Loops && guide.For(v, p).Task == Task.Done, "Shove here with " + Push(p) + ", and your echo ambushes them here every loop.");
-                Tip(4, v.Loop < Rules.Loops && !v.Hurried && guide.For(v, p).Task == Task.Done, "Nothing left to do? Step away and hold " + Use(p) + ". If you both wait, time flies.");
+                Tip(3, v.Loop < Rules.Loops && guide.For(v, p).Task == Task.Done, "Shove here with " + Push + ", and your echo ambushes them here every loop.");
+                Tip(4, v.Loop < Rules.Loops && !v.Hurried && guide.For(v, p).Task == Task.Done, "Nothing left to do? Step away and hold " + Use + ". If you both wait, time flies.");
             }
             if (found >= 0) { seen[p * Tips + found] += dt; tipSays[p] = says; }
             if (found == tip[p]) { if (found >= 0) tipFor[p] = Mathf.Min(1f, tipFor[p] + dt * 5f); }
@@ -55,9 +55,9 @@ namespace Loops
 
         // ---------------------------------------------------------------- small helpers
 
-        static string Key(int player, string first, string second, string pad) => Controls.OnPad(player) ? pad : Controls.Say(Controls.SoloMachine || player == 0 ? first : second);
-        static string Use(int p) => Key(p, "[E]", "[O]", "[LT]");
-        static string Push(int p) => Key(p, "[click]", "[Enter]", "[RT]");
+        static string Key(string keys, string pad) => Controls.Say(keys, pad);
+        static string Use => Key("[E]", "[LT]");
+        static string Push => Key("[click]", "[RT]");
 
         /// <summary>Where something is on the screen. False if it is behind the eye.</summary>
         static bool Spot(Camera eye, Vector3 world, float left, out Vector2 at)
@@ -109,10 +109,7 @@ namespace Loops
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
                 var r = new Rect(part.Value.x * w, 0f, part.Value.width * w, UI.H);
-                GUI.BeginGroup(r); // so that nothing of one player's reaches into the other's half
                 if (open) Own(v, view, p, r.width, r.x);
-                GUI.EndGroup();
-                if (part.Value.x > 0f) UI.Fill(new Rect(r.x - 4f, 0f, 8f, UI.H), Ink);
             }
         }
 
@@ -300,7 +297,7 @@ namespace Loops
             Vector3 there = kind == Kind.Lever ? view.Ship.Handle(side) + Vector3.up * 0.35f : kind == Kind.Shutter ? new Vector3(Deck.At(near, 0).x, view.Ship.Bar(side) + 0.35f, LoopsShip.BarZ) : LoopsShip.Hub(side) + Vector3.up * 0.75f;
             if (!Spot(view.Eye(p), there, left, out var at)) return;
             at.x = Mathf.Clamp(at.x, 130f, w - 130f); at.y = Mathf.Clamp(at.y, 300f, UI.H - 240f);
-            if (me.Act != Act.Hold) { Say(at, "Hold " + Use(p), 28, 1f, new Color(0.93f, 0.52f, 0.12f)); return; }
+            if (me.Act != Act.Hold) { Say(at, "Hold " + Use, 28, 1f, new Color(0.93f, 0.52f, 0.12f)); return; }
             if (kind != Kind.Wheel) return;
             Big(at, Mathf.RoundToInt(100f * (side == 0 ? view.Ship.Now.C0 : view.Ship.Now.C1)) + "%", 44, Gold, 1f, 0.4f);
         }

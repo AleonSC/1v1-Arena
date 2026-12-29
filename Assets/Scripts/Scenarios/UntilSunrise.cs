@@ -28,12 +28,12 @@ public class UntilSunrise : Scenario
         Controls = monster < 0 ? new[] { Briefing.Look, Briefing.Move } : new[]
         {
             Briefing.Look, Briefing.Move,
-            new Briefing.Binding("Claw", "[Click]", "[Enter]", "[RT]") { Only = monster },
-            new Briefing.Binding("Pounce over traps", "[Space]", "[Right Shift]", "[A]") { Only = monster },
-            new Briefing.Binding("Set a trap", "Hold [Click]", "Hold [Enter]", "Hold [RT]") { Only = 1 - monster },
-            new Briefing.Binding("Sneak", "Hold [C]", "Hold [H]", "Hold [B]") { Only = 1 - monster },
-            new Briefing.Binding("Flashlight", "[R]", "[U]", "[X]") { Only = 1 - monster },
-            new Briefing.Binding("Jump", "[Space]", "[Right Shift]", "[A]") { Only = 1 - monster },
+            new Briefing.Binding("Claw", "[Click]", "[RT]") { Only = monster },
+            new Briefing.Binding("Pounce over traps", "[Space]", "[A]") { Only = monster },
+            new Briefing.Binding("Set a trap", "Hold [Click]", "Hold [RT]") { Only = 1 - monster },
+            new Briefing.Binding("Sneak", "Hold [C]", "Hold [B]") { Only = 1 - monster },
+            new Briefing.Binding("Flashlight", "[R]", "[X]") { Only = 1 - monster },
+            new Briefing.Binding("Jump", "[Space]", "[A]") { Only = 1 - monster },
         },
     };
 
@@ -43,9 +43,7 @@ public class UntilSunrise : Scenario
         const string hunt = "kill the survivor before sunrise", last = "stay alive until sunrise";
         if (monster < 0) return "One of you is the monster. The other must stay alive until sunrise.";
         int me = GameManager.LocalPlayer;
-        if (me >= 0) return $"You are {UI.Colored(me == monster ? "the monster" : "the survivor", UI.Accent)}: {(me == monster ? hunt : last)}.";
-        return $"{UI.Colored(Make.PlayerName(monster), Make.PlayerColors[monster])} is the monster: {hunt}. "
-            + $"{UI.Colored(Make.PlayerName(1 - monster), Make.PlayerColors[1 - monster])} is the survivor: {last}.";
+        return $"You are {UI.Colored(me == monster ? "the monster" : "the survivor", UI.Accent)}: {(me == monster ? hunt : last)}.";
     }
     public override bool UsesMouse => true;
     public override float TimeLimit => NightSeconds;
