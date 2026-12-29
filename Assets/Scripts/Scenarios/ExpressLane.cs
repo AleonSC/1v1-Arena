@@ -111,7 +111,7 @@ public class ExpressLane : Scenario
         stride = Mathf.CeilToInt(dt / Dt);
         for (leftover += dt; leftover >= Dt; leftover -= Dt)
         {
-            if (hands != null) pads[1] = Pad.Unpack(hands.For(sim.Tick + 1, pads[1].Pack()));
+            if (hands != null) pads[1] = Pad.Unpack((int)hands.For(sim.Tick + 1, pads[1].Pack()));
             if (brain != null && sim.Outcome == 0) pads[1] = brain.Think(Dt);
             before.Take(sim, 1f);
             sim.Step(pads[0], pads[1], Dt);

@@ -134,7 +134,7 @@ namespace Gods
 
         // ---------------------------------------------------------------- one picture
 
-        public void Draw(Creation c, float t, float dt)
+        public void Draw(Creation c, float t, float late, float dt)
         {
             clock += dt;
             clear.Clear(); solid.Clear();
@@ -186,7 +186,7 @@ namespace Gods
                     }
                 }
             }
-            for (int k = 0; k < Creation.Rocks; k++) if (!c.R[k].Free) Stone(c.R[k], t);
+            for (int k = 0; k < Creation.Rocks; k++) if (!c.R[k].Free) Stone(c.R[k], t, c.Led == c.R[k].From ? late : 0f);
             for (int p = 0; p < 2; p++) Tea(p);
             clear.Done(); solid.Done();
         }
@@ -204,9 +204,10 @@ namespace Gods
         }
 
         /// <summary>A lump of sugar on fire. The more often it has been thrown back, the bigger and brighter it is.</summary>
-        void Stone(Rock r, float t)
+        /// <param name="late">The joiner's own: so many seconds after it should have come down, the host says whether it did. It takes that much longer on its way, so that it needn't wait there.</param>
+        void Stone(Rock r, float t, float late)
         {
-            float age = Mathf.Min(r.Age + t * Rules.Frame, r.Flight), k = age / r.Flight, big = 0.011f + 0.0045f * Mathf.Min(4, r.Again) + 0.006f * k;
+            float age = Mathf.Clamp(r.Age + t * Rules.Frame - late * Mathf.Min(1f, r.Age / r.Flight), 0f, r.Flight), k = age / r.Flight, big = 0.011f + 0.0045f * Mathf.Min(4, r.Again) + 0.006f * k;
             Vector3 at = Rock.Along(r.From, r.Way, k), back = Rock.Along(r.From, r.Way, Mathf.Max(0f, k - 0.03f)) - at;
             float a = clock * 7f;
             Vector3 x = new Vector3(Mathf.Sin(a), Mathf.Cos(a), 0.4f) * big, y = new Vector3(Mathf.Cos(a), -Mathf.Sin(a), 0.4f) * big, z = Vector3.Cross(x, y).normalized * big;

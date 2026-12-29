@@ -7,21 +7,29 @@ namespace Claim
     /// Everything you see of the game, on every machine: rocks, ships, miners, ore, lines and beams, and what flies about when
     /// something goes off. It only looks at the game and never changes it. ClaimView.Effects.cs has the light and the dust.
     /// </summary>
-    public sealed partial class ClaimView
+    public sealed partial class ClaimView : Foresight.IPicture<Dig>
     {
         /// <summary>Something that moves by steps, and is shown in between two of them.</summary>
         struct Mover
         {
-            Vector3 was, now, off;
-            bool there;
+            Vector3 was, now;
+            bool there, slides;
+            Foresight.Slip slip;
             public void Tick(Vector3 to, bool on)
             {
                 // It has only just come, or it is somewhere else all of a sudden
-                if (!there || (to - now).sqrMagnitude > 9f) { was = to; off = Vector3.zero; } else was = now;
+                was = !there || (to - now).sqrMagnitude > 9f ? to : now;
                 now = to; there = on;
             }
-            public void Nudge(Vector3 by) { if (by.sqrMagnitude < 36f) off += by; }
-            public Vector3 At(float t, float dt) { off *= Mathf.Exp(-dt * 11f); return Vector3.LerpUnclamped(was, now, t) + off; }
+            /// <summary>Instead of that, for whoever isn't the host: their game goes back and forth between two pictures.</summary>
+            public void Follow(Vector3 from, bool before, Vector3 to, bool on) { was = From(from, before, to); now = to; there = on; }
+            public Vector3 At(float t) => Vector3.LerpUnclamped(was, now, t) + slip.By;
+
+            // See Foresight.IPicture
+            static Vector3 From(Vector3 from, bool before, Vector3 to) => !before || (to - from).sqrMagnitude > 9f ? to : from;
+            public void Mark(Vector3 from, bool before, Vector3 to, bool on, float t) { slides = on; slip.Mark(Vector3.LerpUnclamped(From(from, before, to), to, t)); }
+            public void Settle(Vector3 from, bool before, Vector3 to, bool on, float t) { if (on && slides) slip.Settle(Vector3.LerpUnclamped(From(from, before, to), to, t), 6f); else slip = default; }
+            public void Fade(float left) => slip.Fade(left);
         }
 
         const int Pieces = Dig.MaxPieces, Charges = Dig.MaxCharges;
@@ -38,6 +46,7 @@ namespace Claim
 
         readonly Mover[] miners = new Mover[2], pieces = new Mover[Pieces], charges = new Mover[Charges];
         readonly float[] yawWas = new float[2], pitchWas = new float[2], yawNow = new float[2], pitchNow = new float[2];
+        readonly Vector2[] turned = new Vector2[2], faced = new Vector2[2]; // how far they still look elsewhere than the host says, and where that was
         readonly Renderer[,] ore = new Renderer[Pieces, 4];
         readonly Renderer[] bombs = new Renderer[Charges], claws = new Renderer[Rules.Most * 2], hulls = new Renderer[2], lids = new Renderer[2];
         readonly Vector3[] oreAt = new Vector3[Pieces];
@@ -112,7 +121,7 @@ namespace Claim
             }
             foreach (var since in counts) since[0] = since[1] = 99f;
             SinceRush = 99f;
-            for (int i = 0; i < 2; i++) { Miners[i].Jump(); eyes[i].Jump(); Banked[i] = 0; miners[i] = default; full[i] = 0f; }
+            for (int i = 0; i < 2; i++) { Miners[i].Jump(); eyes[i].Jump(); Banked[i] = 0; miners[i] = default; turned[i] = Vector2.zero; full[i] = 0f; }
             for (int k = 0; k < Pieces; k++) pieces[k] = default;
             for (int k = 0; k < Charges; k++) charges[k] = default;
             for (int k = 0; k < bits.Length; k++) bits[k].Life = 0f;
@@ -134,8 +143,47 @@ namespace Claim
             for (int k = 0; k < Charges; k++) charges[k].Tick(d.Charges[k].Pos, d.Charges[k].State == Stuck.Flying);
         }
 
-        /// <summary>Joiner: the host's word on where the two are differed by this much from what was shown.</summary>
-        public void Corrected(Vector3 a, Vector3 b) { miners[0].Nudge(a); miners[1].Nudge(b); }
+        /// <summary>Instead of that, for whoever isn't the host.</summary>
+        public void Follow(Dig a, Dig b)
+        {
+            timeWas = a.Time; timeNow = b.Time;
+            for (int i = 0; i < 2; i++)
+            {
+                miners[i].Follow(a.M[i].Pos, true, b.M[i].Pos, true);
+                yawWas[i] = a.M[i].Yaw; pitchWas[i] = a.M[i].Pitch;
+                yawNow[i] = b.M[i].Yaw; pitchNow[i] = b.M[i].Pitch;
+            }
+            for (int k = 0; k < Pieces; k++) pieces[k].Follow(a.Pieces[k].Pos, a.Pieces[k].There, b.Pieces[k].Pos, b.Pieces[k].There);
+            for (int k = 0; k < Charges; k++) charges[k].Follow(a.Charges[k].Pos, Flies(a, k), b.Charges[k].Pos, Flies(b, k));
+        }
+
+        static bool Flies(Dig d, int k) => d.Charges[k].State == Stuck.Flying;
+
+        // See Foresight.IPicture
+        static Vector2 Facing(Dig a, Dig b, int i, float t) => new Vector2(Mathf.LerpAngle(a.M[i].Yaw, b.M[i].Yaw, t), Mathf.Lerp(a.M[i].Pitch, b.M[i].Pitch, t));
+        void Foresight.IPicture<Dig>.Mark(Dig a, Dig b, float t)
+        {
+            for (int i = 0; i < 2; i++) { miners[i].Mark(a.M[i].Pos, true, b.M[i].Pos, true, t); faced[i] = Facing(a, b, i, t) + turned[i]; }
+            for (int k = 0; k < Pieces; k++) pieces[k].Mark(a.Pieces[k].Pos, a.Pieces[k].There, b.Pieces[k].Pos, b.Pieces[k].There, t);
+            for (int k = 0; k < Charges; k++) charges[k].Mark(a.Charges[k].Pos, Flies(a, k), b.Charges[k].Pos, Flies(b, k), t);
+        }
+        void Foresight.IPicture<Dig>.Settle(Dig a, Dig b, float t)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                miners[i].Settle(a.M[i].Pos, true, b.M[i].Pos, true, t);
+                var off = faced[i] - Facing(a, b, i, t);
+                turned[i] = new Vector2(Mathf.DeltaAngle(0f, off.x), off.y);
+            }
+            for (int k = 0; k < Pieces; k++) pieces[k].Settle(a.Pieces[k].Pos, a.Pieces[k].There, b.Pieces[k].Pos, b.Pieces[k].There, t);
+            for (int k = 0; k < Charges; k++) charges[k].Settle(a.Charges[k].Pos, Flies(a, k), b.Charges[k].Pos, Flies(b, k), t);
+        }
+        void Foresight.IPicture<Dig>.Fade(float left)
+        {
+            for (int i = 0; i < 2; i++) { miners[i].Fade(left); turned[i] *= left; }
+            for (int k = 0; k < Pieces; k++) pieces[k].Fade(left);
+            for (int k = 0; k < Charges; k++) charges[k].Fade(left);
+        }
 
         // ---------------------------------------------------------------- one picture
 
@@ -154,8 +202,8 @@ namespace Claim
             {
                 // Whoever sits at this machine sees their own eyes move at once
                 bool own = hands[i].Own;
-                float yaw = own ? hands[i].Yaw : Mathf.LerpAngle(yawWas[i], yawNow[i], t), pitch = own ? hands[i].Pitch : Mathf.Lerp(pitchWas[i], pitchNow[i], t);
-                var at = miners[i].At(t, dt);
+                float yaw = own ? hands[i].Yaw : Mathf.LerpAngle(yawWas[i], yawNow[i], t) + turned[i].x, pitch = own ? hands[i].Pitch : Mathf.Lerp(pitchWas[i], pitchNow[i], t) + turned[i].y;
+                var at = miners[i].At(t);
                 Miners[i].Update(d, at, yaw, pitch, dt);
                 eyes[i].Draw(d, at, yaw, pitch, time, started, dt);
             }
@@ -188,7 +236,7 @@ namespace Claim
                     if (ore[k, kind] != null && ore[k, kind].enabled != on) ore[k, kind].enabled = on;
                 }
                 if (!p.There) continue;
-                var at = oreAt[k] = pieces[k].At(t, dt);
+                var at = oreAt[k] = pieces[k].At(t);
                 float roll = p.On >= 0 ? 24f : 60f / p.Radius;
                 oreTurn[k] = Quaternion.AngleAxis(roll * dt, Dig.Unit(new Vector3(p.Vel.z, 6f + k % 5, -p.Vel.x), Vector3.up)) * oreTurn[k];
                 // Going in, it gets smaller; about to be gone, it blinks
@@ -230,7 +278,7 @@ namespace Claim
                     case Stuck.Piece: at = oreAt[c.On] + c.Pos; up = Dig.Unit(c.Pos, Vector3.up); break;
                     case Stuck.Miner: at = Miners[c.On].At + d.M[c.On].Turn * new Vector3(0f, 0.25f, -0.62f); up = d.M[c.On].Turn * Vector3.back; break;
                     case Stuck.Ship: at = d.Spot(k); var s = d.Ships[c.On]; up = Dig.Unit(at - Dig.Nearest(s.Stern, s.Bow, at), Vector3.up); at -= up * 0.2f; break;
-                    default: at = charges[k].At(t, 0f); up = Quaternion.AngleAxis(clock * 700f, Dig.Unit(c.Vel, Vector3.up)) * Vector3.Cross(Dig.Unit(c.Vel, Vector3.up), new Vector3(0.3f, 0.8f, 0.5f)); break;
+                    default: at = charges[k].At(t); up = Quaternion.AngleAxis(clock * 700f, Dig.Unit(c.Vel, Vector3.up)) * Vector3.Cross(Dig.Unit(c.Vel, Vector3.up), new Vector3(0.3f, 0.8f, 0.5f)); break;
                 }
                 var whose = ClaimLook.Of(c.Who);
                 // Slowly while it waits, quicker and quicker once it counts down

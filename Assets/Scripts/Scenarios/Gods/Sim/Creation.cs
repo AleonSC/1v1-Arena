@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Foresight;
 using UnityEngine;
 
 namespace Gods.Sim
@@ -16,7 +17,20 @@ namespace Gods.Sim
         TimeUp,
     }
 
-    public struct Event { public Ev Kind; public int Who, N; public Vector3 At; public float Power; }
+    public struct Event : IMoment
+    {
+        public Ev Kind;
+        public int Who, N;
+        public Vector3 At;
+        public float Power;
+
+        public void Sync(Tape t)
+        {
+            int what = (int)Kind | Who + 1 << 5 | N + 1 << 7;
+            t.Do(ref what); t.Do(ref At); t.Do(ref Power);
+            Kind = (Ev)Mathf.Clamp(what & 31, 0, (int)Ev.TimeUp); Who = Mathf.Clamp((what >> 5 & 3) - 1, -1, 1); N = Mathf.Min((what >> 7 & 63) - 1, Globe.All - 1);
+        }
+    }
 
     /// <summary>A lump of sugar on its way to somebody's planet. It has caught fire.</summary>
     public struct Rock
@@ -29,10 +43,11 @@ namespace Gods.Sim
         /// <summary>How often it was thrown back.</summary>
         public int Again;
 
+        public static readonly Rock None = new Rock { Age = -1f };
         public bool Free => Age < 0f;
         public float Flight => Mathf.Max(Rules.Quickest, Rules.Flight * Mathf.Pow(Rules.Return, Again));
         public Vector3 End => Table.Planet(1 - From) + Way * Table.Radius;
-        public Vector3 At => Along(From, Way, Age / Flight);
+        public Vector3 At => Along(From, Way, Mathf.Min(1f, Age / Flight));
         public static Vector3 Along(int from, Vector3 way, float t)
         {
             Vector3 a = Table.Spoon(from), b = Table.Planet(1 - from) + way * Table.Radius, top = (a + b) * 0.5f + Vector3.up * 0.62f + Table.Right(from) * 0.12f;
@@ -45,7 +60,7 @@ namespace Gods.Sim
     /// The whole game: two gods at a table, two planets and everybody on them, 60 steps a second. Two machines that start from the
     /// same state and take the same input get the same game.
     /// </summary>
-    public sealed class Creation
+    public sealed class Creation : ITold<Event>
     {
         public const int Rocks = 8;
 
@@ -56,7 +71,21 @@ namespace Gods.Sim
 
         public readonly God[] G = { new God(), new God() };
         public readonly Rock[] R = new Rock[Rocks];
+        /// <summary>What has happened since somebody last cleared this.</summary>
         public readonly List<Event> Events = new List<Event>();
+        /// <summary>The same, for the line.</summary>
+        public const int Kept = 16;
+        public Moments<Event> Moments { get; } = new Moments<Event>(Kept);
+
+        /// <summary>
+        /// On a machine that isn't the host's: who plays there, or 2 if nobody does. What they do can be foreseen, and so can their
+        /// own planet and what comes down on it. What the other one decides to do can't, and they may still catch what is on its way
+        /// to them. That waits there for the host's word, and so does the end. -1: this is the host's.
+        /// </summary>
+        public int Led = -1;
+        public bool Sure(int who) => Led < 0 || Led == who;
+        /// <summary>A rocket is about to leave, but the host hasn't said so yet.</summary>
+        const float Soon = 1e-4f;
 
         /// <summary>Somebody has flown off, or time is up: nobody does anything any more. Winner is -1 for a draw.</summary>
         public bool Over { get; private set; }
@@ -93,7 +122,7 @@ namespace Gods.Sim
                 Vector3 want = (Table.Eye(p) - Table.Planet(p)).normalized;
                 g.Turn = God.Unit(Between(Globe.At[home], want));
             }
-            for (int k = 0; k < Rocks; k++) R[k].Age = -1f;
+            for (int k = 0; k < Rocks; k++) R[k] = Rock.None;
             for (int p = 0; p < 2; p++) G[p].On = Sight(p, G[p].Yaw, G[p].Pitch);
         }
 
@@ -114,7 +143,12 @@ namespace Gods.Sim
             return (h >> 8) / 16777216f;
         }
 
-        void Say(Ev kind, int who, int n = -1, Vector3 at = default, float power = 1f) => Events.Add(new Event { Kind = kind, Who = who, N = n, At = at, Power = power });
+        void Say(Ev kind, int who, int n = -1, Vector3 at = default, float power = 1f)
+        {
+            var e = new Event { Kind = kind, Who = who, N = n, At = at, Power = power };
+            Events.Add(e);
+            Moments.Add(e);
+        }
 
         // ---------------------------------------------------------------- how things stand
 
@@ -177,6 +211,12 @@ namespace Gods.Sim
             Look(1, b);
             for (int p = 0; p < 2; p++) Roll(p);
             for (int p = 0; p < 2; p++) G[p].On = Sight(p, G[p].Yaw, G[p].Pitch);
+            if (Led >= 0 && ((Tick - 1) * Rules.Frame >= Rules.Seconds || G[0].Count == Soon || G[1].Count == Soon))
+            {
+                // It should be over by now. Until the host says so, nothing else happens
+                for (int k = 0; k < Rocks; k++) if (!R[k].Free) R[k].Age += Rules.Frame;
+                return;
+            }
             // Neither of them is always first
             for (int k = 0; k < 2; k++) Miracle((Tick + k) & 1);
             for (int k = 0; k < Rocks; k++) Fall(k);
@@ -187,7 +227,7 @@ namespace Gods.Sim
                 Launched = true;
                 End(first && second ? -1 : first ? 0 : 1);
             }
-            else if (Time >= Rules.Seconds)
+            else if (Time >= Rules.Seconds && Led < 0)
             {
                 float d = G[0].Work - G[1].Work;
                 if (Mathf.Abs(d) < 0.5f) d = G[0].Folk - G[1].Folk;
@@ -204,7 +244,7 @@ namespace Gods.Sim
                 if (G[p].Count < 0f) Say(Ev.Launch, p, G[p].Pad, Place(p, G[p].Pad));
                 G[p].Act = Act.None; G[p].Done = 0f;
             }
-            for (int k = 0; k < Rocks; k++) R[k].Age = -1f;
+            for (int k = 0; k < Rocks; k++) R[k] = Rock.None;
         }
 
         void Look(int who, Gesture t)
@@ -212,12 +252,10 @@ namespace Gods.Sim
             var g = G[who];
             g.Before = g.Held.Buttons;
             t.Spin = Vector2.ClampMagnitude(t.Spin, 1f);
+            g.Yaw = t.Yaw = Mathf.Clamp(t.Yaw, -Rules.Widest, Rules.Widest);
+            g.Pitch = t.Pitch = Mathf.Clamp(t.Pitch, -Rules.Down, Rules.Up);
             g.Held = t;
-            g.Yaw = Mathf.Clamp(t.Yaw, -Rules.Widest, Rules.Widest);
-            g.Pitch = Mathf.Clamp(t.Pitch, -Rules.Down, Rules.Up);
         }
-
-        
 
         /// <summary>The planet turns: by hand, a little by itself, and with the rocket on top once that's ready.</summary>
         void Roll(int who)
@@ -259,8 +297,7 @@ namespace Gods.Sim
                 if (k >= 0)
                 {
                     Say(Ev.Caught, who, k, R[k].At);
-                    R[k].Age = -1f;
-                    g.Ember = R[k].Again + 1; g.Act = Act.None; g.Done = 0f; g.Wait = Mathf.Max(g.Wait, 0.2f);
+                    g.Ember = Mathf.Min(99, R[k].Again + 1); R[k] = Rock.None; g.Act = Act.None; g.Done = 0f; g.Wait = Mathf.Max(g.Wait, 0.2f);
                     return;
                 }
             }
@@ -285,7 +322,9 @@ namespace Gods.Sim
             if (want == Act.None) return;
             g.Done += dt;
             if (want == Act.Sun || want == Act.Rain) { Weather(who, want == Act.Sun); return; }
-            if (g.Done < (want == Act.Ice ? Rules.Breath : Rules.Whisper)) return;
+            float needs = want == Act.Ice ? Rules.Breath : Rules.Whisper;
+            if (g.Done < needs) return;
+            if (!Sure(who)) { g.Done = needs; return; } // maybe they've let go just before
             g.Act = Act.None; g.Done = 0f; g.Wait = Rules.Rest;
             if (g.Faith < Cost(who, want)) return;
             g.Faith -= Cost(who, want);
@@ -329,12 +368,12 @@ namespace Gods.Sim
         {
             if (R[k].Free) return;
             R[k].Age += Rules.Frame;
-            if (R[k].Age < R[k].Flight) return;
+            if (R[k].Age < R[k].Flight || !Sure(1 - R[k].From)) return;
             int who = R[k].From, on = 1 - who;
             var g = G[on];
             Vector3 at = R[k].End;
             int lot = Globe.Find(Quaternion.Inverse(g.Turn) * R[k].Way);
-            R[k].Age = -1f;
+            R[k] = Rock.None;
             if (lot >= Globe.Lots)
             {
                 // Into the sea: the wave wets everything round it
@@ -472,7 +511,7 @@ namespace Gods.Sim
             {
                 if (g.Stuck) return;
                 g.Count -= dt;
-                if (g.Count <= 0f) g.Count = -1f; // off it goes: see Step
+                if (g.Count <= 0f) g.Count = Led < 0 ? -1f : Soon; // off it goes: see Step
                 return;
             }
             if (!g.Stuck) g.Work += Rules.Toil * busy * dt;
@@ -502,30 +541,26 @@ namespace Gods.Sim
             Say(Ev.Again, who, best, Place(who, best));
         }
 
-        // ---------------------------------------------------------------- for the other machine
+        // ---------------------------------------------------------------- over the network
 
-        const int Head = 5, Stone = 6;
-        public const int Size = Head + Rocks * Stone + 2 * God.Size;
-
-        public int Save(float[] d, int at)
+        public void Sync(Tape t)
         {
-            d[at++] = Tick; d[at++] = Over ? 1f : 0f; d[at++] = Launched ? 1f : 0f; d[at++] = Winner; d[at++] = Since;
-            foreach (var r in R) { d[at++] = r.From; d[at++] = r.Age; d[at++] = r.Way.x; d[at++] = r.Way.y; d[at++] = r.Way.z; d[at++] = r.Again; }
-            at = G[0].Save(d, at);
-            return G[1].Save(d, at);
-        }
-
-        /// <summary>False, and nothing changes, if that can't be a game.</summary>
-        public bool Load(float[] d, int at)
-        {
-            if (d == null || d.Length < at + Size) return false;
-            for (int i = at; i < at + Size; i++) if (float.IsNaN(d[i]) || Mathf.Abs(d[i]) > 1e7f) return false;
-            Tick = Mathf.Max(0, (int)d[at++]); Over = d[at++] != 0f; Launched = d[at++] != 0f; Winner = Mathf.Clamp((int)d[at++], -1, 1); Since = d[at++];
-            for (int k = 0; k < Rocks; k++) { R[k].From = d[at++] != 0f ? 1 : 0; R[k].Age = d[at++]; R[k].Way = new Vector3(d[at], d[at + 1], d[at + 2]); at += 3; R[k].Again = Mathf.Clamp((int)d[at++], 0, 99); }
-            at = G[0].Load(d, at);
-            G[1].Load(d, at);
-            for (int p = 0; p < 2; p++) G[p].On = Sight(p, G[p].Yaw, G[p].Pitch);
-            return true;
+            int tick = Tick, what = (Over ? 1 : 0) | (Launched ? 2 : 0) | Winner + 1 << 2;
+            for (int k = 0; k < Rocks; k++) if (!R[k].Free) what |= 16 << k;
+            float since = Since;
+            t.Do(ref tick); t.Do(ref what); t.Do(ref since);
+            Tick = Mathf.Max(0, tick); Over = (what & 1) != 0; Launched = (what & 2) != 0; Winner = Mathf.Clamp((what >> 2 & 3) - 1, -1, 1); Since = since;
+            for (int k = 0; k < Rocks; k++)
+            {
+                ref var r = ref R[k];
+                if ((what & 16 << k) == 0) { r = Rock.None; continue; }
+                int from = r.From | r.Again << 1;
+                t.Do(ref from); t.Do(ref r.Age); t.Do(ref r.Way);
+                r.From = from & 1; r.Again = from >> 1 & 127; r.Age = Mathf.Max(0f, r.Age);
+            }
+            foreach (var g in G) g.Sync(t);
+            Moments.Sync(t);
+            if (!t.Writing) for (int p = 0; p < 2; p++) G[p].On = Sight(p, G[p].Yaw, G[p].Pitch);
         }
     }
 }

@@ -7,7 +7,7 @@ namespace Gods
     /// Everything you see of the game, on every machine: the hallway and what goes on in it, the two gods, their planets, and the
     /// end. It only looks at the game and never changes it.
     /// </summary>
-    public sealed class GodsView
+    public sealed class GodsView : Foresight.IPicture<Creation>
     {
         const float Odd = 26f; // seconds from one time the lights fail to the next
 
@@ -25,7 +25,10 @@ namespace Gods
         readonly Quaternion[] was = new Quaternion[2], now = new Quaternion[2];
         readonly float[] yawWas = new float[2], pitchWas = new float[2], yawNow = new float[2], pitchNow = new float[2], puffs = new float[2];
         readonly Vector3[] rocket = new Vector3[2];
-        float clock, dip, gust;
+        readonly Foresight.Spin[] twist = new Foresight.Spin[2];
+        readonly Foresight.Slip[] glance = new Foresight.Slip[2]; // x: yaw, y: pitch
+        int lead;
+        float clock, dip, gust, late;
         int seed = int.MinValue;
 
         /// <summary>Counts up from when each of these last happened to each player: for the HUD.</summary>
@@ -98,6 +101,35 @@ namespace Gods
                 yawWas[p] = yawNow[p]; yawNow[p] = g.Yaw;
                 pitchWas[p] = pitchNow[p]; pitchNow[p] = g.Pitch;
             }
+        }
+
+        /// <summary>Instead of that, for whoever isn't the host: their game goes back and forth between two pictures. lead: by how many steps it is ahead of the host's last word.</summary>
+        public void Follow(Creation before, Creation c, int lead)
+        {
+            this.lead = lead;
+            for (int p = 0; p < 2; p++)
+            {
+                God a = before.G[p], b = c.G[p];
+                was[p] = a.Turn; now[p] = b.Turn;
+                yawWas[p] = a.Yaw; yawNow[p] = b.Yaw;
+                pitchWas[p] = a.Pitch; pitchNow[p] = b.Pitch;
+            }
+        }
+
+        // See Foresight.IPicture
+        static Quaternion Turned(Creation a, Creation b, int p, float t) => Quaternion.Slerp(a.G[p].Turn, b.G[p].Turn, t);
+        static Vector3 Looks(Creation a, Creation b, int p, float t) => Vector3.Lerp(new Vector3(a.G[p].Yaw, a.G[p].Pitch, 0f), new Vector3(b.G[p].Yaw, b.G[p].Pitch, 0f), t);
+        void Foresight.IPicture<Creation>.Mark(Creation a, Creation b, float t)
+        {
+            for (int p = 0; p < 2; p++) { twist[p].Mark(Turned(a, b, p, t)); glance[p].Mark(Looks(a, b, p, t)); }
+        }
+        void Foresight.IPicture<Creation>.Settle(Creation a, Creation b, float t)
+        {
+            for (int p = 0; p < 2; p++) { twist[p].Settle(Turned(a, b, p, t)); glance[p].Settle(Looks(a, b, p, t), 360f); }
+        }
+        void Foresight.IPicture<Creation>.Fade(float left)
+        {
+            for (int p = 0; p < 2; p++) { twist[p].Fade(left); glance[p].Fade(left); }
         }
 
         // ---------------------------------------------------------------- things that happen
@@ -196,7 +228,8 @@ namespace Gods
             foreach (var since in counts) { since[0] += dt; since[1] += dt; }
             Hall(c, started, dt);
 
-            for (int p = 0; p < 2; p++) turned[p] = Quaternion.Slerp(was[p], now[p], t);
+            for (int p = 0; p < 2; p++) turned[p] = twist[p].By * Quaternion.Slerp(was[p], now[p], t);
+            late = Mathf.Lerp(late, lead * Rules.Frame, 1f - Mathf.Exp(-dt * 3f)); // with every word it goes up and down a little
             bool gone = c.Over && c.Launched;
             float longer = 0.75f * c.Time / Rules.Seconds + Mathf.Max(0f, c.Since - GodsTour.Second) * 0.9f;
             ships.Clear();
@@ -219,14 +252,14 @@ namespace Gods
             {
                 var g = c.G[p];
                 bool own = hands[p].Own && !c.Over; // whoever sits at this machine sees their own eyes move at once
-                float yaw = own ? hands[p].Yaw : Mathf.Lerp(yawWas[p], yawNow[p], t), pitch = own ? hands[p].Pitch : Mathf.Lerp(pitchWas[p], pitchNow[p], t);
+                float yaw = own ? hands[p].Yaw : Mathf.Lerp(yawWas[p], yawNow[p], t) + glance[p].By.x, pitch = own ? hands[p].Pitch : Mathf.Lerp(pitchWas[p], pitchNow[p], t) + glance[p].By.y;
                 float mood = !c.Over || c.Winner < 0 || c.Since < 0.5f ? 0f : c.Winner == p ? 1f : -1f;
                 bodies[p].Draw(c, yaw, pitch, stare, mood, clock, dt);
                 if (started && !c.Over) Works(c, g, p, dt);
                 worlds[p].Draw(c, turned[p], dt);
                 eyes[p].Draw(c, yaw, pitch, clock, started, 0f, dt);
             }
-            air.Draw(c, t, dt);
+            air.Draw(c, t, late, dt);
             tour.Draw(c, rocket[Mathf.Max(0, c.Winner)], clock, dt);
             audio.Draw(c, this, started, dt);
         }

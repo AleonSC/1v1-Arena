@@ -387,36 +387,77 @@ namespace Gods.Tests
             var a = new Creation(seed);
             var b = new Creation(seed);
             var p = new Brain(0.7f, 1); var q = new Brain(0.4f, 2);
-            float[] x = new float[Creation.Size], y = new float[Creation.Size];
+            Foresight.Tape x = new Foresight.Tape(), y = new Foresight.Tape();
             for (int i = 0; i < 60 * 60; i++)
             {
                 Gesture s = p.Think(a, 0), t = q.Think(a, 1);
                 a.Step(s, t);
-                if (i % 40 == 0) { a.Save(x, 0); Assert.IsTrue(b.Load(x, 0)); } // from here on b goes by what it was told
+                if (i % 40 == 0) { a.Sync(x.Start(true)); b.Sync(x.Start(false)); } // from here on b goes by what it was told
                 else b.Step(s, t);
                 if (i % 40 != 39) continue;
-                a.Save(x, 0); b.Save(y, 0);
-                for (int k = 0; k < x.Length; k++) Assert.AreEqual(x[k], y[k], 2e-3f, "number " + k + " at step " + i);
+                a.Sync(x.Start(true)); b.Sync(y.Start(true));
+                Assert.AreEqual(x.At, y.At);
+                for (int k = 0; k < x.At; k++) Assert.AreEqual(x.Data[k], y.Data[k], "number " + k + " at step " + i);
             }
         }
 
+        /// <summary>Numbers that make no sense don't make it fall over. Most of what can be wrong with a word, Foresight sees to.</summary>
         [Test]
-        public void NonsenseIsNotLoaded()
+        public void NonsenseDoesNoHarm()
         {
-            var c = new Creation(1);
-            Assert.IsFalse(c.Load(null, 0));
-            Assert.IsFalse(c.Load(new float[5], 0));
-            var d = new float[Creation.Size];
-            c.Save(d, 0); d[30] = float.NaN;
-            Assert.IsFalse(c.Load(d, 0));
             for (int seed = 0; seed < 40; seed++)
             {
                 var luck = new System.Random(seed);
-                for (int i = 0; i < d.Length; i++) d[i] = (float)(luck.NextDouble() * 400 - 200);
-                var it = new Creation(2);
-                if (!it.Load(d, 0)) continue;
+                var tape = new Foresight.Tape();
+                float much = seed % 2 == 0 ? 400f : 3e7f;
+                for (int i = 0; i < tape.Data.Length; i++) tape.Data[i] = (float)(luck.NextDouble() - 0.5) * much;
+                var it = new Creation(2) { Led = seed % 4 - 1 };
+                it.Sync(tape.Start(false));
                 for (int i = 0; i < 60; i++) it.Step(Gesture.From(Vector2.one, 20f, -20f, i), Nothing); // whatever comes of it, it goes on
             }
+        }
+
+        /// <summary>A meteor on its way to the other god: maybe they catch it. And a rocket: maybe it's hit in the last moment.</summary>
+        [Test]
+        public void WhatBecomesOfTheOtherOneOnlyTheHostSays([Values(0, 1)] int me)
+        {
+            void Go(Creation c, int steps, Gesture mine = default) { for (int i = 0; i < steps; i++) c.Step(me == 0 ? mine : Nothing, me == 1 ? mine : Nothing); }
+            var c = new Creation(4) { Led = me };
+            c.G[me].Faith = c.G[1 - me].Faith = 50f;
+            Gesture over = At(me, Table.Planet(1 - me)), back = At(1 - me, Table.Planet(me));
+            Go(c, 1, over); over.Use = true; back.Use = true;
+            c.Step(me == 0 ? over : back, me == 1 ? over : back);
+            Assert.AreEqual(2, Count(c, Ev.Throw));
+            Go(c, 60 * 4);
+            Assert.AreEqual(1, Count(c, Ev.Hit) + Count(c, Ev.Splash));
+            Assert.AreEqual(1 - me, c.Events.First(e => e.Kind == Ev.Hit || e.Kind == Ev.Splash).Who, "what comes down on their own planet they see at once");
+            Assert.AreEqual(1, c.R.Count(r => !r.Free && r.From == me), "the other one is still up there");
+
+            // The other one holds a miracle to the end
+            back = At(1 - me, Table.Planet(me), 2);
+            c.G[1 - me].Faith = 50f;
+            for (int i = 0; i < 200; i++) c.Step(me == 0 ? Nothing : back, me == 1 ? Nothing : back);
+            Assert.AreEqual(0, Count(c, Ev.Ice));
+            Assert.AreEqual(50f, c.G[1 - me].Faith, 9f);
+
+            for (int who = 0; who < 2; who++)
+            {
+                c = Ready(who);
+                c.Led = me;
+                Go(c, 60 * 20);
+                Assert.IsFalse(c.Over);
+                Assert.AreEqual(0, Count(c, Ev.Launch));
+                Assert.AreEqual(1, Count(c, Ev.Ready), "the countdown starts once");
+                Assert.That(c.G[who].Count, Is.InRange(0f, 0.01f));
+            }
+
+            c = new Creation(14) { Led = me };
+            Go(c, Mathf.RoundToInt(Rules.Seconds * 60f));
+            Assert.AreEqual(0f, c.Left, 1e-3f);
+            c.Events.Clear();
+            Go(c, 60);
+            Assert.IsFalse(c.Over);
+            Assert.IsEmpty(c.Events, "nothing more happens once time is up");
         }
 
         [Test]

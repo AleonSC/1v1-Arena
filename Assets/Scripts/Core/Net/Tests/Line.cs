@@ -16,22 +16,27 @@ namespace Foresight.Tests
         readonly List<(double at, float[] data)> down = new List<(double, float[])>(), up = new List<(double, float[])>();
         readonly double latency, jitter, hostFrame, joinerFrame;
         readonly float dt;
+        readonly bool wide;
         /// <summary>One step of the host's game, with this pressed by the joiner.</summary>
-        public Action<int> Step;
+        public Action<long> Step;
         /// <summary>What the joiner presses in this frame of theirs.</summary>
-        public Func<int> Press = () => 0;
+        public Func<long> Press = () => 0;
+        /// <summary>How fast the host's clock is running, once the game has begun.</summary>
+        public Func<float> Pace = () => 1f;
         /// <summary>After every frame of the joiner's, and after every step of the host's.</summary>
         public Action Seen, Stepped;
         double clock, hostNext, joinerNext = 0.003, wordNext;
         const double begins = 1;
         float leftover;
-        int held, stride;
+        long held;
+        int stride;
         public double Clock => clock;
         /// <summary>The longest word so far, in numbers.</summary>
         public int Longest { get; private set; }
 
-        public Line(IGame host, Hands hands, Follower<T> joiner, float dt, double latency, double jitter, double hostFps, double joinerFps)
+        public Line(IGame host, Hands hands, Follower<T> joiner, float dt, double latency, double jitter, double hostFps, double joinerFps, bool wide = false)
         {
+            this.wide = wide;
             this.host = host; this.hands = hands; this.joiner = joiner; this.dt = dt;
             this.latency = latency; this.jitter = jitter;
             hostFrame = 1 / hostFps; joinerFrame = 1 / joinerFps;
@@ -61,18 +66,19 @@ namespace Foresight.Tests
 
         void HostFrame()
         {
-            foreach (var d in Arrived(up, clock)) { hands.Hear(d, host.Tick); held = (int)d[Hands.Head]; }
+            foreach (var d in Arrived(up, clock)) { hands.Hear(d, host.Tick); held = Hands.Read(d, 0, wide); }
             bool running = clock >= begins;
+            float pace = running ? Pace() : 0f;
             if (clock >= wordNext) // taken before the game moves on, as in GameManager
             {
                 wordNext = clock + 1 / 30.0;
-                var word = hands.Write(host, running && host.Tick > 0 ? 1 : 0, leftover, stride);
+                var word = hands.Write(host, host.Tick > 0 ? pace : 0f, leftover, stride);
                 Longest = Math.Max(Longest, word.Length);
                 Send(down, word);
             }
             if (!running) return;
-            stride = Mathf.CeilToInt((float)hostFrame / dt);
-            for (leftover += (float)hostFrame; leftover >= dt; leftover -= dt)
+            stride = Mathf.CeilToInt((float)hostFrame * pace / dt);
+            for (leftover += (float)hostFrame * pace; leftover >= dt; leftover -= dt)
             {
                 Step(hands.For(host.Tick + 1, held));
                 Stepped?.Invoke();
