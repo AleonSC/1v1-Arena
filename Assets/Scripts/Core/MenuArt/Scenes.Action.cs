@@ -200,21 +200,24 @@ namespace MenuArt
             s.Box(V(-f * 0.24f, 1.18f, -0.72f), V(0.42f, 0.42f, 0.4f), 0.15f, white);
         }
 
-        /// <summary>A red and a blue can paint the rooftops of a block city above the clouds.</summary>
+        /// <summary>A red and a blue can paint the rooftops of a block city at midnight, in paint that glows.</summary>
         public static Scene Spray()
         {
             var s = new Scene
             {
                 Eye = V(0, 3.4f, -9.5f), Target = V(0, 1.25f, 0), Fov = 29f,
-                KeyFrom = V(-0.5f, 0.85f, -0.45f), Key = Rgb(1f, 0.96f, 0.85f), KeyPower = 1.8f,
-                Above = Rgb(0.55f, 0.75f, 1f), Below = Rgb(0.5f, 0.45f, 0.5f),
-                RimFrom = V(0.7f, 0.5f, 0.7f), Rim = new Color(1f, 0.95f, 0.8f, 1.8f),
-                Fog = Rgb(0.6f, 0.8f, 0.98f), FogFrom = 11f, FogTo = 60f,
+                KeyFrom = V(-0.5f, 0.85f, -0.45f), Key = Rgb(0.7f, 0.72f, 1f), KeyPower = 0.7f,
+                Above = Rgb(0.2f, 0.15f, 0.42f), Below = Rgb(0.3f, 0.12f, 0.45f),
+                RimFrom = V(0.8f, 0.4f, 0.6f), Rim = new Color(0.3f, 0.5f, 1f, 1.1f), Rim2From = V(-0.8f, 0.4f, 0.6f), Rim2 = new Color(1f, 0.25f, 0.35f, 1.1f),
+                Fog = Hex(0x2c1758), FogFrom = 11f, FogTo = 40f,
                 Backdrop = (x, y) =>
                 {
-                    var c = Color.Lerp(Hex(0xbfe6ff), Hex(0x2f8df0), Smooth(-20f, 150f, y));
-                    c = Color.Lerp(c, Color.white, 0.85f * Smooth(0.52f, 0.66f, Cloudy(x * 0.016f + 2f, y * 0.034f)));
-                    var sea = SeaOfClouds(x, y, 22f, Color.white, Hex(0xa9c4ee), Hex(0xffffff));
+                    var c = Color.Lerp(Hex(0x4b2480), Hex(0x0e0e30), Smooth(0f, 110f, y));
+                    if (y > 30f) c = Stars(c, x, y, 0.9f);
+                    float moon = Far(x - 6f, y - 118f);
+                    c = Halo(c, moon, 90f, Hex(0x6a4cc0), 0.5f);
+                    c = Disc(c, moon, 21f, Color.Lerp(Hex(0xe9e4fb), Hex(0xbdb4dc), Smooth(0.5f, 0.6f, Cloudy(x * 0.05f, y * 0.05f))));
+                    var sea = SeaOfClouds(x, y, 22f, Hex(0x4a2f8c), Hex(0x24124c), Hex(0x6a46b4));
                     return sea.a > 0f ? sea : c;
                 },
             };
@@ -225,8 +228,11 @@ namespace MenuArt
                 float u = Mathf.Repeat(p.x / 0.5f + 40f, 1f), v = Mathf.Repeat(p.z / 0.5f + 40f, 1f), w = Mathf.Repeat(p.y / 0.5f + 40f, 1f), n = Hash(bx * 13 + by, bz);
                 bool seam = (u < 0.05f ? 1 : 0) + (v < 0.05f ? 1 : 0) + (w < 0.05f ? 1 : 0) > 0;
                 bool bare = Mathf.Abs(wave + (n - 0.5f) * 0.9f) < 0.3f || n > 0.93f;
-                var c = bare ? Hex(0xeae6dc) : wave < 0f ? Red : Blue;
-                return Shade(c, (seam ? 0.78f : 0.95f) + 0.1f * n);
+                if (bare) return Shade(Hex(0x3a3560), seam ? 0.6f : 0.9f + 0.2f * n);
+                float thick = 0.5f + 0.5f * Mathf.Sin((p.z + p.y) * 13f + 5f * Cloudy(p.x * 1.6f, p.z * 1.6f)); // back and forth with the can
+                var c = Color.Lerp(wave < 0f ? Hex(0xff2a30) : Hex(0x1668ff), wave < 0f ? Hex(0xff8a78) : Hex(0x7fb4ff), 0.15f + 0.45f * thick);
+                c.a = seam ? 1.15f : 1.55f; // glows
+                return c;
             }, 0.35f);
             s.Box(V(0, -2f, 0.6f), V(6.4f, 4f, 4.4f), 0.03f, Paint(0f));
             s.Box(V(-2.6f, 0.45f, 2.2f), V(1.2f, 1f, 1.2f), 0.03f, Paint(-2.6f));
@@ -238,30 +244,31 @@ namespace MenuArt
             }
             s.Layer();
             s.Place(V(1.2f, 1.14f, -0.1f), -8f, -20f, -15f, 0.92f);
-            Can(s, Blue, -1f);
+            Can(s, Hex(0x1668ff), Hex(0x6ff0ff), -1f);
             s.Layer();
             s.Place(V(-1.16f, 1.1f, -0.75f), -8f, 20f, 15f, 1f);
-            Can(s, Red, 1f);
+            Can(s, Hex(0xff2a30), Hex(0xff9a5c), 1f);
             return s;
         }
 
-        /// <summary>A spray can about 2.6 tall, around its middle. side: which way it sprays.</summary>
-        static void Can(Scene s, Color c, float side)
+        /// <summary>A dark spray can about 2.6 tall, around its middle, with a glowing label and cap. side: which way it sprays.</summary>
+        static void Can(Scene s, Color c, Color hot, float side)
         {
             Stuff paint = new Stuff(p =>
             {
                 float a = Mathf.Atan2(p.x, -p.z);
                 float drip = 0.1f + 0.12f * Mathf.Sin(a * 7f) + 0.08f * Mathf.Sin(a * 13f + 1f);
-                if (p.y > 0.42f + drip) return c;
-                if (p.y > 0.36f + drip) return Shade(c, 0.6f);
-                return p.y < -0.62f && p.y > -0.7f ? c : Hex(0xf7f5f0);
-            }, 0.8f), solid = new Stuff(c, 0.75f), dark = new Stuff(Hex(0x1a1c24), 0.6f);
+                if (p.y < 0.42f + drip && !(p.y < -0.62f && p.y > -0.7f)) return Hex(0x3c3866);
+                var shine = Color.Lerp(c, hot, 0.12f);
+                shine.a = 1.8f;
+                return shine;
+            }, 0.8f), cap = new Stuff(hot, 0.5f, 0f, 0.9f), metal = new Stuff(Hex(0x6a6796), 0.7f, 0.6f), dark = new Stuff(Hex(0x1a1c24), 0.6f);
             s.Tube(V(0, -0.1f, 0), 0.62f, 1.9f, 0.05f, paint);
-            s.Ring(V(0, -1.04f, 0), 0.6f, 0.06f, Steel);
-            s.Ring(V(0, 0.86f, 0), 0.58f, 0.065f, Steel);
-            s.Spun(V(0, 0.86f, 0), Steel, 0.02f, true, 0f, 0.32f, 0.2f, 0.32f, 0.26f, 0.26f, 0.42f, 0.18f, 0.55f, 0.02f);
-            s.Tube(V(0, 1.28f, 0), 0.17f, 0.26f, 0.05f, new Stuff(Hex(0xf7f5f0), 0.6f));
-            s.Tube(V(0, 1.44f, 0), 0.2f, 0.2f, 0.05f, solid);
+            s.Ring(V(0, -1.04f, 0), 0.6f, 0.06f, metal);
+            s.Ring(V(0, 0.86f, 0), 0.58f, 0.065f, metal);
+            s.Spun(V(0, 0.86f, 0), metal, 0.02f, true, 0f, 0.32f, 0.2f, 0.32f, 0.26f, 0.26f, 0.42f, 0.18f, 0.55f, 0.02f);
+            s.Tube(V(0, 1.28f, 0), 0.17f, 0.26f, 0.05f, metal);
+            s.Tube(V(0, 1.44f, 0), 0.2f, 0.2f, 0.05f, cap);
             s.Limb(V(side * 0.1f, 1.44f, -0.12f), V(side * 0.17f, 1.44f, -0.2f), 0.05f, 0.05f, dark);
             s.Mark(V(side * 0.22f, 1.44f, -0.26f));
             // A face, because everyone here has one.
@@ -269,9 +276,9 @@ namespace MenuArt
             {
                 s.Egg(V(i * 0.2f, 0.06f, -0.56f), 0.125f, 0.17f, 0.08f, White);
                 s.Egg(V(i * 0.2f - side * 0.04f, 0.05f, -0.63f), 0.06f, 0.09f, 0.04f, Black);
-                s.Limb(V(i * 0.08f, 0.24f, -0.63f), V(i * 0.33f, 0.33f, -0.55f), 0.035f, 0.035f, dark);
+                s.Limb(V(i * 0.08f, 0.24f, -0.63f), V(i * 0.33f, 0.33f, -0.55f), 0.035f, 0.035f, cap);
             }
-            s.Limb(V(-0.12f, -0.24f, -0.61f), V(0.12f, -0.2f, -0.61f), 0.03f, 0.03f, dark);
+            s.Limb(V(-0.12f, -0.24f, -0.61f), V(0.12f, -0.2f, -0.61f), 0.03f, 0.03f, cap);
         }
 
         /// <summary>Two halves of a stage, and as layers: six faces and two tumbles of a red die, then of a blue one.</summary>

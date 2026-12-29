@@ -182,7 +182,7 @@ A lowered shade hides you, but only for 10 seconds, then it goes back up by itse
 You each get 10 bullets. A head shot kills, crouching steadies the scope, and your scope glints when it points at your rival.
 In the elevator, jump rides up and crouch rides down. Robots are decoys. For the last 40 seconds both positions are marked and the shades stay up.
 
-**Spray Rush (first-person):** same move, look and jump keys as Zombie Survival. Click (or hold) sprays the outlined block your colour. Gold outline = your rival's, spray it to steal it.
+**Spray Rush (first-person):** same move, look and jump keys as Zombie Survival. Click (or hold) sprays the outlined block your colour. Gold outline = your rival's, spray it to steal it. It's midnight and paint glows: whoever paints a roof lights it up in their colour. Fall off and the net below throws you back up, high enough for any roof but the tower's top, so jump off on purpose to paint walls or get across.
 - Jump at a ledge to climb it. Hold jump to go higher.
 - Jump along a wall to run on it, jump again to kick off. Yellow pads launch you.
 - Falling into the clouds only costs a second. The rooftops are different every round.
@@ -1316,11 +1316,12 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Resources/Grit.shader`, `Haze.shader`, `CitySky.shader` — their weathered surfaces, soft smoke/light/fire, and Zombie Survival's sky
 - `Core/Art/` + `Resources/Arena*.shader` — the look of both duels: `Sculptor.cs` builds meshes, `Skins.cs` paints their materials, `ArtModel.cs` shows one (sent online as a number),
   `Backdrop.cs` sets sun, sky and haze, and `SniperArt.cs`, `ArcheryArt.cs`, `FigureArt*.cs` (people, dressed on the body shapes of `Form.cs`) and `EffectArt.cs` hold the models. They're only looks: colliders are in the scenarios (`Make.Solid`), so keep the two in step
-- `Core/Voxels.cs` — block grid (raycast, collision, who painted what) and its mesh
+- `Core/Voxels.cs` — block grid (raycast, collision, who painted what), its mesh, and the small 3D textures that tell Spray Rush's shaders what is painted
 - `Core/Pixel.cs` — the look of a 16-bit cartridge, which every menu, window and score has: its colours, windows, buttons and titles. What a game draws during a round is up to that game
 - `Core/UI.cs` — rounded panels, outlined text, slanted slabs and bars for the games' HUDs, plus keyboard/gamepad focus
 - `Scenarios/Zombies/` — Zombie Survival's street, zombies, survivors and effects (rules and players are in `ZombieSurvival.cs`)
-- `Scenarios/Spray/` — Spray Rush: `SprayMap.cs` (random rooftops), `SprayRunner.cs` (parkour movement), `SprayPlayer.cs` (view, spray can), `SprayNav.cs` + `SprayBot.cs` (bot)
+- `Scenarios/Spray/` — Spray Rush: `SprayMap.cs` (random rooftops), `SprayRunner.cs` (parkour movement), `SprayNet.cs` (the net below that throws you back up), `SprayPlayer.cs` (view, spray can, what the rival looks like), `SprayNav.cs` + `SprayBot.cs` (bot),
+  `SprayGlow.cs` (the light that paint throws), `SprayNight.cs` (colours, sky, mist, far towers) + `Resources/Spray/` (their shaders; `Town.shader` draws the blocks and the paint, `Net.shader` the net). `Mockups/SprayRush/` has the pictures it was made after
 - `Scenarios/Duel/` — shared by Sniper Showdown and Archery Duel: `WalkGraph.cs` (where bots can walk), `WalkingDecoy.cs` (the wandering decoys), `Figure.cs` (the jointed people)
 - `Scenarios/Racing/` — Apex Rush. `Sim/` is the race itself (no scene objects, 120 steps a second): `Car.cs` (tyres, contact), `Drift.cs`, `Race.cs`
   (rules, collisions), `Items.cs` and `Wormholes.cs` (power-ups), `Driver.cs` (AI), `Layout.cs` (the five tracks), `Track.cs` and `Fork.cs` (side lanes), `Online.cs` (the race on the joiner's machine). `RaceView.cs` draws a `RaceState`,

@@ -11,8 +11,8 @@ public class SprayPlayer : MonoBehaviour
 
     /// <summary>How far paint reaches.</summary>
     public const float Range = 6.5f;
-    const float SprayInterval = 0.09f, MaxPitch = 88f, EyeHeight = 1.55f, FallTime = 1.1f, WallTilt = 11f;
-    static readonly Color Skin = new Color(0.87f, 0.7f, 0.56f), Denim = new Color(0.24f, 0.25f, 0.29f), Steel = new Color(0.82f, 0.83f, 0.84f);
+    const float SprayInterval = 0.09f, MaxPitch = 88f, EyeHeight = 1.55f, WallTilt = 11f;
+    static readonly Color Hoodie = Make.Hex("#3a3560"), Trousers = Make.Hex("#262244"), Glove = Make.Hex("#4a4470"), Steel = Make.Hex("#4a4a66");
 
     public int Index { get; private set; }
     public SprayRunner Runner { get; private set; }
@@ -24,33 +24,30 @@ public class SprayPlayer : MonoBehaviour
     public float HitMark { get; private set; }
     /// <summary>The last block painted was taken from the rival.</summary>
     public bool Stole { get; private set; }
-    /// <summary>0..1: how far the view has whited out after falling into the clouds.</summary>
-    public float Fallen => fall <= 0f ? 0f : Mathf.Clamp01((FallTime - fall) / 0.45f);
-    /// <summary>Raised when put back after a fall.</summary>
-    public System.Action Respawned;
 
     SprayRush scenario;
     SprayMap map;
     VoxelView view;
     Camera cam;
     Transform body, legL, legR, armL, armR, can, nozzle, frame;
-    Color paint;
-    Vector3 safe;
-    float fall, safeTimer, cooldown, queued, squirt, dip, tilt, stride, landTimer;
+    Light glow;
+    Color paint, line;
+    float cooldown, queued, squirt, dip, tilt, stride, landTimer;
     bool fireHeld;
     Aim framed;
 
     public void Init(SprayRush s, SprayMap m, VoxelView v, int index)
     {
         scenario = s; map = m; view = v; Index = index;
-        paint = Make.PlayerColors[index];
+        paint = SprayNight.Paint[index];
+        line = Color.Lerp(paint, Color.white, 0.62f);
         Runner = new SprayRunner(m.Grid, m.Spawns[index]);
-        safe = m.Spawns[index];
-        var middle = new Vector3(SprayMap.Size * 0.5f, 0, SprayMap.Size * 0.5f) - safe;
+        var middle = new Vector3(SprayMap.Size * 0.5f, 0, SprayMap.Size * 0.5f) - m.Spawns[index];
         Yaw = Mathf.Atan2(middle.x, middle.z) * Mathf.Rad2Deg;
         BuildView();
         BuildBody();
         BuildFrame();
+        glow = Make.Lamp(transform, Vector3.up, paint, 3.4f, 0f); // the light that the paint around us throws on us
         Pose(0f, Vector2.zero);
     }
 
@@ -64,9 +61,20 @@ public class SprayPlayer : MonoBehaviour
         return t;
     }
 
-    static Transform Part(PrimitiveType type, Transform parent, Vector3 pos, Vector3 size, Color color, float gloss = 0.15f)
+    static Transform Part(PrimitiveType type, Transform parent, Vector3 pos, Vector3 size, Color color, float gloss = 0.25f)
     {
         return Make.Look(Make.Prim(type, parent, pos, size, color, "Part", collider: false), gloss).transform;
+    }
+
+    /// <summary>Something that shines by itself.</summary>
+    static Transform Shine(PrimitiveType type, Transform parent, Vector3 pos, Vector3 size, Color color) => Make.Glow(type, parent, pos, size, color, "Shine").transform;
+
+    /// <summary>A rounded rod between two points.</summary>
+    static Transform Limb(Transform parent, Vector3 from, Vector3 to, float thick, Color color, PrimitiveType type = PrimitiveType.Capsule)
+    {
+        var t = Part(type, parent, (from + to) * 0.5f, new Vector3(thick, ((to - from).magnitude + (type == PrimitiveType.Capsule ? thick : 0f)) * 0.5f, thick), color);
+        t.localRotation = Quaternion.FromToRotation(Vector3.up, to - from);
+        return t;
     }
 
     static void SetLayer(Transform root, int layer)
@@ -76,27 +84,39 @@ public class SprayPlayer : MonoBehaviour
 
     void BuildView()
     {
-        cam = Make.Cam(transform, "Eyes", SprayRush.Haze);
+        cam = Make.Cam(transform, "Eyes", SprayNight.Air);
         cam.gameObject.AddComponent<PlayerView>().Player = Index;
         cam.fieldOfView = 80f;
         cam.nearClipPlane = 0.08f;
         cam.farClipPlane = 1200f;
         cam.cullingMask = ~(1 << Make.PrivateLayer(1 - Index)); // our own body is only for the rival to see
-        cam.GetComponent<PostFx>().Set(0.3f, 0.93f, 0.28f, 1.12f, 0.2f);
+        bool linear = QualitySettings.activeColorSpace == ColorSpace.Linear;
+        cam.GetComponent<PostFx>().Set(linear ? 0.4f : 0.25f, linear ? 0.35f : 0.62f, 0.22f, 1f, 0f);
 
         can = Pivot(cam.transform, Vector3.zero, "Can");
-        Part(PrimitiveType.Cylinder, can, Vector3.zero, new Vector3(0.085f, 0.085f, 0.085f), Steel, 0.6f);
-        Part(PrimitiveType.Cylinder, can, new Vector3(0, -0.005f, 0), new Vector3(0.088f, 0.05f, 0.088f), paint, 0.5f);
-        Part(PrimitiveType.Cylinder, can, new Vector3(0, 0.095f, 0), new Vector3(0.06f, 0.012f, 0.06f), Steel, 0.6f);
-        Part(PrimitiveType.Cylinder, can, new Vector3(0, 0.118f, 0), new Vector3(0.03f, 0.016f, 0.03f), paint);
-        Part(PrimitiveType.Cube, can, new Vector3(0.015f, -0.03f, -0.045f), new Vector3(0.11f, 0.11f, 0.05f), Skin);
-        Part(PrimitiveType.Cube, can, new Vector3(-0.012f, 0.132f, -0.02f), new Vector3(0.028f, 0.02f, 0.075f), Skin); // finger on the button
-        Part(PrimitiveType.Cube, can, new Vector3(0.045f, -0.12f, -0.16f), new Vector3(0.12f, 0.12f, 0.26f), Make.Shade(paint, 0.7f)).localRotation = Quaternion.Euler(-32f, -12f, 0);
+        Part(PrimitiveType.Cylinder, can, Vector3.zero, new Vector3(0.085f, 0.085f, 0.085f), Steel, 0.7f);
+        Shine(PrimitiveType.Cylinder, can, new Vector3(0, 0.002f, 0), new Vector3(0.0868f, 0.056f, 0.0868f), Color.Lerp(paint, Color.white, 0.12f));
+        Part(PrimitiveType.Sphere, can, new Vector3(0, 0.084f, 0), new Vector3(0.084f, 0.046f, 0.084f), Steel, 0.7f);
+        Part(PrimitiveType.Cylinder, can, new Vector3(0, 0.108f, 0), new Vector3(0.042f, 0.008f, 0.042f), Steel, 0.7f);
+        Shine(PrimitiveType.Cylinder, can, new Vector3(0, 0.124f, 0), new Vector3(0.032f, 0.012f, 0.032f), SprayNight.Hot[Index]);
+        // The hand: round it from the right, thumb across the front, one finger on the button.
+        Part(PrimitiveType.Sphere, can, new Vector3(0.05f, 0.0f, -0.012f), new Vector3(0.06f, 0.125f, 0.092f), Glove);
+        Limb(can, new Vector3(0.05f, 0.012f, -0.045f), new Vector3(-0.02f, 0.03f, -0.052f), 0.028f, Glove);
+        Limb(can, new Vector3(0.056f, 0.04f, 0.0f), new Vector3(0.05f, 0.112f, -0.004f), 0.027f, Glove);
+        Limb(can, new Vector3(0.05f, 0.112f, -0.004f), new Vector3(0.002f, 0.142f, 0.0f), 0.024f, Glove);
+        for (int i = 0; i < 3; i++) Limb(can, new Vector3(0.03f, 0.012f - i * 0.028f, 0.046f), new Vector3(-0.046f, 0.008f - i * 0.028f, 0.016f), 0.026f, Glove);
+        // And the arm it's on.
+        Vector3 wrist = new Vector3(0.062f, -0.055f, -0.045f), elbow = new Vector3(0.15f, -0.27f, -0.36f), along = (elbow - wrist).normalized;
+        Limb(can, new Vector3(0.052f, -0.02f, -0.02f), wrist + along * 0.04f, 0.06f, Glove);
+        Limb(can, wrist + along * 0.06f, elbow, 0.098f, Hoodie, PrimitiveType.Cylinder);
+        var cuff = Shine(PrimitiveType.Cylinder, can, wrist + along * 0.062f, new Vector3(0.104f, 0.016f, 0.104f), line);
+        cuff.localRotation = Quaternion.FromToRotation(Vector3.up, along);
         nozzle = Pivot(can, new Vector3(0, 0.12f, 0.03f), "Nozzle");
         foreach (var r in can.GetComponentsInChildren<Renderer>()) Make.NoShadow(r.gameObject);
         SetLayer(can, Make.PrivateLayer(Index));
     }
 
+    /// <summary>What the rival sees: somebody dark, in glowing lines and a mask with crossed-out eyes.</summary>
     void BuildBody()
     {
         body = Pivot(transform, Vector3.zero, "Body");
@@ -104,25 +124,47 @@ public class SprayPlayer : MonoBehaviour
         legR = Pivot(body, new Vector3(0.13f, 0.72f, 0), "Leg");
         foreach (var leg in new[] { legL, legR })
         {
-            Part(PrimitiveType.Cube, leg, new Vector3(0, -0.3f, 0), new Vector3(0.2f, 0.6f, 0.22f), Denim);
-            Part(PrimitiveType.Cube, leg, new Vector3(0, -0.65f, 0.04f), new Vector3(0.21f, 0.14f, 0.32f), Color.Lerp(paint, Color.white, 0.6f));
+            Part(PrimitiveType.Cube, leg, new Vector3(0, -0.3f, 0), new Vector3(0.2f, 0.6f, 0.22f), Trousers);
+            Part(PrimitiveType.Cube, leg, new Vector3(0, -0.63f, 0.04f), new Vector3(0.21f, 0.13f, 0.32f), Hoodie);
+            Shine(PrimitiveType.Cube, leg, new Vector3(0, -0.70f, 0.04f), new Vector3(0.22f, 0.035f, 0.33f), line); // sole
+            Shine(PrimitiveType.Cube, leg, new Vector3(0, -0.36f, 0), new Vector3(0.208f, 0.024f, 0.228f), line);
         }
-        Part(PrimitiveType.Cube, body, new Vector3(0, 1f, 0), new Vector3(0.5f, 0.58f, 0.28f), paint);
-        Part(PrimitiveType.Cube, body, new Vector3(0, 1.02f, -0.2f), new Vector3(0.34f, 0.42f, 0.14f), Make.Shade(paint, 0.55f)); // backpack
-        Part(PrimitiveType.Cube, body, new Vector3(0, 1.49f, 0), new Vector3(0.36f, 0.36f, 0.36f), Skin);
-        Part(PrimitiveType.Cube, body, new Vector3(0, 1.41f, 0.01f), new Vector3(0.38f, 0.16f, 0.38f), Make.Shade(paint, 0.7f)); // bandana
-        Part(PrimitiveType.Cube, body, new Vector3(0, 1.66f, 0), new Vector3(0.4f, 0.12f, 0.4f), paint); // cap
-        Part(PrimitiveType.Cube, body, new Vector3(0, 1.62f, 0.27f), new Vector3(0.36f, 0.04f, 0.18f), paint);
-        foreach (float x in new[] { -0.08f, 0.08f }) Part(PrimitiveType.Cube, body, new Vector3(x, 1.54f, 0.18f), new Vector3(0.05f, 0.06f, 0.02f), new Color(0.1f, 0.1f, 0.12f));
+        Part(PrimitiveType.Cube, body, new Vector3(0, 1f, 0), new Vector3(0.5f, 0.58f, 0.28f), Hoodie);
+        Part(PrimitiveType.Cube, body, new Vector3(0, 1.02f, -0.2f), new Vector3(0.34f, 0.42f, 0.14f), Trousers); // backpack
+        Shine(PrimitiveType.Cube, body, new Vector3(0, 0.73f, 0), new Vector3(0.508f, 0.026f, 0.288f), line); // hem
+        foreach (float side in new[] { -1f, 1f })
+        {
+            Shine(PrimitiveType.Cube, body, new Vector3(0.075f * side, 1f, 0.14f), new Vector3(0.02f, 0.5f, 0.012f), line);
+            Shine(PrimitiveType.Cube, body, new Vector3(0.17f * side, 1.2f, 0.14f), new Vector3(0.19f, 0.02f, 0.012f), line);
+            Shine(PrimitiveType.Cube, body, new Vector3(0.13f * side, 1.02f, -0.27f), new Vector3(0.02f, 0.38f, 0.012f), line);
+        }
+        Shine(PrimitiveType.Cube, body, new Vector3(0, 1.21f, -0.27f), new Vector3(0.28f, 0.02f, 0.012f), line);
+
+        Part(PrimitiveType.Sphere, body, new Vector3(0, 1.52f, -0.01f), new Vector3(0.44f, 0.48f, 0.44f), Hoodie); // hood
+        Part(PrimitiveType.Sphere, body, new Vector3(0, 1.51f, 0.05f), new Vector3(0.36f, 0.4f, 0.38f), Make.Hex("#101018"));
+        for (int i = 0; i < 11; i++) // round the edge of the hood
+        {
+            float a = (-150f + i * 30f) * Mathf.Deg2Rad;
+            Shine(PrimitiveType.Cube, body, new Vector3(Mathf.Sin(a) * 0.185f, 1.515f + Mathf.Cos(a) * 0.205f, 0.115f), new Vector3(0.105f, 0.018f, 0.018f), line).localRotation = Quaternion.Euler(0, 0, -a * Mathf.Rad2Deg);
+        }
+        foreach (float x in new[] { -0.07f, 0.07f })
+            foreach (float turn in new[] { -45f, 45f })
+                Shine(PrimitiveType.Cube, body, new Vector3(x, 1.55f, 0.236f), new Vector3(0.085f, 0.02f, 0.016f), SprayNight.Hot[Index]).localRotation = Quaternion.Euler(0, 0, turn);
+        Shine(PrimitiveType.Cube, body, new Vector3(0, 1.45f, 0.236f), new Vector3(0.11f, 0.018f, 0.016f), SprayNight.Hot[Index]);
 
         armL = Pivot(body, new Vector3(-0.33f, 1.24f, 0), "Arm");
         armR = Pivot(body, new Vector3(0.33f, 1.24f, 0), "Arm");
         foreach (var arm in new[] { armL, armR })
         {
-            Part(PrimitiveType.Cube, arm, new Vector3(0, -0.2f, 0), new Vector3(0.16f, 0.4f, 0.18f), Make.Shade(paint, 0.85f));
-            Part(PrimitiveType.Cube, arm, new Vector3(0, -0.46f, 0), new Vector3(0.14f, 0.14f, 0.15f), Skin);
+            Part(PrimitiveType.Cube, arm, new Vector3(0, -0.2f, 0), new Vector3(0.16f, 0.4f, 0.18f), Hoodie);
+            Part(PrimitiveType.Cube, arm, new Vector3(0, -0.46f, 0), new Vector3(0.14f, 0.14f, 0.15f), Glove);
+            Shine(PrimitiveType.Cube, arm, new Vector3(0, -0.385f, 0), new Vector3(0.168f, 0.026f, 0.188f), line);
+            Shine(PrimitiveType.Cube, arm, new Vector3(0, -0.14f, 0), new Vector3(0.168f, 0.02f, 0.188f), line);
         }
-        Part(PrimitiveType.Cylinder, armR, new Vector3(0, -0.52f, 0.1f), new Vector3(0.11f, 0.12f, 0.11f), Steel, 0.6f).localRotation = Quaternion.Euler(90, 0, 0);
+        var held = Pivot(armR, new Vector3(0, -0.52f, 0.1f), "Can");
+        held.localRotation = Quaternion.Euler(90, 0, 0);
+        Part(PrimitiveType.Cylinder, held, Vector3.zero, new Vector3(0.11f, 0.12f, 0.11f), Steel, 0.6f);
+        Shine(PrimitiveType.Cylinder, held, Vector3.zero, new Vector3(0.113f, 0.08f, 0.113f), SprayNight.Hot[Index]);
         SetLayer(body, Make.PrivateLayer(1 - Index));
     }
 
@@ -133,7 +175,7 @@ public class SprayPlayer : MonoBehaviour
         for (int i = 0; i < 4; i++)
         {
             float s = i % 2 == 0 ? -0.48f : 0.48f;
-            Make.Glow(PrimitiveType.Cube, frame, i < 2 ? new Vector3(s, 0, 0) : new Vector3(0, s, 0), i < 2 ? new Vector3(0.045f, 1f, 0.02f) : new Vector3(1f, 0.045f, 0.02f), Color.white, "Edge");
+            Make.Glow(PrimitiveType.Cube, frame, i < 2 ? new Vector3(s, 0, 0) : new Vector3(0, s, 0), i < 2 ? new Vector3(0.026f, 0.986f, 0.02f) : new Vector3(0.986f, 0.026f, 0.02f), Color.white, "Edge");
         }
         SetLayer(frame, Make.PrivateLayer(Index));
         frame.gameObject.SetActive(false);
@@ -153,19 +195,7 @@ public class SprayPlayer : MonoBehaviour
         Yaw = Mathf.Repeat(Yaw + input.Look.x, 360f);
         Pitch = Mathf.Clamp(Pitch + input.Look.y, -MaxPitch, MaxPitch);
 
-        if (fall > 0f)
-        {
-            fall -= dt;
-            input = default;
-            if (fall <= 0f) { Runner.Place(safe); dip = 0.25f; Respawned?.Invoke(); }
-        }
-        else
-        {
-            React(Runner.Step(input, Yaw, dt));
-            RememberSafe(dt);
-            if (Runner.Feet.y < SprayMap.CloudTop) FallIn();
-        }
-
+        React(Runner.Step(input, Yaw, dt));
         Pose(dt, input.Look);
         Spray(input, dt); // after the camera has moved, so paint lands exactly under the crosshair
     }
@@ -180,36 +210,27 @@ public class SprayPlayer : MonoBehaviour
         if ((did & SprayRunner.Did.WallKick) != 0)
         {
             Sfx.Play(Sound.Stomp, 0.35f, 1.3f);
-            Fx.Burst(scenario.transform, feet + Vector3.up * 0.3f, new Color(0.9f, 0.88f, 0.84f), 6, 3f, 0.09f, 0.4f, 8f);
+            Fx.Burst(scenario.transform, feet + Vector3.up * 0.3f, SprayNight.Mist, 6, 3f, 0.09f, 0.4f, 8f);
         }
         if ((did & SprayRunner.Did.Bounce) != 0)
         {
             Sfx.Play(Sound.Spring, 0.6f);
-            Fx.Shockwave(scenario.transform, feet + Vector3.up * 0.05f, new Color(1f, 0.9f, 0.3f, 0.6f), 0.3f, 1.4f);
+            Fx.Shockwave(scenario.transform, feet + Vector3.up * 0.05f, UI.Alpha(SprayNight.Pad, 0.6f), 0.3f, 1.4f);
+        }
+        if ((did & SprayRunner.Did.Net) != 0)
+        {
+            Sfx.Play(Sound.Spring, 0.8f, 0.7f);
+            view.Net.Dent(Index, feet);
+            Fx.Shockwave(scenario.transform, new Vector3(feet.x, SprayNet.Height(feet.x, feet.z) + 0.1f, feet.z), UI.Alpha(SprayNight.Pad, 0.2f), 0.4f, 2.6f, 0.4f);
+            Fx.Burst(scenario.transform, feet, SprayNight.Mist, 10, 5f, 0.12f, 0.6f, 8f);
         }
         if ((did & SprayRunner.Did.Land) != 0 && landTimer <= 0f)
         {
             landTimer = 0.2f;
             dip = Mathf.Clamp(Runner.Impact * 0.013f, 0.04f, 0.3f);
             Sfx.Play(Sound.Land, Mathf.Clamp01(Runner.Impact / 25f));
-            if (Runner.Impact > 12f) Fx.Burst(scenario.transform, feet, new Color(0.9f, 0.88f, 0.84f), 8, 3.5f, 0.1f, 0.4f, 8f);
+            if (Runner.Impact > 12f) Fx.Burst(scenario.transform, feet, SprayNight.Mist, 8, 3.5f, 0.1f, 0.4f, 8f);
         }
-    }
-
-    /// <summary>Note a place to come back to after a fall: the last block we properly stood on.</summary>
-    void RememberSafe(float dt)
-    {
-        safeTimer = Runner.Grounded ? safeTimer + dt : 0f;
-        if (safeTimer < 0.12f) return;
-        int spot = map.Nav.SpotUnder(Runner.Feet);
-        if (spot >= 0 && Mathf.Abs(map.Nav.Spots[spot].y - Runner.Feet.y) < 0.1f) safe = map.Nav.Spots[spot];
-    }
-
-    void FallIn()
-    {
-        fall = FallTime;
-        Sfx.Play(Sound.Dash, 0.6f, 0.6f);
-        Fx.Burst(scenario.transform, Runner.Feet + Vector3.up * 0.4f, Color.white, 14, 6f, 0.4f, 0.8f, 6f);
     }
 
     void Pose(float dt, Vector2 look)
@@ -235,6 +256,18 @@ public class SprayPlayer : MonoBehaviour
         armL.localRotation = Quaternion.Euler(air ? -120f : -swing, 0, air ? -20f : 0f);
         armR.localRotation = Quaternion.Euler(-90f - Pitch, 0, 0); // pointing the can
         body.localRotation = Quaternion.Euler(speed * 7f, 0, tilt * 1.5f);
+        CatchLight(dt);
+    }
+
+    /// <summary>The paint around us lights us up, from the side where most of it is.</summary>
+    void CatchLight(float dt)
+    {
+        var chest = transform.position + Vector3.up * 1.2f;
+        var c = view.Glow.At(chest, SprayNight.Paint[0], SprayNight.Paint[1], out var from);
+        float much = c.maxColorComponent, k = dt <= 0f ? 1f : 1f - Mathf.Exp(-8f * dt);
+        if (much > 0.01f) glow.color = Color.Lerp(glow.color, c / much, k);
+        glow.intensity = Mathf.Lerp(glow.intensity, Mathf.Min(much * 0.55f, 1.6f), k);
+        glow.transform.position = Vector3.Lerp(glow.transform.position, chest + from * 1.3f, k);
     }
 
     // ---------------------------------------------------------------- spraying
@@ -244,21 +277,21 @@ public class SprayPlayer : MonoBehaviour
         var from = cam.transform.position;
         var dir = cam.transform.forward;
         bool hit = map.Grid.Raycast(from, dir, Range, out var at);
-        Aiming = !hit || fall > 0f ? Aim.Nothing : AimAt(at.Index);
+        Aiming = !hit ? Aim.Nothing : AimAt(at.Index);
         ShowFrame(at);
 
         // A quick click between two sprays still counts.
         queued = !scenario.IsPlaying ? 0f : input.Fire && !fireHeld ? SprayInterval : queued - dt;
         fireHeld = input.Fire;
         cooldown -= dt;
-        if (!input.Fire && queued <= 0f || cooldown > 0f || fall > 0f) return;
+        if (!input.Fire && queued <= 0f || cooldown > 0f) return;
         cooldown = SprayInterval;
         queued = 0f;
         squirt = 1f;
         Sfx.Play(Sound.Spray, 0.3f);
-        Fx.Tracer(scenario.transform, nozzle.position, hit ? at.Point : from + dir * Range, UI.Alpha(paint, 0.35f), 0.03f, 0.05f);
+        Jet(hit ? at.Point : from + dir * Range);
         if (!hit) return;
-        Fx.Burst(scenario.transform, at.Point + at.Normal * 0.05f, paint, 4, 2.6f, 0.045f, 0.4f, 7f, glow: true, bias: at.Normal * 1.5f);
+        Fx.Burst(scenario.transform, at.Point + at.Normal * 0.05f, paint, 5, 2.6f, 0.02f, 0.4f, 7f, glow: true, bias: at.Normal * 1.5f);
 
         bool rivals = Aiming == Aim.Rivals;
         if (!map.Grid.Paint(at.Index, Index)) return;
@@ -267,7 +300,21 @@ public class SprayPlayer : MonoBehaviour
         HitMark = 0.14f;
         if (!rivals) return;
         Sfx.Play(Sound.Splat, 0.45f);
-        Fx.Burst(scenario.transform, at.Point + at.Normal * 0.05f, Make.PlayerColors[1 - Index], 5, 3.5f, 0.06f, 0.5f, 9f, bias: at.Normal * 1.5f);
+        Fx.Burst(scenario.transform, at.Point + at.Normal * 0.05f, SprayNight.Paint[1 - Index], 7, 3.5f, 0.035f, 0.5f, 9f, glow: true, bias: at.Normal * 1.5f);
+    }
+
+    /// <summary>Mist from the can, and drops that fly along with it.</summary>
+    void Jet(Vector3 to)
+    {
+        var start = nozzle.position;
+        Fx.Tracer(scenario.transform, start, to, UI.Alpha(paint, 0.3f), 0.022f, 0.05f);
+        for (int i = 0; i < 5; i++)
+        {
+            var way = to - start;
+            float t = Random.Range(0.1f, 0.8f), life = 0.16f;
+            var spread = Random.insideUnitSphere * (way.magnitude * 0.05f);
+            Fx.Ember(scenario.transform, start + way * t + spread * t, Color.Lerp(paint, SprayNight.Neon[Index], Random.value), Random.Range(0.03f, 0.08f), life, (way + spread) * ((1f - t) / life));
+        }
     }
 
     Aim AimAt(int index)
@@ -286,6 +333,6 @@ public class SprayPlayer : MonoBehaviour
         frame.rotation = Quaternion.LookRotation(at.Normal, Mathf.Abs(at.Normal.y) > 0.5f ? Vector3.forward : Vector3.up);
         if (framed == Aiming) return;
         framed = Aiming;
-        foreach (var r in frame.GetComponentsInChildren<Renderer>()) r.material.color = Aiming == Aim.Bare ? Color.white : UI.Accent;
+        foreach (var r in frame.GetComponentsInChildren<Renderer>()) r.material.color = Aiming == Aim.Bare ? Color.white : SprayNight.Gold;
     }
 }
