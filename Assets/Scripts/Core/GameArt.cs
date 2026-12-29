@@ -47,7 +47,7 @@ public static class GameArt
     {
         { typeof(ZombieSurvival), new Entry { Tagline = "Outlive your rival", Scene = new Exhibit(Scenes.Zombies), Draw = Zombies, Start = 1f } },
         { typeof(CrownClimb), new Entry { Tagline = "Grab the crown and hold it", Scene = new Exhibit(Scenes.Crown), Draw = Climb, Start = 0.2f } },
-        { typeof(SumoRing), new Entry { Tagline = "Shove them off the ring", Scene = new Exhibit(Scenes.Sumo), Draw = Sumo, Start = 0.03f } },
+        { typeof(SumoRing), new Entry { Tagline = "Shove them off the ring", Draw = Sumo, Start = 0.62f } }, // printed by its own shaders, not made of clay
         { typeof(SniperShowdown), new Entry { Tagline = "Ten bullets each", Scene = new Exhibit(Scenes.Sniper), Draw = Snipers, Start = 2.45f } },
         { typeof(SprayRush), new Entry { Tagline = "Paint over everything", Scene = new Exhibit(Scenes.Spray), Draw = Sprayers, Start = 3f } },
         { typeof(ArcheryDuel), new Entry { Tagline = "Draw, aim high, let go", Scene = new Exhibit(Scenes.Archery), Draw = Archers, Start = 0.5f } },
@@ -305,32 +305,18 @@ public static class GameArt
         }
     }
 
-    /// <summary>They charge, crash and bounce off.</summary>
+    static readonly Texture2D[] sumo = new Texture2D[4];
+
+    /// <summary>Sumo Ring: they charge, clash, and off blue goes. Art/Sumo/menu.py drew each moment.</summary>
     static void Sumo(Canvas c, float t)
     {
-        var lake = new Shift(0f, 0f, 1.03f);
-        c.Layer(0, lake);
-        for (int i = 0; i < 2; i++) c.Glow(c.Mark(i, lake), 66f, new Color(1f, 0.55f, 0.2f, 0.4f + 0.05f * Sin(t * 7f + i) + 0.04f * Sin(t * 11f)));
-        float beat = Mathf.Repeat(t * 0.9f, 1f), apart = 26f * Sin(beat * Mathf.PI), lift = 7f * Mathf.Abs(Sin(beat * Mathf.PI * 3f)) * (1f - Ramp(0.9f, 1f, beat));
-        c.Shade(-66f - apart, 68f, 150f, 44f, 0.95f - 0.03f * lift);
-        c.Shade(66f + apart, 68f, 150f, 44f, 0.95f - 0.03f * lift);
-        c.Layer(1, new Shift(apart, -lift));
-        c.Layer(2, new Shift(-apart, -lift));
-        float hit = Mathf.Exp(-beat * 7f);
-        if (hit > 0.05f)
-        {
-            c.Glow(0f, -30f, 90f * (0.5f + hit), new Color(1f, 0.9f, 0.6f, 0.7f * hit));
-            for (int i = 0; i < 12; i++)
-            {
-                float a = i * Mathf.PI / 6f + 0.2f, far = 28f + 210f * beat;
-                c.Dot(Mathf.Cos(a) * far, -30f + Mathf.Sin(a) * far * 0.8f, 4.5f * hit, new Color(1f, 0.93f, 0.65f, hit));
-            }
-        }
-        for (int i = 0; i < 10; i++) // cherry petals
-        {
-            float fall = Mathf.Repeat(t * (0.1f + 0.05f * Odd(i, 1f)) + Odd(i, 2f), 1f);
-            c.Dot(-190f + 330f * Odd(i, 3f) + 70f * fall + 9f * Sin(t * 1.6f + i), -145f + 290f * fall, 2.6f + 1.2f * Odd(i, 4f), new Color(1f, 0.68f, 0.78f, 0.9f));
-        }
+        c.Box(0f, 0f, 900f, 900f, new Color(0.13f, 0.25f, 0.42f));
+        for (int i = 0; i < sumo.Length; i++) if (sumo[i] == null) sumo[i] = Resources.Load<Texture2D>("Sumo/Menu" + i);
+        foreach (var p in sumo) if (p == null) return;
+        const float round = 2.4f, near = 0.55f, clash = 0.8f, off = 0.98f, back = 1.9f;
+        float now = Mathf.Repeat(t, round), hit = now >= clash && now < back ? Mathf.Exp(-(now - clash) * 8f) : 0f;
+        int moment = now < near || now >= back ? 0 : now < clash ? 1 : now < off ? 2 : 3;
+        c.Image(sumo[moment], new Shift(3f * hit * Sin(now * 70f), 2f * hit * Sin(now * 57f), 1.02f + 0.05f * hit));
     }
 
     /// <summary>The scope sways over a rival, whose own scope catches the sun.</summary>
