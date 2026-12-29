@@ -331,7 +331,8 @@ def clip(L, name, samples=20):
         hands[which].matrix_world = frame(*at_, flip=flip, size=size)
     mine = [int(a[1:]) for a in sys.argv if a[:1] == '%'] or [0]; of = next((int(a[1:]) for a in sys.argv if a[:1] == '/'), 1)
     for i in range(LONG):
-        if i % of not in mine: continue
+        to = os.path.join(WORK, name, f'{i:03}-driver.png')
+        if i % of not in mine or os.path.exists(to): continue
         t = i / FPS; away = smooth(t, 0.35, 0.70) - smooth(t, 2.05, 2.30); hi = ease(t, 2.10, 2.42); wag = math.sin((t - 2.3) * 11) * 0.10 * smooth(t, 2.4, 2.6)
         look = E(yaw=-120 * away); face = C.inverted().to_3x3() @ (look.to_3x3() @ G(0.80, -0.02, -0.66)); bob = Vector((0, 0.008 * math.sin(t * 5), 0))
         for q in heads: q.matrix_world = frame(Vector((-1.17, 1.315, 0.70)) + bob, face, (0.10, 1, 0.02), size=L.HEAD)
@@ -349,4 +350,4 @@ def clip(L, name, samples=20):
         pack.hide_render = in_ >= 0.98; m = frame(*mixed(low, horn, go)) @ Matrix.Translation(G(0, 0, 0.05 * in_)); pack.matrix_world = m @ M(-0.03, -0.062, 0.115, 0, 90, 90, size=max(0.02, 1 - in_))
         if hi <= 0 and go < 1: pack.location += G(0, 0.07 * math.sin(math.pi * max(0, go)), 0)
         open_ = ease(t, 0.72, 0.95) - ease(t, 1.60, 1.70); lid.matrix_world = lid0 @ E(pitch=-95 * open_)
-        L.draw(os.path.join(WORK, name, f'{i:03}-driver.png'), samples)
+        L.draw(to, samples)
