@@ -20,11 +20,7 @@ public class Moonshadow : Scenario
         TimeUp = "Most health wins the round",
         Rules = new[]
         {
-            ("Notice", "Both creep until one aims right at the other and strikes. Then it's combat."),
-            ("Sneak attack", "Strike first: from behind or above it kills, else it hits very hard."),
-            ("Stay hidden", "Put lanterns out: they show you through paper. Running is heard."),
-            ("Block", "Just as a blow lands, it stuns them. Too long and it breaks."),
-            ("Combo, dodge", "Light hits make your next heavy harder. Tap dash while blocking to roll."),
+            ("Objective", "The round starts in stealth mode and the goal is to get a lethal sneak attack on the enemy. Click on an enemy from any distance to mark them as \"Noticed\" and pivot the gameplay to faster-paced direct combat. Utilize a selected loadout for the mission."),
         },
         Controls = new[]
         {
