@@ -3,8 +3,6 @@
     python3 export.py                  all of them
     python3 export.py Phoenix Dish     only these
     python3 export.py Cards            only the cards; Cards:Flat+Gum paints only those two anew
-
-The beasts need Model-Storage next to this project, or MODEL_STORAGE to say where it is.
 """
 from base import *
 import beasts, blades, launcher, stage
@@ -34,8 +32,7 @@ def spirit(n):
     root = bpy.data.objects.new(n + 'Spirit', None)
     bpy.context.scene.collection.objects.link(root)
     ob = beasts.make(n)
-    for k in ('one', 'two'):
-        del ob[k]
+    del ob['moves']
     ob.parent = root
     kit.export(n + 'Spirit', [root, ob])
     print(f'{n + "Spirit":14} {os.path.getsize(os.path.join(OUT, n + "Spirit.fbx")) >> 10:5} KB', flush=True)
@@ -49,9 +46,10 @@ def card(row, name, path):
     sc.render.film_transparent = True
     if row == 0:
         ob = beasts.make(name)
-        beasts.posed(ob, {'Phoenix': 2.2, 'Wyvern': 1.0}.get(name, 0.6))
+        beasts.posed(ob, {'Phoenix': 2.6, 'Wyvern': 1.9, 'Stag': 3.9, 'Octopus': 3.9}.get(name, 0.8))
+        beasts.lit(ob, name, 0.16)
         ob.matrix_world = kit.turn(0, 0, 34)
-        objs, view = [ob], (0, -1, 0.75 if name == 'Phoenix' else 0.34)
+        objs, view = [ob], (0, -1, 0.45 if name in ('Phoenix', 'Wyvern') else 0.30)
     else:
         m = ALL[name]()
         m.hollow()
