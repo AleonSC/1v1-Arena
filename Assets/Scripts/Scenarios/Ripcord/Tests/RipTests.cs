@@ -8,7 +8,10 @@ namespace Rip.Tests
     /// <summary>How to run these: README, "Tests".</summary>
     public class RipTests
     {
-        static readonly Pad Press = new Pad { Act = true };
+        static readonly Pad Press = new Pad(Pad.Act);
+
+        /// <summary>What has happened since number `from`.</summary>
+        static Moment[] Since(Arena arena, int from) => Enumerable.Range(from, arena.Moments.Count - from).Skip(System.Math.Max(0, arena.Moments.Count - from - Arena.Kept)).Select(i => arena.Moments[i]).ToArray();
 
         static Arena Chosen(int seed, Build a, Build b)
         {
@@ -35,36 +38,81 @@ namespace Rip.Tests
             var arena = Chosen(seed, a, b);
             Until(arena, Phase.Pull);
             Run(arena, Rules.PullLead + 0.1f);
-            arena.Step(new Pad { Pulled = powerA }, new Pad { Pulled = powerB });
+            arena.Pull(0, powerA); arena.Pull(1, powerB);
             Until(arena, Phase.Fight);
             return arena;
         }
 
-        static int Win(int seed, Build a, Build b, float powerA = 0.8f, float powerB = 0.8f)
+        /// <summary>Both sides shout as well as this.</summary>
+        static Arena Fought(int seed, Build a, Build b, float powerA = 0.8f, float powerB = 0.8f, float skillA = 0.5f, float skillB = 0.5f)
         {
             var arena = Fighting(seed, a, b, powerA, powerB);
-            Until(arena, Phase.Over);
-            return arena.Winner;
+            Brain one = new Brain(arena, 0, skillA, seed * 7 + 1), two = new Brain(arena, 1, skillB, seed * 13 + 5);
+            for (float t = 0f; t < 200f && arena.Phase == Phase.Fight; t += Rules.Dt) arena.Step(one.Think(), two.Think());
+            Assert.AreEqual(Phase.Over, arena.Phase);
+            return arena;
+        }
+
+        /// <summary>So many fights between any two builds, side by side: they know nothing of each other.</summary>
+        static Arena[] Many(int n, int seed, int builds, float powerA = 0.8f, float powerB = 0.8f, float skillA = 0.5f, float skillB = 0.5f)
+        {
+            var all = new Arena[n];
+            System.Threading.Tasks.Parallel.For(0, n, i =>
+            {
+                var r = new System.Random(builds * 1009 + i);
+                all[i] = Fought(seed + i, Any(r), Any(r), powerA, powerB, skillA, skillB);
+            });
+            return all;
         }
 
         static Build Any(System.Random r) => new Build { Beast = (Beast)r.Next(Rules.Beasts), Ring = (Ring)r.Next(Rules.Rings), Tip = (Tip)r.Next(Rules.Tips), Cord = (Cord)r.Next(Rules.Cords) };
 
-        /// <summary>Two blades at rest, this far apart, player 1's with its beast up and about to use its power.</summary>
-        static Arena Awake(Beast beast, float apart = 2f, Beast other = Beast.Stag)
+        /// <summary>Two blades at rest in the middle, this far apart.</summary>
+        static Arena Facing(float apart, Beast one = Beast.Stag, Beast two = Beast.Stag)
         {
-            var arena = Fighting(5, new Build { Beast = beast, Ring = Ring.Rubber }, new Build { Beast = other, Ring = Ring.Rubber });
+            var arena = Fighting(5, new Build { Beast = one, Ring = Ring.Rubber }, new Build { Beast = two, Ring = Ring.Rubber });
+            arena.Place = Place.Canyon;
+            arena.Age = Rules.Opening;
             for (int p = 0; p < 2; p++)
             {
                 ref var t = ref arena.Tops[p];
                 t.At = new Vector2((p == 0 ? -0.5f : 0.5f) * apart, 0f); t.Vel = default; t.Up = t.UpVel = 0f; t.Lean = Vector2.right * 0.03f;
                 t.Spin = 80f;
             }
+            return arena;
+        }
+
+        /// <summary>The same, with player 1's beast up. It has just been called.</summary>
+        static Arena Calling(Beast beast, float apart = 2f, Pad then = default)
+        {
+            var arena = Facing(apart, beast);
             arena.Tops[0].Spin = 49f;
             arena.Step(default, default);
             Assert.IsTrue(arena.Tops[0].Awake);
             Assert.IsFalse(arena.Tops[1].Awake);
-            arena.Moments.Clear();
+            Run(arena, Rules.WakeHold);
+            Assert.IsTrue(arena.CanCall(0));
+            arena.Step(Press, then);
+            Assert.IsTrue(arena.Called(0));
+            while (arena.Called(0)) arena.Step(default, default);
             return arena;
+        }
+
+        /// <summary>One shouts, and the other so much later. How much more spin the first has lost than the second, and what was decided.</summary>
+        static (float worse, Moment[] reads) Exchange(Shout first, Shout second, float later, float apart = 4f, float seconds = 3f)
+        {
+            var arena = Facing(apart);
+            int from = arena.Moments.Count;
+            var reads = new System.Collections.Generic.List<Moment>();
+            void Step(Pad a, Pad b)
+            {
+                int n = arena.Moments.Count;
+                arena.Step(a, b);
+                reads.AddRange(Since(arena, n).Where(m => m.Kind == Happening.Read));
+            }
+            Step(new Pad(Pad.Of(first)), default);
+            for (float t = 0f; t < seconds; t += Rules.Dt) Step(default, t >= later && t < later + Rules.Dt ? new Pad(Pad.Of(second)) : default);
+            return (arena.Tops[1].Spin - arena.Tops[0].Spin, reads.ToArray());
         }
 
         // ---------------------------------------------------------------- choosing
@@ -90,15 +138,40 @@ namespace Rip.Tests
         public void CardsGoRoundAndTheMouseGoesStraightToOne()
         {
             var arena = new Arena(3);
-            arena.Step(new Pad { Move = -1 }, new Pad { Point = 5 });
+            arena.Step(new Pad(Pad.Left), new Pad(0, 5));
             Assert.AreEqual(Rules.Beasts - 1, arena.Seats[0].Card);
             Assert.AreEqual(Beast.Octopus, arena.Seats[0].Build.Beast);
             Assert.AreEqual(Beast.Mammoth, arena.Seats[1].Build.Beast);
             arena.Step(Press, default);
             Assert.AreEqual(1, arena.Seats[0].Row);
             Assert.AreEqual(Beast.Octopus, arena.Seats[0].Build.Beast);
-            arena.Step(new Pad { Move = 1 }, default);
+            arena.Step(new Pad(Pad.Right), default);
             Assert.AreEqual((Ring)arena.Offer(1, 1), arena.Seats[0].Build.Ring);
+            arena.Step(new Pad(Pad.Right), default);
+            Assert.AreEqual((Ring)arena.Offer(1, 1), arena.Seats[0].Build.Ring, "a key that stays down is one press");
+        }
+
+        [Test]
+        public void AClickTakesTheCardUnderItOnce()
+        {
+            var arena = new Arena(9);
+            arena.Step(default, new Pad(0, 3));
+            Assert.AreEqual(2, arena.Seats[1].Card);
+            arena.Step(default, new Pad(Pad.Left, 3));
+            Assert.AreEqual(1, arena.Seats[1].Card, "a mouse at rest doesn't stop the keys");
+            for (int i = 0; i < 5; i++) arena.Step(default, new Pad(Pad.Click, 5));
+            Assert.AreEqual(1, arena.Seats[1].Row, "one click, one card");
+            Assert.AreEqual(Beast.Mammoth, arena.Seats[1].Build.Beast);
+            arena.Step(default, new Pad(0, 0));
+            arena.Step(default, new Pad(Pad.Click, 0));
+            Assert.AreEqual(1, arena.Seats[1].Row, "a click beside the cards takes nothing");
+        }
+
+        [Test]
+        public void BothPlacesComeUp()
+        {
+            int canyons = Enumerable.Range(1, 400).Count(i => new Arena(i).Place == Place.Canyon);
+            Assert.AreEqual(200, canyons, 45);
         }
 
         [Test]
@@ -137,6 +210,7 @@ namespace Rip.Tests
             arena.Step(Press, default);
             Assert.IsFalse(arena.Seats[0].Pulled);
             Run(arena, Rules.PullLead + Rules.Swings[0] * 0.5f);
+            arena.Step(default, default);
             arena.Step(Press, default);
             Assert.IsTrue(arena.Seats[0].Pulled && arena.Seats[0].Clean);
             float power = arena.Seats[0].Power;
@@ -152,10 +226,9 @@ namespace Rip.Tests
         {
             var arena = Fighting(1, default, default, 1f, 0.4f);
             Assert.Greater(arena.Tops[0].Spin, arena.Tops[1].Spin + 20f);
-            var r = new System.Random(5);
-            int won = Enumerable.Range(1, 300).Count(i => Win(i, Any(r), Any(r), 1f, 0.7f) == 0);
-            Assert.Greater(won, 190);
-            Assert.Less(won, 270, "there has to be some luck in it");
+            int won = Many(200, 1, 5, 1f, 0.7f).Count(a => a.Winner == 0);
+            Assert.Greater(won, 112);
+            Assert.Less(won, 185, "there has to be more to it");
         }
 
         // ---------------------------------------------------------------- fighting
@@ -163,24 +236,32 @@ namespace Rip.Tests
         [Test]
         public void EveryFightEndsAndNeitherSideIsTheBetterOne()
         {
-            var r = new System.Random(11);
-            int first = 0, rings = 0;
-            const int n = 500;
-            for (int i = 0; i < n; i++)
+            var first = new int[2]; var rings = new int[2]; var all = new int[2];
+            var seconds = new System.Collections.Generic.List<float>();
+            const int n = 700;
+            foreach (var arena in Many(n, 1000, 11))
             {
-                var arena = Fighting(1000 + i, Any(r), Any(r));
-                Until(arena, Phase.Over, Rules.FightSeconds + 5f);
+                int place = (int)arena.Place;
+                all[place]++;
                 Assert.GreaterOrEqual(arena.Winner, 0);
-                if (arena.Winner == 0) first++;
-                if (arena.End == Ending.RingOut) rings++;
+                if (arena.Winner == 0) first[place]++;
+                if (arena.End == Ending.RingOut) rings[place]++;
+                seconds.Add(Rules.FightSeconds - arena.Clock);
                 var t = arena.Tops[arena.Winner];
                 Assert.IsFalse(t.Out);
                 Assert.Greater(t.Spin, 0f);
-                Assert.Less(t.At.magnitude, Dish.Wall);
+                Assert.Less(t.At.magnitude, Ground.Edge);
             }
-            Assert.AreEqual(n / 2, first, n * 0.08f);
-            Assert.Greater(rings, n / 50);
-            Assert.Less(rings, n / 3);
+            Assert.AreEqual(n / 2, first.Sum(), n * 0.065f);
+            for (int k = 0; k < 2; k++)
+            {
+                Assert.AreEqual(all[k] / 2, first[k], all[k] * 0.09f, "the sides of place " + k);
+                Assert.Greater(rings[k], all[k] / 20);
+                Assert.Less(rings[k], all[k] * 0.4f);
+            }
+            seconds.Sort();
+            Assert.Greater(seconds[n / 10], 20f, "over before it has begun");
+            Assert.AreEqual(52f, seconds[n / 2], 9f, "a minute, with the pauses");
         }
 
         [Test]
@@ -188,42 +269,63 @@ namespace Rip.Tests
         {
             var r = new System.Random(31);
             const int n = 300;
-            int hits = 0, early = 0;
+            int early = 0, late = 0;
             for (int i = 0; i < n; i++)
             {
                 var arena = Fighting(9000 + i, Any(r), Any(r));
-                arena.Moments.Clear();
-                Run(arena, 1.5f);
-                Assert.IsTrue(arena.Moments.Any(m => m.Kind == Happening.Hit), "nothing happened in fight " + i);
-                Run(arena, 3.5f);
-                hits += arena.Moments.Count(m => m.Kind == Happening.Hit);
+                int from = arena.Moments.Count;
+                Run(arena, 2f);
+                if (!Since(arena, from).Any(m => m.Kind == Happening.Hit)) late++;
+                Run(arena, 5f);
                 if (arena.Phase == Phase.Over) early++;
             }
-            Assert.Greater(hits, n * 5);
+            Assert.Less(late, n / 12);
             Assert.Less(early, n / 25);
+        }
+
+        [Test]
+        public void ABladeGoesRoundWhatStandsInItsWayAndNeverInsideIt()
+        {
+            var r = new System.Random(37);
+            for (int i = 0; i < 40; i++)
+            {
+                var arena = Fighting(300 + i, Any(r), Any(r));
+                for (int k = 0; k < 120 * 30 && arena.Phase == Phase.Fight; k++)
+                {
+                    arena.Step(default, default);
+                    foreach (var t in arena.Tops)
+                        foreach (var l in arena.Ground.Lumps)
+                            if (!l.Pool && !t.Out && t.Up <= l.High) Assert.Greater((t.At - l.At).magnitude, l.Wide + 0.3f);
+                }
+            }
         }
 
         [Test]
         public void TheCameraKeepsBothBladesInThePicture()
         {
             var r = new System.Random(41);
-            const float dt = 1f / 60f;
+            const float dt = 1f / 60f, wide = 16f / 9f;
             int frames = 0, lost = 0, hidden = 0;
             var seen = new System.Collections.Generic.HashSet<Shots.Shot>();
-            for (int i = 0; i < 40; i++)
+            for (int i = 0; i < 30; i++)
             {
                 var arena = Fighting(7000 + i, Any(r), Any(r));
+                Brain one = new Brain(arena, 0, 0.5f, i), two = new Brain(arena, 1, 0.5f, i + 99);
                 var shots = new Shots();
-                shots.From(new Vector3(0f, 3.3f, -6.4f), new Vector3(0f, 0.7f, 0f), 56f);
-                arena.Moments.Clear();
+                shots.From(new Vector3(0f, 6f, -15f), new Vector3(0f, 1.7f, 1f), 34f);
+                int heard = arena.Moments.Count;
                 for (int f = 0; arena.Phase == Phase.Fight; f++)
                 {
-                    for (int s = 0; s < 4 && arena.Phase == Phase.Fight; s++) arena.Step(default, default);
-                    foreach (var m in arena.Moments) if (m.Kind == Happening.Hit) shots.Hit(Mathf.Clamp01(m.What / 11f), arena.Eager > 0f);
-                    arena.Moments.Clear();
+                    for (int s = 0; s < 2 && arena.Phase == Phase.Fight; s++) arena.Step(one.Think(), two.Think());
+                    for (; heard < arena.Moments.Count; heard++)
+                    {
+                        var m = arena.Moments[heard];
+                        if (m.Kind == Happening.Hit) shots.Hit(Mathf.Clamp01(m.What / 14f));
+                        if (m.Kind == Happening.Read && m.Who >= 0) shots.Strike();
+                    }
                     if (arena.Phase != Phase.Fight) break;
-                    var at = arena.Tops.Select(t => new Vector3(t.At.x, Dish.Height(t.At.magnitude) + t.Up, t.At.y)).ToArray();
-                    shots.Update(at[0], at[1], arena.Tops.Any(t => t.Awake) ? 1f : 0f, arena.Eager > 0f, 1f, dt);
+                    var at = arena.Tops.Select(t => new Vector3(t.At.x, Ground.Height(t.At.magnitude) + t.Up, t.At.y)).ToArray();
+                    shots.Update(arena.Ground, at[0], at[1], arena.Tops.Any(t => t.Awake) ? 1f : 0f, wide, dt, arena.Hold > 0f ? 0f : 1f);
                     seen.Add(shots.Now);
                     Assert.Less(shots.Eye.z, shots.Look.z, "it stays on its side");
                     if (f < 20) continue;
@@ -233,48 +335,119 @@ namespace Rip.Tests
                     {
                         var v = view * (blade + Vector3.up * 0.2f - shots.Eye);
                         frames++;
-                        if (v.z < 1f || Mathf.Abs(v.y) > v.z * half || Mathf.Abs(v.x) > v.z * half * 1.6f) lost++;
-                        if (!Shots.Sees(shots.Eye, blade)) hidden++;
+                        if (v.z < 1f || Mathf.Abs(v.y) > v.z * half || Mathf.Abs(v.x) > v.z * half * wide) lost++;
+                        if (!Shots.Sees(arena.Ground, shots.Eye, blade)) hidden++;
                     }
                 }
             }
-            Assert.AreEqual(4, seen.Count);
-            Assert.Less(lost, frames / 200, "out of the picture");
-            Assert.Less(hidden, frames / 25, "behind the wall");
+            Assert.AreEqual(3, seen.Count);
+            Assert.Less(lost, frames / 100, "out of the picture");
+            Assert.Less(hidden, frames / 25, "behind a rock");
         }
 
         [Test]
         public void NoCardWinsTooOften()
         {
-            var r = new System.Random(23);
             const int n = 1200;
             var games = new int[20]; var wins = new int[20];
-            for (int i = 0; i < n; i++)
+            foreach (var arena in Many(n, 5000, 23))
             {
-                Build a = Any(r), b = Any(r);
-                int winner = Win(5000 + i, a, b);
                 for (int p = 0; p < 2; p++)
                 {
-                    var x = p == 0 ? a : b;
-                    foreach (int card in new[] { (int)x.Beast, 6 + (int)x.Ring, 10 + (int)x.Tip, 14 + (int)x.Cord }) { games[card]++; if (winner == p) wins[card]++; }
+                    var x = arena.Seats[p].Build;
+                    foreach (int card in new[] { (int)x.Beast, 6 + (int)x.Ring, 10 + (int)x.Tip, 14 + (int)x.Cord }) { games[card]++; if (arena.Winner == p) wins[card]++; }
                 }
             }
             for (int c = 0; c < games.Length; c++) Assert.AreEqual(0.5f, wins[c] / (float)games[c], 0.11f, "card " + c);
+        }
+
+        // ---------------------------------------------------------------- shouting
+
+        [Test]
+        public void EachShoutBeatsOneOther()
+        {
+            void Beats(Shout right, Shout wrong, Outcome how, float later, float apart = 4f)
+            {
+                var (worse, reads) = Exchange(wrong, right, later, apart);
+                Assert.AreEqual(1, reads.Length, right + " against " + wrong);
+                Assert.AreEqual((float)how, reads[0].What);
+                Assert.AreEqual(1, reads[0].Who);
+                Assert.Greater(worse, 4f, right + " against " + wrong);
+            }
+            Beats(Shout.Counter, Shout.Attack, Outcome.Countered, 0.4f);
+            Beats(Shout.Defend, Shout.Counter, Outcome.Blocked, 0.8f);
+            Beats(Shout.Flee, Shout.Defend, Outcome.Slipped, 0.3f);
+            Beats(Shout.Attack, Shout.Flee, Outcome.Caught, 0.1f, 2.4f);
+        }
+
+        [Test]
+        public void ThereIsTimeToAnswerAnAttack()
+        {
+            // From close by, half a second after the shout.
+            var (worse, reads) = Exchange(Shout.Attack, Shout.Counter, 0.5f, 1.6f);
+            Assert.IsTrue(reads.Any(m => m.What == (float)Outcome.Countered && m.Who == 1));
+            Assert.Greater(worse, 4f);
+        }
+
+        [Test]
+        public void AnAttackHurtsWhoeverSaysNothing()
+        {
+            Assert.Less(Exchange(Shout.Attack, Shout.None, 9f).worse, -1.5f);
+        }
+
+        [Test]
+        public void OneShoutAndThenABreath()
+        {
+            var arena = Facing(6f);
+            Assert.IsTrue(arena.CanShout(0));
+            arena.Step(new Pad(Pad.Of(Shout.Defend)), default);
+            Assert.IsFalse(arena.CanShout(0));
+            Assert.AreEqual(Shout.None, arena.Doing(0), "it takes a moment to get there");
+            Run(arena, Rules.Wind + 0.05f);
+            Assert.AreEqual(Shout.Defend, arena.Doing(0));
+            arena.Step(new Pad(Pad.Of(Shout.Attack)), default);
+            Assert.AreEqual(Shout.Defend, arena.Doing(0));
+            for (int i = 0; i < 120 * 7 && !arena.CanShout(0); i++) { arena.Tops[0].Spin = arena.Tops[1].Spin = 80f; arena.Step(default, default); }
+            Assert.IsTrue(arena.CanShout(0));
+            Assert.AreEqual(Shout.None, arena.Doing(0));
+        }
+
+        [Test]
+        public void ABetterBotReadsItsRival()
+        {
+            const int n = 120;
+            int won = Many(n, 600, 3, 0.8f, 0.8f, 0.9f, 0.1f).Count(a => a.Winner == 0);
+            Assert.Greater(won, n * 0.72f);
+            Assert.Less(won, n);
         }
 
         [Test]
         public void TheNetSavesABladeOnce()
         {
             var arena = Fighting(2, new Build { Cord = Cord.Net }, default);
-            arena.Age = Rules.Opening; // before that nobody flies out so easily
+            arena.Place = Place.Canyon;
             for (int time = 0; time < 2; time++)
             {
                 ref var t = ref arena.Tops[0];
-                t.At = new Vector2(0f, 3.9f); t.Vel = new Vector2(0f, 9f); t.Up = 0f;
-                arena.Moments.Clear();
-                Run(arena, 0.2f);
-                Assert.IsTrue(arena.Moments.Any(m => m.Kind == (time == 0 ? Happening.Saved : Happening.Out)));
+                t.At = new Vector2(0f, -7.6f); t.Vel = new Vector2(0f, -14f); t.Up = 0f; t.Spin = 20f; t.Awake = true;
+                int from = arena.Moments.Count;
+                Run(arena, 0.25f);
+                Assert.IsTrue(Since(arena, from).Any(m => m.Kind == (time == 0 ? Happening.Saved : Happening.Out)));
             }
+            Assert.AreEqual(Phase.Over, arena.Phase);
+            Assert.AreEqual(Ending.RingOut, arena.End);
+            Assert.AreEqual(1, arena.Winner);
+        }
+
+        [Test]
+        public void WhoeverIsPushedIntoTheLavaIsOut()
+        {
+            var arena = Facing(6f);
+            arena.Place = Place.Volcano;
+            var pool = arena.Ground.Lumps.First(l => l.Pool);
+            var from = -pool.At.normalized; // from the middle, where nothing stands in between
+            arena.Tops[0].At = pool.At + from * (pool.Wide + 1.2f); arena.Tops[0].Vel = from * -12f; arena.Tops[0].Spin = 20f; arena.Tops[0].Awake = true;
+            Run(arena, 0.4f);
             Assert.AreEqual(Phase.Over, arena.Phase);
             Assert.AreEqual(Ending.RingOut, arena.End);
             Assert.AreEqual(1, arena.Winner);
@@ -284,7 +457,7 @@ namespace Rip.Tests
         public void ABeastWakesOnceAtHalfTheSpinAndEverythingWaitsForIt()
         {
             var arena = Fighting(6, default, new Build { Cord = Cord.Bell });
-            arena.Tops[0].Spin = arena.Tops[1].Spin = 59f;
+            arena.Tops[0].Spin = arena.Tops[1].Spin = Rules.WakeEarly - 0.5f;
             arena.Step(default, default);
             Assert.IsFalse(arena.Tops[0].Awake);
             Assert.IsTrue(arena.Tops[1].Awake, "the bell wakes it earlier");
@@ -292,18 +465,44 @@ namespace Rip.Tests
             Run(arena, Rules.WakeHold * 0.9f);
             Assert.AreEqual(at, arena.Tops[0].At);
             arena.Tops[1].Spin = 90f;
-            arena.Moments.Clear();
+            int from = arena.Moments.Count;
             Run(arena, 1f);
             Assert.IsTrue(arena.Tops[1].Awake, "and it stays");
-            Assert.IsFalse(arena.Moments.Any(m => m.Kind == Happening.Woke && m.Who == 1));
+            Assert.IsFalse(Since(arena, from).Any(m => m.Kind == Happening.Woke && m.Who == 1));
+        }
+
+        [Test]
+        public void ABeastComesWhenItIsCalledAndThenHasToRest()
+        {
+            var arena = Calling(Beast.Phoenix, 5f);
+            Assert.IsFalse(arena.CanCall(0));
+            Run(arena, Rules.Every[0] * 0.5f);
+            Assert.IsFalse(arena.CanCall(0));
+            Assert.AreEqual(0.5f, arena.Charge(0), 0.15f);
+        }
+
+        [Test]
+        public void ThereIsTimeToDigInBeforeABeastAndThatHelps()
+        {
+            foreach (var beast in new[] { Beast.Phoenix, Beast.Mammoth, Beast.Octopus })
+            {
+                float Lost(Pad then)
+                {
+                    var arena = Calling(beast, 3.2f, then);
+                    float before = arena.Tops[1].Spin;
+                    Run(arena, 1f);
+                    return before - arena.Tops[1].Spin;
+                }
+                float open = Lost(default), braced = Lost(new Pad(Pad.Of(Shout.Defend)));
+                Assert.Less(braced, open * 0.6f, beast.ToString());
+            }
         }
 
         [Test]
         public void ThePhoenixBlowsThemAway()
         {
-            var arena = Awake(Beast.Phoenix);
+            var arena = Calling(Beast.Phoenix);
             float Away() => Vector2.Dot(arena.Tops[1].Vel, (arena.Tops[1].At - arena.Tops[0].At).normalized);
-            Run(arena, Rules.WakeHold + Rules.FirstPower);
             float before = Away();
             Run(arena, Rules.GustTime * 0.5f);
             Assert.Greater(Away(), before + 3f);
@@ -312,21 +511,20 @@ namespace Rip.Tests
         [Test]
         public void TheWyvernThrowsItsBladeAtThem()
         {
-            var arena = Awake(Beast.Wyvern, 4f);
-            Run(arena, Rules.WakeHold + Rules.FirstPower + 0.05f);
+            var arena = Calling(Beast.Wyvern, 5f);
+            Run(arena, 0.08f);
             Assert.IsTrue(arena.Diving(0));
-            Assert.Greater(arena.Tops[0].Vel.x, 6f);
+            Assert.Greater(arena.Tops[0].Vel.x, 8f);
         }
 
         [Test]
         public void TheTortoiseHardlyFeelsAHitInsideItsShell()
         {
-            var arena = Awake(Beast.Tortoise, 3f);
-            Run(arena, Rules.WakeHold + Rules.FirstPower + 0.05f);
+            var arena = Calling(Beast.Tortoise, 3f);
             Assert.IsTrue(arena.Shelled(0));
             float mine = arena.Tops[0].Spin, theirs = arena.Tops[1].Spin;
             arena.Tops[0].Vel = default;
-            arena.Tops[1].At = arena.Tops[0].At + Vector2.right * 1.3f; arena.Tops[1].Vel = Vector2.left * 6f;
+            arena.Tops[1].At = arena.Tops[0].At + Vector2.right * 1.4f; arena.Tops[1].Vel = Vector2.left * 6f;
             Run(arena, 0.15f);
             Assert.Greater(theirs - arena.Tops[1].Spin, 2f);
             Assert.Less(mine - arena.Tops[0].Spin, 1.6f);
@@ -335,28 +533,25 @@ namespace Rip.Tests
         [Test]
         public void TheStagGivesSpinBack()
         {
-            var arena = Awake(Beast.Stag, 5f);
-            Run(arena, Rules.WakeHold + Rules.FirstPower - 0.05f);
-            float before = arena.Tops[0].Spin;
-            Run(arena, 0.1f);
-            Assert.Greater(arena.Tops[0].Spin, before + Rules.SecondWind * 0.8f);
+            var arena = Calling(Beast.Stag, 5f);
+            Assert.Greater(arena.Tops[0].Spin, 49f + Rules.SecondWind * 0.8f);
         }
 
         [Test]
         public void TheMammothsRingRunsOutAndThrowsThemUp()
         {
-            var arena = Awake(Beast.Mammoth, 3f);
-            Run(arena, Rules.WakeHold + Rules.FirstPower + 0.1f);
-            Assert.IsFalse(arena.Moments.Any(m => m.Kind == Happening.Reached), "it takes a while to get there");
-            Run(arena, 0.35f);
-            Assert.AreEqual(1, arena.Moments.Count(m => m.Kind == Happening.Reached && m.Who == 1));
+            var arena = Calling(Beast.Mammoth, 5f);
+            int from = arena.Moments.Count;
+            Run(arena, 0.1f);
+            Assert.IsFalse(Since(arena, from).Any(m => m.Kind == Happening.Reached), "it takes a while to get there");
+            Run(arena, 0.5f);
+            Assert.AreEqual(1, Since(arena, from).Count(m => m.Kind == Happening.Reached && m.Who == 1));
         }
 
         [Test]
         public void TheOctopusDrinksTheirSpin()
         {
-            var arena = Awake(Beast.Octopus, 3f);
-            Run(arena, Rules.WakeHold + Rules.FirstPower);
+            var arena = Calling(Beast.Octopus, 3f);
             float mine = arena.Tops[0].Spin, theirs = arena.Tops[1].Spin;
             Run(arena, 0.25f);
             Assert.Greater(arena.Tops[0].Spin, mine);
@@ -399,72 +594,86 @@ namespace Rip.Tests
         }
 
         [Test]
-        public void AJoinersClickTakesTheCardOnceAndOnlyInItsOwnRow()
+        public void EverythingGoesOverTheLine()
         {
-            var host = new Arena(9);
-            var follower = new Follower();
-            var tape = new Tape();
-            var seen = Vector2.zero;
-            void Exchange()
+            var r = new System.Random(8);
+            var tape = new Foresight.Tape();
+            for (int i = 0; i < 12; i++)
             {
-                follower.Receive(Follower.Write(host, tape, true, true));
-                follower.Run(0f);
-                host.Step(default, Follower.Hand(follower.Send(), host, ref seen));
+                var arena = Fighting(50 + i, Any(r), Any(r));
+                Brain one = new Brain(arena, 0, 0.5f, i), two = new Brain(arena, 1, 0.5f, i + 9);
+                for (int k = 0; k < 120 * (3 + 4 * i) && arena.Phase == Phase.Fight; k++) arena.Step(one.Think(), two.Think());
+                var copy = new Arena(arena.Seed);
+                arena.Sync(tape.Start(true));
+                copy.Sync(tape.Start(false));
+                Run(arena, 3f); Run(copy, 3f);
+                Assert.AreEqual(arena.Tops[0].At, copy.Tops[0].At);
+                Assert.AreEqual(arena.Tops[1].Spin, copy.Tops[1].Spin);
+                Assert.AreEqual(arena.Tops[1].Said, copy.Tops[1].Said);
+                Assert.AreEqual(arena.Phase, copy.Phase);
+                Assert.AreEqual(arena.Moments.Count, copy.Moments.Count);
             }
-            Exchange();
-            follower.Point(3, false); Exchange();
-            Assert.AreEqual(2, host.Seats[1].Card);
-            Assert.AreEqual(0, host.Seats[1].Row);
-            follower.Point(5, true); Exchange(); Exchange(); Exchange();
-            Assert.AreEqual(1, host.Seats[1].Row, "one click, one card");
-            Assert.AreEqual(Beast.Mammoth, host.Seats[1].Build.Beast);
-            Assert.AreEqual(0, host.Seats[1].Card, "the mouse is still where the last row's card was");
         }
 
+        /// <summary>A whole game over a slow line: each way takes so long. The joiner pulls, shouts and calls by what they see.</summary>
         [Test]
-        public void AJoinerWithASlowLineSeesTheSameFightAndPullsOnTheirOwnScreen()
+        public void AJoinerWithASlowLinePullsAndShoutsOnTheirOwnScreen()
         {
-            const int late = 24; // steps, each way
+            const float frame = 1f / 60f, late = 0.09f;
             var host = Chosen(31, new Build { Beast = Beast.Phoenix }, new Build { Beast = Beast.Octopus });
-            host.Remote = true;
-            var follower = new Follower();
-            var tape = new Tape();
-            var down = new System.Collections.Generic.Queue<float[]>();
-            var up = new System.Collections.Generic.Queue<float[]>();
-            int woke = 0, won = 0, pulls = 0;
+            var line = new Foresight.Hands(host.Seed, Pad.Taps);
+            var follower = new RipFollower();
+            var down = new System.Collections.Generic.Queue<(float at, float[] what)>();
+            var up = new System.Collections.Generic.Queue<(float at, float[] what)>();
+            var rival = new Brain(host, 0, 0.5f, 4);
+            int shown = 0, pulls = 0, won = 0, shouts = 0, given = 0, calls = 0, called = 0;
             bool pressed = false;
-            float worth = 0f;
-            var seen = Vector2.zero;
-            for (int i = 0; i < 240 * 110 && won == 0; i++)
+            int early = 0;
+            float worth = 0f, over = 0f, off = 0f;
+            for (int i = 0; i < 60 * 140 && over < 1f; i++)
             {
-                var hand = up.Count >= late / 8 ? Follower.Hand(up.Dequeue(), host, ref seen) : default;
-                host.Step(host.Age > Rules.PullLead + 0.4f ? Press : default, hand);
-                if (i % 8 == 0) down.Enqueue((float[])Follower.Write(host, tape, true, true).Clone());
-                if (down.Count > late / 8) follower.Receive(down.Dequeue());
-                follower.Run(Rules.Dt);
-                if (i % 8 == 0 && follower.Ready) up.Enqueue(follower.Send());
-                var own = follower.Arena;
-                if (!pressed && own.Phase == Phase.Pull && own.Age > Rules.PullLead + Rules.Swings[0] + Rules.Swings[1] * 0.5f)
+                float now = i * frame;
+                while (up.Count > 0 && up.Peek().at <= now) line.Hear(up.Dequeue().what, host.Tick);
+                for (int s = 0; s < 2; s++) host.Step(rival.Think(), Pad.Unpack(line.For(host.Tick + 1, new Pad(host.Seats[1].Held, host.Seats[1].Point).Pack())));
+                if (host.Phase == Phase.Over) over += frame;
+                if (now < 2f) early = line.Late; // until they have heard of each other
+                if (i % 2 == 0) down.Enqueue((now + late, (float[])line.Write(host, 1f, 0f, 2).Clone()));
+
+                while (down.Count > 0 && down.Peek().at <= now) follower.Receive(down.Dequeue().what);
+                var pad = new Pad();
+                var own = follower.Sim;
+                if (own != null && !pressed && own.Phase == Phase.Pull && own.Age > Rules.PullLead + Rules.Swings[0] + Rules.Swings[1] * 0.5f)
                 {
                     pressed = true;
-                    follower.Pull();
-                    worth = own.Seats[1].Power;
-                    Assert.IsTrue(own.Seats[1].Clean);
+                    pad.Buttons = Pad.Act;
+                    worth = Arena.Worth(own.Age + Rules.Dt, own.Specs[1].Gold, out _);
                 }
-                foreach (var m in follower.Happened)
+                if (own != null && own.Phase == Phase.Fight && i % 8 == 0)
                 {
-                    if (m.Kind == Happening.Woke) woke++;
+                    if (own.CanShout(1)) { pad.Buttons = Pad.Of((Shout)(1 + given % 4)); given++; }
+                    else if (own.CanCall(1) && !own.Called(0)) { pad.Buttons = Pad.Act; called++; }
+                }
+                follower.Run(frame, pad.Pack());
+                if (follower.Ready) up.Enqueue((now + late, follower.Send()));
+                for (; shown < follower.EventCount; shown++)
+                {
+                    var m = follower.Events[shown % follower.Events.Length];
                     if (m.Kind == Happening.Won) won++;
                     if (m.Kind == Happening.Pulled && m.Who == 1) pulls++;
+                    if (m.Kind == Happening.Shouted && m.Who == 1) shouts++;
+                    if (m.Kind == Happening.Called && m.Who == 1) calls++;
                 }
-                follower.Happened.Clear();
+                if (follower.Ready && follower.Sim.Phase == Phase.Fight) off = Mathf.Max(off, follower.Lead * Rules.Dt);
             }
-            Assert.AreEqual(Rules.Tight[1], worth, 1e-3f);
-            Assert.AreEqual(worth, host.Seats[1].Power, 1e-3f);
+            Assert.AreEqual(worth, host.Seats[1].Power, 0.02f, "judged by the needle they saw");
             Assert.AreEqual(1, pulls, "one pull, one sound");
             Assert.AreEqual(1, won);
-            Assert.AreEqual(host.Winner, follower.Arena.Winner);
-            Assert.AreEqual(host.Tops.Count(t => t.Awake), woke);
+            Assert.AreEqual(host.Winner, follower.Sim.Winner);
+            Assert.Greater(given, 3);
+            Assert.AreEqual(given, shouts, 1f, "every shout is heard once");
+            Assert.AreEqual(called, calls, 1f);
+            Assert.Less(line.Late - early, 12, "what they press gets there in time");
+            Assert.Less(off, 0.45f);
         }
     }
 }

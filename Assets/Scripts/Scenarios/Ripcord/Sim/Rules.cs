@@ -1,3 +1,4 @@
+using Foresight;
 using UnityEngine;
 
 namespace Rip.Sim
@@ -11,28 +12,55 @@ namespace Rip.Sim
     public enum Tip : byte { Flat, Round, Needle, Gum }
     public enum Cord : byte { Long, Left, Double, Bell, Horn, Net }
 
-    /// <summary>What a player presses in one step. Moves and presses are only there in the step they happen in.</summary>
+    /// <summary>
+    /// What a player can shout to their blade. Each beats one of the others: attack catches whoever flees, a counterattack throws an
+    /// attack back, whoever defends lets a counterattack bounce off, and whoever flees gets their breath back while the other digs in.
+    /// </summary>
+    public enum Shout : byte { None, Attack, Counter, Defend, Flee }
+
+    /// <summary>How two blades came out of it, when a shout decided it. Who: who was right.</summary>
+    public enum Outcome : byte { Countered, Caught, Blocked, Slipped, Clash, Braced }
+
+    /// <summary>
+    /// The buttons a player holds down in one step. The Arena finds out by itself when one of them goes down. Left and right are for
+    /// the cards; in a fight all four ways are shouts, and Act calls the beast.
+    /// </summary>
     public struct Pad
     {
-        /// <summary>-1: the card to the left, 1: the one to the right.</summary>
-        public int Move;
-        /// <summary>Take the card, or pull the cord.</summary>
-        public bool Act;
+        public const int Up = 1, Down = 2, Left = 4, Right = 8, Act = 16, Click = 32;
+        /// <summary>Whatever counts even if it was only held for a moment, as Foresight wants to know it.</summary>
+        public const long Taps = 63;
+
+        public int Buttons;
         /// <summary>1 and up: the card the mouse is on, counted from 1. 0: it isn't on any.</summary>
         public int Point;
-        /// <summary>More than 0: they pulled, and this is what it was worth on their own screen. For the online joiner and the bot.</summary>
-        public float Pulled;
+
+        public Pad(int buttons, int point = 0) { Buttons = buttons; Point = point; }
+
+        /// <summary>The way that a shout is given.</summary>
+        public static int Of(Shout s) => s switch { Shout.Attack => Up, Shout.Flee => Down, Shout.Defend => Left, Shout.Counter => Right, _ => 0 };
+
+        void Do(ref Press p) { p.Do(ref Buttons, 6); p.Do(ref Point, 3); }
+        public long Pack() { var p = Press.Packing(); Do(ref p); return p.All; }
+        public static Pad Unpack(long all) { var pad = new Pad(); var p = Press.Unpacking(all); pad.Do(ref p); return pad; }
     }
 
-    public enum Happening : byte { Moved, Locked, Swing, Pulled, Launched, Landed, Hit, Wall, Woke, Power, Reached, Saved, Out, Toppled, Won }
+    public enum Happening : byte { Moved, Locked, Swing, Pulled, Launched, Landed, Hit, Wall, Woke, Shouted, Read, Called, Power, Reached, Saved, Out, Toppled, Won }
 
-    /// <summary>Something that happened, for the picture and the sound to react to. Who: whose blade. What: how much of it.</summary>
-    public struct Moment
+    /// <summary>Something that happened, for the picture and the sound to react to. Who: whose blade. What: how much of it, or which.</summary>
+    public struct Moment : IMoment
     {
         public Happening Kind;
         public int Who;
         public Vector2 At;
         public float What;
+
+        public void Sync(Tape t)
+        {
+            int all = (int)Kind | (Who + 1) << 5;
+            t.Do(ref all); t.Do(ref At); t.Do(ref What);
+            Kind = (Happening)Mathf.Clamp(all & 31, 0, (int)Happening.Won); Who = Mathf.Clamp((all >> 5 & 3) - 1, -1, 1);
+        }
     }
 
     /// <summary>One player's choices.</summary>
@@ -62,34 +90,34 @@ namespace Rip.Sim
             switch (b.Ring)
             {
                 case Ring.Iron: s.Weight = 1.25f; s.Hurts = 1.06f; s.Takes = 0.94f; break;
-                case Ring.Saw: s.Hurts = 1.14f; break;
+                case Ring.Saw: s.Hurts = 1.2f; break;
                 case Ring.Rubber: s.Steals = 0.13f; break;
                 case Ring.Wide: s.Radius *= 1.1f; s.Hurts = 1.07f; s.Takes = 0.92f; break;
             }
             switch (b.Tip)
             {
-                case Tip.Flat: s.Drive *= 1.4f; s.Hurts *= 1.12f; break;
-                case Tip.Round: s.Drive *= 0.5f; s.Takes *= 0.9f; break;
-                case Tip.Needle: s.Drive *= 0.8f; s.Lasts = 0.74f; break;
+                case Tip.Flat: s.Drive *= 1.3f; s.Hurts *= 1.12f; break;
+                case Tip.Round: s.Drive *= 0.6f; s.Takes *= 0.9f; break;
+                case Tip.Needle: s.Drive *= 0.85f; s.Lasts = 0.74f; break;
                 case Tip.Gum: s.Pushed = 0.72f; s.Takes *= 0.94f; break;
             }
             switch (b.Cord)
             {
-                case Cord.Long: s.Gold *= 1.7f; s.Extra = 2f; break;
+                case Cord.Long: s.Gold *= 1.7f; s.Extra = 3f; break;
                 case Cord.Left: s.Way = -1; s.Extra = 1.5f; break;
-                case Cord.Double: s.Extra = 4.5f; break;
+                case Cord.Double: s.Extra = 6.5f; break;
                 case Cord.Bell: s.WakeAt = Rules.WakeEarly; break;
-                case Cord.Horn: s.Power = 1.25f; break;
+                case Cord.Horn: s.Power = 1.2f; break;
                 case Cord.Net: s.Net = true; s.Extra = 2f; break;
             }
             return s;
         }
     }
 
-    /// <summary>The numbers to tune the game with. Seconds, and blades about 1.2 across in a dish 8.6 across.</summary>
+    /// <summary>The numbers to tune the game with. Seconds, and blades about 1.2 across in an arena 17 across: see Ground for that.</summary>
     public static class Rules
     {
-        public const float Dt = 1f / 240f;
+        public const float Dt = 1f / 120f;
 
         // Choosing. Four rows of cards: a beast, then a ring, a tip and a cord out of three.
         public const float PickSeconds = 45f, PickPause = 0.7f;
@@ -101,42 +129,60 @@ namespace Rip.Sim
         public static readonly float[] Tight = { 0.82f, 0.9f, 0.96f, 1f, 1f, 1f, 1f };
         /// <summary>How far from the middle still is gold, the needle going from -1 to 1. And what a pull at the very end, or none at all, is worth.</summary>
         public const float Gold = 0.17f, Worst = 0.35f, Missed = 0.25f;
-        /// <summary>How long a joiner's pull may take to get here.</summary>
-        public const float Patience = 0.4f;
-        public const float PullPause = 0.55f, FlySeconds = 0.7f;
+        public const float PullPause = 0.55f, FlySeconds = 0.9f;
 
         // The spin is a blade's health. Full power is 100.
         public const float LeastSpin = 58f, PowerSpin = 42f;
         /// <summary>Spin lost every second just by turning, and more by scraping the floor while leaning over.</summary>
-        public const float Fade = 1.1f, Scrape = 9f;
-        public const float WakeAt = 50f, WakeEarly = 60f, WakeHold = 1.5f;
+        public const float Fade = 0.38f, Scrape = 5f;
+        public const float WakeAt = 50f, WakeEarly = 58f, WakeHold = 1.7f;
 
-        // Moving. A blade leans into the slope and its tip drives it round the dish.
-        public const float Radius = 0.62f, Gravity = 26f, Drive = 4.4f, Drag = 0.6f, Seek = 22f;
+        // Moving. A blade leans into the slope and its tip drives it round the arena.
+        public const float Radius = 0.62f, Gravity = 26f, Drive = 4.6f, Drag = 0.6f;
         /// <summary>
-        /// The opening: fresh off the cord they go straight for each other, less and less, until this many seconds in or a beast wakes.
-        /// Rush: how hard. Aim: how fast they stop circling to do it. Fresh: how much of a hit's usual spin it costs meanwhile.
-        /// Spring: how much more it throws them apart (less: they are back at it sooner). Cling: how well they keep off the wall.
+        /// They circle each other for a while after they have touched, and then are drawn together again: from so many seconds on, in so
+        /// many more to the full pull. Fresh off the cord they go straight for each other (Rush, Aim: how fast they stop circling to do
+        /// it), less and less until the Opening is over; what a hit costs meanwhile is only this much (Fresh).
         /// </summary>
-        public const float Opening = 9f, Rush = 20f, Aim = 2.6f, Fresh = 0.35f, Spring = -0.1f, Cling = 30f;
+        public const float SeekFrom = 1.7f, SeekIn = 1.8f, Seek = 14f, Opening = 4.5f, Rush = 15f, Aim = 2.2f, Fresh = 0.55f;
+        /// <summary>How well a blade holds on near the edge, and how steep the rim of a pool is: both the better, the more spin it has.</summary>
+        public const float HoldFrom = 6.6f, HoldOn = 13f, PoolRim = 40f, PoolHold = 32f;
         /// <summary>How fast it turns at full spin, in radians a second.</summary>
         public const float TurnRate = 42f;
 
         // Hits. Whether tooth meets tooth or gap depends on how both are turned just then, which is where the luck is.
-        public const float Bounce = 0.4f, Kick = 4.5f, Rub = 0.26f, RimSpeed = 12f, RimGrip = 0.42f, Hurt = 0.76f;
-        public const float HopFrom = 7.5f, HopPer = 0.5f, HopMost = 5.2f;
+        public const float Bounce = 0.9f, Kick = 6f, Rub = 0.2f, RimSpeed = 12f, RimGrip = 0.42f, Hurt = 0.30f;
+        public const float HopFrom = 10f, HopPer = 0.4f, HopMost = 4.4f;
+        /// <summary>No hit makes a blade faster than this at full spin, and as much more without any.</summary>
+        public const float MostSpeed = 7.5f, MostTired = 6.5f;
+        /// <summary>Against a wall or a rock.</summary>
+        public const float WallBack = 0.55f, WallHurt = 0.18f;
+
+        // Shouts: how long until a blade does as it is told, for how long it does, and until its player has the breath for another.
+        public const float Wind = 0.25f, Told = 2.1f, Breath = 6f;
+        /// <summary>It draws back and revs up for so long before it goes for them: enough for the other one to say something.</summary>
+        public const float Rev = 0.55f, RevSpeed = 2.6f;
+        public const float AttackSpeed = 10.4f, AttackPull = 29f, AttackHurts = 1.8f, AttackTakes = 0.7f;
+        /// <summary>It waits this long to be hit; nobody came, so it goes for them itself, not as hard.</summary>
+        public const float CounterWait = 1.1f, LungeSpeed = 7.4f, LungePull = 20f, CounterHurts = 7f, CounterThrow = 11f, ParryHurts = 1.7f, ParryTakes = 0.3f;
+        /// <summary>What digging in leaves of a hit, of a push and of a beast's power, and the spin it costs every second.</summary>
+        public const float DefendTakes = 0.25f, DefendPushed = 0.3f, DefendPower = 0.15f, Grind = 0.9f, BlockHurts = 7f, BlockThrow = 7.5f;
+        /// <summary>Spin that comes back every second of running away, and as much more while the other digs in for nothing.</summary>
+        public const float FleeSpeed = 7.3f, FleePull = 21f, Rest = 1.1f, Slip = 3.6f, SlipAfter = 0.45f, CaughtHurts = 8f, CaughtThrow = 7f;
+        /// <summary>Everything stands still for so long when a shout has decided something, and while a beast is called.</summary>
+        public const float ReadHold = 0.8f, ClashHold = 0.35f, CallHold = 1.15f;
 
         // Beasts: seconds between two of their powers, and what those do.
-        public static readonly float[] Every = { 2.7f, 3.0f, 3.7f, 2.7f, 3.3f, 4.1f };
-        public const float FirstPower = 0.45f;
-        public const float GustTime = 0.6f, GustPush = 30f, GustSpin = 3.4f;
-        public const float DiveTime = 0.85f, DiveSpeed = 8.6f, DiveHurts = 1.25f, DiveTakes = 0.6f;
-        public const float ShellTime = 1.5f, ShellTakes = 0.2f, ShellThrow = 3.2f;
-        public const float SecondWind = 4.4f;
-        public const float QuakeSpeed = 9f, QuakeReach = 5.4f, QuakeSpin = 5.8f, QuakeHop = 5f, QuakeShove = 2.6f;
-        public const float WhirlTime = 1.9f, WhirlPull = 11f, WhirlSpin = 2.7f;
+        public static readonly float[] Every = { 8.5f, 8.5f, 10f, 8.5f, 9f, 10f };
+        public const float CallWind = 0.05f;
+        public const float GustTime = 0.7f, GustPush = 17f, GustSpin = 10.5f;
+        public const float DiveTime = 1.4f, DiveSpeed = 13f, DiveHurts = 9f, DiveTakes = 0.4f;
+        public const float ShellTime = 2.4f, ShellTakes = 0.2f, ShellThrow = 5f, ShellHurts = 2.6f, ShellSpeed = 4.4f;
+        public const float SecondWind = 10.5f;
+        public const float QuakeSpeed = 12f, QuakeReach = 13f, QuakeSpin = 11f, QuakeHop = 5.5f, QuakeShove = 3f;
+        public const float WhirlTime = 2.6f, WhirlPull = 12f, WhirlSpin = 3.0f;
 
-        public const float FightSeconds = 75f, OverSeconds = 2.8f;
+        public const float FightSeconds = 100f, OverSeconds = 3.2f;
 
         /// <summary>A bar of the health display.</summary>
         public const float FullSpin = LeastSpin + PowerSpin;

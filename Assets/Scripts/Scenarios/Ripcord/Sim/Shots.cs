@@ -3,104 +3,131 @@ using UnityEngine;
 namespace Rip.Sim
 {
     /// <summary>
-    /// The camera during a fight. It cuts between a few angles, on a hard hit if there is one, and never crosses to the far side
-    /// of the dish: whoever is on the left stays there. Plain numbers, so that the tests can check nobody is ever out of the picture.
+    /// The camera during a fight. Mostly it looks over the whole place from the front, with both players on their ledges; when a
+    /// shout decides something it cuts in low and close, and now and then it looks down from higher up. It never crosses to the far
+    /// side: whoever is on the left stays there. Plain numbers, so that the tests can check nobody is ever out of the picture.
     /// </summary>
     public sealed class Shots
     {
-        public enum Shot : byte { Low, Wide, Top, Close }
+        public enum Shot : byte { Field, Low, High }
 
         struct Angle
         {
-            /// <summary>Degrees: round the dish from the front, up from the floor, how open the lens is, how far it is tipped, and round per second.</summary>
+            /// <summary>Degrees: round from the front, up from the floor, how open the lens is, how far it is tipped, and round per second.</summary>
             public float Round, Up, Fov, Roll, Drift;
+            /// <summary>How near it comes and how far it goes, and how much room it leaves round the blades.</summary>
+            public float Near, Far, Room;
+            /// <summary>Seconds.</summary>
+            public float For;
         }
 
         static readonly Angle[] Angles =
         {
-            new Angle { Round = 34f, Up = 17f, Fov = 54f, Roll = 5f, Drift = 7f },
-            new Angle { Round = 8f, Up = 42f, Fov = 40f, Roll = 0f, Drift = 3f },
-            new Angle { Round = 12f, Up = 70f, Fov = 46f, Roll = 9f, Drift = 9f },
-            new Angle { Round = 20f, Up = 27f, Fov = 34f, Roll = 3f, Drift = 5f },
+            new Angle { Round = 3f, Up = 17f, Fov = 34f, Roll = 0f, Drift = 0.8f, Near = 14.2f, Far = 19f, Room = 1.1f, For = 9f },
+            new Angle { Round = 21f, Up = 9f, Fov = 44f, Roll = 4f, Drift = 5f, Near = 5.4f, Far = 17f, Room = 1.3f, For = 2.3f },
+            new Angle { Round = 14f, Up = 33f, Fov = 38f, Roll = 3f, Drift = 3f, Near = 9.5f, Far = 19f, Room = 1.2f, For = 3.6f },
         };
-        static readonly Shot[] Order = { Shot.Low, Shot.Close, Shot.Top, Shot.Low, Shot.Wide, Shot.Close, Shot.Low, Shot.Top };
 
-        /// <summary>How far round it may go. The hall has no seats in front of the dish, so further on there is nothing to see.</summary>
-        const float MostRound = 50f;
-        /// <summary>The top of the wall with a little to spare, and where that stands furthest out.</summary>
-        const float LipHigh = 2.1f, LipFar = 4.7f;
+        /// <summary>How far round it may go: further on there is a cliff in the way.</summary>
+        const float MostRound = 36f;
 
         public Vector3 Eye { get; private set; }
         public Vector3 Look { get; private set; }
         public float Fov { get; private set; }
         public float Roll { get; private set; }
-        public Shot Now => Order[count % Order.Length];
+        public Shot Now { get; private set; }
 
-        int count, side = 1;
-        float age, punch, room;
+        int side = 1;
+        float age, punch, far;
         bool cut;
 
         /// <summary>Where the camera has been until now, to go on from there without a cut.</summary>
-        public void From(Vector3 eye, Vector3 look, float fov) { Eye = eye; Look = look; Fov = fov; Roll = 0f; age = 0f; cut = false; }
+        public void From(Vector3 eye, Vector3 look, float fov) { Eye = eye; Look = look; Fov = fov; Roll = 0f; age = 0f; cut = false; Now = Shot.Field; far = (eye - look).magnitude; }
 
-        /// <summary>A blow this hard, 0 to 1. The lens jumps in, and it may be time for another angle.</summary>
-        public void Hit(float hard, bool opening)
+        /// <summary>A blow this hard, 0 to 1: the lens jumps in.</summary>
+        public void Hit(float hard) => punch = Mathf.Max(punch, hard);
+
+        /// <summary>Something has been decided: in close, from the other side than the last time.</summary>
+        public void Strike() { To(Shot.Low); punch = 1f; }
+
+        /// <summary>Back to the whole of it.</summary>
+        public void Back() { if (Now != Shot.Field) To(Shot.Field); }
+
+        void To(Shot shot) { Now = shot; side = -side; age = 0f; cut = true; }
+
+        /// <summary>
+        /// a and b: the two blades. more: what stands above them, 0 to 1, to leave room for. wide: how much wider than high the picture is.
+        /// still: how fast time goes, 0 while everything waits.
+        /// </summary>
+        public void Update(Ground ground, Vector3 a, Vector3 b, float more, float wide, float dt, float still = 1f)
         {
-            punch = Mathf.Max(punch, hard);
-            if (hard > 0.55f && age > (opening ? 1.3f : 2f)) Cut();
-        }
-
-        /// <summary>To the next angle, from the other side.</summary>
-        public void Cut() { count++; side = -side; age = 0f; cut = true; }
-
-        /// <summary>a and b: the two blades. more: what stands above them, to leave room for. narrow: how much further back a narrow window needs it.</summary>
-        public void Update(Vector3 a, Vector3 b, float more, bool opening, float narrow, float dt)
-        {
-            age += dt;
+            age += dt * still;
             punch = Mathf.MoveTowards(punch, 0f, dt * 3.5f);
-            if (age > (opening ? 2.6f : 4.4f)) Cut();
+            if (age > Angles[(int)Now].For) To(Now == Shot.Field ? Shot.High : Shot.Field);
             var s = Angles[(int)Now];
-            // Back at once when they fly apart, but in again slowly, or every bounce would pump the picture.
-            float apart = (a - b).magnitude;
-            room = cut ? apart : Mathf.Lerp(room, apart, 1f - Mathf.Exp((apart > room ? -9f : -1f) * dt));
-            var look = (a + b) * 0.5f + Vector3.up * (0.3f + more * 0.35f);
-            float far = ((room * 0.5f + 0.95f + more * 0.3f) / Mathf.Tan(s.Fov * 0.5f * Mathf.Deg2Rad) + room * 0.35f) * narrow;
+            var mid = (a + b) * 0.5f;
+            var look = Now == Shot.Field ? new Vector3(mid.x * 0.4f, 1.75f + 0.2f * more, 0.9f + mid.z * 0.3f) : mid + Vector3.up * (0.45f + more * 0.75f);
             float round = side * Mathf.Min(MostRound, s.Round + s.Drift * age);
-            var eye = Over(look, far, round, s.Up, a, b);
 
-            float k = cut ? 1f : 1f - Mathf.Exp(-6f * dt), quick = cut ? 1f : 1f - Mathf.Exp(-9f * dt);
+            float to = Fit(look, round, s, a, b, more, wide);
+            // Back at once when they fly apart, but in again slowly, or every bounce would pump the picture.
+            far = cut ? to : Mathf.Lerp(far, to, 1f - Mathf.Exp((to > far ? -8f : -1f) * dt));
+            var eye = Over(ground, look, far, round, s.Up, a, b);
+
+            float k = cut ? 1f : 1f - Mathf.Exp(-5f * dt), quick = cut ? 1f : 1f - Mathf.Exp((Now == Shot.Field ? -4f : -9f) * dt);
             cut = false;
             Eye = Vector3.Lerp(Eye, eye, k); Look = Vector3.Lerp(Look, look, quick);
             Fov = Mathf.Lerp(Fov, s.Fov, k); Roll = Mathf.Lerp(Roll, side * s.Roll, k);
         }
 
         /// <summary>What the lens shows: a little less for a moment after a blow.</summary>
-        public float Lens => Fov * (1f - 0.09f * punch * punch);
+        public float Lens => Fov * (1f - 0.07f * punch * punch);
 
-        /// <summary>A place to look from: as low as asked, or as much higher as it takes to see both over the wall.</summary>
-        public static Vector3 Over(Vector3 look, float far, float round, float up, Vector3 a, Vector3 b)
+        static Vector3 Way(float round, float up)
         {
-            float turn = round * Mathf.Deg2Rad;
+            float turn = round * Mathf.Deg2Rad, rise = up * Mathf.Deg2Rad;
+            return new Vector3(Mathf.Sin(turn) * Mathf.Cos(rise), Mathf.Sin(rise), -Mathf.Cos(turn) * Mathf.Cos(rise));
+        }
+
+        /// <summary>How far back it takes to have both in the picture.</summary>
+        static float Fit(Vector3 look, float round, in Angle s, Vector3 a, Vector3 b, float more, float wide)
+        {
+            Vector3 back = Way(round, s.Up), right = Vector3.Cross(Vector3.up, -back).normalized, up = Vector3.Cross(-back, right);
+            float high = Mathf.Tan(s.Fov * 0.5f * Mathf.Deg2Rad), broad = high * wide, to = s.Near;
+            for (int i = 0; i < 2; i++)
+            {
+                var d = (i == 0 ? a : b) - look;
+                float x = Mathf.Abs(Vector3.Dot(d, right)) + s.Room + more * 0.5f, y = Vector3.Dot(d, up), z = Vector3.Dot(d, back);
+                y = Mathf.Max(-y + s.Room * 0.6f, y + s.Room * 0.8f + more * 1.7f);
+                to = Mathf.Max(to, Mathf.Max(x / broad, y / high) + z);
+            }
+            return Mathf.Min(to, s.Far);
+        }
+
+        /// <summary>A place to look from: as low as asked, or as much higher as it takes to see both over the rocks.</summary>
+        public static Vector3 Over(Ground ground, Vector3 look, float far, float round, float up, Vector3 a, Vector3 b)
+        {
             for (; ; up += 2f)
             {
-                float flat = Mathf.Cos(up * Mathf.Deg2Rad) * far;
-                var eye = look + new Vector3(Mathf.Sin(turn) * flat, Mathf.Sin(up * Mathf.Deg2Rad) * far, -Mathf.Cos(turn) * flat);
-                if (up >= 74f) return eye;
-                float r = new Vector2(eye.x, eye.z).magnitude;
-                if (eye.y > Dish.Height(Mathf.Min(r, Dish.Wall)) + 0.8f && Sees(eye, a) && Sees(eye, b)) return eye;
+                var eye = look + Way(round, up) * far;
+                if (up >= 60f) return eye;
+                if (eye.y > Ground.Height(Mathf.Min(new Vector2(eye.x, eye.z).magnitude, Ground.Edge)) + 0.9f && Sees(ground, eye, a) && Sees(ground, eye, b)) return eye;
             }
         }
 
-        /// <summary>Whether the wall leaves the upper half of a blade here to be seen.</summary>
-        public static bool Sees(Vector3 eye, Vector3 blade)
+        /// <summary>Whether the rocks leave the upper half of a blade here to be seen.</summary>
+        public static bool Sees(Ground ground, Vector3 eye, Vector3 blade)
         {
-            Vector2 from = new Vector2(blade.x, blade.z), to = new Vector2(eye.x, eye.z), way = to - from;
-            if (to.magnitude <= Dish.Wall) return eye.y > 0f;
-            if (from.magnitude >= LipFar) return true; // out of the dish already
-            // Where the line to the eye crosses the outer edge of the wall.
-            float aa = Vector2.Dot(way, way), bb = Vector2.Dot(from, way), cc = Vector2.Dot(from, from) - LipFar * LipFar;
-            float k = (-bb + Mathf.Sqrt(bb * bb - aa * cc)) / aa;
-            return Mathf.Lerp(blade.y + 0.3f, eye.y, k) > LipHigh;
+            Vector2 from = new Vector2(blade.x, blade.z), way = new Vector2(eye.x, eye.z) - from;
+            float all = way.sqrMagnitude;
+            if (all < 1e-4f) return true;
+            foreach (var l in ground.Lumps)
+            {
+                if (l.Pool) continue;
+                float k = Mathf.Clamp01(Vector2.Dot(l.At - from, way) / all);
+                if ((from + way * k - l.At).magnitude < l.Wide * 0.9f && Mathf.Lerp(blade.y + 0.35f, eye.y, k) < Ground.Height(l.At.magnitude) + l.High) return false;
+            }
+            return true;
         }
     }
 }
