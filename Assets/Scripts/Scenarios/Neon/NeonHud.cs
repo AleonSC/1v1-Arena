@@ -82,7 +82,7 @@ namespace Neon
             return p.z > 0.3f;
         }
 
-        static string Key(int player, string first, string second, string pad) => Controls.OnPad(player) ? pad : Controls.SoloMachine || player == 0 ? first : second;
+        static string Key(int player, string first, string second, string pad) => Controls.OnPad(player) ? pad : Controls.Say(Controls.SoloMachine || player == 0 ? first : second);
 
         /// <summary>Slams in, stays, and is gone.</summary>
         static bool Shout(Rect r, float y, string s, Color c, int size, float since, float lasts)

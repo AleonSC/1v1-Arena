@@ -38,7 +38,7 @@ namespace Spy
         float Shown(int entry) => Mathf.Clamp01((opened - 0.15f - entry * 0.09f) / 0.32f);
         public int Turned { get { int n = 0; for (int i = 0; i < Rules.List; i++) if (Shown(i) >= 0.5f) n++; return n; } }
 
-        static string Key(int player, string first, string second, string pad) => "[" + (Controls.OnPad(player) ? pad : Controls.SoloMachine || player == 0 ? first : second) + "]";
+        static string Key(int player, string first, string second, string pad) => "[" + (Controls.OnPad(player) ? pad : Controls.Say(Controls.SoloMachine || player == 0 ? first : second)) + "]";
 
         // ---------------------------------------------------------------- all of it
 

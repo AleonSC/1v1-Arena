@@ -5,6 +5,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 #endif
 using FightPad = Fighting.Pad;
+using Keymap = Den.Sim.Keymap;
 
 /// <summary>Analog input for first-person scenarios.</summary>
 public struct FpsInput
@@ -281,6 +282,8 @@ public struct PointerEvent
 ///   Player 2: Arrows, Enter fires, Right Shift (or numpad 0) Mag Dump
 ///   Gamepad:  left stick, right stick aims, RT (or RB) fires, A fires and aims by itself, LT (or LB) Mag Dump, B steps away
 ///
+/// Those are the keys everybody starts with. A player can move them, for each game apart: see Use.
+///
 /// While the game is paused every player's input stands still: see Freeze.
 ///
 /// When there is only one human on this machine (vs bot, or online) they can use every key set,
@@ -312,6 +315,53 @@ public static class Controls
             return 0;
 #endif
         }
+    }
+
+    // ================================================================ keys that were moved
+
+    static Keymap keymap;                                // for the game that's on, or null
+    static readonly int[] stands = new int[512];         // which key does the work of each, by their codes. 0: none
+    static readonly Dictionary<string, string> said = new Dictionary<string, string>();
+
+    /// <summary>
+    /// While this is on, a key that was moved in this game does nothing any more, and another does its work. Off, every key is
+    /// just itself: in the living room, in menus, and to get ready before a round.
+    /// </summary>
+    public static bool Remapped;
+
+    /// <summary>The keys of the game that's on, for whoever sits at this machine. Null: none has been moved. See GameManager.Keys.cs.</summary>
+    public static void Use(Keymap map)
+    {
+        keymap = map != null && !map.Empty ? map : null;
+        said.Clear();
+        if (keymap == null) return;
+        for (int i = 0; i < stands.Length; i++) stands[i] = i;
+        foreach (var pair in keymap.Moved) stands[CodeOf(pair.Value)] = 0; // whatever that did on the side
+        foreach (var pair in keymap.Moved) stands[CodeOf(pair.Key)] = CodeOf(pair.Value);
+    }
+
+    static int Stands(int code) => Remapped && keymap != null ? stands[code] : code;
+
+    /// <summary>What a game says about its keys, "Hold [Space]" or just "Space", with the ones that do the work now.</summary>
+    public static string Say(string keys)
+    {
+        if (keymap == null || string.IsNullOrEmpty(keys)) return keys;
+        if (!said.TryGetValue(keys, out string now)) said[keys] = now = keymap.Say(keys);
+        return now;
+    }
+
+    /// <summary>What does the work of this key now, or null while it's still that one: then a game can draw it, as an arrow for instance.</summary>
+    public static string Moved(string key)
+    {
+        string now = Say(key);
+        return now == key ? null : now;
+    }
+
+    /// <summary>The key or button of the mouse that went down this frame, by its name in Keymap. "" for one that has none there, null for nothing.</summary>
+    public static string AnyPressed()
+    {
+        foreach (string name in Keymap.Names) if (RawPressed(CodeOf(name))) return name;
+        return RawAnyPressed() ? "" : null;
     }
 
     // ================================================================ pause
@@ -1155,19 +1205,87 @@ public static class Controls
         (Key.J, FightPad.Light), (Key.K, FightPad.Heavy), (Key.L, FightPad.Special), (Key.I, FightPad.Throw),
     };
 
+    // The buttons of the mouse are numbered on from the keys.
+    const int LeftButton = 500, RightButton = 501, MiddleButton = 502, BackButton = 503, ForwardButton = 504;
+
+    /// <summary>The number of a key by its name in Keymap: a Key, or a button of the mouse.</summary>
+    static int CodeOf(string name)
+    {
+        char c = name[0];
+        if (name.Length == 1 && c >= 'A' && c <= 'Z') return (int)Key.A + (c - 'A');
+        if (name.Length == 1 && c >= '1' && c <= '9') return (int)Key.Digit1 + (c - '1');
+        switch (name)
+        {
+            case "0": return (int)Key.Digit0;
+            case "Space": return (int)Key.Space;
+            case "Enter": return (int)Key.Enter;
+            case "Tab": return (int)Key.Tab;
+            case "Backspace": return (int)Key.Backspace;
+            case "Caps": return (int)Key.CapsLock;
+            case "Left Shift": return (int)Key.LeftShift;
+            case "Right Shift": return (int)Key.RightShift;
+            case "Left Ctrl": return (int)Key.LeftCtrl;
+            case "Right Ctrl": return (int)Key.RightCtrl;
+            case "Left Alt": return (int)Key.LeftAlt;
+            case "Right Alt": return (int)Key.RightAlt;
+            case "Up": return (int)Key.UpArrow;
+            case "Left": return (int)Key.LeftArrow;
+            case "Down": return (int)Key.DownArrow;
+            case "Right": return (int)Key.RightArrow;
+            case "`": return (int)Key.Backquote;
+            case "-": return (int)Key.Minus;
+            case "=": return (int)Key.Equals;
+            case "[": return (int)Key.LeftBracket;
+            case "]": return (int)Key.RightBracket;
+            case "\\": return (int)Key.Backslash;
+            case ";": return (int)Key.Semicolon;
+            case "'": return (int)Key.Quote;
+            case ",": return (int)Key.Comma;
+            case ".": return (int)Key.Period;
+            case "/": return (int)Key.Slash;
+            case "Click": return LeftButton;
+            case "Right click": return RightButton;
+            case "Middle click": return MiddleButton;
+            case "Mouse 4": return BackButton;
+            case "Mouse 5": return ForwardButton;
+            default: return 0;
+        }
+    }
+
+    /// <summary>A key or a button of the mouse, by its number. Null if there is none.</summary>
+    static ButtonControl Raw(int code)
+    {
+        if (code <= 0) return null;
+        if (code < LeftButton) return Keyboard.current?[(Key)code];
+        var m = Mouse.current;
+        if (m == null) return null;
+        switch (code)
+        {
+            case LeftButton: return m.leftButton;
+            case RightButton: return m.rightButton;
+            case MiddleButton: return m.middleButton;
+            case BackButton: return m.backButton;
+            default: return m.forwardButton;
+        }
+    }
+
+    static bool RawPressed(int code) => Raw(code)?.wasPressedThisFrame ?? false;
+    static bool RawAnyPressed() => Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame;
+
+    /// <summary>What does its work now: every key and mouse button a game reads goes through here.</summary>
+    static ButtonControl Real(int code) => Raw(Stands(code));
+    static bool IsDown(int code) => Real(code)?.isPressed ?? false;
+    static bool WentDown(int code) => Real(code)?.wasPressedThisFrame ?? false;
+
     static void FightKeys((Key key, int bit)[] map, ref int held, ref int pressed)
     {
-        var kb = Keyboard.current;
-        if (kb == null) return;
-        foreach (var (key, bit) in map) FightButton(kb[key], bit, ref held, ref pressed);
+        foreach (var (key, bit) in map) FightButton(Real((int)key), bit, ref held, ref pressed);
     }
 
     static void SkyMouse(ref int held, ref int pressed)
     {
-        var m = Mouse.current;
-        if (m == null) return;
-        FightButton(m.leftButton, FightPad.Light, ref held, ref pressed);
-        FightButton(m.rightButton, FightPad.Special, ref held, ref pressed);
+        FightButton(Real(LeftButton), FightPad.Light, ref held, ref pressed);
+        FightButton(Real(RightButton), FightPad.Special, ref held, ref pressed);
     }
 
     static void SkyButtons(int who, ref int held, ref int pressed)
@@ -1198,17 +1316,13 @@ public static class Controls
 
     static void SpellKeys((Key key, int spell)[] map, ref int held, ref int pressed)
     {
-        var kb = Keyboard.current;
-        if (kb == null) return;
-        foreach (var (key, spell) in map) FightButton(kb[key], 1 << spell, ref held, ref pressed);
+        foreach (var (key, spell) in map) FightButton(Real((int)key), 1 << spell, ref held, ref pressed);
     }
 
     static void SpellMouse(ref int held, ref int pressed)
     {
-        var m = Mouse.current;
-        if (m == null) return;
-        FightButton(m.leftButton, 1, ref held, ref pressed);
-        FightButton(m.rightButton, 2, ref held, ref pressed);
+        FightButton(Real(LeftButton), 1, ref held, ref pressed);
+        FightButton(Real(RightButton), 2, ref held, ref pressed);
     }
 
     static void SpellButtons(int who, ref int held, ref int pressed)
@@ -1227,6 +1341,7 @@ public static class Controls
 
     static void FightButton(ButtonControl b, int bit, ref int held, ref int pressed)
     {
+        if (b == null) return;
         if (b.isPressed) held |= bit;
         if (b.wasPressedThisFrame) pressed |= bit;
     }
@@ -1260,17 +1375,8 @@ public static class Controls
         return (x > y ? s.x > 0f ? FightPad.R : FightPad.L : s.y > 0f ? FightPad.U : FightPad.D) << FightPad.AimBy;
     }
 
-    public static bool KeyHeld(int keySet, int button)
-    {
-        var kb = Keyboard.current;
-        return kb != null && kb[Keys[keySet, button]].isPressed;
-    }
-
-    public static bool KeyPressed(int keySet, int button)
-    {
-        var kb = Keyboard.current;
-        return kb != null && kb[Keys[keySet, button]].wasPressedThisFrame;
-    }
+    public static bool KeyHeld(int keySet, int button) => IsDown((int)Keys[keySet, button]);
+    public static bool KeyPressed(int keySet, int button) => WentDown((int)Keys[keySet, button]);
 
     public static bool EscapePressed()
     {
@@ -1300,17 +1406,13 @@ public static class Controls
 
     static bool FpsKeyHeld(Key[] keys)
     {
-        var kb = Keyboard.current;
-        if (kb == null) return false;
-        foreach (var k in keys) if (kb[k].isPressed) return true;
+        foreach (var k in keys) if (IsDown((int)k)) return true;
         return false;
     }
 
     static bool FpsKeyPressed(Key[] keys)
     {
-        var kb = Keyboard.current;
-        if (kb == null) return false;
-        foreach (var k in keys) if (kb[k].wasPressedThisFrame) return true;
+        foreach (var k in keys) if (WentDown((int)k)) return true;
         return false;
     }
 
@@ -1319,28 +1421,26 @@ public static class Controls
 
     static Vector2 LookKeys()
     {
-        var kb = Keyboard.current;
-        if (kb == null) return Vector2.zero;
-        float x = (kb.lKey.isPressed || kb.numpad6Key.isPressed ? 1f : 0f) - (kb.jKey.isPressed || kb.numpad4Key.isPressed ? 1f : 0f);
-        float y = (kb.iKey.isPressed || kb.numpad8Key.isPressed ? 1f : 0f) - (kb.kKey.isPressed || kb.numpad5Key.isPressed ? 1f : 0f);
+        float x = (FpsKeyHeld(CubeRight1) ? 1f : 0f) - (FpsKeyHeld(CubeLeft1) ? 1f : 0f);
+        float y = (FpsKeyHeld(CubeUp1) ? 1f : 0f) - (FpsKeyHeld(CubeDown1) ? 1f : 0f);
         return new Vector2(x, y);
     }
 
     static Vector2 MouseDelta() => Mouse.current != null && Cursor.lockState == CursorLockMode.Locked ? Mouse.current.delta.ReadValue() : Vector2.zero;
-    static bool MouseHeld() => Mouse.current != null && Mouse.current.leftButton.isPressed;
-    static bool AimMouseHeld() => Mouse.current != null && Mouse.current.rightButton.isPressed;
-    static bool CancelMousePressed() => Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame;
-    static bool SwingMousePressed() => Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
-    static bool GrabMouseHeld() => Mouse.current != null && Mouse.current.middleButton.isPressed;
-    static bool GrabMousePressed() => Mouse.current != null && Mouse.current.middleButton.wasPressedThisFrame;
+    static bool MouseHeld() => IsDown(LeftButton);
+    static bool AimMouseHeld() => IsDown(RightButton);
+    static bool CancelMousePressed() => WentDown(RightButton);
+    static bool SwingMousePressed() => WentDown(LeftButton);
+    static bool GrabMouseHeld() => IsDown(MiddleButton);
+    static bool GrabMousePressed() => WentDown(MiddleButton);
     static float Wheel() => Mouse.current != null ? Mathf.Clamp(Mouse.current.scroll.ReadValue().y, -1f, 1f) : 0f; // one notch is 1 or 120, by version
 
     static bool MouseState(out Vector2 pixel, out bool down, out bool up)
     {
         var m = Mouse.current;
         pixel = m != null ? m.position.ReadValue() : Vector2.zero;
-        down = m != null && m.leftButton.wasPressedThisFrame;
-        up = m != null && m.leftButton.wasReleasedThisFrame;
+        down = m != null && WentDown(LeftButton);
+        up = m != null && (Real(LeftButton)?.wasReleasedThisFrame ?? false);
         return m != null;
     }
 
@@ -1607,12 +1707,64 @@ public static class Controls
         (KeyCode.J, FightPad.Light), (KeyCode.K, FightPad.Heavy), (KeyCode.L, FightPad.Special), (KeyCode.I, FightPad.Throw),
     };
 
+    const int LeftButton = (int)KeyCode.Mouse0, RightButton = (int)KeyCode.Mouse1, MiddleButton = (int)KeyCode.Mouse2;
+
+    /// <summary>The KeyCode of a key by its name in Keymap.</summary>
+    static int CodeOf(string name)
+    {
+        char c = name[0];
+        if (name.Length == 1 && c >= 'A' && c <= 'Z') return (int)KeyCode.A + (c - 'A');
+        if (name.Length == 1 && c >= '0' && c <= '9') return (int)KeyCode.Alpha0 + (c - '0');
+        switch (name)
+        {
+            case "Space": return (int)KeyCode.Space;
+            case "Enter": return (int)KeyCode.Return;
+            case "Tab": return (int)KeyCode.Tab;
+            case "Backspace": return (int)KeyCode.Backspace;
+            case "Caps": return (int)KeyCode.CapsLock;
+            case "Left Shift": return (int)KeyCode.LeftShift;
+            case "Right Shift": return (int)KeyCode.RightShift;
+            case "Left Ctrl": return (int)KeyCode.LeftControl;
+            case "Right Ctrl": return (int)KeyCode.RightControl;
+            case "Left Alt": return (int)KeyCode.LeftAlt;
+            case "Right Alt": return (int)KeyCode.RightAlt;
+            case "Up": return (int)KeyCode.UpArrow;
+            case "Left": return (int)KeyCode.LeftArrow;
+            case "Down": return (int)KeyCode.DownArrow;
+            case "Right": return (int)KeyCode.RightArrow;
+            case "`": return (int)KeyCode.BackQuote;
+            case "-": return (int)KeyCode.Minus;
+            case "=": return (int)KeyCode.Equals;
+            case "[": return (int)KeyCode.LeftBracket;
+            case "]": return (int)KeyCode.RightBracket;
+            case "\\": return (int)KeyCode.Backslash;
+            case ";": return (int)KeyCode.Semicolon;
+            case "'": return (int)KeyCode.Quote;
+            case ",": return (int)KeyCode.Comma;
+            case ".": return (int)KeyCode.Period;
+            case "/": return (int)KeyCode.Slash;
+            case "Click": return LeftButton;
+            case "Right click": return RightButton;
+            case "Middle click": return MiddleButton;
+            case "Mouse 4": return (int)KeyCode.Mouse3;
+            case "Mouse 5": return (int)KeyCode.Mouse4;
+            default: return 0;
+        }
+    }
+
+    static bool RawPressed(int code) => Input.GetKeyDown((KeyCode)code);
+    static bool RawAnyPressed() => Input.anyKeyDown;
+
+    // What does its work now: every key and mouse button a game reads goes through here.
+    static bool IsDown(int code) => Input.GetKey((KeyCode)Stands(code));
+    static bool WentDown(int code) => Input.GetKeyDown((KeyCode)Stands(code));
+
     static void FightKeys((KeyCode key, int bit)[] map, ref int held, ref int pressed)
     {
         foreach (var (key, bit) in map)
         {
-            if (Input.GetKey(key)) held |= bit;
-            if (Input.GetKeyDown(key)) pressed |= bit;
+            if (IsDown((int)key)) held |= bit;
+            if (WentDown((int)key)) pressed |= bit;
         }
     }
 
@@ -1621,8 +1773,8 @@ public static class Controls
         for (int b = 0; b < 2; b++)
         {
             int bit = b == 0 ? FightPad.Light : FightPad.Special;
-            if (Input.GetMouseButton(b)) held |= bit;
-            if (Input.GetMouseButtonDown(b)) pressed |= bit;
+            if (IsDown(LeftButton + b)) held |= bit;
+            if (WentDown(LeftButton + b)) pressed |= bit;
         }
     }
 
@@ -1633,8 +1785,8 @@ public static class Controls
     {
         foreach (var (key, spell) in map)
         {
-            if (Input.GetKey(key)) held |= 1 << spell;
-            if (Input.GetKeyDown(key)) pressed |= 1 << spell;
+            if (IsDown((int)key)) held |= 1 << spell;
+            if (WentDown((int)key)) pressed |= 1 << spell;
         }
     }
 
@@ -1642,47 +1794,47 @@ public static class Controls
     {
         for (int b = 0; b < 2; b++)
         {
-            if (Input.GetMouseButton(b)) held |= 1 << b;
-            if (Input.GetMouseButtonDown(b)) pressed |= 1 << b;
+            if (IsDown(LeftButton + b)) held |= 1 << b;
+            if (WentDown(LeftButton + b)) pressed |= 1 << b;
         }
     }
 
     static void SpellButtons(int who, ref int held, ref int pressed) { }
 
-    public static bool KeyHeld(int keySet, int button) => Input.GetKey(Keys[keySet, button]);
-    public static bool KeyPressed(int keySet, int button) => Input.GetKeyDown(Keys[keySet, button]);
+    public static bool KeyHeld(int keySet, int button) => IsDown((int)Keys[keySet, button]);
+    public static bool KeyPressed(int keySet, int button) => WentDown((int)Keys[keySet, button]);
     public static bool EscapePressed() => Input.GetKeyDown(KeyCode.Escape);
     public static bool PausePressed() => EscapePressed();
     static bool PadSwapPressed() => false;
     static bool PadViewPressed() => false;
     static bool PadInfoPressed(int who) => false;
 
-    static bool FpsKeyHeld(KeyCode[] keys) { foreach (var k in keys) if (Input.GetKey(k)) return true; return false; }
-    static bool FpsKeyPressed(KeyCode[] keys) { foreach (var k in keys) if (Input.GetKeyDown(k)) return true; return false; }
+    static bool FpsKeyHeld(KeyCode[] keys) { foreach (var k in keys) if (IsDown((int)k)) return true; return false; }
+    static bool FpsKeyPressed(KeyCode[] keys) { foreach (var k in keys) if (WentDown((int)k)) return true; return false; }
     static bool FpsKeyDown(KeyCode[] keys) => FpsKeyHeld(keys) || FpsKeyPressed(keys);
 
     static Vector2 LookKeys()
     {
-        float x = (Input.GetKey(KeyCode.L) || Input.GetKey(KeyCode.Keypad6) ? 1f : 0f) - (Input.GetKey(KeyCode.J) || Input.GetKey(KeyCode.Keypad4) ? 1f : 0f);
-        float y = (Input.GetKey(KeyCode.I) || Input.GetKey(KeyCode.Keypad8) ? 1f : 0f) - (Input.GetKey(KeyCode.K) || Input.GetKey(KeyCode.Keypad5) ? 1f : 0f);
+        float x = (FpsKeyHeld(CubeRight1) ? 1f : 0f) - (FpsKeyHeld(CubeLeft1) ? 1f : 0f);
+        float y = (FpsKeyHeld(CubeUp1) ? 1f : 0f) - (FpsKeyHeld(CubeDown1) ? 1f : 0f);
         return new Vector2(x, y);
     }
 
     // Legacy "Mouse X/Y" axes are already scaled (~0.1 per pixel), so convert back to pixels.
     static Vector2 MouseDelta() => Cursor.lockState == CursorLockMode.Locked ? new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 10f : Vector2.zero;
-    static bool MouseHeld() => Input.GetMouseButton(0);
-    static bool AimMouseHeld() => Input.GetMouseButton(1);
-    static bool CancelMousePressed() => Input.GetMouseButtonDown(1);
-    static bool SwingMousePressed() => Input.GetMouseButtonDown(0);
-    static bool GrabMouseHeld() => Input.GetMouseButton(2);
-    static bool GrabMousePressed() => Input.GetMouseButtonDown(2);
+    static bool MouseHeld() => IsDown(LeftButton);
+    static bool AimMouseHeld() => IsDown(RightButton);
+    static bool CancelMousePressed() => WentDown(RightButton);
+    static bool SwingMousePressed() => WentDown(LeftButton);
+    static bool GrabMouseHeld() => IsDown(MiddleButton);
+    static bool GrabMousePressed() => WentDown(MiddleButton);
     static float Wheel() => Mathf.Clamp(Input.mouseScrollDelta.y, -1f, 1f);
 
     static bool MouseState(out Vector2 pixel, out bool down, out bool up)
     {
         pixel = Input.mousePosition;
-        down = Input.GetMouseButtonDown(0);
-        up = Input.GetMouseButtonUp(0);
+        down = WentDown(LeftButton);
+        up = Input.GetKeyUp((KeyCode)Stands(LeftButton));
         return Input.mousePresent;
     }
 

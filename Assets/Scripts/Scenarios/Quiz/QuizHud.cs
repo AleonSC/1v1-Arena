@@ -64,7 +64,7 @@ namespace Quiz
             return w;
         }
 
-        static string Buzzer(int p) => Controls.OnPad(p) ? "A" : p == 0 || Controls.SoloMachine ? "Space" : "Enter";
+        static string Buzzer(int p) => Controls.OnPad(p) ? "A" : Controls.Say(p == 0 || Controls.SoloMachine ? "Space" : "Enter");
 
         /// <summary>What they steer with, as four keys or a stick.</summary>
         static void Steer(Vector2 mid, int p, float size, bool across)
@@ -84,8 +84,9 @@ namespace Quiz
                 var r = new Rect(at.x - size / 2f, at.y - size / 2f, size, size);
                 UI.Panel(new Rect(r.x, r.y + 3f, r.width, r.height), new Color(0f, 0f, 0f, 0.45f), true);
                 UI.Panel(r, Color.white, true);
-                if (letters) UI.Text(r, way switch { Way.Up => "W", Way.Left => "A", Way.Right => "D", _ => "S" }, Mathf.RoundToInt(size * 0.56f), UI.Ink, TextAnchor.MiddleCenter, true, 0);
-                else Arrow(at, size * 0.38f, way, UI.Ink);
+                string key = letters ? Controls.Say(way switch { Way.Up => "W", Way.Left => "A", Way.Right => "D", _ => "S" }) : Controls.Moved(way.ToString());
+                if (key == null) Arrow(at, size * 0.38f, way, UI.Ink);
+                else UI.Text(r, key, UI.Fits(key, size - 6f, Mathf.RoundToInt(size * 0.56f)), UI.Ink, TextAnchor.MiddleCenter, true, 0);
             }
         }
 

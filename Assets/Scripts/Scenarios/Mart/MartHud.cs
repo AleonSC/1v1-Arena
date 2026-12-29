@@ -128,13 +128,12 @@ namespace Mart
         // ---------------------------------------------------------------- right now
 
         static readonly string[] keyboard = { "[E]", "[Shift]" }, second = { "[Right Ctrl]", "[Right Shift]" }, pad = { "[X]", "[A]" };
-        static string[] Keys(int p) => Controls.OnPad(p) ? pad : p == 0 || Controls.SoloMachine ? keyboard : second;
+        static string Key(int p, int which) => Controls.OnPad(p) ? pad[which] : Controls.Say((p == 0 || Controls.SoloMachine ? keyboard : second)[which]);
 
         void Now(MartState s, int p, Rect r)
         {
             var c = s.Shoppers[p];
             float x = r.center.x, y = r.height * 0.235f;
-            var keys = Keys(p);
             void Say(string text, int size, Color colour) { UI.Text(new Rect(x - 460f, y, 920f, size * 1.4f), text, size, colour); y += size * 1.35f; }
 
             // The register.
@@ -156,7 +155,7 @@ namespace Mart
             if (c.Near >= 0 && c.Hand < 0 && c.Silly <= 0f)
             {
                 int product = c.List[c.Near];
-                string text = $"{UI.Colored(keys[0], Yellow)}  {Goods.Name[product]}";
+                string text = $"{UI.Colored(Key(p, 0), Yellow)}  {Goods.Name[product]}";
                 float wide = UI.Measure(UI.StripTags(text), 30, true) + 96f;
                 var box = new Rect(x - wide / 2f, low - 82f, wide, 66f);
                 UI.Panel(box, UI.Dark);
@@ -168,7 +167,7 @@ namespace Mart
             bool can = c.Breath > Rules.Breath || c.Riding;
             var bar = new Rect(x - 130f, low + 22f, 260f, 16f);
             UI.Bar(bar, c.Breath, c.Riding ? Yellow : can ? Make.PlayerColors[p] : UI.Danger);
-            UI.Text(new Rect(x - 200f, bar.yMax + 2f, 400f, 30f), $"{keys[1]} ride", 20, UI.Alpha(Color.white, can ? 0.9f : 0.45f), TextAnchor.MiddleCenter, true, 1);
+            UI.Text(new Rect(x - 200f, bar.yMax + 2f, 400f, 30f), $"{Key(p, 1)} ride", 20, UI.Alpha(Color.white, can ? 0.9f : 0.45f), TextAnchor.MiddleCenter, true, 1);
         }
     }
 }

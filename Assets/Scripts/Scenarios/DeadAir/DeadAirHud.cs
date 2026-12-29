@@ -99,7 +99,7 @@ namespace Derelict
             else if (choke > 0.15f) UI.Text(new Rect(v.x, 190f, v.width, 60f), "NO AIR", 44, UI.Alpha(Blue, 0.6f + 0.4f * UI.Pulse(7f)), TextAnchor.MiddleCenter, true, 3);
             else if (s.Steaming(room)) UI.Text(new Rect(v.x, 190f, v.width, 60f), "STEAM  ·  GET OUT", 40, UI.Alpha(Red, 0.6f + 0.4f * UI.Pulse(9f)), TextAnchor.MiddleCenter, true, 3);
             if (newsLeft > 0f) UI.Text(new Rect(v.x, 262f, v.width, 46f), news, 28, UI.Alpha(newsColor, Mathf.Clamp01(newsLeft * 2f)), TextAnchor.MiddleCenter, true, 2);
-            if (wind > 2f && !s.Boots) UI.Text(new Rect(v.x, mid.y + 104f, v.width, 40f), UI.Colored(mouse ? "HOLD SPACE" : "HOLD R SHIFT", s.Spent ? UI.Muted : Gold) + (s.Spent ? "  boots are charging" : "  lock your boots"), 28, Color.white, TextAnchor.MiddleCenter, true, 2);
+            if (wind > 2f && !s.Boots) UI.Text(new Rect(v.x, mid.y + 104f, v.width, 40f), UI.Colored(Controls.Say(mouse ? "HOLD SPACE" : "HOLD R SHIFT"), s.Spent ? UI.Muted : Gold) + (s.Spent ? "  boots are charging" : "  lock your boots"), 28, Color.white, TextAnchor.MiddleCenter, true, 2);
 
             int what = s.Working >= 0 ? s.Working : s.Reach;
             if (what >= 0)
@@ -112,7 +112,7 @@ namespace Derelict
                     UI.Text(new Rect(mid.x - 400f, mid.y + 178f, 800f, 34f), (hatch ? "CRANKING OPEN  ·  " : locker ? "PATCHING UP  ·  " : "FORCING  ·  ") + job, 24, Color.white, TextAnchor.MiddleCenter, true, 2);
                 }
                 else if (locker && s.Health >= Rules.Health) UI.Text(new Rect(mid.x - 400f, mid.y + 62f, 800f, 40f), "Emergency locker  ·  you're not hurt", 24, UI.Muted, TextAnchor.MiddleCenter, true, 2);
-                else UI.Text(new Rect(mid.x - 400f, mid.y + 62f, 800f, 40f), UI.Colored(mouse ? "HOLD CLICK" : "HOLD ENTER", Gold) + (hatch ? "  crank open " : locker ? "  patch your suit" : "  force the ") + (locker ? "" : job.ToLowerInvariant()), 26, Color.white, TextAnchor.MiddleCenter, true, 2);
+                else UI.Text(new Rect(mid.x - 400f, mid.y + 62f, 800f, 40f), UI.Colored(Controls.Say(mouse ? "HOLD CLICK" : "HOLD ENTER"), Gold) + (hatch ? "  crank open " : locker ? "  patch your suit" : "  force the ") + (locker ? "" : job.ToLowerInvariant()), 26, Color.white, TextAnchor.MiddleCenter, true, 2);
             }
 
             // Their own business, over the deck plan.
@@ -125,9 +125,9 @@ namespace Derelict
             Gauge(new Rect(x, top - 114f, wide, 30f), "AIR", air, air < Rules.ThinAir ? UI.Alpha(Blue, 0.55f + 0.45f * UI.Pulse(9f)) : Blue);
 
             Tools(v, right,
-                ("BOOTS", mouse ? "SPACE" : "R SHIFT", s.Spent ? s.Grip * 0.99f : s.Grip, s.Boots ? "LOCKED" : s.Spent ? "CHARGING" : "", s.Boots),
-                ("BEACON", mouse ? "R" : "U", s.Decoys > 0 && s.Decoy <= 0f ? 1f : 0f, "× " + s.Decoys, s.Decoy > 0f),
-                ("CRAWL", mouse ? "C" : "H", 1f, "", s.Duck > 0.5f));
+                ("BOOTS", Controls.Say(mouse ? "SPACE" : "R SHIFT"), s.Spent ? s.Grip * 0.99f : s.Grip, s.Boots ? "LOCKED" : s.Spent ? "CHARGING" : "", s.Boots),
+                ("BEACON", Controls.Say(mouse ? "R" : "U"), s.Decoys > 0 && s.Decoy <= 0f ? 1f : 0f, "× " + s.Decoys, s.Decoy > 0f),
+                ("CRAWL", Controls.Say(mouse ? "C" : "H"), 1f, "", s.Duck > 0.5f));
         }
 
         static void Gauge(Rect r, string name, float full, Color c)
@@ -147,7 +147,7 @@ namespace Derelict
 
             // What the buttons do: once a hand is on the mouse, the screen says the rest.
             float a = s.Time < 20f ? 1f : 0.55f;
-            var keys = new[] { (mouse ? "CLICK" : "ENTER", "switch"), (mouse ? "R" : "U", "sweep now"), (mouse ? "R CLICK" : "O", "lights out") };
+            var keys = new[] { (Controls.Say(mouse ? "CLICK" : "ENTER"), "switch"), (Controls.Say(mouse ? "R" : "U"), "sweep now"), (Controls.Say(mouse ? "R CLICK" : "O"), "lights out") };
             float each = Mathf.Min(270f, (v.width - 60f) / keys.Length), from = v.center.x - each * keys.Length / 2f;
             for (int i = 0; i < keys.Length; i++)
                 UI.Text(new Rect(from + i * each, UI.H - 62f, each, 40f), UI.Colored(keys[i].Item1, Gold) + "  " + keys[i].Item2, 22, UI.Alpha(Color.white, a), TextAnchor.MiddleCenter, true, 2);

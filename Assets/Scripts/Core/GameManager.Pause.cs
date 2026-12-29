@@ -2,7 +2,8 @@ using UnityEngine;
 
 /// <summary>
 /// Pausing. Esc (or Start on a gamepad) opens a menu over the round and time stands still until it is closed.
-/// It explains the game again: how to win, the rules and the controls, as before the round (see DrawGameCard).
+/// It explains the game again: how to win, the rules and the controls, as before the round (see DrawGameCard). Its keys can be
+/// moved from here too, for that game only: see GameManager.Keys.cs.
 ///
 /// Online, either player can pause, and the round waits until both menus are closed. The host decides: the joiner only
 /// tells it whether their menu is open (see NetSession.SendPaused), and hears back who is pausing.
@@ -32,9 +33,11 @@ public partial class GameManager
     void PauseKeys()
     {
         if (NetSession.Watching) { WatchKeys(); return; }
+        if (menuOpen && menuKeys && asking != null) { ListenForKey(); return; }
         if (Controls.PausePressed())
         {
-            if (menuOpen && menuSettings) ShowPauseSettings(false);
+            if (menuOpen && menuKeys) ShowPauseKeys(false);
+            else if (menuOpen && menuSettings) ShowPauseSettings(false);
             else SetPauseMenu(!menuOpen);
         }
         else if (menuOpen) FocusKeys();
@@ -43,6 +46,7 @@ public partial class GameManager
     void SetPauseMenu(bool open)
     {
         menuOpen = open;
+        ShowPauseKeys(false);
         if (open) ShowPauseSettings(false);
     }
 
@@ -54,7 +58,8 @@ public partial class GameManager
 
     void EndPause()
     {
-        menuOpen = false;
+        menuOpen = menuKeys = false;
+        asking = null;
         pausedBy = 0;
         resumeIn = 0f;
         Controls.Freeze(false);
@@ -93,15 +98,19 @@ public partial class GameManager
             if (Pixel.Button(new Rect(r.x, r.yMax - 60, r.width, 60), "BACK")) ShowPauseSettings(false);
             return;
         }
+        if (menuKeys && hudScenario != null) { DrawPauseKeys(); return; }
 
         var bar = DrawGameCard(stranded ? Make.PlayerName(1) + " is disconnected"
                              : OtherPaused ? "Your rival has paused too"
                              : IsHost || IsClient ? "Your rival is waiting" : "Esc to resume");
-        bool resume = Pixel.Button(Split(bar, 0, 3), "RESUME", 56);
-        bool settings = Pixel.Button(Split(bar, 1, 3), "SETTINGS", 56);
-        bool quit = Pixel.Button(Split(bar, 2, 3), "LEAVE MATCH", 56, danger: true);
+        int count = hudScenario != null ? 4 : 3; // before the first round there's no game yet
+        bool resume = Pixel.Button(Split(bar, 0, count), "RESUME", 56);
+        bool keys = count == 4 && Pixel.Button(Split(bar, 1, count), "KEYS", 56);
+        bool settings = Pixel.Button(Split(bar, count - 2, count), "SETTINGS", 56);
+        bool quit = Pixel.Button(Split(bar, count - 1, count), "LEAVE MATCH", 56, danger: true);
         UI.Fit(1f); // back to full size
         if (resume) SetPauseMenu(false);
+        else if (keys) ShowPauseKeys(true);
         else if (settings) ShowPauseSettings(true);
         else if (quit) LeaveMatch();
     }

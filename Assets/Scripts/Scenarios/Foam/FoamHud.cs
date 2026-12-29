@@ -16,7 +16,7 @@ namespace Foam
 
         readonly float[] fresh = { 9f, 9f };
         readonly int[] had = new int[2];
-        readonly bool[] shot = new bool[2], leant = new bool[2], dove = new bool[2], ducked = new bool[2], took = new bool[2];
+        readonly bool[] shot = new bool[2], leant = new bool[2], dove = new bool[2], ducked = new bool[2], slid = new bool[2], took = new bool[2];
         float clock;
 
         public FoamHud()
@@ -44,7 +44,7 @@ namespace Foam
             return t;
         }
 
-        public void Reset() { for (int p = 0; p < 2; p++) { fresh[p] = 9f; had[p] = 0; shot[p] = leant[p] = dove[p] = ducked[p] = took[p] = false; } clock = 0f; }
+        public void Reset() { for (int p = 0; p < 2; p++) { fresh[p] = 9f; had[p] = 0; shot[p] = leant[p] = dove[p] = ducked[p] = slid[p] = took[p] = false; } clock = 0f; }
 
         /// <summary>What the box would say. Its order is that of Prize.</summary>
         static readonly string[] Names = { "", "TRIPLE SHOT", "EXTRA AMMO", "DOUBLE POINTS", "SPRINKLER", "TRASH CAN LID" };
@@ -61,7 +61,8 @@ namespace Foam
                 var r = g.R[p];
                 if (r.SinceShot < 1f) shot[p] = true;
                 if (r.Leaning) leant[p] = true;
-                if (r.Dodging) dove[p] = true;
+                if (r.Now == Den.Sim.Dodge.Skid) slid[p] = true;
+                else if (r.Dodging) dove[p] = true;
                 if (r.Low > 0.8f) ducked[p] = true;
                 if (view.SincePrize[p] < 1f) took[p] = true;
             }
@@ -88,7 +89,7 @@ namespace Foam
             return p.z > 0.3f;
         }
 
-        static string Key(int player, string first, string second, string pad) => Controls.OnPad(player) ? pad : Controls.SoloMachine || player == 0 ? first : second;
+        static string Key(int player, string first, string second, string pad) => Controls.OnPad(player) ? pad : Controls.Say(Controls.SoloMachine || player == 0 ? first : second);
 
         /// <summary>Fat letters with a dark edge, and a colour that has slipped out behind them.</summary>
         static void Fat(Rect r, string s, int size, Color c, Color behind, TextAnchor where = TextAnchor.MiddleCenter)
@@ -322,6 +323,7 @@ namespace Foam
             else if (!leant[p]) says = g.R[p].Now == Den.Sim.Dodge.Plant ? "Now push a direction to lean out of the way" : "Hold " + lean + " and push a direction to lean";
             else if (!dove[p]) says = "Push a direction and tap " + dodge + " to dive";
             else if (!ducked[p]) says = "Hold " + duck + " to duck";
+            else if (!slid[p]) says = "Press " + duck + " on the move to the left or right to slide";
             if (says == null) return;
             float wide = UI.Measure(says, 27, true) + 48f;
             var box = new Rect(r.center.x - wide / 2f, r.yMax - (has ? 176f : 134f), wide, 48f);

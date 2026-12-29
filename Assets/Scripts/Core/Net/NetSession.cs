@@ -48,6 +48,7 @@ public class NetSession : MonoBehaviour
     /// <summary>Host: a line to each visitor, by their number in the room. Client: links[0] is the one to the host.</summary>
     readonly Link[] links = new Link[Most];
     readonly object linkGate = new object();
+    volatile bool over; // we've hung up. The threads may still be busy with a line: whatever they get after this is hung up on as well
     Link To(int who) { lock (linkGate) return links[who]; }
 
     /// <summary>Our own number in the room: 0 for its owner, and until the owner has told us.</summary>
@@ -127,7 +128,7 @@ public class NetSession : MonoBehaviour
     /// Add one whenever two machines would take the same message differently: a new field, another order, a game that packs its
     /// HudData in a new way, or other rules in a fight that both play out (Square Up). What can be counted needs no help: the list of games and the sizes of the messages are in Fingerprint.
     /// </summary>
-    const int Format = 28;
+    const int Format = 30;
 
     /// <summary>Tells versions of the game apart. Two that differ in this don't connect.</summary>
     public static ulong Version => version != 0 ? version : version = Fingerprint();
@@ -150,7 +151,11 @@ public class NetSession : MonoBehaviour
         calling?.Close();
         calling = null;
         if (line == Role.Host) SteamLine.CloseRoom();
-        lock (linkGate) for (int i = 0; i < Most; i++) { links[i]?.Close(); links[i] = null; }
+        lock (linkGate)
+        {
+            over = true;
+            for (int i = 0; i < Most; i++) { links[i]?.Close(); links[i] = null; }
+        }
     }
 
     void OnDestroy()
@@ -197,18 +202,24 @@ public class NetSession : MonoBehaviour
             TcpClient client;
             try { client = listener.AcceptTcpClient(); }
             catch { return; } // listener stopped
-            try { if (!LetIn(passOn => new Link(client, passOn))) Link.TurnAway(client, Full); }
+            try
+            {
+                if (LetIn(passOn => new Link(client, passOn))) continue;
+                if (over) client.Close();
+                else Link.TurnAway(client, Full);
+            }
             catch { client.Close(); } // gone again already
         }
     }
 
     static Letter Full => new Letter { Kind = Mail.Room, From = Nobody, Body = new byte[0] };
 
-    /// <summary>Host: a line for whoever is at the door. False if the room is full.</summary>
+    /// <summary>Host: a line for whoever is at the door. False if the room is full, or closed.</summary>
     bool LetIn(Func<Action<Letter>, Link> answer)
     {
         lock (linkGate)
         {
+            if (over) return false;
             int free = 0, first = Missing;
             if (first > 0 && (links[first] == null || !links[first].IsOpen)) free = first;
             for (int i = 1; i < Most && free == 0; i++) if (links[i] == null || !links[i].IsOpen) free = i;
@@ -619,7 +630,11 @@ public class NetSession : MonoBehaviour
                 var ip = Array.Find(addresses, a => a.AddressFamily == AddressFamily.InterNetwork) ?? addresses[0];
                 var client = new TcpClient(ip.AddressFamily);
                 if (!client.ConnectAsync(ip, Port).Wait(5000)) { client.Close(); throw new TimeoutException("timed out"); }
-                lock (linkGate) links[0] = new Link(client);
+                lock (linkGate)
+                {
+                    if (over) { client.Close(); return; } // they didn't wait for it. Left open, it would keep their place in the room
+                    links[0] = new Link(client);
+                }
                 threadStatus = "Connected to " + name;
             }
             catch (Exception e)

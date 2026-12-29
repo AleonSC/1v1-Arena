@@ -123,7 +123,13 @@ namespace Sunder
         // Guard, blast, sense, dash, change, finale, revenge.
         static readonly string[] OnPad = { "RB", "Y", "B", "A", "D-PAD UP", "RT + B", "RIGHT STICK" }, First = { "E", "RIGHT CLICK", "Q", "F", "Z", "5", "R" }, Second = { "RIGHT CTRL", ".", "/", "RIGHT SHIFT", "O", "; + /", "P" };
         /// <summary>What a button is called on whatever this player last used.</summary>
-        static string Name(int p, int which) => (Controls.OnPad(p) ? OnPad : Controls.SoloMachine || p == 0 ? First : Second)[which];
+        static string Name(int p, int which)
+        {
+            if (Controls.OnPad(p)) return OnPad[which];
+            string name = (Controls.SoloMachine || p == 0 ? First : Second)[which];
+            int plus = name.IndexOf(" + ");
+            return plus < 0 ? Controls.Say(name) : Controls.Say(name.Substring(0, plus)) + " + " + Controls.Say(name.Substring(plus + 3));
+        }
 
         static string Title(string s) => s.Substring(0, 1) + s.Substring(1).ToLowerInvariant();
 
