@@ -6,16 +6,16 @@ const fly = (from, vel, hold, spot = -1) => { // throw rider 0 up and see what c
   for (let i = 0; i < 400; i++) g.step(hold(r, i), null);
   return g;
 };
-const up = V(0, 7, 6), at = V(-10.5, .1, -8), kinds = g => g.events.filter(e => e.what === 'trick').map(e => e.kind);
+const up = V(0, 7, 6), at = V(7, .1, -5), kinds = g => g.events.filter(e => e.what === 'trick').map(e => e.kind);
 let g = fly(at, up, (r, i) => ({ x: 0, y: 0, kick: i === 5 }));
 assert.deepEqual(kinds(g), ['Kickflip', 'Air']); assert(g.r[0].score > 0);
 g = fly(at, up, (r, i) => ({ x: 0, y: 0, kick: i === 5, shove: i === 9 }));
 assert(kinds(g).includes('Tre flip') && !kinds(g).includes('Kickflip'), 'both at once is a tre flip');
 g = fly(at, up, r => ({ x: 0, y: 0, grab: r.state === 'air' }));
 assert(g.r[0].falls === 1 && g.r[0].score === 0, 'still holding on at the ground is a fall');
-const plain = fly(at, up, (r, i) => ({ x: 0, y: 0, kick: i === 5 }), S.Box);
-assert(plain.owner[S.Box] === 0, 'a banked combo paints its spot');
-g = new Game(); g.owner[S.Box] = 1; g.add(0, 'Kickflip', 200, S.Box); assert(g.r[0].pot === 400, "the rival's spot counts double");
+const plain = fly(at, up, (r, i) => ({ x: 0, y: 0, kick: i === 5 }), S.Pizza);
+assert(plain.owner[S.Pizza] === 0, 'a banked combo paints its spot');
+g = new Game(); g.owner[S.Pizza] = 1; g.add(0, 'Kickflip', 200, S.Pizza); assert(g.r[0].pot === 400, "the rival's spot counts double");
 g = fly(at, up, (r, i) => ({ x: 0, y: 0, kick: i === 5, manual: r.state === 'ride' }));
 assert(kinds(g).includes('Manual') && g.r[0].pot * g.r[0].times > plain.r[0].best, 'a manual keeps the combo open');
 

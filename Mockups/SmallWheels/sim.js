@@ -26,9 +26,9 @@ class Curve {
   constructor(high, steep) { this.high = high; this.round = high / (1 - cos(steep * D)); this.long = this.round * sin(steep * D); }
   at(s) { return s <= 0 ? 0 : s >= this.long ? this.high : this.round - sqrt(max(0, this.round * this.round - s * s)); }
 }
-const Spots = ['Box', 'Spine', 'Pyramid', 'Rolls', 'Headphones', 'Pencils', 'North', 'South', 'East', 'West'];
+const Spots = ['Bed', 'Board', 'Towel', 'Pizza', 'Donut', 'Headphones', 'Rails', 'North', 'South', 'East', 'West'];
 /** What each of them is, in a bedroom. */
-const Names = ['cardboard box', 'book', 'pillow', 'comics', 'headphones', 'rails', 'blanket', 'posters', 'records', 'toy track'];
+const Names = ['air bed', 'skateboard', 'towel', 'pizza box', 'donut', 'headphones', 'rails', 'blanket', 'posters', 'records', 'toy track'];
 const S = Object.fromEntries(Spots.map((n, i) => [n, i]));
 class Rail {
   constructor(spot, ...p) { this.spot = spot; this.p = p; this.long = 0; for (let i = 1; i < p.length; i++) this.long += len(add(p[i], p[i - 1], -1)); }
@@ -51,14 +51,17 @@ class Rail {
   }
 }
 const Park = {
-  HalfX: 30, HalfZ: 21, Corner: 11, Rim: 3, Deck: 3.6,
-  Wall: new Curve(3, 72), BoxRamp: new Curve(1.8, 42), SpineRamp: new Curve(2.4, 57), PyrRamp: new Curve(2.1, 48), RollRamp: new Curve(1.1, 34),
-  BoxHalf: 2.6, BoxWide: 4.2, SpineX: -17.5, SpineHalf: .22, SpineLong: 6, PyrX: 17, PyrHalf: 1.5, Rolls: [[-7.5, -12], [7.5, 12]], RollHalf: .5, RollWide: 2.4,
+  // A line through the room: down off the air bed on the left, over the middle, into the donut on the right
+  HalfX: 34, HalfZ: 21, Corner: 11, Rim: 3, Deck: 3.6,
+  Wall: new Curve(3, 72), BedRamp: new Curve(2, 58), TowelRamp: new Curve(1.1, 50), PizzaRamp: new Curve(.55, 48), DonutRamp: new Curve(1.9, 52),
+  BedX: -17, BoardFoot: -5, BoardWide: 2.1, PizzaX: 1, PizzaZ: 10, PizzaHalf: 3.6, DonutX: 18, DonutR: 5.4, DonutHalf: .35, TowelHalf: .35,
+  Towel: Array.from({ length: 25 }, (_, i) => [-4 + i / 2, -8 + 2.2 * sin(i / 24 * 2 * PI)]),
   Rails: [
-    new Rail(S.Headphones, ...Array.from({ length: 15 }, (_, i) => V(-5.2 * cos(PI * i / 14), 1.95 + 1.35 * sin(PI * i / 14), 3.3))),
-    new Rail(S.Pencils, V(-7, .75, -3.3), V(-3, 2.35, -3.3), V(3, 2.35, -3.3), V(7, .75, -3.3)),
-    new Rail(S.Pencils, V(-14, .62, 11.8), V(-2.5, .62, 11.8)),
-    new Rail(S.Pencils, V(2.5, .62, -11.8), V(14, .62, -11.8)),
+    new Rail(S.Headphones, ...Array.from({ length: 15 }, (_, i) => V(18 - 5.7 * cos(PI * i / 14), 2.05 + 2.5 * sin(PI * i / 14), 0))),
+    new Rail(S.Rails, V(-18.5, 2.65, 8), V(-16.5, 2.65, 8), V(-6, .65, 8)), // a broom, off the bed
+    new Rail(S.Rails, V(11, .62, -14.2), V(24, .62, -14.2)),
+    new Rail(S.Rails, V(-4.5, 1.15, 10), V(6.5, 1.15, 10)),
+    new Rail(S.Rails, V(-29, 2.6, -9), V(-19.5, 2.6, -9)),
   ],
   inside(x, z) {
     const c = Park.Corner, qx = abs(x) - (Park.HalfX - c), qz = abs(z) - (Park.HalfZ - c);
@@ -67,26 +70,30 @@ const Park = {
   in(x, z) { const e = .05; return unit(V(Park.inside(x + e, z) - Park.inside(x - e, z), 0, Park.inside(x, z + e) - Park.inside(x, z - e))); },
   height(x, z) {
     let h = Park.Wall.at(Park.Wall.long - Park.inside(x, z));
-    const ax = abs(x), az = abs(z);
-    if (ax < 10 && az < 8) h = max(h, min(Park.BoxRamp.at(Park.BoxHalf + Park.BoxRamp.long - ax), max(0, Park.BoxWide + Park.BoxRamp.high - az)));
-    const sx = abs(x - Park.SpineX);
-    if (sx < 6 && az < 10) h = max(h, min(Park.SpineRamp.at(Park.SpineHalf + Park.SpineRamp.long - sx), max(0, (Park.SpineLong + Park.SpineRamp.high * .7 - az) / .7)));
-    const px = abs(x - Park.PyrX);
-    if (px < 7 && az < 7) h = max(h, Park.PyrRamp.at(Park.PyrHalf + Park.PyrRamp.long - (px ** 5 + az ** 5) ** .2));
-    for (const [cx, cz] of Park.Rolls) {
-      const rx = abs(x - cx), rz = abs(z - cz);
-      if (rx < 5 && rz < 5) h = max(h, min(Park.RollRamp.at(Park.RollHalf + Park.RollRamp.long - rx), max(0, Park.RollWide + Park.RollRamp.high - rz)));
-    }
+    const az = abs(z);
+    h = max(h, Park.BedRamp.at(Park.BedX + Park.BedRamp.long - x));
+    if (x < Park.BoardFoot && az < 4) h = max(h, min(2, 2 * (Park.BoardFoot - x) / (Park.BoardFoot - Park.BedX), max(0, Park.BoardWide + 1 - az) * 2));
+    const px = max(abs(x - Park.PizzaX), abs(z - Park.PizzaZ));
+    if (px < 6) h = max(h, Park.PizzaRamp.at(Park.PizzaHalf + Park.PizzaRamp.long - px));
+    const dr = abs(hypot(x - Park.DonutX, z) - Park.DonutR);
+    if (dr < 5) h = max(h, Park.DonutRamp.at(Park.DonutHalf + Park.DonutRamp.long - dr));
+    if (x > -8 && x < 12 && z < -2 && z > -14) h = max(h, Park.TowelRamp.at(Park.TowelHalf + Park.TowelRamp.long - Park.towel(x, z)));
     return h;
+  },
+  /** How far it is to the middle of the rolled-up towel. */
+  towel(x, z) {
+    let best = 1e9; const T = Park.Towel;
+    for (let i = 1; i < T.length; i++) { const [ax, az] = T[i - 1], dx = T[i][0] - ax, dz = T[i][1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); best = min(best, (ax + dx * t - x) ** 2 + (az + dz * t - z) ** 2); }
+    return sqrt(best);
   },
   normal(x, z) { const e = .05, h = Park.height; return unit(V(h(x - e, z) - h(x + e, z), 2 * e, h(x, z - e) - h(x, z + e))); },
   spot(p) {
     if (Park.inside(p.x, p.z) < Park.Wall.long) { const to = Park.in(p.x, p.z); return abs(to.x) > abs(to.z) ? to.x < 0 ? S.East : S.West : to.z < 0 ? S.North : S.South; }
     if (Park.height(p.x, p.z) < .15) return -1;
-    if (abs(p.x) < 8 && abs(p.z) < 7) return S.Box;
-    if (abs(p.x - Park.SpineX) < 6 && abs(p.z) < 10) return S.Spine;
-    if (p.x > 9 && abs(p.z) < 7) return S.Pyramid;
-    return S.Rolls;
+    if (p.x < Park.BoardFoot && abs(p.z) < Park.BoardWide + 1 && p.x > Park.BedX - 1) return S.Board;
+    if (p.x < -10) return S.Bed;
+    if (p.x > 8 && abs(p.z) < 11) return S.Donut;
+    return p.z > 0 ? S.Pizza : S.Towel;
   },
 };
 const along = (yaw, up) => { const h = V(sin(yaw * D), 0, cos(yaw * D)); return unit(add(h, up, -dot(h, up))); };
@@ -98,8 +105,8 @@ class Game {
   constructor() {
     this.events = []; this.tick = 0; this.left = Rules.Seconds; this.late = 0; this.winner = -1; this.over = this.sudden = false;
     this.owner = Spots.map(() => -1); // whose colour each spot wears
-    this.r = [0, 1].map(p => { const s = p ? 1 : -1; return {
-      state: 'ride', pos: V(s * 10.5, 0, s * -7.5), vel: V(), yaw: p ? 180 : 0, speed: 0, held: None, crouch: 0, pop: 0, popLeft: 0, swing: 0,
+    this.r = [0, 1].map(p => { return {
+      state: 'ride', pos: V(3, 0, p ? -1.5 : 1.5), vel: V(), yaw: p ? 90 : 270, speed: 0, held: None, crouch: 0, pop: 0, popLeft: 0, swing: 0,
       airTime: 0, airLong: 0, fromAhead: V(0, 0, 1), fromUp: V(0, 1, 0), toAhead: V(0, 0, 1), toUp: V(0, 1, 0), wall: false, free: true, turn: 1,
       spin: 0, spinV: 0, flip: 0, flipV: 0, kick: -1, shove: -1, kicks: 0, shoves: 0, mixes: 0, mixing: false, stretch: 0, grabbing: false, grabs: 0, askKick: 0, askShove: 0, from: -1,
       rail: 0, railAt: 0, railWay: 1, railTime: 0, noRail: 0, manual: 0, manualLeft: 0, onTwo: false,
@@ -143,7 +150,7 @@ class Game {
 
   /** A manual: on two wheels the combo stays open, for so long. */
   twoWheels(p, dt) {
-    const r = this.r[p], can = r.held.manual && r.manualLeft > 0 && r.speed > 3 && Park.height(r.pos.x, r.pos.z) < .1;
+    const r = this.r[p], can = r.held.manual && r.manualLeft > 0 && r.speed > 3 && Park.normal(r.pos.x, r.pos.z).y > .99;
     if (can) { if (!r.onTwo) { r.onTwo = true; r.manual = 0; this.say('manual', p); } r.manual += dt; r.manualLeft -= dt; }
     else if (r.onTwo) this.offTwo(p);
   }
@@ -401,9 +408,9 @@ function lands(r) {
 
 // ------------------------------------------------------------ the bot
 const Lines = [
-  [S.North, -4, 8, -4, 22], [S.North, 10, 7, 10, 22], [S.South, 4, -8, 4, -22], [S.South, -12, -6, -12, -22], [S.East, 24, 7, 31, 7], [S.East, 24, -7, 31, -7], [S.West, -24, 6, -31, 6], [S.West, -24, -6, -31, -6],
-  [S.Box, -11.5, 0, 0, 0], [S.Box, 11, 0, 0, 0], [S.Spine, -10.5, 0, -17.5, 0], [S.Spine, -24, 0, -17.5, 0], [S.Pyramid, 10, 0, 17, 0], [S.Pyramid, 17, 9, 17, 0], [S.Pyramid, 17, -9, 17, 0],
-  [S.Rolls, -15, -12, -7.5, -12], [S.Rolls, 15, 12, 7.5, 12], [S.Pencils, -19, 11.8, -14, 11.8, 1], [S.Pencils, 19, -11.8, 14, -11.8, 1], [S.Headphones, -11, 3.3, -4.6, 3.3], [S.Headphones, 11, 3.3, 4.6, 3.3],
+  [S.North, -10, 11, -10, 22], [S.North, 11, 10.5, 11, 22], [S.North, 24, 11, 24, 22], [S.South, 9, -8, 9, -22], [S.South, -11, -6, -11, -22], [S.South, 27, -11, 27, -22], [S.East, 27, 11, 35, 11], [S.East, 27, -11, 35, -11], [S.West, -24, 6, -35, 6], [S.West, -24, -6, -35, -6],
+  [S.Bed, -7, -6, -16, -6], [S.Bed, -8, 13, -16, 13], [S.Board, 0, 0, -13, 0], [S.Board, -27, 0, -16, 0], [S.Towel, 0, 0, 0, -7], [S.Towel, 6, 1, 6, -10], [S.Pizza, 1, 2, 1, 9],
+  [S.Donut, 18, 13.5, 18, 5.4], [S.Donut, 18, -13, 18, -5.4], [S.Headphones, 5, 0, 12.4, 0], [S.Rails, -25, 8, -18.5, 8, 1], [S.Rails, 5.5, -14.2, 11, -14.2, 1], [S.Rails, -10, 10.4, -4.5, 10, 1], [S.Rails, 12, 10, 6.5, 10, 1],
 ];
 class Brain {
   constructor(skill, seed = 1) { this.skill = skill; this.seed = seed; this.line = this.last = -1; this.there = this.planned = false; this.patience = 0; }
@@ -428,7 +435,7 @@ class Brain {
     if (me.state === 'grind') { this.line = -1; return s; }
     if (this.line < 0 || (this.patience -= Rules.Dt) < 0) { this.choose(g, me, p); this.two = this.roll() < k * .6; }
     if (this.two && me.linking && me.pot > 0) s.manual = 1;
-    const [, fx, fz, tx, tz, hop] = Lines[this.line], from = V(fx, 0, fz), to = V(tx, 0, tz), way = unit(add(to, from, -1)), at = flat(me.pos), rel = add(at, from, -1);
+    const [spot, fx, fz, tx, tz, hop] = Lines[this.line], from = V(fx, 0, fz), to = V(tx, 0, tz), way = unit(add(to, from, -1)), at = flat(me.pos), rel = add(at, from, -1);
     if (len(rel) < 2.2) this.there = true;
     const past = dot(rel, way), wide = abs(dot(rel, cross(V(0, 1, 0), way)));
     if (past > -1 && past < 5 && wide < 1.2 && dot(along(me.yaw, V(0, 1, 0)), way) > .7) this.there = true;
@@ -437,10 +444,10 @@ class Brain {
     const off = deltaAngle(me.yaw, yawOf(add(aim, at, -1)));
     s.x = clamp(off / 14, -1, 1);
     s.y = abs(off) < 30 ? lerp(0, 1, k * 2) : abs(off) > 95 && me.speed > 7 ? -1 : 0;
-    if (abs(off) < 30 && k > (this.there ? .4 : .75)) s.push = 1;
+    if (abs(off) < 30 && k > (this.there ? .4 : .75) && spot !== S.Headphones) s.push = 1;
     if (this.there) {
       if (hop) { const left = len(add(to, at, -1)); if (left < 3.6 && left > 2.4 && abs(off) < 10) s.jump = 1; }
-      else if (k > .25 && Park.height(me.pos.x, me.pos.z) > .1) s.jump = 1;
+      else if (k > .25 && spot !== S.Headphones && Park.height(me.pos.x, me.pos.z) > .1) s.jump = 1;
     }
     return s;
   }

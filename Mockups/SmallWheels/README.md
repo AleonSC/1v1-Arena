@@ -8,7 +8,7 @@ A playable sketch of a one-on-one fingerboard game: two hands on tiny skateboard
 - `main.js`: controls, sound, points on the screen.
 - `test.js`: `node test.js` checks a few rules and lets the bots play each other.
 
-The course: a cardboard box with its flaps out (funbox), a book lying face down (spine), a pillow (pyramid), two bent comics (rolls), a pencil, a toothbrush and drumsticks (rails), headphones (arch). The rim is a blanket hanging off the bed, posters, record sleeves and toy car track.
+The course is one long room: an air bed on the left, a real skateboard leaning on it as the way up and down, a rolled-up towel and a pizza box in the middle, and a donut cushion with a hollow to drop into on the right, with headphones stretched over it. Rails: a broom off the bed, a pencil over the pizza, a toothbrush, a recorder. The rim is a blanket hanging off the bed, posters, record sleeves and toy car track.
 
 Riding, spins, flips, grinds, combos and ramming come from Big Air (`Assets/Scripts/Scenarios/Bmx/Sim`). What's new:
 

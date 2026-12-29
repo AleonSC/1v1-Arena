@@ -82,7 +82,7 @@ class Rider {
     const mid = .85, q = new T.Quaternion();
     if (air) { q.setFromAxisAngle(up, -r.spin * D).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), r.flip * D)); T0.quaternion.copy(q); T0.position.set(0, mid, 0).sub(new T.Vector3(0, mid, 0).applyQuaternion(q)); }
     else if (r.state === 'ride') { T0.rotation.set(r.onTwo ? .3 + Math.sin(time * 9) * .05 : 0, -r.swing * D, this.lean * .5); if (r.onTwo) T0.position.set(0, .13, 0); }
-    else if (grind) { T0.rotation.y = r.rail === 1 || r.rail === 3 ? 1.35 : 0; T0.rotation.z = Math.sin(time * 11) * .05; T0.position.y = -.05; }
+    else if (grind) { T0.rotation.y = r.rail > 1 ? 1.35 : 0; T0.rotation.z = Math.sin(time * 11) * .05; T0.position.y = -.05; }
 
     // The board under the fingers
     const kp = r.kick >= 0 ? clamp(r.kick / Rules.Kick, 0, 1) : 0, sp = r.shove >= 0 ? clamp(r.shove / Rules.Shove, 0, 1) : 0, off = Math.max(Math.sin(kp * Math.PI), Math.sin(sp * Math.PI)), g = r.stretch;
@@ -150,7 +150,7 @@ class World {
   constructor(el) {
     const R = this.gl = new T.WebGLRenderer({ canvas: el, antialias: true }); R.setPixelRatio(Math.min(devicePixelRatio, 1.75)); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.autoClear = false;
     const s = this.scene = new T.Scene(); s.background = new T.Color('#fff3dc'); s.fog = new T.Fog('#ffe0b0', 80, 260);
-    s.add(new T.AmbientLight('#cdb8ff', .5)); const sun = new T.DirectionalLight('#fff3d6', .72); sun.position.set(-16, 34, 13); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 30, bottom: -30, near: 1, far: 90 }); sun.shadow.bias = -.002; sun.shadow.normalBias = .06; s.add(sun);
+    s.add(new T.AmbientLight('#cdb8ff', .5)); const sun = new T.DirectionalLight('#fff3d6', .72); sun.position.set(-16, 34, 13); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 30, bottom: -30, near: 1, far: 90 }); sun.shadow.bias = -.002; sun.shadow.normalBias = .06; s.add(sun);
     this.paint(); this.park(); this.things(); this.room();
     this.riders = [0, 1].map(p => new Rider(p, s)); this.eyes = [0, 1].map(p => new Eye(p));
     this.drops = new T.InstancedMesh(new T.SphereGeometry(1, 7, 5), toon({ color: '#fff' }), 320); this.drops.frustumCulled = false; s.add(this.drops);
@@ -178,8 +178,8 @@ class World {
   }
   /** Spot s is p's now. */
   tag(p, s) {
-    const all = { [S.Box]: [[0, 0, 6]], [S.Spine]: [[-19.2, 2.6, 4.6], [-15.8, -2.6, 4.6]], [S.Pyramid]: [[17, 0, 6.6]], [S.Rolls]: Park.Rolls.map(([x, z]) => [x, z, 4.6]), [S.Headphones]: [[-6, 3.3, 3], [6, 3.3, 3]], [S.Pencils]: [[-8.2, 11.8, 4], [8.2, -11.8, 4], [0, -4.6, 3]],
-      [S.North]: [[-15, 19, 5], [0, 19, 6], [15, 19, 5]], [S.South]: [[-15, -19, 5], [0, -19, 6], [15, -19, 5]], [S.East]: [[28, -7, 5], [28, 4, 6]], [S.West]: [[-28, 7, 5], [-28, -4, 6]] }[s];
+    const all = { [S.Bed]: [[-21, 9, 5], [-21, -8, 5], [-28, 1, 5]], [S.Board]: [[-9, 0, 4.4], [-14, 0, 4.4]], [S.Towel]: [[-1.5, -6.2, 4.6], [4.6, -9.8, 4.6]], [S.Pizza]: [[1, 10, 6.8]], [S.Donut]: [[18, 5.6, 5], [13, -3.4, 5], [23, -3.4, 5]], [S.Headphones]: [[11.6, 0, 3.4], [24.4, 0, 3.4]], [S.Rails]: [[-8, 8, 3.4], [17, -14.2, 4], [-5.4, 12, 3]],
+      [S.North]: [[-17, 19, 5], [0, 19, 6], [17, 19, 5]], [S.South]: [[-17, -19, 5], [0, -19, 6], [17, -19, 5]], [S.East]: [[32, -7, 5], [32, 4, 6]], [S.West]: [[-32, 7, 5], [-32, -4, 6]] }[s];
     const base = { [S.South]: Math.PI, [S.East]: -Math.PI / 2, [S.West]: Math.PI / 2 }[s] || 0;
     for (const [x, z, r] of all) { this.stamp(this.splats[p], '#fff', x, z, r * 1.25, r * 1.25, base + Art.rnd(-.3, .3)); this.burst(new T.Vector3(x, Park.height(x, z) + .3, -z), Players[p], 14, 6); }
   }
@@ -208,31 +208,35 @@ class World {
     for (const [sx, sz, a0] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) for (let i = 0; i <= 8; i++) { const a = (a0 + i / 8) * Math.PI / 2; rim.push([sx * hx + Math.cos(a) * c, Park.Rim + .02, sz * hz + Math.sin(a) * c]); }
     const track = new T.CurvePath(); rim.forEach((q, i) => { const m = rim[(i + 1) % rim.length]; track.add(new T.LineCurve3(new T.Vector3(q[0], q[1], -q[2]), new T.Vector3(m[0], m[1], -m[2]))); });
     shape(new T.TubeGeometry(track, 200, .13, 8, true), '#fff7e0', this.scene);
-    pipe([[Park.SpineX, 2.44, -Park.SpineLong], [Park.SpineX, 2.44, Park.SpineLong]], .15, '#fff7e0');
-    for (const x of [-1, 1]) pipe([[x * Park.BoxHalf, 1.8, -Park.BoxWide], [x * Park.BoxHalf, 1.8, Park.BoxWide]], .07, '#fff7e0');
-    for (const [x, z] of Park.Rolls) for (const s of [-1, 1]) pipe([[x + s * .5, 1.1, z - 2.4], [x + s * .5, 1.1, z + 2.4]], .06, '#fff7e0');
+    pipe([[Park.BedX, 2, 16.6], [Park.BedX, 2, 2.6]], .09, '#fff7e0'); pipe([[Park.BedX, 2, -2.6], [Park.BedX, 2, -16.6]], .09, '#fff7e0');
   }
   things() {
-    const s = this.scene, V3 = (x, y, z) => new T.Vector3(x, y, -z);
+    const s = this.scene, V3 = (x, y, z) => new T.Vector3(Math.abs(x) > 34 ? x + 4 * Math.sign(x) : x, y, -z);
     const rod = (a, b, r, colour, sides = 6) => { const m = shape(new T.CylinderGeometry(r, r, a.distanceTo(b), sides), colour, s); m.position.copy(a).lerp(b, .5); m.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize()); m.receiveShadow = true; return m; };
     const pencil = (a, b, colour) => { // rubber, metal, wood, lead
       const d = b.clone().sub(a).normalize(), y = new T.Vector3(0, -.17, 0); a = a.clone().add(y); b = b.clone().add(y);
       rod(a, b, .17, colour); rod(a.clone().addScaledVector(d, -.35), a, .175, '#d9d5e6', 12); rod(a.clone().addScaledVector(d, -.7), a.clone().addScaledVector(d, -.35), .17, '#ff9ab8', 12);
       const tip = shape(new T.ConeGeometry(.17, .7, 6), '#ffd9a0', s); tip.position.copy(b).addScaledVector(d, .35); tip.quaternion.setFromUnitVectors(up, d); const lead = shape(new T.ConeGeometry(.06, .25, 6), Ink, s, false); lead.position.copy(b).addScaledVector(d, .59); lead.quaternion.copy(tip.quaternion);
     };
-    pencil(V3(-14, .62, 11.8), V3(-2.5, .62, 11.8), '#ffe14a');
-    // Toy bricks hold up the pencil, and a toothbrush
-    const brick = (x, z, colour) => { const b = shape(new T.BoxGeometry(1.2, .26, 1), colour, s); b.position.copy(V3(x, .13, z)); for (const [a, c] of [[-.4, -.32], [.4, -.32], [-.4, .32], [.4, .32]]) { const n = shape(new T.CylinderGeometry(.15, .15, .1, 12), colour, s); n.position.copy(V3(x + a, .3, z + c)); } };
-    brick(-12, 11.8, '#ff9ae8'); brick(-4.5, 11.8, '#17b26a'); brick(12, -11.8, '#ff8a1f'); brick(6.5, -11.8, '#c13cff');
-    rod(V3(14, .45, -11.8), V3(5, .45, -11.8), .17, '#c6ff4d', 14); rod(V3(5, .45, -11.8), V3(2.5, .45, -11.8), .13, '#fff', 14); for (const x of [14, 2.5]) { const e = shape(new T.SphereGeometry(x > 9 ? .19 : .15, 12, 8), x > 9 ? '#c6ff4d' : '#fff', s); e.position.copy(V3(x, .45, -11.8)); }
-    for (let i = 0; i < 5; i++) { const b = shape(new T.BoxGeometry(.3, .32, .5), i % 2 ? '#fff' : '#ff9ae8', s); b.position.copy(V3(2.8 + i * .36, .18, -11.8)); }
-    // Over the box: two drumsticks and a highlighter on push pins, and a pair of headphones
-    const p = Park.Rails[1].p; for (let i = 0; i < 3; i++) rod(W(p[i], -.13), W(p[i + 1], -.13), i === 1 ? .15 : .12, ['#e9c391', '#ffe14a', '#e9c391'][i], 12);
-    for (const x of [-1, 1]) { const t = shape(new T.SphereGeometry(.2, 12, 8), '#e9c391', s); t.scale.set(1.5, 1, 1); t.position.copy(V3(x * 7.1, .6, -3.3)); rod(V3(x * 3, 2.22, -3.3), V3(x * 1.7, 2.22, -3.3), .17, x < 0 ? '#ff8a1f' : '#2b2333', 14); }
-    for (const x of [-7, -3, 3, 7]) { const y = Math.abs(x) > 5 ? .75 : 2.35, h = Park.height(x, -3.3); rod(V3(x, h, -3.3), V3(x, y - .1, -3.3), .06, '#d9d5e6', 8); const b = shape(new T.CylinderGeometry(.16, .24, .22, 12), '#ff9ae8', s); b.position.copy(V3(x, h + .11, -3.3)); }
+    pencil(V3(-4.5, 1.15, 10), V3(6.5, 1.15, 10), '#ffe14a');
+    // Toy bricks hold up what's on the floor
+    const brick = (x, y, z, colour) => { const b = shape(new T.BoxGeometry(1.2, .26, 1), colour, s); b.position.copy(V3(x, y + .13, z)); for (const [a, c] of [[-.4, -.32], [.4, -.32], [-.4, .32], [.4, .32]]) { const n = shape(new T.CylinderGeometry(.15, .15, .1, 12), colour, s); n.position.copy(V3(x + a, y + .3, z + c)); } };
+    brick(-1.6, .55, 10, '#ff9ae8'); brick(3.6, .55, 10, '#17b26a'); brick(14, 0, -14.2, '#ff8a1f'); brick(21, 0, -14.2, '#c13cff');
+    const knob = (x, y, z, r, colour) => { const e = shape(new T.SphereGeometry(r, 12, 8), colour, s); e.position.copy(V3(x, y, z)); };
+    // A toothbrush
+    rod(V3(24, .45, -14.2), V3(14, .45, -14.2), .17, '#c6ff4d', 14); rod(V3(14, .45, -14.2), V3(11, .45, -14.2), .13, '#fff', 14); knob(24, .45, -14.2, .19, '#c6ff4d'); knob(11, .45, -14.2, .15, '#fff');
+    for (let i = 0; i < 5; i++) { const b = shape(new T.BoxGeometry(.3, .32, .5), i % 2 ? '#fff' : '#ff9ae8', s); b.position.copy(V3(11.3 + i * .36, .18, -14.2)); }
+    // A broom comes down off the bed, propped up on cotton reels
+    const p = Park.Rails[1].p; rod(W(p[0], -.15), W(p[1], -.15), .15, '#e0439b', 12); rod(W(p[1], -.15), W(p[2], -.15), .15, '#e9c391', 12); knob(p[1].x, p[1].y - .15, 8, .17, '#e0439b'); knob(p[2].x, p[2].y - .15, 8, .19, '#e9c391');
+    const head = shape(new T.BoxGeometry(.9, .5, 4), '#17b26a', s); head.position.copy(V3(-19, 2.55, 8)); const hair = shape(new T.BoxGeometry(1.1, .5, 3.8), '#ffe14a', s); hair.position.copy(V3(-19.9, 2.5, 8));
+    for (const [x, y] of [[-12, 1.65], [-7.2, .75]]) { const h = y - .15; for (const [q, r, c] of [[.07, .42, '#ffb067'], [h / 2, .28, '#c13cff'], [h - .07, .42, '#ffb067']]) { const m = shape(new T.CylinderGeometry(r, r, q === h / 2 ? h : .14, 18), c, s); m.position.copy(V3(x, q, 8)); } }
+    // A recorder lies on the bed, on two dice
+    rod(V3(-29, 2.44, -9), V3(-19.5, 2.44, -9), .16, '#fff3dc', 14); rod(V3(-29, 2.44, -9), V3(-27.8, 2.44, -9), .19, '#5a3018', 14); rod(V3(-20.6, 2.44, -9), V3(-19.5, 2.44, -9), .2, '#5a3018', 14); for (let i = 0; i < 6; i++) { const m = shape(new T.CylinderGeometry(.07, .07, .04, 10), Ink, s, false); m.position.copy(V3(-26.5 + i * .9, 2.6, -9)); }
+    for (const x of [-27, -21.5]) { const d = shape(new T.BoxGeometry(.5, .5, .5), '#ff8a1f', s); d.position.copy(V3(x, 2.05, -9)); }
+    // Headphones stretched over the donut
     const arch = new T.CatmullRomCurve3(Park.Rails[0].p.map(q => W(q, -.16)));
-    shape(new T.TubeGeometry(arch, 40, .17, 10), '#2b2333', s); 
-    for (const x of [-5.35, 5.35]) { const o = Math.sign(x), y = Park.height(x, 3.3); const cup = shape(new T.CylinderGeometry(.95, .95, .5, 24), '#c13cff', s); cup.rotation.z = Math.PI / 2; cup.position.copy(V3(x + o * .15, y + .75, 3.3)); const pad = shape(new T.TorusGeometry(.66, .24, 10, 24), '#2b2333', s); pad.rotation.y = Math.PI / 2; pad.position.copy(V3(x - o * .2, y + .75, 3.3)); const dot = shape(new T.CylinderGeometry(.5, .5, .1, 20), '#ffe14a', s); dot.rotation.z = Math.PI / 2; dot.position.copy(V3(x + o * .45, y + .75, 3.3)); }
+    shape(new T.TubeGeometry(arch, 40, .17, 10), '#2b2333', s);
+    for (const o of [-1, 1]) { const x = 18 + o * 5.9, y = 2.2, cup = shape(new T.CylinderGeometry(.85, .85, .5, 24), '#c13cff', s); cup.rotation.z = Math.PI / 2; cup.position.copy(V3(x + o * .15, y, 0)); const pad = shape(new T.TorusGeometry(.6, .22, 10, 24), '#2b2333', s); pad.rotation.y = Math.PI / 2; pad.position.copy(V3(x - o * .2, y, 0)); const dot = shape(new T.CylinderGeometry(.45, .45, .1, 20), '#ffe14a', s); dot.rotation.z = Math.PI / 2; dot.position.copy(V3(x + o * .45, y, 0)); }
     // All round it stands what else is in the room. Spray cans first
     const can = (x, z, colour, word, k = 1.3) => {
       const g = new T.Group(); s.add(g); g.position.copy(V3(x, 0, z)); g.scale.setScalar(k); g.rotation.y = Math.abs(x) > 30 ? Math.atan2(-x, z * .35) : Math.atan2(-x * .35, z);
@@ -243,7 +247,7 @@ class World {
     can(-24, -28, '#17b26a', 'MINT'); can(-19.4, -29, '#ff8a1f', 'TANG', 1.1); can(21, -28, '#c13cff', 'PLUM', 1.4); can(37, 17, '#e0439b', 'GUM', 1.2); can(-37, 15, '#c6ff4d', 'LIME', 1.15);
     const at = (m, x, y, z, turn = 0) => { m.position.copy(V3(x, y, z)); m.rotation.y = turn; return m; }, ball = (r, colour, parent, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = shape(new T.SphereGeometry(r, 22, 16), colour, parent); m.position.set(x, y, z); m.scale.set(sx, sy, sz); return m; };
     // The bed that the blanket hangs off, pillows, and a bear
-    const cover = toon({ map: picture(Art.patch()) }); cover.map.wrapS = cover.map.wrapT = T.RepeatWrapping; cover.map.repeat.set(25 / 16, 3 / 8); at(shape(new T.BoxGeometry(76, 9, 20), cover, s), 0, 4.5, 34.2);
+    const cover = toon({ map: picture(Art.patch()) }); cover.map.wrapS = cover.map.wrapT = T.RepeatWrapping; cover.map.repeat.set(25 / 16, 3 / 8); at(shape(new T.BoxGeometry(84, 9, 20), cover, s), 0, 4.5, 34.2);
     ball(1, '#fff', s, -29, 11, -36, 9, 3.4, 5); ball(1, '#ffc4dc', s, -14, 10.6, -38, 7.5, 3.2, 4.4);
     const bear = new T.Group(); s.add(bear); bear.position.set(8, 9, -29); bear.scale.setScalar(1.25); const fur = '#b9783f', pale = '#f2cf9a';
     ball(2.3, fur, bear, 0, 2.2, 0, 1, 1.1, .9); ball(1.5, pale, bear, 0, 2.1, 1.05, 1, 1.15, .75); ball(1.9, fur, bear, 0, 5.8, .2); for (const o of [-1, 1]) { ball(.75, fur, bear, o * 1.5, 7.3, 0); ball(.42, pale, bear, o * 1.5, 7.3, .5); ball(1, fur, bear, o * 1.5, .7, 2.2, .9, .9, 1.5); ball(.6, pale, bear, o * 1.55, .8, 3.5, 1, 1, .4); ball(.8, fur, bear, o * 2.4, 3.2, .9, .8, 1.5, .9); ball(.2, Ink, bear, o * .7, 6.2, 1.95); } ball(.85, pale, bear, 0, 5.3, 1.7, 1.1, .8, .8); ball(.3, Ink, bear, 0, 5.6, 2.4, 1.2, .8, .7);
@@ -263,10 +267,10 @@ class World {
   }
   room() {
     const s = this.scene, words = [[['FRESH', 640, 330, 200], ['WILD', 1560, 330, 220]], [['STYLE', 640, 420, 190], ['BOMB', 1560, 400, 220]], [['KICKS', 380, 480, 170], ['LOUD', 1690, 420, 200]], [['BUTTER', 660, 440, 190]]];
-    [[0, -45, 0, 116], [55, 0, -Math.PI / 2, 92], [0, 45, Math.PI, 116], [-55, 0, Math.PI / 2, 92]].forEach(([x, z, r, w], i) => { const m = new T.Mesh(new T.PlaneGeometry(w, 44), new T.MeshBasicMaterial({ map: picture(Art.wall(words[i], i)), fog: false })); m.position.set(x, 21.6, z); m.rotation.y = r; s.add(m); });
-    const floor = new T.Mesh(new T.PlaneGeometry(116, 116), new T.MeshBasicMaterial({ map: picture(Art.boards()), color: '#d8c4d6' })); floor.rotation.x = -Math.PI / 2; floor.position.y = -.4; s.add(floor);
+    [[0, -45, 0, 122], [59, 0, -Math.PI / 2, 92], [0, 45, Math.PI, 122], [-59, 0, Math.PI / 2, 92]].forEach(([x, z, r, w], i) => { const m = new T.Mesh(new T.PlaneGeometry(w, 44), new T.MeshBasicMaterial({ map: picture(Art.wall(words[i], i)), fog: false })); m.position.set(x, 21.6, z); m.rotation.y = r; s.add(m); });
+    const floor = new T.Mesh(new T.PlaneGeometry(122, 122), new T.MeshBasicMaterial({ map: picture(Art.boards()), color: '#d8c4d6' })); floor.rotation.x = -Math.PI / 2; floor.position.y = -.4; s.add(floor);
     // Stars on the ceiling
-    const [c, g] = Art.canvas(1024, 1024); g.fillStyle = '#4d2499'; g.fillRect(0, 0, 1024, 1024); for (let i = 0; i < 60; i++) Art.mark(g, 'star', Art.rnd(0, 1024), Art.rnd(0, 1024), Art.rnd(7, 17), '#e8ff9a', Art.rnd(0, 3), '#6b3fc0'); const top = new T.Mesh(new T.PlaneGeometry(116, 116), new T.MeshBasicMaterial({ map: picture(c), fog: false })); top.rotation.x = Math.PI / 2; top.position.y = 43; s.add(top);
+    const [c, g] = Art.canvas(1024, 1024); g.fillStyle = '#4d2499'; g.fillRect(0, 0, 1024, 1024); for (let i = 0; i < 60; i++) Art.mark(g, 'star', Art.rnd(0, 1024), Art.rnd(0, 1024), Art.rnd(7, 17), '#e8ff9a', Art.rnd(0, 3), '#6b3fc0'); const top = new T.Mesh(new T.PlaneGeometry(122, 122), new T.MeshBasicMaterial({ map: picture(c), fog: false })); top.rotation.x = Math.PI / 2; top.position.y = 43; s.add(top);
   }
 
   /** What happened, for the eyes. */
