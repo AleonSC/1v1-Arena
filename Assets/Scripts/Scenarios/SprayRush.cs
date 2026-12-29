@@ -10,7 +10,7 @@ public class SprayRush : Scenario
     public override string Title => "Spray Rush";
     public override Briefing Briefing => new Briefing
     {
-        View = "First person",
+        View = "Platformer",
         Goal = "Spray more blocks in your colour than your rival.",
         TimeUp = "Most blocks wins",
         Rules = new[]

@@ -260,6 +260,7 @@ namespace UnityEngine
     {
         public float x, y, width, height;
         public Rect(float x, float y, float width, float height) { this.x = x; this.y = y; this.width = width; this.height = height; }
+        public Rect(Vector2 at, Vector2 size) : this(at.x, at.y, size.x, size.y) { }
         public float xMin => x;
         public float yMin => y;
         public float xMax => x + width;

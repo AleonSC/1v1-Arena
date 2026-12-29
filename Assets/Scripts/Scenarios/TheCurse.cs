@@ -14,7 +14,7 @@ public class TheCurse : Scenario
     public override string Title => "The Curse";
     public override Briefing Briefing => new Briefing
     {
-        View = "First person",
+        View = "Horror",
         Goal = "Don't let it catch you, and don't be cursed at midnight.",
         TimeUp = "Whoever is cursed loses",
         Rules = new[]

@@ -15,7 +15,7 @@ public class Handoff : Scenario
     public override bool Wildcard => true;
     public override Briefing Briefing => new Briefing
     {
-        View = "Wildcard",
+        View = "Bluffing Game",
         Goal = "Swap briefcases on the bridge. Hand over a full one, or sell them out.",
         TimeUp = "Your last pick counts",
         Rules = new[]

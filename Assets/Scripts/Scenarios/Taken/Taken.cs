@@ -16,7 +16,7 @@ public class Taken : Scenario
     public override string Title => "Taken";
     public override Briefing Briefing => new Briefing
     {
-        View = "Third, then first person",
+        View = "Hide and Seek",
         Goal = Roles(),
         RolesToCome = pilot < 0,
         TimeUp = "The farmer wins",

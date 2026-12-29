@@ -17,7 +17,7 @@ public class Ripcord : Scenario
     public override string Title => "Ripcord";
     public override Briefing Briefing => new Briefing
     {
-        View = "Anime camera",
+        View = "Battle Game",
         Goal = "Out-spin the other blade, or knock it off the edge.",
         TimeUp = "Most spin wins",
         Rules = new[]

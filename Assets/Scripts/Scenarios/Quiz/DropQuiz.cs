@@ -17,7 +17,7 @@ public class DropQuiz : Scenario
     public override string Title => "Drop Quiz";
     public override Briefing Briefing => new Briefing
     {
-        View = "Shared screen",
+        View = "Quiz Game",
         Goal = "Out-answer your rival. Lose all four bolts and your trapdoor opens.",
         Rules = new[]
         {

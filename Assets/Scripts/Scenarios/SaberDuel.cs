@@ -15,7 +15,7 @@ public class SaberDuel : Scenario
     public override string Title => "Saber Duel";
     public override Briefing Briefing => new Briefing
     {
-        View = "3D fighting game",
+        View = "Fighting Game",
         Goal = "Cut your rival down.",
         TimeUp = "Most health wins",
         Rules = new[]

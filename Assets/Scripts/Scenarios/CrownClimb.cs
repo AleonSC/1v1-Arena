@@ -16,7 +16,7 @@ public class CrownClimb : Scenario
     public override string Title => "Crown Climb";
     public override Briefing Briefing => new Briefing
     {
-        View = "2D platformer",
+        View = "Platformer",
         Goal = "Climb the tower and hold the crown for a second.",
         TimeUp = "Highest player wins",
         Rules = new[]

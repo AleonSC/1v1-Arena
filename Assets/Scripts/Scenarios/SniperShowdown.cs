@@ -11,7 +11,7 @@ public class SniperShowdown : Scenario
     public override string Title => "Sniper Showdown";
     public override Briefing Briefing => new Briefing
     {
-        View = "First person",
+        View = "Shooter",
         Goal = "Shoot your rival in the tower across the gap.",
         TimeUp = "Most health, then most bullets",
         Rules = new[]

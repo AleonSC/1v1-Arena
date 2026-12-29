@@ -14,7 +14,7 @@ public class EyeSpy : Scenario
     public override string Title => "Eye Spy";
     public override Briefing Briefing => new Briefing
     {
-        View = "A tiny island you can turn round",
+        View = "Hidden Object Game",
         Goal = "Be the first to spot " + Rules.ToWin + " of the " + Rules.List + " things on the list.",
         TimeUp = "Whoever found the most wins. Level: the next find does",
         Rules = new[]

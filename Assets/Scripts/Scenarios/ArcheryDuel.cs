@@ -12,7 +12,7 @@ public class ArcheryDuel : Scenario
     public override string Title => "Archery Duel";
     public override Briefing Briefing => new Briefing
     {
-        View = "First person",
+        View = "Shooter",
         Goal = "Shoot your rival in the castle across the gap.",
         TimeUp = "Most health, then most arrows",
         Rules = new[]

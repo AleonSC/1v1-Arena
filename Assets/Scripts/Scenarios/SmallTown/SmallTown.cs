@@ -16,7 +16,7 @@ public class SmallTown : Scenario
     public override string Title => "Small Town";
     public override Briefing Briefing => new Briefing
     {
-        View = "First person",
+        View = "Hide and Seek",
         Goal = Roles(),
         RolesToCome = giant < 0,
         TimeUp = "The giant wins",

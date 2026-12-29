@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The window that explains a game, for every game and without Unity, for press.py: the game's own code, but whatever is drawn is written down. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Scripts>$(MSBuildThisFileDirectory)../../Assets/Scripts</Scripts>
+    <NoWarn>$(NoWarn);CS0169;CS0649;CS0414;CS0067</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Press.cs;Stand.cs;work/Games.cs;../Tests/Unity.cs" />
+    <Compile Include="$(Scripts)/Core/GameManager.Briefing.cs;$(Scripts)/Core/GameManager.Controls.cs;$(Scripts)/Core/Callouts.cs;$(Scripts)/Core/Pixel.cs;$(Scripts)/Core/Briefing.cs;$(Scripts)/Core/Bouts.cs" />
+    <Compile Include="$(Scripts)/**/Sim/**/*.cs;$(Scripts)/Scenarios/Fighting/Moves.cs;$(Scripts)/Scenarios/Fighting/Sim.cs;$(Scripts)/Scenarios/Wizard/WizardSim.cs;$(Scripts)/Scenarios/Wizard/Spells.cs" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+  </ItemGroup>
+</Project>

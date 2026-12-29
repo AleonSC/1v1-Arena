@@ -16,7 +16,7 @@ public class BigAir : Scenario
     public override string Title => "Big Air";
     public override Briefing Briefing => new Briefing
     {
-        View = "3D BMX stunts",
+        View = "Sports Game",
         Goal = "Score more than your rival in two minutes of tricks.",
         TimeUp = "Most points wins",
         Rules = new[]

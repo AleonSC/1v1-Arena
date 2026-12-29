@@ -15,7 +15,7 @@ public class Hush : Scenario
     public override string Title => "Hush";
     public override Briefing Briefing => new Briefing
     {
-        View = "Over the shoulder",
+        View = "Stealth Game",
         Goal = "Hit your rival three times, or get them noticed. Don't get noticed yourself.",
         TimeUp = "Most health wins",
         Rules = new[]

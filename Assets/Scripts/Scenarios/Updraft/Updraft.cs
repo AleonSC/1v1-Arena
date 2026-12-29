@@ -17,7 +17,7 @@ public class Updraft : Scenario
     public override string Title => "Updraft";
     public override Briefing Briefing => new Briefing
     {
-        View = "Behind your plane",
+        View = "Flying Game",
         Goal = "Fold a better paper plane than your rival, throw it, and nudge it along.",
         TimeUp = "Most points wins",
         Rules = new[]

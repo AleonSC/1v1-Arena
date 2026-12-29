@@ -16,7 +16,7 @@ public class DeadAir : Scenario
     public override string Title => "Dead Air";
     public override Briefing Briefing => new Briefing
     {
-        View = "First person",
+        View = "Horror",
         Goal = Roles(),
         RolesToCome = intruder < 0,
         TimeUp = "The operator wins",
