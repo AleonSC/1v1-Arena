@@ -51,40 +51,6 @@ namespace Den.Sim
         /// <summary>These go back to where they were.</summary>
         public void Reset(IEnumerable<string> own) { foreach (string key in new List<string>(own)) moved.Remove(key); }
 
-        /// <summary>
-        /// Two players at one keyboard, each with the keys that are theirs in the game. One they both have is the first player's to move.
-        /// What somebody moved while they had the keyboard to themselves may be in the other's way now: that goes back for the time being.
-        /// </summary>
-        public static Keymap Both(Keymap first, ICollection<string> firsts, Keymap second, ICollection<string> seconds)
-        {
-            var both = new Keymap();
-            var all = new List<string>(firsts);
-            foreach (string key in firsts) if (first.moved.TryGetValue(key, out string to)) both.moved[key] = to;
-            foreach (string key in seconds)
-            {
-                if (firsts.Contains(key)) continue;
-                all.Add(key);
-                if (second.moved.TryGetValue(key, out string to)) both.moved[key] = to;
-            }
-            for (bool again = true; again;)
-            {
-                again = false;
-                foreach (string key in all)
-                {
-                    if (!both.moved.TryGetValue(key, out string to) || !all.Exists(k => k != key && (both.moved.TryGetValue(k, out string at) ? at : k) == to)) continue;
-                    both.moved.Remove(key);
-                    again = true;
-                }
-            }
-            return both;
-        }
-
-        /// <summary>Forgets what didn't survive that, before somebody moves another key on the strength of what they see.</summary>
-        public void Settle(Keymap both, IEnumerable<string> own)
-        {
-            foreach (string key in new List<string>(own)) if (moved.TryGetValue(key, out string to) && both.Now(key) != to) moved.Remove(key);
-        }
-
         // ------------------------------------------------------------------ in words
 
         // Letters, digits and marks only as they stand on a key, and the directions not in lower case: "the right stick" isn't a key.

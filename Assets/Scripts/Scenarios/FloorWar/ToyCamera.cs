@@ -33,10 +33,7 @@ namespace Toys
             var fx = Cam.GetComponent<PostFx>();
             fx.Set(0.6f, 0.85f, 0.40f, 1.12f, 0.16f);
             fx.Occlusion = 0.3f;
-            // Half a screen is higher than it is wide: from further away, then.
-            var part = GameManager.ViewportFor(player);
-            if (part.HasValue) Cam.rect = part.Value;
-            far = farNow = part.HasValue && part.Value.width < 0.9f ? 2.1f : 1.6f;
+            far = farNow = 1.6f;
             Go(Vector2.Lerp(map.Gate(player), map.Spots[1], 0.45f));
             focusNow = focus;
             Place(0f);

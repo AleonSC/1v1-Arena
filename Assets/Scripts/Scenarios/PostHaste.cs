@@ -28,14 +28,14 @@ public class PostHaste : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Left punch, Right punch", "[F] [H]", "[J] [L]", "[X] [B]"),
-            new Briefing.Binding("Clinch, or break free", "[F] + [H]", "[J] + [L]", "Press [Right stick]"),
-            new Briefing.Binding("Hook, then punch", "[T]", "[I]", "[Y]"),
-            new Briefing.Binding("Kick, then punch", "[G]", "[K]", "[A]"),
-            new Briefing.Binding("Block", "[W] [A] [S] [D]", "[Arrows]", "[Right stick]"),
-            new Briefing.Binding("Dodge", "[Space] + [W] [A] [S] [D]", "[Right Shift] + [Arrows]", "[Left stick]"),
-            new Briefing.Binding("Fake out: add another attack", "Hold [Left Shift]", "Hold [Right Ctrl]", "Hold [RT]"),
-            new Briefing.Binding("Test jab: add a punch", "[Space] + [Left Shift]", "[Right Shift] + [Right Ctrl]", "Hold [LT]"),
+            new Briefing.Binding("Left punch, Right punch", "[F] [H]", "[X] [B]"),
+            new Briefing.Binding("Clinch, or break free", "[F] + [H]", "Press [Right stick]"),
+            new Briefing.Binding("Hook, then punch", "[T]", "[Y]"),
+            new Briefing.Binding("Kick, then punch", "[G]", "[A]"),
+            new Briefing.Binding("Block", "[W] [A] [S] [D]", "[Right stick]"),
+            new Briefing.Binding("Dodge", "[Space] + [W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Fake out: add another attack", "Hold [Left Shift]", "Hold [RT]"),
+            new Briefing.Binding("Test jab: add a punch", "[Space] + [Left Shift]", "Hold [LT]"),
         },
     };
     public override int WinsNeeded => 2;
@@ -110,7 +110,7 @@ public class PostHaste : Scenario
 
     void Read(int p)
     {
-        var f = Controls.LocalFists(Controls.SoloMachine ? -1 : p);
+        var f = Controls.LocalFists();
         hands[p].Read(new Stick { Move = f.Move, Arms = f.Guard, Left = f.Left, Right = f.Right, High = f.High, Low = f.Low, Fake = f.Fake, Dodge = f.Dodge, Test = f.Test });
     }
 

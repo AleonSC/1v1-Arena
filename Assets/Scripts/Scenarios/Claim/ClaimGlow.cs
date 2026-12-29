@@ -5,7 +5,7 @@ namespace Claim
 {
     /// <summary>
     /// Everything made of light, smoke or thread, as one mesh that is filled anew for every picture. It holds single points: the
-    /// shader (ClaimGlow) turns them towards whichever camera is looking, so both halves of a split screen share it.
+    /// shader (ClaimGlow) turns them towards whichever camera is looking.
     /// </summary>
     public sealed class ClaimGlow
     {

@@ -46,32 +46,29 @@ namespace Derelict
         {
             float now = Time.unscaledTime, dt = Mathf.Min(0.1f, now - lastTime);
             if (Event.current == null || Event.current.type == EventType.Repaint) { lastTime = now; newsLeft -= dt; bump = Mathf.MoveTowards(bump, 0f, dt * 2f); }
-            int shown = 0;
             for (int p = 0; p < 2; p++)
             {
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
-                shown++;
                 var v = new Rect(part.Value.x * UI.W, 0f, part.Value.width * UI.W, UI.H);
-                bool intruder = p == s.Intruder, right = part.Value.x > 0f;
-                if (intruder) DrawIntruder(s, v, p, right); else DrawOperator(s, v, p, right);
-                Role(v, p, right, intruder ? "THE INTRUDER" : "THE OPERATOR", intruder ? "Find the control room they're in" : "Kill them before they find you");
+                bool intruder = p == s.Intruder;
+                if (intruder) DrawIntruder(s, v, p); else DrawOperator(s, v, p);
+                Role(v, p, intruder ? "THE INTRUDER" : "THE OPERATOR", intruder ? "Find the control room they're in" : "Kill them before they find you");
             }
-            if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3f, 0f, 6f, UI.H), new Color(0.02f, 0.02f, 0.03f, 1f));
         }
 
-        /// <summary>In the outer top corner, clear of the scoreboard in split screen.</summary>
-        static void Role(Rect v, int p, bool right, string what, string job)
+        /// <summary>In the top left corner.</summary>
+        static void Role(Rect v, int p, string what, string job)
         {
-            var side = right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
-            float x = right ? v.xMax - 430f : v.x + 30f;
+            var side = TextAnchor.MiddleLeft;
+            float x = v.x + 30f;
             UI.Text(new Rect(x, 22f, 400f, 44f), what, 30, Make.PlayerColors[p], side, true, 2);
             UI.Text(new Rect(x, 62f, 400f, 34f), job, 22, UI.Muted, side, false, 1);
         }
 
         // ---------------------------------------------------------------- the intruder
 
-        void DrawIntruder(DeadAirState s, Rect v, int p, bool right)
+        void DrawIntruder(DeadAirState s, Rect v, int p)
         {
             var mid = new Vector2(v.center.x, UI.H / 2f);
             int room = s.Room;
@@ -98,7 +95,7 @@ namespace Derelict
             else if (choke > 0.15f) UI.Text(new Rect(v.x, 190f, v.width, 60f), "NO AIR", 44, UI.Alpha(Blue, 0.6f + 0.4f * UI.Pulse(7f)), TextAnchor.MiddleCenter, true, 3);
             else if (s.Steaming(room)) UI.Text(new Rect(v.x, 190f, v.width, 60f), "STEAM  ·  GET OUT", 40, UI.Alpha(Red, 0.6f + 0.4f * UI.Pulse(9f)), TextAnchor.MiddleCenter, true, 3);
             if (newsLeft > 0f) UI.Text(new Rect(v.x, 262f, v.width, 46f), news, 28, UI.Alpha(newsColor, Mathf.Clamp01(newsLeft * 2f)), TextAnchor.MiddleCenter, true, 2);
-            if (wind > 2f && !s.Boots) UI.Text(new Rect(v.x, mid.y + 104f, v.width, 40f), UI.Colored(Controls.Say(p, "HOLD SPACE", "HOLD R SHIFT", "HOLD A"), s.Spent ? UI.Muted : Gold) + (s.Spent ? "  boots are charging" : "  lock your boots"), 28, Color.white, TextAnchor.MiddleCenter, true, 2);
+            if (wind > 2f && !s.Boots) UI.Text(new Rect(v.x, mid.y + 104f, v.width, 40f), UI.Colored(Controls.Say("HOLD SPACE", "HOLD A"), s.Spent ? UI.Muted : Gold) + (s.Spent ? "  boots are charging" : "  lock your boots"), 28, Color.white, TextAnchor.MiddleCenter, true, 2);
 
             int what = s.Working >= 0 ? s.Working : s.Reach;
             if (what >= 0)
@@ -111,22 +108,22 @@ namespace Derelict
                     UI.Text(new Rect(mid.x - 400f, mid.y + 178f, 800f, 34f), (hatch ? "CRANKING OPEN  ·  " : locker ? "PATCHING UP  ·  " : "FORCING  ·  ") + job, 24, Color.white, TextAnchor.MiddleCenter, true, 2);
                 }
                 else if (locker && s.Health >= Rules.Health) UI.Text(new Rect(mid.x - 400f, mid.y + 62f, 800f, 40f), "Emergency locker  ·  you're not hurt", 24, UI.Muted, TextAnchor.MiddleCenter, true, 2);
-                else UI.Text(new Rect(mid.x - 400f, mid.y + 62f, 800f, 40f), UI.Colored(Controls.Say(p, "HOLD CLICK", "HOLD ENTER", "HOLD RT"), Gold) + (hatch ? "  crank open " : locker ? "  patch your suit" : "  force the ") + (locker ? "" : job.ToLowerInvariant()), 26, Color.white, TextAnchor.MiddleCenter, true, 2);
+                else UI.Text(new Rect(mid.x - 400f, mid.y + 62f, 800f, 40f), UI.Colored(Controls.Say("HOLD CLICK", "HOLD RT"), Gold) + (hatch ? "  crank open " : locker ? "  patch your suit" : "  force the ") + (locker ? "" : job.ToLowerInvariant()), 26, Color.white, TextAnchor.MiddleCenter, true, 2);
             }
 
             // Their own business, over the deck plan.
             const float wide = 324f, tall = 176f;
-            float x = right ? v.xMax - wide - 30f : v.x + 30f, top = UI.H - tall - 30f;
+            float x = v.x + 30f, top = UI.H - tall - 30f;
             Plan(s, new Rect(x, top, wide, tall));
             UI.Text(new Rect(x + 2f, top - 34f, wide, 30f), Ship.AllRooms[room].Name, 22, Color.white, TextAnchor.MiddleLeft, true, 1);
             float air = s.Air[room];
             Gauge(new Rect(x, top - 76f, wide, 30f), "SUIT", s.Health / Rules.Health, s.Health < 35f ? Red : s.Health < 70f ? Gold : Green);
             Gauge(new Rect(x, top - 114f, wide, 30f), "AIR", air, air < Rules.ThinAir ? UI.Alpha(Blue, 0.55f + 0.45f * UI.Pulse(9f)) : Blue);
 
-            Tools(v, right,
-                ("BOOTS", Controls.Say(p, "SPACE", "R SHIFT", "A"), s.Spent ? s.Grip * 0.99f : s.Grip, s.Boots ? "LOCKED" : s.Spent ? "CHARGING" : "", s.Boots),
-                ("BEACON", Controls.Say(p, "R", "U", "X"), s.Decoys > 0 && s.Decoy <= 0f ? 1f : 0f, "× " + s.Decoys, s.Decoy > 0f),
-                ("CRAWL", Controls.Say(p, "C", "H", "B"), 1f, "", s.Duck > 0.5f));
+            Tools(v,
+                ("BOOTS", Controls.Say("SPACE", "A"), s.Spent ? s.Grip * 0.99f : s.Grip, s.Boots ? "LOCKED" : s.Spent ? "CHARGING" : "", s.Boots),
+                ("BEACON", Controls.Say("R", "X"), s.Decoys > 0 && s.Decoy <= 0f ? 1f : 0f, "× " + s.Decoys, s.Decoy > 0f),
+                ("CRAWL", Controls.Say("C", "B"), 1f, "", s.Duck > 0.5f));
         }
 
         static void Gauge(Rect r, string name, float full, Color c)
@@ -137,7 +134,7 @@ namespace Derelict
 
         // ---------------------------------------------------------------- the operator
 
-        void DrawOperator(DeadAirState s, Rect v, int p, bool right)
+        void DrawOperator(DeadAirState s, Rect v, int p)
         {
             bool close = s.Cranked[s.Lair] > 0f && s.Outcome == 0;
             if (close) UI.Vignette(v, new Color(0.7f, 0.03f, 0f, 0.3f + 0.35f * UI.Pulse(9f)));
@@ -146,7 +143,7 @@ namespace Derelict
 
             // What the buttons do: once a hand is on the mouse, the screen says the rest.
             float a = s.Time < 20f ? 1f : 0.55f;
-            var keys = new[] { (Controls.Say(p, "CLICK", "ENTER", "RT"), "switch"), (Controls.Say(p, "R", "U", "X"), "sweep now"), (Controls.Say(p, "R CLICK", "O", "LT"), "lights out") };
+            var keys = new[] { (Controls.Say("CLICK", "RT"), "switch"), (Controls.Say("R", "X"), "sweep now"), (Controls.Say("R CLICK", "LT"), "lights out") };
             float each = Mathf.Min(270f, (v.width - 60f) / keys.Length), from = v.center.x - each * keys.Length / 2f;
             for (int i = 0; i < keys.Length; i++)
                 UI.Text(new Rect(from + i * each, UI.H - 62f, each, 40f), UI.Colored(keys[i].Item1, Gold) + "  " + keys[i].Item2, 22, UI.Alpha(Color.white, a), TextAnchor.MiddleCenter, true, 2);
@@ -158,16 +155,16 @@ namespace Derelict
         {
             if (s.Outcome == 0) return false;
             UI.Vignette(v, good ? new Color(0f, 0.12f, 0.08f, 0.7f) : new Color(0.25f, 0f, 0f, 0.8f));
-            UI.Text(new Rect(v.x, 180f, v.width, 100f), what, v.width < 1000f ? 60 : 80, good ? Gold : Red, TextAnchor.MiddleCenter, true, 4);
+            UI.Text(new Rect(v.x, 180f, v.width, 100f), what, 80, good ? Gold : Red, TextAnchor.MiddleCenter, true, 4);
             UI.Text(new Rect(v.x, 272f, v.width, 44f), more, 30, Color.white, TextAnchor.MiddleCenter, true, 2);
             return true;
         }
 
         /// <summary>What they can do, and how long until they can do it again. ready: 0 to 1.</summary>
-        static void Tools(Rect v, bool right, params (string name, string key, float ready, string note, bool on)[] all)
+        static void Tools(Rect v, params (string name, string key, float ready, string note, bool on)[] all)
         {
             const float size = 92f, gap = 12f;
-            float x = right ? v.x + 30f : v.xMax - 30f - all.Length * (size + gap) + gap, y = UI.H - 130f;
+            float x = v.xMax - 30f - all.Length * (size + gap) + gap, y = UI.H - 130f;
             for (int i = 0; i < all.Length; i++)
             {
                 var t = all[i];

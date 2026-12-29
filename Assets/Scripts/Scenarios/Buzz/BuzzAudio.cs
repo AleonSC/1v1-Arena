@@ -72,7 +72,7 @@ namespace Buzz
         /// <summary>How loud a drone is, and from which side: at full for whoever flies here, by distance for the rival.</summary>
         static float Hear(Race race, int who, out float pan)
         {
-            pan = Shown(0) && Shown(1) ? who == 0 ? -0.5f : 0.5f : 0f;
+            pan = 0f;
             return Shown(who) ? 1f : 0.8f * From(race.D[who].Pos, race, 2.2f, out pan);
         }
 
@@ -89,7 +89,7 @@ namespace Buzz
                 best = k;
                 float yaw = race.D[i].Yaw * Mathf.Deg2Rad;
                 float side = (to.x * Mathf.Cos(yaw) - to.z * Mathf.Sin(yaw)) / Mathf.Max(0.6f, to.magnitude);
-                pan = Shown(1 - i) ? (i == 0 ? -0.5f : 0.5f) + side * 0.25f : side * 0.7f;
+                pan = side * 0.7f;
             }
             return best;
         }

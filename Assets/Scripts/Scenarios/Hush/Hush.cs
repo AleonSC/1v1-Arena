@@ -29,12 +29,12 @@ public class Hush : Scenario
         Controls = new[]
         {
             Briefing.Look,
-            new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Shoot · cut", "[Click]", "[Enter]", "[RT]"),
-            new Briefing.Binding("Steady aim · block", "Hold [Right click]", "Hold [O]", "Hold [LT]"),
-            new Briefing.Binding("Hurry · slip aside", "[Left Shift] / [Space]", "[Right Shift]", "[A]"),
-            new Briefing.Binding("Press on wound", "Hold [R]", "Hold [U]", "Hold [X]"),
-            new Briefing.Binding("Music", "[M]", "[M]", ""),
+            new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Shoot · cut", "[Click]", "[RT]"),
+            new Briefing.Binding("Steady aim · block", "Hold [Right click]", "Hold [LT]"),
+            new Briefing.Binding("Hurry · slip aside", "[Left Shift] / [Space]", "[A]"),
+            new Briefing.Binding("Press on wound", "Hold [R]", "Hold [X]"),
+            new Briefing.Binding("Music", "[M]", ""),
         },
     };
     public override bool UsesMouse => true;

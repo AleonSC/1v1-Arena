@@ -101,37 +101,33 @@ namespace Pursuit
                     }
                 }
             }
-            int shown = 0;
             for (int p = 0; p < 2; p++)
             {
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
-                shown++;
                 var v = new Rect(part.Value.x * UI.W, 0f, part.Value.width * UI.W, UI.H);
-                bool right = part.Value.x > 0f;
                 int car = s.CarOf(p);
                 if (Over(s, v, car, over)) continue;
                 Edges(s, v, car);
                 Marks(s, v, p, car);
-                Role(v, p, right, car);
+                Role(v, p, car);
                 Job(s, v, car);
-                Dials(s, v, p, right, car);
-                Gadgets(s, v, p, right, car);
-                Chart(s, v, right, p, car);
+                Dials(s, v, p, car);
+                Gadgets(s, v, p, car);
+                Chart(s, v, p, car);
                 Middle(s, v, car);
                 var line = news[car];
-                if (line.Left > 0f && s.Time > 3.2f) UI.Text(new Rect(v.x, 244f, v.width, 46f), line.What, v.width < 1000f ? 27 : 32, UI.Alpha(line.Color, Mathf.Clamp01(line.Left * 3f)), TextAnchor.MiddleCenter, true, 2);
+                if (line.Left > 0f && s.Time > 3.2f) UI.Text(new Rect(v.x, 244f, v.width, 46f), line.What, 32, UI.Alpha(line.Color, Mathf.Clamp01(line.Left * 3f)), TextAnchor.MiddleCenter, true, 2);
             }
-            if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3f, 0f, 6f, UI.H), new Color(0.02f, 0.02f, 0.03f, 1f));
         }
 
         // ---------------------------------------------------------------- who they are and what they're after
 
-        /// <summary>In the outer top corner, clear of the scoreboard in split screen.</summary>
-        static void Role(Rect v, int p, bool right, int car)
+        /// <summary>In the top left corner.</summary>
+        static void Role(Rect v, int p, int car)
         {
-            var side = right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
-            float x = right ? v.xMax - 530f : v.x + 30f;
+            var side = TextAnchor.MiddleLeft;
+            float x = v.x + 30f;
             UI.Text(new Rect(x, 20f, 500f, 46f), car == Cop ? "THE COP" : "THE ROBBER", 34, Make.PlayerColors[p], side, true, 2);
             UI.Text(new Rect(x, 62f, 500f, 34f), car == Cop ? "Stop the robber's car" : "Grab 4 bags, then get out", 22, UI.Muted, side, false, 1);
         }
@@ -165,8 +161,7 @@ namespace Pursuit
             var me = s.Rides[car];
             float mid = v.center.x, y = 306f;
             low[car] = 300f;
-            bool half = v.width < 1000f;
-            void Big(string what, Color c, int size = 40) { UI.Text(new Rect(v.x, y, v.width, 56f), what, half ? size * 4 / 5 : size, c, TextAnchor.MiddleCenter, true, 3); y += 54f; }
+            void Big(string what, Color c, int size = 40) { UI.Text(new Rect(v.x, y, v.width, 56f), what, size, c, TextAnchor.MiddleCenter, true, 3); y += 54f; }
             void Fill(float t, Color c) { UI.Bar(new Rect(mid - 190f, y, 380f, 28f), t, c); y += 38f; }
 
             // The first few seconds say who you are and what to do, in big letters.
@@ -175,8 +170,8 @@ namespace Pursuit
                 low[car] = car == Cop && s.Time < Rules.HeadStart ? 430f : 384f;
                 float seen = Mathf.Clamp01((3.4f - s.Time) * 2f);
                 Color c = car == Cop ? Blue : Gold;
-                UI.Text(new Rect(v.x, 250f, v.width, 90f), car == Cop ? "YOU'RE THE COP" : "YOU'RE THE ROBBER", half ? 58 : 76, UI.Alpha(c, seen), TextAnchor.MiddleCenter, true, 4);
-                UI.Text(new Rect(v.x, 334f, v.width, 44f), car == Cop ? "Wreck them, pin them down, or keep them here for 3 minutes" : "Stop in 4 gold rings, then get out of the city", half ? 25 : 32, UI.Alpha(Color.white, seen), TextAnchor.MiddleCenter, true, 2);
+                UI.Text(new Rect(v.x, 250f, v.width, 90f), car == Cop ? "YOU'RE THE COP" : "YOU'RE THE ROBBER", 76, UI.Alpha(c, seen), TextAnchor.MiddleCenter, true, 4);
+                UI.Text(new Rect(v.x, 334f, v.width, 44f), car == Cop ? "Wreck them, pin them down, or keep them here for 3 minutes" : "Stop in 4 gold rings, then get out of the city", 32, UI.Alpha(Color.white, seen), TextAnchor.MiddleCenter, true, 2);
                 if (car == Cop && s.Time > 0f && s.Time < Rules.HeadStart) UI.Text(new Rect(v.x, 384f, v.width, 40f), "They have a head start  ·  " + (Rules.HeadStart - s.Time).ToString("0.0"), 26, Gold, TextAnchor.MiddleCenter, true, 2);
                 return;
             }
@@ -199,7 +194,7 @@ namespace Pursuit
                 if (s.Disguise > 0f) { Big("TAXI  ·  " + Mathf.CeilToInt(s.Disguise), Gold, 34); }
                 if (s.Lit) Big("GET OUT OF THE LIGHT", Color.Lerp(Red, Color.white, 0.4f * UI.Pulse(10f)), 34);
             }
-            else if (!s.Seen && s.Time > Rules.HeadStart + 1f && news[car].Left <= 0f) UI.Text(new Rect(v.x, 246f, v.width, 40f), "Out of sight  ·  follow the arrows to where they were last seen", half ? 23 : 27, Gold, TextAnchor.MiddleCenter, true, 2);
+            else if (!s.Seen && s.Time > Rules.HeadStart + 1f && news[car].Left <= 0f) UI.Text(new Rect(v.x, 246f, v.width, 40f), "Out of sight  ·  follow the arrows to where they were last seen", 27, Gold, TextAnchor.MiddleCenter, true, 2);
             if (me.Flat > 0f) Big("FLAT TYRES  ·  " + Mathf.CeilToInt(me.Flat), Red, 34);
             if (y > 306f) low[car] = y;
         }
@@ -224,23 +219,23 @@ namespace Pursuit
 
         // ---------------------------------------------------------------- the dials
 
-        static void Dials(GetawayState s, Rect v, int p, bool right, int car)
+        static void Dials(GetawayState s, Rect v, int p, int car)
         {
             var me = s.Rides[car];
             // Between the map and the gadgets.
-            float mid = v.width < 1000f ? (right ? v.xMax - 412f : v.x + 412f) : v.center.x, y = UI.H - 158f;
+            float mid = v.center.x, y = UI.H - 158f;
             UI.Text(new Rect(mid - 120f, y, 240f, 76f), Mathf.RoundToInt(me.Speed * 3.6f).ToString(), 66, me.Boosting ? Color.Lerp(Blue, Color.white, 0.4f) : Color.white, TextAnchor.MiddleCenter, true, 3);
             UI.Text(new Rect(mid - 120f, y + 66f, 240f, 24f), "km/h", 18, UI.Muted, TextAnchor.MiddleCenter, true, 1);
             var bar = new Rect(mid - 118f, y + 96f, 236f, 22f);
             UI.Panel(bar, Ink);
             if (me.Nitro > 0.01f) UI.Fill(new Rect(bar.x + 3f, bar.y + 3f, (bar.width - 6f) * me.Nitro, bar.height - 6f), me.Boosting ? Color.Lerp(Blue, Color.white, 0.5f * UI.Pulse(20f)) : UI.Alpha(Blue, 0.92f));
-            UI.Text(new Rect(mid - 160f, y + 119f, 320f, 26f), "NITRO  " + UI.Colored(Controls.Say(p, "SHIFT", "R SHIFT", "A"), Gold), 17, Color.white, TextAnchor.MiddleCenter, true, 1);
+            UI.Text(new Rect(mid - 160f, y + 119f, 320f, 26f), "NITRO  " + UI.Colored(Controls.Say("SHIFT", "A"), Gold), 17, Color.white, TextAnchor.MiddleCenter, true, 1);
         }
 
-        void Gadgets(GetawayState s, Rect v, int p, bool right, int car)
+        void Gadgets(GetawayState s, Rect v, int p, int car)
         {
             const float size = 112f, gap = 12f;
-            float x = right ? v.x + 26f : v.xMax - 26f - 3f * (size + gap) + gap, y = UI.H - 194f;
+            float x = v.xMax - 26f - 3f * (size + gap) + gap, y = UI.H - 194f;
             for (int g = 0; g < 3; g++)
             {
                 var t = tools[car, g];
@@ -262,7 +257,7 @@ namespace Pursuit
                     UI.Text(inner, Mathf.CeilToInt(rest).ToString(), 46, no ? Red : Color.white, TextAnchor.MiddleCenter, true, 3);
                 }
                 if (on) UI.Text(inner, Mathf.CeilToInt(left).ToString(), 46, Green, TextAnchor.MiddleCenter, true, 3);
-                string key = g == 0 ? Controls.Say(p, "Q", ",", "R STICK") : g == 1 ? Controls.Say(p, "E", "R CTRL", "X") : Controls.Say(p, "F", ".", "Y");
+                string key = g == 0 ? Controls.Say("Q", "R STICK") : g == 1 ? Controls.Say("E", "X") : Controls.Say("F", "Y");
                 float wide = key.Length > 1 ? Mathf.Max(32f, UI.Measure(key, 17, true) + 14f) : 32f;
                 var tag = new Rect(r.x - 8f, r.y - 12f, wide, 30f);
                 UI.Panel(tag, ready ? Gold : new Color(0.30f, 0.31f, 0.36f, 1f), true);
@@ -356,10 +351,10 @@ namespace Pursuit
 
         const float Half = 250f; // metres from the middle to the edge of it
 
-        void Chart(GetawayState s, Rect v, bool right, int p, int car)
+        void Chart(GetawayState s, Rect v, int p, int car)
         {
             const float size = 224f;
-            var r = new Rect(right ? v.xMax - 26f - size : v.x + 26f, UI.H - 26f - size, size, size);
+            var r = new Rect(v.x + 26f, UI.H - 26f - size, size, size);
             UI.Panel(new Rect(r.x - 5f, r.y - 5f, size + 10f, size + 10f), Ink, true);
             UI.Image(r, map, 0.92f);
             Vector2 On(Vector2 at) => new Vector2(r.x + (Mathf.Clamp(at.x / Half, -0.97f, 0.97f) * 0.5f + 0.5f) * size, r.yMax - (Mathf.Clamp(at.y / Half, -0.97f, 0.97f) * 0.5f + 0.5f) * size);
@@ -434,8 +429,8 @@ namespace Pursuit
             }
             float k = Mathf.SmoothStep(0f, 1f, over * 2.5f);
             UI.Vignette(v, good ? new Color(0f, 0.08f, 0.10f, 0.55f * k) : new Color(0.25f, 0f, 0f, 0.7f * k));
-            UI.Text(new Rect(v.x, 190f, v.width, 110f), what, Mathf.RoundToInt((v.width < 1000f ? 64 : 92) * (1.5f - 0.5f * k)), UI.Alpha(good ? Gold : Red, k), TextAnchor.MiddleCenter, true, 4);
-            UI.Text(new Rect(v.x, 296f, v.width, 44f), more, v.width < 1000f ? 27 : 32, UI.Alpha(Color.white, k), TextAnchor.MiddleCenter, true, 2);
+            UI.Text(new Rect(v.x, 190f, v.width, 110f), what, Mathf.RoundToInt(92 * (1.5f - 0.5f * k)), UI.Alpha(good ? Gold : Red, k), TextAnchor.MiddleCenter, true, 4);
+            UI.Text(new Rect(v.x, 296f, v.width, 44f), more, 32, UI.Alpha(Color.white, k), TextAnchor.MiddleCenter, true, 2);
             return true;
         }
     }

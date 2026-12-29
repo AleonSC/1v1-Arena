@@ -106,26 +106,9 @@ namespace Bmx
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
                 var r = new Rect(part.Value.x * UI.W, 0f, part.Value.width * UI.W, UI.H);
-                GUI.BeginGroup(r); // so that nothing of one player's reaches into the other's half
                 Page(game, view.Eye(p), p, r.width, open);
-                GUI.EndGroup();
             }
-            if (GameManager.LocalPlayer < 0) Rings();
             if (open) Scores(game);
-        }
-
-        /// <summary>Two pages next to each other, held together by a wire.</summary>
-        static void Rings()
-        {
-            float mid = UI.W / 2f;
-            UI.Fill(new Rect(mid - 19f, 0f, 38f, UI.H), new Color(0.90f, 0.89f, 0.85f));
-            UI.Fill(new Rect(mid - 1f, 0f, 2f, UI.H), new Color(0.60f, 0.59f, 0.57f));
-            for (float y = 18f; y < UI.H; y += 45f)
-            {
-                for (int k = -1; k <= 1; k += 2) UI.Circle(new Vector2(mid + k * 11f, y), 6f, new Color(0.30f, 0.30f, 0.34f));
-                UI.Fill(new Rect(mid - 11f, y - 4f, 22f, 3f), new Color(0.72f, 0.74f, 0.80f));
-                UI.Fill(new Rect(mid - 11f, y + 1f, 22f, 3f), new Color(0.52f, 0.54f, 0.60f));
-            }
         }
 
         void Scores(Game game)

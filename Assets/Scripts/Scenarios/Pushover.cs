@@ -29,11 +29,11 @@ public class Pushover : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Aim", "[Mouse] or [A] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Shoot (hold)", "[Click]", "[Enter]", "[RT]"),
-            new Briefing.Binding("Ram", "[Space]", "[Right Shift]", "[A]"),
-            new Briefing.Binding("Gate / Magnet", "[Right click] / [E]", "[O] / [U]", "[LT] / [RB]"),
-            new Briefing.Binding("Tilt / Big coin", "[Q] / [R]", "[H] / [P]", "[LB] / [X]"),
+            new Briefing.Binding("Aim", "[Mouse] or [A] [D]", "[Left stick]"),
+            new Briefing.Binding("Shoot (hold)", "[Click]", "[RT]"),
+            new Briefing.Binding("Ram", "[Space]", "[A]"),
+            new Briefing.Binding("Gate / Magnet", "[Right click] / [E]", "[LT] / [RB]"),
+            new Briefing.Binding("Tilt / Big coin", "[Q] / [R]", "[LB] / [X]"),
         },
     };
     public override float TimeLimit => Rules.Seconds;

@@ -11,7 +11,7 @@ namespace Tin
         static readonly Color[] Ink = { new Color(1f, 0.42f, 0.35f), new Color(0.47f, 0.68f, 1f) };
         static readonly string[] Icons = { "string", "bump", "thumb", "rewind" }, Words = { "yoink", "watchit", "thumbs", "back" };
         static readonly string[] Digits = { "d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "d8", "d9" };
-        static readonly string[][] Keys = { new[] { "R", "Q", "E", "C" }, new[] { "U", "P", "O", "H" }, new[] { "X", "Y", "LT", "B" } };
+        static readonly string[][] Keys = { new[] { "R", "Q", "E", "C" }, new[] { "X", "Y", "LT", "B" } };
 
         /// <summary>How far the small pictures stay off the sides, and off the top.</summary>
         public const float Side = 64f, Top = 222f;
@@ -100,9 +100,8 @@ namespace Tin
         void Tricks(Game sim, int p, bool mine, float w, float h, float tight)
         {
             var k = sim.P[p];
-            // Two on one keyboard have half of it each. Alone, it's the left half
-            bool pad = Controls.OnPad(p);
-            var keys = Keys[pad ? 2 : Controls.SoloMachine ? 0 : p];
+            bool pad = Controls.OnPad;
+            var keys = Keys[pad ? 1 : 0];
             float step = 116f * tight, edge = 48f + step / 2f;
             for (int i = 0; i < 4; i++)
             {

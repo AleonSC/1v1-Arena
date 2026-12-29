@@ -8,7 +8,7 @@ namespace Quiz
 {
     /// <summary>
     /// Everything on screen: the studio, both players on their trapdoors, the host, and the one camera that films it. It only reads a
-    /// QuizState, so it's the same for the host, the joiner, and two players at one screen. Seen from the front: x is to the right and
+    /// QuizState, so it's the same for the host and the joiner. Seen from the front: x is to the right and
     /// z goes away, as in Art/Quiz.
     /// </summary>
     public sealed class QuizView

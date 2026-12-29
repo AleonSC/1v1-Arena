@@ -55,27 +55,25 @@ public class Heist : Scenario
         string steal = $"steal ${Rules.Need}M and get out", stop = "catch the thief before they get out";
         if (thief < 0) return $"One of you is the thief: {steal}. The other is the guard: {stop}.";
         int me = GameManager.LocalPlayer;
-        if (me >= 0) return $"You are {UI.Colored(me == thief ? "the thief" : "the guard", UI.Accent)}: {(me == thief ? steal : stop)}.";
-        return $"{UI.Colored(Make.PlayerName(thief), Make.PlayerColors[thief])} is the thief: {steal}. "
-            + $"{UI.Colored(Make.PlayerName(1 - thief), Make.PlayerColors[1 - thief])} is the guard: {stop}.";
+        return $"You are {UI.Colored(me == thief ? "the thief" : "the guard", UI.Accent)}: {(me == thief ? steal : stop)}.";
     }
 
     Briefing.Binding[] Keys()
     {
-        var music = new Briefing.Binding("Music", "[M]", "[M]", "");
+        var music = new Briefing.Binding("Music", "[M]", "");
         if (thief < 0) return new[] { Briefing.Look, Briefing.Move, music };
         return new[]
         {
             Briefing.Look, Briefing.Move,
-            new Briefing.Binding("Cut, force doors", "Hold [Click]", "Hold [Enter]", "Hold [RT]") { Only = thief },
-            new Briefing.Binding("Slide", "[Space]", "[Right Shift]", "[A]") { Only = thief },
-            new Briefing.Binding("Sneak", "Hold [C]", "Hold [H]", "Hold [B]") { Only = thief },
-            new Briefing.Binding("Smoke", "[R]", "[U]", "[X]") { Only = thief },
-            new Briefing.Binding("Cut the power", "[Right click]", "[O]", "[LT]") { Only = thief },
-            new Briefing.Binding("Grab, dart", "[Click]", "[Enter]", "[RT]") { Only = 1 - thief },
-            new Briefing.Binding("Lunge", "[Space]", "[Right Shift]", "[A]") { Only = 1 - thief },
-            new Briefing.Binding("Drop the grilles", "[R]", "[U]", "[X]") { Only = 1 - thief },
-            new Briefing.Binding("Security cameras", "Hold [Right click]", "Hold [O]", "Hold [LT]") { Only = 1 - thief },
+            new Briefing.Binding("Cut, force doors", "Hold [Click]", "Hold [RT]") { Only = thief },
+            new Briefing.Binding("Slide", "[Space]", "[A]") { Only = thief },
+            new Briefing.Binding("Sneak", "Hold [C]", "Hold [B]") { Only = thief },
+            new Briefing.Binding("Smoke", "[R]", "[X]") { Only = thief },
+            new Briefing.Binding("Cut the power", "[Right click]", "[LT]") { Only = thief },
+            new Briefing.Binding("Grab, dart", "[Click]", "[RT]") { Only = 1 - thief },
+            new Briefing.Binding("Lunge", "[Space]", "[A]") { Only = 1 - thief },
+            new Briefing.Binding("Drop the grilles", "[R]", "[X]") { Only = 1 - thief },
+            new Briefing.Binding("Security cameras", "Hold [Right click]", "Hold [LT]") { Only = 1 - thief },
             music,
         };
     }

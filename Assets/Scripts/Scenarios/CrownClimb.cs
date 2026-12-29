@@ -29,9 +29,9 @@ public class CrownClimb : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Move", "[A] [D]", "[Left] [Right]", "[Left stick]"),
-            new Briefing.Binding("Jump", "[Space]", "[Up]", "[A]"),
-            new Briefing.Binding("Bubble wave", "[Click]", "[Enter]", "[RT]"),
+            new Briefing.Binding("Move", "[A] [D]", "[Left stick]"),
+            new Briefing.Binding("Jump", "[Space]", "[A]"),
+            new Briefing.Binding("Bubble wave", "[Click]", "[RT]"),
         },
     };
     public override float TimeLimit => 120f;

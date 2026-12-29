@@ -918,7 +918,7 @@ namespace Wizardry
             eye = neck + line * Hall.Clear(neck, line, pull[p]);
             lens[p] = Mathf.Lerp(lens[p], sim.Locked ? -7f : m.Frozen > 0 ? -5f : m.Casting == (int)Spell.Lightning ? -4f : 0f, 1f - Mathf.Exp(-dt * 7f));
             cam.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(Sight.Way(yaw, pitch)));
-            // As wide as it takes to see enough to both sides on half a screen.
+            // As wide as it takes to see enough to both sides in a narrow window.
             float wide = Mathf.Atan(Mathf.Tan(33f * Mathf.Deg2Rad) / Mathf.Max(0.3f, cam.aspect)) * 2f * Mathf.Rad2Deg;
             cam.fieldOfView = Mathf.Clamp(wide, 54f, 68f) + lens[p];
 

@@ -62,10 +62,8 @@ namespace Den.Sim
 
         // ------------------------------------------------------------------ what a player can do
 
-        /// <summary>Each has cards that the other mustn't see. Then two at one screen have to take turns to look.</summary>
+        /// <summary>Each has cards that the other mustn't see.</summary>
         public virtual bool Secret => false;
-        /// <summary>Whoever's turn it is has to see their own cards for it.</summary>
-        public virtual bool Blind => Secret && !Over;
 
         /// <summary>How many buttons there are to choose from while somebody points there, and the move that each stands for. Without any they point at cards.</summary>
         public virtual int Offers(int hover) => 0;

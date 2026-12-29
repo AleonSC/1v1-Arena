@@ -59,15 +59,12 @@ namespace Gap
                 lastTime = now;
                 foreach (var o in own) { o.NewsLeft -= dt; o.Hurt = Mathf.MoveTowards(o.Hurt, 0f, dt * 1.8f); }
             }
-            int shown = 0;
             for (int p = 0; p < 2; p++)
             {
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
-                shown++;
                 Draw(s, canyon, new Rect(part.Value.x * UI.W, 0f, part.Value.width * UI.W, UI.H), p);
             }
-            if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3f, 0f, 6f, UI.H), new Color(0.02f, 0.02f, 0.03f, 1f));
         }
 
         void Draw(GapState s, Canyon canyon, Rect v, int p)
@@ -80,7 +77,7 @@ namespace Gap
 
             Marks(s, canyon, v, p);
             if (!me.Fallen) Hands(s, canyon, v, p);
-            if (o.NewsLeft > 0f) UI.Text(new Rect(v.x, 232f, v.width, 46f), o.News, v.width < 1000f ? 26 : 28, UI.Alpha(o.NewsColor, Mathf.Clamp01(o.NewsLeft * 3f)), TextAnchor.MiddleCenter, true, 2);
+            if (o.NewsLeft > 0f) UI.Text(new Rect(v.x, 232f, v.width, 46f), o.News, 28, UI.Alpha(o.NewsColor, Mathf.Clamp01(o.NewsLeft * 3f)), TextAnchor.MiddleCenter, true, 2);
             Way(s, canyon, v, p);
             Tape(new Rect(v.xMax - 26f - 174f, UI.H - 98f, 174f, 64f), me.Tape);
         }
@@ -130,7 +127,7 @@ namespace Gap
         void Hands(GapState s, Canyon canyon, Rect v, int p)
         {
             GapState.Man me = s.Men[p], foe = s.Men[1 - p];
-            string grab = Controls.Say(p, "[Click]", "[Enter]", "[RT]"), hurl = Controls.Say(p, "[Right click]", "[O]", "[LT]"), turn = Controls.Say(p, "[R]", "[U]", "[X]"), tape = Controls.Say(p, "[Q]", "[P]", "[Y]");
+            string grab = Controls.Say("[Click]", "[RT]"), hurl = Controls.Say("[Right click]", "[LT]"), turn = Controls.Say("[R]", "[X]"), tape = Controls.Say("[Q]", "[Y]");
             var mid = new Vector2(v.center.x, UI.H / 2f);
             var load = s.Load(p);
             bool near = s.Is(me.Near);
@@ -162,7 +159,7 @@ namespace Gap
                 what = grab + "  " + Name(s.Kinds[me.Near]) + (wear > 0.75f ? "  ·  nearly through" : wear > 0.2f ? "  ·  cracked" : "");
                 if (me.CanTape) also = tape + " tape it down";
             }
-            int size = v.width < 1000f ? 20 : 22;
+            int size = 22;
             if (what != "") UI.Text(new Rect(v.x, UI.H - 176f, v.width, 34f), what, size, color, TextAnchor.MiddleCenter, true, 2);
             if (also != "") UI.Text(new Rect(v.x, UI.H - 142f, v.width, 28f), also, size - 5, Color.white, TextAnchor.MiddleCenter, true, 1);
             if (me.Wind > 0f) UI.Bar(new Rect(v.center.x - 70f, UI.H - 196f, 140f, 12f), me.Wind, Gold);
@@ -195,7 +192,7 @@ namespace Gap
         {
             bool won = s.Outcome == p + 1, draw = s.Outcome == 3, made = !draw && s.Men[s.Outcome - 1].Relieved;
             UI.Vignette(v, won ? new Color(0.10f, 0.07f, 0.02f, 0.45f) : new Color(0.05f, 0.03f, 0.02f, 0.75f));
-            UI.Text(new Rect(v.x, 150f, v.width, 100f), draw ? "TOO LATE FOR BOTH" : won ? (made ? "SWEET RELIEF" : "CLOSE ENOUGH") : made ? "OCCUPIED" : "TOO LATE", v.width < 1000f ? 58 : 80, won ? Gold : draw ? Color.white : Red, TextAnchor.MiddleCenter, true, 4);
+            UI.Text(new Rect(v.x, 150f, v.width, 100f), draw ? "TOO LATE FOR BOTH" : won ? (made ? "SWEET RELIEF" : "CLOSE ENOUGH") : made ? "OCCUPIED" : "TOO LATE", 80, won ? Gold : draw ? Color.white : Red, TextAnchor.MiddleCenter, true, 4);
             string why = made ? (won ? "You shut the door first" : "They shut the door first") : draw ? "Time ran out, and nobody got farther" : won ? "Time ran out, and you got farther" : "Time ran out, and they got farther";
             UI.Text(new Rect(v.x, 242f, v.width, 44f), why, 30, Color.white, TextAnchor.MiddleCenter, true, 2);
         }

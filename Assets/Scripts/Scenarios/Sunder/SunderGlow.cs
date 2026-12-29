@@ -5,7 +5,7 @@ namespace Sunder
 {
     /// <summary>
     /// Everything made of light, smoke and spray, as one mesh that is filled anew for every picture. It holds single points: the
-    /// shader (SunderGlow) turns them towards whichever camera is looking, so both halves of a split screen share it.
+    /// shader (SunderGlow) turns them towards whichever camera is looking.
     /// </summary>
     public sealed class SunderGlow
     {

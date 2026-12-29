@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Train
 {
-    /// <summary>The sound of the ride and the fight. Each machine makes its own from the state. On one screen, what a player does is heard on their side of it.</summary>
+    /// <summary>The sound of the ride and the fight. Each machine makes its own from the state.</summary>
     public sealed class TrainAudio
     {
         const float MusicPaused = 0.4f; // it plays on, quieter, while the game is paused
@@ -29,8 +29,8 @@ namespace Train
         }
 
         static float Side(int who) => who == 0 ? -0.35f : 0.35f;
-        /// <summary>Whether what somebody does while they plan may be heard here: on one screen, or by whoever does it.</summary>
-        static bool Mine(int who) => GameManager.LocalPlayer < 0 || GameManager.LocalPlayer == who;
+        /// <summary>Whether what somebody does while they plan may be heard here: only by whoever does it.</summary>
+        static bool Mine(int who) => GameManager.LocalPlayer == who;
 
         void Shot(TrainNoise n, float volume, float pan = 0f, float pitch = 1f, float vary = 0.05f)
         {
@@ -118,8 +118,7 @@ namespace Train
 
             // Three, two, one.
             float left = s.Stage == Stage.Plan ? s.PlanTime - s.Since : 99f;
-            int me = GameManager.LocalPlayer;
-            bool waiting = me < 0 ? s.Picked[0] < Rules.Beats || s.Picked[1] < Rules.Beats : s.Picked[me] < Rules.Beats;
+            bool waiting = s.Picked[GameManager.LocalPlayer] < Rules.Beats;
             if (left < 3f && left > 0f && waiting && !still && Mathf.CeilToInt(left) != Mathf.CeilToInt(lastLeft)) Shot(TrainNoise.Tick, 0.7f, 0f, left < 1f ? 1.3f : 1f, 0f);
             lastLeft = left;
             if (s.Clock < 10f && !still && s.Outcome == 0 && s.Clock > 0f && Mathf.CeilToInt(s.Clock) != Mathf.CeilToInt(lastClock)) Shot(TrainNoise.Tick, 0.4f, 0f, 0.8f, 0f);

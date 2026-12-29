@@ -29,15 +29,15 @@ public class BigAir : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Steer, in the air: spin", "[A] [D]", "[Left] [Right]", "[Left stick]"),
-            new Briefing.Binding("Sprint, in the air: frontflip", "[W]", "[Up]", "[Left stick] up"),
-            new Briefing.Binding("Brake, in the air: backflip", "[S]", "[Down]", "[Left stick] down"),
-            new Briefing.Binding("Pedal harder", "Hold [Left Shift]", "Hold [Period]", "Hold [RT]"),
-            new Briefing.Binding("Bunny hop", "[E]", "[Slash]", "[RB]"),
-            new Briefing.Binding("Crouch, let go to jump", "Hold [Space]", "Hold [Right Shift]", "Hold [A]"),
-            new Briefing.Binding("Barspin", "[F]", "[J]", "[X]"),
-            new Briefing.Binding("Tailwhip", "[G]", "[K]", "[Y]"),
-            new Briefing.Binding("Superman", "Hold [H]", "Hold [L]", "Hold [B]"),
+            new Briefing.Binding("Steer, in the air: spin", "[A] [D]", "[Left stick]"),
+            new Briefing.Binding("Sprint, in the air: frontflip", "[W]", "[Left stick] up"),
+            new Briefing.Binding("Brake, in the air: backflip", "[S]", "[Left stick] down"),
+            new Briefing.Binding("Pedal harder", "Hold [Left Shift]", "Hold [RT]"),
+            new Briefing.Binding("Bunny hop", "[E]", "[RB]"),
+            new Briefing.Binding("Crouch, let go to jump", "Hold [Space]", "Hold [A]"),
+            new Briefing.Binding("Barspin", "[F]", "[X]"),
+            new Briefing.Binding("Tailwhip", "[G]", "[Y]"),
+            new Briefing.Binding("Superman", "Hold [H]", "Hold [B]"),
         },
     };
     public override float TimeLimit => Rules.Seconds;
@@ -112,7 +112,7 @@ public class BigAir : Scenario
 
     void Read(int p)
     {
-        var b = Controls.LocalBike(Controls.SoloMachine ? -1 : p);
+        var b = Controls.LocalBike();
         hands[p].Read(b.Move, (b.Jump ? Stick.Jump : 0) | (b.Bars ? Stick.Bars : 0) | (b.Whip ? Stick.Whip : 0) | (b.Super ? Stick.Super : 0) | (b.Pedal ? Stick.Pedal : 0) | (b.Hop ? Stick.Hop : 0));
     }
 

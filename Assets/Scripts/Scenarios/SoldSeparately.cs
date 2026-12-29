@@ -27,12 +27,12 @@ public class SoldSeparately : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Move and lean", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Aim", "[Mouse]", "[I] [J] [K] [L]", "[Right stick]"),
-            new Briefing.Binding("Shoot", "[Click] or [F]", "[Enter]", "[RT]"),
-            new Briefing.Binding("Dodge", "[Space]", "[Right Shift]", "[A]"),
-            new Briefing.Binding("Lean", "[Right click] or [E]", "[O]", "[LT]"),
-            new Briefing.Binding("Duck", "[C] or [Left Ctrl]", "[H]", "[B]"),
+            new Briefing.Binding("Move and lean", "[W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Aim", "[Mouse]", "[Right stick]"),
+            new Briefing.Binding("Shoot", "[Click] or [F]", "[RT]"),
+            new Briefing.Binding("Dodge", "[Space]", "[A]"),
+            new Briefing.Binding("Lean", "[Right click] or [E]", "[LT]"),
+            new Briefing.Binding("Duck", "[C] or [Left Ctrl]", "[B]"),
         },
     };
     public override bool Endless => true; // it lasts as long as ten turns do
@@ -112,7 +112,7 @@ public class SoldSeparately : Scenario
     void Read(int p)
     {
         // Where the rival is from here: hands without a mouse keep their aim on them
-        bool mouse = !Controls.OnPad(p) && (p == 0 || Controls.SoloMachine), armed = sim.Shooter == p && !sim.Over && (sim.Phase != Phase.Hand || sim.Wait < 1.2f);
+        bool mouse = !Controls.OnPad, armed = sim.Shooter == p && !sim.Over && (sim.Phase != Phase.Hand || sim.Wait < 1.2f);
         hands[p].Read(Controls.Fps(p), sim.Toward(p, sim.Heart(1 - p)), mouse, armed, Mathf.Min(0.1f, Time.unscaledDeltaTime));
     }
 

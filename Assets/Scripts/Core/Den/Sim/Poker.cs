@@ -39,7 +39,6 @@ namespace Den.Sim
         public override int Turn => turn;
         public override bool Over => !playing && (stack[0] == 0 || stack[1] == 0);
         public override bool Secret => true;
-        public override bool Blind => playing;
         public override int Points(int side) => stack[side];
         public override int Tally(int side, float clock) => stack[side] - (!playing && clock < Suspense ? Prize(side) : 0);
         int Prize(int side) => won == side ? pot : won == Split ? pot / 2 + (side != button ? pot & 1 : 0) : 0;

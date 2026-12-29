@@ -28,11 +28,11 @@ public class FleshWound : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Point the sword", "[Mouse]", "[I] [J] [K] [L]", "[Right stick]"),
-            new Briefing.Binding("Step", "[A] [D]", "[Left] [Right]", "[Left stick]"),
-            new Briefing.Binding("Hand up, hand down", "[W] [S]", "[Up] [Down]", "[Left stick]"),
-            new Briefing.Binding("Shield up", "Hold [Right click]", "Hold [O]", "Hold [LT]"),
-            new Briefing.Binding("Lunge, spring back", "[Click]", "[Enter]", "[RT]"),
+            new Briefing.Binding("Point the sword", "[Mouse]", "[Right stick]"),
+            new Briefing.Binding("Step", "[A] [D]", "[Left stick]"),
+            new Briefing.Binding("Hand up, hand down", "[W] [S]", "[Left stick]"),
+            new Briefing.Binding("Shield up", "Hold [Right click]", "Hold [LT]"),
+            new Briefing.Binding("Lunge, spring back", "[Click]", "[RT]"),
         },
     };
     public override bool UsesMouse => true;
@@ -126,7 +126,7 @@ public class FleshWound : Scenario
                 pad.Lunge |= theirLunge; theirLunge = false;
                 continue;
             }
-            var input = IsPlaying ? Controls.LocalSword(Controls.SoloMachine ? -1 : i) : default;
+            var input = IsPlaying ? Controls.LocalSword() : default;
             aims[i].Move(input, dt);
             pad.Dx = aims[i].At.x; pad.Y = aims[i].At.y; pad.Move = input.Move.x; pad.High = input.Move.y; pad.Shield = input.Shield;
             pad.Lunge |= input.Lunge;
@@ -151,7 +151,7 @@ public class FleshWound : Scenario
     /// <summary>Joiner: takes down what is pressed.</summary>
     void Press(float dt)
     {
-        var i = Controls.LocalSword(-1);
+        var i = Controls.LocalSword();
         aims[1].Move(i, dt);
         mine[0] = aims[1].At.x; mine[1] = aims[1].At.y; mine[2] = i.Move.x; mine[3] = i.Move.y; mine[4] = i.Shield ? 1f : 0f;
         if (i.Lunge) mine[5]++;

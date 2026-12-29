@@ -29,10 +29,10 @@ public class ExpressLane : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Push, turn, back up", "[W] [A] [S] [D]", "[Arrows]", "[Stick] [RT] [LT]"),
-            new Briefing.Binding("Take", "[E] or [Space]", "[Right Ctrl] or [Enter]", "[X]"),
-            new Briefing.Binding("Ride the cart", "Hold [Left Shift]", "Hold [Right Shift]", "Hold [A]"),
-            new Briefing.Binding("Music", "[M]", "[M]", ""),
+            new Briefing.Binding("Push, turn, back up", "[W] [A] [S] [D]", "[Stick] [RT] [LT]"),
+            new Briefing.Binding("Take", "[E] or [Space]", "[X]"),
+            new Briefing.Binding("Ride the cart", "Hold [Left Shift]", "Hold [A]"),
+            new Briefing.Binding("Music", "[M]", ""),
         },
     };
     public override float TimeLimit => Rules.Seconds;

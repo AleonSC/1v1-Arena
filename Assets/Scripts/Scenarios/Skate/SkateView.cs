@@ -428,7 +428,7 @@ namespace Skate
             // Fx.Shake moves the camera from wherever it is put.
             eye.Cam.transform.localPosition = from;
             eye.Cam.transform.localRotation = look;
-            // A tall, narrow half of a split screen still sees both banks.
+            // A tall, narrow window still sees both banks.
             float shape = eye.Cam.pixelHeight > 0 ? (float)eye.Cam.pixelWidth / eye.Cam.pixelHeight : 1.78f;
             float narrow = 2f * Mathf.Atan(Mathf.Tan(wide * 0.5f * Mathf.Deg2Rad) * Mathf.Min(1.45f, Mathf.Max(1f, 1.25f / Mathf.Max(0.3f, shape)))) * Mathf.Rad2Deg;
             eye.Cam.fieldOfView = narrow;

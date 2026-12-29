@@ -343,7 +343,7 @@ public partial class GameManager
     void WatchKeys()
     {
         if (Controls.PausePressed()) LeaveMatch();
-        else if (Controls.LocalPressed(-1, Controls.Action)) SwapEyes();
+        else if (Controls.LocalPressed(Controls.Action)) SwapEyes();
     }
 
     /// <summary>See it as the other player does. Our copy of the game is made anew for that.</summary>
@@ -358,7 +358,7 @@ public partial class GameManager
     void DrawWatching(float h)
     {
         float x = 20f, y = h - 58f;
-        string how = $"{(Controls.OnPadAs(-1) ? "A" : "SPACE")}: other view  ·  {PauseKey}: get up";
+        string how = $"{(Controls.OnPad ? "A" : "SPACE")}: other view  ·  {PauseKey}: get up";
         const int size = 28;
         const float words = 114f, wide = 62f;
         Pixel.Box(new Rect(x, y, 16f + words + (wide + 6f) * 2f + 8f + UI.MeasurePixels(how, size) + 20f, 48f));

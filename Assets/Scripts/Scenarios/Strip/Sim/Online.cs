@@ -5,8 +5,8 @@ using UnityEngine;
 namespace Strip.Sim
 {
     /// <summary>
-    /// Runs a Meet in real time and says where to draw the cars. The view can't tell a Host (also for two on one machine, or a
-    /// bot) from a Guest.
+    /// Runs a Meet in real time and says where to draw the cars. The view can't tell a Host (also against a bot)
+    /// from a Guest.
     ///
     /// The cars never touch each other. So online each player's machine drives its own car, to music
     /// that both have, and tells the other how it is doing. Nobody ever waits for the network, and a run is decided by each car's

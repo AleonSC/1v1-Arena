@@ -92,17 +92,14 @@ namespace Moon
 
         public void Draw(MoonState s, MoonView view)
         {
-            int shown = 0;
             for (int p = 0; p < 2; p++)
             {
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
-                shown++;
                 var v = new Rect(part.Value.x * UI.W, 0f, part.Value.width * UI.W, UI.H);
                 if (s.Stage == Stage.Pick) Picks[p].Draw(v, s);
                 else Draw(s, view, v, p);
             }
-            if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 5f, 0f, 10f, UI.H), new Color(0.01f, 0.012f, 0.02f, 1f));
         }
 
         void Draw(MoonState s, MoonView view, Rect v, int p)
@@ -208,7 +205,7 @@ namespace Moon
                 MoonInk.Bar(r, (me.Stun - me.ActFor) / Rules.BreakStun, Blood);
                 Pixel.Say(new Rect(r.x - 60f, r.y + 20f, r.width + 120f, 36f), me.Act == Act.Downed ? "DOWN" : "STUNNED", 37, Blood);
                 // The way out, and how far along it is.
-                Pixel.Say(new Rect(r.x - 60f, r.y + 56f, r.width + 120f, 36f), "spam " + Keys.Of(p, Key.Light), 37, Pixel.Tick(0.15f) ? Color.white : Gold);
+                Pixel.Say(new Rect(r.x - 60f, r.y + 56f, r.width + 120f, 36f), "spam " + Keys.Of(Key.Light), 37, Pixel.Tick(0.15f) ? Color.white : Gold);
                 for (int i = 0; i < Rules.Shakes; i++)
                 {
                     var at = new Vector2(mid.x + (i - (Rules.Shakes - 1) * 0.5f) * 25f, r.y + 110f);
@@ -245,7 +242,7 @@ namespace Moon
 
         static void Life(MoonState s, Figure me, Own o, Rect v, int p)
         {
-            var box = new Rect(v.x + 35f, UI.H - 180f, v.width < 1000f ? 390f : 460f, 145f);
+            var box = new Rect(v.x + 35f, UI.H - 180f, 460f, 145f);
             var r = new Rect(box.x + 20f, box.y + 65f, box.width - 40f, 30f);
             float k = Mathf.Clamp01(me.Health / Rules.Health);
             MoonInk.Box(box, MoonInk.Back, MoonInk.Line);
@@ -264,15 +261,15 @@ namespace Moon
         {
             const float size = 110f, gap = 15f;
             float x = v.xMax - 35f - size * 3f - gap * 2f, y = UI.H - 180f;
-            Slot(new Rect(x - size - gap, y, size, size), Armoury.Block, Keys.Of(p, Key.Guard), me.Guard > 0.08f && me.Act != Act.Broken, me.Guard < 0.98f ? 1f - me.Guard : 0f, "", me.Guarding);
+            Slot(new Rect(x - size - gap, y, size, size), Armoury.Block, Keys.Of(Key.Guard), me.Guard > 0.08f && me.Act != Act.Broken, me.Guard < 0.98f ? 1f - me.Guard : 0f, "", me.Guarding);
             float whole = Rules.Recharge(me.Kit.Ability);
-            Slot(new Rect(x, y, size, size), Armoury.Icon(me.Kit.Ability), Keys.Of(p, Key.Ability), me.Cool <= 0f, me.Cool > 0f ? me.Cool / whole : 0f, me.Cool > 0f ? Mathf.CeilToInt(me.Cool).ToString() : "", me.IsShadow || me.Aiming);
+            Slot(new Rect(x, y, size, size), Armoury.Icon(me.Kit.Ability), Keys.Of(Key.Ability), me.Cool <= 0f, me.Cool > 0f ? me.Cool / whole : 0f, me.Cool > 0f ? Mathf.CeilToInt(me.Cool).ToString() : "", me.IsShadow || me.Aiming);
             for (int i = 0; i < 2; i++)
             {
                 float refill = Rules.Refill(me.Kit[i]);
                 bool full = me.Left[i] >= Rules.Carried(me.Kit[i]);
                 bool one = Rules.Carried(me.Kit[i]) == 1;
-                Slot(new Rect(x + (size + gap) * (i + 1), y, size, size), Armoury.Icon(me.Kit[i]), Keys.Of(p, i == 0 ? Key.First : Key.Second), me.Left[i] > 0,
+                Slot(new Rect(x + (size + gap) * (i + 1), y, size, size), Armoury.Icon(me.Kit[i]), Keys.Of(i == 0 ? Key.First : Key.Second), me.Left[i] > 0,
                     refill > 0f && !full ? 1f - Mathf.Clamp01(me.Filling[i] / refill) : 0f, one ? "" : me.Left[i].ToString(), false);
             }
         }
@@ -292,29 +289,29 @@ namespace Moon
             var r = new Rect(v.x, UI.H * 0.62f, v.width, 44f);
             if (me.CanKill)
             {
-                MoonInk.Shout(r, Keys.Of(p, Key.Light) + " ASSASSINATE", 40, Pixel.Tick(0.3f) ? Color.white : Blood);
+                MoonInk.Shout(r, Keys.Of(Key.Light) + " ASSASSINATE", 40, Pixel.Tick(0.3f) ? Color.white : Blood);
                 return;
             }
             if (me.Aiming) { Pixel.Say(r, me.SpotGood ? "let go to blink" : "no room there", 37, me.SpotGood ? Moonlit : Blood); return; }
             if (me.IsShadow) { var left = new Rect(r.center.x - 90f, r.y + 15f, 180f, 15f); Pixel.Ring(left, 0f, 5f, Pixel.Ink); MoonInk.Bar(left, me.Shadow / Rules.ShadowFor, new Color(0.6f, 0.45f, 1f)); return; }
             if (me.AtHand < 0)
             {
-                if (!s.Combat && s.Clock > Rules.Seconds - 7f) Pixel.Say(r, "creep up, or point at them and " + Keys.Of(p, Key.Light) + " to notice them", v.width < 1000f ? 28 : 37, Moonlit);
+                if (!s.Combat && s.Clock > Rules.Seconds - 7f) Pixel.Say(r, "creep up, or point at them and " + Keys.Of(Key.Light) + " to notice them", 37, Moonlit);
                 return;
             }
             bool lamp = me.AtHand < 100;
             string what = lamp ? s.Lit[me.AtHand] ? "put out" : "light" : s.Open[me.AtHand - 100] > 0.5f ? "shut" : "open";
-            Pixel.Say(r, Keys.Of(p, Key.Use) + " " + what, 37, Color.white);
+            Pixel.Say(r, Keys.Of(Key.Use) + " " + what, 37, Color.white);
         }
     }
 
     public enum Key { Light, Heavy, Guard, Ability, First, Second, Use }
 
-    /// <summary>What the buttons are called for whoever is asking.</summary>
+    /// <summary>What the buttons are called on whatever was used last.</summary>
     public static class Keys
     {
-        static readonly string[] mouse = { "[Click]", "[Right click]", "[Q]", "[E]", "[R]", "[F]", "[X]" }, keys = { "[Enter]", "[O]", "[U]", "[H]", "[Y]", "[P]", "[N]" }, pad = { "[RB]", "[RT]", "[LT]", "[LB]", "[X]", "[Y]", "[R3]" };
+        static readonly string[] mouse = { "[Click]", "[Right click]", "[Q]", "[E]", "[R]", "[F]", "[X]" }, pad = { "[RB]", "[RT]", "[LT]", "[LB]", "[X]", "[Y]", "[R3]" };
 
-        public static string Of(int player, Key k) => Controls.OnPad(player) ? pad[(int)k] : Controls.Say((player == 0 || Controls.SoloMachine ? mouse : keys)[(int)k]);
+        public static string Of(Key k) => Controls.OnPad ? pad[(int)k] : Controls.Say(mouse[(int)k]);
     }
 }

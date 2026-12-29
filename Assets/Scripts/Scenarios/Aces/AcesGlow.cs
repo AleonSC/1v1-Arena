@@ -5,7 +5,7 @@ namespace Aces
 {
     /// <summary>
     /// Everything made of light, smoke or spray, as one mesh that is filled anew for every picture. It holds single points: the
-    /// shader (AceGlow) turns them towards whichever camera is looking, so both halves of a split screen share it.
+    /// shader (AceGlow) turns them towards whichever camera is looking.
     /// </summary>
     public sealed class AcesGlow
     {

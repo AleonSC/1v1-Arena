@@ -33,7 +33,7 @@ namespace UnityEngine { public enum TextAnchor { MiddleLeft, MiddleCenter, Middl
 namespace Posts { static class PostsHud { public static void Stroke(Rect r, float much, Color c, bool back) { if (much > 0f) UI.Put("stroke", r, c, back ? "back" : "", Mathf.Clamp01(much)); } } }
 static class Make { public static string PlayerName(int p) => "Player " + (p + 1); }
 static class GameManager { public static int LocalPlayer = 0; }
-static class Controls { public static bool SoloMachine => GameManager.LocalPlayer >= 0; public static bool OnPad(int player) => false; public static string Say(string key) => key; }
+static class Controls { public static bool OnPad => false; public static string Say(string key) => key; }
 static class UI
 {
     public static readonly List<string> Out = new List<string>();

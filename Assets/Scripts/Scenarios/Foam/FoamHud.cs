@@ -89,7 +89,7 @@ namespace Foam
             return p.z > 0.3f;
         }
 
-        static string Key(int player, string first, string second, string pad) => Controls.OnPad(player) ? pad : Controls.Say(Controls.SoloMachine || player == 0 ? first : second);
+        static string Key(string keys, string pad) => Controls.Say(keys, pad);
 
         /// <summary>Fat letters with a dark edge, and a colour that has slipped out behind them.</summary>
         static void Fat(Rect r, string s, int size, Color c, Color behind, TextAnchor where = TextAnchor.MiddleCenter)
@@ -105,7 +105,7 @@ namespace Foam
         static void Shout(Rect r, float y, string s, Color c, Color behind, int size, float since, float lasts, float turn = -3f)
         {
             if (since >= lasts || since < 0f) return;
-            float a = Mathf.Clamp01((lasts - since) * 5f), big = 1f + (r.width < 1200f ? 0.3f : 1.1f) * Mathf.Exp(-since * 15f) + 0.05f * Mathf.Sin(since * 26f) * Mathf.Exp(-since * 5f);
+            float a = Mathf.Clamp01((lasts - since) * 5f), big = 1f + 1.1f * Mathf.Exp(-since * 15f) + 0.05f * Mathf.Sin(since * 26f) * Mathf.Exp(-since * 5f);
             var box = new Rect(r.x, y - size, r.width, size * 2f);
             Turned(box.center, turn, big, () => Fat(box, s, size, UI.Alpha(c, a), behind));
         }
@@ -128,7 +128,6 @@ namespace Foam
                 if (!part.HasValue) continue;
                 var r = new Rect(part.Value.x * w, 0f, part.Value.width * w, UI.H);
                 DrawOwn(g, view, p, r, open); // in no group: GUI.matrix turns things round the corner of the whole screen, not the group's
-                if (part.Value.x > 0f) UI.Fill(new Rect(r.x - 2f, 0f, 4f, UI.H), Color.black);
             }
             if (g.Over && view.SinceOver > 1.6f) return; // the last picture is for whoever won
             Sheets(g, w);
@@ -258,7 +257,7 @@ namespace Foam
         void Left(Game g, FoamView view, int p, Rect r)
         {
             if (g.Phase == Phase.Settle && g.T > 0.5f) return;
-            float jump = g.Phase == Phase.Fire ? Mathf.Exp(-g.R[p].SinceShot * 12f) : 0f, size = r.width < 900f ? 0.78f : 1f;
+            float jump = g.Phase == Phase.Fire ? Mathf.Exp(-g.R[p].SinceShot * 12f) : 0f, size = 1f;
             var at = new Vector2(r.xMax - 158f * size, r.yMax - 210f * size);
             bool none = g.Drum == 0 && g.Phase != Phase.Hand;
             Turned(at, 9f + 7f * jump, size * (1f + 0.22f * jump), () =>
@@ -276,7 +275,7 @@ namespace Foam
 
         void Pops(Game g, FoamView view, int p, Rect r, bool has)
         {
-            int other = 1 - p, big = r.width < 1200f ? 58 : 78;
+            int other = 1 - p, big = 78;
             var mine = FoamLook.Of(p); var rival = FoamLook.Of(other);
             float y = 228f;
             // How the last turn went, and whose the next one is
@@ -318,8 +317,8 @@ namespace Foam
         {
             if (NetSession.Watching || p == 1 && Bot.Active || g.Phase == Phase.Settle || g.Phase == Phase.Hand && g.Turn > 0 && g.Wait > 1.4f) return;
             string says = null;
-            string dodge = Key(p, "Space", "Right Shift", "A"), lean = Key(p, "right click", "O", "LT"), duck = Key(p, "C", "H", "B");
-            if (has) { if (!shot[p]) says = Key(p, "Click", "Press Enter", "Pull RT") + " over and over to rapid-fire"; else if (!took[p] && g.Toy != Prize.None) says = "Shoot the toy on the pole for a power-up"; }
+            string dodge = Key("Space", "A"), lean = Key("right click", "LT"), duck = Key("C", "B");
+            if (has) { if (!shot[p]) says = Key("Click", "Pull RT") + " over and over to rapid-fire"; else if (!took[p] && g.Toy != Prize.None) says = "Shoot the toy on the pole for a power-up"; }
             else if (!leant[p]) says = g.R[p].Now == Den.Sim.Dodge.Plant ? "Now push a direction to lean out of the way" : "Hold " + lean + " and push a direction to lean";
             else if (!dove[p]) says = "Push a direction and tap " + dodge + " to dive";
             else if (!ducked[p]) says = "Hold " + duck + " to duck";
