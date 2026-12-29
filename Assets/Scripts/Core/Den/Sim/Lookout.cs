@@ -22,7 +22,7 @@ namespace Den.Sim
         }
 
         /// <summary>The living room's, from there on to the right: at the kitchen's end, or at the wall between.</summary>
-        public static Gap Front(float left) => new Gap(left, Floor.Wide, Floor.Tall, -Floor.Deep);
+        public static Gap Front(float left) => new Gap(left, Floor.RightWall, Floor.Tall, -Floor.Deep);
         /// <summary>The bedroom's.</summary>
         public static Gap Bedroom => new Gap(Floor.BedLeft, Floor.BedRight, Floor.BedTall, Floor.BedNear);
 
@@ -60,7 +60,7 @@ namespace Den.Sim
             Vector3 away = at - look, hub = Vector3.Lerp(look, new Vector3(mid.x * 0.5f, 0.80f, mid.y * 0.5f), round);
             float a = yaw * Mathf.Deg2Rad, s = Mathf.Sin(a), c = Mathf.Cos(a), x = away.x * c + away.z * s, z = away.z * c - away.x * s;
             float k = 1f;
-            if (x != 0f) k = Mathf.Min(k, ((x > 0f ? 2.6f : -2.6f) - hub.x) / x);
+            if (x != 0f) k = Mathf.Min(k, ((x > 0f ? Floor.RightWall - 0.5f : -2.6f) - hub.x) / x);
             if (z != 0f) k = Mathf.Min(k, ((z > 0f ? 1.75f : front) - hub.z) / z);
             look = hub;
             at = new Vector3(hub.x + x * k, Mathf.Clamp(at.y + rise, Mathf.Lerp(0.9f, 1.85f, round), Mathf.Lerp(roof, 2.4f, round)), hub.z + z * k);
@@ -82,6 +82,8 @@ namespace Den.Sim
         public static Space InHall => new Space(Floor.HallLeft + Off, Floor.HallRight - Off, Floor.HallEnd + Off, -1.20f, 2.25f);
         /// <summary>The nook, up to its shelf and under its beams, and as far into the living room as Nook is.</summary>
         public static Space InNook => new Space(Floor.NookLeft + Off, Floor.NookRight - Off, -3.78f, -0.35f, 2.04f);
+        /// <summary>The yard, between its fences.</summary>
+        public static Space InYard => new Space(Floor.YardLeft + Off, Floor.YardRight - Off, Floor.YardNear + Off, Floor.YardFar - Off, 2.45f);
         public static Space InBedroom => new Space(Floor.BedLeft + Off, Floor.BedRight - Off, Floor.BedNear + Off, Floor.BedFar - Off, Floor.BedTall - 0.15f);
 
         /// <summary>The kitchen from outside, where its near wall is missing: along between the bar and the stove. The same picture as Art/Den/look.py kitchen.</summary>
@@ -90,6 +92,16 @@ namespace Den.Sim
             at = new Vector3(-3.90f, 1.75f, -4.35f);
             look = new Vector3(-4.02f, 0.92f, 0.6f);
             fov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(22f * Mathf.Deg2Rad) * Mathf.Max(1f, 1.5f / aspect)) * Mathf.Rad2Deg, 44f, 78f);
+        }
+
+        /// <summary>The yard, over its near fence. who: whoever it leans after.</summary>
+        public static void Yard(float aspect, Vector2 who, out Vector3 at, out Vector3 look, out float fov)
+        {
+            const float mid = (Floor.YardLeft + Floor.YardRight) / 2f;
+            float x = who.x - mid, z = Mathf.Clamp(who.y, -3f, 3f);
+            at = new Vector3(mid + x * 0.14f, 4.3f, Floor.YardNear - 4.2f + z * 0.10f);
+            look = new Vector3(mid + x * 0.24f, 0.35f, 0.7f + z * 0.14f);
+            fov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(35.7f * Mathf.Deg2Rad) / aspect) * Mathf.Rad2Deg, 36f, 66f);
         }
 
         /// <summary>The nook from the living room, over the couch and whoever sits on it. The same picture as Art/Den/look.py nook.</summary>

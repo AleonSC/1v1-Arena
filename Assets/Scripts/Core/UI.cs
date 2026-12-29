@@ -621,6 +621,15 @@ public static class UI
         return clicked;
     }
 
+    /// <summary>The same, but only for the mouse: for what has a key of its own, and shouldn't be in the way of the buttons.</summary>
+    public static bool Click(Rect r, out bool hot)
+    {
+        hot = !byKeys && r.Contains(Event.current.mousePosition);
+        bool clicked = GUI.Button(r, GUIContent.none, GUIStyle.none);
+        if (clicked) Sfx.PlayLocal(Sound.Click);
+        return clicked;
+    }
+
     static Rect lifted;
     static float liftedSince;
     static int liftedFrame = -10;

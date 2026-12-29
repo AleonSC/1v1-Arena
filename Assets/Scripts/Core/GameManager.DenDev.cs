@@ -88,7 +88,7 @@ public partial class GameManager
 
     Placement Chosen { get => den.Decor.Chosen; set => den.Decor.Chosen = value; }
 
-    bool DevReady => MayDev && !Online && !visiting && over == Over.None && shot == DenRoom.Shot.Room && Filming < 0 && phase != Phase.Connecting;
+    bool DevReady => MayDev && !Online && !visiting && !(den != null && den.AtYard) && over == Over.None && shot == DenRoom.Shot.Room && Filming < 0 && phase != Phase.Connecting;
 
     void OpenDev()
     {
@@ -189,7 +189,7 @@ public partial class GameManager
         var p = Chosen;
         if (p.Of.Low && (to.At.y != p.Now.At.y || to.Size != p.Now.Size || to.Lean != p.Now.Lean)) { DevSay(p.Of.Used ? $"The {p.Of.Label.ToLowerInvariant()} stays on the floor, and as large as it is: people use it." : "The rug stays flat on the floor."); return; }
         to.Size = Mathf.Clamp(to.Size, Decor.Least, Decor.Most);
-        to.At = new Vector3(Mathf.Clamp(to.At.x, Floor.KitchenLeft, Floor.Wide), Mathf.Clamp(to.At.y, -0.5f, Floor.Tall), Mathf.Clamp(to.At.z, Floor.HallEnd, Floor.Deep));
+        to.At = new Vector3(Mathf.Clamp(to.At.x, Floor.KitchenLeft, Floor.RightWall), Mathf.Clamp(to.At.y, -0.5f, Floor.Tall), Mathf.Clamp(to.At.z, Floor.HallEnd, Floor.Deep));
         p.Now = to;
         den.Decor.Show(lobby);
         devSettles = 0.4f;

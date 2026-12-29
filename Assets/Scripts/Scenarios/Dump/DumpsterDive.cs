@@ -15,7 +15,7 @@ public class DumpsterDive : Scenario
     public override string Title => "Dumpster Dive";
     public override Briefing Briefing => new Briefing
     {
-        View = "First person",
+        View = "Scavenging Game",
         Goal = "Dig up bananas and burn them. First to burn three wins.",
         TimeUp = "Most burnt wins",
         Rules = new[]

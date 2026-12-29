@@ -14,7 +14,7 @@ namespace Den.Tests
         {
             var p = new Party();
             g = p.Guests[0];
-            g.At = new Vector2(0f, 0.4f); g.Set(Doing.Free);
+            g.At = new Vector2(-2.1f, 0.9f); g.Set(Doing.Free);
             return p;
         }
 
@@ -63,7 +63,7 @@ namespace Den.Tests
             float Far(bool sprints, bool ducks = false, Lens lens = Lens.None)
             {
                 var p = Room(out var g);
-                g.At = new Vector2(-0.6f, 0.4f); g.Lens = lens;
+                g.At = new Vector2(-2.1f, 0.9f); g.Lens = lens;
                 g.Ducks = ducks; Run(p, g, 0.5f);
                 g.Sprints = sprints;
                 Run(p, g, 0.3f, Vector2.right); // up to speed

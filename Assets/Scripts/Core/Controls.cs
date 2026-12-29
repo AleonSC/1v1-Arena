@@ -125,6 +125,10 @@ public struct NinjaInput
     public Vector2 Look;
     /// <summary>Pressed this frame.</summary>
     public bool Jump, Light, Heavy, Ability, First, Second, Use, Duck;
+    /// <summary>Uses the tool that is picked. First and Second use theirs at once, picked or not.</summary>
+    public bool Tool;
+    /// <summary>Which tool to pick from now on, 0 or 1; -1 for no change.</summary>
+    public int Pick;
     /// <summary>Held.</summary>
     public bool JumpHeld, Guard, Dash, Sneak, AbilityHeld;
 }
@@ -226,7 +230,7 @@ public struct PointerEvent
 ///   Gamepad:  left stick, LT swing left, RT swing right, LB block left, RB block right
 ///
 /// Moonshadow uses Controls.LocalNinja():
-///   W A S D, mouse look, left click light, right click heavy, Q block, E ability, R (or 1) and F (or 2) tools,
+///   W A S D, mouse look, left click light, right click heavy, Q block, E ability, 1 and 2 (or the wheel) pick a tool, F uses it,
 ///   X (or middle click) use, Space jump (again in the air), Left Shift dash, C (or Left Ctrl) sneak
 ///   Gamepad:  sticks, RB light, RT heavy, LT block, LB ability, X and Y tools, right stick press (or d-pad up) use, A jump,
 ///             left stick press dash (until the stick is let go), B sneak
@@ -236,10 +240,10 @@ public struct PointerEvent
 ///   Gamepad:  right stick points, left stick steps and raises the hand, LT (or LB) shield, RT (or RB, A) lunge
 ///
 /// Post Haste uses Controls.LocalFists():
-///   W A S D block, or with Space held dodge and hop (W and A or D: lift the other foot), F and H punch, T and G before it for a hook or a kick, Left Shift fake out
+///   W A S D block, or with Space held dodge and hop (W and A or D: lift the other foot), left and right arrow punch, up or down arrow before it for a hook or a kick, Left Shift fake out
 ///   Gamepad:  right stick blocks, left stick dodges and hops (up and to a side: lifts the other foot), X and B punch, Y and A before it, RT (or RB) fake out, LT (or LB) and a punch: a test jab
 ///   Keys: the dodge and the fake out key together, and a punch: a test jab
-///   Both punches at once: a clinch. The right stick pressed is both, as one thumb can't do X and B
+///   Both punches at once: a clinch. On a gamepad too, so that it takes some doing
 ///
 /// Big Air uses Controls.LocalBike():
 ///   W A S D, Left Shift pedal harder, E bunny hop, Space crouch and jump, F barspin, G tailwhip, H superman
@@ -364,6 +368,12 @@ public static class Controls
         else if (PadBusy()) OnPad = true;
     }
 
+    /// <summary>A key or a button of a gamepad went down this frame. OnPad says which of the two.</summary>
+    public static bool AnyWentDown() => RawAnyPressed() || PadAnyPressed();
+
+    /// <summary>From one tab to the next: Tab, or LB (-1) and RB (1) on a gamepad. 0: neither. 2: whichever isn't open.</summary>
+    public static int TabPressed() => RawPressed(CodeOf("Tab")) ? 2 : PadTab();
+
     // ================================================================ pause
 
     /// <summary>What a player was holding when the pause began.</summary>
@@ -481,6 +491,11 @@ public static class Controls
     static Vector2 KeyAxis() => new Vector2(
         (KeyHeld(Right) ? 1f : 0f) - (KeyHeld(Left) ? 1f : 0f),
         (KeyHeld(Up) ? 1f : 0f) - (KeyHeld(Down) ? 1f : 0f));
+
+    /// <summary>The same with W A S D alone, for a game that has something else on the arrows.</summary>
+    static Vector2 LetterAxis() => new Vector2(
+        (FpsKeyHeld(Letters[Right]) ? 1f : 0f) - (FpsKeyHeld(Letters[Left]) ? 1f : 0f),
+        (FpsKeyHeld(Letters[Up]) ? 1f : 0f) - (FpsKeyHeld(Letters[Down]) ? 1f : 0f));
 
     // ================================================================ driving API
 
@@ -737,7 +752,7 @@ public static class Controls
     /// <summary>Nothing while the game is paused.</summary>
     public static NinjaInput LocalNinja()
     {
-        var input = new NinjaInput();
+        var input = new NinjaInput { Pick = -1 };
         if (frozen) return input;
         var stick = PadLook();
         input.Move = Vector2.ClampMagnitude(KeyAxis() + PadMove(), 1f);
@@ -750,8 +765,10 @@ public static class Controls
         input.Guard = FpsKeyHeld(FpsExtra);
         input.Ability = FpsKeyPressed(FpsAim);
         input.AbilityHeld = FpsKeyHeld(FpsAim);
-        input.First = FpsKeyPressed(NinjaFirst);
-        input.Second = FpsKeyPressed(NinjaSecond);
+        input.Tool = FpsKeyPressed(NinjaTool);
+        // Up is always the first and down the second, so that a quick flick can't end up back where it was.
+        float wheel = Wheel();
+        input.Pick = FpsKeyPressed(NinjaFirst) || wheel > 0f ? 0 : FpsKeyPressed(NinjaSecond) || wheel < 0f ? 1 : -1;
         input.Dash = FpsKeyHeld(FpsSprint);
         input.Duck = FpsKeyPressed(FpsCrouch);
         input.Sneak = FpsKeyHeld(FpsCrouch);
@@ -803,7 +820,8 @@ public static class Controls
         if (frozen) return input;
         // Four keys for two sticks: they dodge as long as Space is held, and block otherwise.
         bool dodge = FpsKeyHeld(FpsJump), fake = FpsKeyHeld(FpsSprint);
-        if (dodge) input.Move = KeyAxis(); else input.Guard = KeyAxis();
+        var push = LetterAxis(); // the arrows are the blows
+        if (dodge) input.Move = push; else input.Guard = push;
         input.Left = FpsKeyDown(FistLeft); input.Right = FpsKeyDown(FistRight); input.High = FpsKeyDown(FistHigh); input.Low = FpsKeyDown(FistLow);
         input.Fake = fake;
         input.Test = fake && dodge;
@@ -948,8 +966,10 @@ public static class Controls
     static readonly Key[] HandBack = { Key.Q }, HandNext = { Key.E }, HandWeapon = { Key.F, Key.Tab };
     static readonly Key[] StaffLeft = { Key.Z }, StaffRight = { Key.C };
     static readonly Key[] StaffBlockLeft = { Key.Q }, StaffBlockRight = { Key.E };
-    static readonly Key[] NinjaFirst = { Key.R, Key.Digit1 }, NinjaSecond = { Key.F, Key.Digit2 }, NinjaUse = { Key.X };
-    static readonly Key[] FistLeft = { Key.F }, FistRight = { Key.H }, FistHigh = { Key.T }, FistLow = { Key.G };
+    static readonly Key[] NinjaFirst = { Key.Digit1 }, NinjaSecond = { Key.Digit2 }, NinjaTool = { Key.F }, NinjaUse = { Key.X };
+    static readonly Key[] FistLeft = { Key.LeftArrow }, FistRight = { Key.RightArrow }, FistHigh = { Key.UpArrow }, FistLow = { Key.DownArrow };
+    /// <summary>The first four of Keys, without the arrows.</summary>
+    static readonly Key[][] Letters = { new[] { Key.W }, new[] { Key.S }, new[] { Key.A }, new[] { Key.D } };
     static readonly Key[] BikeBars = { Key.F }, BikeWhip = { Key.G }, BikeSuper = { Key.H };
     static readonly Key[] BikePedal = { Key.LeftShift }, BikeHop = { Key.E };
     static readonly Key[][] Digits =
@@ -1229,6 +1249,17 @@ public static class Controls
             || On(p.leftTrigger) || On(p.rightTrigger) || On(p.leftStickButton) || On(p.rightStickButton) || On(p.startButton) || On(p.selectButton);
     }
 
+    static bool PadAnyPressed()
+    {
+        var p = Pad();
+        return p != null && (p.buttonSouth.wasPressedThisFrame || p.buttonEast.wasPressedThisFrame || p.buttonWest.wasPressedThisFrame || p.buttonNorth.wasPressedThisFrame
+            || p.dpad.up.wasPressedThisFrame || p.dpad.down.wasPressedThisFrame || p.dpad.left.wasPressedThisFrame || p.dpad.right.wasPressedThisFrame
+            || p.leftShoulder.wasPressedThisFrame || p.rightShoulder.wasPressedThisFrame || p.leftTrigger.wasPressedThisFrame || p.rightTrigger.wasPressedThisFrame
+            || p.leftStickButton.wasPressedThisFrame || p.rightStickButton.wasPressedThisFrame || p.startButton.wasPressedThisFrame || p.selectButton.wasPressedThisFrame);
+    }
+
+    static int PadTab() { var p = Pad(); return p == null ? 0 : p.leftShoulder.wasPressedThisFrame ? -1 : p.rightShoulder.wasPressedThisFrame ? 1 : 0; }
+
     static bool PadHeld(int button)
     {
         var pad = Pad();
@@ -1384,7 +1415,7 @@ public static class Controls
         var p = Pad();
         if (p == null) return;
         bool On(ButtonControl b) => b.isPressed || b.wasPressedThisFrame;
-        bool both = On(p.rightStickButton), left = On(p.buttonWest) || both, right = On(p.buttonEast) || both, high = On(p.buttonNorth), low = On(p.buttonSouth);
+        bool left = On(p.buttonWest), right = On(p.buttonEast), high = On(p.buttonNorth), low = On(p.buttonSouth);
         bool fake = p.rightTrigger.isPressed || p.rightShoulder.isPressed, test = p.leftTrigger.isPressed || p.leftShoulder.isPressed;
         input.Left |= left; input.Right |= right; input.High |= high; input.Low |= low; input.Fake |= fake; input.Test |= test;
     }
@@ -1431,8 +1462,9 @@ public static class Controls
     static readonly KeyCode[] HandBack = { KeyCode.Q }, HandNext = { KeyCode.E }, HandWeapon = { KeyCode.F, KeyCode.Tab };
     static readonly KeyCode[] StaffLeft = { KeyCode.Z }, StaffRight = { KeyCode.C };
     static readonly KeyCode[] StaffBlockLeft = { KeyCode.Q }, StaffBlockRight = { KeyCode.E };
-    static readonly KeyCode[] NinjaFirst = { KeyCode.R, KeyCode.Alpha1 }, NinjaSecond = { KeyCode.F, KeyCode.Alpha2 }, NinjaUse = { KeyCode.X };
-    static readonly KeyCode[] FistLeft = { KeyCode.F }, FistRight = { KeyCode.H }, FistHigh = { KeyCode.T }, FistLow = { KeyCode.G };
+    static readonly KeyCode[] NinjaFirst = { KeyCode.Alpha1 }, NinjaSecond = { KeyCode.Alpha2 }, NinjaTool = { KeyCode.F }, NinjaUse = { KeyCode.X };
+    static readonly KeyCode[] FistLeft = { KeyCode.LeftArrow }, FistRight = { KeyCode.RightArrow }, FistHigh = { KeyCode.UpArrow }, FistLow = { KeyCode.DownArrow };
+    static readonly KeyCode[][] Letters = { new[] { KeyCode.W }, new[] { KeyCode.S }, new[] { KeyCode.A }, new[] { KeyCode.D } };
     static readonly KeyCode[] BikeBars = { KeyCode.F }, BikeWhip = { KeyCode.G }, BikeSuper = { KeyCode.H };
     static readonly KeyCode[] BikePedal = { KeyCode.LeftShift }, BikeHop = { KeyCode.E };
     static readonly KeyCode[][] Digits =
@@ -1591,6 +1623,8 @@ public static class Controls
     }
 
     static bool PadBusy() => false;
+    static bool PadAnyPressed() => false;
+    static int PadTab() => 0;
     static bool PadHeld(int button) => false;
     static bool PadPressed(int button) => false;
     static Vector2 PadMove() => Vector2.zero;

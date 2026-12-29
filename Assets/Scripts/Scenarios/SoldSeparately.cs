@@ -15,7 +15,7 @@ public class SoldSeparately : Scenario
     public override string Title => "Sold Separately";
     public override Briefing Briefing => new Briefing
     {
-        View = "3D dart blaster duel",
+        View = "Shooter",
         Goal = "Hit them more than they hit you. A dart that hits is a point.",
         Rules = new[]
         {

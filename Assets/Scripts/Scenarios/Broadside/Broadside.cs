@@ -15,7 +15,7 @@ public class Broadside : Scenario
     public override string Title => "Broadside";
     public override Briefing Briefing => new Briefing
     {
-        View = "First person",
+        View = "Naval Combat",
         Goal = "Sink the other ship. Steer, shoot or bail: one at a time.",
         TimeUp = "Less water in the ship wins",
         Rules = new[]

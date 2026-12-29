@@ -15,7 +15,7 @@ public class WizardDuel : Scenario
     public override string Title => "Wizard Duel";
     public override Briefing Briefing => new Briefing
     {
-        View = "Over the shoulder",
+        View = "Fighting Game",
         Goal = "Beat the other wizard with your spells.",
         TimeUp = "Most health wins",
         Rules = new[]

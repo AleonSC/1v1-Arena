@@ -219,6 +219,7 @@ namespace Den.Sim
             Goal = what;
             waited = 0f;
             Seat = what == Use.Seat ? seat : -1;
+            if (what == Use.Arcade && !Floor.HasArcade) what = Goal = Use.None;
             Set(what == Use.Mail ? Doing.Mailing : what == Use.Parcel ? Doing.Fetching : Doing.Walking);
         }
 
@@ -247,8 +248,21 @@ namespace Den.Sim
         /// <summary>On to a place that isn't in sight, maybe: round what's in between. True once they're there.</summary>
         bool Head(Vector2 to, float dt)
         {
+            bool yard = Floor.InYard(At);
+            if (yard != Floor.InYard(to)) // through the sliding door first: there's nothing in between, so from one side of it they're on the other
+            {
+                if (Head(yard ? Floor.YardOut : Floor.YardIn, dt)) Cross();
+                return false;
+            }
             Vector2 next = Floor.Way(At, to);
             return Walk(next, dt, false, Sprints ? Speed * SprintPace : Speed, next != to) && next == to;
+        }
+
+        /// <summary>To the other side of the sliding door.</summary>
+        void Cross()
+        {
+            bool yard = Floor.InYard(At);
+            At = yard ? Floor.YardIn : Floor.YardOut; Turn = yard ? 270f : 90f; Pace = 0f; Clock = 0f;
         }
 
         /// <summary>One step on the way to a place. on: it's only a corner, and they don't slow down for it. True once they're there.</summary>
@@ -346,7 +360,8 @@ namespace Den.Sim
                 case Doing.Arcade:
                     Pace = 0f;
                     At = Vector2.Lerp(At, Floor.ArcadeStand, 1f - Mathf.Exp(-dt * 12f));
-                    Turn = Toward(Turn, 90f, 420f * dt);
+                    if (!Floor.HasArcade) { Set(Doing.Free); break; } // it's just been put away
+                    Turn = Toward(Turn, Floor.ArcadeFace, 420f * dt);
                     break;
                 case Doing.Snacking:
                 {
@@ -444,6 +459,13 @@ namespace Den.Sim
                 var s = Floor.Seats[Seat];
                 if (all.Taken(Seat, this)) { Seat = -1; Set(Doing.Free); return; } // someone was quicker
                 if (Head(s.From, dt) || Clock > Patience) Set(Doing.Sitting);
+                return;
+            }
+            if (Goal == Use.Yard)
+            {
+                if (!Head(Floor.InYard(At) ? Floor.YardOut : Floor.YardIn, dt) && Clock < Patience) return;
+                Cross();
+                Set(Doing.Free);
                 return;
             }
             foreach (var p in Floor.Spots)

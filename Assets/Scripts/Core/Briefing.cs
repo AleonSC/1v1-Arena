@@ -7,7 +7,7 @@ using System;
 /// </summary>
 public sealed class Briefing
 {
-    /// <summary>"First person", "Top-down"...</summary>
+    /// <summary>What kind of game it is, in a word or two that would do for others too: "Fighting Game", "Shooter"...</summary>
     public string View = "";
     /// <summary>How to win.</summary>
     public string Goal = "";
@@ -15,7 +15,20 @@ public sealed class Briefing
     public string TimeUp = "";
     /// <summary>What a newcomer has to know, most important first.</summary>
     public (string Name, string Text)[] Rules = Array.Empty<(string, string)>();
+    /// <summary>
+    /// Little pictures under the first rule, side by side, each with its name: for signs a newcomer has to know on
+    /// sight. Up to six, square, and next to each other in one picture: SignSheet, by its name in Resources.
+    /// </summary>
+    public string[] Signs = Array.Empty<string>();
+    public string SignSheet = "";
     public Binding[] Controls = Array.Empty<Binding>();
+    /// <summary>On the picture of the gamepad: both sticks have their labels on the left, and X has its with the other buttons on the right.</summary>
+    public bool SticksLeft;
+    /// <summary>
+    /// What to press one after the other, for games where that isn't clear from Controls. Listed under the picture of the controls,
+    /// for whichever of its tabs is open. Up to ten, with keys as in a Binding.
+    /// </summary>
+    public Binding[] Moves = Array.Empty<Binding>();
     /// <summary>Each player gets a role with controls of its own, but not yet who gets which: Controls has only what both can do.</summary>
     public bool RolesToCome;
     /// <summary>What hard mode does to this game, in one line. Leave it out if the game has none. With it comes a skull that both players have to light.</summary>

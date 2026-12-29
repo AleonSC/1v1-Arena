@@ -15,7 +15,7 @@ public class ThinIce : Scenario
     public override string Title => "Thin Ice";
     public override Briefing Briefing => new Briefing
     {
-        View = "Behind your skater",
+        View = "Racing Game",
         Goal = $"First to skate {Course.Length:0} metres wins.",
         TimeUp = "Furthest ahead wins",
         Rules = new[]

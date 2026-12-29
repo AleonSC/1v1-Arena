@@ -11,7 +11,7 @@ using UnityEngine;
 ///
 /// There are two TVs, each with a console for two. Offline you play against the bot. Online there can be four people in the room,
 /// with one match at each TV and the rest looking on, or in the nook with the board games: see GameManager.Lobby.cs and
-/// GameManager.DenTable.cs. The arcade cabinet is in GameManager.DenArcade.cs, the kitchen in GameManager.DenKitchen.cs, the instant camera in GameManager.DenPolaroid.cs, and crouching and the emotes in GameManager.DenEmote.cs.
+/// GameManager.DenTable.cs. The arcade cabinet, which they can buy for the bedroom, is in GameManager.DenArcade.cs, the way out to the yard in Den/DenYard.cs, the kitchen in GameManager.DenKitchen.cs, the instant camera in GameManager.DenPolaroid.cs, and crouching and the emotes in GameManager.DenEmote.cs.
 /// </summary>
 public partial class GameManager
 {
@@ -282,7 +282,7 @@ public partial class GameManager
             if (rival == Rival.Online && p != Me && (visiting || !homeward[p])) Follow(p, dt);
             else if (g.Here)
             {
-                bool steered = ours && InDen && over == Over.None && phase != Phase.Connecting;
+                bool steered = ours && InDen && over == Over.None && phase != Phase.Connecting && !(den != null && den.Yard.Busy);
                 Vector2 stick = steered && g.Now != Doing.Dressing && g.Now != Doing.Reading && g.Now != Doing.Arcade && shot != DenRoom.Shot.Tv ? WalkFor(p) : Vector2.zero;
                 if (Mine(p)) stick = Gesturing(p, g, steered, stick);
                 g.Sprints = steered && Controls.LocalSprint();
@@ -519,7 +519,7 @@ public partial class GameManager
             case Use.Wardrobe: if (!party.Dressing(g)) g.Go(what); break;
             case Use.Arcade: if (!party.AtArcade(g)) g.Go(what); break;
             case Use.Catalogue: if (!party.Reading(g)) g.Go(what); break;
-            case Use.Mail: case Use.Parcel: g.Go(what); break;
+            case Use.Mail: case Use.Parcel: case Use.Yard: g.Go(what); break;
             case Use.Shelf: OpenShelf(p); break;
             case Use.Fridge: OpenFridge(p); break;
             case Use.Camera: TakeCamera(p); break;
@@ -582,7 +582,7 @@ public partial class GameManager
             return true;
         }
         for (int i = 0; i < Floor.Seats.Length; i++) if (!party.Taken(i, g) && Nearer(Use.Seat, i)) { pointed = Use.Seat; pointedSeat = i; }
-        foreach (var s in Floor.Spots) if (!(s.What == Use.Arcade && party.AtArcade(g) || s.What == Use.Fridge && party.AtFridge(g) || s.What == Use.Catalogue && party.Reading(g) || s.What == Use.Camera && party.Snapping(g)) && Nearer(s.What, -1)) { pointed = Really(s.What, Me); pointedSeat = -1; }
+        foreach (var s in Floor.Spots) if (!(s.What == Use.Arcade && (!Floor.HasArcade || party.AtArcade(g)) || s.What == Use.Fridge && party.AtFridge(g) || s.What == Use.Catalogue && party.Reading(g) || s.What == Use.Camera && party.Snapping(g)) && Nearer(s.What, -1)) { pointed = Really(s.What, Me); pointedSeat = -1; }
         if (pointed == Use.None && den.AtBedroom || pointed == Use.None && own && Floor.InBedroom(g.At)) pointedToy = den.Nest.Under(den.Through(pixel), Usable);
 
         bool click = false;
@@ -604,7 +604,7 @@ public partial class GameManager
         if (pointed == Use.None && own) return;
         if (pointed == Use.None) { g.Set(Doing.Free); g.Seat = -1; clickTo = Floor.Clear(floor); clickFor = 9f; return; }
         // Whatever isn't walked to by itself is reached on foot first.
-        if (pointed == Use.Seat || pointed == Use.Wardrobe || pointed == Use.Arcade || pointed == Use.Catalogue) { g.Set(Doing.Free); Do(Me, pointed, pointedSeat); return; }
+        if (pointed == Use.Seat || pointed == Use.Wardrobe || pointed == Use.Arcade || pointed == Use.Catalogue || pointed == Use.Yard) { g.Set(Doing.Free); Do(Me, pointed, pointedSeat); return; }
         if (pointed == Use.Shelf) { ToShelf(g); return; }
         if (pointed == Use.Fridge) { ToFridge(g); return; }
         foreach (var s in Floor.Spots)
@@ -653,8 +653,8 @@ public partial class GameManager
                 var s = Floor.Seats[seat];
                 return new Vector3(s.At.x, s.Kind == Rest.Couch ? 0.68f : s.Kind == Rest.Beanbag ? 0.5f : s.Kind == Rest.Stool ? 0.42f : s.Kind == Rest.Bar ? Floor.BarHeight + 0.06f : 0.12f, s.At.y);
             case Use.Wardrobe: return Floor.ClosetKnob;
-            case Use.Phone: return On("SideTable", new Vector3(-0.93f, 0.72f, -1.15f));
-            case Use.Boombox: return On("Shelf", new Vector3(-1.02f, 1.75f, 2.3f));
+            case Use.Phone: { var table = Floor.Thing("SofaTable"); return On("SofaTable", new Vector3(table.At.x, 0.90f, table.At.y)); }
+            case Use.Boombox: return On("Shelf", new Vector3(4.32f, 1.25f, -1.92f));
             case Use.Shelf: return new Vector3(Floor.NookX, 1.22f, Floor.BoxOut);
             case Use.Fridge: return Floor.ByCounter(new Vector3(Floor.FridgeX, 1.20f, Floor.FridgeFront));
             case Use.Lights: return new Vector3(-1.68f, 1.2f, 2.5f);
@@ -663,6 +663,7 @@ public partial class GameManager
             case Use.Arcade: return Floor.ArcadeGlass;
             case Use.Catalogue: return new Vector3(Floor.Thing("Catalogue").At.x, Floor.KitchenTop + 0.06f, Floor.Thing("Catalogue").At.y);
             case Use.Mail: return Floor.MailSlot;
+            case Use.Yard: return new Vector3(Floor.InYard(party.Guests[Instance.Me].At) ? Floor.YardLeft + 0.05f : Floor.RightWall - 0.05f, 1.10f, Floor.YardZ);
             default: return new Vector3(Floor.DoorX, 1.25f, 2.5f);
         }
     }

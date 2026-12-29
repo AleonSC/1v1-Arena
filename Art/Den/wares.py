@@ -2,6 +2,7 @@
 
     python3 wares.py                    -> Ware.png: a poster, a race banner, the paint on two slot cars, and the front of two virtual pets
     python3 furniture.py sheet [NAME]   -> Furniture.png: a photo of everything, or only of these
+    python3 wares.py arcade             -> ArcadeAd.png: the two pages that the arcade cabinet has to itself
 """
 import math, random, sys
 from textures import *
@@ -234,7 +235,7 @@ def sheet(names=()):
     import furniture, toys, bedroom, shop
     from base import kit, Model, Vector, Matrix, WORK, spot
     made = {f.__name__: f for l in (furniture.ALL, toys.ALL, bedroom.ALL) for f in l}; made.update(kits()); os.makedirs(os.path.join(WORK, 'photos'), exist_ok=True)
-    order = [model or name for name, model in re.findall(r'^\s*Make\("([^"]+)", (?:"(\w+)"|null)', open(os.path.join(HERE, '..', '..', 'Assets', 'Scripts', 'Core', 'Den', 'Sim', 'Furniture.cs')).read(), re.M)]; im = Image.new('RGB', (W, W), '#efe6d0')
+    order = [model or name for name, model in re.findall(r'^\s*Make\("([^"]+)", (?:"(\w+)"|null)', open(os.path.join(HERE, '..', '..', 'Assets', 'Scripts', 'Core', 'Den', 'Sim', 'Furniture.cs')).read(), re.M)][:36]; im = Image.new('RGB', (W, W), '#efe6d0')
     for i, name in enumerate(order):
         path = os.path.join(WORK, 'photos', name + '.png')
         if name in names or not names and not os.path.exists(path):
@@ -254,4 +255,34 @@ def sheet(names=()):
     im.save(os.path.join(OUT, 'Furniture.png'), optimize=True); print('Furniture.png', os.path.getsize(os.path.join(OUT, 'Furniture.png')) >> 10, 'KB')
 
 
-if __name__ == '__main__': labels()
+def vectors(w, h):
+    """A wave of Vector Sector, for the ad: green lines, pink shapes."""
+    im = Image.new('RGB', (w, h), '#03060a'); r = random.Random(12); lines = Image.new('RGB', (w, h)); d = ImageDraw.Draw(lines)
+    for i in range(-9, 10): d.line([(w / 2 + i * 70, h * 0.42), (w / 2 + i * 300, h)], fill='#0b5a3c', width=3)
+    for k in range(7): y = h * 0.42 + (h * 0.58) * (k / 6) ** 2; d.line([(0, y), (w, y)], fill='#0b5a3c', width=3)
+    for _ in range(9):
+        x, y, q, n, a = r.uniform(0.08, 0.92) * w, r.uniform(0.16, 0.56) * h, r.uniform(26, 58), r.choice((3, 4, 5, 6)), r.uniform(0, 6); p = [(x + q * math.cos(a + math.tau * i / n), y + q * math.sin(a + math.tau * i / n)) for i in range(n + 1)]
+        d.line(p, fill='#ff4fb8', width=6); d.line([(x + (u - x) * 0.45, y + (v - y) * 0.45) for u, v in p], fill='#ff4fb8', width=4)
+    x, y = w / 2, h * 0.80; d.line([(x, y - 58), (x + 44, y + 40), (x, y + 18), (x - 44, y + 40), (x, y - 58)], fill='#5cf6ff', width=7); d.line([(x, y - 80), (x + 170, y - 300)], fill='#ffe14d', width=5)
+    d.text((26, 16), '042150', font=BIG(44), fill='#5cf6ff'); d.text((w - 26, 16), 'WAVE 7', font=BIG(44), fill='#ffe14d', anchor='ra')
+    from PIL import ImageChops, ImageFilter
+    return ImageChops.add(ImageChops.add(im, lines), lines.filter(ImageFilter.GaussianBlur(9)))
+
+
+def arcade():
+    """The cabinet, as large as life, for the catalogue."""
+    import bpy, furniture
+    from base import kit, WORK
+    from PIL import ImageFilter
+    w, h = 1064, 1480; vectors(1024, 576).save(os.path.join(WORK, 'vectors.png')); kit.clear(); _, o = furniture.one(furniture.Arcade).objects(); o = [x for x in o if x.type == 'MESH']; m = bpy.data.materials.new('on'); m.use_nodes = True; t = m.node_tree; e, i = t.nodes.new('ShaderNodeEmission'), t.nodes.new('ShaderNodeTexImage'); i.image = bpy.data.images.load(os.path.join(WORK, 'vectors.png')); e.inputs['Strength'].default_value = 1.3; t.links.new(i.outputs['Color'], e.inputs['Color']); t.links.new(e.outputs[0], t.nodes['Material Output'].inputs[0])
+    for x in o:
+        if x.name.startswith('Arcade_Screen'): x.data.materials[0] = m
+    sc = bpy.context.scene; sc.render.film_transparent = True; path = os.path.join(WORK, 'arcade-cut.png'); kit.picture(path, o, (w, h), view=(0.42, -1, 0.10), samples=48, far=4.6, lens=62, world=0.6); sc.render.film_transparent = False
+    im = Image.new('RGB', (w, h)); d = ImageDraw.Draw(im); a = np.linspace(0, 1, h)[:, None, None]; im.paste(Image.fromarray(np.broadcast_to(np.array(hexed('#1c0f45')) * (1 - a) + np.array(hexed('#e23a8c')) * a, (h, w, 3)).astype(np.uint8))); rays = Image.new('L', (w, h)); q = ImageDraw.Draw(rays)
+    for k in range(22): b = math.tau * k / 22; q.polygon([(w / 2, h * 0.5)] + [(w / 2 + 1700 * math.cos(b + s), h * 0.5 + 1700 * math.sin(b + s)) for s in (0, 0.14)], fill=58)
+    im.paste(Image.new('RGB', (w, h), '#ffd35c'), (0, 0), rays); p = Image.open(path).convert('RGBA'); box = p.getchannel('A').getbbox(); p = p.crop(box); k = min(1130 / p.height, 860 / p.width); p = p.resize((round(p.width * k), round(p.height * k)), Image.LANCZOS); x, y = (w - p.width) // 2, 176
+    glow = Image.new('L', (w, h)); glow.paste(p.getchannel('A'), (x, y)); im.paste(Image.new('RGB', (w, h), '#ff9ee0'), (0, 0), glow.filter(ImageFilter.GaussianBlur(34)).point(lambda v: int(v * 0.8))); im.paste(p, (x, y), p)
+    text(im, 'THE REAL THING!', (40, 34, w - 80, 118), '#ffe14d', '#a5161a', 8); text(im, 'NO QUARTERS NEEDED', (60, h - 134, w - 120, 92), '#ffffff', '#1b0a2c', 7); im.save(os.path.join(OUT, 'ArcadeAd.png'), optimize=True); print('ArcadeAd.png', os.path.getsize(os.path.join(OUT, 'ArcadeAd.png')) >> 10, 'KB')
+
+
+if __name__ == '__main__': arcade() if sys.argv[1:] == ['arcade'] else labels()

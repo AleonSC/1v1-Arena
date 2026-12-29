@@ -15,7 +15,7 @@ public class AceHigh : Scenario
     public override string Title => "Ace High";
     public override Briefing Briefing => new Briefing
     {
-        View = "3D dogfight",
+        View = "Dogfight",
         Goal = "Shoot your rival down " + Rules.Goal + " times.",
         TimeUp = "Most shoot-downs, then most health",
         Rules = new[]

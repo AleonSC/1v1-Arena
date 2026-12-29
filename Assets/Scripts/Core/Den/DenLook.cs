@@ -17,7 +17,7 @@ namespace Den
             ["Panel"] = ("Heist/Wood", 0.42f, 0f, 0f), ["Wood"] = ("Heist/Wood", 0.55f, 0f, 0f), ["Steel"] = ("Heist/Metal", 0.6f, 0.85f, 0f), ["Leather"] = ("Heist/Leather", 0.45f, 0f, 0f),
             ["Plastic"] = ("Heist/Smooth", 0.55f, 0f, 0f), ["Gloss"] = ("Heist/Smooth", 0.9f, 0f, 0f), ["Rubber"] = ("Heist/Smooth", 0.3f, 0f, 0f), ["Paint"] = ("Heist/Smooth", 0.6f, 0f, 0f),
             ["Cloth"] = ("Heist/Fabric", 0.06f, 0f, 0f), ["Hair"] = ("Den/Hair", 0.42f, 0f, 0f), ["Skin"] = ("Heist/Plaster", 0.4f, 0f, 0f), ["Plaster"] = ("Heist/Plaster", 0.18f, 0f, 0f),
-            ["Mirror"] = ("Heist/Smooth", 1f, 1f, 0f), ["Glow"] = ("Heist/Smooth", 0.5f, 0f, 0f), ["Shade"] = ("Heist/Fabric", 0.05f, 0f, 0f), ["Sky"] = ("Den/Outside", 0f, 0f, 1f), ["Ware"] = ("Den/Ware", 0.5f, 0f, 1f), ["Masks"] = ("Den/Masks", 1f, 0f, 0.75f),
+            ["Stone"] = ("Heist/Stone", 0.12f, 0f, 0f), ["Garden"] = ("Den/Garden", 0f, 0f, 1f), ["Mirror"] = ("Heist/Smooth", 1f, 1f, 0f), ["Glow"] = ("Heist/Smooth", 0.5f, 0f, 0f), ["Shade"] = ("Heist/Fabric", 0.05f, 0f, 0f), ["Sky"] = ("Den/Outside", 0f, 0f, 1f), ["Ware"] = ("Den/Ware", 0.5f, 0f, 1f), ["Masks"] = ("Den/Masks", 1f, 0f, 0.75f),
         };
 
         /// <summary>What an item of clothing is made of, if it isn't plain: texture, how often it repeats, smoothness, metalness, sort. people.py has the same.</summary>
@@ -50,11 +50,47 @@ namespace Den
         public static void Prepare()
         {
             Shaders();
-            foreach (string name in new[] { "Lamps", "Night", "Extra", "Around", "Bare" }) Shader.SetGlobalTexture("_Den" + name, Resources.Load<Texture2D>("Den/" + name));
+            Wake();
+            Outdoors(null);
             Bedroom(Den.Sim.Plan.Start, none, none, 0);
             Glows(none, none);
             Moved(room0, room0, 0, room0, room0, 0);
         }
+
+        /// <summary>The pictures that only the living room needs: its light, and what's behind the sliding door.</summary>
+        public static readonly string[] Baked = { "Lamps", "Night", "Extra", "Around", "Bare", "Garden" };
+
+        /// <summary>The living room gets them, or back.</summary>
+        public static void Wake()
+        {
+            foreach (string name in Baked)
+            {
+                var picture = Resources.Load<Texture2D>("Den/" + name);
+                if (name == "Garden") Get(name, true).SetTexture("_Main", picture); else Shader.SetGlobalTexture("_Den" + name, picture);
+            }
+        }
+
+        /// <summary>Nobody is in there to see it: out of the memory with them.</summary>
+        public static void Rest()
+        {
+            foreach (string name in Baked)
+            {
+                var picture = Resources.Load<Texture2D>("Den/" + name);
+                if (name == "Garden") Get(name, true).SetTexture("_Main", Texture2D.blackTexture); else Shader.SetGlobalTexture("_Den" + name, Texture2D.blackTexture);
+                if (picture != null) Resources.UnloadAsset(picture);
+            }
+        }
+
+        static readonly int garden = Shader.PropertyToID("_DenYard"), gardenLight = Shader.PropertyToID("_DenYardLight"), fire = Shader.PropertyToID("_DenHearth");
+        /// <summary>Whether all there is to see is out in the yard, by this light, which is baked too. Null: no.</summary>
+        public static void Outdoors(Texture light)
+        {
+            Shader.SetGlobalFloat(garden, light != null ? 1f : 0f);
+            Shader.SetGlobalTexture(gardenLight, light != null ? light : Texture2D.blackTexture);
+        }
+
+        /// <summary>How high the fire burns right now, about 1.</summary>
+        public static void Fire(float high) => Shader.SetGlobalFloat(fire, high);
 
         /// <summary>What isn't where it was when the light was baked: the boxes that things have left, and the ones they're in now. The same numbers as for Bedroom, so many of each at most (see Den.cginc).</summary>
         public const int Moves = 24;
@@ -155,9 +191,9 @@ namespace Den
             m = new Material(solid) { name = name, hideFlags = HideFlags.DontUnloadUnusedAsset };
             Picture(m, "_Main", row.texture);
             if (name != "Mirror") Picture(m, "_Bumps", row.texture + "Bumps");
-            m.SetVector("_Look", new Vector4(row.smooth, row.metal, row.sort, name == "Glow" ? 1f : name == "Shade" ? 2f : name == "Print" ? 3f : name == "Sky" ? 4f : 0f));
+            m.SetVector("_Look", new Vector4(row.smooth, row.metal, row.sort, name == "Glow" ? 1f : name == "Shade" ? 2f : name == "Print" ? 3f : name == "Sky" || name == "Garden" ? 4f : 0f));
             m.SetFloat("_Still", room ? 1f : 0f);
-            m.SetColor("_Glow", new Color(0f, 0f, 0f, name == "Glow" ? 2.6f : name == "Sky" ? 0.75f : 1f));
+            m.SetColor("_Glow", new Color(0f, 0f, 0f, name == "Glow" ? 2.6f : name == "Sky" || name == "Garden" ? 0.75f : 1f));
             return all[name] = m;
         }
 
@@ -268,7 +304,7 @@ namespace Den
             {
                 int cut = r.name.LastIndexOf('_');
                 string part = cut > 0 ? r.name.Substring(0, cut) : "Body", made = cut > 0 ? r.name.Substring(cut + 1) : "Paint";
-                r.sharedMaterial = still > 0f ? Get(made, still) : Get(part == "Sky" ? "Sky" : made, room);
+                r.sharedMaterial = still > 0f ? Get(made, still) : Get(part == "Sky" && made != "Garden" ? "Sky" : made, room);
                 r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
                 r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
                 r.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;

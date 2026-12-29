@@ -15,7 +15,7 @@ public class GoldenParachute : Scenario
     public override string Title => "Golden Parachute";
     public override Briefing Briefing => new Briefing
     {
-        View = "Behind you",
+        View = "Skydiving Game",
         Goal = "Two of you, one parachute. Be wearing it when it opens.",
         Rules = new[]
         {

@@ -83,7 +83,7 @@ public partial class GameManager : MonoBehaviour
         typeof(MixedSignals),
         typeof(KickTheCan),
         typeof(BigAir),
-        typeof(DrawTheLine), typeof(SpareParts),
+        typeof(DrawTheLine), typeof(SpareParts), typeof(RabbitHole),
         typeof(RobbersAndRobbers),
     };
     /// <summary>What turns up between two of them now and then. It isn't on the TV.</summary>
@@ -235,6 +235,7 @@ public partial class GameManager : MonoBehaviour
     void Update()
     {
         Controls.Notice();
+        FollowTabs();
         if (InRound) PauseKeys();
         else if (phase == Phase.MatchOver && Controls.PausePressed()) { Tally(); LeaveMatch(); return; } // and not out of the seat as well
         float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);

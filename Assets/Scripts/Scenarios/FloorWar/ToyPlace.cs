@@ -120,7 +120,6 @@ namespace Toys
             }
             var door = DenLook.Add("Door", root).Root;
             door.localPosition = new Vector3(Den.Sim.Floor.Hinge.x, 0f, Den.Sim.Floor.Hinge.y);
-            DenLook.Add("Stick", root).Root.localPosition = Den.Sim.Floor.StickFoot; // the arcade's
             return door;
         }
 

@@ -17,7 +17,7 @@ public class KickTheCan : Scenario
     public override string Title => "Kick the Can";
     public override Briefing Briefing => new Briefing
     {
-        View = "Shared camera, and your own",
+        View = "Party Game",
         Goal = "Kick the can more often than they do.",
         TimeUp = "Most kicks, or the next one",
         Rules = new[]

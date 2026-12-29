@@ -15,7 +15,7 @@ public class FleshWound : Scenario
     public override string Title => "Flesh Wound";
     public override Briefing Briefing => new Briefing
     {
-        View = "From the side",
+        View = "Fighting Game",
         Goal = "Put your rival down with a sword, twice.",
         TimeUp = "Least blood lost wins the bout",
         Rules = new[]

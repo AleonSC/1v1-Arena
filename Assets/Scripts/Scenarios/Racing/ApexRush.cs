@@ -14,7 +14,7 @@ public class ApexRush : Scenario
     public override string Title => "Apex Rush";
     public override Briefing Briefing => new Briefing
     {
-        View = "Racing",
+        View = "Racing Game",
         Goal = "Finish three laps before your rival. The other cars are traffic.",
         TimeUp = "Furthest ahead wins",
         Rules = new[]

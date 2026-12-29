@@ -13,7 +13,7 @@ public class RobbersAndRobbers : Scenario
     public override string Title => "Robbers and Robbers";
     public override Briefing Briefing => new Briefing
     {
-        View = "Stealth game",
+        View = "Stealth Game",
         Goal = "Get more loot into your car than the other robber.",
         TimeUp = "What isn't in your car is lost",
         Rules = new[]
