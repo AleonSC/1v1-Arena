@@ -299,6 +299,6 @@ namespace Moon
     {
         static readonly string[] mouse = { "[Click]", "[Right click]", "[Q]", "[E]", "[R]", "[F]", "[X]" }, keys = { "[Enter]", "[O]", "[U]", "[H]", "[Y]", "[P]", "[N]" }, pad = { "[RB]", "[RT]", "[LT]", "[LB]", "[X]", "[Y]", "[R3]" };
 
-        public static string Of(int player, Key k) => (Controls.OnPad(player) ? pad : player == 0 || Controls.SoloMachine ? mouse : keys)[(int)k];
+        public static string Of(int player, Key k) => Controls.OnPad(player) ? pad[(int)k] : Controls.Say((player == 0 || Controls.SoloMachine ? mouse : keys)[(int)k]);
     }
 }

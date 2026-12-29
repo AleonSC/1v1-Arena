@@ -92,7 +92,7 @@ namespace Posts
         /// <summary>Somebody plays them at this machine.</summary>
         static bool Mine(int p) => !NetSession.Watching && GameManager.ViewportFor(p).HasValue;
 
-        static string Key(int p, string first, string second, string pad) => Controls.OnPad(p) ? pad : Controls.SoloMachine || p == 0 ? first : second;
+        static string Key(int p, string first, string second, string pad) => Controls.OnPad(p) ? pad : Controls.Say(Controls.SoloMachine || p == 0 ? first : second);
 
         // ---------------------------------------------------------------- small helpers
 

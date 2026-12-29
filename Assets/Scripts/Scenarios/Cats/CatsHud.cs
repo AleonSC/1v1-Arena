@@ -197,7 +197,7 @@ namespace Cats
         static void Hints(CatsState s, Rect v, int p, bool mouse)
         {
             var me = s.Cats[p];
-            string fire = mouse ? "CLICK" : "ENTER";
+            string fire = Controls.Say(mouse ? "CLICK" : "ENTER");
             string what = null;
             if (me.Doing == Doing.Stun) what = null;
             else if (GiftSim.Wading(me)) what = "WET!  ·  fish from the edge with a " + UI.Colored("swat", Gold);
@@ -246,10 +246,10 @@ namespace Cats
             const float size = 88f, gap = 12f;
             var all = new[]
             {
-                ("POUNCE", mouse ? "CLICK" : "ENTER", c.Carry >= 0 ? 0f : c.Doing == Doing.Wind ? c.Wind : 1f, c.Doing == Doing.Wind),
-                ("SWAT", mouse ? "R CLICK" : "O", 1f - c.SwatWait / Rules.SwatWait, c.Swat >= 0f),
-                ("SNEAK", mouse ? "C" : "H", 1f, c.Sneaking),
-                ("MEOW", mouse ? "R" : "U", 1f - c.MeowWait / Rules.MeowWait, false),
+                ("POUNCE", Controls.Say(mouse ? "CLICK" : "ENTER"), c.Carry >= 0 ? 0f : c.Doing == Doing.Wind ? c.Wind : 1f, c.Doing == Doing.Wind),
+                ("SWAT", Controls.Say(mouse ? "R CLICK" : "O"), 1f - c.SwatWait / Rules.SwatWait, c.Swat >= 0f),
+                ("SNEAK", Controls.Say(mouse ? "C" : "H"), 1f, c.Sneaking),
+                ("MEOW", Controls.Say(mouse ? "R" : "U"), 1f - c.MeowWait / Rules.MeowWait, false),
             };
             float x = right ? v.x + 30f : v.xMax - 30f - all.Length * (size + gap) + gap, y = UI.H - 126f;
             for (int i = 0; i < all.Length; i++)

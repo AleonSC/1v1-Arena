@@ -108,7 +108,8 @@ namespace Wizardry
         void Bar(Sim sim, int p, Rect r)
         {
             var m = sim.P[p];
-            var names = keys[Controls.OnPad(p) ? 2 : Controls.SoloMachine ? 0 : p];
+            bool gamepad = Controls.OnPad(p);
+            var names = keys[gamepad ? 2 : Controls.SoloMachine ? 0 : p];
             float size = Mathf.Min(84f, (r.width - 90f) / SpellBook.Count - 10f), step = size + 10f, x0 = r.center.x - step * SpellBook.Count / 2f + 5f, y = 1080f - size - 50f;
             for (int s = 0; s < SpellBook.Count; s++)
             {
@@ -133,7 +134,7 @@ namespace Wizardry
                     }
                 }
                 if (left > 0.95f) UI.Text(box, Mathf.CeilToInt(left).ToString(), Mathf.RoundToInt(size * 0.42f), Color.white, TextAnchor.MiddleCenter, true, 3);
-                UI.Text(new Rect(box.x - 12f, box.yMax + 2f, size + 24f, 24f), names[s], 18, on ? Color.white : UI.Muted, TextAnchor.MiddleCenter, true, 2);
+                UI.Text(new Rect(box.x - 12f, box.yMax + 2f, size + 24f, 24f), gamepad ? names[s] : Controls.Say(names[s]), 18, on ? Color.white : UI.Muted, TextAnchor.MiddleCenter, true, 2);
                 UI.Text(new Rect(box.x - 12f, box.y - 24f, size + 24f, 22f), spell.Short, 16, UI.Alpha(on ? Color.Lerp(c, Color.white, 0.6f) : UI.Muted, 0.85f), TextAnchor.MiddleCenter, true, 1);
             }
         }

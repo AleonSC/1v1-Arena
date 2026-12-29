@@ -40,7 +40,7 @@ namespace Lair
         }
 
         static bool Arrows(int p) => p == 1 && !Controls.SoloMachine;
-        static string Key(int p) => Controls.OnPad(p) ? "A" : Arrows(p) ? "ENTER" : "SPACE";
+        static string Key(int p) => Controls.OnPad(p) ? "A" : Controls.Say(Arrows(p) ? "ENTER" : "SPACE");
 
         public void Draw(LairState s)
         {
@@ -133,13 +133,14 @@ namespace Lair
         {
             UI.Panel(new Rect(r.x - 3f, r.y - 3f, r.width + 6f, r.height + 6f), new Color(0f, 0f, 0f, 0.55f));
             UI.Panel(r, down ? c : Color.white);
-            UI.Text(r, key, Mathf.RoundToInt(r.height * 0.48f), UI.Ink, TextAnchor.MiddleCenter, true, 0);
+            UI.Text(r, key, UI.Fits(key, r.width - 8f, Mathf.RoundToInt(r.height * 0.48f)), UI.Ink, TextAnchor.MiddleCenter, true, 0);
         }
 
         /// <summary>A key with an arrow on it, or the letter that does the same.</summary>
         static void Way(Rect r, int p, int x, int y, Color c)
         {
-            if (!Arrows(p) && !Controls.OnPad(p)) { Cap(r, x < 0 ? "A" : x > 0 ? "D" : y > 0 ? "W" : "S", c); return; }
+            string key = Controls.OnPad(p) ? null : Arrows(p) ? Controls.Moved(x < 0 ? "Left" : x > 0 ? "Right" : y > 0 ? "Up" : "Down") : Controls.Say(x < 0 ? "A" : x > 0 ? "D" : y > 0 ? "W" : "S");
+            if (key != null) { Cap(r, key, c); return; }
             Cap(r, "", c);
             float n = r.height * 0.24f;
             for (int i = 0; i <= 8; i++)

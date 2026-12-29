@@ -20,7 +20,7 @@ namespace Belt
         public void Reset() => seen = 0f;
         public void Tick(bool open, float dt) { if (open) seen += dt; }
 
-        static string Key(int p, string first, string second, string pad) => Controls.OnPad(p) ? pad : Controls.SoloMachine || p == 0 ? first : second;
+        static string Key(int p, string first, string second, string pad) => Controls.OnPad(p) ? pad : Controls.Say(Controls.SoloMachine || p == 0 ? first : second);
         static string TakeKey(int p) => Key(p, "Click", "Enter", "RT");
         static string TurnKey(int p) => Key(p, "R click", "O", "LT");
         static string ThrowKey(int p) => Key(p, "Space", "R Shift", "A");
@@ -65,7 +65,7 @@ namespace Belt
         static void Cap(Rect r, string key, bool on)
         {
             UI.Panel(r, on ? BeltLook.Cream : new Color(0.6f, 0.56f, 0.5f, 0.7f), true);
-            UI.Text(r, key, 21, BeltLook.Ink, TextAnchor.MiddleCenter, true, 0);
+            UI.Text(r, key, UI.Fits(key, r.width - 8f, 21), BeltLook.Ink, TextAnchor.MiddleCenter, true, 0);
         }
 
         void Own(Sorting g, BeltView view, int p, Rect r)

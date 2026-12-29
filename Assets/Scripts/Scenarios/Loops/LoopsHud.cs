@@ -55,7 +55,7 @@ namespace Loops
 
         // ---------------------------------------------------------------- small helpers
 
-        static string Key(int player, string first, string second, string pad) => Controls.OnPad(player) ? pad : Controls.SoloMachine || player == 0 ? first : second;
+        static string Key(int player, string first, string second, string pad) => Controls.OnPad(player) ? pad : Controls.Say(Controls.SoloMachine || player == 0 ? first : second);
         static string Use(int p) => Key(p, "[E]", "[O]", "[LT]");
         static string Push(int p) => Key(p, "[click]", "[Enter]", "[RT]");
 

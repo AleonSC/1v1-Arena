@@ -166,10 +166,10 @@ namespace Train
             bool pad = Controls.OnPad(player), first = Controls.SoloMachine || player == 0;
             switch (m)
             {
-                case Move.Shoot: return pad ? "A" : first ? "SPACE" : "ENTER";
-                case Move.Duck: return pad ? "DOWN" : first ? "S" : "DOWN";
-                case Move.Kick: return pad ? "UP" : first ? "W" : "UP";
-                default: return !pad && first ? "A / D" : "LEFT";
+                case Move.Shoot: return pad ? "A" : Controls.Say(first ? "SPACE" : "ENTER");
+                case Move.Duck: return pad ? "DOWN" : Controls.Say(first ? "S" : "DOWN");
+                case Move.Kick: return pad ? "UP" : Controls.Say(first ? "W" : "UP");
+                default: return pad ? "LEFT" : Controls.Say(first ? "A / D" : "LEFT");
             }
         }
 

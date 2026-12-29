@@ -116,11 +116,11 @@ namespace Strip
             }
         }
 
-        static string Gas(int p) => Controls.OnPad(p) ? "RT" : GameManager.LocalPlayer < 0 && p == 1 ? "ENTER" : "SPACE";
+        static string Gas(int p) => Controls.OnPad(p) ? "RT" : Controls.Say(GameManager.LocalPlayer < 0 && p == 1 ? "ENTER" : "SPACE");
         static string Push(int p, int gear)
         {
             bool up = Rules.Row(gear) > 0;
-            return Controls.OnPad(p) ? up ? "STICK UP" : "STICK DOWN" : GameManager.LocalPlayer < 0 && p == 1 ? up ? "UP" : "DOWN" : up ? "W" : "S";
+            return Controls.OnPad(p) ? up ? "STICK UP" : "STICK DOWN" : Controls.Say(GameManager.LocalPlayer < 0 && p == 1 ? up ? "UP" : "DOWN" : up ? "W" : "S");
         }
 
         // ---------------------------------------------------------------- all of it

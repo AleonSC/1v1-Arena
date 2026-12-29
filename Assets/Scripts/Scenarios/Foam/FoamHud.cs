@@ -89,7 +89,7 @@ namespace Foam
             return p.z > 0.3f;
         }
 
-        static string Key(int player, string first, string second, string pad) => Controls.OnPad(player) ? pad : Controls.SoloMachine || player == 0 ? first : second;
+        static string Key(int player, string first, string second, string pad) => Controls.OnPad(player) ? pad : Controls.Say(Controls.SoloMachine || player == 0 ? first : second);
 
         /// <summary>Fat letters with a dark edge, and a colour that has slipped out behind them.</summary>
         static void Fat(Rect r, string s, int size, Color c, Color behind, TextAnchor where = TextAnchor.MiddleCenter)
