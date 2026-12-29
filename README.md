@@ -127,11 +127,11 @@ For friends who are somewhere else, without Steam.
   host's firewall — Windows usually asks the first time you host.
 - The red player's machine runs the match; the blue player's and the spectators' stream the picture (~30 updates/sec). Everything goes through the host's machine, so the best connection should host.
   Expect the joiner to feel the ping: next to nothing over LAN, typically 5–40 ms over a direct Tailscale connection.
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Golden Parachute, Drop Quiz, Taken, Small Town, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends, Ricochet, Small Gods, Eye Spy, Sold Separately, Pushover, Again, Post Haste, Pop 'Em, Kick the Can, Mixed Signals, Big Air, Draw the Line, The Handoff and Sumo Ring the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Golden Parachute, Taken, Small Town, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends (until the inspection), Ricochet, Small Gods (until a rocket leaves), Eye Spy, Sold Separately, Pushover, Again (until somebody gets away), Post Haste, Mixed Signals, Big Air and Pop 'Em (in hard mode, after the balloons), where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Golden Parachute, Drop Quiz, Taken, Small Town, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends, Ricochet, Small Gods, Eye Spy, Sold Separately, Pushover, Again, Post Haste, Pop 'Em, Kick the Can, Mixed Signals, Big Air, Draw the Line, Spare Parts, The Handoff and Sumo Ring the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Golden Parachute, Taken, Small Town, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends (until the inspection), Ricochet, Small Gods (until a rocket leaves), Eye Spy, Sold Separately, Pushover, Again (until somebody gets away), Post Haste, Mixed Signals, Big Air, Spare Parts and Pop 'Em (in hard mode, after the balloons), where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - In Ripcord the joiner's pull and shouts count at the moment they make them on their own screen, so ping doesn't spoil the timing. In Redline the joiner's whole car runs on their own machine, for the same reason.
-- In Apex Rush, Getaway, Express Lane, Sold Separately, Ricochet, Ace High, Buzz Off, Claim Jumpers, Loose Ends, Mixed Signals, Small Gods and Again the joiner's machine runs the whole game a little ahead of the host's, so what they drive or fly, or their player, answers at once, and the host moves it with exactly what they pressed. Rams, hits on the other player, what the other one does and who wins count when the host says so.
+- In Apex Rush, Getaway, Express Lane, Sold Separately, Ricochet, Ace High, Buzz Off, Claim Jumpers, Loose Ends, Mixed Signals, Small Gods, Again and Spare Parts the joiner's machine runs the whole game a little ahead of the host's, so what they drive or fly, or their player, answers at once, and the host moves it with exactly what they pressed. Rams, hits on the other player, what the other one does and who wins count when the host says so.
 - In Cube Rage the joiner's pieces move at once; the host is told after.
 - In Updraft the joiner's plane leaves at the moment they let go on their own screen, and their gusts count from when they blew them.
 - In Drop Quiz a buzz counts from when it was pressed on the joiner's own screen, so ping doesn't decide who was first.
@@ -161,7 +161,7 @@ Menus also work with W A S D / arrows + Space / Enter, or a gamepad (stick or d-
 
 **Hard mode** (Saber Duel and Pop 'Em so far): the window shows a skull. Each player lights their half with Up (W / up arrow / stick up) or a click. It's only on if both do; the bot always agrees. It is asked again before every game.
 
-**Best of three** (Square Up, Saber Duel, Wizard Duel, Post Haste, Crash Test, Sumo Ring and Tightrope): whoever wins two rounds first has the game, and the point. The dots on either side of the clock show how many each has won.
+**Best of three** (Square Up, Saber Duel, Wizard Duel, Post Haste, Crash Test, Sumo Ring, Tightrope and Spare Parts): whoever wins two rounds first has the game, and the point. The dots on either side of the clock show how many each has won.
 - Every round starts from nothing: full health, first positions, a new clock. In Square Up you keep your fighter, and hard mode stays as you agreed on it.
 - A draw is fought again. After five rounds it's over, and whoever has won more has it.
 
@@ -197,6 +197,7 @@ The gate goes up and down by itself. Squires in steel helmets are decoys. For th
 - **Monster:** Click claws, Space pounces over traps. Three hits kill. You see fresh footprints, but not from a sneaking survivor.
 - Bear traps hold the monster, then leave it limping. Tar slows it for as long as it stands in it. The monster can smash bear traps it spots, and can't pounce while slowed.
 - The survivor sees set traps glowing; the monster has to look for them.
+- It's shown as an old black and white horror film through a projector. **Film flicker** in the settings turns the flicker, jitter and dirt down.
 
 **Heist (first-person):** one of you robs a museum at night, the other guards it. Roles swap every time.
 
@@ -765,6 +766,24 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 - **Snap:** touch the pencil while it draws. The lead breaks, the line is gone, and it takes a moment to sharpen.
 - **Pencil:** what you draw counts once you lift it off the paper. Every stroke costs some lead to begin with, and more the longer it gets, so a few good lines beat a lot of little ones.
 
+**Spare Parts (robot combat):** build a robot, then drive it by remote from outside a steel box until one of the two is scrap. Best of three; you get 90 seconds to build, and 40 to change it between rounds.
+
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Drive; pick and change parts | W A S D | Left stick (parts: D-pad) |
+| Weapon | Click or F | RT |
+| Spin the other way / get back up | Right click or E | LT |
+| Slide sideways (hold; mecanum, legs, hover) | Left Shift | A |
+| Ready | Space | A |
+| Save favorite; in the fight: camera | Q | Y |
+| Load favorite | R | X |
+
+- **Parts:** 5 bodies, 8 drives (wheels, magnets, tracks, mecanum, legs, hover), 10 weapons in 3 sizes, 5 metals, a thickness for every plate, and an extra. 110 kg in all, or 138 on legs. With a mouse you can click them.
+- **Favorite:** saves the robot on your table, for good. Load it in any later match. There is one slot.
+- **Damage:** a hit bends, tears or goes through the plate right where it lands. What is behind that spot takes the rest: battery, brain, motors. Wheels, weapons and whole plates come off.
+- **You lose** when the frame, the battery or the brain is gone, when you can't move for 10 seconds, or in the pit.
+- **The box:** floor saws come up every 13 seconds, and the pit in the middle opens for the last 50.
+
 **The Handoff (wildcard):** not one of the games on the TV, but there's a switch for it at the bottom left. It turns up by itself between two rounds. You meet on a foggy bridge to swap briefcases, and yours is full of gold or empty.
 
 | What you hand over | Points |
@@ -1236,6 +1255,7 @@ The arrows turn the cube too.
 | Mixed Signals | Your own conveyor belt, over the shoulder | Most things sorted right when the slots are opened, minus the wrong ones (2½ minutes) |
 | Big Air | Behind your bike | Most points for tricks after 2 minutes (level: next points) |
 | Draw the Line | One shared sheet of paper | Most sheets crossed in your own 60 seconds, then you swap |
+| Spare Parts | Chase camera or from the driver's booth | Wreck their robot, best of three (2.5 minutes a round; time-out: robot in better shape) |
 | The Handoff (wildcard) | From the side | Nobody has to lose: see above |
 
 ## Add a scenario
@@ -1259,9 +1279,9 @@ sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` a
 
 Whenever what is sent changes (a new number in `HudData()`, another order), or the rules of Square Up, which both machines play out, add one to `Format` in `Core/Net/NetSession.cs`: that's how two versions of the game know not to play each other. A new game needs nothing, the list of games counts by itself.
 
-Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `SmallTown.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs`, `Stopgap.cs`, `FloorWar.cs`, `TheFloorIsLava.cs`, `Getaway.cs`, `ClaimJumpers.cs`, `ExpressLane.cs`, `ProbableCause.cs`, `LooseEnds.cs`, `Ricochet.cs`, `SmallGods.cs`, `EyeSpy.cs`, `SoldSeparately.cs`, `Pushover.cs`, `Again.cs`, `PostHaste.cs`, `PopEm.cs`, `MixedSignals.cs`, `BigAir.cs`, `DrawTheLine.cs`, `Handoff.cs` and `SumoRing.cs`
+Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `SmallTown.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs`, `Stopgap.cs`, `FloorWar.cs`, `TheFloorIsLava.cs`, `Getaway.cs`, `ClaimJumpers.cs`, `ExpressLane.cs`, `ProbableCause.cs`, `LooseEnds.cs`, `Ricochet.cs`, `SmallGods.cs`, `EyeSpy.cs`, `SoldSeparately.cs`, `Pushover.cs`, `Again.cs`, `PostHaste.cs`, `PopEm.cs`, `MixedSignals.cs`, `BigAir.cs`, `DrawTheLine.cs`, `SpareParts.cs`, `Handoff.cs` and `SumoRing.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
-`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `DropQuiz.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Updraft.cs` sends the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`. `ApexRush.cs`, `Getaway.cs`, `ExpressLane.cs`, `SoldSeparately.cs`, `Ricochet.cs`, `AceHigh.cs`, `BuzzOff.cs`, `ClaimJumpers.cs`, `LooseEnds.cs`, `MixedSignals.cs`, `SmallGods.cs`, `Ripcord.cs` and `Again.cs` send the whole game; the joiner's runs so far ahead that what they press reaches the host in time for the very step they pressed it in. What they share, and what another game would need for it, is in `Core/Net/Sim/Foresight.cs` and `Follow.cs`; the rest is in each one's `Sim/Online.cs`. A new game does best to start from `Ricochet.cs`. `PopEm.cs`, `KickTheCan.cs` and `DrawTheLine.cs` send the whole game with what has just happened, and the joiner plays up to five frames ahead of it. `PostHaste.cs` does too, but the joiner's own master is ahead by exactly what the host hasn't heard of yet: `Posts/Sim/Hands.cs`. In `BigAir.cs` the whole game is. `Pushover.cs` has too many coins for that: it sends a third of them each time, those that move first, and the joiner sees it all a moment later (`Push/Sim/Scene.cs`).
+`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `DropQuiz.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Updraft.cs` sends the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`. `ApexRush.cs`, `Getaway.cs`, `ExpressLane.cs`, `SoldSeparately.cs`, `Ricochet.cs`, `AceHigh.cs`, `BuzzOff.cs`, `ClaimJumpers.cs`, `LooseEnds.cs`, `MixedSignals.cs`, `SmallGods.cs`, `Ripcord.cs`, `Again.cs` and `SpareParts.cs` send the whole game; the joiner's runs so far ahead that what they press reaches the host in time for the very step they pressed it in. What they share, and what another game would need for it, is in `Core/Net/Sim/Foresight.cs` and `Follow.cs`; the rest is in each one's `Sim/Online.cs`. A new game does best to start from `Ricochet.cs`. `PopEm.cs`, `KickTheCan.cs` and `DrawTheLine.cs` send the whole game with what has just happened, and the joiner plays up to five frames ahead of it. `PostHaste.cs` does too, but the joiner's own master is ahead by exactly what the host hasn't heard of yet: `Posts/Sim/Hands.cs`. In `BigAir.cs` the whole game is. `Pushover.cs` has too many coins for that: it sends a third of them each time, those that move first, and the joiner sees it all a moment later (`Push/Sim/Scene.cs`).
 **Spectators** get what Player 2's machine gets, and run the same code: `NetSession.Watching` is true there, and they send nothing. So a joiner that plays ahead or shows its own choices at once mustn't do that while watching (see `Hockey/Sim/Online.cs`, `Moonshadow.cs`), and `Make.PlayerName(p)` gives the right names.
 
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`). Floor War's go the same way.
@@ -1328,6 +1348,8 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Art/Wizard/` — its models, made in Blender: `ember.blend`, `frost.blend` (the wizards), `props.blend` (barrier, ice, spell pictures), `hall.blend`. To change one by hand, edit it, then run
   `blender -b Art/Wizard/ember.blend -P Art/Wizard/export.py`, which writes the FBX in `Assets/Resources/Wizard/`. `build.py` makes them from scratch, and says at the top how to bake the hall's light again.
 - `Scenarios/UntilSunrise.cs` — the night hunt, with `Graveyard.cs` (map, sunrise, bot navigation), `NightActors.cs` (survivor, monster), `NightTrap.cs`, `NightModels.cs` (every sculpted model; sent online as a number) and `NightScenery.cs` (everything you see of the graveyard; grown from a seed, so only the seed is sent)
+  `NightFilm.cs` + `Resources/NightFilm.*` turn the picture into an old film and print the words on it, and `NightHud.cs` says what they are: leader, title card, hearts, traps, "The End". Old film hardly sees red, so everything there is in greys and every light is white
+- `Tools/NightFrames/` — plays Until Sunrise up to a few moments and draws them, with its own code and shaders, for a look at it without Unity. `Mockups/UntilSunrise/` is where the look comes from
 - `Scenarios/Heist/` — Heist. `Sim/` is the game itself (no scene objects, 60 steps a second): `Museum.cs` (floor plan, walls, finding the way), `HeistSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
   `HeistState.cs` is one moment of it, from the simulation or the network; `HeistView.cs`, `HeistPeople.cs`, `HeistHud.cs`, `HeistSounds.cs` and `HeistAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Scenarios/Siege/` — Castle Siege. `Sim/` is the game itself (no scene objects, 60 steps a second): `Truss.cs` (what holds and what breaks), `Castle.cs`, `Battle*.cs` (rules, shots, troops), `Plot.cs` (what may be built, and whether it will hold), `Field.cs` (the four battlefields), `Rules.cs` (every number to tune), `Commander.cs` (bot).
@@ -1494,6 +1516,10 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Doodle/` — Draw the Line. `Sim/` is the game itself (no scene objects, 60 steps a second): `Game.cs` (running, drawing, rubbing out, turns, and its way to the other machine), `Sheets.cs` (what's printed, and what a stroke turns into), `Route.cs` (the way to the corner), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `DrawTheLine.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into what a player wants. `DoodleArt.cs` (what there is to see), `Ink.cs` (lines and shapes, all of it triangles), `DoodleView.cs` (puts them on the screen), `DoodleHud.cs`, `DoodleSounds.cs` and `DoodleAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Doodle/press.py`, `Tools/DoodlePress/` — plays it with two bots and makes pictures of that without Unity, and the menu's picture in `Resources/Doodle/`. `Mockups/DrawTheLine/` is the first version, in a browser
+- `Scenarios/Scrap/` — Spare Parts. `Sim/` is the game itself (no scene objects, 60 steps a second, 4 of physics in each): `Rules.cs` (all numbers), `Build.cs` (what can be built, what it weighs and how that is spread), `Robot.cs`, `Box.cs` (rounds, building, saws, pit), `Box.Physics.cs` (hulls, wheels, contacts), `Box.Weapons.cs`, `Box.Damage.cs` (plates in 64 squares, and what is behind them), `Brain.cs` (bot), `Litter.cs` (what has come off), `Online.cs`. Tested in `Tests/`.
+  `SpareParts.cs` ties it to the match and loads favorites (`Core/Den/Profile.cs` keeps them). `ScrapView.cs` (cameras, what happens), `ScrapRobot.cs` (robots, dents and holes), `ScrapPlace.cs` (hall and workshop), `ScrapShop.cs` (makes the meshes), `ScrapFx.cs` (sparks, smoke, fire), `ScrapHud.cs`, `ScrapSounds.cs` and `ScrapAudio.cs` turn it into picture and sound. The drivers are the kids of the living room: `Core/Den/Sim/Stance.Booth.cs`
+- `Art/Scrap/` + `Resources/Scrap/` — its props and crowd, from the Model-Storage repository, its shaders and the menu's picture. [How to change them](Art/Scrap/README.md)
+- `Tools/ScrapPress/` — lets two bots fight and makes pictures of any moment without Unity: the top of `press.js` says how
 - `Scenarios/Handoff/` — The Handoff. `Sim/` is the game itself (no scene objects): `Rules.cs` (points, times, how often it comes, what they can say), `Deal.cs` (what both of them do), `Brain.cs` (bot, and what it remembers), `Scene.cs` (who stands where, the cases, the camera), `Online.cs`.
   `Handoff.cs` ties it to the match; `BridgeView.cs` (what happens), `BridgeLook.cs` (models, materials, fog), `BridgeHud.cs`, `BridgeSounds.cs` and `BridgeAudio.cs` turn it into picture and sound. The players are the kids of the living room, in their own clothes: `Core/Den/Sim/Stance.Bridge.cs` has their poses. Tested in `Tests/`.
 - `Art/Handoff/` + `Resources/Handoff/` — its bridge, briefcase, moth and pictures, made in Blender by script, and their shaders. [How to change them](Art/Handoff/README.md)
@@ -2137,6 +2163,16 @@ All in `Scenarios/Doodle/Sim/Rules.cs`:
 - `WallDry`, `HoleDry` — how long until something counts. `WallLife`, `HoleLife`, `MudLife` — until it's gone
 
 The sheets are at the top of `Sheets.cs`. How good the bot is, running and drawing, is in `Brain.cs`.
+
+## Tune Spare Parts
+All in `Scenarios/Scrap/Sim/Rules.cs`:
+- `BuildSeconds`, `RebuildSeconds`, `FightSeconds`, `CountSeconds` — times
+- `Shapes`, `Drives`, `Weapons`, `Metals`, `Extras` — every part: weight, speed, grip, power, health
+- `MostMass`, `MostWalker`, `PlateStep` — how heavy a robot may be, and how much a step of armour weighs
+- `PartHealth`, `FrameHealth`, `Shock`, `ToFrame`, `Bolts` — how much a robot takes. Higher `FrameHealth`: longer fights
+- `SawEvery`, `SawEnergy`, `PitLeft` — floor saws and pit
+
+The ready-made robots are `Presets` in `Build.cs`. After a change, run the test `AllAgainstAll`: it lets all of them fight each other and lists who wins.
 
 ## Tune The Handoff
 To try it at once: **Tools → 1v1 Arena → Next Round Is The Handoff** in Unity. Then all in `Scenarios/Handoff/Sim/Rules.cs`:

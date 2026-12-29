@@ -49,7 +49,7 @@ Shader "Arena/Night Stone"
             half3 bumpA, bumpB;
             float3 q = _Kind > 2.5 && _Kind < 3.5 ? float3(p.x, p.y * 0.16, p.z) * 1.7 : p; // wood grain runs upwards
             half4 broad = grain(q, side, n, 0.17, bumpA), close = grain(q, side, n, 0.9, bumpB);
-            half3 c = _Color.rgb * IN.color.rgb;
+            half3 c = IN.color.rgb; // painted for gamma colours: see the end
             half3 bump = bumpA * 0.9 + bumpB * 1.5;
             half gloss = _Glossiness, wall = saturate(1.0 - n.y * n.y * 2.0), damp = saturate(1.0 - p.y * 0.9);
 
@@ -97,7 +97,10 @@ Shader "Arena/Night Stone"
             }
 
             float3 bent = normalize(n - (bump - n * dot(bump, n)) * 1.1);
-            o.Albedo = c;
+            #ifndef UNITY_COLORSPACE_GAMMA
+            c = GammaToLinearSpace(c);
+            #endif
+            o.Albedo = c * _Color.rgb;
             o.Normal = normalize(float3(dot(tx, bent), dot(ty, bent), dot(n, bent)));
             o.Smoothness = gloss;
             o.Metallic = _Metallic;

@@ -1,4 +1,4 @@
-// The sky of Until Sunrise: stars, a moon with drifting clouds in front of it, and the sun coming up.
+// The sky of Until Sunrise, as a black and white film has it: stars, a moon with drifting clouds in front of it, and the sun coming up.
 // Drawn on any big mesh around the camera (see Graveyard). _Color carries how far the night is along:
 // red = 0..1, green = the remainder, so it survives being sent to the joiner in 8 bits a channel.
 Shader "Arena/Night Sky"
@@ -60,62 +60,45 @@ Shader "Arena/Night Sky"
                 // These two match Graveyard.MoonAt and Graveyard.SunAt.
                 float3 moon = normalize(float3(-0.814, 0.5 - dawn * 0.75, -0.296));
                 float3 sun = normalize(float3(1.0, lerp(-0.42, 0.24, dawn), 0.0));
-                float toMoon = dot(d, moon), toSun = dot(d, sun);
+                float toMoon = acos(clamp(dot(d, moon), -1.0, 1.0)), toSun = acos(clamp(dot(d, sun), -1.0, 1.0));
+                float veil = saturate(1.0 - dawn * 1.25);
 
-                // The fog's own colour along the horizon, so the graveyard melts into it.
-                float3 low = unity_FogColor.rgb;
-                float3 mid = lerp(float3(0.05, 0.075, 0.14), float3(0.86, 0.42, 0.34), late);
-                float3 top = lerp(float3(0.012, 0.018, 0.045), float3(0.25, 0.3, 0.52), late);
-                float3 col = lerp(low, mid, smoothstep(0.0, 0.2, h));
-                col = lerp(col, top, smoothstep(0.12, 0.75, h));
-
-                // The horizon catches fire well before the sun clears it.
-                float glow = pow(saturate(toSun * 0.5 + 0.5), 6.0) * smoothstep(0.05, 0.9, dawn);
-                col += glow * float3(1.0, 0.42, 0.14) * exp(-h * 5.0) * 0.9;
-                col += pow(saturate(toSun), 90.0) * float3(1.0, 0.7, 0.35) * dawn * 0.8;
+                // A painted cloth with a lamp behind it. All of this is light: 1 is white.
+                float clear = lerp(0.016, 0.16, late) + 0.13 * exp(-toMoon * 5.0) * veil + 0.42 * exp(-toSun * 2.2) * smoothstep(0.05, 0.9, dawn);
 
                 // Stars: one to a cell, twinkling, fading as the light comes.
                 float3 q = d * 95.0, cell = floor(q);
                 float seed = hash(cell);
                 float3 at = 0.5 + 0.3 * (float3(hash(cell + 7.0), hash(cell + 19.0), hash(cell + 31.0)) * 2.0 - 1.0);
-                float star = saturate(1.0 - length(frac(q) - at) * 9.0) * step(0.93, seed);
+                float star = saturate(1.0 - length(frac(q) - at) * 7.0) * step(0.95, seed);
                 star *= 0.55 + 0.45 * sin(_Time.y * (1.0 + seed * 3.0) + seed * 400.0);
                 star *= smoothstep(0.05, 0.4, h) * saturate(1.0 - dawn * 2.2);
-                float3 stars = star * lerp(float3(0.7, 0.85, 1.0), float3(1.0, 0.86, 0.7), frac(seed * 57.0)) * 1.6;
 
-                // The moon: a grey-blotched disc, shine a little unevenly.
+                // The moon: too bright for the film, with a few seas that just show.
                 float3 side = normalize(cross(float3(0.0, 1.0, 0.0), moon));
-                float2 face = float2(dot(d, side), dot(d, cross(moon, side))) / 0.105;
-                float r = length(face);
-                float seas = tex2Dlod(_NightNoise, float4(face * 0.17 + 0.3, 0.0, 0.0)).r;
-                float disc = smoothstep(1.0, 0.955, r) * step(0.0, toMoon);
-                float3 pale = lerp(float3(1.0, 0.97, 0.88), float3(1.0, 0.55, 0.32), smoothstep(0.1, 0.8, dawn));
-                seas = seas * 0.72 + tex2Dlod(_NightNoise, float4(face * 0.52 + 0.1, 0.0, 0.0)).r * 0.28;
-                float3 surface = pale * lerp(0.36, 0.82, smoothstep(0.4, 0.58, seas)) * (1.0 - 0.35 * r * r);
-                float veil = saturate(1.0 - dawn * 1.25);
-                float3 halo = pale * (pow(saturate(toMoon), 220.0) * 0.5 + pow(saturate(toMoon), 26.0) * 0.2) * veil;
+                float2 face = float2(dot(d, side), dot(d, cross(moon, side))) / 0.135;
+                float seas = tex2Dlod(_NightNoise, float4(face * 0.17 + 0.3, 0.0, 0.0)).r * 0.72 + tex2Dlod(_NightNoise, float4(face * 0.52 + 0.1, 0.0, 0.0)).r * 0.28;
+                float disc = smoothstep(1.0, 0.96, length(face)) * step(toMoon, 1.0);
+                float surface = lerp(0.7, 1.25, smoothstep(0.4, 0.58, seas)) * lerp(1.0, 0.3, smoothstep(0.1, 0.8, dawn));
 
-                // Clouds, thinner towards the moon's own light, with bright rims.
+                // Clouds, lit through by whatever stands behind them, with bright rims.
                 float2 uv = d.xz / (h + 0.22) * 1.35;
-                float c = cover(uv);
-                float cloud = smoothstep(0.47, 0.7, c) * smoothstep(0.015, 0.16, h);
-                float rim = saturate((c - cover(uv + (moon.xz - d.xz) * 0.22)) * 6.0 + 0.35);
-                float3 shine = float3(0.05, 0.065, 0.1) + pale * rim * (0.05 + 0.6 * pow(saturate(toMoon), 9.0)) * veil;
-                float under = saturate((c - cover(uv + (sun.xz - d.xz) * 0.16)) * 6.0 + 0.4);
-                float3 burning = lerp(float3(0.42, 0.2, 0.28), float3(1.15, 0.56, 0.3), under * (0.4 + 0.6 * saturate(toSun * 0.6 + 0.4)));
-                shine = lerp(shine, burning, smoothstep(0.0, 0.75, dawn));
+                float c = cover(uv), cloud = smoothstep(0.42, 0.66, c) * smoothstep(0.0, 0.14, h);
+                float rim = saturate((c - cover(uv + (moon.xz - d.xz) * 0.22)) * 6.0 + 0.35), under = saturate((c - cover(uv + (sun.xz - d.xz) * 0.16)) * 6.0 + 0.4);
+                float shine = 0.045 + (0.05 + 0.34 * exp(-toMoon * 2.0)) * (0.45 + 0.75 * rim) * veil + (0.10 + 0.75 * under * exp(-toSun * 1.3)) * smoothstep(0.0, 0.75, dawn);
 
-                col += stars * (1.0 - disc);
-                col += halo;
-                col = lerp(col, surface, disc * smoothstep(-0.02, 0.05, d.y) * lerp(1.0, 0.55, dawn));
-                col = lerp(col, shine, cloud * lerp(0.9, 0.42, disc));
-
+                float light = lerp(clear + star * 0.8 * (1.0 - disc), surface, disc * smoothstep(-0.02, 0.05, d.y));
+                light = lerp(light, shine, cloud * lerp(0.92, 0.16, disc));
                 // The sun itself, too bright to look at.
-                float ball = smoothstep(0.9968, 0.9976, toSun) * smoothstep(-0.01, 0.01, d.y);
-                col = lerp(col, float3(1.6, 1.25, 0.8), ball * (1.0 - cloud * 0.4));
-                #ifndef UNITY_COLORSPACE_GAMMA
-                col = GammaToLinearSpace(col);
+                light = lerp(light, 2.4, smoothstep(0.082, 0.070, toSun) * smoothstep(-0.01, 0.01, d.y) * (1.0 - cloud * 0.3));
+
+                // The fog's own colour along the horizon, so the graveyard melts into it.
+                float behind = exp(-toMoon * 2.0) * veil + 0.7 * exp(-toSun * 2.0) * late;
+                #ifdef UNITY_COLORSPACE_GAMMA
+                light = pow(max(light, 0.0), 1.0 / 2.2);
+                behind *= 0.45;
                 #endif
+                float3 col = lerp(unity_FogColor.rgb * (1.0 + 1.2 * behind), light.xxx, smoothstep(0.0, 0.24, h));
                 return float4(col, 1.0);
             }
             ENDCG
