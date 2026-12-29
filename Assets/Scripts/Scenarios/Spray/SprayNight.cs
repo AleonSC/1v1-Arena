@@ -44,11 +44,11 @@ public sealed class SprayNight
         Put(parent, "Sky", sky, Look("Sky", grid));
 
         var land = new Shape();
-        land.Box(middle + Vector3.down * 0.7f, new Vector3(1700f, 1f, 1700f), new Color(1f, 0f, 0f));
-        for (int i = 0; i < 70; i++) // billows, smaller close in so they don't swallow the buildings
+        land.Box(middle + Vector3.down * 0.5f, new Vector3(1700f, 1f, 1700f), new Color(1f, 0f, 0f));
+        for (int i = 0; i < 70; i++) // billows, lower close in to stay under the net
         {
             float a = i * 2.399963f, d = 6f + 200f * Mathf.Sqrt((i + 0.5f) / 70f), s = Range(4f, 8f) + d * 0.16f;
-            land.Ball(middle + new Vector3(Mathf.Cos(a) * d, -0.7f, Mathf.Sin(a) * d), new Vector3(s, 1f + d * 0.03f, s * Range(0.7f, 1f)), 28, 14, new Color(1f, Range(0f, 1f), 0f));
+            land.Ball(middle + new Vector3(Mathf.Cos(a) * d, -0.7f, Mathf.Sin(a) * d), new Vector3(s, 1.1f + Mathf.Max(0f, d - 46f) * 0.04f, s * Range(0.7f, 1f)), 28, 14, new Color(1f, Range(0f, 1f), 0f));
         }
         for (int i = 0; i < 34; i++)
         {

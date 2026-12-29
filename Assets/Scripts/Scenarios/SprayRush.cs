@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// First-person parkour over voxel rooftops above the mist, at midnight. Click a block to spray it your colour, which glows and
+/// First-person parkour over voxel rooftops at midnight, with a net below that throws you back up. Click a block to spray it your colour, which glows and
 /// lights up everything near it; a block belongs to whoever painted it last. Most blocks when the time runs out wins.
 /// The rooftops come from SprayMap, movement from SprayRunner, the view and can from SprayPlayer, the colours from SprayNight.
 /// </summary>
@@ -20,6 +20,7 @@ public class SprayRush : Scenario
             ("Climb", "Jump at a ledge. Hold jump to go higher."),
             ("Wall run", "Jump along a wall, then jump again to kick off."),
             ("Yellow pads", "They launch you into the air."),
+            ("The net", "Jump off a roof: it throws you back up. Paint the walls on the way."),
         },
         Controls = new[]
         {
@@ -54,7 +55,6 @@ public class SprayRush : Scenario
             players[p].Init(this, map, view, p);
         }
         bot = new SprayBot(map, players[1].Runner, 1, Random.Range(0, int.MaxValue));
-        players[1].Respawned = bot.Lost;
     }
 
     // ---------------------------------------------------------------- round logic
@@ -68,9 +68,9 @@ public class SprayRush : Scenario
     public override FpsInput BotFps(int p) => bot.Think(players[p].Eye, players[p].Yaw, players[p].Pitch, Time.deltaTime);
 
     // ---------------------------------------------------------------- HUD
-    // Per player: blocks, what the crosshair is on (SprayPlayer.Aim), hit marker, was it stolen, lost in the mist after a fall.
+    // Per player: blocks, what the crosshair is on (SprayPlayer.Aim), hit marker, was it stolen.
     // Then: seconds left, round over.
-    const int HudStride = 5;
+    const int HudStride = 4;
 
     public override float[] HudData()
     {
@@ -79,7 +79,7 @@ public class SprayRush : Scenario
         {
             var p = players[i];
             int o = i * HudStride;
-            d[o] = map.Grid.Painted[i]; d[o + 1] = (float)p.Aiming; d[o + 2] = p.HitMark; d[o + 3] = p.Stole ? 1f : 0f; d[o + 4] = p.Fallen;
+            d[o] = map.Grid.Painted[i]; d[o + 1] = (float)p.Aiming; d[o + 2] = p.HitMark; d[o + 3] = p.Stole ? 1f : 0f;
         }
         d[HudStride * 2] = IsPlaying ? TimeLeft : TimeLimit;
         d[HudStride * 2 + 1] = HasResult ? 1f : 0f;
@@ -104,7 +104,6 @@ public class SprayRush : Scenario
 
             DrawCrosshair(ctr, (SprayPlayer.Aim)(int)d[o + 1], i);
             UI.HitMarker(ctr, d[o + 2], d[o + 3]); // gold when it was the rival's
-            if (d[o + 4] > 0f) UI.Fill(half, UI.Alpha(SprayNight.Mist, d[o + 4]));
         }
         if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3, 0, 6, h), new Color(0.02f, 0.02f, 0.03f, 1f));
 

@@ -11,7 +11,7 @@ public class SprayPlayer : MonoBehaviour
 
     /// <summary>How far paint reaches.</summary>
     public const float Range = 6.5f;
-    const float SprayInterval = 0.09f, MaxPitch = 88f, EyeHeight = 1.55f, FallTime = 1.1f, WallTilt = 11f;
+    const float SprayInterval = 0.09f, MaxPitch = 88f, EyeHeight = 1.55f, WallTilt = 11f;
     static readonly Color Hoodie = Make.Hex("#3a3560"), Trousers = Make.Hex("#262244"), Glove = Make.Hex("#4a4470"), Steel = Make.Hex("#4a4a66");
 
     public int Index { get; private set; }
@@ -24,10 +24,6 @@ public class SprayPlayer : MonoBehaviour
     public float HitMark { get; private set; }
     /// <summary>The last block painted was taken from the rival.</summary>
     public bool Stole { get; private set; }
-    /// <summary>0..1: how far the mist has closed in after a fall.</summary>
-    public float Fallen => fall <= 0f ? 0f : Mathf.Clamp01((FallTime - fall) / 0.45f);
-    /// <summary>Raised when put back after a fall.</summary>
-    public System.Action Respawned;
 
     SprayRush scenario;
     SprayMap map;
@@ -36,8 +32,7 @@ public class SprayPlayer : MonoBehaviour
     Transform body, legL, legR, armL, armR, can, nozzle, frame;
     Light glow;
     Color paint, line;
-    Vector3 safe;
-    float fall, safeTimer, cooldown, queued, squirt, dip, tilt, stride, landTimer;
+    float cooldown, queued, squirt, dip, tilt, stride, landTimer;
     bool fireHeld;
     Aim framed;
 
@@ -47,8 +42,7 @@ public class SprayPlayer : MonoBehaviour
         paint = SprayNight.Paint[index];
         line = Color.Lerp(paint, Color.white, 0.62f);
         Runner = new SprayRunner(m.Grid, m.Spawns[index]);
-        safe = m.Spawns[index];
-        var middle = new Vector3(SprayMap.Size * 0.5f, 0, SprayMap.Size * 0.5f) - safe;
+        var middle = new Vector3(SprayMap.Size * 0.5f, 0, SprayMap.Size * 0.5f) - m.Spawns[index];
         Yaw = Mathf.Atan2(middle.x, middle.z) * Mathf.Rad2Deg;
         BuildView();
         BuildBody();
@@ -201,19 +195,7 @@ public class SprayPlayer : MonoBehaviour
         Yaw = Mathf.Repeat(Yaw + input.Look.x, 360f);
         Pitch = Mathf.Clamp(Pitch + input.Look.y, -MaxPitch, MaxPitch);
 
-        if (fall > 0f)
-        {
-            fall -= dt;
-            input = default;
-            if (fall <= 0f) { Runner.Place(safe); dip = 0.25f; Respawned?.Invoke(); }
-        }
-        else
-        {
-            React(Runner.Step(input, Yaw, dt));
-            RememberSafe(dt);
-            if (Runner.Feet.y < SprayMap.CloudTop) FallIn();
-        }
-
+        React(Runner.Step(input, Yaw, dt));
         Pose(dt, input.Look);
         Spray(input, dt); // after the camera has moved, so paint lands exactly under the crosshair
     }
@@ -235,6 +217,13 @@ public class SprayPlayer : MonoBehaviour
             Sfx.Play(Sound.Spring, 0.6f);
             Fx.Shockwave(scenario.transform, feet + Vector3.up * 0.05f, UI.Alpha(SprayNight.Pad, 0.6f), 0.3f, 1.4f);
         }
+        if ((did & SprayRunner.Did.Net) != 0)
+        {
+            Sfx.Play(Sound.Spring, 0.8f, 0.7f);
+            view.Net.Dent(Index, feet);
+            Fx.Shockwave(scenario.transform, new Vector3(feet.x, SprayNet.Height(feet.x, feet.z) + 0.1f, feet.z), UI.Alpha(SprayNight.Pad, 0.2f), 0.4f, 2.6f, 0.4f);
+            Fx.Burst(scenario.transform, feet, SprayNight.Mist, 10, 5f, 0.12f, 0.6f, 8f);
+        }
         if ((did & SprayRunner.Did.Land) != 0 && landTimer <= 0f)
         {
             landTimer = 0.2f;
@@ -242,22 +231,6 @@ public class SprayPlayer : MonoBehaviour
             Sfx.Play(Sound.Land, Mathf.Clamp01(Runner.Impact / 25f));
             if (Runner.Impact > 12f) Fx.Burst(scenario.transform, feet, SprayNight.Mist, 8, 3.5f, 0.1f, 0.4f, 8f);
         }
-    }
-
-    /// <summary>Note a place to come back to after a fall: the last block we properly stood on.</summary>
-    void RememberSafe(float dt)
-    {
-        safeTimer = Runner.Grounded ? safeTimer + dt : 0f;
-        if (safeTimer < 0.12f) return;
-        int spot = map.Nav.SpotUnder(Runner.Feet);
-        if (spot >= 0 && Mathf.Abs(map.Nav.Spots[spot].y - Runner.Feet.y) < 0.1f) safe = map.Nav.Spots[spot];
-    }
-
-    void FallIn()
-    {
-        fall = FallTime;
-        Sfx.Play(Sound.Dash, 0.6f, 0.6f);
-        Fx.Burst(scenario.transform, Runner.Feet + Vector3.up * 0.4f, SprayNight.Mist, 14, 6f, 0.4f, 0.8f, 6f);
     }
 
     void Pose(float dt, Vector2 look)
@@ -304,14 +277,14 @@ public class SprayPlayer : MonoBehaviour
         var from = cam.transform.position;
         var dir = cam.transform.forward;
         bool hit = map.Grid.Raycast(from, dir, Range, out var at);
-        Aiming = !hit || fall > 0f ? Aim.Nothing : AimAt(at.Index);
+        Aiming = !hit ? Aim.Nothing : AimAt(at.Index);
         ShowFrame(at);
 
         // A quick click between two sprays still counts.
         queued = !scenario.IsPlaying ? 0f : input.Fire && !fireHeld ? SprayInterval : queued - dt;
         fireHeld = input.Fire;
         cooldown -= dt;
-        if (!input.Fire && queued <= 0f || cooldown > 0f || fall > 0f) return;
+        if (!input.Fire && queued <= 0f || cooldown > 0f) return;
         cooldown = SprayInterval;
         queued = 0f;
         squirt = 1f;

@@ -120,7 +120,7 @@ public class VoxelGrid
 }
 
 /// <summary>
-/// Draws a VoxelGrid at night, with everything around it (SprayNight): one mesh per 16x16 column of blocks that never changes. What is
+/// Draws a VoxelGrid at night, with everything around it (SprayNight) and the net below it (SprayNet): one mesh per 16x16 column of blocks that never changes. What is
 /// painted, and the light it gives (SprayGlow), goes to Resources/Spray/Town.shader in small 3D textures with a pixel for each block, which
 /// draws the rest. The online Mirror sends the grid itself.
 /// </summary>
@@ -135,6 +135,7 @@ public class VoxelView : MonoBehaviour
 
     public VoxelGrid Grid { get; private set; }
     public SprayGlow Glow { get; private set; }
+    public SprayNet Net { get; private set; }
 
     readonly List<Object> made = new List<Object>(); // Unity won't clean these up by itself
     readonly Texture3D[] lights = new Texture3D[2];
@@ -153,6 +154,7 @@ public class VoxelView : MonoBehaviour
         material = SprayNight.Look("Town", grid);
         made.Add(material);
         var around = night.Show(transform, grid);
+        Net = new SprayNet(transform, grid);
 
         town = Pixels("Town", GraphicsFormat.R8_UNorm, FilterMode.Point);
         var open = Pixels("Open", GraphicsFormat.R8G8_UNorm, FilterMode.Bilinear);
@@ -160,7 +162,7 @@ public class VoxelView : MonoBehaviour
         open.Apply(false);
         for (int p = 0; p < 2; p++) lights[p] = Pixels("Light", GraphicsFormat.R16G16B16A16_SFloat, FilterMode.Bilinear);
         material.SetTexture("_SprayCells", town);
-        foreach (var m in new[] { material, around })
+        foreach (var m in new[] { material, around, Net.Material })
         {
             m.SetTexture("_SprayOpen", open);
             m.SetTexture("_SprayRed", lights[0]);
@@ -183,6 +185,7 @@ public class VoxelView : MonoBehaviour
     /// <summary>Send off what has been painted once per frame, however many blocks changed.</summary>
     void LateUpdate()
     {
+        Net?.Tick(Time.deltaTime);
         if (!repainted) return;
         repainted = false;
         town.SetPixelData(Grid.Cells, 0);
@@ -203,7 +206,9 @@ public class VoxelView : MonoBehaviour
         foreach (var o in made) Destroy(o);
         made.Clear();
         night?.Drop();
+        Net?.Drop();
         night = null;
+        Net = null;
         repainted = false;
     }
 
@@ -281,6 +286,7 @@ public class VoxelView : MonoBehaviour
     {
         w.Write((byte)Grid.W); w.Write((byte)Grid.H); w.Write((byte)Grid.D);
         w.Write(Grid.Cells); // mostly runs of the same byte: snapshots are compressed
+        Net.Write(w);
     }
 
     public void Read(BinaryReader r)
@@ -294,13 +300,13 @@ public class VoxelView : MonoBehaviour
             var grid = new VoxelGrid(w, h, d);
             System.Array.Copy(cells, grid.Cells, cells.Length);
             Show(grid);
-            return;
         }
-        for (int i = 0; i < cells.Length; i++)
+        for (int i = 0; same && i < cells.Length; i++)
         {
             if (cells[i] == Grid.Cells[i]) continue;
             Grid.Cells[i] = cells[i];
             Repaint(i);
         }
+        Net.Read(r);
     }
 }
