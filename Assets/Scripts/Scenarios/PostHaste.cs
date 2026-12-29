@@ -37,7 +37,7 @@ public class PostHaste : Scenario
             new Briefing.Binding("Dodge", "", "[Left stick]"),
             new Briefing.Binding("Keyboard only: hold " + Controls.Say("Space") + " to turn blocks into dodges", "[Space]", ""),
             new Briefing.Binding("Fake out: add another attack", "Hold [Left Shift]", "Hold [RT]"),
-            new Briefing.Binding("Test jab: add a punch", "[Space] + [Left Shift]", "Hold [LT]"),
+            new Briefing.Binding("Test jab: add a punch", "", "Hold [LT]"),
         },
         Moves = new[]
         {
@@ -49,6 +49,7 @@ public class PostHaste : Scenario
             new Briefing.Binding("Clinch", "[Left] + [Right]", "Press [Right stick]"),
             new Briefing.Binding("Leg catch", "Block a kick, then [Left] or [Right]", "Block a kick, then [X] or [B]"),
             new Briefing.Binding("Fake out", "Hold [Shift] + two attacks", "Hold [RT] + two attacks"),
+            new Briefing.Binding("Test jab", "Hold [Space] + [Shift] then [Left] or [Right]", "Hold [LT] then [X] or [B]"),
         },
     };
     public override int WinsNeeded => 2;
