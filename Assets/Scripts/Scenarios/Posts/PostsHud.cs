@@ -15,7 +15,7 @@ namespace Posts
         static readonly int[] told = new int[8];
         const int Punch = 1, Dodge = 2, Block = 4, Hook = 8, Kick = 16, Test = 32, Fake = 64, Combo = 128, Upper = 256, Fly = 512, Clinch = 1024, Foot = 2048;
         const int DuckHooks = 0, HopKicks = 1, AimBlocks = 2, Full = 3, LeanUppers = 4, DuckFlying = 5, BreakFree = 6, CatchLegs = 7, Often = 3;
-        static readonly string[] lessons = { "Hooks swing wide: duck", "Hop over kicks, or lift the foot on that side", "Block towards the blow", null, "Uppercuts come up under a duck and a high block: lean", "Duck under a superman punch", "Held? Both punches at once break you free", "Blocked a kick? Punch at once: you catch the leg" };
+        static readonly string[] lessons = { "Hooks swing wide: duck", "Hop over kicks, or dodge up and away from them", "Block towards the blow", null, "Uppercuts come up under a duck and a high block: lean", "Duck under a superman punch", "Held? Both punches at once break you free", "Blocked a kick? Punch at once: you catch the leg" };
 
         readonly float[] trick = new float[2], ready = { 99f, 99f };
         readonly float[] shown = new float[2], shakes = new float[2], since = { 99f, 99f }, lessonSince = { 99f, 99f };
@@ -226,7 +226,7 @@ namespace Posts
             if ((d & Block) == 0) return "Block with " + Key("W A S D", "the right stick") + ": push to where it comes from";
             if ((d & Hook) == 0) return f.Loaded == 1 ? "Now " + x + " or " + b : Arrow("Up", "Y") + ", then a punch: a hook";
             if ((d & Kick) == 0) return f.Loaded == 2 ? "Now " + x + " or " + b : Arrow("Down", "A") + ", then a punch: a kick";
-            if ((d & Foot) == 0) return Key("Space and W + A, or W + D: lift", "Left stick up and to a side: lift") + " that foot over a kick";
+            if ((d & Foot) == 0) return Key("Space and W + A, or W + D: lift", "Left stick up and to a side: lift") + " the other foot over a kick";
             if ((d & Combo) == 0) return "When a jab lands, jab twice more: they come faster";
             if ((d & Upper) == 0) return "Duck, then " + x + " or " + b + ": an uppercut";
             if ((d & Fly) == 0) return "Hop, then " + x + " or " + b + ": a superman punch";

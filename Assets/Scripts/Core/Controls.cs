@@ -224,8 +224,8 @@ public struct PointerEvent
 ///   Gamepad:  right stick points, left stick steps and raises the hand, LT (or LB) shield, RT (or RB, A) lunge
 ///
 /// Post Haste uses Controls.LocalFists():
-///   W A S D block, or with Space held dodge and hop (W and A or D: lift that foot), left and right arrow punch, up or down arrow before it for a hook or a kick, Left Shift fake out
-///   Gamepad:  right stick blocks, left stick dodges and hops (up and to a side: lifts that foot), X and B punch, Y and A before it, RT (or RB) fake out, LT (or LB) and a punch: a test jab
+///   W A S D block, or with Space held dodge and hop (W and A or D: lift the other foot), left and right arrow punch, up or down arrow before it for a hook or a kick, Left Shift fake out
+///   Gamepad:  right stick blocks, left stick dodges and hops (up and to a side: lifts the other foot), X and B punch, Y and A before it, RT (or RB) fake out, LT (or LB) and a punch: a test jab
 ///   Keys: the dodge and the fake out key together, and a punch: a test jab
 ///   Both punches at once: a clinch. The right stick pressed is both, as one thumb can't do X and B
 ///
