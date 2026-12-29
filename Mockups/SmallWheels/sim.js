@@ -8,11 +8,11 @@ const Rules = {
   Off: .95, Step: .45, Ledge: .8, // off the course: how long until the checkpoint; how high a step a wheel climbs, and a jump that's just short
   Cruise: 9.5, Sprint: 12.5, Slow: 3, Push: 8, Brake: 15, Drag: .5, Hard: 14.5, HardPush: 14, Turn: 175, FastTurn: 105, Gravity: 11, Climb: .55,
   Hop: 4.9, Pop: 1.9, Charge: .4, PopLasts: .22, Glued: .3,
-  Spin: 430, Flip: 400, Settle: 9, Lead: .13, FlipSlack: 52, SpinSlack: 58, Sloppy: 30,
+  Turn180: .5, SpinSlack: 58, Sloppy: 30, // a half turn in the air takes so long, once begun
   Kick: .42, Shove: .5, Slack: .84, Reach: .2, Waits: .3, Mix: .75, // Mix: this far into one trick the other still joins it
   Near: .8, Below: .45, Above: .55, GrindSpeed: 7.5, OffRail: 2.6, OffHop: 5.4,
   Manual: 1.8, ManualLink: 1,
-  P: { Half: 100, Over: 500, Kick: 200, Shove: 180, Tre: 600, Grab: 100, GrabSec: 350, Grind: 100, GrindSec: 260, Air: 150, Manual: 80, ManualSec: 200 },
+  P: { Half: 200, Kick: 200, Shove: 180, Tre: 600, Grab: 100, GrabSec: 350, Grind: 100, GrindSec: 260, Air: 150, Manual: 80, ManualSec: 200 },
   AirFrom: 1.1, Link: 1.5, MostTimes: 8, Stale: .4, Stalest: .3, Steal: 2, // tricks off a spot in the rival's colour: times this
   Down: 1.7, Safe: 3, Touch: 1.1, TouchHigh: 1.6, Faster: 1.2, Taken: .5,
 };
@@ -118,8 +118,8 @@ class Game {
     this.owner = Spots.map(() => -1); // whose colour each spot wears
     this.r = [0, 1].map(p => { return {
       state: 'ride', pos: V(p ? -44.8 : -49.2, 24, -35), vel: V(), yaw: 0, speed: 0, far: 0, back: Tops[0], done: false, took: 0, extra: 0, uses: {}, places: {}, held: None, crouch: 0, pop: 0, popLeft: 0, swing: 0,
-      airTime: 0, airLong: 0, fromAhead: V(0, 0, 1), fromUp: V(0, 1, 0), toAhead: V(0, 0, 1), toUp: V(0, 1, 0), wall: false, free: true, turn: 1,
-      spin: 0, spinV: 0, flip: 0, flipV: 0, kick: -1, shove: -1, kicks: 0, shoves: 0, mixes: 0, mixing: false, stretch: 0, grabbing: false, grabs: 0, askKick: 0, askShove: 0, from: -1,
+      airTime: 0, airLong: 0, fromAhead: V(0, 0, 1), fromUp: V(0, 1, 0), toAhead: V(0, 0, 1), toUp: V(0, 1, 0), wall: false, half: -1, halfWay: 1, halved: false, free: true,
+      spin: 0, kick: -1, shove: -1, kicks: 0, shoves: 0, mixes: 0, mixing: false, stretch: 0, grabbing: false, grabs: 0, askKick: 0, askShove: 0, from: -1,
       rail: 0, railAt: 0, railWay: 1, railTime: 0, noRail: 0, manual: 0, manualLeft: 0, onTwo: false,
       score: 0, best: 0, times: 0, pot: 0, linkLeft: 0, linking: false, kinds: new Set(), old: [], spots: new Set(), downFor: 0, safe: 9, falls: 0 }; });
   }
@@ -228,20 +228,21 @@ class Game {
     r.airLong = f.time; r.toUp = Park.normal(f.to.x, f.to.z);
     const down = add(f.how, r.toUp, -dot(f.how, r.toUp));
     r.toAhead = len(down) > .22 ? unit(down) : along(r.yaw, r.toUp);
-    r.spin = r.spinV = r.flip = r.flipV = r.swing = 0;
+    r.spin = r.swing = 0; r.half = -1; r.halved = false;
     r.kick = r.shove = -1; r.kicks = r.shoves = r.mixes = r.stretch = r.grabs = 0; r.mixing = r.grabbing = false;
-    r.free = abs(r.held.y) < .35;
+    r.free = abs(r.held.x) < .35; // still steering from the ground: that's no half turn yet
     if (r.popLeft > 0) r.crouch = 0;
     r.popLeft = 0; r.linking = false;
     this.say('launch', p, { long: r.airLong, steal: this.stealing(p, r.from) });
   }
   stealing(p, spot) { return spot >= 0 && this.owner[spot] === 1 - p; }
 
+  /** The hand stays over the board. All it can do is one half turn a jump, which runs by itself once begun; the rest is up to the fingers. */
   hands(p) {
-    const r = this.r[p], m = r.held, dt = Rules.Dt, wide = abs(m.x), tall = abs(m.y);
-    if (tall < .35) r.free = true;
-    whirl(r, 'spin', (wide > .35 && wide > tall * .55 && r.airTime > .1 ? m.x : 0) * Rules.Spin, 180, Rules.Spin, dt);
-    whirl(r, 'flip', (r.free && tall > .35 && tall > wide * .55 ? -m.y : 0) * Rules.Flip, 360, Rules.Flip, dt);
+    const r = this.r[p], m = r.held, dt = Rules.Dt;
+    if (abs(m.x) < .35) r.free = true;
+    else if (r.free && !r.halved && r.airLong - r.airTime > Rules.Turn180 * Rules.Slack + .05) { r.half = 0; r.halfWay = sign(m.x); r.halved = true; this.say('half', p); }
+    if (r.half >= 0) { r.half = min(Rules.Turn180, r.half + dt); const t = r.half / Rules.Turn180; r.spin = r.halfWay * 180 * t * t * (3 - 2 * t); if (t >= 1) r.half = -1; }
     // Kick and shove run side by side: both at once is a tre flip
     for (const [k, n, long] of [['kick', 'kicks', Rules.Kick], ['shove', 'shoves', Rules.Shove]])
       if (r[k] >= 0 && (r[k] += dt) >= long) { r[k] = -1; r[n]++; }
@@ -316,16 +317,15 @@ class Game {
     const r = this.r[p], k = sloppy ? .5 : 1, P = Rules.P;
     if (r.kick >= Rules.Kick * Rules.Slack) r.kicks++;
     if (r.shove >= Rules.Shove * Rules.Slack) r.shoves++;
-    const halves = abs(round(r.spin / 180)), flips = round(r.flip / 360), over = abs(flips), tre = min(r.mixes, r.kicks, r.shoves), kicks = r.kicks - tre, shoves = r.shoves - tre;
-    if (over || halves || r.kicks || r.shoves || r.grabs > 0) { r.uses[r.from] = (r.uses[r.from] || 0) + 1; if (r.uses[r.from] > Rules.Uses) return this.say('used', p, { spot: r.from }); }
+    const halves = abs(round(r.spin / 180)), tre = min(r.mixes, r.kicks, r.shoves), kicks = r.kicks - tre, shoves = r.shoves - tre;
+    if (halves || r.kicks || r.shoves || r.grabs > 0) { r.uses[r.from] = (r.uses[r.from] || 0) + 1; if (r.uses[r.from] > Rules.Uses) return this.say('used', p, { spot: r.from }); }
     const a = (kind, pts, n = 0) => this.add(p, kind, pts * k, r.from, n);
-    if (over) a(over > 1 ? 'Double flip' : flips > 0 ? 'Backflip' : 'Frontflip', P.Over * over * (1 + .35 * (over - 1)));
-    if (halves) a('Spin ' + min(halves, 6) * 180, P.Half * halves * (1 + .2 * (halves - 1)));
+    if (halves) a('180', P.Half);
     if (tre) a('Tre flip', P.Tre * tre, tre);
     if (kicks) a('Kickflip', P.Kick * kicks * (1 + .25 * (kicks - 1)), kicks);
     if (shoves) a('Shove-it', P.Shove * shoves * (1 + .25 * (shoves - 1)), shoves);
     if (r.grabs > 0) a('Grab', P.Grab + P.GrabSec * r.grabs);
-    if (r.airTime > Rules.AirFrom && (over || halves || r.kicks || r.shoves || r.grabs > 0)) a('Air', P.Air * r.airTime);
+    if (r.airTime > Rules.AirFrom && (halves || r.kicks || r.shoves || r.grabs > 0)) a('Air', P.Air * r.airTime);
   }
   fresh(r, kind) { return max(Rules.Stalest, 1 / (1 + Rules.Stale * r.old.filter(o => o === kind).length)); }
   add(p, kind, points, spot, n = 0) {
@@ -365,7 +365,7 @@ class Game {
   }
   again(r) {
     const [x, z, yaw] = r.back.back;
-    Object.assign(r, { state: 'ride', pos: V(x, Park.height(x, z), z), yaw, speed: 6, swing: 0, spin: 0, flip: 0, safe: Rules.Safe }); r.vel = mul(along(yaw, V(0, 1, 0)), 6); r.far = Park.along(r.pos, r.far);
+    Object.assign(r, { state: 'ride', pos: V(x, Park.height(x, z), z), yaw, speed: 6, swing: 0, spin: 0, safe: Rules.Safe }); r.vel = mul(along(yaw, V(0, 1, 0)), 6); r.far = Park.along(r.pos, r.far);
   }
   tumble(r, dt) {
     r.vel.y -= Rules.Gravity * dt;
@@ -380,7 +380,7 @@ class Game {
     if (Park.height(r.pos.x, r.pos.z) < .3) return this.again(r);
     const to = Park.way(Park.along(r.pos, r.far) + 6); // facing the way on
     r.yaw = yawOf(add(to, r.pos, -1)); r.pos.y = Park.height(r.pos.x, r.pos.z);
-    r.state = 'ride'; r.speed = 5; r.vel = mul(along(r.yaw, Park.normal(r.pos.x, r.pos.z)), 5); r.swing = r.spin = r.flip = 0; r.safe = Rules.Safe;
+    r.state = 'ride'; r.speed = 5; r.vel = mul(along(r.yaw, Park.normal(r.pos.x, r.pos.z)), 5); r.swing = r.spin = 0; r.safe = Rules.Safe;
   }
   touch() {
     const [a, b] = this.r;
@@ -408,22 +408,12 @@ function flight(from, how) {
   while (t < 6) { move(at, v, d); t += d; if (v.y < 4 && at.y <= Park.height(at.x, at.z)) break; }
   return { time: t, to: at, how: v };
 }
-function whirl(r, k, ask, each, most, dt) {
-  const v = k + 'V';
-  if (ask) r[v] = toward(r[v], ask, most * 9 * dt);
-  else {
-    const goal = round((r[k] + r[v] * Rules.Lead) / each) * each;
-    r[v] = clamp((goal - r[k]) * Rules.Settle, -most, most);
-    if (abs(goal - r[k]) < .5) { r[k] = goal; r[v] = 0; return; }
-  }
-  r[k] += r[v] * dt;
-}
 /** 0: down you go. 1: only just. 2: clean. */
 function lands(r) {
-  const off = (a, e) => abs(a - round(a / e) * e), f = off(r.flip, 360), s = off(r.spin, 180);
-  if (f > Rules.FlipSlack || s > Rules.SpinSlack || r.stretch > .45) return 0;
+  const s = abs(r.spin - round(r.spin / 180) * 180);
+  if (s > Rules.SpinSlack || r.stretch > .45) return 0;
   if (r.kick > .08 && r.kick < Rules.Kick * Rules.Slack || r.shove > .08 && r.shove < Rules.Shove * Rules.Slack) return 0;
-  return f > Rules.Sloppy || s > Rules.Sloppy ? 1 : 2;
+  return s > Rules.Sloppy ? 1 : 2;
 }
 
 // ------------------------------------------------------------ the bot
@@ -452,33 +442,30 @@ class Brain {
   }
   plan(g, me) {
     const k = this.skill, R = () => this.roll();
-    this.planned = true; this.halves = this.flips = 0; this.kick = this.shove = this.grab = false;
-    this.slip = R() < lerp(.24, .07, k); this.late = lerp(.28, .04, k) * (.5 + R()); this.side = R() < .5 ? -1 : 1;
+    this.planned = true; this.half = this.grab = false; this.kicks = this.shoves = 0;
+    this.slip = R() < lerp(.24, .07, k); this.late = max(.05, lerp(.28, .04, k) * (.5 + R())); this.side = R() < .5 ? -1 : 1;
     const time = me.airLong - this.late - lerp(.4, .16, k) + (this.slip ? .35 : 0);
     if (time < .45) return;
-    const most = min(1 + round(4 * k), Math.floor((time - .12) / .45));
-    if (most > 0 && R() < .7) this.halves = 1 + Math.floor(R() * most);
-    if (time > 1.12 && R() < .15 + .35 * k) { this.flips = R() < .65 ? 1 : -1; if (time > 2.05 && R() < k * .6) this.flips *= 2; }
-    if (this.flips && R() > k) this.halves = 0;
-    if (R() < .5 + .4 * k) {
+    if (time > .55 && R() < .2 + .3 * k) this.half = true;
+    if (R() < .55 + .4 * k) {
+      const n = time > 1.05 && R() < k * .7 ? 2 : 1;
       if (time > 1 && R() < .25) this.grab = true;
-      else if (time > .7 && R() < k * .6) this.kick = this.shove = true;
-      else if (g.fresh(me, 'Kickflip') > g.fresh(me, 'Shove-it') || R() < .5) this.kick = true; else this.shove = true;
+      else if (time > .7 && R() < k * .6) this.kicks = this.shoves = 1;
+      else if (g.fresh(me, 'Kickflip') > g.fresh(me, 'Shove-it') || R() < .5) this.kicks = n; else this.shoves = n;
     }
   }
   inAir(g, me, s) {
     if (!this.planned) this.plan(g, me);
     if (me.airTime < this.late) return s;
-    if (abs(me.spin) < this.halves * 180 - Rules.Spin * Rules.Lead - 20) s.x = this.side;
-    if (abs(me.flip) < abs(this.flips) * 360 - Rules.Flip * Rules.Lead - 30) s.y = this.flips > 0 ? -1 : 1;
-    if (this.kick && me.kick < 0 && !me.kicks) s.kick = 1;
-    if (this.shove && me.shove < 0 && !me.shoves) s.shove = 1;
+    if (this.half && !me.halved) s.x = this.side;
+    if (me.kick < 0 && me.kicks < this.kicks) s.kick = 1;
+    if (me.shove < 0 && me.shoves < this.shoves) s.shove = 1;
     if (this.grab && me.airTime < me.airLong - (this.slip ? .08 : .5)) s.grab = 1;
     return s;
   }
 }
 
-/** How a rider stands: which way is ahead, and which way is up, before spins and flips. */
+/** How a rider stands: which way is ahead, and which way is up, before any half turn. */
 function stand(r) {
   if (r.state === 'air') {
     const t = r.airLong > 0 ? clamp(r.airTime / r.airLong, 0, 1) : 1, s = t * t * (3 - 2 * t), mix = (a, b, k) => unit(add(mul(a, 1 - k), b, k + 1e-4));

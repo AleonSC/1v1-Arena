@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id), { Game, Brain, Rules, Spots, Park }
 const Moves = [ // what, key, another one, gamepad button
   ['left', 'KeyA', 'ArrowLeft'], ['right', 'KeyD', 'ArrowRight'], ['up', 'KeyW', 'ArrowUp'], ['down', 'KeyS', 'ArrowDown'],
   ['jump', 'Space', 'Enter', 0], ['hop', 'KeyE', '', 5], ['push', 'ShiftLeft', 'ShiftRight', 7], ['kick', 'KeyF', '', 2], ['shove', 'KeyG', '', 3], ['grab', 'KeyH', '', 1], ['manual', 'KeyQ', '', 4], ['reset', 'KeyR', '', 8]];
-document.querySelector('#keys tbody').innerHTML = [['Steer, in the air: spin', 'A D', 'Left stick'], ['Faster, in the air: frontflip', 'W', 'Stick up'], ['Brake, in the air: backflip', 'S', 'Stick down'], ['Crouch, let go to ollie', 'Hold Space', 'Hold A'], ['Quick ollie', 'E', 'RB'], ['Push harder', 'Hold Shift', 'Hold RT'], ['Kickflip', 'F', 'X'], ['Shove-it', 'G', 'Y'], ['Grab', 'Hold H', 'Hold B'], ['Manual', 'Hold Q', 'Hold LB'], ['Back to the checkpoint', 'R', 'Back'], ['Pause', 'Esc', '']]
+document.querySelector('#keys tbody').innerHTML = [['Steer', 'A D', 'Left stick'], ['Half turn (once a jump)', 'Tap A or D in the air', 'Flick the stick'], ['Faster', 'W', 'Stick up'], ['Brake', 'S', 'Stick down'], ['Crouch, let go to ollie', 'Hold Space', 'Hold A'], ['Quick ollie', 'E', 'RB'], ['Push harder', 'Hold Shift', 'Hold RT'], ['Kickflip', 'F', 'X'], ['Shove-it', 'G', 'Y'], ['Grab', 'Hold H', 'Hold B'], ['Manual', 'Hold Q', 'Hold LB'], ['Back to the checkpoint', 'R', 'Back'], ['Pause', 'Esc', '']]
   .map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
 
 // ------------------------------------------------------------ hands

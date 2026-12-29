@@ -10,8 +10,9 @@ A playable sketch of a one-on-one fingerboard game: two hands on tiny skateboard
 
 The course is a race over the furniture, from the top of the bookcase down to the rug: books, dresser, ruler, shelf, bed, a skateboard, desk, cereal box, toy track, shoebox, air bed, atlas, rug. Touch the floor and you go back to the last thing you reached. Only somebody who finishes can win; if both do, the most points win. A quick finish is worth points, and the second rider has 30 seconds once the first is home. Rails: a broom, headphones over a donut cushion, a toothbrush, a recorder.
 
-Riding, spins, flips, grinds, combos and ramming come from Big Air (`Assets/Scripts/Scenarios/Bmx/Sim`). What's new:
+Riding, grinds, combos and ramming come from Big Air (`Assets/Scripts/Scenarios/Bmx/Sim`). What's new:
 
+- **No free rotation in the air**, unlike Big Air: the hand stays over the board. One half turn a jump, begun with a tap, finishes by itself.
 - **Kickflip and shove-it** run side by side. Both at once is a tre flip.
 - **Manual**: after a landing, two wheels keep the combo open for up to 1.8 seconds.
 - **Paint**, in place of the gold spot: a combo that counts sprays every spot it used in your colour. Tricks off your rival's colour count double, so whoever is behind has more to gain.

@@ -77,10 +77,10 @@ class Rider {
     const D = Math.PI / 180, air = r.state === 'air', grind = r.state === 'grind', sit = r.crouch;
     this.squat = lerp(this.squat, r.state === 'ride' || grind ? .1 + sit * .85 : air ? .2 + (r.airTime < .16 ? -.3 : .15) : .2, ease(16, dt));
     this.lean = lerp(this.lean, r.state === 'ride' ? -r.held.x * .3 : 0, ease(9, dt));
-    // Flips turn about the middle of hand and board
+    // A half turn is about the middle of hand and board
     const T0 = this.tilt; T0.rotation.set(0, 0, 0); T0.position.set(0, 0, 0);
     const mid = .85, q = new T.Quaternion();
-    if (air) { q.setFromAxisAngle(up, -r.spin * D).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), r.flip * D)); T0.quaternion.copy(q); T0.position.set(0, mid, 0).sub(new T.Vector3(0, mid, 0).applyQuaternion(q)); }
+    if (air) { q.setFromAxisAngle(up, -r.spin * D); T0.quaternion.copy(q); T0.position.set(0, mid, 0).sub(new T.Vector3(0, mid, 0).applyQuaternion(q)); }
     else if (r.state === 'ride') { T0.rotation.set(r.onTwo ? .3 + Math.sin(time * 9) * .05 : 0, -r.swing * D, this.lean * .5); if (r.onTwo) T0.position.set(0, .13, 0); }
     else if (grind) { T0.rotation.y = !Park.Rails[r.rail].along ? 1.35 : 0; T0.rotation.z = Math.sin(time * 11) * .05; T0.position.y = -.05; }
 

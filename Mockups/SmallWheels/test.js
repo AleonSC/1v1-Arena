@@ -3,6 +3,7 @@ const { Rules, Park, Spots, Game, Brain, V } = require('./sim.js'), assert = req
 const spot = n => Spots.findIndex(s => s.name === n), kinds = g => g.events.filter(e => e.what === 'trick').map(e => e.kind);
 const fly = (hold, from = -1, steps = 300) => { // throw rider 0 up over the bed and see what comes of it
   const g = new Game(), r = g.r[0]; r.pos = V(14, 8.1, 20); r.yaw = 90; r.back = Park.Tops.find(t => t.id === 'bed'); r.far = 100;
+  r.held = hold(r, 0);
   g.leave(0, V(6, 0, 0), V(6, 7, 0), false, from);
   for (let i = 0; i < steps; i++) g.step(hold(r, i), null);
   return g;
@@ -11,6 +12,10 @@ let g = fly((r, i) => ({ ...idle, y: 0, kick: i === 5 }), -1, 180);
 assert.deepEqual(kinds(g), ['Kickflip', 'Air']);
 g = fly((r, i) => ({ x: 0, y: 0, kick: i === 5, shove: i === 9 }), -1, 180);
 assert(kinds(g).includes('Tre flip') && !kinds(g).includes('Kickflip'), 'both at once is a tre flip');
+// However long you hold a direction, the hand turns half way round once and never tips over
+g = fly(r => ({ x: 1, y: 1 }), -1, 180); assert(!kinds(g).includes('180'), 'steering since the ground is no half turn');
+let most = 0; g = fly((r, i) => { most = Math.max(most, Math.abs(r.spin)); return { x: i > 4 ? i % 40 < 20 ? 1 : -1 : 0, y: 1 }; }, -1, 75); assert(most <= 180, 'one half turn');
+g = fly((r, i) => ({ x: i > 4 && i < 9 ? 1 : 0, y: 0 }), -1, 180); assert(kinds(g).includes('180') && g.r[0].falls === 0);
 g = fly(r => ({ x: 0, y: 0, grab: r.state === 'air' }), -1, 120);
 assert(g.r[0].falls === 1 && g.r[0].score === 0, 'still holding on at the ground is a fall');
 g = new Game(); g.owner[spot('pillow')] = 1; g.add(0, 'Kickflip', 200, spot('pillow')); assert(g.r[0].pot === 400, "the rival's things count double");
