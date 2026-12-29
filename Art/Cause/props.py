@@ -6,12 +6,12 @@ KRAFT, TAPE = '#a98250', '#d8c79a'
 
 
 def package():
-    """The contraband: whatever it is, it's wrapped in brown paper and fools nobody."""
+    """The contraband: whatever it is, it's wrapped in brown paper and fools nobody. All of it is 'Goods', which the shader prints in yellow."""
     p = Piece('Package'); p.part = 'Package'
-    p.bx((0, 0, 0), (0.150, 0.062, 0.100), 'Paper', worn(KRAFT, 0.12, 0.04), bevel=0.012, seg=2)
-    p.bx((0, 0, 0), (0.153, 0.065, 0.022), 'Paper', TAPE, bevel=0.006); p.bx((0.028, 0, 0), (0.022, 0.066, 0.103), 'Paper', TAPE, bevel=0.006)
-    say(p, 'TOTALLY', 0.020, (-0.028, 0.0330, 0.027), 'Plain', '#22242a', turn=(90, 0, 0), deep=0.001); say(p, 'FLOUR', 0.020, (-0.028, 0.0330, -0.027), 'Plain', '#22242a', turn=(90, 0, 0), deep=0.001)
-    say(p, 'NOT DRUGS', 0.019, (-0.020, 0.012, -0.0515), 'Plain', '#a02a24', deep=0.001)
+    p.bx((0, 0, 0), (0.150, 0.062, 0.100), 'Goods', worn(KRAFT, 0.12, 0.04), bevel=0.012, seg=2)
+    p.bx((0, 0, 0), (0.153, 0.065, 0.022), 'Goods', TAPE, bevel=0.006); p.bx((0.028, 0, 0), (0.022, 0.066, 0.103), 'Goods', TAPE, bevel=0.006)
+    say(p, 'TOTALLY', 0.020, (-0.028, 0.0330, 0.027), 'Goods', '#22242a', turn=(90, 0, 0), deep=0.001); say(p, 'FLOUR', 0.020, (-0.028, 0.0330, -0.027), 'Goods', '#22242a', turn=(90, 0, 0), deep=0.001)
+    say(p, 'NOT DRUGS', 0.019, (-0.020, 0.012, -0.0515), 'Goods', '#a02a24', deep=0.001)
     return light(p, reach=0.03, strong=0.4)
 
 
@@ -54,7 +54,7 @@ def notebook():
     for k in range(8): p.bx((0, 0.0045, 0.062 - k * 0.013), (0.066, 0.0006, 0.0012), 'Plain', '#8fa3bf')
     for k in range(3): p.pipe([(-0.028 + 0.008 * i, 0.0050, 0.064 - k * 0.013 + 0.003 * math.sin(i * 2.3 + k)) for i in range(6 - k)], 0.0008, 'Plain', '#22242a', seg=3)
     for k in range(9): p.ring(G(-0.034 + 0.0085 * k, 0.002, 0.086), 0.0055, 0.0009, 'Chrome', '#c9ced6', rot=(0, 90, 0), seg=10, sides=4)
-    p.part = 'Pen'; p.lathe([(0.0, -0.045), (0.0035, -0.035), (0.0042, 0.055), (0.0032, 0.085), (0.0, 0.088)], 'Plain', '#22406a', m=kit.turn(90, 0, 0), seg=9, caps=False)
+    p.part = 'Pen'; p.lathe([(0.0, -0.055), (0.0050, -0.036), (0.0060, 0.110), (0.0045, 0.140), (0.0, 0.143)], 'Plain', '#ffd98a', m=kit.turn(90, 0, 0), seg=9, caps=False)
     return p
 
 
