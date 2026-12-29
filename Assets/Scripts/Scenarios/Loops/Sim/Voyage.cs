@@ -19,7 +19,7 @@ namespace Loops.Sim
     public enum Phase : byte { Run, Rewind, Over }
 
     /// <summary>
-    /// The whole game: two players on a ship whose last forty seconds happen over and over, and everybody they were before, 60
+    /// The whole game: two players on a ship whose last 25 seconds happen over and over, and everybody they were before, 60
     /// steps a second. A past self doesn't think. It does what was written down, and nothing can stop it: whatever was open for it is
     /// open again, because whoever held it does that again too. Only the two players can be hit, also by what the other one once was.
     /// </summary>
