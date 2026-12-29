@@ -16,6 +16,7 @@ namespace Moon
             ["Wood"] = ("Timber", 0f, 0f), ["Boards"] = ("Boards", 0f, 0f), ["Floor"] = ("Planks", 0f, 0f), ["Plaster"] = ("Plaster", 0f, 0f), ["Tile"] = ("Kawara", 0f, 0f), ["Tatami"] = ("Tatami", 0f, 0f),
             ["Straw"] = ("Thatch", 0f, 0f), ["Earth"] = ("Earth", 0f, 0f), ["Stone"] = ("Stone", 0f, 0f), ["Slate"] = ("Slate", 0f, 0f), ["Iron"] = ("Metal", 0.4f, 0f), ["Steel"] = ("Metal", 1f, 0f), ["Cloth"] = ("Cloth", 0f, 0f),
             ["Leaf"] = ("Leaf", 0f, 1f), ["Bars"] = ("Lattice", 0f, 6f), ["Paint"] = ("Dirt", 0f, 0f), ["Lamp"] = ("Dirt", 0f, 2f), ["Far"] = ("Dirt", 0f, 3f),
+            ["Snow"] = ("Dirt", 0f, 0f), ["Ice"] = ("Dirt", 0.5f, 0f),
         };
 
         static readonly Dictionary<string, Material> made = new Dictionary<string, Material>();
