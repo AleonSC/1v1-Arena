@@ -1,5 +1,5 @@
 #!/bin/sh
-# All the pictures, a quarter of an hour. ./run.sh [scale] [samples]: .4 12 is quick and small. Needs Art/Den/work (run Tools/KidPoses once).
+# All the pictures, twenty minutes. ./run.sh [scale] [samples]: .4 12 is quick and small. Needs Art/Den/work (run Tools/KidPoses once).
 cd "$(dirname "$0")"; export OUT=${OUT:-$PWD/work} THREADS=${THREADS:-2}; mkdir -p "$OUT" pictures; q=${1:-1}; n=${2:-40}
 for b in 'Phoenix 2' 'Mammoth 0.4' 'Wyvern 1' 'Tortoise 1' 'Stag 0.8' 'Octopus 1'; do set -- $b; [ -s "$OUT/$1-$2.npz" ] || python3 cast.py $b; done  # the beasts, once
 toon() { python3 scene.py $1-cut $q; for s in play shout; do python3 scene.py $1-$s $q; python3 cel.py $1-$s; done; }
