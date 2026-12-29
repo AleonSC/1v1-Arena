@@ -3,7 +3,7 @@ using Moon.Sim;
 using UnityEngine;
 
 /// <summary>
-/// Two ninja, one village, at night. Before each round both pick a weapon, an ability and two tools; then they hunt each other
+/// Two ninja, one village (a different one every time), at night. Before each round both pick a weapon, an ability and two tools; then they hunt each other
 /// over the roofs, through paper doors and past lanterns that give away whoever stands behind the paper.
 ///
 /// The game itself is in Sim/ (no scene objects, 60 steps a second); everything on screen is in MoonView. Between them goes a
@@ -20,7 +20,7 @@ public class Moonshadow : Scenario
         TimeUp = "Most health wins the round",
         Rules = new[]
         {
-            ("Notice", "Both creep until one clicks right on the other. Then it's combat."),
+            ("Notice", "Both creep until one aims right at the other and strikes. Then it's combat."),
             ("Sneak attack", "Strike first: from behind or above it kills, else it hits very hard."),
             ("Stay hidden", "Put lanterns out: they show you through paper. Running is heard."),
             ("Block", "Just as a blow lands, it stuns them. Too long and it breaks."),
@@ -56,18 +56,22 @@ public class Moonshadow : Scenario
     float leftover;
     float[] sent;
 
+    static int last = -1;
+
+    /// <summary>Any of them but the one from last time.</summary>
+    static Village Anywhere()
+    {
+        int n = Random.Range(0, last < 0 ? Village.Count : Village.Count - 1);
+        if (last >= 0 && n >= last) n++;
+        return Village.Of(last = n);
+    }
+
     public override void BuildWorld()
     {
-        view = new MoonView(transform);
-        if (NetSession.Mode == NetSession.Role.Client)
-        {
-            stream = new MoonStream();
-            now.Take(new MoonSim(1, false, 0f, false, 0f), 0f); // something to look at until the host is heard
-            view.Update(now, 0f);
-            view.Forget();
-            return;
-        }
-        sim = new MoonSim(Random.Range(1, 1000000), false, 0f, Bot.Active, Bot.Skill);
+        // Which village it is comes from the host: see Mirrored.
+        if (NetSession.Mode == NetSession.Role.Client) { stream = new MoonStream(); return; }
+        sim = new MoonSim(Random.Range(1, 1000000), false, 0f, Bot.Active, Bot.Skill, Anywhere());
+        view = new MoonView(transform, sim.Place);
         if (NetSession.Mode == NetSession.Role.Host) sim.Late = 0.2f;
         before.Take(sim, 0f);
         after.Take(sim, 0f);
@@ -225,7 +229,16 @@ public class Moonshadow : Scenario
     }
 
     public override float[] HudData() => sent = after.Write(sent);
-    public override void Mirrored(float[] data) => stream?.Add(data);
+    public override Vector2 Unturned => pads[1].Look;
+
+    public override void Mirrored(float[] data)
+    {
+        if (stream == null) return;
+        stream.Add(data);
+        if (view != null || !stream.Sample(now, 0f)) return;
+        view = new MoonView(transform, Village.Of(now.Place));
+        view.Update(now, 0f);
+    }
 
     public override void DrawHud(float[] data) => view?.DrawHud(now);
 }

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Den.Sim;
+using Foresight;
 using UnityEngine;
 
 namespace Foam.Sim
@@ -49,7 +50,7 @@ namespace Foam.Sim
     /// Two kids in a yard, one foam blaster and ten darts at a time, in steps of a sixtieth of a second. Nothing here knows about the
     /// screen. The same two sticks always give the same game.
     /// </summary>
-    public sealed class Game
+    public sealed class Game : IGame
     {
         public const int MostDarts = 16, All = Rules.Turns + Rules.TieTurns;
 
@@ -58,6 +59,10 @@ namespace Foam.Sim
         public readonly Stance[] Poses = { new Stance(), new Stance() };
         public readonly Dart[] Darts = new Dart[MostDarts];
         public readonly List<Event> Events = new List<Event>();
+        /// <summary>The latest of all that has ever happened, for the line: number n is at [n % Kept].</summary>
+        public const int Kept = 24;
+        public readonly Event[] Moments = new Event[Kept];
+        public int MomentCount;
 
         public int Tick { get; private set; }
         public float Time => Tick * Rules.Frame;
@@ -78,8 +83,13 @@ namespace Foam.Sim
         public bool Over => Phase == Phase.Over;
         /// <summary>-1: a draw.</summary>
         public int Winner { get; private set; } = -1;
-        /// <summary>False for whoever only plays along ahead of the host: they see things move, but nothing counts.</summary>
+        /// <summary>False for whoever only watches: they see things move, but nothing counts.</summary>
         public bool Judge = true;
+        /// <summary>
+        /// On the joiner's machine, which runs ahead of the host's (see Online.cs): whoever sits there. Whether they have hit the other
+        /// one is for the host to say then, and how it all ends. Otherwise -1.
+        /// </summary>
+        public int Led = -1;
 
         /// <summary>The toy that stands there now, which of the spots it is on, and for how long it has been.</summary>
         public Prize Toy { get; private set; }
@@ -97,7 +107,7 @@ namespace Foam.Sim
         readonly int seed;
         readonly List<Prize> bag = new List<Prize>();
         readonly List<int> places = new List<int>();
-        int toysOut;
+        int toysOut, dealt = -1;
         float toyIn = Rules.ToyAfter;
 
         uint dice;
@@ -112,7 +122,12 @@ namespace Foam.Sim
         }
 
         float Roll() { dice = dice * 1664525u + 1013904223u; return (dice >> 8) / 16777216f; }
-        void Tell(Ev kind, int who, int n, Vector3 at = default, Vector3 way = default) => Events.Add(new Event { Kind = kind, Who = who, N = n, At = at, Way = way });
+        void Tell(Ev kind, int who, int n, Vector3 at = default, Vector3 way = default)
+        {
+            var e = new Event { Kind = kind, Who = who, N = n, At = at, Way = way };
+            Events.Add(e);
+            Moments[MomentCount++ % Kept] = e;
+        }
 
         /// <summary>Which turn this is of whoever has it, from 0.</summary>
         public int Round => Turn / 2;
@@ -197,8 +212,8 @@ namespace Foam.Sim
                 r.Wet = Mathf.Max(0f, r.Wet - dt);
                 if (i == Shooter && Phase != Phase.Over) Shoot(r, s, fired, dt); else Evade(r, s, pressed, ducked, dt);
                 Walk(r, dt);
-                Pose(i);
             }
+            for (int i = 0; i < 2; i++) Pose(i);
             for (int k = 0; k < Darts.Length; k++) if (Darts[k].On) Fly(k, dt);
         }
 
@@ -219,7 +234,7 @@ namespace Foam.Sim
                 Drum = PerTurn;
                 Left = Rules.TurnFor;
                 Change(Phase.Fire);
-                Shuffle();
+                toysOut = 0; toyIn = Rules.ToyAfter;
                 Tell(Ev.Go, Shooter, Turn);
                 return;
             }
@@ -244,6 +259,7 @@ namespace Foam.Sim
 
         void Next()
         {
+            if (Led >= 0 && (Turn & 1) == 1 && Round + 1 >= Rules.Turns && (Hits[0] != Hits[1] || Round + 1 >= All)) return; // the end
             Tell(Ev.Done, Shooter, Got[Shooter, Round]);
             Turn++;
             Drum = 0;
@@ -268,7 +284,7 @@ namespace Foam.Sim
         /// <summary>What comes up in this turn, and where. Both get the same in the same round, so that nobody is luckier.</summary>
         void Shuffle()
         {
-            toysOut = 0; toyIn = Rules.ToyAfter;
+            dealt = Round;
             var luck = new System.Random(seed * 397 + Round);
             bag.Clear(); places.Clear();
             // Nobody is sure to need a lid any more after the last round
@@ -280,6 +296,7 @@ namespace Foam.Sim
         {
             if (Toy != Prize.None) { ToyT += dt; return; }
             if (!Judge || !toys || Tied || Phase != Phase.Fire || (toyIn -= dt) > 0f) return;
+            if (dealt != Round) Shuffle();
             Toy = bag[toysOut % bag.Count]; ToySpot = places[toysOut % places.Count]; ToyT = 0f;
             toysOut++;
             Tell(Ev.Rise, Shooter, (int)Toy, ToyAt);
@@ -517,6 +534,7 @@ namespace Foam.Sim
         void Fly(int k, float dt)
         {
             ref var d = ref Darts[k];
+            if (d.Waits) return;
             int who = 1 - Shooter;
             var r = R[who];
             d.Age += dt;
@@ -527,7 +545,7 @@ namespace Foam.Sim
                 d.Pos += d.Vel * (dt / parts);
                 if (d.Pos.y < 0.02f || Mathf.Abs(d.Pos.x) > Rules.FenceX || Mathf.Abs(d.Pos.z) > Rules.FenceZ)
                 {
-                    if (!Judge) { d.Vel = Vector3.zero; return; } // the host says when
+                    if (!Judge) { d.Waits = true; return; }
                     d.On = false;
                     Tell(Ev.Land, Shooter, k, new Vector3(Mathf.Clamp(d.Pos.x, -Rules.FenceX, Rules.FenceX), Mathf.Max(0.02f, d.Pos.y), Mathf.Clamp(d.Pos.z, -Rules.FenceZ, Rules.FenceZ)), d.Vel);
                     return;
@@ -537,7 +555,7 @@ namespace Foam.Sim
                 Vector3 p = In(who, d.Pos), v = r.Turn * d.Vel;
                 if (Mathf.Abs(p.z) > 1.6f) continue;
                 float off = Body.Reach(Poses[who], p, out var limb) - Rules.Radius;
-                if (off < 0f) { Hit(r, k, limb, v); return; }
+                if (off < 0f) { if (Led >= 0 && Led != who) d.Waits = true; else Hit(r, k, limb, v); return; }
                 bool nearing = p.z * v.z < 0f;
                 if (nearing && sinceSlow > Rules.SlowEvery && (r.Leaning || r.Dodging || r.Low > 0.7f))
                 {
@@ -568,33 +586,30 @@ namespace Foam.Sim
 
         // ---------------------------------------------------------------- over the network
 
-        const int Head = 18, Header = Head + 2 * All;
-        public const int Size = Header + 2 * Runner.Size + MostDarts * Dart.Size;
-
-        public void Save(float[] d, int at)
+        /// <summary>All of it but what comes from the seed: which toys there are and where.</summary>
+        public void Sync(Tape t)
         {
-            d[at] = Tick; d[at + 1] = (int)Phase; d[at + 2] = T; d[at + 3] = Turn; d[at + 4] = First; d[at + 5] = Drum; d[at + 6] = Left; d[at + 7] = Hits[0]; d[at + 8] = Hits[1]; d[at + 9] = Winner; d[at + 10] = sinceSlow; d[at + 11] = (int)Toy;
-            d[at + 12] = ToySpot; d[at + 13] = ToyT; d[at + 14] = Fans; d[at + 15] = Twice ? 1f : 0f; d[at + 16] = Extra; d[at + 17] = toyIn;
-            for (int i = 0; i < 2 * All; i++) d[at + Head + i] = Got[i / All, i % All];
-            at += Header;
-            foreach (var r in R) { r.Save(d, at); at += Runner.Size; }
-            for (int k = 0; k < Darts.Length; k++) { Darts[k].Save(d, at); at += Dart.Size; }
-        }
-
-        public bool Load(float[] d, int at)
-        {
-            if (d.Length < at + Size) return false;
-            for (int i = at; i < at + Size; i++) if (float.IsNaN(d[i]) || float.IsInfinity(d[i])) return false;
-            Tick = (int)d[at]; Phase = (Phase)Mathf.Clamp((int)d[at + 1], 0, 3); T = d[at + 2]; Turn = Mathf.Clamp((int)d[at + 3], 0, 2 * All - 1); First = (int)d[at + 4] & 1; Drum = Mathf.Max(0, (int)d[at + 5]); Left = d[at + 6];
-            Hits[0] = (int)d[at + 7]; Hits[1] = (int)d[at + 8]; Winner = Mathf.Clamp((int)d[at + 9], -1, 1); sinceSlow = d[at + 10];
-            Toy = (Prize)Mathf.Clamp((int)d[at + 11], 0, (int)Prize.Lid); ToySpot = Mathf.Clamp((int)d[at + 12], 0, Rules.ToySpots.Length - 1); ToyT = d[at + 13];
-            Fans = Mathf.Max(0, (int)d[at + 14]); Twice = d[at + 15] != 0f; Extra = Mathf.Max(0, (int)d[at + 16]); toyIn = d[at + 17];
-            for (int i = 0; i < 2 * All; i++) Got[i / All, i % All] = (int)d[at + Head + i];
-            at += Header;
-            foreach (var r in R) { r.Load(d, at); at += Runner.Size; }
-            for (int k = 0; k < Darts.Length; k++) { Darts[k].Load(d, at); at += Dart.Size; }
-            for (int i = 0; i < 2; i++) Pose(i);
-            return true;
+            int tick = Tick, phase = (int)Phase, turn = Turn, first = First, drum = Drum, winner = Winner, toy = (int)Toy, spot = ToySpot, fans = Fans, extra = Extra, low = (int)(dice & 0xFFFF), high = (int)(dice >> 16);
+            float time = T, left = Left, since = ToyT;
+            bool twice = Twice;
+            t.Do(ref tick); t.Do(ref phase); t.Do(ref time); t.Do(ref turn); t.Do(ref first); t.Do(ref drum); t.Do(ref left); t.Do(ref winner); t.Do(ref toy); t.Do(ref spot); t.Do(ref since); t.Do(ref fans); t.Do(ref extra); t.Do(ref twice);
+            t.Do(ref low); t.Do(ref high); t.Do(ref sinceSlow); t.Do(ref toyIn); t.Do(ref toysOut); t.Do(ref Hits[0]); t.Do(ref Hits[1]);
+            Tick = tick; Phase = (Phase)Mathf.Clamp(phase, 0, (int)Phase.Over); T = time; Turn = Mathf.Clamp(turn, 0, 2 * All - 1); First = first & 1; Drum = Mathf.Max(0, drum); Left = left; Winner = Mathf.Clamp(winner, -1, 1);
+            Toy = (Prize)Mathf.Clamp(toy, 0, (int)Prize.Lid); ToySpot = Mathf.Clamp(spot, 0, Rules.ToySpots.Length - 1); ToyT = since; Fans = Mathf.Max(0, fans); Extra = Mathf.Max(0, extra); Twice = twice;
+            dice = (uint)high << 16 | (uint)low; toysOut = Mathf.Max(0, toysOut);
+            for (int i = 0; i < 2 * All; i++) t.Do(ref Got[i / All, i % All]);
+            foreach (var r in R) r.Sync(t);
+            for (int k = 0; k < Darts.Length; k++) Darts[k].Sync(t);
+            t.Do(ref MomentCount);
+            for (int i = 0; i < Kept; i++)
+            {
+                ref var m = ref Moments[i];
+                int what = (int)m.Kind | m.Who << 5 | m.N << 6;
+                t.Do(ref what);
+                t.Open(); t.Rare(ref m.At.x); t.Rare(ref m.At.y); t.Rare(ref m.At.z); t.Rare(ref m.Way.x); t.Rare(ref m.Way.y); t.Rare(ref m.Way.z); t.Close();
+                m.Kind = (Ev)(what & 31); m.Who = what >> 5 & 1; m.N = what >> 6;
+            }
+            if (!t.Writing) for (int i = 0; i < 2; i++) Pose(i);
         }
     }
 }

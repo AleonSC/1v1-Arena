@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Loops;
 using Loops.Sim;
 using UnityEngine;
@@ -9,8 +8,8 @@ using UnityEngine;
 /// pod first gets away. The rules are in Loops/Sim (numbers in Rules.cs), how it looks in Loops/LoopsView.cs, and the models come
 /// from Art/Loops. This fits it into the arena.
 ///
-/// Online it works like Claim Jumpers: the host sends the state of the game, and the joiner plays on from it by itself until the
-/// next one arrives, with its own hands on its own player.
+/// Online the state of the game is sent, and the joiner's machine runs its own a little ahead of it, with their hands on their
+/// player: see Loops/Sim/Online.cs. Whether the joiner has hit anybody, and who gets away, only the host decides.
 /// </summary>
 public class Again : Scenario
 {
@@ -41,32 +40,27 @@ public class Again : Scenario
     public override bool ShowsClock => sim == null || !sim.Over;
 
     const float Frame = Rules.Frame;
-    const int Kept = 16, Each = 5, Header = 5 + Kept * Each; // events sent along each time, in case a snapshot gets lost
-    const int Ahead = 5; // joiner: how many frames it may play on by itself
     /// <summary>Which of the two sits at this machine, when it is the joiner's.</summary>
     const int Joined = 1;
-
-    static int rounds;
 
     Voyage sim;
     LoopsView view;
     LoopsHud hud;
     Brain brain;
     readonly Hands[] hands = { new Hands(), new Hands() };
-    readonly float[] mine = new float[Hands.Size];
-    bool open, joiner, met;
-    float acc, scale = 1f;
-    int id, happened, hostTick, loop;
-    readonly List<Loops.Sim.Event> recent = new List<Loops.Sim.Event>();
-    float[] packet;
+    Foresight.Hands line; // the host's, for what the joiner does
+    LoopsFollower follower; // the joiner's, and of whoever watches
+    bool open;
+    float acc;
+    int happened, stride, loop;
 
     // ---------------------------------------------------------------- flow
 
     public override void BuildWorld()
     {
-        id = ++rounds;
-        joiner = NetSession.Mode == NetSession.Role.Client;
-        sim = new Voyage(joiner ? 1 : Random.Range(1, 1000000)) { Judge = !joiner };
+        int seed = NetSession.Mode == NetSession.Role.Client ? 1 : Random.Range(1, 1000000);
+        sim = new Voyage(seed);
+        if (NetSession.Mode == NetSession.Role.Host) line = new Foresight.Hands(seed, Stick.Taps, wide: true);
         view = new LoopsView(transform);
         hud = new LoopsHud();
         if (Bot.Active) brain = new Brain(Bot.Skill, Random.Range(1, 1000000));
@@ -83,7 +77,7 @@ public class Again : Scenario
         for (int p = 0; p < 2; p++)
         {
             hands[p].Reset();
-            hands[p].Own = !NetSession.Watching && (joiner ? p == Joined : p == 0 || brain == null && NetSession.Mode == NetSession.Role.Offline);
+            hands[p].Own = !NetSession.Watching && (NetSession.Mode == NetSession.Role.Client ? p == Joined : p == 0 || brain == null && NetSession.Mode == NetSession.Role.Offline);
         }
     }
 
@@ -96,129 +90,80 @@ public class Again : Scenario
         if (view == null) return;
         base.Update();
 
-        float dt = Mathf.Min(0.1f, Time.deltaTime) * (joiner ? scale : 1f);
+        float dt = Mathf.Min(0.1f, Time.deltaTime);
         if (open && Time.timeScale > 0f) for (int p = 0; p < 2; p++) if (hands[p].Own) hands[p].Read(Controls.Fps(p), sim.Phase == Phase.Run);
+        if (NetSession.Mode == NetSession.Role.Client) { Follow(dt); return; }
         if (Mathf.Abs(dt - Frame) < 0.0012f) dt = Frame; // lock to 60 Hz displays: no dropped or doubled frames
         acc += dt;
         int n = 0;
+        stride = Mathf.Max(1, Mathf.CeilToInt(dt / Frame - 0.001f));
         while (acc >= Frame - 0.00001f && n++ < 6) { acc -= Frame; Advance(); }
         if (n >= 6) acc = 0f;
         Show(dt);
 
-        if (!joiner && sim.Done && IsPlaying) DeclareWinner(sim.Winner);
+        if (sim.Done && IsPlaying) DeclareWinner(sim.Winner);
     }
 
     /// <summary>The game's own clock counts. Once it has run out there's still something to see.</summary>
     protected override void Tick() => TimeLeft = Mathf.Max(0.01f, sim.Left);
 
-    /// <summary>The joiner's own player follows its own hands at once.</summary>
-    Stick Own() => hands[Joined].Own ? hands[Joined].Take() : sim.Live[Joined].Stick;
+    /// <summary>One frame of the joiner's, or of whoever watches.</summary>
+    void Follow(float dt)
+    {
+        if (follower == null) { Show(dt); return; }
+        follower.Run(dt, hands[Joined].Now.Pack());
+        if (!follower.Ready) { Show(dt); return; }
+        if (sim != follower.Sim)
+        {
+            sim = follower.Sim;
+            happened = follower.EventCount;
+            Begin();
+        }
+        open = sim.Tick > 0 || follower.Pace > 0f;
+        Turned();
+        view.Follow(follower.Before, sim);
+        int most = follower.Events.Length;
+        for (happened = Mathf.Max(happened, follower.EventCount - most); happened < follower.EventCount; happened++) view.Happen(sim, follower.Events[happened % most]);
+        Show(dt * follower.Pace);
+    }
 
     void Advance()
     {
-        if (open && !(joiner && sim.Tick - hostTick >= Ahead))
+        if (open)
         {
-            if (joiner) sim.Step(sim.Live[0].Stick, Own());
-            else
-            {
-                Stick a = hands[0].Take(), b = brain != null ? brain.Think(sim, 1) : hands[1].Take();
-                sim.Step(a, b);
-            }
+            Stick a = hands[0].Take(), b = brain != null ? brain.Think(sim, 1) : line != null ? Stick.Unpack(line.For(sim.Tick + 1, sim.Live[1].Stick.Pack())) : hands[1].Take();
+            sim.Step(a, b);
         }
         Turned();
         view.Tick(sim);
-        if (!joiner)
-            foreach (var e in sim.Events)
-            {
-                view.Happen(sim, e);
-                recent.Add(e);
-                if (recent.Count > Kept) recent.RemoveAt(0);
-                happened++;
-            }
-        sim.Events.Clear(); // the joiner hears of them from the host
+        foreach (var e in sim.Events) view.Happen(sim, e);
+        sim.Events.Clear();
     }
 
-    /// <summary>A new loop: everybody looks ahead again.</summary>
+    /// <summary>A new loop: everybody looks ahead again. Once for each, even if the host's word should put the joiner back before it.</summary>
     void Turned()
     {
-        if (sim.Loop == loop) return;
+        if (sim.Loop <= loop) return;
         loop = sim.Loop;
         foreach (var h in hands) if (h.Own) h.Wake();
     }
 
     void Show(float dt)
     {
-        view.Draw(sim, hands, Mathf.Clamp01(acc / Frame), open, dt);
+        view.Draw(sim, hands, Mathf.Clamp01(follower != null && follower.Ready ? follower.Blend : acc / Frame), open, dt);
         hud.Tick(sim, view, open, dt);
     }
 
     // ---------------------------------------------------------------- online
 
-    public override float[] JoinerData()
+    public override float[] JoinerData() => follower?.Send();
+    public override void JoinerSent(float[] data) => line?.Hear(data, sim.Tick);
+    public override float[] HudData() => line?.Write(sim, open ? Time.timeScale : 0f, Mathf.Max(0f, acc), stride);
+
+    public override void Mirrored(float[] data)
     {
-        if (!joiner || !hands[Joined].Own) return null;
-        hands[Joined].Write(mine, id);
-        return mine;
-    }
-
-    public override void JoinerSent(float[] data)
-    {
-        if (joiner || sim == null || brain != null || data == null || data.Length != Hands.Size || (int)data[0] != id) return;
-        if (open) hands[Joined].Hear(data);
-    }
-
-    public override float[] HudData()
-    {
-        if (NetSession.Mode != NetSession.Role.Host || sim == null) return null;
-        if (packet == null) packet = new float[Header + Voyage.Size];
-        packet[0] = id;
-        packet[1] = open ? 1f : 0f;
-        packet[2] = Time.timeScale;
-        packet[3] = happened;
-        packet[4] = sim.Seed;
-        for (int i = 0; i < Kept; i++)
-        {
-            bool on = i < recent.Count;
-            var e = on ? recent[i] : default;
-            int at = 5 + i * Each;
-            packet[at] = on ? (float)e.Kind : -1f;
-            packet[at + 1] = e.Who; packet[at + 2] = e.N; packet[at + 3] = e.At.x; packet[at + 4] = e.At.y;
-        }
-        sim.Save(packet, Header);
-        return packet;
-    }
-
-    public override void Mirrored(float[] d)
-    {
-        if (d == null || d.Length < Header + Voyage.Size || view == null) return;
-        joiner = true;
-        bool fresh = !met || id != (int)d[0]; // the first we hear of it
-        int seed = (int)d[4];
-        if (seed != sim.Seed) { sim = new Voyage(seed) { Judge = false }; fresh = true; } // the host's ship has troubles of its own
-        int before = sim.Tick;
-        if (!sim.Load(d, Header)) return;
-        met = true;
-        open = d[1] != 0f;
-        scale = d[2];
-        hostTick = sim.Tick;
-        if (fresh) { id = (int)d[0]; happened = (int)d[3]; Begin(); }
-        Turned();
-
-        // What happened since the last one, oldest first.
-        int all = (int)d[3], count = 0;
-        while (count < Kept && d[5 + count * Each] >= 0f) count++;
-        for (int i = 0; i < count; i++)
-        {
-            int at = 5 + i * Each;
-            if (all - count + i >= happened)
-                view.Happen(sim, new Loops.Sim.Event { Kind = (Ev)(int)d[at], Who = Mathf.Clamp((int)d[at + 1], -1, 1), N = Mathf.Clamp((int)d[at + 2], -1, 15), At = new Vector2(d[at + 3], d[at + 4]) });
-        }
-        happened = all;
-
-        // Back to where this machine had already got to.
-        int ahead = fresh || !open ? 0 : Mathf.Clamp(before - hostTick, 0, Ahead);
-        for (int k = 0; k < ahead; k++) sim.Step(sim.Live[0].Stick, Own());
-        sim.Events.Clear();
+        if (data == null || view == null) return;
+        (follower = follower ?? new LoopsFollower(NetSession.Watching) { Picture = view }).Receive(data);
     }
 
     // ---------------------------------------------------------------- on screen

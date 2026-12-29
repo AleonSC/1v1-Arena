@@ -17,9 +17,8 @@ namespace Toys
         readonly float[] pipFlash = new float[3];
         float lastTime;
 
-        static bool First(int side) => side == 0 || Controls.SoloMachine;
-        static string FreezeKey(int side) => Controls.Say(First(side) ? "[Right click]" : "[Right Shift]");
-        static string SpecialKey(int side) => Controls.Say(First(side) ? "[F]" : "[/]");
+        static string FreezeKey(int side) => Controls.Say(side, "[Right click]", "[Right Shift]", "[B]");
+        static string SpecialKey(int side) => Controls.Say(side, "[F]", "[/]", "[X]");
 
         // ---------------------------------------------------------------- what happened
 

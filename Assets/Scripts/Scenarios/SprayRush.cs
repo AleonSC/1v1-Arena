@@ -15,7 +15,7 @@ public class SprayRush : Scenario
         TimeUp = "Most blocks wins",
         Rules = new[]
         {
-            ("Spray", "Look at a block and click. The outline shows which one."),
+            ("Spray", "Look at a block and spray it. The outline shows which one."),
             ("Steal", "Gold outline? It's your rival's. Spray over it."),
             ("Climb", "Jump at a ledge. Hold jump to go higher."),
             ("Wall run", "Jump along a wall, then jump again to kick off."),

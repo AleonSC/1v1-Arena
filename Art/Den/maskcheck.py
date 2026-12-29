@@ -6,12 +6,13 @@
 1. With a mask on, no part of their own head, hair, face or hat is left (parts() in people.py; DenKid.cs has the same rule).
 2. Each mask against each kind of top. 3. Hands and bare arms against each mask, in the pose they'd have with their own head and in the one
 that Stance.Mask.cs makes of it. Where a camera looks out of the mask nobody sees it, so those poses are left out. 4. What Mask.cs takes a mask for, against the mask.
+5. Every face looks outwards: Unity leaves out those that don't.
 """
 from soft import *
 import kid, masks, people, wear
 from masks import NAMES, UP
 from mathutils.bvhtree import BVHTree
-from checks import kept, enclosed
+from checks import kept, enclosed, outwards
 
 
 CHOSEN = sys.argv[1:] or list(NAMES); HATS = {i['model']: n for n, i in enumerate(people.ITEMS['Hat'])}
@@ -79,4 +80,4 @@ for m in CHOSEN:
     for x, y, z, d in SHAPES['Mask' + m]:
         way = Vector((-x, -z, y)); hit = tree.ray_cast(Vector(MID) + way * 0.8, -way, 0.8)[3]
         if hit is not None and y > -0.75: off.append((round((0.8 - hit - d) * 1000), (round(-way.x, 2), round(way.z, 2), round(-way.y, 2))))
-    off.sort(); print('  4. bigger than Mask.cs has it by', *(f'{d} at {w},' for d, w in off[:-4:-1]), 'smaller by', *(f'{-d} at {w},' for d, w in off[:3]), f'{sum(abs(d) > 12 for d, w in off)} of {len(off)} over 12', flush=True)  # holes in it count too
+    off.sort(); print('  4. bigger than Mask.cs has it by', *(f'{d} at {w},' for d, w in off[:-4:-1]), 'smaller by', *(f'{-d} at {w},' for d, w in off[:3]), f'{sum(abs(d) > 12 for d, w in off)} of {len(off)} over 12'); print('  5. looking inwards', outwards(H, F, lambda c: np.array(MID)), '(its hollow, which is seen from inside)' if m == 'Pumpkin' else '', flush=True)  # holes in it count too

@@ -5,10 +5,11 @@ using Den.Sim;
 using UnityEngine;
 
 /// <summary>
-/// The menu on the TV: who plays, to how many, and which games. The games are a list that scrolls, and next to it opens a window
-/// with shots of the one that's pointed at. Both players choose at the same time, each with a frame in
+/// The menu on the TV: who plays, to how many, and which games. The games are a list that scrolls (GameManager.DenFind.cs searches and
+/// sorts it), and next to it opens a window with shots of the one that's pointed at. Both players choose at the same time, each with a frame in
 /// their own colour, and every game shows who has picked it: a red 1 and a blue 2, or whichever two of the four sit at this TV.
-/// Gold means both have. START only works once they've picked exactly the same games. Against the bot there's nobody to agree with.
+/// Gold means both have. Once they've picked exactly the same games they can say that they're
+/// ready, and when both have, it starts (GameManager.DenReady.cs). Against the bot there's nobody to agree with.
 /// The ! on a game explains it, in the window that comes before its rounds.
 ///
 /// It is drawn on the glass, wherever that is on the screen, on a picture of 1440 by 1080. It looks like a 16-bit cartridge:
@@ -34,7 +35,7 @@ public partial class GameManager
     int tvShown = -1, tvLoaded = -1;            // the game whose shots are in the window, and the one that tvShots and tvReel are of
     float tvSince;                              // since when
     Texture2D tvShots, tvReel;                  // both null: it was never played here, so its menu picture has to do
-    Rect tvGo;                                  // where START is
+    Rect tvGo;                                  // where START is, or READY
     int tvPress;                                // players who pressed Action since the last drawing
     float tvShow, diceTime;
     Vector2 tvMouse;
@@ -100,6 +101,7 @@ public partial class GameManager
             tvGame[tv] = tvTheirs[tv] = -1;
             tvStay[tv] = 0f;
         }
+        tvAway = true;
         ForgetShots();
     }
 
@@ -140,6 +142,7 @@ public partial class GameManager
     {
         bool on = shot == DenRoom.Shot.Tv && den.Arrived;
         tvShow = Mathf.MoveTowards(tvShow, on ? 1f : 0f, dt * (on ? 4f : 30f));
+        FindStep(on);
         if (tvShow < 0.7f || over != Over.None)
         {
             tvPress = 0;
@@ -148,16 +151,23 @@ public partial class GameManager
             return;
         }
         ListStep(dt);
+        if (Looking) // the keys are for what they type
+        {
+            for (int p = 0; p < Party.Most; p++) tvHold[p] = 0.36f;
+            tvPress = 0;
+            return;
+        }
         for (int p = 0; p < Party.Most; p++)
         {
             if (!Mine(p)) continue;
             int who = Devices(p);
             if (Controls.LocalPressed(who, Controls.Action))
             {
+                if (p == tvSpeller) { Found(p); continue; }
                 if (tvRow[p] >= 0 && !InList(RowAt(tvRow[p]), out _)) { tvLead = p; Reveal(tvRow[p]); } // nobody picks what they can't see
                 else tvPress |= 1 << p;
             }
-            int game = Controls.InfoPressed(who) ? tvRow[p] - 1 : -1;
+            int game = Controls.InfoPressed(who) ? GameAt(tvRow[p]) : -1;
             if (game >= 0) { Explain(game); return; }
             for (int way = Controls.Up; way <= Controls.Right; way++)
             {
@@ -167,9 +177,10 @@ public partial class GameManager
         }
     }
 
-    /// <summary>To the nearest thing that way. In the list up and down go by row; left is back to its top, and right to START, or it would be a long way.</summary>
+    /// <summary>To the nearest thing that way, or the next letter for whoever spells. In the list up and down go by row; left is back to its top, and right to START, or it would be a long way.</summary>
     void TvMove(int p, int way)
     {
+        if (p == tvSpeller) { Spell(way); return; }
         int row = tvRow[p];
         tvWheel = 0f;
         if (row >= 0)
@@ -178,6 +189,7 @@ public partial class GameManager
             if (way == Controls.Right) { Point(p, tvGo, -1); return; }
             if (next == row) return;
             if (next >= 0 && next < Rows) { Point(p, default, next); return; }
+            if (next < 0) { Point(p, FindArea, -1); return; } // the rows are wide, and SORT may be nearer to their middle
         }
         Vector2 to = way == Controls.Up ? Vector2.down : way == Controls.Down ? Vector2.up : way == Controls.Left ? Vector2.left : Vector2.right; // y runs down here
         Rect from = tvOn[p], best = from;
@@ -204,6 +216,7 @@ public partial class GameManager
         tvOn[p] = r;
         tvRow[p] = row;
         tvLead = p;
+        tvLost[p] = -1;
         if (row >= 0) { tvLast[p] = row; Reveal(row); }
         Sfx.PlayLocal(Sound.Click, 0.35f, p == 0 ? 1.2f : 1.5f);
     }
@@ -220,6 +233,7 @@ public partial class GameManager
             tvOn[p] = r;
             tvRow[p] = row;
             tvLead = p;
+            tvLost[p] = -1;
             if (row >= 0) tvLast[p] = row;
         }
         if (e.type == EventType.Repaint)
@@ -333,6 +347,7 @@ public partial class GameManager
 
         TvTop(new Rect(44, 39, TvWide - 91, 57));
         TvPlayers(new Rect(38, 131, TvWide - 76, 54));
+        TvFind();
         TvGames();
         TvShots();
         TvHint(new Rect(29, 864, TvWide - 58, 30));
@@ -431,10 +446,11 @@ public partial class GameManager
 
     // ------------------------------------------------------------------ the games
 
-    static readonly Rect ListArea = new Rect(29f, 218f, TvWide - 58f, 640f); // the list, its scroll bar and the shots
+    static readonly Rect ShotsArea = new Rect(29f, 218f, TvWide - 58f, 640f); // the shots are on the right of it, as high as the list and what's above that
+    static readonly Rect ListArea = new Rect(29f, 284f, TvWide - 58f, 574f);  // the list and its scroll bar, and room for the shots
     const float RowHigh = 80f, RowStep = 92f, BarWide = 18f, BarGap = 14f;
-    static int Rows => ScenarioTypes.Length + 1;
-    static float ScrollMost => Mathf.Max(0f, Rows * RowStep - (RowStep - RowHigh) + 6f - ListArea.height); // 6: the dark edge below the last
+    int Rows => tvList.Length + 1;
+    float ScrollMost => Mathf.Max(0f, Rows * RowStep - (RowStep - RowHigh) + 6f - ListArea.height); // 6: the dark edge below the last
     float ListWide => Mathf.Lerp(ListArea.width - BarGap - BarWide, 640f, Mathf.SmoothStep(0f, 1f, tvOpen));
 
     Rect RowAt(int row) => new Rect(ListArea.x, ListArea.y + row * RowStep - tvScroll, ListWide, RowHigh);
@@ -457,7 +473,8 @@ public partial class GameManager
     void ListStep(float dt)
     {
         tvScroll = Mathf.Abs(tvScrollTo - tvScroll) < 0.5f ? tvScrollTo : Mathf.Lerp(tvScroll, tvScrollTo, 1f - Mathf.Exp(-18f * dt));
-        int game = tvRow[tvLead] - 1;
+        int game = GameAt(tvRow[tvLead]);
+        if ((Looking || tvSpeller >= 0) && tvRow[tvLead] < 0 && FirstFound > 0) game = tvList[0]; // what they're about to find
         tvOpen = Mathf.MoveTowards(tvOpen, game >= 0 ? 1f : 0f, dt * 6f);
         if (game >= 0 && game != tvShown) { tvShown = game; tvSince = Time.unscaledTime; }
         // Not while they only run past it: unpacking a picture takes a moment.
@@ -478,7 +495,7 @@ public partial class GameManager
         tvLoaded = -1;
     }
 
-    /// <summary>A row per game, after one that picks them all.</summary>
+    /// <summary>A row per game, after one that picks them all, or all that a search has found.</summary>
     void TvGames()
     {
         const float rim = 4f, vote = 40f;
@@ -497,7 +514,7 @@ public partial class GameManager
         {
             var bar = RowAt(row);
             if (bar.yMax + 6f <= ListArea.y || bar.y >= ListArea.yMax) continue;
-            int i = row - 1;
+            int i = GameAt(row);
             var type = i < 0 ? null : ScenarioTypes[i];
             var bang = new Rect(bar.xMax - 58f, bar.center.y - 20f, 40f, 40f);
             bool there = InList(bar, out Rect seen), ask = false;
@@ -509,7 +526,9 @@ public partial class GameManager
                 for (int p = 0; p < Party.Most; p++)
                 {
                     if ((hit >> p & 1) == 0) continue;
-                    if (i >= 0) ballot.Flip(p, i); else ballot.Set(p, ballot.Picks[p] == ballot.All ? 0ul : ballot.All);
+                    if (tvListed == 0ul) { ForgetSearch(p); break; }
+                    ulong had = ballot.Picks[p];
+                    if (i >= 0) ballot.Flip(p, i); else ballot.Set(p, (tvListed & ~had) == 0ul ? had & ~tvListed : had | tvListed);
                     SavePicks(p);
                 }
             }
@@ -529,7 +548,7 @@ public partial class GameManager
             Cover(picture, type, i < 0 ? diceTime : pictureTime[i]);
             if (i >= 0 && !any && on == 0) UI.Fill(picture, new Color(0.06f, 0.04f, 0.20f, 0.25f));
             var name = new Rect(picture.xMax + 22f, bar.y, bar.width, bar.height);
-            UI.Pixels(name, i < 0 ? "All games" : GameName(type), 44, both ? Pixel.Ink : Color.white, TextAnchor.MiddleLeft);
+            UI.Pixels(name, i >= 0 ? GameName(type) : tvSearch == "" ? "All games" : tvList.Length == 0 ? "Nothing found: show them all" : tvList.Length == 1 ? "1 found" : $"All {tvList.Length} found", 44, both ? Pixel.Ink : Color.white, TextAnchor.MiddleLeft);
             if (i >= 0)
             {
                 Pixel.Ring(bang, 0f, 3f, ask ? Color.white : Pixel.Ink);
@@ -582,10 +601,11 @@ public partial class GameManager
         UI.Fill(Pixel.Grow(r, 4f), Pixel.Ink);
         UI.Fill(r, Pixel.Night);
         UI.Fill(new Rect(r.x, r.y + r.height * tvScroll / all, r.width, high), tvDrag ? Color.white : Pixel.Mist);
-        for (int i = 0; i < ScenarioTypes.Length; i++)
+        for (int row = 1; row < Rows; row++)
         {
+            int i = GameAt(row);
             bool one = ballot.Has(ballot.Red, i), two = ballot.Has(ballot.Blue, i), both = one && (two || !ballot.Two);
-            if (both || (one || two) && Pixel.Tick(0.8f)) UI.Fill(new Rect(r.x + 5f, r.y + r.height * ((i + 1.5f) * RowStep - 9f) / all, r.width - 10f, 4f), both ? Pixel.Gold : Color.white);
+            if (both || (one || two) && Pixel.Tick(0.8f)) UI.Fill(new Rect(r.x + 5f, r.y + r.height * ((row + 0.5f) * RowStep - 9f) / all, r.width - 10f, 4f), both ? Pixel.Gold : Color.white);
         }
     }
 
@@ -598,7 +618,7 @@ public partial class GameManager
         if (Event.current.type != EventType.Repaint || tvShown < 0) return;
         const int count = Highlights.Shots;
         const float pad = 12f, stay = 2.4f, shape = (float)Highlights.ShotHigh / Highlights.ShotWide;
-        var r = ListArea;
+        var r = ShotsArea;
         r.xMin += ListWide + BarGap + BarWide + 26f;
         if (r.width < 30f) return;
         Pixel.Window(r);
@@ -660,9 +680,11 @@ public partial class GameManager
 
     void TvHint(Rect r)
     {
-        string Key(int p) => Controls.WalksOnPad(Devices(p)) ? "Y" : Devices(p) == 1 ? "Right Shift" : "Q";
+        if (FindHint() is string find) { Pixel.Say(r, find, 28, Color.white); return; }
+        string Key(int p) => Controls.OnPadAs(Devices(p)) ? "Y" : Devices(p) == 1 ? "Right Shift" : "Q";
         string keys = rival == Rival.Friend ? $"{UI.Colored(Key(0), Tint(0))} / {UI.Colored(Key(1), Tint(1))}" : UI.Colored(Key(Me), Pixel.Gold);
-        Pixel.Say(r, $"Click {UI.Colored("!", Pixel.Gold)} or press {keys} to see how a game works", 28, Color.white);
+        bool click = !Controls.OnPadAs(Devices(rival == Rival.Friend ? 0 : Me));
+        Pixel.Say(r, $"{(click ? $"Click {UI.Colored("!", Pixel.Gold)} or press" : "Press")} {keys} to see how a game works", 28, Color.white);
     }
 
     void Explain(int game)
@@ -734,7 +756,7 @@ public partial class GameManager
         var says_ = new Rect(goal.xMax + 31, r.y, r.width - left - 290f - 62f, r.height);
         Pixel.Window(says_);
         int n = Ballot.Count(ballot.Both);
-        string says = why ?? (ballot.Two ? "You both agree!" : "Ready!"), more_ = null;
+        string says = why ?? (ballot.Two ? WhoIsReady() : "Ready!"), more_ = null;
         if (why == null) more_ = $"{(n == ScenarioTypes.Length ? "All games" : n == 1 ? OnlyGame() : n + " games")}: {Den.Sim.Catalogue.Money(Den.Sim.Savings.Prize(n, ScenarioTypes.Length))} to win";
         else if (ballot.Two && ballot.Apart != 0) more_ = "Blinking games have one vote";
         float room = says_.width - 48f;
@@ -744,12 +766,7 @@ public partial class GameManager
 
         var go = new Rect(says_.xMax + 31, r.y, 290f, r.height);
         tvGo = go;
-        int hit = TvHit(go, Everyone, out int on);
-        if (on != 0) tvFrames.Add((go, on));
-        UI.Fill(go, why != null ? Pixel.Plum : Pixel.Tick(1f) ? Pixel.Gold : Color.Lerp(Pixel.Gold, Color.white, 0.45f));
-        Pixel.Edge(go);
-        UI.Blocks(go, "START", 42, why == null ? Pixel.Ink : Pixel.Mist);
-        if (hit != 0) TryStart();
+        TvReady(go, why == null);
     }
 
     string OnlyGame()

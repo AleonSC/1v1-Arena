@@ -172,7 +172,7 @@ public partial class GameManager
     {
         int who = Devices(p);
         string away = "to step away";
-        if (Controls.WalksOnPad(who)) return $"Sticks move and aim  ·  RT fires, or hold A to aim by itself  ·  LT for the Mag Dump  ·  B {away}";
+        if (Controls.OnPadAs(who)) return $"Sticks move and aim  ·  RT fires, or hold A to aim by itself  ·  LT for the Mag Dump  ·  B {away}";
         if (who == 1) return $"Arrows move  ·  Hold Enter to fire  ·  Right Shift for the Mag Dump  ·  Esc {away}";
         return shot == DenRoom.Shot.Arcade ? $"WASD move  ·  Mouse aims and fires, or hold Space  ·  Right click for the Mag Dump  ·  Esc {away}" : $"WASD move  ·  Hold Space to fire  ·  E for the Mag Dump  ·  Esc {away}";
     }

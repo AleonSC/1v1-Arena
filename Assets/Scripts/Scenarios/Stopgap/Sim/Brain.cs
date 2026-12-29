@@ -3,13 +3,13 @@ using UnityEngine;
 namespace Gap.Sim
 {
     /// <summary>
-    /// The bot. It looks for something long, lays it over the next gap, tests it with its own weight and goes on; a good one
-    /// takes its bridge along. Whoever comes too near gets shoved, and now and then it throws something. It plays with the same
+    /// The bot. It looks for something long, or tapes two short things together, lays that over the next gap and goes on; a good
+    /// one takes its bridge along. Whoever comes too near gets shoved, and now and then it throws something. It plays with the same
     /// buttons as everybody.
     /// </summary>
     public sealed class Brain
     {
-        enum Job { Think, Fetch, Lift, Carry, Lay, Look, Cross, Pester, Finish, Leap }
+        enum Job { Think, Fetch, Lift, Tape, Carry, Look, Cross, Pester, Finish, Leap }
 
         readonly GapSim sim;
         readonly int me;
@@ -17,7 +17,7 @@ namespace Gap.Sim
         readonly System.Random dice;
 
         Job job;
-        GapSim.Thing want, bridge;
+        GapSim.Thing want, bridge, more, sour;
         float since, wait, stuck, dodge, side, pester, shove, look;
         int from, tries;
         Vector3 lastAt, wobble;
@@ -29,7 +29,7 @@ namespace Gap.Sim
             this.sim = sim; this.me = me; this.skill = skill;
             dice = new System.Random(seed);
             pester = By(40f, 14f);
-            wait = By(1.6f, 0.3f);
+            wait = By(2.6f, 0.3f);
         }
 
         float By(float easy, float hard) => Mathf.Lerp(easy, hard, skill);
@@ -46,18 +46,18 @@ namespace Gap.Sim
             pad = default;
             grab = false;
             toss = false;
-            if (sim.Outcome != 0 || !Me.Free) { want = bridge = null; Go(Job.Think); wait = By(0.9f, 0.2f); return pad; }
+            if (sim.Outcome != 0 || !Me.Free) { if (want != null && from >= 0 && (job == Job.Fetch || job == Job.Lift)) sour = want; want = bridge = null; Go(Job.Think); wait = By(0.9f, 0.2f); return pad; }
             since += dt; wait -= dt; pester -= dt; shove -= dt; dodge -= dt; look -= dt;
             if (look <= 0f) { look = Dice(0.4f, 1.1f); wobble = new Vector3(Dice(-1f, 1f), Dice(-1f, 1f), Dice(-1f, 1f)) * By(0.09f, 0.015f); }
-            if (Me.Held == null && (job == Job.Lift || job == Job.Carry || job == Job.Lay)) Go(Job.Think); // somebody knocked it out of my hands
+            if (Me.Held == null && (job == Job.Lift || job == Job.Carry || job == Job.Tape)) Go(Job.Think); // somebody knocked it out of my hands
             switch (job)
             {
                 case Job.Think: Decide(); break;
                 case Job.Fetch: Fetch(); break;
                 case Job.Lift: Lift(); break;
                 case Job.Carry: Carry(); break;
-                case Job.Lay: Lay(); break;
-                case Job.Look: if (since > By(1.1f, 0.35f)) Go(Job.Think); break;
+                case Job.Tape: Tape(); break;
+                case Job.Look: if (since > By(3f, 0.35f)) Go(Job.Think); break;
                 case Job.Cross: Cross(); break;
                 case Job.Pester: Pester(); break;
                 case Job.Finish: Finish(); break;
@@ -95,9 +95,17 @@ namespace Gap.Sim
             }
         }
 
-        static Vector3 End(GapSim.Thing t, float way) => t.Body.Out(new Vector3(0f, 0f, Junk.Of(t.Kind).Half.z * way));
+        /// <summary>One end of it, or of all that is taped to it: 1 the far one, -1 the near one, or anywhere between.</summary>
+        Vector3 End(GapSim.Thing t, float way)
+        {
+            sim.Ends(t.Body, out var a, out var b);
+            return Vector3.LerpUnclamped(a, b, (way + 1f) * 0.5f);
+        }
+        float Long(GapSim.Thing t) => sim.Ends(t.Body, out _, out _);
         static bool Quiet(GapSim.Thing t) => t.Body.Going.sqrMagnitude < 0.3f && t.Body.Spin.sqrMagnitude < 0.3f;
-        bool InHand(GapSim.Thing t) => Me.Held == t.Body || Foe.Held == t.Body;
+        /// <summary>It is a bridge, or part of one: tape goes on what is picked up, not on what lies.</summary>
+        bool Lies(GapSim.Thing t) => sim.Gang(t.Body).Exists(b => sim.World.Pegged(b));
+        bool InHand(GapSim.Thing t) => Me.Crew.Contains(t.Body) || Foe.Crew.Contains(t.Body);
 
         /// <summary>What reaches from this rock to the next, and stands somebody with that many kilos in hand walking over it.</summary>
         GapSim.Thing Bridge(int rock, float load = 0f)
@@ -108,11 +116,12 @@ namespace Gap.Sim
             foreach (var t in sim.Things)
             {
                 if (t == null || t.Chute || InHand(t) || !Quiet(t) || !Stands(t, load)) continue;
+                if (Mathf.Abs(t.Body.At.z - (a + b) * 0.5f) > 4f) continue;
                 Vector3 p = End(t, -1f), q = End(t, 1f);
                 if (p.z > q.z) (p, q) = (q, p);
                 if (p.z > a - 0.02f || q.z < b + 0.02f || Mathf.Abs(p.x) < 1f) continue;
                 Vector3 pa = Vector3.LerpUnclamped(p, q, (a - p.z) / (q.z - p.z)), pb = Vector3.LerpUnclamped(p, q, (b - p.z) / (q.z - p.z));
-                if (!Within(rock, pa.x) || !Within(rock + 1, pb.x) || pa.x * Side < 0f || Mathf.Abs(pa.y - Top(rock)) > 0.7f || Mathf.Abs(pb.y - Top(rock + 1)) > 0.7f) continue;
+                if (!Within(rock, pa.x) || !Within(rock + 1, pb.x) || pa.x * Side < 0f || Mathf.Abs(pa.y - Top(rock)) > 0.95f || Mathf.Abs(pb.y - Top(rock + 1)) > 0.95f) continue;
                 if (best == null || Junk.Of(t.Kind).Life == 0f || t.Wear < best.Wear) best = t;
             }
             return best;
@@ -121,9 +130,10 @@ namespace Gap.Sim
         bool Stands(GapSim.Thing t, float load)
         {
             float life = Junk.Of(t.Kind).Life, more = 1f + load / Rules.Weight;
-            return life == 0f || t.Wear + 0.95f * more * more / life * By(0.45f, 1f) < 1f;
+            return life == 0f || sim.World.Taped(t.Body) || t.Wear + 1.5f * more / life * By(0.45f, 1f) < 1f;
         }
-        bool Reaches(GapSim.Thing t, int rock) => Junk.Of(t.Kind).Length > Begins(rock + 1) - Ends(rock) + 0.18f;
+        float Needs(int rock) => Begins(rock + 1) - Ends(rock) + Rules.Lap * 2f + 0.08f;
+        bool Reaches(GapSim.Thing t, int rock) => Long(t) > Needs(rock);
 
         // ---------------------------------------------------------------- what now?
 
@@ -142,7 +152,7 @@ namespace Gap.Sim
                 int end = rock;
                 GapSim.Thing last = bridge;
                 for (var b = bridge; b != null; b = Bridge(end)) { last = b; end++; }
-                if (rock < 0 && end < Canyon.Pillars && !(Reaches(last, end) && Stands(last, 30f)))
+                if (rock < 0 && end < Canyon.Pillars && !(Reaches(last, end) && Stands(last, 30f) && last != sour))
                 {
                     want = Pick(rock, end);
                     if (want != null) { Go(Job.Fetch); return; }
@@ -161,23 +171,42 @@ namespace Gap.Sim
             if (pester < 0f) Pestering();
         }
 
-        /// <summary>The handiest long thing on this rock that reaches over the gap behind rock `gap`.</summary>
+        bool Mine(GapSim.Thing t, int rock)
+        {
+            if (t == null || InHand(t) || t.Chute || !Quiet(t) || t == bridge || t.Body.At.y < -1.5f || Foe.Under == t.Body) return false;
+            Vector3 a = End(t, -1f), b = End(t, 1f), near = (a - Me.At).sqrMagnitude < (b - Me.At).sqrMagnitude ? a : b;
+            return rock < 0 ? Mathf.Max(a.z, b.z) < 0.4f : Mathf.Abs(near.z - Canyon.Right[rock].Top.z) < 1.25f && Mathf.Abs(near.x - Mid(rock)) < 1.3f;
+        }
+
+        /// <summary>
+        /// The handiest thing on this rock that reaches over the gap behind rock `gap`, alone or with something taped to it. What
+        /// that is, is in `more`.
+        /// </summary>
         GapSim.Thing Pick(int rock, int gap)
         {
-            GapSim.Thing best = null;
-            float least = float.MaxValue;
+            GapSim.Thing best = null, with = null;
+            float least = float.MaxValue, needs = Needs(gap);
+            more = null;
+            bool taped = Me.Tape > 0;
             foreach (var t in sim.Things)
             {
-                if (t == null || InHand(t) || t.Chute || (int)t.Kind >= Junk.Long || !Quiet(t) || t == bridge || !Reaches(t, gap) || !Stands(t, 0f)) continue;
+                if (!Mine(t, rock) || !Stands(t, 0f) || rock >= 0 && t == sour) continue;
                 var j = Junk.Of(t.Kind);
-                Vector3 a = End(t, -1f), b = End(t, 1f), at = t.Body.At, near = (a - Me.At).sqrMagnitude < (b - Me.At).sqrMagnitude ? a : b;
-                bool mine = rock < 0 ? Mathf.Max(a.z, b.z) < 0.4f : Mathf.Abs(near.z - Canyon.Right[rock].Top.z) < 1.25f && Mathf.Abs(near.x - Mid(rock)) < 1.3f;
-                if (!mine || at.y < -1.5f || rock < 0 && Foe.Under == t.Body) continue;
+                float reach = Long(t);
+                if (reach < 1.7f) continue;
+                Vector3 at = t.Body.At;
                 float cost = Geo.FlatGap(at, Me.At) + j.Mass * By(0.02f, 0.05f) + (float)dice.NextDouble() * By(4f, 0.5f) + t.Wear * By(2f, 9f);
                 if (at.x * Side < 0.5f) cost += at.x * Side < -2.5f ? 7f : By(2f, -1.5f); // the one in the middle is better taken than left; stealing takes time
-                if (j.Length < Begins(gap + 1) - Ends(gap) + 0.4f) cost += 3f;
-                if (cost < least) { least = cost; best = t; }
+                if (reach > needs) { if (cost < least) { least = cost; best = t; with = null; } continue; }
+                if (!taped || cost > least) continue;
+                foreach (var o in sim.Things)
+                {
+                    if (o == t || !Mine(o, rock) || reach + Long(o) < needs + 0.05f || sim.World.Taped(o.Body) || sim.World.Pegged(o.Body)) continue;
+                    float both = cost + 1.5f + Geo.FlatGap(o.Body.At, at) + Junk.Of(o.Kind).Mass * By(0.02f, 0.05f) + (rock < 0 ? 0f : 2f);
+                    if (both < least) { least = both; best = t; with = o; }
+                }
             }
+            more = with;
             return best;
         }
 
@@ -203,11 +232,11 @@ namespace Gap.Sim
                 var other = aim == a ? b : a;
                 aim = Vector3.Lerp(aim, other, 0.06f);
                 float beside = Me.At.x > aim.x ? 1f : -1f;
-                stand = new Vector3(aim.x + beside * 0.55f, Top(rock), Mathf.Clamp(aim.z + 0.8f, Begins(rock) + 0.4f, Ends(rock) - 0.3f));
+                stand = new Vector3(aim.x + beside * Mathf.Min(0.8f, Wide(aim) + 0.36f), Top(rock), Mathf.Clamp(aim.z + 0.8f, Begins(rock) + 0.4f, Ends(rock) - 0.3f));
             }
             Face(aim);
             float left = Geo.FlatGap(stand, Me.At);
-            if (left > 0.12f && !(rock < 0 && left < 0.7f && sim.InReach(me) == want.Body)) Walk(stand, rock < 0 && left > 2f);
+            if (left > 0.12f && !(rock < 0 && left < 0.7f && sim.InReach(me) == want.Body)) Walk(stand, rock < 0 && left > 2f && skill > 0.35f);
             else if (Turned(aim, By(9f, 5f)) || since > 5f)
             {
                 if (sim.InReach(me) == want.Body && Me.Under != want.Body && since > By(0.5f, 0.12f)) { grab = !Me.GrabWas; if (grab) Go(Job.Lift); }
@@ -215,15 +244,38 @@ namespace Gap.Sim
             }
         }
 
+        /// <summary>Half the width of whatever has its end here.</summary>
+        float Wide(Vector3 end)
+        {
+            float wide = 0.2f, near = float.MaxValue;
+            foreach (var t in sim.Things) if (t != null) { float d = (t.Body.At - end).sqrMagnitude; if (d < near && (t == want || sim.World.Taped(t.Body))) { near = d; wide = Junk.Of(t.Kind).Half.x; } }
+            return wide;
+        }
+
         void Lift()
         {
             // Out in front, turned the way it has to go, a bit up so that it clears the wardrobes.
             var ahead = new Vector3(Me.At.x, 0f, 60f);
             Face(ahead + Vector3.up * 12f);
-            if (since < 0.5f) return;
-            if (Me.Held.Mass > 45f && Here < 0 && Me.At.z > -4f) Walk(new Vector3(Me.At.x, 0f, -5f)); // room to swing it
-            bool swung = Vector3.Dot(Me.Held.Face * Vector3.forward * Me.End, Vector3.forward) > 0.93f;
-            if (swung && Me.Hands.Lag < 0.4f || since > 5f) Go(Job.Carry);
+            int rock = Here;
+            if (rock >= 0 && rock < Canyon.Pillars) Walk(new Vector3(Mid(rock), 0f, Canyon.Right[rock].Top.z), false, 0.7f); // a load that swings pushes whoever holds it about
+            if (since < By(1.1f, 0.4f)) return;
+            if (Me.Hold != Hold.Ahead) { pad.Turn = !Me.TurnWas; return; }
+            if (more != null && Me.Hands.Lag < 0.4f) { Go(Job.Tape); return; }
+            if (Me.Held.Mass > 45f && rock < 0 && Me.At.z > -4f) Walk(new Vector3(Me.At.x, 0f, -5f)); // room to swing it
+            bool swung = Vector3.Dot(Me.Held.Face * Vector3.forward * Me.End, Vector3.forward) > 0.9f;
+            if (swung && Me.Hands.Lag < 0.5f || since > 2.5f) Go(more != null ? Job.Tape : Job.Carry);
+        }
+
+        /// <summary>Something in hand that is too short: up to the other thing, look at it, and round goes the tape.</summary>
+        void Tape()
+        {
+            if (Me.Hold != Hold.Ahead) { if (since > 0.15f && !Me.TurnWas) pad.Turn = true; return; }
+            if (more == null || !more.Body.Here || InHand(more) || Me.Tape <= 0 || since > 8f) { more = null; Go(Job.Carry); return; }
+            var at = more.Body.At;
+            Face(at);
+            if (sim.TapeTo(me) == more.Body && Turned(at, 25f)) { if (since > By(1.6f, 0.25f)) { pad.Tape = !Me.TapeWas; if (pad.Tape) { more = null; Go(Job.Lift); } } }
+            else if (Geo.FlatGap(at, Me.At) > 1.6f) Walk(at, false, 0.9f);
         }
 
         // ---------------------------------------------------------------- getting it there
@@ -235,35 +287,28 @@ namespace Gap.Sim
             // On the way there may be bridges that stand already: with something in hand they are crossed just the same.
             bridge = Bridge(rock, Me.Held.Mass);
             if (bridge != null) { from = rock; Go(Job.Cross); return; }
-            var edge = new Vector3(Line(rock), Top(rock), Ends(rock) - 0.10f);
-            Face(new Vector3(edge.x, Me.At.y + 1.6f + 0.9f, Begins(rock + 1) + 1.5f));
+            var edge = new Vector3(Line(rock), Top(rock), Ends(rock) - (rock < 0 ? 0.9f : 0.7f));
+            Face(new Vector3(edge.x, Me.At.y + 1.6f, Begins(rock + 1) + 1.5f));
             // Straight on for the last bit, or the far end swings about.
             var to = edge;
             if (rock < 0 && Mathf.Abs(Me.At.x - edge.x) > 0.5f) to.z = Mathf.Min(-2.4f, Me.At.z + 1.5f);
-            Walk(to, false, Me.At.z > edge.z - 1.2f ? By(0.45f, 0.75f) : 1f);
-            if (Geo.FlatGap(edge, Me.At) < 0.07f && Me.Going.sqrMagnitude < 0.2f) Go(Job.Lay);
-            if (since > 16f) { Drop(); wait = 0.5f; }
+            Walk(to, false, By(0.55f, 1f));
+            // The rules say where it would lie. A slow one takes a moment to believe it.
+            if (Me.Plan.How == Laid.Safe && Mathf.Abs(Me.Plan.Near.x - edge.x) < 0.45f && Within(rock + 1, Me.Plan.Far.x)) sure += 1f / 60f; else sure = 0f;
+            if (sure > By(0.7f, 0.12f)) { sure = 0f; from = rock; tries = 0; Drop(); return; }
+            // Too short after all: tape something else to it, or let it be.
+            if (Me.Plan.How == Laid.Short && since > 1f && Geo.FlatGap(edge, Me.At) < 0.3f)
+            {
+                more = null;
+                if (Me.Tape > 0) foreach (var t in sim.Things) if (Mine(t, rock) && !Lies(t) && Me.Long + Long(t) > Needs(rock) && (more == null || Geo.FlatGap(t.Body.At, Me.At) < Geo.FlatGap(more.Body.At, Me.At))) more = t;
+                if (more != null) { Go(Job.Tape); return; }
+                Drop();
+                wait = 0.5f;
+                return;
+            }
+            if (since > 12f) { Drop(); wait = 0.5f; }
         }
-
-        void Lay()
-        {
-            int rock = Here;
-            if (rock >= Canyon.Pillars) { Drop(); return; }
-            var j = Me.Load;
-            float far = Begins(rock + 1), x = Line(rock);
-            var edge = new Vector3(x, Top(rock), Ends(rock) - 0.06f);
-            var spot = new Vector3(x, Top(rock + 1) + j.Half.y, Mathf.Min(far + 0.55f, edge.z - 0.1f + j.Length));
-            Face(spot, By(2.2f, 5f));
-            if (Geo.FlatGap(edge, Me.At) > 0.05f) Walk(edge, false, 0.5f);
-            var tip = End(new GapSim.Thing { Body = Me.Held, Kind = (Kind)Me.Held.Tag }, Me.End);
-            bool there = tip.z > far + 0.05f && tip.y < Top(rock + 1) + j.Half.y + 0.12f && tip.y > Top(rock + 1) - 0.1f && Mathf.Abs(tip.x - x) < 0.5f;
-            if (there && since > By(1.6f, 0.7f) && Me.Hands.Lag < 0.3f) { from = rock; tries = 0; grab = !Me.GrabWas; if (grab) { want = null; Go(Job.Look); } return; }
-            if (since < 4.5f) return;
-            // Too low, or too short: up with it, a step back, and once more.
-            if (++tries > 3) { tries = 0; Drop(); return; }
-            Go(Job.Carry);
-            wait = 0f;
-        }
+        float sure;
 
         void Drop() { grab = !Me.GrabWas; if (grab) { want = null; Go(Job.Look); } }
 
@@ -286,9 +331,12 @@ namespace Gap.Sim
             if (!over && Mathf.Abs(off) > 0.08f) to = new Vector3(On(a), 0f, Mathf.Min(a - 0.3f, Mathf.Max(z, a - 0.9f)));
             else to = new Vector3(On(Mathf.Min(z + 0.6f, b + 0.6f)) - off * 0.5f, 0f, Mathf.Min(z + 0.6f, b + 0.7f));
             Face(holding ? new Vector3(On(b + 2f), Me.At.y + 2.6f, z + 6f) : new Vector3(On(b), Mathf.Lerp(Me.At.y, 0f, 0.5f) + By(0.2f, 0.9f), b + 2f));
-            Walk(to, !holding && over && Mathf.Abs(off) < 0.07f && skill > 0.55f && (int)t.Kind != (int)Kind.Lamp, over ? By(0.7f, 1f) : 1f);
+            Walk(to, !holding && over && Mathf.Abs(off) < 0.07f && skill > 0.55f && (int)t.Kind != (int)Kind.Lamp, By(over ? 0.55f : 0.75f, 1f));
+            // Up onto something thick.
+            if (Me.Grounded && since > 0.4f && Geo.Flat(Me.Going).magnitude < 0.6f && (pushing += 1f / 60f) > 0.12f) { pad.Jump = !Me.JumpWas; pushing = 0f; }
             if (since > 9f) { Go(Job.Think); wait = 0.2f; }
         }
+        float pushing;
 
         void Leap()
         {

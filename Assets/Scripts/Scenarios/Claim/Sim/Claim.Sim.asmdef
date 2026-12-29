@@ -1,6 +1,6 @@
 {
     "name": "Claim.Sim",
     "rootNamespace": "Claim.Sim",
-    "references": [],
+    "references": ["Foresight"],
     "autoReferenced": true
 }

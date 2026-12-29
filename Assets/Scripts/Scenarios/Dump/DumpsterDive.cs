@@ -139,6 +139,7 @@ public class DumpsterDive : Scenario
     static readonly float[] alone = new float[1];
     /// <summary>Only somebody online needs to be told.</summary>
     public override float[] HudData() => sim == null || NetSession.Mode != NetSession.Role.Host ? alone : post.Write(after, sim.Heap);
+    public override Vector2 Unturned => pads[1].Look;
     public override void Mirrored(float[] data) => stream?.Add(data);
 
     public override void DrawHud(float[] data) => view?.DrawHud(now);

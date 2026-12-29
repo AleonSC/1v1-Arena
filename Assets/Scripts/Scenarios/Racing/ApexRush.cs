@@ -1,3 +1,4 @@
+using Foresight;
 using Racing;
 using Racing.Sim;
 using UnityEngine;
@@ -6,7 +7,7 @@ using UnityEngine;
 /// Three laps of a neon circuit through traffic, first of the two players over the line wins.
 ///
 /// The racing itself is in Sim/ (no scene objects, 120 steps a second); everything on screen is in RaceView.
-/// Between them goes a RaceState, which is also what online play sends, so the joiner draws the race itself.
+/// Between them goes a RaceState. Online, the joiner's machine runs the race as well: see Sim/Online.cs.
 /// </summary>
 public class ApexRush : Scenario
 {
@@ -43,12 +44,14 @@ public class ApexRush : Scenario
     static ApexRush current; // whose sky it is
 
     Race race; // null for the joiner
-    RaceStream stream;
+    Hands hands; // the host's, for the joiner's car
+    RaceFollower follower; // the joiner's
+    RaceStream stream; // for someone who only watches
     RaceView view;
     readonly RaceState now = new RaceState();
     readonly CarInput[] inputs = new CarInput[Race.Players];
     float leftover;
-    float[] sent;
+    int stride;
 
     public override void BuildWorld()
     {
@@ -57,8 +60,10 @@ public class ApexRush : Scenario
         Controls.DriftLeft = true; // for the joiner too: their machine reads their own gamepad
 
         view = new RaceView(transform, track);
-        if (NetSession.Mode == NetSession.Role.Client) { stream = new RaceStream(track); return; }
-        race = new Race(track, Bot.BySkill(0.95f, 1f), Random.Range(1, 1000000));
+        if (NetSession.Mode == NetSession.Role.Client) return;
+        int seed = Random.Range(1, 1000000);
+        race = new Race(track, Bot.BySkill(0.95f, 1f), seed);
+        if (NetSession.Mode == NetSession.Role.Host) hands = new Hands(seed, Presses.Taps);
         race.Computer[1] = Bot.Active;
         now.Take(race, 1, 0);
         view.Update(now, 0);
@@ -84,32 +89,51 @@ public class ApexRush : Scenario
             if (running) Drive(dt);
             now.Take(race, leftover / Race.Dt, running ? Time.timeScale : 0);
         }
-        else if (!stream.Sample(now, dt)) return;
+        else if (follower != null)
+        {
+            follower.Run(dt, Presses.Pack(Feet(1)));
+            if (!follower.Ready) return;
+            now.Take(follower);
+        }
+        else if (stream == null || !stream.Sample(now, dt)) return;
         view.Update(now, dt);
         base.Update();
     }
 
     void Drive(float dt)
     {
-        for (int i = 0; i < inputs.Length; i++)
-        {
-            var d = Controls.Drive(i);
-            inputs[i] = new CarInput { steer = d.Steer, throttle = d.Gas, brake = d.Brake, drift = d.Drift, boost = d.Boost, use = d.Item, scroll = d.Scroll, phase = d.Phase };
-        }
+        inputs[0] = Feet(0);
+        CarInput second = Feet(1);
+        stride = Mathf.CeilToInt(dt / Race.Dt);
         for (leftover += dt; leftover >= Race.Dt; leftover -= Race.Dt)
         {
+            inputs[1] = hands != null ? Presses.Unpack((int)hands.For(race.Tick + 1, Presses.Pack(second))) : second;
             race.Step(inputs);
-            for (int i = 0; i < Race.Players; i++) now.Note(i, race.Cars[i]);
         }
         Car a = race.Cars[0], b = race.Cars[1];
         if (a.finishTime >= 0 || b.finishTime >= 0) DeclareWinner(a.place < b.place ? 0 : 1);
     }
 
+    static CarInput Feet(int player)
+    {
+        var d = Controls.Drive(player);
+        return new CarInput { steer = d.Steer, throttle = d.Gas, brake = d.Brake, drift = d.Drift, boost = d.Boost, use = d.Item, scroll = d.Scroll, phase = d.Phase };
+    }
+
     protected override int DecideOnTimeout() =>
         race.Cars[0].pose.progress == race.Cars[1].pose.progress ? -1 : race.Cars[0].pose.progress > race.Cars[1].pose.progress ? 0 : 1;
 
-    public override float[] HudData() => sent = now.Write(sent);
-    public override void Mirrored(float[] data) => stream?.Add(data);
+    public override float[] HudData() => hands?.Write(race, now.pace, leftover, stride);
+
+    public override void Mirrored(float[] data)
+    {
+        if (view == null || data == null) return;
+        if (NetSession.Watching) (stream = stream ?? new RaceStream(track)).Add(data);
+        else (follower = follower ?? new RaceFollower(track)).Receive(data);
+    }
+
+    public override float[] JoinerData() => NetSession.Watching ? null : follower?.Send();
+    public override void JoinerSent(float[] data) => hands?.Hear(data, race.Tick);
 
     public override void DrawHud(float[] data)
     {

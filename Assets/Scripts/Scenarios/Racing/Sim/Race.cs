@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Foresight;
 using UnityEngine;
 
 namespace Racing.Sim
@@ -8,7 +9,7 @@ namespace Racing.Sim
     /// Owns the cars and the rules: grid, contact, slipstream, laps and placing. Cars 0 and 1 are the two
     /// players; the rest are traffic driven by the computer.
     /// </summary>
-    public sealed class Race
+    public sealed class Race : IGame
     {
         public const int CarCount = 8, Players = 2, LapCount = 3;
         public const float Dt = 1f / 120f;
@@ -23,6 +24,10 @@ namespace Racing.Sim
 
         /// <summary>Race clock.</summary>
         public float Time { get; private set; }
+        /// <summary>Steps so far.</summary>
+        public int Tick { get; private set; }
+        /// <summary>What a player was pressing in the latest step.</summary>
+        public CarInput Pressed(int player) => pressed[player];
         /// <summary>Cars driven by the computer.</summary>
         public readonly bool[] Computer = new bool[CarCount];
 
@@ -52,6 +57,7 @@ namespace Racing.Sim
         public void Step(CarInput[] inputs)
         {
             Time += Dt;
+            Tick++;
             float leader = Mathf.Max(Cars[0].pose.progress, Cars[1].pose.progress);
             for (int i = 0; i < CarCount; i++)
             {
@@ -71,6 +77,25 @@ namespace Racing.Sim
             Items.Step(pressed, Dt);
             foreach (var car in Cars) CountLaps(car);
             UpdateOrder();
+            for (int i = 0; i < Players; i++) Cars[i].tally.Count(Cars[i], Dt);
+        }
+
+        /// <summary>The whole race, onto the tape or from it, so that it can go on on another machine. See Online.cs.</summary>
+        public void Sync(Tape t)
+        {
+            int tick = Tick;
+            float time = Time;
+            t.Do(ref tick); t.Do(ref time);
+            Tick = tick;
+            Time = time;
+            for (int i = 0; i < CarCount; i++)
+            {
+                Cars[i].Sync(t, i < Players);
+                drivers[i].Sync(t, Track);
+            }
+            for (int i = 0; i < Players; i++) pressed[i].Sync(t);
+            Items.Sync(t);
+            if (!t.Writing) Order.Sort((a, b) => a.place.CompareTo(b.place));
         }
 
         float Draft(Car me)

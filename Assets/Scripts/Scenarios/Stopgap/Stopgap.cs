@@ -21,10 +21,10 @@ public class Stopgap : Scenario
         TimeUp = "Furthest across wins",
         Rules = new[]
         {
-            ("Bridges", "Hold something long, look at the next rock, let go. Look up or down to tilt it."),
-            ("Planks and ladders", "They crack every time you cross. Logs don't."),
-            ("Too short?", "Overlap two things and tape them together."),
-            ("Heavy things", "Slow you down, but hold down the other end of a plank."),
+            ("Bridges", "Hold something long near the edge and look at the next rock. Green: let go."),
+            ("Too short?", "Look at something else and tape it on. The widest gap needs that."),
+            ("Odd junk", "Mattresses and tyres bounce you across. Small things fly far."),
+            ("Planks and ladders", "They wear out in the end, unless there is tape on them."),
             ("Rude", "Throw things at your rival, shove them, or take their bridge."),
         },
         Controls = new[]
@@ -35,7 +35,7 @@ public class Stopgap : Scenario
             new Briefing.Binding("Pick up, put down", "[Click]", "[Enter]", "[RT]"),
             new Briefing.Binding("Throw (hold), shove", "[Right click]", "[O]", "[LT]"),
             new Briefing.Binding("Turn it", "[R]", "[U]", "[X]"),
-            new Briefing.Binding("Tape it", "[Q]", "[P]", "[Y]"),
+            new Briefing.Binding("Tape something to it", "[Q]", "[P]", "[Y]"),
             new Briefing.Binding("Jump", "[Space]", "[Right Shift]", "[A]"),
             new Briefing.Binding("Music", "[M]", "[M]", ""),
         },
@@ -143,6 +143,7 @@ public class Stopgap : Scenario
     float[] sent;
     /// <summary>Only somebody online needs to be told.</summary>
     public override float[] HudData() => sim == null || NetSession.Mode != NetSession.Role.Host ? alone : sent = after.Write(sent);
+    public override Vector2 Unturned => pads[1].Look;
     public override void Mirrored(float[] data) => stream?.Add(data);
 
     public override void DrawHud(float[] data) => view?.DrawHud(now);

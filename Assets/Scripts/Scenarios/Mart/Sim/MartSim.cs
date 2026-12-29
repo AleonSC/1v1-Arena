@@ -1,4 +1,4 @@
-using System;
+using Foresight;
 using UnityEngine;
 
 namespace Mart.Sim
@@ -27,9 +27,17 @@ namespace Mart.Sim
     /// The game: two shoppers, two lists, one shop. Whoever stands at a register first with everything on their list in the
     /// cart, for as long as it takes to scan it, wins. No scene objects, so it runs just as well in a test.
     /// </summary>
-    public sealed class MartSim
+    public sealed class MartSim : IGame
     {
         public const int Kept = 16;
+
+        /// <summary>Steps taken.</summary>
+        public int Tick { get; private set; }
+        /// <summary>
+        /// On the joiner's machine, which runs ahead of the host's (see Online.cs): the shopper who is pushed there. Who wins is for
+        /// the host to say then, and whose tower falls too, if it isn't theirs. Otherwise -1.
+        /// </summary>
+        public int Led = -1;
 
         public readonly Shop Shop;
         public readonly Shopper[] Shoppers = { new Shopper(), new Shopper() };
@@ -44,13 +52,15 @@ namespace Mart.Sim
         public readonly Moment[] Moments = new Moment[Kept];
         public int MomentCount;
 
-        readonly System.Random random;
+        readonly Dice dice;
+        readonly Pad[] last = new Pad[2];
         readonly float[] bumped = new float[2];
         readonly bool[] rode = new bool[2];
 
         public MartSim(int seed)
         {
-            random = new System.Random(seed);
+            var random = new System.Random(seed);
+            dice = new Dice(seed);
             Shop = new Shop(random.Next(1 << 24)); // so that it fits into a float, on its way to the joiner
             var lists = Shop.Lists(random.Next());
             for (int p = 0; p < 2; p++)
@@ -58,15 +68,55 @@ namespace Mart.Sim
                 Shoppers[p].At = Shop.Start(p);
                 Shoppers[p].List = lists[p];
             }
-            for (int i = 0; i < Floor.Length; i++) Floor[i].Product = -1;
+            for (int i = 0; i < Floor.Length; i++) Floor[i] = nothing;
         }
 
-        float Any(float from, float to) => from + (to - from) * (float)random.NextDouble();
+        float Any(float from, float to) => from + (to - from) * (float)dice.NextDouble();
         static Vector3 Up(Vector2 p, float y) => new Vector3(p.x, y, p.y);
         void Tell(Happening kind, int who, Vector3 at, float much) => Moments[MomentCount++ % Kept] = new Moment { Kind = kind, Who = who, At = at, Much = much };
 
+        /// <summary>What somebody pressed in the latest step.</summary>
+        public Pad Pressed(int who) => last[who];
+
+        /// <summary>All but the shop and the lists: those come from the number it was made with.</summary>
+        public void Sync(Tape t)
+        {
+            int tick = Tick;
+            t.Do(ref tick);
+            Tick = tick;
+            t.Do(ref Time); t.Do(ref Clock); t.Do(ref Outcome);
+            foreach (var s in Shoppers) s.Sync(t);
+            for (int i = 0; i < 2; i++)
+            {
+                last[i].Sync(t);
+                t.Do(ref Fell[i]);
+                t.Open(); t.Rare(ref FellTo[i]); t.Rare(ref bumped[i]); t.Rare(ref rode[i]); t.Close();
+            }
+            dice.Sync(t);
+            int lying = 0;
+            for (int i = 0; i < Floor.Length; i++) if (Floor[i].Product >= 0) lying |= 1 << i;
+            t.Do(ref lying);
+            for (int i = 0; i < Floor.Length; i++)
+            {
+                ref Loose it = ref Floor[i];
+                if ((lying >> i & 1) == 0) { it = nothing; continue; }
+                t.Do(ref it.Product); t.Do(ref it.At); t.Do(ref it.Vel); t.Do(ref it.Age); t.Do(ref it.Turn);
+            }
+            t.Do(ref MomentCount);
+            for (int i = 0; i < Kept; i++)
+            {
+                ref Moment m = ref Moments[i];
+                int what = (int)m.Kind | m.Who << 6;
+                t.Do(ref what); t.Do(ref m.At); t.Do(ref m.Much);
+                m.Kind = (Happening)(what & 63); m.Who = what >> 6;
+            }
+        }
+        static readonly Loose nothing = new Loose { Product = -1 };
+
         public void Step(in Pad a, in Pad b, float dt)
         {
+            Tick++;
+            last[0] = a; last[1] = b;
             Time += dt;
             for (int i = 0; i < 2; i++) if (Fell[i] >= 0f) Fell[i] += dt;
             Things(dt);
@@ -91,6 +141,7 @@ namespace Mart.Sim
             Clock = Mathf.Max(0f, Clock - dt);
             if (before > Rules.LastCall && Clock <= Rules.LastCall) Tell(Happening.LastCall, 0, default, Clock);
             bool paid0 = Register(0, dt), paid1 = Register(1, dt);
+            if (Led >= 0) return;
             if (paid0 || paid1) { Outcome = paid0 && paid1 ? 3 : paid0 ? 1 : 2; return; }
             if (Clock > 0f) return;
             int ahead = Shoppers[0].Count - Shoppers[1].Count;
@@ -117,7 +168,7 @@ namespace Mart.Sim
             s.Hand = s.Near;
             s.HandFor = 0f;
             int product = s.List[s.Near];
-            if (s.NearLoose >= 0) { s.HandFrom = Floor[s.NearLoose].At; Floor[s.NearLoose].Product = -1; }
+            if (s.NearLoose >= 0) { s.HandFrom = Floor[s.NearLoose].At; Floor[s.NearLoose] = nothing; }
             else s.HandFrom = Up(Shop.BayOf(product).Nearest(s.Body), 1f);
             s.Near = s.NearLoose = -1;
             Tell(Happening.Take, p, s.HandFrom, product);
@@ -170,7 +221,7 @@ namespace Mart.Sim
             }
             if (lane < 0 || !full || s.Silly > 0f) { s.Scanned = 0; s.ScanFor = 0f; return false; }
             s.ScanFor += dt;
-            if (s.ScanFor < Rules.Scan) return false;
+            if (s.ScanFor < Rules.Scan || s.Scanned == s.List.Length) return false;
             s.ScanFor -= Rules.Scan;
             s.Scanned++;
             Tell(Happening.Beep, p, Up(s.Cart, 1f), s.Scanned);
@@ -230,7 +281,7 @@ namespace Mart.Sim
                 }
                 for (int t = 0; t < Shop.Towers.Length; t++)
                 {
-                    if (Fell[t] >= 0f) continue;
+                    if (Fell[t] >= 0f || Led >= 0 && Led != p) continue;
                     Vector2 way = s.Circle(i) - Shop.Towers[t];
                     float far = way.magnitude;
                     if (far >= wide + Shop.TowerWide) continue;
@@ -271,7 +322,7 @@ namespace Mart.Sim
             s.Silly = silly; s.Safe = Rules.Safe; s.Riding = false;
             for (int k = Mathf.Min(many, s.Count); k > 0; k--)
             {
-                int which = random.Next(s.Count);
+                int which = dice.Next(s.Count);
                 for (int i = 0; i < s.Has.Length; i++)
                     if (s.Has[i] && which-- == 0) { s.Has[i] = false; Spill(p, s.List[i], way, speed); break; }
             }
@@ -314,7 +365,7 @@ namespace Mart.Sim
                 ref Loose it = ref Floor[i];
                 if (it.Product < 0) continue;
                 it.Age += dt;
-                if (it.Age > Rules.SweptAfter) { Tell(Happening.Swept, 0, it.At, it.Product); it.Product = -1; continue; }
+                if (it.Age > Rules.SweptAfter) { Tell(Happening.Swept, 0, it.At, it.Product); it = nothing; continue; }
                 it.Vel.y -= Rules.Gravity * dt;
                 it.At += it.Vel * dt;
                 if (it.At.y < Rules.Ball)

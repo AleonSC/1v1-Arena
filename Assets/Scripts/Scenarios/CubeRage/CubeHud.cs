@@ -104,7 +104,7 @@ namespace Cubes
 
         // ---------------------------------------------------------------- over their own picture
 
-        string Key(int p, string alone, string first, string second) => Controls.Say(viewer >= 0 ? alone : p == 0 ? first : second);
+        static string Key(int p, string first, string second, string pad) => Controls.Say(p, first, second, pad);
 
         void Around(Table table, int p, Rect r, Pointer hand)
         {
@@ -120,7 +120,7 @@ namespace Cubes
                 float beat = UI.Pulse(22f);
                 UI.Vignette(r, UI.Alpha(UI.Danger, 0.32f + 0.25f * beat));
                 UI.Text(new Rect(r.x, r.y + 250f, r.width, 130f), "HOLD ON!", Px(112f + 10f * beat), Color.Lerp(White, UI.Danger, 0.25f + 0.4f * beat), TextAnchor.MiddleCenter, true, 6);
-                string key = Key(p, "SPACE", "SPACE", "RIGHT SHIFT");
+                string key = Key(p, "SPACE", "RIGHT SHIFT", "Y");
                 if (hand != null) UI.Text(new Rect(r.x, r.y + 250f + 118f * k + 12f, r.width, 50f), "Press " + key, Px(38f), Gold, TextAnchor.MiddleCenter, true, 3);
             }
             else if (left[p] > 0f)
@@ -137,9 +137,9 @@ namespace Cubes
             if (show > 0f)
             {
                 bool full = side.Held >= 0;
-                string first = !full ? Key(p, "CLICK a piece to pick it up", "CLICK a piece to pick it up", "ENTER picks a piece up") : Key(p, "CLICK where its colours meet", "CLICK where its colours meet", "ENTER where its colours meet");
-                string second = !full ? "" : viewer < 0 && p == 1 ? Controls.Say(",") + " and " + Controls.Say(".") + " spin it" : Controls.Say("RIGHT CLICK spins it");
-                string third = Key(p, "W A S D turn the cube", "W A S D turn the cube", "I J K L the cube");
+                string first = !full ? Key(p, "CLICK a piece to pick it up", "ENTER picks a piece up", "A picks a piece up") : Key(p, "CLICK where its colours meet", "ENTER where its colours meet", "A where its colours meet");
+                string second = !full ? "" : Controls.OnPad(p) ? "LB and RB spin it" : viewer < 0 && p == 1 ? Controls.Say(",") + " and " + Controls.Say(".") + " spin it" : Controls.Say("RIGHT CLICK spins it");
+                string third = Key(p, "W A S D turn the cube", "I J K L the cube", "RIGHT STICK turns the cube");
                 string line = second == "" ? first + "   ·   " + third : first + "   ·   " + second + "   ·   " + third;
                 int size = Px(27f);
                 float wide = UI.Measure(line, size, true) + 56f, high = size * 1.9f;
@@ -150,7 +150,7 @@ namespace Cubes
             }
             if (side.Charge >= 1f && side.Fist < 0f && !table.Threatened(p))
             {
-                string key = Key(p, "SPACE", "SPACE", "RIGHT SHIFT");
+                string key = Key(p, "SPACE", "RIGHT SHIFT", "Y");
                 UI.Text(new Rect(r.x + 30f, r.yMax - 150f, r.width - 60f, 44f), key + ": thump the table", Px(30f), Color.Lerp(Gold, White, UI.Pulse(5f) * 0.5f), TextAnchor.MiddleCenter, true, 2);
             }
             else if (refused[p] > 0f && side.Charge < 1f && side.Held < 0)

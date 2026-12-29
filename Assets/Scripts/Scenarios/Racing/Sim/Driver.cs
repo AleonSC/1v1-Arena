@@ -1,3 +1,4 @@
+using Foresight;
 using UnityEngine;
 
 namespace Racing.Sim
@@ -185,6 +186,16 @@ namespace Racing.Sim
 
         /// <summary>Easier bots react less often.</summary>
         bool Reacts(float dt) => random.NextDouble() < dt * (Skill > 0.98f ? 4f : 1.2f);
+
+        /// <summary>What it is up to. The dice are not included: online, what they decide is known once the host's word comes.</summary>
+        public void Sync(Tape t, Track track)
+        {
+            t.Do(ref line); t.Do(ref stuck); t.Do(ref backing); t.Do(ref patience); t.Do(ref lane);
+            t.Do(ref boosting); t.Do(ref sideLane); t.Do(ref sliding);
+            int fork = chosen == null ? -1 : track.Forks.IndexOf(chosen);
+            t.Do(ref fork);
+            chosen = fork < 0 ? null : track.Forks[fork];
+        }
 
         CarInput Recover(float half, Car me, float dt)
         {

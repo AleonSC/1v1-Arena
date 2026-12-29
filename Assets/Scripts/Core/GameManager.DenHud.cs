@@ -83,8 +83,15 @@ public partial class GameManager
     string KeyName(int p)
     {
         int who = Devices(p);
-        if (Controls.WalksOnPad(who)) return "A";
+        if (Controls.OnPadAs(who)) return "A";
         return who == 1 ? "ENTER" : "SPACE";
+    }
+
+    /// <summary>What two at one machine move and choose with, each in their colour. first: player 1's keys for it.</summary>
+    string BothKeys(string first)
+    {
+        string Of(int p) => UI.Colored(Controls.OnPadAs(Devices(p)) ? "Stick + A" : p == 0 ? first : "Arrows + Enter", Tint(p));
+        return $"{Of(0)}   {Of(1)}";
     }
 
     /// <summary>A key and what it does, centred on x.</summary>
@@ -160,13 +167,13 @@ public partial class GameManager
         {
             float reach = Pixel.Tick(0.6f) ? 9f : 13f;
             for (int k = 0; k < 4; k++) Pixel.Arrow(on + new Vector2(k == 1 ? -reach : k == 3 ? reach : 0f, k == 0 ? reach : k == 2 ? -reach : 0f), 14f, k, k % 2 == 0 ? Color.white : Pixel.Gold); // four arrows that point at it
-            if (LooksRound) Prompt(on.x, on.y + 28f, "CLICK", Doable(pointed, pointedSeat, Me), Me);
+            if (LooksRound && !Controls.OnPadAs(Devices(Me))) Prompt(on.x, on.y + 28f, "CLICK", Doable(pointed, pointedSeat, Me), Me);
             else Note(on.x, on.y + 28f, Doable(pointed, pointedSeat, Me));
         }
 
         else if (pointedToy >= 0 && over == Over.None && Bedroom.Where(pointedToy) is var there && there >= 0 && Bedroom.All[there] is var put && Spot(new Vector3(put.At.x, put.Up + Mathf.Min(put.Of.High, 0.9f) * 0.6f, put.At.y), out var toy))
         {
-            if (LooksRound) Prompt(toy.x, toy.y + 28f, "CLICK", ToyDoes(pointedToy), Me);
+            if (LooksRound && !Controls.OnPadAs(Devices(Me))) Prompt(toy.x, toy.y + 28f, "CLICK", ToyDoes(pointedToy), Me);
             else Note(toy.x, toy.y + 28f, ToyDoes(pointedToy));
         }
 
@@ -182,14 +189,14 @@ public partial class GameManager
             }
             if (UI.W >= 1600f || TableEyes < 0 && ArcadePlayer < 0) // or what they play in the nook or at the arcade is there
             {
-                if (Pixel.Button(ViewButton, Controls.WalksOnPad(Devices(Me)) ? "FIRST PERSON" : "V  FIRST PERSON", 34)) SwapView();
+                if (Pixel.Button(ViewButton, Controls.OnPadAs(Devices(Me)) ? "FIRST PERSON" : "V  FIRST PERSON", 34)) SwapView();
                 Pixel.Edge(ViewButton);
             }
             DrawWayToNook(w, h);
             if (Arranges(Me, party.Guests[Me]))
             {
                 arrangeButton = new Rect(UI.W - 276f, 146f, 240f, 50f);
-                if (Pixel.Button(arrangeButton, Controls.WalksOnPad(Devices(Me)) ? "Y  ARRANGE" : "Q  ARRANGE", 34)) OpenArrange(Me);
+                if (Pixel.Button(arrangeButton, Controls.OnPadAs(Devices(Me)) ? "Y  ARRANGE" : "Q  ARRANGE", 34)) OpenArrange(Me);
                 Pixel.Edge(arrangeButton);
             }
         }
@@ -199,9 +206,9 @@ public partial class GameManager
         DrawSmallArcade(w);
 
         // What to do next, in one line.
-        bool padded = Controls.WalksOnPad(Devices(Me));
+        bool padded = Controls.OnPadAs(Devices(Me));
         string turn = own ? padded ? "Press the right stick to see the room" : (den.Views > 1 ? "Mouse, I J K L: look  ·  " : "") + "V: see the room  ·  Esc: menu" : den.AtNook ? $"The way out is {OnScreen(0f)}" : den.AtBedroom ? $"The way out is {OnScreen(90f)}" : padded ? "Right stick turns the room" : "Q and E or right-drag turn the room";
-        string walk = padded ? "Stick to walk, A to use" : rival == Rival.Friend ? $"{UI.Colored("WASD + Space", Tint(0))}   {UI.Colored("Arrows + Enter", Tint(1))}" : "WASD + Space, or click";
+        string walk = rival == Rival.Friend ? BothKeys("WASD + Space") : padded ? "Stick to walk, A to use" : "WASD + Space, or click";
         var self = party.Guests[Me];
         string next = self.Side >= 0 ? InGame(self) ? HowTo(padded) : "Waiting for somebody to sit down across from you" : LocalLinked ? WhyNot() ?? "Ready" : LooksOn(self) ? party.Playing(self.Tv) >= 0 ? "Tuning in" + Dots() : self.Seat >= 0 && Floor.Seats[self.Seat].Looks ? "From here you watch: to play on the small TV, take one of the two red stools" : "Both controllers are taken: stay to watch, or try the other TV" : Floor.InKitchen(self.At) ? self.Now == Doing.Snacking ? "Enjoy your meal" : self.Fed != Food.None ? $"{Kitchen.Of(self.Fed).Name}: {Kitchen.Of(self.Fed).Short.ToLower()} in your next match" : "Get something out of the fridge: it helps in your next match" : Floor.InBedroom(self.At) ? "This room is yours: your clothes are in the closet" : Floor.InHall(self.At) ? $"Your room is {(own ? "on the right" : OnScreen(-90f))}" : den.AtNook ? $"Pick a game off the shelf{(own ? "" : $" {OnScreen(180f)}")}, then sit down at the table" : "Sit down to play";
         int gunner = ArcadePlayer, films = Filming;
@@ -253,7 +260,7 @@ public partial class GameManager
             if (wheel[p] && (den.Views == 0 || den.ViewOf(p) == view)) { DrawWheel(p, x, den.ViewOf(p) == view ? h * 0.5f : up, h); continue; }
             if (Time.unscaledTime < sayUntil[p] && Time.unscaledTime > sayFrom[p]) { Bubble(new Vector2(x, up - 14f), says[p]); continue; }
             if (over != Over.None || !Mine(p) || homeward[p] || InGame(g) || g.Now == Doing.Arcade || den.Views > 0 && den.ViewOf(p) != view) continue;
-            bool onPad = Controls.WalksOnPad(Devices(p));
+            bool onPad = Controls.OnPadAs(Devices(p));
             if (g.Side >= 0 && LooksOn(g) && p == Me && MayCallBot) Prompt(x, up - 120f, onPad ? "UP" : "W", "Call a bot over", p);
             if (g.Side >= 0 && LooksOn(g) && p == Me) Prompt(x, up - (MayCallBot ? 180f : 120f), onPad ? "Y" : "Q", "Another game", p);
             if (g.Linked || LooksOn(g)) Prompt(x, up - 60f, KeyName(p), "Get up", p);
@@ -487,7 +494,7 @@ public partial class GameManager
             UI.Pixels(new Rect(foot.xMax - 144, foot.y + 41, 110, 30), $"{done} / {chosen.Count}", 28, Pixel.Mist, TextAnchor.MiddleLeft);
         }
         const float filter = 430f;
-        string key = Devices(dresser) == 1 ? "R-SHIFT / Y" : "Q / Y";
+        string key = Controls.OnPadAs(Devices(dresser)) ? "Y" : Devices(dresser) == 1 ? "R-SHIFT" : "Q";
         if (Pixel.Button(new Rect(r.x + 20, r.yMax - 74, filter, 50), $"OWNED ONLY: {(ownedOnly ? "ON" : "OFF")} ({key})", 28, on: ownedOnly)) OwnedOnly();
         if (Pixel.Button(new Rect(r.x + 32 + filter, r.yMax - 74, r.width - 52 - filter, 50), "DONE")) CloseWardrobe(dresser);
     }

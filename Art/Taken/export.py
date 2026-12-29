@@ -1,6 +1,7 @@
 """Makes the models the game loads from Resources/Taken: python export.py [farm] [props] [ship] [alien] [farmer] [cow] [plants].
 The pictures of the menu are menu.py's. If the farm's plan changes (Farm.cs), write farm.json anew first: see README.md."""
 from yard import *
+import inks
 
 what = [w for w in sys.argv[1:] if not w.startswith('-')] or ['farm', 'props', 'ship', 'alien', 'farmer', 'cow', 'plants']
 
@@ -11,6 +12,7 @@ def send(name, *models):
     obs = [root]
     for p in models:
         for o in p.objects(parent=False)[1]:
+            inks.ink(o.data)
             o.parent = root
             obs.append(o)
     kit.export(name, obs)

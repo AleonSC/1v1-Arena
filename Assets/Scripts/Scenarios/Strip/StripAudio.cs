@@ -45,7 +45,7 @@ namespace Strip
             readonly float ahead;
             int run = -1;
             float off, since;
-            bool on;
+            bool on, level; // level: put right for the last time before the notes begin
 
             public Song(GameObject host)
             {
@@ -62,11 +62,15 @@ namespace Strip
 
             public void Update(Runner now, bool racing, float loud, float dt)
             {
-                if (run != now.Meet.Run) { Stop(); run = now.Meet.Run; wants[0] = wants[1] = has[0] = has[1] = 1f; }
+                if (run != now.Meet.Run) { Stop(); run = now.Meet.Run; level = false; wants[0] = wants[1] = has[0] = has[1] = 1f; }
                 bool goes = racing && Time.timeScale > 0f;
                 if (!goes) { if (on) Stop(); return; }
                 float at = now.Clock + ahead;
-                if (!on || Mathf.Abs(off) > 0.05f)
+                // Online, the joiner's clock runs faster until the lights come, more than the song can follow unheard. So once it
+                // has settled, and before there's anything to tap to, the song takes one small step to where it should be.
+                bool settle = !level && !now.Calm;
+                level |= settle;
+                if (!on || Mathf.Abs(off) > (settle ? 0.015f : 0.05f))
                 {
                     var clip = StripMusic.Get(run, 0);
                     if (clip == null || at + 0.1f >= clip.length) { if (on && clip != null && !band.isPlaying) Stop(); return; }

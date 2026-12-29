@@ -125,8 +125,7 @@ namespace Fall
         void Middle(FallState s, Rect v, int p, Runner me, Runner foe, Own o)
         {
             var mid = new Vector2(v.center.x, UI.H / 2f);
-            bool first = p == 0 || Controls.SoloMachine;
-            string hit = Controls.Say(first ? "[Click]" : "[Enter]"), aim = Controls.Say(first ? "[Right click]" : "[O]");
+            string hit = Controls.Say(p, "[Click]", "[Enter]", "[RT]"), aim = Controls.Say(p, "[Right click]", "[O]", "[LT]");
             var to = foe.Chest - me.Eye;
             bool close = !foe.Dead && to.magnitude < Rules.ShoveReach + 0.3f && Vector3.Dot(to.normalized, me.Look) > 0.8f;
             if (close) UI.Circle(mid, 15f, UI.Alpha(Red, 0.3f));

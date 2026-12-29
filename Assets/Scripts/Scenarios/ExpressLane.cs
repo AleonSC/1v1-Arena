@@ -1,3 +1,4 @@
+using Foresight;
 using Mart;
 using Mart.Sim;
 using UnityEngine;
@@ -7,8 +8,8 @@ using UnityEngine;
 /// first with everything on their list in the cart wins. Hard knocks throw things back out.
 ///
 /// The game itself is in Mart/Sim/ (no scene objects, 60 steps a second); everything on screen is in Mart/MartView. Between
-/// them goes a MartState, which is also what online play sends, so the joiner draws the shop itself. The models are made in
-/// Blender: see Art/Mart.
+/// them goes a MartState. Online the whole game is sent, and the joiner's machine runs its own a little ahead of it: see
+/// Mart/Sim/Online.cs. The models are made in Blender: see Art/Mart.
 /// </summary>
 public class ExpressLane : Scenario
 {
@@ -42,21 +43,25 @@ public class ExpressLane : Scenario
 
     MartSim sim; // null for the joiner
     Brain brain;
-    MartStream stream;
+    Hands hands; // the host's, for the joiner's cart
+    MartFollower follower; // the joiner's
+    MartStream stream; // for someone who only watches
     MartView view;
     readonly MartState now = new MartState();
     readonly MartState before = new MartState(), after = new MartState(); // the last two steps
     readonly Pad[] pads = new Pad[2], held = new Pad[2];
     float leftover;
-    float[] sent;
+    int stride;
     bool ended;
 
     public override void BuildWorld()
     {
         view = new MartView(transform);
-        if (NetSession.Mode == NetSession.Role.Client) { stream = new MartStream(); return; }
+        if (NetSession.Mode == NetSession.Role.Client) return;
 
-        sim = new MartSim(Random.Range(1, 1000000));
+        int seed = Random.Range(1, 1000000);
+        sim = new MartSim(seed);
+        if (NetSession.Mode == NetSession.Role.Host) hands = new Hands(seed, Pad.Taps);
         if (Bot.Active) brain = new Brain(sim, 1, Bot.Skill, Random.Range(1, 1000000));
         before.Take(sim, 0f);
         after.Take(sim, 0f);
@@ -76,9 +81,21 @@ public class ExpressLane : Scenario
             after.Take(sim, going ? Time.timeScale : 0f);
             now.Blend(before, after, leftover / Dt); // screens are often quicker than the rules: the moment in between
         }
-        else if (!stream.Sample(now, dt)) return;
+        else if (follower != null)
+        {
+            follower.Run(dt, Feet(1).Pack());
+            if (!follower.Ready) return;
+            now.Take(follower);
+        }
+        else if (stream == null || !stream.Sample(now, dt)) return;
         view.Update(now, dt);
         base.Update();
+    }
+
+    static Pad Feet(int player)
+    {
+        var d = Controls.Drive(player);
+        return new Pad { Steer = d.Steer, Gas = d.Gas, Brake = d.Brake, Ride = d.Boost, Grab = d.Item || d.Drift };
     }
 
     void Run(float dt)
@@ -86,14 +103,15 @@ public class ExpressLane : Scenario
         for (int i = 0; i < 2; i++)
         {
             if (sim.Outcome != 0) { pads[i] = held[i] = default; continue; }
-            var d = Controls.Drive(i);
-            held[i] = new Pad { Steer = d.Steer, Gas = d.Gas, Brake = d.Brake, Ride = d.Boost, Grab = d.Item || d.Drift };
+            held[i] = Feet(i);
             var p = held[i];
             p.Grab |= pads[i].Grab; // whatever was tapped since the last step still counts
             pads[i] = p;
         }
+        stride = Mathf.CeilToInt(dt / Dt);
         for (leftover += dt; leftover >= Dt; leftover -= Dt)
         {
+            if (hands != null) pads[1] = Pad.Unpack((int)hands.For(sim.Tick + 1, pads[1].Pack()));
             if (brain != null && sim.Outcome == 0) pads[1] = brain.Think(Dt);
             before.Take(sim, 1f);
             sim.Step(pads[0], pads[1], Dt);
@@ -111,8 +129,17 @@ public class ExpressLane : Scenario
         DeclareWinner(sim.Outcome == 3 ? -1 : sim.Outcome - 1);
     }
 
-    public override float[] HudData() => sent = after.Write(sent);
-    public override void Mirrored(float[] data) => stream?.Add(data);
+    public override float[] HudData() => hands?.Write(sim, after.Pace, leftover, stride);
+
+    public override void Mirrored(float[] data)
+    {
+        if (data == null) return;
+        if (NetSession.Watching) (stream = stream ?? new MartStream()).Add(data);
+        else (follower = follower ?? new MartFollower()).Receive(data);
+    }
+
+    public override float[] JoinerData() => NetSession.Watching ? null : follower?.Send();
+    public override void JoinerSent(float[] data) => hands?.Hear(data, sim.Tick);
 
     public override void DrawHud(float[] data) => view?.DrawHud(now);
 

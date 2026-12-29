@@ -1,85 +1,41 @@
-"""The menu's picture: the farmer goes up into the ship, over the barn, and so does a cow. Three pictures from the same eye (the farm,
-the ship with its beam, the farmer), so that GameArt.cs can move them by themselves.
-python menu.py draft for a quick look (work/), python menu.py for the real thing."""
-import yard
+"""The menu's picture: the farmer goes up into the ship, over the barn, and so does a cow. Printed the way the game prints itself, in three
+pictures from the same eye (the farm, the ship with its beam, the farmer), so that GameArt.cs can move them by themselves.
+
+    python3 menu.py            Assets/Resources/Taken/Menu0.png to Menu2.png
+    python3 menu.py draft      work/Menu.png: all three at once, to look at
+
+Needs what press.py needs: the farm, its light and its corn are a moment of the game's own."""
 from yard import *
-import farm, people, plants, ship
+import re
+import people, press, ship, stand
+from PIL import Image
+from scipy.ndimage import distance_transform_edt
 
-yard.TEAM_GLOW = BEAM = (0.10, 0.48, 1.0)  # the alien is blue here, the farmer red
-SHIRT = (1.15, 0.12, 0.08)
-MOON = (0.62, 0.60, 0.50)  # where from, in the game's axes
+ALIEN, FARMER = (0.05, 0.36, 1.0), (1.0, 0.09, 0.06)  # whose colours
 UNDER, HIGH = Vector((-9.4, 0, -4.4)), 4.3  # the spot under the ship, and how high it hovers
-EYE, TO, WIDE = (-7.7, 0.75, -12.2), (-9.0, 4.75, -4.4), 80
+EYE, TO, WIDE = Vector((-7.7, 0.75, -12.2)), Vector((-9.0, 4.75, -4.4)), 80
+SIZE, DOTS = 1024, 1.15  # how large, and how much coarser the print is than the game's: a tile on the menu is small
+EDGE = 48; FULL = SIZE + 2 * EDGE; WIDER = math.degrees(2 * math.atan(math.tan(math.radians(WIDE / 2)) * FULL / SIZE))  # printed larger, and cut to size: the page has a white border
+INK, LINE = (23, 20, 28), 4.5  # round what was cut out, in pixels
+FLIP = Matrix(((-1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))  # Blender's axes to the game's
+WHOLE = Matrix(((100, 0, 0, 0), (0, 0, 100, 0), (0, -100, 0, 0), (0, 0, 0, 1)))  # what Unity does to a part of one of the .fbx files
+
+way = (TO - EYE).normalized(); right = Vector((0, 1, 0)).cross(way).normalized(); up = way.cross(right)
 
 
-def place(model, x, y, z, yaw=0.0, tilt=0.0, roll=0.0, size=1.0):
-    """The game's axes: where, and turned the way Unity would."""
-    root, made = model.objects(show=True)
-    root.matrix_world = Matrix.Translation(G(x, y, z)) @ Matrix.Rotation(math.radians(-yaw), 4, 'Z') @ Matrix.Rotation(math.radians(tilt), 4, 'X') @ Matrix.Rotation(math.radians(roll), 4, 'Y') @ Matrix.Scale(size, 4)
-    return made
+def words(*q): return ','.join(f'{x:.6g}' for x in q)
 
 
-def before(cam, u, v, far):
-    """The spot (the game's axes) that the picture has at u, v, as GameArt.cs counts (165 to each side, down), so many metres off."""
-    k = math.tan(math.radians(WIDE / 2)) / 165
-    q = cam.matrix_world @ Vector((u * k * far, -v * k * far, -far))
-    return -q.x, q.z, -q.y
+def ray(u, v):
+    """Which way the picture has u, v, as GameArt.cs counts (165 to each side, down)."""
+    k = math.tan(math.radians(WIDE / 2)) / 165; return way + right * (u * k) - up * (v * k)
 
 
-def node(t, kind, **k):
-    n = t.nodes.new(kind)
-    for a, b in k.items():
-        if hasattr(n, a): setattr(n, a, b)
-        else: n.inputs[a].default_value = b
-    return n
+def before(u, v, far): return EYE + ray(u, v) * far
 
 
-def night(sc):
-    """Dark blue, lighter towards the trees, with stars."""
-    w = sc.world = bpy.data.worlds.new('night'); w.use_nodes = True
-    t = w.node_tree; l = t.links; t.nodes.clear()
-    way, sep, ramp = node(t, 'ShaderNodeTexCoord'), node(t, 'ShaderNodeSeparateXYZ'), node(t, 'ShaderNodeValToRGB')
-    e = ramp.color_ramp.elements
-    e[0].position, e[0].color = 0.0, (0.050, 0.100, 0.130, 1); e[1].position, e[1].color = 0.85, (0.006, 0.010, 0.030, 1); x = e.new(0.35); x.color = (0.018, 0.034, 0.080, 1)
-    cloud, soft = node(t, 'ShaderNodeTexNoise', Scale=2.2, Detail=7, Roughness=0.6, Distortion=0.6), node(t, 'ShaderNodeMapRange'); soft.inputs['From Min'].default_value, soft.inputs['From Max'].default_value, soft.inputs['To Max'].default_value = 0.48, 0.80, 0.10
-    stars = node(t, 'ShaderNodeTexVoronoi', Scale=95.0); dot = node(t, 'ShaderNodeMapRange'); dot.inputs['From Min'].default_value, dot.inputs['From Max'].default_value, dot.inputs['To Min'].default_value, dot.inputs['To Max'].default_value = 0.03, 0.10, 1.0, 0.0
-    some = node(t, 'ShaderNodeMath', operation='GREATER_THAN'); some.inputs[1].default_value = 0.62; one = node(t, 'ShaderNodeSeparateColor'); bright = node(t, 'ShaderNodeMath', operation='MULTIPLY')
-    add, more, haze = node(t, 'ShaderNodeVectorMath', operation='ADD'), node(t, 'ShaderNodeVectorMath', operation='SCALE'), node(t, 'ShaderNodeVectorMath', operation='SCALE')
-    more.inputs[0].default_value, haze.inputs[0].default_value = (2.0, 2.3, 2.8), (0.45, 0.62, 1.0); total = node(t, 'ShaderNodeVectorMath', operation='ADD')
-    b, o = node(t, 'ShaderNodeBackground', Strength=1.0), node(t, 'ShaderNodeOutputWorld')
-    l.new(way.outputs['Generated'], sep.inputs[0]); l.new(sep.outputs['Z'], ramp.inputs[0])
-    l.new(way.outputs['Generated'], stars.inputs['Vector']); l.new(stars.outputs['Distance'], dot.inputs[0]); l.new(stars.outputs['Color'], one.inputs[0]); l.new(one.outputs[0], some.inputs[0]); l.new(dot.outputs[0], bright.inputs[0]); l.new(some.outputs[0], bright.inputs[1])
-    l.new(way.outputs['Generated'], cloud.inputs['Vector']); l.new(cloud.outputs[0], soft.inputs[0]); l.new(soft.outputs[0], haze.inputs['Scale']); l.new(bright.outputs[0], more.inputs['Scale'])
-    l.new(ramp.outputs[0], add.inputs[0]); l.new(more.outputs[0], add.inputs[1]); l.new(add.outputs[0], total.inputs[0]); l.new(haze.outputs[0], total.inputs[1]); l.new(total.outputs[0], b.inputs[0]); l.new(b.outputs[0], o.inputs[0])
-
-
-def light(kind, where, power, color, to=None, size=0.03, spread=None):
-    l = bpy.data.lights.new('light', kind); l.energy, l.color = power, color
-    if kind == 'SUN': l.angle = size
-    else: l.shadow_soft_size = size
-    if spread: l.spot_size, l.spot_blend = math.radians(spread), 0.35
-    o = bpy.data.objects.new('light', l); o.location = G(*where)
-    if to is not None: o.rotation_euler = (G(*to) - G(*where)).to_track_quat('-Z', 'Y').to_euler()
-    bpy.context.scene.collection.objects.link(o)
-
-
-def shine(top, wide0, wide1):
-    """The beam itself: a cone of light, strongest down its middle."""
-    me = bpy.data.meshes.new('beam'); n = 64
-    v = [G(UNDER.x + r * math.cos(2 * math.pi * i / n), y, UNDER.z + r * math.sin(2 * math.pi * i / n)) for y, r in ((top, wide0), (0.03, wide1)) for i in range(n)]
-    me.from_pydata(v, [], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]); me.polygons.foreach_set('use_smooth', [True] * n)
-    o = bpy.data.objects.new('beam', me); bpy.context.scene.collection.objects.link(o)
-    m = bpy.data.materials.new('beam'); m.use_nodes = True; t = m.node_tree; l = t.links; t.nodes.clear()
-    face, power = node(t, 'ShaderNodeLayerWeight', Blend=0.5), node(t, 'ShaderNodeMath', operation='POWER'); power.inputs[1].default_value = 1.6
-    less = node(t, 'ShaderNodeMath', operation='SUBTRACT'); less.inputs[0].default_value = 1.0
-    at_, sep = node(t, 'ShaderNodeTexCoord'), node(t, 'ShaderNodeSeparateXYZ'); wave = node(t, 'ShaderNodeMath', operation='SINE'); times = node(t, 'ShaderNodeMath', operation='MULTIPLY'); times.inputs[1].default_value = 5.2
-    ring = node(t, 'ShaderNodeMapRange'); ring.inputs['From Min'].default_value, ring.inputs['To Min'].default_value, ring.inputs['To Max'].default_value = -1, 0.30, 0.46
-    much = node(t, 'ShaderNodeMath', operation='MULTIPLY'); glow = node(t, 'ShaderNodeEmission', Strength=1.3); glow.inputs[0].default_value = (0.012, 0.20, 1.0, 1)
-    mix_, out, clear = node(t, 'ShaderNodeMixShader'), node(t, 'ShaderNodeOutputMaterial'), node(t, 'ShaderNodeBsdfTransparent')
-    l.new(face.outputs['Facing'], less.inputs[1]); l.new(less.outputs[0], power.inputs[0]); l.new(at_.outputs['Object'], sep.inputs[0]); l.new(sep.outputs['Z'], times.inputs[0]); l.new(times.outputs[0], wave.inputs[0]); l.new(wave.outputs[0], ring.inputs[0])
-    l.new(power.outputs[0], much.inputs[0]); l.new(ring.outputs[0], much.inputs[1]); l.new(much.outputs[0], mix_.inputs[0]); l.new(clear.outputs[0], mix_.inputs[1]); l.new(glow.outputs[0], mix_.inputs[2]); l.new(mix_.outputs[0], out.inputs[0])
-    me.materials.append(m); o.visible_shadow = o.visible_diffuse = o.visible_glossy = False
-    return [o]
+def spot(p):
+    q = p - EYE; k = 165 / math.tan(math.radians(WIDE / 2)) / q.dot(way); return round(q.dot(right) * k), round(-q.dot(up) * k)
 
 
 def caught():
@@ -89,56 +45,73 @@ def caught():
                        [((-0.35, -0.65, 0.70), (-0.10, -0.95, -0.55)), ((0.35, -0.95, 0.10), (0.15, -0.75, -0.75))])
 
 
-def draw(size=900, samples=80, out=OUT, only=None):
-    kit.clear()
-    sc = bpy.context.scene
-    night(sc)
-    farm.HOUSES[:] = [farm.BARN]
-    back = [o for m in (farm.ground(), farm.barn(), farm.roofs(), farm.far()) for o in m.objects(show=True)[1]]
-    for o in [o for o in back if o.name.startswith(('Roof2', 'Roof3'))]:  # it has been at the roof
-        back.remove(o); bpy.data.objects.remove(o)
-    cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam)
-    cam.location, cam.data.angle, cam.data.clip_end = G(*EYE), math.radians(WIDE), 400
-    cam.rotation_euler = (G(*TO) - G(*EYE)).to_track_quat('-Z', 'Y').to_euler()
-    bpy.context.view_layer.update()
-    corn = [plants.corn(i) for i in range(3)]
-    for i in range(170):  # some corn on the left, up close
-        x, z = -16.5 + 4.6 * chance(i, 1) - 0.25 * i / 10, -6.6 + 5.0 * chance(i, 2)
-        back += place(corn[i % 3], x, 0, z, 360 * chance(i, 3), 0, 0, 0.9 + 0.3 * chance(i, 4))
-    p = ship.ship()
-    folded = Piece('Up'); folded.merge(ship.shown(p, folded=True), Matrix.Identity(4))
-    over = place(folded, UNDER.x, HIGH - 0.75, UNDER.z, 20, 7, -7, 1.3) + shine(HIGH + ship.BELLY, 0.85, 1.75)
-    cow = Piece('Up there'); cow.merge(people.cow(), Matrix.Translation((0, 0, -0.9)), part='All')
-    over += place(cow, *before(cam, 66, 8, 6.4), 118, 12, 28, 0.95)
-    who = Piece('Caught'); who.merge(caught(), Matrix.Translation((0, 0, -1.1)), part='All')
-    spot = before(cam, -18, 40, 4.3)
-    me = place(who, *spot, 160, 16, -14, 1.35)
-    for o in me:
-        for s in o.material_slots:
-            if s.material.name == 'Check':
-                s.material = s.material.copy(); [n for n in s.material.node_tree.nodes if n.type == 'VECT_MATH' and n.operation == 'MULTIPLY'][0].inputs[1].default_value = SHIRT
+class Scene:
+    def __init__(self):
+        moon = ray(90, -10).normalized(); glsl = press.glsl  # the game's own is somewhere else, and not that large
+        press.glsl = lambda src, *a: glsl(f'static const float3 MENU_MOON = float3({words(*moon)});\n' + src.replace('MOON_AT', 'MENU_MOON').replace('/ 0.085', '/ 0.19') if 'MOON_AT' in src else src, *a)
+        press.run(['1=alien']); self.machine = press.Press(False); press.glsl = glsl; self.count = 0
+        text = open(f'{press.SHOTS}/1=alien.txt').read().splitlines(); self.sky = next(l for l in text if ' TakenSky ' in l); self.cone = next(l for l in text if ' TakenCone ' in l).split(' ')
+        gone = ('Ship/', 'Farmer/', 'Props/Gun', 'Farm/Roof2', 'Farm/Roof3', 'Props/Stack', 'Cow/')  # it has been at the roof
+        self.farm = [l for l in text if l.startswith('draw ') and ' TakenSolid ' in l and not l.split(' ')[1].startswith(gone) or l.startswith('draw Farm/Roof1') and l.split(' ')[1] != 'Farm/Roof1']
+        lit = (EYE + Vector((3.0, 5.0, -3.0)) - UNDER).normalized(); z = -lit; x = Vector((0, 1, 0)).cross(z).normalized(); y = z.cross(x)
+        halo = before(-3, -88, 13.5)
+        put = {'_TakenMoon': words(*moon, 12.0), '_TakenShip': words(*halo, 0.55), '_TakenShipLook': words(0.36, 0.55, 1.0, 0), '_TakenWalk': words(*[0] * 12), '_TakenFlash': '0,0,0,0', '_TakenEyes': '0,0,0,0'}
+        self.head = [f'camera {words(0, 0, 1, 1, WIDER, 0.06, 420, *EYE, *right, *up, *way)}', next(l for l in text if l.startswith('globals '))]
+        for k, v in put.items(): self.head[1] = re.sub(rf'(?<=[ ;]){k}=[^;]*', f'{k}={v}', self.head[1])
+        self.head += [l for l in text if l.startswith('texture ')]
+        for l in text:
+            q = l.split(' ')
+            if q[0] == 'light' and q[1] == 'Directional': self.head.append('light Directional ' + ','.join(q[2].split(',')[:10] + [words(*x, *y, *z)]))
+        k = SIZE / 1080 * DOTS; self.page = []
+        for n, to, ink in ((0, f't1:{FULL}:{FULL}:R8', ''), (1, 'null', '_TakenInk=t1')):
+            q = next(l for l in text if l.startswith('blit ') and f' TakenPage {n} ' in l).split(' ')
+            self.page.append(' '.join(q[:2] + [to] + q[3:5] + [re.sub('_Unit=[^;]*', f'_Unit={words(k, 1 / k, FULL / k, FULL / k)}', re.sub('(_Odd=.*),[^,]*$', r'\1,0', re.sub('_Mood=[^;]*', '_Mood=0,0,0,0', re.sub('_Edge=[^;]*', '_Edge=0,0,0,0', q[5])))), ink]))
 
-    light('SUN', (0, 0, 0), 1.5, (0.62, 0.76, 1.0), [-v for v in MOON], 0.02)
-    light('SPOT', (UNDER.x, HIGH + ship.BELLY - 0.1, UNDER.z), 2600, (0.36, 0.70, 1.0), (UNDER.x, 0, UNDER.z), 0.5, 42)
-    light('POINT', (-13, 2.4, 9.5), 420, (1.0, 0.55, 0.20), size=0.15)
-    light('SPOT', (-4.6, 1.6, -11.6), 170, (1.0, 0.80, 0.62), spot, 0.6, 40)  # their front, or they'd be black against the beam
-    light('SPOT', (-4.0, 1.0, -11.0), 120, (0.75, 0.88, 1.0), before(cam, 66, 8, 6.4), 0.5, 26)
-    light('POINT', (UNDER.x - 2.5, 1.5, UNDER.z - 2.5), 420, (0.30, 0.62, 1.0), size=1.0)  # what the ground throws back at the ship
-    bpy.context.view_layer.update()
-    sc.render.resolution_x = sc.render.resolution_y = size
-    from bpy_extras.object_utils import world_to_camera_view
-    for name, at_ in (('hatch', (UNDER.x, HIGH + ship.BELLY, UNDER.z)), ('ground', (UNDER.x, 0, UNDER.z)), ('barn door', (-13, 1.5, 4))):
-        q = world_to_camera_view(sc, cam, G(*at_)); print(f'{name} at {(q.x - 0.5) * 330:.0f}, {(0.5 - q.y) * 330:.0f}', flush=True)
-    sc.view_settings.look = 'AgX - Medium High Contrast'
-    layers = [back, over, me]
-    for i in range(3) if only is None else [only]:
-        for j, k in enumerate(layers):
-            for o in k: o.visible_camera = j == i
-        sc.render.film_transparent = i > 0
-        sc.render.image_settings.color_mode = 'RGBA' if i else 'RGB'
-        kit.render(os.path.join(out, f'Menu{i}.png'), cam, (size, size), samples, (0, 0, 0), 1.0)
+    def put(self, piece, at, yaw=0.0, tilt=0.0, roll=0.0, size=1.0, team=ALIEN):
+        """A model somewhere, turned the way Unity would: lines for press.py."""
+        m = FLIP @ Matrix.Translation(G(*at)) @ Matrix.Rotation(math.radians(-yaw), 4, 'Z') @ Matrix.Rotation(math.radians(tilt), 4, 'X') @ Matrix.Rotation(math.radians(roll), 4, 'Y') @ Matrix.Scale(size, 4) @ FLIP.inverted() @ WHOLE; out = []
+        for v, t in stand.arrays(piece):
+            word = f'menu{self.count}'; self.count += 1; c = self.machine.ctx; self.machine.meshes[word] = c.buffer(v.tobytes()), c.buffer(t.tobytes()), v, t
+            out.append(f'draw {word} TakenSolid 2000 1 1 {words(*[x for r in m[:3] for x in r])} _Tint=1,1,1,0;_Team={words(*team, 1)};_More=0,0,0,0 -')
+        return out
+
+    def beam(self, top, wide0, wide1):
+        slope = (wide1 - wide0) / (top - 0.03); start = wide0 / slope; far = start + top - 0.03; r = slope * far * 1.04
+        q = self.cone[:]; q[6] = words(r, 0, 0, UNDER.x, 0, 0, -far, far + 0.03, 0, r, 0, UNDER.z); q[8] = f'_Color={words(0.36, 0.62, 1.0, 0.05)};_Shape={words(slope, far, 1, start)}'
+        return [' '.join(q)]
+
+    def look(self, draws, page=True): return self.machine.view(FULL, FULL, self.head + draws + (self.page if page else []), page)[2][EDGE:-EDGE, EDGE:-EDGE]
+
+    def there(self, draws):
+        """Where these are."""
+        return self.look(draws, False)[..., 3] > 4
+
+
+def cut(picture, there):
+    """Along its own outline, with ink all round."""
+    off = distance_transform_edt(~there); a = np.clip(LINE + 0.5 - off, 0, 1); k = np.clip(off - 1.0, 0, 1)[..., None]
+    return np.dstack([picture * (1 - k) + np.array(INK) * k, a * 255]).round().astype(np.uint8)
+
+
+def draw():
+    kit.clear(); s = Scene(); farm = [s.sky] + s.farm
+    hatch = HIGH + ship.BELLY
+    over = s.put(ship.shown(ship.ship(), folded=True), (UNDER.x, HIGH - 0.75, UNDER.z), 20, 7, -7, 1.3)
+    cow = Piece('cow'); cow.merge(people.cow(), Matrix.Translation((0, 0, -0.9)), part='All')
+    over += s.put(cow, before(86, -8, 6.4), 112, 12, 24)
+    who = Piece('caught'); who.merge(caught(), Matrix.Translation((0, 0, -1.1)), part='All')
+    me = s.put(who, before(-18, 40, 4.1), 160, 16, -14, 1.4, FARMER)
+    beam = s.beam(hatch, 0.85, 1.75)
+    print('hatch', spot(Vector((UNDER.x, hatch, UNDER.z))), 'ground', spot(UNDER), flush=True)
+    lit = s.look([s.sky] + s.farm + over + beam); cast = np.any(s.look(farm + beam, False)[..., :3] != s.look(farm, False)[..., :3], 2)
+    return [Image.fromarray(s.look(farm)), Image.fromarray(cut(lit, s.there(over) | cast)), Image.fromarray(cut(s.look(farm + over + beam + me), s.there(me)))]
 
 
 if __name__ == '__main__':
-    one = [int(a) for a in sys.argv[1:] if a.isdigit()]
-    draw(**(dict(size=420, samples=12, out=WORK) if 'draft' in sys.argv else {}), only=one[0] if one else None)
+    layers = draw()
+    if 'draft' in sys.argv:
+        whole = layers[0].convert('RGBA')
+        for l in layers[1:]: whole.alpha_composite(l)
+        whole.convert('RGB').save(os.path.join(WORK, 'Menu.png'))
+    else:
+        for i, l in enumerate(layers): l.save(os.path.join(OUT, f'Menu{i}.png'), optimize=True)

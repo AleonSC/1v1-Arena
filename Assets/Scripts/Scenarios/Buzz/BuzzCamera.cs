@@ -56,7 +56,7 @@ namespace Buzz
         public void Reset() { placed = false; intro = end = 0f; slide = Vector3.zero; }
 
         /// <summary>Once every step of the race.</summary>
-        public void Step(in Drone d) { last = (last + 1) % Kept; trail[last] = d.Pos; }
+        public void Step(Vector3 at) { last = (last + 1) % Kept; trail[last] = at; }
 
         /// <summary>The drone has been put somewhere else: go there, instead of being there at once.</summary>
         public void Moved(Vector3 by) { if (by.sqrMagnitude < 25f) slide -= by; else placed = false; for (int i = 0; i < Kept; i++) trail[i] += by; }

@@ -1,3 +1,4 @@
+using Foresight;
 using Mart.Sim;
 using UnityEngine;
 
@@ -14,7 +15,7 @@ namespace Mart
         public int Hand = -1, Near = -1, NearLoose = -1, Lane = -1, Scanned;
         public Vector3 HandFrom;
 
-        /// <summary>Things in the cart. Not sent: counted.</summary>
+        /// <summary>Things in the cart.</summary>
         public int Count;
         public bool Full => Count == Has.Length;
 
@@ -32,8 +33,8 @@ namespace Mart
     }
 
     /// <summary>
-    /// Everything it takes to draw and hear the shop at one moment. The host copies it out of MartSim; online, the same numbers go
-    /// to the joiner. What stands on which shelf isn't sent: Seed is enough.
+    /// Everything it takes to draw and hear the shop at one moment, copied out of a MartSim: the host's, or the one that the
+    /// joiner's machine runs.
     /// </summary>
     public sealed class MartState
     {
@@ -42,7 +43,7 @@ namespace Mart
         public float Clock = Rules.Seconds;
         public int Seed = -1, Outcome;
         Shop shop;
-        /// <summary>What stands where: worked out from Seed. Null until there is one.</summary>
+        /// <summary>What stands where. Null until there is one.</summary>
         public Shop Shop => Seed < 0 ? null : shop != null && shop.Seed == Seed ? shop : shop = new Shop(Seed);
         public readonly Pushing[] Shoppers = { new Pushing(), new Pushing() };
         public readonly Loose[] Floor = new Loose[Rules.MostLoose];
@@ -70,6 +71,17 @@ namespace Mart
             s.Floor.CopyTo(Floor, 0); s.Fell.CopyTo(Fell, 0); s.FellTo.CopyTo(FellTo, 0);
             s.Moments.CopyTo(Moments, 0);
             MomentCount = s.MomentCount;
+        }
+
+        /// <summary>The joiner's: their own game, drawn smoothly over the host's corrections.</summary>
+        public void Take(MartFollower f)
+        {
+            Take(f.Sim, f.Pace);
+            Time -= (1f - f.Blend) * MartFollower.Dt;
+            for (int p = 0; p < 2; p++) f.Where(p, out Shoppers[p].At, out Shoppers[p].Yaw);
+            for (int i = 0; i < Floor.Length; i++) Floor[i] = f.Lying(i);
+            f.Events.CopyTo(Moments, 0);
+            MomentCount = f.EventCount;
         }
 
         /// <summary>The moment `t` of the way from a to b. What doesn't move comes from b.</summary>
@@ -108,100 +120,18 @@ namespace Mart
         }
 
         static float Turn(float a, float b, float t) => a + (Mathf.Repeat(b - a + 180f, 360f) - 180f) * t;
-
-        // ---------------------------------------------------------------- over the wire
-
-        // Read and Write walk the same fields in the same order; a float array is what the network carries. How long it gets
-        // depends on how much lies on the floor.
-        float[] data = new float[200];
-        int at;
-        bool writing;
-
-        public float[] Write(float[] into)
-        {
-            at = 0; writing = true;
-            Walk();
-            if (into == null || into.Length != at) into = new float[at];
-            System.Array.Copy(data, into, at);
-            return into;
-        }
-
-        public bool Read(float[] from)
-        {
-            if (from == null || from.Length < 60) return false;
-            if (data.Length < from.Length) data = new float[from.Length];
-            System.Array.Copy(from, data, from.Length);
-            at = 0; writing = false;
-            Walk();
-            return at == from.Length;
-        }
-
-        void Walk()
-        {
-            Pass(ref Time); Pass(ref Pace); Pass(ref Clock); Pass(ref Seed); Pass(ref Outcome);
-            Pass(Shoppers[0]); Pass(Shoppers[1]);
-            for (int i = 0; i < 2; i++) { Pass(ref Fell[i]); Pass(ref FellTo[i]); }
-            int lying = 0;
-            for (int i = 0; i < Floor.Length; i++) if (Floor[i].Product >= 0) lying |= 1 << i;
-            Pass(ref lying);
-            for (int i = 0; i < Floor.Length; i++) { if ((lying >> i & 1) != 0) Pass(ref Floor[i]); else Floor[i].Product = -1; }
-            Pass(ref MomentCount);
-            for (int i = 0; i < Moments.Length; i++)
-            {
-                int kind = (int)Moments[i].Kind | Moments[i].Who << 6;
-                Pass(ref kind);
-                Moments[i].Kind = (Happening)(kind & 63); Moments[i].Who = kind >> 6;
-                Pass(ref Moments[i].At); Pass(ref Moments[i].Much);
-            }
-        }
-
-        void Pass(Pushing c)
-        {
-            Pass(ref c.At.x); Pass(ref c.At.y); Pass(ref c.Vel.x); Pass(ref c.Vel.y); Pass(ref c.Yaw); Pass(ref c.Spin);
-            Pass(ref c.Breath); Pass(ref c.Silly); Pass(ref c.Safe); Pass(ref c.Stride); Pass(ref c.HandFor); Pass(ref c.ScanFor); Pass(ref c.HandFrom);
-            int has = c.Riding ? 1 : 0;
-            for (int i = 0; i < c.Has.Length; i++) if (c.Has[i]) has |= 2 << i;
-            Pass(ref has);
-            c.Riding = (has & 1) != 0;
-            for (int i = 0; i < c.Has.Length; i++) c.Has[i] = (has & 2 << i) != 0;
-            // Five bits each: -1 is sent as 0.
-            int which = c.Hand + 1 | c.Near + 1 << 5 | c.NearLoose + 1 << 10 | c.Lane + 1 << 15 | c.Scanned << 18;
-            Pass(ref which);
-            c.Hand = (which & 31) - 1; c.Near = (which >> 5 & 31) - 1; c.NearLoose = (which >> 10 & 31) - 1; c.Lane = (which >> 15 & 7) - 1; c.Scanned = which >> 18;
-            for (int i = 0; i < c.List.Length; i += 4) // four things in one number: a float holds 24 bits exactly
-            {
-                int four = 0;
-                for (int k = 0; k < 4 && i + k < c.List.Length; k++) four |= c.List[i + k] << k * 6;
-                Pass(ref four);
-                for (int k = 0; k < 4 && i + k < c.List.Length; k++) c.List[i + k] = four >> k * 6 & 63;
-            }
-            if (!writing) c.Count_();
-        }
-
-        /// <summary>Something on the floor, to within a centimetre, in two numbers.</summary>
-        void Pass(ref Loose it)
-        {
-            const float reach = 26f, steps = 4095f;
-            int Pack(float v, float most, float n) => Mathf.RoundToInt(Mathf.Clamp01(v / most) * n);
-            int where = Pack(it.At.x + reach / 2f, reach, steps) | Pack(it.At.z + 1f, reach, steps) << 12;
-            int what = it.Product | Pack(it.At.y, 5f, 511f) << 6 | Pack(Mathf.Repeat(it.Turn, 360f), 360f, 255f) << 15 | (it.Age >= Rules.PickAfter ? 1 << 23 : 0);
-            Pass(ref where); Pass(ref what);
-            if (writing) return;
-            it.Product = what & 63;
-            it.At = new Vector3((where & 4095) / steps * reach - reach / 2f, (what >> 6 & 511) / 511f * 5f, (where >> 12) / steps * reach - 1f);
-            it.Turn = (what >> 15 & 255) / 255f * 360f;
-            it.Age = (what >> 23) != 0 ? Rules.PickAfter : 0f;
-        }
-
-        void Pass(ref float v) { if (writing) { if (at == data.Length) System.Array.Resize(ref data, at * 2); data[at++] = v; } else v = at < data.Length ? data[at++] : 0f; }
-        void Pass(ref int v) { float f = v; Pass(ref f); v = Mathf.RoundToInt(f); }
-        void Pass(ref Vector3 v) { Pass(ref v.x); Pass(ref v.y); Pass(ref v.z); }
     }
 
-    /// <summary>Joiner: plays the host's updates back a moment late, so there is nearly always one on either side to glide between.</summary>
+    /// <summary>
+    /// Someone who only watches: plays the host's updates back a moment late, so there is nearly always one on either side to
+    /// glide between. Whoever plays has a MartFollower.
+    /// </summary>
     public sealed class MartStream
     {
         const float Delay = 0.05f, Lost = 0.3f;
+        MartSim sim; // what the host's updates are read into
+        int id;
+        readonly Tape tape = new Tape();
         readonly MartState[] ring = new MartState[8];
         int count; // updates received; the newest is Back(0)
         float clock, since;
@@ -212,8 +142,15 @@ namespace Mart
 
         public void Add(float[] data)
         {
+            if (data == null || data.Length < 40) return;
+            tape.Data = data;
+            tape.Start(false);
+            var word = new Word();
+            word.Sync(tape);
+            if (sim == null || word.Id != id) sim = new MartSim(id = word.Id); // the shop, and the lists
+            sim.Sync(tape);
             var next = ring[count % ring.Length];
-            if (!next.Read(data)) return;
+            next.Take(sim, word.Pace);
             count++;
             if (count > 1 && next.Time < Back(1).Time - 0.01f) // a new round: forget the old one
             {
@@ -222,7 +159,7 @@ namespace Mart
                 count = 1;
                 clock = next.Time;
             }
-            since = 0f;
+            since = word.Over;
         }
 
         /// <summary>False until something has arrived.</summary>

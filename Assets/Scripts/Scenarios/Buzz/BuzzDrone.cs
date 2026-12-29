@@ -6,17 +6,20 @@ namespace Buzz
     /// <summary>One drone on screen: how it leans, how its rotors turn, and the ribbons of light it leaves behind.</summary>
     public sealed class BuzzDrone
     {
-        struct Mark { public Vector3 Left, Right; public float Age, Power; }
+        struct Piece { public Vector3 Left, Right; public float Age, Power; }
 
         const int Marks = 80;
+        const float Far = 4f; // put further away than this it's simply there: about what it flies while a word is on its way
         /// <summary>Where the rotors are: Drone in Art/Buzz/pieces.py.</summary>
         static readonly Vector3 arm = new Vector3(0.112f, -0.006f, 0.108f);
 
         readonly BuzzLook.Mover body;
         readonly BuzzLook.Mover[] rotors = new BuzzLook.Mover[4];
-        readonly Mark[] marks = new Mark[Marks];
+        readonly Piece[] marks = new Piece[Marks];
         readonly Color color;
-        Vector3 slide, was;
+        Foresight.Slip slide;
+        Vector3 seen, was;
+        Vector2 turned, faced; // the same for where it points, yaw and pitch: how far that is still off, and what was shown
         Quaternion tumble = Quaternion.identity;
         float bank, tilt, spin, gone, yaw, age, sway;
         int last;
@@ -42,10 +45,34 @@ namespace Buzz
             }
         }
 
-        public void Reset() { placed = false; slide = Vector3.zero; for (int i = 0; i < Marks; i++) marks[i].Age = 9f; }
+        public void Reset() { placed = false; Fade(0f); for (int i = 0; i < Marks; i++) marks[i].Age = 9f; }
 
-        /// <summary>It's shown at its old place for a moment and goes over to the new one.</summary>
-        public void Moved(Vector3 by) { if (by.sqrMagnitude < 1f) slide -= by; }
+        /// <summary>So far from where it is in the race: see Foresight.IPicture.</summary>
+        public Vector3 Off => slide.By;
+
+        /// <summary>From one step to the next. True if it has been set back: then it's simply there.</summary>
+        static bool Between(in Drone before, in Drone d, float t, out Vector3 at, out Vector2 points)
+        {
+            bool jump = (d.Pos - before.Pos).sqrMagnitude > 0.25f;
+            at = jump ? d.Pos : Vector3.Lerp(before.Pos, d.Pos, t);
+            points = jump ? new Vector2(d.Yaw, d.Pitch) : new Vector2(before.Yaw + Race.Apart(before.Yaw, d.Yaw) * t, Mathf.Lerp(before.Pitch, d.Pitch, t));
+            return jump;
+        }
+
+        // See Foresight.IPicture
+        public void Mark(in Drone before, in Drone d, float t)
+        {
+            Between(before, d, t, out var at, out var points);
+            slide.Mark(at);
+            seen = at + slide.By; faced = points + turned;
+        }
+        public void Settle(in Drone before, in Drone d, float t)
+        {
+            Between(before, d, t, out var at, out var points);
+            slide.Settle(at, Far);
+            turned = (seen - at).sqrMagnitude > Far * Far ? Vector2.zero : new Vector2(Race.Apart(points.x, faced.x), faced.y - points.y);
+        }
+        public void Fade(float left) { slide.Fade(left); turned *= left; }
 
         /// <summary>Out of sight for the camera that sits in it.</summary>
         public void Show(bool on)
@@ -58,11 +85,9 @@ namespace Buzz
 
         public void Draw(in Drone before, in Drone d, float t, float time, float dt)
         {
-            slide *= Mathf.Exp(-9f * dt);
-            // Set back, it's simply there; everything else runs from one step to the next.
-            bool jump = (d.Pos - before.Pos).sqrMagnitude > 0.25f;
-            At = (jump ? d.Pos : Vector3.Lerp(before.Pos, d.Pos, t)) + slide;
-            float now = jump ? d.Yaw : before.Yaw + Race.Apart(before.Yaw, d.Yaw) * t, pitch = jump ? d.Pitch : Mathf.Lerp(before.Pitch, d.Pitch, t);
+            bool jump = Between(before, d, t, out var at, out var points);
+            At = at + slide.By;
+            float now = points.x + turned.x, pitch = points.y + turned.y;
             Turn = Quaternion.Euler(-pitch, now, 0f);
             if (!placed) { placed = true; yaw = now; was = At; }
 
@@ -102,7 +127,7 @@ namespace Buzz
             if ((At - was).sqrMagnitude < 0.012f) return;
             was = At;
             last = (last + 1) % Marks;
-            marks[last] = new Mark { Left = At + Held * new Vector3(-arm.x, -0.02f, -arm.z - 0.05f), Right = At + Held * new Vector3(arm.x, -0.02f, -arm.z - 0.05f), Power = d.Flying ? Power : 0f };
+            marks[last] = new Piece { Left = At + Held * new Vector3(-arm.x, -0.02f, -arm.z - 0.05f), Right = At + Held * new Vector3(arm.x, -0.02f, -arm.z - 0.05f), Power = d.Flying ? Power : 0f };
         }
 
         /// <summary>The ribbons, as far as they haven't faded.</summary>

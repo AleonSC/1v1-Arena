@@ -25,7 +25,7 @@ namespace UnityEngine
     public static class Debug
     {
         public static void Log(object what) => TestContext.Progress.WriteLine(what);
-        public static void LogError(object what) => TestContext.Progress.WriteLine("Error: " + what);
+        public static void LogError(object what) => Log(what);
     }
 
     public static class Mathf

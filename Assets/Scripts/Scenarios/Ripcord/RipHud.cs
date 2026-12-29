@@ -225,7 +225,7 @@ namespace Rip
                 UI.Text(new Rect(r.x - 6f, r.yMax - 38f * Small, r.width + 12f, 34f * Small), s.Row == 0 ? Short((Beast)which) : Name(s.Row, which), Px(s.Row == 0 ? 17f : 21f), on ? White : Pale, TextAnchor.MiddleCenter, true, 0);
             }
             UI.Text(Place(p, 10f, 262f, Wide - 20f, 48f), Does(s.Row, what), Px(33f), Color.Lerp(own, White, 0.55f), TextAnchor.MiddleCenter, true, 1);
-            string keys = !Mine(p) ? "" : Controls.Say(viewer >= 0 ? "Click a card, or A D and SPACE" : p == 0 ? "A  D  choose   ·   SPACE  take" : "LEFT  RIGHT  choose   ·   ENTER  take");
+            string keys = !Mine(p) ? "" : Controls.Say(p, viewer >= 0 ? "Click a card, or A D and SPACE" : "A  D  choose   ·   SPACE  take", "LEFT  RIGHT  choose   ·   ENTER  take", "STICK  choose   ·   A  take");
             UI.Text(Place(p, 0f, 316f, Wide, 34f), keys, Px(21f), UI.Alpha(Pale, 0.8f), TextAnchor.MiddleCenter, false, 1);
         }
 
@@ -288,7 +288,7 @@ namespace Rip
             if (s.Pulled) UI.Text(Place(p, 0f, 272f, Wide, 50f), $"Launch power {Mathf.RoundToInt(s.Power * 100f)}%", Px(30f), UI.Alpha(Color.Lerp(tint, White, 0.4f), a), TextAnchor.MiddleCenter, true, 2);
             else
             {
-                string key = !Mine(p) ? "" : Controls.Say(viewer >= 0 ? "CLICK or SPACE" : p == 0 ? "SPACE" : "ENTER");
+                string key = !Mine(p) ? "" : Controls.Say(p, viewer >= 0 ? "CLICK or SPACE" : "SPACE", "ENTER", "A");
                 UI.Text(Place(p, 60f, 272f, 380f, 44f), key, Px(26f), UI.Alpha(Pale, a), TextAnchor.MiddleLeft, true, 1);
                 UI.Text(Place(p, Wide - 600f, 272f, 380f, 44f), "CORD", Px(22f), UI.Alpha(Pale, a), TextAnchor.MiddleRight, true, 0);
                 for (int i = 0; i < 4; i++)

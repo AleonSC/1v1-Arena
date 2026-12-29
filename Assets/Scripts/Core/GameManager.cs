@@ -101,6 +101,13 @@ public partial class GameManager : MonoBehaviour
     /// <summary>What the Mirror sends to the joiner. Null when there is nothing, or the joiner builds it itself.</summary>
     public Transform ScenarioRoot => current != null && !current.BuiltByJoiner ? current.transform : null;
 
+    /// <summary>Host: the scenario sends its own numbers rather than the Mirror its picture. They are taken down in Update, before the scenario has its turn.</summary>
+    public bool SendsNumbers => current != null && current.BuiltByJoiner;
+    /// <summary>Host: see Scenario.Unturned.</summary>
+    public Vector2 Unturned => current != null ? current.Unturned : Vector2.zero;
+    /// <summary>The round is on, or has just been won: what the players do counts.</summary>
+    public bool Live => phase == Phase.Playing || phase == Phase.Result;
+
     /// <summary>Lobby: the living room with the line open, on both machines. Connecting: our own, while we're calling.</summary>
     enum Phase : byte { Menu, Lobby, Connecting, /* the living room up to here */ FaceOff, Briefing, Countdown, Playing, /* between two rounds of the same game */ Interval, Result, MatchOver }
     Phase phase = Phase.Menu;
@@ -211,6 +218,7 @@ public partial class GameManager : MonoBehaviour
         difficulty = Mathf.Clamp(PlayerPrefs.GetInt("difficulty", difficulty), 0, Difficulties.Length - 1);
         winScore = Mathf.Clamp(PlayerPrefs.GetInt("winScore", winScore), MinWinScore, MaxWinScore);
         wildcards = PlayerPrefs.GetInt("wildcards", 1) != 0;
+        gameSort = (Den.Sim.GameSort)Mathf.Clamp(PlayerPrefs.GetInt("gameSort", 0), 0, Den.Sim.GameList.Sorts.Length - 1);
         LoadProfiles();
     }
 
@@ -225,14 +233,16 @@ public partial class GameManager : MonoBehaviour
         PlayerPrefs.SetInt("difficulty", difficulty);
         if (NetSession.Mode != NetSession.Role.Client) PlayerPrefs.SetInt("winScore", winScore);
         PlayerPrefs.SetInt("wildcards", wildcards ? 1 : 0);
+        PlayerPrefs.SetInt("gameSort", (int)gameSort);
     }
 
     // ------------------------------------------------------------------ flow
 
     void Update()
     {
+        Controls.Notice();
         if (InRound) PauseKeys();
-        else if (phase == Phase.MatchOver && Controls.EscapePressed()) { Tally(); LeaveMatch(); return; } // and not out of the seat as well
+        else if (phase == Phase.MatchOver && Controls.PausePressed()) { Tally(); LeaveMatch(); return; } // and not out of the seat as well
         float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
         if (InDen || NetSession.Line != NetSession.Role.Offline) StepPeople(dt);
         if (InDen) StepDen(dt);
@@ -577,7 +587,7 @@ public partial class GameManager : MonoBehaviour
             var r = new Rect(w / 2 - 520, h / 2 - 90, 1040, 180);
             Pixel.Window(r);
             Pixel.Title(new Rect(r.x, r.y + 30, r.width, 60), Make.PlayerName(1).ToUpper() + " DISCONNECTED", 40);
-            UI.Pixels(new Rect(r.x, r.y + 104, r.width, 50), "Paused until they rejoin  ·  Esc to leave", 37, Pixel.Mist);
+            UI.Pixels(new Rect(r.x, r.y + 104, r.width, 50), $"Paused until they rejoin  ·  {PauseKey} to leave", 37, Pixel.Mist);
         }
         else if (Paused) DrawPaused(w, h);
         if (NetSession.Watching) DrawWatching(h);
@@ -692,7 +702,7 @@ public partial class GameManager : MonoBehaviour
         UI.Blocks(board, "-", 40, Pixel.Mist);
         if (!(Bot.Active && champ == 1)) Pixel.Say(new Rect(0, h * 0.47f + 122f, w, 50), "Prize money: " + Den.Sim.Catalogue.Money(Prize), 47, Pixel.Gold);
         if (phaseTimer <= 0f && Pixel.Tick(1.2f))
-            Pixel.Say(new Rect(0, h * 0.66f, w, 50), NetSession.Watching ? "They may want a rematch  ·  Esc to get up" : "Press Space or Enter for a rematch  ·  Esc for the living room", 47, Color.white);
+            Pixel.Say(new Rect(0, h * 0.66f, w, 50), NetSession.Watching ? $"They may want a rematch  ·  {PauseKey} to get up" : $"Press {(Controls.OnPadAs(-1) ? "A" : "Space or Enter")} for a rematch  ·  {PauseKey} for the living room", 47, Color.white);
     }
 
     static string Dots() => new string('.', 1 + (int)(Time.unscaledTime * 2f) % 3);

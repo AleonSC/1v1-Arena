@@ -1,3 +1,4 @@
+using Foresight;
 using UnityEngine;
 
 namespace Racing.Sim
@@ -236,6 +237,22 @@ namespace Racing.Sim
                 if (there.x < left + 1.6f || there.x > right - 1.6f) return false;
             }
             return true;
+        }
+
+        public void Sync(Tape t)
+        {
+            for (int i = 0; i < Portals.Length; i++)
+            {
+                ref Portal p = ref Portals[i];
+                t.Do(ref p.lane); t.Do(ref p.s); t.Do(ref p.x); t.Do(ref p.open); t.Do(ref p.speed);
+            }
+            foreach (Trip trip in trips)
+            {
+                t.Do(ref trip.wait); t.Do(ref trip.from); t.Do(ref trip.time); t.Do(ref trip.ending); t.Do(ref trip.extra);
+                int mark = System.Array.IndexOf(race.Cars, trip.mark);
+                t.Do(ref mark);
+                trip.mark = mark < 0 ? null : race.Cars[mark];
+            }
         }
 
         /// <summary>Whether there is nobody on this line, up to so far ahead, and no mine.</summary>

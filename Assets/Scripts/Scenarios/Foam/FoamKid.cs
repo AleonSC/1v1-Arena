@@ -25,7 +25,7 @@ namespace Foam
         /// <summary>Where they stand.</summary>
         public Vector3 Root { get; private set; }
         public Quaternion Turn { get; private set; }
-        /// <summary>How far they have been put right by the host's word, which has yet to wear off.</summary>
+        /// <summary>For whoever watches: how far they have been put right by the host's word, which has yet to wear off.</summary>
         public Vector3 Slide => slide;
 
         public FoamKid(Transform parent, int who)
@@ -49,7 +49,15 @@ namespace Foam
             changed |= was.Now != now.Now || was.Holds > 0f != now.Holds > 0f;
         }
 
-        public void Nudge(Vector3 by) { if (by.sqrMagnitude < 1f) slide += by; }
+        /// <summary>The joiner's: both ends of what is drawn, and how far that still is from what was on screen.</summary>
+        public void Follow(in Dodger a, Vector3 rootA, in Dodger b, Vector3 rootB, in Slip slip)
+        {
+            changed |= now.Now != b.Now || now.Holds > 0f != b.Holds > 0f;
+            was = a; now = b; from = rootA + slip.Root; to = rootB + slip.Root;
+            slip.Onto(ref was); slip.Onto(ref now);
+        }
+
+        public void Nudge(Vector3 by) { from -= by; to -= by; if (by.sqrMagnitude < 1f) slide += by; }
 
         /// <summary>t: how far from the last step to the next this picture is.</summary>
         public void Draw(Game g, float t, float dt)

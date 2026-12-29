@@ -24,21 +24,24 @@ namespace Moon.Sim
         public readonly List<bool> Inside = new List<bool>();
         readonly List<int>[] columns = new List<int>[Wide * Deep];
 
-        static Nav one;
-        public static Nav One => one ?? (one = new Nav());
+        static readonly Nav[] all = new Nav[Village.Count];
+        public static Nav Of(Village place) => all[place.Index] ?? (all[place.Index] = new Nav(place));
 
-        Nav()
+        readonly Village place;
+
+        Nav(Village place)
         {
-            var world = new World(Village.Place);
+            this.place = place;
+            var world = new World(place);
             for (int z = 0; z < Deep; z++)
                 for (int x = 0; x < Wide; x++)
                 {
                     var c = columns[z * Wide + x] = new List<int>();
-                    float px = -Village.X + (x + 0.5f) * Cell, pz = -Village.Z + (z + 0.5f) * Cell, from = 12f;
-                    for (int k = 0; k < 6; k++)
+                    float px = -Village.X + (x + 0.5f) * Cell, pz = -Village.Z + (z + 0.5f) * Cell, from = 24f;
+                    for (int k = 0; k < 12; k++)
                     {
                         float y = world.Top(px, pz, from, out var up, out _);
-                        if (y < -2f) break;
+                        if (y < -50f) break;
                         var at = new Vector3(px, y, pz);
                         if (up.y > 0.6f && world.Free(at, Rules.Tall))
                         {
@@ -51,7 +54,7 @@ namespace Moon.Sim
                 }
             // Lines are ways across too: a spot every couple of metres.
             var lines = new List<(int, int, float)>();
-            foreach (var l in Village.Place.Lines)
+            foreach (var l in place.Lines)
             {
                 if (l.Perch || l.Kind == LineKind.Rail || l.Long < 4f) continue;
                 int n = Mathf.Max(2, Mathf.RoundToInt(l.Long / 1.5f)), last = -1;
@@ -88,7 +91,7 @@ namespace Moon.Sim
 
             // What can't be got to is no use to anybody.
             var seen = new bool[Spots.Count];
-            Reached.Add(Nearest(Village.SouthGate));
+            Reached.Add(Nearest(place.Spawn(0)));
             seen[Reached[0]] = true;
             for (int k = 0; k < Reached.Count; k++)
                 foreach (var e in Edges[Reached[k]]) if (!seen[e.To]) { seen[e.To] = true; Reached.Add(e.To); }
@@ -113,10 +116,10 @@ namespace Moon.Sim
                         float up = b.y - a.y, far = new Vector2(b.x - a.x, b.z - a.z).magnitude;
                         if (next)
                         {
-                            if (Mathf.Abs(up) <= 0.95f && Smooth(world, a, b)) { found.Add(new Edge { To = j, How = How.Walk, Cost = far * (a.y < -0.5f ? 1.8f : 1f) }); continue; }
+                            if (Mathf.Abs(up) <= 0.95f && Smooth(world, a, b)) { found.Add(new Edge { To = j, How = How.Walk, Cost = far * (a.y < place.Water ? 1.8f : 1f) }); continue; }
                             if (dx != 0 && dz != 0) continue;
-                            if (up > 0.4f && up < 2.9f && Open(world, new Vector3(a.x, b.y, a.z), b) && world.Free(new Vector3(a.x, b.y - 0.6f, a.z), 1.6f)) found.Add(new Edge { To = j, How = How.Over, Cost = far + 1f + up * 1.2f });
-                            else if (up < -0.5f && up > -6.5f && Open(world, a, new Vector3(b.x, a.y, b.z)) && Open(world, new Vector3(b.x, a.y, b.z), b)) found.Add(new Edge { To = j, How = How.Down, Cost = far + 0.4f - up * 0.25f });
+                            if (up > 0.4f && up < 2.9f && (!Inside[i] || world.Clear(a + Vector3.up * 0.9f, new Vector3(a.x, b.y + 0.9f, a.z), Through.Nothing)) && Open(world, new Vector3(a.x, b.y, a.z), b) && world.Free(new Vector3(a.x, b.y - 0.6f, a.z), 1.6f)) found.Add(new Edge { To = j, How = How.Over, Cost = far + 1f + up * 1.2f });
+                            else if (up < -0.3f && up > -7.5f && Open(world, a, new Vector3(b.x, a.y, b.z)) && Open(world, new Vector3(b.x, a.y, b.z), b)) found.Add(new Edge { To = j, How = How.Down, Cost = far + 0.4f - up * 0.25f });
                         }
                         else if (up < 0.9f && up > -3.5f && far <= 4.1f && a.y > 1f && Gap(world, a, b)) found.Add(new Edge { To = j, How = How.Leap, Cost = far * 1.2f + 1.5f });
                     }

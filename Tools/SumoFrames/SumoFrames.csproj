@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What Sumo Ring draws at any moment of a bout, in numbers, for Art/Sumo/print.mjs, which runs it. Each moment is written as
+       dash:1.778:52 (which scene, see Frames.cs : width by height : steps of a sixtieth of a second since its start),
+       and perhaps :0, :1 or :both for a look at them from close by. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>CS0169;CS0649</NoWarn>
+    <S>..\..\Assets\Scripts\Scenarios\Sumo\</S>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="*.cs;$(S)Sim\*.cs;$(S)SumoShapes.cs;$(S)SumoScene.cs;$(S)SumoEye.cs;$(S)SumoMarks.cs;$(S)SumoHud.cs;..\..\Assets\Scripts\Scenarios\SumoGrapple.cs;..\..\Assets\Scripts\Scenarios\Posts\PostsNoise.cs" />
+    <Compile Include="..\Tests\Unity.cs" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+  </ItemGroup>
+
+</Project>

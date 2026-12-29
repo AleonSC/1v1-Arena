@@ -98,6 +98,12 @@ namespace Crash.Sim
         public Vector3 Boss, Face, FaceUp;
         public bool HasShield;
 
+        public void Copy(Pose p)
+        {
+            p.From.CopyTo(From, 0); p.To.CopyTo(To, 0); p.Pole.CopyTo(Pole, 0);
+            Eye = p.Eye; Grip = p.Grip; Blade = p.Blade; BladeUp = p.BladeUp; Boss = p.Boss; Face = p.Face; FaceUp = p.FaceUp; HasShield = p.HasShield;
+        }
+
         public Vector3 Tip => Grip + Blade * Rules.Blade;
         /// <summary>Where the blade leaves the hand.</summary>
         public Vector3 Heel => Grip + Blade * 0.06f;
@@ -282,8 +288,8 @@ namespace Crash.Sim
             new Bar { Bone = Bone.LegL, Part = Part.LegL, From = 0.06f, To = Thigh, R = 0.082f }, new Bar { Bone = Bone.ShinL, Part = Part.LegL, From = 0f, To = Shin, R = 0.06f }, new Bar { Bone = Bone.FootL, Part = Part.LegL, From = 0.02f, To = 0.16f, R = 0.05f },
         };
 
-        /// <summary>The first part of the body a line goes into, or -1. t: how far along it is, 0 to 1. only: just this bone.</summary>
-        public int Touch(Vector3 from, Vector3 to, out float t, out int bone, int only = -1)
+        /// <summary>The first part of the body a line goes into, or -1. t: how far along it is, 0 to 1. only: just this bone. slack: how far beside it still counts.</summary>
+        public int Touch(Vector3 from, Vector3 to, out float t, out int bone, int only = -1, float slack = 0f)
         {
             int part = -1;
             bone = 0;
@@ -292,13 +298,39 @@ namespace Crash.Sim
             {
                 int i = (int)b.Bone;
                 if (only >= 0 && i != only) continue;
-                Vector3 along = (To[i] - From[i]).normalized, across = Vector3.Cross(along, Pole[i]), a = From[i] + along * b.From, c = a;
-                if (b.Side > 0f) { a -= across * b.Side; c += across * b.Side; } else c = From[i] + along * b.To;
-                float hit = Geo.Pierce(from, to, a, c, b.R);
+                Ends(b, out var a, out var c);
+                float hit = Geo.Pierce(from, to, a, c, b.R + slack);
                 if (hit > 1f || hit >= t) continue;
                 t = hit; part = (int)b.Part; bone = i;
             }
             return part;
+        }
+
+        void Ends(Bar b, out Vector3 a, out Vector3 c)
+        {
+            int i = (int)b.Bone;
+            Vector3 along = (To[i] - From[i]).normalized;
+            a = c = From[i] + along * b.From;
+            if (b.Side > 0f) { var across = Vector3.Cross(along, Pole[i]) * b.Side; a -= across; c += across; } else c = From[i] + along * b.To;
+        }
+
+        /// <summary>The place on a bone's skin nearest to one just beside it.</summary>
+        public Vector3 Skin(int bone, Vector3 at)
+        {
+            var best = at;
+            float least = float.MaxValue;
+            foreach (var b in Shape)
+            {
+                if ((int)b.Bone != bone) continue;
+                Ends(b, out var a, out var c);
+                var d = c - a;
+                var middle = a + d * Mathf.Clamp01(Vector3.Dot(at - a, d) / Mathf.Max(1e-8f, d.sqrMagnitude));
+                float far = (at - middle).magnitude;
+                if (far - b.R >= least) continue;
+                least = far - b.R;
+                best = far > b.R ? middle + (at - middle) * (b.R / far) : at;
+            }
+            return best;
         }
 
         /// <summary>Where along a line (0 to 1) it runs into the shield, or 2.</summary>

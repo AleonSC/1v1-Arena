@@ -38,7 +38,9 @@ namespace Neon
         readonly float[] pastTime = new float[Kept];
         int newest;
         float clock, there, apart = -1f, flash, struck = 9f, heat, fast, echo;
-        Vector3 struckAt, push, from, slide;
+        Vector3 struckAt, push, from;
+        readonly Foresight.Slip[] slide = new Foresight.Slip[Bones + 1]; // the last one is for the ball in their hand
+        readonly Foresight.Spin[] twist = new Foresight.Spin[Bones];
         readonly float[] lit = { 1f, 1f, 1f, 1f, 1f }; // left leg, right leg, left arm, right arm, the rest
         readonly float[] flicker = new float[5];
 
@@ -75,13 +77,32 @@ namespace Neon
         public void Reset(Pose p, bool arrived)
         {
             was.Take(p); now.Take(p);
-            there = arrived ? Comes : 0f; apart = -1f; flash = heat = fast = 0f; struck = 9f; slide = Vector3.zero;
+            there = arrived ? Comes : 0f; apart = -1f; flash = heat = fast = 0f; struck = 9f; Fade(0f);
             for (int k = 0; k < 5; k++) { lit[k] = 1f; flicker[k] = 0f; }
             for (int k = 0; k < Kept; k++) pastTime[k] = -99f;
         }
 
         public void Tick(Pose p) { was.Take(now); now.Take(p); }
-        public void Nudge(Vector3 by) { if (by.sqrMagnitude < 4f) slide += by; }
+        /// <summary>Instead of that, for whoever isn't the host: their game goes back and forth between two pictures.</summary>
+        public void Follow(Pose a, Pose b) { was.Take(a); now.Take(b); }
+
+        // See Foresight.IPicture
+        public void Mark(Pose a, Pose b, float t)
+        {
+            for (int k = 0; k < Bones; k++) { slide[k].Mark(Vector3.LerpUnclamped(a.At[k], b.At[k], t)); twist[k].Mark(Quaternion.SlerpUnclamped(a.Turn[k], b.Turn[k], t)); }
+            slide[Bones].Mark(Vector3.LerpUnclamped(a.Ball, b.Ball, t));
+        }
+        public void Settle(Pose a, Pose b, float t)
+        {
+            for (int k = 0; k < Bones; k++) { slide[k].Settle(Vector3.LerpUnclamped(a.At[k], b.At[k], t), 2f); twist[k].Settle(Quaternion.SlerpUnclamped(a.Turn[k], b.Turn[k], t)); }
+            slide[Bones].Settle(Vector3.LerpUnclamped(a.Ball, b.Ball, t), 2f);
+        }
+        public void Fade(float left)
+        {
+            for (int k = 0; k <= Bones; k++) slide[k].Fade(left);
+            for (int k = 0; k < Bones; k++) twist[k].Fade(left);
+        }
+
         public void Flash(float much) => flash = Mathf.Max(flash, much);
         public void Heat(float much) => heat = Mathf.Max(heat, much);
         /// <summary>A ball has hit them there.</summary>
@@ -94,14 +115,13 @@ namespace Neon
             clock += dt; struck += dt;
             flash = Mathf.MoveTowards(flash, 0f, dt * 8f); heat = Mathf.MoveTowards(heat, 0f, dt * 0.8f);
             if (apart >= 0f) apart += dt; else there = Mathf.Min(Comes, there + dt);
-            slide *= Mathf.Exp(-dt * 11f);
             Vector3 heart = Heart;
             for (int k = 0; k < Bones; k++)
             {
-                At[k] = Vector3.LerpUnclamped(was.At[k], now.At[k], t) + slide; Turn[k] = Quaternion.SlerpUnclamped(was.Turn[k], now.Turn[k], t);
+                At[k] = Vector3.LerpUnclamped(was.At[k], now.At[k], t) + slide[k].By; Turn[k] = twist[k].By * Quaternion.SlerpUnclamped(was.Turn[k], now.Turn[k], t);
                 bent[k] = Matrix4x4.TRS(At[k], Turn[k], Vector3.one) * Matrix4x4.Translate(-Stance.Rest[k]);
             }
-            Ball = Vector3.LerpUnclamped(was.Ball, now.Ball, t) + slide;
+            Ball = Vector3.LerpUnclamped(was.Ball, now.Ball, t) + slide[Bones].By;
             if (dt > 0f) fast = Mathf.Lerp(fast, (Heart - heart).magnitude / dt, 1f - Mathf.Exp(-dt * 20f));
 
             // Which parts still have light: they go one by one, each with a flicker

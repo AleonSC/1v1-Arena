@@ -47,7 +47,7 @@ public static class GameArt
     {
         { typeof(ZombieSurvival), new Entry { Tagline = "Outlive your rival", Scene = new Exhibit(Scenes.Zombies), Draw = Zombies, Start = 1f } },
         { typeof(CrownClimb), new Entry { Tagline = "Grab the crown and hold it", Scene = new Exhibit(Scenes.Crown), Draw = Climb, Start = 0.2f } },
-        { typeof(SumoRing), new Entry { Tagline = "Shove them off the ring", Scene = new Exhibit(Scenes.Sumo), Draw = Sumo, Start = 0.03f } },
+        { typeof(SumoRing), new Entry { Tagline = "Shove them off the ring", Draw = Sumo, Start = 0.62f } }, // printed by its own shaders, not made of clay
         { typeof(SniperShowdown), new Entry { Tagline = "Ten bullets each", Scene = new Exhibit(Scenes.Sniper), Draw = Snipers, Start = 2.45f } },
         { typeof(SprayRush), new Entry { Tagline = "Paint over everything", Scene = new Exhibit(Scenes.Spray), Draw = Sprayers, Start = 3f } },
         { typeof(ArcheryDuel), new Entry { Tagline = "Draw, aim high, let go", Scene = new Exhibit(Scenes.Archery), Draw = Archers, Start = 0.5f } },
@@ -305,32 +305,18 @@ public static class GameArt
         }
     }
 
-    /// <summary>They charge, crash and bounce off.</summary>
+    static readonly Texture2D[] sumo = new Texture2D[4];
+
+    /// <summary>Sumo Ring: they charge, clash, and off blue goes. Art/Sumo/menu.py drew each moment.</summary>
     static void Sumo(Canvas c, float t)
     {
-        var lake = new Shift(0f, 0f, 1.03f);
-        c.Layer(0, lake);
-        for (int i = 0; i < 2; i++) c.Glow(c.Mark(i, lake), 66f, new Color(1f, 0.55f, 0.2f, 0.4f + 0.05f * Sin(t * 7f + i) + 0.04f * Sin(t * 11f)));
-        float beat = Mathf.Repeat(t * 0.9f, 1f), apart = 26f * Sin(beat * Mathf.PI), lift = 7f * Mathf.Abs(Sin(beat * Mathf.PI * 3f)) * (1f - Ramp(0.9f, 1f, beat));
-        c.Shade(-66f - apart, 68f, 150f, 44f, 0.95f - 0.03f * lift);
-        c.Shade(66f + apart, 68f, 150f, 44f, 0.95f - 0.03f * lift);
-        c.Layer(1, new Shift(apart, -lift));
-        c.Layer(2, new Shift(-apart, -lift));
-        float hit = Mathf.Exp(-beat * 7f);
-        if (hit > 0.05f)
-        {
-            c.Glow(0f, -30f, 90f * (0.5f + hit), new Color(1f, 0.9f, 0.6f, 0.7f * hit));
-            for (int i = 0; i < 12; i++)
-            {
-                float a = i * Mathf.PI / 6f + 0.2f, far = 28f + 210f * beat;
-                c.Dot(Mathf.Cos(a) * far, -30f + Mathf.Sin(a) * far * 0.8f, 4.5f * hit, new Color(1f, 0.93f, 0.65f, hit));
-            }
-        }
-        for (int i = 0; i < 10; i++) // cherry petals
-        {
-            float fall = Mathf.Repeat(t * (0.1f + 0.05f * Odd(i, 1f)) + Odd(i, 2f), 1f);
-            c.Dot(-190f + 330f * Odd(i, 3f) + 70f * fall + 9f * Sin(t * 1.6f + i), -145f + 290f * fall, 2.6f + 1.2f * Odd(i, 4f), new Color(1f, 0.68f, 0.78f, 0.9f));
-        }
+        c.Box(0f, 0f, 900f, 900f, new Color(0.13f, 0.25f, 0.42f));
+        for (int i = 0; i < sumo.Length; i++) if (sumo[i] == null) sumo[i] = Resources.Load<Texture2D>("Sumo/Menu" + i);
+        foreach (var p in sumo) if (p == null) return;
+        const float round = 2.4f, near = 0.55f, clash = 0.8f, off = 0.98f, back = 1.9f;
+        float now = Mathf.Repeat(t, round), hit = now >= clash && now < back ? Mathf.Exp(-(now - clash) * 8f) : 0f;
+        int moment = now < near || now >= back ? 0 : now < clash ? 1 : now < off ? 2 : 3;
+        c.Image(sumo[moment], new Shift(3f * hit * Sin(now * 70f), 2f * hit * Sin(now * 57f), 1.02f + 0.05f * hit));
     }
 
     /// <summary>The scope sways over a rival, whose own scope catches the sun.</summary>
@@ -1045,25 +1031,25 @@ public static class GameArt
 
     static readonly Texture2D[] taken = new Texture2D[3];
 
-    /// <summary>The farmer goes up, and so did the cow. Art/Taken/menu.py drew them and says where the ship's hatch is.</summary>
+    /// <summary>The farmer goes up, and so did the cow: a page of an old comic. Art/Taken/menu.py printed it and says where the ship's hatch is.</summary>
     static void Abductee(Canvas c, float t)
     {
-        c.Box(0f, 0f, 900f, 900f, new Color(0.03f, 0.06f, 0.12f));
+        c.Box(0f, 0f, 900f, 900f, new Color(0.06f, 0.13f, 0.36f));
         for (int i = 0; i < taken.Length; i++) if (taken[i] == null) taken[i] = Resources.Load<Texture2D>("Taken/Menu" + i);
         if (taken[0] == null || taken[1] == null || taken[2] == null) return;
-        var beam = new Color(0.25f, 0.62f, 1f);
-        c.Image(taken[0], new Shift(-1.5f * Sin(t * 0.4f), 8f, 1.03f));
-        var ship = new Shift(2.5f * Sin(t * 0.7f), 8f + 1.6f * Sin(t * 1.3f), 1.02f, 0f, 120f);
+        Color ink = new Color(0.09f, 0.08f, 0.11f), paper = new Color(0.98f, 0.95f, 0.84f), yellow = new Color(1f, 0.86f, 0.16f);
+        c.Image(taken[0], new Shift(-1.2f * Sin(t * 0.4f), 0f, 1.03f));
+        var ship = new Shift(1.6f * Sin(t * 0.7f), 1.4f * Sin(t * 1.3f), 1.03f, 0f, 120f);
         c.Image(taken[1], ship);
-        // The hatch flickers, and what's loose on the ground goes up the beam.
-        c.Glow(ship.Of(-8f, -35f), 46f, UI.Alpha(beam, 0.42f + 0.12f * Sin(t * 9f)));
-        c.Glow(ship.Of(-10f, 60f), 95f, UI.Alpha(beam, 0.10f + 0.03f * Sin(t * 5f)));
-        for (int i = 0; i < 14; i++)
+        // What's loose on the ground goes up the beam.
+        for (int i = 0; i < 11; i++)
         {
-            float age = Mathf.Repeat(t * 0.34f + i * 0.618f, 1f), wide = Mathf.Lerp(46f, 13f, age);
-            c.Glow(ship.Of(-10f + wide * Sin(i * 2.4f + t * 1.5f), Mathf.Lerp(120f, -32f, age)), 2.8f - 1.4f * age, new Color(0.7f, 0.9f, 1f, 0.9f * Sin(age * Mathf.PI)));
+            float age = Mathf.Repeat(t * 0.34f + i * 0.618f, 1f), wide = Mathf.Lerp(46f, 13f, age), size = (3.4f - 1.8f * age) * Mathf.Min(1f, 6f * Mathf.Min(age, 1f - age));
+            var at = ship.Of(-10f + wide * Sin(i * 2.4f + t * 1.5f), Mathf.Lerp(120f, -30f, age));
+            c.Dot(at.x, at.y, size + 0.9f, UI.Alpha(ink, size > 0.2f ? 1f : 0f));
+            c.Dot(at.x, at.y, size, i % 3 == 0 ? yellow : paper);
         }
-        c.Image(taken[2], new Shift(2.5f * Sin(t * 0.7f) + 2f * Sin(t * 1.9f), -2f + 5f * Sin(t * 1.1f), 1.03f, -18f, 40f));
+        c.Image(taken[2], new Shift(1.6f * Sin(t * 0.7f) + 2f * Sin(t * 1.9f), 5f * Sin(t * 1.1f), 1.03f, -18f, 40f));
     }
 
     static readonly Texture2D[] diorama = new Texture2D[3];
@@ -1857,35 +1843,35 @@ public static class GameArt
         if (glint < 0.5f) c.Spark(hero.Of(-73f, 38f), 20f * Sin(glint * 2f * Mathf.PI), Color.white);
     }
 
-    static readonly Texture2D[] train = new Texture2D[3];
+    static readonly Texture2D[] train = new Texture2D[4];
 
-    /// <summary>Last Train: red shoots along the roofs, blue jumps out of the way, and the desert rushes by. look.py found where the gun is.</summary>
+    /// <summary>Last Train, printed like the game itself: red shoots along the roofs, and blue is on the way to the other side. press.py found where the gun is.</summary>
     static void Robbers(Canvas c, float t)
     {
-        c.Box(0f, 0f, 900f, 900f, new Color(0.55f, 0.40f, 0.42f));
-        float since = Mathf.Repeat(t, 3.2f) - 0.6f, kick = Fade(since, 6f), rattle = 0.5f * Sin(t * 23f) + 0.4f * Sin(t * 31f + 1f);
+        c.Box(0f, 0f, 900f, 900f, new Color(0.94f, 0.72f, 0.42f));
+        for (int i = 0; i < train.Length; i++) if (train[i] == null) train[i] = Resources.Load<Texture2D>(i < 3 ? "Train/Menu" + i : "Train/Spark");
+        if (train[0] == null || train[1] == null || train[2] == null || train[3] == null) return;
+        float since = Mathf.Repeat(t, 3.2f) - 0.6f, kick = Fade(since, 6f), rattle = 0.5f * Sin(t * 23f) + 0.4f * Sin(t * 31f + 1f), sway = 1.2f * Sin(t * 0.6f);
         float hop = Mathf.Clamp01((since + 0.25f) / 0.7f), jump = 4f * hop * (1f - hop);
         var me = new Shift(-1.5f * Sin(t * 0.6f) - 2.5f * kick, rattle * 0.6f + 1f * kick, 1.03f + 0.004f * kick);
-        for (int i = 0; i < train.Length; i++)
+        c.Image(train[0], new Shift(sway, rattle * 0.35f, 1.03f));
+        for (int k = 0; k < 9; k++) // the wind
         {
-            if (train[i] == null) train[i] = Resources.Load<Texture2D>("Train/Menu" + i);
-            if (train[i] == null) continue;
-            c.Image(train[i], i == 0 ? new Shift(1.2f * Sin(t * 0.6f), rattle * 0.35f, 1.03f) : i == 1 ? new Shift(1.2f * Sin(t * 0.6f) + 3f * Sin(since * 2f) * jump, rattle * 0.35f - 7f * jump, 1.03f) : me);
-            for (int k = 0; i == 0 && k < 14; k++) // sand on the wind
+            float go = Mathf.Repeat(t * (0.8f + 0.5f * Odd(k, 1f)) + Odd(k, 2f), 1f), low = 30f + 115f * Odd(k, 3f);
+            c.Box(200f - 400f * go, low, 12f + 22f * Odd(k, 4f), 0.9f, new Color(1f, 0.94f, 0.77f, 0.9f));
+        }
+        c.Image(train[1], new Shift(sway + 3f * Sin(since * 2f) * jump, rattle * 0.35f - 7f * jump, 1.03f));
+        c.Image(train[2], me);
+        if (since < 0f || since > 1.1f) return;
+        var muzzle = me.Of(-52.7f, -20f);
+        Color ink = new Color(0.122f, 0.106f, 0.227f), smoke = new Color(1f, 0.95f, 0.83f);
+        for (int pass = 0; pass < 2; pass++) // all of it with one line round it
+            for (int k = 0; k < 5; k++)
             {
-                float go = Mathf.Repeat(t * (0.7f + 0.5f * Odd(k, 1f)) + Odd(k, 2f), 1f), low = 20f + 130f * Odd(k, 3f);
-                c.Glow(new Vector2(190f - 380f * go, low + 14f * go), 1.5f + 2.2f * Odd(k, 4f), new Color(1f, 0.80f, 0.58f, 0.5f * Sin(go * Mathf.PI)));
+                float out_ = (1f - Mathf.Exp(-since * (3f + k * 0.5f))) * (6f + 6f * k), size = (4f + 1.3f * k) * Mathf.Sqrt(Mathf.Clamp01(1.1f - since)) * Mathf.Min(1f, 0.4f + since * 5f);
+                if (size > 0.6f) c.Dot(muzzle.x + 4f + out_ - since * 12f, muzzle.y - 1f - since * (6f + 3f * k) + 2.5f * Sin(k * 2.4f), size + (pass == 0 ? 1.1f : 0f), pass == 0 ? ink : smoke);
             }
-        }
-        if (since < 0f || since > 2f) return;
-        var muzzle = me.Of(-31f, -48f);
-        for (int k = 0; k < 6; k++)
-        {
-            float out_ = (1f - Mathf.Exp(-since * (3f + k * 0.5f))) * (5f + 5f * k);
-            c.Glow(muzzle + new Vector2(out_ * 0.9f - since * 16f, out_ * 0.15f - since * (5f + 2f * k) + 2f * Sin(k * 2.4f)), 5f + 1.6f * k + since * 13f, new Color(0.96f, 0.90f, 0.84f, 0.8f * Fade(since, 1.8f)));
-        }
-        c.Glow(muzzle, 46f, UI.Alpha(new Color(1f, 0.66f, 0.3f), Fade(since, 9f)));
-        c.Glow(muzzle, 15f, UI.Alpha(new Color(1f, 0.95f, 0.8f), Fade(since, 12f)));
+        if (since < 0.16f) c.Image(train[3], new Shift(muzzle.x + 5f, muzzle.y, 0.2f - 0.5f * since));
     }
 
     static readonly Texture2D[] hush = new Texture2D[3];
