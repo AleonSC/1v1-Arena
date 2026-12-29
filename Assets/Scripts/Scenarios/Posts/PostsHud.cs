@@ -107,7 +107,7 @@ namespace Posts
         // ---------------------------------------------------------------- small helpers
 
         /// <summary>The first so much of a stroke, from the left, or from the right.</summary>
-        static void Stroke(Rect r, float much, Color c, bool back)
+        public static void Stroke(Rect r, float much, Color c, bool back)
         {
             much = Mathf.Clamp01(much);
             if (much <= 0f) return;
