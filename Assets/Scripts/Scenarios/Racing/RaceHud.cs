@@ -115,11 +115,23 @@ namespace Racing
             PhaseSlot(me, car, player, view);
             Map(state, player, view);
             Warning(me, panel, view);
+            Title(state, view);
 
             if (panel.left <= 0) return;
             float k = panel.left / panel.length;
             int size = Mathf.RoundToInt((view.width < 1200 ? 72 : 100) * (1 + 0.6f * Mathf.Pow(k, 8)));
             UI.Text(new Rect(view.x, UI.H * 0.27f, view.width, 180), panel.message, size, UI.Alpha(panel.color, Mathf.Clamp01(k * 3)), TextAnchor.MiddleCenter, true, 4);
+        }
+
+        /// <summary>Which circuit this is, under the countdown. It is out of the way as soon as the race is on.</summary>
+        void Title(RaceState state, Rect view)
+        {
+            float seen = Mathf.Clamp01((1f - state.time) / 0.5f);
+            if (seen <= 0) return;
+            Theme theme = Theme.Of(track);
+            UI.Glow(new Vector2(view.center.x, UI.H * 0.64f + 60), 420, new Color(0, 0, 0, 0.5f * seen));
+            UI.Text(new Rect(view.x, UI.H * 0.64f, view.width, 90), track.Layout.name, view.width < 1200 ? 60 : 84, UI.Alpha(Color.Lerp(theme.left, Color.white, 0.2f), seen), TextAnchor.MiddleCenter, true, 3);
+            UI.Text(new Rect(view.x, UI.H * 0.64f + 86, view.width, 40), track.Layout.hour, 28, UI.Alpha(theme.right, seen), TextAnchor.MiddleCenter, true, 2);
         }
 
         void Standing(RaceState state, int player, Rect view, float record)

@@ -15,6 +15,7 @@ Shader "Arena/Apex Surface"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
+            #pragma multi_compile _ APEX_HARBOUR APEX_PASS APEX_MESA APEX_ORBIT
             #include "ApexArt.cginc"
             #include "AutoLight.cginc"
 
@@ -123,13 +124,22 @@ Shader "Arena/Apex Surface"
                 bool wall = kind == 2.0;
                 float streak = tex2D(_ApexNoise, wall ? float2(uv.x * 0.55, uv.y * 0.012) : float2((i.world.x + i.world.z) * 0.11, i.world.y * 0.013)).a;
                 float2 fine = max(fwidth(uv), 0.01);
+                #ifdef APEX_PASS
+                float lump = tex2D(_ApexNoise, i.world.xz * 0.23).g * 0.5 + tex2D(_ApexNoise, float2(i.world.x - i.world.z, i.world.y * 1.3) * 0.31).g * 0.5;
+                #else
+                float lump = 0.5;
+                #endif
 
                 if (kind == 1.0) // glowing. Broken tubes flicker.
                 {
                     float seed = i.more.z, bad = step(0.86, seed);
                     float on = 1.0 - bad * step(0.72, ApexHash(float2(floor(_ApexTime * 13.0), seed * 91.0))) * 0.85;
                     m.glow = paint * glow * on;
+                    #ifdef APEX_MESA
+                    m.albedo = paint * 0.4; // glass tubes in the sun
+                    #else
                     m.albedo = 0.0;
+                    #endif
                 }
                 else if (wall) // barrier: u up it from the road, v along it
                 {
@@ -137,10 +147,10 @@ Shader "Arena/Apex Surface"
                     float scuff = streak * smoothstep(0.75, 0.25, uv.x);
                     m.albedo = paint * (0.75 + 0.5 * grime) * (1.0 - 0.55 * smoothstep(0.48, 0.75, scuff));
                     float band = ApexBand(uv.x, 0.46, 0.66, fine.x), cell = floor(uv.y / 12.0);
-                    float3 tag = i.more.z > 0.0 ? float3(0.50, 0.02, 0.10) : float3(0.01, 0.16, 0.42);
+                    float3 tag = i.more.z > 0.0 ? ApexTagRight : ApexTagLeft;
                     m.albedo = lerp(m.albedo, tag, band * step(0.4, ApexHash(float2(cell, i.more.z))) * 0.8);
                     m.albedo *= 1.0 - 0.7 * seam;
-                    m.glow = (i.more.z > 0.0 ? ApexPink : ApexCyan) * (0.02 + 0.22 * uv.x * uv.x * uv.x * uv.x);
+                    m.glow = (i.more.z > 0.0 ? ApexRight : ApexLeft) * (0.02 + ApexTagGlow * uv.x * uv.x * uv.x * uv.x) * ApexNeonPower;
                 }
                 else if (kind == 3.0) // arrows running along a panel, towards u
                 {
@@ -159,6 +169,9 @@ Shader "Arena/Apex Surface"
                 {
                     float flash;
                     m.albedo = Crowd(uv, fine.x, flash);
+                    #ifdef APEX_MESA
+                    m.albedo *= 2.0; // in broad daylight
+                    #endif
                     m.glow = flash * float3(5.0, 5.5, 7.0) + m.albedo * 0.35;
                 }
                 else if (kind == 6.0) m.glow = Screen(uv, i.more.z) * glow;
@@ -167,16 +180,89 @@ Shader "Arena/Apex Surface"
                     float seam = ApexBand(frac(uv.y / 4.0) * 4.0, 0.0, 0.08, max(fine.y, 0.03));
                     m.albedo *= (0.62 + 0.6 * grime) * (1.0 - 0.4 * smoothstep(0.45, 0.8, streak)) * (1.0 - 0.5 * seam);
                 }
+                #ifdef APEX_COUNTRY
+                else if (kind == 8.0) // containers: ribbed steel, rust, and a stripe with somebody's name
+                {
+                    float upright = step(abs(n.y), 0.7), rib = frac(uv.x / 0.42 + 0.1), blur = saturate(fine.x * 3.0 - 0.3);
+                    float groove = lerp(smoothstep(0.0, 0.12, rib) * smoothstep(0.62, 0.50, rib), 0.45, blur);
+                    m.albedo *= (0.60 + 0.45 * groove) * (0.70 + 0.55 * grime) * (1.0 - 0.30 * smoothstep(0.45, 0.8, streak));
+                    float frame = max(1.0 - ApexBand(uv.y, 0.10, 2.44, 0.04), step(uv.x, 0.12));
+                    m.albedo = lerp(m.albedo, paint * 0.45, frame * (1.0 - blur) * upright);
+                    float mark = ApexBand(uv.x, 1.2, 1.2 + 4.4 * frac(i.more.z * 7.3), 0.06) * ApexBand(uv.y, 1.35, 2.0, 0.05) * step(0.45, frac(i.more.z * 3.7)) * step(0.6, uv.x) * upright;
+                    m.albedo = lerp(m.albedo, 0.55, mark * 0.75 * step(0.3, frac(uv.x * 1.9)));
+                    m.albedo = lerp(m.albedo, float3(0.10, 0.035, 0.012), smoothstep(0.62, 0.80, grime * 0.6 + streak * 0.5) * 0.7);
+                    m.normal = normalize(n + normalize(cross(n, float3(0.0, 1.0, 0.001))) * (step(rib, 0.06) - ApexBand(rib, 0.54, 0.62, 0.02)) * 0.8 * (1.0 - blur) * upright);
+                }
+                else if (kind == 9.0) // a wall with windows in it
+                {
+                    float2 size = float2(2.7, 3.0), cell = floor(uv / size), q = frac(uv / size), e = max(fine / size, 0.01);
+                    float pane = ApexBand(q.x, 0.22, 0.78, e.x) * ApexBand(q.y, 0.30, 0.80, e.y) * step(abs(n.y), 0.5);
+                    float bar = saturate(ApexBand(abs(q.x - 0.5), -1.0, 0.018, e.x) + ApexBand(abs(q.y - 0.55), -1.0, 0.014, e.y));
+                    #if defined(APEX_MESA)
+                    float on = step(0.7, ApexHash(cell + i.more.z * 91.0)), planks = 1.0; // nobody needs a lamp now
+                    #elif defined(APEX_PASS)
+                    float on = step(0.38, ApexHash(cell + i.more.z * 91.0)), planks = 0.8 + 0.2 * step(0.12, frac(uv.y * 2.6));
+                    #else
+                    float on = step(0.38, ApexHash(cell + i.more.z * 91.0)), planks = 1.0;
+                    #endif
+                    m.albedo = lerp(m.albedo * (0.72 + 0.5 * grime) * planks, float3(0.012, 0.016, 0.022), pane);
+                    m.rough = lerp(m.rough, 0.10, pane);
+                    m.glow = float3(1.0, 0.56, 0.22) * pane * on * glow * (0.35 + 0.35 * q.y) * (1.0 - 0.8 * bar);
+                }
+                else if (kind == 10.0) // the plates of a station's skin. Round things have u running from 0 to 1
+                {
+                    float2 size = float2(abs(uv.x) > 1.01 ? 0.36 : 6.0, 0.36), q = uv * size, e = max(fine * size, 0.004);
+                    float blur = saturate(max(e.x, e.y) * 2.0), gap = ApexBand(frac(q.x), 0.03, 0.97, e.x) * ApexBand(frac(q.y), 0.03, 0.97, e.y), h = ApexHash(floor(q) + i.more.z * 31.0);
+                    m.albedo *= lerp((0.72 + 0.34 * h) * lerp(0.35, 1.0, gap), 0.86, blur) * (0.85 + 0.3 * grime);
+                    m.albedo = lerp(m.albedo, float3(0.10, 0.11, 0.13), step(0.90, h) * (1.0 - blur) * 0.8);
+                    m.rough = 0.36 + 0.25 * h;
+                }
+                else if (kind == 11.0) // firs, with snow on them. u: 0 at the trunk, 1 at the tips
+                {
+                    float cap = smoothstep(0.44, 0.58, lump * 0.9 + 0.20 * (0.5 - abs(uv.x - 0.55)) - i.more.z * 0.08 + 0.04);
+                    m.albedo = lerp(paint * (0.5 + 0.9 * lump), float3(0.66, 0.73, 0.84), cap * 0.92);
+                    m.open = 0.55 + 0.45 * uv.x;
+                }
+                else if (kind == 13.0) m.albedo *= 0.70 + 1.10 * abs(frac(uv.x * 9.0) - 0.5); // a cactus, with folds
+                else if (kind == 14.0) // solar cells
+                {
+                    float2 q = uv / 1.05, e = max(fine / 1.05, 0.01);
+                    float blur = saturate(max(e.x, e.y) * 1.6 - 0.2), gap = lerp(ApexBand(frac(q.x), 0.035, 0.965, e.x) * ApexBand(frac(q.y), 0.035, 0.965, e.y), 0.9, blur);
+                    m.albedo = lerp(float3(0.55, 0.42, 0.20), paint * (0.7 + 0.6 * ApexHash(floor(q))), gap);
+                    m.rough = lerp(0.45, 0.16, gap);
+                    m.metal = 0.45;
+                }
+                #endif
                 else m.albedo *= 0.8 + 0.4 * grime;
 
+                // What the weather leaves on things.
+                #if defined(APEX_PASS)
+                if (kind != 1.0 && (kind < 3.0 || kind == 7.0 || kind == 9.0) && cover < 0.5)
+                {
+                    float lie = smoothstep(0.55, 0.85, n.y + (grime - 0.5) * 0.3);
+                    m.albedo = lerp(m.albedo, float3(0.66, 0.73, 0.84), lie * 0.9);
+                    m.rough = lerp(m.rough, 0.8, lie);
+                }
+                #elif defined(APEX_MESA)
+                if (kind == 0.0 || kind == 7.0 || wall) m.albedo = lerp(m.albedo, float3(0.42, 0.21, 0.11), (0.12 + 0.30 * saturate(n.y)) * grime);
+                #elif defined(APEX_HARBOUR)
+                if (kind == 0.0 || kind == 7.0 || kind == 8.0)
+                {
+                    m.rough = lerp(m.rough, 0.22, 0.6 * saturate(n.y * 0.7 + 0.45));
+                    m.albedo *= 0.82;
+                }
+                #endif
+
                 float under;
-                float3 extra = ApexCarLight(i.world, n, under) * step(0.01, i.at.w) + ApexFlashes(i.world, n);
+                float3 extra = ApexCarLight(i.world, n, under) * step(0.01, i.at.w) + ApexFlashes(i.world, n) + ApexFloods(i.world, m.normal) * (1.0 - cover);
                 if (i.at.w > 0.0)
                 {
                     extra += ApexLamps(i.at.xyz, float3(0.0, 1.0, 0.0), i.at.w, cover) * (0.55 + 0.45 * n.y);
                     extra += ApexNeon(i.at.w + i.at.x, i.at.w - i.at.x, i.at.y) * 0.45;
                 }
+                #ifndef APEX_COUNTRY
                 else extra += ApexLampLight * 0.10 * saturate(1.0 - i.world.y / 22.0); // the streets below
+                #endif
                 float3 light = ApexLight(m, v, shadow * (1.0 - cover), extra);
                 return float4(ApexOut(ApexHaze(light, i.world)), 1.0);
             }

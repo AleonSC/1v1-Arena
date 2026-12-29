@@ -45,26 +45,19 @@ namespace Racing.Sim
     /// </summary>
     public sealed class Track
     {
-        // x, height, z. Edit these to reshape the circuit.
-        static readonly Vector3[] ControlPoints =
-        {
-            new Vector3(0, 14, 0),       new Vector3(0, 14, 260),     new Vector3(0, 15, 520),
-            new Vector3(90, 20, 740),    new Vector3(320, 32, 830),   new Vector3(560, 36, 740),
-            new Vector3(700, 28, 560),   new Vector3(880, 20, 440),   new Vector3(1110, 24, 440),
-            new Vector3(1290, 32, 310),  new Vector3(1290, 38, 90),   new Vector3(1120, 32, -40),
-            new Vector3(900, 22, -30),   new Vector3(720, 16, 80),    new Vector3(530, 16, 90),
-            new Vector3(420, 22, -60),   new Vector3(440, 32, -270),  new Vector3(330, 34, -440),
-            new Vector3(130, 26, -450),  new Vector3(10, 16, -270),
-        };
-
-        // Jumps: lap fraction, height, length.
-        static readonly Vector3[] Crests =
-        {
-            new Vector3(0.055f, 5f, 44f), new Vector3(0.245f, 5f, 44f), new Vector3(0.57f, 4.5f, 44f),
-        };
-
         public const float HalfWidth = 9.5f;
 
+        static readonly Track[] built = new Track[Layout.All.Length];
+        /// <summary>One of the circuits, by its place in Layout.All. The same every time, so each is only worked out once.</summary>
+        public static Track Of(int which)
+        {
+            which = Mathf.Clamp(which, 0, built.Length - 1);
+            return built[which] ?? (built[which] = new Track(which));
+        }
+
+        /// <summary>Its place in Layout.All.</summary>
+        public readonly int Which;
+        public Layout Layout => Layout.All[Which];
         public readonly float Length;
         public readonly float Step;
         public readonly Frame[] Frames;
@@ -72,16 +65,18 @@ namespace Racing.Sim
         /// <summary>The side lanes. Lane number = place in this list + 1.</summary>
         public readonly List<Fork> Forks = new List<Fork>();
 
-        public Track()
+        public Track(int which = Layout.City)
         {
-            var pts = Resample(Spline(ControlPoints, 64), 2f);
+            Which = which;
+            Layout layout = Layout;
+            var pts = Resample(Spline(layout.points, 64), 2f);
             for (int i = 0; i < 160; i++) pts = Smooth(pts);
             pts = Resample(pts, 2f);
 
             int n = pts.Length;
             float length = Perimeter(pts);
             for (int i = 0; i < n; i++)
-                foreach (var c in Crests)
+                foreach (var c in layout.crests)
                 {
                     float d = Mathf.Abs((float)i / n - c.x);
                     d = Mathf.Min(d, 1 - d) * length / c.z;
@@ -118,20 +113,10 @@ namespace Racing.Sim
                 f.up = Vector3.Cross(f.forward, f.right);
             }
 
-            AddPad(0.035f, 0f); AddPad(0.215f, 4f); AddPad(0.36f, -4f); AddPad(0.447f, -3f);
-            AddPad(0.615f, 4f); AddPad(0.735f, -4f); AddPad(0.955f, 3f);
-
-            // The shorter way round is the harder one to drive; the longer way pays in boost.
-            AddFork("UNDERPASS", 1, 0.180f, 0.281f, 185f, 27f, -7f, 0f);
-            AddFork("SKYWAY", -1, 0.455f, 0.557f, 190f, 25f, 7f, 2.2f);
-            AddFork("ALLEY", 1, 0.774f, 0.880f, 190f, 27f, 0f, 0f);
-            AddPad(0.213f, 0f, 1); AddPad(0.481f, -1.5f, 2); AddPad(0.497f, 1.5f, 2); AddPad(0.524f, 0f, 2);
+            foreach (var side in layout.sides)
+                Forks.Add(new Fork(this, side.name, Forks.Count + 1, side.side, side.from * Length, side.to * Length, side.easing, side.extra, side.rise, side.jump));
+            foreach (var pad in layout.pads) Pads.Add(new BoostPad { s = pad.x * Length, x = pad.y, lane = (int)pad.z });
         }
-
-        void AddPad(float lapFraction, float x, int lane = 0) => Pads.Add(new BoostPad { s = lapFraction * Length, x = x, lane = lane });
-
-        void AddFork(string name, float side, float from, float to, float easing, float extra, float rise, float jump) =>
-            Forks.Add(new Fork(this, name, Forks.Count + 1, side, from * Length, to * Length, easing, extra, rise, jump));
 
         public float HalfWidthOf(int lane) => lane == 0 ? HalfWidth : Fork.HalfWidth;
 
@@ -152,6 +137,15 @@ namespace Racing.Sim
             s = Wrap(s);
             foreach (var fork in Forks)
                 if (fork.Near(s, margin)) return fork;
+            return null;
+        }
+
+        /// <summary>The side lane whose way in is here or less than `ahead` metres further on, or null.</summary>
+        public Fork ForkAhead(float s, float ahead)
+        {
+            s = Wrap(s);
+            foreach (var fork in Forks)
+                if (s > fork.From - ahead && s <= fork.Nose) return fork;
             return null;
         }
 
@@ -206,7 +200,7 @@ namespace Racing.Sim
             Fork fork = ForkAt(s);
             if (fork == null || fork.Apart(s)) return;
             // Compare with a metre further from the split, or nearer to it just where the barrier starts.
-            float way = s < fork.Nose ? -1f : 1f, gap = s < fork.Nose ? fork.Nose - s : s - fork.Rejoin;
+            float way = s <= fork.Nose ? -1f : 1f, gap = s <= fork.Nose ? fork.Nose - s : s - fork.Rejoin;
             if (gap < Fork.Wedge && gap + 1f >= Fork.Wedge) way = -way;
             fork.Mouth(s, x * fork.Side, out float inner, out float outer);
             fork.Mouth(s + way, x * fork.Side, out float inner2, out float outer2);

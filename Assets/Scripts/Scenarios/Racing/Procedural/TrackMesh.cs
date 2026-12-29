@@ -22,9 +22,10 @@ namespace Racing.Procedural
         /// <summary>Where the grandstands are, in metres along the lap, and how far out they reach.</summary>
         public const float StandsFrom = -120f, StandsTo = 190f, StandsReach = 34f;
 
-        static readonly Color Cyan = new Color(0.16f, 0.80f, 1f), Pink = new Color(1f, 0.22f, 0.62f), Amber = new Color(1f, 0.62f, 0.16f);
-        static readonly Color Dark = new Color(0.17f, 0.17f, 0.20f), Steel = new Color(0.42f, 0.43f, 0.47f), Concrete = new Color(0.40f, 0.39f, 0.42f);
-        static readonly Color Lamp = new Color(1f, 0.83f, 0.62f);
+        static Theme theme;
+        static World world;
+        static Color Left => theme.left; static Color Right => theme.right; static Color Amber => theme.amber;
+        static Color Dark => theme.dark; static Color Steel => theme.steel; static Color Concrete => theme.concrete; static Color Lamp => theme.lamp;
 
         // Cross-section of a barrier: metres out from the road's edge, metres up.
         static readonly Vector2[] Barrier =
@@ -43,8 +44,11 @@ namespace Racing.Procedural
             public readonly MeshData road = new MeshData(), solid = new MeshData(), flares = new MeshData(), pads = new MeshData(), beams = new MeshData();
         }
 
-        public static List<Piece> Build(Track track)
+        /// <param name="around">What it runs through, which has to be ready to stand on.</param>
+        public static List<Piece> Build(Track track, World around)
         {
+            world = around;
+            theme = around.Theme;
             var spans = Cut(track);
             foreach (var span in spans)
             {
@@ -63,13 +67,13 @@ namespace Racing.Procedural
             }
 
             foreach (var pad in track.Pads) Pad(On(pad.lane, pad.s).pads, track, pad);
-            for (float s = 20; s < track.Length; s += 42f) Lamps(track, On(0, s), s);
+            if (theme.lamps) for (float s = 20; s < track.Length; s += 42f) Lamps(track, On(0, s), s);
             for (float s = 150; s < track.Length - 80; s += 310f)
                 if (Clear(track, s)) Arch(On(0, s).solid, On(0, s).flares, track.At(s), s, 8.4f);
-            for (float s = 0.285f * track.Length; s < 0.345f * track.Length; s += 15f) Hoop(On(0, s).solid, track.At(s), s, W + 1.2f, 7.4f, (int)(s / 15f) % 2 == 0 ? Cyan : Pink);
+            for (float s = theme.hoopFrom * track.Length; s < theme.hoopTo * track.Length; s += 15f) Hoop(On(0, s).solid, track.At(s), s, W + 1.2f, 7.4f, (int)(s / 15f) % 2 == 0 ? Left : Right);
             for (float s = 44; s < track.Length; s += 22f) Sign(track, On(0, s).solid, s);
             for (float s = 0; s < track.Length; s += 64f) Pillar(On(0, s).solid, track.At(s), 2.6f);
-            for (float s = 420; s < track.Length - 200; s += 385f) Screen(track, On(0, s), s);
+            if (theme.screens) for (float s = 420; s < track.Length - 200; s += 385f) Screen(track, On(0, s), s);
             foreach (var fork in track.Forks)
             {
                 Wedge(track, fork, On(0, fork.Nose - 1), fork.Nose, -1);
@@ -78,7 +82,8 @@ namespace Racing.Procedural
                 for (float s = fork.Nose + 30; s < fork.Rejoin - 20; s += 48f) Pillar(On(fork.Lane, s).solid, track.At(fork.Lane, s), 1.8f);
                 if (fork.Lane == 1) Tunnel(track, fork, s => On(1, s));
                 else if (fork.Lane == 2) Skyway(track, fork, s => On(2, s));
-                else Alley(track, fork, s => On(3, s));
+                else if (world.Streets) Alley(track, fork, s => On(3, s));
+                else Entrance(track, fork, On(3, fork.Nose + 12), Amber);
             }
             Start(track, On(0, 0));
             for (float s = StandsFrom; s < StandsTo; s += 31f)
@@ -98,6 +103,7 @@ namespace Racing.Procedural
                 Add("Pads", Surface.Pad, span.pads);
                 Add("Beams", Surface.Beam, span.beams);
             }
+            world = null;
             return pieces;
         }
 
@@ -184,7 +190,7 @@ namespace Racing.Procedural
         {
             MeshData mesh = span.solid;
             float half = span.lane == 0 ? W : L;
-            Color neon = side > 0 ? Pink : Cyan;
+            Color neon = side > 0 ? Right : Left;
             for (int i = 0; i + 1 < Barrier.Length; i++)
             {
                 if (i < 3) mesh.Use(Stuff.Barrier, Concrete, 0.45f, 0, 0, side);
@@ -271,8 +277,8 @@ namespace Racing.Procedural
                 Beam(mesh, f, side * (W - 0.55f), 7.84f, 0.62f, 0.05f, 0.17f);
                 mesh.Light(Lamp, 14f);
                 Beam(mesh, f, side * (W - 0.5f), 7.77f, 0.50f, 0.03f, 0.12f);
-                span.flares.Flare(f.Point(side * (W - 0.5f), 7.7f), 1.7f, new Color(1f, 0.72f, 0.42f, 0.55f), 0.6f);
-                span.beams.Cone(f.Point(side * (W - 0.5f), 7.7f), f.Point(side * (W - 1.2f), 0.2f), 0.45f, 3.4f, new Color(1f, 0.75f, 0.5f, 0.16f));
+                span.flares.Flare(f.Point(side * (W - 0.5f), 7.7f), 1.7f, Faint(theme.glare, 0.55f), 0.6f);
+                span.beams.Cone(f.Point(side * (W - 0.5f), 7.7f), f.Point(side * (W - 1.2f), 0.2f), 0.45f, 3.4f, Faint(theme.cone, 0.16f));
             }
             mesh.Away();
         }
@@ -284,7 +290,7 @@ namespace Racing.Procedural
             const float foot = W + 1.5f;
             foreach (int side in new[] { -1, 1 })
             {
-                Color neon = side < 0 ? Cyan : Pink;
+                Color neon = side < 0 ? Left : Right;
                 mesh.Use(Stuff.Plain, Dark, 0.4f, 0.5f);
                 Vector3 a = f.Point(side * foot, -1.2f), b = f.Point(side * foot, height - 1.6f), c = f.Point(side * (foot - 1.5f), height), d = f.Point(0, height);
                 Vector3 t = f.forward * 0.42f, away = f.forward * -0.47f;
@@ -306,6 +312,8 @@ namespace Racing.Procedural
             mesh.Panel(f.Point(1.65f, height + 0.75f) - f.forward * 0.12f, f.right * -1.6f, f.up * -0.42f, 3f);
             mesh.Away();
         }
+
+        static Color Faint(Color c, float alpha) => new Color(c.r, c.g, c.b, alpha);
 
         static void Beam2(MeshData mesh, Vector3 a, Vector3 b, Vector3 x, Vector3 z) => mesh.Box((a + b) * 0.5f, x, (b - a) * 0.5f, z);
 
@@ -350,8 +358,9 @@ namespace Racing.Procedural
 
         static void Pillar(MeshData mesh, in Frame f, float half)
         {
-            mesh.Away().Use(Stuff.Concrete, Concrete, 0.7f, 0, 0, 0, 0.7f);
             float top = f.pos.y - 1.2f;
+            if (top < 1f || !world.Pillar(f.pos)) return;
+            mesh.Away().Use(Stuff.Concrete, Concrete, 0.7f, 0, 0, 0, 0.7f);
             Vector3 flat = new Vector3(f.forward.x, 0, f.forward.z).normalized, x = Vector3.Cross(Vector3.up, flat);
             var foot = new Vector3(f.pos.x, 0, f.pos.z);
             mesh.Box(foot + Vector3.up * (top * 0.5f - 0.8f), x * (half * 0.62f), Vector3.up * (top * 0.5f), flat * 1.1f);
@@ -373,10 +382,10 @@ namespace Racing.Procedural
             Vector3 x = Vector3.Cross(Vector3.up, ahead).normalized * 6.6f, y = Vector3.up * 3.6f;
             mesh.Away().Use(Stuff.Plain, Dark, 0.4f, 0.5f);
             mesh.Box(c + ahead * 0.45f, x * 1.04f, y * 1.07f, ahead * 0.35f);
-            mesh.Bar(new Vector3(c.x, 0, c.z) + ahead * 0.8f, c + ahead * 0.8f, 0.55f, 8, 0.4f);
+            mesh.Bar(new Vector3(c.x, world.Foot(c), c.z) + ahead * 0.8f, c + ahead * 0.8f, 0.55f, 8, 0.4f);
             mesh.Use(Stuff.Screen, Color.black, 0.3f, 0, 2.6f, seed);
             mesh.Panel(c, x, y);
-            mesh.Light(side > 0 ? Pink : Cyan, 4f);
+            mesh.Light(side > 0 ? Right : Left, 4f);
             foreach (int k in new[] { -1, 1 }) mesh.Bar(c - x * 1.04f + y * (1.07f * k) + ahead * 0.05f, c + x * 1.04f + y * (1.07f * k) + ahead * 0.05f, 0.07f, 5);
         }
 
@@ -450,7 +459,7 @@ namespace Racing.Procedural
                 float a = Mathf.Lerp(near, far, i / 12f), b = Mathf.Lerp(near, far, (i + 1) / 12f);
                 mesh.Bar(f.Point(a, i % 2 == 0 ? 7.3f : 8.5f), f.Point(b, i % 2 == 0 ? 8.5f : 7.3f), 0.05f, 4);
             }
-            Color neon = fork.Lane == 1 ? Cyan : fork.Lane == 2 ? Pink : new Color(1f, 0.62f, 0.12f);
+            Color neon = fork.Lane == 1 ? Left : fork.Lane == 2 ? Right : new Color(1f, 0.62f, 0.12f);
             string name = fork.Side > 0 ? fork.Name + ">" : "<" + fork.Name;
             float height = 1.25f, half = NeonText.Width(name, height) * 0.5f + 0.7f, at = fork.Side * Mathf.Max(W - half + 1.5f, 2f);
             mesh.Use(Stuff.Plain, new Color(0.08f, 0.08f, 0.11f), 0.35f, 0.2f);
@@ -498,9 +507,9 @@ namespace Racing.Procedural
                 // Lines of light along both walls.
                 foreach (int side in new[] { -1, 1 })
                 {
-                    mesh.Beside(f, a, L, 1).Light(side > 0 ? Pink : Cyan, 4f);
+                    mesh.Beside(f, a, L, 1).Light(side > 0 ? Right : Left, 4f);
                     mesh.Bar(f.Point(side * 5.7f, 2.9f), g.Point(side * 5.7f, 2.9f), 0.05f, 4);
-                    mesh.Beside(f, a, L).Light(side > 0 ? Pink : Cyan, 3f);
+                    mesh.Beside(f, a, L).Light(side > 0 ? Right : Left, 3f);
                     mesh.Bar(f.Point(side * 5.1f, 6.35f), g.Point(side * 5.1f, 6.35f), 0.07f, 4);
                 }
             }
@@ -523,7 +532,7 @@ namespace Racing.Procedural
                     Vector3 a = f.Point(inner[k].x * 1.06f, inner[k].y * 1.06f), b = f.Point(inner[k + 1].x * 1.06f, inner[k + 1].y * 1.06f), z = f.forward * way * 0.5f;
                     mesh.Use(Stuff.Plain, Dark, 0.4f, 0.4f);
                     mesh.Bar(a, b, 0.62f, 6);
-                    mesh.Light(Cyan, 7f);
+                    mesh.Light(Left, 7f);
                     mesh.Bar(a + z * 1.3f, b + z * 1.3f, 0.07f, 5);
                 }
             }
@@ -534,16 +543,16 @@ namespace Racing.Procedural
         static void Skyway(Track track, Fork fork, System.Func<float, Span> on)
         {
             int i = 0;
-            for (float s = fork.Nose + 40; s < fork.Rejoin - 36; s += 20f, i++) Hoop(on(s).solid, track.At(2, s), s, L + 0.95f, 6.6f, i % 2 == 0 ? Pink : new Color(0.55f, 0.35f, 1f));
+            for (float s = fork.Nose + 40; s < fork.Rejoin - 36; s += 20f, i++) Hoop(on(s).solid, track.At(2, s), s, L + 0.95f, 6.6f, i % 2 == 0 ? Right : new Color(0.55f, 0.35f, 1f));
             foreach (float at in new[] { 0.32f, 0.68f })
             {
                 float s = Mathf.Lerp(fork.Nose, fork.Rejoin, at);
                 Frame f = track.At(2, s);
                 MeshData mesh = on(s).solid;
-                Vector3 foot = new Vector3(f.pos.x, 0, f.pos.z) - f.right * (L + 2.6f), top = f.pos + Vector3.up * 30f - f.right * (L + 1.2f);
+                Vector3 foot = new Vector3(f.pos.x, world.Foot(f.pos), f.pos.z) - f.right * (L + 2.6f), top = f.pos + Vector3.up * 30f - f.right * (L + 1.2f);
                 mesh.Away().Use(Stuff.Concrete, Concrete, 0.5f);
                 mesh.Bar(foot, top, 1.0f, 8, 0.45f);
-                mesh.Light(Pink, 5f);
+                mesh.Light(Right, 5f);
                 mesh.Bar(top + Vector3.up * 0.2f, top + Vector3.up * 3f, 0.09f, 5);
                 on(s).flares.Flare(top + Vector3.up * 3f, 1.6f, new Color(1f, 0.15f, 0.1f, 0.6f));
                 mesh.Use(Stuff.Plain, Steel, 0.4f, 0.6f);
@@ -554,13 +563,13 @@ namespace Racing.Procedural
                         mesh.Bar(top - Vector3.up * (k * 1.3f), g.Point(-L - 0.6f, 0.6f), 0.045f, 4);
                     }
             }
-            Entrance(track, fork, on(fork.Nose + 12), Pink);
+            Entrance(track, fork, on(fork.Nose + 12), Right);
         }
 
         // ALLEY: back streets, with signs hanging over the road.
         static void Alley(Track track, Fork fork, System.Func<float, Span> on)
         {
-            Color[] colors = { Cyan, Pink, new Color(1f, 0.55f, 0.10f), new Color(0.35f, 1f, 0.45f), new Color(1f, 0.20f, 0.15f), new Color(0.65f, 0.40f, 1f) };
+            Color[] colors = { Left, Right, new Color(1f, 0.55f, 0.10f), new Color(0.35f, 1f, 0.45f), new Color(1f, 0.20f, 0.15f), new Color(0.65f, 0.40f, 1f) };
             string[] words = { "RAMEN", "HOTEL", "24H", "BAR", "SUSHI", "ARCADE", "NOODLE", "OPEN", "CLUB", "TAXI", "PIZZA", "NOVA", "TYRES", "DELI" };
             var random = new System.Random(5);
             int i = 0;
@@ -646,7 +655,7 @@ namespace Racing.Procedural
             foreach (int side in new[] { -1, 1 })
             {
                 Beam(mesh, f, side * (W + 1.9f), 4.6f, 0.65f, 5.8f, 0.65f);
-                mesh.Light(side < 0 ? Cyan : Pink, 6f);
+                mesh.Light(side < 0 ? Left : Right, 6f);
                 foreach (int k in new[] { -1, 1 }) mesh.Bar(f.Point(side * (W + 1.9f) + k * 0.66f, 0) - f.forward * 0.68f, f.Point(side * (W + 1.9f) + k * 0.66f, 10.3f) - f.forward * 0.68f, 0.06f, 5);
                 mesh.Use(Stuff.Plain, Dark, 0.35f, 0.6f);
             }
@@ -707,7 +716,7 @@ namespace Racing.Procedural
             mesh.Use(Stuff.Plain, new Color(0.24f, 0.24f, 0.29f), 0.4f, 0.4f);
             mesh.Box(roof, along, Vector3.up * 0.18f, slope);
             foreach (float k in new[] { -0.8f, 0f, 0.8f }) mesh.Bar(back + along * k + Vector3.up * 9f, roof + along * k - slope * 0.7f, 0.16f, 6);
-            mesh.Light(side > 0 ? Pink : Cyan, 5f);
+            mesh.Light(side > 0 ? Right : Left, 5f);
             mesh.Bar(roof - slope - along, roof - slope + along, 0.09f, 5);
             mesh.Light(new Color(0.9f, 0.95f, 1f), 9f);
             foreach (float k in new[] { -0.6f, 0f, 0.6f })

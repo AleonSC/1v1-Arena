@@ -41,8 +41,7 @@ namespace Racing.Sim
             if (me.pose.lane != lane) { lane = me.pose.lane; line = me.pose.x; }
 
             // Make up its mind well before the road splits.
-            Fork fork = lane == 0 ? track.ForkAt(at, 180f) : null;
-            if (fork != null && at > fork.Nose) fork = null;
+            Fork fork = lane == 0 ? track.ForkAhead(at, 180f) : null;
             if (fork != null && fork != chosen)
             {
                 chosen = fork;
