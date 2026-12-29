@@ -501,13 +501,15 @@ public static class UI
     static Rect focus;
     static Vector2 lastMouse;
     static bool byKeys;       // the last input was keys or a gamepad, so show the focus instead of the mouse hover
-    static bool focusFirst, submit, stopTyping;
+    static bool focusFirst, submit, startTyping, stopTyping;
     static int nudge; // left or right was pressed on a slider
     static int typedFrame = -10;
 
     /// <summary>The player is typing in a text field, so keys aren't menu input.</summary>
     public static bool Typing => Time.frameCount - typedFrame <= 1;
     public static void StopTyping() => stopTyping = true;
+    /// <summary>Into the text field that's drawn next, for whoever comes to it with keys other than a menu's. Call from OnGUI.</summary>
+    public static void StartTyping() => startTyping = true;
 
     /// <summary>A new page opened: focus its first button.</summary>
     public static void FocusFirst() => focusFirst = true;
@@ -680,7 +682,7 @@ public static class UI
         if (value.Length == 0 && !Typing) Pixels(new Rect(r.x + 24, r.y, r.width - 48, r.height), hint, 37, Alpha(Pixel.Mist, 0.6f), TextAnchor.MiddleLeft);
         GUI.SetNextControlName(FieldName);
         value = GUI.TextField(r, value, maxLength, fieldStyle);
-        if (Submitted(r)) GUI.FocusControl(FieldName);
+        if (Submitted(r) || startTyping && Event.current.type == EventType.Layout) { GUI.FocusControl(FieldName); startTyping = false; }
         if (Event.current.type == EventType.Repaint && GUI.GetNameOfFocusedControl() == FieldName) typedFrame = Time.frameCount;
         return value;
     }

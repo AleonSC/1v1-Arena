@@ -218,6 +218,7 @@ public partial class GameManager : MonoBehaviour
         difficulty = Mathf.Clamp(PlayerPrefs.GetInt("difficulty", difficulty), 0, Difficulties.Length - 1);
         winScore = Mathf.Clamp(PlayerPrefs.GetInt("winScore", winScore), MinWinScore, MaxWinScore);
         wildcards = PlayerPrefs.GetInt("wildcards", 1) != 0;
+        gameSort = (Den.Sim.GameSort)Mathf.Clamp(PlayerPrefs.GetInt("gameSort", 0), 0, Den.Sim.GameList.Sorts.Length - 1);
         LoadProfiles();
     }
 
@@ -232,6 +233,7 @@ public partial class GameManager : MonoBehaviour
         PlayerPrefs.SetInt("difficulty", difficulty);
         if (NetSession.Mode != NetSession.Role.Client) PlayerPrefs.SetInt("winScore", winScore);
         PlayerPrefs.SetInt("wildcards", wildcards ? 1 : 0);
+        PlayerPrefs.SetInt("gameSort", (int)gameSort);
     }
 
     // ------------------------------------------------------------------ flow
