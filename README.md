@@ -390,7 +390,7 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 - **Meow** and your owner comes to you. After a gift you have the zoomies for a moment.
 - For the last 30 seconds every mouse comes out. Level at the end? The next gift wins.
 
-**Floor War (from above, split screen locally):** two boxes of plastic soldiers fight for the living room floor at night. You point, they do the fighting.
+**Floor War (from above, split screen locally):** two boxes of plastic soldiers fight for the floor at night. You point, they do the fighting. Each match is in a bedroom or in the sandbox, at random.
 
 | | Player 1 | P2 | Gamepad |
 |---|---|---|---|
@@ -401,10 +401,12 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 | Freeze, unfreeze | Right click | Right Shift | B |
 | Move the view | To the edge | To the edge | Right stick |
 
-- **Win:** the pizza, the lamp and the comics are worth points. Hold two of the three; all three pay double. First to 75, or whoever still has soldiers.
-- **Rifles** do everything, and one of them finds mines. Special: grenades. **Bazookas** break cover. Special: a barrage. **Crawlers** are slow and hidden until they shoot. Special: a mine.
+- **Win:** three spots with a flag are worth points. Hold two of the three; all three pay double. First to 75, or whoever still has soldiers.
+- **Rifles** do everything, and one of them finds mines. Special: grenades. **Bazookas** break blocks and thin sand walls. Special: a barrage. **Crawlers** are slow and hidden until they shoot. Special: a mine.
 - **"MOM'S COMING!"** Freeze. Any squad that still moves goes into the toy box for a while.
-- **The house:** stay out of the vacuum cleaner's red lanes, don't move near the dog, and don't stay under the lamp when it's on.
+- **The dog** is in both places: don't move near it.
+- **The bedroom:** a toy train goes round. Stay off the rails when it whistles. While it waits, send a squad to a wagon and it rides along.
+- **The sandbox:** a castle with two gates and four thin walls. When the sprinkler starts, get out of its way or behind a wall: whoever stays in the water is washed away.
 - **Reserves:** a squad fills up again near your shoebox, for as long as there are soldiers in it.
 
 Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D move the view and the wheel zooms.
@@ -655,7 +657,8 @@ Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it f
 - **Superman punch:** punch on the way up in a hop. You sail over a kick and hit back hard. Leaning doesn't help, but if they duck you're wide open.
 - **Clinch:** both punches at once. No block stops it: you have them by the neck, and your knee comes up. Jab first or duck, and you get nothing. Held? Both punches at once break you free, if you're quick about it.
 - **Leg catch:** block a kick downwards and punch right away. You have their leg, and for nearly a second they can't do a thing.
-- **Shin kicks** come in low: hop over them (dodge up). Whoever is ducking gets it in the face.
+- **Shin kicks** come in low: hop over them (dodge up), or lift the foot they go for. Whoever is ducking gets it in the face.
+- **Lift a foot:** dodge up and to a side (Space + W + A, or W + D) and that foot stays up as long as you push. Lift the one on the side the kick comes from; the other one is no help. Roll from side to side to change feet. You can punch out of it, but punches still get you.
 - **Block:** just push, there's nothing to hold. Towards where it comes from (left, right, or down for kicks and uppercuts) almost nothing gets through, the wrong way half of it does. Up covers you against all the others, but a fifth gets through. You can't punch while you block.
 - **Counter:** hit right after a dodge or an aimed block and it hurts half as much again.
 - **Fake out:** landing a blow, dodging one and blocking one fill the gold bar under your health. Once it's full, hold fake out while a blow of yours is on its way and press another attack: that one comes instead, a little quicker than usual. The hook or the kick button is enough then, and it comes from your other side. That empties the bar.
@@ -1438,9 +1441,9 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Stopgap/` — Stopgap. `Sim/` is the game itself (no scene objects, 60 steps a second) with a small physics engine of its own, so that it can be tested without Unity: `World.cs` (bodies, contacts, friction), `Hull.cs` (shapes and where they touch), `Joints.cs` (hands and tape), `Hauler.cs` (a player), `GapSim.cs` (picking up, throwing, bridges that snap, the plane), `Laying.cs` (taping things into one, where a bridge would lie, and sliding it there), `Canyon.cs` (rims, rocks, the outhouse), `Junk.cs` (what there is, how heavy, what it is shaped like), `Rules.cs` (every number to tune), `Brain.cs` (bot; it plays through the same inputs as a person).
   `GapState.cs` is one moment of it, from the simulation or the network. `GapView.cs` (cameras), `GapLand.cs` (cliffs and rocks, different every round), `GapAir.cs` (sun, plane, vulture), `GapPose.cs` and `GapBody.cs` (how a tourist moves), `GapLook.cs` (models, materials, tape), `GapFx.cs` (dust, splinters, the lines that show where things land), `GapHud.cs`, `GapSounds.cs` and `GapAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Stopgap/` + `Resources/Stopgap/` — its junk, tourists, outhouse, plane and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Stopgap/README.md)
-- `Scenarios/FloorWar/` — Floor War. `Sim/` is the war itself (no scene objects, 60 steps a second): `Field.cs` (the floor, what stands on it, ways round it), `Men.cs` (soldiers, squads), `War.cs` (orders, spots, reserves), `War.Fight.cs` (shots, rockets, grenades, mines), `War.House.cs` (Mom, dog, vacuum cleaner, lamp), `Rules.cs` (every number to tune), `General.cs` (bot; it gives the same orders as you).
-  `FloorWar.cs` ties it to the match; `ToyState.cs` is one moment of the war, from the simulation or the network. `ToyView.cs`, `ToyMen.cs` (soldiers), `ToyHouse.cs` (the household), `ToyBits.cs` (smoke, fire, crumbs), `ToyCamera.cs`, `ToyHand.cs` (cursor to orders), `ToyLook.cs` (models, materials, marks on the floor), `ToyHud.cs`, `ToySounds.cs` and `ToyAudio.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/FloorWar/` + `Resources/FloorWar/` — its soldiers, toys, Mom, dog and menu picture, made in Blender by script, and their shaders. The room is the menu's own. [How to change them](Art/FloorWar/README.md)
+- `Scenarios/FloorWar/` — Floor War. `Sim/` is the war itself (no scene objects, 60 steps a second): `Map.cs` (the three places and what stands where), `Rails.cs` (the railway), `Field.cs` (the floor and ways round what stands on it), `Men.cs` (soldiers, squads), `War.cs` (orders, spots, reserves), `War.Fight.cs` (shots, rockets, grenades, mines), `War.House.cs` (Mom, dog, vacuum cleaner, lamp), `War.Yard.cs` (train, sprinkler), `Rules.cs` (every number to tune), `General.cs` (bot; it gives the same orders as you).
+  `FloorWar.cs` ties it to the match; `ToyState.cs` is one moment of the war, from the simulation or the network. `ToyView.cs`, `ToyMen.cs` (soldiers), `ToyPlace.cs` (the room or the garden, and its light), `ToyHouse.cs` (the household), `ToyYard.cs` (train, sprinkler), `ToyBits.cs` (smoke, fire, crumbs), `ToyCamera.cs`, `ToyHand.cs` (cursor to orders), `ToyLook.cs` (models, materials, marks on the floor), `ToyHud.cs`, `ToySounds.cs` and `ToyAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+- `Art/FloorWar/` + `Resources/FloorWar/` — its soldiers, toys, Mom, dog, bedroom, sandbox and menu picture, made in Blender by script, and their shaders. The living room is the menu's own. [How to change them](Art/FloorWar/README.md)
 - `Tools/ToyPoses/` — writes a battle down for those pictures
 - `Scenarios/Lava/` — The Floor Is Lava. `Sim/` is the game itself (no scene objects, 60 steps a second): `LavaSim.cs` (the race, shoving, cushions, burning), `Kid.cs` (running, climbing, hanging, sliding), `House.cs` (rooms, furniture, everything that moves), `Solid.cs` (what can be bumped into and stood on), `Rules.cs` (every number to tune), `Brain.cs` (the bot), `Layout.cs` (the plan, for Blender).
   `TheFloorIsLava.cs` ties it to the match. `LavaState.cs` is one moment of it, from the simulation or the network. `LavaView.cs` (what moves, cameras, effects, sounds), `LavaKid.cs` (the living room's characters: how they run and hang is in `Core/Den/Sim/Stance.Run.cs`), `LavaLook.cs` (models, materials, which rooms are drawn) and `LavaHud.cs` turn that into picture and sound. Tested in `Tests/`.
@@ -1881,8 +1884,10 @@ All in `Scenarios/FloorWar/Sim/Rules.cs`; metres are the living room's:
 - `Recharge`, `Grenade...`, `Barrage...`, `Mine...` — the specials
 - `Mom...`, `Beam`, `BeamSpeed`, `Grace`, `InBox` — how much warning she gives, how long she looks, and how long the toy box keeps a squad
 - `Dog...`, `Vacuum...`, `Lamp...`, `MeltTime` — the rest of the household
+- `Train...` — how long the train waits, warns and how fast it goes
+- `Water...`, `WashTime` — the sprinkler, and how long a soldier stands it
 
-When who comes in is in `War.House.cs`, what stands where in `Field.cs`. In `General.cs`, every `BySkill(easy, hard)` makes a bot worse or better.
+When who comes in is in `War.House.cs`, when the train goes and the sprinkler starts in `War.Yard.cs`, and what stands where in `Map.cs`. `played` in there says which places a match can be in: the living room, with the vacuum cleaner and the lamp, is still built but left out. In `General.cs`, every `BySkill(easy, hard)` makes a bot worse or better.
 
 ## Tune The Floor Is Lava
 All in `Scenarios/Lava/Sim/Rules.cs`:
@@ -2075,6 +2080,7 @@ All in `Scenarios/Posts/Sim/Rules.cs`; where there are eight numbers, they are f
 - `Pull` — how long a test jab looks real
 - `Block`, `Aimed`, `Wrong` — how much comes through a block: both arms up, aimed, and aimed the wrong way
 - `Slip`, `Under`, `Over` — how far to a side, down or up is far enough
+- `Lift`, `Lower`, `Lifted` — one foot: how long it takes up and down again, and how far up is far enough. `Straight`, `Rising` — which way the stick has to go for it
 - `Counter`, `Edge` — how much more a counter hurts, and how long there is for it
 - `DodgeFor`, `Again` — how long the shortest flick lasts, and how long until the next dodge
 - `Flick` — how far the stick has to go for a dodge

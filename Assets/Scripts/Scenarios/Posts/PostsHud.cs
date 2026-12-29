@@ -13,9 +13,9 @@ namespace Posts
         // What has been learned at this machine, in whichever round
         static readonly int[] done = new int[2];
         static readonly int[] told = new int[8];
-        const int Punch = 1, Dodge = 2, Block = 4, Hook = 8, Kick = 16, Test = 32, Fake = 64, Combo = 128, Upper = 256, Fly = 512, Clinch = 1024;
+        const int Punch = 1, Dodge = 2, Block = 4, Hook = 8, Kick = 16, Test = 32, Fake = 64, Combo = 128, Upper = 256, Fly = 512, Clinch = 1024, Foot = 2048;
         const int DuckHooks = 0, HopKicks = 1, AimBlocks = 2, Full = 3, LeanUppers = 4, DuckFlying = 5, BreakFree = 6, CatchLegs = 7, Often = 3;
-        static readonly string[] lessons = { "Hooks swing wide: duck", "Hop over kicks", "Block towards the blow", null, "Uppercuts come up under a duck and a high block: lean", "Duck under a superman punch", "Held? Both punches at once break you free", "Blocked a kick? Punch at once: you catch the leg" };
+        static readonly string[] lessons = { "Hooks swing wide: duck", "Hop over kicks, or lift the foot on that side", "Block towards the blow", null, "Uppercuts come up under a duck and a high block: lean", "Duck under a superman punch", "Held? Both punches at once break you free", "Blocked a kick? Punch at once: you catch the leg" };
 
         readonly float[] trick = new float[2], ready = { 99f, 99f };
         readonly float[] shown = new float[2], shakes = new float[2], since = { 99f, 99f }, lessonSince = { 99f, 99f };
@@ -47,7 +47,8 @@ namespace Posts
                 shown[p] = Mathf.Max(shown[p], f.Health);
                 if (f.Trick >= 1f && trick[p] < 1f) { ready[p] = 0f; if ((done[p] & Fake) == 0) Teach(p, Full); }
                 trick[p] = f.Trick < trick[p] ? Mathf.MoveTowards(trick[p], f.Trick, dt * 5f) : f.Trick;
-                if (f.Act == Act.Dodge && f.Lean.magnitude > 0.5f) done[p] |= Dodge;
+                if (f.Act == Act.Dodge && (f.Lean.magnitude > 0.5f || f.Foot >= 0)) done[p] |= Dodge;
+                if (f.Foot >= 0) done[p] |= Foot;
                 if (f.Blocking) done[p] |= Block;
                 if (f.Jabs > 1) done[p] |= Combo;
             }
@@ -71,7 +72,7 @@ namespace Posts
                     else if (kind == Blow.Superman) Shout(other, "SUPERMAN PUNCH", true);
                     else if (kind == Blow.Uppercut) Shout(other, "UPPERCUT", true);
                     if (kind == Blow.Hook && Mathf.Abs(f.Lean.x) > 0.4f) Teach(who, DuckHooks);
-                    else if (kind == Blow.Kick && f.Lean.magnitude > 0.4f) Teach(who, HopKicks);
+                    else if (kind == Blow.Kick && (f.Lean.magnitude > 0.4f || Mathf.Max(f.Feet.x, f.Feet.y) > 0.4f)) Teach(who, HopKicks);
                     else if (kind == Blow.Uppercut && (f.Low > 0.3f || f.Guard > 0.3f)) Teach(who, LeanUppers);
                     else if (kind == Blow.Superman) Teach(who, DuckFlying);
                     else if (kind == Blow.Knee) Teach(who, BreakFree);
@@ -80,7 +81,7 @@ namespace Posts
                     if (e.M == (int)Went.Aimed) { Shout(who, "PERFECT BLOCK", true); if (kind == Blow.Kick) Teach(who, CatchLegs); }
                     else { shakes[who] = Mathf.Max(shakes[who], 0.3f); if (e.M == (int)Went.Wrong) Teach(who, AimBlocks); }
                     break;
-                case Ev.Miss: if (e.M == 1) Shout(who, kind == Blow.Kick ? "OVER IT" : kind == Blow.Jab || kind == Blow.Uppercut ? "SLIPPED" : "DUCKED", true); break;
+                case Ev.Miss: if (e.M == 1) Shout(who, kind == Blow.Kick ? f.Clear(kind, Game.Hand(e.N)) && f.Act == Act.Dodge ? "FOOT UP" : "OVER IT" : kind == Blow.Jab || kind == Blow.Uppercut ? "SLIPPED" : "DUCKED", true); break;
                 case Ev.Grab: Shout(other, "CLINCH", true); break;
                 case Ev.Free: if (e.M == 0) Shout(who, "BROKE FREE", true); break;
                 case Ev.Catch: Shout(other, "LEG CATCH", true); told[CatchLegs] = Often; break;
@@ -227,6 +228,7 @@ namespace Posts
             if ((d & Block) == 0) return "Block with " + Key(p, "W A S D", "the arrows", "the right stick") + ": push to where it comes from";
             if ((d & Hook) == 0) return f.Loaded == 1 ? "Now " + x + " or " + b : Key(p, "T", "I", "Y") + ", then a punch: a hook";
             if ((d & Kick) == 0) return f.Loaded == 2 ? "Now " + x + " or " + b : Key(p, "G", "K", "A") + ", then a punch: a kick";
+            if ((d & Foot) == 0) return Key(p, "Space and W + A, or W + D: lift", "Right Shift, up and a side arrow: lift", "Left stick up and to a side: lift") + " that foot over a kick";
             if ((d & Combo) == 0) return "When a jab lands, jab twice more: they come faster";
             if ((d & Upper) == 0) return "Duck, then " + x + " or " + b + ": an uppercut";
             if ((d & Fly) == 0) return "Hop, then " + x + " or " + b + ": a superman punch";

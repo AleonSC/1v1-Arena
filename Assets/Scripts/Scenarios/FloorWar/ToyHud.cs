@@ -16,6 +16,9 @@ namespace Toys
         readonly float[] scoreFlash = new float[2], cardFlash = new float[6];
         readonly float[] pipFlash = new float[3];
         float lastTime;
+        bool named;
+        /// <summary>What's different about each place, for whoever has never been there.</summary>
+        static readonly string[] Notes = { "mind the vacuum cleaner", "send a squad to the train, and it rides", "bazookas break the thin walls" };
 
         static string FreezeKey(int side) => Controls.Say(side, "[Right click]", "[Right Shift]", "[B]");
         static string SpecialKey(int side) => Controls.Say(side, "[F]", "[/]", "[X]");
@@ -36,7 +39,7 @@ namespace Toys
             int who = Mathf.Clamp(m.Who, 0, 1), side = Mathf.Clamp(m.Who / Rules.PerSide, 0, 1);
             switch (m.Kind)
             {
-                case Happening.Taken: Say(who, ToyView.Spots[m.What] + " IS YOURS", Gold); Say(1 - who, ToyView.Spots[m.What] + " IS THEIRS", ToyView.Team[who]); pipFlash[m.What] = 1f; break;
+                case Happening.Taken: Say(who, s.Map.Names[m.What] + " IS YOURS", Gold); Say(1 - who, s.Map.Names[m.What] + " IS THEIRS", ToyView.Team[who]); pipFlash[m.What] = 1f; break;
                 case Happening.Lost: pipFlash[m.What] = 1f; break;
                 case Happening.Wiped: Say(who, Names[m.What] + " WIPED OUT", Red); Say(1 - who, "THEIR " + Names[m.What] + " ARE WIPED OUT", Gold); break;
                 case Happening.Back: cardFlash[who * Rules.Squads + m.What] = 1f; break;
@@ -46,6 +49,11 @@ namespace Toys
                 case Happening.VacuumUp: Both("VACUUM CLEANER  ·  out of the red lanes", Red, 3.4f); break;
                 case Happening.LampClick: Both("THE LAMP IS GOING ON  ·  it melts whoever stays", Gold); break;
                 case Happening.Melted: Say(side, "ONE OF YOURS MELTED", Red); break;
+                case Happening.TrainCalls: Both("THE TRAIN IS LEAVING  ·  get on, or off the rails", Gold); break;
+                case Happening.Boarded: Say(who, Names[m.What] + " ON THE TRAIN", Gold, 1.8f); break;
+                case Happening.RunOver: Say(side, "THE TRAIN RAN OVER ONE OF YOURS", Red); Say(1 - side, "THE TRAIN RAN OVER ONE OF THEIRS", Gold); break;
+                case Happening.WaterUp: Both("SPRINKLER  ·  out of the water, or behind something tall", Red, 3.4f); break;
+                case Happening.Washed: Say(side, "ONE OF YOURS WAS WASHED AWAY", Red); Say(1 - side, "ONE OF THEIRS WAS WASHED AWAY", Gold); break;
                 case Happening.MineFound: Say(side, "MINE FOUND", new Color(0.6f, 1f, 0.6f), 1.6f); break;
                 case Happening.Leading: if (m.Who >= 0) scoreFlash[who] = 1f; break;
             }
@@ -76,6 +84,9 @@ namespace Toys
             }
             for (int i = 0; i < 6; i++) cardFlash[i] = Mathf.MoveTowards(cardFlash[i], 0f, dt);
             for (int i = 0; i < 3; i++) pipFlash[i] = Mathf.MoveTowards(pipFlash[i], 0f, dt);
+
+            // Where they are, as it starts.
+            if (!named && s.Played > 0.2f) { named = true; if (s.Played < 5f) Both(s.Map.Name + "  ·  " + Notes[s.Map.Index], Paper, 5f); }
 
             int shown = 0;
             for (int p = 0; p < 2; p++)
@@ -135,7 +146,7 @@ namespace Toys
                 float much = Mathf.Abs(s.Hold[i]);
                 UI.Panel(r, o >= 0 ? UI.Alpha(Color.Lerp(ToyView.Team[o], Color.black, 0.25f), 0.95f) : Ink);
                 if (pipFlash[i] > 0f) UI.Panel(r, new Color(1f, 1f, 1f, 0.6f * pipFlash[i]));
-                UI.Text(new Rect(r.x, r.y - 3f, r.width, r.height), ToyView.Spots[i], 17, o >= 0 ? Color.white : UI.Muted, TextAnchor.MiddleCenter, true, 1);
+                UI.Text(new Rect(r.x, r.y - 3f, r.width, r.height), s.Map.Names[i], UI.Measure(s.Map.Names[i], 17, true) > r.width - 10f ? 15 : 17, o >= 0 ? Color.white : UI.Muted, TextAnchor.MiddleCenter, true, 1);
                 if (much > 0.01f && much < 0.999f) UI.Fill(new Rect(r.x + 10f, r.yMax - 9f, (r.width - 20f) * much, 4f), o >= 0 ? Color.white : ToyView.Team[s.Hold[i] < 0f ? 0 : 1]);
             }
         }

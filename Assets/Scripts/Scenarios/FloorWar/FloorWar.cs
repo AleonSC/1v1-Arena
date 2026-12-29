@@ -4,8 +4,9 @@ using Toys.Sim;
 using UnityEngine;
 
 /// <summary>
-/// Two boxes of plastic soldiers fight for the living room floor at night. Each player sends three squads about; they take cover and
-/// shoot by themselves. Holding two of the three spots brings points. Mom, the dog, the vacuum cleaner and a hot lamp are on nobody's side.
+/// Two boxes of plastic soldiers fight for the floor at night. Each player sends three squads about; they take cover and shoot by
+/// themselves. Holding two of the three spots brings points. Where it is comes by chance (see Sim/Map.cs): a child's bedroom or
+/// the sandbox. Mom and the dog are on nobody's side, and nor is what else each place has.
 ///
 /// The game itself is in Sim/ (no scene objects, 60 steps a second); everything on screen is in ToyView and ToyHud. Between them goes a
 /// ToyState, which is also what online play sends, so the joiner draws the war itself and sends back orders. A ToyHand turns a
@@ -22,10 +23,10 @@ public class FloorWar : Scenario
         Rules = new[]
         {
             ("Squads", "Send one: it fights by itself, and refills near your shoebox."),
-            ("Who's who", "Rifles do everything, bazookas break blocks, crawlers hide."),
-            ("Spots", "Pizza, lamp, comics. Two earn points, three earn double."),
+            ("Who's who", "Rifles do everything, bazookas break blocks and thin walls, crawlers hide."),
+            ("Spots", "Two of the three earn points, all three earn double."),
             ("Mom", "Hear her? Freeze, or your squads go in the toy box."),
-            ("Dangers", "The vacuum in the red lanes, the dog, and the hot lamp."),
+            ("Dangers", "The dog, the toy train in the bedroom, and the sprinkler by the sandbox."),
         },
         Controls = Keys(),
     };
@@ -69,22 +70,27 @@ public class FloorWar : Scenario
 
     public override void BuildWorld()
     {
-        view = new ToyView(transform);
+        // Which place it is comes from the host: see Mirrored.
+        if (NetSession.Mode == NetSession.Role.Client) { stream = new ToyStream(); return; }
+        int seed = Random.Range(1, 1000000);
+        war = new War(seed, Map.Drawn(Random.value));
+        Build(war.Map);
+        if (Bot.Active) general = new General(war, 1, Bot.Skill, seed + 1);
+        before.Take(war, 0f);
+        after.Take(war, 0f);
+        now.Take(war, 0f);
+        view.Update(now, 0f, hands);
+    }
+
+    void Build(Map map)
+    {
+        view = new ToyView(transform, map);
         hud = new ToyHud();
         int me = GameManager.LocalPlayer;
         sound = new ToyAudio(gameObject, me);
         view.Happened = (s, m) => { hud.React(s, m); sound.React(s, view, m); };
         if (me < 0) for (int p = 0; p < 2; p++) AddHand(p, p);
         else AddHand(me, -1);
-
-        if (NetSession.Mode == NetSession.Role.Client) { stream = new ToyStream(); return; }
-        int seed = Random.Range(1, 1000000);
-        war = new War(seed);
-        if (Bot.Active) general = new General(war, 1, Bot.Skill, seed + 1);
-        before.Take(war, 0f);
-        after.Take(war, 0f);
-        now.Take(war, 0f);
-        view.Update(now, 0f, hands);
     }
 
     void AddHand(int side, int who) => hands.Add(new ToyHand(side, who, view.Cameras[side], order => Give(side, order)));
@@ -152,6 +158,13 @@ public class FloorWar : Scenario
 
     /// <summary>Only somebody online needs to be told.</summary>
     public override float[] HudData() => war == null || NetSession.Mode != NetSession.Role.Host ? alone : sent = after.Write(sent);
-    public override void Mirrored(float[] data) => stream?.Add(data);
+    public override void Mirrored(float[] data)
+    {
+        if (stream == null) return;
+        stream.Add(data);
+        if (view != null || !stream.Sample(now, 0f)) return;
+        Build(now.Map);
+        view.Update(now, 0f, hands);
+    }
     public override void DrawHud(float[] data) { if (view != null) hud.Draw(now, view, hands); }
 }

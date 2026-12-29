@@ -1,25 +1,26 @@
-using System.Collections.Generic;
-using Den;
 using Toys.Sim;
 using UnityEngine;
 
 namespace Toys
 {
-    /// <summary>The living room at night, and everybody in it who is bigger than a soldier: Mom, her hand, the dog, the vacuum cleaner and the lamp.</summary>
+    /// <summary>The place at night (see ToyPlace), and everybody in it who is bigger than a soldier: Mom, her hand, the dog, and what else there is: the vacuum cleaner and the lamp, the train, or the sprinkler (see ToyYard).</summary>
     public sealed class ToyHouse
     {
         static readonly int from = Shader.PropertyToID("_ToyFrom"), pool = Shader.PropertyToID("_ToyPool"), color = Shader.PropertyToID("_ToyColor");
         static readonly Color torchColor = new Color(1f, 0.93f, 0.76f), lampColor = new Color(1f, 0.72f, 0.36f);
 
-        readonly Transform root, door;
+        readonly Transform root;
+        readonly Map map;
+        readonly ToyPlace place;
+        readonly ToyYard yard;
         readonly ToyBits bits;
         readonly Vector4[] froms = new Vector4[2], pools = new Vector4[2], colors = { torchColor, lampColor };
 
         // ---- Mom
         readonly ToyModel mom;
         readonly Transform momHead, momArm, momFootR, momFootL;
-        static readonly Vector2 outside = new Vector2(Field.Door.x, 3.35f), inside = new Vector2(-1.42f, 1.45f);
-        Vector2 momAt = outside;
+        Vector2 momAt;
+        bool within; // she's through the door
         float momYaw = 180f, open, torch, stride;
         public Camera Peep { get; }
 
@@ -32,7 +33,7 @@ namespace Toys
         readonly Transform dogHead, dogTail, dogBody;
         readonly Transform[] legs = new Transform[4];
         Vector2 dogLast;
-        float gait, dogSpeed;
+        float gait, dogSpeed, dogHigh;
         ToyModel prey;
 
         // ---- the vacuum cleaner
@@ -45,30 +46,20 @@ namespace Toys
         public float Heat { get; private set; }
         float veil = 1f;
 
-        /// <summary>How far the door is open, and where she is: for the sound.</summary>
-        public float Open => open;
-        public bool MomIn => momAt.y < 2.45f;
+        /// <summary>How far the door is open: for the sound. The garden has none.</summary>
+        public float Open => map.Sprinkler ? 0f : open;
+        public Color Sky => place.Sky;
 
-        public ToyHouse(Transform parent, ToyBits bits)
+        public ToyHouse(Transform parent, ToyBits bits, Map map)
         {
             this.bits = bits;
+            this.map = map;
             root = new GameObject("House").transform;
             root.SetParent(parent, false);
-            DenLook.Prepare();
-            var room = DenLook.Add("Room", root, true);
-            if (Den.Sim.Props.All.Count == 0) DenDecor.Load();
-            foreach (var (part, _, r) in room.All)
-            {
-                if (part == "Near" || part == "Nook" || part == "Hall" || part == "Bed" || Den.Sim.Props.Find(part) is { Beyond: true }) r.enabled = false; // the wall behind the camera, and what's behind that
-                if (part != "Screen" && part != "Screen2") continue;
-                var off = DenLook.Screen();
-                off.SetFloat("_Show", 0f);
-                off.SetVector("_On", Vector4.zero);
-                r.sharedMaterial = off;
-            }
-            door = DenLook.Add("Door", root).Root;
-            door.localPosition = new Vector3(Den.Sim.Floor.Hinge.x, 0f, Den.Sim.Floor.Hinge.y);
-            DenLook.Add("Stick", root).Root.localPosition = Den.Sim.Floor.StickFoot; // the arcade's
+            place = new ToyPlace(map, root);
+            yard = new ToyYard(map, root, bits);
+            momAt = place.Outside;
+            dogHigh = Bed;
 
             mom = ToyLook.Add("Mom", root, "Head", "ArmR", "Lens", "ArmL", "FootR", "FootL");
             mom.Paint(Color.white);
@@ -77,9 +68,9 @@ namespace Toys
             momFootR = mom.Joint(new Vector3(0.095f, 0.34f, 0f), null, "FootR");
             momFootL = mom.Joint(new Vector3(-0.095f, 0.34f, 0f), null, "FootL");
             mom.Shown = false;
-            Peep = Make.Cam(root, "At the door", new Color(0.02f, 0.02f, 0.04f));
+            Peep = Make.Cam(root, "At the door", place.Sky);
             Peep.GetComponent<PostFx>().enabled = false;
-            Peep.transform.SetPositionAndRotation(new Vector3(-1.05f, 1.02f, -0.25f), Quaternion.LookRotation(new Vector3(-1.85f, 1.16f, 2.1f) - new Vector3(-1.05f, 1.02f, -0.25f)));
+            Peep.transform.SetPositionAndRotation(place.PeepAt, Quaternion.LookRotation(place.PeepTo - place.PeepAt));
             Peep.fieldOfView = 38f; Peep.nearClipPlane = 0.05f; Peep.farClipPlane = 12f; Peep.depth = 5f; Peep.enabled = false;
             Peep.cullingMask &= ~(1 << Make.PrivateLayer(0) | 1 << Make.PrivateLayer(1));
 
@@ -92,19 +83,25 @@ namespace Toys
             legs[2] = dog.Joint(new Vector3(0.046f, 0.215f, -0.125f), null, "BackR"); legs[3] = dog.Joint(new Vector3(-0.046f, 0.215f, -0.125f), null, "BackL");
             sleeper = ToyLook.Add("DogSleeps", root, "Head");
             sleeper.Paint(Color.white);
-            sleeper.Root.localPosition = new Vector3(Field.Basket.x, 0f, Field.Basket.y);
+            sleeper.Root.localPosition = new Vector3(map.Basket.x, place.Low, map.Basket.y);
             sleeper.Root.localRotation = Quaternion.Euler(0f, 20f, 0f);
             var basket = ToyLook.Add("Basket", root);
             basket.Root.localPosition = sleeper.Root.localPosition;
 
-            vacuum = ToyLook.Add("Vacuum", root, "Neck", "Bag", "Eyes");
-            vacuum.Paint(Color.white);
-            neck = vacuum.Joint(new Vector3(0f, 0.075f, -0.065f), null, "Neck", "Bag");
-            bag = vacuum.Joint(new Vector3(0f, 0.30f, -0.17f), neck, "Bag");
-
+            if (map.Vacuum)
+            {
+                vacuum = ToyLook.Add("Vacuum", root, "Neck", "Bag", "Eyes");
+                vacuum.Paint(Color.white);
+                neck = vacuum.Joint(new Vector3(0f, 0.075f, -0.065f), null, "Neck", "Bag");
+                bag = vacuum.Joint(new Vector3(0f, 0.30f, -0.17f), neck, "Bag");
+            }
+            if (map.Lit < 0) return;
             lamp = ToyLook.Add("Lamp", root, "Bulb");
-            foreach (var c in Field.Things) if (c.What == Prop.Lamp) lamp.Root.localPosition = new Vector3(c.At.x, 0f, c.At.y);
+            foreach (var c in map.Things) if (c.What == Prop.Lamp) lamp.Root.localPosition = new Vector3(c.At.x, 0f, c.At.y);
         }
+
+        /// <summary>How high the dog lies in its basket.</summary>
+        float Bed => place.Low + 0.055f;
 
         static Vector3 On(Vector2 p, float high = 0f) => new Vector3(p.x, high, p.y);
 
@@ -135,34 +132,34 @@ namespace Toys
             return Vector3.Lerp(at, grabs[unit].At + new Vector3(Mathf.Cos(a) * 0.028f, 0.002f + id % 2 * 0.012f, Mathf.Sin(a) * 0.024f), k);
         }
 
-        public void Update(ToyState s, float dt, float time, ToyMarks marks, ToyMarks light, Vector3 eye)
+        public void Update(ToyState s, float dt, float time, ToyMarks marks, ToyMarks light, ToyCamera by)
         {
-            DoMom(s, dt, time, marks, light, eye);
+            DoMom(s, dt, time, marks, light, by.Eye);
             DoHands(s, marks);
             DoDog(s, dt, time, marks);
-            DoVacuum(s, dt, time, marks, light);
-            DoLamp(s, dt, time, marks, light, eye);
+            if (map.Vacuum) DoVacuum(s, dt, time, marks, light);
+            if (map.Lit >= 0) DoLamp(s, dt, time, marks, light, by.Eye);
+            yard.Update(s, dt, time, marks, light, by);
+            // There's either a lamp or a train: both have the second place among the lights.
+            if (map.Train) { froms[1] = yard.From; pools[1] = yard.Pool; colors[1] = ToyYard.Lamp; }
             Shader.SetGlobalVectorArray(from, froms);
             Shader.SetGlobalVectorArray(pool, pools);
             Shader.SetGlobalVectorArray(color, colors);
-            // Night: the lamps are down, and the TV is off. When she opens the door, the light from outside falls in.
-            DenLook.Shade(none, 0);
-            DenLook.Light(0.80f, Vector3.zero, Vector3.zero, Mathf.Clamp01(open * 1.4f) * 1.2f);
+            place.Update(open);
         }
-        static readonly Vector4[] none = new Vector4[DenLook.Balls];
 
         void DoMom(ToyState s, float dt, float time, ToyMarks marks, ToyMarks light, Vector3 eye)
         {
             bool here = s.Mom == Sim.Mom.Looking || s.Mom == Sim.Mom.Coming && s.MomT > Rules.MomWarn - 1.45f;
-            open = Mathf.MoveTowards(open, here || momAt.y < 2.9f ? 1f : 0f, dt * 2.6f);
-            door.localRotation = Quaternion.Euler(0f, Den.Sim.Floor.DoorTurn * Mathf.SmoothStep(0f, 1f, open), 0f);
+            open = Mathf.MoveTowards(open, here || within || (momAt - place.Outside).magnitude > 0.45f ? 1f : 0f, dt * 2.6f);
             // Straight through the door, and then to where she can see everything.
-            Vector2 sill = new Vector2(Field.Door.x, 2.35f), to = here ? momAt.y > 2.4f ? sill : inside : momAt.y < 2.3f ? sill : outside;
+            Vector2 to = here == within ? here ? place.Inside : place.Outside : place.Sill;
             Vector2 before = momAt;
             if (!here || open > 0.35f) momAt = Vector2.MoveTowards(momAt, to, 1.75f * dt);
+            if (momAt == place.Sill) within = here;
             float went = (momAt - before).magnitude;
             stride += went;
-            mom.Shown = momAt.y < 3.3f;
+            mom.Shown = (momAt - place.Outside).magnitude > 0.05f;
             bool looks = s.Mom == Sim.Mom.Looking;
             torch = Mathf.MoveTowards(torch, looks ? 1f : 0f, dt * 5f);
             Vector2 way = went > 1e-5f ? momAt - before : s.Beam - momAt;
@@ -171,7 +168,7 @@ namespace Toys
             if (mom.Shown)
             {
                 float swing = went > 1e-5f ? Mathf.Sin(stride * 7f) : 0f, breath = Mathf.Sin(time * 1.6f);
-                mom.Root.localPosition = On(momAt, went > 1e-5f ? Mathf.Abs(swing) * 0.018f : 0f);
+                mom.Root.localPosition = On(momAt, place.Low + (went > 1e-5f ? Mathf.Abs(swing) * 0.018f : 0f));
                 mom.Root.localRotation = Quaternion.Euler(breath * 0.5f + (looks ? 5f : 0f), momYaw, swing * 2.2f);
                 momFootR.localRotation = Quaternion.Euler(swing * 24f, 0f, 0f);
                 momFootL.localRotation = Quaternion.Euler(-swing * 24f, 0f, 0f);
@@ -181,15 +178,15 @@ namespace Toys
                 momArm.rotation = Quaternion.Slerp(momArm.rotation, aim, 1f - Mathf.Exp(-9f * dt));
                 momHead.rotation = Quaternion.Slerp(momHead.rotation, Quaternion.LookRotation(On(looks ? s.Beam : momAt + Field.Way(momYaw) * 3f, looks ? 0f : 1.2f) - momHead.position), 1f - Mathf.Exp(-6f * dt));
                 lens = momArm.TransformPoint(new Vector3(0.05f, -0.215f, 0.50f));
-                marks.Round(Shape.Spot, momAt, 0.38f, new Color(0f, 0f, 0f, 0.6f), 0f, false, 0.002f);
+                marks.Round(Shape.Spot, momAt, 0.38f, new Color(0f, 0f, 0f, 0.6f), 0f, false, place.Low + 0.002f);
             }
             mom.Glow("Lens", torch * 6f);
             froms[0] = new Vector4(lens.x, Mathf.Max(0.5f, lens.y), lens.z, torch * 1.5f);
             pools[0] = new Vector4(s.Beam.x, s.Beam.y, Rules.Beam, 0f);
             if (torch < 0.01f) return;
             // What is dark needs light added to it, what is bright only gets brighter.
-            light.Round(Shape.Pool, s.Beam, Rules.Beam, UI.Alpha(torchColor, 0.62f * torch), time * 0.2f, false, 0.0166f);
-            marks.Round(Shape.Pool, s.Beam, Rules.Beam, UI.Alpha(torchColor, 0.13f * torch), time * 0.2f, true, 0.0166f);
+            light.Round(Shape.Pool, s.Beam, Rules.Beam, UI.Alpha(torchColor, 0.62f * torch), time * 0.2f, false, ToyMarks.Top);
+            marks.Round(Shape.Pool, s.Beam, Rules.Beam, UI.Alpha(torchColor, 0.13f * torch), time * 0.2f, true, ToyMarks.Top);
             marks.Through(Shape.Beam, lens, On(s.Beam, 0.02f), 0.02f, Rules.Beam * 0.85f, eye, new Color(1f, 0.93f, 0.76f, 0.10f * torch), true);
             Long(s, marks, lens, s.Beam, Rules.Beam, 0.6f * torch);
         }
@@ -241,14 +238,15 @@ namespace Toys
             dog.Shown = up; sleeper.Shown = !up;
             if (!up) sleeper.Root.localScale = new Vector3(1f, 1f + 0.025f * Mathf.Sin(time * 1.7f), 1f);
             if (prey != null && s.Dog != Sim.Dog.Carries) prey.Shown = false;
-            marks.Round(Shape.Spot, Field.Basket, 0.30f, new Color(0f, 0f, 0f, 0.55f), 0f, false, 0.0012f);
-            if (!up) { dogLast = s.DogAt; return; }
+            marks.Round(Shape.Spot, map.Basket, 0.30f, new Color(0f, 0f, 0f, 0.55f), 0f, false, place.Low + 0.0012f);
+            if (!up) { dogLast = s.DogAt; dogHigh = Bed; return; }
             float went = (s.DogAt - dogLast).magnitude;
             dogLast = s.DogAt;
             if (dt > 0f) dogSpeed = Mathf.Lerp(dogSpeed, Mathf.Min(1.2f, went / dt), 1f - Mathf.Exp(-9f * dt));
             gait += Mathf.Min(went, 0.1f) / 0.30f * 2f * Mathf.PI;
-            float run = Mathf.InverseLerp(0.05f, 0.6f, dogSpeed), bob = Mathf.Abs(Mathf.Sin(gait)) * 0.022f * run, floor = ToyMarks.Ground(s.DogAt);
-            if ((s.DogAt - Field.Basket).magnitude < 0.12f) floor = 0.055f;
+            float run = Mathf.InverseLerp(0.05f, 0.6f, dogSpeed), bob = Mathf.Abs(Mathf.Sin(gait)) * 0.022f * run, floor = (s.DogAt - map.Basket).magnitude < 0.12f ? Bed : place.Step(s.DogAt);
+            // Over the edge of the sandbox it jumps.
+            if (map.Sprinkler) floor = dogHigh = Mathf.Lerp(dogHigh, floor, 1f - Mathf.Exp(-(floor > dogHigh ? 22f : 11f) * dt));
             dog.Root.SetPositionAndRotation(On(s.DogAt, floor), Quaternion.Euler(0f, s.DogYaw, 0f));
             float stretch = s.Dog == Sim.Dog.Wakes ? Mathf.Sin(Mathf.Clamp01(s.DogT / 1.3f) * Mathf.PI) : 0f, wonder = s.Dog == Sim.Dog.Sits ? 1f : 0f;
             dogBody.localPosition = new Vector3(0f, 0.20f + bob - 0.015f * stretch, 0f);
@@ -270,7 +268,7 @@ namespace Toys
         void DoVacuum(ToyState s, float dt, float time, ToyMarks marks, ToyMarks light)
         {
             bool runs = s.Vacuum >= 0f, wakes = s.VacuumWakes > 0f;
-            Vector2 at = Field.Garage;
+            Vector2 at = War.Garage;
             float yaw = 215f;
             if (runs) at = War.VacuumAt(s.RightFirst, s.Vacuum, out yaw);
             float want = runs ? 1f : wakes ? (Mathf.Repeat(s.VacuumWakes * 3f, 1f) < 0.55f || s.VacuumWakes < 1.2f ? 1f : 0.1f) : 0f, shudder = runs ? 1f : wakes ? 1f - s.VacuumWakes / Rules.VacuumWarn : 0f;
@@ -287,7 +285,7 @@ namespace Toys
             if (eyes > 0.05f)
             {
                 Vector2 ahead = Field.Way(vacuum.Root.eulerAngles.y);
-                light.Floor(Shape.Spot, at + ahead * 0.36f, new Vector2(0.20f, 0.30f), vacuum.Root.eulerAngles.y, new Color(1f, 0.92f, 0.66f, 1.1f * eyes), 0f, false, 0.0166f);
+                light.Floor(Shape.Spot, at + ahead * 0.36f, new Vector2(0.20f, 0.30f), vacuum.Root.eulerAngles.y, new Color(1f, 0.92f, 0.66f, 1.1f * eyes), 0f, false, ToyMarks.Top);
             }
             if (runs && Random.value < dt * 16f) bits.Smoke(On(at + Random.insideUnitCircle * 0.12f, 0.03f), 0.02f, 0.07f, 0.7f, new Color(0.6f, 0.53f, 0.44f, 0.3f), new Vector3(0f, 0.1f, 0f));
             if (!runs && !wakes) return;
@@ -308,7 +306,7 @@ namespace Toys
         {
             float t = War.LampT(s.Played), on = t >= 0f && t < Rules.LampLasts ? 1f : t > -Rules.LampClick && t < 0f ? (Mathf.Repeat(t * 3.3f, 1f) < 0.3f ? 0.45f : 0.06f) : 0f;
             Heat = Mathf.MoveTowards(Heat, on, dt * (on > Heat ? 14f : 5f));
-            Vector2 spot = Field.Spots[Field.Lit];
+            Vector2 spot = map.Spots[map.Lit];
             lamp.Glow("Bulb", 0.12f + 9f * Heat);
             // Its head is in the way of whoever stands behind it, as seen from the players' side of the room.
             bool hides = false;
@@ -317,19 +315,19 @@ namespace Toys
             lamp.Veil(veil);
             froms[1] = new Vector4(spot.x, 0.30f, spot.y, 1.7f * Heat);
             pools[1] = new Vector4(spot.x, spot.y, Rules.LampReach * 1.06f, 0f);
-            foreach (var c in Field.Things) if (c.What == Prop.Lamp) marks.Round(Shape.Spot, c.At, 0.085f, new Color(0f, 0f, 0f, 0.7f));
+            foreach (var c in map.Things) if (c.What == Prop.Lamp) marks.Round(Shape.Spot, c.At, 0.085f, new Color(0f, 0f, 0f, 0.7f));
             // Its head keeps the room's own light off the spot when it's out.
             marks.Round(Shape.Spot, spot + new Vector2(0f, 0.02f), 0.16f, new Color(0f, 0f, 0f, 0.3f * (1f - Heat)));
             if (Heat < 0.01f) return;
-            light.Round(Shape.Pool, spot, Rules.LampReach * 1.06f, UI.Alpha(lampColor, 0.95f * Heat), time * 0.3f, false, 0.0167f);
-            marks.Round(Shape.Pool, spot, Rules.LampReach * 1.06f, UI.Alpha(lampColor, 0.20f * Heat), time * 0.3f, true, 0.0167f);
-            light.Round(Shape.Spot, spot, 0.55f, UI.Alpha(lampColor, 0.35f * Heat), 0f, false, 0.0166f);
+            light.Round(Shape.Pool, spot, Rules.LampReach * 1.06f, UI.Alpha(lampColor, 0.95f * Heat), time * 0.3f, false, ToyMarks.Top + 0.0001f);
+            marks.Round(Shape.Pool, spot, Rules.LampReach * 1.06f, UI.Alpha(lampColor, 0.20f * Heat), time * 0.3f, true, ToyMarks.Top + 0.0001f);
+            light.Round(Shape.Spot, spot, 0.55f, UI.Alpha(lampColor, 0.35f * Heat), 0f, false, ToyMarks.Top);
             marks.Through(Shape.Beam, On(spot, 0.29f), On(spot, 0.02f), 0.07f, Rules.LampReach, eye, UI.Alpha(lampColor, 0.16f * Heat), true);
-            marks.Round(Shape.Ring, spot, Rules.LampReach * 1.06f, new Color(1f, 0.42f, 0.10f, (0.5f + 0.3f * Mathf.Sin(time * 8f)) * Heat), 0.035f, true, 0.0168f);
+            marks.Round(Shape.Ring, spot, Rules.LampReach * 1.06f, new Color(1f, 0.42f, 0.10f, (0.5f + 0.3f * Mathf.Sin(time * 8f)) * Heat), 0.035f, true, ToyMarks.Top + 0.0002f);
             Long(s, marks, new Vector3(spot.x, 0.30f, spot.y), spot, Rules.LampReach, 0.55f * Heat);
             if (Random.value < dt * 6f * Heat) bits.Glow(On(spot + Random.insideUnitCircle * Rules.LampReach, 0.03f), 0.006f, 0f, 1.2f, new Color(1f, 0.6f, 0.25f, 0.5f), new Vector3(0f, 0.09f, 0f));
         }
 
-        public void Close() { Shader.SetGlobalVectorArray(from, new Vector4[2]); Shader.SetGlobalVectorArray(color, new Vector4[2]); }
+        public void Close() { place.Close(); Shader.SetGlobalVectorArray(from, new Vector4[2]); Shader.SetGlobalVectorArray(color, new Vector4[2]); }
     }
 }

@@ -27,6 +27,8 @@ namespace Toys
         /// <summary>Whether the special is ready, and whether it would reach the cursor.</summary>
         public bool CanSpecial { get; private set; }
         public bool InReach { get; private set; }
+        /// <summary>The cursor is on a wagon of the train that waits: whoever is sent there gets on it.</summary>
+        public bool Rides { get; private set; }
         /// <summary>Whether to draw a cursor for it: the mouse has its own.</summary>
         public bool NeedsCursor => !usesMouse;
 
@@ -90,7 +92,12 @@ namespace Toys
                 draggedFrom = input.Mouse;
             }
             else dragging = false;
-            OnFloor = camera.OnFloor(new Vector2(OnScreen.x, UI.H - OnScreen.y) * UI.Scale);
+            var pixel = new Vector2(OnScreen.x, UI.H - OnScreen.y) * UI.Scale;
+            OnFloor = camera.OnFloor(pixel);
+            // The floor of a wagon is where it looks to be, not where the mat behind it is.
+            var up = camera.OnFloor(pixel, ToyYard.Deck);
+            if (War.OnWagon(s.TrainAt, s.TrainWait, up)) OnFloor = up;
+            Rides = War.OnWagon(s.TrainAt, s.TrainWait, OnFloor);
 
             bool pressed = input.Hold && !held;
             held = input.Hold;
