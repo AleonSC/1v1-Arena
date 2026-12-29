@@ -286,6 +286,14 @@ namespace Den
             for (int side = 0; bright && side < 2; side++) body.Glow(side == 0 ? "FootLightsL" : "FootLightsR", c.Pace > 0.2f ? (Mathf.Repeat(c.Steps / 1.02f + side * 0.5f, 1f) < 0.2f ? 4f : 0.5f) : 0.8f + 0.4f * Mathf.Sin(c.T * 2f + side * 3f));
         }
 
+        /// <summary>Somebody with a controller who drives a robot in Spare Parts, standing where Root is.</summary>
+        public void Show(in Driver d)
+        {
+            Stance.Take(d);
+            Pose();
+            blades.localRotation = Quaternion.Euler(0f, d.T * 140f % 360f, 0f);
+        }
+
         static bool OfArm(string part) => part.StartsWith("Arm") || part.StartsWith("Hand") || part.StartsWith("Wrist");
 
         /// <summary>

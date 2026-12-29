@@ -58,10 +58,11 @@ float PressShade(float3 p, float3 n)
 `;
 
 const root = process.env.APEX_SHADERS || path.join(__dirname, '../../Assets/Resources'), keep = path.join(__dirname, 'out/shaders');
+let near = root; // files that are included stand next to the shader
 const inlined = (text, seen) => text.replace(/^[ \t]*#include "([^"]+)".*$/mg, (_, f) => {
   if (f === 'UnityCG.cginc') { if (seen.has(f)) return ''; seen.add(f); return UNITY; }
   if (f === 'AutoLight.cginc' || f === 'Lighting.cginc') return LIGHT;
-  return inlined(fs.readFileSync(path.join(root, f), 'utf8'), seen);
+  return inlined(fs.readFileSync(path.join(near, f), 'utf8'), seen);
 });
 // Samplers the old way, all at the top so that nothing uses one before it is there.
 const modern = text => text.replace(/\bsampler2D\s+(\w+)\s*;/g, 'Texture2D $1; SamplerState smp$1;');
@@ -86,6 +87,7 @@ function run(text, stage, entry, name, defines) {
 
 /** All passes of one shader: { mode, cull, blend, write, queue, vert, frag, attributes }. */
 function shader(file, defines) {
+  near = path.dirname(path.join(root, file));
   const text = fs.readFileSync(path.join(root, file + '.shader'), 'utf8'), shared = (text.match(/CGINCLUDE([\s\S]*?)ENDCG/) || ['', ''])[1];
   const body = text.replace(/CGINCLUDE[\s\S]*?ENDCG/, ''), start = body.indexOf('SubShader');
   const queue = (() => { const q = body.match(/"Queue"\s*=\s*"(\w+)([+-]\d+)?"/); return q ? { Background: 1000, Geometry: 2000, AlphaTest: 2450, Transparent: 3000 }[q[1]] + Number(q[2] || 0) : 2000; })();

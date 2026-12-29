@@ -19,6 +19,8 @@ namespace Den
         public ulong LampsOff;
         /// <summary>The Pocket Pet and the Space Egg, or null for whichever they don't have.</summary>
         public readonly Pet[] Pets = new Pet[2];
+        /// <summary>Their favorite robot in Spare Parts, or nothing: see Build.Text there.</summary>
+        public string Robot;
         /// <summary>The keys they've moved, for each game apart. See GameManager.Keys.cs.</summary>
         public Keymaps Keys;
         readonly int slot;
@@ -39,6 +41,7 @@ namespace Den
             foreach (string name in PlayerPrefs.GetString(p.Key("LampsOff"), "").Split(';')) { int i = Furniture.Find(name); if (i >= 0) p.LampsOff |= 1ul << i; }
             for (int i = 0; i < p.Pets.Length; i++) p.Pets[i] = Pet.Load(PlayerPrefs.GetString(p.Key("Pet" + i), ""), i == 1);
             p.Keys = Keymaps.Load(PlayerPrefs.GetString(p.Key("Keys"), ""));
+            p.Robot = PlayerPrefs.GetString(p.Key("Robot"), "");
             return p;
         }
 
@@ -48,6 +51,7 @@ namespace Den
         public void SaveRecord() { PlayerPrefs.SetString(Key("Record"), Record.Save()); PlayerPrefs.Save(); }
         public void SavePets() { for (int i = 0; i < Pets.Length; i++) if (Pets[i] != null) PlayerPrefs.SetString(Key("Pet" + i), Pets[i].Save()); PlayerPrefs.Save(); }
 
+        public void SaveRobot() { PlayerPrefs.SetString(Key("Robot"), Robot); PlayerPrefs.Save(); }
         public void SaveKeys() { PlayerPrefs.SetString(Key("Keys"), Keys.Save()); PlayerPrefs.Save(); }
 
         public void SaveNest()

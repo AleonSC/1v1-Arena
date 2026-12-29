@@ -21,7 +21,7 @@ using UnityEngine;
 /// Small Gods' (see Art/Gods/README.md), Again's (see Art/Loops/README.md),
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
 /// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py),
-/// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py) and the Handoff's (Art/Handoff/menu.py).
+/// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py), Spare Parts' (Art/Scrap/README.md) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -106,6 +106,7 @@ public static class GameArt
         { typeof(KickTheCan), new Entry { Tagline = "One can. Two kids. All clay", Draw = Kicked, Start = 0.5f } }, // filmed with its own shaders
         { typeof(BigAir), new Entry { Tagline = "Land it, or lose it all", Draw = Flyers, Start = 0.3f } }, // its own models
         { typeof(DrawTheLine), new Entry { Tagline = "One sheet of paper. One of you has the pencil", Draw = Pencilled, Start = 0.4f } }, // drawn by the game itself
+        { typeof(SpareParts), new Entry { Tagline = "Build a robot. Wreck theirs", Draw = Scrapped, Start = 0.4f } }, // a moment of a real fight
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -888,6 +889,27 @@ public static class GameArt
         {
             float life = Mathf.Repeat(since * (0.7f + 0.4f * Odd(k, 1f)) + Odd(k, 2f), 1f);
             c.Spark(gold + new Vector2(-46f * Odd(k, 3f) * life + 26f * (Odd(k, 4f) - 0.5f), -10f - 78f * life), 6f * Sin(life * Mathf.PI) * (0.5f + 0.5f * Odd(k, 5f)), new Color(1f, 0.93f, 0.68f, 0.9f));
+        }
+    }
+
+    static Texture2D scrapped;
+
+    /// <summary>Blue has just been thrown by red, and hangs in the air among the sparks.</summary>
+    static void Scrapped(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.10f, 0.10f, 0.13f));
+        if (scrapped == null) scrapped = Resources.Load<Texture2D>("Scrap/Menu");
+        const float again = 2.6f;
+        float since = Mathf.Repeat(t, again), hit = Mathf.Exp(-since * 6f), shake = 2.6f * hit * Sin(t * 60f);
+        var at = new Shift(shake, 0.6f * shake, 1.03f + 0.05f * hit, 0f, 0f);
+        if (scrapped != null) c.Image(scrapped, at);
+        var from = at.Of(Scene.Size * 0.02f, Scene.Size * 0.08f);
+        c.Glow(from, 40f + 80f * hit, new Color(1f, 0.72f, 0.30f, 0.10f + 0.8f * hit));
+        for (int k = 0; k < 22; k++)
+        {
+            float life = since / (0.7f + 1.1f * Odd(k, 1f)), way = Odd(k, 2f) * Mathf.PI * 2f, far = (60f + 120f * Odd(k, 3f)) * (1f - Mathf.Exp(-life * 2.2f));
+            if (life >= 1f) continue;
+            c.Spark(from + new Vector2(Mathf.Cos(way) * far, Mathf.Sin(way) * far * 0.7f - 30f * life + 90f * life * life), (3f + 5f * Odd(k, 4f)) * (1f - life), new Color(1f, 0.85f - 0.35f * life, 0.45f - 0.3f * life, 1f));
         }
     }
 

@@ -25,6 +25,10 @@ public partial class GameManager
     // ------------------------------------------------------------------ whose keys are where
 
     /// <summary>What the player on a side of the screen has moved, in every game.</summary>
+    /// <summary>What a player on this machine keeps as their favorite robot for Spare Parts.</summary>
+    public static string FavoriteRobot(int side) => KeysOwner(side).Robot;
+    public static void KeepRobot(int side, string robot) { var owner = KeysOwner(side); owner.Robot = robot; owner.SaveRobot(); }
+
     static Den.Profile KeysOwner(int side) => profiles[Controls.SoloMachine ? 0 : Slot(Make.Seats[side])];
 
     /// <summary>Where the keys of a game are now, for everybody at this machine.</summary>
