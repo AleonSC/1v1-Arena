@@ -35,10 +35,10 @@ namespace Mart.Sim
             Sim.Floor.CopyTo(floor, 0);
         }
 
-        protected override void Step(int mine)
+        protected override void Step(long mine)
         {
             Remember();
-            pads[Mine] = Pad.Unpack(mine);
+            pads[Mine] = Pad.Unpack((int)mine);
             pads[1 - Mine] = Sim.Pressed(1 - Mine); // as far as anyone knows
             Sim.Step(pads[0], pads[1], Dt);
         }

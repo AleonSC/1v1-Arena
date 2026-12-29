@@ -107,7 +107,7 @@ public class ApexRush : Scenario
         stride = Mathf.CeilToInt(dt / Race.Dt);
         for (leftover += dt; leftover >= Race.Dt; leftover -= Race.Dt)
         {
-            inputs[1] = hands != null ? Presses.Unpack(hands.For(race.Tick + 1, Presses.Pack(second))) : second;
+            inputs[1] = hands != null ? Presses.Unpack((int)hands.For(race.Tick + 1, Presses.Pack(second))) : second;
             race.Step(inputs);
         }
         Car a = race.Cars[0], b = race.Cars[1];

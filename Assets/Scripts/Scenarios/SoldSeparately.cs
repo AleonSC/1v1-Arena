@@ -144,7 +144,7 @@ public class SoldSeparately : Scenario
             if (joiner) sim.Step(sim.R[0].Held, sim.R[1].Held);
             else
             {
-                Stick a = hands[0].Take(), b = brain != null ? brain.Think(sim, 1) : line != null ? Stick.Unpack(line.For(sim.Tick + 1, sim.R[1].Held.Pack(sim.Shooter == 1))) : hands[1].Take();
+                Stick a = hands[0].Take(), b = brain != null ? brain.Think(sim, 1) : line != null ? Stick.Unpack((int)line.For(sim.Tick + 1, sim.R[1].Held.Pack(sim.Shooter == 1))) : hands[1].Take();
                 bool live = IsPlaying && !sim.Over;
                 sim.Step(live ? a : Idle(sim.R[0]), live ? b : Idle(sim.R[1]));
             }

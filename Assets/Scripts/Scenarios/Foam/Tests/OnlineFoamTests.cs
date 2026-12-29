@@ -34,7 +34,7 @@ namespace Foam.Tests
                 Joiner = new FoamFollower(() => Press != null ? Press(Joiner.Sim) : blue.Think(Joiner.Sim, 1));
                 Line = new Line<Event>(Host, Hands, Joiner, Dt, latency, jitter, hostFps, joinerFps)
                 {
-                    Step = bits => { Host.Step(Rival != null ? Rival(Host) : red.Think(Host, 0), Stick.Unpack(bits)); Host.Events.Clear(); },
+                    Step = bits => { Host.Step(Rival != null ? Rival(Host) : red.Think(Host, 0), Stick.Unpack((int)bits)); Host.Events.Clear(); },
                 };
             }
 

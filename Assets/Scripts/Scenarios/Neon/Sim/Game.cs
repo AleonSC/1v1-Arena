@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Foresight;
 using UnityEngine;
 
 namespace Neon.Sim
@@ -35,18 +36,35 @@ namespace Neon.Sim
         Empty,
     }
 
-    public struct Event { public Ev Kind; public int Who, N; public Vector3 At, Way; }
+    public struct Event : IMoment
+    {
+        public Ev Kind;
+        public int Who, N;
+        public Vector3 At, Way;
+
+        public void Sync(Tape t)
+        {
+            int what = (int)Kind | Who << 5 | N << 6;
+            t.Do(ref what);
+            Kind = (Ev)Mathf.Clamp(what & 31, 0, (int)Ev.Empty); Who = what >> 5 & 1; N = what >> 6 & 15;
+            t.Open(); t.Rare(ref At); t.Rare(ref Way); t.Close();
+        }
+    }
 
     /// <summary>
     /// Dodgeball in a glass box, in steps of a sixtieth of a second. Nothing here knows about the screen. The same two sticks
     /// always give the same game.
     /// </summary>
-    public sealed class Game
+    public sealed class Game : ITold<Event>
     {
         public readonly Runner[] R = { new Runner(0), new Runner(1) };
         public readonly Pose[] Poses = { new Pose(), new Pose() };
         public readonly Ball[] Balls = new Ball[Rules.MostBalls];
+        /// <summary>What has happened since somebody last cleared this.</summary>
         public readonly List<Event> Events = new List<Event>();
+        /// <summary>The same, for the line.</summary>
+        public const int Kept = 20;
+        public Moments<Event> Moments { get; } = new Moments<Event>(Kept);
 
         public int Tick { get; private set; }
         public float Time => Tick * Rules.Frame;
@@ -58,8 +76,12 @@ namespace Neon.Sim
         public bool Over { get; private set; }
         /// <summary>-1: a draw.</summary>
         public int Winner { get; private set; } = -1;
-        /// <summary>False for whoever only plays along ahead of the host: they see things move, but nothing counts.</summary>
-        public bool Judge = true;
+        /// <summary>
+        /// On a machine that isn't the host's: who plays there, or 2 if nobody does. What comes to them can be foreseen. Whether the
+        /// other one is hit or catches it can't, so a ball that gets to them waits there for the host's word; and so does the end.
+        /// -1: this is the host's.
+        /// </summary>
+        public int Led = -1;
 
         uint dice;
         readonly float[] sinceSlow = { 9f, 9f };
@@ -84,7 +106,12 @@ namespace Neon.Sim
         }
 
         float Roll() { dice = dice * 1664525u + 1013904223u; return (dice >> 8) / 16777216f; }
-        void Tell(Ev kind, int who, int n, Vector3 at, Vector3 way = default) => Events.Add(new Event { Kind = kind, Who = who, N = n, At = at, Way = way });
+        void Tell(Ev kind, int who, int n, Vector3 at, Vector3 way = default)
+        {
+            var e = new Event { Kind = kind, Who = who, N = n, At = at, Way = way };
+            Events.Add(e);
+            Moments.Add(e);
+        }
 
         // ---------------------------------------------------------------- one step
 
@@ -99,7 +126,7 @@ namespace Neon.Sim
             for (int k = 0; k < Balls.Length; k++)
                 switch (Balls[k].State)
                 {
-                    case Is.Live: Fly(k, dt); break;
+                    case Is.Live: if (!Balls[k].Waits) Fly(k, dt); break;
                     case Is.Loose: Lie(k, dt); break;
                     case Is.Away: Return(k, dt); break;
                 }
@@ -111,7 +138,7 @@ namespace Neon.Sim
         void Clock(float dt)
         {
             for (int i = 0; i < 2; i++) sinceSlow[i] += dt;
-            if (Over || !Judge) return;
+            if (Over) return;
             Left = Mathf.Max(0f, Left - dt);
             if (!Rushed && Left <= Rules.RushLeft)
             {
@@ -119,7 +146,7 @@ namespace Neon.Sim
                 for (int k = Rules.Balls; k < Balls.Length; k++) { Balls[k].Side = k % 2; Balls[k].Stay = 0.3f * (k - Rules.Balls); }
                 Tell(Ev.Rush, 0, 0, Vector3.zero);
             }
-            if (Left > 0f) return;
+            if (Left > 0f || Led >= 0) return;
             if (R[0].Lights != R[1].Lights) { int loser = R[0].Lights < R[1].Lights ? 0 : 1; Lose(R[loser], R[loser].Lights, new Vector2(0f, -1f)); return; }
             if (Sudden) { Finish(-1); return; }
             Sudden = true;
@@ -130,7 +157,7 @@ namespace Neon.Sim
 
         void Finish(int winner)
         {
-            if (Over) return;
+            if (Over || Led >= 0) return;
             Over = true;
             Winner = winner;
             foreach (var r in R) { r.Winding = false; r.Swing = 0f; }
@@ -306,9 +333,9 @@ namespace Neon.Sim
                     b.Vel *= Mathf.Min(Rules.Livelier, Rules.Fastest / b.Vel.magnitude);
                     Tell(Ev.Bounce, Mathf.Max(0, b.Who), k, at, normal);
                 }
-                if (!Judge || Over) continue;
+                if (Over) continue;
                 Mind(k);
-                if (Balls[k].State != Is.Live) return;
+                if (Balls[k].State != Is.Live || Balls[k].Waits) return;
             }
         }
 
@@ -334,12 +361,12 @@ namespace Neon.Sim
             if (far > 3f) return;
             if (r.Ready && r.SincePress <= Rules.Catch && (far < Rules.Reach || Stance.Reach(pose, b.Pos, out _) < Rules.Radius + 0.12f))
             {
-                if (r.Ball < 0) Catch(r, k); else Bat(r, k);
+                if (Led >= 0 && Led != r.Who) b.Waits = true; else if (r.Ball < 0) Catch(r, k); else Bat(r, k);
                 return;
             }
             if (r.Safe > 0f) return;
             float off = Stance.Reach(pose, b.Pos, out _) - Rules.Radius;
-            if (off < -0.01f) { Hit(r, k); return; }
+            if (off < -0.01f) { if (Led >= 0 && Led != r.Who) b.Waits = true; else Hit(r, k); return; }
             if (!r.Dodging && !r.Leaning) return;
             bool nearing = Vector3.Dot(to, b.Vel) > 0f;
             if (nearing && far < 2.3f && sinceSlow[r.Who] > 2.4f && Court.Distance(pose.Heart, b.Pos, b.Pos + b.Vel.normalized * 3f) < 0.8f) { sinceSlow[r.Who] = 0f; Tell(Ev.Coming, r.Who, k, b.Pos, b.Vel); }
@@ -422,7 +449,7 @@ namespace Neon.Sim
                 if (c == 1 && Mathf.Abs(b.Vel.y) < 0.9f) b.Vel.y = 0f;
             }
             if (b.Pos.y <= Court.Low.y + 0.01f) { float slow = Mathf.Exp(-dt * 1.3f); b.Vel.x *= slow; b.Vel.z *= slow; }
-            if (!Judge || Over) return;
+            if (Over) return;
 
             // Whoever is nearest picks it up
             int who = -1;
@@ -446,7 +473,7 @@ namespace Neon.Sim
         {
             ref var b = ref Balls[k];
             b.Pos = Poses[Mathf.Max(0, b.Who)].Ball;
-            if (Judge && !Over && (b.Stay += dt) > Rules.Keep) Leave(k);
+            if (!Over && (b.Stay += dt) > Rules.Keep) Leave(k);
         }
 
         void Leave(int k)
@@ -460,7 +487,7 @@ namespace Neon.Sim
         void Return(int k, float dt)
         {
             ref var b = ref Balls[k];
-            if (!Judge || (b.Stay -= dt) > 0f || b.Stay < -1f) return;
+            if ((b.Stay -= dt) > 0f || b.Stay < -1f) return;
             float x = (Roll() * 2f - 1f) * 2.6f, z = 2.2f + Roll() * 2.8f;
             b.State = Is.Loose; b.Who = -1; b.Stay = 0f; b.Hits = 0;
             b.Pos = new Vector3(x, Rules.High - 0.6f, b.Side == 0 ? -z : z);
@@ -470,27 +497,16 @@ namespace Neon.Sim
 
         // ---------------------------------------------------------------- over the network
 
-        const int Header = 6;
-        public const int Size = Header + 2 * Runner.Size + Rules.MostBalls * Ball.Size;
-
-        public void Save(float[] d, int at)
+        public void Sync(Tape t)
         {
-            d[at] = Tick; d[at + 1] = Left; d[at + 2] = (Rushed ? 1 : 0) | (Sudden ? 2 : 0) | (Over ? 4 : 0); d[at + 3] = Winner; d[at + 4] = sinceSlow[0]; d[at + 5] = sinceSlow[1];
-            at += Header;
-            foreach (var r in R) { r.Save(d, at); at += Runner.Size; }
-            for (int k = 0; k < Balls.Length; k++) { Balls[k].Save(d, at); at += Ball.Size; }
-        }
-
-        public bool Load(float[] d, int at)
-        {
-            if (d.Length < at + Size) return false;
-            for (int i = at; i < at + Size; i++) if (float.IsNaN(d[i]) || float.IsInfinity(d[i])) return false;
-            Tick = (int)d[at]; Left = d[at + 1]; int bits = (int)d[at + 2]; Rushed = (bits & 1) != 0; Sudden = (bits & 2) != 0; Over = (bits & 4) != 0; Winner = Mathf.Clamp((int)d[at + 3], -1, 1); sinceSlow[0] = d[at + 4]; sinceSlow[1] = d[at + 5];
-            at += Header;
-            foreach (var r in R) { r.Load(d, at); at += Runner.Size; }
-            for (int k = 0; k < Balls.Length; k++) { Balls[k].Load(d, at); at += Ball.Size; }
-            for (int i = 0; i < 2; i++) Stance.Set(R[i], Poses[i]);
-            return true;
+            int tick = Tick, bits = (Rushed ? 1 : 0) | (Sudden ? 2 : 0) | (Over ? 4 : 0), winner = Winner, low = (int)(dice & 0xFFFF), high = (int)(dice >> 16);
+            float left = Left;
+            t.Do(ref tick); t.Do(ref left); t.Do(ref bits); t.Do(ref winner); t.Do(ref low); t.Do(ref high); t.Do(ref sinceSlow[0]); t.Do(ref sinceSlow[1]);
+            Tick = tick; Left = left; Rushed = (bits & 1) != 0; Sudden = (bits & 2) != 0; Over = (bits & 4) != 0; Winner = Mathf.Clamp(winner, -1, 1); dice = (uint)high << 16 | (uint)low;
+            foreach (var r in R) r.Sync(t);
+            for (int k = 0; k < Balls.Length; k++) Balls[k].Sync(t);
+            Moments.Sync(t);
+            if (!t.Writing) for (int i = 0; i < 2; i++) Stance.Set(R[i], Poses[i]);
         }
     }
 }

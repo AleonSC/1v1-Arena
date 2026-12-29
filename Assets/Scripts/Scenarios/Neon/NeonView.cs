@@ -8,7 +8,7 @@ namespace Neon
     /// Everything you see of the game, on every machine: the court, the two of them, the balls and the line your throw will take.
     /// It only looks at the game and never changes it. NeonView.Effects.cs has the sparks.
     /// </summary>
-    public sealed partial class NeonView
+    public sealed partial class NeonView : Foresight.IPicture<Game>
     {
         const int Balls = Rules.MostBalls;
 
@@ -22,13 +22,15 @@ namespace Neon
         readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
         static readonly int team = Shader.PropertyToID("_Team"), state = Shader.PropertyToID("_State");
 
-        readonly Vector3[] ballWas = new Vector3[Balls], ballNow = new Vector3[Balls], ballAt = new Vector3[Balls], ballSlide = new Vector3[Balls];
+        readonly Vector3[] ballWas = new Vector3[Balls], ballNow = new Vector3[Balls], ballAt = new Vector3[Balls];
+        readonly Foresight.Slip[] ballSlide = new Foresight.Slip[Balls];
         readonly Is[] ballState = new Is[Balls];
         readonly Quaternion[] ballTurn = new Quaternion[Balls];
         readonly float[] ballLit = new float[Balls], ballThere = new float[Balls], slow = new float[2], shown = new float[2];
         readonly Trail[] trails = new Trail[Balls];
         readonly List<Vector3> path = new List<Vector3>();
         float clock, crowd, lightning, rush;
+        int latest; // the last step that the trails know of
 
         public readonly NeonBody[] Bodies = new NeonBody[2];
         /// <summary>Counts up from when each of these last happened to, or was done by, each player: for the HUD.</summary>
@@ -83,8 +85,9 @@ namespace Neon
             foreach (var since in counts) since[0] = since[1] = 99f;
             SinceRush = SinceSudden = SinceOver = 99f;
             clock = crowd = lightning = rush = 0f;
+            latest = g.Tick;
             for (int i = 0; i < 2; i++) { Bodies[i].Reset(g.Poses[i], arrived); eyes[i].Jump(arrived); slow[i] = shown[i] = 0f; }
-            for (int k = 0; k < Balls; k++) { ballNow[k] = ballWas[k] = ballAt[k] = g.Balls[k].Pos; ballState[k] = g.Balls[k].State; ballLit[k] = 0f; ballThere[k] = 0f; ballSlide[k] = Vector3.zero; trails[k].Clear(); }
+            for (int k = 0; k < Balls; k++) { ballNow[k] = ballWas[k] = ballAt[k] = g.Balls[k].Pos; ballState[k] = g.Balls[k].State; ballLit[k] = 0f; ballThere[k] = 0f; ballSlide[k] = default; trails[k].Clear(); }
             for (int k = 0; k < bits.Length; k++) bits[k].Life = 0f;
             for (int k = 0; k < waves.Length; k++) waves[k].Life = 0f;
         }
@@ -93,23 +96,52 @@ namespace Neon
         public void Tick(Game g)
         {
             for (int i = 0; i < 2; i++) Bodies[i].Tick(g.Poses[i]);
-            for (int k = 0; k < Balls; k++)
-            {
-                ref var b = ref g.Balls[k];
-                ballWas[k] = ballNow[k]; ballNow[k] = b.Pos;
-                if (b.State != ballState[k])
-                {
-                    // It has only just come
-                    if (ballState[k] == Is.Away) { ballWas[k] = b.Pos; ballThere[k] = 0f; }
-                    if (b.State == Is.Live) trails[k].Clear();
-                    ballState[k] = b.State;
-                }
-                if (b.State == Is.Live) trails[k].Add(b.Pos, g.Time, NeonLook.Of(b.Who));
-            }
+            for (int k = 0; k < Balls; k++) { ballWas[k] = ballNow[k]; ballNow[k] = g.Balls[k].Pos; Changed(g, k); }
         }
 
-        /// <summary>Joiner: the host's word on where the two are differed by this much from what was shown.</summary>
-        public void Corrected(Vector3 a, Vector3 b) { Bodies[0].Nudge(a); Bodies[1].Nudge(b); }
+        /// <summary>Instead of that, for whoever isn't the host: their game goes back and forth between two pictures.</summary>
+        public void Follow(Game before, Game g)
+        {
+            for (int i = 0; i < 2; i++) Bodies[i].Follow(before.Poses[i], g.Poses[i]);
+            for (int k = 0; k < Balls; k++)
+            {
+                ballWas[k] = before.Balls[k].State == Is.Away ? g.Balls[k].Pos : before.Balls[k].Pos; ballNow[k] = g.Balls[k].Pos;
+                if (before.Tick > latest) Changed(before, k);
+                if (g.Tick > latest) Changed(g, k);
+            }
+            latest = Mathf.Max(latest, g.Tick);
+        }
+
+        void Changed(Game g, int k)
+        {
+            ref var b = ref g.Balls[k];
+            if (b.State != ballState[k])
+            {
+                // It has only just come
+                if (ballState[k] == Is.Away) { ballWas[k] = b.Pos; ballThere[k] = 0f; }
+                if (b.State == Is.Live) trails[k].Clear();
+                ballState[k] = b.State;
+            }
+            if (b.State == Is.Live) trails[k].Add(b.Pos, g.Time, NeonLook.Of(b.Who));
+        }
+
+        // See Foresight.IPicture
+        static Vector3 Between(Game a, Game b, int k, float t) => a.Balls[k].State == Is.Away ? b.Balls[k].Pos : Vector3.LerpUnclamped(a.Balls[k].Pos, b.Balls[k].Pos, t);
+        void Foresight.IPicture<Game>.Mark(Game a, Game b, float t)
+        {
+            for (int i = 0; i < 2; i++) Bodies[i].Mark(a.Poses[i], b.Poses[i], t);
+            for (int k = 0; k < Balls; k++) ballSlide[k].Mark(Between(a, b, k, t));
+        }
+        void Foresight.IPicture<Game>.Settle(Game a, Game b, float t)
+        {
+            for (int i = 0; i < 2; i++) Bodies[i].Settle(a.Poses[i], b.Poses[i], t);
+            for (int k = 0; k < Balls; k++) ballSlide[k].Settle(Between(a, b, k, t), 3f);
+        }
+        void Foresight.IPicture<Game>.Fade(float left)
+        {
+            foreach (var b in Bodies) b.Fade(left);
+            for (int k = 0; k < Balls; k++) ballSlide[k].Fade(left);
+        }
 
         // ---------------------------------------------------------------- one picture
 
@@ -159,7 +191,7 @@ namespace Neon
                 if (balls[k].enabled != on) balls[k].enabled = ballsBelow[k].enabled = on;
                 ballThere[k] = on ? Mathf.MoveTowards(ballThere[k], 1f, dt * 2.5f) : 0f;
                 ballLit[k] = live ? 1f : Mathf.MoveTowards(ballLit[k], 0f, dt * 4f);
-                Vector3 at = Vector3.LerpUnclamped(ballWas[k], ballNow[k], t);
+                Vector3 at = Vector3.LerpUnclamped(ballWas[k], ballNow[k], t) + ballSlide[k].By;
                 bool held = b.State == Is.Held && b.Who >= 0;
                 if (held) at = Vector3.Lerp(Bodies[b.Who].Ball, at, Mathf.Clamp01(1f - g.R[b.Who].SinceCatch / 0.12f) * 0.5f);
                 ballAt[k] = at;

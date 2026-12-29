@@ -70,12 +70,12 @@ namespace Foam.Sim
         protected override int Count => Sim.MomentCount;
         protected override Event Happened(int n) => Sim.Moments[n % Kept];
         protected override void Begin(int id, int about) { Sim = new Game(id) { Led = Mine }; Before.Take(Sim); }
-        protected override int Press(int input) => take().Pack(Sim.Shooter == Mine);
+        protected override long Press(long input) => take().Pack(Sim.Shooter == Mine);
 
-        protected override void Step(int mine)
+        protected override void Step(long mine)
         {
             Before.Take(Sim);
-            Sim.Step(Sim.R[1 - Mine].Held, Stick.Unpack(mine)); // the other one's as far as anyone knows
+            Sim.Step(Sim.R[1 - Mine].Held, Stick.Unpack((int)mine)); // the other one's as far as anyone knows
             Sim.Events.Clear(); // they are in Events here
         }
 
