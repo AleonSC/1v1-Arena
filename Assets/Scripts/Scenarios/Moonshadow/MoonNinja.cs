@@ -105,7 +105,8 @@ namespace Moon
             Vector3 up = Vector3.up;
             if (dark > 0f) world.Top(f.Pos.x, f.Pos.z, f.Pos.y + 0.6f, out up, out _);
             Body.Solve(Pose.Now, f.Pos, f.Face, Lies, 1f - Mathf.SmoothStep(0f, 1f, dark), up);
-            Wear(skin, Body, f.Pos, new Vector4(flash, dark, f.Poison > 0f ? 0.6f + 0.4f * Mathf.Sin(Time.time * 6f) : 0f, Who));
+            float firm = f.Firm > 0f ? 0.3f + 0.15f * Mathf.Sin(Time.time * 9f) : 0f; // so that the other one can tell
+            Wear(skin, Body, f.Pos, new Vector4(Mathf.Max(flash, firm), dark, f.Poison > 0f ? 0.6f + 0.4f * Mathf.Sin(Time.time * 6f) : 0f, Who));
 
             Carry(f, dt);
             scarf.Shown = dark < 0.5f;

@@ -18,6 +18,8 @@ namespace Moon.Sim
         Clash, Dodge, Feint,
         /// <summary>Who has noticed the other (Index 0), or run into them (1); that they have lost each other again; and who has landed a sneak attack.</summary>
         Noticed, Lost, Ambush,
+        /// <summary>Out of a stun, by struggling.</summary>
+        Freed,
     }
 
     public struct Cue
@@ -174,6 +176,7 @@ namespace Moon.Sim
             {
                 // Somebody who is stunned, or who has won, can press what they like.
                 var pad = Pads[n.Who];
+                if (n.Held && !over && (pad.Light || pad.Heavy)) { n.Struggle(); pad.Light = pad.Heavy = false; }
                 if (n.Held || n.Act == Act.Kill || !n.Alive || over) pad = new Pad { Guard = false };
                 Points(n, ref pad);
                 n.Tools(pad, Dt);

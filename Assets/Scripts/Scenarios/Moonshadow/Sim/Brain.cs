@@ -87,8 +87,20 @@ namespace Moon.Sim
                 sim.Pads[who] = pad;
                 return;
             }
-            if (sim.Stage == Stage.Fight && Me.Alive) Play(dt);
+            if (sim.Stage == Stage.Fight && Me.Alive) { Play(dt); Struggle(dt); }
             sim.Pads[who] = pad;
+        }
+
+        float shake;
+
+        /// <summary>Stunned: it hammers away, once it has got over the surprise. The worse ones are too slow for that to help much.</summary>
+        void Struggle(float dt)
+        {
+            if (!Me.Held) { shake = Mathf.Lerp(0.45f, 0.2f, skill); return; }
+            pad.Light = pad.Heavy = false;
+            if ((shake -= dt) > 0f) return;
+            pad.Light = true;
+            shake = Any(0.8f, 1.2f) * Mathf.Lerp(0.4f, 0.15f, skill);
         }
 
         void Play(float dt)

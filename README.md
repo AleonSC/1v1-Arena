@@ -298,6 +298,7 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 - A kunai or the hook starts combat too. A dart doesn't.
 - **Combo:** each light hit that lands makes your next heavy faster and harder, up to three.
 - **Block** breaks after three seconds, sooner under blows. Block just as a blow lands and you parry: they're stunned.
+- **Stunned?** Spam either attack button: four clicks and you're out of it, also in the middle of a combo. For two and a half seconds after that nothing stuns you, though it still hurts; you shimmer, so your rival can tell.
 - **Dodge:** tap dash while you block. You roll the way you're moving (or back), and nothing hits you for a quarter of a second. It costs about a third of your breath.
 - **Clash:** two light or two heavy blows that meet stop each other, and throw you both back. A heavy goes right through a light.
 - **Feint:** block early in your own heavy to call it off. Once the weapon glints, it's coming.
@@ -1725,6 +1726,7 @@ In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot plays.
 All in `Scenarios/Moonshadow/Sim/Rules.cs`:
 - `katana`, `bo`, `sai`, `heavies` — how fast each blow comes, how far it reaches, what it does, and how long it stuns
 - `GuardFor`, `Parry`, `ParryStun` — how long a block lasts, how exact a parry has to be, and what it's worth
+- `Shakes`, `Firm`, `MostHeld` — how many clicks end a stun, how long nothing stuns you after that, and the longest anybody is ever held
 - `DodgeSafe`, `DodgeSpeed`, `DodgeCost` — how long nothing hits a dodge, how far it goes, and what it costs
 - `ClashEarly`, `ClashStun`, `Feint` — how easily blows meet, what that does to both, and until when a heavy can be called off
 - `FlowFor`, `FlowWind`, `HeavyPerFlow` — how long a combo stays alive, and what it adds to a heavy
