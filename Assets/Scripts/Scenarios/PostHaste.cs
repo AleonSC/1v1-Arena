@@ -20,15 +20,16 @@ public class PostHaste : Scenario
         TimeUp = "Whoever has more left wins",
         Rules = new[]
         {
-            ("The flash", "What's about to hit lights up: gold star, or green swirl for a hook. Duck hooks, hop kicks."),
-            ("Block", "Push towards the fist, or down for kicks. Up stops a bit of everything."),
-            ("Dodge", "Push and hold: sideways or down for jabs, up to hop. Hooks and kicks catch a lean, kicks a duck."),
-            ("Counter", "Hit right after a dodge or an aimed block: it hurts half as much again."),
+            ("The flash", "What's about to hit lights up. Green: duck. Purple: lean. Gold leg: hop. Gold fist: lean or duck."),
+            ("Block", "Push towards the fist, or down for kicks and uppercuts. Up stops most of the rest, but not a clinch."),
+            ("Dodge", "Push and hold. Punch out of a duck: an uppercut. Punch out of a hop: a superman punch."),
+            ("Counter", "Hit right after a dodge or an aimed block to hurt more. Punch right after you block a kick: leg catch."),
             ("Fake out", "Hits, dodges and blocks fill the gold bar. Full: swap a blow that's on its way for another."),
         },
         Controls = new[]
         {
             new Briefing.Binding("Left punch, Right punch", "[F] [H]", "[J] [L]", "[X] [B]"),
+            new Briefing.Binding("Clinch, or break free", "[F] + [H]", "[J] + [L]", "Press [Right stick]"),
             new Briefing.Binding("Hook, then punch", "[T]", "[I]", "[Y]"),
             new Briefing.Binding("Kick, then punch", "[G]", "[K]", "[A]"),
             new Briefing.Binding("Block", "[W] [A] [S] [D]", "[Arrows]", "[Right stick]"),
@@ -162,7 +163,8 @@ public class PostHaste : Scenario
         bool jab = Game.Kind(e.N) == Blow.Jab;
         if (e.Kind == Ev.Miss && e.M == 1) SlowMo.Play(jab ? 0.5f : 0.3f, jab ? 0.16f : 0.36f);
         else if (e.Kind == Ev.Block && e.M == (int)Went.Aimed) SlowMo.Play(0.4f, jab ? 0.12f : 0.24f);
-        else if (e.Kind == Ev.Hit && e.M == 1) SlowMo.Play(0.35f, 0.22f);
+        else if (e.Kind == Ev.Hit && (e.M == 1 || Game.Kind(e.N) == Blow.Superman)) SlowMo.Play(0.35f, 0.22f);
+        else if (e.Kind == Ev.Catch) SlowMo.Play(0.45f, 0.18f);
         else if (e.Kind == Ev.Out && e.N >= 0) SlowMo.Play(0.22f, 1.3f);
     }
 

@@ -13,7 +13,7 @@ Shader "Hidden/Posts/Body"
         float4 _Bones[57];  // three rows for each of the 19 bones
         float4 _Who;        // x: whose it is, for the outlines; y: 1 while it hurts
         float4 _Lit;        // how brightly left arm, right arm, left leg and right leg light up
-        float4 _Hooks;      // the same, but only what is a hook
+        float4 _Hooks;      // the same, but once for jade and twice for plum
         float4x4 _PostsPicture, _PostsSunPicture, _PostsMap;
         sampler2D_float _PostsShade;
         float4 _PostsSun;   // towards the light
@@ -47,7 +47,7 @@ Shader "Hidden/Posts/Body"
         /// Two faces in one: 1 is only there while they are well, 2 only while it hurts.
         bool Gone(float face) { return face > 1.5 ? _Who.y < 0.5 : face > 0.5 && _Who.y > 0.5; }
 
-        /// How much of that there is here, and how much of it is a hook. The bones of the four: 5 to 7, 8 to 10, 11 to 13, 14 to 16.
+        /// How much of that there is here, and what colour (see _Hooks). The bones of the four: 5 to 7, 8 to 10, 11 to 13, 14 to 16.
         float2 Lights(Skinned v)
         {
             float2 l = 0;
@@ -154,8 +154,9 @@ Shader "Hidden/Posts/Body"
             float3 c = lerp(1, Black, saturate(a));
             if (kind == 8) c = lerp(1, i.color.r > i.color.b ? float3(0.80, 0.11, 0.07) : float3(0.08, 0.24, 0.56), 0.70 + 0.42 * smoothstep(0.8, 0.3, light + (wet - 0.48) * 0.4)); // the only colours there are
             if (kind == 0) c = lerp(c, float3(0.93, 0.80, 0.70), 0.38); // skin
-            float3 next = lerp(float3(1.0, 0.72, 0.12), float3(0.08, 0.80, 0.54), saturate(i.lit.y / max(i.lit.x, 1e-4)));
-            c = lerp(c, next * (0.70 + 0.45 * light), saturate(i.lit.x) * 0.85); // this is what comes next: gold, and jade for a hook
+            float what = i.lit.y / max(i.lit.x, 1e-4);
+            float3 next = lerp(lerp(float3(1.0, 0.72, 0.12), float3(0.08, 0.80, 0.54), saturate(what)), float3(0.74, 0.26, 0.82), saturate(what - 1));
+            c = lerp(c, next * (0.70 + 0.45 * light), saturate(i.lit.x) * 0.85); // this is what comes next: gold, jade for what a duck gets under, and plum for an uppercut
             float3 seen = mul((float3x3)_PostsLook, n);
             return Out(c, seen, kind == 5 ? 0 : _Who.x + kind * 0.02, Far(i.world));
         }

@@ -637,14 +637,19 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 | Player 2 | J / L | I | K | Arrows | Right Shift + Arrows | Right Ctrl or Enter | Right Shift + Right Ctrl |
 | Gamepad | X / B | Y | A | Right stick | Left stick | Right trigger | Left trigger |
 
-Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it for a hook or a kick. On a gamepad you can block and dodge at the same time. On keys the same four do both, so let go of Space (or Right Shift) to block; if you have the keyboard to yourself, one hand can dodge with W A S D while the other blocks with the arrows.
+Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it for a hook or a kick. On a gamepad you can block and dodge at the same time. On keys the same four do both, so let go of Space (or Right Shift) to block; if you have the keyboard to yourself, one hand can dodge with W A S D while the other blocks with the arrows. Pressing the right stick is the same as both punches at once.
 
-- **The flash:** the arm or leg that is about to hit lights up, with a ting. Jabs and kicks are gold with a star, hooks are green with a swirl round the fist.
+- **The flash:** the arm or leg that is about to hit lights up, with a ting. Gold is a jab, a kick or a knee. Green means a duck gets under it: a hook has a swirl round the fist, a superman punch and a clinch have a star. Purple is an uppercut, so lean.
 - **Dodge:** you stay out of the way as long as you push, and can sway from side to side. A quick flick works too. Don't stay there: hooks and kicks catch a lean, and a kick hurts more when you duck. You can punch out of it.
 - **Jabs** are quick and go straight: lean to a side, or duck.
+- **Jab combo:** when a jab lands, the next two come faster, as long as each one lands. Take turns with your hands for the quickest one. The third leaves you open for a moment, so it's their turn. Hit by the first? Block at once and you catch the second.
 - **Hooks** swing all the way round. Leaning doesn't help, only ducking does.
+- **Uppercut:** punch while you duck. It comes up through a high block, and hurts more if they are ducking too. Lean to a side, or block down.
+- **Superman punch:** punch on the way up in a hop. You sail over a kick and hit back hard. Leaning doesn't help, but if they duck you're wide open.
+- **Clinch:** both punches at once. No block stops it: you have them by the neck, and your knee comes up. Jab first or duck, and you get nothing. Held? Both punches at once break you free, if you're quick about it.
+- **Leg catch:** block a kick downwards and punch right away. You have their leg, and for nearly a second they can't do a thing.
 - **Shin kicks** come in low: hop over them (dodge up). Whoever is ducking gets it in the face.
-- **Block:** just push, there's nothing to hold. Towards where it comes from (left, right, or down for kicks) almost nothing gets through, the wrong way half of it does. Up covers you against everything, but a fifth gets through. You can't punch while you block.
+- **Block:** just push, there's nothing to hold. Towards where it comes from (left, right, or down for kicks and uppercuts) almost nothing gets through, the wrong way half of it does. Up covers you against all the others, but a fifth gets through. You can't punch while you block.
 - **Counter:** hit right after a dodge or an aimed block and it hurts half as much again.
 - **Fake out:** landing a blow, dodging one and blocking one fill the gold bar under your health. Once it's full, hold fake out while a blow of yours is on its way and press another attack: that one comes instead, a little quicker than usual. The hook or the kick button is enough then, and it comes from your other side. That empties the bar.
 - **Test jab:** it flashes and starts like a real jab, but you take it back. It's free, so see what they do.
@@ -2018,10 +2023,14 @@ All in `Scenarios/Loops/Sim/Rules.cs`:
 Where everything is on the ship is in `Deck.cs`; `Art/Loops/plan.py` reads it from there, so build the ship again after a change. How the bot plans its loops is in `Brain.cs`.
 
 ## Tune Post Haste
-All in `Scenarios/Posts/Sim/Rules.cs`; where there are three numbers, they are for jab, hook and kick:
+All in `Scenarios/Posts/Sim/Rules.cs`; where there are eight numbers, they are for jab, hook, kick, uppercut, superman punch, grab, knee and leg catch:
 - `Health`, `Seconds`, `Overtime` — how much they can take, and how long it goes on
 - `Lands`, `Next`, `Free`, `Whiff` — how long a blow takes to land, and until the next one can come: sooner with the other hand, later if it hit nothing
 - `Hurts`, `Stuns`, `Stops` — what a blow does, how long it stuns, and how long the picture holds its breath
+- `Quick`, `Chain`, `Winded` — the jab combo: how much quicker the second and third jab are, how long you have to throw them after one has landed, and how much longer the third leaves you open
+- `Deep`, `Aloft` — how far down a punch is an uppercut, and how late in a hop it can still be a superman punch
+- `Both`, `Break`, `Struggle`, `Shoved` — the clinch: how close together the two punches have to be, how long you have to break free, how close together they have to be for that, and how long both of you stagger after it
+- `CatchFor`, `Reels` — the leg catch: how long you have for it, and how long they are off balance
 - `Combo`, `Early` — how long the hook and kick buttons wait for a punch, and how early a button can be pressed
 - `Flash` — how long the limb that is about to hit lights up
 - `Landed`, `Dodged`, `Parry`, `Covered` — what fills the fake out bar: a blow that lands, a dodge, an aimed block, and one with both arms up
