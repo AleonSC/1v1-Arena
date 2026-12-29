@@ -22,7 +22,9 @@ public static class WindowPress
                 if (role != null) type.GetField(role, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(game, side);
                 string name = "";
                 if (role != null) { name = Regex.Match(game.Briefing.Goal, ">(.*?)<").Groups[1].Value; }
-                windows.Add(One(game, type.Name == "Handoff", false, name));
+                bool moves = info.Moves.Length > 0; // those games only show what was used last
+                windows.Add(One(game, type.Name == "Handoff", false, moves ? "Keyboard" : name));
+                if (moves) { Controls.OnPad = true; windows.Add(One(game, false, false, "Controller")); Controls.OnPad = false; }
                 if (info.HardMode != "") windows.Add(One(game, false, true, "Hard mode"));
             }
             var g = (Scenario)Activator.CreateInstance(type);

@@ -24,7 +24,7 @@ public class PostHaste : Scenario
             ("Block", "Push towards the direction of the attack to block it. Blocking takes minor damage."),
             ("Dodge", "Push away from the direction of an attack to dodge it. Some attacks can only be dodged with specific movements."),
             ("Counter", "Hit right after a dodge or an aimed block to hurt more. Punch right after you block a kick: leg catch."),
-            ("Fake out", "Hits, dodges and blocks fill the gold bar. Full: swap a blow that's on its way for another."),
+            ("Fake out", "The gold bar is your fake out meter. Hold the fake out button and enter two attack inputs of any kind. Your character will fake out your opponent with the first attack and immediately pivot to the second."),
         },
         Controls = new[]
         {
@@ -36,6 +36,17 @@ public class PostHaste : Scenario
             new Briefing.Binding("Dodge", "[Space] + [W] [A] [S] [D]", "[Left stick]"),
             new Briefing.Binding("Fake out: add another attack", "Hold [Left Shift]", "Hold [RT]"),
             new Briefing.Binding("Test jab: add a punch", "[Space] + [Left Shift]", "Hold [LT]"),
+        },
+        Moves = new[]
+        {
+            new Briefing.Binding("Hook", "[Up] then [Left] or [Right]", "[Y] then [X] or [B]"),
+            new Briefing.Binding("Kick", "[Down] then [Left] or [Right]", "[A] then [X] or [B]"),
+            new Briefing.Binding("Jab combo", "[Left] [Right] [Left]", "[X] [B] [X]"),
+            new Briefing.Binding("Uppercut", "[Space] + [S] then [Left] or [Right]", "[Left stick] down then [X] or [B]"),
+            new Briefing.Binding("Superman punch", "[Space] + [W] then [Left] or [Right]", "[Left stick] up then [X] or [B]"),
+            new Briefing.Binding("Clinch", "[Left] + [Right]", "Press [Right stick]"),
+            new Briefing.Binding("Leg catch", "Block a kick, then [Left] or [Right]", "Block a kick, then [X] or [B]"),
+            new Briefing.Binding("Fake out", "Hold [Shift] + any two attacks", "Hold [RT] + any two attacks"),
         },
     };
     public override int WinsNeeded => 2;

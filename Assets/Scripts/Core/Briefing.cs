@@ -16,6 +16,11 @@ public sealed class Briefing
     /// <summary>What a newcomer has to know, most important first.</summary>
     public (string Name, string Text)[] Rules = Array.Empty<(string, string)>();
     public Binding[] Controls = Array.Empty<Binding>();
+    /// <summary>
+    /// What to press one after the other, for games where that isn't clear from Controls. Listed under the picture of the controls,
+    /// which then only shows what the player used last: the keyboard or the gamepad. Up to ten, with keys as in a Binding.
+    /// </summary>
+    public Binding[] Moves = Array.Empty<Binding>();
     /// <summary>Each player gets a role with controls of its own, but not yet who gets which: Controls has only what both can do.</summary>
     public bool RolesToCome;
     /// <summary>What hard mode does to this game, in one line. Leave it out if the game has none. With it comes a skull that both players have to light.</summary>

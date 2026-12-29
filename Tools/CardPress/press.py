@@ -194,7 +194,7 @@ def main():
             for w in g["windows"]:
                 if many:
                     n = w["name"]
-                    body.append(f"<h2>{html.escape('Normal' if n == '' else n if n == 'Hard mode' else 'You are ' + n)}</h2>")
+                    body.append(f"<h2>{html.escape('Normal' if n == '' else n if n in ('Hard mode', 'Keyboard', 'Controller') else 'You are ' + n)}</h2>")
                 body.append(window(w))
             about = f"Mockup of the window that explains {g['title']}, a mini-game of 1v1 Arena, before a round: its goal, rules and controls in blue 16-bit pixel style. For comments on its wording, mechanics and layout."
             page = PAGE

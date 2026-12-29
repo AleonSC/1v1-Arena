@@ -229,12 +229,13 @@ public partial class GameManager
 
     static readonly Regex KeyParts = new Regex(@"\[(?<key>[^\]]+)\]|(?<text>[^\[\]]*[^\[\]\s][^\[\]]*)");
 
-    /// <summary>"Hold [Space]": what's in brackets looks like a key. Shrinks if it doesn't fit. Returns how wide it came out.</summary>
+    /// <summary>"Hold [Space]": what's in brackets looks like a key, and the arrows have theirs on it. Shrinks if it doesn't fit. Returns how wide it came out.</summary>
     static float DrawKeys(Rect r, string keys, int size, Color? ink = null)
     {
         var parts = KeyParts.Matches(keys);
         const float space = 8f;
-        float Width(Match m, int at) => m.Groups["key"].Success ? Pixel.KeyWidth(m.Groups["key"].Value, at) : UI.MeasurePixels(m.Value.Trim(), at);
+        float Width(Match m, int at) => m.Groups["key"].Success ? Turn(m) >= 0 ? at * 1.3f : Pixel.KeyWidth(m.Groups["key"].Value, at) : UI.MeasurePixels(m.Value.Trim(), at);
+        int Turn(Match m) => System.Array.IndexOf(Compass, m.Groups["key"].Value);
         float Total(int at)
         {
             float sum = -space;
@@ -247,7 +248,11 @@ public partial class GameManager
         foreach (Match m in parts)
         {
             var box = new Rect(x, r.center.y - height / 2f, Width(m, size), height);
-            if (m.Groups["key"].Success) Pixel.Key(box, m.Groups["key"].Value, size, Color.white, Pixel.Ink);
+            if (m.Groups["key"].Success)
+            {
+                Pixel.Key(box, Turn(m) >= 0 ? "" : m.Groups["key"].Value, size, Color.white, Pixel.Ink);
+                if (Turn(m) >= 0) Pixel.Arrow(box.center - new Vector2(0f, 2f), size * 0.5f, Turn(m), Pixel.Ink);
+            }
             else UI.Pixels(new Rect(box.x, box.y, box.width + 20f, box.height), m.Value.Trim(), size, ink ?? Pixel.Mist, TextAnchor.MiddleLeft);
             x += box.width + space;
         }

@@ -177,23 +177,56 @@ public partial class GameManager
         int me = LocalPlayer, pads = Controls.Pads;
 
         // Finding places for the labels takes a moment, so only when something has changed.
-        string now = $"{r} {me} {pads} {keys}";
+        // With a list of moves there's only room for one of the two.
+        bool list = info.Moves.Length > 0, onlyPad = list && Controls.OnPad;
+        var moves = r;
+        if (list)
+        {
+            float high = MovesHigh(info);
+            moves = new Rect(r.x, r.yMax - high, r.width, high);
+            r.height -= high + 12f;
+        }
+        string now = $"{r} {me} {pads} {keys} {onlyPad}";
         foreach (var b in info.Controls) now += $"|{b.Action}|{b.Keys}|{b.Pad}|{b.Only}";
         if (now != laidOut)
         {
             laidOut = now;
             layout = keys;
             ReadControls(info, me);
-            PlaceLabels(r);
+            if (onlyPad) onBoard.Clear();
+            else if (list) onPad.Clear();
+            if (onlyPad) { labelText = 22; labelLine = 18f; foreach (var label in onPad) Measure(label); padArea = new Rect(r.x, r.y + 40f, r.width, r.height - 40f); PlacePadLabels(); }
+            else PlaceLabels(r);
         }
 
         Heading(r, "CONTROLS", Pixel.Gold);
         bool busy = System.Array.Exists(info.Controls, b => b.Keys.Contains("[Up]")); // the arrows have work of their own here
-        if (!NetSession.Watching && !busy) UI.Pixels(new Rect(r.x, r.y, r.width, 30f), "The arrow keys and Enter work too", 24, Pixel.Mist, TextAnchor.MiddleRight);
+        if (!NetSession.Watching && !busy && !onlyPad) UI.Pixels(new Rect(r.x, r.y, r.width, 30f), "The arrow keys and Enter work too", 24, Pixel.Mist, TextAnchor.MiddleRight);
 
-        DrawKeyboard(r);
-        DrawPad();
-        if (pads == 0) UI.Pixels(new Rect(padArea.x, padArea.yMax - 24f, 300f, 24f), "No gamepad plugged in", 24, Pixel.Mist, TextAnchor.LowerLeft);
+        if (!onlyPad) DrawKeyboard(r);
+        if (!list || onlyPad) DrawPad();
+        if (list) DrawMoves(moves, info, keys);
+        else if (pads == 0) UI.Pixels(new Rect(padArea.x, padArea.yMax - 24f, 300f, 24f), "No gamepad plugged in", 24, Pixel.Mist, TextAnchor.LowerLeft);
+    }
+
+    const float MoveLine = 35f;
+    static float MovesHigh(Briefing info) => 40f + (info.Moves.Length + 1) / 2 * MoveLine;
+
+    /// <summary>What to press one after the other, in two columns, down the first and then down the second.</summary>
+    static void DrawMoves(Rect r, Briefing info, Keymap keys)
+    {
+        UI.Fill(new Rect(r.x - 28f, r.y - 10f, r.width + 62f, 4f), Pixel.Ink);
+        Heading(r, "MOVELIST", Pixel.Gold);
+        int half = (info.Moves.Length + 1) / 2;
+        var name = new float[2]; // as wide as the longest in that column
+        for (int i = 0; i < info.Moves.Length; i++) name[i / half] = Mathf.Max(name[i / half], UI.MeasurePixels(info.Moves[i].Action, 26) + 14f);
+        for (int i = 0; i < info.Moves.Length; i++)
+        {
+            var move = info.Moves[i];
+            var row = Split(new Rect(r.x, r.y + 40f + i % half * MoveLine, r.width, MoveLine), i / half, 2);
+            UI.Pixels(row, move.Action, 26, Color.white, TextAnchor.MiddleLeft);
+            DrawKeys(new Rect(row.x + name[i / half], row.y, row.width - name[i / half], row.height), Controls.OnPad ? move.Pad : keys.Say(move.Keys), 24);
+        }
     }
 
     static void ReadControls(Briefing info, int me)
@@ -275,7 +308,7 @@ public partial class GameManager
         foreach (var label in onPad) Measure(label);
         float left = 0f, right = 0f; // how tall the labels next to the gamepad are, together
         foreach (var label in onPad) if (OnLeft(label.Keys[0])) left += label.Size.y + 5f; else right += label.Size.y + 5f;
-        float padHigh = Mathf.Max(176f, Mathf.Max(left, right)), top = r.y + 34f, bottom = r.yMax - padHigh - 14f;
+        float padHigh = onPad.Count == 0 ? 0f : Mathf.Max(176f, Mathf.Max(left, right)), top = r.y + 34f, bottom = r.yMax - padHigh - 14f;
         float across = showMouse ? MouseLeft + MouseWidth : ArrowsRight, rows = showNumbers ? 5f : 4f;
         for (keySize = Mathf.Min(40f, (r.width - CaseEdge * 2f) / across); ; )
         {

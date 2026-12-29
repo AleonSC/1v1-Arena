@@ -144,7 +144,7 @@ public static class Controls
 {
     public const int Up = 1, Down = 2, Action = 3;
     public static int Pads => 1;
-    public static bool OnPad => false;
+    public static bool OnPad;
     public static bool UpPressed(int p) => false;
     public static bool ActionPressed(int p) => false;
     public static bool Pressed(int p, int button) => false;
