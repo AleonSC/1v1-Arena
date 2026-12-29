@@ -178,7 +178,7 @@ Vs bot / online, each human gets a full-screen view and the mouse.
 
 **Sniper Showdown (first-person):** same keys as Zombie Survival, plus Right-click (or E) scope, C (or Left Ctrl) crouch, and R to pull the window shade in front of you down or up.
 P2: O (or numpad +) scope, H (or numpad 1) crouch, U (or numpad .) window shade. Gamepad: LT scope, B crouch, X window shade.
-A lowered shade hides you, but bullets go through it, and one that does sends it back up.
+A lowered shade hides you, but only for 10 seconds, then it goes back up by itself. Bullets go through it, and one that does sends it up at once.
 You each get 10 bullets. A head shot kills, crouching steadies the scope, and your scope glints when it points at your rival.
 In the elevator, jump rides up and crouch rides down. Robots are decoys. For the last 40 seconds both positions are marked and the shades stay up.
 
