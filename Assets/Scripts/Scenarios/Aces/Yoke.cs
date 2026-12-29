@@ -33,13 +33,21 @@ namespace Aces
             pressed |= held;
         }
 
-        /// <summary>For one step of the game.</summary>
-        public Stick Take()
+        Stick With(int buttons)
         {
             var fly = mouse + move;
             float far = fly.magnitude;
             if (far > 1f) fly /= far;
-            var s = Stick.From(fly.x, fly.y, held | pressed);
+            return Stick.From(fly.x, fly.y, buttons);
+        }
+
+        /// <summary>What they are at right now.</summary>
+        public Stick Now => With(held);
+
+        /// <summary>For one step of the game.</summary>
+        public Stick Take()
+        {
+            var s = With(held | pressed);
             pressed = 0;
             return s;
         }

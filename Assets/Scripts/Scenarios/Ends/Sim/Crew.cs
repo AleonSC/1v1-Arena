@@ -1,3 +1,4 @@
+using Foresight;
 using UnityEngine;
 
 namespace Ends.Sim
@@ -16,6 +17,25 @@ namespace Ends.Sim
         {
             Move = move, Yaw = yaw, Pitch = pitch, Use = (buttons & 1) != 0, Hold = (buttons & 2) != 0, Throw = (buttons & 4) != 0,
         };
+
+        /// <summary>What counts even if it was only pressed for a moment.</summary>
+        public const long Taps = 7;
+
+        void Through(ref Press p)
+        {
+            p.Do(ref Use); p.Do(ref Hold); p.Do(ref Throw); p.Do(ref Move, 8);
+            p.Turn(ref Yaw, 15); p.Do(ref Pitch, -Rules.Steepest, Rules.Steepest, 14);
+        }
+        /// <summary>All of it in one number, for the line: see Foresight.</summary>
+        public long Pack() { var p = Press.Packing(); Through(ref p); return p.All; }
+        public static Stick Unpack(long all) { var p = Press.Unpacking(all); var s = new Stick(); s.Through(ref p); return s; }
+
+        public void Sync(Tape t)
+        {
+            t.Open();
+            t.Rare(ref Move); t.Rare(ref Yaw); t.Rare(ref Pitch); t.Rare(ref Use); t.Rare(ref Hold); t.Rare(ref Throw);
+            t.Close();
+        }
     }
 
     public enum Work { None, Strap, Undo }
@@ -63,28 +83,16 @@ namespace Ends.Sim
         /// <summary>Where what they hold is.</summary>
         public Vector3 Palm(Kind kind) => Pos + Turn * (kind == Kind.Bag ? new Vector3(0f, -0.30f, 0.72f) : new Vector3(0.20f, -0.20f, 0.55f));
 
-        public const int Size = 24;
-
-        public int Save(float[] d, int at)
+        public void Sync(Tape t)
         {
-            int end = at + Size;
-            d[at++] = Pos.x; d[at++] = Pos.y; d[at++] = Pos.z; d[at++] = Vel.x; d[at++] = Vel.y; d[at++] = Vel.z;
-            d[at++] = Yaw; d[at++] = Pitch; d[at++] = Hand; d[at++] = Dazed; d[at++] = Peace; d[at++] = KickIn; d[at++] = ShoveIn; d[at++] = Grip;
-            d[at++] = (int)Work; d[at++] = At; d[at++] = Done; d[at++] = Fresh ? 1f : 0f;
-            d[at++] = Held.Move.x; d[at++] = Held.Move.y; d[at++] = Held.Buttons; d[at++] = Before; d[at++] = Held.Yaw; d[at++] = Held.Pitch;
-            return end;
-        }
-
-        public int Load(float[] d, int at)
-        {
-            int end = at + Size;
-            Pos = new Vector3(d[at], d[at + 1], d[at + 2]); Vel = new Vector3(d[at + 3], d[at + 4], d[at + 5]); at += 6;
-            Yaw = d[at++]; Pitch = d[at++]; Hand = Mathf.Clamp((int)d[at++], -1, Station.Things - 1); Dazed = d[at++]; Peace = d[at++]; KickIn = d[at++]; ShoveIn = d[at++]; Grip = d[at++];
-            Work = (Work)Mathf.Clamp((int)d[at++], 0, 2); At = Mathf.Clamp((int)d[at++], -1, Station.Slots - 1); Done = d[at++]; Fresh = d[at++] != 0f;
-            var move = new Vector2(d[at], d[at + 1]);
-            Held = Stick.From(move, d[at + 4], d[at + 5], (int)d[at + 2]); Before = (int)d[at + 3];
-            if (At < 0) Work = Work.None;
-            return end;
+            int what = Hand + 1 | At + 1 << 5 | Look.Thing + 1 << 10 | Look.Slot + 1 << 15 | (int)Work << 20;
+            t.Do(ref what); t.Do(ref Pos); t.Do(ref Vel); t.Do(ref Yaw); t.Do(ref Pitch);
+            Hand = Mathf.Min((what & 31) - 1, Station.Things - 1); At = Mathf.Min((what >> 5 & 31) - 1, Station.Slots - 1);
+            Look = new Target { Thing = Mathf.Min((what >> 10 & 31) - 1, Station.Things - 1), Slot = Mathf.Min((what >> 15 & 31) - 1, Station.Slots - 1) };
+            Work = At < 0 ? Work.None : (Work)Mathf.Min(what >> 20 & 3, (int)Work.Undo);
+            t.Open(); t.Rare(ref Dazed); t.Rare(ref Peace); t.Rare(ref KickIn); t.Rare(ref ShoveIn); t.Rare(ref Grip); t.Rare(ref Done); t.Rare(ref Fresh); t.Close();
+            Held.Sync(t);
+            Before = Held.Buttons; // between two steps they are the same
         }
     }
 }

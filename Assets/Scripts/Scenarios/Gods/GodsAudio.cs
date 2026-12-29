@@ -138,7 +138,7 @@ namespace Gods
                 float talk = Mathf.Clamp01(g.Folk / 30f) * (g.On.Planet == p ? 1f : 0.45f);
                 babble[p].Set(on && here[p] ? 0.24f * talk * Master : 0f, 1.25f, pan);
                 float close = 0f;
-                for (int k = 0; k < Creation.Rocks; k++) if (!c.R[k].Free && c.R[k].From != p) close = Mathf.Max(close, c.R[k].Age / c.R[k].Flight);
+                for (int k = 0; k < Creation.Rocks; k++) if (!c.R[k].Free && c.R[k].From != p) close = Mathf.Max(close, Mathf.Min(1f, c.R[k].Age / c.R[k].Flight));
                 falling[p].Set(on && close > 0f ? (0.10f + 0.45f * close * close) * near : 0f, 1.5f - 0.7f * close, pan);
             }
             float count = 0f;

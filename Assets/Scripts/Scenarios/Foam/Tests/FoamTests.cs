@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Den.Sim;
 using Foam.Sim;
+using Foresight;
 using NUnit.Framework;
 using UnityEngine;
 using Event = Foam.Sim.Event;
@@ -802,50 +803,18 @@ namespace Foam.Tests
         }
 
         [Test]
-        public void WhatGoesOverTheWireComesOutTheSame()
-        {
-            var g = new Game(9);
-            Brain a = new Brain(0.6f, 3), b = new Brain(0.6f, 4);
-            var d = new float[Game.Size + 5];
-            for (int n = 0; n < 60 * 30; n++)
-            {
-                g.Step(a.Think(g, 0), b.Think(g, 1));
-                g.Events.Clear();
-                if (n % 97 != 0) continue;
-                g.Save(d, 5);
-                var h = new Game(1) { Judge = false };
-                Assert.IsTrue(h.Load(d, 5));
-                var e = new float[Game.Size + 5];
-                h.Save(e, 5);
-                CollectionAssert.AreEqual(d, e);
-                for (int p = 0; p < 2; p++) for (int k = 0; k < Frame.Limbs; k++) Assert.Less((g.Poses[p].At[k] - h.Poses[p].At[k]).magnitude, 1e-3f);
-            }
-        }
-
-        [Test]
-        public void WhoeverOnlyPlaysAlongCountsNothing()
+        public void WhoeverOnlyWatchesCountsNothing()
         {
             var g = Ready();
-            var d = new float[Game.Size];
             Incoming(g, new Vector3(0f, 0.75f, 0f), 0.05f);
-            g.Save(d, 0);
-            var h = new Game(1) { Judge = false };
-            h.Load(d, 0);
+            var tape = new Tape();
+            g.Sync(tape.Start(true));
+            var h = new Game(3) { Judge = false };
+            h.Sync(tape.Start(false));
             var all = Run(h, 0.5f, n => new Stick { Fire = n % 10 < 5 });
             Assert.AreEqual(0, Count(all, Ev.Hit) + Count(all, Ev.Shot) + Count(all, Ev.Go));
             Assert.AreEqual(0, h.Hits[0] + h.Hits[1]);
             Assert.AreEqual(Phase.Fire, h.Phase);
-        }
-
-        [Test]
-        public void NonsenseFromTheWireIsRefused()
-        {
-            var g = Ready();
-            var d = new float[Game.Size];
-            g.Save(d, 0);
-            d[20] = float.NaN;
-            Assert.IsFalse(new Game(1).Load(d, 0));
-            Assert.IsFalse(new Game(1).Load(new float[4], 0));
         }
     }
 }

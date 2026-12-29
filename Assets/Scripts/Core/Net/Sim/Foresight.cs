@@ -8,7 +8,7 @@ using UnityEngine;
 // does can't be foreseen: that is put right then.
 //
 // What a game needs for it: steps of the same length, a Sync that everything in it goes through (Tape), Dice instead of
-// System.Random, and what a player presses in one number of up to 24 bits.
+// System.Random, and what a player presses in one number (Press). Follow.cs has the rest of what most games need.
 namespace Foresight
 {
     /// <summary>A game that can go over the line.</summary>
@@ -46,10 +46,14 @@ namespace Foresight
         public const int Head = 4, Kept = 24;
         const int Size = 256;
 
-        readonly int id, about, taps;
-        readonly int[] inputs = new int[Size], steps = new int[Size];
+        readonly int id, about;
+        readonly long taps;
+        readonly bool wide;
+        readonly long[] inputs = new long[Size];
+        readonly int[] steps = new int[Size];
         readonly Tape tape = new Tape();
-        int missed, newest;
+        long missed;
+        int newest;
         float shift, clock;
 
         /// <summary>Steps that had to do without, because the line was slower than thought.</summary>
@@ -58,12 +62,23 @@ namespace Foresight
         /// <param name="id">Another one for every game.</param>
         /// <param name="taps">The bits of what counts even if it was only pressed for a moment.</param>
         /// <param name="about">See Word.</param>
-        public Hands(int id, int taps, int about = 0) { this.id = id; this.taps = taps; this.about = about; }
+        /// <param name="wide">What is pressed takes more than 24 bits: up to 48.</param>
+        public Hands(int id, long taps, int about = 0, bool wide = false) { this.id = id; this.taps = taps; this.about = about; this.wide = wide; }
+
+        /// <summary>How long what the joiner sends is.</summary>
+        public static int Long(bool wide) => Head + Kept * (wide ? 2 : 1);
+        public static long Read(float[] d, int i, bool wide) => wide ? (long)d[Head + 2 * i] | (long)d[Head + 2 * i + 1] << 24 : (long)d[Head + i];
+        public static void Write(float[] d, int i, bool wide, long input)
+        {
+            if (!wide) { d[Head + i] = input; return; }
+            d[Head + 2 * i] = input & 0xFFFFFF;
+            d[Head + 2 * i + 1] = input >> 24;
+        }
 
         /// <param name="now">The latest step of the host's game.</param>
         public void Hear(float[] d, int now)
         {
-            if (d == null || d.Length != Head + Kept || (int)d[0] != id) return;
+            if (d == null || d.Length != Long(wide) || (int)d[0] != id) return;
             foreach (float f in d) if (float.IsNaN(f) || float.IsInfinity(f)) return;
             int latest = (int)d[1];
             clock = d[3];
@@ -73,7 +88,7 @@ namespace Foresight
             {
                 int step = latest - i;
                 if (step <= newest) continue;
-                int input = (int)d[Head + i];
+                long input = Read(d, i, wide);
                 if (step <= now) { missed |= input & taps; continue; } // Too late for that. But a tap still counts.
                 inputs[step % Size] = input;
                 steps[step % Size] = step;
@@ -83,10 +98,10 @@ namespace Foresight
 
         /// <summary>What they press in this step.</summary>
         /// <param name="otherwise">The latest there is, in case that isn't known yet.</param>
-        public int For(int step, int otherwise)
+        public long For(int step, long otherwise)
         {
             bool known = steps[step % Size] == step;
-            int input = (known ? inputs[step % Size] : otherwise) | missed;
+            long input = (known ? inputs[step % Size] : otherwise) | missed;
             if (!known) Late++;
             missed = 0;
             return input;
@@ -110,7 +125,8 @@ namespace Foresight
         const int Size = 256;
 
         readonly float dt;
-        readonly int taps;
+        readonly long taps;
+        readonly bool wide, watching;
         /// <summary>In steps: how far it may run ahead of the host's last word before it waits, how early what is pressed should arrive, how far off it is put right at once, and how long something foreseen can still happen.</summary>
         readonly int mostAhead, early, far, patience;
 
@@ -134,12 +150,13 @@ namespace Foresight
             public bool again;
         }
 
-        readonly int[] mine = new int[Size];
+        readonly long[] mine = new long[Size];
         readonly List<Told> told = new List<Told>(); // shown already, but not by the host's word
         readonly Tape tape = new Tape();
         float[] news;
         bool fresh, going;
-        int id, heard, sure, tapped;
+        int id, heard, sure;
+        long tapped;
         /// <summary>Seconds since the start, steps that the game has been moved on beyond that, and how many more it should be.</summary>
         float clock, shift, behind;
         float leftover;
@@ -147,11 +164,13 @@ namespace Foresight
         /// <param name="dt">Seconds a step.</param>
         /// <param name="taps">See Hands.</param>
         /// <param name="kept">How many of the latest events the game remembers.</param>
-        protected Follower(float dt, int taps, int kept)
+        /// <param name="wide">See Hands.</param>
+        /// <param name="watching">Nobody here plays. Then it shows the host's game as it comes, and only makes up what is between two words.</param>
+        protected Follower(float dt, long taps, int kept, bool wide = false, bool watching = false)
         {
-            this.dt = dt; this.taps = taps;
+            this.dt = dt; this.taps = taps; this.wide = wide; this.watching = watching;
             Events = new T[kept];
-            mostAhead = Mathf.RoundToInt(0.5f / dt); early = Mathf.Max(1, Mathf.RoundToInt(0.016f / dt)); far = Mathf.RoundToInt(0.1f / dt); patience = Mathf.RoundToInt(1f / dt);
+            mostAhead = Mathf.RoundToInt((watching ? 0.084f : 0.5f) / dt); early = Mathf.Max(1, Mathf.RoundToInt(0.016f / dt)); far = Mathf.RoundToInt(0.1f / dt); patience = Mathf.RoundToInt(1f / dt);
         }
 
         // ---- What each game does in its own way.
@@ -159,8 +178,8 @@ namespace Foresight
         protected abstract IGame Game { get; }
         /// <summary>The word is about another game: make that one, if it can't be read into the old.</summary>
         protected virtual void Begin(int id, int about) { }
-        /// <summary>One step, with this pressed by the player here, and by the other one what they pressed last.</summary>
-        protected abstract void Step(int mine);
+        /// <summary>One step, with this pressed by the player here, and by the other one what they pressed last. Watching: by both.</summary>
+        protected abstract void Step(long mine);
         /// <summary>The game is about to be replaced. Remember where everything is on screen.</summary>
         protected abstract void Mark();
         /// <summary>It has been. Whatever is somewhere else now should get there in a moment, not at once. another: it's a new game, so it does.</summary>
@@ -172,6 +191,8 @@ namespace Foresight
         protected abstract T Happened(int n);
         /// <summary>Are these one and the same, once foreseen and once from the host?</summary>
         protected abstract bool Same(in T a, in T b);
+        /// <summary>What is pressed in the next step, given what Run was told. For hands that take their clicks one by one.</summary>
+        protected virtual long Press(long input) => input;
         /// <summary>Can this be shown before the host has said so?</summary>
         protected virtual bool Foreseen(in T what) => true;
 
@@ -180,28 +201,29 @@ namespace Foresight
         public void Receive(float[] d)
         {
             if (d == null || d.Length < 40) return;
+            foreach (float f in d) if (float.IsNaN(f) || float.IsInfinity(f)) return;
             if (news == null || news.Length != d.Length) news = new float[d.Length];
             System.Array.Copy(d, news, d.Length);
             fresh = true;
         }
 
-        /// <summary>For the host: see Hands.</summary>
+        /// <summary>For the host: see Hands. Nothing from whoever watches.</summary>
         public float[] Send()
         {
-            if (!Ready) return null;
-            var d = new float[Hands.Head + Hands.Kept];
+            if (!Ready || watching) return null;
+            var d = new float[Hands.Long(wide)];
             int tick = Game.Tick;
             d[0] = id;
             d[1] = tick;
             d[2] = shift;
             d[3] = clock;
-            for (int i = 0; i < Hands.Kept && i < tick; i++) d[Hands.Head + i] = mine[(tick - i) % Size];
+            for (int i = 0; i < Hands.Kept && i < tick; i++) Hands.Write(d, i, wide, mine[(tick - i) % Size]);
             return d;
         }
 
         /// <summary>One frame.</summary>
         /// <param name="input">What is pressed: exactly what the host will get.</param>
-        public void Run(float time, int input)
+        public void Run(float time, long input)
         {
             clock += time;
             input |= tapped; // and what was tapped in a frame without a step
@@ -218,11 +240,11 @@ namespace Foresight
             for (; leftover >= dt; leftover -= dt)
             {
                 if (Lead >= mostAhead) { leftover = 0f; break; } // the host has gone quiet
-                mine[(Game.Tick + 1) % Size] = input;
+                mine[(Game.Tick + 1) % Size] = Press(input);
                 tapped = 0;
                 OneStep();
             }
-            Shifted(Game.Tick + Blend - was - time / dt);
+            if (!watching) Shifted(Game.Tick + Blend - was - time / dt);
         }
 
         void Shifted(float by)
@@ -239,7 +261,7 @@ namespace Foresight
         }
 
         /// <summary>The host's word: how it was a moment ago. From there on it is played again, with what has been pressed since.</summary>
-        void Take(int input)
+        void Take(long input)
         {
             fresh = false;
             tape.Data = news;
@@ -274,7 +296,8 @@ namespace Foresight
             sure = Count;
 
             int until = Mathf.Max(was, heard);
-            if (Pace > 0f && !going)
+            if (watching) { }
+            else if (Pace > 0f && !going)
             {
                 // The start: straight to where it has to be. Nobody has moved yet.
                 going = true;
@@ -302,7 +325,7 @@ namespace Foresight
             for (int n = Mathf.Max(from, Count - Events.Length); n < Count; n++)
             {
                 T e = Happened(n);
-                if (known || Foreseen(e)) Tell(e, known);
+                if (known || !watching && Foreseen(e)) Tell(e, known);
             }
         }
 
