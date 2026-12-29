@@ -90,7 +90,7 @@ namespace Abduction
             sky.transform.rotation = Quaternion.LookRotation(-from);
             float up = sunny ? Mathf.SmoothStep(0f, 1f, (over - 0.5f) / 1.9f) : 1f - (s.Outcome == 3 ? Mathf.Clamp01(over / 0.5f) : morning * 0.8f);
             Shader.SetGlobalVector(moonId, new Vector4(from.x, from.y, from.z, t));
-            Shader.SetGlobalVector(moonLookId, (sunny ? new Vector4(3.4f, 1.55f, 0.62f, 0f) : new Vector4(0.50f, 0.66f, 1.02f, 0f)) * up);
+            Shader.SetGlobalVector(moonLookId, new Vector4(up, 0f, 0f, sunny ? 1f : 0f));
             Shader.SetGlobalVector(skyId, new Vector4(morning, s.Loud((int)Racket.Tv) ? 1f : 0.12f, 0f, 0f));
 
             // Lamps don't like it when that thing hangs over them.
@@ -102,7 +102,7 @@ namespace Abduction
                 shaken[i] = Mathf.MoveTowards(shaken[i], wild, dt * 16f);
             }
             float flame = 0.86f + 0.22f * Mathf.PerlinNoise(t * 3.1f, 4f) + 0.05f * Mathf.Sin(t * 21f), tv = s.Loud((int)Racket.Tv) ? 1f + 0.9f * (Mathf.PerlinNoise(t * 9f, 8f) - 0.5f) : 0.10f, day = 1f - 0.6f * morning * morning;
-            look[0] = Look(0.72f, 1f, 0.86f, 2.6f * shaken[0] * day, 1f);
+            look[0] = Look(1f, 0.92f, 0.55f, 2.6f * shaken[0] * day, 1f);
             look[1] = Look(1f, 0.62f, 0.26f, 1.5f * shaken[1] * day, 1f);
             look[2] = Look(1f, 0.54f, 0.20f, 4.6f * flame);
             look[3] = Look(1f, 0.62f, 0.30f, 4.4f * shaken[3]); look[4] = Look(1f, 0.56f, 0.24f, 3.2f * shaken[4]);

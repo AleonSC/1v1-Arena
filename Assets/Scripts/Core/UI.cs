@@ -27,7 +27,7 @@ public static class UI
     public const float H = 1080f;
 
     static Texture2D roundBig, roundSmall, circle, vignette, spatter, scope, glow, slant, triangle, fang, tick, heart, gash, splat, cartridge, cartridgeTip, cartridgeShape;
-    static Font titleFont, noteFont, pixelFont, blockFont, comicFont, handFont;
+    static Font titleFont, noteFont, pixelFont, blockFont, comicFont, handFont, captionFont;
     static GUIStyle panelBig, panelSmall, cornerStyle, fieldStyle;
     static readonly Dictionary<int, GUIStyle> textStyles = new Dictionary<int, GUIStyle>();
 
@@ -55,6 +55,7 @@ public static class UI
         blockFont = Resources.Load<Font>("Fonts/PressStart2P-Regular");
         comicFont = Resources.Load<Font>("Fonts/Bangers-Regular");
         handFont = Resources.Load<Font>("Fonts/GochiHand-Regular");
+        captionFont = Resources.Load<Font>("Fonts/ComicNeue-Bold");
         roundBig = Rounded(64, 18);
         roundSmall = Rounded(24, 8);
         circle = Rounded(256, 128, true);
@@ -453,6 +454,10 @@ public static class UI
     }
     public static float MeasureComic(string text, int size) => Style(size, TextAnchor.UpperLeft, Lettering.Comic).CalcSize(new GUIContent(text)).x;
 
+    /// <summary>One line in the smaller lettering of a comic's captions.</summary>
+    public static void Caption(Rect r, string text, int size, Color color, TextAnchor align = TextAnchor.MiddleCenter) => Line(r, text, Style(size, align, Lettering.Caption), color);
+    public static float MeasureCaption(string text, int size) => Style(size, TextAnchor.UpperLeft, Lettering.Caption).CalcSize(new GUIContent(text)).x;
+
     /// <summary>One line in somebody's handwriting, with the colour of the paper round it so that it can be read on top of a drawing.</summary>
     public static void Hand(Rect r, string text, int size, Color color, Color paper, TextAnchor align = TextAnchor.MiddleCenter, float line = 4f)
     {
@@ -473,7 +478,7 @@ public static class UI
         GUI.color = old;
     }
 
-    enum Lettering { Regular, Bold, Title, Note, Pixels, PixelText, Blocks, Comic, NoteText, Hand }
+    enum Lettering { Regular, Bold, Title, Note, Pixels, PixelText, Blocks, Comic, NoteText, Hand, Caption }
 
     static GUIStyle Style(int size, TextAnchor align, Lettering lettering)
     {
@@ -486,7 +491,7 @@ public static class UI
                 fontStyle = lettering == Lettering.Bold ? FontStyle.Bold : lettering == Lettering.Title ? FontStyle.Italic : FontStyle.Normal,
             };
             if (lettering >= Lettering.Title)
-                st.font = lettering switch { Lettering.Title => titleFont, Lettering.Note => noteFont, Lettering.NoteText => noteFont, Lettering.Blocks => blockFont, Lettering.Comic => comicFont, Lettering.Hand => handFont, _ => pixelFont };
+                st.font = lettering switch { Lettering.Title => titleFont, Lettering.Note => noteFont, Lettering.NoteText => noteFont, Lettering.Blocks => blockFont, Lettering.Comic => comicFont, Lettering.Hand => handFont, Lettering.Caption => captionFont, _ => pixelFont };
             st.normal.textColor = Color.white;
             textStyles[key] = st;
         }
@@ -501,13 +506,15 @@ public static class UI
     static Rect focus;
     static Vector2 lastMouse;
     static bool byKeys;       // the last input was keys or a gamepad, so show the focus instead of the mouse hover
-    static bool focusFirst, submit, stopTyping;
+    static bool focusFirst, submit, startTyping, stopTyping;
     static int nudge; // left or right was pressed on a slider
     static int typedFrame = -10;
 
     /// <summary>The player is typing in a text field, so keys aren't menu input.</summary>
     public static bool Typing => Time.frameCount - typedFrame <= 1;
     public static void StopTyping() => stopTyping = true;
+    /// <summary>Into the text field that's drawn next, for whoever comes to it with keys other than a menu's. Call from OnGUI.</summary>
+    public static void StartTyping() => startTyping = true;
 
     /// <summary>A new page opened: focus its first button.</summary>
     public static void FocusFirst() => focusFirst = true;
@@ -680,7 +687,7 @@ public static class UI
         if (value.Length == 0 && !Typing) Pixels(new Rect(r.x + 24, r.y, r.width - 48, r.height), hint, 37, Alpha(Pixel.Mist, 0.6f), TextAnchor.MiddleLeft);
         GUI.SetNextControlName(FieldName);
         value = GUI.TextField(r, value, maxLength, fieldStyle);
-        if (Submitted(r)) GUI.FocusControl(FieldName);
+        if (Submitted(r) || startTyping && Event.current.type == EventType.Layout) { GUI.FocusControl(FieldName); startTyping = false; }
         if (Event.current.type == EventType.Repaint && GUI.GetNameOfFocusedControl() == FieldName) typedFrame = Time.frameCount;
         return value;
     }

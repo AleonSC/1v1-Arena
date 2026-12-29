@@ -43,6 +43,8 @@ namespace Ships.Sim
 
         // ---- for the rules only
         internal float Detent, RamWait;
+        /// <summary>Heaved: what they clicked for that the gun hasn't been loaded with yet. Rest: seconds until a click shoots again.</summary>
+        internal float Heaved, Rest;
         internal bool FireWas, UseWas, SwapWas, Turning;
         internal readonly List<Vector2> Route = new List<Vector2>();
 
