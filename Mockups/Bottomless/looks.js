@@ -15,7 +15,7 @@ float tri(float x){return abs(fract(x)-.5)*2.;}
 //   slab: q (place on it), d (distance to its edge, <0 solid), n, front (1 on its face, 0 on the thickness of its edge), z (0 front .. 1 back), id, sh (shadow of the players)
 const LOOKS={
 
-opart:{name:'Op art',by:'Black and white patterns that seem to move. You two are the only colour.',
+opart:{name:'Op art',by:'Black and white patterns that seem to move. Two dummies wrapped in the only colour.',
   kinds:['fan','cross','iris','half','morph','doors'],thick:1.5,sheet:[1,1,1],
   fog:[.012,.012,.014],fogK:.0085,bloom:.12,grain:0,bits:'dots',
   wall:`
@@ -36,7 +36,8 @@ opart:{name:'Op art',by:'Black and white patterns that seem to move. You two are
     else c=vec3(.006)+.05*step(.5,fract(z*3.));`,
   bit:`c=vec3(.9);`},
 
-glass:{name:'Rose window',by:'A cathedral tower of stained glass. Every wall is a turning rose window.',
+glass:{name:'Rose window',by:'A cathedral tower of stained glass, two glass angels, and rose windows that turn in their way.',
+  hole:`d=min(d,cap(k,vec2(.3,.4),vec2(2.3,1.3),.5));d=min(d,cap(k,vec2(.3,.4),vec2(2.1,.2),.45));`,
   kinds:['iris','fan','morph','cross','half','hand'],thick:.9,sheet:[1,.86,.55],
   fog:[.80,.40,.10],fogK:.0060,bloom:.42,grain:.02,bits:'motes',
   wall:`
@@ -78,7 +79,8 @@ glass:{name:'Rose window',by:'A cathedral tower of stained glass. Every wall is 
     }else c=vec3(.95,.50,.12)*(.3+.8*z);`,
   bit:`c=vec3(1.,.78,.42)*1.5;`},
 
-throat:{name:'Down the hatch',by:'You have been swallowed. Teeth, tonsils and things that squeeze.',
+throat:{name:'Down the hatch',by:'Two gummy bears, swallowed whole. Teeth, tonsils and things that squeeze.',
+  hole:`d=min(d,length(k-vec2(.62,1.75))-.36);d=min(d,length(p-vec2(0.,-.3))-1.);`,
   kinds:['teeth','iris','morph','half','teeth','hand'],thick:2.6,sheet:[1,.62,.58],round:1.5,
   fog:[.10,.17,.015],fogK:.0085,bloom:.22,grain:.015,bits:'spit',
   bump:`float s=th;float k=p.z*.42+.55*sin(s*2.+p.z*.04)+.25*sin(s*5.);h=1.15*pow(.5+.5*sin(k),1.6)+.55*sin(s*3.+p.z*.05)+.35*vn(vec2(s*3.,p.z*.5));h+=.5*sin(p.z*.045-t*2.4);`,
@@ -104,7 +106,8 @@ throat:{name:'Down the hatch',by:'You have been swallowed. Teeth, tonsils and th
     c*=1.-.5*sh;`,
   bit:`c=vec3(.85,.95,.6);`},
 
-rabbit:{name:'Rabbit hole',by:'A papered well with shelves, clocks and playing cards. Mind the furniture.',
+rabbit:{name:'Rabbit hole',by:'Alice and the White Rabbit, down a papered well of clocks and playing cards.',
+  hole:`if(red)d=min(d,cap(k,vec2(.3,1.6),vec2(.55,3.),.24));else d=min(d,max(k.x-.45+(k.y+.5)*.75,abs(k.y+.75)-.62));`,
   kinds:['hand','keyhole','doors','fan','bars','keyhole'],thick:1.3,sheet:[1,.9,.72],
   fog:[.018,.030,.036],fogK:.0105,bloom:.4,grain:.02,bits:'cards',
   wall:`
@@ -161,7 +164,7 @@ rabbit:{name:'Rabbit hole',by:'A papered well with shelves, clocks and playing c
     c*=1.-.6*sh;c*=vec3(1.12,1.,.86);`,
   bit:`c=vec3(.9,.82,.66);`},
 
-shaft:{name:'Sublevel',by:'A concrete shaft with no bottom floor. Fans, blast doors and warning lights.',
+shaft:{name:'Sublevel',by:'A shaft crew with no bottom floor below. Fans, blast doors and warning lights.',
   kinds:['fan','doors','bars','cross','iris','hand'],thick:2.2,sheet:[1,.95,.9],
   fog:[.115,.150,.165],fogK:.0088,bloom:.5,grain:.035,bits:'dust',
   wall:`

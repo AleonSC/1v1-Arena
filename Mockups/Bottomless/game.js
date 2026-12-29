@@ -51,7 +51,7 @@ class Game{
       if(this.over)return;
       for(const w of this.walls){if(Math.abs(w.d-this.d)>this.look.thick/2+.25)continue;
         if(p.safe<=0&&this.solid(w,p.x,p.y,this.t)<RULES.size*.55){
-          p.hearts--;p.safe=RULES.safe;p.spin=0;w.holes.push([p.x,p.y]);this.events.push({hit:i,x:p.x,y:p.y});
+          p.hearts--;p.safe=RULES.safe;p.spin=0;w.holes.push([p.x,p.y,i]);this.events.push({hit:i,x:p.x,y:p.y});
           if(p.hearts<=0){p.out=.001;this.over=.001;this.won=1-i;break}}}
     });
     const[a,b]=this.p;if(!a.out&&!b.out){const dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy)||.01;if(l<2){const k=(2-l)*.5,nx=dx/l,ny=dy/l;
