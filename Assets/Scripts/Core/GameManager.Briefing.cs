@@ -202,9 +202,9 @@ public partial class GameManager
 
     static void Heading(Rect r, string text, Color c) => UI.Blocks(new Rect(r.x, r.y, r.width, 30f), text, 19, c, TextAnchor.MiddleLeft);
 
-    const float SignSize = 60f, SignLine = 20f, SignsHigh = SignSize + SignLine * 2f + 12f;
+    const float SignSize = 60f, SignLine = 20f, SignsHigh = SignSize + SignLine + 12f;
 
-    /// <summary>What lights up, and what to do about it: Briefing.Signs.</summary>
+    /// <summary>What to look out for: Briefing.Signs.</summary>
     static void DrawSigns(Rect r, Briefing info)
     {
         int count = info.Signs.Length;
@@ -215,8 +215,7 @@ public partial class GameManager
             var box = new Rect(place.center.x - SignSize / 2f, r.y + 2f, SignSize, SignSize);
             UI.Fill(Pixel.Grow(box, 3f), Pixel.Ink);
             if (sheet != null) GUI.DrawTextureWithTexCoords(box, sheet, new Rect(i / (float)count, 0f, 1f / count, 1f));
-            UI.Pixels(new Rect(place.x, box.yMax + 5f, place.width, SignLine), info.Signs[i].Name, 25, Color.white);
-            UI.Pixels(new Rect(place.x, box.yMax + 5f + SignLine, place.width, SignLine), info.Signs[i].Text, 25, Pixel.Gold);
+            UI.Pixels(new Rect(place.x, box.yMax + 5f, place.width, SignLine), info.Signs[i], 25, Color.white);
         }
     }
 

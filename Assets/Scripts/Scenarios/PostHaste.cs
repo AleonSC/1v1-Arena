@@ -28,15 +28,7 @@ public class PostHaste : Scenario
             ("Test jabs", "Test your opponent's reflexes with jabs that don't do damage."),
         },
         SignSheet = "Posts/Signs", // Art/Posts/signs.py
-        Signs = new[]
-        {
-            ("Jab", "Lean, duck"),
-            ("Kick", "Hop"),
-            ("Hook", "Duck"),
-            ("Uppercut", "Lean"),
-            ("Superman", "Duck"),
-            ("Clinch", "Duck"),
-        },
+        Signs = new[] { "Jab", "Kick", "Hook", "Uppercut", "Superman", "Clinch" },
         Controls = new[]
         {
             new Briefing.Binding("Left punch, Right punch", "[Left] [Right]", "[X] [B]"),
