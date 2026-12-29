@@ -185,25 +185,7 @@ namespace Gap
 
         // ---------------------------------------------------------------- where it would come down
 
-        /// <summary>What letting go would do with something long: nothing special, the far end lands on a rock, or it goes into the canyon.</summary>
-        public enum Laid { No, Safe, Short }
-
-        /// <summary>The end that points away from whoever holds it, and what is under it.</summary>
-        public static Laid Lies(GapState s, int who, Canyon canyon, out Vector3 tip, out float ground)
-        {
-            var m = s.Men[who];
-            var j = s.Load(who);
-            tip = Vector3.zero;
-            ground = 0f;
-            if (j == null || canyon == null || m.Hold != Hold.Ahead || j.Length < 1.9f) return Laid.No;
-            Vector3 mid = s.At[m.Held], along = s.Turn[m.Held] * Vector3.forward;
-            if (Vector3.Dot(along, Geo.Ahead(m.Yaw)) < 0f) along = -along;
-            tip = mid + along * j.Half.z;
-            // Only where there is something to bridge.
-            if (tip.z < 0.1f || tip.z > canyon.Width && m.At.z > canyon.Width) return Laid.No;
-            return GapLand.Under(canyon, tip - along * 0.1f, out ground) && tip.y > ground - 0.25f ? Laid.Safe : Laid.Short;
-        }
-
+        /// <summary>The way a throw would go, or where the bridge in their hands would lie.</summary>
         public void Guide(GapState s, int who, GapEye eye, Canyon canyon)
         {
             var m = s.Men[who];
@@ -213,7 +195,7 @@ namespace Gap
             {
                 if (m.Wind > 0f)
                 {
-                    Vector3 p = s.At[m.Held], going = m.Going * 0.8f + Hauler.ThrowWay(m.Yaw, m.Pitch) * Hauler.Throws(j, m.Wind);
+                    Vector3 p = s.At[m.Held], going = m.Going * 0.8f + Hauler.ThrowWay(m.Yaw, m.Pitch) * Hauler.Throws(Mathf.Max(j.Mass, m.Heft), m.Wind);
                     var c = Color.Lerp(new Color(1f, 0.95f, 0.8f), new Color(1f, 0.72f, 0.2f), m.Wind);
                     const float tick = 0.02f, gap = 0.28f;
                     float run = s.Time * 2.2f % 1f * gap, along = 0f, wait = gap;
@@ -230,17 +212,18 @@ namespace Gap
                 }
                 else
                 {
-                    // A plumb line from the far end, down to whatever it would lie on.
-                    var how = Lies(s, who, canyon, out var tip, out float ground);
-                    if (how == Laid.Safe)
+                    // Green: there it will lie, from end to end. Red: that far it would have to reach.
+                    var plan = m.Plan;
+                    if (plan.How != Laid.No)
                     {
-                        var c = new Color(0.5f, 1f, 0.45f);
-                        var foot = new Vector3(tip.x, ground + 0.03f, tip.z);
-                        for (float y = tip.y - 0.1f; y > foot.y + 0.05f; y -= 0.13f) Dot(line, new Vector3(tip.x, y, tip.z), eye, c, 0.8f);
-                        Ring(line, foot, 0.26f, eye, c, s.Time);
+                        bool safe = plan.How == Laid.Safe;
+                        var c = safe ? new Color(0.5f, 1f, 0.45f) : new Color(1f, 0.35f, 0.2f);
+                        Vector3 up = Vector3.up * 0.05f, from = plan.Near + up, way = plan.Far - plan.Near;
+                        float far = way.magnitude, step = safe ? 0.22f : 0.32f;
+                        for (float along = safe ? s.Time * 0.8f % step : 0.1f; along < far; along += step) Dot(line, from + way * (along / far), eye, c, 0.8f);
+                        Ring(line, from, 0.2f, eye, c, s.Time);
+                        Ring(line, plan.Far + up, 0.26f, eye, c, s.Time);
                     }
-                    else if (how == Laid.Short)
-                        for (int i = 0; i < 9; i++) Dot(line, tip - Vector3.up * (0.12f + i * 0.17f + s.Time * 0.6f % 0.17f), eye, new Color(1f, 0.35f, 0.2f), 0.8f, 1f - i / 9f);
                 }
             }
             line.Send();

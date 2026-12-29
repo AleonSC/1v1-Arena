@@ -343,13 +343,14 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 | Pick up, put down | Click (or F) | Enter | RT |
 | Throw (hold), or shove with empty hands | Right-click (or E) | O | LT |
 | Turn what you hold | R | U | X |
-| Tape it to what it touches | Q | P | Y |
+| Tape what you look at to what you hold | Q | P | Y |
 | Jump | Space | Right Shift | A |
 
-- **To lay a bridge:** hold something long, face the next rock and let go. Look up or down to lift or lower the far end. A green line shows where it will land; red means too short.
-- **Planks and ladders** crack each time you cross, and snap after two or three crossings. Logs, poles and street lamps never do, but are heavy.
-- **Tape** joins two short things into a long one. You have three strips, and it rips under too much weight.
-- **Weight counts.** A fridge on the near end of a plank keeps it from tipping. A mattress makes you jump farther.
+- **To lay a bridge:** hold something long near the edge and look at the next rock. Green shows where it will lie: let go and it slides into place and stays there. Red means too short.
+- **Too short?** Look at something else close by and tape it on. Two or three things in a row make a bridge, and it holds. The widest gap (never the first) needs that, or a telephone pole. You have four strips, and every plane brings one more.
+- **Planks and ladders** wear out, but only after 5 to 20 crossings, and never with tape on them. Logs, poles and street lamps don't wear, but are heavy.
+- **Tape with empty hands** fixes something to what it touches. Taking it up pulls that tape off first.
+- **Odd junk:** run and jump off a mattress or a tyre to fly over a gap without a bridge. Taped together, sofas and bathtubs carry you as well as a plank does. Heavy things slow you down.
 - **Rude:** throw a sofa at your rival, shove them, or carry their bridge off.
 - **Falling in** costs a few seconds. What you built stays. A plane drops more junk, the same for both, every 15 seconds.
 
@@ -1420,7 +1421,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Buzz/` — Buzz Off. `Sim/` is the race itself (no scene objects, 120 steps a second): `Race.cs` (flying, charge, crashes), `Course.cs` (the way round the house), `Things.cs` (train, pendulum, toast, fan, cat), `Solid.cs` (what a drone can hit: the drawn house itself), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `BuzzOff.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into flying; `BuzzView.cs` (house, what moves in it), `BuzzCamera.cs`, `BuzzDrone.cs`, `BuzzFx.cs` (flames, dust, sparks, guide lights), `BuzzLook.cs` (models, materials), `BuzzHud.cs`, `BuzzSounds.cs` and `BuzzAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Buzz/` + `Resources/Buzz/` — its house, drones, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Buzz/README.md)
-- `Scenarios/Stopgap/` — Stopgap. `Sim/` is the game itself (no scene objects, 60 steps a second) with a small physics engine of its own, so that it can be tested without Unity: `World.cs` (bodies, contacts, friction), `Hull.cs` (shapes and where they touch), `Joints.cs` (hands and tape), `Hauler.cs` (a player), `GapSim.cs` (picking up, throwing, bridges that snap, the plane), `Canyon.cs` (rims, rocks, the outhouse), `Junk.cs` (what there is, how heavy, what it is shaped like), `Rules.cs` (every number to tune), `Brain.cs` (bot; it plays through the same inputs as a person).
+- `Scenarios/Stopgap/` — Stopgap. `Sim/` is the game itself (no scene objects, 60 steps a second) with a small physics engine of its own, so that it can be tested without Unity: `World.cs` (bodies, contacts, friction), `Hull.cs` (shapes and where they touch), `Joints.cs` (hands and tape), `Hauler.cs` (a player), `GapSim.cs` (picking up, throwing, bridges that snap, the plane), `Laying.cs` (taping things into one, where a bridge would lie, and sliding it there), `Canyon.cs` (rims, rocks, the outhouse), `Junk.cs` (what there is, how heavy, what it is shaped like), `Rules.cs` (every number to tune), `Brain.cs` (bot; it plays through the same inputs as a person).
   `GapState.cs` is one moment of it, from the simulation or the network. `GapView.cs` (cameras), `GapLand.cs` (cliffs and rocks, different every round), `GapAir.cs` (sun, plane, vulture), `GapPose.cs` and `GapBody.cs` (how a tourist moves), `GapLook.cs` (models, materials, tape), `GapFx.cs` (dust, splinters, the lines that show where things land), `GapHud.cs`, `GapSounds.cs` and `GapAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Stopgap/` + `Resources/Stopgap/` — its junk, tourists, outhouse, plane and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Stopgap/README.md)
 - `Scenarios/FloorWar/` — Floor War. `Sim/` is the war itself (no scene objects, 60 steps a second): `Field.cs` (the floor, what stands on it, ways round it), `Men.cs` (soldiers, squads), `War.cs` (orders, spots, reserves), `War.Fight.cs` (shots, rockets, grenades, mines), `War.House.cs` (Mom, dog, vacuum cleaner, lamp), `Rules.cs` (every number to tune), `General.cs` (bot; it gives the same orders as you).
@@ -1828,13 +1829,15 @@ How often the train, the toast and the cat come is in `Things.cs`. The way round
 ## Tune Stopgap
 All in `Scenarios/Stopgap/Sim/Rules.cs`, unless it says otherwise:
 - `Seconds` — how long a round takes
-- `Walk`, `Run`, `JumpSpeed`, `Mattress` — how they get about. A running jump must stay shorter than the narrowest gap (`Gaps` in `Canyon.cs`)
+- `Walk`, `Run`, `JumpSpeed` — how they get about. A running jump must stay shorter than the narrowest gap (`Gaps` in `Canyon.cs`)
 - `HalfPace`, `Grip`, `Wrist` — what weight does to whoever carries it, and how strong their arms are
+- `Lap`, `FromEdge`, `AimOff`, `LayTime` — how much of a bridge has to lie on each side, from how far away and how far off it can be laid, and how fast it slides into place
 - `ThrowPush`, `ThrowMost`, `ShoveFoe` — throwing and shoving
 - `ReelFrom`, `ReelMost`, `DropFrom` — what it takes to stagger somebody, and to make them drop things
-- `Tape`, `TapeMost` — strips at the start, and at most. How much one holds: `Weld` in `Joints.cs`
+- `Tape`, `TapeMost`, `MostTaped` — strips at the start and at most, and how many things make one bridge. How much a strip holds: `Weld` in `Joints.cs`
 - `FirstDrop`, `DropEvery` — the plane
-- In `Junk.cs`: weight, grip, shape, how often it turns up (`Often`), and how long a plank or ladder lasts under your feet (`Life`)
+- In `Junk.cs`: weight, grip, shape, how often it turns up (`Often`), how long a plank or ladder lasts under your feet (`Life`), how far it bounces you (`Spring`), and which way up it goes in a bridge (`Roll`, `Deck`)
+- In `Canyon.cs`: how wide the gaps are (`Gaps`), and what lies about at the start (`Strewn`)
 
 In `Brain.cs`, every `By(easy, hard)` makes a bot worse or better.
 
