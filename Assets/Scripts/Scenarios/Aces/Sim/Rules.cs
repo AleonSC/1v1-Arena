@@ -9,6 +9,7 @@ namespace Aces.Sim
         public const int Goal = 3;                  // shoot-downs to win
         public const float Seconds = 180f;
         public const float DownFor = 3f;            // from being shot down to flying again
+        public const float ChooseAt = 0.6f;         // so long before that it is settled where: more than the joiner of an online game is ever ahead
         public const float SafeFor = 2.5f;          // can't be hurt after that; shooting ends it
 
         // Flying

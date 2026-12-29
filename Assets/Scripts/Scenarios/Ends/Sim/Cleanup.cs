@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Foresight;
 using UnityEngine;
 
 namespace Ends.Sim
@@ -13,7 +14,23 @@ namespace Ends.Sim
         Room, Stamp, Verdict,                       // the inspection. N of Stamp: which finding
     }
 
-    public struct Event { public Ev Kind; public int Who, N; public Vector3 At; public float Power; }
+    public struct Event : IMoment
+    {
+        public Ev Kind;
+        public int Who, N;
+        public Vector3 At;
+        public float Power;
+        /// <summary>In which step, counted up to this and round again: many of the same come close together.</summary>
+        public int When;
+        public const int Round = 1024;
+
+        public void Sync(Tape t)
+        {
+            int what = (int)Kind | Who << 5 | N + 1 << 6 | When << 12;
+            t.Do(ref what); t.Do(ref At); t.Do(ref Power);
+            Kind = (Ev)Mathf.Min(what & 31, (int)Ev.Verdict); Who = what >> 5 & 1; N = (what >> 6 & 63) - 1; When = what >> 12 & Round - 1;
+        }
+    }
 
     /// <summary>A tool, a cable's plug or a bag of cargo.</summary>
     public struct Thing
@@ -33,13 +50,37 @@ namespace Ends.Sim
 
         public bool Free => On < 0 && By < 0;
         public Shape Shape => Labels.Of(Label);
+
+        /// <summary>Everything about it but where it is and how it moves, in one number. What it is and what's written on it the seed has settled.</summary>
+        int What
+        {
+            get => On + 1 | By + 1 << 6 | Owner + 1 << 8 | From + 1 << 10 | (Strapped ? 1 << 12 : 0) | Straps << 13;
+            set
+            {
+                int Who(int at) { int who = (value >> at & 3) - 1; return who > 1 ? -1 : who; }
+                On = (value & 63) - 1; By = Who(6); Owner = Who(8); From = Who(10); Strapped = (value >> 12 & 1) != 0; Straps = Mathf.Min(value >> 13 & 3, Rules.Straps);
+                if (On >= Station.Slots || On >= 0 && Station.All[On].Kind != Kind) On = -1;
+            }
+        }
+
+        /// <summary>False if it's somewhere else now, or somebody else's.</summary>
+        public bool Sync(Tape t)
+        {
+            int was = What, what = was;
+            t.Do(ref what); t.Do(ref Pos); t.Do(ref Rot.x); t.Do(ref Rot.y); t.Do(ref Rot.z); t.Do(ref Rot.w);
+            t.Open(); t.Rare(ref Vel); t.Rare(ref Spin); t.Rare(ref Mild); t.Close();
+            if (t.Writing || what == was) return true;
+            What = what;
+            return false;
+        }
     }
 
     /// <summary>
     /// The whole game: everything the players do to the station and to each other, 60 steps a second. Two machines that start from the
-    /// same state and take the same input get the same game.
+    /// same state and take the same input get the same game. That is what lets the joiner of an online game play on ahead of what
+    /// they hear from the host.
     /// </summary>
-    public sealed class Cleanup
+    public sealed class Cleanup : ITold<Event>
     {
         public readonly int Seed;
         public int Tick { get; private set; }
@@ -55,7 +96,19 @@ namespace Ends.Sim
         public readonly Thing[] T = new Thing[Station.Things];
         /// <summary>What's written at every slot, and which thing is in it, or -1.</summary>
         public readonly int[] Signs = new int[Station.Slots], In = new int[Station.Slots];
+        /// <summary>What has happened since somebody last cleared this.</summary>
         public readonly List<Event> Events = new List<Event>();
+        /// <summary>The same, for the line.</summary>
+        public const int Kept = 16;
+        public Moments<Event> Moments { get; } = new Moments<Event>(Kept);
+        /// <summary>
+        /// On a machine that isn't the host's: who plays there, or 2 if nobody does. What this player does can be foreseen, what
+        /// floats into them, and what goes by the clock. Not what comes of it for the other one, nor what the other one's hands
+        /// get done: that waits for the host's word. -1: this is the host's.
+        /// </summary>
+        public int Led = -1;
+        /// <summary>Only the host can say what becomes of this player, or what they do.</summary>
+        bool Waits(int i) => Led >= 0 && Led != i;
 
         Report report;
         public Report Report => report ??= new Report(this);
@@ -120,7 +173,12 @@ namespace Ends.Sim
         /// <summary>Which way everything falls: to the lab's end or the galley's, by turns.</summary>
         public Vector3 Falls(int burn) => (burn + Seed) % 2 == 0 ? Vector3.forward : Vector3.back;
 
-        void Say(Ev kind, int who = 0, int n = 0, Vector3 at = default, float power = 0f) => Events.Add(new Event { Kind = kind, Who = who, N = n, At = at, Power = power });
+        void Say(Ev kind, int who = 0, int n = 0, Vector3 at = default, float power = 0f)
+        {
+            var e = new Event { Kind = kind, Who = who, N = n, At = at, Power = power, When = Tick % Event.Round };
+            Events.Add(e);
+            Moments.Add(e);
+        }
 
         // ---------------------------------------------------------------- one step
 
@@ -212,7 +270,7 @@ namespace Ends.Sim
             if (hit > Rules.Slam && c.Peace <= 0f && pull != Vector3.zero) Daze(i, Rules.SlamDazes, 2, hit);
 
             // ---- a cable is only so long
-            if (c.Hand >= 0 && T[c.Hand].Kind == Kind.Plug && (c.Pos - Station.Roots[c.Hand - Station.FirstPlug]).magnitude > Rules.Cord + 0.55f) Let(i, Vector3.zero);
+            if (c.Hand >= 0 && T[c.Hand].Kind == Kind.Plug && (c.Pos - Station.Roots[c.Hand - Station.FirstPlug]).magnitude > Rules.Cord + 0.55f && !Waits(i)) Let(i, Vector3.zero);
         }
 
         // ---------------------------------------------------------------- hands
@@ -321,6 +379,7 @@ namespace Ends.Sim
             c.Done += Rules.Frame;
             if (c.Work == Work.Undo && theirs && was < Rules.Alarm && c.Done >= Rules.Alarm) Say(Ev.Alarm, T[k].Owner, c.At, Station.All[c.At].Pos);
             if (c.Done < need) return;
+            if (Waits(i)) { c.Done = need * 0.999f; return; }
             if (c.Work == Work.Undo)
             {
                 T[k].Strapped = false;
@@ -356,10 +415,11 @@ namespace Ends.Sim
             Vector3 to = o.Pos + Vector3.down * 0.15f - c.Pos;
             c.ShoveIn = Rules.ShoveIn;
             bool hit = to.magnitude < Rules.ShoveReach && Vector3.Angle(to, c.Fwd) < 38f;
-            Say(Ev.Shove, i, hit ? 1 : 0, c.Pos + c.Fwd * 0.6f);
+            Say(Ev.Shove, i, hit && !Waits(1 - i) ? 1 : 0, c.Pos + c.Fwd * 0.6f);
             if (!hit) return;
-            o.Vel += c.Fwd * Rules.Shove;
             if (!c.Braced) c.Vel -= c.Fwd * (Rules.Shove * 0.6f);
+            if (Waits(1 - i)) return;
+            o.Vel += c.Fwd * Rules.Shove;
             Daze(1 - i, Rules.ShoveDazes, 1, Rules.Shove);
         }
 
@@ -378,6 +438,7 @@ namespace Ends.Sim
 
         void Daze(int i, float time, int by, float power)
         {
+            if (Waits(i)) return;
             var c = C[i];
             Say(Ev.Dazed, i, by, c.Pos, power);
             c.Dazed = Mathf.Max(c.Dazed, time); c.Peace = time + Rules.Peace;
@@ -402,7 +463,7 @@ namespace Ends.Sim
                 if (closing > 0f)
                 {
                     a.Vel -= way * (closing * 1.35f * sa / sum); b.Vel += way * (closing * 1.35f * sb / sum);
-                    if (closing > Rules.Rams)
+                    if (closing > Rules.Rams && Led < 0) // it takes knowing where both of them are
                     {
                         // The one who came flying keeps their wits
                         if (va < Rules.Rams * 0.8f && a.Peace <= 0f) Daze(0, Rules.RamDazes, 1, closing);
@@ -539,62 +600,24 @@ namespace Ends.Sim
             for (int k = 0; k < T.Length; k++) Drift(k, Vector3.zero);
         }
 
-        // ---------------------------------------------------------------- saving, for online games
+        // ---------------------------------------------------------------- over the network
 
-        const int Each = 14, Head = 2;
-        public const int Size = Head + 2 * Crew.Size + Station.Things * Each;
-
-        public static int SeedOf(float[] d, int at) => (int)d[at];
-
-        /// <summary>Everything that changes, as numbers.</summary>
-        public void Save(float[] d, int at)
+        /// <summary>Everything that changes. What the seed has settled isn't in it.</summary>
+        public void Sync(Tape t)
         {
-            d[at++] = Seed; d[at++] = Tick;
-            at = C[0].Save(d, at); at = C[1].Save(d, at);
-            foreach (var t in T)
-            {
-                d[at] = t.Pos.x; d[at + 1] = t.Pos.y; d[at + 2] = t.Pos.z; d[at + 3] = t.Vel.x; d[at + 4] = t.Vel.y; d[at + 5] = t.Vel.z;
-                // The turn's fourth number follows from the other three
-                float side = t.Rot.w < 0f ? -1f : 1f;
-                d[at + 6] = t.Rot.x * side; d[at + 7] = t.Rot.y * side; d[at + 8] = t.Rot.z * side;
-                d[at + 9] = t.Spin.x; d[at + 10] = t.Spin.y; d[at + 11] = t.Spin.z;
-                d[at + 12] = t.On + 1 + 64 * (t.By + 1) + 256 * (t.Owner + 1) + 1024 * (t.From + 1) + (t.Strapped ? 4096 : 0) + 8192 * t.Straps;
-                d[at + 13] = t.Mild;
-                at += Each;
-            }
-        }
-
-        /// <summary>False if it's of another round, whose labels are dealt differently.</summary>
-        public bool Load(float[] d, int at)
-        {
-            if (d == null || d.Length < at + Size || SeedOf(d, at) != Seed) return false;
-            foreach (float v in d) if (float.IsNaN(v) || float.IsInfinity(v)) return false;
-            bool over = Over;
-            Tick = (int)d[at + 1]; at += Head;
-            at = C[0].Load(d, at); at = C[1].Load(d, at);
+            bool same = Over;
+            int tick = Tick;
+            t.Do(ref tick);
+            Tick = tick;
+            foreach (var c in C) c.Sync(t);
+            for (int k = 0; k < T.Length; k++) same &= T[k].Sync(t);
+            Moments.Sync(t);
+            if (t.Writing) return;
+            if (!same || !Over) report = null;
             for (int s = 0; s < In.Length; s++) In[s] = -1;
-            for (int k = 0; k < T.Length; k++, at += Each)
-            {
-                ref var t = ref T[k];
-                t.Pos = new Vector3(d[at], d[at + 1], d[at + 2]); t.Vel = new Vector3(d[at + 3], d[at + 4], d[at + 5]);
-                float x = d[at + 6], y = d[at + 7], z = d[at + 8];
-                t.Rot = Unit(new Quaternion(x, y, z, Mathf.Sqrt(Mathf.Max(0f, 1f - x * x - y * y - z * z)) + 1e-9f));
-                t.Spin = new Vector3(d[at + 9], d[at + 10], d[at + 11]);
-                int all = Mathf.Max(0, (int)d[at + 12]);
-                t.On = (all & 63) - 1; t.By = (all >> 6 & 3) - 1; t.Owner = (all >> 8 & 3) - 1; t.From = (all >> 10 & 3) - 1; t.Strapped = (all & 4096) != 0; t.Straps = Mathf.Min(all >> 13, Rules.Straps);
-                t.Mild = d[at + 13];
-                if (t.On >= In.Length || t.On >= 0 && Station.All[t.On].Kind != t.Kind) t.On = -1;
-                if (t.By > 1) t.By = -1;
-                if (t.Owner > 1) t.Owner = -1;
-                if (t.On >= 0) In[t.On] = k;
-            }
-            if (!over || !Over) report = null;
-            for (int i = 0; i < 2; i++)
-            {
-                if (C[i].Hand >= 0 && T[C[i].Hand].By != i) C[i].Hand = -1;
-                C[i].Look = !Over && C[i].Awake ? Find(i) : Target.None;
-            }
-            return true;
+            for (int k = 0; k < T.Length; k++) if (T[k].On >= 0) In[T[k].On] = k;
+            // Whatever may have become of the word: nobody holds what isn't in their hand
+            for (int i = 0; i < 2; i++) if (C[i].Hand >= 0 && T[C[i].Hand].By != i) C[i].Hand = -1;
         }
     }
 }

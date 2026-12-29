@@ -2,9 +2,8 @@
 two blades meeting under them (Menu2). Core/GameArt.cs lays them over each other, lets them sway, and adds the sparks.
 
     python3 menu.py          Menu0-2.png
+    python3 menu.py 1        only Menu1.png
     python3 menu.py quick    small ones, in the work folder
-
-The beasts need Model-Storage, as in export.py.
 """
 from base import *
 import beasts, blades, stage
@@ -48,24 +47,10 @@ def floor(ob):
 
 
 def spirit(name, moment, m):
-    """A beast, made of its own light: brightest round its edge, as RipBeast.shader has it."""
     ob = beasts.make(name)
     beasts.posed(ob, moment)
+    beasts.lit(ob, name, 0.36)
     ob.matrix_world = m
-    for p in ob.data.polygons:
-        p.use_smooth = True
-    s = bpy.data.materials.new(name); s.use_nodes = True
-    nt = s.node_tree; n, l = nt.nodes, nt.links
-    n.clear()
-    col, rim, up, tint, light, thin, both, out = (n.new('ShaderNode' + k) for k in ('VertexColor', 'LayerWeight', 'Math', 'Mix', 'Emission', 'BsdfTransparent', 'MixShader', 'OutputMaterial'))
-    col.layer_name = 'Col'; rim.inputs['Blend'].default_value = 0.42
-    up.operation = 'MULTIPLY_ADD'; up.inputs[1].default_value, up.inputs[2].default_value = 2.4, 0.42
-    tint.data_type = 'RGBA'; tint.inputs['B'].default_value = (*(v ** 2.2 for v in rgb(BEASTS[name][3])), 1)
-    l.new(rim.outputs['Facing'], tint.inputs['Factor']); l.new(col.outputs['Color'], tint.inputs['A'])
-    l.new(tint.outputs['Result'], light.inputs['Color']); l.new(rim.outputs['Facing'], up.inputs[0]); l.new(up.outputs[0], light.inputs['Strength'])
-    both.inputs[0].default_value = 1.0  # what lies behind would show each part through the next
-    l.new(thin.outputs[0], both.inputs[1]); l.new(light.outputs[0], both.inputs[2]); l.new(both.outputs[0], out.inputs['Surface'])
-    ob.data.materials.clear(); ob.data.materials.append(s)
     return [ob]
 
 
@@ -104,7 +89,7 @@ def shoot(path, cam, size, samples, exposure, sky):
     bpy.ops.render.render(write_still=True)
 
 
-def picture(size=MENU, samples=64):
+def picture(size=MENU, samples=64, only=(0, 1, 2)):
     kit.clear()
     sc = bpy.context.scene
     PLAYER['now'] = '#dfe6f0'
@@ -118,7 +103,7 @@ def picture(size=MENU, samples=64):
     red = blade(('Phoenix', 'Saw', 'Flat'), RED, Matrix.Translation((-0.66, 0, 0.07)) @ kit.turn(6, lean, 0), 1)
     blue = blade(('Mammoth', 'Iron', 'Round'), BLUE, Matrix.Translation((0.66, 0.05, 0.07)) @ kit.turn(6, -lean, 0), -1)
     # Each one's front looks along -y: turned so that they face each other, and a little to the eye
-    bird = spirit('Phoenix', 1.9, Matrix.Translation((-0.84, 0.75, 0.86)) @ kit.turn(-8, 0, 40) @ kit.scale(0.70))
+    bird = spirit('Phoenix', 2.0, Matrix.Translation((-0.74, 0.75, 0.74)) @ kit.turn(-8, 0, 36) @ kit.scale(0.60))
     bull = spirit('Mammoth', 0.4, Matrix.Translation((0.86, 0.75, 0.70)) @ kit.turn(0, 0, -42) @ kit.scale(0.66))
     glows = [lamp((-1.0, 0.6, 1.9), (-0.6, 0, 0), 0.8, 60, (1, 0.42, 0.10)), lamp((1.0, 0.6, 1.9), (0.6, 0, 0), 0.8, 60, (0.35, 0.72, 1))]
     lamp((-2.2, -3.4, 4.2), (0, 0, 0.3), 1.6, 210, (1, 0.94, 0.86)); lamp((2.5, 4.5, 3.8), (0, 0, 0.2), 1.6, 170, (0.6, 0.78, 1)); lamp((0, -1, 7), (0, 0, 0), 2.5, 200, (1, 1, 1))
@@ -135,7 +120,7 @@ def picture(size=MENU, samples=64):
         v = world_to_camera_view(sc, cam, Vector(p))
         print(f'{n} at {(v.x - 0.5) * 330:.0f}, {(0.5 - v.y) * 330:.0f}', flush=True)
     layers = [back, bird + bull, red + blue]
-    for i in range(3):
+    for i in only:
         for j, k in enumerate(layers):
             for o in k: o.hide_render = j != i and not (i == 0 and j == 2)
         for o in red + blue: o.visible_camera = i == 2  # only their shadow on the floor
@@ -147,5 +132,5 @@ def picture(size=MENU, samples=64):
 if __name__ == '__main__':
     import time
     t = time.time()
-    picture(*((360, 12) if 'quick' in sys.argv else ()))
+    picture(*((360, 12) if 'quick' in sys.argv else (MENU, 64)), [int(a) for a in sys.argv[1:] if a.isdigit()] or (0, 1, 2))
     print(round(time.time() - t), 's')

@@ -1,14 +1,15 @@
 using System.Collections.Generic;
+using Foresight;
 using UnityEngine;
 
 namespace Claim.Sim
 {
     /// <summary>
     /// The whole game: two miners, their ships, the rocks and all the ore. No scene objects, no clock and no dice of its own, so the
-    /// same sticks always lead to the same game. That is what lets the joiner of an online game fly on by itself between two
-    /// messages from the host. What can be done with a cutter and a charge is in Dig.Tools.cs.
+    /// same sticks always lead to the same game. That is what lets the joiner of an online game fly on ahead of what they hear from
+    /// the host. What can be done with a cutter and a charge is in Dig.Tools.cs.
     /// </summary>
-    public sealed partial class Dig
+    public sealed partial class Dig : ITold<Event>
     {
         public const int MaxPieces = 40, MaxCharges = Rules.Out * 2;
         const float Dt = Rules.Frame;
@@ -20,9 +21,22 @@ namespace Claim.Sim
         public readonly Charge[] Charges = new Charge[MaxCharges];
         /// <summary>Of every vein: how many pieces are left, plus how far the next one is cut out. Below 0: seconds until it is full again.</summary>
         public float[] Left;
+        /// <summary>What has happened since somebody last cleared this.</summary>
         public readonly List<Event> Events = new List<Event>();
-        public int Tick, Winner = -1;
+        /// <summary>The same, for the line.</summary>
+        public const int Kept = 18;
+        public Moments<Event> Moments { get; } = new Moments<Event>(Kept);
+        public int Tick { get; set; }
+        public int Winner = -1;
         int dice;
+        /// <summary>
+        /// On a machine that isn't the host's: who plays there, or 2 if nobody does. How everything flies can be foreseen, and what
+        /// this player does and what goes by the clock. Not what comes of it for the other one, nor what the other one's hands do:
+        /// that waits for the host's word, and so does the end. -1: this is the host's.
+        /// </summary>
+        public int Led = -1;
+        /// <summary>Only the host can say what becomes of this player, or what they do.</summary>
+        bool Waits(int i) => Led >= 0 && Led != i;
 
         public bool Over => Winner >= 0;
         public float Time => Tick * Dt;
@@ -42,7 +56,7 @@ namespace Claim.Sim
                 M[i].Yaw = i == 0 ? 90f : -90f;
                 M[i].Held.Yaw = M[i].Yaw;
             }
-            for (int k = 0; k < MaxPieces; k++) Pieces[k] = new Piece { On = -1, By = -1, Into = -1 };
+            for (int k = 0; k < MaxPieces; k++) Pieces[k] = Piece.None;
         }
 
         // ---------------------------------------------------------------- little helpers
@@ -51,7 +65,12 @@ namespace Claim.Sim
         float Roll() { dice = (dice * 29 + 7919) % 1000003; return dice / 1000003f; }
         Vector3 Any() { var v = new Vector3(Roll() * 2f - 1f, Roll() * 2f - 1f, Roll() * 2f - 1f); return v.sqrMagnitude > 0.001f ? v.normalized : Vector3.up; }
 
-        void Say(Ev kind, int who, Vector3 at, int n = 0) => Events.Add(new Event { Kind = kind, Who = who, At = at, N = n });
+        void Say(Ev kind, int who, Vector3 at, int n = 0)
+        {
+            var e = new Event { Kind = kind, Who = who, At = at, N = n, When = Tick % Event.Round };
+            Events.Add(e);
+            Moments.Add(e);
+        }
 
         public static Vector3 Unit(Vector3 v, Vector3 otherwise) { float m = v.magnitude; return m > 1e-5f ? v / m : otherwise; }
 
@@ -141,7 +160,11 @@ namespace Claim.Sim
             {
                 ref var p = ref Pieces[k];
                 if (!p.There) continue;
-                if (p.Fuse > 0f && (p.Fuse -= Dt) <= 0f) { Shatter(k); continue; }
+                if (p.Fuse > 0f && (p.Fuse -= Dt) <= 0f)
+                {
+                    if (p.On < 0 || !Waits(p.On)) { Shatter(k); continue; }
+                    p.Fuse = 0.001f;
+                }
                 if (p.Into >= 0)
                 {
                     // Nothing stops it now
@@ -157,7 +180,7 @@ namespace Claim.Sim
                 if (p.On >= 0) continue;
 
                 p.Age += Dt;
-                if (p.Age > Rules.Litter && p.Kind != Ore.Nugget) { Lose(k); Say(Ev.Litter, 0, p.Pos, (int)p.Kind); continue; }
+                if (p.Age > Rules.Litter && p.Kind != Ore.Nugget) { Say(Ev.Litter, 0, p.Pos, (int)p.Kind); Lose(k); continue; }
                 // Straight to whoever has just cut it out
                 if (p.Home > 0f && p.By >= 0)
                 {
@@ -189,7 +212,7 @@ namespace Claim.Sim
             Say(Ev.Hooked, i, p.Pos, (int)p.Kind);
         }
 
-        void Lose(int k) { Pieces[k].There = false; Pieces[k].On = Pieces[k].Into = -1; }
+        void Lose(int k) { Pieces[k] = Piece.None; Unstick(Stuck.Piece, k); }
 
         int Spawn(Ore kind, Vector3 at, Vector3 vel, int by)
         {
@@ -326,7 +349,7 @@ namespace Claim.Sim
                     // Whoever boosts into the other knocks the ore off their line
                     for (int i = 0; i < 2; i++)
                     {
-                        if (!M[1 - i].Boosting || M[i].Safe > 0f) continue;
+                        if (!M[1 - i].Boosting || M[i].Safe > 0f || Led >= 0) continue;
                         Say(Ev.Ram, i, (M[0].Pos + M[1].Pos) * 0.5f);
                         Loosen(i, 0, 1 - i, Ev.Cut);
                         Hurt(i, 0.4f);
@@ -350,7 +373,7 @@ namespace Claim.Sim
                 m.Vel += away * (hard * Mathf.Min(1f, p.Mass / 2f)); p.Vel -= away * (hard * 0.7f);
                 Say(Ev.Wallop, i, p.Pos, (int)p.Kind);
                 Hurt(i, 0.22f + 0.22f * p.Mass);
-                if (p.Kind == Ore.Crystal && p.Fuse <= 0f) p.Fuse = 0.02f;
+                if (p.Kind == Ore.Crystal && p.Fuse <= 0f && !Waits(i)) p.Fuse = 0.02f;
             }
         }
 
@@ -360,7 +383,7 @@ namespace Claim.Sim
         void Loosen(int i, int from, int by, Ev why)
         {
             var m = M[i];
-            if (from < 0 || from >= m.Count) return;
+            if (from < 0 || from >= m.Count || Waits(i)) return;
             for (int k = from; k < m.Count; k++)
             {
                 ref var p = ref Pieces[m.Line[k]];
@@ -383,12 +406,14 @@ namespace Claim.Sim
             Pieces[k].On = -1;
         }
 
-        void Hurt(int i, float much)
+        /// <param name="cut">By a cutter: whether that stays on them is up to the other one's hands, or to where they really are.</param>
+        void Hurt(int i, float much, bool cut = false)
         {
             var m = M[i];
             if (m.Safe > 0f || !m.Awake || Over) return;
             m.Heat += much; m.Peace = Rules.CoolAfter;
             if (m.Heat < 1f) return;
+            if (Waits(i) || cut && Led >= 0) { m.Heat = 0.999f; return; }
             m.Heat = 1f; m.Dazed = Rules.DazedFor;
             Say(Ev.Dazed, i, m.Pos);
             Loosen(i, 0, 1 - i, Ev.Dropped);
@@ -422,7 +447,8 @@ namespace Claim.Sim
             var ship = Ships[p.Into];
             int s = p.Into, worth = p.Worth;
             bool trap = false;
-            for (int c = 0; c < MaxCharges; c++) if (Charges[c].State == Stuck.Piece && Charges[c].On == k) { trap = true; Charges[c].State = Stuck.Not; }
+            for (int c = 0; c < MaxCharges; c++) if (Charges[c].State == Stuck.Piece && Charges[c].On == k) trap = true;
+            if (trap && Waits(s)) return;
             Lose(k);
             if (trap) { Say(Ev.Booby, s, ship.Intake); Jam(s, true); return; }
             if (Over) return;
@@ -434,7 +460,7 @@ namespace Claim.Sim
         void Judge()
         {
             int a = Ships[0].Score, b = Ships[1].Score;
-            if (Over || Mathf.Max(a, b) < Rules.Goal || a == b) return;
+            if (Over || Led >= 0 || Mathf.Max(a, b) < Rules.Goal || a == b) return;
             Winner = a > b ? 0 : 1;
             Say(Ev.Won, Winner, Ships[Winner].Intake);
         }
@@ -442,6 +468,7 @@ namespace Claim.Sim
         /// <summary>A charge has gone off in an intake.</summary>
         void Jam(int s, bool inside)
         {
+            if (Waits(s)) return;
             var ship = Ships[s];
             ship.Jam = Rules.JamFor;
             Say(Ev.Jam, s, ship.Intake);
@@ -471,63 +498,46 @@ namespace Claim.Sim
                 if (Left[k] < 0f && (Left[k] += Dt) >= 0f) Left[k] = Rules.Stock[(int)Field.Veins[k].Kind];
         }
 
-        // ---------------------------------------------------------------- as numbers, to be sent
+        // ---------------------------------------------------------------- over the network
 
-        const int PieceSize = 9, ChargeSize = 8;
-        public int Size => 4 + Miner.Size * 2 + Ship.Size * 2 + MaxPieces * PieceSize + MaxCharges * ChargeSize + Left.Length;
+        readonly bool[] there = new bool[MaxPieces];
 
-        public void Save(float[] d, int at)
+        public void Sync(Tape t)
         {
-            d[at++] = Tick; d[at++] = Winner; d[at++] = dice; d[at++] = Field.Seed;
-            for (int i = 0; i < 2; i++) at = M[i].Save(d, at);
-            for (int i = 0; i < 2; i++) at = Ships[i].Save(d, at);
-            for (int k = 0; k < MaxPieces; k++, at += PieceSize)
+            int tick = Tick;
+            t.Do(ref tick); t.Do(ref Winner); t.Do(ref dice);
+            Tick = tick; Winner = Mathf.Clamp(Winner, -1, 1);
+            for (int i = 0; i < 2; i++) M[i].Sync(t);
+            for (int i = 0; i < 2; i++) Ships[i].Sync(t);
+            // Most of the time there is much less ore about than there could be
+            for (int k = 0; k < MaxPieces; k++) there[k] = Pieces[k].There;
+            t.Do(there);
+            for (int k = 0; k < MaxPieces; k++) if (there[k]) Pieces[k].Sync(t); else Pieces[k] = Piece.None;
+            for (int k = 0; k < MaxCharges; k++) Charges[k].Sync(t);
+            // And most veins are full
+            for (int k = 0; k < Left.Length; k++)
             {
-                var p = Pieces[k].There ? Pieces[k] : default;
-                d[at] = !p.There ? 0f : 1 + (int)p.Kind * 2 + (p.On + 1) * 8 + (p.By + 1) * 32 + (p.Into + 1) * 128;
-                d[at + 1] = p.Pos.x; d[at + 2] = p.Pos.y; d[at + 3] = p.Pos.z; d[at + 4] = p.Vel.x; d[at + 5] = p.Vel.y; d[at + 6] = p.Vel.z;
-                d[at + 7] = p.Age; d[at + 8] = p.Fuse > 0f ? -p.Fuse : p.Home;
+                if (k % 12 == 0) t.Open();
+                float stock = Rules.Stock[(int)Field.Veins[k].Kind], left = Left[k];
+                bool full = left == stock;
+                if (full) left = 0f;
+                t.Rare(ref full); t.Rare(ref left);
+                Left[k] = full ? stock : left;
+                if (k % 12 == 11 || k == Left.Length - 1) t.Close();
             }
-            for (int k = 0; k < MaxCharges; k++, at += ChargeSize)
+            Moments.Sync(t);
+            if (t.Writing) return;
+            // Whatever may have become of the word: nothing points at what isn't there
+            foreach (var m in M)
             {
-                var c = Charges[k].State != Stuck.Not ? Charges[k] : default;
-                d[at] = (int)c.State + c.Who * 8 + c.On * 16;
-                // Stuck fast it has no speed
-                d[at + 1] = c.Pos.x; d[at + 2] = c.Pos.y; d[at + 3] = c.Pos.z; d[at + 4] = c.Vel.x; d[at + 5] = c.Vel.y; d[at + 6] = c.Vel.z; d[at + 7] = c.Left;
+                int most = m.Target == Aim.Nothing ? 0 : m.Target == Aim.Rock ? Field.Rocks.Count : m.Target == Aim.Vein ? Left.Length : m.Target == Aim.Loose ? MaxPieces : m.Target == Aim.Line ? Rules.Most : m.Target == Aim.Charge ? MaxCharges : 2;
+                m.Which = Mathf.Clamp(m.Which, Mathf.Min(0, most - 1), most - 1);
             }
-            for (int k = 0; k < Left.Length; k++) d[at++] = Left[k];
-        }
-
-        /// <summary>The seed of a saved game, before it is loaded.</summary>
-        public static int SeedOf(float[] d, int at) => (int)d[at + 3];
-
-        /// <summary>The same back again. False if it can't be: of another field, or too short.</summary>
-        public bool Load(float[] d, int at)
-        {
-            if (d.Length < at + Size || SeedOf(d, at) != Field.Seed) return false;
-            Tick = (int)d[at++]; Winner = (int)d[at++]; dice = (int)d[at++]; at++;
-            for (int i = 0; i < 2; i++) at = M[i].Load(d, at);
-            for (int i = 0; i < 2; i++) at = Ships[i].Load(d, at);
-            for (int k = 0; k < MaxPieces; k++, at += PieceSize)
+            for (int k = 0; k < MaxCharges; k++)
             {
-                int n = (int)d[at];
-                float fuse = d[at + 8];
-                Pieces[k] = (n & 1) == 0 ? new Piece { On = -1, By = -1, Into = -1 } : new Piece
-                {
-                    There = true, Kind = (Ore)(n >> 1 & 3), On = Mathf.Min(1, (n >> 3 & 3) - 1), By = Mathf.Min(1, (n >> 5 & 3) - 1), Into = Mathf.Min(1, (n >> 7 & 3) - 1),
-                    Pos = new Vector3(d[at + 1], d[at + 2], d[at + 3]), Vel = new Vector3(d[at + 4], d[at + 5], d[at + 6]), Age = d[at + 7], Fuse = Mathf.Max(0f, -fuse), Home = Mathf.Max(0f, fuse),
-                };
+                ref var c = ref Charges[k];
+                c.On = Mathf.Clamp(c.On, 0, (c.State == Stuck.Rock ? Field.Rocks.Count : c.State == Stuck.Piece ? MaxPieces : 2) - 1);
             }
-            for (int k = 0; k < MaxCharges; k++, at += ChargeSize)
-            {
-                int n = (int)d[at];
-                var c = new Charge { State = (Stuck)Mathf.Min(n & 7, 5), Who = n >> 3 & 1, On = n >> 4, Pos = new Vector3(d[at + 1], d[at + 2], d[at + 3]), Vel = new Vector3(d[at + 4], d[at + 5], d[at + 6]), Left = d[at + 7] };
-                int most = c.State == Stuck.Rock ? Field.Rocks.Count : c.State == Stuck.Piece ? MaxPieces : 2;
-                c.On = Mathf.Clamp(c.On, 0, most - 1);
-                Charges[k] = c;
-            }
-            for (int k = 0; k < Left.Length; k++) Left[k] = d[at++];
-            return true;
         }
     }
 }

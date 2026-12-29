@@ -401,35 +401,35 @@ namespace Ends.Tests
         }
 
         [Test]
-        public void SavedAndLoadedItGoesOnTheSame()
+        public void WhatOnlyTheHostCanSayIsWaitedFor()
         {
-            var g = new Cleanup(11);
-            var one = new Brain(0.8f, 1); var two = new Brain(0.8f, 2);
-            var d = new float[Cleanup.Size + 3];
-            for (int n = 0; n < 50 * 60; n++)
+            // The second player's machine: the other one's strap doesn't get done, however long they are at it
+            var g = Empty();
+            g.Led = 1;
+            int slot = Home(g, 0);
+            Done(g, 1, 0, slot, false);
+            Stand(g, 0, slot);
+            Run(g, 5f, At(g, 0, slot, 1));
+            Assert.AreEqual(Work.Strap, g.C[0].Work);
+            Assert.IsFalse(g.T[0].Strapped); Assert.AreEqual(1, g.T[0].Owner);
+            // Their own does
+            Stand(g, 1, Home(g, 1));
+            g.C[0].Pos = Vector3.zero;
+            Done(g, 0, 1, Home(g, 1), false);
+            Run(g, 5f, null, At(g, 1, Home(g, 1), 1));
+            Assert.IsTrue(g.T[1].Strapped); Assert.AreEqual(1, g.T[1].Owner);
+            // A bag that hits hard dazes them, but not the other one
+            for (int i = 0; i < 2; i++)
             {
-                Stick a = one.Think(g, 0), b = two.Think(g, 1);
-                g.Step(a, b);
-                if (n % 211 != 0) continue;
-                g.Save(d, 3);
-                var h = new Cleanup(Cleanup.SeedOf(d, 3));
-                Assert.IsTrue(h.Load(d, 3));
-                for (int k = 0; k < 5; k++) { g.Events.Clear(); h.Events.Clear(); g.Step(a, b); h.Step(a, b); }
-                for (int i = 0; i < 2; i++)
-                {
-                    Assert.Less((g.C[i].Pos - h.C[i].Pos).magnitude, 0.0005f);
-                    Assert.AreEqual(g.C[i].Hand, h.C[i].Hand); Assert.AreEqual(g.C[i].Work, h.C[i].Work); Assert.AreEqual(g.C[i].Look.Slot, h.C[i].Look.Slot); Assert.AreEqual(g.C[i].Look.Thing, h.C[i].Look.Thing);
-                }
-                for (int k = 0; k < g.T.Length; k++)
-                {
-                    Assert.Less((g.T[k].Pos - h.T[k].Pos).magnitude, 0.001f, k.ToString()); Assert.Less(Quaternion.Angle(g.T[k].Rot, h.T[k].Rot), 0.5f);
-                    Assert.AreEqual(g.T[k].On, h.T[k].On); Assert.AreEqual(g.T[k].Owner, h.T[k].Owner); Assert.AreEqual(g.T[k].Strapped, h.T[k].Strapped);
-                }
-                Assert.AreEqual(g.Tick, h.Tick);
+                g = Empty();
+                g.Led = 1;
+                g.C[i].Pos = new Vector3(5f, 0f, 0f); g.C[1 - i].Pos = new Vector3(0f, 0f, 5f);
+                int bag = Station.FirstBag;
+                g.T[bag].Pos = new Vector3(3.5f, 0f, 0f); g.T[bag].Vel = new Vector3(4f, 0f, 0f);
+                Run(g, 0.5f);
+                Assert.AreEqual(i == 1, g.Events.Any(e => e.Kind == Ev.Dazed && e.Who == i));
+                Assert.Less(g.T[bag].Vel.x, 2f, "it bounces off either");
             }
-            Assert.IsFalse(new Cleanup(12).Load(d, 3), "that's another round");
-            d[40] = float.NaN;
-            Assert.IsFalse(g.Load(d, 3));
         }
 
         [Test]

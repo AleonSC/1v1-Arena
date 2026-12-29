@@ -1,6 +1,6 @@
 {
     "name": "Loops.Sim",
     "rootNamespace": "Loops.Sim",
-    "references": [],
+    "references": ["Foresight"],
     "autoReferenced": true
 }

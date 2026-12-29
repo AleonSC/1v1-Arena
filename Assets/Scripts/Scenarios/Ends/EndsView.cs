@@ -7,23 +7,31 @@ namespace Ends
     /// Everything you see of the game, on every machine: the station and what floats about in it, straps, lights and cables, the two
     /// astronauts, and Mission Control's round at the end. It only looks at the game and never changes it.
     /// </summary>
-    public sealed class EndsView
+    public sealed class EndsView : Foresight.IPicture<Cleanup>
     {
         /// <summary>Something that moves by steps, and is shown in between two of them.</summary>
         struct Mover
         {
-            Vector3 was, now, off;
+            Vector3 was, now;
             Quaternion wasTurn, nowTurn;
             bool there;
+            Foresight.Slip slip;
+            Foresight.Spin spin;
             public void Tick(Vector3 to, Quaternion turn)
             {
                 // It has only just come, or it is somewhere else all of a sudden
-                if (!there || (to - now).sqrMagnitude > 1f) { was = to; wasTurn = turn; off = Vector3.zero; } else { was = now; wasTurn = nowTurn; }
+                if (!there || (to - now).sqrMagnitude > 1f) { was = to; wasTurn = turn; } else { was = now; wasTurn = nowTurn; }
                 now = to; nowTurn = turn; there = true;
             }
-            public void Nudge(Vector3 by) { if (by.sqrMagnitude < 4f) off += by; }
-            public Vector3 At(float t, float dt) { off *= Mathf.Exp(-dt * 11f); return Vector3.LerpUnclamped(was, now, t) + off; }
-            public Quaternion Turn(float t) => Quaternion.Slerp(wasTurn, nowTurn, t);
+            /// <summary>Instead of that, for whoever isn't the host: their game goes back and forth between two pictures.</summary>
+            public void Follow(Vector3 from, Quaternion fromTurn, Vector3 to, Quaternion turn) { was = from; wasTurn = fromTurn; now = to; nowTurn = turn; there = true; }
+            public Vector3 At(float t) => Vector3.LerpUnclamped(was, now, t) + slip.By;
+            public Quaternion Turn(float t) => spin.By * Quaternion.Slerp(wasTurn, nowTurn, t);
+
+            // See Foresight.IPicture
+            public void Mark(Vector3 from, Quaternion fromTurn, Vector3 to, Quaternion turn, float t) { slip.Mark(Vector3.LerpUnclamped(from, to, t)); spin.Mark(Quaternion.Slerp(fromTurn, turn, t)); }
+            public void Settle(Vector3 from, Quaternion fromTurn, Vector3 to, Quaternion turn, float t) { slip.Settle(Vector3.LerpUnclamped(from, to, t), 3f); spin.Settle(Quaternion.Slerp(fromTurn, turn, t)); }
+            public void Fade(float left) { slip.Fade(left); spin.Fade(left); }
         }
 
         const int Things = Station.Things, Slots = Station.Slots, Most = Rules.Straps;
@@ -44,9 +52,10 @@ namespace Ends
         readonly Mover[] movers = new Mover[Things], heads = new Mover[2];
         readonly Vector3[] thingAt = new Vector3[Things];
         readonly float[] yawWas = new float[2], pitchWas = new float[2], yawNow = new float[2], pitchNow = new float[2], flash = new float[Slots];
+        readonly Vector2[] turned = new Vector2[2], faced = new Vector2[2]; // how far they still look elsewhere than the host says, and where that was
         Vector3 blown;
-        float clock, lamps = 1f, shake;
-        int seed = int.MinValue;
+        float clock, lamps = 1f, shake, idle;
+        int seed = int.MinValue, latest; // the last step that the cables know of
 
         /// <summary>Counts up from when each of these last happened to, or was done by, each player: for the HUD.</summary>
         public readonly float[] SinceAlarm = Old(), SinceDazed = Old(), SinceDeny = Old(), SinceTight = Old(), SinceStolen = Old();
@@ -111,7 +120,7 @@ namespace Ends
             if (seed != c.Seed) Deal(c);
             foreach (var since in counts) since[0] = since[1] = 99f;
             SinceBurn = 99f;
-            for (int i = 0; i < 2; i++) { crew[i].Jump(); eyes[i].Jump(); heads[i] = default; Lost[i] = 0; }
+            for (int i = 0; i < 2; i++) { crew[i].Jump(); eyes[i].Jump(); heads[i] = default; turned[i] = Vector2.zero; Lost[i] = 0; }
             for (int k = 0; k < Things; k++) movers[k] = default;
             foreach (var cable in cables) cable.Jump();
             foreach (var stamp in stamps) stamp.Show(false);
@@ -139,7 +148,6 @@ namespace Ends
         /// <summary>After every step of the game.</summary>
         public void Tick(Cleanup c)
         {
-            Vector3 pull = c.Burning && !c.Over ? c.Falls(c.Next) * Rules.Thrust : Vector3.zero;
             for (int i = 0; i < 2; i++)
             {
                 heads[i].Tick(c.C[i].Pos, Quaternion.identity);
@@ -147,11 +155,55 @@ namespace Ends
                 yawNow[i] = c.C[i].Yaw; pitchNow[i] = c.C[i].Pitch;
             }
             for (int k = 0; k < Things; k++) movers[k].Tick(c.T[k].Pos, c.T[k].Rot);
-            for (int k = 0; k < cables.Length; k++) cables[k].Tick(c.T[Station.FirstPlug + k].Pos, c.T[Station.FirstPlug + k].Rot, pull);
+            Swing(c);
         }
 
-        /// <summary>Joiner: the host's word on where the two are differed by this much from what was shown.</summary>
-        public void Corrected(Vector3 a, Vector3 b) { heads[0].Nudge(a); heads[1].Nudge(b); }
+        /// <summary>The cables, one step on.</summary>
+        void Swing(Cleanup c)
+        {
+            Vector3 pull = c.Burning && !c.Over ? c.Falls(c.Next) * Rules.Thrust : Vector3.zero;
+            for (int k = 0; k < cables.Length; k++) cables[k].Tick(c.T[Station.FirstPlug + k].Pos, c.T[Station.FirstPlug + k].Rot, pull);
+            latest = c.Tick;
+        }
+
+        /// <summary>Instead of that, for whoever isn't the host. dt: how long since the last picture.</summary>
+        public void Follow(Cleanup a, Cleanup b, float dt)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                heads[i].Follow(a.C[i].Pos, Quaternion.identity, b.C[i].Pos, Quaternion.identity);
+                yawWas[i] = a.C[i].Yaw; pitchWas[i] = a.C[i].Pitch;
+                yawNow[i] = b.C[i].Yaw; pitchNow[i] = b.C[i].Pitch;
+            }
+            for (int k = 0; k < Things; k++) movers[k].Follow(a.T[k].Pos, a.T[k].Rot, b.T[k].Pos, b.T[k].Rot);
+            // The cables only ever swing on: once for each new step, however often it is played, and before it starts by the clock
+            int steps = Mathf.Min(b.Tick - latest, 6);
+            if (b.Tick == 0 && (idle += dt) >= Rules.Frame) { idle %= Rules.Frame; steps = 1; }
+            for (; steps > 0; steps--) Swing(b);
+        }
+
+        // See Foresight.IPicture
+        static Vector2 Facing(Cleanup a, Cleanup b, int i, float t) => new Vector2(Mathf.LerpAngle(a.C[i].Yaw, b.C[i].Yaw, t), Mathf.Lerp(a.C[i].Pitch, b.C[i].Pitch, t));
+        void Foresight.IPicture<Cleanup>.Mark(Cleanup a, Cleanup b, float t)
+        {
+            for (int i = 0; i < 2; i++) { heads[i].Mark(a.C[i].Pos, Quaternion.identity, b.C[i].Pos, Quaternion.identity, t); faced[i] = Facing(a, b, i, t) + turned[i]; }
+            for (int k = 0; k < Things; k++) movers[k].Mark(a.T[k].Pos, a.T[k].Rot, b.T[k].Pos, b.T[k].Rot, t);
+        }
+        void Foresight.IPicture<Cleanup>.Settle(Cleanup a, Cleanup b, float t)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                heads[i].Settle(a.C[i].Pos, Quaternion.identity, b.C[i].Pos, Quaternion.identity, t);
+                var off = faced[i] - Facing(a, b, i, t);
+                turned[i] = new Vector2(Mathf.DeltaAngle(0f, off.x), off.y);
+            }
+            for (int k = 0; k < Things; k++) movers[k].Settle(a.T[k].Pos, a.T[k].Rot, b.T[k].Pos, b.T[k].Rot, t);
+        }
+        void Foresight.IPicture<Cleanup>.Fade(float left)
+        {
+            for (int i = 0; i < 2; i++) { heads[i].Fade(left); turned[i] *= left; }
+            for (int k = 0; k < Things; k++) movers[k].Fade(left);
+        }
 
         /// <summary>Something that happened just now.</summary>
         public void Happen(Cleanup c, Sim.Event e)
@@ -190,21 +242,22 @@ namespace Ends
             if (c.Warning > 0f && c.Warning < 0.3f) for (int i = 0; i < 2; i++) had[i] = c.Jobs(i);
 
             Light(c, dt);
+            float swung = Mathf.Clamp01(t + c.Tick - latest); // the cables may be a step further on
             for (int k = 0; k < Things; k++)
             {
                 Quaternion turn = movers[k].Turn(t);
-                things[k].SetPositionAndRotation(thingAt[k] = movers[k].At(t, 0f), turn);
+                things[k].SetPositionAndRotation(thingAt[k] = movers[k].At(t), turn);
                 bool seen = c.T[k].On >= 0 || !tour.Blocked(thingAt[k], Rules.Bulk[(int)c.T[k].Kind]);
                 if (things[k].gameObject.activeSelf != seen) things[k].gameObject.SetActive(seen);
-                if (k >= Station.FirstPlug && k < Station.FirstBag) cables[k - Station.FirstPlug].Draw(t, thingAt[k], turn);
+                if (k >= Station.FirstPlug && k < Station.FirstBag) cables[k - Station.FirstPlug].Draw(swung, thingAt[k], turn);
             }
             bool verdict = c.Over && c.Since >= c.Report.Verdict;
             for (int i = 0; i < 2; i++)
             {
                 // Whoever sits at this machine sees their own eyes move at once
                 bool own = hands[i].Own && !c.Over;
-                float yaw = own ? hands[i].Yaw : Mathf.LerpAngle(yawWas[i], yawNow[i], t), pitch = own ? hands[i].Pitch : Mathf.Lerp(pitchWas[i], pitchNow[i], t);
-                Vector3 at = heads[i].At(t, dt);
+                float yaw = own ? hands[i].Yaw : Mathf.LerpAngle(yawWas[i], yawNow[i], t) + turned[i].x, pitch = own ? hands[i].Pitch : Mathf.Lerp(pitchWas[i], pitchNow[i], t) + turned[i].y;
+                Vector3 at = heads[i].At(t);
                 int k = c.C[i].Hand;
                 if (verdict)
                 {

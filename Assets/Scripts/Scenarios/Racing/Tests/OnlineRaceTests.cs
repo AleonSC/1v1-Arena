@@ -30,7 +30,7 @@ namespace Racing.Tests
             {
                 Line = new Line<Moment>(Host, Hands, Joiner, Race.Dt, latency, jitter, hostFps, joinerFps)
                 {
-                    Step = bits => Host.Step(new[] { red.Drive(Host, Host.Cars[0], Race.Dt), Presses.Unpack(bits) }),
+                    Step = bits => Host.Step(new[] { red.Drive(Host, Host.Cars[0], Race.Dt), Presses.Unpack((int)bits) }),
                     Press = () => Presses.Pack(Press != null ? Press(Joiner.Race) : blue.Drive(Joiner.Race, Joiner.Race.Cars[1], (float)(1 / joinerFps))),
                 };
             }

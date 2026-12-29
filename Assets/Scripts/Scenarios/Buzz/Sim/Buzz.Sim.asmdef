@@ -1,6 +1,6 @@
 {
     "name": "Buzz.Sim",
     "rootNamespace": "Buzz.Sim",
-    "references": ["Hockey.Sim"],
+    "references": ["Foresight"],
     "autoReferenced": true
 }

@@ -1,7 +1,7 @@
 {
     "name": "Aces.Tests",
     "rootNamespace": "Aces.Tests",
-    "references": ["Aces.Sim"],
+    "references": ["Aces.Sim", "Foresight", "Foresight.Tests"],
     "includePlatforms": ["Editor"],
     "overrideReferences": true,
     "precompiledReferences": ["nunit.framework.dll"],

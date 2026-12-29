@@ -460,32 +460,19 @@ namespace Neon.Tests
         }
 
         [Test]
-        public void SentAcrossItIsTheSameGame()
-        {
-            Game a = new Game(5), b = new Game(5);
-            Brain x = new Brain(0.7f, 1), y = new Brain(0.7f, 2);
-            for (int n = 0; n < 900; n++) a.Step(x.Think(a, 0), y.Think(a, 1));
-            var d = new float[Game.Size + 3];
-            a.Save(d, 3);
-            Assert.IsTrue(b.Load(d, 3));
-            Assert.AreEqual(a.Tick, b.Tick);
-            for (int n = 0; n < 30; n++) { Stick p = x.Think(a, 0), q = y.Think(a, 1); a.Step(p, q); b.Step(p, q); }
-            for (int i = 0; i < 2; i++) { Assert.AreEqual(a.R[i].Pos, b.R[i].Pos); Assert.AreEqual(a.R[i].Act, b.R[i].Act); Assert.AreEqual(a.R[i].Lights, b.R[i].Lights); }
-            for (int k = 0; k < a.Balls.Length; k++) { Assert.AreEqual(a.Balls[k].Pos, b.Balls[k].Pos); Assert.AreEqual(a.Balls[k].State, b.Balls[k].State); }
-            d[40] = float.NaN;
-            Assert.IsFalse(b.Load(d, 3));
-        }
-
-        [Test]
-        public void WhoeverPlaysAheadDecidesNothing()
+        public void WhatOnlyTheHostCanSayIsWaitedFor()
         {
             var g = Bare();
-            g.Judge = false;
+            g.Led = 1;
             Incoming(g, Chest(g, 0), 0.2f);
             var all = Run(g, 0.4f);
             Assert.AreEqual(0, Count(all, Ev.Hit));
             Assert.AreEqual(Rules.Lights, g.R[0].Lights);
-            Assert.AreEqual(Rules.Seconds, g.Left);
+            Assert.IsTrue(g.Balls[0].Waits);
+            Assert.Less((g.Balls[0].Pos - Chest(g, 0)).magnitude, 0.8f, "it waits elsewhere");
+            g.Led = 0;
+            g.Balls[0].Waits = false;
+            Assert.AreEqual(1, Count(Run(g, 0.1f), Ev.Hit), "their own hits can be foreseen");
         }
     }
 }
