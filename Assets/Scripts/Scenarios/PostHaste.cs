@@ -27,6 +27,7 @@ public class PostHaste : Scenario
             ("Fake out", "The gold bar is your fake out meter. Hold the fake out button and enter two attack inputs. Your character will fake out your opponent with the first attack and immediately pivot to the second."),
             ("Test jabs", "Test your opponent's reflexes with jabs that don't do damage."),
         },
+        SticksLeft = true,
         SignSheet = "Posts/Signs", // Art/Posts/signs.py
         Signs = new[] { "Jab", "Kick", "Hook", "Uppercut", "Superman", "Clinch" },
         Controls = new[]
@@ -37,7 +38,7 @@ public class PostHaste : Scenario
             new Briefing.Binding("Block (multi-input)", "[W] [A] [S] [D]", ""),
             new Briefing.Binding("Block", "", "[Right stick]"),
             new Briefing.Binding("Dodge", "", "[Left stick]"),
-            new Briefing.Binding("Keyboard only: hold " + Controls.Say("Space") + " to turn blocks into dodges", "[Space]", ""),
+            new Briefing.Binding("Hold to turn blocks into dodges", "[Space]", ""),
             new Briefing.Binding("Fakeout (Hold)", "[Left Shift]", "[RT]"),
             new Briefing.Binding("Test jab: add a punch", "", "Hold [LT]"),
         },

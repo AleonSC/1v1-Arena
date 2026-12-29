@@ -219,12 +219,13 @@ public partial class GameManager
             moves = new Rect(r.x, r.yMax - high, r.width, high);
             r.height -= high + 12f;
         }
-        string now = $"{r} {me} {keys} {padTab}";
+        string now = $"{r} {me} {keys} {padTab} {info.SticksLeft}";
         foreach (var b in info.Controls) now += $"|{b.Action}|{b.Keys}|{b.Pad}|{b.Only}";
         if (now != laidOut)
         {
             laidOut = now;
             layout = keys;
+            sticksLeft = info.SticksLeft;
             ReadControls(info, me);
             if (padTab) PlacePadLabels(new Rect(r.x, r.y + 46f, r.width, r.height - 46f));
             else PlaceLabels(r);
@@ -658,7 +659,9 @@ public partial class GameManager
 
     static Vector2 OnPadBody(float x, float y) => new Vector2(padBody.x + x * padBody.width / 100f, padBody.y + y * padBody.width / 100f); // in hundredths of its width, from the top left
 
-    static bool OnLeft(string key) => key == "pad LT" || key == "pad LB" || key == "pad X" || key == "pad Left stick" || key == "pad D-pad up";
+    /// <summary>Briefing.SticksLeft of the game that is shown.</summary>
+    static bool sticksLeft;
+    static bool OnLeft(string key) => key == "pad LT" || key == "pad LB" || key == (sticksLeft ? "pad Right stick" : "pad X") || key == "pad Left stick" || key == "pad D-pad up";
 
     /// <summary>Where the line to a button starts, in hundredths of the gamepad's width. The lines of one side are all at another height.</summary>
     static Vector2 PadAnchor(string key)
@@ -667,7 +670,7 @@ public partial class GameManager
         {
             case "pad LT": return new Vector2(18f, -16.5f);
             case "pad LB": return new Vector2(16f, -4f);
-            case "pad X": return new Vector2(68.2f, 7.4f); // over the top of the left stick
+            case "pad X": return sticksLeft ? new Vector2(68.2f, 19f) : new Vector2(68.2f, 7.4f); // over the top of the left stick
             case "pad Left stick": return new Vector2(18f, 19f);
             case "pad D-pad up": return new Vector2(35.5f, 29.5f);
             case "pad RT": return new Vector2(82f, -16.5f);
@@ -675,9 +678,15 @@ public partial class GameManager
             case "pad Y": return new Vector2(78f, 10.7f);
             case "pad B": return new Vector2(86f, 19f);
             case "pad A": return new Vector2(78f, 27.3f);
-            default: return new Vector2(66f, 34.5f); // the right stick
+            default: return new Vector2(sticksLeft ? 62.5f : 66f, 34.5f); // the right stick
         }
     }
+
+    /// <summary>
+    /// Where it leaves for its label from there. With SticksLeft two of them go down first: X between A and the right stick, and
+    /// the right stick under the D-pad.
+    /// </summary>
+    static Vector2 PadExit(string key) => !sticksLeft ? PadAnchor(key) : key == "pad X" ? new Vector2(71.2f, 46f) : key == "pad Right stick" ? new Vector2(62.5f, 45.5f) : PadAnchor(key);
 
     /// <summary>The gamepad in the middle of this, as big as the labels on both sides of it let it be.</summary>
     static void PlacePadLabels(Rect padArea)
@@ -689,12 +698,12 @@ public partial class GameManager
         foreach (var label in onPad) { Measure(label); widest = Mathf.Max(widest, label.Size.x); }
         float wide = Mathf.Min(Mathf.Clamp(padArea.width - (widest + away) * 2f, 226f, 340f), padArea.height / tall);
         padBody = new Rect(padArea.center.x - wide / 2f, padArea.y + (padArea.height - wide * tall) / 2f + wide * PadTriggers, wide, wide * Pixel.PadHeight);
-        onPad.Sort((a, b) => PadAnchor(a.Keys[0]).y.CompareTo(PadAnchor(b.Keys[0]).y));
+        onPad.Sort((a, b) => PadExit(a.Keys[0]).y.CompareTo(PadExit(b.Keys[0]).y));
         for (int side = 0; side < 2; side++)
         {
             var labels = onPad.FindAll(l => OnLeft(l.Keys[0]) == (side == 0));
             float[] wanted = new float[labels.Count], heights = new float[labels.Count];
-            for (int i = 0; i < labels.Count; i++) { wanted[i] = OnPadBody(0f, PadAnchor(labels[i].Keys[0]).y).y; heights[i] = labels[i].Size.y; }
+            for (int i = 0; i < labels.Count; i++) { wanted[i] = OnPadBody(0f, PadExit(labels[i].Keys[0]).y).y; heights[i] = labels[i].Size.y; }
             var middles = Callouts.Stack(wanted, heights, padArea.y, padArea.yMax);
             for (int i = 0; i < labels.Count; i++)
             {
@@ -723,10 +732,17 @@ public partial class GameManager
         Pixel.PadBody(padBody, PadColor);
         foreach (var label in onPad)
         {
-            var anchor = PadAnchor(label.Keys[0]);
-            Vector2 from = OnPadBody(anchor.x, anchor.y), turn = new Vector2(label.Left, from.y), level = new Vector2(label.Left, label.Box.center.y);
+            Vector2 anchor = PadAnchor(label.Keys[0]), exit = PadExit(label.Keys[0]), from = OnPadBody(anchor.x, anchor.y);
+            if (exit != anchor)
+            {
+                // Sideways out of the button, and down past what is in the way
+                var side = new Vector2(OnPadBody(exit.x, 0f).x, from.y);
+                Lead(from, side, label.Color);
+                Lead(side, from = OnPadBody(exit.x, exit.y), label.Color);
+            }
+            Vector2 turn = new Vector2(label.Left, from.y), level = new Vector2(label.Left, label.Box.center.y);
             if (Mathf.Abs(level.y - turn.y) < label.Box.height / 2f - 7f) level.y = turn.y; // it gets there without a bend
-            if (label.Keys[0] == "pad X") Lead(OnPadBody(68.2f, 16f), from, label.Color);
+            if (label.Keys[0] == "pad X" && exit == anchor) Lead(OnPadBody(68.2f, 16f), from, label.Color);
             Lead(from, turn, label.Color);
             Lead(turn, level, label.Color);
             Lead(level, new Vector2(OnLeft(label.Keys[0]) ? label.Box.xMax : label.Box.x, level.y), label.Color);

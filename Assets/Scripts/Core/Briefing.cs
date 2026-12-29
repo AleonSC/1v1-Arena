@@ -22,6 +22,8 @@ public sealed class Briefing
     public string[] Signs = Array.Empty<string>();
     public string SignSheet = "";
     public Binding[] Controls = Array.Empty<Binding>();
+    /// <summary>On the picture of the gamepad: both sticks have their labels on the left, and X has its with the other buttons on the right.</summary>
+    public bool SticksLeft;
     /// <summary>
     /// What to press one after the other, for games where that isn't clear from Controls. Listed under the picture of the controls,
     /// for whichever of its tabs is open. Up to ten, with keys as in a Binding.
