@@ -9,7 +9,7 @@ through it, and how much deeper it's in their body, head or thighs than their ar
 """
 from soft import *
 import kid, people, trinkets
-from checks import kept, enclosed
+from checks import kept, enclosed, outwards
 from trinkets import NECKS, WRISTS, FITS
 from scipy.spatial import cKDTree
 from mathutils.bvhtree import BVHTree
@@ -24,15 +24,6 @@ def spots(src, *parts):
     for (p, mat), b in src.bins.items():
         if p in parts: at_ = sum(map(len, V)); F += [tuple(i + at_ for i in f) for f in b['f']]; V.append(np.array(b['v'])); w.append(weights(V[-1], src.calm.get(p, 0.0)))
     return np.concatenate(V), F, np.concatenate(w)
-
-
-def outwards(V, F, mid):
-    """How many faces look the wrong way. What isn't closed has to look away from `mid`, a function."""
-    bad = 0
-    for fs, open_, much in trinkets.pieces(V, F):
-        if open_: T = V[[(F[i][0], F[i][k], F[i][k + 1]) for i in fs for k in range(1, len(F[i]) - 1)]]; c = T.mean(1); much = np.einsum('ij,ij->i', np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), c - mid(c)).sum()
-        bad += len(fs) if much < 0 else 0
-    return bad
 
 
 def close(V, w, src, *parts):
