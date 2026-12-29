@@ -40,7 +40,7 @@ public class PostHaste : Scenario
             new Briefing.Binding("Dodge", "", "[Left stick]"),
             new Briefing.Binding("Hold to turn blocks into dodges", "[Space]", ""),
             new Briefing.Binding("Fakeout (Hold)", "[Left Shift]", "[RT]"),
-            new Briefing.Binding("Test jab (hold)", "", "[LT]"),
+            new Briefing.Binding("Test jab (Hold)", "", "[LT]"),
         },
         Moves = new[]
         {
