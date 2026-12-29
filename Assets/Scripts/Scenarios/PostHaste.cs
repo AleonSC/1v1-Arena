@@ -31,8 +31,8 @@ public class PostHaste : Scenario
         {
             new Briefing.Binding("Left punch, Right punch", "[Left] [Right]", "[X] [B]"),
             new Briefing.Binding("Clinch, or break free", "[Left] + [Right]", "Press [Right stick]"),
-            new Briefing.Binding("Hook, then punch", "[Up]", "[Y]"),
-            new Briefing.Binding("Kick, then punch", "[Down]", "[A]"),
+            new Briefing.Binding("Hook toggle", "[Up]", "[Y]"),
+            new Briefing.Binding("Kick toggle", "[Down]", "[A]"),
             new Briefing.Binding("Block", "[W] [A] [S] [D]", "[Right stick]"),
             new Briefing.Binding("Dodge", "", "[Left stick]"),
             new Briefing.Binding("Keyboard only: hold " + Controls.Say("Space") + " to turn blocks into dodges", "[Space]", ""),
