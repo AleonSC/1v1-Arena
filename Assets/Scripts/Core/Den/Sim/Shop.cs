@@ -10,13 +10,14 @@ namespace Den.Sim
     {
         public const int Pages = 2, Rows = 3, PerSpread = Pages * Rows;
 
-        /// <summary>Six to a spread, by name: three down the left page, then three down the right one. The pictures in Shop.png are in the same order. The furniture comes after that and the food last, since they have sheets of their own: Furniture.png and Snacks.png.</summary>
+        /// <summary>Six to a spread, by name: three down the left page, then three down the right one. The pictures in Shop.png are in the same order, and those of the fifth spread in Bling.png. The furniture comes after that and the food last, since they have sheets of their own too: Furniture.png and Snacks.png.</summary>
         public static readonly (string Title, string[] Names)[] Spreads =
         {
             ("Pants! Pants! Pants!", new[] { "Wide-Leg Jeans", "Pajama Pants", "Parachute Pants", "Camo Pants", "Leopard Pants", "Tie-Dye Shorts" }),
             ("Tops they'll talk about", new[] { "Tie-Dye Tee", "Ugly Sweater", "Pit Crew Jacket", "Camo Hoodie", "Satin Jacket", "Fake Fur Coat" }),
             ("Head to toe", new[] { "X-Ray Specs", "Googly Glasses", "Arrow Through the Head", "Cowboy Hat", "Checkerboard Slip-Ons", "Pink Light-Ups" }),
             ("Amazing! Astounding!", new[] { "Rocket Pack", "Vampire Cape", "Cow Controller", "Grape Hair Goo", "Cherry Hair Goo", "Neon Backpack" }),
+            ("Bling! Bling!", new[] { "Candy Necklace", "Giant Clock", "Flower Lei", "Calculator Watch", "Jelly Bracelets", "Spy Watch" }),
             ("A room of your own", Pieces(0)),
             ("Somewhere to put it all", Pieces(1)),
             ("Lights! Music! Neon!", Pieces(2)),

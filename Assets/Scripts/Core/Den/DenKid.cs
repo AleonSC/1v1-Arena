@@ -48,6 +48,7 @@ namespace Den
                 for (int i = 0; i < model.All.Count; i++)
                 {
                     var (part, made, r) = model.All[i];
+                    if (model == wear && Trinket(part)) continue; // see Fasten
                     var bent = DenSkin.Bend(r, Root, limbs);
                     if (bent == r) continue;
                     model.All[i] = (part, made, bent);
@@ -133,6 +134,9 @@ namespace Den
             Color sleeve = top.Cloth == "Varsity" ? DenLook.Rgb(0xF2EEE4) : Main(top);
             Put("Chest" + top.Model, Limb.Chest, Main(top), Second(top));
             if (top.Print > 0) Put("Print" + top.Model, Limb.Chest, Color.white, Color.white);
+            // Every necklace is there once for each kind of top, since it lies on it, and what's on a wrist for a bare one and over a cuff: see Art/Den/trinkets.py.
+            Item neck = Locker.Of(o, Wear.Neck), wrist = Locker.Of(o, Wear.Wrist);
+            if (neck.Model != null) Put("Neck" + neck.Model + top.Model, Limb.Chest, Main(neck), Second(neck));
             Put("Legs" + legs.Model, Limb.Hips, Main(legs), Second(legs));
             for (int side = 0; side < 2; side++)
             {
@@ -140,6 +144,7 @@ namespace Den
                 Limb On(Limb left) => left + side;
                 Put("Arm" + top.Model + s, On(Limb.ArmL), stub ? Main(top) : sleeve, stub ? Main(top) : Second(top));
                 Put((tee && loose == null ? "ArmSkin" : "Hand") + s, On(Limb.HandL), skin, skin); // all of a bare arm, or only what a sleeve leaves of it
+                if (wrist.Model != null && loose == null) Put("Wrist" + wrist.Model + (tee ? "" : "Cuff") + s, On(Limb.HandL), Main(wrist), Second(wrist)); // most are on their left one only, and there's no model for the other
                 if (!longLegs)
                 {
                     Put("LegSkin" + s, On(Limb.ShinL), skin, skin);
@@ -150,6 +155,7 @@ namespace Den
             }
             bright = shoes.Bright;
 
+            Fasten();
             Wearing(body, top, legs, shoes);
             Wearing(wear, null, null, null);
             foreach (var (part, made, r) in pad.All)
@@ -168,6 +174,23 @@ namespace Den
 
         /// <summary>What sits on top of hair is there once more for every style that stands up, called after both: see Art/Den/hats.py.</summary>
         string Fitted(string hat, string hair) => wear.All.Exists(p => p.part == hat + hair) ? hat + hair : hat;
+
+        static bool Trinket(string part) => part.StartsWith("Neck") || part.StartsWith("Wrist");
+
+        /// <summary>There are a great many of these, a few for every necklace and watch, and nobody wears more than one of each: so they're only made to bend once somebody puts them on.</summary>
+        void Fasten()
+        {
+            for (int i = 0; i < wear.All.Count; i++)
+            {
+                var (part, made, r) = wear.All[i];
+                if (r is SkinnedMeshRenderer || !Trinket(part) || !want.ContainsKey(part)) continue;
+                var bent = DenSkin.Bend(r, Root, limbs);
+                if (bent == r) continue;
+                wear.All[i] = (part, made, bent);
+                soft.Add((SkinnedMeshRenderer)bent);
+                if (made != "Glow" && shineBody != default) wear.Shine(bent, shineBody);
+            }
+        }
 
         void Wearing(DenModel model, Item top, Item legs, Item shoes)
         {
@@ -263,7 +286,7 @@ namespace Den
             for (int side = 0; bright && side < 2; side++) body.Glow(side == 0 ? "FootLightsL" : "FootLightsR", c.Pace > 0.2f ? (Mathf.Repeat(c.Steps / 1.02f + side * 0.5f, 1f) < 0.2f ? 4f : 0.5f) : 0.8f + 0.4f * Mathf.Sin(c.T * 2f + side * 3f));
         }
 
-        static bool OfArm(string part) => part.StartsWith("Arm") || part.StartsWith("Hand");
+        static bool OfArm(string part) => part.StartsWith("Arm") || part.StartsWith("Hand") || part.StartsWith("Wrist");
 
         /// <summary>
         /// For somebody whose own eyes the camera looks through: everything but their arms goes on this layer, which that camera leaves

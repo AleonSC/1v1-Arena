@@ -42,7 +42,7 @@ public partial class GameManager
     Entrance rehearsed;
 
     /// <summary>Whoever is at the wardrobe sees the entrance they're about to pick, again and again.</summary>
-    bool Rehearsing => InDen && shot == DenRoom.Shot.Wardrobe && (Wear)wearRow == Wear.Entrance;
+    bool Rehearsing => InDen && shot == DenRoom.Shot.Wardrobe && Picked == Wear.Entrance;
 
     void StepRehearsal(float dt)
     {
