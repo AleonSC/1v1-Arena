@@ -6,12 +6,12 @@ KRAFT, TAPE = '#a98250', '#d8c79a'
 
 
 def package():
-    """The contraband: whatever it is, it's wrapped in brown paper and fools nobody."""
+    """The contraband: whatever it is, it's wrapped in brown paper and fools nobody. All of it is 'Goods', which the shader prints in yellow."""
     p = Piece('Package'); p.part = 'Package'
-    p.bx((0, 0, 0), (0.150, 0.062, 0.100), 'Paper', worn(KRAFT, 0.12, 0.04), bevel=0.012, seg=2)
-    p.bx((0, 0, 0), (0.153, 0.065, 0.022), 'Paper', TAPE, bevel=0.006); p.bx((0.028, 0, 0), (0.022, 0.066, 0.103), 'Paper', TAPE, bevel=0.006)
-    say(p, 'TOTALLY', 0.020, (-0.028, 0.0330, 0.027), 'Plain', '#22242a', turn=(90, 0, 0), deep=0.001); say(p, 'FLOUR', 0.020, (-0.028, 0.0330, -0.027), 'Plain', '#22242a', turn=(90, 0, 0), deep=0.001)
-    say(p, 'NOT DRUGS', 0.019, (-0.020, 0.012, -0.0515), 'Plain', '#a02a24', deep=0.001)
+    p.bx((0, 0, 0), (0.150, 0.062, 0.100), 'Goods', worn(KRAFT, 0.12, 0.04), bevel=0.012, seg=2)
+    p.bx((0, 0, 0), (0.153, 0.065, 0.022), 'Goods', TAPE, bevel=0.006); p.bx((0.028, 0, 0), (0.022, 0.066, 0.103), 'Goods', TAPE, bevel=0.006)
+    say(p, 'TOTALLY', 0.020, (-0.028, 0.0330, 0.027), 'Goods', '#22242a', turn=(90, 0, 0), deep=0.001); say(p, 'FLOUR', 0.020, (-0.028, 0.0330, -0.027), 'Goods', '#22242a', turn=(90, 0, 0), deep=0.001)
+    say(p, 'NOT DRUGS', 0.019, (-0.020, 0.012, -0.0515), 'Goods', '#a02a24', deep=0.001)
     return light(p, reach=0.03, strong=0.4)
 
 
