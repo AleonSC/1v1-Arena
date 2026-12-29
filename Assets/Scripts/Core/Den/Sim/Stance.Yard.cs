@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Den.Sim
 {
     /// <summary>How somebody gets out of the way: feet planted and the body bent, or all of them somewhere else.</summary>
-    public enum Dodge { None, Plant, Dive, Slide, Flip, Hop }
+    public enum Dodge { None, Plant, Dive, Slide, Flip, Hop, Skid }
 
     /// <summary>
     /// What somebody is up to in the backyard (see Foam/Sim/Runner.cs, which fills this in): out of the way of foam darts, or behind the
@@ -24,6 +24,8 @@ namespace Den.Sim
         public float Low;
         /// <summary>1 when a dodge has just ended, and less and less while the knees come up again after it. Way still says which one it was.</summary>
         public float Landed;
+        /// <summary>That was a skid: they are low anyway, and nobody lands with a hand down after it.</summary>
+        public bool Skidded;
         /// <summary>How fast the legs go, 1 being a run, how far through a stride, and how far a foot gets in front of the hips in one, in metres: just so far that it stays where it is on the ground.</summary>
         public Vector2 Flow;
         public float Stride, Reach;
@@ -252,6 +254,37 @@ namespace Den.Sim
             return a;
         }
 
+        /// <summary>
+        /// Feet first to one side and all but flat on the grass: one leg stretched out ahead, the other one folded under it, and leaning
+        /// right back on the arm that trails behind. Their chest stays open to the darts. way: 1 is to their right.
+        /// </summary>
+        static Aim Skidded(float t, float u, float way)
+        {
+            float back = Ramp(0f, 0.18f, u), brake = Ramp(0.66f, 1f, u), rough = Mathf.Sin(t * 61f) * 0.004f * (1f - u);
+            var a = Stand(t);
+            a.Hips = V(0.02f, 0.125f + 0.05f * brake + rough, 0f); a.HipsTurn = Q.Euler(0f, 0f, 52f * back - 26f * brake) * Q.Euler(0f, 42f, 0f);
+            a.ChestTurn = Q.Euler(0f, 0f, 75f * back - 42f * brake) * Q.Euler(4f, 38f, 0f); a.HeadTurn = Q.Euler(0f, 0f, 46f * back - 32f * brake) * Q.Euler(4f, 10f, 0f);
+            // The one ahead slides on its heel, the other one on its shin
+            a.FootR = V(0.54f - 0.16f * brake, 0.075f + 0.5f * rough, 0.03f); a.FootTurnR = Q.Euler(0f, 66f, 0f) * Q.Euler(-40f + 26f * brake, 0f, 0f); a.KneeR = V(0.1f, 1f, 0.4f);
+            a.FootL = V(0.13f - 0.20f * brake, 0.06f, -0.07f); a.FootTurnL = Q.Euler(0f, 70f, 0f) * Q.Euler(64f - 30f * brake, 0f, 0f); a.KneeL = V(-0.1f, 0.12f, 1f);
+            a.HandL = V(-0.50f + 0.08f * brake, 0.055f, 0.03f); a.HandTurnL = Q.Euler(20f, 0f, -64f); a.ElbowL = V(-0.5f, 0.35f, -0.8f);
+            a.HandR = Vector3.Lerp(V(0.24f, 0.33f, 0.17f), V(0.20f, 0.42f, 0.22f), brake); a.HandTurnR = Q.Euler(-20f, 0f, 50f); a.ElbowR = V(0.6f, 0.5f, -0.5f);
+            return way < 0f ? Flipped(a) : a;
+        }
+
+        /// <summary>The same with left and right the other way round.</summary>
+        static Aim Flipped(in Aim a)
+        {
+            Vector3 P(Vector3 v) => new Vector3(-v.x, v.y, v.z);
+            Quaternion T(Quaternion q) => new Quaternion(q.x, -q.y, -q.z, q.w);
+            var h = a;
+            h.Hips = P(a.Hips); h.HandL = P(a.HandR); h.HandR = P(a.HandL); h.FootL = P(a.FootR); h.FootR = P(a.FootL);
+            h.ElbowL = P(a.ElbowR); h.ElbowR = P(a.ElbowL); h.KneeL = P(a.KneeR); h.KneeR = P(a.KneeL);
+            h.HipsTurn = T(a.HipsTurn); h.ChestTurn = T(a.ChestTurn); h.HeadTurn = T(a.HeadTurn);
+            h.HandTurnL = T(a.HandTurnR); h.HandTurnR = T(a.HandTurnL); h.FootTurnL = T(a.FootTurnR); h.FootTurnR = T(a.FootTurnL);
+            return h;
+        }
+
         /// <summary>How high they are in a jump, 0 to 1: up a moment after they pushed off, and down again just before it's over.</summary>
         static float Airborne(float u) { float air = Mathf.Clamp01((u - 0.08f) / 0.84f); return 4f * air * (1f - air); }
 
@@ -285,7 +318,7 @@ namespace Den.Sim
         /// <summary>Down on their feet, and it takes them a moment to be all the way up: after a dive the lowest, with a hand on the ground.</summary>
         static void Land(ref Aim a, in Dodger d, float k)
         {
-            bool dive = Mathf.Abs(d.Way.x) > 0f && Mathf.Abs(d.Way.x) >= Mathf.Abs(d.Way.y), slide = !dive && d.Way.y > 0f;
+            bool aside = Mathf.Abs(d.Way.x) > 0f && Mathf.Abs(d.Way.x) >= Mathf.Abs(d.Way.y), dive = aside && !d.Skidded, slide = d.Skidded || !aside && d.Way.y > 0f;
             float side = !dive ? 0f : d.Way.x < 0f ? -1f : 1f, deep = dive ? 0.185f : slide ? 0.10f : 0.145f;
             a.Hips += V(-0.045f * side, -deep, dive ? -0.02f : -0.03f) * k;
             a.HipsTurn = Q.Euler(12f * k, 0f, 6f * side * k) * a.HipsTurn;
@@ -469,6 +502,7 @@ namespace Den.Sim
                     case Dodge.Plant: a = Aim.Mix(a, Rooted(d), Ramp(0f, 0.09f, d.For)); break;
                     case Dodge.Dive: a = Aim.Mix(a, Dive(t, u, d.Way.x < 0f ? -1f : 1f), Lands(d.For, d.Lasts)); break;
                     case Dodge.Slide: a = Aim.Mix(a, Slid(t, u), Ramp(0f, 0.10f, d.For) * (1f - Ramp(d.Lasts - 0.17f, d.Lasts, d.For))); break;
+                    case Dodge.Skid: a = Aim.Mix(a, Skidded(t, u, d.Way.x < 0f ? -1f : 1f), Ramp(0f, 0.10f, d.For) * (1f - Ramp(d.Lasts - 0.17f, d.Lasts, d.For))); break;
                     case Dodge.Flip: a = Aim.Mix(Raised(a, 0.52f * Airborne(u)), Round(t, u, -1f, 0.52f), Lands(d.For, d.Lasts)); break;
                     case Dodge.Hop: a = Aim.Mix(Raised(a, 0.78f * Airborne(u)), Round(t, u, 1f, 0.78f), Lands(d.For, d.Lasts)); break;
                 }
@@ -516,7 +550,7 @@ namespace Den.Sim
             if (d.Cheer > 0f) a = Aim.Mix(a, Joy(t), d.Cheer);
 
             // Eyes on the other one, as far as the neck lets them, unless they are upside down or behind the sights
-            bool free = d.Now == Dodge.None || d.Now == Dodge.Plant || d.Now == Dodge.Slide;
+            bool free = d.Now == Dodge.None || d.Now == Dodge.Plant || d.Now == Dodge.Slide || d.Now == Dodge.Skid;
             if (free && d.Holds * d.Aiming < 0.5f)
             {
                 Vector3 waist = a.Hips + a.HipsTurn * V(0f, Frame.Waist, 0f), to = Quaternion.Inverse(a.HeadTurn) * (d.Eyes - (waist + a.ChestTurn * V(0f, Frame.Neck + 0.17f, 0f)));

@@ -147,7 +147,7 @@ public partial class GameManager
         bool grim = about == null && info.HardMode != "" && (paused != null ? game.Hard : dares[0] || dares[1] && !Bot.Active);
         DrawRules(new Rect(x, y + 18f, ruleWidth, bodyHeight - 18f), grim ? info.HardRules : info.Rules, grim);
         float left = x + ruleWidth + 62f;
-        DrawControls(new Rect(left, y + 18f, card.xMax - pad - left, bodyHeight - 18f), info);
+        DrawControls(new Rect(left, y + 18f, card.xMax - pad - left, bodyHeight - 18f), info, KeysFor(game.GetType(), info));
         return bar;
     }
 

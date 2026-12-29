@@ -100,7 +100,7 @@ namespace Fair
             return ahead;
         }
 
-        static string Key(int player, string first, string second, string pad) => Controls.OnPad(player) ? pad : Controls.SoloMachine || player == 0 ? first : second;
+        static string Key(int player, string first, string second, string pad) => Controls.OnPad(player) ? pad : Controls.Say(Controls.SoloMachine || player == 0 ? first : second);
 
         void Own(Game g, FairShow show, in Seen from, int whose, float w, float h, bool[] own, bool open, float ending)
         {

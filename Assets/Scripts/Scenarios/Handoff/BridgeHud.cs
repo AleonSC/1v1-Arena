@@ -76,7 +76,7 @@ namespace Bridge
         string Key(int p, int which)
         {
             if (Controls.OnPad(p)) return new[] { "LEFT", "RIGHT", "UP", "DOWN", "A" }[which];
-            return viewer == -1 && p == 1 ? new[] { "LEFT", "RIGHT", "UP", "DOWN", "ENTER" }[which] : new[] { "A", "D", "W", "S", "SPACE" }[which];
+            return Controls.Say((viewer == -1 && p == 1 ? new[] { "LEFT", "RIGHT", "UP", "DOWN", "ENTER" } : new[] { "A", "D", "W", "S", "SPACE" })[which]);
         }
 
         /// <summary>A key and what it does. Returns where the next one goes.</summary>

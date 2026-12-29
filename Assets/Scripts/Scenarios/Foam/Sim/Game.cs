@@ -377,8 +377,11 @@ namespace Foam.Sim
             r.Bead = 0f;
 
             bool can = r.Now == Dodge.None || r.Now == Dodge.Plant;
-            if (ducked && can) Tell(Ev.Duck, r.Who, 0, r.Root);
-            r.Low = Mathf.MoveTowards(r.Low, s.Duck && can ? 1f : 0f, s.Duck && can ? dt / Rules.DownFor : dt / Rules.UpFor);
+            // Down on the move to one side: they slide along on that. Out of it they stay down for as long as they hold it
+            if (ducked && r.Now == Dodge.None && !s.Lean && !pressed && Mathf.Abs(move.x) >= 0.5f && Mathf.Abs(move.x) >= Mathf.Abs(move.y) && r.SinceDodge > Rules.Again && r.Room(move.x, Rules.SkidRoom)) { Off(r, Dodge.Skid, move.normalized); can = false; }
+            else if (ducked && can) Tell(Ev.Duck, r.Who, 0, r.Root);
+            bool low = s.Duck && (can || r.Now == Dodge.Skid && r.T > Rules.SkidFor - Rules.DownFor);
+            r.Low = Mathf.MoveTowards(r.Low, low ? 1f : 0f, low ? dt / Rules.DownFor : dt / Rules.UpFor);
 
             // Asked for a little too early, it waits until it can
             r.Asked = Mathf.Max(0f, r.Asked - dt);
@@ -428,7 +431,7 @@ namespace Foam.Sim
 
         void Off(Runner r, Dodge how, Vector2 way)
         {
-            r.Now = how; r.T = 0f; r.Way = way;
+            r.Now = how; r.T = 0f; r.Way = way; r.Skidded = how == Dodge.Skid;
             Tell(Ev.Dodge, r.Who, (int)how, r.Root, r.Turn * new Vector3(way.x, 0f, way.y));
         }
 
@@ -469,7 +472,7 @@ namespace Foam.Sim
             var d = new Dodger
             {
                 T = Time + who * 1.7f, Now = r.Now, For = r.T, Lasts = Runner.Lasts(r.Now), Way = r.Way, Lean = r.Lean, Low = Q.Ease(r.Low), Flow = r.Flow, Stride = r.Stride, Reach = Runner.Reach(r.Flow.magnitude),
-                Landed = r.Dodging ? 0f : Mathf.Clamp01(1f - r.SinceDodge / Stance.LandFor),
+                Skidded = r.Skidded, Landed = r.Dodging ? 0f : Mathf.Clamp01(1f - r.SinceDodge / Stance.LandFor),
                 Yaw = r.Yaw + r.Shake.x, Pitch = r.Pitch + r.Shake.y, Sting = Mathf.Clamp01(1f - r.SinceHit / Rules.Sting), Side = r.Side,
                 Kick = Mathf.Pow(Mathf.Clamp01(1f - r.SinceShot / 0.16f), 2f), Rock = Mathf.Clamp01(r.Shake.y / 2.4f), Squeeze = r.Trigger > 0f ? Mathf.Clamp01(1f - r.Trigger / Rules.Squeeze) : Mathf.Clamp01(1f - r.SinceShot / 0.25f),
                 Eyes = r.Turn * (R[1 - who].Root + Vector3.up * 0.95f - r.Root),

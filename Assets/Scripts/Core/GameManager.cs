@@ -247,6 +247,7 @@ public partial class GameManager : MonoBehaviour
         // Host: the match also waits while Player 2 is disconnected.
         bool waitingForPeer = IsHost && !InDen && !NetSession.Instance.PeerConnected;
         UpdatePause(waitingForPeer);
+        UseKeys(); // after it has taken down what everybody was holding
         if (waitingForPeer) // they get to read the briefing when they're back
         {
             ready[1] = false;

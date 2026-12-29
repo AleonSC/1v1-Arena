@@ -105,7 +105,7 @@ namespace Robbery
             }
             News(v, mid);
 
-            string hold = mouse ? "HOLD CLICK" : "HOLD ENTER";
+            string hold = Controls.Say(mouse ? "HOLD CLICK" : "HOLD ENTER");
             if (s.Cutting >= 0) Work(mid, "CUTTING  ·  " + Museum.LootNames[s.Cutting], s.Cut[s.Cutting], Gold);
             else if (s.Forcing >= 0) Work(mid, "FORCING THE DOOR", s.Forced[s.Forcing], Green);
             else if (s.Reach >= 0) Prompt(mid, hold, "cut the glass  ·  " + Museum.LootNames[s.Reach] + "  $" + HeistSim.Worth(s.Reach) + "M");
@@ -133,10 +133,10 @@ namespace Robbery
             UI.Text(new Rect(x + 140f, top - 116f, 176f, 30f), s.Flashbangs == 0 ? "LAST CHANCE" : "FLASHBANGS", 18, s.Flashbangs == 0 ? Red : UI.Muted, TextAnchor.MiddleCenter, true, 1);
 
             Tools(v, right,
-                ("SLIDE", mouse ? "SPACE" : "R SHIFT", 1f - s.SlideWait / Rules.SlideWait, -1),
-                ("SMOKE", mouse ? "R" : "U", s.Smokes > 0 ? 1f : 0f, s.Smokes),
-                ("POWER", mouse ? "R CLICK" : "O", s.Blackout ? 1f : 0f, s.Blackout ? 1 : 0),
-                ("SNEAK", mouse ? "C" : "H", s.Duck > 0.5f && s.Slide <= 0f ? 1f : 0.999f, -1));
+                ("SLIDE", Controls.Say(mouse ? "SPACE" : "R SHIFT"), 1f - s.SlideWait / Rules.SlideWait, -1),
+                ("SMOKE", Controls.Say(mouse ? "R" : "U"), s.Smokes > 0 ? 1f : 0f, s.Smokes),
+                ("POWER", Controls.Say(mouse ? "R CLICK" : "O"), s.Blackout ? 1f : 0f, s.Blackout ? 1 : 0),
+                ("SNEAK", Controls.Say(mouse ? "C" : "H"), s.Duck > 0.5f && s.Slide <= 0f ? 1f : 0.999f, -1));
         }
 
         static bool AtExit(HeistState s)
@@ -167,7 +167,7 @@ namespace Robbery
                 Dot(mid);
                 float near = (s.At - s.GuardAt).magnitude;
                 if (s.DartWait <= 0f && s.Dazed <= 0f) { UI.Fill(new Rect(mid.x - 26f, mid.y - 1f, 14f, 2f), new Color(1f, 1f, 1f, 0.45f)); UI.Fill(new Rect(mid.x + 12f, mid.y - 1f, 14f, 2f), new Color(1f, 1f, 1f, 0.45f)); }
-                if (near < Rules.FireGrabReach && s.Dazed <= 0f && Mathf.Abs(Mathf.DeltaAngle(s.GuardYaw, HeistSim.Bearing(s.At - s.GuardAt))) < 50f && s.Safe <= 0f) Prompt(mid, mouse ? "CLICK" : "ENTER", "grab them");
+                if (near < Rules.FireGrabReach && s.Dazed <= 0f && Mathf.Abs(Mathf.DeltaAngle(s.GuardYaw, HeistSim.Bearing(s.At - s.GuardAt))) < 50f && s.Safe <= 0f) Prompt(mid, Controls.Say(mouse ? "CLICK" : "ENTER"), "grab them");
             }
             Lockdown(s, v, "LOCKDOWN  ·  STOP THEM");
             if (s.Locked) Exits(s, v, cam, s.GuardAt, false);
@@ -186,10 +186,10 @@ namespace Robbery
             UI.Text(new Rect(take, top - 92f, 220f, 30f), "STOLEN", 20, UI.Muted, TextAnchor.MiddleLeft, true, 1);
             UI.Text(new Rect(take, top - 68f, 240f, 52f), "$" + s.Worth + "M / " + Rules.Need, 42, s.Worth >= Rules.Need ? Red : Color.white, TextAnchor.MiddleLeft, true, 2);
             Tools(v, right,
-                ("DART", mouse ? "CLICK" : "ENTER", 1f - s.DartWait / Rules.DartWait, -1),
-                ("LUNGE", mouse ? "SPACE" : "R SHIFT", 1f - s.LungeWait / Rules.LungeWait, -1),
-                ("GRILLES", mouse ? "R" : "U", s.Dark > 0f ? 0f : 1f - s.LockWait / Rules.LockWait, -1),
-                ("SCREENS", mouse ? "R CLICK" : "O", s.Dark > 0f ? 0f : 1f, -1));
+                ("DART", Controls.Say(mouse ? "CLICK" : "ENTER"), 1f - s.DartWait / Rules.DartWait, -1),
+                ("LUNGE", Controls.Say(mouse ? "SPACE" : "R SHIFT"), 1f - s.LungeWait / Rules.LungeWait, -1),
+                ("GRILLES", Controls.Say(mouse ? "R" : "U"), s.Dark > 0f ? 0f : 1f - s.LockWait / Rules.LockWait, -1),
+                ("SCREENS", Controls.Say(mouse ? "R CLICK" : "O"), s.Dark > 0f ? 0f : 1f, -1));
         }
 
         /// <summary>Looking through a security camera.</summary>
@@ -202,7 +202,7 @@ namespace Robbery
             UI.Text(new Rect(v.x + 80f, 164f, 700f, 40f), $"CAM {s.Screen + 1}  ·  {Museum.RoomNames[Museum.Watchers[s.Screen].Room]}", 30, Color.white, TextAnchor.MiddleLeft, true, 1);
             if (Time.unscaledTime % 1f < 0.6f) UI.Circle(new Vector2(v.xMax - 176f, 184f), 9f, Red);
             UI.Text(new Rect(v.xMax - 160f, 164f, 90f, 40f), "LIVE", 26, Color.white, TextAnchor.MiddleLeft, true, 1);
-            UI.Text(new Rect(v.x, UI.H - 340f, v.width, 34f), (mouse ? "CLICK next camera  ·  R" : "ENTER next camera  ·  U") + " drop the grilles round this room  ·  turn it with your view", 22, UI.Muted, TextAnchor.MiddleCenter, true, 1);
+            UI.Text(new Rect(v.x, UI.H - 340f, v.width, 34f), (Controls.Say(mouse ? "CLICK next camera  ·  R" : "ENTER next camera  ·  U")) + " drop the grilles round this room  ·  turn it with your view", 22, UI.Muted, TextAnchor.MiddleCenter, true, 1);
             if (!HeistState.Has(s.InView, s.Screen)) return;
             var cam = view.Guard.Cam;
             Vector3 low = cam.WorldToViewportPoint(HeistSim.Up(s.At, 0f)), high = cam.WorldToViewportPoint(HeistSim.Up(s.At, s.Tall + 0.1f));

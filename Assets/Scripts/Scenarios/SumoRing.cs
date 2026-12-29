@@ -555,10 +555,11 @@ public class SumoRing : Scenario
     static string How(int p, SumoGrapple.Move move, Vector2 axis)
     {
         bool pad = Controls.OnPad(p), first = Controls.SoloMachine || p == 0;
-        if (move == SumoGrapple.Move.Yank) return "tap " + (pad ? "A" : first ? "SPACE" : "ENTER");
+        if (move == SumoGrapple.Move.Yank) return "tap " + (pad ? "A" : Controls.Say(first ? "SPACE" : "ENTER"));
         var way = p == 0 ? axis : -axis;
         int i = Mathf.Abs(way.x) >= Mathf.Abs(way.y) ? way.x < 0f ? 0 : 1 : way.y > 0f ? 2 : 3;
-        return "hold " + (pad || !first ? new[] { "LEFT", "RIGHT", "UP", "DOWN" } : new[] { "A", "D", "W", "S" })[i];
+        string key = (pad || !first ? new[] { "LEFT", "RIGHT", "UP", "DOWN" } : new[] { "A", "D", "W", "S" })[i];
+        return "hold " + (pad ? key : Controls.Say(key));
     }
 
     // ---------------------------------------------------------------- Bot
