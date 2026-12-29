@@ -15,10 +15,14 @@ namespace Gap
         {
             public Vector3 At, Going;
             public float Yaw, Pitch, Pace, Wind, Reel, Best;
+            /// <summary>What everything in their hands weighs.</summary>
+            public float Heft;
             public float SinceShove = 9f, SinceThrow = 9f, SinceGrab = 9f, SinceTape = 9f;
             public bool Grounded, Fallen, Relieved, CanTape;
-            /// <summary>What they hold and what they could take hold of, by slot, or -1.</summary>
+            /// <summary>What they hold, and what they could take hold of or, with full hands, tape to it. By slot, or -1.</summary>
             public int Held = -1, Near = -1;
+            /// <summary>Where what they hold would lie if they let go.</summary>
+            public Plan Plan;
             public Hold Hold;
             public int End = 1, Tape, Rock = -1;
             public Vector3 Eye => At + new Vector3(0f, Rules.Eye, 0f);
@@ -29,7 +33,7 @@ namespace Gap
         /// <summary>A strip of tape: on which thing, where on it, which way it faces, and how near to ripping.</summary>
         public struct Strip { public int On; public Vector3 Own, Out; public float Strain; }
 
-        public const int MostStrips = 16;
+        public const int MostStrips = 24;
         /// <summary>Kind of an empty slot.</summary>
         public const byte None = 63;
 
@@ -64,11 +68,11 @@ namespace Gap
             {
                 var h = s.Haulers[i];
                 var m = Men[i];
-                m.At = h.At; m.Going = h.Going; m.Yaw = h.Yaw; m.Pitch = h.Pitch; m.Pace = h.Pace; m.Wind = h.Wind; m.Reel = h.Reel; m.Best = h.Best;
+                m.At = h.At; m.Going = h.Going; m.Yaw = h.Yaw; m.Pitch = h.Pitch; m.Pace = h.Pace; m.Wind = h.Wind; m.Reel = h.Reel; m.Best = h.Best; m.Heft = h.Heft; m.Plan = h.Plan;
                 m.SinceShove = h.SinceShove; m.SinceThrow = h.SinceThrow; m.SinceGrab = h.SinceGrab; m.SinceTape = h.SinceTape;
                 m.Grounded = h.Grounded; m.Fallen = h.Fallen; m.Relieved = h.Relieved; m.Hold = h.Hold; m.End = h.End; m.Tape = h.Tape; m.Rock = h.Rock;
                 m.Held = s.SlotOf(h.Held);
-                m.Near = s.Outcome == 0 ? s.SlotOf(s.InReach(i)) : -1;
+                m.Near = s.Outcome != 0 ? -1 : s.SlotOf(h.Held == null ? s.InReach(i) : h.Tape > 0 ? s.TapeTo(i) : null);
                 m.CanTape = s.Outcome == 0 && h.Tape > 0 && s.CanTape(i);
             }
             s.Moments.CopyTo(Moments, 0);
@@ -155,12 +159,13 @@ namespace Gap
             foreach (var m in Men)
             {
                 Pass(ref m.At); Pass(ref m.Going); Pass(ref m.Yaw); Pass(ref m.Pitch); Pass(ref m.Pace); Pass(ref m.Wind); Pass(ref m.Reel); Pass(ref m.Best);
+                Pass(ref m.Heft); Pass(ref m.Plan.Near); Pass(ref m.Plan.Far);
                 Pass(ref m.SinceShove); Pass(ref m.SinceThrow); Pass(ref m.SinceGrab); Pass(ref m.SinceTape);
                 Pass(ref m.Held); Pass(ref m.Near);
-                int bits = (m.Grounded ? 1 : 0) | (m.Fallen ? 2 : 0) | (m.Relieved ? 4 : 0) | (m.CanTape ? 8 : 0) | (int)m.Hold << 4 | (m.End > 0 ? 64 : 0) | m.Tape << 7 | m.Rock + 1 << 11;
+                int bits = (m.Grounded ? 1 : 0) | (m.Fallen ? 2 : 0) | (m.Relieved ? 4 : 0) | (m.CanTape ? 8 : 0) | (int)m.Hold << 4 | (m.End > 0 ? 64 : 0) | m.Tape << 7 | m.Rock + 1 << 11 | (int)m.Plan.How << 14;
                 Pass(ref bits);
                 m.Grounded = (bits & 1) != 0; m.Fallen = (bits & 2) != 0; m.Relieved = (bits & 4) != 0; m.CanTape = (bits & 8) != 0;
-                m.Hold = (Hold)(bits >> 4 & 3); m.End = (bits & 64) != 0 ? 1 : -1; m.Tape = bits >> 7 & 15; m.Rock = (bits >> 11) - 1;
+                m.Hold = (Hold)(bits >> 4 & 3); m.End = (bits & 64) != 0 ? 1 : -1; m.Tape = bits >> 7 & 15; m.Rock = (bits >> 11 & 7) - 1; m.Plan.How = (Laid)(bits >> 14 & 3);
             }
             Pass(ref MomentCount);
             for (int i = 0; i < Moments.Length; i++)

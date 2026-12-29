@@ -236,7 +236,7 @@ namespace Gap
             var carried = s.Load(who);
             stride += m.Pace * dt;
             amp = Mathf.Lerp(amp, m.Grounded && m.Free ? Mathf.Clamp01(m.Pace / Rules.Walk) : 0f, quick(9f));
-            load = Mathf.Lerp(load, carried == null ? 0f : Mathf.Clamp01(carried.Mass / 60f), quick(6f));
+            load = Mathf.Lerp(load, carried == null ? 0f : Mathf.Clamp01(Mathf.Max(carried.Mass, m.Heft) / 60f), quick(6f));
             wind = Mathf.Lerp(wind, m.Wind, quick(14f));
             fall = Mathf.Lerp(fall, m.Fallen ? 1f : 0f, m.Fallen ? quick(2.5f) : 1f);
             // Over the canyon it's hard to look anywhere but down.
