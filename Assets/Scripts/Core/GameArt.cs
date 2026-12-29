@@ -99,7 +99,7 @@ public static class GameArt
         { typeof(EyeSpy), new Entry { Tagline = "Same list, two pairs of eyes", Draw = Searchers, Start = 0.5f } }, // printed by the game's own press
         { typeof(SoldSeparately), new Entry { Tagline = "Ten darts each. No batteries", Draw = Shootout, Start = 0.55f } }, // and this
         { typeof(Pushover), new Entry { Tagline = "Coins do the shoving", Draw = Teetering, Start = 0.35f } }, // drawn by its own shaders
-        { typeof(Again), new Entry { Tagline = "Forty seconds. Nine tries. All of you", Draw = Selves, Start = 0.5f } }, // drawn by its own shaders
+        { typeof(Again), new Entry { Tagline = "25 seconds. Nine tries. All of you", Draw = Selves, Start = 0.5f } }, // drawn by its own shaders
         { typeof(PostHaste), new Entry { Tagline = "Two old masters, four wet posts", Draw = Masters, Start = 1.35f } }, // painted by its own shaders
         { typeof(PopEm), new Entry { Tagline = "You brought guns to a dart game", Draw = Poppers, Start = 0.6f } }, // drawn with its own shaders
         { typeof(MixedSignals), new Entry { Tagline = "Everything has its slot. Until it doesn't", Draw = Sorters, Start = 0.5f } }, // drawn by its own shaders

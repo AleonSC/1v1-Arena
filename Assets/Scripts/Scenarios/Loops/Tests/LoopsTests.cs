@@ -396,8 +396,8 @@ namespace Loops.Tests
                 var guide = new Guide();
                 while (!v.Over)
                 {
-                    var s = v.Time < 3f ? Nothing : Obey(v, guide, who);
-                    s.Move *= 0.6f;
+                    var s = v.Time < 2f ? Nothing : Obey(v, guide, who);
+                    s.Move *= 0.7f;
                     v.Step(who == 0 ? s : Nothing, who == 1 ? s : Nothing); v.Events.Clear();
                     guide.Watch(v);
                 }
