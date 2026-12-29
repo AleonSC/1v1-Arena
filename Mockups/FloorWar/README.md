@@ -18,7 +18,7 @@ Yellow: the three spots to hold.
 
 ```
 pip install bpy==5.3.1 numpy scipy pillow     # and the .NET 8 SDK
-./run.sh          # all of them, about ten minutes; ./run.sh .5 for a quick look
+./run.sh          # all of them, about a quarter of an hour; ./run.sh .5 for a quick look
 ```
 
 `maps.py` has the four designs, `play.py` the battles (in the game's own `Sim`), `rooms.py` the rooms, `shots.py` the camera, `sheet.py` the finished pictures.
