@@ -264,7 +264,7 @@ public partial class GameManager
 
     // ---- what it looks like
 
-    static Texture2D shopSheet, snackSheet;
+    static Texture2D shopSheet, snackSheet, blingSheet;
     static readonly Color Newsprint = Pixel.Hue(0xf6efde), Newsink = Pixel.Hue(0x2a2320), Faded = Pixel.Hue(0x7b7060), Marker = Pixel.Hue(0xd02a22), Header = Pixel.Hue(0x24508c);
 
     /// <summary>Part of Shop.png, in its pixels from the top left. base.py has the same places.</summary>
@@ -278,15 +278,26 @@ public partial class GameManager
         GUI.color = old;
     }
 
-    /// <summary>The photo of something in the catalogue: 340 pixels, six in a row, or three for food.</summary>
+    /// <summary>How many photos there was room for in Shop.png. Those of what's to wear after that are in Bling.png.</summary>
+    const int Printed = 24;
+
+    /// <summary>The photo of something in the catalogue: 340 pixels, six in a row, or three for food and jewellery, which have sheets of their own.</summary>
     static void Photo(Rect r, int number, Food food, float alpha)
     {
-        if (food == Food.None && number >= Catalogue.Homely) { FurniturePhoto(r, number - Catalogue.Homely, alpha); return; }
-        if (food == Food.None) { Print(r, number % 6 * 340f, number / 6 * 340f, 340f, 340f, alpha); return; }
-        if (snackSheet == null) snackSheet = Resources.Load<Texture2D>("Den/Snacks");
-        if (snackSheet == null) return;
-        int i = (int)food - 1;
-        GUI.DrawTextureWithTexCoords(r, snackSheet, new Rect((i % 3 * 340f + 1.5f) / 1020f, 1f - (i / 3 * 340f + 338.5f) / 680f, 337f / 1020f, 337f / 680f));
+        if (food != Food.None) OneOfSix(r, ref snackSheet, "Den/Snacks", (int)food - 1, 1f);
+        else if (number >= Catalogue.Homely) FurniturePhoto(r, number - Catalogue.Homely, alpha);
+        else if (number >= Printed) OneOfSix(r, ref blingSheet, "Den/Bling", number - Printed, alpha);
+        else Print(r, number % 6 * 340f, number / 6 * 340f, 340f, 340f, alpha);
+    }
+
+    static void OneOfSix(Rect r, ref Texture2D sheet, string file, int i, float alpha)
+    {
+        if (sheet == null) sheet = Resources.Load<Texture2D>(file);
+        if (sheet == null) return;
+        var old = GUI.color;
+        GUI.color = new Color(1f, 1f, 1f, alpha * old.a);
+        GUI.DrawTextureWithTexCoords(r, sheet, new Rect((i % 3 * 340f + 1.5f) / 1020f, 1f - (i / 3 * 340f + 338.5f) / 680f, 337f / 1020f, 337f / 680f));
+        GUI.color = old;
     }
 
     static void PrintTurned(Rect r, float turn, float x, float y, float wide, float high)

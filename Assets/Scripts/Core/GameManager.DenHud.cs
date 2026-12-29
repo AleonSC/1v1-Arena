@@ -358,7 +358,8 @@ public partial class GameManager
 
     // ------------------------------------------------------------------ the wardrobe
 
-    int dresser, wearRow;
+    int dresser, wearRow; // the second is a place in Locker.Shown
+    Wear Picked => Locker.Shown[wearRow];
     Outfit trying;       // what they've got on while they look: it may have something they haven't won yet
     float wearHeld;
     bool ownedOnly;      // the wardrobe passes over what isn't theirs yet
@@ -397,7 +398,7 @@ public partial class GameManager
         int way = (Controls.LocalHeld(who, Controls.Right) ? 1 : 0) - (Controls.LocalHeld(who, Controls.Left) ? 1 : 0);
         if (Controls.LocalPressed(who, Controls.Right) || Controls.LocalPressed(who, Controls.Left)) { wearHeld = 0.4f; Try(way); }
         else if (way != 0 && (wearHeld -= Time.unscaledDeltaTime) <= 0f) { wearHeld = 0.13f; Try(way); }
-        party.Guests[p].Spin = (Wear)wearRow == Wear.Back ? 150f : 14f * Mathf.Sin(Time.unscaledTime * 0.8f);
+        party.Guests[p].Spin = Picked == Wear.Back ? 150f : (Picked == Wear.Wrist ? 40f : 0f) + 14f * Mathf.Sin(Time.unscaledTime * 0.8f); // a watch is on their left
     }
 
     void WearRow(int row)
@@ -417,7 +418,7 @@ public partial class GameManager
     void Try(int way)
     {
         if (way == 0) return;
-        var wear = (Wear)wearRow;
+        var wear = Picked;
         var all = Locker.All(wear);
         var of = profiles[Slot(dresser)];
         trying[wear] = Locker.Step(wear, trying[wear], way, of.Record, ownedOnly);
@@ -434,7 +435,7 @@ public partial class GameManager
 
     void DrawWardrobe(float w, float h)
     {
-        const float rowHeight = 62f;
+        const float rowHeight = 52f;
         if (Rehearsing) DrawRehearsal(w, h);
         var of = profiles[Slot(dresser)];
         var r = new Rect(56, h / 2 - 471, 700, 942);
@@ -447,12 +448,12 @@ public partial class GameManager
 
         for (int i = 0; i < Outfit.Parts; i++)
         {
-            var wear = (Wear)i;
+            var wear = Locker.Shown[i];
             var row = new Rect(r.x + 20, r.y + 96 + i * rowHeight, r.width - 40, rowHeight - 6);
             bool on = i == wearRow;
             if (UI.Hit(new Rect(row.x, row.y, 210, row.height), out _) && !on) WearRow(i);
             if (on) Pixel.Plate(new Rect(row.x, row.y, row.width, row.height - 4), Pixel.Night, false);
-            UI.Pixels(new Rect(row.x + 14, row.y, 200, row.height), Locker.Titles[i], 37, on ? Pixel.Gold : Pixel.Mist, TextAnchor.MiddleLeft);
+            UI.Pixels(new Rect(row.x + 14, row.y, 200, row.height), Locker.Titles[(int)wear], 37, on ? Pixel.Gold : Pixel.Mist, TextAnchor.MiddleLeft);
             var item = Locker.Of(trying, wear);
             bool mine = of.Record.Has(item);
             if (UI.Hit(new Rect(row.x + 215, row.y, 52, row.height), out _)) { if (!on) WearRow(i); Try(-1); }
@@ -465,9 +466,9 @@ public partial class GameManager
 
         // What it takes to get what they're trying on.
         var foot = new Rect(r.x + 20, r.y + 96 + Outfit.Parts * rowHeight + 2, r.width - 40, 76);
-        var chosen = Locker.Of(trying, (Wear)wearRow);
+        var chosen = Locker.Of(trying, Picked);
         UI.Fill(foot, UI.Alpha(Pixel.Ink, 0.45f));
-        if ((Wear)wearRow == Wear.Entrance) UI.Pixels(foot, Entrances.About(trying.Comes), 34, Pixel.Mist);
+        if (Picked == Wear.Entrance) UI.Pixels(foot, Entrances.About(trying.Comes), 34, Pixel.Mist);
         else if (of.Record.Has(chosen))
             UI.Pixels(foot, chosen.Need == Need.Free ? "Everybody has this one" : chosen.Need == Need.Buy ? "Bought: " + Catalogue.Money(chosen.Price) + " in the catalogue" : "Won: " + Locker.Ask(chosen, GameByName), 34, Pixel.Mist);
         else if (chosen.Need == Need.Buy)

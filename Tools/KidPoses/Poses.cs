@@ -275,7 +275,7 @@ static class Poses
         File.WriteAllText(Path.Combine(work, "masks.json"), "{" + string.Join(",\n", masks) + "}");
         File.WriteAllText(Path.Combine(work, "shapes.json"), "{" + string.Join(",\n", Mask.All.Select(m => "\"" + m.Model + "\":[" + string.Join(",", Ways(800).Select(w => List(w.x, w.y, w.z, m.Out(Mask.Middle, w)))) + "]")) + "}");
         File.WriteAllText(Path.Combine(work, "items.json"), Items());
-        File.WriteAllText(Path.Combine(work, "shop.json"), "[" + string.Join(",\n", Enumerable.Range(0, Catalogue.Count).Where(i => Catalogue.Snack(Catalogue.Name(i)) == Food.None).Select(ForSale)) + "]");
+        File.WriteAllText(Path.Combine(work, "shop.json"), "[" + string.Join(",\n", Enumerable.Range(0, Catalogue.Count).Where(i => Catalogue.Find(Catalogue.Name(i), out _, out _)).Select(ForSale)) + "]");
         File.WriteAllText(Path.Combine(work, "rest.json"), "[" + string.Join(",", Enumerable.Range(0, Rig.Count).Select(i => Spot(Rig.RestAt[i], Rig.RestTurn[i]))) + "]");
         if (args.Contains("layout")) File.WriteAllText(Path.Combine(work, "..", "layout.json"), Floor.Json()); // what Unity's menu does
         if (args.Contains("layout")) File.WriteAllText(Path.Combine(work, "..", "tracks.json"), Course.Json());

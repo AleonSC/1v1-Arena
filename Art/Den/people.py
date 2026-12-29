@@ -6,7 +6,8 @@ from props import Console
 
 POSES = json.load(open(os.path.join(WORK, 'poses.json')))
 ITEMS = json.load(open(os.path.join(WORK, 'items.json'))); MASKS = json.load(open(os.path.join(WORK, 'masks.json')))  # the poses that a mask changes
-SLOTS = 'Hat Face Hair Dye Top Legs Shoes Back Pad Skin'.split()
+SLOTS = 'Hat Face Hair Dye Top Legs Shoes Back Pad Skin Neck Wrist'.split()
+BOTH = ('Sweatband',)  # on both wrists
 COVER = ('Cap', 'Beanie', 'Bucket', 'Propeller', 'ChefHat', 'SpaceHelmet', 'PirateHat', 'WizardHat', 'Viking', 'TopHat', 'Fedora', 'Cowboy')
 UNDER = {'Curtains': 'Bowl', 'Spikes': 'Buzz', 'Afro': 'Buzz', 'HiTop': 'Buzz', 'Buns': 'Long', 'Ponytail': 'Long', 'Balding': 'Buzz', 'Mullet': 'Long', 'Curls': 'Buzz', 'Updo': 'Long', 'Knots': 'Long', 'Clips': 'Long', 'Swoop': 'Bowl', 'Gelled': 'Buzz'}
 STRAPS = ('Backpack', 'Board', 'Axe', 'Briefcase', 'Cub', 'Cape', 'Rocket')  # these have a part more, which bends
@@ -29,6 +30,9 @@ def parts(o):
     if back in STRAPS: out[back + 'Strap'] = out[back]
     top, legs = it['Top'], it['Legs']; long = legs['model'] != 'Short'; out['Chest' + top['model']] = ('Chest', top['paint'], top['trim']); out['Legs' + legs['model']] = ('Hips', legs['paint'], legs['trim'])
     if top['print']: out['Print' + top['model']] = ('Chest', 'ffffff', 'ffffff')
+    if it['Neck']['model']: out['Neck' + it['Neck']['model'] + top['model']] = ('Chest', it['Neck']['paint'], it['Neck']['trim'])
+    if it['Wrist']['model'] and not o.get('Loose'):
+        for side in 'LR' if it['Wrist']['model'] in BOTH else 'L': out['Wrist' + it['Wrist']['model'] + ('' if top['model'] == 'Tee' else 'Cuff') + side] = ('Hand' + side, it['Wrist']['paint'], it['Wrist']['trim'])
     for side in 'LR':
         out['Arm' + top['model'] + side] = ('Arm' + side, 'f2eee4' if top['cloth'] == 'Varsity' else top['paint'], top['trim'])
         out[('ArmSkin' if top['model'] == 'Tee' and not o.get('Loose') else 'Hand') + side] = ('Hand' + side, skin_, skin_); out['Foot' + side] = ('Foot' + side, it['Shoes']['paint'], it['Shoes']['trim'])
