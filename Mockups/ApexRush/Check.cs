@@ -49,6 +49,7 @@ static class Check
         var air = new float[count];
         var top = new float[count];
         var lanes = new int[count];
+        var last = new float[count];
         Parallel.For(0, count, k =>
         {
             var race = new Race(track, 1f, k + 1);
@@ -56,7 +57,7 @@ static class Check
             var idle = new CarInput[Race.Players];
             string wrong = "";
             var used = new HashSet<int>();
-            while (race.Time < 300 && race.Cars.Any(c => c.finishTime < 0))
+            while (race.Time < 240 && race.Cars.Any(c => c.finishTime < 0))
             {
                 race.Step(idle);
                 foreach (var c in race.Cars)
@@ -73,8 +74,9 @@ static class Check
             stuck[k] = wrong + (late > 0 ? $" {late} never finished" : "");
             laps[k] = race.Cars.Where(c => c.finishTime > 0).Select(c => c.finishTime).DefaultIfEmpty(0).Min();
             lanes[k] = used.Count;
+            last[k] = race.Time;
         });
         string bad = string.Join(";", stuck.Where(s => s != ""));
-        return $"winner's race {laps.Min():F0}-{laps.Max():F0} s, in the air {air.Average():F1} s, top {top.Max():F0} km/h, roads used {lanes.Min()}, {(bad == "" ? "every car finished every race" : bad)}";
+        return $"winner's race {laps.Min():F0}-{laps.Max():F0} s, in the air {air.Average():F1} s, top {top.Max():F0} km/h, last car home by {last.Max():F0} s of the game's 240, roads used {string.Join(" ", lanes)}, {(bad == "" ? "every car finished every race" : bad)}";
     }
 }

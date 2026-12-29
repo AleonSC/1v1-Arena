@@ -13,8 +13,8 @@ Yellow line: the start. Yellow triangles: jumps. Coloured roads: the side lanes.
 | `3-red-mesa` | Hot afternoon | A desert strip: motels, diners, a canyon with drawings of light; teal and pink walls | 5.2 km, long straights, most air | CULVERT, THE ARCH, SLOT | 153-162 s |
 | `4-high-orbit` | First light at the edge of the Earth | Space motels, sails, a glowing grid in the road; violet and mint walls | 4.0 km, crosses over itself | AIRLOCK, SOLAR SAIL, CARGO BAY | 116-129 s |
 
-- The roads are real: the game's own track code builds them, and its bots raced each one 8 times. Every car finished every race, inside the 240 s limit.
-- In High Orbit's test races the bots used only three of the four roads.
+- The roads are real: the game's own track code builds them, and its bots raced each one 8 times. Every car finished every race inside the game's 240 s. Switchback comes closest: its last car came home at up to 222 s.
+- In 7 of High Orbit's 8 races the bots left one of the four roads unused.
 - The pictures are drawn outside Unity, with the game's cars and its shaders carried over. The cars in them are placed by hand.
 
 ```
