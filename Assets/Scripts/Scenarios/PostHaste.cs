@@ -23,7 +23,7 @@ public class PostHaste : Scenario
             ("Reading moves", "Pay attention to the flashing move indicators and dodge or block accordingly."),
             ("Block", "Push towards the direction of the attack to block it. Blocking takes minor damage."),
             ("Dodge", "Push away from the direction of an attack to dodge it. Some attacks can only be dodged with specific movements."),
-            ("Counter", "Hit right after a dodge or an aimed block to hurt more. Punch right after you block a kick: leg catch."),
+            ("Counter", "Hit right after a dodge or an aimed block to hurt more. Block a kick, then punch on the side it came from: leg catch."),
             ("Fake out", "The gold bar is your fake out meter. Hold the fake out button and enter two attack inputs. Your character will fake out your opponent with the first attack and immediately pivot to the second."),
             ("Test jabs", "Test your opponent's reflexes with jabs that don't do damage."),
         },
