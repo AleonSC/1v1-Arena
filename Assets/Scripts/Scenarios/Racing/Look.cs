@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using Racing.Procedural;
+using Racing.Sim;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -39,20 +41,35 @@ namespace Racing
         readonly Material[] shared = new Material[(int)Surface.Count];
         readonly Shader glow, car, wormhole;
 
-        public Look(Vector2 streets)
+        // The lamps round the circuit, and the ones nearest to whatever was last asked about. As many as in ApexArt.cginc.
+        const int MostLamps = 20;
+        static readonly int LampAtId = Shader.PropertyToID("_ApexLampAt"), LampColorId = Shader.PropertyToID("_ApexLampColor"), LampCountId = Shader.PropertyToID("_ApexLampCount");
+        readonly List<(Vector3 at, float reach, Color color)> lamps;
+        readonly Vector4[] lampAt = new Vector4[MostLamps], lampColor = new Vector4[MostLamps];
+        readonly float[] lampFar = new float[MostLamps];
+        readonly MaterialPropertyBlock lit = new MaterialPropertyBlock();
+
+        public Look(Track track, World world)
         {
+            lamps = world.Lamps;
             glow = Resources.Load<Shader>("ApexGlow");
             car = Resources.Load<Shader>("ApexCar");
             wormhole = Resources.Load<Shader>("ApexWormhole");
             Shader.SetGlobalTexture("_ApexNoise", NoiseMap);
 
-            Shader tower = Resources.Load<Shader>("ApexTower");
             shared[(int)Surface.Road] = new Material(Resources.Load<Shader>("ApexRoad"));
             shared[(int)Surface.Solid] = new Material(Resources.Load<Shader>("ApexSurface"));
-            shared[(int)Surface.Tower] = new Material(tower);
-            Material ground = shared[(int)Surface.Streets] = new Material(tower);
-            ground.SetFloat(KindId, 1);
-            ground.SetVector("_Grid", new Vector4(streets.x, streets.y, CityMesh.Cell, 0));
+            if (track.Which == Layout.City)
+            {
+                Shader tower = Resources.Load<Shader>("ApexTower");
+                Vector2 streets = CityMesh.Corner(track);
+                shared[(int)Surface.Tower] = new Material(tower);
+                Material ground = shared[(int)Surface.Streets] = new Material(tower);
+                ground.SetFloat(KindId, 1);
+                ground.SetVector("_Grid", new Vector4(streets.x, streets.y, CityMesh.Cell, 0));
+            }
+            else shared[(int)Surface.Land] = new Material(Resources.Load<Shader>("ApexLand"));
+            if (track.Which == Layout.Harbour) shared[(int)Surface.Water] = new Material(Resources.Load<Shader>("ApexSea"));
             shared[(int)Surface.Flare] = Glow(Shine.Flare, new Color(1.6f, 1.6f, 1.6f));
             shared[(int)Surface.Pad] = Glow(Shine.Pad, new Color(0.03f, 1.5f, 0.95f));
             shared[(int)Surface.Beam] = Glow(Shine.Beam, new Color(1f, 1f, 1f));
@@ -146,12 +163,59 @@ namespace Racing
             return r;
         }
 
-        /// <summary>Part of the world, with the material its surface calls for.</summary>
+        /// <summary>The material of a surface, or null where there is none of it.</summary>
+        public Material Of(Surface surface) => shared[(int)surface];
+
+        /// <summary>Part of the world, with the material its surface calls for, and the lamps near it.</summary>
         public void Spawn(Piece piece, Transform parent)
         {
             bool light = piece.surface == Surface.Flare || piece.surface == Surface.Pad || piece.surface == Surface.Beam;
-            Renderer r = Spawn(piece.name, Upload(piece.name, piece.mesh), parent, shared[(int)piece.surface], !light && piece.surface != Surface.Streets);
+            Renderer r = Spawn(piece.name, Upload(piece.name, piece.mesh), parent, shared[(int)piece.surface], !light && piece.surface != Surface.Streets && piece.surface != Surface.Water);
             r.receiveShadows = !light;
+            if (lamps.Count == 0 || light || piece.surface == Surface.Water) return;
+            int n = Nearest(r.bounds);
+            if (n == 0) return;
+            lit.SetVectorArray(LampAtId, lampAt);
+            lit.SetVectorArray(LampColorId, lampColor);
+            lit.SetFloat(LampCountId, n);
+            r.SetPropertyBlock(lit);
+        }
+
+        /// <summary>Lights something that moves with the lamps near it.</summary>
+        public void Lamps(Material m, Bounds where)
+        {
+            if (lamps.Count == 0) return;
+            int n = Nearest(where);
+            m.SetFloat(LampCountId, n);
+            if (n == 0) return;
+            m.SetVectorArray(LampAtId, lampAt);
+            m.SetVectorArray(LampColorId, lampColor);
+        }
+
+        /// <summary>Finds the lamps that reach into a box, those it is deepest in the light of first. Returns how many there are.</summary>
+        int Nearest(Bounds box)
+        {
+            int n = 0;
+            foreach (var lamp in lamps)
+            {
+                float far = Mathf.Sqrt(box.SqrDistance(lamp.at)) / lamp.reach;
+                if (far >= 1) continue;
+                far -= lamp.reach * 0.0001f; // the bigger first
+                int i = n;
+                while (i > 0 && lampFar[i - 1] > far) i--;
+                if (i == MostLamps) continue;
+                if (n < MostLamps) n++;
+                for (int k = n - 1; k > i; k--)
+                {
+                    lampFar[k] = lampFar[k - 1];
+                    lampAt[k] = lampAt[k - 1];
+                    lampColor[k] = lampColor[k - 1];
+                }
+                lampFar[i] = far;
+                lampAt[i] = new Vector4(lamp.at.x, lamp.at.y, lamp.at.z, lamp.reach);
+                lampColor[i] = new Vector4(lamp.color.r, lamp.color.g, lamp.color.b, 0);
+            }
+            return n;
         }
     }
 }
