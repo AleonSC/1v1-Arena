@@ -814,12 +814,13 @@ Vs bot / online: 1 to 0 and Z X C V B pick a tool, W A S D and the wheel move th
 - Hit the king, or knock his castle out from under him. For the last 90 seconds gold comes in twice as fast and weapons reload quicker.
 
 **Apex Rush:** three laps, first of you two over the line wins. The other six cars are traffic.
+Each race is on one of five tracks at random, never the same one twice in a row: Neon City (dusk), Breakwater (a harbour in a midnight storm), Switchback (a mountain pass at sunrise), Red Mesa (a desert strip on a hot afternoon) or High Orbit (space, first light).
 P1: W A S D drive, Space drift, Left Shift boost, E power-up, Q (or the mouse wheel) next power-up, F phase. P2: Arrows, Enter drift, Right Shift boost, Right Ctrl (or /) power-up, Comma (or numpad 2) next power-up, Period (or numpad 1) phase. Gamepad: stick, RT / LT pedals, LB or B drift, A or RB boost, X power-up, right stick left / right to scroll through them, Y phase. M: music on/off.
 - **Power-ups:** drive through a box. You can store three, and scroll to the one you want to use. With all three full, a box tops up your boost instead. Whoever is behind gets more turbos, rockets and wormholes, whoever is ahead more shields and mines.
   Wormhole: a portal opens in front of you, you shoot down a tunnel at 1200 km/h, and come out of another just ahead of your rival, or of the next car if your rival is behind.
   Turbo: two seconds flat out. Shield: seven seconds, stops one hit and wins every shove. Rocket: chases your rival, or the next car. Mine: dropped behind you. Pulse: kills the engine of everyone near, and sets off rockets and mines.
 - **Phase glitch:** glitch out of existence for a second and a half. Rockets, mines, pulses and cars go straight through you, but so do the boxes, and walls still count. You always have it; it takes 15 seconds to recharge.
-- **Side lanes:** follow the signs where the road splits. The Underpass (right) is a tunnel, the Skyway (left) goes over the top with a jump half way, the Alley (right) squeezes between the houses. All three are narrow, about as quick as the main road, and have more boxes.
+- **Side lanes:** follow the signs where the road splits. Every track has three: a tunnel, a high road with a jump half way, and one that squeezes through (in the city the Underpass, the Skyway and the Alley). All of them are narrow, about as quick as the main road, and have more boxes.
 - Nothing triggers a spin. Every push acts on the car as it happens, and its tyres hold, slide or let go depending on how hard and where. A brush is a wiggle, a lean on the tail is a slide, a ram sends it round. Whoever does the ramming keeps their nose straight.
 - Sliding? Steer the way the car is travelling and wait for the tyres to bite.
 - Drifting: steer and hold drift to throw the tail out. The car keeps its angle and follows the bend; steer into it for a tighter line, away from it for a wider one. The longer the drift, the bigger the slingshot when you let go: blue, gold, then pink. A wall or a hard shove costs you the charge.
@@ -1323,9 +1324,11 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Spray/` — Spray Rush: `SprayMap.cs` (random rooftops), `SprayRunner.cs` (parkour movement), `SprayPlayer.cs` (view, spray can), `SprayNav.cs` + `SprayBot.cs` (bot)
 - `Scenarios/Duel/` — shared by Sniper Showdown and Archery Duel: `WalkGraph.cs` (where bots can walk), `WalkingDecoy.cs` (the wandering decoys), `Figure.cs` (the jointed people)
 - `Scenarios/Racing/` — Apex Rush. `Sim/` is the race itself (no scene objects, 120 steps a second): `Car.cs` (tyres, contact), `Drift.cs`, `Race.cs`
-  (rules, collisions), `Items.cs` and `Wormholes.cs` (power-ups), `Driver.cs` (AI), `Track.cs` and `Fork.cs` (side lanes), `Online.cs` (the race on the joiner's machine). `RaceView.cs` draws a `RaceState`,
-  which comes from the simulation or, for spectators, from the network. `Procedural/` generates models, textures, sounds and music; the light is in
+  (rules, collisions), `Items.cs` and `Wormholes.cs` (power-ups), `Driver.cs` (AI), `Layout.cs` (the five tracks), `Track.cs` and `Fork.cs` (side lanes), `Online.cs` (the race on the joiner's machine). `RaceView.cs` draws a `RaceState`,
+  which comes from the simulation or, for spectators, from the network. `Procedural/` generates models, textures, sounds and music, and `Procedural/Worlds/` what stands around each track; the light is in
   `Resources/Apex*.shader`. `SoundBank.cs` makes the sounds in the background, `RaceAudio.cs` mixes them. Tested in `Tests/`.
+- `Tools/ApexPress/` — draws any moment of a race on any track without Unity, with the game's own models and shaders: `node press.js 1 1280 720 0 5 20` is Breakwater after 5 and 20 seconds. The top of `press.js` says what it needs
+- `Mockups/ApexRush/` — the pictures the four newer tracks were picked from
 - `Scenarios/Fighting/` — Square Up, brought over from the [Fighting-Game](https://github.com/AleonSC/Fighting-Game) repository: `Moves.cs` (every pose and move), `Sim.cs` (rules, no Unity code), `Cpu.cs` (bot), `View.cs`, `Motion.cs` and `Shapes.cs` (drawing), `Stage.cs` (camera, health bars)
 - `Scenarios/Saber/` — Saber Duel: `SaberMoves.cs` (every attack in numbers), `SaberSim.cs` (rules, no scene objects), `SaberBot.cs`, `SaberPose.cs` (how each move looks), `Duelist.cs` (feet, arms, blade),
   `SaberRig.cs` (moves the Blender models), `SaberCloth.cs` (robes), `SaberLight.cs` + `Resources/SaberLit.*` (the blades light everything; bodies cast shadows), `SaberGlow.cs` (blades, streaks, sparks), `SaberView.cs` (camera, effects, hum),
@@ -1527,7 +1530,7 @@ All in `Scenarios/Racing/Sim/Drift.cs`, near the top:
 All in `Scenarios/Racing/Sim/`:
 - `Items.cs` — how many you can store (`Slots`; the display is laid out for three), how long each one lasts (top of `Items`), where the boxes are (`Layout`), the odds (`Draw`), what a hit costs (`Blast`, `Pulse`)
 - `Wormholes.cs` — how long the tunnel takes (`InsideTime`), how far ahead of the car in front it comes out (`Ahead`), and how fast (`LeaveSpeed`)
-- `Track.cs` — the side lanes: where each leaves and rejoins, how far it swings out, how high it climbs, its jump
+- `Layout.cs` — the tracks: their road, jumps, boost pads and hour, and the side lanes: where each leaves and rejoins, how far it swings out, how high it climbs, its jump
 
 ## Tune the grapple in Sumo Ring
 At the top of `Scenarios/SumoGrapple.cs`:

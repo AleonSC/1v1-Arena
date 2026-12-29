@@ -28,6 +28,7 @@ namespace Racing
         readonly TrailRenderer[] marks = new TrailRenderer[4];
         readonly GameObject tails, beams, bubble, embers;
         readonly Material paint, flameLight, shieldLight, emberLight;
+        readonly Look look;
         readonly Look.Style style;
         float spin, dip, wasLift, wasAlong, hit, popped, wasShield, gone;
         bool away; // its lights are out, because it isn't there
@@ -37,6 +38,7 @@ namespace Racing
         public CarView(Look look, Meshes meshes, Material rubber, int index, Transform parent)
         {
             this.index = index;
+            this.look = look;
             style = Look.Styles[index];
             paint = look.Paint(style);
             Root = new GameObject("Car " + index).transform;
@@ -227,6 +229,7 @@ namespace Racing
             paint.SetVector(StateId, new Vector4(Flames, Mathf.Clamp01((car.Speed - 8f) / 30f), car.stall, hit));
             Vector3 at = Root.position;
             paint.SetVector(PhaseId, new Vector4(at.x, at.y, at.z, gone));
+            look.Lamps(paint, new Bounds(at, Vector3.zero));
         }
 
         /// <summary>Tells ApexCar.shader where on the road something is, which is where its light comes from.</summary>

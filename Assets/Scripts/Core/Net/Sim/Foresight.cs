@@ -37,6 +37,16 @@ namespace Foresight
         {
             t.Do(ref Id); t.Do(ref About); t.Do(ref Pace); t.Do(ref Over); t.Do(ref Stride); t.Do(ref Step); t.Do(ref Shift); t.Do(ref Clock);
         }
+
+        /// <summary>The start of what the host sent, for a game that has to be built before the rest can be read.</summary>
+        public static Word Of(float[] sent)
+        {
+            var tape = new Tape { Data = sent };
+            tape.Start(false);
+            var word = new Word();
+            word.Sync(tape);
+            return word;
+        }
     }
 
     /// <summary>The host's side: what the joiner presses, kept for the step they pressed it in on their own screen.</summary>
