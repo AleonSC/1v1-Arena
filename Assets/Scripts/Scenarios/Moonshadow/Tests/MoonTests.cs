@@ -12,16 +12,20 @@ namespace Moon.Tests
     {
         static readonly Pad Forward = new Pad { Move = new Vector2(0f, 1f) }, Dash = new Pad { Move = new Vector2(0f, 1f), Dash = true };
 
-        /// <summary>Straight into the fight, with these kits, both standing at their own gates. hidden: nobody has noticed anybody yet.</summary>
-        static MoonSim Fight(Kit a = default, Kit b = default, bool hidden = false)
+        /// <summary>
+        /// Straight into the fight, with these kits. In the first village both stand at the ends of its street, in the others where
+        /// they start. hidden: nobody has noticed anybody yet.
+        /// </summary>
+        static MoonSim Fight(Kit a = default, Kit b = default, bool hidden = false, int village = 0)
         {
-            var sim = new MoonSim(1, false, 0f, false, 0f);
+            var sim = new MoonSim(1, false, 0f, false, 0f, Village.Of(village));
             if (a.First == a.Second) a.Second = a.First == Tool.Hook ? Tool.Kunai : Tool.Hook;
             if (b.First == b.Second) b.Second = b.First == Tool.Hook ? Tool.Kunai : Tool.Hook;
             sim.Pads[0] = new Pad { Kit = a.Pack(), Ready = true };
             sim.Pads[1] = new Pad { Kit = b.Pack(), Ready = true };
             while (sim.Stage != Stage.Fight) { sim.Step(); }
             sim.Pads[0] = sim.Pads[1] = default;
+            if (village == 0) { Put(sim.Ninjas[0], 0f, 0f, -20f, 0f); Put(sim.Ninjas[1], 0f, 0f, 20f, 180f); }
             sim.Combat = !hidden;
             return sim;
         }
@@ -55,37 +59,91 @@ namespace Moon.Tests
 
         static Pad With(Pad p, Func<Pad, Pad> f) => f(p);
 
-        // ------------------------------------------------------------------ the village
+        // ------------------------------------------------------------------ the villages
 
         [Test]
-        public void EveryRoomCanBeReachedFromBothGates()
+        public void EveryRoomCanBeReachedFromBothStarts([Range(0, Village.Count - 1)] int village)
         {
-            var nav = Nav.One;
+            var v = Village.Of(village);
+            var nav = Nav.Of(v);
             foreach (int who in new[] { 0, 1 })
             {
                 var seen = new HashSet<int>();
                 var next = new Queue<int>();
-                next.Enqueue(nav.Nearest(Village.Spawn(who)));
+                next.Enqueue(nav.Nearest(v.Spawn(who)));
                 while (next.Count > 0) foreach (var e in nav.Edges[next.Dequeue()]) if (seen.Add(e.To)) next.Enqueue(e.To);
-                foreach (var r in Village.Place.Rooms) Assert.IsTrue(seen.Any(i => r.Has(nav.Spots[i] + Vector3.up)), "nobody gets into the room at " + r.Min);
+                foreach (var r in v.Rooms) Assert.IsTrue(seen.Any(i => r.Has(nav.Spots[i] + Vector3.up)), $"nobody gets into the room of the {v.Houses[r.House].Name} at {r.Min}");
                 Assert.Greater(seen.Count, nav.Spots.Count * 0.9f);
             }
         }
 
         [Test]
-        public void EveryDoorHasItsOtherHalfAndEveryLampItsRoom()
+        public void ThereIsAWayBackFromEverywhere([Range(0, Village.Count - 1)] int village)
         {
-            var v = Village.Place;
-            foreach (var p in v.Panels) if (p.Slides != 0) Assert.GreaterOrEqual(p.Pair, 0);
-            foreach (var l in v.Lamps) if (l.Room >= 0) Assert.IsTrue(v.Rooms[l.Room].Has(l.At));
+            var nav = Nav.Of(Village.Of(village));
+            var into = nav.Spots.Select(_ => new List<int>()).ToList();
+            foreach (int i in nav.Reached) foreach (var e in nav.Edges[i]) into[e.To].Add(i);
+            var seen = new HashSet<int> { nav.Reached[0] };
+            var next = new Queue<int>(seen);
+            while (next.Count > 0) foreach (int i in into[next.Dequeue()]) if (seen.Add(i)) next.Enqueue(i);
+            foreach (int i in nav.Reached) Assert.IsTrue(seen.Contains(i), $"stuck at {nav.Spots[i]}");
         }
 
         [Test]
-        public void BothEndsOfALineAreSomewhereToStand()
+        public void NobodyStartsInSightOfTheOther([Range(0, Village.Count - 1)] int village)
         {
-            var w = new World(Village.Place);
-            foreach (var l in Village.Place.Lines.Where(l => l.Kind == LineKind.Rope))
-                foreach (var end in new[] { l.A, l.B }) Assert.Less(Mathf.Abs(w.Top(end.x, end.z, end.y + 0.3f) - end.y), 0.1f);
+            var v = Village.Of(village);
+            var w = new World(v);
+            for (int who = 0; who < 2; who++)
+            {
+                Vector3 me = v.Spawn(who), other = v.Spawn(1 - who), ahead = Solid.Dir(v.Facing(who)), right = Solid.Dir(v.Facing(who) + 90f), up = Vector3.up;
+                Assert.AreEqual(me.y, w.Top(me.x, me.z, me.y + 0.5f), 0.02f);
+                Assert.IsTrue(w.Free(me, Rules.Tall, 0.6f));
+                Assert.Less(w.RoomAt(me + up), 0);
+                // With its own eyes, and with the camera: behind it, and in front of it while it picks its kit
+                var eyes = new[] { me + up * 1.6f, me + up * 1.6f + right * 0.45f, me + up * 1.6f + right * 0.58f - ahead * 3.15f, me + up * 1.35f + right * 1.1f + ahead * 2.75f };
+                foreach (var eye in eyes)
+                {
+                    Assert.IsTrue(w.Clear(me + up * 1.4f, eye, Through.Lattice), "no room for the camera");
+                    foreach (float high in new[] { 0.1f, 0.6f, 1.1f, 1.65f })
+                        foreach (var side in new[] { Vector3.zero, Vector3.right, Vector3.left, Vector3.forward, Vector3.back })
+                            Assert.IsFalse(w.Clear(eye, other + up * high + side * 0.35f, Through.Lattice), $"{who} sees the other one from {eye}");
+                }
+            }
+        }
+
+        [Test]
+        public void EveryDoorHasItsOtherHalfAndEveryLampItsRoom([Range(0, Village.Count - 1)] int village)
+        {
+            var v = Village.Of(village);
+            var w = new World(v);
+            foreach (var p in v.Panels) if (p.Slides != 0) Assert.GreaterOrEqual(p.Pair, 0);
+            foreach (var l in v.Lamps)
+            {
+                if (l.Room >= 0) Assert.IsTrue(v.Rooms[l.Room].Has(l.At), $"the lamp at {l.At}");
+                else Assert.Less(w.RoomAt(l.At), 0, $"the lamp at {l.At}");
+                if (l.Kind != LampKind.Stone) foreach (var s in v.Solids) Assert.IsFalse(!s.Open && s.Gap(l.At, l.At, 0.05f, out _) < 0f, $"the lamp at {l.At} is inside something");
+            }
+        }
+
+        [Test]
+        public void NoVillageIsMoreThanItsLightAndTheNetworkCanTake([Range(0, Village.Count - 1)] int village)
+        {
+            // See MoonLight and MoonState.
+            var v = Village.Of(village);
+            Assert.LessOrEqual(v.Rooms.Count, 16);
+            Assert.LessOrEqual(v.Lamps.Count, 25);
+            Assert.Less(v.Lines.Count, 255);
+            foreach (var r in v.Rooms) { Assert.LessOrEqual(r.Max.x - r.Min.x, 16f); Assert.LessOrEqual(r.Max.z - r.Min.z, 16f); }
+        }
+
+        [Test]
+        public void BothEndsOfALineAreSomewhereToStand([Range(0, Village.Count - 1)] int village)
+        {
+            var v = Village.Of(village);
+            var w = new World(v);
+            foreach (var l in v.Lines.Where(l => l.Kind == LineKind.Rope))
+                foreach (var end in new[] { l.A, l.B }) Assert.Less(Mathf.Abs(w.Top(end.x, end.z, end.y + 0.3f) - end.y), 0.1f, $"{end}");
         }
 
         // ------------------------------------------------------------------ getting about
@@ -137,38 +195,41 @@ namespace Moon.Tests
         }
 
         [Test]
-        public void EveryRoofCanBeClimbedFromTheGround()
+        public void EveryRoofCanBeClimbedFromTheGround([Range(0, Village.Count - 1)] int village)
         {
-            var w = new World(Village.Place);
-            foreach (var h in Village.Place.Houses.Where(h => !h.Upper))
+            var v = Village.Of(village);
+            var w = new World(v);
+            foreach (var h in v.Houses.Where(h => !h.Upper))
             {
                 int tried = 0, made = 0;
+                float enough = h.Top - h.Eave * h.Pitch - 0.35f;
                 foreach (int side in new[] { 0, 1, 2, 3 })
                     for (float t = 0.15f; t < 0.9f; t += 0.23f)
                     {
-                        float x = side < 2 ? h.X + h.Wide * t : side == 2 ? h.X - 3f : h.X + h.Wide + 3f, z = side < 2 ? (side == 0 ? h.Z - 3f : h.Z + h.Deep + 3f) : h.Z + h.Deep * t;
-                        if (Mathf.Abs(x) > 27f || Mathf.Abs(z) > 21f || w.Top(x, z, 9f) != 0f || !w.Free(new Vector3(x, 0f, z), Rules.Tall)) continue;
-                        var sim = Fight();
+                        float x = side < 2 ? h.X + h.Wide * t : side == 2 ? h.X - 3f : h.X + h.Wide + 3f, z = side < 2 ? (side == 0 ? h.Z - 3f : h.Z + h.Deep + 3f) : h.Z + h.Deep * t, y = w.Top(x, z, h.Top + 6f);
+                        // Not from a roof next to it, nor from the bottom of a gorge
+                        if (Mathf.Abs(x) > 27f || Mathf.Abs(z) > 21f || y > h.Floor || y < h.Floor - 1.1f || !w.Free(new Vector3(x, y, z), Rules.Tall)) continue;
+                        var sim = Fight(default, default, false, village);
                         var n = sim.Ninjas[0];
-                        Put(n, x, 0f, z, side == 0 ? 0f : side == 1 ? 180f : side == 2 ? 90f : -90f);
+                        Put(n, x, y, z, side == 0 ? 0f : side == 1 ? 180f : side == 2 ? 90f : -90f);
                         tried++;
                         // Held all the way: over the veranda, up the wall and round.
                         var pad = new Pad { Move = new Vector2(0f, 1f), JumpHeld = true };
-                        for (int go = 0; go < 6 && n.Pos.y < 2.2f; go++) { pad.Jump = true; Run(sim, 0.8f, pad, default, () => n.Pos.y > 2.2f); }
-                        if (n.Pos.y > 2.2f) made++;
+                        for (int go = 0; go < 6 && n.Pos.y < enough; go++) { pad.Jump = true; Run(sim, 0.8f, pad, default, () => n.Pos.y > enough); }
+                        if (n.Pos.y > enough) made++;
                     }
-                Assert.Greater(made, tried * 0.6f, $"{h.Name}: {made} of {tried}");
+                Assert.IsTrue(made > tried * 0.6f || tried == 0 && (h.Shut || h.Name == "Bridge"), $"{h.Name}: {made} of {tried}");
             }
         }
 
         /// <summary>Between a ceiling and the roof over it, where nobody has any business.</summary>
-        static bool UnderTheTiles(World w, Vector3 p) => Village.Place.Houses.Any(h => !h.Lofty && h.Roof != RoofKind.Skirt && p.x > h.X && p.x < h.X + h.Wide && p.z > h.Z && p.z < h.Z + h.Deep && p.y > h.Top - 0.1f
+        static bool UnderTheTiles(World w, Vector3 p) => w.Place.Houses.Any(h => !h.Lofty && h.Roof != RoofKind.Skirt && p.x > h.X && p.x < h.X + h.Wide && p.z > h.Z && p.z < h.Z + h.Deep && p.y > h.Top - 0.1f
             && w.Ray(p + Vector3.up * 0.3f, p + Vector3.up * 9f, Through.Panels, out var over) && over.Solid.Stuff == Stuff.Tile);
 
         [Test]
-        public void FromInsideNobodyClimbsThroughTheCeiling()
+        public void FromInsideNobodyClimbsThroughTheCeiling([Range(0, Village.Count - 1)] int village)
         {
-            foreach (var h in Village.Place.Houses.Where(h => !h.Lofty && h.Roof != RoofKind.Skirt))
+            foreach (var h in Village.Of(village).Houses.Where(h => !h.Lofty && !h.Shut && h.Roof != RoofKind.Skirt))
                 for (int side = 0; side < 4; side++)
                 {
                     string bays = side == 0 ? h.South : side == 1 ? h.North : side == 2 ? h.West : h.East;
@@ -178,7 +239,7 @@ namespace Moon.Tests
                         // At a plastered wall from the inside, with everything held that gets one up it
                         float u = Mathf.Clamp(bay + 0.5f, 0.6f, bays.Length - 0.6f);
                         var at = new Vector3(h.X + (side < 2 ? u : side == 2 ? 0.6f : h.Wide - 0.6f), h.Floor, h.Z + (side >= 2 ? u : side == 0 ? 0.6f : h.Deep - 0.6f));
-                        var sim = Fight();
+                        var sim = Fight(default, default, false, village);
                         var n = sim.Ninjas[0];
                         if (!sim.World.Free(at, Rules.Tall)) continue;
                         Put(n, at.x, at.y, at.z, side == 0 ? 180f : side == 1 ? 0f : side == 2 ? -90f : 90f);
@@ -189,13 +250,14 @@ namespace Moon.Tests
         }
 
         [Test]
-        public void WhateverIsPressedNobodyGoesThroughAWallOrARoof()
+        public void WhateverIsPressedNobodyGoesThroughAWallOrARoof([Range(0, Village.Count - 1)] int village)
         {
-            var spots = Nav.One.Reached.Select(i => Nav.One.Spots[i]).ToList();
+            var nav = Nav.Of(Village.Of(village));
+            var spots = nav.Reached.Select(i => nav.Spots[i]).ToList();
             for (int seed = 0; seed < 240; seed++)
             {
                 var random = new System.Random(seed);
-                var sim = Fight(new Kit { First = Tool.Hook });
+                var sim = Fight(new Kit { First = Tool.Hook }, default, false, village);
                 var n = sim.Ninjas[0];
                 Vector3 at = spots[random.Next(spots.Count)];
                 Put(n, at.x, at.y, at.z, random.Next(4) * 90f + random.Next(-8, 9));
@@ -218,6 +280,7 @@ namespace Moon.Tests
                     path |= n.Mode == Mode.Path;
                     if (path) Assert.IsTrue(sim.World.Clear(was, n.Pos + Vector3.up * 0.95f, Through.Panels), $"through something, {n.Way} at {n.Pos}, seed {seed}");
                     Assert.IsFalse(UnderTheTiles(sim.World, n.Pos), $"under the tiles at {n.Pos}, seed {seed}");
+                    Assert.IsTrue(Mathf.Abs(n.Pos.x) < Village.X + 1.5f && Mathf.Abs(n.Pos.z) < Village.Z + 1.5f && n.Pos.y > sim.Place.Water - 1f || sim.Place.Water < -50f && n.Pos.y > -0.1f, $"out of the village at {n.Pos}, seed {seed}");
                 }
             }
         }
@@ -241,7 +304,7 @@ namespace Moon.Tests
         {
             var sim = Fight();
             var n = sim.Ninjas[0];
-            var posts = Village.Place.Lines.Where(l => l.Perch && l.A.x > 7f).OrderBy(l => l.A.x).ToList();
+            var posts = Village.Of(0).Lines.Where(l => l.Perch && l.A.x > 7f).OrderBy(l => l.A.x).ToList();
             Put(n, posts[0].A.x, posts[0].A.y + 0.3f, posts[0].A.z, 90f);
             Run(sim, 0.4f);
             Assert.AreEqual(Mode.Line, n.Mode);
@@ -261,7 +324,7 @@ namespace Moon.Tests
         {
             var sim = Fight();
             var n = sim.Ninjas[0];
-            var rope = Village.Place.Lines.First(l => l.Kind == LineKind.Rope);
+            var rope = Village.Of(0).Lines.First(l => l.Kind == LineKind.Rope);
             Vector3 way = rope.B - rope.A;
             Put(n, rope.A.x - 0.9f, rope.A.y + 0.4f, rope.A.z - way.z / way.x * 0.9f, Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg);
             bool on = false;
@@ -852,7 +915,7 @@ namespace Moon.Tests
             var n = sim.Ninjas[0];
             // From the hall of the dojo, one lamp in its sights, and paper behind it
             int lamp = 8;
-            Vector3 at = Village.Place.Lamps[lamp].At;
+            Vector3 at = Village.Of(0).Lamps[lamp].At;
             Put(n, at.x + 5f, 0.5f, at.z - 1f, 0f);
             Vector3 off = at - n.Eye;
             for (int i = 0; i < 4; i++)
@@ -876,7 +939,7 @@ namespace Moon.Tests
         {
             var sim = Fight();
             var n = sim.Ninjas[0];
-            Vector3 at = Village.Place.Lamps[8].At;
+            Vector3 at = Village.Of(0).Lamps[8].At;
             Put(n, at.x + 1f, 0.5f, at.z, -90f);
             Run(sim, 0.1f);
             Assert.AreEqual(8, sim.AtHand(n));
@@ -928,11 +991,11 @@ namespace Moon.Tests
         // ------------------------------------------------------------------ whole games
 
         [Test]
-        public void BotsPlayWholeGamesAndOneOfThemWins()
+        public void BotsPlayWholeGamesAndOneOfThemWins([Range(0, Village.Count - 1)] int village)
         {
             for (int seed = 0; seed < 8; seed++)
             {
-                var sim = new MoonSim(seed, true, 0.6f, true, 0.6f);
+                var sim = new MoonSim(seed, true, 0.6f, true, 0.6f, Village.Of(village));
                 int steps = 0;
                 while (sim.Stage != Stage.Over && steps++ < 60 * 60 * 20)
                 {
@@ -940,7 +1003,7 @@ namespace Moon.Tests
                     foreach (var n in sim.Ninjas)
                     {
                         Assert.IsFalse(float.IsNaN(n.Pos.x + n.Pos.y + n.Pos.z));
-                        Assert.Greater(n.Pos.y, -1.2f);
+                        Assert.Greater(n.Pos.y, sim.Place.Water < -50f ? -0.1f : sim.Place.Water - 0.75f);
                     }
                 }
                 Assert.AreEqual(Stage.Over, sim.Stage);

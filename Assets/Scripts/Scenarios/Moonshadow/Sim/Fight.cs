@@ -348,8 +348,8 @@ namespace Moon.Sim
                 for (int i = 0; i < c; i++) Tear(leaves[i], a, to, heavy ? 2 : 1, heavy ? 1f : 0.7f, n.Who);
             }
             for (int i = 0; i < World.Lit.Length; i++)
-                if (World.Lit[i] && Village.Place.Lamps[i].Kind != LampKind.Stone && Within(n, Village.Place.Lamps[i].At - Vector3.up * 0.9f, b.Reach, Mathf.Max(b.Arc, 30f))
-                    && World.Clear(a, Village.Place.Lamps[i].At, Through.Paper)) Light(i, false, n.Who);
+                if (World.Lit[i] && Place.Lamps[i].Kind != LampKind.Stone && Within(n, Place.Lamps[i].At - Vector3.up * 0.9f, b.Reach, Mathf.Max(b.Arc, 30f))
+                    && World.Clear(a, Place.Lamps[i].At, Through.Paper)) Light(i, false, n.Who);
         }
 
         // ------------------------------------------------------------------ assassinations

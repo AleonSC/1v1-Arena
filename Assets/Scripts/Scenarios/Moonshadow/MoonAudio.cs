@@ -37,6 +37,7 @@ namespace Moon
         readonly World world;
         readonly Loop koto, taiko, night, stream, fuse;
         readonly AudioSource[] shots = new AudioSource[22];
+        readonly MoonPlace looks;
         readonly Ear[] ears = new Ear[2];
         readonly float[] heart = new float[2];
         int earCount, nextShot, turn;
@@ -52,9 +53,10 @@ namespace Moon
             return s;
         }
 
-        public MoonAudio(GameObject host, World world)
+        public MoonAudio(GameObject host, World world, MoonPlace looks)
         {
             this.world = world;
+            this.looks = looks;
             MoonSounds.Prepare();
             koto = new Loop(host, MoonNoise.Koto); taiko = new Loop(host, MoonNoise.Taiko);
             night = new Loop(host, MoonNoise.Night); stream = new Loop(host, MoonNoise.Stream); fuse = new Loop(host, MoonNoise.Fuse);
@@ -126,7 +128,7 @@ namespace Moon
                 case Stuff.Wood: case Stuff.Paper: return Any(MoonNoise.Wood1, 3);
                 case Stuff.Tile: return Any(MoonNoise.Tile1, 3);
                 case Stuff.Stone: case Stuff.Plaster: return Any(MoonNoise.Stone1, 2);
-                case Stuff.Straw: return Any(MoonNoise.Straw1, 2);
+                case Stuff.Straw: case Stuff.Snow: return Any(MoonNoise.Straw1, 2);
                 case Stuff.Water: return Any(MoonNoise.Wade1, 2);
                 default: return Any(MoonNoise.Earth1, 3);
             }
@@ -223,12 +225,16 @@ namespace Moon
             bool indoors = earCount > 0 && world.RoomAt(ears[0].At) >= 0;
             night.Set((indoors ? 0.12f : 0.26f) * Master * (picking ? 0.6f : 1f));
             float near = 0f, side = 0f;
-            for (int i = 0; i < earCount; i++)
+            if (looks.Loud > 0f && looks.Heard == null) near = indoors ? 0.6f : 1f;
+            for (int i = 0; i < earCount && looks.Heard is Vector3 where; i++)
             {
-                float v = Hear(new Vector3(ears[i].At.x, 0f, 0f), 6f, out float pan);
+                where.x = ears[i].At.x;
+                float v = Hear(where, looks.Carries, out float pan);
+                if (v > near) { near = v; side = pan; }
+                v = Hear(new Vector3(looks.Falls, where.y + 1f, where.z), looks.Carries, out pan);
                 if (v > near) { near = v; side = pan; }
             }
-            stream.Set(near * 0.3f * Master * (picking ? 0.4f : 1f), side * 0.6f);
+            stream.Set(near * looks.Loud * 0.3f * Master * (picking ? 0.4f : 1f), side * 0.6f);
             float burns = 0f, from = 0f;
             foreach (var t in s.Things)
                 if (t.On && t.Kind == ThingKind.Cracker && t.Age < Rules.FuseTime + Rules.BangFor * 0.8f) { float v = Hear(t.Pos, 6f, out float pan); if (v > burns) { burns = v; from = pan; } }

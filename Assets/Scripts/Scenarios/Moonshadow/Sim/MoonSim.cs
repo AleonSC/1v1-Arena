@@ -39,7 +39,8 @@ namespace Moon.Sim
         public const float Dt = 1f / 60f;
         public const int Needed = 2, Most = 5;
 
-        public readonly World World = new World(Village.Place);
+        public readonly World World;
+        public Village Place => World.Place;
         public readonly Ninja[] Ninjas = new Ninja[2];
         public readonly Brain[] Brains = new Brain[2];
         /// <summary>What was asked for this step.</summary>
@@ -73,10 +74,12 @@ namespace Moon.Sim
         readonly float[] stride = new float[2];
         int steps;
 
-        public MoonSim(int seed, bool bot0, float skill0, bool bot1, float skill1)
+        /// <summary>place: which village they are in. Null: the first one.</summary>
+        public MoonSim(int seed, bool bot0, float skill0, bool bot1, float skill1, Village place = null)
         {
+            World = new World(place ?? Village.Of(0));
             Random = new System.Random(seed);
-            torn = new int[Village.Place.Panels.Count];
+            torn = new int[Place.Panels.Count];
             for (int i = 0; i < Things.Length; i++) Things[i] = new Thing();
             for (int i = 0; i < 2; i++) Ninjas[i] = new Ninja(this, i) { Kit = Kit.From(i == 0 ? 0 : (int)Weapon.Sai | (int)Ability.Shadow << 2 | (int)Tool.Kunai << 4 | (int)Tool.Hook << 7) };
             if (bot0) Brains[0] = new Brain(this, 0, skill0);
@@ -347,7 +350,7 @@ namespace Moon.Sim
         /// <summary>Somebody leans on a panel: a door gives way; and at a dash nothing made of paper holds.</summary>
         internal void Pressed(Ninja n, int leaf, Vector3 by)
         {
-            var p = Village.Place.Panels[leaf];
+            var p = Place.Panels[leaf];
             if (World.Burst[leaf]) return;
             bool fast = n.Dashing || n.Mode == Mode.Roll || n.Mode == Mode.Slide || by.magnitude > Rules.Run * 1.25f * Dt;
             if (fast && !p.Wood) { Burst(leaf, World.Flat(by), n.Who); return; }
@@ -356,7 +359,7 @@ namespace Moon.Sim
 
         void Slide(int leaf, bool wide, Ninja n)
         {
-            var p = Village.Place.Panels[leaf];
+            var p = Place.Panels[leaf];
             foreach (int i in new[] { leaf, p.Pair })
             {
                 if (i < 0 || World.Burst[i]) continue;
@@ -370,7 +373,7 @@ namespace Moon.Sim
         {
             if (World.Burst[leaf]) return;
             World.Burst[leaf] = true;
-            var p = Village.Place.Panels[leaf];
+            var p = Place.Panels[leaf];
             Cue(CueKind.Burst, who, p.At(World.Open[leaf]) + Vector3.up, 1f, way, leaf);
             Noise(who, p.Foot, Rules.HearDash);
         }
@@ -379,7 +382,7 @@ namespace Moon.Sim
         void Tear(int leaf, Vector3 a, Vector3 b, int by, float size, int who)
         {
             torn[leaf] += by;
-            var p = Village.Place.Panels[leaf];
+            var p = Place.Panels[leaf];
             if (torn[leaf] >= 3 && by > 0) { Burst(leaf, World.Flat(b - a), who); return; }
             Vector3 at = p.At(World.Open[leaf]);
             float t = Vector3.Dot(at - a, p.Out) / Vector3.Dot(b - a, p.Out);
@@ -396,7 +399,7 @@ namespace Moon.Sim
                 if (to == 0f)
                 {
                     bool stuck = false;
-                    foreach (var n in Ninjas) { Vector3 off = n.Pos - Village.Place.Panels[i].Foot; if (n.Alive && Mathf.Abs(off.y) < 1f && Flat(off) < 0.75f) stuck = true; }
+                    foreach (var n in Ninjas) { Vector3 off = n.Pos - Place.Panels[i].Foot; if (n.Alive && Mathf.Abs(off.y) < 1f && Flat(off) < 0.75f) stuck = true; }
                     if (stuck) continue;
                 }
                 World.Open[i] = Mathf.MoveTowards(World.Open[i], to, 3.6f * dt);
@@ -407,7 +410,7 @@ namespace Moon.Sim
         {
             if (World.Lit[lamp] == on) return;
             World.Lit[lamp] = on;
-            Cue(on ? CueKind.LampOn : CueKind.LampOff, who, Village.Place.Lamps[lamp].At, 1f, default, lamp);
+            Cue(on ? CueKind.LampOn : CueKind.LampOff, who, Place.Lamps[lamp].At, 1f, default, lamp);
         }
 
         /// <summary>The lamp or the door a ninja could use from here: lamps count from 0, doors from 100, -1 for none.</summary>
@@ -416,16 +419,16 @@ namespace Moon.Sim
             if (!n.Alive || n.IsShadow || n.Mode != Mode.Ground && n.Mode != Mode.Line) return -1;
             int best = -1;
             float near = 1.9f;
-            for (int i = 0; i < Village.Place.Lamps.Count; i++)
+            for (int i = 0; i < Place.Lamps.Count; i++)
             {
-                Vector3 off = Village.Place.Lamps[i].At - n.Chest;
+                Vector3 off = Place.Lamps[i].At - n.Chest;
                 float d = Flat(off) + Mathf.Abs(off.y) * 0.4f - Mathf.Max(0f, Vector3.Dot(World.Flat(off), n.Forward)) * 0.5f;
-                if (d < near && Mathf.Abs(off.y) < 1.9f && World.Clear(n.Chest, Village.Place.Lamps[i].At, Through.Lattice)) { near = d; best = i; }
+                if (d < near && Mathf.Abs(off.y) < 1.9f && World.Clear(n.Chest, Place.Lamps[i].At, Through.Lattice)) { near = d; best = i; }
             }
             if (best >= 0) return best;
-            for (int i = 0; i < Village.Place.Panels.Count; i++)
+            for (int i = 0; i < Place.Panels.Count; i++)
             {
-                var p = Village.Place.Panels[i];
+                var p = Place.Panels[i];
                 if (p.Slides == 0 || World.Burst[i]) continue;
                 Vector3 off = p.Foot - n.Pos;
                 if (Mathf.Abs(off.y) > 0.8f || Flat(off) > 2.2f) continue;
