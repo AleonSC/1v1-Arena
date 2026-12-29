@@ -782,6 +782,7 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 - **Favorite:** saves the robot on your table, for good. Load it in any later match. There is one slot.
 - **Damage:** a hit bends, tears or goes through the plate right where it lands. What is behind that spot takes the rest: battery, brain, motors. Wheels, weapons and whole plates come off.
 - **You lose** when the frame, the battery or the brain is gone, when you can't move for 10 seconds, or in the pit.
+- **Arrow:** the green one on the floor in front of your robot shows which way it faces.
 - **The box:** floor saws come up every 13 seconds, and the pit in the middle opens for the last 50.
 
 **The Handoff (wildcard):** not one of the games on the TV, but there's a switch for it at the bottom left. It turns up by itself between two rounds. You meet on a foggy bridge to swap briefcases, and yours is full of gold or empty.

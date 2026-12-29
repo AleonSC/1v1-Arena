@@ -12,7 +12,7 @@ namespace Scrap
     /// </summary>
     public sealed class ScrapView : IPicture<Box>
     {
-        static readonly int at = Shader.PropertyToID("_ScrapAt"), ahead = Shader.PropertyToID("_ScrapAhead");
+        static readonly int at = Shader.PropertyToID("_ScrapAt"), ahead = Shader.PropertyToID("_ScrapAhead"), mark = Shader.PropertyToID("_ScrapMark");
         static readonly Color hot = new Color(1f, 0.72f, 0.36f), white = new Color(0.92f, 0.96f, 1f), pale = new Color(1f, 0.90f, 0.70f);
 
         struct Shown { public Vector3 At; public Quaternion Turn; public float Angle; }
@@ -26,6 +26,7 @@ namespace Scrap
         readonly MeshFilter[] pieces = new MeshFilter[90];
         readonly MeshRenderer[] piecesSeen = new MeshRenderer[90];
         readonly Mesh block, nut;
+        readonly MeshRenderer[] arrows = new MeshRenderer[2];
         readonly Shown[] was = new Shown[2], now = new Shown[2];
         readonly Slip[] slip = new Slip[2];
         readonly Spin[] spin = new Spin[2];
@@ -75,6 +76,17 @@ namespace Scrap
                 pieces[i] = piecesSeen[i].GetComponent<MeshFilter>();
                 piecesSeen[i].enabled = false;
             }
+            for (int p = 0; p < 2; p++)
+            {
+                // First fainter, through whatever is in the way (mostly the robot itself), then as it is.
+                for (int kind = 15; kind >= 14; kind--)
+                {
+                    Arrow(shop, kind, 0.035f, 0f, new Color(0.02f, 0.02f, 0.03f, 0.75f));
+                    Arrow(shop, kind, 0f, 0.002f, new Color(0.45f, 1f, 0.25f)); // like nothing else in the box
+                }
+                arrows[p] = Shop.Hang(root, "Arrow", shop.Bake("Arrow"), Shop.Air(-8), false);
+                arrows[p].enabled = false;
+            }
             camera = Make.Cam(root, "Spare Parts camera", new Color(0.055f, 0.060f, 0.085f));
             camera.nearClipPlane = 0.08f;
             camera.farClipPlane = 70f;
@@ -91,6 +103,7 @@ namespace Scrap
         {
             place.Destroy(); fx.Destroy();
             foreach (var r in robots) r.Destroy();
+            foreach (var a in arrows) { Object.Destroy(a.GetComponent<MeshFilter>().sharedMesh); Object.Destroy(a.sharedMaterial); }
             Object.Destroy(block); Object.Destroy(nut);
             if (root != null) Object.Destroy(root.gameObject);
         }
@@ -152,12 +165,41 @@ namespace Scrap
                 f.y = 0f; f = f.sqrMagnitude > 0.01f ? f.normalized : Vector3.forward;
                 shadeAt[p] = new Vector4(mid.x, mid.y, mid.z, spec.Half(0) + 0.03f);
                 shadeAhead[p] = new Vector4(f.x, f.z, spec.Half(2), Mathf.Max(0f, mid.y - spec.Half(1)));
+                Point(box, p, mid, f, (turn * Vector3.forward).y);
                 if (!building && dt > 0f) Trouble(box, p, dt);
             }
             Shader.SetGlobalVectorArray(at, shadeAt); Shader.SetGlobalVectorArray(ahead, shadeAhead);
             if (!building) Loose(box, dt);
             Drivers(box, building, dt);
             Look(box, building, dt);
+        }
+
+        /// <summary>An arrow flat on the floor that points ahead, with its tail at the origin; bigger all round by an edge.</summary>
+        static void Arrow(Shop shop, int kind, float edge, float up, Color c)
+        {
+            int A(float x, float z) => shop.Air(new Vector3(x, up, z), Vector3.up, c, 0f, 0f, kind);
+            float neck = 0.20f - edge, wide = 0.21f + edge * 1.9f, tip = 0.46f + edge * 1.5f, stem = 0.075f + edge;
+            shop.Four(A(-stem, -edge), A(stem, -edge), A(stem, neck), A(-stem, neck));
+            shop.Three(A(-wide, neck), A(wide, neck), A(0f, tip));
+        }
+
+        /// <summary>The arrow in front of whoever plays here: which way "forward" drives.</summary>
+        void Point(Box box, int p, Vector3 mid, Vector3 ahead, float steep)
+        {
+            var r = box.Robots[p];
+            bool mine = viewer == p || viewer == -1, driving = box.Phase == Phase.Fight || box.Phase == Phase.Set && box.Age >= 2.3f;
+            // On its nose or tail there is no ahead, and in the pit no floor.
+            float seen = mine && driving && !r.Dead && mid.y > -0.05f ? Mathf.Clamp01((0.92f - Mathf.Abs(steep)) * 5f) : 0f;
+            if (arrows[p].enabled != seen > 0f) arrows[p].enabled = seen > 0f;
+            if (seen <= 0f) return;
+            var s = r.Spec;
+            // Clear of a weapon that sticks out in front. The hammer swings overhead, and a flame is no part of the robot.
+            float front = s.Half(2);
+            if (r.Build.Weapon != Weapon.Hammer && r.Build.Weapon != Weapon.Flame) front = Mathf.Max(front, s.Hub.z - s.Middle.z + s.Radius);
+            var t = arrows[p].transform;
+            t.localPosition = new Vector3(mid.x, 0.012f, mid.z) + ahead * (front + 0.08f);
+            t.localRotation = Quaternion.LookRotation(ahead, Vector3.up);
+            arrows[p].sharedMaterial.SetFloat(mark, seen);
         }
 
         /// <summary>What keeps coming out of a robot: smoke, fire, and what its weapon does to the floor.</summary>
