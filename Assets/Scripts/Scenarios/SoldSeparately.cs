@@ -16,7 +16,7 @@ public class SoldSeparately : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "Shooter",
-        Goal = "Hit them more than they hit you. A dart that hits is a point.",
+        Goal = "Hit them more than they hit you.",
         Clock = $"0:{Rules.TurnFor:00}/round",
         Rules = new[]
         {
