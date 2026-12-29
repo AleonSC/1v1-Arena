@@ -1382,8 +1382,8 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `Monologue.cs` ties it to the match and swaps the roles. `LairState.cs` is one moment of it, from the simulation or the network; `LairView.cs` (effects), `LairEye.cs` (every camera shot), `LairPerson.cs` (the cast), `LairTraps.cs`, `LairLook.cs` (models, materials), `LairHud.cs`, `LairSounds.cs` and `LairAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Monologue/` + `Resources/Monologue/` — its volcano, cast, traps and baked light, made in Blender by script, and their shaders. [How to change them](Art/Monologue/README.md)
 - `Scenarios/LastTrain/` — Last Train. `Sim/` is the game itself (no scene objects, 60 steps a second): `Board.cs` (which move beats which, who is hit), `TrainSim.cs` (turns, clock, carriages), `Rules.cs` (every number to tune), `Brain.cs` (bot).
-  `LastTrain.cs` ties it to the match and `TrainState.cs` is what the joiner is sent (never the host's picks before both are done); `TrainView.cs` (train, effects), `TrainLand.cs` (desert), `TrainLine.cs` (where everyone stands), `TrainPose.cs` (every bone), `TrainPerson.cs`, `TrainCoat.cs`, `TrainEye.cs` (cameras), `TrainLook.cs` (materials), `TrainHud.cs`, `TrainSounds.cs` and `TrainAudio.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Train/` + `Resources/Train/` — its train, gunmen, desert, cards and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Train/README.md)
+  `LastTrain.cs` ties it to the match and `TrainState.cs` is what the joiner is sent (never the host's picks before both are done); `TrainView.cs` (train, effects), `TrainLand.cs` (desert), `TrainLine.cs` (where everyone stands), `TrainPose.cs` (every bone), `TrainPerson.cs`, `TrainCoat.cs`, `TrainEye.cs` (cameras), `TrainLook.cs` and `TrainInk.cs` (materials and their colours), `TrainReel.cs` (prints the picture as a show bill), `TrainBits.cs` (smoke, chips, flashes), `TrainHud.cs` and `TrainBills.cs` (the paper on the screen), `TrainSounds.cs` and `TrainAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+- `Art/Train/` + `Resources/Train/` — its train, gunmen and desert, made in Blender by script, the shaders that print them, and its cards, posters and menu picture. `Tools/TrainPress/` plays a match for `press.py` there, which draws it without Unity. [How to change them](Art/Train/README.md)
 - `Scenarios/Ripcord/` — Ripcord. `Sim/` is the game itself (no scene objects, 240 steps a second): `Rules.cs` (every card and number to tune), `Arena.cs` (choosing, pulling, who wins), `Arena.Fight.cs` (physics and beasts), `Dish.cs` (the floor and its gaps), `Brain.cs` (the bot), `Online.cs` (the joiner), `Tape.cs` (what is sent).
   `RipView.cs` (camera, what happens), `RipBlade.cs`, `RipBeast.cs`, `RipGlow.cs` (sparks, smoke, light), `RipLook.cs` (materials and colours), `RipHud.cs`, `RipSounds.cs` and `RipAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Ripcord/` + `Resources/Ripcord/` — its blades, launcher, stadium and beasts, made in Blender by script, and their shaders. [How to change them](Art/Ripcord/README.md)
@@ -1659,6 +1659,8 @@ All in `Scenarios/LastTrain/Sim/Rules.cs`:
 - `Beat`, `ShotAt`, `KickAt`, `TunnelAt` — how slowly it plays out, and when in a move each thing happens
 - `TurnsEach`, `Carriages` — how soon a carriage is let go, and how many there are
 - `Room`, `Knock` — how far apart you start, and how far a kick sends you
+
+Every colour is in `TrainInk.cs`; those of the bills are at the top of `TrainBills.cs`.
 
 In `Brain.cs`, the bot's skill sets how often it picks at random and how often it reads you.
 
