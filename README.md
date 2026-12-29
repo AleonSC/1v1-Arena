@@ -390,7 +390,7 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 - **Meow** and your owner comes to you. After a gift you have the zoomies for a moment.
 - For the last 30 seconds every mouse comes out. Level at the end? The next gift wins.
 
-**Floor War (from above, split screen locally):** two boxes of plastic soldiers fight for the floor at night. You point, they do the fighting. Each match is somewhere else: the living room, a bedroom or the sandbox, at random.
+**Floor War (from above, split screen locally):** two boxes of plastic soldiers fight for the floor at night. You point, they do the fighting. Each match is in a bedroom or in the sandbox, at random.
 
 | | Player 1 | P2 | Gamepad |
 |---|---|---|---|
@@ -404,8 +404,7 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 - **Win:** three spots with a flag are worth points. Hold two of the three; all three pay double. First to 75, or whoever still has soldiers.
 - **Rifles** do everything, and one of them finds mines. Special: grenades. **Bazookas** break blocks and thin sand walls. Special: a barrage. **Crawlers** are slow and hidden until they shoot. Special: a mine.
 - **"MOM'S COMING!"** Freeze. Any squad that still moves goes into the toy box for a while.
-- **The dog** is everywhere: don't move near it.
-- **The living room:** stay out of the vacuum cleaner's red lanes, and don't stay under the lamp when it's on.
+- **The dog** is in both places: don't move near it.
 - **The bedroom:** a toy train goes round. Stay off the rails when it whistles. While it waits, send a squad to a wagon and it rides along.
 - **The sandbox:** a castle with two gates and four thin walls. When the sprinkler starts, get out of its way or behind a wall: whoever stays in the water is washed away.
 - **Reserves:** a squad fills up again near your shoebox, for as long as there are soldiers in it.
@@ -1881,7 +1880,7 @@ All in `Scenarios/FloorWar/Sim/Rules.cs`; metres are the living room's:
 - `Train...` — how long the train waits, warns and how fast it goes
 - `Water...`, `WashTime` — the sprinkler, and how long a soldier stands it
 
-When who comes in is in `War.House.cs`, when the train goes and the sprinkler starts in `War.Yard.cs`, and what stands where in `Map.cs`. In `General.cs`, every `BySkill(easy, hard)` makes a bot worse or better.
+When who comes in is in `War.House.cs`, when the train goes and the sprinkler starts in `War.Yard.cs`, and what stands where in `Map.cs`. `played` in there says which places a match can be in: the living room, with the vacuum cleaner and the lamp, is still built but left out. In `General.cs`, every `BySkill(easy, hard)` makes a bot worse or better.
 
 ## Tune The Floor Is Lava
 All in `Scenarios/Lava/Sim/Rules.cs`:

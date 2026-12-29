@@ -12,6 +12,10 @@ namespace Toys.Sim
     {
         public const int Count = 3;
         static readonly Map[] all = { LivingRoom(), Bedroom(), Sandbox() };
+        /// <summary>Those that a match can be on: the bedroom and the sandbox. The living room, which was there first, is out; put 0 in to have it back.</summary>
+        static readonly int[] played = { 1, 2 };
+        /// <summary>Where the next match is. roll: 0 to 1, by chance. The same place may well come twice: with two of them, anybody would know the next one otherwise.</summary>
+        public static Map Drawn(float roll) => all[played[Mathf.Clamp((int)(roll * played.Length), 0, played.Length - 1)]];
         /// <summary>The first one, which most of the tests are about.</summary>
         public static Map Home => all[0];
         public static Map Of(int index) => all[Mathf.Clamp(index, 0, Count - 1)];

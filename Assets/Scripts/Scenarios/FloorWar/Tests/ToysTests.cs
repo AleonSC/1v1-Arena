@@ -43,6 +43,15 @@ namespace Toys.Tests
         }
 
         [Test]
+        public void AMatchIsInTheBedroomOrTheSandbox()
+        {
+            var times = new int[Map.Count];
+            for (int i = 0; i <= 1000; i++) times[Map.Drawn(i / 1000f).Index]++; // Random.value can be 1, too
+            Assert.AreEqual(0, times[0], "the living room");
+            Assert.AreEqual(500, times[1], 1, "the bedroom"); Assert.AreEqual(500, times[2], 1, "the sandbox");
+        }
+
+        [Test]
         public void EveryMapIsInOrder([Values(0, 1, 2)] int which)
         {
             var map = Map.Of(which);

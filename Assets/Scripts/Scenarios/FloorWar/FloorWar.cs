@@ -5,8 +5,8 @@ using UnityEngine;
 
 /// <summary>
 /// Two boxes of plastic soldiers fight for the floor at night. Each player sends three squads about; they take cover and shoot by
-/// themselves. Holding two of the three spots brings points. Where it is changes from match to match (see Sim/Map.cs): the living room, a
-/// child's bedroom or the sandbox. Mom and the dog are on nobody's side, and nor is what else each place has.
+/// themselves. Holding two of the three spots brings points. Where it is comes by chance (see Sim/Map.cs): a child's bedroom or
+/// the sandbox. Mom and the dog are on nobody's side, and nor is what else each place has.
 ///
 /// The game itself is in Sim/ (no scene objects, 60 steps a second); everything on screen is in ToyView and ToyHud. Between them goes a
 /// ToyState, which is also what online play sends, so the joiner draws the war itself and sends back orders. A ToyHand turns a
@@ -26,7 +26,7 @@ public class FloorWar : Scenario
             ("Who's who", "Rifles do everything, bazookas break blocks and thin walls, crawlers hide."),
             ("Spots", "Two of the three earn points, all three earn double."),
             ("Mom", "Hear her? Freeze, or your squads go in the toy box."),
-            ("Dangers", "The dog, and what the place has: a vacuum and a hot lamp, a toy train, or a sprinkler."),
+            ("Dangers", "The dog, the toy train in the bedroom, and the sprinkler by the sandbox."),
         },
         Controls = Keys(),
     };
@@ -68,22 +68,12 @@ public class FloorWar : Scenario
         return list.ToArray();
     }
 
-    static int last = -1;
-
-    /// <summary>Any of the places but the one from last time.</summary>
-    static Map Anywhere()
-    {
-        int n = Random.Range(0, last < 0 ? Map.Count : Map.Count - 1);
-        if (last >= 0 && n >= last) n++;
-        return Map.Of(last = n);
-    }
-
     public override void BuildWorld()
     {
         // Which place it is comes from the host: see Mirrored.
         if (NetSession.Mode == NetSession.Role.Client) { stream = new ToyStream(); return; }
         int seed = Random.Range(1, 1000000);
-        war = new War(seed, Anywhere());
+        war = new War(seed, Map.Drawn(Random.value));
         Build(war.Map);
         if (Bot.Active) general = new General(war, 1, Bot.Skill, seed + 1);
         before.Take(war, 0f);

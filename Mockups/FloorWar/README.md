@@ -1,6 +1,6 @@
 # Floor War: four new maps
 
-Pictures to pick from. **The bedroom and the sandbox were picked and are in the game now**, next to the living room; see [Art/FloorWar](../../Art/FloorWar/README.md). The kitchen and the bathroom aren't.
+Pictures to pick from. **The bedroom and the sandbox were picked and are in the game now**, in place of the living room; see [Art/FloorWar](../../Art/FloorWar/README.md). The kitchen and the bathroom aren't.
 
 ![](pictures/0-plans.jpg)
 
