@@ -4,8 +4,7 @@ using UnityEngine;
 namespace Ends
 {
     /// <summary>
-    /// The sound of the station. Each machine makes its own from the game. Split screen has two pairs of ears and one pair of
-    /// speakers, so how far away and from which side a thing is heard is worked out here.
+    /// The sound of the station. Each machine makes its own from the game. How far away and from which side a thing is heard is worked out here.
     /// </summary>
     public sealed class EndsAudio
     {
@@ -25,7 +24,7 @@ namespace Ends
             }
         }
 
-        struct Hearer { public int Who; public Vector3 At, Right; public float Side; }
+        struct Hearer { public int Who; public Vector3 At, Right; }
 
         const float MusicPaused = 0.4f; // it plays on, quieter, while the game is paused
 
@@ -68,7 +67,7 @@ namespace Ends
                 if (Station.In(at) != Station.In(ears[i].At)) v *= 0.45f;
                 if (v <= best) continue;
                 best = v;
-                pan = Mathf.Clamp(Vector3.Dot(to.normalized, ears[i].Right) * 0.7f * Mathf.Clamp01(d) + ears[i].Side, -1f, 1f);
+                pan = Mathf.Clamp(Vector3.Dot(to.normalized, ears[i].Right) * 0.7f * Mathf.Clamp01(d), -1f, 1f);
             }
             return best;
         }
@@ -90,18 +89,17 @@ namespace Ends
         /// <summary>Something only one of them hears: straight to their own ears.</summary>
         void Own(int who, EndsNoise n, float volume, float pitch = 1f)
         {
-            for (int i = 0; i < earCount; i++) if (ears[i].Who == who) Shot(n, volume, ears[i].Side, pitch, 0f);
+            for (int i = 0; i < earCount; i++) if (ears[i].Who == who) Shot(n, volume, 0f, pitch, 0f);
         }
 
         void Listen(EndsView view)
         {
             earCount = 0;
-            bool shared = GameManager.ViewportFor(0).HasValue && GameManager.ViewportFor(1).HasValue;
             for (int p = 0; p < 2; p++)
                 if (GameManager.ViewportFor(p).HasValue)
                 {
                     var eye = view.Eye(p).transform;
-                    ears[earCount++] = new Hearer { Who = p, At = eye.position, Right = eye.right, Side = shared ? (p == 0 ? -0.4f : 0.4f) : 0f };
+                    ears[earCount++] = new Hearer { Who = p, At = eye.position, Right = eye.right };
                 }
         }
 

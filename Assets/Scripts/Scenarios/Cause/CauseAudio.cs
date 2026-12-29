@@ -4,8 +4,7 @@ using UnityEngine;
 namespace TrafficStop
 {
     /// <summary>
-    /// The sound of a night on a bridge. Each machine makes its own from the state. Split screen has two pairs of ears and one
-    /// pair of speakers, so how far away and from which side a thing is heard is worked out here.
+    /// The sound of a night on a bridge. Each machine makes its own from the state. How far away and from which side a thing is heard is worked out here.
     /// </summary>
     public sealed class CauseAudio
     {
@@ -30,7 +29,7 @@ namespace TrafficStop
             public void StartAt(double when) => source.PlayScheduled(when);
         }
 
-        struct Ear { public bool Driver; public Vector3 At; public float Yaw, Side; }
+        struct Ear { public bool Driver; public Vector3 At; public float Yaw; }
 
         const float MusicPaused = 0.4f; // it plays on, quieter, while the game is paused
 
@@ -73,7 +72,7 @@ namespace TrafficStop
                 best = v;
                 var flat = new Vector2(to.x, to.z);
                 float side = flat.magnitude < 0.3f ? 0f : Mathf.Sin(Mathf.DeltaAngle(ears[i].Yaw, StopSim.Bearing(flat)) * Mathf.Deg2Rad) * 0.7f * Mathf.Clamp01(flat.magnitude / 2f);
-                pan = Mathf.Clamp(side + ears[i].Side, -1f, 1f);
+                pan = side;
             }
             return best;
         }
@@ -95,7 +94,7 @@ namespace TrafficStop
         /// <summary>Something only one of them hears: straight to their own ears.</summary>
         void Own(bool driver, StopNoise n, float volume, float pitch = 1f)
         {
-            for (int i = 0; i < earCount; i++) if (ears[i].Driver == driver) Shot(n, volume, ears[i].Side, pitch, 0f);
+            for (int i = 0; i < earCount; i++) if (ears[i].Driver == driver) Shot(n, volume, 0f, pitch, 0f);
         }
 
         // ---------------------------------------------------------------- things that happen
@@ -189,11 +188,10 @@ namespace TrafficStop
             if (Controls.MusicPressed()) Sfx.MusicOff = !Sfx.MusicOff;
 
             earCount = 0;
-            bool shared = GameManager.ViewportFor(0).HasValue && GameManager.ViewportFor(1).HasValue;
             for (int p = 0; p < 2; p++)
             {
                 if (!GameManager.ViewportFor(p).HasValue) continue;
-                ears[earCount++] = new Ear { Driver = p != s.Cop, At = eyes[p].At, Yaw = eyes[p].Turn.eulerAngles.y, Side = shared ? (p == 0 ? -0.45f : 0.45f) : 0f };
+                ears[earCount++] = new Ear { Driver = p != s.Cop, At = eyes[p].At, Yaw = eyes[p].Turn.eulerAngles.y };
             }
 
             bool still = s.Pace <= 0f || s.Outcome != 0;
@@ -227,7 +225,7 @@ namespace TrafficStop
             truck.Set(heard * sounds, 1f + 0.08f * Mathf.Clamp(-road.TruckAt.z * 0.06f, -1f, 1f), pan);
             bool digs = s.Phase == Phase.Look && s.Officer.Aim >= 0 && s.Officer.Aim < Car.Spots.Length && s.Officer.Progress > 0f, puts = s.Driver.Doing != Job.None && s.Driver.Which < StopSim.LooseAim;
             if (digs) heard = Hear(Car.Spots[s.Officer.Aim].At, 2.5f, out pan);
-            else { heard = 0f; for (int i = 0; i < earCount; i++) if (puts && ears[i].Driver) { heard = 0.7f; pan = ears[i].Side; } }
+            else { heard = 0f; for (int i = 0; i < earCount; i++) if (puts && ears[i].Driver) { heard = 0.7f; pan = 0f; } }
             rummage.Set(0.6f * heard * master, digs ? 1f : 1.2f, pan);
 
             Music(s, dt);

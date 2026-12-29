@@ -91,7 +91,7 @@ namespace Fold
             }
         }
 
-        bool Mine(int p) => viewer < 0 || viewer == p;
+        bool Mine(int p) => viewer == p;
 
         // ---------------------------------------------------------------- what happens
 
@@ -161,8 +161,7 @@ namespace Fold
             }
             else if (game.Phase == Phase.Air)
             {
-                if (viewer < 0) { Flight(game, view, 0, new Rect(0f, 0f, UI.W * 0.5f, UI.H)); Flight(game, view, 1, new Rect(UI.W * 0.5f, 0f, UI.W * 0.5f, UI.H)); UI.Fill(new Rect(UI.W * 0.5f - 2f, 0f, 4f, UI.H), new Color(0f, 0f, 0f, 0.85f)); }
-                else Flight(game, view, view.Watched, new Rect(0f, 0f, UI.W, UI.H));
+                Flight(game, view, view.Watched, new Rect(0f, 0f, UI.W, UI.H));
                 Points(game);
             }
             else Tally(game);
@@ -205,7 +204,7 @@ namespace Fold
             float beat = ready[p] * 6f;
             if (s.Done) UI.Glow(new Rect(button.x - 60f, button.y - 40f, button.width + 120f, button.height + 80f), UI.Alpha(c, 0.35f + 0.4f * ready[p]));
             UI.Panel(new Rect(button.x - beat, button.y - beat, button.width + 2f * beat, button.height + 2f * beat), s.Done ? c : new Color(1f, 1f, 1f, 0.12f));
-            string key = !Mine(p) ? "" : Controls.Say(p, "SPACE", "ENTER", "A");
+            string key = !Mine(p) ? "" : Controls.Say("SPACE", "A");
             string label = s.Done ? Mine(p) ? $"READY  \u00b7  {key} to change it" : "READY" : Mine(p) ? $"{key}  \u00b7  done folding" : "Folding...";
             UI.Text(button, label, Px(23f), s.Done ? White : Pale, TextAnchor.MiddleCenter, true, s.Done ? 2 : 0);
         }
@@ -314,10 +313,10 @@ namespace Fold
                 UI.Panel(new Rect(bar.x - 6f, bar.y - 6f, bar.width + 12f, bar.height + 12f), Ink);
                 if (power > 0.01f) UI.Panel(new Rect(bar.x, bar.y, bar.width * power, bar.height), tired ? Bad : Color.Lerp(Make.PlayerColors[p], Gold, power * power), true);
                 for (int i = 1; i < 4; i++) UI.Fill(new Rect(bar.x + bar.width * i / 4f - 1f, bar.y, 2f, bar.height), new Color(1f, 1f, 1f, 0.25f));
-                string key = Controls.Say(p, viewer >= 0 ? "CLICK or SPACE" : "SPACE", "ENTER", "A");
+                string key = Controls.Say("CLICK or SPACE", "A");
                 string text = !mine ? $"{Make.PlayerName(p)} is aiming" : tired ? "Your hand is shaking. LET GO!" : s.Winding ? power > 0.97f ? "FULL POWER. Let go!" : "Let go to throw" : $"Hold {key} to wind up";
                 UI.Text(new Rect(mid - 400f * k, y - 56f * k, 800f * k, 44f * k), text, Size(30f), tired ? Bad : White, TextAnchor.MiddleCenter, true, 2);
-                string aim = !mine ? "" : Controls.Say(p, viewer >= 0 ? "Aim with the mouse or W A S D" : "Aim with W A S D", "Aim with the arrow keys", "Aim with the left stick");
+                string aim = !mine ? "" : Controls.Say("Aim with the mouse or W A S D", "Aim with the left stick");
                 UI.Text(new Rect(mid - 400f * k, y + 46f * k, 800f * k, 34f * k), aim, Size(22f), White, TextAnchor.MiddleCenter, true, 1);
             }
             else
@@ -327,14 +326,14 @@ namespace Fold
                 string more = plane.State == State.Down ? $"{plane.Time:0.0} s in the air" : $"{plane.Time:0.0} s   \u00b7   {Mathf.Max(0, Mathf.RoundToInt(plane.Body.At.y))} m up   \u00b7   {Mathf.RoundToInt(plane.Body.Vel.magnitude / Rules.Big)} m/s";
                 UI.Text(new Rect(x, y + 50f * k, 560f * k, 36f * k), more, Size(24f), White, TextAnchor.MiddleLeft, true, 2);
                 if (plane.State == State.Fly) Gusts(game, p, mid, v.yMax - 98f * k, k);
-                if (viewer >= 0 && !NetSession.Watching)
+                if (!NetSession.Watching)
                 {
                     bool own = p == viewer;
-                    string look = Controls.Say(viewer, "SPACE", "ENTER", "A"), hint = own ? game.Thrown(1 - viewer) ? look + "  \u00b7  watch your rival's plane" : "Your rival hasn't thrown yet" : look + "  \u00b7  back to your own plane";
+                    string look = Controls.Say("SPACE", "A"), hint = own ? game.Thrown(1 - viewer) ? look + "  \u00b7  watch your rival's plane" : "Your rival hasn't thrown yet" : look + "  \u00b7  back to your own plane";
                     UI.Text(new Rect(mid - 400f, v.yMax - 60f, 800f, 36f), hint, 22, UI.Alpha(White, 0.85f), TextAnchor.MiddleCenter, true, 2);
                 }
             }
-            if (viewer >= 0 && p != viewer) UI.Text(new Rect(v.x, 196f, v.width, 44f), $"{Make.PlayerName(p).ToUpper()}'S PLANE", 30, Color.Lerp(Make.PlayerColors[p], White, 0.3f), TextAnchor.MiddleCenter, true, 3);
+            if (p != viewer) UI.Text(new Rect(v.x, 196f, v.width, 44f), $"{Make.PlayerName(p).ToUpper()}'S PLANE", 30, Color.Lerp(Make.PlayerColors[p], White, 0.3f), TextAnchor.MiddleCenter, true, 3);
 
             if (popLeft[p] <= 0f) return;
             float t = PopFor - popLeft[p], a = Mathf.Clamp01(popLeft[p] / 0.4f) * Mathf.Clamp01(t / 0.08f), big = Mathf.Lerp(1.5f, 1f, 1f - Mathf.Pow(1f - Mathf.Clamp01(t / 0.2f), 3f)), up = v.height * 0.30f - 16f * t;
@@ -359,7 +358,7 @@ namespace Fold
             }
             // Until they have got the hang of it.
             if (!Mine(p) || NetSession.Watching || s.Breath.Blown > 2) return;
-            string keys = Controls.Say(p, viewer >= 0 ? "W A S D or CLICK" : "W A S D", "ARROW KEYS", "LEFT STICK");
+            string keys = Controls.Say("W A S D or CLICK", "LEFT STICK");
             UI.Text(new Rect(mid - 400f * k, y - 54f * k, 800f * k, 40f * k), $"{keys}  \u00b7  blow a gust at it", Mathf.RoundToInt(27f * k), White, TextAnchor.MiddleCenter, true, 2);
         }
 

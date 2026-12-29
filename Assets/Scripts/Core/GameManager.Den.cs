@@ -9,18 +9,18 @@ using UnityEngine;
 /// controller and links up to the TV, which then shows the menu for the match (GameManager.DenTv.cs). What's drawn over the
 /// room is in GameManager.DenHud.cs, the rules of the room in Den/Sim, and what it looks like in Den.
 ///
-/// There are two TVs, each with a console for two. Offline one match runs at a time. Online there can be four people in the room,
+/// There are two TVs, each with a console for two. Offline you play against the bot. Online there can be four people in the room,
 /// with one match at each TV and the rest looking on, or in the nook with the board games: see GameManager.Lobby.cs and
 /// GameManager.DenTable.cs. The arcade cabinet is in GameManager.DenArcade.cs, the kitchen in GameManager.DenKitchen.cs, the instant camera in GameManager.DenPolaroid.cs, and crouching and the emotes in GameManager.DenEmote.cs.
 /// </summary>
 public partial class GameManager
 {
-    enum Rival { None, Friend, Bot, Online }
+    enum Rival { None, Bot, Online }
     Rival rival, invited; // who you play against, and who's to come once they've gone home. Online: whoever is there
 
     static readonly Party party = new Party();
     static readonly Ballot ballot = new Ballot();
-    static readonly Profile[] profiles = new Profile[2];
+    static Profile profile;
     static readonly Outfit[] worn = new Outfit[Party.Most];
     DenRoom den;
     DenTune music;
@@ -34,28 +34,23 @@ public partial class GameManager
 
     bool InDen => phase <= Phase.Connecting;
     readonly bool[] homeward = new bool[Party.Most]; // they're on their way out
-    bool firstSeen;         // player 1 has used their own keys, so the others are player 2's
     bool visiting;          // we're in somebody else's room
     DenRoom.Shot shot;
-    Vector2 clickTo;        // where player 1 clicked on the floor
+    Vector2 clickTo;        // where the mouse clicked on the floor
     float clickFor;         // seconds left to get there
     Use pointed; int pointedSeat; // what the mouse is on
-    bool ownEyes;                 // the room is seen through the guests' own eyes, not from outside
+    bool ownEyes;                 // the room is seen through your own eyes, not from outside
     int tvAt;                     // the TV that our own guest sits at, or did last
 
-    /// <summary>The guests whose players are at this machine.</summary>
-    bool Mine(int p) => p == Me || p == 1 && rival == Rival.Friend;
-    /// <summary>Whose profile that is: online you're always this machine's first player.</summary>
-    static int Slot(int p) => Online ? 0 : p;
-    /// <summary>Which devices steer them, as in Controls.LocalHeld.</summary>
-    int Devices(int p) => rival == Rival.Friend ? p : rival == Rival.None && firstSeen && !Online && shot != DenRoom.Shot.Tv ? 0 : -1;
-    /// <summary>The guest with the mouse, and with whatever has just one owner: our own number in the room.</summary>
+    /// <summary>The guest who is played at this machine.</summary>
+    bool Mine(int p) => p == Me;
+    /// <summary>Our own number in the room.</summary>
     int Me => visiting && NetSession.Instance != null ? NetSession.Instance.Me : 0;
     /// <summary>What a guest of ours has on. Whoever has never changed looks like everybody else who hasn't: not when they meet.</summary>
     Outfit Wears(int p)
     {
-        var o = profiles[Slot(p)].Outfit;
-        if (p == 0 || !Online) return o;
+        var o = profile.Outfit;
+        if (p == 0) return o;
         var bare = o;
         bare[Wear.Entrance] = 0;
         if (!bare.Same(Locker.First(0))) return o;
@@ -66,30 +61,26 @@ public partial class GameManager
 
     // ------------------------------------------------------------------ settings
 
-    /// <summary>The games each player left out are what's saved, so a new game starts in everybody's picks.</summary>
-    static void LoadProfiles()
+    /// <summary>The games they left out are what's saved, so a new game starts in everybody's picks.</summary>
+    static void LoadProfile()
     {
         ballot.Games = ScenarioTypes.Length;
-        for (int slot = 0; slot < 2; slot++)
-        {
-            var left = PlayerPrefs.GetString(PicksKey(slot), "").Split(',');
-            ulong picks = 0;
-            for (int i = 0; i < ScenarioTypes.Length; i++) if (Array.IndexOf(left, ScenarioTypes[i].Name) < 0) picks |= 1ul << i;
-            profiles[slot] = Profile.Load(slot, picks);
-            ballot.Set(slot, picks);
-        }
-        profiles[0].Nest.Open();
+        var left = PlayerPrefs.GetString(PicksKey, "").Split(',');
+        ulong picks = 0;
+        for (int i = 0; i < ScenarioTypes.Length; i++) if (Array.IndexOf(left, ScenarioTypes[i].Name) < 0) picks |= 1ul << i;
+        profile = Profile.Load(picks);
+        ballot.Set(0, picks);
+        profile.Nest.Open();
     }
 
-    static string PicksKey(int slot) => slot == 0 ? "gamesLeftOut" : "gamesLeftOut2";
+    const string PicksKey = "gamesLeftOut";
 
     void SavePicks(int player)
     {
-        var profile = profiles[Slot(player)];
         profile.Picks = ballot.Picks[player];
         var left = new List<string>();
         for (int i = 0; i < ScenarioTypes.Length; i++) if ((profile.Picks >> i & 1ul) == 0) left.Add(ScenarioTypes[i].Name);
-        PlayerPrefs.SetString(PicksKey(Slot(player)), string.Join(",", left));
+        PlayerPrefs.SetString(PicksKey, string.Join(",", left));
     }
 
     // ------------------------------------------------------------------ coming and going
@@ -145,8 +136,7 @@ public partial class GameManager
     {
         homeward[1] = false;
         rival = invited;
-        if (rival == Rival.Friend) { ballot.Set(1, profiles[1].Picks); party.Guests[1].Arrive(); }
-        else if (rival == Rival.Bot) { NewBot(); party.Guests[1].Arrive(); }
+        if (rival == Rival.Bot) { NewBot(); party.Guests[1].Arrive(); }
     }
 
     /// <summary>What a player of this match has on, for games that show them as they are in the living room.</summary>
@@ -167,7 +157,7 @@ public partial class GameManager
         visiting = true;
         rival = Rival.Online;
         for (int p = 0; p < Party.Most; p++) { homeward[p] = false; tapes[p] = 0; readyFor[p] = 0; dimmer.Hear(p, 0f, Dimmer.Cosy); } // it's the host's light until we touch it
-        ballot.Set(me, profiles[0].Picks);
+        ballot.Set(me, profile.Picks);
         left = -1;
         NewTable();
         NewArcade();
@@ -192,7 +182,8 @@ public partial class GameManager
         if (away) { dimmer.Load(PlayerPrefs.GetFloat("denLamps", Dimmer.Cosy)); tapes[0] = PlayerPrefs.GetInt("denTape", 0); }
         var me = party.Guests[0];
         me.Match = 0; me.Against = me.View = -1;
-        for (int p = 0; p < 2; p++) ballot.Set(p, profiles[p].Picks);
+        ballot.Set(0, profile.Picks);
+        ballot.Set(1, 0ul);
     }
 
     void StartHosting()
@@ -294,7 +285,7 @@ public partial class GameManager
                 bool steered = ours && InDen && over == Over.None && phase != Phase.Connecting;
                 Vector2 stick = steered && g.Now != Doing.Dressing && g.Now != Doing.Reading && g.Now != Doing.Arcade && shot != DenRoom.Shot.Tv ? WalkFor(p) : Vector2.zero;
                 if (Mine(p)) stick = Gesturing(p, g, steered, stick);
-                g.Sprints = steered && Controls.LocalSprint(Devices(p));
+                g.Sprints = steered && Controls.LocalSprint();
                 if (p == Me && InDen) stick = Strolling(g, stick, dt);
                 if (homeward[p]) Leave(g);
                 else if (p == 1 && rival == Rival.Bot) party.Lead(g);
@@ -328,7 +319,6 @@ public partial class GameManager
             wasHere[p] = here;
             if (here) continue;
             if (homeward[p] && rival != Rival.Online) Welcome();
-            else if (p == 1 && rival == Rival.Friend) GoHome(); // left by the door
             homeward[p] = false;
         }
         if (visiting && !me.Here) { ReturnToMenu(""); return; } // so did we
@@ -344,13 +334,13 @@ public partial class GameManager
     }
 
     /// <summary>Which way their player pushes them, however the room is turned.</summary>
-    Vector2 WalkFor(int p) { var way = Controls.LocalWalk(Devices(p)); return den != null ? den.Across(p, way) : way; }
+    Vector2 WalkFor(int p) { var way = Controls.LocalWalk(); return den != null ? den.Across(p, way) : way; }
 
     /// <summary>Whose picks count at our TV: those of the two with its controllers. And whether they're ready.</summary>
     void WhoPlays()
     {
         ballot.Red = 0;
-        ballot.Blue = rival == Rival.Friend ? 1 : -1;
+        ballot.Blue = -1;
         if (rival != Rival.Online) { StepReady(); return; }
         int one = party.Ports[tvAt * 2], two = party.Ports[tvAt * 2 + 1];
         ballot.Red = one >= 0 ? one : Me;
@@ -362,7 +352,6 @@ public partial class GameManager
     void StepDen(float dt)
     {
         if (den == null || !den.Shown) OpenDen();
-        if (Controls.FirstKeys()) firstSeen = true;
         DenKeys();
         if (!InDen) return;
         for (int p = 0; p < Party.Most; p++) if (party.Guests[p].Here) den.Kids[p].Dress(worn[p]);
@@ -374,18 +363,17 @@ public partial class GameManager
         Bell(dt);
         StepDev();
         shot = Shoot();
-        int eyes = Eyes();
+        int seer = Seer();
         bool free = over == Over.None && phase != Phase.Connecting;
-        if (shot == DenRoom.Shot.Room && eyes == 0 && ArcadePlayer < 0 && free) den.Swing(Controls.LocalSwing(!Arranges(Me, party.Guests[Me]) && !Pictured(Me, party.Guests[Me])));
-        for (int p = 0; p < Party.Most; p++) if (free && den.ViewOf(p) >= 0) den.Look(p, Controls.LocalGlance(Devices(p)));
-        den.Ours = 0;
-        for (int p = 0; p < Party.Most; p++) if (Mine(p)) den.Ours |= 1 << p;
+        if (shot == DenRoom.Shot.Room && seer < 0 && ArcadePlayer < 0 && free) den.Swing(Controls.LocalSwing(!Arranges(Me, party.Guests[Me]) && !Pictured(Me, party.Guests[Me])));
+        if (free && den.Seer == Me) den.Look(Me, Controls.LocalGlance());
+        den.Me = Me;
         ShowGames();
         ShowKitchen();
-        den.Trophies(profiles[0].Record);
-        den.Shop.Savings(profiles[0].Savings.Cents);
+        den.Trophies(profile.Record);
+        den.Shop.Savings(profile.Savings.Cents);
         TuneTvs(dt);
-        den.Step(party, shot, tvAt, shot == DenRoom.Shot.Table ? TableEyes : shot == DenRoom.Shot.Shelf ? chooser : shot == DenRoom.Shot.Fridge ? cook : shot == DenRoom.Shot.Arcade ? party.Player : dresser, eyes, dimmer.Light, dt);
+        den.Step(party, shot, tvAt, shot == DenRoom.Shot.Table ? TableEyes : shot == DenRoom.Shot.Shelf ? chooser : shot == DenRoom.Shot.Fridge ? cook : shot == DenRoom.Shot.Arcade ? party.Player : dresser, seer, dimmer.Light, dt);
         StepCamera(dt);
         StepRehearsal(dt);
         TableHeard();
@@ -396,15 +384,8 @@ public partial class GameManager
 
     float doorWas;
 
-    /// <summary>Everyone who plays at this machine has their controller plugged in, at the same TV.</summary>
-    bool LocalLinked
-    {
-        get
-        {
-            for (int p = 0; p < Party.Most; p++) if (Mine(p) && !(party.Guests[p].Linked && party.Guests[p].Tv == tvAt)) return false;
-            return true;
-        }
-    }
+    /// <summary>Our own controller is plugged in.</summary>
+    bool LocalLinked => party.Guests[Me].Linked && party.Guests[Me].Tv == tvAt;
 
     /// <summary>They sit at a TV whose controllers are both taken, or at the table.</summary>
     bool LooksOn(Guest g) => g.Now == Doing.Seated && g.Clock > Guest.SettleTime + 0.2f && party.Port(g) < 0;
@@ -414,37 +395,22 @@ public partial class GameManager
     DenRoom.Shot Shoot()
     {
         if (over == Over.Dev) return DenRoom.Shot.Room;
-        for (int p = 0; p < Party.Most; p++) if (Mine(p) && party.Guests[p].Now == Doing.Dressing) return DenRoom.Shot.Wardrobe;
-        for (int p = 0; p < Party.Most; p++) if (Mine(p) && party.Guests[p].Now == Doing.Unboxing) { dresser = p; return DenRoom.Shot.Parcel; }
+        if (party.Guests[Me].Now == Doing.Dressing) return DenRoom.Shot.Wardrobe;
+        if (party.Guests[Me].Now == Doing.Unboxing) { dresser = Me; return DenRoom.Shot.Parcel; }
         if (over == Over.Shelf) return DenRoom.Shot.Shelf;
         if (over == Over.Fridge) return DenRoom.Shot.Fridge;
         if (over == Over.Door) return DenRoom.Shot.Door;
         if (over == Over.Arrange) return DenRoom.Shot.Arrange;
         if (over == Over.Track) return DenRoom.Shot.Track;
-        if (LocalAtTable && phase != Phase.Connecting) return DenRoom.Shot.Table;
-        if (LocalAtArcade && phase != Phase.Connecting) return DenRoom.Shot.Arcade;
+        if (TableEyes >= 0 && phase != Phase.Connecting) return DenRoom.Shot.Table;
+        if (ArcadePlayer >= 0 && phase != Phase.Connecting) return DenRoom.Shot.Arcade;
         if (!LocalLinked || phase == Phase.Connecting || rival != Rival.Online && homeward[1]) return DenRoom.Shot.Room;
         foreach (var g in party.Guests) if (ComingIn(g)) return DenRoom.Shot.Room; // see who it is
         return DenRoom.Shot.Tv;
     }
 
-    /// <summary>
-    /// Whose own eyes the room is seen through, a bit each. Two at this machine get half the screen each. Whoever is plugged in and only
-    /// waits for others sees the room from outside, unless somebody next to them is still walking about. With the instant camera in their hand
-    /// it's always like that.
-    /// </summary>
-    int Eyes()
-    {
-        if (!ownEyes && Filming < 0 || shot != DenRoom.Shot.Room || over == Over.Dev) return 0;
-        int open = 0, linked = 0;
-        for (int p = 0; p < Party.Most; p++)
-        {
-            if (!Mine(p) || homeward[p]) continue;
-            if (Gaze.Open(party.Guests[p])) open |= 1 << p;
-            else if (party.Guests[p].Linked) linked |= 1 << p;
-        }
-        return open != 0 ? open | linked : 0;
-    }
+    /// <summary>Whose own eyes the room is seen through, or -1: from outside. With the instant camera in their hand it's always like that.</summary>
+    int Seer() => (ownEyes || Filming >= 0) && shot == DenRoom.Shot.Room && over != Over.Dev && !homeward[Me] && Gaze.Open(party.Guests[Me]) ? Me : -1;
 
     void SwapView()
     {
@@ -455,7 +421,7 @@ public partial class GameManager
     }
 
     /// <summary>The mouse turns our guest's head, so there's no cursor.</summary>
-    bool LooksRound => InDen && over == Over.None && phase != Phase.Connecting && den != null && den.ViewOf(Me) >= 0;
+    bool LooksRound => InDen && over == Over.None && phase != Phase.Connecting && den != null && den.Seer == Me;
 
     /// <summary>On the way out: up, to the door, and gone.</summary>
     static void Leave(Guest g)
@@ -479,13 +445,10 @@ public partial class GameManager
         if (over == Over.Arrange) { ArrangeKeys(Time.unscaledDeltaTime); return; }
         if (over == Over.Track) { TrackKeys(); return; }
         if (over == Over.Dev) { DevKeys(Time.unscaledDeltaTime); return; }
-        if (over == Over.Pet && Controls.LocalAway(Devices(petter))) { Show(Over.None); return; }
+        if (over == Over.Pet && Controls.LocalAway()) { Show(Over.None); return; }
         if (over != Over.None) { if (!UI.Typing) FocusKeys(); return; }
         if (DevReady && Controls.DevPressed()) { OpenDev(); return; }
         if (shot == DenRoom.Shot.Room && Filming < 0 && Controls.ViewPressed()) SwapView(); // see CameraKeys
-
-        // Player 2 joins with their own button, once it's clear which keys aren't player 1's.
-        if (rival == Rival.None && !homeward[1] && shot == DenRoom.Shot.Room && Controls.LocalPressed(1, Controls.Action) && (firstSeen || !Controls.LocalPressed(-1, Controls.Action))) { firstSeen = true; Invite(Rival.Friend); return; }
 
         for (int p = 0; p < Party.Most; p++)
         {
@@ -493,16 +456,16 @@ public partial class GameManager
             if (!Mine(p) || !g.Here || homeward[p] || wheel[p]) continue;
             if (g.Now == Doing.Dressing) { WardrobeKeys(p); continue; }
             if (g.Lens != Lens.None) { CameraKeys(p, g); continue; }
-            if (Pictured(p, g) && Controls.StandingInfoPressed(Devices(p))) { OpenDoor(p); return; }
-            if (Arranges(p, g) && Controls.StandingInfoPressed(Devices(p))) { OpenArrange(p); return; }
-            if (g.Now == Doing.Reading) { if (g.Clock > 0.3f && Controls.LocalPressed(Devices(p), Controls.Action)) g.StandUp(); continue; } // not yet, or not any more
-            if (g.Now == Doing.Arcade) { if (Controls.LocalAway(Devices(p))) g.Set(Doing.Free); continue; } // see StepArcade
+            if (Pictured(p, g) && Controls.InfoPressed()) { OpenDoor(p); return; }
+            if (Arranges(p, g) && Controls.InfoPressed()) { OpenArrange(p); return; }
+            if (g.Now == Doing.Reading) { if (g.Clock > 0.3f && Controls.LocalPressed(Controls.Action)) g.StandUp(); continue; } // not yet, or not any more
+            if (g.Now == Doing.Arcade) { if (Controls.LocalAway()) g.Set(Doing.Free); continue; } // see StepArcade
             if (shot == DenRoom.Shot.Tv) continue; // see TvStep
             if (g.Side >= 0 && g.Now == Doing.Seated && p == Me && Controls.SwapPressed()) { OpenShelf(p); return; }
             if (InGame(g)) { TableKeys(p, Time.unscaledDeltaTime); continue; }
             // Nobody there to play with: up on the stick or W calls one over.
-            if (g.Side >= 0 && p == Me && MayCallBot && Controls.LocalPressed(Devices(p), Controls.Up)) { Invite(Rival.Bot); continue; }
-            if (!Controls.LocalPressed(Devices(p), Controls.Action)) continue;
+            if (g.Side >= 0 && p == Me && MayCallBot && Controls.LocalPressed(Controls.Up)) { Invite(Rival.Bot); continue; }
+            if (!Controls.LocalPressed(Controls.Action)) continue;
             if (g.Now == Doing.Linked || LooksOn(g)) g.StandUp();
             else if (g.Now == Doing.Greeting) g.Set(Doing.Free);
             else
@@ -580,7 +543,7 @@ public partial class GameManager
     void Dim(int p, Guest g, float dt)
     {
         bool there = g.Here && over == Over.None && g.Now == Doing.Free && g.Near(party, out _) == Use.Lights;
-        bool down = there && (Controls.LocalHeld(Devices(p), Controls.Action) || p == Me && Controls.LocalPointerHeld());
+        bool down = there && (Controls.LocalHeld(Controls.Action) || p == Me && Controls.LocalPointerHeld());
         if (dimmer.Step(p, down, dt) && !visiting) PlayerPrefs.SetFloat("denLamps", dimmer.Level);
     }
 
@@ -598,16 +561,16 @@ public partial class GameManager
         dimWas = now;
     }
 
-    /// <summary>The mouse, for player 1: click on something to go and use it, on the floor to go there, on the TV to play. Through their own eyes it's what they look at that counts, and the floor doesn't.</summary>
+    /// <summary>The mouse: click on something to go and use it, on the floor to go there, on the TV to play. Through their own eyes it's what they look at that counts, and the floor doesn't.</summary>
     void Pointing()
     {
         pointed = Use.None; pointedToy = -1;
         if (shot != DenRoom.Shot.Room || !Controls.LocalPointer(out var pos, clicks)) return;
         var g = party.Guests[Me];
         if (g.Lens != Lens.None) return; // see CameraKeys
-        bool own = den.ViewOf(Me) >= 0;
+        bool own = den.Seer == Me;
         if (own && (g.Down || g.Now == Doing.Arcade)) return; // they're looking round, and Action gets them up, or the arcade has all their attention
-        var pixel = own ? den.Pane(0).center : new Vector2(pos.x * Screen.height + Screen.width * 0.5f, (pos.y + 0.5f) * Screen.height);
+        var pixel = own ? DenRoom.Pane.center : new Vector2(pos.x * Screen.height + Screen.width * 0.5f, (pos.y + 0.5f) * Screen.height);
         var top = new Vector2(pixel.x, Screen.height - pixel.y);
         if (!own && (MenuButton.Contains(top / UI.Scale) || ViewButton.Contains(top / UI.Scale) || nookButton.Contains(top / UI.Scale) || kitchenButton.Contains(top / UI.Scale) || closetButton.Contains(top / UI.Scale) || arrangeButton.Contains(top / UI.Scale) || DevReady && DevButton.Contains(top / UI.Scale))) return;
         float least = (own ? 110f : 62f) * UI.Scale;
@@ -745,10 +708,6 @@ public partial class GameManager
         switch (rival)
         {
             case Rival.None: return "Who are you playing against?";
-            case Rival.Friend:
-                if (homeward[1] || !two.Linked || !one.Linked) return "Waiting for the other controller";
-                if (one.Tv != two.Tv) return "Sit down at the same TV";
-                break;
             case Rival.Bot: if (homeward[1]) return "One moment"; break;
             case Rival.Online:
                 if (party.Count < 2) return "Waiting for a friend to join";
@@ -799,22 +758,22 @@ public partial class GameManager
         var was = tallied;
         tallied = phase;
         // Red and blue, by their numbers in the room. Whoever only watches has nothing to win.
-        bool Plays(int side) => !Online ? side == 0 || !Bot.Active : !NetSession.Watching && Make.Seats[side] == Me;
+        bool Plays(int side) => !Online ? side == 0 : !NetSession.Watching && Make.Seats[side] == Me;
         if (phase == Phase.FaceOff) made[0] = made[1] = 0;
-        for (int side = 0; side < 2 && phase == Phase.Result; side++) if (Plays(side)) Paid(side, profiles[Slot(Make.Seats[side])]);
+        for (int side = 0; side < 2 && phase == Phase.Result; side++) if (Plays(side)) Paid(side, profile);
         if (phase == Phase.Result && hudScenario is Handoff handoff)
         {
             var deal = handoff.Deal;
             for (int side = 0; side < 2; side++)
             {
                 if (!deal.Trusted) party.Guests[Make.Seats[side]].Sold = !deal.Sides[side].Full;
-                else if (Plays(side)) profiles[Slot(Make.Seats[side])].Record.Trusts++;
+                else if (Plays(side)) profile.Record.Trusts++;
             }
         }
         else if (phase == Phase.Result && lastResult >= 0 && hudScenario != null)
         {
             string game = hudScenario.GetType().Name;
-            for (int side = 0; side < 2; side++) if (Plays(side)) profiles[Slot(Make.Seats[side])].Record.Round(game, side == lastResult);
+            for (int side = 0; side < 2; side++) if (Plays(side)) profile.Record.Round(game, side == lastResult);
         }
         else if (phase == Phase.MatchOver && was < Phase.MatchOver && was > Phase.Connecting)
         {
@@ -823,13 +782,12 @@ public partial class GameManager
             {
                 party.Guests[Make.Seats[side]].Mood = side == champ ? 3.5f : -2.5f;
                 if (!Plays(side)) continue;
-                var one = profiles[Slot(Make.Seats[side])];
-                one.Record.Match(side == champ, Bot.Active && difficulty == 2, Online);
-                PaidOut(side, side == champ, one);
+                profile.Record.Match(side == champ, Bot.Active && difficulty == 2, Online);
+                PaidOut(side, side == champ, profile);
             }
         }
         else if (!InDen) return;
-        for (int p = 0; p < Party.Most; p++) if (Mine(p) && profiles[Slot(p)] is Profile of) Unlocked(p, of);
+        Unlocked(Me, profile);
     }
 
     /// <summary>Saves a record, and says what's new in the wardrobe.</summary>

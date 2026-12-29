@@ -128,7 +128,7 @@ public class NetSession : MonoBehaviour
     /// Add one whenever two machines would take the same message differently: a new field, another order, a game that packs its
     /// HudData in a new way, or other rules in a fight that both play out (Square Up). What can be counted needs no help: the list of games and the sizes of the messages are in Fingerprint.
     /// </summary>
-    const int Format = 43;
+    const int Format = 45;
 
     /// <summary>Tells versions of the game apart. Two that differ in this don't connect.</summary>
     public static ulong Version => version != 0 ? version : version = Fingerprint();
@@ -712,12 +712,12 @@ public class NetSession : MonoBehaviour
         byte mask = 0;
         for (int b = 0; b < Controls.ButtonCount; b++)
         {
-            if (Controls.LocalHeld(-1, b)) mask |= (byte)(1 << b);
-            if (Controls.LocalPressed(-1, b)) { localCounters[b]++; inputDirty = true; }
+            if (Controls.LocalHeld(b)) mask |= (byte)(1 << b);
+            if (Controls.LocalPressed(b)) { localCounters[b]++; inputDirty = true; }
         }
         if (mask != lastSentMask) inputDirty = true;
 
-        var fps = Controls.LocalFps(-1);
+        var fps = Controls.LocalFps();
         if (fps.Look != Vector2.zero && GameManager.Instance.Live) // before that the host doesn't turn us, and the view would spring back
         {
             localYaw = Mathf.Repeat(localYaw + fps.Look.x, 360f);
@@ -732,9 +732,9 @@ public class NetSession : MonoBehaviour
         Controls.LocalPointer(out var pointer, localClicks);
         foreach (var click in localClicks) { clickLog[clickCount % ClicksKept] = click; clickCount++; }
         if (localClicks.Count > 0 || pointer != lastSentPointer) inputDirty = true;
-        var drive = Controls.LocalDrive(-1);
+        var drive = Controls.LocalDrive();
         if (!drive.Equals(lastSentDrive)) inputDirty = true;
-        Controls.LocalFight(-1, localFight);
+        Controls.LocalFight(localFight);
         foreach (int buttons in localFight)
         {
             if (buttons == lastFight) continue;

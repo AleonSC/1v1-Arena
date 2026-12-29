@@ -25,15 +25,14 @@ public partial class GameManager
     /// <summary>One frame of a guest of ours. steered: their player's keys are for them, and not for a menu. Returns where they walk.</summary>
     Vector2 Gesturing(int p, Guest g, bool steered, Vector2 stick)
     {
-        int who = Devices(p);
-        bool free = steered && g.Idle, down = Controls.LocalCrouch(who);
+        bool free = steered && g.Idle, down = Controls.LocalCrouch();
         g.Ducks = free && down && (g.Ducks || !duckWas[p]); // on a gamepad the same button puts the camera back: that alone doesn't make them crouch
         duckWas[p] = down;
 
-        if (free && Controls.LocalEmote(who))
+        if (free && Controls.LocalEmote())
         {
             if (!wheel[p]) { wheel[p] = true; emotePick[p] = Emote.None; if (p == Me) clickFor = 0f; }
-            Vector2 way = Controls.LocalWalk(who);
+            Vector2 way = Controls.LocalWalk();
             var on = way.magnitude > 0.5f ? Emotes.At(way) : emotePick[p];
             if (on != emotePick[p]) Sfx.PlayLocal(Sound.Click, 0.3f, 1.3f);
             emotePick[p] = on;

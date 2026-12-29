@@ -86,7 +86,7 @@ namespace Aces
             return p.z > 1f;
         }
 
-        static string Key(int player, string first, string second, string pad) => Controls.OnPad(player) ? pad : Controls.Say(Controls.SoloMachine || player == 0 ? first : second);
+        static string Key(string keys, string pad) => Controls.Say(keys, pad);
 
         static void Shout(Rect r, float y, string s, Color c, int size, float speed = 20f) => UI.Text(new Rect(r.x, y, r.width, size * 1.4f), s, Mathf.RoundToInt(size * (1f + 0.06f * UI.Pulse(speed))), Color.Lerp(c, Color.white, 0.45f * UI.Pulse(speed)), TextAnchor.MiddleCenter, true, 3);
 
@@ -103,10 +103,7 @@ namespace Aces
                 // Inside a cloud there is nothing but white
                 float mist = view.Mist(p);
                 if (mist > 0.01f) UI.Fill(r, new Color(0.88f, 0.92f, 0.97f, 0.78f * mist));
-                GUI.BeginGroup(r); // so that nothing of one player's reaches into the other's half
                 DrawOwn(b, view, hands[p], p, new Rect(0f, 0f, r.width, r.height), r.x, open);
-                GUI.EndGroup();
-                if (part.Value.x > 0f) UI.Fill(new Rect(r.x - 2f, 0f, 4f, UI.H), Color.black);
             }
             DrawCount(b, view, w);
         }
@@ -136,7 +133,6 @@ namespace Aces
         {
             Aces.Sim.Plane me = b.P[p], other = b.P[1 - p];
             var eye = view.Eye(p);
-            bool narrow = r.width < 1200f;
             float hurt = Mathf.Clamp01(1f - view.SinceHurt[p] / 0.45f), weak = me.Flying && me.Hp < Rules.Health * 0.3f ? 0.22f + 0.14f * UI.Pulse(7f) : 0f;
             if (hurt > 0f || weak > 0f) UI.Vignette(r, new Color(0.85f, 0.08f, 0.04f, Mathf.Max(hurt * 0.3f, weak)));
 
@@ -150,13 +146,13 @@ namespace Aces
             }
             else if (!me.Flying && !b.Over)
             {
-                UI.Text(new Rect(r.x, 330f, r.width, 100f), "SHOT DOWN", narrow ? 62 : 84, UI.Danger, TextAnchor.MiddleCenter, true, 4);
+                UI.Text(new Rect(r.x, 330f, r.width, 100f), "SHOT DOWN", 84, UI.Danger, TextAnchor.MiddleCenter, true, 4);
                 UI.Text(new Rect(r.x, 430f, r.width, 50f), "New plane in " + Mathf.CeilToInt(me.Down), 32, Color.white);
             }
             if (view.SinceKill[p] < 1.7f)
             {
                 float t = view.SinceKill[p], a = Mathf.Clamp01((1.7f - t) * 3f);
-                UI.Text(new Rect(r.x, 236f, r.width, 110f), b.Over && b.Winner == p ? "ACE!" : "SHOT THEM DOWN!", Mathf.RoundToInt((b.Over ? 96f : narrow ? 54f : 72f) * (1f + 0.6f * Mathf.Exp(-t * 14f))), UI.Alpha(AcesLook.Gold, a), TextAnchor.MiddleCenter, true, 4);
+                UI.Text(new Rect(r.x, 236f, r.width, 110f), b.Over && b.Winner == p ? "ACE!" : "SHOT THEM DOWN!", Mathf.RoundToInt((b.Over ? 96f : 72f) * (1f + 0.6f * Mathf.Exp(-t * 14f))), UI.Alpha(AcesLook.Gold, a), TextAnchor.MiddleCenter, true, 4);
             }
             else if (view.SinceGift[p] < 1.6f && me.Flying)
             {
@@ -164,7 +160,7 @@ namespace Aces
                 float t = view.SinceGift[p];
                 UI.Text(new Rect(r.x, 262f, r.width, 70f), gift == 0 ? "REPAIRED" : gift == 1 ? "ROCKETS" : "HOT GUNS", Mathf.RoundToInt(48f * (1f + 0.4f * Mathf.Exp(-t * 14f))), UI.Alpha(Color.Lerp(AcesLook.Gifts[gift], Color.white, 0.25f), Mathf.Clamp01((1.6f - t) * 3f)), TextAnchor.MiddleCenter, true, 3);
             }
-            Dials(b, view, p, r, left, narrow);
+            Dials(b, view, p, r, left);
         }
 
         /// <summary>Where the guns point, how hot they are, and where the mouse has put the stick.</summary>
@@ -256,7 +252,7 @@ namespace Aces
                 if (shut)
                 {
                     under = at.y + big * 0.85f;
-                    UI.Text(new Rect(at.x - 160f, under + 22f, 320f, 34f), "LOCKED  (" + Key(p, "right click", "O", "LT") + ")", 24, Color.Lerp(UI.Danger, Color.white, 0.3f), TextAnchor.MiddleCenter, true, 2);
+                    UI.Text(new Rect(at.x - 160f, under + 22f, 320f, 34f), "LOCKED  (" + Key("right click", "LT") + ")", 24, Color.Lerp(UI.Danger, Color.white, 0.3f), TextAnchor.MiddleCenter, true, 2);
                 }
             }
             UI.Text(new Rect(at.x - 80f, under, 160f, 26f), says, 19, c, TextAnchor.UpperCenter, true, 1);
@@ -307,8 +303,8 @@ namespace Aces
                 var at = new Vector2(r.center.x, 500f) + way * Mathf.Min(r.width * 0.5f - 60f, 250f);
                 Put(rocketShape, at, 22f, Color.Lerp(UI.Danger, Color.white, UI.Pulse(24f)), Mathf.Atan2(-way.x, way.y) * Mathf.Rad2Deg, left);
                 bool flares = me.FlareIn <= 0f;
-                if (far < Battle.ShakeRange && me.RollIn <= 0f) { Shout(r, line, "ROLL!  (" + Key(p, "R", "U", "X") + ")", UI.Danger, 58, 28f); return; }
-                string drop = "FLARES!  (" + Key(p, "Q", "P", "Y") + ")";
+                if (far < Battle.ShakeRange && me.RollIn <= 0f) { Shout(r, line, "ROLL!  (" + Key("R", "X") + ")", UI.Danger, 58, 28f); return; }
+                string drop = "FLARES!  (" + Key("Q", "Y") + ")";
                 if (far < Battle.ShakeRange && flares) { Shout(r, line, drop, UI.Danger, 58, 28f); return; }
                 Shout(r, line, "ROCKET  " + Mathf.RoundToInt(far) + " m", Hot, 38);
                 if (flares) UI.Text(new Rect(r.x, line + 52f, r.width, 34f), drop, 24, Color.white, TextAnchor.MiddleCenter, true, 2);
@@ -326,10 +322,10 @@ namespace Aces
         }
 
         /// <summary>Health and energy on the left; rockets, flares and the roll on the right.</summary>
-        void Dials(Battle b, AcesView view, int p, Rect r, float left, bool narrow)
+        void Dials(Battle b, AcesView view, int p, Rect r, float left)
         {
             var me = b.P[p];
-            float wide = narrow ? 300f : 380f, y = 974f, x = r.x + 30f;
+            float wide = 380f, y = 974f, x = r.x + 30f;
             UI.Panel(new Rect(x - 12f, y - 12f, wide + 24f, 80f), UI.Dark);
             bool low = me.Hp < Rules.Health * 0.3f;
             var c = AcesLook.Of(p);

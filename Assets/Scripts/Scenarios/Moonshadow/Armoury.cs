@@ -66,13 +66,13 @@ namespace Moon
             if (round != s.Round) { round = s.Round; Ready = false; }
             if (NetSession.Watching) { Kit = s.Ninjas[who].Kit; return; }
             if (s.Stage != Stage.Pick || !Mine || Ready || Time.timeScale <= 0f) return;
-            int on = Controls.SoloMachine ? -1 : who, was = row;
-            if (Controls.LocalPressed(on, Controls.Up)) row = Mathf.Max(0, row - 1);
-            if (Controls.LocalPressed(on, Controls.Down)) row = Mathf.Min(Ready_, row + 1);
+            int was = row;
+            if (Controls.LocalPressed(Controls.Up)) row = Mathf.Max(0, row - 1);
+            if (Controls.LocalPressed(Controls.Down)) row = Mathf.Min(Ready_, row + 1);
             if (row != was) { col = Mathf.Clamp(Mathf.FloorToInt((col + 0.5f) * Count(row) / Count(was)), 0, Count(row) - 1); audio.Card(1.4f); }
-            int side = (Controls.LocalPressed(on, Controls.Right) ? 1 : 0) - (Controls.LocalPressed(on, Controls.Left) ? 1 : 0);
+            int side = (Controls.LocalPressed(Controls.Right) ? 1 : 0) - (Controls.LocalPressed(Controls.Left) ? 1 : 0);
             if (side != 0) { col = (col + side + Count(row)) % Count(row); audio.Card(1.4f); }
-            if (Controls.LocalPressed(on, Controls.Action)) Take(row, col);
+            if (Controls.LocalPressed(Controls.Action)) Take(row, col);
         }
 
         void Take(int r, int c)
@@ -97,17 +97,13 @@ namespace Moon
 
         public void Draw(Rect v, MoonState s)
         {
-            bool narrow = v.width < 1000f;
-            float wide = Mathf.Min(v.width - 56f, 900f), x = narrow ? v.center.x - wide / 2f : v.x + 70f, tall = narrow ? 108f : 138f;
-            float whole = 3f * (tall + 40f) + 150f, y = UI.H - whole - (narrow ? 26f : 96f);
-            var under = narrow ? new Rect(v.x, y - 15f, v.width, UI.H - y + 15f) : new Rect(v.x, 0f, x + wide + 40f - v.x, UI.H);
+            float wide = Mathf.Min(v.width - 56f, 900f), x = v.x + 70f, tall = 138f;
+            float whole = 3f * (tall + 40f) + 150f, y = UI.H - whole - 96f;
+            var under = new Rect(v.x, 0f, x + wide + 40f - v.x, UI.H);
             UI.Fill(under, UI.Alpha(MoonInk.Back, 0.6f));
-            UI.Fill(narrow ? new Rect(under.x, under.y, under.width, MoonInk.Dot) : new Rect(under.xMax, 0f, MoonInk.Dot, UI.H), MoonInk.Line);
-            if (!narrow)
-            {
-                Pixel.Title(new Rect(x, 115f, wide, 74f), "ROUND " + s.Round, 56, Color.white, Pixel.Blue, TextAnchor.MiddleLeft);
-                UI.Pixels(new Rect(x, 192f, wide, 40f), NetSession.Watching ? "What they take along. Their rival can't see it." : "Pick what you take along. Your rival can't see it.", 37, MoonInk.Moonlit, TextAnchor.MiddleLeft);
-            }
+            UI.Fill(new Rect(under.xMax, 0f, MoonInk.Dot, UI.H), MoonInk.Line);
+            Pixel.Title(new Rect(x, 115f, wide, 74f), "ROUND " + s.Round, 56, Color.white, Pixel.Blue, TextAnchor.MiddleLeft);
+            UI.Pixels(new Rect(x, 192f, wide, 40f), NetSession.Watching ? "What they take along. Their rival can't see it." : "Pick what you take along. Your rival can't see it.", 37, MoonInk.Moonlit, TextAnchor.MiddleLeft);
             if (Ready)
             {
                 var wait = new Rect(x, UI.H - 150f, wide, 74f);
@@ -131,7 +127,7 @@ namespace Moon
                 y += tall + 8f;
             }
             string text = hotRow == Weapon ? weaponText[hotCol] : hotRow == Ability ? abilityText[hotCol] : hotRow == Tools ? toolText[hotCol] : "";
-            UI.Pixels(new Rect(x, y, wide, 48f), text, narrow ? 28 : 37, Color.white, TextAnchor.MiddleLeft);
+            UI.Pixels(new Rect(x, y, wide, 48f), text, 37, Color.white, TextAnchor.MiddleLeft);
             var go = new Rect(x, y + 54f, wide, 66f);
             bool clicked = UI.Hit(go, out bool hot) && Alone;
             bool on = row == Ready_ || hot;

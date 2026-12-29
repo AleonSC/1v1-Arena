@@ -18,9 +18,14 @@ namespace Toys.Sim
         /// <summary>He has covered some ground this step.</summary>
         public bool Moves;
 
-        internal float Load, Lit, Think;
+        internal float Load, Lit, Think, Wet;
         internal int Target = -1;
         public Vector2 Slot;
+        /// <summary>His place on the train, or -1; and whether he sits on it yet.</summary>
+        public int Seat = -1;
+        public bool Aboard;
+        /// <summary>He's on it, or about to jump: nothing is in his way.</summary>
+        internal bool Climbs => Seat >= 0 && Way.Count <= 1;
         public readonly List<Vector2> Way = new List<Vector2>();
 
         /// <summary>The one with the mine detector.</summary>
@@ -43,7 +48,7 @@ namespace Toys.Sim
 
         public void Appear(Vector2 at, float yaw)
         {
-            At = Slot = at; Yaw = yaw; Health = Rules.Health; Heat = Shown = Lit = 0f; SinceShot = 9f; Target = -1; Moves = false;
+            At = Slot = at; Yaw = yaw; Health = Rules.Health; Heat = Shown = Lit = Wet = 0f; Seat = -1; Aboard = false; SinceShot = 9f; Target = -1; Moves = false;
             Way.Clear();
             Act = Act.Stand; ActT = 0f;
         }
@@ -58,6 +63,8 @@ namespace Toys.Sim
         public float Wait, Away, Hand = -1f;
         /// <summary>It's away because Mom put it in the box, not because it was wiped out.</summary>
         public bool Tidied;
+        /// <summary>It was told to take the train.</summary>
+        public bool Rides;
         /// <summary>How many are still to come out of the box, one after the other.</summary>
         internal int Coming;
         internal float Next;

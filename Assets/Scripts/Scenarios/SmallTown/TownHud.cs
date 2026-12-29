@@ -56,30 +56,27 @@ namespace Tiny
                 lastTime = now;
                 small.Left -= dt; big.Left -= dt; gemPop = Mathf.MoveTowards(gemPop, 0f, dt * 2.5f); roofless = Mathf.MoveTowards(roofless, 0f, dt);
             }
-            int shown = 0;
             for (int p = 0; p < 2; p++)
             {
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
-                shown++;
                 var v = new Rect(part.Value.x * UI.W, 0f, part.Value.width * UI.W, UI.H);
-                bool giant = p == s.Big, right = part.Value.x > 0f;
+                bool giant = p == s.Big;
                 if (!Ending(s, v, giant, over))
                 {
-                    if (giant) DrawBig(s, v, p, right); else DrawSmall(s, v, p, right);
+                    if (giant) DrawBig(s, v, p); else DrawSmall(s, v, p);
                     var news = giant ? big : small;
-                    if (news.Left > 0f && news.What != "") UI.Text(new Rect(v.x, 196f, v.width, 46f), news.What, v.width < 1000f ? 26 : 30, UI.Alpha(news.Color, Mathf.Clamp01(news.Left * 2f)), TextAnchor.MiddleCenter, true, 2);
+                    if (news.Left > 0f && news.What != "") UI.Text(new Rect(v.x, 196f, v.width, 46f), news.What, 30, UI.Alpha(news.Color, Mathf.Clamp01(news.Left * 2f)), TextAnchor.MiddleCenter, true, 2);
                 }
-                Role(v, p, right, giant ? "THE GIANT" : "THE TINY ONE", giant ? "Burn the little thief" : "Get " + Rules.Needed + " gems, and stay out of sight");
+                Role(v, p, giant ? "THE GIANT" : "THE TINY ONE", giant ? "Burn the little thief" : "Get " + Rules.Needed + " gems, and stay out of sight");
             }
-            if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3f, 0f, 6f, UI.H), new Color(0.02f, 0.02f, 0.03f, 1f));
         }
 
-        /// <summary>In the outer top corner, clear of the scoreboard in split screen.</summary>
-        static void Role(Rect v, int p, bool right, string what, string job)
+        /// <summary>In the top left corner.</summary>
+        static void Role(Rect v, int p, string what, string job)
         {
-            var side = right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
-            float x = right ? v.xMax - 430f : v.x + 30f;
+            var side = TextAnchor.MiddleLeft;
+            float x = v.x + 30f;
             UI.Text(new Rect(x, 22f, 400f, 44f), what, 30, Make.PlayerColors[p], side, true, 2);
             UI.Text(new Rect(x, 62f, 400f, 34f), job, 22, UI.Muted, side, false, 1);
         }
@@ -130,7 +127,7 @@ namespace Tiny
 
         // ---------------------------------------------------------------- the tiny one
 
-        void DrawSmall(TownState s, Rect v, int p, bool right)
+        void DrawSmall(TownState s, Rect v, int p)
         {
             var r = s.Runner;
             var g = s.Giant;
@@ -166,9 +163,9 @@ namespace Tiny
                 UI.Bar(new Rect(mid.x - 130f, mid.y + 90f, 260f, 22f), r.Dug, Gold);
                 UI.Text(new Rect(mid.x - 300f, mid.y + 114f, 600f, 34f), "PULLING IT LOOSE", 22, Color.white, TextAnchor.MiddleCenter, true, 2);
             }
-            else if (r.Riding >= 0) Prompt(mid, 74f, Controls.Say(p, "CLICK", "ENTER", "RT"), Town.HouseAt(r.At) >= 0 ? "not in the tunnel" : "jump off");
-            else if (s.Boardable >= 0) Prompt(mid, 74f, Controls.Say(p, "CLICK", "ENTER", "RT"), "climb aboard");
-            else if (r.InCrack && r.Gems < 2) Prompt(mid, 74f, Controls.Say(p, "SPACE", "R SHIFT", "A"), "hop out");
+            else if (r.Riding >= 0) Prompt(mid, 74f, Controls.Say("CLICK", "RT"), Town.HouseAt(r.At) >= 0 ? "not in the tunnel" : "jump off");
+            else if (s.Boardable >= 0) Prompt(mid, 74f, Controls.Say("CLICK", "RT"), "climb aboard");
+            else if (r.InCrack && r.Gems < 2) Prompt(mid, 74f, Controls.Say("SPACE", "A"), "hop out");
 
             for (int i = 0; i < s.Gems.Length; i++)
             {
@@ -178,10 +175,10 @@ namespace Tiny
                 if (far < GemSense) Point(p, v, at + Vector3.up * 0.7f, Gold, far, i);
             }
 
-            Tools(v, right,
-                ("DIVE", Controls.Say(p, "SPACE", "R SHIFT", "A"), 1f - r.DiveRest / Rules.DiveWait, "", r.Diving),
-                ("SNEAK", Controls.Say(p, "C", "H", "B"), 1f, "", r.Duck),
-                ("DECOY", Controls.Say(p, "CLICK", "ENTER", "RT"), r.Decoys > 0 && s.Decoy.Left <= 0f ? 1f : 0f, "× " + r.Decoys, s.Decoy.Left > 0f));
+            Tools(v,
+                ("DIVE", Controls.Say("SPACE", "A"), 1f - r.DiveRest / Rules.DiveWait, "", r.Diving),
+                ("SNEAK", Controls.Say("C", "B"), 1f, "", r.Duck),
+                ("DECOY", Controls.Say("CLICK", "RT"), r.Decoys > 0 && s.Decoy.Left <= 0f ? 1f : 0f, "× " + r.Decoys, s.Decoy.Left > 0f));
         }
 
         static bool Under(TownState s) => Town.Under(s.Runner.At, s.Broken) >= 0;
@@ -208,7 +205,7 @@ namespace Tiny
             return seen;
         }
 
-        void DrawBig(TownState s, Rect v, int p, bool right)
+        void DrawBig(TownState s, Rect v, int p)
         {
             var r = s.Runner;
             var g = s.Giant;
@@ -242,14 +239,14 @@ namespace Tiny
             // What they have and what's left, for the giant's nerves.
             UI.Text(new Rect(v.x, UI.H - 96f, v.width, 40f), "GEMS TAKEN  " + UI.Colored(r.Gems + " / " + Rules.Needed, r.Gems >= Rules.Needed - 2 ? Red : Gold), 26, Color.white, TextAnchor.MiddleCenter, true, 2);
             if (g.Roof >= 0 && g.Lift >= 1f) UI.Text(new Rect(v.x, 246f, v.width, 36f), UI.Colored(Town.Houses[g.Roof].Name.ToUpperInvariant(), Gold) + "  ·  shine in, or let go to shut the roof", 22, UI.Alpha(Color.white, 0.88f), TextAnchor.MiddleCenter, true, 2);
-            else if (s.Liftable >= 0 && !g.Firing) Prompt(mid, 74f, Controls.Say(p, "HOLD R CLICK", "HOLD O", "HOLD LT"), "open the roof");
+            else if (s.Liftable >= 0 && !g.Firing) Prompt(mid, 74f, Controls.Say("HOLD R CLICK", "HOLD LT"), "open the roof");
             else if (s.Time < 14f && g.Roof < 0) UI.Text(new Rect(v.x, 246f, v.width, 36f), "Look for something that moves", 22, UI.Alpha(Color.white, 0.85f), TextAnchor.MiddleCenter, true, 2);
 
             float glass = g.Glass ? g.GlassLeft / Rules.GlassTime : 1f - g.GlassRest / Rules.GlassWait;
-            Tools(v, right,
-                ("LASER", Controls.Say(p, "HOLD CLICK", "HOLD ENTER", "HOLD RT"), g.Spent ? Mathf.Min(0.99f, g.Charge / Rules.ChargeLeast) : 1f, g.Spent ? "HOT" : Mathf.RoundToInt(g.Charge * 100f) + "%", g.Firing),
-                ("GLASS", Controls.Say(p, "SPACE", "R SHIFT", "A"), glass, g.Glass ? Mathf.CeilToInt(g.GlassLeft) + " s" : g.GlassRest > 0f ? Mathf.CeilToInt(g.GlassRest) + " s" : "", g.Glass),
-                ("ROOF", Controls.Say(p, "R CLICK", "O", "LT"), 1f, "", g.Roof >= 0));
+            Tools(v,
+                ("LASER", Controls.Say("HOLD CLICK", "HOLD RT"), g.Spent ? Mathf.Min(0.99f, g.Charge / Rules.ChargeLeast) : 1f, g.Spent ? "HOT" : Mathf.RoundToInt(g.Charge * 100f) + "%", g.Firing),
+                ("GLASS", Controls.Say("SPACE", "A"), glass, g.Glass ? Mathf.CeilToInt(g.GlassLeft) + " s" : g.GlassRest > 0f ? Mathf.CeilToInt(g.GlassRest) + " s" : "", g.Glass),
+                ("ROOF", Controls.Say("R CLICK", "LT"), 1f, "", g.Roof >= 0));
         }
 
         /// <summary>A ring of dots round a spot, as much of it lit as there is left.</summary>
@@ -274,17 +271,16 @@ namespace Tiny
             string more = s.Outcome == 1 ? (giant ? "Done to a crisp" : "Like an ant on a sunny day") : s.Outcome == 2 ? (giant ? "By somebody the size of an ant" : "Now to get off this table") : s.Runner.Gems + " of " + Rules.Needed + " gems";
             UI.Vignette(v, good ? new Color(0f, 0.10f, 0.08f, 0.55f) : new Color(0.25f, 0f, 0f, 0.7f));
             if (s.Outcome == 1 && over < 0.25f) return true;
-            UI.Text(new Rect(v.x, 180f, v.width, 100f), what, v.width < 1000f ? 54 : 80, good ? Gold : Red, TextAnchor.MiddleCenter, true, 4);
+            UI.Text(new Rect(v.x, 180f, v.width, 100f), what, 80, good ? Gold : Red, TextAnchor.MiddleCenter, true, 4);
             UI.Text(new Rect(v.x, 272f, v.width, 44f), more, 30, Color.white, TextAnchor.MiddleCenter, true, 2);
             return true;
         }
 
         /// <summary>What they can do, and how long until they can do it again. ready: 0 to 1.</summary>
-        static void Tools(Rect v, bool right, params (string name, string key, float ready, string note, bool on)[] all)
+        static void Tools(Rect v, params (string name, string key, float ready, string note, bool on)[] all)
         {
             const float size = 92f, gap = 12f;
-            float x = right ? v.x + 30f : v.xMax - 30f - all.Length * (size + gap) + gap, y = UI.H - 130f;
-            if (v.width < 1000f) y -= 90f; // clear of the stones
+            float x = v.xMax - 30f - all.Length * (size + gap) + gap, y = UI.H - 130f;
             for (int i = 0; i < all.Length; i++)
             {
                 var t = all[i];

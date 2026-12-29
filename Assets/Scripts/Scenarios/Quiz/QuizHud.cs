@@ -64,18 +64,17 @@ namespace Quiz
             return w;
         }
 
-        static string Buzzer(int p) => Controls.OnPad(p) ? "A" : Controls.Say(p == 0 || Controls.SoloMachine ? "Space" : "Enter");
+        static string Buzzer => Controls.Say("Space", "A");
 
         /// <summary>What they steer with, as four keys or a stick.</summary>
-        static void Steer(Vector2 mid, int p, float size, bool across)
+        static void Steer(Vector2 mid, float size, bool across)
         {
-            if (Controls.OnPad(p))
+            if (Controls.OnPad)
             {
                 UI.Circle(mid, size * 1.1f, new Color(0f, 0f, 0f, 0.5f)); UI.Circle(mid, size * 0.75f, Color.white);
                 UI.Text(new Rect(mid.x - 60f, mid.y - 20f, 120f, 40f), "L", Mathf.RoundToInt(size * 0.7f), UI.Ink, TextAnchor.MiddleCenter, true, 0);
                 return;
             }
-            bool letters = p == 0 || Controls.SoloMachine;
             for (int i = 1; i <= 4; i++)
             {
                 var way = (Way)i;
@@ -84,9 +83,8 @@ namespace Quiz
                 var r = new Rect(at.x - size / 2f, at.y - size / 2f, size, size);
                 UI.Panel(new Rect(r.x, r.y + 3f, r.width, r.height), new Color(0f, 0f, 0f, 0.45f), true);
                 UI.Panel(r, Color.white, true);
-                string key = letters ? Controls.Say(way switch { Way.Up => "W", Way.Left => "A", Way.Right => "D", _ => "S" }) : Controls.Moved(way.ToString());
-                if (key == null) Arrow(at, size * 0.38f, way, UI.Ink);
-                else UI.Text(r, key, UI.Fits(key, size - 6f, Mathf.RoundToInt(size * 0.56f)), UI.Ink, TextAnchor.MiddleCenter, true, 0);
+                string key = Controls.Say(way switch { Way.Up => "W", Way.Left => "A", Way.Right => "D", _ => "S" });
+                UI.Text(r, key, UI.Fits(key, size - 6f, Mathf.RoundToInt(size * 0.56f)), UI.Ink, TextAnchor.MiddleCenter, true, 0);
             }
         }
 
@@ -334,19 +332,19 @@ namespace Quiz
                 UI.Circle(new Vector2(mid, r.y + 184f), 78f, Make.Shade(Team(p), 0.55f));
                 UI.Circle(new Vector2(mid, r.y + 172f + push), 70f, Team(p));
                 UI.Text(new Rect(r.x, r.y + 142f + push, w, 60f), "BUZZ", 39, Color.white, TextAnchor.MiddleCenter, true, 2);
-                Key(mid, r.y + 290f, Buzzer(p), 50f, Color.white, true);
+                Key(mid, r.y + 290f, Buzzer, 50f, Color.white, true);
                 UI.Text(new Rect(r.x + 10f, r.y + 350f, w - 20f, 40f), "First one answers", 19, Soft, TextAnchor.MiddleCenter, false, 0);
             }
-            else if (show == 2) Steer(new Vector2(mid, r.y + 224f), p, 54f, s.Q.Sort == Sort.Truth);
-            else if (show == 3) Steer(new Vector2(mid, r.y + 196f), p, 60f, true);
+            else if (show == 2) Steer(new Vector2(mid, r.y + 224f), 54f, s.Q.Sort == Sort.Truth);
+            else if (show == 3) Steer(new Vector2(mid, r.y + 196f), 60f, true);
             else if (show == 4)
             {
-                Steer(new Vector2(mid, r.y + 158f), p, 50f, s.Q.Sort == Sort.Truth);
+                Steer(new Vector2(mid, r.y + 158f), 50f, s.Q.Sort == Sort.Truth);
                 UI.Text(new Rect(r.x, r.y + 200f, w, 34f), "or", 22, Soft, TextAnchor.MiddleCenter, false, 0);
                 var d = new Rect(r.x + 16f, r.y + 240f, w - 32f, 146f);
                 UI.Panel(d, QuizLook.Pink);
                 UI.Text(new Rect(d.x, d.y + 4f, d.width, 44f), "DARE THEM", 29, Color.white, TextAnchor.MiddleCenter, true, 2);
-                Key(mid, d.y + 50f, Buzzer(p), 46f, Color.white, true);
+                Key(mid, d.y + 50f, Buzzer, 46f, Color.white, true);
                 UI.Text(new Rect(d.x, d.y + 104f, d.width, 34f), s.Dares[p] == 1 ? "Your last one" : s.Dares[p] + " left", 20, Color.white, TextAnchor.MiddleCenter, false, 0);
             }
             if (show == 3) UI.Text(new Rect(r.x + 14f, r.y + 270f, w - 28f, 100f), "Exactly right gives you a bolt back", 21, Soft, TextAnchor.UpperCenter, false, 0);

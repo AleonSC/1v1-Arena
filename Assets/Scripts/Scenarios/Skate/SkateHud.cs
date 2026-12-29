@@ -67,17 +67,12 @@ namespace Skate
                 if (racing) Bend(run.At(p).x, s, r);
                 Finish(race, p, r);
             }
-            if (GameManager.LocalPlayer < 0) UI.Fill(new Rect(UI.W / 2f - 2f, 0f, 4f, UI.H), new Color(0.01f, 0.015f, 0.03f, 1f));
             Progress(run);
         }
 
         // ---------------------------------------------------------------- the rhythm
 
-        static string Key(int p, int foot)
-        {
-            bool alone = GameManager.LocalPlayer >= 0;
-            return foot == 0 ? Controls.Say(p, alone ? "LEFT CLICK" : "CLICK / F", ",", "LT") : Controls.Say(p, alone ? "RIGHT CLICK" : "R-CLICK / G", ".", "RT");
-        }
+        static string Key(int foot) => foot == 0 ? Controls.Say("LEFT CLICK", "LT") : Controls.Say("RIGHT CLICK", "RT");
 
         void Rhythm(int p, in Skater s, Rect r, bool racing)
         {
@@ -106,7 +101,7 @@ namespace Skate
                 UI.Circle(at, reach + 5f, next ? now ? Gold : UI.Alpha(White, 0.92f) : UI.Alpha(White, 0.28f));
                 UI.Circle(at, reach, now ? Color.Lerp(Gold, White, 0.45f) : next ? new Color(0.05f, 0.13f, 0.22f, 1f) : new Color(0.05f, 0.07f, 0.11f, 0.92f));
                 UI.Text(new Rect(at.x - 60f, at.y - 40f, 120f, 80f), f == 0 ? "L" : "R", Mathf.RoundToInt(reach * 0.98f), now ? UI.Ink : UI.Alpha(White, next ? 1f : 0.35f), TextAnchor.MiddleCenter, true, now ? 0 : 2);
-                UI.Text(new Rect(at.x - 110f, at.y + Mathf.Max(58f, reach + 12f), 220f, 30f), Key(p, f), 19, UI.Alpha(next ? White : UI.Muted, next ? 1f : 0.6f), TextAnchor.MiddleCenter, true, 1);
+                UI.Text(new Rect(at.x - 110f, at.y + Mathf.Max(58f, reach + 12f), 220f, 30f), Key(f), 19, UI.Alpha(next ? White : UI.Muted, next ? 1f : 0.6f), TextAnchor.MiddleCenter, true, 1);
             }
 
             // The light, on its way to the other foot. Past the circle it fades: too late.
@@ -138,7 +133,7 @@ namespace Skate
                 float t = 1f - pop[p], size = Mathf.Lerp(1.45f, 1f, 1f - Mathf.Pow(1f - Mathf.Clamp01(t / 0.12f), 3f)), a = Mathf.Clamp01(pop[p] / 0.35f);
                 UI.Text(new Rect(cx - 300f, y - 128f - 12f * t, 600f, 70f), said[p], Mathf.RoundToInt((grade[p] == Grade.Perfect ? 46f : 38f) * size), UI.Alpha(saidColor[p], a), TextAnchor.MiddleCenter, true, 3);
             }
-            else if (racing && s.Pushes < 7) Help(either ? "Push off:  left,  right,  left,  right" : Controls.OnPad(p) ? "Pull the trigger when the light is inside the circle" : Controls.Say("Click when the light is inside the circle"), cx, y);
+            else if (racing && s.Pushes < 7) Help(either ? "Push off:  left,  right,  left,  right" : Controls.OnPad ? "Pull the trigger when the light is inside the circle" : Controls.Say("Click when the light is inside the circle"), cx, y);
             else if (racing && either && !down) Help(s.V < 0.5f ? "Push off with either foot" : "Keep pushing!", cx, y);
             if (s.Shelter > 0.5f) UI.Text(new Rect(cx - 200f, y - 158f, 400f, 32f), "SLIPSTREAM", 22, UI.Alpha(Ice, 0.6f + 0.4f * UI.Pulse(6f)), TextAnchor.MiddleCenter, true, 2);
         }
@@ -147,8 +142,7 @@ namespace Skate
 
         static void Speed(in Skater s, Rect r)
         {
-            bool half = GameManager.LocalPlayer < 0; // it only just fits beside the circles then
-            var at = new Rect(r.xMax - (half ? 196f : 226f), UI.H - 118f, 190f, 80f);
+            var at = new Rect(r.xMax - 226f, UI.H - 118f, 190f, 80f);
             UI.Panel(at, Ink);
             UI.Text(new Rect(at.x + 8f, at.y + 2f, 96f, 74f), Mathf.RoundToInt(s.V * 3.6f).ToString(), 52, White, TextAnchor.MiddleRight, true, 2);
             UI.Text(new Rect(at.x + 112f, at.y + 22f, 76f, 44f), "km/h", 24, UI.Muted, TextAnchor.MiddleLeft, true, 1);

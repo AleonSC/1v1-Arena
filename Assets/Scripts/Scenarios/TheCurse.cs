@@ -28,9 +28,9 @@ public class TheCurse : Scenario
         Controls = new[]
         {
             Briefing.Look, Briefing.Move,
-            new Briefing.Binding("Pass the curse on", "[Click]", "[Enter]", "[RT]"),
-            new Briefing.Binding("Slam a door", "[Space]", "[Right Shift]", "[A]"),
-            new Briefing.Binding("Music", "[M]", "[M]", ""),
+            new Briefing.Binding("Pass the curse on", "[Click]", "[RT]"),
+            new Briefing.Binding("Slam a door", "[Space]", "[A]"),
+            new Briefing.Binding("Music", "[M]", ""),
         },
     };
     public override bool UsesMouse => true;

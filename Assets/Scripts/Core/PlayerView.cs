@@ -1,9 +1,8 @@
 using UnityEngine;
 
 /// <summary>
-/// Put on a camera that shows one player's own view (first person). Decides where it appears:
-/// split screen when both players share this machine, full screen for this machine's only human,
-/// hidden for the bot or the remote player. The online joiner applies the same rule (see Mirror).
+/// Put on a camera that shows one player's own view (first person). Decides whether it appears:
+/// full screen for whoever plays at this machine, hidden for the bot or the remote player. The online joiner applies the same rule (see Mirror).
 /// </summary>
 [RequireComponent(typeof(Camera))]
 public class PlayerView : MonoBehaviour

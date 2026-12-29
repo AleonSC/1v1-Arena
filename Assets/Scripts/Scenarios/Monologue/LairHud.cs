@@ -39,8 +39,7 @@ namespace Lair
             }
         }
 
-        static bool Arrows(int p) => p == 1 && !Controls.SoloMachine;
-        static string Key(int p) => Controls.OnPad(p) ? "A" : Controls.Say(Arrows(p) ? "ENTER" : "SPACE");
+        static string Key => Controls.Say("SPACE", "A");
 
         public void Draw(LairState s)
         {
@@ -50,12 +49,10 @@ namespace Lair
                 lastTime = now;
                 foreach (var o in own) o.Left -= dt;
             }
-            int shown = 0;
             for (int p = 0; p < 2; p++)
             {
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
-                shown++;
                 var v = new Rect(part.Value.x * UI.W, 0f, part.Value.width * UI.W, UI.H);
                 var eye = view.Eye(p);
                 if (eye.Spying) Monitor(s, v);
@@ -65,7 +62,6 @@ namespace Lair
                 if (p == s.HeroIs) Hero(s, v, p); else Villain(s, v, p);
                 Big(v, own[p], p == s.HeroIs ? 236f : 210f);
             }
-            if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3f, 0f, 6f, UI.H), new Color(0.02f, 0.02f, 0.03f, 1f));
         }
 
         static void Big(Rect v, Own o, float y)
@@ -137,9 +133,9 @@ namespace Lair
         }
 
         /// <summary>A key with an arrow on it, or the letter that does the same.</summary>
-        static void Way(Rect r, int p, int x, int y, Color c)
+        static void Way(Rect r, int x, int y, Color c)
         {
-            string key = Controls.OnPad(p) ? null : Arrows(p) ? Controls.Moved(x < 0 ? "Left" : x > 0 ? "Right" : y > 0 ? "Up" : "Down") : Controls.Say(x < 0 ? "A" : x > 0 ? "D" : y > 0 ? "W" : "S");
+            string key = Controls.OnPad ? null : Controls.Say(x < 0 ? "A" : x > 0 ? "D" : y > 0 ? "W" : "S");
             if (key != null) { Cap(r, key, c); return; }
             Cap(r, "", c);
             float n = r.height * 0.24f;
@@ -163,25 +159,25 @@ namespace Lair
         void Hero(LairState s, Rect v, int p)
         {
             var h = s.Hero;
-            bool narrow = v.width < 1100f, cool = h.Doing == Doing.Cool;
+            bool cool = h.Doing == Doing.Cool;
             float wide = Mathf.Min(520f, v.width - 220f);
             Charge(s, new Rect(v.center.x - wide / 2f, 158f, wide, 26f));
             Tower(s, new Vector2(v.x + 30f, 330f));
 
             // The speakers are all over the building.
-            if (s.Villain.Lost > 0f) Subtitle(v, Speech.Lost[lost], UI.H - 54f, narrow ? 27 : 31, UI.Accent);
-            else if (s.Villain.Talk > Rules.Lead) Subtitle(v, Said(s), UI.H - 54f, narrow ? 27 : 31, Color.white);
+            if (s.Villain.Lost > 0f) Subtitle(v, Speech.Lost[lost], UI.H - 54f, 31, UI.Accent);
+            else if (s.Villain.Talk > Rules.Lead) Subtitle(v, Said(s), UI.H - 54f, 31, Color.white);
 
             if (h.Doing == Doing.Hot) UI.Vignette(v, new Color(1f, 0.35f, 0.05f, 0.45f + 0.2f * UI.Pulse(20f)));
             if (!h.Busy) Beam(s, v, p);
 
             var head = On(v, p, view.Where.HeroHead + Vector3.up * 0.25f);
-            if (cool && h.Since > 0.32f) Bubble(v, new Vector2(head.x + h.Facing * 40f, head.y + 30f), narrow);
+            if (cool && h.Since > 0.32f) Bubble(v, new Vector2(head.x + h.Facing * 40f, head.y + 30f));
             else if (h.Chance > 0f && !h.Busy)
             {
                 // A ring that closes, and the button in it.
                 float k = Mathf.Clamp01(h.Chance / Rules.Chance), beat = 5f * UI.Pulse(13f);
-                string key = Key(p);
+                string key = Key;
                 float w = key.Length > 1 ? 104f : 58f;
                 var at = new Vector2(Mathf.Clamp(head.x, v.x + 210f, v.xMax - 210f), Mathf.Clamp(head.y - 84f, 300f, UI.H - 260f));
                 UI.Glow(at, 150f, UI.Alpha(UI.Accent, 0.28f));
@@ -189,7 +185,7 @@ namespace Lair
                 UI.Bar(new Rect(at.x - 90f, at.y + 44f, 180f, 12f), k, UI.Accent);
                 UI.Text(new Rect(at.x - 260f, at.y - 88f, 520f, 44f), "SAY SOMETHING COOL!", 30, UI.Accent, TextAnchor.MiddleCenter, true, 3);
             }
-            if (h.Floor == 0 && s.Time < 4.5f) UI.Text(new Rect(v.x, 236f, v.width, 60f), "THE BIG RED BUTTON IS ON THE TOP FLOOR", narrow ? 28 : 36, UI.Alpha(Color.white, Mathf.Clamp01(4.5f - s.Time)), TextAnchor.MiddleCenter, true, 3);
+            if (h.Floor == 0 && s.Time < 4.5f) UI.Text(new Rect(v.x, 236f, v.width, 60f), "THE BIG RED BUTTON IS ON THE TOP FLOOR", 36, UI.Alpha(Color.white, Mathf.Clamp01(4.5f - s.Time)), TextAnchor.MiddleCenter, true, 3);
         }
 
         /// <summary>The building, with a dot for whoever is in it.</summary>
@@ -217,15 +213,15 @@ namespace Lair
                 if (Plan.Kind(i) != Trap.Laser || (t.Phase != Phase.Warn && t.Phase != Phase.Strike) || Mathf.Abs(s.Hero.X - Plan.At(i)) > Plan.Reach + 1.5f) continue;
                 float y = t.High ? UI.H - 330f : UI.H - 330f + 8f;
                 UI.Title(new Rect(v.x, y, v.width, 84f), t.High ? "SLIDE!" : "JUMP!", 62, Color.Lerp(Ray, Color.white, UI.Pulse(22f)));
-                Way(new Rect(v.center.x + 172f, y + 14f, 56f, 56f), p, 0, t.High ? -1 : 1, Amber);
+                Way(new Rect(v.center.x + 172f, y + 14f, 56f, 56f), 0, t.High ? -1 : 1, Amber);
             }
         }
 
-        void Bubble(Rect v, Vector2 at, bool narrow)
+        void Bubble(Rect v, Vector2 at)
         {
             if (quip < 0) return;
             string text = Speech.Quips[Mathf.Clamp(quip / 3, 0, 4)][quip % 3];
-            int size = narrow ? 30 : 38;
+            int size = 38;
             float wide = Mathf.Min(UI.Measure(text, size, true) + 8f, v.width - 130f), high = UI.TextHeight(text, wide, size, true);
             var r = new Rect(Mathf.Clamp(at.x - wide / 2f, v.x + 34f, v.xMax - 34f - wide) - 24f, Mathf.Max(216f, at.y - high - 190f), wide + 48f, high + 36f);
             UI.Fang(new Rect(Mathf.Clamp(at.x - 20f, r.x + 26f, r.xMax - 66f), r.yMax - 4f, 40f, 34f), Color.white);
@@ -251,18 +247,17 @@ namespace Lair
         void Villain(LairState s, Rect v, int p)
         {
             var w = s.Villain;
-            bool narrow = v.width < 1100f;
             float wide = Mathf.Min(640f, v.width - 120f);
             if (w.Lost > 0f)
             {
-                Subtitle(v, Speech.Lost[lost], UI.H - Bar - 24f, narrow ? 40 : 50, UI.Accent);
-                UI.Text(new Rect(v.x, UI.H - Bar + 14f, v.width, 34f), "THE HERO GOT THE LAST WORD: YOU LOST YOUR PLACE", narrow ? 20 : 24, Ray, TextAnchor.MiddleCenter, true, 2);
+                Subtitle(v, Speech.Lost[lost], UI.H - Bar - 24f, 50, UI.Accent);
+                UI.Text(new Rect(v.x, UI.H - Bar + 14f, v.width, 34f), "THE HERO GOT THE LAST WORD: YOU LOST YOUR PLACE", 24, Ray, TextAnchor.MiddleCenter, true, 2);
                 Charge(s, new Rect(v.center.x - wide / 2f, UI.H - 46f, wide, 26f));
                 return;
             }
             if (w.Talking)
             {
-                if (w.Talk > Rules.Lead) Subtitle(v, Said(s), UI.H - Bar - 26f, narrow ? 40 : 50, Color.white);
+                if (w.Talk > Rules.Lead) Subtitle(v, Said(s), UI.H - Bar - 26f, 50, Color.white);
                 Charge(s, new Rect(v.center.x - wide / 2f, UI.H - 64f, wide, 30f));
                 // All he hears of the outside world.
                 int floor = Mathf.Clamp(s.Hero.Heading, 0, Plan.Floors - 1);
@@ -276,7 +271,7 @@ namespace Lair
             int first = Mathf.Clamp(s.Hero.Heading, 0, Plan.Floors - 1) * Plan.PerFloor;
             float card = Mathf.Min(236f, (v.width - 72f) / 3f), gap = 12f, x = v.center.x - (card * 3f + gap * 2f) / 2f, y = UI.H - 262f;
             for (int k = 0; k < Plan.PerFloor; k++) Card(s, first + k, new Rect(x + k * (card + gap), y, card, 96f), k == w.Hand);
-            Way(new Rect(x - 4f, y - 54f, 42f, 42f), p, -1, 0, UI.Accent); Way(new Rect(x + card * 3f + gap * 2f - 38f, y - 54f, 42f, 42f), p, 1, 0, UI.Accent);
+            Way(new Rect(x - 4f, y - 54f, 42f, 42f), -1, 0, UI.Accent); Way(new Rect(x + card * 3f + gap * 2f - 38f, y - 54f, 42f, 42f), 1, 0, UI.Accent);
             int trap = first + w.Hand;
             var at = view.Where.Hero; at.x = Plan.At(trap); at.y = trap / Plan.PerFloor * Plan.Pitch; at.z = 0f;
             bool ready = s.Traps[trap].Phase == Phase.Ready;
@@ -287,15 +282,15 @@ namespace Lair
             float mid = v.center.x, ky = y - 58f;
             if (laser)
             {
-                Way(new Rect(mid - 128f, ky, 46f, 46f), p, 0, 1, Amber); UI.Text(new Rect(mid - 76f, ky, 80f, 46f), "HIGH", 24, Color.white, TextAnchor.MiddleLeft, true, 2);
-                Way(new Rect(mid + 14f, ky, 46f, 46f), p, 0, -1, Amber); UI.Text(new Rect(mid + 66f, ky, 80f, 46f), "LOW", 24, Color.white, TextAnchor.MiddleLeft, true, 2);
+                Way(new Rect(mid - 128f, ky, 46f, 46f), 0, 1, Amber); UI.Text(new Rect(mid - 76f, ky, 80f, 46f), "HIGH", 24, Color.white, TextAnchor.MiddleLeft, true, 2);
+                Way(new Rect(mid + 14f, ky, 46f, 46f), 0, -1, Amber); UI.Text(new Rect(mid + 66f, ky, 80f, 46f), "LOW", 24, Color.white, TextAnchor.MiddleLeft, true, 2);
             }
-            else { Way(new Rect(mid - 76f, ky, 46f, 46f), p, 0, 1, Amber); UI.Text(new Rect(mid - 24f, ky, 130f, 46f), "SPRING IT", 24, Color.white, TextAnchor.MiddleLeft, true, 2); }
+            else { Way(new Rect(mid - 76f, ky, 46f, 46f), 0, 1, Amber); UI.Text(new Rect(mid - 24f, ky, 130f, 46f), "SPRING IT", 24, Color.white, TextAnchor.MiddleLeft, true, 2); }
 
             Charge(s, new Rect(v.center.x - wide / 2f, UI.H - 142f, wide, 28f));
-            string key = Key(p), rest = s.Charge > 0f ? "to go on with your speech" : "to start your speech";
+            string key = Key, rest = s.Charge > 0f ? "to go on with your speech" : "to start your speech";
             float kw = key.Length > 1 ? 104f : 46f;
-            int size = narrow ? 24 : 28;
+            int size = 28;
             float hold = UI.Measure("Hold", size, true), long_ = UI.Measure(rest, size, true), left = mid - (hold + kw + long_ + 28f) / 2f, py = UI.H - 98f;
             UI.Text(new Rect(left, py, hold + 6f, 46f), "Hold", size, Color.white, TextAnchor.MiddleLeft, true, 2);
             Cap(new Rect(left + hold + 14f, py, kw, 46f), key, UI.Accent);
@@ -339,9 +334,8 @@ namespace Lair
             else if (s.Outcome == 1) { big = "HERE COMES THE CAVALRY"; small = "Next time, a shorter speech"; }
             else if (t < LairEye.Shot2 + 1.3f) { if (t < 0.2f) return; big = "\"FIRE!\""; c = Ray; }
             else { big = "THE MOON HAS SEEN BETTER DAYS"; small = "The speech is over. So is the moon."; c = Ray; }
-            bool narrow = v.width < 1100f;
-            UI.Title(new Rect(v.x, 158f, v.width, 90f), big, narrow ? 40 : 62, c);
-            if (small != "") UI.Text(new Rect(v.x, UI.H - Bar + 30f, v.width, 44f), small, narrow ? 24 : 30, Color.white, TextAnchor.MiddleCenter, true, 2);
+            UI.Title(new Rect(v.x, 158f, v.width, 90f), big, 62, c);
+            if (small != "") UI.Text(new Rect(v.x, UI.H - Bar + 30f, v.width, 44f), small, 30, Color.white, TextAnchor.MiddleCenter, true, 2);
         }
     }
 }

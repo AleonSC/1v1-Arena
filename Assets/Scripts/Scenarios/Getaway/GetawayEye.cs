@@ -21,7 +21,7 @@ namespace Pursuit
 
         static float Damp(float from, float to, float fast, float dt) => Mathf.Lerp(from, to, 1f - Mathf.Exp(-fast * dt));
 
-        /// <summary>ready: the countdown is running, so it comes round to the back. narrow: only half a screen.</summary>
+        /// <summary>ready: the countdown is running, so it comes round to the back. narrow: a window about as high as it is wide.</summary>
         public void Follow(in GetawayState.Ride r, Vector3 car, bool ready, bool narrow, float dt)
         {
             float speed = r.Speed, forward = r.Forward, want = r.Yaw;

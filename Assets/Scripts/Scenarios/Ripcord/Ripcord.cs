@@ -27,17 +27,11 @@ public class Ripcord : Scenario
             ("Hands off", "Then luck and physics decide. Every hit costs spin."),
             ("Beasts", "At half spin, a blade's beast wakes and uses its power."),
         },
-        Controls = Controls.SoloMachine
-            ? new[]
-            {
-                new Briefing.Binding("Choose a card", "[Mouse] or [A] [D]", "[Mouse] or [A] [D]", "[Left stick]"), new Briefing.Binding("Take it", "[Click] or [Space]", "[Click] or [Space]", "[A]"),
-                new Briefing.Binding("Pull the cord", "[Click] or [Space]", "[Click] or [Space]", "[A]"), new Briefing.Binding("Music", "[M]", "[M]", ""),
-            }
-            : new[]
-            {
-                new Briefing.Binding("Choose a card", "[A] [D]", "[Left] [Right]", "[Left stick]"), new Briefing.Binding("Take it", "[Space]", "[Enter]", "[A]"),
-                new Briefing.Binding("Pull the cord", "[Space]", "[Enter]", "[A]"), new Briefing.Binding("Music", "[M]", "[M]", ""),
-            },
+        Controls = new[]
+        {
+            new Briefing.Binding("Choose a card", "[Mouse] or [A] [D]", "[Left stick]"), new Briefing.Binding("Take it", "[Click] or [Space]", "[A]"),
+            new Briefing.Binding("Pull the cord", "[Click] or [Space]", "[A]"), new Briefing.Binding("Music", "[M]", ""),
+        },
     };
 
     // One clock for the cards, one for the fight. While they pull it already shows the fight's.
@@ -158,7 +152,7 @@ public class Ripcord : Scenario
         if (Controls.Pressed(p, Controls.Left)) pad.Move = -1;
         if (Controls.Pressed(p, Controls.Right)) pad.Move = 1;
         pad.Act |= Controls.Pressed(p, Controls.Action);
-        if (p != Mathf.Max(0, GameManager.LocalPlayer)) return;
+        if (p != GameManager.LocalPlayer) return;
         bool click = Point(p, out int on);
         if (on > 0) pad.Point = on;
         // A click beside the cards takes nothing; to pull, anywhere will do.
@@ -166,7 +160,7 @@ public class Ripcord : Scenario
         if (click && arena.Phase == Phase.Pick && on > 0) pad.Point = on;
     }
 
-    /// <summary>The mouse: whether it was clicked, and the card (from 1) it has just moved onto or clicked. Only for someone alone at this machine.</summary>
+    /// <summary>The mouse: whether it was clicked, and the card (from 1) it has just moved onto or clicked.</summary>
     bool Point(int p, out int on)
     {
         on = 0;

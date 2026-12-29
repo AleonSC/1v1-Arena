@@ -28,12 +28,12 @@ public class Tightrope : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Walk", "[W] [S]", "[Up] [Down]", "[Left stick]"),
-            new Briefing.Binding("Lean", "[A] [D]", "[Left] [Right]", "[Left stick]"),
-            new Briefing.Binding("Hit the side on your left", "[Click]", "[Comma]", "[LT]"),
-            new Briefing.Binding("Hit the side on your right", "[Right click]", "[Period]", "[RT]"),
-            new Briefing.Binding("Block left, Block right", "Hold [Q] [E]", "Hold [K] [L]", "Hold [LB] [RB]"),
-            new Briefing.Binding("Music", "[M]", "[M]", ""),
+            new Briefing.Binding("Walk", "[W] [S]", "[Left stick]"),
+            new Briefing.Binding("Lean", "[A] [D]", "[Left stick]"),
+            new Briefing.Binding("Hit the side on your left", "[Click]", "[LT]"),
+            new Briefing.Binding("Hit the side on your right", "[Right click]", "[RT]"),
+            new Briefing.Binding("Block left, Block right", "Hold [Q] [E]", "Hold [LB] [RB]"),
+            new Briefing.Binding("Music", "[M]", ""),
         },
     };
     public override bool UsesMouse => true;
@@ -124,7 +124,7 @@ public class Tightrope : Scenario
                 continue;
             }
             if (i == 1 && brain != null) continue;
-            var s = Controls.LocalStaff(Controls.SoloMachine ? -1 : i);
+            var s = Controls.LocalStaff();
             // Whatever was pressed since the last step still counts.
             pads[i] = new Pad { Move = s.Move, Left = pads[i].Left || s.Left, Right = pads[i].Right || s.Right, BlockLeft = s.BlockLeft, BlockRight = s.BlockRight };
         }
@@ -160,7 +160,7 @@ public class Tightrope : Scenario
     /// <summary>Joiner: takes down what is pressed.</summary>
     void Press()
     {
-        var s = Controls.LocalStaff(-1);
+        var s = Controls.LocalStaff();
         mine[0] = s.Move.x; mine[1] = s.Move.y;
         if (s.Left) mine[2]++;
         if (s.Right) mine[3]++;

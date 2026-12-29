@@ -4,8 +4,7 @@ using UnityEngine;
 namespace Abduction
 {
     /// <summary>
-    /// The sound of the farm. Each machine makes its own from the state. Split screen has two pairs of ears and one pair of
-    /// speakers, so how far away and from which side a thing is heard is worked out here.
+    /// The sound of the farm. Each machine makes its own from the state. How far away and from which side a thing is heard is worked out here.
     /// </summary>
     public sealed class TakenAudio
     {
@@ -30,7 +29,7 @@ namespace Abduction
             public void StartAt(double when) => source.PlayScheduled(when);
         }
 
-        struct Ear { public bool Farmer, Deaf; public Vector3 At; public float Yaw, Side; }
+        struct Ear { public bool Farmer, Deaf; public Vector3 At; public float Yaw; }
 
         const float MusicPaused = 0.4f; // it plays on, quieter, while the game is paused
 
@@ -75,7 +74,7 @@ namespace Abduction
                 best = v;
                 var flat = new Vector2(to.x, to.z);
                 float side = flat.magnitude < 0.4f ? 0f : Mathf.Sin(Mathf.DeltaAngle(ears[i].Yaw, TakenSim.Bearing(flat)) * Mathf.Deg2Rad) * 0.7f * Mathf.Clamp01(flat.magnitude / 3f);
-                pan = Mathf.Clamp(side + ears[i].Side, -1f, 1f);
+                pan = side;
             }
             return best;
         }
@@ -97,7 +96,7 @@ namespace Abduction
         /// <summary>Something only one of them hears: straight to their own ears.</summary>
         void Own(bool farmer, FarmNoise n, float volume, float pitch = 1f)
         {
-            for (int i = 0; i < earCount; i++) if (ears[i].Farmer == farmer) Shot(n, volume, ears[i].Side, pitch, 0f);
+            for (int i = 0; i < earCount; i++) if (ears[i].Farmer == farmer) Shot(n, volume, 0f, pitch, 0f);
         }
 
         // ---------------------------------------------------------------- things that happen
@@ -165,7 +164,6 @@ namespace Abduction
             if (Controls.MusicPressed()) Sfx.MusicOff = !Sfx.MusicOff;
 
             earCount = 0;
-            bool shared = GameManager.ViewportFor(0).HasValue && GameManager.ViewportFor(1).HasValue;
             for (int p = 0; p < 2; p++)
             {
                 if (!GameManager.ViewportFor(p).HasValue) continue;
@@ -175,7 +173,7 @@ namespace Abduction
                     Farmer = farmer, Deaf = farmer && s.Farmer.Hidden >= 0,
                     // The pilot listens from the ship, more or less, and not from behind it.
                     At = up ? Vector3.Lerp(new Vector3(s.Ship.At.x, 6f, s.Ship.At.y), eyes[p].At, 0.2f) : eyes[p].At,
-                    Yaw = eyes[p].Turn.eulerAngles.y, Side = shared ? (p == 0 ? -0.45f : 0.45f) : 0f,
+                    Yaw = eyes[p].Turn.eulerAngles.y,
                 };
             }
 
@@ -210,9 +208,9 @@ namespace Abduction
                 heard = s.Loud(i) ? Hear(new Vector3(Farm.Rackets[i].x, 1f, Farm.Rackets[i].y), i == 1 ? 14f : 10f, out pan) : 0f;
                 rackets[i].Set(0.8f * heard * master, 1f, pan);
             }
-            float blown = 0f, side = 0f;
-            for (int i = 0; i < earCount; i++) if (ears[i].Farmer) { blown = Mathf.Max(0.42f * Mathf.InverseLerp(0.75f, 0.1f, f.Breath), f.Held ? 0.4f : f.Hidden >= 0 ? 0.10f * near : 0f); side = ears[i].Side; }
-            breath.Set(blown * master, 0.85f + 0.3f * (1f - f.Breath), side);
+            float blown = 0f;
+            for (int i = 0; i < earCount; i++) if (ears[i].Farmer) blown = Mathf.Max(0.42f * Mathf.InverseLerp(0.75f, 0.1f, f.Breath), f.Held ? 0.4f : f.Hidden >= 0 ? 0.10f * near : 0f);
+            breath.Set(blown * master, 0.85f + 0.3f * (1f - f.Breath));
 
             Music(s, dt, hunt);
         }

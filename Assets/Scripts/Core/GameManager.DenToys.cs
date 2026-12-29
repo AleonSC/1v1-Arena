@@ -8,7 +8,7 @@ using UnityEngine;
 /// What in the bedroom does something: lamps, instruments, the slot-car sets and the pets in their plastic eggs. How the cars and the pets work is in Den/Sim/SlotCars.cs
 /// and Den/Sim/Pet.cs, and buying and arranging it all is in GameManager.DenBed.cs.
 ///
-/// A race has two lanes. Whoever opens the set gets the first one, and the other is for the next who does, or for player 2 at the same machine, or else for the computer.
+/// A race has two lanes. Whoever opens the set gets the first one, and the other is for the next who does, or else for the computer.
 /// Online everybody works out their own car and tells the others. Visitors can race and make noise, but the lamps and the pets are their owner's.
 /// </summary>
 public partial class GameManager
@@ -68,7 +68,7 @@ public partial class GameManager
         switch (Furniture.All[piece].Trick)
         {
             case Trick.Light:
-                var of = profiles[0];
+                var of = profile;
                 of.LampsOff ^= 1ul << piece;
                 of.SaveNest();
                 ShowNest();
@@ -162,8 +162,6 @@ public partial class GameManager
         if (lane < 0) { Toast("Both controllers are taken", "Wait for the next race", Tint(p)); return; }
         trackAt = piece;
         racing[p] = piece; lanes[p] = lane;
-        // Player 2 gets the other one, wherever they are in the room.
-        if (rival == Rival.Friend && party.Guests[1 - p].Now == Doing.Free && !homeward[1]) { racing[1 - p] = piece; lanes[1 - p] = 1 - lane; }
         RaceOn(piece).Again();
         rivalWas[piece] = Racer(piece, 1);
         var put = Bedroom.All[Bedroom.Where(piece)];
@@ -184,9 +182,8 @@ public partial class GameManager
 
     float Trigger(int p)
     {
-        int who = Devices(p);
-        float gas = Mathf.Max(Controls.LocalDrive(who).Gas, Controls.LocalHeld(who, Controls.Action) || Controls.LocalHeld(who, Controls.Up) ? 1f : 0f);
-        return p == Me && who != 1 && Controls.LocalPointerHeld() ? 1f : gas;
+        float gas = Mathf.Max(Controls.LocalDrive().Gas, Controls.LocalHeld(Controls.Action) || Controls.LocalHeld(Controls.Up) ? 1f : 0f);
+        return p == Me && Controls.LocalPointerHeld() ? 1f : gas;
     }
 
     void TrackKeys()
@@ -196,8 +193,8 @@ public partial class GameManager
         for (int p = 0; p < Party.Most; p++)
         {
             if (!Mine(p) || racing[p] < 0) continue;
-            if (Controls.LocalAway(Devices(p)) || homeward[p] || !party.Guests[p].Here) { CloseTrack(); return; }
-            if (race.Over && lanes[p] == 0 && Controls.LocalPressed(Devices(p), Controls.Action)) { race.Again(); Sfx.PlayLocal(Sound.Click, 0.5f, 1.2f); }
+            if (Controls.LocalAway() || homeward[p] || !party.Guests[p].Here) { CloseTrack(); return; }
+            if (race.Over && lanes[p] == 0 && Controls.LocalPressed(Controls.Action)) { race.Again(); Sfx.PlayLocal(Sound.Click, 0.5f, 1.2f); }
         }
     }
 
@@ -299,7 +296,7 @@ public partial class GameManager
             var r = new Rect(lane == 0 ? 34f : w - 354f, 96f, 320f, 96f);
             Color ink = who >= 0 ? Tint(who) : Pixel.Mist;
             Pixel.Box(r, Pixel.Navy, race.Ahead == lane && race.Runs ? Pixel.Gold : Color.white);
-            UI.Pixels(new Rect(r.x + 18f, r.y + 8f, 120f, 44f), who < 0 ? "BOT" : Mine(who) && rival != Rival.Friend ? "YOU" : "P" + (who + 1), 37, ink, TextAnchor.MiddleLeft);
+            UI.Pixels(new Rect(r.x + 18f, r.y + 8f, 120f, 44f), who < 0 ? "BOT" : Mine(who) ? "YOU" : "P" + (who + 1), 37, ink, TextAnchor.MiddleLeft);
             UI.Pixels(new Rect(r.x + 100f, r.y + 8f, r.width - 118f, 44f), car.Done > 0f ? car.Done.ToString("0.00") + " s" : $"LAP {Mathf.Min(race.Lap(lane) + 1, race.Course.Laps)}/{race.Course.Laps}", 37, Color.white, TextAnchor.MiddleRight);
             // How close it is to flying off.
             Pixel.Bar(new Rect(r.x + 18f, r.y + 60f, r.width - 36f, 18f), car.Off > 0f ? 1f : car.Slip, car.Off > 0f || car.Slip > 0.6f ? Pixel.Red : Pixel.Green);
@@ -310,15 +307,14 @@ public partial class GameManager
         else if (race.Winner >= 0)
         {
             int who = race.Winner == 0 ? one : two;
-            string says = who < 0 ? "THE BOT WINS" : Mine(who) && rival != Rival.Friend ? "YOU WIN!" : $"P{who + 1} WINS!";
+            string says = who < 0 ? "THE BOT WINS" : Mine(who) ? "YOU WIN!" : $"P{who + 1} WINS!";
             Pixel.Title(new Rect(0f, h * 0.30f, w, 120f), says, 111);
         }
         bool mine = one >= 0 && Mine(one);
         int me = mine ? one : Me;
-        bool padded = Controls.OnPadAs(Devices(me));
-        string Gas(int p) => Controls.OnPadAs(Devices(p)) ? "A or RT" : p == 0 ? "Space" : "Enter";
-        string keys = race.Over ? mine ? $"{KeyName(one)}: once more  ·  {(padded ? "B" : "Esc")}: get up" : "The other one says when there's another race"
-            : $"Hold {(rival == Rival.Friend ? $"{Gas(0)} (player 2: {Gas(1)})" : padded ? "A or RT" : "Space or the mouse button")}: faster. Let go before the curves!  ·  {(padded ? "B" : "Esc")}: get up";
+        bool padded = Controls.OnPad;
+        string keys = race.Over ? mine ? $"{ActKey}: once more  ·  {(padded ? "B" : "Esc")}: get up" : "The other one says when there's another race"
+            : $"Hold {(padded ? "A or RT" : "Space or the mouse button")}: faster. Let go before the curves!  ·  {(padded ? "B" : "Esc")}: get up";
         Pixel.Say(new Rect(34, h - 60, w - 68, 40), keys, 34, Color.white);
     }
 
@@ -374,8 +370,8 @@ public partial class GameManager
 
     static Pet MyPet(int breed)
     {
-        var pets = profiles[0].Pets;
-        if (pets[breed] == null) { pets[breed] = new Pet(breed == 1, PetNow); profiles[0].SavePets(); }
+        var pets = profile.Pets;
+        if (pets[breed] == null) { pets[breed] = new Pet(breed == 1, PetNow); profile.SavePets(); }
         return pets[breed];
     }
 
@@ -390,7 +386,7 @@ public partial class GameManager
             petTimer = 2f;
             for (int i = 0; i < 2; i++)
             {
-                var pet = profiles[0].Pets[i];
+                var pet = profile.Pets[i];
                 if (pet == null) continue;
                 var was = pet.Age;
                 pet.Live(PetNow, PetZone);
@@ -408,9 +404,9 @@ public partial class GameManager
                 }
                 else if (want == Want.Nothing) wanted[i] = want;
             }
-            if (petSaved > 30f) { petSaved = 0f; profiles[0].SavePets(); }
+            if (petSaved > 30f) { petSaved = 0f; profile.SavePets(); }
         }
-        if (petAt >= 0 && over != Over.Pet) { petAt = -1; guessing = false; profiles[0].SavePets(); }
+        if (petAt >= 0 && over != Over.Pet) { petAt = -1; guessing = false; profile.SavePets(); }
         if (petFor > 0f && Time.unscaledTime - petSince > petFor) PetDone();
         if (petDrawn > 0f || den == null || !den.AtBedroom && over != Over.Pet) return;
         petDrawn = 0.08f;
@@ -457,7 +453,7 @@ public partial class GameManager
         guessing = false;
         var pet = PetOf(petAt);
         pet.Played(guessedRight);
-        profiles[0].SavePets();
+        profile.SavePets();
         bool won = guessedRight >= 3;
         petSays = won ? $"{guessedRight} out of 5! It wants to go again." : $"{guessedRight} out of 5. It thinks you weren't trying.";
         PetActs(won ? Pet.Act.Cheers : Pet.Act.Sulks, 1.8f);
@@ -532,7 +528,7 @@ public partial class GameManager
             default: did = pet.Switch(hour, out petSays); Sfx.PlayLocal(Sound.Click, 0.6f, 0.8f); break;
         }
         if (!did) { Sfx.PlayLocal(Sound.Beep, 0.35f, 0.6f); if (what != 5) PetActs(Pet.Act.Sulks, 0.6f); return; }
-        profiles[0].SavePets();
+        profile.SavePets();
     }
 
     // ------------------------------------------------------------------ every frame

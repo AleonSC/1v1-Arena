@@ -20,9 +20,10 @@ namespace Toys
         readonly Transform root, stuff;
         readonly ToyMarks marks, light;
         readonly ToyMarks[] own = new ToyMarks[2];
-        readonly ToyModel[] things = new ToyModel[Field.Things.Length], flags = new ToyModel[3], mines = new ToyModel[War.Mines];
+        readonly Map map;
+        readonly ToyModel[] things, rubble, flags = new ToyModel[3], mines = new ToyModel[War.Mines];
         readonly Transform[] cloths = new Transform[3];
-        readonly float[] wobble = new float[Field.Things.Length];
+        readonly float[] wobble;
         readonly List<Shell> shells = new List<Shell>();
         int seen = -1, broken, seed;
         float time;
@@ -31,17 +32,19 @@ namespace Toys
         public System.Action<ToyState, Moment> Happened;
 
         public static readonly Color[] Team = { new Color(1f, 0.38f, 0.30f), new Color(0.36f, 0.62f, 1f) };
-        public static readonly string[] Spots = { "PIZZA", "LAMP", "COMICS" };
 
-        public ToyView(Transform parent)
+        public ToyView(Transform parent, Map map)
         {
+            this.map = map;
+            things = new ToyModel[map.Things.Length]; rubble = new ToyModel[things.Length]; wobble = new float[things.Length];
             root = new GameObject("Floor War").transform;
             root.SetParent(parent, false);
-            ToyLook.Prepare();
+            ToyLook.Prepare(map);
+            ToyMarks.Lie(map);
             bits = new ToyBits(root);
-            House = new ToyHouse(root, bits);
+            House = new ToyHouse(root, bits, map);
             men = new ToyMen(root, bits);
-            for (int p = 0; p < 2; p++) Cameras[p] = new ToyCamera(root, p);
+            for (int p = 0; p < 2; p++) Cameras[p] = new ToyCamera(root, p, map, House.Sky);
             // Light goes under what's in its way, and all of it under smoke and fire.
             light = new ToyMarks(root, "Light", true, 0, 3001);
             for (int p = 0; p < 2; p++) own[p] = new ToyMarks(root, "Marks of " + (p + 1), false, Make.PrivateLayer(p), 3002);
@@ -61,15 +64,21 @@ namespace Toys
 
         void Furnish()
         {
-            var count = new int[8];
+            for (int i = 0; i < 3; i++)
+            {
+                flags[i] = Put("Flag" + i, map.Spots[i], 0f, "Cloth");
+                flags[i].Root.localPosition += Vector3.up * ToyMarks.Ground(map.Spots[i]);
+                cloths[i] = flags[i].Joint(Vector3.zero, null, "Cloth");
+            }
+            if (map.Index > 0) { Loose(); return; }
             for (int i = 0; i < things.Length; i++)
             {
-                var c = Field.Things[i];
-                int n = count[(int)c.What]++;
+                var c = map.Things[i];
+                int n = c.Look;
                 switch (c.What)
                 {
                     case Prop.Lamp: break; // it's part of the household
-                    case Prop.Pizza: if (n == 1) things[i] = Put("BoardGame", c.At, c.Turn); break; // the first is the room's own
+                    case Prop.Pizza: things[i] = Put("BoardGame", c.At, c.Turn); break;
                     case Prop.Box: things[i] = Put("Shoebox" + n, c.At, n == 0 ? 90f : -90f); things[i].Paint(ToyMen.Plastic(n)); break;
                     case Prop.Can: things[i] = Put("Can", c.At, 0f); break;
                     case Prop.Comics: things[i] = Put("Comics", c.At, c.Turn); break;
@@ -80,11 +89,21 @@ namespace Toys
             Put("Flat0", new Vector2(Field.Mid - 0.22f, -1.62f), -14f);
             Put("Flat3", new Vector2(Field.Mid + 0.23f, -1.50f), 17f);
             Put("Flat2", new Vector2(Field.Mid + 0.05f, -1.36f), 80f);
-            for (int i = 0; i < 3; i++)
+        }
+
+        static readonly int[] piles = { 1, 6, 4, 0 };
+
+        /// <summary>In the other places, only what can break is by itself: the rest is part of them.</summary>
+        void Loose()
+        {
+            for (int i = 0; i < things.Length; i++)
             {
-                flags[i] = Put("Flag" + i, Field.Spots[i], 0f, "Cloth");
-                flags[i].Root.localPosition += Vector3.up * ToyMarks.Ground(Field.Spots[i]);
-                cloths[i] = flags[i].Joint(Vector3.zero, null, "Cloth");
+                var c = map.Things[i];
+                if (!c.Breaks) continue;
+                things[i] = c.What == Prop.Blocks ? Put("Blocks" + piles[c.Look % piles.Length], c.At, c.Turn) : Put("Weak" + c.Look % 2, c.At, c.Turn);
+                if (c.What == Prop.Blocks) { things[i].Root.localPosition += Vector3.up * (ToyMarks.Ground(c.At) - 0.001f); continue; }
+                rubble[i] = Put("Rubble" + c.Look % 2, c.At, c.Turn);
+                rubble[i].Shown = false;
             }
         }
 
@@ -123,22 +142,31 @@ namespace Toys
                 case Happening.Boom:
                     bits.Boom(m.At, m.What);
                     foreach (var c in Cameras) c.Shake(m.What == 0 ? 0.6f : 0.95f, m.At);
-                    for (int i = 0; i < things.Length; i++) if ((Field.Things[i].At - m.At).magnitude < 0.3f) wobble[i] = 1f;
+                    for (int i = 0; i < things.Length; i++) if ((map.Things[i].At - m.At).magnitude < 0.3f) wobble[i] = 1f;
                     break;
                 case Happening.Died:
                 {
                     var how = (Death)m.What;
                     if (how == Death.Dog) { House.Bite(side, (m.Who % Rules.PerSide / Rules.Men) switch { 0 => "RifleAim", 1 => "RocketAim", _ => "CrawlAim" }); break; }
                     // Blown away from whatever went off closest, sucked into the mouth, or knocked back the way he came from.
-                    Vector2 from = Field.Gate(1 - side);
+                    Vector2 from = map.Gate(1 - side);
                     if (how == Death.Blast) from = lastBoom;
                     if (how == Death.Vacuum && s.Vacuum >= 0f) from = War.VacuumAt(s.RightFirst, s.Vacuum, out _);
+                    if (how == Death.Train) from = Rails.At(s.TrainAt, out _);
+                    if (how == Death.Water && s.Water >= 0f) { War.WaterAt(s.Water, out int way); from = m.At + new Vector2(Random.Range(-0.4f, 0.4f), -way); }
                     men.Die(m.Who, how, m.At, from);
                     if (how == Death.Shot || how == Death.Blast) bits.Chips(new Vector3(m.At.x, 0.05f, m.At.y), ToyMen.Plastic(side), how == Death.Blast ? 7 : 4, how == Death.Blast ? 1.4f : 0.8f);
                     break;
                 }
-                case Happening.Smashed: bits.Tumble(Field.Things[m.What]); break;
+                case Happening.Smashed: if (map.Things[m.What].What == Prop.Weak) bits.Crumble(map.Things[m.What]); else bits.Tumble(map.Things[m.What]); break;
                 case Happening.Sucked: House.Gulp(); break;
+                case Happening.RunOver:
+                    bits.Chips(new Vector3(m.At.x, 0.05f, m.At.y), ToyMen.Plastic(side), 4, 0.9f);
+                    foreach (var c in Cameras) c.Shake(0.35f, m.At);
+                    break;
+                case Happening.Washed:
+                    for (int i = 0; i < 12; i++) bits.Glow(new Vector3(m.At.x, 0.03f, m.At.y), 0.005f, 0f, 0.5f, new Color(0.78f, 0.90f, 1f, 0.9f), new Vector3(Random.Range(-0.3f, 0.3f), Random.Range(0.3f, 0.8f), Random.Range(-0.3f, 0.3f)), 2.8f);
+                    break;
                 case Happening.Taken:
                     for (int i = 0; i < 26; i++)
                     {
@@ -147,7 +175,7 @@ namespace Toys
                     }
                     break;
                 case Happening.MineFound: bits.Glow(new Vector3(m.At.x, 0.03f, m.At.y), 0.05f, 0.04f, 0.4f, new Color(0.5f, 1f, 0.55f, 1f)); break;
-                case Happening.Won: foreach (var c in Cameras) c.Shake(0.7f, Field.Spots[1]); break;
+                case Happening.Won: foreach (var c in Cameras) c.Shake(0.7f, map.Spots[1]); break;
             }
             if (m.Kind == Happening.Boom) lastBoom = m.At;
         }
@@ -206,7 +234,12 @@ namespace Toys
             if (broken != s.Broken)
             {
                 broken = s.Broken;
-                for (int i = 0; i < things.Length; i++) if (things[i] != null) things[i].Shown = (broken >> i & 1) == 0;
+                for (int i = 0; i < things.Length; i++) 
+                {
+                    bool gone = (broken >> i & 1) != 0;
+                    if (things[i] != null) things[i].Shown = !gone;
+                    if (rubble[i] != null) rubble[i].Shown = gone;
+                }
             }
 
             Peep(s);
@@ -217,7 +250,7 @@ namespace Toys
 
             Things(s, dt);
             men.Shadows(s, marks);
-            House.Update(s, dt, time, marks, light, by.Eye);
+            House.Update(s, dt, time, marks, light, by);
             men.Update(s, dt, time, id => House.Held(s, id));
             Fly(dt);
             if (hands != null) foreach (var h in hands) Point(s, h, own[h.Side]);
@@ -237,10 +270,8 @@ namespace Toys
             peeps = Mathf.MoveTowards(peeps, now ? 1f : 0f, Time.unscaledDeltaTime * 5f);
             House.Peep.enabled = peeps > 0.02f;
             if (peeps <= 0.02f) { Window = default; return; }
-            // Between the two halves of a shared screen, or on the right.
-            bool both = Cameras[0].On && Cameras[1].On;
             const float wide = 372f, high = 250f;
-            float x = both ? UI.W / 2f - wide / 2f : UI.W - wide - 34f, y = both ? 420f : 210f, tall = high * peeps;
+            float x = UI.W - wide - 34f, y = 210f, tall = high * peeps;
             Window = new Rect(x, y + (high - tall) / 2f, wide, tall);
             House.Peep.rect = new Rect(Window.x / UI.W, 1f - Window.yMax / UI.H, Window.width / UI.W, Window.height / UI.H);
         }
@@ -249,8 +280,9 @@ namespace Toys
         {
             for (int i = 0; i < things.Length; i++)
             {
-                var c = Field.Things[i];
-                if (c.What == Prop.Lamp || c.What == Prop.Pizza && things[i] == null || (s.Broken >> i & 1) != 0) continue;
+                var c = map.Things[i];
+                // What belongs to one of the other places has its shadow baked.
+                if (c.What == Prop.Lamp || map.Index > 0 && !c.Breaks || (s.Broken >> i & 1) != 0) continue;
                 if (c.Round) marks.Round(Shape.Spot, c.At, c.Half.x * 1.7f, new Color(0f, 0f, 0f, 0.7f));
                 else
                 {
@@ -272,9 +304,9 @@ namespace Toys
                 float up = o >= 0 ? Mathf.Lerp(0.45f, 1f, much) : 0.3f;
                 cloths[i].localPosition = new Vector3(0f, (up - 1f) * 0.095f, 0f);
                 cloths[i].localRotation = Quaternion.Euler(0f, Mathf.Sin(time * 1.3f + i * 2f) * 16f + Mathf.Sin(time * 3.7f + i) * 5f, 0f);
-                marks.Round(Shape.Fill, Field.Spots[i], Field.Reach, UI.Alpha(c, o >= 0 ? 0.80f : 0.62f), o < 0 && much < 0.01f ? 0f : much);
-                marks.Round(Shape.Spot, Field.Spots[i], Field.Reach * 1.05f, UI.Alpha(c, o >= 0 ? 0.13f : 0.05f), 0f, true);
-                marks.Round(Shape.Spot, Field.Spots[i], 0.042f, new Color(0f, 0f, 0f, 0.6f));
+                marks.Round(Shape.Fill, map.Spots[i], Field.Reach, UI.Alpha(c, o >= 0 ? 0.80f : 0.62f), o < 0 && much < 0.01f ? 0f : much);
+                marks.Round(Shape.Spot, map.Spots[i], Field.Reach * 1.05f, UI.Alpha(c, o >= 0 ? 0.13f : 0.05f), 0f, true);
+                marks.Round(Shape.Spot, map.Spots[i], 0.042f, new Color(0f, 0f, 0f, 0.6f));
             }
             for (int i = 0; i < mines.Length; i++)
             {
@@ -304,8 +336,9 @@ namespace Toys
                 {
                     var m = s.Man(h.Side, q, n);
                     if (!m.Here || m.Act == Act.Held) continue;
-                    if (picked) mine.Round(Shape.Ring, m.At, 0.046f, UI.Alpha(bright, 0.95f), 0.13f);
-                    else mine.Round(Shape.Ring, m.At, 0.040f, UI.Alpha(c, 0.35f), 0.10f);
+                    float up = m.Aboard ? ToyYard.Deck + 0.002f : -1f;
+                    if (picked) mine.Round(Shape.Ring, m.At, 0.046f, UI.Alpha(bright, 0.95f), 0.13f, false, up);
+                    else mine.Round(Shape.Ring, m.At, 0.040f, UI.Alpha(c, 0.35f), 0.10f, false, up);
                 }
                 if (!s.Middle(h.Side, q, out var middle) || unit.Hand >= 0f) continue;
                 float far = (unit.Goal - middle).magnitude;
@@ -321,10 +354,15 @@ namespace Toys
             if (h.Over >= 0)
             {
                 // Over one of their other squads: it's about to be picked.
-                for (int n = 0; n < Rules.Men; n++) { var m = s.Man(h.Side, h.Over, n); if (m.Here) mine.Round(Shape.Ring, m.At, 0.052f, new Color(1f, 1f, 1f, 0.9f), 0.10f); }
+                for (int n = 0; n < Rules.Men; n++) { var m = s.Man(h.Side, h.Over, n); if (m.Here) mine.Round(Shape.Ring, m.At, 0.052f, new Color(1f, 1f, 1f, 0.9f), 0.10f, false, m.Aboard ? ToyYard.Deck + 0.002f : -1f); }
                 return;
             }
-            mine.Round(Shape.Ring, tip, 0.036f, UI.Alpha(bright, 0.9f), 0.16f);
+            if (h.Rides)
+            {
+                // All aboard: both wagons light up.
+                for (int i = 0; i < Rails.Wagons; i++) { var at = Rails.At(s.TrainAt - Rails.Coupling - i * Rails.Between, out float yaw); mine.Floor(Shape.Box, at, new Vector2(Rails.Wide, Rails.WagonLong - 0.01f), yaw, UI.Alpha(bright, 0.55f + 0.15f * Mathf.Sin(time * 8f)), 0.25f, false, ToyYard.Deck + 0.002f); }
+            }
+            else mine.Round(Shape.Ring, tip, 0.036f, UI.Alpha(bright, 0.9f), 0.16f);
             mine.Round(Shape.Spot, tip, 0.012f, UI.Alpha(bright, 0.9f));
             if (!h.CanSpecial) return;
             float reach = h.Picked == (int)Kind.Rifles ? Rules.GrenadeBlast : h.Picked == (int)Kind.Rockets ? Rules.RocketBlast + Rules.BarrageStray : 0f;

@@ -49,8 +49,6 @@ namespace Siege
         const float Reach = 1.5f, WeaponReach = 1.35f;
 
         public readonly int Side;
-        readonly int who;        // for Controls.LocalHand
-        readonly bool ownsView;  // alone on this machine, so the view follows this hand
         readonly System.Func<Order, Trouble> send;
 
         /// <summary>From the middle of the screen, in screen heights.</summary>
@@ -105,11 +103,9 @@ namespace Siege
         float again;
         SiegeState state;
 
-        public SiegeHand(int side, int who, System.Func<Order, Trouble> send)
+        public SiegeHand(int side, System.Func<Order, Trouble> send)
         {
-            Side = side; this.who = who; this.send = send;
-            ownsView = who < 0;
-            Cursor = new Vector2(ownsView ? 0f : -Field.Way(side) * 0.45f, 0f);
+            Side = side; this.send = send;
         }
 
         /// <summary>Whether to draw a cursor for it: the mouse has its own.</summary>
@@ -119,14 +115,14 @@ namespace Siege
         public void Update(SiegeState now, SiegeView view, float dt, bool playing)
         {
             state = now;
-            var input = Controls.LocalHand(who);
+            var input = Controls.LocalHand();
             if (input.HasMouse && (input.Mouse - mouse).sqrMagnitude > 0f) { usesMouse = true; mouse = Cursor = input.Mouse; }
             if (input.Nudge.sqrMagnitude > 0.01f) { usesMouse = false; Cursor += input.Nudge * (0.8f * dt); }
             float wide = UI.W / UI.H / 2f;
             Cursor = new Vector2(Mathf.Clamp(Cursor.x, -wide, wide), Mathf.Clamp(Cursor.y, -0.5f, 0.5f));
             OnScreen = new Vector2((Cursor.x + wide) * UI.H, (0.5f - Cursor.y) * UI.H);
             OnField = view.Camera.ToField(Cursor);
-            if (ownsView) Look(input, view, dt);
+            Look(input, view, dt);
             Over = SiegeHud.ToolAt(this, OnScreen);
 
             bool pressed = input.Hold && !held, released = !input.Hold && held;

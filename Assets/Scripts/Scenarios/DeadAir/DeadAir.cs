@@ -56,25 +56,23 @@ public class DeadAir : Scenario
         string find = "find the operator's control room and open it", kill = "kill the intruder with the ship";
         if (intruder < 0) return $"One of you is the intruder: {find}. The other is the operator: {kill}.";
         int me = GameManager.LocalPlayer;
-        if (me >= 0) return $"You are {UI.Colored(me == intruder ? "the intruder" : "the operator", UI.Accent)}: {(me == intruder ? find : kill)}.";
-        return $"{UI.Colored(Make.PlayerName(intruder), Make.PlayerColors[intruder])} is the intruder: {find}. "
-            + $"{UI.Colored(Make.PlayerName(1 - intruder), Make.PlayerColors[1 - intruder])} is the operator: {kill}.";
+        return $"You are {UI.Colored(me == intruder ? "the intruder" : "the operator", UI.Accent)}: {(me == intruder ? find : kill)}.";
     }
 
     Briefing.Binding[] Keys()
     {
-        var music = new Briefing.Binding("Music", "[M]", "[M]", "");
+        var music = new Briefing.Binding("Music", "[M]", "");
         if (intruder < 0) return new[] { Briefing.Look, Briefing.Move, music };
         return new[]
         {
             Briefing.Look, Briefing.Move,
-            new Briefing.Binding("Force, crank, patch", "Hold [Click]", "Hold [Enter]", "Hold [RT]") { Only = intruder },
-            new Briefing.Binding("Lock boots", "Hold [Space]", "Hold [Right Shift]", "Hold [A]") { Only = intruder },
-            new Briefing.Binding("Crawl", "Hold [C]", "Hold [H]", "Hold [B]") { Only = intruder },
-            new Briefing.Binding("Decoy beacon", "[R]", "[U]", "[X]") { Only = intruder },
-            new Briefing.Binding("Doors, steam, airlocks", "[Click]", "[Enter]", "[RT]") { Only = 1 - intruder },
-            new Briefing.Binding("Sweep now", "[R]", "[U]", "[X]") { Only = 1 - intruder },
-            new Briefing.Binding("Lights out", "[Right click]", "[O]", "[LT]") { Only = 1 - intruder },
+            new Briefing.Binding("Force, crank, patch", "Hold [Click]", "Hold [RT]") { Only = intruder },
+            new Briefing.Binding("Lock boots", "Hold [Space]", "Hold [A]") { Only = intruder },
+            new Briefing.Binding("Crawl", "Hold [C]", "Hold [B]") { Only = intruder },
+            new Briefing.Binding("Decoy beacon", "[R]", "[X]") { Only = intruder },
+            new Briefing.Binding("Doors, steam, airlocks", "[Click]", "[RT]") { Only = 1 - intruder },
+            new Briefing.Binding("Sweep now", "[R]", "[X]") { Only = 1 - intruder },
+            new Briefing.Binding("Lights out", "[Right click]", "[LT]") { Only = 1 - intruder },
             music,
         };
     }

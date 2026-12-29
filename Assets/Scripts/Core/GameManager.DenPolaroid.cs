@@ -111,9 +111,9 @@ public partial class GameManager
 
     int awayFrame = -9;
     /// <summary>The gamepad's button for going back, once each time.</summary>
-    bool BackPressed(int who)
+    bool BackPressed()
     {
-        if (!Controls.LocalAway(who)) return false;
+        if (!Controls.LocalAway()) return false;
         bool first = Time.frameCount - awayFrame > 1;
         awayFrame = Time.frameCount;
         return first;
@@ -132,11 +132,10 @@ public partial class GameManager
 
     void CameraKeys(int p, Guest g)
     {
-        int who = Devices(p);
-        if (den.ViewOf(p) < 0) return; // they can't see what they're doing
-        if (BackPressed(who)) { g.Lens = Lens.None; return; }
-        if (Controls.TurnPressed(who)) { g.Lens = g.Lens == Lens.Eye ? Lens.Selfie : Lens.Eye; Sfx.PlayLocal(Sound.Click, 0.4f, 1.4f); }
-        bool press = Controls.LocalPressed(who, Controls.Action);
+        if (den.Seer != p) return; // they can't see what they're doing
+        if (BackPressed()) { g.Lens = Lens.None; return; }
+        if (Controls.TurnPressed()) { g.Lens = g.Lens == Lens.Eye ? Lens.Selfie : Lens.Eye; Sfx.PlayLocal(Sound.Click, 0.4f, 1.4f); }
+        bool press = Controls.LocalPressed(Controls.Action);
         if (p == Me && Controls.LocalPointer(out _, clicks)) foreach (var e in clicks) press |= e.Down;
         if (!press) return;
         if (g.Since < Snap.ReadyAt) return; // the last one is still coming out
@@ -175,7 +174,7 @@ public partial class GameManager
             if (Films(p) && den.Aims(p, out float yaw, out float pitch)) { g.Yaw = yaw; g.Pitch = pitch; }
             if ((shutter >> p & 1) == 0 || !g.Here || g.Lens == Lens.None) continue;
             int who = den.Framed(party, p);
-            if (!Mine(p) && (who & den.Ours) == 0) continue; // a picture of somebody else, by somebody else
+            if (!Mine(p) && (who >> Me & 1) == 0) continue; // a picture of somebody else, by somebody else
             if (album.Full) { Toast("The album is full", $"P{p + 1} took a picture of you", Tint(p)); continue; }
             Keep(p, who, den.Shoot(party, p));
         }
@@ -220,13 +219,13 @@ public partial class GameManager
 
     // ------------------------------------------------------------------ through the finder
 
-    static string TurnKey(bool padded, int who) => padded ? "Y" : who == 1 ? "RIGHT SHIFT" : "V";
+    static string TurnKey(bool padded) => padded ? "Y" : "V";
 
     /// <summary>What whoever has the camera sees over the room: what's in the picture, and what isn't.</summary>
-    void DrawFinder(int view, int p)
+    void DrawFinder(int p)
     {
         var g = party.Guests[p];
-        Rect pane = Scaled(den.Pane(view)), r = Scaled(den.Frame(view));
+        Rect pane = Scaled(DenRoom.Pane), r = Scaled(den.Frame());
         Color dark = UI.Alpha(Pixel.Ink, 0.62f);
         UI.Fill(Rect.MinMaxRect(pane.x, pane.y, pane.xMax, r.y), dark);
         UI.Fill(Rect.MinMaxRect(pane.x, r.yMax, pane.xMax, pane.yMax), dark);
@@ -253,12 +252,11 @@ public partial class GameManager
     static Rect Scaled(Rect pixels) => new Rect(pixels.x / UI.Scale, pixels.y / UI.Scale, pixels.width / UI.Scale, pixels.height / UI.Scale);
 
     /// <summary>For the line at the bottom of the screen.</summary>
-    string HowToFilm(int p, bool selfie)
+    static string HowToFilm(bool selfie)
     {
-        int who = Devices(p);
-        bool padded = Controls.OnPadAs(who);
-        string look = padded ? "Right stick: look" : who == 1 ? "I J K L: look" : "Mouse: look", take = padded ? "A" : who == 1 ? "Enter" : "Space or click";
-        return $"{look}  ·  {UI.Colored(take + ": take it", Pixel.Gold)}  ·  {TurnKey(padded, who)}: {(selfie ? "turn it round again" : "selfie")}  ·  {(padded ? "B" : "Esc")}: put it back";
+        bool padded = Controls.OnPad;
+        string look = padded ? "Right stick: look" : "Mouse: look", take = padded ? "A" : "Space or click";
+        return $"{look}  ·  {UI.Colored(take + ": take it", Pixel.Gold)}  ·  {TurnKey(padded)}: {(selfie ? "turn it round again" : "selfie")}  ·  {(padded ? "B" : "Esc")}: put it back";
     }
 
     // ------------------------------------------------------------------ prints
@@ -301,12 +299,10 @@ public partial class GameManager
     void DrawFresh(float w, float h)
     {
         if (fresh == null || over != Over.None || freshFor < Snap.SlideAt) return;
-        float right = w;
-        if (den.ViewOf(freshBy) == 0 && den.Views == 2) right = w / 2f; // next to their own finder
         float there = Snap.Developed(freshFor), wide = 250f, high = wide * Album.Tall / Album.Wide;
         float up = Q.Ease(Snap.SlideAt, Snap.SlideAt + 0.55f, freshFor), gone = Q.Ease(FreshTime - 0.45f, FreshTime, freshFor);
         float shake = Mathf.Clamp01((freshFor - 1.1f) * 3f) * Mathf.Clamp01((Snap.DoneAt - 0.5f - freshFor) * 2f) * Mathf.Sin(freshFor * 19f);
-        var r = new Rect(right - wide - 44f + shake * 9f + gone * (wide + 80f), h - 84f - high * up + (1f - up) * 110f, wide, high);
+        var r = new Rect(w - wide - 44f + shake * 9f + gone * (wide + 80f), h - 84f - high * up + (1f - up) * 110f, wide, high);
         DrawPrint(r, pictures.TryGetValue(fresh.File, out var t) ? t : null, fresh.Caption, there, -4f + shake * 5f + gone * 12f);
     }
 
@@ -336,12 +332,11 @@ public partial class GameManager
     {
         if (!Mine(leafer) || !party.Guests[leafer].Here || homeward[leafer]) { UI.StopTyping(); Show(Over.None); return; } // they've gone home
         if (UI.Typing) return;
-        int who = Devices(leafer);
-        if (BackPressed(who)) { if (opened != null) CloseUp(); else CloseAlbum(); return; }
+        if (BackPressed()) { if (opened != null) CloseUp(); else CloseAlbum(); return; }
         if (opened != null) { FocusKeys(); return; }
-        if (Controls.LocalPressed(who, Controls.Action)) { if (album.Photos.Count > 0) LookAt(leafed); return; }
-        int x = (Controls.LocalHeld(who, Controls.Right) ? 1 : 0) - (Controls.LocalHeld(who, Controls.Left) ? 1 : 0), y = (Controls.LocalHeld(who, Controls.Down) ? 1 : 0) - (Controls.LocalHeld(who, Controls.Up) ? 1 : 0);
-        if (Controls.LocalPressed(who, Controls.Left) || Controls.LocalPressed(who, Controls.Right) || Controls.LocalPressed(who, Controls.Up) || Controls.LocalPressed(who, Controls.Down)) { leafHold = 0.4f; Leaf(album.Next(leafed, x, y)); }
+        if (Controls.LocalPressed(Controls.Action)) { if (album.Photos.Count > 0) LookAt(leafed); return; }
+        int x = (Controls.LocalHeld(Controls.Right) ? 1 : 0) - (Controls.LocalHeld(Controls.Left) ? 1 : 0), y = (Controls.LocalHeld(Controls.Down) ? 1 : 0) - (Controls.LocalHeld(Controls.Up) ? 1 : 0);
+        if (Controls.LocalPressed(Controls.Left) || Controls.LocalPressed(Controls.Right) || Controls.LocalPressed(Controls.Up) || Controls.LocalPressed(Controls.Down)) { leafHold = 0.4f; Leaf(album.Next(leafed, x, y)); }
         else if (x == 0 && y == 0) leafHold = 0.4f;
         else if ((leafHold -= dt) <= 0f) { leafHold = 0.16f; Leaf(album.Next(leafed, x, y)); }
     }
@@ -414,8 +409,8 @@ public partial class GameManager
         UI.Note(new Rect(right.x, right.yMax - 46f, page - 90f, 34f), album.Photos.Count == 0 ? "" : $"{album.Photos.Count} of {Album.Most}", 20, Pixel.Hue(0x8d836e), TextAnchor.MiddleRight);
         if (opened != null) DrawCloseUp(w, h);
 
-        bool padded = Controls.OnPadAs(Devices(leafer)), saying = Time.unscaledTime - albumSaid < 3.4f;
-        string keys = opened != null ? padded ? "B: back to the album" : "Esc: back to the album" : padded ? "A: take a closer look  ·  B: close it" : KeyName(leafer) + " or click: take a closer look  ·  Esc: close it";
+        bool padded = Controls.OnPad, saying = Time.unscaledTime - albumSaid < 3.4f;
+        string keys = opened != null ? padded ? "B: back to the album" : "Esc: back to the album" : padded ? "A: take a closer look  ·  B: close it" : ActKey + " or click: take a closer look  ·  Esc: close it";
         Pixel.Say(new Rect(0f, Mathf.Min(right.yMax + 18f, h - 50f), w, 44f), saying ? UI.Colored(albumSays, Pixel.Gold) : keys, 37, Color.white);
         UI.Fit(1f);
         if (opened == null && Pixel.Button(MenuButton, "CLOSE")) CloseAlbum();
@@ -515,12 +510,11 @@ public partial class GameManager
     void DoorKeys(float dt)
     {
         if (!Mine(hanger) || !party.Guests[hanger].Here || homeward[hanger]) { hanging = null; Show(Over.None); return; } // they've gone home
-        int who = Devices(hanger);
-        if (BackPressed(who)) { LeaveDoor(); return; }
+        if (BackPressed()) { LeaveDoor(); return; }
         // The door is seen from the front, so what's further from the hinge is further to the left.
-        int x = (Controls.LocalHeld(who, Controls.Left) ? 1 : 0) - (Controls.LocalHeld(who, Controls.Right) ? 1 : 0), y = (Controls.LocalHeld(who, Controls.Up) ? 1 : 0) - (Controls.LocalHeld(who, Controls.Down) ? 1 : 0);
-        bool pressed = Controls.LocalPressed(who, Controls.Right) || Controls.LocalPressed(who, Controls.Left) || Controls.LocalPressed(who, Controls.Up) || Controls.LocalPressed(who, Controls.Down);
-        bool swap = Controls.InfoPressed(who), press = Controls.LocalPressed(who, Controls.Action), click = false, at = false;
+        int x = (Controls.LocalHeld(Controls.Left) ? 1 : 0) - (Controls.LocalHeld(Controls.Right) ? 1 : 0), y = (Controls.LocalHeld(Controls.Up) ? 1 : 0) - (Controls.LocalHeld(Controls.Down) ? 1 : 0);
+        bool pressed = Controls.LocalPressed(Controls.Right) || Controls.LocalPressed(Controls.Left) || Controls.LocalPressed(Controls.Up) || Controls.LocalPressed(Controls.Down);
+        bool swap = Controls.InfoPressed(), press = Controls.LocalPressed(Controls.Action), click = false, at = false;
         if (hanging != null) hangAt = Album.Within(hangAt + new Vector2(x, y) * (0.34f * dt));
         else if (pressed) Point(album.Beside(picked, new Vector2(x, y)));
         Vector2 spot = Vector2.zero;
@@ -571,9 +565,8 @@ public partial class GameManager
         Pixel.Title(new Rect(34, 28, 900, 50), "ON THE FRIDGE", 45, TextAnchor.MiddleLeft);
         if (Pixel.Button(MenuButton, "BACK")) { LeaveDoor(); return; }
         Pixel.Edge(MenuButton);
-        int who = Devices(hanger);
-        bool padded = Controls.OnPadAs(who), second = who == 1;
-        string swap = padded ? "Y" : second ? "Right Shift" : "Q", go = padded ? "Stick" : second ? "Arrows" : "Mouse or WASD", take = padded ? "A" : second ? "Enter" : "Click or Space", back = padded ? "B" : "Esc";
+        bool padded = Controls.OnPad;
+        string swap = padded ? "Y" : "Q", go = padded ? "Stick" : "Mouse or WASD", take = padded ? "A" : "Click or Space", back = padded ? "B" : "Esc";
         string how = hanging != null ? $"{go}: where to  ·  {UI.Colored(take + ": stick it on", Pixel.Gold)}  ·  {swap}: another magnet  ·  {back}: never mind"
             : picked != null ? $"{go}: choose  ·  {UI.Colored(take + ": move it", Pixel.Gold)}  ·  {swap}: take it off  ·  {back}: go back" : $"Nothing on it. Your pictures are in the album, on the ledge by the TV  ·  {back}: go back";
         Pixel.Say(new Rect(34, h - 60, w - 68, 40), how, 34, Color.white, TextAnchor.MiddleLeft);

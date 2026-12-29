@@ -29,12 +29,12 @@ public class YoureWelcome : Scenario
         Controls = new[]
         {
             Briefing.Look, Briefing.Move,
-            new Briefing.Binding("Pounce (hold, let go)", "[Click]", "[Enter]", "[RT]"),
-            new Briefing.Binding("Swat", "[Right click]", "[O]", "[LT]"),
-            new Briefing.Binding("Jump (hold: higher)", "[Space]", "[Right Shift]", "[A]"),
-            new Briefing.Binding("Sneak", "Hold [C]", "Hold [H]", "Hold [B]"),
-            new Briefing.Binding("Meow: call your owner", "[R]", "[U]", "[X]"),
-            new Briefing.Binding("Music", "[M]", "[M]", ""),
+            new Briefing.Binding("Pounce (hold, let go)", "[Click]", "[RT]"),
+            new Briefing.Binding("Swat", "[Right click]", "[LT]"),
+            new Briefing.Binding("Jump (hold: higher)", "[Space]", "[A]"),
+            new Briefing.Binding("Sneak", "Hold [C]", "Hold [B]"),
+            new Briefing.Binding("Meow: call your owner", "[R]", "[X]"),
+            new Briefing.Binding("Music", "[M]", ""),
         },
     };
     public override bool UsesMouse => true;

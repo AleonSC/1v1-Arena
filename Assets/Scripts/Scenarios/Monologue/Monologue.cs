@@ -55,24 +55,22 @@ public class Monologue : Scenario
         string save = "get to the big red button and press it", doom = "finish your evil speech first";
         if (hero < 0) return $"One of you is the hero: {save}. The other is the villain: {doom}.";
         int me = GameManager.LocalPlayer;
-        if (me >= 0) return $"You are {UI.Colored(me == hero ? "the hero" : "the villain", UI.Accent)}: {(me == hero ? save : doom)}.";
-        return $"{UI.Colored(Make.PlayerName(hero), Make.PlayerColors[hero])} is the hero: {save}. "
-            + $"{UI.Colored(Make.PlayerName(1 - hero), Make.PlayerColors[1 - hero])} is the villain: {doom}.";
+        return $"You are {UI.Colored(me == hero ? "the hero" : "the villain", UI.Accent)}: {(me == hero ? save : doom)}.";
     }
 
     Briefing.Binding[] Keys()
     {
-        var music = new Briefing.Binding("Music", "[M]", "[M]", "");
-        if (hero < 0) return new[] { new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"), new Briefing.Binding("Action", "[Space]", "[Enter]", "[A]"), music };
+        var music = new Briefing.Binding("Music", "[M]", "");
+        if (hero < 0) return new[] { new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Left stick]"), new Briefing.Binding("Action", "[Space]", "[A]"), music };
         int villain = 1 - hero;
         return new[]
         {
-            new Briefing.Binding("Run", "[A] [D]", "[Arrows]", "[Left stick]") { Only = hero },
-            new Briefing.Binding("Jump, slide", "[W], [S]", "[Arrows]", "[Left stick]") { Only = hero },
-            new Briefing.Binding("Punch, cool line", "[Space]", "[Enter]", "[A]") { Only = hero },
-            new Briefing.Binding("Give speech", "Hold [Space]", "Hold [Enter]", "Hold [A]") { Only = villain },
-            new Briefing.Binding("Pick a trap", "[A] [D]", "[Arrows]", "[Left stick]") { Only = villain },
-            new Briefing.Binding("Trap (laser high), trap (laser low)", "[W], [S]", "[Arrows]", "[Left stick]") { Only = villain },
+            new Briefing.Binding("Run", "[A] [D]", "[Left stick]") { Only = hero },
+            new Briefing.Binding("Jump, slide", "[W], [S]", "[Left stick]") { Only = hero },
+            new Briefing.Binding("Punch, cool line", "[Space]", "[A]") { Only = hero },
+            new Briefing.Binding("Give speech", "Hold [Space]", "Hold [A]") { Only = villain },
+            new Briefing.Binding("Pick a trap", "[A] [D]", "[Left stick]") { Only = villain },
+            new Briefing.Binding("Trap (laser high), trap (laser low)", "[W], [S]", "[Left stick]") { Only = villain },
             music,
         };
     }

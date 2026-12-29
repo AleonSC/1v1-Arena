@@ -44,15 +44,12 @@ namespace Wire
                     o.Hint = Mathf.MoveTowards(o.Hint, s.Outcome == 0 && s.Walkers[i].Up && Mathf.Abs(o.Lean) > Rules.Steady + 2f ? 1f : 0f, dt * 7f);
                 }
             }
-            int shown = 0;
             for (int p = 0; p < 2; p++)
             {
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
-                shown++;
                 Draw(s, new Rect(part.Value.x * UI.W, 0f, part.Value.width * UI.W, UI.H), p);
             }
-            if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3f, 0f, 6f, UI.H), new Color(0.03f, 0.05f, 0.06f, 1f));
         }
 
         void Draw(WireState s, Rect v, int p)
@@ -107,7 +104,7 @@ namespace Wire
             key = new Rect(key.x - beat, key.y - beat, key.width + beat * 2f, key.height + beat * 2f);
             UI.Panel(new Rect(key.x - 4f, key.y - 4f, key.width + 8f, key.height + 8f), new Color(0f, 0f, 0f, 0.5f * hint));
             UI.Panel(key, UI.Alpha(pressed ? Green : Color.Lerp(Color.white, Red, urge), hint));
-            string name = Controls.OnPad(p) ? null : p == 1 && !Controls.SoloMachine ? Controls.Moved(left ? "Left" : "Right") : Controls.Say(left ? "A" : "D");
+            string name = Controls.OnPad ? null : Controls.Say(left ? "A" : "D");
             if (name == null) Arrow(key, left, UI.Alpha(UI.Ink, hint));
             else UI.Text(key, name, UI.Fits(name, 60f, 40), UI.Alpha(UI.Ink, hint), TextAnchor.MiddleCenter, true, 0);
         }
@@ -144,7 +141,7 @@ namespace Wire
             bool won = s.Outcome == p + 1, draw = s.Outcome == 3, fell = !s.Walkers[p].Up;
             string big = draw ? "DRAW" : won ? "STILL STANDING" : fell ? "OFF YOU GO" : "PUSHED BACK";
             string why = draw ? (fell ? "You both went over" : "Neither of you gave way") : won ? (s.Walkers[1 - p].Up ? "You drove them back" : "They lost their balance") : fell ? "You lost your balance" : "They came further along the rope";
-            UI.Text(new Rect(v.x, 170f, v.width, 100f), big, v.width < 1000f ? 60 : 80, won ? Yellow : draw ? Color.white : Red, TextAnchor.MiddleCenter, true, 4);
+            UI.Text(new Rect(v.x, 170f, v.width, 100f), big, 80, won ? Yellow : draw ? Color.white : Red, TextAnchor.MiddleCenter, true, 4);
             UI.Text(new Rect(v.x, 262f, v.width, 44f), why, 30, Color.white, TextAnchor.MiddleCenter, true, 2);
         }
     }

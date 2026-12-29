@@ -4,8 +4,7 @@
     python3 press.py menu                         Assets/Resources/Train/Menu0-2.png: the desert, blue and red
 
 A moment is a second, or something that happens (TrainSim's Happening), which one of its kind, and how long after it: 6.5, shot2+0.05, hurt1,
-tunnel1, uncouple1+1.2, over1+3. Two bots play; what happened when is in work/shots/log.txt. SEED, SKILL, WHO=solo, client or split (two on one
-keyboard), WIDE=1.333 for another screen, LINES=1080 how high, HUD=0 without what's written over it, PAD=1 for a gamepad's buttons.
+tunnel1, uncouple1+1.2, over1+3. Two bots play; what happened when is in work/shots/log.txt. SEED, SKILL, WHO=solo or client, WIDE=1.333 for another screen, LINES=1080 how high, HUD=0 without what's written over it, PAD=1 for a gamepad's buttons.
 Needs .NET (Tools/TrainPress), glslangValidator, spirv-cross and: pip install bpy==5.3.1 numpy pillow moderngl fonttools
 """
 import os, re, struct, subprocess, sys
