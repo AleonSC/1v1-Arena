@@ -63,15 +63,15 @@ namespace Cats
                 if (!part.HasValue) continue;
                 shown++;
                 var v = new Rect(part.Value.x * UI.W, 0f, part.Value.width * UI.W, UI.H);
-                bool right = part.Value.x > 0f, mouse = p == 0 || Controls.SoloMachine;
+                bool right = part.Value.x > 0f;
                 if (s.Over) { Speech(s, v, p, above); Ending(s, v, p); }
                 else
                 {
                     Prey_(s, v, p);
                     Speech(s, v, p, above);
                     Deliver(s, v, p, above);
-                    Hints(s, v, p, mouse);
-                    Tools(s, v, p, right, mouse);
+                    Hints(s, v, p);
+                    Tools(s, v, p, right);
                     var line = news[p];
                     if (line.Left > 0f) UI.Text(new Rect(v.x, 196f, v.width, 50f), line.What, v.width < 1000f ? 30 : 36, UI.Alpha(line.Color, Mathf.Clamp01(line.Left * 2.5f)), TextAnchor.MiddleCenter, true, 3);
                 }
@@ -194,10 +194,10 @@ namespace Cats
         }
 
         /// <summary>What to press, as long as it might be new, and what's wrong when something is.</summary>
-        static void Hints(CatsState s, Rect v, int p, bool mouse)
+        static void Hints(CatsState s, Rect v, int p)
         {
             var me = s.Cats[p];
-            string fire = Controls.Say(mouse ? "CLICK" : "ENTER");
+            string fire = Controls.Say(p, "CLICK", "ENTER", "RT");
             string what = null;
             if (me.Doing == Doing.Stun) what = null;
             else if (GiftSim.Wading(me)) what = "WET!  ·  fish from the edge with a " + UI.Colored("swat", Gold);
@@ -240,16 +240,16 @@ namespace Cats
         }
 
         /// <summary>What the cat can do, and how long until it can do it again.</summary>
-        static void Tools(CatsState s, Rect v, int p, bool right, bool mouse)
+        static void Tools(CatsState s, Rect v, int p, bool right)
         {
             var c = s.Cats[p];
             const float size = 88f, gap = 12f;
             var all = new[]
             {
-                ("POUNCE", Controls.Say(mouse ? "CLICK" : "ENTER"), c.Carry >= 0 ? 0f : c.Doing == Doing.Wind ? c.Wind : 1f, c.Doing == Doing.Wind),
-                ("SWAT", Controls.Say(mouse ? "R CLICK" : "O"), 1f - c.SwatWait / Rules.SwatWait, c.Swat >= 0f),
-                ("SNEAK", Controls.Say(mouse ? "C" : "H"), 1f, c.Sneaking),
-                ("MEOW", Controls.Say(mouse ? "R" : "U"), 1f - c.MeowWait / Rules.MeowWait, false),
+                ("POUNCE", Controls.Say(p, "CLICK", "ENTER", "RT"), c.Carry >= 0 ? 0f : c.Doing == Doing.Wind ? c.Wind : 1f, c.Doing == Doing.Wind),
+                ("SWAT", Controls.Say(p, "R CLICK", "O", "LT"), 1f - c.SwatWait / Rules.SwatWait, c.Swat >= 0f),
+                ("SNEAK", Controls.Say(p, "C", "H", "B"), 1f, c.Sneaking),
+                ("MEOW", Controls.Say(p, "R", "U", "X"), 1f - c.MeowWait / Rules.MeowWait, false),
             };
             float x = right ? v.x + 30f : v.xMax - 30f - all.Length * (size + gap) + gap, y = UI.H - 126f;
             for (int i = 0; i < all.Length; i++)

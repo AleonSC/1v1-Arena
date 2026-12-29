@@ -297,7 +297,7 @@ public partial class GameManager
         Pixel.Edge(MenuButton);
 
         // Whatever can be done with what's in their hands, for whoever has a mouse.
-        bool padded = Controls.WalksOnPad(Devices(arranger));
+        bool padded = Controls.OnPadAs(Devices(arranger));
         string turn = padded ? "Y" : Devices(arranger) == 1 ? "R SHIFT" : "Q", away = padded ? "B" : "Esc", store = padded ? "right stick" : "V";
         if (held != null)
         {

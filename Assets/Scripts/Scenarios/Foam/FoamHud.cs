@@ -48,7 +48,7 @@ namespace Foam
 
         /// <summary>What the box would say. Its order is that of Prize.</summary>
         static readonly string[] Names = { "", "TRIPLE SHOT", "EXTRA AMMO", "DOUBLE POINTS", "SPRINKLER", "TRASH CAN LID" };
-        static readonly string[] Does = { "", "3 darts a click, for " + Rules.FanShots + " clicks", "+" + Rules.MoreDarts + " darts and +" + Rules.MoreTime + " seconds", "Your next hit counts " + Rules.DoubleHit, "They slip on a wet mat", "Blocks the next hit on you" };
+        static readonly string[] Does = { "", "3 darts a shot, for " + Rules.FanShots + " shots", "+" + Rules.MoreDarts + " darts and +" + Rules.MoreTime + " seconds", "Your next hit counts " + Rules.DoubleHit, "They slip on a wet mat", "Blocks the next hit on you" };
 
         public void Tick(Game g, FoamView view)
         {

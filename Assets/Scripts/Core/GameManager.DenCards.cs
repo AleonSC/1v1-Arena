@@ -62,7 +62,7 @@ public partial class GameManager
         UI.Pixels(new Rect(r.x, r.y + 104f, r.width, 48f), $"P{party.Table.Who[1 - party.Guests[facing].Side] + 1}, look away!", 37, Color.white);
         bool hot = PeekButton.Contains(Event.current.mousePosition);
         Pixel.Plate(PeekButton, hot ? Pixel.Gold : Pixel.Night, hot);
-        string key = Controls.WalksOnPad(Devices(facing)) ? "A" : Devices(facing) == 1 ? "Enter" : "Space";
+        string key = Controls.OnPadAs(Devices(facing)) ? "A" : Devices(facing) == 1 ? "Enter" : "Space";
         UI.Pixels(PeekButton, $"{key} to see your cards", 37, hot ? Pixel.Ink : Color.white);
     }
 
