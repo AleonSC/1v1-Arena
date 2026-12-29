@@ -1,7 +1,7 @@
 {
     "name": "Gods.Tests",
     "rootNamespace": "Gods.Tests",
-    "references": ["Gods.Sim"],
+    "references": ["Gods.Sim", "Foresight", "Foresight.Tests"],
     "includePlatforms": ["Editor"],
     "overrideReferences": true,
     "precompiledReferences": ["nunit.framework.dll"],

@@ -261,7 +261,7 @@ namespace Aces
             }
             UI.Text(new Rect(at.x - 80f, under, 160f, 26f), says, 19, c, TextAnchor.UpperCenter, true, 1);
             // Where to shoot
-            if (far < 620f && Spot(eye, b.LeadOn(p), out var lead))
+            if (far < 620f && Spot(eye, view.LeadOn(b, p), out var lead))
             {
                 lead.x -= left;
                 float a = Mathf.InverseLerp(620f, 480f, far);

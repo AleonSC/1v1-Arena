@@ -35,6 +35,7 @@ namespace Loops.Sim
         /// <summary>Have a look. As often as you like, once a frame will do.</summary>
         public void Watch(Voyage v)
         {
+            if (v.Loop < loop) return; // the joiner's game was too fast
             if (v.Loop != loop)
             {
                 (was, now) = (now, was);

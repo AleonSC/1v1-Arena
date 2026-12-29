@@ -1,12 +1,12 @@
 // Everything solid in Taken, from the ground to the corn and the ship. What a spot is made of, how much it shines and how much light
-// gets there come with the model (Art/Taken/yard.py); the grain of wood, straw, hide and dirt is worked out here.
+// gets there come with the model (Art/Taken/yard.py); how light, shade and the strokes of the pen fall on it is worked out here.
 Shader "Taken/Solid"
 {
     Properties
     {
         _Tint ("Tint, and in w how warm it is", Vector) = (1, 1, 1, 0)
         _Team ("Player's colour, and in w how bright its lamps are", Vector) = (1, 1, 1, 1)
-        _More ("The lens of the beam, which cow it is, added light", Vector) = (0, 0, 0, 0)
+        _More ("The lens of the beam, which cow it is, picked out warm or in the player's colour", Vector) = (0, 0, 0, 0)
     }
 
     CGINCLUDE
@@ -44,20 +44,11 @@ Shader "Taken/Solid"
         o.world = World(v.vertex, v.made.x);
         o.pos = mul(UNITY_MATRIX_VP, float4(o.world, 1.0));
         o.normal = mul((float3x3)unity_ObjectToWorld, v.normal);
-        o.at = float3(v.vertex.x, v.vertex.z, -v.vertex.y) * length(unity_ObjectToWorld._m00_m10_m20); // the files have z up
+        o.at = float3(v.vertex.x, v.vertex.z, -v.vertex.y) * length(mul((float3x3)unity_ObjectToWorld, float3(1, 0, 0))); // the files have z up
         o.uv = float4(v.uv, v.made);
         o.color = v.color;
         UNITY_TRANSFER_SHADOW(o, float2(0, 0));
         return o;
-    }
-
-    // Tilts n the way a surface with bumps `high` metres high would lie.
-    float3 Bumped(float3 n, float3 p, float high)
-    {
-        float3 dx = ddx(p), dy = ddy(p), a = cross(dy, n), b = cross(n, dx);
-        float d = dot(dx, a);
-        float3 g = sign(d) * (ddx(high) * a + ddy(high) * b);
-        return normalize(max(abs(d), 1e-9) * n - g);
     }
 
     // 1 or 0 by turns, every `wide` metres, without crawling far away.
@@ -67,162 +58,133 @@ Shader "Taken/Solid"
         return lerp(saturate((t - 0.5) / w + 0.5), 0.5, saturate(w * 1.5 - 0.5));
     }
 
+    // Short dashes of a pen, here and there: `size` is one's length and width in metres, `some` how many of the places have one.
+    float Dashes(float2 q, float2 size, float some)
+    {
+        q /= size * 2.0; float row = floor(q.y); q.x += Hash(float3(row, 3.0, 7.0)) * 7.0;
+        float2 cell = floor(q), f = q - cell - 0.5; float luck = Hash(float3(cell, 5.0)), w = max(max(fwidth(q.x) * size.x / size.y, fwidth(q.y)), 1e-4);
+        f.y += (luck - 0.5) * 0.5 + f.x * f.x * (luck - 0.5) * 1.5;
+        float d = 0.17 * saturate(1.0 - f.x * f.x * 5.0) - abs(f.y);
+        return saturate(d / w + 0.5) * step(luck, some) * step(0.001, 1.0 - abs(f.x) * 2.2) * saturate(1.6 - w * 5.0);
+    }
+
     Stuff Matter(v2f i)
     {
-        float3 n = normalize(i.normal), p = i.at, c = Pick(i.color.rgb), v = normalize(_WorldSpaceCameraPos - i.world);
-        float kind = floor(i.uv.z + 0.5), far = length(_WorldSpaceCameraPos - i.world), detail = saturate(1.3 - far / 18.0), high = 0.0;
+        float3 n = normalize(i.normal), p = i.at, c = i.color.rgb, v = normalize(_WorldSpaceCameraPos - i.world);
+        float kind = floor(i.uv.z + 0.5), far = length(_WorldSpaceCameraPos - i.world), pen = 0.0;
         float2 cloth = float2(Stripe(i.uv.x, 0.026), Stripe(i.uv.y, 0.026)); // up here, since inside an `if` it couldn't tell how far away it is
+        // So must these be: the patches on a cow, and where grass ends and dirt begins.
+        float3 q = p * 1.55 + _More.y * float3(7.3, 3.1, 5.7), w = i.world;
+        float patches = Crisp(Noise(q) * 0.72 + Noise(q * 2.1 + 5.0) * 0.28, 0.5);
+        float green = Crisp(i.color.r + 0.34 * (Noise(w * float3(1.1, 0.0, 1.1)) - 0.5) + 0.16 * (Noise(w * float3(4.3, 0.0, 4.3)) - 0.5), 0.42), light = Crisp(Noise(w * float3(0.23, 0.0, 0.23) + 5.0) + 0.25 * Noise(w * float3(1.9, 0.0, 1.9)), 0.72);
+        // Where wood, straw and grass have their strokes: along walls and floors, whichever way those lie.
+        float3 side = abs(n);
+        float2 on = side.y > 0.65 ? p.zx : float2(p.y, side.x > side.z ? p.z : p.x), over = i.world.xz;
+        float grain = Dashes(on, float2(0.26, 0.022), 0.17), straws = Dashes(float2(on.x + on.y * 0.7, on.y - on.x * 0.5), float2(0.075, 0.015), 0.34), other = Dashes(float2(on.x - on.y * 0.9, on.y + on.x * 0.8), float2(0.065, 0.015), 0.26);
+        float blades = Dashes(over.yx, float2(0.11, 0.034), 0.11), crumbs = Dashes(over, float2(0.07, 0.034), 0.05), rivets = Dashes(on, float2(0.03, 0.02), 0.012);
         Stuff s;
-        s.smooth = i.uv.w; s.metal = 0.0; s.open = i.color.a; s.glow = float3(0, 0, 0); s.thin = 0.0; s.heat = _Tint.w;
+        s.smooth = i.uv.w; s.metal = 0.0; s.open = i.color.a; s.glow = float3(0, 0, 0); s.glows = 0.0; s.thin = 0.0; s.heat = _Tint.w; s.cover = 0.85;
 
-        if (kind < 0.5) // plastic, leather, anything plain
-        {
-            float w = Fbm(p * 23.0);
-            s.smooth *= 0.6 + 0.7 * w;
-            c *= 0.86 + 0.26 * w;
-        }
-        else if (kind < 1.5) // iron
-        {
-            float w = Fbm(p * 14.0), rust = smoothstep(0.58, 0.74, w + (1.0 - s.open) * 0.12);
-            s.metal = 0.75 * (1.0 - rust);
-            s.smooth *= lerp(0.75 + 0.5 * Noise(p * 40.0), 0.25, rust);
-            c = lerp(c, float3(0.17, 0.066, 0.026), rust * 0.75);
-        }
-        else if (kind < 2.5) // paint that has seen some weather
-        {
-            float a = Fbm(p * 5.0), fine = Noise(p * float3(47.0, 140.0, 47.0)), flake = Noise(p * float3(19.0, 58.0, 19.0)) * 0.5 + fine * 0.3; // it comes off along the grain
-            float chip = smoothstep(0.80, 0.83, flake + smoothstep(0.42, 0.75, Fbm(p * 1.7 + 2.0)) * 0.42);
-            c = lerp(c * (0.80 + 0.36 * a), float3(0.10, 0.060, 0.040) * (0.7 + 0.7 * fine), chip * 0.75);
-            s.smooth *= (0.6 + 0.7 * a) * (1.0 - chip * 0.8);
-            high = -chip * 0.0006;
-        }
-        else if (kind < 3.5) // wood: the grain runs down walls and along floors
-        {
-            float flat_ = step(0.65, abs(n.y));
-            float3 run = lerp(float3(55.0, 3.2, 55.0), float3(3.2, 55.0, 55.0), flat_);
-            float grain = Noise(p * run + Noise(p * 7.0) * 1.6), ring = Noise(p * run * 0.3 + 4.0), rot = Fbm(p * 2.2 + 9.0);
-            c *= (0.60 + 0.44 * grain + 0.36 * ring) * (0.82 + 0.34 * rot);
-            high = grain * 0.0016 + ring * 0.0012;
-        }
-        else if (kind < 4.5) // straw, lying every way
-        {
-            float3 q = p + (Noise(p * 6.0) - 0.5) * 0.10;
-            float a = Noise(float3(q.x * 14.0 + q.y * 60.0, q.y * 110.0 - q.x * 40.0, q.z * 110.0)), b = Noise(float3(q.x * 110.0, q.y * 22.0 + q.z * 55.0, q.z * 26.0 - q.y * 60.0));
-            float straw = max(a, b), deep = Noise(p * 9.0);
-            c *= 0.30 + 1.05 * straw * straw + 0.35 * deep;
-            high = straw * 0.007 * detail + deep * 0.010;
-            s.thin = 0.10;
-        }
-        else if (kind < 5.5) // cloth
-        {
-            float3 q = p * 480.0;
-            float weave = sin(q.x + q.z) * sin(q.y + q.z * 0.7);
-            c *= (0.84 + 0.30 * Fbm(p * 8.0)) * (1.0 + 0.14 * weave * detail);
-            high = weave * 0.0003 * detail;
-            s.thin = 0.06;
-        }
-        else if (kind < 6.5) // skin, theirs or the other kind
-        {
-            float a = Fbm(p * 21.0), pore = Noise(p * 260.0);
-            c *= 0.86 + 0.26 * a;
-            high = (a * 0.0012 + pore * 0.00025 * detail);
-            s.smooth *= 0.75 + 0.45 * a;
-            s.thin = 0.18;
-        }
-        else if (kind < 7.5) // a cow: no two have the same patches
-        {
-            float3 q = p * 1.55 + _More.y * float3(7.3, 3.1, 5.7);
-            float patch_ = smoothstep(0.485, 0.515, Noise(q) * 0.72 + Noise(q * 2.1 + 5.0) * 0.28), hair = Noise(p * float3(70.0, 70.0, 26.0));
-            c *= lerp(1.0, 0.055, patch_) * (0.80 + 0.32 * hair);
-            high = hair * 0.0012 * detail;
-            s.smooth *= 0.6 + 0.6 * patch_;
-        }
-        else if (kind < 8.5) // window glass
-        {
-            float dirt = smoothstep(0.42, 0.72, Fbm(p * 6.0));
-            c *= 0.35 + 0.8 * dirt;
-            s.smooth *= 1.0 - 0.25 * dirt;
-        }
+        if (kind < 0.5) s.cover = 0.9; // plastic, leather, anything plain
+        else if (kind < 1.5) { s.metal = 0.8; s.cover = 0.85; } // iron
+        else if (kind < 2.5) pen = grain * 0.7 * step(0.0, n.y * -20.0 + 19.0); // paint
+        else if (kind < 3.5) pen = grain; // wood
+        else if (kind < 4.5) { pen = max(straws, other); s.thin = 0.1; } // straw
+        else if (kind < 5.5) s.thin = 0.05; // cloth
+        else if (kind < 6.5) s.thin = 0.15; // skin, theirs or the other kind
+        else if (kind < 7.5) c = lerp(c, Ink(3, 3, 2), patches); // a cow: no two have the same patches
+        else if (kind < 8.5) { s.metal = 0.5; s.smooth = 1.0; } // window glass, eyes
         else if (kind < 9.5) // lamps
         {
-            float3 q = i.color.rgb;
-            if (q.r > 0.9 && q.g < 0.1 && q.b > 0.9) s.glow = Pick(_Team.rgb) * (2.6 * _Team.w);       // the player's own colour
-            else if (q.r < 0.1 && q.g > 0.9 && q.b > 0.9) s.glow = lerp(Pick(_Team.rgb), float3(1, 1, 1), 0.35) * (0.30 + 5.0 * _More.x); // the lens of the beam
-            else if (max(q.r, max(q.g, q.b)) < 0.02) // the television
+            float3 look = i.color.rgb;
+            s.glows = 1.0;
+            if (look.r > 0.9 && look.g < 0.1 && look.b > 0.9) s.glow = lerp(Shade(_Team.rgb), lerp(Hue(_Team.rgb * _Team.rgb), 1.0, 0.35), saturate(_Team.w * 1.4 - 0.2)); // the player's own colour
+            else if (look.r < 0.1 && look.g > 0.9 && look.b > 0.9) s.glow = lerp(lerp(Hue(_Team.rgb * _Team.rgb), 0.0, 0.3), 1.0, saturate(_More.x)); // the lens of the beam
+            else if (max(look.r, max(look.g, look.b)) < 0.02) // the television
             {
-                float t = floor(_TakenMoon.w * 24.0), snow = Hash(float3(floor(p.xy * 170.0), t)), bar = 0.6 + 0.4 * sin(p.y * 26.0 - _TakenMoon.w * 5.0);
-                s.glow = float3(0.55, 0.75, 1.0) * ((0.25 + 1.6 * snow * bar) * _TakenSky.y);
-                c = float3(0.012, 0.014, 0.014); s.smooth = 0.85;
+                float t = floor(_TakenMoon.w * 12.0), snow = Hash(float3(floor(p.xy * 60.0), t));
+                s.glow = lerp(Ink(4, 4, 3), snow > 0.55 ? Ink(0, 0, 0) : Ink(2, 0, 0), step(0.5, _TakenSky.y));
             }
-            else s.glow = c * 4.2;
-            if (dot(s.glow, 1.0) > 0.5) { c *= 0.2; s.heat = max(s.heat, 0.55); }
+            else s.glow = lerp(Ink(0, 1, 3), Ink(0, 0, 1), 0.5 * step(0.9, look.r) + 0.5 * step(0.8, look.g));
+            s.heat = max(s.heat, 0.55);
         }
-        else if (kind < 10.5) // stone
-        {
-            float a = Fbm(p * 3.1), b = Noise(p * 38.0), moss = smoothstep(0.55, 0.75, Fbm(p * 2.3 + 3.0)) * saturate(n.y + 0.4);
-            c *= (0.70 + 0.44 * a) * (0.85 + 0.3 * b);
-            c = lerp(c, float3(0.045, 0.062, 0.022), moss * 0.6);
-            high = b * 0.0016 + a * 0.004;
-        }
+        else if (kind < 10.5) pen = rivets; // stone
         else if (kind < 11.5) // the ground: grass where it's painted green, dirt where it isn't
         {
-            float3 q = i.world;
-            float green = saturate((c.g / max(c.r, 1e-3) - 0.86) * 4.0), a = Fbm(q * 1.3), b = Fbm(q * 7.0), fine = Noise(q * float3(46.0, 9.0, 46.0));
-            float blades = Noise(float3(q.x * 38.0 + b * 5.0, 0.0, q.z * 11.0)) * Noise(float3(q.x * 12.0, 3.0, q.z * 41.0 + a * 6.0));
-            float3 lawn = c * (0.50 + 0.55 * a + 1.5 * blades * detail + 0.35 * (1.0 - detail));
-            float pebble = smoothstep(0.76, 0.84, Noise(q * float3(17.0, 9.0, 17.0))) * detail;
-            float3 dirt = c * (0.62 + 0.55 * a) * (0.74 + 0.48 * b) * (0.90 + 0.2 * fine);
-            dirt = lerp(dirt, float3(0.17, 0.155, 0.135) * (0.7 + 0.6 * a), pebble * 0.6);
-            c = lerp(dirt, lawn, green);
-            high = lerp(b * 0.022 + pebble * 0.010 + fine * 0.002, b * 0.020 + blades * 0.05 * detail, green);
-            s.smooth *= 1.0 + pebble;
+            c = lerp(lerp(Ink(0, 1, 2), Ink(0, 2, 2), light), lerp(Ink(3, 0, 4), Ink(2, 0, 3), light), green);
+            pen = lerp(crumbs, blades, green); s.cover = 0.55; s.open = lerp(s.open, 1.0, 0.5);
         }
         else if (kind < 12.5) // leaves
         {
-            float a = Noise(i.world * float3(1.3, 0.8, 1.3)), vein = Noise(i.world * 24.0);
-            c *= (0.72 + 0.50 * a) * (0.86 + 0.28 * vein);
-            s.thin = 0.55;
+            s.thin = 0.5; s.cover = 0.75;
             // None of it right in front of an eye.
-            float grain = Hash(float3(floor(i.pos.xy), 1.0));
-            clip(saturate((far - 0.30) * 3.0) - grain * 0.98);
+            clip(saturate((far - 0.30) * 3.0) - Hash(float3(floor(i.pos.xy), 1.0)) * 0.98);
         }
-        else if (kind < 13.5) // rust
-        {
-            float a = Fbm(p * 7.0), b = Noise(p * 61.0);
-            c *= lerp(float3(0.72, 0.66, 0.62), float3(1.35, 1.12, 0.95), smoothstep(0.32, 0.68, a)) * (0.8 + 0.4 * b);
-            s.metal = 0.15;
-            high = a * 0.004 + b * 0.0008;
-        }
-        else if (kind < 14.5) // sheets of tin: runs of rust from the top down
-        {
-            float run = Fbm(float3(p.x * 9.0, p.y * 0.8, p.z * 9.0)), spot = Fbm(p * 11.0), rust = smoothstep(0.55, 0.72, run * 0.7 + spot * 0.4);
-            s.metal = 0.7 * (1.0 - rust);
-            s.smooth *= 1.0 - 0.75 * rust;
-            c = lerp(c * (0.8 + 0.4 * spot), float3(0.20, 0.078, 0.030) * (0.7 + 0.6 * spot), rust * 0.85);
-        }
-        else if (kind < 15.5) // not from here: metal without a seam, that swallows and shifts what falls on it
-        {
-            float a = Fbm(p * 1.9), fine = Noise(p * float3(210.0, 210.0, 210.0));
-            float edge = 1.0 - saturate(dot(n, v));
-            s.metal = 0.86;
-            s.smooth *= 0.86 + 0.16 * a + 0.04 * fine;
-            c *= lerp(float3(1.0, 1.0, 1.0), 0.5 + 0.5 * cos(6.283 * (edge * 0.9 + a * 0.5) + float3(0.0, 2.1, 4.2)), 0.22 * edge) * (0.85 + 0.25 * a);
-        }
+        else if (kind < 13.5) pen = rivets; // rust
+        else if (kind < 14.5) s.metal = 0.6; // sheets of tin
+        else if (kind < 15.5) { s.metal = 1.0; s.cover = 0.75; } // not from here: metal without a seam
         else // cloth in the player's colour, checked or not
         {
-            float weave = Noise(p * 190.0), a = Fbm(p * 8.0);
-            c *= Pick(_Team.rgb) * (0.84 + 0.30 * a) * (0.88 + 0.24 * weave * detail + 0.12 * (1.0 - detail));
-            if (kind > 16.5) c *= lerp(1.0, 0.16, (cloth.x + cloth.y) * 0.5);
-            high = weave * 0.0004 * detail;
-            s.thin = 0.06;
+            float3 own = Hue(_Team.rgb * _Team.rgb);
+            c = kind > 16.5 ? lerp(Ink(0, 0, 0), own, (cloth.x + cloth.y) * 0.5) : own;
+            s.thin = 0.05;
         }
-        n = lerp(n, Bumped(n, i.world, high), saturate(1.4 - far / 30.0));
 
-        s.color = min(c * Pick(_Tint.rgb), 0.95);
-        s.normal = normalize(n);
-        float rim = pow(1.0 - saturate(dot(s.normal, v)), 2.0);
-        s.glow += _More.z * (float3(1.0, 0.72, 0.25) * (0.05 + 0.5 * rim) + s.color * 0.4) + _More.w * lerp(Pick(_Team.rgb), float3(1, 1, 1), 0.3) * (0.15 + 1.6 * rim);
+        s.normal = n;
+        s.color = lerp(c, Shade(Shade(c)), pen * saturate(1.6 - far / 11.0)); // pen strokes only where there's room for them
+        // What the lines go by: far off only outlines count, and leaves have hardly any.
+        float facing = dot(n, float3(0.42, 0.71, 0.56)) * 0.5 + 0.5, made = frac(dot(floor(i.color.rgb * 4.0 + 0.5), float3(0.37, 0.61, 0.83)) + kind * 0.29);
+        s.key = kind > 10.5 && kind < 12.5 ? (kind < 11.5 ? 0.12 : 0.07) : 0.22 + 0.42 * lerp(0.5, facing, saturate(1.5 - far / 20.0)) + 0.32 * made;
         return s;
+    }
+
+    // Something shining: a hard white shape where the light mirrors, and on real metal the sky over the horizon.
+    float3 Shiny(float3 c, Stuff s, float3 p, float3 l, float gets)
+    {
+        float3 v = normalize(_WorldSpaceCameraPos - p), h = normalize(v + l), r = reflect(-v, s.normal);
+        float spot = pow(saturate(dot(s.normal, h)), lerp(6.0, 90.0, s.smooth * s.smooth));
+        c = lerp(c, lerp(c, 1.0, 0.8), Crisp(spot * gets, 0.42) * step(0.3, s.smooth));
+        return c;
+    }
+
+    // What it's printed in, by all but the beam and the torch.
+    float3 Printed(Stuff s, float3 p, float3 at, float shadow)
+    {
+        Light l = TakenLight(s, p, shadow);
+        float rag = 0.07 * (Noise(at * 9.0) - 0.5) + 0.05 * (Noise(at * 2.3) - 0.5);
+        float3 v = normalize(_WorldSpaceCameraPos - p), shade = Shade(s.color), c = lerp(shade, s.color, Crisp(l.moon + rag, 0.30));
+        if (_TakenMoonLook.w > 0.5) c = lerp(shade, Lit(s.color, float3(1.0, 0.78, 0.30)), Crisp(l.moon + rag, 0.30));
+        if (s.metal > 0.9)
+        {
+            // Chrome, as anybody draws it: the sky above, a black line, the ground below.
+            float3 r = reflect(-v, s.normal); float y = r.y + 0.10 * (Noise(at * 1.3) - 0.5) + 0.03 * sin(atan2(r.x, r.z) * 9.0);
+            c = lerp(c, s.color, Crisp(y, 0.32)); c = lerp(c, lerp(s.color, 1.0, 0.7), Crisp(y, 0.62) * Crisp(-y, -0.80));
+            c = lerp(c, Shade(shade), Crisp(-abs(y + 0.02), -0.07));
+        }
+        float3 deep = Shade(shade), ink = 0.0;
+        float dark = TakenDark(s, l, at);
+        // First strokes, then all black.
+        float run = dot(at, float3(0.55, 0.62, 0.56));
+        c = lerp(c, ink, Strokes(run + 0.03 * Noise(at * 5.0), saturate((dark - 0.50) * 2.6) * 0.85, 8.5));
+        c = lerp(c, ink, Crisp(dark + rag, 0.86));
+        // Lamps
+        float warm = l.lamp + rag;
+        c = lerp(c, Lit(s.color, l.hue), Crisp(warm, 0.36)); c = lerp(c, Lit(lerp(s.color, 1.0, 0.25), lerp(l.hue, float3(1.0, 1.0, 0.55), 0.55)), Crisp(warm, 0.92));
+        float3 ship = Hue(_TakenShipLook.rgb * _TakenShipLook.rgb);
+        c = lerp(c, Lit(s.color, lerp(ship, 1.0, 0.2)), Crisp(l.ship + rag, 0.44));
+        c = lerp(c, Lit(lerp(s.color, 1.0, 0.4), lerp(Hue(_TakenFlashLook.rgb * _TakenFlashLook.rgb), 1.0, 0.4)), Crisp(l.flash + rag, 0.40));
+        c = Shiny(c, s, p, _TakenMoon.xyz, shadow * _TakenMoonLook.x * step(0.5, s.open));
+        return lerp(c, s.glow, s.glows);
+    }
+
+    // Picked out, for whoever could get their hands on it: warm, or in their own colour.
+    float3 Picked(float3 c, Stuff s, float3 p)
+    {
+        float rim = 1.0 - saturate(dot(s.normal, normalize(_WorldSpaceCameraPos - p))), much = _More.z + _More.w;
+        if (much < 0.01) return c;
+        float3 hue = lerp(Ink(0, 0, 3), lerp(Hue(_Team.rgb * _Team.rgb), 1.0, 0.35), step(_More.z, _More.w));
+        c = lerp(c, hue, 0.35 + 0.35 * saturate(much * 3.0));
+        return lerp(c, lerp(hue, 1.0, 0.6), Crisp(rim, 0.62));
     }
     ENDCG
 
@@ -242,17 +204,16 @@ Shader "Taken/Solid"
             {
                 UNITY_LIGHT_ATTENUATION(shadow, i, i.world);
                 Stuff s = Matter(i);
-                float4 air = TakenAir(i.world);
-                return TakenOut(TakenSeen(TakenLight(s, i.world, shadow) * air.a + air.rgb, s, i.world), 1.0);
+                return TakenOut(TakenSeen(TakenFar(Picked(Printed(s, i.world, i.at, shadow), s, i.world), i.world), s, i.world), s.key);
             }
             ENDCG
         }
 
-        // The beam and the torch.
+        // The beam and the torch. Where one of them gets to, it's printed over: nothing is added up.
         Pass
         {
             Tags { "LightMode" = "ForwardAdd" }
-            Blend One One
+            Blend SrcAlpha OneMinusSrcAlpha, Zero One
             ZWrite Off
             CGPROGRAM
             #pragma vertex vert
@@ -262,22 +223,27 @@ Shader "Taken/Solid"
             float4 frag(v2f i) : SV_Target
             {
                 UNITY_LIGHT_ATTENUATION(gets, i, i.world);
-                if (gets < 0.002 || _TakenEyes.y > 0.999) return 0;
                 Stuff s = Matter(i);
-                float3 l = normalize(_WorldSpaceLightPos0.xyz - i.world * _WorldSpaceLightPos0.w), light = _LightColor0.rgb;
+                float3 to = _WorldSpaceLightPos0.xyz - i.world * _WorldSpaceLightPos0.w, l = normalize(to), light = _LightColor0.rgb;
                 #ifdef UNITY_COLORSPACE_GAMMA
                 light = pow(max(light, 0.0), 2.2); // the same as Unity does when it works in linear colour
                 #endif
-                light *= gets;
-                light /= 1.0 + max(0.0, max(light.r, max(light.g, light.b)) - 0.4); // eyes get used to what's right in front of a torch
-                float4 air = TakenAir(i.world);
-                // What's on screen has been bent already, and light can't be added up that way: only add what's missing.
-                float3 was = TakenLight(s, i.world, 0.5) * air.a + air.rgb, more = Shone(s, normalize(_WorldSpaceCameraPos - i.world), l) * light * (air.a * lerp(0.4, 1.0, s.open) * (1.0 - _TakenEyes.y));
-                return float4(max(TakenOut(was + more, 0.0).rgb - TakenOut(was, 0.0).rgb, 0.0), 0.0);
+                float strong = max(light.r, max(light.g, light.b)), nl = dot(s.normal, l), much = sqrt(max(gets, 0.0) * strong) * (saturate(nl) * 0.75 + 0.25 * step(0.0, nl) + s.thin * saturate(-nl)) * lerp(0.6, 1.0, s.open);
+                much += 0.05 * (Noise(i.at * 9.0) - 0.5) + 0.04 * (Noise(i.at * 2.3) - 0.5);
+                float3 hue = Hue(light), pale = lerp(s.color, 1.0, 0.18);
+                // Nearly white light shows things as they are, coloured light in its own colour.
+                float own = saturate((1.0 - min(hue.r, min(hue.g, hue.b))) * 2.2 - 0.8);
+                float3 c = lerp(pale, Lit(s.color, hue), own), more = lerp(lerp(pale, 1.0, 0.35), Lit(lerp(s.color, 1.0, 0.5), lerp(hue, 1.0, 0.45)), own);
+                float on = Crisp(much, 0.24); c = lerp(c, more, Crisp(much, 1.05));
+                c = Shiny(c, s, i.world, l, saturate(much * 2.0));
+                c = lerp(c, 0.0, Strokes(dot(i.at, float3(0.55, 0.62, 0.56)), saturate(0.62 - s.open) * 1.4, 8.5));
+                c = TakenSeen(TakenFar(Picked(c, s, i.world), i.world), s, i.world);
+                return TakenOut(c, on * (1.0 - s.glows) * (1.0 - step(0.5, _TakenEyes.y)));
             }
             ENDCG
         }
 
+        // Its depth, for shadows and for the lines round everything.
         Pass
         {
             Tags { "LightMode" = "ShadowCaster" }
@@ -286,17 +252,24 @@ Shader "Taken/Solid"
             #pragma fragment fragShadow
             #pragma multi_compile_shadowcaster
 
-            struct v2s { V2F_SHADOW_CASTER; };
+            struct v2s { V2F_SHADOW_CASTER; float near : TEXCOORD1; };
 
             v2s vertShadow(appdata v)
             {
                 v2s o;
-                if (v.made.x > 11.5 && v.made.x < 12.5) v.vertex = mul(unity_WorldToObject, float4(World(v.vertex, v.made.x), 1.0));
+                bool leaf = v.made.x > 11.5 && v.made.x < 12.5;
+                float3 world = World(v.vertex, v.made.x);
+                if (leaf) v.vertex = mul(unity_WorldToObject, float4(world, 1.0));
                 TRANSFER_SHADOW_CASTER_NORMALOFFSET(o)
+                o.near = leaf ? saturate((length(_WorldSpaceCameraPos - world) - 0.30) * 3.0) : 1.0;
                 return o;
             }
 
-            float4 fragShadow(v2s i) : SV_Target { SHADOW_CASTER_FRAGMENT(i) }
+            float4 fragShadow(v2s i) : SV_Target
+            {
+                clip(i.near - 0.5); // leaves right in front of an eye aren't there
+                SHADOW_CASTER_FRAGMENT(i)
+            }
             ENDCG
         }
     }

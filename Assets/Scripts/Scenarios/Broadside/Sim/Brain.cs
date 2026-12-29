@@ -17,7 +17,7 @@ namespace Ships.Sim
 
         Job job = Job.Steer;
         Post gun = Post.StarboardAft;
-        float since, think, aimOff, liftOff, wait, bailUntil, side = 1f, course, idle, unseen, round = 1f;
+        float since, think, aimOff, liftOff, wait, bailUntil, side = 1f, course, idle, unseen, round = 1f, heave;
         bool pressed, scooping, steady;
         Pad pad;
 
@@ -328,7 +328,13 @@ namespace Ships.Sim
             Turn(yaw, up, By(45f, 95f), dt);
             var gunNow = s.Guns[n];
             bool on = Mathf.Abs(Geo.Wrap(yaw - Hull.Abeam(n) - gunNow.Swing)) < 1.1f && Mathf.Abs(up - gunNow.Up) < 0.7f;
-            if (gunNow.Ready && on && wait <= 0f && !Sea.Blocked(flat, aim, -1f)) { pad.Fire = true; Wobble(); wait = By(1.1f, 0.35f); }
+            if (!gunNow.Ready)
+            {
+                // It clicks along while it loads, as people do.
+                if ((heave -= dt) <= 0f) { pad.Fire = true; heave = 1f / By(1.5f, 7f); }
+                return;
+            }
+            if (s.Rest <= 0f && on && wait <= 0f && !Sea.Blocked(flat, aim, -1f)) { pad.Fire = true; Wobble(); wait = By(1.1f, 0.35f); }
         }
 
         void Bail(float dt)

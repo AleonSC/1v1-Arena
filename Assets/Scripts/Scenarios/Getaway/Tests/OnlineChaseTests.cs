@@ -37,7 +37,7 @@ namespace Pursuit.Tests
                 {
                     Step = bits =>
                     {
-                        Pedals other = rival != null ? rival() : bot.Think(Dt), theirs = Pedals.Unpack(bits);
+                        Pedals other = rival != null ? rival() : bot.Think(Dt), theirs = Pedals.Unpack((int)bits);
                         Host.Step(Mine == Cop ? theirs : other, Mine == Cop ? other : theirs, Dt);
                     },
                     Press = () =>

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Foresight;
 using UnityEngine;
 
 namespace Loops.Sim
@@ -14,7 +15,19 @@ namespace Loops.Sim
         Escape, TimeUp,
     }
 
-    public struct Event { public Ev Kind; public int Who, N; public Vector2 At; }
+    public struct Event : IMoment
+    {
+        public Ev Kind;
+        public int Who, N;
+        public Vector2 At;
+
+        public void Sync(Tape t)
+        {
+            int what = (int)Kind | Who + 1 << 5 | N + 1 << 7;
+            t.Do(ref what); t.Do(ref At);
+            Kind = (Ev)Mathf.Clamp(what & 31, 0, (int)Ev.TimeUp); Who = Mathf.Clamp((what >> 5 & 3) - 1, -1, 1); N = (what >> 7 & 15) - 1;
+        }
+    }
 
     public enum Phase : byte { Run, Rewind, Over }
 
@@ -23,12 +36,17 @@ namespace Loops.Sim
     /// steps a second. A past self doesn't think. It does what was written down, and nothing can stop it: whatever was open for it is
     /// open again, because whoever held it does that again too. Only the two players can be hit, also by what the other one once was.
     /// </summary>
-    public sealed class Voyage
+    public sealed class Voyage : ITold<Event>
     {
         public readonly int Seed;
         public readonly Trouble Trouble;
-        /// <summary>Whoever decides who is hit, and when a loop is over. The joiner only guesses ahead.</summary>
-        public bool Judge = true;
+        /// <summary>
+        /// On a machine that isn't the host's: who plays there, or 2 if nobody does. What happens to them can be foreseen, and so can
+        /// the ship and everybody from earlier loops. Whether the other one is hit or falls, and who gets away, can't: they
+        /// wait there for the host's word. -1: this is the host's.
+        /// </summary>
+        public int Led = -1;
+        bool Sure(Self s) => Led < 0 || Led == s.Who;
 
         public int Tick { get; private set; }
         /// <summary>Which loop it is, from 1, and how many steps of it are over.</summary>
@@ -59,21 +77,37 @@ namespace Loops.Sim
         public int Winner { get; private set; } = -1;
         public bool Done => Over && Since >= (Escaped ? Rules.Finale : Rules.Finale * 0.6f);
 
+        /// <summary>What has happened since somebody last cleared this.</summary>
         public readonly List<Event> Events = new List<Event>();
-        /// <summary>How far doors, bridges and shutters were in each step of the last loop. That's what the bot remembers of it.</summary>
-        public byte[][] Was { get; private set; } = Fresh();
-        byte[][] now = Fresh();
+        /// <summary>The same, for the line.</summary>
+        public const int Kept = 16;
+        public Moments<Event> Moments { get; } = new Moments<Event>(Kept);
+        /// <summary>
+        /// All that each of them did in each loop, step by step. That's far too long for a word: every machine writes its own, and with
+        /// every word come the last few steps as they really were.
+        /// </summary>
+        public readonly Note[][][] Log = { Blank(), Blank() };
+        const int Told = 6;
+        static Note[][] Blank() { var a = new Note[Rules.Loops][]; for (int i = 0; i < a.Length; i++) a[i] = new Note[Rules.Ticks]; return a; }
+        /// <summary>How far doors, bridges and shutters were in each step of this loop and of the last. That's what the bot remembers of it.</summary>
+        readonly byte[][][] opened = { Fresh(), Fresh() };
+        public byte[][] Was => opened[Loop - 1 & 1];
         static byte[][] Fresh() { var a = new byte[6][]; for (int i = 0; i < 6; i++) a[i] = new byte[Rules.Ticks]; return a; }
 
         public Voyage(int seed)
         {
             Seed = seed;
             Trouble = new Trouble(seed);
-            for (int p = 0; p < 2; p++) for (int i = 0; i < Rules.Selves; i++) Past[p][i] = new Self(p) { From = i + 1, Act = Act.Gone };
+            for (int p = 0; p < 2; p++) for (int i = 0; i < Rules.Selves; i++) Past[p][i] = new Self(p) { From = i + 1, Act = Act.Gone, Notes = Log[p][i] };
             Wake();
         }
 
-        void Say(Ev kind, int who, int n = -1, Vector2 at = default) => Events.Add(new Event { Kind = kind, Who = who, N = n, At = at });
+        void Say(Ev kind, int who, int n = -1, Vector2 at = default)
+        {
+            var e = new Event { Kind = kind, Who = who, N = n, At = at };
+            Events.Add(e);
+            Moments.Add(e);
+        }
 
         /// <summary>Everybody back in their bunks.</summary>
         void Wake()
@@ -85,13 +119,13 @@ namespace Loops.Sim
                 var s = Live[p];
                 s.From = Loop; s.At = Deck.Bunk(p); s.Speed = Vector2.zero; s.Yaw = 0f; s.Safe = Rules.Early; s.Wait = 0f;
                 s.Do(Act.Run);
-                if (Judge) s.Notes = new Note[Rules.Ticks];
+                s.Notes = Log[p][Loop - 1];
                 for (int i = 0; i < Loop - 1; i++)
                 {
                     var o = Past[p][i];
                     o.At = Deck.Bunk(p); o.Speed = Vector2.zero; o.Yaw = 0f; o.Safe = 0f;
                     o.Do(Act.Run);
-                    o.Aim = -9f;
+                    o.Calm();
                     for (int t = 0; t < Warned; t++) Expect(o, t, t);
                 }
             }
@@ -105,7 +139,7 @@ namespace Loops.Sim
             if (Phase == Phase.Rewind)
             {
                 Since += Rules.Frame;
-                if (Judge && Since >= Rules.Rewind) Again();
+                if (Since >= Rules.Rewind) Again();
                 return;
             }
             if (Phase == Phase.Over)
@@ -122,8 +156,6 @@ namespace Loops.Sim
         /// <summary>What they just did, they'll now do every time.</summary>
         void Again()
         {
-            for (int p = 0; p < 2; p++) Past[p][Loop - 1].Notes = Live[p].Notes;
-            (Was, now) = (now, Was);
             Loop++;
             Wake();
             Say(Ev.Start, -1, Loop);
@@ -137,22 +169,23 @@ namespace Loops.Sim
             Play(Live[0], a, time);
             Play(Live[1], b, time);
             Apart();
-            if (Judge) Shoves();
+            Shoves();
             Turn();
             Tell(time);
 
             for (int p = 0; p < 2; p++)
             {
                 var s = Live[p];
-                if (Judge) s.Notes[t] = s.Written;
+                s.Notes[t] = s.Written;
                 if (!Over && s.Act != Act.Fall) Best[p] = Mathf.Max(Best[p], Mathf.Min(s.At.y, Deck.WheelZ) + (s.At.y > Deck.WheelZ - 1.5f ? 10f * Mathf.Min(1f, Mathf.Max(Crank[0], Crank[1])) : 0f));
             }
-            for (int i = 0; i < 6; i++) now[i][t] = (byte)(Open[i] * 255f);
-            if (!Judge || Over) return;
+            for (int i = 0; i < 6; i++) opened[Loop & 1][i][t] = (byte)(Open[i] * 255f);
+            if (Over) return;
 
             bool one = Live[0].Act == Act.Out, two = Live[1].Act == Act.Out;
             if (one || two)
             {
+                if (Led >= 0) return;
                 Phase = Phase.Over; Since = 0f; Escaped = true;
                 Winner = one && two ? (Live[0].At.y == Live[1].At.y ? Tick & 1 : Live[0].At.y > Live[1].At.y ? 0 : 1) : one ? 0 : 1;
                 Say(Ev.Escape, Winner, Loop, Live[Winner].At);
@@ -163,6 +196,7 @@ namespace Loops.Sim
             {
                 Since = 0f; Hurried = false;
                 if (Loop < Rules.Loops) { Phase = Phase.Rewind; Say(Ev.Back, -1, Loop); return; }
+                if (Led >= 0) return;
                 Phase = Phase.Over;
                 Winner = Mathf.Abs(Best[0] - Best[1]) < 0.5f ? -1 : Best[0] > Best[1] ? 0 : 1;
                 Say(Ev.TimeUp, Winner);
@@ -176,15 +210,15 @@ namespace Loops.Sim
         /// <summary>If they push somebody then, it will be an ambush. t: which step, soon: how many steps from now.</summary>
         void Expect(Self s, int t, int soon)
         {
-            if (!Judge || t >= Rules.Ticks || s.Notes[t].Act != Act.Shove || s.Notes[t].Since != 0) return;
+            if (t >= Rules.Ticks || !s.Notes[t].Known || s.Notes[t].Act != Act.Shove || s.Notes[t].Since != 0) return;
             s.Aim = soon * Rules.Frame; s.AimAt = s.Notes[t].At; s.AimYaw = s.Notes[t].Yaw;
         }
 
         void Repeat(Self s, int t)
         {
-            s.Aim = Mathf.Max(-9f, s.Aim - Rules.Frame);
-            if (!Judge) { s.At += s.Speed * Rules.Frame; s.Since++; return; }
-            s.Read(s.Notes[t]);
+            s.Aim -= Rules.Frame;
+            if (!s.Aims) s.Calm();
+            if (s.Notes[t].Known) s.Read(s.Notes[t]); else { s.At += s.Speed * Rules.Frame; s.Since++; } // whoever came in later has missed that
             Expect(s, t + Warned, Warned);
         }
 
@@ -251,16 +285,23 @@ namespace Loops.Sim
             if (s.Act != Act.Shove) s.Speed = Vector2.ClampMagnitude((s.At - was) / Rules.Frame, s.Speed.magnitude);
 
             if (s.At.y > Deck.EndZ + 0.45f) { if (!Over) s.Do(Act.Out); return; }
-            if (!floats && !Deck.Floor(s.At, Open)) { s.Do(Act.Fall); Say(Ev.Fall, s.Who, -1, s.At); return; }
-            Suffer(s, time);
+            if (!floats && !Deck.Floor(s.At, Open))
+            {
+                if (!Sure(s)) { s.At = was; s.Speed = Vector2.zero; return; }
+                s.Do(Act.Fall);
+                Say(Ev.Fall, s.Who, -1, s.At);
+                return;
+            }
+            Suffer(s, time, was);
         }
 
-        /// <summary>The fires and the loose tank.</summary>
-        void Suffer(Self s, float time)
+        /// <summary>The fires and the loose tank. was: where they were a step ago.</summary>
+        void Suffer(Self s, float time, Vector2 was)
         {
             for (int f = 0; f < 2; f++)
                 if (Trouble.Burns(f, time) && Mathf.Abs(s.At.y - Trouble.FireZ(f)) < Rules.FireWide && s.Safe <= 0f && s.Act != Act.Down)
                 {
+                    if (!Sure(s)) { s.At = was; s.Speed = Vector2.zero; break; }
                     float away = s.At.y < Trouble.FireZ(f) ? -1f : 1f;
                     s.Do(Act.Down); s.Speed = new Vector2(0f, away * 7f);
                     Say(Ev.Burn, s.Who, f, s.At);
@@ -269,7 +310,7 @@ namespace Loops.Sim
             if (Mathf.Abs(s.At.y - Deck.TankZ) > Rules.TankLong + Rules.Radius * 0.6f || Mathf.Abs(off) > room) return;
             float roll = Trouble.TankSpeed(time);
             float side = Mathf.Abs(roll) > 0.3f ? Mathf.Sign(roll) : Mathf.Sign(off);
-            if (Mathf.Abs(roll) > 1.2f && off * roll > 0f && s.Safe <= 0f && s.Act != Act.Down) { s.Do(Act.Down); s.Speed = new Vector2(roll * 1.6f, 0f); Say(Ev.Bump, s.Who, -1, s.At); }
+            if (Mathf.Abs(roll) > 1.2f && off * roll > 0f && s.Safe <= 0f && s.Act != Act.Down && Sure(s)) { s.Do(Act.Down); s.Speed = new Vector2(roll * 1.6f, 0f); Say(Ev.Bump, s.Who, -1, s.At); }
             float to = x + (off * roll > 0f || Mathf.Abs(roll) <= 0.3f ? side : -side) * room, wall = Deck.HalfWide - Rules.Radius;
             // Between the tank and the wall there's no room: out at the end of it
             if (Mathf.Abs(to) > wall) s.At.y = Deck.TankZ + (s.At.y < Deck.TankZ ? -1f : 1f) * (Rules.TankLong + Rules.Radius * 0.65f);
@@ -338,7 +379,7 @@ namespace Loops.Sim
             {
                 if (!a.On || !a.Shoves || !a.Live && !a.Aims) continue;
                 var b = Live[1 - a.Who];
-                if (b.Safe > 0f || b.Act == Act.Down || b.Act == Act.Fall || b.Act == Act.Out || by[b.Who] > 0) continue;
+                if (!Sure(b) || b.Safe > 0f || b.Act == Act.Down || b.Act == Act.Fall || b.Act == Act.Out || by[b.Who] > 0) continue;
                 Vector2 to = b.At - a.At, ahead = a.Ahead;
                 float far = Vector2.Dot(to, ahead);
                 if (far < -0.15f || far > Rules.Reach || Mathf.Abs(to.x * ahead.y - to.y * ahead.x) > Rules.Broad || !Deck.Sees(a.At, b.At)) continue;
@@ -358,16 +399,25 @@ namespace Loops.Sim
 
         // ---------------------------------------------------------------- the ship
 
-        void Turn()
+        /// <summary>Which of them are held by somebody of whom this machine can be sure.</summary>
+        readonly bool[] firm = new bool[Deck.Stations];
+
+        void HandsOn()
         {
-            System.Array.Clear(Held, 0, Held.Length);
+            System.Array.Clear(Held, 0, Held.Length); System.Array.Clear(firm, 0, firm.Length);
             foreach (var s in All)
             {
                 if (!s.On) continue;
-                if (s.Holds) Held[s.Station]++;
+                bool sure = !s.Live || Sure(s);
+                if (s.Holds) { Held[s.Station]++; firm[s.Station] |= sure; }
                 if (s.Act == Act.Fall || s.Act == Act.Out) continue;
-                for (int side = 0; side < 2; side++) { int plate = Deck.Station(Kind.Plate, side); if ((s.At - Deck.At(plate, 0)).sqrMagnitude < Rules.Plate * Rules.Plate) Held[plate]++; }
+                for (int side = 0; side < 2; side++) { int plate = Deck.Station(Kind.Plate, side); if ((s.At - Deck.At(plate, 0)).sqrMagnitude < Rules.Plate * Rules.Plate) { Held[plate]++; firm[plate] |= sure; } }
             }
+        }
+
+        void Turn()
+        {
+            HandsOn();
             for (int i = 0; i < Deck.Stations; i++)
             {
                 float was = Open[i];
@@ -384,7 +434,7 @@ namespace Loops.Sim
                         Open[i] = Move(was, Crank[side] >= 1f, Rules.HatchOpens, 0f);
                         continue;
                 }
-                if (was <= 0f && Open[i] > 0f) Say(Ev.Open, Deck.SideOf(i), i, Deck.At(i, 0));
+                if (was <= 0f && Open[i] > 0f && firm[i]) Say(Ev.Open, Deck.SideOf(i), i, Deck.At(i, 0));
                 if (was >= 1f && Open[i] < 1f) Say(Ev.Shut, Deck.SideOf(i), i, Deck.At(i, 0));
             }
         }
@@ -398,50 +448,34 @@ namespace Loops.Sim
             if (Trouble.Floats(time) != Trouble.Floats(before)) Say(Trouble.Floats(time) ? Ev.Off : Ev.On, -1);
         }
 
-        // ---------------------------------------------------------------- over the wire
+        // ---------------------------------------------------------------- over the network
 
-        const int Head = 10, Each = 11;
-        public const int Size = Head + Deck.Stations + 4 + 2 * Self.Size + 2 * Rules.Selves * Each;
-
-        public void Save(float[] d, int at)
+        public void Sync(Tape t)
         {
-            d[at] = Tick; d[at + 1] = Loop; d[at + 2] = T; d[at + 3] = (int)Phase; d[at + 4] = Since; d[at + 5] = Winner; d[at + 6] = Escaped ? 1f : 0f; d[at + 7] = Hurried ? 1f : 0f; d[at + 8] = Best[0]; d[at + 9] = Best[1];
-            at += Head;
-            for (int i = 0; i < Deck.Stations; i++) d[at++] = Open[i];
-            d[at++] = Crank[0]; d[at++] = Crank[1]; d[at++] = 0f; d[at++] = 0f;
-            for (int p = 0; p < 2; p++) { Live[p].Save(d, at); at += Self.Size; }
+            int tick = Tick, what = (int)Phase | Winner + 1 << 2 | (Escaped ? 1 << 4 : 0) | (Hurried ? 1 << 5 : 0) | Loop << 6, at = T;
+            float since = Since;
+            t.Do(ref tick); t.Do(ref what); t.Do(ref at); t.Do(ref since); t.Do(ref Best[0]); t.Do(ref Best[1]);
+            Tick = tick; Phase = (Phase)Mathf.Clamp(what & 3, 0, 2); Winner = Mathf.Clamp((what >> 2 & 3) - 1, -1, 1); Escaped = (what >> 4 & 1) != 0; Hurried = (what >> 5 & 1) != 0;
+            Loop = Mathf.Clamp(what >> 6 & 15, 1, Rules.Loops); T = Mathf.Clamp(at, 0, Rules.Ticks); Since = since;
+            t.Open();
+            for (int i = 0; i < Deck.Stations; i++) t.Rare(ref Open[i]);
+            t.Rare(ref Crank[0]); t.Rare(ref Crank[1]);
+            t.Close();
             for (int p = 0; p < 2; p++)
-                for (int i = 0; i < Rules.Selves; i++, at += Each)
+            {
+                Live[p].Sync(t);
+                Live[p].From = Loop; Live[p].Notes = Log[p][Loop - 1];
+                for (int k = Mathf.Max(0, T - Told); k < T; k++) Live[p].Notes[k].Sync(t);
+                for (int i = 0; i < Rules.Selves; i++)
                 {
                     var s = Past[p][i];
-                    d[at] = s.At.x; d[at + 1] = s.At.y; d[at + 2] = s.Speed.x; d[at + 3] = s.Speed.y; d[at + 4] = s.Yaw; d[at + 5] = (int)s.Act + 16 * Mathf.Min(s.Since, 60000); d[at + 6] = s.Station * 4 + s.Slot;
-                    d[at + 7] = s.Aim; d[at + 8] = s.AimAt.x; d[at + 9] = s.AimAt.y; d[at + 10] = s.AimYaw;
+                    if (i >= Loop - 1) { s.Act = Act.Gone; continue; }
+                    s.SyncPast(t);
+                    if (!t.Writing && T > 0) s.Notes[T - 1] = s.Written;
                 }
-        }
-
-        /// <summary>False if it makes no sense. Then nothing has changed.</summary>
-        public bool Load(float[] d, int at)
-        {
-            if (d == null || d.Length < at + Size) return false;
-            for (int i = at; i < at + Size; i++) if (float.IsNaN(d[i]) || float.IsInfinity(d[i])) return false;
-            int loop = (int)d[at + 1];
-            if (loop < 1 || loop > Rules.Loops) return false;
-            Tick = (int)d[at]; Loop = loop; T = Mathf.Clamp((int)d[at + 2], 0, Rules.Ticks); Phase = (Phase)Mathf.Clamp((int)d[at + 3], 0, 2); Since = d[at + 4]; Winner = Mathf.Clamp((int)d[at + 5], -1, 1); Escaped = d[at + 6] != 0f; Hurried = d[at + 7] != 0f; Best[0] = d[at + 8]; Best[1] = d[at + 9];
-            at += Head;
-            for (int i = 0; i < Deck.Stations; i++) Open[i] = Mathf.Clamp01(d[at++]);
-            Crank[0] = d[at++]; Crank[1] = d[at++]; at += 2;
-            for (int p = 0; p < 2; p++) { Live[p].Load(d, at); Live[p].Live = true; at += Self.Size; }
-            for (int p = 0; p < 2; p++)
-                for (int i = 0; i < Rules.Selves; i++, at += Each)
-                {
-                    var s = Past[p][i];
-                    s.At = new Vector2(d[at], d[at + 1]); s.Speed = new Vector2(d[at + 2], d[at + 3]); s.Yaw = d[at + 4];
-                    int both = Mathf.Max(0, (int)d[at + 5]), hold = (int)d[at + 6];
-                    s.Act = (Act)Mathf.Min(both % 16, (int)Act.Out); s.Since = both / 16;
-                    s.Station = hold < 0 ? -1 : Mathf.Min(hold / 4, Deck.Stations - 1); s.Slot = hold < 0 ? 0 : hold % 4;
-                    s.Aim = d[at + 7]; s.AimAt = new Vector2(d[at + 8], d[at + 9]); s.AimYaw = d[at + 10];
-                }
-            return true;
+            }
+            Moments.Sync(t);
+            if (!t.Writing) HandsOn();
         }
     }
 }

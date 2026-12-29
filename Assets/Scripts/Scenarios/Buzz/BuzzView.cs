@@ -8,7 +8,7 @@ namespace Buzz
     /// The picture, on every machine, from a Race. The house and the light in it were made in Blender (Art/Buzz); this puts everything
     /// that moves where Sim/Things.cs has it, keeps an eye behind each drone, and makes sparks fly.
     /// </summary>
-    public sealed class BuzzView
+    public sealed class BuzzView : Foresight.IPicture<Race>
     {
         /// <summary>Where the twelve pictures of Shine.png were taken: PLACES in Art/Buzz/light.py, in the order of the course.</summary>
         static readonly (Area area, float into)[] places =
@@ -32,6 +32,9 @@ namespace Buzz
         readonly bool[][] seen; // from each area, which parts
         readonly bool[] now;
         readonly Drone[] before = new Drone[2];
+        readonly Vector3[] put = new Vector3[2], shown = new Vector3[2]; // how far it was moved when it was last set back, and where it was in the latest step
+        readonly bool[] held = new bool[2];
+        int latest; // step that the eyes know of
         readonly Vector4[] noses = new Vector4[2], glows = new Vector4[2], shades = new Vector4[10];
         float clockU, toastU, fanU, dripU, pawU, time, flicker = 1f, flickerTo = 1f;
         readonly float[] ballU = new float[Things.Baubles];
@@ -98,7 +101,8 @@ namespace Buzz
 
         public void Reset(Race race)
         {
-            for (int p = 0; p < 2; p++) { before[p] = race.D[p]; drones[p].Reset(); eyes[p]?.Reset(); }
+            for (int p = 0; p < 2; p++) { before[p] = race.D[p]; shown[p] = race.D[p].Pos; held[p] = race.D[p].State == State.Held; drones[p].Reset(); eyes[p]?.Reset(); }
+            latest = race.Tick;
             for (int i = 0; i < taken.Length; i++) taken[i] = 1f;
         }
 
@@ -134,10 +138,29 @@ namespace Buzz
         public void Before(Race race) { before[0] = race.D[0]; before[1] = race.D[1]; }
 
         /// <summary>And after it.</summary>
-        public void Step(Race race) { for (int p = 0; p < 2; p++) eyes[p]?.Step(race.D[p]); }
+        public void Step(Race race) { for (int p = 0; p < 2; p++) { eyes[p]?.Step(race.D[p].Pos); put[p] = race.D[p].Pos - before[p].Pos; } }
 
-        /// <summary>The host knew better where the drones are: by so much.</summary>
-        public void Corrected(Vector3 a, Vector3 b) { drones[0].Moved(a); drones[1].Moved(b); }
+        /// <summary>Instead of those two, for whoever isn't the host: their race goes back and forth between two pictures.</summary>
+        public void Follow(Race was, Race race)
+        {
+            int steps = race.Tick - latest; // the eyes fly after what was on screen, and only once
+            for (int p = 0; p < 2; p++)
+            {
+                ref var d = ref race.D[p];
+                before[p] = was.D[p];
+                var at = d.Pos + drones[p].Off;
+                if (d.State == State.Held && !held[p]) put[p] = at - shown[p];
+                held[p] = d.State == State.Held; shown[p] = at;
+                if (steps > 1) eyes[p]?.Step(before[p].Pos + drones[p].Off);
+                if (steps > 0) eyes[p]?.Step(at);
+            }
+            latest = Mathf.Max(latest, race.Tick);
+        }
+
+        // See Foresight.IPicture
+        void Foresight.IPicture<Race>.Mark(Race a, Race b, float t) { for (int p = 0; p < 2; p++) drones[p].Mark(a.D[p], b.D[p], t); }
+        void Foresight.IPicture<Race>.Settle(Race a, Race b, float t) { for (int p = 0; p < 2; p++) drones[p].Settle(a.D[p], b.D[p], t); }
+        void Foresight.IPicture<Race>.Fade(float left) { foreach (var o in drones) o.Fade(left); }
 
         public void Happen(Race race, in Moment m)
         {
@@ -147,9 +170,9 @@ namespace Buzz
             switch (m.Kind)
             {
                 case Happening.Crash: case Happening.Swat: fx.Crash(m.At, d.Vel, Paint(m.Who), area); eye?.Shake(0.22f); break;
-                case Happening.Back: eye?.Moved(d.Pos - before[m.Who].Pos); fx.Sparks(m.At, Paint(m.Who), 12, 1.2f); break;
+                case Happening.Back: eye?.Moved(put[m.Who]); fx.Sparks(m.At, Paint(m.Who), 12, 1.2f); break;
                 case Happening.Scrape: fx.Crumbs(m.At, area, Mathf.Clamp01(m.What / 6f)); eye?.Shake(0.012f * Mathf.Min(6f, m.What)); break;
-                case Happening.Bump: fx.Sparks(m.At, new Color(1f, 0.9f, 0.6f), 18, 2.2f); eyes[0]?.Shake(0.06f); eyes[1]?.Shake(0.06f); break;
+                case Happening.Bump: fx.Sparks((race.D[0].Pos + race.D[1].Pos) / 2f, new Color(1f, 0.9f, 0.6f), 18, 2.2f); eyes[0]?.Shake(0.06f); eyes[1]?.Shake(0.06f); break;
                 case Happening.Hoop:
                 {
                     int h = Mathf.Clamp((int)m.What, 0, Course.Hoops - 1);
@@ -158,7 +181,7 @@ namespace Buzz
                     break;
                 }
                 case Happening.Drip: fx.Drops(m.At); eye?.Shake(0.05f); break;
-                case Happening.Finish: fx.Confetti(m.At); break;
+                case Happening.Finish: fx.Confetti(d.Pos); break;
                 case Happening.Lap: fx.Sparks(m.At, Make.PlayerColors[m.Who], 20, 2f); break;
             }
         }

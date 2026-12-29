@@ -1,6 +1,6 @@
 {
     "name": "Belt.Sim",
     "rootNamespace": "Belt.Sim",
-    "references": [],
+    "references": ["Foresight"],
     "autoReferenced": true
 }
