@@ -3,8 +3,8 @@
 const $ = id => document.getElementById(id), { Game, Brain, Rules, Spots, Park } = Sim, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const Moves = [ // what, key, another one, gamepad button
   ['left', 'KeyA', 'ArrowLeft'], ['right', 'KeyD', 'ArrowRight'], ['up', 'KeyW', 'ArrowUp'], ['down', 'KeyS', 'ArrowDown'],
-  ['jump', 'Space', 'Enter', 0], ['kick', 'KeyJ', 'KeyF', 2], ['shove', 'KeyK', 'KeyG', 3], ['grab', 'KeyL', 'KeyH', 1], ['manual', 'ShiftLeft', 'KeyQ', 4], ['reset', 'KeyR', '', 8]];
-document.querySelector('#keys tbody').innerHTML = [['Steer, on the ground or in the air', 'A D', 'Left stick'], ['Faster', 'W', 'Stick up'], ['Brake', 'S', 'Stick down'], ['Ollie', 'Space', 'A'], ['Kickflip', 'J or F', 'X'], ['Shove-it', 'K or G', 'Y'], ['Grab', 'Hold L or H', 'Hold B'], ['Manual', 'Hold Shift or Q', 'Hold LB'], ['Back to the checkpoint', 'R', 'Back'], ['Pause', 'Esc', '']]
+  ['jump', 'Space', 'Enter', 0], ['kick', 'KeyJ', 'KeyF', 2], ['shove', 'KeyK', 'KeyG', 3], ['grab', 'KeyL', 'KeyH', 1], ['manual', 'ShiftLeft', 'ShiftRight', 7], ['spinL', 'KeyQ', '', 4], ['spinR', 'KeyE', '', 5], ['reset', 'KeyR', '', 8]];
+document.querySelector('#keys tbody').innerHTML = [['Steer, in the air: lean', 'A D', 'Left stick'], ['Faster, in the air: lean forward', 'W', 'Stick up'], ['Brake, in the air: lean back', 'S', 'Stick down'], ['Rotate, hold for a 360', 'Q E', 'LB RB'], ['Ollie', 'Space', 'A'], ['Kickflip', 'J or F', 'X'], ['Shove-it', 'K or G', 'Y'], ['Grab', 'Hold L or H', 'Hold B'], ['Manual', 'Hold Shift', 'Hold RT'], ['Back to the checkpoint', 'R', 'Back'], ['Pause', 'Esc', '']]
   .map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
 
 // ------------------------------------------------------------ hands
@@ -16,6 +16,7 @@ function read() {
   for (const [k, a, b, n] of Moves) s[k] = [a, b].some(c => down.has(c) || hit.has(c)) || n !== undefined && pad?.buttons[n]?.pressed || touch[k] || 0;
   const X = pad && Math.abs(pad.axes[0]) > .2 ? pad.axes[0] : 0, Y = pad && Math.abs(pad.axes[1]) > .3 ? -pad.axes[1] : 0;
   s.x = Math.max(-1, Math.min(1, s.right - s.left + X + touch.x)); s.y = Math.max(-1, Math.min(1, s.up - s.down + Y + touch.y));
+  s.turn = s.spinR - s.spinL || (touch.spin ? s.x < 0 ? -1 : 1 : 0);
   return s;
 }
 const stick = document.querySelector('.stick'), knob = stick.firstChild;
@@ -34,7 +35,7 @@ function wake() {
 function hiss(freq, long, vol, to = freq, q = 1, late = 0) { if (!ac) return; const t = ac.currentTime + late, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(to, t + long); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + long); s.connect(f).connect(g).connect(ac.destination); s.start(t, Math.random()); s.stop(t + long); }
 function tone(freq, long, vol, to = freq, type = 'triangle', late = 0) { if (!ac) return; const t = ac.currentTime + late, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(to, t + long); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + long); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + long); }
 const click = v => { hiss(2600, .05, v, 1200, 2); tone(320, .06, v * .5, 140); };
-const sounds = { hop: () => click(.6), launch: () => click(.25), land: () => { click(.7); hiss(500, .12, .4, 200); }, sloppy: () => { click(.5); hiss(300, .3, .3); }, kick: () => hiss(900, .3, .12, 2600, 3), shove: () => hiss(2200, .35, .12, 700, 3), grind: () => { click(.5); hiss(3200, .5, .15, 2400, 4); },
+const sounds = { hop: () => click(.6), launch: () => click(.25), land: () => { click(.7); hiss(500, .12, .4, 200); }, sloppy: () => { click(.5); hiss(300, .3, .3); }, kick: () => hiss(900, .3, .12, 2600, 3), spin: () => hiss(500, .4, .1, 1100, 2), shove: () => hiss(2200, .35, .12, 700, 3), grind: () => { click(.5); hiss(3200, .5, .15, 2400, 4); },
   tag: () => { hiss(5200, .55, .3, 7000, .8); }, bank: () => [523, 659, 784].forEach((f, i) => tone(f, .16, .12, f, 'square', i * .06)), crash: () => { for (let i = 0; i < 5; i++) hiss(1800 - i * 200, .06, .5, 700, 2, i * .11 + i * i * .012); tone(160, .3, .4, 60); }, knock: () => tone(110, .25, .6, 50), finish: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .3, .15, f, 'square', i * .09)), 'off course': () => tone(700, .8, .2, 90, 'sine'), time: () => tone(440, .7, .2, 220, 'sawtooth') };
 
 // ------------------------------------------------------------ points on the screen
@@ -85,12 +86,12 @@ function start(m) {
 function pause(only) { if (!mode || game.over) return; if (only && held) return; held = !held; show(held ? 'pause' : ''); down.clear(); if (held) $('go').focus(); }
 // The rules run 60 times a second and screens don't: what's drawn lies between the last two steps
 let last = [];
-const keep = r => ({ of: r, state: r.state, pos: { ...r.pos }, vel: { ...r.vel }, yaw: r.yaw, airTime: r.airTime, kick: r.kick, shove: r.shove, railAt: r.railAt });
+const keep = r => ({ of: r, state: r.state, pos: { ...r.pos }, vel: { ...r.vel }, yaw: r.yaw, airTime: r.airTime, kick: r.kick, shove: r.shove, spin: r.spin, railAt: r.railAt });
 function between(t) {
   const r = game.r.map((now, p) => {
     const a = last[p]; if (!a || a.of !== now || a.state !== now.state || Math.hypot(a.pos.x - now.pos.x, a.pos.z - now.pos.z) > 1.5) return now;
     const o = Object.create(now), mix = (x, y) => x + (y - x) * t, v = (x, y) => ({ x: mix(x.x, y.x), y: mix(x.y, y.y), z: mix(x.z, y.z) });
-    o.pos = v(a.pos, now.pos); o.vel = v(a.vel, now.vel); o.yaw = a.yaw + ((now.yaw - a.yaw) % 360 + 540) % 360 * t - 180 * t; o.railAt = mix(a.railAt, now.railAt);
+    o.pos = v(a.pos, now.pos); o.vel = v(a.vel, now.vel); o.yaw = a.yaw + ((now.yaw - a.yaw) % 360 + 540) % 360 * t - 180 * t; o.spin = mix(a.spin, now.spin); o.railAt = mix(a.railAt, now.railAt);
     for (const k of ['airTime', 'kick', 'shove']) if (now[k] >= a[k] && a[k] >= 0) o[k] = mix(a[k], now[k]);
     return o;
   });

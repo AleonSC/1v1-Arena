@@ -10,10 +10,11 @@ const Rules = {
   Gravity: 11, Climb: .55,
   Hop: 5.5, Pop: 1.7, PopLasts: .18, Late: .13, Glued: .3, // an ollie asked for this long before it can be done, or this long after the edge, still counts
   Drift: 3.6, DriftPush: 16, Reaching: 7, // steering in the air: sideways, and on or back
+  Spin: 430, SpinPush: 2400, First: .6, Next: .42, MostHalves: 2, SpinSlack: 70, Sloppy: 35, // a half turn has weight: how long the first takes, and another; no more than a full one a jump
   Kick: .42, Shove: .5, Slack: .84, Reach: .2, Waits: .3, Mix: .75, // Mix: this far into one trick the other still joins it
   Near: .8, Below: .45, Above: .55, GrindSpeed: 7.5, OffRail: 2.6, OffHop: 5.4,
   Manual: 1.8, ManualLink: 1,
-  P: { Kick: 200, Shove: 180, Tre: 600, Grab: 100, GrabSec: 350, Grind: 100, GrindSec: 260, Air: 150, Manual: 80, ManualSec: 200 },
+  P: { Half: 150, Kick: 200, Shove: 180, Tre: 600, Grab: 100, GrabSec: 350, Grind: 100, GrindSec: 260, Air: 150, Manual: 80, ManualSec: 200 },
   AirFrom: 1.1, Link: 1.5, MostTimes: 8, Stale: .4, Stalest: .3, Steal: 2, // tricks off a spot in the rival's colour: times this
   Down: 1, Safe: 3, Touch: 1.1, TouchHigh: 1.6, Faster: 1.2, Taken: .5,
 };
@@ -119,7 +120,7 @@ class Game {
     this.owner = Spots.map(() => -1); // whose colour each spot wears
     this.r = [0, 1].map(p => { return {
       state: 'ride', pos: V(p ? -44.8 : -49.2, 24, -35), vel: V(), yaw: 0, speed: 0, far: 0, back: Tops[0], done: false, took: 0, extra: 0, uses: {}, places: {}, held: None, crouch: 0, popLeft: 0, swing: 0,
-      airTime: 0, airLong: 0, fromAhead: V(0, 0, 1), fromUp: V(0, 1, 0), toAhead: V(0, 0, 1), toUp: V(0, 1, 0), wall: false, hopped: false, steer: 0, drift: 0, pace: 0,
+      airTime: 0, airLong: 0, fromAhead: V(0, 0, 1), fromUp: V(0, 1, 0), toAhead: V(0, 0, 1), toUp: V(0, 1, 0), wall: false, spin: 0, spinV: 0, goal: 0, askTurn: 0, turnWay: 1, fakie: false, hopped: false, steer: 0, drift: 0, pace: 0,
       spin: 0, kick: -1, shove: -1, kicks: 0, shoves: 0, mixes: 0, mixing: false, stretch: 0, grabbing: false, grabs: 0, askKick: 0, askShove: 0, from: -1,
       rail: 0, railAt: 0, railWay: 1, railTime: 0, noRail: 0, manual: 0, manualLeft: 0, onTwo: false,
       score: 0, best: 0, times: 0, pot: 0, linkLeft: 0, linking: false, kinds: new Set(), old: [], spots: new Set(), downFor: 0, safe: 9, falls: 0 }; });
@@ -155,15 +156,16 @@ class Game {
     const r = this.r[p], was = r.held, dt = Rules.Dt;
     if (r.done) now = { x: 0, y: -1 };
     r.held = now;
-    for (const k of ['safe', 'noRail', 'popLeft', 'askKick', 'askShove']) r[k] = max(0, r[k] - dt);
+    for (const k of ['safe', 'noRail', 'popLeft', 'askKick', 'askShove', 'askTurn']) r[k] = max(0, r[k] - dt);
     if (now.kick && !was.kick) r.askKick = Rules.Waits;
     if (now.shove && !was.shove) r.askShove = Rules.Waits;
+    if (now.turn && !was.turn) { r.askTurn = Rules.Waits; r.turnWay = sign(now.turn); }
     if (r.state === 'down') { this.tumble(r, dt); if ((r.downFor -= dt) <= 0) this.getUp(r); return; }
     if (r.state === 'off') { r.pos = add(r.pos, r.vel, dt); r.vel.y -= Rules.Gravity * 1.6 * dt; if (r.pos.y < .3) { r.pos.y = .3; r.vel = V(); } if ((r.downFor -= dt) <= 0) this.again(r); return; }
     if (now.reset && !was.reset && !r.done) return this.lose(p);
     // An ollie goes the moment it's asked for. A trick asked for on the ground pops the board as well
     if (now.jump && !was.jump || r.state === 'ride' && now.grab && !was.grab) r.popLeft = Rules.PopLasts;
-    if (r.state === 'ride' && (r.askKick > 0 || r.askShove > 0)) { r.popLeft = max(r.popLeft, .05); for (const k of ['askKick', 'askShove']) if (r[k] > 0) r[k] = max(r[k], .12); }
+    if (r.state === 'ride' && (r.askKick > 0 || r.askShove > 0 || r.askTurn > 0)) { r.popLeft = max(r.popLeft, .05); for (const k of ['askKick', 'askShove', 'askTurn']) if (r[k] > 0) r[k] = max(r[k], .12); }
     r.crouch = toward(r.crouch, r.state === 'ride' && r.popLeft > 0 ? 1 : 0, dt * 9);
     for (let k = 0; k < 2; k++) this[r.state === 'ride' ? 'roll' : r.state === 'air' ? 'fly' : r.state === 'grind' ? 'slide' : 'nothing'](p, dt / 2);
     if (r.state === 'air') this.hands(p);
@@ -225,6 +227,7 @@ class Game {
     r.fromAhead = len(was) > .1 ? unit(was) : along(r.yaw, V(0, 1, 0));
     r.fromUp = unit(cross(r.fromAhead, unit(cross(V(0, 1, 0), r.fromAhead))));
     r.vel = v; r.drift = 0; r.pace = len(flat(v)); this.foresee(r);
+    r.spin = r.spinV = r.goal = 0;
     r.kick = r.shove = -1; r.kicks = r.shoves = r.mixes = r.stretch = r.grabs = 0; r.mixing = r.grabbing = false;
     if (r.popLeft > 0) r.hopped = true;
     r.popLeft = 0; r.linking = false;
@@ -237,7 +240,7 @@ class Game {
     const down = add(f.how, r.toUp, -dot(f.how, r.toUp));
     r.toAhead = len(down) > .22 ? unit(down) : along(r.yaw, r.toUp);
   }
-  /** Steering in the air moves the hand across, on or back a little; it never turns it round. */
+  /** Steering in the air moves the hand across, on or back a little; it leans, it doesn't turn. */
   waft(r, dt) {
     const m = r.held, go = flat(r.vel), fast = len(go);
     if (!r.hopped && r.popLeft > 0 && r.airTime < Rules.Late) { r.vel.y = max(r.vel.y, 0) + (r.vel.y > 1 ? Rules.Pop : Rules.Hop); r.hopped = true; r.popLeft = 0; this.foresee(r); }
@@ -250,9 +253,21 @@ class Game {
   }
   stealing(p, spot) { return spot >= 0 && this.owner[spot] === 1 - p; }
 
-  /** The hand stays over the board; the tricks are in the fingers. */
+  /** Half turns, one after the other for as long as the button is held and the jump has room; they always square up by themselves. */
+  rotate(r, dt) {
+    const m = r.held, left = r.airLong - r.airTime, rest = abs(r.goal - r.spin), way = m.turn ? sign(m.turn) : r.turnWay;
+    if (!r.goal) { if ((m.turn || r.askTurn > 0) && left > Rules.First) { r.goal = way * 180; r.askTurn = 0; this.say('spin', this.r.indexOf(r)); } }
+    else if (m.turn && way === sign(r.goal) && rest < 70 && abs(r.goal) < Rules.MostHalves * 180 && left > Rules.Next + rest / Rules.Spin) r.goal += way * 180;
+    if (r.spin === r.goal) return;
+    const to = r.goal - r.spin;
+    r.spinV = toward(r.spinV, sign(to) * min(Rules.Spin, sqrt(2 * Rules.SpinPush * abs(to)) + 12), Rules.SpinPush * dt * 1.2);
+    r.spin = toward(r.spin, r.goal, abs(r.spinV) * dt);
+    if (r.spin === r.goal) r.spinV = 0;
+  }
+  /** The tricks in the fingers. */
   hands(p) {
     const r = this.r[p], m = r.held, dt = Rules.Dt;
+    this.rotate(r, dt);
     // Kick and shove run side by side: both at once is a tre flip
     for (const [k, n, long] of [['kick', 'kicks', Rules.Kick], ['shove', 'shoves', Rules.Shove]])
       if (r[k] >= 0 && (r[k] += dt) >= long) { r[k] = -1; r[n]++; }
@@ -282,6 +297,7 @@ class Game {
     const l = lands(r);
     if (!l) return this.fall(p);
     this.tricks(p, l === 1);
+    if (round(r.spin / 180) & 1) r.fakie = !r.fakie; // and rides on backwards
     const n = Park.normal(r.pos.x, r.pos.z), f = add(r.vel, n, -dot(r.vel, n));
     r.yaw = yawOf(len(f) > .55 ? unit(f) : r.toAhead);
     r.speed = clamp(max(len(f), len(r.vel) * .82), 4, 15) * (l === 1 ? .8 : 1);
@@ -301,6 +317,7 @@ class Game {
       const l = lands(r);
       if (!l) return false;
       this.tricks(p, l === 1);
+      if (round(r.spin / 180) & 1) r.fakie = !r.fakie;
       Object.assign(r, { state: 'grind', rail: i, railAt: s, railWay: sign(a), railTime: 0, speed: max(6, speed), pos, linking: false, crouch: 0, popLeft: 0 });
       r.yaw = yawOf(mul(way, r.railWay)); r.vel = mul(way, r.railWay * r.speed); this.still(r);
       this.say('grind', p, { rail: i });
@@ -327,14 +344,15 @@ class Game {
     const r = this.r[p], k = sloppy ? .5 : 1, P = Rules.P;
     if (r.kick >= Rules.Kick * Rules.Slack) r.kicks++;
     if (r.shove >= Rules.Shove * Rules.Slack) r.shoves++;
-    const tre = min(r.mixes, r.kicks, r.shoves), kicks = r.kicks - tre, shoves = r.shoves - tre;
-    if (r.kicks || r.shoves || r.grabs > 0) { r.uses[r.from] = (r.uses[r.from] || 0) + 1; if (r.uses[r.from] > Rules.Uses) return this.say('used', p, { spot: r.from }); }
+    const halves = abs(round(r.spin / 180)), tre = min(r.mixes, r.kicks, r.shoves), kicks = r.kicks - tre, shoves = r.shoves - tre;
+    if (halves || r.kicks || r.shoves || r.grabs > 0) { r.uses[r.from] = (r.uses[r.from] || 0) + 1; if (r.uses[r.from] > Rules.Uses) return this.say('used', p, { spot: r.from }); }
     const a = (kind, pts, n = 0) => this.add(p, kind, pts * k, r.from, n);
+    if (halves) a(String(halves * 180), P.Half * halves * (1 + .5 * (halves - 1)));
     if (tre) a('Tre flip', P.Tre * tre, tre);
     if (kicks) a('Kickflip', P.Kick * kicks * (1 + .25 * (kicks - 1)), kicks);
     if (shoves) a('Shove-it', P.Shove * shoves * (1 + .25 * (shoves - 1)), shoves);
     if (r.grabs > 0) a('Grab', P.Grab + P.GrabSec * r.grabs);
-    if (r.airTime > Rules.AirFrom && (r.kicks || r.shoves || r.grabs > 0)) a('Air', P.Air * r.airTime);
+    if (r.airTime > Rules.AirFrom && (halves || r.kicks || r.shoves || r.grabs > 0)) a('Air', P.Air * r.airTime);
   }
   fresh(r, kind) { return max(Rules.Stalest, 1 / (1 + Rules.Stale * r.old.filter(o => o === kind).length)); }
   add(p, kind, points, spot, n = 0) {
@@ -374,7 +392,7 @@ class Game {
   }
   again(r) {
     const [x, z, yaw] = r.back.back;
-    Object.assign(r, { state: 'ride', pos: V(x, Park.height(x, z), z), yaw, speed: 8, safe: Rules.Safe }); r.vel = mul(along(yaw, V(0, 1, 0)), 8); r.far = Park.along(r.pos, r.far);
+    Object.assign(r, { state: 'ride', pos: V(x, Park.height(x, z), z), yaw, speed: 8, fakie: false, safe: Rules.Safe }); r.vel = mul(along(yaw, V(0, 1, 0)), 8); r.far = Park.along(r.pos, r.far);
   }
   tumble(r, dt) {
     r.vel.y -= Rules.Gravity * dt;
@@ -389,7 +407,7 @@ class Game {
     if (Park.height(r.pos.x, r.pos.z) < .3) return this.again(r);
     const to = Park.way(Park.along(r.pos, r.far) + 6); // facing the way on
     r.yaw = yawOf(add(to, r.pos, -1)); r.pos.y = Park.height(r.pos.x, r.pos.z);
-    r.state = 'ride'; r.speed = 7; r.vel = mul(along(r.yaw, Park.normal(r.pos.x, r.pos.z)), 7); r.safe = Rules.Safe;
+    r.state = 'ride'; r.speed = 7; r.fakie = false; r.vel = mul(along(r.yaw, Park.normal(r.pos.x, r.pos.z)), 7); r.safe = Rules.Safe;
   }
   touch() {
     const [a, b] = this.r;
@@ -420,8 +438,9 @@ function flight(from, how) {
 /** 0: down you go. 1: only just. 2: clean. */
 /** 0: a fall, for holding on to the board right to the ground. 1: caught late. 2: clean. */
 function lands(r) {
-  if (r.stretch > .45) return 0;
-  return r.kick > .08 && r.kick < Rules.Kick * Rules.Slack || r.shove > .08 && r.shove < Rules.Shove * Rules.Slack ? 1 : 2;
+  const s = abs(r.spin - round(r.spin / 180) * 180);
+  if (r.stretch > .45 || s > Rules.SpinSlack) return 0;
+  return s > Rules.Sloppy || r.kick > .08 && r.kick < Rules.Kick * Rules.Slack || r.shove > .08 && r.shove < Rules.Shove * Rules.Slack ? 1 : 2;
 }
 
 // ------------------------------------------------------------ the bot
@@ -449,10 +468,11 @@ class Brain {
   }
   plan(g, me) {
     const k = this.skill, R = () => this.roll();
-    this.planned = true; this.grab = false; this.kicks = this.shoves = 0;
+    this.planned = true; this.grab = false; this.turn = 0; this.kicks = this.shoves = 0;
     this.slip = R() < lerp(.24, .07, k); this.late = max(.05, lerp(.28, .04, k) * (.5 + R()));
     const time = me.airLong - this.late - lerp(.4, .16, k) + (this.slip ? .35 : 0);
     if (time < .45) return;
+    if (R() < .25 + .3 * k) this.turn = (R() < .5 ? -1 : 1) * (R() < k ? 2 : 1);
     if (R() < .55 + .4 * k) {
       const n = time > 1.05 && R() < k * .7 ? 2 : 1;
       if (time > 1 && R() < .25) this.grab = true;
@@ -463,6 +483,7 @@ class Brain {
   inAir(g, me, s) {
     if (!this.planned) this.plan(g, me);
     if (me.airTime < this.late) return s;
+    if (this.turn && abs(me.goal) < abs(this.turn) * 180) s.turn = sign(this.turn);
     if (me.kick < 0 && me.kicks < this.kicks) s.kick = 1;
     if (me.shove < 0 && me.shoves < this.shoves) s.shove = 1;
     if (this.grab && me.airTime < me.airLong - (this.slip ? .08 : .5)) s.grab = 1;

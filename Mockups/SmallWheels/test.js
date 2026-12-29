@@ -15,10 +15,15 @@ assert(kinds(g).includes('Tre flip') && !kinds(g).includes('Kickflip'), 'both at
 // Steering in the air shifts the landing a little and never turns the hand round
 const land = x => { const at = fly(() => ({ x, y: 0 }), -1, 70).r[0]; assert(at.falls === 0); return at; };
 assert(Math.abs(land(0).pos.z - 20) < .01 && land(1).pos.z < 18.5 && land(1).pos.z > 14, 'steering in the air');
+// Rotating: a tap is a half turn, holding is a full one if there's room, never more, and it always squares up
+let most = 0; const turn = hold => { most = 0; return fly((r, i) => { most = Math.max(most, Math.abs(r.spin)); return { x: 0, y: 0, turn: hold(i) }; }, -1, 180); };
+g = turn(i => i > 4 && i < 8 ? 1 : 0); assert(kinds(g).includes('180') && g.r[0].fakie && most === 180);
+g = turn(() => -1); assert(kinds(g).includes('360') && !g.r[0].fakie && most === 360 && g.r[0].falls === 0);
 // One button on flat ground is an ollie and a kickflip, and it goes at once
 const flat = hold => { const g = new Game(), r = g.r[0]; Object.assign(r, { pos: V(14, 8, 20), yaw: 90, speed: 8, back: Park.Tops.find(t => t.id === 'bed'), far: 100 }); for (let i = 0; i < 90; i++) { g.step(hold(i), null); if (i === 11) assert(r.state === 'air'); } return g; };
 g = flat(i => ({ x: 0, y: 0, kick: i === 10 })); assert(kinds(g).includes('Kickflip') && g.r[0].falls === 0);
 flat(i => ({ x: 0, y: 0, jump: i >= 10 }));
+g = flat(i => ({ x: 0, y: 0, turn: i === 10 ? 1 : 0 })); assert(kinds(g).includes('180') && g.r[0].falls === 0, 'a tap on the ground');
 // An ollie just after the edge still counts
 g = new Game(); Object.assign(g.r[0], { pos: V(-47, 18.8, 15.4), yaw: 0, speed: 9 }); let up = 0; for (let i = 0; i < 40; i++) { g.step({ x: 0, y: 0, jump: g.r[0].state === 'air' }, null); up = Math.max(up, g.r[0].hopped); } assert(up);
 g = fly(r => ({ x: 0, y: 0, grab: r.state === 'air' }), -1, 120);

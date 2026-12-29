@@ -76,11 +76,13 @@ class Rider {
     if (r.state === 'down') this.root.quaternion.slerp(new T.Quaternion().setFromAxisAngle(up, -r.yaw * Math.PI / 180), ease(6, dt)); else this.root.quaternion.copy(turned);
     const D = Math.PI / 180, air = r.state === 'air', grind = r.state === 'grind', sit = r.crouch;
     this.squat = lerp(this.squat, r.state === 'ride' || grind ? .1 + sit * .85 : air ? .2 + (r.airTime < .16 ? -.3 : .15) : .2, ease(16, dt));
-    this.lean = lerp(this.lean, r.state === 'ride' ? -r.steer * .34 : air ? -r.drift * .07 : 0, ease(14, dt));
-    const T0 = this.tilt; T0.rotation.set(0, 0, 0); T0.position.set(0, 0, 0);
-    if (air) T0.rotation.z = this.lean * .7;
-    else if (r.state === 'ride') { T0.rotation.set(r.onTwo ? .3 + Math.sin(time * 9) * .05 : 0, 0, this.lean * .5); if (r.onTwo) T0.position.set(0, .13, 0); }
-    else if (grind) { T0.rotation.y = !Park.Rails[r.rail].along ? 1.35 : 0; T0.rotation.z = Math.sin(time * 11) * .05; T0.position.y = -.05; }
+    this.lean = lerp(this.lean, r.state === 'ride' ? -r.steer * .34 : air ? -clamp(r.held.x, -1, 1) * .22 : 0, ease(14, dt));
+    // It leans the way it's steered, and turns under that lean, about the middle of hand and board; level again for the landing
+    const T0 = this.tilt, q = new T.Quaternion(), turn = (r.fakie && r.state !== 'down' ? 180 : 0) + (air ? r.spin : 0), level = air ? clamp((r.airLong - r.airTime) / .22, 0, 1) : 0, mid = air ? .85 : 0;
+    this.roll = lerp(this.roll || 0, air ? -clamp(r.held.x, -1, 1) * .5 * level - r.spinV * .0005 : this.lean * .5, ease(12, dt)); this.pitch = lerp(this.pitch || 0, air ? -clamp(r.held.y, -1, 1) * .38 * level : 0, ease(12, dt));
+    q.setFromEuler(new T.Euler(this.pitch + (r.onTwo ? .3 + Math.sin(time * 9) * .05 : 0), 0, r.state === 'down' ? 0 : this.roll)).multiply(new T.Quaternion().setFromAxisAngle(up, -turn * D));
+    T0.quaternion.copy(q); T0.position.set(0, mid + (r.onTwo ? .13 : 0), 0).sub(new T.Vector3(0, mid, 0).applyQuaternion(q));
+    if (grind) { T0.rotation.set(0, 0, 0); T0.rotation.y = !Park.Rails[r.rail].along ? 1.35 : 0; T0.rotation.z = Math.sin(time * 11) * .05; T0.position.y = -.05; }
 
     if (r.state === 'off') { const t = Rules.Off - r.downFor; T0.rotation.set(-t * 5, t * 2, t * 4); }
     // The board under the fingers
@@ -88,7 +90,7 @@ class Rider {
     const B = this.board, H = this.hand;
     B.visible = true; B.position.set(0, off * .2, 0); B.rotation.set(0, sp * 2 * Math.PI, kp * 2 * Math.PI + g * .75, 'YXZ');
     if (kp > 0) { B.position.y += .26 * Math.cos(kp * 2 * Math.PI) * -1 + .26; }
-    H.rotation.set(-.12 - (r.state === 'ride' ? r.speed * .006 : 0), .8, this.lean, 'YXZ');
+    H.rotation.set(-.12 - (r.state === 'ride' ? r.speed * .006 : 0), .8, this.lean * Math.cos(turn * D), 'YXZ');
     const tall = .29 + .1 + 2 * this.L * (1 - .5 * clamp(this.squat, -.1, 1)) * .93;
     H.position.set(-g * .3, tall + off * .3 - g * .2, 0);
     if (g > 0) H.rotation.z += g * .55;

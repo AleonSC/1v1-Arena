@@ -12,7 +12,7 @@ The course is a race over the furniture, from the top of the bookcase down to th
 
 Riding, grinds, combos and ramming come from Big Air (`Assets/Scripts/Scenarios/Bmx/Sim`). What's new:
 
-- **No rotation in the air**, unlike Big Air: the hand stays over the board. Steering in the air only shifts where you land.
+- **Leaning and rotating**, tighter than Big Air: steering in the air leans the hand and shifts where it lands. Rotating has its own buttons and goes in half turns with some weight, at most a 360 a jump, squared up by itself. After a 180 you ride on backwards. No front or back flips.
 - **One button a trick**: a trick asked for on the ground pops the board as well. An ollie goes at once, and one pressed slightly early or late still counts.
 - **Kickflip and shove-it** run side by side. Both at once is a tre flip.
 - **Manual**: after a landing, two wheels keep the combo open for up to 1.8 seconds.
