@@ -94,7 +94,15 @@ namespace Racing.Sim
             float aim = leads + Mathf.Clamp((line - me.pose.x) / (v * 0.55f), -0.35f, 0.35f);
             float turn = track.At(road, s + v * 0.06f).curve * v * 0.55f + (aim - me.pose.yaw) * 5f - (me.yawRate - track.At(road, s).curve * v) * 0.25f;
             float safe = 1.2f / Mathf.Max(0.0001f, sharpest);
-            boosting = sharpest < 0.0045f && me.Slide < 0.2f && me.meter > (boosting ? 0.05f : 0.55f);
+            // The way into a side lane can be sharper than it looks from the main road, and there is a barrier in the middle of it.
+            bool turning = fork != null && sideLane && at > fork.From - 110f;
+            if (turning)
+            {
+                float mouth = 0;
+                for (float ahead = Mathf.Max(at, fork.From); ahead < fork.Nose; ahead += 10f) mouth = Mathf.Max(mouth, Mathf.Abs(track.At(fork.Lane, ahead).curve));
+                safe = Mathf.Min(safe, Mathf.Sqrt(0.75f * Car.Grip(v) / Mathf.Max(0.0001f, mouth)));
+            }
+            boosting = sharpest < 0.0045f && !(turning && v > safe * 0.9f) && me.Slide < 0.2f && me.meter > (boosting ? 0.05f : 0.55f);
             float steering = Mathf.Clamp(turn * v / Car.Grip(v), -1, 1);
             sliding = player && Slides(track, me, road, v, leaving);
             // The car keeps to a bend by itself while it drifts, so all there is to steer is the line.
