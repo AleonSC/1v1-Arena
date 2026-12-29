@@ -291,7 +291,7 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 | Lantern, door | X (or middle click) | N | Right stick press |
 | Jump (again in the air), climb | Space | Right Shift | A |
 | Dash, dodge | Left Shift | `.` | Left stick press |
-| Sneak, slide, drop | C (or Left Ctrl) | `,` | B |
+| Sneak (tap or hold), slide, drop | C (or Left Ctrl) | `,` | B |
 
 - **Creep, then fight:** both of you move at less than half speed until one *notices* the other: a click (light attack) right on their body, from any distance, with nothing in between. That starts combat for both, at full speed. If neither sees the other for eight seconds, you've lost each other and creep again.
 - **Sneak attack:** strike before combat has started. From behind or above it kills at once (the prompt shows), from anywhere else it does nearly half their health and floors them. A block stops it. Closer than four metres a click is a blow; if it misses, they're noticed.
@@ -306,6 +306,7 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 - **Tools:** kunai, caltrops, firecrackers, grappling hook (up onto a roof, or it pulls your rival to you), blowpipe (slows), double (a straw you; whoever hits it is stunned).
 - **Parkour:** jump once more in the air, any way you like. Hold jump at a wall to run up it, or along it when you come at a slant. Jump again to kick off. You vault low things, hang from edges, and walk lines, poles and beams. Sneak while dashing to slide, and as you land from high up to roll.
 - **Lanterns** throw your shadow on the paper walls. Put them out, or light them behind your rival. Paper can be cut and jumped through.
+- **Sneak:** tap it to stay down until you tap again, dash or leave the ground; or hold it for just as long as you need.
 - Running can be heard, sneaking can't. White arcs show where a sound came from.
 - A round lasts 3 minutes. For the last 45 seconds you see each other through walls. Time-out: most health.
 
@@ -1729,6 +1730,7 @@ All in `Scenarios/Moonshadow/Sim/Rules.cs`:
 - `FlowFor`, `FlowWind`, `HeavyPerFlow` — how long a combo stays alive, and what it adds to a heavy
 - `Run`, `Dash`, `Breath`, `Jump`, `JumpAgain`, `RunUp`, `WallRunFor` — how fast and how far ninja get about
 - `Creep`, `CreepSneak` — how slow everybody is until somebody has been noticed
+- `SneakTap` — seconds: let go of sneak sooner and they stay down
 - `Wide`, `WideFar`, `Point`, `Lose` — how exactly to click on somebody to notice them, from how close it's a blow instead, and when they've lost each other again
 - `Ambush`, `KillReach`, `KillAngle`, `DropFrom` — what a sneak attack does, and when it kills
 - `Recharge`, `Carried`, `Refill` — how often abilities are ready, how many tools you carry, and how soon they come back

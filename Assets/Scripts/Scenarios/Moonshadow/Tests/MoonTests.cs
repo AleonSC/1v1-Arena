@@ -317,6 +317,80 @@ namespace Moon.Tests
             Assert.Greater(n.Pos.y, y - 0.6f);
         }
 
+        static readonly Pad Duck = new Pad { Duck = true, Sneak = true };
+
+        /// <summary>Sneak pressed for so long, and then let go of for a bit.</summary>
+        static bool Sneaks(MoonSim sim, float held, Pad other = default)
+        {
+            Run(sim, held, With(other, p => { p.Duck = p.Sneak = true; return p; }));
+            Run(sim, 0.2f, other);
+            return sim.Ninjas[0].Sneaking;
+        }
+
+        [Test]
+        public void ATapOfSneakKeepsItDownUntilTheNext()
+        {
+            var sim = Fight(hidden: true);
+            Assert.IsTrue(Sneaks(sim, 0.1f));
+            Run(sim, 1f, Forward);
+            Assert.IsTrue(sim.Ninjas[0].Sneaking);
+            Assert.AreEqual(Rules.Sneak * Rules.CreepSneak, sim.Ninjas[0].Vel.magnitude, 0.1f);
+            Assert.IsFalse(Sneaks(sim, 0.1f, Forward));
+            // So short that only the tap itself was seen
+            Run(sim, 0.2f, new Pad { Duck = true });
+            Assert.IsTrue(sim.Ninjas[0].Sneaking);
+            Run(sim, 0.2f, new Pad { Duck = true });
+            Assert.IsFalse(sim.Ninjas[0].Sneaking);
+        }
+
+        [Test]
+        public void HeldSneakEndsWhenItIsLetGoOf()
+        {
+            var sim = Fight(hidden: true);
+            Run(sim, 0.6f, Duck);
+            Assert.IsTrue(sim.Ninjas[0].Sneaking);
+            Run(sim, 0.1f);
+            Assert.IsFalse(sim.Ninjas[0].Sneaking);
+        }
+
+        [Test]
+        public void AJumpADashAndASlideEndATappedSneak()
+        {
+            var sim = Fight(hidden: true);
+            var n = sim.Ninjas[0];
+            Assert.IsTrue(Sneaks(sim, 0.1f));
+            Run(sim, 1.5f, new Pad { Jump = true });
+            Assert.AreEqual(Mode.Ground, n.Mode);
+            Assert.IsFalse(n.Sneaking);
+            Assert.IsTrue(Sneaks(sim, 0.1f));
+            Run(sim, 0.3f, Dash);
+            Run(sim, 0.3f);
+            Assert.IsFalse(n.Sneaking);
+            sim = Fight();
+            n = sim.Ninjas[0];
+            Run(sim, 0.8f, Dash);
+            Run(sim, 0.1f, With(Dash, p => { p.Duck = p.Sneak = true; return p; }));
+            Assert.AreEqual(Mode.Slide, n.Mode);
+            Run(sim, 2f, Forward, default, () => n.Mode == Mode.Ground);
+            Run(sim, 0.1f, Forward);
+            Assert.AreEqual(Mode.Ground, n.Mode);
+            Assert.IsFalse(n.Sneaking);
+        }
+
+        [Test]
+        public void CallingOffABlinkDoesNotGetItUp()
+        {
+            var sim = Fight(new Kit { Ability = Ability.Blink }, hidden: true);
+            var n = sim.Ninjas[0];
+            Assert.IsTrue(Sneaks(sim, 0.1f));
+            Run(sim, 0.3f, new Pad { Ability = true, AbilityHeld = true });
+            Assert.IsTrue(n.Aiming);
+            Run(sim, 0.1f, new Pad { AbilityHeld = true, Duck = true, Sneak = true });
+            Assert.IsFalse(n.Aiming);
+            Run(sim, 0.2f);
+            Assert.IsTrue(n.Sneaking);
+        }
+
         /// <summary>A jump, and maybe another in the air: how high it gets, how often it jumped, and how far.</summary>
         static (float High, int Jumps, Vector3 At) Hop(MoonSim sim, int more, Pad way = default)
         {
