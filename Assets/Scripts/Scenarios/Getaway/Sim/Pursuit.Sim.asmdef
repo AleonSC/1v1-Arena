@@ -1,6 +1,6 @@
 {
     "name": "Pursuit.Sim",
     "rootNamespace": "Pursuit.Sim",
-    "references": [],
+    "references": ["Foresight"],
     "autoReferenced": true
 }

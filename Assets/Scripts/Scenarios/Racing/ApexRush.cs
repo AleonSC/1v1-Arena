@@ -1,3 +1,4 @@
+using Foresight;
 using Racing;
 using Racing.Sim;
 using UnityEngine;
@@ -44,7 +45,7 @@ public class ApexRush : Scenario
 
     Race race; // null for the joiner
     Hands hands; // the host's, for the joiner's car
-    Follower follower; // the joiner's
+    RaceFollower follower; // the joiner's
     RaceStream stream; // for someone who only watches
     RaceView view;
     readonly RaceState now = new RaceState();
@@ -62,7 +63,7 @@ public class ApexRush : Scenario
         if (NetSession.Mode == NetSession.Role.Client) return;
         int seed = Random.Range(1, 1000000);
         race = new Race(track, Bot.BySkill(0.95f, 1f), seed);
-        if (NetSession.Mode == NetSession.Role.Host) hands = new Hands(seed);
+        if (NetSession.Mode == NetSession.Role.Host) hands = new Hands(seed, Presses.Taps);
         race.Computer[1] = Bot.Active;
         now.Take(race, 1, 0);
         view.Update(now, 0);
@@ -90,7 +91,7 @@ public class ApexRush : Scenario
         }
         else if (follower != null)
         {
-            follower.Run(dt, Feet(1));
+            follower.Run(dt, Presses.Pack(Feet(1)));
             if (!follower.Ready) return;
             now.Take(follower);
         }
@@ -106,7 +107,7 @@ public class ApexRush : Scenario
         stride = Mathf.CeilToInt(dt / Race.Dt);
         for (leftover += dt; leftover >= Race.Dt; leftover -= Race.Dt)
         {
-            inputs[1] = hands != null ? hands.For(race.Tick + 1, second) : second;
+            inputs[1] = hands != null ? Presses.Unpack(hands.For(race.Tick + 1, Presses.Pack(second))) : second;
             race.Step(inputs);
         }
         Car a = race.Cars[0], b = race.Cars[1];
@@ -128,7 +129,7 @@ public class ApexRush : Scenario
     {
         if (view == null || data == null) return;
         if (NetSession.Watching) (stream = stream ?? new RaceStream(track)).Add(data);
-        else (follower = follower ?? new Follower(track)).Receive(data);
+        else (follower = follower ?? new RaceFollower(track)).Receive(data);
     }
 
     public override float[] JoinerData() => NetSession.Watching ? null : follower?.Send();

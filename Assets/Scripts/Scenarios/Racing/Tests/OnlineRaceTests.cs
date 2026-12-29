@@ -1,8 +1,9 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using Foresight;
+using Foresight.Tests;
 using NUnit.Framework;
 using Racing.Sim;
 using UnityEngine;
@@ -14,96 +15,33 @@ namespace Racing.Tests
     {
         static readonly Track Track = new Track();
 
-        /// <summary>Two machines and the time that everything takes from one to the other.</summary>
-        sealed class Line
+        /// <summary>Two machines. Both cars are driven by bots, unless Press says something else for the joiner's.</summary>
+        sealed class Two
         {
             public readonly Race Host = new Race(Track, 1f, 7);
-            public readonly Hands Hands = new Hands(7);
-            public readonly Follower Joiner = new Follower(Track);
-            readonly Driver red = new Driver(0, 1f, 3), blue = new Driver(1, 1f, 4);
-            readonly System.Random random = new System.Random(5);
-            readonly List<(double at, float[] data)> down = new List<(double, float[])>(), up = new List<(double, float[])>();
-            readonly double latency, jitter, hostFrame, joinerFrame;
+            public readonly Hands Hands = new Hands(7, Presses.Taps);
+            public readonly RaceFollower Joiner = new RaceFollower(Track);
+            public readonly Line<Moment> Line;
             /// <summary>What the joiner presses, given their own race. Null: what a good driver would.</summary>
             public Func<Race, CarInput> Press;
-            /// <summary>After every frame of the joiner's, and after every step of the host's.</summary>
-            public Action Seen, Stepped;
-            double clock, hostNext, joinerNext = 0.003, wordNext, begins = 1;
-            float leftover;
-            CarInput held;
-            public double Clock => clock;
+            readonly Driver red = new Driver(0, 1f, 3), blue = new Driver(1, 1f, 4);
 
-            public Line(double latency, double jitter, double hostFps, double joinerFps)
+            public Two(double latency, double jitter, double hostFps, double joinerFps)
             {
-                this.latency = latency; this.jitter = jitter;
-                hostFrame = 1 / hostFps; joinerFrame = 1 / joinerFps;
-            }
-
-            void Send(List<(double at, float[] data)> way, float[] data)
-            {
-                if (data == null) return;
-                double at = clock + latency + jitter * random.NextDouble();
-                if (way.Count > 0) at = Math.Max(at, way[way.Count - 1].at); // nothing overtakes
-                way.Add((at, (float[])data.Clone()));
-            }
-
-            static IEnumerable<float[]> Arrived(List<(double at, float[] data)> way, double now)
-            {
-                while (way.Count > 0 && way[0].at <= now) { var data = way[0].data; way.RemoveAt(0); yield return data; }
-            }
-
-            public void Run(double seconds)
-            {
-                for (double end = clock + seconds; clock < end;)
+                Line = new Line<Moment>(Host, Hands, Joiner, Race.Dt, latency, jitter, hostFps, joinerFps)
                 {
-                    if (hostNext <= joinerNext) { clock = hostNext; hostNext += hostFrame; HostFrame(); }
-                    else { clock = joinerNext; joinerNext += joinerFrame; JoinerFrame(); }
-                }
+                    Step = bits => Host.Step(new[] { red.Drive(Host, Host.Cars[0], Race.Dt), Presses.Unpack(bits) }),
+                    Press = () => Presses.Pack(Press != null ? Press(Joiner.Race) : blue.Drive(Joiner.Race, Joiner.Race.Cars[1], (float)(1 / joinerFps))),
+                };
             }
 
-            void HostFrame()
-            {
-                foreach (var d in Arrived(up, clock)) { Hands.Hear(d, Host.Tick); held = Presses.Unpack(d[Presses.Head]); }
-                bool running = clock >= begins;
-                int stride = Mathf.CeilToInt((float)hostFrame / Race.Dt);
-                // The numbers are taken before the race moves on, as in GameManager.
-                float[] word = clock >= wordNext ? Hands.Write(Host, running && Host.Tick > 0 ? 1 : 0, leftover, stride) : null;
-                if (word != null) { wordNext = clock + 1 / 30.0; Send(down, word); }
-                if (!running) return;
-                for (leftover += (float)hostFrame; leftover >= Race.Dt; leftover -= Race.Dt)
-                {
-                    Host.Step(new[] { red.Drive(Host, Host.Cars[0], Race.Dt), Hands.For(Host.Tick + 1, held) });
-                    Stepped?.Invoke();
-                }
-            }
-
-            void JoinerFrame()
-            {
-                foreach (var d in Arrived(down, clock)) Joiner.Receive(d);
-                Send(up, Joiner.Send());
-                Joiner.Run((float)joinerFrame, Press != null ? Press(Joiner.Race) : blue.Drive(Joiner.Race, Joiner.Race.Cars[1], (float)joinerFrame));
-                Seen?.Invoke();
-            }
+            public void Run(double seconds) => Line.Run(seconds);
         }
 
-        /// <summary>Everything in a race that isn't dice, the road, or only about the latest step.</summary>
-        static void Compare(object a, object b, string path, HashSet<object> been, List<string> wrong)
-        {
-            if (a == null || b == null) { if (a != b) wrong.Add(path); return; }
-            Type type = a.GetType();
-            if (type.IsPrimitive || type.IsEnum) { if (!a.Equals(b)) wrong.Add($"{path}: {a} and {b}"); return; }
-            if (a is Delegate || a is System.Random || a is Track || a is string) return;
-            if (a is Fork) { if (a != b) wrong.Add(path); return; }
-            if (!type.IsValueType && !been.Add(a)) return;
-            if (a is IList list)
-            {
-                for (int i = 0; i < list.Count; i++) Compare(list[i], ((IList)b)[i], $"{path}[{i}]", been, wrong);
-                return;
-            }
-            foreach (var field in type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
-                if (!new[] { "previous", "wallHit", "landing", "bump", "padHit", "slingshot" }.Contains(field.Name) || type != typeof(Car))
-                    Compare(field.GetValue(a), field.GetValue(b), path + "." + field.Name, been, wrong);
-        }
+        /// <summary>What isn't sent: dice, and what is only about the latest step.</summary>
+        static bool Skip(FieldInfo field) =>
+            field.FieldType == typeof(System.Random)
+            || field.DeclaringType == typeof(Car) && new[] { "previous", "wallHit", "landing", "bump", "padHit", "slingshot" }.Contains(field.Name);
 
         [Test]
         public void TheWholeRaceGoesOverTheLine()
@@ -119,9 +57,7 @@ namespace Racing.Tests
                 if (i % 397 != 0) continue;
                 host.Sync(tape.Start(true));
                 copy.Sync(tape.Start(false));
-                var wrong = new List<string>();
-                Compare(host, copy, "race", new HashSet<object>(), wrong);
-                CollectionAssert.IsEmpty(wrong, "not sent, at step " + i);
+                Assert.IsEmpty(Copies.Compare(host, copy, Skip), "not sent, at step " + i);
             }
             Assert.Greater(host.Cars.Sum(c => c.uses), 5, "nothing much happened");
         }
@@ -150,7 +86,7 @@ namespace Racing.Tests
         [TestCase(0.120, 0.030, 60, 60)]
         public void TheJoinersCarGoesWhereTheySeeItGo(double latency, double jitter, double hostFps, double joinerFps)
         {
-            var line = new Line(latency, jitter, hostFps, joinerFps);
+            var line = new Two(latency, jitter, hostFps, joinerFps);
             var mine = new Dictionary<int, CarPose>();
             var theirs = new Dictionary<int, CarPose>();
             var off = new List<float>();
@@ -158,7 +94,7 @@ namespace Racing.Tests
             float jump = 0;
             CarPose last = default;
             bool inside = true; // or nowhere yet
-            line.Seen = () =>
+            line.Line.Seen = () =>
             {
                 var race = line.Joiner.Race;
                 if (!line.Joiner.Ready || race.Tick == 0) return;
@@ -170,7 +106,7 @@ namespace Racing.Tests
                 last = shown;
                 inside = car.Inside;
             };
-            line.Stepped = () =>
+            line.Line.Stepped = () =>
             {
                 if (line.Host.Time < 3) return;
                 if (mine.TryGetValue(line.Host.Tick, out var a) && !line.Host.Cars[1].Inside) off.Add(Away(a, line.Host.Cars[1].pose));
@@ -200,7 +136,7 @@ namespace Racing.Tests
         [Test]
         public void TheWheelAnswersAtOnce()
         {
-            var line = new Line(0.08, 0.01, 60, 60);
+            var line = new Two(0.08, 0.01, 60, 60);
             float steer = 0;
             line.Press = race => new CarInput { throttle = 1, steer = steer };
             line.Run(4);
@@ -214,7 +150,7 @@ namespace Racing.Tests
         [Test]
         public void TapsCountOnceHoweverFarAway([Values(0.002, 0.06, 0.15)] double latency)
         {
-            var line = new Line(latency, 0.02, 60, 60);
+            var line = new Two(latency, 0.02, 60, 60);
             bool tap = false;
             line.Press = race => new CarInput { throttle = 0.3f, phase = tap };
             line.Run(4);
@@ -233,12 +169,12 @@ namespace Racing.Tests
         [Test]
         public void AnotherRaceStartsAfresh()
         {
-            var line = new Line(0.04, 0.005, 60, 60);
+            var line = new Two(0.04, 0.005, 60, 60);
             line.Run(5);
             Assert.Greater(line.Joiner.Race.Tick, 300);
             var race = new Race(Track, 1f, 8);
-            line.Joiner.Receive(new Hands(8).Write(race, 0, 0, 2));
-            line.Joiner.Run(1 / 60f, new CarInput { throttle = 1 });
+            line.Joiner.Receive(new Hands(8, Presses.Taps).Write(race, 0, 0, 2));
+            line.Joiner.Run(1 / 60f, Presses.Pack(new CarInput { throttle = 1 }));
             Assert.AreEqual(0, line.Joiner.Race.Tick);
             Assert.AreEqual(race.Cars[1].pose, line.Joiner.Shown(1, line.Joiner.Race.Cars[1].pose));
             Assert.AreEqual(8, line.Joiner.Send()[0]);
@@ -248,9 +184,9 @@ namespace Racing.Tests
         [Test]
         public void ItSettlesAgainAfterAHitch()
         {
-            var line = new Line(0.04, 0.005, 60, 60);
+            var line = new Two(0.04, 0.005, 60, 60);
             line.Run(8);
-            for (int i = 0; i < 40; i++) line.Joiner.Run(1 / 60f, new CarInput { throttle = 1 }); // nothing arrives any more
+            for (int i = 0; i < 40; i++) line.Joiner.Run(1 / 60f, Presses.Pack(new CarInput { throttle = 1 })); // nothing arrives any more
             Assert.LessOrEqual(line.Joiner.Lead, 60);
             line.Run(8);
             Assert.That(line.Joiner.Lead, Is.InRange(5, 40));

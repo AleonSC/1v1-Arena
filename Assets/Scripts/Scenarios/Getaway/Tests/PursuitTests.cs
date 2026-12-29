@@ -185,6 +185,21 @@ namespace Pursuit.Tests
             Assert.Less(sim.Cars[Robber].Health, 100f);
         }
 
+        [Test]
+        public void OverTheRailingIsTheHarbour()
+        {
+            foreach (var way in new[] { Vector2.down, Vector2.right })
+            {
+                var sim = Empty(new Vector2(-150f, 204f), 0f, way * (City.Rim - 4f), Mathf.Atan2(way.x, way.y));
+                var car = sim.Cars[Robber];
+                car.Going = way * 36f; car.High = 3f; car.Flying = true;
+                Run(sim, 5f, default, gas);
+                Assert.IsTrue(Happened(sim, Happening.Splash, Robber));
+                Assert.IsTrue(Happened(sim, Happening.Back, Robber));
+                Assert.Less(Mathf.Max(Mathf.Abs(car.At.x), Mathf.Abs(car.At.y)), City.Rim, "back in town");
+            }
+        }
+
         // ---------------------------------------------------------------- the gadgets
 
         [Test]

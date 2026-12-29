@@ -1,3 +1,4 @@
+using Foresight;
 using UnityEngine;
 
 namespace Mart.Sim
@@ -7,6 +8,25 @@ namespace Mart.Sim
     {
         public float Steer, Gas, Brake;
         public bool Ride, Grab;
+
+        /// <summary>All of it in one number, for the line.</summary>
+        public int Pack() =>
+            Mathf.RoundToInt(Mathf.Clamp(Steer, -1f, 1f) * 127f) + 127 | Mathf.RoundToInt(Mathf.Clamp01(Gas) * 31f) << 8 | Mathf.RoundToInt(Mathf.Clamp01(Brake) * 31f) << 13
+            | (Ride ? 1 << 18 : 0) | (Grab ? Taps : 0);
+        /// <summary>The hand in there.</summary>
+        public const int Taps = 1 << 19;
+
+        public static Pad Unpack(int bits) => new Pad
+        {
+            Steer = Mathf.Clamp(((bits & 255) - 127) / 127f, -1f, 1f), Gas = (bits >> 8 & 31) / 31f, Brake = (bits >> 13 & 31) / 31f,
+            Ride = (bits >> 18 & 1) != 0, Grab = (bits & Taps) != 0,
+        };
+
+        public void Sync(Tape t)
+        {
+            t.Do(ref Steer); t.Do(ref Gas); t.Do(ref Brake);
+            t.Open(); t.Rare(ref Ride); t.Rare(ref Grab); t.Close();
+        }
     }
 
     /// <summary>Somebody and their cart. They move as one: three circles in a row, which turn round the handle.</summary>
@@ -66,6 +86,20 @@ namespace Mart.Sim
         public void Shift(int circle, Vector2 n, float by) { float l = Lever(circle, n); At += n * by; Yaw += l / Swing * by * Mathf.Rad2Deg; }
         /// <summary>A knock.</summary>
         public void Knock(int circle, Vector2 n, float by) { float l = Lever(circle, n); Vel += n * by; Spin += l / Swing * by * Mathf.Rad2Deg; }
+
+        /// <summary>All but the list: that's the same all along.</summary>
+        public void Sync(Tape t)
+        {
+            t.Do(ref At); t.Do(ref Vel); t.Do(ref Yaw); t.Do(ref Spin); t.Do(ref Breath); t.Do(ref Stride);
+            t.Open();
+            t.Rare(ref Riding); t.Rare(ref Silly); t.Rare(ref Safe); t.Rare(ref HandFor); t.Rare(ref HandFrom.x); t.Rare(ref HandFrom.y); t.Rare(ref HandFrom.z); t.Rare(ref ScanFor);
+            t.Close();
+            t.Do(Has);
+            // Five bits each: -1 is sent as 0.
+            int which = Hand + 1 | Near + 1 << 5 | NearLoose + 1 << 10 | Lane + 1 << 15 | Scanned << 18;
+            t.Do(ref which);
+            Hand = (which & 31) - 1; Near = (which >> 5 & 31) - 1; NearLoose = (which >> 10 & 31) - 1; Lane = (which >> 15 & 7) - 1; Scanned = which >> 18;
+        }
 
         static float Toward(float v, float to, float by) => Mathf.MoveTowards(v, to, by);
 

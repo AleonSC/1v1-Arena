@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Foresight;
 using UnityEngine;
 
 namespace Racing.Sim
@@ -8,7 +9,7 @@ namespace Racing.Sim
     /// Owns the cars and the rules: grid, contact, slipstream, laps and placing. Cars 0 and 1 are the two
     /// players; the rest are traffic driven by the computer.
     /// </summary>
-    public sealed class Race
+    public sealed class Race : IGame
     {
         public const int CarCount = 8, Players = 2, LapCount = 3;
         public const float Dt = 1f / 120f;

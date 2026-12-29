@@ -1,3 +1,4 @@
+using Foresight;
 using Racing.Sim;
 using UnityEngine;
 
@@ -136,7 +137,7 @@ namespace Racing
         }
 
         /// <summary>The joiner's own race, which runs ahead of the host's.</summary>
-        public void Take(Follower follower)
+        public void Take(RaceFollower follower)
         {
             Take(follower.Race, follower.Blend, follower.Pace);
             for (int i = 0; i < cars.Length; i++) cars[i].pose = follower.Shown(i, cars[i].pose);
@@ -190,7 +191,7 @@ namespace Racing
 
     /// <summary>
     /// Someone who only watches: plays the host's updates back a moment late, so there is nearly always one on either side to
-    /// glide between. At 400 km/h anything else looks like stuttering. Whoever plays has a Follower.
+    /// glide between. At 400 km/h anything else looks like stuttering. Whoever plays has a RaceFollower.
     /// </summary>
     public sealed class RaceStream
     {
