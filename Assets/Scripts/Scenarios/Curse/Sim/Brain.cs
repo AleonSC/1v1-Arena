@@ -6,7 +6,7 @@ namespace Cursed.Sim
     /// <summary>
     /// The computer player. Presses the same buttons as a player, and only knows what a player in its place would: where
     /// it walks only while the bot is the cursed one (or the lamps nearby give it away), and where its rival is only while
-    /// it can see or hear them. The cursed one's candle always leans towards the other, so then it does know the way.
+    /// it can see or hear them. The cursed one's camera always points out the way to the other, so then it does know the way.
     /// </summary>
     public sealed class Brain
     {

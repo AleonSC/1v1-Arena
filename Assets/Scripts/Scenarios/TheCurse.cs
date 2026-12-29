@@ -21,8 +21,8 @@ public class TheCurse : Scenario
         {
             ("It", "Walks towards whoever is cursed, faster and faster. Only they see it."),
             ("Pass it on", $"Lunge at your rival. They can't give it back for {Rules.SafeTime:0} seconds."),
-            ("Find them", "The cursed run faster, and their candle leans towards the other."),
-            ("Lamps", "They dim when it's near. Lightning shows it to both of you."),
+            ("Find them", "The cursed run faster, and an arrow shows them the way."),
+            ("Lights", "They dim when it's near. Lightning shows it to both of you."),
             ("Doors", "Slam one to slow your rival. It just opens them."),
         },
         Controls = new[]

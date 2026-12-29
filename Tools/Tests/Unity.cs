@@ -16,13 +16,13 @@ public class ProjectFolder
 
 namespace UnityEngine
 {
-    public static class Application
+    public static partial class Application
     {
         public static string dataPath => Path.GetFullPath(Path.Combine(Here(), "..", "..", "Assets"));
         static string Here([CallerFilePath] string file = "") => Path.GetDirectoryName(file);
     }
 
-    public static class Debug
+    public static partial class Debug
     {
         public static void Log(object what) => TestContext.Progress.WriteLine(what);
         public static void LogError(object what) => Log(what);

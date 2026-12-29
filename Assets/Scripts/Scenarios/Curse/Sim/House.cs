@@ -8,8 +8,8 @@ namespace Cursed.Sim
     /// <summary>Things that stand about. CurseHouse knows what each looks like.</summary>
     public enum Thing
     {
-        Shelf, Desk, Armchair, Globe, DiningTable, Sideboard, Cabinet, Counter, Stove, KitchenTable, Larder, Fireplace, Sofa, Piano, SideTable, Stairs, Clock,
-        Console, Sheeted, Showcase, Crib, SmallBed, Horse, Chest, Dollhouse, RoundTable, CoatStand, Bench, FourPoster, Wardrobe, Dresser, Nightstand,
+        Shelf, Desk, Armchair, DiningTable, Sideboard, Cabinet, Counter, Stove, KitchenTable, Larder, TvStand, OldSet, Sofa, Piano, SideTable, Stairs,
+        Console, Sheeted, Covered, Crib, SmallBed, Horse, Chest, Dollhouse, RoundTable, CoatStand, Bench, FourPoster, Wardrobe, Dresser, Nightstand,
     }
 
     /// <summary>One of them. Half and High are its own, before it's turned. Its back is to the north, and Turn is in quarter turns to the right.</summary>
@@ -30,8 +30,9 @@ namespace Cursed.Sim
     /// <summary>A doorway. Across: people go through it along x.</summary>
     public struct Doorway { public Vector2 At; public bool Across; public Place A, B; }
 
-    public enum LampKind { Chandelier, Hanging, Table, Standing, Sconce, Fire }
-    public struct Lamp { public Vector3 At; public LampKind Kind; public Place Room; }
+    public enum LampKind { Television, NightLight }
+    /// <summary>Whatever is left on at night. At: where its light comes from. Foot and Yaw: where the thing itself is, and the way it faces.</summary>
+    public struct Lamp { public Vector3 At, Foot; public float Yaw; public LampKind Kind; public Place Room; }
 
     /// <summary>
     /// The map: nine rooms on one floor, every one with at least two doors, so there is always a way round. x runs east,
@@ -61,16 +62,14 @@ namespace Cursed.Sim
 
         public static readonly Lamp[] Lamps =
         {
-            L(-6.1f, 1.32f, 9.05f, LampKind.Table, Place.Library), L(-12.4f, 2.35f, 5.1f, LampKind.Hanging, Place.Library),
-            L(1f, 2.3f, 7f, LampKind.Chandelier, Place.Dining),
-            L(10f, 2.15f, 6.9f, LampKind.Hanging, Place.Kitchen),
-            L(-12.95f, 0.5f, 0f, LampKind.Fire, Place.Parlour), L(-6.75f, 1.62f, -2.85f, LampKind.Standing, Place.Parlour),
-            L(-5.72f, 2.02f, -1.7f, LampKind.Sconce, Place.Hall), L(4.2f, 2.02f, 3.22f, LampKind.Sconce, Place.Hall),
-            L(9.9f, 2.4f, 0.1f, LampKind.Hanging, Place.Gallery),
-            L(-7.2f, 0.98f, -9.55f, LampKind.Table, Place.Nursery), L(-13.72f, 1.9f, -6.4f, LampKind.Sconce, Place.Nursery),
-            L(-0.5f, 2.35f, -6.8f, LampKind.Chandelier, Place.Foyer),
-            L(7.35f, 1.05f, -8.95f, LampKind.Table, Place.Bedroom), L(13.72f, 2f, -6.6f, LampKind.Sconce, Place.Bedroom),
+            Tv(-13.35f, 0.42f, 0f, 90f, 0.6f, 0.2f, Place.Parlour), Tv(-5.25f, 0f, -2.85f, 42f, 0.67f, 0.36f, Place.Hall), Tv(13.5f, 0.86f, -8.4f, 270f, 0.55f, 0.26f, Place.Bedroom),
+            Plug(-9.6f, 0.42f, 9.88f, 180f, Place.Library), Plug(4.6f, 0.42f, 9.88f, 180f, Place.Dining), Plug(6.12f, 0.95f, 8.6f, 90f, Place.Kitchen),
+            Plug(-6.12f, 0.42f, -2.2f, 270f, Place.Parlour), Plug(-5.88f, 1.15f, 2.35f, 90f, Place.Hall), Plug(5.38f, 0.42f, 1.9f, 270f, Place.Hall),
+            Plug(13.88f, 0.42f, 1.4f, 270f, Place.Gallery), Plug(-13.88f, 0.42f, -6.4f, 90f, Place.Nursery), Plug(3.88f, 0.42f, -7.6f, 270f, Place.Foyer), Plug(4.12f, 0.42f, -8.4f, 90f, Place.Bedroom),
         };
+
+        /// <summary>The clock on the wall of the hall.</summary>
+        public static readonly Vector3 Clock = new Vector3(-3.4f, 2.05f, -3.38f);
 
         /// <summary>Windows in the outer walls: where along the wall, and which wall (0 north, 1 east, 2 south, 3 west).</summary>
         public static readonly (int Wall, float Along)[] Windows =
@@ -83,17 +82,17 @@ namespace Cursed.Sim
         {
             // The library.
             P(Thing.Shelf, -10.6f, 7.2f, 1), P(Thing.Shelf, -8.2f, 7.2f, 1), P(Thing.Shelf, -13.66f, 6.1f, 3),
-            P(Thing.Desk, -6.1f, 9.2f, 0), P(Thing.Armchair, -13.0f, 9.2f, 3), P(Thing.Globe, -6.3f, 5.7f, 0),
+            P(Thing.Desk, -6.1f, 9.2f, 0), P(Thing.Armchair, -13.0f, 9.2f, 3),
             // The dining room.
             P(Thing.DiningTable, 1f, 7f, 0), P(Thing.Sideboard, 1f, 9.6f, 0), P(Thing.Cabinet, -3.62f, 4.7f, 3), P(Thing.Cabinet, 5.62f, 8.6f, 1),
             // The kitchen.
             P(Thing.Counter, 10.4f, 9.55f, 0), P(Thing.Stove, 13.5f, 7.3f, 1), P(Thing.KitchenTable, 10f, 6.9f, 0), P(Thing.Larder, 13.62f, 4.6f, 1),
             // The parlour.
-            P(Thing.Fireplace, -13.6f, 0f, 3), P(Thing.Sofa, -10.4f, 0f, 1), P(Thing.Piano, -12f, -3.1f, 2), P(Thing.SideTable, -6.45f, 2.9f, 0),
+            P(Thing.TvStand, -13.35f, 0f, 3), P(Thing.Sofa, -10.4f, 0f, 1), P(Thing.Piano, -12f, -3.1f, 2), P(Thing.SideTable, -6.45f, 2.9f, 0),
             // The hall.
-            P(Thing.Stairs, 0.7f, 0f, 0), P(Thing.Clock, -3.4f, -3.2f, 2), P(Thing.Console, 3.3f, -3.2f, 2),
-            // The gallery: statues under dust sheets.
-            P(Thing.Showcase, 9.9f, 0.1f, 0), P(Thing.Sheeted, 7f, 2.6f, 0), P(Thing.Sheeted, 13.1f, 2.7f, 1), P(Thing.Sheeted, 13.1f, -2.6f, 3), P(Thing.Sheeted, 7.2f, -2.6f, 2), P(Thing.Bench, 13.6f, 0.2f, 1),
+            P(Thing.Stairs, 0.7f, 0f, 0), P(Thing.OldSet, -5.25f, -2.85f, 0), P(Thing.Console, 3.3f, -3.2f, 2),
+            // The gallery: everything is under dust sheets.
+            P(Thing.Covered, 9.9f, 0.1f, 0), P(Thing.Sheeted, 7f, 2.6f, 0), P(Thing.Sheeted, 13.1f, 2.7f, 1), P(Thing.Sheeted, 13.1f, -2.6f, 3), P(Thing.Sheeted, 7.2f, -2.6f, 2), P(Thing.Bench, 13.6f, 0.2f, 1),
             // The nursery.
             P(Thing.Crib, -10f, -6.9f, 0), P(Thing.SmallBed, -13.2f, -8.8f, 2), P(Thing.Horse, -6.6f, -4.8f, 1), P(Thing.Chest, -7.2f, -9.55f, 2), P(Thing.Dollhouse, -10.4f, -9.5f, 2),
             // The foyer.
@@ -106,19 +105,24 @@ namespace Cursed.Sim
 
         static Room R(float x0, float y0, float x1, float y1) => new Room { Min = new Vector2(x0, y0), Max = new Vector2(x1, y1) };
         static Doorway D(float x, float y, bool across, Place a, Place b) => new Doorway { At = new Vector2(x, y), Across = across, A = a, B = b };
-        static Lamp L(float x, float y, float z, LampKind kind, Place room) => new Lamp { At = new Vector3(x, y, z), Kind = kind, Room = room };
+        /// <summary>A television, whose light comes from a spot `ahead` metres before it and `up` from its foot.</summary>
+        static Lamp Tv(float x, float y, float z, float yaw, float ahead, float up, Place room) => L(LampKind.Television, new Vector3(x, y, z), yaw, ahead, up, room);
+        /// <summary>A night-light in a socket.</summary>
+        static Lamp Plug(float x, float y, float z, float yaw, Place room) => L(LampKind.NightLight, new Vector3(x, y, z), yaw, 0.1f, 0f, room);
+        static Lamp L(LampKind kind, Vector3 foot, float yaw, float ahead, float up, Place room) =>
+            new Lamp { Kind = kind, Foot = foot, Yaw = yaw, Room = room, At = foot + new Vector3(Mathf.Sin(yaw * Mathf.Deg2Rad) * ahead, up, Mathf.Cos(yaw * Mathf.Deg2Rad) * ahead) };
 
         static Piece P(Thing kind, float x, float y, int turn)
         {
             var p = new Piece { Kind = kind, At = new Vector2(x, y), Turn = turn };
             (float w, float d, float high, bool round) = kind switch
             {
-                Thing.Shelf => (1.3f, 0.24f, 2.35f, false), Thing.Desk => (0.75f, 0.38f, 0.8f, false), Thing.Armchair => (0.45f, 0.45f, 1.05f, false), Thing.Globe => (0.34f, 0.34f, 1.1f, true),
+                Thing.Shelf => (1.3f, 0.24f, 2.35f, false), Thing.Desk => (0.75f, 0.38f, 0.8f, false), Thing.Armchair => (0.45f, 0.45f, 1.05f, false),
                 Thing.DiningTable => (2.2f, 0.95f, 0.8f, false), Thing.Sideboard => (1.1f, 0.26f, 0.95f, false), Thing.Cabinet => (0.7f, 0.25f, 2.1f, false),
                 Thing.Counter => (3.1f, 0.33f, 0.92f, false), Thing.Stove => (0.55f, 0.38f, 1f, false), Thing.KitchenTable => (1.1f, 0.55f, 0.85f, false), Thing.Larder => (0.75f, 0.26f, 2.1f, false),
-                Thing.Fireplace => (0.95f, 0.28f, 1.35f, false), Thing.Sofa => (1.05f, 0.45f, 0.95f, false), Thing.Piano => (0.78f, 0.34f, 1.3f, false), Thing.SideTable => (0.3f, 0.3f, 0.7f, true),
-                Thing.Stairs => (1.9f, 0.85f, Tall, false), Thing.Clock => (0.3f, 0.2f, 2.35f, false), Thing.Console => (0.65f, 0.2f, 0.85f, false),
-                Thing.Sheeted => (0.36f, 0.36f, 2.05f, true), Thing.Showcase => (1.1f, 0.45f, 1.1f, false),
+                Thing.TvStand => (0.55f, 0.26f, 0.94f, false), Thing.OldSet => (0.36f, 0.36f, 0.54f, true), Thing.Sofa => (1.05f, 0.45f, 0.95f, false), Thing.Piano => (0.78f, 0.34f, 1.3f, false), Thing.SideTable => (0.3f, 0.3f, 0.7f, true),
+                Thing.Stairs => (1.9f, 0.85f, Tall, false), Thing.Console => (0.65f, 0.2f, 0.85f, false),
+                Thing.Sheeted => (0.36f, 0.36f, 2.05f, true), Thing.Covered => (1.1f, 0.45f, 1.1f, false),
                 Thing.Crib => (0.72f, 0.42f, 1f, false), Thing.SmallBed => (0.5f, 0.95f, 0.6f, false), Thing.Horse => (0.2f, 0.5f, 0.9f, false), Thing.Chest => (0.5f, 0.28f, 0.55f, false), Thing.Dollhouse => (0.5f, 0.28f, 1.15f, false),
                 Thing.RoundTable => (0.62f, 0.62f, 0.8f, true), Thing.CoatStand => (0.2f, 0.2f, 1.85f, true), Thing.Bench => (0.65f, 0.2f, 0.48f, false),
                 Thing.FourPoster => (1f, 1.1f, 0.75f, false), Thing.Wardrobe => (0.75f, 0.33f, 2.2f, false), Thing.Dresser => (0.7f, 0.26f, 0.85f, false),
@@ -224,10 +228,9 @@ namespace Cursed.Sim
 
         // ---------------------------------------------------------------- seeing
 
-        /// <summary>Whether someone at a can see someone at b. Shut doors are in the way, low furniture isn't.</summary>
-        public static bool Sees(Vector2 a, Vector2 b, float[] shut)
+        /// <summary>Whether someone at a can see someone at b. Shut doors are in the way, furniture lower than `eye` isn't.</summary>
+        public static bool Sees(Vector2 a, Vector2 b, float[] shut, float eye = 1.4f)
         {
-            const float eye = 1.4f;
             foreach (var s in Walls) if (Meet(s, a, b - a) < 1f) return false;
             foreach (var s in Solids) if (s.High > eye && Meet(s, a, b - a) < 1f) return false;
             if (shut != null) for (int i = 0; i < Doors.Length; i++) if (Blocks(shut[i]) && Meet(Leaf(i), a, b - a) < 1f) return false;

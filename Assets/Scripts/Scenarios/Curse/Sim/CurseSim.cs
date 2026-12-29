@@ -123,7 +123,7 @@ namespace Cursed.Sim
             Held += dt;
             // The clock in the hall strikes every half minute, and for each of the last three seconds.
             if (Crossed(before, 90f) || Crossed(before, 60f) || Crossed(before, 30f) || Crossed(before, 10f) || Crossed(before, 3f) || Crossed(before, 2f) || Crossed(before, 1f))
-                Note(Happening.Chime, House.Pieces[Array.FindIndex(House.Pieces, p => p.Kind == Thing.Clock)].At, Mathf.Ceil(Clock));
+                Note(Happening.Chime, new Vector2(House.Clock.x, House.Clock.z), Mathf.Ceil(Clock));
 
             Flash = Mathf.Max(0f, Flash - dt);
             if ((nextFlash -= dt) <= 0f)
