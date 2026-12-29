@@ -261,7 +261,7 @@ namespace Posts.Tests
 
         // ---------------------------------------------------------------- one foot
 
-        static readonly Stick FootL = Bend(-1f, 1f), FootR = Bend(1f, 1f);
+        static readonly Stick FootL = Bend(1f, 1f), FootR = Bend(-1f, 1f); // the foot that goes up: the body goes with the stick
 
         [Test]
         public void AFootThatIsUpIsOutOfTheWayOfItsOwnKickOnly([Values(0, 1)] int hand, [Values(0, 90)] int wait)
@@ -294,6 +294,19 @@ namespace Posts.Tests
         }
 
         [Test]
+        public void TheBodyGoesWithTheStickAndTheOtherFootComesUp([Values(-1f, 1f)] float side)
+        {
+            var g = new Game();
+            Vector3 hips = g.Poses[0].At[Stance.Hips], left = g.Poses[0].At[Stance.FootL], right = g.Poses[0].At[Stance.FootR];
+            Vector3 mine = g.F[0].Turn * Vector3.right;
+            Run(g, 0.4f, _ => Bend(side, 1f));
+            var p = g.Poses[0].At;
+            Assert.Greater(Vector3.Dot(p[Stance.Hips] - hips, mine) * side, 0.03f);
+            float l = p[Stance.FootL].y - left.y, r = p[Stance.FootR].y - right.y;
+            Assert.Greater(side < 0f ? r : l, 0.1f); Assert.Less(side < 0f ? l : r, 0.07f);
+        }
+
+        [Test]
         public void TheFeetTakeTurnsAndComeDownAgain()
         {
             var g = new Game();
@@ -319,7 +332,7 @@ namespace Posts.Tests
                 {
                     bool up = n >= 10 + Mathf.Max(0, apart) && n < 50 + Mathf.Max(0, apart), over = n >= 10 + Mathf.Max(0, -apart) && n < 50 + Mathf.Max(0, -apart);
                     g.Step(new Stick { Dodge = true, Move = Vector2.ClampMagnitude(new Vector2(over ? side : 0f, up ? 1f : 0f), 1f) }, Still);
-                    if (n == 40) Assert.IsTrue(g.F[0].Clear(Blow.Kick, side > 0f ? 0 : 1));
+                    if (n == 40) Assert.IsTrue(g.F[0].Clear(Blow.Kick, side > 0f ? 1 : 0));
                     if (n > 40) Assert.AreNotEqual(Act.Hop, g.F[0].Act);
                     for (int k = 0; k < Stance.Bones; k++) { if (n > 0) most = Mathf.Max(most, (g.Poses[0].At[k] - was[k]).magnitude); was[k] = g.Poses[0].At[k]; }
                 }
