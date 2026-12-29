@@ -40,6 +40,13 @@ namespace Ships.Sim
 
         // The guns. All four start loaded. A gun is only loaded while somebody stands at it.
         public const float ShotSpeed = 48f, Gravity = 12f, ReloadTime = 4.2f, GunSwing = 38f, GunUp = 19f, GunDown = 9f;
+        /// <summary>
+        /// Clicking while a gun loads hauls it in quicker: how much of a load each click is worth, the most that can add in a second
+        /// (reached at ten clicks a second), and how much can be clicked ahead.
+        /// </summary>
+        public const float Heave = 0.035f, HeaveRate = 0.35f, HeaveAhead = 0.07f;
+        /// <summary>For this long after a click that loaded, clicks don't shoot: or the last of them would waste the shot.</summary>
+        public const float HeaveRest = 0.4f;
 
         // Water. A hole lets in this much a second when it's well under; above the waterline only what the waves throw in.
         public const float Leak = 0.0088f, LeakDry = 0.3f, LeakDepth = 1.25f, Widen = 0.55f;

@@ -21,7 +21,7 @@ public class Broadside : Scenario
         Rules = new[]
         {
             ("Wheel", "It stays how you leave it. Set a course, then run to the guns."),
-            ("Guns", "They only reload while you stand there."),
+            ("Guns", "They only reload while you stand there. Spam the shoot button to load faster."),
             ("Aim", "Shots drop. Put the distance mark on their hull, a little ahead."),
             ("Holes", "They never close. Low ones leak fastest."),
             ("Bail", "Stand in the water, scoop and throw. A full ship sinks."),
@@ -105,13 +105,17 @@ public class Broadside : Scenario
             p.Use |= f.Jump || pads[i].Use;
             pads[i] = p;
         }
+        bool stepped = false;
         for (leftover += dt; leftover >= Dt; leftover -= Dt)
         {
             if (brain != null && sim.Outcome == 0) pads[1] = brain.Think(Dt);
             before.Take(sim, Time.timeScale);
             sim.Step(pads[0], pads[1], Dt);
             held.CopyTo(pads, 0);
+            stepped = true;
         }
+        // What the rules have seen is done with. If it lingered, they'd miss the short gaps between quick clicks.
+        if (stepped) pads[0] = pads[1] = default;
     }
 
     /// <summary>Screens are often quicker than the rules: shows the moment in between the last two steps.</summary>

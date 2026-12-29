@@ -275,11 +275,12 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 | Let go of the wheel or a gun, or take hold of the one next to you | Space | Right Shift | A |
 | At the wheel: rudder, sail | A D, W S | Left Right, Up Down | Left stick |
 | Shoot | Click (or F) | Enter | RT |
+| Load faster | Spam Click (or F) | Spam Enter | Spam RT |
 | Bail: scoop, let go to throw | Hold Click (or F) | Hold Enter | Hold RT |
 
 - **Switching:** your sailor runs there by themselves, in about a second, to the side your rival is on and the gun that is loaded furthest. Press again to turn back, or let go to stop. From the deck it takes you back to what you held last.
 - **Wheel:** rudder and sail stay how you leave them. Set a course, then switch to the guns.
-- **Guns:** two on each side. Reloading takes about four seconds, and only happens while you stand there. Shots drop: put the mark with their distance on the hull.
+- **Guns:** two on each side. Reloading takes about four seconds, and only happens while you stand there. Spam the shoot button to do it in about two. Once the gun is loaded, clicks do nothing for a moment, so you don't waste the shot. Shots drop: put the mark with their distance on the hull.
 - **Holes** never close. The lower they are, the faster they leak. A full ship is slow, turns badly and sinks.
 - **Bucket:** let go of the wheel or the gun, and stand in the water in the middle of the ship. It keeps up with about three holes, but nobody is steering or shooting meanwhile.
 - Hitting rocks or each other at speed also makes holes. A shot through the sail slows a ship down, and one close by knocks its sailor over.
@@ -1568,6 +1569,7 @@ All in `Scenarios/Tightrope/Sim/Rules.cs`:
 In `Scenarios/Broadside/Sim/Rules.cs`:
 - `Leak`, `Bucket`, `DipTime` — how fast a hole floods a ship, and how much a sailor can throw out
 - `ReloadTime`, `ShotSpeed`, `Gravity` — how often you can shoot, and how far shots drop
+- `Heave`, `HeaveRate`, `HeaveRest` — how much each click speeds up loading, the most that clicking can add, and how long clicks don't shoot after it
 - `Run` — how fast a sailor switches between the wheel and the guns
 - `TopSpeed`, `TurnRate`, `FloodDrag` — how a ship sails, and how much water slows it
 - `SquallAt`, `SquallLeak`, `SquallSlop` — when the squall comes and how hard

@@ -160,7 +160,7 @@ namespace Ships
             var near = me.Post == Post.Deck ? Hull.Near(me.Spot) : Post.Deck;
             bool wet = me.Post == Post.Deck && me.Wading > 0.01f;
             if (me.Post == Post.Wheel) what = Controls.Say(first ? "[A] [D] steer   [W] [S] sail   " : "[Arrows] steer, sail   ") + swap + "   " + use + " let go";
-            else if (Hull.IsGun(me.Post)) what = (me.Manned.Ready ? fire + " fire   " : "") + swap + "   " + use + " let go";
+            else if (Hull.IsGun(me.Post)) what = (me.Manned.Ready ? fire + " fire   " : "spam " + fire + " to load faster   ") + swap + "   " + use + " let go";
             else if (near == Post.Wheel) what = use + " take the wheel   " + swap;
             else if (near != Post.Deck) what = use + " man this gun" + (me.Guns[near - Post.PortAft].Ready ? "" : " (not loaded)") + "   " + swap;
             else what = swap;
